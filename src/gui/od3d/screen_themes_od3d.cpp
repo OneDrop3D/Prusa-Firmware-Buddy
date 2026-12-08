@@ -209,15 +209,9 @@ namespace {
     }
 
     /// Tuiles du choix des catégories : les nôtres, les personnelles, importer, LED
-    struct CategoryPlan {
-        std::array<ThemeTileInfo, ScreenThemeCategories::max_tiles> tiles;
-        size_t n = 0;
-    };
-    CategoryPlan category_plan;
-
-    void plan_categories() {
-        CategoryPlan &p = category_plan;
-        p.n = 0;
+    ThemeTilePlan plan_categories() {
+        ThemeTilePlan p;
+        static_assert(std::tuple_size_v<decltype(p.tiles)> == ScreenThemeCategories::max_tiles);
         for (size_t c = 0; c < size_t(theme::Category::count); ++c) {
             std::array<theme::Id, size_t(theme::Id::count)> ids;
             const size_t n = theme::in_category(theme::Category(c), ids);
@@ -261,26 +255,16 @@ namespace {
 #if HAS_LEDS()
         p.tiles[p.n++] = ThemeTileInfo { .kind = Kind::leds };
 #endif
+        return p;
     }
 
-    Rect16 category_cell(size_t i) {
-        if (i == 0) {
-            plan_categories();
-        }
-        return cell(i < category_plan.n ? i : 0, category_plan.n, grid_for(category_plan.n));
-    }
-
-    const ThemeTileInfo &category_info(size_t i) {
-        return category_plan.tiles[std::min(i, category_plan.tiles.size() - 1)];
+    /// Place de la tuile i (une tuile cachée : à la place de la 1re)
+    Rect16 plan_cell(const ThemeTilePlan &p, size_t i) {
+        const size_t n = std::max<size_t>(1, p.n);
+        return cell(i < n ? i : 0, n, grid_for(n));
     }
 
     // ---- Thèmes d'une catégorie, ou fichiers de la clé ----
-
-    struct ListPlan {
-        std::array<ThemeTileInfo, 12> tiles;
-        size_t n = 0;
-    };
-    ListPlan list_plan;
 
     bool ends_with_od3t(const char *name) {
         const size_t n = strlen(name);
@@ -288,9 +272,7 @@ namespace {
     }
 
     /// Fichiers *.od3t du dossier OD3D_THEMES de la clé, en-tête lu (11 au plus, puis « Tout importer »)
-    void plan_files() {
-        ListPlan &p = list_plan;
-        p.n = 0;
+    void plan_files(ThemeTilePlan &p) {
         DIR *d = opendir(tp::usb_dir);
         if (!d) {
             return;
@@ -323,7 +305,6 @@ namespace {
                 t.accent = h.colors[tp::accent];
                 t.surface = h.colors[tp::surface];
                 t.screen = h.colors[tp::page_top];
-                memcpy(t.category_name.data(), h.category.data(), tp::category_size);
                 t.name = h.name;
             }
         }
@@ -333,12 +314,11 @@ namespace {
         }
     }
 
-    void plan_list() {
-        ListPlan &p = list_plan;
-        p.n = 0;
+    ThemeTilePlan plan_list() {
+        ThemeTilePlan p;
         if (chosen.kind == Kind::import) {
-            plan_files();
-            return;
+            plan_files(p);
+            return p;
         }
         if (chosen.kind == Kind::builtin) {
             std::array<theme::Id, size_t(theme::Id::count)> ids;
@@ -346,7 +326,7 @@ namespace {
             for (size_t i = 0; i < n && p.n < p.tiles.size(); ++i) {
                 p.tiles[p.n++] = info_of(ids[i]);
             }
-            return;
+            return p;
         }
         // Une catégorie personnelle : les thèmes qui y vont (12 au plus : THEME_PERSO.md, limites)
         const size_t mine = perso_tile_of(chosen.name.data());
@@ -356,18 +336,7 @@ namespace {
                 p.tiles[p.n++] = info_of(s, h);
             }
         }
-    }
-
-    Rect16 list_cell(size_t i) {
-        if (i == 0) {
-            plan_list();
-        }
-        const size_t n = std::max<size_t>(1, list_plan.n);
-        return cell(i < n ? i : 0, n, grid_for(n));
-    }
-
-    const ThemeTileInfo &list_info(size_t i) {
-        return list_plan.tiles[std::min(i, list_plan.tiles.size() - 1)];
+        return p;
     }
 
     // ---- Dessin ----
@@ -675,8 +644,10 @@ void ThemeTile::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         // Tout importer : chaque fichier valable, puis un bilan (la 1re erreur, s'il y en a)
         size_t added = 0;
         tp::Error first = tp::Error::ok;
-        for (size_t i = 0; i + 1 < list_plan.n; ++i) {
-            const ThemeTileInfo &t = list_plan.tiles[i];
+        ThemeTilePlan files;
+        plan_files(files);
+        for (size_t i = 0; i + 1 < files.n; ++i) {
+            const ThemeTileInfo &t = files.tiles[i];
             const tp::Error e = t.error != tp::Error::ok ? t.error : import_file(t);
             added += e == tp::Error::ok;
             first = first == tp::Error::ok ? e : first;
@@ -694,23 +665,23 @@ void ThemeTile::windowEvent(window_t *sender, GUI_event_t event, void *param) {
 // ---- Écrans ----
 
 ScreenThemeCategories::ScreenThemeCategories()
-    : ScreenThemeCategories(std::make_index_sequence<max_tiles>()) {}
+    : ScreenThemeCategories(plan_categories(), std::make_index_sequence<max_tiles>()) {}
 
 template <size_t... I>
-ScreenThemeCategories::ScreenThemeCategories(std::index_sequence<I...>)
+ScreenThemeCategories::ScreenThemeCategories(const ThemeTilePlan &plan, std::index_sequence<I...>)
     : Screen(true)
     , changes(tp::changes)
     , header(this, _("Theme"), true)
-    , tiles { ThemeCategoryTile(this, category_cell(I), category_info(I))... }
+    , tiles { ThemeCategoryTile(this, plan_cell(plan, I), plan.tiles[I])... }
     , tabs(this, TabBar::Tab::settings) {
     for (size_t i = 0; i < tiles.size(); ++i) {
-        const bool used = i < category_plan.n;
+        const bool used = i < plan.n;
         tiles[i].set_visible(used);
         tiles[i].set_enabled(used);
     }
     // La catégorie du thème actuel en premier sous la molette
-    for (size_t i = 0; i < category_plan.n; ++i) {
-        if (category_plan.tiles[i].current) {
+    for (size_t i = 0; i < plan.n; ++i) {
+        if (plan.tiles[i].current) {
             tiles[i].SetFocus();
             break;
         }
@@ -718,21 +689,21 @@ ScreenThemeCategories::ScreenThemeCategories(std::index_sequence<I...>)
 }
 
 ScreenThemeList::ScreenThemeList()
-    : ScreenThemeList(std::make_index_sequence<max_tiles>()) {}
+    : ScreenThemeList(plan_list(), std::make_index_sequence<max_tiles>()) {}
 
 template <size_t... I>
-ScreenThemeList::ScreenThemeList(std::index_sequence<I...>)
+ScreenThemeList::ScreenThemeList(const ThemeTilePlan &plan, std::index_sequence<I...>)
     : Screen(true)
     , changes(tp::changes)
     , header(this, chosen.kind == Kind::import ? _("Import from USB") : chosen.kind == Kind::builtin ? _(categories[size_t(chosen.category)].name) : chosen.name[0] ? string_view_utf8::MakeRAM(chosen.name.data()) : _("My themes"), true)
-    , tiles { ThemeTile(this, list_cell(I), list_info(I))... }
+    , tiles { ThemeTile(this, plan_cell(plan, I), plan.tiles[I])... }
     , tabs(this, TabBar::Tab::settings) {
-    static_assert(max_tiles == 12);
+    static_assert(max_tiles == std::tuple_size_v<decltype(plan.tiles)>);
     for (size_t i = 0; i < tiles.size(); ++i) {
-        const bool used = i < list_plan.n;
+        const bool used = i < plan.n;
         tiles[i].set_visible(used);
         tiles[i].set_enabled(used);
-        if (used && list_plan.tiles[i].current) {
+        if (used && plan.tiles[i].current) {
             tiles[i].SetFocus();
         }
     }

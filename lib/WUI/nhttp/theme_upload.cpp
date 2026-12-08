@@ -176,24 +176,27 @@ std::variant<StatusPage, ThemeUpload> ThemeUpload::start(const handler::RequestP
         uploading = false;
         return refuse(tp::Error::write, json);
     }
-    return ThemeUpload(fd, length, json);
+    return ThemeUpload(fd, length, json, parser.can_keep_alive());
 }
 
-ThemeUpload::ThemeUpload(int fd, size_t length, bool json)
+ThemeUpload::ThemeUpload(int fd, size_t length, bool json, bool keep_alive)
     : fd(fd)
     , left(length)
-    , json(json) {}
+    , json(json)
+    , keep_alive(keep_alive) {}
 
 ThemeUpload::ThemeUpload(ThemeUpload &&other)
     : fd(std::exchange(other.fd, -1))
     , left(std::exchange(other.left, 0))
-    , json(other.json) {}
+    , json(other.json)
+    , keep_alive(other.keep_alive) {}
 
 ThemeUpload &ThemeUpload::operator=(ThemeUpload &&other) {
     drop();
     fd = std::exchange(other.fd, -1);
     left = std::exchange(other.left, 0);
     json = other.json;
+    keep_alive = other.keep_alive;
     return *this;
 }
 
@@ -245,7 +248,7 @@ void ThemeUpload::step(std::string_view input, bool terminated_by_client, uint8_
     static char id[12]; // la page d'état ne garde qu'un pointeur sur son texte (comme od3d/pair)
     tp::Header h;
     snprintf(id, sizeof id, "%08lx", static_cast<unsigned long>(tp::read_slot(slot, h) ? tp::id_of(h) : 0));
-    out = handler::Step { n, 0, StatusPage(Status::Created, StatusPage::CloseHandling::KeepAlive, json, std::nullopt, id) };
+    out = handler::Step { n, 0, StatusPage(Status::Created, keep_alive ? StatusPage::CloseHandling::KeepAlive : StatusPage::CloseHandling::Close, json, std::nullopt, id) };
 }
 
 } // namespace nhttp::printer

@@ -4,10 +4,11 @@
 
 namespace nhttp::printer {
 
-ThemeUpload::ThemeUpload(int fd, size_t length, bool json)
+ThemeUpload::ThemeUpload(int fd, size_t length, bool json, bool keep_alive)
     : fd(fd)
     , left(length)
-    , json(json) {}
+    , json(json)
+    , keep_alive(keep_alive) {}
 
 ThemeUpload::ThemeUpload(ThemeUpload &&other)
     : fd(other.fd)

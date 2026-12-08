@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <string>
 #include <span>
+#include <unistd.h>
 #include <vector>
 
 using namespace od3d;
@@ -113,8 +114,14 @@ void write_test_art(const std::string &dir, const char *name) {
     fclose(f);
 }
 
+/// Un dossier par processus : ctest lance les cas en parallèle, et un cas qui réécrit l'illustration pendant qu'un autre
+/// la lit donnait des pixels faux (CI du 09/12)
+std::string temp_dir(const char *name) {
+    return (std::filesystem::temp_directory_path() / (std::string(name) + "_" + std::to_string(::getpid()))).string();
+}
+
 struct ArtFixture {
-    std::string dir = (std::filesystem::temp_directory_path() / "od3d_theme_test").string();
+    std::string dir = temp_dir("od3d_theme_test");
     ArtFixture() {
         write_test_art(dir, "legend");
         theme::art_dir = dir.c_str();
@@ -194,7 +201,7 @@ TEST_CASE("od3d theme: lisible, couleurs clés uniques", "[od3d][theme]") {
 }
 
 TEST_CASE("od3d theme: illustration absente ou abîmée, couleurs unies", "[od3d][theme]") {
-    const std::string dir = (std::filesystem::temp_directory_path() / "od3d_theme_absent").string();
+    const std::string dir = temp_dir("od3d_theme_absent");
     std::filesystem::remove_all(dir);
     theme::art_dir = dir.c_str();
     const uint32_t before = theme::generation;

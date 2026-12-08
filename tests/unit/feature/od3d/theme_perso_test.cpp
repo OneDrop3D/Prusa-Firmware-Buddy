@@ -11,6 +11,7 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <unistd.h>
 #include <vector>
 
 using namespace od3d;
@@ -45,7 +46,8 @@ void reseal(std::vector<uint8_t> &d) {
 }
 
 struct TempDir {
-    std::string path = (std::filesystem::temp_directory_path() / "od3d_theme_perso").string();
+    // un dossier par processus : ctest lance les cas en parallèle
+    std::string path = (std::filesystem::temp_directory_path() / ("od3d_theme_perso_" + std::to_string(::getpid()))).string();
     TempDir() {
         std::filesystem::remove_all(path);
         std::filesystem::create_directories(path);

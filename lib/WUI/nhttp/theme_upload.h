@@ -33,12 +33,13 @@ public:
     ~ThemeUpload();
 
 private:
-    ThemeUpload(int fd, size_t length, bool json);
+    ThemeUpload(int fd, size_t length, bool json, bool keep_alive);
     void drop();
 
     int fd = -1;
     size_t left = 0;
     bool json = false;
+    bool keep_alive = false;
 };
 
 } // namespace nhttp::printer

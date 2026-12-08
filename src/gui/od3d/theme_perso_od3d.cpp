@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fcntl.h>
+#include <new>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -166,11 +167,14 @@ namespace {
         int fd;
     };
 
-    /// Tampon de travail d'une vérification (au tas, rendu à la sortie ; 32 Ko gardés pour le TLS)
+    /// Tampon de travail d'une vérification (au tas, rendu à la sortie ; 32 Ko gardés pour le TLS) : la pile de la tâche
+    /// du réseau (4 Ko) n'en porte que l'adresse
     struct Work {
         uint8_t rgb[3 * 256];
         uint8_t line[W];
         uint8_t chunk[256];
+        th::External theme;
+        Sounds sounds;
     };
 
     /// Une image .art de w × h dans s : en-tête, table des lignes complète et cohérente, taille exacte. Avec check_zones,
@@ -496,10 +500,11 @@ Error check_file(const char *path, Header &out) {
     if (heap_free() < sizeof(Work) + heap_reserve) {
         return Error::busy;
     }
-    Work *work = static_cast<Work *>(malloc_fallible(sizeof(Work)));
-    if (!work) {
+    void *block = malloc_fallible(sizeof(Work));
+    if (!block) {
         return Error::busy;
     }
+    Work *work = new (block) Work;
     const Error e = [&] {
         // La somme d'abord : tout le reste lit des octets sûrs
         uint32_t crc = 0;
@@ -517,14 +522,13 @@ Error check_file(const char *path, Header &out) {
         if (crc != out.crc) {
             return Error::crc;
         }
-        th::External theme;
-        if (const Error c = make_theme(out, theme); c != Error::ok) {
+        if (const Error c = make_theme(out, work->theme); c != Error::ok) {
             return c;
         }
         if (out.art.size && !check_art(f, out.art, W, H, *work, nullptr)) {
             return Error::art;
         }
-        if (out.art.size && !check_art(f, out.art, W, H, *work, &theme)) {
+        if (out.art.size && !check_art(f, out.art, W, H, *work, &work->theme)) {
             return Error::text_zone;
         }
         if (out.tile.size && (out.tile.size > 32 * 1024 || !check_art(f, out.tile, th::tile_w, th::tile_h, *work, nullptr))) {
@@ -534,15 +538,15 @@ Error check_file(const char *path, Header &out) {
             return Error::boot;
         }
         if (out.sounds.size) {
-            Sounds sounds;
             if (out.sounds.size > 1 + cues * (1 + 4 * max_cue_notes) || !f.read_at(out.sounds.at, work->rgb, out.sounds.size)
-                || parse_sounds(std::span<const uint8_t>(work->rgb, out.sounds.size), sounds) != Error::ok) {
+                || parse_sounds(std::span<const uint8_t>(work->rgb, out.sounds.size), work->sounds) != Error::ok) {
                 return Error::sounds;
             }
         }
         return Error::ok;
     }();
-    free(work);
+    work->~Work();
+    free(block);
     return e;
 }
 

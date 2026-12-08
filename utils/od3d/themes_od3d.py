@@ -213,9 +213,9 @@ BANDS = dict(team=50, legend=30, aurora=8, synthwave=38, ocean=24, stars=18, for
 CARBON = 0x14161A  # teinte des écuries et des pilotes : gris froid
 
 
-def mood(ident, name, hint, accent, art):
+def mood(ident, name, hint, accent, art, **params):
     p, top, bottom = calm(hint, accent, True)
-    return Theme(ident, name, True, "moods" if art not in ("football", "rugby") else "france", p, art, page=(top, bottom))
+    return Theme(ident, name, True, "moods" if art not in ("football", "rugby") else "france", p, art, params, page=(top, bottom))
 
 
 def team(ident, name, accent, livery, art="team", **kw):
@@ -224,6 +224,8 @@ def team(ident, name, accent, livery, art="team", **kw):
 
 
 # Ordre = numéros enregistrés (config_store « OD3D Theme ») : NE JAMAIS RENUMÉROTER, ajouter à la fin seulement.
+# titles : palmarès en étoiles (titres mondiaux des pilotes, Coupes du monde de l'équipe de France de football), vérifié
+# le 09/12/2026 (champions 2025 : Norris, 2026 : Antonelli). Écuries et rugby : pas de palmarès simple, rien.
 # Livrées : (couleur principale, secondaire, filet, roues/jantes) ; couleurs de livrée approchées, sans logo ni sponsor.
 THEMES = [
     Theme("classic", "Classic", True, "classic", dict(CLASSIC)),
@@ -246,21 +248,21 @@ THEMES = [
     mood("forge", "Forge embers", 0x1A0B07, 0xFF8A3D, "forge"),
     # 08/12 (2e demande) : Renault, pilotes, équipes de France
     team("renault", "Renault", 0xFFD200, (0xFFD200, 0x141414, 0xF2F2F2, 0x141414)),
-    team("schumacher", "Michael Schumacher", 0xFF4655, (0xCC0010, 0xF2F2F2, 0x161616, 0x161616), category="drivers",
+    team("schumacher", "Michael Schumacher", 0xFF4655, (0xCC0010, 0xF2F2F2, 0x161616, 0x161616), category="drivers", titles=7,
          flag=(0x161616, 0xD00000, 0xFFCC00)),
-    team("hamilton", "Lewis Hamilton", 0x27F4D2, (0xC9CDD2, 0x161618, 0x00D7B6, 0x161618), category="drivers",
+    team("hamilton", "Lewis Hamilton", 0x27F4D2, (0xC9CDD2, 0x161618, 0x00D7B6, 0x161618), category="drivers", titles=7,
          flag=(0x0B2A6B, 0xF2F2F2, 0xC8102E)),
-    team("verstappen", "Max Verstappen", 0xFF8A1F, (0x1B2550, 0xDB0A40, 0xFFC906, 0x101321), category="drivers",
+    team("verstappen", "Max Verstappen", 0xFF8A1F, (0x1B2550, 0xDB0A40, 0xFFC906, 0x101321), category="drivers", titles=4,
          flag=(0xAE1C28, 0xF2F2F2, 0x21468B), glow=0xFF7A00),
-    team("vettel", "Sebastian Vettel", 0xFFC906, (0x22296A, 0x6A2C91, 0xFFC906, 0x101321), category="drivers",
+    team("vettel", "Sebastian Vettel", 0xFFC906, (0x22296A, 0x6A2C91, 0xFFC906, 0x101321), category="drivers", titles=4,
          flag=(0x161616, 0xD00000, 0xFFCC00)),
-    team("prost", "Alain Prost", 0xFF5A66, (0xE5E5E8, 0xD3101C, 0x1A2D7A, 0x161616), category="drivers",
+    team("prost", "Alain Prost", 0xFF5A66, (0xE5E5E8, 0xD3101C, 0x1A2D7A, 0x161616), category="drivers", titles=4,
          flag=(0x1E3A8A, 0xF2F2F2, 0xD3101C)),
-    team("alonso", "Fernando Alonso", 0x4FB3FF, (0x2A7FD4, 0xF5C800, 0x0D1B3A, 0x101828), category="drivers",
+    team("alonso", "Fernando Alonso", 0x4FB3FF, (0x2A7FD4, 0xF5C800, 0x0D1B3A, 0x101828), category="drivers", titles=2,
          flag=(0xC60B1E, 0xFFC400, 0xC60B1E)),
-    team("raikkonen", "Kimi Räikkönen", 0xE6B84A, (0x121214, 0xC9A13B, 0x5A4A22, 0x121214), category="drivers",
+    team("raikkonen", "Kimi Räikkönen", 0xE6B84A, (0x121214, 0xC9A13B, 0x5A4A22, 0x121214), category="drivers", titles=1,
          flag=(0xF2F2F2, 0x003580, 0xF2F2F2)),
-    mood("france_football", "Football", 0x071530, 0x4F8BFF, "football"),
+    mood("france_football", "Football", 0x071530, 0x4F8BFF, "football", titles=2),
     mood("france_rugby", "Rugby", 0x081226, 0x6FA0FF, "rugby"),
 ]
 
@@ -510,6 +512,26 @@ def win_frame(art: Art, gold=0xD9A93F, light=0xF5D98A):
     art.over(im, blur=0.2)
 
 
+GOLD = 0xE9B949  # palmarès : étoiles génériques, dessinées ici
+
+
+def titles(art: Art, n: int, cx: float, cy: float, r: float = 5.5):
+    """Palmarès (demande du 08/12 la nuit) : n étoiles à cinq branches génériques, en rangée centrée sur cx — ni trophée,
+    ni écusson, ni numéro"""
+    im, d = art.layer()
+    step = 2 * r + 4
+    x0 = cx - step * (n - 1) / 2
+    for i in range(n):
+        x = x0 + i * step
+        pts = []
+        for k in range(10):
+            a = math.radians(-90 + 36 * k)
+            rr = r if k % 2 == 0 else r * 0.45
+            pts.append(((x + math.cos(a) * rr) * S, (cy + math.sin(a) * rr) * S))
+        d.polygon(pts, fill=rgba(GOLD))
+    art.over(im, blur=0.15)
+
+
 def art_team(art: Art, p):
     main, second, stripe, rims = p["livery"]
     flag = p.get("flag")
@@ -547,6 +569,8 @@ def art_team(art: Art, p):
     # La voiture, grande : de la roue arrière au nez ; l'aileron arrière sort de la case (elle file vers la droite)
     length = 232
     draw_car(art, wx - 44, gy + 2 - 24 * length / 100, length, p["livery"])
+    if p.get("titles"):
+        titles(art, p["titles"], wx + ww / 2, wy + 9)  # au-dessus de la tribune, dans la case de l'accueil
 
 
 def art_legend(art: Art, p):
@@ -806,6 +830,7 @@ def art_football(art: Art, p):
     art.over(im, blur=0.25)
     art.glow(cx - 5, cy - 6, 9, 9, 0xFFFFFF, 0.25, 1.5)
     speed_lines(art, (wx, cy - 8, ww * 0.55, 16), [0xFFFFFF], seed=72, count=10, opacity=0.5)
+    titles(art, p.get("titles", 0), gx, horizon - 22)  # 1998 et 2018 : deux étoiles au-dessus du but
 
 
 def art_rugby(art: Art, p):
@@ -962,6 +987,8 @@ def spots_of(t: Theme):
         out += [main, second, stripe, 0xE6E6E6]
     if "flag" in t.params:
         out += [c for c in t.params["flag"] if c not in out]
+    if t.params.get("titles"):
+        out = out[:6] + [GOLD]
     return out[:7]
 
 

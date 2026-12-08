@@ -10,6 +10,7 @@
 #include <option/has_tool_crash_recovery.h>
 #include <option/has_od3d_ui.h>
 #if HAS_OD3D_UI()
+    #include <array>
     #include <feature/od3d/store_od3d.hpp>
     #include <feature/od3d/theme_leds_od3d.hpp>
     #include <option/has_light_dimming.h>

@@ -25,4 +25,6 @@ constexpr uint32_t at_rest(bool enabled, uint32_t rgb, uint8_t brightness) {
     return scale(16) | scale(8) | scale(0);
 }
 
+static_assert(at_rest(true, 0xFF8040, 128) == 0x804020 && at_rest(false, 0xFF8040, 255) == 0 && at_rest(true, 0xFF8040, 255) == 0xFF8040);
+
 } // namespace od3d::theme_leds

@@ -40,11 +40,16 @@ struct ThemeTileInfo {
     uint8_t count = 0; ///< tuile de catégorie : nombre de thèmes
     bool current = false; ///< contient le thème en place, ou l'est
     std::array<char, theme_perso::name_size> name {}; ///< nom du thème ou de la catégorie
-    std::array<char, theme_perso::category_size> category_name {}; ///< file : sa catégorie
-    std::array<char, 16> file {}; ///< file : nom court (8.3) du fichier sur la clé
+    std::array<char, 13> file {}; ///< file : nom court (8.3) du fichier sur la clé
     Color accent, surface, screen; ///< aperçu sans vignette
     uint32_t tile_at = 0, tile_size = 0; ///< vignette dans le fichier de l'emplacement
     theme_perso::Error error = theme_perso::Error::ok; ///< file : refusé à la lecture de son en-tête
+};
+
+/// Les tuiles d'une page du choix, calculées à la construction de l'écran (sur la pile, rien de statique)
+struct ThemeTilePlan {
+    std::array<ThemeTileInfo, 12> tiles;
+    size_t n = 0;
 };
 
 class ThemeCategoryTile : public Card {
@@ -89,7 +94,7 @@ private:
     TabBar tabs;
 
     template <size_t... I>
-    ScreenThemeCategories(std::index_sequence<I...>);
+    ScreenThemeCategories(const ThemeTilePlan &plan, std::index_sequence<I...>);
 };
 
 /// Les thèmes de la catégorie choisie (la dernière tuile de catégorie touchée), ou les fichiers de la clé à importer
@@ -108,7 +113,7 @@ private:
     TabBar tabs;
 
     template <size_t... I>
-    ScreenThemeList(std::index_sequence<I...>);
+    ScreenThemeList(const ThemeTilePlan &plan, std::index_sequence<I...>);
 };
 
 } // namespace od3d

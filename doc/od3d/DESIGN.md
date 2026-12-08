@@ -23,15 +23,16 @@ Ces couleurs changent avec le thème. On les lit au moment du dessin, par les r�
 | `veil` | voile derrière nos fenêtres |
 | **`canvas`** | **clé** : le fond illustré de l'accueil |
 | **`glass`** | **clé** : une carte de verre posée sur le fond illustré |
+| **`glass_focus`** | **clé** : la même carte sous la molette, de verre elle aussi (`style::focused(glass)`), plus claire |
 | **`tab_bar`** | **clé** : la barre d'onglets de l'accueil, de verre elle aussi |
 
 Les couleurs constantes gardent leur sens dans tous les thèmes : textes (`text_strong`, `text`, `text_soft`, `text_muted`, `text_faint`), `warning`, `danger`, le vert de réussite et les couleurs des courbes.
 
 ### 1.2 Couleurs clés
 
-`canvas`, `glass` et `tab_bar` ne sont jamais montrées telles quelles quand le thème a une illustration. Le pilote de l'écran (`ili9488.cpp`) les remplace par l'illustration (`canvas`), ou par l'illustration mélangée à la couleur des cartes (`glass`, `tab_bar`). `screen` est remplacée par le dégradé de la page, calculé ligne par ligne. Le calcul vient de `theme_od3d.cpp`.
+`canvas`, `glass`, `glass_focus` et `tab_bar` ne sont jamais montrées telles quelles quand le thème a une illustration. Le pilote de l'écran (`ili9488.cpp`) les remplace par l'illustration (`canvas`), ou par l'illustration mélangée à la couleur des cartes (`glass`), à la couleur des cartes éclaircie (`glass_focus`, retour du 08/12 la nuit : une carte sous la molette devenait opaque) ou à celle de la barre (`tab_bar`). `screen` est remplacée par le dégradé de la page, calculé ligne par ligne. Le calcul vient de `theme_od3d.cpp`.
 
-`canvas` et `glass` diffèrent de `screen` et `surface` d'un pas de bleu, invisible à l'œil. Un test (`theme_od3d_test.cpp`) et `themes_od3d.py` vérifient que les quatre clés sont uniques : aucune autre couleur de la palette ni aucun texte ne peut être remplacé par erreur.
+`canvas` et `glass` diffèrent de `screen` et `surface` d'un pas de bleu, invisible à l'œil. Un test (`theme_od3d_test.cpp`) et `themes_od3d.py` vérifient que les cinq clés sont uniques : aucune autre couleur de la palette ni aucun texte ne peut être remplacé par erreur.
 
 En Classique, `canvas` vaut `screen`, `glass` vaut `surface` et le dégradé est uni : il n'y a pas d'illustration et rien n'est remplacé.
 
@@ -40,7 +41,7 @@ En Classique, `canvas` vaut `screen`, `glass` vaut `surface` et le dégradé est
 1. **Une couleur de palette ne se copie jamais dans un `static` ni dans une globale.** Elle garderait le thème d'avant. La CI refuse `static`/`inline` `Color x = style::…`. Dans une fenêtre, une copie dans un membre est permise, parce qu'un changement de thème reconstruit l'écran (§ 4).
 2. **Tout mélange contre un fond passe par `theme::under(fond, x, y)`.** Cela vaut pour les coins arrondis, le bord d'une bobine, le coin d'une vignette et l'alpha d'une icône, avec les coordonnées **absolues** à l'écran. `under()` renvoie le vrai pixel montré là : l'illustration sous une clé, sinon la couleur elle-même. Mélanger contre la couleur clé donnait le liseré d'1 px du 08/12.
 3. **Un dessin calculé pixel par pixel (`draw_pixels`, `draw_computed`) renvoie des couleurs finales.** Il ne renvoie jamais une couleur clé : le pilote ne le repasse pas. Exemple : `draw_card_around_thumb` (accueil) renvoie `under(style::glass, x, y)`. Cela vaut aussi pour `style::screen` : un coin mélangé à `style::screen` sans `under()` prend la couleur du milieu du dégradé (écart de 1 à 3 pas, à peine visible ; restent dans la grille des fichiers et la fiche de bobine).
-4. Le pilote ne repasse que les tampons remplis avec une couleur clé : les lettres (`theme::note_glyphs`, appelé par `store_char_in_buffer`) et `draw_rounded_rect` (`theme::note_colors`). Ailleurs, il ne lit aucun pixel. Les lettres posées sur une clé sont refaites contre l'illustration, niveau de couverture par niveau de couverture.
+4. Le pilote ne repasse que les tampons remplis avec une couleur clé : les lettres (`theme::note_glyphs`, appelé par `store_char_in_buffer`) et `draw_rounded_rect` (`theme::note_colors`). Un dessin calculé (`draw_computed`) passe par `theme::finish` : un pixel resté exactement d'une couleur clé (un coin mélangé contre `style::screen` sans `under()`) montre ce qu'elle montre. Ailleurs, il ne lit aucun pixel. Les lettres posées sur une clé sont refaites contre l'illustration, niveau de couverture par niveau de couverture.
 5. **Un élément se détoure sur le fond de son écran.** Une `Card` sans `back` (`COLOR_NONE`) prend le fond de l'écran (`ground(parent)`). Sans `body_color`, elle est de verre sur un fond illustré, et de la couleur des cartes ailleurs. Un écran illustré passe `style::canvas` au constructeur de `od3d::Screen` : ses éléments le voient dès leur construction.
 
 ## 2. Où se voit l'illustration
@@ -81,7 +82,7 @@ L'écran est regardé d'en haut, de biais : les couleurs sombres et saturées y 
 
 ## 4. Changer de thème
 
-Un seul chemin : `od3d::apply_theme(id)` (`screen_themes_od3d.cpp`). Il fait quatre choses :
+Un seul chemin : `od3d::apply_theme(id)`, ou `od3d::apply_perso_theme(emplacement)` pour un thème personnel (`screen_themes_od3d.cpp`). Il fait quatre choses :
 - il enregistre le choix ;
 - il met en place la palette et l'illustration (`theme::apply`, qui fait aussi `++theme::generation`) ;
 - il oublie ce que l'en-tête et les onglets croyaient à l'écran, et vide les vignettes gardées en mémoire ;
@@ -143,23 +144,28 @@ Il produit trois choses :
 
 **`tiles.art`** : `"OD3V"`, version 1, nombre de thèmes, largeur et hauteur des vignettes (220 × 94), puis une position u32 par thème et une de fin ; chaque vignette est un `.art` complet ; Classique n'en a pas (position égale à la suivante).
 
-**Lecture** (`theme_od3d.cpp`) : jamais une ligne à la fois. Le premier pixel d'illustration d'un dessin prend au tas un tampon (`Cache`) : couleurs des trois couches, table des lignes, une ligne décodée et une **fenêtre de lignes codées** de 20, 12, 6 ou 2 Ko, la plus grande que le tas permet en gardant **32 Ko pour le TLS de Prusa Connect**. La fenêtre s'allonge en descendant (l'écran se peint de haut en bas) par des lectures de plus en plus grandes (2, 4, 8 puis 16 Ko), garde sa moitié basse quand elle est pleine, et repart de la ligne en remontant ou en sautant (coins d'une carte, pastille, heure) par une petite lecture. `Screens::Draw` et `Screens::Loop` rendent le tampon (`theme::release`). Sans place au tas, l'illustration est montrée unie jusqu'à la fin du dessin.
+**Lecture** (`theme_od3d.cpp`) : la palette de l'image et une ligne décodée sont **statiques** (1,2 Ko), les couleurs des couches calculées pixel par pixel. Le premier pixel d'illustration d'un dessin prend au tas un tampon (`Cache`) : table des lignes et une **fenêtre de lignes codées** de 20, 12, 6 ou 2 Ko, la plus grande que le tas permet en gardant **32 Ko pour le TLS de Prusa Connect**. La fenêtre s'allonge en descendant (l'écran se peint de haut en bas) par des lectures de plus en plus grandes (2, 4, 8 puis 16 Ko), garde sa moitié basse quand elle est pleine, et repart de la ligne en remontant ou en sautant (coins d'une carte, pastille, heure) par une petite lecture. `Screens::Draw` et `Screens::Loop` rendent le tampon (`theme::release`). **Sans place au tas, chaque ligne se lit seule** (sa place, puis ses octets par 64) : plus lent, mais les mêmes pixels. Avant (retour du 08/12 la nuit, « le tour des blocs n'est plus transparent »), l'illustration était alors montrée unie : un redessin partiel pendant une session TLS de Prusa Connect peignait le tour et le verre d'une carte unis au milieu de l'illustration. Le test « un redessin partiel donne les pixels d'un redessin complet » le vérifie, tas plein, vide ou juste.
 
 **Mesure** : `OD3D_UI.CSV` (M2010) donne pour chaque dessin `art_reads` et `art_bytes` (lectures et octets de l'illustration) et `whole` = 1 pour un écran entier (changement de page). `utils/od3d/decode_ui_csv.py` nomme les écrans.
 
 **Budget** : toutes les illustrations et les vignettes ≤ 2,2 Mo de flash externe, ≤ 80 Ko par image. Au 08/12 au soir : ~0,69 Mo pour les 27 illustrations (écuries ~20 Ko, Aurore 56 Ko au plus) et ~0,34 Mo de vignettes, soit ~1,03 Mo (2,0 Mo avant). Une image lourde se relit davantage (ses rangées dépassent la fenêtre) : garder les dégradés verticaux et les aplats, éviter les dégradés horizontaux sur toute la largeur.
 
-### 5.5 Droits (dépôt public, GPL)
+### 5.5 Thèmes personnels
+
+Faits dans PrintForge ou par `utils/od3d/theme_perso.py` : un fichier `.od3t` (palette de 5 couleurs, fond, vignette, image de démarrage, sons, LED), rangé dans la flash externe. Le contrat complet (format à l'octet près, PrusaLink, erreurs, limites) est dans [THEME_PERSO.md](THEME_PERSO.md). Mis en place par `od3d::apply_perso_theme(emplacement)` puis `theme::apply(External)` : même palette, mêmes clés, même lecture que nos thèmes ; leur image se lit dans le fichier du thème (`theme::External::art`).
+
+### 5.6 Droits (dépôt public, GPL)
 
 - Illustrations originales, dessinées par le script.
 - **Aucun** logo, écusson, sponsor, numéro déposé, casque réel, portrait ni élément de Nintendo : ni Triforce, ni blason, ni épée, ni personnage, ni nom.
 - Les noms des écuries et des pilotes ne servent que de libellé.
+- Palmarès (`titles` dans `THEMES`) : des étoiles à cinq branches génériques, une par titre (titres mondiaux des pilotes, Coupes du monde de l'équipe de France de football). Jamais la forme d'un trophée réel. Nombres vérifiés le 09/12/2026 ; à revoir après chaque saison. Écuries et rugby : rien (pas de palmarès simple).
 - Les livrées et les couleurs des drapeaux sont approchées.
 
 ## 6. Pièges connus
 
 - `fprintf` vide les décimales sur l'imprimante (newlib-nano) : utiliser `snprintf`.
-- Un texte de carte ne doit pas repeindre les coins arrondis : `layout::clear_of_corners`.
+- Un texte de carte ne doit pas repeindre les coins arrondis : `draw_text` appelé dans le contenu d'une carte (`Card::draw_content`) s'arrête de lui-même avant ses coins (`layout::clear_of_corners`). Un `display::fill_rect` dans le contenu, lui, les repeint (coins abîmés des cartes Vitesse et Absorption, 08/12 la nuit) : ne pas en faire.
 - Pendant un `Record` (contenu d'une carte relevé avant le cadre), `display::fill_rect` peint pour de vrai. Le contenu d'une carte ne passe que par `draw_text`, `draw_icon`, `draw_spool`, `draw_pixels` et `noted()`.
 - Les illustrations ne sont installées qu'avec les ressources, au 1er démarrage après une mise à jour. Le thème est donc remis en place après cette installation (`guimain.cpp`). Si l'illustration manque, le thème s'affiche uni, sans erreur.
 - La place des ressources est mesurée au moment de la compilation, pas sur l'imprimante : surveiller la taille du `.bbf` et la place libre de `/system`.

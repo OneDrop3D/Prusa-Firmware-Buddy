@@ -58,11 +58,10 @@ public:
     void OnChange(size_t) override;
 };
 
-/// Impression : le plateau posé (08/12), le départ (absorption, maillage), pendant l'impression (la buse, les réactions),
+/// Impression : au départ (le plateau posé, l'absorption, le maillage), pendant l'impression (la buse, les réactions),
 /// puis les fonctions de Prusa dans son propre menu (il le suit à chaque version, sans fichier Prusa touché).
 /// Titres de section (MI_SECTION, 08/12 au soir) : même forme pour toutes les listes ouvertes par un bloc.
-class ScreenSetPrinting final : public BasicScreenMenu<MI_SECTION<N_("Bed")>, MI_PLATE_SETTINGS,
-                                    MI_SECTION<N_("At start")>, MI_HEAT_SOAK_BED, MI_HEAT_SOAK_NOZZLE,
+class ScreenSetPrinting final : public BasicScreenMenu<MI_SECTION<N_("At start")>, MI_PLATE_SETTINGS, MI_HEAT_SOAK_BED, MI_HEAT_SOAK_NOZZLE,
 #if OD3D_MESH_MEMORY()
                                     MI_MESH_REUSE, MI_MESH_REDO,
 #endif

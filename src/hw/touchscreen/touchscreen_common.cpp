@@ -1,6 +1,10 @@
 #include "touchscreen_common.hpp"
 #include "touchscreen.hpp"
 #include <gui/od3d/gesture_od3d.hpp>
+#include <option/has_od3d_ui.h>
+#if HAS_OD3D_UI()
+    #include <gui/od3d/sleep_gui_od3d.hpp>
+#endif
 #include <timing.h>
 #include <logging/log.hpp>
 #include <bsod/bsod.h>
@@ -46,7 +50,12 @@ TouchscreenEvent Touchscreen_Base::get_event() {
     is_last_event_consumed_ = true;
 
     // A touch on a dark display only wakes it up, the user could not see what they were touching
-    const bool display_was_off = leds::LEDManager::instance().is_lcd_off();
+    // OneDrop3D (F39) : éteint par la veille, le toucher passe : sleep::swallow_touch (gui.cpp) l'avale et réveille la veille
+    const bool display_was_off = leds::LEDManager::instance().is_lcd_off()
+#if HAS_OD3D_UI()
+        && !od3d::sleep::screen_off()
+#endif
+        ;
     buddy::ActivityTracker::instance().activity_ping();
     if (display_was_off) {
         return TouchscreenEvent();

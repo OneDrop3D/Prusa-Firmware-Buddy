@@ -1,7 +1,8 @@
 /// @file
 /// OneDrop3D (interface G) : groupes des réglages de Prusa (retour du 22/11, « clarifier les menus de Prusa »).
 /// Les éléments restent ceux de Prusa (MI_*), avec leur logique ; seul leur rangement change :
-/// - « Impression » : détection de filament coincé, fin de filament, ventilateurs, G-code, rétraction, mode furtif ;
+/// - « Impression » : le menu « Fonctions de l'imprimante » de Prusa (9.1 : mode furtif, chargement automatique,
+///   rétraction, filament coincé, interruptions, contrôles du G-code, ventilateurs, collisions…), tel quel ;
 /// - « Filament et MMU » : capteurs de filament, MMU, coupe-filament, OpenPrintTag ;
 /// - « Chambre » : filtration, lumières, caméra ;
 /// - Système › « Diagnostic » : vidage mémoire, journal, empreinte dans le QR, métriques, vitesse et correctif de
@@ -12,42 +13,20 @@
 #include "menu_items_od3d.hpp"
 
 #include <basic_screen_menu.hpp>
-#include <MItem_crash.hpp>
 #include <MItem_menus.hpp>
 #include <MItem_mmu.hpp>
 #include <MItem_tools.hpp>
-#include <gui/menu_item/specific/menu_items_auto_retract.hpp>
 #include <gui/menu_item/specific/menu_items_xbuddy_extension.hpp>
 #include <screen/openprinttag/screen_opt_settings.hpp>
 #include <screen/toolhead/screen_toolhead_settings.hpp>
 #include <option/has_anfc.h>
-#include <option/has_indx.h>
 #include <option/has_mmu2.h>
-#include <option/has_switchable_auto_retract.h>
 #include <option/has_touch.h>
-#include <option/has_wastebin_fill_tracking.h>
 #if HAS_TOUCH()
     #include <MItem_touch.hpp>
 #endif
 
 namespace od3d {
-
-// INDX : ni détection du filament coincé de Prusa, ni rétraction automatique réglable, ni MMU (comme ses menus)
-class ScreenSetPrinting final : public BasicScreenMenu<
-#if !HAS_INDX()
-                                    MI_STUCK_FILAMENT_DETECTION,
-#endif
-                                    MI_GCODE_INTERRUPTS, MI_CRASH_DETECTION, MI_FAN_CHECK, MI_GCODE_VERIFY,
-#if HAS_WASTEBIN_FILL_TRACKING() // INDX : le nettoyeur de buse, à sa place chez Prusa (revue INDX du 26/11)
-                                    MI_WASTEBIN,
-#endif
-#if HAS_SWITCHABLE_AUTO_RETRACT()
-                                    MI_AUTO_RETRACT_ENABLE,
-#endif
-                                    MI_STEALTH_MODE> {
-public:
-    ScreenSetPrinting();
-};
 
 class ScreenSetFilament final : public BasicScreenMenu<MI_FILAMENT_SENSORS
 #if HAS_MMU2()

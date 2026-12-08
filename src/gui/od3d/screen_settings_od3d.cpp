@@ -4,6 +4,7 @@
 #include "widgets_od3d.hpp"
 
 #include <img_resources.hpp>
+#include <screen/screen_menu_printer_functions.hpp>
 
 namespace od3d {
 
@@ -11,11 +12,8 @@ MI_SET_PRINTING::MI_SET_PRINTING()
     : IWindowMenuItem(_("Printing\nSafety checks, runout, G-code"), &img::print_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
 void MI_SET_PRINTING::click(IWindowMenu &) {
-    open_screen<ScreenSetPrinting>();
+    open_screen<ScreenMenuPrinterFunctions>(); // Prusa 9.1 : ses interrupteurs, rangés par Prusa (il les suit à chaque version)
 }
-
-ScreenSetPrinting::ScreenSetPrinting()
-    : BasicScreenMenu(_("Printing")) {}
 
 MI_SET_FILAMENT::MI_SET_FILAMENT()
     : IWindowMenuItem(HAS_MMU2() ? _("Filament and MMU\nSensors, MMU, cutter, OpenPrintTag") : _("Filament\nFilament sensors"), &img::spool_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}

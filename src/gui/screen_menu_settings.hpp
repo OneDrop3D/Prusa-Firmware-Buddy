@@ -48,12 +48,15 @@ using ScreenMenuSettingsBase = BasicScreenMenu<
     od3d::MI_PRINTER_INFO, // « Infos de l'imprimante » en deuxième, comme la maquette G
     od3d::MI_FILAMENT_PRESETS, // UI-13 : températures des préréglages de Prusa
     od3d::MI_SET_PRINTING,
+#if HAS_WASTEBIN_COUNTER() // INDX : le nettoyeur de buse, à sa place dans les réglages de Prusa
+    MI_WASTEBIN,
+#endif
     od3d::MI_SET_FILAMENT,
     MI_TOOLHEAD_SETTINGS,
     od3d::MI_SET_CHAMBER,
     MI_HARDWARE,
     MI_USER_INTERFACE,
-    od3d::MI_SLEEP, // F39 : mode veille (remplace l'atténuation des lumières de Prusa)
+    od3d::MI_SLEEP, // F39 : mode veille (gagne sur l'atténuation des lumières et de l'écran de Prusa, dans Chambre › Lumières)
     MI_NETWORK,
     MI_LANG_AND_TIME,
 #if DEVELOPMENT_ITEMS()

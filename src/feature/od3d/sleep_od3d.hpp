@@ -1,9 +1,9 @@
 /// @file
 /// OneDrop3D (F39) : mode veille, ce qui est partagé entre l'interface et le fil de Marlin.
 ///
-/// Il remplace ce que faisait Prusa :
-/// - l'atténuation des lumières de la chambre après 2 min (leds::SideStripHandler, réglages « Atténuation » masqués) :
-///   les lumières restent allumées, et s'éteignent en veille ;
+/// Avec Prusa :
+/// - l'atténuation de Prusa (9.1 : buddy::LightDimmer, lumières de la chambre, têtes INDX, plateau de la L et écran,
+///   réglages dans Lumières) reste ; la veille gagne quand elle est active : lumières et écran éteints ;
 /// - la coupure des moteurs après 10 min d'immobilité (buddy::StepperTimeoutManager) : quand le mode veille est actif,
 ///   seule la veille coupe les moteurs (réglage « Moteurs ») ; mode coupé, la coupure de Prusa revient.
 /// Ce qui reste à Prusa : la coupure de sécurité des chauffes après 30 min (buddy::SafetyTimer, M86) et toutes les

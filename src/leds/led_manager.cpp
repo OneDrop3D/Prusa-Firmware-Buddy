@@ -12,7 +12,10 @@
 #include <guiconfig/guiconfig.h>
 #include <option/has_light_dimming.h>
 #include <feature/od3d/sleep_od3d.hpp> // OneDrop3D (F39)
-#include <gui/od3d/sleep_gui_od3d.hpp> // OneDrop3D (F39)
+#include <option/has_od3d_ui.h>
+#if HAS_OD3D_UI()
+    #include <gui/od3d/sleep_gui_od3d.hpp> // OneDrop3D (F39)
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -272,9 +275,11 @@ void LEDManager::update_lcd_brightness() {
     }
 #endif
 
+#if HAS_OD3D_UI()
     if (od3d::sleep::screen_off()) {
         brightness = 0; // OneDrop3D (F39) : la veille gagne sur la luminosité et l'atténuation de Prusa
     }
+#endif
 
     set_lcd_backlight_pwm(lcd_backlight_pwm(brightness));
 }

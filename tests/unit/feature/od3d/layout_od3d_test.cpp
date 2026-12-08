@@ -178,3 +178,25 @@ TEST_CASE("od3d layout: card content stays off the rounded corners") {
     fits(Rect16(8, 77, 112, 25), false, 6);
     CHECK(layout::spool_cell(Rect16(8, 46, 464, 56), 8, 5, 7).Width() >= 112);
 }
+
+TEST_CASE("od3d layout: settings blocks fit between the header and the tabs") {
+    for (uint8_t i = 0; i < layout::max_blocks; ++i) {
+        const Rect16 b = layout::settings_block(i);
+        INFO("block " << int(i));
+        // Anneau de 2 px compris : sous l'en-tête et sa zone de retour (46), au-dessus du trait des onglets (275)
+        CHECK(b.Left() - 2 >= 6);
+        CHECK(b.Right() + 2 <= 479 - 6);
+        CHECK(b.Top() - 2 >= 44);
+        CHECK(b.Bottom() + 2 <= 274);
+        CHECK(b.Width() >= 128); // au moins la taille de Fichiers et Contrôle sur l'accueil
+        CHECK(b.Height() == 48);
+        for (uint8_t j = 0; j < i; ++j) {
+            const Rect16 o = layout::settings_block(j);
+            // Les anneaux de deux blocs voisins ne se touchent pas
+            const Rect16 ri(b.Left() - 2, b.Top() - 2, b.Width() + 4, b.Height() + 4), rj(o.Left() - 2, o.Top() - 2, o.Width() + 4, o.Height() + 4);
+            CHECK_FALSE(layout::overlap(ri, rj));
+        }
+    }
+    CHECK(layout::settings_block(layout::max_blocks).IsEmpty());
+    CHECK(layout::settings_block(2).Right() == 480 - 8 - 1); // la 3e colonne s'arrête à la marge de droite
+}

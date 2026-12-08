@@ -31,6 +31,7 @@
 #include <option/has_mmu2.h>
 #include <option/has_nozzle_thermal_compensation.h>
 #include <option/has_od3d_ui.h>
+#include <option/has_phase_stepping.h>
 #include <tool_index.hpp>
 
 static_assert(HAS_OD3D_UI(), "Fonctions OneDrop3D : CORE One et CORE One L, avec ou sans INDX");
@@ -41,16 +42,6 @@ static_assert(VirtualToolIndex::count == 5, "Un relais par emplacement du MMU");
 class ScreenMenuInfo; // menu Info de Prusa
 
 namespace od3d {
-
-/// Ouvre « Calibrage de l'imprimante » (« Fonctions OneDrop3D » avant le 25/11)
-class MI_FEATURES final : public IWindowMenuItem {
-public:
-    MI_FEATURES();
-    void click(IWindowMenu &) override;
-};
-
-/// « Infos de l'imprimante » : le menu Info de Prusa, deuxième ligne des réglages
-using MI_PRINTER_INFO = MI_SCREEN<N_("Printer info"), ::ScreenMenuInfo, &img::info_16x16>;
 
 /// Ouvre « Calibrations avancées » : les tests qui ne sont pas dans la calibration rapide, un par un
 class MI_ADVANCED_CALIB final : public IWindowMenuItem {
@@ -180,13 +171,6 @@ public:
         : MI_SPOOL_JOIN_TARGET(slot_) {}
 };
 
-/// Association de PrintForge : affiche un code à 6 chiffres, valable tant que le message est ouvert (5 minutes au plus)
-class MI_PAIR_PRINTFORGE final : public IWindowMenuItem {
-public:
-    MI_PAIR_PRINTFORGE();
-    void click(IWindowMenu &) override;
-};
-
 /// Lot UI-0 : « Mesure de l'écran sur la clé » : M2010 ajoute les derniers dessins de l'écran à /usb/OD3D_UI.CSV
 class MI_UI_MEASURE final : public IWindowMenuItem {
 public:
@@ -198,7 +182,8 @@ public:
 // compensation de dilatation ou équerrage ; l'accéléromètre de la CORE One L et de l'INDX est intégré (rien à demander) ;
 // le maillage gardé est celui de la CORE One (OD3D_MESH_MEMORY()) ; l'assistant de l'INDX n'a que sa série « Accéléromètre ».
 // Demande du 08/12 (« clarifier les calibrations ») : la calibration rapide en haut, puis les essentielles avec leur état
-// (cachées si sans objet ici), puis les calibrations avancées ; ensuite les réglages des fonctions
+// (cachées si sans objet ici), puis les calibrations avancées. Les réglages des fonctions sont rangés depuis le 08/12
+// dans les blocs de l'onglet Réglages (Impression, MMU, Chambre, Réseau, Système › Diagnostic)
 class ScreenMenuFeatures final : public BasicScreenMenu<
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
                                      MI_CALIB_ASSISTANT,
@@ -206,24 +191,7 @@ class ScreenMenuFeatures final : public BasicScreenMenu<
                                      MI_CALIB_TEST_N<calib_registry::Test::input_shaper>, MI_CALIB_TEST_N<calib_registry::Test::mpc>,
                                      MI_CALIB_TEST_N<calib_registry::Test::mmu_ptfe>,
 #endif
-                                     MI_ADVANCED_CALIB,
-#if !HAS_INDX()
-                                     MI_NOZZLE_TEMPERATURE,
-#endif
-                                     MI_FAN_LEAD, MI_CHAMBER_CLIMATE, MI_CLEAN_RESUME,
-#if HAS_LOADCELL() && HAS_MMU2()
-                                     MI_COLLISION, MI_SPOOL_JOIN_SLOTS, MI_PA_PRINTER_WINS, MI_PA_AUTO, MI_PA_LARGE,
-#endif
-#if OD3D_MESH_MEMORY()
-                                     MI_MESH_REUSE, MI_MESH_REDO,
-#endif
-#if HAS_LOADCELL() && HAS_MMU2()
-                                     MI_FLOW_LIMIT,
-#endif
-#if HAS_MMU2()
-                                     MI_MMU_USB,
-#endif
-                                     MI_PAIR_PRINTFORGE, MI_UI_MEASURE> {
+                                     MI_ADVANCED_CALIB> {
 public:
     ScreenMenuFeatures();
 };
@@ -238,18 +206,25 @@ class ScreenMenuAdvancedCalib final : public BasicScreenMenu<
                                           MI_ACCELEROMETER,
     #endif
 #endif
-                                          MI_SPEED_MAP, MI_DAMPING
+#if HAS_LOADCELL() && HAS_MMU2()
+                                          // Réglages du PA et de la limite de débit, à côté de leurs mesures (08/12)
+                                          MI_PA_PRINTER_WINS, MI_PA_AUTO, MI_PA_LARGE, MI_FLOW_LIMIT,
+#endif
+                                          MI_SPEED_MAP, MI_DAMPING,
 #if !HAS_INDX()
-                                          ,
-                                          MI_FAN_RESPONSE
+                                          MI_FAN_RESPONSE,
 #endif
 #if HAS_LOADCELL() && HAS_MMU2()
-                                          ,
-                                          MI_NOZZLE_EXPANSION, MI_E_JUMP
+                                          MI_NOZZLE_EXPANSION, MI_E_JUMP,
 #endif
 #if !HAS_INDX()
+                                          MI_SKEW_XY,
+#endif
+                                          // Menus de Prusa : couper le phase stepping, revenir aux valeurs d'origine (audit X-14)
+                                          MI_INPUT_SHAPER
+#if HAS_PHASE_STEPPING()
                                           ,
-                                          MI_SKEW_XY
+                                          MI_PHASE_STEPPING_SCREEN
 #endif
                                           > {
 public:

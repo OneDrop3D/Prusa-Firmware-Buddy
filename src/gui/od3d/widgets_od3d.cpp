@@ -49,7 +49,7 @@
 #include <screen_filebrowser.hpp>
 #include <screen_menu_filament.hpp>
 #include <screen_menu_filament_mmu.hpp>
-#include <screen_menu_settings.hpp>
+#include "screen_settings_od3d.hpp"
 #include <sound.hpp>
 #include <time_tools.hpp>
 #include <timing.h>
@@ -1204,7 +1204,7 @@ namespace {
         open_section<ScreenMMU>(); // l'étagère ; INDX (IG-03) : une carte par tête, et le menu Filament de Prusa
     }
     void tab_settings() {
-        open_section<ScreenMenuSettings>();
+        open_section<ScreenSettings>();
     }
 
     struct TabDef {

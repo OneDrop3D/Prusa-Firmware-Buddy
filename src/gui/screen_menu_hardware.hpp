@@ -30,11 +30,12 @@
     #include "menu_item/specific/menu_items_xbuddy_extension.hpp"
 #endif
 
-#if HAS_OD3D_UI()
-    #include <gui/od3d/screen_calib_assistant_od3d.hpp> // OneDrop3D : notre assistant de calibration
-#endif
+#include <option/has_wastebin_counter.h>
 
 using ScreenMenuHardwareBase = BasicScreenMenu<
+#if HAS_OD3D_UI()
+    MI_TOOLHEAD_SETTINGS, // OneDrop3D : bloc « Matériel » de l'onglet Réglages
+#endif
 #if HAS_EXTENDED_PRINTER_TYPE()
     MI_EXTENDED_PRINTER_TYPE,
 #endif
@@ -80,16 +81,10 @@ using ScreenMenuHardwareBase = BasicScreenMenu<
     MI_AUTO_PRECISE_HOMING_CALIBRATION,
 #endif
 #if HAS_OD3D_UI()
-    // OneDrop3D (retour du 23/11 : « on a le nôtre qui est mieux ») : l'assistant fait l'input shaper (choix du filtre
-    // F46) et le phase stepping, accéléromètre posé et retiré. Les menus de Prusa restent après lui (audit X-14) : sur
-    // CORE One, c'est le seul endroit pour couper le phase stepping ou revenir à ses valeurs d'origine si une valeur
-    // écrite par l'assistant est mauvaise (HAS_PHASE_STEPPING_SELFTEST exclut COREONE).
-    #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION() // INDX : sa série « Accéléromètre »
-    od3d::MI_CALIB_ASSISTANT,
-    #endif
-    MI_INPUT_SHAPER,
-    #if HAS_PHASE_STEPPING()
-    MI_PHASE_STEPPING_SCREEN,
+    // OneDrop3D (08/12, Réglages en blocs) : l'input shaper, le phase stepping et notre assistant sont dans Calibrage ;
+    // le bloc « Matériel » ouvre ce menu, la tête d'impression en tête (et le nettoyeur de buse de l'INDX)
+    #if HAS_WASTEBIN_COUNTER()
+    MI_WASTEBIN,
     #endif
 #else
     MI_INPUT_SHAPER,

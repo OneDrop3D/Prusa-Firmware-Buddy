@@ -18,7 +18,7 @@
 #include <raii/auto_restore.hpp>
 #include <screen_menu_filament.hpp>
 #include <screen_menu_filament_mmu.hpp>
-#include <screen_menu_settings.hpp>
+#include "screen_settings_od3d.hpp"
 #include <translator.hpp>
 #include <WindowMenuItems.hpp>
 
@@ -349,7 +349,7 @@ TabBar::Tab section_tab() {
     const auto on_stack = [](bool (*is)(const screen_node &)) {
         return Screens::Access()->any_screen_on_stack(is);
     };
-    if (on_stack([](const screen_node &n) { return n.creator.is_screen<ScreenMenuSettings>(); })) {
+    if (on_stack([](const screen_node &n) { return n.creator.is_screen<ScreenSettings>(); })) {
         return TabBar::Tab::settings;
     }
 #if HAS_MMU2()

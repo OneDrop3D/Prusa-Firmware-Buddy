@@ -17,6 +17,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Écrans de menus Prusa et relais des événements
         run: python3 utils/od3d/check_window_events.py
+      - name: Tous les réglages restent accessibles depuis l'onglet Réglages (inventaire du 08/12)
+        run: python3 utils/od3d/inventaire_reglages.py verifier
       - name: Pas de fprintf dans notre code (newlib-nano y laisse les décimales vides)
         run: |
           if grep -rnE '\bv?fprintf *\(' src/feature/od3d src/gui/od3d src/marlin_stubs/*od3d*; then

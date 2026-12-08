@@ -1,26 +1,38 @@
 /// @file
-/// OneDrop3D (interface G) : groupes des réglages de Prusa (retour du 22/11, « clarifier les menus de Prusa »).
-/// Les éléments restent ceux de Prusa (MI_*), avec leur logique ; seul leur rangement change :
-/// - « Impression » : absorption de chaleur du plateau et de la buse (à nous, 08/12), puis le menu « Fonctions de
-///   l'imprimante » de Prusa (9.1 : mode furtif, chargement automatique, rétraction, filament coincé, contrôles…), tel quel ;
-/// - « Filament et MMU » : capteurs de filament, MMU, coupe-filament, OpenPrintTag ;
-/// - « Chambre » : filtration, lumières, caméra ;
-/// - Système › « Diagnostic » : vidage mémoire, journal, empreinte dans le QR, métriques, vitesse et correctif de
-///   l'écran (outils de support, sortis de Système, Réseau et Interface).
-/// Menus de Prusa dessinés en style G (menu_od3d) : doigt et molette ; aucun windowEvent redéfini.
+/// OneDrop3D (interface G) : l'onglet Réglages en blocs (demande du 08/12 : « refais complètement tous les paramètres,
+/// l'entièreté de l'organisation […] des blocs pour les paramètres, donc il faut des titres courts »).
+/// - L'onglet est une grille de 12 blocs (ScreenSettings) de la taille des cartes Fichiers et Contrôle de l'accueil :
+///   une icône, un titre d'un ou deux mots, une petite valeur d'état (thème, réseau, calibrations à faire…).
+/// - Un bloc ouvre une liste G : les éléments de Prusa (MI_*) et les nôtres, avec leur logique, rangés par sujet.
+///   Quand un menu de Prusa forme déjà un sujet (Matériel, Réseau, Langue, Système, Infos), le bloc l'ouvre tel quel :
+///   il suit Prusa à chaque version.
+/// - Rien n'est retiré : utils/od3d/inventaire_reglages.txt liste tout ce que l'onglet atteint, vérifié en CI.
+/// L'arbre complet et la règle pour ranger un nouveau réglage : doc/od3d/REGLAGES.md.
 #pragma once
 
+#include "layout_od3d.hpp"
 #include "menu_items_od3d.hpp"
+#include "screen_filament_presets_od3d.hpp"
+#include "screen_menu_od3d.hpp"
+#include "screen_sleep_od3d.hpp"
+#include "widgets_od3d.hpp"
 
+#include <array>
+#include <utility>
 #include <basic_screen_menu.hpp>
+#include <MItem_filament.hpp>
 #include <MItem_menus.hpp>
 #include <MItem_mmu.hpp>
 #include <MItem_tools.hpp>
 #include <gui/menu_item/specific/menu_items_xbuddy_extension.hpp>
 #include <screen/openprinttag/screen_opt_settings.hpp>
-#include <screen/toolhead/screen_toolhead_settings.hpp>
+#include <screen_menu_footer_settings.hpp>
 #include <option/has_anfc.h>
+#include <option/has_leds.h>
+#include <option/has_light_dimming.h>
+#include <option/has_loadcell.h>
 #include <option/has_mmu2.h>
+#include <option/has_tool_mapping.h>
 #include <option/has_touch.h>
 #if HAS_TOUCH()
     #include <MItem_touch.hpp>
@@ -42,18 +54,26 @@ public:
     void OnChange(size_t) override;
 };
 
-/// Réglages › Impression (08/12) : nos deux interrupteurs, puis les fonctions de Prusa dans son propre menu (il le
-/// suit à chaque version, sans fichier Prusa touché)
-class ScreenSetPrinting final : public BasicScreenMenu<MI_HEAT_SOAK_BED, MI_HEAT_SOAK_NOZZLE, MI_PRINTER_FUNCTIONS> {
+/// Impression : le départ (absorption, maillage), la buse, les réactions pendant l'impression, puis les fonctions de
+/// Prusa dans son propre menu (il le suit à chaque version, sans fichier Prusa touché)
+class ScreenSetPrinting final : public BasicScreenMenu<MI_HEAT_SOAK_BED, MI_HEAT_SOAK_NOZZLE,
+#if OD3D_MESH_MEMORY()
+                                    MI_MESH_REUSE, MI_MESH_REDO,
+#endif
+#if !HAS_INDX()
+                                    MI_NOZZLE_TEMPERATURE,
+#endif
+                                    MI_FAN_LEAD, MI_CLEAN_RESUME,
+#if HAS_LOADCELL() && HAS_MMU2()
+                                    MI_COLLISION,
+#endif
+                                    MI_PRINTER_FUNCTIONS> {
 public:
     ScreenSetPrinting();
 };
 
-class ScreenSetFilament final : public BasicScreenMenu<MI_FILAMENT_SENSORS
-#if HAS_MMU2()
-                                    ,
-                                    MI_MMU_ENABLE, MI_MMU_BOOTLOADER_RESULT, MI_MMU_CUTTER
-#endif
+/// Filament : préréglages, capteurs, chargement (préchauffage, couleur demandée), OpenPrintTag
+class ScreenSetFilament final : public BasicScreenMenu<MI_FILAMENT_PRESETS, MI_FILAMENT_SENSORS, MI_FILAMENT_CHANGE_PREHEAT_ALL, MI_ASK_COLOR_ON_LOAD
 #if HAS_ANFC() // OpenPrintTag : pas sur l'INDX (comme le menu de Prusa)
                                     ,
                                     buddy::openprinttag::MI_OPT_SETTINGS
@@ -63,19 +83,85 @@ public:
     ScreenSetFilament();
 };
 
-class ScreenSetChamber final : public BasicScreenMenu<MI_CHAMBER_FILTRATION, MI_LIGHTS, MI_CAM_USB_PWR> {
+#if HAS_MMU2()
+/// MMU : l'activer, le coupe-filament, le relais de bobine, la répartition des outils, son matériel, le flash par l'USB
+class ScreenSetMMU final : public BasicScreenMenu<MI_MMU_ENABLE, MI_MMU_CUTTER,
+    #if HAS_LOADCELL()
+                               MI_SPOOL_JOIN_SLOTS,
+    #endif
+    #if HAS_TOOL_MAPPING()
+                               MI_TOOL_MAPPING_PRESET,
+    #endif
+                               MI_HW_MMU, MI_MMU_USB, MI_MMU_BOOTLOADER_RESULT> {
+public:
+    ScreenSetMMU();
+};
+#endif
+
+/// Chambre : filtration, climat (consignes par matière), lumières, caméra
+class ScreenSetChamber final : public BasicScreenMenu<MI_CHAMBER_FILTRATION, MI_CHAMBER_CLIMATE, MI_LIGHTS, MI_CAM_USB_PWR> {
 public:
     ScreenSetChamber();
 };
 
-class ScreenDiagnostics final : public BasicScreenMenu<MI_SAVE_DUMP, MI_LOG_TO_TXT, MI_DEVHASH_IN_QR, MI_METRICS_SETTINGS, MI_DISPLAY_BAUDRATE
-#if HAS_TOUCH()
-                                    ,
-                                    TOUCH_SIG_WORKAROUND
+/// Écran : thème, luminosité (aussi dans Chambre › Lumières, avec les lumières), veille, affichage, toucher
+class ScreenSetDisplay final : public BasicScreenMenu<MI_THEME,
+#if HAS_LEDS()
+                                   MI_LCD_BRIGHTNESS,
 #endif
-                                    > {
+#if HAS_LIGHT_DIMMING()
+                                   MI_LCD_DIMMING_ENABLE,
+#endif
+                                   MI_SLEEP, MI_FOOTER_SETTINGS, MI_PRINT_PROGRESS_TIME, MI_TIMEOUT, MI_SORT_FILES
+#if HAS_TOUCH()
+                                   ,
+                                   MI_ENABLE_TOUCH
+#endif
+                                   > {
+public:
+    ScreenSetDisplay();
+};
+
+/// Son : le mode sonore de Prusa (son volume seulement sur les écrans ST7789, comme chez Prusa)
+class ScreenSetSound final : public BasicScreenMenu<MI_SOUND_MODE
+#if HAS_ST7789_DISPLAY()
+                                 ,
+                                 MI_SOUND_VOLUME
+#endif
+                                 > {
+public:
+    ScreenSetSound();
+};
+
+class ScreenDiagnostics final : public BasicScreenMenu<MI_SAVE_DUMP, MI_LOG_TO_TXT, MI_DEVHASH_IN_QR, MI_METRICS_SETTINGS, MI_DISPLAY_BAUDRATE,
+#if HAS_TOUCH()
+                                    TOUCH_SIG_WORKAROUND,
+#endif
+                                    MI_UI_MEASURE> {
 public:
     ScreenDiagnostics();
+};
+
+/// L'onglet Réglages : la grille des blocs (layout::settings_block). La molette va d'un bloc à l'autre, puis à l'en-tête
+/// et aux onglets ; l'appui long ouvre les réglages expérimentaux de Prusa, comme dans son menu Réglages.
+class ScreenSettings final : public Screen {
+public:
+    ScreenSettings();
+
+    /// Les blocs de cette imprimante (sans MMU : 11)
+    static size_t block_count();
+
+protected:
+    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
+
+private:
+    template <size_t... I>
+    explicit ScreenSettings(std::index_sequence<I...>);
+
+    Header header;
+    std::array<std::array<char, 24>, layout::max_blocks> states {}; ///< valeur d'état de chaque bloc (en RAM)
+    IconCard blocks[layout::max_blocks];
+    TabBar tabs;
 };
 
 } // namespace od3d

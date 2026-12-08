@@ -70,7 +70,7 @@ namespace {
         int16_t line_y = -1;
         uint32_t from = 0, to = 0; ///< octets des lignes codées présents dans window()
         uint32_t capacity = 0;
-        uint8_t refills = 0;
+        uint8_t streak = 0; ///< lectures à la suite l'une de l'autre depuis le dernier saut (la suivante sera plus grande)
 
         uint8_t *window() {
             return reinterpret_cast<uint8_t *>(this + 1);
@@ -182,21 +182,22 @@ namespace {
     }
 
     /// Fait entrer la ligne codée [start, end) dans la fenêtre. L'écran se peint de haut en bas, élément par élément :
-    /// en descendant, la fenêtre s'allonge à la suite de ce qu'elle a (une lecture qui continue la précédente) et, pleine,
-    /// garde sa moitié basse, que l'élément suivant de la même rangée relira ; en remontant ou en sautant loin, elle
-    /// repart de la ligne (un peu avant). Les lectures grandissent au fil du dessin : une pastille ou l'heure lisent peu,
-    /// une page entière se lit en quelques blocs.
+    /// en descendant, la fenêtre s'allonge à la suite de ce qu'elle a (une lecture qui continue la précédente, de plus en
+    /// plus grande) et, pleine, garde sa moitié basse, que l'élément suivant de la même rangée relira ; en remontant ou en
+    /// sautant (les coins d'une carte, une pastille, l'heure), elle repart de la ligne, un peu avant, par une petite
+    /// lecture. Une page entière se lit en quelques blocs.
     bool refill(Cache &c, uint32_t start, uint32_t end) {
         const uint32_t total = c.rows[H];
-        const uint32_t chunk = first_window << std::min<uint8_t>(c.refills, 3);
         static_assert(first_window >= first_window / 8 + max_row, "une ligne tient toujours dans une 1re lecture");
         if (c.from == c.to || start < c.from || start > c.to) {
             c.from = c.to = start - std::min<uint32_t>(start, first_window / 8);
+            c.streak = 0;
         } else if (end - c.from > c.capacity) {
             const uint32_t keep = std::max(c.from, start - std::min(start, c.capacity / 2));
             memmove(c.window(), c.window() + (keep - c.from), c.to - keep);
             c.from = keep;
         }
+        const uint32_t chunk = first_window << std::min<uint8_t>(c.streak, 3);
         const uint32_t room = c.from + c.capacity - c.to;
         const uint32_t n = std::min({ room, total - c.to, std::max(end - c.to, chunk) });
         if (!read_at(data_at() + c.to, c.window() + (c.to - c.from), n)) {
@@ -204,7 +205,7 @@ namespace {
             return false;
         }
         c.to += n;
-        c.refills = uint8_t(std::min(c.refills + 1, 255));
+        c.streak = uint8_t(std::min(c.streak + 1, 255));
         return true;
     }
 

@@ -637,8 +637,8 @@ def art_synthwave(art: Art, p):
     art.over(im)
     # Grille en perspective sous l'horizon
     im, d = art.layer()
-    for i in range(-30, 31):
-        d.line([(cx * S, horizon * S), ((cx + i * 26) * S, 330 * S)], fill=rgba(0xD04CFF, 170), width=S)
+    for i in range(-20, 21):  # tous les 40 px au bas de l'écran (26 avant : des lignes trop serrées, lourdes à coder)
+        d.line([(cx * S, horizon * S), ((cx + i * 40) * S, 330 * S)], fill=rgba(0xD04CFF, 170), width=S)
     yy, step = horizon + 1.0, 2.0
     while yy < 330:
         d.line([(0, yy * S), (W * S, yy * S)], fill=rgba(0xD04CFF, 170), width=S)
@@ -651,10 +651,11 @@ def art_ocean(art: Art, p):
     np = art.np
     wx, wy, ww, wh = WIN
     art.vgrad([(0, 0x0D5878), (60, 0x0A4864), (170, 0x062A42), (320, 0x020A14)])
+    # Rayons de lumière : quatre larges aplats à bords nets (fondus, ils faisaient de chaque ligne un dégradé : 80 Ko)
     im, d = art.layer()
-    for x in (30, 80, 130, 170, 230, 300, 380, 440):
-        d.polygon([((x - 6) * S, 0), ((x + 6) * S, 0), ((x + 70) * S, 320 * S), ((x - 30) * S, 320 * S)], fill=(170, 235, 255, 46))
-    art.over(im, blur=7, add=True, opacity=0.8)
+    for x in (40, 150, 300, 420):
+        d.polygon([((x - 8) * S, 0), ((x + 8) * S, 0), ((x + 60) * S, 320 * S), ((x - 30) * S, 320 * S)], fill=(170, 235, 255, 30))
+    art.over(im, blur=0.6, add=True, opacity=0.8)
     wave = 16 + 4 * np.sin(art.x / 17.0) + 2 * np.sin(art.x / 6.0)
     art.a += (np.exp(-((art.y - wave) / 2.5) ** 2))[..., None] * np.array([0.5, 0.85, 1.0], dtype=np.float32) * 0.4
     rng = np.random.default_rng(5)

@@ -143,11 +143,11 @@ Il produit trois choses :
 
 **`tiles.art`** : `"OD3V"`, version 1, nombre de thèmes, largeur et hauteur des vignettes (220 × 94), puis une position u32 par thème et une de fin ; chaque vignette est un `.art` complet ; Classique n'en a pas (position égale à la suivante).
 
-**Lecture** (`theme_od3d.cpp`) : jamais une ligne à la fois. Le premier pixel d'illustration d'un dessin prend au tas un tampon (`Cache`) : couleurs des trois couches, table des lignes, une ligne décodée et une **fenêtre de lignes codées** de 20, 12, 6 ou 2 Ko, la plus grande que le tas permet en gardant **32 Ko pour le TLS de Prusa Connect**. La fenêtre s'allonge en descendant (l'écran se peint de haut en bas), garde sa moitié basse quand elle est pleine, et repart de la ligne en remontant. `Screens::Draw` et `Screens::Loop` rendent le tampon (`theme::release`). Sans place au tas, l'illustration est montrée unie jusqu'à la fin du dessin.
+**Lecture** (`theme_od3d.cpp`) : jamais une ligne à la fois. Le premier pixel d'illustration d'un dessin prend au tas un tampon (`Cache`) : couleurs des trois couches, table des lignes, une ligne décodée et une **fenêtre de lignes codées** de 20, 12, 6 ou 2 Ko, la plus grande que le tas permet en gardant **32 Ko pour le TLS de Prusa Connect**. La fenêtre s'allonge en descendant (l'écran se peint de haut en bas) par des lectures de plus en plus grandes (2, 4, 8 puis 16 Ko), garde sa moitié basse quand elle est pleine, et repart de la ligne en remontant ou en sautant (coins d'une carte, pastille, heure) par une petite lecture. `Screens::Draw` et `Screens::Loop` rendent le tampon (`theme::release`). Sans place au tas, l'illustration est montrée unie jusqu'à la fin du dessin.
 
 **Mesure** : `OD3D_UI.CSV` (M2010) donne pour chaque dessin `art_reads` et `art_bytes` (lectures et octets de l'illustration) et `whole` = 1 pour un écran entier (changement de page). `utils/od3d/decode_ui_csv.py` nomme les écrans.
 
-**Budget** : toutes les illustrations et les vignettes ≤ 2,2 Mo de flash externe, ≤ 80 Ko par image. Au 08/12 au soir : ~0,72 Mo pour les 27 illustrations (écuries ~20 Ko, Océan 81 Ko) et ~0,1 Mo de vignettes.
+**Budget** : toutes les illustrations et les vignettes ≤ 2,2 Mo de flash externe, ≤ 80 Ko par image. Au 08/12 au soir : ~0,69 Mo pour les 27 illustrations (écuries ~20 Ko, Aurore 56 Ko au plus) et ~0,34 Mo de vignettes, soit ~1,03 Mo (2,0 Mo avant). Une image lourde se relit davantage (ses rangées dépassent la fenêtre) : garder les dégradés verticaux et les aplats, éviter les dégradés horizontaux sur toute la largeur.
 
 ### 5.5 Droits (dépôt public, GPL)
 

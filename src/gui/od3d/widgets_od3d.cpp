@@ -5,6 +5,7 @@
 #include "screen_files_od3d.hpp"
 #include "screen_mmu_od3d.hpp"
 #include "screen_printing_od3d.hpp"
+#include "screen_themes_od3d.hpp"
 #include "screen_temperatures_od3d.hpp"
 #include "island_od3d.hpp"
 #include "layout_od3d.hpp"
@@ -500,6 +501,9 @@ void Screen::InitState(screen_init_variant var) {
 void Screen::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     // Construit sous un autre thème (choisi ailleurs, ou cet écran laissé sous un dialogue) : reconstruit à sa place,
     // ses fenêtres ont gardé les couleurs de leur construction
+    if (event == GUI_event_t::LOOP && !HasDialog()) {
+        follow_theme_changes(); // un thème personnel rangé ou retiré par le réseau
+    }
     if (event == GUI_event_t::LOOP && theme_generation != theme::generation && !HasDialog()) {
         theme_generation = theme::generation;
         Screens::Access()->recreate_current();

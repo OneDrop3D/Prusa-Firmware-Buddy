@@ -1,5 +1,5 @@
 // Généré par utils/od3d/themes_od3d.py --table : ne pas modifier à la main (doc/od3d/DESIGN.md).
-// Inclus par morceaux (OD3D_THEME_IDS, _CATEGORIES, _CATEGORY_TABLE, _SCENE, _TABLE).
+// Inclus par morceaux (OD3D_THEME_IDS, _CATEGORIES, _CATEGORY_TABLE, _ZONES, _SCENE, _WEIGHTS, _TABLE).
 #if defined(OD3D_THEME_IDS)
 classic,
 legend,
@@ -41,11 +41,26 @@ france,
 { theme::Category::teams, N_("F1 teams"), &img::speed_16x16 },
 { theme::Category::drivers, N_("F1 drivers"), &img::turbine_16x16 },
 { theme::Category::france, N_("Team France"), &img::flag_fr_16x11 },
+#elif defined(OD3D_THEME_ZONES)
+{ 8, 4, 225, 37, 0, 0xC9CCD0, 45 },
+{ 231, 7, 405, 34, 1, 0xF2F2F2, 45 },
+{ 408, 4, 473, 37, 0, 0xA9ADB3, 45 },
+{ 8, 80, 473, 103, 1, 0xC9CCD0, 45 },
+{ 8, 80, 473, 103, 1, 0x000000, 30 },
+{ 205, 112, 471, 158, 1, 0xA9ADB3, 45 },
+{ 36, 226, 473, 273, 1, 0xA9ADB3, 45 },
+{ 231, 7, 405, 34, 3, 0xF2F2F2, 45 },
+{ 8, 80, 473, 103, 3, 0xC9CCD0, 45 },
+{ 8, 80, 473, 103, 3, 0x000000, 30 },
+{ 36, 226, 473, 273, 3, 0xA9ADB3, 45 },
+{ 0, 299, 480, 317, 2, 0xA9ADB3, 45 },
+{ 0, 299, 480, 317, 2, 0x000000, 30 },
 #elif defined(OD3D_THEME_SCENE)
 inline constexpr Rect16 scene = { 12, 112, 187, 103 };
-#elif defined(OD3D_THEME_TABLE)
+#elif defined(OD3D_THEME_WEIGHTS)
 inline constexpr uint8_t glass_weight = 150;
 inline constexpr uint8_t tabs_weight = 160;
+#elif defined(OD3D_THEME_TABLE)
 inline constexpr std::array<Theme, size_t(Id::count)> themes { {
     { N_("Classic"), true, Category::classic, nullptr, 0, { .screen = Color::from_raw(0x1B1C1E), .tab_bar = Color::from_raw(0x141517), .surface = Color::from_raw(0x26282B), .secondary = Color::from_raw(0x303337), .tile = Color::from_raw(0x34373C), .line = Color::from_raw(0x3A3D42), .thumb_back = Color::from_raw(0x22242A), .accent = Color::from_raw(0xF8651B), .on_accent = Color::from_raw(0x000000), .accent_focus = Color::from_raw(0xFA8B54), .choice = Color::from_raw(0x3A2618), .grid = Color::from_raw(0x2C3036), .crosshair = Color::from_raw(0x824223), .veil = Color::from_raw(0x0C0C0D), .canvas = Color::from_raw(0x1B1C1E), .glass = Color::from_raw(0x26282B), .glass_focus = Color::from_raw(0x34373C) }, Color::from_raw(0x1B1C1E), Color::from_raw(0x1B1C1E) },
     { N_("Legend"), true, Category::moods, "legend", 30, { .screen = Color::from_raw(0x091710), .tab_bar = Color::from_raw(0x060E0A), .surface = Color::from_raw(0x24342C), .secondary = Color::from_raw(0x2E3F38), .tile = Color::from_raw(0x32433D), .line = Color::from_raw(0x384943), .thumb_back = Color::from_raw(0x17261F), .accent = Color::from_raw(0xE9B949), .on_accent = Color::from_raw(0x000000), .accent_focus = Color::from_raw(0xEECA76), .choice = Color::from_raw(0x282D18), .grid = Color::from_raw(0x21322B), .crosshair = Color::from_raw(0x756831), .veil = Color::from_raw(0x040A07), .canvas = Color::from_raw(0x091714), .glass = Color::from_raw(0x243430), .glass_focus = Color::from_raw(0x324341) }, Color::from_raw(0x111F18), Color::from_raw(0x040A07) },

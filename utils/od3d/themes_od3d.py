@@ -276,7 +276,7 @@ def cpp_color(v: int) -> str:
 def table_text() -> str:
     lines = [
         "// Généré par utils/od3d/themes_od3d.py --table : ne pas modifier à la main (doc/od3d/DESIGN.md).",
-        "// Inclus par morceaux (OD3D_THEME_IDS, _CATEGORIES, _CATEGORY_TABLE, _SCENE, _TABLE).",
+        "// Inclus par morceaux (OD3D_THEME_IDS, _CATEGORIES, _CATEGORY_TABLE, _ZONES, _SCENE, _WEIGHTS, _TABLE).",
         "#if defined(OD3D_THEME_IDS)",
     ]
     for t in THEMES:
@@ -287,11 +287,19 @@ def table_text() -> str:
     lines.append("#elif defined(OD3D_THEME_CATEGORY_TABLE)")
     for ident, msgid, icon in CATEGORIES:
         lines.append(f'{{ theme::Category::{ident}, N_("{msgid}"), &img::{icon} }},')
+    lines.append("#elif defined(OD3D_THEME_ZONES)")
+    # Zones calmes, pour la vérification des images des thèmes personnels (theme_perso_od3d.cpp) : x0, y0, x1, y1
+    # (exclusifs), couche (0 illustration, 1 verre, 2 onglets, 3 verre sous la molette), encre (0 : l'accent), contraste × 10
+    layers = {"canvas": 0, "glass": 1, "tabs": 2, "focus": 3}
+    for (x0, y0, x1, y1), layer, ink, need in ZONES:
+        ink_raw = 0 if ink == "accent" else ink
+        lines.append(f"{{ {x0}, {y0}, {x1}, {y1}, {layers[layer]}, 0x{ink_raw:06X}, {round(need * 10)} }},")
     lines.append("#elif defined(OD3D_THEME_SCENE)")
     lines.append(f"inline constexpr Rect16 scene = {{ {WIN[0]}, {WIN[1]}, {WIN[2]}, {WIN[3]} }};")
-    lines.append("#elif defined(OD3D_THEME_TABLE)")
+    lines.append("#elif defined(OD3D_THEME_WEIGHTS)")
     lines.append(f"inline constexpr uint8_t glass_weight = {GLASS};")
     lines.append(f"inline constexpr uint8_t tabs_weight = {TABS};")
+    lines.append("#elif defined(OD3D_THEME_TABLE)")
     lines.append("inline constexpr std::array<Theme, size_t(Id::count)> themes { {")
     for t in THEMES:
         pal = ", ".join(f".{r} = {cpp_color(t.palette[r])}" for r in ROLES)
@@ -869,6 +877,15 @@ def render(t: Theme):
     art = Art(np, Image, ImageDraw, ImageFilter)
     DRAW[t.art](art, t.params)
     base = np.asarray(art.to_image(), dtype=np.float32)
+    return calm_image(t, base, SPOTS.get(t.art, []) + spots_of(t))
+
+
+def calm_image(t: Theme, base, spots):
+    """Image RGB 480 × 320 (tableau numpy) d'un thème : zones calmes sous les textes de l'accueil, 256 couleurs sans
+    tramage (les couleurs spots d'abord) ; (indices, palette, image finale). Sert aussi aux thèmes personnels
+    (theme_perso.py)."""
+    import numpy as np
+    from PIL import Image, ImageFilter
     # Zones calmes : sous les textes, l'illustration est assombrie juste assez pour le contraste demandé, pixel par pixel,
     # puis le voile est étalé et fondu (pas de rectangle à bord net). Marge croissante tant qu'un pixel échoue.
     bad = []
@@ -891,7 +908,7 @@ def render(t: Theme):
         im = Image.fromarray(np.clip(scrimmed + 0.5, 0, 255).astype(np.uint8), "RGB")
         # 256 couleurs sans tramage (retour du 08/12 au soir : 16 couleurs tramées donnaient des images bruitées) : celles
         # réservées au thème (or, livrée : rares mais essentielles), puis une coupe médiane de l'image
-        pal = build_palette(Image, im, SPOTS.get(t.art, []) + spots_of(t))
+        pal = build_palette(Image, im, spots)
         n = len(pal) // 3
         pal_img = Image.new("P", (1, 1))
         pal_img.putpalette(pal + pal[:3] * (256 - n))  # complétée par la 1re couleur : aucun indice hors des n

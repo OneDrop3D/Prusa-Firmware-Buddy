@@ -40,6 +40,7 @@
 #include "status_page.h"
 #include "status_renderer.h"
 #include "transfer_renderer.h"
+#include "theme_upload.h" // OneDrop3D : thèmes personnels (PrintForge)
 
 #include <http/types.h>
 
@@ -154,6 +155,7 @@ namespace handler {
         printer::JobCommand,
         printer::FileInfo,
         printer::FileCommand,
+        printer::ThemeUpload,
 #if NETWORKING_BENCHMARK_ENABLED()
         NetworkingBenchmark,
 #endif

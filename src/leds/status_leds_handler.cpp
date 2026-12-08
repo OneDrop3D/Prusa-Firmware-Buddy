@@ -8,6 +8,15 @@
 #include <option/has_tool_mapping.h>
 #include <option/has_side_fsensor.h>
 #include <option/has_tool_crash_recovery.h>
+#include <option/has_od3d_ui.h>
+#if HAS_OD3D_UI()
+    #include <feature/od3d/store_od3d.hpp>
+    #include <feature/od3d/theme_leds_od3d.hpp>
+    #include <option/has_light_dimming.h>
+    #if HAS_LIGHT_DIMMING()
+        #include <feature/light_dimming/light_dimmer.hpp>
+    #endif
+#endif
 
 namespace leds {
 
@@ -311,11 +320,39 @@ void StatusLedsHandler::update() {
         state = marlin_to_anim_state();
     }
 
-    const auto &animation = animations[state];
-    color = animation.color;
-    if (state != old_state) {
+    const FrameAnimation<3>::Params *animation = &animations[state];
+#if HAS_OD3D_UI()
+    // OneDrop3D (T96) : au repos seulement (éteint chez Prusa), la couleur du thème si l'utilisateur l'a demandé ; tous
+    // les autres états gardent le signal de Prusa, et des LED d'état coupées restent coupées. Le contrôleur garde un
+    // pointeur sur ses paramètres : deux banques statiques, comme set_custom_animation()
+    static std::array<FrameAnimation<3>::Params, 2> rest_params;
+    static uint8_t rest_bank = 0;
+    static uint32_t shown_rest = 0;
+    uint32_t rest = 0;
+    if (state == StateAnimation::Idle && active) {
+        uint8_t level = 255;
+    #if HAS_LIGHT_DIMMING()
+        level = buddy::LightDimmer::instance().brightness(255, buddy::DimDuringAlerts::yes);
+    #endif
+        rest = od3d::theme_leds::at_rest(od3d_store().od3d_theme_leds.get(), od3d::theme_leds::color, level);
+    }
+    const bool rest_changed = rest != shown_rest;
+    shown_rest = rest;
+    if (rest) {
+        if (rest_changed) {
+            rest_bank ^= 1;
+            rest_params[rest_bank] = *animation;
+            rest_params[rest_bank].color = ColorRGBW(uint8_t(rest >> 16), uint8_t(rest >> 8), uint8_t(rest));
+        }
+        animation = &rest_params[rest_bank];
+    }
+#else
+    constexpr bool rest_changed = false;
+#endif
+    color = animation->color;
+    if (state != old_state || rest_changed) {
         old_state = state;
-        controller_instance().set(animation);
+        controller_instance().set(*animation);
     }
 
     controller_instance().update();

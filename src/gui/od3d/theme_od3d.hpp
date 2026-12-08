@@ -47,6 +47,11 @@ enum class Category : uint8_t {
 #include "theme_table_od3d.inc"
 #undef OD3D_THEME_SCENE
 
+/// Part des cartes (verre) et de la barre d'onglets mélangée à l'illustration, sur 256
+#define OD3D_THEME_WEIGHTS
+#include "theme_table_od3d.inc"
+#undef OD3D_THEME_WEIGHTS
+
 struct Theme {
     const char *name; ///< msgid anglais (translated) ou nom d'écurie, de pilote, affiché tel quel
     bool translated;
@@ -75,7 +80,7 @@ struct External {
     std::array<char, 32> name {};
     style::Palette palette;
     Color page_top, page_bottom;
-    std::array<char, 64> path {};
+    std::array<char, 96> path {};
     uint32_t art = 0, boot = 0, tile = 0, tile_size = 0;
 };
 

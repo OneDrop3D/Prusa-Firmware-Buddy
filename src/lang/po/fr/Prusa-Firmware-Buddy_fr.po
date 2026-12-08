@@ -13734,3 +13734,96 @@ msgstr ""
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Muted"
 msgstr "Coupés"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Theme added"
+msgstr "Thème ajouté"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Not a theme file, or made for another firmware version"
+msgstr "Ce n'est pas un fichier de thème, ou il vient d'une autre version"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Theme file too big (400 KB at most)"
+msgstr "Fichier de thème trop gros (400 Ko au plus)"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Damaged theme file (checksum)"
+msgstr "Fichier de thème abîmé (somme de contrôle)"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Theme name or category not readable"
+msgstr "Nom ou catégorie du thème illisible"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Text would be hard to read: darken the background or the cards"
+msgstr "Texte peu lisible : assombrissez le fond ou les cartes"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Background and cards are too close"
+msgstr "Fond et cartes trop proches"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Damaged image in the theme"
+msgstr "Image abîmée dans le thème"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Damaged sounds in the theme"
+msgstr "Sons abîmés dans le thème"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Image too bright under the home screen texts"
+msgstr "Image trop claire sous les textes de l'accueil"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "32 themes already: delete one first"
+msgstr "Déjà 32 thèmes : supprimez-en un d'abord"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Themes take 2 MB already: delete one first"
+msgstr "Les thèmes prennent déjà 2 Mo : supprimez-en un d'abord"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Printer memory full"
+msgstr "Mémoire de l'imprimante pleine"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Could not store the theme"
+msgstr "Le thème n'a pas pu être enregistré"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Another theme is being stored, try again"
+msgstr "Un autre thème s'enregistre, réessayez"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Theme not found"
+msgstr "Thème introuvable"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "Import from USB"
+msgstr "Importer depuis la clé"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "Theme LEDs"
+msgstr "LED du thème"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "My themes"
+msgstr "Mes thèmes"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "Put .od3t theme files in the OD3D_THEMES folder of the USB stick."
+msgstr "Mettez les fichiers de thème .od3t dans le dossier OD3D_THEMES de la clé USB."
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "Import all"
+msgstr "Tout importer"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "Delete this theme from the printer?"
+msgstr "Supprimer ce thème de l'imprimante ?"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+#, c-format
+msgid "Themes added: %d"
+msgstr "Thèmes ajoutés : %d"

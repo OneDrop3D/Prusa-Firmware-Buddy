@@ -266,6 +266,22 @@ target_include_directories(
 target_link_libraries(theme_od3d_tests buddy_utils byte_utils)
 add_catch_test(theme_od3d_tests)
 
+# Thèmes personnels : les exemples fabriqués par utils/od3d/theme_perso.py sont relus par le lecteur C++
+add_executable(
+  theme_perso_od3d_tests
+  ${CMAKE_CURRENT_SOURCE_DIR}/theme_perso_test.cpp ${CMAKE_SOURCE_DIR}/src/gui/od3d/theme_perso_od3d.cpp
+  ${CMAKE_SOURCE_DIR}/src/gui/od3d/theme_od3d.cpp ${CMAKE_SOURCE_DIR}/src/guiapi/src/Rect16.cpp
+  )
+target_include_directories(
+  theme_perso_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/common ${CMAKE_SOURCE_DIR}/src/guiapi/include
+                                ${CMAKE_SOURCE_DIR}/include
+  )
+target_compile_definitions(
+  theme_perso_od3d_tests PRIVATE OD3D_THEMES_PERSO_DIR="${CMAKE_SOURCE_DIR}/utils/od3d/themes_perso"
+  )
+target_link_libraries(theme_perso_od3d_tests buddy_utils byte_utils)
+add_catch_test(theme_perso_od3d_tests)
+
 add_executable(thumb_store_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/thumb_store_test.cpp)
 target_include_directories(
   thumb_store_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/indx_option

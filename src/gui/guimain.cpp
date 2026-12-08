@@ -15,7 +15,7 @@
 #if HAS_OD3D_UI()
     #include <gui/od3d/screen_home_od3d.hpp> // OneDrop3D : interface G
     #include <gui/od3d/screen_calib_assistant_od3d.hpp> // OneDrop3D : assistant de calibration
-    #include <gui/od3d/theme_od3d.hpp> // OneDrop3D : thème de l'interface
+    #include <gui/od3d/screen_themes_od3d.hpp> // OneDrop3D : thème de l'interface (personnel compris)
     #include <feature/od3d/ui_sounds_od3d.hpp> // OneDrop3D : sons de l'interface
 #endif
 #include "screen_move_z.hpp"
@@ -139,7 +139,7 @@ void init_screens() {
     Screens::Init(ScreenFactory::Screen<ScreenSplash>);
 
 #if HAS_OD3D_UI()
-    od3d::theme::apply(od3d::theme::from_stored(od3d_store().od3d_theme.get())); // avant nos premiers écrans
+    od3d::apply_stored_theme(); // avant nos premiers écrans (thème personnel compris)
     // OneDrop3D : notre accueil (interface G) remplace celui de Prusa au bas de la pile
     Screens::Access()->PushBeforeCurrent(ScreenFactory::Screen<od3d::ScreenHome>);
 #else
@@ -278,7 +278,7 @@ void gui_run(void) {
 
 #if HAS_OD3D_UI()
     // OneDrop3D : les ressources sont installées (illustrations du thème, 1er démarrage après une mise à jour)
-    od3d::theme::apply(od3d::theme::from_stored(od3d_store().od3d_theme.get()));
+    od3d::apply_stored_theme();
 #endif
     // Close bootstrap screen, open home screen
     Screens::Access()->close_screen();

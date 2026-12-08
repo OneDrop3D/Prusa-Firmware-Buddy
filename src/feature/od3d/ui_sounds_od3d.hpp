@@ -113,7 +113,11 @@ constexpr float volume(Level l) {
 class Player {
 public:
     constexpr void start(Cue cue) {
-        seq = notes(cue);
+        start(notes(cue));
+    }
+
+    constexpr void start(std::span<const Note> notes) {
+        seq = notes;
         idx = 0;
         left = 0;
     }
@@ -148,6 +152,14 @@ private:
     size_t idx = 0;
     uint16_t left = 0;
 };
+
+/// Sons du thème personnel en place (gui/od3d/theme_perso_od3d.hpp) : les notes du moment c vont de at[c] à at[c + 1]
+/// dans notes ; un moment sans note garde le son d'origine. Rien (spans vides) : les sons d'origine partout.
+inline constexpr size_t theme_notes = 64;
+void set_theme_sounds(std::span<const Note> notes, std::span<const uint8_t> at);
+
+/// Les notes jouées pour cue : celles du thème s'il en a, sinon celles d'origine
+std::span<const Note> notes_for(Cue cue);
 
 /// Demande un son (toute tâche, jamais une interruption) ; false s'il ne sera pas joué : sons coupés, clic au toucher
 /// coupé, mode Silencieux de Prusa. L'appelant peut alors jouer le son de Prusa d'avant (démarrage, retour).

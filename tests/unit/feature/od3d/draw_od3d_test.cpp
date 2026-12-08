@@ -300,6 +300,32 @@ TEST_CASE("cache des vignettes : relue telle qu'elle a été dessinée, par band
         CHECK(again[i].a == 255);
     }
     CHECK_FALSE(cache.find(8).has_value());
+
+    // Copie pour la tâche de fond (écriture en flash externe) : size() annonce tout le flux, une lecture le rend en entier,
+    // et la copie se relit comme l'image gardée
+    auto whole = cache.find(7);
+    REQUIRE(whole);
+    std::vector<std::byte> copy(whole->size() + 16);
+    const size_t got = whole->read(copy).size();
+    CHECK(got == whole->size());
+    CHECK(got < 104 * 57 * 4); // compressée : bien moins que 4 octets par pixel
+    copy.resize(got);
+    struct Bytes final : AbstractByteReader {
+        std::span<const std::byte> rest;
+        WritableBytes read(WritableBytes b) override {
+            const size_t n = std::min(b.size(), rest.size());
+            std::copy_n(rest.begin(), n, b.begin());
+            rest = rest.subspan(n);
+            return b.first(n);
+        }
+    } bytes;
+    bytes.rest = copy;
+    uint32_t cw, ch;
+    const auto copied = decode(bytes, cw, ch);
+    CHECK(cw == 104);
+    CHECK(ch == 57);
+    REQUIRE(copied.size() == drawn.size());
+    CHECK(std::equal(copied.begin(), copied.end(), drawn.begin(), [](const qoi::Pixel &a, const qoi::Pixel &b) { return a.r == b.r && a.g == b.g && a.b == b.b; }));
 }
 
 TEST_CASE("cache des vignettes : les plus anciennes partent, une image incomplète ou trop grande n'est pas gardée") {

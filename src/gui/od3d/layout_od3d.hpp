@@ -212,4 +212,53 @@ constexpr int window_start(int total, int window, int start, int wanted, int pag
     return std::clamp(wanted < start ? wanted + page - window : wanted, -1, std::max(total - window - 1, -1));
 }
 
+// Chargement de la grille (08/12 la nuit, « optimise le menu impression qui est très lent, regarde ce que fait Prusa ou
+// innove ») : à chaque tour de boucle (LOOP), une seule chose, la plus urgente. Un geste passe toujours avant : la molette
+// et le doigt ne sont retenus que par une tranche en cours (~15 ms, ~40 ms pour ouvrir un fichier sur la clé).
+inline constexpr uint32_t input_pause_ms = 120; ///< après un geste, avant de lire la clé pour la page
+inline constexpr uint32_t rest_ms = 1000; ///< après un geste, avant un travail de fond (écriture en flash externe, lecture d'avance)
+
+enum class Work : uint8_t {
+    none, ///< rien, ou attendre (doigt posé, geste récent, travail de fond qui s'arrête)
+    stored, ///< une carte de la page depuis la flash externe (métadonnées et image, ~10 à 17 ms), même juste après un cran
+    usb, ///< une tranche de lecture de la clé pour une carte de la page
+    ahead, ///< page complète et au repos : un travail de fond, sur la tâche de Prusa (AsyncJob)
+};
+
+struct LoopState {
+    bool finger = false; ///< doigt posé, glissement ou lancer : la grille bouge, rien n'est lu
+    uint32_t idle_ms = 0; ///< depuis la dernière molette ou le dernier toucher
+    bool background = false; ///< un travail de fond tient la flash externe : la lire attendrait la fin d'une écriture
+    bool to_check = false; ///< une carte de la page pas encore cherchée en flash externe
+    bool to_read = false; ///< une carte de la page à lire sur la clé (son fichier est peut-être déjà ouvert)
+};
+
+/// Ordre : la flash externe d'abord (rapide), puis la clé après un court calme, puis le fond après un vrai repos
+constexpr Work next_work(const LoopState &s) {
+    if (s.finger) {
+        return Work::none;
+    }
+    if (s.to_check) {
+        return s.background ? Work::none : Work::stored;
+    }
+    if (s.to_read) {
+        return s.idle_ms >= input_pause_ms ? Work::usb : Work::none;
+    }
+    return s.idle_ms >= rest_ms && !s.background ? Work::ahead : Work::none;
+}
+
+/// La carte à servir parmi need (bit i : la carte i attend) : la carte ciblée focus d'abord, puis dans l'ordre de la
+/// grille ; -1 sans
+constexpr int next_card(uint8_t need, int focus) {
+    if (focus >= 0 && focus < 8 && (need >> focus & 1)) {
+        return focus;
+    }
+    for (int i = 0; i < 8; ++i) {
+        if (need >> i & 1) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 } // namespace od3d::grid

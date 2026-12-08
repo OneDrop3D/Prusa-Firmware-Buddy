@@ -86,9 +86,10 @@ private:
 /// La vignette key est gardée (sans l'ouvrir)
 bool exists(uint32_t key);
 
-/// Garde la vignette key : ses métadonnées, et son image (flux QOI complet) si image n'est pas nul. Fil de l'interface,
-/// hors impression : ~50 ms (effacement d'un bloc de la W25X), jusqu'à ~0,4 s au pire. Après une erreur d'écriture
-/// (flash pleine), plus rien n'est gardé jusqu'au redémarrage.
+/// Garde la vignette key : ses métadonnées, et son image (flux QOI complet) si image n'est pas nul. ~50 ms (effacement
+/// d'un bloc de la W25X), jusqu'à ~0,4 s au pire : appelé seulement par la tâche de fond de Prusa (AsyncJob, travail de
+/// fond de screen_files_od3d.cpp, 08/12 la nuit), jamais par l'interface. Après une erreur d'écriture (flash pleine), plus
+/// rien n'est gardé jusqu'au redémarrage.
 void save(uint32_t key, const print_info::FileInfo &info, AbstractByteReader *image);
 
 #endif

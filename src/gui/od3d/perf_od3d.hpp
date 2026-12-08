@@ -56,10 +56,19 @@ enum class Step : uint8_t {
     page = 3, ///< page complète : de son affichage à sa dernière vignette
     preview = 4, ///< « Avant l'impression » : métadonnées et nom, avant son premier dessin
     preview_image = 5, ///< image d'« Avant l'impression »
-    stored = 6, ///< vignette de la grille relue de la flash externe (thumb_store_od3d.hpp)
-    store_write = 7, ///< vignette de la grille écrite en flash externe
-    ahead = 8, ///< lecture d'avance d'un fichier hors de la page (toutes ses tranches)
+    stored = 6, ///< vignettes de la page relues de la flash externe (thumb_store_od3d.hpp), une ligne par page
+    store_write = 7, ///< vignette écrite en flash externe, sur la tâche de fond (n'arrête pas l'interface)
+    ahead = 8, ///< lecture d'avance d'un fichier hors de la page (toutes ses tranches, après une seconde de repos)
+    shown = 9, ///< onglet ouvert : de la création de la grille à la fin de son premier dessin (noms à l'écran)
+    stall = 10, ///< en quittant la grille : la plus longue attente entre deux tours de la boucle depuis la page complète
 };
+
+/// Tour de la boucle de l'interface (gui_loop) : retient la plus longue attente entre deux tours (l'interface ne
+/// répondait ni à la molette ni au doigt pendant ce temps)
+void loop_tick();
+
+/// La plus longue attente entre deux tours de la boucle depuis l'appel précédent [µs] ; repart de zéro
+uint32_t take_longest_gap_us();
 
 /// Une ligne de l'anneau : un dessin, ou plusieurs dessins sans entrée cumulés
 struct Row {

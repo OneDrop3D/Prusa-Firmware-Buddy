@@ -59,6 +59,11 @@ ZONES = [
     ((8, 80, 473, 103), "glass", "accent", 3.0),
     ((205, 112, 471, 158), "glass", TEXT_MUTED, 4.5),
     ((36, 226, 473, 273), "glass", TEXT_MUTED, 4.5),
+    # Les mêmes cartes sous la molette : verre éclairci (glass_focus, retour du 08/12 la nuit)
+    ((231, 7, 405, 34), "focus", TEXT, 4.5),
+    ((8, 80, 473, 103), "focus", TEXT_SOFT, 4.5),
+    ((8, 80, 473, 103), "focus", "accent", 3.0),
+    ((36, 226, 473, 273), "focus", TEXT_MUTED, 4.5),
     # Barre d'onglets : libellés (estompés, l'accent pour l'onglet actif)
     ((0, 299, 480, 317), "tabs", TEXT_MUTED, 4.5),
     ((0, 299, 480, 317), "tabs", "accent", 3.0),
@@ -118,11 +123,12 @@ def key_of(c: int) -> int:
 
 
 ROLES = ("screen", "tab_bar", "surface", "secondary", "tile", "line", "thumb_back", "accent", "on_accent", "accent_focus",
-         "choice", "grid", "crosshair", "veil", "canvas", "glass")
+         "choice", "grid", "crosshair", "veil", "canvas", "glass", "glass_focus")
+KEYS = ("canvas", "glass", "glass_focus", "tab_bar", "screen")  # couleurs clés d'un thème illustré (theme_od3d.cpp)
 
 CLASSIC = dict(screen=0x1B1C1E, tab_bar=0x141517, surface=0x26282B, secondary=0x303337, tile=0x34373C, line=0x3A3D42,
                thumb_back=0x22242A, accent=0xF8651B, on_accent=0x000000, accent_focus=0xFA8B54, choice=0x3A2618,
-               grid=0x2C3036, crosshair=0x824223, veil=0x0C0C0D, canvas=0x1B1C1E, glass=0x26282B)
+               grid=0x2C3036, crosshair=0x824223, veil=0x0C0C0D, canvas=0x1B1C1E, glass=0x26282B, glass_focus=0x34373C)
 
 
 def derive(screen: int, surface: int, tab_bar: int, accent: int, dark_on_accent: bool) -> dict:
@@ -132,7 +138,13 @@ def derive(screen: int, surface: int, tab_bar: int, accent: int, dark_on_accent:
                 tile=add(surface, 14, 15, 17), line=add(surface, 20, 21, 23), thumb_back=thumb_back, accent=accent,
                 on_accent=0x000000 if dark_on_accent else 0xFFFFFF, accent_focus=mix(accent, 0xFFFFFF, 64),
                 choice=mix(screen, accent, 36), grid=add(thumb_back, 10, 12, 12), crosshair=mix(thumb_back, accent, 115),
-                veil=mix(0x000000, screen, 115), canvas=key_of(screen), glass=key_of(surface))
+                veil=mix(0x000000, screen, 115), canvas=key_of(screen), glass=key_of(surface),
+                glass_focus=key_of(lighter(surface)))
+
+
+def lighter(c: int) -> int:
+    """style::lighter() : le corps d'un élément sous la molette"""
+    return add(c, 14, 15, 17)
 
 
 def tone(hint: int, level: float, chroma: float) -> int:
@@ -836,8 +848,8 @@ def layer_color(np, art_rgb, t: Theme, layer: str):
     """Ce que l'écran montre sur une couche : l'illustration, ou le verre (illustration sous la couleur des cartes)"""
     if layer == "canvas":
         return art_rgb
-    under = t.palette["surface"] if layer == "glass" else t.palette["tab_bar"]
-    w = GLASS if layer == "glass" else TABS
+    under = {"glass": t.palette["surface"], "focus": lighter(t.palette["surface"])}.get(layer, t.palette["tab_bar"])
+    w = TABS if layer == "tabs" else GLASS
     u = np.array(rgb(under), dtype=np.float32)
     return art_rgb + (u - art_rgb) * (w / 256.0)
 
@@ -1071,10 +1083,10 @@ def check_palettes():
                 errors.append(f"{t.ident} : cartes trop proches du fond ({lum_raw(p['surface']):.4f} / {lum_raw(top):.4f})")
         if t.art:
             # screen est une clé elle aussi (le dégradé de la page)
-            keys = {p["canvas"] & 0xFCFCFC, p["glass"] & 0xFCFCFC, p["tab_bar"] & 0xFCFCFC, p["screen"] & 0xFCFCFC}
-            others = {p[r] & 0xFCFCFC for r in ROLES if r not in ("canvas", "glass", "tab_bar", "screen")}
+            keys = {p[r] & 0xFCFCFC for r in KEYS}
+            others = {p[r] & 0xFCFCFC for r in ROLES if r not in KEYS}
             others |= {c & 0xFCFCFC for c in (TEXT, TEXT_STRONG, TEXT_MUTED, TEXT_SOFT)}
-            if len(keys) != 4 or keys & others:
+            if len(keys) != len(KEYS) or keys & others:
                 errors.append(f"{t.ident} : couleurs clés pas uniques")
     return errors
 

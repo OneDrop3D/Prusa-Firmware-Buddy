@@ -35,6 +35,9 @@ struct Palette {
     Color canvas;
     /// Carte de verre sur le fond illustré : l'illustration sous la couleur des cartes (clé). Classique : = surface
     Color glass;
+    /// Carte de verre sous la molette (clé) : l'illustration sous la couleur des cartes éclaircie (lighter), le verre reste
+    /// du verre (retour du 08/12 la nuit : « ce n'est plus transparent »). Classique : = lighter(surface)
+    Color glass_focus;
 };
 
 inline constexpr Palette classic {
@@ -54,6 +57,7 @@ inline constexpr Palette classic {
     .veil = Color::from_raw(0x0C0C0D),
     .canvas = Color::from_raw(0x1B1C1E),
     .glass = Color::from_raw(0x26282B),
+    .glass_focus = Color::from_raw(0x34373C),
 };
 
 /// Palette en cours : theme::apply() la change, les références ci-dessous la suivent (lues à chaque dessin)
@@ -74,6 +78,7 @@ inline const Color &crosshair = palette.crosshair;
 inline const Color &veil = palette.veil;
 inline const Color &canvas = palette.canvas;
 inline const Color &glass = palette.glass;
+inline const Color &glass_focus = palette.glass_focus;
 inline constexpr Color text_strong = COLOR_WHITE; ///< titres et valeurs
 inline constexpr Color text = Color::from_raw(0xF2F2F2); ///< texte des boutons, de l'en-tête et des listes
 inline constexpr Color text_soft = Color::from_raw(0xC9CCD0); ///< texte secondaire clair
@@ -95,12 +100,20 @@ inline constexpr Color band_tint = Color::from_raw(0x2B3A30); ///< plage conseil
 
 /// Corps d'un élément ciblé par la molette : un ton plus clair, sans anneau blanc (retour de l'utilisateur, 21/11).
 /// Une carte #26282B devient #34373C, la ligne de liste ciblée de SPEC_G.md §1.6 ; l'accent s'éclaircit davantage.
+constexpr Color lighter(Color c) {
+    const auto up = [](uint8_t v, int d) { return uint8_t(std::min(255, v + d)); };
+    return Color::from_rgb(up(c.r, 14), up(c.g, 15), up(c.b, 17));
+}
+
+/// Une carte de verre (fond illustré) reste de verre sous la molette : glass_focus, une couleur clé
 inline Color focused(Color c) {
     if (c == accent) {
         return palette.accent_focus;
     }
-    const auto up = [](uint8_t v, int d) { return uint8_t(std::min(255, v + d)); };
-    return Color::from_rgb(up(c.r, 14), up(c.g, 15), up(c.b, 17));
+    if (c == glass && glass != surface) {
+        return palette.glass_focus;
+    }
+    return lighter(c);
 }
 
 // Tuiles d'icône par famille (SPEC_G.md §1.1)

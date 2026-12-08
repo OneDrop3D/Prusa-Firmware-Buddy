@@ -69,6 +69,30 @@ size_t in_category(Category category, std::array<Id, size_t(Id::count)> &out);
 /// construites gardent leurs couleurs : l'appelant reconstruit l'écran (od3d::apply_theme, screen_themes_od3d.hpp)
 void apply(Id id);
 
+/// Thème personnel (feature/od3d/theme_perso_od3d.hpp, doc/od3d/THEME_PERSO.md), déjà vérifié : son nom, sa palette, son
+/// dégradé, et la place de ses images .art dans son fichier (0 : absente)
+struct External {
+    std::array<char, 32> name {};
+    style::Palette palette;
+    Color page_top, page_bottom;
+    std::array<char, 64> path {};
+    uint32_t art = 0, boot = 0, tile = 0, tile_size = 0;
+};
+
+/// Comme apply(Id), pour un thème personnel (la copie est gardée)
+void apply(const External &theme);
+
+/// Le thème en place : le personnel après apply(External), sinon celui de la table
+const Theme &now();
+
+/// Le thème en place est personnel
+bool external();
+
+/// Écran de démarrage du firmware (screen_splash.cpp) : true met en place l'image de démarrage du thème (celle du fichier
+/// d'un thème personnel, sinon son illustration) à la place de l'illustration, false remet l'illustration ; rend vrai si
+/// une image est en place (un fill_rect de style::canvas la montre alors)
+bool boot_art(bool on);
+
 /// Change à chaque apply() : un écran construit sous un autre numéro se reconstruit, une clé de dessin gardée
 /// (chrome::kept) n'est plus valable
 inline uint32_t generation = 0;
@@ -94,6 +118,24 @@ inline Reads reads;
 /// lus.
 size_t unpack_row(const uint8_t *in, size_t n, uint8_t *out, size_t w);
 
+/// Le même décodage, au fil de morceaux : feed() autant de fois que voulu, puis finish()
+class Unpack {
+public:
+    Unpack(uint8_t *out, size_t w)
+        : out(out)
+        , w(w) {}
+    /// Rend les octets pris (moins que n quand la ligne est pleine)
+    size_t feed(const uint8_t *in, size_t n);
+    void finish();
+
+private:
+    uint8_t *out;
+    size_t w;
+    size_t x = 0;
+    uint16_t literal = 0; ///< indices tels quels encore à copier
+    uint16_t repeat = 0; ///< fois où l'octet suivant se répète
+};
+
 /// Vignettes du choix du thème (tiles.art dans art_dir, un seul fichier) : la scène de chaque thème illustré en
 /// tile_w × tile_h, même codage que les illustrations. En-tête "OD3V", version 1, nombre de thèmes n, largeur, hauteur,
 /// puis n + 1 positions u32 (une vignette va de la sienne à la suivante ; vide : pas de vignette, Classique)
@@ -104,6 +146,8 @@ inline constexpr uint16_t tile_w = 220, tile_h = 94;
 class Tile {
 public:
     explicit Tile(Id id);
+    /// Vignette d'un thème personnel : size octets à from dans le fichier path (rien si size vaut 0)
+    Tile(const char *path, uint32_t from, uint32_t size);
     ~Tile();
     Tile(const Tile &) = delete;
     Tile &operator=(const Tile &) = delete;
@@ -116,6 +160,7 @@ public:
     Color at(int x, int y);
 
 private:
+    void load(int fd, uint32_t from, uint32_t to);
     uint8_t *block = nullptr;
     uint32_t size = 0;
     uint16_t colors = 0;
@@ -134,6 +179,10 @@ Color under(Color back, int x, int y);
 
 /// back est une couleur clé du thème actif
 bool is_key(Color back);
+
+/// Pilote de l'écran, après une image calculée (draw_pixels) : un pixel resté d'une couleur clé (un coin mélangé contre
+/// style::screen sans under()) devient ce qu'elle montre là, comme un aplat de cette couleur
+void finish(uint8_t *buffer, Rect16 rect);
 
 /// Pilote de l'écran : une bande (b, g, r par pixel, ligne après ligne) de la couleur clé key
 void fill(uint8_t *out, Rect16 band, Color key);

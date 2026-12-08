@@ -126,6 +126,8 @@ python utils/build.py --preset coreone --build-type release --bootloader yes \
 
 Les versions publiées sont compilées et testées par GitHub Actions (`.github/workflows/od3d.yml`), qui met le vrai numéro de build. Le guide complet de Prusa, inchangé : [doc/](doc/) et [tests/unit/README.md](tests/unit/README.md).
 
+Pour reprendre une nouvelle version de Prusa, réunir nos branches et publier : [doc/od3d/MISES_A_JOUR.md](doc/od3d/MISES_A_JOUR.md). Dessin de l'interface et thèmes : [doc/od3d/DESIGN.md](doc/od3d/DESIGN.md).
+
 ## Crédits et licence
 
 - [Prusa Research](https://github.com/prusa3d/Prusa-Firmware-Buddy) — le firmware d'origine.

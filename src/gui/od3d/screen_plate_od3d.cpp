@@ -1,0 +1,118 @@
+/// @file
+#include "screen_plate_od3d.hpp"
+
+#include <i18n.h>
+#include <img_resources.hpp>
+
+namespace od3d {
+
+namespace {
+    constexpr NumericInputConfig temp_config = {
+        .min_value = plate::temp_min,
+        .max_value = plate::temp_max,
+        .unit = Unit::celsius,
+    };
+
+    uint8_t &field(plate::Temps &t, plate::Id id, plate::Material m) {
+        const bool pla = m == plate::Material::pla;
+        return id == plate::Id::cryogrip_glacier ? (pla ? t.glacier_pla : t.glacier_petg) : (pla ? t.frostbite_pla : t.frostbite_petg);
+    }
+} // namespace
+
+string_view_utf8 plate_name(plate::Id id) {
+    switch (id) {
+    case plate::Id::prusa:
+        return _("Prusa (original)");
+    case plate::Id::bambu_smooth:
+        return _("Bambu smooth PEI");
+    case plate::Id::bambu_textured:
+        return _("Bambu textured PEI");
+    case plate::Id::cryogrip_glacier:
+        return string_view_utf8::MakeCPUFLASH("CryoGrip Glacier"); // nom du produit, pas traduit
+    case plate::Id::cryogrip_frostbite:
+        return string_view_utf8::MakeCPUFLASH("CryoGrip Frostbite");
+    case plate::Id::count:
+        break;
+    }
+    return string_view_utf8::MakeNULLSTR();
+}
+
+MI_PLATE_SETTINGS::MI_PLATE_SETTINGS()
+    : IWindowMenuItem(_("Build plate\nPrusa, Bambu 257 mm, CryoGrip"), &img::heatbed_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+
+void MI_PLATE_SETTINGS::click(IWindowMenu &) {
+    open_screen<ScreenPlate>();
+}
+
+MI_PLATE::MI_PLATE()
+    : MenuItemSelectMenu(_("Plate on the bed\nCold plates: lower bed when printing")) {
+    SetIconId(&img::heatbed_16x16);
+    set_current_item(int(plate::current()));
+}
+
+int MI_PLATE::item_count() const {
+    return int(plate::Id::count);
+}
+
+string_view_utf8 MI_PLATE::build_item_text(int index, StringViewUtf8ParamBase &) const {
+    return plate_name(plate::id_of(uint8_t(index)));
+}
+
+bool MI_PLATE::on_item_selected(const OnItemSelectedArgs &args) {
+    plate::set_current(plate::id_of(uint8_t(args.new_index))); // ScreenPlate montre ou cache les températures au LOOP
+    return true;
+}
+
+MI_PLATE_TEMP::MI_PLATE_TEMP(plate::Material m, const string_view_utf8 &label)
+    : WiSpin(0, temp_config, label, &img::heatbed_16x16)
+    , material(m) {
+    sync(plate::current());
+}
+
+void MI_PLATE_TEMP::sync(plate::Id id) {
+    set_is_hidden(!plate::cold(id));
+    if (plate::cold(id)) {
+        plate::Temps t = plate::temps();
+        set_value(field(t, id, material));
+    }
+}
+
+void MI_PLATE_TEMP::OnClick() {
+    const plate::Id id = plate::current();
+    if (!plate::cold(id)) {
+        return;
+    }
+    plate::Temps t = plate::temps();
+    field(t, id, material) = uint8_t(value());
+    plate::set_temps(t);
+}
+
+// La valeur du fichier reste un plafond : le lit n'est jamais plus chaud que ce que demande le fichier
+MI_PLATE_PLA::MI_PLATE_PLA()
+    : MI_PLATE_TEMP(plate::Material::pla, _("PLA bed\nNever above the file's value")) {}
+
+MI_PLATE_PETG::MI_PLATE_PETG()
+    : MI_PLATE_TEMP(plate::Material::petg, _("PETG bed\nNever above the file's value")) {}
+
+ScreenPlate::ScreenPlate()
+    : BasicScreenMenu(_("Build plate"))
+    , shown(plate::current()) {}
+
+void ScreenPlate::sync() {
+    const plate::Id id = plate::current();
+    if (id == shown) {
+        return;
+    }
+    shown = id;
+    Item<MI_PLATE_PLA>().sync(id);
+    Item<MI_PLATE_PETG>().sync(id);
+}
+
+void ScreenPlate::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::LOOP) {
+        sync();
+    }
+    BasicScreenMenu::windowEvent(sender, event, param);
+}
+
+} // namespace od3d

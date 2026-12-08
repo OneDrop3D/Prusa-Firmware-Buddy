@@ -29,3 +29,16 @@ TEST_CASE("speed_mode: quiet lowers the chamber fans limit, keeps a lower one") 
     CHECK(chamber_fans_max_pwm(60, true) == 60);
     CHECK(chamber_fans_max_pwm(255, false) == 255);
 }
+
+TEST_CASE("speed modes: « Avant l'impression » sets the mode of the next print only (08/12)") {
+    CHECK(next(Mode::normal) == Mode::fast);
+    CHECK(next(Mode::fastest) == Mode::quiet); // Ultra → Silencieux
+    on_print_request(); // une demande sans choix (Connect, réimpression)
+    CHECK_FALSE(take_print_choice());
+    choose_for_next_print(Mode::faster);
+    on_print_request();
+    CHECK(take_print_choice() == Mode::faster);
+    CHECK_FALSE(take_print_choice()); // une seule fois
+    on_print_request(); // l'impression suivante : 100 % de Prusa
+    CHECK_FALSE(take_print_choice());
+}

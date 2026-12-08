@@ -13499,3 +13499,49 @@ msgstr "Pas d'image personnalisée : l'imprimante affiche son écran d'origine."
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Original startup image restored."
 msgstr "Image de démarrage d'origine remise."
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Prusa (original)"
+msgstr "Prusa (d'origine)"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Bambu smooth PEI"
+msgstr "Bambu PEI lisse"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Bambu textured PEI"
+msgstr "Bambu PEI texturé"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Build plate\nPrusa, Bambu 257 mm, CryoGrip"
+msgstr "Plateau\nPrusa, Bambu 257 mm, CryoGrip"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Build plate"
+msgstr "Plateau"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Plate on the bed\nCold plates: lower bed when printing"
+msgstr "Plateau posé\nFroid : lit plus bas à l'impression"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "PLA bed\nNever above the file's value"
+msgstr "Lit PLA\nJamais au-dessus du fichier"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "PETG bed\nNever above the file's value"
+msgstr "Lit PETG\nJamais au-dessus du fichier"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Plate: %s, bed %d° instead of %d°"
+msgstr "Plateau : %s, lit %d° au lieu de %d°"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Plate: %s"
+msgstr "Plateau : %s"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "Heat soak"
+msgstr "Absorption"

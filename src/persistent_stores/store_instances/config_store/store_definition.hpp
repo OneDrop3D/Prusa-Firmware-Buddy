@@ -458,6 +458,7 @@ struct CurrentStore
 #endif
     // OneDrop3D (08/12) : nos autres réglages sont dans un fichier de la flash externe (feature/od3d/store_od3d.hpp) ;
     // leurs anciens identifiants, dans DeprecatedStore (migration au premier démarrage)
+    // Nouveaux réglages d'od3d_store : leur nom est dans feature/od3d/store_od3d_names.hpp, lu aussi par le script des empreintes
     // Should we verify gcode (CRC & similar)?
     StoreItem<bool, true, ItemFlag::features, journal::hash("Verify Gcode")> verify_gcode;
 

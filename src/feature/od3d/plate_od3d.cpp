@@ -1,0 +1,49 @@
+/// @file
+#include "plate_od3d.hpp"
+#include "mesh_memory_od3d.hpp"
+
+#include <array>
+#include <feature/od3d/store_od3d.hpp>
+#include <gcode_info.hpp>
+#include <tool_index.hpp>
+
+namespace od3d::plate {
+
+Id current() {
+    return id_of(od3d_store().od3d_plate.get());
+}
+
+void set_current(Id id) {
+    if (id == current()) {
+        return;
+    }
+    od3d_store().od3d_plate.set(uint8_t(id));
+    mesh_memory::forget(); // F44 : un maillage gardé a été palpé sur l'autre plateau
+}
+
+Temps temps() {
+    return od3d_store().od3d_plate_temps.get();
+}
+
+void set_temps(const Temps &t) {
+    od3d_store().od3d_plate_temps.set(t);
+}
+
+int16_t for_print(int16_t file_temp) {
+    const Id id = current();
+    if (!cold(id)) {
+        return file_temp;
+    }
+    struct {
+        std::array<Material, VirtualToolIndex::count> list {};
+        size_t n = 0;
+    } used; // une seule capture : la place de l'inplace_function est comptée
+    GCodeInfo::getInstance().for_each_used_extruder([&used](GcodeToolIndex, VirtualToolIndex, const GCodeInfo::ExtruderInfo &info) {
+        if (used.n < used.list.size()) {
+            used.list[used.n++] = material_of(info.filament_name.data());
+        }
+    });
+    return bed_target(file_temp, id, std::span(used.list.data(), used.n), temps());
+}
+
+} // namespace od3d::plate

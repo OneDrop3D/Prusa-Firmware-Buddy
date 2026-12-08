@@ -24,6 +24,10 @@ struct FileInfo {
     float millimeters = 0; ///< filament de tous les outils [mm]
     std::array<std::array<char, 8>, max_tools> types {}; ///< matière par outil (« PLA »)
     std::array<int16_t, max_tools> nozzle {}; ///< température de buse par outil (« temperature », hors 1re couche) [°C] ; 0 : absente
+    /// Lit de la 1re couche (« first_layer_bed_temperature », sinon « bed_temperature », 1er outil) [°C] ; 0 : absent
+    int16_t bed_first_layer = 0;
+    int16_t bed_other = 0;
+    int16_t bed() const { return bed_first_layer ? bed_first_layer : bed_other; }
     uint8_t used = 0; ///< bit i : l'outil i sert (au moins 0,0003 g, comme GCodeInfo::ExtruderInfo::used)
     uint8_t given = 0; ///< outils listés dans « filament used [g] »
 

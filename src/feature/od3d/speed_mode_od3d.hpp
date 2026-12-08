@@ -11,6 +11,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <optional>
 #include <utility>
 
 namespace od3d::speed_mode {
@@ -35,6 +36,34 @@ inline constexpr uint8_t quiet_chamber_fans_pwm = 102; ///< régulation de l'enc
 
 /// Silencieux choisi : ventilateurs bridés jusqu'à la fin de l'impression
 inline std::atomic<bool> quiet = false;
+
+/// Mode suivant, dans l'ordre de Mode (« Avant l'impression » : un toucher sur « Vitesse »), Ultra → Silencieux
+constexpr Mode next(Mode m) {
+    return Mode((std::to_underlying(m) + 1) % percents.size());
+}
+
+/// « Avant l'impression » (08/12, « on doit pouvoir changer les modes de vitesse ») : le mode choisi vaut pour la seule
+/// impression demandée juste après, comme le choix « Maillage » (mesh_memory::PrintChoice) ; les autres départs
+/// (PrusaLink, Connect, réimpression) gardent les 100 % de Prusa
+inline std::atomic<int8_t> next_choice = -1;
+inline int8_t print_choice = -1; ///< fil de Marlin
+
+/// Interface, juste avant marlin_client::print_start
+inline void choose_for_next_print(Mode m) {
+    next_choice = int8_t(std::to_underlying(m));
+}
+
+/// Fil de Marlin, à chaque demande d'impression : elle prend le choix posé juste avant, ou aucun
+inline void on_print_request() {
+    print_choice = next_choice.exchange(-1);
+}
+
+/// Départ de l'impression, après la remise à 100 % de Prusa : le mode choisi pour elle, une seule fois
+inline std::optional<Mode> take_print_choice() {
+    const int8_t c = print_choice;
+    print_choice = -1;
+    return c < 0 || size_t(c) >= percents.size() ? std::nullopt : std::optional<Mode>(Mode(c));
+}
 
 /// PWM du ventilateur de pièce, bridée en Silencieux
 constexpr uint8_t print_fan_pwm(uint8_t pwm, bool is_quiet) {

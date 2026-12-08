@@ -17,6 +17,7 @@
 #include "screen_menu_od3d.hpp"
 #include "screen_sleep_od3d.hpp"
 #include "widgets_od3d.hpp"
+#include "screen_plate_od3d.hpp"
 
 #include <array>
 #include <utility>
@@ -55,9 +56,9 @@ public:
     void OnChange(size_t) override;
 };
 
-/// Impression : le départ (absorption, maillage), la buse, les réactions pendant l'impression, puis les fonctions de
+/// Impression : le plateau posé (08/12), le départ (absorption, maillage), la buse, les réactions pendant l'impression, puis les fonctions de
 /// Prusa dans son propre menu (il le suit à chaque version, sans fichier Prusa touché)
-class ScreenSetPrinting final : public BasicScreenMenu<MI_HEAT_SOAK_BED, MI_HEAT_SOAK_NOZZLE,
+class ScreenSetPrinting final : public BasicScreenMenu<MI_PLATE_SETTINGS, MI_HEAT_SOAK_BED, MI_HEAT_SOAK_NOZZLE,
 #if OD3D_MESH_MEMORY()
                                     MI_MESH_REUSE, MI_MESH_REDO,
 #endif

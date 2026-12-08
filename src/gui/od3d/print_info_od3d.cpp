@@ -62,6 +62,14 @@ void parse_metadata(FileInfo &info, std::string_view name, std::string_view valu
         for_each_item(value, ',', [&](uint8_t i, std::string_view item) {
             info.nozzle[i] = int16_t(to_float(item));
         });
+    } else if (name == "first_layer_bed_temperature" || name == "bed_temperature") {
+        // OneDrop3D (08/12) : pour la ligne du plateau froid ; le M140 du départ prend la valeur du 1er outil
+        int16_t &bed = name == "bed_temperature" ? info.bed_other : info.bed_first_layer;
+        for_each_item(value, ',', [&](uint8_t i, std::string_view item) {
+            if (i == 0) {
+                bed = int16_t(to_float(item));
+            }
+        });
     } else if (name == "filament_type") {
         for_each_item(value, ';', [&](uint8_t i, std::string_view item) {
             const size_t n = std::min(item.size(), info.types[i].size() - 1);

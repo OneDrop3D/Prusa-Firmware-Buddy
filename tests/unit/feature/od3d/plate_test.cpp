@@ -1,0 +1,53 @@
+// OneDrop3D (08/12) : plateau posé ; la consigne du lit d'une impression sur un plateau froid (CryoGrip).
+#include <feature/od3d/plate_od3d.hpp>
+
+#include <array>
+#include <catch2/catch_test_macros.hpp>
+
+using namespace od3d::plate;
+
+namespace {
+constexpr Temps t {};
+constexpr std::array<Material, 1> pla { Material::pla };
+constexpr std::array<Material, 1> petg { Material::petg };
+constexpr std::array<Material, 2> pla_petg { Material::pla, Material::petg };
+constexpr std::array<Material, 2> pla_asa { Material::pla, Material::other };
+} // namespace
+
+TEST_CASE("plate: non-cold plates keep the file's bed temperature") {
+    for (Id id : { Id::prusa, Id::bambu_smooth, Id::bambu_textured }) {
+        CHECK(bed_target(60, id, pla, t) == 60);
+        CHECK(bed_target(80, id, petg, t) == 80);
+    }
+}
+
+TEST_CASE("plate: cold plates use their own temperature per material") {
+    CHECK(bed_target(60, Id::cryogrip_glacier, pla, t) == 50);
+    CHECK(bed_target(80, Id::cryogrip_glacier, petg, t) == 65);
+    CHECK(bed_target(60, Id::cryogrip_frostbite, pla, t) == 40);
+    CHECK(bed_target(85, Id::cryogrip_frostbite, petg, t) == 60);
+    CHECK(bed_target(85, Id::cryogrip_frostbite, pla_petg, t) == 60); // PLA + PETG : celle du PETG
+}
+
+TEST_CASE("plate: never above the file, never for other materials or unknown files") {
+    CHECK(bed_target(35, Id::cryogrip_glacier, pla, t) == 35); // le fichier demande moins : il gagne
+    CHECK(bed_target(0, Id::cryogrip_glacier, pla, t) == 0); // M140 S0 de fin : lit coupé
+    CHECK(bed_target(100, Id::cryogrip_glacier, pla_asa, t) == 100); // une autre matière : rien ne change
+    CHECK(bed_target(115, Id::cryogrip_frostbite, std::span<const Material> {}, t) == 115); // port série : matières inconnues
+    Temps custom = t;
+    custom.frostbite_pla = 30;
+    CHECK(bed_target(60, Id::cryogrip_frostbite, pla, custom) == 30);
+}
+
+TEST_CASE("plate: material names and stored ids") {
+    CHECK(material_of("PLA") == Material::pla);
+    CHECK(material_of("pla") == Material::pla);
+    CHECK(material_of("PETG") == Material::petg);
+    CHECK(material_of("PETG-CF") == Material::other);
+    CHECK(material_of("PLA+") == Material::other);
+    CHECK(material_of("") == Material::other);
+    CHECK(id_of(uint8_t(Id::cryogrip_frostbite)) == Id::cryogrip_frostbite);
+    CHECK(id_of(200) == Id::prusa); // valeur abîmée : plateau d'origine
+    CHECK(cold(Id::cryogrip_glacier));
+    CHECK_FALSE(cold(Id::bambu_textured));
+}

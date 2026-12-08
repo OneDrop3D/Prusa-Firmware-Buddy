@@ -21,6 +21,7 @@ target_sources(
           screen_resume_od3d.cpp
           screen_settings_od3d.cpp
           screen_boot_sounds_od3d.cpp
+          screen_plate_od3d.cpp
           screen_progress_od3d.cpp
           screen_sleep_od3d.cpp
           screen_speed_map_od3d.cpp

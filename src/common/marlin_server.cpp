@@ -1609,6 +1609,7 @@ void print_start(const char *filename, const GCodeReaderPosition &resume_pos, Pr
     // OneDrop3D (F44) : toute demande prend le choix « Maillage » posé juste avant par « Avant l'impression », sinon le
     // réglage (PrusaLink, Connect, réimpression, reprise)
     od3d::mesh_memory::on_print_request();
+    od3d::speed_mode::on_print_request(); // OneDrop3D (08/12) : le mode de vitesse choisi dans « Avant l'impression »
 #if HAS_SELFTEST()
     if (SelftestInstance().IsInProgress()) {
         return;
@@ -2498,6 +2499,11 @@ static void _server_print_loop(void) {
 
         if (!server.print_is_serial) {
             feedrate_percentage = 100;
+            // OneDrop3D (08/12) : le mode de vitesse choisi dans « Avant l'impression », pour cette impression seulement
+            if (const auto mode = od3d::speed_mode::take_print_choice()) {
+                feedrate_percentage = od3d::speed_mode::percent(*mode);
+                od3d::speed_mode::quiet = (*mode == od3d::speed_mode::Mode::quiet);
+            }
 
             // Reset flow factor for all extruders
             for (auto tool : VirtualToolIndex::all()) {

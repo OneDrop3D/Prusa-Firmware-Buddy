@@ -14182,3 +14182,65 @@ msgstr ""
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Original startup image restored."
 msgstr "Immagine di avvio originale ripristinata."
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Prusa (original)"
+msgstr "Prusa (originale)"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Bambu smooth PEI"
+msgstr "Bambu PEI liscio"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Bambu textured PEI"
+msgstr "Bambu PEI ruvido"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid ""
+"Build plate\n"
+"Prusa, Bambu 257 mm, CryoGrip"
+msgstr ""
+"Piastra\n"
+"Prusa, Bambu 257 mm, CryoGrip"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Build plate"
+msgstr "Piastra"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid ""
+"Plate on the bed\n"
+"Cold plates: lower bed when printing"
+msgstr ""
+"Piastra sul piano\n"
+"Fredda: piano più basso in stampa"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid ""
+"PLA bed\n"
+"Never above the file's value"
+msgstr ""
+"Piano PLA\n"
+"Mai sopra il valore del file"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid ""
+"PETG bed\n"
+"Never above the file's value"
+msgstr ""
+"Piano PETG\n"
+"Mai sopra il valore del file"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Plate: %s, bed %d° instead of %d°"
+msgstr "Piastra: %s, piano %d° invece di %d°"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Plate: %s"
+msgstr "Piastra: %s"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "Heat soak"
+msgstr "Riscaldo"

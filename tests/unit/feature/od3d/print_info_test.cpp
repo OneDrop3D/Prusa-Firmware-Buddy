@@ -85,6 +85,17 @@ TEST_CASE("métadonnées : température de buse par outil (F6)") {
     CHECK(info.nozzle[4] == 0);
 }
 
+TEST_CASE("métadonnées : lit du 1er outil, 1re couche d'abord (plateau froid, 08/12)") {
+    FileInfo info;
+    CHECK(info.bed() == 0);
+    parse_metadata(info, "bed_temperature", "65,70");
+    CHECK(info.bed() == 65);
+    parse_metadata(info, "first_layer_bed_temperature", "60,70");
+    CHECK(info.bed() == 60);
+    parse_metadata(info, "bed_temperature", "80"); // vient après : la 1re couche reste
+    CHECK(info.bed() == 60);
+}
+
 TEST_CASE("anneau de focus : même règle que draw_rounded_rect") {
     // Rayon 4 sur 10 lignes : un pixel coupé sur la première et la dernière ligne seulement
     CHECK(corner_inset(0, 10, 4) == 1);

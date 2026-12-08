@@ -14274,3 +14274,65 @@ msgstr "Kein eigenes Startbild: der Drucker zeigt seinen Originalbildschirm."
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Original startup image restored."
 msgstr "Original-Startbild wiederhergestellt."
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Prusa (original)"
+msgstr "Prusa (Original)"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Bambu smooth PEI"
+msgstr "Bambu glatt"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Bambu textured PEI"
+msgstr "Bambu texturiert"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid ""
+"Build plate\n"
+"Prusa, Bambu 257 mm, CryoGrip"
+msgstr ""
+"Druckplatte\n"
+"Prusa, Bambu 257 mm, CryoGrip"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Build plate"
+msgstr "Druckplatte"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid ""
+"Plate on the bed\n"
+"Cold plates: lower bed when printing"
+msgstr ""
+"Platte auf dem Bett\n"
+"Kalt: Bett beim Druck kühler"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid ""
+"PLA bed\n"
+"Never above the file's value"
+msgstr ""
+"Bett PLA\n"
+"Nie über dem Dateiwert"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid ""
+"PETG bed\n"
+"Never above the file's value"
+msgstr ""
+"Bett PETG\n"
+"Nie über dem Dateiwert"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Plate: %s, bed %d° instead of %d°"
+msgstr "Platte: %s, Bett %d° statt %d°"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Plate: %s"
+msgstr "Platte: %s"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "Heat soak"
+msgstr "Aufheizen"

@@ -13,6 +13,7 @@
 #include <Marlin/src/module/planner.h>
 #include <marlin_server.hpp>
 #include <timing.h>
+#include <feature/od3d/store_od3d.hpp>
 
 namespace od3d::mmu_speed {
 
@@ -121,7 +122,7 @@ void request_stop() {
 }
 
 Saved saved() {
-    return config_store().od3d_mmu_speeds.get();
+    return od3d_store().od3d_mmu_speeds.get();
 }
 
 void plan_saved() {
@@ -187,21 +188,21 @@ Result measure(uint8_t slot) {
         show_cycle(levels.size(), check, ok);
         if (!ok) {
             set_speed(prusa_speed);
-            config_store().od3d_mmu_speeds.set(Saved {});
+            od3d_store().od3d_mmu_speeds.set(Saved {});
             return finish(Result::failed_check);
         }
         cycle_ds = ds(check.total_ms);
     } else {
         set_speed(prusa_speed);
     }
-    config_store().od3d_mmu_speeds.set(Saved { .speed = choice.speed, .prusa_ds = prusa_ds, .cycle_ds = cycle_ds });
+    od3d_store().od3d_mmu_speeds.set(Saved { .speed = choice.speed, .prusa_ds = prusa_ds, .cycle_ds = cycle_ds });
     measurement.speed = choice.speed;
     return finish(Result::saved);
 }
 
 void reset() {
     set_speed(prusa_speed);
-    config_store().od3d_mmu_speeds.set(Saved {});
+    od3d_store().od3d_mmu_speeds.set(Saved {});
     forget();
 }
 

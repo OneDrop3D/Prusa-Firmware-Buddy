@@ -29,6 +29,7 @@
 #include <option/xbuddy_extension_variant.h>
 #include <raii/scope_guard.hpp>
 #include <timing.h>
+#include <feature/od3d/store_od3d.hpp>
 #if HAS_CHAMBER_API()
     #include <feature/chamber/chamber.hpp>
 #endif
@@ -599,10 +600,10 @@ namespace {
 
         // Références gardées dans la case du ventilateur (OD3D Calib Values) : [0], [1] restent ceux du temps de montée ;
         // [3] marqué : prises à la période étalonnée (V-08)
-        auto values = config_store().od3d_calib_values.get(values_index);
+        auto values = od3d_store().od3d_calib_values.get(values_index);
         values.v[2] = pack(codes[0], codes[1]);
         values.v[3] = int16_t(pack(codes[2], codes[3]) | calibrated_mark);
-        config_store().od3d_calib_values.set(values_index, values);
+        od3d_store().od3d_calib_values.set(values_index, values);
         return Status::done;
     }
 
@@ -654,7 +655,7 @@ const Measurement &last() {
 }
 
 std::array<int16_t, 2> stored_references() {
-    const auto values = config_store().od3d_calib_values.get(values_index);
+    const auto values = od3d_store().od3d_calib_values.get(values_index);
     return { values.v[2], values.v[3] };
 }
 

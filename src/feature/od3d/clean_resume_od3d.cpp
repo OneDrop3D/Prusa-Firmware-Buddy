@@ -15,6 +15,7 @@
 #include <module/temperature.h>
 #include <option/has_cancel_object.h>
 #include <tool_index.hpp>
+#include <feature/od3d/store_od3d.hpp>
 #if HAS_CANCEL_OBJECT()
     #include <feature/cancel_object/cancel_object.hpp>
 #endif
@@ -47,28 +48,28 @@ namespace {
 
 Settings settings() {
     return Settings {
-        .enabled = config_store().od3d_clean_resume.get(),
-        .purge_tenths = config_store().od3d_clean_resume_purge.get(),
-        .retract_tenths = config_store().od3d_clean_resume_retract.get(),
+        .enabled = od3d_store().od3d_clean_resume.get(),
+        .purge_tenths = od3d_store().od3d_clean_resume_purge.get(),
+        .retract_tenths = od3d_store().od3d_clean_resume_retract.get(),
     }
         .clamped();
 }
 
 void set_settings(const Settings &s) {
     const Settings c = s.clamped();
-    config_store().od3d_clean_resume.set(c.enabled);
-    config_store().od3d_clean_resume_purge.set(c.purge_tenths);
-    config_store().od3d_clean_resume_retract.set(c.retract_tenths);
+    od3d_store().od3d_clean_resume.set(c.enabled);
+    od3d_store().od3d_clean_resume_purge.set(c.purge_tenths);
+    od3d_store().od3d_clean_resume_retract.set(c.retract_tenths);
     feature_marks::enabled = c.enabled;
 }
 
 void load() {
-    feature_marks::enabled = config_store().od3d_clean_resume.get();
+    feature_marks::enabled = od3d_store().od3d_clean_resume.get();
 }
 
 void on_print_start() {
     tracker.reset();
-    feature_marks::enabled = config_store().od3d_clean_resume.get();
+    feature_marks::enabled = od3d_store().od3d_clean_resume.get();
 }
 
 void set_feature(uint8_t feature) {

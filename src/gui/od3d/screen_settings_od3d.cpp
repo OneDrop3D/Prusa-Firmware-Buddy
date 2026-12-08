@@ -11,22 +11,23 @@
 #include <config_store/store_instance.hpp>
 #include <ScreenHandler.hpp>
 #include <screen_menu_user_interface.hpp>
+#include <feature/od3d/store_od3d.hpp>
 
 namespace od3d {
 
 // Vaut dès la prochaine attente (M190, `G29 G`, M109)
 MI_HEAT_SOAK_BED::MI_HEAT_SOAK_BED()
-    : WI_ICON_SWITCH_OFF_ON_t(!(config_store().od3d_heat_soak_off.get() & heat_soak::bed_off), _("Bed heat soak\nOff: faster, uneven 1st layer"), &img::heatbed_16x16) {}
+    : WI_ICON_SWITCH_OFF_ON_t(!(od3d_store().od3d_heat_soak_off.get() & heat_soak::bed_off), _("Bed heat soak\nOff: faster, uneven 1st layer"), &img::heatbed_16x16) {}
 
 void MI_HEAT_SOAK_BED::OnChange(size_t) {
-    config_store().od3d_heat_soak_off.set(heat_soak::with(config_store().od3d_heat_soak_off.get(), heat_soak::bed_off, !value()));
+    od3d_store().od3d_heat_soak_off.set(heat_soak::with(od3d_store().od3d_heat_soak_off.get(), heat_soak::bed_off, !value()));
 }
 
 MI_HEAT_SOAK_NOZZLE::MI_HEAT_SOAK_NOZZLE()
-    : WI_ICON_SWITCH_OFF_ON_t(!(config_store().od3d_heat_soak_off.get() & heat_soak::nozzle_off), _("Nozzle settle wait\nOff: no 5 s pause at each heat-up"), &img::nozzle_16x16) {}
+    : WI_ICON_SWITCH_OFF_ON_t(!(od3d_store().od3d_heat_soak_off.get() & heat_soak::nozzle_off), _("Nozzle settle wait\nOff: no 5 s pause at each heat-up"), &img::nozzle_16x16) {}
 
 void MI_HEAT_SOAK_NOZZLE::OnChange(size_t) {
-    config_store().od3d_heat_soak_off.set(heat_soak::with(config_store().od3d_heat_soak_off.get(), heat_soak::nozzle_off, !value()));
+    od3d_store().od3d_heat_soak_off.set(heat_soak::with(od3d_store().od3d_heat_soak_off.get(), heat_soak::nozzle_off, !value()));
 }
 
 MI_SET_PRINTING::MI_SET_PRINTING()
@@ -71,7 +72,7 @@ ScreenDiagnostics::ScreenDiagnostics()
 
 MI_THEME::MI_THEME()
     : MenuItemSelectMenu(_("Theme")) {
-    set_current_item(int(theme::from_stored(config_store().od3d_theme.get())));
+    set_current_item(int(theme::from_stored(od3d_store().od3d_theme.get())));
 }
 
 int MI_THEME::item_count() const {
@@ -84,7 +85,7 @@ string_view_utf8 MI_THEME::build_item_text(int index, StringViewUtf8ParamBase &)
 }
 
 bool MI_THEME::on_item_selected(const OnItemSelectedArgs &args) {
-    config_store().od3d_theme.set(uint8_t(args.new_index));
+    od3d_store().od3d_theme.set(uint8_t(args.new_index));
     theme::apply(theme::Id(args.new_index));
     chrome::forget_all(); // le retour et les températures à l'écran sont dans l'ancien thème : à repeindre
     // Les fenêtres gardent les couleurs de leur construction : le menu est recréé, au prochain tour, dans le thème choisi

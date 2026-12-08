@@ -9,6 +9,7 @@
 #include <gcode/parser.h>
 #include <module/motion.h>
 #include <module/planner.h>
+#include <feature/od3d/store_od3d.hpp>
 
 #if ENABLED(OD3D_SKEW_CORRECTION_XY)
 
@@ -31,7 +32,7 @@ void set_factor(float factor) {
 }
 
 void load() {
-    const float factor = config_store().od3d_skew_xy.get();
+    const float factor = od3d_store().od3d_skew_xy.get();
     set_factor(is_valid_factor(factor) ? factor : 0.0f);
 }
 
@@ -63,7 +64,7 @@ void PrusaGcodeSuite::M852() {
             return;
         }
         od3d::skew::set_factor(factor);
-        config_store().od3d_skew_xy.set(factor);
+        od3d_store().od3d_skew_xy.set(factor);
     }
     char buf[48];
     snprintf(buf, sizeof(buf), "M852 I%.6f (%.3f deg)", static_cast<double>(Planner::skew_xy), static_cast<double>(od3d::skew::factor_to_degrees(Planner::skew_xy)));

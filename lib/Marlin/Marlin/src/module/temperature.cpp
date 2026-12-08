@@ -78,6 +78,7 @@
 #include <feature/print_status_message/print_status_message_guard.hpp>
 #include <feature/od3d/speed_mode_od3d.hpp> // OneDrop3D (retour du 26/11) : mode Silencieux
 #include <feature/od3d/heat_soak_od3d.hpp> // OneDrop3D (08/12) : absorption de chaleur coupable
+#include <feature/od3d/store_od3d.hpp>
 #include <i18n.h>
 #include <option/has_chamber_api.h>
 #include <option/has_htcontroller.h>
@@ -1311,7 +1312,7 @@ void Temperature::isr() {
         millis_t residency_start_ms = 0;
         bool first_loop = true;
         // OneDrop3D (08/12) : « Absorption de chaleur › Plateau » coupée : pas de stabilisation (heat_soak_od3d.hpp)
-        const millis_t bed_residency_ms = od3d::heat_soak::residency_ms(TEMP_BED_RESIDENCY_TIME, config_store().od3d_heat_soak_off.get(), od3d::heat_soak::bed_off);
+        const millis_t bed_residency_ms = od3d::heat_soak::residency_ms(TEMP_BED_RESIDENCY_TIME, od3d_store().od3d_heat_soak_off.get(), od3d::heat_soak::bed_off);
         // Loop until the temperature has stabilized
         #define TEMP_BED_CONDITIONS (!residency_start_ms || PENDING(now, residency_start_ms + bed_residency_ms))
       #else
@@ -1428,7 +1429,7 @@ void Temperature::isr() {
             return;
         }
 
-        if (config_store().od3d_heat_soak_off.get() & od3d::heat_soak::bed_off) { // OneDrop3D (08/12) : coupée dans les réglages
+        if (od3d_store().od3d_heat_soak_off.get() & od3d::heat_soak::bed_off) { // OneDrop3D (08/12) : coupée dans les réglages
             log_info(MarlinServer, "Absorbing heat: off in the settings, continuing");
             return;
         }

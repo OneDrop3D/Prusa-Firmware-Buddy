@@ -16,6 +16,7 @@
 #include <module/temperature.h>
 #include <timing.h>
 #include <tool_index.hpp>
+#include <feature/od3d/store_od3d.hpp>
 
 namespace od3d::chamber_climate {
 
@@ -118,35 +119,35 @@ namespace {
 // ---- Recettes et réglages ----
 
 Recipe preset_recipe(uint8_t preset) {
-    return recipe_get<uint32_t>(config_store().od3d_climate_preset_recipes.get(), preset);
+    return recipe_get<uint32_t>(od3d_store().od3d_climate_preset_recipes.get(), preset);
 }
 
 void set_preset_recipe(uint8_t preset, Recipe r) {
-    config_store().od3d_climate_preset_recipes.set(recipe_set<uint32_t>(config_store().od3d_climate_preset_recipes.get(), preset, r));
+    od3d_store().od3d_climate_preset_recipes.set(recipe_set<uint32_t>(od3d_store().od3d_climate_preset_recipes.get(), preset, r));
 }
 
 Recipe user_recipe(uint8_t index) {
-    return recipe_get<uint16_t>(config_store().od3d_climate_user_recipes.get(), index);
+    return recipe_get<uint16_t>(od3d_store().od3d_climate_user_recipes.get(), index);
 }
 
 void set_user_recipe(uint8_t index, Recipe r) {
-    config_store().od3d_climate_user_recipes.set(recipe_set<uint16_t>(config_store().od3d_climate_user_recipes.get(), index, r));
+    od3d_store().od3d_climate_user_recipes.set(recipe_set<uint16_t>(od3d_store().od3d_climate_user_recipes.get(), index, r));
 }
 
 CooldownParams params() {
     return CooldownParams {
-        .step_c = config_store().od3d_cooldown_step.get(),
-        .interval_min = config_store().od3d_cooldown_interval.get(),
-        .floor_c = config_store().od3d_cooldown_floor.get(),
+        .step_c = od3d_store().od3d_cooldown_step.get(),
+        .interval_min = od3d_store().od3d_cooldown_interval.get(),
+        .floor_c = od3d_store().od3d_cooldown_floor.get(),
     }
         .clamped();
 }
 
 void set_params(const CooldownParams &p) {
     const CooldownParams c = p.clamped();
-    config_store().od3d_cooldown_step.set(c.step_c);
-    config_store().od3d_cooldown_interval.set(c.interval_min);
-    config_store().od3d_cooldown_floor.set(c.floor_c);
+    od3d_store().od3d_cooldown_step.set(c.step_c);
+    od3d_store().od3d_cooldown_interval.set(c.interval_min);
+    od3d_store().od3d_cooldown_floor.set(c.floor_c);
 }
 
 // ---- Thread de Marlin ----

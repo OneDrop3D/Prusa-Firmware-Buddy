@@ -86,6 +86,7 @@
 #include <fanctl.hpp>
 #include <feature/filament_sensor/filament_sensors_handler.hpp>
 #include <sensor_data.hpp>
+#include <feature/od3d/store_od3d.hpp>
 
 #include <option/rtt_metrics_enabled.h>
 #if RTT_METRICS_ENABLED()
@@ -553,6 +554,7 @@ extern "C" void main_cpp(void) {
     wdt_iwdg_warning_cb = iwdg_warning_cb;
 
     filesystem_init();
+    od3d::store::init(); // OneDrop3D : nos réglages, dans un fichier de /system (avant les tâches qui les lisent)
 
 #if HAS_GUI()
     displayTaskHandle = create_task("display", gui_run, TASK_PRIORITY_DISPLAY_TASK, task_stack.display, task_control_block.display);

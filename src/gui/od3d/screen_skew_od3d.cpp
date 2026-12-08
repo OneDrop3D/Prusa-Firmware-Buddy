@@ -14,6 +14,7 @@
 #include <marlin_client.hpp>
 #include <numeric_input_config.hpp>
 #include <window_msgbox.hpp>
+#include <feature/od3d/store_od3d.hpp>
 
 namespace od3d {
 
@@ -123,7 +124,7 @@ void MI_SKEW_APPLY::click(IWindowMenu &) {
     const skew::Result result = measured();
     // La pièce a été imprimée avec la correction actuelle : l'écart mesuré est le reste, il s'y ajoute
     // (deux cisaillements s'additionnent). Pour repartir de zéro : « Remettre à zéro », puis réimprimer.
-    const float total = config_store().od3d_skew_xy.get() + result.factor;
+    const float total = od3d_store().od3d_skew_xy.get() + result.factor;
     if (result.status == skew::Status::inconsistent) {
         MsgBoxWarning(_("Inconsistent measurements: check AC, BD and AD."), Responses_Ok);
         return;
@@ -152,7 +153,7 @@ void MI_SKEW_APPLY::Loop() {
 
 MI_SKEW_CURRENT::MI_SKEW_CURRENT()
     : MenuItemAutoUpdatingLabel(_("Current correction"), "%+.3f\xC2\xB0", [](auto *) -> float {
-        return skew::factor_to_degrees(config_store().od3d_skew_xy.get());
+        return skew::factor_to_degrees(od3d_store().od3d_skew_xy.get());
     }) {
     SetIconId(&img::calibrate_white_16x16);
 }

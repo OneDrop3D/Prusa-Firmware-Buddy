@@ -26,6 +26,7 @@
 #include <module/planner.h>
 #include <raii/scope_guard.hpp>
 #include <tool_index.hpp>
+#include <feature/od3d/store_od3d.hpp>
 
 METRIC_DEF(metric_od3d_calib, "od3d_calib", METRIC_VALUE_CUSTOM, 0, METRIC_DISABLED);
 
@@ -41,10 +42,10 @@ Record record(uint8_t slot) {
     if (slot >= VirtualToolIndex::count) {
         return {};
     }
-    Record r = config_store().od3d_spool_calib.get(slot);
+    Record r = od3d_store().od3d_spool_calib.get(slot);
     const uint8_t key = pa::key_for_slot(slot);
     if (pa::adopt(r, key, r.has_flow() || r.has_min_temperature())) {
-        config_store().od3d_spool_calib.set(slot, r); // une seule fois : mesure d'avant la clé, gardée pour cette configuration
+        od3d_store().od3d_spool_calib.set(slot, r); // une seule fois : mesure d'avant la clé, gardée pour cette configuration
     }
     return pa::if_key(r, key); // M-02 : autre buse ou matière : rien
 }
@@ -53,8 +54,8 @@ void set_record(uint8_t slot, const Record &r) {
     if (slot < VirtualToolIndex::count) {
         Record stamped = r;
         stamped.key = pa::key_for_slot(slot); // M-02 : lu par record(), une valeur d'une autre clé n'est jamais gardée
-        if (config_store().od3d_spool_calib.get(slot) != stamped) {
-            config_store().od3d_spool_calib.set(slot, stamped);
+        if (od3d_store().od3d_spool_calib.get(slot) != stamped) {
+            od3d_store().od3d_spool_calib.set(slot, stamped);
         }
     }
     refresh_flow_limit();
@@ -65,11 +66,11 @@ void clear(uint8_t slot) {
 }
 
 bool flow_limit_enabled() {
-    return config_store().od3d_flow_limit.get();
+    return od3d_store().od3d_flow_limit.get();
 }
 
 void set_flow_limit_enabled(bool set) {
-    config_store().od3d_flow_limit.set(set);
+    od3d_store().od3d_flow_limit.set(set);
     refresh_flow_limit();
 }
 

@@ -8,6 +8,7 @@
 #include <option/has_emergency_stop.h>
 #include <option/has_auto_retract.h>
 #include <option/has_wastebin_counter.h>
+#include <feature/od3d/store_od3d.hpp>
 
 namespace config_store_ns {
 namespace deprecated_ids {
@@ -161,6 +162,8 @@ inline constexpr journal::Backend::MigrationFunction migration_functions[] {
 #if HAS_WASTEBIN_COUNTER()
         { migrations::wastebin_droppings, deprecated_ids::wastebin_droppings_v1 },
 #endif
+        // OneDrop3D (08/12) : nos réglages passent de l'EEPROM au fichier de la flash externe (toujours en dernier)
+        { od3d::store::migrate_from_eeprom, od3d::store::ids },
 };
 
 // Span of migration versions to simplify passing it around

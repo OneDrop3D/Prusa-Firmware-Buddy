@@ -18,6 +18,7 @@
 #include <span>
 #include <tool_index.hpp>
 #include <utility>
+#include <feature/od3d/store_od3d.hpp>
 
 static_assert(HAS_CHAMBER_API(), "Filaments : chambre de la CORE One");
 
@@ -41,11 +42,11 @@ namespace {
     static_assert(std::size(field_names) == fp::field_count);
 
     fp::Override override_of(PresetFilamentType t) {
-        return config_store().od3d_preset_overrides.get(std::to_underlying(t));
+        return od3d_store().od3d_preset_overrides.get(std::to_underlying(t));
     }
 
     void set_override(PresetFilamentType t, const fp::Override &o) {
-        config_store().od3d_preset_overrides.set(std::to_underlying(t), o);
+        od3d_store().od3d_preset_overrides.set(std::to_underlying(t), o);
     }
 
     /// Valeurs de la table de Prusa, et valeurs appliquées (modifications comprises)

@@ -24,6 +24,7 @@
 #include <module/planner.h>
 #include <raii/scope_guard.hpp>
 #include <tool_index.hpp>
+#include <feature/od3d/store_od3d.hpp>
 
 namespace od3d::e_jump {
 
@@ -35,12 +36,12 @@ Record record(uint8_t slot) {
     if (slot >= VirtualToolIndex::count) {
         return {};
     }
-    return config_store().od3d_e_jump.get(slot);
+    return od3d_store().od3d_e_jump.get(slot);
 }
 
 void set_record(uint8_t slot, const Record &r) {
-    if (slot < VirtualToolIndex::count && config_store().od3d_e_jump.get(slot) != r) {
-        config_store().od3d_e_jump.set(slot, r);
+    if (slot < VirtualToolIndex::count && od3d_store().od3d_e_jump.get(slot) != r) {
+        od3d_store().od3d_e_jump.set(slot, r);
     }
 }
 

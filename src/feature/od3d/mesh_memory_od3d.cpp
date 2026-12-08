@@ -19,6 +19,7 @@
 #include <option/has_chamber_api.h>
 #include <option/has_hotend_type_support.h>
 #include <option/has_sheet_profiles.h>
+#include <feature/od3d/store_od3d.hpp>
 #if HAS_CHAMBER_API()
     #include <feature/chamber/chamber.hpp>
 #endif
@@ -32,19 +33,19 @@ static_assert(od3d::mesh_memory::age_choices.back() == od3d::mesh_memory::chosen
 namespace od3d::mesh_memory {
 
 uint8_t max_age_hours() {
-    return config_store().od3d_mesh_reuse_hours.get();
+    return od3d_store().od3d_mesh_reuse_hours.get();
 }
 
 void set_max_age_hours(uint8_t hours) {
-    config_store().od3d_mesh_reuse_hours.set(hours);
+    od3d_store().od3d_mesh_reuse_hours.set(hours);
 }
 
 void forget() {
-    config_store().od3d_mesh.set(Record {});
+    od3d_store().od3d_mesh.set(Record {});
 }
 
 bool has_mesh() {
-    return !config_store().od3d_mesh.get().empty();
+    return !od3d_store().od3d_mesh.get().empty();
 }
 
 namespace {
@@ -132,7 +133,7 @@ namespace {
             r.z_um[i] = (r.valid & major_bit(i)) ? to_um(z_of(i)) : 0;
         }
         stored = r;
-        config_store().od3d_mesh.set(r);
+        od3d_store().od3d_mesh.set(r);
         note("stored", Refusal::none);
     }
 
@@ -141,7 +142,7 @@ namespace {
 bool offered() {
     Record now; // fil de l'interface : 128 octets sur sa pile
     conditions(now);
-    return compare_before_print(config_store().od3d_mesh.get(), now, max_age_s(max_age_hours(), true)) == Refusal::none;
+    return compare_before_print(od3d_store().od3d_mesh.get(), now, max_age_s(max_age_hours(), true)) == Refusal::none;
 }
 
 void choose_for_next_print(bool reuse) {
@@ -159,7 +160,7 @@ uint64_t restore(const PrintArea::rect_t &probe_area) {
         return 0; // réglage désactivé sans choix, ou « Maillage : nouveau »
     }
     static Record now; // hors de la pile de G29
-    stored = config_store().od3d_mesh.get();
+    stored = od3d_store().od3d_mesh.get();
     conditions(now);
     const uint64_t need = needed(probe_area);
     Refusal refusal = compare(stored, now, age_s);

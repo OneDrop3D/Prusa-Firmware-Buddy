@@ -20,6 +20,7 @@
 #include <marlin_client.hpp>
 #include <strings.h>
 #include <window_msgbox.hpp>
+#include <feature/od3d/store_od3d.hpp>
 
 namespace od3d {
 
@@ -184,7 +185,7 @@ ScreenMusic::ScreenMusic()
 }
 
 void ScreenMusic::scan() {
-    const auto saved = config_store().od3d_music_file.get();
+    const auto saved = od3d_store().od3d_music_file.get();
     const bool has_saved = saved[0] != '\0' && memchr(saved.data(), '\0', saved.size());
     auto [n, found] = has_saved ? list_midi(-1, saved.data(), name, short_name) : std::pair<int16_t, int16_t> { 0, -1 };
     if (found < 0) {
@@ -221,14 +222,14 @@ void ScreenMusic::select(int wanted) {
     const auto [n, found] = list_midi(int16_t(wanted), nullptr, name, short_name);
     if (found >= 0) {
         // Retenu tout de suite : c'est aussi le morceau joué après chaque impression
-        config_store().od3d_music_file.set(short_name);
+        od3d_store().od3d_music_file.set(short_name);
     }
     scan();
     (void)n;
 }
 
 void ScreenMusic::show_tuning() {
-    const uint8_t chosen = config_store().od3d_music_motors.get();
+    const uint8_t chosen = od3d_store().od3d_music_motors.get();
     voices_button.set(Button::Look::secondary, _(motors_labels[chosen < music::motors_count ? chosen : 0]));
     tempo_button.set(Button::Look::secondary, _("Speed %d%%").formatted(tempo_params, int(tuning.tempo)));
     pitch_button.set(Button::Look::secondary, _("Pitch %+d").formatted(pitch_params, int(tuning.transpose)));
@@ -262,7 +263,7 @@ void ScreenMusic::edit_tuning(bool pitch) {
 }
 
 void ScreenMusic::show_after_print() {
-    const bool on = config_store().od3d_music_at_print_end.get();
+    const bool on = od3d_store().od3d_music_at_print_end.get();
     after_print.set(on ? Button::Look::selected : Button::Look::secondary, on ? _("After print: on") : _("After print: off"));
 }
 
@@ -322,7 +323,7 @@ void ScreenMusic::play() {
     if (index < 0) {
         return;
     }
-    config_store().od3d_music_file.set(short_name);
+    od3d_store().od3d_music_file.set(short_name);
     const uint16_t before = music::run_count();
     if (marlin_client::gcode_try("M1991") == marlin_client::GcodeTryResult::Submitted) {
         runs_at_request = before;
@@ -343,7 +344,7 @@ void ScreenMusic::windowEvent(window_t *sender, GUI_event_t event, void *param) 
         } else if (tag == tag_next) {
             select(index + 1);
         } else if (tag == tag_voices) {
-            config_store().od3d_music_motors.set(uint8_t((config_store().od3d_music_motors.get() + 1) % music::motors_count));
+            od3d_store().od3d_music_motors.set(uint8_t((od3d_store().od3d_music_motors.get() + 1) % music::motors_count));
             show_tuning();
         } else if (tag == tag_tempo || tag == tag_pitch) {
             edit_tuning(tag == tag_pitch);
@@ -352,10 +353,10 @@ void ScreenMusic::windowEvent(window_t *sender, GUI_event_t event, void *param) 
         } else if (tag == tag_stop) {
             music::request_stop();
         } else if (tag == tag_after_print) {
-            const bool on = !config_store().od3d_music_at_print_end.get();
-            config_store().od3d_music_at_print_end.set(on);
+            const bool on = !od3d_store().od3d_music_at_print_end.get();
+            od3d_store().od3d_music_at_print_end.set(on);
             if (on && index >= 0) {
-                config_store().od3d_music_file.set(short_name);
+                od3d_store().od3d_music_file.set(short_name);
             }
             show_after_print();
         }

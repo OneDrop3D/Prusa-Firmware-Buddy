@@ -1,0 +1,201 @@
+/// @file
+/// OneDrop3D (08/12) : nos réglages hors de l'EEPROM. Le config_store de Prusa (EEPROM de 8 Ko, deux banques, 75 % au
+/// plus : 2 550 octets) était plein ; nos éléments passent dans un second journal de Prusa (journal::Backend : mêmes
+/// classes, mêmes noms, mêmes identifiants, transactions protégées par un CRC) posé sur un fichier de la LittleFS de la
+/// flash externe (/system, 8 Mo).
+/// - Accès : od3d_store().od3d_xxx.get() / set(), comme config_store().
+/// - Démarrage : init() juste après filesystem_init() (main.cpp), avant les tâches de l'interface et de Marlin. Avant,
+///   les éléments ont leur valeur par défaut, ou celle reprise de l'EEPROM au premier démarrage. Aucun set() avant init().
+/// - Premier démarrage après la mise à jour : migrate_from_eeprom(), une migration du config_store (migrations.hpp, dans
+///   init_config_store()), copie nos valeurs de l'EEPROM dans la RAM ; init() les écrit ensuite dans le fichier.
+/// - Restent dans l'EEPROM : le poids des bobines et le filament chargé, écrits pendant l'impression (store_definition.hpp).
+#pragma once
+
+#include <config_store/store_definition.hpp>
+#include <journal/store.hpp>
+#include <feature/factory_reset/factory_reset.hpp>
+#include <common/visit_all_struct_fields.hpp>
+#include <common/aggregate_arity.hpp>
+
+namespace od3d::store {
+
+using namespace config_store_ns; // ItemFlag, AnyDefaultConstructor… : les éléments gardent leur texte du config_store
+
+/// Le fichier du journal : deux banques de 2 Ko (l'une reste valable pendant que l'autre s'écrit), un bloc de la W25X
+inline constexpr const char *path = "/system/od3d_reglages.bin";
+inline constexpr uint16_t file_size = 4096;
+
+journal::Backend &backend();
+
+struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backend> {
+#if HAS_NOZZLE_THERMAL_COMPENSATION()
+    /// OneDrop3D (F2) : compensation de la dilatation de la buse, désactivable
+    StoreItem<bool, true, ItemFlag::features, journal::hash("OD3D Nozzle Thermal Compensation")> od3d_nozzle_thermal_compensation;
+    /// OneDrop3D (M2003) : pente de la dilatation mesurée [nm/°C] par buse réglée (indice :
+    /// buddy::nozzle_thermal_compensation::nozzle_key()) ; 0 : jamais mesurée, modèle de Prusa
+    StoreItemArray<uint16_t, uint16_t(0), ItemFlag::calibrations, journal::hash("OD3D Nozzle Expansion"), 4, 4> od3d_nozzle_expansion;
+#endif
+
+#if HAS_SPOOL_JOIN() && HAS_MMU2() // IF-24 : INDX, relais de Prusa seulement (spool_join_od3d.cpp : MMU)
+    /// OneDrop3D (F3) : relais de bobine permanents, « emplacement n vide → emplacement k » (0xff : aucun)
+    StoreItem<bool, true, ItemFlag::features, journal::hash("OD3D Spool Join")> od3d_spool_join;
+    StoreItemArray<uint8_t, uint8_t(0xff), ItemFlag::features, journal::hash("OD3D Spool Join Target"), 16, VirtualToolIndex::count> od3d_spool_join_target;
+#endif
+#if ENABLED(OD3D_SKEW_CORRECTION_XY) // IF-24 : pas sur l'INDX (M1988 de Prusa)
+    /// OneDrop3D (F15) : facteur d'équerrage XY (M852 I), 0 = aucune correction ; appliqué au démarrage
+    StoreItem<float, 0.0f, ItemFlag::calibrations, journal::hash("OD3D Skew XY")> od3d_skew_xy;
+#endif
+    /// OneDrop3D (F18) : musique des moteurs. Fichier .mid choisi (nom court 8.3, à la racine de la clé), moteurs
+    /// (0 : X et Y, 1 : X seul, 2 : Z) et lecture à la fin de chaque impression réussie (coupée par défaut)
+    StoreItem<std::array<char, 13>, std::array<char, 13> {}, ItemFlag::features, journal::hash("OD3D Music File")> od3d_music_file;
+    StoreItem<uint8_t, 0, ItemFlag::features, journal::hash("OD3D Music Motors")> od3d_music_motors;
+    StoreItem<bool, false, ItemFlag::features, journal::hash("OD3D Music At Print End")> od3d_music_at_print_end;
+#if HAS_MMU2()
+    /// OneDrop3D (F4) : pressure advance mesuré par emplacement (k_none : à mesurer), effacé au changement de bobine.
+    StoreItemArray<od3d::pa::Record, AnyDefaultConstructor {}, ItemFlag::calibrations, journal::hash("OD3D PA Slot"), 8, VirtualToolIndex::count> od3d_pa;
+    /// OneDrop3D (F4) : « le PA de l'imprimante prime » sur le M572 du trancheur (actif par défaut, X-04 : le K mesuré sert
+    /// dès qu'il est valable pour la buse et la matière)
+    StoreItem<bool, true, ItemFlag::features, journal::hash("OD3D PA Printer Wins")> od3d_pa_printer_wins;
+    /// OneDrop3D (F4) : « PA automatique » (od3d::pa::AutoMode : 0 désactivé, 1 à la 1re impression d'une bobine ; 2,
+    /// l'ancien « à chaque impression », est lu comme 1)
+    StoreItem<uint8_t, 0, ItemFlag::features, journal::hash("OD3D PA Auto")> od3d_pa_auto;
+    /// OneDrop3D (F4-b) : « Grand motif PA » en un clic (repères, choix à l'œil) ; false (par défaut) : motif compact
+    StoreItem<bool, false, ItemFlag::features, journal::hash("OD3D PA Large")> od3d_pa_large;
+    /// OneDrop3D (F44) : maillage du plateau gardé (points majeurs, conditions et date du palpage) et « Réutiliser le
+    /// maillage » : âge maximal en heures, 0 = désactivé. CORE One seulement : OD3D_MESH_MEMORY() de
+    /// mesh_memory_od3d.hpp (le Record garde la grille 7 × 7 ; celle de la CORE One L est en 9 × 9)
+    #if PRINTER_IS_PRUSA_COREONE()
+    StoreItem<od3d::mesh_memory::Record, od3d::mesh_memory::Record {}, ItemFlag::calibrations, journal::hash("OD3D Bed Mesh")> od3d_mesh;
+    StoreItem<uint8_t, 0, ItemFlag::features, journal::hash("OD3D Bed Mesh Reuse Hours")> od3d_mesh_reuse_hours;
+    #endif
+    /// OneDrop3D (F5, F6) : débit maximal et température minimale mesurés par emplacement, effacés au changement de bobine.
+    StoreItemArray<od3d::calib::Record, AnyDefaultConstructor {}, ItemFlag::calibrations, journal::hash("OD3D Spool Calib"), 8, VirtualToolIndex::count> od3d_spool_calib;
+    /// OneDrop3D (F5) : « limiter au débit mesuré » (coupé par défaut)
+    StoreItem<bool, false, ItemFlag::features, journal::hash("OD3D Flow Limit")> od3d_flow_limit;
+    /// OneDrop3D (M2000) : saut de vitesse de l'extrudeur gardé par emplacement (marge comprise), effacé au changement
+    /// de bobine ; accélération max du filament = saut / K
+    StoreItemArray<od3d::e_jump::Record, AnyDefaultConstructor {}, ItemFlag::calibrations, journal::hash("OD3D E Jump"), 8, VirtualToolIndex::count> od3d_e_jump;
+#endif
+#if ENABLED(OD3D_MPCTEMP) // IF-24 : pas sur l'INDX (modèle thermique de Prusa)
+    /// OneDrop3D (F7) : régulation de la buse, false = PID de Prusa (par défaut), true = MPC (seulement avec une
+    /// calibration valable) ; paramètres du modèle MPC (M306 T ou M306 P C R A F H), non valables tant que non calibrés
+    StoreItem<bool, false, ItemFlag::features, journal::hash("OD3D MPC Enabled")> od3d_mpc_enabled;
+    StoreItem<od3d::mpc::Params, od3d::mpc::Params {}, ItemFlag::calibrations, journal::hash("OD3D MPC Model")> od3d_mpc_params;
+#endif
+    /// OneDrop3D (F29) : recettes du climat de la chambre par matière (chamber_climate_math_od3d.hpp : bit n plafond,
+    /// bit n + moitié descente douce ; préréglages par PresetFilamentType, filaments de l'utilisateur par indice),
+    /// toutes coupées par défaut ; paliers de la descente douce du plateau (°C, minutes, seuil °C)
+    StoreItem<uint32_t, 0, ItemFlag::features, journal::hash("OD3D Climate Preset Recipes")> od3d_climate_preset_recipes;
+    StoreItem<uint16_t, 0, ItemFlag::features, journal::hash("OD3D Climate User Recipes")> od3d_climate_user_recipes;
+    StoreItem<uint8_t, 5, ItemFlag::features, journal::hash("OD3D Soft Cooldown Step")> od3d_cooldown_step;
+    StoreItem<uint8_t, 5, ItemFlag::features, journal::hash("OD3D Cooldown Interval")> od3d_cooldown_interval;
+    StoreItem<uint8_t, 50, ItemFlag::features, journal::hash("OD3D Cooldown Floor")> od3d_cooldown_floor;
+    /// OneDrop3D (UI-13) : températures des préréglages de Prusa modifiées par l'utilisateur, indice = PresetFilamentType
+    /// (filament_presets_math_od3d.hpp : -1 = valeur de Prusa) ; lues par FilamentType::parameters() seulement
+    StoreItemArray<od3d::filament_presets::Override, AnyDefaultConstructor {}, ItemFlag::user_presets, journal::hash("OD3D Preset Overrides"), 32, std::to_underlying(PresetFilamentType::_count_sparse)> od3d_preset_overrides;
+    /// OneDrop3D (F30) : reprise sans cicatrice (coupée par défaut) ; petite purge dans le remplissage et rétraction,
+    /// en dixièmes de mm (la purge était en mm jusqu'au 25/11 : une ancienne valeur vaut 10 fois moins, toujours sûre)
+    StoreItem<bool, false, ItemFlag::features, journal::hash("OD3D Clean Resume Enabled")> od3d_clean_resume;
+    StoreItem<uint8_t, 10, ItemFlag::features, journal::hash("OD3D Clean Resume Purge")> od3d_clean_resume_purge;
+    StoreItem<uint8_t, 8, ItemFlag::features, journal::hash("OD3D Clean Resume Retract")> od3d_clean_resume_retract;
+#if ENABLED(OD3D_MPCTEMP)
+    /// OneDrop3D (F8) : température selon le débit, seulement avec le MPC (coupée par défaut) ; seuil [mm³/s] et
+    /// hausse maximale [°C]
+    StoreItem<bool, false, ItemFlag::features, journal::hash("OD3D Flow Temp Enabled")> od3d_flow_temp_enabled;
+    StoreItem<uint8_t, od3d::mpc::default_flow_threshold, ItemFlag::features, journal::hash("OD3D Flow Temp Threshold")> od3d_flow_temp_threshold;
+    StoreItem<uint8_t, od3d::mpc::default_flow_max_boost, ItemFlag::features, journal::hash("OD3D Flow Temp Max Boost")> od3d_flow_temp_max_boost;
+#endif
+    /// OneDrop3D (F26) : avance du ventilateur pièce [dixièmes de seconde], 0 (par défaut) = comme Prusa
+    StoreItem<uint8_t, 0, ItemFlag::features, journal::hash("OD3D Fan Lead")> od3d_fan_lead;
+    /// OneDrop3D (08/12) : attentes de stabilisation coupées (od3d::heat_soak::Off : plateau `G29 G` et M190, buse
+    /// M109), 0 (par défaut) = comme Prusa
+    StoreItem<uint8_t, 0, ItemFlag::features, journal::hash("OD3D Heat Soak Off")> od3d_heat_soak_off;
+#if HAS_LOADCELL() && HAS_MMU2() // IF-24 : collision_od3d.cpp ; jamais sur l'INDX (IC-10)
+    /// OneDrop3D (F38) : sécurité collision par la cellule de charge (coupée par défaut) ; sensibilité (0 faible,
+    /// 1 normale, 2 élevée) ; action (0 mettre en pause, 1 prévenir seulement)
+    StoreItem<bool, false, ItemFlag::features, journal::hash("OD3D Collision Enabled")> od3d_collision_enabled;
+    StoreItem<uint8_t, 1, ItemFlag::features, journal::hash("OD3D Collision Sensitivity")> od3d_collision_sensitivity;
+    StoreItem<uint8_t, 0, ItemFlag::features, journal::hash("OD3D Collision Action")> od3d_collision_action;
+#endif
+    /// OneDrop3D (F39) : mode veille (od3d::sleep::Settings : actif, délai, écran, lumières, chauffes et leur délai,
+    /// moteurs, ventilateurs), à la place de l'atténuation des lumières de Prusa
+    StoreItem<od3d::sleep::Settings, od3d::sleep::Settings {}, ItemFlag::user_interface, journal::hash("OD3D Sleep Settings")> od3d_sleep;
+    /// OneDrop3D (F39) : maintien du moteur Z en veille [% du courant de maintien], 0 = Z coupé (od3d::sleep::z_hold_levels)
+    StoreItem<uint8_t, od3d::sleep::default_z_hold, ItemFlag::user_interface, journal::hash("OD3D Sleep Z Hold")> od3d_sleep_z_hold;
+    /// OneDrop3D : thème de l'interface G (od3d::theme::Id, Réglages › Interface › Thème), 0 = Classique
+    StoreItem<uint8_t, 0, ItemFlag::user_interface, journal::hash("OD3D Theme")> od3d_theme;
+#if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION() // IF-24 : là où l'assistant est compilé (INDX compris : série « Accéléromètre »)
+    /// OneDrop3D (assistant de calibration) : par calibration du registre (indice = od3d::calib_registry::Test), dernière
+    /// version menée à bien, dernier résultat et sa date ; « Accéléromètre disponible »
+    StoreItemArray<od3d::calib_registry::Record, AnyDefaultConstructor {}, ItemFlag::calibrations, journal::hash("OD3D Calib Done"), 16, od3d::calib_registry::base_tests> od3d_calib_done;
+    StoreItem<od3d::calib_registry::Accelerometer, od3d::calib_registry::Accelerometer::unknown, ItemFlag::features, journal::hash("OD3D Accelerometer")> od3d_accelerometer;
+#endif
+    /// OneDrop3D (assistant de calibration, bilan chiffré) : chiffres du dernier succès de chaque test (indice = Test),
+    /// le « avant » de la fois suivante (od3d::calib_registry::Values)
+    StoreItemArray<od3d::calib_registry::Values, AnyDefaultConstructor {}, ItemFlag::calibrations, journal::hash("OD3D Calib Values"), 16, od3d::calib_registry::base_tests> od3d_calib_values;
+#if HAS_MMU2()
+    /// OneDrop3D (N4) : vitesse de la poulie du MMU mesurée par M2002 et durée d'un cycle avant / après
+    /// (od3d::mmu_speed::Saved), renvoyée au MMU à chaque démarrage
+    StoreItem<od3d::mmu_speed::Saved, od3d::mmu_speed::Saved {}, ItemFlag::calibrations, journal::hash("OD3D MMU Speeds")> od3d_mmu_speeds;
+    /// OneDrop3D (F10) : pointe du filament par emplacement (od3d::tip::Stats), écrite à la fin de chaque impression
+    StoreItemArray<od3d::tip::Stats, AnyDefaultConstructor {}, ItemFlag::stats, journal::hash("OD3D Tip Stats"), 8, VirtualToolIndex::count> od3d_tip_stats;
+#endif
+};
+
+struct DeprecatedStore : public journal::DeprecatedStoreConfig<journal::Backend> {};
+
+inline constexpr std::span<const journal::Backend::MigrationFunction> no_migrations {};
+using Store = journal::Store<CurrentStore, DeprecatedStore, no_migrations>;
+
+Store &journal_store();
+
+namespace detail {
+    /// f(id) pour chaque identifiant enregistré : un par élément, un par case des tableaux
+    constexpr void for_each_id(auto &&f) {
+        CurrentStore s {};
+        visit_all_struct_fields(s, [&](auto &item) {
+            using Item = std::remove_cvref_t<decltype(item)>;
+            if constexpr (requires { Item::hashed_id_first; }) {
+                for (uint16_t id = Item::hashed_id_first; id <= Item::hashed_id_last; ++id) {
+                    f(id);
+                }
+            } else {
+                f(Item::hashed_id);
+            }
+        });
+    }
+    consteval size_t id_count() {
+        size_t n = 0;
+        for_each_id([&](uint16_t) { ++n; });
+        return n;
+    }
+} // namespace detail
+
+/// Identifiants de nos éléments : la migration du config_store les cherche dans l'EEPROM
+inline constexpr auto ids = [] {
+    std::array<uint16_t, detail::id_count()> ids {};
+    size_t n = 0;
+    detail::for_each_id([&](uint16_t id) { ids[n++] = id; });
+    return ids;
+}();
+
+/// Place prise dans une banque (même calcul que le contrôle du config_store) ; une banque = la moitié du fichier
+inline constexpr size_t used_bytes = sizeof(CurrentStore) + aggregate_arity<CurrentStore>() * sizeof(journal::Backend::ItemHeader);
+inline constexpr size_t limit_bytes = (file_size / 2 / 100) * 75;
+static_assert(used_bytes < limit_bytes, "réglages OneDrop3D : la banque du fichier est presque pleine, agrandir file_size");
+
+/// Migration du config_store (pendant init_config_store(), avant les constructeurs C++) : nos valeurs de l'EEPROM,
+/// dans la RAM seulement
+void migrate_from_eeprom(journal::Backend &eeprom);
+
+/// Après filesystem_init() : charge le fichier ; l'écrit s'il est neuf ou abîmé, ou après une migration
+void init();
+
+/// Réinitialisation d'usine de Prusa sans « effacement complet » (celui-ci efface déjà toute la flash externe) : le
+/// fichier est refait avec les seuls éléments que l'utilisateur garde
+void factory_reset(FactoryReset::ItemBitset items_to_keep);
+
+} // namespace od3d::store
+
+/// Nos réglages (fichier de la flash externe) : od3d_store().od3d_xxx.get() / set()
+od3d::store::CurrentStore &od3d_store();

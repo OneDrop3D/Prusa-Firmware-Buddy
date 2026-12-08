@@ -10,6 +10,7 @@
 #include <marlin_server.hpp>
 #include <module/stepper.h>
 #include <module/temperature.h>
+#include <feature/od3d/store_od3d.hpp>
 
 namespace od3d::sleep {
 
@@ -64,26 +65,26 @@ namespace {
 
 uint8_t z_hold() {
     if (!cached_z_hold) {
-        cached_z_hold = std::min<uint8_t>(config_store().od3d_sleep_z_hold.get(), 100);
+        cached_z_hold = std::min<uint8_t>(od3d_store().od3d_sleep_z_hold.get(), 100);
     }
     return *cached_z_hold;
 }
 
 void set_z_hold(uint8_t pct) {
     cached_z_hold = std::min<uint8_t>(pct, 100);
-    config_store().od3d_sleep_z_hold.set(*cached_z_hold);
+    od3d_store().od3d_sleep_z_hold.set(*cached_z_hold);
 }
 
 Settings settings() {
     if (!cached) {
-        cached = config_store().od3d_sleep.get();
+        cached = od3d_store().od3d_sleep.get();
     }
     return *cached;
 }
 
 void set_settings(const Settings &s) {
     cached = s;
-    config_store().od3d_sleep.set(s);
+    od3d_store().od3d_sleep.set(s);
 }
 
 void publish(bool takeover, bool lights_off, bool fans_off, bool asleep) {

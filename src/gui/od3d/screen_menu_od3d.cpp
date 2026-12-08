@@ -22,6 +22,7 @@
 #include <img_resources.hpp>
 #include <marlin_client.hpp>
 #include <window_msgbox.hpp>
+#include <feature/od3d/store_od3d.hpp>
 
 namespace od3d {
 
@@ -271,10 +272,10 @@ ScreenNozzleTemperature::ScreenNozzleTemperature()
 
 // Les relais sont lus au départ de chaque impression : un changement vaut pour la suivante.
 MI_SPOOL_JOIN::MI_SPOOL_JOIN()
-    : WI_ICON_SWITCH_OFF_ON_t(config_store().od3d_spool_join.get(), _("Automatic join\nSame material and colour, or the rules below"), &img::cycle_16x16) {}
+    : WI_ICON_SWITCH_OFF_ON_t(od3d_store().od3d_spool_join.get(), _("Automatic join\nSame material and colour, or the rules below"), &img::cycle_16x16) {}
 
 void MI_SPOOL_JOIN::OnChange(size_t) {
-    config_store().od3d_spool_join.set(value());
+    od3d_store().od3d_spool_join.set(value());
 }
 
 MI_SPOOL_JOIN_TARGET::MI_SPOOL_JOIN_TARGET(uint8_t slot)
@@ -284,7 +285,7 @@ MI_SPOOL_JOIN_TARGET::MI_SPOOL_JOIN_TARGET(uint8_t slot)
     SetIconId(&img::cycle_16x16);
     set_behavior(Behavior::quick_cycle);
     set_is_hidden(!VirtualToolIndex::from_raw(slot).is_enabled());
-    const uint8_t target = config_store().od3d_spool_join_target.get(slot);
+    const uint8_t target = od3d_store().od3d_spool_join_target.get(slot);
     set_current_item(target < VirtualToolIndex::count ? target + 1 : 0);
 }
 
@@ -301,7 +302,7 @@ bool MI_SPOOL_JOIN_TARGET::on_item_selected(const OnItemSelectedArgs &args) {
     if (index == slot + 1) {
         index = (index + 1) % item_count(); // un emplacement ne prend pas le relais de lui-même : valeur suivante
     }
-    config_store().od3d_spool_join_target.set(slot, index == 0 ? uint8_t(0xff) : uint8_t(index - 1));
+    od3d_store().od3d_spool_join_target.set(slot, index == 0 ? uint8_t(0xff) : uint8_t(index - 1));
     set_current_item(index);
     return false; // valeur déjà posée
 }

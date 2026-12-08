@@ -13,6 +13,7 @@
 #include <common/visit_all_struct_fields.hpp>
 #include <config_store/store_definition.hpp>
 #include <config_store/store_journal.hpp>
+#include <feature/od3d/store_od3d.hpp>
 #include <option/bootloader.h>
 #include <gui.hpp>
 #include <display_helper.h>
@@ -221,6 +222,7 @@ static FactoryReset::ItemBitset decode_items_to_keep(uint16_t encoded_params) {
 #endif
 
         // Configurations that are out of config store should be wiped here
+        od3d::store::factory_reset(items_to_keep); // OneDrop3D : nos réglages, dans un fichier de /system
     }
     indicate_progress(FactoryResetStep::wipe_specific_xflash_files, 1.f);
 

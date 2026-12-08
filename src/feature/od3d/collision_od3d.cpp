@@ -15,6 +15,7 @@
 #include <option/has_local_accelerometer.h>
 #include <timing.h>
 #include <utils/atomic_circular_queue.hpp>
+#include <feature/od3d/store_od3d.hpp>
 #if HAS_LOCAL_ACCELEROMETER()
     #include "accelerometer_od3d.hpp"
     #include <module/prusa/accelerometer.h>
@@ -153,15 +154,15 @@ void set_settings(const Settings &s) {
     enabled = s.enabled;
     sensitivity = uint8_t(s.sensitivity);
     action = uint8_t(s.action);
-    config_store().od3d_collision_enabled.set(s.enabled);
-    config_store().od3d_collision_sensitivity.set(uint8_t(s.sensitivity));
-    config_store().od3d_collision_action.set(uint8_t(s.action));
+    od3d_store().od3d_collision_enabled.set(s.enabled);
+    od3d_store().od3d_collision_sensitivity.set(uint8_t(s.sensitivity));
+    od3d_store().od3d_collision_action.set(uint8_t(s.action));
 }
 
 void load() {
-    enabled = config_store().od3d_collision_enabled.get();
-    sensitivity = config_store().od3d_collision_sensitivity.get();
-    action = config_store().od3d_collision_action.get();
+    enabled = od3d_store().od3d_collision_enabled.get();
+    sensitivity = od3d_store().od3d_collision_sensitivity.get();
+    action = od3d_store().od3d_collision_action.get();
 }
 
 // ---- Interruption de la cellule de charge ----

@@ -9,6 +9,7 @@
 #include <marlin_server.hpp>
 #include <timing.h>
 #include <tool_index.hpp>
+#include <feature/od3d/store_od3d.hpp>
 
 namespace od3d::tip {
 
@@ -30,7 +31,7 @@ namespace {
 } // namespace
 
 Stats stats(uint8_t slot) {
-    return slot < slots ? config_store().od3d_tip_stats.get(slot) : Stats {};
+    return slot < slots ? od3d_store().od3d_tip_stats.get(slot) : Stats {};
 }
 
 void step() {
@@ -45,7 +46,7 @@ void step() {
     const bool printing = marlin_server::is_printing();
     if (!started) {
         for (uint8_t i = 0; i < slots; ++i) {
-            live[i] = config_store().od3d_tip_stats.get(i);
+            live[i] = od3d_store().od3d_tip_stats.get(i);
             last[i] = NAN;
         }
         started = true;
@@ -64,8 +65,8 @@ void step() {
 
     if (dirty && !printing) { // une écriture par impression
         for (uint8_t i = 0; i < slots; ++i) {
-            if (!(live[i] == config_store().od3d_tip_stats.get(i))) {
-                config_store().od3d_tip_stats.set(i, live[i]);
+            if (!(live[i] == od3d_store().od3d_tip_stats.get(i))) {
+                od3d_store().od3d_tip_stats.set(i, live[i]);
             }
         }
         dirty = false;

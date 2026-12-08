@@ -8,6 +8,7 @@
 #include <config_store/store_instance.hpp>
 #include <inc/MarlinConfig.h>
 #include <module/planner.h>
+#include <feature/od3d/store_od3d.hpp>
 
 namespace od3d::lookahead {
 
@@ -66,7 +67,7 @@ uint8_t fan_speed_ahead(uint8_t current) {
 }
 
 void load() {
-    fan_lead = std::min<uint8_t>(config_store().od3d_fan_lead.get(), max_fan_lead_ds);
+    fan_lead = std::min<uint8_t>(od3d_store().od3d_fan_lead.get(), max_fan_lead_ds);
 }
 
 uint8_t fan_lead_ds() {
@@ -76,7 +77,7 @@ uint8_t fan_lead_ds() {
 void set_fan_lead_ds(uint8_t lead_ds) {
     const uint8_t v = std::min(lead_ds, max_fan_lead_ds);
     fan_lead = v;
-    config_store().od3d_fan_lead.set(v);
+    od3d_store().od3d_fan_lead.set(v);
 }
 
 } // namespace od3d::lookahead

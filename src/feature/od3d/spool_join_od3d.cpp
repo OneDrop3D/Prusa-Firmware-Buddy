@@ -10,6 +10,7 @@
 #include <option/has_mmu2.h>
 #include <tool_index.hpp>
 #include <variant>
+#include <feature/od3d/store_od3d.hpp>
 
 LOG_COMPONENT_REF(MMU2);
 
@@ -72,12 +73,12 @@ namespace {
 
 void apply_persistent_spool_joins() {
     // INDX : pas de MMU ; les relais entre têtes ne sont ni réglables à l'écran ni essayés : comme Prusa
-    if (!HAS_MMU2() || !config_store().od3d_spool_join.get()) {
+    if (!HAS_MMU2() || !od3d_store().od3d_spool_join.get()) {
         return;
     }
     // shortcut: un seul tour dans l'ordre des emplacements ; une chaîne réglée à rebours (4 → 2 puis 1 → 4) perd son 2e maillon, faire deux tours si on le voit
     for (const auto slot : VirtualToolIndex::all()) {
-        const uint8_t target = config_store().od3d_spool_join_target.get(slot.to_raw());
+        const uint8_t target = od3d_store().od3d_spool_join_target.get(slot.to_raw());
         if (target >= VirtualToolIndex::count || spool_join.get_spool_2(slot)) {
             continue;
         }

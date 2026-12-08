@@ -23,6 +23,7 @@
 #include <raii/scope_guard.hpp>
 #include <timing.h>
 #include <tool/hotend/hotend.hpp>
+#include <feature/od3d/store_od3d.hpp>
 
 #if ENABLED(OD3D_MPCTEMP)
 
@@ -228,14 +229,14 @@ HotendHook::Result HotendHook::step(const Args &args) {
 // ---- Réglages ----
 
 void load() {
-    active_params = config_store().od3d_mpc_params.get();
+    active_params = od3d_store().od3d_mpc_params.get();
     const bool valid = is_valid(active_params);
     calibration_valid = valid;
-    mpc_selected = valid && config_store().od3d_mpc_enabled.get();
+    mpc_selected = valid && od3d_store().od3d_mpc_enabled.get();
     ++params_version;
-    flow_temp_on = config_store().od3d_flow_temp_enabled.get();
-    flow_threshold = clamp_setting(config_store().od3d_flow_temp_threshold.get(), flow_threshold_range);
-    flow_max_boost = clamp_setting(config_store().od3d_flow_temp_max_boost.get(), flow_max_boost_range);
+    flow_temp_on = od3d_store().od3d_flow_temp_enabled.get();
+    flow_threshold = clamp_setting(od3d_store().od3d_flow_temp_threshold.get(), flow_threshold_range);
+    flow_max_boost = clamp_setting(od3d_store().od3d_flow_temp_max_boost.get(), flow_max_boost_range);
 }
 
 // ---- F8 ----
@@ -246,7 +247,7 @@ bool flow_temp_enabled() {
 
 void set_flow_temp_enabled(bool enabled) {
     flow_temp_on = enabled;
-    config_store().od3d_flow_temp_enabled.set(enabled);
+    od3d_store().od3d_flow_temp_enabled.set(enabled);
 }
 
 uint8_t flow_temp_threshold() {
@@ -256,7 +257,7 @@ uint8_t flow_temp_threshold() {
 void set_flow_temp_threshold(uint8_t mm3s) {
     const uint8_t v = clamp_setting(mm3s, flow_threshold_range);
     flow_threshold = v;
-    config_store().od3d_flow_temp_threshold.set(v);
+    od3d_store().od3d_flow_temp_threshold.set(v);
 }
 
 uint8_t flow_temp_max_boost() {
@@ -266,7 +267,7 @@ uint8_t flow_temp_max_boost() {
 void set_flow_temp_max_boost(uint8_t celsius) {
     const uint8_t v = clamp_setting(celsius, flow_max_boost_range);
     flow_max_boost = v;
-    config_store().od3d_flow_temp_max_boost.set(v);
+    od3d_store().od3d_flow_temp_max_boost.set(v);
 }
 
 uint8_t flow_temp_current_boost() {
@@ -292,7 +293,7 @@ ModeResult set_mode(bool mpc, bool printing) {
         return ModeResult::not_calibrated;
     }
     mpc_selected = mpc;
-    config_store().od3d_mpc_enabled.set(mpc);
+    od3d_store().od3d_mpc_enabled.set(mpc);
     return ModeResult::ok;
 }
 
@@ -302,9 +303,9 @@ void set_params(const Params &p) {
     calibration_valid = valid;
     if (!valid && mpc_selected.load()) {
         mpc_selected = false;
-        config_store().od3d_mpc_enabled.set(false);
+        od3d_store().od3d_mpc_enabled.set(false);
     }
-    config_store().od3d_mpc_params.set(p);
+    od3d_store().od3d_mpc_params.set(p);
     ++params_version;
 }
 

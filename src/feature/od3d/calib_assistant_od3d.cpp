@@ -50,6 +50,7 @@
 #include <test_result.hpp>
 #include <tool_index.hpp>
 #include <utils/string_builder.hpp>
+#include <feature/od3d/store_od3d.hpp>
 
 namespace od3d::calib_assistant {
 
@@ -533,7 +534,7 @@ Context context() {
 #if HAS_LOADCELL() && HAS_MMU2()
     ctx.mmu = config_store().mmu2_enabled.get();
     ctx.flow_limit = calib::flow_limit_enabled();
-    ctx.mpc = config_store().od3d_mpc_enabled.get(); // M-16
+    ctx.mpc = od3d_store().od3d_mpc_enabled.get(); // M-16
     std::array<int16_t, VirtualToolIndex::count> bed {}, nozzle {};
     for (uint8_t i = 0; i < VirtualToolIndex::count; ++i) {
         const VirtualToolIndex tool = VirtualToolIndex::from_raw(i);
@@ -578,47 +579,47 @@ namespace {
 } // namespace
 
 uint16_t offered_signature() {
-    return config_store().od3d_calib_done.get(signature_host).reserved;
+    return od3d_store().od3d_calib_done.get(signature_host).reserved;
 }
 
 void set_offered_signature(uint16_t signature) {
-    Record host = config_store().od3d_calib_done.get(signature_host);
+    Record host = od3d_store().od3d_calib_done.get(signature_host);
     host.reserved = signature;
-    config_store().od3d_calib_done.set(signature_host, host);
+    od3d_store().od3d_calib_done.set(signature_host, host);
 }
 
 Record stored_record(size_t i) {
     if (i < base_tests) {
-        return config_store().od3d_calib_done.get(i);
+        return od3d_store().od3d_calib_done.get(i);
     }
     if (i >= max_tests) {
         return Record {};
     }
-    const uint8_t byte = uint8_t(config_store().od3d_calib_done.get(host_of(i)).reserved >> shift_of(i));
+    const uint8_t byte = uint8_t(od3d_store().od3d_calib_done.get(host_of(i)).reserved >> shift_of(i));
     return Record { .version = uint8_t(byte & 0x3f), .result = Result(byte >> 6) };
 }
 
 void store_record(size_t i, const Record &r) {
     if (i < base_tests) {
-        config_store().od3d_calib_done.set(i, r);
+        od3d_store().od3d_calib_done.set(i, r);
         return;
     }
     if (i >= max_tests) {
         return;
     }
-    Record host = config_store().od3d_calib_done.get(host_of(i));
+    Record host = od3d_store().od3d_calib_done.get(host_of(i));
     const uint8_t byte = uint8_t(std::min<uint8_t>(r.version, 0x3f) | (uint8_t(r.result) & 3) << 6);
     host.reserved = uint16_t((host.reserved & ~(0xffu << shift_of(i))) | unsigned(byte) << shift_of(i));
-    config_store().od3d_calib_done.set(host_of(i), host);
+    od3d_store().od3d_calib_done.set(host_of(i), host);
 }
 
 Values stored_values(size_t i) {
-    return i < base_tests ? config_store().od3d_calib_values.get(i) : Values {};
+    return i < base_tests ? od3d_store().od3d_calib_values.get(i) : Values {};
 }
 
 void store_values(size_t i, const Values &v) {
     if (i < base_tests) {
-        config_store().od3d_calib_values.set(i, v);
+        od3d_store().od3d_calib_values.set(i, v);
     }
 }
 
@@ -636,11 +637,11 @@ std::array<Record, max_tests> records() {
 
 Accelerometer accelerometer() {
     // CORE One L : l'accéléromètre est dans la tête, il est toujours là (rien à demander)
-    return HAS_ATTACHABLE_ACCELEROMETER() ? config_store().od3d_accelerometer.get() : Accelerometer::yes;
+    return HAS_ATTACHABLE_ACCELEROMETER() ? od3d_store().od3d_accelerometer.get() : Accelerometer::yes;
 }
 
 void set_accelerometer(Accelerometer value) {
-    config_store().od3d_accelerometer.set(value);
+    od3d_store().od3d_accelerometer.set(value);
 }
 
 void record_done(Test test) {

@@ -21,6 +21,7 @@
 #include <module/planner.h>
 #include <raii/scope_guard.hpp>
 #include <timing.h>
+#include <feature/od3d/store_od3d.hpp>
 
 namespace od3d::music {
 
@@ -250,10 +251,10 @@ void play(uint8_t motors_override) {
         last_status = Status::printing;
         return;
     }
-    uint8_t m = motors_override < motors_count ? motors_override : config_store().od3d_music_motors.get();
+    uint8_t m = motors_override < motors_count ? motors_override : od3d_store().od3d_music_motors.get();
     const Motors motors = m < motors_count ? Motors(m) : Motors::three;
 
-    const auto name = config_store().od3d_music_file.get();
+    const auto name = od3d_store().od3d_music_file.get();
     if (name[0] == '\0' || memchr(name.data(), '\0', name.size()) == nullptr) {
         last_status = Status::no_file;
         return;
@@ -369,7 +370,7 @@ uint16_t run_count() {
 }
 
 void on_print_finished() {
-    if (!config_store().od3d_music_at_print_end.get() || config_store().od3d_music_file.get()[0] == '\0') {
+    if (!od3d_store().od3d_music_at_print_end.get() || od3d_store().od3d_music_file.get()[0] == '\0') {
         return;
     }
     std::ignore = marlin_server::enqueue_gcode_try("M1991");

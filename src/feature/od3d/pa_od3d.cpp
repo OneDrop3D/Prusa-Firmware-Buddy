@@ -48,6 +48,7 @@
 #include <tool_index.hpp>
 #include <utils/string_builder.hpp>
 #include <utils/variant_utils.hpp>
+#include <feature/od3d/store_od3d.hpp>
 
 METRIC_DEF(metric_od3d_pa, "od3d_pa", METRIC_VALUE_CUSTOM, 0, METRIC_DISABLED);
 
@@ -69,10 +70,10 @@ Record record(uint8_t slot) {
     if (slot >= VirtualToolIndex::count) {
         return {};
     }
-    Record r = config_store().od3d_pa.get(slot);
+    Record r = od3d_store().od3d_pa.get(slot);
     const uint8_t key = key_for_slot(slot);
     if (adopt(r, key, r.has_k())) {
-        config_store().od3d_pa.set(slot, r); // une seule fois : mesure d'avant la clé, gardée pour cette configuration
+        od3d_store().od3d_pa.set(slot, r); // une seule fois : mesure d'avant la clé, gardée pour cette configuration
     }
     return if_key(r, key); // M-02 : autre buse ou autre matière : rien
 }
@@ -95,8 +96,8 @@ void set_record(uint8_t slot, const Record &r) {
     }
     Record stamped = r;
     stamped.key = key_for_slot(slot); // M-02 : valable pour la buse et la matière de maintenant
-    if (config_store().od3d_pa.get(slot) != stamped) {
-        config_store().od3d_pa.set(slot, stamped);
+    if (od3d_store().od3d_pa.get(slot) != stamped) {
+        od3d_store().od3d_pa.set(slot, stamped);
     }
 }
 
@@ -105,15 +106,15 @@ void clear(uint8_t slot) {
 }
 
 bool stale(uint8_t slot) {
-    return slot < VirtualToolIndex::count && !measured(slot) && config_store().od3d_pa.get(slot).has_k();
+    return slot < VirtualToolIndex::count && !measured(slot) && od3d_store().od3d_pa.get(slot).has_k();
 }
 
 bool printer_wins() {
-    return config_store().od3d_pa_printer_wins.get();
+    return od3d_store().od3d_pa_printer_wins.get();
 }
 
 void set_printer_wins(bool set) {
-    config_store().od3d_pa_printer_wins.set(set);
+    od3d_store().od3d_pa_printer_wins.set(set);
 }
 
 bool flexible(uint8_t slot) {
@@ -973,20 +974,20 @@ namespace {
 } // namespace
 
 bool large_pattern() {
-    return config_store().od3d_pa_large.get();
+    return od3d_store().od3d_pa_large.get();
 }
 
 void set_large_pattern(bool set) {
-    config_store().od3d_pa_large.set(set);
+    od3d_store().od3d_pa_large.set(set);
 }
 
 AutoMode auto_mode() {
     // L'ancien « à chaque impression » (2) suit la même règle : jamais une couleur qui a déjà un K
-    return config_store().od3d_pa_auto.get() ? AutoMode::first_print : AutoMode::off;
+    return od3d_store().od3d_pa_auto.get() ? AutoMode::first_print : AutoMode::off;
 }
 
 void set_auto_mode(AutoMode mode) {
-    config_store().od3d_pa_auto.set(uint8_t(mode));
+    od3d_store().od3d_pa_auto.set(uint8_t(mode));
     if (mode != AutoMode::off) {
         set_printer_wins(true);
     }

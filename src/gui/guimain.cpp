@@ -76,6 +76,7 @@
 #endif
 
 #include <option/has_translations.h>
+#include <feature/od3d/store_od3d.hpp>
 #if HAS_TRANSLATIONS()
     #include <gui/screen_menu_languages.hpp>
 #endif
@@ -137,7 +138,7 @@ void init_screens() {
     Screens::Init(ScreenFactory::Screen<ScreenSplash>);
 
 #if HAS_OD3D_UI()
-    od3d::theme::apply(od3d::theme::from_stored(config_store().od3d_theme.get())); // avant nos premiers écrans
+    od3d::theme::apply(od3d::theme::from_stored(od3d_store().od3d_theme.get())); // avant nos premiers écrans
     // OneDrop3D : notre accueil (interface G) remplace celui de Prusa au bas de la pile
     Screens::Access()->PushBeforeCurrent(ScreenFactory::Screen<od3d::ScreenHome>);
 #else

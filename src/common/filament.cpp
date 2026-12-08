@@ -18,6 +18,7 @@
 #include <inc/MarlinConfig.h>
 #include <bsod/bsod.h>
 #include <str_utils.hpp>
+#include <feature/od3d/store_od3d.hpp>
 
 #if HAS_ANFC()
     #include <feature/openprinttag/tool_tag.hpp>
@@ -225,7 +226,7 @@ FilamentTypeParameters FilamentType::parameters() const {
     return std::visit([]<typename T>(const T &v) -> FilamentTypeParameters {
         if constexpr (std::is_same_v<T, PresetFilamentType>) {
             // OneDrop3D (UI-13) : les températures modifiées par l'utilisateur passent avant celles de Prusa
-            return od3d::filament_presets::apply(preset_filament_parameters(v), config_store().od3d_preset_overrides.get(std::to_underlying(v)));
+            return od3d::filament_presets::apply(preset_filament_parameters(v), od3d_store().od3d_preset_overrides.get(std::to_underlying(v)));
 
         } else if constexpr (std::is_same_v<T, UserFilamentType>) {
             return build_eeprom(

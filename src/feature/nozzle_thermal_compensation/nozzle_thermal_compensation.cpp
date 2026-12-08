@@ -6,6 +6,7 @@
 #include <metric.h>
 #include <module/temperature.h>
 #include <tool_index.hpp>
+#include <feature/od3d/store_od3d.hpp>
 
 namespace buddy::nozzle_thermal_compensation {
 
@@ -28,11 +29,11 @@ uint8_t current_nozzle_key() {
 }
 
 uint16_t measured_nm_per_c(uint8_t key) {
-    return config_store().od3d_nozzle_expansion.get(key % nozzle_keys);
+    return od3d_store().od3d_nozzle_expansion.get(key % nozzle_keys);
 }
 
 void set_measured_nm_per_c(uint8_t key, uint16_t nm_per_c) {
-    config_store().od3d_nozzle_expansion.set(key % nozzle_keys, nm_per_c);
+    od3d_store().od3d_nozzle_expansion.set(key % nozzle_keys, nm_per_c);
     reload();
 }
 
@@ -52,14 +53,14 @@ void reload() {
 bool is_enabled() {
     int8_t state = enabled_state.load(std::memory_order_relaxed);
     if (state < 0) {
-        state = config_store().od3d_nozzle_thermal_compensation.get();
+        state = od3d_store().od3d_nozzle_thermal_compensation.get();
         enabled_state.store(state, std::memory_order_relaxed);
     }
     return state;
 }
 
 void set_enabled(bool enabled) {
-    config_store().od3d_nozzle_thermal_compensation.set(enabled);
+    od3d_store().od3d_nozzle_thermal_compensation.set(enabled);
     enabled_state.store(enabled, std::memory_order_relaxed);
 }
 

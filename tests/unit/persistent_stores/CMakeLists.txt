@@ -47,3 +47,21 @@ create_generate_hashes_target(
   )
 
 add_dependencies(eeprom_unit_tests generate_journal_hashes_tests)
+
+# OneDrop3D (08/12) : nos réglages dans un fichier (feature/od3d/file_journal_od3d.hpp)
+add_executable(
+  od3d_file_journal_tests
+  ${CMAKE_CURRENT_SOURCE_DIR}/od3d_file_journal_test.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/dummy_eeprom_chip.cpp
+  ${CMAKE_SOURCE_DIR}/src/common/random_sw.cpp
+  ${CMAKE_SOURCE_DIR}/src/persistent_stores/journal/backend.cpp
+  ${CMAKE_SOURCE_DIR}/src/common/str_utils.cpp
+  ../mock/timing_dummy.cpp
+  ../mock/crc32_sw.cpp
+  )
+target_compile_definitions(od3d_file_journal_tests PUBLIC EEPROM_UNITTEST)
+get_target_property(od3d_journal_test_includes eeprom_unit_tests INCLUDE_DIRECTORIES)
+target_include_directories(od3d_file_journal_tests PUBLIC ${od3d_journal_test_includes})
+target_link_libraries(od3d_file_journal_tests SG14 freertos_tests buddy_utils random random_sw)
+add_catch_test(od3d_file_journal_tests)
+add_dependencies(od3d_file_journal_tests generate_journal_hashes_tests)

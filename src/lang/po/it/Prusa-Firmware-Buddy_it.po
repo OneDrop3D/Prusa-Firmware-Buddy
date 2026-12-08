@@ -14417,3 +14417,44 @@ msgstr ""
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Muted"
 msgstr "Disattivati"
+
+#: src/gui/od3d/screen_progress_od3d.cpp
+msgid "Cancelling..."
+msgstr "Annullo..."
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Force"
+msgstr "Forza"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Hits"
+msgstr "Urti"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Threshold %d g"
+msgstr "Soglia %d g"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid ""
+"Bed lowered, nozzle cold: tap the nozzle tip upward %d times, sharply, 1 s "
+"apart, with a wooden stick."
+msgstr ""
+"Piano giù, ugello freddo: colpisci %d volte la punta dell'ugello dal basso, "
+"secco, a 1 s di distanza, con un legnetto."
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Tap under the nozzle now."
+msgstr "Ora colpisci sotto l'ugello."
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "%d hits seen: the collision guard works."
+msgstr "%d urti visti: la protezione funziona."
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "No hit strong enough: strongest %d g, %d g needed. Tap harder."
+msgstr ""
+"Nessun urto abbastanza forte: max %d g, servono %d g. Colpisci più forte."
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "%d of %d hits seen. Retry, with taps 1 s apart."
+msgstr "%d di %d urti visti. Riprova, a 1 s di distanza."

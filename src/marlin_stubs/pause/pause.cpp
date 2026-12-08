@@ -26,6 +26,7 @@ static_assert(HAS_PAUSE());
 #if HAS_MMU2()
     #include "Marlin/src/feature/prusa/MMU2/mmu2_mk4.h"
     #include <feature/od3d/filament_memory_od3d.hpp> // OneDrop3D (F43)
+    #include <feature/od3d/load_cancel_od3d.hpp> // OneDrop3D (T95)
     #include <feature/od3d/filament_memory_math_od3d.hpp>
 #endif
 #include <option/has_loadcell.h>
@@ -981,6 +982,11 @@ void Pause::mmu_load_start_process([[maybe_unused]] Response response) {
             return;
         }
         if (!MMU2::mmu2.load_filament_to_nozzle(settings.virtual_tool().to_raw())) {
+            // OneDrop3D (T95) : « Annuler » : le filament est revenu au MMU (ou n'en est pas sorti), rien n'est chargé
+            if (od3d::load_cancel::requested()) {
+                set(LoadState::stop);
+                return;
+            }
             // TODO tell user that he has already loaded filament if he really wants to continue
             // TODO check fsensor .. how should I behave if filament is not detected ???
             // some error?

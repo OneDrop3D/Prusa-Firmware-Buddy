@@ -75,6 +75,10 @@ inline constexpr uint32_t window_ms = 15 * 60'000; ///< chocs oubliés après 15
 inline constexpr uint32_t rebound_ms = 500; ///< deux impulsions plus proches au même endroit : un seul choc
 inline constexpr float accel_confirm_g = 0.5f; ///< secousse verticale de l'accéléromètre qui confirme un choc
 inline constexpr float accel_alpha = 0.002f; ///< moyenne de l'accélération verticale (≈ 0,4 s à 1 344 Hz)
+/// Essai à la buse froide (imprimante à l'arrêt, plateau n'importe où) : la hauteur ne compte pas, mais elle doit être
+/// finie. L'essai donnait une hauteur infinie, jamais retenue (« dernière hauteur connue » : aucune après un démarrage) :
+/// aucun choc n'était compté (retour du 08/12, T95)
+inline constexpr float test_z_mm = 1000.f;
 
 /// Impulsion repérée (tout ce qui dépasse le seuil de journal), pour le comptage et le CSV. Son heure est prise par le
 /// fil de Marlin (ticks_ms) : celle de l'interruption, en µs, reboucle toutes les 71 min.
@@ -98,6 +102,9 @@ public:
 
     const Pulse &pulse() const { return done; }
 
+    /// Force de l'échantillon au-dessus de la référence [g] (l'essai l'affiche en direct) ; 0 désarmé
+    float force_g() const { return force; }
+
 private:
     void restart(uint32_t time_us, float up_g);
 
@@ -114,6 +121,7 @@ private:
     float base_g = 0;
     float rest_g = 0; ///< force au repos (extrudeur arrêté)
     float noise = 0;
+    float force = 0;
     float last_up = NAN; ///< échantillon précédent hors impulsion (bruit)
     float last_x = NAN, last_y = NAN, last_z = NAN, last_e = NAN;
     float accel_base = NAN;

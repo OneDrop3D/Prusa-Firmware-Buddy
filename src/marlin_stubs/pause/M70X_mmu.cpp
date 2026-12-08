@@ -4,6 +4,8 @@
 #include "M70X.hpp"
 
 #include <feature/filament_sensor/filament_sensors_handler.hpp>
+#include <feature/od3d/load_cancel_od3d.hpp> // OneDrop3D (T95)
+#include <marlin_server.hpp>
 
 #include <option/has_mmu2.h>
 #include <option/has_anfc_for_multiple_tools.h>
@@ -14,7 +16,12 @@
  * @param data slot index
  */
 void filament_gcodes::mmu_load(uint8_t data) {
-    MMU2::mmu2.load_filament(data);
+    // OneDrop3D (T95) : « Annuler » arrête le préchargement (le MMU recule le filament) ; « Précharger tout » annulé :
+    // les emplacements qui restent ne bougent pas
+    const od3d::load_cancel::Scope cancel(!marlin_server::is_printing(), true);
+    if (cancel.runs()) {
+        MMU2::mmu2.load_filament(data);
+    }
 }
 
 void filament_gcodes::mmu_load_test(VirtualToolIndex slot) {

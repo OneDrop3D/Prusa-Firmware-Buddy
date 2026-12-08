@@ -1,9 +1,11 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <mmu2_mk4.h>
+#include <algorithm>
 #include <inttypes.h>
 #include "mmu2_supported_version.h"
 #include "stubs/stub_interfaces.h"
+#include "../../../../../src/feature/od3d/load_cancel_od3d.hpp" // OneDrop3D (T95)
 
 // @@TODO bugs:
 // [ ] ReportErrorHook is being called 3x after the error occurs and even more often while the error is active
@@ -544,4 +546,156 @@ TEST_CASE("Marlin::MMU2::MMU2 unload with preheat", "[Marlin][MMU2]") {
     mockLog.DeduplicateExpected();
     mockLog.DeduplicateLog();
     CHECK(mockLog.MatchesExpected());
+}
+
+// ---- OneDrop3D (T95) : « Annuler » pendant un chargement par le MMU (feature/od3d/load_cancel_od3d.hpp) ----
+
+/// Requêtes envoyées au MMU pendant l'essai (« >B2*61. » : B2), dans l'ordre
+static std::vector<std::string> SentRequests() {
+    std::vector<std::string> sent;
+    for (const auto &s : marlinLogSim.log) {
+        if (s.size() > 1 && s[0] == '>') {
+            sent.push_back(s.substr(1, s.find('*') - 1));
+        }
+    }
+    return sent;
+}
+
+static size_t CountSent(const char *rq) {
+    const auto sent = SentRequests();
+    return std::count(sent.begin(), sent.end(), std::string(rq));
+}
+
+// Préchargement annulé : pendant l'avance vers le FINDA, l'imprimante appuie une fois sur le bouton gauche du MMU (B2),
+// qui arrête l'avance, recule le filament et finit la commande (MMU-116)
+TEST_CASE("Marlin::MMU2::MMU2 preload cancelled", "[Marlin][MMU2]") {
+    InitEnvironment(MMU2::FilamentState::NOT_PRESENT);
+    SimulateCommStart(MMU2::mmu2);
+    marlinLogSim.log.clear();
+
+    const od3d::load_cancel::Scope scope(true, true);
+    REQUIRE(od3d::load_cancel::instance.request());
+
+    static constexpr char cmd[] = "L0";
+    IOSimStart({
+        MakeInitialQuery(1),
+
+        MakeCommandAccepted(cmd, "FullScreenMsgLoad"),
+        MakeQueryResponseProgress(cmd, ProgressCode::FeedingToFinda),
+        MakeRegistersCommand(0, 0, 0, 0, 0, 0, 360, 1),
+        MakeAcceptButton(2),
+        MakeRegistersCommand(0, 0, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
+        MakeQueryResponseProgress(cmd, ProgressCode::RetractingFromFinda),
+        MakeRegistersCommand(0, 0, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
+        MakeQueryResponseProgress(cmd, ProgressCode::DisengagingIdler),
+        MakeRegistersCommand(0, 0, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
+        MakeQueryResponseFinished(cmd),
+    });
+    CHECK(MMU2::mmu2.load_filament(0));
+    CHECK(CountSent("L0") == 1);
+    CHECK(CountSent("B2") == 1); // un seul appui : la commande a quitté l'avance aussitôt
+    CHECK(mockLog.MatchesExpected());
+}
+
+// Préchargement non annulé : aucun appui
+TEST_CASE("Marlin::MMU2::MMU2 preload in a cancel scope, not cancelled", "[Marlin][MMU2]") {
+    InitEnvironment(MMU2::FilamentState::NOT_PRESENT);
+    SimulateCommStart(MMU2::mmu2);
+    marlinLogSim.log.clear();
+
+    const od3d::load_cancel::Scope scope(true, true);
+    static constexpr char cmd[] = "L0";
+    IOSimStart({
+        MakeInitialQuery(1),
+
+        MakeCommandAccepted(cmd, "FullScreenMsgLoad"),
+        MakeQueryResponseProgress(cmd, ProgressCode::FeedingToFinda),
+        MakeRegistersCommand(0, 1, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
+        MakeQueryResponseProgress(cmd, ProgressCode::RetractingFromFinda),
+        MakeRegistersCommand(0, 0, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
+        MakeQueryResponseFinished(cmd),
+    });
+    CHECK(MMU2::mmu2.load_filament(0));
+    CHECK(CountSent("B2") == 0);
+    CHECK(mockLog.MatchesExpected());
+}
+
+// Chargement jusqu'à la buse annulé pendant la chauffe : aucun T n'est envoyé, rien n'est chargé
+TEST_CASE("Marlin::MMU2::MMU2 load to nozzle cancelled while heating", "[Marlin][MMU2]") {
+    InitEnvironment(MMU2::FilamentState::NOT_PRESENT);
+    SimulateCommStart(MMU2::mmu2);
+    SetHotendTargetTemp(215);
+    marlinLogSim.log.clear();
+
+    const od3d::load_cancel::Scope scope(true, false);
+    REQUIRE(od3d::load_cancel::instance.request());
+    IOSimStart({
+        MakeInitialQuery(1),
+    });
+    CHECK_FALSE(MMU2::mmu2.load_filament_to_nozzle(0));
+    CHECK(CountSent("T0") == 0);
+    CHECK(MMU2::mmu2.get_current_tool() == (uint8_t)MMU2::FILAMENT_UNKNOWN); // aucun emplacement chargé
+}
+
+// Déchargement annulé pendant la chauffe : aucun U n'est envoyé
+TEST_CASE("Marlin::MMU2::MMU2 unload cancelled while heating", "[Marlin][MMU2]") {
+    InitEnvironment(MMU2::FilamentState::AT_FSENSOR);
+    SimulateCommStart(MMU2::mmu2);
+    SetHotendTargetTemp(215);
+    marlinLogSim.log.clear();
+
+    const od3d::load_cancel::Scope scope(true, false);
+    REQUIRE(od3d::load_cancel::instance.request());
+    IOSimStart({
+        MakeInitialQuery(1),
+    });
+    MMU2::mmu2.unload();
+    CHECK(CountSent("U0") == 0);
+}
+
+// Chargement jusqu'à la buse annulé pendant le T : le MMU le finit (il ne sait pas l'arrêter), puis le filament revient à
+// la poulie (U0), sans aller dans la buse ; rien n'est chargé
+TEST_CASE("Marlin::MMU2::MMU2 load to nozzle cancelled during the toolchange", "[Marlin][MMU2]") {
+    InitEnvironment(MMU2::FilamentState::NOT_PRESENT);
+    SimulateCommStart(MMU2::mmu2);
+    marlinLogSim.log.clear();
+
+    const od3d::load_cancel::Scope scope(true, false);
+    static constexpr char cmd[] = "T0";
+    static constexpr char unload[] = "U0";
+    IOSimStart({
+        MakeInitialQuery(1),
+
+        MakeCommandAccepted(cmd, "FullScreenMsgLoad"),
+        MakeQueryResponseProgress(cmd, ProgressCode::FeedingToFinda, []() { od3d::load_cancel::instance.request(); }),
+        MakeRegistersCommand(0, 0, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
+        MakeQueryResponseProgress(cmd, ProgressCode::FeedingToBondtech),
+        MakeRegistersCommand(0, 1, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
+        MakeQueryResponseProgress(cmd, ProgressCode::FeedingToFSensor, []() { MMU2::fs = MMU2::FilamentState::AT_FSENSOR; }),
+        MakeRegistersCommand(1, 1, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
+        MakeQueryResponseProgress(cmd, ProgressCode::FeedingToNozzle),
+        MakeRegistersCommand(1, 1, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
+        MakeQueryResponseProgress(cmd, ProgressCode::DisengagingIdler),
+        MakeRegistersCommand(1, 1, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
+        MakeQueryResponseFinishedToolChangeOpt(cmd),
+
+        // l'extrudeur relâche le filament, puis le MMU le ramène à la poulie
+        MakeCommandWithoutBeginReport(unload),
+        MakeQueryResponseProgress(unload, ProgressCode::UnloadingToFinda, []() { MMU2::fs = MMU2::FilamentState::NOT_PRESENT; }),
+        MakeRegistersCommand(0, 1, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
+        MakeQueryResponseProgress(unload, ProgressCode::RetractingFromFinda),
+        MakeRegistersCommand(0, 0, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
+        MakeQueryResponseProgress(unload, ProgressCode::DisengagingIdler),
+        MakeRegistersCommand(0, 0, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
+        MakeQueryResponseFinishedToolChangeOpt(unload),
+        MakeRegistersCommand(0, 0, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
+    });
+    CHECK_FALSE(MMU2::mmu2.load_filament_to_nozzle(0));
+    const auto sent = SentRequests();
+    const auto t = std::find(sent.begin(), sent.end(), std::string(cmd));
+    const auto u = std::find(sent.begin(), sent.end(), std::string(unload));
+    CHECK(t != sent.end());
+    CHECK(u > t); // le U après le T, une fois le T fini
+    CHECK(CountSent(cmd) == 1); // pas de nouvel essai du T
+    CHECK(MMU2::mmu2.get_current_tool() == (uint8_t)MMU2::FILAMENT_UNKNOWN);
 }

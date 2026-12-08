@@ -54,6 +54,14 @@ namespace {
     // Fil de Marlin → interface
     std::atomic<bool> test_on { false };
     std::atomic<int16_t> last_peak { 0 };
+    std::atomic<bool> test_done { false };
+    std::atomic<bool> test_passed { false };
+    std::atomic<uint8_t> test_hits { 0 };
+    std::atomic<uint8_t> test_seconds { 0 };
+    std::atomic<int16_t> test_best { 0 };
+
+    // Interruption → interface : plus forte poussée depuis la dernière lecture (essai)
+    std::atomic<float> test_force { 0.f };
     /// Alerte en un mot : x + 512 (bits 0-9), y + 512 (10-19), chocs (20-25), pause (26), essai (27), présente (31)
     std::atomic<uint32_t> alert_word { 0 };
 
@@ -118,12 +126,20 @@ namespace {
     }
 
     void handle(const Pulse &p, uint32_t now, const Settings &s, bool printing, bool test) {
-        last_peak.store(int16_t(std::min(p.peak_g, 32767.f)), std::memory_order_relaxed);
+        const int16_t peak = int16_t(std::min(p.peak_g, 32767.f));
+        last_peak.store(peak, std::memory_order_relaxed);
         const Params prm = params_for(s.sensitivity);
         const bool hit = counts(p, prm.threshold_g);
         HitMap::Result r;
         if (hit) {
             r = hit_map.add(now, p.x, p.y, confirmed(p), prm.hits);
+        }
+        if (test) {
+            test_best = std::max(test_best.load(), peak);
+            if (hit) {
+                test_hits = r.near; // la tête ne bouge pas : tous au même endroit, rebonds (< 0,5 s) mis à part
+            }
+            test_passed = test_passed || r.alert;
         }
         keep_row({ .time_ms = now, .pulse = p, .threshold_g = prm.threshold_g, .near = r.near, .sensitivity = uint8_t(s.sensitivity), .hit = hit, .alert = r.alert, .test = test });
         if (!r.alert) {
@@ -183,9 +199,10 @@ void on_loadcell_sample(uint32_t time_us, float up_g, float x, float y, float z,
         detector.accel(accelerometer::raw_to_accel(PrusaAccelerometer::to_printer_coords(raw).val[2]) / 9.80665f);
     }
 #endif
-    if (test_mode.load(std::memory_order_relaxed)) {
+    const bool test = test_mode.load(std::memory_order_relaxed);
+    if (test) {
         // Essai à l'arrêt : buse peut-être sans origine, plateau n'importe où
-        z = INFINITY;
+        z = test_z_mm;
         x = std::isfinite(x) ? x : 0;
         y = std::isfinite(y) ? y : 0;
     }
@@ -193,6 +210,9 @@ void on_loadcell_sample(uint32_t time_us, float up_g, float x, float y, float z,
         if (!pulses.enqueue(detector.pulse())) {
             lost.fetch_add(1, std::memory_order_relaxed);
         }
+    }
+    if (test && detector.force_g() > test_force.load(std::memory_order_relaxed)) {
+        test_force.store(detector.force_g(), std::memory_order_relaxed); // l'interface la lit et la remet à zéro
     }
 }
 
@@ -206,15 +226,21 @@ void step() {
     if (test_requested.exchange(false)) {
         if (!in_print) {
             test_end_ms = now + test_duration_ms;
+            test_hits = 0;
+            test_best = 0;
+            test_passed = false;
+            test_done = false;
             test_on = true;
             hit_map.clear();
             accel_ok = false; // l'essai ne vaut que pour la cellule ; la prochaine impression revérifie
         }
     }
     bool test = test_on.load();
-    if (test && (in_print || ticks_diff(now, test_end_ms) >= 0)) {
+    if (test && (in_print || test_passed || ticks_diff(now, test_end_ms) >= 0)) {
         test_on = test = false;
+        test_done = true;
     }
+    test_seconds = uint8_t(test ? (test_end_ms - now + 999) / 1000 : 0);
 
     const Settings s = settings();
     const bool arm = ((s.enabled && printing) || test) && !EMotorStallDetector::Instance().Blocked();
@@ -268,6 +294,25 @@ void start_test() {
 
 bool test_running() {
     return test_on.load() || test_requested.load();
+}
+
+TestStatus test_status() {
+    const Params p = params_for(settings().sensitivity);
+    const bool requested = test_requested.load();
+    return {
+        .running = test_on.load() || requested,
+        .done = test_done.load() && !requested,
+        .passed = test_passed.load() && !requested,
+        .hits = requested ? uint8_t(0) : test_hits.load(),
+        .needed = p.hits,
+        .seconds_left = requested ? uint8_t(test_duration_ms / 1000) : test_seconds.load(),
+        .threshold_g = int16_t(p.threshold_g),
+        .best_g = requested ? int16_t(0) : test_best.load(),
+    };
+}
+
+int take_test_force_g() {
+    return int(std::lround(std::max(0.f, test_force.exchange(0.f, std::memory_order_relaxed))));
 }
 
 } // namespace od3d::collision

@@ -9,6 +9,7 @@
 #include <common/marlin_vars.hpp>
 #include "pause_stubbed.hpp"
 #include <feature/od3d/measure_session_od3d.hpp> // OneDrop3D
+#include <feature/od3d/load_cancel_od3d.hpp> // OneDrop3D (T95)
 #include <atomic>
 #include <functional> // std::invoke
 #include <cmath>
@@ -48,6 +49,11 @@ static bool load_unload(Pause::LoadType load_type, pause::Settings &rSettings) {
     if (disp_temp > targ_temp) {
         thermalManager.setTargetHotend(static_cast<int16_t>(disp_temp), rSettings.physical_tool());
     }
+
+    // OneDrop3D (T95) : « Annuler » à toutes les étapes d'un chargement ou (pendant la chauffe) d'un déchargement par le
+    // MMU, hors impression ; le MMU l'applique aux étapes sûres (load_cancel_od3d.hpp)
+    const od3d::load_cancel::Scope cancel((load_type == Pause::LoadType::load || load_type == Pause::LoadType::unload)
+        && FSensors_instance().HasMMU() && !marlin_server::is_printing());
 
     // Load/Unload filament
     const bool res = Pause::Instance().perform(load_type, rSettings);

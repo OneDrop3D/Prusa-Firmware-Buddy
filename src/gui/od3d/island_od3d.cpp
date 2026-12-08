@@ -220,7 +220,7 @@ namespace {
         case Process::min_temp:
             return ScreenFactory::ScreenWithArg<ScreenSpoolCalib>(f.slot);
         case Process::hit_test:
-            return ScreenFactory::Screen<ScreenCollision>;
+            return ScreenFactory::Screen<ScreenCollisionTest>; // l'écran de l'essai (T95 : elle menait aux réglages)
         case Process::nozzle_expansion:
             return ScreenFactory::Screen<ScreenNozzleExpansion>;
         case Process::e_jump:

@@ -14169,3 +14169,43 @@ msgstr ""
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Muted"
 msgstr "Vypnuté"
+
+#: src/gui/od3d/screen_progress_od3d.cpp
+msgid "Cancelling..."
+msgstr "Rušení..."
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Force"
+msgstr "Síla"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Hits"
+msgstr "Nárazy"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Threshold %d g"
+msgstr "Práh %d g"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid ""
+"Bed lowered, nozzle cold: tap the nozzle tip upward %d times, sharply, 1 s "
+"apart, with a wooden stick."
+msgstr ""
+"Podložka dole, tryska studená: %d krát ostře ťukněte zespodu do hrotu trysky"
+" dřevěnou tyčinkou, po 1 s."
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Tap under the nozzle now."
+msgstr "Teď ťukněte pod trysku."
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "%d hits seen: the collision guard works."
+msgstr "%d nárazy zachyceny: ochrana funguje."
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "No hit strong enough: strongest %d g, %d g needed. Tap harder."
+msgstr "Žádný náraz dost silný: max %d g, třeba %d g. Ťukněte silněji."
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "%d of %d hits seen. Retry, with taps 1 s apart."
+msgstr "Zachyceno %d z %d nárazů. Zkuste znovu, po 1 s."

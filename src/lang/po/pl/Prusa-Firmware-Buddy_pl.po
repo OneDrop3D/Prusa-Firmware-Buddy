@@ -14092,3 +14092,7 @@ msgstr "Płyta: %s, stół %d° zamiast %d°"
 #, c-format
 msgid "Plate: %s"
 msgstr "Płyta: %s"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "Heat soak"
+msgstr "Wygrzanie"

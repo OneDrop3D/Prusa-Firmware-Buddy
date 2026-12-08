@@ -458,6 +458,9 @@ struct CurrentStore
 #endif
     // OneDrop3D (08/12) : nos autres réglages sont dans un fichier de la flash externe (feature/od3d/store_od3d.hpp) ;
     // leurs anciens identifiants, dans DeprecatedStore (migration au premier démarrage)
+    // Réglages nés dans ce fichier, jamais dans l'EEPROM : leur nom n'est qu'ici, pour le script des empreintes
+    // (utils/persistent_stores/journal_hashes_generator.py ne lit que ce fichier) : journal::hash("OD3D Plate"),
+    // journal::hash("OD3D Plate Temps")
     // Should we verify gcode (CRC & similar)?
     StoreItem<bool, true, ItemFlag::features, journal::hash("Verify Gcode")> verify_gcode;
 

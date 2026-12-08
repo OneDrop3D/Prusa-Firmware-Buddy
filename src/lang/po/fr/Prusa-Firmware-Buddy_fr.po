@@ -13505,3 +13505,7 @@ msgstr "Plateau : %s, lit %d° au lieu de %d°"
 #, c-format
 msgid "Plate: %s"
 msgstr "Plateau : %s"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "Heat soak"
+msgstr "Absorption"

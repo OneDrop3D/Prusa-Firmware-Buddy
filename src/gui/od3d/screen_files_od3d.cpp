@@ -21,6 +21,9 @@
 #include <feature/od3d/print_start_od3d.hpp>
 #include <feature/od3d/mesh_memory_od3d.hpp>
 #include <feature/od3d/plate_od3d.hpp>
+#include <feature/od3d/heat_soak_od3d.hpp>
+#include <feature/od3d/speed_mode_od3d.hpp>
+#include <config_store/store_instance.hpp>
 #include "screen_plate_od3d.hpp"
 #include <option/has_loadcell.h>
 #include <option/has_mmu2.h>
@@ -106,11 +109,16 @@ namespace {
     constexpr int16_t drag_min = 10;
     constexpr uint32_t fling_step_ms = 70;
 
-    // Avant l'impression (§3.10), sous l'en-tête de 40 px : case de l'aperçu 136 px de haut (146 dans la maquette)
-    constexpr Rect16 preview_box = { style::margin, style::top, 212, 136 };
+    // Avant l'impression (§3.10), sous l'en-tête de 40 px : case de l'aperçu de 92 px (la vignette fait 156 × 86), puis
+    // « Vitesse » et « Absorption » (08/12) sur 44 px, au-dessus des alertes
+    constexpr Rect16 preview_box = { style::margin, style::top, 219, 92 };
     constexpr uint8_t preview_factor = 2;
     constexpr int16_t info_x = 230;
-    constexpr int16_t warning_y = 188;
+    constexpr int16_t warning_y = 190;
+    constexpr Rect16 speed_body = { style::margin, 142, 118, 44 }; // 13 caractères : « Bardzo szybki »
+    constexpr Rect16 soak_body = { style::margin + 126, 142, 93, 44 }; // « Absorption » : 10 caractères
+    static_assert(preview_box.Bottom() < style::with_ring(speed_body).Top() && style::with_ring(speed_body).Bottom() < warning_y);
+    static_assert(style::with_ring(speed_body).Right() < style::with_ring(soak_body).Left() && style::with_ring(soak_body).Right() < info_x);
     constexpr Rect16 print_body = { style::margin, 228, 228, 44 };
     constexpr Rect16 map_body = { 244, 228, 228, 44 };
     // « Maillage » proposé (F44) : « Imprimer » (icône et 8 à 9 caractères) rétréci de moitié, « Maillage » à sa droite
@@ -193,11 +201,15 @@ namespace {
     /// « Maillage » de l'« Avant l'impression » ouvert : true repris, false palpé en entier ; nullopt s'il n'est pas proposé
     std::optional<bool> mesh_reuse;
 
+    /// « Vitesse » de l'« Avant l'impression » ouvert (Normal à chaque ouverture), pour l'impression lancée de là
+    speed_mode::Mode speed_choice = speed_mode::Mode::normal;
+
     void start_print(marlin_client::PreviewSkipIfAble skip) {
         if (can_print()) {
             if (mesh_reuse) {
                 mesh_memory::choose_for_next_print(*mesh_reuse); // pour la demande qui suit seulement
             }
+            speed_mode::choose_for_next_print(speed_choice); // idem : appliqué au départ, après les 100 % de Prusa
             // Départ normal de Prusa : chargement, vérifications, questions sur le filament, association des outils
             marlin_client::print_start(ScreenPreview::path.data(), skip);
         }
@@ -1440,17 +1452,81 @@ void ScreenPreview::MeshChoice::windowEvent(window_t *sender, GUI_event_t event,
     }
 }
 
+namespace {
+    /// Libellés des modes (mêmes textes que Ajuster › Vitesse), dont seule la 1re ligne s'affiche ici
+    constexpr std::array<const char *, speed_mode::percents.size()> speed_labels {
+        N_("Quiet\n80%, quieter fans"),
+        N_("Normal\n100%"),
+        N_("Fast\n130%"),
+        N_("Very fast\n160%"),
+        N_("Ultra fast\n250%"),
+    };
+
+    void next_speed() {
+        speed_choice = speed_mode::next(speed_choice);
+    }
+
+    void toggle_soak() {
+        auto &item = od3d_store().od3d_heat_soak_off;
+        item.set(heat_soak::with(item.get(), heat_soak::bed_off, !(item.get() & heat_soak::bed_off)));
+    }
+} // namespace
+
+ScreenPreview::StartChoice::StartChoice(window_t *parent, Rect16 body, Kind kind)
+    : Card(parent, style::with_ring(body), kind == Kind::speed ? next_speed : toggle_soak, style::secondary, style::screen, style::radius_big)
+    , kind(kind) {}
+
+void ScreenPreview::StartChoice::draw_content(Rect16 body) {
+    // Comme « Maillage » : une ligne de titre, puis la valeur, à places fixes (un changement repeint tout le texte)
+    const Color bg = fill();
+    const Rect16 line1(body.Left(), body.Top() + 4, body.Width(), height(Font::small));
+    if (kind == Kind::speed) {
+        // Le titre est l'icône et la vitesse (« Geschwindigkeit » ne tiendrait pas), la valeur le nom du mode
+        std::array<char, 24> text;
+        snprintf(text.data(), text.size(), "%u %%", unsigned(speed_mode::percent(speed_choice)));
+        const uint16_t w = 16 + 4 + strlen(text.data()) * width(Font::small);
+        const int16_t x = body.Left() + (body.Width() - w) / 2;
+        display::fill_rect(line1, bg);
+        draw_icon({ x, line1.Top() }, img::speed_16x16, bg);
+        draw_text(Rect16(x + 20, line1.Top(), w - 20, height(Font::small)), string_view_utf8::MakeRAM(text.data()), Font::small, style::text_muted, bg);
+        _(speed_labels[std::to_underlying(speed_choice)]).copyToRAM(text.data(), text.size());
+        if (char *nl = strchr(text.data(), '\n')) {
+            *nl = '\0';
+        }
+        draw_text(Rect16(body.Left(), body.Top() + 23, body.Width(), height(Font::small)), string_view_utf8::MakeRAM(text.data()), Font::small, style::text_strong, bg, Align_t::Center());
+        return;
+    }
+    const bool on = !(od3d_store().od3d_heat_soak_off.get() & heat_soak::bed_off);
+    draw_text(line1, _("Heat soak"), Font::small, style::text_muted, bg, Align_t::Center());
+    const string_view_utf8 value = on ? _("Yes") : _("No");
+    const int16_t w = 36 + 4 + value.computeNumUtf8Chars() * width(Font::small);
+    const int16_t x = body.Left() + (body.Width() - w) / 2, y = body.Top() + 22;
+    display::fill_rect(Rect16(body.Left(), y, body.Width(), 18), bg);
+    draw_icon({ x, y }, on ? img::switch_on_36x18 : img::switch_off_36x18, bg);
+    draw_text(Rect16(x + 40, y + 1, w - 40, height(Font::small)), value, Font::small, style::text_strong, bg);
+}
+
+void ScreenPreview::StartChoice::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    Card::windowEvent(sender, event, param);
+    if (event == GUI_event_t::CLICK || event == GUI_event_t::TOUCH_CLICK) {
+        invalidate_content();
+    }
+}
+
 ScreenPreview::ScreenPreview()
     : Screen(true)
     , mesh_offered(mesh_memory::offered())
     , header(this, _("Before printing"), true)
     , thumb(this, preview_box, path.data())
+    , speed(this, speed_body, StartChoice::Kind::speed)
+    , soak(this, soak_body, StartChoice::Kind::soak)
     , print(this, mesh_offered ? print_narrow_body : print_body, print_now, true)
     , mesh(this, mesh_body, mesh_offered)
     , map(this, map_body, map_colours, false)
     , tabs(this, TabBar::Tab::print)
     , column(*this, Rect16::fromLTRB(info_x, style::top, style::screen_w - style::margin, warning_y), false)
     , alert_band(*this, Rect16(style::margin, warning_y, style::screen_w - 2 * style::margin, 2 * height(Font::small)), true) {
+    speed_choice = speed_mode::Mode::normal; // pour cette impression seulement : Normal à chaque ouverture
     // Par défaut le réglage (désactivé : nouveau) ; pour cette impression seulement
     mesh_reuse = mesh_offered ? std::optional(mesh_memory::max_age_hours() != 0) : std::nullopt;
     const uint32_t start_ms = ticks_ms(), start_us = ticks_us();

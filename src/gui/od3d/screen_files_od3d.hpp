@@ -331,11 +331,32 @@ private:
         void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
     };
 
+    /// « Vitesse » et « Absorption » (08/12, « on doit pouvoir changer les modes de vitesse et activer ou non cette
+    /// info »), sous l'aperçu : le mode de vitesse de cette impression (un toucher passe au suivant) ; l'absorption de
+    /// chaleur du plateau, le réglage de Réglages › Impression (heat_soak), lu et écrit tel quel
+    class StartChoice : public Card {
+    public:
+        enum class Kind : uint8_t {
+            speed,
+            soak,
+        };
+        StartChoice(window_t *parent, Rect16 body, Kind kind);
+
+    protected:
+        void draw_content(Rect16 body) override;
+        void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
+
+    private:
+        Kind kind;
+    };
+
     void update_buttons();
 
     const bool mesh_offered; ///< avant les éléments : « Imprimer » se rétrécit pour « Maillage »
     Header header;
     PreviewThumb thumb;
+    StartChoice speed; ///< avant « Imprimer » : la molette les parcourt dans l'ordre de l'écran
+    StartChoice soak;
     Button print;
     MeshChoice mesh;
     Button map;

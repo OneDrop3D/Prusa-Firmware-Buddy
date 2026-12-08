@@ -36,11 +36,11 @@ teams,
 drivers,
 france,
 #elif defined(OD3D_THEME_CATEGORY_TABLE)
-{ Category::classic, N_("Classic"), &img::home_shape_16x16 },
-{ Category::moods, N_("Moods"), &img::wizard_16x16 },
-{ Category::teams, N_("F1 teams"), &img::speed_16x16 },
-{ Category::drivers, N_("F1 drivers"), &img::turbine_16x16 },
-{ Category::france, N_("Team France"), &img::flag_fr_16x11 },
+{ theme::Category::classic, N_("Classic"), &img::home_shape_16x16 },
+{ theme::Category::moods, N_("Moods"), &img::wizard_16x16 },
+{ theme::Category::teams, N_("F1 teams"), &img::speed_16x16 },
+{ theme::Category::drivers, N_("F1 drivers"), &img::turbine_16x16 },
+{ theme::Category::france, N_("Team France"), &img::flag_fr_16x11 },
 #elif defined(OD3D_THEME_SCENE)
 inline constexpr Rect16 scene = { 12, 112, 187, 103 };
 #elif defined(OD3D_THEME_TABLE)

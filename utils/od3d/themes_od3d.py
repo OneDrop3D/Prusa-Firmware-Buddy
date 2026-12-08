@@ -231,7 +231,7 @@ def table_text() -> str:
         lines.append(f"{ident},")
     lines.append("#elif defined(OD3D_THEME_CATEGORY_TABLE)")
     for ident, msgid, icon in CATEGORIES:
-        lines.append(f'{{ Category::{ident}, N_("{msgid}"), &img::{icon} }},')
+        lines.append(f'{{ theme::Category::{ident}, N_("{msgid}"), &img::{icon} }},')
     lines.append("#elif defined(OD3D_THEME_SCENE)")
     lines.append(f"inline constexpr Rect16 scene = {{ {WIN[0]}, {WIN[1]}, {WIN[2]}, {WIN[3]} }};")
     lines.append("#elif defined(OD3D_THEME_TABLE)")

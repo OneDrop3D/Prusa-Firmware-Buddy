@@ -33,7 +33,7 @@ namespace {
 
     // Indicateur de défilement (retour du 22/11 : « ce qui dit s'il y a du texte en dessous est trop petit ») : piste
     // visible de 4 px, à 2 px des lignes, et curseur clair d'au moins 24 px (3 px gris foncé avant)
-    constexpr Color scroll_track = style::line;
+    const Color &scroll_track = style::line;
     constexpr Color scroll_thumb = style::text_muted;
     constexpr int16_t scroll_gap = 2, scroll_w = 4, scroll_min = 24;
     constexpr uint8_t scroll_radius = 2;

@@ -11,6 +11,9 @@
 #include <option/has_mmu2.h>
 #include <option/has_nozzle_thermal_compensation.h>
 #include <option/has_od3d_ui.h>
+#if HAS_OD3D_UI()
+    #include <gui/od3d/menu_items_od3d.hpp> // OneDrop3D : Thème
+#endif
 
 #include <option/has_touch.h>
 #if HAS_TOUCH()
@@ -18,6 +21,9 @@
 #endif
 
 using ScreenMenuUserInterface__ = BasicScreenMenu<
+#if HAS_OD3D_UI()
+    od3d::MI_THEME,
+#endif
     MI_FOOTER_SETTINGS,
     MI_SOUND_MODE,
     MI_SORT_FILES,

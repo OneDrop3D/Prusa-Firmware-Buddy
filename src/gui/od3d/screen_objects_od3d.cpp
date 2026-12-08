@@ -52,8 +52,8 @@ namespace {
     static_assert(style::with_ring(previous_body).Bottom() < style::with_ring(cancel_body).Top() && style::with_ring(cancel_body).Bottom() < style::screen_h);
 
     // ---- Couleurs ----
-    constexpr Color map_back = style::thumb_back; ///< comme la carte de Déplacer les axes
-    constexpr Color map_grid = style::grid;
+    const Color &map_back = style::thumb_back; ///< comme la carte de Déplacer les axes
+    const Color &map_grid = style::grid;
     constexpr Color canceled_fill = Color::from_raw(0x6E2A22); ///< rouge sombre
     constexpr Color selected_ring = style::text_strong;
 

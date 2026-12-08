@@ -82,7 +82,7 @@ namespace {
     static_assert(style::inside(style::content, style::with_ring(files_body)) && style::inside(style::content, style::with_ring(control_body)));
     static_assert(files_body.Right() + 1 + 8 == temps_body.Left() && temps_body.Right() + 1 + 8 == control_body.Left());
     static_assert(layout::small_h == height(Font::small) && layout::normal_h == height(Font::normal));
-    constexpr ScaledQoiReader::Params thumb_params { .factor = thumb_den, .back = style::thumb_back, .radius = style::radius_small, .outside = style::surface, .num = thumb_num };
+    ScaledQoiReader::Params thumb_params() { return { .factor = thumb_den, .back = style::thumb_back, .radius = style::radius_small, .outside = style::surface, .num = thumb_num }; } // lu au dessin : couleurs du thème
 
     /// Montage de la clé : FatFS numérote ses montages (0 : pas encore montée). Un autre numéro : une autre clé, ou la même
     /// rebranchée.
@@ -261,10 +261,10 @@ void FileCard::unconditionalDraw() {
     big_thumb::stop(scaler); // une lecture commencée reprend du début
     loading = false;
     // Vignette gardée (retour à l'accueil) : la carte autour d'elle, puis l'image, sans lire la clé
-    thumb_drawn = state == State::file && big_thumb::cached(path.data(), thumb_params);
+    thumb_drawn = state == State::file && big_thumb::cached(path.data(), thumb_params());
     if (thumb_drawn) {
         draw_card_around_thumb();
-        big_thumb::draw_cached(path.data(), thumb_params, point_ui16(thumb_rect.Left(), thumb_rect.Top()), scaler);
+        big_thumb::draw_cached(path.data(), thumb_params(), point_ui16(thumb_rect.Left(), thumb_rect.Top()), scaler);
     } else {
         // La carte, la case vide de la vignette (elle arrive par bandes aux LOOP suivants) et les textes
         display::draw_rounded_rect(card, style::screen, style::surface, style::radius_big, MIC_ALL_CORNERS);
@@ -298,7 +298,7 @@ void FileCard::load_step() {
             big_thumb::stop(scaler);
             loading = false;
         } else {
-            loading = loading ? big_thumb::step(scaler, point_ui16(thumb_rect.Left(), thumb_rect.Top())) : big_thumb::start(path.data(), thumb_params, scaler);
+            loading = loading ? big_thumb::step(scaler, point_ui16(thumb_rect.Left(), thumb_rect.Top())) : big_thumb::start(path.data(), thumb_params(), scaler);
         }
         thumb_drawn = !loading;
         if (thumb_drawn && (!was_loading || print_uses_usb())) {

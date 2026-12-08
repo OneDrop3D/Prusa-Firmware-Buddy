@@ -905,7 +905,7 @@ namespace {
     constexpr int16_t island_min_left = back_body.Right() + 1 + 2 * style::ring + header_gap; ///< après le disque du retour
     constexpr uint32_t island_spin_ms = 1200; ///< un tour
     /// Gris du disque du retour : le noir de la maquette (Apple) ne se voyait pas sur le fond #1B1C1E de l'en-tête
-    constexpr Color island_fill = style::secondary;
+    const Color &island_fill = style::secondary;
     Rect16 island_body(const Geometry &g) {
         const int16_t right = temps_body(g).Left() - 2 * style::ring - header_gap;
         const int16_t left = std::max<int16_t>(right - island_w, island_min_left);

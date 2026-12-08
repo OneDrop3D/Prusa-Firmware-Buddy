@@ -12262,14 +12262,6 @@ msgstr ""
 
 #: src/gui/screen_menu_settings.cpp
 msgid ""
-"Interface\n"
-"Sounds, file order, touch, footer"
-msgstr ""
-"Interfaccia\n"
-"Suoni, ordine file, touch, piè di pagina"
-
-#: src/gui/screen_menu_settings.cpp
-msgid ""
 "Network\n"
 "Wi-Fi, PrusaLink, Prusa Connect"
 msgstr ""
@@ -14126,3 +14118,43 @@ msgid ""
 msgstr ""
 "Calibrazione stampante\n"
 "Assistente, clima camera"
+
+#: src/gui/screen_menu_settings.cpp
+msgid ""
+"Interface\n"
+"Theme, sounds, file order, touch"
+msgstr ""
+"Interfaccia\n"
+"Tema, suoni, ordine file, touch"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Theme"
+msgstr "Tema"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Classic"
+msgstr "Classico"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Legend"
+msgstr "Leggenda"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Northern Lights"
+msgstr "Aurora boreale"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Synthwave"
+msgstr "Synthwave"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Ocean depths"
+msgstr "Oceano"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Starry Night"
+msgstr "Notte stellata"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Forge embers"
+msgstr "Fucina"

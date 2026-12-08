@@ -47,7 +47,7 @@ namespace {
     };
 
     constexpr Color color_low = style::curve_blue; ///< K le plus bas : le bleu des autres courbes (amortissement, dilatation)
-    constexpr Color color_best = style::accent;
+    const Color &color_best = style::accent;
     constexpr Color color_high = style::danger;
     constexpr Color color_command = style::curve_grey;
 

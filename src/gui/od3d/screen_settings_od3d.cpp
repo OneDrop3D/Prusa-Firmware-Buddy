@@ -199,10 +199,10 @@ namespace {
     /// Valeur d'état du bloc, dans buffer ; 12 caractères au plus (la largeur d'un bloc en petite police)
     void fill_state(const Block &b, std::span<char> buffer) {
         buffer[0] = '\0';
-        string_view_utf8 text;
+        string_view_utf8 label;
         switch (b.state) {
         case State::hint:
-            text = b.hint ? _(b.hint) : string_view_utf8();
+            label = b.hint ? _(b.hint) : string_view_utf8();
             break;
         case State::calibration: {
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
@@ -213,41 +213,43 @@ namespace {
                 text::ellipsize(buffer.data(), 12);
                 return;
             }
-            text = _("Up to date");
+            label = _("Up to date");
 #endif
             break;
         }
         case State::mmu:
-            text = config_store().mmu2_enabled.get() ? _("Enabled") : _("Disabled");
+#if HAS_MMU2() // INDX : pas de bloc MMU
+            label = config_store().mmu2_enabled.get() ? _("Enabled") : _("Disabled");
+#endif
             break;
         case State::theme: {
             const theme::Theme &t = theme::get(theme::from_stored(od3d_store().od3d_theme.get()));
-            text = t.translated ? _(t.name) : string_view_utf8::MakeCPUFLASH(t.name);
+            label = t.translated ? _(t.name) : string_view_utf8::MakeCPUFLASH(t.name);
             break;
         }
         case State::sound: {
             static constexpr const char *modes[] { N_("Once"), N_("Loud"), N_("Silent"), N_("Assist") };
             const size_t mode = size_t(sound::get_mode());
-            text = _(modes[mode < std::size(modes) ? mode : 0]);
+            label = _(modes[mode < std::size(modes) ? mode : 0]);
             break;
         }
         case State::network: {
             const uint32_t id = netdev_get_active_id();
             if (netdev_get_status(id) != NETDEV_NETIF_UP) {
-                text = _("Offline");
+                label = _("Offline");
             } else {
-                text = string_view_utf8::MakeCPUFLASH(id == NETDEV_ETH_ID ? "Ethernet" : "Wi-Fi");
+                label = string_view_utf8::MakeCPUFLASH(id == NETDEV_ETH_ID ? "Ethernet" : "Wi-Fi");
             }
             break;
         }
         case State::language:
-            text = language_name();
+            label = language_name();
             break;
         case State::version:
             snprintf(buffer.data(), buffer.size(), "%d.%d.%d", int(version::project_version_major), int(version::project_version_minor), int(version::project_version_patch));
             return;
         }
-        text.copyToRAM(buffer.data(), buffer.size());
+        label.copyToRAM(buffer.data(), buffer.size());
         text::ellipsize(buffer.data(), 12);
     }
 

@@ -2,6 +2,7 @@
 /// Voile et ouverture des fenêtres (frost_od3d.hpp) : l'afficheur
 #include "frost_od3d.hpp"
 #include "spool_draw.hpp"
+#include "theme_od3d.hpp"
 #include "thumbnail_od3d.hpp"
 
 #include <array>
@@ -41,12 +42,15 @@ namespace {
                 return;
             }
             // Sur un écran, rien hors de l'arrondi : l'écran s'y voit (retour du 26/11) ; le bord est lissé sur son fond
+            const screen_t *screen = Screens::Access()->Get();
+            const Color back = screen ? screen->GetBackColor() : style::screen;
             for (int y = piece.Top(); y < piece.Top() + piece.Height(); ++y) {
                 const auto row = corner_row(sq, bit, piece, y);
                 const int x0 = row.first;
                 if (x0 < row.second) {
                     draw_pixels(Rect16(x0, y, row.second - x0, 1), [&](int x, int) {
-                        return spool::mix_quarters(style::surface, style::screen, beyond(x0 + x, y));
+                        // Contre le vrai fond (le dégradé des pages, l'illustration de l'accueil), pas sa couleur clé
+                        return spool::mix_quarters(style::surface, theme::under(back, x0 + x, y), beyond(x0 + x, y));
                     });
                 }
             }

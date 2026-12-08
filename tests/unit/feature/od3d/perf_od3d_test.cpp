@@ -27,6 +27,21 @@ TEST_CASE("od3d perf: animation draws of one screen add up, for a minute at most
     CHECK_FALSE(merge(last, anim(1200), 1201));
 }
 
+TEST_CASE("od3d perf: theme picture reads add up, a full-screen draw is remembered") {
+    Row last = anim(1000);
+    last.art_reads = 3;
+    last.art_bytes = 4096;
+    Row next = anim(1100);
+    next.art_reads = UINT16_MAX;
+    next.art_bytes = 2048;
+    next.whole = true;
+    REQUIRE(merge(last, next, 1101));
+    CHECK(last.art_reads == UINT16_MAX); // saturé, pas de retour à zéro
+    CHECK(last.art_bytes == 6144);
+    CHECK(last.whole);
+    CHECK_FALSE(anim(1200).whole);
+}
+
 TEST_CASE("od3d perf: a draw asked by an input keeps its own row") {
     Row last = anim(1000);
     Row knob = anim(1100);

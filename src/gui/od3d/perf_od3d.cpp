@@ -1,5 +1,6 @@
 /// @file
 #include "perf_od3d.hpp"
+#include "theme_od3d.hpp"
 
 #include <array>
 #include <cstdio>
@@ -22,7 +23,7 @@ uint32_t cycles() {
 
 namespace {
 
-    constexpr size_t ring_rows = 16; // 16 × 28 o en RAM (64 avant : 1,3 Ko rendus au tas, 25/11)
+    constexpr size_t ring_rows = 16; // 16 × 36 o en RAM (64 avant : 1,3 Ko rendus au tas, 25/11)
 
     // Tas libre le plus bas vu à la fin d'un dessin (écran bleu « Out of heap memory » du 25/11). La part que newlib n'a
     // jamais prise (heap_bytes_remaining) ne fait que baisser : elle est déjà son plus bas, toutes tâches comprises
@@ -33,6 +34,8 @@ namespace {
     bool dumping = false;
 
     Counters at_begin;
+    theme::Reads art_at_begin;
+    bool whole = false;
     uint32_t begin_cycles = 0;
     uint32_t begin_ms = 0;
     Cause input_cause = Cause::none;
@@ -65,8 +68,14 @@ void drop_input() {
     input_cause = Cause::none;
 }
 
+void note_whole() {
+    whole = true;
+}
+
 void draw_begin() {
     at_begin = counters;
+    art_at_begin = theme::reads;
+    whole = false;
     begin_ms = ticks_ms();
     begin_cycles = cycles();
 }
@@ -85,6 +94,9 @@ void draw_end(uint32_t screen) {
         .input_10us = input_cause == Cause::none ? uint16_t(0) : sat16((ticks_us() - input_us) / 10),
         .draws = 1,
         .cause = input_cause,
+        .art_bytes = theme::reads.bytes - art_at_begin.bytes,
+        .art_reads = sat16(theme::reads.count - art_at_begin.count),
+        .whole = whole,
     };
     input_cause = Cause::none;
     if (row.bytes == 0) {
@@ -165,7 +177,7 @@ bool dump(const char *path) {
     const uint32_t kept = std::min<uint32_t>(count, ring_rows);
     bool ok = true;
     if (fresh) {
-        ok &= force_probe::csv_printf(f, "t_ms,screen,cause,input_ms,draws,span_ms,draw_us,bytes,windows,dma_wait_us\n") > 0;
+        ok &= force_probe::csv_printf(f, "t_ms,screen,cause,input_ms,draws,span_ms,draw_us,bytes,windows,dma_wait_us,art_reads,art_bytes,whole\n") > 0;
     }
     ok &= force_probe::csv_printf(f, "# OneDrop3D UI %s, at %lu ms, %lu rows, %lu lost\n", version::project_version_full,
               static_cast<unsigned long>(ticks_ms()), static_cast<unsigned long>(kept), static_cast<unsigned long>(count - kept))
@@ -180,6 +192,9 @@ bool dump(const char *path) {
                                      "dma_wait_us=USB wait; h: bytes=free heap before, dma_wait_us=after, windows=1 folder "
                                      "2 infos 4 thumbs, draws=thumbs KB\n")
         > 0;
+    // Thème (08/12 au soir) : lectures et octets de son illustration, whole=1 pour un écran entier (changement de page).
+    // Un fichier commencé avant n'a pas ces trois colonnes dans son en-tête : l'effacer pour repartir d'un en-tête juste
+    ok &= force_probe::csv_printf(f, "# art_reads, art_bytes: theme picture read from external flash; whole=1: full-screen draw (page change)\n") > 0;
     for (uint32_t i = count - kept; i < count; ++i) {
         const Row &r = rows[i % ring_rows];
         char input[12] = "";
@@ -187,10 +202,10 @@ bool dump(const char *path) {
             snprintf(input, sizeof(input), "%u.%02u", unsigned(r.input_10us / 100), unsigned(r.input_10us % 100));
         }
         static constexpr char cause_letter[] = { '-', 'k', 't', 'u', 'h' };
-        ok &= force_probe::csv_printf(f, "%lu,0x%08lx,%c,%s,%u,%u,%lu,%lu,%u,%lu\n", static_cast<unsigned long>(r.t_ms),
+        ok &= force_probe::csv_printf(f, "%lu,0x%08lx,%c,%s,%u,%u,%lu,%lu,%u,%lu,%u,%lu,%u\n", static_cast<unsigned long>(r.t_ms),
                   static_cast<unsigned long>(r.screen), cause_letter[uint8_t(r.cause)], input, unsigned(r.draws), unsigned(r.span_ms),
                   static_cast<unsigned long>(r.draw_us), static_cast<unsigned long>(r.bytes), unsigned(r.windows),
-                  static_cast<unsigned long>(r.dma_wait_us))
+                  static_cast<unsigned long>(r.dma_wait_us), unsigned(r.art_reads), static_cast<unsigned long>(r.art_bytes), unsigned(r.whole))
             > 0;
     }
     ok &= fclose(f) == 0;

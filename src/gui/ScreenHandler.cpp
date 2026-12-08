@@ -10,6 +10,7 @@
 #include <sound.hpp>
 #include <gui/od3d/perf_od3d.hpp> // OneDrop3D (lot UI-0) : mesure de chaque dessin
 #include <gui/od3d/widgets_od3d.hpp> // OneDrop3D : chrome::next_screen()
+#include <gui/od3d/theme_od3d.hpp> // OneDrop3D : tampon de l'illustration, rendu après chaque dessin
 
 static const uint32_t MENU_TIMEOUT_MS = 30000;
 
@@ -77,6 +78,7 @@ void Screens::Draw() {
     current->Draw();
     const window_t *dialog = current->GetLastDialog(); // l'éditeur, une fiche : pas l'écran dessous
     od3d::perf::draw_end(dialog ? od3d::perf::vtable_of(dialog) : reinterpret_cast<uintptr_t>(stack_iterator->creator.func));
+    od3d::theme::release(); // OneDrop3D : le tampon de l'illustration ne sert que le temps d'un dessin (compté dans le tas le plus bas)
 }
 
 screen_t *Screens::Get() const {
@@ -195,6 +197,7 @@ void Screens::Loop() {
         // This function would be creating and destroying screens under our hands
         bsod("Screen loop inside gui loop");
     }
+    od3d::theme::release(); // OneDrop3D : pris par un dessin hors de Draw() (vignette au LOOP), rendu ici
 
     /// menu timeout logic:
     /// when timeout is expired on current screen,

@@ -44,11 +44,18 @@ def mix(a, b, w):
     return (a + (((b - a) * w) >> 8)).astype(np.int32)
 
 
+def page_rows(t):
+    """Fond des pages : le dégradé de theme_od3d.cpp (une couleur par ligne), ou le fond uni (Classique)"""
+    top, bottom = t.page or (t.palette["screen"], t.palette["screen"])
+    rows = np.array([T.rgb(T.mix(top, bottom, y * 256 // (H - 1))) for y in range(H)], dtype=np.uint8)
+    return np.repeat(rows[:, None, :], W, axis=1)
+
+
 class Screen:
     def __init__(self, t, art):
         self.t, self.p = t, t.palette
         self.art = art  # H × W × 3 entiers, ou None
-        self.img = Image.new("RGB", (W, H), T.rgb(self.p["screen"]))
+        self.img = Image.fromarray(page_rows(t), "RGB")
         self.d = ImageDraw.Draw(self.img)
 
     def layer(self, kind):
@@ -79,8 +86,8 @@ class Screen:
         self.d.text(xy, s, fill=color, font=font, anchor=anchor)
 
     def header(self, title, back=False, illustrated=False):
-        ground = "canvas" if illustrated else self.p["screen"]
-        self.fill((0, 0, W, 40), ground)
+        if illustrated:
+            self.fill((0, 0, W, 40), "canvas")  # ailleurs : le haut du dégradé de la page, déjà là
         x = 8
         if back:
             self.fill((8, 7, 34, 33), self.p["tile"], 8)
@@ -93,10 +100,12 @@ class Screen:
         self.text((472, 20), "18:43", MUTED, SMALL, "rm")
         self.d.line([(0, 40), (W, 40)], fill=T.rgb(self.p["line"]))
 
-    def tabs(self, active):
-        self.fill((0, 276, W, H), "tab_bar" if self.art is not None else self.p["tab_bar"])
-        if self.art is not None:
+    def tabs(self, active, home=False):
+        # De verre sur l'accueil illustré ; ailleurs le bas du dégradé de la page ; Classique : sa couleur
+        if home and self.art is not None:
             self.fill((0, 276, W, H), "tabs")
+        elif not self.t.page:
+            self.fill((0, 276, W, H), self.p["tab_bar"])
         self.d.line([(0, 275), (W, 275)], fill=T.rgb(self.p["line"]))
         for i, lab in enumerate(("Accueil", "Imprimer", "Atelier", "Réglages")):
             cx = 60 + i * 120
@@ -141,7 +150,7 @@ def home(t, art):
         s.fill((x0 + 7, 237, x0 + 29, 259), p["tile"], 8)
         s.text((x0 + 36, 238), title, STRONG, BOLD, "lm")
         s.text((x0 + 36, 258), sub, MUTED, SMALL, "lm")
-    s.tabs(0)
+    s.tabs(0, home=True)
     return s.img
 
 
@@ -178,52 +187,128 @@ def dialog(t, art):
     return img
 
 
-def tile_box(i):
-    x = 8 + (i % 3) * 158
-    y = 46 + (i // 3) * 56
-    return (x, y, x + 148, y + 48)
+SETTINGS = [("Calibrage", "À jour"), ("Impression", "Fonctions"), ("Filament", "Préréglages"), ("MMU", "Activé"),
+            ("Matériel", "Tête, buse"), ("Chambre", "Air, lumière"), ("Écran", ""), ("Son", "Silencieux"), ("Réseau", "Ethernet"),
+            ("Langue", "Français"), ("Système", "Diagnostic"), ("Info", "9.1.0")]
 
 
-def categories(t, art):
+def settings_blocks(t, art):
+    """Réglages en blocs (screen_settings_od3d.cpp) : 3 × 4 cartes, tuile d'icône, titre, valeur"""
     s = Screen(t, art)
     p = s.p
-    s.header("Thème", back=True)
-    for i, (ident, msgid, icon) in enumerate(T.CATEGORIES):
-        x0, y0, x1, y1 = tile_box(i)
-        s.fill((x0, y0, x1, y1), p["surface"], 12)
-        s.fill((x0 + 7, y0 + 13, x0 + 29, y0 + 35), p["tile"], 8)
-        s.text((x0 + 36, y0 + 15), CATS_FR[ident], STRONG, BOLD if len(CATS_FR[ident]) <= 10 else SMALL, "lm")
-        n = sum(1 for th in T.THEMES if th.category == ident)
-        cur = t.category == ident
-        s.text((x0 + 36, y0 + 34), name_fr(t) if cur else ("1 thème" if n == 1 else f"{n} thèmes"), T.rgb(p["accent"]) if cur else MUTED, SMALL, "lm")
+    s.header("Réglages", back=True)
+    for i, (title, sub) in enumerate(SETTINGS):
+        x0, y0 = 8 + (i % 3) * 157, 46 + (i // 3) * 57
+        s.fill((x0, y0, x0 + 150, y0 + 51), p["surface"], 12)
+        s.fill((x0 + 7, y0 + 14, x0 + 29, y0 + 36), p["tile"], 8)
+        s.text((x0 + 36, y0 + 17), title, STRONG, BOLD, "lm")
+        s.text((x0 + 36, y0 + 36), sub or name_fr(t), MUTED, SMALL, "lm")
     s.tabs(3)
     return s.img
 
 
-def theme_tiles(t, arts, cat):
-    s = Screen(t, arts.get(t.ident))
+# Grille des tuiles (screen_themes_od3d.cpp, cell et grid_for)
+AREA_W, AREA_TOP, AREA_BOTTOM, GAP = 464, 46, 272, 8
+
+
+def grid_for(n):
+    return (1, 2) if n <= 2 else (2, 2) if n <= 4 else (3, 2) if n <= 6 else (3, 3) if n <= 9 else (3, 4)
+
+
+def cell(i, n, grid):
+    cols, rows = grid
+    w = (AREA_W - (cols - 1) * GAP) // cols
+    h = (AREA_BOTTOM + 1 - AREA_TOP - (rows - 1) * GAP) // rows
+    x, y = 8 + (i % cols) * (w + GAP), AREA_TOP + (i // cols) * (h + GAP)
+    if i + 1 == n and i % cols == 0:
+        w = AREA_W
+    return x, y, x + w, y + h
+
+
+def preview(s, box, th, tiles):
+    """Vignette (tiles.art) recadrée au milieu, ou les couleurs du thème sans illustration"""
+    x0, y0, x1, y1 = box
+    w, h = x1 - x0, y1 - y0
+    tile = tiles.get(th.ident)
+    if tile is not None:
+        dx, dy = max(0, (T.TILE_W - w) // 2), max(0, (T.TILE_H - h) // 2)
+        s.img.paste(Image.fromarray(tile[dy:dy + h, dx:dx + w], "RGB"), (x0, y0))
+    else:
+        q = th.palette
+        s.img.paste(Image.new("RGB", (w, h), T.rgb(q["screen"])), (x0, y0))
+        s.img.paste(Image.new("RGB", (w - 12, h - 14), T.rgb(q["surface"])), (x0 + 6, y0 + 7))
+        s.img.paste(Image.new("RGB", (w // 2 - 6, 5), T.rgb(q["accent"])), (x0 + 6, y1 - 12))
+
+
+def check(s, box):
+    x1, y0 = box[2], box[1]
+    k = max(0, min(4, (box[3] - box[1] - 22) // 2))
+    s.fill((x1 - 22 - k, y0 + k, x1 - k, y0 + k + 22), s.p["accent"], 8)
+    s.text((x1 - 11 - k, y0 + k + 11), "✓", T.rgb(s.p["on_accent"]), BOLD, "mm")
+
+
+def categories(t, tiles):
+    s = Screen(t, None)
+    p = s.p
+    s.header("Thème", back=True)
+    n = len(T.CATEGORIES)
+    for i, (ident, msgid, icon) in enumerate(T.CATEGORIES):
+        x0, y0, x1, y1 = cell(i, n, (2, 3))
+        s.fill((x0, y0, x1, y1), p["surface"], 12)
+        members = [th for th in T.THEMES if th.category == ident]
+        cur = t.category == ident
+        shown = t if cur else members[0]
+        if x1 - x0 > 2 * T.TILE_W:  # seule sur sa rangée : aperçu à gauche, texte à droite
+            preview(s, (x0 + 4, y0 + 4, x0 + 4 + T.TILE_W, y1 - 4), shown, tiles)
+            lx, ty = x0 + 4 + T.TILE_W + 10, y0 + (y1 - y0 - 35) // 2
+        else:
+            ph = (y1 - y0) - 4 - 3 - 19 - 16 - 2
+            preview(s, (x0 + 4, y0 + 4, x1 - 4, y0 + 4 + ph), shown, tiles)
+            lx, ty = x0 + 6, y0 + 4 + ph + 3
+        s.fill((lx, ty + 2, lx + 16, ty + 18), p["tile"], 4)
+        s.text((lx + 22, ty + 10), CATS_FR[ident], STRONG, BOLD, "lm")
+        sub = name_fr(t) if cur else ("1 thème" if len(members) == 1 else f"{len(members)} thèmes")
+        s.text((lx + 22, ty + 27), sub, T.rgb(p["accent"]) if cur else MUTED, SMALL, "lm")
+    s.tabs(3)
+    return s.img
+
+
+def theme_tiles(t, tiles, cat):
+    """Les thèmes d'une catégorie, t étant le thème actuel"""
+    s = Screen(t, None)
     p = s.p
     s.header(CATS_FR[cat], back=True)
     members = [th for th in T.THEMES if th.category == cat]
-    for i, th in enumerate(members[:12]):
-        x0, y0, x1, y1 = tile_box(i)
-        s.fill((x0, y0, x1, y1), p["surface"], 12)
-        a = arts.get(th.ident)
-        if a is not None:
-            wx, wy, ww, wh = T.WIN  # bandeau de la scène sur le sujet, comme screen_themes_od3d.cpp
-            band = a[wy + th.band:wy + th.band + 33, wx:wx + ww].astype(np.uint8)
-            prev = Image.fromarray(band, "RGB").resize((140, 24), Image.NEAREST)
-            s.img.paste(prev, (x0 + 4, y0 + 4))
-        else:
-            s.fill((x0 + 4, y0 + 4, x0 + 144, y0 + 28), th.palette["screen"])
-            s.fill((x0 + 30, y0 + 8, x0 + 118, y0 + 24), th.palette["surface"])
-            s.fill((x0 + 30, y0 + 20, x0 + 70, y0 + 24), th.palette["accent"])
+    n = len(members)
+    for i, th in enumerate(members):
+        x0, y0, x1, y1 = cell(i, n, grid_for(n))
+        now = th.ident == t.ident
+        s.fill((x0, y0, x1, y1), p["accent"] if now else p["surface"], 12)
+        if now:
+            s.fill((x0 + 2, y0 + 2, x1 - 2, y1 - 2), p["surface"], 10)
         name = name_fr(th)
-        if len(name) > 15:
+        col = T.rgb(p["accent"]) if now else STRONG
+        acc = T.rgb(th.palette["accent"])
+        if x1 - x0 > 2 * T.TILE_W:
+            ih = min(T.TILE_H, y1 - y0 - 8)
+            box = (x0 + 4, y0 + max(4, (y1 - y0 - T.TILE_H) // 2), x0 + 4 + T.TILE_W, 0)
+            box = (box[0], box[1], box[2], box[1] + ih)
+            preview(s, box, th, tiles)
+            if now:
+                check(s, box)
+            tx, ty = box[2] + 14, y0 + (y1 - y0 - 29) // 2
+            s.text((tx, ty + 9), name, col, BOLD, "lm")
+            s.fill((tx, ty + 25, tx + 64, ty + 29), th.palette["accent"], 2)
+            continue
+        box = (x0 + 4, y0 + 4, x1 - 4, y1 - 4 - 3 - 2 - 16 - 2 + 0)
+        preview(s, box, th, tiles)
+        if now:
+            check(s, box)
+        s.img.paste(Image.new("RGB", (box[2] - box[0], 3), acc), (box[0], box[3]))
+        if len(name) * 9 > box[2] - box[0]:
             first, rest = name.split(" ", 1)
             name = first[0] + ". " + rest
-        col = T.rgb(p["accent"]) if th.ident == t.ident else STRONG
-        s.text(((x0 + x1) // 2, y0 + 38), name, col, SMALL, "mm")
+        s.text(((x0 + x1) // 2, box[3] + 3 + 2 + 8), name, col, SMALL, "mm")
     s.tabs(3)
     return s.img
 
@@ -231,30 +316,33 @@ def theme_tiles(t, arts, cat):
 def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    arts = {}
+    arts, tiles = {}, {}
     for t in T.THEMES:
         if t.art:
             idx, pal, rendered = T.render(t)
             arts[t.ident] = rendered.astype(np.int32)
+            tidx, tpal = T.tile_of(np, Image, rendered, t)
+            tiles[t.ident] = np.array(tpal, dtype=np.uint8).reshape(-1, 3)[tidx]
     cards = []
     for t in T.THEMES:
         a = arts.get(t.ident)
-        for kind, fn in (("accueil", home), ("liste", settings_list), ("dialogue", dialog)):
+        for kind, fn in (("accueil", home), ("liste", settings_list), ("reglages", settings_blocks), ("dialogue", dialog)):
             fn(t, a).save(out / f"{t.ident}_{kind}.png")
         if a is not None:
             Image.fromarray(a.astype(np.uint8), "RGB").save(out / f"{t.ident}_illustration.png")
+        theme_tiles(t, tiles, t.category).save(out / f"{t.ident}_choix.png")
         cards.append(t)
-    categories(T.THEMES[1], arts.get("legend")).save(out / "choix_categories.png")
+    categories(T.THEMES[3], tiles).save(out / "choix_categories.png")
     for cat, *_ in T.CATEGORIES:
         first = next(th for th in T.THEMES if th.category == cat)
-        theme_tiles(first, arts, cat).save(out / f"choix_{cat}.png")
+        theme_tiles(first, tiles, cat).save(out / f"choix_{cat}.png")
     # Page HTML
     sec = []
     for cat, msgid, _ in T.CATEGORIES:
         sec.append(f'<h2>{CATS_FR[cat]}</h2><img class="choix" src="themes/choix_{cat}.png" alt="Choix : {CATS_FR[cat]}">')
         for t in [th for th in T.THEMES if th.category == cat]:
             imgs = "".join(f'<figure><img src="themes/{t.ident}_{k}.png" alt="{name_fr(t)} : {k}"><figcaption>{k}</figcaption></figure>'
-                           for k in ("accueil", "liste", "dialogue") + (("illustration",) if t.ident in arts else ()))
+                           for k in ("accueil", "liste", "reglages", "choix", "dialogue") + (("illustration",) if t.ident in arts else ()))
             sec.append(f'<section><h3>{name_fr(t)}</h3><div class="rang">{imgs}</div></section>')
     html = f"""<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>Thèmes de l'interface — OneDrop3D</title>
@@ -267,11 +355,13 @@ img {{ width:480px; height:320px; image-rendering:pixelated; border-radius:6px; 
 img.choix {{ margin-bottom:6px; }}
 </style></head><body>
 <h1>Thèmes de l'interface</h1>
-<p>Réglages › Interface › Thème : d'abord les catégories, puis les thèmes en tuiles. Chaque thème : l'accueil (fond
-illustré, cartes de verre, case d'aperçu qui montre la scène quand le fichier n'a pas de vignette), une liste de réglages
-(unie), un dialogue, et l'illustration entière telle qu'elle est enregistrée dans l'imprimante (16 couleurs).
-Illustrations, couleurs et mélanges : ceux du firmware ; seuls les textes sont dessinés ici avec une police du Mac.
-Les zones sous les textes sont assombries jusqu'au contraste de 4,5:1 (vérifié à la compilation).</p>
+<p>Réglages › Écran › Thème : d'abord les catégories (2 colonnes), puis les thèmes en tuiles qui remplissent la page,
+avec la vignette de leur scène et un trait de leur accent ; le thème actuel a un contour et une coche de l'accent.
+Chaque thème : l'accueil (fond illustré, cartes de verre, case d'aperçu qui montre la scène quand le fichier n'a pas de
+vignette), une liste et les Réglages en blocs (fond des pages : un dégradé vertical léger, cartes nettement plus claires),
+sa page de choix, un dialogue, et l'illustration entière telle qu'elle est enregistrée dans l'imprimante (256 couleurs,
+sans tramage). Illustrations, couleurs, dégradés et mélanges : ceux du firmware ; seuls les textes sont dessinés ici avec
+une police du Mac. Les zones sous les textes sont assombries jusqu'au contraste de 4,5:1 (vérifié à la compilation).</p>
 <h2>Catégories</h2><img class="choix" src="themes/choix_categories.png" alt="Catégories">
 {''.join(sec)}
 </body></html>

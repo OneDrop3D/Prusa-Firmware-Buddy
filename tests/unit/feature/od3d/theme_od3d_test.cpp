@@ -41,7 +41,8 @@ Color mix256(Color a, Color b, int w) {
     return Color::from_rgb(lerp(a.r, b.r), lerp(a.g, b.g), lerp(a.b, b.b));
 }
 
-/// Illustration d'essai : 16 couleurs bien distinctes, indice (x + 3y) & 15
+/// Illustration d'essai : 16 couleurs bien distinctes ; à gauche un indice par pixel (codé tel quel), à droite par
+/// plages de 4 pixels (codé en répétitions)
 std::array<Color, 16> test_palette() {
     std::array<Color, 16> p;
     for (int i = 0; i < 16; ++i) {
@@ -51,26 +52,63 @@ std::array<Color, 16> test_palette() {
 }
 
 int test_index(int x, int y) {
-    return (x + 3 * y) & 15;
+    return ((x < 240 ? x : x >> 2) + 3 * y) & 15;
 }
 
-/// Écrit <dir>/<name>.art au format de utils/od3d/themes_od3d.py
+/// Codage par plages, comme packbits() de utils/od3d/themes_od3d.py
+std::vector<uint8_t> pack(const std::vector<uint8_t> &row) {
+    std::vector<uint8_t> out, lit;
+    const auto flush = [&] {
+        for (size_t i = 0; i < lit.size(); i += 128) {
+            const size_t n = std::min<size_t>(128, lit.size() - i);
+            out.push_back(uint8_t(n - 1));
+            out.insert(out.end(), lit.begin() + i, lit.begin() + i + n);
+        }
+        lit.clear();
+    };
+    for (size_t i = 0; i < row.size();) {
+        size_t j = i;
+        while (j < row.size() && row[j] == row[i] && j - i < 128) {
+            ++j;
+        }
+        if (j - i >= 2) {
+            flush();
+            out.push_back(uint8_t(0x80 | (j - i - 1)));
+            out.push_back(row[i]);
+            i = j;
+        } else {
+            lit.push_back(row[i++]);
+        }
+    }
+    flush();
+    return out;
+}
+
+/// Écrit <dir>/<name>.art au format 2 de utils/od3d/themes_od3d.py
 void write_test_art(const std::string &dir, const char *name) {
     std::filesystem::create_directories(dir);
     FILE *f = fopen((dir + "/" + name + ".art").c_str(), "wb");
     REQUIRE(f);
-    const uint8_t head[12] = { 'O', 'D', '3', 'A', 1, 4, uint8_t(style::screen_w & 255), uint8_t(style::screen_w >> 8), uint8_t(style::screen_h & 255), uint8_t(style::screen_h >> 8), 0, 0 };
+    const uint8_t head[12] = { 'O', 'D', '3', 'A', 2, 8, uint8_t(style::screen_w & 255), uint8_t(style::screen_w >> 8), uint8_t(style::screen_h & 255), uint8_t(style::screen_h >> 8), 16, 0 };
     fwrite(head, 1, sizeof head, f);
     for (const Color c : test_palette()) {
         const uint8_t rgb[3] = { c.r, c.g, c.b };
         fwrite(rgb, 1, 3, f);
     }
+    std::vector<uint8_t> data;
+    std::vector<uint32_t> offsets;
     for (int y = 0; y < style::screen_h; ++y) {
-        for (int x = 0; x < style::screen_w; x += 2) {
-            const uint8_t b = uint8_t(test_index(x, y) << 4 | test_index(x + 1, y));
-            fwrite(&b, 1, 1, f);
+        std::vector<uint8_t> row;
+        for (int x = 0; x < style::screen_w; ++x) {
+            row.push_back(uint8_t(test_index(x, y)));
         }
+        offsets.push_back(uint32_t(data.size()));
+        const auto packed = pack(row);
+        data.insert(data.end(), packed.begin(), packed.end());
     }
+    offsets.push_back(uint32_t(data.size()));
+    fwrite(offsets.data(), 4, offsets.size(), f); // petit-boutiste, comme l'imprimante
+    fwrite(data.data(), 1, data.size(), f);
     fclose(f);
 }
 
@@ -97,6 +135,8 @@ TEST_CASE("od3d theme: table, catégories, Classique = la maquette G", "[od3d][t
     CHECK(classic.palette.accent == COLOR_ORANGE);
     CHECK(classic.palette.canvas == classic.palette.screen); // pas d'illustration : rien ne change
     CHECK(classic.palette.glass == classic.palette.surface);
+    CHECK(classic.page_top == classic.palette.screen); // fond uni : Classique ne change pas
+    CHECK(classic.page_bottom == classic.palette.screen);
     CHECK(theme::from_stored(250) == theme::Id::classic);
     CHECK(theme::get(theme::Id::count).art != nullptr); // hors bornes : le dernier, pas un débordement
 
@@ -127,13 +167,23 @@ TEST_CASE("od3d theme: lisible, couleurs clés uniques", "[od3d][theme]") {
         if (!t.art) {
             continue;
         }
-        // Les trois clés diffèrent entre elles et de toute autre couleur de la palette ou de texte : rien d'autre ne
-        // sera remplacé par l'illustration
-        const uint32_t keys[] = { p.canvas.raw & 0xFCFCFC, p.glass.raw & 0xFCFCFC, p.tab_bar.raw & 0xFCFCFC };
-        CHECK(keys[0] != keys[1]);
-        CHECK(keys[0] != keys[2]);
-        CHECK(keys[1] != keys[2]);
-        for (const Color c : { p.screen, p.surface, p.secondary, p.tile, p.line, p.thumb_back, p.accent, p.on_accent, p.accent_focus, p.choice, p.grid, p.crosshair, p.veil,
+        // Fond des pages (retour du 08/12 au soir) : un dégradé, le texte estompé et l'accent lisibles partout, des
+        // cartes nettement plus claires que le haut de la page (le plus clair)
+        CHECK(t.page_top != t.page_bottom);
+        CHECK(contrast(text_muted, t.page_top) >= 4.5);
+        CHECK(contrast(text_muted, t.page_bottom) >= 4.5);
+        CHECK(contrast(p.accent, t.page_top) >= 4.5);
+        CHECK(luminance(p.surface) >= 2 * luminance(t.page_top));
+        CHECK(luminance(t.page_top) > luminance(t.page_bottom));
+        // Les quatre clés diffèrent entre elles et de toute autre couleur de la palette ou de texte : rien d'autre ne
+        // sera remplacé par l'illustration ou le dégradé
+        const uint32_t keys[] = { p.canvas.raw & 0xFCFCFC, p.glass.raw & 0xFCFCFC, p.tab_bar.raw & 0xFCFCFC, p.screen.raw & 0xFCFCFC };
+        for (size_t a = 0; a < std::size(keys); ++a) {
+            for (size_t b = a + 1; b < std::size(keys); ++b) {
+                CHECK(keys[a] != keys[b]);
+            }
+        }
+        for (const Color c : { p.surface, p.secondary, p.tile, p.line, p.thumb_back, p.accent, p.on_accent, p.accent_focus, p.choice, p.grid, p.crosshair, p.veil,
                  style::text, style::text_strong, style::text_muted, style::text_soft, style::text_faint, style::warning, style::danger }) {
             for (const uint32_t k : keys) {
                 CHECK((c.raw & 0xFCFCFC) != k);
@@ -152,8 +202,48 @@ TEST_CASE("od3d theme: illustration absente ou abîmée, couleurs unies", "[od3d
     CHECK_FALSE(theme::active());
     CHECK_FALSE(theme::is_key(style::canvas));
     CHECK(theme::under(style::canvas, 10, 10) == style::canvas);
+    // Le dégradé des pages ne lit aucun fichier : il est là même sans illustration
+    CHECK(theme::is_key(style::screen));
+    CHECK(theme::under(style::screen, 10, 0) == theme::get(theme::Id::ferrari).page_top);
+
+    // Ancien format (16 couleurs, version 1) : refusé, montré uni, sans lecture hors du fichier
+    std::filesystem::create_directories(dir);
+    FILE *f = fopen((dir + "/ferrari.art").c_str(), "wb");
+    REQUIRE(f);
+    const uint8_t old_head[12] = { 'O', 'D', '3', 'A', 1, 4, 0xE0, 1, 0x40, 1, 0, 0 };
+    fwrite(old_head, 1, sizeof old_head, f);
+    fclose(f);
+    theme::apply(theme::Id::ferrari);
+    CHECK_FALSE(theme::active());
+    CHECK(theme::under(style::canvas, 10, 10) == style::canvas);
     theme::apply(theme::Id::classic);
+    CHECK_FALSE(theme::is_key(style::screen)); // Classique : fond uni
     theme::art_dir = "/system/res/od3d/themes";
+}
+
+TEST_CASE("od3d theme: lignes codées par plages", "[od3d][theme]") {
+    std::vector<uint8_t> row;
+    for (int x = 0; x < style::screen_w; ++x) {
+        row.push_back(uint8_t(test_index(x, 7)));
+    }
+    const auto packed = pack(row);
+    CHECK(packed.size() < row.size()); // la moitié droite en plages
+    std::array<uint8_t, style::screen_w> out;
+    CHECK(theme::unpack_row(packed.data(), packed.size(), out.data(), out.size()) == packed.size());
+    CHECK(std::equal(out.begin(), out.end(), row.begin()));
+    // Coupée : le reste à l'indice 0, rien d'écrit au-delà de la ligne
+    std::array<uint8_t, style::screen_w + 4> guard;
+    guard.fill(0xAB);
+    theme::unpack_row(packed.data(), packed.size() / 2, guard.data(), style::screen_w);
+    CHECK(guard[style::screen_w - 1] == 0);
+    CHECK(guard[style::screen_w] == 0xAB);
+    // Trop longue (plage de 128 en fin de ligne) : coupée à la largeur
+    const uint8_t runs[] = { 0xFF, 5, 0xFF, 5, 0xFF, 5, 0xFF, 6 };
+    guard.fill(0xAB);
+    theme::unpack_row(runs, sizeof runs, guard.data(), style::screen_w);
+    CHECK(guard[3 * 128] == 6);
+    CHECK(guard[style::screen_w - 1] == 6);
+    CHECK(guard[style::screen_w] == 0xAB);
 }
 
 TEST_CASE("od3d theme: sous une couleur clé, le vrai pixel de l'illustration", "[od3d][theme]") {
@@ -249,4 +339,145 @@ TEST_CASE("od3d theme: coin arrondi et lettre détourés contre l'illustration (
         CHECK((got.raw & 0xFCFCFC) == (want.raw & 0xFCFCFC));
     }
     theme::forget_glyphs();
+}
+
+TEST_CASE("od3d theme: une page entière en quelques lectures, sans relire une ligne", "[od3d][theme]") {
+    ArtFixture art;
+    const auto pal = test_palette();
+    theme::release();
+    const theme::Reads before = theme::reads;
+    // Comme un écran peint de haut en bas, élément par élément : chaque bande revient un peu en arrière
+    std::vector<uint8_t> buf(3 * style::screen_w * 4);
+    int wrong = 0;
+    for (int top = 0; top < style::screen_h; top += 40) {
+        for (int x0 : { 0, 160, 320 }) {
+            for (int y = top; y < std::min(top + 56, int(style::screen_h)); y += 4) {
+                const Rect16 band(x0, y, 160, std::min(4, style::screen_h - y));
+                theme::fill(buf.data(), band, style::canvas);
+                for (int i = 0; i < band.Width() * band.Height(); ++i) {
+                    const Color c = pal[test_index(x0 + i % band.Width(), y + i / band.Width())];
+                    wrong += !(buf[3 * i] == c.b && buf[3 * i + 1] == c.g && buf[3 * i + 2] == c.r);
+                }
+            }
+        }
+    }
+    CHECK(wrong == 0);
+    const uint32_t reads = theme::reads.count - before.count;
+    // Avant : une lecture par ligne et par élément (plus de 1 000 ici) ; maintenant les couleurs, la table, puis une
+    // fenêtre lue d'un bloc de temps en temps
+    INFO(reads);
+    CHECK(reads <= 100); // ~70 ici : petites lectures après chaque saut (coins), grandes en continuant
+    INFO(theme::reads.bytes - before.bytes);
+    CHECK(theme::reads.bytes - before.bytes < 3 * 160 * 1024); // le fichier fait ~120 Ko : lu moins de 4 fois
+    theme::release();
+    CHECK(theme::under(style::canvas, 479, 319) == pal[test_index(479, 319)]); // relu après release()
+}
+
+TEST_CASE("od3d theme: sans place au tas, l'illustration est unie le temps du dessin", "[od3d][theme]") {
+    ArtFixture art;
+    const auto pal = test_palette();
+    theme::release();
+    theme::test_heap_free = 1024; // la réserve du TLS de Prusa Connect n'est jamais entamée
+    CHECK(theme::under(style::canvas, 10, 10) == style::canvas);
+    CHECK(theme::under(style::glass, 10, 10) == style::glass);
+    CHECK(theme::under(style::screen, 10, 0) == theme::get(theme::Id::legend).page_top); // le dégradé, lui, ne lit rien
+    theme::test_heap_free = SIZE_MAX / 2;
+    CHECK(theme::under(style::canvas, 10, 10) == style::canvas); // jusqu'à la fin du dessin
+    theme::release();
+    CHECK(theme::under(style::canvas, 10, 10) == pal[test_index(10, 10)]);
+    // Juste assez pour la plus petite fenêtre
+    theme::release();
+    theme::test_heap_free = 32 * 1024 + 8 * 1024;
+    CHECK(theme::under(style::canvas, 300, 200) == pal[test_index(300, 200)]);
+    CHECK(theme::under(style::canvas, 3, 2) == pal[test_index(3, 2)]);
+    theme::test_heap_free = SIZE_MAX / 2;
+    theme::release();
+}
+
+TEST_CASE("od3d theme: dégradé des pages, une couleur par ligne", "[od3d][theme]") {
+    ArtFixture art;
+    const theme::Theme &t = theme::get(theme::Id::legend);
+    CHECK(theme::is_key(style::screen));
+    CHECK(theme::under(style::screen, 0, 0) == t.page_top);
+    CHECK(theme::under(style::screen, 479, 319) == t.page_bottom);
+    CHECK(theme::under(style::screen, 17, 150) == theme::under(style::screen, 400, 150));
+    std::vector<uint8_t> buf(3 * 8 * 2);
+    theme::fill(buf.data(), Rect16(100, 300, 8, 2), style::screen);
+    const Color row0 = theme::under(style::screen, 0, 300), row1 = theme::under(style::screen, 0, 301);
+    CHECK((buf[0] == row0.b && buf[1] == row0.g && buf[2] == row0.r));
+    CHECK((buf[3 * 8] == row1.b && buf[3 * 8 + 1] == row1.g && buf[3 * 8 + 2] == row1.r));
+    // Un texte posé sur la page : son anticrénelage se refait contre la vraie ligne
+    uint32_t natives[16];
+    for (int l = 0; l < 16; ++l) {
+        natives[l] = (style::screen.raw & 0xFCFCFC) + uint32_t(l); // niveaux distincts, faciles à reconnaître
+    }
+    natives[0] = style::screen.raw & 0xFCFCFC;
+    theme::note_glyphs(style::screen, COLOR_WHITE, natives);
+    std::array<uint8_t, 3> px { uint8_t(natives[0]), uint8_t(natives[0] >> 8), uint8_t(natives[0] >> 16) };
+    theme::patch(px.data(), Rect16(5, 10, 1, 1));
+    const Color want = theme::under(style::screen, 5, 10);
+    CHECK((px[0] == want.b && px[1] == want.g && px[2] == want.r));
+    theme::forget_glyphs();
+}
+
+namespace {
+/// Une image au format 2 (en-tête, palette de test, table, lignes) de w × h, indice test_index
+std::vector<uint8_t> image_block(int w, int h) {
+    std::vector<uint8_t> out = { 'O', 'D', '3', 'A', 2, 8, uint8_t(w & 255), uint8_t(w >> 8), uint8_t(h & 255), uint8_t(h >> 8), 16, 0 };
+    for (const Color c : test_palette()) {
+        out.insert(out.end(), { c.r, c.g, c.b });
+    }
+    std::vector<uint8_t> data;
+    std::vector<uint32_t> offsets;
+    for (int y = 0; y < h; ++y) {
+        std::vector<uint8_t> row;
+        for (int x = 0; x < w; ++x) {
+            row.push_back(uint8_t(test_index(x, y)));
+        }
+        offsets.push_back(uint32_t(data.size()));
+        const auto packed = pack(row);
+        data.insert(data.end(), packed.begin(), packed.end());
+    }
+    offsets.push_back(uint32_t(data.size()));
+    const auto *o = reinterpret_cast<const uint8_t *>(offsets.data());
+    out.insert(out.end(), o, o + 4 * offsets.size());
+    out.insert(out.end(), data.begin(), data.end());
+    return out;
+}
+} // namespace
+
+TEST_CASE("od3d theme: vignettes du choix du thème, un seul fichier", "[od3d][theme]") {
+    ArtFixture art;
+    // tiles.art : en-tête, positions, une vignette pour Légende seulement (Classique et les autres : vides)
+    const auto block = image_block(theme::tile_w, theme::tile_h);
+    constexpr size_t n = size_t(theme::Id::count);
+    std::vector<uint32_t> at(n + 1);
+    const uint32_t first = 10 + 4 * uint32_t(n + 1);
+    for (size_t i = 0; i <= n; ++i) {
+        at[i] = first + (i > size_t(theme::Id::legend) ? uint32_t(block.size()) : 0);
+    }
+    FILE *f = fopen((art.dir + "/tiles.art").c_str(), "wb");
+    REQUIRE(f);
+    const uint8_t head[10] = { 'O', 'D', '3', 'V', 1, uint8_t(n), uint8_t(theme::tile_w & 255), uint8_t(theme::tile_w >> 8), uint8_t(theme::tile_h), 0 };
+    fwrite(head, 1, sizeof head, f);
+    fwrite(at.data(), 4, at.size(), f);
+    fwrite(block.data(), 1, block.size(), f);
+    fclose(f);
+
+    const auto pal = test_palette();
+    {
+        theme::Tile tile(theme::Id::legend);
+        REQUIRE(tile.ok());
+        CHECK(tile.at(0, 0) == pal[test_index(0, 0)]);
+        CHECK(tile.at(219, 5) == pal[test_index(219, 5)]);
+        CHECK(tile.at(3, 93) == pal[test_index(3, 93)]);
+    }
+    CHECK_FALSE(theme::Tile(theme::Id::classic).ok()); // pas de vignette : les couleurs du thème
+    CHECK_FALSE(theme::Tile(theme::Id::ferrari).ok());
+    theme::test_heap_free = 1024;
+    CHECK_FALSE(theme::Tile(theme::Id::legend).ok()); // pas de place : rien n'est pris au tas
+    theme::test_heap_free = SIZE_MAX / 2;
+    theme::release(); // referme le fichier
+    CHECK(theme::Tile(theme::Id::legend).ok());
+    theme::release();
 }

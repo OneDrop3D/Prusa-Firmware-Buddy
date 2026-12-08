@@ -14,7 +14,7 @@ Ces couleurs changent avec le thème. On les lit au moment du dessin, par les r�
 
 | Jeton | Rôle |
 |---|---|
-| `screen` | fond uni des écrans (listes, dialogues, réglages, Atelier, Fichiers) |
+| **`screen`** | fond des pages (listes, dialogues, réglages, Atelier, Fichiers). **Clé** dans un thème illustré : un dégradé vertical (§ 2.1) ; uni en Classique |
 | `surface` | cartes, boutons, pastille des températures |
 | `secondary`, `tile`, `line` | bouton secondaire, tuile d'icône, traits de séparation |
 | `thumb_back` | fond des vignettes |
@@ -23,23 +23,23 @@ Ces couleurs changent avec le thème. On les lit au moment du dessin, par les r�
 | `veil` | voile derrière nos fenêtres |
 | **`canvas`** | **clé** : le fond illustré de l'accueil |
 | **`glass`** | **clé** : une carte de verre posée sur le fond illustré |
-| **`tab_bar`** | **clé** : la barre d'onglets, de verre elle aussi |
+| **`tab_bar`** | **clé** : la barre d'onglets de l'accueil, de verre elle aussi |
 
 Les couleurs constantes gardent leur sens dans tous les thèmes : textes (`text_strong`, `text`, `text_soft`, `text_muted`, `text_faint`), `warning`, `danger`, le vert de réussite et les couleurs des courbes.
 
 ### 1.2 Couleurs clés
 
-`canvas`, `glass` et `tab_bar` ne sont jamais montrées telles quelles quand le thème a une illustration. Le pilote de l'écran (`ili9488.cpp`) les remplace par l'illustration (`canvas`), ou par l'illustration mélangée à la couleur des cartes (`glass`, `tab_bar`). Le calcul vient de `theme_od3d.cpp`.
+`canvas`, `glass` et `tab_bar` ne sont jamais montrées telles quelles quand le thème a une illustration. Le pilote de l'écran (`ili9488.cpp`) les remplace par l'illustration (`canvas`), ou par l'illustration mélangée à la couleur des cartes (`glass`, `tab_bar`). `screen` est remplacée par le dégradé de la page, calculé ligne par ligne. Le calcul vient de `theme_od3d.cpp`.
 
-Chaque clé diffère de sa couleur de base d'un pas de bleu, invisible à l'œil. Un test (`theme_od3d_test.cpp`) vérifie que les trois clés sont uniques : aucune autre couleur de la palette ni aucun texte ne peut être remplacé par erreur.
+`canvas` et `glass` diffèrent de `screen` et `surface` d'un pas de bleu, invisible à l'œil. Un test (`theme_od3d_test.cpp`) et `themes_od3d.py` vérifient que les quatre clés sont uniques : aucune autre couleur de la palette ni aucun texte ne peut être remplacé par erreur.
 
-En Classique, `canvas` vaut `screen` et `glass` vaut `surface` : il n'y a pas d'illustration et rien n'est remplacé.
+En Classique, `canvas` vaut `screen`, `glass` vaut `surface` et le dégradé est uni : il n'y a pas d'illustration et rien n'est remplacé.
 
 ### 1.3 Règles
 
 1. **Une couleur de palette ne se copie jamais dans un `static` ni dans une globale.** Elle garderait le thème d'avant. La CI refuse `static`/`inline` `Color x = style::…`. Dans une fenêtre, une copie dans un membre est permise, parce qu'un changement de thème reconstruit l'écran (§ 4).
 2. **Tout mélange contre un fond passe par `theme::under(fond, x, y)`.** Cela vaut pour les coins arrondis, le bord d'une bobine, le coin d'une vignette et l'alpha d'une icône, avec les coordonnées **absolues** à l'écran. `under()` renvoie le vrai pixel montré là : l'illustration sous une clé, sinon la couleur elle-même. Mélanger contre la couleur clé donnait le liseré d'1 px du 08/12.
-3. **Un dessin calculé pixel par pixel (`draw_pixels`, `draw_computed`) renvoie des couleurs finales.** Il ne renvoie jamais une couleur clé : le pilote ne le repasse pas. Exemple : `draw_card_around_thumb` (accueil) renvoie `under(style::glass, x, y)`.
+3. **Un dessin calculé pixel par pixel (`draw_pixels`, `draw_computed`) renvoie des couleurs finales.** Il ne renvoie jamais une couleur clé : le pilote ne le repasse pas. Exemple : `draw_card_around_thumb` (accueil) renvoie `under(style::glass, x, y)`. Cela vaut aussi pour `style::screen` : un coin mélangé à `style::screen` sans `under()` prend la couleur du milieu du dégradé (écart de 1 à 3 pas, à peine visible ; restent dans la grille des fichiers et la fiche de bobine).
 4. Le pilote ne repasse que les tampons remplis avec une couleur clé : les lettres (`theme::note_glyphs`, appelé par `store_char_in_buffer`) et `draw_rounded_rect` (`theme::note_colors`). Ailleurs, il ne lit aucun pixel. Les lettres posées sur une clé sont refaites contre l'illustration, niveau de couverture par niveau de couverture.
 5. **Un élément se détoure sur le fond de son écran.** Une `Card` sans `back` (`COLOR_NONE`) prend le fond de l'écran (`ground(parent)`). Sans `body_color`, elle est de verre sur un fond illustré, et de la couleur des cartes ailleurs. Un écran illustré passe `style::canvas` au constructeur de `od3d::Screen` : ses éléments le voient dès leur construction.
 
@@ -49,9 +49,18 @@ En Classique, `canvas` vaut `screen` et `glass` vaut `surface` : il n'y a pas d'
   - le fond ;
   - toutes ses cartes, qui sont de verre ;
   - l'en-tête (titre, heure, pastille de verre) ;
-  - la **case d'aperçu du dernier fichier** : sans vignette, elle montre la scène telle quelle (`draw_window`, `screen_home_od3d.cpp`).
-- **Barre d'onglets** : sur tous nos écrans.
-- **Tout le reste est uni.** Listes, dialogues, Réglages, Atelier et Fichiers n'ont jamais de motif derrière une ligne de liste ou un texte (retour du 08/12 : des rayures passaient derrière les lignes).
+  - la **case d'aperçu du dernier fichier** : sans vignette, elle montre la scène telle quelle (`draw_window`, `screen_home_od3d.cpp`) ;
+  - la barre d'onglets, de verre.
+- **Nulle part ailleurs.** Listes, dialogues, Réglages, Atelier et Fichiers n'ont jamais de motif derrière une ligne de liste ou un texte (retour du 08/12 : des rayures passaient derrière les lignes). Leur barre d'onglets non plus (`bar_ground`, `widgets_od3d.cpp`).
+
+### 2.1 Fond des pages (retour du 08/12 au soir)
+
+L'écran est regardé d'en haut, de biais : les couleurs sombres et saturées y virent au bleu délavé, et les cartes se détachaient mal des grands aplats.
+
+- **Le fond d'une page** (en-tête et barre d'onglets compris) est un **dégradé vertical léger**, du haut (`page_top`, le plus clair) au bas (`page_bottom`) : une couleur par ligne, calculée (`theme::under(style::screen, x, y)`), **sans lecture de fichier**. Rien d'autre : pas de texture, pas de motif. Le texte posé dessus est refait contre la vraie ligne (`patch`).
+- **Les palettes des thèmes illustrés** viennent de `calm()` (`themes_od3d.py`) : des gris à peine teintés de la couleur du thème (`PAGE` : niveaux du haut, du milieu, du bas, des cartes ; teinte réduite pour les écuries), et l'accent éclairci juste assez pour 4,6:1 sur les cartes.
+- **Contrôles** (script et test) : texte estompé ≥ 4,5:1 en haut et en bas du dégradé, accent ≥ 4,5:1 en haut, luminance des cartes ≥ 2 × celle du haut de la page.
+- Classique ne change pas : fond uni, `page_top = page_bottom = screen`.
 
 ## 3. Géométrie (`style_od3d.hpp`)
 
@@ -66,7 +75,8 @@ En Classique, `canvas` vaut `screen` et `glass` vaut `surface` : il n'y a pas d'
 | Marge de focus | 2 px autour du corps de chaque élément actif (`style::with_ring`) ; la molette éclaircit le corps (`style::focused`), sans anneau blanc |
 | Cibles tactiles | au moins 44 px pour le retour et les onglets |
 | Tuile « Fichiers » de l'accueil | 128 × 48 : tuile d'icône de 22 px, titre en gras, sous-titre en petit |
-| Tuiles des choix (thèmes) | 148 × 48, 3 par rangée, 4 rangées (12 au plus par page) |
+| Tuiles des catégories de thèmes | 2 colonnes, 3 rangées de 70 px ; la dernière seule sur sa rangée prend toute la largeur |
+| Tuiles des thèmes | selon leur nombre n : n ≤ 2 en lignes pleine largeur (vignette 220 × 94 à gauche), puis 2 × 2, 3 × 2, 3 × 3, 3 × 4 (12 au plus) ; corps de 50 px au moins (`cells_fit`, `screen_themes_od3d.cpp`) |
 | Polices | `small` 9 × 16, `normal` (gras) 11 × 19 |
 
 ## 4. Changer de thème
@@ -92,7 +102,7 @@ Pièges :
 
 Il produit trois choses :
 - `src/gui/od3d/theme_table_od3d.inc` : versionné. Le job « controles » de la CI vérifie qu'il est à jour avec `--check`.
-- Les fichiers `.art` : générés à la compilation (`src/resources/CMakeLists.txt`), installés avec les ressources de Prusa dans `/system/res/od3d/themes` (flash externe). Chacun fait 76 860 octets (480 × 320 en 16 couleurs).
+- Les fichiers `.art` et `tiles.art` (les vignettes) : générés à la compilation (`src/resources/CMakeLists.txt`), installés avec les ressources de Prusa dans `/system/res/od3d/themes` (flash externe). Format au § 5.4.
 - Les aperçus (`themes_apercu_od3d.py`, sur le Mac) : `~/Desktop/Prusa Firmware/maquettes/themes.html`.
 
 ### 5.1 Ajouter un thème
@@ -116,16 +126,30 @@ Il produit trois choses :
   - 3:1 pour l'accent.
   La génération **échoue** si un pixel reste en dessous. Ces zones recopient la géométrie du firmware : déplacer un texte de l'accueil, de l'en-tête ou des onglets, c'est mettre ces zones à jour.
 - Garder les éléments vifs hors des zones calmes : sinon le voile se voit comme un rectangle.
-- 16 couleurs par illustration, tramées. Le pilote lit une ligne de 240 octets à la fois et convertit chaque pixel par une table : environ 10 cycles par pixel, plus une lecture de la flash externe par ligne.
+- 256 couleurs par illustration, **sans tramage** (retour du 08/12 au soir : 16 couleurs tramées donnaient des images bruitées) : des aplats et des dégradés lisses. Éviter les textures fines (fibre de carbone, poussière d'étoiles serrée) : du bruit à l'œil, et des lignes qui se codent mal (100 Ko au lieu de 25).
+- **Le sujet est grand** : il remplit la case (voiture de la roue arrière au nez, ballon de 50 px…). Rien d'important sous une carte : seule la case montre l'illustration telle quelle.
 
 ### 5.3 Catégories
 
-- Le choix du thème ouvre d'abord une page de tuiles de catégories (`CATEGORIES` : identifiant, nom, icône), puis les thèmes de la catégorie en tuiles. Chaque tuile montre un bandeau de la scène et le nom ; le thème actuel a son nom de la couleur de l'accent.
+- Le choix du thème ouvre d'abord une page de tuiles de catégories (`CATEGORIES` : identifiant, nom, icône), puis les thèmes de la catégorie en tuiles (§ 3). Chaque tuile montre la vignette de la scène (`tiles.art`, recadrée au milieu), un trait de l'accent du thème et son nom ; le thème actuel a un contour de l'accent, une coche et son nom de l'accent. Une tuile de catégorie montre la vignette du thème actuel s'il en fait partie, sinon du premier.
+- `BANDS` : ligne de la scène où commence le sujet ; la vignette est centrée 12 lignes plus bas.
 - **12 thèmes au plus par catégorie** (une page de 4 × 3 tuiles, vérifié par le test).
 - Une icône de catégorie doit exister dans tous les `src/gui/res/*_used_imgs.txt` des imprimantes compilées.
 - Un nom trop long pour une ligne de tuile (15 caractères) réduit son prénom à l'initiale : « M. Schumacher ».
 
-### 5.4 Droits (dépôt public, GPL)
+### 5.4 Format des fichiers et budget
+
+**`<thème>.art`** (petit-boutiste) : `"OD3A"`, version 2, 8 bits par pixel, largeur, hauteur, nombre de couleurs n (u16) ; puis n couleurs r, g, b ; puis la table des lignes (hauteur + 1 positions u32 depuis le début des lignes, la dernière = leur taille) ; puis les lignes codées par plages (PackBits : un octet c < 0x80 annonce c + 1 indices tels quels, c ≥ 0x80 annonce (c & 0x7F) + 1 fois l'indice qui suit). Une ligne fait 484 octets au pire.
+
+**`tiles.art`** : `"OD3V"`, version 1, nombre de thèmes, largeur et hauteur des vignettes (220 × 94), puis une position u32 par thème et une de fin ; chaque vignette est un `.art` complet ; Classique n'en a pas (position égale à la suivante).
+
+**Lecture** (`theme_od3d.cpp`) : jamais une ligne à la fois. Le premier pixel d'illustration d'un dessin prend au tas un tampon (`Cache`) : couleurs des trois couches, table des lignes, une ligne décodée et une **fenêtre de lignes codées** de 20, 12, 6 ou 2 Ko, la plus grande que le tas permet en gardant **32 Ko pour le TLS de Prusa Connect**. La fenêtre s'allonge en descendant (l'écran se peint de haut en bas) par des lectures de plus en plus grandes (2, 4, 8 puis 16 Ko), garde sa moitié basse quand elle est pleine, et repart de la ligne en remontant ou en sautant (coins d'une carte, pastille, heure) par une petite lecture. `Screens::Draw` et `Screens::Loop` rendent le tampon (`theme::release`). Sans place au tas, l'illustration est montrée unie jusqu'à la fin du dessin.
+
+**Mesure** : `OD3D_UI.CSV` (M2010) donne pour chaque dessin `art_reads` et `art_bytes` (lectures et octets de l'illustration) et `whole` = 1 pour un écran entier (changement de page). `utils/od3d/decode_ui_csv.py` nomme les écrans.
+
+**Budget** : toutes les illustrations et les vignettes ≤ 2,2 Mo de flash externe, ≤ 80 Ko par image. Au 08/12 au soir : ~0,69 Mo pour les 27 illustrations (écuries ~20 Ko, Aurore 56 Ko au plus) et ~0,34 Mo de vignettes, soit ~1,03 Mo (2,0 Mo avant). Une image lourde se relit davantage (ses rangées dépassent la fenêtre) : garder les dégradés verticaux et les aplats, éviter les dégradés horizontaux sur toute la largeur.
+
+### 5.5 Droits (dépôt public, GPL)
 
 - Illustrations originales, dessinées par le script.
 - **Aucun** logo, écusson, sponsor, numéro déposé, casque réel, portrait ni élément de Nintendo : ni Triforce, ni blason, ni épée, ni personnage, ni nom.

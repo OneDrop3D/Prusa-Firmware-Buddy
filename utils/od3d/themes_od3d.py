@@ -14,8 +14,13 @@ illustration. Le firmware n'en garde que ce qui est généré :
 Droits (dépôt public, GPL) : illustrations originales dessinées ici. Aucun logo, écusson, sponsor, casque réel, numéro
 déposé ni élément de Nintendo. Les noms des écuries et des pilotes ne servent que de libellé.
 
-Format .art (petit-boutiste) : "OD3A", version 1, bits par pixel (4), largeur, hauteur (u16), réservé (u16), puis 16
-couleurs r, g, b, puis les lignes de haut en bas, deux pixels par octet (le pixel de gauche dans les bits forts).
+Format .art (petit-boutiste) : "OD3A", version 2, bits par pixel (8), largeur, hauteur, nombre de couleurs n (u16), puis
+n couleurs r, g, b, puis la table des lignes (hauteur + 1 positions u32, depuis le début des lignes ; la dernière = leur
+taille), puis les lignes de haut en bas, codées par plages (PackBits) : un octet c < 0x80 annonce c + 1 indices tels
+quels, c >= 0x80 annonce (c & 0x7F) + 1 fois l'indice qui suit. Pas de tramage : des aplats et des dégradés propres.
+Le firmware lit d'un bloc une fenêtre de lignes (theme_od3d.cpp), jamais une ligne à la fois.
+
+``tiles.art`` : les vignettes du choix du thème, une par thème illustré, même codage (voir write_tiles).
 """
 
 from __future__ import annotations
@@ -130,6 +135,38 @@ def derive(screen: int, surface: int, tab_bar: int, accent: int, dark_on_accent:
                 veil=mix(0x000000, screen, 115), canvas=key_of(screen), glass=key_of(surface))
 
 
+def tone(hint: int, level: float, chroma: float) -> int:
+    """Gris de niveau level (0..255) à peine teinté vers hint : chroma = écart d'un canal au gris, au plus"""
+    r, g, b = rgb(hint)
+    m = (r + g + b) / 3
+    d = (r - m, g - m, b - m)
+    k = max(abs(v) for v in d) or 1
+    return raw_of(*(round(level + chroma * v / k) for v in d))
+
+
+def lift(accent: int, under: int, need: float = 4.6) -> int:
+    """L'accent éclairci (vers le blanc) juste assez pour un contraste need sur under"""
+    for w in range(0, 257, 4):
+        if contrast(mix(accent, 0xFFFFFF, w), under) >= need:
+            return mix(accent, 0xFFFFFF, w)
+    return 0xFFFFFF
+
+
+# Fonds des thèmes illustrés (retour du 08/12 au soir) : l'écran est regardé de biais, d'en haut, et les couleurs sombres
+# saturées y virent au bleu délavé. Des gris à peine teintés, plus des cartes nettement plus claires que la page.
+# Niveaux de gris (0..255) : haut, milieu, bas du dégradé de la page, cartes, barre d'onglets (accueil)
+PAGE = dict(top=24, mid=16, bottom=7, surface=44, tabs=10, chroma_page=7, chroma_surface=8)
+
+
+def calm(hint: int, accent: int, dark_on_accent: bool, tint: float = 1.0) -> tuple[dict, int, int]:
+    """Palette d'un thème illustré, et le haut et le bas du dégradé de sa page (theme::under(style::screen, x, y)) ;
+    tint : part de la teinte (les écuries, sur un gris presque neutre, en prennent moins)"""
+    cp, cs = PAGE["chroma_page"] * tint, PAGE["chroma_surface"] * tint
+    surface = tone(hint, PAGE["surface"], cs)
+    p = derive(tone(hint, PAGE["mid"], cp), surface, tone(hint, PAGE["tabs"], cp / 2), lift(accent, surface), dark_on_accent)
+    return p, tone(hint, PAGE["top"], cp), tone(hint, PAGE["bottom"], cp / 2)
+
+
 CATEGORIES = [
     # (identifiant C++, msgid anglais, icône img::)
     ("classic", "Classic", "home_shape_16x16"),
@@ -149,6 +186,7 @@ class Theme:
     palette: dict
     art: str | None = None  # nom de la fonction de dessin (art_<nom>), None : pas d'illustration
     params: dict = field(default_factory=dict)
+    page: tuple[int, int] | None = None  # haut et bas du dégradé de la page ; None : uni (style::screen)
 
     @property
     def band(self) -> int:
@@ -158,21 +196,26 @@ class Theme:
 
 # Tuiles du choix du thème : un bandeau de 140 × 24 px de la scène (1 px pour 1,34 de la scène), à partir de cette
 # ligne de la scène, pour montrer le sujet (voiture, ruines, soleil, ballon…)
-BANDS = dict(team=56, legend=30, aurora=8, synthwave=38, ocean=24, stars=18, forge=42, football=50, rugby=48)
+BANDS = dict(team=50, legend=30, aurora=8, synthwave=38, ocean=24, stars=18, forge=42, football=50, rugby=48)
 
-CARBON = dict(screen=0x131416, surface=0x1E1F22, tab_bar=0x0C0D0F)
+CARBON = 0x14161A  # teinte des écuries et des pilotes : gris froid
+
+
+def mood(ident, name, hint, accent, art):
+    p, top, bottom = calm(hint, accent, True)
+    return Theme(ident, name, True, "moods" if art not in ("football", "rugby") else "france", p, art, page=(top, bottom))
 
 
 def team(ident, name, accent, livery, art="team", **kw):
-    p = derive(CARBON["screen"], CARBON["surface"], CARBON["tab_bar"], accent, True)
-    return Theme(ident, name, False, kw.pop("category", "teams"), p, art, dict(livery=livery, **kw))
+    p, top, bottom = calm(CARBON, accent, True, tint=0.4)
+    return Theme(ident, name, False, kw.pop("category", "teams"), p, art, dict(livery=livery, **kw), page=(top, bottom))
 
 
 # Ordre = numéros enregistrés (config_store « OD3D Theme ») : NE JAMAIS RENUMÉROTER, ajouter à la fin seulement.
 # Livrées : (couleur principale, secondaire, filet, roues/jantes) ; couleurs de livrée approchées, sans logo ni sponsor.
 THEMES = [
     Theme("classic", "Classic", True, "classic", dict(CLASSIC)),
-    Theme("legend", "Legend", True, "moods", derive(0x0B1D14, 0x18271F, 0x07120C, 0xE9B949, True), "legend"),
+    mood("legend", "Legend", 0x0B1D14, 0xE9B949, "legend"),
     team("mclaren", "McLaren", 0xFF8000, (0xFF8000, 0x1C1C1E, 0x2D9CDB, 0x111111)),
     team("ferrari", "Ferrari", 0xFF4655, (0xD8000F, 0xF2F2F2, 0x111111, 0xD8000F)),
     team("red_bull", "Red Bull", 0xFFC906, (0x1E2A5E, 0xDB0A40, 0xFFC906, 0x101321)),
@@ -184,11 +227,11 @@ THEMES = [
     team("haas", "Haas", 0xFF5A66, (0xE9EAEC, 0x1A1A1D, 0xE6002B, 0x1A1A1D)),
     team("audi", "Audi", 0xFF3D57, (0x9EA2A8, 0x18181B, 0xF50537, 0x18181B)),
     team("cadillac", "Cadillac", 0xE6E7EA, (0xF0F0F2, 0x111113, 0x9A9DA3, 0x111113)),
-    Theme("aurora", "Northern Lights", True, "moods", derive(0x0A1626, 0x18222F, 0x070D16, 0x3DDC97, True), "aurora"),
-    Theme("synthwave", "Synthwave", True, "moods", derive(0x1A0A26, 0x261A33, 0x0F0617, 0xFF4FD8, True), "synthwave"),
-    Theme("ocean", "Ocean depths", True, "moods", derive(0x062033, 0x132A3A, 0x03111C, 0x2EC4D6, True), "ocean"),
-    Theme("starry_night", "Starry Night", True, "moods", derive(0x0A0F26, 0x181D33, 0x05081A, 0x8FB8FF, True), "stars"),
-    Theme("forge", "Forge embers", True, "moods", derive(0x1A0B07, 0x2A1A15, 0x0E0604, 0xFF8A3D, True), "forge"),
+    mood("aurora", "Northern Lights", 0x0A1626, 0x3DDC97, "aurora"),
+    mood("synthwave", "Synthwave", 0x1A0A26, 0xFF4FD8, "synthwave"),
+    mood("ocean", "Ocean depths", 0x062033, 0x2EC4D6, "ocean"),
+    mood("starry_night", "Starry Night", 0x0A0F26, 0x8FB8FF, "stars"),
+    mood("forge", "Forge embers", 0x1A0B07, 0xFF8A3D, "forge"),
     # 08/12 (2e demande) : Renault, pilotes, équipes de France
     team("renault", "Renault", 0xFFD200, (0xFFD200, 0x141414, 0xF2F2F2, 0x141414)),
     team("schumacher", "Michael Schumacher", 0xFF4655, (0xCC0010, 0xF2F2F2, 0x161616, 0x161616), category="drivers",
@@ -205,8 +248,8 @@ THEMES = [
          flag=(0xC60B1E, 0xFFC400, 0xC60B1E)),
     team("raikkonen", "Kimi Räikkönen", 0xE6B84A, (0x121214, 0xC9A13B, 0x5A4A22, 0x121214), category="drivers",
          flag=(0xF2F2F2, 0x003580, 0xF2F2F2)),
-    Theme("france_football", "Football", True, "france", derive(0x071530, 0x14213A, 0x040C1E, 0x4F8BFF, True), "football"),
-    Theme("france_rugby", "Rugby", True, "france", derive(0x081226, 0x161F35, 0x040A18, 0x6FA0FF, True), "rugby"),
+    mood("france_football", "Football", 0x071530, 0x4F8BFF, "football"),
+    mood("france_rugby", "Rugby", 0x081226, 0x6FA0FF, "rugby"),
 ]
 
 
@@ -242,7 +285,8 @@ def table_text() -> str:
         pal = ", ".join(f".{r} = {cpp_color(t.palette[r])}" for r in ROLES)
         name = f'N_("{t.name}")' if t.translated else f'"{t.name}"'
         art = f'"{t.ident}"' if t.art else "nullptr"
-        lines.append(f"    {{ {name}, {'true' if t.translated else 'false'}, Category::{t.category}, {art}, {t.band}, {{ {pal} }} }},")
+        top, bottom = t.page or (t.palette["screen"], t.palette["screen"])
+        lines.append(f"    {{ {name}, {'true' if t.translated else 'false'}, Category::{t.category}, {art}, {t.band}, {{ {pal} }}, {cpp_color(top)}, {cpp_color(bottom)} }},")
     lines.append("} };")
     lines.append("#endif")
     return "\n".join(lines) + "\n"
@@ -447,34 +491,42 @@ def win_frame(art: Art, gold=0xD9A93F, light=0xF5D98A):
 
 
 def art_team(art: Art, p):
-    np = art.np
     main, second, stripe, rims = p["livery"]
     flag = p.get("flag")
     wx, wy, ww, wh = WIN
-    # Fond : fibre de carbone, assombrie vers le bas
-    art.vgrad([(0, 0x1A1B1F), (160, 0x111215), (320, 0x07080A)])
-    art.a = art.a * 0.35 + carbon(art) * 0.65
-    # Grandes bandes de livrée (ou du drapeau du pilote) en biais sur tout l'écran
+    # Fond : nuit de circuit, un dégradé lisse (la fibre de carbone d'avant était du bruit, et pesait 100 Ko par image)
+    art.vgrad([(0, 0x1D1F24), (110, 0x15171B), (220, 0x0C0D10), (320, 0x060709)])
+    # Grandes bandes de livrée (ou du drapeau du pilote) en biais sur tout l'écran, à bords nets
     if flag:
-        bands(art, flag, 170, 70, 0.6, alpha=200, blur=1.5, opacity=0.5)
-        bands(art, (main, stripe), 360, 26, 0.6, alpha=230, blur=0.8, opacity=0.8)
+        bands(art, flag, 190, 64, 0.6, alpha=215, blur=0.35, opacity=0.55)
+        bands(art, (main, stripe), 384, 24, 0.6, alpha=235, blur=0.35, opacity=0.85)
     else:
-        bands(art, (main, second, stripe), 250, 40, 0.6, alpha=210, blur=0.8, opacity=0.75)
-    # Halo de l'écurie derrière la voiture
-    glow = p.get("glow", main)
-    art.glow(wx + ww * 0.55, wy + wh * 0.62, ww * 0.75, wh * 0.55, glow, 0.55, 1.5)
-    # Piste dans la fenêtre : asphalte, vibreur, lignes de vitesse
+        bands(art, (main, second, stripe), 262, 40, 0.6, alpha=225, blur=0.35, opacity=0.8)
+    # Dans la fenêtre : tribune en contre-jour et ses lumières, halo de l'écurie derrière la voiture
+    art.glow(wx + ww * 0.5, wy + 14, ww * 0.7, 18, 0xC8D2E6, 0.22, 1.6)
     im, d = art.layer()
-    gy = wy + wh - 12
-    d.rectangle([wx * S, gy * S, (wx + ww) * S, (wy + wh) * S], fill=rgba(0x101114))
-    for i in range(int(wx) - 20, int(wx + ww) + 20, 14):
-        col = 0xE6E6E6 if ((i // 14) % 2) else main
-        d.polygon([(i * S, gy * S), ((i + 14) * S, gy * S), ((i + 11) * S, (gy + 4) * S), ((i - 3) * S, (gy + 4) * S)], fill=rgba(col, 230))
-    art.over(im)
-    speed_lines(art, (wx, wy + 18, ww, wh - 32), [main, stripe, 0xFFFFFF], seed=sum(p["livery"]) & 0xFFFF, count=30, opacity=0.7)
-    bokeh(art, [main, stripe, 0xFFFFFF], seed=7, count=26, y0=wy + 4, y1=wy + 40, rmin=1.5, rmax=4, opacity=0.6, x0=wx, x1=wx + ww)
-    bokeh(art, [main, stripe, 0xFFFFFF], seed=8, count=24, y0=44, y1=104, rmin=2, rmax=6, opacity=0.45)
-    draw_car(art, wx + 6, gy - 24 * (ww - 12) / 100 + 1, ww - 12, p["livery"])
+    stand = [(wx - 10, wy + 40), (wx - 10, wy + 27), (wx + ww * 0.45, wy + 21), (wx + ww + 10, wy + 25), (wx + ww + 10, wy + 40)]
+    d.polygon([(x * S, y * S) for x, y in stand], fill=rgba(0x0B0C0F))
+    d.line([((wx - 10) * S, (wy + 27) * S), ((wx + ww * 0.45) * S, (wy + 21) * S), ((wx + ww + 10) * S, (wy + 25) * S)], fill=rgba(0x3A3E46), width=S)
+    for i, x in enumerate(range(int(wx) - 6, int(wx + ww) + 8, 6)):
+        y = wy + 29 + (i % 3) * 3
+        d.rectangle([x * S, y * S, (x + 1.4) * S, (y + 1.2) * S], fill=rgba(0xF4E3B8 if i % 4 else main, 210))
+    art.over(im, blur=0.2)
+    art.glow(wx + ww * 0.6, wy + wh * 0.68, ww * 0.62, wh * 0.4, p.get("glow", main), 0.5, 1.6)
+    # Piste : asphalte, vibreur aux couleurs de l'écurie, ligne blanche
+    gy = wy + wh - 13
+    im, d = art.layer()
+    d.rectangle([(wx - 4) * S, gy * S, (wx + ww + 4) * S, (wy + wh + 4) * S], fill=rgba(0x17181B))
+    d.rectangle([(wx - 4) * S, (gy + 9) * S, (wx + ww + 4) * S, (gy + 10) * S], fill=rgba(0xD8D8D8, 200))
+    for i in range(int(wx) - 24, int(wx + ww) + 24, 16):
+        col = 0xE6E6E6 if ((i // 16) % 2) else main
+        d.polygon([(i * S, gy * S), ((i + 16) * S, gy * S), ((i + 13) * S, (gy + 4) * S), ((i - 3) * S, (gy + 4) * S)], fill=rgba(col, 235))
+    art.over(im, blur=0.2)
+    # Traînées de vitesse derrière la voiture (horizontales : des aplats, peu de place)
+    speed_lines(art, (wx - 20, wy + 34, ww * 0.55, wh - 50), [main, stripe, 0xFFFFFF], seed=sum(p["livery"]) & 0xFFFF, count=14, opacity=0.6)
+    # La voiture, grande : de la roue arrière au nez ; l'aileron arrière sort de la case (elle file vers la droite)
+    length = 232
+    draw_car(art, wx - 44, gy + 2 - 24 * length / 100, length, p["livery"])
 
 
 def art_legend(art: Art, p):
@@ -585,8 +637,8 @@ def art_synthwave(art: Art, p):
     art.over(im)
     # Grille en perspective sous l'horizon
     im, d = art.layer()
-    for i in range(-30, 31):
-        d.line([(cx * S, horizon * S), ((cx + i * 26) * S, 330 * S)], fill=rgba(0xD04CFF, 170), width=S)
+    for i in range(-20, 21):  # tous les 40 px au bas de l'écran (26 avant : des lignes trop serrées, lourdes à coder)
+        d.line([(cx * S, horizon * S), ((cx + i * 40) * S, 330 * S)], fill=rgba(0xD04CFF, 170), width=S)
     yy, step = horizon + 1.0, 2.0
     while yy < 330:
         d.line([(0, yy * S), (W * S, yy * S)], fill=rgba(0xD04CFF, 170), width=S)
@@ -599,10 +651,11 @@ def art_ocean(art: Art, p):
     np = art.np
     wx, wy, ww, wh = WIN
     art.vgrad([(0, 0x0D5878), (60, 0x0A4864), (170, 0x062A42), (320, 0x020A14)])
+    # Rayons de lumière : quatre larges aplats à bords nets (fondus, ils faisaient de chaque ligne un dégradé : 80 Ko)
     im, d = art.layer()
-    for x in (30, 80, 130, 170, 230, 300, 380, 440):
-        d.polygon([((x - 6) * S, 0), ((x + 6) * S, 0), ((x + 70) * S, 320 * S), ((x - 30) * S, 320 * S)], fill=(170, 235, 255, 46))
-    art.over(im, blur=7, add=True, opacity=0.8)
+    for x in (40, 150, 300, 420):
+        d.polygon([((x - 8) * S, 0), ((x + 8) * S, 0), ((x + 60) * S, 320 * S), ((x - 30) * S, 320 * S)], fill=(170, 235, 255, 30))
+    art.over(im, blur=0.6, add=True, opacity=0.8)
     wave = 16 + 4 * np.sin(art.x / 17.0) + 2 * np.sin(art.x / 6.0)
     art.a += (np.exp(-((art.y - wave) / 2.5) ** 2))[..., None] * np.array([0.5, 0.85, 1.0], dtype=np.float32) * 0.4
     rng = np.random.default_rng(5)
@@ -648,15 +701,16 @@ def art_stars(art: Art, p):
     im, d = art.layer()
     pts = [(0, wy + wh - 14)] + [(x, wy + wh - 18 + 8 * math.sin(x / 40.0) + 3 * math.sin(x / 9.0)) for x in range(0, W + 8, 8)] + [(W, H), (0, H)]
     d.polygon([(x * S, y * S) for x, y in pts], fill=rgba(0x04050C))
-    ox = wx + 34
-    d.pieslice([(ox - 12) * S, (wy + wh - 40) * S, (ox + 12) * S, (wy + wh - 16) * S], 180, 360, fill=rgba(0x04050C))
-    d.rectangle([(ox - 12) * S, (wy + wh - 28) * S, (ox + 12) * S, (wy + wh - 14) * S], fill=rgba(0x04050C))
-    d.line([((ox - 2) * S, (wy + wh - 34) * S), ((ox + 10) * S, (wy + wh - 44) * S)], fill=rgba(0x04050C), width=3 * S)
-    tx = wx + ww - 40
-    d.rectangle([(tx - 2) * S, (wy + wh - 40) * S, (tx + 2) * S, (wy + wh - 14) * S], fill=rgba(0x04050C))
-    d.ellipse([(tx - 16) * S, (wy + wh - 66) * S, (tx + 16) * S, (wy + wh - 36) * S], fill=rgba(0x04050C))
+    # Observatoire et arbre plus grands (retour du 08/12 au soir : sujets trop petits)
+    ox, base = wx + 44, wy + wh - 14
+    d.pieslice([(ox - 20) * S, (base - 42) * S, (ox + 20) * S, (base - 2) * S], 180, 360, fill=rgba(0x04050C))
+    d.rectangle([(ox - 20) * S, (base - 22) * S, (ox + 20) * S, base * S], fill=rgba(0x04050C))
+    d.line([((ox - 3) * S, (base - 30) * S), ((ox + 18) * S, (base - 48) * S)], fill=rgba(0x04050C), width=5 * S)
+    tx = wx + ww - 42
+    d.rectangle([(tx - 3) * S, (base - 40) * S, (tx + 3) * S, base * S], fill=rgba(0x04050C))
+    d.ellipse([(tx - 24) * S, (base - 82) * S, (tx + 24) * S, (base - 34) * S], fill=rgba(0x04050C))
     art.over(im)
-    art.glow(ox, wy + wh - 22, 6, 3, 0xFFD27A, 0.8, 1.2)
+    art.glow(ox - 6, base - 10, 8, 4, 0xFFD27A, 0.8, 1.2)
 
 
 def art_forge(art: Art, p):
@@ -721,7 +775,7 @@ def art_football(art: Art, p):
         d.line([((gx - 30 + i * 10) * S, (horizon - 14) * S), ((gx - 30 + i * 10) * S, horizon * S)], fill=rgba(0xC8C8C8, 90), width=1)
     art.over(im, blur=0.3)
     im, d = art.layer()
-    cx, cy, r = wx + ww * 0.68, wy + wh - 26, 17
+    cx, cy, r = wx + ww * 0.68, wy + wh - 30, 25
     d.ellipse([(cx - r) * S, (cy + r - 3) * S, (cx + r + 8) * S, (cy + r + 4) * S], fill=(0, 0, 0, 150))
     d.ellipse([(cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S], fill=rgba(0xF4F4F4))
     for ang in range(0, 360, 72):
@@ -762,13 +816,14 @@ def art_rugby(art: Art, p):
     d.rectangle([(wx + 8) * S, (wy + wh - 22) * S, (wx + 110) * S, (wy + wh - 6) * S], fill=rgba(0x0A1230))
     art.over(im, blur=0.5)
     im, d = art.layer()
-    cx, cy = wx + ww * 0.66, wy + wh - 22
-    d.ellipse([(cx - 20) * S, (cy - 11) * S, (cx + 20) * S, (cy + 11) * S], fill=rgba(0xF0EDE6))
-    d.line([((cx - 8) * S, cy * S), ((cx + 8) * S, cy * S)], fill=rgba(0x1D3FB0), width=S)
-    for k in range(-6, 7, 4):
-        d.line([((cx + k) * S, (cy - 2) * S), ((cx + k) * S, (cy + 2) * S)], fill=rgba(0x1D3FB0), width=S)
-    d.arc([(cx - 20) * S, (cy - 11) * S, (cx + 20) * S, (cy + 11) * S], 150, 210, fill=rgba(0xD3101C), width=2 * S)
-    d.arc([(cx - 20) * S, (cy - 11) * S, (cx + 20) * S, (cy + 11) * S], 330, 30, fill=rgba(0xD3101C), width=2 * S)
+    cx, cy, a, b = wx + ww * 0.62, wy + wh - 26, 30, 16
+    d.ellipse([(cx - a) * S, (cy + b - 4) * S, (cx + a + 8) * S, (cy + b + 4) * S], fill=(0, 0, 0, 140))
+    d.ellipse([(cx - a) * S, (cy - b) * S, (cx + a) * S, (cy + b) * S], fill=rgba(0xF0EDE6))
+    d.line([((cx - 12) * S, cy * S), ((cx + 12) * S, cy * S)], fill=rgba(0x1D3FB0), width=S)
+    for k in range(-9, 10, 6):
+        d.line([((cx + k) * S, (cy - 3) * S), ((cx + k) * S, (cy + 3) * S)], fill=rgba(0x1D3FB0), width=S)
+    d.arc([(cx - a) * S, (cy - b) * S, (cx + a) * S, (cy + b) * S], 150, 210, fill=rgba(0xD3101C), width=3 * S)
+    d.arc([(cx - a) * S, (cy - b) * S, (cx + a) * S, (cy + b) * S], 330, 30, fill=rgba(0xD3101C), width=3 * S)
     art.over(im, blur=0.25)
     speed_lines(art, (wx, cy - 6, ww * 0.6, 12), [0xFFFFFF], seed=81, count=8, opacity=0.5)
 
@@ -795,7 +850,8 @@ def lum_array(np, a):
 
 
 def render(t: Theme):
-    """Illustration finale 480 × 320 (indices 4 bits + palette de 16 couleurs) et son image RGB, zones calmes vérifiées"""
+    """Illustration finale 480 × 320 (indices 8 bits + palette de 256 couleurs au plus) et son image RGB, zones calmes
+    vérifiées"""
     import numpy as np
     from PIL import Image, ImageDraw, ImageFilter
     art = Art(np, Image, ImageDraw, ImageFilter)
@@ -821,18 +877,18 @@ def render(t: Theme):
         soft = np.asarray(img, dtype=np.float32) / 255.0
         scrimmed = base * soft[..., None]
         im = Image.fromarray(np.clip(scrimmed + 0.5, 0, 255).astype(np.uint8), "RGB")
-        # 16 couleurs : celles réservées au thème (or, lune, livrée : rares mais essentielles), puis un k-means
-        # déterministe sur l'image ; tramage de Floyd-Steinberg sur cette palette
-        pal = build_palette(np, Image, im, SPOTS.get(t.art, []) + spots_of(t))
+        # 256 couleurs sans tramage (retour du 08/12 au soir : 16 couleurs tramées donnaient des images bruitées) : celles
+        # réservées au thème (or, livrée : rares mais essentielles), puis une coupe médiane de l'image
+        pal = build_palette(Image, im, SPOTS.get(t.art, []) + spots_of(t))
+        n = len(pal) // 3
         pal_img = Image.new("P", (1, 1))
-        pal_img.putpalette(pal)  # 16 couleurs exactement : aucun indice au-delà de 15
-        q = im.quantize(palette=pal_img, dither=Image.Dither.FLOYDSTEINBERG)
-        idx = np.asarray(q, dtype=np.uint8)
-        assert idx.max() < 16
-        pal_arr = np.array(pal + [0] * (48 - len(pal)), dtype=np.float32).reshape(-1, 3)
-        # Le tramage peut poser un point clair dans une zone calme : ce point prend la couleur de la palette la plus
-        # proche parmi celles qui gardent le contraste
-        idx = idx.copy()
+        pal_img.putpalette(pal + pal[:3] * (256 - n))  # complétée par la 1re couleur : aucun indice hors des n
+        q = im.quantize(palette=pal_img, dither=Image.Dither.NONE)
+        idx = np.asarray(q, dtype=np.uint8).copy()
+        idx[idx >= n] = 0
+        pal_arr = np.array(pal, dtype=np.float32).reshape(-1, 3)
+        # Une couleur de la palette peut rester trop claire dans une zone calme : ce point prend la couleur la plus proche
+        # parmi celles qui gardent le contraste
         scr = np.asarray(im, dtype=np.float32)
         for (x0, y0, x1, y1), layer, ink, need in ZONES:
             ink = t.palette["accent"] if ink == "accent" else ink
@@ -854,7 +910,9 @@ def render(t: Theme):
     raise SystemExit(f"{t.ident} : zone de texte sous le contraste demandé ({bad})")
 
 
-# Couleurs réservées dans la palette de 16 de chaque illustration (le reste est choisi par k-means)
+COLORS = 256  # couleurs par illustration
+
+# Couleurs réservées dans la palette de chaque illustration (le reste vient d'une coupe médiane)
 SPOTS = dict(
     legend=[0xD9A93F, 0xF5D98A, 0xFFF3C4, 0x6F8F6A],
     aurora=[0x3DDC97, 0x8C5CFF, 0xE8FFF4],
@@ -878,26 +936,13 @@ def spots_of(t: Theme):
     return out[:7]
 
 
-def build_palette(np, Image, im, spots):
-    spots = list(dict.fromkeys(spots))[:8]
-    arr = np.asarray(im, dtype=np.float32).reshape(-1, 3)
-    sample = arr[::5]
-    lum = sample @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
-    sample = np.concatenate([sample, np.repeat(sample[lum > 90], 3, axis=0)])  # les éclats comptent plus
-    free = 16 - len(spots)
+def build_palette(Image, im, spots, colors=COLORS):
+    """Liste r, g, b : les couleurs réservées, puis la coupe médiane de l'image (au plus colors en tout)"""
+    spots = list(dict.fromkeys(spots))[:16]
+    free = colors - len(spots)
     seed = im.quantize(colors=free, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).getpalette()[:3 * free]
-    seed += [0] * (3 * free - len(seed))
-    fixed = np.array([rgb(c) for c in spots], dtype=np.float32).reshape(-1, 3)
-    moving = np.array(seed, dtype=np.float32).reshape(-1, 3)
-    for _ in range(12):
-        centers = np.concatenate([fixed, moving])
-        lab = ((sample[:, None, :] - centers[None, :, :])**2).sum(axis=-1).argmin(axis=1)
-        for k in range(free):
-            m = lab == len(spots) + k
-            if m.any():
-                moving[k] = sample[m].mean(axis=0)
-    centers = np.concatenate([fixed, moving])
-    return [int(round(v)) for v in np.clip(centers, 0, 255).reshape(-1)]
+    seed = seed[:len(seed) // 3 * 3]
+    return [v for c in spots for v in rgb(c)] + list(seed)
 
 
 def check_zones(np, out, t: Theme):
@@ -913,13 +958,94 @@ def check_zones(np, out, t: Theme):
     return bad
 
 
+def packbits(row: bytes) -> bytes:
+    """Une ligne d'indices codée par plages (format .art, et theme_od3d.cpp qui la décode)"""
+    out, lit, i, n = bytearray(), bytearray(), 0, len(row)
+
+    def flush():
+        while lit:
+            out.append(min(len(lit), 128) - 1)
+            out.extend(lit[:128])
+            del lit[:128]
+
+    while i < n:
+        j = i
+        while j < n and row[j] == row[i] and j - i < 128:
+            j += 1
+        if j - i >= 2:
+            flush()
+            out += bytes((0x80 | (j - i - 1), row[i]))
+            i = j
+        else:
+            lit.append(row[i])
+            i += 1
+    flush()
+    return bytes(out)
+
+
+def unpack(data: bytes, width: int) -> bytes:
+    """Inverse de packbits (contrôle de l'écriture)"""
+    out, p = bytearray(), 0
+    while p < len(data):
+        c = data[p]
+        p += 1
+        if c & 0x80:
+            out += bytes([data[p]]) * ((c & 0x7F) + 1)
+            p += 1
+        else:
+            out += data[p:p + c + 1]
+            p += c + 1
+    assert len(out) == width
+    return bytes(out)
+
+
+def art_bytes(idx, pal) -> bytes:
+    """Fichier .art version 2 (voir l'en-tête de ce fichier) d'une image d'indices h × w et de sa palette"""
+    h, w = idx.shape
+    rows = [packbits(bytes(r)) for r in idx.astype("uint8")]
+    assert all(unpack(r, w) == bytes(i) for r, i in zip(rows, idx.astype("uint8")))
+    offsets, at = [], 0
+    for r in rows:
+        offsets.append(at)
+        at += len(r)
+    offsets.append(at)
+    return (b"OD3A" + struct.pack("<BBHHH", 2, 8, w, h, len(pal) // 3) + bytes(pal) + struct.pack(f"<{h + 1}I", *offsets)
+            + b"".join(rows))
+
+
 def write_art(path: Path, idx, pal):
-    with open(path, "wb") as f:
-        f.write(b"OD3A" + struct.pack("<BBHHH", 1, 4, W, H, 0))
-        f.write(bytes(pal + [0] * (48 - len(pal))))
-        hi = idx[:, 0::2].astype("uint8") << 4
-        lo = idx[:, 1::2].astype("uint8")
-        f.write((hi | lo).tobytes())
+    path.write_bytes(art_bytes(idx, pal))
+
+
+TILE_W, TILE_H = 220, 94  # vignettes du choix du thème (theme_od3d.hpp, tile_w et tile_h)
+
+
+def tile_of(np, Image, out, t: Theme):
+    """Vignette du choix du thème : la scène (case d'aperçu de l'accueil) à la largeur de la vignette, centrée sur le
+    sujet, en 256 couleurs au plus sans tramage ; (indices, palette)"""
+    wx, wy, ww, wh = WIN
+    scene = Image.fromarray(out[wy:wy + wh, wx:wx + ww].astype("uint8"), "RGB")
+    k = TILE_W / ww
+    scaled = scene.resize((TILE_W, round(wh * k)), Image.LANCZOS)
+    top = int(max(0, min(scaled.height - TILE_H, (t.band + 12) * k - TILE_H / 2)))
+    q = scaled.crop((0, top, TILE_W, top + TILE_H)).quantize(colors=COLORS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    pal = q.getpalette()[:3 * COLORS]
+    idx = np.asarray(q, dtype=np.uint8)
+    n = int(idx.max()) + 1
+    return idx, pal[:3 * n]
+
+
+def tiles_bytes(tiles) -> bytes:
+    """tiles.art : en-tête "OD3V", version 1, nombre de thèmes, largeur, hauteur ; positions ; une vignette .art par
+    thème illustré (vide pour Classique), dans l'ordre de THEMES"""
+    blocks = [art_bytes(*x) if x else b"" for x in tiles]
+    head = b"OD3V" + struct.pack("<BBHH", 1, len(tiles), TILE_W, TILE_H)
+    at, offsets = len(head) + 4 * (len(tiles) + 1), []
+    for b in blocks:
+        offsets.append(at)
+        at += len(b)
+    offsets.append(at)
+    return head + struct.pack(f"<{len(offsets)}I", *offsets) + b"".join(blocks)
 
 
 # =====================================================================================================================
@@ -936,10 +1062,19 @@ def check_palettes():
             errors.append(f"{t.ident} : accent sur les cartes {contrast(p['accent'], p['surface']):.2f}")
         if contrast(TEXT_MUTED, p["surface"]) < 4.5 or contrast(TEXT_MUTED, p["screen"]) < 4.5:
             errors.append(f"{t.ident} : texte estompé sur le fond")
+        if t.page:
+            top, bottom = t.page
+            # Le haut du dégradé est le plus clair : le texte estompé y reste lisible ; les cartes s'en détachent
+            if contrast(TEXT_MUTED, top) < 4.5 or contrast(TEXT_MUTED, bottom) < 4.5 or contrast(p["accent"], top) < 4.5:
+                errors.append(f"{t.ident} : texte sur le dégradé de la page")
+            if lum_raw(p["surface"]) < 2 * lum_raw(top):
+                errors.append(f"{t.ident} : cartes trop proches du fond ({lum_raw(p['surface']):.4f} / {lum_raw(top):.4f})")
         if t.art:
-            keys = {p["canvas"] & 0xFCFCFC, p["glass"] & 0xFCFCFC, p["tab_bar"] & 0xFCFCFC}
-            others = {p[r] & 0xFCFCFC for r in ROLES if r not in ("canvas", "glass", "tab_bar")}
-            if len(keys) != 3 or keys & others:
+            # screen est une clé elle aussi (le dégradé de la page)
+            keys = {p["canvas"] & 0xFCFCFC, p["glass"] & 0xFCFCFC, p["tab_bar"] & 0xFCFCFC, p["screen"] & 0xFCFCFC}
+            others = {p[r] & 0xFCFCFC for r in ROLES if r not in ("canvas", "glass", "tab_bar", "screen")}
+            others |= {c & 0xFCFCFC for c in (TEXT, TEXT_STRONG, TEXT_MUTED, TEXT_SOFT)}
+            if len(keys) != 4 or keys & others:
                 errors.append(f"{t.ident} : couleurs clés pas uniques")
     return errors
 
@@ -963,11 +1098,15 @@ def main():
         if a.check.read_text(encoding="utf-8") != table_text():
             raise SystemExit(f"{a.check} n'est pas à jour : utils/od3d/themes_od3d.py --table {a.check}")
     if a.art or a.previews:
+        import numpy as np
         from PIL import Image
+        tiles = []
         for t in THEMES:
             if not t.art:
+                tiles.append(None)
                 continue
             idx, pal, out = render(t)
+            tiles.append(tile_of(np, Image, out, t))
             if a.art:
                 a.art.mkdir(parents=True, exist_ok=True)
                 write_art(a.art / f"{t.ident}.art", idx, pal)
@@ -975,6 +1114,8 @@ def main():
                 a.previews.mkdir(parents=True, exist_ok=True)
                 Image.fromarray(out.astype("uint8"), "RGB").save(a.previews / f"art_{t.ident}.png")
             print(t.ident, file=sys.stderr)
+        if a.art:
+            (a.art / "tiles.art").write_bytes(tiles_bytes(tiles))
 
 
 if __name__ == "__main__":

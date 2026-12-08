@@ -1,7 +1,8 @@
 /// @file
-/// OneDrop3D : choix du thème (Réglages › Interface › Thème, demandes du 08/12). D'abord les catégories en tuiles (taille
-/// et style de la tuile « Fichiers » de l'accueil), puis les thèmes de la catégorie, en tuiles avec un aperçu de leur
-/// illustration. Molette, toucher, retour et glissement comme sur nos autres écrans. Règles : doc/od3d/DESIGN.md.
+/// OneDrop3D : choix du thème (Réglages › Écran › Thème, demandes du 08/12). D'abord les catégories en tuiles sur 2
+/// colonnes, puis les thèmes de la catégorie, en tuiles qui remplissent la page (leur grille dépend de leur nombre), avec
+/// la vignette de leur scène (tiles.art, un seul fichier) et un trait de leur accent ; le thème actuel a un contour et une
+/// coche de l'accent. Molette, toucher, retour et glissement comme sur nos autres écrans. Règles : doc/od3d/DESIGN.md.
 #pragma once
 
 #include "theme_od3d.hpp"
@@ -15,7 +16,8 @@ namespace od3d {
 /// changer de thème
 void apply_theme(theme::Id id);
 
-/// Tuile d'une catégorie : icône, nom, et le thème actuel s'il en fait partie (sinon le nombre de thèmes)
+/// Tuile d'une catégorie : vignette du thème actuel s'il en fait partie (sinon du premier), icône, nom, et le thème actuel
+/// (sinon le nombre de thèmes)
 class ThemeCategoryTile : public Card {
 public:
     ThemeCategoryTile(window_t *parent, Rect16 body, theme::Category category);
@@ -28,13 +30,15 @@ private:
     theme::Category category;
 };
 
-/// Tuile d'un thème : aperçu de son illustration (ou de ses couleurs), nom ; contour de l'accent pour le thème actuel
+/// Tuile d'un thème : vignette de sa scène (ou ses couleurs), trait de son accent, nom ; contour de l'accent pour le thème
+/// actuel
 class ThemeTile : public Card {
 public:
     ThemeTile(window_t *parent, Rect16 body, theme::Id id);
 
 protected:
     void draw_content(Rect16 body) override;
+    void unconditionalDraw() override; ///< le thème actuel : contour de l'accent
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:

@@ -2,7 +2,6 @@
 #include "island_od3d.hpp"
 
 #include "atelier_od3d.hpp"
-#include "screen_belts_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp"
 #include "screen_collision_od3d.hpp"
 #include "screen_damping_od3d.hpp"
@@ -25,7 +24,6 @@
 #include <cmath>
 #include <common/marlin_server_shared.h>
 #include <common/marlin_vars.hpp>
-#include <feature/od3d/belt_tension_od3d.hpp>
 #include <feature/od3d/calib_assistant_od3d.hpp>
 #include <feature/od3d/damping_od3d.hpp>
 #include <feature/od3d/fan_response_od3d.hpp>
@@ -122,7 +120,7 @@ namespace {
         }
 #endif
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION() // INDX : sa série « Accéléromètre »
-        // L'assistant de calibration d'abord : ses étapes (PA, courroies...) sont montrées comme les siennes
+        // L'assistant de calibration d'abord : ses étapes (PA, MPC...) sont montrées comme les siennes
         if (calibration_assistant_active()) {
             f.process = Process::calibration;
             if (const calib_assistant::Progress p = calib_assistant::progress(); p.running) {
@@ -163,9 +161,6 @@ namespace {
             return f;
         }
 #endif
-        if (belts::is_running()) {
-            return percent(Process::belts, belts::progress_percent());
-        }
         if (speed_map::is_running()) {
             return percent(Process::speed_map, speed_map::progress_percent());
         }
@@ -245,8 +240,6 @@ namespace {
         case Process::mpc:
             return mpc_calibration_screen();
 #endif
-        case Process::belts:
-            return ScreenFactory::Screen<ScreenBelts>;
         case Process::speed_map:
             return ScreenFactory::Screen<ScreenSpeedMap>;
         case Process::damping:
@@ -269,8 +262,6 @@ namespace {
             return _("Flow");
         case Process::min_temp:
             return _("Min temp");
-        case Process::belts:
-            return _("Belts");
         case Process::speed_map:
             return _("Speeds");
         case Process::damping:

@@ -10427,40 +10427,12 @@ msgid "Stop cleaning"
 msgstr "Zastavit"
 
 #: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Belt tension"
-msgstr "Napnutí řemenů"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid ""
-"Belt tension\n"
-"Measured with the accelerometer"
-msgstr ""
-"Napnutí řemenů\n"
-"Měří se akcelerometrem"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Belt A"
-msgstr "Řemen A"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Belt B"
-msgstr "Řemen B"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
 msgid "weak peak"
 msgstr "slabý pík"
 
 #: src/gui/od3d/screen_belts_od3d.cpp
-msgid "too low"
-msgstr "nízké"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
 msgid "in range"
 msgstr "v normě"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "too high"
-msgstr "vysoké"
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 msgid "Spectrum"
@@ -10494,15 +10466,6 @@ msgid ""
 "No clear peak on belt %c: attach the accelerometer firmly and try again."
 msgstr ""
 "Žádný jasný pík u řemenu %c: pevně připevněte akcelerometr a zkuste znovu."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Both belts are in range: no need to turn the screws."
-msgstr "Oba řemeny jsou v normě: šrouby není třeba otáčet."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-#, c-format
-msgid "A and B differ by more than %d Hz: check the gantry alignment."
-msgstr "A a B se liší o víc než %d Hz: zkontrolujte zarovnání portálu."
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 msgid "Let the nozzle cool below 50°C, then start again."
@@ -11461,10 +11424,6 @@ msgid "Min temp"
 msgstr "Min tepl"
 
 #: src/gui/od3d/island_od3d.cpp
-msgid "Belts"
-msgstr "Řemeny"
-
-#: src/gui/od3d/island_od3d.cpp
 msgid "Speeds"
 msgstr "Rychl."
 
@@ -11738,14 +11697,6 @@ msgstr "Ano"
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "No"
 msgstr "Ne"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid ""
-"Calibration assistant\n"
-"All tests in a row, by themselves"
-msgstr ""
-"Asistent kalibrace\n"
-"Všechny testy za sebou, samy"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
@@ -12109,14 +12060,6 @@ msgid "Motor vibrations (measured by Prusa):"
 msgstr "Vibrace motorů (změřila Prusa):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Belts:"
-msgstr "Řemeny:"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Target:"
-msgstr "Cíl:"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Damping:"
 msgstr "Tlumení:"
 
@@ -12167,10 +12110,6 @@ msgstr "(odhad)"
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "motors"
 msgstr "motory"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "belts"
-msgstr "řemeny"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "max flow"
@@ -12750,18 +12689,6 @@ msgid "Accelerometer calibration"
 msgstr "Kalibrace akcelerometru"
 
 #: src/feature/od3d/live_od3d.hpp
-msgid "Belt %c ringing at %d Hz: the motor hum is normal"
-msgstr "Řemen %c zvoní na %d Hz: hukot motoru je normální"
-
-#: src/feature/od3d/live_od3d.hpp
-msgid "Measured: belt %c at %d.%d Hz"
-msgstr "Změřeno: řemen %c na %d.%d Hz"
-
-#: src/feature/od3d/live_od3d.hpp
-msgid "Moving to the measuring position"
-msgstr "Přesun na měřicí pozici"
-
-#: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: vibrations measured at each speed"
 msgstr "Osa %c: vibrace měřené při každé rychlosti"
 
@@ -12865,63 +12792,9 @@ msgstr ""
 "Start nejdřív najede domů: akcelerometr ještě nesmí být na trysce (případně "
 "ho sejměte)."
 
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Moving to the measuring position..."
-msgstr "Přesun na měřicí pozici..."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Belt %c rings, the motor hums: normal. %d%%"
-msgstr "Řemen %c zvoní, motor hučí: normální. %d%%"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid ""
-"Belts out of range. Adjust them live? Both belts are measured again every "
-"~10 s while you turn both screws (Prusa guide: prusa.io/core-belt-"
-"calibration-tensioning)."
-msgstr ""
-"Řemeny mimo rozsah. Nastavit živě? Oba řemeny se měří znovu každých ~10 s, "
-"zatímco otáčíte oběma šrouby (návod Prusa: prusa.io/core-belt-calibration-"
-"tensioning)."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid ""
-"Belts out of range: A %s Hz, B %s Hz (target %d-%d Hz). Adjust them live, "
-"accelerometer still on, then Continue."
-msgstr ""
-"Řemeny mimo rozsah: A %s Hz, B %s Hz (cíl %d-%d Hz). Nastavte je živě s "
-"připojeným akcelerometrem a pokračujte."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Adjust live"
-msgstr "Nastavit živě"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid ""
-"Inconclusive (belt %c): peak out of range, belt maybe too tight or too "
-"loose."
-msgstr ""
-"Neprůkazné (řemen %c): pík mimo rozsah, řemen je možná příliš napnutý nebo "
-"uvolněný."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "inconclusive"
-msgstr "neprůkazné"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Belts: inconclusive, peak out of range (too tight or too loose?)."
-msgstr "Řemeny: neprůkazné, pík mimo rozsah (moc napnuté nebo uvolněné?)."
-
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "The calibration assistant is using the MMU. Try again after this test."
 msgstr "Asistent kalibrace používá MMU. Zkuste to po tomto testu."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid ""
-"Measurement being validated: adjust with the Prusa app or the Prusa wizard "
-"(M961)."
-msgstr ""
-"Měření se ověřuje: nastavte v aplikaci Prusa nebo průvodcem Prusa (M961)."
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
@@ -13304,50 +13177,6 @@ msgstr ""
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."
 msgstr "Žádná kritická rychlost do %d mm/s, limitu akcelerometru."
 
-#: src/feature/od3d/live_od3d.hpp
-msgid "Comparison %d/4: belt %c at %d Hz"
-msgstr "Srovnání %d/4: řemen %c na %d Hz"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Comparison %d/%d, belt %c: %d%%"
-msgstr "Srovnání %d/%d, řemen %c: %d%%"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid ""
-"Attach the accelerometer to the extruder, then Start: 4 ways of measuring, "
-"about 5 min."
-msgstr ""
-"Připevněte akcelerometr na extruder a stiskněte Start: 4 způsoby měření, asi"
-" 5 min."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Peaks in Hz, to compare with the Prusa app:"
-msgstr "Píky v Hz pro srovnání s aplikací Prusa:"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "After the stop (R):"
-msgstr "Po zastavení (R):"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Prusa excitation (P):"
-msgstr "Buzení Prusa (P):"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "2nd harmonic (I2):"
-msgstr "2. harmonická (I2):"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Usual measurement:"
-msgstr "Běžné měření:"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "%d measured, not validated."
-msgstr "%d změřeno, neověřeno."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "(not validated)"
-msgstr "(neověřeno)"
-
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Remeasure PA"
 msgstr "Znovu PA"
@@ -13436,19 +13265,6 @@ msgstr ""
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Home position lost. Continue: the head homes again."
 msgstr "Poloha ztracena. Pokračujte: hlava znovu najede domů."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-#, c-format
-msgid ""
-"Belts out of range: A %s Hz, B %s Hz (target %d-%d Hz). Adjust them live, "
-"then Continue."
-msgstr ""
-"Řemeny mimo rozsah: A %s Hz, B %s Hz (cíl %d-%d Hz). Nastavte je živě a "
-"pokračujte."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Start: 4 ways of measuring, about 5 min."
-msgstr "Start: 4 způsoby měření, asi 5 min."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "Start: X and Y, about 1 min."
@@ -13643,31 +13459,6 @@ msgstr "Další výměna za %s"
 msgid "Options"
 msgstr "Možnosti"
 
-#: src/gui/od3d/screen_belts_od3d.cpp
-#, c-format
-msgid "Both belts in range (%d/%d in a row): leave the screws."
-msgstr "Oba řemeny v normě (%d/%d po sobě): šrouby nechte."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-#, c-format
-msgid "Both screws: tighten %s turn. Measured again every ~10 s."
-msgstr "Oba šrouby: utáhněte o %s otáčky. Měří se každých ~10 s."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-#, c-format
-msgid "Both screws: loosen %s turn. Measured again every ~10 s."
-msgstr "Oba šrouby: povolte o %s otáčky. Měří se každých ~10 s."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-#, c-format
-msgid "Both screws: tighten %s turn, then measure again."
-msgstr "Oba šrouby: utáhněte o %s otáčky, pak změřte znovu."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-#, c-format
-msgid "Both screws: loosen %s turn, then measure again."
-msgstr "Oba šrouby: povolte o %s otáčky, pak změřte znovu."
-
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 #: src/gui/od3d/screen_climate_od3d.cpp
 #, c-format
@@ -13737,10 +13528,142 @@ msgstr ""
 msgid "Accel. %d tests ~%d min"
 msgstr "Akcel. %d test. ~%d min"
 
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid "Essential calibrations: %d tests, ~%d min"
+msgstr "Základní kalibrace: počet testů %d, ~%d min"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid "~%d min left"
+msgstr "zbývá ~%d min"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid ""
+"Remove the accelerometer and put the silicone sock back on the nozzle. Then "
+"check that the bed is empty and clean: the next tests print on it."
+msgstr ""
+"Sejměte akcelerometr a nasaďte silikonovou ponožku zpět na trysku. Pak "
+"zkontrolujte, že je podložka prázdná a čistá: další testy na ni tisknou."
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid ""
+"Remove the accelerometer from the nozzle. Then check that the bed is empty "
+"and clean: the next tests print on it."
+msgstr ""
+"Sejměte akcelerometr z trysky. Pak zkontrolujte, že je podložka prázdná a "
+"čistá: další testy na ni tisknou."
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid ""
+"Accelerometer check\n"
+"Flat and firm, ~%d min"
+msgstr ""
+"Uchycení akcelerometru\n"
+"Rovně a pevně, ~%d min"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid ""
+"Motor vibrations\n"
+"Phase stepping, ~%d min"
+msgstr ""
+"Vibrace motorů\n"
+"Phase stepping, ~%d min"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid ""
+"Ringing on prints\n"
+"Input shaper, ~%d min"
+msgstr ""
+"Zvlnění na výtiscích\n"
+"Input shaper, ~%d min"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid ""
+"Nozzle heating\n"
+"MPC model, ~%d min"
+msgstr ""
+"Ohřev trysky\n"
+"Model MPC, ~%d min"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid ""
+"MMU tube length\n"
+"Front PTFE, ~%d min"
+msgstr ""
+"Délka trubičky MMU\n"
+"Přední PTFE, ~%d min"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid ""
+"Sharp corners\n"
+"PA, ~%d min per spool"
+msgstr ""
+"Ostré rohy\n"
+"PA, ~%d min na cívku"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid ""
+"Max flow\n"
+"~%d min per spool"
+msgstr ""
+"Max. průtok\n"
+"~%d min na cívku"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid ""
+"Quick calibration\n"
+"Essential tests in a row, ~%d min"
+msgstr ""
+"Rychlá kalibrace\n"
+"Základní testy za sebou, ~%d min"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid "Done %02d/%02d"
+msgstr "Hotovo %02d.%02d."
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid "%d to do"
+msgstr "zbývá %d"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid "To do"
+msgstr "Nehotovo"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid ""
+"All calibrations\n"
+"Every test, by series"
+msgstr ""
+"Všechny kalibrace\n"
+"Všechny testy, po sériích"
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid ""
+"Advanced calibrations\n"
+"Other tests, one by one"
+msgstr ""
+"Pokročilé kalibrace\n"
+"Ostatní testy, jeden po druhém"
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "Advanced calib."
+msgstr "Pokroč. kalib."
+
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
 "Printer calibration\n"
-"Assistant, belts, chamber climate"
+"Assistant, chamber climate"
 msgstr ""
 "Kalibrace tiskárny\n"
-"Asistent, řemeny, klima komory"
+"Asistent, klima komory"

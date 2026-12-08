@@ -134,6 +134,35 @@ TEST_CASE("amortissement (V-02) : seulement les ζ des filtres de Prusa, de 0,05
     CHECK_FALSE(applicable(wide));
 }
 
+TEST_CASE("amortissement : interpolation parabolique") {
+    CHECK(parabolic_offset(1, 2, 1) == 0.f);
+    CHECK_THAT(parabolic_offset(1, 3, 2), WithinAbs(1.f / 6.f, 1e-5));
+    CHECK_THAT(parabolic_offset(2, 3, 1), WithinAbs(-1.f / 6.f, 1e-5));
+    CHECK(parabolic_offset(1, 1, 1) == 0.f); // plat
+    CHECK(parabolic_offset(2, 1, 2) == 0.f); // creux
+    // Parabole exacte y = -(x - 0.3)² : sommet retrouvé
+    const auto y = [](float x) { return -(x - 0.3f) * (x - 0.3f); };
+    CHECK_THAT(parabolic_offset(y(-1), y(0), y(1)), WithinAbs(0.3f, 1e-5));
+}
+
+TEST_CASE("amortissement : courbe du spectre") {
+    const std::vector<float> v { 0, 1, 2, 3, 4 };
+    // 5 points sur 9 colonnes : un point toutes les 2 colonnes, interpolation entre eux
+    CHECK(curve_height(v, 5, 0, 9, 11, 4) == 0);
+    CHECK(curve_height(v, 5, 8, 9, 11, 4) == 10);
+    CHECK(curve_height(v, 5, 4, 9, 11, 4) == 5);
+    CHECK(curve_height(v, 5, 3, 9, 11, 4) == 4); // 1,5 / 4 × 10 = 3,75
+    // Points pas encore mesurés : rien
+    CHECK(curve_height(v, 2, 2, 9, 11, 4) == 3); // point 1 mesuré
+    CHECK(curve_height(v, 2, 3, 9, 11, 4) == -1);
+    CHECK(curve_height(v, 0, 0, 9, 11, 4) == -1);
+    // Bornes et échelle
+    CHECK(curve_height(v, 5, -1, 9, 11, 4) == -1);
+    CHECK(curve_height(v, 5, 9, 9, 11, 4) == -1);
+    CHECK(curve_height(v, 5, 8, 9, 11, 2) == 10); // au-dessus de l'échelle : en haut
+    CHECK(curve_height(v, 5, 8, 9, 11, 0) == 0); // échelle nulle : en bas
+}
+
 TEST_CASE("accéléromètre (ACC-1) : pesanteur à l'arrêt") {
     using od3d::accel::gravity_plausible;
     CHECK(gravity_plausible(0, 0, 9.81f));

@@ -68,9 +68,8 @@ Progress progress();
 /// Résultat du test dans la dernière série qui l'a contenu depuis le démarrage (none : pas encore)
 Result result(Test test);
 
-/// Interface, hors série : les chiffres « après » d'un test réussi relevés à nouveau et gardés (courroies réglées en
-/// direct après leur mesure : le bilan et la fois suivante voient les fréquences finales)
-void recapture(Test test);
+/// Durée estimée des étapes pas encore finies de la série en cours, celle en cours comprise [min] ; 0 hors série
+uint16_t remaining_minutes();
 
 /// Tests de la dernière série reportés parce que le MMU ne répondait pas (bits de Test) : comptés « passés »
 uint32_t postponed();
@@ -95,7 +94,7 @@ void request_skip(uint8_t index);
 /// - input_shaper (écrits par M1959 A) : [0..3] type et fréquence ×10 de X puis Y ; après : [4], [5] baisse estimée des
 ///   vibrations restantes de X, Y par rapport à sans filtre (%) ; [6], [7] par rapport au réglage d'avant (%) ;
 /// - phase_stepping (écrits par M1977) : [0], [1] baisse des vibrations des moteurs X, Y mesurée par Prusa (%) ;
-/// - belts : [0], [1] fréquence ×10 des courroies A, B ; damping : [0], [1] ζ ×1000 de X, Y ;
+/// - damping : [0], [1] ζ ×1000 de X, Y ;
 /// - speed_map : [0] nombre de vitesses critiques, [1] sur X, [2] sur Y ;
 /// - mpc : [0] P ×10 (W), [1] C ×10 (J/K), [2] A ×1000 (W/K), [3] F ×1000 (W/K) ;
 /// - mmu_ptfe : [0] longueur enregistrée (mm), après : [1] longueur relevée (mm) ;
@@ -110,7 +109,7 @@ void request_skip(uint8_t index);
 ///   à la vitesse de Prusa puis à la vitesse gardée (0,1 s), [3] dernier palier passé (mm/s) ;
 /// - pa, max_flow, min_temp : [emplacement] K ×10 000, débit ×10 (mm³/s), température (°C) ;
 /// - e_jump : [emplacement] accélération max du filament (mm/s²) avec le K de l'emplacement.
-/// « Avant » des courroies, de l'amortissement, des vitesses, du phase stepping et du ventilateur : le dernier succès
+/// « Avant » de l'amortissement, des vitesses, du phase stepping et du ventilateur : le dernier succès
 /// (OD3D Calib Values).
 const Numbers &numbers_before(Test test);
 const Numbers &numbers_after(Test test);

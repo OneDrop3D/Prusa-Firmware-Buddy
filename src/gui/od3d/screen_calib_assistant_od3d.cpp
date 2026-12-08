@@ -2,7 +2,6 @@
 #include "screen_calib_assistant_od3d.hpp"
 
 #include "menu_od3d.hpp" // section_tab
-#include "screen_belts_od3d.hpp"
 #include "screen_damping_od3d.hpp"
 #include "screen_fan_response_od3d.hpp"
 #include "screen_speed_map_od3d.hpp"
@@ -39,7 +38,6 @@
 #include <client_response.hpp>
 #include <common/marlin_vars.hpp>
 #include <config_store/store_instance.hpp>
-#include <feature/od3d/belt_tension_od3d.hpp>
 #include <feature/od3d/calib_assistant_od3d.hpp>
 #include <feature/od3d/damping_od3d.hpp>
 #include <feature/od3d/fan_response_od3d.hpp>
@@ -52,6 +50,8 @@
 #include <option/has_attachable_accelerometer.h>
 #include <option/has_hotend_type_support.h>
 #include <tool_index.hpp>
+#include <time_tools.hpp>
+#include <ctime>
 #include <i18n.h>
 #include <img_resources.hpp>
 #include <marlin_client.hpp>
@@ -114,7 +114,6 @@ namespace {
         checking,
         rehome, ///< origine perdue en attendant : retirer l'accéléromètre, la refaire
         accel_run, ///< série des tests à l'accéléromètre
-        belts_adjust, ///< courroies hors de la plage : réglage en direct proposé, accéléromètre encore fixé (retour du 23/11)
         detach, ///< « Retirez l'accéléromètre » (et remettez la chaussette) : rien ne chauffe avant « C'est fait »
         bed, ///< « Plateau vide et propre ? »
         cell_run, ///< MPC et mesures par bobine
@@ -126,6 +125,9 @@ namespace {
     struct Flow {
         Stage stage = Stage::idle;
         bool boot = false; ///< ouvert seul au premier démarrage d'un firmware aux calibrations nouvelles : sa ligne de texte
+        /// « Calibration rapide » (demande du 08/12) : seulement les essentielles, à la suite (un seul bouton) ; sinon
+        /// toutes, par série (Calibrations avancées › « Toutes les calibrations »)
+        bool quick = true;
         bool cancelled = false;
         bool check_failed = false; ///< l'accéléromètre n'a pas répondu à la dernière vérification
         uint32_t session = 0; ///< tests de cette session (affichés au bilan ; décochés : « passé »)
@@ -134,7 +136,6 @@ namespace {
         uint32_t started = 0; ///< tests envoyés à Marlin (leur résultat compte)
         uint16_t runs_at_start = 0;
         uint16_t checks_at_request = 0;
-        bool belts_offered = false; ///< réglage en direct des courroies déjà proposé dans cette session
         uint8_t skip_index = 0xff; ///< étape passée (« Passer »), redemandé tant qu'elle n'a pas commencé
         uint16_t skip_runs = 0; ///< série de cette étape
     };
@@ -157,9 +158,27 @@ namespace {
         return calib_registry::series_tests(true);
     }
 
+    /// Tests montrés et proposés : les essentielles en calibration rapide, toutes sinon
+    uint32_t scope() {
+        return flow.quick ? calib_registry::essential_mask() : ~uint32_t(0);
+    }
+
     uint32_t tests_to_offer() {
         const auto records = assistant::records();
-        return calib_registry::proposed(assistant::context(), records);
+        return calib_registry::proposed(assistant::context(), records) & scope();
+    }
+
+    /// Tuile n → indice dans entries. Calibration rapide : seulement les essentielles qui ont un sens ici, côte à côte ;
+    /// sinon toutes, à leur place. Rend le nombre de tuiles montrées
+    std::array<uint8_t, calib_registry::max_tests> tile_entry {};
+    size_t map_tiles(const calib_registry::Context &ctx) {
+        size_t n = 0;
+        for (size_t i = 0; i < entries.size(); ++i) {
+            if (!flow.quick || ((scope() & test_bit(entries[i].test)) && calib_registry::applicable(entries[i], ctx))) {
+                tile_entry[n++] = uint8_t(i);
+            }
+        }
+        return n;
     }
 
     /// Tests par bobine à refaire sur toutes les bobines : cochés à la main alors que tout était fait, ou version
@@ -175,8 +194,6 @@ namespace {
             return N_("Input Shaper");
         case Test::phase_stepping:
             return N_("Phase stepping");
-        case Test::belts:
-            return N_("Belts");
         case Test::speed_map:
             return N_("Speeds");
         case Test::damping:
@@ -207,6 +224,7 @@ namespace {
             return N_("Accel. mount");
         case Test::shaper_check:
             return N_("Shaper check");
+        case Test::belts_retired:
         case Test::count:
             break;
         }
@@ -329,8 +347,6 @@ namespace {
     /// L'écran d'une mesure de la série, avec ses courbes en direct ; vide : pas d'écran à nous (l'assistant la montre)
     ScreenFactory::Creator step_screen(const calib_registry::Step &s) {
         switch (s.test) {
-        case Test::belts:
-            return ScreenFactory::Screen<ScreenBelts>;
         case Test::speed_map:
             return ScreenFactory::Screen<ScreenSpeedMap>;
         case Test::damping:
@@ -378,10 +394,7 @@ namespace {
     /// Lance les tests restants de la série à froid, accéléromètre fixé (accel : la réponse du ventilateur y passe aussi,
     /// avant « Retirez l'accéléromètre »), ou tous les autres
     void run_part(bool accel) {
-        uint32_t part = flow.mask & (accel ? cold_tests() : ~accel_tests()) & ~flow.started;
-        if (part & test_bit(Test::belts)) {
-            part = test_bit(Test::belts); // seules d'abord : hors de la plage, réglées avant les tests qui en dépendent
-        }
+        const uint32_t part = flow.mask & (accel ? cold_tests() : ~accel_tests()) & ~flow.started;
         flow.started |= part;
         flow.runs_at_start = assistant::progress().runs;
         char gcode[40];
@@ -390,22 +403,12 @@ namespace {
         flow.stage = accel ? Stage::accel_run : Stage::cell_run;
     }
 
-    /// Les courroies viennent d'être mesurées hors de la plage de Prusa (conseil : tourner les vis), pas encore proposé
-    bool belts_out_of_range() {
-        const belts::Measurement &m = belts::last();
-        return belts::advice_validated && !flow.belts_offered && (flow.started & test_bit(Test::belts)) && assistant::result(Test::belts) == Result::ok && m.peaks[0].found
-            && m.peaks[1].found && belts::advise(m.peaks[0].frequency, m.peaks[1].frequency, belts::targets()).verdict == belts::Verdict::adjust;
-    }
+    void next_after_accel(bool bed_checked = false);
 
-    void next_after_accel();
-
-    /// Fin d'une série à l'accéléromètre : réglage en direct des courroies proposé, puis les autres tests à
-    /// l'accéléromètre, puis « Retirez l'accéléromètre » (l'accélération max utile n'est qu'une information : V-01)
+    /// Fin d'une série à l'accéléromètre : les autres tests à l'accéléromètre, puis « Retirez l'accéléromètre »
+    /// (l'accélération max utile n'est qu'une information : V-01)
     void after_accel_part() {
-        if (!flow.cancelled && belts_out_of_range()) {
-            flow.belts_offered = true;
-            flow.stage = Stage::belts_adjust;
-        } else if (!flow.cancelled && (flow.mask & cold_tests() & ~flow.started)) {
+        if (!flow.cancelled && (flow.mask & cold_tests() & ~flow.started)) {
             run_part(true);
         } else if (attachable) {
             flow.stage = Stage::detach; // aussi après « Annuler » : l'accéléromètre est encore sur la buse
@@ -414,12 +417,18 @@ namespace {
         }
     }
 
-    /// Après l'accéléromètre (fait, passé ou absent) : plateau, puis le reste ; sinon le bilan
-    void next_after_accel() {
-        const uint32_t rest = flow.mask & ~accel_tests() & ~flow.started;
+    /// Tests qui restent après l'accéléromètre
+    uint32_t rest_after_accel() {
+        return flow.mask & ~accel_tests() & ~flow.started;
+    }
+
+    /// Après l'accéléromètre (fait, passé ou absent) : plateau, puis le reste ; sinon le bilan. bed_checked : le plateau
+    /// vide a déjà été confirmé avec le retrait de l'accéléromètre (une question de moins, demande du 08/12)
+    void next_after_accel(bool bed_checked) {
+        const uint32_t rest = rest_after_accel();
         if (flow.cancelled || !rest) {
             flow.stage = Stage::summary;
-        } else if (rest & bed_tests()) {
+        } else if ((rest & bed_tests()) && !bed_checked) {
             flow.stage = Stage::bed;
         } else {
             run_part(false);
@@ -448,7 +457,6 @@ namespace {
         flow.session = session | mask;
         flow.mask = mask;
         flow.skip_index = 0xff;
-        flow.belts_offered = false;
         flow.started = 0;
         flow.cancelled = flow.check_failed = false;
         if (!(mask & accel_tests())) {
@@ -485,7 +493,6 @@ namespace {
         case Stage::attach:
         case Stage::checking:
         case Stage::rehome:
-        case Stage::belts_adjust:
             // Chaussette retirée, accéléromètre peut-être fixé : les remettre en ordre avant toute chauffe
             marlin_client::gcode("M107");
             flow.stage = attachable ? Stage::detach : Stage::summary;
@@ -499,12 +506,6 @@ namespace {
     /// Ce que montre une tuile
     /// Pastilles d'état (le mot est au détail, au toucher)
     constexpr Color dot_ok = style::filament_green; ///< vert de l'atelier
-    constexpr Color dot_measured = style::curve_blue; ///< mesuré, mais la mesure n'est pas validée : ni réussi ni échoué
-
-    /// Un test réussi dont la mesure n'est pas encore validée sur la machine (V-03 : courroies, advice_validated)
-    bool unvalidated(Test test) {
-        return test == Test::belts && !belts::advice_validated;
-    }
 
     struct TileView {
         std::optional<Color> dot; ///< pas de pastille : test sans objet ici
@@ -523,7 +524,7 @@ namespace {
         }
         if (flow.stage == Stage::propose) { // coché : orange ; décoché : vert si déjà fait, gris sinon ; le toucher coche ou décoche
             const bool done = (e.needs & calib_registry::filament) ? !calib_registry::spools_to_measure(e.test, ctx, false) : !calib_registry::outdated(e, record);
-            return { (flow.mask & b) ? style::accent : (done ? (unvalidated(e.test) ? dot_measured : dot_ok) : style::text_muted), Button::Look::card, true };
+            return { (flow.mask & b) ? style::accent : (done ? dot_ok : style::text_muted), Button::Look::card, true };
         }
         if (!(flow.session & b)) { // à faire : orange ; à jour : gris
             return { calib_registry::outdated(e, record) ? style::accent : style::text_muted };
@@ -532,7 +533,7 @@ namespace {
         if (flow.started & b) {
             switch (assistant::result(e.test)) {
             case Result::ok: // bilan : ses chiffres
-                return { unvalidated(e.test) ? dot_measured : dot_ok, Button::Look::card, summary };
+                return { dot_ok, Button::Look::card, summary };
             case Result::failed:
                 return { style::danger, Button::Look::alert, summary };
             case Result::skipped:
@@ -806,34 +807,6 @@ namespace {
                 w.drop('Y', b[1]);
             }
             break;
-        case Test::belts: {
-            if (belts::compared()) { // V-03 : les pics de chaque mode, ceux de la mesure habituelle compris
-                // Titre et quatre modes, en français avec des pics à trois chiffres : bâtis dans le tampon partagé,
-                // aussitôt copiés dans le texte
-                auto &peaks = scratch_as<std::array<char, 288>>();
-                belt_peaks_text(peaks);
-                w.add("%s", peaks.data());
-            } else {
-                w.label(N_("Belts:"));
-                pair(a, "AB", 10, " Hz");
-                if (a[0] != none && a[1] != none) {
-                    w.add(", A-B %.1f Hz", std::abs(a[0] - a[1]) / 10.0);
-                }
-                if (any(b, 0, 2)) {
-                    w.label(N_("Before:"));
-                    pair(b, "AB", 10, " Hz");
-                }
-            }
-            if (belts::advice_validated) {
-                const belts::Targets t = belts::targets();
-                w.label(N_("Target:"));
-                w.add("%.0f-%.0f Hz", double(t.result_min), double(t.result_max));
-            } else {
-                w.add("\n");
-                w.text(N_("Measurement being validated: adjust with the Prusa app or the Prusa wizard (M961)."));
-            }
-            break;
-        }
         case Test::damping:
             w.label(N_("Damping:"));
             pair(a, "XY", 1000, "");
@@ -1049,6 +1022,7 @@ namespace {
             break;
 #endif
         case Test::skew:
+        case Test::belts_retired:
         case Test::count:
             break;
         }
@@ -1057,35 +1031,24 @@ namespace {
     /// Bilan : réussites, échecs, puis les gains principaux en une ligne. brief : la seule ligne de compte, pour la
     /// ligne de texte de l'écran ; le bilan complet s'ouvre par « Bilan »
     void build_summary(Writer &w, bool brief = false) {
-        int ok = 0, failed = 0, skipped = 0, measured = 0;
+        int ok = 0, failed = 0, skipped = 0;
         for (const Entry &e : entries) {
             if (!(flow.session & test_bit(e.test)) || !e.automatic) {
                 continue;
             }
             const Result r = (flow.started & test_bit(e.test)) ? assistant::result(e.test) : Result::skipped; // décoché
-            const bool neutral = r == Result::ok && unvalidated(e.test); // V-03 : ni réussi ni échoué
-            ok += r == Result::ok && !neutral;
-            measured += neutral;
+            ok += r == Result::ok;
             failed += r == Result::failed;
             skipped += r == Result::skipped || r == Result::none;
         }
         char format[96];
-        const auto add_measured = [&] {
-            if (measured) {
-                _("%d measured, not validated.").copyToRAM(format, sizeof(format));
-                w.add(" ");
-                w.add(format, measured);
-            }
-        };
         if (brief) {
             _("Finished: %d OK, %d failed, %d skipped.").copyToRAM(format, sizeof(format));
             w.add(format, ok, failed, skipped);
-            add_measured();
             return;
         }
         _("Finished: %d OK, %d failed, %d skipped. Touch a test for its numbers.").copyToRAM(format, sizeof(format));
         w.add(format, ok, failed, skipped);
-        add_measured();
         bool first = true;
         const auto next = [&](const char *msgid) {
             w.add(first ? "\n" : ", ");
@@ -1103,14 +1066,6 @@ namespace {
         if (const auto &a = assistant::numbers_after(Test::phase_stepping); done(Test::phase_stepping) && a[0] != none) {
             next(N_("motors"));
             w.add(" X -%d %%, Y -%d %%", int(a[0]), int(a[1] == none ? 0 : a[1]));
-        }
-        if (const auto &a = assistant::numbers_after(Test::belts); done(Test::belts) && a[0] != none && a[1] != none) {
-            next(N_("belts"));
-            w.add(" %.1f/%.1f Hz", a[0] / 10.0, a[1] / 10.0);
-            if (unvalidated(Test::belts)) {
-                w.add(" ");
-                w.text(N_("(not validated)"));
-            }
         }
         if (done(Test::max_flow)) {
             const auto &a = assistant::numbers_after(Test::max_flow);
@@ -1166,11 +1121,6 @@ namespace {
             next(N_("nozzle at 250\xC2\xB0""C"));
             w.add(" %+.1f um", a[2] / 10.0);
         }
-        // Courroies : pic hors de la plage balayée ou trop peu marqué, jamais un conseil (retour du 23/11)
-        if ((flow.started & test_bit(Test::belts)) && assistant::result(Test::belts) == Result::failed && belts::status() == belts::Status::done) {
-            w.add("\n");
-            w.text(N_("Belts: inconclusive, peak out of range (too tight or too loose?)."));
-        }
         // MMU muet pendant la série (flash par l'USB avant...) : ses tests sont reportés, pas en échec
         if (const int later = std::popcount(assistant::postponed() & flow.started); later > 0) {
             char line[96];
@@ -1223,8 +1173,6 @@ namespace {
             return steps ? std::optional<uint8_t>(uint8_t(std::min(100u, step * 100u / steps))) : std::nullopt;
         };
         switch (s.test) {
-        case Test::belts:
-            return belts::is_running() ? std::optional<uint8_t>(belts::progress_percent()) : std::nullopt;
         case Test::speed_map:
             return speed_map::is_running() ? std::optional<uint8_t>(speed_map::progress_percent()) : std::nullopt;
         case Test::damping:
@@ -1284,7 +1232,7 @@ namespace {
     /// Pendant la série (retour du 23/11 : « voir plus en détail ce que l'imprimante fait ») : l'étape et son
     /// avancement, ce que fait l'imprimante en clair, puis la valeur mesurée dès qu'elle existe
     void build_running(const assistant::Progress &p, Writer &w) {
-        // Une ligne (retour du 24/11 : les tuiles ont pris la place) : « 3/8 Courroies 45 % · ce qu'il fait · valeur »
+        // Une ligne (retour du 24/11 : les tuiles ont pris la place) : « 3/8 Input Shaper 45 % · ~12 min left · ce qu'il fait · valeur »
         w.add("%d/%d ", p.index + 1, int(p.count));
         w.text(name_of(p.step.test));
         if (calib_registry::entry(p.step.test).needs & (calib_registry::filament | calib_registry::one_spool)) {
@@ -1292,6 +1240,14 @@ namespace {
         }
         if (const auto percent = step_percent(p.step)) {
             w.add(" %d%%", int(*percent));
+        }
+        // Temps restant : les étapes de cette série, puis les tests pas encore lancés (série « Chauffe » après l'accéléromètre)
+        const unsigned left = assistant::remaining_minutes() + calib_registry::minutes(flow.mask & ~flow.started, assistant::context(), redo_tests());
+        if (left > 0) {
+            char format[32];
+            _("~%d min left").copyToRAM(format, sizeof(format));
+            w.add(" \xC2\xB7 ");
+            w.add(format, int(left));
         }
         w.add(" \xC2\xB7 ");
         char wizard[32];
@@ -1339,7 +1295,8 @@ bool calibration_prompt_at_boot() {
     if (assistant::offered_signature() == signature) {
         return false; // déjà proposée pour ces versions : plus jamais avant la prochaine mise à jour qui en change une
     }
-    const uint32_t mask = calib_registry::proposed(assistant::context(), assistant::records());
+    // Calibration rapide : seulement les essentielles à refaire (une avancée changée ne rouvre pas l'assistant)
+    const uint32_t mask = calib_registry::proposed(assistant::context(), assistant::records()) & calib_registry::essential_mask();
     if (!mask) {
         return false;
     }
@@ -1442,8 +1399,8 @@ ScreenCalibAssistant::ScreenCalibAssistant()
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'assistant attend l'utilisateur ou une longue série
     if (flow.stage == Stage::idle) {
-        const uint32_t mask = tests_to_offer(); // depuis le menu : ce qui n'est pas encore fait
-        flow = Flow { .stage = Stage::propose, .mask = mask, .offered = mask };
+        flow = Flow { .stage = Stage::propose }; // calibration rapide
+        flow.mask = flow.offered = tests_to_offer(); // ce qui n'est pas encore fait
     }
     info.set_font(Font::small);
     info.SetAlignment(Align_t::LeftCenter());
@@ -1466,7 +1423,7 @@ void ScreenCalibAssistant::update() {
     // Origine prise avant de demander de fixer l'accéléromètre (M1989 H) : les moteurs restent alimentés jusqu'à la
     // fin de ses tests, sinon elle se perdrait et serait refaite accéléromètre fixé (retour du 23/11)
     const bool hold = flow.stage == Stage::cooling || flow.stage == Stage::sock_off || flow.stage == Stage::attach || flow.stage == Stage::checking
-        || flow.stage == Stage::accel_run || flow.stage == Stage::belts_adjust;
+        || flow.stage == Stage::accel_run;
     if (hold != motors_held) {
         motors_held = hold;
         sleep::hold_motors(hold);
@@ -1560,19 +1517,21 @@ void ScreenCalibAssistant::show() {
     // Une ligne au-dessus des tuiles pour la proposition, la série et le bilan ; les consignes, sur toute la hauteur
     const bool wide = !(flow.stage == Stage::idle || flow.stage == Stage::propose || flow.stage == Stage::accel_run || flow.stage == Stage::cell_run
         || flow.stage == Stage::summary);
-    if (wide != info_wide) {
+    const size_t shown = map_tiles(ctx);
+    if (wide != info_wide || shown != tiles_shown) {
         info_wide = wide;
+        tiles_shown = shown;
         info.SetRect(wide ? info_wide_rect : info_rect);
         info.SetAlignment(wide ? Align_t::LeftTop() : Align_t::LeftCenter());
-        for (CalibTile &tile : tiles) {
-            tile.set_visible(!wide);
+        for (size_t i = 0; i < tiles.size(); ++i) {
+            tiles[i].set_visible(!wide && i < shown);
         }
         Invalidate(); // tout l'écran se repeint d'une passe (le fond entre les éléments)
     }
 
     // Tuiles
-    for (size_t i = 0; i < entries.size(); ++i) {
-        const Entry &e = entries[i];
+    for (size_t i = 0; i < shown; ++i) {
+        const Entry &e = entries[tile_entry[i]];
         const TileView v = tile_view(e, ctx, records[size_t(e.test)], p);
         tiles[i].show(_(name_of(e.test)), v.dot, v.look, v.active);
     }
@@ -1586,6 +1545,7 @@ void ScreenCalibAssistant::show() {
         [[maybe_unused]] const uint32_t cold = flow.mask & cold_tests(), heat = flow.mask & heat_tests(); // INDX : pas de « heat »
         text = !flow.mask ? _("Nothing to calibrate. Touch a test to add it.")
             : flow.boot   ? _("New in this firmware: %d tests, ~%d min").formatted(info_params, std::popcount(flow.mask), int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
+            : flow.quick  ? _("Essential calibrations: %d tests, ~%d min").formatted(info_params, std::popcount(flow.mask), int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
 #if HAS_LOADCELL() && HAS_MMU2()
                           : _("Accel. %d tests ~%d min \xC2\xB7 Heating %d tests ~%d min")
                                 .formatted(info_params, std::popcount(cold), int(calib_registry::minutes(cold, ctx)), std::popcount(heat), int(calib_registry::minutes(heat, ctx, redo_tests())));
@@ -1632,21 +1592,16 @@ void ScreenCalibAssistant::show() {
             text = string_view_utf8::MakeRAM(running);
         }
         break;
-    case Stage::belts_adjust: {
-        const belts::Measurement &m = belts::last();
-        const belts::Targets t = belts::targets();
-        char a[8], b[8];
-        snprintf(a, sizeof(a), "%.1f", double(m.peaks[0].frequency));
-        snprintf(b, sizeof(b), "%.1f", double(m.peaks[1].frequency));
-        text = (attachable ? _("Belts out of range: A %s Hz, B %s Hz (target %d-%d Hz). Adjust them live, accelerometer still on, then Continue.")
-                           : _("Belts out of range: A %s Hz, B %s Hz (target %d-%d Hz). Adjust them live, then Continue."))
-                   .formatted(info_params, a, b, int(t.result_min), int(t.result_max));
-        break;
-    }
     case Stage::detach:
-        // La buse est encore froide : le bon moment ; rien ne chauffe avant « C'est fait »
-        text = has_sock() ? _("Remove the accelerometer from the nozzle, then put the silicone sock back on it. The nozzle heats only after that.")
-                          : _("Remove the accelerometer from the nozzle.");
+        // La buse est encore froide : le bon moment ; rien ne chauffe avant « C'est fait ». Plateau vide demandé en même
+        // temps quand la suite imprime (une question de moins)
+        if (!flow.cancelled && (rest_after_accel() & bed_tests())) {
+            text = has_sock() ? _("Remove the accelerometer and put the silicone sock back on the nozzle. Then check that the bed is empty and clean: the next tests print on it.")
+                              : _("Remove the accelerometer from the nozzle. Then check that the bed is empty and clean: the next tests print on it.");
+        } else {
+            text = has_sock() ? _("Remove the accelerometer from the nozzle, then put the silicone sock back on it. The nozzle heats only after that.")
+                              : _("Remove the accelerometer from the nozzle.");
+        }
         break;
     case Stage::bed:
         text = _("Is the bed empty and clean? Each test prints in its own place on the bed.");
@@ -1677,6 +1632,10 @@ void ScreenCalibAssistant::show() {
     switch (flow.stage) {
     case Stage::idle:
     case Stage::propose:
+        if (flow.quick) { // calibration rapide : tout à la suite, d'un seul bouton
+            s = { N_("Start"), nullptr, N_("Close"), flow.mask != 0 };
+            break;
+        }
         // Deux séries lancées chacune par son bouton, avec ses tests cochés
 #if HAS_LOADCELL() && HAS_MMU2()
         s = { N_("Accelerometer"), N_("Heating"), N_("Close"), (flow.mask & cold_tests()) != 0, (flow.mask & heat_tests()) != 0 };
@@ -1707,9 +1666,6 @@ void ScreenCalibAssistant::show() {
     case Stage::accel_run:
     case Stage::cell_run:
         s = { nullptr, N_("Skip this test"), N_("Cancel") };
-        break;
-    case Stage::belts_adjust:
-        s = { N_("Adjust live"), N_("Continue"), N_("Cancel") };
         break;
     case Stage::detach:
         s = { N_("It's done") };
@@ -1743,8 +1699,8 @@ void ScreenCalibAssistant::show() {
 }
 
 void ScreenCalibAssistant::clicked(uint8_t tag) {
-    if (tag < entries.size()) {
-        const Entry &e = entries[tag];
+    if (tag < tiles_shown) {
+        const Entry &e = entries[tile_entry[tag]];
         if (!e.automatic) {
 #if HAS_LOADCELL() && HAS_MMU2() // INDX : aucun test à la main (tous de la série « Chauffe »)
             // Tests à la main : l'écran de la mesure, lancée par l'utilisateur (accélération du filament N-04, avec la
@@ -1771,7 +1727,10 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
     switch (flow.stage) {
     case Stage::idle:
     case Stage::propose:
-        if (tag == tag_a || tag == tag_b) {
+        if (flow.quick && tag == tag_a) {
+            // Sans « Avez-vous un accéléromètre ? » s'il est déjà déclaré : « Fixez l'accéléromètre » a son « Passer »
+            start_session(flow.offered, flow.mask, false);
+        } else if (tag == tag_a || tag == tag_b) {
             const uint32_t series = tag == tag_a ? cold_tests() : heat_tests();
             start_session(flow.offered & series, flow.mask & series, true);
         } else if (tag == tag_c) {
@@ -1828,18 +1787,8 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
             cancel();
         }
         break;
-    case Stage::belts_adjust:
-        if (tag == tag_a) {
-            open_belts_live(); // l'écran des courroies, en direct ; « Continuer » ici quand c'est réglé
-        } else if (tag == tag_b) {
-            assistant::recapture(Test::belts); // le bilan et la prochaine fois : les fréquences après réglage
-            after_accel_part();
-        } else {
-            cancel();
-        }
-        break;
     case Stage::detach:
-        next_after_accel();
+        next_after_accel(true); // le plateau vide était demandé avec le retrait (texte de l'étape)
         break;
     case Stage::bed:
         if (tag == tag_a) {
@@ -1907,16 +1856,104 @@ void ScreenCalibAssistant::windowEvent(window_t *sender, GUI_event_t event, void
     Screen::windowEvent(sender, event, param);
 }
 
-// ---- Réglages › Fonctions OneDrop3D ----
+// ---- Calibrage de l'imprimante ----
 
-MI_CALIB_ASSISTANT::MI_CALIB_ASSISTANT()
-    : IWindowMenuItem(_("Calibration assistant\nAll tests in a row, by themselves"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
-
-void MI_CALIB_ASSISTANT::click(IWindowMenu &) {
-    if (flow.stage == Stage::propose || flow.stage == Stage::summary) {
-        flow.stage = Stage::idle; // l'écran repart de la proposition complète
+void open_calibration_assistant(bool quick, uint32_t only) {
+    if (flow.stage == Stage::idle || flow.stage == Stage::propose || flow.stage == Stage::summary) {
+        // Proposition repartie de zéro ; une ligne du menu : ce test seul, coché à la main (refait sur toutes les bobines)
+        flow = Flow { .stage = Stage::propose, .quick = quick };
+        flow.mask = only ? only : tests_to_offer();
+        flow.offered = only ? 0 : flow.mask;
     }
     open_screen<ScreenCalibAssistant>();
+}
+
+namespace {
+    /// Essentielles applicables ici, toutes les bobines comprises : la durée de la calibration rapide faite en entier
+    uint16_t quick_minutes() {
+        const calib_registry::Context ctx = assistant::context();
+        const auto records = assistant::records();
+        const uint32_t mask = calib_registry::select(ctx, records, false) & calib_registry::essential_mask();
+        return calib_registry::minutes(mask, ctx, mask);
+    }
+
+    /// Libellé d'une calibration essentielle : nom simple, puis le terme de Prusa et la durée (%d)
+    const char *calib_label(Test test) {
+        switch (test) {
+        case Test::accel_mount:
+            return N_("Accelerometer check\nFlat and firm, ~%d min");
+        case Test::phase_stepping:
+            return N_("Motor vibrations\nPhase stepping, ~%d min");
+        case Test::input_shaper:
+            return N_("Ringing on prints\nInput shaper, ~%d min");
+        case Test::mpc:
+            return N_("Nozzle heating\nMPC model, ~%d min");
+        case Test::mmu_ptfe:
+            return N_("MMU tube length\nFront PTFE, ~%d min");
+        case Test::pa:
+            return N_("Sharp corners\nPA, ~%d min per spool");
+        case Test::max_flow:
+            return N_("Max flow\n~%d min per spool");
+        default:
+            return name_of(test);
+        }
+    }
+} // namespace
+
+MI_CALIB_ASSISTANT::MI_CALIB_ASSISTANT()
+    : IWindowMenuItem({}, &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {
+    SetLabel(_("Quick calibration\nEssential tests in a row, ~%d min").formatted(label_params, int(quick_minutes())));
+}
+
+void MI_CALIB_ASSISTANT::click(IWindowMenu &) {
+    open_calibration_assistant(true);
+}
+
+MI_CALIB_TEST::MI_CALIB_TEST(Test test)
+    : IWindowMenuItem({}, Rect16::Width_t(14 * width(Font::special)), nullptr, is_enabled_t::yes, is_hidden_t::no)
+    , test(test) {
+    SetIconId(&img::wizard_16x16);
+    SetLabel(_(calib_label(test)).formatted(label_params, int(calib_registry::entry(test).minutes)));
+    set_is_hidden(!calib_registry::applicable(calib_registry::entry(test), assistant::context()));
+}
+
+void MI_CALIB_TEST::printExtension(Rect16 extension_rect, Color color_text, Color color_back, ropfn) const {
+    // État : fait (et quand), à faire, échec ; par bobine, celles qui restent
+    const calib_registry::Context ctx = assistant::context();
+    const Entry &e = calib_registry::entry(test);
+    const calib_registry::Record r = assistant::record(test);
+    const bool per_spool = e.needs & calib_registry::filament;
+    const int left = per_spool ? std::popcount(unsigned(calib_registry::spools_to_measure(test, ctx, false))) : 0;
+    const bool done = per_spool ? left == 0 : !calib_registry::outdated(e, r);
+    char text[24];
+    char format[24];
+    if (done && r.date) {
+        const time_t now_local = time_tools::get_local_time();
+        const time_t local = time_t(r.date) + (now_local != time_tools::invalid_time ? now_local - time(nullptr) : 0); // date gardée en UTC
+        struct tm tm;
+        localtime_r(&local, &tm);
+        _("Done %02d/%02d").copyToRAM(format, sizeof(format));
+        snprintf(text, sizeof(text), format, tm.tm_mday, tm.tm_mon + 1);
+    } else if (done) {
+        _("Done").copyToRAM(text, sizeof(text));
+    } else if (per_spool) {
+        _("%d to do").copyToRAM(format, sizeof(format));
+        snprintf(text, sizeof(text), format, left);
+    } else {
+        _(r.result == Result::failed ? "Failed" : "To do").copyToRAM(text, sizeof(text));
+    }
+    render_text_align(extension_rect, string_view_utf8::MakeRAM(text), Font::special, color_back, color_text, GuiDefaults::MenuPaddingItems, Align_t::RightCenter(), false);
+}
+
+void MI_CALIB_TEST::click(IWindowMenu &) {
+    open_calibration_assistant(true, test_bit(test));
+}
+
+MI_CALIB_ALL::MI_CALIB_ALL()
+    : IWindowMenuItem(_("All calibrations\nEvery test, by series"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+
+void MI_CALIB_ALL::click(IWindowMenu &) {
+    open_calibration_assistant(false);
 }
 
 namespace {

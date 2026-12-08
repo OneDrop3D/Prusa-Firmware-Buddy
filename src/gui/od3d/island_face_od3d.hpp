@@ -1,7 +1,7 @@
 /// @file
 /// OneDrop3D (F1, interface G, UI-10) : ce que montre la pastille « Dynamic Island » de l'en-tête, sans affichage ni
 /// lecture de l'imprimante (testé dans tests/unit/feature/od3d). Une seule pastille à la fois, par priorité :
-/// 1. un de nos processus (mesure du PA, courroies...), hors de son écran et hors impression : sa chauffe, son
+/// 1. un de nos processus (mesure du PA, MPC...), hors de son écran et hors impression : sa chauffe, son
 ///    chargement et son palpage sont les siens (retour de l'utilisateur, 22/11 : la pastille menait aux températures
 ///    pendant la mesure du PA) ;
 /// 2. l'impression en cours, hors de l'écran Impression : la mesure automatique du PA en fait partie, la pastille mène
@@ -37,7 +37,6 @@ enum class Process : uint8_t {
     pa, ///< M1994
     flow, ///< M1995
     min_temp, ///< M1996
-    belts, ///< M1992
     speed_map, ///< M1993
     damping, ///< M1997
     mpc, ///< M306 T
@@ -141,7 +140,7 @@ constexpr Face choose(const Inputs &in) {
 
 /// Texte de la pastille, 12 caractères au plus (la place à côté de l'anneau, l'heure sur 12 h) : « 2·45% »,
 /// « 47% 1h23 », « 47% 25min », « II 47% » (pause), « ! 47% » (erreur), « 185/215° », et pour un processus son nom
-/// puis son étape : « PA 2/5 », « PA chauffe », « Courroies 45% ». name : nom traduit du processus (ou « Patientez »),
+/// puis son étape : « PA 2/5 », « PA chauffe », « Vitesses 45% ». name : nom traduit du processus (ou « Patientez »),
 /// word : mot traduit de son étape (Stage::heating à Stage::priming)
 inline void format_text(const Face &f, char *buf, size_t size, const char *name = "", const char *word = "") {
     constexpr size_t max_chars = 12;

@@ -537,10 +537,9 @@ void draw_spinner(Rect16 box, uint8_t w, uint8_t step, Color bg, std::optional<u
 namespace {
     // Un seul tampon par usage au lieu d'un par écran (2,7 Ko de courbes et 1,2 Ko de textes statiques avant). Jamais
     // deux utilisateurs à la fois : tous sont dans le fil de l'interface et un seul écran existe à la fois. Une courbe
-    // remplit puis lit ses hauteurs dans un même unconditionalDraw(), sans rien dessiner d'autre entre les deux ; les pics
-    // des courroies de l'assistant sont bâtis et copiés dans son texte au clic, hors de tout dessin de courbe (autre
-    // écran). Les boîtes de message sont modales : celle qui est ouverte capte les entrées, aucune autre de ces boîtes ne
-    // s'ouvre avant sa fermeture (clics bloqués, et update() des courroies attend !HasDialog()).
+    // remplit puis lit ses hauteurs dans un même unconditionalDraw(), sans rien dessiner d'autre entre les deux ; les boîtes
+    // de message sont modales : celle qui est ouverte capte les entrées, aucune autre de ces boîtes ne s'ouvre avant sa
+    // fermeture (clics bloqués).
     std::array<std::byte, scratch_size> scratch;
     std::array<char, message_size> message;
 } // namespace

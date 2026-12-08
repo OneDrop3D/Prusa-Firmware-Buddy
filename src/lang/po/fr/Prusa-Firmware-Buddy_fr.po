@@ -10561,36 +10561,12 @@ msgid "Stop cleaning"
 msgstr "Arrêter"
 
 #: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Belt tension"
-msgstr "Tension courroies"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Belt tension\nMeasured with the accelerometer"
-msgstr "Tension des courroies\nMesurée par l'accéléromètre"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Belt A"
-msgstr "Courroie A"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Belt B"
-msgstr "Courroie B"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
 msgid "weak peak"
 msgstr "pic peu net"
 
 #: src/gui/od3d/screen_belts_od3d.cpp
-msgid "too low"
-msgstr "trop basse"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
 msgid "in range"
 msgstr "correcte"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "too high"
-msgstr "trop haute"
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 msgid "Spectrum"
@@ -10622,15 +10598,6 @@ msgstr "Fixez l'accéléromètre sur l'extrudeur, puis Démarrer (1 min 30 env.)
 #, c-format
 msgid "No clear peak on belt %c: attach the accelerometer firmly and try again."
 msgstr "Pas de pic net sur la courroie %c : fixez bien l'accéléromètre et recommencez."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Both belts are in range: no need to turn the screws."
-msgstr "Les deux courroies sont dans la plage : rien à tourner."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-#, c-format
-msgid "A and B differ by more than %d Hz: check the gantry alignment."
-msgstr "A et B diffèrent de plus de %d Hz : vérifiez l'alignement du portique."
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 msgid "Let the nozzle cool below 50°C, then start again."
@@ -11398,10 +11365,6 @@ msgid "Min temp"
 msgstr "T min"
 
 #: src/gui/od3d/island_od3d.cpp
-msgid "Belts"
-msgstr "Courroies"
-
-#: src/gui/od3d/island_od3d.cpp
 msgid "Speeds"
 msgstr "Vitesses"
 
@@ -11612,10 +11575,6 @@ msgstr "Oui"
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "No"
 msgstr "Non"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Calibration assistant\nAll tests in a row, by themselves"
-msgstr "Assistant de calibration\nTous les tests à la suite, seuls"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accelerometer available\nIts tests are offered"
@@ -11883,14 +11842,6 @@ msgid "Motor vibrations (measured by Prusa):"
 msgstr "Vibrations des moteurs (mesurées par Prusa) :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Belts:"
-msgstr "Courroies :"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Target:"
-msgstr "Cible :"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Damping:"
 msgstr "Amortissement :"
 
@@ -11941,10 +11892,6 @@ msgstr "(estimé)"
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "motors"
 msgstr "moteurs"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "belts"
-msgstr "courroies"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "max flow"
@@ -12452,18 +12399,6 @@ msgid "Accelerometer calibration"
 msgstr "Calibration de l'accéléromètre"
 
 #: src/feature/od3d/live_od3d.hpp
-msgid "Belt %c ringing at %d Hz: the motor hum is normal"
-msgstr "Courroie %c vibrée à %d Hz : bourdonnement normal"
-
-#: src/feature/od3d/live_od3d.hpp
-msgid "Measured: belt %c at %d.%d Hz"
-msgstr "Mesuré : courroie %c à %d,%d Hz"
-
-#: src/feature/od3d/live_od3d.hpp
-msgid "Moving to the measuring position"
-msgstr "Déplacement à la position de mesure"
-
-#: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: vibrations measured at each speed"
 msgstr "Axe %c : vibrations mesurées à chaque vitesse"
 
@@ -12559,45 +12494,9 @@ msgstr "Prise d'origine sans l'accéléromètre, patientez..."
 msgid "Start homes the printer first: accelerometer not on the nozzle yet (remove it if it is)."
 msgstr "Démarrer prend d'abord l'origine : accéléromètre pas encore sur la buse (retirez-le s'il y est)."
 
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Moving to the measuring position..."
-msgstr "Déplacement à la position de mesure..."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Belt %c rings, the motor hums: normal. %d%%"
-msgstr "Courroie %c en vibration, le moteur bourdonne : normal. %d%%"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Belts out of range. Adjust them live? Both belts are measured again every ~10 s while you turn both screws (Prusa guide: prusa.io/core-belt-calibration-tensioning)."
-msgstr "Courroies hors de la plage. Les régler en direct ? Les deux courroies sont remesurées toutes les ~10 s pendant que vous tournez les deux vis (guide Prusa : prusa.io/core-belt-calibration-tensioning)."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Belts out of range: A %s Hz, B %s Hz (target %d-%d Hz). Adjust them live, accelerometer still on, then Continue."
-msgstr "Courroies hors de la plage : A %s Hz, B %s Hz (cible %d-%d Hz). Réglez-les en direct, accéléromètre fixé, puis Continuer."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Adjust live"
-msgstr "Régler en direct"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Inconclusive (belt %c): peak out of range, belt maybe too tight or too loose."
-msgstr "Non concluant (courroie %c) : pic hors plage, courroie peut-être trop tendue ou trop lâche."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "inconclusive"
-msgstr "non concluant"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Belts: inconclusive, peak out of range (too tight or too loose?)."
-msgstr "Courroies : non concluant, pic hors plage (trop tendues ou trop lâches ?)."
-
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "The calibration assistant is using the MMU. Try again after this test."
 msgstr "L'assistant de calibration utilise le MMU. Réessayez après ce test."
-
-#: src/gui/od3d/screen_belts_od3d.cpp src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Measurement being validated: adjust with the Prusa app or the Prusa wizard (M961)."
-msgstr "Mesure en cours de validation : réglez avec l'appli Prusa ou l'assistant Prusa (M961)."
 
 # lot UI-0
 #: src/gui/od3d/screen_menu_od3d.cpp
@@ -12932,46 +12831,6 @@ msgstr "Barres orange : vitesses à éviter. Mesurées jusqu'à %d mm/s, la limi
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."
 msgstr "Aucune vitesse critique jusqu'à %d mm/s, la limite de l'accéléromètre."
 
-#: src/feature/od3d/live_od3d.hpp
-msgid "Comparison %d/4: belt %c at %d Hz"
-msgstr "Comparaison %d/4 : courroie %c à %d Hz"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Comparison %d/%d, belt %c: %d%%"
-msgstr "Comparaison %d/%d, courroie %c : %d%%"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Attach the accelerometer to the extruder, then Start: 4 ways of measuring, about 5 min."
-msgstr "Fixez l'accéléromètre sur l'extrudeur, puis Démarrer : 4 façons de mesurer, 5 min env."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Peaks in Hz, to compare with the Prusa app:"
-msgstr "Pics en Hz, à comparer avec l'appli Prusa :"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "After the stop (R):"
-msgstr "Après l'arrêt (R) :"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Prusa excitation (P):"
-msgstr "Excitation de Prusa (P) :"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "2nd harmonic (I2):"
-msgstr "2e harmonique (I2) :"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Usual measurement:"
-msgstr "Mesure habituelle :"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "%d measured, not validated."
-msgstr "%d mesurés, non validés."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "(not validated)"
-msgstr "(non validé)"
-
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Remeasure PA"
 msgstr "Remesurer le PA"
@@ -13037,15 +12896,6 @@ msgstr "Buse à %d°C : elle doit descendre sous 40°C avant les tests à l'acc�
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Home position lost. Continue: the head homes again."
 msgstr "Origine perdue. Continuer : la tête refait son origine."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-#, c-format
-msgid "Belts out of range: A %s Hz, B %s Hz (target %d-%d Hz). Adjust them live, then Continue."
-msgstr "Courroies hors de la plage : A %s Hz, B %s Hz (cible %d-%d Hz). Réglez-les en direct, puis Continuer."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Start: 4 ways of measuring, about 5 min."
-msgstr "Démarrer : 4 façons de mesurer, 5 min env."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "Start: X and Y, about 1 min."
@@ -13213,32 +13063,6 @@ msgstr "Prochain changement dans %s"
 msgid "Options"
 msgstr "Réglages"
 
-#: src/gui/od3d/screen_belts_od3d.cpp
-#, c-format
-msgid "Both belts in range (%d/%d in a row): leave the screws."
-msgstr ""
-"Les deux courroies dans la plage (%d/%d de suite) : ne touchez plus les vis."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-#, c-format
-msgid "Both screws: tighten %s turn. Measured again every ~10 s."
-msgstr "Les deux vis : serrez de %s tour. Remesurées toutes les ~10 s."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-#, c-format
-msgid "Both screws: loosen %s turn. Measured again every ~10 s."
-msgstr "Les deux vis : desserrez de %s tour. Remesurées toutes les ~10 s."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-#, c-format
-msgid "Both screws: tighten %s turn, then measure again."
-msgstr "Les deux vis : serrez de %s tour, puis mesurez à nouveau."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-#, c-format
-msgid "Both screws: loosen %s turn, then measure again."
-msgstr "Les deux vis : desserrez de %s tour, puis mesurez à nouveau."
-
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 #: src/gui/od3d/screen_climate_od3d.cpp
 #, c-format
@@ -13297,6 +13121,91 @@ msgstr "Calibrez d'abord les docks et les décalages des outils : Contrôle > Ca
 msgid "Accel. %d tests ~%d min"
 msgstr "Accél. %d tests ~%d min"
 
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid "Essential calibrations: %d tests, ~%d min"
+msgstr "Calibrations essentielles : %d tests, ~%d min"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid "~%d min left"
+msgstr "~%d min restantes"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid "Remove the accelerometer and put the silicone sock back on the nozzle. Then check that the bed is empty and clean: the next tests print on it."
+msgstr "Retirez l'accéléromètre et remettez la chaussette en silicone sur la buse. Vérifiez ensuite que le plateau est vide et propre : les tests suivants impriment dessus."
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid "Remove the accelerometer from the nozzle. Then check that the bed is empty and clean: the next tests print on it."
+msgstr "Retirez l'accéléromètre de la buse. Vérifiez ensuite que le plateau est vide et propre : les tests suivants impriment dessus."
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid "Accelerometer check\nFlat and firm, ~%d min"
+msgstr "Pose de l'accéléromètre\nÀ plat et bien serré, ~%d min"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid "Motor vibrations\nPhase stepping, ~%d min"
+msgstr "Vibrations des moteurs\nPhase stepping, ~%d min"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid "Ringing on prints\nInput shaper, ~%d min"
+msgstr "Ondulations des pièces\nInput shaper, ~%d min"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid "Nozzle heating\nMPC model, ~%d min"
+msgstr "Chauffe de la buse\nModèle MPC, ~%d min"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid "MMU tube length\nFront PTFE, ~%d min"
+msgstr "Longueur du tube du MMU\nPTFE avant, ~%d min"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid "Sharp corners\nPA, ~%d min per spool"
+msgstr "Angles nets\nPA, ~%d min par bobine"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid "Max flow\n~%d min per spool"
+msgstr "Débit maximal\n~%d min par bobine"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid "Quick calibration\nEssential tests in a row, ~%d min"
+msgstr "Calibration rapide\nLes essentielles à la suite, ~%d min"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid "Done %02d/%02d"
+msgstr "Fait le %02d/%02d"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid "%d to do"
+msgstr "%d à faire"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid "To do"
+msgstr "À faire"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid "All calibrations\nEvery test, by series"
+msgstr "Toutes les calibrations\nTous les tests, par série"
+
 #: src/gui/od3d/screen_menu_od3d.cpp
-msgid "Printer calibration\nAssistant, belts, chamber climate"
-msgstr "Calibrage de l'imprimante\nAssistant, courroies, climat chambre"
+msgid "Advanced calibrations\nOther tests, one by one"
+msgstr "Calibrations avancées\nLes autres tests, un par un"
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "Advanced calib."
+msgstr "Calib. avancées"
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "Printer calibration\nAssistant, chamber climate"
+msgstr "Calibrage de l'imprimante\nAssistant, climat chambre"

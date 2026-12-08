@@ -11,7 +11,6 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <feature/od3d/belt_tension_math_od3d.hpp> // curve_height
 #include <common/marlin_vars.hpp>
 #include <config_store/store_instance.hpp>
 #include <display.hpp>
@@ -64,7 +63,7 @@ namespace {
         return std::fabs(a - b) > 0.0005f; // l'écran montre 3 décimales
     }
 
-    /// Hauteur de chaque courbe par colonne, calculée une fois par dessin dans le tampon partagé (voir screen_belts_od3d.cpp)
+    /// Hauteur de chaque courbe par colonne, calculée une fois par dessin dans le tampon partagé
     using CurveHeights = std::array<std::array<int8_t, curves_rect.Width() + 1>, damping::axis_count>;
     static_assert(curves_rect.Height() <= INT8_MAX);
 
@@ -152,7 +151,7 @@ void DampingCurves::unconditionalDraw() {
         }
         scale *= 1.08f;
         for (int x = 0; x <= w; ++x) {
-            curve_heights[a][x] = int8_t(belts::curve_height(m.psd[a], m.points[a], x, w, h, scale));
+            curve_heights[a][x] = int8_t(damping::curve_height(m.psd[a], m.points[a], x, w, h, scale));
         }
     }
 

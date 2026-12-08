@@ -31,7 +31,7 @@
 | MK4, MK3.5, MK3.9, XL, MINI | — | not supported |
 
 - INDX versions have no MMU3: Prusa's tool changer takes its place. Accelerometer measurements pick a head by themselves there, since the accelerometer sits in the head. OneDrop3D's load cell calibrations (assistant, per-spool PA, maximum flow) and OneDrop3D collision detection are made for the MMU3: the INDX keeps Prusa's own.
-- Accelerometer measurements (belts, input shaper…) need an accelerometer. A printer without one keeps every other feature.
+- Accelerometer measurements (input shaper, phase stepping…) need an accelerometer. A printer without one keeps every other feature.
 
 ## Screens
 
@@ -47,12 +47,12 @@
     <td><img src="doc/od3d/moteurs.png" alt="MMU motors: selector, idler and pulley"><br><b>MMU motors</b> — selector, idler and pulley by hand.</td>
   </tr>
   <tr>
-    <td><img src="doc/od3d/courroies.png" alt="Belt tension measured with the accelerometer"><br><b>Belts</b> — measured tension, advice in eighths of a turn.</td>
     <td><img src="doc/od3d/prereglage.png" alt="PLA preset with editable chamber temperature"><br><b>Presets</b> — Prusa's own, editable (chamber included).</td>
+    <td><img src="doc/od3d/relais.png" alt="Automatic hand-over from an empty spool to another"><br><b>Spool join</b> — an empty spool hands over to the next one.</td>
   </tr>
   <tr>
-    <td><img src="doc/od3d/relais.png" alt="Automatic hand-over from an empty spool to another"><br><b>Spool join</b> — an empty spool hands over to the next one.</td>
     <td><img src="doc/od3d/musique.png" alt="Music played by the motors from a MIDI file"><br><b>Music</b> — the motors play a MIDI file from the USB drive.</td>
+    <td></td>
   </tr>
 </table>
 
@@ -67,10 +67,10 @@
 - Sleep mode: screen and light off, wake by touch, knob or a new print.
 
 **One-click calibration**
-- An assistant chains the tests and shows a before → after summary with figures.
+- Quick calibration: the essential calibrations in a row, with the total time shown and a before → after summary; the others under "Advanced calibrations".
 - ✅ Pressure advance measured by the load cell on printed lines, once per spool.
 - Maximum flow and minimum temperature per spool, MPC nozzle temperature control.
-- Belt tension, critical speeds, damping, input shaper about 100 times faster (same result as Prusa).
+- Critical speeds, damping, input shaper about 100 times faster (same result as Prusa).
 - Nozzle expansion, fan response, filament acceleration, XY squareness.
 
 **MMU3**

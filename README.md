@@ -31,7 +31,7 @@
 | MK4, MK3.5, MK3.9, XL, MINI | — | non prises en charge |
 
 - Les versions INDX n'ont pas de MMU3 : le changeur d'outils de Prusa en tient lieu. Les mesures à l'accéléromètre y prennent une tête toutes seules, car l'accéléromètre est dans la tête. Les calibrations OneDrop3D à la cellule de charge (assistant, PA par bobine, débit maximal) et la détection de collision OneDrop3D sont faites pour le MMU3 : l'INDX garde celles de Prusa.
-- Les mesures à l'accéléromètre (courroies, input shaper…) demandent un accéléromètre. Une imprimante qui n'en a pas garde toutes les autres fonctions.
+- Les mesures à l'accéléromètre (input shaper, phase stepping…) demandent un accéléromètre. Une imprimante qui n'en a pas garde toutes les autres fonctions.
 
 ## Les écrans
 
@@ -47,12 +47,12 @@
     <td><img src="doc/od3d/moteurs.png" alt="Moteurs du MMU : sélecteur, galet et poulie"><br><b>Moteurs du MMU</b> — sélecteur, galet et poulie à la main.</td>
   </tr>
   <tr>
-    <td><img src="doc/od3d/courroies.png" alt="Mesure de la tension des courroies à l'accéléromètre"><br><b>Courroies</b> — tension mesurée, conseil en huitièmes de tour.</td>
     <td><img src="doc/od3d/prereglage.png" alt="Préréglage PLA avec la température de la chambre modifiable"><br><b>Préréglages</b> — ceux de Prusa, modifiables (chambre comprise).</td>
+    <td><img src="doc/od3d/relais.png" alt="Relais automatique d'une bobine vide vers une autre"><br><b>Relais de bobine</b> — une bobine vide passe la main à la suivante.</td>
   </tr>
   <tr>
-    <td><img src="doc/od3d/relais.png" alt="Relais automatique d'une bobine vide vers une autre"><br><b>Relais de bobine</b> — une bobine vide passe la main à la suivante.</td>
     <td><img src="doc/od3d/musique.png" alt="Musique jouée par les moteurs depuis un fichier MIDI"><br><b>Musique</b> — les moteurs jouent un fichier MIDI de la clé.</td>
+    <td></td>
   </tr>
 </table>
 
@@ -67,10 +67,10 @@
 - Mode veille : écran et lumière éteints, réveil au toucher, à la molette ou par une impression.
 
 **Calibration en un clic**
-- Assistant qui enchaîne les tests et affiche un bilan chiffré avant → après.
+- Calibration rapide : les calibrations essentielles à la suite, durée annoncée, bilan chiffré avant → après ; les autres dans « Calibrations avancées ».
 - ✅ Pressure advance mesuré par la cellule de charge sur des lignes imprimées, une fois par bobine.
 - Débit maximal et température minimale par bobine, régulation MPC de la buse.
-- Tension des courroies, vitesses critiques, amortissement, input shaper environ 100 fois plus rapide (même résultat que Prusa).
+- Vitesses critiques, amortissement, input shaper environ 100 fois plus rapide (même résultat que Prusa).
 - Dilatation de la buse, réponse du ventilateur, accélération du filament, équerrage XY.
 
 **MMU3**

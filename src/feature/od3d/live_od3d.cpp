@@ -57,7 +57,7 @@ Line value() {
 } // namespace od3d::live
 
 // Défini ici, compilé sur toutes les imprimantes : force_probe_od3d.cpp ne l'est qu'avec la cellule de charge et le MMU,
-// et l'INDX écrit aussi ses CSV (courroies, accéléromètre, mesure de l'écran)
+// et l'INDX écrit aussi ses CSV (accéléromètre, mesure de l'écran)
 namespace od3d::force_probe {
 
 int csv_printf(FILE *file, const char *format, ...) {

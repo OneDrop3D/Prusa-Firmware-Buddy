@@ -1,6 +1,6 @@
 /// @file
-/// OneDrop3D (ACC-1) : règle commune des tests qui ont besoin de l'accéléromètre (F14 courroies M1992, F22 vitesses
-/// critiques M1993, F33 amortissement M1997).
+/// OneDrop3D (ACC-1) : règle commune des tests qui ont besoin de l'accéléromètre (F22 vitesses critiques M1993, F33
+/// amortissement M1997).
 ///
 /// Sur la CORE One, l'accéléromètre se clipse sur la buse et ne se branche que le temps d'une calibration :
 /// - avant tout mouvement, le test vérifie qu'il répond (ready()) ; sinon il est refusé sans rien bouger, et son écran

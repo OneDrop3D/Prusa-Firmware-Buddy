@@ -195,7 +195,6 @@ void M1987(); //< Heater selftest
 void M1990(); //< OneDrop3D : déplacer X ou Y sans origine, arrêt au contact
 void M852(); //< OneDrop3D (F15) : correction d'équerrage XY
 void M1991(); //< OneDrop3D : musique des moteurs (fichier .mid de la clé)
-void M1992(); //< OneDrop3D (F14) : tension des courroies mesurée par l'accéléromètre
 void M1993(); //< OneDrop3D (F22) : carte des vitesses critiques (accéléromètre)
 void M1997(); //< OneDrop3D (F33) : amortissement réel des axes X et Y (accéléromètre)
 void M1989(); //< OneDrop3D : assistant de calibration (préparation, vérification, série d'étapes)

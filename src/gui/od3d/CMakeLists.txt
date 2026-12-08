@@ -7,7 +7,6 @@ target_sources(
           menu_od3d.cpp
           perf_od3d.cpp
           print_info_od3d.cpp
-          screen_belts_od3d.cpp
           screen_climate_od3d.cpp
           screen_damping_od3d.cpp
           screen_fan_response_od3d.cpp

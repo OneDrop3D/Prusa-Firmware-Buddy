@@ -3,7 +3,6 @@
 #include <option/has_attachable_accelerometer.h>
 
 #include "accelerometer_od3d.hpp"
-#include "belt_tension_od3d.hpp"
 #include "damping_od3d.hpp"
 #include "fan_response_od3d.hpp"
 #include "lookahead_od3d.hpp"
@@ -142,8 +141,6 @@ namespace {
             }
             return r == TestResult::passed;
         }
-        case Test::belts: // tant que la mesure n'est pas validée, jamais en échec à cause d'un pic non concluant
-            return belts::assistant_passed(belts::status() == belts::Status::done, belts::last().peaks[0].found, belts::last().peaks[1].found);
         case Test::speed_map:
             return speed_map::status() == speed_map::Status::done;
         case Test::damping:
@@ -194,6 +191,7 @@ namespace {
             break;
 #endif
         case Test::skew:
+        case Test::belts_retired:
         case Test::count:
             break;
         }
@@ -264,16 +262,10 @@ namespace {
                 n[2] = m.accel ? int16_t(m.accel) : no_value;
             }
             break;
-        case Test::belts:
         case Test::damping:
         case Test::speed_map:
             if (!after) {
                 std::copy(stored.v.begin(), stored.v.end(), n.begin());
-            } else if (s.test == Test::belts) {
-                for (uint8_t b = 0; b < belts::belt_count; ++b) {
-                    const auto &peak = belts::last().peaks[b];
-                    n[b] = peak.found ? scaled(peak.frequency, 10.f) : no_value;
-                }
             } else if (s.test == Test::damping) {
                 for (uint8_t a = 0; a < damping::axis_count; ++a) {
                     const auto &res = damping::last().results[a];
@@ -353,6 +345,7 @@ namespace {
             break;
 #endif
         case Test::skew:
+        case Test::belts_retired:
         case Test::count:
             break;
         }
@@ -670,15 +663,15 @@ uint32_t postponed() {
     return postponed_mask.load();
 }
 
-void recapture(Test test) {
-    const size_t i = size_t(test) % max_tests;
-    if (running || results[i].load() != Result::ok || (entry(test).needs & filament)) {
-        return;
+uint16_t remaining_minutes() {
+    if (!running) {
+        return 0;
     }
-    capture(Step { test }, after_numbers[i], true);
-    Values kept;
-    std::copy_n(after_numbers[i].begin(), kept.v.size(), kept.v.begin());
-    store_values(i, kept); // le « avant » de la fois suivante
+    unsigned total = 0;
+    for (uint8_t i = current; i < step_count; ++i) {
+        total += entry(steps[i % max_steps].test).minutes; // une étape par bobine pour les tests par bobine
+    }
+    return uint16_t(total);
 }
 
 #if HAS_LOADCELL() && HAS_MMU2()
@@ -692,11 +685,6 @@ namespace {
     void stop_current() {
         // Seulement la mesure qui tourne : un arrêt demandé avant son début vaudrait aussi pour sa prochaine mesure à la main
         switch (steps[current % max_steps].test) {
-        case Test::belts:
-            if (belts::is_running()) {
-                belts::request_stop();
-            }
-            break;
         case Test::speed_map:
             if (speed_map::is_running()) {
                 speed_map::request_stop();

@@ -10061,10 +10061,6 @@ msgid "tighten"
 msgstr "serrer"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
-msgid "Printer calibration"
-msgstr "Calibrage"
-
-#: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Spool Join"
 msgstr "Relais de bobine"
 
@@ -13427,3 +13423,7 @@ msgstr "À jour"
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid "Offline"
 msgstr "Hors ligne"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Tuning"
+msgstr "Calibrage"

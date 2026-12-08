@@ -9979,10 +9979,6 @@ msgid "tighten"
 msgstr "dokręć"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
-msgid "Printer calibration"
-msgstr "Kalibracja"
-
-#: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Spool Join"
 msgstr "Spool Join"
 
@@ -13942,3 +13938,7 @@ msgstr "Aktualne"
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid "Offline"
 msgstr "Offline"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Tuning"
+msgstr "Strojenie"

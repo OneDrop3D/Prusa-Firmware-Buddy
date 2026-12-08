@@ -94,7 +94,7 @@ void MI_UI_MEASURE::click(IWindowMenu &) {
 
 // Titre court : l'en-tête n'a la place que de 19 caractères (petite police, heure sur 24 h)
 ScreenMenuFeatures::ScreenMenuFeatures()
-    : BasicScreenMenu(_("Printer calibration")) {}
+    : BasicScreenMenu(_("Tuning")) {} // « Calibrage » : le titre du bloc de l'onglet Réglages
 
 // ---- Ventilation anticipée (F26) ----
 

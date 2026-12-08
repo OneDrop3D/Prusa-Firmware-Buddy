@@ -155,7 +155,7 @@ namespace {
 
     // Dans l'ordre de la grille, 3 par rangée (utils/od3d/inventaire_reglages.py lit cette table)
     constexpr Block block_defs[] = {
-        { &img::wizard_16x16, N_("Calibration"), open_screen<ScreenMenuFeatures>, Tile::motion, State::calibration },
+        { &img::wizard_16x16, N_("Tuning"), open_screen<ScreenMenuFeatures>, Tile::motion, State::calibration },
         { &img::print_16x16, N_("Printing"), open_screen<ScreenSetPrinting>, Tile::heat, State::hint, N_("Functions") },
         { &img::spool_16x16, N_("Filament"), open_screen<ScreenSetFilament>, Tile::filament, State::hint, N_("Presets") },
 #if HAS_MMU2()

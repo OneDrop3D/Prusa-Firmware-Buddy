@@ -194,12 +194,19 @@ jobs:
           done
           ls -l sortie
       - name: Publier
+        # Bêta (08/12) : un tag posé sur un commit qui n'est pas dans od3d/main (la pile stable) sort en pré-version ; les
+        # applications (PrintForge, OneDrop3D) ne la proposent qu'avec « Autoriser les bêta ». Pour la passer en version normale :
+        # avancer od3d/main jusqu'au tag sans forcer, puis gh release edit <tag> --prerelease=false --latest.
         run: |
-          gh release create "$GITHUB_REF_NAME" sortie/*.bbf --title "$GITHUB_REF_NAME" --notes "Firmware OneDrop3D basé sur Prusa $(cat version.txt). Non officiel et non signé : il ne s'installe qu'après avoir cassé l'appendice de la carte xBuddy.
+          etat=$(gh api "repos/$GITHUB_REPOSITORY/compare/od3d/main...$GITHUB_SHA" --jq .status)
+          if [ "$etat" = identical ] || [ "$etat" = behind ]; then beta=""; avis=""; else
+            beta="--prerelease"; avis="**Version bêta** : pas encore essayée sur une imprimante ; à installer seulement pour tester. "; fi
+          echo "od3d/main…$GITHUB_SHA : $etat ${beta:-(version normale)}"
+          gh release create "$GITHUB_REF_NAME" sortie/*.bbf $beta --title "$GITHUB_REF_NAME${beta:+ (bêta)}" --notes "${avis}Firmware OneDrop3D basé sur Prusa $(cat version.txt). Non officiel et non signé : il ne s'installe qu'après avoir cassé l'appendice de la carte xBuddy.
           Le firmware OneDrop3D à flasher, un par imprimante :
           - \`coreone_release_boot_*-OD3D*.bbf\` : CORE One, CORE One+ et CORE One+ Gen2 ;
           - \`coreonel_release_boot_*_OD3D*.bbf\` : CORE One L ;
           - \`coreone_indx_release_boot_*_OD3D*.bbf\` : CORE One avec INDX ;
           - \`coreonel_indx_release_boot_*_OD3D*.bbf\` : CORE One L avec INDX.
           Les fichiers en majuscules (\`COREONE_…\`, \`COREONEL_…\`) sont, pour chaque modèle, le dernier firmware officiel Prusa de la même version ou d'une plus ancienne (Prusa n'a pas toujours publié la même version pour tous les modèles), pour revenir en arrière.
-          Sources : branche od3d/main, licence GPLv3 (graphismes Prusa : CC BY-NC-SA 4.0). Ce n'est pas un produit Prusa Research."
+          Sources : commit $GITHUB_SHA (branche od3d/main pour les versions normales), licence GPLv3 (graphismes Prusa : CC BY-NC-SA 4.0). Ce n'est pas un produit Prusa Research."

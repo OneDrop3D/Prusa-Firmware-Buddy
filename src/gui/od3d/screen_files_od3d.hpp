@@ -292,8 +292,9 @@ private:
     bool loading = false;
 };
 
-/// « Avant l'impression » : vignette, nom, « durée · grammes · mètres », une ligne par emplacement utilisé,
-/// alerte si la matière chargée diffère de celle du fichier, « Imprimer » et « Associer les couleurs »
+/// « Avant l'impression » : à gauche la vignette, le nom, la durée, « grammes · mètres », une ligne par emplacement
+/// utilisé et les alertes ; à droite les options de cette impression ; en bas « Imprimer », « Maillage » et « Associer
+/// les couleurs »
 class ScreenPreview final : public Screen {
 public:
     ScreenPreview();
@@ -305,27 +306,33 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    /// Colonne d'informations (nom, « durée · grammes · mètres », une ligne par emplacement) ou bandeau des alertes :
-    /// chacun peint son rect d'une passe, fond compris. Avant, le fond de l'écran était peint dessous, puis les textes
-    /// par-dessus (deux fois les mêmes pixels, jusqu'à 126 Ko de plus à chaque ouverture)
+    /// Nom, résumé (à droite de la vignette), ou liste des emplacements et alertes : chacun peint son rect d'une passe,
+    /// fond compris. Avant, le fond de l'écran était peint dessous, puis les textes par-dessus (deux fois les mêmes pixels,
+    /// jusqu'à 126 Ko de plus à chaque ouverture)
     class InfoPanel : public window_t {
     public:
-        InfoPanel(ScreenPreview &screen, Rect16 rect, bool alerts);
+        enum class Part : uint8_t {
+            name,
+            summary,
+            list,
+        };
+        InfoPanel(ScreenPreview &screen, Rect16 rect, Part part);
 
     protected:
         void unconditionalDraw() override;
 
     private:
         ScreenPreview &screen;
-        bool alerts;
+        Part part;
     };
 
-    void draw_column(Rect16 area); ///< nom, résumé, une ligne par emplacement utilisé, et le fond entre eux
-    void draw_alerts(Rect16 area); ///< les alertes qui tiennent en entier sous « Vitesse » (§3.10), ou le fond
+    void draw_summary(Rect16 area); ///< durée, « grammes · mètres », et le fond entre eux
+    void draw_list(Rect16 area); ///< une ligne par emplacement utilisé, puis les alertes dessous
+    void draw_alerts(Rect16 area); ///< les alertes qui tiennent en entier (§3.10), ou le fond
+    void plate_changed(); ///< un autre plateau a été choisi sur la ligne « Plateau »
     bool alert_sounded = false; ///< son d'alerte joué une fois par ouverture (ui_sounds_od3d.hpp)
 
-    /// Bouton de la colonne de droite, sous les bobines : « Imprimer » (principal, accent) ou « Associer les couleurs »
-    /// (secondaire, dessous)
+    /// Bouton du bas : « Imprimer » (principal, accent, à gauche) ou « Associer les couleurs » (secondaire, à droite)
     class Button : public Card {
     public:
         Button(window_t *parent, Rect16 body, Action action, bool primary);
@@ -341,8 +348,8 @@ private:
         bool active = true;
     };
 
-    /// « Maillage : repris / nouveau » (F44), à droite d'« Imprimer » : reprise du maillage gardé ou palpage complet, pour
-    /// cette impression seulement. Montré si un maillage gardé peut servir (mesh_memory::offered).
+    /// « Maillage : repris / nouveau » (F44), entre « Imprimer » et « Associer les couleurs » : reprise du maillage gardé
+    /// ou palpage complet, pour cette impression seulement. Montré si un maillage gardé peut servir (mesh_memory::offered).
     class MeshChoice : public Card {
     public:
         MeshChoice(window_t *parent, Rect16 body, bool shown);
@@ -352,22 +359,27 @@ private:
         void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
     };
 
-    /// « Vitesse » et « Absorption » (08/12, « on doit pouvoir changer les modes de vitesse et activer ou non cette
-    /// info »), sous l'aperçu : le mode de vitesse de cette impression (un toucher passe au suivant) ; l'absorption de
-    /// chaleur du plateau, le réglage de Réglages › Impression (heat_soak), lu et écrit tel quel
-    class StartChoice : public Card {
+    /// Une option de cette impression, dans la colonne de droite (08/12 la nuit) : libellé, puis la valeur. Vitesse : le
+    /// mode de cette impression (un toucher passe au suivant). Plateau : le plateau posé (un toucher ouvre la liste).
+    /// Absorption du plateau, stabilisation de la buse : les réglages de Réglages › Impression (heat_soak), lus et écrits
+    /// tels quels
+    class Option : public Card {
     public:
         enum class Kind : uint8_t {
             speed,
-            soak,
+            plate,
+            bed_soak,
+            nozzle_soak,
         };
-        StartChoice(window_t *parent, Rect16 body, Kind kind);
+        Option(ScreenPreview &screen, Rect16 body, Kind kind);
 
     protected:
         void draw_content(Rect16 body) override;
         void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
     private:
+        static Action action_of(Kind kind);
+        ScreenPreview &screen;
         Kind kind;
     };
 
@@ -376,16 +388,19 @@ private:
     const bool mesh_offered; ///< avant les éléments : « Imprimer » se rétrécit pour « Maillage »
     Header header;
     PreviewThumb thumb;
-    StartChoice speed; ///< avant « Imprimer » : la molette les parcourt dans l'ordre de l'écran
-    StartChoice soak;
+    Option speed_row; ///< avant « Imprimer » : la molette parcourt les options de haut en bas, puis les boutons
+    Option plate_row;
+    Option bed_row;
+    Option nozzle_row;
     Button print;
     MeshChoice mesh;
     Button map;
     TabBar tabs;
     print_info::FileInfo info;
-    std::array<char, 32> name {};
-    InfoPanel column;
-    InfoPanel alert_band;
+    std::array<char, 48> name {}; ///< 20 caractères, accents compris (2 octets), et « ... »
+    InfoPanel name_panel;
+    InfoPanel summary;
+    InfoPanel list;
 };
 
 } // namespace od3d

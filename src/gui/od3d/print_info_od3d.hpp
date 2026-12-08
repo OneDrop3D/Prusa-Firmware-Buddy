@@ -62,6 +62,11 @@ constexpr RowPlace row_place(uint8_t k, uint8_t used) {
     return used > 5 ? RowPlace { uint8_t(k / 4), uint8_t(k % 4) } : RowPlace { 0, k };
 }
 
+/// Lignes de la liste pour used outils utilisés (row_place) : les alertes commencent dessous
+constexpr uint8_t list_rows(uint8_t used) {
+    return used > 5 ? 4 : used;
+}
+
 /// « Avant l'impression » : alertes montrées dans un bandeau de max_lines lignes, lines[i] étant les lignes de la
 /// i-ième, par ordre d'importance. Une alerte paraît en entier ou pas du tout ; une suivante plus courte peut encore
 /// tenir. Bit i : la i-ième est montrée

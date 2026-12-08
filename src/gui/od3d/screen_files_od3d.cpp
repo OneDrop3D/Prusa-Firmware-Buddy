@@ -39,6 +39,7 @@
     #include <feature/od3d/spool_usage_od3d.hpp>
 #endif
 #include <gcode/gcode_reader_any.hpp>
+#include <gui/dialogs/dialog_menu_virtual.hpp>
 #include <gui/event/gui_event.hpp>
 #include <gui/event/knob_event.hpp>
 #include <gui.hpp>
@@ -114,38 +115,40 @@ namespace {
     constexpr int16_t drag_min = 10;
     constexpr uint32_t fling_step_ms = 70;
 
-    // Avant l'impression (§3.10), sous l'en-tête de 40 px. À gauche : case de l'aperçu de 92 px (la vignette fait
-    // 156 × 86), « Vitesse » et « Absorption » (08/12) sur 44 px, puis les alertes sur 5 lignes. À droite (08/12 au
-    // soir : « déplace les boutons à droite mais veille à laisser de la place pour les filaments ») : nom, résumé, une
-    // ligne par emplacement, puis « Imprimer » et « Associer les couleurs » l'un sous l'autre
-    constexpr Rect16 preview_box = { style::margin, style::top, 219, 92 };
-    constexpr uint8_t preview_factor = 2;
-    constexpr Rect16 speed_body = { style::margin, 142, 118, 44 }; // 13 caractères : « Bardzo szybki »
-    constexpr Rect16 soak_body = { style::margin + 126, 142, 93, 44 }; // « Absorption » : 10 caractères
-    constexpr Rect16 alerts_rect = { style::margin, 190, preview_box.Width(), 84 }; ///< 5 lignes de 24 caractères
-    constexpr int16_t info_x = 232; ///< colonne de droite : textes et boutons alignés, à droite des anneaux de gauche
-    constexpr uint16_t info_w = style::screen_w - style::margin - info_x;
-    constexpr Rect16 print_body = { info_x, 181, info_w, 44 };
-    constexpr Rect16 map_body = { info_x, 229, info_w, 44 };
-    // « Maillage » proposé (F44) : « Imprimer » (icône et 8 à 9 caractères) rétréci de moitié, « Maillage » à sa droite
-    constexpr Rect16 print_narrow_body = { info_x, print_body.Top(), 116, 44 };
-    constexpr Rect16 mesh_body = { info_x + 124, print_body.Top(), 116, 44 };
-    constexpr int16_t rows_y = style::top + 40; ///< 1re ligne d'emplacement, sous le nom et le résumé
+    // Avant l'impression (§3.10), sous l'en-tête de 40 px (08/12 la nuit : « les deux boutons restent à plat », « la
+    // vitesse et l'absorption à droite »). À gauche (x 8 à 235) : le nom (20 caractères), la vignette au cinquième
+    // (62 × 34) avec la durée et « grammes · mètres » à sa droite, une ligne par emplacement, puis les alertes. À droite
+    // (x 244 à 471) : Vitesse, Plateau, Absorption du plateau, Stabilisation de la buse, une ligne de 41 px chacune. En
+    // bas, sur toute la largeur, comme dans la .45 : « Imprimer », « Maillage » s'il est proposé, « Associer les couleurs »
+    constexpr int16_t left_x = style::margin;
+    constexpr uint16_t left_w = 228; ///< colonne de gauche : celle d'« Imprimer »
+    constexpr Rect16 name_rect = { left_x, style::top, left_w, layout::normal_h };
+    constexpr uint8_t preview_factor = 5;
+    constexpr Rect16 preview_img = { left_x, int16_t(name_rect.Bottom() + 2), thumb_w / preview_factor, thumb_h / preview_factor };
+    constexpr Rect16 summary_rect = Rect16::fromLTRB(preview_img.Right() + 1 + 6, preview_img.Top(), left_x + left_w, preview_img.Bottom() + 1); ///< durée, « grammes · mètres »
+    constexpr int16_t rows_y = preview_img.Bottom() + 3; ///< 1re ligne d'emplacement
     constexpr int16_t rows_pitch = 18;
-    constexpr int16_t column_bottom = style::with_ring(print_body).Top(); ///< sous la colonne d'informations (exclu)
-    static_assert(preview_box.Bottom() < style::with_ring(speed_body).Top() && style::with_ring(speed_body).Bottom() < alerts_rect.Top());
-    static_assert(style::with_ring(speed_body).Right() < style::with_ring(soak_body).Left() && style::with_ring(soak_body).Right() < style::with_ring(print_body).Left());
-    static_assert(preview_box.Right() < info_x && alerts_rect.Right() < style::with_ring(print_body).Left());
-    static_assert(style::inside(style::content, alerts_rect) && alerts_rect.Height() >= 5 * 16);
-    static_assert(style::with_ring(print_body).Bottom() < style::with_ring(map_body).Top() && style::inside(style::content, style::with_ring(map_body)));
-    static_assert(style::with_ring(print_narrow_body).Right() < style::with_ring(mesh_body).Left() && mesh_body.Right() == print_body.Right(), "« Maillage » caché sous « Imprimer »");
-    // Le pire cas tient sans être coupé : 5 emplacements du MMU (l'INDX passe à deux colonnes de 4 au-delà, IF-02)
-    static_assert(rows_y + 4 * rows_pitch + 16 < column_bottom);
-    static_assert(thumb_w / preview_factor <= preview_box.Width() && thumb_h / preview_factor <= preview_box.Height());
-    ScaledQoiReader::Params preview_params() { return { .factor = preview_factor, .back = style::thumb_back, .radius = 0, .outside = style::thumb_back }; } // lu au dessin : couleurs du thème
-    constexpr Rect16 preview_img = { int16_t(preview_box.Left() + (preview_box.Width() - thumb_w / preview_factor) / 2),
-        int16_t(preview_box.Top() + (preview_box.Height() - thumb_h / preview_factor) / 2), thumb_w / preview_factor, thumb_h / preview_factor };
-    static_assert(preview_img.Left() - preview_box.Left() >= style::radius_big, "les coins de la case tiennent à côté de l'image");
+    constexpr Rect16 print_body = { left_x, 228, left_w, 44 };
+    constexpr Rect16 map_body = { 244, 228, 228, 44 };
+    // « Maillage » proposé (F44) : « Imprimer » (icône et 8 à 9 caractères) rétréci de moitié, « Maillage » à sa droite
+    constexpr Rect16 print_narrow_body = { left_x, 228, 110, 44 };
+    constexpr Rect16 mesh_body = { left_x + 118, 228, 110, 44 };
+    constexpr Rect16 list_rect = Rect16::fromLTRB(left_x, rows_y, left_x + left_w, style::with_ring(print_body).Top()); ///< emplacements puis alertes
+    constexpr Rect16 option_body(int k) { return { 244, int16_t(style::top + 45 * k), 228, 41 }; }
+    constexpr uint8_t options_count = 4;
+    static_assert(name_rect.Bottom() < preview_img.Top() && preview_img.Right() < summary_rect.Left() && summary_rect.Height() >= 2 * layout::small_h && preview_img.Bottom() < rows_y);
+    static_assert(name_rect.Right() < style::with_ring(option_body(0)).Left() && list_rect.Right() < style::with_ring(option_body(0)).Left() && summary_rect.Right() == name_rect.Right());
+    static_assert(style::with_ring(option_body(0)).Bottom() < style::with_ring(option_body(1)).Top() && style::with_ring(option_body(2)).Bottom() < style::with_ring(option_body(3)).Top());
+    static_assert(style::with_ring(option_body(options_count - 1)).Bottom() < style::with_ring(map_body).Top() && option_body(0).Height() >= 40);
+    static_assert(style::inside(style::content, style::with_ring(option_body(0))) && style::inside(style::content, style::with_ring(map_body)));
+    static_assert(style::with_ring(print_body).Right() < style::with_ring(map_body).Left() && style::inside(style::content, style::with_ring(print_body)));
+    static_assert(style::with_ring(print_narrow_body).Right() < style::with_ring(mesh_body).Left() && style::with_ring(mesh_body).Right() < style::with_ring(map_body).Left(), "« Maillage » caché");
+    static_assert(print_body.Height() >= 44 && map_body.Height() >= 44 && mesh_body.Height() >= 44);
+    // Le pire cas tient sans être coupé (5 emplacements du MMU ; l'INDX passe à deux colonnes de 4 au-delà, IF-02), avec
+    // encore une alerte de deux lignes dessous
+    static_assert(rows_y + print_info::list_rows(print_info::max_tools) * rows_pitch + 2 + 2 * layout::small_h <= list_rect.Bottom() + 1);
+    /// Coins arrondis : la vignette est lissée contre le vrai fond de l'écran (plus de case autour de 12 px de chaque côté)
+    ScaledQoiReader::Params preview_params() { return { .factor = preview_factor, .back = style::thumb_back, .radius = style::radius_small, .outside = style::screen, .at_x = preview_img.Left(), .at_y = preview_img.Top() }; } // lu au dessin : couleurs du thème
 
     constexpr const char *dot = " \xC2\xB7 "; ///< « · » : dans la police grâce au titre « Fichiers · clé USB » du .po
 
@@ -1630,14 +1633,12 @@ void PreviewThumb::unconditionalDraw() {
     const Rect16 box = GetRect();
     big_thumb::stop(scaler); // une lecture commencée reprend du début
     loading = false;
-    // Gardée (retour à l'aperçu, ou vue sur l'accueil) : la case autour de l'image, d'une passe
-    image_drawn = big_thumb::cached(path, preview_params());
+    // Gardée (retour à l'aperçu) : l'image et ses coins, d'une passe
+    image_drawn = big_thumb::draw_cached(path, preview_params(), point_ui16(box.Left(), box.Top()), scaler);
     if (image_drawn) {
-        big_thumb::draw_box(box, preview_img, MIC_ALL_CORNERS);
-        big_thumb::draw_cached(path, preview_params(), point_ui16(preview_img.Left(), preview_img.Top()), scaler);
         return;
     }
-    display::draw_rounded_rect(box, style::screen, style::thumb_back, style::radius_big, MIC_ALL_CORNERS);
+    display::draw_rounded_rect(box, style::screen, style::thumb_back, style::radius_small, MIC_ALL_CORNERS);
     draw_icon({ int16_t(box.Left() + (box.Width() - 16) / 2), int16_t(box.Top() + (box.Height() - 16) / 2) }, img::print_16x16, style::thumb_back);
 }
 
@@ -1661,7 +1662,7 @@ void PreviewThumb::load_step() {
         if (!loading) {
             load_start_ms = ticks_ms();
         }
-        loading = loading ? big_thumb::step(scaler, point_ui16(preview_img.Left(), preview_img.Top())) : big_thumb::start(path, preview_params(), scaler);
+        loading = loading ? big_thumb::step(scaler, point_ui16(GetRect().Left(), GetRect().Top())) : big_thumb::start(path, preview_params(), scaler);
         image_drawn = !loading; // fini, ou pas de vignette (l'icône reste)
         perf::note(perf::Step::preview_image, load_start_ms, ticks_us() - start_us, perf::usb - usb_before);
     }
@@ -1677,10 +1678,11 @@ ScreenPreview::MeshChoice::MeshChoice(window_t *parent, Rect16 body, bool shown)
 }
 
 void ScreenPreview::MeshChoice::draw_content(Rect16 body) {
-    // « Maillage », puis l'interrupteur et « repris » ou « nouveau » à places fixes : un changement repeint tout le texte
+    // « Maillage », puis l'interrupteur et « repris » ou « nouveau » à places fixes : un changement repeint tout le texte.
+    // Le titre s'arrête avant les coins arrondis du haut (le fond d'un texte de toute la largeur les repeignait en carré)
     const Color bg = fill();
     const bool reuse = mesh_reuse.value_or(false);
-    draw_text(Rect16(body.Left(), body.Top() + 4, body.Width(), height(Font::small)), _("Bed mesh"), Font::small, style::text_muted, bg, Align_t::Center());
+    draw_text(layout::clear_of_corners(body, radius, Rect16(body.Left(), body.Top() + 4, body.Width(), height(Font::small))), _("Bed mesh"), Font::small, style::text_muted, bg, Align_t::Center());
     const int16_t x = body.Left() + 4, y = body.Top() + 22;
     draw_icon({ x, y }, reuse ? img::switch_on_36x18 : img::switch_off_36x18, bg);
     draw_text(Rect16(x + 39, y + 1, body.Left() + body.Width() - 4 - (x + 39), height(Font::small)), reuse ? _("Reused") : _("Probed"), Font::small, style::text_strong, bg);
@@ -1694,6 +1696,21 @@ void ScreenPreview::MeshChoice::windowEvent(window_t *sender, GUI_event_t event,
 }
 
 namespace {
+    // Contenu d'une option (corps de 228 × 41) : libellé en haut, valeur dessous, à places fixes. Rien ne touche les coins
+    // arrondis : les cartes « Vitesse » et « Absorption » de la bêta peignaient le fond de leurs textes sur toute leur
+    // largeur, par-dessus l'arrondi des coins (« les rectangles sont bugués », 08/12 la nuit)
+    constexpr Rect16 option_label(Rect16 b) { return { int16_t(b.Left() + 6), int16_t(b.Top() + 4), uint16_t(b.Width() - 12), layout::small_h }; }
+    constexpr Rect16 option_value(Rect16 b) { return { int16_t(b.Left() + 8), int16_t(b.Top() + 21), uint16_t(b.Width() - 16), layout::small_h }; }
+    constexpr Rect16 option_switch(Rect16 b) { return { int16_t(b.Left() + 8), int16_t(b.Top() + 20), 36, 18 }; } ///< img::switch_on_36x18
+    constexpr Rect16 option_arrow(Rect16 b) { return { int16_t(option_value(b).Right() - 9), option_value(b).Top(), 10, 16 }; } ///< img::arrow_right_10x16
+    static_assert(layout::inside_body(option_body(0), style::radius, option_label(option_body(0))) && layout::inside_body(option_body(0), style::radius, option_value(option_body(0))));
+    static_assert(layout::inside_body(option_body(0), style::radius, option_switch(option_body(0))) && layout::inside_body(option_body(0), style::radius, option_arrow(option_body(0))));
+    static_assert(!layout::overlap(option_label(option_body(0)), option_value(option_body(0))) && !layout::overlap(option_label(option_body(0)), option_switch(option_body(0))));
+    static_assert(option_label(option_body(0)).Width() >= 24 * 9, "« Stabilisation de la buse » en entier");
+    // « Maillage » : l'interrupteur et « Nouveau » (7 caractères) dans la partie pleine du corps
+    static_assert(layout::inside_body(mesh_body, style::radius_big, Rect16(mesh_body.Left() + 4, mesh_body.Top() + 22, 36, 18)));
+    static_assert(layout::inside_body(mesh_body, style::radius_big, Rect16(mesh_body.Left() + 43, mesh_body.Top() + 23, mesh_body.Width() - 47, layout::small_h)));
+
     /// Libellés des modes (mêmes textes que Ajuster › Vitesse), dont seule la 1re ligne s'affiche ici
     constexpr std::array<const char *, speed_mode::percents.size()> speed_labels {
         N_("Quiet\n80%, quieter fans"),
@@ -1703,53 +1720,118 @@ namespace {
         N_("Ultra fast\n250%"),
     };
 
+    /// Libellés des options : les titres des mêmes réglages dans les Réglages (1re ligne), sans texte nouveau
+    constexpr std::array<const char *, 4> option_labels {
+        N_("Speed"),
+        N_("Build plate"),
+        N_("Bed heat soak\nOff: faster, uneven 1st layer"),
+        N_("Nozzle settle wait\nOff: no 5 s pause at each heat-up"),
+    };
+
+    /// 1re ligne d'un texte (titre et aide des Réglages, mode de vitesse)
+    void first_line(const string_view_utf8 &text, std::span<char> out) {
+        text.copyToRAM(out);
+        if (char *nl = strchr(out.data(), '\n')) {
+            *nl = '\0';
+        }
+    }
+
     void next_speed() {
         speed_choice = speed_mode::next(speed_choice);
     }
 
-    void toggle_soak() {
-        auto &item = od3d_store().od3d_heat_soak_off;
-        item.set(heat_soak::with(item.get(), heat_soak::bed_off, !(item.get() & heat_soak::bed_off)));
+    /// Le plateau posé, dans la même liste que Réglages › Plateau. Pas de défilement au toucher : changer de plateau oublie
+    /// le maillage gardé (plate::set_current)
+    void choose_plate() {
+        const dialog_menu_virtual::Config config {
+            .title = _("Build plate"),
+            .item_count = int(plate::Id::count) + 1, // + Retour
+            .focused_item = int(plate::current()) + 1,
+            .setup_f = [](int index, dialog_menu_virtual::ItemVariant &variant) {
+                if (index == 0) {
+                    variant.emplace<MI_RETURN>();
+                } else {
+                    variant.emplace<dialog_menu_virtual::MenuItem>().SetLabel(plate_name(plate::id_of(uint8_t(index - 1))));
+                }
+            },
+        };
+        if (const auto result = dialog_menu_virtual::execute(config); result && *result > 0) {
+            plate::set_current(plate::id_of(uint8_t(*result - 1)));
+        }
+    }
+
+    /// Absorption du plateau ou stabilisation de la buse (Réglages › Impression, heat_soak) : true, l'attente a lieu
+    bool soak_on(heat_soak::Off bit) {
+        return !(od3d_store().od3d_heat_soak_off.get() & bit);
+    }
+
+    void toggle_soak(heat_soak::Off bit) {
+        od3d_store().od3d_heat_soak_off.set(heat_soak::with(od3d_store().od3d_heat_soak_off.get(), bit, soak_on(bit)));
     }
 } // namespace
 
-ScreenPreview::StartChoice::StartChoice(window_t *parent, Rect16 body, Kind kind)
-    : Card(parent, style::with_ring(body), kind == Kind::speed ? next_speed : toggle_soak, style::secondary, style::screen, style::radius_big)
-    , kind(kind) {}
-
-void ScreenPreview::StartChoice::draw_content(Rect16 body) {
-    // Comme « Maillage » : une ligne de titre, puis la valeur, à places fixes (un changement repeint tout le texte)
-    const Color bg = fill();
-    const Rect16 line1(body.Left(), body.Top() + 4, body.Width(), height(Font::small));
-    if (kind == Kind::speed) {
-        // Le titre est l'icône et la vitesse (« Geschwindigkeit » ne tiendrait pas), la valeur le nom du mode
-        std::array<char, 24> text;
-        snprintf(text.data(), text.size(), "%u %%", unsigned(speed_mode::percent(speed_choice)));
-        const uint16_t w = 16 + 4 + strlen(text.data()) * width(Font::small);
-        const int16_t x = body.Left() + (body.Width() - w) / 2;
-        display::fill_rect(line1, bg);
-        draw_icon({ x, line1.Top() }, img::speed_16x16, bg);
-        draw_text(Rect16(x + 20, line1.Top(), w - 20, height(Font::small)), string_view_utf8::MakeRAM(text.data()), Font::small, style::text_muted, bg);
-        _(speed_labels[std::to_underlying(speed_choice)]).copyToRAM(text.data(), text.size());
-        if (char *nl = strchr(text.data(), '\n')) {
-            *nl = '\0';
-        }
-        draw_text(Rect16(body.Left(), body.Top() + 23, body.Width(), height(Font::small)), string_view_utf8::MakeRAM(text.data()), Font::small, style::text_strong, bg, Align_t::Center());
-        return;
+Card::Action ScreenPreview::Option::action_of(Kind kind) {
+    switch (kind) {
+    case Kind::speed:
+        return next_speed;
+    case Kind::plate:
+        return choose_plate;
+    case Kind::bed_soak:
+        return [] { toggle_soak(heat_soak::bed_off); };
+    case Kind::nozzle_soak:
+        return [] { toggle_soak(heat_soak::nozzle_off); };
     }
-    const bool on = !(od3d_store().od3d_heat_soak_off.get() & heat_soak::bed_off);
-    draw_text(line1, _("Heat soak"), Font::small, style::text_muted, bg, Align_t::Center());
-    const string_view_utf8 value = on ? _("Yes") : _("No");
-    const int16_t w = 36 + 4 + value.computeNumUtf8Chars() * width(Font::small);
-    const int16_t x = body.Left() + (body.Width() - w) / 2, y = body.Top() + 22;
-    display::fill_rect(Rect16(body.Left(), y, body.Width(), 18), bg);
-    draw_icon({ x, y }, on ? img::switch_on_36x18 : img::switch_off_36x18, bg);
-    draw_text(Rect16(x + 40, y + 1, w - 40, height(Font::small)), value, Font::small, style::text_strong, bg);
+    return nullptr;
 }
 
-void ScreenPreview::StartChoice::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+ScreenPreview::Option::Option(ScreenPreview &screen, Rect16 body, Kind kind)
+    : Card(&screen, style::with_ring(body), action_of(kind))
+    , screen(screen)
+    , kind(kind) {}
+
+void ScreenPreview::Option::draw_content(Rect16 body) {
+    const Color bg = fill();
+    std::array<char, 48> text;
+    first_line(_(option_labels[std::to_underlying(kind)]), text);
+    draw_text(option_label(body), string_view_utf8::MakeRAM(text.data()), Font::small, style::text_muted, bg);
+    const Rect16 value = option_value(body);
+    switch (kind) {
+    case Kind::speed: {
+        std::array<char, 24> mode;
+        first_line(_(speed_labels[std::to_underlying(speed_choice)]), mode);
+        snprintf(text.data(), text.size(), "%u %%%s%s", unsigned(speed_mode::percent(speed_choice)), dot, mode.data());
+        draw_icon({ value.Left(), value.Top() }, img::speed_16x16, bg);
+        draw_text(Rect16(value.Left() + 20, value.Top(), value.Width() - 20, value.Height()), string_view_utf8::MakeRAM(text.data()), Font::small, style::text_strong, bg);
+        return;
+    }
+    case Kind::plate: {
+        // La flèche : un toucher ouvre la liste des plateaux
+        const Rect16 arrow = option_arrow(body);
+        draw_text(Rect16::fromLTRB(value.Left(), value.Top(), arrow.Left() - 4, value.Bottom() + 1), plate_name(plate::current()), Font::small, style::text_strong, bg);
+        draw_icon({ arrow.Left(), arrow.Top() }, img::arrow_right_10x16, bg);
+        return;
+    }
+    case Kind::bed_soak:
+    case Kind::nozzle_soak: {
+        const bool on = soak_on(kind == Kind::bed_soak ? heat_soak::bed_off : heat_soak::nozzle_off);
+        const Rect16 sw = option_switch(body);
+        draw_icon({ sw.Left(), sw.Top() }, on ? img::switch_on_36x18 : img::switch_off_36x18, bg);
+        draw_text(Rect16::fromLTRB(sw.Right() + 5, value.Top(), value.Right() + 1, value.Bottom() + 1), on ? _("Yes") : _("No"), Font::small, style::text_strong, bg);
+        return;
+    }
+    }
+}
+
+void ScreenPreview::Option::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event != GUI_event_t::CLICK && event != GUI_event_t::TOUCH_CLICK) {
+        Card::windowEvent(sender, event, param);
+        return;
+    }
+    const plate::Id before = plate::current();
     Card::windowEvent(sender, event, param);
-    if (event == GUI_event_t::CLICK || event == GUI_event_t::TOUCH_CLICK) {
+    if (plate::current() != before) {
+        screen.plate_changed();
+    } else {
         invalidate_content();
     }
 }
@@ -1758,15 +1840,18 @@ ScreenPreview::ScreenPreview()
     : Screen(true)
     , mesh_offered(mesh_memory::offered())
     , header(this, _("Before printing"), true)
-    , thumb(this, preview_box, path.data())
-    , speed(this, speed_body, StartChoice::Kind::speed)
-    , soak(this, soak_body, StartChoice::Kind::soak)
+    , thumb(this, preview_img, path.data())
+    , speed_row(*this, option_body(0), Option::Kind::speed)
+    , plate_row(*this, option_body(1), Option::Kind::plate)
+    , bed_row(*this, option_body(2), Option::Kind::bed_soak)
+    , nozzle_row(*this, option_body(3), Option::Kind::nozzle_soak)
     , print(this, mesh_offered ? print_narrow_body : print_body, print_now, true)
     , mesh(this, mesh_body, mesh_offered)
     , map(this, map_body, map_colours, false)
     , tabs(this, TabBar::Tab::print)
-    , column(*this, Rect16(info_x, style::top, info_w, column_bottom - style::top), false)
-    , alert_band(*this, alerts_rect, true) {
+    , name_panel(*this, name_rect, InfoPanel::Part::name)
+    , summary(*this, summary_rect, InfoPanel::Part::summary)
+    , list(*this, list_rect, InfoPanel::Part::list) {
     speed_choice = speed_mode::Mode::normal; // pour cette impression seulement : Normal à chaque ouverture
     // Par défaut le réglage (désactivé : nouveau) ; pour cette impression seulement
     mesh_reuse = mesh_offered ? std::optional(mesh_memory::max_age_hours() != 0) : std::nullopt;
@@ -1782,7 +1867,7 @@ ScreenPreview::ScreenPreview()
         get_LFN(lfn.data(), lfn.size(), sfn.data());
         given = lfn.data();
     }
-    display_name(given, true, name, info_w / width(Font::normal));
+    display_name(given, true, name, name_rect.Width() / width(Font::normal));
     perf::note(perf::Step::preview, start_ms, ticks_us() - start_us, perf::usb - usb_before);
     update_buttons();
     print.SetFocus();
@@ -1798,57 +1883,98 @@ void ScreenPreview::update_buttons() {
     map.set_active(active);
 }
 
-ScreenPreview::InfoPanel::InfoPanel(ScreenPreview &screen, Rect16 rect, bool alerts)
+void ScreenPreview::plate_changed() {
+    // Un autre plateau oublie le maillage gardé (plate::set_current) : « Maillage » s'en va, « Imprimer » reprend sa place
+    if (mesh.IsVisible() && !mesh_memory::offered()) {
+        mesh_reuse = std::nullopt;
+        mesh.set_visible(false);
+        mesh.set_enabled(false);
+        print.SetRect(style::with_ring(print_body));
+    }
+    Invalidate(); // la ligne « Plateau », l'alerte du lit, les boutons
+}
+
+ScreenPreview::InfoPanel::InfoPanel(ScreenPreview &screen, Rect16 rect, Part part)
     : window_t(&screen, rect)
     , screen(screen)
-    , alerts(alerts) {}
+    , part(part) {}
 
 void ScreenPreview::InfoPanel::unconditionalDraw() {
-    if (alerts) {
-        screen.draw_alerts(GetRect());
-    } else {
-        screen.draw_column(GetRect());
+    switch (part) {
+    case Part::name:
+        draw_text(GetRect(), string_view_utf8::MakeRAM(screen.name.data()), Font::normal, style::text_strong, style::screen);
+        break;
+    case Part::summary:
+        screen.draw_summary(GetRect());
+        break;
+    case Part::list:
+        screen.draw_list(GetRect());
+        break;
     }
 }
 
-void ScreenPreview::draw_column(Rect16 area) {
-    const uint16_t w = area.Width();
-    const Rect16 name_rect(info_x, style::top, w, height(Font::normal));
-    const Rect16 summary_rect(info_x, style::top + 22, w, height(Font::small));
+void ScreenPreview::draw_summary(Rect16 area) {
+    // Durée, puis « grammes · mètres », à droite de la vignette et centrés sur elle. P-09 : les morceaux relevés d'abord,
+    // le fond peint une fois entre eux, puis chacun avec son fond
+    const int16_t top = area.Top() + (area.Height() - 2 * height(Font::small)) / 2;
+    const Rect16 parts[] = {
+        Rect16(area.Left(), top, area.Width(), height(Font::small)),
+        Rect16(area.Left(), top + height(Font::small), area.Width(), height(Font::small)),
+    };
+    style::for_each_gap(area, parts, [](Rect16 gap) {
+        display::fill_rect(gap, style::screen);
+    });
+    std::array<char, 24> text {};
+    if (info.seconds) {
+        print_info::format_hm(info.seconds, text.data(), text.size());
+    }
+    draw_text(parts[0], string_view_utf8::MakeRAM(text.data()), Font::small, style::text_muted, style::screen);
+    int len = 0;
+    text[0] = '\0';
+    if (info.used) {
+        len = snprintf(text.data(), text.size(), "%.0f g", double(info.total_grams()));
+    }
+    if (info.millimeters > 0 && len >= 0 && size_t(len) < text.size()) {
+        snprintf(text.data() + len, text.size() - len, "%s%.1f m", len ? dot : "", double(info.millimeters / 1000));
+    }
+    draw_text(parts[1], string_view_utf8::MakeRAM(text.data()), Font::small, style::text_muted, style::screen);
+}
+
+void ScreenPreview::draw_list(Rect16 area) {
     // Une ligne par emplacement utilisé : bobine, « n · matière chargée », grammes du fichier (en jaune s'ils dépassent
     // le reste de la bobine, F13). Rien sur le PA avant l'impression (demande du 08/12 : « je veux pas que le PA soit
-    // présenté au début de chaque impression ») : sa place va au nom. P-09 : les morceaux relevés d'abord, le fond
-    // peint une fois entre eux, puis chacun avec son fond
+    // présenté au début de chaque impression »). Puis les alertes, sous la dernière ligne. P-09 : les morceaux relevés
+    // d'abord, le fond peint une fois entre eux, puis chacun avec son fond
     // INDX, plus de 5 têtes (IF-02) : deux colonnes de 4 lignes (bobine, « n · matière », grammes)
-    std::array<Rect16, 2 + 3 * print_info::max_tools> parts { name_rect, summary_rect };
+    const uint16_t w = area.Width();
+    std::array<Rect16, 1 + 3 * print_info::max_tools> parts;
     const uint8_t used = uint8_t(std::popcount(info.used));
     const uint16_t col_w = used > 5 ? w / 2 : w;
-    size_t n = 2;
+    size_t n = 0;
     for (uint8_t t = 0, k = 0; t < print_info::max_tools; ++t) {
         if (info.is_used(t)) {
             const print_info::RowPlace at = print_info::row_place(k++, used);
-            const int16_t x = info_x + at.col * col_w, y = rows_y + rows_pitch * at.row;
+            const int16_t x = area.Left() + at.col * col_w, y = area.Top() + rows_pitch * at.row;
             parts[n++] = Rect16(x, y, 16, 16);
             if (used > 5) {
-                // 121 px : « 7 PETG » (6 caractères de 9 px), puis « 123g » à droite
+                // 114 px : « 7 PETG » (6 caractères de 9 px), puis « 123g » à droite, 4 px avant la colonne suivante
                 parts[n++] = Rect16(x + 20, y, 54, height(Font::small));
-                parts[n++] = Rect16(x + 76, y, col_w - 78, height(Font::small));
+                parts[n++] = Rect16(x + 74, y, col_w - 78, height(Font::small));
             } else {
-                parts[n++] = Rect16(x + 22, y, 158, height(Font::small));
-                parts[n++] = Rect16(x + 182, y, w - 182, height(Font::small));
+                // « 5 · PLA-CF » et 16 caractères, puis « 1234 g » à droite
+                parts[n++] = Rect16(x + 22, y, 144, height(Font::small));
+                parts[n++] = Rect16(x + 168, y, w - 168, height(Font::small));
             }
         }
     }
+    const Rect16 alerts = Rect16::fromLTRB(area.Left(), area.Top() + print_info::list_rows(used) * rows_pitch + 2, area.Right() + 1, area.Bottom() + 1);
+    parts[n++] = alerts;
     style::for_each_gap(area, std::span<const Rect16>(parts.data(), n), [](Rect16 gap) {
         display::fill_rect(gap, style::screen);
     });
 
-    draw_text(name_rect, string_view_utf8::MakeRAM(name.data()), Font::normal, style::text_strong, style::screen);
     std::array<char, 40> text;
-    summary(info, true, text);
-    draw_text(summary_rect, string_view_utf8::MakeRAM(text.data()), Font::small, style::text_muted, style::screen);
-
-    size_t i = 2;
+    size_t i = 0;
     for (uint8_t t = 0; t < print_info::max_tools; ++t) {
         if (!info.is_used(t)) {
             continue;
@@ -1872,6 +1998,7 @@ void ScreenPreview::draw_column(Rect16 area) {
         draw_text(parts[i + 2], string_view_utf8::MakeRAM(text.data()), Font::small, too_little ? style::warning : style::text_muted, style::screen, Align_t::RightCenter());
         i += 3;
     }
+    draw_alerts(alerts);
 }
 
 void ScreenPreview::draw_alerts(Rect16 area) {
@@ -1923,7 +2050,8 @@ void ScreenPreview::draw_alerts(Rect16 area) {
         warnings[count++] = _("Slot %d: %d° requested, measured minimum %d°").formatted(cold_params, slot_of(info, too_cold) + 1, int(info.nozzle[too_cold]), int(calib::record(slot_of(info, too_cold)).min_temperature));
     }
 #endif
-    // OneDrop3D (08/12) : plateau posé autre que celui de Prusa, et le lit qu'il impose à un plateau froid (en dernier)
+    // OneDrop3D (08/12) : le lit qu'un plateau froid impose, autre que celui du fichier (en dernier). Le plateau posé
+    // lui-même est sur la ligne « Plateau » (08/12 la nuit) : plus d'alerte pour lui seul
     if (const plate::Id pid = plate::current(); pid != plate::Id::prusa) {
         std::array<plate::Material, print_info::max_tools> used {};
         size_t n = 0;
@@ -1933,17 +2061,17 @@ void ScreenPreview::draw_alerts(Rect16 area) {
             }
         }
         const int16_t bed = info.bed();
-        const int16_t target = plate::bed_target(bed, pid, std::span(used.data(), n), plate::temps());
-        std::array<char, 24> name;
-        plate_name(pid).copyToRAM(name.data(), name.size());
-        warnings[count++] = target != bed ? _("Plate: %s, bed %d° instead of %d°").formatted(plate_params, name.data(), int(target), int(bed))
-                                          : _("Plate: %s").formatted(plate_params, name.data());
+        if (const int16_t target = plate::bed_target(bed, pid, std::span(used.data(), n), plate::temps()); target != bed) {
+            std::array<char, 24> name;
+            plate_name(pid).copyToRAM(name.data(), name.size());
+            warnings[count++] = _("Plate: %s, bed %d° instead of %d°").formatted(plate_params, name.data(), int(target), int(bed));
+        }
     }
     if (count > 0 && !std::exchange(alert_sounded, true)) {
         ui_sounds::play(ui_sounds::Cue::alert);
     }
-    // Le bandeau entier d'une passe, sous « Vitesse » et « Absorption » : les alertes qui tiennent en entier dans ses
-    // 5 lignes, celles de filament d'abord (jamais une alerte coupée), un petit écart entre elles, puis le fond
+    // Le bandeau entier d'une passe, sous la liste : les alertes qui tiennent en entier dans ses lignes (2 sous 5
+    // emplacements), celles de filament d'abord (jamais une alerte coupée), un petit écart entre elles, puis le fond
     const uint16_t line_h = height(Font::small);
     std::array<uint8_t, 4> lines {}; // une par alerte de warnings
     for (int i = 0; i < count; ++i) {

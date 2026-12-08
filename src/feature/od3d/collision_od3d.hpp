@@ -82,8 +82,24 @@ std::optional<Alert> take_alert();
 int last_peak_g();
 
 /// Essai à la buse froide, hors impression : armé 60 s, sans pause ; les chocs donnés à la main sous la buse
-/// s'affichent dans « Dernier choc » et donnent l'alerte comme en impression
+/// s'affichent dans « Dernier choc » et donnent l'alerte comme en impression. Il finit dès que l'alerte viendrait.
 void start_test();
 bool test_running();
+
+/// L'essai vu par son écran (T95)
+struct TestStatus {
+    bool running = false;
+    bool done = false; ///< un essai a fini depuis le démarrage (réussi ou non)
+    bool passed = false; ///< assez de chocs au même endroit : l'alerte est venue
+    uint8_t hits = 0; ///< chocs comptés
+    uint8_t needed = 0; ///< pour l'alerte, à la sensibilité choisie
+    uint8_t seconds_left = 0;
+    int16_t threshold_g = 0; ///< pic minimal d'un choc
+    int16_t best_g = 0; ///< plus fort pic de l'essai
+};
+TestStatus test_status();
+
+/// Plus forte poussée vers le haut lue pendant l'essai depuis l'appel précédent [g] (force en direct) ; 0 hors essai
+int take_test_force_g();
 
 } // namespace od3d::collision

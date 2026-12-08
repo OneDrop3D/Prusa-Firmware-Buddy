@@ -70,7 +70,7 @@ Les titres de section sont entre crochets.
 - **Chambre** : [Air] filtration, climat de la chambre ; [Lumières et caméra] lumières (avec la luminosité et l'atténuation de l'écran), caméra.
 - **Écran** :
   - [Apparence] thème, luminosité et atténuation de l'écran ;
-  - [Utilisation] mode veille, pied de page, écran de progression, fermeture auto des menus, tri des fichiers, toucher ;
+  - [Utilisation] mode veille, écran de progression, fermeture auto des menus, tri des fichiers, toucher ;
   - [Image de démarrage] une phrase d'aide (préparer OD3D_IMG.QOI avec le convertisseur, le copier à la racine de la clé), importer depuis la clé USB, voir, image d'origine. Rangée sous Son jusqu'au 08/12 au soir.
 - **Son**, sur un seul niveau (« Démarrage et sons » n'existe plus) :
   - un bandeau jaune en haut en mode Silencieux : il coupe aussi les sons de l'interface ;
@@ -104,7 +104,8 @@ Les titres de section sont entre crochets.
    seconde ligne (« Titre\nExplication ») seulement si elle évite une erreur. La ligne va sous le titre de section de son
    sujet ; un nouveau groupe a son titre (`MI_SECTION`). Les textes sont traduits dans les 7 langues
    (`utils/od3d/traductions_od3d.py`).
-5. **Rien ne disparaît sans l'accord de l'utilisateur.** `utils/od3d/inventaire_reglages.txt` liste les 276 éléments que l'onglet atteint (08/12 au soir).
+5. **Rien ne disparaît sans l'accord de l'utilisateur.** `utils/od3d/inventaire_reglages.txt` liste les 275 éléments que l'onglet atteint (09/12).
    - `python3 utils/od3d/inventaire_reglages.py verifier` (bloquant en CI) échoue si l'un d'eux n'est plus atteint.
    - Après un ajout voulu : `python3 utils/od3d/inventaire_reglages.py ecrire` met la liste à jour. Retirer une ligne revient à retirer un réglage.
+   - Retraits voulus par l'utilisateur : « Pied de page » de Prusa (`MI_FOOTER_SETTINGS`, Écran › Utilisation), le 09/12 (T95, « pied de page ça sert plus à rien, tu peux l'enlever ») : l'interface G ne l'affiche pas. Il reste seulement dans des écrans de Prusa rares (reprise après collision de Prusa, impression par un hôte USB, premier calque de l'autotest), avec les éléments choisis avant ce retrait.
    - Le script évalue les `#if` avec les options de la CORE One avec MMU3 (`OPTIONS` en tête du fichier).

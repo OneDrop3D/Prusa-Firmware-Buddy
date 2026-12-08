@@ -1,9 +1,10 @@
 /// @file
 /// OneDrop3D (F1, interface G) : écran de progression des opérations sur les bobines (SPEC_G.md §1.9, §3.4).
 /// Il prend la place de l'apparence de ScreenFilamentChange (Prusa) pour la machine à états Load_unload, sans
-/// changer la machine : mêmes phases, mêmes réponses (« Annuler » = Response::Stop, seulement là où Prusa permet
-/// d'arrêter), mêmes erreurs du MMU et du capteur de filament, mêmes sons. Un cadre sur un voile uni, qui s'ouvre
-/// depuis la bobine touchée (frost_od3d.hpp).
+/// changer la machine : mêmes phases, mêmes réponses (« Annuler » = Response::Stop là où Prusa permet d'arrêter),
+/// mêmes erreurs du MMU et du capteur de filament, mêmes sons. Un cadre sur un voile uni, qui s'ouvre depuis la bobine
+/// touchée (frost_od3d.hpp). Où Prusa n'a pas d'arrêt (chargement, préchargement par le MMU ; chauffe d'un
+/// déchargement), « Annuler » est le nôtre (T95, feature/od3d/load_cancel_od3d.hpp) : « Annulation… » jusqu'à la fin.
 #pragma once
 
 #include "atelier_od3d.hpp"
@@ -111,6 +112,11 @@ private:
     void enter_phase();
     void setup_buttons();
     void respond(Response response);
+    /// Notre « Annuler » vaut ici : une étape sans réponse de Prusa (pas une question ni une erreur) d'une opération que
+    /// la tâche Marlin sait arrêter ; d'un déchargement, seulement sa chauffe (ensuite, il ramène le filament au repos)
+    bool own_cancel_here() const;
+    /// Notre « Annuler » : demandé à la tâche Marlin, « Annulation… » à l'écran
+    void own_cancel();
 
     std::optional<atelier::Request> request;
     fsm::BaseData data;
@@ -133,6 +139,8 @@ private:
     std::array<Response, 3> responses {};
     uint8_t background_button = 0xff; ///< bouton « Continuer en arrière-plan » (étape sans question), 0xff : aucun
     uint8_t shown_buttons = 0; ///< boutons affichés : le cadre se repeint quand leur nombre change
+    bool own_cancel_shown = false; ///< le 1er bouton est notre « Annuler » (T95)
+    bool cancelling_shown = false; ///< « Annulation… » à l'écran
     bool opened = false; ///< le cadre s'est ouvert (1er dessin) : il se repeint ensuite à sa place
     bool veiled = false; ///< le voile autour du cadre est à l'écran (l'écran entier se repeint : plus)
 

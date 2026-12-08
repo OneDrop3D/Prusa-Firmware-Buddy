@@ -26,6 +26,10 @@ add_executable(object_map_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/object_map_test
 target_include_directories(object_map_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(object_map_od3d_tests)
 
+add_executable(load_cancel_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/load_cancel_test.cpp)
+target_include_directories(load_cancel_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+add_catch_test(load_cancel_od3d_tests)
+
 add_executable(text_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/text_od3d_test.cpp)
 target_include_directories(text_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(text_od3d_tests)

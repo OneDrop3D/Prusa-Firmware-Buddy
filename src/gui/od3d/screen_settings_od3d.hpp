@@ -112,7 +112,8 @@ public:
 };
 
 /// Écran : l'apparence (thème, luminosité, aussi dans Chambre › Lumières), l'utilisation (veille, affichage, toucher),
-/// puis l'image de démarrage (rangée sous Son jusqu'au 08/12 au soir ; boot_image_od3d.hpp)
+/// puis l'image de démarrage (rangée sous Son jusqu'au 08/12 au soir ; boot_image_od3d.hpp). Plus de « Pied de page »
+/// (T95, demande du 08/12) : nos écrans ne l'affichent pas
 class ScreenSetDisplay final : public BasicScreenMenu<MI_SECTION<N_("Appearance")>, MI_THEME,
 #if HAS_LEDS()
                                    MI_LCD_BRIGHTNESS,
@@ -120,7 +121,7 @@ class ScreenSetDisplay final : public BasicScreenMenu<MI_SECTION<N_("Appearance"
 #if HAS_LIGHT_DIMMING()
                                    MI_LCD_DIMMING_ENABLE,
 #endif
-                                   MI_SECTION<N_("Use")>, MI_SLEEP, MI_FOOTER_SETTINGS, MI_PRINT_PROGRESS_TIME, MI_TIMEOUT, MI_SORT_FILES,
+                                   MI_SECTION<N_("Use")>, MI_SLEEP, MI_PRINT_PROGRESS_TIME, MI_TIMEOUT, MI_SORT_FILES,
 #if HAS_TOUCH()
                                    MI_ENABLE_TOUCH,
 #endif

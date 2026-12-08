@@ -20,6 +20,7 @@
 #include "mmu2_reporting.h"
 #include "../e-stall_detector.h"
 #include "../../../../../../../src/feature/od3d/filament_memory_od3d.hpp" // OneDrop3D (F43) ; chemin relatif comme mmu2_bootloader : la cible de test du MMU n'a pas src/
+#include "../../../../../../../src/feature/od3d/load_cancel_od3d.hpp" // OneDrop3D (T95) : « Annuler » pendant un chargement
 #include <printers.h>
 #include <option/has_mmu2_over_uart.h>
 #if not HAS_MMU2_OVER_UART()
@@ -117,10 +118,10 @@ using LongTimer = Timer<uint32_t>;
 namespace MMU2 {
 
 template <typename F>
-void waitForHotendTargetTemp(uint16_t delay, F f) {
+void waitForHotendTargetTemp(uint16_t delay, F f, bool (*stop)() = nullptr) {
     const auto startTemp = thermal_degHotend();
 
-    while (((thermal_degTargetHotend() - thermal_degHotend()) > 5)) {
+    while (((thermal_degTargetHotend() - thermal_degHotend()) > 5) && !(stop && stop())) {
         f();
         safe_delay_keep_alive(delay);
 
@@ -131,7 +132,8 @@ void waitForHotendTargetTemp(uint16_t delay, F f) {
 }
 
 void WaitForHotendTargetTempBeep() {
-    waitForHotendTargetTemp(200, [] {});
+    // OneDrop3D (T95) : « Annuler » pendant la chauffe d'un chargement ou d'un déchargement : rien n'a encore bougé
+    waitForHotendTargetTemp(200, [] {}, od3d::load_cancel::requested);
     MakeSound(Prompt);
 }
 
@@ -571,6 +573,11 @@ bool MMU2::ToolChangeCommonOnce(uint8_t slot) {
     std::optional<float> firstUnloadEPosOnFSOff;
     for (uint8_t retries = MAX_RETRIES; retries; --retries) {
         for (;;) {
+            // OneDrop3D (T95) : « Annuler » avant un T (le premier, ou un nouvel essai) : le filament est au repos, la
+            // poulie l'a repris (UnloadInner) ; on n'en lance pas d'autre
+            if (od3d::load_cancel::requested()) {
+                return false;
+            }
             Disable_E0(); // it may seem counterintuitive to disable the E-motor, but it gets enabled in the planner whenever the E-motor is to move
             tool_change_extruder = slot;
 
@@ -633,6 +640,16 @@ bool MMU2::ToolChangeCommonOnce(uint8_t slot) {
             // but honestly - if the MMU restarts during every toolchange,
             // something else is seriously broken and stopping a print is probably our best option.
         }
+        // OneDrop3D (T95) : « Annuler » pendant le T : le MMU ne sait pas l'arrêter en route, il l'a fini. Le filament est
+        // aux roues de l'extrudeur : il revient à la poulie comme dans la reprise de Prusa plus bas (fin du T attendue,
+        // l'extrudeur le relâche, puis U du MMU)
+        if (od3d::load_cancel::requested()) {
+            while (!manage_response(true, true)) {
+                // la sortie anticipée de manage_response (DisengagingIdler) n'attend pas la fin du T
+            }
+            UnloadInner(PreUnloadPolicy::RelieveFilament);
+            return false;
+        }
         if (VerifyFilamentEnteredPTFE()) {
             // make sure we don't assert on not having a value (shouldn't be possible)
             unloadEPosOnFSOff = firstUnloadEPosOnFSOff.value_or(nominalEMotorFSOffReg);
@@ -661,6 +678,9 @@ void MMU2::ToolChangeCommon(uint8_t slot) {
     while (!ToolChangeCommonOnce(slot)) { // while not successfully fed into extruder's PTFE tube
         if (planner_draining()) {
             return; // power panic happening, pretend the G-code finished ok
+        }
+        if (od3d::load_cancel::requested()) {
+            return; // OneDrop3D (T95) : chargement annulé, le filament est revenu à la poulie (ToolChangeCommonOnce)
         }
         // failed autoretry, report an error by forcing a "printer" error into the MMU infrastructure - it is a hack to leverage existing code
         // @@TODO theoretically logic layer may not need to be spoiled with the printer error - may be just the manage_response needs it...
@@ -834,6 +854,9 @@ void MMU2::UnloadObeyAutoRetracted() {
     if (!marlin_is_retracted()) {
         // if not already auto-retracted, do the ramming ourself
         WaitForHotendTargetTempBeep();
+        if (od3d::load_cancel::requested()) {
+            return; // OneDrop3D (T95) : annulé pendant la chauffe : le filament reste dans la buse, rien n'a bougé
+        }
         UnloadInner(PreUnloadPolicy::Ramming);
     } else {
         // otherwise it's not even necessary to wait for temperature, the filament can be pulled out of the nube directly
@@ -903,6 +926,10 @@ bool MMU2::unload() {
     }
 
     UnloadObeyAutoRetracted();
+    if (extruder != MMU2_NO_TOOL && od3d::load_cancel::requested()) {
+        ScreenUpdateEnable();
+        return false; // OneDrop3D (T95) : déchargement annulé pendant la chauffe, le filament est encore dans la buse
+    }
 
     ScreenUpdateEnable();
     marlin_finalize_unload();
@@ -990,6 +1017,7 @@ bool MMU2::load_filament_to_nozzle(uint8_t slot) {
     }
 
     FullScreenMsgLoad(slot);
+    namespace lc = od3d::load_cancel;
     {
         // used for MMU-menu operation "Load to Nozzle"
         CommandInProgressGuard cipg(ExtendedCommandInProgress::LoadToNozzle, commandInProgressManager);
@@ -998,13 +1026,33 @@ bool MMU2::load_filament_to_nozzle(uint8_t slot) {
             UnloadObeyAutoRetracted();
         }
         WaitForHotendTargetTempBeep(); // heat up to target temp of the new filament
-        {
+        // OneDrop3D (T95) : « Annuler » à chaque étape sûre ; rien n'est chargé ensuite (retour false). Avant le T : rien
+        // à défaire ; pendant le T : ToolChangeCommon a ramené le filament à la poulie ; après lui : l'extrudeur le relâche
+        // lentement (il a pu entrer dans la zone chaude), comme la reprise de Prusa ; dans la buse : déchargement normal,
+        // pointe façonnée (ramming)
+        bool cancelled = lc::requested(); // lu une fois par étape : la réponse suit ce qui a été fait
+        if (!cancelled) {
             FSensorBlockRunout blockRunout;
             BlockEStallDetection blockEStallDetection;
             ToolChangeCommon(slot);
 
-            // Finish loading to the nozzle with finely tuned steps.
-            execute_load_to_nozzle_sequence();
+            cancelled = lc::requested();
+            if (cancelled) {
+                if (extruder != MMU2_NO_TOOL) { // T fini : sinon ToolChangeCommon a déjà ramené le filament
+                    UnloadInner(PreUnloadPolicy::ExtraRelieveHotFilament);
+                }
+            } else {
+                // Finish loading to the nozzle with finely tuned steps.
+                execute_load_to_nozzle_sequence();
+                cancelled = lc::requested();
+                if (cancelled) {
+                    UnloadInner(PreUnloadPolicy::Ramming);
+                }
+            }
+        }
+        if (cancelled) {
+            ScreenUpdateEnable();
+            return false;
         }
         MakeSound(Confirm);
     }
@@ -1507,6 +1555,14 @@ void MMU2::ReportProgress(ProgressCode pc) {
 }
 
 bool MMU2::OnMMUProgressMsg(ProgressCode pc) {
+    // OneDrop3D (T95) : préchargement (M704) annulé : un appui sur un bouton du MMU arrête son avance sans limite vers le
+    // FINDA ; le MMU recule alors le filament et libère le sélecteur (Prusa-Firmware-MMU, LoadFilament, MMU-116)
+    using Feed = od3d::load_cancel::PreloadStop::Feed;
+    const Feed feed = pc == ProgressCode::FeedingToFinda ? Feed::to_finda : (pc == ProgressCode::OK ? Feed::idle : Feed::other);
+    if (od3d::load_cancel::instance.preload_press(feed, millis())) {
+        Button(buttons_to_uint8t(Buttons::Left)); // gauche : ignoré par les écrans d'erreur du chargement (le milieu y relance)
+    }
+
     if (pc == lastProgressCode) {
         if (pc != ProgressCode::ERRWaitingForUser) { // not sure if this condition is necessary
             return OnMMUProgressMsgSame(pc);

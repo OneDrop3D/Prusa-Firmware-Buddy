@@ -18,6 +18,7 @@
 #include <utility>
 #include <display.hpp>
 #include <display_helper.h>
+#include <feature/od3d/load_cancel_od3d.hpp>
 #include <filament_to_load.hpp>
 #include <find_error.hpp>
 #include <fsm_loadunload_type.hpp>
@@ -43,6 +44,7 @@ namespace {
 
     using Phase = PhasesLoadUnload;
     using atelier::Op;
+    namespace lc = load_cancel;
 
     // Géométrie du dialogue (SPEC_G.md §1.9, capture chargement.png), sous l'en-tête de 40 px : 6 px moins haut
     constexpr Rect16 box_rect = { 28, style::top, 424, 226 };
@@ -383,7 +385,12 @@ void ScreenLoadUnload::Body::draw_header(Rect16 r) const {
     StringViewUtf8Parameters<4> params;
     string_view_utf8 title;
     char subtitle[24] = "";
-    if (owner.request) {
+    if (owner.cancelling_shown) {
+        title = _("Cancelling..."); // T95 : jusqu'à la fin, le MMU laissé au repos ; les étapes suivent dessous
+        if (owner.request) {
+            atelier::spool_name(subtitle, FilamentType::for_tool(VirtualToolIndex::from_raw(owner.request->slot)));
+        }
+    } else if (owner.request) {
         title = _(request_title(owner.request->op)).formatted(params, owner.request->slot + 1);
         // IG-07 : une tête vide (INDX) n'a sa matière qu'à la fin du chargement : celle choisie au préchauffage de Prusa
         const FilamentType type = FilamentType::for_tool(VirtualToolIndex::from_raw(owner.request->slot));
@@ -794,8 +801,11 @@ void ScreenLoadUnload::setup_buttons() {
     while (count < responses.size() && responses[count] != Response::_none) {
         ++count;
     }
-    // Sans réponse, un « Annuler » éteint : Prusa ne permet pas d'arrêter cette étape (chargement par le MMU…). Pendant
-    // une étape, « Continuer en arrière-plan » à droite : on peut aller ailleurs, la pastille de l'en-tête ramène ici
+    // Sans réponse, un « Annuler » : le nôtre là où la tâche Marlin sait arrêter l'opération (T95), sinon éteint (Prusa
+    // ne permet pas d'arrêter cette étape). Pendant une étape, « Continuer en arrière-plan » à droite : on peut aller
+    // ailleurs, la pastille de l'en-tête ramène ici
+    own_cancel_shown = own_cancel_here();
+    cancelling_shown = own_cancel_shown && lc::instance.cancelling();
     const size_t answers = std::max<size_t>(count, 1);
     const bool background = kind == Kind::progress && has_data && answers < std::size(buttons);
     background_button = background ? uint8_t(answers) : 0xff;
@@ -822,8 +832,10 @@ void ScreenLoadUnload::setup_buttons() {
             continue;
         }
         const Response r = i < count ? responses[i] : Response::Stop;
-        b.set_enabled(i < count);
-        if (r == Response::Stop) {
+        b.set_enabled(i < count || (i == 0 && own_cancel_shown && !cancelling_shown));
+        if (i == 0 && cancelling_shown) {
+            b.set(Button::Look::outline, _("Cancelling..."));
+        } else if (r == Response::Stop) {
             // F43 : pendant la purge, l'arrêt ne finit que la purge (le filament reste chargé, Pause de Prusa)
             const bool purge = phase == Phase::Purging_stoppable || phase == Phase::Purging_unstoppable;
             b.set(Button::Look::outline, purge ? _("Stop purging") : is_mmu_error(phase) ? _("Stop the print") : _("Cancel"));
@@ -843,6 +855,22 @@ void ScreenLoadUnload::setup_buttons() {
 void ScreenLoadUnload::respond(Response response) {
     if (response != Response::_none) {
         marlin_client::FSM_response(FSMAndPhase(phase), response);
+    }
+}
+
+bool ScreenLoadUnload::own_cancel_here() const {
+    // Pas de réponse de Prusa (sinon c'est son « Annuler »), une étape, une opération arrêtable en cours
+    if (responses[0] != Response::_none || kind != Kind::progress || !has_data || !lc::instance.available()) {
+        return false;
+    }
+    const bool unloading = request ? request->op == Op::unload : mode == LoadUnloadMode::Unload;
+    return !unloading || phase == Phase::WaitingTemp_stoppable || phase == Phase::WaitingTemp_unstoppable;
+}
+
+void ScreenLoadUnload::own_cancel() {
+    if (own_cancel_shown && !cancelling_shown && lc::instance.request()) {
+        setup_buttons();
+        body.Invalidate(); // le titre devient « Annulation… »
     }
 }
 
@@ -868,17 +896,29 @@ void ScreenLoadUnload::windowEvent(window_t *sender, GUI_event_t event, void *pa
         const size_t i = reinterpret_cast<uintptr_t>(param);
         if (i == background_button) {
             minimize();
+        } else if (i == 0 && own_cancel_shown) {
+            own_cancel();
         } else if (i < responses.size()) {
             respond(responses[i]);
         }
         return;
     }
     case GUI_event_t::HELD_RELEASED:
-        // L'appui long annule, là où Prusa le permet (SPEC_G.md §3.4) ; jamais l'arrêt d'une impression (erreur du MMU)
-        if (!is_mmu_error(phase) && std::ranges::find(responses, Response::Stop) != responses.end()) {
+        // L'appui long annule, là où Prusa le permet (SPEC_G.md §3.4) ou avec notre « Annuler » ; jamais l'arrêt d'une
+        // impression (erreur du MMU)
+        if (own_cancel_shown) {
+            own_cancel();
+        } else if (!is_mmu_error(phase) && std::ranges::find(responses, Response::Stop) != responses.end()) {
             respond(Response::Stop);
         }
         return;
+    case GUI_event_t::LOOP:
+        // Notre « Annuler » suit la tâche Marlin (opération commencée ou finie, annulation vue) sans attendre une phase
+        if (own_cancel_here() != own_cancel_shown || (own_cancel_shown && lc::instance.cancelling() != cancelling_shown)) {
+            setup_buttons();
+            body.Invalidate();
+        }
+        break;
     default:
         break;
     }

@@ -69,6 +69,7 @@ bool Detector::sample(uint32_t time_us, float up_g, float x, float y, float z, f
         last_z = z;
     }
 
+    force = 0;
     if (!armed || !std::isfinite(up_g) || !(last_z >= min_z_mm)) {
         have_base = false; // au réarmement, la moyenne repart du premier échantillon
         in_pulse = false;
@@ -84,6 +85,7 @@ bool Detector::sample(uint32_t time_us, float up_g, float x, float y, float z, f
     const bool at_rest = std::isfinite(e_still) && time_us - e_still_us >= rest_after_us && !fast_e_recent;
     const float reference = rest_valid ? std::max(base_g, rest_g) : base_g;
     const float d = up_g - reference;
+    force = d;
 
     if (!in_pulse) {
         if (d >= log_g && rest_valid && time_us - armed_us >= settle_us && !fast_e_recent) {

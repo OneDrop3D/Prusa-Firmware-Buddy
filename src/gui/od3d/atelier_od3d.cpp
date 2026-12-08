@@ -10,6 +10,7 @@
 #include <display.hpp>
 #include <display_helper.h>
 #include <feature/filament_sensor/filament_sensors_handler.hpp>
+#include <feature/od3d/load_cancel_od3d.hpp>
 #include <option/has_mmu2.h>
 #if HAS_MMU2()
     #include <feature/od3d/spool_usage_od3d.hpp>
@@ -340,19 +341,26 @@ namespace atelier {
             gcode.append_printf("M704 P%i", slot);
             break;
         case Op::preload_all: {
-            // Une commande par emplacement, comme MI_MMU_PRELOAD_ALL, sans changer leur matière
-            bool any = false;
+            // Une commande par emplacement, comme MI_MMU_PRELOAD_ALL, sans changer leur matière. « Annuler » arrête aussi
+            // celles qui restent (T95) : la tâche Marlin compte la série
+            uint8_t count = 0;
+            for (const VirtualToolIndex tool : VirtualToolIndex::all()) {
+                count += tool.is_enabled();
+            }
+            load_cancel::instance.series(count);
+            uint8_t sent = 0;
             for (const VirtualToolIndex tool : VirtualToolIndex::all()) {
                 if (tool.is_enabled()) {
                     char line[16];
                     snprintf(line, sizeof(line), "M704 P%i", tool.to_raw());
                     if (!send(line, op, slot)) {
-                        return any;
+                        load_cancel::instance.series(0); // série incomplète : celles envoyées restent seules
+                        return sent > 0;
                     }
-                    any = true;
+                    ++sent;
                 }
             }
-            return any;
+            return sent > 0;
         }
         case Op::eject:
             gcode.append_printf("M705 P%i", slot);

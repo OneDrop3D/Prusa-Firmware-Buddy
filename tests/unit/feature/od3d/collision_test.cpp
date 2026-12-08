@@ -331,3 +331,85 @@ TEST_CASE("collision : rebond et oubli dans la carte des chocs", "[od3d][collisi
     CHECK_FALSE(map.add(30000, NAN, NAN, false, 2).alert);
     CHECK_FALSE(map.add(31000, NAN, NAN, false, 2).alert);
 }
+
+namespace {
+
+struct TapOutcome {
+    int pulses = 0;
+    int hits = 0;
+    bool alert = false;
+    float best_force_g = 0; ///< plus forte force lue (force_g), ce que l'écran de l'essai affiche
+};
+
+/// Essai à la buse froide (T95) : imprimante à l'arrêt, tête et extrudeur immobiles, repos 12 kg, bruit ±10 g ; des coups
+/// secs vers le haut sous la buse. z : la hauteur que l'essai donne au détecteur
+TapOutcome tap_test(float z, const std::vector<Bump> &taps, Sensitivity sens, double seconds = 8) {
+    const Params p = params_for(sens);
+    std::mt19937 rng(99);
+    std::normal_distribution<float> noise(0.f, 10.f);
+    Detector det;
+    HitMap map;
+    TapOutcome out;
+    const auto steps = uint64_t(seconds * 1e6 / dt_us);
+    for (uint64_t i = 0; i < steps; ++i) {
+        const double t = double(i) * dt_us * 1e-6;
+        float bump = 0;
+        for (const auto &b : taps) {
+            const double u = (t - b.t_s) / (b.duration_ms * 1e-3);
+            if (u >= 0 && u <= 1) {
+                bump += b.amplitude_g * float(std::sin(std::numbers::pi * u));
+            }
+        }
+        const float up = 12'000.f + bump + noise(rng);
+        if (det.sample(uint32_t(i * dt_us), up, 120, 110, z, 0, true, p.threshold_g * log_fraction)) {
+            ++out.pulses;
+            const Pulse &pulse = det.pulse();
+            if (counts(pulse, p.threshold_g)) {
+                ++out.hits;
+                out.alert = out.alert || map.add(uint32_t(t * 1000), pulse.x, pulse.y, confirmed(pulse), p.hits).alert;
+            }
+        }
+        out.best_force_g = std::max(out.best_force_g, det.force_g());
+    }
+    return out;
+}
+
+/// Trois coups secs de 10 ms à 1 s d'écart, après les 1,2 s où la moyenne et le repos se font
+std::vector<Bump> three_taps(float amplitude_g) {
+    return { { .t_s = 2.0, .amplitude_g = amplitude_g, .duration_ms = 10 }, { .t_s = 3.0, .amplitude_g = amplitude_g, .duration_ms = 10 },
+        { .t_s = 4.0, .amplitude_g = amplitude_g, .duration_ms = 10 } };
+}
+
+} // namespace
+
+TEST_CASE("collision : essai à la buse froide, trois coups sous la buse", "[od3d][collision]") {
+    // Retour du 08/12 : « je tape plusieurs fois dessus et ça ne fait rien ». L'essai donnait une hauteur infinie, que le
+    // détecteur ne retient jamais : sans hauteur connue (après un démarrage), rien n'était compté
+    const TapOutcome before = tap_test(INFINITY, three_taps(700), Sensitivity::normal);
+    CHECK(before.pulses == 0);
+    CHECK_FALSE(before.alert);
+
+    // Avec la hauteur finie de l'essai : trois chocs, l'alerte (normale : 3 chocs), et la force lue en direct
+    const TapOutcome taps = tap_test(test_z_mm, three_taps(700), Sensitivity::normal);
+    CHECK(taps.pulses == 3);
+    CHECK(taps.hits == 3);
+    CHECK(taps.alert);
+    CHECK(taps.best_force_g > 400.f);
+
+    // Deux coups seulement : pas d'alerte (« 2 chocs vus sur 3 »)
+    const TapOutcome two = tap_test(test_z_mm, { three_taps(700)[0], three_taps(700)[1] }, Sensitivity::normal);
+    CHECK(two.hits == 2);
+    CHECK_FALSE(two.alert);
+
+    // Coups trop faibles (300 g, seuil 400 g) : relevés, jamais comptés (« aucun choc assez fort »)
+    const TapOutcome weak = tap_test(test_z_mm, three_taps(300), Sensitivity::normal);
+    CHECK(weak.pulses == 3);
+    CHECK(weak.hits == 0);
+    CHECK_FALSE(weak.alert);
+    CHECK(weak.best_force_g < params_for(Sensitivity::normal).threshold_g);
+
+    // Sans coup : rien, et la force lue reste dans le bruit
+    const TapOutcome none = tap_test(test_z_mm, {}, Sensitivity::high);
+    CHECK(none.pulses == 0);
+    CHECK(none.best_force_g < 100.f);
+}

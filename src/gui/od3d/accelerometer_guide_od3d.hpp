@@ -1,6 +1,6 @@
 /// @file
-/// OneDrop3D (ACC-1), côté écran : commun aux écrans des courroies (F14), des vitesses critiques (F22) et de
-/// l'amortissement (F33).
+/// OneDrop3D (ACC-1), côté écran : commun aux écrans des vitesses critiques (F22) et de l'amortissement
+/// (F33).
 /// - un test à l'accéléromètre a été refusé sans bouger parce qu'il ne répond pas (feature/od3d/accelerometer_od3d.hpp) ;
 /// - jamais d'origine accéléromètre fixé (retour du 23/11 : « il demande de mettre l'accéléromètre et après il fait un
 ///   homing avec le plateau ») : sans origine, « Démarrer » la prend d'abord, puis l'écran demande de le fixer ; tant que

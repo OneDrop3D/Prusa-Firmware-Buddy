@@ -28,7 +28,7 @@ namespace od3d::calib_registry {
 enum class Test : uint8_t {
     input_shaper, ///< Prusa, M1959 (assistant input shaper, accéléromètre)
     phase_stepping, ///< Prusa, M1977 (accéléromètre)
-    belts, ///< F14, M1992
+    belts_retired, ///< F14 (M1992), retiré le 08/12 : indice enregistré gardé, plus d'entrée ni d'étape
     speed_map, ///< F22, M1993
     damping, ///< F33, M1997
     mpc, ///< F7, M306 T
@@ -80,6 +80,12 @@ struct Entry {
     uint8_t minutes; ///< durée estimée (par emplacement avec Need::filament)
     uint8_t version; ///< version de l'algorithme : voir la règle en tête du fichier
     bool automatic; ///< false : à faire à la main depuis son écran (listée, jamais lancée)
+    /// Essentielle (demande du 08/12 : « clarifier les calibrations, les faire le plus rapidement possible ») : son
+    /// résultat est appliqué tout seul aux impressions et change vraiment la qualité, ou elle protège une mesure qui l'est
+    /// (pose de l'accéléromètre). Seules celles-ci forment la « Calibration rapide » ; les autres sont « avancées ».
+    /// Jamais un test par bobine (même jour : « je veux pas qu'il soit dans les premiers tests car c'est trop long,
+    /// pareil pour le débit max ») : la durée de la calibration rapide ne dépend pas du nombre de bobines
+    bool essential = false;
 };
 
 /// Dans l'ordre d'exécution : d'abord l'accéléromètre (buse froide, une seule pose), puis le MPC (il part de la buse
@@ -88,7 +94,7 @@ struct Entry {
 /// puis par emplacement PA, débit, température minimale, accélération du filament (un seul chargement par bobine,
 /// chauffe gardée ; l'ordre par emplacement est celui de cette liste ; build_steps() fait d'abord tous les tests sans
 /// Need::filament). Deux séries lancées séparément (Need::heated, series_tests()) :
-/// - « Accéléromètre », à froid : pose de l'accéléromètre (d'abord), courroies, phase stepping, input shaper,
+/// - « Accéléromètre », à froid : pose de l'accéléromètre (d'abord), phase stepping, input shaper,
 ///   amortissement, vitesses critiques, accélération max utile (après l'input shaper : mesurée avec le filtre en place),
 ///   vérification de l'input shaper, et les ventilateurs (temps de montée sans accéléromètre, vibrations avec lui s'il
 ///   répond : rien n'y chauffe) ;
@@ -97,29 +103,28 @@ struct Entry {
 ///   ici, et le plateau chauffe pour elle pendant ce temps), dilatation de la buse, puis les mesures par bobine.
 inline constexpr std::array entries {
     // La pose de l'accéléromètre avant tout : tourné, de travers ou mal fixé, il fausserait toutes les mesures qui suivent
-    Entry { Test::accel_mount, accelerometer | cold_nozzle, 1, 2, true }, // v2 : orientation à plat plus jugée
-    Entry { Test::belts, accelerometer | cold_nozzle, 5, 2, true }, // courroies d'abord : elles changent les résonances ; v2 : comparaison des modes (V-03)
-    Entry { Test::phase_stepping, accelerometer | cold_nozzle, 8, 1, true },
-    Entry { Test::input_shaper, accelerometer | cold_nozzle, 6, 1, true },
-    Entry { Test::damping, accelerometer | cold_nozzle, 4, 2, true }, // v2 : gain du plan horizontal
-    Entry { Test::speed_map, accelerometer | cold_nozzle, 2, 2, true }, // après le phase stepping (F34) ; v2 : 20 à 80 mm/s, base locale (V-07)
-    Entry { Test::accel_limit, accelerometer | cold_nozzle, 1, 2, true }, // après l'input shaper : avec le filtre en place ; v2 : rampe de l'axe (V-05)
-    Entry { Test::shaper_check, accelerometer | cold_nozzle, 1, 2, true }, // le filtre choisi, vérifié sur la machine ; v2 : rampe de l'axe (V-05)
-    Entry { Test::mpc, heated, 12, 1, true },
-    Entry { Test::mmu_ptfe, mmu | one_spool | heated, 3, 1, true },
-    Entry { Test::nozzle_expansion, empty_bed | heated, 10, 1, true }, // après le tube PTFE : avec le MMU, l'extrudeur est déjà vide
-    Entry { Test::pa, filament | empty_bed | heated, 3, 1, true }, // chargement compris ; motif compact, plateau palpé une fois par série
-    Entry { Test::max_flow, filament | empty_bed | flow_limit | heated, 3, 1, true },
-    Entry { Test::min_temp, filament | empty_bed | heated, 7, 1, true },
-    Entry { Test::skew, empty_bed | heated, 0, 1, false },
-    Entry { Test::fan_response, 0, 2, 3, true }, // à froid, sans besoin : série « Accéléromètre » ; v2 : vibrations ; v3 : période étalonnée (V-08)
+    Entry { Test::accel_mount, accelerometer | cold_nozzle, 1, 2, true, true }, // v2 : orientation à plat plus jugée
+    Entry { Test::phase_stepping, accelerometer | cold_nozzle, 8, 1, true, true },
+    Entry { Test::input_shaper, accelerometer | cold_nozzle, 6, 1, true, true },
+    Entry { Test::damping, accelerometer | cold_nozzle, 4, 2, true, false }, // v2 : gain du plan horizontal
+    Entry { Test::speed_map, accelerometer | cold_nozzle, 2, 2, true, false }, // après le phase stepping (F34) ; v2 : 20 à 80 mm/s, base locale (V-07)
+    Entry { Test::accel_limit, accelerometer | cold_nozzle, 1, 2, true, false }, // après l'input shaper : avec le filtre en place ; v2 : rampe de l'axe (V-05)
+    Entry { Test::shaper_check, accelerometer | cold_nozzle, 1, 2, true, false }, // le filtre choisi, vérifié sur la machine ; v2 : rampe de l'axe (V-05)
+    Entry { Test::mpc, heated, 12, 1, true, true },
+    Entry { Test::mmu_ptfe, mmu | one_spool | heated, 3, 1, true, true }, // longueur du tube : chaque chargement du MMU
+    Entry { Test::nozzle_expansion, empty_bed | heated, 10, 1, true, false }, // après le tube PTFE : avec le MMU, l'extrudeur est déjà vide
+    Entry { Test::pa, filament | empty_bed | heated, 3, 1, true, false }, // chargement compris ; motif compact, plateau palpé une fois par série
+    Entry { Test::max_flow, filament | empty_bed | flow_limit | heated, 3, 1, true, false }, // seulement avec « Limiter au débit mesuré »
+    Entry { Test::min_temp, filament | empty_bed | heated, 7, 1, true, false },
+    Entry { Test::skew, empty_bed | heated, 0, 1, false, false },
+    Entry { Test::fan_response, 0, 2, 3, true, false }, // à froid, sans besoin : série « Accéléromètre » ; v2 : vibrations ; v3 : période étalonnée (V-08)
     // Rien d'imprimé ni de palpé : purge à la position de Prusa. N-04 : à la main seulement (mesurée buse dans le vide)
-    Entry { Test::e_jump, filament | heated, 1, 1, false },
+    Entry { Test::e_jump, filament | heated, 1, 1, false, false },
     // Après le tube PTFE : sa longueur fait l'avance rapide. U-03 : à la main seulement (au-delà de 95 mm/s, des fausses
     // erreurs du capteur sont possibles)
-    Entry { Test::mmu_speed, mmu | one_spool | heated, 4, 1, false },
+    Entry { Test::mmu_speed, mmu | one_spool | heated, 4, 1, false, false },
 };
-static_assert(entries.size() == size_t(Test::count), "une entrée par Test");
+static_assert(entries.size() == size_t(Test::count) - 1, "une entrée par Test, sauf belts_retired");
 
 constexpr const Entry &entry(Test test) {
     for (const Entry &e : entries) {
@@ -200,6 +205,8 @@ uint32_t select(const Context &ctx, std::span<const Record> records, bool only_o
 
 /// Les bits des tests automatiques, et parmi eux ceux qui ont tel besoin
 uint32_t automatic_mask();
+/// Les bits des calibrations essentielles (Entry::essential) : la « Calibration rapide »
+uint32_t essential_mask();
 uint32_t needs_mask(uint8_t needs);
 
 /// Tests automatiques d'une série : « Chauffe » (heat) ou « Accéléromètre », à froid (voir entries)
@@ -339,7 +346,7 @@ using Numbers = std::array<int16_t, 8>;
 inline constexpr Numbers no_numbers { no_value, no_value, no_value, no_value, no_value, no_value, no_value, no_value };
 
 /// Gardés après un succès (config_store « OD3D Calib Values », indice = Test) : le « avant » de la fois suivante pour
-/// les tests dont le résultat n'est enregistré nulle part ailleurs (courroies, amortissement, vitesses, phase stepping).
+/// les tests dont le résultat n'est enregistré nulle part ailleurs (amortissement, vitesses, phase stepping).
 /// Taille fixe : pour la changer, créer un nouvel élément sous un autre nom.
 struct Values {
     std::array<int16_t, 4> v { no_value, no_value, no_value, no_value };

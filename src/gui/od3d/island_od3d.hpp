@@ -1,7 +1,7 @@
 /// @file
 /// OneDrop3D (F1, interface G) : la pastille « Dynamic Island » de l'en-tête, comme celle d'Apple (retour de
 /// l'utilisateur, 21/11). Elle montre, par priorité (island_face_od3d.hpp) :
-/// - un de nos processus (mesure du PA, débit, courroies, MPC, musique...) hors de son écran : son nom et son étape ;
+/// - un de nos processus (mesure du PA, débit, MPC, musique...) hors de son écran : son nom et son étape ;
 ///   la toucher rouvre son écran. Les machines Wait (origine, palpage) et Load_unload qu'il ouvre restent cachées ;
 /// - l'impression en cours quand on a quitté l'écran Impression (UI-10) : la toucher y ramène ;
 /// - l'opération du filament mise en arrière-plan : « Continuer en arrière-plan » (ou la flèche) de l'écran de

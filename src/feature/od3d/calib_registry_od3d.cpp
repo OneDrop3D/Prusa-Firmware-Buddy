@@ -60,6 +60,14 @@ uint32_t automatic_mask() {
     return mask;
 }
 
+uint32_t essential_mask() {
+    uint32_t mask = 0;
+    for (const Entry &e : entries) {
+        mask |= e.essential ? test_bit(e.test) : 0;
+    }
+    return mask;
+}
+
 uint32_t needs_mask(uint8_t needs) {
     uint32_t mask = 0;
     for (const Entry &e : entries) {
@@ -232,8 +240,6 @@ bool step_gcode(const Step &step, std::span<char> out) {
         return write(out, "M1959 A"); // A : accéléromètre déjà fixé et vérifié, sans question (patch OneDrop3D)
     case Test::phase_stepping:
         return write(out, "M1977 U A"); // U : sans question (Prusa) ; A : accéléromètre déjà fixé (OneDrop3D)
-    case Test::belts:
-        return write(out, "M1992 C"); // C : comparaison des modes, tant que la mesure n'est pas validée (V-03)
     case Test::speed_map:
         return write(out, "M1993");
     case Test::damping:
@@ -263,6 +269,7 @@ bool step_gcode(const Step &step, std::span<char> out) {
     case Test::mmu_speed:
         return write(out, "M2002 P%u", unsigned(step.slot));
     case Test::skew:
+    case Test::belts_retired:
     case Test::count:
         break;
     }

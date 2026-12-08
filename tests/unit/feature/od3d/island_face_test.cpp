@@ -43,7 +43,7 @@ TEST_CASE("island: priorité processus > impression > chargement > attente > pr�
 
 TEST_CASE("island: processus") {
     Inputs in;
-    in.process = Face { .kind = Kind::process, .percent = 45, .process = Process::belts, .stage = Stage::percent };
+    in.process = Face { .kind = Kind::process, .percent = 45, .process = Process::speed_map, .stage = Stage::percent };
     in.nozzle_heating = true;
     in.other_fsm = true; // son « Patientez » ou son chargement, réduits
 
@@ -192,7 +192,7 @@ TEST_CASE("island: texte de la pastille") {
         CHECK(text_of({ .kind = Kind::process, .stage = Stage::step, .step = 2, .steps = 5 }, "PA") == "PA 2/5");
         CHECK(text_of({ .kind = Kind::process, .stage = Stage::heating }, "PA", "chauffe") == "PA chauffe");
         CHECK(text_of({ .kind = Kind::process, .stage = Stage::probing }, "PA", "palpage") == "PA palpage");
-        CHECK(text_of({ .kind = Kind::process, .percent = 45, .stage = Stage::percent }, "Courroies") == "Courroies 45%");
+        CHECK(text_of({ .kind = Kind::process, .percent = 45, .stage = Stage::percent }, "Vitesses") == "Vitesses 45%");
         CHECK(text_of({ .kind = Kind::process, .stage = Stage::busy }, "Musique") == "Musique");
         CHECK(text_of({ .kind = Kind::process, .stage = Stage::busy }, "PA", "") == "PA");
     }

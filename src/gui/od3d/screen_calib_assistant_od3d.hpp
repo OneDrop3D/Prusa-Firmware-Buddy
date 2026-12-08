@@ -102,12 +102,52 @@ private:
     /// Texte sur toute la hauteur, tuiles masquées : les consignes (fixer l'accéléromètre, refroidir, plateau…) ; sinon
     /// une ligne au-dessus des tuiles (proposition, série en cours, bilan)
     bool info_wide = false;
+    size_t tiles_shown = size_t(-1); ///< tuiles montrées : calibration rapide, les essentielles seulement (premier show() : à poser)
 };
 
-/// Réglages › Fonctions OneDrop3D › « Assistant de calibration »
+/// Ouvre l'assistant (proposition) : quick, la « Calibration rapide » (essentielles, à la suite) ; sinon toutes les
+/// calibrations, par série. only : ce test seul, refait en entier (ligne d'une calibration du menu). Une session en
+/// cours est seulement montrée
+void open_calibration_assistant(bool quick, uint32_t only = 0);
+
+/// Calibrage de l'imprimante › « Calibration rapide » : les essentielles à la suite, durée totale annoncée
 class MI_CALIB_ASSISTANT final : public IWindowMenuItem {
 public:
     MI_CALIB_ASSISTANT();
+    void click(IWindowMenu &) override;
+
+private:
+    StringViewUtf8Parameters<8> label_params;
+};
+
+/// Calibrage de l'imprimante › une calibration essentielle (ou, dans les avancées, le PA et le débit max par bobine) :
+/// son nom simple et sa durée, son état à droite (fait le jj/mm, à faire, échec ; par bobine : combien restent) ; le
+/// toucher la refait seule. Cachée si sans objet ici.
+/// Valeur sur 14 caractères (pas les 22 de WI_LAMBDA_LABEL_t) : le nom garde sa place
+class MI_CALIB_TEST : public IWindowMenuItem {
+public:
+    explicit MI_CALIB_TEST(calib_registry::Test test);
+    void click(IWindowMenu &) override;
+
+protected:
+    void printExtension(Rect16 extension_rect, Color color_text, Color color_back, ropfn raster_op) const override;
+
+private:
+    calib_registry::Test test;
+    StringViewUtf8Parameters<8> label_params;
+};
+
+template <calib_registry::Test test_>
+class MI_CALIB_TEST_N final : public MI_CALIB_TEST {
+public:
+    MI_CALIB_TEST_N()
+        : MI_CALIB_TEST(test_) {}
+};
+
+/// Calibrations avancées › « Toutes les calibrations » : l'assistant avec tous les tests, par série
+class MI_CALIB_ALL final : public IWindowMenuItem {
+public:
+    MI_CALIB_ALL();
     void click(IWindowMenu &) override;
 };
 

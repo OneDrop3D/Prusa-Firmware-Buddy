@@ -9,6 +9,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <span>
 
 namespace od3d::damping {
@@ -42,5 +43,14 @@ inline constexpr float max_zeta = 0.15f;
 constexpr bool applicable(const Resonance &r) {
     return r.found && r.zeta >= min_zeta && r.zeta <= max_zeta;
 }
+
+/// Décalage du sommet de la parabole qui passe par trois points équidistants, en pas, dans [-0.5, 0.5]
+/// (0 si les trois points ne forment pas un sommet)
+float parabolic_offset(float left, float centre, float right);
+
+/// Courbe du spectre sur un tracé de w × h pixels : hauteur (0 = en bas, h - 1 = en haut) de la colonne x, par
+/// interpolation linéaire entre les valid premiers points de values, à l'échelle scale (valeur du haut du tracé).
+/// -1 si la colonne est au-delà des points déjà mesurés (rien à dessiner).
+int16_t curve_height(std::span<const float> values, size_t valid, int x, int w, int h, float scale);
 
 } // namespace od3d::damping

@@ -4,7 +4,7 @@
 /// (screen_mpc_od3d.*), compensation de
 /// dilatation (F2), sa mesure (M2003) dans screen_nozzle_expansion_od3d.*) et « Relais de bobine » (§3.24) ;
 /// « Ventilation anticipée » (F26) ;
-/// « Équerrage XY » (F15) est dans screen_skew_od3d.*, « Tension des courroies » (F14) dans screen_belts_od3d.*,
+/// « Équerrage XY » (F15) est dans screen_skew_od3d.*,
 /// « Vitesses critiques » (F22) dans screen_speed_map_od3d.*, « Amortissement des axes » (F33) dans screen_damping_od3d.*, « Climat de la chambre » (F29) dans screen_climate_od3d.*,
 /// « Reprise sans cicatrice » (F30) dans screen_resume_od3d.*, « Sécurité collision » (F38) dans screen_collision_od3d.*.
 /// Chaque fonction a une ligne d'explication sous son nom (libellé sur deux lignes, séparées par « \n »).
@@ -51,6 +51,13 @@ public:
 
 /// « Infos de l'imprimante » : le menu Info de Prusa, deuxième ligne des réglages
 using MI_PRINTER_INFO = MI_SCREEN<N_("Printer info"), ::ScreenMenuInfo, &img::info_16x16>;
+
+/// Ouvre « Calibrations avancées » : les tests qui ne sont pas dans la calibration rapide, un par un
+class MI_ADVANCED_CALIB final : public IWindowMenuItem {
+public:
+    MI_ADVANCED_CALIB();
+    void click(IWindowMenu &) override;
+};
 
 /// Ouvre « Température de la buse »
 class MI_NOZZLE_TEMPERATURE final : public IWindowMenuItem {
@@ -189,22 +196,21 @@ public:
 
 // Selon l'imprimante : l'INDX n'a ni MMU (mesures par emplacement, relais, MMU par l'USB) ni régulation MPC,
 // compensation de dilatation ou équerrage ; l'accéléromètre de la CORE One L et de l'INDX est intégré (rien à demander) ;
-// le maillage gardé est celui de la CORE One (OD3D_MESH_MEMORY()) ; l'assistant de l'INDX n'a que sa série « Accéléromètre »
+// le maillage gardé est celui de la CORE One (OD3D_MESH_MEMORY()) ; l'assistant de l'INDX n'a que sa série « Accéléromètre ».
+// Demande du 08/12 (« clarifier les calibrations ») : la calibration rapide en haut, puis les essentielles avec leur état
+// (cachées si sans objet ici), puis les calibrations avancées ; ensuite les réglages des fonctions
 class ScreenMenuFeatures final : public BasicScreenMenu<
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
                                      MI_CALIB_ASSISTANT,
-    #if HAS_ATTACHABLE_ACCELEROMETER()
-                                     MI_ACCELEROMETER,
-    #endif
+                                     MI_CALIB_TEST_N<calib_registry::Test::accel_mount>, MI_CALIB_TEST_N<calib_registry::Test::phase_stepping>,
+                                     MI_CALIB_TEST_N<calib_registry::Test::input_shaper>, MI_CALIB_TEST_N<calib_registry::Test::mpc>,
+                                     MI_CALIB_TEST_N<calib_registry::Test::mmu_ptfe>,
 #endif
+                                     MI_ADVANCED_CALIB,
 #if !HAS_INDX()
                                      MI_NOZZLE_TEMPERATURE,
 #endif
-                                     MI_FAN_LEAD,
-#if !HAS_INDX()
-                                     MI_FAN_RESPONSE, // le ventilateur pièce de l'INDX est sur la tête : pas de tachymètre lu ici
-#endif
-                                     MI_CHAMBER_CLIMATE, MI_CLEAN_RESUME,
+                                     MI_FAN_LEAD, MI_CHAMBER_CLIMATE, MI_CLEAN_RESUME,
 #if HAS_LOADCELL() && HAS_MMU2()
                                      MI_COLLISION, MI_SPOOL_JOIN_SLOTS, MI_PA_PRINTER_WINS, MI_PA_AUTO, MI_PA_LARGE,
 #endif
@@ -212,18 +218,42 @@ class ScreenMenuFeatures final : public BasicScreenMenu<
                                      MI_MESH_REUSE, MI_MESH_REDO,
 #endif
 #if HAS_LOADCELL() && HAS_MMU2()
-                                     MI_FLOW_LIMIT, MI_E_JUMP,
+                                     MI_FLOW_LIMIT,
 #endif
-#if !HAS_INDX()
-                                     MI_SKEW_XY,
-#endif
-                                     MI_BELT_TENSION, MI_SPEED_MAP, MI_DAMPING,
 #if HAS_MMU2()
                                      MI_MMU_USB,
 #endif
                                      MI_PAIR_PRINTFORGE, MI_UI_MEASURE> {
 public:
     ScreenMenuFeatures();
+};
+
+/// Calibrations avancées : leur résultat n'est pas appliqué tout seul, change peu la qualité, ou se mesure par bobine
+/// (PA et débit max, trop longs pour la calibration rapide, demande du 08/12) ; chacune seule, ou toutes à la suite par
+/// l'assistant complet (seul chemin de l'accélération max utile et de la vérification de l'input shaper)
+class ScreenMenuAdvancedCalib final : public BasicScreenMenu<
+#if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
+                                          MI_CALIB_ALL, MI_CALIB_TEST_N<calib_registry::Test::pa>, MI_CALIB_TEST_N<calib_registry::Test::max_flow>,
+    #if HAS_ATTACHABLE_ACCELEROMETER()
+                                          MI_ACCELEROMETER,
+    #endif
+#endif
+                                          MI_SPEED_MAP, MI_DAMPING
+#if !HAS_INDX()
+                                          ,
+                                          MI_FAN_RESPONSE
+#endif
+#if HAS_LOADCELL() && HAS_MMU2()
+                                          ,
+                                          MI_NOZZLE_EXPANSION, MI_E_JUMP
+#endif
+#if !HAS_INDX()
+                                          ,
+                                          MI_SKEW_XY
+#endif
+                                          > {
+public:
+    ScreenMenuAdvancedCalib();
 };
 
 #if !HAS_INDX() // régulation MPC (OD3D_MPCTEMP) et compensation de dilatation (F2) : CORE One et CORE One L

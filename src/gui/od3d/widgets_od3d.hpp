@@ -111,8 +111,7 @@ void draw_spinner(Rect16 box, uint8_t w, uint8_t step, Color bg, std::optional<u
 
 // ---- Tampons partagés (RAM statique rendue au tas, 25/11 ; voir widgets_od3d.cpp pour l'exclusivité) ----
 
-/// Le temps d'un dessin : hauteurs par colonne d'une courbe (courroies, amortissement, ventilateur, dilatation), ou le
-/// temps de bâtir le détail d'un test de l'assistant (pics des courroies)
+/// Le temps d'un dessin : hauteurs par colonne d'une courbe (amortissement, ventilateur, dilatation)
 inline constexpr size_t scratch_size = 882;
 std::byte *scratch_bytes();
 
@@ -123,7 +122,7 @@ T &scratch_as() {
     return *new (scratch_bytes()) T;
 }
 
-/// Texte d'une boîte de message tant qu'elle est ouverte (détail et bilan de l'assistant, pics des courroies)
+/// Texte d'une boîte de message tant qu'elle est ouverte (détail et bilan de l'assistant)
 inline constexpr size_t message_size = 448;
 std::span<char> message_text();
 

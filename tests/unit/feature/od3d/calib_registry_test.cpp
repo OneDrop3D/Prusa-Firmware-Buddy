@@ -50,7 +50,8 @@ TEST_CASE("calib_registry: accelerometer yes / no / unknown") {
     CHECK(unknown == yes); // jamais répondu : proposés, l'assistant demande
     CHECK((no & accel) == 0);
     CHECK((no | accel) == yes);
-    CHECK((accel & test_bit(Test::belts)));
+    CHECK((accel & test_bit(Test::damping)));
+    CHECK_FALSE((accel & test_bit(Test::belts_retired))); // retirées le 08/12
     CHECK((accel & test_bit(Test::input_shaper)));
     CHECK((accel & test_bit(Test::phase_stepping)));
     CHECK_FALSE((accel & test_bit(Test::mpc)));
@@ -63,7 +64,7 @@ TEST_CASE("calib_registry: built-in accelerometer, no mount check (CORE One L)")
     ctx.accelerometer_clipped = false;
     const uint32_t m = select(ctx, none, true);
     CHECK_FALSE((m & test_bit(Test::accel_mount))); // M2005 vérifie une pince : rien à vérifier dans la tête
-    CHECK((m & test_bit(Test::belts)));
+    CHECK((m & test_bit(Test::speed_map)));
     CHECK((m & test_bit(Test::input_shaper)));
     CHECK((select(full(), none, true) & test_bit(Test::accel_mount))); // CORE One : toujours proposée
 }
@@ -102,10 +103,10 @@ TEST_CASE("calib_registry: version bump proposes only that test") {
     CHECK(select(full(), r, true) == 0);
     CHECK(proposed(measured(), r) == 0);
 
-    // Une mise à jour a augmenté la version des courroies et du PA : seuls eux sont à refaire
-    r[size_t(Test::belts)].version = uint8_t(entry(Test::belts).version - 1);
+    // Une mise à jour a augmenté la version du phase stepping et du PA : seuls eux sont à refaire
+    r[size_t(Test::phase_stepping)].version = uint8_t(entry(Test::phase_stepping).version - 1);
     r[size_t(Test::pa)].version = uint8_t(entry(Test::pa).version - 1);
-    CHECK(select(full(), r, true) == (test_bit(Test::belts) | test_bit(Test::pa)));
+    CHECK(select(full(), r, true) == (test_bit(Test::phase_stepping) | test_bit(Test::pa)));
     CHECK(proposed(measured(), r) != 0);
 
     // Sans accéléromètre, seul le PA
@@ -152,15 +153,15 @@ TEST_CASE("calib_registry: manual tests are never checked by default") {
 TEST_CASE("calib_registry: steps order") {
     std::array<Step, 32> steps;
     const size_t n = build_steps(automatic_mask(), full(), steps);
-    // 8 à l'accéléromètre, MPC, tube PTFE, dilatation de la buse, ventilateurs, puis 3 mesures pour chacune des 2 bobines
+    // 7 à l'accéléromètre, MPC, tube PTFE, dilatation de la buse, ventilateurs, puis 3 mesures pour chacune des 2 bobines
     // (l'accélération du filament et la vitesse de la poulie se mesurent à la main, N-04 et U-03)
-    constexpr size_t accel_steps = 8;
+    constexpr size_t accel_steps = 7;
     REQUIRE(n == accel_steps + 1 + 1 + 1 + 1 + 3 * 2);
 
-    // Accéléromètre d'abord (une seule pose) : sa pose vérifiée en premier, puis les courroies ; l'accélération max utile
-    // après l'input shaper (elle mesure avec son filtre), la vérification du filtre ensuite
+    // Accéléromètre d'abord (une seule pose) : sa pose vérifiée en premier, puis le phase stepping ; l'accélération max
+    // utile après l'input shaper (elle mesure avec son filtre), la vérification du filtre ensuite
     CHECK(steps[0].test == Test::accel_mount);
-    CHECK(steps[1].test == Test::belts);
+    CHECK(steps[1].test == Test::phase_stepping);
     for (size_t i = 0; i < accel_steps; ++i) {
         CHECK((accel & test_bit(steps[i].test)));
     }
@@ -250,7 +251,7 @@ TEST_CASE("calib_registry: G-codes") {
     CHECK(gcode({ Test::min_temp, 0 }) == "M1996 P0");
     CHECK(gcode({ Test::input_shaper }) == "M1959 A");
     CHECK(gcode({ Test::phase_stepping }) == "M1977 U A");
-    CHECK(gcode({ Test::belts }) == "M1992 C"); // comparaison des modes (V-03)
+    CHECK(gcode({ Test::belts_retired }) == "-"); // M1992 retiré le 08/12
     CHECK(gcode({ Test::speed_map }) == "M1993");
     CHECK(gcode({ Test::damping }) == "M1997");
     CHECK(gcode({ Test::mpc }) == "M306 T");
@@ -273,7 +274,7 @@ TEST_CASE("calib_registry: duration") {
     const uint16_t one = minutes(test_bit(Test::pa), ctx);
     CHECK(one == 2 * entry(Test::pa).minutes); // par bobine
     CHECK(minutes(test_bit(Test::skew), ctx) == 0);
-    CHECK(minutes(test_bit(Test::belts) | test_bit(Test::pa), ctx) == entry(Test::belts).minutes + one);
+    CHECK(minutes(test_bit(Test::damping) | test_bit(Test::pa), ctx) == entry(Test::damping).minutes + one);
 
     // Dilatation après les tests du MMU à froid : son plateau a chauffé et s'est reposé pendant eux
     const uint32_t expansion = test_bit(Test::nozzle_expansion);
@@ -394,8 +395,8 @@ TEST_CASE("calib_registry: what is already done is not checked, and not redone")
     Records r = all_done();
     ctx.measured.fill(0b00111);
     CHECK(proposed(ctx, r) == 0);
-    r[size_t(Test::belts)] = {};
-    CHECK(proposed(ctx, r) == test_bit(Test::belts));
+    r[size_t(Test::damping)] = {};
+    CHECK(proposed(ctx, r) == test_bit(Test::damping));
 
     // Une mise à jour change l'algorithme du PA (version augmentée après une série) : toutes les bobines à refaire
     r = all_done();
@@ -419,8 +420,8 @@ TEST_CASE("calib_registry: summary keeps the numbers of the spools that worked")
     CHECK(numbers_shown(entry(Test::min_temp), Result::ok, after));
     CHECK_FALSE(numbers_shown(entry(Test::pa), Result::failed, no_numbers));
     // Test machine en échec : pas de chiffres
-    CHECK_FALSE(numbers_shown(entry(Test::belts), Result::failed, after));
-    CHECK(numbers_shown(entry(Test::belts), Result::ok, after));
+    CHECK_FALSE(numbers_shown(entry(Test::damping), Result::failed, after));
+    CHECK(numbers_shown(entry(Test::damping), Result::ok, after));
 }
 
 TEST_CASE("calib_registry: spools in order of bed then nozzle temperature, loaded one first") {
@@ -451,7 +452,7 @@ TEST_CASE("calib_registry: MMU tests wait for the MMU, the others run while it i
     CHECK(uses_mmu(entry(Test::pa), ctx)); // charge ses bobines par le MMU
     CHECK(uses_mmu(entry(Test::e_jump), ctx));
     CHECK_FALSE(uses_mmu(entry(Test::mpc), ctx));
-    CHECK_FALSE(uses_mmu(entry(Test::belts), ctx));
+    CHECK_FALSE(uses_mmu(entry(Test::damping), ctx));
     CHECK_FALSE(uses_mmu(entry(Test::nozzle_expansion), ctx)); // sauf buse à vider : vu par l'assistant
     CHECK_FALSE(uses_mmu(entry(Test::fan_response), ctx));
     Context single = ctx;
@@ -533,7 +534,7 @@ TEST_CASE("calib_registry: INDX, only the accelerometer series (IC-11)") {
     // context() de l'INDX : accéléromètre dans la tête, ni MMU, ni MPC, ni bobine, pas de série « Chauffe »
     const Context indx { .accelerometer = Accelerometer::yes, .accelerometer_clipped = false, .heated_tests = false };
     const Records none {};
-    const Test kept[] = { Test::belts, Test::phase_stepping, Test::input_shaper, Test::damping, Test::speed_map, Test::accel_limit, Test::shaper_check, Test::fan_response };
+    const Test kept[] = { Test::phase_stepping, Test::input_shaper, Test::damping, Test::speed_map, Test::accel_limit, Test::shaper_check, Test::fan_response };
     uint32_t expected = 0;
     for (const Test t : kept) {
         expected |= test_bit(t);
@@ -562,4 +563,64 @@ TEST_CASE("calib_registry: INDX, only the accelerometer series (IC-11)") {
     std::array<char, 16> gcode;
     REQUIRE(step_gcode(steps[n - 1], gcode));
     CHECK(std::string_view(gcode.data()) == "M2001 V");
+}
+
+TEST_CASE("calib_registry: belts retired, never offered nor run (08/12)") {
+    const Records none {};
+    for (const Context &ctx : { full(), full(Accelerometer::unknown), measured() }) {
+        CHECK_FALSE((select(ctx, none, false) & test_bit(Test::belts_retired)));
+        CHECK_FALSE((proposed(ctx, none) & test_bit(Test::belts_retired)));
+    }
+    CHECK_FALSE((automatic_mask() & test_bit(Test::belts_retired)));
+    for (const Entry &e : entries) {
+        CHECK(e.test != Test::belts_retired);
+    }
+    // Indices enregistrés inchangés (config_store « OD3D Calib Done ») : jamais renuméroter
+    CHECK(size_t(Test::belts_retired) == 2);
+    CHECK(size_t(Test::speed_map) == 3);
+    CHECK(size_t(Test::shaper_check) == 17);
+}
+
+TEST_CASE("calib_registry: quick calibration = the essential tests, in a row (08/12)") {
+    // Essentielles : résultat appliqué tout seul aux impressions (ou pose de l'accéléromètre, qui protège leurs mesures),
+    // jamais par bobine (« je veux pas qu'il soit dans les premiers tests car c'est trop long, pareil pour le débit max »)
+    uint32_t expected = 0;
+    for (const Test t : { Test::accel_mount, Test::phase_stepping, Test::input_shaper, Test::mpc, Test::mmu_ptfe }) {
+        expected |= test_bit(t);
+    }
+    CHECK(essential_mask() == expected);
+    CHECK((essential_mask() & ~automatic_mask()) == 0); // toutes lancées par l'assistant
+    CHECK((essential_mask() & needs_mask(Need::filament)) == 0); // aucune par bobine
+    // Par bobine, informations, réglages à appliquer à la main, ou modèle de Prusa déjà appliqué : avancées
+    for (const Test t : { Test::pa, Test::max_flow, Test::damping, Test::speed_map, Test::accel_limit, Test::shaper_check, Test::fan_response,
+             Test::nozzle_expansion, Test::min_temp, Test::skew, Test::e_jump, Test::mmu_speed }) {
+        CHECK_FALSE((essential_mask() & test_bit(t)));
+    }
+
+    // Durée : 1 + 8 + 6 à froid, 12 + 3 en chauffe = 30 min, quel que soit le nombre de bobines (74 avec tout, 2 bobines)
+    const Context ctx = full();
+    const uint32_t quick = select(ctx, Records {}, false) & essential_mask();
+    CHECK(minutes(quick, ctx, quick) == 30);
+    CHECK(minutes(automatic_mask(), ctx, automatic_mask()) == 74); // 79 avec les courroies
+    Context five = full();
+    five.spools = 0b11111;
+    CHECK(minutes(select(five, Records {}, false) & essential_mask(), five, essential_mask()) == 30);
+    // Sans MMU : pas de tube
+    Context plain = full();
+    plain.mmu = false;
+    const uint32_t q = select(plain, Records {}, false) & essential_mask();
+    CHECK(minutes(q, plain, q) == 1 + 8 + 6 + 12);
+
+    // Ordre : accéléromètre (pose d'abord), puis le MPC (buse froide), puis le tube
+    std::array<Step, 32> steps;
+    const size_t n = build_steps(quick, ctx, steps, quick);
+    REQUIRE(n == 3 + 2);
+    CHECK(steps[0].test == Test::accel_mount);
+    CHECK(steps[3].test == Test::mpc);
+    CHECK(steps[4].test == Test::mmu_ptfe);
+    // Le PA d'une bobine sans K n'est plus proposé par la calibration rapide (ni au démarrage)
+    Context missing = full();
+    missing.measured[size_t(Test::pa)] = 0;
+    CHECK((proposed(missing, all_done()) & test_bit(Test::pa)));
+    CHECK_FALSE((proposed(missing, all_done()) & essential_mask() & test_bit(Test::pa)));
 }

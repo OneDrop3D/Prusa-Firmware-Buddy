@@ -69,6 +69,7 @@ string_view_utf8 MI_THEME::build_item_text(int index, StringViewUtf8ParamBase &)
 bool MI_THEME::on_item_selected(const OnItemSelectedArgs &args) {
     config_store().od3d_theme.set(uint8_t(args.new_index));
     theme::apply(theme::Id(args.new_index));
+    chrome::forget_all(); // le retour et les températures à l'écran sont dans l'ancien thème : à repeindre
     // Les fenêtres gardent les couleurs de leur construction : le menu est recréé, au prochain tour, dans le thème choisi
     Screens::Access()->close_screen();
     Screens::Access()->Open(ScreenFactory::Screen<ScreenMenuUserInterface>);

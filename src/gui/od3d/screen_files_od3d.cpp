@@ -5,6 +5,7 @@
 #include "perf_od3d.hpp"
 #include "sleep_gui_od3d.hpp"
 #include "spool_draw.hpp"
+#include "thumb_store_od3d.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -45,6 +46,7 @@
 #include <option/has_touch.h>
 #include <sound.hpp>
 #include <strings.h>
+#include <sys/stat.h>
 #include <timing.h>
 #include <transfers/changed_path.hpp>
 #include <transfers/monitor.hpp>
@@ -268,6 +270,12 @@ namespace {
 
     InfoCache *info_cache = nullptr;
 
+    void keep_info(const char *path, const FileInfo &info) {
+        if (info_cache) {
+            info_cache->put(path, info);
+        }
+    }
+
     /// Écran bleu « Out of heap memory » du 25/11, juste après un envoi de PrusaSlicer : les caches de l'interface ne
     /// prennent le tas ni pendant un transfert réseau (TLS de Connect, PrusaLink, fichier qui s'écrit), ni s'il n'en
     /// resterait pas heap_reserve. Prusa dimensionne son réseau pour son tas d'origine (~76 Ko libres) ; le TLS de Connect
@@ -314,11 +322,18 @@ namespace {
 
 namespace {
 
-    /// Métadonnées du G-code ouvert, gardées en cache sous path ; vides (et pas gardées) si elles ne se lisent pas
-    FileInfo read_metadata(AnyGcodeFormatReader &gcode, const char *path) {
+    /// Métadonnées du G-code ouvert, gardées en cache sous path ; vides (et pas gardées) si elles ne se lisent pas (ok
+    /// faux)
+    FileInfo read_metadata(AnyGcodeFormatReader &gcode, const char *path, bool *ok = nullptr) {
         FileInfo info;
+        if (ok) {
+            *ok = false;
+        }
         if (!gcode->stream_metadata_start()) {
             return info; // pas gardé : la clé peut revenir
+        }
+        if (ok) {
+            *ok = true;
         }
         GcodeBuffer buffer;
         while (gcode->stream_get_line(buffer, IGcodeReader::Continuations::Discard) == IGcodeReader::Result_t::RESULT_OK) {
@@ -336,6 +351,23 @@ namespace {
     /// G-code dont une vignette de la grille se dessine par bandes : ouvert d'un LOOP au suivant. Hors de l'écran, dont la
     /// place est comptée (4 192 octets) ; il n'y a qu'un écran Fichiers à la fois.
     std::optional<AnyGcodeFormatReader> band_gcode;
+
+    /// Métadonnées de la carte en cours de lecture sûres (cache, flash externe ou lues sans erreur) : elle peut être gardée
+    /// en flash externe
+    bool info_ok = false;
+
+    /// Lecture d'avance (ScreenFiles::prefetch_next), hors de l'écran (sa place est comptée) : ~140 o de RAM
+    struct Prefetch {
+        enum class Stage : uint8_t { open, meta, find, bands };
+        int8_t index = -1; ///< entrée de la fenêtre du dossier en cours de lecture, -1 sans
+        Stage stage = Stage::open;
+        uint32_t seen = 0; ///< bit i : entrée i de la fenêtre déjà regardée (gardée, dossier, lue ou illisible)
+        int offset = -1; ///< window_offset() quand seen a été rempli : une fenêtre déplacée est regardée à nouveau
+        uint32_t key = 0; ///< thumb_store::key de l'entrée index
+        uint32_t start_ms = 0; ///< début de sa lecture : ses tranches font une seule ligne « u » (perf::merge_step)
+        FileInfo info;
+    };
+    Prefetch prefetch;
 
     /// Titre « Fichiers 5-8/23 » (position dans la liste), gardé tant que l'en-tête le montre
     std::array<char, 40> title_text;
@@ -379,9 +411,10 @@ namespace {
                 info_cache = new (block) InfoCache();
             }
         }
-        if (plan.thumbs) {
-            if (void *block = malloc_fallible(sizeof(QoiCache) + plan.thumbs)) {
-                thumb_cache = new (block) QoiCache(std::span(static_cast<std::byte *>(block) + sizeof(QoiCache), plan.thumbs));
+        // Le tas peut être morcelé (assez de place en tout, mais pas d'un seul bloc) : une taille plus petite, au lieu de rien
+        for (size_t pool = plan.thumbs; pool >= 4 * 1024 && !thumb_cache; pool /= 2) {
+            if (void *block = malloc_fallible(sizeof(QoiCache) + pool)) {
+                thumb_cache = new (block) QoiCache(std::span(static_cast<std::byte *>(block) + sizeof(QoiCache), pool));
             }
         }
         return folder;
@@ -516,12 +549,47 @@ bool print_uses_usb() {
 
 namespace big_thumb {
 
+    namespace {
+        /// Clé en flash externe (thumb_store) de la grande vignette de path à cette taille : la date du fichier se lit sur
+        /// la clé (stat) ; 0 si elle ne se lit pas, ou pendant une impression (la clé est à elle, comme avant)
+        uint32_t store_key(const char *path, const ScaledQoiReader::Params &params) {
+            struct stat st;
+            if (print_uses_usb() || ::stat(path, &st) != 0) {
+                return 0;
+            }
+            const uint32_t size_and_colors = (params.back.raw ^ params.outside.raw << 1) ^ (uint32_t(params.factor) << 24 | uint32_t(params.num) << 16) ^ 0x80000000u;
+            return thumb_store::key(path, uint64_t(st.st_mtime), size_and_colors);
+        }
+
+        /// Image d'« Avant l'impression » ou de l'accueil gardée en flash externe (lenteurs du 08/12 : ~1 s avant de la
+        /// voir) : reader l'ouvre, false si elle n'y est pas
+        bool open_stored(const char *path, const ScaledQoiReader::Params &params, std::optional<thumb_store::Entry> &reader) {
+            if (const uint32_t key = store_key(path, params)) {
+                reader.emplace(key);
+                if (reader->ok() && reader->has_image()) {
+                    return true;
+                }
+            }
+            reader.reset();
+            return false;
+        }
+
+        uint32_t pending_store_key = 0; ///< celle de l'image en cours de lecture (start), gardée à la fin (step)
+        uint32_t pending_cache_key = 0; ///< sa clé dans big_cache
+    } // namespace
+
     bool cached(const char *path, const ScaledQoiReader::Params &params) {
-        return find_big(path, params).has_value();
+        std::optional<thumb_store::Entry> stored;
+        return find_big(path, params).has_value() || open_stored(path, params, stored);
     }
 
     bool draw_cached(const char *path, const ScaledQoiReader::Params &params, point_ui16_t at, std::optional<ScaledQoiReader> &scaler, uint16_t first, uint16_t rows) {
-        auto image = find_big(path, params);
+        auto in_ram = find_big(path, params);
+        std::optional<thumb_store::Entry> stored;
+        AbstractByteReader *image = in_ram ? static_cast<AbstractByteReader *>(&*in_ram) : nullptr;
+        if (!image && open_stored(path, params, stored)) {
+            image = &*stored;
+        }
         if (!image) {
             return false;
         }
@@ -552,7 +620,9 @@ namespace big_thumb {
                 scaler.emplace(*qoi, params);
                 if (scaler->open()) {
                     if (QoiCache *cache = open_big_cache()) {
-                        cache->start(big_key(path, params), scaler->width(), scaler->height());
+                        pending_cache_key = big_key(path, params);
+                        pending_store_key = store_key(path, params);
+                        cache->start(pending_cache_key, scaler->width(), scaler->height());
                         scaler->record = cache; // gardée en dessinant
                     }
                     return true;
@@ -577,6 +647,10 @@ namespace big_thumb {
         }
         if (scaler->record) {
             scaler->record->finish(); // gardée si elle est complète
+            if (auto image = pending_store_key ? scaler->record->find(pending_cache_key) : std::nullopt) {
+                thumb_store::save(pending_store_key, {}, &*image); // la prochaine fois sans lire la clé, même après un redémarrage
+            }
+            pending_store_key = 0;
         }
         stop(scaler);
         return false;
@@ -637,6 +711,9 @@ void FileTile::set(Kind k, uint8_t index_in_view) {
         if (screen.entry_path(*this, path)) {
             if (const auto cached = cached_file_info(path.data())) {
                 info = *cached;
+            } else if (thumb_store::Entry stored(screen.store_key(index_in_view, path.data())); stored.ok()) {
+                info = stored.info(); // page déjà vue (flash externe) : la clé n'est pas relue
+                keep_info(path.data(), info);
             } else {
                 info_pending = true; // lu avec la vignette (ScreenFiles::meta_slice)
             }
@@ -770,10 +847,12 @@ void FileThumb::unconditionalDraw() {
     // tout), ne change pas d'une rangée à l'autre : seule la place de l'image (104 × 57, l'icône est dedans) se repeint
     const bool inner = box_shown && HasValidBackground();
     box_shown = true;
-    if (tile.kind == FileTile::Kind::file && screen.draw_cached(tile, box, inner)) {
+    const ScreenFiles::Cached cached = tile.kind == FileTile::Kind::file ? screen.draw_cached(tile, box, inner) : ScreenFiles::Cached::none;
+    if (cached == ScreenFiles::Cached::image) {
         image_drawn = true;
         return;
     }
+    image_drawn = image_drawn || cached == ScreenFiles::Cached::no_image; // sans vignette, déjà vu : la clé n'est pas relue
     // La case et son icône ; pour un fichier, l'image vient ensuite par bandes (ScreenFiles::load_next), ou l'icône reste
     const Rect16 icon_rect(box.Left() + (box.Width() - 16) / 2, box.Top() + (box.Height() - 16) / 2, 16, 16);
     if (inner) {
@@ -982,9 +1061,17 @@ void ScreenFiles::update_title() {
     header.set_title(string_view_utf8::MakeRAM(title_text.data()));
 }
 
-bool ScreenFiles::entry_path(const FileTile &t, std::span<char> out) const {
-    const int n = snprintf(out.data(), out.size(), "%s/%s", dir.data(), view->canonical_name_at(t.view_index).first);
+bool ScreenFiles::path_at(uint8_t index_in_view, std::span<char> out) const {
+    const int n = snprintf(out.data(), out.size(), "%s/%s", dir.data(), view->canonical_name_at(index_in_view).first);
     return n > 0 && size_t(n) < out.size();
+}
+
+bool ScreenFiles::entry_path(const FileTile &t, std::span<char> out) const {
+    return path_at(t.view_index, out);
+}
+
+uint32_t ScreenFiles::store_key(uint8_t index_in_view, const char *path) const {
+    return thumb_store::key(path, view->time_at(index_in_view), style::thumb_back.raw);
 }
 
 const char *ScreenFiles::display_name(const FileTile &t) const {
@@ -1044,23 +1131,49 @@ void ScreenFiles::thumb_cleared(const FileTile &tile) {
     }
 }
 
-bool ScreenFiles::draw_cached(const FileTile &tile, Rect16 box, bool inner) const {
+ScreenFiles::Cached ScreenFiles::draw_cached(const FileTile &tile, Rect16 box, bool inner) const {
     std::array<char, filename_defs::path_buffer_size> path;
-    if (!thumb_cache || !entry_path(tile, path)) {
-        return false;
-    }
-    auto image = thumb_cache->find(InfoCache::key(path.data()));
-    if (!image) {
-        return false;
+    if (!entry_path(tile, path)) {
+        return Cached::none;
     }
     // La case autour de l'image (si elle n'est pas déjà à l'écran), puis l'image : une rangée qui revient ne clignote pas
     const Rect16 img(box.Left() + (box.Width() - grid_img_w) / 2, box.Top() + (box.Height() - grid_img_h) / 2, grid_img_w, grid_img_h);
     static_assert(style::radius_big <= (tile_body(0).Width() - grid_img_w) / 2);
-    if (!inner) {
-        big_thumb::draw_box(box, img, MIC_TOP_LEFT | MIC_TOP_RIGHT);
+    const auto draw = [&](AbstractByteReader &image) {
+        if (!inner) {
+            big_thumb::draw_box(box, img, MIC_TOP_LEFT | MIC_TOP_RIGHT);
+        }
+        display::draw_img(point_ui16(img.Left(), img.Top()), image);
+    };
+    if (thumb_cache) {
+        if (auto image = thumb_cache->find(InfoCache::key(path.data()))) {
+            draw(*image);
+            return Cached::image;
+        }
     }
-    display::draw_img(point_ui16(img.Left(), img.Top()), *image);
-    return true;
+    // Flash externe (lenteurs du 08/12) : une page déjà vue, même avant un redémarrage, sans lire la clé
+    const uint32_t start_ms = ticks_ms(), start_us = ticks_us();
+    thumb_store::Entry stored(store_key(tile.view_index, path.data()));
+    if (!stored.ok()) {
+        return Cached::none;
+    }
+    if (!stored.has_image()) {
+        return Cached::no_image;
+    }
+    draw(stored);
+    perf::note(perf::Step::stored, start_ms, ticks_us() - start_us, {});
+    return Cached::image;
+}
+
+void ScreenFiles::store_thumb(uint8_t index_in_view, const char *path, const print_info::FileInfo &info) {
+    if (!info_ok || !thumb_cache) {
+        return; // métadonnées incertaines, ou l'image n'a pas pu être posée en RAM
+    }
+    if (auto image = thumb_cache->find(InfoCache::key(path))) {
+        const uint32_t start_ms = ticks_ms(), start_us = ticks_us();
+        thumb_store::save(store_key(index_in_view, path), info, &*image);
+        perf::note(perf::Step::store_write, start_ms, ticks_us() - start_us, {});
+    }
 }
 
 void ScreenFiles::draw() {
@@ -1133,6 +1246,7 @@ void ScreenFiles::stop_load() {
     scaler.reset(); // avant le G-code : il lit sa vignette
     band_gcode.reset();
     loading = -1;
+    prefetch.index = -1;
 }
 
 // P-07 : la lecture d'une carte en tranches, une par LOOP : ouverture, métadonnées, recherche de la vignette, puis ses
@@ -1150,6 +1264,7 @@ void ScreenFiles::open_slice(FileTile &tile) {
         return;
     }
     loading = tile.index;
+    info_ok = !tile.needs_info(); // déjà en cache : sûres
     stage = tile.needs_info() ? Stage::meta : Stage::find;
 }
 
@@ -1157,7 +1272,9 @@ void ScreenFiles::meta_slice() {
     // Les métadonnées d'un .bgcode sont avant ses vignettes : le même fichier ouvert
     FileTile &tile = tiles[loading];
     std::array<char, filename_defs::path_buffer_size> path;
-    tile.set_info(entry_path(tile, path) ? read_metadata(*band_gcode, path.data()) : FileInfo {});
+    bool ok = false;
+    tile.set_info(entry_path(tile, path) ? read_metadata(*band_gcode, path.data(), &ok) : FileInfo {});
+    info_ok = ok;
     metric_record_custom(&metric_od3d_files, " info=%ui", unsigned(ticks_diff(ticks_ms(), load_start_ms)));
     stage = Stage::find;
     if (!thumbs[loading].missing()) {
@@ -1181,6 +1298,9 @@ void ScreenFiles::find_slice() {
                 return;
             }
         }
+    }
+    if (info_ok && entry_path(tiles[loading], path)) {
+        thumb_store::save(store_key(tiles[loading].view_index, path.data()), tiles[loading].file_info(), nullptr); // la prochaine fois, l'icône sans relire la clé
     }
     thumb.set_drawn(); // pas de vignette : l'icône reste
     stop_load();
@@ -1240,7 +1360,11 @@ void ScreenFiles::load_next() {
                 metric_record_custom(&metric_od3d_files, " ready=%ui", unsigned(ticks_diff(now, shown_ms)));
                 perf::note(perf::Step::page, shown_ms, 0, {});
             }
+            prefetch_next(); // page complète : les rangées voisines, d'avance
             return;
+        }
+        if (prefetch.index >= 0) {
+            stop_load(); // la page d'abord ; la lecture d'avance reprendra ce fichier du début
         }
         open_slice(*next);
     } else if (stage == Stage::meta) {
@@ -1257,6 +1381,10 @@ void ScreenFiles::load_next() {
         if (scaler->done() || scaler->row() == row) { // fini, ou la source s'arrête avant
             if (thumb_cache) {
                 thumb_cache->finish(); // gardée si elle est complète
+                std::array<char, filename_defs::path_buffer_size> path;
+                if (entry_path(tiles[loading], path)) {
+                    store_thumb(tiles[loading].view_index, path.data(), tiles[loading].file_info());
+                }
             }
             thumb.set_drawn();
             longest_band_ms = std::max<uint32_t>(longest_band_ms, ticks_diff(ticks_ms(), now));
@@ -1270,6 +1398,107 @@ void ScreenFiles::load_next() {
     longest_band_ms = std::max<uint32_t>(longest_band_ms, ticks_diff(ticks_ms(), now));
     perf::note(perf::Step::card, load_start_ms, ticks_us() - start_us, perf::usb - usb_before);
     gui_reset_loop_timer(); // la tranche suivante après le dessin et les entrées, sans attendre 100 ms
+}
+
+bool ScreenFiles::prefetch_next() {
+    // La fenêtre du dossier (24 entrées) et le cache en RAM, où l'image est posée avant d'être écrite ; rien pendant un envoi
+    if (!thumb_cache || !dir_cache || view != &dir_cache->view || transfers::Monitor::instance.id().has_value()) {
+        return false;
+    }
+    std::array<char, filename_defs::path_buffer_size> path;
+    if (prefetch.index < 0) {
+        // Une entrée regardée par LOOP (un stat de la flash externe, ~1 ms) : la molette reste servie
+        if (prefetch.offset != view->window_offset()) {
+            prefetch.seen = 0;
+            prefetch.offset = view->window_offset();
+        }
+        const int n = std::min(view->VisibleFilesCount(), 32);
+        int i = 0;
+        while (i < n && (prefetch.seen & (uint32_t(1) << i))) {
+            ++i;
+        }
+        if (i == n) {
+            return false; // toute la fenêtre est gardée
+        }
+        prefetch.seen |= uint32_t(1) << i;
+        if (view->display_name_at(i).second != FileSort::EntryType::FILE || !path_at(i, path)) {
+            gui_reset_loop_timer();
+            return true;
+        }
+        const uint32_t key = store_key(i, path.data());
+        if (!thumb_store::exists(key)) {
+            const FileTile *shown = nullptr;
+            for (const FileTile &t : tiles) {
+                shown = t.kind == FileTile::Kind::file && t.view_index == i ? &t : shown;
+            }
+            if (shown) {
+                // Sur la page, déjà dessinée depuis le cache en RAM (avant cette version, ou flash pleine) : gardée sans relire
+                info_ok = !shown->needs_info();
+                store_thumb(i, path.data(), shown->file_info());
+            } else {
+                prefetch = { .index = int8_t(i), .stage = Prefetch::Stage::open, .seen = prefetch.seen, .offset = prefetch.offset, .key = key, .start_ms = ticks_ms() };
+            }
+        }
+        gui_reset_loop_timer();
+        return true;
+    }
+    if (!path_at(prefetch.index, path)) {
+        stop_load();
+        return true;
+    }
+    const uint32_t start_us = ticks_us();
+    const perf::Usb usb_before = perf::usb;
+    switch (prefetch.stage) {
+    case Prefetch::Stage::open:
+        band_gcode.emplace();
+        if (open_gcode(*band_gcode, path.data())) {
+            prefetch.stage = Prefetch::Stage::meta;
+        } else {
+            stop_load();
+        }
+        break;
+    case Prefetch::Stage::meta: {
+        bool ok = false;
+        prefetch.info = read_metadata(*band_gcode, path.data(), &ok);
+        if (ok) {
+            prefetch.stage = Prefetch::Stage::find;
+        } else {
+            stop_load(); // illisible : la page le relira quand elle le montrera
+        }
+        break;
+    }
+    case Prefetch::Stage::find:
+        if (AbstractByteReader *qoi = (*band_gcode)->stream_thumbnail_start(thumb_w, thumb_h, IGcodeReader::ImgType::QOI)) {
+            stream_image(*band_gcode, path.data());
+            scaler.emplace(*qoi, grid_params());
+            if (scaler->open()) {
+                thumb_cache->start(InfoCache::key(path.data()), scaler->width(), scaler->height());
+                scaler->record = thumb_cache;
+                prefetch.stage = Prefetch::Stage::bands;
+                break;
+            }
+        }
+        thumb_store::save(prefetch.key, prefetch.info, nullptr); // pas de vignette : l'icône, sans relire la clé
+        stop_load();
+        break;
+    case Prefetch::Stage::bands: {
+        const uint16_t row = scaler->row();
+        if (scaler->band(band_rows)) {
+            skip_band(*scaler); // décodée sans être dessinée
+        }
+        if (scaler->done() || scaler->row() == row) {
+            thumb_cache->finish(); // gardée si elle est complète
+            if (auto image = thumb_cache->find(InfoCache::key(path.data()))) {
+                thumb_store::save(prefetch.key, prefetch.info, &*image);
+            }
+            stop_load();
+        }
+        break;
+    }
+    }
+    perf::note(perf::Step::ahead, prefetch.start_ms, ticks_us() - start_us, perf::usb - usb_before);
+    gui_reset_loop_timer();
+    return true;
 }
 
 void ScreenFiles::windowEvent(window_t *sender, GUI_event_t event, void *param) {

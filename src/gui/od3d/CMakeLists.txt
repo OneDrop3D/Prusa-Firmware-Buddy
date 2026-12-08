@@ -32,6 +32,7 @@ target_sources(
           spool_sheet_od3d.cpp
           theme_od3d.cpp
           thumbnail_od3d.cpp
+          thumb_store_od3d.cpp
           value_editor_od3d.cpp
           widgets_od3d.cpp
   )

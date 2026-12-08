@@ -53,7 +53,6 @@ MI_COLLISION_ACTION
 MI_COLLISION_ENABLE
 MI_COLLISION_LAST
 MI_COLLISION_SENSITIVITY
-MI_COLLISION_TEST
 MI_CONNECT_ENABLED
 MI_CONNECT_ERROR
 MI_CONNECT_HOST
@@ -245,6 +244,7 @@ MenuItemVirtualSubmenu<N_("Heatbreak Temperatures"), MI_INFO_HEATBREAK_TEMP, Phy
 MenuItemVirtualSubmenu<N_("Nozzle Temperatures"), MI_INFO_NOZZLE_TEMP, PhysicalToolIndexcount, PhysicalToolIndexfrom_raw>
 ScreenBootImagePreview
 ScreenChangeFilter
+ScreenCollisionTest
 ScreenDamping
 ScreenFactoryReset
 ScreenFanResponse

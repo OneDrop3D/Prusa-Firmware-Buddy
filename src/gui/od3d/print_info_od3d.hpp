@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <option/has_toolchanger.h>
+#include <span>
 #include <string_view>
 #include <utility>
 
@@ -50,8 +51,8 @@ void format_hm(uint32_t seconds, char *buf, size_t size);
 /// même règle que display::draw_rounded_rect (dedans si dx² + dy² < r²)
 int corner_inset(int y, int h, int r);
 
-/// « Avant l'impression » : place de la k-ième ligne parmi used outils utilisés. Cinq lignes tiennent au-dessus du
-/// bandeau d'alertes ; au-delà (INDX 6 à 8 têtes), deux colonnes de quatre
+/// « Avant l'impression » : place de la k-ième ligne parmi used outils utilisés. Cinq lignes tiennent au-dessus de
+/// « Imprimer » ; au-delà (INDX 6 à 8 têtes), deux colonnes de quatre
 struct RowPlace {
     uint8_t col;
     uint8_t row;
@@ -59,6 +60,20 @@ struct RowPlace {
 };
 constexpr RowPlace row_place(uint8_t k, uint8_t used) {
     return used > 5 ? RowPlace { uint8_t(k / 4), uint8_t(k % 4) } : RowPlace { 0, k };
+}
+
+/// « Avant l'impression » : alertes montrées dans un bandeau de max_lines lignes, lines[i] étant les lignes de la
+/// i-ième, par ordre d'importance. Une alerte paraît en entier ou pas du tout ; une suivante plus courte peut encore
+/// tenir. Bit i : la i-ième est montrée
+constexpr uint8_t fit_alerts(std::span<const uint8_t> lines, uint8_t max_lines) {
+    uint8_t shown = 0;
+    for (size_t i = 0; i < lines.size() && i < 8; ++i) {
+        if (lines[i] <= max_lines) {
+            max_lines -= lines[i];
+            shown |= uint8_t(1 << i);
+        }
+    }
+    return shown;
 }
 
 /// Frise de progression de l'écran Impression (w × h) : ce que montre le pixel (x, y) à percent %

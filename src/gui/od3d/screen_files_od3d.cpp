@@ -52,6 +52,7 @@
 #include <new>
 #include <option/has_touch.h>
 #include <sound.hpp>
+#include <str_utils.hpp>
 #include <strings.h>
 #include <sys/stat.h>
 #include <timing.h>
@@ -113,24 +114,33 @@ namespace {
     constexpr int16_t drag_min = 10;
     constexpr uint32_t fling_step_ms = 70;
 
-    // Avant l'impression (§3.10), sous l'en-tête de 40 px : case de l'aperçu de 92 px (la vignette fait 156 × 86), puis
-    // « Vitesse » et « Absorption » (08/12) sur 44 px, au-dessus des alertes
+    // Avant l'impression (§3.10), sous l'en-tête de 40 px. À gauche : case de l'aperçu de 92 px (la vignette fait
+    // 156 × 86), « Vitesse » et « Absorption » (08/12) sur 44 px, puis les alertes sur 5 lignes. À droite (08/12 au
+    // soir : « déplace les boutons à droite mais veille à laisser de la place pour les filaments ») : nom, résumé, une
+    // ligne par emplacement, puis « Imprimer » et « Associer les couleurs » l'un sous l'autre
     constexpr Rect16 preview_box = { style::margin, style::top, 219, 92 };
     constexpr uint8_t preview_factor = 2;
-    constexpr int16_t info_x = 230;
-    constexpr int16_t warning_y = 190;
     constexpr Rect16 speed_body = { style::margin, 142, 118, 44 }; // 13 caractères : « Bardzo szybki »
     constexpr Rect16 soak_body = { style::margin + 126, 142, 93, 44 }; // « Absorption » : 10 caractères
-    static_assert(preview_box.Bottom() < style::with_ring(speed_body).Top() && style::with_ring(speed_body).Bottom() < warning_y);
-    static_assert(style::with_ring(speed_body).Right() < style::with_ring(soak_body).Left() && style::with_ring(soak_body).Right() < info_x);
-    constexpr Rect16 print_body = { style::margin, 228, 228, 44 };
-    constexpr Rect16 map_body = { 244, 228, 228, 44 };
+    constexpr Rect16 alerts_rect = { style::margin, 190, preview_box.Width(), 84 }; ///< 5 lignes de 24 caractères
+    constexpr int16_t info_x = 232; ///< colonne de droite : textes et boutons alignés, à droite des anneaux de gauche
+    constexpr uint16_t info_w = style::screen_w - style::margin - info_x;
+    constexpr Rect16 print_body = { info_x, 181, info_w, 44 };
+    constexpr Rect16 map_body = { info_x, 229, info_w, 44 };
     // « Maillage » proposé (F44) : « Imprimer » (icône et 8 à 9 caractères) rétréci de moitié, « Maillage » à sa droite
-    constexpr Rect16 print_narrow_body = { style::margin, 228, 110, 44 };
-    constexpr Rect16 mesh_body = { style::margin + 118, 228, 110, 44 };
-    static_assert(preview_box.Bottom() < warning_y && warning_y + 2 * 16 <= style::with_ring(print_body).Top());
-    static_assert(style::inside(style::content, style::with_ring(map_body)));
-    static_assert(style::with_ring(print_narrow_body).Right() < style::with_ring(mesh_body).Left() && style::with_ring(mesh_body).Right() < style::with_ring(map_body).Left());
+    constexpr Rect16 print_narrow_body = { info_x, print_body.Top(), 116, 44 };
+    constexpr Rect16 mesh_body = { info_x + 124, print_body.Top(), 116, 44 };
+    constexpr int16_t rows_y = style::top + 40; ///< 1re ligne d'emplacement, sous le nom et le résumé
+    constexpr int16_t rows_pitch = 18;
+    constexpr int16_t column_bottom = style::with_ring(print_body).Top(); ///< sous la colonne d'informations (exclu)
+    static_assert(preview_box.Bottom() < style::with_ring(speed_body).Top() && style::with_ring(speed_body).Bottom() < alerts_rect.Top());
+    static_assert(style::with_ring(speed_body).Right() < style::with_ring(soak_body).Left() && style::with_ring(soak_body).Right() < style::with_ring(print_body).Left());
+    static_assert(preview_box.Right() < info_x && alerts_rect.Right() < style::with_ring(print_body).Left());
+    static_assert(style::inside(style::content, alerts_rect) && alerts_rect.Height() >= 5 * 16);
+    static_assert(style::with_ring(print_body).Bottom() < style::with_ring(map_body).Top() && style::inside(style::content, style::with_ring(map_body)));
+    static_assert(style::with_ring(print_narrow_body).Right() < style::with_ring(mesh_body).Left() && mesh_body.Right() == print_body.Right(), "« Maillage » caché sous « Imprimer »");
+    // Le pire cas tient sans être coupé : 5 emplacements du MMU (l'INDX passe à deux colonnes de 4 au-delà, IF-02)
+    static_assert(rows_y + 4 * rows_pitch + 16 < column_bottom);
     static_assert(thumb_w / preview_factor <= preview_box.Width() && thumb_h / preview_factor <= preview_box.Height());
     ScaledQoiReader::Params preview_params() { return { .factor = preview_factor, .back = style::thumb_back, .radius = 0, .outside = style::thumb_back }; } // lu au dessin : couleurs du thème
     constexpr Rect16 preview_img = { int16_t(preview_box.Left() + (preview_box.Width() - thumb_w / preview_factor) / 2),
@@ -1755,8 +1765,8 @@ ScreenPreview::ScreenPreview()
     , mesh(this, mesh_body, mesh_offered)
     , map(this, map_body, map_colours, false)
     , tabs(this, TabBar::Tab::print)
-    , column(*this, Rect16::fromLTRB(info_x, style::top, style::screen_w - style::margin, warning_y), false)
-    , alert_band(*this, Rect16(style::margin, warning_y, style::screen_w - 2 * style::margin, 2 * height(Font::small)), true) {
+    , column(*this, Rect16(info_x, style::top, info_w, column_bottom - style::top), false)
+    , alert_band(*this, alerts_rect, true) {
     speed_choice = speed_mode::Mode::normal; // pour cette impression seulement : Normal à chaque ouverture
     // Par défaut le réglage (désactivé : nouveau) ; pour cette impression seulement
     mesh_reuse = mesh_offered ? std::optional(mesh_memory::max_age_hours() != 0) : std::nullopt;
@@ -1772,7 +1782,7 @@ ScreenPreview::ScreenPreview()
         get_LFN(lfn.data(), lfn.size(), sfn.data());
         given = lfn.data();
     }
-    display_name(given, true, name, (style::screen_w - style::margin - info_x) / width(Font::normal));
+    display_name(given, true, name, info_w / width(Font::normal));
     perf::note(perf::Step::preview, start_ms, ticks_us() - start_us, perf::usb - usb_before);
     update_buttons();
     print.SetFocus();
@@ -1804,7 +1814,7 @@ void ScreenPreview::InfoPanel::unconditionalDraw() {
 void ScreenPreview::draw_column(Rect16 area) {
     const uint16_t w = area.Width();
     const Rect16 name_rect(info_x, style::top, w, height(Font::normal));
-    const Rect16 summary_rect(info_x, style::top + 23, w, height(Font::small));
+    const Rect16 summary_rect(info_x, style::top + 22, w, height(Font::small));
     // Une ligne par emplacement utilisé : bobine, « n · matière chargée », grammes du fichier (en jaune s'ils dépassent
     // le reste de la bobine, F13). Rien sur le PA avant l'impression (demande du 08/12 : « je veux pas que le PA soit
     // présenté au début de chaque impression ») : sa place va au nom. P-09 : les morceaux relevés d'abord, le fond
@@ -1817,7 +1827,7 @@ void ScreenPreview::draw_column(Rect16 area) {
     for (uint8_t t = 0, k = 0; t < print_info::max_tools; ++t) {
         if (info.is_used(t)) {
             const print_info::RowPlace at = print_info::row_place(k++, used);
-            const int16_t x = info_x + at.col * col_w, y = style::top + 42 + 19 * at.row;
+            const int16_t x = info_x + at.col * col_w, y = rows_y + rows_pitch * at.row;
             parts[n++] = Rect16(x, y, 16, 16);
             if (used > 5) {
                 // 121 px : « 7 PETG » (6 caractères de 9 px), puis « 123g » à droite
@@ -1895,8 +1905,7 @@ void ScreenPreview::draw_alerts(Rect16 area) {
 
     // Alertes (§3.10) : la bobine n'a pas assez de filament pour le fichier (F13 ; la fin d'une bobine n'arrête pas
     // l'impression, le capteur la met en pause) ; la matière chargée n'est pas celle du fichier (Prusa la vérifie aussi
-    // au départ) ; le fichier l'imprime sous sa température minimale mesurée (F6). Une alerte prend les deux lignes ;
-    // deux alertes, une ligne chacune.
+    // au départ) ; le fichier l'imprime sous sa température minimale mesurée (F6). Chacune sur ses lignes, en entier.
     StringViewUtf8Parameters<24> shortage_params, mismatch_params, cold_params;
     StringViewUtf8Parameters<32> plate_params;
     string_view_utf8 warnings[4];
@@ -1930,19 +1939,35 @@ void ScreenPreview::draw_alerts(Rect16 area) {
         warnings[count++] = target != bed ? _("Plate: %s, bed %d° instead of %d°").formatted(plate_params, name.data(), int(target), int(bed))
                                           : _("Plate: %s").formatted(plate_params, name.data());
     }
-    count = std::min(count, 2); // deux lignes au plus : les alertes de filament d'abord
     if (count > 0 && !std::exchange(alert_sounded, true)) {
         ui_sounds::play(ui_sounds::Cue::alert);
     }
-    // Le bandeau entier d'une passe : le fond seul, une alerte sur deux lignes, ou deux d'une ligne
-    if (count == 0) {
-        display::fill_rect(area, style::screen);
-    } else if (count == 1) {
-        render_text_align(area, warnings[0], Font::small, style::screen, style::warning, {}, text_flags(Align_t::LeftTop(), is_multiline::yes));
-    } else {
-        for (int i = 0; i < count; ++i) {
-            draw_text(Rect16(area.Left(), area.Top() + i * height(Font::small), area.Width(), height(Font::small)), warnings[i], Font::small, style::warning, style::screen);
+    // Le bandeau entier d'une passe, sous « Vitesse » et « Absorption » : les alertes qui tiennent en entier dans ses
+    // 5 lignes, celles de filament d'abord (jamais une alerte coupée), un petit écart entre elles, puis le fond
+    const uint16_t line_h = height(Font::small);
+    std::array<uint8_t, 4> lines {}; // une par alerte de warnings
+    for (int i = 0; i < count; ++i) {
+        lines[i] = RectTextLayout::compute_line_count(warnings[i], area.Width() / width(Font::small));
+    }
+    const uint8_t shown = print_info::fit_alerts(std::span(lines.data(), count), area.Height() / line_h);
+    int used_lines = 0;
+    for (int i = 0; i < count; ++i) {
+        used_lines += (shown & (1 << i)) ? lines[i] : 0;
+    }
+    const int shown_count = std::popcount(shown);
+    const int gap = shown_count > 1 ? std::min(4, (area.Height() - used_lines * line_h) / (shown_count - 1)) : 0;
+    int16_t y = area.Top();
+    for (int i = 0, left = shown_count; i < count; ++i) {
+        if (shown & (1 << i)) {
+            // La dernière va jusqu'en bas du bandeau : son fond le finit
+            const int16_t bottom = --left ? y + lines[i] * line_h + gap : area.Bottom() + 1;
+            render_text_align(Rect16::fromLTRB(area.Left(), y, area.Right() + 1, bottom), warnings[i], Font::small, style::screen, style::warning, {},
+                text_flags(Align_t::LeftTop(), is_multiline::yes, check_overflow::no));
+            y = bottom;
         }
+    }
+    if (shown_count == 0) {
+        display::fill_rect(area, style::screen);
     }
 }
 

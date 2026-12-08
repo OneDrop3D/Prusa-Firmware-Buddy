@@ -321,10 +321,11 @@ private:
     };
 
     void draw_column(Rect16 area); ///< nom, résumé, une ligne par emplacement utilisé, et le fond entre eux
-    void draw_alerts(Rect16 area); ///< deux alertes au plus (§3.10), ou le fond
+    void draw_alerts(Rect16 area); ///< les alertes qui tiennent en entier sous « Vitesse » (§3.10), ou le fond
     bool alert_sounded = false; ///< son d'alerte joué une fois par ouverture (ui_sounds_od3d.hpp)
 
-    /// Bouton du bas : « Imprimer » (principal, orange) ou « Associer les couleurs » (secondaire)
+    /// Bouton de la colonne de droite, sous les bobines : « Imprimer » (principal, accent) ou « Associer les couleurs »
+    /// (secondaire, dessous)
     class Button : public Card {
     public:
         Button(window_t *parent, Rect16 body, Action action, bool primary);

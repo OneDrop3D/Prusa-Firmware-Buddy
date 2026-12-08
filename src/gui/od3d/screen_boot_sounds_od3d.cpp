@@ -10,6 +10,7 @@
 #include <i18n.h>
 #include <img_resources.hpp>
 #include <ScreenHandler.hpp>
+#include <sound.hpp>
 #include <window_msgbox.hpp>
 
 #include <utility>
@@ -22,7 +23,7 @@ namespace {
     namespace bi = boot_image;
 
     constexpr const char *level_items[] = {
-        N_("Off"),
+        N_("Muted"),
         N_("Low"),
         N_("Normal"),
     };
@@ -56,13 +57,6 @@ namespace {
 
 } // namespace
 
-MI_BOOT_SOUNDS::MI_BOOT_SOUNDS()
-    : IWindowMenuItem(_("Startup and sounds\nStartup image, interface sounds"), &img::music_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
-
-void MI_BOOT_SOUNDS::click(IWindowMenu &) {
-    open_screen<ScreenBootSounds>();
-}
-
 MI_UI_SOUNDS::MI_UI_SOUNDS()
     : MenuItemSwitch(_("Interface sounds\nStartup, buttons, alerts, print end"), level_items, size_t(us::level(od3d_store().od3d_ui_sounds.get()))) {
     SetIconId(&img::music_16x16);
@@ -82,8 +76,60 @@ void MI_TOUCH_CLICK::OnChange(size_t) {
     us::play(us::Cue::tap);
 }
 
+// Ce que fait chaque mode, d'après sound.cpp : en Silencieux, seules les erreurs graves sonnent encore (critical_alert,
+// forcé) ; Une fois : chaque bip une fois ; Fort : les appels (waiting_beep) reviennent toutes les 2 s jusqu'à la réponse ;
+// Aider (« Assist ») : comme Fort, plus un tic à chaque cran de la molette (encoder_move) et en bout de liste
+MI_NOTE_SOUND_MODE::MI_NOTE_SOUND_MODE()
+    : MI_SECTION_BASE([] {
+        switch (sound::get_mode()) {
+        case SoundMode::silent:
+            return _("No beeps, except for serious errors.");
+        case SoundMode::once:
+            return _("Each alert sounds only once.");
+        case SoundMode::assist:
+            return _("Like Loud, plus a tick at each knob step.");
+        default:
+            return _("Alerts sound until you respond.");
+        }
+    }(),
+        Kind::note) {}
+
+namespace {
+
+    string_view_utf8 listen_label(us::Cue cue) {
+        switch (cue) {
+        case us::Cue::boot:
+            return _("Startup");
+        case us::Cue::confirm:
+            return _("Confirm\nMain button touched");
+        case us::Cue::back:
+            return _("Back\nReturn or cancel");
+        case us::Cue::error:
+            return _("Error\nA calibration or import failed");
+        case us::Cue::alert:
+            return _("Alert\nWarning before printing");
+        case us::Cue::print_done:
+            return _("Print finished");
+        case us::Cue::calib_done:
+        case us::Cue::tap:
+        case us::Cue::count:
+            break;
+        }
+        return _("Calibration passed");
+    }
+
+} // namespace
+
+MI_LISTEN_BASE::MI_LISTEN_BASE(us::Cue cue)
+    : IWindowMenuItem(listen_label(cue), &img::music_16x16, is_enabled_t::yes, is_hidden_t::no)
+    , cue(cue) {}
+
+void MI_LISTEN_BASE::click(IWindowMenu &) {
+    us::preview(cue);
+}
+
 MI_BOOT_IMAGE_IMPORT::MI_BOOT_IMAGE_IMPORT()
-    : IWindowMenuItem(_("Import startup image\nOD3D_IMG.QOI at the USB root"), &img::folder_full_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Import from USB drive"), &img::folder_full_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_BOOT_IMAGE_IMPORT::click(IWindowMenu &) {
     if (MsgBoxQuestion(_("Import OD3D_IMG.QOI from the USB drive? It takes a few seconds; the screen does not move meanwhile."), Responses_YesNo) != Response::Yes) {
@@ -99,7 +145,7 @@ void MI_BOOT_IMAGE_IMPORT::click(IWindowMenu &) {
 }
 
 MI_BOOT_IMAGE_PREVIEW::MI_BOOT_IMAGE_PREVIEW()
-    : IWindowMenuItem(_("Preview startup image\nTouch the screen to come back"), &img::info_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("View\nTouch the screen to come back"), &img::info_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_BOOT_IMAGE_PREVIEW::click(IWindowMenu &) {
     if (!bi::present()) {
@@ -110,7 +156,7 @@ void MI_BOOT_IMAGE_PREVIEW::click(IWindowMenu &) {
 }
 
 MI_BOOT_IMAGE_RESET::MI_BOOT_IMAGE_RESET()
-    : IWindowMenuItem(_("Original startup image\nRemove the custom image"), &img::cancel_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Original image\nRemove the custom image"), &img::cancel_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_BOOT_IMAGE_RESET::click(IWindowMenu &) {
     if (!bi::present()) {
@@ -120,9 +166,6 @@ void MI_BOOT_IMAGE_RESET::click(IWindowMenu &) {
     bi::remove();
     MsgBoxInfo(_("Original startup image restored."), Responses_Ok);
 }
-
-ScreenBootSounds::ScreenBootSounds()
-    : BasicScreenMenu(_("Startup and sounds")) {}
 
 ScreenBootImagePreview::ScreenBootImagePreview()
     : screen_t() {}

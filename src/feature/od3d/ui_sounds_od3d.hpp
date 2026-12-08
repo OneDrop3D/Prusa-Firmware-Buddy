@@ -98,6 +98,11 @@ constexpr uint8_t with_click(uint8_t setting, bool on) {
     return uint8_t(on ? setting | 0x04 : setting & ~0x04);
 }
 
+/// Niveau de « Écouter » (Réglages › Son) : celui choisi, Faible si les sons sont coupés (on demande à entendre)
+constexpr Level preview_level(uint8_t setting) {
+    return std::max(level(setting), Level::soft);
+}
+
 /// Rapport cyclique du buzzer (hwio_beeper_tone2 : 1 = 50 %) ; shortcut: valeurs choisies sans l'entendre, à régler
 /// à l'oreille sur la machine
 constexpr float volume(Level l) {
@@ -147,6 +152,9 @@ private:
 /// Demande un son (toute tâche, jamais une interruption) ; false s'il ne sera pas joué : sons coupés, clic au toucher
 /// coupé, mode Silencieux de Prusa. L'appelant peut alors jouer le son de Prusa d'avant (démarrage, retour).
 bool play(Cue cue);
+
+/// « Écouter » (Réglages › Son) : joue le son même coupé ou en mode Silencieux, au niveau preview_level()
+void preview(Cue cue);
 
 /// Un son de Prusa commence : le nôtre s'arrête (Sound::play)
 void stop();

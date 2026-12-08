@@ -110,7 +110,8 @@ def couper(args):
     for p in parts:
         p = re.sub(r'//[^\n]*', '', p)
         p = ' '.join(p.split()).replace('od3d::', '').replace('buddy::openprinttag::', '').replace('::', '')
-        if p and p != 'MI_ALWAYS_HIDDEN':
+        # Titres de section et notes (menu_od3d.hpp) : du texte, pas des réglages
+        if p and p != 'MI_ALWAYS_HIDDEN' and not p.startswith(('MI_SECTION', 'MI_NOTE')):
             out.append(p)
     return out
 

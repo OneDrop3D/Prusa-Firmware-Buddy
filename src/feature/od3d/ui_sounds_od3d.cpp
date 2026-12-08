@@ -34,6 +34,11 @@ bool play(Cue cue) {
     return true;
 }
 
+void preview(Cue cue) {
+    pending_level = uint8_t(preview_level(od3d_store().od3d_ui_sounds.get()));
+    pending = uint8_t(cue);
+}
+
 void stop() {
     pending = stop_request;
 }

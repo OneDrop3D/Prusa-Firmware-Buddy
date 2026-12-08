@@ -66,6 +66,12 @@ TEST_CASE("ui_sounds: setting byte, soft and no click by default") {
     CHECK(us::volume(us::Level::soft) < us::volume(us::Level::normal));
 }
 
+TEST_CASE("ui_sounds: Listen plays at the chosen level, soft when muted") {
+    CHECK(us::preview_level(us::with_level(0, us::Level::off)) == us::Level::soft);
+    CHECK(us::preview_level(us::with_level(0, us::Level::soft)) == us::Level::soft);
+    CHECK(us::preview_level(us::with_click(us::with_level(0, us::Level::normal), true)) == us::Level::normal);
+}
+
 namespace {
 
 void be32(std::vector<std::byte> &v, uint32_t x) {

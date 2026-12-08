@@ -1,8 +1,8 @@
 /// @file
 /// OneDrop3D (interface G) : groupes des réglages de Prusa (retour du 22/11, « clarifier les menus de Prusa »).
 /// Les éléments restent ceux de Prusa (MI_*), avec leur logique ; seul leur rangement change :
-/// - « Impression » : le menu « Fonctions de l'imprimante » de Prusa (9.1 : mode furtif, chargement automatique,
-///   rétraction, filament coincé, interruptions, contrôles du G-code, ventilateurs, collisions…), tel quel ;
+/// - « Impression » : absorption de chaleur du plateau et de la buse (à nous, 08/12), puis le menu « Fonctions de
+///   l'imprimante » de Prusa (9.1 : mode furtif, chargement automatique, rétraction, filament coincé, contrôles…), tel quel ;
 /// - « Filament et MMU » : capteurs de filament, MMU, coupe-filament, OpenPrintTag ;
 /// - « Chambre » : filtration, lumières, caméra ;
 /// - Système › « Diagnostic » : vidage mémoire, journal, empreinte dans le QR, métriques, vitesse et correctif de
@@ -27,6 +27,27 @@
 #endif
 
 namespace od3d {
+
+/// Réglages › Impression › « Absorption plateau » (08/12) : `G29 G` et la stabilisation de M190 (heat_soak_od3d.hpp)
+class MI_HEAT_SOAK_BED final : public WI_ICON_SWITCH_OFF_ON_t {
+public:
+    MI_HEAT_SOAK_BED();
+    void OnChange(size_t) override;
+};
+
+/// Réglages › Impression › « Stabilisation buse » (08/12) : les 5 s de stabilisation de M109 (heat_soak_od3d.hpp)
+class MI_HEAT_SOAK_NOZZLE final : public WI_ICON_SWITCH_OFF_ON_t {
+public:
+    MI_HEAT_SOAK_NOZZLE();
+    void OnChange(size_t) override;
+};
+
+/// Réglages › Impression (08/12) : nos deux interrupteurs, puis les fonctions de Prusa dans son propre menu (il le
+/// suit à chaque version, sans fichier Prusa touché)
+class ScreenSetPrinting final : public BasicScreenMenu<MI_HEAT_SOAK_BED, MI_HEAT_SOAK_NOZZLE, MI_PRINTER_FUNCTIONS> {
+public:
+    ScreenSetPrinting();
+};
 
 class ScreenSetFilament final : public BasicScreenMenu<MI_FILAMENT_SENSORS
 #if HAS_MMU2()

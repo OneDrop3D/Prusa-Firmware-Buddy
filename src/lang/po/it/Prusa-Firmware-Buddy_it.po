@@ -12255,10 +12255,10 @@ msgstr "Valori Prusa"
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid ""
 "Printing\n"
-"Safety checks, runout, G-code"
+"Heat soak, safety checks, G-code"
 msgstr ""
 "Stampa\n"
-"Controlli, fine filamento, G-code"
+"Assorbimento, controlli, G-code"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid ""
@@ -14195,3 +14195,18 @@ msgstr ""
 "Calibrazione stampante\n"
 "Assistente, cinghie, clima camera"
 
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Bed heat soak\n"
+"Off: faster, uneven 1st layer"
+msgstr ""
+"Assorbimento piano\n"
+"No: più veloce, 1° strato irregolare"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Nozzle settle wait\n"
+"Off: no 5 s pause at each heat-up"
+msgstr ""
+"Stabilizzazione ugello\n"
+"No: nessuna pausa di 5 s"

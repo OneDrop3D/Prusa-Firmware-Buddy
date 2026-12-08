@@ -77,6 +77,7 @@
 
 #include <feature/print_status_message/print_status_message_guard.hpp>
 #include <feature/od3d/speed_mode_od3d.hpp> // OneDrop3D (retour du 26/11) : mode Silencieux
+#include <feature/od3d/heat_soak_od3d.hpp> // OneDrop3D (08/12) : absorption de chaleur coupable
 #include <i18n.h>
 #include <option/has_chamber_api.h>
 #include <option/has_htcontroller.h>
@@ -1309,8 +1310,10 @@ void Temperature::isr() {
       #if TEMP_BED_RESIDENCY_TIME > 0
         millis_t residency_start_ms = 0;
         bool first_loop = true;
+        // OneDrop3D (08/12) : « Absorption de chaleur › Plateau » coupée : pas de stabilisation (heat_soak_od3d.hpp)
+        const millis_t bed_residency_ms = od3d::heat_soak::residency_ms(TEMP_BED_RESIDENCY_TIME, config_store().od3d_heat_soak_off.get(), od3d::heat_soak::bed_off);
         // Loop until the temperature has stabilized
-        #define TEMP_BED_CONDITIONS (!residency_start_ms || PENDING(now, residency_start_ms + (TEMP_BED_RESIDENCY_TIME) * 1000UL))
+        #define TEMP_BED_CONDITIONS (!residency_start_ms || PENDING(now, residency_start_ms + bed_residency_ms))
       #else
         // #error dead code found by automatic analyses (see BFW-5461)
         // Loop until the temperature is very close target
@@ -1352,7 +1355,7 @@ void Temperature::isr() {
           #if TEMP_BED_RESIDENCY_TIME > 0
             SERIAL_ECHOPGM(" W:");
             if (residency_start_ms)
-              SERIAL_ECHO(long((((TEMP_BED_RESIDENCY_TIME) * 1000UL) - (now - residency_start_ms)) / 1000UL));
+              SERIAL_ECHO(long((bed_residency_ms - (now - residency_start_ms)) / 1000UL));
             else
               SERIAL_CHAR('?');
           #endif
@@ -1372,7 +1375,7 @@ void Temperature::isr() {
             // Start the TEMP_BED_RESIDENCY_TIME timer when we reach target temp for the first time.
             if (temp_diff < TEMP_BED_WINDOW) {
               residency_start_ms = now;
-              if (first_loop) residency_start_ms += (TEMP_BED_RESIDENCY_TIME) * 1000UL;
+              if (first_loop) residency_start_ms += bed_residency_ms;
             }
           }
           else if (temp_diff > TEMP_BED_HYSTERESIS) {
@@ -1422,6 +1425,11 @@ void Temperature::isr() {
 
         if (fabs(temp_bed.target - bed_frame_est_celsius) < finish_threshold) {
             log_info(MarlinServer, "Absorbing heat: already stable, continuing");
+            return;
+        }
+
+        if (config_store().od3d_heat_soak_off.get() & od3d::heat_soak::bed_off) { // OneDrop3D (08/12) : coupée dans les réglages
+            log_info(MarlinServer, "Absorbing heat: off in the settings, continuing");
             return;
         }
 

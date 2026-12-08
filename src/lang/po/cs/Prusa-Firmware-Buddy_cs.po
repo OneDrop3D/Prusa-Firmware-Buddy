@@ -12030,10 +12030,10 @@ msgstr "Hodnoty Prusa"
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid ""
 "Printing\n"
-"Safety checks, runout, G-code"
+"Heat soak, safety checks, G-code"
 msgstr ""
 "Tisk\n"
-"Kontroly, konec filamentu, G-code"
+"Absorpce tepla, kontroly, G-code"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid ""
@@ -13953,3 +13953,18 @@ msgstr ""
 "Kalibrace tiskárny\n"
 "Asistent, řemeny, klima komory"
 
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Bed heat soak\n"
+"Off: faster, uneven 1st layer"
+msgstr ""
+"Absorpce tepla podložky\n"
+"Vyp.: rychlejší, nerovná 1. vrstva"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Nozzle settle wait\n"
+"Off: no 5 s pause at each heat-up"
+msgstr ""
+"Ustálení trysky\n"
+"Vyp.: bez pauzy 5 s po ohřevu"

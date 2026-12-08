@@ -11891,8 +11891,8 @@ msgid "Prusa values"
 msgstr "Valeurs de Prusa"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
-msgid "Printing\nSafety checks, runout, G-code"
-msgstr "Impression\nSécurités, fin de filament, G-code"
+msgid "Printing\nHeat soak, safety checks, G-code"
+msgstr "Impression\nAbsorption, sécurités, G-code"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid "Filament and MMU\nSensors, MMU, cutter, OpenPrintTag"
@@ -13523,3 +13523,10 @@ msgstr "Accél. %d tests ~%d min"
 msgid "Printer calibration\nAssistant, belts, chamber climate"
 msgstr "Calibrage de l'imprimante\nAssistant, courroies, climat chambre"
 
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Bed heat soak\nOff: faster, uneven 1st layer"
+msgstr "Absorption du plateau\nCoupée : rapide, 1re couche inégale"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Nozzle settle wait\nOff: no 5 s pause at each heat-up"
+msgstr "Stabilisation de la buse\nCoupée : pas de pause de 5 s"

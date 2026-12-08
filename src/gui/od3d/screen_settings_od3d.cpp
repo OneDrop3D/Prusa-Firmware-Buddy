@@ -3,17 +3,36 @@
 
 #include "widgets_od3d.hpp"
 
+#include <config_store/store_instance.hpp>
+#include <feature/od3d/heat_soak_od3d.hpp>
 #include <img_resources.hpp>
-#include <screen/screen_menu_printer_functions.hpp>
 
 namespace od3d {
 
+// Vaut dès la prochaine attente (M190, `G29 G`, M109)
+MI_HEAT_SOAK_BED::MI_HEAT_SOAK_BED()
+    : WI_ICON_SWITCH_OFF_ON_t(!(config_store().od3d_heat_soak_off.get() & heat_soak::bed_off), _("Bed heat soak\nOff: faster, uneven 1st layer"), &img::heatbed_16x16) {}
+
+void MI_HEAT_SOAK_BED::OnChange(size_t) {
+    config_store().od3d_heat_soak_off.set(heat_soak::with(config_store().od3d_heat_soak_off.get(), heat_soak::bed_off, !value()));
+}
+
+MI_HEAT_SOAK_NOZZLE::MI_HEAT_SOAK_NOZZLE()
+    : WI_ICON_SWITCH_OFF_ON_t(!(config_store().od3d_heat_soak_off.get() & heat_soak::nozzle_off), _("Nozzle settle wait\nOff: no 5 s pause at each heat-up"), &img::nozzle_16x16) {}
+
+void MI_HEAT_SOAK_NOZZLE::OnChange(size_t) {
+    config_store().od3d_heat_soak_off.set(heat_soak::with(config_store().od3d_heat_soak_off.get(), heat_soak::nozzle_off, !value()));
+}
+
 MI_SET_PRINTING::MI_SET_PRINTING()
-    : IWindowMenuItem(_("Printing\nSafety checks, runout, G-code"), &img::print_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : IWindowMenuItem(_("Printing\nHeat soak, safety checks, G-code"), &img::print_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
 void MI_SET_PRINTING::click(IWindowMenu &) {
-    open_screen<ScreenMenuPrinterFunctions>(); // Prusa 9.1 : ses interrupteurs, rangés par Prusa (il les suit à chaque version)
+    open_screen<ScreenSetPrinting>();
 }
+
+ScreenSetPrinting::ScreenSetPrinting()
+    : BasicScreenMenu(_("Printing")) {}
 
 MI_SET_FILAMENT::MI_SET_FILAMENT()
     : IWindowMenuItem(HAS_MMU2() ? _("Filament and MMU\nSensors, MMU, cutter, OpenPrintTag") : _("Filament\nFilament sensors"), &img::spool_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}

@@ -66,12 +66,15 @@ Id from_stored(uint8_t value);
 /// Couleur du fond au pixel (x, y) de l'écran (tramée pour les 6 bits par couleur de l'écran)
 Color backdrop(const Theme &theme, int x, int y);
 
-/// Écrit le fond de band (b, g, r par pixel, ligne après ligne : le tampon de l'écran)
-void fill(const Theme &theme, uint8_t *out, Rect16 band);
+/// La barre d'onglets : le fond voilé de sa couleur (le motif s'y devine, la barre reste une barre)
+Color tab_glass(const Theme &theme, int x, int y);
 
-/// Dans un tampon de rect déjà calculé (b, g, r), remplace les pixels de la couleur key666 (format de l'écran) par le
-/// fond : derrière les textes, les coins arrondis et les icônes posés sur le fond
-void patch(const Theme &theme, uint8_t *buffer, Rect16 rect, uint32_t key666);
+/// Écrit band (b, g, r par pixel, ligne après ligne : le tampon de l'écran) : le fond, ou la barre d'onglets si tabs
+void fill(const Theme &theme, uint8_t *out, Rect16 band, bool tabs = false);
+
+/// Dans un tampon de rect déjà calculé (b, g, r), remplace les pixels de style::screen et de style::tab_bar (key666,
+/// tab666) par le fond ou la barre voilée : derrière les textes, les coins arrondis et les icônes
+void patch(const Theme &theme, uint8_t *buffer, Rect16 rect);
 
 /// Met en place le thème : palette de style:: et fond du pilote de l'écran. Les fenêtres déjà construites gardent leurs
 /// couleurs : l'appelant recrée l'écran ouvert
@@ -81,5 +84,7 @@ void apply(Id id);
 inline const Theme *active = nullptr;
 /// style::screen au format de l'écran (& 0xFCFCFC) : la couleur que le motif remplace
 inline uint32_t key666 = 0;
+/// style::tab_bar au format de l'écran : la couleur que la barre voilée remplace
+inline uint32_t tab666 = 0;
 
 } // namespace od3d::theme

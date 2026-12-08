@@ -77,8 +77,10 @@ TEST_CASE("od3d theme: textes lisibles sur chaque pixel du fond et sur les carte
         const uint32_t key = p.screen.raw & 0xFCFCFC;
         CHECK(key != 0);
         CHECK(key != 0xFCFCFC);
-        for (const Color other : { p.surface, p.tab_bar, p.secondary, p.tile, p.line, p.thumb_back, p.veil, p.choice, p.accent }) {
+        const uint32_t tabs = p.tab_bar.raw & 0xFCFCFC;
+        for (const Color other : { p.surface, p.secondary, p.tile, p.line, p.thumb_back, p.veil, p.choice, p.accent, p.grid }) {
             CHECK((other.raw & 0xFCFCFC) != key);
+            CHECK((other.raw & 0xFCFCFC) != tabs);
         }
         for (const Color text : { style::text_strong, style::text, style::text_soft, style::text_muted }) {
             CHECK(contrast(text, p.surface) >= 4.5);
@@ -90,12 +92,14 @@ TEST_CASE("od3d theme: textes lisibles sur chaque pixel du fond et sur les carte
         CHECK(contrast(p.accent, p.tab_bar) >= 4.5);
         CHECK(contrast(p.accent, p.screen) >= 4.5);
         CHECK(contrast(p.on_accent, p.accent) >= 4.5);
+        CHECK(tabs != key);
         double worst_text = 99, worst_accent = 99;
         for (int y = 0; y < style::screen_h; ++y) {
             for (int x = 0; x < style::screen_w; ++x) {
-                const Color c = theme::backdrop(t, x, y);
-                worst_text = std::min(worst_text, contrast(style::text_muted, c));
-                worst_accent = std::min(worst_accent, contrast(p.accent, c));
+                for (const Color c : { theme::backdrop(t, x, y), theme::tab_glass(t, x, y) }) {
+                    worst_text = std::min(worst_text, contrast(style::text_muted, c));
+                    worst_accent = std::min(worst_accent, contrast(p.accent, c));
+                }
             }
         }
         CHECK(worst_text >= 4.5);
@@ -109,28 +113,31 @@ TEST_CASE("od3d theme: apply() met la palette et le fond du pilote en place", "[
     CHECK(style::accent == theme::get(theme::Id::legend).palette.accent);
     CHECK(theme::active == &theme::get(theme::Id::legend));
     CHECK(theme::key666 == (style::screen.raw & 0xFCFCFC));
+    CHECK(theme::tab666 == (style::tab_bar.raw & 0xFCFCFC));
     theme::apply(theme::Id::classic);
     CHECK(style::screen == Color::from_raw(0x1B1C1E));
     CHECK(theme::active == nullptr); // Classique : le pilote ne change rien
 }
 
-TEST_CASE("od3d theme: patch ne remplace que la couleur du fond", "[od3d][theme]") {
+TEST_CASE("od3d theme: patch ne remplace que la couleur du fond et celle de la barre d'onglets", "[od3d][theme]") {
+    theme::apply(theme::Id::ocean);
     const theme::Theme &t = theme::get(theme::Id::ocean);
-    const Color key = t.palette.screen, other = Color::from_raw(0xF2F2F2);
-    const Rect16 rect(100, 50, 4, 2);
-    std::array<uint8_t, 4 * 2 * 3> buffer;
-    for (size_t i = 0; i < 8; ++i) {
-        const Color c = i % 2 ? other : Color::from_raw(key.raw | 0x030303); // les 2 bits bas ne comptent pas
+    const Color key = t.palette.screen, tabs = t.palette.tab_bar, other = Color::from_raw(0xF2F2F2);
+    const Rect16 rect(100, 50, 4, 3);
+    std::array<uint8_t, 4 * 3 * 3> buffer;
+    for (size_t i = 0; i < 12; ++i) {
+        const Color c = i % 2 ? other : Color::from_raw((i < 8 ? key : tabs).raw | 0x030303); // les 2 bits bas ne comptent pas
         buffer[3 * i] = c.raw & 0xFF;
         buffer[3 * i + 1] = (c.raw >> 8) & 0xFF;
         buffer[3 * i + 2] = (c.raw >> 16) & 0xFF;
     }
-    theme::patch(t, buffer.data(), rect, key.raw & 0xFCFCFC);
-    for (size_t i = 0; i < 8; ++i) {
+    theme::patch(t, buffer.data(), rect);
+    for (size_t i = 0; i < 12; ++i) {
         const int x = rect.Left() + int(i % 4), y = rect.Top() + int(i / 4);
-        const Color want = i % 2 ? other : theme::backdrop(t, x, y);
+        const Color want = i % 2 ? other : i < 8 ? theme::backdrop(t, x, y) : theme::tab_glass(t, x, y);
         CHECK(buffer[3 * i] == (want.raw & 0xFF));
         CHECK(buffer[3 * i + 1] == ((want.raw >> 8) & 0xFF));
         CHECK(buffer[3 * i + 2] == ((want.raw >> 16) & 0xFF));
     }
+    theme::apply(theme::Id::classic);
 }

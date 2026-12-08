@@ -24,10 +24,10 @@ namespace {
         return Color::from_raw(uint32_t(std::clamp(r, 0, 255)) << 16 | uint32_t(std::clamp(g, 0, 255)) << 8 | uint32_t(std::clamp(b, 0, 255)));
     }
 
-    constexpr Color mix(Color a, Color b, int w) { // w sur 256
+    constexpr Color mix(Color a, Color b, int w) { // w sur 256 ; le résultat reste entre a et b : pas de bornage
         w = std::clamp(w, 0, 256);
-        const auto lerp = [&](int shift) { return channel(a, shift) + (channel(b, shift) - channel(a, shift)) * w / 256; };
-        return from_channels(lerp(16), lerp(8), lerp(0));
+        const auto lerp = [&](int shift) { return uint32_t(channel(a, shift) + ((channel(b, shift) - channel(a, shift)) * w >> 8)) << shift; };
+        return Color::from_raw(lerp(16) | lerp(8) | lerp(0));
     }
 
     constexpr Color add(Color c, int dr, int dg, int db) {
@@ -58,7 +58,7 @@ namespace {
 
     // Fibre de carbone des écuries : même fond, même cartes
     constexpr Color carbon_top = rgb(0x17181B), carbon_bottom = rgb(0x0E0F11), carbon_key = rgb(0x131416);
-    constexpr Color carbon_surface = rgb(0x1E1F22), carbon_tabs = rgb(0x0A0A0B);
+    constexpr Color carbon_surface = rgb(0x1E1F22), carbon_tabs = rgb(0x0C0D0F);
 
     constexpr Theme team(const char *name, Color accent, Color ink, Color ink2, uint8_t variant) {
         return { name, false, derive(carbon_key, carbon_surface, carbon_tabs, accent, true), Motif::livery, carbon_top, carbon_bottom, ink, ink2, variant };
@@ -91,14 +91,32 @@ namespace {
         { "Forge embers", true, derive(rgb(0x1A0B07), rgb(0x2A1A15), rgb(0x0E0604), rgb(0xFF8A3D), true), Motif::embers, rgb(0x0C0705), rgb(0x2C0E06), rgb(0x5E2C10), rgb(0x503C17) },
     } };
 
-    /// sin(2π p / 256) × 127, approximation de Bhaskara (±0,2 %), sans table
+    // Le fond se calcule pour chaque pixel peint, pendant l'envoi DMA du précédent (~0,6 µs par pixel à 40 MHz) : pas de
+    // division par une variable ni de flottant ici, seulement des tables, des multiplications et des constantes
+
+    /// Quart de sinusoïde × 127 sur 64 pas (approximation de Bhaskara, ±0,2 %, calculée à la compilation)
+    constexpr std::array<int8_t, 65> quarter = [] {
+        std::array<int8_t, 65> q {};
+        for (int h = 0; h <= 64; ++h) {
+            q[h] = int8_t(16 * h * (128 - h) * 127 / (5 * 128 * 128 - 4 * h * (128 - h)));
+        }
+        return q;
+    }();
+
+    /// sin(2π p / 256) × 127
     constexpr int sin8(int p) {
         p &= 255;
-        const int h = p & 127; // demi-période : 0 à π sur 0 à 128
-        const int s = 16 * h * (128 - h) * 127 / (5 * 128 * 128 - 4 * h * (128 - h));
-        return p < 128 ? s : -s;
+        const int i = p & 63, v = (p & 64) ? quarter[64 - i] : quarter[i];
+        return p & 128 ? -v : v;
     }
-    static_assert(sin8(0) == 0 && sin8(64) == 127 && sin8(192) == -127);
+    static_assert(sin8(0) == 0 && sin8(64) == 127 && sin8(192) == -127 && sin8(32) > 85 && sin8(32) < 95);
+
+    /// Phase de x sur une période de period px (256 = un tour), sans division à l'exécution
+    template <int period>
+    constexpr int phase(int x) {
+        constexpr int per_px = (256 << 8) / period; // Q8
+        return x * per_px >> 8;
+    }
 
     constexpr uint32_t hash(uint32_t x, uint32_t y) {
         uint32_t h = x * 0x27D4EB2Du ^ y * 0x165667B1u;
@@ -108,8 +126,9 @@ namespace {
         return h;
     }
 
-    /// Une lisière de sapins posée sur ground : la colonne x est-elle dans un sapin ?
-    constexpr bool in_tree(int x, int y, int ground, int period, int offset, int min_h, int range) {
+    /// Une lisière de sapins posée sur ground : le pixel est-il dans un sapin ?
+    template <int period, int offset, int min_h, int range>
+    constexpr bool in_tree(int x, int y, int ground) {
         const int i = (x + offset) / period;
         const uint32_t h = hash(uint32_t(i), uint32_t(period));
         const int cx = i * period - offset + period / 2 + int(h % 7) - 3;
@@ -118,19 +137,20 @@ namespace {
     }
 
     Color forest(const Theme &t, Color c, int x, int y) {
-        constexpr int ground = 276; // haut de la barre d'onglets : la lisière s'y pose
-        if (in_tree(x, y, ground, 23, 0, 44, 36)) {
-            return mix(c, t.ink2, in_tree(x, y, ground, 31, 13, 18, 30) ? 256 : 150); // second rang plus sombre devant
-        }
-        if (in_tree(x, y, ground, 31, 13, 18, 30)) {
+        constexpr int ground = 322; // bas de l'écran : la lisière se voit sous la barre d'onglets voilée et au-dessus
+        const bool front = y >= ground - 48 && in_tree<31, 13, 18, 30>(x, y, ground); // rang de devant, plus sombre
+        if (front) {
             return t.ink2;
         }
-        // Treillis de losanges de 40 px, plus marqué en haut, effacé au-dessus des sapins
+        if (y >= ground - 80 && in_tree<23, 0, 44, 36>(x, y, ground)) {
+            return mix(c, t.ink2, 150);
+        }
+        // Treillis de losanges de 40 px, plus marqué en haut
         if ((x + y) % 40 == 0 || (x - y + 4000) % 40 == 0) {
             return mix(c, t.ink, std::clamp(200 - y * 3 / 4, 0, 200));
         }
         // Lucioles
-        if (hash(x, y) % 2600 == 0 && y < 230) {
+        if (y < 230 && hash(x, y) % 2600 == 0) {
             return t.ink;
         }
         return c;
@@ -141,14 +161,13 @@ namespace {
         const int cell = ((x >> 2) + (y >> 2)) & 3;
         const int shade = cell < 2 ? 3 + (x & 3) : (y & 3);
         c = add(c, shade, shade, shade + 1);
-        // Bandes de la livrée : d le long de la bande, w sa largeur ; plus claire au milieu (vernis)
+        // Bandes de la livrée : d le long de la bande ; plus claire au milieu (vernis), sur ~20 px depuis les bords
         const auto band = [&](int d, int from, int width, Color ink) {
             const int in = d - from;
             if (in < 0 || in >= width) {
                 return false;
             }
-            const int edge = std::min(in, width - 1 - in) * 512 / width; // 0 au bord, 256 au milieu
-            c = mix(c, ink, 170 + std::min(edge, 256) * 86 / 256);
+            c = mix(c, ink, 170 + std::min(std::min(in, width - 1 - in) * 4, 86));
             return true;
         };
         switch (t.variant) {
@@ -175,10 +194,22 @@ namespace {
         // Moitié claire, moitié noire, séparées en biais et fondues sur 90 px ; chevrons de 40 px en bandes de 8
         Color c = mix(t.top, t.bottom, (x + y / 2 - 190) * 256 / 90);
         if (((y + std::abs(x % 40 - 20)) / 8) & 1) {
-            c = add(c, -9, -9, -9 + 1); // plus sombre côté clair, à peine plus clair côté noir (tramé)
+            c = add(c, -9, -9, -8); // plus sombre côté clair, à peine plus clair côté noir
             c = channel(c, 16) < 0x10 ? add(c, 14, 14, 15) : c;
         }
         return c;
+    }
+
+    /// Un voile d'aurore : base ondulée, il monte en s'effaçant au-dessus et s'arrête net dessous
+    Color veil(const Theme &t, Color c, int x, int y, int base, int streak_phase, int strength) {
+        const int above = base - y;
+        if (above < -10 || above > 90) {
+            return c;
+        }
+        const int fade = above < 0 ? 256 + above * 25 : 256 - above * 182 / 64; // ≈ 256 − above × 256 / 90
+        const int streak = 150 + (sin8(x * 9 + streak_phase) * 100 >> 7); // rideaux verticaux
+        const Color ink = mix(t.ink, t.ink2, std::clamp(above * 3, 0, 256));
+        return mix(c, ink, (fade * streak >> 8) * strength >> 8);
     }
 
     Color aurora(const Theme &t, Color c, int x, int y) {
@@ -186,32 +217,23 @@ namespace {
         if (y < 200 && hash(x, y) % 1700 == 0) {
             c = add(c, 34, 34, 40);
         }
-        for (int k = 0; k < 2; ++k) {
-            // Ligne de base du voile, ondulée ; il monte en s'effaçant au-dessus, s'arrête net dessous
-            const int base = 92 + 64 * k + sin8(x * 256 / (310 - 90 * k) + 70 * k) * (26 - 8 * k) / 127 + sin8(x * 256 / 113 + 40) * 10 / 127;
-            const int above = base - y;
-            if (above < -10 || above > 100) {
-                continue;
-            }
-            const int fade = above < 0 ? 256 + above * 25 : 256 - above * 256 / 100;
-            const int streak = 150 + sin8(x * 9 + k * 50) * 100 / 127; // rideaux verticaux
-            const Color ink = mix(t.ink, t.ink2, std::clamp(above * 3, 0, 256));
-            c = mix(c, ink, fade * streak / 256 * (k ? 150 : 256) / 256);
-        }
-        return c;
+        // Un voile dans l'en-tête, un autre au bas de l'écran (sous la barre d'onglets voilée) : là où le fond se voit
+        const int ripple = sin8(phase<113>(x) + 40) * 8 >> 7;
+        c = veil(t, c, x, y, 52 + (sin8(phase<310>(x)) * 22 >> 7) + ripple, 0, 256);
+        return veil(t, c, x, y, 318 + (sin8(phase<220>(x) + 70) * 16 >> 7) + ripple, 50, 200);
     }
 
     Color synthwave(const Theme &t, Color c, int x, int y) {
-        constexpr int horizon = 178;
+        constexpr int horizon = 200;
         if (y < horizon) {
-            // Soleil rayé, à droite
-            const int dx = x - 350, dy = y - 140;
-            if (dx * dx + dy * dy < 76 * 76) {
-                const int cut = y - 118;
-                if (cut > 0 && cut % 11 < cut / 9) {
+            // Soleil rayé dans l'en-tête, entre le titre et les températures (le fond s'y voit sur toute la largeur)
+            const int dx = x - 214, dy = y - 46;
+            if (dx * dx + dy * dy < 44 * 44) {
+                const int cut = y - 22;
+                if (cut > 0 && cut % 7 < cut / 7) {
                     return c;
                 }
-                return mix(t.ink2, t.ink, (y - 64) * 256 / 114);
+                return mix(t.ink2, t.ink, (y + 2) * 256 / 92);
             }
             return c;
         }
@@ -219,24 +241,43 @@ namespace {
             return t.ink2;
         }
         // Sol : grille en perspective qui fuit vers le centre de l'horizon
-        c = mix(t.bottom, rgb(0x08020F), (y - horizon) * 256 / 100);
-        const int depth = y - horizon + 3;
-        const bool row = 2400 / depth / 24 != 2400 / (depth + 1) / 24;
-        const int u0 = (x - 240) * 48 / depth, u1 = (x + 1 - 240) * 48 / depth;
-        const bool column = (u0 + 4800) / 40 != (u1 + 4800) / 40;
+        c = mix(t.bottom, rgb(0x08020F), (y - horizon) * 256 / 120);
+        // Par ligne du sol : 48/profondeur en Q16 et « une ligne de la grille passe ici » (tables calculées à la compilation)
+        struct Ground {
+            int32_t inv; ///< (48 << 16) / profondeur
+            bool row;
+        };
+        static constexpr auto ground = [] {
+            std::array<Ground, style::screen_h - horizon> g {};
+            for (int i = 0; i < int(g.size()); ++i) {
+                const int depth = i + 3;
+                g[i] = { (48 << 16) / depth, 2400 / depth / 24 != 2400 / (depth + 1) / 24 };
+            }
+            return g;
+        }();
+        const Ground &g = ground[std::min(y - horizon - 1, int(ground.size()) - 1)];
+        const int u0 = (x - 240) * g.inv >> 16, u1 = (x + 1 - 240) * g.inv >> 16;
+        const bool row = g.row, column = (u0 + 4800) / 40 != (u1 + 4800) / 40;
         return row || column ? mix(c, t.ink, 230) : c;
     }
 
     Color ocean(const Theme &t, Color c, int x, int y) {
+        // Une vague dans l'en-tête, une au milieu, la houle sous la barre d'onglets voilée
+        const int chop = phase<61>(x);
+        const int crests[4] = {
+            24 + (sin8(phase<150>(x)) * 11 >> 7) + (sin8(chop) * 3 >> 7),
+            150 + (sin8(phase<200>(x) + 60) * 9 >> 7) + (sin8(chop + 20) * 3 >> 7),
+            282 + (sin8(phase<250>(x) + 120) * 7 >> 7) + (sin8(chop + 40) * 3 >> 7),
+            302 + (sin8(phase<300>(x) + 180) * 5 >> 7) + (sin8(chop + 60) * 3 >> 7),
+        };
         int layers = 0;
-        for (int k = 0; k < 4; ++k) {
-            const int crest = 104 + 44 * k + sin8(x * 256 / (150 + 50 * k) + 60 * k) * (11 - 2 * k) / 127 + sin8(x * 256 / 61 + 20 * k) * 3 / 127;
+        for (const int crest : crests) {
             if (y == crest) {
                 return mix(c, t.ink, 220); // écume
             }
             layers += y > crest;
         }
-        return mix(c, t.ink2, layers * 46);
+        return mix(c, t.ink2, layers * 40);
     }
 
     Color stars(const Theme &t, Color c, int x, int y) {
@@ -245,7 +286,7 @@ namespace {
         const uint32_t h = hash(x, y);
         const int glow = std::max(0, 120 - d);
         c = mix(c, t.ink2, glow * int(160 + (h & 95)) / 128);
-        if (h % (glow ? 170u : 700u) == 0) {
+        if (glow ? h % 170u == 0 : h % 700u == 0) {
             return mix(c, t.ink, 110 + int(h >> 24) % 140);
         }
         // Grosses étoiles en croix, une par case de 48 px au plus
@@ -299,48 +340,64 @@ void apply(Id id) {
     const Theme &t = get(id);
     style::palette = t.palette;
     key666 = t.palette.screen.raw & 0xFCFCFC;
+    tab666 = t.palette.tab_bar.raw & 0xFCFCFC;
     active = t.motif == Motif::none ? nullptr : &t;
 }
 
-Color backdrop(const Theme &t, int x, int y) {
-    Color c = mix(t.top, t.bottom, y * 256 / style::screen_h);
-    switch (t.motif) {
-    case Motif::none:
-        return t.palette.screen;
-    case Motif::forest:
-        c = forest(t, c, x, y);
-        break;
-    case Motif::livery:
-        c = livery(t, c, x, y);
-        break;
-    case Motif::split:
-        c = split(t, x, y);
-        break;
-    case Motif::aurora:
-        c = aurora(t, c, x, y);
-        break;
-    case Motif::synthwave:
-        c = synthwave(t, c, x, y);
-        break;
-    case Motif::ocean:
-        c = ocean(t, c, x, y);
-        break;
-    case Motif::stars:
-        c = stars(t, c, x, y);
-        break;
-    case Motif::embers:
-        c = embers(t, c, x, y);
-        break;
+namespace {
+    /// Le dégradé de la ligne y (calculé une fois par ligne dans fill())
+    Color row_base(const Theme &t, int y) {
+        return mix(t.top, t.bottom, y * 256 / style::screen_h);
     }
-    // Trame 4 × 4 : l'écran ne garde que 6 bits par couleur, les dégradés en marches se voyaient
-    const int dither = bayer[(y & 3) * 4 + (x & 3)] >> 2;
-    return add(c, dither, dither, dither);
+
+    Color shade(const Theme &t, Color c, int x, int y) {
+        switch (t.motif) {
+        case Motif::none:
+            return t.palette.screen;
+        case Motif::forest:
+            c = forest(t, c, x, y);
+            break;
+        case Motif::livery:
+            c = livery(t, c, x, y);
+            break;
+        case Motif::split:
+            c = split(t, x, y);
+            break;
+        case Motif::aurora:
+            c = aurora(t, c, x, y);
+            break;
+        case Motif::synthwave:
+            c = synthwave(t, c, x, y);
+            break;
+        case Motif::ocean:
+            c = ocean(t, c, x, y);
+            break;
+        case Motif::stars:
+            c = stars(t, c, x, y);
+            break;
+        case Motif::embers:
+            c = embers(t, c, x, y);
+            break;
+        }
+        // Trame 4 × 4 : l'écran ne garde que 6 bits par couleur, les dégradés en marches se voyaient. Les fonds restent
+        // sombres (luminance ≤ 0,053, testée) : + 3 ne déborde d'aucun canal
+        return Color::from_raw(c.raw + (bayer[(y & 3) * 4 + (x & 3)] >> 2) * 0x010101u);
+    }
+} // namespace
+
+Color backdrop(const Theme &t, int x, int y) {
+    return shade(t, row_base(t, y), x, y);
 }
 
-void fill(const Theme &t, uint8_t *out, Rect16 band) {
+Color tab_glass(const Theme &t, int x, int y) {
+    return mix(backdrop(t, x, y), t.palette.tab_bar, 150);
+}
+
+void fill(const Theme &t, uint8_t *out, Rect16 band, bool tabs) {
     for (int y = band.Top(); y <= band.Bottom(); ++y) {
+        const Color base = row_base(t, y);
         for (int x = band.Left(); x <= band.Right(); ++x) {
-            const Color c = backdrop(t, x, y);
+            const Color c = tabs ? mix(shade(t, base, x, y), t.palette.tab_bar, 150) : shade(t, base, x, y);
             *out++ = c.b;
             *out++ = c.g;
             *out++ = c.r;
@@ -348,12 +405,12 @@ void fill(const Theme &t, uint8_t *out, Rect16 band) {
     }
 }
 
-void patch(const Theme &t, uint8_t *buffer, Rect16 rect, uint32_t key) {
-    const uint8_t kb = key & 0xFC, kg = (key >> 8) & 0xFC, kr = (key >> 16) & 0xFC;
+void patch(const Theme &t, uint8_t *buffer, Rect16 rect) {
     for (int y = rect.Top(); y <= rect.Bottom(); ++y) {
         for (int x = rect.Left(); x <= rect.Right(); ++x, buffer += 3) {
-            if ((buffer[0] & 0xFC) == kb && (buffer[1] & 0xFC) == kg && (buffer[2] & 0xFC) == kr) {
-                const Color c = backdrop(t, x, y);
+            const uint32_t px = (uint32_t(buffer[2]) << 16 | uint32_t(buffer[1]) << 8 | buffer[0]) & 0xFCFCFC;
+            if (px == key666 || px == tab666) {
+                const Color c = px == key666 ? backdrop(t, x, y) : tab_glass(t, x, y);
                 buffer[0] = c.b;
                 buffer[1] = c.g;
                 buffer[2] = c.r;

@@ -12,9 +12,55 @@
 #include <i_window_menu_container.hpp>
 #include <type_traits>
 #include <window_frame.hpp>
+#include <window_menu.hpp>
 #include <window_menu_virtual.hpp>
 
 namespace od3d {
+
+/// Titre de section d'une liste G (« Plateau », « Au départ »…, demande du 08/12 au soir) : ni la molette ni le doigt
+/// ne s'y arrêtent (MenuWithSections) ; il est dessiné sur le fond de l'écran et sépare deux cartes de lignes.
+/// Une note (MI_NOTE) : une phrase d'aide ou un avertissement sur une ou deux lignes (« \n »), pas sélectionnable non plus.
+/// Marqués par le schéma de couleurs « titre » de Prusa (son MI_STATS_GROUP est dessiné et sauté de la même façon).
+class MI_SECTION_BASE : public IWindowMenuItem {
+public:
+    enum class Kind : uint8_t {
+        title,
+        note,
+        warning,
+    };
+    MI_SECTION_BASE(const string_view_utf8 &label, Kind kind = Kind::title);
+
+    static bool is_section(const IWindowMenuItem &item);
+};
+
+/// Usage : MI_SECTION<N_("Bed")> dans la liste BasicScreenMenu<…>, avant les lignes qu'il regroupe
+template <auto label_>
+class MI_SECTION final : public MI_SECTION_BASE {
+public:
+    MI_SECTION()
+        : MI_SECTION_BASE(_(label_)) {}
+};
+
+template <auto label_, MI_SECTION_BASE::Kind kind_ = MI_SECTION_BASE::Kind::note>
+class MI_NOTE final : public MI_SECTION_BASE {
+public:
+    MI_NOTE()
+        : MI_SECTION_BASE(_(label_), kind_) {}
+};
+
+/// La liste des menus de Prusa (ScreenMenu), avec nos titres de section : ils ne prennent jamais le focus.
+/// Une liste qui tient sur l'écran a des lignes plus hautes, pour ne pas laisser de grand vide dessous (même règle
+/// pour toutes les listes : row_pitch).
+class MenuWithSections final : public WindowMenu {
+public:
+    using WindowMenu::WindowMenu;
+
+    /// Remplace WindowMenu::BindContainer (ScreenMenu l'appelle sur ce type) : hauteur des lignes, puis focus sur la
+    /// première ligne qui n'est pas un titre
+    void BindContainer(IWinMenuContainer &cont);
+
+    bool is_item_focusable(int index) const override;
+};
 
 /// Liste G : 5 lignes de 40 px sous l'en-tête, puis le haut de la 6e jusqu'à la ligne des onglets (retour du 23/11 : la
 /// bande vide de 29 px ne disait pas qu'il y avait d'autres lignes ; photo du 24/11 : la demi-ligne laissait encore une

@@ -72,7 +72,7 @@ protected:
 };
 
 template <EFooter FOOTER, class... T>
-class ScreenMenu : public ScreenMenuBase<WindowMenu> {
+class ScreenMenu : public ScreenMenuBase<od3d::MenuWithSections> { // OneDrop3D : titres de section, pages courtes remplies
 protected:
     // std::array<window_t*,sizeof...(T)> pElements;//todo menu item is not a window
     WinMenuContainer<T...> container;

@@ -13828,18 +13828,6 @@ msgstr "Kalibrace"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""
-"Startup and sounds\n"
-"Startup image, interface sounds"
-msgstr ""
-"Start a zvuky\n"
-"Úvodní obrázek, zvuky"
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "Startup and sounds"
-msgstr "Start a zvuky"
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid ""
 "Interface sounds\n"
 "Startup, buttons, alerts, print end"
 msgstr ""
@@ -13853,30 +13841,6 @@ msgid ""
 msgstr ""
 "Klik při dotyku\n"
 "Tiché cvaknutí při dotyku"
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid ""
-"Import startup image\n"
-"OD3D_IMG.QOI at the USB root"
-msgstr ""
-"Importovat úvodní obrázek\n"
-"OD3D_IMG.QOI v kořeni USB"
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid ""
-"Preview startup image\n"
-"Touch the screen to come back"
-msgstr ""
-"Zobrazit úvodní obrázek\n"
-"Dotykem obrazovky zpět"
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid ""
-"Original startup image\n"
-"Remove the custom image"
-msgstr ""
-"Původní obrázek\n"
-"Odstranit vlastní obrázek"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""
@@ -14029,3 +13993,179 @@ msgstr "%d motivů"
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "1 theme"
 msgstr "1 motiv"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "At start"
+msgstr "Na začátku"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "While printing"
+msgstr "Během tisku"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Prusa functions"
+msgstr "Funkce Prusa"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Materials"
+msgstr "Materiály"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Loading and sensors"
+msgstr "Zavádění a senzory"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Operation"
+msgstr "Provoz"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Air"
+msgstr "Vzduch"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Lights and camera"
+msgstr "Světla a kamera"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Appearance"
+msgstr "Vzhled"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Use"
+msgstr "Používání"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Startup image"
+msgstr "Úvodní obrázek"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Printer alerts"
+msgstr "Výstrahy tiskárny"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Interface"
+msgstr "Rozhraní"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Listen to the sounds"
+msgstr "Poslech zvuků"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Logs and reports"
+msgstr "Logy a hlášení"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Screen"
+msgstr "Obrazovka"
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Essential"
+msgstr "Základní"
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Advanced"
+msgstr "Pokročilé"
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Measures"
+msgstr "Měření"
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Machine"
+msgstr "Stroj"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid ""
+"Prepare OD3D_IMG.QOI with the converter,\n"
+"then copy it to the USB drive root."
+msgstr ""
+"Připravte OD3D_IMG.QOI převodníkem,\n"
+"pak ho zkopírujte do kořene USB disku."
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid ""
+"Silent mode also mutes\n"
+"the interface sounds."
+msgstr ""
+"Tichý režim ztlumí také\n"
+"zvuky rozhraní."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "No beeps, except for serious errors."
+msgstr "Žádné pípání, kromě vážných chyb."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Each alert sounds only once."
+msgstr "Každá výstraha zazní jen jednou."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Like Loud, plus a tick at each knob step."
+msgstr "Jako Hlasitý, a tik za každý krok knoflíku."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Alerts sound until you respond."
+msgstr "Výstrahy zní, dokud nezareagujete."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Startup"
+msgstr "Start"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Confirm\n"
+"Main button touched"
+msgstr ""
+"Potvrzení\n"
+"Dotyk hlavního tlačítka"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Back\n"
+"Return or cancel"
+msgstr ""
+"Zpět\n"
+"Návrat nebo zrušení"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Error\n"
+"A calibration or import failed"
+msgstr ""
+"Chyba\n"
+"Selhala kalibrace nebo import"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Alert\n"
+"Warning before printing"
+msgstr ""
+"Výstraha\n"
+"Upozornění před tiskem"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Calibration passed"
+msgstr "Kalibrace úspěšná"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Import from USB drive"
+msgstr "Importovat z USB disku"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"View\n"
+"Touch the screen to come back"
+msgstr ""
+"Zobrazit\n"
+"Dotykem obrazovky zpět"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Original image\n"
+"Remove the custom image"
+msgstr ""
+"Původní obrázek\n"
+"Odstranit vlastní obrázek"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Muted"
+msgstr "Vypnuté"

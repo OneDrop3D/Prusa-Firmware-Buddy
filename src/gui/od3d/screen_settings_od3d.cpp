@@ -66,7 +66,18 @@ ScreenSetDisplay::ScreenSetDisplay()
     : BasicScreenMenu(_("Display")) {}
 
 ScreenSetSound::ScreenSetSound()
-    : BasicScreenMenu(_("Sound")) {}
+    : BasicScreenMenu(_("Sound"))
+    , shown_mode(sound::get_mode()) {
+    Item<MI_NOTE_SILENT>().set_is_hidden(shown_mode != SoundMode::silent);
+}
+
+void ScreenSetSound::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::LOOP && sound::get_mode() != shown_mode && !GetFirstDialog()) {
+        shown_mode = sound::get_mode(); // une seule fois : la reconstruction a lieu après cet événement
+        Screens::Access()->recreate_current();
+    }
+    BasicScreenMenu::windowEvent(sender, event, param);
+}
 
 MI_DIAGNOSTICS::MI_DIAGNOSTICS()
     : IWindowMenuItem(_("Diagnostics\nLogs, crash dump, metrics (support)"), &img::selftest_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}

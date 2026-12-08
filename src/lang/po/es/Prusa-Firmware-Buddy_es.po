@@ -14075,18 +14075,6 @@ msgstr "Calibrado"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""
-"Startup and sounds\n"
-"Startup image, interface sounds"
-msgstr ""
-"Inicio y sonidos\n"
-"Imagen de inicio, sonidos"
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "Startup and sounds"
-msgstr "Inicio y sonidos"
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid ""
 "Interface sounds\n"
 "Startup, buttons, alerts, print end"
 msgstr ""
@@ -14100,30 +14088,6 @@ msgid ""
 msgstr ""
 "Clic al tocar\n"
 "Tic suave en cada toque"
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid ""
-"Import startup image\n"
-"OD3D_IMG.QOI at the USB root"
-msgstr ""
-"Importar imagen de inicio\n"
-"OD3D_IMG.QOI en la raíz del USB"
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid ""
-"Preview startup image\n"
-"Touch the screen to come back"
-msgstr ""
-"Ver imagen de inicio\n"
-"Toque la pantalla para volver"
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid ""
-"Original startup image\n"
-"Remove the custom image"
-msgstr ""
-"Imagen de inicio original\n"
-"Quitar la imagen propia"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""
@@ -14280,3 +14244,179 @@ msgstr "%d temas"
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "1 theme"
 msgstr "1 tema"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "At start"
+msgstr "Al inicio"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "While printing"
+msgstr "Durante la impresión"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Prusa functions"
+msgstr "Funciones de Prusa"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Materials"
+msgstr "Materiales"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Loading and sensors"
+msgstr "Carga y sensores"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Operation"
+msgstr "Funcionamiento"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Air"
+msgstr "Aire"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Lights and camera"
+msgstr "Luces y cámara"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Appearance"
+msgstr "Apariencia"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Use"
+msgstr "Uso"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Startup image"
+msgstr "Imagen de inicio"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Printer alerts"
+msgstr "Alertas de la impresora"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Interface"
+msgstr "Interfaz"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Listen to the sounds"
+msgstr "Escuchar los sonidos"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Logs and reports"
+msgstr "Registros e informes"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Screen"
+msgstr "Pantalla"
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Essential"
+msgstr "Esenciales"
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Advanced"
+msgstr "Avanzadas"
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Measures"
+msgstr "Mediciones"
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Machine"
+msgstr "Máquina"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid ""
+"Prepare OD3D_IMG.QOI with the converter,\n"
+"then copy it to the USB drive root."
+msgstr ""
+"Prepare OD3D_IMG.QOI con el convertidor,\n"
+"y cópielo en la raíz de la memoria USB."
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid ""
+"Silent mode also mutes\n"
+"the interface sounds."
+msgstr ""
+"El modo Silencio también silencia\n"
+"los sonidos de la interfaz."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "No beeps, except for serious errors."
+msgstr "Sin pitidos, salvo errores graves."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Each alert sounds only once."
+msgstr "Cada alerta suena una sola vez."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Like Loud, plus a tick at each knob step."
+msgstr "Como Alto, y un tic en cada paso del mando."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Alerts sound until you respond."
+msgstr "Las alertas suenan hasta que responda."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Startup"
+msgstr "Inicio"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Confirm\n"
+"Main button touched"
+msgstr ""
+"Confirmar\n"
+"Botón principal tocado"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Back\n"
+"Return or cancel"
+msgstr ""
+"Atrás\n"
+"Volver o cancelar"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Error\n"
+"A calibration or import failed"
+msgstr ""
+"Error\n"
+"Falló una calibración o importación"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Alert\n"
+"Warning before printing"
+msgstr ""
+"Alerta\n"
+"Aviso antes de imprimir"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Calibration passed"
+msgstr "Calibración correcta"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Import from USB drive"
+msgstr "Importar desde USB"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"View\n"
+"Touch the screen to come back"
+msgstr ""
+"Ver\n"
+"Toque la pantalla para volver"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Original image\n"
+"Remove the custom image"
+msgstr ""
+"Imagen original\n"
+"Quitar la imagen propia"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Muted"
+msgstr "Silenciados"

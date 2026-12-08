@@ -141,6 +141,13 @@ MI_LCD_DIMMING_ENABLE
 MI_LEDS_ENABLE
 MI_LIGHTS_DIMMED_BRIGHTNESS
 MI_LIGHTS_DIMMING_MODE
+MI_LISTEN<ui_soundsCuealert>
+MI_LISTEN<ui_soundsCueback>
+MI_LISTEN<ui_soundsCueboot>
+MI_LISTEN<ui_soundsCuecalib_done>
+MI_LISTEN<ui_soundsCueconfirm>
+MI_LISTEN<ui_soundsCueerror>
+MI_LISTEN<ui_soundsCueprint_done>
 MI_LOAD_SETTINGS
 MI_LOG_TO_TXT
 MI_MESH_REDO

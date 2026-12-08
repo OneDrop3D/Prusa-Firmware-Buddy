@@ -11,6 +11,7 @@
 #include <display.hpp>
 #include <fonts.hpp>
 #include <iterator>
+#include <optional>
 #include <i_window_menu_item.hpp>
 #include <img_resources.hpp>
 #include <language_eeprom.hpp>
@@ -67,9 +68,24 @@ namespace {
                                                          : style::tile;
     }
 
-    /// Libellé sur une ligne, ou deux si le texte en a deux (nom, puis explication en gris) ; hint remplace l'explication,
-    /// en orange ; tout rect est repeint, d'une passe
-    void draw_label(Rect16 rect, const string_view_utf8 &label, Color fg, Color bg, const string_view_utf8 &hint = string_view_utf8::MakeNULLSTR()) {
+    /// Pas des lignes d'une liste de count lignes sur height px (trait compris) : 40, ou plus si toute la liste tient sur
+    /// l'écran, pour la remplir (retour du 08/12 au soir : la page Son, deux lignes puis un grand vide). 60 au plus :
+    /// 4 lignes et plus remplissent la liste G, 1 à 3 lignes en laissent un peu. Même règle pour toutes les listes.
+    constexpr int row_pitch(int count, int height) {
+        constexpr int pitch = int(IWindowMenu::default_item_height + GuiDefaults::MenuItemDelimeterHeight);
+        return count <= 0 || count * pitch > height ? pitch : std::clamp(height / count, pitch, 60);
+    }
+    static_assert(row_pitch(6, list_rect.Height()) == 40 && row_pitch(20, list_rect.Height()) == 40, "liste qui défile : lignes de 40 px");
+    static_assert(row_pitch(5, list_rect.Height()) == 45 && row_pitch(4, list_rect.Height()) == 57 && row_pitch(1, list_rect.Height()) == 60, "liste qui tient sur l'écran : elle le remplit");
+
+    /// Hauteur libre au-dessus de deux lignes de texte de police font centrées dans h px (0 dans une ligne de 40 px)
+    constexpr int16_t two_lines_offset(uint16_t h, uint16_t font_h) {
+        return std::max<int16_t>((h - 2 * (font_h + 2)) / 2, 0);
+    }
+
+    /// Libellé sur une ligne, ou deux si le texte en a deux (nom, puis explication en gris, ou en second_fg) ; hint
+    /// remplace l'explication, en orange ; tout rect est repeint, d'une passe
+    void draw_label(Rect16 rect, const string_view_utf8 &label, Color fg, Color bg, const string_view_utf8 &hint = string_view_utf8::MakeNULLSTR(), std::optional<Color> second_fg_ = std::nullopt) {
         std::array<char, 160> buf;
         label.copyToRAM(buf.data(), buf.size());
         char *second = strchr(buf.data(), '\n');
@@ -78,7 +94,7 @@ namespace {
         }
         const size_t chars = rect.Width() / width(Font::small);
         text::ellipsize(buf.data(), chars);
-        Color second_fg = style::text_muted;
+        Color second_fg = second_fg_.value_or(style::text_muted);
         if (!hint.isNULLSTR()) {
             second = buf.data() + strlen(buf.data()) + 1; // après la 1re ligne coupée (≤ 52 caractères) : la place reste
             hint.copyToRAM(second, buf.data() + buf.size() - second);
@@ -90,8 +106,13 @@ namespace {
             return;
         }
         text::ellipsize(second, chars);
-        draw_text(Rect16(rect.Left(), rect.Top(), rect.Width(), h + 2), string_view_utf8::MakeRAM(buf.data()), Font::small, fg, bg);
-        draw_text(Rect16(rect.Left(), rect.Top() + h + 2, rect.Width(), rect.Height() - h - 2), string_view_utf8::MakeRAM(second), Font::small, second_fg, bg, Align_t::LeftTop());
+        // Les deux lignes au milieu d'une ligne plus haute que 40 px (row_pitch) : la bande du dessus d'abord
+        const int16_t top = rect.Top() + two_lines_offset(rect.Height(), h);
+        if (top > rect.Top()) {
+            display::fill_rect(Rect16(rect.Left(), rect.Top(), rect.Width(), top - rect.Top()), bg);
+        }
+        draw_text(Rect16(rect.Left(), top, rect.Width(), h + 2), string_view_utf8::MakeRAM(buf.data()), Font::small, fg, bg);
+        draw_text(Rect16(rect.Left(), top + h + 2, rect.Width(), rect.Top() + rect.Height() - top - h - 2), string_view_utf8::MakeRAM(second), Font::small, second_fg, bg, Align_t::LeftTop());
     }
 
     /// Libellé de la demi-ligne : la 1re ligne à la place qu'elle a dans draw_label, ses glyphes coupés à bottom (exclu) ;
@@ -110,7 +131,7 @@ namespace {
         for (const char *p = buf.data(); *p; ++p) {
             chars += (*p & 0xC0) != 0x80;
         }
-        const int16_t y = second ? rect.Top() + 1 : rect.Top() + (rect.Height() - font.h) / 2; // draw_label : LeftCenter sur h + 2 ou sur rect
+        const int16_t y = second ? rect.Top() + two_lines_offset(rect.Height(), font.h) + 1 : rect.Top() + (rect.Height() - font.h) / 2; // draw_label : LeftCenter sur h + 2 ou sur rect
         const Rect16 shown(rect.Left(), rect.Top(), rect.Width(), uint16_t(std::clamp<int>(bottom - rect.Top(), 0, rect.Height())));
         const Rect16 glyphs = Rect16(rect.Left(), y, uint16_t(chars * font.w), font.h).Intersection(shown);
         style::for_each_gap(shown, std::span<const Rect16>(&glyphs, 1), [bg](Rect16 r) {
@@ -134,9 +155,50 @@ namespace {
         }
     }
 
+    /// Titre de section ou note (MI_SECTION_BASE) : sur le fond de l'écran, hors des cartes, chaque pixel une fois.
+    /// visible < row.Height() : demi-ligne, le titre s'il y tient entier, sinon le fond seul
+    void draw_section(const IWindowMenuItem &item, Rect16 row, uint16_t visible) {
+        const Rect16 shown(row.Left(), row.Top(), row.Width(), visible);
+        const auto fill = [](Rect16 r) {
+            display::fill_rect(r, style::screen);
+        };
+        const img::Resource *icon = ItemAccess::icon(item);
+        if (!icon) {
+            // Titre : gras, gris clair (contraste ≥ 4,5:1), aligné sur les tuiles des lignes, au milieu de sa ligne
+            const uint16_t h = height(Font::normal);
+            const Rect16 text(row.Left() + tile_x, row.Top() + (row.Height() - h) / 2, row.Width() - tile_x - value_right, h);
+            if (text.Bottom() >= shown.Top() + shown.Height()) {
+                fill(shown);
+                return;
+            }
+            style::for_each_gap(shown, std::span<const Rect16>(&text, 1), fill);
+            draw_text(text, item.GetLabel(), Font::normal, style::text_muted, style::screen);
+            return;
+        }
+        if (visible < row.Height()) {
+            fill(shown);
+            return;
+        }
+        // Note : l'icône à la place des tuiles, la phrase à la place des libellés, sur une ou deux lignes de la même couleur
+        const Color fg = icon == &img::warning_16x16 ? style::warning : style::text_soft;
+        const Rect16 glyph(row.Left() + tile_x + (tile_size - icon->w) / 2, row.Top() + (row.Height() - icon->h) / 2, icon->w, icon->h);
+        const Rect16 label(row.Left() + label_x, row.Top() + 2, row.Width() - label_x - value_right, row.Height() - 4);
+        const std::array<Rect16, 2> parts { glyph, label };
+        style::for_each_gap(row, parts, fill);
+        draw_icon({ glyph.Left(), glyph.Top() }, *icon, style::screen);
+        draw_label(label, item.GetLabel(), fg, style::screen, string_view_utf8::MakeNULLSTR(), fg);
+    }
+
     /// Une ligne de la liste (SPEC_G.md §1.7) ; extension_only : seule la valeur a changé. visible < row.Height() :
-    /// demi-ligne, seul son haut est peint (fond, tuile coupée et son icône, haut du libellé, pas de valeur)
+    /// demi-ligne, seul son haut est peint (fond, tuile coupée et son icône, haut du libellé, pas de valeur).
+    /// first, last : la ligne ouvre ou ferme sa carte (bord de la liste ou titre de section voisin)
     void draw_row(IWindowMenuItem &item, Rect16 row, bool first, bool last, bool extension_only, uint16_t visible) {
+        if (MI_SECTION_BASE::is_section(item)) {
+            if (!extension_only) {
+                draw_section(item, row, visible);
+            }
+            return;
+        }
         const bool focused = item.is_focused();
         const bool enabled = item.IsEnabled();
         // Réglage à la molette (WiSpin) : la molette change la valeur au lieu de passer à la ligne suivante, et la ligne
@@ -302,6 +364,10 @@ void MenuListBase::draw() {
     IWindowMenuItem *next = (count == menu.max_items_on_screen_count() && peek_h > 0 && first + count < menu.item_count()) ? menu.item_at(first + count) : nullptr;
     const uint8_t rows = count + (next ? 1 : 0);
     const bool all = IsInvalid() || menu.IsInvalid() || drawn_rows != rows;
+    const auto section_at = [&menu](int index) {
+        const IWindowMenuItem *i = index >= 0 && index < menu.item_count() ? menu.item_at(index) : nullptr;
+        return i && MI_SECTION_BASE::is_section(*i);
+    };
 
     for (int slot = 0; slot < rows; ++slot) {
         IWindowMenuItem *item = slot < count ? menu.item_at(first + slot) : next;
@@ -310,8 +376,11 @@ void MenuListBase::draw() {
         }
         const bool extension_only = !all && !item->IsIconInvalid() && !item->IsLabelInvalid();
         if (slot < count || !extension_only) {
-            // Coins du bas sur la dernière ligne entière, sauf si la demi-ligne la prolonge ; ordre de haut en bas
-            draw_row(*item, Rect16(menu.Left(), menu.Top() + slot * pitch, row_w, pitch), slot == 0, slot == count - 1 && !next, extension_only, slot < count ? pitch : peek_h);
+            // Une carte par groupe de lignes : coins du haut après un titre de section, coins du bas avant un titre et
+            // sur la dernière ligne entière, sauf si la demi-ligne la prolonge ; ordre de haut en bas
+            const bool opens = slot == 0 || section_at(first + slot - 1);
+            const bool closes = (slot == count - 1 && !next) || section_at(first + slot + 1);
+            draw_row(*item, Rect16(menu.Left(), menu.Top() + slot * pitch, row_w, pitch), opens, closes, extension_only, slot < count ? pitch : peek_h);
         }
         item->Validate();
     }
@@ -332,17 +401,49 @@ void MenuListBase::windowEvent(window_t *sender, GUI_event_t event, void *param)
     // le pas refusé fait passer le focus à l'élément suivant de l'écran (en-tête, onglets)
     if ((event == GUI_event_t::KNOB || event == GUI_event_t::CLICK) && list) {
         list->WindowEvent(sender, event, param);
+        // La molette arrive en haut de l'écran sur la 1re ligne d'un groupe : son titre de section reste visible
+        const std::optional<int> focused = list->focused_item_index();
+        if (event == GUI_event_t::KNOB && focused && *focused > 0 && *focused == list->scroll_offset()) {
+            if (const IWindowMenuItem *above = list->item_at(*focused - 1); above && MI_SECTION_BASE::is_section(*above)) {
+                list->set_scroll_offset(*focused - 1);
+            }
+        }
         return;
     }
-    // Demi-ligne touchée : la liste défile d'une ligne et la cible (le menu Prusa n'a pas de ligne à cet endroit)
+    // Demi-ligne touchée : la liste défile d'une ligne et la cible (le menu Prusa n'a pas de ligne à cet endroit) ; un
+    // titre de section n'est pas ciblé : la ligne qui le suit l'est
     if (event == GUI_event_t::TOUCH_CLICK && list) {
         const int shown = list->max_items_on_screen_count();
         if (event_conversion_union { .pvoid = param }.point.y >= list->Top() + shown * (list->item_height() + GuiDefaults::MenuItemDelimeterHeight)) {
-            list->move_focus_to_index(list->scroll_offset() + shown);
+            list->move_focus_to_index(list->scroll_offset() + shown, gui_event::FocusInEvent::Reason::forward_focus_chain);
             return;
         }
     }
     window_frame_t::windowEvent(sender, event, param);
+}
+
+// ---- Titres de section ----
+
+MI_SECTION_BASE::MI_SECTION_BASE(const string_view_utf8 &label, Kind kind)
+    : IWindowMenuItem(label, kind == Kind::title ? nullptr : kind == Kind::warning ? &img::warning_16x16 : &img::info_16x16) {
+    set_color_scheme(&IWindowMenuItem::color_scheme_title);
+}
+
+bool MI_SECTION_BASE::is_section(const IWindowMenuItem &item) {
+    return item.deduce_color_scheme() == &IWindowMenuItem::color_scheme_title;
+}
+
+void MenuWithSections::BindContainer(IWinMenuContainer &cont) {
+    WindowMenu::BindContainer(cont);
+    set_item_height(uint16_t(row_pitch(item_count(), Height()) - int(GuiDefaults::MenuItemDelimeterHeight)));
+    if (!focused_item_index() && should_focus_item_on_init()) {
+        move_focus_to_index(0, gui_event::FocusInEvent::Reason::forward_focus_chain); // WindowMenu visait la 1re ligne, ici peut-être un titre
+    }
+}
+
+bool MenuWithSections::is_item_focusable(int index) const {
+    const IWindowMenuItem *item = const_cast<MenuWithSections *>(this)->item_at(index); // item_at n'a pas de version const
+    return item && !MI_SECTION_BASE::is_section(*item);
 }
 
 TabBar::Tab section_tab() {

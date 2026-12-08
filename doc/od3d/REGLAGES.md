@@ -28,37 +28,66 @@ ouvre les réglages expérimentaux de Prusa, comme son menu Réglages.
 | Système / System | Diagnostic | `ScreenMenuSystem` (Prusa) |
 | Info | la version (9.1.0) | `ScreenMenuInfo` (Prusa) |
 
+## Les listes ouvertes par un bloc
+
+Retour du 08/12 au soir : « les sous-catégories des paramètres peuvent être mieux faites », « le sound design n'est pas clair ».
+Toutes les listes ouvertes par un bloc ont la même forme (`menu_od3d.*`) :
+- **Titres de section** (`MI_SECTION<N_("…")>`, avant les lignes qu'ils regroupent) : en gras, gris clair, sur le fond de
+  l'écran. Ni la molette ni le doigt ne s'y arrêtent (`MenuWithSections::is_item_focusable`) ; quand la molette remonte sur
+  la 1re ligne d'un groupe, son titre reste visible.
+- **Une carte par groupe** : coins arrondis en haut et en bas de chaque groupe, traits de séparation entre les lignes.
+- **Notes** (`MI_NOTE<N_("…")>`) : une phrase d'aide ou un avertissement (icône jaune), sur une ou deux lignes de
+  44 caractères au plus, pas sélectionnable.
+- **Lignes** : titre court à gauche, valeur à droite ; la 2e ligne d'explication reste là où elle évite une erreur.
+- **Pages courtes** : une liste qui tient sur l'écran a des lignes plus hautes, pour le remplir (`row_pitch` : 40 px, ou
+  jusqu'à 60 px ; 4 lignes et plus remplissent la liste). La règle vaut pour toutes les listes, celles de Prusa comprises.
+
+Les titres et notes sont du texte : l'inventaire (`inventaire_reglages.py`) les ignore.
+
 ## L'arbre complet (CORE One avec MMU3)
 
+Les titres de section sont entre crochets.
+
+
 - **Calibrage** :
-  - Calibration rapide ;
+  - [Essentielles] Calibration rapide ;
   - les calibrations essentielles avec leur état : pose de l'accéléromètre, vibrations des moteurs (phase stepping), ondulations des pièces (input shaper), chauffe de la buse (MPC, en mode MPC), longueur du tube du MMU ;
-  - **Calibrations avancées** :
-    - l'assistant complet, angles nets (PA) et débit maximal par bobine, accéléromètre disponible ;
-    - les réglages du PA : le PA de l'imprimante prime, PA automatique, grand motif ;
-    - limiter au débit mesuré ;
-    - vitesses critiques, amortissement, ventilateurs, dilatation de la buse, accélération du filament, équerrage ;
-    - les menus Input shaper et Phase stepping de Prusa (couper, revenir aux valeurs d'origine).
+  - [Avancées] **Calibrations avancées** :
+    - [Mesures] l'assistant complet, angles nets (PA) et débit maximal par bobine, accéléromètre disponible ;
+    - [Avance de pression] le PA de l'imprimante prime, PA automatique, grand motif, limiter au débit mesuré ;
+    - [Machine] vitesses critiques, amortissement, ventilateurs, dilatation de la buse, accélération du filament, équerrage ;
+    - [Fonctions de Prusa] les menus Input shaper et Phase stepping de Prusa (couper, revenir aux valeurs d'origine).
 - **Impression** :
-  - absorption du plateau, stabilisation de la buse ;
-  - maillage gardé, refaire le maillage ;
-  - température de la buse (dilatation, PID ou MPC) ;
-  - ventilation anticipée, reprise propre, collisions ;
-  - **Fonctions de l'imprimante** de Prusa : mode furtif, chargement automatique, rétraction, filament coincé, interruptions, contrôles et vérification du G-code, ventilateurs, collisions de Prusa.
-- **Filament** : préréglages, capteurs de filament, préchauffer tout au changement, demander la couleur au chargement, OpenPrintTag.
-- **MMU** : MMU activé, coupe-filament, relais de bobine, répartition des outils, matériel du MMU, MMU par l'USB avant, résultat du chargeur de démarrage.
+  - [Au départ] plateau posé, absorption du plateau, stabilisation de la buse, maillage gardé, refaire le maillage ;
+  - [Pendant l'impression] température de la buse (dilatation, PID ou MPC), ventilation anticipée, reprise propre, collisions ;
+  - [Fonctions de Prusa] **Fonctions de l'imprimante** : mode furtif, chargement automatique, rétraction, filament coincé, interruptions, contrôles et vérification du G-code, ventilateurs, collisions de Prusa.
+- **Filament** : [Matières] préréglages, OpenPrintTag ; [Chargement et capteurs] capteurs de filament, préchauffer tout au changement, demander la couleur au chargement.
+- **MMU** : [Fonctionnement] MMU activé, coupe-filament, relais de bobine, répartition des outils ; [Matériel] matériel du MMU, MMU par l'USB avant, résultat du chargeur de démarrage.
 - **Matériel** (menu de Prusa) :
   - tête d'impression en premier (diamètre et type de buse, chaussette) ;
   - type et variante d'imprimante, courroies 1.5GT, nettoyeur de buse (INDX) ;
   - le reste de ce que Prusa y met.
-- **Chambre** : filtration, climat de la chambre, lumières (avec la luminosité et l'atténuation de l'écran), caméra.
-- **Écran** : thème, luminosité et atténuation de l'écran, mode veille, pied de page, écran de progression, fermeture auto des menus, tri des fichiers, toucher.
-- **Son** : mode sonore (le volume seulement sur les écrans ST7789, comme chez Prusa).
+- **Chambre** : [Air] filtration, climat de la chambre ; [Lumières et caméra] lumières (avec la luminosité et l'atténuation de l'écran), caméra.
+- **Écran** :
+  - [Apparence] thème, luminosité et atténuation de l'écran ;
+  - [Utilisation] mode veille, pied de page, écran de progression, fermeture auto des menus, tri des fichiers, toucher ;
+  - [Image de démarrage] une phrase d'aide (préparer OD3D_IMG.QOI avec le convertisseur, le copier à la racine de la clé), importer depuis la clé USB, voir, image d'origine. Rangée sous Son jusqu'au 08/12 au soir.
+- **Son**, sur un seul niveau (« Démarrage et sons » n'existe plus) :
+  - un bandeau jaune en haut en mode Silencieux : il coupe aussi les sons de l'interface ;
+  - [Alertes de l'imprimante] le mode sonore de Prusa (le volume seulement sur les écrans ST7789, comme chez Prusa), et dessous ce qu'il fait, d'après `sound.cpp` :
+    - Silencieux : aucun bip, sauf les erreurs graves (`critical_alert` est forcé) ;
+    - Une fois : chaque alerte sonne une seule fois ;
+    - Fort : les alertes sonnent jusqu'à la réponse (`waiting_beep` toutes les 2 s) ;
+    - Aider (« Assist ») : comme Fort, et un tic à chaque cran de la molette ;
+  - [Interface] sons de l'interface (Coupés, Faible, Normal), clic au toucher ;
+  - [Écouter les sons] une ligne par son, qui le joue : démarrage, confirmation, retour, erreur, alerte, impression terminée, calibration réussie (`ui_sounds::preview` : même coupés ou en Silencieux, au niveau Faible s'ils sont coupés).
+
+  L'écran est refait quand le mode sonore change, pour la phrase et le bandeau.
 - **Réseau** (menu de Prusa) : interface, état, Wi-Fi, Ethernet, Prusa Connect, PrusaLink, et l'association de PrintForge.
 - **Langue** (menu de Prusa) : langue, fuseau horaire, heure d'été, format de l'heure.
 - **Système** (menu de Prusa) :
   - charger les réglages, chiffrement, réinitialisation d'usine ;
-  - **Diagnostic** : vidage mémoire, journal, empreinte dans le QR, métriques, vitesse de l'écran, correctif du toucher, mesure de l'écran sur la clé.
+  - **Diagnostic** : [Journaux et rapports] vidage mémoire, journal, empreinte dans le QR, métriques ; [Écran] vitesse de l'écran, correctif du toucher, mesure de l'écran sur la clé.
 - **Info** (menu de Prusa) : version, statistiques, capteurs…
 
 ## Ranger un nouveau réglage
@@ -71,9 +100,11 @@ ouvre les réglages expérimentaux de Prusa, comme son menu Réglages.
    - les outils de support (journaux, mesures pour le débogage) → Système › Diagnostic.
 2. Quand un menu de Prusa forme déjà un sujet entier (Matériel, Réseau, Langue, Système, Info), le bloc l'ouvre tel quel. On y ajoute notre élément sous `#if HAS_OD3D_UI()` en touchant le moins possible au fichier de Prusa.
 3. Pas de nouveau bloc tant que la grille a ses 12 places prises. Un 13e bloc obligerait à faire défiler la grille.
-4. Les feuilles (interrupteurs, valeurs) restent des lignes d'une liste G : un titre court, puis l'explication en
-   seconde ligne (« Titre\nExplication »). Les textes sont traduits dans les 7 langues (`utils/od3d/traductions_od3d.py`).
-5. **Rien ne disparaît sans l'accord de l'utilisateur.** `utils/od3d/inventaire_reglages.txt` liste les 260 éléments que l'onglet atteignait le 08/12.
+4. Les feuilles (interrupteurs, valeurs) restent des lignes d'une liste G : un titre court, puis une explication en
+   seconde ligne (« Titre\nExplication ») seulement si elle évite une erreur. La ligne va sous le titre de section de son
+   sujet ; un nouveau groupe a son titre (`MI_SECTION`). Les textes sont traduits dans les 7 langues
+   (`utils/od3d/traductions_od3d.py`).
+5. **Rien ne disparaît sans l'accord de l'utilisateur.** `utils/od3d/inventaire_reglages.txt` liste les 276 éléments que l'onglet atteint (08/12 au soir).
    - `python3 utils/od3d/inventaire_reglages.py verifier` (bloquant en CI) échoue si l'un d'eux n'est plus atteint.
    - Après un ajout voulu : `python3 utils/od3d/inventaire_reglages.py ecrire` met la liste à jour. Retirer une ligne revient à retirer un réglage.
    - Le script évalue les `#if` avec les options de la CORE One avec MMU3 (`OPTIONS` en tête du fichier).

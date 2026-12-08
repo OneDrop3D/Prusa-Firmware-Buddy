@@ -11,6 +11,7 @@
 #pragma once
 
 #include "layout_od3d.hpp"
+#include "menu_od3d.hpp"
 #include "menu_items_od3d.hpp"
 #include "screen_boot_sounds_od3d.hpp"
 #include "screen_filament_presets_od3d.hpp"
@@ -26,6 +27,7 @@
 #include <MItem_menus.hpp>
 #include <MItem_mmu.hpp>
 #include <MItem_tools.hpp>
+#include <sound_enum.hpp>
 #include <gui/menu_item/specific/menu_items_xbuddy_extension.hpp>
 #include <screen/openprinttag/screen_opt_settings.hpp>
 #include <screen_menu_footer_settings.hpp>
@@ -56,12 +58,14 @@ public:
     void OnChange(size_t) override;
 };
 
-/// Impression : le plateau posé (08/12), le départ (absorption, maillage), la buse, les réactions pendant l'impression, puis les fonctions de
-/// Prusa dans son propre menu (il le suit à chaque version, sans fichier Prusa touché)
-class ScreenSetPrinting final : public BasicScreenMenu<MI_PLATE_SETTINGS, MI_HEAT_SOAK_BED, MI_HEAT_SOAK_NOZZLE,
+/// Impression : au départ (le plateau posé, l'absorption, le maillage), pendant l'impression (la buse, les réactions),
+/// puis les fonctions de Prusa dans son propre menu (il le suit à chaque version, sans fichier Prusa touché).
+/// Titres de section (MI_SECTION, 08/12 au soir) : même forme pour toutes les listes ouvertes par un bloc.
+class ScreenSetPrinting final : public BasicScreenMenu<MI_SECTION<N_("At start")>, MI_PLATE_SETTINGS, MI_HEAT_SOAK_BED, MI_HEAT_SOAK_NOZZLE,
 #if OD3D_MESH_MEMORY()
                                     MI_MESH_REUSE, MI_MESH_REDO,
 #endif
+                                    MI_SECTION<N_("While printing")>,
 #if !HAS_INDX()
                                     MI_NOZZLE_TEMPERATURE,
 #endif
@@ -69,73 +73,92 @@ class ScreenSetPrinting final : public BasicScreenMenu<MI_PLATE_SETTINGS, MI_HEA
 #if HAS_LOADCELL() && HAS_MMU2()
                                     MI_COLLISION,
 #endif
-                                    MI_PRINTER_FUNCTIONS> {
+                                    MI_SECTION<N_("Prusa functions")>, MI_PRINTER_FUNCTIONS> {
 public:
     ScreenSetPrinting();
 };
 
-/// Filament : préréglages, capteurs, chargement (préchauffage, couleur demandée), OpenPrintTag
-class ScreenSetFilament final : public BasicScreenMenu<MI_FILAMENT_PRESETS, MI_FILAMENT_SENSORS, MI_FILAMENT_CHANGE_PREHEAT_ALL, MI_ASK_COLOR_ON_LOAD
+/// Filament : les matières (préréglages, OpenPrintTag), puis le chargement (capteurs, préchauffage, couleur demandée)
+class ScreenSetFilament final : public BasicScreenMenu<MI_SECTION<N_("Materials")>, MI_FILAMENT_PRESETS,
 #if HAS_ANFC() // OpenPrintTag : pas sur l'INDX (comme le menu de Prusa)
-                                    ,
-                                    buddy::openprinttag::MI_OPT_SETTINGS
+                                    buddy::openprinttag::MI_OPT_SETTINGS,
 #endif
-                                    > {
+                                    MI_SECTION<N_("Loading and sensors")>, MI_FILAMENT_SENSORS, MI_FILAMENT_CHANGE_PREHEAT_ALL, MI_ASK_COLOR_ON_LOAD> {
 public:
     ScreenSetFilament();
 };
 
 #if HAS_MMU2()
-/// MMU : l'activer, le coupe-filament, le relais de bobine, la répartition des outils, son matériel, le flash par l'USB
-class ScreenSetMMU final : public BasicScreenMenu<MI_MMU_ENABLE, MI_MMU_CUTTER,
+/// MMU : son fonctionnement (l'activer, le coupe-filament, le relais de bobine, la répartition des outils), puis son
+/// matériel (réglages du MMU, flash par l'USB, chargeur de démarrage)
+class ScreenSetMMU final : public BasicScreenMenu<MI_SECTION<N_("Operation")>, MI_MMU_ENABLE, MI_MMU_CUTTER,
     #if HAS_LOADCELL()
                                MI_SPOOL_JOIN_SLOTS,
     #endif
     #if HAS_TOOL_MAPPING()
                                MI_TOOL_MAPPING_PRESET,
     #endif
-                               MI_HW_MMU, MI_MMU_USB, MI_MMU_BOOTLOADER_RESULT> {
+                               MI_SECTION<N_("Hardware")>, MI_HW_MMU, MI_MMU_USB, MI_MMU_BOOTLOADER_RESULT> {
 public:
     ScreenSetMMU();
 };
 #endif
 
-/// Chambre : filtration, climat (consignes par matière), lumières, caméra
-class ScreenSetChamber final : public BasicScreenMenu<MI_CHAMBER_FILTRATION, MI_CHAMBER_CLIMATE, MI_LIGHTS, MI_CAM_USB_PWR> {
+/// Chambre : l'air (filtration, climat : consignes par matière), puis les lumières et la caméra
+class ScreenSetChamber final : public BasicScreenMenu<MI_SECTION<N_("Air")>, MI_CHAMBER_FILTRATION, MI_CHAMBER_CLIMATE,
+                                   MI_SECTION<N_("Lights and camera")>, MI_LIGHTS, MI_CAM_USB_PWR> {
 public:
     ScreenSetChamber();
 };
 
-/// Écran : thème, luminosité (aussi dans Chambre › Lumières, avec les lumières), veille, affichage, toucher
-class ScreenSetDisplay final : public BasicScreenMenu<MI_THEME, MI_BOOT_SOUNDS, // image de démarrage et sons (aussi dans Son)
+/// Écran : l'apparence (thème, luminosité, aussi dans Chambre › Lumières), l'utilisation (veille, affichage, toucher),
+/// puis l'image de démarrage (rangée sous Son jusqu'au 08/12 au soir ; boot_image_od3d.hpp)
+class ScreenSetDisplay final : public BasicScreenMenu<MI_SECTION<N_("Appearance")>, MI_THEME,
 #if HAS_LEDS()
                                    MI_LCD_BRIGHTNESS,
 #endif
 #if HAS_LIGHT_DIMMING()
                                    MI_LCD_DIMMING_ENABLE,
 #endif
-                                   MI_SLEEP, MI_FOOTER_SETTINGS, MI_PRINT_PROGRESS_TIME, MI_TIMEOUT, MI_SORT_FILES
+                                   MI_SECTION<N_("Use")>, MI_SLEEP, MI_FOOTER_SETTINGS, MI_PRINT_PROGRESS_TIME, MI_TIMEOUT, MI_SORT_FILES,
 #if HAS_TOUCH()
-                                   ,
-                                   MI_ENABLE_TOUCH
+                                   MI_ENABLE_TOUCH,
 #endif
-                                   > {
+                                   MI_SECTION<N_("Startup image")>, MI_NOTE<N_("Prepare OD3D_IMG.QOI with the converter,\nthen copy it to the USB drive root.")>,
+                                   MI_BOOT_IMAGE_IMPORT, MI_BOOT_IMAGE_PREVIEW, MI_BOOT_IMAGE_RESET> {
 public:
     ScreenSetDisplay();
 };
 
-/// Son : le mode sonore de Prusa, puis « Démarrage et sons » (sons de l'interface, 08/12) (son volume seulement sur les écrans ST7789, comme chez Prusa)
-class ScreenSetSound final : public BasicScreenMenu<MI_SOUND_MODE, MI_BOOT_SOUNDS // sons de l'interface, image de démarrage
+/// Bandeau de la page Son en mode Silencieux
+using MI_NOTE_SILENT = MI_NOTE<N_("Silent mode also mutes\nthe interface sounds."), MI_SECTION_BASE::Kind::warning>;
+
+/// Son, d'un seul niveau (retour du 08/12 au soir : « le sound design n'est pas clair ») : les alertes de l'imprimante
+/// (mode sonore de Prusa, ce qu'il fait écrit dessous ; son volume seulement sur les écrans ST7789, comme chez Prusa),
+/// les sons de l'interface, puis chaque son à écouter. En mode Silencieux, un bandeau en haut : il coupe aussi nos sons.
+class ScreenSetSound final : public BasicScreenMenu<MI_NOTE_SILENT,
+                                 MI_SECTION<N_("Printer alerts")>, MI_SOUND_MODE, MI_NOTE_SOUND_MODE,
 #if HAS_ST7789_DISPLAY()
-                                 ,
-                                 MI_SOUND_VOLUME
+                                 MI_SOUND_VOLUME,
 #endif
-                                 > {
+                                 MI_SECTION<N_("Interface")>, MI_UI_SOUNDS, MI_TOUCH_CLICK,
+                                 MI_SECTION<N_("Listen to the sounds")>, MI_LISTEN<ui_sounds::Cue::boot>, MI_LISTEN<ui_sounds::Cue::confirm>,
+                                 MI_LISTEN<ui_sounds::Cue::back>, MI_LISTEN<ui_sounds::Cue::error>, MI_LISTEN<ui_sounds::Cue::alert>,
+                                 MI_LISTEN<ui_sounds::Cue::print_done>, MI_LISTEN<ui_sounds::Cue::calib_done>> {
 public:
     ScreenSetSound();
+
+protected:
+    /// Le mode sonore a changé (son menu de choix vient de se fermer) : l'écran est refait, avec la phrase et le bandeau
+    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
+
+private:
+    SoundMode shown_mode;
 };
 
-class ScreenDiagnostics final : public BasicScreenMenu<MI_SAVE_DUMP, MI_LOG_TO_TXT, MI_DEVHASH_IN_QR, MI_METRICS_SETTINGS, MI_DISPLAY_BAUDRATE,
+/// Système › Diagnostic : journaux et rapports pour le support, puis les réglages et mesures de l'écran
+class ScreenDiagnostics final : public BasicScreenMenu<MI_SECTION<N_("Logs and reports")>, MI_SAVE_DUMP, MI_LOG_TO_TXT, MI_DEVHASH_IN_QR, MI_METRICS_SETTINGS,
+                                    MI_SECTION<N_("Screen")>, MI_DISPLAY_BAUDRATE,
 #if HAS_TOUCH()
                                     TOUCH_SIG_WORKAROUND,
 #endif

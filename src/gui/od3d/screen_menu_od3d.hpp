@@ -183,15 +183,16 @@ public:
 // le maillage gardé est celui de la CORE One (OD3D_MESH_MEMORY()) ; l'assistant de l'INDX n'a que sa série « Accéléromètre ».
 // Demande du 08/12 (« clarifier les calibrations ») : la calibration rapide en haut, puis les essentielles avec leur état
 // (cachées si sans objet ici), puis les calibrations avancées. Les réglages des fonctions sont rangés depuis le 08/12
-// dans les blocs de l'onglet Réglages (Impression, MMU, Chambre, Réseau, Système › Diagnostic)
+// dans les blocs de l'onglet Réglages (Impression, MMU, Chambre, Réseau, Système › Diagnostic). Titres de section
+// (MI_SECTION, 08/12 au soir), comme toutes les listes ouvertes par un bloc
 class ScreenMenuFeatures final : public BasicScreenMenu<
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
-                                     MI_CALIB_ASSISTANT,
+                                     MI_SECTION<N_("Essential")>, MI_CALIB_ASSISTANT,
                                      MI_CALIB_TEST_N<calib_registry::Test::accel_mount>, MI_CALIB_TEST_N<calib_registry::Test::phase_stepping>,
                                      MI_CALIB_TEST_N<calib_registry::Test::input_shaper>, MI_CALIB_TEST_N<calib_registry::Test::mpc>,
                                      MI_CALIB_TEST_N<calib_registry::Test::mmu_ptfe>,
 #endif
-                                     MI_ADVANCED_CALIB> {
+                                     MI_SECTION<N_("Advanced")>, MI_ADVANCED_CALIB> {
 public:
     ScreenMenuFeatures();
 };
@@ -201,16 +202,16 @@ public:
 /// l'assistant complet (seul chemin de l'accélération max utile et de la vérification de l'input shaper)
 class ScreenMenuAdvancedCalib final : public BasicScreenMenu<
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
-                                          MI_CALIB_ALL, MI_CALIB_TEST_N<calib_registry::Test::pa>, MI_CALIB_TEST_N<calib_registry::Test::max_flow>,
+                                          MI_SECTION<N_("Measures")>, MI_CALIB_ALL, MI_CALIB_TEST_N<calib_registry::Test::pa>, MI_CALIB_TEST_N<calib_registry::Test::max_flow>,
     #if HAS_ATTACHABLE_ACCELEROMETER()
                                           MI_ACCELEROMETER,
     #endif
 #endif
 #if HAS_LOADCELL() && HAS_MMU2()
                                           // Réglages du PA et de la limite de débit, à côté de leurs mesures (08/12)
-                                          MI_PA_PRINTER_WINS, MI_PA_AUTO, MI_PA_LARGE, MI_FLOW_LIMIT,
+                                          MI_SECTION<N_("Pressure advance")>, MI_PA_PRINTER_WINS, MI_PA_AUTO, MI_PA_LARGE, MI_FLOW_LIMIT,
 #endif
-                                          MI_SPEED_MAP, MI_DAMPING,
+                                          MI_SECTION<N_("Machine")>, MI_SPEED_MAP, MI_DAMPING,
 #if !HAS_INDX()
                                           MI_FAN_RESPONSE,
 #endif
@@ -221,7 +222,7 @@ class ScreenMenuAdvancedCalib final : public BasicScreenMenu<
                                           MI_SKEW_XY,
 #endif
                                           // Menus de Prusa : couper le phase stepping, revenir aux valeurs d'origine (audit X-14)
-                                          MI_INPUT_SHAPER
+                                          MI_SECTION<N_("Prusa functions")>, MI_INPUT_SHAPER
 #if HAS_PHASE_STEPPING()
                                           ,
                                           MI_PHASE_STEPPING_SCREEN

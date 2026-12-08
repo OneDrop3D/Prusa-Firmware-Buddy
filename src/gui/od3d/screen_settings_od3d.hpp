@@ -11,6 +11,7 @@
 #pragma once
 
 #include "menu_items_od3d.hpp"
+#include "screen_plate_od3d.hpp"
 
 #include <basic_screen_menu.hpp>
 #include <MItem_menus.hpp>
@@ -44,7 +45,7 @@ public:
 
 /// Réglages › Impression (08/12) : nos deux interrupteurs, puis les fonctions de Prusa dans son propre menu (il le
 /// suit à chaque version, sans fichier Prusa touché)
-class ScreenSetPrinting final : public BasicScreenMenu<MI_HEAT_SOAK_BED, MI_HEAT_SOAK_NOZZLE, MI_PRINTER_FUNCTIONS> {
+class ScreenSetPrinting final : public BasicScreenMenu<MI_PLATE_SETTINGS, MI_HEAT_SOAK_BED, MI_HEAT_SOAK_NOZZLE, MI_PRINTER_FUNCTIONS> {
 public:
     ScreenSetPrinting();
 };

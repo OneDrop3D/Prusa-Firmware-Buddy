@@ -14034,3 +14034,61 @@ msgstr "Noc gwiazd"
 #: src/gui/od3d/theme_od3d.cpp
 msgid "Forge embers"
 msgstr "Kuźnia"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Prusa (original)"
+msgstr "Prusa (oryginalna)"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Bambu smooth PEI"
+msgstr "Bambu gładki"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Bambu textured PEI"
+msgstr "Bambu teksturowany"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid ""
+"Build plate\n"
+"Prusa, Bambu 257 mm, CryoGrip"
+msgstr ""
+"Płyta\n"
+"Prusa, Bambu 257 mm, CryoGrip"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Build plate"
+msgstr "Płyta"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid ""
+"Plate on the bed\n"
+"Cold plates: lower bed when printing"
+msgstr ""
+"Płyta na stole\n"
+"Zimna: niższy stół przy druku"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid ""
+"PLA bed\n"
+"Never above the file's value"
+msgstr ""
+"Stół PLA\n"
+"Nigdy ponad wartość pliku"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid ""
+"PETG bed\n"
+"Never above the file's value"
+msgstr ""
+"Stół PETG\n"
+"Nigdy ponad wartość pliku"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Plate: %s, bed %d° instead of %d°"
+msgstr "Płyta: %s, stół %d° zamiast %d°"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Plate: %s"
+msgstr "Płyta: %s"

@@ -20,6 +20,8 @@
 #include <FreeRTOS.h>
 #include <feature/od3d/print_start_od3d.hpp>
 #include <feature/od3d/mesh_memory_od3d.hpp>
+#include <feature/od3d/plate_od3d.hpp>
+#include "screen_plate_od3d.hpp"
 #include <option/has_loadcell.h>
 #include <option/has_mmu2.h>
 #include <option/has_toolchanger.h>
@@ -1589,7 +1591,8 @@ void ScreenPreview::draw_alerts(Rect16 area) {
     // au départ) ; le fichier l'imprime sous sa température minimale mesurée (F6). Une alerte prend les deux lignes ;
     // deux alertes, une ligne chacune.
     StringViewUtf8Parameters<24> shortage_params, mismatch_params, cold_params;
-    string_view_utf8 warnings[3];
+    StringViewUtf8Parameters<32> plate_params;
+    string_view_utf8 warnings[4];
     int count = 0;
     if (shortage >= 0) {
         warnings[count++] = _("Slot %d: %d g needed, about %d g left").formatted(shortage_params, slot_of(info, shortage) + 1, int(std::lround(info.grams[shortage])), int(shortage_left));
@@ -1604,6 +1607,22 @@ void ScreenPreview::draw_alerts(Rect16 area) {
         warnings[count++] = _("Slot %d: %d° requested, measured minimum %d°").formatted(cold_params, slot_of(info, too_cold) + 1, int(info.nozzle[too_cold]), int(calib::record(slot_of(info, too_cold)).min_temperature));
     }
 #endif
+    // OneDrop3D (08/12) : plateau posé autre que celui de Prusa, et le lit qu'il impose à un plateau froid (en dernier)
+    if (const plate::Id pid = plate::current(); pid != plate::Id::prusa) {
+        std::array<plate::Material, print_info::max_tools> used {};
+        size_t n = 0;
+        for (uint8_t t = 0; t < print_info::max_tools; ++t) {
+            if (info.is_used(t)) {
+                used[n++] = plate::material_of(info.types[t].data());
+            }
+        }
+        const int16_t bed = info.bed();
+        const int16_t target = plate::bed_target(bed, pid, std::span(used.data(), n), plate::temps());
+        std::array<char, 24> name;
+        plate_name(pid).copyToRAM(name.data(), name.size());
+        warnings[count++] = target != bed ? _("Plate: %s, bed %d° instead of %d°").formatted(plate_params, name.data(), int(target), int(bed))
+                                          : _("Plate: %s").formatted(plate_params, name.data());
+    }
     count = std::min(count, 2); // deux lignes au plus : les alertes de filament d'abord
     // Le bandeau entier d'une passe : le fond seul, une alerte sur deux lignes, ou deux d'une ligne
     if (count == 0) {

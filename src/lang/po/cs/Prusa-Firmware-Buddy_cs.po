@@ -13917,3 +13917,61 @@ msgstr "Hvězdná noc"
 #: src/gui/od3d/theme_od3d.cpp
 msgid "Forge embers"
 msgstr "Výheň"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Prusa (original)"
+msgstr "Prusa (původní)"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Bambu smooth PEI"
+msgstr "Bambu hladký"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Bambu textured PEI"
+msgstr "Bambu texturovaný"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid ""
+"Build plate\n"
+"Prusa, Bambu 257 mm, CryoGrip"
+msgstr ""
+"Deska\n"
+"Prusa, Bambu 257 mm, CryoGrip"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Build plate"
+msgstr "Deska"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid ""
+"Plate on the bed\n"
+"Cold plates: lower bed when printing"
+msgstr ""
+"Deska na loži\n"
+"Studená: nižší teplota lože"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid ""
+"PLA bed\n"
+"Never above the file's value"
+msgstr ""
+"Lože PLA\n"
+"Nikdy nad hodnotu souboru"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid ""
+"PETG bed\n"
+"Never above the file's value"
+msgstr ""
+"Lože PETG\n"
+"Nikdy nad hodnotu souboru"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Plate: %s, bed %d° instead of %d°"
+msgstr "Deska: %s, lože %d° místo %d°"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Plate: %s"
+msgstr "Deska: %s"

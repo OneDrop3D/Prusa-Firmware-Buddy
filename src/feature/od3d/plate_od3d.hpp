@@ -1,0 +1,113 @@
+/// @file
+/// OneDrop3D (08/12, « une fonction pour mettre le plateau des Bambu Lab (le 256 par 256), notamment le CryoGrip, comme
+/// cela l'imprimante le sait ») : plateau posé sur le lit. Les plateaux Bambu (257 × 257 mm) tiennent dans la CORE One,
+/// sans encoches de centrage ; la zone d'impression reste celle de la machine. La cellule de charge palpe le vrai plateau :
+/// aucun décalage Z. Seuls les plateaux froids (CryoGrip Pro de BIQU) changent quelque chose : pendant une impression, la
+/// température du lit demandée par le G-code (M140/M190, préchauffe de l'aperçu) devient celle du plateau pour la matière
+/// du fichier, jamais plus haute que celle du fichier. Une température mise à la main n'est jamais touchée.
+/// Pur (testé dans tests/unit/feature/od3d) ; le réglage et la lecture du fichier sont dans plate_od3d.cpp.
+#pragma once
+
+#include <algorithm>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string_view>
+
+namespace od3d::plate {
+
+/// Réglage « Plateau » (od3d_store « OD3D Plate ») : ne jamais renuméroter, ajouter avant count
+enum class Id : uint8_t {
+    prusa, ///< d'origine (par défaut) : rien ne change
+    bambu_smooth, ///< Bambu PEI lisse : comme le PEI de Prusa, l'imprimante le note seulement
+    bambu_textured, ///< Bambu PEI texturé : idem
+    cryogrip_glacier, ///< CryoGrip Pro Glacier (lisse, froid) : BIQU, PLA 45–55 °C, PETG 60–75 °C
+    cryogrip_frostbite, ///< CryoGrip Pro Frostbite (gros grain, froid) : BIQU, PLA ~30–50 °C, PETG ~50–70 °C
+    count,
+};
+
+/// Matières qui ont une température propre sur un plateau froid ; les autres gardent celle du fichier
+enum class Material : uint8_t {
+    pla,
+    petg,
+    other,
+};
+
+/// Températures du lit des plateaux froids [°C], modifiables (od3d_store « OD3D Plate Temps »)
+struct Temps {
+    uint8_t glacier_pla = 50;
+    uint8_t glacier_petg = 65;
+    uint8_t frostbite_pla = 40;
+    uint8_t frostbite_petg = 60;
+
+    constexpr bool operator==(const Temps &) const = default;
+};
+
+/// Bornes du réglage : au-dessus de 80 °C, ce n'est plus un plateau froid
+inline constexpr uint8_t temp_min = 20;
+inline constexpr uint8_t temp_max = 80;
+
+constexpr Id id_of(uint8_t raw) {
+    return raw < uint8_t(Id::count) ? Id(raw) : Id::prusa;
+}
+
+constexpr bool cold(Id id) {
+    return id == Id::cryogrip_glacier || id == Id::cryogrip_frostbite;
+}
+
+/// Matière du fichier (filament_type du trancheur), sans tenir compte de la casse ; « PETG-CF », « PLA+ »… : other
+constexpr Material material_of(std::string_view name) {
+    const auto same = [](std::string_view a, std::string_view b) {
+        return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) {
+            const auto low = [](char c) { return (c >= 'A' && c <= 'Z') ? char(c - 'A' + 'a') : c; };
+            return low(x) == low(y);
+        });
+    };
+    return same(name, "PLA") ? Material::pla : same(name, "PETG") ? Material::petg : Material::other;
+}
+
+/// Température du plateau pour une matière ; rien : celle du fichier
+constexpr std::optional<int16_t> plate_temp(Id id, Material m, const Temps &t) {
+    if (m == Material::other) {
+        return std::nullopt;
+    }
+    switch (id) {
+    case Id::cryogrip_glacier:
+        return m == Material::pla ? t.glacier_pla : t.glacier_petg;
+    case Id::cryogrip_frostbite:
+        return m == Material::pla ? t.frostbite_pla : t.frostbite_petg;
+    default:
+        return std::nullopt;
+    }
+}
+
+/// Température du lit pour une consigne du fichier pendant une impression. Matières du fichier : une seule autre que
+/// PLA/PETG, ou aucune connue (impression par le port série), et c'est celle du fichier ; sinon la plus haute du
+/// plateau pour ces matières (PLA + PETG : celle du PETG). Jamais plus haute que celle du fichier (M140 S0 reste 0).
+constexpr int16_t bed_target(int16_t file_temp, Id id, std::span<const Material> used, const Temps &t) {
+    if (!cold(id) || used.empty() || file_temp <= 0) {
+        return file_temp;
+    }
+    int16_t plate = 0;
+    for (const Material m : used) {
+        const auto pt = plate_temp(id, m, t);
+        if (!pt) {
+            return file_temp;
+        }
+        plate = std::max(plate, *pt);
+    }
+    return std::min(file_temp, plate);
+}
+
+// ---- Firmware (plate_od3d.cpp) ----
+
+Id current();
+void set_current(Id id); ///< oublie aussi le maillage gardé (F44) : il a été palpé sur l'autre plateau
+Temps temps();
+void set_temps(const Temps &t);
+
+/// Consigne du lit d'un G-code de l'impression (M140/M190, préchauffe de l'aperçu) : celle du plateau froid pour les
+/// matières du fichier (GCodeInfo), sinon celle du fichier. À n'appeler que pour une impression.
+int16_t for_print(int16_t file_temp);
+
+} // namespace od3d::plate

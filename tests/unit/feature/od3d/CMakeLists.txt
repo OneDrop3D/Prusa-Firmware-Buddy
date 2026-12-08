@@ -251,6 +251,10 @@ add_executable(heat_soak_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/heat_soak_test.c
 target_include_directories(heat_soak_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(heat_soak_od3d_tests)
 
+add_executable(plate_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/plate_test.cpp)
+target_include_directories(plate_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+add_catch_test(plate_od3d_tests)
+
 add_executable(
   theme_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/theme_od3d_test.cpp ${CMAKE_SOURCE_DIR}/src/gui/od3d/theme_od3d.cpp
                    ${CMAKE_SOURCE_DIR}/src/guiapi/src/Rect16.cpp

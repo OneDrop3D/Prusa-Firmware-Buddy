@@ -3,6 +3,7 @@
  */
 
 #include "marlin_print_preview.hpp"
+#include <feature/od3d/plate_od3d.hpp>
 #include <M73_PE.h>
 #include "client_fsm_types.hpp"
 #include "client_response.hpp"
@@ -858,7 +859,8 @@ PrintPreview::Result PrintPreview::Loop() {
                     PrintArea::set_bounding_rect(GCodeInfo::getInstance().get_bed_preheat_area().value());
                 }
 
-                marlin_server::set_target_bed(GCodeInfo::getInstance().get_bed_preheat_temp().value());
+                // OneDrop3D (08/12) : la consigne du plateau froid posé, comme le M140 du fichier (sinon il refroidirait au départ)
+                marlin_server::set_target_bed(od3d::plate::for_print(GCodeInfo::getInstance().get_bed_preheat_temp().value()));
             }
             break;
 #endif

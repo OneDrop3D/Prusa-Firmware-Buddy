@@ -34,10 +34,18 @@
 #endif
 
 #include "../../Marlin.h" // for wait_for_heatup and idle()
+#include <marlin_server.hpp>
+#include <feature/od3d/plate_od3d.hpp> // OneDrop3D (08/12) : plateau froid posé
 
 /** \addtogroup G-Codes
  * @{
  */
+
+/// OneDrop3D (08/12) : pendant une impression, la consigne du fichier devient celle du plateau froid posé (jamais plus
+/// haute) ; hors impression (console, PrusaLink), rien ne change
+static int16_t bed_target_od3d(int16_t requested) {
+  return marlin_server::is_printing() ? od3d::plate::for_print(requested) : requested;
+}
 
 /**
  *### M140: Set bed temperature <a href="https://reprap.org/wiki/G-code#M140:_Set_Bed_Temperature_.28Fast.29">M140: Set Bed Temperature (Fast)</a>
@@ -52,7 +60,7 @@
  */
 void GcodeSuite::M140() {
   if (DEBUGGING(DRYRUN)) return;
-  if (parser.seenval('S')) thermalManager.setTargetBed(static_cast<int16_t>(parser.value_celsius()));
+  if (parser.seenval('S')) thermalManager.setTargetBed(bed_target_od3d(static_cast<int16_t>(parser.value_celsius())));
 }
 
 /**
@@ -72,7 +80,7 @@ void GcodeSuite::M190() {
 
   const bool no_wait_for_cooling = parser.seenval('S');
   if (no_wait_for_cooling || parser.seenval('R')) {
-    thermalManager.setTargetBed(static_cast<int16_t>(parser.value_celsius()));
+    thermalManager.setTargetBed(bed_target_od3d(static_cast<int16_t>(parser.value_celsius())));
     #if ENABLED(PRINTJOB_TIMER_AUTOSTART)
       if (parser.value_celsius() > BED_MINTEMP)
         print_job_timer.start();

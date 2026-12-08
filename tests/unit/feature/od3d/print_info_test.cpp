@@ -72,6 +72,20 @@ TEST_CASE("Avant l'impression : 5 lignes, puis deux colonnes de 4 (IF-02)") {
     CHECK(row_place(7, 8) == RowPlace { 1, 3 }); // la 8e tête : en bas à droite, 4 lignes au plus
 }
 
+TEST_CASE("Avant l'impression : une alerte en entier ou pas du tout") {
+    // Bandeau de 5 lignes : manque de filament (2), autre matière (3), plateau (3)
+    const uint8_t shortage_mismatch_plate[] = { 2, 3, 3 };
+    CHECK(fit_alerts(shortage_mismatch_plate, 5) == 0b011);
+    // La 2e ne tient plus, la 3e (plus courte) si
+    const uint8_t long_long_short[] = { 3, 3, 2 };
+    CHECK(fit_alerts(long_long_short, 5) == 0b101);
+    const uint8_t plate_only[] = { 3 };
+    CHECK(fit_alerts(plate_only, 5) == 0b1);
+    CHECK(fit_alerts({}, 5) == 0);
+    const uint8_t too_long[] = { 6, 1 };
+    CHECK(fit_alerts(too_long, 5) == 0b10);
+}
+
 TEST_CASE("métadonnées : température de buse par outil (F6)") {
     FileInfo info;
     CHECK(info.nozzle[0] == 0); // absente : pas d'alerte

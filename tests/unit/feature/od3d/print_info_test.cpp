@@ -72,6 +72,18 @@ TEST_CASE("Avant l'impression : 5 lignes, puis deux colonnes de 4 (IF-02)") {
     CHECK(row_place(7, 8) == RowPlace { 1, 3 }); // la 8e tête : en bas à droite, 4 lignes au plus
 }
 
+TEST_CASE("Avant l'impression : les alertes commencent sous la dernière ligne de la liste") {
+    CHECK(list_rows(0) == 0);
+    CHECK(list_rows(5) == 5);
+    for (uint8_t used = 1; used <= 8; ++used) {
+        uint8_t last = 0;
+        for (uint8_t k = 0; k < used; ++k) {
+            last = std::max(last, row_place(k, used).row);
+        }
+        CHECK(list_rows(used) == last + 1);
+    }
+}
+
 TEST_CASE("Avant l'impression : une alerte en entier ou pas du tout") {
     // Bandeau de 5 lignes : manque de filament (2), autre matière (3), plateau (3)
     const uint8_t shortage_mismatch_plate[] = { 2, 3, 3 };

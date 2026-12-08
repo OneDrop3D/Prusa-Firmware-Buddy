@@ -16,6 +16,8 @@ if(NOT HAS_CONFIG_STORE_WO_BACKEND)
     "${CMAKE_SOURCE_DIR}/utils/persistent_stores/journal_hashes_generator.py"
     INPUT_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/store_instances/config_store/store_definition.hpp"
+    # OneDrop3D : éléments nés dans le fichier de réglages (od3d_store)
+    "${CMAKE_SOURCE_DIR}/src/feature/od3d/store_od3d_names.hpp"
     )
 
   add_dependencies(firmware generate_journal_hashes_firmware)

@@ -254,6 +254,7 @@ ScreenMpcCalibration
 ScreenNozzleExpansion
 ScreenPrusaLinkQRCode
 ScreenSpeedMap
+ScreenThemeCategories
 ScreenToolheadDetail
 TOUCH_SIG_WORKAROUND
 WithConstructorArgs<MI_IP4_ADDR, NETDEV_ESP_ID>

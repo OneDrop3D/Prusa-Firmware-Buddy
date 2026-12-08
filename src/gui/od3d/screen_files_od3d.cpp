@@ -23,7 +23,7 @@
 #include <feature/od3d/plate_od3d.hpp>
 #include <feature/od3d/heat_soak_od3d.hpp>
 #include <feature/od3d/speed_mode_od3d.hpp>
-#include <config_store/store_instance.hpp>
+#include <feature/od3d/store_od3d.hpp>
 #include "screen_plate_od3d.hpp"
 #include <option/has_loadcell.h>
 #include <option/has_mmu2.h>

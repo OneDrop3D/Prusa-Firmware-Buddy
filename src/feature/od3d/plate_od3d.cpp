@@ -3,7 +3,7 @@
 #include "mesh_memory_od3d.hpp"
 
 #include <array>
-#include <config_store/store_instance.hpp>
+#include <feature/od3d/store_od3d.hpp>
 #include <gcode_info.hpp>
 #include <tool_index.hpp>
 

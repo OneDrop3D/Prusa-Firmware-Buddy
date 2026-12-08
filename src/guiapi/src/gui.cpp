@@ -236,6 +236,7 @@ void gui_bare_loop() {
 
 void gui_loop(void) {
     ++guiloop_nesting;
+    od3d::perf::loop_tick(); // OneDrop3D (onglet Imprimer, 08/12) : la plus longue attente entre deux tours, dans OD3D_UI.CSV
     lcd::communication_check();
     gui_handle_jogwheel();
 

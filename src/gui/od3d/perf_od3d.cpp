@@ -41,6 +41,8 @@ namespace {
     Cause input_cause = Cause::none;
     uint32_t input_us = 0;
     uint32_t input_count = 0;
+    uint32_t last_tick_us = 0; ///< tour précédent de gui_loop (0 : pas encore)
+    uint32_t longest_gap_us = 0;
 
     uint16_t sat16(uint32_t v) {
         return uint16_t(std::min<uint32_t>(v, UINT16_MAX));
@@ -54,6 +56,20 @@ namespace {
 
 uint32_t inputs() {
     return input_count;
+}
+
+void loop_tick() {
+    const uint32_t now = ticks_us();
+    if (last_tick_us) {
+        longest_gap_us = std::max(longest_gap_us, now - last_tick_us);
+    }
+    last_tick_us = now;
+}
+
+uint32_t take_longest_gap_us() {
+    const uint32_t gap = longest_gap_us;
+    longest_gap_us = 0;
+    return gap;
 }
 
 void input(Cause cause) {
@@ -187,10 +203,11 @@ bool dump(const char *path) {
               static_cast<unsigned long>(heap_bytes_remaining()), static_cast<unsigned long>(heap_total_size()))
         > 0;
     // Onglet Imprimer (AUDIT_PERF_IMPRIMER.md) : lignes « u » et « h », colonnes réutilisées
-    ok &= force_probe::csv_printf(f, "# u: screen=step (1 folder 2 card 3 page 4 preview 5 preview image)+256*split reads, "
-                                     "draw_us=work, input_ms=longest slice, draws=slices, bytes=read, windows=USB reads, "
-                                     "dma_wait_us=USB wait; h: bytes=free heap before, dma_wait_us=after, windows=1 folder "
-                                     "2 infos 4 thumbs, draws=thumbs KB\n")
+    ok &= force_probe::csv_printf(f, "# u: screen=step (1 folder 2 card 3 page 4 preview 5 preview image 6 stored 7 store write "
+                                     "8 read ahead 9 tab shown 10 stall)+256*split reads, draw_us=work, input_ms=longest slice, "
+                                     "draws=slices, bytes=read, windows=USB reads, dma_wait_us=USB wait; steps 3 and 10: "
+                                     "input_ms=longest wait between two UI loops; h: bytes=free heap before, dma_wait_us=after, "
+                                     "windows=1 folder 2 infos 4 thumbs, draws=thumbs KB\n")
         > 0;
     // Thème (08/12 au soir) : lectures et octets de son illustration, whole=1 pour un écran entier (changement de page).
     // Un fichier commencé avant n'a pas ces trois colonnes dans son en-tête : l'effacer pour repartir d'un en-tête juste

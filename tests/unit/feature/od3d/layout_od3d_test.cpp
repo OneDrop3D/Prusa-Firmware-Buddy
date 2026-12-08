@@ -138,6 +138,46 @@ TEST_CASE("od3d grid: reading the folder again, counted along the list") {
     CHECK(reads(60, 24) == 4); // une toutes les 10 rangées environ
 }
 
+TEST_CASE("od3d grid: loading order, flash first, then the USB drive, then the background") {
+    using grid::Work;
+    const auto work = [](grid::LoopState s) { return grid::next_work(s); };
+    // Juste après un cran : les noms sont à l'écran, les images gardées en flash externe arrivent tout de suite
+    CHECK(work({ .idle_ms = 0, .to_check = true, .to_read = true }) == Work::stored);
+    // Toutes regardées en flash : la clé seulement après un court calme
+    CHECK(work({ .idle_ms = 0, .to_read = true }) == Work::none);
+    CHECK(work({ .idle_ms = grid::input_pause_ms - 1, .to_read = true }) == Work::none);
+    CHECK(work({ .idle_ms = grid::input_pause_ms, .to_read = true }) == Work::usb);
+    // Page complète : le travail de fond seulement après un vrai repos
+    CHECK(work({ .idle_ms = grid::input_pause_ms }) == Work::none);
+    CHECK(work({ .idle_ms = grid::rest_ms - 1 }) == Work::none);
+    CHECK(work({ .idle_ms = grid::rest_ms }) == Work::ahead);
+    CHECK(grid::input_pause_ms < grid::rest_ms);
+}
+
+TEST_CASE("od3d grid: a gesture interrupts loading, a flash write is never waited for") {
+    using grid::Work;
+    const auto work = [](grid::LoopState s) { return grid::next_work(s); };
+    // Doigt posé, glissement ou lancer : rien n'est lu, quoi qu'il reste à faire
+    CHECK(work({ .finger = true, .idle_ms = 5000, .to_check = true }) == Work::none);
+    CHECK(work({ .finger = true, .idle_ms = 5000, .to_read = true }) == Work::none);
+    CHECK(work({ .finger = true, .idle_ms = 5000 }) == Work::none);
+    // Une molette pendant la lecture d'une carte (fichier ouvert) : la lecture attend, la molette est servie
+    CHECK(work({ .idle_ms = 10, .to_read = true }) == Work::none);
+    // Pendant une écriture en flash externe (tâche de fond), l'interface ne lit pas la flash : elle attendrait
+    CHECK(work({ .idle_ms = 5000, .background = true, .to_check = true }) == Work::none);
+    CHECK(work({ .idle_ms = 5000, .background = true }) == Work::none); // une écriture à la fois
+    // ... mais la clé, si : une carte déjà regardée en flash se lit
+    CHECK(work({ .idle_ms = 5000, .background = true, .to_read = true }) == Work::usb);
+}
+
+TEST_CASE("od3d grid: the focused card first, then in grid order") {
+    CHECK(grid::next_card(0b0000, 0) == -1);
+    CHECK(grid::next_card(0b1010, 3) == 3);
+    CHECK(grid::next_card(0b1010, 0) == 1); // la carte ciblée est complète : la première qui attend
+    CHECK(grid::next_card(0b1010, -1) == 1); // focus hors des cartes (en-tête, onglets)
+    CHECK(grid::next_card(0b1000, 2) == 3);
+}
+
 TEST_CASE("od3d layout: card content stays off the rounded corners") {
     // in_body suit exactement les coins de display::draw_rounded_rect (corner_beyond_quarters : 0 = couleur pleine)
     for (const int r : { 2, 8, 12, 14 }) {

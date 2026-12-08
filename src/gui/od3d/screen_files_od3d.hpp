@@ -112,8 +112,9 @@ private:
     bool body_shown = false; ///< corps peint (pas le fond d'une place vide) : sa marge et ses coins restent à l'écran
 };
 
-/// Haut d'une carte : la case de la vignette et son icône ; l'image y est dessinée par bandes par ScreenFiles, quand
-/// la molette et le doigt sont au repos, ou tout de suite si elle est dans le cache des vignettes
+/// Haut d'une carte : la case de la vignette et son icône. L'image y est dessinée tout de suite si elle est en RAM ;
+/// sinon ScreenFiles la pose ensuite, une carte par tour de boucle : depuis la flash externe, puis par bandes depuis la
+/// clé quand la molette et le doigt sont au repos
 class FileThumb : public window_t {
 public:
     /// index : celui de la carte, construite après la vignette (son anneau passe sur les coins de la case)
@@ -123,6 +124,10 @@ public:
     bool missing() const { return tile.kind == FileTile::Kind::file && !image_drawn; }
     void set_drawn() { image_drawn = true; }
 
+    /// La flash externe a été regardée depuis que la case est peinte : ce qui manque encore se lit sur la clé
+    bool checked() const { return store_checked; }
+    void set_checked() { store_checked = true; }
+
 protected:
     void unconditionalDraw() override;
 
@@ -131,6 +136,7 @@ private:
     const FileTile &tile;
     bool image_drawn = false;
     bool box_shown = false; ///< case peinte (pas le fond d'une place vide) : seule la place de l'image change ensuite
+    bool store_checked = false;
 };
 
 /// Indicateur de position de la grille (piste de 4 px et curseur clair, comme les listes), dans la marge droite
@@ -169,16 +175,10 @@ public:
     /// La case d'une vignette vient d'être repeinte : sa lecture en cours est abandonnée (elle reprendra)
     void thumb_cleared(const FileTile &tile);
 
-    /// Vignette d'une carte déjà décodée : en RAM (QoiCache), sinon en flash externe (thumb_store), ou connue sans image
-    enum class Cached : uint8_t {
-        none, ///< à lire sur la clé
-        image, ///< case et image dessinées
-        no_image, ///< le G-code n'a pas de vignette : rien dessiné, l'icône reste
-    };
-
-    /// Dessine la case et la vignette déjà décodée de la carte, d'une passe ; inner : la case est déjà à l'écran, l'image
-    /// seule
-    Cached draw_cached(const FileTile &tile, Rect16 box, bool inner) const;
+    /// Dessine la case et la vignette de la carte si elle est en RAM (QoiCache), d'une passe ; inner : la case est déjà à
+    /// l'écran, l'image seule. false si elle n'y est pas : la flash externe et la clé sont lues ensuite (load_next), jamais
+    /// pendant le dessin
+    bool draw_cached(const FileTile &tile, Rect16 box, bool inner) const;
 
     /// Clé de l'entrée index_in_view (chemin path) dans la flash externe (thumb_store)
     uint32_t store_key(uint8_t index_in_view, const char *path) const;
@@ -209,20 +209,22 @@ private:
     void follow_finger(); ///< LOOP : la grille suit le doigt posé sur elle
     void end_drag(); ///< doigt levé après un glissement : inertie
 
-    /// Une tranche de lecture par LOOP, si la molette et le doigt sont au repos : ouverture d'un fichier, ses métadonnées,
-    /// la recherche de sa vignette, puis une bande de l'image ; le LOOP suivant est avancé tant qu'il reste à lire
+    /// Une seule chose par LOOP, la plus urgente (grid::next_work) : une carte de la page depuis la flash externe, puis une
+    /// tranche de lecture de la clé (ouverture d'un fichier, ses métadonnées, la recherche de sa vignette, une bande de
+    /// l'image) quand la molette et le doigt sont au repos, puis, page complète, un travail de fond. Le LOOP suivant est
+    /// avancé tant qu'il reste à faire pour la page.
     void load_next();
+    void stored_slice(FileTile &tile); ///< métadonnées et image de la carte depuis la flash externe, si elle y est
+    void usb_slice(uint8_t to_read, int focus);
     void open_slice(FileTile &tile);
     void meta_slice();
     void find_slice();
-    void stop_load(); ///< arrête aussi la lecture d'avance
+    void stop_load(); ///< arrête aussi la lecture d'avance (pas une écriture en cours, sur la tâche de fond)
 
-    /// Lecture d'avance (page complète, au repos) : les vignettes des autres entrées de la fenêtre du dossier, lues sans
-    /// les dessiner et gardées en flash externe, pour que la rangée suivante s'affiche aussitôt. Une tranche par LOOP ;
-    /// false s'il n'y a rien à lire d'avance.
+    /// Lecture d'avance (page complète, après une seconde de repos) : les vignettes des autres entrées de la fenêtre du
+    /// dossier, lues sur la clé sans les dessiner, une tranche par LOOP, puis gardées en flash externe par la tâche de
+    /// fond de Prusa, pour que la rangée suivante s'affiche aussitôt. false s'il n'y a rien à faire.
     bool prefetch_next();
-    /// Garde en flash externe la vignette qui vient d'être lue (path, entrée index_in_view), si le cache en RAM l'a gardée
-    void store_thumb(uint8_t index_in_view, const char *path, const print_info::FileInfo &info);
 
     /// Au repos : le dossier relu si le réseau y a envoyé ou effacé un fichier (true), sinon les blocs du tas qui manquent
     /// pris s'il y a la place (une grille ouverte pendant un envoi n'en avait pas)
@@ -230,7 +232,8 @@ private:
 
     /// Tranche suivante de la carte en cours de lecture
     enum class Stage : uint8_t {
-        meta, ///< métadonnées (durée, grammes)
+        meta, ///< début des métadonnées (durée, grammes)
+        meta_lines, ///< suite des métadonnées : un .gcode texte en a jusqu'à ~250 Ko (P-14), lues par tranches
         find, ///< recherche de la vignette 313 × 173
         bands, ///< bandes de l'image
     };

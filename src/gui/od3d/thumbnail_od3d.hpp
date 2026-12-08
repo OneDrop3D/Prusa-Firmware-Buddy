@@ -109,6 +109,9 @@ public:
     public:
         WritableBytes read(WritableBytes buffer) override;
 
+        /// Octets du flux entier, en-tête compris (copie pour l'écrire en flash externe hors de l'interface)
+        size_t size() const { return header.size() + len; }
+
     private:
         friend class QoiCache;
         Reader(const QoiCache &cache, size_t entry);

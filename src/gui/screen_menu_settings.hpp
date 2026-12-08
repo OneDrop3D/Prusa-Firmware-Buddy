@@ -30,41 +30,6 @@
     #include <screen/openprinttag/screen_opt_settings.hpp>
 #endif
 
-#include <option/has_nozzle_thermal_compensation.h>
-#include <option/has_od3d_ui.h>
-#if HAS_OD3D_UI()
-    #include <gui/od3d/screen_menu_od3d.hpp>
-    #include <gui/od3d/screen_sleep_od3d.hpp>
-    #include <gui/od3d/screen_filament_presets_od3d.hpp>
-    #include <gui/od3d/menu_items_od3d.hpp>
-#endif
-
-#if HAS_OD3D_UI()
-// OneDrop3D (interface G, retour du 22/11 « clarifier les menus de Prusa ») : 13 lignes au lieu de 23, chacune avec une
-// ligne d'explication ; les interrupteurs de Prusa sont rangés dans « Impression », « Filament et MMU » et « Chambre »
-// (gui/od3d/screen_settings_od3d.hpp), rien n'est retiré. L'ordre de Prusa reste ci-dessous pour les autres imprimantes.
-using ScreenMenuSettingsBase = BasicScreenMenu<
-    od3d::MI_FEATURES,
-    od3d::MI_PRINTER_INFO, // « Infos de l'imprimante » en deuxième, comme la maquette G
-    od3d::MI_FILAMENT_PRESETS, // UI-13 : températures des préréglages de Prusa
-    od3d::MI_SET_PRINTING,
-#if HAS_WASTEBIN_COUNTER() // INDX : le nettoyeur de buse, à sa place dans les réglages de Prusa
-    MI_WASTEBIN,
-#endif
-    od3d::MI_SET_FILAMENT,
-    MI_TOOLHEAD_SETTINGS,
-    od3d::MI_SET_CHAMBER,
-    MI_HARDWARE,
-    MI_USER_INTERFACE,
-    od3d::MI_SLEEP, // F39 : mode veille (gagne sur l'atténuation des lumières et de l'écran de Prusa, dans Chambre › Lumières)
-    MI_NETWORK,
-    MI_LANG_AND_TIME,
-#if DEVELOPMENT_ITEMS()
-    MI_DEVELOPMENT,
-#endif
-    // MI_SYSTEM needs to be last to ensure we can safely hit factory reset even in presence of unknown languages
-    MI_SYSTEM>;
-#else
 using ScreenMenuSettingsBase = BasicScreenMenu<
     MI_USER_INTERFACE,
     MI_TOOLHEAD_SETTINGS,
@@ -103,7 +68,6 @@ using ScreenMenuSettingsBase = BasicScreenMenu<
 #endif
     // MI_SYSTEM needs to be last to ensure we can safely hit factory reset even in presence of unknown languages
     MI_SYSTEM>;
-#endif
 
 class ScreenMenuSettings final : public ScreenMenuSettingsBase {
     gui::knob::screen_action_cb old_action;

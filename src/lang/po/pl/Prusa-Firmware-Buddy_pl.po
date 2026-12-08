@@ -9979,10 +9979,6 @@ msgid "tighten"
 msgstr "dokręć"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
-msgid "Printer calibration"
-msgstr "Kalibracja"
-
-#: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Spool Join"
 msgstr "Spool Join"
 
@@ -10093,10 +10089,6 @@ msgstr "zost. %s"
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Now: slot %d"
 msgstr "Teraz: slot %d"
-
-#: src/gui/od3d/screen_menu_od3d.hpp
-msgid "Printer info"
-msgstr "Info o drukarce"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
@@ -12084,34 +12076,6 @@ msgstr "Wartości Prusa"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid ""
-"Printing\n"
-"Heat soak, safety checks, G-code"
-msgstr ""
-"Drukowanie\n"
-"Pochłanianie, zabezpieczenia, G-code"
-
-#: src/gui/od3d/screen_settings_od3d.cpp
-msgid ""
-"Filament and MMU\n"
-"Sensors, MMU, cutter, OpenPrintTag"
-msgstr ""
-"Filament i MMU\n"
-"Czujniki, MMU, obcinak, OpenPrintTag"
-
-#: src/gui/od3d/screen_settings_od3d.cpp
-msgid "Filament and MMU"
-msgstr "Filament i MMU"
-
-#: src/gui/od3d/screen_settings_od3d.cpp
-msgid ""
-"Chamber\n"
-"Filtration, lights, camera"
-msgstr ""
-"Komora\n"
-"Filtracja, światła, kamera"
-
-#: src/gui/od3d/screen_settings_od3d.cpp
-msgid ""
 "Diagnostics\n"
 "Logs, crash dump, metrics (support)"
 msgstr ""
@@ -12121,62 +12085,6 @@ msgstr ""
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid "Diagnostics"
 msgstr "Diagnostyka"
-
-#: src/gui/screen_menu_settings.cpp
-msgid ""
-"Printer info\n"
-"Version, statistics, sensors"
-msgstr ""
-"Info o drukarce\n"
-"Wersja, statystyki, czujniki"
-
-#: src/gui/screen_menu_settings.cpp
-msgid ""
-"Printhead\n"
-"Nozzle diameter and type, sock"
-msgstr ""
-"Głowica\n"
-"Średnica i typ dyszy, skarpetka"
-
-#: src/gui/screen_menu_settings.cpp
-msgid ""
-"Hardware\n"
-"Door, belts, input shaper, MMU tube"
-msgstr ""
-"Sprzęt\n"
-"Drzwi, paski, input shaper, rurka MMU"
-
-#: src/gui/screen_menu_settings.cpp
-msgid ""
-"Network\n"
-"Wi-Fi, PrusaLink, Prusa Connect"
-msgstr ""
-"Sieć\n"
-"Wi-Fi, PrusaLink, Prusa Connect"
-
-#: src/gui/screen_menu_settings.cpp
-msgid ""
-"Language and time\n"
-"Language, time zone, clock"
-msgstr ""
-"Język i czas\n"
-"Język, strefa czasowa, zegar"
-
-#: src/gui/screen_menu_settings.cpp
-msgid ""
-"System\n"
-"Factory reset, settings file, diagnostics"
-msgstr ""
-"System\n"
-"Reset fabryczny, plik ustawień, diagnostyka"
-
-#: src/gui/od3d/screen_menu_od3d.cpp
-msgid ""
-"Printer calibration\n"
-"Assistant, PA, MPC, chamber climate"
-msgstr ""
-"Kalibracja drukarki\n"
-"Asystent, PA, MPC, klimat komory"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid ""
@@ -13595,14 +13503,6 @@ msgstr "Bazowanie, czekaj..."
 msgid "Start homes the printer first."
 msgstr "Start najpierw bazuje drukarkę."
 
-#: src/gui/od3d/screen_settings_od3d.cpp
-msgid ""
-"Filament\n"
-"Filament sensors"
-msgstr ""
-"Filament\n"
-"Czujniki filamentu"
-
 #: src/gui/od3d/screen_belts_od3d.cpp src/gui/od3d/screen_mpc_od3d.cpp
 #: src/gui/od3d/screen_music_od3d.cpp src/gui/od3d/screen_pa_od3d.cpp
 msgid "Not enough memory, try again later."
@@ -13817,14 +13717,6 @@ msgstr "Ładowanie narzędzia %d"
 msgid "Unloading head %d"
 msgstr "Rozładowanie narzędzia %d"
 
-#: src/gui/screen_menu_settings.cpp
-msgid ""
-"Hardware\n"
-"Door, belts, input shaper"
-msgstr ""
-"Sprzęt\n"
-"Drzwi, paski, input shaper"
-
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
 "Calibrate the docks and the tool offsets first: Control > Calibrations & "
@@ -13987,22 +13879,6 @@ msgstr ""
 msgid "Advanced calib."
 msgstr "Kalib. zaawans."
 
-#: src/gui/od3d/screen_menu_od3d.cpp
-msgid ""
-"Printer calibration\n"
-"Assistant, chamber climate"
-msgstr ""
-"Kalibracja drukarki\n"
-"Asystent, klimat komory"
-
-#: src/gui/screen_menu_settings.cpp
-msgid ""
-"Interface\n"
-"Theme, sounds, file order, touch"
-msgstr ""
-"Interfejs\n"
-"Motyw, dźwięki, pliki, dotyk"
-
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid "Theme"
 msgstr "Motyw"
@@ -14034,3 +13910,35 @@ msgstr "Noc gwiazd"
 #: src/gui/od3d/theme_od3d.cpp
 msgid "Forge embers"
 msgstr "Kuźnia"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Display"
+msgstr "Ekran"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Sound"
+msgstr "Audio"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Functions"
+msgstr "Funkcje"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Head, nozzle"
+msgstr "Głowica"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Air, lights"
+msgstr "Filtr, LED"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Up to date"
+msgstr "Aktualne"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Offline"
+msgstr "Offline"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Tuning"
+msgstr "Strojenie"

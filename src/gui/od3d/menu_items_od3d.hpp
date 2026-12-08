@@ -64,24 +64,11 @@ public:
     void click(IWindowMenu &) override;
 };
 
-/// Réglages › « Impression » : sécurités et réactions pendant l'impression (éléments de Prusa regroupés)
-class MI_SET_PRINTING final : public IWindowMenuItem {
+/// Réglages › Réseau (bloc, 08/12) : association de PrintForge, un code à 6 chiffres valable tant que le message est
+/// ouvert (5 minutes au plus) ; défini dans screen_menu_od3d.cpp
+class MI_PAIR_PRINTFORGE final : public IWindowMenuItem {
 public:
-    MI_SET_PRINTING();
-    void click(IWindowMenu &) override;
-};
-
-/// Réglages › « Filament et MMU » : capteurs, MMU, coupe-filament, OpenPrintTag (éléments de Prusa regroupés)
-class MI_SET_FILAMENT final : public IWindowMenuItem {
-public:
-    MI_SET_FILAMENT();
-    void click(IWindowMenu &) override;
-};
-
-/// Réglages › « Chambre » : filtration, lumières, caméra (éléments de Prusa regroupés)
-class MI_SET_CHAMBER final : public IWindowMenuItem {
-public:
-    MI_SET_CHAMBER();
+    MI_PAIR_PRINTFORGE();
     void click(IWindowMenu &) override;
 };
 

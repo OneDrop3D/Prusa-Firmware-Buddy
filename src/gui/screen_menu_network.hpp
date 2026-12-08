@@ -10,6 +10,9 @@
 #include <option/has_mmu2.h>
 #include <option/has_nozzle_thermal_compensation.h>
 #include <option/has_od3d_ui.h>
+#if HAS_OD3D_UI()
+    #include <gui/od3d/menu_items_od3d.hpp>
+#endif
 #include <printers.h>
 
 using ScreenMenuNetworkBase = BasicScreenMenu<
@@ -27,7 +30,9 @@ using ScreenMenuNetworkBase = BasicScreenMenu<
 #if !PRINTER_IS_PRUSA_iX()
     MI_PRUSALINK,
 #endif
-#if !(HAS_OD3D_UI()) // OneDrop3D : dans Système › Diagnostic
+#if HAS_OD3D_UI()
+    od3d::MI_PAIR_PRINTFORGE, // OneDrop3D : association de PrintForge ; les métriques sont dans Système › Diagnostic
+#else
     MI_METRICS_SETTINGS,
 #endif
     MI_ALWAYS_HIDDEN>;

@@ -8,12 +8,6 @@
 #include <screen_menu_footer_settings.hpp>
 
 #include <option/has_tool_mapping.h>
-#include <option/has_mmu2.h>
-#include <option/has_nozzle_thermal_compensation.h>
-#include <option/has_od3d_ui.h>
-#if HAS_OD3D_UI()
-    #include <gui/od3d/menu_items_od3d.hpp> // OneDrop3D : Thème
-#endif
 
 #include <option/has_touch.h>
 #if HAS_TOUCH()
@@ -21,9 +15,6 @@
 #endif
 
 using ScreenMenuUserInterface__ = BasicScreenMenu<
-#if HAS_OD3D_UI()
-    od3d::MI_THEME,
-#endif
     MI_FOOTER_SETTINGS,
     MI_SOUND_MODE,
     MI_SORT_FILES,
@@ -39,14 +30,12 @@ using ScreenMenuUserInterface__ = BasicScreenMenu<
     // So we only allow sound control for ST7789
     MI_SOUND_VOLUME,
 #endif
-#if HAS_ILI9488_DISPLAY() && !(HAS_OD3D_UI()) // OneDrop3D : dans Système › Diagnostic
+#if HAS_ILI9488_DISPLAY()
     MI_DISPLAY_BAUDRATE,
 #endif
 #if HAS_TOUCH()
     MI_ENABLE_TOUCH,
-    #if !(HAS_OD3D_UI()) // OneDrop3D : dans Système › Diagnostic
     TOUCH_SIG_WORKAROUND,
-    #endif
 #endif
     MI_ALWAYS_HIDDEN>;
 

@@ -132,6 +132,23 @@ constexpr bool spool_parts_fit(Rect16 body, uint8_t r, bool single) {
         && (p.state.IsEmpty() || (inside_body(body, r, p.state) && !overlap(p.spool_image(), p.state) && !overlap(p.label, p.state)));
 }
 
+// ---- Blocs des Réglages ----
+// Demande du 08/12 : « des blocs pour les paramètres […] à peu près la même taille que Fichiers ou Contrôle sur la
+// première page » (corps de 128 × 48). 3 colonnes de 150 × 48 entre les marges de 8 px, 4 rangées sous l'en-tête :
+// 12 blocs sans défilement ; l'anneau du focus (2 px) tient entre deux blocs et au-dessus des onglets.
+
+inline constexpr uint8_t block_cols = 3, block_rows = 4, max_blocks = block_cols * block_rows;
+inline constexpr int16_t block_w = 150, block_h = 48, block_gap_x = 7, block_gap_y = 11;
+inline constexpr int16_t block_left = 8, block_top = 46; ///< style::margin, style::top
+
+/// Corps du bloc i (rangée par rangée) ; au-delà de max_blocks : rect vide
+constexpr Rect16 settings_block(uint8_t i) {
+    if (i >= max_blocks) {
+        return Rect16();
+    }
+    return Rect16(block_left + (i % block_cols) * (block_w + block_gap_x), block_top + (i / block_cols) * (block_h + block_gap_y), block_w, block_h);
+}
+
 } // namespace od3d::layout
 
 namespace od3d::grid {

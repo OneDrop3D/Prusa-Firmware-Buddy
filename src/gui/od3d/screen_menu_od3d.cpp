@@ -32,15 +32,6 @@ namespace nozzle_comp = buddy::nozzle_thermal_compensation;
 
 // ---- Calibrage de l'imprimante (« Fonctions OneDrop3D » avant le 25/11) ----
 
-MI_FEATURES::MI_FEATURES()
-    // INDX : assistant (série « Accéléromètre »), ni PA ni MPC (ScreenMenuFeatures)
-    : IWindowMenuItem(HAS_INDX() ? _("Printer calibration\nAssistant, chamber climate") : _("Printer calibration\nAssistant, PA, MPC, chamber climate"),
-        &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
-
-void MI_FEATURES::click(IWindowMenu &) {
-    open_screen<ScreenMenuFeatures>();
-}
-
 MI_ADVANCED_CALIB::MI_ADVANCED_CALIB()
     : IWindowMenuItem(_("Advanced calibrations\nOther tests, one by one"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
@@ -103,7 +94,7 @@ void MI_UI_MEASURE::click(IWindowMenu &) {
 
 // Titre court : l'en-tête n'a la place que de 19 caractères (petite police, heure sur 24 h)
 ScreenMenuFeatures::ScreenMenuFeatures()
-    : BasicScreenMenu(_("Printer calibration")) {}
+    : BasicScreenMenu(_("Tuning")) {} // « Calibrage » : le titre du bloc de l'onglet Réglages
 
 // ---- Ventilation anticipée (F26) ----
 

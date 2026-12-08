@@ -11886,10 +11886,10 @@ msgstr ""
 #: src/gui/screen_menu_settings.cpp
 msgid ""
 "Interface\n"
-"Sounds, file order, touch, footer"
+"Theme, sounds, file order, touch"
 msgstr ""
 "Rozhraní\n"
-"Zvuky, řazení souborů, dotyk, patička"
+"Motiv, zvuky, řazení souborů, dotyk"
 
 #: src/gui/screen_menu_settings.cpp
 msgid ""
@@ -13744,3 +13744,35 @@ msgid ""
 msgstr ""
 "Kalibrace tiskárny\n"
 "Asistent, řemeny, klima komory"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Theme"
+msgstr "Motiv"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Classic"
+msgstr "Klasický"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Legend"
+msgstr "Legenda"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Northern Lights"
+msgstr "Polární zář"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Synthwave"
+msgstr "Synthwave"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Ocean depths"
+msgstr "Oceán"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Starry Night"
+msgstr "Hvězdná noc"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Forge embers"
+msgstr "Výheň"

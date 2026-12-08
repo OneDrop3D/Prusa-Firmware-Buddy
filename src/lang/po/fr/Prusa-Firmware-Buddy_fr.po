@@ -11706,8 +11706,8 @@ msgid "Hardware\nDoor, belts, input shaper, MMU tube"
 msgstr "Matériel\nPorte, courroies, input shaper, tube MMU"
 
 #: src/gui/screen_menu_settings.cpp
-msgid "Interface\nSounds, file order, touch, footer"
-msgstr "Interface\nSons, fichiers, tactile, pied de page"
+msgid "Interface\nTheme, sounds, file order, touch"
+msgstr "Interface\nThème, sons, fichiers, tactile"
 
 #: src/gui/screen_menu_settings.cpp
 msgid "Network\nWi-Fi, PrusaLink, Prusa Connect"
@@ -13300,3 +13300,35 @@ msgstr "Accél. %d tests ~%d min"
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Printer calibration\nAssistant, belts, chamber climate"
 msgstr "Calibrage de l'imprimante\nAssistant, courroies, climat chambre"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Theme"
+msgstr "Thème"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Classic"
+msgstr "Classique"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Legend"
+msgstr "Légende"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Northern Lights"
+msgstr "Aurore boréale"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Synthwave"
+msgstr "Synthwave"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Ocean depths"
+msgstr "Océan"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Starry Night"
+msgstr "Nuit étoilée"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Forge embers"
+msgstr "Forge"

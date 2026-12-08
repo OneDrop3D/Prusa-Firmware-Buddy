@@ -113,11 +113,11 @@ namespace {
         return Rect16(c.x - dot_d / 2, c.y - dot_d / 2, dot_d, dot_d);
     }
 
-    constexpr Color map_back = style::thumb_back; ///< #22252A de la maquette : même ton que le fond des vignettes
-    constexpr Color map_grid = style::grid;
-    constexpr Color crosshair_color = style::crosshair; ///< #F8651B à 45 % sur le fond de la carte
+    const Color &map_back = style::thumb_back; ///< #22252A de la maquette : même ton que le fond des vignettes
+    const Color &map_grid = style::grid;
+    const Color &crosshair_color = style::crosshair; ///< #F8651B à 45 % sur le fond de la carte
     constexpr Color hint_color = style::text_tertiary;
-    constexpr Color selected_back = style::choice; ///< choix sélectionné (SPEC_G.md §1.1)
+    const Color &selected_back = style::choice; ///< choix sélectionné (SPEC_G.md §1.1)
 
     // ---- Pas ----
 

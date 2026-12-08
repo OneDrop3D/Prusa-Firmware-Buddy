@@ -95,7 +95,7 @@ namespace {
     /// Vignette de la grille : 8 lignes par bande (24 de la source, ~10 ms de décodage et une lecture de 4 Ko au plus) ;
     /// l'interface répond entre deux
     constexpr uint16_t band_rows = 8;
-    constexpr ScaledQoiReader::Params grid_params { .factor = grid_factor, .back = style::thumb_back, .radius = 0, .outside = style::thumb_back };
+    ScaledQoiReader::Params grid_params() { return { .factor = grid_factor, .back = style::thumb_back, .radius = 0, .outside = style::thumb_back }; } // lu au dessin : couleurs du thème
 
     /// Lectures après la dernière molette ou le dernier toucher : l'écran répond d'abord. 250 ms avant que la lecture
     /// d'une carte soit coupée en tranches (P-07) : une tranche ne retient plus la molette que quelques dizaines de ms
@@ -119,7 +119,7 @@ namespace {
     static_assert(style::inside(style::content, style::with_ring(map_body)));
     static_assert(style::with_ring(print_narrow_body).Right() < style::with_ring(mesh_body).Left() && style::with_ring(mesh_body).Right() < style::with_ring(map_body).Left());
     static_assert(thumb_w / preview_factor <= preview_box.Width() && thumb_h / preview_factor <= preview_box.Height());
-    constexpr ScaledQoiReader::Params preview_params { .factor = preview_factor, .back = style::thumb_back, .radius = 0, .outside = style::thumb_back };
+    ScaledQoiReader::Params preview_params() { return { .factor = preview_factor, .back = style::thumb_back, .radius = 0, .outside = style::thumb_back }; } // lu au dessin : couleurs du thème
     constexpr Rect16 preview_img = { int16_t(preview_box.Left() + (preview_box.Width() - thumb_w / preview_factor) / 2),
         int16_t(preview_box.Top() + (preview_box.Height() - thumb_h / preview_factor) / 2), thumb_w / preview_factor, thumb_h / preview_factor };
     static_assert(preview_img.Left() - preview_box.Left() >= style::radius_big, "les coins de la case tiennent à côté de l'image");
@@ -443,7 +443,8 @@ namespace {
 
     /// Une image par fichier et par taille (le gris n'est pas gardé)
     uint32_t big_key(const char *path, const ScaledQoiReader::Params &params) {
-        const uint32_t key = InfoCache::key(path) ^ (uint32_t(params.factor) << 24 | uint32_t(params.num) << 16);
+        // Les couleurs aussi : l'image gardée a le fond et les coins du thème d'alors (Réglages › Interface › Thème)
+        const uint32_t key = InfoCache::key(path) ^ (uint32_t(params.factor) << 24 | uint32_t(params.num) << 16) ^ (params.back.raw ^ params.outside.raw << 1) * 0x9E3779B1u;
         return key ? key : 1;
     }
 
@@ -1171,7 +1172,7 @@ void ScreenFiles::find_slice() {
     if (entry_path(tiles[loading], path)) {
         if (AbstractByteReader *qoi = (*band_gcode)->stream_thumbnail_start(thumb_w, thumb_h, IGcodeReader::ImgType::QOI)) {
             stream_image(*band_gcode, path.data());
-            scaler.emplace(*qoi, grid_params);
+            scaler.emplace(*qoi, grid_params());
             if (scaler->open()) {
                 stage = Stage::bands; // les bandes aux LOOP suivants
                 if (thumb_cache) {
@@ -1376,10 +1377,10 @@ void PreviewThumb::unconditionalDraw() {
     big_thumb::stop(scaler); // une lecture commencée reprend du début
     loading = false;
     // Gardée (retour à l'aperçu, ou vue sur l'accueil) : la case autour de l'image, d'une passe
-    image_drawn = big_thumb::cached(path, preview_params);
+    image_drawn = big_thumb::cached(path, preview_params());
     if (image_drawn) {
         big_thumb::draw_box(box, preview_img, MIC_ALL_CORNERS);
-        big_thumb::draw_cached(path, preview_params, point_ui16(preview_img.Left(), preview_img.Top()), scaler);
+        big_thumb::draw_cached(path, preview_params(), point_ui16(preview_img.Left(), preview_img.Top()), scaler);
         return;
     }
     display::draw_rounded_rect(box, style::screen, style::thumb_back, style::radius_big, MIC_ALL_CORNERS);
@@ -1406,7 +1407,7 @@ void PreviewThumb::load_step() {
         if (!loading) {
             load_start_ms = ticks_ms();
         }
-        loading = loading ? big_thumb::step(scaler, point_ui16(preview_img.Left(), preview_img.Top())) : big_thumb::start(path, preview_params, scaler);
+        loading = loading ? big_thumb::step(scaler, point_ui16(preview_img.Left(), preview_img.Top())) : big_thumb::start(path, preview_params(), scaler);
         image_drawn = !loading; // fini, ou pas de vignette (l'icône reste)
         perf::note(perf::Step::preview_image, load_start_ms, ticks_us() - start_us, perf::usb - usb_before);
     }

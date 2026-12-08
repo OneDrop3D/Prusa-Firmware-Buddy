@@ -42,7 +42,7 @@ namespace {
     static_assert(style::inside(style::content, style::with_ring(button_body(2))));
 
     constexpr Color curve_y = style::curve_blue;
-    constexpr Color curve_colors[damping::axis_count] = { style::accent, curve_y };
+    Color curve_colors(size_t i) { return i == 0 ? style::accent : curve_y; }
 
     constexpr uint8_t tag_action = 0;
     constexpr uint8_t tag_apply = 1;
@@ -88,7 +88,7 @@ void DampingPanel::unconditionalDraw() {
     const bool measured = m.points[axis] == damping::sweep_points;
     const uint16_t hs = height(Font::small);
 
-    display::fill_rect(Rect16(r.Left() + 12, r.Top() + 9, 10, 10), curve_colors[axis]);
+    display::fill_rect(Rect16(r.Left() + 12, r.Top() + 9, 10, 10), curve_colors(axis));
     draw_text(Rect16(r.Left() + 28, r.Top() + 6, 100, hs), axis == 0 ? _("X axis") : _("Y axis"), Font::small, style::text_strong, style::surface);
 
     char text[24];
@@ -128,7 +128,7 @@ void DampingCurvesBack::unconditionalDraw() {
     draw_text(Rect16(right - 72, y, 72, hs), string_view_utf8::MakeRAM(range), Font::small, style::text_muted, style::surface, Align_t::RightCenter());
     for (uint8_t a = 0; a < damping::axis_count; ++a) {
         const int16_t x = right - 148 + 32 * a;
-        display::fill_rect(Rect16(x, y + 3, 10, 10), curve_colors[a]);
+        display::fill_rect(Rect16(x, y + 3, 10, 10), curve_colors(a));
         draw_text(Rect16(x + 14, y, 12, hs), string_view_utf8::MakeCPUFLASH(a == 0 ? "X" : "Y"), Font::small, style::text, style::surface);
     }
 }
@@ -165,7 +165,7 @@ void DampingCurves::unconditionalDraw() {
             }
             const int y1 = curve_heights[a][x + 1] < 0 ? y0 : curve_heights[a][x + 1];
             if (up >= std::min(y0, y1) && up <= std::max(y0, y1) + 1) {
-                return curve_colors[a];
+                return curve_colors(a);
             }
         }
         return up == 0 ? style::line : style::surface;

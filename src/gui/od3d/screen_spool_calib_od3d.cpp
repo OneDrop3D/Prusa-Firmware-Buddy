@@ -43,7 +43,7 @@ namespace {
 
     constexpr Color color_points = style::text_soft;
     constexpr Color color_reference = style::curve_grey;
-    constexpr Color color_result = style::accent;
+    const Color &color_result = style::accent;
     constexpr Color color_threshold = style::danger;
 
     /// « 18.5 » ; « >=30.0 » pour une borne basse

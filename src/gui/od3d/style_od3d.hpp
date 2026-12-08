@@ -12,16 +12,59 @@
 
 namespace od3d::style {
 
-// Palette de la maquette G (SPEC_G.md §1.1)
-inline constexpr Color screen = Color::from_raw(0x1B1C1E); ///< fond de l'écran
-inline constexpr Color tab_bar = Color::from_raw(0x141517); ///< fond de la barre d'onglets
-inline constexpr Color surface = Color::from_raw(0x26282B); ///< cartes, boutons, bouton des températures
-inline constexpr Color secondary = Color::from_raw(0x303337); ///< bouton secondaire, disque du retour
-inline constexpr Color tile = Color::from_raw(0x34373C); ///< tuile d'icône neutre
-inline constexpr Color line = Color::from_raw(0x3A3D42); ///< traits de séparation
-inline constexpr Color thumb_back = Color::from_raw(0x22242A); ///< fond des vignettes
-inline constexpr Color accent = COLOR_ORANGE; ///< #F8651B : bouton principal, onglet actif, emplacement chargé
-inline constexpr Color on_accent = COLOR_BLACK; ///< texte et icônes sur l'orange
+// Palette de la maquette G (SPEC_G.md §1.1). Les couleurs qui changent avec le thème (theme_od3d.hpp, Réglages ›
+// Interface › Thème) sont dans Palette ; les autres (textes, alertes, courbes, vert de réussite) gardent leur sens et
+// restent constantes. « Classique » = la palette de la maquette G, par défaut.
+struct Palette {
+    Color screen; ///< fond de l'écran (clé du motif de fond, theme_od3d.hpp)
+    Color tab_bar; ///< fond de la barre d'onglets
+    Color surface; ///< cartes, boutons, bouton des températures
+    Color secondary; ///< bouton secondaire, disque du retour
+    Color tile; ///< tuile d'icône neutre
+    Color line; ///< traits de séparation
+    Color thumb_back; ///< fond des vignettes
+    Color accent; ///< bouton principal, onglet actif, emplacement chargé
+    Color on_accent; ///< texte et icônes sur l'accent
+    Color accent_focus; ///< l'accent ciblé par la molette
+    Color choice; ///< fond d'un choix sélectionné, ligne réglée à la molette
+    Color grid; ///< grille de la carte du plateau
+    Color crosshair; ///< l'accent à 45 % sur la carte du plateau
+    Color veil; ///< voile uni derrière nos fenêtres (frost_od3d.hpp) : le fond × 0,45
+};
+
+inline constexpr Palette classic {
+    .screen = Color::from_raw(0x1B1C1E),
+    .tab_bar = Color::from_raw(0x141517),
+    .surface = Color::from_raw(0x26282B),
+    .secondary = Color::from_raw(0x303337),
+    .tile = Color::from_raw(0x34373C),
+    .line = Color::from_raw(0x3A3D42),
+    .thumb_back = Color::from_raw(0x22242A),
+    .accent = COLOR_ORANGE, // #F8651B
+    .on_accent = COLOR_BLACK,
+    .accent_focus = Color::from_raw(0xFA8B54),
+    .choice = Color::from_raw(0x3A2618),
+    .grid = Color::from_raw(0x2C3036),
+    .crosshair = Color::from_raw(0x824223),
+    .veil = Color::from_raw(0x0C0C0D),
+};
+
+/// Palette en cours : theme::apply() la change, les références ci-dessous la suivent (lues à chaque dessin)
+inline Palette palette = classic;
+
+inline const Color &screen = palette.screen;
+inline const Color &tab_bar = palette.tab_bar;
+inline const Color &surface = palette.surface;
+inline const Color &secondary = palette.secondary;
+inline const Color &tile = palette.tile;
+inline const Color &line = palette.line;
+inline const Color &thumb_back = palette.thumb_back;
+inline const Color &accent = palette.accent;
+inline const Color &on_accent = palette.on_accent;
+inline const Color &choice = palette.choice;
+inline const Color &grid = palette.grid;
+inline const Color &crosshair = palette.crosshair;
+inline const Color &veil = palette.veil;
 inline constexpr Color text_strong = COLOR_WHITE; ///< titres et valeurs
 inline constexpr Color text = Color::from_raw(0xF2F2F2); ///< texte des boutons, de l'en-tête et des listes
 inline constexpr Color text_soft = Color::from_raw(0xC9CCD0); ///< texte secondaire clair
@@ -31,11 +74,8 @@ inline constexpr Color warning = Color::from_raw(0xF2C14E);
 inline constexpr Color danger = COLOR_RED_ALERT; ///< #E74626
 inline constexpr Color text_tertiary = Color::from_raw(0x7D8188); ///< légendes, « stable », PA connu
 inline constexpr Color text_danger = Color::from_raw(0xFF8A73);
-inline constexpr Color choice = Color::from_raw(0x3A2618); ///< fond d'un choix sélectionné, ligne réglée à la molette
 inline constexpr Color target = Color::from_raw(0x5B5F66); ///< ligne de cible des courbes, contour « Annuler »
 inline constexpr Color handle = Color::from_raw(0x5B5B5B); ///< poignée de la fiche, cadre « MMU n » de l'assistant
-inline constexpr Color grid = Color::from_raw(0x2C3036); ///< grille de la carte du plateau
-inline constexpr Color crosshair = Color::from_raw(0x824223); ///< #F8651B à 45 % sur la carte du plateau
 inline constexpr Color filament_green = Color::from_raw(0x2E9E5B); ///< vert des filaments proposés, mesure réussie
 // Courbes et jauges : une couleur par rôle
 inline constexpr Color curve_blue = Color::from_raw(0x4FA3F7);
@@ -43,14 +83,12 @@ inline constexpr Color curve_green = Color::from_raw(0x5FBF6A);
 inline constexpr Color curve_grey = Color::from_raw(0x8A8E94);
 inline constexpr Color band_green = Color::from_raw(0x2E5A3A); ///< plage conseillée sur une jauge
 inline constexpr Color band_tint = Color::from_raw(0x2B3A30); ///< plage conseillée sous une courbe
-/// Voile uni derrière nos fenêtres (frost_od3d.hpp) : le fond × 0,45, le noir à 55 % de la maquette
-inline constexpr Color veil = Color::from_raw(0x0C0C0D);
 
 /// Corps d'un élément ciblé par la molette : un ton plus clair, sans anneau blanc (retour de l'utilisateur, 21/11).
-/// Une carte #26282B devient #34373C, la ligne de liste ciblée de SPEC_G.md §1.6 ; l'orange s'éclaircit davantage.
+/// Une carte #26282B devient #34373C, la ligne de liste ciblée de SPEC_G.md §1.6 ; l'accent s'éclaircit davantage.
 inline Color focused(Color c) {
     if (c == accent) {
-        return Color::from_raw(0xFA8B54);
+        return palette.accent_focus;
     }
     const auto up = [](uint8_t v, int d) { return uint8_t(std::min(255, v + d)); };
     return Color::from_rgb(up(c.r, 14), up(c.g, 15), up(c.b, 17));

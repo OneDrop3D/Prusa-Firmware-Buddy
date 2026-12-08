@@ -11993,10 +11993,10 @@ msgstr ""
 #: src/gui/screen_menu_settings.cpp
 msgid ""
 "Interface\n"
-"Sounds, file order, touch, footer"
+"Theme, sounds, file order, touch"
 msgstr ""
 "Interfejs\n"
-"Dźwięki, pliki, dotyk, stopka"
+"Motyw, dźwięki, pliki, dotyk"
 
 #: src/gui/screen_menu_settings.cpp
 msgid ""
@@ -13858,3 +13858,35 @@ msgid ""
 msgstr ""
 "Kalibracja drukarki\n"
 "Asystent, paski, klimat komory"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Theme"
+msgstr "Motyw"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Classic"
+msgstr "Klasyczny"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Legend"
+msgstr "Legenda"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Northern Lights"
+msgstr "Zorza polarna"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Synthwave"
+msgstr "Synthwave"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Ocean depths"
+msgstr "Ocean"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Starry Night"
+msgstr "Noc gwiazd"
+
+#: src/gui/od3d/theme_od3d.cpp
+msgid "Forge embers"
+msgstr "Kuźnia"

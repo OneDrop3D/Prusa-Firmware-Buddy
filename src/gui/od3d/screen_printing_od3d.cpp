@@ -81,7 +81,7 @@ namespace {
     // Un pas d'1 % fait passer au plus une ligne à la couleur : la ligne et le trait sur toute la case, ~1,2 Ko ; avec la
     // frise (< 1 Ko, testé dans print_info_test), un pas reste sous 3 Ko (les chiffres de « 47 % » à part : 4,8 Ko chacun)
     static_assert(img_h <= 100 && 2 * thumb_rect.Width() * 3 + 1024 < 3 * 1024);
-    constexpr ScaledQoiReader::Params thumb_params(uint16_t grey_rows) {
+    ScaledQoiReader::Params thumb_params(uint16_t grey_rows) {
         return { .factor = thumb_factor, .back = style::thumb_back, .radius = 0, .outside = style::thumb_back, .grey_rows = grey_rows };
     }
     static_assert(style::inside(style::content, style::with_ring(button_body(4))));

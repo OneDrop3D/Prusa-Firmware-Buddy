@@ -42,7 +42,7 @@ namespace {
     constexpr Color band_green = style::band_green; ///< plage de Prusa sur la jauge
     constexpr Color band_tint = style::band_tint; ///< plage de Prusa sous la courbe
     constexpr Color curve_b = style::curve_blue;
-    constexpr Color curve_colors[belts::belt_count] = { style::accent, curve_b };
+    Color curve_colors(size_t i) { return i == 0 ? style::accent : curve_b; }
 
     constexpr uint8_t tag_action = 0;
 
@@ -163,7 +163,7 @@ void SpectrumPanel::unconditionalDraw() {
     draw_text(Rect16(right - 81, y, 81, hs), string_view_utf8::MakeRAM(range), Font::small, style::text_muted, style::surface, Align_t::RightCenter());
     for (uint8_t b = 0; b < belts::belt_count; ++b) {
         const int16_t x = right - 157 + 32 * b;
-        display::fill_rect(Rect16(x, y + 3, 10, 10), curve_colors[b]);
+        display::fill_rect(Rect16(x, y + 3, 10, 10), curve_colors(b));
         draw_text(Rect16(x + 14, y, 12, hs), string_view_utf8::MakeCPUFLASH(b == 0 ? "A" : "B"), Font::small, style::text, style::surface);
     }
 }
@@ -206,7 +206,7 @@ void SpectrumCurve::unconditionalDraw() {
             const int y1 = curve_heights[b][x + 1] < 0 ? y0 : curve_heights[b][x + 1];
             // Segment vertical jusqu'à la colonne suivante : pas de trou dans les pentes raides ; 2 px d'épaisseur
             if (up >= std::min(y0, y1) && up <= std::max(y0, y1) + 1) {
-                return curve_colors[b];
+                return curve_colors(b);
             }
         }
         if (up == 0) {

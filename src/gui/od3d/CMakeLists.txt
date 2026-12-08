@@ -31,6 +31,7 @@ target_sources(
           frost_od3d.cpp
           spool_draw.cpp
           spool_sheet_od3d.cpp
+          theme_od3d.cpp
           thumbnail_od3d.cpp
           value_editor_od3d.cpp
           widgets_od3d.cpp

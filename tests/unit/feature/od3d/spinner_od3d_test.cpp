@@ -12,7 +12,7 @@ TEST_CASE("od3d spinner: the arc turns once in 1.6 s, 40 positions") {
 }
 
 TEST_CASE("od3d spinner: every pixel that changes is in a repainted rect") {
-    constexpr Color bg = od3d::style::surface;
+    const Color bg = od3d::style::surface;
     struct Ring {
         uint8_t d, w;
     };
@@ -44,7 +44,7 @@ TEST_CASE("od3d spinner: every pixel that changes is in a repainted rect") {
 }
 
 TEST_CASE("od3d spinner: a quarter of the ring is orange, the rest is the track") {
-    constexpr Color bg = od3d::style::surface;
+    const Color bg = od3d::style::surface;
     // Arc en haut à droite à la position 0 ; piste à gauche ; fond au centre et dans les coins
     CHECK(pixel(30, 4, 40, 4, 0, bg) == od3d::style::accent);
     CHECK(pixel(1, 20, 40, 4, 0, bg) == od3d::style::line);

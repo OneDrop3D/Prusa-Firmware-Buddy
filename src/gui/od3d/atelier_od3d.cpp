@@ -60,7 +60,7 @@ void Button::enable(bool set) {
 
 Button::Colors Button::colors() const {
     // Couleurs de la maquette (SPEC_G.md §1.5)
-    static constexpr Color brown = style::choice;
+    const Color &brown = style::choice;
     Colors c { back, back, style::text_soft, 0 };
     switch (look) {
     case Look::primary:

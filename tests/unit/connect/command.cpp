@@ -1,10 +1,14 @@
 #include <command.hpp>
 
-#include <module/prusa/tool_mapper.hpp>
+#include <option/has_tool_mapping.h>
+#if HAS_TOOL_MAPPING()
+    #include <module/prusa/tool_mapper.hpp>
+#endif
 #include <buddy/filename_defs.hpp>
 #include <option/websocket.h>
 #include <cstring>
 #include <format>
+#include <memory>
 #include <string>
 #include <catch2/catch_test_macros.hpp>
 
@@ -21,11 +25,13 @@ SharedBuffer buffer;
 template <class D>
 D command_test(const char *cmd) {
     auto borrow = buffer.borrow();
-    char *cmd_str = new char[strlen(cmd) + 1];
-    strcpy(cmd_str, cmd);
+    // Exact size and unterminated, like the bodies received from the network.
+    const size_t len = strlen(cmd);
+    auto body = std::make_unique<char[]>(len);
+    memcpy(body.get(), cmd, len);
     // Not claimed / left hanging by previous test.
     REQUIRE(borrow.has_value());
-    const auto command = Command::parse_json_command(13, cmd_str, strlen(cmd_str), std::move(*borrow));
+    const auto command = Command::parse_json_command(13, body.get(), len, std::move(*borrow));
     REQUIRE(command.id == 13);
     REQUIRE(holds_alternative<D>(command.command_data));
     return get<D>(command.command_data);
@@ -114,6 +120,7 @@ TEST_CASE("connect::Start print", "[connect]") {
     REQUIRE(strcmp(command_test<StartPrint>("{\"command\": \"START_PRINT\", \"args\": [\"/usb/x.gcode\"], \"kwargs\": {\"path\": \"/usb/x.gcode\"}}").path.path(), "/usb/x.gcode") == 0);
 }
 
+#if HAS_TOOL_MAPPING()
 TEST_CASE("connect::Start print - tool mapping", "[connect]") {
     auto cmd = command_test<StartPrint>("{\"command\": \"START_PRINT\", \"kwargs\": {\"path\": \"/usb/x.gcode\", \"tool_mapping\": {\"1\": [2, 3], \"3\": [4, 5, 1]}}}");
     ToolMapping expected;
@@ -145,6 +152,7 @@ TEST_CASE("connect::Start print - nested arrays after tool mapping", "[connect]"
     REQUIRE(cmd.tool_mapping.has_value());
     REQUIRE(cmd.tool_mapping.value()[0][0] == 1);
 }
+#endif
 
 TEST_CASE("connect::Start print - SFN", "[connect]") {
     REQUIRE(strcmp(command_test<StartPrint>("{\"command\": \"START_PRINT\", \"args\": [\"/usb/x.gcode\"], \"kwargs\": {\"path_sfn\": \"/usb/x.gcode\"}}").path.path(), "/usb/x.gcode") == 0);
@@ -185,6 +193,19 @@ TEST_CASE("connect::Start inline download", "[connect]") {
     REQUIRE(strcmp(cmd.hash, "abcdef") == 0);
     REQUIRE(cmd.team_id == 42);
     REQUIRE(cmd.orig_size == 1024);
+}
+
+TEST_CASE("connect::Start inline download - hash length", "[connect]") {
+    constexpr size_t max_len = StartInlineDownload::HASH_BUFF - 1;
+    const std::string long_hash = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmn";
+    REQUIRE(long_hash.size() > max_len);
+
+    // Up to the max length the hash is kept whole, longer one is truncated.
+    for (const size_t input_len : { max_len, max_len + 1, long_hash.size() }) {
+        const std::string input = long_hash.substr(0, input_len);
+        auto cmd = command_test<StartInlineDownload>(std::format("{{\"command\": \"START_INLINE_DOWNLOAD\", \"args\": [], \"kwargs\": {{\"path\":\"/usb/whatever.gcode\", \"team_id\": 42, \"hash\": \"{}\", \"orig_size\":1024}}}}", input).c_str());
+        REQUIRE(cmd.hash == long_hash.substr(0, max_len));
+    }
 }
 
 TEST_CASE("connect::Start inline download - missing params", "[connect]") {

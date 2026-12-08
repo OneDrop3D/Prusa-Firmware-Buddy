@@ -12,6 +12,7 @@
     #error "Unknown MCU"
 #endif /*MCU*/
 
+#include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstring>
@@ -80,13 +81,13 @@ inline std::optional<board_revision_t> extract_board_revision(const otp::helpers
     });
 }
 
-/// The returned pointer refers into `otp_str`.
-inline const MAC_addr *extract_mac_address(const otp::helpers::AnyOTP &otp_str) {
-    return match(otp_str, []<typename T>([[maybe_unused]] const T &otp) -> const MAC_addr * {
+/// The returned view refers into `otp_str`.
+inline std::optional<MacView> extract_mac_address(const otp::helpers::AnyOTP &otp_str) {
+    return match(otp_str, []<typename T>([[maybe_unused]] const T &otp) -> std::optional<MacView> {
         if constexpr (requires { T::mac_address; }) {
-            return &otp.mac_address;
+            return MacView { otp.mac_address.mac };
         } else {
-            return nullptr;
+            return std::nullopt;
         }
     });
 }
@@ -154,21 +155,20 @@ std::optional<datamatrix_t> otp_serial_nr_to_datamatrix(const serial_nr_t &sn) {
     return otp::decode_datamatrix(std::span<const uint8_t, std::tuple_size_v<DatamatrixRaw>> { reinterpret_cast<const uint8_t *>(sn.begin()), sn.size() - 1 });
 }
 
-const MAC_addr *otp_get_mac_address() {
-    const auto &otp = board_otp();
-    if (!otp.has_value()) {
-        return nullptr;
-    }
-    return extract_mac_address(*otp);
+std::optional<MacView> otp_get_mac_address() {
+    return board_otp().and_then(extract_mac_address);
 }
 
 std::optional<MAC_addr> otp_parse_mac_address(const Bytes memory) {
-    return otp::helpers::parse_otp(memory).and_then([](const otp::helpers::AnyOTP &otp) -> std::optional<MAC_addr> {
-        const MAC_addr *mac = extract_mac_address(otp);
-        if (mac == nullptr) {
-            return std::nullopt;
-        }
-        return *mac;
+    // The parsed OTP is local, so the view has to be copied out before it dies.
+    const auto parsed = otp::helpers::parse_otp(memory);
+    if (!parsed.has_value()) {
+        return std::nullopt;
+    }
+    return extract_mac_address(*parsed).transform([](const MacView view) {
+        MAC_addr mac;
+        std::ranges::copy(view, mac.mac);
+        return mac;
     });
 }
 
@@ -176,11 +176,11 @@ MAC_str otp_get_mac_address_str() {
     MAC_str mac_address_str;
     mac_address_str.fill(0);
 
-    const MAC_addr *mac = otp_get_mac_address();
-    if (mac != nullptr) {
+    const auto mac = otp_get_mac_address();
+    if (mac.has_value()) {
         snprintf(mac_address_str.begin(), mac_address_str.size(),
             "%02x:%02x:%02x:%02x:%02x:%02x",
-            mac->mac[0], mac->mac[1], mac->mac[2], mac->mac[3], mac->mac[4], mac->mac[5]);
+            (*mac)[0], (*mac)[1], (*mac)[2], (*mac)[3], (*mac)[4], (*mac)[5]);
     }
     return mac_address_str;
 }

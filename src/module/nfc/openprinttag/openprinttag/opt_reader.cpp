@@ -155,19 +155,33 @@ OPTReader::IOResult<const OPTReader::TagMetadata *> OPTReader::read_metadata(Tag
         return handle_error(to_reader_error(r.error()));
     }
 
+    // Everything below is bounded by the TLV span, so it fits PayloadSpan once this one does
+    if (!tag_info.tlv_span.checked().has_value()) {
+        return tag_invalid_error;
+    }
+
+    const auto read_unchecked_span = [&](const UncheckedPayloadSpan &span) -> IOResult<WritableBytes> {
+        const std::optional<PayloadSpan> checked_span = span.checked();
+        if (!checked_span.has_value()) {
+            return std::unexpected(Error::tag_invalid);
+        }
+        return read_span({ .tag = tag, .span = *checked_span });
+    };
+
     // Chew through the TLV records
-    PayloadSpan ndef_message_span;
-    for (PayloadPos tlv_pos = tag_info.tlv_span.offset;;) {
+    UncheckedPayloadSpan ndef_message_span;
+    for (UncheckedPayloadPos tlv_pos = tag_info.tlv_span.offset;;) {
         static constexpr auto tlv_data_size = 4;
 
-        if (tlv_pos + tlv_data_size > tag_info.tlv_span.end()) {
-            // We've either run out of the chip memory or the remaining TLVs are smaller han tlv_data_size (terminator is single byte for example)
+        const UncheckedPayloadSpan tlv_data_span { .offset = tlv_pos, .size = tlv_data_size };
+        if (!tag_info.tlv_span.contains(tlv_data_span)) {
+            // We've either run out of the chip memory or the remaining TLVs are smaller than tlv_data_size (terminator is single byte for example)
             // Either way, our NDEF record is definitely not there
             return tag_invalid_error;
         }
 
         // Read the TLV record
-        const auto io_result = read_span({ .tag = tag, .span = { .offset = tlv_pos, .size = tlv_data_size } });
+        const auto io_result = read_unchecked_span(tlv_data_span);
         if (!io_result) {
             return handle_error(io_result.error());
         }
@@ -197,30 +211,32 @@ OPTReader::IOResult<const OPTReader::TagMetadata *> OPTReader::read_metadata(Tag
 
         // We've found the NDEF TLV -> break this loop
         ndef_message_span = { .offset = tlv_pos, .size = value_length };
+        if (!tag_info.tlv_span.contains(ndef_message_span)) {
+            return tag_invalid_error;
+        }
         break;
     }
 
     // Chew through the NDEF header
-    PayloadSpan payload_span;
-    for (PayloadPos next_record_offset = ndef_message_span.offset;;) {
-        const auto record_offset = next_record_offset;
-
-        if (record_offset == invalid_nfc_offset) {
+    UncheckedPayloadSpan payload_span;
+    for (std::optional<UncheckedPayloadPos> next_record_offset = ndef_message_span.offset;;) {
+        if (!next_record_offset.has_value()) {
             // We hit the end -> haven't found our tag
             return tag_invalid_error;
         }
+        const UncheckedPayloadPos record_offset = *next_record_offset;
 
         // Copy the header so that we can reuse the read buffer (and also for alignment)
         NDEFRecordFullHeader ndef_header;
-        const PayloadSpan header_span { .offset = record_offset, .size = sizeof(NDEFRecordFullHeader) };
-        if (header_span.end() > ndef_message_span.end()) {
+        const UncheckedPayloadSpan header_span { .offset = record_offset, .size = sizeof(NDEFRecordFullHeader) };
+        if (!ndef_message_span.contains(header_span)) {
             // We'd get outside of the NDEF TLV, the tag is either malformed or the last message is smaller than NDEFRecordFullHeader
             // Messages so small couldn't be what we are looking for
             return tag_invalid_error;
         }
 
         {
-            auto io_result = read_span({ .tag = tag, .span = header_span });
+            auto io_result = read_unchecked_span(header_span);
             if (!io_result) {
                 return handle_error(io_result.error());
             }
@@ -232,8 +248,17 @@ OPTReader::IOResult<const OPTReader::TagMetadata *> OPTReader::read_metadata(Tag
             return tag_invalid_error;
         }
 
+        const UncheckedPayloadSpan record_span { .offset = record_offset, .size = ndef_header.record_length() };
+        if (!ndef_message_span.contains(record_span)) {
+            return tag_invalid_error;
+        }
+
         // Calculate offset of the next NDEF record
-        next_record_offset = ndef_header.message_end ? invalid_nfc_offset : (record_offset + ndef_header.record_length());
+        if (ndef_header.message_end) {
+            next_record_offset.reset();
+        } else {
+            next_record_offset = record_span.end();
+        }
 
         if (
             ndef_header.type_name_format != NDEFTypeNameFormat::mime_media_type
@@ -245,7 +270,7 @@ OPTReader::IOResult<const OPTReader::TagMetadata *> OPTReader::read_metadata(Tag
         // Check NDEF MIME type
         {
             // Read the NDEF type into the read buffer
-            auto io_result = read_span({ .tag = tag, .span = ndef_header.dynamic_field_span(NDEFRecordFullHeader::DynamicField::type).added_offset(record_offset) });
+            auto io_result = read_unchecked_span(ndef_header.dynamic_field_span(NDEFRecordFullHeader::DynamicField::type).added_offset(record_offset));
             if (!io_result) {
                 return handle_error(io_result.error());
             }
@@ -269,12 +294,20 @@ OPTReader::IOResult<const OPTReader::TagMetadata *> OPTReader::read_metadata(Tag
         break;
     }
 
+    const std::optional<PayloadSpan> checked_payload_span = payload_span.checked();
+    if (!checked_payload_span.has_value()) {
+        return tag_invalid_error;
+    }
+
     // No meta region -> mark the whole payload as main region and call it a day
     if (!params_.has_meta_region) {
-        data.region[Region::main].span = payload_span;
+        data.region[Region::main].span = *checked_payload_span;
         data.is_valid = true;
         return &data;
     }
+
+    // Tag-provided region spans, payload-relative until transformed below
+    EnumArray<Region, UncheckedPayloadSpan, 3> region;
 
     // Read and parse the meta region
     PayloadPos meta_section_size;
@@ -283,27 +316,36 @@ OPTReader::IOResult<const OPTReader::TagMetadata *> OPTReader::read_metadata(Tag
             return tag_invalid_error;
         }
 
-        const auto enum_callback = [&data](Field field, CBORValue v) -> EnumerateCallbackResult {
+        const auto get_pos = [](CBORValue v, UncheckedPayloadPos &target) {
+            uint16_t value;
+            const int r = nanocbor_get_uint16(v, &value);
+            if (r >= 0) {
+                target = value;
+            }
+            return r;
+        };
+
+        const auto enum_callback = [&region, &get_pos](Field field, CBORValue v) -> EnumerateCallbackResult {
             switch (static_cast<MetaField>(field)) {
 
             case MetaField::main_region_offset:
-                return nanocbor_get_uint16(v, &data.region[Region::main].span.offset);
+                return get_pos(v, region[Region::main].offset);
 
             case MetaField::main_region_size:
-                return nanocbor_get_uint16(v, &data.region[Region::main].span.size);
+                return get_pos(v, region[Region::main].size);
 
             case MetaField::aux_region_offset:
-                return nanocbor_get_uint16(v, &data.region[Region::auxiliary].span.offset);
+                return get_pos(v, region[Region::auxiliary].offset);
 
             case MetaField::aux_region_size:
-                return nanocbor_get_uint16(v, &data.region[Region::auxiliary].span.size);
+                return get_pos(v, region[Region::auxiliary].size);
 
             default:
                 return nanocbor_skip(v);
             }
         };
 
-        auto io_result = enumerate_fields_callback({ .tag = tag, .span = { .offset = payload_span.offset, .size = max_meta_region_size } }, enum_callback);
+        auto io_result = enumerate_fields_callback({ .tag = tag, .span = { .offset = checked_payload_span->offset, .size = max_meta_region_size } }, enum_callback);
         if (!io_result) {
             return handle_error(io_result.error());
         }
@@ -314,9 +356,9 @@ OPTReader::IOResult<const OPTReader::TagMetadata *> OPTReader::read_metadata(Tag
 
     // Deduce unspecified fields
     {
-        auto &main_span = data.region[Region::main].span;
-        auto &aux_span = data.region[Region::auxiliary].span;
-        auto &meta_span = data.region[Region::meta].span;
+        auto &main_span = region[Region::main];
+        auto &aux_span = region[Region::auxiliary];
+        auto &meta_span = region[Region::meta];
 
         // Meta region non-writable, always starts at 0 and is always assumed to take only the size of the data
         meta_span = { .offset = 0, .size = meta_section_size };
@@ -367,19 +409,27 @@ OPTReader::IOResult<const OPTReader::TagMetadata *> OPTReader::read_metadata(Tag
     }
 
     // Transform payload-relative region spans to tag-relative
-    for (auto &r : data.region) {
-        if (!r.is_present()) {
-            continue;
+    decltype(data.region) checked_region;
+    for (const Region r : { Region::meta, Region::main, Region::auxiliary }) {
+        UncheckedPayloadSpan &span = region[r];
+
+        if (span.size != 0) {
+            span = span.added_offset(payload_span.offset);
+
+            // Check that someone hasn't misconfigured the chip, trying to do out-of-bounds attack
+            if (!payload_span.contains(span)) {
+                return tag_invalid_error;
+            }
         }
 
-        r.span.offset += payload_span.offset;
-
-        // Check that someone hasn't misconfigured the chip, trying to do out-of-bounds attack
-        if (!payload_span.contains(r.span)) {
-            return std::unexpected(Error::tag_invalid);
+        const std::optional<PayloadSpan> checked_span = span.checked();
+        if (!checked_span.has_value()) {
+            return tag_invalid_error;
         }
+        checked_region[r].span = *checked_span;
     }
 
+    data.region = checked_region;
     data.is_valid = true;
     return &data;
 }

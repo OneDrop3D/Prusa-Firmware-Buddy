@@ -122,6 +122,7 @@ enum class WarningType : uint32_t {
     HomingCalibrationNeeded,
     HomingRefinementFailed,
     HomingCalibrationFromMenuNeeded,
+    HomingCalibrationInPlaceNeeded,
 #endif
     AccelerometerCommunicationFailed,
 #if HAS_ANFC()
@@ -148,6 +149,10 @@ enum class WarningType : uint32_t {
     ManualPrinterTypeXLMismatch,
     /// Printer type manually set to XLS, but no XL-CAN bridge was found at boot.
     ManualPrinterTypeXLSMismatch,
+#endif
+#if HAS_INDX()
+    /// Autoload stopped because the tool could not be picked or the old tool could not be parked
+    AutoloadToolChangeFailed,
 #endif
 #if HAS_ILI9488_DISPLAY() && HAS_HUMAN_INTERACTIONS()
     DisplayProblemDetected,

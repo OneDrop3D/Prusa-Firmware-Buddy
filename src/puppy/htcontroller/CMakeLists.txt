@@ -26,9 +26,21 @@ target_sources(
           "${CMAKE_SOURCE_DIR}/src/logging/log_dest_rtt.cpp"
           "${CMAKE_SOURCE_DIR}/src/logging/log_dest_shared.cpp"
           "${CMAKE_SOURCE_DIR}/src/logging/log_puppy.cpp"
+          src/control/current_sensor.cpp
+          src/control/heater_limiter.cpp
+          src/control/regulator.cpp
+          src/control/thermistor.cpp
+          src/control_task.cpp
           src/hal.cpp
+          src/hal_adc.cpp
+          src/hal_fan.cpp
+          src/hal_heater.cpp
+          src/hal_pwm.cpp
+          src/hal_rs485.cpp
+          src/hal_watchdog.cpp
           src/logging.cpp
           src/main.cpp
+          src/modbus.cpp
           src/startup.s
           src/stdlib.cpp
           src/system.cpp
@@ -50,8 +62,11 @@ target_link_libraries(
           buddy_utils
           freertos
           BuddyHeaders
+          htcontroller
+          modbus
           cortex-m0-atomic
           Segger
+          puppy_shared_watchdog
   )
 
 # Keep the RTT control block a global symbol so the debugger can locate it LTO would otherwise

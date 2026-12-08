@@ -79,6 +79,7 @@
 #include <feature/od3d/speed_mode_od3d.hpp> // OneDrop3D (retour du 26/11) : mode Silencieux
 #include <i18n.h>
 #include <option/has_chamber_api.h>
+#include <option/has_htcontroller.h>
 #if HAS_CHAMBER_API()
 #include "feature/chamber/chamber.hpp"
 #endif
@@ -652,6 +653,11 @@ void Temperature::updateTemperaturesFromRawValues() {
   #if HAS_HEATED_BED
     #if HAS_MODULAR_BED()
       updateModularBedTemperature();
+      setHeatAllBedlets(config_store().heat_entire_bed.get()
+      #if HAS_HTCONTROLLER()
+        || buddy::chamber().requests_entire_bed_heating()
+      #endif
+      );
     #elif HAS_AC_CONTROLLER()
       translate_ac_controller_faults();
       temp_bed.celsius = buddy::puppies::ac_controller.get_bed_temp().value_or(0);
@@ -1281,16 +1287,7 @@ void Temperature::isr() {
             ;
 
     #if HAS_MODULAR_BED()
-        for (uint8_t x = 0; x < X_HBL_COUNT; ++x) {
-            for (uint8_t y = 0; y < Y_HBL_COUNT; ++y) {
-                int16_t target_temp = 0;
-                if (temp_bed.enabled_mask & (1 << advanced_modular_bed->idx(x, y))) {
-                    target_temp = temp_bed.target;
-                }
-                advanced_modular_bed->set_target(x, y, target_temp);
-            }
-        }
-        advanced_modular_bed->update_bedlet_temps(temp_bed.enabled_mask, temp_bed.target);
+        applyBedletTargets();
     #endif
 
     #if HAS_AC_CONTROLLER()

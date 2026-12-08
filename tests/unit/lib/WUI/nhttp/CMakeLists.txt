@@ -3,6 +3,7 @@ add_executable(
   # Not really tests, just stuffings to satisfy the linker.
   ${CMAKE_CURRENT_SOURCE_DIR}/missing_functions.c
   ${CMAKE_CURRENT_SOURCE_DIR}/get_sfn_path_stub.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/has_short_names_stub.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/random_mock.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/time_mock.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/status_renderer_mock.cpp
@@ -16,6 +17,7 @@ add_executable(
   ${CMAKE_CURRENT_SOURCE_DIR}/file_command_tests.cpp
   # ${CMAKE_CURRENT_SOURCE_DIR}/segmented_json_rendering.cpp
   # Tested files
+  ${CMAKE_SOURCE_DIR}/src/buddy/storage.cpp
   ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/common_selectors.cpp
   ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/file_info.cpp
   ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/file_command.cpp

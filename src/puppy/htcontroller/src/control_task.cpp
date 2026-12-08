@@ -1,0 +1,512 @@
+/// @file
+#include "control_task.hpp"
+
+#include "config.hpp"
+#include "hal.hpp"
+#include "hal_adc.hpp"
+#include "hal_fan.hpp"
+#include "hal_heater.hpp"
+#include "modbus.hpp"
+#include "timing.h"
+
+#include <FreeRTOS.h>
+#include <task.h>
+
+#include <algorithm>
+#include <cinttypes>
+#include <control/chamber_estimate.hpp>
+#include <control/current_sensor.hpp>
+#include <control/heater_limiter.hpp>
+#include <control/piecewise_linear.hpp>
+#include <control/regulator.hpp>
+#include <control/thermistor.hpp>
+#include <device/peripherals.hpp>
+#include <htcontroller/modbus.hpp>
+#include <iterator>
+#include <logging/log.hpp>
+#include <optional>
+#include <puppy_shared/watchdog.hpp>
+
+LOG_COMPONENT_REF(HTController);
+
+namespace htcontroller::control_task {
+
+namespace {
+
+    using namespace htcontroller::config;
+    namespace mb = ::htcontroller::modbus;
+
+    // -- Acquisition -----------------------------------------------------------------------------------------------
+    // The current channel appears four times, INTERLEAVED between the slow ones, so its conversions spread across a
+    // whole PWM period instead of bunching at one phase. The thermistors take the longest sampling time the part
+    // offers because their source impedance reaches ~7 k; VREFINT needs >= 4 us and gets more.
+    constexpr hal::AdcScanner::Slot adc_slots[] = {
+        { A_HEATER_CURRENT_ADC, ADC_SAMPLINGTIME_COMMON_1 },
+        { A_NTC_HEATER_ADC, ADC_SAMPLINGTIME_COMMON_2 },
+        { A_HEATER_CURRENT_ADC, ADC_SAMPLINGTIME_COMMON_1 },
+        { A_NTC_CHAMBER_ADC, ADC_SAMPLINGTIME_COMMON_2 },
+        { A_HEATER_CURRENT_ADC, ADC_SAMPLINGTIME_COMMON_1 },
+        { A_NTC_AMBIENT_ADC, ADC_SAMPLINGTIME_COMMON_2 },
+        { A_HEATER_CURRENT_ADC, ADC_SAMPLINGTIME_COMMON_1 },
+        { ADC_CHANNEL_VREFINT, ADC_SAMPLINGTIME_COMMON_2 },
+    };
+    constexpr uint8_t adc_slot_count = std::size(adc_slots);
+    constexpr uint8_t adc_vrefint_slot = adc_slot_count - 1;
+
+    /// The first slot carrying a channel; adc_slot_count when nobody scans it, which the asserts below turn into a
+    /// compile error instead of a reading borrowed from another slot.
+    consteval uint8_t slot_of(uint32_t adc_channel) {
+        for (uint8_t i = 0; i < adc_slot_count; ++i) {
+            if (adc_slots[i].adc_channel == adc_channel) {
+                return i;
+            }
+        }
+        return adc_slot_count;
+    }
+    constexpr uint8_t slot_current = slot_of(A_HEATER_CURRENT_ADC);
+    constexpr uint8_t slot_heater_ribs = slot_of(A_NTC_HEATER_ADC);
+    constexpr uint8_t slot_heater_outlet = slot_of(A_NTC_CHAMBER_ADC);
+    constexpr uint8_t slot_chamber = slot_of(A_NTC_AMBIENT_ADC);
+    static_assert(slot_current < adc_slot_count && slot_heater_ribs < adc_slot_count && slot_heater_outlet < adc_slot_count
+            && slot_chamber < adc_slot_count,
+        "every sensor channel must be in the slot list");
+
+    constexpr hal::AdcScanner::Config adc_config {
+        .slots = adc_slots,
+        .slot_count = adc_slot_count,
+        .sampling_common_1 = ADC_SAMPLETIME_79CYCLES_5,
+        .sampling_common_2 = ADC_SAMPLETIME_160CYCLES_5,
+        .trigger_timer = &hal::peripherals::htim6,
+        .sample_rate_hz = adc_sample_rate_hz,
+        .vrefint_cal_mv = vrefint_cal_mv,
+        .vrefint_slot = adc_vrefint_slot,
+    };
+
+    // The sensors and regulators are constant-initialised: laid out by the linker, no constructor runs at boot, which
+    // constinit enforces. The heater and the fans cannot be: the HAL's GPIO port pointers are casts of integers.
+    uint16_t adc_buffer[adc_dma_scans * adc_slot_count];
+    constinit hal::AdcScanner adc(adc_buffer, adc_dma_scans, adc_config);
+
+    // -- Sensors ---------------------------------------------------------------------------------------------------
+    constexpr NtcConfig ntc_heater_ribs { .r25_ohm = ntc_r25_ohm, .beta_k = ntc_beta_k, .pullup_ohm = ntc_pullup_heater_ribs_ohm };
+    constexpr NtcConfig ntc_heater_outlet { .r25_ohm = ntc_r25_ohm, .beta_k = ntc_beta_k, .pullup_ohm = ntc_pullup_heater_outlet_ohm };
+    constexpr NtcConfig ntc_chamber { .r25_ohm = ntc_r25_ohm, .beta_k = ntc_beta_k, .pullup_ohm = ntc_pullup_chamber_ohm };
+
+    constinit Thermistor therm_chamber("CHAMBER", adc.channel_raw_ptr(slot_chamber), ntc_chamber);
+    constinit Thermistor therm_heater_outlet("HEATER_OUTLET", adc.channel_raw_ptr(slot_heater_outlet), ntc_heater_outlet);
+    constinit Thermistor therm_heater_ribs("HEATER_RIBS", adc.channel_raw_ptr(slot_heater_ribs), ntc_heater_ribs);
+    // Same order as Snapshot::temps_milli_c
+    constinit const std::array<Thermistor *, Snapshot::temperature_count> thermistors { &therm_chamber, &therm_heater_outlet, &therm_heater_ribs };
+
+    constexpr ShuntConfig shunt_config { .uv_per_a = shunt_uv_per_a, .rail_mv = rail_mv };
+    constinit CurrentSensor current(adc.channel_raw_ptr(slot_current), adc.channel_min_ptr(slot_current),
+        adc.channel_max_ptr(slot_current), adc.vdda_mv_ptr(), shunt_config);
+
+    // -- Actuators -------------------------------------------------------------------------------------------------
+    constexpr hal::Heater::Config heater_config { .fault_reset_pulse_ms = fault_reset_pulse_ms, .rail_settle_ms = rail_settle_ms };
+    hal::Heater heater(
+        hal::PwmOutput(&hal::peripherals::htim1, TIM_CHANNEL_2, D_HEATER_PWM_GPIO_Port, D_HEATER_PWM_Pin, GPIO_AF1_TIM1, TIM_OCPOLARITY_HIGH),
+        hal::GPIOPin(D_ENABLE_GPIO_Port, D_ENABLE_Pin, hal::GPIOPin::Active::high),
+        hal::GPIOPin(D_FAULT_GPIO_Port, D_FAULT_Pin, hal::GPIOPin::Active::low),
+        hal::GPIOPin(D_RS_RESET_GPIO_Port, D_RS_RESET_Pin, hal::GPIOPin::Active::low),
+        heater_config);
+
+    // TIM_OCPOLARITY_LOW: the drive stage inverts, so this is what makes a commanded per-mille the fan's real duty.
+    std::array<hal::Fan, mb::fan_count> fans { {
+        hal::Fan(hal::PwmOutput(&hal::peripherals::htim3, TIM_CHANNEL_1, FAN_HEATER_0_PWM_GPIO_Port, FAN_HEATER_0_PWM_Pin, GPIO_AF1_TIM3, TIM_OCPOLARITY_LOW),
+            hal::GPIOPin(FAN_HEATER_0_ENABLE_GPIO_Port, FAN_HEATER_0_ENABLE_Pin, hal::GPIOPin::Active::high)),
+        hal::Fan(hal::PwmOutput(&hal::peripherals::htim3, TIM_CHANNEL_2, FAN_HEATER_1_PWM_GPIO_Port, FAN_HEATER_1_PWM_Pin, GPIO_AF1_TIM3, TIM_OCPOLARITY_LOW),
+            hal::GPIOPin(FAN_HEATER_1_ENABLE_GPIO_Port, FAN_HEATER_1_ENABLE_Pin, hal::GPIOPin::Active::high)),
+    } };
+
+    // -- Regulation ------------------------------------------------------------------------------------------------
+    constexpr HeaterLimiter::Config limiter_config {
+        .default_budget_mw = budget_default_mw,
+        .max_budget_mw = budget_max_mw,
+        .worst_case_mw = worst_case_mw,
+        .slew = limiter_slew_per_window,
+        .gain_num = limiter_gain_num,
+        .gain_den = limiter_gain_den,
+        .hard_cut_pct = limiter_hard_cut_pct,
+        .load_present_mw = limiter_load_present_mw,
+    };
+    constinit HeaterLimiter limiter(limiter_config);
+
+    constexpr Regulator::Config regulator_config {
+        .setpoint_milli_c = reg_setpoint_milli_c,
+        .setpoint_max_milli_c = chamber_target_max_milli_c,
+        .band_milli_k = reg_band_milli_k,
+        .period_ms = reg_period_ms,
+        .ti_ms = reg_ti_ms,
+    };
+    constinit Regulator regulator(regulator_config); // holds the chamber air
+
+    // Caps the chamber regulator by the outlet air: the heater runs at the smaller of the two outputs
+    constexpr Regulator::Config outlet_limiter_config {
+        .setpoint_milli_c = outlet_setpoint_milli_c,
+        .setpoint_max_milli_c = outlet_setpoint_milli_c,
+        .band_milli_k = outlet_band_milli_k,
+        .period_ms = reg_period_ms,
+        .ti_ms = outlet_ti_ms,
+    };
+    constinit Regulator outlet_limiter(outlet_limiter_config);
+    // Tracking pairs the two outputs of one tick, so both must tick together
+    static_assert(outlet_limiter_config.period_ms == regulator_config.period_ms);
+
+    // -- Loop state ------------------------------------------------------------------------------------------------
+    // The chamber temperature: the CHAMBER thermistor plus a share of the bed's rise over it, the share set by the
+    // bed Z position; both come from the master's last command. Without a bed reading the chamber is the thermistor.
+    int32_t chamber_gain_permille = piecewise_linear(chamber_z_gain_knots, 0);
+    std::optional<int32_t> bed_milli_c;
+    int32_t chamber_offset_milli_c = 0;
+    int32_t chamber_milli_c = 0;
+    uint16_t prev_target_ddeg = 0;
+    uint16_t prev_activity = 0;
+    bool have_command = false;
+    uint32_t last_command_ms = 0;
+    uint32_t next_temp_log_ms = 0;
+    uint32_t empty_windows = 0;
+
+    // The heater cut-offs of the reference design. Over-temperature, over-current and the hardware latch stay cut
+    // until the board is reset; a missing sensor, a silent master and a hot outlet clear by themselves.
+    uint16_t latched_faults = 0; ///< mb::fault_* bits that hold until reset
+    bool outlet_hot = false; ///< the outlet air limit hold, with hysteresis
+    std::array<uint16_t, mb::fan_count> afterrun_permille {}; ///< the duty each fan keeps after a stop, 0 = no afterrun
+    bool was_cut = false;
+    bool link_tripped = true; // nothing has commanded anything yet
+
+    Snapshot snapshot {};
+
+    void set_fan(size_t i, uint16_t permille) {
+        if (fans[i].get_duty() == permille) {
+            return;
+        }
+        if (permille > 0) {
+            heater.set_enable(true); // the rail must be up before any fan can turn
+        }
+        fans[i].set_duty(permille);
+    }
+
+    /// The fan policy from the shared register map: fan_pwm_auto lets us decide (full speed while heating, off
+    /// otherwise), anything else is the master's explicit duty. After a stop each fan keeps at least the duty it ran
+    /// at until the heater has cooled, whatever the master asks.
+    void apply_fan_policy(const mb::Control &control, bool heating) {
+        for (size_t i = 0; i < fans.size(); ++i) {
+            const uint16_t wire = control.fan_pwm[i];
+            const uint16_t asked = wire != mb::fan_pwm_auto ? pwm_to_permille(wire) : (heating ? reg_fan_permille : 0);
+            set_fan(i, std::max(asked, afterrun_permille[i]));
+        }
+    }
+
+    void latch_cut(uint16_t fault, const char *reason) {
+        if (!(latched_faults & fault)) {
+            log_error(HTController, "Heater cut: %s, until reset", reason);
+        }
+        latched_faults |= fault;
+    }
+
+    bool afterrun_active() {
+        return std::any_of(afterrun_permille.begin(), afterrun_permille.end(), [](uint16_t duty) { return duty != 0; });
+    }
+
+    /// The afterrun ends once every valid reading at the heater is below the release temperature. It never comes
+    /// back by itself: without the heater the ribs cannot rise again.
+    void release_afterrun_when_cooled() {
+        if (!afterrun_active()) {
+            return;
+        }
+        for (const Thermistor *t : { &therm_heater_ribs, &therm_heater_outlet }) {
+            const auto milli_c = t->milli_celsius();
+            if (milli_c && *milli_c >= fan_afterrun_release_milli_c) {
+                return;
+            }
+        }
+        afterrun_permille = {};
+        log_info(HTController, "Fans released: ribs %" PRId32 " outlet %" PRId32 " mC", therm_heater_ribs.milli_celsius().value_or(0), therm_heater_outlet.milli_celsius().value_or(0));
+    }
+
+    void log_temperatures() {
+        // A sensor at a rail prints as 0; the cut-off reports it
+        // Two lines: the log formats into 128 characters
+        log_info(HTController, "CHAMBER %" PRId32 " (sensor %" PRId32 " + %" PRId32 " at bed %" PRId32 " gain %" PRId32 ") OUTLET %" PRId32 " RIBS %" PRId32 " mC",
+            chamber_milli_c, therm_chamber.milli_celsius().value_or(0), chamber_offset_milli_c, bed_milli_c.value_or(-1), chamber_gain_permille,
+            therm_heater_outlet.milli_celsius().value_or(0), therm_heater_ribs.milli_celsius().value_or(0));
+        log_info(HTController, "HEATER duty %u, %" PRId32 " mA, vdda %" PRIu32 " mV, adc restarts %" PRIu32,
+            static_cast<unsigned>(heater.get_duty()), current.heater_ma(), adc.vdda_mv(), adc.dma_restarts());
+    }
+
+    /// Takes over the master's last command: starts and stops the regulator on the chamber target, moves its
+    /// setpoint, drives the fans and keeps the bed Z and temperature for the chamber temperature. Before the first
+    /// command it returns an all-zero Control: nothing heats.
+    mb::Control follow_command(uint32_t now_ms) {
+        const auto command = modbus_task::last_control();
+        mb::Control control {};
+        if (command) {
+            control = *command;
+            if (!have_command || control.activity != prev_activity) {
+                have_command = true;
+                prev_activity = control.activity;
+                last_command_ms = now_ms;
+                link_tripped = false;
+            }
+        }
+        chamber_gain_permille = piecewise_linear(chamber_z_gain_knots, control.bed_z_position);
+        bed_milli_c.reset();
+        if (command.has_value() && control.bed_temp != mb::temperature_invalid) {
+            bed_milli_c = static_cast<int32_t>(control.bed_temp) * milli_c_per_decidegree;
+        }
+        const uint16_t target_ddeg = control.chamber_target_temp;
+        const bool heating = target_ddeg != 0;
+        const bool started = heating && prev_target_ddeg == 0;
+        const bool stopped = !heating && prev_target_ddeg != 0;
+        prev_target_ddeg = target_ddeg;
+
+        if (started) {
+            regulator.start(now_ms);
+            outlet_limiter.start(now_ms);
+            heater.set_enable(true);
+            afterrun_permille = {}; // the start policy sets the fans itself
+            log_info(HTController, "Regulator start: target %u ddegC", static_cast<unsigned>(target_ddeg));
+        }
+        if (stopped) {
+            regulator.stop();
+            outlet_limiter.stop();
+            heater.set_duty(0); // off is the exception: never defer de-energising to the next window
+            // The rail stays enabled: a stop only zeroes the duty, the fans keep their supply
+            for (size_t i = 0; i < fans.size(); ++i) {
+                afterrun_permille[i] = fans[i].get_duty();
+            }
+            log_info(HTController, "Regulator stop, fans hold %u/%u permille until the heater cools",
+                static_cast<unsigned>(afterrun_permille[0]), static_cast<unsigned>(afterrun_permille[1]));
+        }
+        if (heating) {
+            regulator.set_setpoint_milli_c(static_cast<int32_t>(target_ddeg) * milli_c_per_decidegree);
+        }
+        release_afterrun_when_cooled();
+        if (command) {
+            apply_fan_policy(control, heating);
+        }
+        return control;
+    }
+
+    /// Latches and logs the heater cut-offs. Returns the mb::fault_* bits; any of them holds the heater at 0.
+    uint16_t evaluate_cut_offs(uint32_t now_ms) {
+        bool sensor_bad = false;
+        for (const Thermistor *t : thermistors) {
+            const auto milli_c = t->milli_celsius();
+            if (!milli_c.has_value()) {
+                sensor_bad = true;
+            } else if (*milli_c >= trip_milli_c) {
+                latch_cut(mb::fault_overtemp, "over-temperature");
+            }
+        }
+        if (const auto outlet_milli_c = therm_heater_outlet.milli_celsius()) {
+            if (*outlet_milli_c >= outlet_hold_milli_c) {
+                outlet_hot = true;
+            } else if (*outlet_milli_c <= outlet_release_milli_c) {
+                outlet_hot = false;
+            }
+        }
+        if (regulator.enabled() && have_command && static_cast<uint32_t>(now_ms - last_command_ms) > command_timeout_ms) {
+            link_tripped = true;
+        }
+        const bool hw_latch_active = heater.hardware_fault();
+        if (hw_latch_active) {
+            latch_cut(mb::fault_hw_overcurrent, "hardware over-current latch");
+        }
+        if (regulator.enabled() && current.is_zeroed() && current.heater_max_ma() > fw_trip_ma) {
+            latch_cut(mb::fault_fw_overcurrent, "over-current");
+        }
+        const uint16_t faults = latched_faults | (sensor_bad ? mb::fault_sensor : 0) | (link_tripped ? mb::fault_link : 0)
+            | (hw_latch_active ? mb::fault_hw_latch_active : 0) | (outlet_hot ? mb::fault_outlet_hot : 0);
+        // Logged only while heating was asked for: at rest a silent master or an idle sensor is not news
+        const bool cut_active = regulator.enabled() && faults != 0;
+        if (cut_active != was_cut) {
+            if (cut_active) {
+                log_warning(HTController, "Heater held at 0: %s%s%s%s", latched_faults ? "latched " : "", sensor_bad ? "sensor " : "",
+                    outlet_hot ? "outlet hot " : "", link_tripped ? "master silent" : "");
+            } else {
+                log_info(HTController, "Heater released");
+            }
+            was_cut = cut_active;
+        }
+        return faults;
+    }
+
+    /// Runs the chamber regulator and the outlet limiter and turns the smaller output into a heater duty; 0 while
+    /// the regulator is stopped or a cut-off holds the heater.
+    uint16_t regulate(uint32_t now_ms, bool cut) {
+        if (!regulator.enabled()) {
+            return 0;
+        }
+        if (cut) {
+            // A heater that is held off must not be integrated against. Deliberately also on the self-clearing
+            // cuts: a short master silence costs the integrated bias. Freeze it instead if that proves too slow.
+            // The outlet hold goes further: the limiter comes back preloaded to zero power, so the heater
+            // returns over Ti rather than at once.
+            regulator.reset_integral();
+            if (outlet_hot) {
+                outlet_limiter.preload_integral_min();
+            } else {
+                outlet_limiter.reset_integral();
+            }
+        }
+        // Both tick together, and whichever is not the smaller one then tracks the other, so that each takes
+        // over at its own setpoint from the operating power rather than from full power some kelvin later.
+        const bool ticked = regulator.update(now_ms);
+        outlet_limiter.update(now_ms);
+        // Full power is the neutral element of the min: a period without a valid outlet reading only happens with
+        // the outlet thermistor faulty, and the sensor cut already holds the heater off then.
+        const uint16_t outlet_ceiling = outlet_limiter.average_valid() ? outlet_limiter.output() : PERMILLE_MAX;
+        if (ticked) {
+            // Only the strictly larger output tracks. On a tie neither limits the other, and both are commonly
+            // saturated at full power during warm-up, where tracking would wind the chamber integral down to its
+            // minimum. A cut has just set both integrals and nothing runs the heater, so there is nothing to track.
+            if (!cut) {
+                if (outlet_ceiling < regulator.output()) {
+                    regulator.track(outlet_ceiling);
+                } else if (regulator.output() < outlet_ceiling) {
+                    outlet_limiter.track(regulator.output());
+                }
+            }
+            if (regulator.average_valid()) {
+                // Two lines: the log formats into 128 characters
+                log_info(HTController, "Regulator tick: avg %" PRId32 " mC, power %u, integral %" PRId32 " ppm",
+                    regulator.average_milli_c(), static_cast<unsigned>(regulator.output()), regulator.integral_ppm());
+                log_info(HTController, "Outlet tick: avg %" PRId32 " mC, ceiling %u, integral %" PRId32 " ppm, limit %u, heater %" PRId32 " mA",
+                    outlet_limiter.average_valid() ? outlet_limiter.average_milli_c() : -1, static_cast<unsigned>(outlet_ceiling), outlet_limiter.integral_ppm(),
+                    static_cast<unsigned>(limiter.limit()), current.heater_ma());
+            } else {
+                log_warning(HTController, "Regulator tick: no valid chamber sample this period, output 0");
+            }
+        }
+        if (cut) {
+            return 0;
+        }
+        // The output is a fraction of full power and the ceiling is the duty that delivers full power,
+        // re-solved every window as the element's resistance moves -- so the duty is re-derived every window too.
+        const uint16_t output = std::min(regulator.output(), outlet_ceiling);
+        const uint16_t requested = static_cast<uint16_t>((static_cast<uint32_t>(limiter.limit()) * output) / PERMILLE_MAX);
+        if (requested > 0) {
+            heater.set_enable(true);
+        }
+        return requested;
+    }
+
+    /// Hands what this window measured and applied to the Modbus task.
+    void publish(uint16_t applied, uint16_t faults) {
+        taskENTER_CRITICAL();
+        for (size_t i = 0; i < thermistors.size(); ++i) {
+            snapshot.temps_milli_c[i] = thermistors[i]->milli_celsius();
+        }
+        snapshot.chamber_milli_c = snapshot.temps_milli_c[0] ? std::optional(chamber_milli_c) : std::nullopt;
+        snapshot.applied_permille = applied;
+        for (size_t i = 0; i < fans.size(); ++i) {
+            snapshot.fan_permille[i] = fans[i].get_duty();
+        }
+        snapshot.duty_sum_permille += applied;
+        snapshot.duty_windows++;
+        snapshot.operational = true;
+        snapshot.fault_flags = faults;
+        snapshot.heater_peak_ma = std::max(snapshot.heater_peak_ma, current.heater_max_ma());
+        taskEXIT_CRITICAL();
+    }
+
+    void window(uint32_t now_ms) {
+        // The window is annotated with the duty that ran WHILE it was measured, before anything reacts to it
+        const uint16_t duty_ran = heater.get_duty();
+        adc.close_window();
+        empty_windows = adc.samples() == 0 ? empty_windows + 1 : 0;
+        if (empty_windows >= adc_stall_windows) {
+            log_error(HTController, "ADC stalled for %" PRIu32 " windows, resetting", empty_windows);
+            hal::panic();
+        }
+        for (Thermistor *t : thermistors) {
+            t->update();
+        }
+        // The gain and the bed are from the previous window's command: 50 ms behind, which changes nothing measurable
+        const auto thermistor_milli_c = therm_chamber.milli_celsius();
+        chamber_offset_milli_c = 0;
+        chamber_milli_c = 0;
+        if (thermistor_milli_c) {
+            if (bed_milli_c) {
+                chamber_offset_milli_c = chamber_correction_milli_c(chamber_gain_permille, *bed_milli_c, *thermistor_milli_c, chamber_rise_max_milli_k);
+            }
+            chamber_milli_c = *thermistor_milli_c + chamber_offset_milli_c;
+            regulator.sample(chamber_milli_c);
+        }
+        if (const auto outlet_milli_c = therm_heater_outlet.milli_celsius()) {
+            outlet_limiter.sample(*outlet_milli_c);
+        }
+        current.update(duty_ran);
+        const int32_t power_mw = static_cast<int32_t>((static_cast<int64_t>(current.heater_ma()) * rail_mv) / 1000);
+
+        const mb::Control control = follow_command(now_ms);
+        const uint16_t faults = evaluate_cut_offs(now_ms);
+        const bool cut = faults != 0;
+
+        // The master's duty cap, a MIN like the limiter, never a bypass
+        const uint16_t requested = std::min(regulate(now_ms, cut), pwm_to_permille(control.heater_pwm_max));
+
+        limiter.update(requested, duty_ran, power_mw, current.is_zeroed(), cut);
+
+        // The limiter applies last and as a MIN: it can never raise duty above what was asked for. And nothing loads
+        // the rail until the capacitor bank behind the enable has charged.
+        uint16_t applied = std::min(requested, limiter.limit());
+        if (!heater.rail_settled(now_ms)) {
+            applied = 0;
+        }
+        heater.set_duty(applied);
+
+        publish(applied, faults);
+
+        if (ticks_diff(now_ms, next_temp_log_ms) >= 0) {
+            next_temp_log_ms = now_ms + temp_log_period_ms;
+            log_temperatures();
+        }
+    }
+
+    /// Configures the heater, fans and ADC and parks every output. Brings the outputs up in the order that cannot
+    /// energise anything early: the enable line goes out inactive before the PWM pins are handed to their timers.
+    void init() {
+        hal::heater::init_timer();
+        hal::fan::init_timer();
+        hal::adc::init_peripherals();
+        heater.setup();
+        for (hal::Fan &fan : fans) {
+            fan.setup();
+        }
+        adc.setup();
+    }
+
+} // namespace
+
+void run() {
+    init();
+
+    TickType_t last_wake = xTaskGetTickCount();
+    uint32_t pass = 0;
+    FOREVER_WITH_WATCHDOG(watchdog_budget_control_ms) {
+        // Wakes on a fixed grid, so neither a pass nor a window drifts by how long the previous one took
+        xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(control_task_period_ms));
+        adc.loop(); // fold DMA samples continuously, not just on the window tick
+
+        if (++pass < passes_per_window) {
+            continue;
+        }
+        pass = 0;
+        window(ticks_ms());
+    }
+}
+
+Snapshot take_snapshot() {
+    taskENTER_CRITICAL();
+    const Snapshot copy = snapshot;
+    snapshot.duty_sum_permille = 0;
+    snapshot.duty_windows = 0;
+    snapshot.heater_peak_ma = 0;
+    taskEXIT_CRITICAL();
+    return copy;
+}
+
+} // namespace htcontroller::control_task

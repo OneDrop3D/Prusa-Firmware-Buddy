@@ -16,9 +16,15 @@
 #include <gcode/temperature/M104_M109.hpp>
 #include <module/raii/include/raii/scope_guard.hpp>
 #include <feature/safety_timer/safety_timer.hpp>
+#include <odometer.hpp>
 
 #include <option/has_mmu2.h>
 #include <option/has_switchable_auto_retract.h>
+#include <option/has_wastebin_counter.h>
+#include <option/has_wastebin_fill_tracking.h>
+#if HAS_WASTEBIN_FILL_TRACKING()
+    #include <feature/wastebin_watcher/wastebin_watcher.hpp>
+#endif
 #include <bsod/bsod.h>
 #if HAS_MMU2()
     #include <Marlin/src/feature/prusa/MMU2/mmu2_mk4.h>
@@ -167,7 +173,16 @@ void AutoRetract::maybe_retract_from_nozzle(const RetractFromNozzleParams &param
                 progress_data.progress_callback(progress_0_100);
             }
         });
-        sequence.execute();
+        [[maybe_unused]] const bool rammed = sequence.execute();
+#if HAS_WASTEBIN_COUNTER()
+        if (rammed && params.park_over_wastebin) {
+    #if HAS_WASTEBIN_FILL_TRACKING()
+            WastebinWatcher::instance().account_ramming();
+    #else
+            Odometer_s::instance().add_wastebin_droppings(1.f);
+    #endif
+        }
+#endif
     }
 
     debug_assert(!supports_cold_unload || sequence.retracted_distance() >= full_retract_distance);

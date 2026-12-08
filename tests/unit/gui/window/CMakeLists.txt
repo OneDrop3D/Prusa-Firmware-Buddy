@@ -23,6 +23,7 @@ add_executable(
 add_executable(
   layout_tests
   ${CMAKE_CURRENT_SOURCE_DIR}/tests_layout.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/tests_glyph_store.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/empty_mocks.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/gui/mock/mock_display.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/mock_windows.cpp
@@ -90,7 +91,15 @@ target_link_libraries(
   )
 
 # No font_data: the tests lay their fonts out themselves, see tests_layout.cpp
-target_link_libraries(layout_tests SG14 freertos-mock logging-mock random random_sw)
+target_link_libraries(
+  layout_tests
+  SG14
+  freertos-mock
+  logging-mock
+  random
+  random_sw
+  raii
+  )
 target_include_directories(layout_tests PUBLIC ${CMAKE_SOURCE_DIR}/src/module/gui/font_data/include)
 
 # tell build system about the test case

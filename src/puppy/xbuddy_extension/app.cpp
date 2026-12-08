@@ -21,6 +21,9 @@
 #include <option/has_mmu2.h>
 #include <xbuddy_extension/modbus.hpp>
 
+#include "camera.hpp"
+#include "usb.hpp"
+
 #if HAS_TOOL_OFFSET_SENSOR()
     #include <tool_offset_sensor/modbus.hpp>
 #endif
@@ -186,28 +189,29 @@ static std::optional<uint8_t> modbus_parse_progress(uint16_t progress) {
     return std::optional<uint8_t> { progress };
 }
 
+static ac_controller::ColorRGBW modbus_parse_color(uint16_t r, uint16_t g, uint16_t b, uint16_t w) {
+    return {
+        static_cast<uint8_t>(r),
+        static_cast<uint8_t>(g),
+        static_cast<uint8_t>(b),
+        static_cast<uint8_t>(w),
+    };
+}
+
 bool write_register_file_callback(const ac_controller::modbus::LedConfig &modbus_led_config) {
     ac_controller::AnimationType animation_type = modbus_parse_animation_type(modbus_led_config.animation_type);
     std::optional<uint8_t> progress_percent = std::nullopt;
     std::optional<ac_controller::ColorRGBW> color = std::nullopt;
+    std::optional<ac_controller::ColorRGBW> background = std::nullopt;
 
     switch (animation_type) {
     case ac_controller::AnimationType::PROGRESS_PERCENT:
         progress_percent = modbus_parse_progress(modbus_led_config.progress_percent);
-        color = ac_controller::ColorRGBW {
-            static_cast<uint8_t>(modbus_led_config.led_r),
-            static_cast<uint8_t>(modbus_led_config.led_g),
-            static_cast<uint8_t>(modbus_led_config.led_b),
-            static_cast<uint8_t>(modbus_led_config.led_w),
-        };
+        color = modbus_parse_color(modbus_led_config.led_r, modbus_led_config.led_g, modbus_led_config.led_b, modbus_led_config.led_w);
+        background = modbus_parse_color(modbus_led_config.background_r, modbus_led_config.background_g, modbus_led_config.background_b, modbus_led_config.background_w);
         break;
     case ac_controller::AnimationType::STATIC_COLOR:
-        color = ac_controller::ColorRGBW {
-            static_cast<uint8_t>(modbus_led_config.led_r),
-            static_cast<uint8_t>(modbus_led_config.led_g),
-            static_cast<uint8_t>(modbus_led_config.led_b),
-            static_cast<uint8_t>(modbus_led_config.led_w),
-        };
+        color = modbus_parse_color(modbus_led_config.led_r, modbus_led_config.led_g, modbus_led_config.led_b, modbus_led_config.led_w);
         break;
     case ac_controller::AnimationType::OFF:
         break;
@@ -218,6 +222,7 @@ bool write_register_file_callback(const ac_controller::modbus::LedConfig &modbus
 
     return cyphal::application().receive(ac_controller::LedConfig {
         .color = color,
+        .background = background,
         .progress_percent = progress_percent,
         .animation_type = std::optional<ac_controller::AnimationType>(animation_type),
     });
@@ -393,6 +398,9 @@ void app::run() {
     MMU mmu;
 #endif
 
+    usb::UsbRegistry &usb_registry = usb::UsbRegistry::instance();
+    camera::CameraModbus &camera_modbus = camera::CameraModbus::instance();
+
     auto devices = std::to_array<modbus::Callbacks *>({
         &logic,
 #if HAS_AC_CONTROLLER()
@@ -408,6 +416,8 @@ void app::run() {
 #if HAS_MMU2()
             &mmu,
 #endif
+            &usb_registry,
+            &camera_modbus,
     });
     modbus::Dispatch modbus_dispatch { devices };
 

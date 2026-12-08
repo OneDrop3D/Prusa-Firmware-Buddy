@@ -6,6 +6,9 @@
 #include "netdev.h"
 #include <config_store/store_instance.hpp>
 #include <option/has_tool_mapping.h>
+#include <option/has_internal_storage_flash.h>
+#include <buddy/filesystem.hpp>
+#include <buddy/storage.hpp>
 
 #include <segmented_json_macros.h>
 #include <json_encode.h>
@@ -484,6 +487,16 @@ JsonResult get_storage(size_t resume_point, JsonOutput &output) {
                     JSON_FIELD_BOOL("read_only", false) JSON_COMMA;
                     JSON_FIELD_BOOL("available", usb_available());
                 JSON_OBJ_END;
+#if HAS_INTERNAL_STORAGE_FLASH()
+                JSON_COMMA;
+                JSON_OBJ_START
+                    JSON_FIELD_STR_FORMAT("path", "%s/", storage::root(storage::Type::internal)) JSON_COMMA;
+                    JSON_FIELD_STR("name", "internal") JSON_COMMA;
+                    JSON_FIELD_STR("type", "LOCAL") JSON_COMMA;
+                    JSON_FIELD_BOOL("read_only", false) JSON_COMMA;
+                    JSON_FIELD_BOOL("available", filesystem_is_mounted(storage::root(storage::Type::internal)));
+                JSON_OBJ_END;
+#endif
             JSON_ARR_END;
         JSON_OBJ_END;
     JSON_END;

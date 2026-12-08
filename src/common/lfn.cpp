@@ -1,10 +1,19 @@
 #include "lfn.h"
 
 #include <common/directory.hpp>
+#include <common/filepath_operation.h>
+#include <buddy/filesystem.hpp>
 #include <cstring>
 #include <dirent.h>
 
 #include <bsod.h>
+
+extern "C" {
+
+// Inject for tests, which are compiled on systems without them in the header.
+size_t strlcpy(char *, const char *, size_t);
+size_t strlcat(char *, const char *, size_t);
+}
 
 namespace {
 
@@ -52,6 +61,13 @@ void search_file(char *path, C &&callback) {
 } // namespace
 
 void get_LFN(char *lfn, size_t lfn_size, char *path) {
+    if (!filesystem_path_has_short_names(path)) {
+        // Single-name filesystem (e.g. littlefs): the name in the path is the
+        // long name, no directory scan needed.
+        strlcpy(lfn, basename_b(path), lfn_size);
+        return;
+    }
+
     search_file(path, [&](char *fname, struct dirent *ent) {
         if (ent != nullptr) {
             strlcpy(lfn, ent->lfn, lfn_size);
@@ -62,6 +78,11 @@ void get_LFN(char *lfn, size_t lfn_size, char *path) {
 }
 
 void get_SFN_path(std::span<char> path) {
+    if (!filesystem_path_has_short_names(path.data())) {
+        // Single-name filesystem: the path is already the canonical (short) path.
+        return;
+    }
+
     search_file(path.data(), [&](char *fname, struct dirent *ent) {
         if (ent == nullptr) {
             // Fallback cases (not found / no slash): keep path intact.
@@ -78,6 +99,12 @@ void get_SFN_path(std::span<char> path) {
 }
 
 void get_SFN_path_copy(const char *lfn, char *sfn_out, size_t size) {
+    if (!filesystem_path_has_short_names(lfn)) {
+        // Single-name filesystem: the canonical path is the path itself.
+        strlcpy(sfn_out, lfn, size);
+        return;
+    }
+
     const char *last = rindex(lfn, '/');
 
     debug_assert(last);

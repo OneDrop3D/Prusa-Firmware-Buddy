@@ -6,10 +6,17 @@
 #include <ac_controller/types.hpp>
 #include <option/has_tool_crash_recovery.h>
 #include <bsod/bsod.h>
+#include <feature/light_dimming/light_dimmer.hpp>
+#include <leds/side_strip_handler.hpp>
+#include <feature/od3d/sleep_od3d.hpp> // OneDrop3D (F39)
 
 namespace leds {
 
 using namespace marlin_server;
+
+// Print progress bar
+constexpr ColorRGBW progress_color { 0, 150, 255 };
+constexpr ColorRGBW progress_background { 85, 85, 85 };
 
 static ac_controller::AnimationType marlin_to_anim_state() {
 
@@ -78,17 +85,28 @@ static ac_controller::AnimationType marlin_to_anim_state() {
     return ac_controller::AnimationType::OFF;
 }
 
+/// Follow the chamber light brightness and dim together with the other lights.
+/// @return 0 = off, 1 = full
+static float brightness() {
+    if (od3d::sleep::lights_off()) {
+        return 0; // OneDrop3D (F39) : la veille gagne sur l'atténuation de Prusa
+    }
+    return buddy::LightDimmer::instance().brightness(SideStripHandler::instance().get_max_brightness(), buddy::DimDuringAlerts::no) / 255.f;
+}
+
 void AcControllerLedsHandler::update(ColorRGBW &color, uint8_t progress_percent) {
     switch (marlin_to_anim_state()) {
     case ac_controller::AnimationType::OFF:
         buddy::puppies::ac_controller.turn_off_bed_leds();
         break;
     case ac_controller::AnimationType::STATIC_COLOR:
-        buddy::puppies::ac_controller.set_rgbw_led({ color.r, color.g, color.b, color.w });
+        buddy::puppies::ac_controller.set_rgbw_led(color.fade(brightness()));
         break;
-    case ac_controller::AnimationType::PROGRESS_PERCENT:
-        buddy::puppies::ac_controller.set_progress_percent(progress_percent);
+    case ac_controller::AnimationType::PROGRESS_PERCENT: {
+        const float progress_brightness = brightness();
+        buddy::puppies::ac_controller.set_progress_percent(progress_percent, progress_color.fade(progress_brightness), progress_background.fade(progress_brightness));
         break;
+    }
     }
 }
 

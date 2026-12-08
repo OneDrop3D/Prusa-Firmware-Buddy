@@ -1,9 +1,10 @@
+#
 #: src/gui/screen/screen_filament_change.cpp:92
 msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: info@prusa3d.com\n"
-"POT-Creation-Date: 2026-11-10 08:50+0000\n"
+"POT-Creation-Date: 2026-11-30 08:52+0000\n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -34,7 +35,7 @@ msgstr ""
 "%d\n"
 "%s"
 
-#: src/gui/MItem_tools.cpp:852
+#: src/gui/MItem_tools.cpp:876
 msgid ""
 "\n"
 "Loading settings finished.\n"
@@ -67,7 +68,7 @@ msgstr "!! Обережно, інструменти гарячі !!"
 msgid "%c%i LOADED FILAMENT"
 msgstr "%c%i ЗАВАНТАЖЕНИЙ ФІЛАМЕНТ"
 
-#: tmp_error_headers/error_list.hpp:821
+#: tmp_error_headers/error_list.hpp:828
 #, c-format
 msgid "%s Check hotend heater and control electronics for possible damage"
 msgstr ""
@@ -84,12 +85,12 @@ msgstr ""
 "(калібрування буде пізніше)\n"
 "Перепризначити?"
 
-#: tmp_error_headers/error_list.hpp:849
+#: tmp_error_headers/error_list.hpp:856
 #, c-format
 msgid "%s lost a link to parent system."
 msgstr "%s втратив зв'язок із головною системою."
 
-#: tmp_error_headers/error_list.hpp:842
+#: tmp_error_headers/error_list.hpp:849
 #, c-format
 msgid "%s stopped receiving data."
 msgstr "%s припинив отримувати дані."
@@ -124,11 +125,11 @@ msgstr "%u %% / невідомо"
 msgid "-"
 msgstr "-"
 
-#: src/gui/screen_menu_network_status.hpp:33
+#: src/gui/screen_menu_network_status.hpp:37
 msgid "- DNS Server"
 msgstr "- DNS сервер"
 
-#: src/gui/screen_menu_network_status.hpp:26
+#: src/gui/screen_menu_network_status.hpp:30
 msgid "- Gateway"
 msgstr "- Шлюз"
 
@@ -148,7 +149,7 @@ msgstr ""
 "- Зніміть лист зі столу з підігрівом.\n"
 "- Встановіть калібрувальний штифт."
 
-#: src/gui/screen_network_setup.cpp:393
+#: src/gui/screen_network_setup.cpp:394
 msgid ""
 "1. Open Prusa app on your mobile device.\n"
 "\n"
@@ -205,7 +206,7 @@ msgstr ""
 msgid "4 DOCKS"
 msgstr "4 ДОКИ"
 
-#: src/gui/MItem_tools.cpp:672
+#: src/gui/MItem_tools.cpp:696
 msgid "5V Voltage"
 msgstr "Напруга 5V"
 
@@ -213,15 +214,15 @@ msgstr "Напруга 5V"
 msgid "8 DOCKS"
 msgstr "8 ДОКІВ"
 
-#: src/gui/MItem_tools.cpp:352
+#: src/gui/MItem_tools.cpp:376
 msgid "A crash dump is being saved."
 msgstr "Зберігається дамп аварії."
 
-#: src/gui/MItem_tools.cpp:358
+#: src/gui/MItem_tools.cpp:382
 msgid "A crash dump report (file dump.bin) has been saved to the USB drive."
 msgstr "Звіт про аварію (файл dump.bin) збережено на USB-накопичувач."
 
-#: tmp_error_headers/error_list.hpp:1318
+#: tmp_error_headers/error_list.hpp:1346
 msgid "A filament specified in the G-code is either not loaded or wrong type."
 msgstr ""
 "Філамент, вказаний у G-коді, або не завантажено, або він неправильного типу."
@@ -238,7 +239,7 @@ msgstr ""
 "Виявлено зіткнення\n"
 "принтера."
 
-#: tmp_error_headers/error_list.hpp:912
+#: tmp_error_headers/error_list.hpp:919
 msgid ""
 "A problem with the heater coil has been detected. Visually inspect the coil "
 "on the INDX Head. If it appears damaged, please contact support."
@@ -271,15 +272,15 @@ msgstr "ПЕРЕРВАТИ"
 msgid "ABORTING ..."
 msgstr "ПЕРЕРИВАЄТЬСЯ ..."
 
-#: tmp_error_headers/error_list.hpp:589 tmp_error_headers/error_list.hpp:596
-#: tmp_error_headers/error_list.hpp:855 tmp_error_headers/error_list.hpp:862
-#: tmp_error_headers/error_list.hpp:869 tmp_error_headers/error_list.hpp:876
-#: tmp_error_headers/error_list.hpp:883 tmp_error_headers/error_list.hpp:890
-#: tmp_error_headers/error_list.hpp:897 tmp_error_headers/error_list.hpp:904
+#: tmp_error_headers/error_list.hpp:596 tmp_error_headers/error_list.hpp:603
+#: tmp_error_headers/error_list.hpp:862 tmp_error_headers/error_list.hpp:869
+#: tmp_error_headers/error_list.hpp:876 tmp_error_headers/error_list.hpp:883
+#: tmp_error_headers/error_list.hpp:890 tmp_error_headers/error_list.hpp:897
+#: tmp_error_headers/error_list.hpp:904 tmp_error_headers/error_list.hpp:911
 msgid "AC CONTROLLER FAULT"
 msgstr "ЗБІЙ КОНТРОЛЕРА AC"
 
-#: tmp_error_headers/error_list.hpp:827
+#: tmp_error_headers/error_list.hpp:834
 msgid "ACCELEROMETER COMMUNICATION FAILED"
 msgstr "ЗБІЙ ЗВ'ЯЗКУ З АКСЕЛЕРОМЕТРОМ"
 
@@ -335,7 +336,7 @@ msgstr "Активний інтерфейс"
 msgid "Actual belts frequencies"
 msgstr "Фактичні частоти ременів"
 
-#: src/gui/screen_menu_connect.hpp:61
+#: src/gui/screen_menu_connect.cpp:134
 msgid "Add Printer to Connect"
 msgstr "Додати принтер до Connect"
 
@@ -343,7 +344,7 @@ msgstr "Додати принтер до Connect"
 msgid "Additional probing"
 msgstr "Додаткове зондування"
 
-#: tmp_error_headers/error_list.hpp:968
+#: tmp_error_headers/error_list.hpp:989
 msgid "Address assignment error"
 msgstr "Помилка призначення адреси"
 
@@ -397,7 +398,7 @@ msgstr "Вирівн. інструменту"
 msgid "Alignment issue detected"
 msgstr "Виявлено проблему вирівнювання"
 
-#: src/gui/MItem_tools.cpp:753
+#: src/gui/MItem_tools.cpp:777
 msgid "All"
 msgstr "Все"
 
@@ -413,7 +414,7 @@ msgstr "Усі датчики філаменту увімкнені."
 msgid "All nozzles"
 msgstr "Усі сопла"
 
-#: src/gui/wizard/screen_fan_selftest.cpp:99
+#: src/gui/wizard/screen_fan_selftest.cpp:100
 msgid "All tests passed successfully."
 msgstr "Усі тести успішно пройдено."
 
@@ -421,15 +422,15 @@ msgstr "Усі тести успішно пройдено."
 msgid "Alt fan correction"
 msgstr "Альт. корекція вентилятора"
 
-#: src/gui/MItem_tools.cpp:922
+#: src/gui/screen_menu_modular_bed.cpp:10 src/gui/MItem_tools.cpp:977
 msgid "Always"
 msgstr "Завжди"
 
-#: tmp_error_headers/error_list.hpp:624
+#: tmp_error_headers/error_list.hpp:631
 msgid "Ambient Temperature Too High"
 msgstr "Температура довкола зависока"
 
-#: tmp_error_headers/error_list.hpp:617
+#: tmp_error_headers/error_list.hpp:624
 msgid "Ambient Temperature Too Low"
 msgstr "Температура довкола занизька"
 
@@ -454,7 +455,7 @@ msgstr "Приблизно %d хв"
 msgid "Are you sure to stop this printing?"
 msgstr "Ви впевнені, що хочете зупинити друк?"
 
-#: tmp_error_headers/error_list.hpp:1640
+#: tmp_error_headers/error_list.hpp:1668
 msgid ""
 "Are you sure you want to abort the print?\n"
 "\n"
@@ -484,7 +485,7 @@ msgstr "Запитати"
 msgid "Ask Color On Load"
 msgstr "Запитувати колір при завантаженні"
 
-#: src/gui/MItem_tools.cpp:383
+#: src/gui/MItem_tools.cpp:407
 msgid "Assist"
 msgstr "Допомога"
 
@@ -515,8 +516,9 @@ msgstr ""
 "покрокової інструкції за посиланням нижче:"
 
 #. Auto detection skipped or needs a restart, don't show type, just "auto"
-#: src/gui/MItem_hardware.cpp:102 src/gui/MItem_hardware.cpp:220
-#: src/gui/MItem_hardware.cpp:241 src/gui/numeric_input_config_common.cpp:61
+#: src/gui/screen_menu_modular_bed.cpp:9 src/gui/MItem_hardware.cpp:102
+#: src/gui/MItem_hardware.cpp:220 src/gui/MItem_hardware.cpp:241
+#: src/gui/numeric_input_config_common.cpp:61
 msgid "Auto"
 msgstr "Авто"
 
@@ -526,7 +528,7 @@ msgstr "Авто"
 msgid "Auto (%s)"
 msgstr "Авто (%s)"
 
-#: src/gui/MItem_tools.cpp:205
+#: src/gui/MItem_tools.cpp:214
 msgid "Auto Home"
 msgstr "Автохомінг"
 
@@ -575,15 +577,15 @@ msgstr ""
 msgid "BACK"
 msgstr "НАЗАД"
 
-#: tmp_error_headers/error_list.hpp:1079
+#: tmp_error_headers/error_list.hpp:1100
 msgid "BBF ALLOCATION FAILED"
 msgstr "ПОМИЛКА ВИДІЛЕННЯ BBF"
 
-#: tmp_error_headers/error_list.hpp:1086
+#: tmp_error_headers/error_list.hpp:1107
 msgid "BBF INITIALIZATION FAILED"
 msgstr "ПОМИЛКА ІНІЦІАЛІЗАЦІЇ BBF"
 
-#: tmp_error_headers/error_list.hpp:1087
+#: tmp_error_headers/error_list.hpp:1108
 msgid "BBF initialization failed, repeat the action or try another USB drive."
 msgstr ""
 "Не вдалося ініціалізувати BBF, повторіть дію або спробуйте інший USB-"
@@ -593,7 +595,7 @@ msgstr ""
 msgid "BED LEVEL CORRECTION"
 msgstr "КОРЕКЦІЯ РІВНЯ СТОЛУ"
 
-#: src/gui/screen_menu_board_info.cpp:128
+#: src/gui/screen_menu_board_info.cpp:145
 msgid "BOARD INFO"
 msgstr "ІНФО ПРО ПЛАТУ"
 
@@ -605,7 +607,7 @@ msgstr "Назад"
 msgid "Base Preset"
 msgstr "Базовий пресет"
 
-#: src/gui/wizard/screen_fan_selftest.cpp:72
+#: src/gui/wizard/screen_fan_selftest.cpp:73
 msgid ""
 "Based on the test it looks like the fans connectors are switched. Double "
 "check your wiring and repeat the test."
@@ -644,7 +646,7 @@ msgstr "Вентилятор MCU столу"
 msgid "Bed MCU Temp"
 msgstr "Темп MCU столу"
 
-#: src/gui/wizard/screen_fan_selftest.cpp:91
+#: src/gui/wizard/screen_fan_selftest.cpp:92
 msgid "Bed MCU fan"
 msgstr "Вентилятор MCU столу"
 
@@ -653,15 +655,15 @@ msgid "Bed Temp"
 msgstr "Темп столу"
 
 #: src/gui/screen/filament/screen_filament_detail.cpp:126
-#: src/gui/MItem_tools.cpp:549
+#: src/gui/MItem_tools.cpp:573
 msgid "Bed Temperature"
 msgstr "Температура столу"
 
-#: src/gui/MItem_tools.cpp:643
+#: src/gui/MItem_tools.cpp:667
 msgid "Bed Voltage"
 msgstr "Напруга столу"
 
-#: src/gui/wizard/screen_fan_selftest.cpp:82
+#: src/gui/wizard/screen_fan_selftest.cpp:83
 msgid "Bed fans"
 msgstr "Вентилятори столу"
 
@@ -678,7 +680,7 @@ msgstr ""
 "Якщо ви забули покласти сталеву пластину на нагрівальний стіл, зробіть це та "
 "натисніть «Повторити»."
 
-#: tmp_error_headers/error_list.hpp:1542
+#: tmp_error_headers/error_list.hpp:1570
 msgid "Bed leveling failed. Try again?"
 msgstr "Не вдалося вирівняти стіл. Спробувати знову?"
 
@@ -769,15 +771,15 @@ msgstr "Синій"
 msgid "Board Info"
 msgstr "Інфо про плату"
 
-#: src/gui/MItem_tools.cpp:688
+#: src/gui/MItem_tools.cpp:712
 msgid "Board Temperature"
 msgstr "Температура плати"
 
-#: tmp_error_headers/error_list.hpp:610
+#: tmp_error_headers/error_list.hpp:617
 msgid "Board Temperature Too High"
 msgstr "Температура плати зависока"
 
-#: tmp_error_headers/error_list.hpp:603
+#: tmp_error_headers/error_list.hpp:610
 msgid "Board Temperature Too Low"
 msgstr "Температура плати занизька"
 
@@ -794,7 +796,7 @@ msgstr "Бренд"
 msgid "Brown"
 msgstr "Коричневий"
 
-#: src/gui/screen_menu_connect.cpp:73
+#: src/gui/screen_menu_connect.cpp:91
 msgid "Bug"
 msgstr "Помилка"
 
@@ -834,15 +836,15 @@ msgstr "ПОПЕРЕДЖЕННЯ ПРО СТЕЛЮ"
 msgid "CHAMBER FILTRATION"
 msgstr "ФІЛЬТРАЦІЯ КАМЕРИ"
 
-#: tmp_error_headers/error_list.hpp:470
+#: tmp_error_headers/error_list.hpp:477
 msgid "CHAMBER MAXTEMP ERROR"
 msgstr "ПОМИЛКА МАКС ТЕМП КАМЕРИ"
 
-#: tmp_error_headers/error_list.hpp:477
+#: tmp_error_headers/error_list.hpp:484
 msgid "CHAMBER MINTEMP ERROR"
 msgstr "ПОМИЛКА МІН ТЕМП КАМЕРИ"
 
-#: tmp_error_headers/error_list.hpp:554
+#: tmp_error_headers/error_list.hpp:561
 msgid "CHAMBER WARMING UP"
 msgstr "КАМЕРА НАГРІВАЄТЬСЯ"
 
@@ -858,7 +860,7 @@ msgstr "ХОЛОДНЕ ВИТЯГУВ."
 msgid "COMMUNICATION ERROR"
 msgstr "ПОМИЛКА ЗВ'ЯЗКУ"
 
-#: tmp_error_headers/error_list.hpp:918
+#: tmp_error_headers/error_list.hpp:925
 msgid "CONNECT REGISTRATION FAILED"
 msgstr "ПОМИЛКА РЕЄСТРАЦІЇ ПІДКЛЮЧЕННЯ"
 
@@ -883,14 +885,14 @@ msgstr "ЦП"
 msgid "CPU Fan"
 msgstr "Вентилятор ЦП"
 
-#: src/gui/wizard/screen_fan_selftest.cpp:88
+#: src/gui/wizard/screen_fan_selftest.cpp:89
 msgid "CPU fan"
 msgstr "Вентилятор ЦП"
 
 #. don't close on menu timeout
-#: src/gui/screen_crash_recovery.cpp:272 tmp_error_headers/error_list.hpp:1345
-#: tmp_error_headers/error_list.hpp:1352 tmp_error_headers/error_list.hpp:1359
-#: tmp_error_headers/error_list.hpp:1366 tmp_error_headers/error_list.hpp:1373
+#: src/gui/screen_crash_recovery.cpp:272 tmp_error_headers/error_list.hpp:1373
+#: tmp_error_headers/error_list.hpp:1380 tmp_error_headers/error_list.hpp:1387
+#: tmp_error_headers/error_list.hpp:1394 tmp_error_headers/error_list.hpp:1401
 msgid "CRASH DETECTED"
 msgstr "ВИЯВЛЕНО ЗІТКНЕННЯ"
 
@@ -964,7 +966,7 @@ msgid "Calibration failed with error."
 msgstr "Помилка калібрування."
 
 #. %s is the measured offset, formatted as "<value> mm" or "N/A" when the nozzle never made contact.
-#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:42
+#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:44
 #, c-format
 msgid ""
 "Calibration failed.\n"
@@ -1039,7 +1041,7 @@ msgid "Cannot perform the action, filament is already loaded. Unload it first."
 msgstr ""
 "Неможливо виконати дію, філамент вже завантажено. Спочатку вийміть його."
 
-#: src/gui/screen_menu_filament_changeall.cpp:166
+#: src/gui/screen_menu_filament_changeall.cpp:167
 msgid "Carry Out the Changes"
 msgstr "Виконати зміни"
 
@@ -1061,13 +1063,9 @@ msgstr ""
 msgid "Chamber"
 msgstr "Камера"
 
-#: tmp_error_headers/error_list.hpp:1583
+#: tmp_error_headers/error_list.hpp:1611
 msgid "Chamber Cooling Fan Error"
 msgstr "Помилка вентилятора охолодження камери"
-
-#: src/gui/MItem_tools.hpp:552
-msgid "Chamber Dimming"
-msgstr "Притлумлення камери"
 
 #. translation: menu item showing info about chamber cooling fan, %d is the fan number
 #: src/gui/menu_item/specific/menu_items_xbuddy_extension.cpp:83
@@ -1088,19 +1086,31 @@ msgstr "Ліміт вентиляторів камери"
 msgid "Chamber Filtration"
 msgstr "Фільтрація камери"
 
-#: tmp_error_headers/error_list.hpp:1590
+#: tmp_error_headers/error_list.hpp:1618
 msgid "Chamber Filtration Fan Error"
 msgstr "Помилка вентилятора фільтрації камери"
 
-#: src/gui/MItem_tools.hpp:524
+#: src/gui/menu_item/specific/menu_items_htcontroller.hpp:12
+msgid "Chamber Heater Fan Speed"
+msgstr "Швидкість вент. нагрівача камери"
+
+#: tmp_error_headers/error_list.hpp:1716
+msgid "Chamber Heater Fault"
+msgstr "Несправність нагрівача камери"
+
+#: tmp_error_headers/error_list.hpp:1149
+msgid "Chamber Heater Not Responding"
+msgstr "Нагрівач камери не відповідає"
+
+#: tmp_error_headers/error_list.hpp:1723
+msgid "Chamber Heater Sensor Error"
+msgstr "Помилка датчика нагрівача камери"
+
+#: src/gui/MItem_tools.hpp:561
 msgid "Chamber Lights"
 msgstr "Підсвітка камери"
 
-#: src/gui/MItem_tools.hpp:538
-msgid "Chamber Lights Dimmed"
-msgstr "Підсвітка камери приглушена"
-
-#: tmp_error_headers/error_list.hpp:561
+#: tmp_error_headers/error_list.hpp:568
 msgid "Chamber Overheating"
 msgstr "Перегрів камери"
 
@@ -1109,15 +1119,19 @@ msgstr "Перегрів камери"
 msgid "Chamber Temperature"
 msgstr "Температура камери"
 
-#: tmp_error_headers/error_list.hpp:568
+#: tmp_error_headers/error_list.hpp:575
 msgid "Chamber Temperature Is Critical"
 msgstr "Температура камери критична"
+
+#: src/gui/screen_menu_sensor_info.cpp:74
+msgid "Chamber Thermistor"
+msgstr "Термістор камери"
 
 #: src/gui/MItem_hardware.cpp:227
 msgid "Chamber Vent Control"
 msgstr "Керування вентиляцією камери"
 
-#: tmp_error_headers/error_list.hpp:1584
+#: tmp_error_headers/error_list.hpp:1612
 msgid ""
 "Chamber cooling fan is not spinning. Check it for possible debris, then "
 "inspect the wiring."
@@ -1125,7 +1139,7 @@ msgstr ""
 "Вентилятор охолодження камери не обертається. Перевірте на сміття та "
 "огляньте проводку."
 
-#: tmp_error_headers/error_list.hpp:1591
+#: tmp_error_headers/error_list.hpp:1619
 msgid ""
 "Chamber filtration fan is not spinning. Check it for possible debris, then "
 "inspect the wiring."
@@ -1133,17 +1147,28 @@ msgstr ""
 "Вентилятор фільтрації камери не обертається. Перевірте на сміття та огляньте "
 "проводку."
 
+#: tmp_error_headers/error_list.hpp:1717
+msgid ""
+"Chamber heating stopped because the heater controller detected a problem: "
+"abnormal temperature or current, no heating, a stopped fan, a failed safety "
+"check or a lost connection. The print continues without chamber heating."
+msgstr ""
+"Нагрів камери зупинено, оскільки контролер нагрівача виявив проблему: "
+"аномальну температуру або струм, відсутність нагріву, зупинений вентилятор, "
+"невдалу перевірку безпеки або втрату з'єднання. Друк продовжується без "
+"нагріву камери."
+
 #.
 #: src/common/footer_def.cpp:56
 msgid "Chamber temperature"
 msgstr "Температура камери"
 
-#: tmp_error_headers/error_list.hpp:562
+#: tmp_error_headers/error_list.hpp:569
 msgid "Chamber temperature above safety limit. Ensure better ventilation."
 msgstr ""
 "Температура камери перевищує межу безпеки. Забезпечте кращу вентиляцію."
 
-#: tmp_error_headers/error_list.hpp:569
+#: tmp_error_headers/error_list.hpp:576
 msgid "Chamber temperature critical. Aborting print to prevent printer damage."
 msgstr ""
 "Критична температура камери. Друк скасовується, щоб уникнути пошкоджень."
@@ -1180,7 +1205,7 @@ msgstr ""
 msgid "Change to %s"
 msgstr "Змінити на %s"
 
-#: tmp_error_headers/error_list.hpp:1381
+#: tmp_error_headers/error_list.hpp:1409
 msgid ""
 "Changes of mapping available only in the Printer UI. Select Print to start "
 "the print with defaults."
@@ -1222,11 +1247,7 @@ msgstr ""
 msgid "Check idler door"
 msgstr "Перевірте дверцята холостого ходу"
 
-#: tmp_error_headers/error_list.hpp:828
-msgid "Check that the accelerometer cable is plugged in and not damaged."
-msgstr "Перевірте, чи кабель акселерометра під'єднано і не пошкоджено."
-
-#: tmp_error_headers/error_list.hpp:471 tmp_error_headers/error_list.hpp:478
+#: tmp_error_headers/error_list.hpp:478 tmp_error_headers/error_list.hpp:485
 msgid "Check the chamber thermistor wiring for possible damage."
 msgstr "Перевірте проводку термістора камери на пошкодження."
 
@@ -1234,51 +1255,51 @@ msgstr "Перевірте проводку термістора камери н
 msgid "Check the gantry squareness"
 msgstr "Перевірте прямокутність порталу"
 
-#: tmp_error_headers/error_list.hpp:380 tmp_error_headers/error_list.hpp:408
-#: tmp_error_headers/error_list.hpp:436
+#: tmp_error_headers/error_list.hpp:387 tmp_error_headers/error_list.hpp:415
+#: tmp_error_headers/error_list.hpp:443
 msgid "Check the heat block (black rectangle) on the tool for dirt or debris."
 msgstr ""
 "Перевірте тепловий блок (чорний прямокутник) на інструменті на бруд чи "
 "сміття."
 
-#: tmp_error_headers/error_list.hpp:345
+#: tmp_error_headers/error_list.hpp:352
 msgid "Check the heatbed heater & thermistor wiring for possible damage."
 msgstr ""
 "Перевірте проводку нагрівача та термістора нагрівального столу на можливі "
 "пошкодження."
 
-#: tmp_error_headers/error_list.hpp:366 tmp_error_headers/error_list.hpp:394
-#: tmp_error_headers/error_list.hpp:422
+#: tmp_error_headers/error_list.hpp:373 tmp_error_headers/error_list.hpp:401
+#: tmp_error_headers/error_list.hpp:429
 msgid "Check the heatbed thermistor wiring for possible damage."
 msgstr ""
 "Перевірте проводку термістора нагрівального столу на можливі пошкодження."
 
-#: tmp_error_headers/error_list.hpp:450 tmp_error_headers/error_list.hpp:457
+#: tmp_error_headers/error_list.hpp:457 tmp_error_headers/error_list.hpp:464
 msgid "Check the heatbreak thermistor wiring for possible damage."
 msgstr "Перевірте проводку термістора термобар'єру на можливі пошкодження."
 
-#: tmp_error_headers/error_list.hpp:359
+#: tmp_error_headers/error_list.hpp:366
 msgid "Check the heater and thermistor wiring for potential damage."
 msgstr "Перевірте проводку нагрівача та термістора на можливі пошкодження."
 
-#: tmp_error_headers/error_list.hpp:352
+#: tmp_error_headers/error_list.hpp:359
 msgid "Check the print head heater & thermistor wiring for possible damage."
 msgstr ""
 "Перевірте проводку нагрівача та термістора друкуючої головки на можливі "
 "пошкодження."
 
-#: tmp_error_headers/error_list.hpp:373 tmp_error_headers/error_list.hpp:401
-#: tmp_error_headers/error_list.hpp:429
+#: tmp_error_headers/error_list.hpp:380 tmp_error_headers/error_list.hpp:408
+#: tmp_error_headers/error_list.hpp:436
 msgid "Check the print head thermistor wiring for possible damage."
 msgstr ""
 "Перевірте проводку термістора друкуючої головки на можливі пошкодження."
 
-#: tmp_error_headers/error_list.hpp:387 tmp_error_headers/error_list.hpp:415
-#: tmp_error_headers/error_list.hpp:443
+#: tmp_error_headers/error_list.hpp:394 tmp_error_headers/error_list.hpp:422
+#: tmp_error_headers/error_list.hpp:450
 msgid "Check the thermistor wiring for potential damage."
 msgstr "Перевірте проводку термістора на можливі пошкодження."
 
-#: tmp_error_headers/error_list.hpp:485
+#: tmp_error_headers/error_list.hpp:492
 msgid ""
 "Check the thermistor wiring, cooling duct or heatbreak fan wiring for "
 "potential damage."
@@ -1299,9 +1320,9 @@ msgstr "Очистьте сталевий лист."
 msgid "Cleaning nozzle"
 msgstr "Очищення сопла"
 
-#: tmp_error_headers/error_list.hpp:1597 tmp_error_headers/error_list.hpp:1604
-#: tmp_error_headers/error_list.hpp:1611 tmp_error_headers/error_list.hpp:1618
-#: tmp_error_headers/error_list.hpp:1625
+#: tmp_error_headers/error_list.hpp:1625 tmp_error_headers/error_list.hpp:1632
+#: tmp_error_headers/error_list.hpp:1639 tmp_error_headers/error_list.hpp:1646
+#: tmp_error_headers/error_list.hpp:1653
 msgid "Cleaning the nozzle"
 msgstr "Очищення сопла"
 
@@ -1313,7 +1334,7 @@ msgstr "Очистити призначення"
 msgid "Click the knob to close"
 msgstr "Натисніть на ручку, щоб закрити"
 
-#: tmp_error_headers/error_list.hpp:1576
+#: tmp_error_headers/error_list.hpp:1604
 msgid "Close Chamber Ventilation"
 msgstr "Закрити вентиляцію камери"
 
@@ -1339,7 +1360,7 @@ msgstr "Закриття вентиляції камери"
 msgid "Code: %s"
 msgstr "Код: %s"
 
-#: src/gui/MItem_tools.hpp:473 tmp_error_headers/error_list.hpp:1261
+#: src/gui/MItem_tools.hpp:502 tmp_error_headers/error_list.hpp:1289
 msgid "Cold Pull"
 msgstr "Холодне витягування"
 
@@ -1403,11 +1424,11 @@ msgstr "Обчислення найкращого шейпера..."
 msgid "Confirm"
 msgstr "Підтвердити"
 
-#: src/gui/MItem_tools.cpp:861
+#: src/gui/MItem_tools.cpp:885
 msgid "Connect"
 msgstr "Підключити"
 
-#: src/gui/screen_menu_network_status.cpp:26
+#: src/gui/screen_menu_network_status.cpp:32
 msgid "Connect Host"
 msgstr "Підключити хост"
 
@@ -1416,8 +1437,8 @@ msgstr "Підключити хост"
 msgid "Connected"
 msgstr "Підключено"
 
-#: src/gui/screen_menu_connect.cpp:49 src/gui/screen_network_setup.cpp:319
-#: src/gui/screen_network_setup.cpp:326
+#: src/gui/screen_menu_connect.cpp:63 src/gui/screen_network_setup.cpp:320
+#: src/gui/screen_network_setup.cpp:327
 msgid "Connecting"
 msgstr "Підключення..."
 
@@ -1434,12 +1455,12 @@ msgstr "Продовжити"
 msgid "Continue running Calibrations & Tests?"
 msgstr "Продовжити виконання калібрувань та тестів?"
 
-#: src/gui/screen_home.cpp:139
+#: src/gui/screen_home.cpp:140
 msgid "Control"
 msgstr "Керування"
 
 #: src/gui/screen_menu_move.hpp:40
-#: src/gui/screen_menu_temperature_and_fans.hpp:23
+#: src/gui/screen_menu_temperature_and_fans.hpp:27
 msgid "Cooldown"
 msgstr "Охолодження"
 
@@ -1447,12 +1468,12 @@ msgstr "Охолодження"
 msgid "Cooling down. Do not touch the nozzle!"
 msgstr "Охолодження. Не торкайтеся сопла!"
 
-#: tmp_error_headers/error_list.hpp:870
+#: tmp_error_headers/error_list.hpp:877
 msgid ""
 "Cooling fan of the power supply unit is operating outside of specification."
 msgstr "Вентилятор охолодження блока живлення працює поза специфікацією."
 
-#: src/gui/wizard/screen_fan_selftest.cpp:76
+#: src/gui/wizard/screen_fan_selftest.cpp:77
 msgid "Cooling fans"
 msgstr "Вентилятори охолодження"
 
@@ -1496,11 +1517,11 @@ msgstr "Зіткнення на осі X"
 msgid "Crashes on Y Axis"
 msgstr "Зіткнення на осі Y"
 
-#: src/gui/screen_network_setup.cpp:368
+#: src/gui/screen_network_setup.cpp:369
 msgid "Credentials from INI"
 msgstr "Облікові дані з INI"
 
-#: src/gui/screen_network_setup.cpp:392 src/gui/screen_network_setup.cpp:401
+#: src/gui/screen_network_setup.cpp:393 src/gui/screen_network_setup.cpp:402
 msgid "Credentials via NFC"
 msgstr "Облікові дані через NFC"
 
@@ -1521,7 +1542,7 @@ msgstr ""
 "філаменту."
 
 #. Used in filament type context (user-defined ad-hoc), for example: "XX (User)". Please try to fit the text in 6 characters.
-#: src/common/filament.cpp:143 src/gui/screen/screen_preheat.cpp:294
+#: src/common/filament.cpp:143 src/gui/screen/screen_preheat.cpp:297
 #: src/gui/MItem_hardware.cpp:164
 msgid "Custom"
 msgstr "Власн."
@@ -1563,7 +1584,7 @@ msgstr "Обрізання філаменту"
 msgid "Cyphal Info"
 msgstr "Інфо Cyphal"
 
-#: tmp_error_headers/error_list.hpp:841
+#: tmp_error_headers/error_list.hpp:848
 msgid "DATA TIMEOUT"
 msgstr "ТАЙМ-АУТ ДАНИХ"
 
@@ -1587,19 +1608,19 @@ msgstr "Вимкнути датчик філаменту"
 msgid "DISABLE MMU"
 msgstr "Вимкнути MMU"
 
-#: tmp_error_headers/error_list.hpp:834
+#: tmp_error_headers/error_list.hpp:841
 msgid "DISPLAY PROBLEM DETECTED"
 msgstr "ВИЯВЛЕНО ПРОБЛЕМУ ДИСПЛЕЯ"
 
-#: src/gui/screen_menu_network_status.cpp:99
+#: src/gui/screen_menu_network_status.cpp:105
 msgid "DNS FAIL"
 msgstr "ПОМИЛКА DNS"
 
-#: src/gui/MItem_network.hpp:163
+#: src/gui/MItem_network.hpp:144
 msgid "DNS Server"
 msgstr "DNS-сервер"
 
-#: src/gui/screen_menu_connect.cpp:68
+#: src/gui/screen_menu_connect.cpp:86
 msgid "DNS error"
 msgstr "Помилка DNS"
 
@@ -1631,7 +1652,7 @@ msgstr "КАЛІБРУВАННЯ ДАТЧИКА ДВЕРЕЙ"
 msgid "DOWN"
 msgstr "ВНИЗ"
 
-#: tmp_error_headers/error_list.hpp:953
+#: tmp_error_headers/error_list.hpp:974
 msgid "DWARF ERROR"
 msgstr "ПОМИЛКА DWARF"
 
@@ -1649,7 +1670,7 @@ msgstr "Дані на OpenPrintTag пошкоджено. Операція не �
 msgid "Default"
 msgstr "За замовчуванням"
 
-#: src/gui/MItem_tools.cpp:781
+#: src/gui/MItem_tools.cpp:805
 msgid "Default Tool Mapping"
 msgstr "Призначення інструмента за замовчуванням"
 
@@ -1657,11 +1678,11 @@ msgstr "Призначення інструмента за замовчуван�
 msgid "Delayed"
 msgstr "Відкладене"
 
-#: src/gui/screen_network_setup.cpp:376
+#: src/gui/screen_network_setup.cpp:377
 msgid "Delete INI file"
 msgstr "Видалити INI-файл"
 
-#: src/gui/screen_network_setup.cpp:376
+#: src/gui/screen_network_setup.cpp:377
 msgid "Delete credentials INI file? (Recommended)"
 msgstr "Видалити INI-файл з обліковими даними? (Рекомендовано)"
 
@@ -1669,11 +1690,11 @@ msgstr "Видалити INI-файл з обліковими даними? (Р�
 msgid "Detecting steel sheet"
 msgstr "Виявлення сталевого аркуша"
 
-#: src/gui/MItem_tools.hpp:493
+#: src/gui/MItem_tools.hpp:522
 msgid "Device Hash In QR"
 msgstr "Хеш пристрою в QR-коді"
 
-#: src/gui/MItem_tools.cpp:766
+#: src/gui/MItem_tools.cpp:790
 msgid "Direct"
 msgstr "Пряме"
 
@@ -1681,7 +1702,7 @@ msgstr "Пряме"
 msgid "Direct Mapping"
 msgstr "Пряме призначення"
 
-#: src/gui/MItem_tools.cpp:328
+#: src/gui/MItem_tools.cpp:352
 msgid "Disable Motors"
 msgstr "Вимкнути двигуни"
 
@@ -1710,11 +1731,19 @@ msgstr "Від'єднати"
 msgid "Disengaging idler"
 msgstr "Від'єднання холостого ходу"
 
-#: src/gui/MItem_tools.cpp:996
+#: src/gui/MItem_tools.hpp:540
+msgid "Display Brightness"
+msgstr "Яскравість дисплея"
+
+#: src/gui/MItem_tools.hpp:591
+msgid "Display Dimming"
+msgstr "Затемнення дисплея"
+
+#: src/gui/MItem_tools.cpp:1051
 msgid "Display Refresh Speed"
 msgstr "Швидкість оновлення дисплея"
 
-#: tmp_error_headers/error_list.hpp:835
+#: tmp_error_headers/error_list.hpp:842
 msgid ""
 "Display issues detected. Reducing the refresh rate will possibly solve the "
 "problem. Proceed?"
@@ -1769,11 +1798,11 @@ msgstr ""
 "Ви дійсно хочете відновити конфігурацію шейпера вхідного сигналу за "
 "замовчуванням?"
 
-#: src/gui/screen_network_setup.cpp:420
+#: src/gui/screen_network_setup.cpp:421
 msgid "Do you want to add your printer to Prusa Connect?"
 msgstr "Додати принтер до Prusa Connect?"
 
-#: src/gui/screen_network_setup.cpp:384
+#: src/gui/screen_network_setup.cpp:385
 msgid ""
 "Do you want to connect to the Wi-Fi with the Prusa app on your phone using "
 "NFC?"
@@ -1879,7 +1908,7 @@ msgstr "Перешкода в зоні доку"
 msgid "Dock Calibration"
 msgstr "Калібрування док-станції"
 
-#: src/gui/MItem_print.hpp:83
+#: src/gui/MItem_print.hpp:84
 msgid "Dock Fan"
 msgstr "Вентилятор доку"
 
@@ -1899,11 +1928,11 @@ msgstr "Док X"
 msgid "Dock Y"
 msgstr "Док Y"
 
-#: src/gui/wizard/screen_fan_selftest.cpp:68
+#: src/gui/wizard/screen_fan_selftest.cpp:69
 msgid "Dock fan"
 msgstr "Вентилятор доку"
 
-#: tmp_error_headers/error_list.hpp:1654
+#: tmp_error_headers/error_list.hpp:1682
 msgid "Dock fan is not spinning. Check for debris and inspect the wiring."
 msgstr ""
 "Вентилятор доку не обертається. Перевірте на сміття та огляньте проводку."
@@ -1939,7 +1968,7 @@ msgid "Done"
 msgstr "Готово"
 
 #: src/gui/MItem_hardware.hpp:104 src/gui/selftest_action_helpers.cpp:81
-#: src/gui/MItem_tools.cpp:696
+#: src/gui/MItem_tools.cpp:720
 msgid "Door Sensor"
 msgstr "Датчик дверей"
 
@@ -1977,7 +2006,7 @@ msgstr ""
 "Принтер може вібрувати та бути шумнішим під час калібрування початкових "
 "позицій."
 
-#: tmp_error_headers/error_list.hpp:954
+#: tmp_error_headers/error_list.hpp:975
 #, c-format
 msgid ""
 "Dwarf board encountered the following problem: \n"
@@ -1990,7 +2019,7 @@ msgstr ""
 msgid "Dwelling"
 msgstr "Затримка"
 
-#: tmp_error_headers/error_list.hpp:960
+#: tmp_error_headers/error_list.hpp:981
 msgid "EMERGENCY STOP"
 msgstr "АВАРІЙНА ЗУПИНКА"
 
@@ -2044,35 +2073,35 @@ msgstr "ПОМИЛКА"
 msgid "ESP error"
 msgstr "Помилка ESP"
 
-#: src/gui/screen_menu_network_settings.hpp:24
-msgid "ETHERNET SETTINGS"
-msgstr "НАЛАШТУВАННЯ ETHERNET"
+#: src/gui/screen_menu_network_settings.cpp:9
+msgid "ETHERNET"
+msgstr "ETHERNET"
 
 #: src/gui/screen_menu_statistics.cpp:87
 msgid "EXTRUDED FILAMENT"
 msgstr "ВИТИСНЕНИЙ ФІЛАМЕНТ"
 
-#: tmp_error_headers/error_list.hpp:1107
+#: tmp_error_headers/error_list.hpp:1128
 msgid "EXTRUDER ERROR"
 msgstr "ПОМИЛКА ЕКСТРУДЕРА"
 
-#: tmp_error_headers/error_list.hpp:414
+#: tmp_error_headers/error_list.hpp:421
 msgid "EXTRUDER MAXTEMP ERROR"
 msgstr "ПОМИЛКА МАКС. ТЕМП. ЕКСТРУДЕРА"
 
-#: tmp_error_headers/error_list.hpp:442
+#: tmp_error_headers/error_list.hpp:449
 msgid "EXTRUDER MINTEMP ERROR"
 msgstr "ПОМИЛКА МІН. ТЕМП. ЕКСТРУДЕРА"
 
-#: tmp_error_headers/error_list.hpp:1233
+#: tmp_error_headers/error_list.hpp:1261
 msgid "EXTRUDER NOT DETECTED"
 msgstr "ЕКСТРУДЕР НЕ ВИЯВЛЕНО"
 
-#: tmp_error_headers/error_list.hpp:358
+#: tmp_error_headers/error_list.hpp:365
 msgid "EXTRUDER PREHEAT ERROR"
 msgstr "ПОМИЛКА ПОПЕР. НАГРІВУ ЕКСТРУДЕРА"
 
-#: tmp_error_headers/error_list.hpp:386
+#: tmp_error_headers/error_list.hpp:393
 msgid "EXTRUDER THERMAL RUNAWAY"
 msgstr "ТЕРМІЧНА НЕСТАБІЛЬНІСТЬ ЕКСТРУДЕРА"
 
@@ -2104,19 +2133,19 @@ msgstr "Виймання"
 msgid "Ejecting filament"
 msgstr "Виймання філаменту"
 
-#: tmp_error_headers/error_list.hpp:961
+#: tmp_error_headers/error_list.hpp:982
 msgid "Emergency stop invoked by G-code (M112)."
 msgstr "Аварійна зупинка, викликана G-кодом (M112)."
 
-#: src/gui/MItem_tools.cpp:767
+#: src/gui/MItem_tools.cpp:791
 msgid "Empty"
 msgstr "Порожній"
 
-#: src/gui/MItem_tools.hpp:103 tmp_error_headers/error_list.hpp:1674
+#: src/gui/MItem_tools.hpp:105 tmp_error_headers/error_list.hpp:1702
 msgid "Empty Nozzle Cleaner"
 msgstr "Спорожнити очисник сопла"
 
-#: tmp_error_headers/error_list.hpp:1675
+#: tmp_error_headers/error_list.hpp:1703
 msgid "Empty the nozzle cleaner, then press Done."
 msgstr "Спорожніть очисник сопла, потім натисніть Готово."
 
@@ -2128,11 +2157,11 @@ msgstr "Емулювати сторожовий таймер"
 msgid "Enable Filaments"
 msgstr "Увімкнути філаменти"
 
-#: src/gui/screen_menu_metrics.cpp:60
+#: src/gui/screen_menu_metrics.cpp:61
 msgid "Enable Metrics"
 msgstr "Увімкнути метрики"
 
-#: src/gui/screen_prusa_link.hpp:29 src/gui/screen_menu_connect.hpp:12
+#: src/gui/screen_menu_connect.cpp:24 src/gui/screen_prusa_link.hpp:32
 msgid "Enabled"
 msgstr "Увімкнено"
 
@@ -2145,11 +2174,11 @@ msgstr "Корпус"
 msgid "Enclosure Settings"
 msgstr "Налаштування корпусу"
 
-#: src/gui/wizard/screen_fan_selftest.cpp:75
+#: src/gui/wizard/screen_fan_selftest.cpp:76
 msgid "Enclosure fan"
 msgstr "Вентилятор корпусу"
 
-#: tmp_error_headers/error_list.hpp:1507
+#: tmp_error_headers/error_list.hpp:1535
 msgid ""
 "Enclosure fan not spinning. Check it for possible debris, then inspect the "
 "wiring."
@@ -2176,14 +2205,14 @@ msgstr "Кінець тесту"
 msgid "Engaging idler"
 msgstr "Зачеплення холостого ходу"
 
-#: tmp_error_headers/error_list.hpp:1577
+#: tmp_error_headers/error_list.hpp:1605
 msgid ""
 "Ensure the top ventilation grille is closed for optimal chamber temperature."
 msgstr ""
 "Переконайтеся, що верхня вентиляційна решітка закрита для оптимальної "
 "температури."
 
-#: tmp_error_headers/error_list.hpp:1570
+#: tmp_error_headers/error_list.hpp:1598
 msgid "Ensure the top ventilation grille is open for proper airflow."
 msgstr ""
 "Переконайтеся, що верхня вентиляційна решітка відкрита для належного потоку "
@@ -2202,12 +2231,12 @@ msgstr "Введене значення не є дійсним UUID"
 msgid "Erase all data on internal storage?"
 msgstr "Видалити всі дані з внутрішнього сховища?"
 
-#: src/gui/screen_menu_connect.cpp:50 src/gui/screen_network_setup.cpp:341
-#: src/gui/screen_menu_connect.hpp:33 src/guiapi/src/window_msgbox.cpp:294
+#: src/gui/screen_menu_connect.cpp:64 src/gui/screen_menu_connect.cpp:76
+#: src/gui/screen_network_setup.cpp:342 src/guiapi/src/window_msgbox.cpp:294
 msgid "Error"
 msgstr "Помилка"
 
-#: tmp_error_headers/error_list.hpp:1157
+#: tmp_error_headers/error_list.hpp:1185
 msgid ""
 "Error erasing\n"
 " flash! Restart\n"
@@ -2223,7 +2252,7 @@ msgstr ""
 msgid "Error invalid selftest state"
 msgstr "Помилка: недійсний стан самотесту"
 
-#: src/gui/MItem_tools.cpp:360
+#: src/gui/MItem_tools.cpp:384
 msgid ""
 "Error saving crash dump report to the USB drive. Please reinsert the USB "
 "drive and try again."
@@ -2259,7 +2288,7 @@ msgstr "Експанзійні шайби Gen 2"
 msgid "Export Public Key"
 msgstr "Експортувати відкритий ключ"
 
-#: src/gui/MItem_tools.cpp:258
+#: src/gui/MItem_tools.cpp:267
 msgid "Extended"
 msgstr "Розширений"
 
@@ -2271,7 +2300,7 @@ msgstr "Витиснений філамент"
 msgid "Extruder"
 msgstr "Екструдер"
 
-#: src/gui/screen_menu_sensor_info.hpp:132
+#: src/gui/screen_menu_sensor_info.hpp:157
 msgid "Extruder Filament Sensors"
 msgstr "Датчики філаменту екструдера"
 
@@ -2287,7 +2316,7 @@ msgstr "Струм екструдера"
 msgid "Extruder direction"
 msgstr "Напрямок екструдера"
 
-#: tmp_error_headers/error_list.hpp:1108
+#: tmp_error_headers/error_list.hpp:1129
 #, c-format
 msgid "Extruder motor is not spinning on tool %d"
 msgstr "Двигун екструдера не обертається на інструменті %d"
@@ -2318,12 +2347,12 @@ msgstr "ФІЛАМЕНТ ВЖЕ ЗАВАНТАЖЕНО"
 msgid "FILAMENT"
 msgstr "ФІЛАМЕНТ"
 
-#: src/gui/screen_menu_filament_changeall.cpp:255
+#: src/gui/screen_menu_filament_changeall.cpp:260
 msgid "FILAMENT CHANGE"
 msgstr "ЗАМІНА ФІЛАМЕНТА"
 
-#: src/gui/screen_menu_filament_changeall.cpp:148
-#: src/gui/screen/screen_preheat.cpp:431
+#: src/gui/screen_menu_filament_changeall.cpp:149
+#: src/gui/screen/screen_preheat.cpp:434
 msgid "FILAMENT COLOR"
 msgstr "КОЛІР ФІЛАМЕНТА"
 
@@ -2409,11 +2438,11 @@ msgstr ""
 msgid "FINISHED"
 msgstr "ЗАВЕРШЕНО"
 
-#: tmp_error_headers/error_list.hpp:1212
+#: tmp_error_headers/error_list.hpp:1240
 msgid "FIRMWARE MISSING"
 msgstr "ВІДСУТНЯ ПРОШИВКА"
 
-#: tmp_error_headers/error_list.hpp:1184 tmp_error_headers/error_list.hpp:1191
+#: tmp_error_headers/error_list.hpp:1212 tmp_error_headers/error_list.hpp:1219
 msgid "FIRMWARExPRINTER MISMATCH"
 msgstr "НЕВІДПОВІДНІСТЬ FIRMWARE x ПРИНТЕР"
 
@@ -2421,7 +2450,7 @@ msgstr "НЕВІДПОВІДНІСТЬ FIRMWARE x ПРИНТЕР"
 msgid "FIRST LAYER CALIBRATION"
 msgstr "КАЛІБРУВАННЯ ПЕРШОГО ШАРУ"
 
-#: tmp_error_headers/error_list.hpp:1156
+#: tmp_error_headers/error_list.hpp:1184
 msgid "FLASH ERASE ERROR"
 msgstr "ПОМИЛКА СТИРАННЯ FLASH"
 
@@ -2465,7 +2494,7 @@ msgstr "Бічний датчик філаменту"
 msgid "FSensors Disabled"
 msgstr "Датчики філаменту вимкнено"
 
-#: tmp_error_headers/error_list.hpp:1177
+#: tmp_error_headers/error_list.hpp:1205
 msgid "FW IN INTERNAL FLASH CORRUPTED"
 msgstr "ПОШКОДЖЕНО ПРОШИВКУ У ВНУТРІШНІЙ FLASH-ПАМ'ЯТІ"
 
@@ -2495,7 +2524,7 @@ msgstr ""
 msgid "Fail Stats"
 msgstr "Статистика збоїв"
 
-#: src/gui/MItem_tools.cpp:847
+#: src/gui/MItem_tools.cpp:871
 msgid "Failed"
 msgstr "Не вдалося"
 
@@ -2514,7 +2543,7 @@ msgstr ""
 "Калібрування хомінгу не вдалося. Продовження може спричинити зсуви шарів "
 "після повторного хомінгу."
 
-#: src/gui/screen_menu_metrics.cpp:67
+#: src/gui/screen_menu_metrics.cpp:68
 msgid "Failed to enable metrics. Check your settings."
 msgstr "Не вдалося увімкнути метрики. Перевірте налаштування."
 
@@ -2528,7 +2557,7 @@ msgstr ""
 msgid "Failed to generate the encryption key."
 msgstr "Не вдалося згенерувати ключ шифрування."
 
-#: tmp_error_headers/error_list.hpp:681
+#: tmp_error_headers/error_list.hpp:688
 msgid ""
 "Failed to home the X-axis, make sure there is no obstacle on X-axis or Y-"
 "axis."
@@ -2536,7 +2565,7 @@ msgstr ""
 "Не вдалося виконати хомінг осі X. Переконайтеся, що на осі X або Y немає "
 "перешкод."
 
-#: tmp_error_headers/error_list.hpp:702
+#: tmp_error_headers/error_list.hpp:709
 msgid ""
 "Failed to home the Y-axis, make sure there is no obstacle on X-axis or Y-"
 "axis."
@@ -2544,18 +2573,18 @@ msgstr ""
 "Не вдалося виконати хомінг осі Y. Переконайтеся, що на осі X або Y немає "
 "перешкод."
 
-#: tmp_error_headers/error_list.hpp:688
+#: tmp_error_headers/error_list.hpp:695
 msgid "Failed to home the Y-axis, make sure there is no obstacle on Y-axis."
 msgstr ""
 "Не вдалося виконати хомінг осі Y. Переконайтеся, що на осі Y немає перешкод."
 
-#: tmp_error_headers/error_list.hpp:646
+#: tmp_error_headers/error_list.hpp:653
 msgid "Failed to home the Z-axis, make sure the loadcell is working."
 msgstr ""
 "Не вдалося виконати хомінг осі Z. Переконайтеся, що датчик навантаження "
 "працює."
 
-#: tmp_error_headers/error_list.hpp:674
+#: tmp_error_headers/error_list.hpp:681
 msgid ""
 "Failed to home the extruder in X-axis, make sure there is no obstacle on X-"
 "axis."
@@ -2563,7 +2592,7 @@ msgstr ""
 "Не вдалося виконати хомінг екструдера по осі X. Переконайтеся, що на осі X "
 "немає перешкод."
 
-#: tmp_error_headers/error_list.hpp:695
+#: tmp_error_headers/error_list.hpp:702
 msgid ""
 "Failed to home the extruder in Y-axis, make sure there is no obstacle on Y-"
 "axis."
@@ -2571,18 +2600,18 @@ msgstr ""
 "Не вдалося виконати хомінг екструдера по осі Y. Переконайтеся, що на осі Y "
 "немає перешкод."
 
-#: tmp_error_headers/error_list.hpp:639
+#: tmp_error_headers/error_list.hpp:646
 msgid ""
 "Failed to home the extruder in Z-axis, make sure the loadcell is working."
 msgstr ""
 "Не вдалося виконати хомінг екструдера по осі Z. Переконайтеся, що датчик "
 "навантаження працює."
 
-#: tmp_error_headers/error_list.hpp:653
+#: tmp_error_headers/error_list.hpp:660
 msgid "Failed to home the extruder in Z-axis."
 msgstr "Не вдалося виконати хомінг екструдера по осі Z."
 
-#: src/gui/screen_menu_connect.cpp:103
+#: src/gui/screen_menu_connect.cpp:128
 msgid ""
 "Failed to load config. Make sure the ini file downloaded from Connect is on "
 "the USB drive and try again."
@@ -2595,7 +2624,7 @@ msgstr ""
 msgid "Failed to open file"
 msgstr "Не вдалося відкрити файл"
 
-#: src/gui/MItem_tools.cpp:1025
+#: src/gui/MItem_tools.cpp:1080
 #, c-format
 msgid "Failed to open file '%s' for writing."
 msgstr "Не вдалося відкрити файл '%s' для запису."
@@ -2608,7 +2637,15 @@ msgstr "Не вдалося взяти вибраний інструмент."
 msgid "Failed to read data from the tag."
 msgstr "Не вдалося зчитати дані з мітки."
 
-#: tmp_error_headers/error_list.hpp:940
+#: tmp_error_headers/error_list.hpp:954
+msgid ""
+"Failed to read filament data from the OpenPrintTag. The tag or its data may "
+"be damaged. Select the filament type manually."
+msgstr ""
+"Не вдалося прочитати дані філаменту з OpenPrintTag. Тег або його дані можуть "
+"бути пошкоджені. Виберіть тип філаменту вручну."
+
+#: tmp_error_headers/error_list.hpp:947
 msgid ""
 "Failed to write usage data to OpenPrintTag. Make sure it has not been "
 "removed from the reader."
@@ -2616,15 +2653,15 @@ msgstr ""
 "Не вдалося записати дані використання на OpenPrintTag. Переконайтесь, що "
 "його не вийнято зі зчитувача."
 
-#: tmp_error_headers/error_list.hpp:877
+#: tmp_error_headers/error_list.hpp:884
 msgid "Fan 0 of the heated bed is operating outside of specification."
 msgstr "Вентилятор 0 нагрітого столу працює поза специфікацією."
 
-#: tmp_error_headers/error_list.hpp:884
+#: tmp_error_headers/error_list.hpp:891
 msgid "Fan 1 of the heated bed is operating outside of specification."
 msgstr "Вентилятор 1 нагрітого столу працює поза специфікацією."
 
-#: src/gui/MItem_tools.hpp:277
+#: src/gui/MItem_tools.hpp:306
 msgid "Fan Check"
 msgstr "Перевірка вентилятора"
 
@@ -2632,7 +2669,7 @@ msgstr "Перевірка вентилятора"
 msgid "Fan Info"
 msgstr "Інфо про вентилятори"
 
-#: src/gui/wizard/screen_fan_selftest.cpp:64
+#: src/gui/wizard/screen_fan_selftest.cpp:65
 msgid "Fan RPM tests"
 msgstr "Тести обертів вентилятора"
 
@@ -2679,7 +2716,7 @@ msgstr "Подача до сопла"
 msgid "Fil. Sensor Troubleshooting"
 msgstr "Усунення проблем датчика філ."
 
-#: src/common/footer_def.cpp:14 src/gui/screen_home.cpp:138
+#: src/common/footer_def.cpp:14 src/gui/screen_home.cpp:139
 msgid "Filament"
 msgstr "Філамент"
 
@@ -2688,7 +2725,7 @@ msgstr "Філамент"
 msgid "Filament %d"
 msgstr "Філамент %d"
 
-#: src/gui/MItem_tools.hpp:285
+#: src/gui/MItem_tools.hpp:314
 msgid "Filament Autoloading"
 msgstr "Автозавантаження філаменту"
 
@@ -2701,11 +2738,11 @@ msgid "Filament Change"
 msgstr "Заміна філаменту"
 
 #. If the printer has filament sensors menu, this item is inside it and is supposed to be called differently (BFW-4973)
-#: src/gui/MItem_tools.hpp:43
+#: src/gui/MItem_tools.hpp:45
 msgid "Filament Sensing"
 msgstr "Розпізнавання філаменту"
 
-#: src/gui/MItem_tools.cpp:606 src/gui/MItem_tools.hpp:43
+#: src/gui/MItem_tools.cpp:630 src/gui/MItem_tools.hpp:45
 msgid "Filament Sensor"
 msgstr "Датчик філаменту"
 
@@ -2758,7 +2795,7 @@ msgstr ""
 "Неочікувано виявлено філамент. Переконайтеся, що філамент не завантажено. "
 "Перевірте датчики та проводку."
 
-#: tmp_error_headers/error_list.hpp:1325
+#: tmp_error_headers/error_list.hpp:1353
 msgid ""
 "Filament detected. Unload filament now? Select NO to start the print with "
 "the currently loaded filament."
@@ -2797,7 +2834,7 @@ msgstr ""
 msgid "Filament is not customizable"
 msgstr "Філамент не можна налаштувати"
 
-#: tmp_error_headers/error_list.hpp:1563
+#: tmp_error_headers/error_list.hpp:1591
 msgid "Filament loading timed out."
 msgstr "Тайм-аут завантаження філаменту."
 
@@ -2809,7 +2846,7 @@ msgstr "Філамент потрібно нагріти та повернути
 msgid "Filament not calibrated"
 msgstr "Філамент не відкалібровано"
 
-#: tmp_error_headers/error_list.hpp:1304
+#: tmp_error_headers/error_list.hpp:1332
 msgid ""
 "Filament not detected. Load filament now?\n"
 "Select NO to cancel the print.\n"
@@ -2868,11 +2905,11 @@ msgstr ""
 msgid "Filament sensor not connected"
 msgstr "Датчик філаменту не підключено"
 
-#: src/feature/filament_sensor/filament_sensors_handler.cpp:91
+#: src/feature/filament_sensor/filament_sensors_handler.cpp:94
 msgid "Filament sensor not connected, check wiring."
 msgstr "Датчик філаменту не підключено, перевірте проводку."
 
-#: src/feature/filament_sensor/filament_sensors_handler.cpp:101
+#: src/feature/filament_sensor/filament_sensors_handler.cpp:104
 msgid "Filament sensor not ready: perform calibration first."
 msgstr "Датчик філаменту не готовий: спочатку виконайте калібрування."
 
@@ -2927,7 +2964,7 @@ msgstr "Файл пошкоджено"
 msgid "File doesn't contain any print instructions"
 msgstr "Файл не містить інструкцій друку"
 
-#: tmp_error_headers/error_list.hpp:1331 tmp_error_headers/error_list.hpp:1332
+#: tmp_error_headers/error_list.hpp:1359 tmp_error_headers/error_list.hpp:1360
 msgid "File error"
 msgstr "Помилка файлу"
 
@@ -2939,7 +2976,7 @@ msgstr "Помилка читання файлу"
 msgid "File removed or transfer aborted"
 msgstr "Файл видалено або передачу перервано"
 
-#: tmp_error_headers/error_list.hpp:1220
+#: tmp_error_headers/error_list.hpp:1248
 msgid ""
 "File system error!\n"
 "Try a different USB\n"
@@ -2955,9 +2992,13 @@ msgstr ""
 "системі FAT32 (усі\n"
 "дані буде втрачено)!"
 
-#: src/transfers/transfer_recovery.cpp:205
+#: src/transfers/transfer_recovery.cpp:211
 msgid "File transfer error"
 msgstr "Помилка передачі файлу"
+
+#: src/gui/MItem_tools.hpp:141
+msgid "Fill Level"
+msgstr "Рівень заповнення"
 
 #: src/gui/menu_item/specific/menu_items_chamber_filtration.cpp:117
 msgid "Filter All Materials"
@@ -2972,7 +3013,7 @@ msgstr "Використання фільтра"
 msgid "Filtration Fan"
 msgstr "Вентилятор фільтрації"
 
-#: src/gui/wizard/screen_fan_selftest.cpp:77
+#: src/gui/wizard/screen_fan_selftest.cpp:78
 msgid "Filtration fan"
 msgstr "Вентилятор фільтрації"
 
@@ -3007,8 +3048,8 @@ msgstr ""
 msgid "Firmware Update"
 msgstr "Оновлення прошивки"
 
-#: tmp_error_headers/error_list.hpp:1240 tmp_error_headers/error_list.hpp:1247
-#: tmp_error_headers/error_list.hpp:1254
+#: tmp_error_headers/error_list.hpp:1268 tmp_error_headers/error_list.hpp:1275
+#: tmp_error_headers/error_list.hpp:1282
 msgid "Firmware Update Required"
 msgstr "ПОТРІБНО ОНОВИТИ ПРОШИВКУ"
 
@@ -3020,7 +3061,7 @@ msgstr "Версія прошивки"
 msgid "Firmware Version\n"
 msgstr "Версія прошивки\n"
 
-#: tmp_error_headers/error_list.hpp:1185
+#: tmp_error_headers/error_list.hpp:1213
 msgid ""
 "Firmware and hardware\n"
 "versions do not\n"
@@ -3036,7 +3077,7 @@ msgstr ""
 "правильний файл прошивки\n"
 "для вашого принтера."
 
-#: tmp_error_headers/error_list.hpp:1192
+#: tmp_error_headers/error_list.hpp:1220
 msgid ""
 "Firmware and hardware versions do\n"
 "not match. Make sure you have\n"
@@ -3047,7 +3088,7 @@ msgstr ""
 "Переконайтеся, що у вас правильний файл прошивки\n"
 "для вашої моделі принтера."
 
-#: tmp_error_headers/error_list.hpp:1150
+#: tmp_error_headers/error_list.hpp:1178
 msgid ""
 "Firmware file\n"
 "missing in the USB\n"
@@ -3057,7 +3098,7 @@ msgstr ""
 "відсутній на USB-\n"
 "накопичувачі!"
 
-#: tmp_error_headers/error_list.hpp:1143
+#: tmp_error_headers/error_list.hpp:1171
 msgid ""
 "Firmware file has\n"
 "invalid size!\n"
@@ -3071,7 +3112,7 @@ msgstr ""
 "USB-накопичувачі\n"
 "та спробуйте знову."
 
-#: tmp_error_headers/error_list.hpp:1171
+#: tmp_error_headers/error_list.hpp:1199
 msgid ""
 "Firmware hash\n"
 "verification failed!\n"
@@ -3089,7 +3130,7 @@ msgstr ""
 "скопіювати його на\n"
 "USB-накопичувач знову."
 
-#: tmp_error_headers/error_list.hpp:1178
+#: tmp_error_headers/error_list.hpp:1206
 msgid ""
 "Firmware in the\n"
 "internal flash\n"
@@ -3103,7 +3144,7 @@ msgstr ""
 "Будь ласка, перепрошийте\n"
 "прошивку."
 
-#: tmp_error_headers/error_list.hpp:1164
+#: tmp_error_headers/error_list.hpp:1192
 msgid ""
 "Firmware signature\n"
 "verification failed!\n"
@@ -3121,7 +3162,7 @@ msgstr ""
 msgid "Firmware update required"
 msgstr "Потрібне оновлення прошивки"
 
-#: tmp_error_headers/error_list.hpp:1199
+#: tmp_error_headers/error_list.hpp:1227
 msgid ""
 "Firmware/printer\n"
 "types do not match.\n"
@@ -3137,7 +3178,7 @@ msgstr ""
 "для вашої моделі\n"
 "принтера."
 
-#: tmp_error_headers/error_list.hpp:1206
+#: tmp_error_headers/error_list.hpp:1234
 msgid ""
 "Firmware/printer\n"
 "versions do not\n"
@@ -3162,6 +3203,14 @@ msgstr "КАЛІБРУВАННЯ ПЕРШОГО ШАРУ"
 #: src/gui/screen/screen_factory_reset.cpp:27
 msgid "Fix Common Misconfigurations"
 msgstr "Виправити поширені помилки конфігурації"
+
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:40
+msgid "Fixture Not Detected"
+msgstr "Фіксатор не виявлено"
+
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:41
+msgid "Fixture Still Inserted"
+msgstr "Фіксатор досі вставлено"
 
 #: src/gui/MItem_network.cpp:70
 msgid "Flash ESP"
@@ -3189,7 +3238,7 @@ msgstr "Помилка прошивки"
 msgid "Flow Factor"
 msgstr "Коефіцієнт потоку"
 
-#: src/gui/screen_menu_tune.hpp:74
+#: src/gui/MItem_print.hpp:119
 msgid "Flow Factors"
 msgstr "Коефіцієнти потоку"
 
@@ -3197,7 +3246,7 @@ msgstr "Коефіцієнти потоку"
 msgid "Footer"
 msgstr "Нижня панель"
 
-#: src/gui/MItem_tools.cpp:757
+#: src/gui/MItem_tools.cpp:781
 msgid "For Filament Change, Preheat"
 msgstr "Для заміни філаменту, попередній нагрів"
 
@@ -3238,7 +3287,7 @@ msgstr "Повне скидання"
 msgid "Full Weight"
 msgstr "Повна вага"
 
-#: tmp_error_headers/error_list.hpp:925
+#: tmp_error_headers/error_list.hpp:932
 msgid "G-CODE METRICS CONFIG CHANGE"
 msgstr "ЗМІНА КОНФІГУРАЦІЇ МЕТРИК G-КОДУ"
 
@@ -3356,7 +3405,7 @@ msgstr "G-Code потребує більше інструментів, ніж з
 msgid "G-Code requires some features the printer does not have."
 msgstr "G-Code потребує функцій, яких немає в принтері."
 
-#: tmp_error_headers/error_list.hpp:1647
+#: tmp_error_headers/error_list.hpp:1675
 #, c-format
 msgid ""
 "G-Code signed by an identity not trusted by this printer. Do you want to "
@@ -3375,7 +3424,7 @@ msgstr ""
 msgid "G-Code tool is not mapped."
 msgstr "Інструмент G-Code не зіставлено."
 
-#: tmp_error_headers/error_list.hpp:1465
+#: tmp_error_headers/error_list.hpp:1493
 msgid ""
 "G-Code transfer running too slow. Check your network for issues or use "
 "different USB drive. Press Continue to resume printing."
@@ -3388,7 +3437,7 @@ msgstr ""
 msgid "G-Code version mismatch"
 msgstr "Невідповідність версії G-Code"
 
-#: tmp_error_headers/error_list.hpp:1101
+#: tmp_error_headers/error_list.hpp:1122
 msgid ""
 "G-code command was too long and did not fit in the internal buffers. As a "
 "result, it may have been executed incorrectly."
@@ -3396,7 +3445,7 @@ msgstr ""
 "Команда G-code занадто довга і не вмістилась у внутрішніх буферах. Можливо, "
 "виконано неправильно."
 
-#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:114
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:174
 msgid "GANTRY SQUARENESS"
 msgstr "ПРЯМОКУТНІСТЬ ПОРТАЛУ"
 
@@ -3413,23 +3462,23 @@ msgstr "ВИРІВНЮВАННЯ РЕДУКТОРА"
 msgid "Gantry Squareness"
 msgstr "Прямокутність порталу"
 
-#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:18
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:23
 msgid "Gantry Squareness Check"
 msgstr "Перевірка прямокутності порталу"
 
-#: src/gui/screen_menu_network_status.hpp:26 src/gui/MItem_network.hpp:154
+#: src/gui/screen_menu_network_status.hpp:30 src/gui/MItem_network.hpp:136
 msgid "Gateway"
 msgstr "Шлюз"
 
-#: tmp_error_headers/error_list.hpp:1093
+#: tmp_error_headers/error_list.hpp:1114
 msgid "Gcode Corruption"
 msgstr "Пошкодження G-коду"
 
-#: tmp_error_headers/error_list.hpp:1100
+#: tmp_error_headers/error_list.hpp:1121
 msgid "Gcode Cropped"
 msgstr "Gcode обрізано"
 
-#: tmp_error_headers/error_list.hpp:926
+#: tmp_error_headers/error_list.hpp:933
 msgid ""
 "Gcode is trying to change metrics configuration.\n"
 "\n"
@@ -3439,7 +3488,7 @@ msgstr ""
 "\n"
 "Дозволити зміни?"
 
-#: tmp_error_headers/error_list.hpp:1094
+#: tmp_error_headers/error_list.hpp:1115
 msgid "Gcode on the USB drive is corrupt. Fix manually before resuming."
 msgstr ""
 "G-код на USB-накопичувачі пошкоджено. Виправте вручну перед продовженням."
@@ -3460,7 +3509,7 @@ msgstr "Вирівнювання редуктора триває, зачекай
 msgid "General Fails In Print"
 msgstr "Загальні збої під час друку"
 
-#: src/gui/screen_prusa_link.hpp:17
+#: src/gui/screen_prusa_link.hpp:20
 msgid "Generate Password"
 msgstr "Згенерувати пароль"
 
@@ -3496,35 +3545,35 @@ msgstr "Сірий"
 msgid "Green"
 msgstr "Зелений"
 
-#: tmp_error_headers/error_list.hpp:779
+#: tmp_error_headers/error_list.hpp:786
 msgid "HAL detected an I2C busy state when receiving data via I2C."
 msgstr "HAL виявив зайнятий стан шини I2C під час отримання даних через I2C."
 
-#: tmp_error_headers/error_list.hpp:751
+#: tmp_error_headers/error_list.hpp:758
 msgid "HAL detected an I2C busy state when sending data via I2C."
 msgstr "HAL виявив зайнятий стан шини I2C під час надсилання даних через I2C."
 
-#: tmp_error_headers/error_list.hpp:772
+#: tmp_error_headers/error_list.hpp:779
 msgid "HAL detected an I2C error when receiving data via I2C."
 msgstr "HAL виявив помилку I2C під час отримання даних через I2C."
 
-#: tmp_error_headers/error_list.hpp:744
+#: tmp_error_headers/error_list.hpp:751
 msgid "HAL detected an I2C error when sending data via I2C."
 msgstr "HAL виявив помилку I2C під час надсилання даних через I2C."
 
-#: tmp_error_headers/error_list.hpp:786
+#: tmp_error_headers/error_list.hpp:793
 msgid "HAL detected an I2C timeout when receiving data via I2C."
 msgstr "HAL виявив тайм-аут I2C під час отримання даних через I2C."
 
-#: tmp_error_headers/error_list.hpp:758
+#: tmp_error_headers/error_list.hpp:765
 msgid "HAL detected an I2C timeout when sending data via I2C."
 msgstr "HAL виявив тайм-аут I2C під час надсилання даних через I2C."
 
-#: tmp_error_headers/error_list.hpp:793
+#: tmp_error_headers/error_list.hpp:800
 msgid "HAL detected an I2C undefined error when receiving data via I2C."
 msgstr "HAL виявив невизначену помилку I2C під час отримання даних через I2C."
 
-#: tmp_error_headers/error_list.hpp:765
+#: tmp_error_headers/error_list.hpp:772
 msgid "HAL detected an I2C undefined error when sending data via I2C."
 msgstr "HAL виявив невизначену помилку I2C під час надсилання даних через I2C."
 
@@ -3536,23 +3585,23 @@ msgstr "ЖОРСТКИЙ СКИД"
 msgid "HARDWARE"
 msgstr "ОБЛАДНАННЯ"
 
-#: tmp_error_headers/error_list.hpp:1170
+#: tmp_error_headers/error_list.hpp:1198
 msgid "HASH VERIFICATION FAILED"
 msgstr "ПОМИЛКА ПЕРЕВІРКИ ХЕШ-СУМИ"
 
-#: tmp_error_headers/error_list.hpp:484
+#: tmp_error_headers/error_list.hpp:491
 msgid "HEATBREAK COOLING TOO SLOW"
 msgstr "ОХОЛОДЖЕННЯ ТЕРМОБАР'ЄРУ ЗАНАДТО ПОВІЛЬНЕ"
 
-#: tmp_error_headers/error_list.hpp:456
+#: tmp_error_headers/error_list.hpp:463
 msgid "HEATBREAK MAXTEMP ERROR"
 msgstr "ПОМИЛКА МАКС. ТЕМП. ТЕРМОБАР'ЄРУ"
 
-#: tmp_error_headers/error_list.hpp:449
+#: tmp_error_headers/error_list.hpp:456
 msgid "HEATBREAK MINTEMP ERROR"
 msgstr "ПОМИЛКА МІН. ТЕМП. ТЕРМОБАР'ЄРУ"
 
-#: tmp_error_headers/error_list.hpp:911
+#: tmp_error_headers/error_list.hpp:918
 msgid "HEATER COIL FAULT"
 msgstr "НЕСПРАВНІСТЬ КОТУШКИ НАГРІВАЧА"
 
@@ -3568,11 +3617,11 @@ msgstr "НАГРІВАННЯ"
 msgid "HELP"
 msgstr "ДОПОМОГА"
 
-#: tmp_error_headers/error_list.hpp:1534
+#: tmp_error_headers/error_list.hpp:1562
 msgid "HEPA Filter Expired"
 msgstr "Фільтр HEPA закінчився"
 
-#: tmp_error_headers/error_list.hpp:1520
+#: tmp_error_headers/error_list.hpp:1548
 msgid "HEPA Filter Expiring"
 msgstr "Фільтр HEPA закінчується"
 
@@ -3580,17 +3629,17 @@ msgstr "Фільтр HEPA закінчується"
 msgid "HOMING CALIBRATION NEEDED"
 msgstr "ПОТРІБНЕ КАЛІБРУВАННЯ ХОМІНГУ"
 
-#: tmp_error_headers/error_list.hpp:673 tmp_error_headers/error_list.hpp:680
+#: tmp_error_headers/error_list.hpp:680 tmp_error_headers/error_list.hpp:687
 msgid "HOMING ERROR X"
 msgstr "ПОМИЛКА ХОМІНГУ ОСІ X"
 
-#: tmp_error_headers/error_list.hpp:687 tmp_error_headers/error_list.hpp:694
-#: tmp_error_headers/error_list.hpp:701
+#: tmp_error_headers/error_list.hpp:694 tmp_error_headers/error_list.hpp:701
+#: tmp_error_headers/error_list.hpp:708
 msgid "HOMING ERROR Y"
 msgstr "ПОМИЛКА ХОМІНГУ ОСІ Y"
 
-#: tmp_error_headers/error_list.hpp:631 tmp_error_headers/error_list.hpp:638
-#: tmp_error_headers/error_list.hpp:645 tmp_error_headers/error_list.hpp:652
+#: tmp_error_headers/error_list.hpp:638 tmp_error_headers/error_list.hpp:645
+#: tmp_error_headers/error_list.hpp:652 tmp_error_headers/error_list.hpp:659
 msgid "HOMING ERROR Z"
 msgstr "ПОМИЛКА ХОМІНГУ ОСІ Z"
 
@@ -3598,7 +3647,7 @@ msgstr "ПОМИЛКА ХОМІНГУ ОСІ Z"
 msgid "HOTEND BURN RISK"
 msgstr "ХОТЕНД - РИЗИК ОПІКУ"
 
-#: tmp_error_headers/error_list.hpp:820
+#: tmp_error_headers/error_list.hpp:827
 msgid "HOTEND HEATER OVERCURRENT"
 msgstr "ПЕРЕВАНТАЖЕННЯ СТРУМУ НАГРІВАЧА"
 
@@ -3652,31 +3701,31 @@ msgstr "Жорстке скидання (потрібен USB з прошивк�
 msgid "Hardware"
 msgstr "Обладнання"
 
-#: src/gui/screen_menu_sensor_info.cpp:30
+#: src/gui/screen_menu_sensor_info.cpp:35
 msgid "Head Ambient Temperature"
 msgstr "Температура довкола головки"
 
-#: src/gui/screen_menu_sensor_info.cpp:19
+#: src/gui/screen_menu_sensor_info.cpp:24
 msgid "Head MCU Temperature"
 msgstr "Температура MCU головки"
 
-#: src/gui/screen_menu_sensor_info.cpp:12
+#: src/gui/screen_menu_sensor_info.cpp:17
 msgid "Head PCB Temperature"
 msgstr "Температура PCB головки"
 
-#: src/gui/screen_menu_modular_bed.cpp:9
+#: src/gui/screen_menu_modular_bed.cpp:17
 msgid "Heat Entire Bed"
 msgstr "Нагріти весь стіл"
 
-#: src/gui/MItem_print.hpp:58 src/gui/wizard/selftest_result_heaters.cpp:14
+#: src/gui/MItem_print.hpp:59 src/gui/wizard/selftest_result_heaters.cpp:14
 msgid "Heatbed"
 msgstr "Нагрівальний стіл"
 
-#: src/gui/MItem_print.hpp:60
+#: src/gui/MItem_print.hpp:61
 msgid "Heatbed Temperature"
 msgstr "Температура нагрівального столу"
 
-#: tmp_error_headers/error_list.hpp:548
+#: tmp_error_headers/error_list.hpp:555
 #, c-format
 msgid ""
 "Heatbed connector no. %d:\n"
@@ -3690,7 +3739,7 @@ msgstr ""
 msgid "Heatbed heater check"
 msgstr "Перевірка нагрівача нагрівального столу"
 
-#: tmp_error_headers/error_list.hpp:527
+#: tmp_error_headers/error_list.hpp:534
 #, c-format
 msgid ""
 "Heatbed tile no. %d:\n"
@@ -3699,7 +3748,7 @@ msgstr ""
 "Плитка нагрівального столу н.%d:\n"
 "Виявлено неочікуваний пік температури."
 
-#: tmp_error_headers/error_list.hpp:492 tmp_error_headers/error_list.hpp:499
+#: tmp_error_headers/error_list.hpp:499 tmp_error_headers/error_list.hpp:506
 #, c-format
 msgid ""
 "Heatbed tile no. %d:\n"
@@ -3710,7 +3759,7 @@ msgstr ""
 "Пошкоджена плитка або проводка.\n"
 "Для діагностики скористайтеся онлайн-інструкцією."
 
-#: tmp_error_headers/error_list.hpp:534
+#: tmp_error_headers/error_list.hpp:541
 #, c-format
 msgid ""
 "Heatbed tile no. %d:\n"
@@ -3719,7 +3768,7 @@ msgstr ""
 "Плитка нагрівального столу н.%d:\n"
 "помилка попереднього нагріву."
 
-#: tmp_error_headers/error_list.hpp:541
+#: tmp_error_headers/error_list.hpp:548
 #, c-format
 msgid ""
 "Heatbed tile no. %d:\n"
@@ -3728,7 +3777,7 @@ msgstr ""
 "Плитка нагрівального столу н.%d:\n"
 "Помилка тестування нагріву."
 
-#: tmp_error_headers/error_list.hpp:947
+#: tmp_error_headers/error_list.hpp:968
 #, c-format
 msgid ""
 "Heatbed tile no. %d:\n"
@@ -3737,7 +3786,7 @@ msgstr ""
 "Плитка нагрівального столу н.%d:\n"
 "невідома помилка: %d"
 
-#: tmp_error_headers/error_list.hpp:506 tmp_error_headers/error_list.hpp:513
+#: tmp_error_headers/error_list.hpp:513 tmp_error_headers/error_list.hpp:520
 #, c-format
 msgid ""
 "Heatbed tile no. %d: \n"
@@ -3746,7 +3795,7 @@ msgstr ""
 "Плитка нагрівального столу н.%d:\n"
 "Помилка вимірювання температури; можливо, несправний термістор."
 
-#: tmp_error_headers/error_list.hpp:520
+#: tmp_error_headers/error_list.hpp:527
 #, c-format
 msgid ""
 "Heatbed tile no. %d: \n"
@@ -3772,7 +3821,7 @@ msgstr "Температура термобар'єру"
 msgid "Heatbreak Temperature"
 msgstr "Температура термобар'єру"
 
-#: src/gui/screen_menu_sensor_info.hpp:106
+#: src/gui/screen_menu_sensor_info.hpp:131
 msgid "Heatbreak Temperatures"
 msgstr "Температури термобар'єру"
 
@@ -3781,23 +3830,31 @@ msgstr "Температури термобар'єру"
 msgid "Heatbreak status"
 msgstr "Стан термобар'єру"
 
-#: tmp_error_headers/error_list.hpp:1451
+#: tmp_error_headers/error_list.hpp:1479
 msgid "Heatbreak thermistor is disconnected. Inspect the wiring."
 msgstr "Термістор термобар'єру від'єднано. Перевірте проводку."
 
-#: tmp_error_headers/error_list.hpp:898
+#: tmp_error_headers/error_list.hpp:905
 msgid "Heated bed is operating outside of specification."
 msgstr "Нагрітий стіл працює поза специфікацією."
 
-#: src/gui/MItem_tools.cpp:654
+#: src/gui/MItem_tools.cpp:678
 msgid "Heater Current"
 msgstr "Струм нагрівача"
+
+#: src/gui/screen_menu_sensor_info.cpp:83
+msgid "Heater Outlet Temp."
+msgstr "Темп. виходу нагрівача"
+
+#: src/gui/screen_menu_sensor_info.cpp:92
+msgid "Heater Ribs Temp."
+msgstr "Темп. ребер нагрівача"
 
 #: src/gui/selftest_action_helpers.cpp:55
 msgid "Heater Test"
 msgstr "Тест нагрівача"
 
-#: src/gui/MItem_tools.cpp:649
+#: src/gui/MItem_tools.cpp:673
 msgid "Heater Voltage"
 msgstr "Напруга нагрівача"
 
@@ -3814,11 +3871,11 @@ msgstr "Перевірка нагрівачів"
 msgid "Heating"
 msgstr "Нагрівання"
 
-#: tmp_error_headers/error_list.hpp:1402 tmp_error_headers/error_list.hpp:1423
+#: tmp_error_headers/error_list.hpp:1430 tmp_error_headers/error_list.hpp:1451
 msgid "Heating disabled due to 10 minutes of inactivity."
 msgstr "Нагрівання вимкнено через 10 хв бездіяльності."
 
-#: tmp_error_headers/error_list.hpp:1409 tmp_error_headers/error_list.hpp:1430
+#: tmp_error_headers/error_list.hpp:1437 tmp_error_headers/error_list.hpp:1458
 msgid "Heating disabled due to 30 minutes of inactivity."
 msgstr "Нагрівання вимкнено через 30 хвилин бездіяльності."
 
@@ -3848,7 +3905,7 @@ msgstr ""
 "Я проведу вас\n"
 "через процес налаштування."
 
-#: src/gui/MItem_tools.cpp:992
+#: src/gui/MItem_tools.cpp:1047
 msgid "High"
 msgstr "Висока"
 
@@ -3874,7 +3931,7 @@ msgstr "Калібрування початкових позицій"
 msgid "Homing Calibration"
 msgstr "Калібрування хомінгу"
 
-#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:27
+#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:29
 #: src/feature/indx_dock_calibration/screen_dock_calibration.cpp:25
 msgid "Homing XY axes"
 msgstr "Хомінг осей XY"
@@ -3887,13 +3944,13 @@ msgstr "Калібрування хомінгу потрібне для повт
 msgid "Homing..."
 msgstr "Хомінг..."
 
-#: src/gui/screen_menu_metrics.cpp:18
+#: src/gui/screen_menu_metrics.cpp:19
 msgid "Host"
 msgstr "Хост"
 
 #. Printer's name within network
-#: src/gui/MItem_network.cpp:167 src/gui/MItem_network.hpp:83
-#: src/gui/screen_menu_connect.hpp:42
+#: src/gui/MItem_network.cpp:167 src/gui/MItem_network.hpp:75
+#: src/gui/screen_menu_connect.cpp:101
 msgid "Hostname"
 msgstr "Ім'я хоста"
 
@@ -3945,11 +4002,11 @@ msgstr ""
 "\n"
 "Це правильно?"
 
-#: src/gui/wizard/screen_fan_selftest.cpp:65
+#: src/gui/wizard/screen_fan_selftest.cpp:66
 msgid "Hotend fan"
 msgstr "Вентилятор екструдера"
 
-#: tmp_error_headers/error_list.hpp:1493
+#: tmp_error_headers/error_list.hpp:1521
 msgid ""
 "Hotend fan not spinning. Check it for possible debris, then inspect the "
 "wiring."
@@ -3965,35 +4022,35 @@ msgstr "Скільки доків має ваш принтер?"
 msgid "How to update firmware?"
 msgstr "Як оновити прошивку?"
 
-#: tmp_error_headers/error_list.hpp:778
+#: tmp_error_headers/error_list.hpp:785
 msgid "I2C RECEIVE BUSY"
 msgstr "ШИНА I2C ЗАЙНЯТА (ОТРИМАННЯ)"
 
-#: tmp_error_headers/error_list.hpp:771
+#: tmp_error_headers/error_list.hpp:778
 msgid "I2C RECEIVE FAILED"
 msgstr "ПОМИЛКА I2C (ОТРИМАННЯ)"
 
-#: tmp_error_headers/error_list.hpp:785
+#: tmp_error_headers/error_list.hpp:792
 msgid "I2C RECEIVE TIMEOUT"
 msgstr "ТАЙМ-АУТ I2C (ОТРИМАННЯ)"
 
-#: tmp_error_headers/error_list.hpp:792
+#: tmp_error_headers/error_list.hpp:799
 msgid "I2C RECEIVE UNDEFINED"
 msgstr "НЕВИЗНАЧЕНА ПОМИЛКА I2C (ОТРИМАННЯ)"
 
-#: tmp_error_headers/error_list.hpp:750
+#: tmp_error_headers/error_list.hpp:757
 msgid "I2C SEND BUSY"
 msgstr "ШИНА I2C ЗАЙНЯТА (НАДСИЛАННЯ)"
 
-#: tmp_error_headers/error_list.hpp:743
+#: tmp_error_headers/error_list.hpp:750
 msgid "I2C SEND FAILED"
 msgstr "ПОМИЛКА I2C (НАДСИЛАННЯ)"
 
-#: tmp_error_headers/error_list.hpp:757
+#: tmp_error_headers/error_list.hpp:764
 msgid "I2C SEND TIMEOUT"
 msgstr "ТАЙМ-АУТ I2C (НАДСИЛАННЯ)"
 
-#: tmp_error_headers/error_list.hpp:764
+#: tmp_error_headers/error_list.hpp:771
 msgid "I2C SEND UNDEFINED"
 msgstr "НЕВИЗНАЧЕНА ПОМИЛКА I2C (НАДСИЛАННЯ)"
 
@@ -4009,7 +4066,7 @@ msgstr "ХОЛОСТИЙ ХІД НЕ МОЖЕ РУХАТИСЯ"
 msgid "IGNORE"
 msgstr "ІГНОРУВАТИ"
 
-#: tmp_error_headers/error_list.hpp:1163
+#: tmp_error_headers/error_list.hpp:1191
 msgid "IMPOSTER! FAKE SIGNATURE"
 msgstr "ІМІТАТОР! ПІДРОБНИЙ ПІДПИС"
 
@@ -4017,7 +4074,7 @@ msgstr "ІМІТАТОР! ПІДРОБНИЙ ПІДПИС"
 msgid "INFO"
 msgstr "ІНФОРМАЦІЯ"
 
-#: tmp_error_headers/error_list.hpp:729
+#: tmp_error_headers/error_list.hpp:736
 msgid "INPUT PORT OVERCURRENT"
 msgstr "ПЕРЕВАНТАЖЕННЯ ВХІДНОГО ПОРТА"
 
@@ -4033,7 +4090,7 @@ msgstr "КАЛІБРУВАННЯ ФОРМУВАЧА ВХІДНОГО СИГНА�
 msgid "INSPECT FINDA"
 msgstr "ОГЛЯНЬТЕ FINDA"
 
-#: tmp_error_headers/error_list.hpp:1121
+#: tmp_error_headers/error_list.hpp:1142
 msgid "INTERNAL ERROR"
 msgstr "ВНУТРІШНЯ ПОМИЛКА"
 
@@ -4041,7 +4098,7 @@ msgstr "ВНУТРІШНЯ ПОМИЛКА"
 msgid "INTERNAL STORAGE"
 msgstr "ВНУТРІШНЄ СХОВИЩЕ"
 
-#: tmp_error_headers/error_list.hpp:1142
+#: tmp_error_headers/error_list.hpp:1170
 msgid "INVALID FW SIZE ON USB FLASH DRIVE"
 msgstr "НЕДІЙСНИЙ РОЗМІР ПРОШИВКИ НА USB-НАКОПИЧУВАЧІ"
 
@@ -4049,15 +4106,15 @@ msgstr "НЕДІЙСНИЙ РОЗМІР ПРОШИВКИ НА USB-НАКОПИЧ
 msgid "INVALID TOOL"
 msgstr "НЕДІЙСНИЙ ІНСТРУМЕНТ"
 
-#: src/gui/MItem_network.hpp:136
+#: src/gui/MItem_network.hpp:120
 msgid "IPv4 Address"
 msgstr "IPv4-АДРЕСА"
 
-#: src/gui/MItem_network.hpp:154
+#: src/gui/MItem_network.hpp:136
 msgid "IPv4 Gateway"
 msgstr "IPv4-ШЛЮЗ"
 
-#: src/gui/MItem_network.hpp:145
+#: src/gui/MItem_network.hpp:128
 msgid "IPv4 Netmask"
 msgstr "IPv4-МАСКА ПІДСІТІ"
 
@@ -4095,7 +4152,7 @@ msgstr ""
 msgid "Inactive"
 msgstr "Неактивно"
 
-#: tmp_error_headers/error_list.hpp:1681
+#: tmp_error_headers/error_list.hpp:1709
 msgid "Incompatible filament"
 msgstr "Несумісний філамент"
 
@@ -4107,7 +4164,7 @@ msgstr "Несумісна модель принтера"
 msgid "Increasing distance to bed"
 msgstr "Збільшення відстані до столу"
 
-#: src/gui/screen_home.cpp:141 src/gui/MItem_menus.hpp:144
+#: src/gui/screen_home.cpp:142 src/gui/MItem_menus.hpp:144
 msgid "Info"
 msgstr "Інформація"
 
@@ -4119,7 +4176,7 @@ msgstr "Інформація"
 msgid "Initialized"
 msgstr "Ініціалізовано"
 
-#: src/gui/MItem_tools.cpp:660
+#: src/gui/MItem_tools.cpp:684
 msgid "Input Current"
 msgstr "Вхідний струм"
 
@@ -4139,7 +4196,7 @@ msgstr "Формувач вхідного сигналу X"
 msgid "Input Shaper Y"
 msgstr "Формувач вхідного сигналу Y"
 
-#: tmp_error_headers/error_list.hpp:1241
+#: tmp_error_headers/error_list.hpp:1269
 msgid ""
 "Insert the bundled USB drive, restart the printer and click the knob once "
 "during the boot. This will install the MK4 firmware."
@@ -4147,7 +4204,7 @@ msgstr ""
 "Вставте USB-носій з комплекту, перезавантажте принтер і клацніть колесом під "
 "час завантаження. Встановиться прошивка MK4."
 
-#: tmp_error_headers/error_list.hpp:1255
+#: tmp_error_headers/error_list.hpp:1283
 msgid ""
 "Insert the bundled USB drive, restart the printer and click the knob once "
 "during the boot. This will install the MK4/MK3.9 firmware."
@@ -4155,7 +4212,7 @@ msgstr ""
 "Вставте комплектний USB-накопичувач, перезавантажте принтер і один раз "
 "натисніть на ручку під час завантаження. Це встановить прошивку MK4/MK3.9."
 
-#: tmp_error_headers/error_list.hpp:1248
+#: tmp_error_headers/error_list.hpp:1276
 msgid ""
 "Insert the bundled USB drive, restart the printer and click the knob once "
 "during the boot. This will install the correct firmware for your hardware."
@@ -4178,6 +4235,18 @@ msgstr "Вставте філамент у датчик філаменту ек�
 #: src/gui/screen/selftest/screen_selftest_fsensors.cpp:204
 msgid "Insert the filament into the filament sensor."
 msgstr "Вставте філамент у датчик філаменту."
+
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:29
+msgid ""
+"Insert the fixture behind the gantry's left end.\n"
+"Press the beveled edge until seated, then Continue.\n"
+"\n"
+"No fixture? Press Skip to check manually."
+msgstr ""
+"Вставте фіксатор за лівий кінець порталу.\n"
+"Натисніть на скошений край, доки він не сяде, потім натисніть Продовжити.\n"
+"\n"
+"Немає фіксатора? Натисніть Пропустити, щоб перевірити вручну."
 
 #: src/gui/screen/screen_filament_change.cpp:40
 msgid "Inserting"
@@ -4208,6 +4277,10 @@ msgstr "UUID екземпляра"
 #: src/gui/MItem_crash.cpp:152
 msgid "Instant"
 msgstr "Миттєве"
+
+#: src/gui/screen/screen_menu_storage_selection.hpp:19
+msgid "Internal"
+msgstr "Внутрішнє"
 
 #: src/feature/factory_reset/factory_reset.hpp:63 src/gui/MItem_menus.hpp:140
 msgid "Internal Storage"
@@ -4276,7 +4349,7 @@ msgstr "Абразивний"
 msgid "Is Flexible"
 msgstr "Гнучкий"
 
-#: src/gui/wizard/screen_fan_selftest.cpp:95
+#: src/gui/wizard/screen_fan_selftest.cpp:96
 msgid "Is Hotend fan (left) spinning?"
 msgstr "Чи обертається вентилятор екструдера (лівий)?"
 
@@ -4345,7 +4418,7 @@ msgstr "МОВИ"
 msgid "LDO (XLS)"
 msgstr "LDO (XLS)"
 
-#: tmp_error_headers/error_list.hpp:1065
+#: tmp_error_headers/error_list.hpp:1086
 msgid "LED MEMORY ERROR"
 msgstr "ПОМИЛКА ПАМ'ЯТІ LED"
 
@@ -4357,7 +4430,7 @@ msgstr "ЛІВОРУЧ"
 msgid "LIGHTS"
 msgstr "ОСВІТЛЕННЯ"
 
-#: tmp_error_headers/error_list.hpp:848
+#: tmp_error_headers/error_list.hpp:855
 msgid "LINK LOST"
 msgstr "ЗВ'ЯЗОК ВТРАЧЕНО"
 
@@ -4369,11 +4442,11 @@ msgstr "ЗАВАНТАЖИТИ"
 msgid "LOAD TO EXTR. FAILED"
 msgstr "НЕ ВДАЛОСЯ ЗАВАНТАЖИТИ В ЕКСТРУДЕР"
 
-#: tmp_error_headers/error_list.hpp:1051
+#: tmp_error_headers/error_list.hpp:1072
 msgid "LOADCELL MEASURE FAILED"
 msgstr "НЕ ВДАЛОСЯ ВИМІРЯТИ ДАТЧИКОМ НАВАНТАЖЕННЯ"
 
-#: tmp_error_headers/error_list.hpp:1058
+#: tmp_error_headers/error_list.hpp:1079
 msgid "LOADCELL TIMEOUT"
 msgstr "ТАЙМ-АУТ ДАТЧИКА НАВАНТАЖЕННЯ"
 
@@ -4413,7 +4486,7 @@ msgstr "Ліва сторона"
 msgid "Left Side [um]"
 msgstr "Ліва сторона [мкм]"
 
-#: tmp_error_headers/error_list.hpp:1346
+#: tmp_error_headers/error_list.hpp:1374
 msgid ""
 "Length of an axis is too long.\n"
 "Motor current is too low, probably.\n"
@@ -4423,7 +4496,7 @@ msgstr ""
 "Ймовірно, занадто низький струм двигуна.\n"
 "Повторити перевірку, призупинити чи відновити друк?"
 
-#: tmp_error_headers/error_list.hpp:1353
+#: tmp_error_headers/error_list.hpp:1381
 msgid ""
 "Length of an axis is too short.\n"
 "There's an obstacle or bearing issue.\n"
@@ -4441,18 +4514,26 @@ msgstr "Відкалібруймо натяг ременів"
 msgid "Lights"
 msgstr "Освітлення"
 
+#: src/gui/MItem_tools.hpp:582
+msgid "Lights Dimmed"
+msgstr "Підсвітка приглушена"
+
+#: src/gui/MItem_tools.hpp:574
+msgid "Lights Dimming"
+msgstr "Затемнення підсвітки"
+
 #: src/gui/MItem_network.cpp:51 src/gui/MItem_network.cpp:80
 msgid "Link down"
 msgstr "З'єднання відсутнє"
 
-#: src/gui/screen_prusa_link.cpp:103
+#: src/gui/screen_prusa_link.cpp:102
 msgid ""
 "Link is valid only if you are connected to the same network as the printer."
 msgstr ""
 "Посилання дійсне лише за умови підключення до тієї самої мережі, що й "
 "принтер."
 
-#: src/gui/MItem_tools.hpp:82
+#: src/gui/MItem_tools.hpp:84
 msgid "Live Adjust Z"
 msgstr "Налаштування Z в реальному часі"
 
@@ -4486,11 +4567,11 @@ msgstr "Завантажити філамент"
 msgid "Load Filament %i"
 msgstr "Завантажити філамент %i"
 
-#: src/gui/screen_menu_connect.hpp:51
+#: src/gui/screen_menu_connect.cpp:113
 msgid "Load Settings"
 msgstr "Завантажити налаштування"
 
-#: src/gui/MItem_tools.hpp:501
+#: src/gui/MItem_tools.hpp:530
 msgid "Load Settings From File"
 msgstr "Завантажити налаштування з файлу"
 
@@ -4502,7 +4583,7 @@ msgstr "Завантажити до сопла"
 msgid "Load filament"
 msgstr "Завантажити філамент"
 
-#: src/gui/screen/screen_preheat.cpp:344
+#: src/gui/screen/screen_preheat.cpp:347
 msgid "Load from OpenPrintTag?"
 msgstr "Завантажити з OpenPrintTag?"
 
@@ -4530,7 +4611,7 @@ msgstr ""
 "Шумні дані Loadcell. Переконайтесь, що принтер на стабільній поверхні. "
 "Повторити?"
 
-#: tmp_error_headers/error_list.hpp:1052
+#: tmp_error_headers/error_list.hpp:1073
 msgid "Loadcell measured an inifinite or undefined load value."
 msgstr ""
 "Датчик навантаження виміряв нескінченне або невизначене значення "
@@ -4557,15 +4638,15 @@ msgstr "Завантажений філамент"
 msgid "Loaded Filaments"
 msgstr "Завантажені філаменти"
 
-#: src/gui/screen_menu_connect.cpp:98
+#: src/gui/screen_menu_connect.cpp:123
 msgid "Loaded successfully. Connect will activate shortly."
 msgstr "Успішно завантажено. Prusa Connect активується незабаром."
 
-#: src/gui/screen_menu_connect.cpp:100
+#: src/gui/screen_menu_connect.cpp:125
 msgid "Loaded successfully. Enable Connect to activate."
 msgstr "Успішно завантажено. Увімкніть Prusa Connect для активації."
 
-#: src/gui/screen/screen_preheat.cpp:392
+#: src/gui/screen/screen_preheat.cpp:395
 msgid "Loading OpenPrintTag..."
 msgstr "Завантаження OpenPrintTag..."
 
@@ -4573,7 +4654,7 @@ msgstr "Завантаження OpenPrintTag..."
 msgid "Loading Test"
 msgstr "Тест завантаження"
 
-#: tmp_error_headers/error_list.hpp:1562
+#: tmp_error_headers/error_list.hpp:1590
 msgid "Loading Timeout"
 msgstr "Тайм-аут завантаження"
 
@@ -4604,7 +4685,7 @@ msgstr "Завантаження..."
 msgid "Lock the tool"
 msgstr "Зафіксувати інструмент"
 
-#: src/gui/MItem_tools.cpp:1011
+#: src/gui/MItem_tools.cpp:1066
 msgid "Logging has been turned off. You can now safely remove the USB drive."
 msgstr "Журналювання вимкнено. Тепер можна безпечно вийняти USB."
 
@@ -4638,11 +4719,11 @@ msgstr ""
 "Послабте два гвинти з правого боку опори док-станції (позначені "
 "помаранчевим) за допомогою універсального ключа."
 
-#: src/gui/MItem_tools.cpp:381
+#: src/gui/MItem_tools.cpp:405
 msgid "Loud"
 msgstr "Гучно"
 
-#: src/gui/MItem_tools.cpp:992
+#: src/gui/MItem_tools.cpp:1047
 msgid "Low"
 msgstr "Низька"
 
@@ -4655,13 +4736,13 @@ msgstr "Низька температура"
 msgid "Lower belt actual frequency"
 msgstr "Фактична частота нижнього ременя"
 
-#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:28
+#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:30
 #: src/feature/indx_dock_calibration/screen_dock_calibration.cpp:26
 #: src/feature/tool_offset_wizard/screen_tool_offset_wizard.cpp:32
 msgid "Lowering bed for clearance"
 msgstr "Опускання столу для зазору"
 
-#: src/gui/MItem_network.hpp:172
+#: src/gui/MItem_network.hpp:153
 msgid "MAC Address"
 msgstr "MAC-адреса"
 
@@ -4673,33 +4754,33 @@ msgstr "ПОПЕРЕДЖЕННЯ ПРО НЕСПРАВНІСТЬ"
 msgid "MAINTENANCE WARNING"
 msgstr "ПОПЕРЕДЖЕННЯ ПРО ОБСЛУГОВУВАННЯ"
 
-#: tmp_error_headers/error_list.hpp:1072
+#: tmp_error_headers/error_list.hpp:1093
 msgid "MARLIN REQUEST TIMEOUT"
 msgstr "ТАЙМ-АУТ ЗАПИТУ MARLIN"
 
-#: tmp_error_headers/error_list.hpp:393 tmp_error_headers/error_list.hpp:400
-#: tmp_error_headers/error_list.hpp:407
+#: tmp_error_headers/error_list.hpp:400 tmp_error_headers/error_list.hpp:407
+#: tmp_error_headers/error_list.hpp:414
 msgid "MAXTEMP ERROR"
 msgstr "ПОМИЛКА МАКСИМАЛЬНОЇ ТЕМПЕРАТУРИ"
 
-#: tmp_error_headers/error_list.hpp:463
+#: tmp_error_headers/error_list.hpp:470
 msgid "MCU MAXTEMP ERROR"
 msgstr "ПОМИЛКА МАКСИМАЛЬНОЇ ТЕМПЕРАТУРИ MCU"
 
-#: tmp_error_headers/error_list.hpp:575
+#: tmp_error_headers/error_list.hpp:582
 msgid "MCU OVERHEAT"
 msgstr "ПЕРЕГРІВ MCU"
 
-#: src/gui/MItem_tools.cpp:716
+#: src/gui/MItem_tools.cpp:740
 msgid "MCU Temperature"
 msgstr "Температура MCU"
 
-#: tmp_error_headers/error_list.hpp:464
+#: tmp_error_headers/error_list.hpp:471
 #, c-format
 msgid "MCU in %s is overheated."
 msgstr "MCU в %s перегрівся."
 
-#: tmp_error_headers/error_list.hpp:1472
+#: tmp_error_headers/error_list.hpp:1500
 msgid ""
 "MCU in Buddy is overheated, likely due to exceeding the printer's operating "
 "temperature. Prevent overheating for optimal performance."
@@ -4707,13 +4788,13 @@ msgstr ""
 "MCU в Buddy перегріто, ймовірно через перевищення робочої температури. "
 "Уникайте перегріву."
 
-#: tmp_error_headers/error_list.hpp:1479
+#: tmp_error_headers/error_list.hpp:1507
 msgid ""
 "MCU in Dwarf is overheated, likely due to exceeding the printer's operating "
 "temperature. Prevent overheating for optimal performance."
 msgstr "MCU в Dwarf перегріто. Уникайте перегріву."
 
-#: tmp_error_headers/error_list.hpp:1486
+#: tmp_error_headers/error_list.hpp:1514
 msgid ""
 "MCU in Modular Bed is overheated, likely due to exceeding the printer's "
 "operating temperature. Prevent overheating for optimal performance."
@@ -4724,7 +4805,7 @@ msgstr "MCU в Modular Bed перегріто. Уникайте перегрів
 msgid "MESSAGES"
 msgstr "ПОВІДОМЛЕННЯ"
 
-#: src/gui/screen_menu_metrics.cpp:81
+#: src/gui/screen_menu_metrics.cpp:83
 msgid "METRICS & LOG"
 msgstr "МЕТРИКИ ТА ЖУРНАЛ"
 
@@ -4732,8 +4813,8 @@ msgstr "МЕТРИКИ ТА ЖУРНАЛ"
 msgid "METRICS LIST"
 msgstr "СПИСОК МЕТРИК"
 
-#: tmp_error_headers/error_list.hpp:421 tmp_error_headers/error_list.hpp:428
-#: tmp_error_headers/error_list.hpp:435
+#: tmp_error_headers/error_list.hpp:428 tmp_error_headers/error_list.hpp:435
+#: tmp_error_headers/error_list.hpp:442
 msgid "MINTEMP ERROR"
 msgstr "ПОМИЛКА МІНІМАЛЬНОЇ ТЕМПЕРАТУРИ"
 
@@ -4741,11 +4822,11 @@ msgstr "ПОМИЛКА МІНІМАЛЬНОЇ ТЕМПЕРАТУРИ"
 msgid "MMU BL Status"
 msgstr "Статус MMU BL"
 
-#: src/gui/MItem_tools.cpp:665
+#: src/gui/MItem_tools.cpp:689
 msgid "MMU Current"
 msgstr "Струм MMU"
 
-#: tmp_error_headers/error_list.hpp:1387
+#: tmp_error_headers/error_list.hpp:1415
 msgid "MMU Error"
 msgstr "Помилка MMU"
 
@@ -4781,7 +4862,7 @@ msgstr ""
 msgid "MMU NOT RESPONDING"
 msgstr "MMU НЕ ВІДПОВІДАЄ"
 
-#: tmp_error_headers/error_list.hpp:736
+#: tmp_error_headers/error_list.hpp:743
 msgid "MMU OVERCURRENT"
 msgstr "ПЕРЕВАНТАЖЕННЯ СТРУМУ MMU"
 
@@ -4848,13 +4929,13 @@ msgstr ""
 "Самотест MMU не пройдено на драйвері TMC селектора. Перевірте проводку та "
 "роз'єми. Якщо проблема не зникає, зверніться до служби підтримки."
 
-#: tmp_error_headers/error_list.hpp:491 tmp_error_headers/error_list.hpp:498
-#: tmp_error_headers/error_list.hpp:505 tmp_error_headers/error_list.hpp:512
-#: tmp_error_headers/error_list.hpp:519 tmp_error_headers/error_list.hpp:526
-#: tmp_error_headers/error_list.hpp:533 tmp_error_headers/error_list.hpp:540
-#: tmp_error_headers/error_list.hpp:547 tmp_error_headers/error_list.hpp:659
-#: tmp_error_headers/error_list.hpp:666 tmp_error_headers/error_list.hpp:799
-#: tmp_error_headers/error_list.hpp:806 tmp_error_headers/error_list.hpp:946
+#: tmp_error_headers/error_list.hpp:498 tmp_error_headers/error_list.hpp:505
+#: tmp_error_headers/error_list.hpp:512 tmp_error_headers/error_list.hpp:519
+#: tmp_error_headers/error_list.hpp:526 tmp_error_headers/error_list.hpp:533
+#: tmp_error_headers/error_list.hpp:540 tmp_error_headers/error_list.hpp:547
+#: tmp_error_headers/error_list.hpp:554 tmp_error_headers/error_list.hpp:666
+#: tmp_error_headers/error_list.hpp:673 tmp_error_headers/error_list.hpp:806
+#: tmp_error_headers/error_list.hpp:813 tmp_error_headers/error_list.hpp:967
 msgid "MODULAR BED ERROR"
 msgstr "ПОМИЛКА МОДУЛЬНОГО СТОЛУ"
 
@@ -4866,7 +4947,7 @@ msgstr "БІЛЬШЕ"
 msgid "MOVE AXIS"
 msgstr "РУХАТИ ВІСЬ"
 
-#: src/gui/screen_menu_filament_changeall.cpp:255
+#: src/gui/screen_menu_filament_changeall.cpp:260
 msgid "MULTITOOL FILAMENT CHANGE"
 msgstr "ЗАМІНА ФІЛАМЕНТА ДЛЯ БАГАТОІНСТРУМЕНТНОЇ СИСТЕМИ"
 
@@ -4926,7 +5007,7 @@ msgstr "Ручний"
 msgid "Manually remove the filament from the extruder."
 msgstr "Вручну вийміть філамент з екструдера."
 
-#: tmp_error_headers/error_list.hpp:1073
+#: tmp_error_headers/error_list.hpp:1094
 msgid ""
 "Marlin client could not send message to Marlin server and timeout was "
 "reached."
@@ -4934,7 +5015,7 @@ msgstr ""
 "Клієнт Marlin не зміг надіслати повідомлення на сервер Marlin, а час "
 "очікування вичерпано."
 
-#: src/gui/MItem_network.hpp:145
+#: src/gui/MItem_network.hpp:128
 msgid "Mask"
 msgstr "Маска"
 
@@ -4959,7 +5040,7 @@ msgstr ""
 "Виміряні частоти ременів поза очікуваним діапазоном.\n"
 "Перевірте вирівнювання порталу і повторіть калібрування."
 
-#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:54
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:105
 #, c-format
 msgid ""
 "Measured skew: %0.2f mm (limit %0.2f mm)\n"
@@ -4970,7 +5051,7 @@ msgstr ""
 "\n"
 "Портал не перпендикулярний. Продовжте вирівнювання."
 
-#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:53
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:104
 #, c-format
 msgid ""
 "Measured skew: %0.2f mm (limit %0.2f mm)\n"
@@ -4981,7 +5062,31 @@ msgstr ""
 "\n"
 "Портал прямокутний."
 
-#: tmp_error_headers/error_list.hpp:1416
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:35
+#, c-format
+msgid ""
+"Measured skew: %0.2f mm (limit: %0.2f mm)\n"
+"\n"
+"The gantry is not square. Remove the fixture, then follow the instructions "
+"to correct the alignment."
+msgstr ""
+"Виміряний перекіс: %0.2f мм (ліміт: %0.2f мм)\n"
+"\n"
+"Портал не перпендикулярний. Вийміть фіксатор, потім дотримуйтесь інструкцій, "
+"щоб виправити вирівнювання."
+
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:34
+#, c-format
+msgid ""
+"Measured skew: %0.2f mm (limit: %0.2f mm)\n"
+"\n"
+"The gantry is square. Remove the fixture to continue."
+msgstr ""
+"Виміряний перекіс: %0.2f мм (ліміт: %0.2f мм)\n"
+"\n"
+"Портал прямокутний. Вийміть фіксатор, щоб продовжити."
+
+#: tmp_error_headers/error_list.hpp:1444
 msgid ""
 "Measured temperature is not matching expected value. Check the thermistor is "
 "in contact with hotend. In case of damage, replace it."
@@ -4994,7 +5099,7 @@ msgid "Measurement failed."
 msgstr "Вимірювання не вдалося."
 
 #. %c is the axis letter ('X' or 'Y')
-#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:37
+#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:39
 #, c-format
 msgid ""
 "Measuring %c position\n"
@@ -5026,19 +5131,19 @@ msgstr ""
 "\n"
 "Не торкайтесь принтера."
 
-#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:52
-msgid "Measuring the gantry squareness, please wait."
-msgstr "Вимірювання прямокутності порталу, зачекайте."
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:109
+msgid "Measuring gantry squareness. Please wait."
+msgstr "Вимірювання прямокутності порталу. Зачекайте."
 
-#: tmp_error_headers/error_list.hpp:1066
+#: tmp_error_headers/error_list.hpp:1087
 msgid "Memory allocation failed for scheduled LED animation"
 msgstr "Не вдалося виділити пам'ять для запланованої LED-анімації."
 
-#: src/gui/MItem_tools.hpp:200
+#: src/gui/MItem_tools.hpp:229
 msgid "Menu Timeout"
 msgstr "Тайм-аут меню"
 
-#: src/gui/MItem_tools.hpp:172
+#: src/gui/MItem_tools.hpp:201
 msgid "Mesh Bed Leveling"
 msgstr "Вирівнювання столу за сіткою"
 
@@ -5050,15 +5155,15 @@ msgstr "Історія повідомлень"
 msgid "Metrics & Log"
 msgstr "Метрики та журнал"
 
-#: src/gui/screen_menu_metrics.cpp:73
+#: src/gui/screen_menu_metrics.cpp:74
 msgid "Metrics List"
 msgstr "Список метрик"
 
-#: src/gui/screen_menu_metrics.cpp:36
+#: src/gui/screen_menu_metrics.cpp:37
 msgid "Metrics Port"
 msgstr "Порт метрик"
 
-#: tmp_error_headers/error_list.hpp:576
+#: tmp_error_headers/error_list.hpp:583
 #, c-format
 msgid "Microcontroller unit of %s is overheating."
 msgstr "Мікроконтролер %s перегрівається."
@@ -5092,7 +5197,7 @@ msgid "Motor %c vibration reduced by %2d%%"
 msgstr "Вібрацію двигуна %c зменшено на %2d%%"
 
 #. Identical wording to dock_calibration's txt_lock_position; kept verbatim so both share one POT entry.
-#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:32
+#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:34
 #: src/feature/indx_dock_calibration/screen_dock_calibration.cpp:28
 msgid ""
 "Motors are now locked.\n"
@@ -5128,14 +5233,6 @@ msgstr "Рух по осі Y"
 msgid "Move Z"
 msgstr "Рух по осі Z"
 
-#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:55
-msgid ""
-"Move printhead to the back. Check there's no gap between gantry and "
-"tensioner on both ends. If there is, follow the guide."
-msgstr ""
-"Перемістіть голівку назад. Переконайтесь, що немає зазору між порталом і "
-"натягувачем з обох сторін. Якщо є, дотримуйтесь інструкції."
-
 #: src/gui/screen/selftest/screen_manual_belt_tuning.cpp:25
 msgid ""
 "Move printhead to the front. Check there's no gap between gantry and "
@@ -5144,7 +5241,15 @@ msgstr ""
 "Перемістіть голівку вперед. Переконайтесь, що немає зазору між порталом і "
 "натягувачем з обох сторін. Якщо є, дотримуйтесь інструкції."
 
-#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:35
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:30
+msgid ""
+"Move the fixture behind the gantry's right end.\n"
+"Press the beveled edge until seated, then Continue."
+msgstr ""
+"Перемістіть фіксатор за правий кінець порталу.\n"
+"Натисніть на скошений край, доки він не сяде, потім натисніть Продовжити."
+
+#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:37
 msgid ""
 "Move the nozzle precisely to the Y-axis calibration indent on the side of "
 "the nozzle cleaner bin.\n"
@@ -5155,6 +5260,17 @@ msgstr ""
 "очисника сопла.\n"
 "\n"
 "Потім натисніть Продовжити."
+
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:110
+msgid ""
+"Move the print head to the rear.\n"
+"Check for gaps between the gantry and motor mounts at both ends.\n"
+"If present, scan the QR code and follow the guide to align the gantry."
+msgstr ""
+"Перемістіть друкувальну головку назад.\n"
+"Перевірте, чи немає зазорів між порталом і кріпленнями двигунів з обох "
+"сторін.\n"
+"Якщо є, скануйте QR-код і дотримуйтесь інструкції, щоб вирівняти портал."
 
 #: src/gui/wizard/selftest_frame_tool_offsets.cpp:72
 msgid "Moving away."
@@ -5182,15 +5298,15 @@ msgstr "НЗ "
 msgid "NCAL "
 msgstr "НКЛ "
 
-#: src/gui/screen_menu_network.hpp:35
+#: src/gui/screen_menu_network.cpp:9
 msgid "NETWORK"
 msgstr "МЕРЕЖА"
 
-#: src/gui/screen_network_setup.cpp:464
+#: src/gui/screen_network_setup.cpp:465
 msgid "NETWORK SETUP"
 msgstr "НАЛАШТУВАННЯ МЕРЕЖІ"
 
-#: src/gui/screen_menu_network_status.hpp:75
+#: src/gui/screen_menu_network_status.hpp:78
 msgid "NETWORK STATUS"
 msgstr "СТАН МЕРЕЖІ"
 
@@ -5214,7 +5330,7 @@ msgstr "NINS / 0"
 msgid "NO"
 msgstr "НІ"
 
-#: tmp_error_headers/error_list.hpp:1149
+#: tmp_error_headers/error_list.hpp:1177
 msgid "NO FW ON USB FLASH DRIVE"
 msgstr "НА USB-НАКОПИЧУВАЧІ ВІДСУТНЯ ПРОШИВКА"
 
@@ -5236,15 +5352,15 @@ msgid "NOW"
 msgstr "ЗАРАЗ"
 
 #: src/feature/wastebin_watcher/screen_wastebin_emptying.cpp:42
-#: src/gui/screen_menu_wastebin.hpp:22
+#: src/gui/screen_menu_wastebin.hpp:30
 msgid "NOZZLE CLEANER"
 msgstr "ОЧИСНИК СОПЛА"
 
-#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:137
+#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:141
 msgid "NOZZLE CLEANER CALIBRATION"
 msgstr "КАЛІБРУВАННЯ ОЧИСНИКА СОПЛА"
 
-#: tmp_error_headers/error_list.hpp:722
+#: tmp_error_headers/error_list.hpp:729
 msgid "NOZZLE HEATER OVERCURRENT"
 msgstr "ПЕРЕВАНТАЖЕННЯ СТРУМУ НАГРІВАЧА СОПЛА"
 
@@ -5253,7 +5369,7 @@ msgid "NOZZLE OFFSET"
 msgstr "ЗМІЩЕННЯ СОПЛА"
 
 #. Shorthand for "full name". Max ~9 chars.
-#: src/gui/standard_frame/frame_opt_prompt.cpp:36 src/gui/MItem_tools.cpp:417
+#: src/gui/standard_frame/frame_opt_prompt.cpp:36 src/gui/MItem_tools.cpp:441
 msgid "Name"
 msgstr "Назва"
 
@@ -5269,11 +5385,11 @@ msgstr "Назва не може бути '---'"
 msgid "Name must not be empty"
 msgstr "Назва не може бути порожньою"
 
-#: src/gui/screen_menu_connect.cpp:74
+#: src/gui/screen_menu_connect.cpp:92
 msgid "Net fail"
 msgstr "Помилка мережі"
 
-#: src/gui/MItem_tools.cpp:858 src/gui/MItem_menus.hpp:119
+#: src/gui/MItem_tools.cpp:882 src/gui/MItem_menus.hpp:119
 msgid "Network"
 msgstr "Мережа"
 
@@ -5285,15 +5401,15 @@ msgstr "Налаштування мережі"
 msgid "Network Status"
 msgstr "Стан мережі"
 
-#: src/gui/MItem_hardware.cpp:240 src/gui/MItem_tools.cpp:921
+#: src/gui/MItem_hardware.cpp:240 src/gui/MItem_tools.cpp:976
 msgid "Never"
 msgstr "Ніколи"
 
-#: tmp_error_headers/error_list.hpp:1283
+#: tmp_error_headers/error_list.hpp:1311
 msgid "New FW available"
 msgstr "Доступна нова прошивка"
 
-#: tmp_error_headers/error_list.hpp:1290
+#: tmp_error_headers/error_list.hpp:1318
 msgid "New firmware available"
 msgstr "Доступна нова прошивка"
 
@@ -5317,7 +5433,7 @@ msgstr "Силіконовий носок Nextruder"
 msgid "No AP"
 msgstr "Немає ТД"
 
-#: src/gui/screen_menu_connect.cpp:47
+#: src/gui/screen_menu_connect.cpp:61
 msgid "No Config"
 msgstr "Немає конфігурації"
 
@@ -5326,7 +5442,7 @@ msgstr "Немає конфігурації"
 msgid "No OpenPrintTag detected for slot %i"
 msgstr "OpenPrintTag не виявлено для слоту %i"
 
-#: src/gui/screen_home.cpp:142
+#: src/gui/screen_home.cpp:143
 msgid "No USB"
 msgstr "Немає USB"
 
@@ -5346,11 +5462,11 @@ msgstr ""
 "Не знайдено XL-CAN bridge. Тип принтера встановлено на Original Prusa XL. "
 "Налаштування оновлено."
 
-#: src/gui/MItem_tools.cpp:347
+#: src/gui/MItem_tools.cpp:371
 msgid "No crash dump to save."
 msgstr "Немає дампа аварії для збереження."
 
-#: tmp_error_headers/error_list.hpp:1213
+#: tmp_error_headers/error_list.hpp:1241
 msgid ""
 "No firmware found\n"
 "in the internal\n"
@@ -5374,7 +5490,7 @@ msgstr ""
 "\n"
 "Продовжити - завершити, Налаштувати - повторити вимірювання."
 
-#: src/gui/screen_network_setup.cpp:333
+#: src/gui/screen_network_setup.cpp:334
 msgid "No network interface"
 msgstr "Немає мережевого інтерфейсу"
 
@@ -5402,7 +5518,7 @@ msgstr "Номінальна температура камери"
 msgid "None"
 msgstr "Немає"
 
-#: src/gui/MItem_tools.cpp:257
+#: src/gui/MItem_tools.cpp:266
 msgid "Normal"
 msgstr "Звичайний"
 
@@ -5462,7 +5578,7 @@ msgstr "Не нарізано для Input Shaping"
 msgid "Now fully open the door and confirm that it is open."
 msgstr "Тепер повністю відкрийте дверцята і підтвердіть."
 
-#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:34
+#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:36
 msgid ""
 "Now we will measure the X offset of the nozzle cleaner.\n"
 "\n"
@@ -5482,12 +5598,12 @@ msgstr "Тепер відкалібруймо відстань між кінчи
 
 #: src/common/footer_def.cpp:12 src/common/hw_check.cpp:4
 #: src/gui/MItem_print.cpp:41 src/gui/wizard/selftest_result_heaters.cpp:13
-#: src/gui/MItem_tools.cpp:752
+#: src/gui/MItem_tools.cpp:776
 msgid "Nozzle"
 msgstr "Сопло"
 
 #. %c is the axis letter ('X', 'Y' or 'Z')
-#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:30
+#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:32
 #, c-format
 msgid "Nozzle %c-Axis Alignment"
 msgstr "Вирівнювання сопла по %c"
@@ -5501,27 +5617,27 @@ msgstr "Очисник сопла"
 msgid "Nozzle Cleaner Calibration"
 msgstr "Калібрування очисника сопла"
 
-#: src/gui/MItem_tools.hpp:128
+#: src/gui/MItem_tools.hpp:130
 msgid "Nozzle Cleaner Capacity"
 msgstr "Місткість очисника сопла"
 
-#: tmp_error_headers/error_list.hpp:1660
+#: tmp_error_headers/error_list.hpp:1688
 msgid "Nozzle Cleaner Full"
 msgstr "Очисник сопла повний"
 
-#: tmp_error_headers/error_list.hpp:1667
+#: tmp_error_headers/error_list.hpp:1695
 msgid "Nozzle Cleaner May Overflow"
 msgstr "Очисник сопла може переповнитися"
 
-#: src/gui/MItem_tools.hpp:150
+#: src/gui/MItem_tools.hpp:179
 msgid "Nozzle Cleaner X Offset"
 msgstr "Зміщення X очисника сопла"
 
-#: src/gui/MItem_tools.hpp:161
+#: src/gui/MItem_tools.hpp:190
 msgid "Nozzle Cleaner Y Offset"
 msgstr "Зміщення Y очисника сопла"
 
-#: src/gui/MItem_tools.cpp:1039
+#: src/gui/MItem_tools.cpp:1094
 msgid "Nozzle Cleaning Retraction"
 msgstr "Ретракт очищення сопла"
 
@@ -5549,7 +5665,7 @@ msgstr "Зміщення сопла"
 msgid "Nozzle PWM"
 msgstr "ШІМ сопла"
 
-#: src/common/footer_def.cpp:73 src/gui/screen_menu_sensor_info.cpp:44
+#: src/common/footer_def.cpp:73 src/gui/screen_menu_sensor_info.cpp:49
 msgid "Nozzle Power"
 msgstr "Потужність сопла"
 
@@ -5557,7 +5673,7 @@ msgstr "Потужність сопла"
 msgid "Nozzle Preheat Temperature"
 msgstr "Темп. попер. нагріву сопла"
 
-#: src/gui/screen_menu_sensor_info.cpp:37
+#: src/gui/screen_menu_sensor_info.cpp:42
 msgid "Nozzle Raw Temperature"
 msgstr "Сира температура сопла"
 
@@ -5572,8 +5688,8 @@ msgid "Nozzle Temperature"
 msgstr "Температура сопла"
 
 #. Multi-tool: additional submenu to set target temp for all tools, not just the active one.
-#: src/gui/screen_menu_temperature_and_fans.hpp:30
-#: src/gui/screen_menu_sensor_info.hpp:101
+#: src/gui/screen_menu_temperature_and_fans.hpp:34
+#: src/gui/screen_menu_sensor_info.hpp:126
 msgid "Nozzle Temperatures"
 msgstr "Температури сопел"
 
@@ -5582,7 +5698,7 @@ msgstr "Температури сопел"
 msgid "Nozzle Wiper"
 msgstr "Очисник сопла"
 
-#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:38
+#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:40
 msgid "Nozzle cleaner calibrated."
 msgstr "Очисник сопла відкалібровано."
 
@@ -5609,11 +5725,11 @@ msgstr "Очисник сопла не відкалібрований"
 msgid "Nozzle cleaning"
 msgstr "Очищення сопла"
 
-#: tmp_error_headers/error_list.hpp:1632
+#: tmp_error_headers/error_list.hpp:1660
 msgid "Nozzle cleaning failed"
 msgstr "Очищення сопла не вдалося"
 
-#: tmp_error_headers/error_list.hpp:1549
+#: tmp_error_headers/error_list.hpp:1577
 msgid "Nozzle cleaning failed."
 msgstr "Не вдалося очистити сопло."
 
@@ -5621,7 +5737,7 @@ msgstr "Не вдалося очистити сопло."
 msgid "Nozzle diameter"
 msgstr "Діаметр сопла"
 
-#: tmp_error_headers/error_list.hpp:1458
+#: tmp_error_headers/error_list.hpp:1486
 msgid ""
 "Nozzle doesn't seem to have round cross section. Make sure it is clean and "
 "perpendicular to the bed."
@@ -5746,7 +5862,7 @@ msgstr "OK"
 msgid "ON "
 msgstr "УВІМК."
 
-#: tmp_error_headers/error_list.hpp:932
+#: tmp_error_headers/error_list.hpp:939
 msgid "OPENPRINTTAG CANNOT TRACK"
 msgstr "OPENPRINTTAG НЕ ВІДСТЕЖУЄ"
 
@@ -5754,10 +5870,18 @@ msgstr "OPENPRINTTAG НЕ ВІДСТЕЖУЄ"
 msgid "OPENPRINTTAG DETECTED"
 msgstr "ВИЯВЛЕНО OPENPRINTTAG"
 
+#: tmp_error_headers/error_list.hpp:960
+msgid "OPENPRINTTAG FILAMENT INCOMPATIBLE"
+msgstr "НЕСУМІСНИЙ ФІЛАМЕНТ OPENPRINTTAG"
+
 #: src/gui/screen/openprinttag/screen_opt_info.cpp:202
 #: src/gui/screen/openprinttag/screen_opt_filament_detail.cpp:28
 msgid "OPENPRINTTAG INFO"
 msgstr "ІНФО OPENPRINTTAG"
+
+#: tmp_error_headers/error_list.hpp:953
+msgid "OPENPRINTTAG READ FAILED"
+msgstr "ЧИТАННЯ OPENPRINTTAG НЕ ВДАЛОСЯ"
 
 #: src/gui/screen/openprinttag/screen_opt_flashing.cpp:20
 msgid "OPENPRINTTAG READER"
@@ -5771,7 +5895,7 @@ msgstr "ВИЯВЛЕНО OPENPRINTTAG"
 msgid "OPENPRINTTAG SETTINGS"
 msgstr "НАЛАШТУВАННЯ OPENPRINTTAG"
 
-#: tmp_error_headers/error_list.hpp:939
+#: tmp_error_headers/error_list.hpp:946
 msgid "OPENPRINTTAG WRITE FAILED"
 msgstr "ЗАПИС OPENPRINTTAG НЕ ВДАВСЯ"
 
@@ -5788,7 +5912,7 @@ msgid "Occupied dock"
 msgstr "Зайнятий док"
 
 #. / Display string of the nullopt value
-#: src/gui/MItem_hardware.cpp:219 src/gui/screen_menu_connect.cpp:46
+#: src/gui/MItem_hardware.cpp:219 src/gui/screen_menu_connect.cpp:60
 #: src/guiapi/include/numeric_input_config.hpp:31
 msgid "Off"
 msgstr "Вимкнено"
@@ -5802,15 +5926,15 @@ msgstr "Зміщення"
 msgid "Offset %c"
 msgstr "Зміщення %c"
 
-#: src/gui/MItem_tools.cpp:847
+#: src/gui/MItem_tools.cpp:871
 msgid "Ok"
 msgstr "OK"
 
-#: src/gui/MItem_tools.cpp:923
+#: src/gui/MItem_tools.cpp:978
 msgid "On Idle"
 msgstr "При бездіяльності"
 
-#: src/gui/MItem_tools.cpp:380
+#: src/gui/MItem_tools.cpp:404
 msgid "Once"
 msgstr "Один раз"
 
@@ -5829,11 +5953,11 @@ msgid ""
 msgstr ""
 "Один з інструментів не має філаменту. Датчики мають бути вимкнені для друку."
 
-#: src/gui/screen_menu_connect.cpp:48
+#: src/gui/screen_menu_connect.cpp:62
 msgid "Online"
 msgstr "Онлайн"
 
-#: tmp_error_headers/error_list.hpp:1569
+#: tmp_error_headers/error_list.hpp:1597
 msgid "Open Chamber Ventilation"
 msgstr "Відкрити вентиляцію камери"
 
@@ -5893,29 +6017,29 @@ msgstr "Відкриття вентиляції камери"
 msgid "Orange"
 msgstr "Помаранчевий"
 
-#: tmp_error_headers/error_list.hpp:709
+#: tmp_error_headers/error_list.hpp:716
 msgid "Overcurrent detected on USB port."
 msgstr "Виявлено перевантаження струму на USB-порті."
 
-#: tmp_error_headers/error_list.hpp:723
+#: tmp_error_headers/error_list.hpp:730
 msgid "Overcurrent detected on nozzle heater."
 msgstr "Виявлено перевантаження струму на нагрівачі сопла."
 
-#: tmp_error_headers/error_list.hpp:737
+#: tmp_error_headers/error_list.hpp:744
 msgid "Overcurrent detected on the MMU port, disconnect the device."
 msgstr "Виявлено перевантаження струму на порту MMU, від'єднайте пристрій."
 
-#: tmp_error_headers/error_list.hpp:716
+#: tmp_error_headers/error_list.hpp:723
 msgid "Overcurrent detected on the connected USB device, disconnect it."
 msgstr ""
 "Виявлено перевантаження струму на підключеному USB-пристрої, від'єднайте "
 "його."
 
-#: tmp_error_headers/error_list.hpp:730
+#: tmp_error_headers/error_list.hpp:737
 msgid "Overcurrent detected on xBuddy input port, disconnect the device."
 msgstr "Виявлено перевантаження на вході xBuddy, від'єднайте пристрій."
 
-#: tmp_error_headers/error_list.hpp:660
+#: tmp_error_headers/error_list.hpp:667
 msgid "Overcurrent detected."
 msgstr "Виявлено перевантаження струму."
 
@@ -5935,7 +6059,7 @@ msgstr "НА ПАУЗІ"
 msgid "PAUSING ..."
 msgstr "ПАУЗА..."
 
-#: tmp_error_headers/error_list.hpp:582
+#: tmp_error_headers/error_list.hpp:589
 msgid "PCB OVERHEAT"
 msgstr "ПЕРЕГРІВ PCB"
 
@@ -5955,7 +6079,7 @@ msgstr "ШТИФТ НЕ ДОСЯГНУТО"
 msgid "POSTPONE"
 msgstr "ВІДКЛАСТИ"
 
-#: tmp_error_headers/error_list.hpp:813
+#: tmp_error_headers/error_list.hpp:820
 msgid "POWER PANIC"
 msgstr "ВІДКЛЮЧЕННЯ ЖИВЛЕННЯ"
 
@@ -5963,7 +6087,7 @@ msgstr "ВІДКЛЮЧЕННЯ ЖИВЛЕННЯ"
 msgid "PRECISE HOMING FAILED"
 msgstr "ТОЧНИЙ ХОМІНГ НЕ ВДАВСЯ"
 
-#: tmp_error_headers/error_list.hpp:344 tmp_error_headers/error_list.hpp:351
+#: tmp_error_headers/error_list.hpp:351 tmp_error_headers/error_list.hpp:358
 msgid "PREHEAT ERROR"
 msgstr "ПОМИЛКА ПОПЕРЕДНЬОГО НАГРІВУ"
 
@@ -5975,6 +6099,10 @@ msgstr "ПОПЕРЕДНЬО ЗАВАНТАЖИТИ"
 #: src/gui/screen/screen_print_preview.cpp:47
 msgid "PRINT"
 msgstr "ДРУК"
+
+#: src/gui/screen/screen_menu_printer_functions.hpp:78
+msgid "PRINTER FUNCTIONS"
+msgstr "ФУНКЦІЇ ПРИНТЕРА"
 
 #: src/gui/screen_printer_setup.cpp:49
 msgid "PRINTER SETUP"
@@ -5988,11 +6116,15 @@ msgstr "ДРУКУЮЧА ГОЛОВКА"
 msgid "PRINTING ..."
 msgstr "ДРУК..."
 
-#: src/gui/screen_filebrowser.cpp:27
+#: src/gui/screen_filebrowser.cpp:31
 msgid "PROJECTS"
 msgstr "ПРОЄКТИ"
 
-#: src/gui/screen_prusa_link.cpp:84
+#: src/gui/screen_menu_connect.cpp:150
+msgid "PRUSA CONNECT"
+msgstr "PRUSA CONNECT"
+
+#: src/gui/screen_prusa_link.cpp:81
 msgid "PRUSALINK"
 msgstr "PRUSALINK"
 
@@ -6001,7 +6133,7 @@ msgstr "PRUSALINK"
 msgid "PSU Fan"
 msgstr "Вентилятор PSU"
 
-#: src/gui/wizard/screen_fan_selftest.cpp:85
+#: src/gui/wizard/screen_fan_selftest.cpp:86
 msgid "PSU fan"
 msgstr "Вентилятор PSU"
 
@@ -6009,12 +6141,12 @@ msgstr "Вентилятор PSU"
 msgid "PULLEY CANNOT MOVE"
 msgstr "ШКІВ НЕ МОЖЕ РУХАТИСЯ"
 
-#: tmp_error_headers/error_list.hpp:967 tmp_error_headers/error_list.hpp:974
-#: tmp_error_headers/error_list.hpp:981 tmp_error_headers/error_list.hpp:988
-#: tmp_error_headers/error_list.hpp:995 tmp_error_headers/error_list.hpp:1002
-#: tmp_error_headers/error_list.hpp:1009 tmp_error_headers/error_list.hpp:1016
-#: tmp_error_headers/error_list.hpp:1023 tmp_error_headers/error_list.hpp:1030
-#: tmp_error_headers/error_list.hpp:1037 tmp_error_headers/error_list.hpp:1044
+#: tmp_error_headers/error_list.hpp:988 tmp_error_headers/error_list.hpp:995
+#: tmp_error_headers/error_list.hpp:1002 tmp_error_headers/error_list.hpp:1009
+#: tmp_error_headers/error_list.hpp:1016 tmp_error_headers/error_list.hpp:1023
+#: tmp_error_headers/error_list.hpp:1030 tmp_error_headers/error_list.hpp:1037
+#: tmp_error_headers/error_list.hpp:1044 tmp_error_headers/error_list.hpp:1051
+#: tmp_error_headers/error_list.hpp:1058 tmp_error_headers/error_list.hpp:1065
 msgid "PUPPY ERROR"
 msgstr "ПОМИЛКА PUPPY"
 
@@ -6034,7 +6166,7 @@ msgstr "Рух розгортки параметрів не вдався."
 msgid "Park Current Tool"
 msgstr "Запаркувати поточний інструмент"
 
-#: src/gui/MItem_tools.cpp:727
+#: src/gui/MItem_tools.cpp:751
 msgid "Park Fails"
 msgstr "Невдалі паркування"
 
@@ -6078,12 +6210,13 @@ msgstr ""
 msgid "Parking to dock..."
 msgstr "Паркування в доку..."
 
+#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:27
 #: src/feature/indx_dock_calibration/screen_dock_calibration.cpp:27
 #: src/gui/wizard/selftest_frame_dock.cpp:183
 msgid "Parking tool"
 msgstr "Паркування інструменту"
 
-#: src/gui/screen_prusa_link.cpp:55 src/gui/screen_prusa_link.hpp:39
+#: src/gui/screen_prusa_link.cpp:51 src/gui/screen_prusa_link.hpp:42
 msgid "Password"
 msgstr "Пароль"
 
@@ -6096,17 +6229,13 @@ msgstr "Пароль для %s"
 msgid "Pause"
 msgstr "Пауза"
 
-#: src/gui/MItem_tools.hpp:116
+#: src/gui/MItem_tools.hpp:118
 msgid "Pause On Full Nozzle Cleaner"
 msgstr "Пауза при повному очиснику сопла"
 
 #: src/gui/ScreenPrintingModel.cpp:49
 msgid "Pausing..."
 msgstr "Пауза..."
-
-#: src/gui/MItem_tools.hpp:139
-msgid "Pellets"
-msgstr "Гранули"
 
 #: src/gui/screen/toolhead/screen_toolhead_settings.cpp:272
 msgid ""
@@ -6155,22 +6284,22 @@ msgstr "Узяти інструмент"
 msgid "Pick Tool %i"
 msgstr "Узяти інструмент %i"
 
-#: src/gui/MItem_tools.hpp:587
+#: src/gui/MItem_tools.hpp:624
 msgid "Pick/Park Tool"
 msgstr "Вибрати/Запаркувати інструмент"
 
-#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:26
+#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:28
 #: src/feature/tool_offset_wizard/screen_tool_offset_wizard.cpp:33
 #: src/gui/wizard/screen_heaters_selftest.cpp:73
 #: src/gui/wizard/selftest_frame_temp.cpp:71
 msgid "Picking up tool"
 msgstr "Узяття інструменту"
 
-#: src/gui/MItem_tools.cpp:723
+#: src/gui/MItem_tools.cpp:747
 msgid "Pickup Fails"
 msgstr "Невдалі підіймання"
 
-#: src/gui/screen_menu_network_status.hpp:17
+#: src/gui/screen_menu_network_status.hpp:21
 msgid "Ping | Loss"
 msgstr "Пінг | Втрати"
 
@@ -6178,12 +6307,12 @@ msgstr "Пінг | Втрати"
 msgid "Pink"
 msgstr "Рожевий"
 
-#: src/gui/screen_home.cpp:185
+#: src/gui/screen_home.cpp:186
 msgid ""
 "Please calibrate nozzle cleaner first before loading/unloading filaments."
 msgstr "Спершу відкалібруйте очисник сопла перед завантаженням філаменту."
 
-#: src/gui/MItem_tools.cpp:974
+#: src/gui/MItem_tools.cpp:1029
 msgid "Please calibrate the docks first."
 msgstr "Спершу відкалібруйте доки."
 
@@ -6191,12 +6320,12 @@ msgstr "Спершу відкалібруйте доки."
 msgid "Please calibrate the nozzle cleaner first."
 msgstr "Спершу відкалібруйте очисник сопла."
 
-#: tmp_error_headers/error_list.hpp:1276
+#: tmp_error_headers/error_list.hpp:1304
 msgid "Please complete Calibrations & Tests before using the printer."
 msgstr ""
 "Будь ласка, завершіть калібрування та тести перед використанням принтера."
 
-#: src/gui/screen_network_setup.cpp:368
+#: src/gui/screen_network_setup.cpp:369
 msgid ""
 "Please insert a flash drive with a network configuration file.\n"
 "\n"
@@ -6240,7 +6369,7 @@ msgstr "Будь ласка, відкрийте холостий хід і ви�
 msgid "Please remove filament from filament sensor."
 msgstr "Будь ласка, видаліть філамент із датчика філаменту."
 
-#: tmp_error_headers/error_list.hpp:1500
+#: tmp_error_headers/error_list.hpp:1528
 msgid "Please replace filament."
 msgstr "Замініть філамент."
 
@@ -6264,7 +6393,7 @@ msgstr ""
 msgid "Please wait"
 msgstr "Будь ласка, зачекайте"
 
-#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:33
+#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:35
 msgid ""
 "Position the nozzle in the center of the silicone V-groove as shown.\n"
 "\n"
@@ -6295,32 +6424,32 @@ msgstr "Цикл живлення"
 msgid "Power Failures"
 msgstr "Збої живлення"
 
-#: tmp_error_headers/error_list.hpp:800
+#: tmp_error_headers/error_list.hpp:807
 msgid "Power failure"
 msgstr "Збій живлення"
 
-#: tmp_error_headers/error_list.hpp:891
+#: tmp_error_headers/error_list.hpp:898
 msgid "Power grid is operating outside of specification."
 msgstr "Електромережа працює поза специфікацією."
 
-#: tmp_error_headers/error_list.hpp:807
+#: tmp_error_headers/error_list.hpp:814
 msgid "Power panic"
 msgstr "Аварія живлення"
 
-#: tmp_error_headers/error_list.hpp:814
+#: tmp_error_headers/error_list.hpp:821
 msgid "Power panic detected on startup. Check power panic cable."
 msgstr ""
 "Виявлено аварію живлення під час запуску. Перевірте кабель аварії живлення."
 
-#: tmp_error_headers/error_list.hpp:863
+#: tmp_error_headers/error_list.hpp:870
 msgid "Power panic situation detected."
 msgstr "Виявлено ситуацію power panic."
 
-#: tmp_error_headers/error_list.hpp:905
+#: tmp_error_headers/error_list.hpp:912
 msgid "Power supply unit is operating outside of specification."
 msgstr "Блок живлення працює поза специфікацією."
 
-#: src/gui/screen_home.cpp:137
+#: src/gui/screen_home.cpp:138
 msgid "Preheat"
 msgstr "Попередній нагрів"
 
@@ -6332,19 +6461,19 @@ msgstr "Помилка попереднього нагріву"
 msgid "Preheat Temp"
 msgstr "Темп попер. нагріву"
 
-#: src/gui/screen/screen_preheat.cpp:464
+#: src/gui/screen/screen_preheat.cpp:467
 msgid "Preheating"
 msgstr "Попереднє нагрівання"
 
-#: src/gui/screen/screen_preheat.cpp:469
+#: src/gui/screen/screen_preheat.cpp:472
 msgid "Preheating for load"
 msgstr "Попередній нагрів для завантаження"
 
-#: src/gui/screen/screen_preheat.cpp:475
+#: src/gui/screen/screen_preheat.cpp:478
 msgid "Preheating for purge"
 msgstr "Попередній нагрів для продування"
 
-#: src/gui/screen/screen_preheat.cpp:472
+#: src/gui/screen/screen_preheat.cpp:475
 msgid "Preheating for unload"
 msgstr "Попередній нагрів для вивантаження"
 
@@ -6375,9 +6504,9 @@ msgstr "Підготовка до встановлення калібрувал�
 msgid "Preparing for filament sensor calibration"
 msgstr "Підготовка до калібрування датчика філаменту"
 
-#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:20
-msgid "Preparing the printer, please wait."
-msgstr "Підготовка принтера, зачекайте."
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:24
+msgid "Preparing the printer. Please wait."
+msgstr "Підготовка принтера. Зачекайте."
 
 #. Used in filament type context, for example: "PLA (Preset)". Please try to fit the text in 6 characters.
 #: src/common/filament.cpp:135
@@ -6392,7 +6521,7 @@ msgstr "Натисніть ПРОДОВЖИТИ та проштовхніть ф
 msgid "Previous Calibrations & Tests are not all done. Continue anyway?"
 msgstr "Попередні калібрування та тести не завершено. Все одно продовжити?"
 
-#: src/gui/screen_menu_connect.cpp:113
+#: src/gui/screen_menu_connect.cpp:143
 msgid "Previous registration to Connect will be forgotten. Proceed?"
 msgstr "Попередня реєстрація в Connect буде забута. Продовжити?"
 
@@ -6401,16 +6530,16 @@ msgstr "Попередня реєстрація в Connect буде забута
 msgid "Prime tower %dg"
 msgstr "Продувна вежа %dг"
 
-#: src/common/selftest/selftest_fans.hpp:52 src/gui/screen_home.cpp:136
+#: src/common/selftest/selftest_fans.hpp:52 src/gui/screen_home.cpp:137
 #: src/gui/dialogs/resolution_480x320/radio_button_preview.cpp:14
 msgid "Print"
 msgstr "Друк"
 
-#: src/gui/screen_menu_fan_info.cpp:14 src/gui/MItem_print.hpp:71
+#: src/gui/screen_menu_fan_info.cpp:14 src/gui/MItem_print.hpp:72
 msgid "Print Fan"
 msgstr "Вентилятор друку"
 
-#: src/gui/MItem_print.hpp:73
+#: src/gui/MItem_print.hpp:74
 msgid "Print Fan Speed"
 msgstr "Швидкість вентилятора друку"
 
@@ -6422,11 +6551,11 @@ msgstr "Тип вентилятора друку"
 msgid "Print Filtration"
 msgstr "Фільтрація під час друку"
 
-#: src/gui/MItem_tools.hpp:332
+#: src/gui/MItem_tools.hpp:361
 msgid "Print Progress Screen"
 msgstr "Екран прогресу друку"
 
-#: src/gui/MItem_print.hpp:92
+#: src/gui/MItem_print.hpp:93
 msgid "Print Speed"
 msgstr "Швидкість друку"
 
@@ -6443,11 +6572,11 @@ msgstr "Час друку"
 msgid "Print ended"
 msgstr "Друк завершено"
 
-#: src/common/footer_def.cpp:22 src/gui/wizard/screen_fan_selftest.cpp:66
+#: src/common/footer_def.cpp:22 src/gui/wizard/screen_fan_selftest.cpp:67
 msgid "Print fan"
 msgstr "Вентилятор друку"
 
-#: tmp_error_headers/error_list.hpp:1395
+#: tmp_error_headers/error_list.hpp:1423
 msgid ""
 "Print fan not spinning. Check it for possible debris, then inspect the "
 "wiring."
@@ -6471,12 +6600,12 @@ msgstr "Друк зупинено"
 msgid "Print will end"
 msgstr "Друк завершиться"
 
-#: tmp_error_headers/error_list.hpp:583
+#: tmp_error_headers/error_list.hpp:590
 #, c-format
 msgid "Printed circuit board of %s is overheating."
 msgstr "Друкована плата %s перегрівається."
 
-#: src/feature/factory_reset/factory_reset.hpp:56
+#: src/feature/factory_reset/factory_reset.hpp:56 src/gui/MItem_menus.hpp:261
 msgid "Printer Functions"
 msgstr "Функції принтера"
 
@@ -6512,7 +6641,7 @@ msgstr ""
 "Виявлено кілька послідовних помилок завантаження. Перевірте екструдер. prusa."
 "io/mmu-care."
 
-#: src/gui/MItem_tools.cpp:97
+#: src/gui/MItem_tools.cpp:106
 msgid "Printer is busy. Please try repeating the action later."
 msgstr "Принтер зайнятий. Будь ласка, повторіть дію пізніше."
 
@@ -6538,7 +6667,7 @@ msgstr "Інструменти принтера (%i)"
 msgid "Printer type changed"
 msgstr "Тип принтера змінено"
 
-#: src/gui/MItem_menus.cpp:218
+#: src/gui/MItem_menus.cpp:220
 msgid "Printhead"
 msgstr "Друкуюча головка"
 
@@ -6568,11 +6697,7 @@ msgstr ""
 msgid "Probing bed"
 msgstr "Зондування столу"
 
-#: src/gui/MItem_network.cpp:229
-msgid "Protocol"
-msgstr "Протокол"
-
-#: src/gui/screen_menu_connect.cpp:75
+#: src/gui/screen_menu_connect.cpp:93
 msgid "Protocol err"
 msgstr "Помилка протоколу"
 
@@ -6605,31 +6730,31 @@ msgstr ""
 "Двигун шківа зупинився. Переконайтеся, що шків може рухатися, і перевірте "
 "проводку."
 
-#: tmp_error_headers/error_list.hpp:1031
+#: tmp_error_headers/error_list.hpp:1052
 #, c-format
 msgid "Puppy %s firmware fingerprint mismatch"
 msgstr "Не збігається відбиток прошивки Puppy %s"
 
-#: tmp_error_headers/error_list.hpp:1017
+#: tmp_error_headers/error_list.hpp:1038
 #, c-format
 msgid "Puppy %s firmware not found"
 msgstr "Прошивку Puppy %s не знайдено"
 
-#: tmp_error_headers/error_list.hpp:1024
+#: tmp_error_headers/error_list.hpp:1045
 #, c-format
 msgid "Puppy %s flash writing failed"
 msgstr "Не вдалося записати флеш-пам'ять Puppy %s"
 
-#: tmp_error_headers/error_list.hpp:989
+#: tmp_error_headers/error_list.hpp:1010
 #, c-format
 msgid "Puppy %s not responding"
 msgstr "Puppy %s не відповідає"
 
-#: tmp_error_headers/error_list.hpp:982
+#: tmp_error_headers/error_list.hpp:1003
 msgid "Puppy discovery error. No puppy found"
 msgstr "Помилка виявлення Puppy. Puppy не знайдено"
 
-#: tmp_error_headers/error_list.hpp:996
+#: tmp_error_headers/error_list.hpp:1017
 #, c-format
 msgid ""
 "Puppy uses incompatible bootloader protocol %04x, Buddy FW requires %04x"
@@ -6641,6 +6766,10 @@ msgstr ""
 msgid "Purge Filament"
 msgstr "Продути філамент"
 
+#: src/gui/MItem_tools.hpp:156
+msgid "Purges"
+msgstr "Продування"
+
 #: src/gui/screen/screen_filament_change.cpp:44
 msgid "Purging"
 msgstr "Продування"
@@ -6649,7 +6778,7 @@ msgstr "Продування"
 msgid "Purging filament"
 msgstr "Продування філаменту"
 
-#: tmp_error_headers/error_list.hpp:1612
+#: tmp_error_headers/error_list.hpp:1640
 msgid ""
 "Purging the filament.\n"
 "\n"
@@ -6711,11 +6840,11 @@ msgstr "Проштовхування філаменту"
 msgid "Pushing filament to the nozzle"
 msgstr "Проштовхування філаменту в сопло"
 
-#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:23
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:73
 msgid "Put the nozzles back into docks 1 and 8 (if you have them)."
 msgstr "Поверніть сопла назад у док-станції 1 і 8 (якщо вони у вас є)."
 
-#: src/gui/screen_prusa_link.hpp:63
+#: src/gui/screen_prusa_link.hpp:66
 msgid "QR Code"
 msgstr "QR-код"
 
@@ -6731,11 +6860,11 @@ msgstr "ВИЙТИ"
 msgid "Question"
 msgstr "Питання"
 
-#: tmp_error_headers/error_list.hpp:1555
+#: tmp_error_headers/error_list.hpp:1583
 msgid "Quick Pause"
 msgstr "Швидка пауза"
 
-#: src/gui/screen/openprinttag/screen_opt_tag_list.cpp:34
+#: src/gui/screen/openprinttag/screen_opt_tag_list.cpp:32
 msgid "READ OPENPRINTTAG"
 msgstr "ПРОЧИТАТИ OPENPRINTTAG"
 
@@ -6771,19 +6900,11 @@ msgstr "ВІДНОВИТИ"
 msgid "RETRY"
 msgstr "ПОВТОРИТИ"
 
-#: src/gui/MItem_tools.hpp:526
+#: src/gui/MItem_tools.hpp:563
 msgid "RGB Side Strip"
 msgstr "Бічна RGB-смужка"
 
-#: src/gui/MItem_tools.hpp:540
-msgid "RGB Side Strip Dimmed"
-msgstr "RGB-стрічка приглушена"
-
-#: src/gui/MItem_tools.hpp:554
-msgid "RGB Side Strip Dimming"
-msgstr "Затемнення бічної RGB-смужки"
-
-#: src/gui/MItem_tools.hpp:511
+#: src/gui/MItem_tools.hpp:548
 msgid "RGB Status Bar"
 msgstr "RGB рядок стану"
 
@@ -6799,7 +6920,7 @@ msgstr "Підйом столу"
 msgid "Ramming"
 msgstr "Таранення"
 
-#: src/gui/screen/openprinttag/screen_opt_tag_list.cpp:47
+#: src/gui/screen/openprinttag/screen_opt_tag_list.cpp:45
 msgid "Read OpenPrintTag"
 msgstr "Прочитати OpenPrintTag"
 
@@ -6832,7 +6953,7 @@ msgstr "Задня сторона [мкм]"
 msgid "Recalibrating home. This may take some time."
 msgstr "Повторне калібрування хомінгу. Може зайняти деякий час."
 
-#: tmp_error_headers/error_list.hpp:1282 tmp_error_headers/error_list.hpp:1289
+#: tmp_error_headers/error_list.hpp:1310 tmp_error_headers/error_list.hpp:1317
 msgid "Recommendation"
 msgstr "Рекомендація"
 
@@ -6846,23 +6967,23 @@ msgstr "Рекомендована частота шейпера для осі %
 msgid "Red"
 msgstr "Червоний"
 
-#: src/gui/screen_menu_connect.cpp:69
+#: src/gui/screen_menu_connect.cpp:87
 msgid "Refused"
 msgstr "Відмовлено"
 
-#: src/gui/screen_menu_connect.cpp:52
+#: src/gui/screen_menu_connect.cpp:66
 msgid "Reg. code"
 msgstr "Код реєстрації"
 
-#: src/gui/screen_menu_connect.cpp:53
+#: src/gui/screen_menu_connect.cpp:67
 msgid "Reg. done"
 msgstr "Реєстрацію завершено"
 
-#: src/gui/screen_menu_connect.cpp:54
+#: src/gui/screen_menu_connect.cpp:68
 msgid "Reg. error"
 msgstr "Помилка реєстрації"
 
-#: src/gui/screen_menu_connect.cpp:51
+#: src/gui/screen_menu_connect.cpp:65
 msgid "Registering"
 msgstr "Реєстрація"
 
@@ -6874,11 +6995,11 @@ msgstr "Реєстрація принтера в Prusa Connect..."
 msgid "Registration successful, continue at connect.prusa3d.com"
 msgstr "Реєстрацію успішно завершено, продовжте на connect.prusa3d.com"
 
-#: tmp_error_headers/error_list.hpp:919
+#: tmp_error_headers/error_list.hpp:926
 msgid "Registration to Prusa Connect failed due to:"
 msgstr "Не вдалася реєстрація в Prusa Connect через:"
 
-#: src/gui/MItem_tools.hpp:598
+#: src/gui/MItem_tools.hpp:635
 msgid "Release Stuck Nozzle"
 msgstr "Звільнити застрягле сопло"
 
@@ -6920,7 +7041,15 @@ msgstr "Зніміть філамент з датчика."
 msgid "Remove the filament manually"
 msgstr "Видаліть філамент вручну"
 
-#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:21
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:32
+msgid "Remove the fixture before continuing."
+msgstr "Вийміть фіксатор, перш ніж продовжити."
+
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:31
+msgid "Remove the fixture to complete the check."
+msgstr "Вийміть фіксатор, щоб завершити перевірку."
+
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:71
 msgid ""
 "Remove the nozzles from docks 1 and 8 (if you have them), then press "
 "continue."
@@ -6928,7 +7057,7 @@ msgstr ""
 "Зніміть сопла з док-станцій 1 і 8 (якщо вони у вас є), потім натисніть "
 "«Продовжити»."
 
-#: tmp_error_headers/error_list.hpp:1626
+#: tmp_error_headers/error_list.hpp:1654
 msgid ""
 "Remove the purged filament and ensure the nozzle is clean and ready.\n"
 "\n"
@@ -6946,7 +7075,7 @@ msgstr "Перейменувати"
 msgid "Reorder Filaments"
 msgstr "Змінити порядок філаментів"
 
-#: tmp_error_headers/error_list.hpp:1360
+#: tmp_error_headers/error_list.hpp:1388
 msgid ""
 "Repeated collision has been detected.\n"
 "Do you want to resume or pause the print?"
@@ -6954,7 +7083,7 @@ msgstr ""
 "Виявлено повторне зіткнення.\n"
 "Бажаєте відновити або призупинити друк?"
 
-#: tmp_error_headers/error_list.hpp:1499
+#: tmp_error_headers/error_list.hpp:1527
 msgid "Replace filament"
 msgstr "Замінити філамент"
 
@@ -6977,9 +7106,13 @@ msgstr "Вимагає фільтрації"
 #: src/feature/factory_reset/factory_reset.cpp:133
 #: src/gui/screen/screen_factory_reset.cpp:52
 #: src/gui/screen_menu_bed_level_correction.hpp:92
-#: src/gui/screen_menu_steel_sheets.hpp:64 src/gui/MItem_tools.hpp:427
+#: src/gui/screen_menu_steel_sheets.hpp:64 src/gui/MItem_tools.hpp:456
 msgid "Reset"
 msgstr "Скинути"
+
+#: src/gui/MItem_tools.hpp:164
+msgid "Reset Purge Counter"
+msgstr "Скинути лічильник продувань"
 
 #: src/gui/MItem_experimental_tools.cpp:42
 msgid "Reset Z-length"
@@ -7001,7 +7134,13 @@ msgstr "Скинути використання фільтра?"
 msgid "Reset steps per unit"
 msgstr "Скинути кроки на одиницю"
 
-#: tmp_error_headers/error_list.hpp:856
+#. window_menu
+#: src/gui/MItem_tools.cpp:295
+msgid "Reset the purge counter? Do this after emptying the nozzle cleaner."
+msgstr ""
+"Скинути лічильник продувань? Зробіть це після спорожнення очисника сопла."
+
+#: tmp_error_headers/error_list.hpp:863
 msgid "Residual-current device tripped."
 msgstr "Спрацював диференційний автомат."
 
@@ -7044,7 +7183,7 @@ msgstr "Витягнути з FINDA"
 msgid "Retracting from FINDA"
 msgstr "Витягування з FINDA"
 
-#: src/gui/screen/screen_preheat.cpp:246 src/gui/screen_network_setup.cpp:33
+#: src/gui/screen/screen_preheat.cpp:249 src/gui/screen_network_setup.cpp:33
 #: src/gui/screen_network_setup.cpp:51 src/gui/screen_network_setup.cpp:155
 #: src/guiapi/include/WindowMenuItems.hpp:46
 msgid "Return"
@@ -7068,7 +7207,7 @@ msgstr "Права сторона"
 msgid "Right Side [um]"
 msgstr "Права сторона [мкм]"
 
-#: src/gui/screen_menu_sensor_info.cpp:51
+#: src/gui/screen_menu_sensor_info.cpp:56
 msgid "Ringdown Decay"
 msgstr "Загасання коливань"
 
@@ -7109,6 +7248,10 @@ msgstr "ВИБРАТИ ДОКИ"
 msgid "SELECT LANGUAGE"
 msgstr "ВИБЕРІТЬ МОВУ"
 
+#: src/gui/screen/screen_menu_storage_selection.hpp:26
+msgid "SELECT STORAGE"
+msgstr "ВИБЕРІТЬ СХОВИЩЕ"
+
 #: tmp_error_headers/error_list_mmu.hpp:66
 msgid "SELECTOR CANNOT HOME"
 msgstr "СЕЛЕКТОР НЕ ЗНАЙШОВ ДОМ. ПОЗИЦІЮ"
@@ -7117,15 +7260,15 @@ msgstr "СЕЛЕКТОР НЕ ЗНАЙШОВ ДОМ. ПОЗИЦІЮ"
 msgid "SELECTOR CANNOT MOVE"
 msgstr "СЕЛЕКТОР НЕ МОЖЕ РУХАТИСЯ"
 
-#: src/gui/wizard/screen_fan_selftest.cpp:63 src/gui/ScreenSelftest.hpp:40
+#: src/gui/wizard/screen_fan_selftest.cpp:64 src/gui/ScreenSelftest.hpp:40
 msgid "SELFTEST"
 msgstr "САМОТЕСТ"
 
-#: tmp_error_headers/error_list.hpp:1114
+#: tmp_error_headers/error_list.hpp:1135
 msgid "SELFTEST NOT PASSED"
 msgstr "САМОТЕСТ НЕ ПРОЙДЕНО"
 
-#: src/gui/screen_menu_sensor_info.cpp:60
+#: src/gui/screen_menu_sensor_info.cpp:103
 msgid "SENSOR INFO"
 msgstr "ІНФОРМАЦІЯ ПРО ДАТЧИКИ"
 
@@ -7153,12 +7296,12 @@ msgstr "З'ЄДНАННЯ КАТУШОК"
 msgid "SSID"
 msgstr "SSID"
 
-#: src/gui/screen_network_setup.cpp:326
+#: src/gui/screen_network_setup.cpp:327
 #, c-format
 msgid "SSID: %s"
 msgstr "SSID: %s"
 
-#: src/gui/screen_network_setup.cpp:352
+#: src/gui/screen_network_setup.cpp:353
 #, c-format
 msgid ""
 "SSID: %s\n"
@@ -7169,7 +7312,7 @@ msgstr ""
 "\n"
 "Тепер ви можете повністю використовувати мережеві функції."
 
-#: src/gui/screen_network_setup.cpp:319
+#: src/gui/screen_network_setup.cpp:320
 #, c-format
 msgid ""
 "SSID: %s\n"
@@ -7208,7 +7351,7 @@ msgstr "Скинути"
 msgid "SYSTEM"
 msgstr "СИСТЕМА"
 
-#: src/gui/MItem_tools.cpp:677
+#: src/gui/MItem_tools.cpp:701
 msgid "Sandwich 5V Current"
 msgstr "Струм 5V плати Sandwich"
 
@@ -7217,11 +7360,11 @@ msgstr "Струм 5V плати Sandwich"
 msgid "Sat"
 msgstr "Сб"
 
-#: src/gui/MItem_tools.hpp:190
+#: src/gui/MItem_tools.hpp:219
 msgid "Save Crash Dump"
 msgstr "Зберегти дамп аварії"
 
-#: src/gui/MItem_tools.cpp:1006
+#: src/gui/MItem_tools.cpp:1061
 msgid "Save Logs To File"
 msgstr "Зберегти журнали у файл"
 
@@ -7337,11 +7480,11 @@ msgstr "Екран послідовного друку"
 msgid "Set All To"
 msgstr "Встановити все на"
 
-#: src/gui/MItem_tools.hpp:460 src/gui/ScreenPrintingModel.cpp:58
+#: src/gui/MItem_tools.hpp:489 src/gui/ScreenPrintingModel.cpp:58
 msgid "Set Ready"
 msgstr "Готово"
 
-#: src/gui/screen_network_setup.cpp:420
+#: src/gui/screen_network_setup.cpp:421
 msgid "Set up Prusa Connect?"
 msgstr "Налаштувати Prusa Connect?"
 
@@ -7359,7 +7502,7 @@ msgstr ""
 "Миттєве: різко зупиняється та виконує паркування (щоб виправити пропущені "
 "кроки)."
 
-#: src/gui/screen_home.cpp:140
+#: src/gui/screen_home.cpp:141
 msgid "Settings"
 msgstr "Налаштування"
 
@@ -7421,7 +7564,7 @@ msgstr ""
 "Коротке замикання на драйвері TMC селектора. Перевірте проводку та роз'єми. "
 "Якщо проблема не зникає, зверніться до служби підтримки."
 
-#: src/gui/screen/screen_preheat.cpp:268
+#: src/gui/screen/screen_preheat.cpp:271
 msgid "Show All"
 msgstr "Показати все"
 
@@ -7430,7 +7573,7 @@ msgid "Side FSensor Remap"
 msgstr "Перепризначення бічного датчика філаменту"
 
 #: src/feature/filament_sensor/filament_sensors_handler_remap.cpp:50
-#: src/gui/MItem_tools.cpp:630 src/gui/screen_menu_filament_sensors.cpp:21
+#: src/gui/MItem_tools.cpp:654 src/gui/screen_menu_filament_sensors.cpp:21
 msgid "Side Filament Sensor"
 msgstr "Бічний датчик філаменту"
 
@@ -7441,12 +7584,12 @@ msgid "Side Filament Sensor %i"
 msgstr "Бічний датчик філамента %i"
 
 #: src/feature/filament_sensor/filament_sensors_handler_remap.cpp:52
-#: src/gui/screen_menu_sensor_info.hpp:138
+#: src/gui/screen_menu_sensor_info.hpp:163
 msgid "Side Filament Sensors"
 msgstr "Бічні датчики філаменту"
 
 #. Only side sensors are not connected, not that tragic, show message but keep on going
-#: src/feature/filament_sensor/filament_sensors_handler.cpp:96
+#: src/feature/filament_sensor/filament_sensors_handler.cpp:99
 msgid "Side filament sensor not connected, check wiring."
 msgstr "Бічний датчик філаменту не підключено, перевірте проводку."
 
@@ -7454,7 +7597,7 @@ msgstr "Бічний датчик філаменту не підключено, 
 msgid "Signal"
 msgstr "Сигнал"
 
-#: src/gui/MItem_tools.cpp:382
+#: src/gui/MItem_tools.cpp:406
 msgid "Silent"
 msgstr "Тихо"
 
@@ -7483,7 +7626,7 @@ msgstr "Нарізано для MMU"
 msgid "Sliced with old INDX profiles"
 msgstr "Нарізано зі старими профілями INDX"
 
-#: src/gui/MItem_tools.cpp:765
+#: src/gui/MItem_tools.cpp:789
 msgid "Smart"
 msgstr "Смарт"
 
@@ -7491,7 +7634,7 @@ msgstr "Смарт"
 msgid "Smart Mapping"
 msgstr "Смарт-призначення"
 
-#: src/gui/MItem_tools.cpp:768
+#: src/gui/MItem_tools.cpp:792
 msgid "Smart+Color"
 msgstr "Смарт+Колір"
 
@@ -7511,19 +7654,19 @@ msgid ""
 msgstr ""
 "Деякі параметри OpenPrintTag відсутні або недійсні. Перевірте виділені поля."
 
-#: src/gui/MItem_tools.cpp:421
+#: src/gui/MItem_tools.cpp:445
 msgid "Sort Files"
 msgstr "Сортувати файли"
 
-#: src/gui/MItem_tools.cpp:391 src/gui/MItem_tools.hpp:213
+#: src/gui/MItem_tools.cpp:415 src/gui/MItem_tools.hpp:242
 msgid "Sound Mode"
 msgstr "Режим звуку"
 
-#: src/gui/MItem_tools.hpp:229
+#: src/gui/MItem_tools.hpp:258
 msgid "Sound Volume"
 msgstr "Гучність звуку"
 
-#: tmp_error_headers/error_list.hpp:1080
+#: tmp_error_headers/error_list.hpp:1101
 msgid ""
 "Space allocation for firmware BBF file failed. Repeat the action or try "
 "another USB drive."
@@ -7547,7 +7690,7 @@ msgstr "Датчик з'єднання котушок не готовий"
 msgid "Spool joined"
 msgstr "Котушки з'єднано"
 
-#: src/gui/screen_menu_connect.cpp:72
+#: src/gui/screen_menu_connect.cpp:90
 msgid "Srv error"
 msgstr "Помилка сервера"
 
@@ -7563,11 +7706,11 @@ msgstr "Стан"
 msgid "Statistics"
 msgstr "Статистика"
 
-#: src/gui/MItem_network.hpp:44 src/gui/screen_menu_connect.hpp:24
+#: src/gui/MItem_network.hpp:36 src/gui/screen_menu_connect.cpp:50
 msgid "Status"
 msgstr "Статус"
 
-#: src/gui/MItem_mmu.hpp:176 src/gui/MItem_tools.hpp:72
+#: src/gui/MItem_mmu.hpp:176 src/gui/MItem_tools.hpp:74
 msgid "Stealth Mode"
 msgstr "Режим Stealth(повільний)"
 
@@ -7581,7 +7724,7 @@ msgid ""
 "damage."
 msgstr "Сталевий аркуш не виявлено. Покладіть аркуш, щоб уникнути пошкоджень."
 
-#: tmp_error_headers/error_list.hpp:1437
+#: tmp_error_headers/error_list.hpp:1465
 msgid "Steppers disabled due to inactivity."
 msgstr "Крокові двигуни вимкнено через бездіяльність."
 
@@ -7601,11 +7744,11 @@ msgstr "Зупинка MMU"
 msgid "Strict"
 msgstr "Строгий"
 
-#: src/gui/MItem_tools.hpp:59
+#: src/gui/MItem_tools.hpp:61
 msgid "Stuck Filament Detection"
 msgstr "Виявлення застряглого філаменту"
 
-#: src/gui/screen_network_setup.cpp:351
+#: src/gui/screen_network_setup.cpp:352
 msgid "Successfully connected"
 msgstr "Успішно підключено"
 
@@ -7614,7 +7757,7 @@ msgstr "Успішно підключено"
 msgid "Sun"
 msgstr "Нд"
 
-#: tmp_error_headers/error_list.hpp:632
+#: tmp_error_headers/error_list.hpp:639
 msgid ""
 "SuperPINDA sensor is probably broken or disconnected, could not home Z-axis "
 "properly."
@@ -7622,15 +7765,15 @@ msgstr ""
 "Імовірно, датчик SuperPINDA зламаний або від'єднаний, не вдалося належним "
 "чином калібрувати початкову позицію осі Z."
 
-#: src/gui/screen_network_setup.cpp:300
+#: src/gui/screen_network_setup.cpp:301
 msgid "Switch to Wi-Fi"
 msgstr "Переключитися на Wi-Fi"
 
-#: src/gui/wizard/screen_fan_selftest.cpp:71
+#: src/gui/wizard/screen_fan_selftest.cpp:72
 msgid "Switched fans"
 msgstr "Переплутані вентилятори"
 
-#: src/gui/screen_menu_metrics.cpp:44
+#: src/gui/screen_menu_metrics.cpp:45
 msgid "Syslog Port"
 msgstr "Порт Syslog"
 
@@ -7678,12 +7821,12 @@ msgstr "ТЕМПЕРАТУРА ТА ВЕНТИЛЯТОРИ"
 msgid "TEST ERROR"
 msgstr "ПОМИЛКА ТЕСТУ"
 
-#: tmp_error_headers/error_list.hpp:365 tmp_error_headers/error_list.hpp:372
-#: tmp_error_headers/error_list.hpp:379
+#: tmp_error_headers/error_list.hpp:372 tmp_error_headers/error_list.hpp:379
+#: tmp_error_headers/error_list.hpp:386
 msgid "THERMAL RUNAWAY"
 msgstr "ТЕРМІЧНА НЕСТАБІЛЬНІСТЬ"
 
-#: src/gui/screen_menu_connect.cpp:70
+#: src/gui/screen_menu_connect.cpp:88
 msgid "TLS error"
 msgstr "Помилка TLS"
 
@@ -7854,7 +7997,7 @@ msgstr "ГОЛОВКА ІНСТРУМЕНТУ"
 msgid "TOOLS SETTINGS"
 msgstr "НАЛАШТУВАННЯ ІНСТРУМЕНТІВ"
 
-#: src/gui/screen_menu_tune.hpp:120
+#: src/gui/screen_menu_tune.hpp:105
 msgid "TUNE"
 msgstr "НАЛАШТУВАННЯ"
 
@@ -7875,7 +8018,7 @@ msgstr "Торкніться сопла"
 msgid "Tap the nozzle on beep"
 msgstr "Торкніться сопла після звукового сигналу"
 
-#: tmp_error_headers/error_list.hpp:555
+#: tmp_error_headers/error_list.hpp:562
 msgid "Target temperature not yet reached. Continue waiting?"
 msgstr "Цільова температура не досягнута. Продовжити чекати?"
 
@@ -7883,11 +8026,11 @@ msgstr "Цільова температура не досягнута. Прод�
 msgid "Temperature & Fans"
 msgstr "Температура та вентилятори"
 
-#: tmp_error_headers/error_list.hpp:590
+#: tmp_error_headers/error_list.hpp:597
 msgid "Temperature sensor of the heated bed is disconnected."
 msgstr "Датчик температури столу від'єднано."
 
-#: tmp_error_headers/error_list.hpp:597
+#: tmp_error_headers/error_list.hpp:604
 msgid "Temperature sensor of the heated bed is shorted."
 msgstr "Замикання датчика температури столу."
 
@@ -7912,7 +8055,7 @@ msgstr "Тест не запущено"
 msgid "Testing enclosure fan"
 msgstr "Тестування вентилятора корпусу"
 
-#: src/gui/wizard/screen_fan_selftest.cpp:98
+#: src/gui/wizard/screen_fan_selftest.cpp:99
 #, c-format
 msgid "Testing fan rotation on %d%% power, please wait."
 msgstr "Тест вентилятора на %d%% потужності, зачекайте."
@@ -7921,16 +8064,16 @@ msgstr "Тест вентилятора на %d%% потужності, заче
 msgid "Testing filament"
 msgstr "Тестування філаменту"
 
-#: tmp_error_headers/error_list.hpp:1297
+#: tmp_error_headers/error_list.hpp:1325
 msgid "The G-code isn't fully compatible"
 msgstr "G-код не повністю сумісний"
 
-#: tmp_error_headers/error_list.hpp:1535
+#: tmp_error_headers/error_list.hpp:1563
 msgid ""
 "The HEPA filter has expired. Change the HEPA filter before your next print."
 msgstr "Фільтр HEPA закінчився. Замініть перед наступним друком."
 
-#: tmp_error_headers/error_list.hpp:1528
+#: tmp_error_headers/error_list.hpp:1556
 msgid ""
 "The HEPA filter has expired. Change the HEPA filter before your next print. "
 "Visit prusa.io/xl-filter for more information."
@@ -7938,7 +8081,7 @@ msgstr ""
 "Термін дії HEPA-фільтра закінчився. Замініть HEPA-фільтр перед наступним "
 "друком. Перейдіть на prusa.io/xl-filter для отримання додаткової інформації."
 
-#: tmp_error_headers/error_list.hpp:1514
+#: tmp_error_headers/error_list.hpp:1542
 msgid ""
 "The HEPA filter is nearing the end of its life span (100 hours of printing "
 "time remaining). We recommend purchasing a new one. Visit prusa.io/xl-filter "
@@ -7948,13 +8091,13 @@ msgstr ""
 "Рекомендуємо придбати новий. Перейдіть на prusa.io/xl-filter для отримання "
 "додаткової інформації."
 
-#: tmp_error_headers/error_list.hpp:1521
+#: tmp_error_headers/error_list.hpp:1549
 msgid ""
 "The HEPA filter is nearing the end of its life span. We recommend purchasing "
 "a new one."
 msgstr "Фільтр HEPA добігає кінця терміну служби. Рекомендуємо купити новий."
 
-#: tmp_error_headers/error_list.hpp:625
+#: tmp_error_headers/error_list.hpp:632
 msgid ""
 "The INDX head ambient temperature is above the allowed range. Let the "
 "printer cool down and try again."
@@ -7962,7 +8105,7 @@ msgstr ""
 "Температура довкола головки INDX вища за дозволений діапазон. Дайте принтеру "
 "охолонути та спробуйте знову."
 
-#: tmp_error_headers/error_list.hpp:618
+#: tmp_error_headers/error_list.hpp:625
 msgid ""
 "The INDX head ambient temperature is below the allowed range. Let the "
 "printer warm up and try again."
@@ -7970,7 +8113,7 @@ msgstr ""
 "Температура довкола головки INDX нижча за дозволений діапазон. Дайте "
 "принтеру нагрітися та спробуйте знову."
 
-#: tmp_error_headers/error_list.hpp:611
+#: tmp_error_headers/error_list.hpp:618
 msgid ""
 "The INDX head board temperature is above the allowed range. Let the printer "
 "cool down and try again."
@@ -7978,7 +8121,7 @@ msgstr ""
 "Температура плати головки INDX вища за дозволений діапазон. Дайте принтеру "
 "охолонути та спробуйте знову."
 
-#: tmp_error_headers/error_list.hpp:604
+#: tmp_error_headers/error_list.hpp:611
 msgid ""
 "The INDX head board temperature is below the allowed range. Let the printer "
 "warm up and try again."
@@ -8009,7 +8152,7 @@ msgstr ""
 "Версія прошивки MMU несумісна з прошивкою принтера. Оновіть до сумісної "
 "версії."
 
-#: tmp_error_headers/error_list.hpp:933
+#: tmp_error_headers/error_list.hpp:940
 msgid ""
 "The OpenPrintTag does not allow filament usage tracking. Filament "
 "consumption will not be saved."
@@ -8032,7 +8175,7 @@ msgstr ""
 "Зчитувач OpenPrintTag оновлюється. Він буде доступний після завершення "
 "оновлення."
 
-#: src/gui/wizard/screen_fan_selftest.cpp:100
+#: src/gui/wizard/screen_fan_selftest.cpp:101
 msgid ""
 "The RPM test has failed, check both fans are free to spin and connected "
 "correctly."
@@ -8055,7 +8198,7 @@ msgstr ""
 "Селектор не може рухатися. Перевірте, чи немає чогось, що блокує його рух. "
 "Перевірте правильність підключення."
 
-#: src/gui/screen_network_setup.cpp:333
+#: src/gui/screen_network_setup.cpp:334
 msgid ""
 "The Wi-Fi module is not working properly or is missing.\n"
 "\n"
@@ -8066,7 +8209,11 @@ msgstr ""
 "Вставте модуль, спробуйте перезавантажити принтер або скористайтеся кабелем "
 "Ethernet."
 
-#: tmp_error_headers/error_list.hpp:1633
+#: tmp_error_headers/error_list.hpp:835
+msgid "The accelerometer is not responding. Check the wiring and retry."
+msgstr "Акселерометр не відповідає. Перевірте проводку та повторіть спробу."
+
+#: tmp_error_headers/error_list.hpp:1661
 msgid ""
 "The auto-retract feature is disabled, which might have caused the failure.\n"
 "\n"
@@ -8091,6 +8238,12 @@ msgstr ""
 "кольором.\n"
 "Послабте та вийміть штифти док-станції."
 
+#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:25
+msgid "The calibration requires a 0.4 mm nozzle, but no tool has one set."
+msgstr ""
+"Для калібрування потрібне сопло 0.4 мм, але в жодному інструменті його не "
+"задано."
+
 #. Quick user can
 #. 1:15 - Home and install pin
 #. 2:15 - Calibrate tool
@@ -8101,6 +8254,27 @@ msgstr ""
 #, c-format
 msgid "The calibration should take a little over %d minutes."
 msgstr "Калібрування займе трохи більше %d хвилин."
+
+#: tmp_error_headers/error_list.hpp:1724
+msgid ""
+"The chamber heater controller detected an unreliable sensor reading. A "
+"temperature sensor may be disconnected or shorted, or the measurement "
+"electronics may be faulty. Chamber heating stays off until the issue is "
+"resolved."
+msgstr ""
+"Контролер нагрівача камери виявив ненадійні показання датчика. Датчик "
+"температури може бути від'єднаний чи замкнений, або несправна вимірювальна "
+"електроніка. Нагрів камери залишається вимкненим до усунення проблеми."
+
+#: tmp_error_headers/error_list.hpp:1150
+msgid ""
+"The chamber heater controller is not responding. Chamber heating will remain "
+"off until communication is restored. Check the controller's cable "
+"connections and power supply."
+msgstr ""
+"Контролер нагрівача камери не відповідає. Нагрів камери залишатиметься "
+"вимкненим, доки зв'язок не буде відновлено. Перевірте кабельні з'єднання та "
+"живлення контролера."
 
 #: tmp_error_headers/error_list.hpp:198
 msgid "The current print will be aborted."
@@ -8119,7 +8293,15 @@ msgstr ""
 "неможливе. Увімкніть або відкалібруйте його в налаштуваннях датчика "
 "філаменту."
 
-#: tmp_error_headers/error_list.hpp:1619
+#: tmp_error_headers/error_list.hpp:961
+msgid ""
+"The filament from the OpenPrintTag can't be loaded automatically on this "
+"printer. Select the filament type manually or remove the filament."
+msgstr ""
+"Філамент з OpenPrintTag не можна завантажити автоматично на цьому принтері. "
+"Виберіть тип філаменту вручну або вийміть філамент."
+
+#: tmp_error_headers/error_list.hpp:1647
 msgid ""
 "The filament has been purged.\n"
 "\n"
@@ -8129,7 +8311,7 @@ msgstr ""
 "\n"
 "Сопло зараз втягне філамент, щоб запобігти виділенню."
 
-#: tmp_error_headers/error_list.hpp:1682
+#: tmp_error_headers/error_list.hpp:1710
 msgid "The filament is not compatible with the current printer hardware setup."
 msgstr "Філамент несумісний з поточною апаратною конфігурацією принтера."
 
@@ -8145,7 +8327,7 @@ msgstr ""
 msgid "The filament will be unloaded automatically."
 msgstr "Філамент буде вивантажено автоматично."
 
-#: src/transfers/transfer_recovery.cpp:194
+#: src/transfers/transfer_recovery.cpp:200
 msgid "The file disappeared"
 msgstr "Файл зник"
 
@@ -8171,7 +8353,7 @@ msgstr ""
 "Вирівнювання редуктора потрібне лише для самозібраних чи обслужених "
 "редукторів. В інших випадках пропустіть."
 
-#: tmp_error_headers/error_list.hpp:1339
+#: tmp_error_headers/error_list.hpp:1367
 msgid ""
 "The heatbed cooled down during the power outage, printed object might have "
 "detached. Inspect it before continuing."
@@ -8219,14 +8401,18 @@ msgstr ""
 "Виміряне положення датчика перевищує безпечну межу. Датчик міг зсунутися зі "
 "свого місця."
 
-#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:56
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:103
 msgid ""
 "The measurement failed. Check that the outermost docks are empty, then retry."
 msgstr ""
 "Вимірювання не вдалося. Переконайтеся, що крайні док-станції порожні, і "
 "повторіть спробу."
 
-#: tmp_error_headers/error_list.hpp:1661
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:33
+msgid "The measurement failed. Press Retry to try again."
+msgstr "Вимірювання не вдалося. Натисніть Повторити, щоб спробувати ще раз."
+
+#: tmp_error_headers/error_list.hpp:1689
 msgid ""
 "The nozzle cleaner is full. Empty it to prevent overflow. Caution: the "
 "nozzle and print bed may be hot."
@@ -8234,11 +8420,11 @@ msgstr ""
 "Очисник сопла повний. Спорожніть його, щоб запобігти переповненню. Обережно: "
 "сопло та друкарський стіл можуть бути гарячими."
 
-#: tmp_error_headers/error_list.hpp:1668
+#: tmp_error_headers/error_list.hpp:1696
 msgid "The nozzle cleaner may overflow during this print."
 msgstr "Очисник сопла може переповнитися під час цього друку."
 
-#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:39
+#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:41
 msgid ""
 "The nozzle diameter was measured wider than expected.\n"
 "\n"
@@ -8252,15 +8438,15 @@ msgstr ""
 msgid "The nozzle is very hot. Close the door to prevent burns."
 msgstr "Сопло дуже гаряче. Закрийте дверцята, щоб уникнути опіків."
 
-#: src/transfers/transfer_recovery.cpp:166
+#: src/transfers/transfer_recovery.cpp:172
 msgid "The path does not exist"
 msgstr "Шлях не існує"
 
-#: src/gui/window_filebrowser.cpp:106
+#: src/gui/window_filebrowser.cpp:107
 msgid "The path is too long."
 msgstr "Шлях занадто довгий."
 
-#: tmp_error_headers/error_list.hpp:1115
+#: tmp_error_headers/error_list.hpp:1136
 msgid "The previous tests must be completed before this one."
 msgstr "Попередні тести треба завершити перед цим."
 
@@ -8278,6 +8464,14 @@ msgstr ""
 "Принтер відкалібрує зміщення XY/Z усіх інструментів за допомогою датчика "
 "зміщення інструмента. Це може зайняти кілька хвилин."
 
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:28
+msgid ""
+"The printer will check gantry squareness by moving each end of the gantry "
+"against the fixture."
+msgstr ""
+"Принтер перевірить прямокутність порталу, притискаючи кожен його кінець до "
+"фіксатора."
+
 #: src/feature/indx_dock_calibration/screen_dock_calibration.cpp:23
 msgid ""
 "The printer will guide you through calibrating the docks. You will need to "
@@ -8288,13 +8482,13 @@ msgstr ""
 
 #: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:24
 msgid ""
-"The printer will guide you through calibrating the nozzle cleaner. You will "
-"need to adjust the height screw."
+"The printer will guide you through calibrating the nozzle cleaner. It must "
+"be done with a 0.4 mm nozzle. You will need to adjust the height screw."
 msgstr ""
-"Принтер проведе вас через калібрування очисника сопла. Потрібно буде "
-"налаштувати гвинт висоти."
+"Принтер проведе вас через калібрування очисника сопла. Його слід виконувати "
+"із соплом 0.4 мм. Потрібно буде налаштувати гвинт висоти."
 
-#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:19
+#: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:70
 msgid ""
 "The printer will measure the gantry skew by touching the outermost docks "
 "with the empty printhead."
@@ -8302,7 +8496,7 @@ msgstr ""
 "Принтер виміряє перекіс порталу, торкаючись крайніх док-станцій порожньою "
 "друкувальною головкою."
 
-#: src/gui/MItem_tools.cpp:1033
+#: src/gui/MItem_tools.cpp:1088
 #, c-format
 msgid ""
 "The printer will now save all logs to file until restart.\n"
@@ -8323,12 +8517,13 @@ msgid ""
 "unsuitable."
 msgstr "Тег пошкоджений, заблокований, без даних довжини/ваги або непридатний."
 
-#: tmp_error_headers/error_list.hpp:317
+#: tmp_error_headers/error_list.hpp:345
 msgid ""
-"The tool is not picked up. Make sure it is seated in its dock, then retry."
+"The tool could not be changed. Make sure all tools are in their docks, then "
+"try again."
 msgstr ""
-"Головку не взято. Перевірте, чи вона правильно стоїть у доку, і повторіть "
-"спробу."
+"Не вдалося змінити інструмент. Переконайтеся, що всі інструменти в док-"
+"станціях, і повторіть спробу."
 
 #: tmp_error_headers/error_list.hpp:268
 msgid ""
@@ -8370,6 +8565,13 @@ msgid ""
 msgstr ""
 "Інструмент не виявлено під час роботи. Двигуни вимкнено. Поверніть "
 "інструмент у свій док, потім натисніть Продовжити."
+
+#: tmp_error_headers/error_list.hpp:317
+msgid ""
+"The tool was not picked up. Make sure it is seated in the dock and retry."
+msgstr ""
+"Інструмент не взято. Перевірте, чи він правильно стоїть у док-станції, і "
+"повторіть спробу."
 
 #: src/gui/screen/openprinttag/screen_opt_info.cpp:60
 msgid ""
@@ -8421,7 +8623,7 @@ msgstr ""
 "Може виникнути невеликий опір.\n"
 "Якщо філамент застряг, відкрийте важіль холостого ходу."
 
-#: tmp_error_headers/error_list.hpp:1059
+#: tmp_error_headers/error_list.hpp:1080
 msgid ""
 "There was a timeout while waiting for measurement sample, please repeat the "
 "action."
@@ -8429,7 +8631,7 @@ msgstr ""
 "Під час очікування на зразок вимірювання вийшов час очікування, будь ласка, "
 "повторіть дію."
 
-#: src/gui/screen_network_setup.cpp:341
+#: src/gui/screen_network_setup.cpp:342
 msgid "There was an error connecting to the Wi-Fi."
 msgstr "Під час підключення до Wi-Fi сталася помилка."
 
@@ -8448,7 +8650,7 @@ msgstr ""
 "\n"
 "ЗАМІНИТИ з'єднання чи додати до SPOOL JOIN?"
 
-#: tmp_error_headers/error_list.hpp:1311
+#: tmp_error_headers/error_list.hpp:1339
 msgid "This G-code was set up for another filament type."
 msgstr "Цей G-код було налаштовано для іншого типу філаменту."
 
@@ -8456,7 +8658,7 @@ msgstr "Цей G-код було налаштовано для іншого ти
 msgid "This change will apply to all toolheads. Do you want to continue?"
 msgstr "Ця зміна стосуватиметься всіх голівок. Продовжити?"
 
-#: tmp_error_headers/error_list.hpp:1129
+#: tmp_error_headers/error_list.hpp:1157
 msgid ""
 "This error code is not found\n"
 "in our database.\n"
@@ -8466,7 +8668,7 @@ msgstr ""
 "в нашій базі даних.\n"
 "Зверніться до служби підтримки."
 
-#: src/gui/screen_menu_metrics.cpp:56
+#: src/gui/screen_menu_metrics.cpp:57
 msgid ""
 "This feature allows you to gather diagnostic data to show in Grafana.\n"
 "\n"
@@ -8501,16 +8703,16 @@ msgstr ""
 #, c-format
 msgid ""
 "This print may overfill the nozzle cleaner.\n"
-"Nozzle cleaner: %u / %u pellets.\n"
-"This print: %u tool changes.\n"
+"Nozzle cleaner: %u%% full.\n"
+"This print adds about %u%%.\n"
 "\n"
 "Print: start the print anyway.\n"
 "Ignore: print without nozzle cleaner checks this print.\n"
 "Empty: empty the nozzle cleaner now."
 msgstr ""
 "Цей друк може переповнити очисник сопла.\n"
-"Очисник сопла: %u / %u гранул.\n"
-"Цей друк: %u змін інструмента.\n"
+"Очисник сопла: заповнено на %u%%.\n"
+"Цей друк додасть близько %u%%.\n"
 "\n"
 "Друк: почати друк попри все.\n"
 "Ігнорувати: друкувати без перевірок очисника сопла цього разу.\n"
@@ -8583,23 +8785,23 @@ msgstr ""
 "\n"
 "Будьте обережні на наступному кроці, принтер рухатиметься."
 
-#: src/gui/MItem_tools.cpp:416 src/gui/MItem_tools.cpp:493
+#: src/gui/MItem_tools.cpp:440 src/gui/MItem_tools.cpp:517
 msgid "Time"
 msgstr "Час"
 
-#: src/gui/MItem_tools.cpp:481
+#: src/gui/MItem_tools.cpp:505
 msgid "Time Format"
 msgstr "Формат часу"
 
-#: src/gui/MItem_tools.hpp:238
+#: src/gui/MItem_tools.hpp:267
 msgid "Time Zone Hour Offset"
 msgstr "Зміщення часової зони (години)"
 
-#: src/gui/MItem_tools.cpp:455
+#: src/gui/MItem_tools.cpp:479
 msgid "Time Zone Minute Offset"
 msgstr "Зміщення часової зони (хвилини)"
 
-#: src/gui/MItem_tools.hpp:252
+#: src/gui/MItem_tools.hpp:281
 msgid "Time Zone Summertime"
 msgstr "Літній час"
 
@@ -8639,7 +8841,7 @@ msgstr ""
 msgid "To learn more including firmware downgrade, please visit:"
 msgstr "Дізнайтеся більше, включно з пониженням прошивки:"
 
-#: src/gui/screen_network_setup.cpp:380
+#: src/gui/screen_network_setup.cpp:381
 msgid "To setup or troubleshoot your Wi-Fi, please visit:"
 msgstr "Щоб налаштувати або усунути несправності Wi-Fi, відвідайте:"
 
@@ -8686,21 +8888,25 @@ msgstr "Вирівнювання редуктора інструмента %i"
 msgid "Tool %u of %u"
 msgstr "Інструмент %u з %u"
 
+#: tmp_error_headers/error_list.hpp:344
+msgid "Tool Change Failed"
+msgstr "Не вдалося змінити інструмент"
+
 #: src/gui/screen_menu_statistics.cpp:128
 msgid "Tool Changes"
 msgstr "Зміни інструмента"
 
-#: src/gui/MItem_tools.cpp:604
+#: src/gui/MItem_tools.cpp:628
 msgid "Tool Filament Sensor"
 msgstr "Датчик філаменту в інструменті"
 
-#: src/gui/MItem_tools.hpp:565
+#: src/gui/MItem_tools.hpp:602
 msgid "Tool Light"
 msgstr "Освітлення інструмента"
 
 #: tmp_error_headers/error_list.hpp:316
-msgid "Tool Not Picked"
-msgstr "Головку не взято"
+msgid "Tool Not Picked Up"
+msgstr "Інструмент не взято"
 
 #: src/gui/selftest_action_helpers.cpp:123
 msgid "Tool Offset Calibration"
@@ -8724,7 +8930,7 @@ msgstr "Інструмент вимкнено або іншого типу."
 msgid "Tool lost"
 msgstr "Інструмент втрачено"
 
-#: tmp_error_headers/error_list.hpp:1380
+#: tmp_error_headers/error_list.hpp:1408
 msgid "Tool mapping"
 msgstr "Відображення інструментів"
 
@@ -8758,7 +8964,7 @@ msgstr "Паркування інструменту не вдалося"
 msgid "Tool pickup failed"
 msgstr "Підіймання інструменту не вдалося"
 
-#: tmp_error_headers/error_list.hpp:1374
+#: tmp_error_headers/error_list.hpp:1402
 msgid ""
 "Toolchanger problem has been detected.\n"
 "Park all tools to docks\n"
@@ -8768,7 +8974,7 @@ msgstr ""
 "Запаркуйте всі інструменти в док-станціях\n"
 "і звільніть каретку."
 
-#: src/gui/MItem_menus.cpp:216
+#: src/gui/MItem_menus.cpp:218
 msgid "Toolhead"
 msgstr "Головка інструменту"
 
@@ -8782,7 +8988,7 @@ msgstr "Датчик філаменту головки інструмента"
 msgid "Toolhead Filament Sensor %i"
 msgstr "Датчик філамента друкувальної головки %i"
 
-#: src/gui/MItem_menus.cpp:216
+#: src/gui/MItem_menus.cpp:218
 msgid "Tools"
 msgstr "Інструменти"
 
@@ -8806,7 +9012,7 @@ msgstr "Обхід помилки сенсорного сигналу"
 msgid "Touch driver failed to initialize, touch functionality disabled"
 msgstr "Не вдалося ініціалізувати драйвер сенсора, функцію сенсора вимкнено."
 
-#: src/gui/MItem_tools.hpp:575
+#: src/gui/MItem_tools.hpp:612
 msgid "Trigger Power Panic"
 msgstr "Викликати аварію живлення"
 
@@ -8885,7 +9091,7 @@ msgstr "Обертайте ручку, щоб перемістити нагрі�
 msgid "Turn the knob to move Z-axis"
 msgstr "Обертайте ручку, щоб перемістити вісь Z"
 
-#: src/gui/MItem_tools.cpp:1034
+#: src/gui/MItem_tools.cpp:1089
 msgid ""
 "Turn the logging off before disconnecting the USB drive, or you risk "
 "damaging the filesystem!"
@@ -8905,7 +9111,7 @@ msgstr "Налаштування UI"
 msgid "UNEVEN BED"
 msgstr "НЕРІВНИЙ СТІЛ"
 
-#: tmp_error_headers/error_list.hpp:1128
+#: tmp_error_headers/error_list.hpp:1156
 #: tmp_error_headers/error_list_mmu.hpp:318
 msgid "UNKNOWN ERROR"
 msgstr "НЕВІДОМА ПОМИЛКА"
@@ -8918,19 +9124,19 @@ msgstr "ВИВАНТАЖИТИ"
 msgid "UNLOAD MANUALLY"
 msgstr "ВИВАНТАЖИТИ ВРУЧНУ"
 
-#: tmp_error_headers/error_list.hpp:1205
+#: tmp_error_headers/error_list.hpp:1233
 msgid "UNSUPPORTED BUDDY FW"
 msgstr "НЕПІДТРИМУВАНА ПРОШИВКА BUDDY"
 
-#: tmp_error_headers/error_list.hpp:1226
+#: tmp_error_headers/error_list.hpp:1254
 msgid "UNSUPPORTED FIRMWARE BBF FILE"
 msgstr "НЕПІДТРИМУВАНИЙ ФАЙЛ ПРОШИВКИ BBF"
 
-#: tmp_error_headers/error_list.hpp:1198
+#: tmp_error_headers/error_list.hpp:1226
 msgid "UNSUPPORTED PRINTER MODEL"
 msgstr "НЕПІДТРИМУВАНА МОДЕЛЬ ПРИНТЕРА"
 
-#: tmp_error_headers/error_list.hpp:1646
+#: tmp_error_headers/error_list.hpp:1674
 msgid "UNTRUSTED IDENTITY"
 msgstr "НЕДОВІРЕНА ІДЕНТИФІКАЦІЯ"
 
@@ -8938,23 +9144,27 @@ msgstr "НЕДОВІРЕНА ІДЕНТИФІКАЦІЯ"
 msgid "UP"
 msgstr "ВГОРУ"
 
-#: tmp_error_headers/error_list.hpp:715
+#: src/gui/screen/screen_menu_storage_selection.hpp:13
+msgid "USB"
+msgstr "USB"
+
+#: tmp_error_headers/error_list.hpp:722
 msgid "USB DEVICE OVERCURRENT"
 msgstr "ПЕРЕВАНТАЖЕННЯ СТРУМУ USB-ПРИСТРОЮ"
 
-#: tmp_error_headers/error_list.hpp:1135
+#: tmp_error_headers/error_list.hpp:1163
 msgid "USB FLASH DRIVE NOT CONNECTED"
 msgstr "USB-НАКОПИЧУВАЧ НЕ ПІДКЛЮЧЕНО"
 
-#: tmp_error_headers/error_list.hpp:1219
+#: tmp_error_headers/error_list.hpp:1247
 msgid "USB FLASH ERROR"
 msgstr "ПОМИЛКА USB-НАКОПИЧУВАЧА"
 
-#: tmp_error_headers/error_list.hpp:708
+#: tmp_error_headers/error_list.hpp:715
 msgid "USB PORT OVERCURRENT"
 msgstr "ПЕРЕВАНТАЖЕННЯ СТРУМУ USB-ПОРТУ"
 
-#: tmp_error_headers/error_list.hpp:1136
+#: tmp_error_headers/error_list.hpp:1164
 msgid ""
 "USB drive not\n"
 "connected! Please\n"
@@ -8968,13 +9178,13 @@ msgstr ""
 "з дійсним файлом\n"
 "прошивки."
 
-#: tmp_error_headers/error_list.hpp:1444
+#: tmp_error_headers/error_list.hpp:1472
 msgid "USB drive or file error, the print is now paused. Reconnect the drive."
 msgstr ""
 "Помилка USB-накопичувача або файлу, друк призупинено. Перепідключіть "
 "накопичувач."
 
-#: tmp_error_headers/error_list.hpp:1227
+#: tmp_error_headers/error_list.hpp:1255
 msgid ""
 "USB flash drive contains\n"
 "unsupported firmware BBF file."
@@ -8986,7 +9196,7 @@ msgstr ""
 msgid "USER INTERFACE"
 msgstr "ІНТЕРФЕЙС КОРИСТУВАЧА"
 
-#: tmp_error_headers/error_list.hpp:1367
+#: tmp_error_headers/error_list.hpp:1395
 msgid ""
 "Unable to home the printer.\n"
 "Do you want to try again?"
@@ -8994,19 +9204,19 @@ msgstr ""
 "Не вдалося виконати калібрування початкових позицій принтера.\n"
 "Бажаєте спробувати знову?"
 
-#: tmp_error_headers/error_list.hpp:1010
+#: tmp_error_headers/error_list.hpp:1031
 msgid "Unable to start puppy application"
 msgstr "Не вдалося запустити застосунок puppy"
 
-#: tmp_error_headers/error_list.hpp:1234
+#: tmp_error_headers/error_list.hpp:1262
 msgid "Unable to verify the extruder type, check the wiring and connectors."
 msgstr "Не вдалося перевірити тип екструдера, перевірте проводку та роз'єми."
 
-#: tmp_error_headers/error_list.hpp:975
+#: tmp_error_headers/error_list.hpp:996
 msgid "Unassigned puppy found"
 msgstr "Знайдено непризначений puppy"
 
-#: src/gui/screen_menu_connect.cpp:71
+#: src/gui/screen_menu_connect.cpp:89
 msgid "Unauthorized"
 msgstr "Не авторизовано"
 
@@ -9019,7 +9229,7 @@ msgstr "Від'єднати OpenPrintTag від інструмента %i?"
 msgid "Unexpected error occurred."
 msgstr "Сталася неочікувана помилка."
 
-#: tmp_error_headers/error_list.hpp:667
+#: tmp_error_headers/error_list.hpp:674
 msgid "Unexpected invalid current."
 msgstr "Виявлено неочікуваний недійсний струм."
 
@@ -9027,7 +9237,7 @@ msgstr "Виявлено неочікуваний недійсний струм.
 msgid "Uninitialized"
 msgstr "Не ініціалізовано"
 
-#: src/gui/MItem_network.cpp:83 src/gui/screen_menu_connect.cpp:45
+#: src/gui/MItem_network.cpp:83 src/gui/screen_menu_connect.cpp:59
 msgid "Unknown"
 msgstr "Невідомо"
 
@@ -9036,11 +9246,11 @@ msgstr "Невідомо"
 msgid "Unknown file error"
 msgstr "Невідома помилка файлу"
 
-#: tmp_error_headers/error_list.hpp:1268
+#: tmp_error_headers/error_list.hpp:1296
 msgid "Unknown file system"
 msgstr "Невідома файлова система"
 
-#: tmp_error_headers/error_list.hpp:1003
+#: tmp_error_headers/error_list.hpp:1024
 msgid "Unknown puppy type"
 msgstr "Невідомий тип puppy"
 
@@ -9153,7 +9363,7 @@ msgstr ""
 "Готово до розрахунку.\n"
 "Натисніть Продовжити."
 
-#: tmp_error_headers/error_list.hpp:1269
+#: tmp_error_headers/error_list.hpp:1297
 msgid ""
 "Use a different USB drive or reformat this one to the supported FAT32 file "
 "system."
@@ -9165,7 +9375,7 @@ msgid "Used Amount"
 msgstr "Використано"
 
 #. Used in filament type context (user-defined preset), for example: "PCCF (User)". Please try to fit the text in 6 characters.
-#: src/common/filament.cpp:139 src/gui/screen_prusa_link.hpp:56
+#: src/common/filament.cpp:139 src/gui/screen_prusa_link.hpp:59
 msgid "User"
 msgstr "Користувач"
 
@@ -9186,7 +9396,7 @@ msgstr "ІНФО ПРО ВЕРСІЮ"
 msgid "Validity check"
 msgstr "Перевірка дійсності"
 
-#: src/gui/MItem_tools.hpp:485
+#: src/gui/MItem_tools.hpp:514
 msgid "Verify GCode"
 msgstr "Перевірити G-код"
 
@@ -9212,9 +9422,9 @@ msgstr "ПОПЕРЕДЖЕННЯ"
 msgid "WARNING TMC TOO HOT"
 msgstr "ПОПЕРЕДЖЕННЯ: TMC ЗАГАРЯЧИЙ"
 
-#: src/gui/screen_menu_network_settings.hpp:46
-msgid "WI-FI SETTINGS"
-msgstr "НАЛАШТУВАННЯ WI-FI"
+#: src/gui/screen_menu_network_settings.cpp:16
+msgid "WI-FI"
+msgstr "WI-FI"
 
 #: src/gui/ScreenSelftest.hpp:37
 msgid "WIZARD"
@@ -9232,7 +9442,7 @@ msgstr "МАЙСТЕР - ОК"
 msgid "WRONG TAG"
 msgstr "НЕПРАВИЛЬНИЙ ТЕГ"
 
-#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:25
+#: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:26
 msgid ""
 "Wait!\n"
 "\n"
@@ -9250,7 +9460,7 @@ msgstr "Очікування столу"
 msgid "Waiting for chamber"
 msgstr "Очікування камери"
 
-#: tmp_error_headers/error_list.hpp:1038
+#: tmp_error_headers/error_list.hpp:1059
 msgid "Waiting for fingerprint timed out"
 msgstr "Вийшов час очікування відбитка пальця"
 
@@ -9263,7 +9473,7 @@ msgid "Waiting for hotends to stabilize at calibration temperature:"
 msgstr ""
 "Очікування стабілізації температури екструдерів на температурі калібрування:"
 
-#: tmp_error_headers/error_list.hpp:1605
+#: tmp_error_headers/error_list.hpp:1633
 msgid "Waiting for nozzle temperature..."
 msgstr "Очікування температури сопла..."
 
@@ -9271,7 +9481,7 @@ msgstr "Очікування температури сопла..."
 msgid "Waiting for nozzle to cool down"
 msgstr "Очікування охолодження сопла"
 
-#: tmp_error_headers/error_list.hpp:1045
+#: tmp_error_headers/error_list.hpp:1066
 msgid "Waiting for puppies to start timed out"
 msgstr "Вийшов час очікування запуску puppy"
 
@@ -9279,12 +9489,12 @@ msgstr "Вийшов час очікування запуску puppy"
 msgid "Waiting for temperature"
 msgstr "Очікування температури"
 
-#: tmp_error_headers/error_list.hpp:1556
+#: tmp_error_headers/error_list.hpp:1584
 msgid "Waiting for the user. Press \"Resume\" once the printer is ready."
 msgstr ""
 "Очікування дій користувача. Натисніть «Відновити», коли принтер буде готовий."
 
-#: tmp_error_headers/error_list.hpp:1388
+#: tmp_error_headers/error_list.hpp:1416
 msgid "Waiting for user input"
 msgstr "Очікування введення користувача"
 
@@ -9292,21 +9502,21 @@ msgstr "Очікування введення користувача"
 msgid "Warn"
 msgstr "Попередження"
 
-#: src/guiapi/src/window_msgbox.cpp:310 tmp_error_headers/error_list.hpp:1275
-#: tmp_error_headers/error_list.hpp:1296 tmp_error_headers/error_list.hpp:1303
-#: tmp_error_headers/error_list.hpp:1310 tmp_error_headers/error_list.hpp:1317
-#: tmp_error_headers/error_list.hpp:1324 tmp_error_headers/error_list.hpp:1338
-#: tmp_error_headers/error_list.hpp:1394 tmp_error_headers/error_list.hpp:1401
-#: tmp_error_headers/error_list.hpp:1408 tmp_error_headers/error_list.hpp:1415
+#: src/guiapi/src/window_msgbox.cpp:310 tmp_error_headers/error_list.hpp:1303
+#: tmp_error_headers/error_list.hpp:1324 tmp_error_headers/error_list.hpp:1331
+#: tmp_error_headers/error_list.hpp:1338 tmp_error_headers/error_list.hpp:1345
+#: tmp_error_headers/error_list.hpp:1352 tmp_error_headers/error_list.hpp:1366
 #: tmp_error_headers/error_list.hpp:1422 tmp_error_headers/error_list.hpp:1429
 #: tmp_error_headers/error_list.hpp:1436 tmp_error_headers/error_list.hpp:1443
 #: tmp_error_headers/error_list.hpp:1450 tmp_error_headers/error_list.hpp:1457
 #: tmp_error_headers/error_list.hpp:1464 tmp_error_headers/error_list.hpp:1471
 #: tmp_error_headers/error_list.hpp:1478 tmp_error_headers/error_list.hpp:1485
-#: tmp_error_headers/error_list.hpp:1492 tmp_error_headers/error_list.hpp:1506
-#: tmp_error_headers/error_list.hpp:1513 tmp_error_headers/error_list.hpp:1527
-#: tmp_error_headers/error_list.hpp:1541 tmp_error_headers/error_list.hpp:1548
-#: tmp_error_headers/error_list.hpp:1639 tmp_error_headers/error_list.hpp:1653
+#: tmp_error_headers/error_list.hpp:1492 tmp_error_headers/error_list.hpp:1499
+#: tmp_error_headers/error_list.hpp:1506 tmp_error_headers/error_list.hpp:1513
+#: tmp_error_headers/error_list.hpp:1520 tmp_error_headers/error_list.hpp:1534
+#: tmp_error_headers/error_list.hpp:1541 tmp_error_headers/error_list.hpp:1555
+#: tmp_error_headers/error_list.hpp:1569 tmp_error_headers/error_list.hpp:1576
+#: tmp_error_headers/error_list.hpp:1667 tmp_error_headers/error_list.hpp:1681
 msgid "Warning"
 msgstr "Попередження"
 
@@ -9318,7 +9528,7 @@ msgstr "Філамент успішно витиснуто?"
 msgid "Was filament unload successful?"
 msgstr "Вивантаження філаменту пройшло успішно?"
 
-#: tmp_error_headers/error_list.hpp:1122
+#: tmp_error_headers/error_list.hpp:1143
 msgid ""
 "We are actively working on resolving these issues. Please send the crash "
 "dump, saved upon reset, to our support team."
@@ -9367,7 +9577,7 @@ msgstr "Ср"
 msgid "Weight"
 msgstr "Вага"
 
-#: tmp_error_headers/error_list.hpp:1262
+#: tmp_error_headers/error_list.hpp:1290
 msgid ""
 "Welcome to the Cold Pull wizard. Prepare a 30cm piece of PLA filament and "
 "follow the instructions. For more details, visit:"
@@ -9375,7 +9585,7 @@ msgstr ""
 "Ласкаво просимо до майстра холодного витягування. Підготуйте 30 см PLA-"
 "філаменту та дотримуйтесь інструкцій. Докладніше див.:"
 
-#: src/gui/screen_menu_metrics.cpp:53
+#: src/gui/screen_menu_metrics.cpp:54
 msgid "What is this?"
 msgstr "Що це?"
 
@@ -9391,15 +9601,15 @@ msgstr "Білий"
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
-#: src/gui/MItem_network.hpp:44
+#: src/gui/MItem_network.hpp:36
 msgid "Wi-Fi Status"
 msgstr "Статус Wi-Fi"
 
-#: src/gui/MItem_network.hpp:65
+#: src/gui/MItem_network.hpp:57
 msgid "Wi-Fi Wizard"
 msgstr "Майстер Wi-Fi"
 
-#: src/gui/screen_home.cpp:390
+#: src/gui/screen_home.cpp:391
 msgid ""
 "Wi-Fi credentials (SSID and password) discovered on the USB flash drive. "
 "Would you like to connect your printer to Wi-Fi now?"
@@ -9407,7 +9617,7 @@ msgstr ""
 "На USB-накопичувачі виявлено облікові дані Wi-Fi (SSID та пароль). Бажаєте "
 "підключити свій принтер до Wi-Fi зараз?"
 
-#: src/gui/screen_network_setup.cpp:402
+#: src/gui/screen_network_setup.cpp:403
 #, c-format
 msgid ""
 "Wi-Fi credentials loaded via NFC.\n"
@@ -9441,7 +9651,7 @@ msgstr "З чохлом"
 msgid "Wizard"
 msgstr "Майстер"
 
-#: tmp_error_headers/error_list.hpp:1598
+#: tmp_error_headers/error_list.hpp:1626
 msgid ""
 "Would you like to purge the filament?\n"
 "\n"
@@ -9503,7 +9713,7 @@ msgstr "Напрямок осі X"
 msgid "X-axis steps per unit"
 msgstr "Кроків на одиницю осі X"
 
-#: src/gui/MItem_tools.cpp:682
+#: src/gui/MItem_tools.cpp:706
 msgid "XL Buddy 5V Current"
 msgstr "Струм 5V плати Buddy XL"
 
@@ -9623,7 +9833,7 @@ msgstr ""
 msgid "You did not tap the nozzle or you tapped it too soon. Retry?"
 msgstr "Ви не торкнулися сопла або торкнулися занадто рано. Спробувати знову?"
 
-#: src/gui/screen_network_setup.cpp:300
+#: src/gui/screen_network_setup.cpp:301
 msgid ""
 "You're already successfully connected through the ethernet cable.\n"
 "Switch to Wi-Fi and continue?"
@@ -9706,11 +9916,11 @@ msgstr ""
 "Занадто низька частота осі.\n"
 "Будь ласка, затягніть пасок."
 
-#: src/gui/MItem_tools.cpp:706
+#: src/gui/MItem_tools.cpp:730
 msgid "closed"
 msgstr "закрито"
 
-#: src/gui/MItem_tools.cpp:704
+#: src/gui/MItem_tools.cpp:728
 msgid "detached"
 msgstr "від'єднано"
 
@@ -9718,7 +9928,7 @@ msgstr "від'єднано"
 msgid "loosen"
 msgstr "послабити"
 
-#: src/gui/MItem_tools.cpp:705
+#: src/gui/MItem_tools.cpp:729
 msgid "open"
 msgstr "відкрито"
 

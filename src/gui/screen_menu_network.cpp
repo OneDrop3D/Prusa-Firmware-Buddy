@@ -1,12 +1,11 @@
-/**
- * @file screen_menu_network.cpp
- */
-#include "screen_menu_network.hpp"
-#include "printers.h"
-#include "wui_api.h"
-#include "netdev.h"
-#include <http_lifetime.h>
+/// @file
+#include <gui/screen_menu_network.hpp>
+
+#include <gui/img_resources.hpp>
+#include <lang/i18n.h>
 
 ScreenMenuNetwork::ScreenMenuNetwork()
-    : ScreenMenuNetwork__(_(label)) {
-}
+    : ScreenMenuNetworkBase {
+        _("NETWORK"),
+        &img::settings_16x16,
+    } {}

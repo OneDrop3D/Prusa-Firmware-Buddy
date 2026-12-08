@@ -721,6 +721,17 @@ set_feature_for_printers(
   "COREONEL"
   "COREONEL_INDX"
   )
+# Lights dim down when nobody interacts with the printer
+set_feature_for_printers(
+  HAS_LIGHT_DIMMING
+  "MK4"
+  "MK3.5"
+  "XL"
+  "COREONE"
+  "COREONE_INDX"
+  "COREONEL"
+  "COREONEL_INDX"
+  )
 # disable serial printing for MINI to save flash
 set_feature_for_printers(
   HAS_SERIAL_PRINT
@@ -773,6 +784,11 @@ set_feature_for_printers_master_board(
   "COREONEL_INDX"
   )
 set_feature_for_printers(HAS_WASTEBIN "iX" "COREONE_INDX" "COREONEL_INDX")
+# Persistent count of what was deposited into the wastebin since it was last emptied
+set_feature_for_printers(HAS_WASTEBIN_COUNTER "iX" "COREONE_INDX" "COREONEL_INDX")
+if(HAS_WASTEBIN_COUNTER AND NOT HAS_WASTEBIN)
+  message(FATAL_ERROR "HAS_WASTEBIN_COUNTER requires HAS_WASTEBIN")
+endif()
 set_feature_for_printers_master_board(HAS_PRINT_FAN_TYPE "XL")
 # CPU cooling fan on the XLBuddy sandwich board. Compiled in for all XL-family builds; actually
 # started at runtime only on the XLS variant.
@@ -828,7 +844,7 @@ endif()
 
 set_feature_for_printers(HAS_HEATBED_SCREWS_DURING_TRANSPORT "COREONEL" "COREONEL_INDX")
 
-set_feature_for_printers(HAS_HTCONTROLLER "XL")
+set_feature_for_printers_master_board(HAS_HTCONTROLLER "XL")
 
 # Use websocket to talk to Connect instead of many http requests.
 #
@@ -854,17 +870,20 @@ set_feature_for_printers(HAS_INDX "COREONE_INDX" "COREONEL_INDX")
 set_feature_for_printers(HAS_INDX_HEAD "COREONE_INDX" "COREONEL_INDX")
 set_feature_for_printers(HAS_MOTOR_CURRENT_PROFILES "COREONE_INDX" "COREONEL_INDX")
 
-# Wastebin fill-tracking (persistent pellet counter + pre-print / mid-print overfill warnings). Only
-# INDX printers that actually have a wastebin (CoreOne / CoreOneL INDX).
-if(HAS_WASTEBIN AND HAS_INDX)
+# Wastebin fill-tracking on top of the wastebin counter (capacity, pre-print / mid-print overfill
+# warnings, emptying procedure). INDX only.
+if(HAS_WASTEBIN_COUNTER AND HAS_INDX)
   define_boolean_option(HAS_WASTEBIN_FILL_TRACKING yes)
 else()
   define_boolean_option(HAS_WASTEBIN_FILL_TRACKING no)
 endif()
 
-# Gantry squareness check measured by bumping the empty head into the outermost INDX docks. Not on
-# COREONEL_INDX yet - untested there.
-set_feature_for_printers(HAS_GANTRY_SQUARENESS_CHECK "COREONE_INDX")
+# Gantry squareness check (M1988), part of the selftest before the manual belt tuning
+set_feature_for_printers(HAS_GANTRY_SQUARENESS_CHECK "COREONE_INDX" "COREONEL_INDX")
+
+# The gantry squareness check pushes the gantry back against a fixture the user puts behind one of
+# its ends, then the other. Without it, the empty head bumps into the outermost INDX docks.
+set_feature_for_printers(HAS_GANTRY_SQUARENESS_FIXTURE "COREONEL_INDX")
 
 if(HAS_TOOLCHANGER OR HAS_MMU2)
   define_boolean_option(HAS_TOOL_MAPPING yes)
@@ -1068,6 +1087,7 @@ define_boolean_option(HAS_PUPPIES ${HAS_PUPPIES})
 if(HAS_DWARF
    OR HAS_INDX_HEAD
    OR HAS_PUPPY_MODULARBED
+   OR HAS_HTCONTROLLER
    )
   set(HAS_PUPPY_BOOTSTRAP YES)
 else()

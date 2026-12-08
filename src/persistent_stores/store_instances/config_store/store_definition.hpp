@@ -47,6 +47,8 @@
 #include <option/has_emergency_stop.h>
 #include <option/has_expansion_joints_gen_2.h>
 #include <option/has_side_leds.h>
+#include <option/has_light_dimming.h>
+#include <option/has_leds.h>
 #include <option/xl_enclosure_support.h>
 #include <option/has_cpu_fan.h>
 #include <option/has_xl_can.h>
@@ -80,6 +82,7 @@
 #include <option/has_anfc.h>
 #include <option/has_gantry_squareness_check.h>
 #include <option/has_indx.h>
+#include <option/has_wastebin_counter.h>
 #include <option/has_wastebin_fill_tracking.h>
 #include <option/has_side_fsensor.h>
 #include <option/has_side_fsensor_invertible.h>
@@ -126,8 +129,8 @@
     #include <e2ee/identity_check_levels.hpp>
 #endif
 
-#if HAS_SIDE_LEDS()
-    #include "leds/dimming_enabled.hpp"
+#if HAS_LIGHT_DIMMING()
+    #include <feature/light_dimming/dimming_mode.hpp>
 #endif
 
 #include <option/has_side_fsensor_remap.h>
@@ -757,9 +760,20 @@ struct CurrentStore
 #if HAS_SIDE_LEDS()
     /// 0-255; 0 = disabled.
     StoreItem<uint8_t, 255, ItemFlag::user_interface, journal::hash("XBuddy Extension Chamber LEDs PWM")> side_leds_max_brightness;
-    StoreItem<uint8_t, PWM255::from_percent(40).value, ItemFlag::user_interface, journal::hash("XBuddy Extension Chamber LEDs dimmed PWM")> side_leds_dimmed_brightness;
-    /// Whether the side leds should dim down a bit when user is not interacting with the printer or stay on full power the whole time
-    StoreItem<leds::DimmingEnabled, leds::DimmingEnabled::not_printing, ItemFlag::user_interface, journal::hash("Enable Side LEDs dimming")> side_leds_dimming_enabled;
+#endif
+
+#if HAS_LEDS()
+    /// Brightness of the display backlight as the eye sees it, in percent
+    StoreItem<uint8_t, 100, ItemFlag::user_interface, journal::hash("LCD Brightness")> lcd_brightness;
+#endif
+
+#if HAS_LIGHT_DIMMING()
+    /// Whether the lights dim down a bit when the user is not interacting with the printer or stay on full power the whole time
+    StoreItem<buddy::DimmingMode, buddy::DimmingMode::not_printing, ItemFlag::user_interface, journal::hash("Enable Side LEDs dimming")> lights_dimming_mode;
+    /// Brightness of the lights while dimmed, 0-255; 0 = off
+    StoreItem<uint8_t, PWM255::from_percent(40).value, ItemFlag::user_interface, journal::hash("XBuddy Extension Chamber LEDs dimmed PWM")> lights_dimmed_brightness;
+    /// Whether the display dims down together with the lights
+    StoreItem<bool, true, ItemFlag::user_interface, journal::hash("LCD Dimming Enabled")> lcd_dimming_enabled;
 #endif
 
     StoreItem<bool, true, ItemFlag::user_interface, journal::hash("Enable Serial Printing Screen")> serial_print_screen_enabled;
@@ -813,10 +827,12 @@ struct CurrentStore
     // A "leaky bucket" for MMU failures.
     StoreItem<uint16_t, 0, ItemFlag::stats, journal::hash("MMU fail bucket")> mmu_fail_bucket;
 
+#if HAS_WASTEBIN_COUNTER()
+    /// Amount of droppings in the wastebin since it was last emptied (see Odometer_s).
+    /// Printer state, not a stat: it resets on user input (emptying).
+    StoreItem<float, 0.f, ItemFlag::printer_state, journal::hash("Wastebin droppings")> wastebin_droppings;
+#endif
 #if HAS_WASTEBIN_FILL_TRACKING()
-    /// Number of pellets ejected into the INDX nozzle-cleaner wastebin since it was last emptied.
-    /// Printer state, not a stat: it resets on user input (emptying) and drives the overfill checks.
-    StoreItem<uint32_t, 0, ItemFlag::printer_state, journal::hash("Nozzle cleaner pellets")> nozzle_cleaner_pellets;
     /// Whether reaching the wastebin capacity mid-print auto-pauses the print (true) or just warns (false).
     StoreItem<bool, true, ItemFlag::features, journal::hash("Nozzle cleaner autopause on full")> nozzle_cleaner_autopause_on_full;
     /// Installed nozzle-cleaner type: false = standard capacity, true = extended (high-capacity).
@@ -1281,7 +1297,7 @@ struct DeprecatedStore
 #endif
 
 #if HAS_SIDE_LEDS()
-    StoreItem<leds::DimmingEnabled, leds::DimmingEnabled::not_printing, journal::hash("Side LEDs dimming with camera")> side_leds_dimming_enabled_with_camera;
+    StoreItem<buddy::DimmingMode, buddy::DimmingMode::not_printing, journal::hash("Side LEDs dimming with camera")> side_leds_dimming_enabled_with_camera;
     #if HAS_XBUDDY_EXTENSION()
     StoreItem<uint8_t, 255, journal::hash("Chamber LEDs PWM with Camera")> side_leds_max_brightness_with_camera;
     #endif
@@ -1341,6 +1357,11 @@ struct DeprecatedStore
     // OneDrop3D (F30) : vitesse de la dernière descente, retirée le 25/11 (plus de descente lente ni de désrétraction
     // pendant la descente)
     StoreItem<uint8_t, 2, journal::hash("OD3D Clean Resume Approach")> od3d_clean_resume_approach;
+
+#if HAS_WASTEBIN_COUNTER()
+    // Replaced by a float, droppings are weighted
+    StoreItem<uint32_t, 0, journal::hash("Nozzle cleaner pellets")> wastebin_droppings_v1;
+#endif
 
     /*
         StoreItemArray<float, defaults::nozzle_diameter, ItemFlag::hw_config, journal::hash("Nozzle Diameter Array"), 16, HOTENDS> nozzle_diameters;

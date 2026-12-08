@@ -441,11 +441,45 @@ Errors:
 
   - code: "XX146"
     printers: [COREONE_INDX, COREONEL_INDX, XL]
-    title: "Tool Not Picked"
-    text: "The tool is not picked up. Make sure it is seated in its dock, then retry."
+    title: "Tool Not Picked Up"
+    text: "The tool was not picked up. Make sure it is seated in the dock and retry."
     id: "TOOL_NOT_PICKED_RETRY"
     gui_layout: "warning_dialog"
-    approved: false
+    approved: true
+
+  - code: "XX147"
+    printers: [iX, XL, COREONE, COREONEL, COREONE_INDX, COREONEL_INDX]
+    title: "Filament Sensor Not Ready"
+    text: "The extruder filament sensor is disabled or not calibrated, so filament cannot be loaded. Enable or calibrate it in the filament sensor settings."
+    id: "EXTRUDER_FSENSOR_NOT_READY"
+    gui_layout: "warning_dialog"
+    approved: true
+
+  - code: "XX148"
+    printers: [XL]
+    title: "Printer Type Mismatch"
+    text: "XL-CAN bridge detected, but the printer type is manually set to Original Prusa XL. Check the Printer Type in the Hardware settings."
+    id: "MANUAL_PRINTER_TYPE_XL_MISMATCH"
+    type: WARNING
+    gui_layout: "warning_dialog"
+    approved: true
+
+  - code: "XX149"
+    printers: [XL]
+    title: "Printer Type Mismatch"
+    text: "No XL-CAN bridge found, but the printer type is manually set to Prusa XL+. Check the XL-CAN connection or the Printer Type in the Hardware settings."
+    id: "MANUAL_PRINTER_TYPE_XLS_MISMATCH"
+    type: WARNING
+    gui_layout: "warning_dialog"
+    approved: true
+
+  - code: "XX150"
+    printers: [COREONE_INDX, COREONEL_INDX]
+    title: "Tool Change Failed"
+    text: "The tool could not be changed. Make sure all tools are in their docks, then try again."
+    id: "TOOL_CHANGE_FAILED"
+    gui_layout: "warning_dialog"
+    approved: true
 
   - code: "XX147"
     printers: [iX, XL, COREONE, COREONEL, COREONE_INDX, COREONEL_INDX]
@@ -1039,7 +1073,7 @@ Errors:
 
   - code: "XX323"
     title: "ACCELEROMETER COMMUNICATION FAILED"
-    text: "Check that the accelerometer cable is plugged in and not damaged."
+    text: "The accelerometer is not responding. Check the wiring and retry."
     id: "ACCELEROMETER_COMMUNICATION_FAILED"
     gui_layout: "warning_dialog"
     approved: true
@@ -1177,6 +1211,22 @@ Errors:
     id: "OPENPRINTTAG_USAGE_WRITE_FAILED"
     gui_layout: "warning_dialog"
     approved: true
+
+  - code: "XX407"
+    printers: [iX]
+    title: "OPENPRINTTAG READ FAILED"
+    text: "Failed to read filament data from the OpenPrintTag. The tag or its data may be damaged. Select the filament type manually."
+    id: "OPENPRINTTAG_READ_FAILED"
+    gui_layout: "warning_dialog"
+    approved: false
+
+  - code: "XX408"
+    printers: [iX]
+    title: "OPENPRINTTAG FILAMENT INCOMPATIBLE"
+    text: "The filament from the OpenPrintTag can't be loaded automatically on this printer. Select the filament type manually or remove the filament."
+    id: "OPENPRINTTAG_FILAMENT_INCOMPATIBLE"
+    gui_layout: "warning_dialog"
+    approved: false
 
   - code: "XX501"
     printers: [iX, XL]
@@ -1458,6 +1508,15 @@ Errors:
     text: "We are actively working on resolving these issues. Please send the crash dump, saved upon reset, to our support team."
     id: "INTERNAL_ERROR"
     gui_layout: "red_screen"
+    approved: true
+
+  - code: "XX539"
+    printers: [XL]
+    title: "Chamber Heater Not Responding"
+    text: "The chamber heater controller is not responding. Chamber heating will remain off until communication is restored. Check the controller's cable connections and power supply."
+    id: "HTCONTROLLER_NOT_RESPONDING"
+    type: WARNING
+    gui_layout: "warning_dialog"
     approved: true
 
   - code: "XX601"
@@ -2087,6 +2146,24 @@ Errors:
     title: "Incompatible filament"
     text: "The filament is not compatible with the current printer hardware setup."
     id: "FILAMENT_INCOMPATIBLE"
+    type: "CONNECT"
+    gui_layout: "warning_dialog"
+    approved: true
+
+  - code: "XX855"
+    printers: [XL]
+    title: "Chamber Heater Fault"
+    text: "Chamber heating stopped because the heater controller detected a problem: abnormal temperature or current, no heating, a stopped fan, a failed safety check or a lost connection. The print continues without chamber heating."
+    id: "HTCONTROLLER_HEATER_FAULT"
+    type: "CONNECT"
+    gui_layout: "warning_dialog"
+    approved: true
+
+  - code: "XX856"
+    printers: [XL]
+    title: "Chamber Heater Sensor Error"
+    text: "The chamber heater controller detected an unreliable sensor reading. A temperature sensor may be disconnected or shorted, or the measurement electronics may be faulty. Chamber heating stays off until the issue is resolved."
+    id: "HTCONTROLLER_SENSOR_FAULT"
     type: "CONNECT"
     gui_layout: "warning_dialog"
     approved: true

@@ -38,6 +38,7 @@
 #include <usb_host.h>
 #include <usb_host.h>
 #include <lfn.h>
+#include <buddy/filesystem.hpp>
 #include <media_prefetch/media_prefetch.hpp>
 #include <gcode/gcode_reader_restore_info.hpp>
 #include <dirent.h>
@@ -769,7 +770,10 @@ static void process_request_flags();
 static void retract();
 static void lift_head();
 static void retract_and_lift();
-static void park_head(bool is_pause);
+/// Parks the head off the print.
+/// @param temporary the head still has work to do (pause; on INDX also the final nozzle cleaning and
+///        docking), so on iX and INDX it goes to the park position instead of print_end
+static void park_head(bool temporary);
 
 static void settings_load();
 
@@ -1161,6 +1165,12 @@ static bool pre_finalize_print([[maybe_unused]] bool finished) {
 
 #if HAS_CHAMBER_VENTS()
     buddy::chamber().close_vents_after_print();
+#endif
+
+#if HAS_INDX()
+    // Docking (also the one after the vent lever sequence) leaves the head in front of the docks,
+    // where it blocks the Connect camera's view of the print
+    park_head(false);
 #endif
 
     disable_e_steppers();
@@ -2055,6 +2065,13 @@ void media_print_loop() {
 /// The SFN of the file could have been changed by the user during the pause (for example by re-uploading a damaged file).
 /// BFW-5775
 void update_sfn() {
+    // On a single-name filesystem (e.g. littlefs) the short name is the name and
+    // never changes, so there's nothing to refresh - and the scan below would be
+    // a wasted MT29F read with an incorrect case-insensitive match.
+    if (!filesystem_path_has_short_names(marlin_vars().media_SFN_path.get_ptr())) {
+        return;
+    }
+
     // Put into one struct so that we can squeeze it through a std::inplace_function capture
     struct {
         MutablePath filepath_sfn;
@@ -2915,7 +2932,8 @@ static void _server_print_loop(void) {
                 // On INDX, home precisely so that finalize_print's tool_change(NoTool) docking can skip its own homing.
                 GcodeSuite::G28_no_parser(true, true, false, { .z_raise = 0, .can_calibrate = false, .precise = HAS_INDX() });
 #endif
-                park_head(false);
+                // On INDX the nozzle cleaning and docking still follow, the final park is in pre_finalize_print()
+                park_head(HAS_INDX());
             }
         }
 
@@ -2975,7 +2993,8 @@ static void _server_print_loop(void) {
 #ifdef PARK_HEAD_ON_PRINT_FINISH
             if (!server.print_is_serial) {
                 retract_and_lift();
-                park_head(false);
+                // On INDX the nozzle cleaning and docking still follow, the final park is in pre_finalize_print()
+                park_head(HAS_INDX());
             }
 #endif // PARK_HEAD_ON_PRINT_FINISH
         }
@@ -3507,8 +3526,7 @@ static void lift_head() {
         planner.synchronize();
 
     } else {
-        // have to use HOMING_FEEDRATE, otherwise the stallguards might not trigger
-        do_homing_move(Z_AXIS, distance, HOMING_FEEDRATE_INVERTED_Z);
+        do_unhomed_z_move(distance);
     }
 }
 
@@ -3517,7 +3535,7 @@ static void retract_and_lift() {
     lift_head();
 }
 
-static void park_head([[maybe_unused]] bool is_pause) {
+static void park_head([[maybe_unused]] bool temporary) {
     if (!all_axes_homed()) {
         return;
     }
@@ -3532,8 +3550,8 @@ static void park_head([[maybe_unused]] bool is_pause) {
     }
 #endif
 
-#if PRINTER_IS_PRUSA_iX()
-    if (is_pause) {
+#if PRINTER_IS_PRUSA_iX() || HAS_INDX()
+    if (temporary) {
         mapi::park(mapi::get_parking_position(mapi::ParkPosition::park).without_z_move());
     } else
 #endif
@@ -3721,7 +3739,7 @@ static void _server_update_vars() {
     marlin_vars().temp_bed = thermalManager.degBed();
     marlin_vars().target_bed = thermalManager.degTargetBed();
 #if HAS_MODULAR_BED()
-    marlin_vars().enabled_bedlet_mask = thermalManager.getEnabledBedletMask();
+    marlin_vars().heated_bedlet_mask = thermalManager.getHeatedBedletMask();
 #endif
 
     marlin_vars().z_offset = probe_offset.z;

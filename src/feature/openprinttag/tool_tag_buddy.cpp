@@ -2,13 +2,14 @@
 
 #include <config_store/store_instance.hpp>
 #include <feature/openprinttag/request_manager.hpp>
+#include <puppies/cyphal_node_table_host.hpp>
 
 #include <option/has_anfc_for_multiple_tools.h>
 #include <option/has_mmu2.h>
 
 namespace buddy::openprinttag {
 
-bool has_tool_openprinttag_reader([[maybe_unused]] VirtualToolIndex tool) {
+bool is_openprinttag_enabled([[maybe_unused]] VirtualToolIndex tool) {
 
 #if HAS_MMU2() && !HAS_ANFC_FOR_MULTIPLE_TOOLS()
     return !config_store().mmu2_enabled.get();
@@ -17,8 +18,12 @@ bool has_tool_openprinttag_reader([[maybe_unused]] VirtualToolIndex tool) {
 #endif
 }
 
+bool is_openprinttag_reader_ready() {
+    return puppies::cyphal_node_table().get_node_state(xbuddy_extension::NodeName::cz_prusa3d_honeybee_nfc) == xbuddy_extension::NodeState::ready;
+}
+
 std::optional<ToolTag> ToolTag::for_tool_ephemeral(VirtualToolIndex tool) {
-    if (!has_tool_openprinttag_reader(tool)) {
+    if (!is_openprinttag_enabled(tool)) {
         return std::nullopt;
     }
 
@@ -35,7 +40,7 @@ std::optional<ToolTag> ToolTag::for_tool_assigned(VirtualToolIndex tool) {
     // Note: Using FilamentTypeParameters::openprinttag_uid_hash would be more correct,
     // but that would require computing the whole parameters. This is functionally equivalent and way more sleek
 
-    if (!has_tool_openprinttag_reader(tool)) {
+    if (!is_openprinttag_enabled(tool)) {
         return std::nullopt;
     }
 

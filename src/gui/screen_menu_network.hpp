@@ -1,22 +1,17 @@
-/**
- * @file screen_menu_network.hpp
- */
-
+/// @file
 #pragma once
 
-#include "screen_menu.hpp"
-#include "WindowMenuItems.hpp"
-#include "MItem_menus.hpp"
-#include "MItem_tools.hpp"
-#include "MItem_network.hpp"
+#include <gui/basic_screen_menu.hpp>
+#include <gui/MItem_menus.hpp>
+#include <gui/MItem_network.hpp>
 #include <option/buddy_enable_connect.h>
 #include <option/has_esp.h>
 #include <option/has_mmu2.h>
 #include <option/has_nozzle_thermal_compensation.h>
 #include <option/has_od3d_ui.h>
+#include <printers.h>
 
-using ScreenMenuNetwork__ = ScreenMenu<EFooter::Off,
-    MI_RETURN,
+using ScreenMenuNetworkBase = BasicScreenMenu<
 #if HAS_ESP()
     MI_NET_INTERFACE_t,
 #endif
@@ -36,9 +31,7 @@ using ScreenMenuNetwork__ = ScreenMenu<EFooter::Off,
 #endif
     MI_ALWAYS_HIDDEN>;
 
-class ScreenMenuNetwork : public ScreenMenuNetwork__ {
+class ScreenMenuNetwork final : public ScreenMenuNetworkBase {
 public:
-    constexpr static const char *label = N_("NETWORK");
-
     ScreenMenuNetwork();
 };

@@ -114,6 +114,7 @@ if(HAS_TOOL_MAPPING)
   add_subdirectory(tool_mapping)
 endif()
 
+add_subdirectory(activity_tracker)
 add_subdirectory(compatibility_checks)
 add_subdirectory(factory_reset)
 add_subdirectory(motor_current_profile)
@@ -122,6 +123,10 @@ add_subdirectory(cork)
 add_subdirectory(safety_timer)
 add_subdirectory(stepper_timeout)
 add_subdirectory(gcode_exception)
+
+if(HAS_LIGHT_DIMMING)
+  add_subdirectory(light_dimming)
+endif()
 
 if(RTT_METRICS_ENABLED)
   add_subdirectory(rtt_metrics_task)

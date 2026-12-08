@@ -119,25 +119,21 @@ ParkingPosition get_parking_position(ParkPosition position, [[maybe_unused]] std
         return base_pos;
 #endif
     }
-    case ParkPosition::print_end: {
-        static constexpr xyz_pos_t print_end_point { { XYZ_NOZZLE_PARK_POINT_ON_PRINT_END } };
-        static constexpr ParkingPosition base_pos { print_end_point.x, print_end_point.y, print_end_point.z };
-#if HAS_INDX()
-        // The print end park position is over the wastebin, which needs the calibrated nozzle cleaner offsets applied
-        static_assert(is_in_wastebin_area(print_end_point.x, print_end_point.y));
-        return apply_nozzle_cleaner_offset(base_pos);
-#else
-        return base_pos;
-#endif
-    }
-
+    case ParkPosition::print_end:
 #if HAS_WASTEBIN_FILL_TRACKING()
     case ParkPosition::empty_wastebin:
-        // Park at the INDX home corner (X to the min endstop, Y all the way back), clear of the
-        // cleaner which sits at high X, with the bed lowered for hand access (or 20 above tall
-        // prints) to empty the cleaner.
-        return ParkingPosition { 0.0f, static_cast<float>(Y_MAX_POS), ParkingPosition::AtLeast { .above_print = 20, .absolute = Z_HAND_ACCESS_POS } };
 #endif
+    {
+#if HAS_INDX()
+        // 10 in from the back left corner: out of the camera view and clear of the cleaner at high X so the bin
+        // can be pulled out, with the bed lowered for hand access (or 20 above tall prints)
+        constexpr float corner_margin = 10.0f;
+        return ParkingPosition { corner_margin, static_cast<float>(Y_MAX_POS) - corner_margin, ParkingPosition::AtLeast { .above_print = 20, .absolute = Z_HAND_ACCESS_POS } };
+#else
+        static constexpr xyz_pos_t print_end_point { { XYZ_NOZZLE_PARK_POINT_ON_PRINT_END } };
+        return ParkingPosition { print_end_point.x, print_end_point.y, print_end_point.z };
+#endif
+    }
 
 #if HAS_NOZZLE_CLEANER() || HAS_NOZZLE_CLEANER_LITE()
     case ParkPosition::nozzle_cleaner_approach:
@@ -520,7 +516,7 @@ bool park(const ParkingPosition &parking_position, const ParkArgs &args) {
             return false;
 
         } else {
-            do_homing_move(Z_AXIS, park_destination.z - current_position.z, HOMING_FEEDRATE_INVERTED_Z);
+            do_unhomed_z_move(park_destination.z - current_position.z);
         }
         return true;
     };
@@ -585,7 +581,7 @@ void home_if_needed_and_park(const ParkingPosition &parking_position, const Park
         {
             .only_if_needed = true,
             .z_raise = 3,
-            .precise = false, // We don't need precise position for parking
+            .precise = parking_homing_is_precise,
         });
 
     park(parking_position, args);

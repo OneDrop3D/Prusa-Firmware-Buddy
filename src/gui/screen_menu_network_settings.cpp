@@ -1,19 +1,19 @@
-#include "screen_menu_network_settings.hpp"
-#include "wui_api.h"
-#include <raii/auto_restore.hpp>
-#include "ScreenHandler.hpp"
-#include "netdev.h"
-#include <http_lifetime.h>
-#include "marlin_client.hpp"
+/// @file
+#include <gui/screen_menu_network_settings.hpp>
 
-// ------------------- ETHERNET -----------------------
+#include <gui/img_resources.hpp>
+#include <lang/i18n.h>
+
 ScreenMenuEthernetSettings::ScreenMenuEthernetSettings()
-    : ScreenMenuEthernetSettings_(_(label)) {
-}
+    : ScreenMenuEthernetSettingsBase {
+        _("ETHERNET"),
+        &img::lan_16x16,
+    } {}
 
 #if HAS_ESP()
-// ------------------------ WIFI -----------------------------------
 ScreenMenuWifiSettings::ScreenMenuWifiSettings()
-    : ScreenMenuWifiSettings_(_(label)) {
-}
+    : ScreenMenuWifiSettingsBase {
+        _("WI-FI"),
+        &img::wifi_16x16,
+    } {}
 #endif

@@ -1,21 +1,31 @@
-/**
- * @file screen_menu_connect.cpp
- */
+/// @file
+#include <gui/screen_menu_connect.hpp>
 
-#include "screen_menu_connect.hpp"
-#include <connect/hostname.hpp>
-#include "dialogs/DialogConnectReg.hpp"
-#include "printers.h"
-#include <window_msgbox.hpp>
-#include <connect/connect.hpp>
-#include <connect/marlin_printer.hpp>
+#include <array>
 #include <config_store/store_instance.hpp>
+#include <connect/connect.hpp>
+#include <connect/hostname.hpp>
+#include <connect/marlin_printer.hpp>
+#include <connect/status.hpp>
+#include <gui/dialogs/DialogConnectReg.hpp>
+#include <gui/img_resources.hpp>
+#include <lang/i18n.h>
+#include <string.h>
+#include <utils/enum_array.hpp>
+#include <window_msgbox.hpp>
+#include <window_types.hpp>
 
 using connect_client::ConnectionStatus;
 using connect_client::OnlineError;
 
 MI_CONNECT_ENABLED::MI_CONNECT_ENABLED()
-    : WI_ICON_SWITCH_OFF_ON_t(config_store().connect_enabled.get(), _(label), nullptr, is_enabled_t::yes, is_hidden_t::no) {}
+    : WI_ICON_SWITCH_OFF_ON_t {
+        config_store().connect_enabled.get(),
+        _("Enabled"),
+        nullptr,
+        is_enabled_t::yes,
+        is_hidden_t::no,
+    } {}
 
 void MI_CONNECT_ENABLED::OnChange([[maybe_unused]] size_t old_index) {
     config_store().connect_enabled.set(static_cast<bool>(value()));
@@ -36,8 +46,12 @@ void MI_CONNECT_ENABLED::Loop() {
 }
 
 MI_CONNECT_STATUS::MI_CONNECT_STATUS()
-    : WI_INFO_t(_(label), nullptr, is_enabled_t::yes, is_hidden_t::no) {
-}
+    : WI_INFO_t {
+        _("Status"),
+        nullptr,
+        is_enabled_t::yes,
+        is_hidden_t::no,
+    } {}
 
 void MI_CONNECT_STATUS::Loop() {
     using S = connect_client::ConnectionStatus;
@@ -58,8 +72,12 @@ void MI_CONNECT_STATUS::Loop() {
 }
 
 MI_CONNECT_ERROR::MI_CONNECT_ERROR()
-    : WI_INFO_t(_(label), nullptr, is_enabled_t::yes, is_hidden_t::no) {
-}
+    : WI_INFO_t {
+        _("Error"),
+        nullptr,
+        is_enabled_t::yes,
+        is_hidden_t::no,
+    } {}
 
 void MI_CONNECT_ERROR::Loop() {
     using S = connect_client::OnlineError;
@@ -79,8 +97,9 @@ void MI_CONNECT_ERROR::Loop() {
 }
 
 MI_CONNECT_HOST::MI_CONNECT_HOST()
-    : WiInfo(_(label)) {
-}
+    : WiInfo {
+        _("Hostname"),
+    } {}
 
 void MI_CONNECT_HOST::Loop() {
     std::array<char, GetInfoLen()> hostname;
@@ -90,7 +109,13 @@ void MI_CONNECT_HOST::Loop() {
 }
 
 MI_CONNECT_LOAD_SETTINGS::MI_CONNECT_LOAD_SETTINGS()
-    : IWindowMenuItem(_(label), nullptr, is_enabled_t::yes, is_hidden_t::no, expands_t::no) {}
+    : IWindowMenuItem {
+        _("Load Settings"),
+        nullptr,
+        is_enabled_t::yes,
+        is_hidden_t::no,
+        expands_t::no,
+    } {}
 
 void MI_CONNECT_LOAD_SETTINGS::click([[maybe_unused]] IWindowMenu &window_menu) {
     if (connect_client::MarlinPrinter::load_cfg_from_ini()) {
@@ -105,8 +130,13 @@ void MI_CONNECT_LOAD_SETTINGS::click([[maybe_unused]] IWindowMenu &window_menu) 
 }
 
 MI_CONNECT_REGISTER::MI_CONNECT_REGISTER()
-    : IWindowMenuItem(_(label), nullptr, is_enabled_t::yes, is_hidden_t::no, expands_t::no) {
-}
+    : IWindowMenuItem {
+        _("Add Printer to Connect"),
+        nullptr,
+        is_enabled_t::yes,
+        is_hidden_t::no,
+        expands_t::yes,
+    } {}
 
 void MI_CONNECT_REGISTER::click([[maybe_unused]] IWindowMenu &window_menu) {
     const bool already_registered = strlen(config_store().connect_token.get().data()) > 0;
@@ -116,5 +146,8 @@ void MI_CONNECT_REGISTER::click([[maybe_unused]] IWindowMenu &window_menu) {
 }
 
 ScreenMenuConnect::ScreenMenuConnect()
-    : ScreenMenuConnect__(_(label)) {
+    : ScreenMenuConnectBase {
+        _("PRUSA CONNECT"),
+        &img::connect_16x16,
+    } {
 }

@@ -1,15 +1,18 @@
-/**
- * @file screen_prusa_link.hpp
- */
-
+/// @file
 #pragma once
 
-#include "screen_menu.hpp"
-#include "WindowMenuItems.hpp"
 #include <config_store/constants.hpp>
-#include <guiconfig/guiconfig.h>
-#include <MItem_network.hpp>
+#include <gui/basic_screen_menu.hpp>
+#include <gui/MItem_network.hpp>
 #include <gui/qr.hpp>
+#include <guiconfig/guiconfig.h>
+#include <i_window_menu_item.hpp>
+#include <lang/i18n.h>
+#include <screen.hpp>
+#include <window_icon.hpp>
+#include <window_text.hpp>
+#include <WindowMenuInfo.hpp>
+#include <WindowMenuItems.hpp>
 
 // ----------------------------------------------------------------
 // GUI Prusa Link Password regenerate
@@ -67,7 +70,9 @@ public:
     void click(IWindowMenu &) final;
 };
 
-using ScreenMenuPrusaLink_ = ScreenMenu<EFooter::Off, MI_RETURN, MI_PL_ENABLED, MI_PL_USER,
+using ScreenMenuPrusaLinkBase = BasicScreenMenu<
+    MI_PL_ENABLED,
+    MI_PL_USER,
 #if HAS_MINI_DISPLAY()
     MI_PL_PASSWORD_LABEL,
 #endif
@@ -77,7 +82,7 @@ using ScreenMenuPrusaLink_ = ScreenMenu<EFooter::Off, MI_RETURN, MI_PL_ENABLED, 
     MI_PL_REGENERATE_PASSWORD,
     MI_PL_QRCODE>;
 
-class ScreenMenuPrusaLink : public ScreenMenuPrusaLink_ {
+class ScreenMenuPrusaLink final : public ScreenMenuPrusaLinkBase {
 public:
     ScreenMenuPrusaLink();
 

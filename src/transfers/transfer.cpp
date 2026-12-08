@@ -1,4 +1,6 @@
 #include "transfer.hpp"
+#include "files.hpp"
+#include <buddy/storage.hpp>
 #include "changed_path.hpp"
 #include "download.hpp"
 
@@ -30,63 +32,6 @@ LOG_COMPONENT_REF(transfers);
 
 using namespace transfers;
 using std::is_same_v;
-using std::optional;
-
-Transfer::PlainGcodeDownloadOrder::PlainGcodeDownloadOrder(const PartialFile &file) {
-    if (file.has_valid_tail(TailSize)) {
-        state = State::DownloadingBody;
-    } else {
-        state = State::DownloadingTail;
-    }
-}
-
-Transfer::Action Transfer::PlainGcodeDownloadOrder::step(const PartialFile &file) {
-    switch (state) {
-    case State::DownloadingTail:
-        if (file.has_valid_tail(TailSize)) {
-            state = State::DownloadingBody;
-            return Action::RangeJump;
-        }
-        return Action::Continue;
-    case State::DownloadingBody:
-        if (file.final_size() == file.get_state().get_valid_size()) {
-            return Action::Finished;
-        } else {
-            return Action::Continue;
-        }
-    default:
-        fatal_error("unhandled state", "download");
-    }
-}
-
-size_t Transfer::PlainGcodeDownloadOrder::get_next_offset(const PartialFile &file) const {
-    switch (state) {
-    case State::DownloadingBody: {
-        auto head = file.get_valid_head();
-        return head.has_value() ? head->end : 0;
-    }
-    case State::DownloadingTail: {
-        auto tail = file.get_valid_tail();
-        log_info(transfers, "returning offset for tail: %i, %u, %u", tail.has_value(), tail ? tail->start : 0, tail ? tail->end : 0);
-        return tail.has_value() ? tail->end : file.final_size() - TailSize;
-    }
-    default:
-        fatal_error("unhandled state", "download");
-    }
-}
-
-Transfer::Action Transfer::GenericFileDownloadOrder::step(const PartialFile &file) {
-    if (file.final_size() == file.get_state().get_valid_size()) {
-        return Action::Finished;
-    } else {
-        return Action::Continue;
-    }
-}
-
-size_t Transfer::GenericFileDownloadOrder::get_next_offset(const PartialFile &file) const {
-    auto head = file.get_valid_head();
-    return head ? head->end : 0;
-}
 
 Transfer::BeginResult Transfer::begin(const char *destination_path, Download::Request request) {
     log_info(transfers, "Starting transfer of %s", destination_path);
@@ -151,7 +96,9 @@ Transfer::BeginResult Transfer::begin(const char *destination_path, Download::Re
     }
 
     cleanup.disarm();
-    backup.reset();
+    if (fclose(backup.release()) != 0) {
+        log_error(transfers, "Failed to close backup file: errno %d", errno);
+    }
     slot->update_expected_size(file_size);
 
     Transfer transfer(std::move(*slot), partial_file);
@@ -162,7 +109,7 @@ Transfer::BeginResult Transfer::begin(const char *destination_path, Download::Re
 bool Transfer::restart_download() {
     auto backup_file = unique_file_ptr(fopen(path.as_backup(), "r"));
     if (backup_file.get() == nullptr) {
-        log_error(transfers, "Failed to open backup file");
+        log_error(transfers, "Failed to open backup file: errno %d", errno);
         last_connection_error_ms = ticks_ms();
         return false;
     }
@@ -198,27 +145,12 @@ bool Transfer::restart_download() {
         }
         partial_file = move(new_file);
     } else {
+        log_error(transfers, "Failed to reopen partial file: %s, errno %d", get<const char *>(open_result), errno);
         return false;
     }
 
-    uint32_t position = std::visit([&](auto &&arg) { return arg.get_next_offset(*partial_file); }, *order);
-    position = position / PartialFile::SECTOR_SIZE * PartialFile::SECTOR_SIZE; // ensure we start at a sector boundary
-
-    optional<uint32_t> end_range;
-    if (auto tail = partial_file->get_valid_tail(); tail.has_value()) {
-        if (tail->end == partial_file->final_size() && position < tail->start) {
-            // We can request not until the end of file, but until the
-            // beginning of the tail - we'll stop there and have the complete
-            // file by then (the tail is already all the way to the end).
-            //
-            // Note: end_range is _inclusive_ in the http (eg. range 0-4 will
-            // return 5 bytes).
-            debug_assert(tail->start % PartialFile::SECTOR_SIZE == 0);
-            end_range = tail->start - 1;
-        }
-    }
-
-    download.emplace(*request, partial_file, position, end_range);
+    const DownloadRange range = next_download_range(*order, *partial_file);
+    download.emplace(*request, partial_file, range.start, range.end);
 
     return true;
 }
@@ -259,7 +191,7 @@ void Transfer::update_backup(bool force) {
 
     unique_file_ptr backup_file(fopen(path.as_backup(), "r+"));
     if (backup_file.get() == nullptr) {
-        log_error(transfers, "Failed to open backup file for update");
+        log_error(transfers, "Failed to open backup file for update: errno %d", errno);
         return;
     }
 
@@ -278,7 +210,19 @@ std::optional<struct stat> Transfer::get_transfer_partial_file_stat(MutablePath 
         return std::nullopt;
     }
 
-    return r.partial_file_stat;
+    auto st = r.partial_file_stat;
+    // A littlefs partial file grows as it downloads (no preallocation), so
+    // its on-disk size is not the size of the file being transferred. Report
+    // the final size from the transfer state, like the FAT preallocation does
+    // implicitly. Consumers (Connect FILE_INFO, file listings) expect the
+    // size of the file, not the download progress.
+    if (auto state = load_state(destination_path.get()); auto *s = get_if<PartialFile::State>(&state)) {
+        // An empty state means the backup was momentarily inaccessible
+        if (s->total_size != 0) {
+            st.st_size = s->total_size;
+        }
+    }
+    return st;
 }
 
 Transfer::RecoverResult Transfer::recover(const char *destination_path) {
@@ -290,7 +234,7 @@ Transfer::RecoverResult Transfer::recover(const char *destination_path) {
     {
         auto backup_file = unique_file_ptr(fopen(path.as_backup(), "r"));
         if (backup_file.get() == nullptr) {
-            log_error(transfers, "Failed to open backup file");
+            log_error(transfers, "Failed to open backup file: errno %d", errno);
             return Storage { "Failed to open backup file" };
         }
 
@@ -363,18 +307,18 @@ Transfer::State Transfer::step(bool is_printing) {
                 update_backup(/*force=*/true);
             } else {
                 init_download_order_if_needed();
-                Transfer::Action next_step = std::visit([&](auto &&arg) { return arg.step(*partial_file); }, *order);
+                const DownloadOrderAction next_step = std::visit([&](auto &&arg) { return arg.step(*partial_file); }, *order);
 
                 switch (next_step) {
-                case Transfer::Action::Continue:
+                case DownloadOrderAction::Continue:
                     break;
-                case Transfer::Action::RangeJump:
+                case DownloadOrderAction::RangeJump:
                     download.reset();
                     // So we don't "lose" part of the already downloaded file, for showing on screen, etc.
                     update_backup(/*force=*/true);
                     restart_requested_by_jump = true;
                     break;
-                case Transfer::Action::Finished:
+                case DownloadOrderAction::Finished:
                     done(State::Finished, Monitor::Outcome::Finished);
                     // With the plain gcodes where we download out of order, it
                     // may happen that we already have the whole file, but the
@@ -446,8 +390,21 @@ void Transfer::notify_success() {
     ChangedPath::instance.changed_path(slot.destination(), ChangedPath::Type::File, ChangedPath::Incident::Created);
 }
 
-bool Transfer::cleanup_transfers() {
-    auto index = unique_file_ptr(fopen(transfer_index, "r"));
+bool Transfer::cleanup_transfers(bool skip_usb) {
+    // Each storage has its own index; a storage that isn't mounted just yields
+    // no index (fopen fails), which counts as "nothing to clean up".
+    bool all_ok = true;
+    for (const storage::Mount &mount : storage::mounts()) {
+        if (skip_usb && mount.type == storage::Type::usb) {
+            continue;
+        }
+        all_ok = cleanup_transfers_at(transfer_index_path(mount.root).begin()) && all_ok;
+    }
+    return all_ok;
+}
+
+bool Transfer::cleanup_transfers_at(const char *index_path) {
+    auto index = unique_file_ptr(fopen(index_path, "r"));
     if (!index) {
         // No index means nothing to clean up, which is successful.
         return true;
@@ -496,7 +453,7 @@ DONE:
         // file, we lose it (once Link also starts using partial files). That's
         // probably rare and not a catastrophic failure.
         index.reset();
-        remove(transfer_index);
+        remove(index_path);
     }
 
     return all_ok;
@@ -570,8 +527,14 @@ void Transfer::done(State state, Monitor::Outcome outcome) {
 }
 
 bool Transfer::cleanup_finalize(Path &transfer_path) {
-    // move the partial file to temporary location
-    const char *temporary_filename = "/usb/prusa-temporary-file.gcode";
+    // Move the partial file to a temporary location on the same storage
+    const auto storage_type = storage::type(transfer_path.as_destination());
+    if (!storage_type) {
+        log_error(transfers, "Transfer destination not on a known storage");
+        return false;
+    }
+    char temporary_filename[filename_defs::path_buffer_size];
+    snprintf(temporary_filename, sizeof(temporary_filename), "%s/prusa-temporary-file.gcode", storage::root(*storage_type));
     remove(temporary_filename); // remove the file if there is some leftover already
 
     char SFN[filename_defs::path_buffer_size];
@@ -617,21 +580,33 @@ bool Transfer::cleanup_remove(Path &path) {
     // removed (eg. because it's being shown as a preview, or being printed).
     // In such case we want to make sure _not_ to delete the (possibly failed)
     // backup.
-    int remove_result = remove(path.as_partial());
+    const char *failed = nullptr;
     // Allow the partial-file not to exist any more (invalid state)
-    bool success = (remove_result == 0 || errno == ENOENT);
-    success = success && (remove(path.as_backup()) == 0) && (rmdir(path.as_destination()) == 0);
+    if (remove(path.as_partial()) != 0 && errno != ENOENT) {
+        failed = "partial file";
+    } else if (remove(path.as_backup()) != 0) {
+        failed = "backup";
+    } else if (rmdir(path.as_destination()) != 0) {
+        failed = "directory";
+    }
+    const int err = errno;
 
-    if (success) {
+    if (!failed) {
         ChangedPath::instance.changed_path(path.as_destination(), ChangedPath::Type::File, ChangedPath::Incident::Deleted);
     } else {
-        log_error(transfers, "Failed to remove aborted transfer %s", path.as_destination());
+        log_error(transfers, "Failed to remove %s of aborted transfer %s: errno %d", failed, path.as_destination(), err);
     }
-    return success;
+    return !failed;
 }
 
 bool Transfer::store_transfer_index(const char *path) {
-    auto index = unique_file_ptr(fopen(transfer_index, "a"));
+    const auto storage_type = storage::type(path);
+    if (!storage_type) {
+        return false;
+    }
+    // The index lives on the same storage as the transfer, so a transfer on the
+    // internal flash is recoverable even without USB (and vice versa).
+    auto index = unique_file_ptr(fopen(transfer_index_path(storage::root(*storage_type)).begin(), "a"));
     if (index.get() == nullptr) {
         return false;
     }

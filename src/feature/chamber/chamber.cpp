@@ -22,6 +22,14 @@
     #include <feature/xbuddy_extension/xbuddy_extension.hpp>
 #endif
 
+#if HAS_HTCONTROLLER()
+    #include "xl_chamber_cooling.hpp"
+    #include <common/timing.h>
+    #include <module/motion.h>
+    #include <module/temperature.h>
+    #include <puppies/htcontroller.hpp>
+#endif
+
 #if PRINTER_IS_PRUSA_COREONE() || PRINTER_IS_PRUSA_COREONEL()
     #define HAS_CHAMBER_TEMPERATURE_THERMISTOR_POSITION_OFFSET() 1
 #elif PRINTER_IS_PRUSA_XL()
@@ -45,7 +53,15 @@ constexpr buddy::Temperature chamber_maxtemp = 65;
 constexpr buddy::Temperature chamber_maxtemp_safety_margin = 5;
 } // namespace
 #elif PRINTER_IS_PRUSA_XL()
-// Not used for chamber on XL
+    #if HAS_HTCONTROLLER()
+namespace {
+static_assert(htcontroller::modbus::chamber_target_temp_max % 10 == 0);
+/// The HT controller refuses chamber targets above this
+constexpr buddy::Temperature htcontroller_chamber_maxtemp = htcontroller::modbus::chamber_target_temp_max / 10;
+/// The HT controller limits the heater power itself
+constexpr uint8_t htcontroller_heater_pwm_max = 255;
+} // namespace
+    #endif
 #else
     #error
 #endif
@@ -62,13 +78,26 @@ void Chamber::step() {
 
     std::lock_guard _lg(mutex_);
 
+#if HAS_HTCONTROLLER()
+    if (backend() == Backend::htcontroller) {
+        step_htcontroller_nolock();
+    } else
+#endif
+    {
+#if HAS_HTCONTROLLER()
+        // A lost controller keeps the whole-bed mode for the rest of the print; released once the printer is idle
+        if (!marlin_server::is_printing()) {
+            heat_whole_bed_ = false;
+        }
+#endif
 #if XL_ENCLOSURE_SUPPORT()
-    thermistor_temperature_ = xl_enclosure.get_enclosure_temperature();
+        thermistor_temperature_ = xl_enclosure.get_enclosure_temperature();
 
 #elif HAS_XBUDDY_EXTENSION()
-    // Dummy, untested implementation.
-    thermistor_temperature_ = xbuddy_extension().chamber_temperature();
+        // Dummy, untested implementation.
+        thermistor_temperature_ = xbuddy_extension().chamber_temperature();
 #endif
+    }
 
     METRIC_DEF(metric_chamber_temp, "chamber_temp", METRIC_VALUE_FLOAT, 1000, METRIC_ENABLED);
     if (thermistor_temperature_.has_value()) {
@@ -78,8 +107,67 @@ void Chamber::step() {
     }
 }
 
+#if HAS_HTCONTROLLER()
+void Chamber::step_htcontroller_nolock() {
+    const uint32_t now = ticks_ms();
+    if (ticks_diff(now, htcontroller_last_step_ms_) < static_cast<int32_t>(htcontroller_step_period_ms)) {
+        return;
+    }
+    htcontroller_last_step_ms_ = now;
+
+    const auto status = puppies::htcontroller.get_status();
+    // The controller adds a share of the bed's rise to its thermistor and regulates that value
+    thermistor_temperature_ = status.has_value() ? status->chamber_temp_corrected : std::nullopt;
+
+    // Low targets are reached by the enclosure fan; the overheating protection holds the heater off
+    const auto mode = XlChamberCooling::mode(target_temperature_);
+    const bool heat = mode == XlChamberCooling::Mode::heating && xl_enclosure.chamber_alarm_free();
+    const auto heater_target = heat ? target_temperature_ : std::nullopt;
+    puppies::htcontroller.set_heater_pwm_max(htcontroller_heater_pwm_max);
+    puppies::htcontroller.set_chamber_target_temperature(heater_target);
+    puppies::htcontroller.set_bed_target_temperature(static_cast<float>(thermalManager.degTargetBed()));
+    puppies::htcontroller.set_bed_temperature(thermalManager.degBed());
+    puppies::htcontroller.set_bed_z_position(current_position.z);
+
+    heat_whole_bed_ = heater_target.has_value();
+
+    METRIC_DEF(metric_htc_target, "htc_ttemp", METRIC_VALUE_FLOAT, 1000, METRIC_DISABLED);
+    metric_record_float(&metric_htc_target, heater_target.value_or(NAN));
+
+    if (!status.has_value()) {
+        return;
+    }
+    // Custom metric values are limited to 48 characters, so the status is split into two data points
+    METRIC_DEF(metric_htc_heater, "htc_heater", METRIC_VALUE_CUSTOM, 1000, METRIC_ENABLED);
+    metric_record_custom(&metric_htc_heater, " pwm=%ui,power=%.3f,faults=%ui,mode=%ui",
+        static_cast<unsigned>(status->heater_pwm), static_cast<double>(status->heater_avg_power),
+        static_cast<unsigned>(status->fault_flags), static_cast<unsigned>(mode));
+    METRIC_DEF(metric_htc_fans, "htc_fans", METRIC_VALUE_CUSTOM, 1000, METRIC_ENABLED);
+    metric_record_custom(&metric_htc_fans, " rpm0=%ui,rpm1=%ui,pwm0=%ui,pwm1=%ui",
+        static_cast<unsigned>(status->fan_rpm[0]), static_cast<unsigned>(status->fan_rpm[1]),
+        static_cast<unsigned>(status->fan_pwm_applied[0]), static_cast<unsigned>(status->fan_pwm_applied[1]));
+    METRIC_DEF(metric_htc_chamber_raw, "htc_chamber_raw", METRIC_VALUE_FLOAT, 1000, METRIC_DISABLED);
+    metric_record_float(&metric_htc_chamber_raw, status->chamber_temp.value_or(NAN));
+    METRIC_DEF(metric_htc_outlet, "htc_outlet_temp", METRIC_VALUE_FLOAT, 1000, METRIC_DISABLED);
+    metric_record_float(&metric_htc_outlet, status->outlet_temp.value_or(NAN));
+    METRIC_DEF(metric_htc_ribs, "htc_ribs_temp", METRIC_VALUE_FLOAT, 1000, METRIC_DISABLED);
+    metric_record_float(&metric_htc_ribs, status->ribs_temp.value_or(NAN));
+}
+#endif
+
 Chamber::Capabilities Chamber::capabilities_nolock() const {
     switch (backend()) {
+
+#if HAS_HTCONTROLLER()
+    case Backend::htcontroller:
+        return Capabilities {
+            .temperature_reporting = true,
+            .heating = true,
+            .cooling = xl_enclosure.is_active() && !xl_enclosure.fan_target_pwm().has_value(),
+            .always_show_temperature_control = true,
+            .max_temp = htcontroller_chamber_maxtemp,
+        };
+#endif
 
 #if XL_ENCLOSURE_SUPPORT()
     case Backend::xl_enclosure:
@@ -114,7 +202,23 @@ Chamber::Capabilities Chamber::capabilities() const {
     return capabilities_nolock();
 }
 
+Chamber::Backend Chamber::fan_backend() const {
+    const Backend current = backend();
+#if HAS_HTCONTROLLER()
+    if (current == Backend::htcontroller) {
+        return xl_enclosure.is_enabled() ? Backend::xl_enclosure : Backend::none;
+    }
+#endif
+    return current;
+}
+
 Chamber::Backend Chamber::backend() const {
+#if HAS_HTCONTROLLER()
+    if (puppies::htcontroller.is_enabled()) {
+        return Backend::htcontroller;
+    }
+#endif
+
 #if XL_ENCLOSURE_SUPPORT()
     if (xl_enclosure.is_enabled()) {
         return Backend::xl_enclosure;
@@ -192,11 +296,37 @@ void Chamber::reset() {
     std::lock_guard _lg(mutex_);
     target_temperature_ = std::nullopt;
 
+#if XL_ENCLOSURE_SUPPORT()
+    xl_enclosure.set_fan_target_pwm(pwm_auto);
+#endif
+
 #if HAS_XBUDDY_EXTENSION()
     xbuddy_extension().set_fan_target_pwm(XBuddyExtension::Fan::cooling_fan_1, pwm_auto);
     xbuddy_extension().set_fan_target_pwm(XBuddyExtension::Fan::filtration_fan, pwm_auto);
 #endif
+
+#if HAS_HTCONTROLLER()
+    set_heater_fan_pwm(pwm_auto);
+#endif
 }
+
+#if HAS_HTCONTROLLER()
+void Chamber::set_heater_fan_pwm(PWM255OrAuto pwm) {
+    for (size_t i = 0; i < htcontroller::modbus::fan_count; ++i) {
+        puppies::htcontroller.set_fan_pwm(i, pwm);
+    }
+}
+
+bool Chamber::requests_entire_bed_heating() const {
+    std::lock_guard _lg(mutex_);
+    return heat_whole_bed_;
+}
+
+PWM255OrAuto Chamber::heater_fan_pwm() const {
+    // Both fans are always set together, the first one represents them
+    return puppies::htcontroller.fan_pwm(0);
+}
+#endif
 
 #if HAS_CHAMBER_VENTS()
 void Chamber::manage_ventilation_state(std::optional<Temperature> fil_target) {

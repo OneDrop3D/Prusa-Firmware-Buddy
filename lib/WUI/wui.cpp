@@ -219,8 +219,9 @@ private:
     }
     void status_callback(netif &iface) {
         if (&iface == &ifaces[NETDEV_ETH_ID].dev) {
-            unique_lock lock(mutex);
-            // Or, shall we say copy info out?
+            // No state lock: this may block on the autoneg wait, and the GUI takes
+            // the state lock on every redraw. The PHY has its own mutex and the
+            // netif is guarded by the tcpip core lock.
             ethernetif_update_config(&iface);
         }
 #if HAS_ESP()
@@ -626,8 +627,12 @@ public:
         if (netdev_id == NETDEV_ETH_ID) {
             // TODO: Why not to copy address from netif? Maybe because we need
             // it sooner than when it's initialized?
-            memcpy(mac, otp_get_mac_address()->mac, sizeof(otp_get_mac_address()->mac));
-            return true;
+            return otp_get_mac_address()
+                .transform([mac](const MacView otp_mac) {
+                    memcpy(mac, otp_mac.data(), otp_mac.size());
+                    return true;
+                })
+                .value_or(false);
         }
 #if HAS_ESP()
         else if (state != nullptr && netdev_id == NETDEV_ESP_ID) {
@@ -641,7 +646,7 @@ public:
         }
 #endif
         else {
-            memset(mac, 0, sizeof(otp_get_mac_address()->mac));
+            memset(mac, 0, sizeof(MAC_addr::mac));
             return false;
         }
     }

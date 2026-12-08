@@ -1,16 +1,17 @@
+/// @file
+#include <gui/screen_menu_metrics.hpp>
 
-#include "screen_menu_metrics.hpp"
-
-#include <ScreenHandler.hpp>
-#include <img_resources.hpp>
-#include <i18n.h>
-#include <metric_handlers.h>
+#include <common/metric_handlers.h>
 #include <config_store/store_instance.hpp>
-#include <logging/log_dest_syslog.hpp>
-#include <guiconfig/guiconfig.h>
-#include <numeric_input_config_common.hpp>
 #include <dialog_text_input.hpp>
-#include <screen_menu_metrics_list.hpp>
+#include <gui/img_resources.hpp>
+#include <gui/screen_menu_metrics_list.hpp>
+#include <gui/ScreenHandler.hpp>
+#include <guiconfig/guiconfig.h>
+#include <lang/i18n.h>
+#include <logging/log_dest_syslog.hpp>
+#include <numeric_input_config_common.hpp>
+#include <window_msgbox.hpp>
 
 LOG_COMPONENT_REF(GUI);
 
@@ -50,7 +51,7 @@ void MI_SYSLOG_PORT::OnClick() {
 
 // Info message
 MI_METRICS_INFO_LABEL::MI_METRICS_INFO_LABEL()
-    : IWindowMenuItem(_("What is this?"), &img::question_16x16) {}
+    : IWindowMenuItem(_("What is this?"), &img::question_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
 void MI_METRICS_INFO_LABEL::click(IWindowMenu &) {
     MsgBoxInfo(_("This feature allows you to gather diagnostic data to show in Grafana.\n\nBe careful, it can send unencrypted data to the internet."), Responses_Ok);
@@ -78,4 +79,7 @@ void MI_METRICS_LIST::click(IWindowMenu &) {
 }
 
 ScreenMenuMetricsSettings::ScreenMenuMetricsSettings()
-    : ScreenMenu(_("METRICS & LOG")) {}
+    : ScreenMenuMetricsSettingsBase {
+        _("METRICS & LOG"),
+        &img::metrics_16x16,
+    } {}

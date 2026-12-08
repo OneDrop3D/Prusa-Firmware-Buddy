@@ -7,9 +7,10 @@
 #include <string.h>
 #include <sys/iosupport.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <sys/syslimits.h>
-#include <buddy/filesystem.h>
-#include <buddy/filesystem_fatfs.h>
+#include <buddy/filesystem.hpp>
+#include <buddy/filesystem_fatfs.hpp>
 #include <logging/log.hpp>
 #include <marlin_client.hpp>
 #include <usb_host.h>
@@ -823,6 +824,18 @@ FIL *filesystem_fastfs_get_underlying_struct(FILE *file) {
 
     FIL_EX *fil = static_cast<FIL_EX *>(handle->fileStruct);
     return &fil->fil;
+}
+
+bool filesystem_fatfs_is_device(int dev) {
+    return device != -1 && dev == device;
+}
+
+uint64_t filesystem_fatfs_get_free_space(const char *path) {
+    struct statvfs buf;
+    if (statvfs(path, &buf) != 0) {
+        return 0;
+    }
+    return static_cast<uint64_t>(buf.f_frsize) * static_cast<uint64_t>(buf.f_bsize) * static_cast<uint64_t>(buf.f_bfree);
 }
 
 int filesystem_fatfs_init() {

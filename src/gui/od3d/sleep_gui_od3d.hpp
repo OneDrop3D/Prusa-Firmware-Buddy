@@ -2,11 +2,9 @@
 /// OneDrop3D (F39) : mode veille côté interface (logique : feature/od3d/sleep_math_od3d.hpp ; coupures :
 /// feature/od3d/sleep_od3d.hpp ; réglages : screen_sleep_od3d.hpp).
 ///
-/// Écran éteint : rétroéclairage à 0 par les deux commandes de l'xLCD (luminosité de l'ILI9488 sur les écrans
-/// récents, 4e sortie des LED d'état sur les anciens), écran peint en noir, plus aucun dessin. Au réveil, la
-/// luminosité d'avant revient et tout l'écran courant (dialogues compris) est redessiné. Une réinitialisation de
-/// l'écran pendant la veille (lcd::communication_check) remet la luminosité au maximum : elle est recoupée au tour
-/// suivant.
+/// Écran éteint : écran peint en noir, plus aucun dessin ; le rétroéclairage passe à 0 par LEDManager (qui lit
+/// screen_off() : la veille gagne sur la « Luminosité de l'écran » et l'« Atténuation de l'écran » de Prusa). Au réveil,
+/// la luminosité réglée revient et tout l'écran courant (dialogues compris) est redessiné.
 #pragma once
 
 #include <cstdint>

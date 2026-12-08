@@ -69,9 +69,12 @@ static_assert(HAS_PAUSE());
 #include <mapi/cold_extrude.hpp>
 #include <mapi/feedrates/standard_feedrates.hpp>
 #include <feature/gcode_exception/gcode_exception.hpp>
+#include <odometer.hpp>
 
 #include <option/has_human_interactions.h>
 #include <option/has_wastebin.h>
+#include <option/has_wastebin_counter.h>
+#include <option/has_wastebin_fill_tracking.h>
 #include <option/has_side_fsensor.h>
 
 #include <option/has_toolchanger.h>
@@ -193,12 +196,6 @@ uint8_t did_pause_print = 0;
 void do_pause_e_move(const float &length, const feedRate_t &fr_mm_s) {
     mapi::extruder_move(length, fr_mm_s);
     planner.synchronize();
-}
-
-void unhomed_z_lift(float amount_mm) {
-    if (amount_mm > current_position.z) {
-        do_homing_move((AxisEnum)(Z_AXIS), amount_mm - current_position.z, HOMING_FEEDRATE_INVERTED_Z, false); // warning: the speed must probably be exactly this, otherwise endstops don't work
-    }
 }
 
 /*****************************************************************************/
@@ -585,9 +582,13 @@ void Pause::filament_push_ask_process(Response response) {
         const bool is_mmu_rework_and_has_filament = !FSensors_instance().is_extruder_fs_independent() && has_filament;
         const bool side_fs_empty = FSensors_instance().no_filament_surely(LogicalFilamentSensor::side);
         const bool extruder_fs_not_working = FSensors_instance().sensor(LogicalFilamentSensor::extruder) && !FSensors_instance().is_working(LogicalFilamentSensor::extruder);
+        const bool is_autoload_without_extruder_fsensor = !option::has_extruder_fsensor && load_type == LoadType::load_to_gears;
 
         if (response == Response::Continue || is_mmu_rework_and_has_filament) {
             set(LoadState::load_to_gears);
+        } else if (!is_unstoppable() && side_fs_empty && is_autoload_without_extruder_fsensor) {
+            // Without an extruder sensor, an empty side sensor means the user pulled the filament out
+            set(LoadState::stop);
         } else if (!is_unstoppable() && side_fs_empty && extruder_fs_not_working) {
             // Extruder sensor unusable and side sensor empty: nothing can signal arrival, so exit
 #if HAS_SIDE_FSENSOR()
@@ -914,6 +915,10 @@ bool Pause::nozzle_cleaner_purge_sequence() {
             }
             return false; // This exits the loop and method and does not change the state so the whole loop will begin again
         };
+
+    #if HAS_WASTEBIN_COUNTER() && !HAS_WASTEBIN_FILL_TRACKING() // Fill tracking counts every nozzle cleaner sequence
+        Odometer_s::instance().add_wastebin_droppings(1.f);
+    #endif
 
     #if HAS_INDX() // INDX_TODO: clean up this :)
         break; // On INDX we do the purge in the gcode of the loader, so we only want to loop on the cleaner execution, but not do multiple purges
@@ -1499,6 +1504,7 @@ bool Pause::tool_change([[maybe_unused]] VirtualToolIndex target_tool, [[maybe_u
         FSM_HolderLoadUnload holder(*this);
         setPhase(PhasesLoadUnload::ChangingTool);
 
+        // TODO: Warn about a failure here for every flow, not only for autoload (PD-29122)
         // Change tool, don't lift or return Z as it was done by parking
         return prusa_toolchanger.tool_change(target_tool.to_physical(), tool_return_t::no_return, current_position.xyz(), tool_change_lift_t::no_lift, false);
     }
@@ -1649,7 +1655,7 @@ void Pause::park_nozzle_and_notify() {
     // Z lift
     if (isfinite(target_Z)) {
         if (axes_need_homing(_BV(Z_AXIS))) {
-            unhomed_z_lift(target_Z);
+            do_z_clearance(target_Z);
         } else {
             log_info(MarlinServer, "Parking Z");
             mapi::park({ .z = target_Z });
@@ -1661,12 +1667,13 @@ void Pause::park_nozzle_and_notify() {
     if (has_xy_park) {
         mapi::ParkingPosition xy_target = park;
 #if CORE_IS_XY
-        if (axes_need_homing(_BV(X_AXIS) | _BV(Y_AXIS))) {
+        constexpr AxisHomeLevel home_level = mapi::parking_homing_is_precise ? AxisHomeLevel::full : AxisHomeLevel::imprecise;
+        if (axes_need_homing(_BV(X_AXIS) | _BV(Y_AXIS), home_level)) {
             GcodeSuite::G28_no_parser(true, true, false,
                 {
                     .only_if_needed = true,
                     .z_raise = 0,
-                    .precise = false, // We don't need precise position for this procedure
+                    .precise = mapi::parking_homing_is_precise,
                 });
 
             // We have moved both axes, go to park position if not requested otherwise
@@ -1734,7 +1741,7 @@ void Pause::unpark_nozzle_and_notify() {
         {
             .only_if_needed = true,
             .z_raise = 0,
-            .precise = false, // We don't need precise position for this procedure
+            .precise = mapi::parking_homing_is_precise,
         });
 
     {

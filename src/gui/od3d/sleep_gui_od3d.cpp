@@ -7,8 +7,6 @@
 #include <ScreenHandler.hpp>
 #include <common/marlin_vars.hpp>
 #include <display.hpp>
-#include <ili9488.hpp>
-#include <leds/led_manager.hpp>
 #include <marlin_client.hpp>
 #include <option/has_serial_print.h>
 #include <timing.h>
@@ -20,7 +18,6 @@ namespace {
 
     Idle idle;
     bool dark = false; ///< écran éteint
-    uint8_t saved_brightness = 0xff;
     RateLimiter<uint32_t> watch_limiter { 100 };
 
     Watch watch() {
@@ -48,31 +45,22 @@ namespace {
         };
     }
 
-    void set_backlight(uint8_t brightness) {
-        ili9488_brightness_set(brightness); // écrans récents (Configuration::has_display_backlight_control)
-        leds::LEDManager::instance().set_lcd_brightness(brightness ? 100 : 0); // anciens : 4e sortie des LED d'état
-    }
-
     void apply(const Settings &s) {
         const bool want_dark = idle.asleep() && s.screen;
         if (want_dark != dark) {
             dark = want_dark;
+            // Rétroéclairage : LEDManager::update_lcd_brightness lit screen_off() (0 en veille, la luminosité réglée au
+            // réveil) ; l'écrire ici effacerait le réglage « Luminosité de l'écran » de Prusa (config_store)
             if (dark) {
-                const uint8_t brightness = ili9488_brightness_get();
-                saved_brightness = brightness ? brightness : 0xff; // jamais 0 : l'écran resterait noir au réveil
                 display::fill_rect(GuiDefaults::RectScreen, COLOR_BLACK);
                 // L'en-tête et les onglets ne sont plus à l'écran : un écran ouvert pendant la veille (impression lancée
                 // par le réseau, clé insérée) les sautait au réveil (chrome::kept), et ils restaient noirs
                 chrome::forget_all();
             } else {
-                set_backlight(saved_brightness);
                 if (auto *screen = Screens::Access()->Get()) {
                     screen->Invalidate(); // tout l'écran courant, dialogues compris
                 }
             }
-        }
-        if (dark && ili9488_brightness_get() != 0) { // à l'endormissement, ou l'écran a été réinitialisé
-            set_backlight(0);
         }
         publish(s.enabled, idle.asleep() && s.light, idle.asleep() && s.fans, idle.asleep());
     }

@@ -374,6 +374,7 @@ enum class PhasesWarning : PhaseUnderlyingType {
     HomingCalibrationNeeded,
     HomingRefinementFailed,
     HomingCalibrationFromMenuNeeded,
+    HomingCalibrationInPlaceNeeded,
 #endif
 
 #if HAS_ILI9488_DISPLAY() && HAS_HUMAN_INTERACTIONS()
@@ -519,7 +520,9 @@ constexpr inline ClientFSM client_fsm_from_phase(PhaseDockCalibration) { return 
 
 enum class PhaseNozzleCleanerCalibration : PhaseUnderlyingType {
     intro,
+    wrong_nozzle_diameter,
     wait_for_nozzle_cooldown,
+    parking_tool,
     picking_tool,
     homing,
     moving_away,
@@ -755,6 +758,7 @@ inline constexpr EnumArray<PhasesWarning, PhaseResponses, CountPhases<PhasesWarn
         { PhasesWarning::HomingCalibrationNeeded, { Response::Calibrate, Response::Skip, Response::Always, Response::Never } },
         { PhasesWarning::HomingRefinementFailed, { Response::Retry, Response::Abort, Response::Ignore } },
         { PhasesWarning::HomingCalibrationFromMenuNeeded, { Response::Abort, Response::Ignore } },
+        { PhasesWarning::HomingCalibrationInPlaceNeeded, { Response::Calibrate, Response::Abort, Response::Ignore } },
 #endif
 #if HAS_ILI9488_DISPLAY() && HAS_HUMAN_INTERACTIONS()
         { PhasesWarning::DisplayProblemDetected, { Response::Yes, Response::No } },
@@ -873,7 +877,9 @@ inline constexpr EnumArray<PhaseDockCalibration, PhaseResponses, CountPhases<Pha
 
 inline constexpr EnumArray<PhaseNozzleCleanerCalibration, PhaseResponses, CountPhases<PhaseNozzleCleanerCalibration>()> nozzle_cleaner_calibration_responses {
     { PhaseNozzleCleanerCalibration::intro, { Response::Continue, Response::Abort } },
+    { PhaseNozzleCleanerCalibration::wrong_nozzle_diameter, { Response::Abort } },
     { PhaseNozzleCleanerCalibration::wait_for_nozzle_cooldown, { Response::Abort } },
+    { PhaseNozzleCleanerCalibration::parking_tool, {} },
     { PhaseNozzleCleanerCalibration::picking_tool, {} },
     { PhaseNozzleCleanerCalibration::homing, {} },
     { PhaseNozzleCleanerCalibration::moving_away, {} },

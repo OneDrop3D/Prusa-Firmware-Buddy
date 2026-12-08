@@ -6,6 +6,7 @@
 #include "../../inc/MarlinConfigPre.h"
 #include <option/has_local_accelerometer.h>
 #include <option/has_remote_accelerometer.h>
+#include <option/has_indx_head.h>
 #include <Marlin/src/core/types.h>
 #include <utils/enum_array.hpp>
 #include <numbers>
@@ -71,67 +72,42 @@ public:
 
     template <typename ACCELERATION>
     static ACCELERATION to_motor_coords(ACCELERATION &sample) {
-        ACCELERATION out;
-#if PRINTER_IS_PRUSA_iX()
-        debug_assert(X_AXIS == A_AXIS && Y_AXIS == B_AXIS);
-        // Accelerometer is fixed to the head in a way that is parallel to the logical axes and diagonal to the physical ones. Therefore, we need to perform a 45° rotation.
-        constexpr float cos45 = std::numbers::sqrt2_v<float> / 2;
-        constexpr float sin45 = std::numbers::sqrt2_v<float> / 2;
-        out.val[A_AXIS] = static_cast<int16_t>((-sample.val[1]) * cos45 + sample.val[2] * sin45);
-        out.val[B_AXIS] = static_cast<int16_t>((-sample.val[1]) * (-sin45) + sample.val[2] * cos45);
-        out.val[Z_AXIS] = sample.val[0];
-#elif PRINTER_IS_PRUSA_COREONE()
-        debug_assert(X_AXIS == A_AXIS && Y_AXIS == B_AXIS);
-        // Due to accelerometer being rotated (approx. 45̀̃° = in the same way) as the head, no rotation is necessary, apart from switching axes.
-        out.val[A_AXIS] = sample.val[1];
-        out.val[B_AXIS] = sample.val[0];
-        out.val[Z_AXIS] = sample.val[2];
-#elif PRINTER_IS_PRUSA_COREONEL()
-        debug_assert(X_AXIS == A_AXIS && Y_AXIS == B_AXIS);
-        out.val[A_AXIS] = -sample.val[1];
-        out.val[B_AXIS] = -sample.val[0];
-        out.val[Z_AXIS] = sample.val[2];
-#elif PRINTER_IS_PRUSA_XL()
-        constexpr float cos45 = std::numbers::sqrt2_v<float> / 2;
-        constexpr float sin45 = std::numbers::sqrt2_v<float> / 2;
-        out.val[X_AXIS] = static_cast<int16_t>(sample.val[2] * cos45 + sample.val[1] * sin45);
-        out.val[Y_AXIS] = static_cast<int16_t>(sample.val[2] * (-sin45) + sample.val[1] * cos45);
-        out.val[Z_AXIS] = sample.val[0];
+#if PRINTER_IS_PRUSA_COREONE() || PRINTER_IS_PRUSA_COREONEL() || PRINTER_IS_PRUSA_iX() || PRINTER_IS_PRUSA_XL()
+        return corexy_motor_coords(to_printer_coords(sample));
 #elif PRINTER_IS_PRUSA_MK4() || PRINTER_IS_PRUSA_MK3_5()
         // In MK printers the world and motors align
-        out = to_printer_coords(sample);
+        return to_printer_coords(sample);
 #else
     #error
 #endif
-        return out;
     }
 
     template <typename ACCELERATION>
     static ACCELERATION to_printer_coords(ACCELERATION &sample) {
         ACCELERATION out;
-#if PRINTER_IS_PRUSA_iX()
-        // Accelerometer is fixed to the head in a way that is parallel to the logical axes. Therefore, just need to correctly swap the values.
+#if HAS_INDX_HEAD()
+        // The INDX head carries the accelerometer upright and parallel to the logical axes:
+        // its X points to printer +X, its Y down (-Z) and its Z to printer +Y.
+        out.val[X_AXIS] = sample.val[0];
+        out.val[Y_AXIS] = sample.val[2];
+        out.val[Z_AXIS] = -sample.val[1];
+#elif PRINTER_IS_PRUSA_iX()
+        // The accelerometer is parallel to the logical axes: its X points down, its Y to printer -X and its Z to printer +Y.
         out.val[X_AXIS] = -sample.val[1];
         out.val[Y_AXIS] = sample.val[2];
-        out.val[Z_AXIS] = sample.val[0];
-#elif PRINTER_IS_PRUSA_COREONE()
-        // Due to accelerometer being rotated (approx. 45° = in the same way as the motors), no rotation is necessary, apart from switching axes.
-        constexpr float cos45 = std::numbers::sqrt2_v<float> / 2;
-        constexpr float sin45 = std::numbers::sqrt2_v<float> / 2;
-        out.val[X_AXIS] = static_cast<int16_t>(sample.val[1] * cos45 - sample.val[0] * sin45);
-        out.val[Y_AXIS] = static_cast<int16_t>(sample.val[1] * sin45 + sample.val[0] * cos45);
-        out.val[Z_AXIS] = sample.val[2];
-#elif PRINTER_IS_PRUSA_COREONEL()
-        // Accelerometer is fixed to the head in a way that is diagonal to the logical axes. Therefore, we need to perform a 45° rotation.
+        out.val[Z_AXIS] = -sample.val[0];
+#elif PRINTER_IS_PRUSA_COREONE() || PRINTER_IS_PRUSA_COREONEL()
+        // Accelerometer is fixed to the head upside down (its Z points down) and diagonal to the logical axes. Therefore, we need to perform a 45° rotation.
         constexpr float cos45 = std::numbers::sqrt2_v<float> / 2;
         constexpr float sin45 = std::numbers::sqrt2_v<float> / 2;
         out.val[X_AXIS] = static_cast<int16_t>((-sample.val[1]) * cos45 + sample.val[0] * sin45);
-        out.val[Y_AXIS] = static_cast<int16_t>((+sample.val[1]) * sin45 + sample.val[0] * cos45);
-        out.val[Z_AXIS] = sample.val[2];
+        out.val[Y_AXIS] = static_cast<int16_t>((-sample.val[1]) * sin45 - sample.val[0] * cos45);
+        out.val[Z_AXIS] = -sample.val[2];
 #elif PRINTER_IS_PRUSA_XL()
+        // The dwarf carries the accelerometer upright: its X points up, its Y to printer -Y and its Z to printer +X.
         out.val[X_AXIS] = sample.val[2];
         out.val[Y_AXIS] = -sample.val[1];
-        out.val[Z_AXIS] = -sample.val[0];
+        out.val[Z_AXIS] = sample.val[0];
 #elif PRINTER_IS_PRUSA_MK4()
         // Here we have a little conundrum. MK* attaches accelerometer to the head for X axis and then moves it to the bed for Y axis.
         // Though these values are both set here, there is no way we could read them both at the same time.
@@ -188,6 +164,19 @@ public:
 #endif
 
 private:
+    /// Projects printer XY acceleration onto the CoreXY motor axes.
+    template <typename ACCELERATION>
+    static ACCELERATION corexy_motor_coords(const ACCELERATION &printer) {
+        static_assert(X_AXIS == A_AXIS && Y_AXIS == B_AXIS);
+        // Motor A moves the head along X + Y, motor B along X - Y.
+        constexpr float cos45 = std::numbers::sqrt2_v<float> / 2;
+        ACCELERATION out;
+        out.val[A_AXIS] = static_cast<int16_t>((printer.val[X_AXIS] + printer.val[Y_AXIS]) * cos45);
+        out.val[B_AXIS] = static_cast<int16_t>((printer.val[X_AXIS] - printer.val[Y_AXIS]) * cos45);
+        out.val[Z_AXIS] = printer.val[Z_AXIS];
+        return out;
+    }
+
     class ErrorImpl {
     public:
         ErrorImpl()

@@ -9,15 +9,25 @@
 #include <device/peripherals.hpp>
 
 #include <config_store/store_instance.hpp>
+#include <guiconfig/guiconfig.h>
+#include <option/has_light_dimming.h>
 #include <feature/od3d/sleep_od3d.hpp> // OneDrop3D (F39)
+#include <gui/od3d/sleep_gui_od3d.hpp> // OneDrop3D (F39)
+
+#include <algorithm>
+#include <cmath>
+
+#if HAS_ILI9488_DISPLAY()
+    #include "hw_configuration.hpp"
+    #include "ili9488.hpp"
+#endif
+
+#if HAS_LIGHT_DIMMING()
+    #include <feature/light_dimming/light_dimmer.hpp>
+#endif
 
 #if HAS_SIDE_LEDS()
     #include "leds/side_strip_handler.hpp"
-#endif
-
-#include <option/has_door_sensor.h>
-#if HAS_DOOR_SENSOR()
-    #include <buddy/door_sensor.hpp>
 #endif
 
 #include <option/has_xbuddy_extension.h>
@@ -88,9 +98,14 @@ LEDManager &LEDManager::instance() {
 }
 
 void LEDManager::init() {
+    lcd_brightness_ = config_store().lcd_brightness.get();
+#if HAS_LIGHT_DIMMING()
+    lcd_dimming_enabled_ = config_store().lcd_dimming_enabled.get();
+#endif
+
     // update the LEDs in init to turn them off (in case they were set to a color before a reset)
-    // except the LCD backlight, set that to 100% brightness
-    set_lcd_brightness(100);
+    // except the LCD backlight
+    update_lcd_brightness();
     get_status_leds().update();
 #if HAS_SIDE_LED_DRIVER()
     get_side_leds().update();
@@ -110,6 +125,11 @@ void LEDManager::update() {
 
     auto &status_leds_handler = leds::StatusLedsHandler::instance();
     status_leds_handler.update();
+
+#if HAS_LIGHT_DIMMING()
+    buddy::LightDimmer::instance().update();
+#endif
+
     auto data = status_leds_handler.led_data();
     const bool dark = od3d::sleep::lights_off(); // OneDrop3D (F39) : barre d'état et LED du plateau éteintes en veille
 
@@ -117,6 +137,8 @@ void LEDManager::update() {
     for (uint8_t i = 0; i < data.size(); ++i) {
         status_leds.set(dark ? 0 : data[i].data, i);
     }
+
+    update_lcd_brightness();
 
 #if XBUDDY_EXTENSION_VARIANT_IS_STANDARD()
     // Bed LEDs copy LCD status bar strip
@@ -141,12 +163,6 @@ void LEDManager::update() {
 
 #if HAS_SIDE_LEDS()
     auto &side_strip_handler = SideStripHandler::instance();
-    #if HAS_DOOR_SENSOR()
-    if (buddy::door_sensor().state() == buddy::DoorSensor::State::door_open) {
-        side_strip_handler.activity_ping();
-    }
-    #endif
-
     side_strip_handler.update();
 
     #if HAS_SIDE_LED_DRIVER()
@@ -219,9 +235,70 @@ void LEDManager::enter_power_panic() {
     osThreadResume(displayTaskHandle);
 }
 
-void LEDManager::set_lcd_brightness(uint8_t brightness) {
+uint8_t LEDManager::get_lcd_brightness() const {
+    return lcd_brightness_;
+}
+
+void LEDManager::set_lcd_brightness(uint8_t value) {
+    config_store().lcd_brightness.set(value);
+    lcd_brightness_ = value;
+}
+
+/// The eye sees roughly the square root of the backlight power, so the PWM has to fall
+/// much faster than the brightness at the dark end of the range.
+/// @param brightness perceived brightness, 0 = off, 255 = full
+static uint8_t lcd_backlight_pwm(uint8_t brightness) {
+    return static_cast<uint8_t>(std::lround(brightness * brightness / 255.f));
+}
+
+#if HAS_LIGHT_DIMMING()
+bool LEDManager::get_lcd_dimming_enabled() const {
+    return lcd_dimming_enabled_;
+}
+
+void LEDManager::set_lcd_dimming_enabled(bool value) {
+    config_store().lcd_dimming_enabled.set(value);
+    lcd_dimming_enabled_ = value;
+}
+#endif
+
+void LEDManager::update_lcd_brightness() {
+    uint8_t brightness = std::min<uint8_t>(lcd_brightness_, 100) * 255 / 100;
+
+#if HAS_LIGHT_DIMMING()
+    if (lcd_dimming_enabled_) {
+        // Fade in perceived brightness, so the steps look even
+        brightness = buddy::LightDimmer::instance().brightness(brightness, buddy::DimDuringAlerts::no);
+    }
+#endif
+
+    if (od3d::sleep::screen_off()) {
+        brightness = 0; // OneDrop3D (F39) : la veille gagne sur la luminosité et l'atténuation de Prusa
+    }
+
+    set_lcd_backlight_pwm(lcd_backlight_pwm(brightness));
+}
+
+bool LEDManager::is_lcd_off() const {
+    return is_lcd_off_;
+}
+
+void LEDManager::set_lcd_backlight_pwm(uint8_t pwm) {
+    is_lcd_off_ = pwm == 0;
+
+#if HAS_ILI9488_DISPLAY()
+    // Newer displays dim the backlight in the display controller, the LED stays at full there
+    if (buddy::hw::Configuration::Instance().has_display_backlight_control()) {
+        if (pwm != ili9488_brightness_get()) {
+            ili9488_brightness_set(pwm);
+        }
+        get_status_leds().set(ColorRGBW(0, 255, 0).data, 3);
+        return;
+    }
+#endif
+
     // LCD backlight is connected to the green channel of the fourth LED (index 3) on the status strip
-    get_status_leds().set(ColorRGBW(0, (std::min<uint8_t>(brightness, 100) * 255) / 100, 0).data, 3);
+    get_status_leds().set(ColorRGBW(0, pwm, 0).data, 3);
 }
 
 } // namespace leds

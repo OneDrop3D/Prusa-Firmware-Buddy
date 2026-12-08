@@ -1,10 +1,12 @@
+/// @file
 #pragma once
 
-#include "screen_menu.hpp"
-#include "WindowMenuItems.hpp"
-#include <guiconfig/guiconfig.h>
-#include <MItem_network.hpp>
+#include <common/meta_utils.hpp>
+#include <config_store/constants.hpp>
+#include <gui/basic_screen_menu.hpp>
+#include <gui/MItem_network.hpp>
 #include <netdev.h>
+#include <WindowMenuItems.hpp>
 
 class MI_METRICS_HOST : public WiInfo<config_store_ns::metrics_host_size> {
 public:
@@ -54,7 +56,16 @@ protected:
     virtual void click(IWindowMenu &) override;
 };
 
-class ScreenMenuMetricsSettings : public ScreenMenu<EFooter::Off, MI_RETURN, MI_METRICS_INFO_LABEL, MI_METRICS_ENABLE, MI_METRICS_HOST, MI_METRICS_PORT, MI_SYSLOG_PORT, WMI_NET<MI_MAC_ADDR, NETDEV_ETH_ID>, MI_METRICS_LIST> {
+using ScreenMenuMetricsSettingsBase = BasicScreenMenu<
+    MI_METRICS_INFO_LABEL,
+    MI_METRICS_ENABLE,
+    MI_METRICS_HOST,
+    MI_METRICS_PORT,
+    MI_SYSLOG_PORT,
+    WithConstructorArgs<MI_MAC_ADDR, NETDEV_ETH_ID>,
+    MI_METRICS_LIST>;
+
+class ScreenMenuMetricsSettings final : public ScreenMenuMetricsSettingsBase {
 public:
     ScreenMenuMetricsSettings();
 };

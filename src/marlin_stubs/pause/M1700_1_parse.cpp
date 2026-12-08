@@ -85,12 +85,13 @@ void PrusaGcodeSuite::M1700() {
  *
  *#### Usage
  *
- *    M1701 [ T ]
+ *    M1701 [ T | P ]
  *
  *#### Parameters
  *
  * - `T` - Extruder number. Required for mixing extruder.
  *        For non-mixing, current extruder if omitted.
+ * - `P` - If set, the parameter 'T' is interpreted as a VirtualToolIndex (tool mapping is not applied)
  * - `G` - Use filament data from an OpenPrintTag with the specific UID hash (internal parameter)
  *
  * Default values are used for omitted arguments.
@@ -99,29 +100,44 @@ void PrusaGcodeSuite::M1701() {
     constexpr auto fast_load_length = FILAMENT_CHANGE_FAST_LOAD_LENGTH;
     constexpr auto z_min_pos = Z_AXIS_LOAD_POS;
 
+    ScopeGuard autoload_clr = [&] {
+        FSensors_instance().ClrAutoloadSent();
+    };
+
+    GCodeParser2 p;
+    if (!p.parse_marlin_command()) {
+        return;
+    }
+
     // FIXME:
     // It's a bit unclear if the target_extruder here shall be virtual or physical.
     //
     // * It is triggered by a filament sensor on a physical head (that is, in case
     //   of MMU printer, there's single filament sensor, but 5 slots), which would
     //   suggest physical.
-    // * We do _not_ set the T parameter on trigger, and trigger it only in case we
-    //   have the specific head selected (on XL), ignoring for others.
+    // * We set the T parameter on trigger only on INDX; elsewhere we trigger only
+    //   in case we have the specific head selected (on XL), ignoring for others.
     // * We use the parameter for things like filament properties, which filament
     //   to load, etc, which suggest virtual.
     // * We take a physical tool to load into by independently using
     //   PhysicalToolIndex::currently_selected, which seems completely wrong in
     //   principle.
-    const std::optional<VirtualToolIndex> virtual_tool = stdext::get_optional<VirtualToolIndex>(GcodeSuite::get_target_virtual_from_command());
+    const std::optional<VirtualToolIndex> virtual_tool = stdext::get_optional<VirtualToolIndex>(PrusaGcodeSuite::get_target_virtual_from_command_p(p));
     if (!virtual_tool.has_value()) {
         return;
     }
 
+#if HAS_INDX()
+    // Don't move the head unless the slot confirms the filament is still there.
+    if (GetSideFSensor(virtual_tool->to_physical())->get_state() != FilamentSensorState::HasFilament) {
+        return;
+    }
+#endif
+
 #if HAS_ANFC()
     buddy::openprinttag::ToolTag::UIDHashOptional tool_tag_hash;
     const auto ephemeral_tag = buddy::openprinttag::ToolTag::for_tool_ephemeral(*virtual_tool);
-    if (ephemeral_tag.has_value() && parser.seenval('G') && parser.value_ushort() == ephemeral_tag->uid_hash()) {
-        static_assert(sizeof(buddy::openprinttag::ToolTag::UIDHash) == 2, "value_ushort");
+    if (ephemeral_tag.has_value() && p.option<buddy::openprinttag::ToolTag::UIDHash>('G') == ephemeral_tag->uid_hash()) {
         tool_tag_hash = ephemeral_tag->uid_hash();
     }
 #endif
@@ -129,9 +145,6 @@ void PrusaGcodeSuite::M1701() {
     filament::set_type_to_load(FilamentType::none);
 
     InProgress progress;
-    ScopeGuard autoload_clr = [&] {
-        FSensors_instance().ClrAutoloadSent();
-    };
 
     if constexpr (option::has_bowden) {
         config_store().set_filament_type(*virtual_tool, FilamentType::none);
@@ -162,6 +175,17 @@ void PrusaGcodeSuite::M1701() {
     mapi::ParkingPosition pos = mapi::get_parking_position(mapi::ParkPosition::load);
     pos.z = mapi::ParkingPosition::AtLeast { .above_print = Z_NOZZLE_PARK_RISE, .absolute = z_min_pos };
     settings.SetParkPoint(pos);
+
+#if HAS_INDX()
+    if (!Pause::Instance().tool_change(*virtual_tool, Pause::LoadType::autoload, settings)) {
+        // Moving the head again could hit a tool that got stuck in its dock.
+        park_after_autoload.disarm();
+        // Let the user move the head by hand to put the tools back.
+        disable_xy_steppers();
+        marlin_server::set_warning(WarningType::AutoloadToolChangeFailed);
+        return;
+    }
+#endif
 
     auto active_tool = stdext::get_optional<PhysicalToolIndex>(PhysicalToolIndex::currently_selected());
     if (!active_tool.has_value()) {

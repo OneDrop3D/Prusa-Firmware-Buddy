@@ -11,6 +11,7 @@
 #include <marlin_server.hpp>
 #include <common/marlin_vars.hpp>
 #include <bsod/bsod.h>
+#include <feature/activity_tracker/activity_tracker.hpp>
 #include <option/has_selftest.h>
 
 #include <option/has_toolchanger.h>
@@ -32,6 +33,8 @@
 #if HAS_CRASH_DETECTION()
     #include <feature/prusa/crash_recovery.hpp>
 #endif
+
+#include <option/has_indx.h>
 
 #include <option/has_anfc.h>
 #if HAS_ANFC()
@@ -206,10 +209,72 @@ void FilamentSensors::reconfigure_sensors_if_needed(bool force) {
     ls[LFS::closest_to_nozzle_independent] = (extruder_fs && extruder_fs_independent) ? extruder_fs : side_fs;
 }
 
+#if HAS_INDX()
+GCodeLiteral FilamentSensors::autoload_gcode() {
+    static_assert(!HAS_ANFC(), "INDX autoload does not pass the OpenPrintTag UID hash (G) to M1701 yet; add it for the tool whose sensor triggered");
+
+    if (!config_store().fs_autoload_enabled.get()) {
+        return {};
+    }
+
+    // The tools are docked when idle, so watch the side sensors of all tools, not only of the picked one
+    for (const auto tool : VirtualToolIndex::all().skip_all_disabled()) {
+        if (GetSideFSensor(tool.to_physical())->last_event() == IFSensor::Event::filament_inserted) {
+            return GCodeLiteral { .gcode = "M1701 P T%.0f", .parameter = static_cast<float>(tool.to_raw()) };
+        }
+    }
+
+    return {};
+}
+#else
+GCodeLiteral FilamentSensors::autoload_gcode() {
+    const auto is_insert_event = [&](LogicalFilamentSensor s) {
+        const auto si = sensor(s);
+        return si && si->last_event() == IFSensor::Event::filament_inserted;
+    };
+
+    if (!(
+            // Trigger autoload from extruder FS only if the filament is not missing in the side FS
+            (is_insert_event(LogicalFilamentSensor::extruder) && !no_filament_surely(LogicalFilamentSensor::side)
+                // On the MMU rework, the "FS autoload" configuration item is hidden (BFW-4290)
+                // So there's no way to enable it when it has been disabled in prior.
+                // Keep the option enabled for power users, in the spirit of the OG task assignment
+                && (config_store().fs_autoload_enabled.get() || !extruder_fs_independent))
+
+            // Trigger autoload from side FS only if there is no filament in the extruder
+            || (is_insert_event(LogicalFilamentSensor::side) && !has_filament_surely(LogicalFilamentSensor::extruder) && config_store().fs_autoload_enabled.get())
+            //
+            )) {
+        return {};
+    }
+
+    #if HAS_ANFC()
+    const auto opt_uid_hash = buddy::openprinttag::autoload_auto_assign_tool_tag_hash.load();
+    const auto opt_tag = VirtualToolIndex::currently_selected_opt().and_then(buddy::openprinttag::ToolTag::for_tool_ephemeral);
+    if (opt_tag.has_value() && opt_tag->uid_hash() == opt_uid_hash) {
+        // Make sure we don't lose any data when casting to float
+        static_assert(std::numeric_limits<float>::digits >= std::numeric_limits<decltype(opt_uid_hash)>::digits);
+        return GCodeLiteral { .gcode = "M1701 G%.0f", .parameter = (float)opt_uid_hash };
+    }
+    #endif
+
+    return GCodeLiteral { .gcode = "M1701" };
+}
+#endif
+
 void FilamentSensors::process_events() {
     if (isEvLocked()) {
         return;
     }
+
+    const uint8_t physical_tool_raw = tool_index;
+    const std::optional<PhysicalToolIndex> physical_tool = physical_tool_raw < PhysicalToolIndex::count
+        ? std::optional(PhysicalToolIndex::from_raw(physical_tool_raw))
+        : std::nullopt;
+    const bool check_by_state = physical_tool.has_value()
+        && runout_check_by_state_tool.load() == physical_tool
+        // Wait until the print continues, e.g. until the user resumes a print that was paused
+        && marlin_vars().print_state == marlin_server::State::Printing;
 
     const auto check_runout = [&](LogicalFilamentSensor s) {
         auto sen = sensor(s);
@@ -217,8 +282,9 @@ void FilamentSensors::process_events() {
             return false;
         }
 
-        const auto event = sen->last_event();
-        if (m600_sent || event != IFSensor::Event::filament_removed) {
+        const bool removed = sen->last_event() == IFSensor::Event::filament_removed;
+        const bool missing = check_by_state && no_filament_surely(s);
+        if (m600_sent || !(removed || missing)) {
             return false;
         }
 
@@ -229,65 +295,34 @@ void FilamentSensors::process_events() {
         }
 #endif
 
-        m600_sent = true;
-
         const auto tool = VirtualToolIndex::currently_selected_opt();
-
-        if (tool.has_value()) {
-            marlin_server::gcode_interrupt(GCodeLiteral { .gcode = "M600 A P T%.0f", .parameter = static_cast<float>(tool->to_raw()) });
-            log_info(FSensor, "Injected runout for T: %u", tool->to_raw());
-        } else {
+        if (!tool.has_value()) {
             return false;
+        }
+
+        m600_sent = true;
+        marlin_server::gcode_interrupt(GCodeLiteral { .gcode = "M600 A P T%.0f", .parameter = static_cast<float>(tool->to_raw()) });
+        log_info(FSensor, "Injected runout for T: %u (filament %s)", tool->to_raw(), removed ? "removed" : "missing");
+        if (check_by_state) {
+            runout_check_by_state_tool = std::nullopt;
         }
 
         return true;
     };
 
     const auto check_autoload = [&]() {
-        const auto is_insert_event = [&](LogicalFilamentSensor s) {
-            const auto si = sensor(s);
-            return si && si->last_event() == IFSensor::Event::filament_inserted;
-        };
+        if (has_mmu || autoload_sent || marlin_server::is_processing() || isAutoloadLocked()) {
+            return false;
+        }
 
-        if (!(
-                (
-                    // Trigger autoload from extruder FS only if the filament is not missing in the side FS
-                    (is_insert_event(LogicalFilamentSensor::extruder) && !no_filament_surely(LogicalFilamentSensor::side)
-                        // On the MMU rework, the "FS autoload" configuration item is hidden (BFW-4290)
-                        // So there's no way to enable it when it has been disabled in prior.
-                        // Keep the option enabled for power users, in the spirit of the OG task assignment
-                        && (config_store().fs_autoload_enabled.get() || !extruder_fs_independent))
-
-                    // Trigger autoload from side FS only if there is no filament in the extruder
-                    || (is_insert_event(LogicalFilamentSensor::side) && !has_filament_surely(LogicalFilamentSensor::extruder) && config_store().fs_autoload_enabled.get())
-                    //
-                    )
-                && !has_mmu
-                && !autoload_sent
-                && !marlin_server::is_processing()
-                && !isAutoloadLocked())
-            //
-        ) {
+        const GCodeLiteral gcode = autoload_gcode();
+        if (gcode.is_empty()) {
             return false;
         }
 
         autoload_sent = true;
-
-#if HAS_ANFC()
-        const auto opt_uid_hash = buddy::openprinttag::autoload_auto_assign_tool_tag_hash.load();
-        const auto opt_tag = VirtualToolIndex::currently_selected_opt().and_then(buddy::openprinttag::ToolTag::for_tool_ephemeral);
-        if (opt_tag.has_value() && opt_tag->uid_hash() == opt_uid_hash) {
-            // Make sure we don't lose any data when casting to float
-            static_assert(std::numeric_limits<float>::digits >= std::numeric_limits<decltype(opt_uid_hash)>::digits);
-            marlin_server::inject(GCodeLiteral { .gcode = "M1701 G%.0f", .parameter = (float)opt_uid_hash });
-        } else
-#endif
-        {
-            marlin_server::inject(GCodeLiteral { .gcode = "M1701" });
-        }
-
+        marlin_server::inject(gcode);
         log_info(FSensor, "Injected autoload");
-
         return true;
     };
 
@@ -300,7 +335,21 @@ void FilamentSensors::process_events() {
         if (!has_mmu && check_runout(LogicalFilamentSensor::extruder)) {
             return;
         }
+
+        // Every sensor checked above has to confirm the filament; a missing one whose runout
+        // got blocked (crash recovery, M600 in progress) keeps the check for the next round.
+        const auto confirms_filament = [&](LogicalFilamentSensor s) {
+            return !sensor(s) || has_filament_surely(s);
+        };
+        if (check_by_state && confirms_filament(LogicalFilamentSensor::primary_runout)
+            && (has_mmu || confirms_filament(LogicalFilamentSensor::extruder))) {
+            runout_check_by_state_tool = std::nullopt;
+        }
     } else {
+        // Drop the check with the print. A state of an ongoing print that is_printing() did not
+        // count would drop it too early, before the print gets back to Printing.
+        runout_check_by_state_tool = std::nullopt;
+
         // During MMU standard operation, there is no filament loaded to the nozzle when not printing.
         // So it's not a good idea to reset what filament types we have stored.
         if (!has_mmu && no_filament_surely(LogicalFilamentSensor::closest_to_nozzle) && tool_index < PhysicalToolIndex::count) {
@@ -312,6 +361,8 @@ void FilamentSensors::process_events() {
         }
 
         if (check_autoload()) {
+            // Inserting filament means someone is at the printer
+            buddy::ActivityTracker::instance().activity_ping();
             return;
         }
     }

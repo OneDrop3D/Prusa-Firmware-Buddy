@@ -6,6 +6,8 @@
 #include <filename_type.hpp>
 #include <logging/log.hpp>
 #include <transfers/transfer.hpp>
+#include <buddy/filesystem.hpp>
+#include <buddy/storage.hpp>
 #include <option/websocket.h>
 #include <general_response.hpp>
 #include <wui.h>
@@ -18,7 +20,7 @@
 #include <option/xbuddy_extension_variant.h>
 #if XBUDDY_EXTENSION_VARIANT_IS_STANDARD()
     #include <feature/xbuddy_extension/xbuddy_extension.hpp>
-    #include <feature/xbuddy_extension/cooling.hpp>
+    #include <feature/chamber/fan_cooling.hpp>
     #include <marlin_client.hpp>
 #endif
 
@@ -39,6 +41,7 @@
 #include <option/has_side_leds.h>
 #include <bsod/bsod.h>
 #if HAS_SIDE_LEDS() || defined(UNITTESTS)
+    #include <feature/activity_tracker/activity_tracker.hpp>
     #include <leds/side_strip_handler.hpp>
 #endif
 
@@ -58,7 +61,6 @@ using transfers::Decryptor;
 #endif
 using transfers::Download;
 using transfers::Monitor;
-using transfers::Storage;
 using transfers::Transfer;
 
 using Type = ChangedPath::Type;
@@ -205,11 +207,11 @@ namespace {
     Transfer::BeginResult init_transfer(const StartInlineDownload &download) {
         const char *dpath = download.path.path();
         if (!path_allowed(dpath)) {
-            return Storage { "Not allowed outside /usb" };
+            return transfers::Storage { "Path not on a writable storage" };
         }
 
         if (!filename_is_transferrable(dpath)) {
-            return Storage { "Unsupported file type" };
+            return transfers::Storage { "Unsupported file type" };
         }
 
         auto request = Download::Request(download.hash, download.team_id, download.orig_size);
@@ -221,11 +223,11 @@ namespace {
     Transfer::BeginResult init_transfer(const Printer::Config &config, const StartEncryptedDownload &download) {
         const char *dpath = download.path.path();
         if (!path_allowed(dpath)) {
-            return Storage { "Not allowed outside /usb" };
+            return transfers::Storage { "Path not on a writable storage" };
         }
 
         if (!filename_is_transferrable(dpath)) {
-            return Storage { "Unsupported file type" };
+            return transfers::Storage { "Unsupported file type" };
         }
 
         const auto [host, port] = host_and_port(config, download.port);
@@ -363,7 +365,7 @@ Sleep Planner::sleep(Duration amount, http::Connection *wake_on_readable, bool c
 
     // Don't do anything "extra" in error screen.
     if (printer.is_in_error()) {
-        return Sleep(amount, nullptr, nullptr, wake_on_readable, false, false);
+        return Sleep(amount, nullptr, nullptr, wake_on_readable, {});
     }
     // Note for the case where planned_event.has_value():
     //
@@ -386,14 +388,29 @@ Sleep Planner::sleep(Duration amount, http::Connection *wake_on_readable, bool c
     // We also don't want to allow it during downloading.
     bool allow_transfer_cleanup = !printer.is_printing() && need_transfer_cleanup && !Monitor::instance.id().has_value();
 
+    // While the recovery is blocked on a missing USB it can't make progress;
+    // when a cleanup is due, let it run instead for this sleep (skipping the
+    // USB storage, whose pending recovery must see its transfers first).
+    // Alternate between the two: a persistently failing cleanup would
+    // otherwise starve the recovery (and its polling for the USB) forever.
+    const bool usb_recovery_pending = transfer_recovery == TransferRecoveryState::WaitingForUSB;
+    const bool divert_to_cleanup = usb_recovery_pending && allow_transfer_cleanup && !last_sleep_diverted_to_cleanup;
+    last_sleep_diverted_to_cleanup = divert_to_cleanup;
+    const bool run_recovery = (transfer_recovery != TransferRecoveryState::Finished) && !cooldown
+        && !divert_to_cleanup;
+
     return Sleep(
         amount,
         cmd,
         down,
         wake_on_readable,
-        /*run_transfer_cleanup=*/allow_transfer_cleanup,
-        /* The cooldown thing: We don't want to recover transfer before we get properly connected, maybe we don't have the IP yet or something. */
-        /*run_transfer_recovery=*/(transfer_recovery != TransferRecoveryState::Finished) && !cooldown);
+        {
+            .cleanup_transfers = allow_transfer_cleanup,
+            .cleanup_skip_usb = usb_recovery_pending,
+            // We don't want to recover transfers before we get properly
+            // connected, maybe we don't have the IP yet or something.
+            .run_transfer_recovery = run_recovery,
+        });
 }
 
 Action Planner::next_action(SharedBuffer &buffer, http::Connection *wake_on_readable) {
@@ -419,7 +436,7 @@ Action Planner::next_action(SharedBuffer &buffer, http::Connection *wake_on_read
         return *planned_event;
     }
 
-    printer.set_can_start_download(transfer_recovery != TransferRecoveryState::WaitingForUSB);
+    printer.set_can_start_download(downloads_allowed_by_recovery());
     if (info_changes.set_hash(printer.info_fingerprint())) {
         planned_event = Event {
             EventType::Info,
@@ -845,7 +862,7 @@ void Planner::handle_cancel_object_command(const Command &command, uint16_t obje
 }
 
 void Planner::command(const Command &command, const StartInlineDownload &download) {
-    if (transfer_recovery == TransferRecoveryState::WaitingForUSB) {
+    if (download_blocked_by_recovery(download.path.path())) {
         planned_event = Event { EventType::Rejected, command.id, nullopt, nullopt, nullopt, "Not ready" };
         return;
     }
@@ -868,7 +885,7 @@ void Planner::command(const Command &command, const StartEncryptedDownload &down
         return;
     }
 
-    if (transfer_recovery == TransferRecoveryState::WaitingForUSB) {
+    if (download_blocked_by_recovery(download.path.path())) {
         planned_event = Event { EventType::Rejected, command.id, nullopt, nullopt, nullopt, "Not ready", MachineReason::NotReady };
         return;
     }
@@ -1053,7 +1070,7 @@ void Planner::command(const Command &command, const SetValue &params) {
 #if HAS_SIDE_LEDS() || defined(UNITTESTS)
     case connect_client::PropertyName::ChamberLedIntensity:
         leds::SideStripHandler::instance().set_max_brightness(static_cast<uint8_t>(get<int8_t>(params.value)) * 255 / 100);
-        leds::SideStripHandler::instance().activity_ping();
+        buddy::ActivityTracker::instance().activity_ping();
         break;
 #endif
     }
@@ -1141,6 +1158,31 @@ void Planner::background_done(BackgroundResult result) {
     background_command.reset();
 }
 
+bool Planner::downloads_allowed_by_recovery() const {
+    // A storage other than USB recovers without USB, so downloads may start
+    // even while the USB recovery is still pending; USB-destined downloads are
+    // rejected per command by download_blocked_by_recovery(). Checks the
+    // actual mount: an unmounted internal storage can't take downloads.
+    for (const storage::Mount &mount : storage::mounts()) {
+        if (mount.type != storage::Type::usb && filesystem_is_mounted(mount.root)) {
+            return true;
+        }
+    }
+    return transfer_recovery != TransferRecoveryState::WaitingForUSB;
+}
+
+bool Planner::download_blocked_by_recovery(const char *path) const {
+    if (transfer_recovery != TransferRecoveryState::WaitingForUSB) {
+        return false;
+    }
+    // A USB-destined download must wait until the USB transfer recovery
+    // resolves: the recovery needs the (single) transfer slot and would be
+    // abandoned if a running download held it. Other storages recover
+    // independently of USB, so downloads to them may proceed (accepting the
+    // residual race of USB appearing while such a download holds the slot).
+    return storage::type(path) == storage::Type::usb;
+}
+
 void Planner::transfer_recovery_finished(std::optional<const char *> transfer_destination_path) {
     need_transfer_cleanup = true;
     transfer_recovery = TransferRecoveryState::Finished;
@@ -1157,7 +1199,11 @@ void Planner::transfer_recovery_finished(std::optional<const char *> transfer_de
         if constexpr (std::is_same_v<T, Transfer>) {
             transfer = std::move(arg);
         } else if constexpr (std::is_same_v<T, transfers::NoTransferSlot>) {
-            // this should not happen as we don't allow to start transfers before we finish recovery
+            // Can happen: an /internal download may start while the USB
+            // recovery is still waiting for the USB (the running transfer is
+            // skipped by the search, but it holds the slot). Benign - the
+            // recoverable transfer stays in the preserved index and is
+            // recovered on the next boot.
             log_error(connect, "No transfer slot available for recovery of a transfer");
         } else if constexpr (std::is_same_v<T, transfers::Storage>) {
             // not really something we can do about this I guess

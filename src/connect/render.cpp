@@ -7,13 +7,16 @@
 #include <filename_type.hpp>
 #include <buddy/filename_defs.hpp>
 #include <filepath_operation.h>
+#include <buddy/filesystem.hpp>
 #include <timing.h>
 #include <state/printer_state.hpp>
 #include <transfers/transfer.hpp>
+#include <buddy/storage.hpp>
 #include <filament.hpp>
 #include <filament_list.hpp>
 #include <feature/filament_sensor/filament_sensor_states.hpp>
 
+#include <option/has_internal_storage_flash.h>
 #include <option/has_cancel_object.h>
 #if HAS_CANCEL_OBJECT()
     #include <feature/cancel_object/cancel_object.hpp>
@@ -31,6 +34,7 @@
 #include <marlin_server_shared.h>
 #include <mbedtls/base64.h>
 
+#include <option/has_ht_hotend.h>
 #include <option/has_mmu2.h>
 #include <option/has_filament_tracker.h>
 #include <bsod/bsod.h>
@@ -397,6 +401,7 @@ namespace {
                         JSON_FIELD_STR("api_key", creds.pl_password) JSON_COMMA;
                     }
                     JSON_FIELD_ARR("storages");
+                    state.need_comma = false;
                     if (params.has_usb) {
                         JSON_OBJ_START;
                             // TODO: We may want to send a bit more info, just
@@ -410,7 +415,23 @@ namespace {
                             JSON_FIELD_INT("free_space", params.usb_space_free) JSON_COMMA;
                             JSON_FIELD_BOOL("is_sfn", true);
                         JSON_OBJ_END;
+                        state.need_comma = true;
                     }
+#if HAS_INTERNAL_STORAGE_FLASH()
+                    if (params.has_storage) {
+                        if (state.need_comma) {
+                            JSON_COMMA;
+                        }
+                        JSON_OBJ_START;
+                            JSON_FIELD_STR("mountpoint", storage::root(storage::Type::internal)) JSON_COMMA;
+                            JSON_FIELD_STR("type", "LOCAL") JSON_COMMA;
+                            JSON_FIELD_BOOL("read_only", false) JSON_COMMA;
+                            JSON_FIELD_INT("free_space", params.storage_space_free) JSON_COMMA;
+                            JSON_FIELD_BOOL("is_sfn", false) JSON_COMMA;
+                            JSON_FIELD_BOOL("rescan", true);
+                        JSON_OBJ_END;
+                    }
+#endif
                     JSON_ARR_END JSON_COMMA;
                     JSON_FIELD_OBJ("network_info");
                         if (state.lan.has_value()) {
@@ -456,6 +477,10 @@ namespace {
                                         JSON_FIELD_FFIXED("nozzle_diameter", iter_physical_tool_info().nozzle_diameter, 2) JSON_COMMA;
                                         JSON_FIELD_BOOL("nozzle_hardened", iter_physical_tool_info().hardened) JSON_COMMA;
                                         JSON_FIELD_BOOL("nozzle_high_flow", iter_physical_tool_info().high_flow);
+#if HAS_HT_HOTEND()
+                                        JSON_COMMA;
+                                        JSON_FIELD_BOOL("nozzle_high_temp", iter_physical_tool_info().high_temp);
+#endif
                                     JSON_OBJ_END;
 #if HAS_MMU2()
                                     JSON_COMMA;
@@ -720,6 +745,12 @@ namespace {
             } else if (event.type == EventType::FileChanged) {
                 // FIXME: This is just an educated guess, the exact protocol has not been decided yet.
                 JSON_FIELD_OBJ("data");
+                    // Report the free space of the storage the changed file lives on.
+#if HAS_INTERNAL_STORAGE_FLASH()
+                    if (params.has_storage && storage::type(event.path->path()) == storage::Type::internal) {
+                        JSON_FIELD_INT("free_space", params.storage_space_free) JSON_COMMA;
+                    } else
+#endif
                     if (params.has_usb) {
                         JSON_FIELD_INT("free_space", params.usb_space_free) JSON_COMMA;
                     }
@@ -1177,7 +1208,7 @@ tuple<JsonResult, size_t> GcodeMetaRenderer::render(uint8_t *buffer, size_t buff
 }
 
 DirRenderer::DirRenderer(const char *base_path, Directory dir)
-    : JsonRenderer(DirState { move(dir), base_path }) {}
+    : JsonRenderer(DirState { .dir = move(dir), .base_path = base_path, .has_short_names = filesystem_path_has_short_names(base_path) }) {}
 
 JsonResult DirRenderer::renderState(size_t resume_point, json::JsonOutput &output, DirState &state) const {
     // Keep the indentation of the JSON in here!
@@ -1226,7 +1257,10 @@ JsonResult DirRenderer::renderState(size_t resume_point, json::JsonOutput &outpu
 
         JSON_OBJ_START;
             JSON_FIELD_STR("name", state.ent->d_name) JSON_COMMA;
-            JSON_FIELD_STR("display_name", dirent_lfn(state.ent)) JSON_COMMA;
+            // On single-name filesystems the display name equals the name, omit the redundant field.
+            if (state.has_short_names) {
+                JSON_FIELD_STR("display_name", dirent_lfn(state.ent)) JSON_COMMA;
+            }
             JSON_FIELD_INT("size", state.childsize.value_or(0)) JSON_COMMA;
 #ifdef UNITTESTS
             // While "our" dirent contains time, the "real" one doesn't, so disable for unit tests

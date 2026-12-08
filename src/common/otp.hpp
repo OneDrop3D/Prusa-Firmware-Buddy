@@ -24,8 +24,8 @@ uint32_t otp_get_timestamp();
 /// @returns unique identifier of the STM32 CPU - 96bits
 const STM32_UUID *otp_get_STM32_UUID();
 
-/// @returns MAC address, valid for the program lifetime; nullptr when the OTP holds no MAC address
-const MAC_addr *otp_get_mac_address();
+/// @returns MAC address, valid for the program lifetime, or std::nullopt when the OTP holds no MAC address
+std::optional<MacView> otp_get_mac_address();
 
 /// @returns MAC address formatted as "XX:XX:XX:XX:XX:XX" string
 MAC_str otp_get_mac_address_str();

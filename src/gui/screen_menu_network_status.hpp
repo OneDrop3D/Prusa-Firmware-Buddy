@@ -1,12 +1,16 @@
+/// @file
 #pragma once
 
-#include <ping_manager.hpp>
-#include <gui/screen_menu.hpp>
+#include <common/ping_manager.hpp>
+#include <gui/basic_screen_menu.hpp>
 #include <gui/MItem_network.hpp>
-
-#include <option/has_esp.h>
-
+#include <guiconfig/guiconfig.h>
+#include <i_window_menu_item.hpp>
+#include <lang/i18n.h>
 #include <option/buddy_enable_connect.h>
+#include <option/has_esp.h>
+#include <WindowMenuInfo.hpp>
+
 #if BUDDY_ENABLE_CONNECT()
     #include <gui/screen_menu_connect.hpp>
 #endif
@@ -52,8 +56,7 @@ public:
 };
 #endif
 
-using MenuBase = ScreenMenu<EFooter::Off,
-    MI_RETURN,
+using MenuBase = BasicScreenMenu<
 #if HAS_ESP()
     MI_WIFI_STATUS_t,
     MI_WIFI_SIGNAL_t,

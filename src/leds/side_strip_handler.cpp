@@ -1,6 +1,8 @@
 #include "leds/side_strip_handler.hpp"
+#include <feature/light_dimming/light_dimmer.hpp>
 #include <led_animation_controller/simple_transition_controller.hpp>
-#include "marlin_server.hpp"
+#include <config_store/store_instance.hpp>
+#include <timing.h>
 #include <feature/od3d/sleep_od3d.hpp> // OneDrop3D (F39)
 
 namespace leds {
@@ -19,42 +21,28 @@ SideStripHandler::SideStripHandler() {
     load_config();
 }
 
-void SideStripHandler::activity_ping() {
-    std::lock_guard lock(mutex);
-    active_timestamp_ms = ticks_ms();
-}
-
 void SideStripHandler::set_custom_color(ColorRGBW color, uint32_t duration_ms, uint32_t transition_ms) {
     std::lock_guard lock(mutex);
     custom_color.emplace(color, ticks_ms(), duration_ms, transition_ms);
-    // Set state temporarily to off to force a change in case the state is already custom_color
-    state = SideStripState::off;
 }
 
 void SideStripHandler::update() {
     std::lock_guard lock(mutex);
-    const uint32_t time_ms = ticks_ms();
 
     auto &controller = controller_instance();
-    if (custom_color && time_ms - custom_color->start_ms < custom_color->duration_ms) {
-        change_state(SideStripState::custom_color);
+    if (custom_color && ticks_ms() - custom_color->start_ms < custom_color->duration_ms) {
+        controller.set(custom_color->color, custom_color->transition_ms);
     } else {
+        // The dimmer fades the light, the transition only eases a custom color out
+        controller.set(light_color(), custom_color ? custom_color->transition_ms : 0);
         custom_color.reset();
-        // OneDrop3D (F39) : le mode veille remplace l'atténuation après 2 min (ses réglages sont masqués) :
-        // allumées, éteintes en veille
-        change_state(od3d::sleep::lights_off() ? SideStripState::off : SideStripState::active);
     }
-
     controller.update();
 }
 
 void SideStripHandler::load_config() {
     std::lock_guard lock(mutex);
-    dimmed_brightness = config_store().side_leds_dimmed_brightness.get();
     max_brightness = config_store().side_leds_max_brightness.get();
-    dimming_enabled = config_store().side_leds_dimming_enabled.get();
-    // Set state to off to force a change of state that will transition to the new brightness
-    state = SideStripState::off;
 }
 
 uint8_t SideStripHandler::get_max_brightness() const {
@@ -65,41 +53,7 @@ uint8_t SideStripHandler::get_max_brightness() const {
 void SideStripHandler::set_max_brightness(uint8_t value) {
     config_store().side_leds_max_brightness.set(value);
     std::lock_guard lock(mutex);
-    if (max_brightness == value) {
-        return;
-    }
-
     max_brightness = value;
-    // Set state to off to force a change of state that will transition to the new brightness
-    state = SideStripState::off;
-}
-
-uint8_t SideStripHandler::get_dimmed_brightness() const {
-    std::lock_guard lock(mutex);
-    return dimmed_brightness;
-}
-
-void SideStripHandler::set_dimmed_brightness(uint8_t value) {
-    config_store().side_leds_dimmed_brightness.set(value);
-    std::lock_guard lock(mutex);
-    if (dimmed_brightness == value) {
-        return;
-    }
-
-    dimmed_brightness = value;
-    // Set state to off to force a change of state that will transition to the new brightness
-    state = SideStripState::off;
-}
-
-DimmingEnabled SideStripHandler::get_dimming_enabled() const {
-    std::lock_guard lock(mutex);
-    return dimming_enabled;
-}
-
-void SideStripHandler::set_dimming_enabled(DimmingEnabled value) {
-    config_store().side_leds_dimming_enabled.set(value);
-    std::lock_guard lock(mutex);
-    dimming_enabled = value;
 }
 
 leds::ColorRGBW SideStripHandler::color() const {
@@ -107,41 +61,12 @@ leds::ColorRGBW SideStripHandler::color() const {
     return controller_instance().color();
 }
 
-bool SideStripHandler::is_dimmed() const {
-    std::lock_guard lock(mutex);
-    return state == SideStripState::dimmed;
-}
-
-void SideStripHandler::change_state(SideStripState state) {
-    if (this->state != state) {
-        this->state = state;
-
-        uint32_t duration;
-        if (state == SideStripState::dimmed) {
-            duration = 5000;
-        } else if (state == SideStripState::custom_color) {
-            duration = custom_color->transition_ms;
-        } else {
-            duration = 500;
-        }
-        controller_instance().set(get_color_for_state(state), duration);
-    }
-}
-
-ColorRGBW SideStripHandler::get_color_for_state(SideStripState state) {
+ColorRGBW SideStripHandler::light_color() const {
     constexpr auto base_color = has_white_led() ? ColorRGBW(0, 0, 0, 255) : ColorRGBW(255, 255, 255);
-
-    switch (state) {
-    case SideStripState::off:
-        return ColorRGBW();
-    case SideStripState::dimmed:
-        return base_color.clamp(dimmed_brightness);
-    case SideStripState::active:
-        return base_color.clamp(max_brightness);
-    case SideStripState::custom_color:
-        return ColorRGBW(custom_color->color);
+    if (od3d::sleep::lights_off()) {
+        return base_color.clamp(0); // OneDrop3D (F39) : la veille gagne sur l'atténuation de Prusa
     }
-    return {};
+    return base_color.clamp(buddy::LightDimmer::instance().brightness(max_brightness, buddy::DimDuringAlerts::yes));
 }
 
 } // namespace leds

@@ -1,19 +1,15 @@
-/**
- * @file screen_prusa_link.cpp
- */
-
-#include "screen_prusa_link.hpp"
-#include "ScreenHandler.hpp"
-#include <raii/auto_restore.hpp>
-
-#include "../../lib/WUI/wui.h"
+/// @file
+#include <gui/screen_prusa_link.hpp>
 
 #include <array>
-#include <gui/frame_qr_layout.hpp>
-#include <img_resources.hpp>
-#include <netdev.h>
-#include "wui_api.h"
 #include <config_store/store_instance.hpp>
+#include <gui/frame_qr_layout.hpp>
+#include <gui/img_resources.hpp>
+#include <gui/ScreenHandler.hpp>
+#include <netdev.h>
+#include <netif_settings.h>
+#include <wui.h>
+#include <wui_api.h>
 
 // ----------------------------------------------------------------
 // MI_PL_REGENERATE_PASSWORD
@@ -71,7 +67,7 @@ MI_PL_USER::MI_PL_USER()
 }
 
 MI_PL_QRCODE::MI_PL_QRCODE()
-    : IWindowMenuItem(_(label), nullptr, is_enabled_t::yes, is_hidden_t::dev) {}
+    : IWindowMenuItem(_(label), nullptr, is_enabled_t::yes, is_hidden_t::dev, expands_t::yes) {}
 
 void MI_PL_QRCODE::click(IWindowMenu &) {
     Screens::Access()->Open(ScreenFactory::Screen<ScreenPrusaLinkQRCode>);
@@ -81,7 +77,10 @@ void MI_PL_QRCODE::click(IWindowMenu &) {
 // ScreenMenuPrusaLink
 // ----------------------------------------------------------------
 ScreenMenuPrusaLink::ScreenMenuPrusaLink()
-    : ScreenMenu(_("PRUSALINK")) {
+    : ScreenMenuPrusaLinkBase {
+        _("PRUSALINK"),
+        &img::settings_16x16,
+    } {
     // The user might want to read the password from here, don't time it out on them.
     ClrMenuTimeoutClose();
 }

@@ -8,6 +8,7 @@
 #include "lookahead_od3d.hpp"
 #include "live_od3d.hpp"
 #include "speed_map_od3d.hpp"
+#include "ui_sounds_od3d.hpp"
 #include "vibration_od3d.hpp"
 #include <option/has_indx.h>
 #include <option/has_loadcell.h>
@@ -371,9 +372,12 @@ namespace {
 
     void finish() {
         const uint32_t date = now();
+        bool any_ok = false, any_failed = false;
         for (const Entry &e : entries) {
             if (run_mask & test_bit(e.test)) {
                 const size_t i = size_t(e.test);
+                any_ok |= results[i].load() == Result::ok;
+                any_failed |= results[i].load() == Result::failed;
                 store_record(i, after_run(stored_record(i), e, results[i].load(), date));
                 if (results[i].load() == Result::ok && !(e.needs & filament)) {
                     Values kept;
@@ -393,6 +397,9 @@ namespace {
         bed_full = false;
         running = false;
         ++runs;
+        if (any_failed || any_ok) { // une série annulée ou passée en entier : pas de son
+            ui_sounds::play(any_failed ? ui_sounds::Cue::error : ui_sounds::Cue::calib_done);
+        }
     }
 
     /// Met en file l'étape i et son repère ; false si elle ne peut pas partir

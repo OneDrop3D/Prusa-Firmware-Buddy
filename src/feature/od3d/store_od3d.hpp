@@ -13,6 +13,7 @@
 
 #include <config_store/store_definition.hpp>
 #include <journal/store.hpp>
+#include "store_od3d_names.hpp"
 #include <feature/factory_reset/factory_reset.hpp>
 #include <common/visit_all_struct_fields.hpp>
 #include <common/aggregate_arity.hpp>
@@ -124,6 +125,8 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     StoreItem<uint8_t, od3d::sleep::default_z_hold, ItemFlag::user_interface, journal::hash("OD3D Sleep Z Hold")> od3d_sleep_z_hold;
     /// OneDrop3D : thème de l'interface G (od3d::theme::Id, Réglages › Interface › Thème), 0 = Classique
     StoreItem<uint8_t, 0, ItemFlag::user_interface, journal::hash("OD3D Theme")> od3d_theme;
+    /// OneDrop3D : sons de l'interface (od3d::ui_sounds : bits 0-1 le niveau, bit 2 le clic au toucher)
+    StoreItem<uint8_t, 1, ItemFlag::user_interface, names::ui_sounds> od3d_ui_sounds;
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION() // IF-24 : là où l'assistant est compilé (INDX compris : série « Accéléromètre »)
     /// OneDrop3D (assistant de calibration) : par calibration du registre (indice = od3d::calib_registry::Test), dernière
     /// version menée à bien, dernier résultat et sa date ; « Accéléromètre disponible »

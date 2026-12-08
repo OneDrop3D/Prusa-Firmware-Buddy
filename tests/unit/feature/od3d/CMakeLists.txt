@@ -267,3 +267,14 @@ target_include_directories(
   thumb_store_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/indx_option
   )
 add_catch_test(thumb_store_od3d_tests)
+
+add_executable(
+  ui_sounds_boot_image_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/ui_sounds_boot_image_test.cpp
+                                  ${CMAKE_SOURCE_DIR}/src/gui/qoi_decoder.cpp ${CMAKE_SOURCE_DIR}/src/common/utils/color.cpp
+  )
+target_include_directories(
+  ui_sounds_boot_image_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/common
+                                         ${CMAKE_SOURCE_DIR}/src/guiapi/include ${CMAKE_SOURCE_DIR}/include
+  )
+target_link_libraries(ui_sounds_boot_image_od3d_tests buddy_utils byte_utils)
+add_catch_test(ui_sounds_boot_image_od3d_tests)

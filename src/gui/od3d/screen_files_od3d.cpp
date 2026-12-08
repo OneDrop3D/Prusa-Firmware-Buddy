@@ -16,6 +16,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <display.hpp>
+#include <feature/od3d/ui_sounds_od3d.hpp>
+#include <utility>
 #include <display_helper.h>
 #include <filename_type.hpp>
 #include <FreeRTOS.h>
@@ -1834,6 +1836,9 @@ void ScreenPreview::draw_alerts(Rect16 area) {
     }
 #endif
     count = std::min(count, 2); // deux lignes au plus : les alertes de filament d'abord
+    if (count > 0 && !std::exchange(alert_sounded, true)) {
+        ui_sounds::play(ui_sounds::Cue::alert);
+    }
     // Le bandeau entier d'une passe : le fond seul, une alerte sur deux lignes, ou deux d'une ligne
     if (count == 0) {
         display::fill_rect(area, style::screen);

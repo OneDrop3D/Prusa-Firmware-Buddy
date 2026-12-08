@@ -12,6 +12,7 @@
 
 #include "layout_od3d.hpp"
 #include "menu_items_od3d.hpp"
+#include "screen_boot_sounds_od3d.hpp"
 #include "screen_filament_presets_od3d.hpp"
 #include "screen_menu_od3d.hpp"
 #include "screen_sleep_od3d.hpp"
@@ -105,7 +106,7 @@ public:
 };
 
 /// Écran : thème, luminosité (aussi dans Chambre › Lumières, avec les lumières), veille, affichage, toucher
-class ScreenSetDisplay final : public BasicScreenMenu<MI_THEME,
+class ScreenSetDisplay final : public BasicScreenMenu<MI_THEME, MI_BOOT_SOUNDS, // image de démarrage et sons (aussi dans Son)
 #if HAS_LEDS()
                                    MI_LCD_BRIGHTNESS,
 #endif
@@ -122,8 +123,8 @@ public:
     ScreenSetDisplay();
 };
 
-/// Son : le mode sonore de Prusa (son volume seulement sur les écrans ST7789, comme chez Prusa)
-class ScreenSetSound final : public BasicScreenMenu<MI_SOUND_MODE
+/// Son : le mode sonore de Prusa, puis « Démarrage et sons » (sons de l'interface, 08/12) (son volume seulement sur les écrans ST7789, comme chez Prusa)
+class ScreenSetSound final : public BasicScreenMenu<MI_SOUND_MODE, MI_BOOT_SOUNDS // sons de l'interface, image de démarrage
 #if HAS_ST7789_DISPLAY()
                                  ,
                                  MI_SOUND_VOLUME

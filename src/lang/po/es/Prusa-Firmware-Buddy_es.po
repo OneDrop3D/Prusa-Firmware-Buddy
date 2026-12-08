@@ -14072,3 +14072,116 @@ msgstr "Sin red"
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid "Tuning"
 msgstr "Calibrado"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Startup and sounds\n"
+"Startup image, interface sounds"
+msgstr ""
+"Inicio y sonidos\n"
+"Imagen de inicio, sonidos"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Startup and sounds"
+msgstr "Inicio y sonidos"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Interface sounds\n"
+"Startup, buttons, alerts, print end"
+msgstr ""
+"Sonidos de interfaz\n"
+"Inicio, botones, alertas, fin"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Click on touch\n"
+"Light tick at each tap"
+msgstr ""
+"Clic al tocar\n"
+"Tic suave en cada toque"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Import startup image\n"
+"OD3D_IMG.QOI at the USB root"
+msgstr ""
+"Importar imagen de inicio\n"
+"OD3D_IMG.QOI en la raíz del USB"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Preview startup image\n"
+"Touch the screen to come back"
+msgstr ""
+"Ver imagen de inicio\n"
+"Toque la pantalla para volver"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Original startup image\n"
+"Remove the custom image"
+msgstr ""
+"Imagen de inicio original\n"
+"Quitar la imagen propia"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Import OD3D_IMG.QOI from the USB drive? It takes a few seconds; the screen "
+"does not move meanwhile."
+msgstr ""
+"¿Importar OD3D_IMG.QOI desde el USB? Tarda unos segundos; la pantalla no se "
+"mueve mientras tanto."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Startup image imported. It appears at the next start; check it now with "
+"Preview."
+msgstr ""
+"Imagen de inicio importada. Aparecerá en el próximo inicio; compruébela "
+"ahora con Ver."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"No OD3D_IMG.QOI at the root of the USB drive. Make it on the computer with "
+"image-demarrage.html."
+msgstr ""
+"No hay OD3D_IMG.QOI en la raíz del USB. Prepárelo en el ordenador con image-"
+"demarrage.html."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Image too large (640 kB at most). The converter makes a smaller file."
+msgstr ""
+"Imagen demasiado grande (640 kB como máximo). El conversor crea un archivo "
+"menor."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "This file is not a QOI image. Make it with the converter."
+msgstr "Este archivo no es una imagen QOI. Prepárelo con el conversor."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "The image must be 480 x 320 pixels. Make it with the converter."
+msgstr "La imagen debe medir 480 x 320 píxeles. Prepárela con el conversor."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "The image file is damaged. Copy it again to the USB drive."
+msgstr "El archivo de imagen está dañado. Cópielo de nuevo al USB."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Not enough room in the printer memory for this image."
+msgstr "No hay espacio suficiente en la memoria de la impresora."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Writing to the printer memory failed. The previous image is kept."
+msgstr ""
+"Falló la escritura en la memoria de la impresora. Se conserva la imagen "
+"anterior."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "No custom startup image: the printer shows its original screen."
+msgstr ""
+"Sin imagen de inicio propia: la impresora muestra su pantalla original."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Original startup image restored."
+msgstr "Imagen de inicio original restaurada."

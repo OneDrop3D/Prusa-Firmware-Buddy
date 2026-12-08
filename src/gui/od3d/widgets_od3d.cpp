@@ -20,6 +20,7 @@
 #include <cstdio>
 #include <cstring>
 #include <display.hpp>
+#include <feature/od3d/ui_sounds_od3d.hpp>
 #include <display_helper.h>
 #include <feature/prusa/MMU2/mmu2_state.h>
 #include <option/has_loadcell.h>
@@ -625,12 +626,21 @@ void Card::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     case GUI_event_t::TOUCH_CLICK:
         // Toujours consommé : window_t le renverrait au parent, qui le renverrait à l'élément ciblé
         if (action && IsEnabled()) {
+            click_sound(event == GUI_event_t::TOUCH_CLICK);
             action();
         }
         break;
     default:
         window_t::windowEvent(sender, event, param);
         break;
+    }
+}
+
+void Card::click_sound(bool touch) const {
+    if (body_color == style::accent) {
+        ui_sounds::play(ui_sounds::Cue::confirm);
+    } else if (touch) {
+        ui_sounds::play(ui_sounds::Cue::tap);
     }
 }
 
@@ -963,13 +973,19 @@ void BackButton::invalidate(Rect16 rect) {
     IconButton::invalidate(rect);
 }
 
+void BackButton::click_sound(bool) const {
+    if (!ui_sounds::play(ui_sounds::Cue::back)) {
+        sound::play(SoundType::button_echo); // sons de l'interface coupés : le bip de Prusa, comme avant
+    }
+}
+
 void BackButton::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     // Les deux sens, comme les écrans de Prusa (un balayage vers la gauche y est aussi un retour) ; pas pendant le réglage
     // d'une valeur à la molette (ligne de liste en mode édition)
     if (event == GUI_event_t::TOUCH_SWIPE_RIGHT || event == GUI_event_t::TOUCH_SWIPE_LEFT) {
         // Dans un menu, sa ligne « Retour » le prend (WindowMenu) : un seul retour, un seul son
         if (IsVisible() && IsEnabled() && !IWindowMenuItem::edited_item() && action != menu_back) {
-            sound::play(SoundType::button_echo);
+            click_sound(false);
             action();
         }
         return;

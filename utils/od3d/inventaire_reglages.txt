@@ -1,11 +1,10 @@
-# Inventaire des Réglages de la CORE One (MMU3) au 08/12, avant la refonte en blocs : tout ce qui y est listé doit rester
-# accessible depuis l'onglet Réglages (utils/od3d/inventaire_reglages.py verifier, en CI). Retirer une ligne = retirer un réglage :
-# seulement avec l'accord de l'utilisateur.
 MI_ACCELEROMETER
 MI_ASK_COLOR_ON_LOAD
 MI_AUTO_PRECISE_HOMING_CALIBRATION
 MI_AUTO_RETRACT_ENABLE
 MI_BELTS_15GT
+MI_BOOT_IMAGE_IMPORT
+MI_BOOT_IMAGE_RESET
 MI_CALIB_ALL
 MI_CALIB_ASSISTANT
 MI_CALIB_TEST_N<calib_registryTestaccel_mount>
@@ -226,13 +225,16 @@ MI_TIMEZONE_MIN
 MI_TIMEZONE_SUMMER
 MI_TIME_FORMAT
 MI_TOOL_MAPPING_PRESET
+MI_TOUCH_CLICK
 MI_UI_MEASURE
+MI_UI_SOUNDS
 MI_WIFI_SETUP
 MI_WIFI_SIGNAL_t
 MI_WIFI_SSID
 MI_WIFI_STATUS_t
 MenuItemVirtualSubmenu<N_("Heatbreak Temperatures"), MI_INFO_HEATBREAK_TEMP, PhysicalToolIndexcount, PhysicalToolIndexfrom_raw>
 MenuItemVirtualSubmenu<N_("Nozzle Temperatures"), MI_INFO_NOZZLE_TEMP, PhysicalToolIndexcount, PhysicalToolIndexfrom_raw>
+ScreenBootImagePreview
 ScreenChangeFilter
 ScreenDamping
 ScreenFactoryReset

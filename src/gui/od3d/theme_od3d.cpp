@@ -145,7 +145,7 @@ namespace {
         if (no_room || art.fd < 0) {
             return false;
         }
-        for (const uint32_t window : { 20u * 1024, 12u * 1024, 6u * 1024, first_window }) {
+        for (const uint32_t window : std::array<uint32_t, 4> { 20 * 1024, 12 * 1024, 6 * 1024, first_window }) {
             const size_t bytes = sizeof(Cache) + window;
             if (heap_free() >= bytes + heap_reserve) {
                 if (void *block = malloc_fallible(bytes)) {

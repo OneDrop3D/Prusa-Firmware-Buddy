@@ -26,7 +26,7 @@
 #include <logging/log.hpp>
 #include <bsod/bsod.h>
 #include <gui/od3d/perf_od3d.hpp> // OneDrop3D (lot UI-0) : octets, fenêtres et attente du DMA
-#include <gui/od3d/theme_od3d.hpp> // OneDrop3D : fond à motif du thème, à la place de style::screen
+#include <gui/od3d/theme_od3d.hpp> // OneDrop3D : illustration du thème à la place des couleurs clés
 
 #if HAS_TOUCH()
     #include <hw/touchscreen/touchscreen.hpp>
@@ -556,18 +556,14 @@ static void ili9488_fill_rect_color_fast(uint16_t rect_x, uint16_t rect_y, uint1
     ili9488_set_cs();
 }
 
-/// OneDrop3D : bandes du fond du thème et de la barre d'onglets voilée (ili9488_draw_bands ne les repasse pas dans
-/// od3d::theme::patch)
-static void theme_band(const void *theme, uint8_t *out, Rect16 band) {
-    od3d::theme::fill(*static_cast<const od3d::theme::Theme *>(theme), out, band);
-}
-static void theme_tab_band(const void *theme, uint8_t *out, Rect16 band) {
-    od3d::theme::fill(*static_cast<const od3d::theme::Theme *>(theme), out, band, true);
+/// OneDrop3D : bande d'une couleur clé du thème (illustration, verre, barre d'onglets), ctx = la couleur clé
+static void theme_band(const void *key, uint8_t *out, Rect16 band) {
+    od3d::theme::fill(out, band, *static_cast<const Color *>(key));
 }
 
 void ili9488_fill_rect_colorFormat666(uint16_t rect_x, uint16_t rect_y, uint16_t rect_w, uint16_t rect_h, uint32_t clr666) {
-    if (od3d::theme::active && (clr666 == od3d::theme::key666 || clr666 == od3d::theme::tab666)) { // OneDrop3D : le fond du thème, calculé pendant l'envoi
-        ili9488_draw_bands(Rect16(rect_x, rect_y, rect_w, rect_h), clr666 == od3d::theme::key666 ? theme_band : theme_tab_band, od3d::theme::active);
+    if (const Color key = Color::from_raw(clr666); od3d::theme::is_key(key)) { // OneDrop3D : l'illustration du thème, calculée pendant l'envoi
+        ili9488_draw_bands(Rect16(rect_x, rect_y, rect_w, rect_h), theme_band, &key);
         return;
     }
     // BFW-6328 Some displays possibly problematic with higher baudrate, reduce 40 -> 20 MHz
@@ -609,9 +605,7 @@ void ili9488_draw_from_buffer(uint16_t x, uint16_t y, uint16_t w, uint16_t h) {
     /// @note This function is used when someone borrowed the buffer and filled it with data, don't check ili9488_buff_borrowed.
     /// @todo Cannot check that the buffer is borrowed because it is returned before calling this. Needs refactoring.
 
-    if (od3d::theme::active) { // OneDrop3D : le fond du thème derrière les textes et les coins posés sur le fond
-        od3d::theme::patch(*od3d::theme::active, ili9488_buff, Rect16(x, y, w, h));
-    }
+    od3d::theme::patch(ili9488_buff, Rect16(x, y, w, h)); // OneDrop3D : l'illustration sous les textes et les coins posés sur une couleur clé
     ili9488_clr_cs();
     ili9488_cmd_caset(x, x + w - 1);
     ili9488_cmd_raset(y, y + h - 1);
@@ -651,9 +645,6 @@ void ili9488_draw_bands(Rect16 rect, ili9488_band_fn fill, const void *ctx) {
     for (int y = rect.Top(); y <= rect.Bottom(); y += rows) {
         const Rect16 band(rect.Left(), y, rect.Width(), std::min(rows, rect.Bottom() + 1 - y));
         fill(ctx, out, band); // pendant que l'autre moitié part
-        if (od3d::theme::active && fill != theme_band && fill != theme_tab_band) { // OneDrop3D : le fond du thème là où l'image a pris style::screen
-            od3d::theme::patch(*od3d::theme::active, out, band);
-        }
         const uint16_t size = band.Width() * band.Height() * 3;
         od3d::perf::counters.bytes += size;
         wait();
@@ -713,10 +704,8 @@ void ili9488_draw_qoi_ex(Rect16 subrect, AbstractByteReader &reader, Color back_
     ili9488_cmd_ramwr(0, 0);
 
     qoi::Decoder qoi_decoder; ///< QOI decoding statemachine
-    // OneDrop3D : une icône posée sur le fond du thème ou sur la barre d'onglets se mélange au motif
-    const uint32_t back666 = back_color.raw & 0xFCFCFC;
-    const bool keyed = od3d::theme::active && (back666 == od3d::theme::key666 || back666 == od3d::theme::tab666);
-    const bool on_tabs = back666 == od3d::theme::tab666;
+    // OneDrop3D : une icône posée sur une couleur clé (illustration, verre, onglets) se mélange au vrai fond
+    const bool keyed = od3d::theme::is_key(back_color);
     while (1) {
         // Read more data from file
         i_data = reader.read(i_buf);
@@ -756,7 +745,7 @@ void ili9488_draw_qoi_ex(Rect16 subrect, AbstractByteReader &reader, Color back_
                 // Transform pixel data
                 pixel = qoi::transform::apply_rop(pixel, rop);
 
-                const Color back = !keyed ? back_color : on_tabs ? od3d::theme::tab_glass(*od3d::theme::active, orig_pos.x, orig_pos.y) : od3d::theme::backdrop(*od3d::theme::active, orig_pos.x, orig_pos.y);
+                const Color back = keyed ? od3d::theme::under(back_color, orig_pos.x, orig_pos.y) : back_color;
                 const Color c = Color::mix(back, Color::from_rgb(pixel.r, pixel.g, pixel.b), pixel.a);
 
                 // Store to output buffer

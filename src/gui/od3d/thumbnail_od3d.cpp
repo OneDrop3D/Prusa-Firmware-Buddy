@@ -1,6 +1,7 @@
 /// @file
 #include "thumbnail_od3d.hpp"
 #include "spool_draw.hpp"
+#include "theme_od3d.hpp"
 
 #include <algorithm>
 
@@ -90,7 +91,7 @@ bool ScaledQoiReader::next() {
     Color c = Color::from_rgb((sum[0] + n / 2) / n, (sum[1] + n / 2) / n, (sum[2] + n / 2) / n);
     sum = {};
     if (const uint8_t q = corner_quarters(out_x, out_y)) {
-        c = spool::mix_quarters(c, params.outside, q); // coin lissé, comme les cartes (il était en escalier)
+        c = spool::mix_quarters(c, theme::under(params.outside, params.at_x + out_x, params.at_y + out_y), q); // coin lissé, contre le vrai fond
     }
     pending[0] = std::byte(0xfe); // QOI_OP_RGB : le pixel en clair
     pending[1] = std::byte(c.r);

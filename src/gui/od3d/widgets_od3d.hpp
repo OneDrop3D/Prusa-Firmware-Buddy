@@ -195,6 +195,10 @@ namespace chrome {
     void next_screen();
 } // namespace chrome
 
+/// Fond d'un élément posé sur parent : style::canvas si l'écran est illustré (accueil), sinon style::screen. Lu à la
+/// construction : un changement de thème reconstruit l'écran (Screens::recreate_current)
+Color ground(const window_t *parent);
+
 // ---- Écran ----
 
 /// Bandeau d'un groupe (moteurs du MMU, musique) : fond, titre ; la note de droite est une fenêtre à part (redessinée seule)
@@ -212,7 +216,8 @@ private:
 /// Base de nos écrans : fond de la maquette, focus retrouvé au retour d'un sous-écran, appui long = retour
 class Screen : public screen_t {
 public:
-    explicit Screen(bool has_back);
+    /// back : style::canvas pour un écran illustré (l'accueil), à passer ici pour que ses éléments le voient
+    explicit Screen(bool has_back, Color back = style::screen);
 
     screen_init_variant GetCurrentState() const override;
     void InitState(screen_init_variant var) override;
@@ -224,6 +229,7 @@ protected:
 
 private:
     bool has_back;
+    uint32_t theme_generation; ///< thème de la construction : un autre thème appliqué depuis reconstruit l'écran
 };
 
 // ---- Éléments ----
@@ -251,7 +257,9 @@ class Card : public window_t {
 public:
     using Action = void (*)();
 
-    Card(window_t *parent, Rect16 rect, Action action, Color body_color = style::surface, Color back = style::screen, uint8_t radius = style::radius);
+    /// body_color, back : COLOR_NONE = sur le fond du parent (lu à la construction), corps de verre sur un fond illustré,
+    /// sinon style::surface (doc/od3d/DESIGN.md)
+    Card(window_t *parent, Rect16 rect, Action action, Color body_color = COLOR_NONE, Color back = COLOR_NONE, uint8_t radius = style::radius);
 
 protected:
     /// Le rect sans la marge
@@ -286,7 +294,7 @@ protected:
 /// Bouton « icône au centre », avec un libellé dessous s'il en a un (retour de l'en-tête, « MMU > »)
 class IconButton : public Card {
 public:
-    IconButton(window_t *parent, Rect16 rect, Action action, const img::Resource &icon, const string_view_utf8 &label = {}, Color body_color = style::surface, uint8_t radius = style::radius);
+    IconButton(window_t *parent, Rect16 rect, Action action, const img::Resource &icon, const string_view_utf8 &label = {}, Color body_color = COLOR_NONE, uint8_t radius = style::radius);
 
 protected:
     void draw_content(Rect16 body) override;

@@ -158,6 +158,33 @@ if(BOOTLOADER_UPDATE)
 
 endif()
 
+# OneDrop3D : illustrations des thèmes de l'interface G (doc/od3d/DESIGN.md), dessinées par utils/od3d/themes_od3d.py et
+# installées dans /system/res/od3d/themes (flash externe) ; la génération échoue si un texte posé dessus manque de
+# contraste
+if(HAS_OD3D_UI)
+  set(od3d_themes_py "${CMAKE_SOURCE_DIR}/utils/od3d/themes_od3d.py")
+  execute_process(
+    COMMAND "${Python3_EXECUTABLE}" "${od3d_themes_py}" --list
+    OUTPUT_VARIABLE od3d_theme_names
+    OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY
+    )
+  set(od3d_art_dir "${CMAKE_CURRENT_BINARY_DIR}/od3d_themes")
+  set(od3d_art_files "")
+  foreach(name ${od3d_theme_names})
+    list(APPEND od3d_art_files "${od3d_art_dir}/${name}.art")
+  endforeach()
+  add_custom_command(
+    OUTPUT ${od3d_art_files}
+    COMMAND "${Python3_EXECUTABLE}" "${od3d_themes_py}" --art "${od3d_art_dir}"
+    DEPENDS "${od3d_themes_py}"
+    COMMENT "OneDrop3D : illustrations des thèmes"
+    VERBATIM
+    )
+  foreach(name ${od3d_theme_names})
+    add_resource("${od3d_art_dir}/${name}.art" "/od3d/themes/${name}.art")
+  endforeach()
+endif()
+
 # MMU Firmware resource
 if(HAS_MMU2)
   # Returns directory with a single MMU hex FW - version set in bootstrap.py

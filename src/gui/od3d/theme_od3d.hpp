@@ -1,61 +1,55 @@
 /// @file
-/// OneDrop3D : thèmes de l'interface G (Réglages › Interface › Thème, demande du 08/12 : « des thèmes d'interface […]
-/// des images de fond, il faut que ce soit esthétique »). Une palette par thème (style::Palette) et un fond calculé,
-/// couleur(x, y) : aucune image en flash, et rien de protégé (dépôt public : ni logo ni personnage, les écuries ne sont
-/// que des couleurs et un nom). Pur : ni écran ni config_store (tests/unit/feature/od3d/theme_od3d_test.cpp).
+/// OneDrop3D : thèmes de l'interface G (Réglages › Interface › Thème). Règles et pièges : doc/od3d/DESIGN.md.
 ///
-/// Le fond : l'écran peint ses fonds de la couleur style::screen ; quand un thème a un motif, le pilote de l'écran
-/// (ili9488.cpp) remplace cette couleur par le motif, au remplissage (fill) comme dans les tampons déjà calculés des
-/// textes, coins et icônes (patch). Les textes posés sur le fond le gardent derrière eux, sans rien changer aux écrans.
+/// Un thème = une palette (style::Palette) et, sauf Classique, une illustration de 480 × 320 en 16 couleurs, lue ligne
+/// par ligne dans la flash externe (/system/res/od3d/themes/<nom>.art, installée avec les ressources de Prusa). Tout
+/// ce qui décrit les thèmes vient de utils/od3d/themes_od3d.py (theme_table_od3d.inc, généré).
+///
+/// Trois couleurs de la palette sont des clés que le pilote de l'écran remplace par l'illustration :
+/// - style::canvas : le fond illustré (accueil) ;
+/// - style::glass : une carte de verre posée sur ce fond (l'illustration sous la couleur des cartes) ;
+/// - style::tab_bar : la barre d'onglets, verre elle aussi.
+/// Tout mélange contre un fond (coins arrondis, lettres, icônes, bobines) passe par under(fond, x, y) : il se fait contre
+/// le vrai pixel de l'illustration, jamais contre la couleur clé. Le reste de l'interface (listes, dialogues, réglages)
+/// est sur style::screen, uni.
 #pragma once
 
 #include "style_od3d.hpp"
 
+#include <array>
+#include <cstdint>
+
 namespace od3d::theme {
 
-/// Enregistré (config_store « OD3D Theme ») : ne jamais renuméroter, un nouveau thème s'ajoute juste avant count
+/// Enregistré (élément « OD3D Theme ») : la table générée garde l'ordre, un thème s'ajoute à la fin
 enum class Id : uint8_t {
-    classic,
-    legend,
-    mclaren,
-    ferrari,
-    red_bull,
-    mercedes,
-    aston_martin,
-    alpine,
-    williams,
-    racing_bulls,
-    haas,
-    audi,
-    cadillac,
-    aurora,
-    synthwave,
-    ocean,
-    starry_night,
-    forge,
+#define OD3D_THEME_IDS
+#include "theme_table_od3d.inc"
+#undef OD3D_THEME_IDS
     count,
 };
 
-enum class Motif : uint8_t {
-    none, ///< fond uni (Classique)
-    forest, ///< treillis doré et lisière de sapins
-    livery, ///< fibre de carbone et bandes de livrée
-    split, ///< deux moitiés, gris et noir, chevrons
-    aurora, ///< voiles d'aurore sur un ciel de nuit
-    synthwave, ///< soleil rayé et grille en perspective
-    ocean, ///< vagues superposées
-    stars, ///< étoiles et voie lactée
-    embers, ///< braises et lueur de forge
+/// Catégories du choix du thème (tuiles)
+enum class Category : uint8_t {
+#define OD3D_THEME_CATEGORIES
+#include "theme_table_od3d.inc"
+#undef OD3D_THEME_CATEGORIES
+    count,
 };
 
+/// La fenêtre de la scène : la case d'aperçu de l'accueil sans vignette montre l'illustration telle quelle (le sujet de
+/// chaque illustration y est dessiné ; screen_home_od3d.cpp le vérifie)
+#define OD3D_THEME_SCENE
+#include "theme_table_od3d.inc"
+#undef OD3D_THEME_SCENE
+
 struct Theme {
-    const char *name; ///< msgid anglais à traduire, ou nom d'écurie affiché tel quel (translated == false)
+    const char *name; ///< msgid anglais (translated) ou nom d'écurie, de pilote, affiché tel quel
     bool translated;
+    Category category;
+    const char *art; ///< illustration (fichier art/<art>.art), nullptr : aucune (Classique)
+    uint8_t band; ///< tuile du choix du thème : son bandeau commence à cette ligne de la scène (le sujet)
     style::Palette palette;
-    Motif motif;
-    Color top, bottom; ///< dégradé du fond, du haut vers le bas de l'écran
-    Color ink, ink2; ///< couleurs du motif (assez sombres pour les textes : contraste ≥ 4,5:1, testé)
-    uint8_t variant = 0; ///< livrée : 0 deux bandes en biais, 1 chevron, 2 rayures
 };
 
 const Theme &get(Id id);
@@ -63,28 +57,44 @@ const Theme &get(Id id);
 /// Valeur enregistrée → thème (hors bornes : Classique)
 Id from_stored(uint8_t value);
 
-/// Couleur du fond au pixel (x, y) de l'écran (tramée pour les 6 bits par couleur de l'écran)
-Color backdrop(const Theme &theme, int x, int y);
+/// Thèmes d'une catégorie, dans l'ordre de la table ; renvoie leur nombre
+size_t in_category(Category category, std::array<Id, size_t(Id::count)> &out);
 
-/// La barre d'onglets : le fond voilé de sa couleur (le motif s'y devine, la barre reste une barre)
-Color tab_glass(const Theme &theme, int x, int y);
-
-/// Écrit band (b, g, r par pixel, ligne après ligne : le tampon de l'écran) : le fond, ou la barre d'onglets si tabs
-void fill(const Theme &theme, uint8_t *out, Rect16 band, bool tabs = false);
-
-/// Dans un tampon de rect déjà calculé (b, g, r), remplace les pixels de style::screen et de style::tab_bar (key666,
-/// tab666) par le fond ou la barre voilée : derrière les textes, les coins arrondis et les icônes
-void patch(const Theme &theme, uint8_t *buffer, Rect16 rect);
-
-/// Met en place le thème : palette de style:: et fond du pilote de l'écran. Les fenêtres déjà construites gardent leurs
-/// couleurs : l'appelant recrée l'écran ouvert
+/// Met en place le thème : palette de style::, illustration, couleurs clés ; change generation. Les fenêtres déjà
+/// construites gardent leurs couleurs : l'appelant reconstruit l'écran (od3d::apply_theme, screen_themes_od3d.hpp)
 void apply(Id id);
 
-/// Fond actif pour le pilote de l'écran : nullptr quand le thème n'a pas de motif (rien ne change)
-inline const Theme *active = nullptr;
-/// style::screen au format de l'écran (& 0xFCFCFC) : la couleur que le motif remplace
-inline uint32_t key666 = 0;
-/// style::tab_bar au format de l'écran : la couleur que la barre voilée remplace
-inline uint32_t tab666 = 0;
+/// Change à chaque apply() : un écran construit sous un autre numéro se reconstruit, une clé de dessin gardée
+/// (chrome::kept) n'est plus valable
+inline uint32_t generation = 0;
+
+/// Dossier des illustrations (les tests en écrivent une ailleurs)
+inline const char *art_dir = "/system/res/od3d/themes";
+
+/// Une illustration est à l'écran (sinon les clés ne sont pas remplacées : couleurs unies)
+bool active();
+
+/// La couleur réellement montrée en (x, y) pour la couleur nominale back : l'illustration (canvas), le verre (glass,
+/// tab_bar) ou back elle-même. Seul point d'entrée des mélanges contre un fond.
+Color under(Color back, int x, int y);
+
+/// back est une couleur clé du thème actif
+bool is_key(Color back);
+
+/// Pilote de l'écran : une bande (b, g, r par pixel, ligne après ligne) de la couleur clé key
+void fill(uint8_t *out, Rect16 band, Color key);
+
+/// Pilote de l'écran, tampon emprunté (textes, rectangles arrondis) : s'il a été rempli avec une couleur clé (note_glyphs,
+/// note_colors), remplace ses pixels de couleur clé par ce qu'il y a dessous et refait l'anticrénelage du texte contre
+/// lui ; sinon ne regarde aucun pixel. Les dessins calculés pixel par pixel (draw_pixels, images) ne passent pas par
+/// ici : ils mélangent déjà contre under() (doc/od3d/DESIGN.md).
+void patch(uint8_t *buffer, Rect16 rect);
+
+/// Le tampon contient des lettres (16 niveaux de couverture : natives, de bg à fg)
+void note_glyphs(Color bg, Color fg, const uint32_t (&natives)[16]);
+/// Le tampon a été rempli avec ces couleurs (draw_rounded_rect)
+void note_colors(Color a, Color b, Color c);
+/// Le tampon est emprunté par quelqu'un d'autre : plus rien de noté
+void forget_glyphs();
 
 } // namespace od3d::theme

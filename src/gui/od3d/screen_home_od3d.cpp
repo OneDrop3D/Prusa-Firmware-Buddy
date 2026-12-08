@@ -1,5 +1,6 @@
 /// @file
 #include "screen_home_od3d.hpp"
+#include "theme_od3d.hpp"
 #include "atelier_od3d.hpp"
 #include "layout_od3d.hpp"
 #include "screen_files_od3d.hpp"
@@ -69,6 +70,9 @@ namespace {
     constexpr uint8_t name_chars = (file_rect.Right() + 1 - style::margin - text_x) / 11; ///< nom en gras (11 px)
 
     static_assert(thumb_rect.Width() == 187 && thumb_rect.Height() == 103 && thumb_rect.Width() <= ScaledQoiReader::max_width);
+    // Les illustrations des thèmes sont composées pour cette case (utils/od3d/themes_od3d.py, WIN) : la déplacer = refaire
+    // les illustrations et leurs zones calmes (doc/od3d/DESIGN.md)
+    static_assert(thumb_rect == theme::scene, "case d'aperçu = fenêtre de la scène des thèmes");
     static_assert(style::with_ring(spool_body(0, 5)).Bottom() < file_rect.Top() && file_rect.Bottom() < style::with_ring(files_body).Top());
     static_assert(style::inside(style::content, style::with_ring(spool_body(0, 5))) && style::inside(style::content, style::with_ring(mmu_body)));
 #if HAS_MMU2()
@@ -82,7 +86,7 @@ namespace {
     static_assert(style::inside(style::content, style::with_ring(files_body)) && style::inside(style::content, style::with_ring(control_body)));
     static_assert(files_body.Right() + 1 + 8 == temps_body.Left() && temps_body.Right() + 1 + 8 == control_body.Left());
     static_assert(layout::small_h == height(Font::small) && layout::normal_h == height(Font::normal));
-    ScaledQoiReader::Params thumb_params() { return { .factor = thumb_den, .back = style::thumb_back, .radius = style::radius_small, .outside = style::surface, .num = thumb_num }; } // lu au dessin : couleurs du thème
+    ScaledQoiReader::Params thumb_params() { return { .factor = thumb_den, .back = style::thumb_back, .radius = style::radius_small, .outside = style::glass, .num = thumb_num, .at_x = thumb_rect.Left(), .at_y = thumb_rect.Top() }; } // lu au dessin : couleurs du thème
 
     /// Montage de la clé : FatFS numérote ses montages (0 : pas encore montée). Un autre numéro : une autre clé, ou la même
     /// rebranchée.
@@ -103,7 +107,10 @@ namespace {
         const auto pixel = [&](int x, int y) { // relatif à la carte
             const int cx = x < r ? x : (x >= card.Width() - r ? card.Width() - 1 - x : -1);
             const int cy = y < r ? y : (y >= card.Height() - r ? card.Height() - 1 - y : -1);
-            return cx >= 0 && cy >= 0 ? spool::mix_quarters(style::surface, style::screen, spool::corner_beyond_quarters(cx, cy, r)) : style::surface;
+            // Carte de verre sur le fond illustré : le coin se mélange aux vrais pixels de l'un et de l'autre
+            const int ax = card.Left() + x, ay = card.Top() + y;
+            const Color glass = theme::under(style::glass, ax, ay); // calculé ici : draw_pixels ne repasse pas les couleurs clés
+            return cx >= 0 && cy >= 0 ? spool::mix_quarters(glass, theme::under(style::canvas, ax, ay), spool::corner_beyond_quarters(cx, cy, r)) : glass;
         };
         const int16_t right = thumb_rect.Right() + 1;
         for (const Rect16 band : { Rect16::fromLTRB(card.Left(), card.Top(), right, thumb_rect.Top()),
@@ -111,7 +118,17 @@ namespace {
                  Rect16::fromLTRB(card.Left(), thumb_rect.Bottom() + 1, right, card.Bottom() + 1) }) {
             draw_pixels(band, [&](int x, int y) { return pixel(x + band.Left() - card.Left(), y + band.Top() - card.Top()); });
         }
-        display::draw_rounded_rect(Rect16::fromLTRB(right, card.Top(), card.Right() + 1, card.Bottom() + 1), style::screen, style::surface, r, MIC_TOP_RIGHT | MIC_BOT_RIGHT);
+        display::draw_rounded_rect(Rect16::fromLTRB(right, card.Top(), card.Right() + 1, card.Bottom() + 1), style::canvas, style::glass, r, MIC_TOP_RIGHT | MIC_BOT_RIGHT);
+    }
+
+    /// Case d'aperçu sans vignette : l'illustration du thème en entier (la fenêtre de la scène, DESIGN.md), sinon
+    /// l'icône du dossier comme avant
+    void draw_window() {
+        if (theme::active()) {
+            display::draw_rounded_rect(thumb_rect, style::glass, style::canvas, style::radius_small, MIC_ALL_CORNERS);
+            return;
+        }
+        draw_icon({ int16_t(thumb_rect.Left() + (thumb_rect.Width() - 16) / 2), int16_t(thumb_rect.Top() + (thumb_rect.Height() - 16) / 2) }, img::folder_full_16x16, style::thumb_back);
     }
     static_assert(file_rect.Right() - thumb_rect.Right() >= style::radius_big);
 
@@ -267,23 +284,23 @@ void FileCard::unconditionalDraw() {
         big_thumb::draw_cached(path.data(), thumb_params(), point_ui16(thumb_rect.Left(), thumb_rect.Top()), scaler);
     } else {
         // La carte, la case vide de la vignette (elle arrive par bandes aux LOOP suivants) et les textes
-        display::draw_rounded_rect(card, style::screen, style::surface, style::radius_big, MIC_ALL_CORNERS);
-        display::draw_rounded_rect(thumb_rect, style::surface, style::thumb_back, style::radius_small, MIC_ALL_CORNERS);
+        display::draw_rounded_rect(card, style::canvas, style::glass, style::radius_big, MIC_ALL_CORNERS);
+        display::draw_rounded_rect(thumb_rect, style::glass, style::thumb_back, style::radius_small, MIC_ALL_CORNERS);
         if (state != State::file) {
-            draw_icon({ int16_t(thumb_rect.Left() + (thumb_rect.Width() - 16) / 2), int16_t(thumb_rect.Top() + (thumb_rect.Height() - 16) / 2) }, img::folder_full_16x16, style::thumb_back);
+            draw_window();
         }
         thumb_drawn = state != State::file;
     }
 
     const int16_t x = thumb_rect.Left() + thumb_rect.Width() + 12;
     const uint16_t w = card.Left() + card.Width() - style::margin - x;
-    draw_text(Rect16(x, card.Top() + 6, w, height(Font::small)), _("Latest file"), Font::small, style::text_muted, style::surface);
+    draw_text(Rect16(x, card.Top() + 6, w, height(Font::small)), _("Latest file"), Font::small, style::text_muted, style::glass);
     const string_view_utf8 line = state == State::file
         ? string_view_utf8::MakeRAM(name.data())
         : (state == State::no_file ? _("No printable file") : _("Insert a USB drive"));
     // En petit s'il ne tient pas en gras (« Aucun fichier imprimable » : 24 caractères pour 23)
     const Font font = line.computeNumUtf8Chars() * width(Font::normal) <= w ? Font::normal : Font::small;
-    draw_text(Rect16(x, card.Top() + 24, w, height(Font::normal)), line, font, state == State::file ? style::text_strong : style::text_muted, style::surface);
+    draw_text(Rect16(x, card.Top() + 24, w, height(Font::normal)), line, font, state == State::file ? style::text_strong : style::text_muted, style::glass);
 }
 
 void FileCard::load_step() {
@@ -302,7 +319,7 @@ void FileCard::load_step() {
         }
         thumb_drawn = !loading;
         if (thumb_drawn && (!was_loading || print_uses_usb())) {
-            draw_icon({ int16_t(thumb_rect.Left() + (thumb_rect.Width() - 16) / 2), int16_t(thumb_rect.Top() + (thumb_rect.Height() - 16) / 2) }, img::folder_full_16x16, style::thumb_back);
+            draw_window();
         }
     }
     if (!thumb_drawn) {
@@ -311,7 +328,7 @@ void FileCard::load_step() {
 }
 
 PrintButton::PrintButton(window_t *parent, FileCard &file)
-    : Card(parent, style::with_ring(print_body), nullptr, style::accent, style::surface)
+    : Card(parent, style::with_ring(print_body), nullptr, style::accent, style::glass)
     , file(file) {}
 
 Rect16 PrintButton::get_rect_for_touch() const {
@@ -348,7 +365,7 @@ ScreenHome::ScreenHome()
 
 template <size_t... I>
 ScreenHome::ScreenHome(std::index_sequence<I...>)
-    : Screen(false)
+    : Screen(false, style::canvas) // l'accueil est illustré (DESIGN.md) : ses éléments sont de verre
     , header(this, _("Home"), false)
     , spools { SpoolCard(this, I, atelier::visible_tools())... }
     // L'étagère de l'onglet Atelier ; « MMU > » seulement avec un MMU activé (sans lui, l'icône seule). INDX : l'onglet

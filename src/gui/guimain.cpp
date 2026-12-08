@@ -275,6 +275,10 @@ void gui_run(void) {
 
     marlin_client::init();
 
+#if HAS_OD3D_UI()
+    // OneDrop3D : les ressources sont installées (illustrations du thème, 1er démarrage après une mise à jour)
+    od3d::theme::apply(od3d::theme::from_stored(od3d_store().od3d_theme.get()));
+#endif
     // Close bootstrap screen, open home screen
     Screens::Access()->close_screen();
 

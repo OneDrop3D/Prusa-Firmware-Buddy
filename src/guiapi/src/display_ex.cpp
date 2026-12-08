@@ -15,6 +15,7 @@
 #include <gui/od3d/spool_draw.hpp> // OneDrop3D : anticrénelage des coins (fonctions en ligne)
 
 #if HAS_ST7789_DISPLAY()
+static inline Color shown(Color c, int, int) { return c; }
     #include "st7789v.hpp"
 /*****************************************************************************/
 // st7789v specific variables objects and function aliases
@@ -56,7 +57,10 @@ static inline void fill_rect_colorFormatNative(uint16_t rect_x, uint16_t rect_y,
 #endif
 
 #if HAS_ILI9488_DISPLAY()
+    #include <gui/od3d/theme_od3d.hpp> // OneDrop3D : coins et lettres contre l'illustration du thème
     #include "ili9488.hpp"
+/// OneDrop3D : la couleur réellement montrée en (x, y) (une couleur clé du thème y montre l'illustration)
+static inline Color shown(Color c, int x, int y) { return od3d::theme::under(c, x, y); }
 /*****************************************************************************/
 // ili9488 specific variables objects and function aliases
 static constexpr Rect16 DisplayClip() { return Rect16(0, 0, ILI9488_COLS, ILI9488_ROWS); }
@@ -97,6 +101,7 @@ static inline void fill_rect_colorFormatNative(uint16_t rect_x, uint16_t rect_y,
 #endif
 
 #if HAS_MOCK_DISPLAY()
+static inline Color shown(Color c, int, int) { return c; }
     #include "mock_display.hpp"
 /*****************************************************************************/
 
@@ -204,7 +209,9 @@ struct StoreCharInBufferMeasure {
 
 namespace display {
 
-GlyphPalette::GlyphPalette(Color clr_bg, Color clr_fg) {
+GlyphPalette::GlyphPalette(Color clr_bg, Color clr_fg)
+    : bg(clr_bg)
+    , fg(clr_fg) {
     const size_t levels = native.size() - 1;
     for (size_t i = 0; i < native.size(); i++) {
         native[i] = color_to_native(Color::from_raw(color_alpha(clr_bg.raw, clr_fg.raw, 255 * i / levels)));
@@ -227,6 +234,10 @@ void store_char_in_buffer(uint16_t char_cnt, uint16_t curr_char_idx, unichar c, 
     [[maybe_unused]] StoreCharInBufferMeasure measure { pf };
 
     BorrowBuffer buffer;
+#if HAS_ILI9488_DISPLAY()
+    // OneDrop3D : les lettres sur un fond clé du thème (illustration, verre) se refont contre lui à l'envoi
+    od3d::theme::note_glyphs(palette.bg, palette.fg, reinterpret_cast<const uint32_t(&)[16]>(*palette.native.data()));
+#endif
     const size_t glyph_row_size = pf->w * BuffNATIVE_PIXEL_SIZE;
     store_glyph<BuffNATIVE_PIXEL_SIZE>(buffer.buffer + curr_char_idx * glyph_row_size, char_cnt * glyph_row_size,
         pf->character_bitmap(c), pf->w, pf->h, palette.native);
@@ -373,6 +384,9 @@ void draw_rounded_rect(Rect16 rect, Color back, Color front, uint8_t cor_rad, ui
 
     BorrowBuffer borrow_buffer;
     uint8_t *buffer = borrow_buffer.buffer;
+#if HAS_ILI9488_DISPLAY()
+    od3d::theme::note_colors(front, back, secondary_color); // corps de couleur clé : l'illustration à l'envoi
+#endif
 
     for (int part = 0; part < (carry ? div + 1 : div); part++) { // seperated parts
         // clear buffer
@@ -398,11 +412,15 @@ void draw_rounded_rect(Rect16 rect, Color back, Color front, uint8_t cor_rad, ui
                 if (q == 0) {
                     break; // de l'extérieur vers l'intérieur : le reste de la ligne est dans le rectangle
                 }
+                // Contre ce que l'écran montre vraiment là (une couleur clé du thème : l'illustration à ce pixel)
+                const int y = rect.Top() + curr_row;
                 if (flag & left) {
-                    store_to_buffer(buffer, Rect16(col, i, 1, 1), rect.Width(), od3d::spool::mix_quarters(front, left_back, q));
+                    const int x = rect.Left() + col;
+                    store_to_buffer(buffer, Rect16(col, i, 1, 1), rect.Width(), od3d::spool::mix_quarters(shown(front, x, y), shown(left_back, x, y), q));
                 }
                 if (flag & right) {
-                    store_to_buffer(buffer, Rect16(rect.Width() - 1 - col, i, 1, 1), rect.Width(), od3d::spool::mix_quarters(front, right_back, q));
+                    const int x = rect.Left() + rect.Width() - 1 - col;
+                    store_to_buffer(buffer, Rect16(rect.Width() - 1 - col, i, 1, 1), rect.Width(), od3d::spool::mix_quarters(shown(front, x, y), shown(right_back, x, y), q));
                 }
             }
         }

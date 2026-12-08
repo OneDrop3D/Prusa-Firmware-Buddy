@@ -32,6 +32,9 @@ public:
         Color outside; ///< couleur hors des coins arrondis
         uint16_t grey_rows = 0; ///< lignes du haut de l'image réduite en gris à 50 % (écran Impression : pas encore imprimé)
         uint8_t num = 1; ///< multiplicateur, au plus factor : 3 avec factor 5 = 3/5 de la taille (accueil)
+        /// Place de l'image à l'écran : outside est une couleur clé du thème (verre de l'accueil), les coins se
+        /// mélangent au vrai fond (theme::under)
+        int16_t at_x = 0, at_y = 0;
     };
 
     ScaledQoiReader(AbstractByteReader &source, const Params &params);

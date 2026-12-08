@@ -30,6 +30,11 @@ struct Palette {
     Color grid; ///< grille de la carte du plateau
     Color crosshair; ///< l'accent à 45 % sur la carte du plateau
     Color veil; ///< voile uni derrière nos fenêtres (frost_od3d.hpp) : le fond × 0,45
+    /// Fond illustré (accueil) : couleur clé que le pilote de l'écran remplace par l'illustration du thème. Classique :
+    /// = screen (pas d'illustration). Ne sert qu'au fond, jamais à un texte ou à un trait (doc/od3d/DESIGN.md)
+    Color canvas;
+    /// Carte de verre sur le fond illustré : l'illustration sous la couleur des cartes (clé). Classique : = surface
+    Color glass;
 };
 
 inline constexpr Palette classic {
@@ -47,6 +52,8 @@ inline constexpr Palette classic {
     .grid = Color::from_raw(0x2C3036),
     .crosshair = Color::from_raw(0x824223),
     .veil = Color::from_raw(0x0C0C0D),
+    .canvas = Color::from_raw(0x1B1C1E),
+    .glass = Color::from_raw(0x26282B),
 };
 
 /// Palette en cours : theme::apply() la change, les références ci-dessous la suivent (lues à chaque dessin)
@@ -65,6 +72,8 @@ inline const Color &choice = palette.choice;
 inline const Color &grid = palette.grid;
 inline const Color &crosshair = palette.crosshair;
 inline const Color &veil = palette.veil;
+inline const Color &canvas = palette.canvas;
+inline const Color &glass = palette.glass;
 inline constexpr Color text_strong = COLOR_WHITE; ///< titres et valeurs
 inline constexpr Color text = Color::from_raw(0xF2F2F2); ///< texte des boutons, de l'en-tête et des listes
 inline constexpr Color text_soft = Color::from_raw(0xC9CCD0); ///< texte secondaire clair

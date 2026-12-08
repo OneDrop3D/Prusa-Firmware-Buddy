@@ -53,6 +53,7 @@ struct GlyphPalette {
     GlyphPalette(Color clr_bg, Color clr_fg);
 
     std::array<uint32_t, 16> native;
+    Color bg, fg; ///< OneDrop3D : un fond clé du thème refait l'anticrénelage contre l'illustration (theme_od3d.hpp)
 };
 
 uint32_t buffer_pixel_size();

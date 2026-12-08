@@ -14164,3 +14164,36 @@ msgstr "Noche estelar"
 #: src/gui/od3d/theme_od3d.cpp
 msgid "Forge embers"
 msgstr "Forja"
+
+#: src/gui/od3d/theme_table_od3d.inc
+msgid "Moods"
+msgstr "Ambiente"
+
+#: src/gui/od3d/theme_table_od3d.inc
+msgid "F1 teams"
+msgstr "Equipos F1"
+
+#: src/gui/od3d/theme_table_od3d.inc
+msgid "F1 drivers"
+msgstr "Pilotos F1"
+
+#: src/gui/od3d/theme_table_od3d.inc
+msgid "Team France"
+msgstr "Selección Francia"
+
+#: src/gui/od3d/theme_table_od3d.inc
+msgid "Football"
+msgstr "Fútbol"
+
+#: src/gui/od3d/theme_table_od3d.inc
+msgid "Rugby"
+msgstr "Rugby"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+#, c-format
+msgid "%d themes"
+msgstr "%d temas"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "1 theme"
+msgstr "1 tema"

@@ -1,5 +1,6 @@
 /// @file
 #include "widgets_od3d.hpp"
+#include "theme_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // calibration_follow
 #include "screen_files_od3d.hpp"
 #include "screen_mmu_od3d.hpp"
@@ -154,8 +155,11 @@ void draw_rounded_frame(Rect16 rect, Color back, Color border, Color fill, uint8
         // Coin anticrénelé (retour du 22/11 : « Annuler » en escalier) : contour entre deux arcs concentriques,
         // mélangé en quarts au fond à l'intérieur et à back à l'extérieur
         const float d = spool::radius_in_square(cx, cy, 2 * r);
-        const Color inside = bw ? spool::mix_quarters(fill, border, spool::beyond_quarters(d, r - bw)) : fill;
-        return spool::mix_quarters(inside, back, spool::beyond_quarters(d, r));
+        // Contre ce que l'écran montre vraiment là : une couleur clé du thème y montre l'illustration (doc/od3d/DESIGN.md)
+        const int ax = rect.Left() + x, ay = rect.Top() + y;
+        const Color f = theme::under(fill, ax, ay);
+        const Color inside = bw ? spool::mix_quarters(f, theme::under(border, ax, ay), spool::beyond_quarters(d, r - bw)) : f;
+        return spool::mix_quarters(inside, theme::under(back, ax, ay), spool::beyond_quarters(d, r));
     };
     style::for_each_frame_piece(
         rect, r, bw, parts, [&](Rect16 p, bool inside) { display::fill_rect(p, inside ? fill : border); },
@@ -203,14 +207,15 @@ void draw_spool(point_i16_t at, const spool::Look &look, uint8_t d, Color back, 
         return;
     }
     const spool::Disc disc(look, d);
+    // Le bord de la bobine se mélange à ce que l'écran montre vraiment là (illustration du thème sous une couleur clé)
     if (!ring) {
-        draw_pixels(Rect16(at.x, at.y, d, d), [&](int x, int y) { return disc.pixel(x, y, back); });
+        draw_pixels(Rect16(at.x, at.y, d, d), [&](int x, int y) { return disc.pixel(x, y, theme::under(back, at.x + x, at.y + y)); });
         return;
     }
     const int outer = d + 4; // anneau de 2 px, même centre que la bobine
     draw_pixels(Rect16(at.x - 2, at.y - 2, outer, outer), [&](int x, int y) {
         const float r = spool::radius_in_square(x, y, outer);
-        return disc.at_radius(r, spool::edge_color(r, outer / 2, *ring, back));
+        return disc.at_radius(r, spool::edge_color(r, outer / 2, *ring, theme::under(back, at.x - 2 + x, at.y - 2 + y)));
     });
 }
 
@@ -332,6 +337,7 @@ namespace chrome {
         const window_t *gap_parent = nullptr;
         Rect16 origin; ///< élément cliqué ou touché au dernier changement d'écran
         uint32_t origin_ms = 0;
+        uint32_t shown_generation = 0; ///< thème de ce qui est noté dans on_display
         static_assert(size_t(Slot::count) <= 8);
     } // namespace
 
@@ -349,6 +355,14 @@ namespace chrome {
     }
 
     bool kept(Slot slot, uint64_t key, bool first, const window_t *parent) {
+        // Ce qui est à l'écran a été peint sous un autre thème : rien n'est gardé (pastille des températures restée dans
+        // les couleurs d'avant, 08/12)
+        if (shown_generation != theme::generation) {
+            on_display = {};
+            shown_generation = theme::generation;
+        }
+        // Même élément sur un autre fond (verre sur l'accueil illustré, uni ailleurs) : pas le même dessin
+        key ^= uint64_t(parent ? parent->GetBackColor().raw : 0) << 32;
         uint64_t &shown = on_display[size_t(slot)];
         if (parent != gap_parent) {
             shown = 0; // un dialogue ou un écran de Prusa peint par-dessus
@@ -416,9 +430,10 @@ void Panel::unconditionalDraw() {
     draw_text(Rect16(r.Left() + 12, r.Top() + 7, 170, height(Font::small)), title, Font::small, style::text_strong, style::surface);
 }
 
-Screen::Screen(bool has_back)
-    : has_back(has_back) {
-    SetBackColor(style::screen);
+Screen::Screen(bool has_back, Color back)
+    : has_back(has_back)
+    , theme_generation(theme::generation) {
+    SetBackColor(back);
     chrome::gap_screen(this);
 }
 
@@ -455,6 +470,12 @@ void Screen::InitState(screen_init_variant var) {
 }
 
 void Screen::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    // Construit sous un autre thème (choisi ailleurs, ou cet écran laissé sous un dialogue) : reconstruit à sa place,
+    // ses fenêtres ont gardé les couleurs de leur construction
+    if (event == GUI_event_t::LOOP && theme_generation != theme::generation && !HasDialog()) {
+        theme_generation = theme::generation;
+        Screens::Access()->recreate_current();
+    }
     if (event == GUI_event_t::LOOP && !HasDialog()) {
         calibration_follow(); // série de l'assistant : l'écran de la mesure en cours, avec ses courbes
 #if HAS_MMU2()
@@ -575,11 +596,23 @@ void Spinner::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     window_t::windowEvent(sender, event, param);
 }
 
+Color ground(const window_t *parent) {
+    return parent && parent->GetBackColor() == style::canvas ? style::canvas : style::screen;
+}
+
+namespace {
+    /// COLOR_NONE : le fond de l'écran (DESIGN.md : un élément se détoure toujours sur le fond de son écran)
+    Color back_of(const window_t *parent, Color back) {
+        return back != COLOR_NONE ? back : ground(parent);
+    }
+} // namespace
+
 Card::Card(window_t *parent, Rect16 rect, Action action, Color body_color, Color back, uint8_t radius)
     : window_t(parent, rect)
     , action(action)
-    , body_color(body_color)
-    , back(back)
+    // COLOR_NONE : une carte sur le fond illustré est de verre, ailleurs de la couleur des cartes (DESIGN.md)
+    , body_color(body_color != COLOR_NONE ? body_color : back_of(parent, back) == style::canvas ? style::glass : style::surface)
+    , back(back_of(parent, back))
     , radius(radius) {
     Enable();
 }
@@ -635,7 +668,7 @@ void Card::windowEvent(window_t *sender, GUI_event_t event, void *param) {
 }
 
 IconButton::IconButton(window_t *parent, Rect16 rect, Action action, const img::Resource &icon, const string_view_utf8 &label, Color body_color, uint8_t radius)
-    : Card(parent, rect, action, body_color, style::screen, radius)
+    : Card(parent, rect, action, body_color, COLOR_NONE, radius)
     , icon(icon)
     , label(label) {}
 
@@ -752,7 +785,7 @@ void draw_temps(Rect16 rect, const Temps &temps, Color fg, Color bg, bool center
 }
 
 TempsButton::TempsButton(window_t *parent, Rect16 body)
-    : Card(parent, style::with_ring(body), open_temperatures, style::surface, style::screen, style::radius_small)
+    : Card(parent, style::with_ring(body), open_temperatures, COLOR_NONE, COLOR_NONE, style::radius_small)
     , temps(Temps::read()) {}
 
 void TempsButton::unconditionalDraw() {
@@ -804,7 +837,7 @@ void TempsCard::windowEvent(window_t *sender, GUI_event_t event, void *param) {
 
 NetworkIcon::NetworkIcon(window_t *parent, point_i16_t at)
     : window_icon_t(parent, Rect16(at.x, at.y, 16, 16), &img::wifi_16x16) {
-    SetBackColor(style::screen);
+    SetBackColor(ground(parent));
     update();
 }
 
@@ -840,7 +873,7 @@ Clock::Clock(window_t *parent, Rect16 rect)
     set_font(Font::small);
     SetAlignment(Align_t::RightCenter());
     SetTextColor(style::text_muted);
-    SetBackColor(style::screen);
+    SetBackColor(ground(parent));
     SetPadding({ 0, 0, 0, 0 });
     time_tools::update_time();
     SetText(string_view_utf8::MakeRAM(time_tools::get_time()));
@@ -978,7 +1011,7 @@ void BackButton::windowEvent(window_t *sender, GUI_event_t event, void *param) {
 }
 
 IslandPill::IslandPill(window_t *parent, Rect16 body, window_t &title)
-    : Card(parent, style::with_ring(body), island::activate, island_fill, style::screen, body.Height() / 2)
+    : Card(parent, style::with_ring(body), island::activate, island_fill, COLOR_NONE, body.Height() / 2)
     , title(title) {
     set_visible(false);
     set_enabled(false);
@@ -1175,7 +1208,7 @@ Header::Header(window_t *parent, const string_view_utf8 &title_text, bool has_ba
     has_back = has_back && !compact; // le compact n'a pas la place du disque du retour
     back.set_visible(has_back);
     back.set_enabled(has_back);
-    title.SetBackColor(style::screen);
+    title.SetBackColor(ground(parent)); // le fond de l'écran : illustré sur l'accueil
     title.SetPadding({ 0, 0, 0, 0 });
     line.SetBackColor(style::line);
 }

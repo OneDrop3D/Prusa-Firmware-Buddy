@@ -43,6 +43,7 @@ class Screens {
     bool close = false;
     bool close_all = false;
     bool close_printing = false;
+    bool recreate = false; ///< OneDrop3D : reconstruire l'écran courant à sa place (thème changé), pile inchangée
 
     uint32_t timeout_tick;
 
@@ -67,7 +68,7 @@ public:
 
     /// OneDrop3D (interface G) : un changement d'écran attend le prochain Loop() (hors d'un dialogue bloquant, où il attend
     /// la fin du dialogue) : inutile de dessiner l'écran qui s'en va (le toucher qui l'ouvre le faisait clignoter avant)
-    bool is_change_pending() const { return !is_dialog_open && (close || close_all || close_printing || !creator_node.IsEmpty()); }
+    bool is_change_pending() const { return !is_dialog_open && (close || close_all || close_printing || recreate || !creator_node.IsEmpty()); }
 
     void PushBeforeCurrent(screen_node screen_creator);
 
@@ -102,6 +103,11 @@ public:
     void close_screen_and_dialog();
 
     void CloseAll();
+
+    /// OneDrop3D : reconstruit l'écran courant à sa place, avec son état (focus, défilement), sans toucher à la pile : ses
+    /// fenêtres reprennent les couleurs du thème. Close + Open du même écran ne convient pas : pour Prusa, c'est « remonter
+    /// l'écran d'un cran », qui écrase l'écran d'en dessous (plantage « Screen stack underflow » du 08/12)
+    void recreate_current() { recreate = true; }
 
     void ClosePrinting();
 

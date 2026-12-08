@@ -1,11 +1,13 @@
 #include "ili9488.hpp"
 
 #include "display.hpp"
+#include <gui/od3d/theme_od3d.hpp>
 
 namespace display {
 
 BorrowBuffer::BorrowBuffer()
     : buffer { ili9488_borrow_buffer() } {
+    od3d::theme::forget_glyphs(); // OneDrop3D : le tampon ne contient plus les lettres notées (store_char_in_buffer)
 }
 
 BorrowBuffer::~BorrowBuffer() {

@@ -17,6 +17,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Écrans de menus Prusa et relais des événements
         run: python3 utils/od3d/check_window_events.py
+      - name: Thèmes - table C++ à jour, palettes lisibles, aucune couleur de palette figée hors d'un écran
+        run: |
+          python3 utils/od3d/themes_od3d.py --check src/gui/od3d/theme_table_od3d.inc
+          # Une couleur de palette copiée dans un static ou une globale garde le thème d'avant (doc/od3d/DESIGN.md)
+          if grep -rnE '^\s*(static|inline)\s+(const\s+)?Color\s+[a-z_]+\s*=\s*style::(screen|tab_bar|surface|secondary|tile|line|thumb_back|accent|on_accent|accent_focus|choice|grid|crosshair|veil|canvas|glass)\b' src/gui/od3d; then
+            echo "::error::Couleur de palette figée : la lire au dessin (const Color &… = style::…)"; exit 1
+          fi
       - name: Pas de fprintf dans notre code (newlib-nano y laisse les décimales vides)
         run: |
           if grep -rnE '\bv?fprintf *\(' src/feature/od3d src/gui/od3d src/marlin_stubs/*od3d*; then

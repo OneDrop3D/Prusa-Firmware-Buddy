@@ -92,16 +92,13 @@ public:
     void click(IWindowMenu &) override;
 };
 
-/// Réglages › Interface › « Thème » (demande du 08/12) : la liste des thèmes (theme_od3d.hpp) ; le thème choisi
-/// s'applique tout de suite (le menu se redessine avec lui) et reste après un redémarrage
-class MI_THEME final : public MenuItemSelectMenu {
+/// Réglages › Interface › « Thème » (demandes du 08/12) : ouvre le choix du thème par catégories (screen_themes_od3d.hpp)
+class MI_THEME final : public IWindowMenuItem {
 public:
     MI_THEME();
-    int item_count() const override;
-    string_view_utf8 build_item_text(int index, StringViewUtf8ParamBase &params) const override;
 
 protected:
-    bool on_item_selected(const OnItemSelectedArgs &args) override;
+    void click(IWindowMenu &menu) override;
 };
 
 } // namespace od3d

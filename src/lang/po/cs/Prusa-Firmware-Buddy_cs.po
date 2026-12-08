@@ -13917,3 +13917,36 @@ msgstr "Hvězdná noc"
 #: src/gui/od3d/theme_od3d.cpp
 msgid "Forge embers"
 msgstr "Výheň"
+
+#: src/gui/od3d/theme_table_od3d.inc
+msgid "Moods"
+msgstr "Nálady"
+
+#: src/gui/od3d/theme_table_od3d.inc
+msgid "F1 teams"
+msgstr "Týmy F1"
+
+#: src/gui/od3d/theme_table_od3d.inc
+msgid "F1 drivers"
+msgstr "Jezdci F1"
+
+#: src/gui/od3d/theme_table_od3d.inc
+msgid "Team France"
+msgstr "Týmy Francie"
+
+#: src/gui/od3d/theme_table_od3d.inc
+msgid "Football"
+msgstr "Fotbal"
+
+#: src/gui/od3d/theme_table_od3d.inc
+msgid "Rugby"
+msgstr "Ragby"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+#, c-format
+msgid "%d themes"
+msgstr "%d motivů"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "1 theme"
+msgstr "1 motiv"

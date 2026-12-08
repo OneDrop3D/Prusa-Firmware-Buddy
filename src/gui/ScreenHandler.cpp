@@ -1,4 +1,5 @@
 #include "ScreenHandler.hpp"
+#include <utility>
 #include "bsod.h"
 
 #include <gui_time.hpp>
@@ -291,6 +292,13 @@ void Screens::InnerLoop() {
         close = false; // clr close flag
     }
 
+    // OneDrop3D : reconstruction sur place (recreate_current), seulement si rien d'autre n'est demandé
+    bool in_place = false;
+    if (std::exchange(recreate, false) && current && creator_node.IsEmpty() && !close) {
+        creator_node = *stack_iterator;
+        in_place = true;
+    }
+
     // open new screen .. close means open old one from stack
     if (!creator_node.IsEmpty() || close) {
         if (current) {
@@ -301,8 +309,14 @@ void Screens::InnerLoop() {
                     creator_node = *stack_iterator; // use previous screen as current creator
                     close = false;
                 } else {
-                    bsod("Screen stack underflow");
+                    // OneDrop3D : fermer l'écran du bas de la pile ne fait rien (avant : écran bleu « Screen stack
+                    // underflow ») ; rien d'autre n'est demandé ici (creator_node est vide)
+                    close = false;
+                    return;
                 }
+            } else if (in_place) {
+                creator_node.init_data = screen_state; // l'état de l'écran reconstruit : focus, défilement
+                *stack_iterator = creator_node;
             } else {
                 if (stack_iterator != stack.end() && (stack_iterator + 1) != stack.end()) {
                     stack_iterator->init_data = screen_state; // store current init data

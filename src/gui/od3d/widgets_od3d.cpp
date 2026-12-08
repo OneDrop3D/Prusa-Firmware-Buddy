@@ -267,6 +267,7 @@ bool draw_whole(window_frame_t &frame, window_t *first, window_t *last, void (*o
     const auto draw = [&](size_t i) { wins[i]->Draw(); };
     const auto fill = [&](Rect16 r) { display::fill_rect(r, frame.GetBackColor()); };
     const std::span<const Rect16> elements(rects.data(), n);
+    perf::note_whole(); // OD3D_UI.CSV : la ligne d'un changement de page
     // De haut en bas, sans onde depuis l'élément touché : la page arrive d'un coup (retour de l'utilisateur, 24/11)
     (void)chrome::take_origin();
     if (n == wins.size()) {
@@ -600,6 +601,14 @@ void Spinner::windowEvent(window_t *sender, GUI_event_t event, void *param) {
 Color ground(const window_t *parent) {
     return parent && parent->GetBackColor() == style::canvas ? style::canvas : style::screen;
 }
+
+namespace {
+    /// Fond de la barre d'onglets : de verre sur l'accueil illustré ; ailleurs, le bas du dégradé de la page (retour du
+    /// 08/12 au soir : la livrée passait sous les onglets des Réglages) ; en Classique, sa couleur, comme avant
+    Color bar_ground(const window_t *parent) {
+        return ground(parent) == style::canvas || !theme::is_key(style::screen) ? style::tab_bar : style::screen;
+    }
+} // namespace
 
 namespace {
     /// COLOR_NONE : le fond de l'écran (DESIGN.md : un élément se détoure toujours sur le fond de son écran)
@@ -1293,17 +1302,17 @@ namespace {
         glide_tick.reset();
     }
 
-    /// La bande du repère d'une passe, repère à x : la barre autour, le repère arrondi en bas
-    void draw_marker_band(int16_t x) {
+    /// La bande du repère d'une passe, repère à x : la barre (bar) autour, le repère arrondi en bas
+    void draw_marker_band(int16_t x, Color bar) {
         const Rect16 mark(x, marker_band.Top(), marker_w, marker_h);
-        style::for_each_gap(marker_band, std::span<const Rect16>(&mark, 1), [](Rect16 r) { display::fill_rect(r, style::tab_bar); });
-        display::draw_rounded_rect(mark, style::tab_bar, style::accent, 2, MIC_BOT_LEFT | MIC_BOT_RIGHT);
+        style::for_each_gap(marker_band, std::span<const Rect16>(&mark, 1), [&](Rect16 r) { display::fill_rect(r, bar); });
+        display::draw_rounded_rect(mark, bar, style::accent, 2, MIC_BOT_LEFT | MIC_BOT_RIGHT);
     }
 
 } // namespace
 
 TabBar::Button::Button(window_t *parent, Tab tab, Tab active)
-    : Card(parent, Rect16(style::tab_w * int(tab), style::tab_bar_rect.Top(), style::tab_w, style::tab_bar_rect.Height()), tab_defs[int(tab)].action, style::tab_bar, style::tab_bar, 8)
+    : Card(parent, Rect16(style::tab_w * int(tab), style::tab_bar_rect.Top(), style::tab_w, style::tab_bar_rect.Height()), tab_defs[int(tab)].action, bar_ground(parent), bar_ground(parent), 8)
     , icon(*tab_defs[int(tab)].icon)
     , label(_(tab_defs[int(tab)].label))
     , active(tab == active) {}
@@ -1330,12 +1339,13 @@ void TabBar::Button::unconditionalDraw() {
     const Rect16 inner[] = { glyph, text };
     // Ciblé à la molette : une pastille plus claire dans la case (la barre n'a pas de marge). D'une passe : la barre
     // autour de la pastille, la pastille autour de l'icône et du libellé (avant : tout l'onglet uni, puis le reste)
-    const Color bg = IsFocused() ? style::surface : style::tab_bar;
-    const auto fill_bar = [](Rect16 g) { display::fill_rect(g, style::tab_bar); };
+    const Color bar = back; // bar_ground() à la construction
+    const Color bg = IsFocused() ? style::surface : bar;
+    const auto fill_bar = [&](Rect16 g) { display::fill_rect(g, bar); };
     if (IsFocused()) {
         const Rect16 pill = wide ? Rect16(r.Left() + 1, r.Top() + 4, r.Width() - 2, r.Height() - 5) : Rect16(r.Left() + 6, r.Top() + 4, r.Width() - 12, r.Height() - 5);
         style::for_each_gap(area, std::span<const Rect16>(&pill, 1), fill_bar);
-        draw_rounded_frame(pill, style::tab_bar, bg, bg, radius, 0, inner);
+        draw_rounded_frame(pill, bar, bg, bg, radius, 0, inner);
     } else {
         style::for_each_gap(area, inner, fill_bar);
     }
@@ -1376,7 +1386,7 @@ void TabBar::Marker::unconditionalDraw() {
     if (!HasValidBackground()) {
         display::fill_rect(style::tab_line, style::line);
     }
-    draw_marker_band(at); // 480 × 3 px : 4,3 Ko
+    draw_marker_band(at, bar_ground(GetParent())); // 480 × 3 px : 4,3 Ko
 }
 
 void TabBar::Marker::windowEvent(window_t *sender, GUI_event_t event, void *param) {

@@ -5,9 +5,18 @@
 #include <algorithm>
 #include <array>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <fcntl.h>
+#include <new>
 #include <unistd.h>
+
+#ifdef UNITTESTS
+    #define malloc_fallible malloc
+#else
+    #include <FreeRTOS.h>
+    #include <heap.h>
+#endif
 
 #ifndef N_
     #define N_(x) x
@@ -24,39 +33,88 @@ namespace {
     constexpr bool classic_matches_style() {
         const style::Palette &a = themes[0].palette, &b = style::classic;
         return a.screen.raw == b.screen.raw && a.surface.raw == b.surface.raw && a.accent.raw == b.accent.raw && a.tab_bar.raw == b.tab_bar.raw && a.canvas.raw == b.canvas.raw
-            && a.glass.raw == b.glass.raw;
+            && a.glass.raw == b.glass.raw && themes[0].page_top.raw == themes[0].page_bottom.raw;
     }
-    static_assert(classic_matches_style(), "Classique = la maquette G (style::classic)");
+    static_assert(classic_matches_style(), "Classique = la maquette G (style::classic), fond uni");
 
-    // ---- Illustration : en-tête, 16 couleurs, puis les lignes (deux pixels par octet, celui de gauche en haut) ----
-    constexpr size_t header_size = 12 + 48;
-    constexpr size_t row_bytes = style::screen_w / 2;
+    constexpr int W = style::screen_w, H = style::screen_h;
+    constexpr size_t header_size = 12; ///< "OD3A", version, bits par pixel, largeur, hauteur, couleurs
+    constexpr size_t heap_reserve = 32 * 1024; ///< comme screen_files_od3d.cpp : la place du TLS de Prusa Connect
+    constexpr uint32_t max_row = W + (W + 127) / 128; ///< une ligne codée au pire (tout en indices tels quels)
+    constexpr uint32_t first_window = 2048; ///< 1re lecture d'un dessin : une pastille, l'heure ne lisent pas plus
 
+    enum Layer : int {
+        canvas_layer, ///< l'illustration
+        glass_layer, ///< l'illustration sous la couleur des cartes
+        tabs_layer, ///< l'illustration sous la couleur de la barre d'onglets
+        page_layer, ///< le dégradé des pages, calculé
+        layer_count,
+    };
+
+    /// Illustration ouverte : ce qui reste entre deux dessins
     struct Art {
         int fd = -1;
-        int16_t row_y = -1; ///< ligne en mémoire (-1 : aucune)
-        std::array<uint8_t, row_bytes> row;
-        /// Couleurs par couche : 0 l'illustration (canvas), 1 le verre (glass), 2 la barre d'onglets
-        std::array<std::array<Color, 16>, 3> lut;
-        std::array<uint32_t, 3> keys {}; ///< canvas, glass, tab_bar au format de l'écran (& 0xFCFCFC)
+        uint16_t colors = 0;
     };
     Art art;
     const Theme *current = &themes[0];
+    std::array<uint32_t, layer_count> keys {}; ///< au format de l'écran (& 0xFCFCFC)
+    bool page_on = false; ///< le fond des pages est un dégradé (thèmes illustrés ; Classique : uni)
+
+    /// Le temps d'un dessin (pris au tas, rendu par release()) : couleurs par couche, table des lignes, ligne décodée,
+    /// puis une fenêtre de lignes codées lue d'un bloc (window(), capacity octets)
+    struct Cache {
+        std::array<std::array<Color, 256>, 3> lut;
+        std::array<uint32_t, H + 1> rows; ///< début de chaque ligne codée (depuis la première), puis leur taille totale
+        std::array<uint8_t, W> line; ///< indices de la ligne line_y
+        int16_t line_y = -1;
+        uint32_t from = 0, to = 0; ///< octets des lignes codées présents dans window()
+        uint32_t capacity = 0;
+        uint8_t refills = 0;
+
+        uint8_t *window() {
+            return reinterpret_cast<uint8_t *>(this + 1);
+        }
+    };
+    Cache *cache = nullptr;
+    bool no_room = false; ///< pas de place au tas pendant ce dessin : illustration unie jusqu'à release()
+
+    size_t heap_free() {
+#ifdef UNITTESTS
+        return test_heap_free;
+#else
+        return xPortGetFreeHeapSize();
+#endif
+    }
 
     Color mix256(Color a, Color b, int w) { // a + (b - a) × w / 256 (comme utils/od3d/themes_od3d.py)
         const auto lerp = [&](int ca, int cb) { return uint8_t(ca + ((cb - ca) * w >> 8)); };
         return Color::from_rgb(lerp(a.r, b.r), lerp(a.g, b.g), lerp(a.b, b.b));
     }
 
+    uint32_t data_at() {
+        return header_size + 3 * uint32_t(art.colors) + 4 * uint32_t(H + 1);
+    }
+
+    /// n octets à la suite de la dernière lecture
+    bool read_on(void *to, size_t n) {
+        ++reads.count;
+        reads.bytes += n;
+        return ::read(art.fd, to, n) == ssize_t(n);
+    }
+
+    bool read_at(uint32_t at, void *to, size_t n) {
+        return ::lseek(art.fd, off_t(at), SEEK_SET) >= 0 && read_on(to, n);
+    }
+
     void close_art() {
         if (art.fd >= 0) {
             ::close(art.fd);
         }
-        art.fd = -1;
-        art.row_y = -1;
+        art = {};
     }
 
-    /// Ouvre l'illustration du thème et prépare ses couleurs ; false (rien à l'écran) si elle manque ou est abîmée
+    /// Ouvre l'illustration du thème (son en-tête seulement) ; false (couleurs unies) si elle manque ou est abîmée
     bool open_art(const Theme &t) {
         close_art();
         if (!t.art) {
@@ -69,58 +127,137 @@ namespace {
             return false;
         }
         uint8_t head[header_size];
-        const bool ok = ::read(art.fd, head, sizeof head) == ssize_t(sizeof head) && memcmp(head, "OD3A", 4) == 0 && head[4] == 1 && head[5] == 4
-            && (head[6] | head[7] << 8) == style::screen_w && (head[8] | head[9] << 8) == style::screen_h;
-        if (!ok) {
-            close_art();
+        const uint16_t colors = read_on(head, sizeof head) ? uint16_t(head[10] | head[11] << 8) : 0;
+        if (memcmp(head, "OD3A", 4) != 0 || head[4] != 2 || head[5] != 8 || (head[6] | head[7] << 8) != W || (head[8] | head[9] << 8) != H || colors == 0 || colors > 256) {
+            close_art(); // une illustration de l'ancien format (16 couleurs) aussi : montrée unie, sans erreur
             return false;
         }
-        for (size_t i = 0; i < 16; ++i) {
-            const Color c = Color::from_rgb(head[12 + 3 * i], head[13 + 3 * i], head[14 + 3 * i]);
-            art.lut[0][i] = c;
-            art.lut[1][i] = mix256(c, t.palette.surface, glass_weight);
-            art.lut[2][i] = mix256(c, t.palette.tab_bar, tabs_weight);
-        }
-        art.keys = { t.palette.canvas.raw & 0xFCFCFC, t.palette.glass.raw & 0xFCFCFC, t.palette.tab_bar.raw & 0xFCFCFC };
+        art.colors = colors;
         return true;
     }
 
-    /// Couche de la couleur clé (0, 1, 2), -1 : pas une clé
-    int layer_of(uint32_t px666) {
-        if (art.fd < 0) {
-            return -1;
-        }
-        return px666 == art.keys[0] ? 0 : px666 == art.keys[1] ? 1
-            : px666 == art.keys[2]                             ? 2
-                                                               : -1;
-    }
-
-    /// La ligne y en mémoire ; false si la lecture échoue (la couleur nominale est alors montrée)
-    bool load_row(int y) {
-        if (art.row_y == y) {
+    /// Le tampon du dessin : le plus grand que le tas permet en gardant sa réserve, avec les couleurs et la table des
+    /// lignes (deux lectures qui se suivent) ; false : rien à montrer (pas de place, illustration abîmée)
+    bool acquire() {
+        if (cache) {
             return true;
         }
-        if (y < 0 || y >= style::screen_h || ::lseek(art.fd, off_t(header_size + size_t(y) * row_bytes), SEEK_SET) < 0
-            || ::read(art.fd, art.row.data(), row_bytes) != ssize_t(row_bytes)) {
-            art.row_y = -1;
+        if (no_room || art.fd < 0) {
             return false;
         }
-        art.row_y = int16_t(y);
+        for (const uint32_t window : { 20u * 1024, 12u * 1024, 6u * 1024, first_window }) {
+            const size_t bytes = sizeof(Cache) + window;
+            if (heap_free() >= bytes + heap_reserve) {
+                if (void *block = malloc_fallible(bytes)) {
+                    cache = new (block) Cache;
+                    cache->capacity = window;
+                    break;
+                }
+            }
+        }
+        if (!cache) {
+            no_room = true;
+            return false;
+        }
+        Cache &c = *cache;
+        uint8_t *rgb = c.window(); // les couleurs y passent le temps d'être converties
+        bool ok = ::lseek(art.fd, off_t(header_size), SEEK_SET) >= 0 && read_on(rgb, 3 * size_t(art.colors)) && read_on(c.rows.data(), sizeof c.rows) && c.rows[0] == 0;
+        for (int y = 0; ok && y < H; ++y) {
+            ok = c.rows[y] <= c.rows[y + 1] && c.rows[y + 1] - c.rows[y] <= max_row;
+        }
+        if (!ok) {
+            release();
+            close_art(); // table abîmée : unie jusqu'au prochain thème, sans relire à chaque dessin
+            return false;
+        }
+        const style::Palette &p = current->palette;
+        for (size_t i = 0; i < 256; ++i) {
+            const uint8_t *s = rgb + 3 * (i < art.colors ? i : 0); // indice hors de la palette : la 1re couleur
+            const Color color = Color::from_rgb(s[0], s[1], s[2]);
+            c.lut[canvas_layer][i] = color;
+            c.lut[glass_layer][i] = mix256(color, p.surface, glass_weight);
+            c.lut[tabs_layer][i] = mix256(color, p.tab_bar, tabs_weight);
+        }
         return true;
+    }
+
+    /// Fait entrer la ligne codée [start, end) dans la fenêtre. L'écran se peint de haut en bas, élément par élément :
+    /// en descendant, la fenêtre s'allonge à la suite de ce qu'elle a (une lecture qui continue la précédente) et, pleine,
+    /// garde sa moitié basse, que l'élément suivant de la même rangée relira ; en remontant ou en sautant loin, elle
+    /// repart de la ligne (un peu avant). Les lectures grandissent au fil du dessin : une pastille ou l'heure lisent peu,
+    /// une page entière se lit en quelques blocs.
+    bool refill(Cache &c, uint32_t start, uint32_t end) {
+        const uint32_t total = c.rows[H];
+        const uint32_t chunk = first_window << std::min<uint8_t>(c.refills, 3);
+        static_assert(first_window >= first_window / 8 + max_row, "une ligne tient toujours dans une 1re lecture");
+        if (c.from == c.to || start < c.from || start > c.to) {
+            c.from = c.to = start - std::min<uint32_t>(start, first_window / 8);
+        } else if (end - c.from > c.capacity) {
+            const uint32_t keep = std::max(c.from, start - std::min(start, c.capacity / 2));
+            memmove(c.window(), c.window() + (keep - c.from), c.to - keep);
+            c.from = keep;
+        }
+        const uint32_t room = c.from + c.capacity - c.to;
+        const uint32_t n = std::min({ room, total - c.to, std::max(end - c.to, chunk) });
+        if (!read_at(data_at() + c.to, c.window() + (c.to - c.from), n)) {
+            c.from = c.to = 0;
+            return false;
+        }
+        c.to += n;
+        c.refills = uint8_t(std::min(c.refills + 1, 255));
+        return true;
+    }
+
+    /// La ligne y décodée dans cache->line ; false si rien n'est lisible (la couleur nominale est alors montrée)
+    bool load_row(int y) {
+        if (y < 0 || y >= H || !acquire()) {
+            return false;
+        }
+        Cache &c = *cache;
+        if (c.line_y == y) {
+            return true;
+        }
+        const uint32_t start = c.rows[y], end = c.rows[y + 1];
+        if ((start < c.from || end > c.to) && !refill(c, start, end)) {
+            c.line_y = -1;
+            return false;
+        }
+        unpack_row(c.window() + (start - c.from), end - start, c.line.data(), W);
+        c.line_y = int16_t(y);
+        return true;
+    }
+
+    /// Le dégradé des pages à la ligne y
+    Color page(int y) {
+        return mix256(current->page_top, current->page_bottom, std::clamp(y, 0, H - 1) * 256 / (H - 1));
+    }
+
+    /// Couche de la couleur clé, -1 : pas une clé
+    int layer_of(uint32_t px666) {
+        if (art.fd >= 0) {
+            for (int l = canvas_layer; l < page_layer; ++l) {
+                if (px666 == keys[l]) {
+                    return l;
+                }
+            }
+        }
+        return page_on && px666 == keys[page_layer] ? page_layer : -1;
     }
 
     Color nominal(int layer) {
         const style::Palette &p = current->palette;
-        return layer == 0 ? p.canvas : layer == 1 ? p.glass
-                                                  : p.tab_bar;
+        return layer == canvas_layer ? p.canvas : layer == glass_layer ? p.glass
+                                                                       : p.tab_bar;
     }
 
     Color pixel(int layer, int x, int y) {
-        if (x < 0 || x >= style::screen_w || !load_row(y)) {
+        if (layer == page_layer) {
+            return page(y);
+        }
+        if (x < 0 || x >= W || !load_row(y)) {
             return nominal(layer);
         }
-        const uint8_t b = art.row[x >> 1];
-        return art.lut[layer][(x & 1) ? (b & 0x0F) : (b >> 4)];
+        return cache->lut[layer][cache->line[x]];
     }
 
     // ---- Lettres posées sur une couleur clé (note_glyphs) ----
@@ -133,6 +270,33 @@ namespace {
     Glyphs glyphs;
 
 } // namespace
+
+size_t unpack_row(const uint8_t *in, size_t n, uint8_t *out, size_t w) {
+    size_t p = 0, x = 0;
+    while (x < w && p < n) {
+        const uint8_t c = in[p++];
+        const size_t len = std::min<size_t>((c & 0x7F) + 1, w - x);
+        if (c & 0x80) {
+            if (p >= n) {
+                break;
+            }
+            memset(out + x, in[p++], len);
+        } else {
+            const size_t have = std::min(len, n - p);
+            memcpy(out + x, in + p, have);
+            p += (c & 0x7F) + 1;
+            if (have < len) {
+                x += have;
+                break;
+            }
+        }
+        x += len;
+    }
+    if (x < w) {
+        memset(out + x, 0, w - x); // ligne abîmée ou trop courte : la fin à la 1re couleur
+    }
+    return std::min(p, n);
+}
 
 const Theme &get(Id id) {
     return themes[std::min(size_t(id), themes.size() - 1)];
@@ -153,15 +317,28 @@ size_t in_category(Category category, std::array<Id, size_t(Id::count)> &out) {
 }
 
 void apply(Id id) {
+    release(); // couleurs de l'ancien thème
     current = &get(id);
     style::palette = current->palette;
     open_art(*current);
+    const style::Palette &p = current->palette;
+    keys = { p.canvas.raw & 0xFCFCFC, p.glass.raw & 0xFCFCFC, p.tab_bar.raw & 0xFCFCFC, p.screen.raw & 0xFCFCFC };
+    page_on = current->page_top != current->page_bottom;
     glyphs = {};
     ++generation;
 }
 
 bool active() {
     return art.fd >= 0;
+}
+
+void release() {
+    if (cache) {
+        cache->~Cache();
+        free(cache);
+        cache = nullptr;
+    }
+    no_room = false;
 }
 
 bool is_key(Color back) {
@@ -176,14 +353,12 @@ Color under(Color back, int x, int y) {
 void fill(uint8_t *out, Rect16 band, Color key) {
     const int layer = layer_of(key.raw & 0xFCFCFC);
     for (int y = band.Top(); y <= band.Bottom(); ++y) {
-        const bool row = layer >= 0 && load_row(y);
-        const Color flat = layer >= 0 ? nominal(layer) : key;
+        // Une couleur par ligne pour le dégradé ; une ligne décodée pour l'illustration
+        const bool row = layer >= canvas_layer && layer < page_layer && load_row(y);
+        const Color flat = layer == page_layer ? page(y) : layer >= 0 ? nominal(layer)
+                                                                      : key;
         for (int x = band.Left(); x <= band.Right(); ++x) {
-            Color c = flat;
-            if (row && x >= 0 && x < style::screen_w) {
-                const uint8_t b = art.row[x >> 1];
-                c = art.lut[layer][(x & 1) ? (b & 0x0F) : (b >> 4)];
-            }
+            const Color c = row && x >= 0 && x < W ? cache->lut[layer][cache->line[x]] : flat;
             *out++ = c.b;
             *out++ = c.g;
             *out++ = c.r;
@@ -212,8 +387,8 @@ void forget_glyphs() {
 }
 
 void patch(uint8_t *buffer, Rect16 rect) {
-    if (art.fd < 0 || !glyphs.keyed) {
-        return; // rien de clé dans ce tampon (listes, dialogues, Classique) : aucun pixel n'est regardé
+    if (!glyphs.keyed) {
+        return; // rien de clé dans ce tampon (Classique, textes sur les cartes) : aucun pixel n'est regardé
     }
     for (int y = rect.Top(); y <= rect.Bottom(); ++y) {
         for (int x = rect.Left(); x <= rect.Right(); ++x, buffer += 3) {

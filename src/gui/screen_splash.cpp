@@ -18,6 +18,10 @@
 #include <option/has_htcontroller.h>
 #include <option/resources.h>
 #include <version/version.hpp>
+#include <option/has_od3d_ui.h>
+#if HAS_OD3D_UI()
+    #include <feature/od3d/boot_image_od3d.hpp> // OneDrop3D : image de démarrage choisie par l'utilisateur
+#endif
 
 #if HAS_MINI_DISPLAY()
     #define SPLASHSCREEN_PROGRESSBAR_X 16
@@ -227,6 +231,16 @@ ScreenSplash::~ScreenSplash() {
 
 void ScreenSplash::draw() {
     Validate();
+#if HAS_OD3D_UI()
+    // OneDrop3D : l'image de l'utilisateur sur tout l'écran ; le texte et la progression dans une bande noire en bas
+    if (od3d::boot_image::draw()) {
+        const Rect16 band = Rect16::fromLTRB(0, od3d::boot_image::band_top, GuiDefaults::ScreenWidth, GuiDefaults::ScreenHeight);
+        display::fill_rect(band, COLOR_BLACK);
+        text_progress.SetBackColor(COLOR_BLACK);
+        text_progress.SetRect(Rect16(0, band.Top() + 4, GuiDefaults::ScreenWidth, 18));
+        progress.SetRect(Rect16(SPLASHSCREEN_PROGRESSBAR_X, band.Top() + 26, SPLASHSCREEN_PROGRESSBAR_W, SPLASHSCREEN_PROGRESSBAR_H));
+    }
+#endif
     progress.Invalidate();
     text_progress.Invalidate();
     screen_t::draw(); // We want to draw over bootloader's screen without flickering/redrawing

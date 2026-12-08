@@ -1,0 +1,150 @@
+/// @file
+#include "screen_boot_sounds_od3d.hpp"
+
+#include "widgets_od3d.hpp"
+
+#include <display.hpp>
+#include <feature/od3d/boot_image_od3d.hpp>
+#include <feature/od3d/store_od3d.hpp>
+#include <feature/od3d/ui_sounds_od3d.hpp>
+#include <i18n.h>
+#include <img_resources.hpp>
+#include <ScreenHandler.hpp>
+#include <window_msgbox.hpp>
+
+#include <utility>
+
+namespace od3d {
+
+namespace {
+
+    namespace us = ui_sounds;
+    namespace bi = boot_image;
+
+    constexpr const char *level_items[] = {
+        N_("Off"),
+        N_("Low"),
+        N_("Normal"),
+    };
+    static_assert(std::size(level_items) == size_t(us::Level::count), "un libellé par niveau");
+
+    void store_setting(uint8_t setting) {
+        od3d_store().od3d_ui_sounds.set(setting);
+    }
+
+    string_view_utf8 import_message(bi::Check c) {
+        switch (c) {
+        case bi::Check::ok:
+            return _("Startup image imported. It appears at the next start; check it now with Preview.");
+        case bi::Check::missing:
+            return _("No OD3D_IMG.QOI at the root of the USB drive. Make it on the computer with image-demarrage.html.");
+        case bi::Check::too_big:
+            return _("Image too large (640 kB at most). The converter makes a smaller file.");
+        case bi::Check::not_qoi:
+            return _("This file is not a QOI image. Make it with the converter.");
+        case bi::Check::wrong_size:
+            return _("The image must be 480 x 320 pixels. Make it with the converter.");
+        case bi::Check::corrupt:
+            return _("The image file is damaged. Copy it again to the USB drive.");
+        case bi::Check::no_space:
+            return _("Not enough room in the printer memory for this image.");
+        case bi::Check::write_failed:
+            break;
+        }
+        return _("Writing to the printer memory failed. The previous image is kept.");
+    }
+
+} // namespace
+
+MI_BOOT_SOUNDS::MI_BOOT_SOUNDS()
+    : IWindowMenuItem(_("Startup and sounds\nStartup image, interface sounds"), &img::music_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+
+void MI_BOOT_SOUNDS::click(IWindowMenu &) {
+    open_screen<ScreenBootSounds>();
+}
+
+MI_UI_SOUNDS::MI_UI_SOUNDS()
+    : MenuItemSwitch(_("Interface sounds\nStartup, buttons, alerts, print end"), level_items, size_t(us::level(od3d_store().od3d_ui_sounds.get()))) {
+    SetIconId(&img::music_16x16);
+}
+
+bool MI_UI_SOUNDS::on_item_selected(const OnItemSelectedArgs &args) {
+    store_setting(us::with_level(od3d_store().od3d_ui_sounds.get(), us::Level(args.new_index)));
+    us::play(us::Cue::confirm); // le niveau choisi se fait entendre (rien si « Coupés » ou en mode Silencieux)
+    return MenuItemSwitch::on_item_selected(args);
+}
+
+MI_TOUCH_CLICK::MI_TOUCH_CLICK()
+    : WI_ICON_SWITCH_OFF_ON_t(us::click(od3d_store().od3d_ui_sounds.get()), _("Click on touch\nLight tick at each tap"), &img::settings_16x16) {}
+
+void MI_TOUCH_CLICK::OnChange(size_t) {
+    store_setting(us::with_click(od3d_store().od3d_ui_sounds.get(), value()));
+    us::play(us::Cue::tap);
+}
+
+MI_BOOT_IMAGE_IMPORT::MI_BOOT_IMAGE_IMPORT()
+    : IWindowMenuItem(_("Import startup image\nOD3D_IMG.QOI at the USB root"), &img::folder_full_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+
+void MI_BOOT_IMAGE_IMPORT::click(IWindowMenu &) {
+    if (MsgBoxQuestion(_("Import OD3D_IMG.QOI from the USB drive? It takes a few seconds; the screen does not move meanwhile."), Responses_YesNo) != Response::Yes) {
+        return;
+    }
+    const bi::Check c = bi::import_from_usb(); // tâche de l'interface, quelques secondes (comme une capture d'écran)
+    if (c == bi::Check::ok) {
+        MsgBoxInfo(import_message(c), Responses_Ok);
+    } else {
+        us::play(us::Cue::error);
+        MsgBoxWarning(import_message(c), Responses_Ok);
+    }
+}
+
+MI_BOOT_IMAGE_PREVIEW::MI_BOOT_IMAGE_PREVIEW()
+    : IWindowMenuItem(_("Preview startup image\nTouch the screen to come back"), &img::info_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+
+void MI_BOOT_IMAGE_PREVIEW::click(IWindowMenu &) {
+    if (!bi::present()) {
+        MsgBoxInfo(_("No custom startup image: the printer shows its original screen."), Responses_Ok);
+        return;
+    }
+    open_screen<ScreenBootImagePreview>();
+}
+
+MI_BOOT_IMAGE_RESET::MI_BOOT_IMAGE_RESET()
+    : IWindowMenuItem(_("Original startup image\nRemove the custom image"), &img::cancel_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+
+void MI_BOOT_IMAGE_RESET::click(IWindowMenu &) {
+    if (!bi::present()) {
+        MsgBoxInfo(_("No custom startup image: the printer shows its original screen."), Responses_Ok);
+        return;
+    }
+    bi::remove();
+    MsgBoxInfo(_("Original startup image restored."), Responses_Ok);
+}
+
+ScreenBootSounds::ScreenBootSounds()
+    : BasicScreenMenu(_("Startup and sounds")) {}
+
+ScreenBootImagePreview::ScreenBootImagePreview()
+    : screen_t() {}
+
+void ScreenBootImagePreview::unconditionalDraw() {
+    if (!bi::draw()) {
+        display::fill_rect(GetRect(), COLOR_BLACK);
+    }
+}
+
+void ScreenBootImagePreview::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    switch (event) {
+    case GUI_event_t::CLICK:
+    case GUI_event_t::TOUCH_CLICK:
+        if (!std::exchange(closing, true)) {
+            Screens::Access()->close_screen();
+        }
+        break;
+    default:
+        screen_t::windowEvent(sender, event, param);
+        break;
+    }
+}
+
+} // namespace od3d

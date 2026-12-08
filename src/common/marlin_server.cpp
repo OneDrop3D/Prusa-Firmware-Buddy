@@ -11,6 +11,7 @@
 #include <feature/od3d/mpc_control_od3d.hpp> // OneDrop3D (F7)
 #include <feature/od3d/lookahead_od3d.hpp> // OneDrop3D (F26)
 #include <feature/od3d/sleep_od3d.hpp> // OneDrop3D (F39)
+#include <feature/od3d/ui_sounds_od3d.hpp> // OneDrop3D (08/12)
 #include <feature/od3d/mesh_memory_od3d.hpp> // OneDrop3D (F44)
 #include <feature/od3d/speed_mode_od3d.hpp> // OneDrop3D (retour du 26/11) : modes de vitesse
 #include <feature/od3d/planner_stats_od3d.hpp> // OneDrop3D (08/12) : bilan de la file des mouvements
@@ -3017,6 +3018,7 @@ static void _server_print_loop(void) {
             server.print_state = State::Finished;
             // Don't clean up here - it will be done in State::Exit
             finalize_print(true);
+            od3d::ui_sounds::play(od3d::ui_sounds::Cue::print_done); // OneDrop3D (08/12) : impression terminée
             od3d::music::on_print_finished(); // OneDrop3D (F18) : musique en fin d'impression, si demandée
 #if HAS_CHAMBER_API()
             od3d::chamber_climate::on_print_finished(); // OneDrop3D (F29) : descente douce du plateau, si demandée

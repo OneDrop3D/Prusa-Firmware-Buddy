@@ -273,6 +273,9 @@ protected:
     void unconditionalDraw() override;
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
+    /// Son de l'interface au clic (ui_sounds_od3d.hpp) : confirmation sur un bouton d'accent, clic léger au toucher
+    virtual void click_sound(bool touch) const;
+
     Action action;
     Color body_color;
     Color back;
@@ -396,6 +399,7 @@ public:
 
 protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
+    void click_sound(bool touch) const override; ///< le son du retour
     void unconditionalDraw() override; ///< chrome::kept()
     void invalidate(Rect16 rect) override; ///< chrome::forget()
 };

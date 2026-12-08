@@ -303,6 +303,7 @@ private:
 
     void draw_column(Rect16 area); ///< nom, résumé, une ligne par emplacement utilisé, et le fond entre eux
     void draw_alerts(Rect16 area); ///< deux alertes au plus (§3.10), ou le fond
+    bool alert_sounded = false; ///< son d'alerte joué une fois par ouverture (ui_sounds_od3d.hpp)
 
     /// Bouton du bas : « Imprimer » (principal, orange) ou « Associer les couleurs » (secondaire)
     class Button : public Card {

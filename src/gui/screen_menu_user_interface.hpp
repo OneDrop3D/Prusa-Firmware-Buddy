@@ -13,6 +13,7 @@
 #include <option/has_od3d_ui.h>
 #if HAS_OD3D_UI()
     #include <gui/od3d/menu_items_od3d.hpp> // OneDrop3D : Thème
+    #include <gui/od3d/screen_boot_sounds_od3d.hpp> // OneDrop3D : Démarrage et sons
 #endif
 
 #include <option/has_touch.h>
@@ -23,6 +24,7 @@
 using ScreenMenuUserInterface__ = BasicScreenMenu<
 #if HAS_OD3D_UI()
     od3d::MI_THEME,
+    od3d::MI_BOOT_SOUNDS,
 #endif
     MI_FOOTER_SETTINGS,
     MI_SOUND_MODE,

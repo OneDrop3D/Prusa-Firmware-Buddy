@@ -13917,3 +13917,112 @@ msgstr "Hvězdná noc"
 #: src/gui/od3d/theme_od3d.cpp
 msgid "Forge embers"
 msgstr "Výheň"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Startup and sounds\n"
+"Startup image, interface sounds"
+msgstr ""
+"Start a zvuky\n"
+"Úvodní obrázek, zvuky"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Startup and sounds"
+msgstr "Start a zvuky"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Interface sounds\n"
+"Startup, buttons, alerts, print end"
+msgstr ""
+"Zvuky rozhraní\n"
+"Start, tlačítka, výstrahy, konec"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Click on touch\n"
+"Light tick at each tap"
+msgstr ""
+"Klik při dotyku\n"
+"Tiché cvaknutí při dotyku"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Import startup image\n"
+"OD3D_IMG.QOI at the USB root"
+msgstr ""
+"Importovat úvodní obrázek\n"
+"OD3D_IMG.QOI v kořeni USB"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Preview startup image\n"
+"Touch the screen to come back"
+msgstr ""
+"Zobrazit úvodní obrázek\n"
+"Dotykem obrazovky zpět"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Original startup image\n"
+"Remove the custom image"
+msgstr ""
+"Původní obrázek\n"
+"Odstranit vlastní obrázek"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Import OD3D_IMG.QOI from the USB drive? It takes a few seconds; the screen "
+"does not move meanwhile."
+msgstr ""
+"Importovat OD3D_IMG.QOI z USB disku? Trvá to několik sekund; obrazovka se "
+"mezitím nehýbe."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Startup image imported. It appears at the next start; check it now with "
+"Preview."
+msgstr ""
+"Úvodní obrázek importován. Zobrazí se při příštím startu; zkontrolujte ho "
+"nyní přes Zobrazit."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"No OD3D_IMG.QOI at the root of the USB drive. Make it on the computer with "
+"image-demarrage.html."
+msgstr ""
+"V kořeni USB disku není OD3D_IMG.QOI. Připravte ho na počítači v image-"
+"demarrage.html."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Image too large (640 kB at most). The converter makes a smaller file."
+msgstr ""
+"Obrázek je příliš velký (nejvýše 640 kB). Převodník vytvoří menší soubor."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "This file is not a QOI image. Make it with the converter."
+msgstr "Tento soubor není obrázek QOI. Připravte ho převodníkem."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "The image must be 480 x 320 pixels. Make it with the converter."
+msgstr "Obrázek musí mít 480 x 320 pixelů. Připravte ho převodníkem."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "The image file is damaged. Copy it again to the USB drive."
+msgstr "Soubor obrázku je poškozen. Zkopírujte ho znovu na USB disk."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Not enough room in the printer memory for this image."
+msgstr "V paměti tiskárny není pro tento obrázek dost místa."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Writing to the printer memory failed. The previous image is kept."
+msgstr "Zápis do paměti tiskárny selhal. Předchozí obrázek zůstává."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "No custom startup image: the printer shows its original screen."
+msgstr "Žádný vlastní úvodní obrázek: tiskárna ukazuje původní obrazovku."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Original startup image restored."
+msgstr "Původní úvodní obrázek obnoven."

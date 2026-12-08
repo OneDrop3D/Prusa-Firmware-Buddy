@@ -2,6 +2,10 @@
 #include "hwio.h"
 #include <config_store/store_instance.hpp>
 #include <bsod/bsod.h>
+#include <option/has_od3d_ui.h>
+#if HAS_OD3D_UI()
+    #include <feature/od3d/ui_sounds_od3d.hpp>
+#endif
 
 struct SoundPattern {
     int8_t repeat; /// signals repeats - how many times will sound signals repeat (-1 is infinite)
@@ -221,6 +225,9 @@ void Sound::_playSound(SoundType type, SoundMode mode) {
     const SoundSettings &settings = all_sound_settings.settings(type);
     const SoundPattern &pattern = settings.pattern(mode);
     if (pattern.duration) {
+#if HAS_OD3D_UI()
+        od3d::ui_sounds::stop(); // OneDrop3D : un son de Prusa passe avant les sons de l'interface
+#endif
         _sound(pattern.repeat, settings.frequency, pattern.duration, pattern.delay, settings.volume, settings.forced);
     }
 }
@@ -335,6 +342,10 @@ void Sound::update1ms() {
             }
         }
     }
+
+#if HAS_OD3D_UI()
+    od3d::ui_sounds::update_1ms(repeat != 0 || duration_active > 0); // OneDrop3D : sons de l'interface, après ceux de Prusa
+#endif
 
     /// calling hwio update fnc
     hwio_update_1ms();

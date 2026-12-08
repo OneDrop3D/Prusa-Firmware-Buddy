@@ -16,6 +16,7 @@
     #include <gui/od3d/screen_home_od3d.hpp> // OneDrop3D : interface G
     #include <gui/od3d/screen_calib_assistant_od3d.hpp> // OneDrop3D : assistant de calibration
     #include <gui/od3d/theme_od3d.hpp> // OneDrop3D : thème de l'interface
+    #include <feature/od3d/ui_sounds_od3d.hpp> // OneDrop3D : sons de l'interface
 #endif
 #include "screen_move_z.hpp"
 #include "ScreenFactory.hpp"
@@ -278,7 +279,10 @@ void gui_run(void) {
     // Close bootstrap screen, open home screen
     Screens::Access()->close_screen();
 
-    sound::play(SoundType::start);
+#if HAS_OD3D_UI()
+    if (!od3d::ui_sounds::play(od3d::ui_sounds::Cue::boot)) // OneDrop3D : la mélodie de démarrage, sinon le bip de Prusa
+#endif
+        sound::play(SoundType::start);
 
     buddy::ActivityTracker::instance().activity_ping();
 

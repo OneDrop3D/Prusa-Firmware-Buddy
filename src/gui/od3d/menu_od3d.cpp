@@ -122,10 +122,11 @@ namespace {
         StringReaderUtf8 reader(string_view_utf8::MakeRAM(buf.data()));
         const size_t capacity = display::buffer_pixel_size() / (font.w * font.h);
         int16_t x = rect.Left();
+        const display::GlyphPalette palette(bg, fg); // Prusa 9.1 : le mélange des couleurs, une fois par ligne
         for (size_t left = chars; left > 0;) {
             const size_t n = std::min(left, capacity);
             for (size_t i = 0; i < n; ++i) {
-                display::store_char_in_buffer(uint16_t(n), uint16_t(i), reader.getUtf8Char(), &font, bg, fg);
+                display::store_char_in_buffer(uint16_t(n), uint16_t(i), reader.getUtf8Char(), &font, palette);
             }
             display::draw_from_buffer(point_ui16(x, y), uint16_t(n * font.w), glyphs.Height());
             x += n * font.w;

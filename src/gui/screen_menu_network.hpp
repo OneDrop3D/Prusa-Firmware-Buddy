@@ -4,6 +4,7 @@
 #include <gui/basic_screen_menu.hpp>
 #include <gui/MItem_menus.hpp>
 #include <gui/MItem_network.hpp>
+#include <gui/MItem_tools.hpp> // OneDrop3D : MI_ALWAYS_HIDDEN
 #include <option/buddy_enable_connect.h>
 #include <option/has_esp.h>
 #include <option/has_mmu2.h>

@@ -95,6 +95,7 @@ public:
 
     /// Les métadonnées restent à lire sur la clé
     bool needs_info() const { return info_pending; }
+    const print_info::FileInfo &file_info() const { return info; }
 
     Kind kind = Kind::none;
     uint8_t view_index = 0; ///< place dans la fenêtre de la liste (LazyDirView)
@@ -156,6 +157,7 @@ public:
 
     /// Chemin de l'entrée d'une carte (dossier courant + nom canonique) ; false si trop long
     bool entry_path(const FileTile &tile, std::span<char> out) const;
+    bool path_at(uint8_t index_in_view, std::span<char> out) const; ///< même chose pour une entrée de la fenêtre du dossier
     const char *display_name(const FileTile &tile) const;
 
     /// Action d'une carte : ouvre le fichier ou le dossier
@@ -167,9 +169,19 @@ public:
     /// La case d'une vignette vient d'être repeinte : sa lecture en cours est abandonnée (elle reprendra)
     void thumb_cleared(const FileTile &tile);
 
-    /// Dessine la case et la vignette déjà décodée de la carte (cache), d'une passe ; inner : la case est déjà à l'écran,
-    /// l'image seule. false si elle n'est pas dans le cache
-    bool draw_cached(const FileTile &tile, Rect16 box, bool inner) const;
+    /// Vignette d'une carte déjà décodée : en RAM (QoiCache), sinon en flash externe (thumb_store), ou connue sans image
+    enum class Cached : uint8_t {
+        none, ///< à lire sur la clé
+        image, ///< case et image dessinées
+        no_image, ///< le G-code n'a pas de vignette : rien dessiné, l'icône reste
+    };
+
+    /// Dessine la case et la vignette déjà décodée de la carte, d'une passe ; inner : la case est déjà à l'écran, l'image
+    /// seule
+    Cached draw_cached(const FileTile &tile, Rect16 box, bool inner) const;
+
+    /// Clé de l'entrée index_in_view (chemin path) dans la flash externe (thumb_store)
+    uint32_t store_key(uint8_t index_in_view, const char *path) const;
 
     int item_count() const; ///< entrées affichables, « .. » compris dans un sous-dossier
     int first_item() const { return first; }
@@ -203,7 +215,14 @@ private:
     void open_slice(FileTile &tile);
     void meta_slice();
     void find_slice();
-    void stop_load();
+    void stop_load(); ///< arrête aussi la lecture d'avance
+
+    /// Lecture d'avance (page complète, au repos) : les vignettes des autres entrées de la fenêtre du dossier, lues sans
+    /// les dessiner et gardées en flash externe, pour que la rangée suivante s'affiche aussitôt. Une tranche par LOOP ;
+    /// false s'il n'y a rien à lire d'avance.
+    bool prefetch_next();
+    /// Garde en flash externe la vignette qui vient d'être lue (path, entrée index_in_view), si le cache en RAM l'a gardée
+    void store_thumb(uint8_t index_in_view, const char *path, const print_info::FileInfo &info);
 
     /// Au repos : le dossier relu si le réseau y a envoyé ou effacé un fichier (true), sinon les blocs du tas qui manquent
     /// pris s'il y a la place (une grille ouverte pendant un envoi n'en avait pas)

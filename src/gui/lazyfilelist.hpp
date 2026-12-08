@@ -26,6 +26,9 @@ public:
         return std::make_pair(rec.name.canonical(), rec.type);
     }
 
+    /// OneDrop3D : date de l'entrée (celle de la clé), clé du cache des vignettes en flash externe
+    uint64_t time_at(size_t windowIndex) const { return files_data[indices_data[windowIndex]].time; }
+
     /// @return total number of files/entries in a directory
     int TotalFilesCount() const { return totalFiles; }
 

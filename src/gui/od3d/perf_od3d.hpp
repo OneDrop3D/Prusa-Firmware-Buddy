@@ -55,6 +55,9 @@ enum class Step : uint8_t {
     page = 3, ///< page complète : de son affichage à sa dernière vignette
     preview = 4, ///< « Avant l'impression » : métadonnées et nom, avant son premier dessin
     preview_image = 5, ///< image d'« Avant l'impression »
+    stored = 6, ///< vignette de la grille relue de la flash externe (thumb_store_od3d.hpp)
+    store_write = 7, ///< vignette de la grille écrite en flash externe
+    ahead = 8, ///< lecture d'avance d'un fichier hors de la page (toutes ses tranches)
 };
 
 /// Une ligne de l'anneau : un dessin, ou plusieurs dessins sans entrée cumulés

@@ -63,7 +63,8 @@ def pretty(name):
 
 
 # Onglet Imprimer (AUDIT_PERF_IMPRIMER.md) : lignes « u » (lecture de la clé) et « h » (tas), screen = étape
-STEPS = {0: 'tas', 1: 'dossier', 2: 'carte', 3: 'page', 4: 'aperçu', 5: "image de l'aperçu"}
+STEPS = {0: 'tas', 1: 'dossier', 2: 'carte', 3: 'page', 4: 'aperçu', 5: "image de l'aperçu",
+         6: 'vignette (flash externe)', 7: 'vignette écrite (flash externe)', 8: "lecture d'avance"}
 
 
 def is_step(row):

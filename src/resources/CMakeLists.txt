@@ -169,7 +169,7 @@ if(HAS_OD3D_UI)
     OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY
     )
   set(od3d_art_dir "${CMAKE_CURRENT_BINARY_DIR}/od3d_themes")
-  set(od3d_art_files "")
+  set(od3d_art_files "${od3d_art_dir}/tiles.art") # vignettes du choix du thème
   foreach(name ${od3d_theme_names})
     list(APPEND od3d_art_files "${od3d_art_dir}/${name}.art")
   endforeach()
@@ -180,7 +180,7 @@ if(HAS_OD3D_UI)
     COMMENT "OneDrop3D : illustrations des thèmes"
     VERBATIM
     )
-  foreach(name ${od3d_theme_names})
+  foreach(name ${od3d_theme_names} tiles)
     add_resource("${od3d_art_dir}/${name}.art" "/od3d/themes/${name}.art")
   endforeach()
 endif()

@@ -419,3 +419,65 @@ TEST_CASE("od3d theme: dégradé des pages, une couleur par ligne", "[od3d][them
     CHECK((px[0] == want.b && px[1] == want.g && px[2] == want.r));
     theme::forget_glyphs();
 }
+
+namespace {
+/// Une image au format 2 (en-tête, palette de test, table, lignes) de w × h, indice test_index
+std::vector<uint8_t> image_block(int w, int h) {
+    std::vector<uint8_t> out = { 'O', 'D', '3', 'A', 2, 8, uint8_t(w & 255), uint8_t(w >> 8), uint8_t(h & 255), uint8_t(h >> 8), 16, 0 };
+    for (const Color c : test_palette()) {
+        out.insert(out.end(), { c.r, c.g, c.b });
+    }
+    std::vector<uint8_t> data;
+    std::vector<uint32_t> offsets;
+    for (int y = 0; y < h; ++y) {
+        std::vector<uint8_t> row;
+        for (int x = 0; x < w; ++x) {
+            row.push_back(uint8_t(test_index(x, y)));
+        }
+        offsets.push_back(uint32_t(data.size()));
+        const auto packed = pack(row);
+        data.insert(data.end(), packed.begin(), packed.end());
+    }
+    offsets.push_back(uint32_t(data.size()));
+    const auto *o = reinterpret_cast<const uint8_t *>(offsets.data());
+    out.insert(out.end(), o, o + 4 * offsets.size());
+    out.insert(out.end(), data.begin(), data.end());
+    return out;
+}
+} // namespace
+
+TEST_CASE("od3d theme: vignettes du choix du thème, un seul fichier", "[od3d][theme]") {
+    ArtFixture art;
+    // tiles.art : en-tête, positions, une vignette pour Légende seulement (Classique et les autres : vides)
+    const auto block = image_block(theme::tile_w, theme::tile_h);
+    constexpr size_t n = size_t(theme::Id::count);
+    std::vector<uint32_t> at(n + 1);
+    const uint32_t first = 10 + 4 * uint32_t(n + 1);
+    for (size_t i = 0; i <= n; ++i) {
+        at[i] = first + (i > size_t(theme::Id::legend) ? uint32_t(block.size()) : 0);
+    }
+    FILE *f = fopen((art.dir + "/tiles.art").c_str(), "wb");
+    REQUIRE(f);
+    const uint8_t head[10] = { 'O', 'D', '3', 'V', 1, uint8_t(n), uint8_t(theme::tile_w & 255), uint8_t(theme::tile_w >> 8), uint8_t(theme::tile_h), 0 };
+    fwrite(head, 1, sizeof head, f);
+    fwrite(at.data(), 4, at.size(), f);
+    fwrite(block.data(), 1, block.size(), f);
+    fclose(f);
+
+    const auto pal = test_palette();
+    {
+        theme::Tile tile(theme::Id::legend);
+        REQUIRE(tile.ok());
+        CHECK(tile.at(0, 0) == pal[test_index(0, 0)]);
+        CHECK(tile.at(219, 5) == pal[test_index(219, 5)]);
+        CHECK(tile.at(3, 93) == pal[test_index(3, 93)]);
+    }
+    CHECK_FALSE(theme::Tile(theme::Id::classic).ok()); // pas de vignette : les couleurs du thème
+    CHECK_FALSE(theme::Tile(theme::Id::ferrari).ok());
+    theme::test_heap_free = 1024;
+    CHECK_FALSE(theme::Tile(theme::Id::legend).ok()); // pas de place : rien n'est pris au tas
+    theme::test_heap_free = SIZE_MAX / 2;
+    theme::release(); // referme le fichier
+    CHECK(theme::Tile(theme::Id::legend).ok());
+    theme::release();
+}

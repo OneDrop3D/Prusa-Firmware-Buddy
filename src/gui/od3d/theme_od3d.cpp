@@ -260,6 +260,44 @@ namespace {
         return cache->lut[layer][cache->line[x]];
     }
 
+    // ---- Vignettes (tiles.art) ----
+    int tiles_fd = -1;
+    std::array<uint32_t, size_t(Id::count) + 1> tile_at {}; ///< position de chaque vignette, lue à l'ouverture
+    constexpr uint32_t tile_max = 32 * 1024; ///< une vignette au plus (contrôle d'un fichier abîmé)
+
+    bool open_tiles() {
+        if (tiles_fd >= 0) {
+            return true;
+        }
+        char path[96];
+        snprintf(path, sizeof path, "%s/tiles.art", art_dir);
+        tiles_fd = ::open(path, O_RDONLY);
+        uint8_t head[10];
+        bool ok = tiles_fd >= 0 && ::read(tiles_fd, head, sizeof head) == ssize_t(sizeof head) && memcmp(head, "OD3V", 4) == 0 && head[4] == 1
+            && head[5] == uint8_t(Id::count) && (head[6] | head[7] << 8) == tile_w && (head[8] | head[9] << 8) == tile_h
+            && ::read(tiles_fd, tile_at.data(), sizeof tile_at) == ssize_t(sizeof tile_at);
+        reads.count += 2;
+        reads.bytes += sizeof head + sizeof tile_at;
+        if (!ok && tiles_fd >= 0) {
+            ::close(tiles_fd);
+            tiles_fd = -1;
+        }
+        return ok;
+    }
+
+    void close_tiles() {
+        if (tiles_fd >= 0) {
+            ::close(tiles_fd);
+            tiles_fd = -1;
+        }
+    }
+
+    uint32_t u32_at(const uint8_t *p) {
+        uint32_t v;
+        memcpy(&v, p, sizeof v);
+        return v;
+    }
+
     // ---- Lettres posées sur une couleur clé (note_glyphs) ----
     struct Glyphs {
         bool keyed = false; ///< le tampon contient une couleur clé : patch() a du travail
@@ -298,6 +336,51 @@ size_t unpack_row(const uint8_t *in, size_t n, uint8_t *out, size_t w) {
     return std::min(p, n);
 }
 
+Tile::Tile(Id id) {
+    const size_t i = size_t(id);
+    if (i >= size_t(Id::count) || !open_tiles()) {
+        return;
+    }
+    const uint32_t from = tile_at[i], to = tile_at[i + 1];
+    if (to <= from || to - from > tile_max || to - from < header_size || heap_free() < to - from + heap_reserve) {
+        return; // Classique (pas de vignette), fichier abîmé, ou pas de place
+    }
+    size = to - from;
+    block = static_cast<uint8_t *>(malloc_fallible(size));
+    ++reads.count;
+    reads.bytes += size;
+    const uint8_t *h = block;
+    colors = block && ::lseek(tiles_fd, off_t(from), SEEK_SET) >= 0 && ::read(tiles_fd, block, size) == ssize_t(size) ? uint16_t(h[10] | h[11] << 8) : 0;
+    const uint32_t table = header_size + 3 * uint32_t(colors), data = table + 4 * (tile_h + 1);
+    bool ok = colors && colors <= 256 && memcmp(h, "OD3A", 4) == 0 && h[4] == 2 && h[5] == 8 && (h[6] | h[7] << 8) == tile_w && (h[8] | h[9] << 8) == tile_h
+        && data <= size && u32_at(block + table) == 0 && data + u32_at(block + table + 4 * tile_h) <= size;
+    for (int y = 0; ok && y < tile_h; ++y) {
+        ok = u32_at(block + table + 4 * y) <= u32_at(block + table + 4 * (y + 1));
+    }
+    if (!ok) {
+        free(block);
+        block = nullptr;
+    }
+}
+
+Tile::~Tile() {
+    free(block);
+}
+
+Color Tile::at(int x, int y) {
+    if (!block || x < 0 || x >= tile_w || y < 0 || y >= tile_h) {
+        return current->palette.surface;
+    }
+    const uint32_t table = header_size + 3 * uint32_t(colors), data = table + 4 * (tile_h + 1);
+    if (line_y != y) {
+        const uint32_t a = u32_at(block + table + 4 * y), b = u32_at(block + table + 4 * (y + 1));
+        unpack_row(block + data + a, b - a, line.data(), tile_w);
+        line_y = int16_t(y);
+    }
+    const uint8_t *c = block + header_size + 3 * (line[x] < colors ? line[x] : 0);
+    return Color::from_rgb(c[0], c[1], c[2]);
+}
+
 const Theme &get(Id id) {
     return themes[std::min(size_t(id), themes.size() - 1)];
 }
@@ -333,6 +416,7 @@ bool active() {
 }
 
 void release() {
+    close_tiles();
     if (cache) {
         cache->~Cache();
         free(cache);

@@ -94,9 +94,34 @@ inline Reads reads;
 /// lus.
 size_t unpack_row(const uint8_t *in, size_t n, uint8_t *out, size_t w);
 
-/// Fichier des vignettes du choix du thème (tiles.art dans art_dir) : une image par thème illustré, dans l'ordre de la
-/// table ; tile_w × tile_h, même codage que les illustrations
-inline constexpr uint16_t tile_w = 186, tile_h = 76;
+/// Vignettes du choix du thème (tiles.art dans art_dir, un seul fichier) : la scène de chaque thème illustré en
+/// tile_w × tile_h, même codage que les illustrations. En-tête "OD3V", version 1, nombre de thèmes n, largeur, hauteur,
+/// puis n + 1 positions u32 (une vignette va de la sienne à la suivante ; vide : pas de vignette, Classique)
+inline constexpr uint16_t tile_w = 220, tile_h = 94;
+
+/// Une vignette, lue d'un bloc le temps de son dessin (le fichier reste ouvert jusqu'à release() : une page de tuiles
+/// l'ouvre une fois). Sans fichier ni place au tas : !ok(), l'appelant montre les couleurs du thème.
+class Tile {
+public:
+    explicit Tile(Id id);
+    ~Tile();
+    Tile(const Tile &) = delete;
+    Tile &operator=(const Tile &) = delete;
+
+    bool ok() const {
+        return block != nullptr;
+    }
+
+    /// Pixel (x < tile_w, y < tile_h) ; une ligne décodée à la fois : aller de haut en bas
+    Color at(int x, int y);
+
+private:
+    uint8_t *block = nullptr;
+    uint32_t size = 0;
+    uint16_t colors = 0;
+    int16_t line_y = -1;
+    std::array<uint8_t, tile_w> line;
+};
 
 #ifdef UNITTESTS
 /// Tas libre vu par le tampon de l'illustration (les tests en manquent exprès)

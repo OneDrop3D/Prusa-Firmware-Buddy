@@ -196,7 +196,7 @@ class Theme:
 
 # Tuiles du choix du thème : un bandeau de 140 × 24 px de la scène (1 px pour 1,34 de la scène), à partir de cette
 # ligne de la scène, pour montrer le sujet (voiture, ruines, soleil, ballon…)
-BANDS = dict(team=56, legend=30, aurora=8, synthwave=38, ocean=24, stars=18, forge=42, football=50, rugby=48)
+BANDS = dict(team=50, legend=30, aurora=8, synthwave=38, ocean=24, stars=18, forge=42, football=50, rugby=48)
 
 CARBON = 0x14161A  # teinte des écuries et des pilotes : gris froid
 
@@ -502,9 +502,16 @@ def art_team(art: Art, p):
         bands(art, (main, stripe), 384, 24, 0.6, alpha=235, blur=0.35, opacity=0.85)
     else:
         bands(art, (main, second, stripe), 262, 40, 0.6, alpha=225, blur=0.35, opacity=0.8)
-    # Dans la fenêtre : projecteurs du circuit, halo de l'écurie derrière la voiture
-    for x in (wx + 26, wx + ww - 30):
-        art.glow(x, wy + 6, 34, 16, 0xE8EEFF, 0.35, 1.8)
+    # Dans la fenêtre : tribune en contre-jour et ses lumières, halo de l'écurie derrière la voiture
+    art.glow(wx + ww * 0.5, wy + 14, ww * 0.7, 18, 0xC8D2E6, 0.22, 1.6)
+    im, d = art.layer()
+    stand = [(wx - 10, wy + 40), (wx - 10, wy + 27), (wx + ww * 0.45, wy + 21), (wx + ww + 10, wy + 25), (wx + ww + 10, wy + 40)]
+    d.polygon([(x * S, y * S) for x, y in stand], fill=rgba(0x0B0C0F))
+    d.line([((wx - 10) * S, (wy + 27) * S), ((wx + ww * 0.45) * S, (wy + 21) * S), ((wx + ww + 10) * S, (wy + 25) * S)], fill=rgba(0x3A3E46), width=S)
+    for i, x in enumerate(range(int(wx) - 6, int(wx + ww) + 8, 6)):
+        y = wy + 29 + (i % 3) * 3
+        d.rectangle([x * S, y * S, (x + 1.4) * S, (y + 1.2) * S], fill=rgba(0xF4E3B8 if i % 4 else main, 210))
+    art.over(im, blur=0.2)
     art.glow(wx + ww * 0.6, wy + wh * 0.68, ww * 0.62, wh * 0.4, p.get("glow", main), 0.5, 1.6)
     # Piste : asphalte, vibreur aux couleurs de l'écurie, ligne blanche
     gy = wy + wh - 13
@@ -693,15 +700,16 @@ def art_stars(art: Art, p):
     im, d = art.layer()
     pts = [(0, wy + wh - 14)] + [(x, wy + wh - 18 + 8 * math.sin(x / 40.0) + 3 * math.sin(x / 9.0)) for x in range(0, W + 8, 8)] + [(W, H), (0, H)]
     d.polygon([(x * S, y * S) for x, y in pts], fill=rgba(0x04050C))
-    ox = wx + 34
-    d.pieslice([(ox - 12) * S, (wy + wh - 40) * S, (ox + 12) * S, (wy + wh - 16) * S], 180, 360, fill=rgba(0x04050C))
-    d.rectangle([(ox - 12) * S, (wy + wh - 28) * S, (ox + 12) * S, (wy + wh - 14) * S], fill=rgba(0x04050C))
-    d.line([((ox - 2) * S, (wy + wh - 34) * S), ((ox + 10) * S, (wy + wh - 44) * S)], fill=rgba(0x04050C), width=3 * S)
-    tx = wx + ww - 40
-    d.rectangle([(tx - 2) * S, (wy + wh - 40) * S, (tx + 2) * S, (wy + wh - 14) * S], fill=rgba(0x04050C))
-    d.ellipse([(tx - 16) * S, (wy + wh - 66) * S, (tx + 16) * S, (wy + wh - 36) * S], fill=rgba(0x04050C))
+    # Observatoire et arbre plus grands (retour du 08/12 au soir : sujets trop petits)
+    ox, base = wx + 44, wy + wh - 14
+    d.pieslice([(ox - 20) * S, (base - 42) * S, (ox + 20) * S, (base - 2) * S], 180, 360, fill=rgba(0x04050C))
+    d.rectangle([(ox - 20) * S, (base - 22) * S, (ox + 20) * S, base * S], fill=rgba(0x04050C))
+    d.line([((ox - 3) * S, (base - 30) * S), ((ox + 18) * S, (base - 48) * S)], fill=rgba(0x04050C), width=5 * S)
+    tx = wx + ww - 42
+    d.rectangle([(tx - 3) * S, (base - 40) * S, (tx + 3) * S, base * S], fill=rgba(0x04050C))
+    d.ellipse([(tx - 24) * S, (base - 82) * S, (tx + 24) * S, (base - 34) * S], fill=rgba(0x04050C))
     art.over(im)
-    art.glow(ox, wy + wh - 22, 6, 3, 0xFFD27A, 0.8, 1.2)
+    art.glow(ox - 6, base - 10, 8, 4, 0xFFD27A, 0.8, 1.2)
 
 
 def art_forge(art: Art, p):
@@ -766,7 +774,7 @@ def art_football(art: Art, p):
         d.line([((gx - 30 + i * 10) * S, (horizon - 14) * S), ((gx - 30 + i * 10) * S, horizon * S)], fill=rgba(0xC8C8C8, 90), width=1)
     art.over(im, blur=0.3)
     im, d = art.layer()
-    cx, cy, r = wx + ww * 0.68, wy + wh - 26, 17
+    cx, cy, r = wx + ww * 0.68, wy + wh - 30, 25
     d.ellipse([(cx - r) * S, (cy + r - 3) * S, (cx + r + 8) * S, (cy + r + 4) * S], fill=(0, 0, 0, 150))
     d.ellipse([(cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S], fill=rgba(0xF4F4F4))
     for ang in range(0, 360, 72):
@@ -807,13 +815,14 @@ def art_rugby(art: Art, p):
     d.rectangle([(wx + 8) * S, (wy + wh - 22) * S, (wx + 110) * S, (wy + wh - 6) * S], fill=rgba(0x0A1230))
     art.over(im, blur=0.5)
     im, d = art.layer()
-    cx, cy = wx + ww * 0.66, wy + wh - 22
-    d.ellipse([(cx - 20) * S, (cy - 11) * S, (cx + 20) * S, (cy + 11) * S], fill=rgba(0xF0EDE6))
-    d.line([((cx - 8) * S, cy * S), ((cx + 8) * S, cy * S)], fill=rgba(0x1D3FB0), width=S)
-    for k in range(-6, 7, 4):
-        d.line([((cx + k) * S, (cy - 2) * S), ((cx + k) * S, (cy + 2) * S)], fill=rgba(0x1D3FB0), width=S)
-    d.arc([(cx - 20) * S, (cy - 11) * S, (cx + 20) * S, (cy + 11) * S], 150, 210, fill=rgba(0xD3101C), width=2 * S)
-    d.arc([(cx - 20) * S, (cy - 11) * S, (cx + 20) * S, (cy + 11) * S], 330, 30, fill=rgba(0xD3101C), width=2 * S)
+    cx, cy, a, b = wx + ww * 0.62, wy + wh - 26, 30, 16
+    d.ellipse([(cx - a) * S, (cy + b - 4) * S, (cx + a + 8) * S, (cy + b + 4) * S], fill=(0, 0, 0, 140))
+    d.ellipse([(cx - a) * S, (cy - b) * S, (cx + a) * S, (cy + b) * S], fill=rgba(0xF0EDE6))
+    d.line([((cx - 12) * S, cy * S), ((cx + 12) * S, cy * S)], fill=rgba(0x1D3FB0), width=S)
+    for k in range(-9, 10, 6):
+        d.line([((cx + k) * S, (cy - 3) * S), ((cx + k) * S, (cy + 3) * S)], fill=rgba(0x1D3FB0), width=S)
+    d.arc([(cx - a) * S, (cy - b) * S, (cx + a) * S, (cy + b) * S], 150, 210, fill=rgba(0xD3101C), width=3 * S)
+    d.arc([(cx - a) * S, (cy - b) * S, (cx + a) * S, (cy + b) * S], 330, 30, fill=rgba(0xD3101C), width=3 * S)
     art.over(im, blur=0.25)
     speed_lines(art, (wx, cy - 6, ww * 0.6, 12), [0xFFFFFF], seed=81, count=8, opacity=0.5)
 
@@ -1007,6 +1016,37 @@ def write_art(path: Path, idx, pal):
     path.write_bytes(art_bytes(idx, pal))
 
 
+TILE_W, TILE_H = 220, 94  # vignettes du choix du thème (theme_od3d.hpp, tile_w et tile_h)
+
+
+def tile_of(np, Image, out, t: Theme):
+    """Vignette du choix du thème : la scène (case d'aperçu de l'accueil) à la largeur de la vignette, centrée sur le
+    sujet, en 256 couleurs au plus sans tramage ; (indices, palette)"""
+    wx, wy, ww, wh = WIN
+    scene = Image.fromarray(out[wy:wy + wh, wx:wx + ww].astype("uint8"), "RGB")
+    k = TILE_W / ww
+    scaled = scene.resize((TILE_W, round(wh * k)), Image.LANCZOS)
+    top = int(max(0, min(scaled.height - TILE_H, (t.band + 12) * k - TILE_H / 2)))
+    q = scaled.crop((0, top, TILE_W, top + TILE_H)).quantize(colors=COLORS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    pal = q.getpalette()[:3 * COLORS]
+    idx = np.asarray(q, dtype=np.uint8)
+    n = int(idx.max()) + 1
+    return idx, pal[:3 * n]
+
+
+def tiles_bytes(tiles) -> bytes:
+    """tiles.art : en-tête "OD3V", version 1, nombre de thèmes, largeur, hauteur ; positions ; une vignette .art par
+    thème illustré (vide pour Classique), dans l'ordre de THEMES"""
+    blocks = [art_bytes(*x) if x else b"" for x in tiles]
+    head = b"OD3V" + struct.pack("<BBHH", 1, len(tiles), TILE_W, TILE_H)
+    at, offsets = len(head) + 4 * (len(tiles) + 1), []
+    for b in blocks:
+        offsets.append(at)
+        at += len(b)
+    offsets.append(at)
+    return head + struct.pack(f"<{len(offsets)}I", *offsets) + b"".join(blocks)
+
+
 # =====================================================================================================================
 # Contrôles de la palette (aussi dans theme_od3d_test.cpp)
 # =====================================================================================================================
@@ -1057,11 +1097,15 @@ def main():
         if a.check.read_text(encoding="utf-8") != table_text():
             raise SystemExit(f"{a.check} n'est pas à jour : utils/od3d/themes_od3d.py --table {a.check}")
     if a.art or a.previews:
+        import numpy as np
         from PIL import Image
+        tiles = []
         for t in THEMES:
             if not t.art:
+                tiles.append(None)
                 continue
             idx, pal, out = render(t)
+            tiles.append(tile_of(np, Image, out, t))
             if a.art:
                 a.art.mkdir(parents=True, exist_ok=True)
                 write_art(a.art / f"{t.ident}.art", idx, pal)
@@ -1069,6 +1113,8 @@ def main():
                 a.previews.mkdir(parents=True, exist_ok=True)
                 Image.fromarray(out.astype("uint8"), "RGB").save(a.previews / f"art_{t.ident}.png")
             print(t.ident, file=sys.stderr)
+        if a.art:
+            (a.art / "tiles.art").write_bytes(tiles_bytes(tiles))
 
 
 if __name__ == "__main__":

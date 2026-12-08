@@ -14209,3 +14209,96 @@ msgstr "Žádný náraz dost silný: max %d g, třeba %d g. Ťukněte silněji."
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "%d of %d hits seen. Retry, with taps 1 s apart."
 msgstr "Zachyceno %d z %d nárazů. Zkuste znovu, po 1 s."
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Theme added"
+msgstr "Motiv přidán"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Not a theme file, or made for another firmware version"
+msgstr "Toto není soubor motivu, nebo je z jiné verze"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Theme file too big (400 KB at most)"
+msgstr "Soubor motivu je příliš velký (max. 400 kB)"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Damaged theme file (checksum)"
+msgstr "Poškozený soubor motivu (kontrolní součet)"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Theme name or category not readable"
+msgstr "Název nebo kategorie motivu nečitelné"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Text would be hard to read: darken the background or the cards"
+msgstr "Text by byl špatně čitelný: ztmavte pozadí nebo karty"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Background and cards are too close"
+msgstr "Pozadí a karty jsou moc podobné"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Damaged image in the theme"
+msgstr "Poškozený obrázek v motivu"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Damaged sounds in the theme"
+msgstr "Poškozené zvuky v motivu"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Image too bright under the home screen texts"
+msgstr "Obrázek pod texty úvodu je moc světlý"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "32 themes already: delete one first"
+msgstr "Již 32 motivů: nejprve jeden smažte"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Themes take 2 MB already: delete one first"
+msgstr "Motivy již zabírají 2 MB: nejprve jeden smažte"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Printer memory full"
+msgstr "Paměť tiskárny je plná"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Could not store the theme"
+msgstr "Motiv se nepodařilo uložit"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Another theme is being stored, try again"
+msgstr "Ukládá se jiný motiv, zkuste to znovu"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Theme not found"
+msgstr "Motiv nenalezen"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "Import from USB"
+msgstr "Importovat z USB"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "Theme LEDs"
+msgstr "LED motivu"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "My themes"
+msgstr "Mé motivy"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "Put .od3t theme files in the OD3D_THEMES folder of the USB stick."
+msgstr "Soubory motivů .od3t vložte do složky OD3D_THEMES na USB disku."
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "Import all"
+msgstr "Načíst vše"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "Delete this theme from the printer?"
+msgstr "Smazat tento motiv z tiskárny?"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+#, c-format
+msgid "Themes added: %d"
+msgstr "Přidané motivy: %d"

@@ -19,6 +19,7 @@
 #include <state/printer_state.hpp>
 #include <config_store/store_instance.hpp>
 #include <feature/od3d/pairing_od3d.hpp>
+#include "od3d_themes.h"
 #include <array>
 #include <optional>
 #include <cstring>
@@ -131,6 +132,12 @@ Selector::Accepted PrusaLinkApiV1::accept(const RequestParser &parser, handler::
     }
 
     if (!parser.check_auth(out)) {
+        return Accepted::Accepted;
+    }
+
+    // OneDrop3D : thèmes personnels de PrintForge (lister, envoyer, retirer), derrière la clé (doc/od3d/THEME_PERSO.md)
+    if (auto themes = remove_prefix(suffix, "od3d/themes"); themes.has_value()) {
+        out.next = od3d_themes(*themes, parser);
         return Accepted::Accepted;
     }
 

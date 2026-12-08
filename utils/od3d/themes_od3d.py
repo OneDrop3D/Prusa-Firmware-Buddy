@@ -59,6 +59,11 @@ ZONES = [
     ((8, 80, 473, 103), "glass", "accent", 3.0),
     ((205, 112, 471, 158), "glass", TEXT_MUTED, 4.5),
     ((36, 226, 473, 273), "glass", TEXT_MUTED, 4.5),
+    # Les mêmes cartes sous la molette : verre éclairci (glass_focus, retour du 08/12 la nuit)
+    ((231, 7, 405, 34), "focus", TEXT, 4.5),
+    ((8, 80, 473, 103), "focus", TEXT_SOFT, 4.5),
+    ((8, 80, 473, 103), "focus", "accent", 3.0),
+    ((36, 226, 473, 273), "focus", TEXT_MUTED, 4.5),
     # Barre d'onglets : libellés (estompés, l'accent pour l'onglet actif)
     ((0, 299, 480, 317), "tabs", TEXT_MUTED, 4.5),
     ((0, 299, 480, 317), "tabs", "accent", 3.0),
@@ -118,11 +123,12 @@ def key_of(c: int) -> int:
 
 
 ROLES = ("screen", "tab_bar", "surface", "secondary", "tile", "line", "thumb_back", "accent", "on_accent", "accent_focus",
-         "choice", "grid", "crosshair", "veil", "canvas", "glass")
+         "choice", "grid", "crosshair", "veil", "canvas", "glass", "glass_focus")
+KEYS = ("canvas", "glass", "glass_focus", "tab_bar", "screen")  # couleurs clés d'un thème illustré (theme_od3d.cpp)
 
 CLASSIC = dict(screen=0x1B1C1E, tab_bar=0x141517, surface=0x26282B, secondary=0x303337, tile=0x34373C, line=0x3A3D42,
                thumb_back=0x22242A, accent=0xF8651B, on_accent=0x000000, accent_focus=0xFA8B54, choice=0x3A2618,
-               grid=0x2C3036, crosshair=0x824223, veil=0x0C0C0D, canvas=0x1B1C1E, glass=0x26282B)
+               grid=0x2C3036, crosshair=0x824223, veil=0x0C0C0D, canvas=0x1B1C1E, glass=0x26282B, glass_focus=0x34373C)
 
 
 def derive(screen: int, surface: int, tab_bar: int, accent: int, dark_on_accent: bool) -> dict:
@@ -132,7 +138,13 @@ def derive(screen: int, surface: int, tab_bar: int, accent: int, dark_on_accent:
                 tile=add(surface, 14, 15, 17), line=add(surface, 20, 21, 23), thumb_back=thumb_back, accent=accent,
                 on_accent=0x000000 if dark_on_accent else 0xFFFFFF, accent_focus=mix(accent, 0xFFFFFF, 64),
                 choice=mix(screen, accent, 36), grid=add(thumb_back, 10, 12, 12), crosshair=mix(thumb_back, accent, 115),
-                veil=mix(0x000000, screen, 115), canvas=key_of(screen), glass=key_of(surface))
+                veil=mix(0x000000, screen, 115), canvas=key_of(screen), glass=key_of(surface),
+                glass_focus=key_of(lighter(surface)))
+
+
+def lighter(c: int) -> int:
+    """style::lighter() : le corps d'un élément sous la molette"""
+    return add(c, 14, 15, 17)
 
 
 def tone(hint: int, level: float, chroma: float) -> int:
@@ -201,9 +213,9 @@ BANDS = dict(team=50, legend=30, aurora=8, synthwave=38, ocean=24, stars=18, for
 CARBON = 0x14161A  # teinte des écuries et des pilotes : gris froid
 
 
-def mood(ident, name, hint, accent, art):
+def mood(ident, name, hint, accent, art, **params):
     p, top, bottom = calm(hint, accent, True)
-    return Theme(ident, name, True, "moods" if art not in ("football", "rugby") else "france", p, art, page=(top, bottom))
+    return Theme(ident, name, True, "moods" if art not in ("football", "rugby") else "france", p, art, params, page=(top, bottom))
 
 
 def team(ident, name, accent, livery, art="team", **kw):
@@ -212,6 +224,8 @@ def team(ident, name, accent, livery, art="team", **kw):
 
 
 # Ordre = numéros enregistrés (config_store « OD3D Theme ») : NE JAMAIS RENUMÉROTER, ajouter à la fin seulement.
+# titles : palmarès en étoiles (titres mondiaux des pilotes, Coupes du monde de l'équipe de France de football), vérifié
+# le 09/12/2026 (champions 2025 : Norris, 2026 : Antonelli). Écuries et rugby : pas de palmarès simple, rien.
 # Livrées : (couleur principale, secondaire, filet, roues/jantes) ; couleurs de livrée approchées, sans logo ni sponsor.
 THEMES = [
     Theme("classic", "Classic", True, "classic", dict(CLASSIC)),
@@ -234,21 +248,21 @@ THEMES = [
     mood("forge", "Forge embers", 0x1A0B07, 0xFF8A3D, "forge"),
     # 08/12 (2e demande) : Renault, pilotes, équipes de France
     team("renault", "Renault", 0xFFD200, (0xFFD200, 0x141414, 0xF2F2F2, 0x141414)),
-    team("schumacher", "Michael Schumacher", 0xFF4655, (0xCC0010, 0xF2F2F2, 0x161616, 0x161616), category="drivers",
+    team("schumacher", "Michael Schumacher", 0xFF4655, (0xCC0010, 0xF2F2F2, 0x161616, 0x161616), category="drivers", titles=7,
          flag=(0x161616, 0xD00000, 0xFFCC00)),
-    team("hamilton", "Lewis Hamilton", 0x27F4D2, (0xC9CDD2, 0x161618, 0x00D7B6, 0x161618), category="drivers",
+    team("hamilton", "Lewis Hamilton", 0x27F4D2, (0xC9CDD2, 0x161618, 0x00D7B6, 0x161618), category="drivers", titles=7,
          flag=(0x0B2A6B, 0xF2F2F2, 0xC8102E)),
-    team("verstappen", "Max Verstappen", 0xFF8A1F, (0x1B2550, 0xDB0A40, 0xFFC906, 0x101321), category="drivers",
+    team("verstappen", "Max Verstappen", 0xFF8A1F, (0x1B2550, 0xDB0A40, 0xFFC906, 0x101321), category="drivers", titles=4,
          flag=(0xAE1C28, 0xF2F2F2, 0x21468B), glow=0xFF7A00),
-    team("vettel", "Sebastian Vettel", 0xFFC906, (0x22296A, 0x6A2C91, 0xFFC906, 0x101321), category="drivers",
+    team("vettel", "Sebastian Vettel", 0xFFC906, (0x22296A, 0x6A2C91, 0xFFC906, 0x101321), category="drivers", titles=4,
          flag=(0x161616, 0xD00000, 0xFFCC00)),
-    team("prost", "Alain Prost", 0xFF5A66, (0xE5E5E8, 0xD3101C, 0x1A2D7A, 0x161616), category="drivers",
+    team("prost", "Alain Prost", 0xFF5A66, (0xE5E5E8, 0xD3101C, 0x1A2D7A, 0x161616), category="drivers", titles=4,
          flag=(0x1E3A8A, 0xF2F2F2, 0xD3101C)),
-    team("alonso", "Fernando Alonso", 0x4FB3FF, (0x2A7FD4, 0xF5C800, 0x0D1B3A, 0x101828), category="drivers",
+    team("alonso", "Fernando Alonso", 0x4FB3FF, (0x2A7FD4, 0xF5C800, 0x0D1B3A, 0x101828), category="drivers", titles=2,
          flag=(0xC60B1E, 0xFFC400, 0xC60B1E)),
-    team("raikkonen", "Kimi Räikkönen", 0xE6B84A, (0x121214, 0xC9A13B, 0x5A4A22, 0x121214), category="drivers",
+    team("raikkonen", "Kimi Räikkönen", 0xE6B84A, (0x121214, 0xC9A13B, 0x5A4A22, 0x121214), category="drivers", titles=1,
          flag=(0xF2F2F2, 0x003580, 0xF2F2F2)),
-    mood("france_football", "Football", 0x071530, 0x4F8BFF, "football"),
+    mood("france_football", "Football", 0x071530, 0x4F8BFF, "football", titles=2),
     mood("france_rugby", "Rugby", 0x081226, 0x6FA0FF, "rugby"),
 ]
 
@@ -264,7 +278,7 @@ def cpp_color(v: int) -> str:
 def table_text() -> str:
     lines = [
         "// Généré par utils/od3d/themes_od3d.py --table : ne pas modifier à la main (doc/od3d/DESIGN.md).",
-        "// Inclus par morceaux (OD3D_THEME_IDS, _CATEGORIES, _CATEGORY_TABLE, _SCENE, _TABLE).",
+        "// Inclus par morceaux (OD3D_THEME_IDS, _CATEGORIES, _CATEGORY_TABLE, _ZONES, _SCENE, _WEIGHTS, _TABLE).",
         "#if defined(OD3D_THEME_IDS)",
     ]
     for t in THEMES:
@@ -275,11 +289,19 @@ def table_text() -> str:
     lines.append("#elif defined(OD3D_THEME_CATEGORY_TABLE)")
     for ident, msgid, icon in CATEGORIES:
         lines.append(f'{{ theme::Category::{ident}, N_("{msgid}"), &img::{icon} }},')
+    lines.append("#elif defined(OD3D_THEME_ZONES)")
+    # Zones calmes, pour la vérification des images des thèmes personnels (theme_perso_od3d.cpp) : x0, y0, x1, y1
+    # (exclusifs), couche (0 illustration, 1 verre, 2 onglets, 3 verre sous la molette), encre (0 : l'accent), contraste × 10
+    layers = {"canvas": 0, "glass": 1, "tabs": 2, "focus": 3}
+    for (x0, y0, x1, y1), layer, ink, need in ZONES:
+        ink_raw = 0 if ink == "accent" else ink
+        lines.append(f"{{ {x0}, {y0}, {x1}, {y1}, {layers[layer]}, 0x{ink_raw:06X}, {round(need * 10)} }},")
     lines.append("#elif defined(OD3D_THEME_SCENE)")
     lines.append(f"inline constexpr Rect16 scene = {{ {WIN[0]}, {WIN[1]}, {WIN[2]}, {WIN[3]} }};")
-    lines.append("#elif defined(OD3D_THEME_TABLE)")
+    lines.append("#elif defined(OD3D_THEME_WEIGHTS)")
     lines.append(f"inline constexpr uint8_t glass_weight = {GLASS};")
     lines.append(f"inline constexpr uint8_t tabs_weight = {TABS};")
+    lines.append("#elif defined(OD3D_THEME_TABLE)")
     lines.append("inline constexpr std::array<Theme, size_t(Id::count)> themes { {")
     for t in THEMES:
         pal = ", ".join(f".{r} = {cpp_color(t.palette[r])}" for r in ROLES)
@@ -490,6 +512,26 @@ def win_frame(art: Art, gold=0xD9A93F, light=0xF5D98A):
     art.over(im, blur=0.2)
 
 
+GOLD = 0xE9B949  # palmarès : étoiles génériques, dessinées ici
+
+
+def titles(art: Art, n: int, cx: float, cy: float, r: float = 5.5):
+    """Palmarès (demande du 08/12 la nuit) : n étoiles à cinq branches génériques, en rangée centrée sur cx — ni trophée,
+    ni écusson, ni numéro"""
+    im, d = art.layer()
+    step = 2 * r + 4
+    x0 = cx - step * (n - 1) / 2
+    for i in range(n):
+        x = x0 + i * step
+        pts = []
+        for k in range(10):
+            a = math.radians(-90 + 36 * k)
+            rr = r if k % 2 == 0 else r * 0.45
+            pts.append(((x + math.cos(a) * rr) * S, (cy + math.sin(a) * rr) * S))
+        d.polygon(pts, fill=rgba(GOLD))
+    art.over(im, blur=0.15)
+
+
 def art_team(art: Art, p):
     main, second, stripe, rims = p["livery"]
     flag = p.get("flag")
@@ -527,6 +569,8 @@ def art_team(art: Art, p):
     # La voiture, grande : de la roue arrière au nez ; l'aileron arrière sort de la case (elle file vers la droite)
     length = 232
     draw_car(art, wx - 44, gy + 2 - 24 * length / 100, length, p["livery"])
+    if p.get("titles"):
+        titles(art, p["titles"], wx + ww / 2, wy + 9)  # au-dessus de la tribune, dans la case de l'accueil
 
 
 def art_legend(art: Art, p):
@@ -786,6 +830,7 @@ def art_football(art: Art, p):
     art.over(im, blur=0.25)
     art.glow(cx - 5, cy - 6, 9, 9, 0xFFFFFF, 0.25, 1.5)
     speed_lines(art, (wx, cy - 8, ww * 0.55, 16), [0xFFFFFF], seed=72, count=10, opacity=0.5)
+    titles(art, p.get("titles", 0), gx, horizon - 22)  # 1998 et 2018 : deux étoiles au-dessus du but
 
 
 def art_rugby(art: Art, p):
@@ -836,8 +881,8 @@ def layer_color(np, art_rgb, t: Theme, layer: str):
     """Ce que l'écran montre sur une couche : l'illustration, ou le verre (illustration sous la couleur des cartes)"""
     if layer == "canvas":
         return art_rgb
-    under = t.palette["surface"] if layer == "glass" else t.palette["tab_bar"]
-    w = GLASS if layer == "glass" else TABS
+    under = {"glass": t.palette["surface"], "focus": lighter(t.palette["surface"])}.get(layer, t.palette["tab_bar"])
+    w = TABS if layer == "tabs" else GLASS
     u = np.array(rgb(under), dtype=np.float32)
     return art_rgb + (u - art_rgb) * (w / 256.0)
 
@@ -857,6 +902,15 @@ def render(t: Theme):
     art = Art(np, Image, ImageDraw, ImageFilter)
     DRAW[t.art](art, t.params)
     base = np.asarray(art.to_image(), dtype=np.float32)
+    return calm_image(t, base, SPOTS.get(t.art, []) + spots_of(t))
+
+
+def calm_image(t: Theme, base, spots):
+    """Image RGB 480 × 320 (tableau numpy) d'un thème : zones calmes sous les textes de l'accueil, 256 couleurs sans
+    tramage (les couleurs spots d'abord) ; (indices, palette, image finale). Sert aussi aux thèmes personnels
+    (theme_perso.py)."""
+    import numpy as np
+    from PIL import Image, ImageFilter
     # Zones calmes : sous les textes, l'illustration est assombrie juste assez pour le contraste demandé, pixel par pixel,
     # puis le voile est étalé et fondu (pas de rectangle à bord net). Marge croissante tant qu'un pixel échoue.
     bad = []
@@ -879,7 +933,7 @@ def render(t: Theme):
         im = Image.fromarray(np.clip(scrimmed + 0.5, 0, 255).astype(np.uint8), "RGB")
         # 256 couleurs sans tramage (retour du 08/12 au soir : 16 couleurs tramées donnaient des images bruitées) : celles
         # réservées au thème (or, livrée : rares mais essentielles), puis une coupe médiane de l'image
-        pal = build_palette(Image, im, SPOTS.get(t.art, []) + spots_of(t))
+        pal = build_palette(Image, im, spots)
         n = len(pal) // 3
         pal_img = Image.new("P", (1, 1))
         pal_img.putpalette(pal + pal[:3] * (256 - n))  # complétée par la 1re couleur : aucun indice hors des n
@@ -933,6 +987,8 @@ def spots_of(t: Theme):
         out += [main, second, stripe, 0xE6E6E6]
     if "flag" in t.params:
         out += [c for c in t.params["flag"] if c not in out]
+    if t.params.get("titles"):
+        out = out[:6] + [GOLD]
     return out[:7]
 
 
@@ -1071,10 +1127,10 @@ def check_palettes():
                 errors.append(f"{t.ident} : cartes trop proches du fond ({lum_raw(p['surface']):.4f} / {lum_raw(top):.4f})")
         if t.art:
             # screen est une clé elle aussi (le dégradé de la page)
-            keys = {p["canvas"] & 0xFCFCFC, p["glass"] & 0xFCFCFC, p["tab_bar"] & 0xFCFCFC, p["screen"] & 0xFCFCFC}
-            others = {p[r] & 0xFCFCFC for r in ROLES if r not in ("canvas", "glass", "tab_bar", "screen")}
+            keys = {p[r] & 0xFCFCFC for r in KEYS}
+            others = {p[r] & 0xFCFCFC for r in ROLES if r not in KEYS}
             others |= {c & 0xFCFCFC for c in (TEXT, TEXT_STRONG, TEXT_MUTED, TEXT_SOFT)}
-            if len(keys) != 4 or keys & others:
+            if len(keys) != len(KEYS) or keys & others:
                 errors.append(f"{t.ident} : couleurs clés pas uniques")
     return errors
 

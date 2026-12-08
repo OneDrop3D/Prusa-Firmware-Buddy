@@ -1,0 +1,12 @@
+{
+ "name": "Circuit de nuit",
+ "category": "",
+ "colors": {
+  "accent": "#38E0D0",
+  "page_top": "#1B2233",
+  "page_bottom": "#090C14",
+  "surface": "#33405A",
+  "tab_bar": "#070A10"
+ },
+ "background": "circuit.png"
+}

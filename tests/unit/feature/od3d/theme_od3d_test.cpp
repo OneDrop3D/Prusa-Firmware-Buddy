@@ -12,6 +12,8 @@
 #include <cstdio>
 #include <filesystem>
 #include <string>
+#include <span>
+#include <unistd.h>
 #include <vector>
 
 using namespace od3d;
@@ -112,8 +114,14 @@ void write_test_art(const std::string &dir, const char *name) {
     fclose(f);
 }
 
+/// Un dossier par processus : ctest lance les cas en parallèle, et un cas qui réécrit l'illustration pendant qu'un autre
+/// la lit donnait des pixels faux (CI du 09/12)
+std::string temp_dir(const char *name) {
+    return (std::filesystem::temp_directory_path() / (std::string(name) + "_" + std::to_string(::getpid()))).string();
+}
+
 struct ArtFixture {
-    std::string dir = (std::filesystem::temp_directory_path() / "od3d_theme_test").string();
+    std::string dir = temp_dir("od3d_theme_test");
     ArtFixture() {
         write_test_art(dir, "legend");
         theme::art_dir = dir.c_str();
@@ -177,7 +185,7 @@ TEST_CASE("od3d theme: lisible, couleurs clés uniques", "[od3d][theme]") {
         CHECK(luminance(t.page_top) > luminance(t.page_bottom));
         // Les quatre clés diffèrent entre elles et de toute autre couleur de la palette ou de texte : rien d'autre ne
         // sera remplacé par l'illustration ou le dégradé
-        const uint32_t keys[] = { p.canvas.raw & 0xFCFCFC, p.glass.raw & 0xFCFCFC, p.tab_bar.raw & 0xFCFCFC, p.screen.raw & 0xFCFCFC };
+        const uint32_t keys[] = { p.canvas.raw & 0xFCFCFC, p.glass.raw & 0xFCFCFC, p.tab_bar.raw & 0xFCFCFC, p.screen.raw & 0xFCFCFC, p.glass_focus.raw & 0xFCFCFC };
         for (size_t a = 0; a < std::size(keys); ++a) {
             for (size_t b = a + 1; b < std::size(keys); ++b) {
                 CHECK(keys[a] != keys[b]);
@@ -193,7 +201,7 @@ TEST_CASE("od3d theme: lisible, couleurs clés uniques", "[od3d][theme]") {
 }
 
 TEST_CASE("od3d theme: illustration absente ou abîmée, couleurs unies", "[od3d][theme]") {
-    const std::string dir = (std::filesystem::temp_directory_path() / "od3d_theme_absent").string();
+    const std::string dir = temp_dir("od3d_theme_absent");
     std::filesystem::remove_all(dir);
     theme::art_dir = dir.c_str();
     const uint32_t before = theme::generation;
@@ -373,16 +381,21 @@ TEST_CASE("od3d theme: une page entière en quelques lectures, sans relire une l
     CHECK(theme::under(style::canvas, 479, 319) == pal[test_index(479, 319)]); // relu après release()
 }
 
-TEST_CASE("od3d theme: sans place au tas, l'illustration est unie le temps du dessin", "[od3d][theme]") {
+TEST_CASE("od3d theme: sans place au tas, l'illustration reste là (une ligne lue seule)", "[od3d][theme]") {
     ArtFixture art;
     const auto pal = test_palette();
+    const style::Palette &p = theme::get(theme::Id::legend).palette;
     theme::release();
     theme::test_heap_free = 1024; // la réserve du TLS de Prusa Connect n'est jamais entamée
-    CHECK(theme::under(style::canvas, 10, 10) == style::canvas);
-    CHECK(theme::under(style::glass, 10, 10) == style::glass);
+    const theme::Reads before = theme::reads;
+    // Avant (08/12 la nuit) : unie, d'où le tour des cartes « plus transparent » après un redessin partiel
+    CHECK(theme::under(style::canvas, 10, 10) == pal[test_index(10, 10)]);
+    CHECK(theme::under(style::glass, 300, 10) == mix256(pal[test_index(300, 10)], p.surface, 150));
     CHECK(theme::under(style::screen, 10, 0) == theme::get(theme::Id::legend).page_top); // le dégradé, lui, ne lit rien
+    INFO(theme::reads.count - before.count);
+    CHECK(theme::reads.count - before.count <= 8); // une ligne : sa place (8 octets) puis ses octets, par 64
     theme::test_heap_free = SIZE_MAX / 2;
-    CHECK(theme::under(style::canvas, 10, 10) == style::canvas); // jusqu'à la fin du dessin
+    CHECK(theme::under(style::canvas, 11, 11) == pal[test_index(11, 11)]);
     theme::release();
     CHECK(theme::under(style::canvas, 10, 10) == pal[test_index(10, 10)]);
     // Juste assez pour la plus petite fenêtre
@@ -480,4 +493,175 @@ TEST_CASE("od3d theme: vignettes du choix du thème, un seul fichier", "[od3d][t
     theme::release(); // referme le fichier
     CHECK(theme::Tile(theme::Id::legend).ok());
     theme::release();
+}
+
+// ---- Redessin partiel = redessin complet (retour du 08/12 la nuit : « le tour des blocs n'est plus transparent ») ----
+namespace {
+
+/// L'écran simulé (b, g, r par pixel) et les dessins de l'afficheur, comme ili9488.cpp et display_ex.cpp : aplat d'une
+/// couleur (clé : theme::fill), rectangle arrondi (corps uni, coins mélangés contre under(), puis patch) et texte (niveaux
+/// de couverture natifs, puis patch)
+struct Screen {
+    std::vector<uint8_t> px = std::vector<uint8_t>(3 * style::screen_w * style::screen_h, 0);
+
+    void put(Rect16 r, const std::vector<uint8_t> &buf) {
+        for (int y = 0; y < r.Height(); ++y) {
+            std::copy_n(buf.begin() + 3 * y * r.Width(), 3 * r.Width(), px.begin() + 3 * ((r.Top() + y) * style::screen_w + r.Left()));
+        }
+    }
+
+    void fill_rect(Rect16 r, Color c) {
+        std::vector<uint8_t> buf(3 * r.Width() * r.Height());
+        if (theme::is_key(c)) {
+            for (int y = r.Top(); y <= r.Bottom(); y += 4) { // par bandes, comme ili9488_draw_bands
+                const Rect16 band(r.Left(), y, r.Width(), std::min(4, r.Bottom() + 1 - y));
+                theme::fill(buf.data() + 3 * (y - r.Top()) * r.Width(), band, c);
+            }
+        } else {
+            for (size_t i = 0; i < buf.size(); i += 3) {
+                buf[i] = c.b, buf[i + 1] = c.g, buf[i + 2] = c.r;
+            }
+        }
+        put(r, buf);
+    }
+
+    void rounded_rect(Rect16 r, Color back, Color front, int rad) {
+        std::vector<uint8_t> buf(3 * r.Width() * r.Height());
+        theme::note_colors(front, back, back);
+        for (int y = 0; y < r.Height(); ++y) {
+            for (int x = 0; x < r.Width(); ++x) {
+                const int cx = x < rad ? x : r.Width() - 1 - x, cy = y < rad ? y : r.Height() - 1 - y;
+                const uint8_t q = cx < rad && cy < rad ? spool::corner_beyond_quarters(cx, cy, rad) : 0;
+                const int ax = r.Left() + x, ay = r.Top() + y;
+                const Color c = q ? spool::mix_quarters(theme::under(front, ax, ay), theme::under(back, ax, ay), q) : front;
+                uint8_t *o = buf.data() + 3 * (y * r.Width() + x);
+                o[0] = c.b, o[1] = c.g, o[2] = c.r;
+            }
+        }
+        theme::patch(buf.data(), r);
+        put(r, buf);
+    }
+
+    void text(Rect16 r, Color bg, Color fg) {
+        uint32_t natives[16];
+        for (int l = 0; l < 16; ++l) {
+            const Color c = mix256(bg, fg, 256 * l / 15);
+            natives[l] = c.raw & 0xFCFCFC;
+        }
+        natives[0] = bg.raw & 0xFCFCFC;
+        std::vector<uint8_t> buf(3 * r.Width() * r.Height());
+        for (int i = 0; i < r.Width() * r.Height(); ++i) {
+            const uint32_t n = natives[(i * 7 + i / r.Width()) % 16]; // des « lettres » de tous les niveaux
+            buf[3 * i] = uint8_t(n), buf[3 * i + 1] = uint8_t(n >> 8), buf[3 * i + 2] = uint8_t(n >> 16);
+        }
+        theme::note_glyphs(bg, fg, natives);
+        theme::patch(buf.data(), r);
+        theme::forget_glyphs();
+        put(r, buf);
+    }
+
+    /// Une carte de verre de l'accueil (Card::draw_card) : marge de 2 px au fond, corps arrondi, une ligne de texte
+    void card(Rect16 outer, bool focused) {
+        const Color body = focused ? style::focused(style::glass) : style::glass;
+        const Rect16 in(outer.Left() + 2, outer.Top() + 2, outer.Width() - 4, outer.Height() - 4);
+        fill_rect(Rect16(outer.Left(), outer.Top(), outer.Width(), 2), style::canvas);
+        fill_rect(Rect16(outer.Left(), outer.Bottom() - 1, outer.Width(), 2), style::canvas);
+        fill_rect(Rect16(outer.Left(), outer.Top() + 2, 2, outer.Height() - 4), style::canvas);
+        fill_rect(Rect16(outer.Right() - 1, outer.Top() + 2, 2, outer.Height() - 4), style::canvas);
+        rounded_rect(in, style::canvas, body, style::radius);
+        text(Rect16(in.Left() + 14, in.Top() + 8, in.Width() - 28, 16), body, style::text);
+    }
+
+    /// Tout l'accueil : le fond, puis les cartes, de haut en bas
+    void whole(std::span<const Rect16> cards, int focused) {
+        fill_rect(style::screen_rect, style::canvas);
+        for (size_t i = 0; i < cards.size(); ++i) {
+            card(cards[i], int(i) == focused);
+        }
+    }
+};
+
+} // namespace
+
+TEST_CASE("od3d theme: un redessin partiel donne les pixels d'un redessin complet", "[od3d][theme]") {
+    ArtFixture art;
+    const Rect16 cards[] = { { 4, 220, 140, 52 }, { 148, 220, 188, 52 }, { 340, 220, 136, 52 }, { 8, 60, 300, 40 } };
+    for (const size_t heap : { size_t(SIZE_MAX / 2), size_t(1024), size_t(32 * 1024 + 7 * 1024) }) {
+        INFO("tas libre pendant les redessins partiels : " << heap);
+        // La référence : un écran entier, avec la place au tas, la carte 1 sous la molette
+        theme::test_heap_free = SIZE_MAX / 2;
+        theme::release();
+        Screen whole;
+        whole.whole(cards, 1);
+        theme::release();
+        // La même chose par morceaux, comme sur l'imprimante : accueil sans focus, puis la molette passe de la carte 0
+        // à la 1 (deux cartes repeintes), puis le texte de la carte 2 change (températures), chaque fois après release()
+        Screen parts;
+        parts.whole(cards, -1);
+        theme::release();
+        theme::test_heap_free = heap;
+        parts.card(cards[0], true);
+        theme::release();
+        parts.card(cards[0], false);
+        parts.card(cards[1], true);
+        theme::release();
+        const Rect16 in(cards[2].Left() + 2, cards[2].Top() + 2, cards[2].Width() - 4, cards[2].Height() - 4);
+        parts.text(Rect16(in.Left() + 14, in.Top() + 8, in.Width() - 28, 16), style::glass, style::text);
+        theme::release();
+        size_t differ = 0;
+        for (size_t i = 0; i < whole.px.size(); ++i) {
+            differ += whole.px[i] != parts.px[i];
+        }
+        CHECK(differ == 0);
+    }
+    theme::test_heap_free = SIZE_MAX / 2;
+    theme::release();
+}
+
+TEST_CASE("od3d theme: une carte de verre sous la molette reste de verre", "[od3d][theme]") {
+    ArtFixture art;
+    const auto pal = test_palette();
+    const style::Palette &p = theme::get(theme::Id::legend).palette;
+    CHECK(style::focused(style::glass) == style::glass_focus);
+    CHECK(theme::is_key(style::glass_focus));
+    for (const auto &[x, y] : { std::pair { 0, 0 }, { 233, 99 }, { 479, 319 } }) {
+        CHECK(theme::under(style::glass_focus, x, y) == mix256(pal[test_index(x, y)], style::lighter(p.surface), 150));
+    }
+    CHECK(style::focused(style::surface) == style::lighter(style::surface)); // une carte des autres pages : comme avant
+    theme::apply(theme::Id::classic);
+    CHECK(style::focused(style::glass) == style::lighter(style::classic.surface)); // Classique : comme avant
+    CHECK_FALSE(theme::is_key(style::glass_focus));
+}
+
+TEST_CASE("od3d theme: une image calculée ne montre jamais une couleur clé telle quelle", "[od3d][theme]") {
+    ArtFixture art;
+    // Coin mélangé contre style::screen sans under() (grille des fichiers) : le pixel tout dehors vaut la clé du dégradé
+    std::array<uint8_t, 3 * 3> buf;
+    const Color in[3] = { style::screen, style::surface, style::canvas };
+    for (int i = 0; i < 3; ++i) {
+        buf[3 * i] = in[i].b, buf[3 * i + 1] = in[i].g, buf[3 * i + 2] = in[i].r;
+    }
+    theme::finish(buf.data(), Rect16(40, 300, 3, 1));
+    const Color want[3] = { theme::under(style::screen, 40, 300), style::surface, theme::under(style::canvas, 42, 300) };
+    for (int i = 0; i < 3; ++i) {
+        CHECK((buf[3 * i] == want[i].b && buf[3 * i + 1] == want[i].g && buf[3 * i + 2] == want[i].r));
+    }
+}
+
+TEST_CASE("od3d theme: décodage au fil de morceaux = décodage d'un bloc", "[od3d][theme]") {
+    for (int y = 0; y < 40; ++y) {
+        std::vector<uint8_t> row;
+        for (int x = 0; x < style::screen_w; ++x) {
+            row.push_back(uint8_t(test_index(x, y)));
+        }
+        const auto packed = pack(row);
+        std::array<uint8_t, style::screen_w> whole, pieces;
+        theme::unpack_row(packed.data(), packed.size(), whole.data(), whole.size());
+        theme::Unpack unpack(pieces.data(), pieces.size());
+        for (size_t at = 0, step = 1 + y % 7; at < packed.size(); at += step) {
+            unpack.feed(packed.data() + at, std::min(step, packed.size() - at));
+        }
+        unpack.finish();
+        CHECK(whole == pieces);
+    }
 }

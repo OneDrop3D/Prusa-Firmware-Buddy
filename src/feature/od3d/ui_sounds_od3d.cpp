@@ -21,7 +21,31 @@ namespace {
     Player player;
     float vol = 0.f;
 
+    // Sons du thème : écrits par l'interface pendant que custom_on est faux (au pire, une séquence en cours entend
+    // quelques notes du nouveau thème : sans conséquence)
+    std::array<Note, theme_notes> custom_notes;
+    std::array<uint8_t, size_t(Cue::count) + 1> custom_at {};
+    std::atomic<bool> custom_on = false;
+
 } // namespace
+
+void set_theme_sounds(std::span<const Note> notes, std::span<const uint8_t> at) {
+    custom_on = false;
+    if (notes.empty() || notes.size() > custom_notes.size() || at.size() != custom_at.size() || at.back() > notes.size()) {
+        return;
+    }
+    std::copy(notes.begin(), notes.end(), custom_notes.begin());
+    std::copy(at.begin(), at.end(), custom_at.begin());
+    custom_on = true;
+}
+
+std::span<const Note> notes_for(Cue cue) {
+    const size_t c = size_t(cue);
+    if (custom_on && c < size_t(Cue::count) && custom_at[c] < custom_at[c + 1] && custom_at[c + 1] <= custom_notes.size()) {
+        return std::span<const Note>(custom_notes.data() + custom_at[c], custom_at[c + 1] - custom_at[c]);
+    }
+    return notes(cue);
+}
 
 bool play(Cue cue) {
     const uint8_t setting = od3d_store().od3d_ui_sounds.get();
@@ -48,7 +72,7 @@ void update_1ms(bool prusa_busy) {
         if (p == stop_request) {
             player.stop();
         } else if (!prusa_busy) {
-            player.start(Cue(p));
+            player.start(notes_for(Cue(p)));
             vol = volume(Level(pending_level.load()));
         }
     }

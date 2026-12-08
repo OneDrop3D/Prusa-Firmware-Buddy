@@ -1,0 +1,19 @@
+{
+ "name": "Aube",
+ "category": "Paysages",
+ "colors": {
+  "accent": "#FFB36B",
+  "page_top": "#241E2C",
+  "page_bottom": "#120E18",
+  "surface": "#3C3247",
+  "tab_bar": "#0E0B13"
+ },
+ "led": "#FF8A3C",
+ "background": "aube.png",
+ "boot": "aube_demarrage.png",
+ "sounds": {
+  "boot": [[659, 90], [784, 90], [988, 140], [1319, 220]],
+  "confirm": [[1175, 40], [1568, 70]],
+  "print_done": [[988, 120], [1319, 120], [1568, 260]]
+ }
+}

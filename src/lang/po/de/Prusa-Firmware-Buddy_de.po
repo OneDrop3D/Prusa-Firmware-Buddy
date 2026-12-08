@@ -14549,3 +14549,97 @@ msgstr "Kein Stoß stark genug: stärkster %d g, nötig %d g. Fester tippen."
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "%d of %d hits seen. Retry, with taps 1 s apart."
 msgstr "%d von %d Stößen erkannt. Nochmal, 1 s Abstand."
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Theme added"
+msgstr "Thema ergänzt"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Not a theme file, or made for another firmware version"
+msgstr "Keine Themendatei oder aus einer anderen Version"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Theme file too big (400 KB at most)"
+msgstr "Themendatei zu groß (höchstens 400 KB)"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Damaged theme file (checksum)"
+msgstr "Themendatei beschädigt (Prüfsumme)"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Theme name or category not readable"
+msgstr "Name oder Kategorie des Themas unlesbar"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Text would be hard to read: darken the background or the cards"
+msgstr "Text schwer lesbar: Hintergrund oder Karten abdunkeln"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Background and cards are too close"
+msgstr "Hintergrund und Karten zu ähnlich"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Damaged image in the theme"
+msgstr "Beschädigtes Bild im Thema"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Damaged sounds in the theme"
+msgstr "Beschädigte Töne im Thema"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Image too bright under the home screen texts"
+msgstr "Bild unter den Texten der Startseite zu hell"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "32 themes already: delete one first"
+msgstr "Schon 32 Themen: zuerst eines löschen"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Themes take 2 MB already: delete one first"
+msgstr "Themen belegen schon 2 MB: zuerst eines löschen"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Printer memory full"
+msgstr "Druckerspeicher voll"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Could not store the theme"
+msgstr "Thema konnte nicht gespeichert werden"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Another theme is being stored, try again"
+msgstr "Speichern läuft, bitte erneut versuchen"
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "Theme not found"
+msgstr "Thema nicht gefunden"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "Import from USB"
+msgstr "Vom USB-Stick importieren"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "Theme LEDs"
+msgstr "Themen-LEDs"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "My themes"
+msgstr "Persönlich"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "Put .od3t theme files in the OD3D_THEMES folder of the USB stick."
+msgstr ""
+"Legen Sie .od3t-Themendateien in den Ordner OD3D_THEMES des USB-Sticks."
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "Import all"
+msgstr "Alle laden"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "Delete this theme from the printer?"
+msgstr "Dieses Thema vom Drucker löschen?"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+#, c-format
+msgid "Themes added: %d"
+msgstr "Themen ergänzt: %d"

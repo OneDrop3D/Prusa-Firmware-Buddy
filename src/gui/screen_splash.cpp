@@ -21,6 +21,22 @@
 #include <option/has_od3d_ui.h>
 #if HAS_OD3D_UI()
     #include <feature/od3d/boot_image_od3d.hpp> // OneDrop3D : image de démarrage choisie par l'utilisateur
+    #include <gui/od3d/theme_od3d.hpp> // OneDrop3D : sinon celle du thème
+
+namespace {
+/// OneDrop3D (T96) : l'image de démarrage du thème en place (d'un thème personnel, sinon son illustration) au-dessus de
+/// la bande de la progression ; false sans image (Classique : l'écran de Prusa). Le logo du bootloader, avant, ne change
+/// jamais (on ne touche pas au bootloader de Prusa).
+bool draw_theme_boot() {
+    if (!od3d::theme::boot_art(true)) {
+        return false;
+    }
+    display::fill_rect(Rect16(0, 0, GuiDefaults::ScreenWidth, od3d::boot_image::band_top), od3d::style::canvas); // l'image, par le pilote
+    od3d::theme::boot_art(false);
+    od3d::theme::release();
+    return true;
+}
+} // namespace
 #endif
 
 #if HAS_MINI_DISPLAY()
@@ -233,7 +249,8 @@ void ScreenSplash::draw() {
     Validate();
 #if HAS_OD3D_UI()
     // OneDrop3D : l'image de l'utilisateur sur tout l'écran ; le texte et la progression dans une bande noire en bas
-    if (od3d::boot_image::draw()) {
+    // L'image importée à la main (Réglages › Écran) passe avant celle du thème
+    if (od3d::boot_image::draw() || draw_theme_boot()) {
         const Rect16 band = Rect16::fromLTRB(0, od3d::boot_image::band_top, GuiDefaults::ScreenWidth, GuiDefaults::ScreenHeight);
         display::fill_rect(band, COLOR_BLACK);
         text_progress.SetBackColor(COLOR_BLACK);

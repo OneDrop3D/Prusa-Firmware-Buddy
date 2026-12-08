@@ -32,6 +32,7 @@ target_sources(
             nhttp/static_mem.cpp
             nhttp/status_page.cpp
             nhttp/status_renderer.cpp
+            nhttp/theme_upload.cpp
             nhttp/transfer_renderer.cpp
             ooseq_limit.cpp
             pbuf_rx.cpp

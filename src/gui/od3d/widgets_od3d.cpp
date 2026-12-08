@@ -5,6 +5,7 @@
 #include "screen_files_od3d.hpp"
 #include "screen_mmu_od3d.hpp"
 #include "screen_printing_od3d.hpp"
+#include "screen_themes_od3d.hpp"
 #include "screen_temperatures_od3d.hpp"
 #include "island_od3d.hpp"
 #include "layout_od3d.hpp"
@@ -110,6 +111,28 @@ namespace {
 
     Parts *recording = nullptr; ///< Record en cours
 
+    /// Corps de la carte dont le contenu se dessine (draw_text n'y touche pas les coins arrondis), rayon 0 : aucune
+    struct {
+        Rect16 body;
+        uint8_t radius = 0;
+    } card_clip;
+
+    /// Le temps du contenu d'une carte : ses textes s'arrêtent avant ses coins arrondis (retour du 08/12 la nuit : une
+    /// ligne de texte sur toute la largeur repeignait les coins des cartes Vitesse et Absorption)
+    class ContentOf {
+    public:
+        ContentOf(Rect16 body, uint8_t radius)
+            : was(card_clip) {
+            card_clip = { body, radius };
+        }
+        ~ContentOf() {
+            card_clip = was;
+        }
+
+    private:
+        decltype(card_clip) was;
+    };
+
 } // namespace
 
 Record::Record(Parts &parts)
@@ -173,6 +196,9 @@ void draw_frame(Rect16 outer, Color back, Color border, Color fill, uint8_t radi
 }
 
 void draw_text(Rect16 rect, const string_view_utf8 &text, Font font, Color fg, Color bg, Align_t align) {
+    if (card_clip.radius && style::inside(card_clip.body, rect)) {
+        rect = layout::clear_of_corners(card_clip.body, card_clip.radius, rect);
+    }
     if (noted(rect)) {
         return;
     }
@@ -200,6 +226,7 @@ void draw_computed(Rect16 rect, PixelFn pixel, const void *ctx) {
     ili9488_draw_bands(clip, [](const void *p, uint8_t *out, Rect16 band) {
         const Job &j = *static_cast<const Job *>(p);
         store_pixels(out, j.rect, band, j.pixel, j.ctx);
+        theme::finish(out, band); // un pixel resté d'une couleur clé : ce qu'elle montre là, jamais la clé elle-même
     }, &job);
 }
 
@@ -474,6 +501,9 @@ void Screen::InitState(screen_init_variant var) {
 void Screen::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     // Construit sous un autre thème (choisi ailleurs, ou cet écran laissé sous un dialogue) : reconstruit à sa place,
     // ses fenêtres ont gardé les couleurs de leur construction
+    if (event == GUI_event_t::LOOP && !HasDialog()) {
+        follow_theme_changes(); // un thème personnel rangé ou retiré par le réseau
+    }
     if (event == GUI_event_t::LOOP && theme_generation != theme::generation && !HasDialog()) {
         theme_generation = theme::generation;
         Screens::Access()->recreate_current();
@@ -646,6 +676,7 @@ void Card::invalidate_content() {
 
 void Card::draw_card(Color border, uint8_t border_w) {
     Parts parts;
+    ContentOf content(body(), radius);
     {
         Record record(parts);
         draw_content(body());
@@ -656,6 +687,7 @@ void Card::draw_card(Color border, uint8_t border_w) {
 
 void Card::unconditionalDraw() {
     if (HasValidBackground()) {
+        ContentOf content(body(), radius);
         draw_content(body()); // invalidate_content : le contenu seul
     } else {
         draw_card(fill(), 0); // focus, ou tout à repeindre : le corps autour du contenu, puis le contenu

@@ -10762,11 +10762,6 @@ msgstr ""
 "Dysza się nagrzeje, potem wypchnie ok. 1 g filamentu w powietrze nad przodem"
 " stołu (2-3 min). Opróżnij stół. Zacząć?"
 
-#: src/gui/od3d/screen_files_od3d.cpp
-#, c-format
-msgid "Slot %d: PA to measure (slicer value used)"
-msgstr "Slot %d: PA do pomiaru (wartość ze slicera)"
-
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
 "Printer PA wins\n"

@@ -204,8 +204,7 @@ class ScreenMenuFeatures final : public BasicScreenMenu<
                                      MI_CALIB_ASSISTANT,
                                      MI_CALIB_TEST_N<calib_registry::Test::accel_mount>, MI_CALIB_TEST_N<calib_registry::Test::phase_stepping>,
                                      MI_CALIB_TEST_N<calib_registry::Test::input_shaper>, MI_CALIB_TEST_N<calib_registry::Test::mpc>,
-                                     MI_CALIB_TEST_N<calib_registry::Test::mmu_ptfe>, MI_CALIB_TEST_N<calib_registry::Test::pa>,
-                                     MI_CALIB_TEST_N<calib_registry::Test::max_flow>,
+                                     MI_CALIB_TEST_N<calib_registry::Test::mmu_ptfe>,
 #endif
                                      MI_ADVANCED_CALIB,
 #if !HAS_INDX()
@@ -229,12 +228,12 @@ public:
     ScreenMenuFeatures();
 };
 
-/// Calibrations avancées : leur résultat n'est pas appliqué tout seul, ou change peu la qualité ; chacune depuis son
-/// écran, ou toutes à la suite par l'assistant complet (seul chemin de l'accélération max utile et de la vérification
-/// de l'input shaper)
+/// Calibrations avancées : leur résultat n'est pas appliqué tout seul, change peu la qualité, ou se mesure par bobine
+/// (PA et débit max, trop longs pour la calibration rapide, demande du 08/12) ; chacune seule, ou toutes à la suite par
+/// l'assistant complet (seul chemin de l'accélération max utile et de la vérification de l'input shaper)
 class ScreenMenuAdvancedCalib final : public BasicScreenMenu<
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
-                                          MI_CALIB_ALL,
+                                          MI_CALIB_ALL, MI_CALIB_TEST_N<calib_registry::Test::pa>, MI_CALIB_TEST_N<calib_registry::Test::max_flow>,
     #if HAS_ATTACHABLE_ACCELEROMETER()
                                           MI_ACCELEROMETER,
     #endif

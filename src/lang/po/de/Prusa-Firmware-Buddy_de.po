@@ -10957,11 +10957,6 @@ msgstr ""
 "Die Düse heizt auf und extrudiert ca. 1 g Filament in die Luft über dem "
 "vorderen Bettrand (2 bis 3 Min.). Bett freiräumen. Starten?"
 
-#: src/gui/od3d/screen_files_od3d.cpp
-#, c-format
-msgid "Slot %d: PA to measure (slicer value used)"
-msgstr "Slot %d: PA messen (Slicer-Wert genutzt)"
-
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
 "Printer PA wins\n"

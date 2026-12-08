@@ -24,7 +24,6 @@
 #include <option/has_mmu2.h>
 #include <option/has_toolchanger.h>
 #if HAS_LOADCELL() && HAS_MMU2()
-    #include <feature/od3d/pa_od3d.hpp>
     #include <feature/od3d/spool_calib_od3d.hpp>
 #endif
 #if HAS_MMU2()
@@ -1496,11 +1495,12 @@ void ScreenPreview::draw_column(Rect16 area) {
     const uint16_t w = area.Width();
     const Rect16 name_rect(info_x, style::top, w, height(Font::normal));
     const Rect16 summary_rect(info_x, style::top + 23, w, height(Font::small));
-    // Une ligne par emplacement utilisé : bobine, « n · matière chargée », PA mesuré (F4), grammes du fichier (en
-    // jaune s'ils dépassent le reste de la bobine, F13). P-09 : les morceaux relevés d'abord, le fond peint une fois
-    // entre eux, puis chacun avec son fond
-    // INDX, plus de 5 têtes (IF-02) : deux colonnes de 4 lignes (bobine, « n · matière », grammes), sans celle du PA
-    std::array<Rect16, 2 + 4 * print_info::max_tools> parts { name_rect, summary_rect };
+    // Une ligne par emplacement utilisé : bobine, « n · matière chargée », grammes du fichier (en jaune s'ils dépassent
+    // le reste de la bobine, F13). Rien sur le PA avant l'impression (demande du 08/12 : « je veux pas que le PA soit
+    // présenté au début de chaque impression ») : sa place va au nom. P-09 : les morceaux relevés d'abord, le fond
+    // peint une fois entre eux, puis chacun avec son fond
+    // INDX, plus de 5 têtes (IF-02) : deux colonnes de 4 lignes (bobine, « n · matière », grammes)
+    std::array<Rect16, 2 + 3 * print_info::max_tools> parts { name_rect, summary_rect };
     const uint8_t used = uint8_t(std::popcount(info.used));
     const uint16_t col_w = used > 5 ? w / 2 : w;
     size_t n = 2;
@@ -1512,11 +1512,9 @@ void ScreenPreview::draw_column(Rect16 area) {
             if (used > 5) {
                 // 121 px : « 7 PETG » (6 caractères de 9 px), puis « 123g » à droite
                 parts[n++] = Rect16(x + 20, y, 54, height(Font::small));
-                parts[n++] = Rect16(); // pas de PA sur l'INDX
                 parts[n++] = Rect16(x + 76, y, col_w - 78, height(Font::small));
             } else {
-                parts[n++] = Rect16(x + 22, y, 100, height(Font::small));
-                parts[n++] = Rect16(x + 124, y, 56, height(Font::small));
+                parts[n++] = Rect16(x + 22, y, 158, height(Font::small));
                 parts[n++] = Rect16(x + 182, y, w - 182, height(Font::small));
             }
         }
@@ -1544,24 +1542,6 @@ void ScreenPreview::draw_column(Rect16 area) {
             snprintf(text.data(), text.size(), "%d%s%s", s + 1, dot, slot.material.data());
         }
         draw_text(parts[i + 1], string_view_utf8::MakeRAM(text.data()), Font::small, style::text_strong, style::screen);
-        // PA : la valeur mesurée ; « PA ? » en jaune si le PA de l'imprimante prime et qu'il manque (sinon le
-        // trancheur décide : rien)
-        Color pa_color = style::text_muted;
-#if HAS_LOADCELL() && HAS_MMU2() // INDX : pas de PA mesuré par tête
-        if (const auto k = pa::k_for_slot(s)) {
-            snprintf(text.data(), text.size(), "%.3f", double(*k));
-        } else if (pa::needs_measure(s) && slot.look.filament) {
-            strlcpy(text.data(), "PA ?", text.size());
-            pa_color = style::warning;
-        } else {
-            text[0] = '\0';
-        }
-#else
-        text[0] = '\0';
-#endif
-        if (!parts[i + 2].IsEmpty()) {
-            draw_text(parts[i + 2], string_view_utf8::MakeRAM(text.data()), Font::small, pa_color, style::screen);
-        }
 #if HAS_MMU2() // F13 : poids des bobines du MMU
         const auto usage = spool_usage::report(s);
         const bool too_little = usage && slot.look.filament && spool_usage::not_enough(info.grams[t], usage->remaining_g);
@@ -1569,27 +1549,22 @@ void ScreenPreview::draw_column(Rect16 area) {
         constexpr bool too_little = false;
 #endif
         snprintf(text.data(), text.size(), used > 5 ? "%.0fg" : "%.0f g", double(info.grams[t]));
-        draw_text(parts[i + 3], string_view_utf8::MakeRAM(text.data()), Font::small, too_little ? style::warning : style::text_muted, style::screen, Align_t::RightCenter());
-        i += 4;
+        draw_text(parts[i + 2], string_view_utf8::MakeRAM(text.data()), Font::small, too_little ? style::warning : style::text_muted, style::screen, Align_t::RightCenter());
+        i += 3;
     }
 }
 
 void ScreenPreview::draw_alerts(Rect16 area) {
-    int mismatch = -1, shortage = -1, pa_missing = -1, too_cold = -1;
+    int mismatch = -1, shortage = -1, too_cold = -1;
     float shortage_left = 0;
     Slot mismatch_slot;
     for (uint8_t t = 0; t < print_info::max_tools; ++t) {
         if (!info.is_used(t)) {
             continue;
         }
-        // Indices des alertes : l'outil du fichier ; slot_of donne son emplacement (bobine, PA, mesures, numéro affiché)
+        // Indices des alertes : l'outil du fichier ; slot_of donne son emplacement (bobine, mesures, numéro affiché)
         const uint8_t s = slot_of(info, t);
         const Slot slot = Slot::read(s);
-#if HAS_LOADCELL() && HAS_MMU2()
-        if (pa_missing < 0 && !pa::k_for_slot(s) && pa::needs_measure(s) && slot.look.filament) {
-            pa_missing = t;
-        }
-#endif
 #if HAS_MMU2() // F13 : poids des bobines du MMU
         if (const auto usage = spool_usage::report(s); shortage < 0 && usage && slot.look.filament && spool_usage::not_enough(info.grams[t], usage->remaining_g)) {
             shortage = t;
@@ -1612,8 +1587,8 @@ void ScreenPreview::draw_alerts(Rect16 area) {
     // l'impression, le capteur la met en pause) ; la matière chargée n'est pas celle du fichier (Prusa la vérifie aussi
     // au départ) ; le fichier l'imprime sous sa température minimale mesurée (F6). Une alerte prend les deux lignes ;
     // deux alertes, une ligne chacune.
-    StringViewUtf8Parameters<24> shortage_params, mismatch_params, cold_params, pa_params;
-    string_view_utf8 warnings[4];
+    StringViewUtf8Parameters<24> shortage_params, mismatch_params, cold_params;
+    string_view_utf8 warnings[3];
     int count = 0;
     if (shortage >= 0) {
         warnings[count++] = _("Slot %d: %d g needed, about %d g left").formatted(shortage_params, slot_of(info, shortage) + 1, int(std::lround(info.grams[shortage])), int(shortage_left));
@@ -1628,10 +1603,6 @@ void ScreenPreview::draw_alerts(Rect16 area) {
         warnings[count++] = _("Slot %d: %d° requested, measured minimum %d°").formatted(cold_params, slot_of(info, too_cold) + 1, int(info.nozzle[too_cold]), int(calib::record(slot_of(info, too_cold)).min_temperature));
     }
 #endif
-    if (pa_missing >= 0) {
-        // F4 : « PA à mesurer » ; le M572 du trancheur reste utilisé pour cet emplacement
-        warnings[count++] = _("Slot %d: PA to measure (slicer value used)").formatted(pa_params, slot_of(info, pa_missing) + 1);
-    }
     count = std::min(count, 2); // deux lignes au plus : les alertes de filament d'abord
     // Le bandeau entier d'une passe : le fond seul, une alerte sur deux lignes, ou deux d'une ligne
     if (count == 0) {

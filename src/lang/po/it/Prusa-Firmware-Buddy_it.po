@@ -10868,11 +10868,6 @@ msgstr ""
 "L'ugello si scalda, poi estrude circa 1 g di filamento in aria sopra il "
 "fronte del piano (2-3 min). Libera il piano. Iniziare?"
 
-#: src/gui/od3d/screen_files_od3d.cpp
-#, c-format
-msgid "Slot %d: PA to measure (slicer value used)"
-msgstr "Slot %d: PA da misurare (valore dello slicer)"
-
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
 "Printer PA wins\n"

@@ -128,6 +128,7 @@ namespace {
         /// « Calibration rapide » (demande du 08/12) : seulement les essentielles, à la suite (un seul bouton) ; sinon
         /// toutes, par série (Calibrations avancées › « Toutes les calibrations »)
         bool quick = true;
+        uint32_t extra = 0; ///< calibration rapide ouverte pour un test avancé (ligne du menu) : sa tuile en plus
         bool cancelled = false;
         bool check_failed = false; ///< l'accéléromètre n'a pas répondu à la dernière vérification
         uint32_t session = 0; ///< tests de cette session (affichés au bilan ; décochés : « passé »)
@@ -160,7 +161,7 @@ namespace {
 
     /// Tests montrés et proposés : les essentielles en calibration rapide, toutes sinon
     uint32_t scope() {
-        return flow.quick ? calib_registry::essential_mask() : ~uint32_t(0);
+        return flow.quick ? (calib_registry::essential_mask() | flow.extra) : ~uint32_t(0);
     }
 
     uint32_t tests_to_offer() {
@@ -1861,7 +1862,7 @@ void ScreenCalibAssistant::windowEvent(window_t *sender, GUI_event_t event, void
 void open_calibration_assistant(bool quick, uint32_t only) {
     if (flow.stage == Stage::idle || flow.stage == Stage::propose || flow.stage == Stage::summary) {
         // Proposition repartie de zéro ; une ligne du menu : ce test seul, coché à la main (refait sur toutes les bobines)
-        flow = Flow { .stage = Stage::propose, .quick = quick };
+        flow = Flow { .stage = Stage::propose, .quick = quick, .extra = only };
         flow.mask = only ? only : tests_to_offer();
         flow.offered = only ? 0 : flow.mask;
     }
@@ -1877,7 +1878,8 @@ namespace {
         return calib_registry::minutes(mask, ctx, mask);
     }
 
-    /// Libellé d'une calibration essentielle : nom simple, puis le terme de Prusa et la durée (%d)
+    /// Libellé d'une calibration du menu (essentielle, ou par bobine dans les avancées) : nom simple, puis le terme de
+    /// Prusa et la durée (%d)
     const char *calib_label(Test test) {
         switch (test) {
         case Test::accel_mount:

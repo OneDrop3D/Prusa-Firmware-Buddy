@@ -10777,11 +10777,6 @@ msgstr "Chauffe, puis extrude ~1 g à l'avant du plateau."
 msgid "The nozzle heats up, then extrudes about 1 g of filament in the air above the front of the bed (2 to 3 min). Clear the bed. Start?"
 msgstr "La buse chauffe, puis extrude environ 1 g de filament dans le vide au-dessus de l'avant du plateau (2 à 3 min). Dégagez le plateau. Commencer ?"
 
-#: src/gui/od3d/screen_files_od3d.cpp
-#, c-format
-msgid "Slot %d: PA to measure (slicer value used)"
-msgstr "Emplacement %d : PA à mesurer (valeur du trancheur)"
-
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Printer PA wins\nMeasured slot PA replaces the slicer's M572"
 msgstr "Le PA de l'imprimante prime\nLe PA mesuré remplace le M572 du trancheur"

@@ -582,39 +582,45 @@ TEST_CASE("calib_registry: belts retired, never offered nor run (08/12)") {
 }
 
 TEST_CASE("calib_registry: quick calibration = the essential tests, in a row (08/12)") {
-    // Essentielles : résultat appliqué tout seul aux impressions (ou pose de l'accéléromètre, qui protège leurs mesures)
+    // Essentielles : résultat appliqué tout seul aux impressions (ou pose de l'accéléromètre, qui protège leurs mesures),
+    // jamais par bobine (« je veux pas qu'il soit dans les premiers tests car c'est trop long, pareil pour le débit max »)
     uint32_t expected = 0;
-    for (const Test t : { Test::accel_mount, Test::phase_stepping, Test::input_shaper, Test::mpc, Test::mmu_ptfe, Test::pa, Test::max_flow }) {
+    for (const Test t : { Test::accel_mount, Test::phase_stepping, Test::input_shaper, Test::mpc, Test::mmu_ptfe }) {
         expected |= test_bit(t);
     }
     CHECK(essential_mask() == expected);
     CHECK((essential_mask() & ~automatic_mask()) == 0); // toutes lancées par l'assistant
-    // Informations, réglages à appliquer à la main, ou modèle de Prusa déjà appliqué : avancées
-    for (const Test t : { Test::damping, Test::speed_map, Test::accel_limit, Test::shaper_check, Test::fan_response, Test::nozzle_expansion,
-             Test::min_temp, Test::skew, Test::e_jump, Test::mmu_speed }) {
+    CHECK((essential_mask() & needs_mask(Need::filament)) == 0); // aucune par bobine
+    // Par bobine, informations, réglages à appliquer à la main, ou modèle de Prusa déjà appliqué : avancées
+    for (const Test t : { Test::pa, Test::max_flow, Test::damping, Test::speed_map, Test::accel_limit, Test::shaper_check, Test::fan_response,
+             Test::nozzle_expansion, Test::min_temp, Test::skew, Test::e_jump, Test::mmu_speed }) {
         CHECK_FALSE((essential_mask() & test_bit(t)));
     }
 
-    // Durée : 1 + 8 + 6 à froid, 12 + 3 en chauffe, puis 3 + 3 par bobine (2 bobines) = 42 min, au lieu de 74 avec tout
+    // Durée : 1 + 8 + 6 à froid, 12 + 3 en chauffe = 30 min, quel que soit le nombre de bobines (74 avec tout, 2 bobines)
     const Context ctx = full();
     const uint32_t quick = select(ctx, Records {}, false) & essential_mask();
-    CHECK(minutes(quick, ctx, quick) == 42);
+    CHECK(minutes(quick, ctx, quick) == 30);
     CHECK(minutes(automatic_mask(), ctx, automatic_mask()) == 74); // 79 avec les courroies
-    // Sans limite de débit : pas de débit max ; sans MMU : pas de tube
+    Context five = full();
+    five.spools = 0b11111;
+    CHECK(minutes(select(five, Records {}, false) & essential_mask(), five, essential_mask()) == 30);
+    // Sans MMU : pas de tube
     Context plain = full();
-    plain.flow_limit = false;
     plain.mmu = false;
     const uint32_t q = select(plain, Records {}, false) & essential_mask();
-    CHECK(minutes(q, plain, q) == 1 + 8 + 6 + 12 + 3 * 2);
+    CHECK(minutes(q, plain, q) == 1 + 8 + 6 + 12);
 
-    // Ordre : accéléromètre (pose d'abord), puis le MPC (buse froide), le tube, puis une bobine à la fois
+    // Ordre : accéléromètre (pose d'abord), puis le MPC (buse froide), puis le tube
     std::array<Step, 32> steps;
     const size_t n = build_steps(quick, ctx, steps, quick);
-    REQUIRE(n == 3 + 2 + 2 * 2);
+    REQUIRE(n == 3 + 2);
     CHECK(steps[0].test == Test::accel_mount);
     CHECK(steps[3].test == Test::mpc);
     CHECK(steps[4].test == Test::mmu_ptfe);
-    CHECK(steps[5].test == Test::pa);
-    CHECK(steps[6].test == Test::max_flow);
-    CHECK(steps[5].slot == steps[6].slot); // un seul chargement par bobine
+    // Le PA d'une bobine sans K n'est plus proposé par la calibration rapide (ni au démarrage)
+    Context missing = full();
+    missing.measured[size_t(Test::pa)] = 0;
+    CHECK((proposed(missing, all_done()) & test_bit(Test::pa)));
+    CHECK_FALSE((proposed(missing, all_done()) & essential_mask() & test_bit(Test::pa)));
 }

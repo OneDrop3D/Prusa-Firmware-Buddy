@@ -10655,11 +10655,6 @@ msgstr ""
 "Tryska se zahřeje a vytlačí asi 1 g filamentu do vzduchu nad předním okrajem"
 " podložky (2 až 3 min). Uvolněte podložku. Spustit?"
 
-#: src/gui/od3d/screen_files_od3d.cpp
-#, c-format
-msgid "Slot %d: PA to measure (slicer value used)"
-msgstr "Slot %d: PA změřit (platí hodnota ze slicéru)"
-
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
 "Printer PA wins\n"

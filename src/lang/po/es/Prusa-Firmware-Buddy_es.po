@@ -10875,11 +10875,6 @@ msgstr ""
 "La boquilla calienta y extruye unos 1 g de filamento al aire, sobre el "
 "frente de la base (2 a 3 min). Despeja la base. ¿Empezar?"
 
-#: src/gui/od3d/screen_files_od3d.cpp
-#, c-format
-msgid "Slot %d: PA to measure (slicer value used)"
-msgstr "Ranura %d: PA por medir (valor del slicer)"
-
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
 "Printer PA wins\n"

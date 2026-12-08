@@ -82,7 +82,9 @@ struct Entry {
     bool automatic; ///< false : à faire à la main depuis son écran (listée, jamais lancée)
     /// Essentielle (demande du 08/12 : « clarifier les calibrations, les faire le plus rapidement possible ») : son
     /// résultat est appliqué tout seul aux impressions et change vraiment la qualité, ou elle protège une mesure qui l'est
-    /// (pose de l'accéléromètre). Seules celles-ci forment la « Calibration rapide » ; les autres sont « avancées »
+    /// (pose de l'accéléromètre). Seules celles-ci forment la « Calibration rapide » ; les autres sont « avancées ».
+    /// Jamais un test par bobine (même jour : « je veux pas qu'il soit dans les premiers tests car c'est trop long,
+    /// pareil pour le débit max ») : la durée de la calibration rapide ne dépend pas du nombre de bobines
     bool essential = false;
 };
 
@@ -111,8 +113,8 @@ inline constexpr std::array entries {
     Entry { Test::mpc, heated, 12, 1, true, true },
     Entry { Test::mmu_ptfe, mmu | one_spool | heated, 3, 1, true, true }, // longueur du tube : chaque chargement du MMU
     Entry { Test::nozzle_expansion, empty_bed | heated, 10, 1, true, false }, // après le tube PTFE : avec le MMU, l'extrudeur est déjà vide
-    Entry { Test::pa, filament | empty_bed | heated, 3, 1, true, true }, // chargement compris ; motif compact, plateau palpé une fois par série
-    Entry { Test::max_flow, filament | empty_bed | flow_limit | heated, 3, 1, true, true }, // seulement avec « Limiter au débit mesuré »
+    Entry { Test::pa, filament | empty_bed | heated, 3, 1, true, false }, // chargement compris ; motif compact, plateau palpé une fois par série
+    Entry { Test::max_flow, filament | empty_bed | flow_limit | heated, 3, 1, true, false }, // seulement avec « Limiter au débit mesuré »
     Entry { Test::min_temp, filament | empty_bed | heated, 7, 1, true, false },
     Entry { Test::skew, empty_bed | heated, 0, 1, false, false },
     Entry { Test::fan_response, 0, 2, 3, true, false }, // à froid, sans besoin : série « Accéléromètre » ; v2 : vibrations ; v3 : période étalonnée (V-08)

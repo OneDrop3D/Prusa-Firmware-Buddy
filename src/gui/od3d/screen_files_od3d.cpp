@@ -133,11 +133,11 @@ namespace {
     // « Maillage » proposé (F44) : « Imprimer » (icône et 8 à 9 caractères) rétréci de moitié, « Maillage » à sa droite
     constexpr Rect16 print_narrow_body = { left_x, 228, 110, 44 };
     constexpr Rect16 mesh_body = { left_x + 118, 228, 110, 44 };
-    constexpr Rect16 list_rect = Rect16::fromLTRB(left_x, rows_y, left_x + left_w, style::with_ring(print_body).Top()); ///< emplacements puis alertes
+    constexpr Rect16 spools_rect = Rect16::fromLTRB(left_x, rows_y, left_x + left_w, style::with_ring(print_body).Top()); ///< emplacements puis alertes
     constexpr Rect16 option_body(int k) { return { 244, int16_t(style::top + 45 * k), 228, 41 }; }
     constexpr uint8_t options_count = 4;
     static_assert(name_rect.Bottom() < preview_img.Top() && preview_img.Right() < summary_rect.Left() && summary_rect.Height() >= 2 * layout::small_h && preview_img.Bottom() < rows_y);
-    static_assert(name_rect.Right() < style::with_ring(option_body(0)).Left() && list_rect.Right() < style::with_ring(option_body(0)).Left() && summary_rect.Right() == name_rect.Right());
+    static_assert(name_rect.Right() < style::with_ring(option_body(0)).Left() && spools_rect.Right() < style::with_ring(option_body(0)).Left() && summary_rect.Right() == name_rect.Right());
     static_assert(style::with_ring(option_body(0)).Bottom() < style::with_ring(option_body(1)).Top() && style::with_ring(option_body(2)).Bottom() < style::with_ring(option_body(3)).Top());
     static_assert(style::with_ring(option_body(options_count - 1)).Bottom() < style::with_ring(map_body).Top() && option_body(0).Height() >= 40);
     static_assert(style::inside(style::content, style::with_ring(option_body(0))) && style::inside(style::content, style::with_ring(map_body)));
@@ -146,7 +146,7 @@ namespace {
     static_assert(print_body.Height() >= 44 && map_body.Height() >= 44 && mesh_body.Height() >= 44);
     // Le pire cas tient sans être coupé (5 emplacements du MMU ; l'INDX passe à deux colonnes de 4 au-delà, IF-02), avec
     // encore une alerte de deux lignes dessous
-    static_assert(rows_y + print_info::list_rows(print_info::max_tools) * rows_pitch + 2 + 2 * layout::small_h <= list_rect.Bottom() + 1);
+    static_assert(rows_y + print_info::list_rows(print_info::max_tools) * rows_pitch + 2 + 2 * layout::small_h <= spools_rect.Bottom() + 1);
     /// Coins arrondis : la vignette est lissée contre le vrai fond de l'écran (plus de case autour de 12 px de chaque côté)
     ScaledQoiReader::Params preview_params() { return { .factor = preview_factor, .back = style::thumb_back, .radius = style::radius_small, .outside = style::screen, .at_x = preview_img.Left(), .at_y = preview_img.Top() }; } // lu au dessin : couleurs du thème
 
@@ -1851,7 +1851,7 @@ ScreenPreview::ScreenPreview()
     , tabs(this, TabBar::Tab::print)
     , name_panel(*this, name_rect, InfoPanel::Part::name)
     , summary(*this, summary_rect, InfoPanel::Part::summary)
-    , list(*this, list_rect, InfoPanel::Part::list) {
+    , list(*this, spools_rect, InfoPanel::Part::list) {
     speed_choice = speed_mode::Mode::normal; // pour cette impression seulement : Normal à chaque ouverture
     // Par défaut le réglage (désactivé : nouveau) ; pour cette impression seulement
     mesh_reuse = mesh_offered ? std::optional(mesh_memory::max_age_hours() != 0) : std::nullopt;

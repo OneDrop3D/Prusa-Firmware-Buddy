@@ -12134,10 +12134,10 @@ msgstr "Prusa-Werte"
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid ""
 "Printing\n"
-"Safety checks, runout, G-code"
+"Heat soak, safety checks, G-code"
 msgstr ""
 "Drucken\n"
-"Sicherheit, Filamentende, G-code"
+"Wärmeaufnahme, Sicherheit, G-code"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid ""
@@ -14071,3 +14071,19 @@ msgid ""
 msgstr ""
 "Druckerkalibrierung\n"
 "Assistent, Riemen, Kammerklima"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Bed heat soak\n"
+"Off: faster, uneven 1st layer"
+msgstr ""
+"Wärmeaufnahme Heizbett\n"
+"Aus: schneller, 1. Schicht ungleich"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Nozzle settle wait\n"
+"Off: no 5 s pause at each heat-up"
+msgstr ""
+"Düse stabilisieren\n"
+"Aus: keine 5-s-Pause pro Aufheizen"

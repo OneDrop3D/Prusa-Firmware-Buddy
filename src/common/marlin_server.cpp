@@ -13,6 +13,7 @@
 #include <feature/od3d/sleep_od3d.hpp> // OneDrop3D (F39)
 #include <feature/od3d/mesh_memory_od3d.hpp> // OneDrop3D (F44)
 #include <feature/od3d/speed_mode_od3d.hpp> // OneDrop3D (retour du 26/11) : modes de vitesse
+#include <feature/od3d/planner_stats_od3d.hpp> // OneDrop3D (08/12) : bilan de la file des mouvements
 #include <mapi/parking.hpp>
 #include <mapi/feedrates/standard_feedrates.hpp>
 #include "marlin_client_events.hpp"
@@ -1200,6 +1201,7 @@ static void cleanup_print(ResetToolMapping reset_tool_mapping = ResetToolMapping
 /// Executes all the print finishing touches
 void static finalize_print(bool finished) {
     od3d::speed_mode::quiet = false; // OneDrop3D (retour du 26/11) : le mode Silencieux ne vaut que pour cette impression
+    od3d::planner_stats::on_print_end(finished); // OneDrop3D (08/12) : ligne de /usb/OD3D_PLAN.CSV
 #if HAS_FILAMENT_TRACKER() && HAS_MMU2()
     od3d::spool_usage::on_print_end(); // OneDrop3D (F13) : poids des bobines et dernière impression
 #endif
@@ -2443,6 +2445,7 @@ static void _server_print_loop(void) {
 
         server.print_is_serial = (server.print_state == State::SerialPrintInit);
         server.was_print_time_saved = false;
+        od3d::planner_stats::on_print_start(); // OneDrop3D (08/12) : bilan de la file des mouvements
 #if HAS_SPOOL_JOIN() && HAS_MMU2()
         od3d::apply_persistent_spool_joins(); // OneDrop3D (F3) : relais entre emplacements du MMU
 #endif

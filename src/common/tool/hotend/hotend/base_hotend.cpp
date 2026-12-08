@@ -10,6 +10,8 @@
 #if BOARD_IS_MASTER_BOARD()
     #include <marlin_server.hpp>
     #include <feature/safety_timer/safety_timer.hpp>
+    #include <config_store/store_instance.hpp>
+    #include <feature/od3d/heat_soak_od3d.hpp> // OneDrop3D (08/12) : stabilisation de la buse coupable
 #endif
 
 #if WATCH_HOTENDS
@@ -135,6 +137,10 @@ void BaseHotend::manage_temp_residency() {
         (nozzle_target_temp() <= 0) //
         || ( //
             nozzle_temp_residency_start_ms_ //
+#if BOARD_IS_MASTER_BOARD() // OneDrop3D (08/12) : « Absorption de chaleur › Buse » coupée : pas de stabilisation
+            && !PENDING(now, nozzle_temp_residency_start_ms_ + od3d::heat_soak::residency_ms(TEMP_RESIDENCY_TIME, config_store().od3d_heat_soak_off.get(), od3d::heat_soak::nozzle_off)) //
+#else
             && !PENDING(now, nozzle_temp_residency_start_ms_ + (TEMP_RESIDENCY_TIME)*1000UL) //
+#endif
         );
 }

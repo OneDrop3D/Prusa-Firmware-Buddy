@@ -1,7 +1,8 @@
 /// @file
 /// OneDrop3D (interface G) : groupes des réglages de Prusa (retour du 22/11, « clarifier les menus de Prusa »).
 /// Les éléments restent ceux de Prusa (MI_*), avec leur logique ; seul leur rangement change :
-/// - « Impression » : détection de filament coincé, fin de filament, ventilateurs, G-code, rétraction, mode furtif ;
+/// - « Impression » : absorption de chaleur du plateau et de la buse (à nous, 08/12), détection de filament coincé, fin
+///   de filament, ventilateurs, G-code, rétraction, mode furtif ;
 /// - « Filament et MMU » : capteurs de filament, MMU, coupe-filament, OpenPrintTag ;
 /// - « Chambre » : filtration, lumières, caméra ;
 /// - Système › « Diagnostic » : vidage mémoire, journal, empreinte dans le QR, métriques, vitesse et correctif de
@@ -32,8 +33,22 @@
 
 namespace od3d {
 
+/// Réglages › Impression › « Absorption plateau » (08/12) : `G29 G` et la stabilisation de M190 (heat_soak_od3d.hpp)
+class MI_HEAT_SOAK_BED final : public WI_ICON_SWITCH_OFF_ON_t {
+public:
+    MI_HEAT_SOAK_BED();
+    void OnChange(size_t) override;
+};
+
+/// Réglages › Impression › « Stabilisation buse » (08/12) : les 5 s de stabilisation de M109 (heat_soak_od3d.hpp)
+class MI_HEAT_SOAK_NOZZLE final : public WI_ICON_SWITCH_OFF_ON_t {
+public:
+    MI_HEAT_SOAK_NOZZLE();
+    void OnChange(size_t) override;
+};
+
 // INDX : ni détection du filament coincé de Prusa, ni rétraction automatique réglable, ni MMU (comme ses menus)
-class ScreenSetPrinting final : public BasicScreenMenu<
+class ScreenSetPrinting final : public BasicScreenMenu<MI_HEAT_SOAK_BED, MI_HEAT_SOAK_NOZZLE,
 #if !HAS_INDX()
                                     MI_STUCK_FILAMENT_DETECTION,
 #endif

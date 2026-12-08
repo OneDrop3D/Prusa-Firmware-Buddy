@@ -11929,10 +11929,10 @@ msgstr "Wartości Prusa"
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid ""
 "Printing\n"
-"Safety checks, runout, G-code"
+"Heat soak, safety checks, G-code"
 msgstr ""
 "Drukowanie\n"
-"Zabezpieczenia, koniec filamentu, G-code"
+"Pochłanianie, zabezpieczenia, G-code"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid ""
@@ -13858,3 +13858,19 @@ msgid ""
 msgstr ""
 "Kalibracja drukarki\n"
 "Asystent, paski, klimat komory"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Bed heat soak\n"
+"Off: faster, uneven 1st layer"
+msgstr ""
+"Pochłanianie ciepła stołu\n"
+"Wył.: szybciej, nierówna 1. warstwa"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Nozzle settle wait\n"
+"Off: no 5 s pause at each heat-up"
+msgstr ""
+"Stabilizacja dyszy\n"
+"Wył.: bez 5 s pauzy po nagrzaniu"

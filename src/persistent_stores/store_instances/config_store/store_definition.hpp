@@ -525,6 +525,9 @@ struct CurrentStore
 #endif
     /// OneDrop3D (F26) : avance du ventilateur pièce [dixièmes de seconde], 0 (par défaut) = comme Prusa
     StoreItem<uint8_t, 0, ItemFlag::features, journal::hash("OD3D Fan Lead")> od3d_fan_lead;
+    /// OneDrop3D (08/12) : attentes de stabilisation coupées (od3d::heat_soak::Off : plateau `G29 G` et M190, buse
+    /// M109), 0 (par défaut) = comme Prusa
+    StoreItem<uint8_t, 0, ItemFlag::features, journal::hash("OD3D Heat Soak Off")> od3d_heat_soak_off;
 #if HAS_LOADCELL() && HAS_MMU2() // IF-24 : collision_od3d.cpp ; jamais sur l'INDX (IC-10)
     /// OneDrop3D (F38) : sécurité collision par la cellule de charge (coupée par défaut) ; sensibilité (0 faible,
     /// 1 normale, 2 élevée) ; action (0 mettre en pause, 1 prévenir seulement)

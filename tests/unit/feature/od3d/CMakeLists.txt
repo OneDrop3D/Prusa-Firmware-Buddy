@@ -253,3 +253,7 @@ add_executable(
   )
 target_include_directories(vibration_math_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(vibration_math_od3d_tests)
+
+add_executable(heat_soak_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/heat_soak_test.cpp)
+target_include_directories(heat_soak_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+add_catch_test(heat_soak_od3d_tests)

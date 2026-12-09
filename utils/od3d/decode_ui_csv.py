@@ -4,7 +4,8 @@
 La colonne screen est l'adresse de la fonction qui crée l'écran dessiné (ScreenFactory::Screen<T>), ou celle de la
 vtable du dialogue du dessus. Le script la cherche dans l'ELF du même firmware (artefact « elf-pile » de la CI : le
 fichier sans extension) et ajoute la colonne screen_name. Les lignes « # » (un vidage, avec la version du firmware)
-sont recopiées telles quelles.
+sont recopiées telles quelles. Un fichier commencé par un firmware plus ancien (moins de colonnes : M2010 ajoute à la
+suite sans réécrire l'en-tête) est aligné : en-tête complet, cases vides là où la mesure n'existait pas.
 
     python3 utils/od3d/decode_ui_csv.py OD3D_UI.CSV coreone_release_boot_8.0.2-OD3D > OD3D_UI_noms.csv
     python3 utils/od3d/decode_ui_csv.py --test
@@ -62,6 +63,17 @@ def pretty(name):
     return name
 
 
+# Colonnes de M2010 (perf_od3d.cpp), dans l'ordre : chaque lot n'en ajoute qu'à la fin (art_reads, art_bytes, whole le
+# 08/12 ; res_reads, res_us le 09/12)
+COLUMNS = ['t_ms', 'screen', 'cause', 'input_ms', 'draws', 'span_ms', 'draw_us', 'bytes', 'windows', 'dma_wait_us', 'art_reads',
+           'art_bytes', 'whole', 'res_reads', 'res_us']
+
+
+def aligned(row, width):
+    """La ligne complétée de cases vides jusqu'à width colonnes : screen_name tombe dans la même colonne partout"""
+    return row + [''] * (width - len(row))
+
+
 # Onglet Imprimer (AUDIT_PERF_IMPRIMER.md) : lignes « u » (lecture de la clé) et « h » (tas), screen = étape
 STEPS = {0: 'tas', 1: 'dossier', 2: 'carte', 3: 'page', 4: 'aperçu', 5: "image de l'aperçu",
          6: 'vignettes de la page (flash externe)', 7: 'vignette écrite (tâche de fond)', 8: "lecture d'avance",
@@ -89,17 +101,18 @@ def decode(lines, table, out):
             rows.append(next(csv.reader([line])))
     found = sorted({lookup(table, starts, int(r[1], 16)) for r in rows if isinstance(r, list) and r[0] != 't_ms' and not is_step(r)} - {None})
     names = demangle(found)
+    width = max([len(COLUMNS)] + [len(r) for r in rows if isinstance(r, list)])
     writer = csv.writer(out, lineterminator='\n')
     for r in rows:
         if isinstance(r, str):
             out.write(r + '\n')
         elif r[0] == 't_ms':
-            writer.writerow(r + ['screen_name'])
+            writer.writerow(aligned(COLUMNS if COLUMNS[:len(r)] == r else r, width) + ['screen_name'])
         elif is_step(r):
-            writer.writerow(r + [step_name(r)])
+            writer.writerow(aligned(r, width) + [step_name(r)])
         else:
             symbol = lookup(table, starts, int(r[1], 16))
-            writer.writerow(r + [names[symbol] if symbol else '?'])
+            writer.writerow(aligned(r, width) + [names[symbol] if symbol else '?'])
 
 
 def self_test():
@@ -127,15 +140,26 @@ def self_test():
         def write(self, s):
             Out.text += s
 
+    pad = ',' * (len(COLUMNS) - 3)  # lignes d'essai de 3 colonnes, complétées
     decode(['t_ms,screen,cause\n', '# dump\n', '12,0x08100041,k\n', '13,0x00000004,-\n', '14,0x00000f02,u\n', '15,0x00000001,u\n',
             '16,0x00000000,h\n'], table, Out())
     lines = Out.text.splitlines()
-    assert lines[0] == 't_ms,screen,cause,screen_name' and lines[1] == '# dump', lines
-    assert lines[2].startswith('12,0x08100041,k,') and lines[2] != '12,0x08100041,k,?', lines
-    assert lines[3] == '13,0x00000004,-,?', lines
-    assert lines[4] == '14,0x00000f02,u,carte (15 décalées)', lines
-    assert lines[5] == '15,0x00000001,u,dossier', lines
-    assert lines[6] == '16,0x00000000,h,tas', lines
+    assert lines[0] == ','.join(COLUMNS) + ',screen_name' and lines[1] == '# dump', lines
+    assert lines[2].startswith('12,0x08100041,k' + pad + ',') and lines[2] != '12,0x08100041,k' + pad + ',?', lines
+    assert lines[3] == '13,0x00000004,-' + pad + ',?', lines
+    assert lines[4] == '14,0x00000f02,u' + pad + ',carte (15 décalées)', lines
+    assert lines[5] == '15,0x00000001,u' + pad + ',dossier', lines
+    assert lines[6] == '16,0x00000000,h' + pad + ',tas', lines
+
+    # Fichier commencé par la .47 (13 colonnes), puis des lignes du 09/12 (15) : screen_name dans la même colonne
+    Out.text = ''
+    old = '13,0x00000004,-,,1,40,40000,460800,30,9000,35,57000,1'
+    decode([','.join(COLUMNS[:13]) + '\n', old + '\n', old + ',120,8000\n'], table, Out())
+    lines = Out.text.splitlines()
+    assert lines[0] == ','.join(COLUMNS) + ',screen_name', lines
+    assert lines[1] == old + ',,,?', lines
+    assert lines[2] == old + ',120,8000,?', lines
+    assert len({len(next(csv.reader([line]))) for line in lines}) == 1, lines
     print('decode_ui_csv: self-test OK')
 
 

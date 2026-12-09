@@ -23,7 +23,7 @@ uint32_t cycles() {
 
 namespace {
 
-    constexpr size_t ring_rows = 16; // 16 × 36 o en RAM (64 avant : 1,3 Ko rendus au tas, 25/11)
+    constexpr size_t ring_rows = 16; // 16 × 44 o en RAM (64 avant : 1,3 Ko rendus au tas, 25/11 ; icônes : +8 o, 09/12)
 
     // Tas libre le plus bas vu à la fin d'un dessin (écran bleu « Out of heap memory » du 25/11). La part que newlib n'a
     // jamais prise (heap_bytes_remaining) ne fait que baisser : elle est déjà son plus bas, toutes tâches comprises
@@ -113,6 +113,8 @@ void draw_end(uint32_t screen) {
         .art_bytes = theme::reads.bytes - art_at_begin.bytes,
         .art_reads = sat16(theme::reads.count - art_at_begin.count),
         .whole = whole,
+        .res_reads = sat16(counters.res_reads - at_begin.res_reads),
+        .res_us = cycles_to_us(counters.res_cycles - at_begin.res_cycles),
     };
     input_cause = Cause::none;
     if (row.bytes == 0) {
@@ -193,7 +195,7 @@ bool dump(const char *path) {
     const uint32_t kept = std::min<uint32_t>(count, ring_rows);
     bool ok = true;
     if (fresh) {
-        ok &= force_probe::csv_printf(f, "t_ms,screen,cause,input_ms,draws,span_ms,draw_us,bytes,windows,dma_wait_us,art_reads,art_bytes,whole\n") > 0;
+        ok &= force_probe::csv_printf(f, "t_ms,screen,cause,input_ms,draws,span_ms,draw_us,bytes,windows,dma_wait_us,art_reads,art_bytes,whole,res_reads,res_us\n") > 0;
     }
     ok &= force_probe::csv_printf(f, "# OneDrop3D UI %s, at %lu ms, %lu rows, %lu lost\n", version::project_version_full,
               static_cast<unsigned long>(ticks_ms()), static_cast<unsigned long>(kept), static_cast<unsigned long>(count - kept))
@@ -202,16 +204,20 @@ bool dump(const char *path) {
               static_cast<unsigned long>(xPortGetFreeHeapSize()), static_cast<unsigned long>(heap_free_min),
               static_cast<unsigned long>(heap_bytes_remaining()), static_cast<unsigned long>(heap_total_size()))
         > 0;
-    // Onglet Imprimer (AUDIT_PERF_IMPRIMER.md) : lignes « u » et « h », colonnes réutilisées
+    // Onglet Imprimer (AUDIT_PERF_IMPRIMER.md) : lignes « u » et « h », colonnes réutilisées. Trois lignes : csv_printf
+    // coupe à 255 caractères, et la ligne d'avant (404) perdait sa fin et son retour à la ligne (09/12)
     ok &= force_probe::csv_printf(f, "# u: screen=step (1 folder 2 card 3 page 4 preview 5 preview image 6 stored 7 store write "
-                                     "8 read ahead 9 tab shown 10 stall)+256*split reads, draw_us=work, input_ms=longest slice, "
-                                     "draws=slices, bytes=read, windows=USB reads, dma_wait_us=USB wait; steps 3 and 10: "
-                                     "input_ms=longest wait between two UI loops; h: bytes=free heap before, dma_wait_us=after, "
-                                     "windows=1 folder 2 infos 4 thumbs, draws=thumbs KB\n")
+                                     "8 read ahead 9 tab shown 10 stall)+256*split reads\n")
         > 0;
+    ok &= force_probe::csv_printf(f, "# u: draw_us=work, input_ms=longest slice, draws=slices, bytes=read, windows=USB reads, "
+                                     "dma_wait_us=USB wait; steps 3 and 10: input_ms=longest wait between two UI loops\n")
+        > 0;
+    ok &= force_probe::csv_printf(f, "# h: bytes=free heap before, dma_wait_us=after, windows=1 folder 2 infos 4 thumbs, draws=thumbs KB\n") > 0;
     // Thème (08/12 au soir) : lectures et octets de son illustration, whole=1 pour un écran entier (changement de page).
     // Un fichier commencé avant n'a pas ces trois colonnes dans son en-tête : l'effacer pour repartir d'un en-tête juste
     ok &= force_probe::csv_printf(f, "# art_reads, art_bytes: theme picture read from external flash; whole=1: full-screen draw (page change)\n") > 0;
+    // Icônes (09/12) : deux colonnes de plus à la fin ; decode_ui_csv.py aligne les lignes d'un fichier commencé avant
+    ok &= force_probe::csv_printf(f, "# res_reads, res_us: icon reads from /system/res/qoi.data and time spent seeking and reading them\n") > 0;
     for (uint32_t i = count - kept; i < count; ++i) {
         const Row &r = rows[i % ring_rows];
         char input[12] = "";
@@ -219,10 +225,11 @@ bool dump(const char *path) {
             snprintf(input, sizeof(input), "%u.%02u", unsigned(r.input_10us / 100), unsigned(r.input_10us % 100));
         }
         static constexpr char cause_letter[] = { '-', 'k', 't', 'u', 'h' };
-        ok &= force_probe::csv_printf(f, "%lu,0x%08lx,%c,%s,%u,%u,%lu,%lu,%u,%lu,%u,%lu,%u\n", static_cast<unsigned long>(r.t_ms),
+        ok &= force_probe::csv_printf(f, "%lu,0x%08lx,%c,%s,%u,%u,%lu,%lu,%u,%lu,%u,%lu,%u,%u,%lu\n", static_cast<unsigned long>(r.t_ms),
                   static_cast<unsigned long>(r.screen), cause_letter[uint8_t(r.cause)], input, unsigned(r.draws), unsigned(r.span_ms),
                   static_cast<unsigned long>(r.draw_us), static_cast<unsigned long>(r.bytes), unsigned(r.windows),
-                  static_cast<unsigned long>(r.dma_wait_us), unsigned(r.art_reads), static_cast<unsigned long>(r.art_bytes), unsigned(r.whole))
+                  static_cast<unsigned long>(r.dma_wait_us), unsigned(r.art_reads), static_cast<unsigned long>(r.art_bytes), unsigned(r.whole),
+                  unsigned(r.res_reads), static_cast<unsigned long>(r.res_us))
             > 0;
     }
     ok &= fclose(f) == 0;

@@ -58,6 +58,7 @@ static inline void fill_rect_colorFormatNative(uint16_t rect_x, uint16_t rect_y,
 
 #if HAS_ILI9488_DISPLAY()
     #include <gui/od3d/theme_od3d.hpp> // OneDrop3D : coins et lettres contre l'illustration du thème
+    #include <gui/od3d/perf_od3d.hpp> // OneDrop3D : temps passé à lire les icônes (OD3D_UI.CSV)
     #include "ili9488.hpp"
 /// OneDrop3D : la couleur réellement montrée en (x, y) (une couleur clé du thème y montre l'illustration)
 static inline Color shown(Color c, int x, int y) { return od3d::theme::under(c, x, y); }
@@ -440,6 +441,20 @@ void set_pixel(point_ui16_t pt, Color clr) {
 
 static bool enabled = false;
 
+#if HAS_ILI9488_DISPLAY()
+/// OneDrop3D (09/12) : temps passé à chercher et lire les icônes dans qoi.data, et nombre de lectures (OD3D_UI.CSV :
+/// res_us, res_reads), pour expliquer les 0,45 s des pages sans illustration
+struct ResourceTime {
+    const uint32_t start = od3d::perf::cycles();
+    explicit ResourceTime(uint32_t reads) { od3d::perf::counters.res_reads += reads; }
+    ~ResourceTime() { od3d::perf::counters.res_cycles += od3d::perf::cycles() - start; }
+};
+#else
+struct ResourceTime {
+    explicit ResourceTime(uint32_t) {}
+};
+#endif
+
 // We are using unbuffered API here, because we don't need the stdio buffer.
 // Reads are already buffered in QOI drawing routines.
 static int resource_fd = -1;
@@ -451,6 +466,7 @@ void enable_resource_file() {
 class ResourceFileReader final : public AbstractByteReader {
 public:
     WritableBytes read(WritableBytes buffer) final {
+        [[maybe_unused]] const ResourceTime timing { 1 };
         size_t nread = ::read(resource_fd, buffer.data(), buffer.size());
         return { buffer.data(), nread };
     }
@@ -474,7 +490,10 @@ void draw_img(point_ui16_t pt, const img::Resource &qoi, Color back_color, ropfn
     }
 
     // Seek to the QOI bytestream positioned after header and draw
-    ::lseek(resource_fd, qoi.offset, SEEK_SET);
+    {
+        [[maybe_unused]] const ResourceTime timing { 0 };
+        ::lseek(resource_fd, qoi.offset, SEEK_SET);
+    }
     ResourceFileReader reader;
     const auto rect = Rect16::fromLTWH(pt.x, pt.y, qoi.w, qoi.h);
     draw_qoi_ex_C(rect, reader, back_color, rop);

@@ -21,6 +21,8 @@ struct Counters {
     uint32_t bytes = 0; ///< octets envoyés sur le SPI (pixels et paramètres des commandes)
     uint32_t windows = 0; ///< fenêtres ouvertes (CASET)
     uint32_t dma_cycles = 0; ///< cycles passés à attendre la fin d'un envoi DMA
+    uint32_t res_cycles = 0; ///< cycles passés à chercher et lire les icônes dans /system/res/qoi.data (display_ex.cpp)
+    uint32_t res_reads = 0; ///< lectures des icônes
 };
 extern Counters counters;
 
@@ -85,6 +87,8 @@ struct Row {
     uint32_t art_bytes = 0; ///< octets de l'illustration du thème lus dans la flash externe
     uint16_t art_reads = 0; ///< lectures de l'illustration (theme_od3d.hpp, Reads)
     bool whole = false; ///< un écran entier repeint (changement de page) : la ligne à regarder pour la vitesse
+    uint16_t res_reads = 0; ///< lectures des icônes (09/12 : les 0,45 s des pages sans illustration)
+    uint32_t res_us = 0; ///< temps passé à chercher et lire les icônes
 };
 
 inline constexpr uint32_t merge_max_ms = 60000; ///< une ligne d'animation couvre une minute au plus
@@ -104,6 +108,8 @@ inline bool merge(Row &last, const Row &next, uint32_t end_ms) {
     last.art_bytes += next.art_bytes;
     last.art_reads = uint16_t(std::min<uint32_t>(uint32_t(last.art_reads) + next.art_reads, UINT16_MAX));
     last.whole = last.whole || next.whole;
+    last.res_reads = uint16_t(std::min<uint32_t>(uint32_t(last.res_reads) + next.res_reads, UINT16_MAX));
+    last.res_us += next.res_us;
     ++last.draws;
     return true;
 }

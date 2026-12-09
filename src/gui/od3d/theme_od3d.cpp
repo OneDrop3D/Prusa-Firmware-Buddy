@@ -16,6 +16,7 @@
 #else
     #include <FreeRTOS.h>
     #include <heap.h>
+    #include <transfers/monitor.hpp>
 #endif
 
 #ifndef N_
@@ -40,6 +41,11 @@ namespace {
     constexpr int W = style::screen_w, H = style::screen_h;
     constexpr size_t header_size = 12; ///< "OD3A", version, bits par pixel, largeur, hauteur, couleurs
     constexpr size_t heap_reserve = 32 * 1024; ///< comme screen_files_od3d.cpp : la place du TLS de Prusa Connect
+    /// Réserve des petites fenêtres (6 et 2 Ko, 09/12 : « améliore les animations ») : le tampon est rendu à la fin du
+    /// dessin (release(), par Screens::Draw et Screens::Loop), il vit moins de 0,3 s. mbedTLS prend ses tampons (1 Ko,
+    /// 512 o) par calloc_fallible : un tas court fait échouer une connexion, pas un écran bleu. Avec 32 Ko, il fallait
+    /// 36 à 40 Ko libres sur ~61 : l'accueil se lisait ligne par ligne (~8 700 lectures au lieu de ~35)
+    constexpr size_t transient_reserve = 16 * 1024;
     constexpr uint32_t max_row = W + (W + 127) / 128; ///< une ligne codée au pire (tout en indices tels quels)
     constexpr uint32_t first_window = 2048; ///< 1re lecture d'un dessin : une pastille, l'heure ne lisent pas plus
 
@@ -96,6 +102,16 @@ namespace {
         return test_heap_free;
 #else
         return xPortGetFreeHeapSize();
+#endif
+    }
+
+    /// Un transfert réseau en cours (envoi de PrusaSlicer, Connect) : le tas peut s'effondrer d'un coup (écran bleu du
+    /// 25/11), la réserve transitoire ne vaut plus (comme heap_allows de screen_files_od3d.cpp)
+    bool transfer_running() {
+#ifdef UNITTESTS
+        return test_transfer;
+#else
+        return transfers::Monitor::instance.id().has_value();
 #endif
     }
 
@@ -184,8 +200,9 @@ namespace {
         return open_art(path, 0);
     }
 
-    /// Le tampon du dessin : le plus grand que le tas permet en gardant sa réserve, avec la table des lignes ; false :
-    /// pas de place (chaque ligne se lit alors seule, row_alone) ou table abîmée
+    /// Le tampon du dessin : le plus grand que le tas permet en gardant sa réserve (32 Ko pour 20 et 12 Ko, 16 Ko pour 6
+    /// et 2 Ko hors d'un transfert réseau), avec la table des lignes ; false : pas de place (chaque ligne se lit alors
+    /// seule, row_alone) ou table abîmée
     bool acquire() {
         if (cache) {
             return true;
@@ -193,9 +210,10 @@ namespace {
         if (no_room || art.fd < 0) {
             return false;
         }
+        const bool transfer = transfer_running();
         for (const uint32_t window : std::array<uint32_t, 4> { 20 * 1024, 12 * 1024, 6 * 1024, first_window }) {
             const size_t bytes = sizeof(Cache) + window;
-            if (heap_free() >= bytes + heap_reserve) {
+            if (heap_free() >= bytes + (window <= 6 * 1024 && !transfer ? transient_reserve : heap_reserve)) {
                 if (void *block = malloc_fallible(bytes)) {
                     cache = new (block) Cache;
                     cache->capacity = window;

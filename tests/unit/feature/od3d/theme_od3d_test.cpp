@@ -398,9 +398,9 @@ TEST_CASE("od3d theme: sans place au tas, l'illustration reste là (une ligne lu
     CHECK(theme::under(style::canvas, 11, 11) == pal[test_index(11, 11)]);
     theme::release();
     CHECK(theme::under(style::canvas, 10, 10) == pal[test_index(10, 10)]);
-    // Juste assez pour la plus petite fenêtre
+    // Juste assez pour la plus petite fenêtre (2 Ko et la table des lignes, 16 Ko gardés : réserve transitoire)
     theme::release();
-    theme::test_heap_free = 32 * 1024 + 8 * 1024;
+    theme::test_heap_free = 20 * 1024;
     CHECK(theme::under(style::canvas, 300, 200) == pal[test_index(300, 200)]);
     CHECK(theme::under(style::canvas, 3, 2) == pal[test_index(3, 2)]);
     theme::test_heap_free = SIZE_MAX / 2;
@@ -579,6 +579,31 @@ struct Screen {
             card(cards[i], int(i) == focused);
         }
     }
+
+    /// L'accueil comme draw_whole le peint, d'une passe de haut en bas (géométrie approchée, comme la simulation du plan
+    /// du 09/12) : en-tête, 6 cartes de bobines de 60 lignes côte à côte, la carte du fichier (110 lignes, deux textes,
+    /// un bouton), 3 cartes de 52 lignes, puis la barre d'onglets
+    void home() {
+        fill_rect(Rect16(0, 0, 480, 46), style::canvas);
+        text(Rect16(150, 12, 180, 16), style::canvas, style::text);
+        for (int i = 0; i < 6; ++i) {
+            card(Rect16(4 + 79 * i, 46, 75, 60), false);
+        }
+        fill_rect(Rect16(0, 106, 480, 2), style::canvas);
+        card(Rect16(4, 108, 472, 110), false);
+        text(Rect16(20, 140, 200, 16), style::glass, style::text);
+        card(Rect16(240, 178, 228, 34), false);
+        fill_rect(Rect16(0, 218, 480, 4), style::canvas);
+        for (const Rect16 r : { Rect16(4, 222, 154, 52), Rect16(162, 222, 154, 52), Rect16(320, 222, 156, 52) }) {
+            card(r, false);
+            text(Rect16(r.Left() + 16, r.Top() + 28, r.Width() - 32, 16), style::glass, style::text);
+        }
+        fill_rect(Rect16(0, 274, 480, 6), style::canvas);
+        for (int i = 0; i < 4; ++i) {
+            fill_rect(Rect16(120 * i, 280, 120, 40), style::tab_bar);
+            text(Rect16(120 * i + 20, 300, 80, 16), style::tab_bar, style::text);
+        }
+    }
 };
 
 } // namespace
@@ -586,7 +611,7 @@ struct Screen {
 TEST_CASE("od3d theme: un redessin partiel donne les pixels d'un redessin complet", "[od3d][theme]") {
     ArtFixture art;
     const Rect16 cards[] = { { 4, 220, 140, 52 }, { 148, 220, 188, 52 }, { 340, 220, 136, 52 }, { 8, 60, 300, 40 } };
-    for (const size_t heap : { size_t(SIZE_MAX / 2), size_t(1024), size_t(32 * 1024 + 7 * 1024) }) {
+    for (const size_t heap : { size_t(SIZE_MAX / 2), size_t(1024), size_t(20 * 1024) }) {
         INFO("tas libre pendant les redessins partiels : " << heap);
         // La référence : un écran entier, avec la place au tas, la carte 1 sous la molette
         theme::test_heap_free = SIZE_MAX / 2;
@@ -616,6 +641,40 @@ TEST_CASE("od3d theme: un redessin partiel donne les pixels d'un redessin comple
     }
     theme::test_heap_free = SIZE_MAX / 2;
     theme::release();
+}
+
+TEST_CASE("od3d theme: l'accueil entier, tas serré : les mêmes pixels, lus par blocs", "[od3d][theme]") {
+    ArtFixture art;
+    // Retour du 09/12 (« améliore les animations ») : sous ~40 Ko libres, l'accueil se lisait ligne par ligne
+    const auto draw = [](size_t heap, uint32_t &reads) {
+        theme::test_heap_free = heap;
+        theme::release();
+        const uint32_t before = theme::reads.count;
+        Screen s;
+        s.home();
+        reads = theme::reads.count - before;
+        theme::release();
+        return s.px;
+    };
+    uint32_t reference_reads = 0;
+    const std::vector<uint8_t> reference = draw(SIZE_MAX / 2, reference_reads); // fenêtre de 20 Ko
+    // 40 Ko : fenêtre de 6 Ko (comme avant) ; 24 Ko : 6 Ko et 20 Ko : 2 Ko (réserve transitoire) ; 1 Ko : ligne seule
+    const size_t heaps[] = { 32 * 1024 + 8 * 1024, 24 * 1024, 20 * 1024, 1024 };
+    uint32_t reads[std::size(heaps)] = {};
+    for (size_t i = 0; i < std::size(heaps); ++i) {
+        INFO("tas libre : " << heaps[i]);
+        CHECK(draw(heaps[i], reads[i]) == reference);
+    }
+    INFO("lectures : " << reference_reads << ", " << reads[0] << ", " << reads[1] << ", " << reads[2] << ", " << reads[3]);
+    CHECK(10 * reads[1] <= reads[3]);
+    CHECK(10 * reads[2] <= reads[3]);
+    // Pendant un transfert réseau, seule la réserve de 32 Ko vaut : 24 Ko libres, ligne par ligne comme la .47
+    theme::test_transfer = true;
+    uint32_t transfer_reads = 0;
+    CHECK(draw(24 * 1024, transfer_reads) == reference);
+    CHECK(transfer_reads == reads[3]);
+    theme::test_transfer = false;
+    theme::test_heap_free = SIZE_MAX / 2;
 }
 
 TEST_CASE("od3d theme: une carte de verre sous la molette reste de verre", "[od3d][theme]") {

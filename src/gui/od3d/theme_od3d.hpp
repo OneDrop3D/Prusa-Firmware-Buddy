@@ -108,8 +108,9 @@ inline const char *art_dir = "/system/res/od3d/themes";
 /// Une illustration est à l'écran (sinon les clés canvas, glass et tab_bar ne sont pas remplacées : couleurs unies)
 bool active();
 
-/// Fin d'un dessin (Screens::Draw, Screens::Loop) : rend au tas le tampon de l'illustration. Sans place au tas pour
-/// lui, l'illustration est montrée unie jusqu'au prochain release().
+/// Fin d'un dessin (Screens::Draw, Screens::Loop) : rend au tas le tampon de l'illustration (20 ou 12 Ko pris en gardant
+/// 32 Ko libres, 6 ou 2 Ko en gardant 16 Ko : il vit moins de 0,3 s). Sans place au tas pour lui, chaque ligne se lit
+/// seule jusqu'au prochain release() : plus lent, mêmes pixels.
 void release();
 
 /// Lectures de l'illustration dans la flash externe, cumulées depuis le démarrage (perf_od3d : OD3D_UI.CSV)
@@ -176,6 +177,8 @@ private:
 #ifdef UNITTESTS
 /// Tas libre vu par le tampon de l'illustration (les tests en manquent exprès)
 inline size_t test_heap_free = SIZE_MAX / 2;
+/// Un transfert réseau en cours : seule la réserve de 32 Ko vaut
+inline bool test_transfer = false;
 #endif
 
 /// La couleur réellement montrée en (x, y) pour la couleur nominale back : l'illustration (canvas), le verre (glass,

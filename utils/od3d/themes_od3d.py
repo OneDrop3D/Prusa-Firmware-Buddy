@@ -1028,7 +1028,9 @@ def packbits(row: bytes) -> bytes:
         j = i
         while j < n and row[j] == row[i] and j - i < 128:
             j += 1
-        if j - i >= 2:
+        # À partir de 3 points seulement : une plage de 2 coûte autant en clair, et couper une suite en clair pour elle
+        # ferait dépasser à une ligne bruitée le pire cas admis par le lecteur (w + ceil(w / 128) octets)
+        if j - i >= 3:
             flush()
             out += bytes((0x80 | (j - i - 1), row[i]))
             i = j

@@ -99,26 +99,48 @@ namespace {
         return transfers::ChangedPath::instance.change_chain_hash("/usb");
     }
 
-    /// La carte du fichier autour de sa vignette, d'une passe : bandes à gauche, en haut et en bas (coins lissés comme
-    /// display::draw_rounded_rect), puis la partie droite. La vignette ne passe plus sur un aplat (case vide, puis image).
-    void draw_card_around_thumb() {
+    /// Pixel (x, y) de la carte du fichier, relatif à elle : le verre, coins lissés comme display::draw_rounded_rect
+    Color card_pixel(int x, int y) {
         const Rect16 card = file_rect;
         const int r = style::radius_big;
-        const auto pixel = [&](int x, int y) { // relatif à la carte
-            const int cx = x < r ? x : (x >= card.Width() - r ? card.Width() - 1 - x : -1);
-            const int cy = y < r ? y : (y >= card.Height() - r ? card.Height() - 1 - y : -1);
-            // Carte de verre sur le fond illustré : le coin se mélange aux vrais pixels de l'un et de l'autre
-            const int ax = card.Left() + x, ay = card.Top() + y;
-            const Color glass = theme::under(style::glass, ax, ay); // calculé ici : draw_pixels ne repasse pas les couleurs clés
-            return cx >= 0 && cy >= 0 ? spool::mix_quarters(glass, theme::under(style::canvas, ax, ay), spool::corner_beyond_quarters(cx, cy, r)) : glass;
-        };
+        const int cx = x < r ? x : (x >= card.Width() - r ? card.Width() - 1 - x : -1);
+        const int cy = y < r ? y : (y >= card.Height() - r ? card.Height() - 1 - y : -1);
+        // Carte de verre sur le fond illustré : le coin se mélange aux vrais pixels de l'un et de l'autre
+        const int ax = card.Left() + x, ay = card.Top() + y;
+        const Color glass = theme::under(style::glass, ax, ay); // calculé ici : draw_pixels ne repasse pas les couleurs clés
+        return cx >= 0 && cy >= 0 ? spool::mix_quarters(glass, theme::under(style::canvas, ax, ay), spool::corner_beyond_quarters(cx, cy, r)) : glass;
+    }
+
+    /// La carte du fichier autour de sa vignette, d'une passe : bandes à gauche, en haut et en bas, puis la partie
+    /// droite. La vignette ne passe plus sur un aplat (case vide, puis image).
+    void draw_card_around_thumb() {
+        const Rect16 card = file_rect;
         const int16_t right = thumb_rect.Right() + 1;
         for (const Rect16 band : { Rect16::fromLTRB(card.Left(), card.Top(), right, thumb_rect.Top()),
                  Rect16::fromLTRB(card.Left(), thumb_rect.Top(), thumb_rect.Left(), thumb_rect.Bottom() + 1),
                  Rect16::fromLTRB(card.Left(), thumb_rect.Bottom() + 1, right, card.Bottom() + 1) }) {
-            draw_pixels(band, [&](int x, int y) { return pixel(x + band.Left() - card.Left(), y + band.Top() - card.Top()); });
+            draw_pixels(band, [&](int x, int y) { return card_pixel(x + band.Left() - card.Left(), y + band.Top() - card.Top()); });
         }
-        display::draw_rounded_rect(Rect16::fromLTRB(right, card.Top(), card.Right() + 1, card.Bottom() + 1), style::canvas, style::glass, r, MIC_TOP_RIGHT | MIC_BOT_RIGHT);
+        display::draw_rounded_rect(Rect16::fromLTRB(right, card.Top(), card.Right() + 1, card.Bottom() + 1), style::canvas, style::glass, style::radius_big, MIC_TOP_RIGHT | MIC_BOT_RIGHT);
+    }
+
+    /// La carte entière d'une passe, de haut en bas, la case d'aperçu en attente de sa vignette (retour du 09/12, « des
+    /// fois le fond change » : la carte de verre était peinte case comprise, la scène du thème s'y voyait, puis la case
+    /// en aplat, puis la vignette). Dans la case : la scène si scene (pas de fichier, thème illustré), sinon l'aplat des
+    /// vignettes ; ses coins lissés contre le verre, comme display::draw_rounded_rect et la vignette elle-même.
+    void draw_card_waiting(bool scene) {
+        const int r = style::radius_small;
+        draw_pixels(file_rect, [&](int x, int y) {
+            const int ax = file_rect.Left() + x, ay = file_rect.Top() + y;
+            const int tx = ax - thumb_rect.Left(), ty = ay - thumb_rect.Top();
+            if (tx < 0 || ty < 0 || tx >= thumb_rect.Width() || ty >= thumb_rect.Height()) {
+                return card_pixel(x, y);
+            }
+            const Color inside = theme::under(scene ? style::canvas : style::thumb_back, ax, ay);
+            const int cx = tx < r ? tx : (tx >= thumb_rect.Width() - r ? thumb_rect.Width() - 1 - tx : -1);
+            const int cy = ty < r ? ty : (ty >= thumb_rect.Height() - r ? thumb_rect.Height() - 1 - ty : -1);
+            return cx >= 0 && cy >= 0 ? spool::mix_quarters(inside, theme::under(style::glass, ax, ay), spool::corner_beyond_quarters(cx, cy, r)) : inside;
+        });
     }
 
     /// Case d'aperçu sans vignette : l'illustration du thème en entier (la fenêtre de la scène, DESIGN.md), sinon
@@ -283,11 +305,10 @@ void FileCard::unconditionalDraw() {
         draw_card_around_thumb();
         big_thumb::draw_cached(path.data(), thumb_params(), point_ui16(thumb_rect.Left(), thumb_rect.Top()), scaler);
     } else {
-        // La carte, la case vide de la vignette (elle arrive par bandes aux LOOP suivants) et les textes
-        display::draw_rounded_rect(card, style::canvas, style::glass, style::radius_big, MIC_ALL_CORNERS);
-        display::draw_rounded_rect(thumb_rect, style::glass, style::thumb_back, style::radius_small, MIC_ALL_CORNERS);
-        if (state != State::file) {
-            draw_window();
+        // La carte et la case en attente d'une passe (la vignette y arrive par bandes aux LOOP suivants), puis les textes
+        draw_card_waiting(state != State::file && theme::active());
+        if (state != State::file && !theme::active()) {
+            draw_window(); // Classique : l'icône du dossier sur l'aplat
         }
         thumb_drawn = state != State::file;
     }

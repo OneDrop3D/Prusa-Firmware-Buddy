@@ -315,6 +315,16 @@ namespace {
         return !transfers::Monitor::instance.id().has_value() && xPortGetFreeHeapSize() >= bytes + heap_reserve;
     }
 
+    /// Blocs qui vivent quelques secondes et que la tâche de fond rend (vignette à écrire en flash externe) : 16 Ko de
+    /// réserve suffisent. mbedTLS prend ses tampons (1 Ko, 512 o) par calloc avec repli : un manque de tas fait échouer une
+    /// connexion, pas un écran bleu ; celui du 25/11 venait d'une allocation sans repli pendant un envoi, et rien n'est
+    /// pris pendant un envoi. Avec heap_reserve, la copie de la vignette demandait ~50 Ko libres : elle n'était presque
+    /// jamais gardée (plan du 09/12, C2).
+    constexpr size_t transient_reserve = 16 * 1024;
+    bool transient_allows(size_t bytes) {
+        return !transfers::Monitor::instance.id().has_value() && xPortGetFreeHeapSize() >= bytes + transient_reserve;
+    }
+
     /// Montage de la clé : FatFS numérote ses montages (0 : pas montée). Un autre numéro : une autre clé, ou la même
     /// rebranchée (comme l'accueil)
     uint16_t usb_mount() {
@@ -581,7 +591,7 @@ namespace {
     bool store_later(uint32_t key, const FileInfo &info, std::optional<QoiCache::Reader> image) {
         const size_t len = image ? image->size() : 0;
         // + ~1 Ko pour le fichier ouvert dans la LittleFS
-        if (background_busy() || !heap_allows(sizeof(Background) + len + 1024)) {
+        if (background_busy() || !transient_allows(sizeof(Background) + len + 1024)) {
             return false;
         }
         void *block = malloc_fallible(sizeof(Background) + len);
@@ -595,6 +605,40 @@ namespace {
         background_t0 = background_t0 ? background_t0 : ticks_ms();
         background_job.issue([b](AsyncJobExecutionControl &) { run_background(b); }); // jamais abandonné : b est toujours rendu
         return true;
+    }
+
+    /// Vignette de l'accueil (big_thumb::start, keep = false) : enregistrée dans ce bloc pendant sa lecture, puis le bloc
+    /// entier est donné à la tâche de fond, sans copie. Un seul propriétaire à la fois : l'interface (big_thumb, recording)
+    /// jusqu'à hand_over(), puis la tâche de fond, qui le rend.
+    struct Recording {
+        uint32_t store_key; ///< dans thumb_store, jamais 0
+        uint32_t cache_key; ///< de l'image dans cache
+        QoiCache cache; ///< son tampon suit le bloc
+    };
+
+    void free_recording(Recording *r) {
+        r->~Recording();
+        free(r);
+    }
+
+    void run_recording(Recording *r) {
+        const uint32_t start_us = ticks_us();
+        if (auto image = r->cache.find(r->cache_key)) {
+            thumb_store::save(r->store_key, {}, &*image);
+        }
+        perf::note(perf::Step::store_write, background_t0, ticks_us() - start_us, {});
+        free_recording(r);
+    }
+
+    /// L'enregistrement fini, que l'interface ne désigne plus : à la tâche de fond s'il a gardé l'image. Rendu ici si
+    /// elle est occupée (issue() abandonnerait le travail en attente, et son bloc) ou si l'image n'a pas tenu.
+    void hand_over(Recording *r) {
+        if (background_busy() || !r->cache.find(r->cache_key)) {
+            free_recording(r);
+            return;
+        }
+        background_t0 = background_t0 ? background_t0 : ticks_ms();
+        background_job.issue([r](AsyncJobExecutionControl &) { run_recording(r); }); // jamais abandonné : r est toujours rendu
     }
 
 } // namespace
@@ -695,6 +739,26 @@ namespace big_thumb {
 
         uint32_t pending_store_key = 0; ///< celle de l'image en cours de lecture (start), gardée à la fin (step)
         uint32_t pending_cache_key = 0; ///< sa clé dans big_cache
+        Recording *recording = nullptr; ///< enregistrement de l'accueil en cours, à l'interface jusqu'à hand_over()
+
+        /// Bloc de l'enregistrement de l'accueil (12 Ko, sinon 8, pour une vignette de ~5 à 9 Ko), + ~1 Ko pour le fichier
+        /// que la tâche de fond ouvre ; nullptr sans place, sans clé en flash externe (rien à y garder) ou si un autre
+        /// enregistrement n'est pas rendu (jamais : seul l'accueil en fait, et start() rend le sien avant)
+        QoiCache *open_recording() {
+            if (recording || !pending_store_key) {
+                return nullptr;
+            }
+            for (const size_t bytes : { 12 * 1024, 8 * 1024 }) {
+                if (!transient_allows(sizeof(Recording) + bytes + 1024)) {
+                    continue;
+                }
+                if (void *block = malloc_fallible(sizeof(Recording) + bytes)) {
+                    recording = new (block) Recording { pending_store_key, pending_cache_key, QoiCache(std::span(static_cast<std::byte *>(block) + sizeof(Recording), bytes)) };
+                    return &recording->cache;
+                }
+            }
+            return nullptr;
+        }
     } // namespace
 
     bool cached(const char *path, const ScaledQoiReader::Params &params) {
@@ -730,7 +794,7 @@ namespace big_thumb {
         return true;
     }
 
-    bool start(const char *path, const ScaledQoiReader::Params &params, std::optional<ScaledQoiReader> &scaler) {
+    bool start(const char *path, const ScaledQoiReader::Params &params, std::optional<ScaledQoiReader> &scaler, bool keep) {
         stop(scaler);
         band_gcode.emplace();
         if (open_gcode(*band_gcode, path)) {
@@ -738,9 +802,9 @@ namespace big_thumb {
                 stream_image(*band_gcode, path);
                 scaler.emplace(*qoi, params);
                 if (scaler->open()) {
-                    if (QoiCache *cache = open_big_cache()) {
-                        pending_cache_key = big_key(path, params);
-                        pending_store_key = store_key(path, params);
+                    pending_cache_key = big_key(path, params);
+                    pending_store_key = store_key(path, params);
+                    if (QoiCache *cache = keep || big_cache ? open_big_cache() : open_recording()) {
                         cache->start(pending_cache_key, scaler->width(), scaler->height());
                         scaler->record = cache; // gardée en dessinant
                     }
@@ -764,9 +828,12 @@ namespace big_thumb {
         if (!scaler->done() && scaler->row() != row) {
             return true;
         }
-        if (scaler->record) {
-            scaler->record->finish(); // gardée si elle est complète
-            if (auto image = pending_store_key ? scaler->record->find(pending_cache_key) : std::nullopt) {
+        // L'interface lâche l'enregistrement avant de le donner : stop() n'y touche plus
+        if (QoiCache *record = std::exchange(scaler->record, nullptr)) {
+            record->finish(); // gardée si elle est complète
+            if (recording && record == &recording->cache) {
+                hand_over(std::exchange(recording, nullptr)); // la prochaine fois depuis la flash externe, sans RAM gardée
+            } else if (auto image = pending_store_key ? record->find(pending_cache_key) : std::nullopt) {
                 store_later(pending_store_key, {}, image); // la prochaine fois sans lire la clé, même après un redémarrage
             }
             pending_store_key = 0;
@@ -776,11 +843,15 @@ namespace big_thumb {
     }
 
     void stop(std::optional<ScaledQoiReader> &scaler) {
-        if (scaler && scaler->record) {
-            scaler->record->cancel(); // rien si elle vient d'être gardée
+        QoiCache *record = scaler ? scaler->record : nullptr;
+        if (record) {
+            record->cancel(); // rien si elle vient d'être gardée
         }
         scaler.reset(); // avant le G-code : il lit sa vignette
         band_gcode.reset();
+        if (recording && record == &recording->cache) {
+            free_recording(std::exchange(recording, nullptr)); // lecture de l'accueil abandonnée : le bloc revient au tas
+        }
     }
 
     bool can_keep() {

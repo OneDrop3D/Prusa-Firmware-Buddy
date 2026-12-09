@@ -262,8 +262,8 @@ FileCard::FileCard(window_t *parent)
     : window_t(parent, file_rect) {}
 
 FileCard::~FileCard() {
-    big_thumb::stop(scaler);
-    big_thumb::release(); // l'accueil relira sa vignette au retour plutôt que de garder le tas
+    big_thumb::stop(scaler); // rend aussi un enregistrement pas fini
+    big_thumb::release(); // l'accueil relit sa vignette en flash externe au retour plutôt que de garder le tas
 }
 
 bool FileCard::set(bool usb, const char *latest) {
@@ -336,7 +336,8 @@ void FileCard::load_step() {
             big_thumb::stop(scaler);
             loading = false;
         } else {
-            loading = loading ? big_thumb::step(scaler, point_ui16(thumb_rect.Left(), thumb_rect.Top())) : big_thumb::start(path.data(), thumb_params(), scaler);
+            // Sans la garder en RAM : enregistrée le temps de la lecture, puis écrite en flash externe par la tâche de fond
+            loading = loading ? big_thumb::step(scaler, point_ui16(thumb_rect.Left(), thumb_rect.Top())) : big_thumb::start(path.data(), thumb_params(), scaler, false);
         }
         thumb_drawn = !loading;
         if (thumb_drawn && (!was_loading || print_uses_usb())) {

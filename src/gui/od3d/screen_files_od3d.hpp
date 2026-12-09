@@ -51,8 +51,10 @@ namespace big_thumb {
     /// params.grey_rows ; rows = 0 : toute l'image. false si elle n'est pas gardée.
     bool draw_cached(const char *path, const ScaledQoiReader::Params &params, point_ui16_t at, std::optional<ScaledQoiReader> &scaler, uint16_t first = 0, uint16_t rows = 0);
 
-    /// Ouvre le G-code et commence la lecture, gardée si elle va au bout (params sans gris) ; false sans vignette
-    bool start(const char *path, const ScaledQoiReader::Params &params, std::optional<ScaledQoiReader> &scaler);
+    /// Ouvre le G-code et commence la lecture, gardée si elle va au bout (params sans gris) ; false sans vignette.
+    /// keep = false (accueil) : rien ne reste en RAM, l'image enregistrée pendant la lecture est donnée telle quelle à la
+    /// tâche de fond, qui l'écrit en flash externe (sauf si une image gardée en RAM est déjà là : comme keep).
+    bool start(const char *path, const ScaledQoiReader::Params &params, std::optional<ScaledQoiReader> &scaler, bool keep = true);
 
     /// Bande suivante (8 lignes), dessinée en at si draw ; false quand l'image est finie ou que la source s'arrête
     bool step(std::optional<ScaledQoiReader> &scaler, point_ui16_t at, bool draw = true);

@@ -379,6 +379,56 @@ TEST_CASE("cache des vignettes : les plus anciennes partent, une image incomplè
     CHECK_FALSE(cache.find(2).has_value());
 }
 
+TEST_CASE("vignette de l'accueil : enregistrée dans son bloc, relue entière par la tâche de fond ; trop grande, rien de gardé") {
+    // Comme big_thumb::start(keep = false) puis step() : 187 × 103 par bandes de 8 lignes, coins arrondis, dans le bloc de
+    // 12 Ko donné ensuite à la tâche de fond, qui la relit par find() pour thumb_store::save. Si find() est vide, le bloc
+    // est rendu sans rien écrire.
+    const ScaledQoiReader::Params params { .factor = 5, .back = Color::from_raw(0x22242A), .radius = 8, .outside = Color::from_raw(0x26282B), .num = 3, .at_x = 12, .at_y = 112 };
+    const auto draw = [&](PixelQoiReader &source, QoiCache &into) {
+        std::vector<qoi::Pixel> sent;
+        ScaledQoiReader bands(source, params);
+        REQUIRE(bands.open());
+        into.start(42, bands.width(), bands.height());
+        bands.record = &into;
+        while (bands.band(8)) {
+            uint32_t bw, bh;
+            const auto part = decode(bands, bw, bh);
+            sent.insert(sent.end(), part.begin(), part.end());
+        }
+        into.finish();
+        return sent;
+    };
+
+    // Plateau quadrillé et une pièce, comme une vignette de PrusaSlicer
+    std::vector<std::byte> block(12 * 1024);
+    QoiCache cache(block);
+    const auto plate_pixel = [](const void *, int x, int y) {
+        if (x > 90 && x < 220 && y > 50 && y < 130) {
+            return Color::from_rgb(230, 120, 30);
+        }
+        return x % 40 == 0 || y % 40 == 0 ? Color::from_rgb(90, 94, 100) : Color::from_rgb(40, 42, 46);
+    };
+    PixelQoiReader plate(313, 173, plate_pixel, nullptr);
+    const auto drawn = draw(plate, cache);
+    REQUIRE(drawn.size() == 187 * 103);
+    auto image = cache.find(42);
+    REQUIRE(image);
+    CHECK(image->size() <= block.size());
+    uint32_t w, h;
+    const auto again = decode(*image, w, h);
+    CHECK(w == 187);
+    CHECK(h == 103);
+    REQUIRE(again.size() == drawn.size());
+    CHECK(std::equal(again.begin(), again.end(), drawn.begin(), [](const qoi::Pixel &a, const qoi::Pixel &b) { return a.r == b.r && a.g == b.g && a.b == b.b; }));
+
+    // Image bruitée : bien plus de 8 Ko, dessinée quand même, pas gardée
+    std::vector<std::byte> small_block(8 * 1024);
+    QoiCache small(small_block);
+    PixelQoiReader noise(313, 173, [](const void *, int x, int y) { return Color::from_rgb(uint8_t(x * 37 + y * 11), uint8_t((x * 13) ^ (y * 7)), uint8_t(x * y)); }, nullptr);
+    CHECK(draw(noise, small).size() == 187 * 103);
+    CHECK_FALSE(small.find(42).has_value());
+}
+
 TEST_CASE("vignette réduite : coins lissés comme les cartes") {
     // Image unie à l'échelle 1, rayon 8 : chaque pixel d'un coin est le mélange en quarts de draw_rounded_rect
     constexpr int w = 30, h = 20, r = 8;

@@ -155,7 +155,7 @@ void ScreenStylo::update() {
 
     // Texte traduit avec les nombres de l'étape (formatted() les lit dans l'ordre des % du texte traduit)
     StringViewUtf8Parameters<48> params;
-    const string_view_utf8 t = _(c.texte);
+    const string_view_utf8 t = *c.texte ? _(c.texte) : string_view_utf8::MakeNULLSTR(); // gettext("") : l'en-tête du .mo
     const int16_t *n = v.valeurs;
     switch (v.etape) {
     case Etape::refroidir:

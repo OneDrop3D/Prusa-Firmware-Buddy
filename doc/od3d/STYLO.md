@@ -118,7 +118,7 @@ Coin bas gauche de la feuille par rapport au rond (+20 ; −130). Point du calag
 | Guide, calages, sûreté (fil de Marlin) | `src/feature/od3d/stylo_od3d.{hpp,cpp}` |
 | Codes `M2020` à `M2022` | `src/marlin_stubs/M2020_od3d.cpp` |
 | Écran provisoire (E1 à E12) | `src/gui/od3d/screen_stylo_od3d.{hpp,cpp}` |
-| Réglages mémorisés | `OD3D Stylo Monte`, `OD3D Stylo XY`, `OD3D Stylo Depassement` (`store_od3d.hpp`) |
+| Réglages mémorisés | `OD3D Stylo Present`, `OD3D Stylo XY`, `OD3D Stylo Depassement` (`store_od3d.hpp`) |
 
 Déroulé : `M2020` contrôle le fichier, coupe les chauffes, fait retirer le stylo, attend le refroidissement (buse
 ≤ 50 °C, plateau ≤ 40 °C), fait vider le plateau, puis met en file d'injection `G28`, `G29 P1 X15 Y0 W190 H190`,

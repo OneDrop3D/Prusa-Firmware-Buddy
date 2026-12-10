@@ -63,7 +63,8 @@ namespace {
         axis_limits_t butees;
         bool butees_actives;
         xyz_pos_t decalage;
-        user_planner_settings_t reglages;
+        xyz_feedrate_t vitesses_max; ///< M203 X Y Z
+        float accel, accel_trajet; ///< M204 P T
         int16_t vitesse_pct;
         float fondu;
         bool nivellement;
@@ -201,12 +202,14 @@ namespace {
             decaler();
         }
         if (!sauve.pose) {
-            sauve = { true, soft_endstop, soft_endstops_enabled, position_shift, planner.user_settings, feedrate_percentage, planner.z_fade_height, planner.leveling_active, crash_s.is_active() };
+            const user_planner_settings_t &u = planner.user_settings;
+            sauve = { true, soft_endstop, soft_endstops_enabled, position_shift, {}, u.acceleration, u.travel_acceleration, feedrate_percentage, planner.z_fade_height, planner.leveling_active, crash_s.is_active() };
+            sauve.vitesses_max.set(u.max_feedrate_mm_s[X_AXIS], u.max_feedrate_mm_s[Y_AXIS], u.max_feedrate_mm_s[Z_AXIS]);
         }
-        user_planner_settings_t s = sauve.reglages;
-        s.max_feedrate_mm_s[X_AXIS] = std::min(s.max_feedrate_mm_s[X_AXIS], vitesse_xy);
-        s.max_feedrate_mm_s[Y_AXIS] = std::min(s.max_feedrate_mm_s[Y_AXIS], vitesse_xy);
-        s.max_feedrate_mm_s[Z_AXIS] = std::min(s.max_feedrate_mm_s[Z_AXIS], vitesse_z);
+        user_planner_settings_t s = planner.user_settings;
+        s.max_feedrate_mm_s[X_AXIS] = std::min(sauve.vitesses_max.x, vitesse_xy);
+        s.max_feedrate_mm_s[Y_AXIS] = std::min(sauve.vitesses_max.y, vitesse_xy);
+        s.max_feedrate_mm_s[Z_AXIS] = std::min(sauve.vitesses_max.z, vitesse_z);
         s.acceleration = s.travel_acceleration = acceleration;
         planner.apply_settings(s);
         crash_s.deactivate(); // une origine X/Y en plein tracé effacerait les décalages
@@ -338,7 +341,13 @@ namespace {
             update_workspace_offset(Y_AXIS);
             update_workspace_offset(Z_AXIS);
             feedrate_percentage = sauve.vitesse_pct;
-            planner.apply_settings(sauve.reglages);
+            user_planner_settings_t s = planner.user_settings;
+            s.max_feedrate_mm_s[X_AXIS] = sauve.vitesses_max.x;
+            s.max_feedrate_mm_s[Y_AXIS] = sauve.vitesses_max.y;
+            s.max_feedrate_mm_s[Z_AXIS] = sauve.vitesses_max.z;
+            s.acceleration = sauve.accel;
+            s.travel_acceleration = sauve.accel_trajet;
+            planner.apply_settings(s);
             set_z_fade_height(sauve.fondu, false);
             set_bed_leveling_enabled(sauve.nivellement);
             if (sauve.crash_actif && crash_s.get_state() == Crash_s::PRINTING) {

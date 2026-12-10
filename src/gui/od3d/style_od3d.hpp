@@ -163,6 +163,134 @@ static_assert(tab_w * 4 == screen_w);
 static_assert(back_touch.Width() >= 44 && back_touch.Height() >= 44 && tab_bar_rect.Height() >= 44, "cibles tactiles d'au moins 44 px");
 static_assert(top == 46 && content.Bottom() == 274);
 
+// ---- Feuille de style v2 (PLAN_2026-12-10_interface.md §2.2) ----
+// Des jetons ajoutés ; aucun de ceux d'au-dessus ne change de valeur. Un écran migré n'écrit ni couleur ni cote : il
+// pose des composants dans des rectangles calculés par layout:: (layout_od3d.hpp) à partir de ces jetons.
+
+// États : un ton par sens, toujours avec une forme en plus de la couleur (coche, contour, icône)
+inline constexpr Color ok = Color::from_raw(0x5FBF6A); ///< réussite : coche, pastille, texte
+inline constexpr Color ok_fill = Color::from_raw(0x1F4436); ///< fond d'un bandeau de réussite
+inline constexpr Color warning_fill = Color::from_raw(0x463B1E); ///< fond d'un bandeau d'attention
+inline constexpr Color danger_fill = Color::from_raw(0x5A2420); ///< fond d'un bandeau d'échec
+
+enum class Tone : uint8_t { neutral, accent, ok, warning, danger };
+
+/// Pastille, contour, repère d'un ton (lit la palette à l'appel : accent dépend du thème)
+inline Color tone_color(Tone t) {
+    switch (t) {
+    case Tone::accent:
+        return accent;
+    case Tone::ok:
+        return ok;
+    case Tone::warning:
+        return warning;
+    case Tone::danger:
+        return danger;
+    default:
+        return text_muted;
+    }
+}
+
+/// Un texte de ce ton
+inline Color tone_text(Tone t) {
+    switch (t) {
+    case Tone::accent:
+        return accent;
+    case Tone::ok:
+        return ok;
+    case Tone::warning:
+        return warning;
+    case Tone::danger:
+        return text_danger;
+    default:
+        return text;
+    }
+}
+
+/// Fond d'un bandeau de ce ton
+inline Color tone_fill(Tone t) {
+    switch (t) {
+    case Tone::accent:
+        return choice;
+    case Tone::ok:
+        return ok_fill;
+    case Tone::warning:
+        return warning_fill;
+    case Tone::danger:
+        return danger_fill;
+    default:
+        return secondary;
+    }
+}
+
+// Espacements (px)
+inline constexpr int16_t gap = 8; ///< entre deux corps voisins
+inline constexpr int16_t gap_s = 4; ///< rangée serrée, note au-dessus du pied
+inline constexpr int16_t pad = 12; ///< intérieur d'une carte, d'un panneau, d'une ligne
+inline constexpr int16_t pad_s = 8; ///< intérieur d'un bouton, d'une puce, d'une tuile
+inline constexpr int16_t pad_l = 16; ///< intérieur d'une feuille
+inline constexpr uint8_t line_w = 1; ///< trait, contour neutre
+inline constexpr uint8_t border_w = 2; ///< contour de sélection, d'attention, de danger
+inline constexpr int16_t gap_chrome = 6; ///< entre les éléments de l'en-tête (seul emploi)
+
+// Hauteurs des corps (px). Les conteneurs (panneau, puits, carte de valeur) n'en ont pas : la disposition la donne
+inline constexpr int16_t h_chrome = 26; ///< retour, températures, pastille, bandeau d'état
+inline constexpr int16_t h_chip = 24; ///< puce : tuile de l'assistant, pas de déplacement, ligne du PA
+inline constexpr int16_t h_button_s = 34; ///< bouton d'une rangée serrée, bascule
+inline constexpr int16_t h_button = 40; ///< LE bouton : pied de page, feuille, question
+inline constexpr int16_t h_button_l = 48; ///< action principale isolée
+inline constexpr int16_t h_row = 40; ///< pas d'une ligne de liste, trait compris
+inline constexpr int16_t h_row_max = 60;
+inline constexpr int16_t h_tile = 48; ///< tuile d'icône à 2 lignes
+inline constexpr int16_t h_tile_l = 56; ///< carte de bobine de l'accueil, « MMU > »
+inline constexpr int16_t h_key = 52; ///< touche carrée (croix de déplacement, « − » et « + »)
+inline constexpr int16_t h_bar = 6; ///< barre d'avancement
+inline constexpr int16_t h_track = 12; ///< piste de la frise d'impression
+inline constexpr int16_t icon = 16;
+inline constexpr int16_t icon_tile = 24; ///< tuile d'icône (liste, tuile, raccourci)
+inline constexpr int16_t dot = 8; ///< pastille d'état
+inline constexpr int16_t toggle_w = 36, toggle_h = 18; ///< interrupteur
+inline constexpr int16_t marker_w = 44, marker_h = 3; ///< repère de l'onglet actif
+
+// Diamètres des bobines dessinées
+inline constexpr uint8_t spool_xs = 12, spool_s = 16, spool_m = 24, spool_l = 32, spool_xl = 40, spool_xxl = 64, spool_hero = 104;
+
+/// Rayon d'un corps, choisi par le composant lui-même : un écran ne passe jamais un rayon
+constexpr uint8_t radius_for(int h) {
+    return h >= h_button ? radius : radius_small;
+}
+
+/// Pastille, bandeau d'état, barre, curseur de défilement, disque : moitié de la hauteur
+constexpr uint8_t pill(int h) {
+    return uint8_t(h / 2);
+}
+
+/// Les quatre rôles de lettres. Notre énumération, pas celle de Prusa (`Font`), qui change selon l'imprimante compilée
+/// (les tests se compilent comme une MINI). Les polices de chaque rôle : ui::font() (canvas_od3d.hpp)
+enum class FontRole : uint8_t { body, title, value, hero };
+inline constexpr FontRole font_body = FontRole::body; ///< normale 9 × 16 : libellés, valeurs de ligne, boutons, notes
+inline constexpr FontRole font_title = FontRole::title; ///< gras 11 × 19 : titres de page, de carte, de section
+inline constexpr FontRole font_value = FontRole::value; ///< gras 13 × 22 : valeur clé d'une carte de valeur
+inline constexpr FontRole font_hero = FontRole::hero; ///< 30 × 53, chiffres seuls : pourcentage, éditeur de valeur
+
+/// Largeur d'un caractère (vérifiée contre les polices du firmware dans canvas_fw_od3d.cpp)
+constexpr uint8_t char_w(FontRole role) {
+    constexpr uint8_t w[] = { 9, 11, 13, 30 };
+    return w[uint8_t(role)];
+}
+
+/// Hauteur d'une ligne
+constexpr uint8_t line_h(FontRole role) {
+    constexpr uint8_t h[] = { 16, 19, 22, 53 };
+    return h[uint8_t(role)];
+}
+
+/// Tout corps d'un écran est dans la page : y 46 à 271, x 8 à 471 (sous l'en-tête, au-dessus des onglets)
+inline constexpr Rect16 page = Rect16::fromLTRB(margin, top, screen_w - margin, content.Bottom() - ring);
+static_assert(inside(content, with_ring(page)), "l'anneau du focus d'un corps de la page reste dans le contenu");
+static_assert(page == Rect16(8, 46, 464, 226));
+static_assert(h_chrome + 2 * ring <= 31, "un élément de l'en-tête et son anneau tiennent dans l'en-tête");
+
 inline constexpr size_t max_gap_rects = 40;
 
 /// Appelle fill(morceau) pour chaque partie d'area qu'aucun des rects ne couvre : bandes horizontales coupées aux bords

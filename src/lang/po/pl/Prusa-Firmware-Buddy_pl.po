@@ -14588,3 +14588,50 @@ msgstr "Nieznany plik pisaka."
 #: src/marlin_stubs/M2020_od3d.cpp
 msgid "The drawing goes off the sheet."
 msgstr "Rysunek wychodzi poza kartkę."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip goes down into the pocket."
+msgstr ""
+"Ustawienie automatyczne.\n"
+"Końcówka zjeżdża do kieszeni."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip touches the disc, about one minute.\n"
+"A felt tip may mark it: that is normal."
+msgstr ""
+"Ustawienie automatyczne.\n"
+"Końcówka dotyka krążka, około minuty.\n"
+"Flamaster może go zaznaczyć: to normalne."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The sensor does not feel the pen.\n"
+"Setting by hand."
+msgstr ""
+"Czujnik nie czuje pisaka.\n"
+"Ustawienie ręczne."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting to be redone."
+msgstr "Ustaw ponownie."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "By hand"
+msgstr "Ręcznie"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: sensor"
+msgstr "Ust.: czujnik"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: by hand"
+msgstr "Ust.: ręcznie"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Force: %d g"
+msgstr "Siła: %d g"

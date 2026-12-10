@@ -14472,3 +14472,50 @@ msgstr "Soubor nerozpoznán."
 #: src/marlin_stubs/M2020_od3d.cpp
 msgid "The drawing goes off the sheet."
 msgstr "Kresba přesahuje papír."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip goes down into the pocket."
+msgstr ""
+"Automatické nastavení.\n"
+"Hrot sjede do kapsy."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip touches the disc, about one minute.\n"
+"A felt tip may mark it: that is normal."
+msgstr ""
+"Automatické nastavení.\n"
+"Hrot ťuká na kotouč, asi minutu.\n"
+"Fix ho může označit: to je normální."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The sensor does not feel the pen.\n"
+"Setting by hand."
+msgstr ""
+"Čidlo pero necítí.\n"
+"Nastavení ručně."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting to be redone."
+msgstr "Nastavení znovu."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "By hand"
+msgstr "Ručně"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: sensor"
+msgstr "Nast.: čidlo"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: by hand"
+msgstr "Nast.: ručně"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Force: %d g"
+msgstr "Síla: %d g"

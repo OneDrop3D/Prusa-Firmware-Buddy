@@ -14813,3 +14813,50 @@ msgstr "Stiftdatei unbekannt."
 #: src/marlin_stubs/M2020_od3d.cpp
 msgid "The drawing goes off the sheet."
 msgstr "Zeichnung ragt über das Blatt."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip goes down into the pocket."
+msgstr ""
+"Automatisch.\n"
+"Die Spitze fährt in die Tasche."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip touches the disc, about one minute.\n"
+"A felt tip may mark it: that is normal."
+msgstr ""
+"Automatisch.\n"
+"Die Spitze tastet die Scheibe ab, etwa eine Minute.\n"
+"Ein Filzstift kann sie markieren: normal."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The sensor does not feel the pen.\n"
+"Setting by hand."
+msgstr ""
+"Der Sensor spürt den Stift nicht.\n"
+"Von Hand einstellen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting to be redone."
+msgstr "Erneut einstellen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "By hand"
+msgstr "Von Hand"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: sensor"
+msgstr "Einst.: Sensor"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: by hand"
+msgstr "Einst.: von Hand"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Force: %d g"
+msgstr "Kraft: %d g"

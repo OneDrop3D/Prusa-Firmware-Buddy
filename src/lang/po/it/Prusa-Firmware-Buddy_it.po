@@ -14723,3 +14723,50 @@ msgstr "File penna non valido."
 #: src/marlin_stubs/M2020_od3d.cpp
 msgid "The drawing goes off the sheet."
 msgstr "Il disegno esce dal foglio."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip goes down into the pocket."
+msgstr ""
+"Regolazione automatica.\n"
+"La punta scende nella tasca."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip touches the disc, about one minute.\n"
+"A felt tip may mark it: that is normal."
+msgstr ""
+"Regolazione automatica.\n"
+"La punta tocca il disco, circa un minuto.\n"
+"Un pennarello può segnarlo: è normale."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The sensor does not feel the pen.\n"
+"Setting by hand."
+msgstr ""
+"Il sensore non sente la penna.\n"
+"Regolazione a mano."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting to be redone."
+msgstr "Regolazione da rifare."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "By hand"
+msgstr "A mano"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: sensor"
+msgstr "Regol.: sensore"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: by hand"
+msgstr "Regol.: a mano"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Force: %d g"
+msgstr "Forza: %d g"

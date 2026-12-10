@@ -2,6 +2,8 @@
 #include "screen_stylo_od3d.hpp"
 
 #include <common/marlin_vars.hpp>
+#include <feature/od3d/store_od3d.hpp>
+#include <feature/od3d/stylo_math_od3d.hpp>
 #include <algorithm>
 #include <gui.hpp>
 #include <i18n.h>
@@ -21,6 +23,9 @@ namespace {
     constexpr Rect16 touche(int colonne, int ligne) {
         return Rect16(int16_t(8 + 68 * colonne), int16_t(ligne == 0 ? 136 : 182), 60, 36);
     }
+    constexpr Rect16 calage_body { 8, 136, 196, 36 }; ///< E6, à la place de la croix
+    constexpr Rect16 seuil_rect { 76, 182, 128, 36 };
+    constexpr Rect16 force_rect { 348, 182, 128, 36 };
     constexpr Rect16 arret_body { 8, 228, 140, 44 };
     constexpr Rect16 second_body { 164, 228, 148, 44 };
     constexpr Rect16 principal_body { 328, 228, 144, 44 };
@@ -28,6 +33,8 @@ namespace {
     static_assert(style::with_ring(touche(0, 0)).Bottom() < style::with_ring(touche(0, 1)).Top());
     static_assert(style::with_ring(touche(0, 1)).Bottom() < style::with_ring(arret_body).Top());
     static_assert(style::inside(style::content, style::with_ring(principal_body)) && style::inside(style::content, style::with_ring(touche(6, 0))));
+    static_assert(style::with_ring(touche(0, 1)).Right() < seuil_rect.Left() && seuil_rect.Right() < style::with_ring(touche(3, 1)).Left());
+    static_assert(style::with_ring(touche(4, 1)).Right() < force_rect.Left() && force_rect.Right() < style::screen_w);
 
     enum Tag : uint8_t {
         tag_principal,
@@ -40,6 +47,9 @@ namespace {
         tag_z_moins,
         tag_z_plus,
         tag_pas,
+        tag_calage,
+        tag_seuil_moins,
+        tag_seuil_plus,
     };
 
     constexpr int16_t pas_centiemes[] = { 500, 100, 10 };
@@ -62,6 +72,8 @@ namespace {
         bool pas_xy = false;
         bool pas_z = false;
         bool arret = true;
+        bool force = false; ///< force sur la pointe (calages)
+        bool reglages = false; ///< mode de calage et seuil (E6)
     };
 
     Contenu contenu(const stylo::Vue &v) {
@@ -83,14 +95,14 @@ namespace {
             if (v.blanc) {
                 return { texte, N_("Continue") }; // essai à blanc : rien à monter
             }
-            return { texte, N_("Pen in place"), N_("Test without pen") };
+            return { texte, N_("Pen in place"), N_("Test without pen"), false, false, true, false, true };
         }
         case Etape::calage_xy:
-            return { N_("Bring the tip to the centre of the disc."), N_("Confirm"), nullptr, true, true };
+            return { N_("Bring the tip to the centre of the disc."), N_("Confirm"), nullptr, true, true, true, true };
         case Etape::garder_xy:
             return { N_("Keep the X/Y setting?\nYes if the pen is the same model."), N_("Keep"), N_("Redo") };
         case Etape::calage_z:
-            return { N_("Lower the tip to the plate.\nStop as soon as it touches."), N_("It touches"), nullptr, false, true };
+            return { N_("Lower the tip to the plate.\nStop as soon as it touches."), N_("It touches"), nullptr, false, true, true, true };
         case Etape::retirer_n:
             return { N_("Remove pen %d.\nPut its cap back on."), N_("Done") };
         case Etape::fin:
@@ -109,6 +121,14 @@ namespace {
             return { N_("The pen sticks out %d mm. This drawing needs %d. Pull the pen out."), N_("Ok") };
         case Etape::refus_long:
             return { N_("The pen sticks out too far. Push it back up."), N_("Ok") };
+        case Etape::auto_z:
+            return { N_("Automatic setting.\nThe tip goes down into the pocket."), nullptr, N_("By hand"), false, false, true, true };
+        case Etape::auto_xy:
+            return { N_("Automatic setting.\nThe tip touches the disc, about one minute.\nA felt tip may mark it: that is normal."), nullptr, N_("By hand"), false, false, true, true };
+        case Etape::refus_capteur:
+            return { N_("The sensor does not feel the pen.\nSetting by hand."), N_("Ok") };
+        case Etape::refus_refaire:
+            return { N_("Setting to be redone."), N_("Ok") };
         }
         return { "", nullptr };
     }
@@ -135,16 +155,48 @@ ScreenStylo::ScreenStylo()
     , z_plus(this, touche(4, 0), tag_z_plus, Button::Look::secondary, string_view_utf8::MakeCPUFLASH("Z+"), nullptr, style::screen)
     , z_moins(this, touche(4, 1), tag_z_moins, Button::Look::secondary, string_view_utf8::MakeCPUFLASH("Z-"), nullptr, style::screen)
     , pas(this, touche(6, 0), tag_pas, Button::Look::outline, string_view_utf8::MakeCPUFLASH(pas_textes[pas_index]), nullptr, style::screen)
+    , calage(this, calage_body, tag_calage, Button::Look::secondary, string_view_utf8::MakeNULLSTR(), nullptr, style::screen)
+    , seuil_moins(this, touche(0, 1), tag_seuil_moins, Button::Look::secondary, string_view_utf8::MakeCPUFLASH("-"), nullptr, style::screen)
+    , seuil_plus(this, touche(3, 1), tag_seuil_plus, Button::Look::secondary, string_view_utf8::MakeCPUFLASH("+"), nullptr, style::screen)
+    , seuil(this, seuil_rect, is_multiline::no)
+    , force(this, force_rect, is_multiline::no)
     , arret(this, arret_body, tag_arret, Button::Look::outline, _("Stop print"), nullptr, style::screen)
     , second(this, second_body, tag_second, Button::Look::secondary, string_view_utf8::MakeNULLSTR(), nullptr, style::screen)
     , principal(this, principal_body, tag_principal, Button::Look::primary, string_view_utf8::MakeNULLSTR(), nullptr, style::screen) {
     ClrMenuTimeoutClose(); // l'écran attend l'utilisateur aussi longtemps qu'il faut
     setup_text(info);
+    for (window_text_t *t : { &seuil, &force }) {
+        setup_text(*t);
+        t->SetAlignment(Align_t::Center());
+    }
+    update_reglages();
     update();
+}
+
+void ScreenStylo::update_reglages() {
+    const bool capteur = od3d_store().od3d_stylo_calage.get() == 0;
+    calage.set(Button::Look::secondary, capteur ? _("Setting: sensor") : _("Setting: by hand"));
+    StringViewUtf8Parameters<8> params;
+    _("Threshold %d g").formatted(params, int(od3d_store().od3d_stylo_seuil_g.get())).copyToRAM(texte_seuil.data(), texte_seuil.size());
+    seuil.SetText(string_view_utf8::MakeRAM(texte_seuil.data()));
+    const bool montre = montree.etape == Etape::monter && !montree.blanc && capteur;
+    montrer(seuil_moins, montre);
+    montrer(seuil_plus, montre);
+    if (montre) {
+        seuil.Show();
+    } else {
+        seuil.Hide();
+    }
 }
 
 void ScreenStylo::update() {
     const stylo::Vue v = stylo::vue();
+    if (const bool vue = contenu(v).force; vue && v.force != force_montree) {
+        force_montree = v.force;
+        StringViewUtf8Parameters<8> params;
+        _("Force: %d g").formatted(params, int(v.force)).copyToRAM(texte_force.data(), texte_force.size());
+        force.SetText(string_view_utf8::MakeRAM(texte_force.data()));
+    }
     if (!premiere && meme(v, montree)) {
         return;
     }
@@ -187,6 +239,14 @@ void ScreenStylo::update() {
     for (Button *b : { &z_moins, &z_plus, &pas }) {
         montrer(*b, c.pas_xy || c.pas_z);
     }
+    if (c.force) {
+        force.Show();
+    } else {
+        force.Hide();
+    }
+    force_montree = INT16_MIN; // réécrite au prochain tour
+    montrer(calage, c.reglages);
+    update_reglages();
     montrer(arret, c.arret);
     montrer(second, c.second);
     if (c.second) {
@@ -239,6 +299,18 @@ void ScreenStylo::windowEvent(window_t *sender, GUI_event_t event, void *param) 
             pas_index = (pas_index + 1) % std::size(pas_centiemes);
             pas.set(Button::Look::outline, string_view_utf8::MakeCPUFLASH(pas_textes[pas_index]));
             break;
+        case tag_calage:
+            od3d_store().od3d_stylo_calage.set(od3d_store().od3d_stylo_calage.get() == 0 ? 1 : 0);
+            update_reglages();
+            break;
+        case tag_seuil_moins:
+        case tag_seuil_plus: {
+            using namespace stylo_math;
+            const int pas_g = tag == tag_seuil_plus ? seuil_pas_g : -seuil_pas_g;
+            od3d_store().od3d_stylo_seuil_g.set(uint8_t(std::clamp<int>(od3d_store().od3d_stylo_seuil_g.get() + pas_g, seuil_min_g, seuil_max_g)));
+            update_reglages();
+            break;
+        }
         }
         return;
     }

@@ -139,3 +139,23 @@ Sûreté (crochets dans le code de Prusa, une ligne chacun) :
   l'écran « Un stylo est peut-être encore monté » bloque dès que le tracé n'est plus en cours ;
 - reprise après pause : 14 mm au-dessus du point (5 chez Prusa) ; parcage : pointe remontée à 14 mm au moins ;
 - sécurité collision (F38) coupée pour un fichier stylo : la pointe appuie sur la feuille.
+
+## 3. Calage par le capteur de force (F1b)
+
+Réglage « Calage : capteur / à la main » et seuil (5 à 150 g, 30 g par défaut) sur l'écran « Stylo i sur n »
+(`OD3D Stylo Calage`, `OD3D Stylo Seuil`). Par le capteur :
+- **Z** : pointe au-dessus de la poche (calage X/Y mémorisé ou nominal : la poche est large), descente par pas de
+  0,1 mm à 2 mm/s jusqu'au contact, remontée de 1 mm, puis pas de 0,02 mm à 0,3 mm/s. La buse ne descend jamais sous
+  Z 7 (murs de la poche) ; pas de contact : « Le capteur ne sent pas le stylo », calage à la main ;
+- **X/Y** : toucher du dessus du rond (attendu à 11 mm ± 1,5), recherche en spirale (3 × 3 points à ± 4 mm) si le
+  premier toucher le manque, puis les bords : cordes en X, en Y par le milieu trouvé, de nouveau en X par le centre
+  (pas de 1 mm, puis 0,25 mm entre le dernier contact et le premier vide). Diamètre attendu 10 ± 1,5 mm dans les deux
+  axes, sinon « Calage à refaire » une fois, puis à la main. Environ 45 touchers. Autour du rond, la pointe ne descend
+  jamais sous « dessus − 1,5 mm ».
+
+Le palpage n'utilise pas les butées de la cellule de Prusa : leurs seuils sont des constantes (`Loadcell::thresholdStatic`
+-125 g, `thresholdContinuous` -40 à -50 g, hystérésis 80 g) qu'on ne peut pas baisser pour un seul palpage sans changer
+leur code. Ici : une tare à nous (16 échantillons bruts, pointe en l'air, avant chaque passe et chaque toucher), puis un
+court déplacement, deux échantillons frais (`Loadcell::WaitBarrier`, `get_raw_value`, `GetScale`), et ainsi de suite.
+La tare et les seuils de Prusa ne sont pas touchés. La force est montrée en direct pendant les calages ; « À la main »
+interrompt le calage automatique à tout moment. Une pointe feutre peut marquer le rond : c'est normal.

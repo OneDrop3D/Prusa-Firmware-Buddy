@@ -48,6 +48,10 @@ enum class Etape : uint8_t {
     refus_court, ///< R7, retour à E6
     refus_degagement, ///< R8, retour à E6
     refus_long, ///< R9, retour à E6
+    auto_z, ///< calage Z par le capteur de force, dans la poche (F1b)
+    auto_xy, ///< calage X/Y par le capteur, sur le rond
+    refus_capteur, ///< le capteur ne sent pas le stylo : calage à la main
+    refus_refaire, ///< rond mal mesuré : calage à refaire, une fois
 };
 
 /// Ce que l'écran montre (lu depuis l'interface)
@@ -57,6 +61,7 @@ struct Vue {
     uint8_t stylos;
     bool blanc; ///< essai à blanc
     int16_t valeurs[4]; ///< E2 : buse, seuil, plateau, seuil [°C] ; R5 : mm ; R8 : dépassement, requis [mm]
+    int16_t force; ///< sur la pointe [g], vers le haut positive, pendant les calages (tare : pointe en l'air)
 };
 
 /// Demande de l'écran

@@ -19,6 +19,7 @@
 #include <common/visit_all_struct_fields.hpp>
 #include <common/aggregate_arity.hpp>
 #include <option/has_od3d_stylo.h>
+#include <feature/od3d/stylo_math_od3d.hpp>
 
 namespace od3d::store {
 
@@ -158,6 +159,9 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     StoreItem<bool, false, ItemFlag::printer_state, names::stylo_monte> od3d_stylo_monte;
     StoreItem<std::array<int16_t, 2>, std::array<int16_t, 2> {}, ItemFlag::calibrations, names::stylo_xy> od3d_stylo_xy;
     StoreItem<uint16_t, 0, ItemFlag::calibrations, names::stylo_depassement> od3d_stylo_depassement;
+    /// Calage (F1b) : 0 par le capteur de force (défaut), 1 à la main ; force qui compte comme un contact [g]
+    StoreItem<uint8_t, 0, ItemFlag::features, names::stylo_calage> od3d_stylo_calage;
+    StoreItem<uint8_t, od3d::stylo_math::seuil_defaut_g, ItemFlag::features, names::stylo_seuil> od3d_stylo_seuil_g;
 #endif
 };
 

@@ -18,6 +18,7 @@
 #include <feature/prusa/crash_recovery.hpp>
 #include <gcode/gcode.h>
 #include <gcode/inject_queue_actions.hpp>
+#include <loadcell.hpp>
 #include <Marlin.h>
 #include <module/motion.h>
 #include <module/planner.h>
@@ -42,6 +43,7 @@ namespace {
     std::atomic<uint32_t> st_demande = 0; ///< Demande << 16 | centièmes
     char st_nom[24] = ""; ///< écrit avant st_etape, qui le publie
     std::atomic<bool> monte_ = false; ///< copie de od3d_stylo_monte, lue sans verrou (origine refusée)
+    std::atomic<int16_t> st_force = 0; ///< [g], pendant les calages
 
     // ---- Séance (fil de Marlin) ----
 
@@ -126,6 +128,34 @@ namespace {
     }
 
     /// Montre l'étape e et attend un bouton de l'écran ; les pas demandés sont faits ici, dans les bornes b
+    // ---- Capteur de force (F1b) : notre tare et notre seuil, la cellule de Prusa n'est que lue ----
+
+    int32_t force_zero = 0; ///< brut de la cellule, pointe en l'air
+
+    /// Moyenne de n échantillons frais de la cellule (bruts)
+    int32_t brut(uint8_t n) {
+        int64_t somme = 0;
+        for (uint8_t i = 0; i < n; ++i) {
+            loadcell.WaitBarrier();
+            somme += loadcell.get_raw_value();
+        }
+        return int32_t(somme / n);
+    }
+
+    void tarer() {
+        force_zero = brut(16);
+        st_force = 0;
+    }
+
+    /// Force sur la pointe [g], vers le haut positive (la cellule donne une charge négative quand la buse appuie)
+    float force(int32_t b) {
+        const float f = -Loadcell::get_tared_z_load(b, loadcell.GetScale(), float(force_zero));
+        st_force = int16_t(std::clamp(f, -9999.f, 9999.f));
+        return f;
+    }
+
+    /// Montre l'étape e et attend un bouton de l'écran ; les pas demandés sont faits ici, dans les bornes b (et la force
+    /// sur la pointe est montrée)
     Reponse attendre(Etape e, const Bornes *b = nullptr) {
         st_demande = 0;
         st_etape = e;
@@ -133,6 +163,9 @@ namespace {
             idle(true);
             if (arret()) {
                 return Reponse::arret;
+            }
+            if (b) {
+                force(loadcell.get_raw_value());
             }
             const uint32_t d = st_demande.exchange(0);
             const Demande k = Demande(d >> 16);
@@ -232,13 +265,161 @@ namespace {
         return false;
     }
 
+    enum class Sonde : uint8_t {
+        contact,
+        vide, ///< z_bas atteint sans contact
+        main, ///< « À la main » demandé
+        arret,
+    };
+
+    /// Descend la buse jusqu'à z_bas (natif) par pas de pas mm à v mm/s ; s'arrête dès que la force dépasse le seuil (ou
+    /// 300 g). Pas d'endstop : un déplacement court, puis la force lue, à chaque pas
+    Sonde sonder(float z_bas, float pas, float v) {
+        const float seuil = std::clamp<uint8_t>(od3d_store().od3d_stylo_seuil_g.get(), seuil_min_g, seuil_max_g);
+        for (;;) {
+            if (arret()) {
+                return Sonde::arret;
+            }
+            if (Demande(st_demande.load() >> 16) == Demande::second) {
+                st_demande = 0;
+                return Sonde::main;
+            }
+            const float f = force(brut(2));
+            if (f >= seuil || f >= force_max_g) {
+                return Sonde::contact;
+            }
+            if (current_position.z <= z_bas + 0.001f) {
+                return Sonde::vide;
+            }
+            do_blocking_move_to_z(std::max(z_bas, current_position.z - pas), v);
+        }
+    }
+
+    /// Contact sous la pointe en deux passes : rapide, remontée de 1 mm, lente ; z : Z natif de la buse au contact, puis la
+    /// pointe est relevée de 1 mm
+    Sonde palper(float z_bas, float &z) {
+        tarer();
+        Sonde s = sonder(z_bas, approche_pas, approche_vitesse);
+        if (s != Sonde::contact) {
+            return s;
+        }
+        const float z1 = current_position.z;
+        do_blocking_move_to_z(z1 + remontee, vitesse_z);
+        tarer();
+        s = sonder(std::max(z_bas, z1 - remontee / 2), fine_pas, fine_vitesse);
+        z = current_position.z;
+        do_blocking_move_to_z(z + remontee, vitesse_z);
+        return s;
+    }
+
+    enum class Auto : uint8_t {
+        ok,
+        main, ///< calage à la main (demandé, ou le capteur ne sent pas le stylo)
+        arret,
+    };
+
+    /// Le capteur ne sent pas le stylo : le dire, puis calage à la main
+    Auto vers_la_main() {
+        return attendre(Etape::refus_capteur) == Reponse::valider ? Auto::main : Auto::arret;
+    }
+
+    /// §9.3 : dépassement par le capteur, pointe au-dessus de la poche (calage X/Y approché : la poche est large)
+    Auto z_auto(Point rond, float z0, float &d) {
+        const Point q { rond.x + point_calage_z.x, rond.y + point_calage_z.y };
+        aller(q.x, q.y, z0);
+        st_demande = 0;
+        st_etape = Etape::auto_z;
+        switch (palper(e8_buse_z_min, d)) {
+        case Sonde::contact:
+            return Auto::ok;
+        case Sonde::vide:
+            return vers_la_main();
+        case Sonde::main:
+            return Auto::main;
+        case Sonde::arret:
+            break;
+        }
+        return Auto::arret;
+    }
+
+    /// §9.4 : centre du rond par ses bords (stylo_math::chercher_rond), dépassement d connu. La pointe ne descend jamais
+    /// sous « dessus − 1,5 mm » : ni le cadre ni la poche ne sont à sa portée
+    Auto xy_auto(Point depart, float d) {
+        st_demande = 0;
+        st_etape = Etape::auto_xy;
+        float haut = d + rond_haut + rond_haut_tolerance + au_dessus_du_rond; // pointe au-dessus du rond, entre deux touchers
+        float bas = d + rond_haut - rond_haut_tolerance;
+        bool dessus = false, main = false;
+        const auto touche = [&](Point p) {
+            aller(p.x, p.y, haut);
+            tarer();
+            const Sonde s = sonder(bas, approche_pas, approche_vitesse);
+            if (s == Sonde::main || s == Sonde::arret) {
+                main = s == Sonde::main;
+                return Toucher::erreur;
+            }
+            if (s == Sonde::vide) {
+                return Toucher::vide;
+            }
+            const float z = current_position.z;
+            if (!dessus) { // premier contact : le dessus du rond fixe la suite
+                dessus = true;
+                haut = z + au_dessus_du_rond;
+                bas = z - sous_le_dessus;
+            }
+            do_blocking_move_to_z(haut, vitesse_z);
+            return Toucher::contact;
+        };
+        for (uint8_t essai = 0; essai < 2; ++essai) {
+            Rond r {};
+            const Recherche res = chercher_rond(depart, touche, r);
+            if (res == Recherche::erreur) {
+                return main ? Auto::main : Auto::arret;
+            }
+            aller(current_position.x, current_position.y, haut);
+            if (res == Recherche::ok && plausible(r.centre)) {
+                buse_rond = r.centre;
+                xy_cale = true;
+                od3d_store().od3d_stylo_xy.set(std::array<int16_t, 2> { int16_t(std::lround(r.centre.x * 100)), int16_t(std::lround(r.centre.y * 100)) });
+                return Auto::ok;
+            }
+            if (res != Recherche::diametre || essai > 0) {
+                break;
+            }
+            if (attendre(Etape::refus_refaire) != Reponse::valider) { // « Calage à refaire », une fois
+                return Auto::arret;
+            }
+            st_etape = Etape::auto_xy;
+        }
+        return vers_la_main();
+    }
+
     enum class Calage : uint8_t {
         arret,
         ok,
         e6, ///< refus : retour à « Stylo i sur n »
     };
 
-    /// E7b ou E7 (calage X/Y), R5, puis E8 (calage Z)
+    /// R7, R9, R8 pour un dépassement d mesuré (à la main ou par le capteur)
+    Calage controler(float d, Reponse r = Reponse::valider) {
+        const float requis = degagement_requis(entree.boite);
+        Etape refus = Etape::aucune;
+        if (r == Reponse::trop_bas || d < depassement_min) {
+            refus = Etape::refus_court; // R7
+        } else if (d > depassement_max) {
+            refus = Etape::refus_long; // R9
+        } else if (d < requis) {
+            st_valeurs[0] = int16_t(d);
+            st_valeurs[1] = int16_t(std::ceil(requis));
+            refus = Etape::refus_degagement; // R8
+        }
+        if (refus == Etape::aucune) {
+            return Calage::ok;
+        }
+        return attendre(refus) == Reponse::valider ? Calage::e6 : Calage::arret;
+    }
+
+    /// E7b ; par le capteur (F1b) : Z dans la poche puis X/Y sur le rond ; à la main ce qui reste : E7 (X/Y), R5, E8 (Z)
     Calage caler() {
         bool refaire = !xy_cale;
         if (xy_cale) {
@@ -249,9 +430,33 @@ namespace {
             refaire = r == Reponse::second;
         }
         const float z0 = z_depart_e7(od3d_store().od3d_stylo_depassement.get() / 100.f);
+        float d = NAN; // dépassement, NaN : à caler à la main
+        if (od3d_store().od3d_stylo_calage.get() == 0) {
+            const Point approche = refaire ? memorise_xy() : buse_rond;
+            float z = 0;
+            const Auto a = z_auto(approche, z0, z);
+            if (a == Auto::arret) {
+                return Calage::arret;
+            }
+            if (a == Auto::ok) {
+                if (const Calage c = controler(z); c != Calage::ok) {
+                    return c;
+                }
+                d = z;
+                if (refaire) {
+                    const Auto b = xy_auto(approche, d);
+                    if (b == Auto::arret) {
+                        return Calage::arret;
+                    }
+                    refaire = b != Auto::ok;
+                }
+            }
+            aller(current_position.x, current_position.y, z0); // la pointe quitte la poche ou le rond
+        }
         if (refaire) {
             const Point p = memorise_xy();
             aller(p.x, p.y, z0);
+            tarer();
             const Point n = buse_au_rond_nominale;
             const Bornes b = bornes({ n.x - jeu_xy, n.y - jeu_xy }, { n.x + jeu_xy, n.y + jeu_xy }, e7_buse_z_min, false);
             for (;;) {
@@ -274,28 +479,20 @@ namespace {
             return Calage::arret;
         }
 
-        // E8 : buse revenue à la hauteur de départ, puis pointe au-dessus de la poche
-        const Point q { buse_rond.x + point_calage_z.x, buse_rond.y + point_calage_z.y };
-        aller(q.x, q.y, z0);
-        const Bornes b = bornes(q, q, e8_buse_z_min, true);
-        const Reponse r = attendre(Etape::calage_z, &b);
-        if (r == Reponse::arret) {
-            return Calage::arret;
-        }
-        const float d = current_position.z;
-        const float requis = degagement_requis(entree.boite);
-        Etape refus = Etape::aucune;
-        if (r == Reponse::trop_bas || d < depassement_min) {
-            refus = Etape::refus_court; // R7
-        } else if (d > depassement_max) {
-            refus = Etape::refus_long; // R9
-        } else if (d < requis) {
-            st_valeurs[0] = int16_t(d);
-            st_valeurs[1] = int16_t(std::ceil(requis));
-            refus = Etape::refus_degagement; // R8
-        }
-        if (refus != Etape::aucune) {
-            return attendre(refus) == Reponse::valider ? Calage::e6 : Calage::arret;
+        if (std::isnan(d)) {
+            // E8 : buse revenue à la hauteur de départ, puis pointe au-dessus de la poche
+            const Point q { buse_rond.x + point_calage_z.x, buse_rond.y + point_calage_z.y };
+            aller(q.x, q.y, z0);
+            tarer();
+            const Bornes b = bornes(q, q, e8_buse_z_min, true);
+            const Reponse r = attendre(Etape::calage_z, &b);
+            if (r == Reponse::arret) {
+                return Calage::arret;
+            }
+            d = current_position.z;
+            if (const Calage c = controler(d, r); c != Calage::ok) {
+                return c;
+            }
         }
         depassement = d;
         od3d_store().od3d_stylo_depassement.set(uint16_t(std::lround(d * 100)));
@@ -364,7 +561,7 @@ namespace {
 // ---- Interface ----
 
 Vue vue() {
-    return { st_etape, st_stylo, st_stylos, st_blanc, { st_valeurs[0], st_valeurs[1], st_valeurs[2], st_valeurs[3] } };
+    return { st_etape, st_stylo, st_stylos, st_blanc, { st_valeurs[0], st_valeurs[1], st_valeurs[2], st_valeurs[3] }, st_force };
 }
 
 const char *nom() {

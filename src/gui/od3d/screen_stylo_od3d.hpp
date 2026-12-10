@@ -14,6 +14,7 @@
     #include <feature/od3d/stylo_od3d.hpp>
 
     #include <array>
+    #include <climits>
 
 namespace od3d {
 
@@ -26,13 +27,19 @@ protected:
 
 private:
     void update();
+    void update_reglages(); ///< libellés du mode de calage et du seuil (F1b)
 
     Header header;
     window_text_t info;
     Button x_moins, y_plus, y_moins, x_plus, z_plus, z_moins, pas;
+    Button calage, seuil_moins, seuil_plus; ///< E6 : mode de calage, seuil du capteur
+    window_text_t seuil, force; ///< seuil (E6), force sur la pointe (calages)
     Button arret, second, principal;
     std::array<char, 256> texte {};
+    std::array<char, 24> texte_seuil {};
+    std::array<char, 24> texte_force {};
     stylo::Vue montree {};
+    int16_t force_montree = INT16_MIN;
     bool premiere = true;
 };
 

@@ -295,7 +295,7 @@ void PrintThumb::unconditionalDraw() {
 
 void PrintThumb::load_step() {
     if (loading) {
-        // Gardée sans être dessinée (le gris n'est pas gardé), puis dessinée d'une passe depuis la mémoire
+        // Enregistrée sans être dessinée (le gris n'est pas gardé), puis dessinée d'une passe depuis la flash externe
         loading = big_thumb::step(screen.scaler, {}, false);
         if (loading) {
             gui_reset_loop_timer();
@@ -316,9 +316,10 @@ void PrintThumb::load_step() {
         store_wait_ms = 0;
         return;
     }
-    // Pas encore en flash externe : une lecture, au tout début de l'impression seulement (rien d'imprimé, pendant la
-    // chauffe), s'il y a la place de l'enregistrer ; sinon l'icône reste
-    if (tried || drawn_rows != no_image || IsInvalid() || !path[0] || grey_rows != img_h || !big_thumb::can_record()) {
+    // Pas encore en flash externe : une lecture, au tout début de l'impression seulement (rien d'imprimé, dans les 10
+    // premières secondes : la chauffe du G-code de départ), s'il y a la place de l'enregistrer ; sinon l'icône reste.
+    // Plus tard, l'imprimante bouge et la clé est à elle
+    if (tried || drawn_rows != no_image || IsInvalid() || !path[0] || grey_rows != img_h || marlin_vars().print_duration.get() > 10000 || !big_thumb::can_record()) {
         return;
     }
     tried = true;

@@ -318,8 +318,8 @@ void PrintThumb::load_step() {
     }
     // Pas encore en flash externe : une lecture, au tout début de l'impression seulement (rien d'imprimé, dans les 10
     // premières secondes : la chauffe du G-code de départ), s'il y a la place de l'enregistrer ; sinon l'icône reste.
-    // Plus tard, l'imprimante bouge et la clé est à elle
-    if (tried || drawn_rows != no_image || IsInvalid() || !path[0] || grey_rows != img_h || marlin_vars().print_duration.get() > 10000 || !big_thumb::can_record()) {
+    // Plus tard, l'imprimante bouge et la clé est à elle (print_duration : en secondes, malgré son commentaire)
+    if (tried || drawn_rows != no_image || IsInvalid() || !path[0] || grey_rows != img_h || marlin_vars().print_duration.get() > 10 || !big_thumb::can_record()) {
         return;
     }
     tried = true;

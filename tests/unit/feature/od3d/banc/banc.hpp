@@ -1,0 +1,96 @@
+/// @file
+/// OneDrop3D : banc d'images du moteur par bandes (PLAN_2026-12-10_interface.md §5). Les vraies fonctions de dessin,
+/// rendues sur l'hôte dans 3 thèmes (Classique, Légende, Ferrari), en PPM dans le dossier OD3D_BANC_DIR
+/// (build/tests/banc-od3d) ; utils/od3d/banc_images.py en fait des PNG et un index.html.
+///
+/// Chaque image passe les vérifications du plan (§5.2), sans rien demander :
+/// 1. un redessin de 20 rectangles tirés au hasard (graine fixe) donne les points du dessin complet ;
+/// 2. des bandes de 1, 2 et 6 lignes donnent la même image ;
+/// 3. sans place au tas (Frame de taille 0) : la même image ;
+/// 4. (planches) une case ne peint pas hors de son rectangle agrandi de 2 px ;
+/// 5. contraste de chaque texte contre la moyenne des points dessous : 4,5:1 (3:1 en gras sur l'accent), listé dans
+///    <image>.contrastes.txt ; une page échoue pour un texte actif sous le seuil (une planche le liste seulement) ;
+/// 6. coût : points écrits par page et par bande, dans <image>.cout.txt.
+///
+/// Emploi :
+///   banc::Planche p("boutons");                       // une image par fond et par thème, rendue à la fin de la portée
+///   p.cell("primary, repos", w, h, [](ui::Canvas &c, Rect16 r) { ui::button(c, r, …); });
+///   banc::page("reglages", draw_settings, exemple_reglages()); // une vraie page, avec ses vérifications
+#pragma once
+
+#include <gui/od3d/canvas_od3d.hpp>
+#include <gui/od3d/theme_od3d.hpp>
+
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <string>
+#include <vector>
+
+namespace banc {
+
+using namespace od3d;
+
+/// Une image de l'écran : 3 octets par point (bleu, vert, rouge), comme les bandes
+struct Image {
+    int w = style::screen_w;
+    int h = style::screen_h;
+    std::vector<uint8_t> px = std::vector<uint8_t>(size_t(style::screen_w) * style::screen_h * 3);
+
+    Color at(int x, int y) const;
+    bool operator==(const Image &) const = default;
+};
+
+/// Les thèmes des images : Classique, Légende et une écurie
+inline constexpr std::array themes { theme::Id::classic, theme::Id::legend, theme::Id::ferrari };
+const char *theme_name(theme::Id id);
+/// Met le thème en place, avec les illustrations générées pour le banc
+void use_theme(theme::Id id);
+
+/// Réglages du rendu (vérifications)
+struct Options {
+    int rows = 0; ///< hauteur des bandes ; 0 : comme le pilote (ili9488_draw_bands)
+    bool heap_full = false; ///< Frame sans place au tas
+};
+
+/// Recompose rect de la page dans image, bande par bande, comme sur l'imprimante (puis theme::release())
+void render(Image &image, Rect16 rect, ui::Paint paint, const void *model, Options options = {});
+
+/// Une page entière : son dessin
+using Draw = std::function<void(ui::Canvas &)>;
+
+/// Une vraie page, dans les 3 thèmes, avec les vérifications 1, 2, 3, 5 et 6
+void page(const char *name, const Draw &draw);
+
+template <class Model>
+void page(const char *name, void (*draw)(ui::Canvas &, const Model &), const Model &model) {
+    page(name, Draw([&](ui::Canvas &c) { draw(c, model); }));
+}
+
+/// Une planche : des cases légendées, posées de gauche à droite sur l'écran (plusieurs images s'il le faut), sur les
+/// deux fonds et dans les 3 thèmes, rendues à la fin de sa portée avec les vérifications 1 à 4 et 6 (5 : listée)
+class Planche {
+public:
+    using Cell = std::function<void(ui::Canvas &, Rect16)>;
+
+    explicit Planche(std::string name);
+    ~Planche();
+    Planche(const Planche &) = delete;
+    Planche &operator=(const Planche &) = delete;
+
+    /// Une case de w × h, sous sa légende
+    void cell(std::string label, int w, int h, Cell draw);
+
+private:
+    struct Item {
+        std::string label;
+        Rect16 rect;
+        Cell draw;
+        int sheet;
+    };
+    std::string name;
+    std::vector<Item> items;
+    int x, y, row_h, sheet = 0;
+};
+
+} // namespace banc

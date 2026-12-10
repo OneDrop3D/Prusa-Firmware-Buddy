@@ -1,0 +1,202 @@
+/// @file
+/// OneDrop3D (refonte de l'interface, PLAN_2026-12-10_interface.md §3.1, §3.2) : le moteur par bandes.
+///
+/// Une page est une fonction pure `paint(Canvas &, const Modèle *)`. render() la rappelle pour chaque bande de quelques
+/// lignes : la bande est composée en mémoire du fond vers le dessus (fond du thème, cartes, coins, textes, icônes, tous
+/// mélangés aux vrais points déjà dans la bande), puis envoyée. Toute la page part dans une seule fenêtre de l'écran,
+/// d'un seul flux, au lieu de ~330 petites fenêtres.
+///
+/// Règles :
+/// - Tout se mélange à ce qui est déjà dans la bande : l'ordre des appels est l'ordre des couches.
+/// - Une fonction de page ne lit que son modèle, ne garde rien d'un appel au suivant, ne lit ni fichier ni réglage,
+///   n'appelle ni `_()` ni `snprintf` : elle est appelée jusqu'à 160 fois par page (une fois par bande).
+/// - Mêmes points quelle que soit la hauteur des bandes, qu'on dessine la page entière ou un rectangle, avec ou sans
+///   place au tas (le banc d'images, tests/unit/feature/od3d/banc, le vérifie pour chaque page).
+/// - Code pur : ni display.hpp, ni ili9488.hpp, ni Marlin, ni window.hpp. Compilé et testé sur l'hôte.
+///
+/// Une fonction de page commence par `c.background(…)` : la bande arrive avec les restes de la précédente.
+/// Un composant (ui_od3d.hpp) commence par `if (!c.touches(r)) return;` : écarté, il ne coûte qu'un test.
+#pragma once
+
+#include "style_od3d.hpp"
+
+#include <align.hpp>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <guitypes.hpp>
+#include <optional>
+#include <Rect16.h>
+#include <span>
+#include <string_view_utf8.hpp>
+#include <utils/color.hpp>
+
+namespace font_data {
+struct Font;
+}
+
+namespace od3d::spool {
+struct Look;
+}
+
+namespace od3d::ui {
+
+/// Les fonds d'une page
+enum class Ground : uint8_t {
+    page, ///< le dégradé du thème (style::screen)
+    illustration, ///< l'illustration du thème (accueil) ; unie en Classique
+};
+
+/// Aspect d'une icône
+enum class IconLook : uint8_t {
+    plain, ///< telle quelle
+    black, ///< les gris passent au noir (sur l'accent), comme ropfn::swap_bw
+    dimmed, ///< atténuée (inactif), comme ropfn::shadow
+};
+
+/// Un texte à dessiner, résolu au dernier moment et une seule fois par dessin (Frame::chars)
+struct Text {
+    enum class Kind : uint8_t { none, msgid, ram, view };
+    Kind kind = Kind::none;
+    const char *chars = nullptr; ///< msgid anglais à traduire, ou texte déjà en RAM terminé par '\0'
+    string_view_utf8 view; ///< libellé d'un élément de menu de Prusa
+    constexpr bool empty() const { return kind == Kind::none; }
+};
+
+/// ui::tr(N_("Files")) : traduit au premier emploi du dessin
+constexpr Text tr(const char *msgid) {
+    return Text { .kind = Text::Kind::msgid, .chars = msgid, .view = {} };
+}
+
+/// Un tampon du modèle (« 47 % », un nom de fichier), terminé par '\0'
+constexpr Text raw(const char *ram) {
+    return Text { .kind = Text::Kind::ram, .chars = ram, .view = {} };
+}
+
+/// Le libellé d'un élément de Prusa (la clé du cache est string_view_utf8::is_same_ref)
+inline Text of(const string_view_utf8 &view) {
+    return Text { .kind = Text::Kind::view, .chars = nullptr, .view = view };
+}
+
+/// Ce qu'un dessin garde en mémoire : un bloc pris au tas à sa création (en gardant la réserve du tas), rendu à sa
+/// destruction. Il copie chaque texte une fois et décode chaque icône une fois. Plein, ou sans place : le texte ou
+/// l'icône est relu à chaque bande (plus lent, mêmes points). render() en crée un pour toute la page.
+class Frame {
+public:
+    explicit Frame(size_t wanted = 6144); ///< wanted, puis la moitié, puis le quart, puis rien ; 0 : chemins lents
+    ~Frame();
+    Frame(const Frame &) = delete;
+    Frame &operator=(const Frame &) = delete;
+
+    /// Les octets UTF-8 du texte (sans '\0'), copiés une fois par dessin. Valables jusqu'au prochain appel de chars() ;
+    /// au plus scratch_size - 1 octets (une ligne de l'écran en tient 53 caractères)
+    std::span<const char> chars(const Text &t);
+
+    /// Une icône décodée une fois par dessin, en RGBA 4444 (2 octets par point : r << 4 | g, b << 4 | a) ; une icône
+    /// d'une seule couleur (tint, rgb 4 bits) ne garde que sa couverture, 4 bits par point. px nul : pas gardée
+    struct Icon {
+        const uint8_t *px = nullptr;
+        uint16_t w = 0, h = 0;
+        bool colour = false;
+        uint16_t tint = 0;
+    };
+    Icon icon(const img::Resource &res);
+
+    /// Octets du bloc (0 : pas de place au tas)
+    size_t size() const { return size_; }
+
+    static constexpr size_t scratch_size = 160;
+
+private:
+    struct Entry;
+    Entry *find(const void *key, const string_view_utf8 *view);
+    Entry *add(const void *key, const string_view_utf8 *view, size_t bytes);
+
+    uint8_t *block_ = nullptr;
+    size_t size_ = 0;
+    size_t used_ = 0;
+    uint8_t entries_ = 0;
+    std::array<char, scratch_size> scratch_;
+};
+
+/// Une bande en cours de composition. Tout est en coordonnées de l'écran ; tout est coupé à clip().
+class Canvas {
+public:
+    /// px : les points de band, 3 octets par point (bleu, vert, rouge), ligne après ligne ; clip : la partie de la bande
+    /// à repeindre (coupée à band)
+    Canvas(Rect16 band, uint8_t *px, Rect16 clip, Frame &frame);
+
+    Rect16 clip() const { return clip_; }
+    /// r coupe clip() : sinon un composant sort tout de suite, sans rien calculer
+    bool touches(Rect16 r) const {
+        return !r.IsEmpty() && r.Left() <= clip_.Right() && clip_.Left() <= r.Right() && r.Top() <= clip_.Bottom() && clip_.Top() <= r.Bottom();
+    }
+    Ground ground() const { return ground_; } ///< le fond posé par background()
+    Frame &frame() { return frame_; }
+
+    /// Tout clip() : le dégradé de la page (Ground::page) ou l'illustration (Ground::illustration)
+    void background(Ground ground);
+    /// Aplat ; alpha < 255 : mélangé au dessous (point + (c - point) × alpha / 256, comme le verre du thème : 150)
+    void fill(Rect16 r, Color c, uint8_t alpha = 255);
+    /// Rectangle arrondi (rayon coupé à la moitié du plus petit côté), bords lissés sur le dessous ; corners : MIC_…
+    void round(Rect16 r, uint8_t radius, Color c, uint8_t alpha = 255, uint8_t corners = MIC_ALL_CORNERS);
+    /// Contour arrondi de width px vers l'intérieur de r, lissé des deux côtés
+    void border(Rect16 r, uint8_t radius, Color c, uint8_t width);
+    /// Une ligne (jusqu'au premier '\n'), coupée à r au caractère près, posée selon align ; lettres mélangées au dessous
+    void text(Rect16 r, const Text &t, style::FontRole font, Color fg, Align_t align = Align_t::LeftCenter());
+    /// La même avec des octets UTF-8 (une partie d'un texte : la 2e ligne de chars())
+    void text(Rect16 r, std::span<const char> utf8, style::FontRole font, Color fg, Align_t align = Align_t::LeftCenter());
+    /// Icône de qoi.data, son coin haut gauche en at, mélangée par son alpha
+    void icon(point_i16_t at, const img::Resource &icon, IconLook look = IconLook::plain);
+    /// Bobine de diamètre d (spool_draw.hpp) ; ring : anneau de 2 px autour (l'image déborde alors de 2 px)
+    void spool(point_i16_t at, const spool::Look &look, uint8_t d, std::optional<Color> ring = std::nullopt);
+    /// Anneau d'attente ou d'avancement dans le carré centré de box : track partout, arc de from_deg (0 : en haut) sur
+    /// sweep_deg dans le sens des aiguilles d'une montre
+    void ring(Rect16 box, uint8_t width, Color track, Color arc, uint16_t from_deg, uint16_t sweep_deg);
+    /// Dessin calculé point par point (bloc « dessin propre » d'une page) : under est le point déjà dans la bande
+    using PixelFn = Color (*)(const void *ctx, int x, int y, Color under);
+    void pixels(Rect16 r, PixelFn fn, const void *ctx);
+
+private:
+    uint8_t *at(int x, int y) const { return px_ + 3 * ((y - band_.Top()) * band_.Width() + (x - band_.Left())); }
+
+    Rect16 band_;
+    uint8_t *px_;
+    Rect16 clip_;
+    Frame &frame_;
+    Ground ground_ = Ground::page;
+};
+
+/// La fonction de dessin d'une page, ou d'une zone
+using Paint = void (*)(Canvas &c, const void *model);
+/// La sortie : même signature que ili9488_draw_bands. fill ne touche pas à l'écran.
+using BandFill = void (*)(const void *ctx, uint8_t *out, Rect16 band);
+using Sink = void (*)(Rect16 rect, BandFill fill, const void *ctx);
+
+/// Recompose rect (coupé à l'écran) depuis le fond et l'envoie d'un seul flux : paint est appelée une fois par bande,
+/// avec un Frame pour tout le dessin. Ne rend pas la fenêtre de l'illustration (theme::release(), comme Screens::Draw).
+void render(Rect16 rect, Paint paint, const void *model, Sink sink);
+
+/// Caractères de la première ligne de utf8 (jusqu'au '\n') : sa largeur est glyphs() × style::char_w(police)
+size_t glyphs(std::span<const char> utf8);
+
+// ---- Liaisons : définies pour le firmware dans canvas_fw_od3d.cpp, pour l'hôte par le banc d'images ----
+
+/// La police d'un rôle : sur l'imprimante celles de Font::small, normal, big, large ; dans le banc, les polices
+/// « latin + accents » de font_data
+const font_data::Font &font(style::FontRole role);
+/// Lit out.size() octets à offset dans qoi.data (/system/res/qoi.data sur l'imprimante) ; rend les octets lus
+size_t read_resource(uint32_t offset, std::span<std::byte> out);
+/// La traduction d'un msgid (`_()` sur l'imprimante ; l'anglais dans le banc)
+string_view_utf8 translate(const char *msgid);
+/// Un bloc du tas pour un Frame, rendu par free() ; nullptr s'il entamerait la réserve du tas (TLS de Prusa Connect)
+void *frame_alloc(size_t bytes);
+
+#ifdef UNITTESTS
+/// Banc : chaque texte avant son dessin (box : sa ligne entière) ; false : ne pas le dessiner (fond sous les textes)
+inline bool (*test_text)(Rect16 box, Color fg, style::FontRole font, std::span<const char> utf8) = nullptr;
+/// Banc : points écrits dans les bandes (coût d'une page)
+inline uint32_t test_written = 0;
+#endif
+
+} // namespace od3d::ui

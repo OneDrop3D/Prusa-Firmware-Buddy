@@ -6,12 +6,188 @@
 ///   rangée par rangée ; un lancer continue de quelques rangées.
 #pragma once
 
+#include "style_od3d.hpp"
+
 #include <algorithm>
 #include <cstdint>
+#include <initializer_list>
 #include <optional>
 #include <Rect16.h>
 
 namespace od3d::layout {
+
+// ---- Disposition v2 (PLAN_2026-12-10_interface.md §2.4) : un écran n'écrit aucune cote ----
+// Il part de style::page et découpe avec ces fonctions, à partir des jetons de style::. Ce qui est permis dans un écran :
+// des jetons, des nombres d'éléments, des fractions à petits entiers, des largeurs en caractères
+// (n * style::char_w(style::font_body)). Une taille qui ne tient pas donne un rectangle vide, jamais négatif.
+
+namespace detail {
+    constexpr uint16_t clamp0(int v) {
+        return uint16_t(std::max(v, 0));
+    }
+
+    /// Part i de free px partagés selon weights ; les px qui restent de la division vont aux premières parts
+    constexpr int part(int free, std::initializer_list<uint8_t> weights, uint8_t i, int &offset) {
+        int total = 0;
+        for (const uint8_t w : weights) {
+            total += w;
+        }
+        if (total == 0 || free <= 0) {
+            offset = 0;
+            return 0;
+        }
+        int rest = free;
+        for (const uint8_t w : weights) {
+            rest -= free * w / total;
+        }
+        offset = 0;
+        uint8_t k = 0;
+        for (const uint8_t w : weights) {
+            const int size = free * w / total + (k < rest ? 1 : 0);
+            if (k == i) {
+                return size;
+            }
+            offset += size;
+            ++k;
+        }
+        return 0; // i hors des parts
+    }
+
+    constexpr int share_free(int length, size_t n, int16_t gap) {
+        return length - int(n > 0 ? n - 1 : 0) * gap;
+    }
+} // namespace detail
+
+/// r rétréci de d de chaque côté
+constexpr Rect16 inset(Rect16 r, int16_t d) {
+    return Rect16(r.Left() + d, r.Top() + d, detail::clamp0(r.Width() - 2 * d), detail::clamp0(r.Height() - 2 * d));
+}
+
+/// La bande du haut de r, haute de h
+constexpr Rect16 top(Rect16 r, int16_t h) {
+    return Rect16(r.Left(), r.Top(), r.Width(), detail::clamp0(std::min<int>(h, r.Height())));
+}
+
+/// La bande du bas de r, haute de h
+constexpr Rect16 bottom(Rect16 r, int16_t h) {
+    const int k = std::clamp<int>(h, 0, r.Height());
+    return Rect16(r.Left(), r.Top() + r.Height() - k, r.Width(), uint16_t(k));
+}
+
+/// La bande de gauche de r, large de w
+constexpr Rect16 left(Rect16 r, int16_t w) {
+    return Rect16(r.Left(), r.Top(), detail::clamp0(std::min<int>(w, r.Width())), r.Height());
+}
+
+/// La bande de droite de r, large de w
+constexpr Rect16 right(Rect16 r, int16_t w) {
+    const int k = std::clamp<int>(w, 0, r.Width());
+    return Rect16(r.Left() + r.Width() - k, r.Top(), uint16_t(k), r.Height());
+}
+
+/// Ce qui reste de r sous top(r, h), après gap px
+constexpr Rect16 below(Rect16 r, int16_t h, int16_t gap = style::gap) {
+    const int k = std::clamp<int>(h + gap, 0, r.Height());
+    return Rect16(r.Left(), r.Top() + k, r.Width(), uint16_t(r.Height() - k));
+}
+
+/// Ce qui reste de r au-dessus de bottom(r, h), avant gap px
+constexpr Rect16 above(Rect16 r, int16_t h, int16_t gap = style::gap) {
+    return Rect16(r.Left(), r.Top(), r.Width(), detail::clamp0(r.Height() - h - gap));
+}
+
+/// Ce qui reste de r à droite de left(r, w), après gap px
+constexpr Rect16 after(Rect16 r, int16_t w, int16_t gap = style::gap) {
+    const int k = std::clamp<int>(w + gap, 0, r.Width());
+    return Rect16(r.Left() + k, r.Top(), uint16_t(r.Width() - k), r.Height());
+}
+
+/// Ce qui reste de r à gauche de right(r, w), avant gap px
+constexpr Rect16 before(Rect16 r, int16_t w, int16_t gap = style::gap) {
+    return Rect16(r.Left(), r.Top(), detail::clamp0(r.Width() - w - gap), r.Height());
+}
+
+/// La colonne i de r coupé en colonnes de largeurs proportionnelles aux poids : share(r, {2, 3, 2}, i)
+constexpr Rect16 share(Rect16 r, std::initializer_list<uint8_t> weights, uint8_t i, int16_t gap = style::gap) {
+    int offset = 0;
+    const int w = detail::part(detail::share_free(r.Width(), weights.size(), gap), weights, i, offset);
+    return Rect16(r.Left() + offset + i * gap, r.Top(), uint16_t(w), r.Height());
+}
+
+/// La même en rangées
+constexpr Rect16 share_rows(Rect16 r, std::initializer_list<uint8_t> weights, uint8_t i, int16_t gap = style::gap) {
+    int offset = 0;
+    const int h = detail::part(detail::share_free(r.Height(), weights.size(), gap), weights, i, offset);
+    return Rect16(r.Left(), r.Top() + offset + i * gap, r.Width(), uint16_t(h));
+}
+
+/// La colonne i de n colonnes égales ; les px qui restent vont aux premières
+constexpr Rect16 column(Rect16 r, uint8_t n, uint8_t i, int16_t gap = style::gap) {
+    const int free = std::max(r.Width() - (n > 0 ? n - 1 : 0) * gap, 0);
+    const int w = n ? free / n : 0, extra = n ? free % n : 0;
+    return Rect16(r.Left() + i * (w + gap) + std::min<int>(i, extra), r.Top(), uint16_t(i < n ? w + (i < extra ? 1 : 0) : 0), r.Height());
+}
+
+/// La rangée i de n rangées égales ; les px qui restent vont aux premières
+constexpr Rect16 row(Rect16 r, uint8_t n, uint8_t i, int16_t gap = style::gap) {
+    const int free = std::max(r.Height() - (n > 0 ? n - 1 : 0) * gap, 0);
+    const int h = n ? free / n : 0, extra = n ? free % n : 0;
+    return Rect16(r.Left(), r.Top() + i * (h + gap) + std::min<int>(i, extra), r.Width(), uint16_t(i < n ? h + (i < extra ? 1 : 0) : 0));
+}
+
+/// La case i d'une grille de cols × rows, rangée par rangée
+constexpr Rect16 cell(Rect16 r, uint8_t cols, uint8_t rows, uint8_t i, int16_t gap = style::gap) {
+    return row(column(r, cols, cols ? i % cols : 0, gap), rows, cols ? i / cols : 0, gap);
+}
+
+/// Le rectangle qui englobe a et b (un bouton sur deux colonnes)
+constexpr Rect16 join(Rect16 a, Rect16 b) {
+    const int l = std::min<int>(a.Left(), b.Left()), t = std::min<int>(a.Top(), b.Top());
+    const int r = std::max<int>(a.Left() + a.Width(), b.Left() + b.Width()), btm = std::max<int>(a.Top() + a.Height(), b.Top() + b.Height());
+    return Rect16(l, t, uint16_t(r - l), uint16_t(btm - t));
+}
+
+/// Un rectangle de w × h au milieu de r
+constexpr Rect16 centered(Rect16 r, int16_t w, int16_t h) {
+    return Rect16(r.Left() + (r.Width() - w) / 2, r.Top() + (r.Height() - h) / 2, detail::clamp0(w), detail::clamp0(h));
+}
+
+/// La ligne de texte i dans un corps, à pad px de ses bords
+constexpr Rect16 text_line(Rect16 body, uint8_t i, style::FontRole font = style::font_body, int16_t pad = style::pad) {
+    const int h = style::line_h(font);
+    return Rect16(body.Left() + pad, body.Top() + pad + i * h, detail::clamp0(body.Width() - 2 * pad), uint16_t(h));
+}
+
+// Gabarits de page (§3.9)
+inline constexpr Rect16 footer = bottom(style::page, style::h_button); ///< pied de page : les boutons du bas
+
+/// Bouton i de n du pied de page
+constexpr Rect16 footer_button(uint8_t i, uint8_t n = 3) {
+    return column(footer, n, i);
+}
+
+/// Note de lines lignes au-dessus du pied, à gap_s px de lui
+constexpr Rect16 note(uint8_t lines) {
+    return bottom(above(style::page, style::h_button, style::gap_s), lines * style::line_h(style::font_body));
+}
+
+/// Le corps de la page : du haut de la page à la note (gap_s au-dessus d'elle), ou au pied (gap au-dessus) sans note
+constexpr Rect16 body(uint8_t note_lines) {
+    return note_lines ? above(above(style::page, style::h_button, style::gap_s), note(note_lines).Height(), style::gap_s)
+                      : above(style::page, style::h_button);
+}
+
+// Repères (§2.4)
+static_assert(column(style::page, 3, 0) == Rect16(8, 46, 150, 226) && column(style::page, 3, 1) == Rect16(166, 46, 149, 226)
+    && column(style::page, 3, 2) == Rect16(323, 46, 149, 226));
+static_assert(share(bottom(style::page, style::h_tile), { 2, 3, 2 }, 0).Width() == 128 && share(bottom(style::page, style::h_tile), { 2, 3, 2 }, 1).Width() == 192
+    && share(bottom(style::page, style::h_tile), { 2, 3, 2 }, 2).Width() == 128 && share(bottom(style::page, style::h_tile), { 2, 3, 2 }, 2).Right() == style::page.Right());
+static_assert(cell(style::page, 3, 4, 0).Height() == 51 && cell(style::page, 3, 4, 3).Height() == 51 && cell(style::page, 3, 4, 6).Height() == 50
+    && cell(style::page, 3, 4, 9).Height() == 50 && cell(style::page, 3, 4, 11).Bottom() == style::page.Bottom());
+static_assert(footer == Rect16(8, 232, 464, 40));
+static_assert(note(2) == Rect16(8, 196, 464, 32));
+static_assert(body(2) == Rect16(8, 46, 464, 146));
+static_assert(body(0) == Rect16(8, 46, 464, 178));
 
 struct Grid {
     uint8_t cols;

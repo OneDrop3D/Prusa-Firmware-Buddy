@@ -74,3 +74,5 @@ endif()
 target_sources(firmware PRIVATE transition_od3d.cpp)
 # État des opérations sur le filament (T113) : lu dans gui_loop, source du bandeau d'état
 target_sources(firmware PRIVATE op_status_gui_od3d.cpp)
+# Moteur par bandes (PLAN_2026-12-10_interface.md §3.1) : rien ne l'appelle encore, l'édition des liens le retire
+target_sources(firmware PRIVATE canvas_od3d.cpp canvas_fw_od3d.cpp)

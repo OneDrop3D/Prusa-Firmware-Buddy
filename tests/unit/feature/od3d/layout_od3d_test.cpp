@@ -240,3 +240,92 @@ TEST_CASE("od3d layout: settings blocks fit between the header and the tabs") {
     CHECK(layout::settings_block(layout::max_blocks).IsEmpty());
     CHECK(layout::settings_block(2).Right() == 480 - 8 - 1); // la 3e colonne s'arrête à la marge de droite
 }
+
+// ---- Disposition v2 (PLAN_2026-12-10_interface.md §2.4) ----
+
+TEST_CASE("od3d layout: bands and leftovers cut a rect without gap or overlap") {
+    const Rect16 r(8, 46, 464, 226);
+    CHECK(layout::inset(r, 12) == Rect16(20, 58, 440, 202));
+    CHECK(layout::top(r, 40) == Rect16(8, 46, 464, 40));
+    CHECK(layout::bottom(r, 40) == Rect16(8, 232, 464, 40));
+    CHECK(layout::left(r, 100) == Rect16(8, 46, 100, 226));
+    CHECK(layout::right(r, 100) == Rect16(372, 46, 100, 226));
+    // below/above/after/before : la bande, l'écart, puis le reste, jusqu'au bord
+    CHECK(layout::below(r, 40).Top() == layout::top(r, 40).Bottom() + 1 + style::gap);
+    CHECK(layout::below(r, 40).Bottom() == r.Bottom());
+    CHECK(layout::above(r, 40).Bottom() + 1 + style::gap == layout::bottom(r, 40).Top());
+    CHECK(layout::after(r, 100, 4).Left() == 8 + 100 + 4);
+    CHECK(layout::after(r, 100, 4).Right() == r.Right());
+    CHECK(layout::before(r, 100).Right() + 1 + style::gap == layout::right(r, 100).Left());
+    // Trop grand : vide, jamais négatif
+    CHECK(layout::inset(Rect16(0, 0, 10, 10), 6).IsEmpty());
+    CHECK(layout::below(r, 400).IsEmpty());
+    CHECK(layout::above(r, 400).IsEmpty());
+    CHECK(layout::top(r, 400) == r);
+    CHECK(layout::right(r, 900) == r);
+}
+
+TEST_CASE("od3d layout: columns, rows, cells and shares fill the rect") {
+    const Rect16 r(8, 46, 464, 226);
+    for (uint8_t n = 1; n <= 7; ++n) {
+        INFO("n = " << int(n));
+        int width = 0, height = 0;
+        for (uint8_t i = 0; i < n; ++i) {
+            const Rect16 c = layout::column(r, n, i), w = layout::row(r, n, i);
+            width += c.Width();
+            height += w.Height();
+            if (i) {
+                CHECK(c.Left() == layout::column(r, n, i - 1).Right() + 1 + style::gap);
+                CHECK(w.Top() == layout::row(r, n, i - 1).Bottom() + 1 + style::gap);
+                CHECK(c.Width() <= layout::column(r, n, i - 1).Width()); // les px qui restent vont aux premières
+            }
+        }
+        CHECK(width + (n - 1) * style::gap == r.Width());
+        CHECK(height + (n - 1) * style::gap == r.Height());
+        CHECK(layout::column(r, n, n - 1).Right() == r.Right());
+        CHECK(layout::row(r, n, n - 1).Bottom() == r.Bottom());
+    }
+    CHECK(layout::cell(r, 3, 4, 4) == Rect16(166, 105, 149, 51)); // 2e colonne, 2e rangée
+    // Poids : largeurs proportionnelles, le reste aux premières, le bord droit atteint
+    const Rect16 bar(0, 0, 100, 10);
+    CHECK(layout::share(bar, { 1, 1, 1 }, 0, 0).Width() == 34);
+    CHECK(layout::share(bar, { 1, 1, 1 }, 1, 0) == Rect16(34, 0, 33, 10));
+    CHECK(layout::share(bar, { 1, 1, 1 }, 2, 0).Right() == bar.Right());
+    CHECK(layout::share(bar, { 1, 3 }, 1, 4) == Rect16(28, 0, 72, 10));
+    CHECK(layout::share_rows(Rect16(0, 0, 10, 100), { 1, 3 }, 1, 4) == Rect16(0, 28, 10, 72));
+    CHECK(layout::column(r, 0, 0).IsEmpty());
+}
+
+TEST_CASE("od3d layout: join, centre, text lines and page templates") {
+    CHECK(layout::join(layout::footer_button(0), layout::footer_button(1)) == Rect16(8, 232, 307, 40));
+    CHECK(layout::centered(Rect16(0, 0, 100, 50), 20, 10) == Rect16(40, 20, 20, 10));
+    CHECK(layout::text_line(Rect16(8, 46, 150, 48), 0) == Rect16(20, 58, 126, 16));
+    CHECK(layout::text_line(Rect16(8, 46, 150, 48), 1, style::font_title, style::pad_s) == Rect16(16, 73, 134, 19));
+    CHECK(layout::footer_button(2) == Rect16(323, 232, 149, 40));
+    CHECK(layout::footer_button(1, 2) == Rect16(244, 232, 228, 40));
+    for (uint8_t lines = 0; lines <= 3; ++lines) {
+        INFO("lignes de note : " << int(lines));
+        const Rect16 body = layout::body(lines);
+        CHECK(body.Top() == style::page.Top());
+        if (lines) {
+            CHECK(layout::note(lines).Height() == lines * style::line_h(style::font_body));
+            CHECK(layout::note(lines).Bottom() + 1 + style::gap_s == layout::footer.Top());
+            CHECK(body.Bottom() + 1 + style::gap_s == layout::note(lines).Top());
+        } else {
+            CHECK(body.Bottom() + 1 + style::gap == layout::footer.Top());
+        }
+    }
+}
+
+TEST_CASE("od3d style: radius by height, pills and tones") {
+    CHECK(style::radius_for(style::h_button) == style::radius);
+    CHECK(style::radius_for(style::h_button_s) == style::radius_small);
+    CHECK(style::radius_for(style::h_chip) == style::radius_small);
+    CHECK(style::pill(style::h_chrome) == 13);
+    CHECK(style::tone_fill(style::Tone::ok) == style::ok_fill);
+    CHECK(style::tone_text(style::Tone::danger) == style::text_danger);
+    CHECK(style::tone_color(style::Tone::neutral) == style::text_muted);
+    CHECK(style::tone_color(style::Tone::accent) == style::accent); // lue à l'appel : suit le thème
+    CHECK(style::char_w(style::font_hero) == 30);
+    CHECK(style::line_h(style::font_title) == 19);
+}

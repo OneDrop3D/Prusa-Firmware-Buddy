@@ -1,0 +1,161 @@
+# Mode stylo (traceur) — CORE One
+
+Un stylo monté dans une bague fixée à la tête (sans ressort) trace sur une feuille A5 posée dans une base sur le
+plateau (cadre, rond de calage X/Y, poche de calage Z). Le fichier est écrit par PrintForge (onglet Stylo) ; le
+firmware fait l'origine, la mesure du plateau et les calages, guidé à l'écran. CORE One seulement : les trois autres
+firmwares refusent le fichier (« Mode stylo : CORE One seulement. »).
+
+## 1. Le contrat
+
+> Texte du contrat entre le firmware et PrintForge (plan du 10/12, §1). Toute divergence se règle en changeant ce texte d'abord.
+
+### 1.1 Principe
+
+Un fichier stylo est un G-code ordinaire, en millimètres, dans le repère de la feuille. Il passe par l'impression normale (onglet Imprimer, PrusaLink, pause, arrêt, progression). Il ne contient **aucune** commande de chauffe, d'extrusion, d'origine ni de palpage : le firmware fait l'origine, la mesure du plateau et les calages, guidé à l'écran.
+
+### 1.2 Repère
+
+- Origine : **coin bas gauche** de la feuille telle qu'elle est posée (devant à gauche). **X vers la droite, Y vers le fond** : le même sens que l'imprimante. A5 : X de 0 à 148, Y de 0 à 210. Le haut de la feuille (Y = 210) est contre la barre du haut de la base.
+- La feuille est **toujours posée en portrait**. « Paysage » est une rotation du dessin faite par PrintForge : un point (u ; v) du dessin en paysage (210 × 148, v vers le haut) va en (x ; y) = (v ; 210 − u). Le bord gauche du dessin est donc au fond.
+- **Z du fichier = 100 + hauteur de la pointe au-dessus de la feuille.** Z100 : contact. Z102 : levé de 2 mm. Z99,8 : appui de 0,2 mm. Raison : un firmware qui ignore le mode stylo exécute le fichier 100 mm en l'air, sans rien toucher. L'épaisseur du papier (0,10 mm) est ajoutée par le firmware.
+
+### 1.3 En-tête (commentaires, pour l'humain et les outils ; le firmware ne lit que les codes M)
+
+```
+; od3d-stylo 1
+; genere_par = <application et version>
+; feuille = A5
+; feuille_mm = 148.00 x 210.00
+; orientation = portrait | paysage
+; boite_mm = <xmin> <ymin> <xmax> <ymax>
+; stylos = <n>
+; stylo_<i> = <nom> ; <RRGGBB> ; <profil> ; vitesse <mm/s> ; levee <mm> ; appui <mm>
+; longueur_mm = <total tracé>
+; estimated printing time (normal mode) = <1h 2m 3s>      (format de PrusaSlicer : la durée s'affiche sans code)
+```
+
+### 1.4 Codes
+
+| Code | Rôle |
+|---|---|
+| `M862.3 P "COREONE"` | contrôle du modèle par le firmware (Prusa) |
+| `M862.6 P"OD3D Stylo"` | fonction requise : un firmware qui ne l'a pas affiche « Fonctions non prises en charge » avant de partir |
+| `M2020 V1 W<l> H<h> X<xmin> Y<ymin> I<xmax> J<ymax> P<n>` | **entrée en mode stylo**. V : version du contrat. W, H : feuille en mm. X Y I J : boîte du dessin. P : nombre de stylos. Le firmware contrôle, coupe toute chauffe, guide l'origine et la mise en place. |
+| `M2021 S<i> P<n> N"<nom>" C"<RRGGBB>"` | **stylo i sur n** (aussi pour le premier). Le firmware lève, va à la position d'échange, fait changer le stylo, refait le calage Z (X/Y au choix), puis laisse la pointe 14 mm au-dessus du coin (xmin ; ymin) de la boîte. |
+| `M2022` | **fin**. Levée, position d'échange, « retirez le stylo », tout est remis comme avant. |
+| `G0` / `G1 X Y Z F` | déplacements. Absolus (`G90` implicite). Pas de `E`. |
+| `G4 P<ms>` | attente (encre des marqueurs) |
+| `M73 P<%> R<min>` | progression, au moins à chaque stylo et tous les 5 % |
+
+`M2020 S2` est interne (suite après l'origine) : jamais dans un fichier. M2023 à M2029 sont réservés.
+
+### 1.5 Bornes
+
+| Grandeur | Borne | Si le fichier dépasse |
+|---|---|---|
+| Version `V` | 1 | refus au départ |
+| Feuille | 148 × 210 seulement | refus au départ |
+| Boîte du dessin | dans la feuille ; zone utile conseillée X 6 → 142, Y 6 → 175 | hors feuille : refus au départ ; hors d'atteinte du stylo après calage : refus, avec le nombre de mm en trop |
+| X, Y d'un mouvement | dans la boîte déclarée | ramené sur le bord de la boîte (butées logicielles) |
+| Z d'un mouvement | 99,40 → 114,00 | sous 99,40 : ramené à 99,40 (butée logicielle) ; au-dessus de 114 : permis (plus haut n'est jamais dangereux, et la pause de Prusa doit pouvoir descendre le plateau de 50 mm) |
+| Vitesse X/Y | 150 mm/s (F9000) ; tracé conseillé ≤ 100 mm/s | plafonnée |
+| Vitesse Z | 20 mm/s (F1200) | plafonnée |
+| Accélération X/Y | 1500 mm/s², réglée par le firmware | — |
+| Stylos | 1 à 8 | refus au départ |
+| Chauffe (`M104`, `M109`, `M140`, `M190`…) | interdite | consigne remise à 0 aussitôt |
+
+Autre imprimante ou autre firmware : CORE One L, INDX : `M2020` répond « Mode stylo : CORE One seulement » et arrête l'impression. Firmware Prusa d'origine : avertissement « fonctions non prises en charge », codes M inconnus ignorés, mouvements 100 mm en l'air.
+
+### 1.6 Exemple complet, deux couleurs (un carré noir de 60 mm, une diagonale rouge)
+
+```
+; od3d-stylo 1
+; genere_par = OneDrop PrintForge 0.1.14
+; feuille = A5
+; feuille_mm = 148.00 x 210.00
+; orientation = portrait
+; boite_mm = 40.00 60.00 100.00 120.00
+; stylos = 2
+; stylo_1 = Noir ; 000000 ; feutre_fin ; vitesse 50 ; levee 2.00 ; appui 0.10
+; stylo_2 = Rouge ; E53935 ; bille ; vitesse 40 ; levee 2.00 ; appui 0.25
+; longueur_mm = 325
+; estimated printing time (normal mode) = 0m 9s
+M862.3 P "COREONE"
+M862.6 P"OD3D Stylo"
+M2020 V1 W148.00 H210.00 X40.00 Y60.00 I100.00 J120.00 P2
+M73 P0 R1
+M2021 S1 P2 N"Noir" C"000000"
+G0 X40.00 Y60.00 F9000
+G1 Z99.90 F1200
+G1 X100.00 Y60.00 F3000
+G1 X100.00 Y120.00
+G1 X40.00 Y120.00
+G1 X40.00 Y60.00
+G1 Z102.00 F1200
+M73 P74 R1
+M2021 S2 P2 N"Rouge" C"E53935"
+G0 X40.00 Y60.00 F9000
+G1 Z99.75 F1200
+G1 X100.00 Y120.00 F2400
+G1 Z102.00 F1200
+M73 P100 R0
+M2022
+```
+
+La durée est celle que calcule le générateur ; elle ne compte pas les calages. Ce fichier est le fichier de référence des tests de PrintForge (`tests/stylo-exemple.gcode`) : si le générateur produit autre chose pour cette entrée, on corrige le contrat ou le générateur, pas le test.
+
+### 1.7 Constantes du firmware (dans `stylo_math_od3d.hpp`, nulle part ailleurs)
+
+Coin bas gauche de la feuille par rapport au rond (+20 ; −130). Point du calage Z (+1 ; +30). Rond nominal en machine (31,9 ; 132,0). Décalage stylo − buse nominal (+14,5 ; −36,5). Position d'échange : buse (205 ; 40), Z 120. Survol : pointe à 14 mm (rond 11 + 3). Papier 0,10. Seuils de départ : buse ≤ 50 °C, plateau ≤ 40 °C. Dépassement : 7 mini, 60 maxi. Buse jamais sous Y 35 en mode stylo.
+
+---
+
+## 2. Dans le firmware
+
+| Quoi | Où |
+|---|---|
+| Cotes et calculs purs (testés) | `src/feature/od3d/stylo_math_od3d.{hpp,cpp}`, `tests/unit/feature/od3d/stylo_math_test.cpp` |
+| Guide, calages, sûreté (fil de Marlin) | `src/feature/od3d/stylo_od3d.{hpp,cpp}` |
+| Codes `M2020` à `M2022` | `src/marlin_stubs/M2020_od3d.cpp` |
+| Écran provisoire (E1 à E12) | `src/gui/od3d/screen_stylo_od3d.{hpp,cpp}` |
+| Réglages mémorisés | `OD3D Stylo Present`, `OD3D Stylo XY` (`store_od3d.hpp`) |
+
+Déroulé : `M2020` contrôle le fichier, coupe les chauffes, fait retirer le stylo, attend le refroidissement (buse
+≤ 50 °C, plateau ≤ 40 °C), fait vider le plateau, puis met en file d'injection `G28`, `G29 P1 X15 Y0 W190 H190`,
+`G29 P3.2`, `G29 P3.13` et `M2020 S2` (rien d'imbriqué dans un code M). `M2020 S2` décale le maillage du vecteur
+stylo − buse (la correction lue sous la buse est celle du plateau sous la pointe), active le nivellement sans fondu,
+plafonne les vitesses (150 mm/s, Z 20 mm/s, 1500 mm/s²), coupe la détection de choc, baisse le plateau à Z 120 et
+demande la base. Chaque `M2021` : échange, calage X/Y au rond (ou « Garder »), calage Z dans la poche, décalages
+(`position_shift`) et butées logicielles réduites à la boîte du dessin. `M2022` remet tout comme avant.
+
+Raccourci « plusieurs feuilles » : origine Z connue et maillage de la séance stylo encore dans Marlin (aucune
+impression normale ni redémarrage depuis) : pas d'origine ni de mesure, on commence à « Posez la base ».
+
+Sûreté (crochets dans le code de Prusa, une ligne chacun) :
+- aucune chauffe : consignes remises à 0 tant que le mode est actif ; les températures sont seulement lues ; pas de
+  `M109` du MMU au départ, pas de rétraction automatique à la fin (elle chauffe), pas de mesure du PA ;
+- stylo peut-être monté (de « Stylo en place » à « Stylo retiré », mémorisé) : toute origine est refusée (`G28_no_parser`,
+  l'impression en cours s'arrête), une coupure de courant n'est jamais reprise, les moteurs X/Y restent alimentés, et
+  l'écran « Un stylo est peut-être encore monté » bloque dès que le tracé n'est plus en cours ;
+- reprise après pause : 14 mm au-dessus du point (5 chez Prusa) ; parcage : pointe remontée à 14 mm au moins ;
+- sécurité collision (F38) coupée pour un fichier stylo : la pointe appuie sur la feuille.
+
+## 3. Calage par le capteur de force (F1b)
+
+Réglage « Calage : capteur / à la main » et seuil (5 à 150 g, 30 g par défaut) sur l'écran « Stylo i sur n »
+(`OD3D Stylo Calage`, `OD3D Stylo Seuil`). Par le capteur :
+- **Z** : pointe au-dessus de la poche (calage X/Y mémorisé ou nominal : la poche est large), descente par pas de
+  0,1 mm à 2 mm/s jusqu'au contact, remontée de 1 mm, puis pas de 0,02 mm à 0,3 mm/s. La buse ne descend jamais sous
+  Z 7 (murs de la poche) ; pas de contact : « Le capteur ne sent pas le stylo », calage à la main ;
+- **X/Y** : toucher du dessus du rond (attendu à 11 mm ± 1,5), recherche en spirale (3 × 3 points à ± 4 mm) si le
+  premier toucher le manque, puis les bords : cordes en X, en Y par le milieu trouvé, de nouveau en X par le centre
+  (pas de 1 mm, puis 0,25 mm entre le dernier contact et le premier vide). Diamètre attendu 10 ± 1,5 mm dans les deux
+  axes, sinon « Calage à refaire » une fois, puis à la main. Environ 45 touchers. Autour du rond, la pointe ne descend
+  jamais sous « dessus − 1,5 mm ».
+
+Le palpage n'utilise pas les butées de la cellule de Prusa : leurs seuils sont des constantes (`Loadcell::thresholdStatic`
+-125 g, `thresholdContinuous` -40 à -50 g, hystérésis 80 g) qu'on ne peut pas baisser pour un seul palpage sans changer
+leur code. Ici : une tare à nous (16 échantillons bruts, pointe en l'air, avant chaque passe et chaque toucher), puis un
+court déplacement, deux échantillons frais (`Loadcell::WaitBarrier`, `get_raw_value`, `GetScale`), et ainsi de suite.
+La tare et les seuils de Prusa ne sont pas touchés. La force est montrée en direct pendant les calages ; « À la main »
+interrompt le calage automatique à tout moment. Une pointe feutre peut marquer le rond : c'est normal.

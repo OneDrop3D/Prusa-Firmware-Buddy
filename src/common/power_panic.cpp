@@ -102,6 +102,7 @@
 #include <usb_host/usbh_async_diskio.hpp>
 #include <gcode/gcode_reader_restore_info.hpp>
 #include <feature/safety_timer/safety_timer.hpp>
+#include <feature/od3d/stylo_od3d.hpp> // OneDrop3D : mode stylo
 #include <option/xbuddy_extension_variant.h>
 
 namespace {
@@ -952,7 +953,8 @@ void ac_fault_isr() {
     // check if handling the fault is worth it (printer is active or can be resumed)
     if (!runtime_state.nested_fault) {
         if ((marlin_server::printer_idle() && !marlin_server::printer_paused())
-            || marlin_server::aborting_or_aborted() || marlin_server::print_preview()) {
+            || marlin_server::aborting_or_aborted() || marlin_server::print_preview()
+            || od3d::stylo::sans_reprise()) { // OneDrop3D : mode stylo ou stylo monté, jamais de reprise
             runtime_state.fault_stamp = ticks_ms();
             power_panic_state = PPState::WaitingToDie;
             // will continue in the main loop

@@ -337,3 +337,10 @@ add_executable(op_status_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/op_status_test.c
 target_include_directories(op_status_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(op_status_od3d_tests)
 add_subdirectory(banc) # banc d'images du moteur par bandes (PLAN_2026-12-10_interface.md §5)
+# Mode stylo (doc/od3d/STYLO.md) : calculs purs
+add_executable(
+  stylo_math_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/stylo_math_test.cpp
+                        ${CMAKE_SOURCE_DIR}/src/feature/od3d/stylo_math_od3d.cpp
+  )
+target_include_directories(stylo_math_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+add_catch_test(stylo_math_od3d_tests)

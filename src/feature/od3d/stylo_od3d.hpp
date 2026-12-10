@@ -1,0 +1,126 @@
+/// @file
+/// OneDrop3D : mode stylo (traceur), côté Marlin. Contrat des fichiers : doc/od3d/STYLO.md ; cotes et calculs :
+/// stylo_math_od3d.hpp ; écran : gui/od3d/screen_stylo_od3d.hpp. CORE One seulement (HAS_OD3D_STYLO) : ailleurs, M2020
+/// refuse le fichier (M2020_od3d.cpp) et les crochets ci-dessous ne font rien.
+///
+/// Déroulé (fil de Marlin, rien d'imbriqué : pile de Marlin de 5 440 o) :
+/// - M2020 : contrôles, chauffes coupées, « Retirez le stylo » (E1), refroidissement (E2), « Videz le plateau » (E3),
+///   puis origine et mesure du plateau mises en file d'injection (E4), et la main est rendue ; M2020 S2, en file après
+///   elles : maillage décalé du vecteur stylo − buse, nivellement actif, limites posées, « Posez la base » (E5) ;
+/// - M2021 : échange du stylo (E10, E6), calage X/Y (E7, E7b), calage Z (E8), décalages et butées du dessin ;
+/// - M2022 : échange, tout est remis comme avant, « Retirez le stylo » (E11).
+/// L'écran envoie des demandes (boutons, pas des déplacements) ; les attentes des codes M les lisent et font les
+/// déplacements elles-mêmes (la file des G-codes est bloquée pendant un code M).
+///
+/// Sûreté : aucune chauffe (consignes remises à 0, les températures sont seulement lues) ; tant qu'un stylo est monté,
+/// toute origine est refusée et une coupure de courant n'est jamais reprise.
+#pragma once
+
+#include <option/has_od3d_stylo.h>
+
+#include <atomic>
+#include <cstdint>
+
+namespace od3d::stylo_math {
+struct Entree;
+}
+
+namespace od3d::stylo {
+
+/// Étape du guide montrée par l'écran (plan du 10/12, §2)
+enum class Etape : uint8_t {
+    aucune,
+    retirer, ///< E1 : retirez le stylo, origine à venir
+    refroidir, ///< E2
+    vider, ///< E3 : videz le plateau
+    mesure, ///< E4 : origine et mesure du plateau en cours
+    base, ///< E5 : posez la base et la feuille
+    monter, ///< E6 : stylo i sur n
+    calage_xy, ///< E7 : pointe au centre du rond
+    garder_xy, ///< E7b
+    calage_z, ///< E8 : pointe sur la plaque
+    retirer_n, ///< E10 : retirez le stylo précédent
+    fin, ///< E11
+    monte, ///< E12 : un stylo est peut-être encore monté
+    refus_haut, ///< R5, puis arrêt
+    refus_atteinte, ///< R5 (bas ou côtés), puis arrêt
+    refus_rond, ///< R6, retour à E7
+    refus_court, ///< R7, retour à E6
+    refus_degagement, ///< R8, retour à E6
+    refus_long, ///< R9, retour à E6
+    auto_z, ///< calage Z par le capteur de force, dans la poche (F1b)
+    auto_xy, ///< calage X/Y par le capteur, sur le rond
+    refus_capteur, ///< le capteur ne sent pas le stylo : calage à la main
+    refus_refaire, ///< rond mal mesuré : calage à refaire, une fois
+};
+
+/// Ce que l'écran montre (lu depuis l'interface)
+struct Vue {
+    Etape etape;
+    uint8_t stylo; ///< numéro du stylo en cours (1 à n)
+    uint8_t stylos;
+    bool blanc; ///< essai à blanc
+    int16_t valeurs[4]; ///< E2 : buse, seuil, plateau, seuil [°C] ; R5 : mm ; R8 : dépassement, requis [mm]
+    int16_t force; ///< sur la pointe [g], vers le haut positive, pendant les calages (tare : pointe en l'air)
+};
+
+/// Demande de l'écran
+enum class Demande : uint8_t {
+    aucune,
+    valider, ///< bouton principal
+    second, ///< second bouton
+    pas_x, ///< pas en X, Y ou Z (centièmes de mm, signé)
+    pas_y,
+    pas_z,
+};
+
+#if HAS_OD3D_STYLO()
+
+Vue vue();
+/// Nom du stylo en cours (M2021 N)
+const char *nom();
+void demander(Demande d, int16_t centiemes = 0);
+
+/// Contenu de M2020 contrôlé (M2020_od3d.cpp) : chauffes coupées, guide jusqu'à la mesure du plateau
+void m2020(const stylo_math::Entree &e);
+/// M2020 S2 (interne) : suite après l'origine et la mesure du plateau
+void m2020_suite();
+void m2021(uint8_t stylo, uint8_t stylos, const char *nom);
+void m2022();
+
+// ---- Crochets dans le code de Prusa ----
+
+/// marlin_server, boucle : consignes de chauffe remises à 0 en mode stylo, moteurs tenus, E12
+void step();
+/// PrintInit : fichier stylo (M862.6 P"OD3D Stylo") ou non
+void on_print_start(bool fichier_stylo);
+/// finalize_print : tout est remis comme avant
+void on_print_end();
+/// L'impression en cours est un fichier stylo (de PrintInit à la fin) : ni rétraction automatique, ni sécurité collision
+bool fichier();
+/// G28_no_parser : true si un stylo est peut-être monté (l'impression en cours est arrêtée)
+bool refuse_origine();
+/// Coupure de courant (ac_fault_isr) : vrai dès M2020 et tant qu'un stylo est monté ; lit un std::atomic<bool>
+extern std::atomic<bool> sans_reprise_;
+inline bool sans_reprise() {
+    return sans_reprise_.load(std::memory_order_relaxed);
+}
+/// park_head : pointe remontée à la hauteur de survol si elle est plus bas
+void avant_parcage();
+/// unpark_head_XY : dégagement au-dessus du point de reprise (Prusa : 5 mm), la hauteur de survol en mode stylo
+float degagement_reprise(float prusa);
+
+#else
+
+inline bool fichier() { return false; }
+inline bool refuse_origine() { return false; }
+inline bool sans_reprise() { return false; }
+inline void step() {}
+inline void on_print_start(bool) {}
+inline void on_print_end() {}
+inline void avant_parcage() {}
+inline float degagement_reprise(float prusa) { return prusa; }
+
+#endif
+
+} // namespace od3d::stylo

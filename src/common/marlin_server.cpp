@@ -268,6 +268,7 @@
 #if HAS_PAUSE()
     #include <feature/od3d/clean_resume_od3d.hpp> // OneDrop3D (F30)
 #endif
+#include <feature/od3d/stylo_od3d.hpp> // OneDrop3D : mode stylo (doc/od3d/STYLO.md)
 
 #include <option/buddy_enable_wui.h>
 #if BUDDY_ENABLE_WUI()
@@ -1008,6 +1009,7 @@ static void cycle() {
 
     od3d::planner_stats::step(); // OneDrop3D (M1) : temps des étapes du départ, pour /usb/OD3D_PLAN.CSV
     od3d::sleep::step(); // OneDrop3D (F39) : coupures du mode veille ; il remplace la coupure des moteurs de Prusa
+    od3d::stylo::step(); // OneDrop3D : mode stylo, aucune chauffe, stylo peut-être monté (E12)
 
     buddy::safety_timer().step();
 
@@ -1142,7 +1144,7 @@ static bool pre_finalize_print([[maybe_unused]] bool finished) {
 #endif
 
 #if HAS_AUTO_RETRACT()
-        if (true) {
+        if (!od3d::stylo::fichier()) { // OneDrop3D : la rétraction automatique chauffe la buse, jamais pour un fichier stylo
         buddy::auto_retract().maybe_retract_from_nozzle();
     } else
 #endif
@@ -1212,6 +1214,7 @@ static void cleanup_print(ResetToolMapping reset_tool_mapping = ResetToolMapping
 /// To be called when the printer goes from printing -> not printing end state (finished, aborted, ...)
 /// Executes all the print finishing touches
 void static finalize_print(bool finished) {
+    od3d::stylo::on_print_end(); // OneDrop3D : mode stylo, tout est remis comme avant
     od3d::speed_mode::quiet = false; // OneDrop3D (retour du 26/11) : le mode Silencieux ne vaut que pour cette impression
     od3d::planner_stats::on_print_end(finished); // OneDrop3D (08/12) : ligne de /usb/OD3D_PLAN.CSV
 #if HAS_FILAMENT_TRACKER() && HAS_MMU2()
@@ -2489,6 +2492,7 @@ static void _server_print_loop(void) {
 #if HAS_PAUSE()
         od3d::clean_resume::on_print_start(); // OneDrop3D (F30) : remplissage oublié, types de tracé selon le réglage
 #endif
+        od3d::stylo::on_print_start(!server.print_is_serial && GCodeInfo::getInstance().is_od3d_stylo()); // OneDrop3D
 #if HAS_WASTEBIN_FILL_TRACKING()
         // Fresh print: reset the per-print pellet/toolchange progress counter.
         WastebinWatcher::instance().reset_print_progress();
@@ -2625,7 +2629,7 @@ static void _server_print_loop(void) {
             }
 #endif
 #if HAS_MMU2()
-            if (MMU2::mmu2.Enabled() && GCodeInfo::getInstance().is_singletool_gcode() && MMU2::mmu2.get_current_tool() == MMU2::FILAMENT_UNKNOWN) {
+            if (MMU2::mmu2.Enabled() && GCodeInfo::getInstance().is_singletool_gcode() && MMU2::mmu2.get_current_tool() == MMU2::FILAMENT_UNKNOWN && !GCodeInfo::getInstance().is_od3d_stylo()) { // OneDrop3D : fichier stylo, sinon M109 S215
                 // POC: Handle singletool G-code which doesn't have T commands in it
                 // In case we don't have other filament loaded!
                 // Unfortunately we don't have the nozzle heated, an ugly workaround is to enqueue an M109 :(
@@ -3548,6 +3552,7 @@ static void retract_and_lift() {
 }
 
 static void park_head([[maybe_unused]] bool temporary) {
+    od3d::stylo::avant_parcage(); // OneDrop3D : pointe d'un stylo remontée à 14 mm si elle est plus bas
     if (!all_axes_homed()) {
         return;
     }
@@ -3598,7 +3603,7 @@ void unpark_head_XY(void) {
     // The pause park position is off the print, so do the long Z return there, before the
     // XY traverse; the traverse keeps a small clearance above the print, unpark_head_ZE
     // does the rest
-    static constexpr float traverse_clearance = 5;
+    const float traverse_clearance = od3d::stylo::degagement_reprise(5); // OneDrop3D : 14 mm en mode stylo (cadre de 5 mm)
     const float traverse_z = std::max(server.resume.pos.z, planner.max_printed_z) + traverse_clearance;
     do_blocking_move_to_z(std::min(current_position.z, traverse_z), NOZZLE_PARK_Z_FEEDRATE, Segmented::yes);
 

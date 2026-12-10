@@ -12,6 +12,7 @@
 #include <logging/log.hpp>
 #include <option/has_indx.h>
 #include <option/has_mmu2.h>
+#include <option/has_od3d_stylo.h>
 #include <version/version.hpp>
 #include "common/printer_model.hpp"
 #include <gcode_reader_plaintext.hpp>
@@ -371,6 +372,13 @@ void GCodeInfo::parse_m862(GcodeBuffer::String cmd) {
                     break;
                 }
 #endif
+
+                if (compare(feature, gcode_info::m862_6_od3d_stylo)) {
+                    info_.od3d_stylo_ = true; // OneDrop3D : pris en charge par la CORE One seulement
+                    if (HAS_OD3D_STYLO()) {
+                        break;
+                    }
+                }
 
                 log_error(Buddy, "Unsupported feature: %s", feature.c_str());
                 info_.failed_gcode_checks.set(Check::unsupported_features);

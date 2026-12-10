@@ -483,6 +483,8 @@ set_feature_for_printers_master_board(HAS_NOZZLE_THERMAL_COMPENSATION "XL" "CORE
 set_feature_for_printers_master_board(
   HAS_OD3D_UI "COREONE" "COREONE_INDX" "COREONEL" "COREONEL_INDX"
   )
+# OneDrop3D : mode stylo (doc/od3d/STYLO.md), CORE One seulement : les cotes de la base et du porte-stylo sont les siennes
+set_feature_for_printers_master_board(HAS_OD3D_STYLO "COREONE")
 set_feature_for_printers_master_board(HAS_SHEET_PROFILES "MK3.5" "MINI")
 set_feature_for_printers_master_board(
   HAS_HEATBREAK_TEMP

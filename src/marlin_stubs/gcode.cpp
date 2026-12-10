@@ -443,6 +443,15 @@ bool GcodeSuite::process_parsed_command_custom(bool no_ok) {
             PrusaGcodeSuite::M2011();
             break;
 #endif
+        case 2020: // OneDrop3D : mode stylo (doc/od3d/STYLO.md) ; refusé hors de la CORE One
+            PrusaGcodeSuite::M2020();
+            break;
+        case 2021:
+            PrusaGcodeSuite::M2021();
+            break;
+        case 2022:
+            PrusaGcodeSuite::M2022();
+            break;
 #if ENABLED(OD3D_MPCTEMP)
         case 306: // OneDrop3D (F7) : régulation MPC de la buse (absente du Marlin de Prusa)
             PrusaGcodeSuite::M306();

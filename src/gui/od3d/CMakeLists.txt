@@ -76,3 +76,7 @@ target_sources(firmware PRIVATE transition_od3d.cpp)
 target_sources(firmware PRIVATE op_status_gui_od3d.cpp)
 # Moteur par bandes (PLAN_2026-12-10_interface.md §3.1) : rien ne l'appelle encore, l'édition des liens le retire
 target_sources(firmware PRIVATE canvas_od3d.cpp canvas_fw_od3d.cpp)
+if(HAS_OD3D_STYLO)
+  # Mode stylo : écran provisoire du guide (E1 à E12)
+  target_sources(firmware PRIVATE screen_stylo_od3d.cpp)
+endif()

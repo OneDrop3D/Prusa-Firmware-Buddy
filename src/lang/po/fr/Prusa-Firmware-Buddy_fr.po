@@ -13871,3 +13871,220 @@ msgstr "Changement de page\nÉclair : écran éteint pendant le dessin"
 #: src/gui/od3d/transition_od3d.cpp
 msgid "Flash"
 msgstr "Éclair"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen mode"
+msgstr "Mode stylo"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the pen.\n"
+"The printer is about to home."
+msgstr ""
+"Retirez le stylo.\n"
+"L'imprimante va faire son origine."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen removed"
+msgstr "Stylo retiré"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Cooling down.\n"
+"Nozzle: %d °C (needs %d).\n"
+"Bed: %d °C (needs %d)."
+msgstr ""
+"Refroidissement.\n"
+"Buse : %d °C (il faut %d).\n"
+"Plateau : %d °C (il faut %d)."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Clear the bed.\n"
+"No base, no sheet."
+msgstr ""
+"Videz le plateau.\n"
+"Pas de base, pas de feuille."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Bed clear"
+msgstr "Plateau vide"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Homing and measuring the bed..."
+msgstr "Origine et mesure du plateau..."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Put the base and the sheet.\n"
+"Base on the two rear pins.\n"
+"A5 sheet against the top bar."
+msgstr ""
+"Posez la base et la feuille.\n"
+"La base sur les deux pions du fond.\n"
+"La feuille A5 contre la barre du haut."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Tip 15 to 25 mm below the nozzle.\n"
+"Tighten the screw."
+msgstr ""
+"Stylo %d sur %d : %s\n"
+"La pointe dépasse de 15 à 25 mm sous la buse.\n"
+"Serrez la vis."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen in place"
+msgstr "Stylo en place"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Test without pen"
+msgstr "Essai sans stylo"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Bring the tip to the centre of the disc."
+msgstr "Amenez la pointe au centre du rond."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Keep the X/Y setting?\n"
+"Yes if the pen is the same model."
+msgstr ""
+"Garder le calage X/Y ?\n"
+"Oui si le stylo est du même modèle."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Redo"
+msgstr "Refaire"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Lower the tip to the plate.\n"
+"Stop as soon as it touches."
+msgstr ""
+"Descendez la pointe jusqu'à la plaque.\n"
+"Arrêtez dès qu'elle touche."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "It touches"
+msgstr "Elle touche"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Remove pen %d.\n"
+"Put its cap back on."
+msgstr ""
+"Retirez le stylo %d.\n"
+"Remettez son capuchon."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Drawing finished.\n"
+"Remove the pen.\n"
+"Put its cap back on."
+msgstr ""
+"Tracé terminé.\n"
+"Retirez le stylo.\n"
+"Remettez son capuchon."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"A pen may still be mounted.\n"
+"Remove it before doing anything else."
+msgstr ""
+"Un stylo est peut-être encore monté.\n"
+"Retirez-le avant toute autre action."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "The drawing is %d mm too high. The pen cannot reach it."
+msgstr "Le dessin est trop haut de %d mm. Le stylo ne va pas jusque-là."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "The drawing is %d mm out of the pen's reach."
+msgstr "Le dessin sort de %d mm de la zone du stylo."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The disc is not where expected. Check the base, then try again."
+msgstr "Le rond n'est pas à sa place. Vérifiez la base, puis recommencez."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The pen does not stick out enough. Pull it out 10 mm, then try again."
+msgstr "Le stylo ne dépasse pas assez. Sortez-le de 10 mm, puis recommencez."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "The pen sticks out %d mm. This drawing needs %d. Pull the pen out."
+msgstr "Le stylo dépasse de %d mm. Ce dessin en demande %d. Sortez le stylo."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The pen sticks out too far. Push it back up."
+msgstr "Le stylo dépasse trop. Remontez-le."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid "Pen mode: CORE One only."
+msgstr "Mode stylo : CORE One seulement."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid "File too recent. Update the firmware."
+msgstr "Fichier trop récent. Mettez le firmware à jour."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid "Pen file not recognised."
+msgstr "Fichier stylo non reconnu."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid "The drawing goes off the sheet."
+msgstr "Le dessin sort de la feuille."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip goes down into the pocket."
+msgstr ""
+"Calage automatique.\n"
+"La pointe descend dans la poche."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip touches the disc, about one minute.\n"
+"A felt tip may mark it: that is normal."
+msgstr ""
+"Calage automatique.\n"
+"La pointe touche le rond, environ une minute.\n"
+"Un feutre peut le marquer : c'est normal."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The sensor does not feel the pen.\n"
+"Setting by hand."
+msgstr ""
+"Le capteur ne sent pas le stylo.\n"
+"Calage à la main."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting to be redone."
+msgstr "Calage à refaire."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "By hand"
+msgstr "À la main"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: sensor"
+msgstr "Calage : capteur"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: by hand"
+msgstr "Calage : à la main"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Force: %d g"
+msgstr "Force : %d g"

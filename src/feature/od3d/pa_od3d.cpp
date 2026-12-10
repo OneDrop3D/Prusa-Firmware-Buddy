@@ -237,7 +237,7 @@ void on_print_start(bool from_file) {
     e_jump::refresh(); // M2000 : mesure faite ou effacée depuis (sans vider les files)
     // Mesure automatique avant le G-code de départ du fichier (file vide au départ : elle passe en premier, comme les
     // G-codes que Prusa y met pour un G-code mono-outil avec le MMU) ; elle décide elle-même s'il y a quelque chose à faire
-    if (from_file && auto_mode() != AutoMode::off) {
+    if (from_file && auto_mode() != AutoMode::off && !GCodeInfo::getInstance().is_od3d_stylo()) { // stylo : ni chauffe ni extrusion
         std::ignore = marlin_server::enqueue_gcode_try("M1994 A");
     }
 }

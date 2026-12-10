@@ -14655,3 +14655,220 @@ msgstr ""
 #: src/gui/od3d/transition_od3d.cpp
 msgid "Flash"
 msgstr "Blitz"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen mode"
+msgstr "Stiftmodus"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the pen.\n"
+"The printer is about to home."
+msgstr ""
+"Stift entnehmen.\n"
+"Gleich folgt die Referenzfahrt."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen removed"
+msgstr "Entnommen"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Cooling down.\n"
+"Nozzle: %d °C (needs %d).\n"
+"Bed: %d °C (needs %d)."
+msgstr ""
+"Abkühlen.\n"
+"Düse: %d °C (max. %d).\n"
+"Bett: %d °C (max. %d)."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Clear the bed.\n"
+"No base, no sheet."
+msgstr ""
+"Bett leeren.\n"
+"Keine Basis, kein Blatt."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Bed clear"
+msgstr "Bett leer"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Homing and measuring the bed..."
+msgstr "Referenzfahrt, Bett vermessen..."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Put the base and the sheet.\n"
+"Base on the two rear pins.\n"
+"A5 sheet against the top bar."
+msgstr ""
+"Basis und Blatt auflegen.\n"
+"Basis auf die zwei hinteren Zapfen.\n"
+"A5-Blatt an die obere Leiste."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Tip 15 to 25 mm below the nozzle.\n"
+"Tighten the screw."
+msgstr ""
+"Stift %d von %d: %s\n"
+"Spitze 15 bis 25 mm unter der Düse.\n"
+"Schraube anziehen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen in place"
+msgstr "Stift sitzt"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Test without pen"
+msgstr "Test ohne Stift"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Bring the tip to the centre of the disc."
+msgstr "Spitze zur Mitte der Scheibe bringen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Keep the X/Y setting?\n"
+"Yes if the pen is the same model."
+msgstr ""
+"X/Y-Einstellung behalten?\n"
+"Ja, wenn der Stift gleich ist."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Redo"
+msgstr "Neu"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Lower the tip to the plate.\n"
+"Stop as soon as it touches."
+msgstr ""
+"Spitze bis zur Platte senken.\n"
+"Anhalten, sobald sie berührt."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "It touches"
+msgstr "Berührt"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Remove pen %d.\n"
+"Put its cap back on."
+msgstr ""
+"Stift %d entnehmen.\n"
+"Kappe wieder aufsetzen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Drawing finished.\n"
+"Remove the pen.\n"
+"Put its cap back on."
+msgstr ""
+"Zeichnung fertig.\n"
+"Stift entnehmen.\n"
+"Kappe wieder aufsetzen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"A pen may still be mounted.\n"
+"Remove it before doing anything else."
+msgstr ""
+"Ein Stift ist evtl. noch montiert.\n"
+"Zuerst entnehmen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "The drawing is %d mm too high. The pen cannot reach it."
+msgstr "Zeichnung %d mm zu hoch. Der Stift kommt nicht hin."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "The drawing is %d mm out of the pen's reach."
+msgstr "Zeichnung %d mm außerhalb der Stiftreichweite."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The disc is not where expected. Check the base, then try again."
+msgstr "Die Scheibe ist nicht an ihrem Platz. Basis prüfen, dann neu starten."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The pen does not stick out enough. Pull it out 10 mm, then try again."
+msgstr "Der Stift ragt nicht weit genug heraus. 10 mm herausziehen, dann neu."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "The pen sticks out %d mm. This drawing needs %d. Pull the pen out."
+msgstr "Stift ragt %d mm heraus, nötig sind %d. Stift weiter herausziehen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The pen sticks out too far. Push it back up."
+msgstr "Der Stift ragt zu weit heraus. Zurückschieben."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid "Pen mode: CORE One only."
+msgstr "Stiftmodus: nur CORE One."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid "File too recent. Update the firmware."
+msgstr "Datei zu neu. Firmware aktualisieren."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid "Pen file not recognised."
+msgstr "Stiftdatei unbekannt."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid "The drawing goes off the sheet."
+msgstr "Zeichnung ragt über das Blatt."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip goes down into the pocket."
+msgstr ""
+"Automatisch.\n"
+"Die Spitze fährt in die Tasche."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip touches the disc, about one minute.\n"
+"A felt tip may mark it: that is normal."
+msgstr ""
+"Automatisch.\n"
+"Die Spitze tastet die Scheibe ab, etwa eine Minute.\n"
+"Ein Filzstift kann sie markieren: normal."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The sensor does not feel the pen.\n"
+"Setting by hand."
+msgstr ""
+"Der Sensor spürt den Stift nicht.\n"
+"Von Hand einstellen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting to be redone."
+msgstr "Erneut einstellen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "By hand"
+msgstr "Von Hand"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: sensor"
+msgstr "Einst.: Sensor"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: by hand"
+msgstr "Einst.: von Hand"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Force: %d g"
+msgstr "Kraft: %d g"

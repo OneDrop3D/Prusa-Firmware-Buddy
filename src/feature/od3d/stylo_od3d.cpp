@@ -1,0 +1,758 @@
+/// @file
+#include "stylo_od3d.hpp"
+#include "stylo_math_od3d.hpp"
+#include "sleep_od3d.hpp"
+#include "store_od3d.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+
+#include <common/marlin_server.hpp>
+#include <common/marlin_vars.hpp>
+#include <core/serial.h>
+#include <feature/bedlevel/bedlevel.h>
+#include <feature/gcode_exception/gcode_exception.hpp>
+#include <feature/prusa/crash_recovery.hpp>
+#include <gcode/gcode.h>
+#include <gcode/inject_queue_actions.hpp>
+#include <loadcell.hpp>
+#include <Marlin.h>
+#include <module/motion.h>
+#include <module/planner.h>
+#include <module/probe.h>
+#include <module/temperature.h>
+
+namespace od3d::stylo {
+
+std::atomic<bool> sans_reprise_ = false;
+
+namespace {
+
+    using namespace stylo_math;
+
+    // ---- Échange avec l'écran ----
+
+    std::atomic<Etape> st_etape = Etape::aucune;
+    std::atomic<uint8_t> st_stylo = 0;
+    std::atomic<uint8_t> st_stylos = 0;
+    std::atomic<bool> st_blanc = false;
+    std::atomic<int16_t> st_valeurs[4] {};
+    std::atomic<uint32_t> st_demande = 0; ///< Demande << 16 | centièmes
+    char st_nom[24] = ""; ///< écrit avant st_etape, qui le publie
+    std::atomic<bool> monte_ = false; ///< copie de od3d_stylo_monte, lue sans verrou (origine refusée)
+    std::atomic<int16_t> st_force = 0; ///< [g], pendant les calages
+
+    // ---- Séance (fil de Marlin) ----
+
+    bool actif = false; ///< de M2020 à restaurer()
+    bool fichier_stylo = false; ///< de PrintInit à la fin de l'impression
+    bool blanc = false; ///< essai à blanc
+    bool xy_cale = false; ///< calage X/Y fait pendant cette séance : E7b le propose
+    bool z_cale = false; ///< décalages du dessin posés : la hauteur de survol est connue
+    bool moteurs_tenus = false;
+    Entree entree {};
+    Point buse_rond {}; ///< buse quand la pointe est au centre du rond
+    float depassement = 0; ///< Z natif de la buse, pointe sur la tôle
+    bool maillage_stylo = false; ///< maillage de Marlin décalé par une séance stylo (raccourci « plusieurs feuilles »)
+    uint32_t maillage_empreinte = 0;
+
+    /// Ce que le mode change, noté par preparer() et remis par restaurer()
+    struct Sauve {
+        bool pose;
+        axis_limits_t butees;
+        bool butees_actives;
+        xyz_pos_t decalage;
+        xyz_feedrate_t vitesses_max; ///< M203 X Y Z
+        float accel, accel_trajet; ///< M204 P T
+        int16_t vitesse_pct;
+        float fondu;
+        bool nivellement;
+        bool crash_actif;
+    };
+    Sauve sauve {};
+
+    constexpr size_t points = GRID_MAX_POINTS_X * GRID_MAX_POINTS_Y;
+
+    enum class Reponse : uint8_t {
+        arret,
+        valider,
+        second,
+        trop_bas, ///< E8 : la buse est déjà au plus bas et on demande encore à descendre
+    };
+
+    /// Où les pas de l'écran peuvent amener la buse (natif)
+    struct Bornes {
+        xyz_pos_t min, max;
+        bool refus_bas; ///< descendre sous min.z : R7
+    };
+
+    Bornes bornes(Point min, Point max, float z_min, bool refus_bas) {
+        Bornes b {};
+        b.min.set(min.x, min.y, z_min);
+        b.max.set(max.x, max.y, z_echange);
+        b.refus_bas = refus_bas;
+        return b;
+    }
+
+    bool arret() {
+        return planner.draining() || marlin_server::aborting_or_aborted() || gcode_exceptions().is_unwinding();
+    }
+
+    void maj_sans_reprise() {
+        sans_reprise_ = actif || monte_;
+    }
+
+    void set_monte(bool monte) {
+        if (od3d_store().od3d_stylo_monte.get() != monte) {
+            od3d_store().od3d_stylo_monte.set(monte);
+        }
+        monte_ = monte;
+        if (monte != moteurs_tenus) {
+            moteurs_tenus = monte;
+            od3d::sleep::hold_motors(monte); // stylo monté : X et Y ne se coupent jamais (ni Prusa ni la veille)
+        }
+        maj_sans_reprise();
+    }
+
+    int16_t degres(float t) {
+        return std::isfinite(t) ? int16_t(std::lround(t)) : 0;
+    }
+
+    /// Z d'abord s'il monte, puis X/Y, puis Z s'il descend
+    void aller(float x, float y, float z) {
+        plan_park_move_to(x, y, z, vitesse_xy, vitesse_z, Segmented::yes);
+        planner.synchronize();
+    }
+
+    // ---- Capteur de force (F1b) : notre tare et notre seuil, la cellule de Prusa n'est que lue ----
+
+    int32_t force_zero = 0; ///< brut de la cellule, pointe en l'air
+
+    /// Moyenne de n échantillons frais de la cellule (bruts)
+    int32_t brut(uint8_t n) {
+        int64_t somme = 0;
+        for (uint8_t i = 0; i < n; ++i) {
+            loadcell.WaitBarrier();
+            somme += loadcell.get_raw_value();
+        }
+        return int32_t(somme / n);
+    }
+
+    void tarer() {
+        force_zero = brut(16);
+        st_force = 0;
+    }
+
+    /// Force sur la pointe [g], vers le haut positive (la cellule donne une charge négative quand la buse appuie)
+    float force(int32_t b) {
+        const float f = -Loadcell::get_tared_z_load(b, loadcell.GetScale(), float(force_zero));
+        st_force = int16_t(std::clamp(f, -9999.f, 9999.f));
+        return f;
+    }
+
+    /// Montre l'étape e et attend un bouton de l'écran ; les pas demandés sont faits ici, dans les bornes b (et la force
+    /// sur la pointe est montrée)
+    Reponse attendre(Etape e, const Bornes *b = nullptr) {
+        st_demande = 0;
+        st_etape = e;
+        for (;;) {
+            idle(true);
+            if (arret()) {
+                return Reponse::arret;
+            }
+            if (b) {
+                force(loadcell.get_raw_value());
+            }
+            const uint32_t d = st_demande.exchange(0);
+            const Demande k = Demande(d >> 16);
+            if (k == Demande::valider) {
+                return Reponse::valider;
+            }
+            if (k == Demande::second) {
+                return Reponse::second;
+            }
+            if (!b || k < Demande::pas_x || k > Demande::pas_z) {
+                continue;
+            }
+            const auto axe = AxisEnum(uint8_t(k) - uint8_t(Demande::pas_x));
+            xyz_pos_t cible = current_position.xyz();
+            cible[axe] += int16_t(d & 0xffff) / 100.f;
+            if (b->refus_bas && axe == Z_AXIS && cible.z < b->min.z && current_position.z <= b->min.z + 0.001f) {
+                return Reponse::trop_bas;
+            }
+            cible[axe] = std::clamp(cible[axe], b->min[axe], b->max[axe]);
+            aller(cible.x, cible.y, cible.z);
+        }
+    }
+
+    /// E2 : jusqu'à buse ≤ 50 °C et plateau ≤ 40 °C (lues seulement)
+    bool refroidir() {
+        for (;;) {
+            const float buse = Temperature::degHotend(0), plateau = Temperature::degBed();
+            if (buse <= buse_max_c && plateau <= plateau_max_c) {
+                return true;
+            }
+            st_valeurs[0] = degres(buse);
+            st_valeurs[1] = degres(buse_max_c);
+            st_valeurs[2] = degres(plateau);
+            st_valeurs[3] = degres(plateau_max_c);
+            st_etape = Etape::refroidir;
+            idle(true);
+            if (arret()) {
+                return false;
+            }
+        }
+    }
+
+    Point memorise_xy() {
+        const auto m = od3d_store().od3d_stylo_xy.get();
+        const Point p { m[0] / 100.f, m[1] / 100.f };
+        return (m[0] || m[1]) && plausible(p) ? p : buse_au_rond_nominale;
+    }
+
+    /// Le maillage de Marlin, nivellement coupé : la correction lue sous la buse est celle du plateau sous la pointe
+    void decaler() {
+        float *copie = static_cast<float *>(malloc(sizeof(ubl.z_values)));
+        // shortcut: tas plein (1,8 Ko) : maillage laissé sous la buse, ≤ 0,2 mm d'écart sur un plateau bombé
+        if (copie) {
+            memcpy(copie, &ubl.z_values[0][0], sizeof(ubl.z_values));
+            decaler_maillage(copie, &ubl.z_values[0][0], GRID_MAX_POINTS_X, GRID_MAX_POINTS_Y, MESH_X_DIST, MESH_Y_DIST, decalage_nominal);
+            free(copie);
+        }
+        maillage_stylo = true;
+        maillage_empreinte = empreinte(&ubl.z_values[0][0], points);
+    }
+
+    /// Après l'origine et la mesure du plateau (ou tout de suite, raccourci) : maillage décalé, nivellement sans fondu,
+    /// vitesses plafonnées, détection de choc coupée, plateau à Z 120, puis « Posez la base » (E5)
+    void preparer() {
+        if (!maillage_stylo) {
+            set_bed_leveling_enabled(false);
+            decaler();
+        }
+        if (!sauve.pose) {
+            const user_planner_settings_t &u = planner.user_settings;
+            sauve = { true, soft_endstop, soft_endstops_enabled, position_shift, {}, u.acceleration, u.travel_acceleration, feedrate_percentage, planner.z_fade_height, planner.leveling_active, crash_s.is_active() };
+            sauve.vitesses_max.set(u.max_feedrate_mm_s[X_AXIS], u.max_feedrate_mm_s[Y_AXIS], u.max_feedrate_mm_s[Z_AXIS]);
+        }
+        user_planner_settings_t s = planner.user_settings;
+        s.max_feedrate_mm_s[X_AXIS] = std::min(sauve.vitesses_max.x, vitesse_xy);
+        s.max_feedrate_mm_s[Y_AXIS] = std::min(sauve.vitesses_max.y, vitesse_xy);
+        s.max_feedrate_mm_s[Z_AXIS] = std::min(sauve.vitesses_max.z, vitesse_z);
+        s.acceleration = s.travel_acceleration = acceleration;
+        planner.apply_settings(s);
+        crash_s.deactivate(); // une origine X/Y en plein tracé effacerait les décalages
+        set_z_fade_height(0, false);
+        set_bed_leveling_enabled(true);
+        do_blocking_move_to_z(z_echange, vitesse_z);
+        attendre(Etape::base); // la suite est M2021, qui montre l'étape suivante
+    }
+
+    /// R5 : la buse atteint-elle toute la boîte ? Sinon le dire, puis arrêter l'impression
+    bool atteinte_ok() {
+        const Atteinte a = atteignable(butees(entree, decalages(buse_rond, depassement)));
+        if (a.ok()) {
+            return true;
+        }
+        st_valeurs[0] = int16_t(a.haut ? a.haut : a.ailleurs);
+        if (attendre(a.haut ? Etape::refus_haut : Etape::refus_atteinte) == Reponse::valider) {
+            marlin_server::print_abort();
+        }
+        return false;
+    }
+
+    enum class Sonde : uint8_t {
+        contact,
+        vide, ///< z_bas atteint sans contact
+        main, ///< « À la main » demandé
+        arret,
+    };
+
+    /// Descend la buse jusqu'à z_bas (natif) par pas de pas mm à v mm/s ; s'arrête dès que la force dépasse le seuil (ou
+    /// 300 g). Pas d'endstop : un déplacement court, puis la force lue, à chaque pas
+    Sonde sonder(float z_bas, float pas, float v) {
+        const float seuil = std::clamp<uint8_t>(od3d_store().od3d_stylo_seuil_g.get(), seuil_min_g, seuil_max_g);
+        for (;;) {
+            if (arret()) {
+                return Sonde::arret;
+            }
+            if (Demande(st_demande.load() >> 16) == Demande::second) {
+                st_demande = 0;
+                return Sonde::main;
+            }
+            const float f = force(brut(2));
+            if (f >= seuil || f >= force_max_g) {
+                return Sonde::contact;
+            }
+            if (current_position.z <= z_bas + 0.001f) {
+                return Sonde::vide;
+            }
+            do_blocking_move_to_z(std::max(z_bas, current_position.z - pas), v);
+        }
+    }
+
+    /// Contact sous la pointe en deux passes : rapide, remontée de 1 mm, lente ; z : Z natif de la buse au contact, puis la
+    /// pointe est relevée de 1 mm
+    Sonde palper(float z_bas, float &z) {
+        tarer();
+        Sonde s = sonder(z_bas, approche_pas, approche_vitesse);
+        if (s != Sonde::contact) {
+            return s;
+        }
+        const float z1 = current_position.z;
+        do_blocking_move_to_z(z1 + remontee, vitesse_z);
+        tarer();
+        s = sonder(std::max(z_bas, z1 - remontee / 2), fine_pas, fine_vitesse);
+        z = current_position.z;
+        do_blocking_move_to_z(z + remontee, vitesse_z);
+        return s;
+    }
+
+    enum class Auto : uint8_t {
+        ok,
+        main, ///< calage à la main (demandé, ou le capteur ne sent pas le stylo)
+        arret,
+    };
+
+    /// Le capteur ne sent pas le stylo : le dire, puis calage à la main
+    Auto vers_la_main() {
+        return attendre(Etape::refus_capteur) == Reponse::valider ? Auto::main : Auto::arret;
+    }
+
+    /// §9.3 : dépassement par le capteur, pointe au-dessus de la poche (calage X/Y approché : la poche est large)
+    Auto z_auto(Point rond, float z0, float &d) {
+        const Point q { rond.x + point_calage_z.x, rond.y + point_calage_z.y };
+        aller(q.x, q.y, z0);
+        st_demande = 0;
+        st_etape = Etape::auto_z;
+        switch (palper(e8_buse_z_min, d)) {
+        case Sonde::contact:
+            return Auto::ok;
+        case Sonde::vide:
+            return vers_la_main();
+        case Sonde::main:
+            return Auto::main;
+        case Sonde::arret:
+            break;
+        }
+        return Auto::arret;
+    }
+
+    /// §9.4 : centre du rond par ses bords (stylo_math::chercher_rond), dépassement d connu. La pointe ne descend jamais
+    /// sous « dessus − 1,5 mm » : ni le cadre ni la poche ne sont à sa portée
+    Auto xy_auto(Point depart, float d) {
+        st_demande = 0;
+        st_etape = Etape::auto_xy;
+        float haut = d + rond_haut + rond_haut_tolerance + au_dessus_du_rond; // pointe au-dessus du rond, entre deux touchers
+        float bas = d + rond_haut - rond_haut_tolerance;
+        bool dessus = false, main = false;
+        const auto touche = [&](Point p) {
+            aller(p.x, p.y, haut);
+            tarer();
+            const Sonde s = sonder(bas, approche_pas, approche_vitesse);
+            if (s == Sonde::main || s == Sonde::arret) {
+                main = s == Sonde::main;
+                return Toucher::erreur;
+            }
+            if (s == Sonde::vide) {
+                return Toucher::vide;
+            }
+            const float z = current_position.z;
+            if (!dessus) { // premier contact : le dessus du rond fixe la suite
+                dessus = true;
+                haut = z + au_dessus_du_rond;
+                bas = z - sous_le_dessus;
+            }
+            do_blocking_move_to_z(haut, vitesse_z);
+            return Toucher::contact;
+        };
+        for (uint8_t essai = 0; essai < 2; ++essai) {
+            Rond r {};
+            const Recherche res = chercher_rond(depart, touche, r);
+            if (res == Recherche::erreur) {
+                return main ? Auto::main : Auto::arret;
+            }
+            aller(current_position.x, current_position.y, haut);
+            if (res == Recherche::ok && plausible(r.centre)) {
+                buse_rond = r.centre;
+                xy_cale = true;
+                od3d_store().od3d_stylo_xy.set(std::array<int16_t, 2> { int16_t(std::lround(r.centre.x * 100)), int16_t(std::lround(r.centre.y * 100)) });
+                return Auto::ok;
+            }
+            if (res != Recherche::diametre || essai > 0) {
+                break;
+            }
+            if (attendre(Etape::refus_refaire) != Reponse::valider) { // « Calage à refaire », une fois
+                return Auto::arret;
+            }
+            st_etape = Etape::auto_xy;
+        }
+        return vers_la_main();
+    }
+
+    enum class Calage : uint8_t {
+        arret,
+        ok,
+        e6, ///< refus : retour à « Stylo i sur n »
+    };
+
+    /// R7, R9, R8 pour un dépassement d mesuré (à la main ou par le capteur)
+    Calage controler(float d, Reponse r = Reponse::valider) {
+        const float requis = degagement_requis(entree.boite);
+        Etape refus = Etape::aucune;
+        if (r == Reponse::trop_bas || d < depassement_min) {
+            refus = Etape::refus_court; // R7
+        } else if (d > depassement_max) {
+            refus = Etape::refus_long; // R9
+        } else if (d < requis) {
+            st_valeurs[0] = int16_t(d);
+            st_valeurs[1] = int16_t(std::ceil(requis));
+            refus = Etape::refus_degagement; // R8
+        }
+        if (refus == Etape::aucune) {
+            return Calage::ok;
+        }
+        return attendre(refus) == Reponse::valider ? Calage::e6 : Calage::arret;
+    }
+
+    /// E7b ; par le capteur (F1b) : Z dans la poche puis X/Y sur le rond ; à la main ce qui reste : E7 (X/Y), R5, E8 (Z)
+    Calage caler() {
+        bool refaire = !xy_cale;
+        if (xy_cale) {
+            const Reponse r = attendre(Etape::garder_xy);
+            if (r == Reponse::arret) {
+                return Calage::arret;
+            }
+            refaire = r == Reponse::second;
+        }
+        const float z0 = z_depart_e7();
+        float d = NAN; // dépassement, NaN : à caler à la main
+        if (od3d_store().od3d_stylo_calage.get() == 0) {
+            const Point approche = refaire ? memorise_xy() : buse_rond;
+            float z = 0;
+            const Auto a = z_auto(approche, z0, z);
+            if (a == Auto::arret) {
+                return Calage::arret;
+            }
+            if (a == Auto::ok) {
+                if (const Calage c = controler(z); c != Calage::ok) {
+                    return c;
+                }
+                d = z;
+                if (refaire) {
+                    const Auto b = xy_auto(approche, d);
+                    if (b == Auto::arret) {
+                        return Calage::arret;
+                    }
+                    refaire = b != Auto::ok;
+                }
+            }
+            aller(current_position.x, current_position.y, std::max(current_position.z, z0)); // la pointe quitte la poche ou le rond
+        }
+        if (refaire) {
+            const Point p = memorise_xy();
+            aller(p.x, p.y, z0);
+            tarer();
+            const Point n = buse_au_rond_nominale;
+            const Bornes b = bornes({ n.x - jeu_xy, n.y - jeu_xy }, { n.x + jeu_xy, n.y + jeu_xy }, e7_buse_z_min, false);
+            for (;;) {
+                if (attendre(Etape::calage_xy, &b) != Reponse::valider) {
+                    return Calage::arret;
+                }
+                const Point v { current_position.x, current_position.y };
+                if (plausible(v)) {
+                    buse_rond = v;
+                    xy_cale = true;
+                    od3d_store().od3d_stylo_xy.set(std::array<int16_t, 2> { int16_t(std::lround(v.x * 100)), int16_t(std::lround(v.y * 100)) });
+                    break;
+                }
+                if (attendre(Etape::refus_rond) != Reponse::valider) {
+                    return Calage::arret;
+                }
+            }
+        }
+        if (!atteinte_ok()) {
+            return Calage::arret;
+        }
+
+        if (std::isnan(d)) {
+            // E8 : buse revenue à la hauteur de départ, puis pointe au-dessus de la poche
+            const Point q { buse_rond.x + point_calage_z.x, buse_rond.y + point_calage_z.y };
+            aller(q.x, q.y, z0);
+            tarer();
+            const Bornes b = bornes(q, q, e8_buse_z_min, true);
+            const Reponse r = attendre(Etape::calage_z, &b);
+            if (r == Reponse::arret) {
+                return Calage::arret;
+            }
+            d = current_position.z;
+            if (const Calage c = controler(d, r); c != Calage::ok) {
+                return c;
+            }
+        }
+        depassement = d;
+        return Calage::ok;
+    }
+
+    /// Fichier en mm de la feuille : logique = natif + décalages (la compensation de la dilatation de la buse de
+    /// native_logical_offset() comprise) ; butées logicielles réduites à la boîte du dessin et à l'appui maximal. Le
+    /// haut reste celui de la machine : monter n'est jamais dangereux, et la pause de Prusa descend le plateau de 50 mm
+    void poser_dessin() {
+        const Decalages d = decalages(buse_rond, depassement);
+        const Rect b = butees(entree, d);
+        aller(b.x0, b.y0, z_natif(d, z_contact + survol));
+        const xyz_pos_t avant = native_logical_offset();
+        position_shift.x += d.x - avant.x;
+        position_shift.y += d.y - avant.y;
+        position_shift.z += d.z - avant.z;
+        update_workspace_offset(X_AXIS);
+        update_workspace_offset(Y_AXIS);
+        update_workspace_offset(Z_AXIS);
+        soft_endstop.min.x = b.x0;
+        soft_endstop.max.x = b.x1;
+        soft_endstop.min.y = b.y0;
+        soft_endstop.max.y = b.y1;
+        soft_endstop.min.z = z_natif(d, z_fichier_min);
+        soft_endstops_enabled = true;
+        feedrate_percentage = 100;
+        GcodeSuite::set_relative_mode(false); // G90 implicite (contrat)
+        z_cale = true;
+    }
+
+    void restaurer() {
+        if (!actif) {
+            return;
+        }
+        actif = false;
+        if (sauve.pose) {
+            sauve.pose = false;
+            soft_endstop = sauve.butees;
+            soft_endstops_enabled = sauve.butees_actives;
+            position_shift = sauve.decalage;
+            update_workspace_offset(X_AXIS);
+            update_workspace_offset(Y_AXIS);
+            update_workspace_offset(Z_AXIS);
+            feedrate_percentage = sauve.vitesse_pct;
+            user_planner_settings_t s = planner.user_settings;
+            s.max_feedrate_mm_s[X_AXIS] = sauve.vitesses_max.x;
+            s.max_feedrate_mm_s[Y_AXIS] = sauve.vitesses_max.y;
+            s.max_feedrate_mm_s[Z_AXIS] = sauve.vitesses_max.z;
+            s.acceleration = sauve.accel;
+            s.travel_acceleration = sauve.accel_trajet;
+            planner.apply_settings(s);
+            set_z_fade_height(sauve.fondu, false);
+            set_bed_leveling_enabled(sauve.nivellement);
+            if (sauve.crash_actif && crash_s.get_state() == Crash_s::PRINTING) {
+                crash_s.activate();
+            }
+        }
+        blanc = xy_cale = z_cale = false;
+        st_blanc = false;
+        maj_sans_reprise();
+    }
+
+} // namespace
+
+// ---- Interface ----
+
+Vue vue() {
+    return { st_etape, st_stylo, st_stylos, st_blanc, { st_valeurs[0], st_valeurs[1], st_valeurs[2], st_valeurs[3] }, st_force };
+}
+
+const char *nom() {
+    return st_nom;
+}
+
+void demander(Demande d, int16_t centiemes) {
+    st_demande = uint32_t(d) << 16 | uint16_t(centiemes);
+}
+
+// ---- Codes M ----
+
+void m2020(const Entree &e) {
+    if (actif) {
+        return; // un seul M2020 par fichier
+    }
+    entree = e;
+    actif = true;
+    blanc = xy_cale = z_cale = false;
+    st_blanc = false;
+    st_stylo = 0;
+    st_stylos = e.stylos;
+    thermalManager.disable_all_heaters();
+    maj_sans_reprise();
+
+    // Raccourci « plusieurs feuilles » : origine Z connue et maillage d'une séance stylo, toujours dans Marlin
+    const bool xy_connus = !axes_need_homing(_BV(X_AXIS) | _BV(Y_AXIS), AxisHomeLevel::full);
+    const bool raccourci = !axes_need_homing(_BV(Z_AXIS), AxisHomeLevel::full) && maillage_stylo
+        && empreinte(&ubl.z_values[0][0], points) == maillage_empreinte;
+    if (!raccourci || !xy_connus || monte_) {
+        if (attendre(Etape::retirer) != Reponse::valider) { // E1
+            return;
+        }
+        set_monte(false);
+    }
+    if (!refroidir()) { // E2
+        return;
+    }
+    if (raccourci && xy_connus) {
+        preparer();
+        return;
+    }
+    if (raccourci) {
+        do_blocking_move_to_z(z_echange, vitesse_z); // base et feuille restent : plateau baissé avant l'origine X/Y
+    } else if (attendre(Etape::vider) != Reponse::valider) { // E3 : Z se palpe en (240 ; 10)
+        return;
+    } else {
+        maillage_stylo = false;
+    }
+    // Rien d'imbriqué : origine et palpage en file d'injection, avant les lignes du fichier ; M2020 S2 suit (E4)
+    st_etape = Etape::mesure;
+    if (!(raccourci ? marlin_server::inject(GCodeLiteral { gcode_origine_xy }) : marlin_server::inject(GCodeLiteral { gcode_mesure }))) {
+        marlin_server::print_abort(); // file d'injection pleine
+    }
+}
+
+void m2020_suite() {
+    if (actif && st_etape == Etape::mesure) {
+        preparer();
+    }
+}
+
+void m2021(uint8_t stylo, uint8_t stylos, const char *n) {
+    if (!actif || !sauve.pose) {
+        return; // sans M2020 réussi : rien
+    }
+    strlcpy(st_nom, n, sizeof(st_nom));
+    st_stylo = stylo;
+    st_stylos = stylos;
+    soft_endstop = sauve.butees; // nos trajets sortent de la boîte du dessin
+    probe_offset.z = 0; // Live Z remis à 0 à chaque stylo, comme Prusa à chaque impression
+    marlin_vars().z_offset = 0;
+    aller(echange.x, echange.y, z_echange);
+    if (monte_ && !blanc && attendre(Etape::retirer_n) == Reponse::valider) { // E10 : stylo précédent
+        set_monte(false);
+    }
+    for (;;) {
+        if (arret()) {
+            return;
+        }
+        aller(echange.x, echange.y, z_echange); // retour d'un refus : la pointe se règle à l'échange
+        const Reponse r = attendre(Etape::monter); // E6
+        if (r == Reponse::arret) {
+            return;
+        }
+        if (blanc || r == Reponse::second) {
+            if (!blanc) { // essai à blanc : comme un stylo qui dépasse de 20 mm, au calage mémorisé
+                blanc = true;
+                st_blanc = true;
+                buse_rond = memorise_xy();
+                depassement = depassement_essai;
+            }
+            if (!atteinte_ok()) {
+                return;
+            }
+            break;
+        }
+        set_monte(true);
+        const Calage c = caler();
+        if (c == Calage::arret) {
+            return;
+        }
+        if (c == Calage::ok) {
+            break;
+        }
+    }
+    poser_dessin(); // pointe à 14 mm au-dessus du coin (xmin ; ymin), retour au fichier
+    st_etape = Etape::aucune;
+}
+
+void m2022() {
+    if (!actif) {
+        return;
+    }
+    if (sauve.pose) {
+        soft_endstop = sauve.butees;
+        aller(echange.x, echange.y, z_echange);
+    }
+    restaurer();
+    if (monte_ && attendre(Etape::fin) == Reponse::valider) { // E11
+        set_monte(false);
+    }
+    st_etape = Etape::aucune;
+}
+
+// ---- Crochets ----
+
+void step() {
+    static bool lu = false;
+    if (!lu) { // od3d_store est lu au démarrage, avant les tâches
+        lu = true;
+        set_monte(od3d_store().od3d_stylo_monte.get());
+    }
+    if (actif && (Temperature::degTargetHotend(0) > 0 || Temperature::degTargetBed() > 0)) {
+        thermalManager.disable_all_heaters(); // seule action thermique : couper
+    }
+    if (actif && z_cale) {
+        soft_endstops_enabled = true; // un M211 S0 du fichier ne lève pas les butées du dessin
+    }
+    // E12 : stylo peut-être monté, plus d'impression
+    if (actif || !monte_ || marlin_server::is_printing()) {
+        return;
+    }
+    if (st_etape != Etape::monte) {
+        st_demande = 0;
+        st_etape = Etape::monte;
+    } else if (Demande(st_demande.exchange(0) >> 16) == Demande::valider) {
+        set_monte(false);
+        st_etape = Etape::aucune;
+    }
+}
+
+void on_print_start(bool stylo) {
+    restaurer();
+    fichier_stylo = stylo;
+    if (!stylo) {
+        maillage_stylo = false; // une impression normale palpe son plateau
+    }
+}
+
+void on_print_end() {
+    restaurer();
+    fichier_stylo = false;
+    st_etape = Etape::aucune; // E12 ensuite si un stylo est monté (step)
+}
+
+bool fichier() {
+    return fichier_stylo;
+}
+
+bool refuse_origine() {
+    if (!monte_) {
+        return false;
+    }
+    SERIAL_ECHOLNPGM("pen mounted: homing refused");
+    if (marlin_server::is_printing() && !marlin_server::aborting_or_aborted()) {
+        marlin_server::print_abort();
+    }
+    return true;
+}
+
+void avant_parcage() {
+    if (!actif || !z_cale || axes_need_homing(_BV(Z_AXIS))) {
+        return;
+    }
+    const float z = depassement + papier + survol;
+    if (current_position.z < z) {
+        do_blocking_move_to_z(z, vitesse_z);
+    }
+}
+
+float degagement_reprise(float prusa) {
+    return actif && z_cale ? survol : prusa;
+}
+
+} // namespace od3d::stylo

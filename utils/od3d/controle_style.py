@@ -62,7 +62,7 @@ BASE = 'utils/od3d/controle_style_base.txt'
 COMMANDE = 'python3 utils/od3d/controle_style.py'
 
 # Le socle (plan §4.1) : jetons, disposition, moteur, thèmes, dessins propres partagés. Préfixes avant « . » ou nom entier
-SOCLE = ('style_od3d.hpp', 'layout_od3d.hpp', 'canvas_od3d.', 'ui_od3d.', 'page_screen_od3d.', 'theme_od3d.',
+SOCLE = ('style_od3d.hpp', 'layout_od3d.hpp', 'canvas_od3d.', 'canvas_fw_od3d.', 'ui_od3d.', 'page_screen_od3d.', 'theme_od3d.',
          'theme_perso_od3d.', 'theme_table_od3d.inc', 'spool_draw.', 'thumbnail_od3d.', 'thumb_store_od3d.',
          'frost_od3d.', 'frost_job_od3d.cpp', 'spinner_od3d.', 'perf_od3d.', 'transition_od3d.', 'text_od3d.hpp',
          'gesture_od3d.hpp', 'island_face_od3d.hpp', 'print_info_od3d.')

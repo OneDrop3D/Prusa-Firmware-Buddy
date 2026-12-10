@@ -333,3 +333,6 @@ target_compile_definitions(
   translation_cache_od3d_tests PRIVATE OD3D_TRANSLATION_CACHE_ON_HOST OD3D_MO_DIR="${OD3D_MO_DIR}"
   )
 add_catch_test(translation_cache_od3d_tests)
+add_executable(op_status_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/op_status_test.cpp)
+target_include_directories(op_status_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+add_catch_test(op_status_od3d_tests)

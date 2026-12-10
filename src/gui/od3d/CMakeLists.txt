@@ -72,3 +72,5 @@ if(HAS_LOADCELL AND HAS_MMU2)
 endif()
 # Changement de page « éclair » (T110) : rétroéclairage éteint pendant le dessin d'une nouvelle page
 target_sources(firmware PRIVATE transition_od3d.cpp)
+# État des opérations sur le filament (T113) : lu dans gui_loop, source du bandeau d'état
+target_sources(firmware PRIVATE op_status_gui_od3d.cpp)

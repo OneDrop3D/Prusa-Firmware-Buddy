@@ -3,6 +3,7 @@
 #include "frost_od3d.hpp"
 
 #include "island_od3d.hpp"
+#include "op_status_gui_od3d.hpp"
 
 #include "print_info_od3d.hpp"
 #include "spinner_od3d.hpp"
@@ -570,30 +571,6 @@ namespace {
         }
     }
 
-    bool is_notice_phase(Phase phase) {
-        switch (phase) {
-#if HAS_MMU2()
-        case Phase::MMU_ERRWaitingForUser:
-#endif
-#if HAS_LOADCELL() && HAS_EXTRUDER_FSENSOR()
-        case Phase::FilamentStuck:
-#endif
-#if HAS_SIDE_FSENSOR() && HAS_EXTRUDER_FSENSOR()
-        case Phase::LoadingObstruction_stoppable:
-        case Phase::LoadingObstruction_unstoppable:
-#endif
-#if HAS_ANFC()
-        case Phase::OPT_UncommitedUsage:
-#endif
-#if HAS_INDX()
-        case Phase::FilamentCalibrationFailed:
-#endif
-            return true;
-        default:
-            return false;
-        }
-    }
-
     /// L'écran d'erreur du MMU : son « Stop » arrête l'impression (mmu2_reporting.cpp)
     bool is_mmu_error([[maybe_unused]] Phase phase) {
 #if HAS_MMU2()
@@ -606,13 +583,8 @@ namespace {
 } // namespace
 
 bool ScreenLoadUnload::needs_user(fsm::BaseData data) {
-    const Phase phase = GetEnumFromPhaseIndex<Phase>(data.GetPhase());
-    if (is_notice_phase(phase)) {
-        return true;
-    }
-    // Comme enter_phase() : une question dès qu'une réponse n'est pas « Stop »
-    const PhaseResponses &available = ClientResponses::get_available_responses(FSMAndPhase(phase));
-    return std::ranges::any_of(available, [](Response r) { return r != Response::_none && r != Response::Stop; });
+    // Erreur, ou question (une réponse autre que « Stop », comme enter_phase()) : la liste des erreurs est dans op_status
+    return op_status::need_of(GetEnumFromPhaseIndex<Phase>(data.GetPhase())) != op_status::Need::none;
 }
 
 void ScreenLoadUnload::minimize() {
@@ -859,12 +831,11 @@ void ScreenLoadUnload::respond(Response response) {
 }
 
 bool ScreenLoadUnload::own_cancel_here() const {
-    // Pas de réponse de Prusa (sinon c'est son « Annuler »), une étape, une opération arrêtable en cours
-    if (responses[0] != Response::_none || kind != Kind::progress || !has_data || !lc::instance.available()) {
-        return false;
-    }
+    // La règle d'op_status (T113), une seule pour cet écran et le bandeau d'état
     const bool unloading = request ? request->op == Op::unload : mode == LoadUnloadMode::Unload;
-    return !unloading || phase == Phase::WaitingTemp_stoppable || phase == Phase::WaitingTemp_unstoppable;
+    return has_data
+        && op_status::own_cancel_allowed(op_status::need_of(phase), responses[0] != Response::_none, lc::instance.available(), unloading,
+            phase == Phase::WaitingTemp_stoppable || phase == Phase::WaitingTemp_unstoppable);
 }
 
 void ScreenLoadUnload::own_cancel() {

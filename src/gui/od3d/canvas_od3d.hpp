@@ -14,6 +14,7 @@
 ///   place au tas (le banc d'images, tests/unit/feature/od3d/banc, le vérifie pour chaque page).
 /// - Code pur : ni display.hpp, ni ili9488.hpp, ni Marlin, ni window.hpp. Compilé et testé sur l'hôte.
 ///
+/// Une fonction de page commence par `c.background(…)` : la bande arrive avec les restes de la précédente.
 /// Un composant (ui_od3d.hpp) commence par `if (!c.touches(r)) return;` : écarté, il ne coûte qu'un test.
 #pragma once
 

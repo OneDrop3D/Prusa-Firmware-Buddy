@@ -232,7 +232,10 @@ const char *theme_name(theme::Id id) {
 }
 
 void use_theme(theme::Id id) {
-    theme::art_dir = OD3D_BANC_ART;
+    // theme_od3d.cpp compose le chemin d'une illustration dans 96 caractères : le dossier du banc en CI
+    // (/home/runner/work/…/banc/gen/art) n'y tient pas. Tous les autres chemins du banc sont absolus.
+    std::filesystem::current_path(OD3D_BANC_ART);
+    theme::art_dir = ".";
     theme::apply(id);
 }
 

@@ -302,3 +302,4 @@ target_include_directories(
   )
 target_link_libraries(ui_sounds_boot_image_od3d_tests buddy_utils byte_utils)
 add_catch_test(ui_sounds_boot_image_od3d_tests)
+add_subdirectory(banc) # banc d'images du moteur par bandes (PLAN_2026-12-10_interface.md §5)

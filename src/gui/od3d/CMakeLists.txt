@@ -70,3 +70,5 @@ if(HAS_LOADCELL AND HAS_MMU2)
             screen_spool_calib_od3d.cpp
     )
 endif()
+# Moteur par bandes (PLAN_2026-12-10_interface.md §3.1) : rien ne l'appelle encore, l'édition des liens le retire
+target_sources(firmware PRIVATE canvas_od3d.cpp canvas_fw_od3d.cpp)

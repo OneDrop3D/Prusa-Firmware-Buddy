@@ -17,10 +17,19 @@
 
 #include <array>
 #include <cstdint>
-#include <i18n.h> // N_() : une page écrit ui::tr(N_("Files"))
 #include <img_resources.hpp>
 #include <optional>
 #include <span>
+
+// N_() : une page écrit ui::tr(N_("Files")). Le banc d'images (UNITTESTS) n'inclut pas i18n.h : ses macros
+// textdomain() et sa déclaration de gettext() se heurtent à <libintl.h>, que libstdc++ inclut avec <locale> (Catch2)
+#ifdef UNITTESTS
+    #ifndef N_
+        #define N_(String) String
+    #endif
+#else
+    #include <i18n.h>
+#endif
 
 namespace od3d::spool {
 struct Look;
@@ -83,10 +92,10 @@ enum class Accessory : uint8_t { none, chevron, toggle_off, toggle_on, toggle_mi
 enum class Edge : uint8_t { middle = 0, first = 1, last = 2, single = 3 };
 
 struct ButtonSpec {
-    Text label; ///< une ligne ; trop long : icône à gauche et 2 lignes, puis « ... »
+    Text label {}; ///< une ligne ; trop long : icône à gauche et 2 lignes, puis « ... »
     const img::Resource *icon = nullptr;
     const spool::Look *spool = nullptr; ///< une bobine (spool_s) à la place de l'icône
-    std::optional<Tone> dot; ///< pastille d'état à droite, texte à gauche (tuiles de l'assistant)
+    std::optional<Tone> dot {}; ///< pastille d'état à droite, texte à gauche (tuiles de l'assistant)
     Look look = Look::raised;
     bool disc = false; ///< corps rond (couleurs de bobine, « − » et « + »)
     style::FontRole font = style::font_body; ///< font_value pour « − » et « + »
@@ -97,7 +106,7 @@ void button(Canvas &c, Rect16 body, const ButtonSpec &spec, State state);
 struct TileSpec {
     const img::Resource *icon = nullptr;
     Color tile = style::tile; ///< une des teintes style::tile, tile_heat, tile_filament, tile_motion, tile_network
-    Text title, subtitle;
+    Text title {}, subtitle {};
     Tone subtitle_tone = Tone::neutral;
     bool stacked = false; ///< icône au-dessus, libellé dessous (« MMU > »), sans tuile d'icône
     Look look = Look::card;
@@ -107,11 +116,11 @@ struct TileSpec {
 void tile(Canvas &c, Rect16 body, const TileSpec &spec, State state);
 
 struct ValueSpec {
-    Text label; ///< étiquette, au-dessus, font_body, estompée
-    Text value; ///< valeur, dessous, text_strong ou son ton
-    Text sub; ///< ligne sous la valeur, texte doux
+    Text label {}; ///< étiquette, au-dessus, font_body, estompée
+    Text value {}; ///< valeur, dessous, text_strong ou son ton
+    Text sub {}; ///< ligne sous la valeur, texte doux
     const img::Resource *icon = nullptr; ///< avant l'étiquette
-    std::optional<Color> mark; ///< carré de légende avant l'étiquette : la couleur d'une courbe du puits voisin
+    std::optional<Color> mark {}; ///< carré de légende avant l'étiquette : la couleur d'une courbe du puits voisin
     Tone tone = Tone::neutral;
     bool big = false; ///< valeur en font_value (sinon font_title)
     Accessory accessory = Accessory::none;
@@ -125,8 +134,8 @@ int16_t value_lines(Canvas &c, Rect16 area, const ValueSpec &spec, const Skin &s
 struct RowSpec {
     const img::Resource *icon = nullptr; ///< nullptr : img::settings_16x16
     Color tile = style::tile;
-    Text label; ///< « Titre » ou « Titre\nExplication »
-    Text value; ///< à droite, estompée ou de son ton
+    Text label {}; ///< « Titre » ou « Titre\nExplication »
+    Text value {}; ///< à droite, estompée ou de son ton
     Accessory accessory = Accessory::none;
     Tone tone = Tone::neutral;
     uint16_t value_w = 0; ///< largeur laissée vide à droite pour une valeur dessinée par Prusa
@@ -147,8 +156,8 @@ void progress_note(Canvas &c, Rect16 row, const Text &text, int8_t percent, uint
 void scrollbar(Canvas &c, Rect16 track, int shown, int count, int offset);
 
 struct PanelSpec {
-    Text title; ///< font_body, estompé, à (pad, gap_s + 2)
-    Text note; ///< à droite du titre, calée à droite
+    Text title {}; ///< font_body, estompé, à (pad, gap_s + 2)
+    Text note {}; ///< à droite du titre, calée à droite
     Tone note_tone = Tone::neutral;
     Look look = Look::card; ///< card ou well
 };
@@ -162,14 +171,14 @@ constexpr Rect16 panel_head(Rect16 rect) {
 
 struct Legend {
     Color mark; ///< la couleur de la courbe
-    Text text;
+    Text text {};
 };
 /// Légendes d'un puits, calées à droite dans la ligne r : « ■ X  ■ Y »
 void legend(Canvas &c, Rect16 r, std::span<const Legend> items);
 
 struct StepSpec {
     enum class Mark : uint8_t { todo, current, done, failed, skipped };
-    Text text;
+    Text text {};
     Mark mark = Mark::todo;
 };
 /// Liste d'étapes : repère de 16 px + texte, pas de style::line_h(font_body) + 3 (19 px)
@@ -233,8 +242,8 @@ constexpr Rect16 sheet_above(SheetSize s) {
 
 struct SheetSpec {
     Tone tone = Tone::neutral; ///< le repère du titre : warning (question), danger (échec), ok, neutral (information)
-    Text title;
-    Text text; ///< lignes séparées par '\n' : la 1re en texte, les suivantes en texte doux
+    Text title {};
+    Text text {}; ///< lignes séparées par '\n' : la 1re en texte, les suivantes en texte doux
 };
 /// Corps de la feuille (fond surface, coins du haut arrondis, poignée), repère, titre et texte. À appeler après la
 /// fonction de la page dessous, qui peint alors par c.within(sheet_above(s)) : ses coins laissent voir la vraie page.
@@ -271,17 +280,17 @@ inline constexpr uint8_t no_tab = 0xff;
 
 /// Ce que montrent l'en-tête et les onglets ; tout modèle de page commence par lui
 struct Chrome {
-    Text title;
+    Text title {};
     bool has_back = false;
     bool compact = false; ///< en-tête de 31 px des écrans de Prusa (sans retour)
     int16_t nozzle = 0, bed = 0, chamber = -1; ///< °C ; négatif : « --° »
     const img::Resource *network = nullptr; ///< icône du réseau (lan, wifi…) ; nullptr : pas d'icône
     bool network_up = true; ///< false : icône atténuée
     std::array<char, 9> clock {}; ///< « 19:43 » ou « 07:43 PM »
-    island::Face island; ///< pastille : impression, processus, préchauffage ; Kind::none : cachée
+    island::Face island {}; ///< pastille : impression, processus, préchauffage ; Kind::none : cachée
     std::array<char, 16> island_text {}; ///< son texte, écrit par l'écran (island::text, qui traduit)
     uint8_t spin = 0; ///< position de l'anneau de la pastille quand il tourne (spinner::step_at)
-    Status status; ///< bandeau d'état : busy, ask ou failed le montrent à la place du titre et des températures
+    Status status {}; ///< bandeau d'état : busy, ask ou failed le montrent à la place du titre et des températures
     std::array<char, 48> notice {}; ///< alerte de 8 s à la place du titre, 2 lignes séparées par '\n' ; vide : rien
     uint8_t tab = 0; ///< onglet actif 0 à 3 ; no_tab : pas de barre d'onglets
     uint8_t focus = no_focus; ///< tag de la cible qui a le focus

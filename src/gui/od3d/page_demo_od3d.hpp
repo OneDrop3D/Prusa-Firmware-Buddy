@@ -25,9 +25,9 @@ enum class Thumb : uint8_t { none, cube, plate, tower };
 
 /// Une bobine de l'exemple
 struct Slot {
-    spool::Look look;
-    ui::Text label; ///< « 2 PLA » (accueil) ou « PLA » (atelier)
-    ui::Text state; ///< « ~523 g », « Vide », « Chargé » (atelier)
+    spool::Look look {};
+    ui::Text label {}; ///< « 2 PLA » (accueil) ou « PLA » (atelier)
+    ui::Text state {}; ///< « ~523 g », « Vide », « Chargé » (atelier)
     style::Tone tone = style::Tone::neutral; ///< accent : chargée ; warning : bientôt vide
 };
 
@@ -35,11 +35,11 @@ struct Slot {
 
 struct HomeModel {
     enum Tag : uint8_t { tag_slot0 = 0, tag_mmu = 5, tag_print, tag_files, tag_temps, tag_control };
-    ui::Chrome chrome;
-    std::array<Slot, 5> slots;
+    ui::Chrome chrome {};
+    std::array<Slot, 5> slots {};
     Thumb thumb = Thumb::cube;
-    ui::Text file; ///< nom du dernier fichier
-    ui::Text files_sub, temps_sub, control_sub;
+    ui::Text file {}; ///< nom du dernier fichier
+    ui::Text files_sub {}, temps_sub {}, control_sub {};
 };
 void draw_home(ui::Canvas &c, const HomeModel &m);
 HomeModel demo_home();
@@ -54,8 +54,8 @@ struct FilesModel {
         std::array<spool::Look, 2> spools;
         uint8_t spool_count;
     };
-    ui::Chrome chrome;
-    std::array<File, 4> files;
+    ui::Chrome chrome {};
+    std::array<File, 4> files {};
     int count = 0, first = 0; ///< pour le curseur de défilement
 };
 void draw_files(ui::Canvas &c, const FilesModel &m);
@@ -65,16 +65,16 @@ FilesModel demo_files();
 
 struct PrintModel {
     enum Tag : uint8_t { tag_speed = 0, tag_live_z, tag_adjust, tag_pause, tag_stop, tag_retry, tag_close };
-    ui::Chrome chrome;
+    ui::Chrome chrome {};
     Thumb thumb = Thumb::cube;
     uint8_t percent = 0;
-    ui::Text hero; ///< « 47 % »
-    spool::Look spool;
-    ui::Text spool_label, remaining, ends; ///< « 2 · PLA », « 1 h 23 restant · Z 12.4 mm », « se termine à 14:32 »
-    ui::Status status;
-    ui::Text speed, live_z;
+    ui::Text hero {}; ///< « 47 % »
+    spool::Look spool {};
+    ui::Text spool_label {}, remaining {}, ends {}; ///< « 2 · PLA », « 1 h 23 restant · Z 12.4 mm », « se termine à 14:32 »
+    ui::Status status {};
+    ui::Text speed {}, live_z {};
     bool failure_sheet = false; ///< la feuille de l'échec, ouverte
-    ui::SheetSpec sheet;
+    ui::SheetSpec sheet {};
 };
 void draw_print(ui::Canvas &c, const PrintModel &m);
 PrintModel demo_print();
@@ -90,8 +90,8 @@ struct SettingsModel {
         ui::Text title, state;
         style::Tone tone = style::Tone::neutral;
     };
-    ui::Chrome chrome;
-    std::array<Block, 12> blocks;
+    ui::Chrome chrome {};
+    std::array<Block, 12> blocks {};
 };
 void draw_settings(ui::Canvas &c, const SettingsModel &m);
 SettingsModel demo_settings();
@@ -101,9 +101,9 @@ SettingsModel demo_settings_failed(); ///< le bandeau d'un échec dans l'en-têt
 // ---- 5. Sous-menu (liste) ----
 
 struct ListModel {
-    ui::Chrome chrome;
-    ui::Text section;
-    std::array<ui::RowSpec, 5> rows;
+    ui::Chrome chrome {};
+    ui::Text section {};
+    std::array<ui::RowSpec, 5> rows {};
     int count = 0; ///< lignes de la liste entière, pour le curseur
 };
 void draw_list(ui::Canvas &c, const ListModel &m);
@@ -113,10 +113,10 @@ ListModel demo_list();
 
 struct CalibrationModel {
     enum Tag : uint8_t { tag_action = 0, tag_apply, tag_prusa };
-    ui::Chrome chrome;
-    std::array<ui::ValueSpec, 2> axes;
-    ui::Text spectrum;
-    ui::Text note;
+    ui::Chrome chrome {};
+    std::array<ui::ValueSpec, 2> axes {};
+    ui::Text spectrum {};
+    ui::Text note {};
     int8_t percent = -1;
     bool measuring = false; ///< le 1er bouton devient « Annuler »
     bool can_apply = false;
@@ -128,11 +128,11 @@ CalibrationModel demo_calibration();
 
 struct WorkshopModel {
     enum Tag : uint8_t { tag_slot0 = 0, tag_preload = 5, tag_motors, tag_pa, tag_options, tag_info, tag_sheet0 };
-    ui::Chrome chrome;
-    std::array<Slot, 5> slots;
+    ui::Chrome chrome {};
+    std::array<Slot, 5> slots {};
     uint8_t loaded = 0xff;
     bool ask_sheet = false; ///< la feuille d'une question, ouverte
-    ui::SheetSpec sheet;
+    ui::SheetSpec sheet {};
 };
 void draw_workshop(ui::Canvas &c, const WorkshopModel &m);
 WorkshopModel demo_workshop();

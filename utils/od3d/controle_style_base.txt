@@ -80,6 +80,9 @@ src/gui/od3d/screen_spool_od3d.cpp C2 23
 src/gui/od3d/screen_spool_od3d.cpp C3 36
 src/gui/od3d/screen_spool_od3d.cpp C4 31
 src/gui/od3d/screen_spool_od3d.cpp C5 2
+src/gui/od3d/screen_stylo_od3d.cpp C3 8
+src/gui/od3d/screen_stylo_od3d.cpp C4 2
+src/gui/od3d/screen_stylo_od3d.hpp C5 1
 src/gui/od3d/screen_temperatures_od3d.cpp C2 14
 src/gui/od3d/screen_temperatures_od3d.cpp C3 23
 src/gui/od3d/screen_temperatures_od3d.cpp C4 17

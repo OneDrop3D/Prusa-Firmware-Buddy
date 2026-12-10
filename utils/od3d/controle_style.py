@@ -143,6 +143,8 @@ def exceptions(notes):
         if not m:
             continue
         sorte, deux_points, raison = m.groups()
+        if sorte == 'style' and not deux_points:
+            continue  # « // style de Prusa… » : un commentaire, pas une marque
         if sorte == 'style-fin':
             if debut is None:
                 erreurs.append((k, '« // style-fin » sans « // style-debut: <raison> » avant'))
@@ -639,7 +641,7 @@ def autotest():
     assert est_socle('theme_table_od3d.inc') and est_socle('canvas_od3d.cpp') and not est_socle('widgets_od3d.cpp')
 
     # Marques d'exception
-    _, exc, err = regles('a; // style: noir\nb; // style:\n// style-fin\n// style-debut: x\n// style-debut: y\n// style::screen est lu au dessin\n')
+    _, exc, err = regles('a; // style: noir\nb; // style:\n// style-fin\n// style-debut: x\n// style-debut: y\n// style::screen est lu au dessin\n// style de Prusa\n')
     assert exc == {EXC_LIGNE: 1, EXC_BLOC: 0} and [k for k, _ in err] == [2, 3, 5, 4], (exc, err)
 
     # Base triée et stable ; comparaison ; écran migré

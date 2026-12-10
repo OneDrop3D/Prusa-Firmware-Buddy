@@ -1,4 +1,5 @@
 #include "translation_provider_FILE.hpp"
+#include "translation_cache_od3d.hpp"
 
 #include <option/has_translations.h>
 #include <option/enable_translation_cs.h>
@@ -15,9 +16,13 @@ FILETranslationProvider::FILETranslationProvider(const char *path)
 }
 
 string_view_utf8 FILETranslationProvider::GetText(const char *key) const {
+    const od3d::translation_cache::Lookup cache; // OneDrop3D (T112) : places des traductions déjà trouvées
     // check if file is valid, if not try to open it again
     if (!EnsureFile()) {
         return string_view_utf8::MakeCPUFLASH(key);
+    }
+    if (const auto known = cache.recall(this, key)) { // OneDrop3D (T112) : sans relire la table du fichier
+        return *known ? string_view_utf8::MakeFILE(m_File, *known) : string_view_utf8::MakeCPUFLASH(key);
     }
 
     // find translation for key, if not found return the original string
@@ -26,10 +31,12 @@ string_view_utf8 FILETranslationProvider::GetText(const char *key) const {
     case gettext_hash_table::FileErrorOccurred:
         fclose(m_File);
         m_File = nullptr;
-        [[fallthrough]];
+        return string_view_utf8::MakeCPUFLASH(key); // OneDrop3D (T112) : rien en cache ; la réouverture le vide
     case gettext_hash_table::TranslationNotFound:
+        cache.remember(this, key, 0); // OneDrop3D (T112)
         return string_view_utf8::MakeCPUFLASH(key);
     default:
+        cache.remember(this, key, offset); // OneDrop3D (T112)
         return string_view_utf8::MakeFILE(m_File, offset);
     }
 }
@@ -53,6 +60,7 @@ bool FILETranslationProvider::EnsureFile() const {
         return false;
     }
 
+    od3d::translation_cache::table.clear(); // OneDrop3D (T112) : le fichier vient d'être (r)ouvert, il a pu changer
     return true;
 }
 

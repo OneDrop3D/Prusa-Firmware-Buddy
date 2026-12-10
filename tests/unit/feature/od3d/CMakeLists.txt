@@ -307,3 +307,29 @@ add_catch_test(ui_sounds_boot_image_od3d_tests)
 add_executable(transition_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/transition_od3d_test.cpp)
 target_include_directories(transition_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(transition_od3d_tests)
+# OneDrop3D (T112) : places des traductions en RAM, avec le fournisseur de Prusa sur deux vrais .mo (msgfmt, comme
+# tests/unit/lang/translator, dont on reprend les en-têtes option/)
+set(OD3D_MO_DIR ${CMAKE_CURRENT_BINARY_DIR}/translation_cache_mo)
+foreach(lang fr de)
+  set(po ${CMAKE_SOURCE_DIR}/src/lang/po/${lang}/Prusa-Firmware-Buddy_${lang}.po)
+  add_custom_command(
+    OUTPUT ${OD3D_MO_DIR}/${lang}.mo
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${OD3D_MO_DIR}
+    COMMAND msgfmt ${po} -o ${OD3D_MO_DIR}/${lang}.mo
+    DEPENDS ${po}
+    VERBATIM
+    )
+endforeach()
+add_executable(
+  translation_cache_od3d_tests
+  ${CMAKE_CURRENT_SOURCE_DIR}/translation_cache_test.cpp ${CMAKE_SOURCE_DIR}/src/lang/translation_provider_FILE.cpp
+  ${CMAKE_SOURCE_DIR}/src/lang/gettext_string_hash.cpp ${CMAKE_SOURCE_DIR}/src/lang/string_view_utf8.cpp
+  ${OD3D_MO_DIR}/fr.mo ${OD3D_MO_DIR}/de.mo
+  )
+target_include_directories(
+  translation_cache_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src/lang ${CMAKE_SOURCE_DIR}/tests/unit/lang/translator
+  )
+target_compile_definitions(
+  translation_cache_od3d_tests PRIVATE OD3D_TRANSLATION_CACHE_ON_HOST OD3D_MO_DIR="${OD3D_MO_DIR}"
+  )
+add_catch_test(translation_cache_od3d_tests)

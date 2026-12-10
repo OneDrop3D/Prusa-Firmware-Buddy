@@ -9,6 +9,8 @@ src/gui/od3d/menu_od3d.cpp C2 26
 src/gui/od3d/menu_od3d.cpp C3 8
 src/gui/od3d/menu_od3d.cpp C4 10
 src/gui/od3d/menu_od3d.hpp C3 1
+src/gui/od3d/page_demo_od3d.cpp exception-bloc 1
+src/gui/od3d/page_demo_od3d.cpp exception-ligne 14
 src/gui/od3d/screen_boot_sounds_od3d.cpp C1 1
 src/gui/od3d/screen_boot_sounds_od3d.cpp C2 1
 src/gui/od3d/screen_calib_assistant_od3d.cpp C2 4

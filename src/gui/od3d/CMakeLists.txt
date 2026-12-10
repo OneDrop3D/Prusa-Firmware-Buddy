@@ -80,3 +80,6 @@ if(HAS_OD3D_STYLO)
   # Mode stylo : écran provisoire du guide (E1 à E12)
   target_sources(firmware PRIVATE screen_stylo_od3d.cpp)
 endif()
+# Composants et pages de référence (PLAN_2026-12-10_interface.md §3.5, §7.2) : rien ne les appelle encore, l'édition des
+# liens les retire
+target_sources(firmware PRIVATE ui_od3d.cpp page_demo_od3d.cpp)

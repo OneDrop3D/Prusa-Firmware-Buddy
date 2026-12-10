@@ -506,20 +506,43 @@ void Canvas::icon(point_i16_t at_, const img::Resource &res, IconLook look) {
     if (!touches(box)) {
         return;
     }
-    const Rect16 v = box.Intersection(clip_);
     const ropfn rop { .swap_bw = look == IconLook::black ? has_swapped_bw::yes : has_swapped_bw::no,
         .shadow = look == IconLook::dimmed ? is_shadowed::yes : is_shadowed::no };
-    const auto dot = [&](int x, int y, uint16_t q) {
-        const uint8_t a = q & 0x0F;
-        if (!a) {
-            return;
-        }
-        qoi::Pixel p { uint8_t((q >> 12) * 17), uint8_t((q >> 8 & 0x0F) * 17), uint8_t((q >> 4 & 0x0F) * 17), uint8_t(a * 17) };
+    each_icon_point(box, res, [&](int x, int y, uint16_t q) {
+        qoi::Pixel p { uint8_t((q >> 12) * 17), uint8_t((q >> 8 & 0x0F) * 17), uint8_t((q >> 4 & 0x0F) * 17), uint8_t((q & 0x0F) * 17) };
         if (look != IconLook::plain) {
             p = qoi::transform::apply_rop(p, rop);
         }
         mix(at(x, y), Color::from_rgb(p.r, p.g, p.b), p.a);
-        wrote(1);
+    });
+}
+
+void Canvas::icon(point_i16_t at_, const img::Resource &res, Color tint) {
+    const Rect16 box(at_, res.w, res.h);
+    if (!touches(box)) {
+        return;
+    }
+    each_icon_point(box, res, [&](int x, int y, uint16_t q) {
+        const int l = (q >> 12) + (q >> 8 & 0x0F) + (q >> 4 & 0x0F); // luminance, 0 à 45
+        const auto ch = [l](uint8_t v) { return uint8_t(v * l / 45); };
+        mix(at(x, y), Color::from_rgb(ch(tint.r), ch(tint.g), ch(tint.b)), uint8_t((q & 0x0F) * 17));
+    });
+}
+
+Canvas Canvas::within(Rect16 r) const {
+    Canvas c = *this;
+    c.clip_ = clip_.Intersection(r);
+    return c;
+}
+
+template <class Dot>
+void Canvas::each_icon_point(Rect16 box, const img::Resource &res, Dot &&paint) {
+    const Rect16 v = box.Intersection(clip_);
+    const auto dot = [&](int x, int y, uint16_t q) {
+        if (q & 0x0F) {
+            paint(x, y, q);
+            wrote(1);
+        }
     };
     const Frame::Icon kept = frame_.icon(res);
     if (kept.px) {

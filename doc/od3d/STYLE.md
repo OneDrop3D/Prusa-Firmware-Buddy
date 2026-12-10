@@ -1,0 +1,333 @@
+# Feuille de style v2, moteur par bandes, composants : la référence pour écrire une page
+
+Ce document reprend, en forme de référence, les §2 à §4 de `PLAN_2026-12-10_interface.md` tels qu'ils sont codés.
+Il suffit pour écrire une page sans lire `ui_od3d.cpp` ; l'exemple complet est `src/gui/od3d/page_demo_od3d.cpp`
+(les 7 pages de la maquette, à copier). Fichiers du socle (gelé pour B2 à B6 : on le lit, on ne le modifie pas) :
+`style_od3d.hpp` (jetons), `layout_od3d.hpp` (disposition), `canvas_od3d.hpp` (moteur), `ui_od3d.hpp` (composants).
+
+## 1. Le principe
+
+- Une **page** = un modèle (`struct XModel`, qui commence par `ui::Chrome chrome;`) + une fonction de dessin **pure**
+  `void draw_x(ui::Canvas &c, const XModel &m)`, dans `page_<nom>_od3d.hpp/.cpp`. Elle compile sur l'hôte : le banc
+  d'images la dessine avec un modèle d'exemple.
+- Le **moteur** (`ui::render`) rappelle la fonction pour chaque bande de quelques lignes (jusqu'à 160 fois par page) :
+  la bande est composée du fond vers le dessus, chaque point mélangé au vrai point dessous, puis toute la page part
+  dans une seule fenêtre de l'écran. Donc la fonction ne garde rien d'un appel à l'autre, ne lit que son modèle, ne lit
+  ni réglage ni Marlin, n'appelle ni `_()` ni `snprintf`, n'a aucun `static` non `constexpr`.
+- L'**écran** (`screen_<nom>_od3d.*`) lit l'imprimante, remplit le modèle, pose les cibles (`ui::Zone`, chantier A5),
+  répond aux clics, et marque ce qui change.
+- Ordre d'une fonction de page : `c.background(…)`, `ui::header(c, m.chrome)`, le contenu, `ui::tab_bar(c, m.chrome)`,
+  puis une feuille s'il y en a une.
+
+```cpp
+void draw_settings(ui::Canvas &c, const SettingsModel &m) {
+    c.background(ui::Ground::page);
+    ui::header(c, m.chrome);
+    for (uint8_t i = 0; i < m.blocks.size(); ++i) {
+        const SettingsModel::Block &b = m.blocks[i];
+        ui::tile(c, layout::cell(style::page, 3, 4, i), { .icon = b.icon, .tile = b.tile, .title = b.title, .subtitle = b.state, .subtitle_tone = b.tone }, ui::state(m.chrome.focus, i));
+    }
+    ui::tab_bar(c, m.chrome);
+}
+```
+
+## 2. Les jetons (`od3d::style`, `style_od3d.hpp`)
+
+Un écran migré ou une page n'écrit **ni couleur ni cote** : des jetons, des nombres d'éléments, des fractions à petits
+entiers, des largeurs en caractères (`n * style::char_w(style::font_body)`). Le contrôle (§8) le vérifie.
+
+### Couleurs par rôle (lues au dessin : le thème change la palette)
+
+| Rôle | Jeton | Emploi |
+|---|---|---|
+| Fond de page | `screen` | (clé : le dégradé du thème) |
+| Fond illustré | `canvas` | accueil (clé : l'illustration) |
+| Carte | `surface` ; `glass`, `glass_focus` sur l'illustration | cartes, lignes, panneaux, feuilles |
+| Relief | `secondary` | bouton secondaire, pastille, bandeau d'état en cours |
+| Puits | `thumb_back` | derrière une image, une courbe, un plan |
+| Tuile d'icône | `tile`, `tile_heat`, `tile_filament`, `tile_motion`, `tile_network` | carré derrière une icône, par famille |
+| Trait | `line` | séparateurs, filet de section, contour neutre, pistes |
+| Accent | `accent`, `on_accent`, `accent_focus` | action principale, onglet actif, sélection, avancement |
+| Sélection | `choice` | choix courant, ligne en réglage |
+| Textes | `text_strong` (titres, valeurs), `text` (libellés), `text_soft` (notes), `text_muted` (étiquettes, sous-titres), `text_faint` (**inactif seulement**) | |
+| États | `ok`/`ok_fill`, `warning`/`warning_fill`, `danger`/`text_danger`/`danger_fill` | coche, à faire, échec |
+| Courbes | `curve_blue`, `curve_green`, `curve_grey`, `band_green`, `band_tint`, `target` | dans un puits seulement |
+
+`style::Tone { neutral, accent, ok, warning, danger }` et `tone_color(t)` (pastille, contour), `tone_text(t)` (un
+texte de ce ton), `tone_fill(t)` (fond d'un bandeau).
+
+### Espacements, rayons, hauteurs, polices
+
+| Jeton | px | | Jeton | px |
+|---|---|---|---|---|
+| `margin` | 8 | bords de la page | `h_chrome` | 26 : retour, températures, pastille, bandeau d'état |
+| `gap` | 8 | entre deux corps | `h_chip` | 24 : puce (pas de déplacement, tuile de l'assistant) |
+| `gap_s` | 4 | rangée serrée | `h_button_s` | 34 : bouton d'une rangée serrée |
+| `pad` | 12 | intérieur d'une carte, d'une ligne | `h_button` | 40 : **le** bouton (pied, feuille) |
+| `pad_s` | 8 | intérieur d'un bouton, d'une tuile | `h_button_l` | 48 : action principale isolée |
+| `pad_l` | 16 | intérieur d'une feuille | `h_row` | 40 : pas d'une ligne de liste (`h_row_max` 60) |
+| `ring` | 2 | marge du focus | `h_tile`, `h_tile_l` | 48, 56 : tuile, carte de bobine |
+| `line_w`, `border_w` | 1, 2 | trait ; contour d'état | `h_key` | 52 : touche carrée, « − » « + » |
+| `gap_chrome` | 6 | en-tête seulement | `h_bar`, `h_track` | 6, 12 : barre, frise |
+| `radius`, `radius_small` | 12, 8 | choisis par `radius_for(h)` | `icon`, `icon_tile`, `dot` | 16, 24, 8 |
+| `pill(h)` | h / 2 | pastilles, barres | `toggle_w`/`_h`, `marker_w`/`_h` | 36 × 18, 44 × 3 |
+
+Bobines : `spool_xs` 12, `spool_s` 16, `spool_m` 24, `spool_l` 32, `spool_xl` 40, `spool_xxl` 64, `spool_hero` 104.
+Vignettes du modèle (tailles fixes) : `thumb_s_w/h` 104 × 57 (fichiers), `thumb_m_w/h` 156 × 86 (impression),
+`thumb_l_w/h` 187 × 103 (accueil).
+
+Polices (`style::FontRole`) : `font_body` 9 × 16 (libellés, boutons, notes), `font_title` gras 11 × 19 (titres, noms),
+`font_value` gras 13 × 22 (valeur clé), `font_hero` 30 × 53 (chiffres seuls : « 47 % »). `char_w(f)`, `line_h(f)`.
+Jamais `Font::small` ni `width(Font…)` dans une page.
+
+Zone de page : `style::page` = {8, 46, 464, 226} (y 46 à 271, x 8 à 471). `style::content` = y 44 à 274 (ce que voit
+une liste qui défile).
+
+### Les trois choix de la maquette (`style::choices`, en attente de l'utilisateur)
+
+| Choix | A (par défaut) | B |
+|---|---|---|
+| `selection_notch` | `false` : contour accent de 2 px | `true` : encoche accent de 3 px à gauche |
+| `section_rule` | `true` : filet jusqu'au bord | `false` : sans filet |
+| `card_edge` | `false` : aplat seul | `true` : aplat + liseré `line` de 1 px |
+
+Changer de variante = changer la valeur par défaut d'un champ de `style::Choices` (une ligne). Le banc rend les
+planches `choix-A`, `choix-B` et les pages `B-*`.
+
+## 3. Les états (une seule façon de les montrer)
+
+| État | Rendu | Qui |
+|---|---|---|
+| Repos | les couleurs de l'aspect | `ui::skin()` |
+| Ciblé (molette) | le corps un ton plus clair (`style::focused`), sans anneau ; le verre reste du verre ; la 2e ligne passe en `text_soft` | `ui::skin()` |
+| Appuyé | n'existe pas : le clic agit tout de suite | |
+| Inactif | textes `text_faint`, icône atténuée ; `primary` → corps `secondary` ; contour de ton → `line`. **Jamais caché** | `ui::skin()`, `ui::state(focus, tag, false)` |
+| Sélectionné | fond `choice` + contour accent 2 px (ou encoche, choix B) | `Look::selected`, `RowSpec::selected` |
+| En réglage | fond `choice` + 2e ligne « Molette : régler, clic : OK » en accent | `RowSpec::edited` |
+| Attention / danger | contour 2 px `warning` / `danger`, texte du ton, icône si la place existe | `Look::warning`, `Look::danger` |
+| Réussi, échoué, à faire | coche `ok`, disque `danger`, anneau éteint | `ui::steps`, `ui::dot`, `ui::tone_icon` |
+| Occupé | anneau qui tourne (un quart accent sur `line`) | `ui::spinner` |
+
+Toujours une **forme** en plus de la couleur. `ui::state(focus, tag, enabled)` rend l'état du composant de numéro
+`tag` (`m.chrome.focus` est le tag de la cible qui a le focus, `ui::no_focus` sinon).
+
+## 4. La disposition (`od3d::layout`, `layout_od3d.hpp`)
+
+On part de `style::page` et on découpe ; une taille qui ne tient pas donne un rectangle vide.
+
+| Fonction | Rend |
+|---|---|
+| `inset(r, d)` | r rétréci de d de chaque côté |
+| `top(r, h)`, `bottom(r, h)`, `left(r, w)`, `right(r, w)` | la bande du haut, du bas… |
+| `below(r, h, gap = gap)`, `above(r, h, gap)`, `after(r, w, gap)`, `before(r, w, gap)` | ce qui reste sous `top(r, h)`… |
+| `column(r, n, i, gap)`, `row(r, n, i, gap)`, `cell(r, cols, rows, i, gap)` | la i-ème de n parts égales (les px en trop aux premières) |
+| `share(r, {2, 3, 2}, i, gap)`, `share_rows(…)` | parts proportionnelles aux poids |
+| `join(a, b)`, `centered(r, w, h)` | englobant ; un w × h au milieu |
+| `text_line(body, i, font, pad)` | i-ème ligne de texte à pad des bords |
+| `footer` = {8, 232, 464, 40}, `footer_button(i, n = 3)` | le pied de page |
+| `note(lines)` | au-dessus du pied, à `gap_s` (note(2) = {8, 196, 464, 32}) |
+| `body(note_lines)` | de `page.Top()` à la note (body(2) = {8, 46, 464, 146}) |
+
+Repères : `column(page, 3, i)` = x 8, 166, 323 ; `share(bottom(page, h_tile), {2, 3, 2}, i)` = 128, 192, 128 ;
+`cell(page, 3, 4, i)` = hauteurs 51, 51, 50, 50.
+
+## 5. Le Canvas (`canvas_od3d.hpp`) : le seul moyen de peindre
+
+Tout est en coordonnées de l'écran, coupé à `clip()`, mélangé au point dessous ; l'ordre des appels est l'ordre des
+couches. Une page l'emploie directement pour ce qu'aucun composant ne fait (carte de bobine, curseur de la frise).
+
+```cpp
+c.background(ui::Ground::page | ui::Ground::illustration); // tout le clip
+c.touches(r);                                    // r coupe le clip : sinon rien à faire
+c.fill(r, color, alpha = 255);                   // aplat (une couleur clé montre ce qu'elle montre : verre, dégradé)
+c.round(r, radius, color, alpha, corners);       // rectangle arrondi lissé (MIC_TOP_LEFT…)
+c.border(r, radius, color, width);               // contour arrondi
+c.text(r, ui::Text, font, color, align);         // une ligne, coupée au caractère (préférer ui::label)
+c.icon(at, img::xxx, ui::IconLook::plain | black | dimmed);
+c.icon(at, img::xxx, tint);                      // teintée : une icône blanche devient tint (onglets, états)
+c.spool(at, spool::Look, d, ring);               // bobine, anneau de 2 px autour
+c.ring(box, width, track, arc, from_deg, sweep); // anneau
+c.pixels(r, fn, ctx);                            // point par point : fn(ctx, x, y, dessous) (dessin propre)
+c.within(r);                                     // le même Canvas coupé à r (encoche, page sous une feuille)
+```
+
+Textes (`ui::Text`) : `ui::tr(N_("Files"))` (un libellé, traduit une fois par dessin), `ui::raw(tampon)` (une donnée
+mise en forme par l'écran : « 47 % », un nom de fichier, terminée par '\0'), `ui::of(string_view_utf8)` (libellé d'un
+élément de Prusa). Deux `Text` se comparent (`==`) : même msgid, même tampon. Lignes séparées par `'\n'`.
+
+## 6. Les composants (`od3d::ui`, `ui_od3d.hpp`)
+
+Règles : un composant reçoit un rectangle (le **corps**, sans l'anneau ; la cible tactile est le corps + 2 px), une
+`…Spec` et un `State` ; ni couleur ni rayon (un `Look`, un `Tone`, une teinte `style::tile*`, et dans un puits la
+couleur d'une courbe). Il sort tout de suite si son corps ne coupe pas la bande. Un texte tient, se replie en
+`font_body` (`fit`) ou finit par « ... », jamais coupé net. Construire une `…Spec` ne coûte rien.
+
+### Aspects (`ui::Look`) et peau
+
+| Aspect | Corps | Contour | Texte | Emploi |
+|---|---|---|---|---|
+| `card` | `surface` (verre sur l'illustration) | – (liseré au choix B) | `text` | carte, tuile, ligne, bouton neutre |
+| `raised` | `secondary` | – | `text` | bouton secondaire, bouton sur une carte ou une feuille |
+| `primary` | `accent` | – | `on_accent`, icône noire | **l'**action principale, une par page, en bas à gauche |
+| `outline` | aucun | `line` 1 px | `text_soft` | Annuler, Fermer, repli |
+| `selected` | `choice` | accent 2 px (encoche au choix B) | `text_strong` | choix courant |
+| `warning` | aucun | `warning` 2 px | `warning` | à faire, bientôt vide |
+| `danger` | aucun | `danger` 2 px | `text_danger` | arrêter, effacer |
+| `well` | `thumb_back` | – | `text_muted` | puits (jamais actif) |
+
+```cpp
+Skin skin(Look look, State state, Ground ground);                 // fill, fill_alpha, border, border_w, fg, fg_soft, icon, notch
+void body(Canvas &c, Rect16 r, const Skin &skin, bool disc = false); // corps (rayon radius_for(h)), encoche, contour
+style::FontRole fit(Canvas &c, const Text &t, uint16_t width);     // font_title s'il tient, sinon font_body
+void label(Canvas &c, Rect16 r, const Text &t, FontRole f, Color fg, Align_t a = LeftCenter()); // une ligne, « ... » si trop long
+```
+
+### Signatures, en une ligne chacune
+
+| Composant | Signature | Dessin |
+|---|---|---|
+| Bouton | `button(c, corps, ButtonSpec{label, icon, spool, dot, look = raised, disc, font = font_body}, state)` | icône (ou bobine `spool_s`) et texte centrés, écart 6 ; trop long : icône à gauche, 2 lignes, puis « ... » ; puce (< 34 px) : une ligne ; `dot` : texte à gauche, pastille à droite ; `disc` : corps rond. Hauteurs : `h_chip`, `h_button_s`, `h_button`, `h_button_l`, `h_key` |
+| Tuile | `tile(c, corps, TileSpec{icon, tile = style::tile, title, subtitle, subtitle_tone, stacked, look = card}, state)` | tuile d'icône 24 à `pad_s`, titre à `gap_s` d'elle (gras s'il tient et si le corps fait `h_tile` ou plus), sous-titre estompé ou de son ton ; `stacked` : icône au-dessus, libellé centré à `gap_s` du bas (« MMU > ») |
+| Valeur | `value(c, corps, ValueSpec{label, value, sub, icon, mark, tone, big, accessory, look = card}, state)` | **étiquette au-dessus, valeur dessous** : étiquette à `pad` du bord et `gap_s` + 2 du haut, valeur `gap_s` plus bas (`font_title`, `font_value` si `big`), `sub` en texte doux ; un corps de 40 px loge étiquette + valeur collées. `mark` : carré de légende (couleur d'une courbe) avant l'étiquette |
+| Lignes d'une valeur | `int16_t value_lines(c, zone, ValueSpec, skin)` | le contenu seul (même placement), rend la hauteur prise |
+| Ligne de liste | `row(c, ligne, RowSpec{icon, tile, label, value, accessory, tone, value_w, edited, selected}, state, Edge)` | pas `h_row` ; trait du haut sauf `Edge::first` ; coins selon `Edge` (`first`, `middle`, `last`, `single`) ; tuile 24 à `pad` ; libellé « Titre\nExplication » (2e ligne estompée) ; valeur (estompée ou de son ton) et accessoire calés à `pad` du bord droit ; `value_w` : place laissée à la valeur de Prusa |
+| Titre de section | `section(c, ligne, Text)` | gras estompé à `pad`, filet de 1 px jusqu'au bord (choix A) |
+| Note | `note(c, zone, Text, Tone = neutral, lines = 2)` | icône du ton à la place de la tuile, phrase en texte doux (ou du ton) |
+| Note d'avancement | `progress_note(c, layout::note(2), Text, percent, spin)` | anneau (tourne si `percent < 0`), la phrase, une barre dessous si `percent >= 0` |
+| Défilement | `scrollbar(c, piste 4 px, shown, count, offset)` | piste `line`, curseur `text_muted` |
+| Panneau, puits | `Rect16 panel(c, zone, PanelSpec{title, note, note_tone, look = card | well})` | corps, titre estompé, note calée à droite ; rend l'intérieur. **Aucun pointillé** : un seuil est un trait plein de 1 px |
+| Ligne du titre d'un panneau | `constexpr Rect16 panel_head(zone)` | pour y caler `legend` |
+| Légende | `legend(c, ligne, std::span<const Legend{mark, text}>)` | « ■ X  ■ Y », calée à droite |
+| Étapes | `steps(c, zone, std::span<const StepSpec{text, mark}>)` | repère 16 px + texte, pas de 19 px : fait (coche `ok`, texte estompé), en cours (disque accent), à venir (anneau éteint), échoué (disque `danger`, texte rouge), sauté (tiret) |
+| Bandeau d'étapes | `step_band(c, zone h_chip, steps)` | une puce par étape, en colonnes, l'étape en cours entourée d'accent |
+| Barre | `bar(c, zone h_bar, percent, Tone = accent)` | piste `line`, remplissage du ton, bouts en pastille |
+| Accessoire | `accessory(c, {x gauche, y milieu}, Accessory, state)` ; `accessory_w(a)` | interrupteurs 36 × 18 de Prusa (`toggle_on/off/mid`), chevron 10 × 16, coche verte |
+| Pastille | `dot(c, coin haut gauche, Tone)` | disque de `style::dot` |
+| Anneau | `spinner(c, boîte, step, percent = -1)` | 16 px : un quart qui tourne (`step` = `spinner::step_at(ticks)`, mis dans le modèle) ou l'arc de l'avancement |
+| Icône d'un ton | `tone_icon(c, at, Tone)` | info, coche verte, avertissement jaune, erreur rouge |
+| Image de l'impression | `print_image(c, zone, PixelFn, ctx, cut)` ; `Color print_point(image, dessous, y, cut)` | au-dessus de la ligne `cut` : gris sombre ; sur `cut` : trait blanc de 2 px ; dessous : tel quel ; un point de fond (image == dessous) ne change pas. Pour une fenêtre directe : `print_point` point par point. `cut` : entre la première et la dernière rangée non transparentes de la vignette, selon la hauteur atteinte |
+
+### Feuille (`SheetSize::small` {0, 168, 480, 152}, `large` {0, 114, 480, 206})
+
+```cpp
+constexpr Rect16 sheet_rect(s), sheet_inner(s), sheet_title(s), sheet_text(s), sheet_button(s, i, n), sheet_above(s);
+void sheet(Canvas &c, SheetSize s, const SheetSpec &spec); // SheetSpec{tone, title, text} : corps, poignée, repère, titre, texte
+```
+La page dessine d'abord ce qui est dessous **par `c.within(ui::sheet_above(s))`** (le reste est caché ; les coins de la
+feuille laissent voir la vraie page), puis `ui::sheet(c, s, spec)`, puis ses boutons par `ui::button(c,
+ui::sheet_button(s, i, n), …)` (`raised`, `primary`, `outline`). Exemple : `draw_print` (feuille de l'échec),
+`draw_workshop` (feuille de la question). Quatre façons de fermer, les mêmes partout : un bouton, l'appui long, le
+balayage, un toucher au-dessus.
+
+### Bandeau d'état (`ui::Status`, rempli depuis `od3d::op_status`)
+
+```cpp
+struct Status { Kind kind; std::array<char, 48> text; int8_t percent = -1; bool can_cancel; uint8_t spin; };
+void status_band(Canvas &c, Rect16 corps, const Status &s, State band, State cancel);
+constexpr Rect16 status_cancel(Rect16 corps); // la cible « Annuler »
+```
+| `kind` | Corps | Repère | Texte | À droite |
+|---|---|---|---|---|
+| `info` (écran Impression seulement) | carte | – | texte doux | – |
+| `busy` | `secondary` | anneau (tourne, ou avancement) | « action » fort, « · étape » doux | « 45 % », puis « Annuler » (contour) si `can_cancel` |
+| `ask` | `warning_fill` | avertissement jaune | fort | chevron |
+| `failed` | `danger_fill` | erreur rouge | « Échec : action · étape », fort | chevron |
+
+Deux places : dans l'en-tête (`header` le montre à la place du titre, de la pastille, des températures, du réseau et
+de l'heure quand `chrome.status.kind` vaut `busy`, `ask` ou `failed`) ; sur l'écran Impression, {8, 198, 464, 26}.
+
+### En-tête et onglets (cotes de `od3d::Header` et `od3d::TabBar`, au point près)
+
+```cpp
+struct Chrome { Text title; bool has_back, compact; int16_t nozzle, bed, chamber; const img::Resource *network;
+    bool network_up; std::array<char, 9> clock; island::Face island; std::array<char, 16> island_text; uint8_t spin;
+    Status status; std::array<char, 48> notice; uint8_t tab; uint8_t focus; };
+void header(Canvas &c, const Chrome &chrome);  // retour, titre (gras s'il tient) ou alerte, pastille, températures, réseau, heure, trait
+void tab_bar(Canvas &c, const Chrome &chrome); // trait, 4 onglets (icône teintée accent ou estompée), repère de l'actif
+HeaderParts header_parts(has_back, compact, clock_chars); // corps de chaque élément (pour poser les ui::Zone)
+constexpr Rect16 tab_rect(i);
+inline constexpr uint8_t tag_back, tag_temps, tag_island, tag_status, tag_cancel, tag_tab /* + 0 à 3 */, no_tab, no_focus;
+```
+Retour {8, 7, 26, 26} ; titre à x 40 (8 sans retour) ; pastille {66, 7, 150, 26} ; températures {226, 7, 173, 26} ;
+réseau à x 405 ; heure calée à x 471 ; trait en y 40 (31 en compact). Onglets : trait en 275, cases de 120, icône à +6,
+libellé à +24, repère 44 × 3 à +38. `island_text` est écrit par l'écran (`island::text`, qui traduit) ; `tab = no_tab` :
+pas de barre. Une page numérote ses cibles à partir de 0 (`enum Tag`), l'en-tête et les onglets prennent 0xf0 et plus.
+
+## 7. Gabarits de page et règle du retour
+
+- Tout écran a l'en-tête de 40 px avec retour et la barre d'onglets ; exceptions : l'accueil (pas de retour), l'aperçu
+  de l'image de démarrage (plein écran), la veille.
+- **Revenir** : la flèche, le balayage et l'appui long font la même chose (fermer ; dans Fichiers : dossier parent).
+  Exceptions gardées : accueil (appui long = Déplacer Z de Prusa), onglet Réglages (appui long = réglages
+  expérimentaux de Prusa). « Annuler » dans un pied arrête une opération, ne quitte jamais l'écran ; « Fermer »
+  n'existe que dans une feuille.
+- **Liste** : `section` + `row` au pas `h_row`, dessinées dans `c.within(style::content)` (la dernière ligne est coupée
+  par les onglets) ; plus de 6 lignes : des titres de section ; 6 lignes tiennent sans défiler (pas de 38).
+- **Écran de mesure** : corps `layout::body(n)` (panneaux de valeurs et puits de courbe par `share_rows`, `column`),
+  note `layout::note(n)` (`note` ou `progress_note`), pied `layout::footer_button(i)` : colonne 0 = l'action
+  (`primary`, qui devient « Annuler » `outline` pendant la mesure), colonnes 1 et 2 = les autres (`raised` pour une
+  action, `outline` pour un repli). Exemple : `draw_calibration`.
+- **Trois panneaux** (moteurs du MMU, musique) : `layout::row(style::page, 3, i)`, une rangée de boutons `h_button_s`.
+- **Grille** (Réglages, catégories, thèmes) : `layout::cell(style::page, cols, rows, i)`.
+- **Pied à actions** (avant l'impression, températures, impression) : `layout::footer` ou `bottom(page, h_button_l)`,
+  l'action principale à gauche.
+
+## 8. Le contrôle en CI (`utils/od3d/controle_style.py`)
+
+Une page (`page_*_od3d.*`) et un écran migré (son `.cpp` contient `PageScreen`) ont **C1 à C4 à zéro** hors exceptions
+déclarées :
+
+| Règle | Refuse |
+|---|---|
+| C1 couleur | `Color::from_raw(`, `from_rgb(`, `COLOR_…`, littéral `0x` de 6 chiffres |
+| C2 dessin direct | `display::…`, `ili9488_…`, `render_text_align(`, anciennes primitives sans Canvas |
+| C3 cote | un entier ≥ 3 sur une ligne de géométrie (`Rect16`, `point_i16_t`, `.Left()`…, `radius`, déclaration d'un entier `w`, `h`, `x`, `y`, `gap`, `pad`…) ; permis : 0, 1, 2, un entier ≤ 12 (ou 100) collé à `*`, `/`, `%`, les poids de `share`, les nombres ≤ 12 passés à `column`, `row`, `cell`, `footer_button`, `note`, `body`, `text_line`, `n * style::char_w(…)` |
+| C4 police | `Font::small`… , `width(Font`, `height(Font` |
+| C5 gabarit | un écran sans `Header` ou sans `TabBar` ; un onglet en dur hors des 4 racines |
+| C6 page pure | dans `page_*` : `#include` hors liste (`ui_od3d.hpp`, `canvas_od3d.hpp`, `style_od3d.hpp`, `layout_od3d.hpp`, `spool_draw.hpp`, `text_od3d.hpp`, `island_face_od3d.hpp`, `print_info_od3d.hpp`, `page_*_od3d.hpp`, `<img_resources.hpp>`, std), `_(`, `snprintf`, Marlin, réglages, `window_t`, `ticks_ms`, `static` non `constexpr` |
+
+Exceptions, toujours écrites : `// style: <raison>` en fin de ligne (une teinte de bobine d'exemple) ; un bloc
+`// style-debut: <raison>` … `// style-fin` pour un dessin propre (courbe, vignette, plan) : C2 et C3 n'y comptent pas,
+C1 et C4 toujours. Chaque exception est comptée dans `utils/od3d/controle_style_base.txt` (`… ecrire`, à commiter).
+Avant de pousser : `python3 utils/od3d/controle_style.py verifier`.
+
+## 9. Le banc d'images (`tests/unit/feature/od3d/banc/`)
+
+- Une page de famille : `tests/unit/feature/od3d/banc/pages_<famille>.cpp`, pris tel quel (glob) :
+  `banc::page("reglages", draw_settings, exemple_reglages());`. Elle est rendue dans Classique, Légende et Ferrari, en
+  français (le `.po` du dépôt), et vérifiée : 20 redessins partiels = dessin complet, bandes de 1, 2 et 6 lignes, tas
+  plein, **contraste 4,5:1** de chaque texte actif (3:1 en gras sur l'accent), coût. Un composant : une planche,
+  `banc::Planche p("nom"); p.cell("légende", w, h, [](ui::Canvas &c, Rect16 r) { … });` (sur les deux fonds, et une case
+  ne peint pas hors de son rectangle + 2 px).
+- Sur le Mac : `python utils/build_tests.py` n'est pas possible ; un lanceur clang (hors dépôt) compile le banc et
+  `utils/od3d/banc_images.py <dossier> <sortie>` fait les PNG. En CI : l'artefact `banc-images` (`index.html`,
+  `contrastes.txt`, `cout.txt`) : `gh run download <id> -R OneDrop3D/Prusa-Firmware-Buddy -n banc-images -D <dossier>`.
+- **Regarder** les images (outil Read sur les PNG), les comparer à la maquette
+  (`~/Desktop/Prusa Firmware/maquettes/refonte/captures/`).
+
+## 10. Migrer un écran (règle 6 du §7.0 du plan), dans cet ordre
+
+1. Écrire `page_<nom>_od3d.hpp/.cpp` : le modèle (`ui::Chrome chrome;` d'abord, puis des `ui::Text`, des nombres, des
+   `spool::Look`), un `enum Tag` des cibles, les rectangles par `layout::`, la fonction de dessin. Copier la forme de
+   `page_demo_od3d.cpp`.
+2. Écrire son modèle d'exemple et sa page dans `tests/unit/feature/od3d/banc/pages_<famille>.cpp` ; pousser ;
+   **regarder l'image** ; `contrastes.txt` sans texte actif.
+3. Seulement alors l'écran : `PageScreen`, les `ui::Zone` (dans l'ordre de la molette : en-tête, contenu, onglets),
+   le remplissage du modèle au LOOP avec `mark()` de ce qui change, les clics.
+4. Garder en fenêtres directes les dessins propres (bloc `// style-debut`).
+5. Supprimer de l'écran les classes locales devenues inutiles (pas les classes partagées : c'est B7).
+
+Il manque un composant, une variante, un jeton : ne pas l'inventer dans l'écran ; l'écrire dans le rapport (« demande au
+socle ») et le dessiner en attendant dans la page par le Canvas, dans un bloc `// style-debut: en attente du socle`.
+
+## 11. Pièges
+
+- `Frame::chars()` : la copie d'un texte n'est valable que jusqu'au prochain `chars()` ; un composant dessine un texte
+  avant de lire le suivant (`ui::label` le fait).
+- Une couleur clé (`glass`, `glass_focus`, `canvas`, `screen`, `tab_bar`) passée au Canvas montre ce qu'elle montre
+  (l'illustration sous la carte, le dégradé) : c'est ainsi que `Look::card` fait du verre sur l'accueil.
+- L'accent comme couleur de texte n'atteint pas toujours 4,5:1 sur le relief (`secondary`) : un état « chargé » sur une
+  carte en relief s'écrit en texte fort, l'anneau et le repère portent l'accent.
+- Les textes d'exemple en français : seulement des caractères de la police « latin + accents » (pas de « … », « – »,
+  « » » hors des `.po`).
+- Les tests se compilent comme une MINI : jamais `Font::large` dans le socle.

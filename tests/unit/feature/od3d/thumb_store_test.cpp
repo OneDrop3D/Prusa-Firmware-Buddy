@@ -42,3 +42,19 @@ TEST_CASE("thumb_store : la longueur de l'image est au même endroit que là où
     static_assert(offsetof(Header, image_len) == 12);
     CHECK(sizeof(Header) == 16);
 }
+
+TEST_CASE("thumb_store : clé d'une grande vignette, épinglée par l'écran Impression (T114)") {
+    const uint32_t big = 0x1234, other = 0x5678, pinned_key = 77, memo_key = 88;
+    // Épinglée : même pendant l'impression (aucun stat), et avant la dernière clé mémorisée
+    CHECK(key_from(big, big, pinned_key, 0, 0, false) == KeyFrom::pinned);
+    CHECK(key_from(big, big, pinned_key, big, memo_key, true) == KeyFrom::pinned);
+    // Mémorisée : sans la clé USB aussi
+    CHECK(key_from(big, other, pinned_key, big, memo_key, false) == KeyFrom::memo);
+    // Calculée (stat) seulement si la clé USB est libre ; rien sinon
+    CHECK(key_from(big, 0, 0, 0, 0, true) == KeyFrom::usb);
+    CHECK(key_from(big, 0, 0, 0, 0, false) == KeyFrom::none);
+    // L'épingle d'un autre fichier (ou d'une autre taille, d'un autre thème) ne sert pas
+    CHECK(key_from(big, other, pinned_key, 0, 0, false) == KeyFrom::none);
+    // Une épingle ou une mémoire effacée (clé 0) ne sert pas
+    CHECK(key_from(big, big, 0, big, 0, false) == KeyFrom::none);
+}

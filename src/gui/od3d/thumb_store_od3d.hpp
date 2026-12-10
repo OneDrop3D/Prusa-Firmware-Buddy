@@ -59,6 +59,17 @@ inline bool valid(const Header &h, uint32_t key, size_t file_size) {
         && file_size == head_size + h.image_len;
 }
 
+/// D'où vient la clé en flash externe d'une grande vignette (big_thumb::store_key, T114) : épinglée par l'écran
+/// Impression, mémorisée (dernier stat), lue sur la clé USB (stat permis), ou aucune. Les deux premières ne demandent
+/// aucun stat : elles passent avant le test de la clé USB.
+enum class KeyFrom : uint8_t { pinned, memo, usb, none };
+constexpr KeyFrom key_from(uint32_t big, uint32_t pin_big, uint32_t pin_store, uint32_t memo_big, uint32_t memo_store, bool usb_free) {
+    return big == pin_big && pin_store ? KeyFrom::pinned
+        : big == memo_big && memo_store ? KeyFrom::memo
+        : usb_free ? KeyFrom::usb
+                   : KeyFrom::none;
+}
+
 #ifndef OD3D_THUMB_STORE_PURE
 
 /// Une vignette gardée, ouverte : ses métadonnées, puis son image lue par read() (display::draw_img). Fermée à la

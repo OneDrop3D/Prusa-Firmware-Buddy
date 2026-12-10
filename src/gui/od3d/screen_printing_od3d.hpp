@@ -64,9 +64,9 @@ private:
     Face face;
 };
 
-/// Aperçu de l'impression : vignette grisée au-dessus de la hauteur imprimée, trait orange à la limite. L'image vient de
-/// la mémoire (gardée par « Avant l'impression ») : la clé n'est jamais lue pendant l'impression. Sinon, elle est lue
-/// une fois, au début (impression lancée par le réseau), ou l'icône reste.
+/// Aperçu de l'impression : vignette grisée au-dessus de la hauteur imprimée, trait orange à la limite. L'image (156 × 86)
+/// est lue sur la clé une fois, au tout début (0 %, pendant la chauffe), écrite en flash externe par la tâche de fond,
+/// puis relue de là à chaque dessin : rien en RAM, plus aucune lecture de la clé ensuite (T114). Sinon l'icône reste.
 class PrintThumb : public window_t {
 public:
     PrintThumb(ScreenPrinting &screen, Rect16 rect);
@@ -86,6 +86,7 @@ private:
     uint16_t drawn_rows; ///< lignes grises à l'écran ; no_image : la case et son icône
     bool loading = false;
     bool tried = false; ///< une lecture au plus par ouverture de l'écran
+    uint32_t store_wait_ms = 0; ///< lecture finie, image donnée à la tâche de fond : dessinée quand elle est écrite ; 0 sans
 };
 
 /// Colonne de droite, en deux fenêtres pour que chacune ne se redessine que si sa partie change :

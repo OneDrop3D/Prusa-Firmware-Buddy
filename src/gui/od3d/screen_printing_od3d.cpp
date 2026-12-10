@@ -44,6 +44,7 @@
 #include <option/has_tool_mapping.h>
 #include <screen_menu_tune.hpp>
 #include <time_tools.hpp>
+#include <timing.h>
 #include <option/has_toolchanger.h>
 #include <tool_index.hpp>
 #include <utils/string_builder.hpp>
@@ -74,7 +75,7 @@ namespace {
     constexpr uint16_t img_w = thumbnail_sizes::preview_thumbnail_width / thumb_factor;
     constexpr uint16_t img_h = thumbnail_sizes::preview_thumbnail_height / thumb_factor;
     static_assert(img_w <= thumb_rect.Width() && img_h <= thumb_rect.Height());
-    /// L'image dans sa case, centrée ; la même que celle d'« Avant l'impression » (gardée sous la même clé)
+    /// L'image dans sa case, centrée ; à elle (« Avant l'impression » montre la sienne au cinquième), gardée en flash externe
     constexpr Rect16 img_rect = { int16_t(thumb_rect.Left() + (thumb_rect.Width() - img_w) / 2), int16_t(thumb_rect.Top() + (thumb_rect.Height() - img_h) / 2), img_w, img_h };
     static_assert(img_rect.Left() - thumb_rect.Left() >= style::radius_big, "les coins de la case tiennent à côté de l'image");
     constexpr uint16_t no_image = img_h + 1;
@@ -299,18 +300,29 @@ void PrintThumb::load_step() {
         if (loading) {
             gui_reset_loop_timer();
         } else {
-            Invalidate();
+            store_wait_ms = ticks_ms() | 1; // donnée à la tâche de fond : rien à dessiner avant son écriture
         }
         return;
     }
-    // Pas encore gardée (impression lancée par le réseau) : une lecture, au tout début de l'impression seulement (rien
-    // d'imprimé), s'il y a la place de la garder ; sinon l'icône reste
     const char *path = GCodeInfo::getInstance().GetGcodeFilepath();
-    if (tried || drawn_rows != no_image || IsInvalid() || !path[0] || grey_rows != img_h || !big_thumb::can_keep()) {
+    if (store_wait_ms) {
+        // Écriture en flash externe (50 à 400 ms) : dessinée dès qu'elle y est. Pas gardée (tâche de fond occupée, image
+        // trop grande, pas de vignette) : l'icône reste, sans attendre plus de 3 s
+        if (drawn_rows == no_image && big_thumb::cached(path, thumb_params(0))) {
+            Invalidate();
+        } else if (drawn_rows == no_image && ticks_diff(ticks_ms(), store_wait_ms) < 3000) {
+            return;
+        }
+        store_wait_ms = 0;
+        return;
+    }
+    // Pas encore en flash externe : une lecture, au tout début de l'impression seulement (rien d'imprimé, pendant la
+    // chauffe), s'il y a la place de l'enregistrer ; sinon l'icône reste
+    if (tried || drawn_rows != no_image || IsInvalid() || !path[0] || grey_rows != img_h || !big_thumb::can_record()) {
         return;
     }
     tried = true;
-    loading = big_thumb::start(path, thumb_params(0), screen.scaler);
+    loading = big_thumb::start(path, thumb_params(0), screen.scaler, false, true);
     if (loading) {
         gui_reset_loop_timer();
     }

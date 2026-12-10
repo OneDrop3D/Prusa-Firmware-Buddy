@@ -51,6 +51,7 @@ inline constexpr const char *m862_6_indx_lock = "INDX lock";
 #if HAS_HT_HOTEND()
 inline constexpr const char *m862_6_ht_hotend = "HT Hotend";
 #endif
+inline constexpr const char *m862_6_od3d_stylo = "OD3D Stylo"; ///< OneDrop3D : fichier du mode stylo (doc/od3d/STYLO.md)
 
 inline constexpr const char *m115 = "M115";
 inline constexpr const char *m555 = "M555";
@@ -135,6 +136,7 @@ private:
         bool sliced_for_ht_hotend_ = false; ///< True if gcode declares it needs the high-temperature hotend
 #endif
         bool has_preview_thumbnail_ = false; ///< True if gcode has preview thumbnail
+        bool od3d_stylo_ = false; ///< OneDrop3D : M862.6 P"OD3D Stylo", lu par tous nos firmwares (jamais de chauffe au départ)
         bool has_progress_thumbnail_ = false; ///< True if gcode has progress thumbnail
         bool filament_described = false; ///< Filament info was found in gcode's comments
         bool new_firmware_available = false;
@@ -196,6 +198,7 @@ public:
     bool has_preview_thumbnail() const { return info_.has_preview_thumbnail_; } ///< Check if file has preview thumbnail
     bool has_progress_thumbnail() const { return info_.has_progress_thumbnail_; } ///< Check if file has progress thumbnail
     bool has_filament_described() const { return info_.filament_described; } ///< Check if file has filament described
+    bool is_od3d_stylo() const { return info_.od3d_stylo_; } ///< OneDrop3D : fichier du mode stylo
     const GCodePerExtruderInfo &get_per_extruder_info() const { return per_extruder_info; } ///< Get info about G-code for each extruder
     const std::optional<uint16_t> &get_bed_preheat_temp() const { return info_.bed_preheat_temp; } ///< Get info about bed preheat temperature
     const std::optional<PrintArea::rect_t> &get_bed_preheat_area() const { return info_.bed_preheat_area; } ///< Get info about G-preheat area

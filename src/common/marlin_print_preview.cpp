@@ -253,6 +253,9 @@ static bool check_extruder_need_filament_load_tools_mapping(VirtualToolIndex vir
 }
 
 IPrintPreview::State PrintPreview::stateFromFilamentPresence() const {
+    if (GCodeInfo::getInstance().is_od3d_stylo()) {
+        return State::done; // OneDrop3D : fichier stylo, ni filament, ni bobines, ni déchargement (doc/od3d/STYLO.md)
+    }
 
 #if HAS_MMU2()
     if (FSensors_instance().HasMMU()) {

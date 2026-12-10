@@ -175,3 +175,6 @@ endif()
 if(HAS_CRASH_DETECTION)
   target_sources(firmware PRIVATE M9944.cpp)
 endif()
+
+# OneDrop3D : mode stylo (M2020 à M2022) ; hors de la CORE One, M2020 refuse le fichier
+target_sources(firmware PRIVATE M2020_od3d.cpp)

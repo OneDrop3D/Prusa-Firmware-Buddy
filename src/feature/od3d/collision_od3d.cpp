@@ -16,6 +16,7 @@
 #include <timing.h>
 #include <utils/atomic_circular_queue.hpp>
 #include <feature/od3d/store_od3d.hpp>
+#include <feature/od3d/stylo_od3d.hpp>
 #if HAS_LOCAL_ACCELEROMETER()
     #include "accelerometer_od3d.hpp"
     #include <module/prusa/accelerometer.h>
@@ -243,7 +244,8 @@ void step() {
     test_seconds = uint8_t(test ? (test_end_ms - now + 999) / 1000 : 0);
 
     const Settings s = settings();
-    const bool arm = ((s.enabled && printing) || test) && !EMotorStallDetector::Instance().Blocked();
+    // Mode stylo : la pointe appuie sur la feuille, la cellule de charge le verrait comme un choc
+    const bool arm = ((s.enabled && printing) || test) && !EMotorStallDetector::Instance().Blocked() && !stylo::fichier();
     log_threshold_g.store(params_for(s.sensitivity).threshold_g * log_fraction, std::memory_order_relaxed);
     test_mode.store(test, std::memory_order_relaxed);
     armed.store(arm, std::memory_order_release);

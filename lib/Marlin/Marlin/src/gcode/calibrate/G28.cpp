@@ -100,6 +100,7 @@
 #include <marlin_server.hpp>
 #include <feature/print_status_message/print_status_message_guard.hpp>
 #include <config_store/store_instance.hpp>
+#include <feature/od3d/stylo_od3d.hpp> // OneDrop3D : mode stylo
 
 #include <option/has_ceiling_clearance.h>
 #if HAS_CEILING_CLEARANCE()
@@ -392,6 +393,7 @@ void GcodeSuite::G28() {
 /** @}*/
 
 bool GcodeSuite::G28_no_parser(bool X, bool Y, bool Z, const G28Flags& flags) {
+  if (od3d::stylo::refuse_origine()) return false; // OneDrop3D : stylo peut-être monté, la cellule de charge ne le voit pas
   struct AxisHomingRequirement {
     // !!! Keep before initial_level, someone might be not using a designated initializer and expect .expand({AxisHomeLevel::something}) to work.
     AxisHomeLevel required_level = AxisHomeLevel::not_homed;

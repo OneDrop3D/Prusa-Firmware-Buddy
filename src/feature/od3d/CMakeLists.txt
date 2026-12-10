@@ -80,3 +80,7 @@ if(HAS_LOADCELL AND HAS_MMU2)
             e_jump_od3d.cpp
     )
 endif()
+if(HAS_OD3D_STYLO)
+  # Mode stylo (doc/od3d/STYLO.md) : guide, calages, sûreté ; calculs purs testés
+  target_sources(firmware PRIVATE stylo_math_od3d.cpp stylo_od3d.cpp)
+endif()

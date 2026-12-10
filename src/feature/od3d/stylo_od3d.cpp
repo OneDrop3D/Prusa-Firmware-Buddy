@@ -127,7 +127,6 @@ namespace {
         planner.synchronize();
     }
 
-    /// Montre l'étape e et attend un bouton de l'écran ; les pas demandés sont faits ici, dans les bornes b
     // ---- Capteur de force (F1b) : notre tare et notre seuil, la cellule de Prusa n'est que lue ----
 
     int32_t force_zero = 0; ///< brut de la cellule, pointe en l'air

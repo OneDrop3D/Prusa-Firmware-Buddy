@@ -498,10 +498,11 @@ namespace {
 
 namespace {
 
-    // Grandes vignettes : accueil 187 × 103, Avant l'impression et Impression 156 × 86, en QOI (4,7 et 3,5 Ko mesurés sur
-    // une vignette PrusaSlicer). Avant, chaque retour à l'accueil relisait la sienne sur la clé d'un bloc (0,1 à 0,2 s
-    // figé, estimé), et l'écran Impression ~86 fois par impression. Pris au tas à la première image si heap_allows() :
-    // 12 Ko (les deux images), sinon 8, sinon rien ; rendu en quittant l'écran qui s'en sert (big_thumb::release).
+    // Grandes vignettes : accueil 187 × 103, Impression 156 × 86, Avant l'impression 62 × 34, en QOI (4,7 et 3,5 Ko
+    // mesurés pour les deux premières sur une vignette PrusaSlicer sans plateau). Avant, chaque retour à l'accueil relisait
+    // la sienne sur la clé d'un bloc (0,1 à 0,2 s figé, estimé), et l'écran Impression ~86 fois par impression. Gardées
+    // en flash externe ; ce bloc du tas ne sert plus qu'à « Avant l'impression » (keep) : pris à la première image si
+    // heap_allows(), 12 Ko, sinon 8, sinon rien ; rendu en quittant l'écran qui s'en sert (big_thumb::release).
     QoiCache *big_cache = nullptr;
 
     QoiCache *open_big_cache() {
@@ -530,6 +531,11 @@ namespace {
     /// Dernière clé en flash externe d'une grande vignette (big_thumb::store_key) : big_key → clé ; oubliée quand la clé USB
     /// change (forget_file_infos)
     uint32_t memo_big = 0, memo_store = 0;
+
+    /// T114 : clé épinglée par l'écran Impression au début de sa lecture (big_thumb::start, for_print), relue en flash
+    /// externe sans aucun stat tant que dure l'impression ; seen_job : l'impression pour laquelle épingle et mémoire valent
+    uint32_t pin_big = 0, pin_store = 0;
+    uint16_t seen_job = 0;
 
     /// Lit la bande en cours sans l'envoyer à l'écran
     void skip_band(ScaledQoiReader &scaler) {
@@ -607,9 +613,9 @@ namespace {
         return true;
     }
 
-    /// Vignette de l'accueil (big_thumb::start, keep = false) : enregistrée dans ce bloc pendant sa lecture, puis le bloc
-    /// entier est donné à la tâche de fond, sans copie. Un seul propriétaire à la fois : l'interface (big_thumb, recording)
-    /// jusqu'à hand_over(), puis la tâche de fond, qui le rend.
+    /// Vignette de l'accueil ou de l'écran Impression (big_thumb::start, keep = false) : enregistrée dans ce bloc pendant
+    /// sa lecture, puis le bloc entier est donné à la tâche de fond, sans copie. Un seul propriétaire à la fois :
+    /// l'interface (big_thumb, recording) jusqu'à hand_over(), puis la tâche de fond, qui le rend.
     struct Recording {
         uint32_t store_key; ///< dans thumb_store, jamais 0
         uint32_t cache_key; ///< de l'image dans cache
@@ -658,8 +664,11 @@ void forget_file_infos() {
     if (thumb_cache) {
         thumb_cache->clear();
     }
-    if (big_cache && !marlin_client::is_printing()) {
-        big_cache->clear(); // pendant une impression, l'image de l'écran Impression reste (la clé ne peut pas la relire)
+    if (!marlin_client::is_printing()) {
+        pin_store = 0; // pendant une impression, l'image de l'écran Impression reste épinglée (la clé ne peut pas la relire)
+        if (big_cache) {
+            big_cache->clear();
+        }
     }
 }
 
@@ -702,16 +711,26 @@ namespace big_thumb {
 
     namespace {
         /// Clé en flash externe (thumb_store) de la grande vignette de path à cette taille : la date du fichier se lit sur
-        /// la clé (stat) ; 0 si elle ne se lit pas, ou pendant une impression (la clé est à elle, comme avant). La
-        /// dernière est gardée : l'ouverture d'« Avant l'impression » la demandait 3 fois (cached, draw_cached, start),
-        /// chacune une recherche dans le dossier de la clé USB (~12 à 40 ms, estimé)
-        uint32_t store_key(const char *path, const ScaledQoiReader::Params &params) {
-            if (print_uses_usb()) {
-                return 0;
+        /// la clé (stat) ; 0 si elle ne se lit pas, ou pendant une impression (la clé est à elle) sauf avec usb_ok (le
+        /// G-code va être ouvert juste après). La dernière est gardée : l'ouverture d'« Avant l'impression » la demandait
+        /// 3 fois (cached, draw_cached, start), chacune une recherche dans le dossier de la clé USB (~12 à 40 ms, estimé).
+        /// Épinglée ou gardée, elle sert sans stat, même pendant une impression (thumb_store::key_from).
+        uint32_t store_key(const char *path, const ScaledQoiReader::Params &params, bool usb_ok = false) {
+            // Une autre impression : PrusaSlicer renvoie souvent un fichier sous le même nom, sa date (donc sa clé) change
+            if (const uint16_t job = marlin_vars().job_id.get(); job != seen_job) {
+                seen_job = job;
+                pin_store = memo_store = 0;
             }
             const uint32_t big = big_key(path, params);
-            if (big == memo_big && memo_store) {
+            switch (thumb_store::key_from(big, pin_big, pin_store, memo_big, memo_store, usb_ok || !print_uses_usb())) {
+            case thumb_store::KeyFrom::pinned:
+                return pin_store;
+            case thumb_store::KeyFrom::memo:
                 return memo_store;
+            case thumb_store::KeyFrom::none:
+                return 0;
+            case thumb_store::KeyFrom::usb:
+                break;
             }
             struct stat st;
             if (::stat(path, &st) != 0) {
@@ -739,11 +758,11 @@ namespace big_thumb {
 
         uint32_t pending_store_key = 0; ///< celle de l'image en cours de lecture (start), gardée à la fin (step)
         uint32_t pending_cache_key = 0; ///< sa clé dans big_cache
-        Recording *recording = nullptr; ///< enregistrement de l'accueil en cours, à l'interface jusqu'à hand_over()
+        Recording *recording = nullptr; ///< enregistrement en cours (accueil, Impression), à l'interface jusqu'à hand_over()
 
-        /// Bloc de l'enregistrement de l'accueil (12 Ko, sinon 8, pour une vignette de ~5 à 9 Ko), + ~1 Ko pour le fichier
-        /// que la tâche de fond ouvre ; nullptr sans place, sans clé en flash externe (rien à y garder) ou si un autre
-        /// enregistrement n'est pas rendu (jamais : seul l'accueil en fait, et start() rend le sien avant)
+        /// Bloc de l'enregistrement (12 Ko, sinon 8, pour une vignette de ~5 à 9 Ko), + ~1 Ko pour le fichier que la tâche
+        /// de fond ouvre ; nullptr sans place, sans clé en flash externe (rien à y garder) ou si un autre
+        /// enregistrement n'est pas rendu (jamais : un seul écran existe, et start() rend le sien avant)
         QoiCache *open_recording() {
             if (recording || !pending_store_key) {
                 return nullptr;
@@ -794,7 +813,7 @@ namespace big_thumb {
         return true;
     }
 
-    bool start(const char *path, const ScaledQoiReader::Params &params, std::optional<ScaledQoiReader> &scaler, bool keep) {
+    bool start(const char *path, const ScaledQoiReader::Params &params, std::optional<ScaledQoiReader> &scaler, bool keep, bool for_print) {
         stop(scaler);
         band_gcode.emplace();
         if (open_gcode(*band_gcode, path)) {
@@ -803,12 +822,21 @@ namespace big_thumb {
                 scaler.emplace(*qoi, params);
                 if (scaler->open()) {
                     pending_cache_key = big_key(path, params);
-                    pending_store_key = store_key(path, params);
-                    if (QoiCache *cache = keep || big_cache ? open_big_cache() : open_recording()) {
+                    pending_store_key = store_key(path, params, for_print);
+                    if (for_print) {
+                        pin_big = pending_cache_key;
+                        pin_store = pending_store_key;
+                    }
+                    // L'écran Impression ne garde rien en RAM, même si « Avant l'impression » a laissé son bloc
+                    QoiCache *cache = keep || (big_cache && !for_print) ? open_big_cache() : open_recording();
+                    if (cache) {
                         cache->start(pending_cache_key, scaler->width(), scaler->height());
                         scaler->record = cache; // gardée en dessinant
                     }
-                    return true;
+                    // L'écran Impression ne dessine pas sa lecture : sans enregistrement, la clé serait lue pour rien
+                    if (cache || !for_print) {
+                        return true;
+                    }
                 }
             }
         }
@@ -850,19 +878,19 @@ namespace big_thumb {
         scaler.reset(); // avant le G-code : il lit sa vignette
         band_gcode.reset();
         if (recording && record == &recording->cache) {
-            free_recording(std::exchange(recording, nullptr)); // lecture de l'accueil abandonnée : le bloc revient au tas
+            free_recording(std::exchange(recording, nullptr)); // lecture abandonnée : le bloc revient au tas
         }
     }
 
-    bool can_keep() {
-        return open_big_cache();
+    bool can_record() {
+        // + ~1 Ko pour le fichier que la tâche de fond ouvre ; sans place, la clé n'est pas lue pour rien
+        return !background_busy() && transient_allows(sizeof(Recording) + 8 * 1024 + 1024);
     }
 
     void release() {
-        // Gardée seulement pour l'écran Impression : il reprend l'image d'« Avant l'impression », et ne peut plus relire
-        // la clé une fois l'impression partie (pendant elle, tant que le tas le permet)
-        const bool for_print = Screens::Access()->IsScreenOpened<ScreenPrinting>() || (print_active() && heap_allows(0));
-        if (big_cache && !for_print) {
+        // Plus d'exception pour l'écran Impression (T114) : sa vignette, à une autre taille que celle d'« Avant
+        // l'impression », est relue en flash externe ; rien n'est gardé en RAM pendant l'impression
+        if (big_cache) {
             big_cache->~QoiCache();
             free(big_cache);
             big_cache = nullptr;

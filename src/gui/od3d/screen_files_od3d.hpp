@@ -41,8 +41,8 @@ void forget_file_infos();
 bool print_uses_usb();
 
 /// Grandes vignettes (accueil, Avant l'impression, Impression) : la 313 × 173 du G-code réduite selon params, lue sur la
-/// clé par bandes (une seule à la fois : un seul écran existe) et gardée en mémoire. Un retour à l'accueil et l'écran
-/// Impression la redessinent sans relire la clé.
+/// clé par bandes (une seule à la fois : un seul écran existe) et gardée en flash externe (en RAM pour « Avant
+/// l'impression »). Un retour à l'accueil et l'écran Impression la redessinent sans relire la clé.
 namespace big_thumb {
     /// L'image est gardée (params.grey_rows n'y change rien)
     bool cached(const char *path, const ScaledQoiReader::Params &params);
@@ -54,7 +54,10 @@ namespace big_thumb {
     /// Ouvre le G-code et commence la lecture, gardée si elle va au bout (params sans gris) ; false sans vignette.
     /// keep = false (accueil) : rien ne reste en RAM, l'image enregistrée pendant la lecture est donnée telle quelle à la
     /// tâche de fond, qui l'écrit en flash externe (sauf si une image gardée en RAM est déjà là : comme keep).
-    bool start(const char *path, const ScaledQoiReader::Params &params, std::optional<ScaledQoiReader> &scaler, bool keep = true);
+    /// for_print (écran Impression, avec keep = false, T114) : la date du fichier se lit même pendant l'impression (le
+    /// G-code vient d'être ouvert), la clé en flash externe est épinglée pour toute l'impression (cached et draw_cached
+    /// la retrouvent sans lire la clé USB), et rien n'est gardé en RAM, même si un bloc est déjà là.
+    bool start(const char *path, const ScaledQoiReader::Params &params, std::optional<ScaledQoiReader> &scaler, bool keep = true, bool for_print = false);
 
     /// Bande suivante (8 lignes), dessinée en at si draw ; false quand l'image est finie ou que la source s'arrête
     bool step(std::optional<ScaledQoiReader> &scaler, point_ui16_t at, bool draw = true);
@@ -62,11 +65,11 @@ namespace big_thumb {
     /// Abandonne la lecture en cours (l'image n'est pas gardée)
     void stop(std::optional<ScaledQoiReader> &scaler);
 
-    /// Assez de mémoire pour garder une image
-    bool can_keep();
+    /// Assez de tas pour enregistrer une image le temps de la lire (8 Ko au moins), et la tâche de fond libre pour l'écrire
+    bool can_record();
 
     /// Destructeur d'un écran qui s'en sert (accueil, Avant l'impression, Impression) : la mémoire des images est rendue
-    /// au tas, sauf pour l'écran Impression
+    /// au tas
     void release();
 
     /// La case box (fond des vignettes, coins arrondis selon corners) peinte autour de l'image img, sans passer dessous

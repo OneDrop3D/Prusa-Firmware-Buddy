@@ -4,8 +4,10 @@
 La colonne screen est l'adresse de la fonction qui crée l'écran dessiné (ScreenFactory::Screen<T>), ou celle de la
 vtable du dialogue du dessus. Le script la cherche dans l'ELF du même firmware (artefact « elf-pile » de la CI : le
 fichier sans extension) et ajoute la colonne screen_name. Les lignes « # » (un vidage, avec la version du firmware)
-sont recopiées telles quelles. Un fichier commencé par un firmware plus ancien (moins de colonnes : M2010 ajoute à la
-suite sans réécrire l'en-tête) est aligné : en-tête complet, cases vides là où la mesure n'existait pas.
+sont recopiées telles quelles (« # stack … » comprises). Un fichier commencé par un firmware plus ancien (13, 15 colonnes :
+M2010 ajoute à la suite sans réécrire l'en-tête) est aligné : en-tête complet, cases vides là où la mesure n'existait pas.
+Pour un écran entier repeint (whole=1), deux colonnes de plus après screen_name : le débit apparent du lien avec l'écran
+(bytes × 8 / dma_wait_us, en Mbit/s) et le temps hors fil (draw_us − dma_wait_us, en µs) (T111).
 
     python3 utils/od3d/decode_ui_csv.py OD3D_UI.CSV coreone_release_boot_8.0.2-OD3D > OD3D_UI_noms.csv
     python3 utils/od3d/decode_ui_csv.py --test
@@ -64,9 +66,20 @@ def pretty(name):
 
 
 # Colonnes de M2010 (perf_od3d.cpp), dans l'ordre : chaque lot n'en ajoute qu'à la fin (art_reads, art_bytes, whole le
-# 08/12 ; res_reads, res_us le 09/12)
+# 08/12 ; res_reads, res_us le 09/12 ; black_ms le 10/12)
 COLUMNS = ['t_ms', 'screen', 'cause', 'input_ms', 'draws', 'span_ms', 'draw_us', 'bytes', 'windows', 'dma_wait_us', 'art_reads',
-           'art_bytes', 'whole', 'res_reads', 'res_us']
+           'art_bytes', 'whole', 'res_reads', 'res_us', 'black_ms']
+# Calculées ici, pour les lignes whole=1 seulement (T111)
+DERIVED = ['mbit_s', 'off_wire_us']
+
+
+def derived(row):
+    """[débit apparent en Mbit/s, temps hors fil en µs] d'un écran entier repeint ; cases vides sinon"""
+    at = {name: i for i, name in enumerate(COLUMNS)}
+    if len(row) <= at['whole'] or row[at['whole']] != '1':
+        return [''] * len(DERIVED)
+    draw_us, data, wait_us = (int(row[at[k]]) for k in ('draw_us', 'bytes', 'dma_wait_us'))
+    return [f'{data * 8 / wait_us:.1f}' if wait_us else '', str(draw_us - wait_us)]
 
 
 def aligned(row, width):
@@ -107,12 +120,12 @@ def decode(lines, table, out):
         if isinstance(r, str):
             out.write(r + '\n')
         elif r[0] == 't_ms':
-            writer.writerow(aligned(COLUMNS if COLUMNS[:len(r)] == r else r, width) + ['screen_name'])
+            writer.writerow(aligned(COLUMNS if COLUMNS[:len(r)] == r else r, width) + ['screen_name'] + DERIVED)
         elif is_step(r):
-            writer.writerow(aligned(r, width) + [step_name(r)])
+            writer.writerow(aligned(r, width) + [step_name(r)] + [''] * len(DERIVED))
         else:
             symbol = lookup(table, starts, int(r[1], 16))
-            writer.writerow(aligned(r, width) + [names[symbol] if symbol else '?'])
+            writer.writerow(aligned(r, width) + [names[symbol] if symbol else '?'] + derived(r))
 
 
 def self_test():
@@ -141,25 +154,44 @@ def self_test():
             Out.text += s
 
     pad = ',' * (len(COLUMNS) - 3)  # lignes d'essai de 3 colonnes, complétées
+    end = ',' * len(DERIVED)  # débit et temps hors fil : vides hors des lignes whole=1
+    header = ','.join(COLUMNS + ['screen_name'] + DERIVED)
     decode(['t_ms,screen,cause\n', '# dump\n', '12,0x08100041,k\n', '13,0x00000004,-\n', '14,0x00000f02,u\n', '15,0x00000001,u\n',
             '16,0x00000000,h\n'], table, Out())
     lines = Out.text.splitlines()
-    assert lines[0] == ','.join(COLUMNS) + ',screen_name' and lines[1] == '# dump', lines
-    assert lines[2].startswith('12,0x08100041,k' + pad + ',') and lines[2] != '12,0x08100041,k' + pad + ',?', lines
-    assert lines[3] == '13,0x00000004,-' + pad + ',?', lines
-    assert lines[4] == '14,0x00000f02,u' + pad + ',carte (15 décalées)', lines
-    assert lines[5] == '15,0x00000001,u' + pad + ',dossier', lines
-    assert lines[6] == '16,0x00000000,h' + pad + ',tas', lines
+    assert lines[0] == header and lines[1] == '# dump', lines
+    assert lines[2].startswith('12,0x08100041,k' + pad + ',') and lines[2] != '12,0x08100041,k' + pad + ',?' + end, lines
+    assert lines[3] == '13,0x00000004,-' + pad + ',?' + end, lines
+    assert lines[4] == '14,0x00000f02,u' + pad + ',carte (15 décalées)' + end, lines
+    assert lines[5] == '15,0x00000001,u' + pad + ',dossier' + end, lines
+    assert lines[6] == '16,0x00000000,h' + pad + ',tas' + end, lines
 
-    # Fichier commencé par la .47 (13 colonnes), puis des lignes du 09/12 (15) : screen_name dans la même colonne
+    # Fichier commencé par la .47 (13 colonnes), puis des lignes du 09/12 (15) et du 10/12 (16) : screen_name dans la
+    # même colonne ; débit et temps hors fil des lignes whole=1 (460 800 o en 9 000 µs : 409,6 Mbit/s, 31 000 µs hors fil)
     Out.text = ''
     old = '13,0x00000004,-,,1,40,40000,460800,30,9000,35,57000,1'
-    decode([','.join(COLUMNS[:13]) + '\n', old + '\n', old + ',120,8000\n'], table, Out())
+    decode([','.join(COLUMNS[:13]) + '\n', old + '\n', old + ',120,8000\n', old + ',120,8000,430\n'], table, Out())
     lines = Out.text.splitlines()
-    assert lines[0] == ','.join(COLUMNS) + ',screen_name', lines
-    assert lines[1] == old + ',,,?', lines
-    assert lines[2] == old + ',120,8000,?', lines
+    assert lines[0] == header, lines
+    assert lines[1] == old + ',,,,?,409.6,31000', lines
+    assert lines[2] == old + ',120,8000,,?,409.6,31000', lines
+    assert lines[3] == old + ',120,8000,430,?,409.6,31000', lines
     assert len({len(next(csv.reader([line]))) for line in lines}) == 1, lines
+
+    # Fichier du 10/12 (16 colonnes) : une page entière, une animation, sans attente du DMA, et les lignes « # stack »
+    # que M2010 ajoute à la fin d'un vidage (T132) : recopiées, jamais comptées comme des dessins
+    Out.text = ''
+    page = '20,0x00000004,t,450.00,1,440,440000,401760,330,96000,0,0,1,12,9000,445'
+    still = '21,0x00000004,-,,1,1,800,2000,4,100,0,0,0,0,0,0'
+    no_dma = '22,0x00000004,t,90.00,1,88,88000,8,1,0,0,0,1,0,0,0'
+    decode([','.join(COLUMNS) + '\n', page + '\n', still + '\n', no_dma + '\n', '# stack GUI: lowest free 912 B\n'], table, Out())
+    lines = Out.text.splitlines()
+    assert lines[0] == header, lines
+    assert lines[1] == page + ',?,33.5,344000', lines
+    assert lines[2] == still + ',?' + end, lines
+    assert lines[3] == no_dma + ',?,,88000', lines
+    assert lines[4] == '# stack GUI: lowest free 912 B', lines
+    assert len({len(next(csv.reader([line]))) for line in lines[:4]}) == 1, lines
     print('decode_ui_csv: self-test OK')
 
 

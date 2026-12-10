@@ -13863,3 +13863,11 @@ msgstr "Supprimer ce thème de l'imprimante ?"
 #, c-format
 msgid "Themes added: %d"
 msgstr "Thèmes ajoutés : %d"
+
+#: src/gui/od3d/transition_od3d.cpp
+msgid "Page change\nFlash: screen off while the page is drawn"
+msgstr "Changement de page\nÉclair : écran éteint pendant le dessin"
+
+#: src/gui/od3d/transition_od3d.cpp
+msgid "Flash"
+msgstr "Éclair"

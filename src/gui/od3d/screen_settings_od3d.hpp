@@ -13,6 +13,7 @@
 #include "layout_od3d.hpp"
 #include "menu_od3d.hpp"
 #include "menu_items_od3d.hpp"
+#include "mi_transition_od3d.hpp"
 #include "screen_boot_sounds_od3d.hpp"
 #include "screen_filament_presets_od3d.hpp"
 #include "screen_menu_od3d.hpp"
@@ -121,7 +122,7 @@ class ScreenSetDisplay final : public BasicScreenMenu<MI_SECTION<N_("Appearance"
 #if HAS_LIGHT_DIMMING()
                                    MI_LCD_DIMMING_ENABLE,
 #endif
-                                   MI_SECTION<N_("Use")>, MI_SLEEP, MI_PRINT_PROGRESS_TIME, MI_TIMEOUT, MI_SORT_FILES,
+                                   MI_SECTION<N_("Use")>, MI_SLEEP, MI_TRANSITION, MI_PRINT_PROGRESS_TIME, MI_TIMEOUT, MI_SORT_FILES,
 #if HAS_TOUCH()
                                    MI_ENABLE_TOUCH,
 #endif

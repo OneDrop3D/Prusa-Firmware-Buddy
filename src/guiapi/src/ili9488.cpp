@@ -27,6 +27,7 @@
 #include <bsod/bsod.h>
 #include <gui/od3d/perf_od3d.hpp> // OneDrop3D (lot UI-0) : octets, fenêtres et attente du DMA
 #include <gui/od3d/theme_od3d.hpp> // OneDrop3D : illustration du thème à la place des couleurs clés
+#include <gui/od3d/transition_od3d.hpp> // OneDrop3D (T110) : plafond du noir d'un changement de page
 
 #if HAS_TOUCH()
     #include <hw/touchscreen/touchscreen.hpp>
@@ -321,6 +322,7 @@ void ili9488_cmd_dispoff(void) {
 }
 
 void ili9488_cmd_caset(uint16_t x, uint16_t cx) {
+    od3d::transition::tick(); // OneDrop3D (T110) : plafond du noir
     ++od3d::perf::counters.windows;
     uint8_t data[4] = { static_cast<uint8_t>(x >> 8), static_cast<uint8_t>(x & 0xff), static_cast<uint8_t>(cx >> 8), static_cast<uint8_t>(cx & 0xff) };
     ili9488_cmd(CMD_CASET, data, 4);

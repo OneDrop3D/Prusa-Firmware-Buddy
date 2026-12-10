@@ -88,8 +88,10 @@ struct Row {
     uint16_t art_reads = 0; ///< lectures de l'illustration (theme_od3d.hpp, Reads)
     bool whole = false; ///< un écran entier repeint (changement de page) : la ligne à regarder pour la vitesse
     uint16_t res_reads = 0; ///< lectures des icônes (09/12 : les 0,45 s des pages sans illustration)
+    uint16_t black_ms = 0; ///< rétroéclairage éteint par le changement de page « éclair » (T110, transition_od3d.hpp)
     uint32_t res_us = 0; ///< temps passé à chercher et lire les icônes
 };
+static_assert(sizeof(Row) == 44, "black_ms prend les 2 octets de bourrage : l'anneau ne grandit pas");
 
 inline constexpr uint32_t merge_max_ms = 60000; ///< une ligne d'animation couvre une minute au plus
 
@@ -110,6 +112,7 @@ inline bool merge(Row &last, const Row &next, uint32_t end_ms) {
     last.whole = last.whole || next.whole;
     last.res_reads = uint16_t(std::min<uint32_t>(uint32_t(last.res_reads) + next.res_reads, UINT16_MAX));
     last.res_us += next.res_us;
+    last.black_ms = uint16_t(std::min<uint32_t>(uint32_t(last.black_ms) + next.black_ms, UINT16_MAX));
     ++last.draws;
     return true;
 }
@@ -154,6 +157,9 @@ void draw_begin();
 
 /// Le dessin en cours repeint un écran entier (draw_whole, widgets_od3d.hpp)
 void note_whole();
+
+/// Le dessin en cours a tenu le rétroéclairage éteint ms millisecondes (transition_od3d.hpp)
+void note_black(uint32_t ms);
 
 /// Fin du dessin de screen (voir Row::screen) : une ligne de plus, sauf si rien n'a été envoyé
 void draw_end(uint32_t screen);

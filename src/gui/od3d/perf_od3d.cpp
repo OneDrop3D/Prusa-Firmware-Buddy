@@ -1,10 +1,13 @@
 /// @file
 #include "perf_od3d.hpp"
 #include "theme_od3d.hpp"
+#include "transition_od3d.hpp"
 
 #include <array>
+#include <config_store/store_instance.hpp>
 #include <cstdio>
 #include <device/hal.h>
+#include <feature/od3d/store_od3d.hpp>
 #include <feature/od3d/force_probe_od3d.hpp>
 #include <FreeRTOS.h>
 #include <freertos/critical_section.hpp>
@@ -36,6 +39,7 @@ namespace {
     Counters at_begin;
     theme::Reads art_at_begin;
     bool whole = false;
+    uint32_t black_ms = 0; ///< noir du dessin en cours (note_black)
     uint32_t begin_cycles = 0;
     uint32_t begin_ms = 0;
     Cause input_cause = Cause::none;
@@ -88,10 +92,15 @@ void note_whole() {
     whole = true;
 }
 
+void note_black(uint32_t ms) {
+    black_ms += ms;
+}
+
 void draw_begin() {
     at_begin = counters;
     art_at_begin = theme::reads;
     whole = false;
+    black_ms = 0;
     begin_ms = ticks_ms();
     begin_cycles = cycles();
 }
@@ -114,6 +123,7 @@ void draw_end(uint32_t screen) {
         .art_reads = sat16(theme::reads.count - art_at_begin.count),
         .whole = whole,
         .res_reads = sat16(counters.res_reads - at_begin.res_reads),
+        .black_ms = sat16(black_ms),
         .res_us = cycles_to_us(counters.res_cycles - at_begin.res_cycles),
     };
     input_cause = Cause::none;
@@ -195,7 +205,7 @@ bool dump(const char *path) {
     const uint32_t kept = std::min<uint32_t>(count, ring_rows);
     bool ok = true;
     if (fresh) {
-        ok &= force_probe::csv_printf(f, "t_ms,screen,cause,input_ms,draws,span_ms,draw_us,bytes,windows,dma_wait_us,art_reads,art_bytes,whole,res_reads,res_us\n") > 0;
+        ok &= force_probe::csv_printf(f, "t_ms,screen,cause,input_ms,draws,span_ms,draw_us,bytes,windows,dma_wait_us,art_reads,art_bytes,whole,res_reads,res_us,black_ms\n") > 0;
     }
     ok &= force_probe::csv_printf(f, "# OneDrop3D UI %s, at %lu ms, %lu rows, %lu lost\n", version::project_version_full,
               static_cast<unsigned long>(ticks_ms()), static_cast<unsigned long>(kept), static_cast<unsigned long>(count - kept))
@@ -218,6 +228,13 @@ bool dump(const char *path) {
     ok &= force_probe::csv_printf(f, "# art_reads, art_bytes: theme picture read from external flash; whole=1: full-screen draw (page change)\n") > 0;
     // Icônes (09/12) : deux colonnes de plus à la fin ; decode_ui_csv.py aligne les lignes d'un fichier commencé avant
     ok &= force_probe::csv_printf(f, "# res_reads, res_us: icon reads from /system/res/qoi.data and time spent seeking and reading them\n") > 0;
+    // Changement de page « éclair » (T110, T111) : la durée du noir, la vitesse du lien avec l'écran et le mode choisi
+    ok &= force_probe::csv_printf(f, "# black_ms: backlight off during a page change (flash transition), capped at %lu ms\n",
+              static_cast<unsigned long>(transition::cap_ms))
+        > 0;
+    ok &= force_probe::csv_printf(f, "# lcd spi %s, transition %u\n", config_store().reduce_display_baudrate.get() ? "21 MHz (Low)" : "42 MHz (High)",
+              unsigned(od3d_store().od3d_transition.get()))
+        > 0;
     for (uint32_t i = count - kept; i < count; ++i) {
         const Row &r = rows[i % ring_rows];
         char input[12] = "";
@@ -225,11 +242,11 @@ bool dump(const char *path) {
             snprintf(input, sizeof(input), "%u.%02u", unsigned(r.input_10us / 100), unsigned(r.input_10us % 100));
         }
         static constexpr char cause_letter[] = { '-', 'k', 't', 'u', 'h' };
-        ok &= force_probe::csv_printf(f, "%lu,0x%08lx,%c,%s,%u,%u,%lu,%lu,%u,%lu,%u,%lu,%u,%u,%lu\n", static_cast<unsigned long>(r.t_ms),
+        ok &= force_probe::csv_printf(f, "%lu,0x%08lx,%c,%s,%u,%u,%lu,%lu,%u,%lu,%u,%lu,%u,%u,%lu,%u\n", static_cast<unsigned long>(r.t_ms),
                   static_cast<unsigned long>(r.screen), cause_letter[uint8_t(r.cause)], input, unsigned(r.draws), unsigned(r.span_ms),
                   static_cast<unsigned long>(r.draw_us), static_cast<unsigned long>(r.bytes), unsigned(r.windows),
                   static_cast<unsigned long>(r.dma_wait_us), unsigned(r.art_reads), static_cast<unsigned long>(r.art_bytes), unsigned(r.whole),
-                  unsigned(r.res_reads), static_cast<unsigned long>(r.res_us))
+                  unsigned(r.res_reads), static_cast<unsigned long>(r.res_us), unsigned(r.black_ms))
             > 0;
     }
     ok &= fclose(f) == 0;

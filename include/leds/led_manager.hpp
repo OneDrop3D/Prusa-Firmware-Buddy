@@ -35,6 +35,8 @@ public:
     /// True while the display backlight is off
     bool is_lcd_off() const;
 
+    void refresh_lcd_backlight(); ///< OneDrop3D (T110) : rétroéclairage de l'écran appliqué tout de suite ; fil de l'interface
+
 #if HAS_LIGHT_DIMMING()
     /// Whether the display dims down together with the lights
     bool get_lcd_dimming_enabled() const;

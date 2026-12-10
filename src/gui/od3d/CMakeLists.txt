@@ -70,3 +70,5 @@ if(HAS_LOADCELL AND HAS_MMU2)
             screen_spool_calib_od3d.cpp
     )
 endif()
+# Changement de page « éclair » (T110) : rétroéclairage éteint pendant le dessin d'une nouvelle page
+target_sources(firmware PRIVATE transition_od3d.cpp)

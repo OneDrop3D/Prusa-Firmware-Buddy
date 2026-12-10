@@ -132,6 +132,8 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     StoreItem<uint8_t, 0, ItemFlag::user_interface, journal::hash("OD3D Theme")> od3d_theme;
     /// OneDrop3D : sons de l'interface (od3d::ui_sounds : bits 0-1 le niveau, bit 2 le clic au toucher)
     StoreItem<uint8_t, 1, ItemFlag::user_interface, names::ui_sounds> od3d_ui_sounds;
+    /// OneDrop3D (T110) : changement de page (od3d::transition::Mode) : 0 Éclair, écran éteint pendant le dessin ; 1 Directe
+    StoreItem<uint8_t, 0, ItemFlag::user_interface, names::transition> od3d_transition;
     /// OneDrop3D (T96) : au repos, les LED de couleur (barre d'état, bandeau sous le plateau) prennent la couleur du thème
     StoreItem<bool, false, ItemFlag::user_interface, names::theme_leds> od3d_theme_leds;
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION() // IF-24 : là où l'assistant est compilé (INDX compris : série « Accéléromètre »)

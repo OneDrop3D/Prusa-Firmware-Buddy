@@ -302,3 +302,8 @@ target_include_directories(
   )
 target_link_libraries(ui_sounds_boot_image_od3d_tests buddy_utils byte_utils)
 add_catch_test(ui_sounds_boot_image_od3d_tests)
+
+# Changement de page « éclair » (T110) : quand l'écran s'éteint, plafond du noir
+add_executable(transition_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/transition_od3d_test.cpp)
+target_include_directories(transition_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+add_catch_test(transition_od3d_tests)

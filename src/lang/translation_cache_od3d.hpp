@@ -72,8 +72,8 @@ inline std::atomic<uint32_t> lookups;
 
 /// Une recherche de traduction. Le FILE du .mo est partagé et le fil de Marlin traduit aussi (pa_od3d.cpp) : une
 /// recherche qui en croise une autre a pu lire au mauvais endroit. Elle ne lit ni n'écrit la table.
-/// shortcut: une lecture du texte traduit (copyToRAM) d'un autre fil, hors de GetText, n'est pas vue ; à revoir si
-/// d'autres fils que l'interface et Marlin traduisent.
+/// shortcut: la lecture du texte traduit par un autre fil (copyToRAM, hors de GetText) n'est pas vue ; la vraie
+/// correction, si une place fausse apparaît, est de ne traduire que dans le fil de l'interface.
 class Lookup {
 public:
     Lookup()

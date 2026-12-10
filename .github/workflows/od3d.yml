@@ -19,6 +19,14 @@ jobs:
         run: python3 utils/od3d/check_window_events.py
       - name: Tous les réglages restent accessibles depuis l'onglet Réglages (inventaire du 08/12)
         run: python3 utils/od3d/inventaire_reglages.py verifier
+      - name: Fichiers de Prusa touchés - liste de doc/od3d/surface_prusa.txt à jour
+        # Toucher un nouveau fichier de Prusa doit être un choix visible dans la revue (doc/od3d/FUSION_PRUSA.md). Seule
+        # l'étiquette de Prusa de version.txt est récupérée, sans son historique (dépôt public : aucun jeton de plus)
+        run: |
+          python3 utils/od3d/surface_prusa.py --test
+          tag="v$(cat version.txt)"
+          git fetch --depth=1 --no-tags https://github.com/prusa3d/Prusa-Firmware-Buddy.git "refs/tags/$tag:refs/tags/$tag"
+          python3 utils/od3d/surface_prusa.py verifier
       - name: Thèmes - table C++ à jour, palettes lisibles, aucune couleur de palette figée hors d'un écran
         run: |
           python3 utils/od3d/themes_od3d.py --check src/gui/od3d/theme_table_od3d.inc

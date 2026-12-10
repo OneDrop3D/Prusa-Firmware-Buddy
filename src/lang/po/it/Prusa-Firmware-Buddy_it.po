@@ -14552,3 +14552,174 @@ msgstr "Eliminare questo tema dalla stampante?"
 #, c-format
 msgid "Themes added: %d"
 msgstr "Temi aggiunti: %d"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen mode"
+msgstr "Modo penna"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the pen.\n"
+"The printer is about to home."
+msgstr ""
+"Rimuovere la penna.\n"
+"La stampante va all'origine."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen removed"
+msgstr "Penna tolta"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Cooling down.\n"
+"Nozzle: %d °C (needs %d).\n"
+"Bed: %d °C (needs %d)."
+msgstr ""
+"Raffreddamento.\n"
+"Ugello: %d °C (max %d).\n"
+"Piano: %d °C (max %d)."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Clear the bed.\n"
+"No base, no sheet."
+msgstr ""
+"Liberare il piano.\n"
+"Niente base, niente foglio."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Bed clear"
+msgstr "Piano vuoto"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Homing and measuring the bed..."
+msgstr "Origine e misura del piano..."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Put the base and the sheet.\n"
+"Base on the two rear pins.\n"
+"A5 sheet against the top bar."
+msgstr ""
+"Posare la base e il foglio.\n"
+"Base sui due perni posteriori.\n"
+"Foglio A5 contro la barra superiore."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Tip 15 to 25 mm below the nozzle.\n"
+"Tighten the screw."
+msgstr ""
+"Penna %d di %d: %s\n"
+"Punta da 15 a 25 mm sotto l'ugello.\n"
+"Stringere la vite."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen in place"
+msgstr "Penna a posto"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Test without pen"
+msgstr "Prova a vuoto"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Bring the tip to the centre of the disc."
+msgstr "Portare la punta al centro del disco."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Keep the X/Y setting?\n"
+"Yes if the pen is the same model."
+msgstr ""
+"Tenere la calibrazione X/Y?\n"
+"Sì, se la penna è uguale."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Redo"
+msgstr "Rifare"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Lower the tip to the plate.\n"
+"Stop as soon as it touches."
+msgstr ""
+"Abbassare la punta fino al piano.\n"
+"Fermarsi appena tocca."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "It touches"
+msgstr "Tocca"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Remove pen %d.\n"
+"Put its cap back on."
+msgstr ""
+"Rimuovere la penna %d.\n"
+"Rimettere il cappuccio."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Drawing finished.\n"
+"Remove the pen.\n"
+"Put its cap back on."
+msgstr ""
+"Disegno finito.\n"
+"Rimuovere la penna.\n"
+"Rimettere il cappuccio."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"A pen may still be mounted.\n"
+"Remove it before doing anything else."
+msgstr ""
+"Una penna potrebbe essere ancora montata.\n"
+"Rimuoverla prima di tutto."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "The drawing is %d mm too high. The pen cannot reach it."
+msgstr "Il disegno è troppo alto di %d mm. La penna non ci arriva."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "The drawing is %d mm out of the pen's reach."
+msgstr "Il disegno esce di %d mm dalla portata."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The disc is not where expected. Check the base, then try again."
+msgstr "Il disco non è al suo posto. Controllare la base, poi riprovare."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The pen does not stick out enough. Pull it out 10 mm, then try again."
+msgstr "La penna non sporge abbastanza. Estrarla di 10 mm, poi riprovare."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "The pen sticks out %d mm. This drawing needs %d. Pull the pen out."
+msgstr ""
+"La penna sporge di %d mm. Questo disegno ne richiede %d. Estrarla di più."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The pen sticks out too far. Push it back up."
+msgstr "La penna sporge troppo. Spingerla su."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid "Pen mode: CORE One only."
+msgstr "Modo penna: solo CORE One."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid "File too recent. Update the firmware."
+msgstr "File troppo recente. Aggiornare il firmware."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid "Pen file not recognised."
+msgstr "File penna non valido."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid "The drawing goes off the sheet."
+msgstr "Il disegno esce dal foglio."

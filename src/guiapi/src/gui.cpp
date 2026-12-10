@@ -61,6 +61,7 @@
 #else
     #define OD3D_SLEEP() 0
 #endif
+#include <gui/od3d/screen_stylo_od3d.hpp> // OneDrop3D : mode stylo, écran du guide
 
 LOG_COMPONENT_REF(GUI);
 LOG_COMPONENT_REF(Touch);
@@ -271,6 +272,7 @@ void gui_loop(void) {
 #if OD3D_SLEEP()
     od3d::sleep::gui_step(); // OneDrop3D (F39) : mode veille
 #endif
+    od3d::stylo_gui::step(); // OneDrop3D : mode stylo, l'écran du guide s'ouvre et se ferme seul
     gui_redraw();
     GuiMediaEventsHandler::Tick();
 

@@ -70,3 +70,7 @@ if(HAS_LOADCELL AND HAS_MMU2)
             screen_spool_calib_od3d.cpp
     )
 endif()
+if(HAS_OD3D_STYLO)
+  # Mode stylo : écran provisoire du guide (E1 à E12)
+  target_sources(firmware PRIVATE screen_stylo_od3d.cpp)
+endif()

@@ -80,7 +80,10 @@ namespace {
             return;
         }
         std::array<char, Frame::scratch_size> cut;
-        const size_t n = std::min(bytes_of(s, fits - 3), cut.size() - 4);
+        size_t n = std::min(bytes_of(s, fits - 3), cut.size() - 4);
+        while (n && (s[n - 1] == ' ' || (n >= 2 && s[n - 2] == '\xC2' && s[n - 1] == '\xB7'))) {
+            n -= s[n - 1] == ' ' ? 1 : 2; // ni espace ni « · » juste avant « ... »
+        }
         memcpy(cut.data(), s.data(), n);
         memcpy(cut.data() + n, "...", 3);
         c.text(r, std::span<const char>(cut.data(), n + 3), f, fg, align);
@@ -778,8 +781,12 @@ void status_band(Canvas &c, Rect16 r, const Status &st, State state, State cance
     const size_t at = all.find(sep);
     const std::span<const char> head = at == std::string_view::npos ? text : text.first(at);
     const int hw = width_of(head, style::font_body);
+    if (at != std::string_view::npos && x + hw + 10 * cw(style::font_body) > right) {
+        put(c, area, text, style::font_body, style::text_strong); // pas la place de l'étape : tout en fort, « ... » à la fin
+        return;
+    }
     put(c, area, head, style::font_body, style::text_strong);
-    if (at != std::string_view::npos && x + hw + 3 * cw(style::font_body) < right) {
+    if (at != std::string_view::npos) {
         put(c, line_at(x + hw, cy, right - x - hw, style::font_body), text.subspan(at), style::font_body, st.kind == K::busy ? style::text_soft : style::text_strong);
     }
 }

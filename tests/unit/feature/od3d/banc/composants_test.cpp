@@ -7,6 +7,7 @@
 #include <gui/od3d/ui_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
+#include <cmath>
 #include <cstdio>
 
 using namespace od3d;
@@ -146,17 +147,25 @@ TEST_CASE("od3d banc: rows, section, notes") {
 
 TEST_CASE("od3d banc: panels, steps, bars, small signs") {
     banc::Planche p("composants-reperes");
-    p.cell("panneau", 228, 88, [](ui::Canvas &c, Rect16 r) {
+    p.cell("panneau", 224, 88, [](ui::Canvas &c, Rect16 r) {
         const Rect16 in = ui::panel(c, r, { .title = ui::raw("Panneau"), .note = ui::raw("à jour"), .note_tone = style::Tone::ok });
         ui::label(c, layout::top(in, style::line_h(style::font_value)), ui::raw("0.041"), style::font_value, style::text_strong);
         ui::label(c, layout::bottom(in, style::line_h(style::font_body)), ui::raw("avance de pression"), style::font_body, style::text_soft);
     });
-    p.cell("puits, seuil en trait plein", 228, 88, [](ui::Canvas &c, Rect16 r) {
+    p.cell("puits, seuil plein", 224, 88, [](ui::Canvas &c, Rect16 r) {
         const Rect16 in = ui::panel(c, r, { .title = ui::raw("Puits"), .look = ui::Look::well });
         static const ui::Legend items[] = { { style::curve_green, ui::raw("débit") } };
-        ui::legend(c, Rect16(r.Left() + style::pad, r.Top() + style::gap_s + 2, r.Width() - 2 * style::pad, style::line_h(style::font_body)), items);
-        c.fill(Rect16(in.Left(), in.Top() + in.Height() / 2, in.Width(), style::line_w), style::text_muted);
-        c.pixels(in, [](const void *, int x, int y, Color under) { return (x * 7 + y * 3) % 23 == 0 ? style::curve_green : under; }, nullptr);
+        ui::legend(c, ui::panel_head(r), items);
+        // Un seuil : un trait plein de 1 px, de la couleur de sa légende, jamais de pointillés
+        const int16_t y = in.Top() + in.Height() / 3;
+        c.fill(Rect16(in.Left(), y, in.Width(), style::line_w), style::text_muted);
+        ui::label(c, Rect16(in.Left(), y + 2, in.Width(), style::line_h(style::font_body)), ui::raw("seuil 90 %"), style::font_body, style::text_muted, Align_t::RightTop());
+        c.pixels(in, [](const void *p, int x, int py, Color under) {
+            const Rect16 &k = *static_cast<const Rect16 *>(p);
+            const auto curve = [&](int xx) { return k.Top() + k.Height() - 1 - int((k.Height() - 2) * (0.15 + 0.75 * (1 - std::exp(-4.0 * (xx - k.Left()) / k.Width())))); };
+            const int a = curve(x), b = x > k.Left() ? curve(x - 1) : a;
+            return py >= std::min(a, b) && py <= std::max(a, b) + 1 ? style::curve_green : under;
+        }, &in);
     });
     static const ui::StepSpec list[] = {
         { ui::raw("Chauffe"), ui::StepSpec::Mark::done },
@@ -165,8 +174,8 @@ TEST_CASE("od3d banc: panels, steps, bars, small signs") {
         { ui::raw("Coupe"), ui::StepSpec::Mark::failed },
         { ui::raw("Vérification"), ui::StepSpec::Mark::skipped },
     };
-    p.cell("étapes", 228, 5 * 19, [](ui::Canvas &c, Rect16 r) { ui::steps(c, r, list); });
-    p.cell("barres 45, 100, 70, 30, 0 %", 228, 5 * 2 * style::h_bar, [](ui::Canvas &c, Rect16 r) {
+    p.cell("étapes", 224, 5 * 19, [](ui::Canvas &c, Rect16 r) { ui::steps(c, r, list); });
+    p.cell("barres", 224, 5 * 2 * style::h_bar, [](ui::Canvas &c, Rect16 r) {
         const style::Tone tones[] = { style::Tone::accent, style::Tone::ok, style::Tone::warning, style::Tone::danger, style::Tone::accent };
         const uint8_t pct[] = { 45, 100, 70, 30, 0 };
         for (int i = 0; i < 5; ++i) {
@@ -174,7 +183,7 @@ TEST_CASE("od3d banc: panels, steps, bars, small signs") {
         }
     });
     p.cell("bandeau d'étapes", 464, style::h_chip, [](ui::Canvas &c, Rect16 r) { ui::step_band(c, r, std::span(list, 3)); });
-    p.cell("attente, avancement", 64, style::icon, [](ui::Canvas &c, Rect16 r) {
+    p.cell("anneaux", 64, style::icon, [](ui::Canvas &c, Rect16 r) {
         ui::spinner(c, layout::left(r, style::icon), 5);
         ui::spinner(c, layout::right(r, style::icon), 0, 45);
     });
@@ -184,7 +193,7 @@ TEST_CASE("od3d banc: panels, steps, bars, small signs") {
         }
     });
     p.cell("défilement", 40, 48, [](ui::Canvas &c, Rect16 r) { ui::scrollbar(c, layout::left(r, 4), 4, 10, 3); });
-    p.cell("interrupteurs, flèche, coche", 4 * 44 + 16, 18, [](ui::Canvas &c, Rect16 r) {
+    p.cell("accessoires", 4 * 44 + 16, 18, [](ui::Canvas &c, Rect16 r) {
         const ui::Accessory a[] = { ui::Accessory::toggle_on, ui::Accessory::toggle_off, ui::Accessory::toggle_mid, ui::Accessory::chevron, ui::Accessory::check };
         for (int i = 0; i < 5; ++i) {
             ui::accessory(c, point_i16_t { int16_t(r.Left() + 44 * i), int16_t(r.Top() + r.Height() / 2) }, a[i], {});

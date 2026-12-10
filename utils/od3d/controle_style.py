@@ -22,7 +22,9 @@ Exceptions, toujours écrites dans le code et comptées dans la base (la revue v
   ligne : « // style: <raison> » en fin de ligne : aucune règle ne s'applique à cette ligne ;
   bloc  : « // style-debut: <raison> » … « // style-fin » (fenêtre directe : courbe, vignette, carte du plateau) :
           C2 et C3 ne s'appliquent pas dedans, C1 et C4 toujours.
-Un écran est « migré » quand son screen_<nom>_od3d.cpp contient PageScreen : son C2 doit être 0 hors des blocs.
+Écran migré (son screen_<nom>_od3d.cpp contient PageScreen) et page (page_*_od3d.*) : C1, C2, C3 et C4 doivent être à 0
+hors exceptions déclarées, quoi que dise la base (décision du 10/12 : le §4.2 du plan ne nommait que C2). Dans un bloc
+style-debut, C2 et C3 sont suspendues ; une couleur ou une police qui doit rester y prend « // style: <raison> ».
 
     controle_style.py verifier         # CI : échoue si un nombre de la base monte ou baisse, ou si un fichier nouveau a un écart
     controle_style.py ecrire           # réécrit utils/od3d/controle_style_base.txt (après une baisse, ou une exception voulue)
@@ -66,6 +68,7 @@ SOCLE = ('style_od3d.hpp', 'layout_od3d.hpp', 'canvas_od3d.', 'ui_od3d.', 'page_
          'gesture_od3d.hpp', 'island_face_od3d.hpp', 'print_info_od3d.')
 RACINES_ONGLETS = {'ScreenHome', 'ScreenFiles', 'ScreenMMU', 'ScreenSettings'}
 REGLES = ('C1', 'C2', 'C3', 'C4', 'C5', 'C6')
+A_ZERO = ('C1', 'C2', 'C3', 'C4')  # écran migré ou page : à 0 hors exceptions, quelle que soit la base
 EXC_LIGNE, EXC_BLOC = 'exception-ligne', 'exception-bloc'
 
 QUOI_FAIRE = {
@@ -409,6 +412,9 @@ def fichiers():
 
 
 def est_migre(chemin, texte):
+    """Page (page_*_od3d.*) ou écran migré (screen_*_od3d.cpp qui contient PageScreen) : C1 à C4 à zéro"""
+    if est_page(chemin.rsplit('/', 1)[-1]):
+        return True
     return re.fullmatch(r'screen_\w+_od3d\.cpp', chemin.rsplit('/', 1)[-1]) is not None and \
         re.search(r'\bPageScreen\b', '\n'.join(nettoyer(texte)[0])) is not None
 
@@ -448,11 +454,12 @@ def lire_base(texte):
 
 
 def comparer(base, comptes, migres):
-    """(hausses [(fichier, règle, base, actuel)], baisses [...]) ; le C2 d'un écran migré vaut 0 quelle que soit la base"""
+    """(hausses [(fichier, règle, base, actuel)], baisses [...]) ; C1 à C4 d'un écran migré ou d'une page valent 0
+    quelle que soit la base"""
     hausses, baisses = [], []
     for cle in sorted(set(base) | set(comptes)):
         avant, apres = base.get(cle, 0), comptes.get(cle, 0)
-        if cle[1] == 'C2' and cle[0] in migres:
+        if cle[1] in A_ZERO and cle[0] in migres:
             avant = 0
         if apres > avant:
             hausses.append((*cle, avant, apres))
@@ -493,10 +500,10 @@ def verifier():
             print(f'{chemin}: {regle} {avant} -> {apres} : une exception nouvelle doit être inscrite dans la base, pour que la '
                   f'revue la voie : si elle est voulue, {COMMANDE} ecrire, puis commiter {BASE}')
             continue
-        migre = regle == 'C2' and chemin in migres
-        print(f'::error file={chemin}::{regle} : {apres} écart(s) au lieu de {avant}{" (écran migré : 0 hors blocs)" if migre else ""}. '
+        migre = regle in A_ZERO and chemin in migres
+        print(f'::error file={chemin}::{regle} : {apres} écart(s) au lieu de {avant}{" (écran migré ou page : 0 hors exceptions)" if migre else ""}. '
               f'{QUOI_FAIRE[regle]}')
-        print(f'\n{chemin} : {regle} {avant} -> {apres}' + (' (écran migré : aucun dessin direct hors bloc « // style-debut: »)'
+        print(f'\n{chemin} : {regle} {avant} -> {apres}' + (' (écran migré ou page : C1 à C4 à 0 hors exceptions déclarées)'
                                                             if migre else '') + ' ; les écarts de cette règle (le nouveau est parmi eux) :')
         for ligne in lignes_ecarts(chemin, tous.get(chemin, []), lus, regle):
             print('  ' + ligne)
@@ -507,7 +514,7 @@ def verifier():
         print(f'::error file={chemin}::{regle} {avant} -> {apres} : bravo, la base doit suivre : {COMMANDE} ecrire, puis commiter {BASE}')
     totaux = {r: sum(n for (f, rr), n in comptes.items() if rr == r) for r in REGLES + (EXC_LIGNE, EXC_BLOC)}
     print('Feuille de style : ' + ', '.join(f'{r} {n}' for r, n in totaux.items()) +
-          f' ; {len(lus)} fichiers lus, {len(migres)} écran(s) migré(s), {time.monotonic() - depart:.2f} s')
+          f' ; {len(lus)} fichiers lus, {len(migres)} écran(s) migré(s) ou page(s), {time.monotonic() - depart:.2f} s')
     if echec:
         if baisses and not hausses and not erreurs:
             print(f'Seulement des baisses : {COMMANDE} ecrire, puis commiter {BASE}')
@@ -526,9 +533,9 @@ def ecrire():
         f.write(texte_base(comptes))
     totaux = {r: sum(n for (_, rr), n in comptes.items() if rr == r) for r in REGLES + (EXC_LIGNE, EXC_BLOC)}
     print(f'{BASE} écrite : ' + ', '.join(f'{r} {n}' for r, n in totaux.items()))
-    reste = sorted(f for f in migres if comptes.get((f, 'C2')))
+    reste = sorted(f for f in migres if any(comptes.get((f, r)) for r in A_ZERO))
     if reste:
-        print('Attention : écran(s) migré(s) avec du dessin direct hors bloc (verifier échouera) : ' + ', '.join(reste))
+        print('Attention : écran(s) migré(s) ou page(s) avec C1 à C4 non nuls hors exceptions (verifier échouera) : ' + ', '.join(reste))
 
 
 def lister(filtre=None):
@@ -653,8 +660,28 @@ def autotest():
     assert comparer(comptes, {**comptes, ('b.cpp', 'C3'): 3}, set()) == ([], [('b.cpp', 'C3', 4, 3)])
     assert comparer(comptes, {**comptes, ('c.cpp', 'C1'): 1}, set()) == ([('c.cpp', 'C1', 0, 1)], [])  # fichier nouveau
     assert comparer(comptes, comptes, {'a.cpp'}) == ([('a.cpp', 'C2', 0, 2)], [])  # migré : C2 à 0 quelle que soit la base
-    assert est_migre('src/gui/od3d/screen_x_od3d.cpp', 'class X : public ui::PageScreen {};')
-    assert not est_migre('src/gui/od3d/screen_x_od3d.cpp', '// PageScreen plus tard') and not est_migre('a/page_x_od3d.cpp', 'PageScreen')
+    assert est_migre('src/gui/od3d/screen_x_od3d.cpp', 'class X : public ui::PageScreen {};') and est_migre('a/page_x_od3d.hpp', '')
+    assert not est_migre('src/gui/od3d/screen_x_od3d.cpp', '// PageScreen plus tard') and not est_migre('a/page_screen_od3d.cpp', 'PageScreen')
+
+    # Écran migré ou page : C1 à C4 à zéro hors exceptions, même si la base les contient
+    def hausses_a_zero(corps, nom='screen_essai_od3d.cpp'):
+        texte = ('class ScreenEssai : public ui::PageScreen {};\n' if nom.startswith('screen_') else '') + corps
+        comptes = {}
+        for _, r, _ in analyser(nom, texte)[0]:
+            comptes[(nom, r)] = comptes.get((nom, r), 0) + 1
+        return [r for _, r, _, _ in comparer(comptes, comptes, {nom} if est_migre(nom, texte) else set())[0]]  # base = l'état
+
+    assert hausses_a_zero('f(COLOR_RED);') == ['C1'] and hausses_a_zero('f(COLOR_RED); // style: teinte de bobine') == []
+    assert hausses_a_zero('display::fill_rect(r, c);') == ['C2']
+    assert hausses_a_zero('// style-debut: courbe du PA\ndisplay::fill_rect(r, c);\n// style-fin') == []
+    assert hausses_a_zero('Rect16 r(8, 46, 100, 40);') == ['C3']
+    assert hausses_a_zero('// style-debut: carte du plateau\nRect16 r(8, 46, 100, 40);\n// style-fin') == []
+    assert hausses_a_zero('f(Font::small);') == ['C4'] and hausses_a_zero('f(Font::small); // style: chiffres du minuteur') == []
+    assert hausses_a_zero('// style-debut: courbe\nf(Font::small, COLOR_RED);\n// style-fin') == ['C1', 'C4']  # le bloc ne couvre ni C1 ni C4
+    assert hausses_a_zero('Rect16 r(8, 46, 100, 40);', 'page_essai_od3d.cpp') == ['C3']
+    assert hausses_a_zero('f(COLOR_RED); // style: aperçu du thème', 'page_essai_od3d.hpp') == []
+    assert hausses_a_zero('Rect16 r(8, 46, 100, 40); f(Font::small, COLOR_RED); display::fill_rect(r, c);', 'widgets_od3d.cpp') == []  # non migré : la base
+    assert hausses_a_zero('class ScreenB : public ui::PageScreen {};') == []  # C5 : la base suffit (pas de zéro imposé)
     print('controle_style : auto-test OK')
 
 

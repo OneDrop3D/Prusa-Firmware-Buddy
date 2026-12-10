@@ -252,6 +252,9 @@ inline constexpr int16_t dot = 8; ///< pastille d'état
 inline constexpr int16_t toggle_w = 36, toggle_h = 18; ///< interrupteur
 inline constexpr int16_t marker_w = 44, marker_h = 3; ///< repère de l'onglet actif
 
+// Vignettes du modèle (thumbnail_od3d.hpp), tailles fixes : grille des fichiers, écran Impression, accueil
+inline constexpr int16_t thumb_s_w = 104, thumb_s_h = 57, thumb_m_w = 156, thumb_m_h = 86, thumb_l_w = 187, thumb_l_h = 103;
+
 // Diamètres des bobines dessinées
 inline constexpr uint8_t spool_xs = 12, spool_s = 16, spool_m = 24, spool_l = 32, spool_xl = 40, spool_xxl = 64, spool_hero = 104;
 
@@ -284,6 +287,19 @@ constexpr uint8_t line_h(FontRole role) {
     constexpr uint8_t h[] = { 16, 19, 22, 53 };
     return h[uint8_t(role)];
 }
+
+/// Les trois choix de la maquette (PLAN_2026-12-10_interface.md §6.2), en attente de l'utilisateur : A partout par
+/// défaut. Changer de variante = changer une ligne ci-dessous ; ui::skin() et ui::section() les lisent au dessin.
+struct Choices {
+    bool selection_notch = false; ///< sélection : false (A) contour accent de 2 px ; true (B) encoche accent de 3 px à gauche
+    bool section_rule = true; ///< titre de section : true (A) avec un filet jusqu'au bord ; false (B) sans
+    bool card_edge = false; ///< cartes : false (A) aplat seul ; true (B) aplat et liseré line de 1 px
+};
+#ifdef UNITTESTS
+inline Choices choices; ///< le banc d'images rend ses planches dans les deux variantes
+#else
+inline constexpr Choices choices;
+#endif
 
 /// Tout corps d'un écran est dans la page : y 46 à 271, x 8 à 471 (sous l'en-tête, au-dessus des onglets)
 inline constexpr Rect16 page = Rect16::fromLTRB(margin, top, screen_w - margin, content.Bottom() - ring);

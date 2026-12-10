@@ -61,6 +61,8 @@ struct Text {
     const char *chars = nullptr; ///< msgid anglais à traduire, ou texte déjà en RAM terminé par '\0'
     string_view_utf8 view; ///< libellé d'un élément de menu de Prusa
     constexpr bool empty() const { return kind == Kind::none; }
+    /// Le même texte : même msgid ou même tampon (l'adresse), même libellé de Prusa (is_same_ref)
+    bool operator==(const Text &o) const { return kind == o.kind && chars == o.chars && (kind != Kind::view || view.is_same_ref(o.view)); }
 };
 
 /// ui::tr(N_("Files")) : traduit au premier emploi du dessin
@@ -148,6 +150,11 @@ public:
     void text(Rect16 r, std::span<const char> utf8, style::FontRole font, Color fg, Align_t align = Align_t::LeftCenter());
     /// Icône de qoi.data, son coin haut gauche en at, mélangée par son alpha
     void icon(point_i16_t at, const img::Resource &icon, IconLook look = IconLook::plain);
+    /// La même, teintée : chaque point prend tint × sa luminance (une icône blanche devient tint), mélangé par son alpha.
+    /// Onglet actif ou estompé, avertissement jaune, échec rouge, coche verte
+    void icon(point_i16_t at, const img::Resource &icon, Color tint);
+    /// Le même Canvas, coupé en plus à r : ce qui est peint par lui reste dans r (encoche, remplissage d'une barre)
+    Canvas within(Rect16 r) const;
     /// Bobine de diamètre d (spool_draw.hpp) ; ring : anneau de 2 px autour (l'image déborde alors de 2 px)
     void spool(point_i16_t at, const spool::Look &look, uint8_t d, std::optional<Color> ring = std::nullopt);
     /// Anneau d'attente ou d'avancement dans le carré centré de box : track partout, arc de from_deg (0 : en haut) sur
@@ -159,6 +166,9 @@ public:
 
 private:
     uint8_t *at(int x, int y) const { return px_ + 3 * ((y - band_.Top()) * band_.Width() + (x - band_.Left())); }
+    /// Les points de l'icône (r, g, b, a sur 4 bits) qui coupent le clip : dot(x, y, point)
+    template <class Dot>
+    void each_icon_point(Rect16 box, const img::Resource &res, Dot &&dot);
 
     Rect16 band_;
     uint8_t *px_;

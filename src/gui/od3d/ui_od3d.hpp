@@ -1,0 +1,309 @@
+/// @file
+/// OneDrop3D (refonte de l'interface, PLAN_2026-12-10_interface.md §3.4 à §3.8) : les composants. Chacun est une
+/// fonction pure `ui::xxx(Canvas &, Rect16 corps, const XxxSpec &, State)` qui peint par le Canvas (canvas_od3d.hpp),
+/// jamais par display:: : elle ne garde rien d'un appel au suivant et sort tout de suite si son corps ne coupe pas la
+/// bande (elle est appelée jusqu'à 160 fois par page). Mode d'emploi pour écrire une page : doc/od3d/STYLE.md ;
+/// exemples complets : page_demo_od3d.cpp.
+///
+/// Règles (§3.4) : un composant reçoit un rectangle, une …Spec et un State ; ni couleur ni rayon (un aspect Look, un ton
+/// Tone, une teinte de tuile style::tile*, et dans un puits la couleur d'une courbe) ; un texte tient, se replie (fit)
+/// ou finit par « ... », jamais coupé net ; une …Spec ne contient que des ui::Text, des pointeurs et des octets.
+#pragma once
+
+#include "canvas_od3d.hpp"
+#include "island_face_od3d.hpp"
+#include "layout_od3d.hpp"
+#include "style_od3d.hpp"
+
+#include <array>
+#include <cstdint>
+#include <i18n.h> // N_() : une page écrit ui::tr(N_("Files"))
+#include <img_resources.hpp>
+#include <optional>
+#include <span>
+
+namespace od3d::spool {
+struct Look;
+}
+
+namespace od3d::ui {
+using style::Tone;
+
+// ---- Aspects, états, peau (§3.4) ----
+
+/// L'aspect d'un corps : LA table des couleurs est dans skin()
+enum class Look : uint8_t {
+    card, ///< carte, tuile, ligne, bouton neutre posé sur la page (verre sur l'illustration)
+    raised, ///< bouton secondaire, bouton posé sur une carte ou une feuille
+    primary, ///< l'action principale : une par page, en bas à gauche
+    outline, ///< Annuler, Fermer, action de repli : contour line de 1 px, sans corps
+    selected, ///< choix courant : fond choice + contour accent de 2 px (choix B : encoche, style::Choices)
+    warning, ///< à faire, bientôt vide : contour warning de 2 px
+    danger, ///< arrêter, effacer : contour danger de 2 px
+    well, ///< puits (image, courbe, plan) : jamais actif
+};
+
+struct State {
+    bool focused = false; ///< ciblé par la molette : le corps un ton plus clair, sans anneau
+    bool disabled = false; ///< inactif : textes éteints, icône atténuée ; jamais caché
+};
+
+inline constexpr uint8_t no_focus = 0xff;
+
+/// L'état du composant de numéro tag quand la cible focus a le focus (focus : Chrome::focus)
+constexpr State state(uint8_t focus, uint8_t tag, bool enabled = true) {
+    return State { .focused = enabled && focus == tag, .disabled = !enabled };
+}
+
+/// Couleurs d'un corps et de son contenu, lues au dessin (le thème change la palette)
+struct Skin {
+    Color fill; ///< corps (une couleur clé du thème montre ce qu'elle montre : verre, dégradé)
+    uint8_t fill_alpha; ///< 255 ; 0 : pas de corps (contour seul)
+    Color border;
+    uint8_t border_w; ///< 0, style::line_w ou style::border_w
+    Color fg; ///< texte principal
+    Color fg_soft; ///< 2e ligne, étiquette
+    IconLook icon; ///< noire sur l'accent, atténuée si inactif
+    bool notch = false; ///< encoche accent de 3 px à gauche (sélection, choix B)
+};
+Skin skin(Look look, State state, Ground ground);
+
+/// Corps d'un composant : rayon selon la hauteur (style::radius_for), ou disque ; corps, encoche, contour
+void body(Canvas &c, Rect16 r, const Skin &skin, bool disc = false);
+/// font_title si le texte tient dans width px, sinon font_body
+style::FontRole fit(Canvas &c, const Text &t, uint16_t width);
+/// Une ligne de texte dans r, qui finit par « ... » si elle ne tient pas (jamais coupée net)
+void label(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Color fg, Align_t align = Align_t::LeftCenter());
+
+// ---- Composants (§3.5) ----
+
+/// Ce qui suit une ligne ou une valeur à droite. Un interrupteur n'est pas une cible : la ligne qui le porte l'est
+enum class Accessory : uint8_t { none, chevron, toggle_off, toggle_on, toggle_mid, check };
+/// Coins d'une ligne dans la carte de son groupe : la première a ceux du haut, la dernière ceux du bas
+enum class Edge : uint8_t { middle = 0, first = 1, last = 2, single = 3 };
+
+struct ButtonSpec {
+    Text label; ///< une ligne ; trop long : icône à gauche et 2 lignes, puis « ... »
+    const img::Resource *icon = nullptr;
+    const spool::Look *spool = nullptr; ///< une bobine (spool_s) à la place de l'icône
+    std::optional<Tone> dot; ///< pastille d'état à droite, texte à gauche (tuiles de l'assistant)
+    Look look = Look::raised;
+    bool disc = false; ///< corps rond (couleurs de bobine, « − » et « + »)
+    style::FontRole font = style::font_body; ///< font_value pour « − » et « + »
+};
+/// Hauteurs : style::h_chip, h_button_s, h_button, h_button_l, h_key
+void button(Canvas &c, Rect16 body, const ButtonSpec &spec, State state);
+
+struct TileSpec {
+    const img::Resource *icon = nullptr;
+    Color tile = style::tile; ///< une des teintes style::tile, tile_heat, tile_filament, tile_motion, tile_network
+    Text title, subtitle;
+    Tone subtitle_tone = Tone::neutral;
+    bool stacked = false; ///< icône au-dessus, libellé dessous (« MMU > »), sans tuile d'icône
+    Look look = Look::card;
+};
+/// Tuile d'icône de 24 px à pad_s du bord, titre à gap_s d'elle (gras s'il tient et si le corps fait h_tile ou plus),
+/// sous-titre estompé ou de son ton
+void tile(Canvas &c, Rect16 body, const TileSpec &spec, State state);
+
+struct ValueSpec {
+    Text label; ///< étiquette, au-dessus, font_body, estompée
+    Text value; ///< valeur, dessous, text_strong ou son ton
+    Text sub; ///< ligne sous la valeur, texte doux
+    const img::Resource *icon = nullptr; ///< avant l'étiquette
+    std::optional<Color> mark; ///< carré de légende avant l'étiquette : la couleur d'une courbe du puits voisin
+    Tone tone = Tone::neutral;
+    bool big = false; ///< valeur en font_value (sinon font_title)
+    Accessory accessory = Accessory::none;
+    Look look = Look::card;
+};
+/// Carte de valeur : « étiquette au-dessus, valeur dessous », partout (un corps de 40 px loge les deux)
+void value(Canvas &c, Rect16 body, const ValueSpec &spec, State state);
+/// Le contenu seul, dans area (un panneau) ; rend la hauteur prise depuis area.Top()
+int16_t value_lines(Canvas &c, Rect16 area, const ValueSpec &spec, const Skin &skin);
+
+struct RowSpec {
+    const img::Resource *icon = nullptr; ///< nullptr : img::settings_16x16
+    Color tile = style::tile;
+    Text label; ///< « Titre » ou « Titre\nExplication »
+    Text value; ///< à droite, estompée ou de son ton
+    Accessory accessory = Accessory::none;
+    Tone tone = Tone::neutral;
+    uint16_t value_w = 0; ///< largeur laissée vide à droite pour une valeur dessinée par Prusa
+    bool edited = false; ///< en cours de réglage à la molette : fond choice, 2e ligne « Molette : régler, clic : OK »
+    bool selected = false; ///< choix courant (dialogue de choix) : aspect selected
+};
+/// Ligne de liste, pas style::h_row : trait du haut (sauf la première), tuile d'icône à pad, libellé sur 1 ou 2 lignes,
+/// valeur et accessoire calés à pad du bord droit. Une ligne coupée en bas d'une liste est simplement coupée par clip()
+void row(Canvas &c, Rect16 row, const RowSpec &spec, State state, Edge edge);
+/// Titre de section : gras estompé à pad, filet de 1 px jusqu'au bord droit (choix A, style::Choices)
+void section(Canvas &c, Rect16 row, const Text &title);
+/// Note : une icône du ton à la place de la tuile, la phrase (lignes séparées par '\n') en texte doux ou de son ton
+void note(Canvas &c, Rect16 row, const Text &text, Tone tone = Tone::neutral, uint8_t lines = 2);
+/// Note d'avancement (écran de mesure) : anneau (percent < 0 : il tourne, position spin), la phrase, et dessous une barre
+/// si percent >= 0. Hauteur : layout::note(2)
+void progress_note(Canvas &c, Rect16 row, const Text &text, int8_t percent, uint8_t spin);
+/// Curseur de défilement dans track (4 px de large) : shown éléments visibles sur count, à partir de offset
+void scrollbar(Canvas &c, Rect16 track, int shown, int count, int offset);
+
+struct PanelSpec {
+    Text title; ///< font_body, estompé, à (pad, gap_s + 2)
+    Text note; ///< à droite du titre, calée à droite
+    Tone note_tone = Tone::neutral;
+    Look look = Look::card; ///< card ou well
+};
+/// Panneau ou puits : corps, titre, note ; rend l'intérieur (sous le titre, à pad des bords). Aucun pointillé dans un
+/// puits : un seuil est un trait plein de 1 px avec sa légende
+Rect16 panel(Canvas &c, Rect16 rect, const PanelSpec &spec);
+/// La ligne du titre d'un panneau (pour y caler des légendes à droite)
+constexpr Rect16 panel_head(Rect16 rect) {
+    return Rect16(rect.Left() + style::pad, rect.Top() + style::gap_s + 2, rect.Width() - 2 * style::pad, style::line_h(style::font_body));
+}
+
+struct Legend {
+    Color mark; ///< la couleur de la courbe
+    Text text;
+};
+/// Légendes d'un puits, calées à droite dans la ligne r : « ■ X  ■ Y »
+void legend(Canvas &c, Rect16 r, std::span<const Legend> items);
+
+struct StepSpec {
+    enum class Mark : uint8_t { todo, current, done, failed, skipped };
+    Text text;
+    Mark mark = Mark::todo;
+};
+/// Liste d'étapes : repère de 16 px + texte, pas de style::line_h(font_body) + 3 (19 px)
+void steps(Canvas &c, Rect16 rect, std::span<const StepSpec> steps);
+/// Bandeau horizontal de puces, une par étape, en colonnes égales (hauteur h_chip)
+void step_band(Canvas &c, Rect16 rect, std::span<const StepSpec> steps);
+/// Barre d'avancement : piste line, remplissage du ton, bouts en pastille, haute de style::h_bar
+void bar(Canvas &c, Rect16 rect, uint8_t percent, Tone tone = Tone::accent);
+/// Largeur d'un accessoire (interrupteur 36, chevron 10, coche 16 ; 0 sans)
+constexpr int16_t accessory_w(Accessory a) {
+    return a == Accessory::none ? 0 : a == Accessory::chevron ? 10
+        : a == Accessory::check                                ? style::icon
+                                                               : style::toggle_w;
+}
+/// Accessoire, son bord gauche en at.x, centré sur at.y
+void accessory(Canvas &c, point_i16_t at, Accessory a, State state);
+/// Pastille d'état de style::dot px, son coin haut gauche en at
+void dot(Canvas &c, point_i16_t at, Tone tone);
+/// Anneau de 16 px au milieu de box : un quart en accent qui tourne (percent < 0, step de spinner::step_at(ticks)), ou
+/// l'arc de l'avancement
+void spinner(Canvas &c, Rect16 box, uint8_t step, int8_t percent = -1);
+/// Une icône teintée d'un ton (avertissement jaune, échec rouge, coche verte)
+void tone_icon(Canvas &c, point_i16_t at, Tone tone);
+
+/// L'image du modèle pendant l'impression : sous la hauteur atteinte (ligne cut de l'écran) telle quelle, au-dessus en
+/// gris sombre, un trait blanc de 2 px sur cut ; un point de fond (image == under) ne change pas. La même règle pour
+/// une fenêtre directe (print_point) et pour une image calculée par la page (print_image, par Canvas::pixels)
+Color print_point(Color image, Color under, int y, int16_t cut);
+void print_image(Canvas &c, Rect16 r, Canvas::PixelFn image, const void *ctx, int16_t cut);
+
+// ---- Feuille (§3.6) ----
+
+enum class SheetSize : uint8_t { small, large };
+/// small : {0, 168, 480, 152} (question, échec, fiche de bobine) ; large : {0, 114, 480, 206} (éditeur de valeur)
+constexpr Rect16 sheet_rect(SheetSize s) {
+    return layout::bottom(style::screen_rect, s == SheetSize::small ? 152 : 206);
+}
+/// Moins pad_l à gauche et à droite, pad en haut et en bas
+constexpr Rect16 sheet_inner(SheetSize s) {
+    const Rect16 r = sheet_rect(s);
+    return Rect16::fromLTRB(r.Left() + style::pad_l, r.Top() + style::pad, r.Left() + r.Width() - style::pad_l, r.Top() + r.Height() - style::pad);
+}
+/// 1re ligne (font_title), à droite d'un repère de 16 px
+constexpr Rect16 sheet_title(SheetSize s) {
+    return layout::after(layout::top(sheet_inner(s), style::line_h(style::font_title)), style::icon);
+}
+/// Rangée du bas : bouton i de n (1 à 3), hauts de h_button
+constexpr Rect16 sheet_button(SheetSize s, uint8_t i, uint8_t n) {
+    return layout::column(layout::bottom(sheet_inner(s), style::h_button), n, i);
+}
+/// Entre le titre et les boutons, aligné sur le titre
+constexpr Rect16 sheet_text(SheetSize s) {
+    const Rect16 t = sheet_title(s);
+    return Rect16::fromLTRB(t.Left(), t.Top() + t.Height() + style::gap, t.Left() + t.Width(), sheet_button(s, 0, 1).Top() - style::gap);
+}
+
+/// Ce que la page dessine sous une feuille ouverte : jusqu'au bas des coins arrondis de la feuille (le reste est caché)
+constexpr Rect16 sheet_above(SheetSize s) {
+    return layout::top(style::screen_rect, sheet_rect(s).Top() + style::radius);
+}
+
+struct SheetSpec {
+    Tone tone = Tone::neutral; ///< le repère du titre : warning (question), danger (échec), ok, neutral (information)
+    Text title;
+    Text text; ///< lignes séparées par '\n' : la 1re en texte, les suivantes en texte doux
+};
+/// Corps de la feuille (fond surface, coins du haut arrondis, poignée), repère, titre et texte. À appeler après la
+/// fonction de la page dessous, qui peint alors par c.within(sheet_above(s)) : ses coins laissent voir la vraie page.
+/// Les boutons ensuite, par ui::button dans sheet_button() (raised, primary ou outline)
+void sheet(Canvas &c, SheetSize s, const SheetSpec &spec);
+
+// ---- Bandeau d'état (§3.7), rempli depuis od3d::op_status ----
+
+struct Status {
+    enum class Kind : uint8_t {
+        none, ///< rien : bandeau caché (en-tête) ou vide (impression)
+        info, ///< une information, aucune action en cours (écran Impression seulement)
+        busy, ///< une action en cours
+        ask, ///< l'action attend une réponse
+        failed, ///< une action a échoué
+    };
+    Kind kind = Kind::none;
+    std::array<char, 48> text {}; ///< « Chargement 2 · Purge » : avant « · » en fort, après en doux
+    int8_t percent = -1; ///< 0 à 100 ; -1 : inconnu, l'anneau tourne
+    bool can_cancel = false; ///< montre « Annuler » à droite (busy)
+    uint8_t spin = 0; ///< position de l'anneau (spinner::step_at)
+    bool operator==(const Status &) const = default;
+};
+/// Corps de h_chrome en pastille ; state : le bandeau (cible tag_status), cancel_state : « Annuler » (tag_cancel)
+void status_band(Canvas &c, Rect16 body, const Status &status, State state, State cancel_state);
+/// La cible « Annuler », à droite dans le bandeau (9 caractères)
+constexpr Rect16 status_cancel(Rect16 body) {
+    return layout::inset(layout::right(body, 9 * style::char_w(style::font_body) + 2 * style::ring), style::ring);
+}
+
+// ---- En-tête et barre d'onglets (§3.8) : géométrie de od3d::Header et od3d::TabBar, au point près ----
+
+inline constexpr uint8_t no_tab = 0xff;
+
+/// Ce que montrent l'en-tête et les onglets ; tout modèle de page commence par lui
+struct Chrome {
+    Text title;
+    bool has_back = false;
+    bool compact = false; ///< en-tête de 31 px des écrans de Prusa (sans retour)
+    int16_t nozzle = 0, bed = 0, chamber = -1; ///< °C ; négatif : « --° »
+    const img::Resource *network = nullptr; ///< icône du réseau (lan, wifi…) ; nullptr : pas d'icône
+    bool network_up = true; ///< false : icône atténuée
+    std::array<char, 9> clock {}; ///< « 19:43 » ou « 07:43 PM »
+    island::Face island; ///< pastille : impression, processus, préchauffage ; Kind::none : cachée
+    std::array<char, 16> island_text {}; ///< son texte, écrit par l'écran (island::text, qui traduit)
+    uint8_t spin = 0; ///< position de l'anneau de la pastille quand il tourne (spinner::step_at)
+    Status status; ///< bandeau d'état : busy, ask ou failed le montrent à la place du titre et des températures
+    std::array<char, 48> notice {}; ///< alerte de 8 s à la place du titre, 2 lignes séparées par '\n' ; vide : rien
+    uint8_t tab = 0; ///< onglet actif 0 à 3 ; no_tab : pas de barre d'onglets
+    uint8_t focus = no_focus; ///< tag de la cible qui a le focus
+    bool operator==(const Chrome &) const = default;
+};
+/// Retour, titre ou alerte, pastille, températures, réseau, heure, trait ; ou le bandeau d'état
+void header(Canvas &c, const Chrome &chrome);
+/// Trait, 4 onglets (icône teintée, libellé), repère de l'onglet actif
+void tab_bar(Canvas &c, const Chrome &chrome);
+/// Les cibles de l'en-tête et des onglets (une page numérote les siennes à partir de 0)
+inline constexpr uint8_t tag_back = 0xf0, tag_temps = 0xf1, tag_island = 0xf2, tag_status = 0xf3, tag_cancel = 0xf4, tag_tab = 0xf8; ///< tag_tab + 0 à 3
+
+/// Corps des éléments de l'en-tête (pour poser les cibles ui::Zone) ; clock_chars : 5 (24 h) ou 8 (12 h)
+struct HeaderParts {
+    Rect16 back, title, island, temps, status;
+    point_i16_t network;
+    Rect16 clock, line;
+};
+HeaderParts header_parts(bool has_back, bool compact, uint8_t clock_chars);
+/// Corps de l'onglet i (toute la case, sous le trait)
+constexpr Rect16 tab_rect(uint8_t i) {
+    return Rect16(style::tab_w * i, style::tab_bar_rect.Top(), style::tab_w, style::tab_bar_rect.Height());
+}
+
+} // namespace od3d::ui

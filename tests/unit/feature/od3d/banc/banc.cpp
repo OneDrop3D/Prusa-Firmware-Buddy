@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <unordered_map>
 
 namespace banc {
 
@@ -380,8 +381,57 @@ size_t read_resource(uint32_t offset, std::span<std::byte> out) {
     return fread(out.data(), 1, out.size(), f);
 }
 
+namespace {
+    /// Le .po français du dépôt (msgid → msgstr), lu une fois : les planches sont en français, comme l'imprimante de
+    /// l'utilisateur ; sans le fichier, l'anglais (repli du plan, §5.1)
+    const std::unordered_map<std::string, std::string> &french() {
+        static const std::unordered_map<std::string, std::string> table = [] {
+            std::unordered_map<std::string, std::string> t;
+            const auto po = std::filesystem::path(__FILE__).parent_path() / "../../../../../src/lang/po/fr/Prusa-Firmware-Buddy_fr.po";
+            std::ifstream f(po);
+            std::string line, *into = nullptr, id, str;
+            const auto unquote = [](const std::string &s) {
+                std::string out;
+                for (size_t i = s.find('"') + 1; i + 1 < s.size(); ++i) {
+                    if (s[i] == '\\' && i + 2 < s.size()) {
+                        ++i;
+                        out += s[i] == 'n' ? '\n' : s[i];
+                    } else {
+                        out += s[i];
+                    }
+                }
+                return out;
+            };
+            const auto flush = [&] {
+                if (!id.empty() && !str.empty()) {
+                    t.emplace(id, str);
+                }
+                id.clear();
+                str.clear();
+            };
+            while (std::getline(f, line)) {
+                if (line.rfind("msgid \"", 0) == 0) {
+                    flush();
+                    into = &(id = unquote(line));
+                } else if (line.rfind("msgstr \"", 0) == 0) {
+                    into = &(str = unquote(line));
+                } else if (line.rfind('"', 0) == 0 && into) {
+                    *into += unquote(line);
+                } else {
+                    into = nullptr;
+                }
+            }
+            flush();
+            return t;
+        }();
+        return table;
+    }
+} // namespace
+
 string_view_utf8 translate(const char *msgid) {
-    return string_view_utf8::MakeCPUFLASH(msgid); // repli du plan (§5.1) : l'anglais
+    const auto &t = french();
+    const auto it = t.find(msgid);
+    return it == t.end() ? string_view_utf8::MakeCPUFLASH(msgid) : string_view_utf8::MakeRAM(it->second.c_str());
 }
 
 void *frame_alloc(size_t bytes) {

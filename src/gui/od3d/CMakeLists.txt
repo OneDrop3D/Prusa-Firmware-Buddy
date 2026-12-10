@@ -76,3 +76,6 @@ target_sources(firmware PRIVATE transition_od3d.cpp)
 target_sources(firmware PRIVATE op_status_gui_od3d.cpp)
 # Moteur par bandes (PLAN_2026-12-10_interface.md §3.1) : rien ne l'appelle encore, l'édition des liens le retire
 target_sources(firmware PRIVATE canvas_od3d.cpp canvas_fw_od3d.cpp)
+# Composants et pages de référence (PLAN_2026-12-10_interface.md §3.5, §7.2) : rien ne les appelle encore, l'édition des
+# liens les retire
+target_sources(firmware PRIVATE ui_od3d.cpp page_demo_od3d.cpp)

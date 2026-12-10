@@ -155,10 +155,9 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
 #if HAS_OD3D_STYLO()
     /// OneDrop3D : mode stylo (doc/od3d/STYLO.md). Un stylo est peut-être monté : origine refusée, pas de reprise après
     /// une coupure, « Retirez le stylo » au démarrage ; buse du dernier calage X/Y validé [centièmes de mm, {0, 0} :
-    /// jamais] ; dépassement du dernier stylo calé [centièmes de mm, 0 : inconnu]
+    /// jamais]
     StoreItem<bool, false, ItemFlag::printer_state, names::stylo_monte> od3d_stylo_monte;
     StoreItem<std::array<int16_t, 2>, std::array<int16_t, 2> {}, ItemFlag::calibrations, names::stylo_xy> od3d_stylo_xy;
-    StoreItem<uint16_t, 0, ItemFlag::calibrations, names::stylo_depassement> od3d_stylo_depassement;
     /// Calage (F1b) : 0 par le capteur de force (défaut), 1 à la main ; force qui compte comme un contact [g]
     StoreItem<uint8_t, 0, ItemFlag::features, names::stylo_calage> od3d_stylo_calage;
     StoreItem<uint8_t, od3d::stylo_math::seuil_defaut_g, ItemFlag::features, names::stylo_seuil> od3d_stylo_seuil_g;

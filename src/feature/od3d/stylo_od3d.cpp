@@ -428,7 +428,7 @@ namespace {
             }
             refaire = r == Reponse::second;
         }
-        const float z0 = z_depart_e7(od3d_store().od3d_stylo_depassement.get() / 100.f);
+        const float z0 = z_depart_e7();
         float d = NAN; // dépassement, NaN : à caler à la main
         if (od3d_store().od3d_stylo_calage.get() == 0) {
             const Point approche = refaire ? memorise_xy() : buse_rond;
@@ -450,7 +450,7 @@ namespace {
                     refaire = b != Auto::ok;
                 }
             }
-            aller(current_position.x, current_position.y, z0); // la pointe quitte la poche ou le rond
+            aller(current_position.x, current_position.y, std::max(current_position.z, z0)); // la pointe quitte la poche ou le rond
         }
         if (refaire) {
             const Point p = memorise_xy();
@@ -494,7 +494,6 @@ namespace {
             }
         }
         depassement = d;
-        od3d_store().od3d_stylo_depassement.set(uint16_t(std::lround(d * 100)));
         return Calage::ok;
     }
 

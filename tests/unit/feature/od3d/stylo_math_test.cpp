@@ -185,9 +185,9 @@ TEST_CASE("stylo : zones interdites selon le dépassement") {
 }
 
 TEST_CASE("stylo : hauteur de départ de E7") {
-    CHECK(z_depart_e7(0) == 71); // inconnu : comme 40 mm
-    CHECK(z_depart_e7(20) == 51);
-    CHECK(z_depart_e7(100) == z_echange);
+    // Le plus long stylo admis (60 mm) arrive 20 mm au-dessus du rond (11) : pas de descente sur le rond
+    CHECK(z_depart_e7() == 91);
+    CHECK(z_depart_e7() - depassement_max - rond_haut == 20);
 }
 
 TEST_CASE("stylo : maillage décalé de stylo − buse") {

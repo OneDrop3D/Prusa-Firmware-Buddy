@@ -102,8 +102,8 @@ float degagement_requis(const Rect &boite) {
     return requis;
 }
 
-float z_depart_e7(float memorise) {
-    return std::min(z_echange, e7_au_dessus + (memorise > 0 ? memorise : depassement_inconnu));
+float z_depart_e7() {
+    return std::min(z_echange, e7_au_dessus + depassement_max);
 }
 
 void decaler_maillage(const float *source, float *dest, uint8_t nx, uint8_t ny, float pas_x, float pas_y, Point decalage) {

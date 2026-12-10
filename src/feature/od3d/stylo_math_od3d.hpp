@@ -46,8 +46,7 @@ inline constexpr float plateau_max_c = 40.f;
 inline constexpr float depassement_min = 7.f; ///< pointe sous la buse ; moins : la buse toucherait un mur de la poche
 inline constexpr float depassement_max = 60.f;
 inline constexpr float depassement_essai = 20.f; ///< essai à blanc : comme un stylo qui dépasse de 20 mm
-inline constexpr float depassement_inconnu = 40.f; ///< hauteur de départ de E7 tant qu'aucun stylo n'a été calé
-inline constexpr float e7_au_dessus = 31.f; ///< E7 : plateau à Z 31 + dépassement, pointe 20 mm au-dessus du rond
+inline constexpr float e7_au_dessus = 31.f; ///< E7 : pointe 20 mm au-dessus du rond (11) pour le plus long stylo admis
 inline constexpr float e7_buse_z_min = 14.f; ///< E7 : la buse ne descend jamais plus bas
 inline constexpr float e8_buse_z_min = depassement_min; ///< E8 : plus bas, c'est R7
 inline constexpr float plausible_mm = 12.f; ///< R6 : écart admis à la position nominale, en X et en Y
@@ -143,8 +142,9 @@ bool plausible(Point buse_au_rond);
 /// tracé de la boîte (repère du fichier), tolérance du décalage comprise ; jamais moins que depassement_min
 float degagement_requis(const Rect &boite);
 
-/// Hauteur de la buse au début de E7 et E8 : pointe ~20 mm au-dessus du rond (dépassement mémorisé, 0 : inconnu)
-float z_depart_e7(float depassement_memorise);
+/// Hauteur de la buse au début des calages (E7, E8, capteur), dépassement encore inconnu : la pointe du plus long stylo
+/// admis (60 mm) reste 20 mm au-dessus du rond ; un stylo plus court arrive plus haut (descente au bouton ou palpage)
+float z_depart_e7();
 
 /// Maillage z[ix * ny + iy] (ix vers X, pas pas_x) recopié de source dans dest (tableaux distincts) avec
 /// dest(p) = source(p + decalage) : interpolation bilinéaire, bords répétés. Nivellement à la buse, correction lue sous

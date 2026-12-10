@@ -82,15 +82,17 @@ Le vérifier : `git merge-base --is-ancestor v9.1.0 vX.Y.Z && echo oui`.
 7. `od3d_config_store_used_limit` arrête la compilation si le `config_store` de Prusa déborde.
 8. Corriger jusqu'au vert.
 
-## 6. Essayer, puis publier en bêta
+## 6. Réunir, essayer, puis publier en bêta
 
-1. Écrire la fiche de test dans `ETAPES.md` : nouveautés de Prusa, et nos fonctions qu'elles touchent.
-2. Sur la machine : les nouveaux menus de Prusa sont atteints, ses réglages ne se battent pas avec les nôtres.
-3. Exemple en 9.1 : l'atténuation de l'écran de Prusa contre notre veille.
-4. Publier seulement quand l'utilisateur dit « publie » (MISES_A_JOUR.md §4).
-5. Étiquette `od3d-X.Y.Z.N` sur l'intégration. N continue : la 9.1.0.45 a suivi la 8.0.3.44.
-6. Étiquette hors d'`od3d/main` : la CI publie une pré-version (bêta).
-7. Passer la bêta en version normale : avancer `od3d/main` sans forcer, puis `gh release edit <étiquette> --prerelease=false --latest`.
+1. Réunir les branches en cours sur la nouvelle base, dans `od3d/integ-N+1`. En 9.1 : `od3d/integ-48`.
+2. `.po` en conflit pendant ces fusions : `fusion_po_branches.py` (MISES_A_JOUR.md §3), pas `fusion_po_prusa.py`.
+3. Écrire la fiche de test dans `ETAPES.md` : nouveautés de Prusa, et nos fonctions qu'elles touchent.
+4. Sur la machine : les nouveaux menus de Prusa sont atteints, ses réglages ne se battent pas avec les nôtres.
+5. Exemple en 9.1 : l'atténuation de l'écran de Prusa contre notre veille.
+6. Publier seulement quand l'utilisateur dit « publie » (MISES_A_JOUR.md §4).
+7. Étiquette `od3d-X.Y.Z.N` sur l'intégration. N continue : la 9.1.0.45 a suivi la 8.0.3.44.
+8. Étiquette hors d'`od3d/main` : la CI publie une pré-version (bêta).
+9. Passer la bêta en version normale : avancer `od3d/main` sans forcer, puis `gh release edit <étiquette> --prerelease=false --latest`.
 
 ## 7. Garder la reprise facile
 

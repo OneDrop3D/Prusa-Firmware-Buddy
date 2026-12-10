@@ -1,0 +1,234 @@
+// OneDrop3D : mode stylo, calculs purs (doc/od3d/STYLO.md) : refus de M2020, conversions feuille ↔ machine, atteinte,
+// zones interdites selon le dépassement, maillage décalé.
+#include <feature/od3d/stylo_math_od3d.hpp>
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <limits>
+#include <vector>
+
+using namespace od3d::stylo_math;
+using Catch::Matchers::WithinAbs;
+
+namespace {
+
+constexpr float absent = std::numeric_limits<float>::quiet_NaN();
+
+/// Exemple complet du contrat (doc/od3d/STYLO.md §1.6), fichier de référence des tests de PrintForge
+constexpr const char *exemple = "; od3d-stylo 1\n"
+                                "M862.3 P \"COREONE\"\n"
+                                "M862.6 P\"OD3D Stylo\"\n"
+                                "M2020 V1 W148.00 H210.00 X40.00 Y60.00 I100.00 J120.00 P2\n"
+                                "M73 P0 R1\n"
+                                "M2021 S1 P2 N\"Noir\" C\"000000\"\n";
+
+/// Paramètres de la ligne M2020 d'un fichier
+Brut ligne_m2020(const char *texte) {
+    Brut b { absent, absent, absent, absent, absent, absent, absent, absent };
+    const char *l = std::strstr(texte, "M2020 ");
+    REQUIRE(l != nullptr);
+    for (const char *c = l + 6; *c && *c != '\n'; ++c) {
+        if (c[-1] != ' ') {
+            continue;
+        }
+        float v;
+        if (std::sscanf(c + 1, "%f", &v) != 1) {
+            continue;
+        }
+        switch (*c) {
+        case 'V': b.v = v; break;
+        case 'W': b.w = v; break;
+        case 'H': b.h = v; break;
+        case 'X': b.x = v; break;
+        case 'Y': b.y = v; break;
+        case 'I': b.i = v; break;
+        case 'J': b.j = v; break;
+        case 'P': b.p = v; break;
+        }
+    }
+    return b;
+}
+
+Brut valide() {
+    return { 1, 148, 210, 40, 60, 100, 120, 2 };
+}
+
+Lecture lu(const Brut &b) {
+    Entree e {};
+    return lire(b, e);
+}
+
+} // namespace
+
+TEST_CASE("stylo : M2020 de l'exemple du contrat") {
+    Entree e {};
+    REQUIRE(lire(ligne_m2020(exemple), e) == Lecture::ok);
+    CHECK(e.stylos == 2);
+    CHECK(e.boite.x0 == 40);
+    CHECK(e.boite.y0 == 60);
+    CHECK(e.boite.x1 == 100);
+    CHECK(e.boite.y1 == 120);
+}
+
+TEST_CASE("stylo : refus de M2020") {
+    Brut b = valide();
+    b.v = 2;
+    CHECK(lu(b) == Lecture::version); // R2
+    b.v = 0;
+    CHECK(lu(b) == Lecture::non_reconnu);
+    b = valide();
+    b.v = absent;
+    CHECK(lu(b) == Lecture::non_reconnu);
+
+    // R3 : feuille A4, nombre de stylos, paramètre absent
+    b = valide();
+    b.w = 210, b.h = 297;
+    CHECK(lu(b) == Lecture::non_reconnu);
+    for (const float p : { 0.f, 9.f, 2.5f, absent }) {
+        b = valide();
+        b.p = p;
+        CHECK(lu(b) == Lecture::non_reconnu);
+    }
+    b = valide();
+    b.p = 8;
+    CHECK(lu(b) == Lecture::ok);
+    b = valide();
+    b.j = absent;
+    CHECK(lu(b) == Lecture::non_reconnu);
+    b = valide();
+    b.x = 120; // boîte à l'envers
+    CHECK(lu(b) == Lecture::non_reconnu);
+
+    // R4 : hors de la feuille, bords compris
+    b = valide();
+    b.i = 148.5f;
+    CHECK(lu(b) == Lecture::hors_feuille);
+    b = valide();
+    b.y = -1;
+    CHECK(lu(b) == Lecture::hors_feuille);
+    b = { 1, 148, 210, 0, 0, 148, 210, 1 };
+    CHECK(lu(b) == Lecture::ok);
+}
+
+TEST_CASE("stylo : feuille -> machine -> feuille") {
+    const Decalages d = decalages(buse_au_rond_nominale, 20.f);
+    // Coin bas gauche de la feuille, sur le papier : la buse en (37,4 ; 38,5), 20,1 mm au-dessus de la tôle ; la pointe
+    // (buse + décalage nominal) en (51,9 ; 2,0), le coin mesuré dans la CAO
+    const Entree coin { { 0, 0, 0, 0 }, 1 };
+    const Rect b = butees(coin, d);
+    CHECK_THAT(b.x0, WithinAbs(37.4, 1e-4));
+    CHECK_THAT(b.y0, WithinAbs(38.5, 1e-4));
+    CHECK_THAT(z_natif(d, z_contact), WithinAbs(20.1, 1e-4));
+    CHECK_THAT(b.x0 + decalage_nominal.x, WithinAbs(51.9, 1e-4));
+    CHECK_THAT(b.y0 + decalage_nominal.y, WithinAbs(2.0, 1e-4));
+    CHECK_THAT(z_natif(d, z_fichier_min), WithinAbs(19.5, 1e-4)); // appui de 0,6 mm au plus
+
+    // Aller-retour : logique = natif + décalage
+    const Entree point { { 40, 60, 40, 60 }, 1 };
+    const Rect n = butees(point, d);
+    CHECK_THAT(n.x0 + d.x, WithinAbs(40, 1e-4));
+    CHECK_THAT(n.y0 + d.y, WithinAbs(60, 1e-4));
+    CHECK_THAT(z_natif(d, 102.f) + d.z, WithinAbs(102, 1e-4));
+}
+
+TEST_CASE("stylo : quatre coins de la feuille, atteinte de la buse") {
+    const Decalages d = decalages(buse_au_rond_nominale, 20.f);
+    const auto atteinte = [&](float x, float y) {
+        return atteignable(butees({ { x, y, x, y }, 1 }, d));
+    };
+    CHECK(atteinte(0, 0).ok());
+    CHECK(atteinte(148, 0).ok());
+    CHECK(atteinte(0, 210).haut == 28); // buse en Y 248,5 : le haut de la feuille est hors d'atteinte
+    CHECK(atteinte(148, 210).haut == 28);
+    CHECK(atteinte(148, 210).ailleurs == 0);
+
+    // Zone utile de PrintForge (marge du haut de 35 mm) : atteinte en nominal ; 182,5 au plus
+    CHECK(atteignable(butees({ { 6, 6, 142, 175 }, 1 }, d)).ok());
+    CHECK(atteinte(0, 182.5f).ok());
+    CHECK(atteinte(0, 183).haut == 1);
+
+    // Rond calé 12 mm plus près de la porte : le bas de la feuille passe sous Y 35
+    const Decalages devant = decalages({ buse_au_rond_nominale.x, buse_au_rond_nominale.y - 12 }, 20.f);
+    const Atteinte a = atteignable(butees({ { 6, 6, 142, 175 }, 1 }, devant));
+    CHECK(a.haut == 0);
+    CHECK(a.ailleurs == 3); // 35 − 32,5
+}
+
+TEST_CASE("stylo : rond à sa place (R6)") {
+    CHECK(plausible(buse_au_rond_nominale));
+    CHECK(plausible({ buse_au_rond_nominale.x + 12, buse_au_rond_nominale.y - 12 }));
+    CHECK_FALSE(plausible({ buse_au_rond_nominale.x + 12.1f, buse_au_rond_nominale.y }));
+    CHECK_FALSE(plausible({ buse_au_rond_nominale.x, buse_au_rond_nominale.y - 12.1f }));
+}
+
+TEST_CASE("stylo : zones interdites selon le dépassement") {
+    // Loin de tout obstacle haut : le minimum
+    CHECK(degagement_requis({ 30, 130, 140, 170 }) == depassement_min);
+    CHECK(degagement_requis({ 22.5f, 60, 100, 100 }) == depassement_min);
+
+    // Carénage au-dessus du rond (x < 22,4, y 53 → 117) : 11 + 2 − 2,78
+    CHECK_THAT(degagement_requis({ 22.3f, 60, 100, 100 }), WithinAbs(10.22, 1e-4));
+    CHECK_THAT(degagement_requis({ 6, 6, 142, 175 }), WithinAbs(10.22, 1e-4)); // toute la zone utile
+    CHECK(degagement_requis({ 10, 117.5f, 20, 120 }) == depassement_min);
+    CHECK_THAT(degagement_requis({ 10, 117, 20, 120 }), WithinAbs(10.22, 1e-4));
+
+    // Buse au-dessus du rond (x < 5, y 80 → 106) : 11 + 2
+    CHECK_THAT(degagement_requis({ 0, 80.6f, 4.9f, 106 }), WithinAbs(13, 1e-4));
+    CHECK_THAT(degagement_requis({ 5.1f, 80.6f, 10, 106 }), WithinAbs(10.22, 1e-4));
+
+    // Buse au-dessus de la vis de la patte (x 78 → 99, y > 175) : 7 + 2
+    CHECK_THAT(degagement_requis({ 80, 176, 90, 180 }), WithinAbs(9, 1e-4));
+    CHECK(degagement_requis({ 100, 176, 110, 180 }) == depassement_min);
+}
+
+TEST_CASE("stylo : hauteur de départ de E7") {
+    CHECK(z_depart_e7(0) == 71); // inconnu : comme 40 mm
+    CHECK(z_depart_e7(20) == 51);
+    CHECK(z_depart_e7(100) == z_echange);
+}
+
+TEST_CASE("stylo : maillage décalé de stylo − buse") {
+    // Plan incliné : la bilinéaire le rend exactement, sauf où la position cherchée sort de la grille (bords répétés)
+    constexpr uint8_t nx = 21, ny = 21;
+    constexpr float pas_x = 12.39f, pas_y = 10.72f;
+    const auto plan = [](float x, float y) {
+        return 0.1f + 0.002f * x - 0.003f * y;
+    };
+    std::vector<float> source(nx * ny), dest(nx * ny);
+    for (int ix = 0; ix < nx; ++ix) {
+        for (int iy = 0; iy < ny; ++iy) {
+            source[ix * ny + iy] = plan(ix * pas_x, iy * pas_y);
+        }
+    }
+    decaler_maillage(source.data(), dest.data(), nx, ny, pas_x, pas_y, decalage_nominal);
+    // Intérieur : la correction sous la buse est celle du plateau sous la pointe
+    for (int ix = 0; ix < nx - 2; ++ix) {
+        for (int iy = 4; iy < ny; ++iy) {
+            CHECK_THAT(dest[ix * ny + iy], WithinAbs(plan(ix * pas_x + decalage_nominal.x, iy * pas_y + decalage_nominal.y), 1e-5));
+        }
+    }
+    // Bords répétés : dernière colonne en X (au-delà de la grille) et premières lignes en Y (en deçà)
+    CHECK_THAT(dest[(nx - 1) * ny + 10], WithinAbs(plan((nx - 1) * pas_x, 10 * pas_y + decalage_nominal.y), 1e-5));
+    CHECK_THAT(dest[5 * ny + 0], WithinAbs(plan(5 * pas_x + decalage_nominal.x, 0), 1e-5));
+
+    // Décalage nul : copie
+    decaler_maillage(source.data(), dest.data(), nx, ny, pas_x, pas_y, { 0, 0 });
+    CHECK(dest == source);
+}
+
+TEST_CASE("stylo : empreinte du maillage") {
+    std::vector<float> z(441, 0.05f);
+    const uint32_t avant = empreinte(z.data(), z.size());
+    CHECK(empreinte(z.data(), z.size()) == avant);
+    z[200] = 0.06f;
+    CHECK(empreinte(z.data(), z.size()) != avant);
+}
+
+TEST_CASE("stylo : appui borné à ± 0,5 mm") {
+    CHECK_THAT(borner_appui(0, 0.05f), WithinAbs(0.05, 1e-6));
+    CHECK_THAT(borner_appui(0.48f, 0.05f), WithinAbs(0.5, 1e-6));
+    CHECK_THAT(borner_appui(-0.48f, -0.05f), WithinAbs(-0.5, 1e-6));
+}

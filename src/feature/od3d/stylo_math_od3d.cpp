@@ -1,0 +1,141 @@
+/// @file
+#include "stylo_math_od3d.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+
+namespace od3d::stylo_math {
+
+namespace {
+
+    constexpr float tolerance_mm = 0.005f; ///< nombres écrits avec 2 décimales
+
+    bool present(float v) {
+        return !std::isnan(v);
+    }
+
+    bool chevauche(const Rect &a, const Rect &b) {
+        return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+    }
+
+    /// Ce que couvre la forme f (autour de la buse) pendant que la buse parcourt les positions de r
+    Rect balaye(const Rect &r, const Rect &f) {
+        return { r.x0 + f.x0, r.y0 + f.y0, r.x1 + f.x1, r.y1 + f.y1 };
+    }
+
+    uint16_t mm_au_dessus(float v) {
+        return v > 0 ? uint16_t(std::ceil(v)) : 0;
+    }
+
+} // namespace
+
+Lecture lire(const Brut &b, Entree &out) {
+    if (!present(b.v)) {
+        return Lecture::non_reconnu;
+    }
+    if (b.v != float(version)) {
+        return b.v > float(version) ? Lecture::version : Lecture::non_reconnu;
+    }
+    for (const float v : { b.w, b.h, b.x, b.y, b.i, b.j, b.p }) {
+        if (!present(v)) {
+            return Lecture::non_reconnu;
+        }
+    }
+    if (std::abs(b.w - feuille_l) > tolerance_mm || std::abs(b.h - feuille_h) > tolerance_mm) {
+        return Lecture::non_reconnu;
+    }
+    if (b.p != std::floor(b.p) || b.p < 1 || b.p > stylos_max || b.x > b.i || b.y > b.j) {
+        return Lecture::non_reconnu;
+    }
+    if (b.x < -tolerance_mm || b.y < -tolerance_mm || b.i > feuille_l + tolerance_mm || b.j > feuille_h + tolerance_mm) {
+        return Lecture::hors_feuille;
+    }
+    out = { { b.x, b.y, b.i, b.j }, uint8_t(b.p) };
+    return Lecture::ok;
+}
+
+Decalages decalages(Point buse_au_rond, float depassement) {
+    return {
+        -(buse_au_rond.x + coin_feuille.x),
+        -(buse_au_rond.y + coin_feuille.y),
+        z_contact - depassement - papier,
+    };
+}
+
+Rect butees(const Entree &e, const Decalages &d) {
+    return { e.boite.x0 - d.x, e.boite.y0 - d.y, e.boite.x1 - d.x, e.boite.y1 - d.y };
+}
+
+Atteinte atteignable(const Rect &b) {
+    const Rect &a = atteinte_buse;
+    return {
+        mm_au_dessus(b.y1 - a.y1),
+        mm_au_dessus(std::max({ a.x0 - b.x0, b.x1 - a.x1, a.y0 - b.y0 })),
+    };
+}
+
+bool plausible(Point p) {
+    return std::abs(p.x - buse_au_rond_nominale.x) <= plausible_mm && std::abs(p.y - buse_au_rond_nominale.y) <= plausible_mm;
+}
+
+float degagement_requis(const Rect &boite) {
+    // Buse aux positions du tracé (repère du rond), décalage nominal ; la tolérance grossit les obstacles
+    const Rect buses {
+        boite.x0 + coin_feuille.x - decalage_nominal.x,
+        boite.y0 + coin_feuille.y - decalage_nominal.y,
+        boite.x1 + coin_feuille.x - decalage_nominal.x,
+        boite.y1 + coin_feuille.y - decalage_nominal.y,
+    };
+    const Rect sous_buse = balaye(buses, buse);
+    const Rect sous_carenage = balaye(buses, carenage);
+    float requis = depassement_min;
+    for (const Obstacle &o : obstacles) {
+        const Rect g { o.r.x0 - tolerance.x, o.r.y0 - tolerance.y, o.r.x1 + tolerance.x, o.r.y1 + tolerance.y };
+        if (chevauche(sous_buse, g)) {
+            requis = std::max(requis, o.h + garde);
+        }
+        if (chevauche(sous_carenage, g)) {
+            requis = std::max(requis, o.h + garde - carenage_haut);
+        }
+    }
+    return requis;
+}
+
+float z_depart_e7(float memorise) {
+    return std::min(z_echange, e7_au_dessus + (memorise > 0 ? memorise : depassement_inconnu));
+}
+
+void decaler_maillage(const float *source, float *dest, uint8_t nx, uint8_t ny, float pas_x, float pas_y, Point decalage) {
+    const auto z = [&](int ix, int iy) {
+        return source[std::clamp(ix, 0, nx - 1) * ny + std::clamp(iy, 0, ny - 1)];
+    };
+    for (int ix = 0; ix < nx; ++ix) {
+        for (int iy = 0; iy < ny; ++iy) {
+            // Position cherchée en pas de la grille, ramenée dans la grille (bords répétés)
+            const float fx = std::clamp(ix + decalage.x / pas_x, 0.f, float(nx - 1));
+            const float fy = std::clamp(iy + decalage.y / pas_y, 0.f, float(ny - 1));
+            const int x0 = int(fx), y0 = int(fy);
+            const float tx = fx - x0, ty = fy - y0;
+            const float bas = z(x0, y0) + tx * (z(x0 + 1, y0) - z(x0, y0));
+            const float haut = z(x0, y0 + 1) + tx * (z(x0 + 1, y0 + 1) - z(x0, y0 + 1));
+            dest[ix * ny + iy] = bas + ty * (haut - bas);
+        }
+    }
+}
+
+uint32_t empreinte(const float *z, size_t n) {
+    uint32_t h = 2166136261u; // FNV-1a sur les bits des flottants
+    for (size_t i = 0; i < n; ++i) {
+        uint32_t bits;
+        std::memcpy(&bits, &z[i], sizeof(bits));
+        h = (h ^ bits) * 16777619u;
+    }
+    return h;
+}
+
+float borner_appui(float total, float pas) {
+    return std::clamp(total + pas, -appui_max, appui_max);
+}
+
+} // namespace od3d::stylo_math

@@ -302,3 +302,11 @@ target_include_directories(
   )
 target_link_libraries(ui_sounds_boot_image_od3d_tests buddy_utils byte_utils)
 add_catch_test(ui_sounds_boot_image_od3d_tests)
+
+# Mode stylo (doc/od3d/STYLO.md) : calculs purs
+add_executable(
+  stylo_math_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/stylo_math_test.cpp
+                        ${CMAKE_SOURCE_DIR}/src/feature/od3d/stylo_math_od3d.cpp
+  )
+target_include_directories(stylo_math_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+add_catch_test(stylo_math_od3d_tests)

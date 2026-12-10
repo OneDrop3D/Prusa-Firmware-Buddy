@@ -126,6 +126,9 @@ namespace atelier {
     /// Pour l'écran de progression, à sa création : la demande récente, s'il y en a une
     std::optional<Request> take_request();
 
+    /// La demande en cours, comme take_request() mais sans rien changer (T113 : op_status la lit toutes les 50 ms)
+    std::optional<Request> peek_request();
+
     /// Pour l'écran de progression, à sa fermeture : une opération en plusieurs étapes (Prusa ferme et rouvre
     /// l'écran entre deux commandes du MMU) garde son nom quelques secondes de plus
     void release_request();

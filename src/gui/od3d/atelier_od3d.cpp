@@ -382,6 +382,13 @@ namespace atelier {
         return request;
     }
 
+    std::optional<Request> peek_request() {
+        if (!request_valid || ticks_diff(valid_until_ms, ticks_ms()) < 0) {
+            return std::nullopt;
+        }
+        return request;
+    }
+
     void release_request() {
         if (request_valid) {
             valid_until_ms = ticks_ms() + chain_ms;

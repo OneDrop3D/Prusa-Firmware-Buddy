@@ -57,6 +57,7 @@
 
 #if HAS_OD3D_UI()
     #include <gui/od3d/sleep_gui_od3d.hpp> // OneDrop3D (F39) : mode veille
+    #include <gui/od3d/op_status_gui_od3d.hpp> // OneDrop3D (T113) : état des opérations sur le filament
     #define OD3D_SLEEP() 1
 #else
     #define OD3D_SLEEP() 0
@@ -270,6 +271,9 @@ void gui_loop(void) {
 
 #if OD3D_SLEEP()
     od3d::sleep::gui_step(); // OneDrop3D (F39) : mode veille
+#endif
+#if HAS_OD3D_UI()
+    od3d::op_status::gui_step(); // OneDrop3D (T113) : action en cours et dernière action échouée
 #endif
     gui_redraw();
     GuiMediaEventsHandler::Tick();

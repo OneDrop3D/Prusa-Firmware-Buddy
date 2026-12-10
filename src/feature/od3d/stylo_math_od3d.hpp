@@ -157,4 +157,144 @@ uint32_t empreinte(const float *z, size_t n);
 /// Réglage fin de l'appui (phase 2) : total après un pas, borné à ± appui_max
 float borner_appui(float total, float pas);
 
+// ---- Calage par le capteur de force (F1b, plan du 10/12, §9) ----
+
+inline constexpr uint8_t seuil_defaut_g = 30; ///< force qui compte comme un contact ; Prusa palpe vers 125 g
+inline constexpr uint8_t seuil_min_g = 5;
+inline constexpr uint8_t seuil_max_g = 150;
+inline constexpr uint8_t seuil_pas_g = 5;
+inline constexpr float force_max_g = 300.f; ///< un palpage s'arrête toujours là
+inline constexpr float approche_vitesse = 2.f; ///< 1re passe [mm/s], par pas de approche_pas
+inline constexpr float approche_pas = 0.1f;
+inline constexpr float fine_vitesse = 0.3f; ///< 2e passe, après une remontée
+inline constexpr float fine_pas = 0.02f;
+inline constexpr float remontee = 1.f;
+inline constexpr float rond_haut = 11.f; ///< dessus du rond, au-dessus de la tôle
+inline constexpr float rond_haut_tolerance = 1.5f;
+inline constexpr float rond_diametre = 10.f;
+inline constexpr float rond_diametre_tolerance = 1.5f;
+inline constexpr float sous_le_dessus = 1.5f; ///< autour du rond, la pointe ne descend jamais plus bas que dessus − 1,5
+inline constexpr float au_dessus_du_rond = 1.f; ///< pointe entre deux touchers
+inline constexpr float bord_pas = 1.f; ///< recherche d'un bord, puis affinage entre le dernier contact et le premier vide
+inline constexpr float bord_pas_fin = 0.25f;
+inline constexpr float bord_max = rond_diametre + rond_diametre_tolerance + 1; ///< pas de bord si loin (départ au bord du rond) : ce n'est pas le rond
+inline constexpr float spirale_pas = 4.f; ///< 3 × 3 points à ± 4 mm : un rond de 10 mm est touché jusqu'à ± 6 mm
+
+/// Un toucher à la verticale d'un point : la pointe a touché, n'a rien touché, ou le calage s'arrête (arrêt, « À la main »)
+enum class Toucher : uint8_t {
+    contact,
+    vide,
+    erreur,
+};
+
+enum class Recherche : uint8_t {
+    ok,
+    introuvable, ///< aucun contact dans la spirale
+    diametre, ///< diamètre mesuré hors de 10 ± 1,5 mm, ou pas de bord : « Calage à refaire »
+    erreur,
+};
+
+struct Rond {
+    Point centre;
+    float diametre_x, diametre_y;
+};
+
+/// Décalage du point i de la recherche en spirale (0 : le point de départ), du plus proche au plus loin ; i < spirale_points
+inline constexpr uint8_t spirale_points = 9;
+Point spirale(uint8_t i);
+
+namespace detail {
+
+    struct Bord {
+        Recherche r;
+        float d; ///< distance du bord au point de départ (milieu entre le dernier contact et le premier vide)
+    };
+
+    /// Depuis p (sur le rond), vers u (vecteur unitaire) : pas de 1 mm jusqu'au premier vide, puis de 0,25 mm entre le
+    /// dernier contact et lui
+    template <class F>
+    Bord bord(F &touche, Point p, Point u) {
+        const auto a = [&](float d) { return touche(Point { p.x + u.x * d, p.y + u.y * d }); };
+        float contact = 0, vide = bord_pas;
+        for (;; vide += bord_pas) {
+            if (vide > bord_max) {
+                return { Recherche::diametre, 0 };
+            }
+            const Toucher t = a(vide);
+            if (t == Toucher::erreur) {
+                return { Recherche::erreur, 0 };
+            }
+            if (t == Toucher::vide) {
+                break;
+            }
+            contact = vide;
+        }
+        for (float d = contact + bord_pas_fin; d < vide - bord_pas_fin / 2; d += bord_pas_fin) {
+            const Toucher t = a(d);
+            if (t == Toucher::erreur) {
+                return { Recherche::erreur, 0 };
+            }
+            if (t == Toucher::vide) {
+                vide = d;
+                break;
+            }
+            contact = d;
+        }
+        return { Recherche::ok, (contact + vide) / 2 };
+    }
+
+    /// Les deux bords le long de u depuis p : centre de la corde (le long de u) et longueur
+    template <class F>
+    Recherche corde(F &touche, Point p, Point u, Point &centre, float &longueur) {
+        const Bord plus = bord(touche, p, u);
+        if (plus.r != Recherche::ok) {
+            return plus.r;
+        }
+        const Bord moins = bord(touche, p, Point { -u.x, -u.y });
+        if (moins.r != Recherche::ok) {
+            return moins.r;
+        }
+        const float milieu = (plus.d - moins.d) / 2;
+        centre = { p.x + u.x * milieu, p.y + u.y * milieu };
+        longueur = plus.d + moins.d;
+        return Recherche::ok;
+    }
+
+} // namespace detail
+
+/// Centre du rond, cherché autour de depart avec touche(Point) -> Toucher (repère quelconque, celui de touche) : spirale
+/// jusqu'au premier contact, corde en X, corde en Y par le milieu trouvé, puis de nouveau en X par le centre (les deux
+/// dernières cordes passent par le centre : ce sont des diamètres), contrôle du diamètre
+template <class F>
+Recherche chercher_rond(Point depart, F &&touche, Rond &rond) {
+    Point p {};
+    uint8_t i = 0;
+    for (; i < spirale_points; ++i) {
+        const Point s = spirale(i);
+        p = { depart.x + s.x, depart.y + s.y };
+        const Toucher t = touche(p);
+        if (t == Toucher::erreur) {
+            return Recherche::erreur;
+        }
+        if (t == Toucher::contact) {
+            break;
+        }
+    }
+    if (i == spirale_points) {
+        return Recherche::introuvable;
+    }
+    float corde_x = 0;
+    for (const Point u : { Point { 1, 0 }, Point { 0, 1 }, Point { 1, 0 } }) {
+        float longueur = 0;
+        if (const Recherche r = detail::corde(touche, p, u, p, longueur); r != Recherche::ok) {
+            return r;
+        }
+        (u.x != 0 ? corde_x : rond.diametre_y) = longueur;
+    }
+    rond.centre = p;
+    rond.diametre_x = corde_x;
+    const auto bon = [](float d) { return d >= rond_diametre - rond_diametre_tolerance && d <= rond_diametre + rond_diametre_tolerance; };
+    return bon(rond.diametre_x) && bon(rond.diametre_y) ? Recherche::ok : Recherche::diametre;
+}
+
 } // namespace od3d::stylo_math

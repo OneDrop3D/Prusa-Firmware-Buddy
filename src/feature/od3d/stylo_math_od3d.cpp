@@ -138,4 +138,10 @@ float borner_appui(float total, float pas) {
     return std::clamp(total + pas, -appui_max, appui_max);
 }
 
+Point spirale(uint8_t i) {
+    // Le départ, les 4 voisins, puis les 4 coins
+    constexpr int8_t d[spirale_points][2] = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 }, { 1, 1 }, { -1, 1 }, { -1, -1 }, { 1, -1 } };
+    return { d[i][0] * spirale_pas, d[i][1] * spirale_pas };
+}
+
 } // namespace od3d::stylo_math

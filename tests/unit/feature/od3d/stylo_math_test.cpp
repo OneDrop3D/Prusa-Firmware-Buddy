@@ -232,3 +232,75 @@ TEST_CASE("stylo : appui borné à ± 0,5 mm") {
     CHECK_THAT(borner_appui(0.48f, 0.05f), WithinAbs(0.5, 1e-6));
     CHECK_THAT(borner_appui(-0.48f, -0.05f), WithinAbs(-0.5, 1e-6));
 }
+
+namespace {
+
+/// Rond simulé : contact si la pointe est sur le disque ; compte les touchers
+struct RondSimule {
+    Point centre;
+    float rayon = rond_diametre / 2;
+    int touchers = 0;
+    int erreur_au = -1; ///< ce toucher rend « erreur » (arrêt, « À la main »)
+
+    Toucher operator()(Point p) {
+        if (touchers++ == erreur_au) {
+            return Toucher::erreur;
+        }
+        return std::hypot(p.x - centre.x, p.y - centre.y) <= rayon ? Toucher::contact : Toucher::vide;
+    }
+};
+
+} // namespace
+
+TEST_CASE("stylo F1b : rond trouvé par les bords") {
+    for (const Point decale : { Point { 0, 0 }, Point { 2.3f, -1.7f }, Point { -3.9f, 3.1f } }) {
+        RondSimule sim { { 17.4f + decale.x, 168.5f + decale.y } };
+        Rond r {};
+        REQUIRE(chercher_rond(buse_au_rond_nominale, sim, r) == Recherche::ok);
+        CHECK_THAT(r.centre.x, WithinAbs(sim.centre.x, 0.13));
+        CHECK_THAT(r.centre.y, WithinAbs(sim.centre.y, 0.13));
+        CHECK_THAT(r.diametre_x, WithinAbs(10, 0.26));
+        CHECK_THAT(r.diametre_y, WithinAbs(10, 0.26));
+        CHECK(sim.touchers <= 60); // environ une minute
+    }
+}
+
+TEST_CASE("stylo F1b : spirale, rond absent, diamètre faux, arrêt") {
+    // Premier toucher à côté : la spirale le trouve jusqu'à ± 6 mm
+    RondSimule loin { { 17.4f + 5.9f, 168.5f - 5.9f } };
+    Rond r {};
+    CHECK(chercher_rond(buse_au_rond_nominale, loin, r) == Recherche::ok);
+    CHECK_THAT(r.centre.x, WithinAbs(loin.centre.x, 0.13));
+
+    RondSimule hors { { 17.4f + 20, 168.5f } };
+    CHECK(chercher_rond(buse_au_rond_nominale, hors, r) == Recherche::introuvable);
+    CHECK(hors.touchers == spirale_points);
+
+    // Rond de 14 mm (autre pièce, pointe très large) : « Calage à refaire »
+    RondSimule gros { buse_au_rond_nominale, 7 };
+    CHECK(chercher_rond(buse_au_rond_nominale, gros, r) == Recherche::diametre);
+
+    // Plateau sans base : tout touche, aucun bord
+    struct Partout {
+        Toucher operator()(Point) { return Toucher::contact; }
+    };
+    CHECK(chercher_rond(buse_au_rond_nominale, Partout {}, r) == Recherche::diametre);
+
+    for (const int n : { 0, 3, 20 }) {
+        RondSimule arret { buse_au_rond_nominale };
+        arret.erreur_au = n;
+        CHECK(chercher_rond(buse_au_rond_nominale, arret, r) == Recherche::erreur);
+    }
+}
+
+TEST_CASE("stylo F1b : spirale du plus proche au plus loin") {
+    CHECK(spirale(0).x == 0);
+    CHECK(spirale(0).y == 0);
+    float avant = 0;
+    for (uint8_t i = 0; i < spirale_points; ++i) {
+        const float d = std::hypot(spirale(i).x, spirale(i).y);
+        CHECK(d >= avant);
+        CHECK(std::abs(spirale(i).x) <= spirale_pas);
+        avant = d;
+    }
+}

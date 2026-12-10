@@ -34,6 +34,11 @@ jobs:
           if grep -rnE '^\s*(static|inline)\s+(const\s+)?Color\s+[a-z_]+\s*=\s*style::(screen|tab_bar|surface|secondary|tile|line|thumb_back|accent|on_accent|accent_focus|choice|grid|crosshair|veil|canvas|glass)\b' src/gui/od3d; then
             echo "::error::Couleur de palette figée : la lire au dessin (const Color &… = style::…)"; exit 1
           fi
+      - name: Feuille de style - ni couleur ni cote en dur, pages pures, écrans migrés sans dessin direct (doc/od3d/STYLE.md)
+        # Base utils/od3d/controle_style_base.txt : les nombres ne peuvent que baisser (après une baisse : controle_style.py ecrire)
+        run: |
+          python3 utils/od3d/controle_style.py autotest
+          python3 utils/od3d/controle_style.py verifier
       - name: Pas de fprintf dans notre code (newlib-nano y laisse les décimales vides)
         run: |
           if grep -rnE '\bv?fprintf *\(' src/feature/od3d src/gui/od3d src/marlin_stubs/*od3d*; then
@@ -161,6 +166,17 @@ jobs:
         run: |
           python utils/build_tests.py --run -- -j4
           ccache --print-stats | grep -vP '\t0$' | grep -iE 'hit|miss|uncacheable|unsupported|called_for|could_not|preprocessor|compiler_produced' || true
+      - name: Banc d'images - planches des composants et des pages
+        # Ne fait rien tant que le banc (od3d/moteur) n'est pas fusionné
+        if: always()
+        run: |
+          if [ -f utils/od3d/banc_images.py ]; then python3 utils/od3d/banc_images.py build/tests/banc-od3d banc-images; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: banc-images
+          path: banc-images
+          if-no-files-found: warn
 
   release:
     if: startsWith(github.ref, 'refs/tags/od3d-')

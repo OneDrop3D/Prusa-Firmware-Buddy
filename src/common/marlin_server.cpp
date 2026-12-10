@@ -1006,6 +1006,7 @@ static void cycle() {
     od3d::tip::step(); // OneDrop3D (F10) : pointe du filament à chaque changement d'outil
 #endif
 
+    od3d::planner_stats::step(); // OneDrop3D (M1) : temps des étapes du départ, pour /usb/OD3D_PLAN.CSV
     od3d::sleep::step(); // OneDrop3D (F39) : coupures du mode veille ; il remplace la coupure des moteurs de Prusa
 
     buddy::safety_timer().step();

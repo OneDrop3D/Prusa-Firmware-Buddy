@@ -371,29 +371,34 @@ namespace {
     }
 
     void finish() {
+        // Chauffe gardée d'un test au suivant pendant la série (measure_session_od3d.hpp) : coupée à la fin, avant
+        // d'écrire (IMP-501)
+        if (!marlin_server::is_printing()) {
+            Temperature::disable_hotend();
+            thermalManager.setTargetBed(0);
+        }
         const uint32_t date = now();
         bool any_ok = false, any_failed = false;
-        for (const Entry &e : entries) {
-            if (run_mask & test_bit(e.test)) {
-                const size_t i = size_t(e.test);
-                any_ok |= results[i].load() == Result::ok;
-                any_failed |= results[i].load() == Result::failed;
-                store_record(i, after_run(stored_record(i), e, results[i].load(), date));
-                if (results[i].load() == Result::ok && !(e.needs & filament)) {
-                    Values kept;
-                    std::copy_n(after_numbers[i].begin(), kept.v.size(), kept.v.begin());
-                    store_values(i, kept); // le « avant » de la fois suivante
+        {
+            // IMP-501 : tous les enregistrements en une transaction, une seule écriture en flash (14 avant, ~4 s)
+            auto transaction = od3d_store().get_backend().transaction_guard();
+            for (const Entry &e : entries) {
+                if (run_mask & test_bit(e.test)) {
+                    const size_t i = size_t(e.test);
+                    any_ok |= results[i].load() == Result::ok;
+                    any_failed |= results[i].load() == Result::failed;
+                    store_record(i, after_run(stored_record(i), e, results[i].load(), date));
+                    if (results[i].load() == Result::ok && !(e.needs & filament)) {
+                        Values kept;
+                        std::copy_n(after_numbers[i].begin(), kept.v.size(), kept.v.begin());
+                        store_values(i, kept); // le « avant » de la fois suivante
+                    }
                 }
             }
         }
 #if HAS_LOADCELL() && HAS_MMU2()
         session::series_end();
 #endif
-        // Chauffe gardée d'un test au suivant pendant la série (measure_session_od3d.hpp) : coupée à la fin
-        if (!marlin_server::is_printing()) {
-            Temperature::disable_hotend();
-            thermalManager.setTargetBed(0);
-        }
         bed_full = false;
         running = false;
         ++runs;

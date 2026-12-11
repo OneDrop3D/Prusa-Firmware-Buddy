@@ -387,12 +387,15 @@ void icon_values(Canvas &c, Rect16 r, std::span<const IconValue> items, Color fg
     }
     int x = r.Left() + (align.Horizontal() == Align_t::horizontal::center && r.Width() > total ? (r.Width() - total) / 2 : 0);
     for (const IconValue &v : items) {
+        const std::span<const char> t = c.frame().chars(v.text);
+        const int w = width_of(t, style::font_body);
+        if (x + style::icon + 2 + w > r.Left() + r.Width()) {
+            break; // entière ou pas du tout : rien hors de r (une valeur absurde à 4 chiffres débordait sur le réseau)
+        }
         if (v.icon) {
             c.icon(point_i16_t { int16_t(x), r.Top() }, *v.icon);
         }
         x += style::icon + 2;
-        const std::span<const char> t = c.frame().chars(v.text);
-        const int w = width_of(t, style::font_body);
         c.text(line_at(x, r.Top(), w, style::font_body), t, style::font_body, fg);
         x += w + style::gap_chrome;
     }

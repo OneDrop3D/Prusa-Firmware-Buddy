@@ -1,0 +1,9 @@
+// OneDrop3D : recopié tel quel dans gui_loop() (gui.cpp), juste avant gui_redraw(), par son #include, à la même place
+// (socle-5, T133 : déplacement pur, sans changement de code).
+#if OD3D_SLEEP()
+    od3d::sleep::gui_step(); // OneDrop3D (F39) : mode veille
+#endif
+#if HAS_OD3D_UI()
+    od3d::op_status::gui_step(); // OneDrop3D (T113) : action en cours et dernière action échouée
+#endif
+    od3d::stylo_gui::step(); // OneDrop3D : mode stylo, l'écran du guide s'ouvre et se ferme seul

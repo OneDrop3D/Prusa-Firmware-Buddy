@@ -270,13 +270,7 @@ void gui_loop(void) {
         }
     }
 
-#if OD3D_SLEEP()
-    od3d::sleep::gui_step(); // OneDrop3D (F39) : mode veille
-#endif
-#if HAS_OD3D_UI()
-    od3d::op_status::gui_step(); // OneDrop3D (T113) : action en cours et dernière action échouée
-#endif
-    od3d::stylo_gui::step(); // OneDrop3D : mode stylo, l'écran du guide s'ouvre et se ferme seul
+#include "gui_loop_od3d.inc" // OneDrop3D : veille, état des opérations, guide du stylo, avant gui_redraw()
     gui_redraw();
     GuiMediaEventsHandler::Tick();
 

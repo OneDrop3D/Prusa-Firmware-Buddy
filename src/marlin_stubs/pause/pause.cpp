@@ -25,16 +25,8 @@ static_assert(HAS_PAUSE());
 #include <option/has_mmu2.h>
 #if HAS_MMU2()
     #include "Marlin/src/feature/prusa/MMU2/mmu2_mk4.h"
-    #include <feature/od3d/filament_memory_od3d.hpp> // OneDrop3D (F43)
-    #include <feature/od3d/load_cancel_od3d.hpp> // OneDrop3D (T95)
-    #include <feature/od3d/filament_memory_math_od3d.hpp>
 #endif
-#include <option/has_loadcell.h>
-#if HAS_LOADCELL() && HAS_MMU2()
-    #include <feature/od3d/spool_calib_od3d.hpp> // OneDrop3D (F5) : purge au débit mesuré
-    #include <feature/od3d/measure_session_od3d.hpp> // OneDrop3D : série de l'assistant de calibration
-    #include <feature/od3d/pa_od3d.hpp> // OneDrop3D : mesure automatique du PA au départ d'une impression
-#endif
+#include "pause_includes_od3d.inc" // OneDrop3D : en-têtes de nos fonctions (mémoire du filament, PA, séries)
 
 #include "Marlin/src/lcd/extensible_ui/ui_api.h"
 #include "Marlin/src/core/language.h"

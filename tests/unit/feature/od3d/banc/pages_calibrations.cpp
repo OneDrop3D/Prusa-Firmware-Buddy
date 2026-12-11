@@ -219,7 +219,7 @@ EJumpModel e_jump(bool has, uint8_t done, MeasureFoot f) {
 }
 
 void e_jumps() {
-    MeasureFoot f = foot("Sauts de l'extrudeur \xC3\xA0 l'emplacement de purge (~60 mm de filament, 1 min). Puis acc\xC3\xA9l. du filament = saut / K. Ligne 0.45 x 0.2 mm.", e_jump_lines);
+    MeasureFoot f = foot("Plus rapide, pas plus beau. Pour une belle pi\xC3\xA8""ce, gardez la valeur de Prusa (Effacer). Mesure : sauts \xC3\xA0 la purge, ~60 mm, 1 min.", e_jump_lines);
     f.buttons = { action_button(false, N_("Start"), &img::print_16x16), { .label = ui::tr(N_("Clear")), .look = ui::Look::danger } };
     f.enabled = 0b001;
     show<EJumpModel, draw_e_jump>("calib-acceleration-filament", e_jump(false, 0, f));

@@ -255,3 +255,10 @@ TEST_CASE("od3d sleep: custom delays up to 240 min") {
     idle.step(240 * min_ms, s, w);
     CHECK(idle.asleep());
 }
+
+TEST_CASE("sleep: IMP-301, the heaters cut waits for the end of the soft bed cooldown") {
+    CHECK(heaters_cut(false, true) == HeatersCut::serve);
+    CHECK(heaters_cut(false, false) == HeatersCut::serve);
+    CHECK(heaters_cut(true, true) == HeatersCut::keep); // descente en cours, endormie : la coupure attend sa fin
+    CHECK(heaters_cut(true, false) == HeatersCut::drop); // réveillée : la coupure de la veille est oubliée
+}

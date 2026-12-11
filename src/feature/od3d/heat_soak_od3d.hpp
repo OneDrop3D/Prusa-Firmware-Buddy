@@ -26,4 +26,13 @@ constexpr uint8_t with(uint8_t off, Off bit, bool cut) {
     return cut ? uint8_t(off | bit) : uint8_t(off & ~bit);
 }
 
+// ---- Firmware (heat_soak_od3d.cpp) ----
+
+/// IMP-303 : les bits du réglage, gardés en RAM. La régulation de la buse les lit 6 fois par seconde dans le fil de
+/// Marlin : jamais sous le verrou des réglages, qu'une écriture en cours tiendrait jusqu'à sa fin
+uint8_t off();
+
+/// Écrit le réglage et sa copie en RAM (les écrans passent par ici)
+void set_off(uint8_t bits);
+
 } // namespace od3d::heat_soak

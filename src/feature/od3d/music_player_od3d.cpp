@@ -199,8 +199,10 @@ namespace {
             return false;
         }
 
-        // Hauteur sûre : au moins 10 mm, et 5 mm au-dessus de ce qui a été imprimé (fin d'impression)
-        const float z_floor = std::min(std::max(min_z, planner.max_printed_z + above_print), soft_endstop.max.z - edge_margin);
+        // Hauteur sûre : au moins 10 mm, et 5 mm au-dessus de ce qui a été imprimé (fin d'impression) ; rien d'imprimé
+        // depuis le démarrage (IMP-208 : une pièce peut être restée sur le plateau) : mi-hauteur
+        const float printed_floor = planner.max_printed_z > 0.f ? planner.max_printed_z + above_print : float(Z_SIZE) / 2.f;
+        const float z_floor = std::min(std::max(min_z, printed_floor), soft_endstop.max.z - edge_margin);
         if (current_position.z < z_floor) {
             do_blocking_move_to_z(z_floor, travel_speed_z);
         }

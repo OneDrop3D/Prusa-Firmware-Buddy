@@ -25,8 +25,9 @@
  *#### Parameters
  *
  * - `P` - avec la bobine préchargée de cet emplacement : test de chargement de Prusa (M1704, buse froide permise) à
- *         95, 115, 135, 155, 175 puis 190 mm/s, arrêt au premier palier avec une erreur, un réessai, un patinage ou un
- *         cycle plus lent ; 80 % du dernier palier passé est vérifié puis gardé et renvoyé au MMU à chaque démarrage.
+ *         95, 100, 105, 110, 115 puis 120 mm/s (od3d::mmu_speed::levels, un cycle par palier), arrêt au premier palier
+ *         avec une erreur, un réessai, un patinage ou un cycle plus lent ; le palier d'avant le dernier passé (115 mm/s
+ *         au plus, jamais moins que 95) est gardé et renvoyé au MMU à chaque démarrage (IMP-402 : texte à jour).
  *         Refusé pendant une impression, MMU pas prêt, capteur de l'extrudeur absent ou en panne, filament dans
  *         l'extrudeur ou dans le sélecteur. S'arrête depuis l'écran entre deux cycles.
  * - `R` - vitesse de Prusa (95 mm/s)

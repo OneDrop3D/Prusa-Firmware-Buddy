@@ -134,7 +134,8 @@ namespace {
     }();
 
     bool must_stop() {
-        return stop_requested.load() || planner.draining() || !marlin_server::printer_idle();
+        // IMP-209 : une chauffe lancée pendant la mesure (PrusaLink, en-tête) l'arrête : l'accéléromètre est sur la buse
+        return stop_requested.load() || planner.draining() || !marlin_server::printer_idle() || accel::nozzle_hot(vibration::max_nozzle_temperature);
     }
 
     /// Comme damping_od3d.cpp : la position de M1959 (centre du plateau, mi-hauteur), sans descendre sous ce qui a été
@@ -385,7 +386,8 @@ namespace {
     };
 
     bool must_stop() {
-        return stop_requested.load() || planner.draining() || !marlin_server::printer_idle();
+        // IMP-209 : une chauffe lancée pendant la mesure (PrusaLink, en-tête) l'arrête : l'accéléromètre est sur la buse
+        return stop_requested.load() || planner.draining() || !marlin_server::printer_idle() || accel::nozzle_hot(vibration::max_nozzle_temperature);
     }
 
     /// V-08 : la période étalonnée, jamais la supposée (les bins sont à 0,5 % près : une puce à 1 300 Hz au lieu de
@@ -737,7 +739,8 @@ namespace {
     std::array<float, 3> rest_mad {};
 
     bool must_stop() {
-        return stop_requested.load() || planner.draining() || !marlin_server::printer_idle();
+        // IMP-209 : une chauffe lancée pendant la mesure (PrusaLink, en-tête) l'arrête : l'accéléromètre est sur la buse
+        return stop_requested.load() || planner.draining() || !marlin_server::printer_idle() || accel::nozzle_hot(vibration::max_nozzle_temperature);
     }
 
     /// Lit tous les échantillons disponibles ; add(a) pour chacun. false : l'accéléromètre ne répond plus (ou plus
@@ -969,7 +972,8 @@ namespace {
     constexpr uint8_t moves = 4; ///< aller, retour, aller, retour (moyenne), comme M2004
 
     bool must_stop() {
-        return stop_requested.load() || planner.draining() || !marlin_server::printer_idle();
+        // IMP-209 : une chauffe lancée pendant la mesure (PrusaLink, en-tête) l'arrête : l'accéléromètre est sur la buse
+        return stop_requested.load() || planner.draining() || !marlin_server::printer_idle() || accel::nozzle_hot(vibration::max_nozzle_temperature);
     }
 
     /// Résidu moyen (variance) de moves déplacements courts de length mm sur axis autour de centre

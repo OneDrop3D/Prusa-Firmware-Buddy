@@ -3,6 +3,7 @@
 
 #include <cmath>
 #include <numeric>
+#include <utility>
 
 namespace od3d::lookahead {
 
@@ -36,6 +37,7 @@ float FlowScan::mean_e_speed() const {
 }
 
 bool FanScan::add(const BlockInfo &b) {
+    const float done = std::exchange(head_elapsed_s_, 0.f); // seul le bloc en tête de file a déjà roulé
     if (!b.is_move) {
         return true; // bloc de synchronisation : ventilateur à 0, ignoré comme chez Prusa
     }
@@ -48,7 +50,7 @@ bool FanScan::add(const BlockInfo &b) {
         return false;
     }
     if (b.duration_s > 0 && std::isfinite(b.duration_s)) {
-        elapsed_s_ += b.duration_s;
+        elapsed_s_ += std::max(0.f, b.duration_s - (std::isfinite(done) ? done : 0.f));
     }
     return elapsed_s_ < lead_s_;
 }

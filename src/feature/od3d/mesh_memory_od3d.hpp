@@ -1,7 +1,7 @@
 /// @file
 /// OneDrop3D (F44) : maillage du plateau gardé et repris, côté firmware (fil de Marlin). Principe, conditions et
 /// contrôle : mesh_memory_math_od3d.hpp. Branché dans le G29 P1 de Prusa (ubl_G29.cpp) :
-/// - G29 P1 sans C : restore() remet les points gardés dans le maillage et rend les 3 points de contrôle, laissés vides ;
+/// - G29 P1 sans C : restore() remet les points gardés dans le maillage et rend les 4 points de contrôle, laissés vides ;
 ///   G29 les palpe comme ses autres points (probe_major_points), puis verify() corrige le maillage de leur écart moyen,
 ///   ou l'efface : palpage complet, comme Prusa ;
 /// - après le palpage, on_probed() garde le maillage d'une impression (G29 P1 sans zone : zone M555 du fichier) et son

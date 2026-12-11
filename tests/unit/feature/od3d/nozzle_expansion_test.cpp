@@ -108,6 +108,11 @@ TEST_CASE("nozzle_expansion: rejected measurements") {
         CHECK(evaluate(synthetic(-0.4f * um)).verdict == Verdict::slope);
         // 3 µm/°C : 270 µm sur l'aller, la droite reste droite mais la pente est impossible
         CHECK(evaluate(synthetic(3.f * um)).verdict == Verdict::slope);
+        // IMP-306 : 0,2 à 1 µm/°C autour des 0,41 de Prusa ; au-delà, le modèle de Prusa reste
+        CHECK(evaluate(synthetic(0.15f * um)).verdict == Verdict::slope);
+        CHECK(evaluate(synthetic(1.2f * um)).verdict == Verdict::slope);
+        CHECK(evaluate(synthetic(0.25f * um)).verdict == Verdict::ok);
+        CHECK(evaluate(synthetic(0.95f * um)).verdict == Verdict::ok);
     }
 
     SECTION("A missing stage is never accepted") {

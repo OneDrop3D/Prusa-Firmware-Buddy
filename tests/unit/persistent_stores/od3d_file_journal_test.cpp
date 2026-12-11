@@ -5,8 +5,10 @@
 #include <journal/backend.hpp>
 #include <journal/store.hpp>
 #include <feature/od3d/file_journal_od3d.hpp>
+#include <lfs.h>
 
 #include <cstdio>
+#include <cstring>
 #include <new>
 #include <vector>
 
@@ -202,4 +204,186 @@ TEST_CASE("od3d::file_journal : réinitialisation d'usine, seuls les éléments 
         CHECK(r.theme.get() == 4);
         CHECK(r.heat_soak.get() == 1);
     }
+}
+
+// ---- IMP-501 : effacements de la flash par écriture, sur une LittleFS en RAM réglée comme celle de la W25X ----
+// (littlefs_flash_device.hpp : lecture et programmation à l'octet, blocs de 4096, cache de 512, lookahead de 16)
+
+namespace {
+
+namespace ram_flash {
+    constexpr lfs_size_t block_size = 4096;
+    constexpr lfs_size_t block_count = 64;
+    std::vector<uint8_t> memory(block_size * block_count, 0xff);
+    unsigned erases = 0;
+    uint8_t read_buffer[512], prog_buffer[512], lookahead_buffer[16];
+
+    int read(const lfs_config *, lfs_block_t block, lfs_off_t off, void *buffer, lfs_size_t size) {
+        std::memcpy(buffer, &memory[block * block_size + off], size);
+        return 0;
+    }
+    int prog(const lfs_config *, lfs_block_t block, lfs_off_t off, const void *buffer, lfs_size_t size) {
+        std::memcpy(&memory[block * block_size + off], buffer, size);
+        return 0;
+    }
+    int erase(const lfs_config *, lfs_block_t block) {
+        std::memset(&memory[block * block_size], 0xff, block_size);
+        ++erases;
+        return 0;
+    }
+    int sync(const lfs_config *) {
+        return 0;
+    }
+
+    lfs_t fs;
+    lfs_file_t file;
+
+    /// Flash vierge, LittleFS formatée et montée
+    void format() {
+        static lfs_config config;
+        config = {};
+        config.read = read;
+        config.prog = prog;
+        config.erase = erase;
+        config.sync = sync;
+        config.read_size = 1;
+        config.prog_size = 1;
+        config.block_size = block_size;
+        config.block_count = block_count;
+        config.block_cycles = 500;
+        config.cache_size = sizeof(read_buffer);
+        config.lookahead_size = sizeof(lookahead_buffer);
+        config.read_buffer = read_buffer;
+        config.prog_buffer = prog_buffer;
+        config.lookahead_buffer = lookahead_buffer;
+        config.metadata_max = block_size;
+        std::fill(memory.begin(), memory.end(), 0xff);
+        REQUIRE(lfs_format(&fs, &config) == 0);
+        REQUIRE(lfs_mount(&fs, &config) == 0);
+        erases = 0;
+    }
+} // namespace ram_flash
+
+/// Comme filesystem_littlefs_posix.cpp : chaque appel POSIX passe tel quel à LittleFS (un seul fichier ouvert)
+struct LfsFile {
+    static int open(const char *path) {
+        return lfs_file_open(&ram_flash::fs, &ram_flash::file, path, LFS_O_RDWR | LFS_O_CREAT) < 0 ? -1 : 0;
+    }
+    static bool seek(int, size_t address) {
+        return lfs_file_seek(&ram_flash::fs, &ram_flash::file, lfs_soff_t(address), LFS_SEEK_SET) == lfs_soff_t(address);
+    }
+    static ssize_t read(int, void *data, size_t size) {
+        return lfs_file_read(&ram_flash::fs, &ram_flash::file, data, lfs_size_t(size));
+    }
+    static ssize_t write(int, const void *data, size_t size) {
+        return lfs_file_write(&ram_flash::fs, &ram_flash::file, data, lfs_size_t(size));
+    }
+    static void close(int) {
+        lfs_file_close(&ram_flash::fs, &ram_flash::file);
+    }
+    static void unlink(const char *path) {
+        lfs_remove(&ram_flash::fs, path);
+    }
+};
+
+using BufferedLfs = fj::BasicFileStorage<LfsFile>; // aujourd'hui
+using DirectLfs = fj::BasicFileStorage<LfsFile, 0>; // avant IMP-501 : chaque morceau écrit tout de suite
+
+configuration_store::Storage *lfs_storage_in_use = nullptr;
+configuration_store::Storage &lfs_storage() {
+    return *lfs_storage_in_use;
+}
+Backend &lfs_backend() {
+    return backend_instance<0, file_size, lfs_storage>();
+}
+struct LfsConfig : CurrentStoreConfig<Backend, lfs_backend> {
+    StoreItem<uint8_t, 0, flag, hash("OD3D Theme")> theme;
+    StoreItemArray<uint16_t, uint16_t(0), flag, hash("OD3D Nozzle Expansion"), 4, 4> expansion;
+    StoreItem<uint8_t, 0, flag, hash("OD3D Heat Soak Off")> heat_soak;
+};
+using LfsStore = Store<LfsConfig, NoDeprecated, no_migrations>;
+
+struct Erases {
+    unsigned per_set_x10; ///< effacements moyens d'un set() seul, × 10
+    unsigned transaction; ///< effacements d'une transaction de 14 écritures (fin d'une série de calibration)
+};
+
+/// Fichier créé, puis 40 set() seuls et une transaction de 14 : effacements comptés ; les valeurs relues après un
+/// redémarrage doivent être les dernières écrites
+template <class Storage>
+Erases count_erases() {
+    ram_flash::format();
+    Storage storage { "od3d_reglages.bin" };
+    lfs_storage_in_use = &storage;
+    new (&lfs_backend()) Backend(0, file_size, lfs_storage());
+    Erases out {};
+    {
+        LfsStore s {};
+        fj::open(s, storage, false);
+        ram_flash::erases = 0;
+        constexpr unsigned sets = 40;
+        for (unsigned i = 1; i <= sets; ++i) {
+            s.theme.set(uint8_t(i));
+        }
+        out.per_set_x10 = ram_flash::erases * 10 / sets;
+        ram_flash::erases = 0;
+        {
+            auto transaction = s.get_backend().transaction_guard();
+            for (uint16_t i = 0; i < 14; ++i) {
+                s.expansion.set(i % 4, uint16_t(100 + i));
+            }
+        }
+        out.transaction = ram_flash::erases;
+        s.heat_soak.set(7);
+    }
+    storage.close();
+    new (&lfs_backend()) Backend(0, file_size, lfs_storage());
+    LfsStore r {};
+    fj::open(r, storage, false);
+    CHECK(r.theme.get() == 40);
+    CHECK(r.expansion.get(0) == 112);
+    CHECK(r.expansion.get(1) == 113);
+    CHECK(r.expansion.get(2) == 110);
+    CHECK(r.expansion.get(3) == 111);
+    CHECK(r.heat_soak.get() == 7);
+    storage.close();
+    lfs_unmount(&ram_flash::fs);
+    return out;
+}
+
+} // namespace
+
+TEST_CASE("od3d::file_journal : IMP-501, un set() coûte un effacement de la flash au lieu de cinq") {
+    const Erases before = count_erases<DirectLfs>();
+    const Erases after = count_erases<BufferedLfs>();
+    UNSCOPED_INFO("avant : " << before.per_set_x10 / 10.0 << " effacements par set(), " << before.transaction << " pour une transaction de 14");
+    UNSCOPED_INFO("après : " << after.per_set_x10 / 10.0 << " effacements par set(), " << after.transaction << " pour une transaction de 14");
+    CHECK(before.per_set_x10 >= 40); // mesuré par l'audit : 5
+    CHECK(after.per_set_x10 <= 12); // un bloc recopié par set(), et de temps en temps les métadonnées de LittleFS
+    CHECK(after.transaction <= 2);
+    CHECK(before.transaction > 2 * after.transaction);
+}
+
+TEST_CASE("od3d::file_journal : IMP-501, beaucoup d'écritures sur LittleFS (changements de banque) sans rien perdre") {
+    ram_flash::format();
+    BufferedLfs storage { "od3d_reglages.bin" };
+    lfs_storage_in_use = &storage;
+    new (&lfs_backend()) Backend(0, file_size, lfs_storage());
+    {
+        LfsStore s {};
+        fj::open(s, storage, false);
+        for (uint16_t i = 0; i < 600; ++i) {
+            s.expansion.set(i % 4, i);
+            s.theme.set(uint8_t(i));
+        }
+    }
+    storage.close();
+    new (&lfs_backend()) Backend(0, file_size, lfs_storage());
+    LfsStore r {};
+    fj::open(r, storage, false);
+    CHECK(r.theme.get() == uint8_t(599));
+    CHECK(r.expansion.get(3) == 599);
+    CHECK(r.expansion.get(0) == 596);
+    storage.close();
+    lfs_unmount(&ram_flash::fs);
 }

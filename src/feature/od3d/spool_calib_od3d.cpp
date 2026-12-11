@@ -6,6 +6,7 @@
 #include "force_probe_od3d.hpp"
 #include "measure_session_od3d.hpp"
 #include "pa_od3d.hpp"
+#include "plate_od3d.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -75,15 +76,16 @@ void set_flow_limit_enabled(bool set) {
 }
 
 void refresh_flow_limit() {
+    // IMP-202 : la mesure de la bobine chargée est toujours prête ; le planificateur l'applique avec le réglage, ou
+    // d'office au-dessus de 100 % de vitesse (flow_limit::applies)
     float flow = 0.f;
-    if (flow_limit_enabled()) {
-        if (const auto tool = VirtualToolIndex::currently_selected_opt()) {
-            if (const Record r = record(tool->to_raw()); r.has_flow()) {
-                flow = std::clamp(flow_from_e1(r.max_flow_e1), flow_limit_floor, flow_ceiling);
-            }
+    if (const auto tool = VirtualToolIndex::currently_selected_opt()) {
+        if (const Record r = record(tool->to_raw()); r.has_flow()) {
+            flow = std::clamp(flow_from_e1(r.max_flow_e1), flow_limit_floor, flow_ceiling);
         }
     }
-    applied_flow = flow;
+    flow_limit::always = flow_limit_enabled();
+    applied_flow = flow_limit::always ? flow : 0.f;
     flow_limit::e_speed_mm_s = e_speed_limit(flow, flow_limit_floor, flow_ceiling, pa::filament_area_mm2);
 }
 
@@ -298,7 +300,7 @@ namespace {
             fail(Error::no_room);
             return false;
         }
-        const int16_t bed = std::clamp<int16_t>(place.bed_temperature > 0 ? place.bed_temperature : material.heatbed_temperature, 0, session::max_bed_temperature);
+        const int16_t bed = plate::for_measure(std::clamp<int16_t>(place.bed_temperature > 0 ? place.bed_temperature : material.heatbed_temperature, 0, session::max_bed_temperature), material.name.data()); // IMP-102
         const int16_t probe = session::mesh_ready() ? temperature : std::min<int16_t>(material.nozzle_preheat_temperature, temperature);
         st_phase = Phase::bed;
         if (const session::Result r = session.heat_bed(bed, probe); r != session::Result::ok) {

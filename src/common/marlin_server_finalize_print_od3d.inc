@@ -2,6 +2,7 @@
 // (socle-5, T133 : déplacement pur, sans changement de code). Il lit le paramètre finished.
     od3d::stylo::on_print_end(); // OneDrop3D : mode stylo, tout est remis comme avant
     od3d::speed_mode::quiet = false; // OneDrop3D (retour du 26/11) : le mode Silencieux ne vaut que pour cette impression
+    od3d::speed_mode::waiting = -1; // OneDrop3D (IMP-202) : un mode rapide en attente aussi
     od3d::planner_stats::on_print_end(finished); // OneDrop3D (08/12) : ligne de /usb/OD3D_PLAN.CSV
 #if HAS_FILAMENT_TRACKER() && HAS_MMU2()
     od3d::spool_usage::on_print_end(); // OneDrop3D (F13) : poids des bobines et dernière impression

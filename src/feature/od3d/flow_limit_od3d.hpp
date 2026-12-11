@@ -6,18 +6,31 @@
 #pragma once
 
 #include <atomic>
+#include <cstdint>
 
 namespace od3d::flow_limit {
 
-/// Vitesse maximale du filament [mm/s] ; 0 : pas de limite
+/// Vitesse maximale du filament [mm/s] mesurée pour la bobine chargée ; 0 : pas de mesure, pas de limite
 inline std::atomic<float> e_speed_mm_s = 0.f;
+
+/// « Limiter au débit mesuré » actif : la limite vaut à toute vitesse
+inline std::atomic<bool> always = false;
 
 /// Une mesure par la cellule de charge est en cours : pas de limite
 inline std::atomic<bool> suspended = false;
 
-/// Limite en vigueur [mm/s de filament] ; 0 : aucune
-inline float planner_limit() {
-    return suspended.load(std::memory_order_relaxed) ? 0.f : e_speed_mm_s.load(std::memory_order_relaxed);
+/// IMP-202 : la limite vaut avec le réglage, et d'office au-dessus de 100 % de vitesse (modes rapides, vitesse à la
+/// main) : un fichier tranché à 15 mm³/s en demanderait 37,5 en Ultra rapide
+constexpr bool applies(bool always, int16_t feedrate_percent) {
+    return always || feedrate_percent > 100;
+}
+
+/// Limite en vigueur [mm/s de filament] à la vitesse feedrate_percent [%] ; 0 : aucune
+inline float planner_limit(int16_t feedrate_percent) {
+    if (suspended.load(std::memory_order_relaxed) || !applies(always.load(std::memory_order_relaxed), feedrate_percent)) {
+        return 0.f;
+    }
+    return e_speed_mm_s.load(std::memory_order_relaxed);
 }
 
 } // namespace od3d::flow_limit

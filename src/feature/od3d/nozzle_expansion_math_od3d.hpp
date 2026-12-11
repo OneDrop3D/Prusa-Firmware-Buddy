@@ -43,8 +43,10 @@ constexpr bool new_high(size_t i) {
 
 inline constexpr float max_spread_mm = 0.020f; ///< écart max − min des palpages d'un palier
 inline constexpr float max_residual_mm = 0.010f; ///< écart d'un palier à la droite
-inline constexpr float min_slope_mm_per_c = 0.00005f; ///< 0,05 µm/°C ; Prusa : 0,41
-inline constexpr float max_slope_mm_per_c = 0.002f; ///< 2 µm/°C
+/// IMP-306 : pente acceptée de 0,2 à 1 µm/°C, autour du modèle de Prusa (0,41) ; au-delà, la mesure est refusée et le
+/// modèle de Prusa reste (de 0,05 à 2 µm/°C jusqu'au 11/12)
+inline constexpr float min_slope_mm_per_c = 0.0002f;
+inline constexpr float max_slope_mm_per_c = 0.001f;
 
 /// Un palier : z natif du contact, moyenne des palpages (sans correction), et leur écart max − min
 struct Stage {

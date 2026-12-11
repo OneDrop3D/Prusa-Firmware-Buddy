@@ -48,7 +48,8 @@ create_generate_hashes_target(
 
 add_dependencies(eeprom_unit_tests generate_journal_hashes_tests)
 
-# OneDrop3D (08/12) : nos réglages dans un fichier (feature/od3d/file_journal_od3d.hpp)
+# OneDrop3D (08/12) : nos réglages dans un fichier (feature/od3d/file_journal_od3d.hpp) ; IMP-501 : la LittleFS de
+# Prusa en RAM compte les effacements de la flash
 add_executable(
   od3d_file_journal_tests
   ${CMAKE_CURRENT_SOURCE_DIR}/od3d_file_journal_test.cpp
@@ -56,12 +57,19 @@ add_executable(
   ${CMAKE_SOURCE_DIR}/src/common/random_sw.cpp
   ${CMAKE_SOURCE_DIR}/src/persistent_stores/journal/backend.cpp
   ${CMAKE_SOURCE_DIR}/src/common/str_utils.cpp
+  ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/littlefs/lfs.c
+  ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/littlefs/lfs_util.c
   ../mock/timing_dummy.cpp
   ../mock/crc32_sw.cpp
   )
-target_compile_definitions(od3d_file_journal_tests PUBLIC EEPROM_UNITTEST)
+target_compile_definitions(
+  od3d_file_journal_tests PUBLIC EEPROM_UNITTEST LFS_NO_DEBUG=1 LFS_NO_WARN=1 LFS_NO_ERROR=1 LFS_NO_ASSERT=1
+  )
 get_target_property(od3d_journal_test_includes eeprom_unit_tests INCLUDE_DIRECTORIES)
-target_include_directories(od3d_file_journal_tests PUBLIC ${od3d_journal_test_includes})
+target_include_directories(
+  od3d_file_journal_tests PUBLIC ${od3d_journal_test_includes}
+                                 ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/littlefs
+  )
 target_link_libraries(od3d_file_journal_tests SG14 freertos_tests buddy_utils random random_sw)
 add_catch_test(od3d_file_journal_tests)
 add_dependencies(od3d_file_journal_tests generate_journal_hashes_tests)

@@ -64,6 +64,7 @@ void step() {
     tool_seen = mmu.get_current_tool();
 
     if (dirty && !printing) { // une écriture par impression
+        auto transaction = od3d_store().get_backend().transaction_guard(); // IMP-501 : une seule écriture en flash
         for (uint8_t i = 0; i < slots; ++i) {
             if (!(live[i] == od3d_store().od3d_tip_stats.get(i))) {
                 od3d_store().od3d_tip_stats.set(i, live[i]);

@@ -91,6 +91,9 @@ namespace {
                 if (session::must_stop()) {
                     return Status::stopped;
                 }
+                if (ubl.g29_nozzle_cleaning_failed) {
+                    return Status::probing; // IMP-306 : nettoyage raté (« Abandonner » ou « Ignorer ») : jamais palper une buse sale
+                }
                 set_bed_leveling_enabled(false); // G29 a pu le remettre
             }
             do_blocking_move_to_z(hover_z, session::travel_speed_z);

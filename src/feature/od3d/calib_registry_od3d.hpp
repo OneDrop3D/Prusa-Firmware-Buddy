@@ -147,6 +147,12 @@ enum class Result : uint8_t {
     skipped, ///< annulée, passée ou pas atteinte
 };
 
+/// IMP-201 : la pose de l'accéléromètre jugée mauvaise arrête la série : les mesures qui suivent (phase stepping et
+/// input shaper de Prusa, enregistrés sans question) seraient faites avec un accéléromètre de travers
+constexpr bool stops_series(Test test, Result r) {
+    return test == Test::accel_mount && r == Result::failed;
+}
+
 /// Ce qui est gardé par calibration (config_store « OD3D Calib Done », indice = Test). Taille fixe : pour la changer,
 /// créer un nouvel élément sous un autre nom.
 struct Record {
@@ -157,6 +163,7 @@ struct Record {
 
     constexpr bool operator==(const Record &) const = default;
 };
+static_assert(sizeof(Record) == 8, "IMP-405 : taille enregistrée, relue au démarrage (une autre taille : std::terminate)");
 
 /// Le réglage « Accéléromètre disponible »
 enum class Accelerometer : uint8_t {
@@ -353,6 +360,7 @@ struct Values {
 
     constexpr bool operator==(const Values &) const = default;
 };
+static_assert(sizeof(Values) == 8, "IMP-405 : taille enregistrée, relue au démarrage (une autre taille : std::terminate)");
 
 /// Baisse en % (arrondie, négative si ça augmente) de remaining par rapport à reference ; nullopt sans référence
 std::optional<int16_t> drop_percent(float remaining, float reference);

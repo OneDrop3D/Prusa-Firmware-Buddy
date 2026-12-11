@@ -42,12 +42,18 @@ namespace {
     std::atomic<uint16_t> status_steps_left { 0 };
     std::atomic<int16_t> requested_target { -1 }; ///< cible choisie à l'écran, pas encore posée ; -1 : rien
 
+    /// IMP-303 : les recettes, lues une fois au départ de l'impression puis tenues à jour par les réglages : chaque
+    /// seconde d'impression, le fil de Marlin les lit ici sans prendre le verrou des réglages
+    std::atomic<uint32_t> print_preset_recipes { 0 };
+    std::atomic<uint16_t> print_user_recipes { 0 };
+
+    /// Recette de la matière pendant l'impression (copie des réglages en RAM)
     Recipe recipe_for(const FilamentType &type, bool follow_name = true) {
         if (const auto *preset = std::get_if<PresetFilamentType>(&type)) {
-            return preset_recipe(static_cast<uint8_t>(*preset));
+            return recipe_get<uint32_t>(print_preset_recipes, static_cast<uint8_t>(*preset));
         }
         if (const auto *user = std::get_if<UserFilamentType>(&type)) {
-            return user_recipe(user->index);
+            return recipe_get<uint16_t>(print_user_recipes, user->index);
         }
         if (follow_name && type.is_adhoc()) {
             // Filament ad hoc (MMU, OpenPrintTag) : la recette de la matière du même nom (« PLA »)
@@ -82,6 +88,9 @@ namespace {
     /// Pendant l'impression : matières utilisées, consigne du plateau, plafond de la chambre
     void step_printing() {
         print_bed_target = std::max<int16_t>(print_bed_target, thermalManager.degTargetBed());
+        if (print_preset_recipes == 0 && print_user_recipes == 0) {
+            return; // aucune recette (par défaut) : rien à faire
+        }
 
         const FilamentType type = FilamentType::for_current_tool_heuristic();
         if (!type) {
@@ -124,6 +133,7 @@ Recipe preset_recipe(uint8_t preset) {
 
 void set_preset_recipe(uint8_t preset, Recipe r) {
     od3d_store().od3d_climate_preset_recipes.set(recipe_set<uint32_t>(od3d_store().od3d_climate_preset_recipes.get(), preset, r));
+    print_preset_recipes = od3d_store().od3d_climate_preset_recipes.get();
 }
 
 Recipe user_recipe(uint8_t index) {
@@ -132,6 +142,7 @@ Recipe user_recipe(uint8_t index) {
 
 void set_user_recipe(uint8_t index, Recipe r) {
     od3d_store().od3d_climate_user_recipes.set(recipe_set<uint16_t>(od3d_store().od3d_climate_user_recipes.get(), index, r));
+    print_user_recipes = od3d_store().od3d_climate_user_recipes.get();
 }
 
 CooldownParams params() {
@@ -197,6 +208,8 @@ void step() {
 }
 
 void on_print_start() {
+    print_preset_recipes = od3d_store().od3d_climate_preset_recipes.get(); // IMP-303 : une lecture par impression
+    print_user_recipes = od3d_store().od3d_climate_user_recipes.get();
     cooldown.stop(); // la consigne en place reste : l'impression pose la sienne, sans attendre
     stop_requested = false;
     print_wants_soft_cooldown = false;
@@ -240,6 +253,10 @@ void request_stop() {
 
 void request_target(float celsius) {
     requested_target = int16_t(std::clamp<long>(std::lround(celsius), 0, 255));
+}
+
+bool active() {
+    return status_active;
 }
 
 Status status() {

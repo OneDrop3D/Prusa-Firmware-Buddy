@@ -31,7 +31,7 @@ bool is_valid(const Params &p) {
         || !in(p.slow_s, 0.4f, 3.f) || !in(p.fast_s, 0.1f, 1.f) || p.cycles < 2 || p.cycles > 8) {
         return false;
     }
-    return profile(p).v_hi <= max_line_speed && line_length(p) <= max_line_length;
+    return profile(p).v_hi <= max_line_speed && line_length(p) <= max_line_length && block_duration_s(p) <= max_block_s;
 }
 
 float block_duration_s(const Params &p) {
@@ -396,6 +396,12 @@ bool in_air(std::span<const SweepPoint> done, const Thresholds &th) {
     confidence -= std::max(0.f, std::fabs(k_lag - k_cost) / step - 1.f) * 20.f;
     if (k_lag < 0) {
         confidence -= 30.f;
+    }
+    // IMP-101 : un K presque nul, ou tiré au-delà des lignes imprimées, est extrapolé plutôt que mesuré : « peu sûr »,
+    // jamais appliqué (le PA du trancheur reste)
+    const auto [k_lo, k_hi] = std::minmax_element(ks.begin(), ks.begin() + n);
+    if (k_lag < min_trusted_k || k_lag < *k_lo - step / 4.f || k_lag > *k_hi + step / 4.f) {
+        confidence = std::min(confidence, float(apply_confidence - 1));
     }
     c.confidence = uint8_t(std::clamp(confidence, 0.f, 100.f));
     c.fit = (k_lag < k_min - step || k_lag > k_max + step) ? Fit::out_of_range : Fit::ok;

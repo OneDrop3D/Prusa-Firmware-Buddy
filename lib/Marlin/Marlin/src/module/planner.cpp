@@ -1557,7 +1557,7 @@ bool Planner::_populate_block(block_t * const block,
       // OneDrop3D (F5) : « limiter au débit mesuré » — un mouvement d'impression (E en avant avec XY) dont le filament
       // irait plus vite que la limite de la bobine est ralenti ; jamais accéléré (speed_factor ne fait que baisser)
       if (de > 0 && (block->msteps.a || block->msteps.b)) {
-        if (const float e_limit = od3d::flow_limit::planner_limit(); e_limit > 0.f) {
+        if (const float e_limit = od3d::flow_limit::planner_limit(feedrate_percentage); e_limit > 0.f) {
           const float e_speed = ABS(current_speed[E_AXIS]);
           if (e_speed > e_limit) NOMORE(speed_factor, e_limit / e_speed);
         }

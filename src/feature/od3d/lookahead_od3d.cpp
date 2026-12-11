@@ -8,6 +8,7 @@
 #include <config_store/store_instance.hpp>
 #include <inc/MarlinConfig.h>
 #include <module/planner.h>
+#include <timing.h>
 #include <feature/od3d/store_od3d.hpp>
 
 namespace od3d::lookahead {
@@ -60,7 +61,18 @@ uint8_t fan_speed_ahead(uint8_t current) {
     }
     const uint8_t head = Planner::block_buffer_head;
     const uint8_t tail = Planner::block_buffer_tail;
-    FanScan scan(lead_ds / 10.0f);
+    // IMP-203 : depuis quand le bloc en tête de file roule (appel à 10 Hz, fil de Marlin : à 100 ms près) ; file vide :
+    // le prochain bloc repartira de zéro
+    static uint8_t seen_tail = 0xff;
+    static uint32_t seen_ms = 0;
+    const uint32_t now = ticks_ms();
+    if (tail == head) {
+        seen_tail = 0xff;
+    } else if (tail != seen_tail) {
+        seen_tail = tail;
+        seen_ms = now;
+    }
+    FanScan scan(lead_ds / 10.0f, float(ticks_diff(now, seen_ms)) / 1000.f);
     scan_ring(tail, head, uint8_t(BLOCK_BUFFER_SIZE), scan, read_block);
     // Jamais moins que ce que Prusa appliquerait maintenant : seules les hausses sont avancées
     return std::max(current, scan.fan().value_or(current));

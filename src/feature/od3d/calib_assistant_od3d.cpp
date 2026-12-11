@@ -24,6 +24,7 @@
     #include "mpc_od3d.hpp"
     #include "nozzle_expansion_od3d.hpp"
     #include "pa_od3d.hpp"
+    #include "plate_od3d.hpp"
     #include "ptfe_od3d.hpp"
     #include "spool_calib_od3d.hpp"
     #include <feature/nozzle_thermal_compensation/nozzle_thermal_compensation.hpp>
@@ -360,8 +361,8 @@ namespace {
         if (s.test == Test::nozzle_expansion) {
             return nozzle_expansion::bed_temperature;
         }
-        const FilamentType type = FilamentType::for_tool(VirtualToolIndex::from_raw(s.slot));
-        return std::clamp<int16_t>(type.parameters().heatbed_temperature, 0, session::max_bed_temperature);
+        const FilamentTypeParameters m = FilamentType::for_tool(VirtualToolIndex::from_raw(s.slot)).parameters();
+        return plate::for_measure(std::clamp<int16_t>(m.heatbed_temperature, 0, session::max_bed_temperature), m.name.data()); // IMP-102
     }
 #endif
 
@@ -371,29 +372,34 @@ namespace {
     }
 
     void finish() {
+        // Chauffe gardée d'un test au suivant pendant la série (measure_session_od3d.hpp) : coupée à la fin, avant
+        // d'écrire (IMP-501)
+        if (!marlin_server::is_printing()) {
+            Temperature::disable_hotend();
+            thermalManager.setTargetBed(0);
+        }
         const uint32_t date = now();
         bool any_ok = false, any_failed = false;
-        for (const Entry &e : entries) {
-            if (run_mask & test_bit(e.test)) {
-                const size_t i = size_t(e.test);
-                any_ok |= results[i].load() == Result::ok;
-                any_failed |= results[i].load() == Result::failed;
-                store_record(i, after_run(stored_record(i), e, results[i].load(), date));
-                if (results[i].load() == Result::ok && !(e.needs & filament)) {
-                    Values kept;
-                    std::copy_n(after_numbers[i].begin(), kept.v.size(), kept.v.begin());
-                    store_values(i, kept); // le « avant » de la fois suivante
+        {
+            // IMP-501 : tous les enregistrements en une transaction, une seule écriture en flash (14 avant, ~4 s)
+            auto transaction = od3d_store().get_backend().transaction_guard();
+            for (const Entry &e : entries) {
+                if (run_mask & test_bit(e.test)) {
+                    const size_t i = size_t(e.test);
+                    any_ok |= results[i].load() == Result::ok;
+                    any_failed |= results[i].load() == Result::failed;
+                    store_record(i, after_run(stored_record(i), e, results[i].load(), date));
+                    if (results[i].load() == Result::ok && !(e.needs & filament)) {
+                        Values kept;
+                        std::copy_n(after_numbers[i].begin(), kept.v.size(), kept.v.begin());
+                        store_values(i, kept); // le « avant » de la fois suivante
+                    }
                 }
             }
         }
 #if HAS_LOADCELL() && HAS_MMU2()
         session::series_end();
 #endif
-        // Chauffe gardée d'un test au suivant pendant la série (measure_session_od3d.hpp) : coupée à la fin
-        if (!marlin_server::is_printing()) {
-            Temperature::disable_hotend();
-            thermalManager.setTargetBed(0);
-        }
         bed_full = false;
         running = false;
         ++runs;
@@ -858,8 +864,8 @@ void check() {
 }
 
 void run(uint32_t mask, uint32_t redo) {
-    if (running) {
-        return;
+    if (running || marlin_server::is_printing()) {
+        return; // IMP-404 : M1989 R tapé à la main ou dans un fichier : rien pendant une impression
     }
     const Context ctx = context();
     run_ctx = ctx;
@@ -902,7 +908,16 @@ void step_end(uint8_t index) {
     if (ok) {
         capture(s, after_numbers[size_t(s.test)], true);
     }
-    add_result(s.test, ok ? Result::ok : (cancel_requested || skip_index == index ? Result::skipped : Result::failed));
+    const Result r = ok ? Result::ok : (cancel_requested || skip_index == index ? Result::skipped : Result::failed);
+    add_result(s.test, r);
+    if (stops_series(s.test, r)) {
+        // IMP-201 : accéléromètre mal posé, la série s'arrête ; le bilan dit pourquoi, rien d'autre n'est mesuré
+        for (uint8_t i = uint8_t(index + 1); i < step_count; ++i) {
+            add_result(steps[i].test, Result::skipped);
+        }
+        finish();
+        return;
+    }
     start(uint8_t(index + 1));
 }
 
@@ -937,7 +952,7 @@ void level_bed([[maybe_unused]] uint8_t slot) {
     // palpage, puis origine, nettoyage et palpage (le plateau entier : rien n'y est encore imprimé)
     const FilamentTypeParameters m = type.parameters();
     const int16_t probe = std::min<int16_t>(m.nozzle_preheat_temperature, m.nozzle_temperature);
-    const int16_t bed = std::clamp<int16_t>(m.heatbed_temperature, 0, session::max_bed_temperature);
+    const int16_t bed = plate::for_measure(std::clamp<int16_t>(m.heatbed_temperature, 0, session::max_bed_temperature), m.name.data()); // IMP-102
     session::Session s(cancel_requested);
     thermalManager.setTargetBed(bed); // le plateau chauffe pendant l'origine (comme M140 avant G28 au départ de la CORE One)
     if (s.home(probe) == session::Result::ok && s.heat_bed(bed, probe) == session::Result::ok) {

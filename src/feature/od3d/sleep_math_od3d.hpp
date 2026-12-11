@@ -79,6 +79,18 @@ struct Due {
     bool heaters = false;
 };
 
+/// IMP-301 : la demande de couper les chauffes, pendant la descente douce du plateau (chamber_climate) : gardée tant
+/// que l'imprimante dort (la descente coupe le plateau elle-même, en 3 h au plus), oubliée au réveil ; sinon servie
+enum class HeatersCut : uint8_t {
+    serve,
+    keep,
+    drop,
+};
+constexpr HeatersCut heaters_cut(bool soft_cooldown, bool asleep) {
+    return !soft_cooldown ? HeatersCut::serve : asleep ? HeatersCut::keep
+                                                       : HeatersCut::drop;
+}
+
 class Idle {
 public:
     /// Après un réveil par une entrée, le reste du geste (molette, second toucher) n'agit pas non plus

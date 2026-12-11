@@ -201,6 +201,16 @@ TEST_CASE("PA : profil et bornes de la ligne imprimée") {
     bad = params;
     bad.cycles = 6; // ligne de plus de 200 mm
     CHECK_FALSE(pa::is_valid(bad));
+    // IMP-111 : ligne lente et courte (78 mm) mais de 12 s, plus que la trace de la sonde (9,6 s)
+    bad = params;
+    bad.slow_flow = 0.3f;
+    bad.fast_flow = 2.f;
+    bad.slow_s = 2.f;
+    bad.fast_s = 0.5f;
+    bad.cycles = 4;
+    CHECK(pa::line_length(bad) < pa::max_line_length);
+    CHECK_THAT(pa::block_duration_s(bad), WithinAbs(12.0, 1e-4));
+    CHECK_FALSE(pa::is_valid(bad));
 }
 
 TEST_CASE("PA : bloc analysé, retard ≈ τ − K") {
@@ -830,10 +840,16 @@ TEST_CASE("PA compact : minimum à un bord de la plage") {
     for (const float k_star : { 0.f, 0.004f, 0.096f, 0.1f }) {
         const auto done = run_search(s, { .k_star = k_star });
         const pa::Choice c = pa::choose_k(done, s.k_min, s.k_max, s.step);
-        INFO("K* = " << k_star << ", lignes : " << ks_of(done) << ", K = " << c.k << ", ajustement " << int(c.fit));
+        INFO("K* = " << k_star << ", lignes : " << ks_of(done) << ", K = " << c.k << ", ajustement " << int(c.fit) << ", confiance " << int(c.confidence));
         CHECK(done.size() <= 6);
         CHECK(c.fit == pa::Fit::ok);
         CHECK_THAT(c.k, WithinAbs(k_star, 0.004));
+        // IMP-101 : un K presque nul est trouvé, mais « peu sûr » : jamais appliqué à la place de celui du trancheur
+        if (k_star < pa::min_trusted_k) {
+            CHECK(c.confidence < pa::apply_confidence);
+        } else {
+            CHECK(c.confidence >= pa::apply_confidence);
+        }
     }
     // Au-delà de la plage : on s'arrête au bord, K hors plage signalé
     const auto done = run_search(s, { .k_star = 0.16f });
@@ -1295,4 +1311,51 @@ TEST_CASE("série : rétraction par matière (constante prudente)", "[od3d][patt
     CHECK(pattern::retract_mm(false) <= 1.f); // PrusaSlicer pour la CORE One : 0,7 à 0,8 mm
     CHECK(pattern::retract_mm(true) == 0.f); // flexibles : pas de rétraction
     CHECK(pattern::retract_speed > 0.f);
+}
+
+TEST_CASE("PA : IMP-101, un K extrapolé n'est jamais appliqué") {
+    // Retards tous négatifs (K trop fort même à 0), pente −1 : le zéro de la droite est sous 0, K = 0 « mesuré »
+    std::vector<pa::SweepPoint> low;
+    for (const float k : { 0.04f, 0.02f, 0.f }) {
+        pa::BlockResult r;
+        r.cycles = 2;
+        r.amplitude_g = 20.f;
+        r.noise = 0.05f;
+        r.lag_s = -(k + 0.01f);
+        r.cost = 0.002f + 3.f * (k + 0.01f) * (k + 0.01f);
+        low.push_back({ k, r });
+    }
+    const pa::Choice c = pa::choose_k(low, 0.f, 0.1f, 0.02f);
+    INFO("K = " << c.k << ", confiance " << int(c.confidence));
+    CHECK(c.fit == pa::Fit::ok);
+    CHECK_THAT(c.k, WithinAbs(0.0, 1e-6));
+    CHECK(c.confidence < pa::apply_confidence); // c'était 70 : appliqué
+
+    // En haut : lignes de 0,04 à 0,10, bon K à 0,115 (au-delà de la dernière ligne, dans la marge d'un pas)
+    std::vector<pa::SweepPoint> high;
+    for (const float k : { 0.04f, 0.06f, 0.08f, 0.1f }) {
+        pa::BlockResult r;
+        r.cycles = 2;
+        r.amplitude_g = 20.f;
+        r.noise = 0.05f;
+        r.lag_s = 0.115f - k;
+        r.cost = 0.002f + 3.f * (0.115f - k) * (0.115f - k);
+        high.push_back({ k, r });
+    }
+    const pa::Choice h = pa::choose_k(high, 0.f, 0.1f, 0.02f);
+    INFO("K = " << h.k << ", confiance " << int(h.confidence));
+    CHECK(h.fit == pa::Fit::ok);
+    CHECK_THAT(h.k, WithinAbs(0.115, 0.002));
+    CHECK(h.confidence < pa::apply_confidence);
+}
+
+TEST_CASE("PA : IMP-101, le K mesuré ne remplace celui du trancheur que s'il en reste proche") {
+    CHECK(pa::near_slicer(0.036f, 0.036f));
+    CHECK(pa::near_slicer(0.08f, 0.036f)); // 2,2 fois
+    CHECK(pa::near_slicer(0.015f, 0.036f));
+    CHECK_FALSE(pa::near_slicer(0.1f, 0.036f)); // 2,8 fois : l'un des deux est faux
+    CHECK_FALSE(pa::near_slicer(0.012f, 0.036f));
+    CHECK_FALSE(pa::near_slicer(0.f, 0.036f));
+    CHECK(pa::near_slicer(0.05f, 0.f)); // le trancheur ne demande pas de PA : rien à comparer
+    CHECK(pa::near_slicer(0.05f, NAN)); // pas encore de M572 du trancheur
 }

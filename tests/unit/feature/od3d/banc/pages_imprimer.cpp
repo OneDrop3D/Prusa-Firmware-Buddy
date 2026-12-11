@@ -1,0 +1,241 @@
+/// @file
+/// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.8, fiche T104) : la famille Imprimer dans le banc d'images, avec
+/// les vraies fonctions de dessin : la grille des fichiers (page_files_od3d), « Avant l'impression »
+/// (page_preview_od3d) et « Annuler des objets » (page_objects_od3d). Sur l'imprimante, l'en-tête et les onglets sont
+/// des fenêtres, les vignettes et le plan du plateau des fenêtres directes peintes après le flux : ici, ui::header,
+/// ui::tab_bar et des images d'exemple en tiennent lieu.
+#include "banc.hpp"
+
+#include <gui/od3d/page_files_od3d.hpp>
+#include <gui/od3d/page_objects_od3d.hpp>
+#include <gui/od3d/page_preview_od3d.hpp>
+
+#include <catch2/catch_test_macros.hpp>
+
+using namespace od3d;
+
+namespace {
+
+using style::Tone;
+using Kind = FileGridModel::Card::Kind;
+
+template <size_t N>
+void set(std::array<char, N> &out, const char *s) {
+    size_t i = 0;
+    for (; s[i] && i + 1 < N; ++i) {
+        out[i] = s[i];
+    }
+    out[i] = '\0';
+}
+
+ui::Chrome chrome_of(ui::Text title) {
+    ui::Chrome ch { .title = title, .has_back = true, .nozzle = 24, .bed = 21, .chamber = 22, .network = &img::lan_16x16, .tab = 1 };
+    set(ch.clock, "19:43");
+    return ch;
+}
+
+const spool::Look white { Color::from_raw(0xEDEDED), 100 };
+const spool::Look blue { Color::from_raw(0x2F6FD6), 100 };
+const spool::Look green { Color::from_raw(0x2E9E5B), 100 };
+const spool::Look red { Color::from_raw(0xD7263D), 100 };
+const spool::Look black { Color::from_raw(0x2A2A2A), 100 };
+
+/// Une vignette d'exemple (sur l'imprimante : la fenêtre directe, peinte après le flux) : un pavé de la couleur sur le
+/// fond des vignettes
+void fake_image(ui::Canvas &c, Rect16 r, Color color) {
+    c.fill(r, style::thumb_back);
+    c.round(layout::centered(r, r.Width() / 3, r.Height() / 2), style::radius_small, color);
+}
+
+// ---- La grille ----
+
+struct GridExample {
+    FileGridModel m;
+    std::array<std::optional<Color>, FileGridModel::places> images {}; ///< vignettes déjà lues
+};
+
+void grid_page(ui::Canvas &c, const GridExample &g) {
+    draw_file_grid(c, g.m);
+    for (uint8_t i = 0; i < FileGridModel::places; ++i) {
+        if (g.images[i] && g.m.count) {
+            fake_image(c, grid_image(i), *g.images[i]);
+        }
+    }
+    ui::header(c, g.m.chrome);
+    ui::tab_bar(c, g.m.chrome);
+}
+
+FileGridModel::Card file(const char *name, const char *info, std::initializer_list<spool::Look> spools) {
+    FileGridModel::Card card { .kind = Kind::file, .name = ui::raw(name), .info = ui::raw(info) };
+    for (const spool::Look &s : spools) {
+        card.spools[card.spool_count++] = s;
+    }
+    return card;
+}
+
+GridExample example_grid() {
+    GridExample g { .m = { .chrome = chrome_of(ui::raw("Fichiers 1-4/25")), .count = 25 } };
+    g.m.cards = { {
+        file("Cube_0.2mm_PLA_COREONE", "2 h 14 \xC2\xB7 38 g", { white }),
+        file("Rehausseur_pied_bureau", "5 h 02 \xC2\xB7 112 g", { blue }),
+        file("Tour", "1 h 40 \xC2\xB7 31 g", { white, green, red, blue, black }),
+        file("Clip_cable_0.2mm_PLA", "0 h 25 \xC2\xB7 6 g", { red }),
+    } };
+    g.images = { Color::from_raw(0xF28A2E), Color::from_raw(0x3D7BE0), Color::from_raw(0x46B98A), std::nullopt };
+    g.m.chrome.focus = 0;
+    return g;
+}
+
+/// Un sous-dossier : « .. », un dossier, deux fichiers dont un sans vignette encore ; la dernière page
+GridExample example_folder() {
+    GridExample g { .m = { .chrome = chrome_of(ui::raw("Fichiers 21-23/23")), .count = 23, .first = 20 } };
+    g.m.cards = { {
+        { .kind = Kind::up, .name = ui::raw(".."), .info = ui::tr(N_("Back")) },
+        { .kind = Kind::folder, .name = ui::raw("Pi\xC3\xA8" "ces_de_rechange"), .info = ui::tr(N_("Folder")) },
+        file("Support_bobine", "3 h 05 \xC2\xB7 64 g", { green }),
+        {},
+    } };
+    g.images = { std::nullopt, std::nullopt, Color::from_raw(0x46B98A), std::nullopt };
+    g.m.chrome.focus = 2;
+    return g;
+}
+
+GridExample example_empty(bool usb) {
+    GridExample g { .m = { .chrome = chrome_of(ui::tr(N_("Files \xC2\xB7 USB drive"))) } };
+    g.m.empty = usb ? ui::tr(N_("No printable file")) : ui::tr(N_("Insert a USB drive"));
+    return g;
+}
+
+// ---- Avant l'impression ----
+
+struct PreviewExample {
+    PreviewModel m;
+    std::optional<Color> image;
+};
+
+void preview_page(ui::Canvas &c, const PreviewExample &p) {
+    draw_preview(c, p.m);
+    if (p.image) {
+        fake_image(c, preview::image(), *p.image);
+    }
+    ui::header(c, p.m.chrome);
+    ui::tab_bar(c, p.m.chrome);
+}
+
+void alert(PreviewExample &p, std::initializer_list<const char *> lines) {
+    p.m.alert_starts |= uint8_t(1 << p.m.alert_lines);
+    for (const char *l : lines) {
+        p.m.alerts[p.m.alert_lines++] = ui::raw(l); // des littéraux : le modèle se copie sans tampon
+    }
+}
+
+/// MMU, 5 emplacements, une bobine trop courte, le maillage proposé
+PreviewExample example_preview() {
+    PreviewExample p { .m = { .chrome = chrome_of(ui::tr(N_("Before printing"))) }, .image = Color::from_raw(0xF28A2E) };
+    p.m.name = ui::raw("Tour_de_calibration_0.2m...");
+    p.m.duration = ui::raw("1 h 40");
+    p.m.amounts = ui::raw("31 g \xC2\xB7 10.4 m");
+    const spool::Look looks[] = { white, green, red, blue, black };
+    static const char *const labels[] = { "1 \xC2\xB7 PLA", "2 \xC2\xB7 PETG", "3 \xC2\xB7 PLA", "4 \xC2\xB7 PLA-CF", "5 \xC2\xB7 ASA" };
+    static const char *const grams[] = { "12 g", "8 g", "6 g", "3 g", "2 g" };
+    for (uint8_t k = 0; k < 5; ++k) {
+        p.m.slots[k] = { .look = looks[k], .label = ui::raw(labels[k]), .grams = ui::raw(grams[k]), .low = k == 1 };
+    }
+    p.m.slot_count = 5;
+    p.m.slot_rows = 5;
+    alert(p, { "Emplacement 2 : PLA dans", "le fichier, bobine PETG" });
+    p.m.speed = ui::raw("Normal");
+    p.m.speed_percent = ui::raw("100 %");
+    p.m.plate = ui::raw("CryoGrip");
+    p.m.nozzle_soak = false;
+    p.m.mesh_offered = true;
+    p.m.mesh_reuse = true;
+    p.m.chrome.focus = PreviewModel::tag_print;
+    return p;
+}
+
+/// Une bobine, pas de clé (« Imprimer » inactif), deux alertes, la vignette pas encore lue
+PreviewExample example_preview_no_usb() {
+    PreviewExample p { .m = { .chrome = chrome_of(ui::tr(N_("Before printing"))) } };
+    p.m.name = ui::raw("Cube");
+    p.m.duration = ui::raw("2 h 14");
+    p.m.amounts = ui::raw("38 g \xC2\xB7 12.6 m");
+    p.m.slots[0] = { .look = white, .label = ui::raw("1 \xC2\xB7 PLA"), .grams = ui::raw("38 g") };
+    p.m.slot_count = 1;
+    p.m.slot_rows = 1;
+    alert(p, { "Emplacement 1 : PETG dans", "le fichier, bobine PLA" });
+    alert(p, { "Plateau : CryoGrip, lit", "45\xC2\xB0 au lieu de 60\xC2\xB0" });
+    p.m.speed = ui::raw("Tr\xC3\xA8s rapide");
+    p.m.speed_percent = ui::raw("160 %");
+    p.m.plate = ui::raw("Prusa");
+    p.m.can_print = false;
+    p.m.chrome.focus = PreviewModel::tag_plate;
+    return p;
+}
+
+/// INDX, 8 têtes : deux colonnes de 4, une alerte
+PreviewExample example_preview_indx() {
+    PreviewExample p = example_preview();
+    static const char *const labels[] = { "1 PLA", "2 PETG", "3 PLA", "4 ASA", "5 PLA", "6 PCTG", "7 PETG", "8 PLA" };
+    static const char *const grams[] = { "12g", "8g", "6g", "3g", "2g", "41g", "9g", "120g" };
+    const spool::Look looks[] = { white, green, red, blue, black, white, green, red };
+    for (uint8_t k = 0; k < 8; ++k) {
+        p.m.slots[k] = { .look = looks[k], .label = ui::raw(labels[k]), .grams = ui::raw(grams[k]), .low = k == 7 };
+    }
+    p.m.slot_count = 8;
+    p.m.slot_rows = 4;
+    p.m.mesh_offered = false;
+    p.m.chrome.focus = PreviewModel::tag_bed;
+    return p;
+}
+
+// ---- Annuler des objets ----
+
+struct ObjectsExample {
+    ObjectsModel m;
+};
+
+/// Le plan d'exemple (sur l'imprimante : ObjectMap, fenêtre directe peinte point par point)
+void objects_page(ui::Canvas &c, const ObjectsExample &o) {
+    draw_objects(c, o.m);
+    const Rect16 map = objects::map(o.m.bed_x, o.m.bed_y);
+    const Rect16 plan = layout::inset(map, style::pad);
+    const Rect16 boxes[] = { layout::cell(plan, 3, 3, 0), layout::cell(plan, 3, 3, 4), layout::cell(plan, 3, 3, 2), layout::cell(plan, 3, 3, 6) };
+    const ObjectState states[] = { ObjectState::canceled, ObjectState::printing, ObjectState::waiting, ObjectState::waiting };
+    for (size_t i = 0; i < std::size(boxes); ++i) {
+        c.fill(layout::inset(boxes[i], style::pad), object_fill(states[i]));
+    }
+    c.border(layout::inset(boxes[1], style::pad), 0, style::text_strong, style::border_w);
+    ui::header(c, o.m.chrome);
+    ui::tab_bar(c, o.m.chrome);
+}
+
+ObjectsExample example_objects(ObjectState state, bool placed) {
+    ObjectsExample o { .m = { .chrome = chrome_of(ui::tr(N_("Cancel objects"))), .bed_x = 250, .bed_y = 220 } };
+    o.m.chosen = true;
+    o.m.label = ui::raw("2 \xC2\xB7 Shape-Box id:2");
+    o.m.state = state;
+    o.m.placed = placed;
+    o.m.can_step = true;
+    o.m.can_cancel = state != ObjectState::canceled;
+    o.m.chrome.focus = ObjectsModel::tag_next;
+    return o;
+}
+
+} // namespace
+
+TEST_CASE("od3d banc: print family (T104)") {
+    banc::page("imprimer-grille", grid_page, example_grid());
+    banc::page("imprimer-sous-dossier", grid_page, example_folder());
+    banc::page("imprimer-dossier-vide", grid_page, example_empty(true));
+    banc::page("imprimer-sans-cle", grid_page, example_empty(false));
+    banc::page("avant-impression", preview_page, example_preview());
+    banc::page("avant-impression-sans-cle", preview_page, example_preview_no_usb());
+    banc::page("avant-impression-indx", preview_page, example_preview_indx());
+    banc::page("objets", objects_page, example_objects(ObjectState::printing, true));
+    banc::page("objets-annule", objects_page, example_objects(ObjectState::canceled, true));
+    ObjectsExample core_l = example_objects(ObjectState::waiting, false);
+    core_l.m.bed_x = 301;
+    core_l.m.bed_y = 275;
+    banc::page("objets-core-one-l", objects_page, core_l);
+}

@@ -6,7 +6,8 @@
 /// Une tuile de thème ou de catégorie a une case d'aperçu où l'écran pose une fenêtre directe : la vignette de la scène
 /// (tiles.art, ou celle du fichier d'un thème personnel), ou les couleurs du thème quand il n'en a pas ; la coche du thème
 /// en place est peinte dessus. Où est cette case, selon la place :
-/// - rangée pleine largeur (1 ou 2 tuiles, la dernière seule) : à gauche, à la taille d'une vignette, le texte à droite ;
+/// - rangée pleine largeur (1 ou 2 tuiles, la dernière seule) : à gauche, toute la vignette (réduite si la rangée est
+///   basse), le texte à droite ;
 /// - grille large (2 rangées) : en haut, le nom dessous ;
 /// - grille serrée (3 ou 4 rangées, retour du 08/12 : « fins bandeaux ») : à gauche sur toute la hauteur, le nom à droite,
 ///   sur deux lignes s'il le faut (10 caractères par ligne : « Schumacher », « Verstappen »).
@@ -104,8 +105,10 @@ inline constexpr int16_t themes_text_h = style::line_h(style::font_title) + styl
 constexpr Rect16 themes_preview(Rect16 body, uint8_t word_chars) {
     const Rect16 inner = layout::inset(body, style::gap_s);
     switch (themes_place(body)) {
-    case ThemesPlace::row:
-        return layout::centered(layout::left(inner, theme_tile_w), theme_tile_w, std::min<int16_t>(theme_tile_h, inner.Height()));
+    case ThemesPlace::row: { // toute la vignette, réduite si la rangée est basse (la dernière tuile d'une grille de 3 × 3)
+        const int16_t w = std::min<int16_t>(theme_tile_w, inner.Height() * theme_tile_w / theme_tile_h);
+        return layout::centered(layout::left(inner, w), w, std::min<int16_t>(theme_tile_h, inner.Height()));
+    }
     case ThemesPlace::wide:
         return layout::top(inner, inner.Height() - themes_text_h - style::gap_s);
     case ThemesPlace::dense:

@@ -2,6 +2,7 @@
 #include "screen_pa_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
 #include "screen_spool_calib_od3d.hpp"
+#include "menu_od3d.hpp" // section_tab
 
 #include <algorithm>
 #include <cmath>

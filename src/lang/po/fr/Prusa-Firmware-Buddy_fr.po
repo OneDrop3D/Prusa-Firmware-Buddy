@@ -14519,8 +14519,25 @@ msgstr ""
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
 msgid ""
-"Sensor too noisy for %d g.\n"
-"Setting by hand."
+"Sensor too noisy: setting by hand.\n"
+"Noise %d g for %d g."
 msgstr ""
-"Capteur trop agité pour %d g.\n"
-"Calage à la main."
+"Capteur trop agité : calage à la main.\n"
+"Bruit %d g pour %d g."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Sensor ignored: setting by hand.\n"
+"%d samples in %d ms."
+msgstr ""
+"Capteur écarté : calage à la main.\n"
+"%d échantillons en %d ms."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor ignored: setting by hand.\n"
+"Frozen value."
+msgstr ""
+"Capteur écarté : calage à la main.\n"
+"Valeur figée."

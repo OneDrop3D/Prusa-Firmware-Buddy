@@ -562,9 +562,14 @@ TEST_CASE("stylo relecture R1 : une tape pour l'étape d'avant n'est jamais lue 
 }
 
 TEST_CASE("stylo relecture R4, D-A : cellule muette, pas d'approche proportionné") {
-    CHECK(cellule_vivante(150, 3));
-    CHECK_FALSE(cellule_vivante(150, 0)); // valeur figée
-    CHECK_FALSE(cellule_vivante(40, 3)); // trop peu d'échantillons
+    // Bêta .49 : ~100 échantillons lus en 0,5 s (WaitBarrier en sautait un sur deux, idle compris) : vivante désormais
+    CHECK(vie_cellule(160, 3, 497000, 500) == Vie::vivante);
+    CHECK(vie_cellule(95, 3, 497000, 500) == Vie::vivante);
+    CHECK(vie_cellule(40, 3, 497000, 500) == Vie::vivante); // le quart lu suffit, la cadence est là
+    CHECK(vie_cellule(39, 3, 497000, 500) == Vie::peu);
+    CHECK(vie_cellule(160, 0, 497000, 500) == Vie::figee); // une seule valeur
+    CHECK(vie_cellule(12, 3, 37000, 500) == Vie::peu); // les échantillons ont cessé d'arriver
+    CHECK(vie_cellule(0, 0, 0, 500) == Vie::peu);
     CHECK_THAT(pas_approche(limite_pression(80)), WithinAbs(0.1, 1e-6));
     CHECK_THAT(pas_approche(limite_pression(20)), WithinAbs(0.03, 1e-6));
     CHECK_THAT(pas_approche(10), WithinAbs(0.02, 1e-6));

@@ -15217,8 +15217,25 @@ msgstr ""
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
 msgid ""
-"Sensor too noisy for %d g.\n"
-"Setting by hand."
+"Sensor too noisy: setting by hand.\n"
+"Noise %d g for %d g."
 msgstr ""
-"Sensor demasiado inestable para %d g.\n"
-"Ajuste a mano."
+"Sensor inestable: ajuste a mano.\n"
+"Ruido %d g para %d g."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Sensor ignored: setting by hand.\n"
+"%d samples in %d ms."
+msgstr ""
+"Sensor descartado: ajuste a mano.\n"
+"%d muestras en %d ms."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor ignored: setting by hand.\n"
+"Frozen value."
+msgstr ""
+"Sensor descartado: ajuste a mano.\n"
+"Valor congelado."

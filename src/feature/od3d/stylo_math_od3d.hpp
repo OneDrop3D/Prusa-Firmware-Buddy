@@ -286,11 +286,25 @@ inline constexpr float fenetre_dessus = 5.f;
 /// sur zero_long_ms
 inline constexpr uint16_t zero_ms = 500;
 inline constexpr uint16_t zero_long_ms = 1500;
-/// Relecture R4 : en 0,5 s la cellule donne ~150 échantillons (320/s, un sur 13 au capteur de filament hors haute
-/// précision) ; moins de 100, ou un écart-type nul (valeur figée) : capteur muet, calage à la main
-inline constexpr uint32_t zero_echantillons_min = 100;
-constexpr bool cellule_vivante(uint32_t n, float sigma_brut) {
-    return n >= zero_echantillons_min && sigma_brut > 0;
+/// Relecture R4, corrigée après la bêta .49 (« le capteur ne sent pas le stylo » juste après « Stylo détecté : 87 g ») :
+/// le zéro lisait par WaitBarrier(), qui attend un échantillon pris après l'appel (1,5 période en moyenne) : ~100
+/// échantillons en 0,5 s au lieu de 160, idle() compris, souvent moins de 100 : refus à tort. La vie se juge sur la
+/// cadence réelle de la cellule (320/s) : ses échantillons ont continué d'arriver pendant au moins 80 % de la fenêtre,
+/// on en a lu au moins le quart, et ils varient (écart-type brut non nul)
+inline constexpr float cellule_hz = 320.f;
+inline constexpr uint16_t pose_voie_ms = 30; ///< passage en haute précision : la voie se pose, échantillons jetés
+enum class Vie : uint8_t {
+    vivante,
+    peu, ///< trop peu d'échantillons (cellule qui ne répond plus)
+    figee, ///< une seule valeur (cellule figée)
+};
+/// n échantillons distincts lus, leur écart-type brut, l'intervalle couvert par leurs horodatages, sur une fenêtre de ms
+constexpr Vie vie_cellule(uint32_t n, float sigma_brut, uint32_t duree_us, uint32_t ms) {
+    const uint32_t attendus = uint32_t(float(ms) * cellule_hz / 1000);
+    if (duree_us < ms * 800u || n * 4 < attendus) {
+        return Vie::peu;
+    }
+    return sigma_brut > 0 ? Vie::vivante : Vie::figee;
 }
 /// Seuil de contact d'après le bruit σ [g] : 3 σ, 5 g au moins, jamais plus que la moitié de la pression visée
 constexpr float seuil_bruit(float sigma, float pression) {

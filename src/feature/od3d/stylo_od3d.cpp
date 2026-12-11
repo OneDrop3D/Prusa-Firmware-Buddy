@@ -243,18 +243,38 @@ namespace {
 
     /// §5 bis : moyenne et bruit sur ms, pointe en l'air, tête immobile
     /// false : capteur muet (cellule_vivante) ; la cellule en haute précision comme pendant les palpages de Prusa
+    Vie vie = Vie::vivante; ///< le dernier zéro : la cellule, et pourquoi elle a été écartée (montré, et sur le port série)
+    uint32_t vie_n = 0; ///< échantillons lus au dernier zéro
+
     bool zero_en_l_air(uint32_t ms = zero_ms) {
         Loadcell::HighPrecisionEnabler precision(loadcell);
+        // La voie se pose (le multiplexeur ne bascule plus vers le capteur de filament) : les premiers échantillons sont jetés
+        const uint32_t pose = ticks_ms() + pose_voie_ms;
+        while (ticks_diff(pose, ticks_ms()) > 0 && !arret()) {
+            idle(true);
+        }
+        // Chaque échantillon frais une fois, à sa cadence (sans attente bloquante : une cellule muette ne fige pas le guide)
         Serie s;
-        const uint32_t fin = ticks_ms() + ms;
+        uint32_t t = loadcell.GetLastSampleTimeUs();
+        const uint32_t t0 = t, fin = ticks_ms() + ms;
         while (ticks_diff(fin, ticks_ms()) > 0 && !arret()) {
-            loadcell.WaitBarrier();
+            const uint32_t u = loadcell.GetLastSampleTimeUs();
+            if (u == t) {
+                idle(true);
+                continue;
+            }
+            t = u;
             s.ajouter(loadcell.get_raw_value());
         }
         zero_air = s.n ? int32_t(std::lround(s.moyenne)) : loadcell.get_raw_value();
         bruit_g = s.ecart_type() * std::abs(loadcell.GetScale());
         st_force = 0;
-        return cellule_vivante(s.n, s.ecart_type());
+        vie = vie_cellule(s.n, s.ecart_type(), t - t0, ms);
+        vie_n = s.n;
+        if (vie != Vie::vivante) {
+            SERIAL_ECHOLNPAIR("pen sensor refused: ", vie == Vie::figee ? "frozen value" : "few samples", ", samples ", s.n, " in ms ", ms, ", span us ", t - t0, ", sigma raw ", s.ecart_type());
+        }
+        return vie == Vie::vivante;
     }
 
     /// Force sur la pointe [g] depuis un zéro brut (la cellule donne une charge négative quand la buse appuie)
@@ -620,10 +640,24 @@ namespace {
         arret,
     };
 
+    /// Cellule écartée au zéro (R4) ou trop agitée : la raison en clair (et déjà sur le port série), puis à la main
+    Auto cellule_ecartee(bool agitee) {
+        if (agitee) {
+            st_valeurs[0] = int16_t(std::lround(bruit_g));
+            st_valeurs[1] = int16_t(st_pression.load());
+            SERIAL_ECHOLNPAIR("pen sensor refused: too noisy, sigma g ", bruit_g, " for g ", int(st_pression.load()));
+            return attendre(Etape::trop_agite) == Reponse::valider ? Auto::main : Auto::arret;
+        }
+        st_valeurs[0] = int16_t(vie);
+        st_valeurs[1] = int16_t(std::min<uint32_t>(vie_n, 9999));
+        st_valeurs[2] = int16_t(zero_ms);
+        return attendre(Etape::cellule_ecartee) == Reponse::valider ? Auto::main : Auto::arret;
+    }
+
     /// Test du doigt (STY-01) : la force doit changer nettement quand on pousse la pointe ; sinon, à la main
     Auto tester_doigt() {
         if (!zero_en_l_air()) { // relecture R3, R4 : le zéro et son bruit d'abord, puis le seuil
-            return attendre(Etape::refus_capteur) == Reponse::valider ? Auto::main : Auto::arret;
+            return cellule_ecartee(false);
         }
         const float seuil = seuil_contact();
         st_demande = 0;
@@ -681,11 +715,10 @@ namespace {
         case Sonde::pression:
             return attendre(Etape::refus_pression) == Reponse::valider ? Auto::main : Auto::arret;
         case Sonde::agite:
-            st_valeurs[0] = int16_t(st_pression.load());
-            return attendre(Etape::trop_agite) == Reponse::valider ? Auto::main : Auto::arret;
+            return cellule_ecartee(true);
         case Sonde::muet:
             oublier(false);
-            return vers_la_main(); // « Le capteur ne sent pas le stylo. Calage à la main. »
+            return cellule_ecartee(false);
         case Sonde::main:
             return Auto::main;
         case Sonde::arret:
@@ -706,10 +739,8 @@ namespace {
         if (const Zero c = zero_calme(); c != Zero::ok) { // pointe au-dessus du rond : le zéro de tous les touchers (§5)
             if (c == Zero::muet) {
                 oublier(false);
-                return vers_la_main();
             }
-            st_valeurs[0] = int16_t(st_pression.load());
-            return attendre(Etape::trop_agite) == Reponse::valider ? Auto::main : Auto::arret;
+            return cellule_ecartee(c == Zero::agite);
         }
         const auto touche = [&](Point p) {
             aller(p.x, p.y, haut);

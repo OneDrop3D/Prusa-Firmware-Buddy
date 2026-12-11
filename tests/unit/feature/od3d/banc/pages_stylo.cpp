@@ -471,8 +471,13 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         Example a;
         base(a, M::Pic::pen, Tone::warning);
         foot(a, N_("Ok"));
-        say(a, N_("Sensor too noisy for %d g.\nSetting by hand."), 20);
+        say(a, N_("Sensor too noisy: setting by hand.\nNoise %d g for %d g."), 9, 20);
         show("stylo-trop-agite", a);
+        Example q;
+        base(q, M::Pic::pen, Tone::warning);
+        foot(q, N_("Ok"));
+        say(q, N_("Sensor ignored: setting by hand.\n%d samples in %d ms."), 12, 500);
+        show("stylo-capteur-ecarte", q);
         Example c;
         base(c, M::Pic::pocket, Tone::warning);
         foot(c, N_("Ok"));

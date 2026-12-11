@@ -392,3 +392,13 @@ Prusa (pas d'échantillon pris par le capteur de filament ; la détection de con
 palpages). D-E : la poche du calage Z est dans la zone mesurée du plateau. D-F : au calage X/Y à la main, la pointe ne
 descend jamais sous le plus haut dessus possible du rond, et un pas X/Y est refusé (pointe relevée) au-delà de la
 limite.
+
+**Capteur écarté à tort (bêta .49, deuxième dessin : « Stylo détecté : 87 g », puis « Le capteur ne sent pas le
+stylo »).** Le zéro en l'air lisait la cellule par `WaitBarrier()`, qui attend un échantillon pris après l'appel : un
+échantillon toutes les 1,5 période en moyenne, idle() compris, soit environ 100 en 0,5 s au lieu de 160, et la règle de
+R4 en exigeait 100 : refus à tort, sur une cellule vivante. Désormais : 30 ms pour que la voie se pose après le passage
+en haute précision, puis chaque échantillon frais lu une fois d'après son horodatage (sans attente bloquante : une
+cellule qui ne répond plus ne fige pas le guide) ; vivante si ses échantillons ont continué d'arriver pendant 80 % de
+la fenêtre, si on en a lu au moins le quart de 320/s, et s'ils varient (`stylo_math::vie_cellule`, testé). Écartée,
+l'écran dit pourquoi, en petit sous le titre (« 12 échantillons en 500 ms. », « Valeur figée. », « Bruit 9 g pour
+20 g. »), et la même ligne part sur le port série (`pen sensor refused: …`).

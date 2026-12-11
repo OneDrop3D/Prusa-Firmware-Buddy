@@ -133,7 +133,12 @@ namespace {
         case Etape::trop_fort:
             return { .texte = N_("Too much pressure: %d g.\nThe tip was raised."), .principal = N_("Ok"), .pic = P::pen_out, .tone = Tone::danger };
         case Etape::trop_agite:
-            return { .texte = N_("Sensor too noisy for %d g.\nSetting by hand."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
+            return { .texte = N_("Sensor too noisy: setting by hand.\nNoise %d g for %d g."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
+        case Etape::cellule_ecartee: {
+            const char *const peu = N_("Sensor ignored: setting by hand.\n%d samples in %d ms.");
+            const char *const figee = N_("Sensor ignored: setting by hand.\nFrozen value.");
+            return { .texte = v.valeurs[0] == 2 ? figee : peu, .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
+        }
         case Etape::refus_course:
             return { .texte = N_("The pen was not felt where expected.\nHas it moved? Setting by hand."), .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::warning };
         case Etape::premier_calage:
@@ -166,11 +171,14 @@ namespace {
         case Etape::refus_atteinte:
         case Etape::detecte:
         case Etape::trop_fort:
-        case Etape::trop_agite:
             t.formatted(params, int(n[0])).copyToRAM(full.data(), full.size());
             break;
         case Etape::refus_degagement:
+        case Etape::trop_agite:
             t.formatted(params, int(n[0]), int(n[1])).copyToRAM(full.data(), full.size());
+            break;
+        case Etape::cellule_ecartee:
+            t.formatted(params, int(n[1]), int(n[2])).copyToRAM(full.data(), full.size());
             break;
         default:
             t.copyToRAM(full.data(), full.size());

@@ -14680,6 +14680,20 @@ msgstr "Zdjąłem go"
 msgid "Is the pen holder staying on?"
 msgstr "Czy uchwyt pisaka zostaje?"
 
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Pen detected: %d g."
+msgstr "Wykryto pisak: %d g."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"I cannot feel the pen.\n"
+"Weight: %d g (needs %d)."
+msgstr ""
+"Nie czuję pisaka.\n"
+"Waga: %d g (potrzeba %d)."
+
 #: src/marlin_stubs/M2020_od3d.cpp
 msgid ""
 "Door emergency stop is on: pen mode needs the door open. Turn it off in the "

@@ -14564,6 +14564,20 @@ msgstr "Sundal jsem"
 msgid "Is the pen holder staying on?"
 msgstr "Zůstane držák pera nasazený?"
 
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Pen detected: %d g."
+msgstr "Pero zjištěno: %d g."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"I cannot feel the pen.\n"
+"Weight: %d g (needs %d)."
+msgstr ""
+"Pero necítím.\n"
+"Váha: %d g (nutno %d)."
+
 #: src/marlin_stubs/M2020_od3d.cpp
 msgid ""
 "Door emergency stop is on: pen mode needs the door open. Turn it off in the "

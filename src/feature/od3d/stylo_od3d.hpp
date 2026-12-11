@@ -56,6 +56,8 @@ enum class Etape : uint8_t {
     porte_fermee, ///< porte fermée pendant le travail : rien ne bouge
     porte_stylo, ///< hors mode stylo : origine ou impression refusée, porte-stylo monté et porte fermée
     garder_porte_stylo, ///< fin : le porte-stylo reste-t-il monté ?
+    detecte, ///< stylo détecté par son poids (valeurs[0] : g), le calage par le capteur suit
+    pas_de_poids, ///< poids non vu (valeurs : poids, seuil) : réessayer, ou à la main
 };
 
 /// Ce que l'écran montre (lu depuis l'interface)

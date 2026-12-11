@@ -297,12 +297,39 @@ Recherche chercher_rond(Point depart, F &&touche, Rond &rond) {
     return bon(rond.diametre_x) && bon(rond.diametre_y) ? Recherche::ok : Recherche::diametre;
 }
 
-// ---- Porte, nom du stylo (F1c) ----
+// ---- Porte et poids du stylo (F1c) ----
 
 /// Mesure de l'utilisateur du 11/12 (fiche T120) : porte-stylo monté, la tête tout à l'avant tape la porte fermée de 5 à
 /// 10 cm. Porte fermée, la buse ne va pas à moins de 100 mm de l'avant de sa course (Y_MIN_POS). À revoir si la pièce
 /// change.
 inline constexpr float zone_avant_porte = 100.f;
+
+/// Poids du stylo vu par la cellule : référence bague vide, puis mesure stylo monté, chacune sur 0,5 s ; on laisse 1 s
+/// au stylo pour se poser. Détecté au-dessus de 4 fois le bruit, et de 3 g au moins
+inline constexpr uint16_t poids_mesure_ms = 500;
+inline constexpr uint16_t poids_pose_ms = 1000;
+inline constexpr uint16_t poids_affiche_ms = 1500; ///< « Stylo détecté : N g », puis le calage par le capteur
+inline constexpr float poids_facteur_bruit = 4.f;
+inline constexpr float poids_min_g = 3.f;
+inline constexpr uint32_t poids_echantillons_min = 10; ///< moins : la cellule ne répond pas, rien n'est détecté
+
+/// Moyenne et écart type au fil de l'eau (Welford) : aucun échantillon gardé (pile de Marlin)
+struct Serie {
+    uint32_t n = 0;
+    double moyenne = 0;
+    double m2 = 0;
+    void ajouter(double x);
+    float ecart_type() const;
+};
+
+struct Poids {
+    bool detecte;
+    float poids_g; ///< écart entre les deux mesures, en valeur absolue
+    float seuil_g;
+};
+
+/// sans : bague vide ; avec : stylo monté ; echelle : grammes par unité brute de la cellule (Loadcell::GetScale)
+Poids detecter(const Serie &sans, const Serie &avec, float echelle);
 
 /// Nom d'un stylo (M2021 N) : 23 octets UTF-8 au plus, coupé entre deux caractères ; rend la longueur gardée
 inline constexpr size_t nom_max = 23;

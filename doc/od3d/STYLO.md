@@ -176,3 +176,10 @@ interrompt le calage automatique à tout moment. Une pointe feutre peut marquer 
   (`zone_avant_porte`) pour tout mouvement d'axes connus, parcages de Prusa compris ;
 - l'arrêt d'urgence de porte de Prusa, s'il est activé, bloquerait tout mouvement porte ouverte : le fichier stylo est
   alors refusé (« Arrêt d'urgence de porte actif… »).
+
+**Le poids du stylo.** Calage par le capteur choisi : à l'échange, bague vide et tête immobile, une référence de la
+cellule (0,5 s, moyenne et bruit) ; « Stylo en place », 1 s pour que tout se pose, nouvelle mesure. Écart au-dessus de
+4 fois le bruit, et de 3 g au moins : « Stylo détecté : N g », puis le calage par le capteur (Z dans la poche, puis X/Y
+sur le rond) sans autre question. En dessous : « Je ne sens pas le stylo. Poids : N g (il faut S). », avec
+« Réessayer » et « À la main » : une cellule qui ne sent pas le poids ne sentira pas le contact. La référence est reprise
+à chaque stylo (la cellule dérive en quelques minutes). Calcul pur et testé : `stylo_math::detecter`.

@@ -14905,6 +14905,20 @@ msgstr "Abgenommen"
 msgid "Is the pen holder staying on?"
 msgstr "Bleibt der Stifthalter montiert?"
 
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Pen detected: %d g."
+msgstr "Stift erkannt: %d g."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"I cannot feel the pen.\n"
+"Weight: %d g (needs %d)."
+msgstr ""
+"Stift nicht gespürt.\n"
+"Gewicht: %d g (nötig %d)."
+
 #: src/marlin_stubs/M2020_od3d.cpp
 msgid ""
 "Door emergency stop is on: pen mode needs the door open. Turn it off in the "

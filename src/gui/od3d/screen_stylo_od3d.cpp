@@ -141,6 +141,10 @@ namespace {
             return { N_("Pen holder mounted: open the door, or remove it."), N_("Ok"), N_("I removed it"), false, false, false };
         case Etape::garder_porte_stylo:
             return { N_("Is the pen holder staying on?"), N_("Yes"), N_("No"), false, false, false };
+        case Etape::detecte:
+            return { N_("Pen detected: %d g."), nullptr };
+        case Etape::pas_de_poids:
+            return { N_("I cannot feel the pen.\nWeight: %d g (needs %d)."), N_("Retry"), N_("By hand") };
         }
         return { "", nullptr };
     }
@@ -234,6 +238,8 @@ void ScreenStylo::update() {
     case Etape::refus_haut:
     case Etape::refus_atteinte:
     case Etape::refus_degagement:
+    case Etape::detecte:
+    case Etape::pas_de_poids:
         t.formatted(params, int(n[0]), int(n[1])).copyToRAM(texte.data(), texte.size());
         break;
     default:

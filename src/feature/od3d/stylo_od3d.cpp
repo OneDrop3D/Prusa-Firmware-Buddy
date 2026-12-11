@@ -464,6 +464,29 @@ namespace {
         }
     }
 
+    /// ms d'attente (tête immobile) ; false : arrêt
+    bool patienter(uint32_t ms) {
+        const uint32_t fin = ticks_ms() + ms;
+        while (ticks_diff(fin, ticks_ms()) > 0) {
+            idle(true);
+            if (arret()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// Échantillons bruts de la cellule pendant ms, tête immobile
+    Serie peser(uint32_t ms) {
+        Serie serie;
+        const uint32_t fin = ticks_ms() + ms;
+        while (ticks_diff(fin, ticks_ms()) > 0 && !arret()) {
+            loadcell.WaitBarrier();
+            serie.ajouter(loadcell.get_raw_value());
+        }
+        return serie;
+    }
+
     enum class Calage : uint8_t {
         arret,
         ok,
@@ -490,9 +513,9 @@ namespace {
     }
 
     /// E7b ; par le capteur (F1b) : Z dans la poche puis X/Y sur le rond ; à la main ce qui reste : E7 (X/Y), R5, E8 (Z)
-    Calage caler() {
-        bool refaire = !xy_cale;
-        if (xy_cale) {
+    Calage caler(bool automatique) {
+        bool refaire = !xy_cale || automatique; // par le capteur : Z puis X/Y, sans question
+        if (xy_cale && !automatique) {
             const Reponse r = attendre(Etape::garder_xy);
             if (r == Reponse::arret) {
                 return Calage::arret;
@@ -501,8 +524,8 @@ namespace {
         }
         const float z0 = z_depart_e7();
         float d = NAN; // dépassement, NaN : à caler à la main
-        if (od3d_store().od3d_stylo_calage.get() == 0) {
-            const Point approche = refaire ? memorise_xy() : buse_rond;
+        if (automatique) {
+            const Point approche = xy_cale ? buse_rond : memorise_xy();
             float z = 0;
             const Auto a = z_auto(approche, z0, z);
             if (a == Auto::arret) {
@@ -711,6 +734,9 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n) {
     if (monte_ && !blanc && attendre(Etape::retirer_n) == Reponse::valider) { // E10 : stylo précédent
         set_monte(false);
     }
+    // Calage par le capteur : référence bague vide, tête immobile, juste avant (la cellule dérive en quelques minutes)
+    const bool capteur = od3d_store().od3d_stylo_calage.get() == 0;
+    const Serie vide = capteur && !blanc && !monte_ ? peser(poids_mesure_ms) : Serie {};
     for (;;) {
         if (arret()) {
             return;
@@ -733,7 +759,31 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n) {
             break;
         }
         set_monte(true);
-        const Calage c = caler();
+        bool automatique = false;
+        while (capteur && vide.n > 0) { // poids du stylo : le calage par le capteur seulement s'il est senti
+            if (!patienter(poids_pose_ms)) {
+                return;
+            }
+            const Poids p = detecter(vide, peser(poids_mesure_ms), loadcell.GetScale());
+            st_valeurs[0] = int16_t(std::lround(std::min(p.poids_g, 9999.f)));
+            st_valeurs[1] = int16_t(std::lround(std::min(p.seuil_g, 9999.f)));
+            if (p.detecte) {
+                st_etape = Etape::detecte;
+                if (!patienter(poids_affiche_ms)) {
+                    return;
+                }
+                automatique = true;
+                break;
+            }
+            const Reponse q = attendre(Etape::pas_de_poids); // « Réessayer » ou « À la main »
+            if (q == Reponse::arret) {
+                return;
+            }
+            if (q == Reponse::second) {
+                break;
+            }
+        }
+        const Calage c = caler(automatique);
         if (c == Calage::arret) {
             return;
         }

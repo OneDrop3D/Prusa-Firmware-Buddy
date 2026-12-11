@@ -14819,6 +14819,20 @@ msgstr "Lo he quitado"
 msgid "Is the pen holder staying on?"
 msgstr "¿El portalápiz sigue montado?"
 
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Pen detected: %d g."
+msgstr "Lápiz detectado: %d g."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"I cannot feel the pen.\n"
+"Weight: %d g (needs %d)."
+msgstr ""
+"No noto el lápiz.\n"
+"Peso: %d g (necesita %d)."
+
 #: src/marlin_stubs/M2020_od3d.cpp
 msgid ""
 "Door emergency stop is on: pen mode needs the door open. Turn it off in the "

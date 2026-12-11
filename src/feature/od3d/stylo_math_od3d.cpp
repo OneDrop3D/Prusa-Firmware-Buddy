@@ -144,6 +144,25 @@ Point spirale(uint8_t i) {
     return { d[i][0] * spirale_pas, d[i][1] * spirale_pas };
 }
 
+void Serie::ajouter(double x) {
+    ++n;
+    const double d = x - moyenne;
+    moyenne += d / n;
+    m2 += d * (x - moyenne);
+}
+
+float Serie::ecart_type() const {
+    return n > 1 ? float(std::sqrt(m2 / (n - 1))) : 0.f;
+}
+
+Poids detecter(const Serie &sans, const Serie &avec, float echelle) {
+    const float e = std::abs(echelle);
+    const float poids = float(std::abs(avec.moyenne - sans.moyenne)) * e;
+    const float seuil = std::max(poids_min_g, poids_facteur_bruit * std::max(sans.ecart_type(), avec.ecart_type()) * e);
+    const bool assez = sans.n >= poids_echantillons_min && avec.n >= poids_echantillons_min;
+    return { assez && poids >= seuil, poids, seuil };
+}
+
 size_t couper_utf8(const char *texte, size_t longueur, size_t max) {
     if (longueur <= max) {
         return longueur;

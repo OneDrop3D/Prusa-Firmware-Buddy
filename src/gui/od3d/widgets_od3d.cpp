@@ -251,6 +251,64 @@ void fill_background(const window_t &frame, window_t *first, window_t *last) {
     });
 }
 
+namespace {
+
+    bool shown(const window_t *w) {
+        return w->IsVisible() && !w->GetRect().IsEmpty();
+    }
+
+    /// La fenêtre seule sur ses lignes (la liste d'un menu de Prusa : l'en-tête au-dessus, les onglets dessous), la plus
+    /// haute de first à last ; nullptr si une autre fenêtre visible coupe ses lignes (tuiles en grille)
+    window_t *alone_in_rows(window_t *first, window_t *last) {
+        window_t *big = nullptr;
+        for (window_t *w = first; w; w = w == last ? nullptr : w->GetNext()) {
+            if (shown(w) && (!big || w->GetRect().Height() > big->GetRect().Height())) {
+                big = w;
+            }
+        }
+        for (window_t *w = first; w && big; w = w == last ? nullptr : w->GetNext()) {
+            if (w != big && shown(w) && w->GetRect().Top() <= big->GetRect().Bottom() && w->GetRect().Bottom() >= big->GetRect().Top()) {
+                return nullptr;
+            }
+        }
+        return big;
+    }
+
+    /// area de haut en bas (style::paint_top_down) : les fenêtres visibles de first à last dont le haut est dans
+    /// [top_from, top_to), chacune avec la bande du fond où elle commence ; done (déjà peinte) n'y est qu'un rect couvert.
+    /// Pas en ligne : ses tableaux quittent la pile avant le dessin de la liste
+    [[gnu::noinline]] void paint_rows(window_frame_t &frame, Rect16 area, int16_t top_from, int16_t top_to, window_t *first, window_t *last, const window_t *done) {
+        const auto in = [=](const window_t *w) {
+            return w != done && shown(w) && w->GetRect().Top() >= top_from && w->GetRect().Top() < top_to;
+        };
+        std::array<Rect16, style::max_gap_rects> rects;
+        size_t n = 0;
+        if (done) {
+            rects[n++] = done->GetRect();
+        }
+        for (window_t *w = first; w && n < rects.size(); w = w == last ? nullptr : w->GetNext()) {
+            if (in(w)) {
+                rects[n++] = w->GetRect();
+            }
+        }
+        const size_t skip = done ? 1 : 0;
+        const auto draw = [&](size_t i) {
+            if (i < skip) {
+                return; // done : déjà peinte
+            }
+            i -= skip;
+            for (window_t *w = first; w; w = w == last ? nullptr : w->GetNext()) {
+                if (in(w) && i-- == 0) {
+                    w->Draw();
+                    return;
+                }
+            }
+        };
+        style::paint_top_down(area, std::span<const Rect16>(rects.data(), n), draw, [&](Rect16 r) { display::fill_rect(r, frame.GetBackColor()); });
+    }
+
+} // namespace
+
 bool draw_whole(window_frame_t &frame, window_t *first, window_t *last, void (*on_background)(window_frame_t &)) {
     if (!frame.IsVisible() || !frame.IsInvalid()) {
         return false;
@@ -267,23 +325,23 @@ bool draw_whole(window_frame_t &frame, window_t *first, window_t *last, void (*o
             w->Validate();
         }
     }
-    std::array<window_t *, style::max_gap_rects> wins;
-    std::array<Rect16, style::max_gap_rects> rects;
     size_t n = 0;
-    for (window_t *w = first; w && n < wins.size(); w = w == last ? nullptr : w->GetNext()) {
-        if (w->IsVisible() && !w->GetRect().IsEmpty()) {
-            wins[n] = w;
-            rects[n++] = w->GetRect();
-        }
+    for (window_t *w = first; w && n < style::max_gap_rects; w = w == last ? nullptr : w->GetNext()) {
+        n += shown(w);
     }
-    const auto draw = [&](size_t i) { wins[i]->Draw(); };
-    const auto fill = [&](Rect16 r) { display::fill_rect(r, frame.GetBackColor()); };
-    const std::span<const Rect16> elements(rects.data(), n);
     perf::note_whole(); // OD3D_UI.CSV : la ligne d'un changement de page
-    if (n == wins.size()) {
+    const Rect16 r = frame.GetRect();
+    if (n == style::max_gap_rects) {
         fill_background(frame, first, last); // trop d'éléments : comme avant, le fond puis les éléments
+    } else if (window_t *big = alone_in_rows(first, last); big && big->GetRect().Top() > r.Top()) {
+        // La liste d'un menu se dessine hors des tableaux du fond (pile de l'interface) : ce qui est au-dessus d'elle, elle,
+        // puis le reste. Le même ordre que d'une passe : aucune autre fenêtre ne coupe ses lignes
+        const int16_t top = big->GetRect().Top();
+        paint_rows(frame, Rect16::fromLTRB(r.Left(), r.Top(), r.Right() + 1, top), INT16_MIN, top, first, last, nullptr);
+        big->Draw();
+        paint_rows(frame, Rect16::fromLTRB(r.Left(), top, r.Right() + 1, r.Bottom() + 1), top, INT16_MAX, first, last, big);
     } else {
-        style::paint_top_down(frame.GetRect(), elements, draw, fill);
+        paint_rows(frame, r, INT16_MIN, INT16_MAX, first, last, nullptr);
     }
     for (window_t *w = first; w; w = w == last ? nullptr : w->GetNext()) {
         w->Draw(); // le reste (cachés, ou au-delà de 40) ; ceux déjà peints sont valides et passent

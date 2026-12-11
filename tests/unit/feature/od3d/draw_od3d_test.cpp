@@ -576,6 +576,71 @@ TEST_CASE("dessin d'une passe : de haut en bas, chaque élément avec le fond à
     }
 }
 
+TEST_CASE("dessin d'une passe : la fenêtre seule sur ses lignes (liste) peinte à part, le même ordre (draw_whole)") {
+    // draw_whole peint ce qui est au-dessus de la liste, la liste, puis le reste avec la liste comme rect couvert : la pile
+    // ne garde pas les tableaux du fond pendant la liste. Même suite d'opérations que d'une passe, tirages au hasard
+    constexpr Rect16 area = { 0, 0, 480, 320 };
+    uint32_t seed = 12345;
+    const auto rnd = [&](int n) {
+        seed = seed * 1103515245u + 12345u;
+        return int((seed >> 8) % uint32_t(n));
+    };
+    for (int trial = 0; trial < 300; ++trial) {
+        const int16_t top = int16_t(20 + rnd(60)), bottom = int16_t(top + 40 + rnd(150)); // lignes de la liste
+        std::vector<Rect16> rects;
+        const size_t big = size_t(rnd(3)); // la liste, à sa place dans l'ordre des fenêtres
+        const int count = 2 + rnd(10);
+        for (int i = 0; i < count; ++i) {
+            if (rects.size() == big) {
+                rects.push_back(Rect16::fromLTRB(int16_t(rnd(12)), top, int16_t(468 + rnd(12)), int16_t(bottom + 1)));
+            }
+            const bool above = rnd(2);
+            const int16_t y0 = above ? int16_t(rnd(top)) : int16_t(bottom + 1 + rnd(319 - bottom));
+            const int16_t y1 = above ? int16_t(y0 + 1 + rnd(top - y0)) : int16_t(y0 + 1 + rnd(320 - y0));
+            const int16_t x0 = int16_t(rnd(460));
+            rects.push_back(Rect16::fromLTRB(x0, y0, int16_t(x0 + 1 + rnd(480 - x0)), y1));
+        }
+        if (rects.size() == big) {
+            rects.push_back(Rect16::fromLTRB(0, top, 480, int16_t(bottom + 1)));
+        }
+        std::vector<std::pair<int, Rect16>> whole, split; // (fenêtre, -1 : fond)
+        style::paint_top_down(
+            area, std::span<const Rect16>(rects), [&](size_t i) { whole.push_back({ int(i), rects[i] }); }, [&](Rect16 r) { whole.push_back({ -1, r }); });
+
+        // Comme draw_whole : au-dessus (haut < top), la liste, puis le reste avec la liste en tête, déjà peinte
+        const auto part = [&](Rect16 a, bool lower) {
+            std::vector<size_t> index;
+            std::vector<Rect16> in;
+            if (lower) {
+                index.push_back(big);
+                in.push_back(rects[big]);
+            }
+            for (size_t i = 0; i < rects.size(); ++i) {
+                if (i != big && (rects[i].Top() < top) != lower) {
+                    index.push_back(i);
+                    in.push_back(rects[i]);
+                }
+            }
+            const auto draw = [&](size_t k) {
+                if (!(lower && k == 0)) { // la liste, déjà peinte
+                    split.push_back({ int(index[k]), in[k] });
+                }
+            };
+            style::paint_top_down(a, std::span<const Rect16>(in), draw, [&](Rect16 r) { split.push_back({ -1, r }); });
+        };
+        part(Rect16::fromLTRB(0, 0, 480, top), false);
+        split.push_back({ int(big), rects[big] });
+        part(Rect16::fromLTRB(0, top, 480, 320), true);
+
+        INFO("tirage " << trial);
+        REQUIRE(whole.size() == split.size());
+        for (size_t i = 0; i < whole.size(); ++i) {
+            CHECK(whole[i].first == split[i].first);
+            CHECK(whole[i].second == split[i].second);
+        }
+    }
+}
+
 TEST_CASE("carte peinte autour de son contenu : chaque pixel hors du contenu une fois, coins seulement dans leurs carrés") {
     for (const uint8_t bw : { uint8_t(0), uint8_t(2) }) {
         constexpr Rect16 card = { 10, 20, 60, 40 };

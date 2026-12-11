@@ -89,6 +89,8 @@ void fill_background(const window_t &frame, window_t *first, window_t *last);
 /// leur rect) de haut en bas, chacune avec la bande du fond où elle commence (style::paint_top_down), au lieu de tout
 /// le fond d'abord. Puis on_background (ce que le cadre peint sur son fond, entre ses fenêtres), puis les dialogues.
 /// false si le cadre n'est pas à repeindre en entier : window_frame_t::draw() (seuls les éléments changés).
+/// Une fenêtre seule sur ses lignes (la liste d'un menu de Prusa) est peinte hors des tableaux du fond : ce qui est
+/// au-dessus d'elle, elle, puis le reste, dans le même ordre (draw_od3d_test.cpp) ; la pile de la liste en est allégée.
 bool draw_whole(window_frame_t &frame, window_t *first, window_t *last, void (*on_background)(window_frame_t &) = nullptr);
 
 /// Cadre dont gaps_only ne peint que le fond entre ses fenêtres (qui repeignent chacune tout leur rect) : un écran

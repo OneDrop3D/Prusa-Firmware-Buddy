@@ -68,7 +68,8 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
         ui::value(c, printing_button(1), { .label = ui::tr(N_("Live Z")), .value = ui::raw(m.live_z.data()) }, ui::state(m.chrome.focus, Tag::tag_live_z, m.live_z_on));
         ui::button(c, printing_button(2), { .label = m.adjust, .look = ui::Look::card }, ui::state(m.chrome.focus, Tag::tag_adjust, m.adjust_on));
     }
-    ui::button(c, printing_button(3), { .label = m.pause, .look = ui::Look::card }, ui::state(m.chrome.focus, Tag::tag_pause, m.pause_on));
+    // UI-53 : « Pause » garde le focus pendant la mise en pause et la reprise (grisée, sans effet) : il se voit
+    ui::button(c, printing_button(3), { .label = m.pause, .look = ui::Look::card }, { .focused = m.chrome.focus == Tag::tag_pause, .disabled = !m.pause_on });
     ui::button(c, printing_button(4), { .label = m.stop, .look = m.stop_danger ? ui::Look::danger : ui::Look::card }, ui::state(m.chrome.focus, Tag::tag_stop, m.stop_on));
 }
 

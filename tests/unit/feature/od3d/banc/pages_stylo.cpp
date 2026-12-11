@@ -110,7 +110,9 @@ PrintingModel pen_printing(const char *pressure, bool less, bool more) {
     say_into(m.remaining, N_("%s left"), "4 min");
     say_into(m.state, N_("ends %s"), "14:32");
     m.status.kind = ui::Status::Kind::info;
-    say_into(m.status.text, N_("Drawing · pen %d of %d"), 2, 3);
+    static std::array<char, 48> band; // le bandeau montre un tampon par son adresse (UI-03)
+    say_into(band, N_("Drawing · pen %d of %d"), 2, 3);
+    m.status.text = band.data();
     m.pause = ui::tr(N_("Pause"));
     m.stop = ui::tr(N_("Stop print"));
     m.pen = true;
@@ -167,8 +169,10 @@ TEST_CASE("od3d banc: pen file on the Printing and Before printing screens (T129
     paused.chrome.focus = PrintingModel::tag_pause;
     banc::page("impression-stylo-pause", printing_page, paused);
     PrintingModel guide = pen_printing("+0.00", false, false); // le guide du stylo suivant : son étape dans le bandeau
-    say_into(guide.status.text, N_("Remove pen %d.\nPut its cap back on."), 2);
-    *std::strchr(guide.status.text.data(), '\n') = '\0';
+    static std::array<char, 48> guide_band;
+    say_into(guide_band, N_("Remove pen %d.\nPut its cap back on."), 2);
+    *std::strchr(guide_band.data(), '\n') = '\0';
+    guide.status.text = guide_band.data();
     guide.pen_colour = std::nullopt; // couleur absente du fichier : pas de pastille
     guide.chrome.focus = PrintingModel::tag_pause;
     banc::page("impression-stylo-guide", printing_page, guide);

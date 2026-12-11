@@ -295,11 +295,23 @@ namespace {
     }
 } // namespace
 
+namespace {
+    /// UI-09 : le bandeau (h_chrome, 26 px) et son « Annuler » se touchent de la frise (pas une cible) jusqu'à l'anneau des
+    /// boutons du pied : 44 px de haut, comme le retour
+    constexpr Rect16 status_touch(Rect16 body) {
+        const int16_t bottom = int16_t(layout::footer.Top() - style::ring);
+        return Rect16::fromLTRB(body.Left(), int16_t(bottom - style::back_touch.Height()), uint16_t(body.Left() + body.Width()), uint16_t(bottom));
+    }
+    static_assert(status_touch(printing_status()).Height() >= style::back_touch.Height());
+    static_assert(status_touch(printing_status()).Top() > printing_top().Top() + printing_top().Height(), "au-dessus : la frise seule");
+    static_assert(status_touch(printing_status()).Top() <= printing_status().Top() && status_touch(printing_status()).Bottom() >= printing_status().Bottom());
+} // namespace
+
 ScreenPrinting::ScreenPrinting()
     : ui::PageScreen(true, ui::paint<PrintingModel, draw_printing>, &model, &model.chrome, style::page_area)
     , header(this, _("Printing"), true)
-    , band(this, printing_status(), PrintingModel::tag_status)
-    , cancel(this, ui::status_cancel(printing_status()), PrintingModel::tag_cancel)
+    , band(this, printing_status(), PrintingModel::tag_status, status_touch(printing_status()))
+    , cancel(this, ui::status_cancel(printing_status()), PrintingModel::tag_cancel, status_touch(ui::status_cancel(printing_status(), true))) // les deux largeurs (UI-02)
     , buttons {
         { this, printing_button(0), PrintingModel::tag_speed },
         { this, printing_button(1), PrintingModel::tag_live_z },
@@ -310,6 +322,7 @@ ScreenPrinting::ScreenPrinting()
     , thumb(*this, thumb_rect)
     , tabs(this, TabBar::Tab::print) {
     ClrMenuTimeoutClose(); // comme screen_printing_data_t : ne se ferme pas tout seul
+    release_file_caches(); // UI-50 : le tas de la grille revient pour toute l'impression (réseau, dessin)
     header.keep_title(); // le bandeau d'état est dans la page
     if (!GCodeInfo::getInstance().is_loaded()) {
         gcode_info_scan::start_scan(); // comme PrintProgress::init_gcode_info()
@@ -525,8 +538,10 @@ void ScreenPrinting::update_buttons() {
         break;
     }
 
-    // Un bouton inactif n'est plus ciblable (E3) ; ce qui change est recomposé
-    const bool on[] = { model.speed_on, model.live_z_on, model.adjust_on, model.pause_on, model.stop_on };
+    // Un bouton inactif n'est plus ciblable (E3) ; ce qui change est recomposé. UI-53 : sauf « Pause », grisé mais ciblable
+    // pendant la mise en pause et la reprise (sinon le focus partait sur l'onglet Accueil, et le clic suivant quittait
+    // l'écran) ; son clic n'agit que s'il est actif
+    const bool on[] = { model.speed_on, model.live_z_on, model.adjust_on, true, model.stop_on };
     for (uint8_t i = 0; i < std::size(buttons); ++i) {
         buttons[i].enable(on[i]);
     }
@@ -624,31 +639,35 @@ void ScreenPrinting::update_info() {
 
     // Le bandeau au repos : mesure automatique du PA (F4, « Passer » à la place de « Pause »), sinon message d'état de
     // Prusa (chauffe, palpage...), sinon prochain changement (M600), sinon le nom du fichier
-    info = {};
-    if (model.pen && !ended && stylo_gui::band(info)) {
+    std::array<char, 48> next {}; // UI-03 : le bandeau montre info par son adresse ; info_serial dit qu'il a changé
+    if (model.pen && !ended && stylo_gui::band(next)) {
         // fichier stylo : l'étape du guide en cours, ou « Tracé · stylo 2 sur 3 »
     } else
 #if HAS_LOADCELL() && HAS_MMU2() // INDX : pas de PA mesuré
         if (pa::is_running() && !ended) {
         const pa::Status s = pa::status();
-        StringBuilder sb(info);
+        StringBuilder sb(next);
         sb.append_printf("PA %u%s", unsigned(s.slot + 1), dot);
         pa_progress(sb, s);
     } else
 #endif
         if (const auto msg = print_status_message().current_message(); msg && !ended) {
-        StringBuilder sb(info);
+        StringBuilder sb(next);
         PrintStatusMessageFormatterBuddy::format(sb, msg.message);
     } else if (const uint32_t change = vars.time_to_pause; change != marlin_server::TIME_TO_END_INVALID && !ended) {
         print_info::format_hm(change, time.data(), time.size());
-        StringBuilder sb(info);
+        StringBuilder sb(next);
         StringViewUtf8Parameters<12> time_params;
         sb.append_string_view(_("Next change in %s").formatted(time_params, time.data()));
     } else {
-        strlcpy(info.data(), GCodeInfo::getInstance().GetGcodeFilename(), info.size());
-        if (char *ext = strrchr(info.data(), '.'); ext && ext != info.data()) {
+        strlcpy(next.data(), GCodeInfo::getInstance().GetGcodeFilename(), next.size());
+        if (char *ext = strrchr(next.data(), '.'); ext && ext != next.data()) {
             *ext = '\0';
         }
+    }
+    if (next != info) {
+        info = next;
+        ++info_serial;
     }
 }
 
@@ -663,7 +682,8 @@ void ScreenPrinting::update_status(bool force) {
     if (st.kind == K::none || st.kind == K::info) {
         st = {};
         st.kind = K::info;
-        strlcpy(st.text.data(), info.data(), st.text.size());
+        st.text = info.data();
+        st.serial = info_serial;
     }
     const uint32_t now = ticks_ms();
     if (st.kind == K::busy && st.percent < 0 && ticks_diff(now, spin_ms) >= 100) {
@@ -678,6 +698,7 @@ void ScreenPrinting::update_status(bool force) {
         model.status = st;
     }
     band.enable(st.kind == K::ask || (st.kind == K::failed && !op_status::now().active));
+    cancel.move(ui::status_cancel(printing_status(), st.purge)); // UI-02 : « Arrêter la purge » est plus large
     cancel.enable(st.kind == K::busy && st.can_cancel);
 }
 
@@ -828,7 +849,9 @@ void ScreenPrinting::windowEvent(window_t *sender, GUI_event_t event, void *para
             model.pen ? stylo_gui::press(+1) : on_tune(); // fichier stylo : « Appui + »
             break;
         case PrintingModel::tag_pause:
-            on_pause();
+            if (model.pause_on) {
+                on_pause();
+            }
             break;
         case PrintingModel::tag_stop:
             on_stop();

@@ -37,9 +37,7 @@ ui::Chrome chrome_of(ui::Text title, uint8_t tab) {
 }
 
 ui::Status status_of(Kind kind, const char *text, int8_t percent = -1, bool cancel = false) {
-    ui::Status s { .kind = kind, .percent = percent, .can_cancel = cancel, .spin = 7 };
-    set(s.text, text);
-    return s;
+    return { .kind = kind, .percent = percent, .can_cancel = cancel, .spin = 7, .text = text };
 }
 
 // ---- L'image du modèle (sur l'imprimante : la vignette du G-code, fenêtre directe PrintThumb) ----
@@ -102,7 +100,7 @@ PrintExample example_print() {
 
 PrintExample example_print_busy() {
     PrintExample e = example_print();
-    e.m.status = status_of(Kind::busy, "Changement d'outil \xC2\xB7 Chargement vers la buse", 60);
+    e.m.status = status_of(Kind::busy, "Changement d'outil \xC2\xB7 Vers la buse", 60);
     return e;
 }
 
@@ -111,6 +109,16 @@ PrintExample example_print_paused() {
     set(e.m.state, "en pause");
     e.m.pause = ui::tr(N_("Resume printing"));
     e.m.status = status_of(Kind::info, "Cube_0.2mm_PLA_COREONE_2h14m");
+    e.m.chrome.focus = PrintingModel::tag_pause;
+    return e;
+}
+
+/// UI-53 : « Mise en pause » grisée garde le focus (la molette ne part pas sur l'onglet Accueil)
+PrintExample example_print_pausing() {
+    PrintExample e = example_print();
+    e.m.pause = ui::tr(N_("Pausing"));
+    e.m.pause_on = false;
+    e.m.stop_on = false;
     e.m.chrome.focus = PrintingModel::tag_pause;
     return e;
 }
@@ -134,7 +142,7 @@ PrintExample example_print_done() {
 /// La question de Prusa pendant un changement d'outil, sa feuille ouverte
 PrintExample example_print_ask() {
     PrintExample e = example_print();
-    e.m.status = status_of(Kind::ask, "Changement d'outil \xC2\xB7 La couleur est-elle correcte ?");
+    e.m.status = status_of(Kind::ask, "Changement d'outil \xC2\xB7 Bonne couleur ?");
     e.sheet = true;
     e.s.tone = Tone::warning;
     set(e.s.title, "Changement d'outil");
@@ -149,7 +157,7 @@ PrintExample example_print_ask() {
 /// Une action échouée, la feuille de l'échec ouverte
 PrintExample example_print_failed() {
     PrintExample e = example_print();
-    e.m.status = status_of(Kind::failed, "\xC3\x89" "chec : Chargement 3 \xC2\xB7 Avance vers le FINDA");
+    e.m.status = status_of(Kind::failed, "\xC3\x89" "chec : Chargement 3 \xC2\xB7 Vers la FINDA");
     e.sheet = true;
     e.s.tone = Tone::danger;
     set(e.s.title, "\xC3\x89" "chec : Chargement 3");
@@ -225,6 +233,7 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("impression", print_page, example_print(), thumb);
     banc::page("impression-occupe", print_page, example_print_busy(), thumb);
     banc::page("impression-pause", print_page, example_print_paused(), thumb);
+    banc::page("impression-mise-en-pause", print_page, example_print_pausing(), thumb);
     banc::page("impression-fin", print_page, example_print_done(), thumb);
     banc::page("impression-question", print_page, example_print_ask(), thumb);
     banc::page("impression-echec", print_page, example_print_failed(), thumb);

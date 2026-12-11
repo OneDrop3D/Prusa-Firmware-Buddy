@@ -14826,3 +14826,103 @@ msgid ""
 msgstr ""
 "Drukarka zajęta.\n"
 "Spróbuj ponownie."
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Can't cancel this step"
+msgstr "Nie można anulować"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Ending purge..."
+msgstr "Koniec purge..."
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Finishing G-code"
+msgstr "Kończenie G-code"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "To the nozzle"
+msgstr "Do dyszy"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "To the FINDA"
+msgstr "Do FINDY"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "To the drive gear"
+msgstr "Do kół zębatych"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "To the sensor"
+msgstr "Do czujnika"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Back to the FINDA"
+msgstr "Powrót do FINDY"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Back to the pulley"
+msgstr "Powrót do radełka"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Selector to rest"
+msgstr "Selektor parkuje"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Selector back"
+msgstr "Powrót selektora"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Releasing the idler"
+msgstr "Zwalnianie idlera"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Clamping the idler"
+msgstr "Dociskanie idlera"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Filament unloaded?"
+msgstr "Filament wyjęty?"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Clear the sensor"
+msgstr "Opróżnij czujnik"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Unload by hand"
+msgstr "Wyjmij ręcznie"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Push the filament"
+msgstr "Wsuń filament"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Insert the filament"
+msgstr "Włóż filament"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Filament in gear?"
+msgstr "Filament w kołach?"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Color correct?"
+msgstr "Kolor dobry?"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Spool near NFC reader"
+msgstr "Szpula przy czytniku NFC"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Push into the MMU"
+msgstr "Wsuń do MMU"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Loading"
+msgstr "Ładowanie"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Reloading"
+msgstr "Przeładowanie"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Cutting"
+msgstr "Cięcie"

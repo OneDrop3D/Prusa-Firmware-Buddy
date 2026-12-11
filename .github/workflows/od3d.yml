@@ -51,6 +51,7 @@ jobs:
         run: |
           pip install -q polib
           python3 utils/od3d/traductions_od3d.py controle
+          python3 utils/od3d/bandeau_od3d.py verifier  # UI-03 : textes du bandeau qui tiennent en entier, par langue
       - name: Textes OneDrop3D traduits dans toutes les langues
         # Un texte sans traduction s'affiche en anglais dans cette langue : avertissement seulement
         run: |

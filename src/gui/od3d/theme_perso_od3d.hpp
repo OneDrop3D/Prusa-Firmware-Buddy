@@ -127,8 +127,9 @@ Error check_file(const char *path, Header &out);
 bool read_slot(uint8_t slot, Header &out);
 
 /// Vérifie path (un fichier écrit à côté), puis le range à la place du thème de même nom et même catégorie, sinon dans
-/// un emplacement libre (renommage : jamais de thème à moitié écrit). path est effacé dans tous les cas.
-Error install(const char *path, uint8_t *slot = nullptr);
+/// un emplacement libre (renommage : jamais de thème à moitié écrit). path est effacé dans tous les cas. keep : un
+/// emplacement qui ne doit pas changer (UI-28 : le thème en place pendant une impression) ; le remplacer : Error::busy
+Error install(const char *path, uint8_t *slot = nullptr, std::optional<uint8_t> keep = std::nullopt);
 
 /// Retire le thème de l'emplacement slot
 Error remove(uint8_t slot);

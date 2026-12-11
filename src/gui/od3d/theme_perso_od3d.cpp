@@ -594,7 +594,7 @@ uint32_t room() {
     return std::min(left, space > free_margin ? space - free_margin : 0);
 }
 
-Error install(const char *path, uint8_t *slot_out) {
+Error install(const char *path, uint8_t *slot_out, std::optional<uint8_t> keep) {
     const Busy busy;
     Header h;
     Error e = busy.took ? check_file(path, h) : Error::busy;
@@ -602,6 +602,11 @@ Error install(const char *path, uint8_t *slot_out) {
     if (e == Error::ok) {
         // Même nom et même catégorie : il remplace l'ancien (sa place comptée comme libérée) ; sinon un emplacement vide
         slot = find(id_of(h));
+        if (keep && slot == keep) {
+            e = Error::busy; // UI-28 : l'interface lit ce fichier (illustration ouverte) et ne le recharge qu'après l'impression
+        }
+    }
+    if (e == Error::ok) {
         char old_path[96];
         const uint32_t replaced = slot ? (slot_path(*slot, old_path), file_size(old_path)) : 0;
         uint8_t count = 0;

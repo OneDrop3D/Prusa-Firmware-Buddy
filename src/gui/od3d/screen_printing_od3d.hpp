@@ -100,13 +100,14 @@ private:
 
     Header header;
     PrintingModel model;
-    ui::Zone band;
-    ui::Zone cancel;
+    ui::WideZone band; ///< UI-09 : touchés sur 44 px de haut (status_touch)
+    ui::WideZone cancel;
     ui::Zone buttons[5];
     PrintThumb thumb; ///< après le flux : par-dessus le puits
     TabBar tabs;
 
     std::array<char, 48> info {}; ///< le bandeau au repos : étape du PA, message de Prusa, prochain changement, fichier
+    uint8_t info_serial = 0; ///< change avec info (le bandeau le montre par son adresse, UI-03)
     uint32_t spin_ms = 0;
     uint8_t status_serial = 0;
     PrintState state = PrintState::initial;

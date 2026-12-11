@@ -31,7 +31,7 @@ std::optional<float> ValueEditor::exec(const string_view_utf8 &label, float valu
     std::optional<float> chosen;
     {
         ValueEditor editor(label, value, config, apply, unit); // avant que la feuille ne prenne la molette
-        loop_until_closed_or_fsm(); // I-01 : annulé si une machine à états de Prusa passe au-dessus
+        loop_until_closed_or_fsm(); // I-01, UI-05 : annulé si Prusa ouvre un écran ou pose une question ; pas pour une étape
         if (editor.accepted) {
             chosen = editor.value;
         } else if (apply && editor.value != value) {

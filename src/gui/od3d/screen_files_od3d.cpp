@@ -428,23 +428,26 @@ namespace {
 
     /// Rendu au tas quand ni la grille ni son « Avant l'impression » ne sont plus dans la pile des écrans
     void close_caches() {
-        if (Screens::Access()->IsScreenOnStack<ScreenFiles>()) {
-            return;
+        if (!Screens::Access()->IsScreenOnStack<ScreenFiles>()) {
+            release_file_caches();
         }
-        if (thumb_cache) {
-            thumb_cache->~QoiCache();
-            free(thumb_cache);
-            thumb_cache = nullptr;
-        }
-        if (info_cache) {
-            info_cache->~InfoCache();
-            free(info_cache);
-            info_cache = nullptr;
-        }
-        release_folder();
     }
 
 } // namespace
+
+void release_file_caches() {
+    if (thumb_cache) {
+        thumb_cache->~QoiCache();
+        free(thumb_cache);
+        thumb_cache = nullptr;
+    }
+    if (info_cache) {
+        info_cache->~InfoCache();
+        free(info_cache);
+        info_cache = nullptr;
+    }
+    release_folder();
+}
 
 namespace {
 
@@ -1021,6 +1024,10 @@ void ScreenFiles::load(bool reuse) {
     const bool kept = reuse && dir_cache && view == &dir_cache->view && dir_cache->mount != 0 && dir_cache->mount == usb_mount()
         && folder_changes == usb_changes();
     if (!kept) {
+        if (folder_changes && folder_changes != usb_changes()) {
+            // UI-50 : un fichier renvoyé sous le même nom pendant qu'on était ailleurs : ni sa durée ni sa vignette d'avant
+            forget_file_infos();
+        }
         const uint32_t start_ms = ticks_ms(), start_us = ticks_us();
         const perf::Usb usb_before = perf::usb;
         view->ChangeDirectory(dir.data(), FileSort::SortPolicy::BY_CRMOD_DATETIME);

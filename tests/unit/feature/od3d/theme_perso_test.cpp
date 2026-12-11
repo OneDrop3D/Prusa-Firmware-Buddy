@@ -182,6 +182,28 @@ TEST_CASE("od3d theme perso: rangement, remplacement, budget, retrait", "[od3d][
     CHECK(count == 1);
 }
 
+TEST_CASE("od3d theme perso: pendant une impression, le thème en place ne change pas (UI-28)", "[od3d][theme_perso]") {
+    TempDir dir;
+    const auto aube = load_file(examples + "/aube.od3t"), circuit = load_file(examples + "/circuit.od3t");
+    uint8_t slot = 99;
+    save_file(dir.file("in.tmp"), aube);
+    REQUIRE(tp::install(dir.file("in.tmp").c_str(), &slot) == tp::Error::ok);
+    REQUIRE(slot == 0);
+    const uint32_t changes = tp::changes;
+    // Aube est en place (emplacement 0) : la remplacer est refusé, le fichier envoyé effacé, l'ancien gardé
+    save_file(dir.file("in.tmp"), aube);
+    CHECK(tp::install(dir.file("in.tmp").c_str(), &slot, std::optional<uint8_t>(0)) == tp::Error::busy);
+    CHECK_FALSE(std::filesystem::exists(dir.file("in.tmp")));
+    CHECK(tp::changes == changes);
+    tp::Header h;
+    CHECK(tp::read_slot(0, h));
+    // Un autre thème est rangé
+    save_file(dir.file("in.tmp"), circuit);
+    CHECK(tp::install(dir.file("in.tmp").c_str(), &slot, std::optional<uint8_t>(0)) == tp::Error::ok);
+    CHECK(slot == 1);
+    CHECK(tp::changes == changes + 1);
+}
+
 TEST_CASE("od3d theme perso: nombre et budget atteints", "[od3d][theme_perso]") {
     TempDir dir;
     auto aube = load_file(examples + "/aube.od3t");

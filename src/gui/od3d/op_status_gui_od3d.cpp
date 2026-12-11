@@ -43,12 +43,33 @@ namespace {
 
     Tracker tracker;
     RateLimiter<uint32_t> limiter { 50 };
-    bool stop_sent = false; ///< « Stop » de Prusa envoyé par cancel() ou une réponse pendant une étape ou une question
+    CancelPress press; ///< « Stop » de Prusa envoyé par cancel() ou une réponse à une question, appui refusé (UI-01)
     bool stop_on_error = false; ///< « Stop » répondu à une erreur : l'opération s'arrête depuis l'erreur
     std::optional<uint16_t> sounded; ///< dernière phase vue, son bip joué (rien : pas d'opération)
     bool sounding = false; ///< cette phase a sonné : son son s'arrête avec elle
 
     constexpr const char *dot = " \xC2\xB7 ";
+
+    bool waiting_temp(Phase phase) {
+        return phase == Phase::WaitingTemp_stoppable || phase == Phase::WaitingTemp_unstoppable;
+    }
+
+    /// « Stop » de Prusa dans cette phase (une erreur du MMU a ses propres boutons)
+    bool takes_stop(Phase phase) {
+#if HAS_MMU2()
+        if (phase == Phase::MMU_ERRWaitingForUser) {
+            return false;
+        }
+#endif
+        const PhaseResponses &available = ClientResponses::get_available_responses(FSMAndPhase(phase));
+        return std::ranges::find(available, Response::Stop) != available.end();
+    }
+
+    /// Ce que fait « Annuler » dans cette phase, pour cette action (même règle que ScreenLoadUnload pour la nôtre)
+    CancelBy cancel_by_of(Phase phase, Need need, bool can_stop, Action action) {
+        // F43 : pendant la purge, « Stop » ne finit que la purge (INDX : Purging_unstoppable, sans « Stop »)
+        return cancel_by(need, can_stop, phase == Phase::Purging_stoppable, own_cancel_allowed(need, can_stop, lc::instance.available(), action == Action::unload, waiting_temp(phase)));
+    }
 
     /// La demande de nos écrans si elle existe, sinon le mode de Prusa (absent : début d'une commande du MMU, erreur du MMU)
     Action action_of(std::optional<atelier::Request> request, std::optional<LoadUnloadMode> mode, bool printing) {
@@ -141,24 +162,8 @@ bool calls_user(uint16_t phase) {
     }
 }
 
-const char *step_text(uint16_t phase) {
+const char *instruction_text(uint16_t phase) {
     switch (Phase(phase)) {
-    case Phase::initial:
-        return N_("Finishing buffered gcodes");
-    case Phase::ChangingTool:
-        return N_("Changing tool");
-    case Phase::Parking_stoppable:
-    case Phase::Parking_unstoppable:
-        return N_("Parking");
-    case Phase::WaitingTemp_stoppable:
-    case Phase::WaitingTemp_unstoppable:
-        return N_("Waiting for temperature");
-    case Phase::Ramming_stoppable:
-    case Phase::Ramming_unstoppable:
-        return N_("Ramming");
-    case Phase::Unloading_stoppable:
-    case Phase::Unloading_unstoppable:
-        return N_("Unloading");
     case Phase::IsFilamentUnloaded:
         return N_("Was filament unload successful?");
     case Phase::FilamentNotInFS:
@@ -174,25 +179,82 @@ const char *step_text(uint16_t phase) {
     case Phase::AwaitingFilament_stoppable:
     case Phase::AwaitingFilament_unstoppable:
         return N_("Make sure the filament is inserted through the sensor.");
+    case Phase::IsFilamentInGear:
+        return N_("Is filament in extruder gear?");
+    case Phase::IsColor:
+    case Phase::IsColorPurge:
+        return N_("Is color correct?");
+#if HAS_ANFC()
+    case Phase::OPT_UncommitedUsage:
+        return N_("There is filament usage to be written to the OpenPrintTag. Make sure the spool is close to the NFC reader.");
+#endif
+#if HAS_INDX()
+    case Phase::FilamentCalibrationFailed:
+        return N_("Make sure the filament is properly inserted.");
+#endif
+#if HAS_MMU2()
+    case Phase::LoadFilamentIntoMMU:
+        return N_("Press CONTINUE and push filament into MMU.");
+#endif
+    default:
+        return step_text(phase);
+    }
+}
+
+const char *step_text(uint16_t phase) {
+    // UI-03 : des noms courts, pour que « action · étape » tienne sur la ligne du bandeau ; la consigne entière est dans
+    // instruction_text (la feuille de la question)
+    switch (Phase(phase)) {
+    case Phase::initial:
+        return N_("Finishing G-code");
+    case Phase::ChangingTool:
+        return N_("Changing tool");
+    case Phase::Parking_stoppable:
+    case Phase::Parking_unstoppable:
+        return N_("Parking");
+    case Phase::WaitingTemp_stoppable:
+    case Phase::WaitingTemp_unstoppable:
+        return N_("Waiting for temperature");
+    case Phase::Ramming_stoppable:
+    case Phase::Ramming_unstoppable:
+        return N_("Ramming");
+    case Phase::Unloading_stoppable:
+    case Phase::Unloading_unstoppable:
+        return N_("Unloading");
+    case Phase::IsFilamentUnloaded:
+        return N_("Filament unloaded?");
+    case Phase::FilamentNotInFS:
+        return N_("Clear the sensor");
+    case Phase::ManualUnload_continuable:
+    case Phase::ManualUnload_uncontinuable:
+        return N_("Unload by hand");
+    case Phase::UserPush_stoppable:
+    case Phase::UserPush_unstoppable:
+        return N_("Push the filament");
+    case Phase::MakeSureInserted_stoppable:
+    case Phase::MakeSureInserted_unstoppable:
+    case Phase::AwaitingFilament_stoppable:
+    case Phase::AwaitingFilament_unstoppable:
+        return N_("Insert the filament");
     case Phase::Inserting_stoppable:
     case Phase::Inserting_unstoppable:
     case Phase::LoadingToGears_stoppable:
     case Phase::LoadingToGears_unstoppable:
         return N_("Inserting");
     case Phase::IsFilamentInGear:
-        return N_("Is filament in extruder gear?");
+        return N_("Filament in gear?");
     case Phase::Ejecting_stoppable:
     case Phase::Ejecting_unstoppable:
         return N_("Ejecting");
     case Phase::Loading_stoppable:
     case Phase::Loading_unstoppable:
-        return N_("Loading to nozzle");
+        return N_("To the nozzle");
     case Phase::Purging_stoppable:
     case Phase::Purging_unstoppable:
         return N_("Purging");
     case Phase::IsColor:
     case Phase::IsColorPurge:
-        return N_("Is color correct?");
+        return N_("Color correct?");
     case Phase::Unparking:
         return N_("Unparking");
 #if HAS_NOZZLE_CLEANER()
@@ -206,31 +268,31 @@ const char *step_text(uint16_t phase) {
 #endif
 #if HAS_ANFC()
     case Phase::OPT_UncommitedUsage:
-        return N_("There is filament usage to be written to the OpenPrintTag. Make sure the spool is close to the NFC reader.");
+        return N_("Spool near NFC reader");
 #endif
 #if HAS_INDX()
     case Phase::FilamentCalibrationFailed:
-        return N_("Make sure the filament is properly inserted.");
+        return N_("Insert the filament");
 #endif
 #if HAS_MMU2()
     case Phase::LoadFilamentIntoMMU:
-        return N_("Press CONTINUE and push filament into MMU.");
+        return N_("Push into the MMU");
     case Phase::MMU_EngagingIdler:
     case Phase::MMU_ERREngagingIdler:
-        return N_("Engaging idler");
+        return N_("Clamping the idler");
     case Phase::MMU_DisengagingIdler:
     case Phase::MMU_ERRDisengagingIdler:
-        return N_("Disengaging idler");
+        return N_("Releasing the idler");
     case Phase::MMU_UnloadingToFinda:
-        return N_("Unloading to FINDA");
+        return N_("Back to the FINDA");
     case Phase::MMU_UnloadingToPulley:
-        return N_("Unloading to pulley");
+        return N_("Back to the pulley");
     case Phase::MMU_FeedingToFinda:
-        return N_("Feeding to FINDA");
+        return N_("To the FINDA");
     case Phase::MMU_FeedingToBondtech:
-        return N_("Feeding to drive gear");
+        return N_("To the drive gear");
     case Phase::MMU_FeedingToNozzle:
-        return N_("Feeding to nozzle");
+        return N_("To the nozzle");
     case Phase::MMU_AvoidingGrind:
         return N_("Avoiding grind");
     case Phase::MMU_FinishingMoves:
@@ -254,9 +316,9 @@ const char *step_text(uint16_t phase) {
     case Phase::MMU_PerformingCut:
         return N_("Performing cut");
     case Phase::MMU_ReturningSelector:
-        return N_("Returning selector");
+        return N_("Selector back");
     case Phase::MMU_ParkingSelector:
-        return N_("Parking selector");
+        return N_("Selector to rest");
     case Phase::MMU_EjectingFilament:
         return N_("Ejecting filament");
     case Phase::MMU_RetractingFromFinda:
@@ -266,7 +328,7 @@ const char *step_text(uint16_t phase) {
     case Phase::MMU_MovingSelector:
         return N_("Moving selector");
     case Phase::MMU_FeedingToFSensor:
-        return N_("Feeding to fsensor");
+        return N_("To the sensor");
     case Phase::MMU_HWTestBegin:
         return N_("HW test begin");
     case Phase::MMU_HWTestIdler:
@@ -299,7 +361,7 @@ void action_text(std::span<char> out, Action action, uint8_t slot) {
         break;
     case Action::load:
         with_slot = N_("Loading %d");
-        alone = N_("Loading filament");
+        alone = N_("Loading");
         break;
     case Action::unload:
         with_slot = N_("Unloading %d");
@@ -315,7 +377,7 @@ void action_text(std::span<char> out, Action action, uint8_t slot) {
         alone = N_("Testing filament");
         break;
     case Action::reload:
-        alone = N_("Reloading filament");
+        alone = N_("Reloading");
         break;
     case Action::preload:
         with_slot = N_("Preloading %d");
@@ -330,7 +392,7 @@ void action_text(std::span<char> out, Action action, uint8_t slot) {
         break;
     case Action::cut:
         with_slot = N_("Cutting %d");
-        alone = N_("Cutting filament");
+        alone = N_("Cutting");
         break;
     case Action::tool_change:
         alone = N_("Changing tool"); // shortcut: l'outil visé n'est pas publié par Prusa, sans numéro tant qu'il ne l'est pas
@@ -344,7 +406,8 @@ void action_text(std::span<char> out, Action action, uint8_t slot) {
     }
 }
 
-void text(std::span<char> out) {
+const char *text() {
+    static std::array<char, 128> out; // un seul bandeau à la fois ; ui::Status le montre par son adresse
     out[0] = '\0';
     const Sample &s = tracker.now();
     const Failure &f = tracker.failure();
@@ -352,11 +415,13 @@ void text(std::span<char> out) {
     std::array<char, 32> action;
     uint16_t step = 0;
     if (s.active && s.need != Need::fix) {
-        if (s.cancelling) {
-            sb.append_string_view(_("Cancelling..."));
-        } else {
-            action_text(action, s.action, s.slot);
-            sb.append_string(action.data());
+        // L'action toujours, puis l'étape, ou ce que devient l'appui sur « Annuler » (UI-01)
+        action_text(action, s.action, s.slot);
+        sb.append_string(action.data());
+        if (s.cancelling || s.refused || s.ending_purge) {
+            sb.append_string(dot);
+            sb.append_string_view(_(s.cancelling ? N_("Cancelling...") : s.refused ? N_("Can't cancel this step") : N_("Ending purge...")));
+            return out.data();
         }
         step = s.phase;
     } else if (f.shown()) {
@@ -366,12 +431,13 @@ void text(std::span<char> out) {
         sb.append_string_view(_("%s failed").formatted(params, action.data()));
         step = f.step;
     } else {
-        return;
+        return out.data();
     }
     if (const char *t = step_text(step)) {
         sb.append_string(dot);
         sb.append_string_view(_(t));
     }
+    return out.data();
 }
 
 void gui_step() {
@@ -385,7 +451,8 @@ void gui_step() {
     const auto state = marlin_vars().peek_fsm_states([](const fsm::States &s) { return s[ClientFSM::Load_unload]; });
     Sample s;
     if (!state) {
-        stop_sent = stop_on_error = false;
+        stop_on_error = false;
+        press.step(false, 0, now_ms);
         tracker.feed(s, now_ms);
         sounded.reset();
         if (std::exchange(sounding, false)) {
@@ -398,9 +465,11 @@ void gui_step() {
     s.active = true;
     s.phase = std::to_underlying(phase);
     s.need = need_of(phase);
-    const PhaseResponses &available = ClientResponses::get_available_responses(FSMAndPhase(phase));
-    s.can_stop = std::ranges::find(available, Response::Stop) != available.end();
-    s.cancelling = lc::instance.cancelling() || stop_sent;
+    s.can_stop = takes_stop(phase);
+    const bool lost = press.step(true, s.phase, now_ms);
+    s.cancelling = lc::instance.cancelling() || press.cancelling();
+    s.refused = press.refused();
+    s.ending_purge = press.ending_purge();
     s.stopped = stop_on_error;
 
     std::optional<LoadUnloadMode> mode;
@@ -409,7 +478,6 @@ void gui_step() {
     case Phase::MMU_ERRWaitingForUser:
         // Un pointeur vers l'erreur, pas FSMLoadUnloadData (comme island::take) ; ses boutons ne sont pas ceux de la phase
         s.error = std::to_underlying(fsm::deserialize_data<const MMU2::MMUErrDesc *>(state->GetData())->err_code);
-        s.can_stop = false;
         break;
     case Phase::MMUDummyStartNoAttention:
         break; // données vides (mode lu : Change) : le MMU publie son mode à son premier état
@@ -436,6 +504,9 @@ void gui_step() {
     s.action = action_of(request, mode, marlin_client::is_printing());
     s.slot = request ? request->slot : no_slot;
     tracker.feed(s, now_ms);
+    if (lost) {
+        tracker.cancel_lost(); // l'opération continue : un échec ensuite reste affiché
+    }
 
     // Le son de la phase précédente s'arrête ; celle où Prusa attend l'utilisateur sonne (comme ScreenFilamentChange)
     if (sounded != s.phase) {
@@ -465,22 +536,41 @@ void dismiss_failure() {
 
 bool can_cancel() {
     const Sample &s = tracker.now();
-    // Une étape : « Stop » de Prusa, sinon notre « Annuler » là où il vaut (même règle que ScreenLoadUnload)
-    return s.active && !s.cancelling && s.need == Need::none
-        && (s.can_stop || own_cancel_allowed(s.need, s.can_stop, lc::instance.available(), s.action == Action::unload, Phase(s.phase) == Phase::WaitingTemp_stoppable || Phase(s.phase) == Phase::WaitingTemp_unstoppable));
+    // Une étape : « Stop » de Prusa, sinon notre « Annuler » là où il vaut ; pas pendant « Annulation... » ni « Impossible »
+    return s.active && !s.cancelling && !s.refused && !s.ending_purge && cancel_by_of(Phase(s.phase), s.need, s.can_stop, s.action) != CancelBy::none;
+}
+
+bool cancel_is_purge() {
+    const Sample &s = tracker.now();
+    return s.active && cancel_by_of(Phase(s.phase), s.need, s.can_stop, s.action) == CancelBy::purge;
 }
 
 void cancel() {
-    if (!can_cancel()) {
-        return;
-    }
     const Sample &s = tracker.now();
-    if (s.can_stop) {
-        marlin_client::FSM_response(FSMAndPhase(Phase(s.phase)), Response::Stop);
-        stop_sent = true;
-    } else {
-        lc::instance.request();
+    if (!s.active || s.cancelling) {
+        return; // fini, ou déjà en cours d'annulation (le bouton n'est plus là)
     }
+    // UI-01 : la phase de l'instant, pas celle du bandeau (Marlin ignore un « Stop » pour une autre phase que la sienne)
+    const auto state = marlin_vars().peek_fsm_states([](const fsm::States &st) { return st[ClientFSM::Load_unload]; });
+    if (!state) {
+        return; // finie entre-temps
+    }
+    const Phase phase = GetEnumFromPhaseIndex<Phase>(state->GetPhase());
+    const bool can_stop = takes_stop(phase);
+    const uint32_t now_ms = ticks_ms();
+    switch (press.press(cancel_by_of(phase, need_of(phase), can_stop, s.action), std::to_underlying(phase), now_ms)) {
+    case CancelPress::Send::stop:
+        marlin_client::FSM_response(FSMAndPhase(phase), Response::Stop);
+        break;
+    case CancelPress::Send::own:
+        if (!lc::instance.request()) {
+            press.refuse(now_ms);
+        }
+        break;
+    case CancelPress::Send::nothing:
+        break; // « Impossible d'annuler » au prochain passage
+    }
+    limiter.reset(); // le bandeau le dit au prochain tour, sans attendre 50 ms
 }
 
 void respond(Response response) {
@@ -490,7 +580,11 @@ void respond(Response response) {
     }
     if (response == Response::Stop) {
         // Depuis une erreur, l'arrêt laisse l'échec affiché ; ailleurs c'est une annulation (pas un échec)
-        (s.need == Need::fix ? stop_on_error : stop_sent) = true;
+        if (s.need == Need::fix) {
+            stop_on_error = true;
+        } else {
+            press.sent(s.phase);
+        }
     }
     marlin_client::FSM_response(FSMAndPhase(Phase(s.phase)), response);
 }

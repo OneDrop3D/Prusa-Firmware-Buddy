@@ -9,6 +9,7 @@
 
 #include <feature/od3d/store_od3d.hpp>
 #include <gui/od3d/theme_perso_od3d.hpp>
+#include "marlin_client.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -58,6 +59,16 @@ namespace {
         default:
             return Status::UnprocessableEntity; // le fichier lui-même est refusé
         }
+    }
+
+    /// UI-28 : pendant une impression, l'interface ne reconstruit pas l'écran ouvert et ne recharge pas le thème en place :
+    /// son fichier ne doit pas changer sous elle (il est rangé ou retiré après) ; les autres thèmes sont rangés
+    std::optional<uint8_t> kept_slot() {
+        const uint8_t v = od3d_store().od3d_theme.get();
+        if (!marlin_client::is_printing() || v < tp::stored_base || v >= tp::stored_base + tp::slots) {
+            return std::nullopt;
+        }
+        return uint8_t(v - tp::stored_base);
     }
 
     StatusPage refuse(tp::Error e, bool json) {
@@ -142,7 +153,10 @@ namespace {
         if (!slot) {
             return refuse(tp::Error::not_found, parser.accepts_json);
         }
-        // Le thème en place aussi : l'interface repasse en Classique (follow_theme_changes)
+        // Le thème en place aussi : l'interface repasse en Classique (follow_theme_changes) ; pas pendant une impression
+        if (slot == kept_slot()) {
+            return refuse(tp::Error::busy, parser.accepts_json);
+        }
         if (const tp::Error e = tp::remove(*slot); e != tp::Error::ok) {
             return refuse(e, parser.accepts_json);
         }
@@ -239,7 +253,7 @@ void ThemeUpload::step(std::string_view input, bool terminated_by_client, uint8_
     char path[96];
     tmp_path(path);
     uint8_t slot = 0;
-    const tp::Error e = closed ? tp::install(path, &slot) : (::unlink(path), tp::Error::write);
+    const tp::Error e = closed ? tp::install(path, &slot, kept_slot()) : (::unlink(path), tp::Error::write);
     uploading = false;
     if (e != tp::Error::ok) {
         out = handler::Step { n, 0, refuse(e, json) };

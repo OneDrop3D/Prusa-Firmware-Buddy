@@ -132,16 +132,19 @@ void status_now(ui::Status &out) {
     out.kind = Kind::none;
     out.percent = -1;
     out.can_cancel = false;
+    out.purge = false;
     if (s.active) {
         out.kind = s.need == Need::fix ? Kind::failed : asks(s.phase) ? Kind::ask : Kind::busy;
         if (out.kind == Kind::busy) {
             out.percent = s.progress ? int8_t(std::min<uint8_t>(s.progress, 100)) : -1; // 0 : l'anneau tourne
             out.can_cancel = op_status::can_cancel();
+            out.purge = out.can_cancel && op_status::cancel_is_purge();
         }
     } else if (op_status::failure().shown()) {
         out.kind = Kind::failed;
     }
-    op_status::text(out.text);
+    out.text = op_status::text();
+    out.serial = op_status::serial();
 }
 
 void status_touched() {
@@ -164,7 +167,7 @@ QuestionSheet::QuestionSheet(uint16_t phase)
     , zones { { this, status_sheet_button(0, 1), 0 }, { this, status_sheet_button(1, 2), 1 }, { this, status_sheet_button(2, 3), 2 } } {
     const op_status::Sample &s = op_status::now();
     op_status::action_text(model.title, s.action, s.slot);
-    if (const char *t = op_status::step_text(phase)) {
+    if (const char *t = op_status::instruction_text(phase)) {
         _(t).copyToRAM(model.text);
     }
     // Les réponses de la phase, dans l'ordre de Prusa ; « Stop » s'appelle « Annuler » (comme l'ancienne fenêtre)

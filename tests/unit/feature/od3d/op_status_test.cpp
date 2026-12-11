@@ -266,3 +266,115 @@ TEST_CASE("op_status : « Stop » répondu à l'erreur, puis Prusa range : éche
     CHECK(t.failure().slot == 2);
     CHECK(t.failure().step == feeding);
 }
+
+// ---- « Annuler » du bandeau (UI-01, audit du 11/12) ----
+
+TEST_CASE("op_status : ce que fait « Annuler » selon la phase", "[od3d][op_status][cancel]") {
+    // need, « Stop » de Prusa dans la phase, purge, notre annulation permise
+    CHECK(cancel_by(Need::none, true, false, false) == CancelBy::stop); // Parking, WaitingTemp, Ramming, Unloading, Inserting, Loading, Ejecting (_stoppable)
+    CHECK(cancel_by(Need::none, true, false, true) == CancelBy::stop); // le « Stop » de Prusa passe avant le nôtre
+    CHECK(cancel_by(Need::none, true, true, false) == CancelBy::purge); // Purging_stoppable : « Arrêter », la purge seule (UI-02)
+    CHECK(cancel_by(Need::none, false, false, true) == CancelBy::own); // étapes du MMU d'un chargement de l'atelier, chauffe d'un déchargement
+    CHECK(cancel_by(Need::none, false, true, false) == CancelBy::none); // Purging_unstoppable (INDX)
+    CHECK(cancel_by(Need::none, false, false, false) == CancelBy::none); // _unstoppable, Unparking, changement d'outil pendant l'impression
+    CHECK(cancel_by(Need::answer, true, false, false) == CancelBy::none); // UserPush_stoppable, MakeSureInserted_stoppable : la feuille
+    CHECK(cancel_by(Need::answer, false, false, true) == CancelBy::none); // IsColor, IsFilamentUnloaded…
+    CHECK(cancel_by(Need::fix, false, false, true) == CancelBy::none); // erreur du MMU : l'écran d'erreur
+}
+
+TEST_CASE("op_status : « Stop » tenu par Marlin : « Annulation... » jusqu'à la fin", "[od3d][op_status][cancel]") {
+    CancelPress p;
+    REQUIRE(p.press(CancelBy::stop, loading, 0) == CancelPress::Send::stop);
+    CHECK(p.cancelling());
+    CHECK_FALSE(p.step(true, loading, 50)); // Marlin ne l'a pas encore lu
+    CHECK(p.cancelling());
+    SECTION("l'opération finit dans sa phase") {
+        CHECK_FALSE(p.step(true, loading, 500));
+        CHECK(p.cancelling());
+    }
+    SECTION("elle range puis finit (Unparking) en moins de 2 s") {
+        CHECK_FALSE(p.step(true, heating, 600));
+        CHECK_FALSE(p.step(true, heating, 600 + CancelPress::lost_ms - 1));
+        CHECK(p.cancelling());
+    }
+    CHECK_FALSE(p.step(false, 0, 5000)); // finie : tout s'oublie
+    CHECK_FALSE(p.cancelling());
+    CHECK_FALSE(p.refused());
+}
+
+TEST_CASE("op_status : « Stop » perdu (la phase a changé avant que Marlin le lise)", "[od3d][op_status][cancel]") {
+    CancelPress p;
+    REQUIRE(p.press(CancelBy::stop, heating, 1000) == CancelPress::Send::stop);
+    CHECK_FALSE(p.step(true, loading, 1050)); // l'étape suivante : peut-être le rangement d'un « Stop » tenu
+    CHECK(p.cancelling());
+    CHECK_FALSE(p.step(true, feeding, 1050 + CancelPress::lost_ms - 1));
+    CHECK(p.step(true, feeding, 1050 + CancelPress::lost_ms)); // l'opération continue : perdu, dit une fois
+    CHECK_FALSE(p.cancelling()); // « Annulation... » ne reste pas écrit ; le bouton revient si la phase s'annule
+    CHECK_FALSE(p.step(true, feeding, 9000));
+
+    // Le Tracker : l'opération ne compte plus comme annulée, son échec reste
+    Tracker t;
+    Sample c = step(Action::load, heating, 2);
+    c.cancelling = true;
+    t.feed(c, 1000);
+    t.feed(step(Action::load, feeding, 2), 3100);
+    t.cancel_lost();
+    t.feed(mmu_err(4101), 3200);
+    t.feed(ended, 3300); // fini sur l'erreur, sans « Stop » répondu
+    CHECK(t.failure().shown());
+}
+
+TEST_CASE("op_status : un appui qui ne peut rien annuler le dit, 3 s", "[od3d][op_status][cancel]") {
+    CancelPress p;
+    CHECK(p.press(CancelBy::none, loading, 100) == CancelPress::Send::nothing); // la phase a changé sous le doigt
+    CHECK(p.refused());
+    CHECK_FALSE(p.cancelling());
+    p.step(true, loading, 100 + CancelPress::note_ms - 1);
+    CHECK(p.refused());
+    p.step(true, loading, 100 + CancelPress::note_ms);
+    CHECK_FALSE(p.refused());
+
+    SECTION("notre annulation : envoyée ; refusée si la tâche Marlin n'a plus rien à annuler") {
+        CHECK(p.press(CancelBy::own, feeding, 5000) == CancelPress::Send::own);
+        CHECK_FALSE(p.cancelling()); // c'est load_cancel qui dit « Annulation... »
+        p.refuse(5000);
+        CHECK(p.refused());
+    }
+    SECTION("fin de l'opération : la note part avec elle") {
+        p.press(CancelBy::none, loading, 6000);
+        p.step(false, 0, 6100);
+        CHECK_FALSE(p.refused());
+    }
+}
+
+TEST_CASE("op_status : « Stop » d'une question, même suivi", "[od3d][op_status][cancel]") {
+    CancelPress p;
+    p.sent(loading); // « Annuler » de la feuille de « Poussez le filament »
+    CHECK(p.cancelling());
+    CHECK_FALSE(p.step(true, loading, 0));
+    CHECK(p.cancelling());
+}
+
+TEST_CASE("op_status : « Arrêter » pendant la purge n'est pas une annulation (UI-02)", "[od3d][op_status][cancel]") {
+    constexpr uint16_t purging = 33, is_color = 35;
+    CancelPress p;
+    REQUIRE(p.press(CancelBy::purge, purging, 0) == CancelPress::Send::stop); // la même réponse que « Arrêter la purge »
+    CHECK(p.ending_purge());
+    CHECK_FALSE(p.cancelling()); // jamais « Annulation... » : le filament reste chargé
+    CHECK_FALSE(p.step(true, purging, 50));
+    CHECK(p.ending_purge());
+    CHECK_FALSE(p.step(true, is_color, 300)); // la purge est finie : la question de la couleur
+    CHECK_FALSE(p.ending_purge());
+    CHECK_FALSE(p.cancelling());
+    CHECK_FALSE(p.step(true, is_color, 5000)); // jamais déclaré perdu
+
+    // Le Tracker : la fin de la purge ne compte pas comme une annulation (l'échec d'avant s'efface à la réussite)
+    Tracker t;
+    failed_load(t, 0);
+    Sample e = step(Action::load, purging, 2);
+    e.ending_purge = true;
+    t.feed(e, 1000);
+    t.feed(step(Action::load, is_color, 2), 1100);
+    t.feed(ended, 1200);
+    CHECK_FALSE(t.failure().shown());
+}

@@ -48,6 +48,7 @@
 #include <ili9488.hpp>
 #include <img_resources.hpp>
 #include <common/marlin_vars.hpp>
+#include <marlin_client.hpp>
 #include <netdev.h>
 #include <option/has_chamber_api.h>
 #include <option/has_esp.h>
@@ -554,8 +555,10 @@ void Screen::InitState(screen_init_variant var) {
 void Screen::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     // Construit sous un autre thème (choisi ailleurs, ou cet écran laissé sous un dialogue) : reconstruit à sa place,
     // ses fenêtres ont gardé les couleurs de leur construction
-    if (event == GUI_event_t::LOOP && !HasDialog()) {
-        follow_theme_changes(); // un thème personnel rangé ou retiré par le réseau
+    if (event == GUI_event_t::LOOP && !HasDialog() && !marlin_client::is_printing()) {
+        // Un thème personnel rangé ou retiré par le réseau. UI-28 : pas pendant une impression (reconstruire l'écran ouvert
+        // y lance ses destructeurs, au milieu d'un geste) : rangé, il est suivi à la fin de l'impression
+        follow_theme_changes();
     }
     if (event == GUI_event_t::LOOP && theme_generation != theme::generation && !HasDialog()) {
         theme_generation = theme::generation;
@@ -815,19 +818,34 @@ void show_notice(const string_view_utf8 &text) {
 }
 
 namespace {
+    /// La machine à états de Prusa du dessus. UI-05 : Load_unload compte pour ce qu'elle couvre (l'impression, ou rien) :
+    /// une étape du filament n'ouvre plus rien (bandeau d'état), seules ses questions et ses erreurs ouvrent une feuille
     std::optional<ClientFSM> fsm_top_type() {
         return marlin_vars().peek_fsm_states([](const auto &states) -> std::optional<ClientFSM> {
             const auto top = states.get_top();
+            if (top && top->fsm_type == ClientFSM::Load_unload) {
+                return states.is_active(ClientFSM::Printing) ? std::optional(ClientFSM::Printing) : std::nullopt;
+            }
             return top ? std::optional(top->fsm_type) : std::nullopt;
         });
+    }
+
+    /// Prusa attend l'utilisateur (question, consigne, erreur) : sa feuille ou son écran doit pouvoir s'ouvrir
+    std::optional<uint16_t> waiting_phase() {
+        const op_status::Sample &s = op_status::now();
+        return s.active && (s.need != op_status::Need::none || op_status::calls_user(s.phase)) ? std::optional(s.phase) : std::nullopt;
     }
 } // namespace
 
 void loop_until_closed_or_fsm() {
     const auto opened_over = fsm_top_type();
-    Screens::Access()->gui_loop_until_dialog_closed([opened_over] {
-        if (fsm_top_type() != opened_over) {
-            Screens::Access()->close_dialog(); // DialogHandler::Loop ouvre l'écran de Prusa au tour suivant
+    const auto waiting_at_open = waiting_phase(); // une question refermée avant d'ouvrir la feuille ne la ferme pas
+    Screens::Access()->gui_loop_until_dialog_closed([opened_over, waiting_at_open] {
+        // UI-05 : fermée par une autre machine à états, ou par une question ou une erreur de Prusa qui arrive (sous une
+        // feuille, DialogHandler ne tourne pas) ; plus par un changement d'outil, qui fermait l'éditeur de valeur
+        const auto waiting = waiting_phase();
+        if (fsm_top_type() != opened_over || (waiting && waiting != waiting_at_open)) {
+            Screens::Access()->close_dialog(); // DialogHandler::Loop ouvre l'écran de Prusa ou la feuille au tour suivant
         }
     });
 }
@@ -969,7 +987,13 @@ uint64_t Header::View::key() const {
     k.mix(&ch.island, sizeof(ch.island));
     k.mix(ch.island_text.data(), ch.island_text.size());
     k.mix(&ch.spin, sizeof(ch.spin));
-    k.mix(&ch.status, sizeof(ch.status));
+    const ui::Status &st = ch.status; // champ par champ (pas les octets de bourrage), le texte lui-même (UI-03)
+    k.mix(&st.kind, sizeof(st.kind));
+    k.mix(&st.percent, sizeof(st.percent));
+    k.mix(&st.can_cancel, sizeof(st.can_cancel));
+    k.mix(&st.purge, sizeof(st.purge));
+    k.mix(&st.spin, sizeof(st.spin));
+    k.mix(st.text, strlen(st.text));
     k.mix(ch.notice.data(), ch.notice.size());
     k.mix(&ch.focus, sizeof(ch.focus));
     return k.h | 1; // jamais 0 (inconnu)
@@ -1019,7 +1043,14 @@ void Header::Target::move(Rect16 body) {
 }
 
 Rect16 Header::Target::get_rect_for_touch() const {
-    return tag == ui::tag_back ? style::back_touch : GetRect();
+    if (tag == ui::tag_back) {
+        return style::back_touch;
+    }
+    // UI-09 : le corps fait h_chrome (26 px, 4 mm) ; le doigt prend toute la hauteur de l'en-tête au-dessus de son trait
+    // (40 px, h_button ; 31 en compact). Les cibles voisines ne se recouvrent pas en x ; le bandeau et son « Annuler » ne
+    // sont jamais actifs ensemble
+    const Rect16 r = GetRect();
+    return Rect16::fromLTRB(r.Left(), 0, r.Left() + r.Width(), owner.parts().line.Top());
 }
 
 void Header::Target::windowEvent(window_t *sender, GUI_event_t event, void *param) {
@@ -1201,7 +1232,7 @@ void Header::place_targets() {
         first.move(p.status);
         first.enable(!inert && (chrome.status.kind == K::ask || (chrome.status.kind == K::failed && !op_status::now().active)));
         second.tag = ui::tag_cancel;
-        second.move(ui::status_cancel(p.status));
+        second.move(ui::status_cancel(p.status, chrome.status.purge));
         second.enable(!inert && chrome.status.kind == K::busy && chrome.status.can_cancel);
     } else {
         first.tag = ui::tag_island;

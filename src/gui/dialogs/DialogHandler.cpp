@@ -262,20 +262,7 @@ struct FSMPrintDef {
     }
 
     static void close() {
-#if HAS_OD3D_UI()
-        if constexpr (fsm == ClientFSM::Printing) {
-            // OneDrop3D : seulement recouverte par une autre machine (changement d'outil du MMU, alerte...) : Prusa
-            // fermait tous les écrans à chaque fois, l'utilisateur perdait sa place pendant toute l'impression
-            if (marlin_vars().peek_fsm_states([](const auto &states) { return states.is_active(ClientFSM::Printing); })) {
-                return;
-            }
-            shown = false;
-            // Écran Impression déjà quitté (fin laissée par un onglet, voir update_screen) : on reste où on est
-            if (!Screens::Access()->IsScreenOnStack<od3d::ScreenPrinting>()) {
-                return;
-            }
-        }
-#endif
+#include "DialogHandler_print_close_od3d.inc" // OneDrop3D : l'impression recouverte par une autre machine garde son écran
         Screens::Access()->CloseAll();
     }
 

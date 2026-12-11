@@ -1062,7 +1062,9 @@ void step() {
         // STY-03 : mode stylo, porte fermée pendant un mouvement (ou pendant le tracé, entre deux lignes) : arrêt net. Le
         // planificateur est vidé tout de suite (une pause finirait les 32 segments en file, 160 mm), la position est
         // perdue : le travail s'arrête, X/Y sans origine, donc ni nouvelle origine ni parcage (park_head)
-        const bool bouge = planner.busy() || (st_trace && !en_code_m);
+        // STY-09 : pendant l'origine et la mesure du plateau (E4) aussi, même entre deux mouvements : l'origine Y se
+        // prendrait sur la porte, des points seraient palpés ailleurs qu'à leur place
+        const bool bouge = planner.busy() || (st_trace && !en_code_m) || st_etape == Etape::mesure;
         if (actif && marlin_server::is_printing() && !marlin_server::aborting_or_aborted() && (bouge || arret_porte)) {
             if (!arret_porte) {
                 SERIAL_ECHOLNPGM("pen mode: door closed while moving, stop");

@@ -213,8 +213,8 @@ interrompt le calage automatique à tout moment. Une pointe feutre peut marquer 
 **La porte.** Porte-stylo monté, la tête tout à l'avant tape la porte fermée de 5 à 10 cm (mesure de l'utilisateur du
 11/12, T120). L'origine Y de la CORE One se fait à l'avant : porte fermée, elle serait fausse. D'où :
 - en mode stylo, la porte reste **ouverte** : étape « Ouvrez la porte » avant la première origine (capteur absent :
-  l'utilisateur confirme « Elle est ouverte ») ; porte fermée pendant un mouvement ou pendant le
-  tracé (STY-03) : **arrêt net** (`planner.quick_stop()`, puis l'arrêt de l'impression de Prusa) : les segments en file
+  l'utilisateur confirme « Elle est ouverte ») ; porte fermée pendant un mouvement, pendant le
+  tracé (STY-03) ou pendant l'origine et la mesure du plateau (STY-09) : **arrêt net** (`planner.quick_stop()`, puis l'arrêt de l'impression de Prusa) : les segments en file
   ne s'exécutent pas, la position est perdue (X/Y sans origine), donc ni nouvelle origine ni parcage ; seule la levée du
   plateau de l'arrêt de Prusa a lieu (la pointe s'écarte de la feuille) ; puis « Porte fermée : tracé arrêté. Retirez
   le stylo. ». Porte fermée pendant une attente (un bouton du guide) : nos trajets attendent (« Rouvrez la porte ») ;

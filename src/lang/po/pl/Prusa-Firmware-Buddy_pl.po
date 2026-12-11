@@ -14929,3 +14929,11 @@ msgid ""
 msgstr ""
 "Wykryto uderzenie: rysowanie zatrzymane.\n"
 "Wyjmij pisak."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pen holder mounted: printing refused.\n"
+"Remove it, then start again."
+msgstr ""
+"Uchwyt pisaka zamontowany: druk odrzucony.\n"
+"Zdejmij go i zacznij od nowa."

@@ -224,9 +224,11 @@ interrompt le calage automatique à tout moment. Une pointe feutre peut marquer 
   le stylo. ». Porte fermée pendant une attente (un bouton du guide) : nos trajets attendent (« Rouvrez la porte ») ;
   en pause, la reprise est refusée tant qu'elle est fermée ;
 - réglage mémorisé « Porte-stylo monté » (`OD3D Porte Stylo`), mis à Oui au premier travail au stylo, demandé à la fin
-  (« Le porte-stylo reste-t-il monté ? »). À Oui et porte fermée : toute origine et tout départ d'impression sont
-  refusés (« Porte-stylo monté : ouvrez la porte, ou retirez-le. », avec « Je l'ai retiré » qui le remet à Non), une
-  impression en cours se met en pause, et la butée logicielle avant est relevée à 100 mm de l'avant de la course
+  (« Le porte-stylo reste-t-il monté ? »). À Oui, toute impression normale est refusée dès son départ, porte ouverte
+  ou non (STY-10 : « Porte-stylo monté : impression refusée. Retirez-le, puis relancez. », avec « Je l'ai retiré »
+  qui le remet à Non) ; stylo monté, elle est refusée aussi avant toute chauffe (STY-13, puis E12). À Oui et porte
+  fermée : toute origine est refusée (« Porte-stylo monté : ouvrez la porte, ou retirez-le. »), une impression en
+  cours (d'avant le réglage) se met en pause, et la butée logicielle avant est relevée à 100 mm de l'avant de la course
   (`zone_avant_porte`) pour tout mouvement d'axes connus, parcages de Prusa compris ;
 - l'arrêt d'urgence de porte de Prusa, s'il est activé, bloquerait tout mouvement porte ouverte : le fichier stylo est
   alors refusé (« Arrêt d'urgence de porte actif… »).

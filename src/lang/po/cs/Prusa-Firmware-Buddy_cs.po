@@ -14813,3 +14813,11 @@ msgid ""
 msgstr ""
 "Zjištěn náraz: kreslení zastaveno.\n"
 "Vyjměte pero."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pen holder mounted: printing refused.\n"
+"Remove it, then start again."
+msgstr ""
+"Držák pera nasazen: tisk odmítnut.\n"
+"Sundejte ho a spusťte znovu."

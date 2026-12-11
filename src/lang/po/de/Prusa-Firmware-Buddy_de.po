@@ -15154,3 +15154,11 @@ msgid ""
 msgstr ""
 "Kollision erkannt: Zeichnen gestoppt.\n"
 "Stift entnehmen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pen holder mounted: printing refused.\n"
+"Remove it, then start again."
+msgstr ""
+"Stifthalter montiert: Druck abgelehnt.\n"
+"Abnehmen, dann neu starten."

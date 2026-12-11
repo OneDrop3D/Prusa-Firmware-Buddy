@@ -65,6 +65,7 @@ enum class Etape : uint8_t {
     meme_base, ///< dessins enchaînés : même base (ni origine ni mesure du plateau), ou base déplacée
     arret_porte, ///< STY-03 : porte fermée pendant un mouvement, tracé arrêté net ; retirer le stylo
     arret_choc, ///< STY-06 : choc détecté par Prusa en mode stylo, tracé arrêté ; retirer le stylo
+    refus_impression, ///< STY-10 : impression normale refusée, porte-stylo monté ; « Je l'ai retiré »
 };
 
 /// Calage du dépassement (réglage od3d_stylo_calage) : par le capteur de force (défaut, §4 du plan du 11/12), à la

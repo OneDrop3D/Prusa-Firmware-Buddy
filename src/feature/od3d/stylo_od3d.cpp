@@ -54,6 +54,7 @@ namespace {
     std::atomic<bool> refus_porte = false; ///< origine ou impression refusée porte fermée : le dire (hors impression)
     std::atomic<bool> arret_porte = false; ///< STY-03 : tracé arrêté net, porte fermée ; le dire (hors impression)
     std::atomic<bool> arret_choc = false; ///< STY-06 : tracé arrêté par un choc ; le dire (hors impression)
+    std::atomic<bool> refus_impression = false; ///< STY-10 : impression normale refusée, porte-stylo monté ; le dire
 
     // ---- Séance (fil de Marlin) ----
 
@@ -1074,9 +1075,6 @@ void step() {
             arret_porte = true;
             planner.quick_stop();
             marlin_server::print_abort(); // sans effet pendant une pause en cours : refait à chaque tour, jusqu'à « En pause »
-        } else if (controle_depart && !fichier_stylo && marlin_server::is_printing()) {
-            refus_porte = true;
-            marlin_server::print_abort();
         } else if (!en_code_m && marlin_server::is_printing() && !marlin_server::aborting_or_aborted()) {
             if (marlin_vars().print_state.get() == marlin_server::State::Printing) {
                 marlin_server::print_pause();
@@ -1095,6 +1093,12 @@ void step() {
     if (!fermee && !en_code_m && st_etape == Etape::porte_fermee) {
         st_etape = Etape::aucune;
     }
+    // STY-10, STY-13 : une impression normale ne part pas, porte-stylo ou stylo monté, porte ouverte ou non (le G-code de
+    // départ chauffe la buse avant son origine) ; arrêtée au premier tour, l'écran dit pourquoi
+    if (controle_depart && !fichier_stylo && marlin_server::is_printing() && !marlin_server::aborting_or_aborted() && (porte_stylo_ || monte_)) {
+        refus_impression = porte_stylo_ && !monte_; // stylo monté : E12, qui suit seul
+        marlin_server::print_abort();
+    }
     if (marlin_server::is_printing()) {
         controle_depart = false;
     }
@@ -1106,6 +1110,7 @@ void step() {
     const Etape voulue = arret_porte ? Etape::arret_porte
         : arret_choc                 ? Etape::arret_choc
         : monte_                     ? Etape::monte
+        : refus_impression           ? Etape::refus_impression
         : refus_porte                ? Etape::porte_stylo
                                      : Etape::aucune;
     if (voulue == Etape::aucune) {
@@ -1121,11 +1126,11 @@ void step() {
         set_monte(false);
         arret_porte = arret_choc = false;
         st_etape = Etape::aucune;
-    } else if (voulue == Etape::porte_stylo && (d == Demande::valider || d == Demande::second)) {
+    } else if ((voulue == Etape::porte_stylo || voulue == Etape::refus_impression) && (d == Demande::valider || d == Demande::second)) {
         if (d == Demande::second) {
             set_porte_stylo(false); // « Je l'ai retiré »
         }
-        refus_porte = false;
+        refus_porte = refus_impression = false;
         st_etape = Etape::aucune;
     }
 }

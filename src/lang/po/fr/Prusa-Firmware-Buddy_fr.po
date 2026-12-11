@@ -14366,3 +14366,11 @@ msgid ""
 msgstr ""
 "Choc détecté : tracé arrêté.\n"
 "Retirez le stylo."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pen holder mounted: printing refused.\n"
+"Remove it, then start again."
+msgstr ""
+"Porte-stylo monté : impression refusée.\n"
+"Retirez-le, puis relancez."

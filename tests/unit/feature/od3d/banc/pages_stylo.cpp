@@ -336,6 +336,13 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         say(e, N_("Door closed: drawing stopped.\nRemove the pen."));
         show("stylo-arret-porte", e);
     }
+    { // STY-10 : impression normale refusée, porte-stylo monté
+        Example e;
+        base(e, M::Pic::door_open, Tone::warning);
+        foot(e, N_("Ok"), N_("I removed it"), false);
+        say(e, N_("Pen holder mounted: printing refused.\nRemove it, then start again."));
+        show("stylo-refus-impression", e);
+    }
     { // STY-06 : un choc arrête le tracé
         Example e;
         base(e, M::Pic::pen_out, Tone::danger);

@@ -15068,3 +15068,11 @@ msgid ""
 msgstr ""
 "Choque detectado: trazado detenido.\n"
 "Retire el lápiz."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pen holder mounted: printing refused.\n"
+"Remove it, then start again."
+msgstr ""
+"Soporte del lápiz montado: impresión rechazada.\n"
+"Quítelo y vuelva a empezar."

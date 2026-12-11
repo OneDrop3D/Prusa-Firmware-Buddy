@@ -15064,3 +15064,11 @@ msgid ""
 msgstr ""
 "Urto rilevato: disegno fermato.\n"
 "Togliere la penna."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pen holder mounted: printing refused.\n"
+"Remove it, then start again."
+msgstr ""
+"Supporto penna montato: stampa rifiutata.\n"
+"Toglierlo, poi riavviare."

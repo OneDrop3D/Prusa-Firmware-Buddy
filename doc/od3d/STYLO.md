@@ -232,3 +232,7 @@ bas, chaque pas passe par `pas_vers_le_bas()` (testé) : sous la buse à Z 31 (c
 au début du pas) : un contact senti (|force| ≥ seuil) arrête le pas, puis tous les suivants font 0,1 mm au plus. Une
 cellule muette n'empêche rien : les pas restent bornés. Au rond (dépassement connu), la pointe part 2 mm au-dessus du
 dessus du rond et ne descend jamais sous dessus + 0,5 ; pas de 0,1 mm dans le dernier millimètre.
+
+**Essai à blanc (STY-04).** « Essai sans stylo » demande d'abord « Essai sans stylo. La bague doit être vide : la buse
+passe à 65 mm de la feuille. » (« La bague est vide » ou « Retour »). L'essai se joue comme un stylo qui dépasse de
+65 mm (`depassement_essai` = dépassement maximal + 5) : un stylo oublié dans la bague ne touche ni la feuille ni le rond.

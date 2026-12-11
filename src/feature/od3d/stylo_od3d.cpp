@@ -824,7 +824,14 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur) {
             return;
         }
         if (blanc || r == Reponse::second) {
-            if (!blanc) { // essai à blanc : comme un stylo qui dépasse de 20 mm, au calage mémorisé
+            if (!blanc) { // essai à blanc, bague vide confirmée : buse 65 mm au-dessus de la feuille, au calage mémorisé
+                const Reponse vide = attendre(Etape::essai_vide);
+                if (vide == Reponse::arret) {
+                    return;
+                }
+                if (vide == Reponse::second) {
+                    continue; // retour à « Stylo i sur n »
+                }
                 blanc = true;
                 st_blanc = true;
                 buse_rond = memorise_xy();

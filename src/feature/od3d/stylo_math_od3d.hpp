@@ -52,7 +52,9 @@ inline constexpr float buse_max_c = 50.f; ///< départ refusé au-dessus (attent
 inline constexpr float plateau_max_c = 40.f;
 inline constexpr float depassement_min = 7.f; ///< pointe sous la buse ; moins : la buse toucherait un mur de la poche
 inline constexpr float depassement_max = 60.f;
-inline constexpr float depassement_essai = 20.f; ///< essai à blanc : comme un stylo qui dépasse de 20 mm
+/// Essai à blanc (STY-04) : la buse au-dessus de la feuille comme si un stylo dépassait de 65 mm, plus que le plus long
+/// admis : un stylo oublié dans la bague ne touche ni la feuille ni le rond
+inline constexpr float depassement_essai = depassement_max + 5.f;
 inline constexpr float e7_au_dessus = 31.f; ///< E7 : pointe 20 mm au-dessus du rond (11) pour le plus long stylo admis
 /// Calage par gravité (A1, réglage par défaut) : la buse au-dessus de la poche à cette hauteur, bague vide ; le stylo glisse
 /// dans la bague jusqu'à la tôle et l'utilisateur serre la vis : le dépassement vaut cette hauteur, sans descente au moteur

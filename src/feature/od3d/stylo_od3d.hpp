@@ -61,6 +61,7 @@ enum class Etape : uint8_t {
     refus_doigt, ///< la force du test du doigt va dans le mauvais sens : calage à la main
     gravite, ///< A1 : buse au-dessus de la poche, bague vide : le stylo glisse jusqu'à la tôle, on serre la vis
     vider_bague, ///< avant le calage par gravité : un stylo est encore dans la bague, le retirer
+    essai_vide, ///< avant l'essai à blanc (STY-04) : « La bague est vide » ou retour
 };
 
 /// Calage du dépassement (réglage od3d_stylo_calage) : par gravité (défaut), à la main, par le capteur de force. Les

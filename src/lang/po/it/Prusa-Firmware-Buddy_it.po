@@ -15003,3 +15003,15 @@ msgid ""
 msgstr ""
 "La forza va nel verso sbagliato.\n"
 "Regolazione a mano."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Test without pen.\n"
+"The holder must be empty: the nozzle runs 65 mm above the sheet."
+msgstr ""
+"Prova senza penna.\n"
+"Il supporto deve essere vuoto: l'ugello passa a 65 mm dal foglio."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The holder is empty"
+msgstr "Supporto vuoto"

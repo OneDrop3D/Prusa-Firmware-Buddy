@@ -15093,3 +15093,15 @@ msgid ""
 msgstr ""
 "Kraft in falscher Richtung.\n"
 "Einstellung von Hand."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Test without pen.\n"
+"The holder must be empty: the nozzle runs 65 mm above the sheet."
+msgstr ""
+"Test ohne Stift.\n"
+"Der Halter muss leer sein: die Düse fährt 65 mm über dem Blatt."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The holder is empty"
+msgstr "Halter ist leer"

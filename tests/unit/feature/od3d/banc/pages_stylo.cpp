@@ -327,6 +327,13 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         say(e, N_("Remove the pen from the holder.\nThe head goes over the pocket."));
         show("stylo-vider-bague", e);
     }
+    { // STY-04 : l'essai à blanc, bague vide confirmée
+        Example e;
+        base(e, M::Pic::pen_out, Tone::warning);
+        foot(e, N_("The holder is empty"), N_("Back"));
+        say(e, N_("Test without pen.\nThe holder must be empty: the nozzle runs 65 mm above the sheet."));
+        show("stylo-essai-vide", e);
+    }
     { // E6, essai à blanc : « Continuer » seul
         Example e;
         base(e, M::Pic::pen);

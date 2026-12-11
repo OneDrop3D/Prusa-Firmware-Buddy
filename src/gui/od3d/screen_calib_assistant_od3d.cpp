@@ -491,7 +491,7 @@ namespace {
             flow.stage = attachable ? Stage::detach : Stage::summary;
             break;
         default:
-            flow.stage = Stage::summary;
+            next_after_accel(); // UI-43 : sous la question, la série a pu arriver au retrait ; il reste à faire avant le bilan
             break;
         }
     }

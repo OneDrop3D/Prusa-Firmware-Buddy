@@ -2,8 +2,10 @@
 
 Ce document reprend, en forme de référence, les §2 à §4 de `PLAN_2026-12-10_interface.md` tels qu'ils sont codés.
 Il suffit pour écrire une page sans lire `ui_od3d.cpp` ; l'exemple complet est `src/gui/od3d/page_demo_od3d.cpp`
-(les 7 pages de la maquette, à copier). Fichiers du socle (gelé pour B2 à B6 : on le lit, on ne le modifie pas) :
-`style_od3d.hpp` (jetons), `layout_od3d.hpp` (disposition), `canvas_od3d.hpp` (moteur), `ui_od3d.hpp` (composants).
+(les 7 pages de la maquette, à copier). **Le premier vrai écran migré est l'onglet Réglages** (`page_settings_od3d.*` +
+`screen_settings_od3d.*`, T102) : c'est lui qu'il faut copier pour un écran (§6 bis). Fichiers du socle (gelé pour B2 à
+B6 : on le lit, on ne le modifie pas) : `style_od3d.hpp` (jetons), `layout_od3d.hpp` (disposition), `canvas_od3d.hpp`
+(moteur), `ui_od3d.hpp` (composants), `page_screen_od3d.hpp` (l'écran : `PageScreen`, `Zone`, `Sheet`).
 
 ## 1. Le principe
 
@@ -16,20 +18,22 @@ Il suffit pour écrire une page sans lire `ui_od3d.cpp` ; l'exemple complet est 
   ni réglage ni Marlin, n'appelle ni `_()` ni `snprintf`, n'a aucun `static` non `constexpr`.
 - L'**écran** (`screen_<nom>_od3d.*`) lit l'imprimante, remplit le modèle, pose les cibles (`ui::Zone`, chantier A5),
   répond aux clics, et marque ce qui change.
-- Ordre d'une fonction de page : `c.background(…)`, `ui::header(c, m.chrome)`, le contenu, `ui::tab_bar(c, m.chrome)`,
-  puis une feuille s'il y en a une.
+- Ordre d'une fonction de page : `c.background(…)`, le contenu, puis une feuille s'il y en a une. **Un vrai écran ne
+  peint ni l'en-tête ni les onglets** : ce sont ses fenêtres `Header` et `TabBar` (B4 les fera passer au moteur, sans
+  changer les écrans) ; sa page ne peint que `style::page_area` (§6 bis). Les pages d'essai (`page_demo_od3d`) et le
+  banc ajoutent `ui::header(c, m.chrome)` et `ui::tab_bar(c, m.chrome)` pour montrer l'écran entier.
 
 ```cpp
-void draw_settings(ui::Canvas &c, const SettingsModel &m) {
+void draw_settings(ui::Canvas &c, const SettingsModel &m) {   // page_settings_od3d.cpp
     c.background(ui::Ground::page);
-    ui::header(c, m.chrome);
-    for (uint8_t i = 0; i < m.blocks.size(); ++i) {
+    for (uint8_t i = 0; i < m.count && i < m.blocks.size(); ++i) {
         const SettingsModel::Block &b = m.blocks[i];
-        ui::tile(c, layout::cell(style::page, 3, 4, i), { .icon = b.icon, .tile = b.tile, .title = b.title, .subtitle = b.state, .subtitle_tone = b.tone }, ui::state(m.chrome.focus, i));
+        ui::tile(c, settings_block(i), { .icon = b.icon, .tile = *b.tile, .title = b.title, .subtitle = b.state, .subtitle_tone = b.tone }, ui::state(m.chrome.focus, i));
     }
-    ui::tab_bar(c, m.chrome);
 }
 ```
+Une couleur du modèle se garde en pointeur sur son jeton (`const Color *tile = &style::tile_heat`), lu au dessin : le
+thème change la palette.
 
 ## 2. Les jetons (`od3d::style`, `style_od3d.hpp`)
 
@@ -65,7 +69,7 @@ texte de ce ton), `tone_fill(t)` (fond d'un bandeau).
 | `gap_s` | 4 | rangée serrée | `h_button_s` | 34 : bouton d'une rangée serrée |
 | `pad` | 12 | intérieur d'une carte, d'une ligne | `h_button` | 40 : **le** bouton (pied, feuille) |
 | `pad_s` | 8 | intérieur d'un bouton, d'une tuile | `h_button_l` | 48 : action principale isolée |
-| `pad_l` | 16 | intérieur d'une feuille | `h_row` | 40 : pas d'une ligne de liste (`h_row_max` 60) |
+| `pad_l` | 16 | intérieur d'une feuille | `h_row` | 40 : pas d'une ligne de liste (`h_row_min` 38, `h_row_max` 60) |
 | `ring` | 2 | marge du focus | `h_tile`, `h_tile_l` | 48, 56 : tuile, carte de bobine |
 | `line_w`, `border_w` | 1, 2 | trait ; contour d'état | `h_key` | 52 : touche carrée, « − » « + » |
 | `gap_chrome` | 6 | en-tête seulement | `h_bar`, `h_track` | 6, 12 : barre, frise |
@@ -80,19 +84,20 @@ Polices (`style::FontRole`) : `font_body` 9 × 16 (libellés, boutons, notes), `
 `font_value` gras 13 × 22 (valeur clé), `font_hero` 30 × 53 (chiffres seuls : « 47 % »). `char_w(f)`, `line_h(f)`.
 Jamais `Font::small` ni `width(Font…)` dans une page.
 
-Zone de page : `style::page` = {8, 46, 464, 226} (y 46 à 271, x 8 à 471). `style::content` = y 44 à 274 (ce que voit
-une liste qui défile).
+Zone de page : `style::page` = {8, 46, 464, 226} (y 46 à 271, x 8 à 471), où sont tous les corps. `style::page_area` =
+{0, 41, 480, 234} : ce que peint la page d'un vrai écran (toute la largeur, entre le trait de l'en-tête et celui des
+onglets). `style::content` = y 44 à 274 (ce que voit une liste qui défile).
 
-### Les trois choix de la maquette (`style::choices`, en attente de l'utilisateur)
+### Les trois choix de la maquette (`style::choices`) : l'utilisateur a choisi A, B, A (11/12)
 
-| Choix | A (par défaut) | B |
+| Choix | Retenu | Écarté |
 |---|---|---|
-| `selection_notch` | `false` : contour accent de 2 px | `true` : encoche accent de 3 px à gauche |
-| `section_rule` | `true` : filet jusqu'au bord | `false` : sans filet |
-| `card_edge` | `false` : aplat seul | `true` : aplat + liseré `line` de 1 px |
+| `selection_notch` | `false` (A) : contour accent de 2 px | encoche accent de 3 px à gauche |
+| `section_rule` | `false` (B) : sans filet ; le titre est collé à sa carte (`gap_s` au-dessus d'elle), la place libre au-dessus de lui, en `text_soft` | filet jusqu'au bord, titre au milieu de sa ligne, estompé |
+| `card_edge` | `false` (A) : aplat seul | aplat + liseré `line` de 1 px |
 
-Changer de variante = changer la valeur par défaut d'un champ de `style::Choices` (une ligne). Le banc rend les
-planches `choix-A`, `choix-B` et les pages `B-*`.
+Changer de variante = changer la valeur par défaut d'un champ de `style::Choices` (une ligne). Le banc rend aussi les
+variantes écartées, pour comparer : planches `choix-retenus`, `choix-ecartes`, pages `ecartes-*`.
 
 ## 3. Les états (une seule façon de les montrer)
 
@@ -125,6 +130,9 @@ On part de `style::page` et on découpe ; une taille qui ne tient pas donne un r
 | `join(a, b)`, `centered(r, w, h)` | englobant ; un w × h au milieu |
 | `text_line(body, i, font, pad)` | i-ème ligne de texte à pad des bords |
 | `footer` = {8, 232, 464, 40}, `footer_button(i, n = 3)` | le pied de page |
+| `list` = {8, 46, 470, 229}, `list_tall` (jusqu'en bas de l'écran) | la zone d'une liste : lignes de la largeur de la page, piste à droite |
+| `row_pitch(count, height)` | 40 quand la liste défile ; si elle tient entière à 38 ou plus, elle remplit sa hauteur (6 lignes : 38, 5 : 45, 4 : 57, 3 et moins : 60) |
+| `list_row(list, pitch, i)`, `list_track(list)` | la place i d'une liste ; la piste du curseur (4 px) |
 | `note(lines)` | au-dessus du pied, à `gap_s` (note(2) = {8, 196, 464, 32}) |
 | `body(note_lines)` | de `page.Top()` à la note (body(2) = {8, 46, 464, 146}) |
 
@@ -191,10 +199,11 @@ void label(Canvas &c, Rect16 r, const Text &t, FontRole f, Color fg, Align_t a =
 | Valeur | `value(c, corps, ValueSpec{label, value, sub, icon, mark, tone, big, accessory, look = card}, state)` | **étiquette au-dessus, valeur dessous** : étiquette à `pad` du bord et `gap_s` + 2 du haut, valeur `gap_s` plus bas (`font_title`, `font_value` si `big`), `sub` en texte doux ; un corps de 40 px loge étiquette + valeur collées. `mark` : carré de légende (couleur d'une courbe) avant l'étiquette |
 | Lignes d'une valeur | `int16_t value_lines(c, zone, ValueSpec, skin)` | le contenu seul (même placement), rend la hauteur prise |
 | Ligne de liste | `row(c, ligne, RowSpec{icon, tile, label, value, accessory, tone, value_w, edited, selected}, state, Edge)` | pas `h_row` ; trait du haut sauf `Edge::first` ; coins selon `Edge` (`first`, `middle`, `last`, `single`) ; tuile 24 à `pad` ; libellé « Titre\nExplication » (2e ligne estompée) ; valeur (estompée ou de son ton) et accessoire calés à `pad` du bord droit ; `value_w` : place laissée à la valeur de Prusa |
-| Titre de section | `section(c, ligne, Text)` | gras estompé à `pad`, filet de 1 px jusqu'au bord (choix A) |
+| Titre de section | `section(c, ligne, Text)` | gras, `text_soft`, à `pad`, collé au bas de sa ligne (`gap_s` au-dessus de la carte qu'il annonce), sans filet (choix retenu) |
+| Liste | `list(c, ListSpec{rect, pitch, places, count, first, shown, item, ctx})` | place par place : `item(ctx, i, ListItem&)` décrit la place i au dessin (`ListItem{kind = row / section / note, row = RowSpec, state, edge}`) ; rien n'est gardé ni copié (une liste de 40 lignes ne coûte qu'une place sur la pile) ; la dernière place est coupée net ; le curseur si `count > shown`. Le fond est déjà peint |
 | Note | `note(c, zone, Text, Tone = neutral, lines = 2)` | icône du ton à la place de la tuile, phrase en texte doux (ou du ton) |
 | Note d'avancement | `progress_note(c, layout::note(2), Text, percent, spin)` | anneau (tourne si `percent < 0`), la phrase, une barre dessous si `percent >= 0` |
-| Défilement | `scrollbar(c, piste 4 px, shown, count, offset)` | piste `line`, curseur `text_muted` |
+| Défilement | `scrollbar(c, piste 4 px, shown, count, offset)` | piste `line`, curseur `text_muted` d'au moins 24 px |
 | Panneau, puits | `Rect16 panel(c, zone, PanelSpec{title, note, note_tone, look = card | well})` | corps, titre estompé, note calée à droite ; rend l'intérieur. **Aucun pointillé** : un seuil est un trait plein de 1 px |
 | Ligne du titre d'un panneau | `constexpr Rect16 panel_head(zone)` | pour y caler `legend` |
 | Légende | `legend(c, ligne, std::span<const Legend{mark, text}>)` | « ■ X  ■ Y », calée à droite |
@@ -253,6 +262,40 @@ réseau à x 405 ; heure calée à x 471 ; trait en y 40 (31 en compact). Onglet
 libellé à +24, repère 44 × 3 à +38. `island_text` est écrit par l'écran (`island::text`, qui traduit) ; `tab = no_tab` :
 pas de barre. Une page numérote ses cibles à partir de 0 (`enum Tag`), l'en-tête et les onglets prennent 0xf0 et plus.
 
+## 6 bis. L'écran : `ui::PageScreen`, `ui::Zone`, `ui::Sheet` (`page_screen_od3d.hpp`)
+
+```cpp
+class ScreenSettings final : public ui::PageScreen {          // screen_settings_od3d.hpp : l'exemple à copier
+    Header header;                                              // en premier : l'ordre de la molette
+    SettingsModel model;                                        // la page (commence par ui::Chrome)
+    std::array<std::array<char, 24>, 12> states {};             // les textes que le modèle montre (ui::raw)
+    ui::Zone zones[12];                                         // les cibles, dans l'ordre de la molette
+    TabBar tabs;                                                // en dernier
+};
+ScreenSettings::ScreenSettings(…)
+    : ui::PageScreen(true, ui::paint<SettingsModel, draw_settings>, &model, &model.chrome, style::page_area)
+    , header(this, _("Settings"), true)
+    , zones { ui::Zone(this, settings_block(I), I)... }         // corps du composant, tag
+    , tabs(this, TabBar::Tab::settings) { … remplir model … }
+```
+- `area = style::page_area` : la page ne peint que le contenu ; l'en-tête et les onglets sont des fenêtres. Un dessin
+  entier se fait de haut en bas comme `draw_whole` : les fenêtres hors de la page et le fond entre elles, **la page d'un
+  seul flux** à sa place, puis les fenêtres directes de la page (courbe, vignette), puis les dialogues. Un en-tête déjà
+  à l'écran n'est pas renvoyé (`chrome::kept`).
+- `ui::Zone(this, corps, tag)` : ne peint rien ; prend le focus et le toucher ; un clic ou un toucher arrive à l'écran en
+  `CHILD_CLICK` avec `param` = le tag. Son état change (focus, `enable`, `move`) : elle marque son rectangle. `Hide()`
+  la retire (bloc absent). La page lit `ui::state(m.chrome.focus, tag, actif)`.
+- Une valeur change (LOOP) : mettre à jour le modèle, puis `mark(rectangle du composant)` (8 rectangles au plus avant
+  leur enveloppe) ; la page le recompose au prochain dessin, d'un flux. Rien d'autre.
+- `ui::PageScreen::is_current_page()` : vrai si l'écran courant est migré. Une fenêtre qui se ferme ne doit alors pas
+  repeindre l'écran elle-même (`frost::close()` ne connaît que les fenêtres : il effacerait la page) ; `ValueEditor` le
+  fait déjà.
+- `ui::Sheet(SheetSize, paint, model, under = nullptr, under_model)` : une feuille (un dialogue) dont le dessin est un
+  flux ; sur un écran non migré, `under = nullptr` (le fond du thème dans ses coins). Fermer : appui long, balayage,
+  toucher au-dessus (`on_dismiss`), ou un bouton (à la classe dérivée). Exemple sans cibles (la molette règle une
+  valeur, les touchers sont lus par rectangle) : `ValueEditor` (`value_editor_od3d.cpp`) ; avec cibles :
+  `DemoSheet` (`screen_demo_od3d.cpp`). Feuille bloquante : la construire, puis `od3d::loop_until_closed_or_fsm()`.
+
 ## 7. Gabarits de page et règle du retour
 
 - Tout écran a l'en-tête de 40 px avec retour et la barre d'onglets ; exceptions : l'accueil (pas de retour), l'aperçu
@@ -261,8 +304,11 @@ pas de barre. Une page numérote ses cibles à partir de 0 (`enum Tag`), l'en-t�
   Exceptions gardées : accueil (appui long = Déplacer Z de Prusa), onglet Réglages (appui long = réglages
   expérimentaux de Prusa). « Annuler » dans un pied arrête une opération, ne quitte jamais l'écran ; « Fermer »
   n'existe que dans une feuille.
-- **Liste** : `section` + `row` au pas `h_row`, dessinées dans `c.within(style::content)` (la dernière ligne est coupée
-  par les onglets) ; plus de 6 lignes : des titres de section ; 6 lignes tiennent sans défiler (pas de 38).
+- **Liste** : toutes les listes G (menus de Prusa et les nôtres) passent par `menu_od3d.cpp` : `ui::list` dans
+  `layout::list` (la dernière ligne coupée net au-dessus des onglets), au pas `layout::row_pitch`, puis la valeur de chaque
+  ligne par l'élément de Prusa (un seul bloc `style-debut` déclaré) ; plus de 6 lignes : des titres de section
+  (`MI_SECTION`) ; 6 lignes tiennent sans défiler (pas de 38). Le dialogue de choix a la même forme : flèche dans
+  l'en-tête (elle le ferme), pas de ligne « Retour », appui long = fermer, `layout::list_tall` (pas d'onglets).
 - **Écran de mesure** : corps `layout::body(n)` (panneaux de valeurs et puits de courbe par `share_rows`, `column`),
   note `layout::note(n)` (`note` ou `progress_note`), pied `layout::footer_button(i)` : colonne 0 = l'action
   (`primary`, qui devient « Annuler » `outline` pendant la mesure), colonnes 1 et 2 = les autres (`raised` pour une
@@ -293,7 +339,8 @@ Avant de pousser : `python3 utils/od3d/controle_style.py verifier`.
 
 ## 9. Le banc d'images (`tests/unit/feature/od3d/banc/`)
 
-- Une page de famille : `tests/unit/feature/od3d/banc/pages_<famille>.cpp`, pris tel quel (glob) :
+- Une page de famille : `tests/unit/feature/od3d/banc/pages_<famille>.cpp`, pris tel quel (glob ; exemple :
+  `pages_reglages.cpp`, l'onglet Réglages, les listes et la feuille de valeur) :
   `banc::page("reglages", draw_settings, exemple_reglages());`. Elle est rendue dans Classique, Légende et Ferrari, en
   français (le `.po` du dépôt), et vérifiée : 20 redessins partiels = dessin complet, bandes de 1, 2 et 6 lignes, tas
   plein, **contraste 4,5:1** de chaque texte actif (3:1 en gras sur l'accent), coût. Un composant : une planche,

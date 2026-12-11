@@ -52,7 +52,7 @@ namespace {
             // Rétroéclairage : LEDManager::update_lcd_brightness lit screen_off() (0 en veille, la luminosité réglée au
             // réveil) ; l'écrire ici effacerait le réglage « Luminosité de l'écran » de Prusa (config_store)
             if (dark) {
-                display::fill_rect(GuiDefaults::RectScreen, COLOR_BLACK);
+                display::fill_rect(GuiDefaults::RectScreen, COLOR_BLACK); // style: écran éteint
                 // L'en-tête et les onglets ne sont plus à l'écran : un écran ouvert pendant la veille (impression lancée
                 // par le réseau, clé insérée) les sautait au réveil (chrome::kept), et ils restaient noirs
                 chrome::forget_all();

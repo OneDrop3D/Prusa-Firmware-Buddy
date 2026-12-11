@@ -233,8 +233,10 @@ public:
 };
 
 #if !HAS_INDX() // régulation MPC (OD3D_MPCTEMP) et compensation de dilatation (F2) : CORE One et CORE One L
-class ScreenNozzleTemperature final : public BasicScreenMenu<MI_NOZZLE_CONTROL, MI_MPC_CALIBRATE, MI_FLOW_TEMP, MI_FLOW_TEMP_THRESHOLD, MI_FLOW_TEMP_MAX_BOOST, MI_FLOW_TEMP_BOOST,
-                                       MI_NOZZLE_THERMAL_COMPENSATION, MI_NOZZLE_THERMAL_CORRECTION, MI_NOZZLE_EXPANSION> {
+/// Trois sections (T102 : une liste de plus de 6 lignes a des titres) : la régulation, le débit, la dilatation
+class ScreenNozzleTemperature final : public BasicScreenMenu<MI_SECTION<N_("Regulation")>, MI_NOZZLE_CONTROL, MI_MPC_CALIBRATE,
+                                       MI_SECTION<N_("Flow boost")>, MI_FLOW_TEMP, MI_FLOW_TEMP_THRESHOLD, MI_FLOW_TEMP_MAX_BOOST, MI_FLOW_TEMP_BOOST,
+                                       MI_SECTION<N_("Expansion")>, MI_NOZZLE_THERMAL_COMPENSATION, MI_NOZZLE_THERMAL_CORRECTION, MI_NOZZLE_EXPANSION> {
 public:
     ScreenNozzleTemperature();
 };

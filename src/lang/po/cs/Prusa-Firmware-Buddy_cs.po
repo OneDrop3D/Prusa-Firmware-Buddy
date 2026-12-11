@@ -14607,3 +14607,31 @@ msgid ""
 msgstr ""
 "Nouzové zastavení dvířek je zapnuté: pero vyžaduje otevřená dvířka. Vypněte "
 "ho v nastavení."
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Regulation"
+msgstr "Regulace"
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Flow boost"
+msgstr "Průtok"
+
+#: src/gui/od3d/screen_sleep_od3d.hpp
+msgid "When"
+msgstr "Kdy"
+
+#: src/gui/od3d/screen_sleep_od3d.hpp
+msgid "What sleeps"
+msgstr "Co se uspí"
+
+#: src/gui/od3d/screen_sleep_od3d.hpp
+msgid "Now"
+msgstr "Nyní"
+
+#: src/gui/od3d/screen_climate_od3d.hpp
+msgid "Recipes"
+msgstr "Recepty"
+
+#: src/gui/od3d/screen_climate_od3d.hpp
+msgid "Slow cool-down"
+msgstr "Pomalé chlazení"

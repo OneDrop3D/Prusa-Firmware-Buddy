@@ -14948,3 +14948,31 @@ msgid ""
 msgstr ""
 "Tür-Notstopp ist an: der Stiftmodus braucht die offene Tür. In den "
 "Einstellungen ausschalten."
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Regulation"
+msgstr "Regelung"
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Flow boost"
+msgstr "Durchfluss"
+
+#: src/gui/od3d/screen_sleep_od3d.hpp
+msgid "When"
+msgstr "Wann"
+
+#: src/gui/od3d/screen_sleep_od3d.hpp
+msgid "What sleeps"
+msgstr "Was ruht"
+
+#: src/gui/od3d/screen_sleep_od3d.hpp
+msgid "Now"
+msgstr "Jetzt"
+
+#: src/gui/od3d/screen_climate_od3d.hpp
+msgid "Recipes"
+msgstr "Rezepte"
+
+#: src/gui/od3d/screen_climate_od3d.hpp
+msgid "Slow cool-down"
+msgstr "Sanftes Abkühlen"

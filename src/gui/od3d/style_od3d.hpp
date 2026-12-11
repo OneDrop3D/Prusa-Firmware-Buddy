@@ -241,6 +241,7 @@ inline constexpr int16_t h_button = 40; ///< LE bouton : pied de page, feuille, 
 inline constexpr int16_t h_button_l = 48; ///< action principale isolée
 inline constexpr int16_t h_row = 40; ///< pas d'une ligne de liste, trait compris
 inline constexpr int16_t h_row_max = 60;
+inline constexpr int16_t h_row_min = 38; ///< une liste qui tient entière à ce pas ne défile pas (6 lignes : 229 / 6)
 inline constexpr int16_t h_tile = 48; ///< tuile d'icône à 2 lignes
 inline constexpr int16_t h_tile_l = 56; ///< carte de bobine de l'accueil, « MMU > »
 inline constexpr int16_t h_key = 52; ///< touche carrée (croix de déplacement, « − » et « + »)
@@ -288,15 +289,15 @@ constexpr uint8_t line_h(FontRole role) {
     return h[uint8_t(role)];
 }
 
-/// Les trois choix de la maquette (PLAN_2026-12-10_interface.md §6.2), en attente de l'utilisateur : A partout par
-/// défaut. Changer de variante = changer une ligne ci-dessous ; ui::skin() et ui::section() les lisent au dessin.
+/// Les trois choix de la maquette (PLAN_2026-12-10_interface.md §6.2) : l'utilisateur a choisi A, B, A (11/12). Changer
+/// de variante = changer une ligne ci-dessous ; ui::skin() et ui::section() les lisent au dessin.
 struct Choices {
-    bool selection_notch = false; ///< sélection : false (A) contour accent de 2 px ; true (B) encoche accent de 3 px à gauche
-    bool section_rule = true; ///< titre de section : true (A) avec un filet jusqu'au bord ; false (B) sans
-    bool card_edge = false; ///< cartes : false (A) aplat seul ; true (B) aplat et liseré line de 1 px
+    bool selection_notch = false; ///< sélection : A, contour accent de 2 px (B : encoche accent de 3 px à gauche)
+    bool section_rule = false; ///< titre de section : B, sans filet, collé à sa carte et plus fort (A : filet jusqu'au bord)
+    bool card_edge = false; ///< cartes : A, aplat seul (B : aplat et liseré line de 1 px)
 };
 #ifdef UNITTESTS
-inline Choices choices; ///< le banc d'images rend ses planches dans les deux variantes
+inline Choices choices; ///< le banc d'images rend aussi les variantes écartées, pour comparer
 #else
 inline constexpr Choices choices;
 #endif
@@ -305,6 +306,11 @@ inline constexpr Choices choices;
 inline constexpr Rect16 page = Rect16::fromLTRB(margin, top, screen_w - margin, content.Bottom() - ring);
 static_assert(inside(content, with_ring(page)), "l'anneau du focus d'un corps de la page reste dans le contenu");
 static_assert(page == Rect16(8, 46, 464, 226));
+
+/// Ce que peint la page d'un écran migré (ui::PageScreen) dont l'en-tête et la barre d'onglets sont leurs propres
+/// fenêtres (od3d::Header, od3d::TabBar) : toute la largeur, entre le trait de l'en-tête et celui des onglets
+inline constexpr Rect16 page_area = Rect16::fromLTRB(0, header_line.Bottom() + 1, screen_w, tab_line.Top());
+static_assert(page_area == Rect16(0, 41, 480, 234) && inside(page_area, with_ring(page)));
 static_assert(h_chrome + 2 * ring <= 31, "un élément de l'en-tête et son anneau tiennent dans l'en-tête");
 
 inline constexpr size_t max_gap_rects = 40;

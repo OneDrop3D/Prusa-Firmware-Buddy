@@ -1026,7 +1026,7 @@ namespace {
 } // namespace
 
 void menu_back() {
-    go_back();
+    Screens::Access()->close_screen_or_dialog(); // dans le dialogue de choix (T102) : le ferme, l'écran dessous reste
 }
 
 BackButton::BackButton(window_t *parent, Action action)

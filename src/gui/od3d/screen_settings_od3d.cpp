@@ -93,7 +93,7 @@ ScreenDiagnostics::ScreenDiagnostics()
 
 namespace {
 
-    /// Famille de couleur de la tuile d'icône (lue dans la palette du thème à la construction de l'écran)
+    /// Famille de couleur de la tuile d'icône
     enum class Tile : uint8_t {
         neutral,
         heat,
@@ -102,20 +102,21 @@ namespace {
         network,
     };
 
-    Color tile_color(Tile t) {
+    /// Le jeton de la teinte : la page le lit au dessin (le thème change la palette)
+    const Color *tile_token(Tile t) {
         switch (t) {
         case Tile::heat:
-            return style::tile_heat;
+            return &style::tile_heat;
         case Tile::filament:
-            return style::tile_filament;
+            return &style::tile_filament;
         case Tile::motion:
-            return style::tile_motion;
+            return &style::tile_motion;
         case Tile::network:
-            return style::tile_network;
+            return &style::tile_network;
         case Tile::neutral:
             break;
         }
-        return style::tile;
+        return &style::tile;
     }
 
     /// Ce que montre un bloc sous son titre
@@ -133,7 +134,7 @@ namespace {
     struct Block {
         const img::Resource *icon;
         const char *title; ///< msgid : titre court, un ou deux mots
-        Card::Action open;
+        void (*open)();
         Tile tile;
         State state;
         const char *hint = nullptr; ///< msgid du texte fixe (State::hint)
@@ -157,17 +158,7 @@ namespace {
         { &img::settings_16x16, N_("System"), open_screen<ScreenMenuSystem>, Tile::neutral, State::hint, N_("Diagnostics") },
         { &img::info_16x16, N_("Info"), open_screen<ScreenMenuInfo>, Tile::neutral, State::version },
     };
-    static_assert(std::size(block_defs) <= layout::max_blocks, "12 blocs au plus : la grille ne défile pas");
-
-    constexpr Block placeholder { &img::settings_16x16, "", nullptr, Tile::neutral, State::hint, nullptr, false };
-
-    const Block &def(size_t i) {
-        return i < std::size(block_defs) ? block_defs[i] : placeholder;
-    }
-
-    string_view_utf8 title_of(const Block &b) {
-        return b.translated ? _(b.title) : string_view_utf8::MakeCPUFLASH(b.title);
-    }
+    static_assert(std::size(block_defs) <= SettingsModel::max_blocks, "12 blocs au plus : la grille ne défile pas");
 
     /// Langues compilées (screen_menu_languages.hpp) : leur nom dans leur langue
     string_view_utf8 language_name() {
@@ -183,8 +174,9 @@ namespace {
         return string_view_utf8::MakeCPUFLASH("English");
     }
 
-    /// Valeur d'état du bloc, dans buffer ; 12 caractères au plus (la largeur d'un bloc en petite police)
-    void fill_state(const Block &b, std::span<char> buffer) {
+    /// Valeur d'état du bloc, dans buffer ; 12 caractères au plus (la largeur d'un bloc en petite police). Rend son ton :
+    /// warning quand des calibrations sont à faire
+    style::Tone fill_state(const Block &b, std::span<char> buffer) {
         buffer[0] = '\0';
         string_view_utf8 label;
         switch (b.state) {
@@ -198,7 +190,7 @@ namespace {
                 StringViewUtf8Parameters<4> params;
                 _("%d to do").formatted(params, n).copyToRAM(buffer.data(), buffer.size());
                 text::ellipsize(buffer.data(), 12);
-                return;
+                return style::Tone::warning;
             }
             label = _("Up to date");
 #endif
@@ -234,10 +226,11 @@ namespace {
             break;
         case State::version:
             snprintf(buffer.data(), buffer.size(), "%d.%d.%d", int(version::project_version_major), int(version::project_version_minor), int(version::project_version_patch));
-            return;
+            return style::Tone::neutral;
         }
         label.copyToRAM(buffer.data(), buffer.size());
         text::ellipsize(buffer.data(), 12);
+        return style::Tone::neutral;
     }
 
 } // namespace
@@ -247,23 +240,29 @@ size_t ScreenSettings::block_count() {
 }
 
 ScreenSettings::ScreenSettings()
-    : ScreenSettings(std::make_index_sequence<layout::max_blocks>()) {}
+    : ScreenSettings(std::make_index_sequence<SettingsModel::max_blocks>()) {}
 
 template <size_t... I>
 ScreenSettings::ScreenSettings(std::index_sequence<I...>)
-    : Screen(true)
+    : ui::PageScreen(true, ui::paint<SettingsModel, draw_settings>, &model, &model.chrome, style::page_area)
     , header(this, _("Settings"), true)
-    , blocks { IconCard(this, layout::settings_block(I), def(I).open, *def(I).icon, tile_color(def(I).tile), title_of(def(I)), {})... }
+    , zones { ui::Zone(this, settings_block(I), I)... }
     , tabs(this, TabBar::Tab::settings) {
-    for (size_t i = 0; i < layout::max_blocks; ++i) {
+    model.count = uint8_t(block_count());
+    for (size_t i = 0; i < SettingsModel::max_blocks; ++i) {
         if (i >= block_count()) {
-            blocks[i].Hide(); // sans MMU : 11 blocs
+            zones[i].Hide(); // sans MMU : 11 blocs
             continue;
         }
-        fill_state(block_defs[i], states[i]);
-        blocks[i].set_subtitle(string_view_utf8::MakeRAM(states[i].data()));
+        const Block &b = block_defs[i];
+        SettingsModel::Block &shown = model.blocks[i];
+        shown.icon = b.icon;
+        shown.tile = tile_token(b.tile);
+        shown.title = b.translated ? ui::tr(b.title) : ui::raw(b.title);
+        shown.tone = fill_state(b, states[i]);
+        shown.state = ui::raw(states[i].data());
     }
-    blocks[0].SetFocus();
+    zones[0].SetFocus();
 }
 
 void ScreenSettings::windowEvent(window_t *sender, GUI_event_t event, void *param) {
@@ -272,7 +271,14 @@ void ScreenSettings::windowEvent(window_t *sender, GUI_event_t event, void *para
         open_screen<ScreenMenuExperimentalSettings>();
         return;
     }
-    Screen::windowEvent(sender, event, param);
+    // Un bloc touché ou cliqué : sa liste
+    if (event == GUI_event_t::CHILD_CLICK) {
+        if (const size_t tag = reinterpret_cast<uintptr_t>(param); tag < block_count()) {
+            block_defs[tag].open();
+            return;
+        }
+    }
+    ui::PageScreen::windowEvent(sender, event, param);
 }
 
 } // namespace od3d

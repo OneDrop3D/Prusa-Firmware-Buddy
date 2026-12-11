@@ -14862,3 +14862,31 @@ msgid ""
 msgstr ""
 "Parada de emergencia de puerta activa: el lápiz necesita la puerta abierta. "
 "Desactívela en ajustes."
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Regulation"
+msgstr "Regulación"
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Flow boost"
+msgstr "Flujo"
+
+#: src/gui/od3d/screen_sleep_od3d.hpp
+msgid "When"
+msgstr "Cuándo"
+
+#: src/gui/od3d/screen_sleep_od3d.hpp
+msgid "What sleeps"
+msgstr "Qué reposa"
+
+#: src/gui/od3d/screen_sleep_od3d.hpp
+msgid "Now"
+msgstr "Ahora"
+
+#: src/gui/od3d/screen_climate_od3d.hpp
+msgid "Recipes"
+msgstr "Recetas"
+
+#: src/gui/od3d/screen_climate_od3d.hpp
+msgid "Slow cool-down"
+msgstr "Enfriado lento"

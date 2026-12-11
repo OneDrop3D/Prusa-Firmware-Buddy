@@ -308,21 +308,40 @@ constexpr bool spool_parts_fit(Rect16 body, uint8_t r, bool single) {
         && (p.state.IsEmpty() || (inside_body(body, r, p.state) && !overlap(p.spool_image(), p.state) && !overlap(p.label, p.state)));
 }
 
-// ---- Blocs des Réglages ----
-// Demande du 08/12 : « des blocs pour les paramètres […] à peu près la même taille que Fichiers ou Contrôle sur la
-// première page » (corps de 128 × 48). 3 colonnes de 150 × 48 entre les marges de 8 px, 4 rangées sous l'en-tête :
-// 12 blocs sans défilement ; l'anneau du focus (2 px) tient entre deux blocs et au-dessus des onglets.
+// ---- Listes (gabarit « liste », PLAN_2026-12-10_interface.md §3.9) ----
+// Toutes les listes G (menus de Prusa et les nôtres, menu_od3d.cpp) et le dialogue de choix : lignes de la largeur de la
+// page, piste du défilement dans les 6 px de droite.
 
-inline constexpr uint8_t block_cols = 3, block_rows = 4, max_blocks = block_cols * block_rows;
-inline constexpr int16_t block_w = 150, block_h = 48, block_gap_x = 7, block_gap_y = 11;
-inline constexpr int16_t block_left = 8, block_top = 46; ///< style::margin, style::top
+inline constexpr int16_t list_track_w = style::gap_s; ///< piste du curseur de défilement, à ring px des lignes
 
-/// Corps du bloc i (rangée par rangée) ; au-delà de max_blocks : rect vide
-constexpr Rect16 settings_block(uint8_t i) {
-    if (i >= max_blocks) {
-        return Rect16();
+/// Zone d'une liste sous l'en-tête, jusqu'au trait des onglets : 5 lignes de 40 px, puis le haut de la 6e (coupée net)
+inline constexpr Rect16 list = Rect16::fromLTRB(style::page.Left(), style::top, style::page.Left() + style::page.Width() + style::ring + list_track_w, style::tab_line.Top());
+/// La même jusqu'en bas de l'écran : le dialogue de choix n'a pas d'onglets
+inline constexpr Rect16 list_tall = Rect16::fromLTRB(list.Left(), list.Top(), list.Left() + list.Width(), style::screen_h);
+static_assert(list == Rect16(8, 46, 470, 229) && list_tall.Height() == 274);
+
+/// Pas des lignes (trait compris) d'une liste de count lignes sur height px : style::h_row quand elle défile ; si elle
+/// tient entière au pas h_row_min ou plus, elle remplit sa hauteur, jusqu'à h_row_max (une liste de 6 lignes tient : 38)
+constexpr int16_t row_pitch(int count, int height) {
+    if (count <= 0 || count * style::h_row_min > height) {
+        return style::h_row;
     }
-    return Rect16(block_left + (i % block_cols) * (block_w + block_gap_x), block_top + (i / block_cols) * (block_h + block_gap_y), block_w, block_h);
+    return int16_t(std::min<int>(height / count, style::h_row_max));
+}
+static_assert(row_pitch(20, list.Height()) == 40 && row_pitch(7, list.Height()) == 40, "une liste qui défile : lignes de 40 px");
+static_assert(row_pitch(6, list.Height()) == 38 && row_pitch(5, list.Height()) == 45 && row_pitch(4, list.Height()) == 57
+        && row_pitch(1, list.Height()) == 60,
+    "une liste qui tient remplit sa hauteur (6 lignes : 38 px, sans défiler)");
+static_assert(row_pitch(7, list_tall.Height()) == 39 && row_pitch(8, list_tall.Height()) == 40);
+
+/// La place slot (0 : en haut) d'une liste au pas pitch : la largeur de la page, haute de pitch (trait du haut compris)
+constexpr Rect16 list_row(Rect16 list, int16_t pitch, int slot) {
+    return Rect16(list.Left(), int16_t(list.Top() + slot * pitch), style::page.Width(), uint16_t(pitch));
+}
+
+/// La piste du curseur de défilement : à droite des lignes, toute la hauteur de la liste
+constexpr Rect16 list_track(Rect16 list) {
+    return right(list, list_track_w);
 }
 
 } // namespace od3d::layout

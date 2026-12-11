@@ -469,14 +469,49 @@ void section(Canvas &c, Rect16 r, const Text &title) {
     if (!c.touches(r)) {
         return;
     }
+    const bool rule = style::choices.section_rule;
     const int x = r.Left() + style::pad, th = style::line_h(style::font_title);
-    const int y = r.Top() + (r.Height() - th) / 2;
+    // Sans filet (choix retenu) : le titre se colle à sa carte, la place libre le sépare du groupe d'au-dessus
+    const int y = rule ? r.Top() + (r.Height() - th) / 2 : r.Top() + r.Height() - th - style::gap_s;
     const std::span<const char> s = c.frame().chars(title);
     const int w = std::min<int>(width_of(s, style::font_title), r.Width() - 2 * style::pad);
-    put(c, line_at(x, y, w, style::font_title), s, style::font_title, style::text_muted);
-    if (style::choices.section_rule) {
+    put(c, line_at(x, y, w, style::font_title), s, style::font_title, rule ? style::text_muted : style::text_soft);
+    if (rule) {
         const int x0 = x + w + style::gap;
         c.fill(Rect16(int16_t(x0), int16_t(y + th / 2), uint16_t(std::max(0, r.Left() + r.Width() - x0)), style::line_w), style::line);
+    }
+}
+
+void list(Canvas &c, const ListSpec &spec) {
+    if (!c.touches(spec.rect) || !spec.item) {
+        return;
+    }
+    Canvas in = c.within(spec.rect); // la dernière place est coupée net en bas
+    for (uint8_t i = 0; i < spec.places; ++i) {
+        const Rect16 r = layout::list_row(spec.rect, spec.pitch, i);
+        if (!in.touches(r)) {
+            continue; // pas dans cette bande : la place n'est pas même décrite
+        }
+        ListItem it;
+        spec.item(spec.ctx, i, it);
+        switch (it.kind) {
+        case ListItem::Kind::row:
+            row(in, r, it.row, it.state, it.edge);
+            break;
+        case ListItem::Kind::section:
+            section(in, r, it.row.label);
+            break;
+        case ListItem::Kind::note: {
+            const int n = std::clamp(lines_in(in.frame().chars(it.row.label)), 1, 2);
+            note(in, layout::centered(r, r.Width(), int16_t(n * style::line_h(style::font_body))), it.row.label, it.row.tone, uint8_t(n));
+            break;
+        }
+        case ListItem::Kind::none:
+            break;
+        }
+    }
+    if (spec.count > spec.shown) {
+        scrollbar(c, layout::list_track(spec.rect), spec.shown, spec.count, spec.first);
     }
 }
 
@@ -521,7 +556,8 @@ void scrollbar(Canvas &c, Rect16 track, int shown, int count, int offset) {
     }
     const uint8_t rad = style::pill(track.Width());
     c.round(track, rad, style::line);
-    const int th = std::clamp(track.Height() * shown / count, int(style::icon), int(track.Height()));
+    // Au moins une tuile d'icône de haut (retour du 22/11 : « ce qui dit s'il y a du texte en dessous est trop petit »)
+    const int th = std::clamp(track.Height() * shown / count, int(style::icon_tile), int(track.Height()));
     const int y = track.Top() + (track.Height() - th) * std::clamp(offset, 0, std::max(1, count - shown)) / std::max(1, count - shown);
     c.round(Rect16(track.Left(), int16_t(y), track.Width(), uint16_t(th)), rad, style::text_muted);
 }

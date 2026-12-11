@@ -1,0 +1,64 @@
+/// @file
+/// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.6, fiche T102) : la feuille de l'éditeur de valeur
+/// (ValueEditor, value_editor_od3d.hpp), grande feuille du moteur (ui::SheetSize::large) : le nom de la valeur, « - » et
+/// « + » ronds (inactifs en butée), la valeur en grands chiffres et son unité, la barre de la plage, « Annuler » et
+/// « OK ». Pas de focus : la molette règle la valeur. Les rectangles servent aussi aux touchers de l'éditeur.
+#pragma once
+
+#include "layout_od3d.hpp"
+#include "style_od3d.hpp"
+#include "ui_od3d.hpp"
+
+#include <array>
+#include <cstdint>
+
+namespace od3d {
+
+struct ValueModel {
+    ui::Text label {}; ///< le nom de la valeur (la 1re ligne du libellé de la ligne de liste)
+    ui::Text unit {}; ///< après les chiffres ; une valeur spéciale (« Arrêt ») : seule, au milieu
+    std::array<char, 12> digits {}; ///< « 215 », « 0.40 » ; vide : valeur spéciale
+    uint16_t permille = 0; ///< position sur la barre, de 0 à 1000
+    bool can_lower = true, can_raise = true; ///< « - » et « + » : inactifs en butée
+};
+
+namespace value_sheet {
+    inline constexpr ui::SheetSize size = ui::SheetSize::large;
+
+    /// Entre le titre et les boutons, toute la largeur de la feuille
+    constexpr Rect16 middle() {
+        return Rect16(ui::sheet_inner(size).Left(), ui::sheet_text(size).Top(), ui::sheet_inner(size).Width(), ui::sheet_text(size).Height());
+    }
+    /// La rangée « - », valeur, « + » (haute des chiffres)
+    constexpr Rect16 keys() {
+        return layout::top(middle(), style::line_h(style::font_hero));
+    }
+    constexpr Rect16 minus() {
+        return layout::centered(layout::left(keys(), style::h_key), style::h_key, style::h_key);
+    }
+    constexpr Rect16 plus() {
+        return layout::centered(layout::right(keys(), style::h_key), style::h_key, style::h_key);
+    }
+    /// Les chiffres et l'unité, entre « - » et « + »
+    constexpr Rect16 digits() {
+        return layout::after(layout::before(keys(), style::h_key), style::h_key);
+    }
+    /// Où le doigt règle la valeur : sous la rangée, jusqu'au-dessus des boutons (plus haut que la barre)
+    constexpr Rect16 track() {
+        return layout::below(middle(), style::line_h(style::font_hero));
+    }
+    constexpr Rect16 bar() {
+        return layout::centered(track(), track().Width(), style::h_bar);
+    }
+    constexpr Rect16 cancel() {
+        return ui::sheet_button(size, 0, 2);
+    }
+    constexpr Rect16 ok() {
+        return ui::sheet_button(size, 1, 2);
+    }
+} // namespace value_sheet
+
+/// La feuille entière (la page dessous est peinte par ui::Sheet) : corps, titre, touches, valeur, barre, boutons
+void draw_value_editor(ui::Canvas &c, const ValueModel &m);
+
+} // namespace od3d

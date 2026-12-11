@@ -172,7 +172,7 @@ ScreenBootImagePreview::ScreenBootImagePreview()
 
 void ScreenBootImagePreview::unconditionalDraw() {
     if (!bi::draw()) {
-        display::fill_rect(GetRect(), COLOR_BLACK);
+        display::fill_rect(GetRect(), COLOR_BLACK); // style: image plein écran (sans image : le noir)
     }
 }
 

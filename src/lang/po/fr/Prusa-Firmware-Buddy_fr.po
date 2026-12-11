@@ -13864,14 +13864,6 @@ msgstr "Supprimer ce thème de l'imprimante ?"
 msgid "Themes added: %d"
 msgstr "Thèmes ajoutés : %d"
 
-#: src/gui/od3d/transition_od3d.cpp
-msgid "Page change\nFlash: screen off while the page is drawn"
-msgstr "Changement de page\nÉclair : écran éteint pendant le dessin"
-
-#: src/gui/od3d/transition_od3d.cpp
-msgid "Flash"
-msgstr "Éclair"
-
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen mode"
 msgstr "Mode stylo"

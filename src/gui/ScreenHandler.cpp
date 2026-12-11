@@ -11,7 +11,6 @@
 #include <gui/od3d/perf_od3d.hpp> // OneDrop3D (lot UI-0) : mesure de chaque dessin
 #include <gui/od3d/widgets_od3d.hpp> // OneDrop3D : chrome::next_screen()
 #include <gui/od3d/theme_od3d.hpp> // OneDrop3D : tampon de l'illustration, rendu après chaque dessin
-#include <gui/od3d/transition_od3d.hpp> // OneDrop3D (T110) : changement de page « éclair »
 
 static const uint32_t MENU_TIMEOUT_MS = 30000;
 
@@ -76,10 +75,7 @@ void Screens::Draw() {
         return;
     }
     od3d::perf::draw_begin();
-    {
-        [[maybe_unused]] const od3d::transition::Scope dark(current->IsInvalid()); // OneDrop3D (T110) : noir pendant le dessin complet d'une nouvelle page
-        current->Draw();
-    }
+    current->Draw();
     const window_t *dialog = current->GetLastDialog(); // l'éditeur, une fiche : pas l'écran dessous
     od3d::perf::draw_end(dialog ? od3d::perf::vtable_of(dialog) : reinterpret_cast<uintptr_t>(stack_iterator->creator.func));
     od3d::theme::release(); // OneDrop3D : le tampon de l'illustration ne sert que le temps d'un dessin (compté dans le tas le plus bas)
@@ -338,7 +334,6 @@ void Screens::InnerLoop() {
         /// without a reset screens does not behave correctly, because they occupy the same memory space as the new screen to be created
         // OneDrop3D (interface G) : l'en-tête et les onglets laissés à l'écran par celui qui se ferme
         if (current) {
-            od3d::transition::arm(); // OneDrop3D (T110) : un écran en remplace un autre
             od3d::chrome::hand_over(*current);
             current.reset();
         }

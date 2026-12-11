@@ -14644,18 +14644,6 @@ msgstr "Dieses Thema vom Drucker löschen?"
 msgid "Themes added: %d"
 msgstr "Themen ergänzt: %d"
 
-#: src/gui/od3d/transition_od3d.cpp
-msgid ""
-"Page change\n"
-"Flash: screen off while the page is drawn"
-msgstr ""
-"Seitenwechsel\n"
-"Blitz: Anzeige aus, bis die Seite steht"
-
-#: src/gui/od3d/transition_od3d.cpp
-msgid "Flash"
-msgstr "Blitz"
-
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen mode"
 msgstr "Stiftmodus"

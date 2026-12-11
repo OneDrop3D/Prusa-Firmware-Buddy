@@ -56,21 +56,6 @@ TEST_CASE("od3d perf: icon reads and their time add up") {
     CHECK(last.res_us == 12000);
 }
 
-TEST_CASE("od3d perf: backlight-off time of a page change adds up and saturates (T110)") {
-    Row last = anim(1000);
-    CHECK(last.black_ms == 0);
-    last.black_ms = 450;
-    Row next = anim(1100);
-    next.black_ms = 120;
-    REQUIRE(merge(last, next, 1101));
-    CHECK(last.black_ms == 570);
-    Row long_one = anim(1200);
-    long_one.black_ms = UINT16_MAX - 100;
-    REQUIRE(merge(last, long_one, 1201));
-    CHECK(last.black_ms == UINT16_MAX); // saturé, pas de retour à zéro
-    CHECK(sizeof(Row) == 44); // la ligne de l'anneau ne grandit pas
-}
-
 TEST_CASE("od3d perf: a draw asked by an input keeps its own row") {
     Row last = anim(1000);
     Row knob = anim(1100);

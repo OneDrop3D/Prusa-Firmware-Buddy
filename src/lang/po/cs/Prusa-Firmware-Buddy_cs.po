@@ -14303,18 +14303,6 @@ msgstr "Smazat tento motiv z tiskárny?"
 msgid "Themes added: %d"
 msgstr "Přidané motivy: %d"
 
-#: src/gui/od3d/transition_od3d.cpp
-msgid ""
-"Page change\n"
-"Flash: screen off while the page is drawn"
-msgstr ""
-"Změna stránky\n"
-"Blesk: displej zhasne během kreslení"
-
-#: src/gui/od3d/transition_od3d.cpp
-msgid "Flash"
-msgstr "Blesk"
-
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen mode"
 msgstr "Kreslení"

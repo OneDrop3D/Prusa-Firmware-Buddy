@@ -1,11 +1,10 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 190 fichiers, +2618 -417 lignes, 633 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 189 fichiers, +2597 -416 lignes, 632 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
 9	1	1	ProjectOptions.cmake
 129	112	7	README.md
 5	4	3	include/guiconfig/GuiDefaults.hpp
-2	0	1	include/leds/led_manager.hpp
 13	0	3	include/marlin/Configuration_COREONE.h
 10	0	3	include/marlin/Configuration_COREONEL.h
 5	0	2	include/marlin/Configuration_COREONE_adv.h
@@ -73,7 +72,7 @@
 3	0	1	src/gui/CMakeLists.txt
 2	2	2	src/gui/MItem_menus.cpp
 4	1	2	src/gui/MItem_menus.hpp
-45	2	11	src/gui/ScreenHandler.cpp
+39	1	12	src/gui/ScreenHandler.cpp
 11	1	4	src/gui/ScreenHandler.hpp
 1	1	1	src/gui/ScreenSelftest.cpp
 2	1	2	src/gui/ScreenSelftest.hpp
@@ -141,7 +140,7 @@
 2	0	2	src/guiapi/src/display_ili9488.cpp
 26	1	9	src/guiapi/src/gui.cpp
 3	3	3	src/guiapi/src/i_window_menu_item.cpp
-31	4	17	src/guiapi/src/ili9488.cpp
+29	4	17	src/guiapi/src/ili9488.cpp
 7	0	1	src/guiapi/src/screen.cpp
 3	1	1	src/guiapi/src/window.cpp
 15	1	2	src/guiapi/src/window_menu_virtual.cpp
@@ -152,7 +151,7 @@
 16	0	3	src/hw/touchscreen/touchscreen_common.hpp
 9	1	7	src/lang/translation_provider_FILE.cpp
 4	0	2	src/leds/ac_controller_leds_handler.cpp
-25	2	6	src/leds/led_manager.cpp
+14	2	5	src/leds/led_manager.cpp
 4	0	2	src/leds/side_strip_handler.cpp
 42	4	3	src/leds/status_leds_handler.cpp
 30	0	5	src/marlin_stubs/CMakeLists.txt

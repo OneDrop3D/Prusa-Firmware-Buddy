@@ -134,8 +134,6 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     StoreItem<uint8_t, 0, ItemFlag::user_interface, journal::hash("OD3D Theme")> od3d_theme;
     /// OneDrop3D : sons de l'interface (od3d::ui_sounds : bits 0-1 le niveau, bit 2 le clic au toucher)
     StoreItem<uint8_t, 1, ItemFlag::user_interface, names::ui_sounds> od3d_ui_sounds;
-    /// OneDrop3D (T110) : changement de page (od3d::transition::Mode) : 0 Éclair, écran éteint pendant le dessin ; 1 Directe
-    StoreItem<uint8_t, 0, ItemFlag::user_interface, names::transition> od3d_transition;
     /// OneDrop3D (T96) : au repos, les LED de couleur (barre d'état, bandeau sous le plateau) prennent la couleur du thème
     StoreItem<bool, false, ItemFlag::user_interface, names::theme_leds> od3d_theme_leds;
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION() // IF-24 : là où l'assistant est compilé (INDX compris : série « Accéléromètre »)
@@ -168,7 +166,12 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
 #endif
 };
 
-struct DeprecatedStore : public journal::DeprecatedStoreConfig<journal::Backend> {};
+/// Éléments retirés : leur identifiant reste réservé (pas de collision). Un ancien enregistrement est ignoré au chargement
+/// (Store::load_item ne trouve aucun élément), sans message, et disparaît à la prochaine réécriture d'une banque
+struct DeprecatedStore : public journal::DeprecatedStoreConfig<journal::Backend> {
+    /// Changement de page « éclair » (T110, 10/12), retiré le 11/12 (T135 : balayage de haut en bas, plus d'extinction)
+    StoreItem<uint8_t, 0, names::transition> od3d_transition;
+};
 
 inline constexpr std::span<const journal::Backend::MigrationFunction> no_migrations {};
 using Store = journal::Store<CurrentStore, DeprecatedStore, no_migrations>;

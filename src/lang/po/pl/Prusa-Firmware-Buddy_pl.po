@@ -14419,18 +14419,6 @@ msgstr "Usunąć ten motyw z drukarki?"
 msgid "Themes added: %d"
 msgstr "Dodano motywy: %d"
 
-#: src/gui/od3d/transition_od3d.cpp
-msgid ""
-"Page change\n"
-"Flash: screen off while the page is drawn"
-msgstr ""
-"Zmiana strony\n"
-"Błysk: ekran wygaszony podczas rysowania"
-
-#: src/gui/od3d/transition_od3d.cpp
-msgid "Flash"
-msgstr "Błysk"
-
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen mode"
 msgstr "Rysowanie"

@@ -85,7 +85,7 @@ Les titres de section sont entre crochets.
 - **Chambre** : [Air] filtration, **climat de la chambre** ([Recettes] recettes par matière, chambre par filament ; [Descente douce] état, palier, durée d'un palier, jusqu'à, démarrer) ; [Lumières et caméra] lumières (avec la luminosité et l'atténuation de l'écran), caméra.
 - **Écran** :
   - [Apparence] thème, luminosité et atténuation de l'écran ;
-  - [Utilisation] **mode veille** ([Quand] veille, délai ; [Ce qui s'endort] écran, lumière, chauffes et leur délai, moteurs, maintien de Z, ventilateurs ; [Maintenant] mettre en veille maintenant), changement de page (Éclair : écran éteint pendant le dessin d'une nouvelle page, ou Directe), écran de progression, fermeture auto des menus, tri des fichiers, toucher ;
+  - [Utilisation] **mode veille** ([Quand] veille, délai ; [Ce qui s'endort] écran, lumière, chauffes et leur délai, moteurs, maintien de Z, ventilateurs ; [Maintenant] mettre en veille maintenant), écran de progression, fermeture auto des menus, tri des fichiers, toucher ;
   - [Image de démarrage] une phrase d'aide (préparer OD3D_IMG.QOI avec le convertisseur, le copier à la racine de la clé), importer depuis la clé USB, voir, image d'origine. Rangée sous Son jusqu'au 08/12 au soir.
 - **Son**, sur un seul niveau (« Démarrage et sons » n'existe plus) :
   - un bandeau jaune en haut en mode Silencieux : il coupe aussi les sons de l'interface ;

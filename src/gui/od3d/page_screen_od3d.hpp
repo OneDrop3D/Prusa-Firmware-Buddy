@@ -7,7 +7,7 @@
 ///   état change ;
 /// - toute autre fenêtre enfant (courbe, vignette) est une fenêtre directe : peinte après le flux, comme aujourd'hui.
 /// Rien n'est peint quand l'écran dort ni pendant un changement d'écran : gui_redraw() n'appelle pas Screens::Draw(). Le
-/// noir du changement de page (transition_od3d.hpp) entoure déjà le premier dessin. Le Frame d'un dessin garde la
+/// premier dessin d'une page se voit (plus d'extinction, T135) : un seul balayage de haut en bas. Le Frame d'un dessin garde la
 /// réserve du tas (16 Ko, 32 Ko pendant un transfert réseau, canvas_fw_od3d.cpp) ; sans place : chemins lents, mêmes points.
 #pragma once
 

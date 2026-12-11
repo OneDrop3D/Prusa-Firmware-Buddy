@@ -15,7 +15,6 @@
 #include <option/has_od3d_ui.h>
 #if HAS_OD3D_UI()
     #include <gui/od3d/sleep_gui_od3d.hpp> // OneDrop3D (F39)
-    #include <gui/od3d/transition_od3d.hpp> // OneDrop3D (T110)
 #endif
 
 #include <algorithm>
@@ -277,8 +276,8 @@ void LEDManager::update_lcd_brightness() {
 #endif
 
 #if HAS_OD3D_UI()
-    if (od3d::sleep::screen_off() || od3d::transition::dark()) {
-        brightness = 0; // OneDrop3D (F39, T110) : la veille et le changement de page gagnent sur la luminosité et l'atténuation de Prusa
+    if (od3d::sleep::screen_off()) {
+        brightness = 0; // OneDrop3D (F39) : la veille gagne sur la luminosité et l'atténuation de Prusa
     }
 #endif
 
@@ -287,16 +286,6 @@ void LEDManager::update_lcd_brightness() {
 
 bool LEDManager::is_lcd_off() const {
     return is_lcd_off_;
-}
-
-void LEDManager::refresh_lcd_backlight() {
-    // OneDrop3D (T110) : jamais depuis update(), qui tient déjà ce verrou ; la luminosité est recalculée, pas retenue
-    std::lock_guard lock(power_panic_mutex);
-    if (power_panic) {
-        return;
-    }
-    update_lcd_brightness();
-    get_status_leds().update(); // écrans anciens : le rétroéclairage est la 4e LED de la barre ; rien d'envoyé sans changement
 }
 
 void LEDManager::set_lcd_backlight_pwm(uint8_t pwm) {

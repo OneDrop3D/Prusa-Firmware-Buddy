@@ -66,7 +66,8 @@ def pretty(name):
 
 
 # Colonnes de M2010 (perf_od3d.cpp), dans l'ordre : chaque lot n'en ajoute qu'à la fin (art_reads, art_bytes, whole le
-# 08/12 ; res_reads, res_us le 09/12 ; black_ms le 10/12)
+# 08/12 ; res_reads, res_us le 09/12 ; black_ms le 10/12, plus écrite depuis le 11/12 (T135) : gardée pour lire un ancien
+# fichier, vide dans un nouveau)
 COLUMNS = ['t_ms', 'screen', 'cause', 'input_ms', 'draws', 'span_ms', 'draw_us', 'bytes', 'windows', 'dma_wait_us', 'art_reads',
            'art_bytes', 'whole', 'res_reads', 'res_us', 'black_ms']
 # Calculées ici, pour les lignes whole=1 seulement (T111)

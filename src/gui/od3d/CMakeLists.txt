@@ -69,8 +69,6 @@ if(HAS_LOADCELL AND HAS_MMU2)
             screen_spool_calib_od3d.cpp
     )
 endif()
-# Changement de page « éclair » (T110) : rétroéclairage éteint pendant le dessin d'une nouvelle page
-target_sources(firmware PRIVATE transition_od3d.cpp)
 # État des opérations sur le filament (T113) : lu dans gui_loop, source du bandeau d'état
 target_sources(firmware PRIVATE op_status_gui_od3d.cpp)
 # Moteur par bandes (PLAN_2026-12-10_interface.md §3.1) : rien ne l'appelle encore, l'édition des liens le retire

@@ -65,24 +65,11 @@ inline constexpr float e7_au_dessus = 31.f; ///< E7 : pointe 20 mm au-dessus du 
 inline constexpr float z_gravite = 20.f;
 inline constexpr float e8_buse_z_min = depassement_min; ///< E8 : plus bas, c'est R7
 
-// ---- Calage à la main (STY-02) : des pas courts près du but, une descente lente qui s'arrête au contact ----
+// ---- Calage à la main : le pas choisi, en un mouvement surveillé (mouvement continu, plus bas) ----
 
 inline constexpr float consigne_max = 25.f; ///< « Pointe 15 à 25 mm sous la buse »
-/// E8 : sous cette hauteur de buse (consigne + 6), un pas descend de 1 mm au plus
-inline constexpr float e8_garde = consigne_max + 6.f;
-/// E7, dépassement connu : la pointe part 2 mm au-dessus du rond et ne descend jamais sous son dessus + 0,5
+/// E7, dépassement connu : la pointe part 2 mm au-dessus du plus haut dessus possible du rond, et jamais plus bas que lui
 inline constexpr float e7_au_dessus_du_rond = 2.f;
-/// Pas vers le bas permis (pas > 0) à la buse en z : jamais sous garde en un pas de plus de 1 mm, jamais sous fin + 1 en
-/// un pas de plus de 0,1 mm ; un pas trop long s'arrête à la limite qu'il franchirait
-constexpr float pas_vers_le_bas(float z, float pas, float garde, float fin) {
-    if (z - pas < fin + 1) {
-        pas = std::min(pas, std::max(0.1f, z - (fin + 1)));
-    }
-    if (z - pas < garde) {
-        pas = std::min(pas, std::max(1.f, z - garde));
-    }
-    return pas;
-}
 inline constexpr float plausible_mm = 12.f; ///< R6 : écart admis à la position nominale, en X et en Y
 inline constexpr float jeu_xy = 15.f; ///< E7 : la buse reste à moins de 15 mm de la position nominale
 inline constexpr Rect atteinte_buse { -2.f, 35.f, 252.f, 221.f }; ///< buse jamais sous Y 35 (porte-stylo vers la porte)
@@ -390,6 +377,26 @@ PasSuivant palper_pas(const Palpage &p, float z, float f, float f_abs, float &z_
 /// Calage Z par le capteur, dépassement attendu d_connu (le dernier calage réussi) : rapide jusqu'à 2 mm au-dessus, puis
 /// fin ; seuil : seuil_bruit() ; limite : limite_pression()
 Palpage palpage_z(float d_connu, float seuil, float pression);
+
+/// Mouvement continu surveillé (bêta .49 : « la montée est saccadée », « faire confiance à l'utilisateur ») : un appui à
+/// la main, un toucher du rond ou l'approche du palpage est un seul mouvement ; la cellule est lue à chaque échantillon et
+/// le mouvement s'arrête net au seuil de contact (ou à la limite). Entre le seuil dépassé et les moteurs arrêtés : un
+/// échantillon (3,1 ms), sa conversion (3,1 ms), la boucle et l'arrêt (moins de 2 ms) : arret_latence_s, arrondi
+inline constexpr float arret_latence_s = 0.010f;
+/// Raideur supposée du stylo dans sa bague et du plateau (relecture D-A) : la machine dira la vraie
+inline constexpr float raideur_ref = 2000.f;
+inline constexpr float vitesse_apres_contact = 1.f; ///< à la main, après le contact : la limite seule arrête
+inline constexpr float vitesse_xy_main = 30.f; ///< un pas X/Y à la main, la limite surveillée
+/// Vitesse vers la pointe telle que le dépassement dû à l'arrêt (v × arret_latence_s) reste sous la limite sur
+/// raideur_ref, le seuil compris : entre 1 et 10 mm/s (10 pour 80 g visés, 2,7 pour 20 g)
+constexpr float vitesse_sure(float limite, float seuil) {
+    const float v = (limite - seuil) / (raideur_ref * arret_latence_s);
+    return v < 1.f ? 1.f : v > 10.f ? 10.f : v;
+}
+/// Dépassement [mm] entre le seuil franchi et l'arrêt, à v mm/s
+constexpr float depassement_arret(float v) {
+    return v * arret_latence_s;
+}
 
 inline constexpr float au_dessus_du_rond = 1.f; ///< pointe entre deux touchers
 inline constexpr float bord_pas = 1.f; ///< recherche d'un bord, puis affinage entre le dernier contact et le premier vide

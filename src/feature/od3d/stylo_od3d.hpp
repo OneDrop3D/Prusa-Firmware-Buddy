@@ -96,6 +96,7 @@ struct Vue {
     int16_t valeurs[4]; ///< E2 : buse, seuil, plateau, seuil [°C] ; R5 : mm ; R8 : dépassement, requis [mm]
     int16_t force; ///< sur la pointe [g], vers le haut positive, pendant les calages (tare : pointe en l'air)
     uint32_t couleur; ///< du stylo en cours (M2021 C), 0xRRGGBB ; sans_couleur : pas donnée
+    bool bouge; ///< un pas à la main en cours (les boutons du plateau attendent)
 };
 
 /// Demande de l'écran

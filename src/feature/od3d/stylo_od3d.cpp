@@ -58,6 +58,7 @@ namespace {
     std::atomic<float> st_appui = 0; ///< réglage fin de l'appui du stylo en cours [mm] (phase 2)
     std::atomic<bool> monte_ = false; ///< copie de od3d_stylo_monte, lue sans verrou (origine refusée)
     std::atomic<int16_t> st_force = 0; ///< [g], pendant les calages
+    std::atomic<bool> st_bouge = false; ///< un pas à la main en cours : les boutons du plateau attendent
     std::atomic<uint8_t> st_pression = pression_defaut_g; ///< pression visée du stylo en cours [g] (M2021 Q, ou le réglage)
     std::atomic<bool> porte_stylo_ = false; ///< copie de od3d_porte_stylo (crochets de Prusa)
     std::atomic<bool> refus_porte = false; ///< origine ou impression refusée porte fermée : le dire (hors impression)
@@ -144,21 +145,18 @@ namespace {
         trop_bas, ///< E8 : la buse est déjà au plus bas et on demande encore à descendre
     };
 
-    /// Où les pas de l'écran peuvent amener la buse (natif), et comment elle descend (STY-02, pas_vers_le_bas)
+    /// Où les pas de l'écran peuvent amener la buse (natif) ; un pas vers la pointe est un mouvement surveillé
     struct Bornes {
         xyz_pos_t min, max;
         bool refus_bas; ///< descendre sous min.z : R7
-        float garde; ///< en dessous, des pas de 1 mm au plus
-        float fin; ///< à 1 mm au-dessus, des pas de 0,1 mm au plus ; un contact senti la remonte à la buse
+        bool contact = false; ///< un contact a été senti : la limite seule arrête, lentement (vitesse_apres_contact)
     };
 
-    Bornes bornes(Point min, Point max, float z_min, bool refus_bas, float garde, float fin) {
+    Bornes bornes(Point min, Point max, float z_min, bool refus_bas) {
         Bornes b {};
         b.min.set(min.x, min.y, z_min);
         b.max.set(max.x, max.y, z_echange);
         b.refus_bas = refus_bas;
-        b.garde = garde;
-        b.fin = fin;
         return b;
     }
 
@@ -320,8 +318,59 @@ namespace {
         return trop_agite(bruit_g, st_pression.load()) ? Zero::agite : Zero::ok;
     }
 
+    /// Arrêt net d'un mouvement (comme Marlin après une butée) : la file vidée, la position relue des moteurs. L'origine
+    /// est gardée : à 10 mm/s au plus en Z, l'arrêt ne fait pas sauter de pas
+    void arreter_net() {
+        planner.quick_stop_and_resume();
+        xyze_pos_t reel;
+        planner.get_axis_position_mm(reel);
+        reel[E_AXIS] = current_position[E_AXIS];
+        planner.unapply_leveling(reel);
+        current_position = reel;
+        planner.set_position_mm(current_position);
+    }
+
+    enum class Fin : uint8_t {
+        cible, ///< arrivé
+        contact, ///< seuil de contact franchi (depuis zero_f), arrêt net
+        trop_fort, ///< limite franchie (depuis le zéro en l'air), arrêt net ; à relever
+        main, ///< « À la main » pendant le mouvement, arrêt net
+        arret,
+    };
+
+    /// Un seul mouvement continu vers cible à v mm/s (bêta .49 : « la montée est saccadée ») ; la cellule en haute
+    /// précision, lue à chaque échantillon : arrêt net à la limite, ou au seuil de contact si seuil > 0 ; la pointe n'est
+    /// pas relevée ici (l'appelant sait pourquoi il s'est arrêté)
+    Fin mouvement_surveille(const xyz_pos_t &cible, float v, int32_t zero_f, float seuil, float lim) {
+        Loadcell::HighPrecisionEnabler precision(loadcell);
+        destination = current_position;
+        destination.x = cible.x;
+        destination.y = cible.y;
+        destination.z = cible.z;
+        prepare_internal_move_to_destination(v, { .do_segment = true });
+        while (planner.busy()) {
+            loadcell.WaitBarrier();
+            if (arret()) {
+                return Fin::arret;
+            }
+            const int32_t b = loadcell.get_raw_value();
+            const bool trop = contact(force(b), lim);
+            if (trop || (seuil > 0 && contact(en_g(b, zero_f), seuil))) {
+                arreter_net();
+                return trop ? Fin::trop_fort : Fin::contact;
+            }
+            if (voir_demande() == Demande::second) {
+                st_demande = 0;
+                arreter_net();
+                return Fin::main;
+            }
+        }
+        return Fin::cible;
+    }
+
     /// Montre l'étape e et attend un bouton de l'écran ; les pas demandés sont faits ici, dans les bornes b (et la force
-    /// sur la pointe est montrée). Vers le bas : pas_vers_le_bas(), lentement, arrêt au contact senti (STY-02)
+    /// sur la pointe est montrée). Vers la pointe : le pas choisi en un mouvement surveillé, arrêt au contact puis à la
+    /// limite
     Reponse attendre(Etape e, Bornes *b = nullptr) {
         st_demande = 0;
         st_etape = e;
@@ -355,18 +404,21 @@ namespace {
                 if (contact(force(brut(2)), limite())) {
                     continue;
                 }
-                const float z = current_position.z;
-                cible.z = std::max(b->min.z, z - pas_vers_le_bas(z, z - cible.z, b->garde, b->fin));
-                // La tare de ce pas repère le premier contact (une dérive n'arrête pas le suivant) ; ni l'affichage ni
-                // la limite de 250 g ne partent d'elle
-                const Palpage p { cible.z, b->garde, seuil_contact(), seuil_contact(), 0, limite(), pas_approche(limite()) };
-                const Sonde sonde = sonder(p, brut(16), true);
+                // Le pas choisi, en un seul mouvement (bêta .49 : « faire confiance à l'utilisateur ») ; bornes de la
+                // machine seules (Z minimal, R7). Avant le contact : arrêt au seuil (depuis la tare de ce pas) ; après
+                // lui, la limite seule (depuis le zéro en l'air), lentement
+                cible.z = std::max(b->min.z, cible.z);
+                const int32_t zero_pas = brut(16);
+                st_bouge = true; // l'écran grise les touches le temps du pas
+                const Fin fin = mouvement_surveille(cible, b->contact ? vitesse_apres_contact : vitesse_sure(limite(), seuil_contact()), zero_pas, b->contact ? 0 : seuil_contact(), limite());
+                st_bouge = false;
                 st_demande = 0; // relecture R6 : un appui pressé pendant ce pas ne se fait pas après lui
-                switch (sonde) {
-                case Sonde::contact:
-                    b->fin = std::max(b->fin, current_position.z - 1); // ça touche : des pas de 0,1 mm désormais
+                switch (fin) {
+                case Fin::contact:
+                    b->contact = true;
                     break;
-                case Sonde::trop_fort: {
+                case Fin::trop_fort: {
+                    relever(remontee);
                     const Etape avant = st_etape;
                     st_valeurs[0] = int16_t(std::lround(limite()));
                     if (attendre(Etape::trop_fort) == Reponse::arret) {
@@ -375,7 +427,7 @@ namespace {
                     st_etape = avant;
                     break;
                 }
-                case Sonde::arret:
+                case Fin::arret:
                     return Reponse::arret;
                 default:
                     break; // le pas est fait
@@ -387,7 +439,20 @@ namespace {
                 continue;
             }
             cible[axe] = std::clamp(cible[axe], b->min[axe], b->max[axe]);
-            aller(cible.x, cible.y, cible.z);
+            if (axe == Z_AXIS) {
+                aller(cible.x, cible.y, cible.z); // le plateau descend : la pointe s'éloigne
+                continue;
+            }
+            st_bouge = true;
+            const Fin fin = mouvement_surveille(cible, vitesse_xy_main, 0, 0, limite()); // X/Y : la limite seule
+            st_bouge = false;
+            st_demande = 0;
+            if (fin == Fin::arret) {
+                return Reponse::arret;
+            }
+            if (fin == Fin::trop_fort) {
+                relever(remontee);
+            }
         }
     }
 
@@ -523,7 +588,25 @@ namespace {
         if (const Zero c = zero_calme(); c != Zero::ok) {
             return c == Zero::muet ? Sonde::muet : Sonde::agite;
         }
-        const Sonde s = sonder(palpage_z(d_connu, seuil_contact(), st_pression.load()), zero_air);
+        const Palpage p = palpage_z(d_connu, seuil_contact(), st_pression.load());
+        if (current_position.z > p.z_fin) { // l'approche en un mouvement, arrêt net au contact (bêta .49)
+            const xyz_pos_t cible { current_position.x, current_position.y, p.z_fin };
+            switch (mouvement_surveille(cible, vitesse_sure(p.limite, p.seuil), zero_air, p.seuil, p.limite)) {
+            case Fin::trop_fort:
+                relever(remontee);
+                st_valeurs[0] = int16_t(std::lround(p.limite));
+                return Sonde::trop_fort;
+            case Fin::main:
+                relever(releve_sortie);
+                return Sonde::main;
+            case Fin::arret:
+                return Sonde::arret;
+            case Fin::cible:
+            case Fin::contact: // un stylo plus long que la mémoire : la passe fine part d'ici
+                break;
+            }
+        }
+        const Sonde s = sonder(p, zero_air);
         if (s == Sonde::contact) {
             z = current_position.z;
             relever(releve_sortie);
@@ -618,7 +701,6 @@ namespace {
         st_etape = Etape::auto_xy;
         float haut = d + rond_haut + rond_haut_tolerance + au_dessus_du_rond; // pointe au-dessus du rond, entre deux touchers
         float bas = d + rond_haut - rond_haut_tolerance;
-        float fin = d + rond_haut + rond_haut_tolerance; // pas fins dès que le dessus du rond peut être là
         bool dessus = false, main = false;
         aller(depart.x, depart.y, haut);
         if (const Zero c = zero_calme(); c != Zero::ok) { // pointe au-dessus du rond : le zéro de tous les touchers (§5)
@@ -631,18 +713,24 @@ namespace {
         }
         const auto touche = [&](Point p) {
             aller(p.x, p.y, haut);
-            const Sonde s = sonder({ bas, fin, seuil_contact(), seuil_contact(), 0, limite(), pas_approche(limite()) }, zero_air, true);
-            if (s == Sonde::trop_fort) {
+            // Un seul mouvement jusqu'à « bas », arrêt net au contact (bêta .49 : plus de pas fins arrêt-départ)
+            const Fin f = mouvement_surveille({ p.x, p.y, bas }, vitesse_sure(limite(), seuil_contact()), zero_air, seuil_contact(), limite());
+            if (f == Fin::trop_fort) {
+                relever(remontee);
                 oublier(false);
+                st_valeurs[0] = int16_t(std::lround(limite()));
                 (void)attendre(Etape::trop_fort); // puis à la main (ou arrêt)
                 main = true;
                 return Toucher::erreur;
             }
-            if (s == Sonde::main || s == Sonde::arret || s == Sonde::pression) {
-                main = s != Sonde::arret;
+            if (f == Fin::main || f == Fin::arret) {
+                if (f == Fin::main) {
+                    relever(releve_sortie);
+                }
+                main = f == Fin::main;
                 return Toucher::erreur;
             }
-            if (s == Sonde::vide) {
+            if (f == Fin::cible) {
                 return Toucher::vide;
             }
             const float z = current_position.z;
@@ -650,7 +738,6 @@ namespace {
                 dessus = true;
                 haut = z + au_dessus_du_rond;
                 bas = z - sous_le_dessus;
-                fin = z + 0.3f;
             }
             do_blocking_move_to_z(haut, vitesse_z);
             return Toucher::contact;
@@ -815,12 +902,17 @@ namespace {
             if (zero_en_l_air() && z_depart_z(dc) < current_position.z) {
                 st_demande = 0;
                 st_etape = Etape::auto_z; // « À la main » visible, « Arrêter » arrête d'abord la descente (R7)
-                const Sonde s = sonder({ z_depart_z(dc), z_depart_z(dc), seuil_contact(), seuil_contact(), 0, limite(), pas_approche(limite()) }, zero_air, true);
-                if (s == Sonde::arret || (s == Sonde::trop_fort && attendre(Etape::trop_fort) != Reponse::valider)) {
+                const xyz_pos_t cible { current_position.x, current_position.y, z_depart_z(dc) };
+                const Fin f = mouvement_surveille(cible, vitesse_sure(limite(), seuil_contact()), zero_air, seuil_contact(), limite());
+                if (f == Fin::trop_fort) {
+                    relever(remontee);
+                    st_valeurs[0] = int16_t(std::lround(limite()));
+                }
+                if (f == Fin::arret || (f == Fin::trop_fort && attendre(Etape::trop_fort) != Reponse::valider)) {
                     return Calage::arret;
                 }
             }
-            Bornes b = bornes(q, q, e8_buse_z_min, true, e8_garde, -INFINITY);
+            Bornes b = bornes(q, q, e8_buse_z_min, true);
             const Reponse r = attendre(Etape::calage_z, &b);
             if (r == Reponse::arret) {
                 return Calage::arret;
@@ -859,7 +951,7 @@ namespace {
             aller(p.x, p.y, bas + e7_au_dessus_du_rond);
             zero_en_l_air();
             const Point n = buse_au_rond_nominale;
-            Bornes b = bornes({ n.x - jeu_xy, n.y - jeu_xy }, { n.x + jeu_xy, n.y + jeu_xy }, bas, false, bas + 6, bas);
+            Bornes b = bornes({ n.x - jeu_xy, n.y - jeu_xy }, { n.x + jeu_xy, n.y + jeu_xy }, bas, false);
             for (;;) {
                 if (attendre(Etape::calage_xy, &b) != Reponse::valider) {
                     return Calage::arret;
@@ -964,7 +1056,7 @@ namespace {
 // ---- Interface ----
 
 Vue vue() {
-    return { st_etape, st_stylo, st_stylos, st_blanc, { st_valeurs[0], st_valeurs[1], st_valeurs[2], st_valeurs[3] }, st_force, st_couleur };
+    return { st_etape, st_stylo, st_stylos, st_blanc, { st_valeurs[0], st_valeurs[1], st_valeurs[2], st_valeurs[3] }, st_force, st_couleur, st_bouge };
 }
 
 float appui(int8_t sens) {

@@ -281,15 +281,24 @@ l'autre, `OD3D Stylo Depasse`), l'étape part 5 mm au-dessus du contact attendu 
 puis par pas de 0,1 mm force surveillée (un stylo plus long que la mémoire s'arrête au contact) ; sans mémoire, de
 Z 91 comme avant. Pas de question « Même stylo ? » : le stylo est remonté à chaque dessin, la mémoire ne donne qu'un
 point de départ, un stylo plus long s'arrête au contact pendant l'approche, un plus court se descend au bouton (à la
-main) ou s'arrête 3 mm sous l'attendu (capteur), et cette mémoire s'oublie alors. Vers le
-bas, chaque pas passe par `pas_vers_le_bas()` (testé) : sous la buse à Z 31 (consigne de 25 + 6), 1 mm au plus ; un pas de
-5 qui franchirait 31 s'arrête dessus. Il descend par sous-pas (0,1 mm au-dessus de Z 31, 0,02 mm
-en dessous), la force lue mouvement fini : la tare du pas repère le premier contact (il arrête le pas, puis les pas
-suivants font 0,1 mm au plus) ; la force montrée et la limite de 250 g partent du zéro pris pointe en l'air au début du
-calage, jamais de cette tare (§5 : avant, on pouvait monter à 2000 g pas après pas). Au-dessus de 250 g, le bouton qui
-monte le plateau ne fait plus rien ; atteints pendant un pas : arrêt, remontée de 1 mm, « Trop de pression ». Une
-cellule muette n'empêche rien : les pas restent bornés. Au rond (dépassement connu), la pointe part 2 mm au-dessus du
-dessus du rond et ne descend jamais sous dessus + 0,5 ; pas de 0,1 mm dans le dernier millimètre.
+main) ou s'arrête 3 mm sous l'attendu (capteur), et cette mémoire s'oublie alors.
+
+**Un appui = le pas choisi, en un seul mouvement** (bêta .49 : « la montée est saccadée », « quand c'est moi qui
+choisis le calibre, il faut faire confiance à l'utilisateur »). 5 mm veut dire 5 mm, partout ; seules restent les bornes
+de la machine (Z minimal, R7) et l'arrêt sur la force pendant le mouvement : la cellule en haute précision est lue à
+chaque échantillon (320/s) et le mouvement s'arrête net (`planner.quick_stop_and_resume()`, puis la position relue des
+moteurs, l'origine gardée) au premier contact (le seuil, depuis la tare prise au début de l'appui) ; après lui, la
+limite seule arrête (depuis le zéro en l'air), à 1 mm/s, et l'utilisateur va chercher sa pression. Entre le seuil
+franchi et l'arrêt : 10 mm/s au plus (`arret_latence_s`, un échantillon, sa conversion, la boucle et l'arrêt) ; la
+vitesse (`vitesse_sure`) est choisie pour que ce dépassement reste sous la limite sur un ressort de 2000 g/mm : 10 mm/s
+pour 80 g visés (0,1 mm), 2,7 mm/s pour 20 g (0,027 mm). Un appui de 5 mm dure 0,5 s (80 g) ou 1,9 s (20 g). Pendant
+un appui, les touches sont grisées : un appui de plus ne s'empile pas. Les pas X/Y au rond (30 mm/s) sont surveillés de
+même (la limite seule), et refusés au-dessus d'elle. Au rond, la pointe ne descend jamais sous le plus haut dessus
+possible du rond (D-F). La force montrée et la limite partent du zéro pris pointe en l'air au début du calage, jamais
+de la tare d'un appui ; au-dessus de la limite, le bouton qui monte le plateau ne fait plus rien ; atteinte pendant un
+appui : arrêt, remontée de 1 mm, « Trop de pression ». Le palpage automatique approche aussi en un mouvement
+surveillé jusqu'à 2 mm au-dessus du contact attendu, et chaque toucher du rond est un mouvement ; seule la passe fine
+(0,01 mm, §5 bis) reste par pas.
 
 **Essai à blanc (STY-04).** « Essai sans stylo » demande d'abord « Essai sans stylo. La bague doit être vide : la buse
 passe à 65 mm de la feuille. » (« La bague est vide » ou « Retour »). L'essai se joue comme un stylo qui dépasse de

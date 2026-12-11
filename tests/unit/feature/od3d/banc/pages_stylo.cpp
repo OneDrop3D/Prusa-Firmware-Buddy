@@ -425,6 +425,8 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         e.m.chrome.focus = M::tag_bed_up;
         say(e, N_("Raise the bed up to the tip.\nStop as soon as it touches."));
         show("stylo-e8-calage-z", e);
+        e.m.moving = true; // un pas en cours : les touches du plateau attendent, grisées
+        show("stylo-e8-pas-en-cours", e);
     }
     { // Calage par le capteur : Z dans la poche, puis X/Y sur le rond ; « À la main » toujours là
         Example e;

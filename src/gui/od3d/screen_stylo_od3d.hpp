@@ -53,6 +53,7 @@ private:
     void update();
     /// L'étape v : les textes ; nouvelle : aussi le schéma, les boutons, les cibles et le focus
     void show(const stylo::Vue &v, bool nouvelle);
+    void show_moving(const stylo::Vue &v); ///< les touches grisées pendant un pas
     void show_settings(); ///< E6 : libellés du mode de calage et du seuil (F1b)
     void click(uint8_t tag);
 

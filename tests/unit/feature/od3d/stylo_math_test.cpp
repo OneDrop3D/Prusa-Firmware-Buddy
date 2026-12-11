@@ -235,26 +235,6 @@ TEST_CASE("stylo §4 : pression visée, M2021 Q") {
     CHECK(pression_max_g < force_max_g); // la pression visée s'arrête toujours avant l'arrêt de sûreté
 }
 
-TEST_CASE("stylo STY-02 : pas vers le bas, à la main") {
-    // E8 : 5 mm loin du but ; sous la garde (31), 1 mm ; un pas de 5 qui la franchirait s'arrête dessus
-    CHECK(pas_vers_le_bas(91, 5, e8_garde, -INFINITY) == 5);
-    CHECK(pas_vers_le_bas(36, 5, e8_garde, -INFINITY) == 5);
-    CHECK(pas_vers_le_bas(33, 5, e8_garde, -INFINITY) == 2);
-    CHECK(pas_vers_le_bas(31, 5, e8_garde, -INFINITY) == 1);
-    CHECK(pas_vers_le_bas(20, 1, e8_garde, -INFINITY) == 1);
-    CHECK_THAT(pas_vers_le_bas(20, 0.1f, e8_garde, -INFINITY), WithinAbs(0.1, 1e-6));
-    // Contact senti à 20,3 : fin = 19,3, des pas de 0,1 mm
-    CHECK_THAT(pas_vers_le_bas(20.3f, 5, e8_garde, 19.3f), WithinAbs(0.1, 1e-6));
-    CHECK_THAT(pas_vers_le_bas(20.3f, 1, e8_garde, 19.3f), WithinAbs(0.1, 1e-6));
-    // E7, dépassement 20 : plancher 32,5 (le plus haut dessus possible du rond, relecture D-F), départ 2 mm au-dessus ;
-    // 1 puis 0,1
-    const float bas = 20 + rond_haut + rond_haut_tolerance;
-    CHECK_THAT(pas_vers_le_bas(bas + e7_au_dessus_du_rond, 5, bas + 6, bas), WithinAbs(1, 1e-5));
-    CHECK_THAT(pas_vers_le_bas(bas + 1, 1, bas + 6, bas), WithinAbs(0.1, 1e-6));
-    // Jamais de pas nul ni négatif
-    CHECK(pas_vers_le_bas(bas, 1, bas + 6, bas) > 0);
-}
-
 namespace {
 // Points majeurs du maillage de la CORE One (Configuration_COREONE*.h : X_BED_SIZE 250, Y_BED_SIZE 220, grille 21,
 // bord 1, pas majeur 3 ; MESH_MIN_X = -(250 / 18) + 15 = 2 en entiers, MESH_MIN_Y = 3) ; stylo_od3d.cpp vérifie X à la
@@ -500,6 +480,22 @@ TEST_CASE("stylo : départ de l'étape Z, 5 mm au-dessus du contact attendu, app
         }
         CHECK(fmax <= 30 + k * approche_pas + 1);
     }
+}
+
+TEST_CASE("stylo, bêta .49 : mouvement continu, vitesse sûre, dépassement dû à l'arrêt") {
+    // La vitesse vers la pointe est telle que seuil + raideur_ref × v × arret_latence_s reste sous la limite
+    for (const float vise : { 10.f, 20.f, 80.f, 200.f }) {
+        const float lim = limite_pression(vise), seuil = seuil_bruit(2, vise), v = vitesse_sure(lim, seuil);
+        CAPTURE(vise, v);
+        CHECK(v >= 1);
+        CHECK(v <= 10);
+        if (v > 1) {
+            CHECK(seuil + raideur_ref * depassement_arret(v) <= lim + 1e-3f);
+        }
+    }
+    CHECK_THAT(vitesse_sure(limite_pression(80), 6), WithinAbs(10, 1e-4)); // 0,1 mm d'arrêt, 200 g sur 2000 g/mm
+    CHECK_THAT(vitesse_sure(limite_pression(20), 6), WithinAbs(2.7, 1e-4)); // 0,027 mm, 54 g
+    CHECK_THAT(depassement_arret(vitesse_apres_contact), WithinAbs(0.01, 1e-6)); // après le contact : 20 g de plus au plus
 }
 
 TEST_CASE("stylo : hauteur de départ de E7") {

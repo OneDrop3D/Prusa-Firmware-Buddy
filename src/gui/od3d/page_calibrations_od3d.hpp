@@ -1,0 +1,291 @@
+/// @file
+/// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.11, fiche T107) : les calibrations et l'assistant en pages, au
+/// gabarit « écran de mesure » (§3.9) : le corps (panneaux de valeurs, puits des courbes), une note de 1 à 3 lignes,
+/// puis le pied de 1 à 3 boutons. Le bouton de gauche lance la mesure et devient « Annuler » pendant qu'elle tourne.
+/// Chaque écran (screen_*_od3d.cpp) lit l'imprimante, met en forme ses textes (tampons du modèle, coupés en lignes par
+/// wrap()), pose ses cibles (ui::Zone : les boutons du pied d'abord, tag_foot + i, puis celles du corps, tag_body + i)
+/// et garde ses courbes en fenêtres directes posées dans chart_area() de leur puits (la page peint le puits, son titre
+/// et ses légendes).
+#pragma once
+
+#include "layout_od3d.hpp"
+#include "style_od3d.hpp"
+#include "ui_od3d.hpp"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <img_resources.hpp>
+#include <optional>
+#include <span>
+
+namespace od3d {
+
+// ---- Commun ----
+
+/// Numéros des cibles : les boutons du pied (tag_foot + colonne), puis celles du corps (tag_body + i)
+inline constexpr uint8_t tag_foot = 0;
+inline constexpr uint8_t tag_body = 3;
+
+/// Le bas d'un écran de mesure : la note et le pied
+struct MeasureFoot {
+    ui::Text note {}; ///< lignes séparées par '\n' (wrap())
+    style::Tone tone = style::Tone::neutral; ///< ok : réussi ; warning : refusé, à refaire ; danger : échec
+    bool busy = false; ///< une mesure tourne : l'anneau et la barre d'avancement à la place de l'icône du ton
+    int8_t percent = -1; ///< avancement ; -1 : inconnu, l'anneau tourne
+    uint8_t lines = 2; ///< lignes de la note (1 à 3) : fixées par l'écran
+    std::array<ui::ButtonSpec, 3> buttons {}; ///< colonnes du pied ; un libellé vide : pas de bouton
+    uint8_t enabled = 0b111; ///< bit i : le bouton i est actif
+};
+
+/// L'action d'un écran de mesure, en colonne 0 : primary, qui devient « Annuler » (outline) pendant la mesure
+ui::ButtonSpec action_button(bool busy, const char *msgid, const img::Resource *icon);
+
+/// La note et le pied
+void draw_foot(ui::Canvas &c, const MeasureFoot &f, const ui::Chrome &chrome);
+
+/// Le bouton i du pied, toujours sur 3 colonnes : l'action reste en bas à gauche
+constexpr Rect16 foot_button(uint8_t i) {
+    return layout::footer_button(i, 3);
+}
+
+/// L'anneau de la note (à recomposer seul quand il tourne)
+constexpr Rect16 note_ring(uint8_t lines) {
+    const Rect16 n = layout::note(lines);
+    return Rect16(n.Left() + style::pad, n.Top(), style::icon_tile, style::icon);
+}
+
+/// Caractères d'une ligne de note (à droite de l'icône) : la largeur que wrap() reçoit
+inline constexpr size_t note_chars = (style::page.Width() - 3 * style::pad - style::icon_tile) / style::char_w(style::font_body);
+
+/// Coupe text (UTF-8, terminé par '\0') en lignes de max caractères au plus, aux espaces ; au-delà de max_lines, la
+/// dernière ligne garde la suite (« ... » au dessin). Rend le nombre de lignes
+uint8_t wrap(std::span<char> text, size_t max, uint8_t max_lines);
+
+/// La place d'une courbe ou de barres dans un puits : sous la ligne de son titre, à pad des côtés et gap_s du bas
+constexpr Rect16 chart_area(Rect16 well) {
+    const Rect16 head = ui::panel_head(well);
+    return Rect16::fromLTRB(head.Left(), head.Top() + head.Height() + style::gap_s, head.Left() + head.Width(), well.Top() + well.Height() - style::gap_s);
+}
+
+/// Barres d'un puits, dessinées par la page : hauteur en % de chart, ton (neutral : pas encore mesurée)
+struct BarSpec {
+    uint8_t percent = 0; ///< 0 à 100 (l'écran le borne)
+    style::Tone tone = style::Tone::neutral;
+};
+
+// ---- Réponse du ventilateur ----
+
+struct FanModel {
+    ui::Chrome chrome {};
+    ui::Text rise {}, lead {}, rpm {}, range {};
+    MeasureFoot foot {};
+};
+inline constexpr uint8_t fan_lines = 3;
+constexpr Rect16 fan_values() {
+    return layout::share_rows(layout::body(fan_lines), { 4, 5 }, 0);
+}
+constexpr Rect16 fan_well() {
+    return layout::share_rows(layout::body(fan_lines), { 4, 5 }, 1);
+}
+/// La courbe (fenêtre directe)
+constexpr Rect16 fan_curve() {
+    return chart_area(fan_well());
+}
+void draw_fan(ui::Canvas &c, const FanModel &m);
+
+// ---- Amortissement ----
+
+struct DampingModel {
+    ui::Chrome chrome {};
+    std::array<ui::ValueSpec, 2> axes {}; ///< X, Y (le carré de légende : la couleur de la courbe)
+    std::array<bool, 2> measured {}; ///< faux : rien de mesuré sur cet axe (éteint)
+    ui::Text range {};
+    MeasureFoot foot {};
+};
+inline constexpr uint8_t damping_lines = 3;
+constexpr Rect16 damping_values() {
+    return layout::share_rows(layout::body(damping_lines), { 4, 5 }, 0);
+}
+constexpr Rect16 damping_well() {
+    return layout::share_rows(layout::body(damping_lines), { 4, 5 }, 1);
+}
+constexpr Rect16 damping_curves() {
+    return chart_area(damping_well());
+}
+void draw_damping(ui::Canvas &c, const DampingModel &m);
+
+// ---- Dilatation de la buse ----
+
+struct ExpansionModel {
+    ui::Chrome chrome {};
+    ui::ValueSpec slope {}; ///< titre (mesurée, modèle de Prusa, gardée), pente, celle de Prusa dessous
+    ui::Text at_250 {}, spread {}; ///< écart à 250 °C ; hystérésis ou dispersion
+    MeasureFoot foot {};
+};
+inline constexpr uint8_t expansion_lines = 3;
+/// Axe des températures du graphique [°C] (les paliers 170, 215 et 260 sont marqués dessous)
+inline constexpr float expansion_t0 = 160.f, expansion_t1 = 270.f;
+constexpr Rect16 expansion_panel() {
+    return layout::share(layout::body(expansion_lines), { 2, 3 }, 0);
+}
+constexpr Rect16 expansion_well() {
+    return layout::share(layout::body(expansion_lines), { 2, 3 }, 1);
+}
+/// Le graphique (fenêtre directe), au-dessus de la ligne des températures
+constexpr Rect16 expansion_chart() {
+    return layout::above(chart_area(expansion_well()), style::line_h(style::font_body), 0);
+}
+void draw_expansion(ui::Canvas &c, const ExpansionModel &m);
+
+// ---- Accélération du filament ----
+
+struct EJumpModel {
+    static constexpr size_t max_bars = 16;
+    ui::Chrome chrome {};
+    std::array<ui::ValueSpec, 3> values {}; ///< saut sûr, accélération du filament, accélération de ligne
+    bool measured = false; ///< faux : les accélérations sont celles de Prusa (éteintes)
+    ui::Text range {};
+    std::array<BarSpec, max_bars> bars {};
+    uint8_t bar_count = 0;
+    int8_t saved = -1; ///< saut gardé, en % de la hauteur (0 à 100) ; -1 : aucun
+    MeasureFoot foot {};
+};
+inline constexpr uint8_t e_jump_lines = 3;
+constexpr Rect16 e_jump_panel() {
+    return layout::column(layout::body(e_jump_lines), 2, 0);
+}
+constexpr Rect16 e_jump_well() {
+    return layout::column(layout::body(e_jump_lines), 2, 1);
+}
+void draw_e_jump(ui::Canvas &c, const EJumpModel &m);
+
+// ---- Vitesses critiques ----
+
+struct SpeedModel {
+    static constexpr size_t max_bars = 16;
+    ui::Chrome chrome {};
+    struct Axis {
+        ui::Text title {}, note {};
+        style::Tone note_tone = style::Tone::neutral;
+        std::array<BarSpec, max_bars> bars {};
+    };
+    std::array<Axis, 2> axes {};
+    uint8_t bar_count = 0;
+    MeasureFoot foot {};
+};
+inline constexpr uint8_t speed_lines = 3;
+constexpr Rect16 speed_well(uint8_t axis) {
+    return layout::row(layout::body(speed_lines), 2, axis);
+}
+void draw_speed(ui::Canvas &c, const SpeedModel &m);
+
+// ---- Modèle thermique (MPC) ----
+
+struct MpcModel {
+    ui::Chrome chrome {};
+    ui::Text temp {};
+    std::array<ui::StepSpec, 4> steps {};
+    MeasureFoot foot {};
+};
+inline constexpr uint8_t mpc_lines = 2;
+constexpr Rect16 mpc_panel() {
+    return layout::body(mpc_lines);
+}
+void draw_mpc(ui::Canvas &c, const MpcModel &m);
+
+// ---- Essai de la sécurité collision ----
+
+struct HitModel {
+    ui::Chrome chrome {};
+    ui::Text info {}; ///< la consigne, en haut (3 lignes)
+    std::array<ui::ValueSpec, 3> values {}; ///< force (et seuil), chocs, temps restant
+    MeasureFoot foot {}; ///< la note : le bilan
+};
+inline constexpr uint8_t hit_info_lines = 3;
+inline constexpr uint8_t hit_lines = 3;
+constexpr Rect16 hit_card() {
+    return layout::below(layout::body(hit_lines), hit_info_lines * style::line_h(style::font_body));
+}
+void draw_hit(ui::Canvas &c, const HitModel &m);
+
+// ---- Avance de pression (PA) d'une bobine ----
+
+struct PaModel {
+    enum : uint8_t { tag_wins = tag_body, tag_pattern, tag_lines };
+    ui::Chrome chrome {};
+    ui::ValueSpec value {}; ///< K et la confiance
+    bool measured = false; ///< faux : pas de K (éteint)
+    ui::Text spool {}, alert {};
+    std::array<ui::Text, 3> k {}; ///< les trois K de la courbe, dans l'ordre de lecture : bas, meilleur, haut
+    uint8_t waves = 0; ///< bit i : la courbe du K i existe (sinon son carré est éteint)
+    bool curve = false; ///< une courbe de force : sinon « Pas encore de courbe »
+    std::array<ui::ButtonSpec, 3> toggles {}; ///< PA de l'imprimante, motif, meilleure ligne
+    uint8_t toggles_enabled = 0b111;
+    MeasureFoot foot {};
+};
+inline constexpr uint8_t pa_lines = 2;
+/// Le haut du corps (valeurs, courbe) et la rangée des bascules
+constexpr Rect16 pa_toggles() {
+    return layout::bottom(layout::body(pa_lines), style::h_button_s);
+}
+/// « PA de l'imprimante : oui » tient sur une ligne
+constexpr Rect16 pa_toggle(uint8_t i) {
+    return layout::share(pa_toggles(), { 3, 2, 2 }, i);
+}
+constexpr Rect16 pa_panel() {
+    return layout::share(layout::above(layout::body(pa_lines), style::h_button_s), { 2, 3 }, 0);
+}
+constexpr Rect16 pa_well() {
+    return layout::share(layout::above(layout::body(pa_lines), style::h_button_s), { 2, 3 }, 1);
+}
+constexpr Rect16 pa_curve() {
+    return chart_area(pa_well());
+}
+void draw_pa(ui::Canvas &c, const PaModel &m);
+
+// ---- Meilleure ligne du PA ----
+
+struct PaLinesModel {
+    static constexpr uint8_t max_lines = 15;
+    ui::Chrome chrome {};
+    ui::Text help {};
+    std::array<ui::Text, max_lines> lines {}; ///< « 3: K 0.035 »
+    uint8_t count = 0;
+    uint8_t saved = 0xff; ///< la ligne du K enregistré (selected)
+};
+inline constexpr uint8_t pa_help_lines = 4;
+/// La ligne i, en colonnes de 5 comme sur le plateau (1 à 5, puis 6 à 10…)
+constexpr Rect16 pa_line(uint8_t i) {
+    return layout::cell(layout::below(style::page, pa_help_lines * style::line_h(style::font_body)), 3, 5, uint8_t(i % 5 * 3 + i / 5), style::gap_s);
+}
+void draw_pa_lines(ui::Canvas &c, const PaLinesModel &m);
+
+// ---- Assistant de calibration ----
+
+struct AssistantModel {
+    static constexpr uint8_t max_tiles = 18;
+    struct Tile {
+        ui::Text name {};
+        style::Tone dot = style::Tone::neutral;
+        bool has_dot = false; ///< faux : test sans objet ici (éteint)
+        bool failed = false; ///< aspect danger
+        bool running = false; ///< aspect raised
+        bool active = false; ///< touchable
+    };
+    ui::Chrome chrome {};
+    ui::Text info {};
+    uint8_t info_lines = 1; ///< 1 : une ligne au-dessus des tuiles, sur toute la largeur ; plus : la consigne sur toute la hauteur (note), sans tuiles
+    std::array<Tile, max_tiles> tiles {};
+    uint8_t tile_count = 0;
+    MeasureFoot foot {}; ///< ses boutons seulement (la note est info)
+};
+/// Lignes de la consigne sur toute la hauteur
+inline constexpr uint8_t assistant_wide_lines = (style::page.Height() - style::h_button - style::gap) / style::line_h(style::font_body);
+constexpr Rect16 assistant_tile(uint8_t i) {
+    const Rect16 tiles = layout::below(layout::body(0), style::line_h(style::font_body), style::gap_s);
+    return layout::cell(tiles, 3, 6, i, style::gap_s);
+}
+void draw_assistant(ui::Canvas &c, const AssistantModel &m);
+
+} // namespace od3d

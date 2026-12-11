@@ -1,6 +1,7 @@
 /// @file
 #include "screen_e_jump_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
+#include "atelier_od3d.hpp" // Slot
 #include "menu_items_od3d.hpp"
 #include "menu_od3d.hpp" // section_tab
 
@@ -8,7 +9,6 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <display.hpp>
 #include <filament.hpp>
 #include <i18n.h>
 #include <img_resources.hpp>
@@ -20,136 +20,40 @@ namespace od3d {
 
 namespace {
 
-    // Carte et barres côte à côte, une note sur trois lignes, deux boutons (contenu : y 46 à 274)
-    constexpr Rect16 card_rect = { style::margin, style::top, 228, 128 };
-    constexpr Rect16 steps_rect = { 244, style::top, 228, 128 };
-    constexpr Rect16 note_rect = { style::margin, 180, 464, 50 };
-    constexpr Rect16 action_body = { style::margin, 238, 228, 34 };
-    constexpr Rect16 clear_body = { 244, 238, 228, 34 };
-    static_assert(card_rect.Bottom() < note_rect.Top() && note_rect.Bottom() < style::with_ring(action_body).Top());
-    static_assert(style::inside(style::content, steps_rect) && style::inside(style::content, style::with_ring(clear_body)));
-    static_assert(style::with_ring(action_body).Right() < style::with_ring(clear_body).Left());
-
-    enum Tag : uint8_t {
-        tag_action,
-        tag_clear,
-    };
-
-    constexpr Color ok_green = style::curve_green;
-
     bool loaded(uint8_t slot) {
         return Slot::read(slot).loaded;
     }
 
-    Color step_color(const e_jump::Step &s) {
+    style::Tone step_tone(const e_jump::Step &s) {
         switch (e_jump::state(s)) {
         case e_jump::StepState::clean:
-            return ok_green;
+            return style::Tone::ok;
         case e_jump::StepState::doubtful:
-            return style::warning;
+            return style::Tone::warning;
         case e_jump::StepState::stalled:
-            return style::danger;
+            return style::Tone::danger;
         }
-        return style::secondary;
+        return style::Tone::neutral;
     }
 
 } // namespace
 
-// ---- Carte ----
-
-EJumpCard::EJumpCard(window_t *parent, Rect16 rect, uint8_t slot)
-    : window_t(parent, rect)
-    , slot(slot) {}
-
-void EJumpCard::unconditionalDraw() {
-    const Rect16 r = GetRect();
-    display::draw_rounded_rect(r, style::screen, style::surface, style::radius_big, MIC_ALL_CORNERS);
-    const int16_t x = r.Left() + 12;
-    const uint16_t w = r.Width() - 24;
-    const uint16_t hs = height(Font::small), hb = height(Font::big);
-    const e_jump::Record rec = e_jump::record(slot);
-    const bool has = rec.has_jump();
-    char value[20];
-
-    draw_text(Rect16(x, r.Top() + 4, w, hs), _("Safe jump"), Font::small, style::text_muted, style::surface);
-    if (has) {
-        snprintf(value, sizeof(value), "%s%.1f mm/s", (rec.flags & e_jump::Record::lower_bound) ? ">=" : "", double(rec.jump()));
-    } else {
-        strlcpy(value, "-", sizeof(value));
-    }
-    draw_text(Rect16(x, r.Top() + 20, w, hb), string_view_utf8::MakeRAM(value), Font::big, has ? style::text_strong : style::text_faint, style::surface);
-
-    // F avec le K de l'emplacement ; sans mesure, celle de Prusa (grisée)
-    const float f = e_jump::filament_accel_for(slot);
-    draw_text(Rect16(x, r.Top() + 44, w, hs), _("Max filament accel."), Font::small, style::text_muted, style::surface);
-    snprintf(value, sizeof(value), "%ld mm/s2", std::lround(f));
-    draw_text(Rect16(x, r.Top() + 60, w, hb), string_view_utf8::MakeRAM(value), Font::big, has ? style::text_strong : style::text_muted, style::surface);
-
-    draw_text(Rect16(x, r.Top() + 84, w, hs), _("Line accel. (estimated)"), Font::small, style::text_muted, style::surface);
-    snprintf(value, sizeof(value), "%ld mm/s2", std::lround(e_jump::line_accel(f)));
-    draw_text(Rect16(x, r.Top() + 100, w, hb), string_view_utf8::MakeRAM(value), Font::big, has ? style::accent : style::text_muted, style::surface);
-}
-
-// ---- Paliers ----
-
-EJumpSteps::EJumpSteps(window_t *parent, Rect16 rect, uint8_t slot)
-    : window_t(parent, rect)
-    , slot(slot) {}
-
-void EJumpSteps::unconditionalDraw() {
-    const Rect16 r = GetRect();
-    display::draw_rounded_rect(r, style::screen, style::surface, style::radius_big, MIC_ALL_CORNERS);
-    const int16_t left = r.Left() + 12;
-    const uint16_t inner_w = r.Width() - 24;
-    const uint16_t hs = height(Font::small);
-    constexpr uint16_t range_w = 90;
-    draw_text(Rect16(left, r.Top() + 6, inner_w - range_w - 4, hs), _("Jump steps"), Font::small, style::text_muted, style::surface);
-    std::array<float, e_jump::max_steps> jumps;
-    const size_t n = e_jump::jump_steps(jumps);
-    char range[16];
-    snprintf(range, sizeof(range), "%.0f-%.0f mm/s", double(jumps[0]), double(jumps[n - 1]));
-    draw_text(Rect16(left + inner_w - range_w, r.Top() + 6, range_w, hs), string_view_utf8::MakeRAM(range), Font::small, style::text_faint, style::surface, Align_t::RightCenter());
-
-    // Une barre par palier, hauteur selon le saut ; gris : pas encore fait (ou pas de mesure de cet emplacement)
-    const e_jump::LastRun &run = e_jump::last_run();
-    const size_t done = run.slot == slot ? std::min<size_t>(run.points, n) : 0;
-    const int16_t top = r.Top() + 28;
-    const int16_t h = r.Height() - 36;
-    constexpr int16_t gap = 4;
-    const int16_t bar_w = int16_t((inner_w - gap * (n - 1)) / n);
-    const auto y_of = [&](float jump) {
-        return int16_t(top + h - std::lround(std::clamp(jump / jumps[n - 1], 0.f, 1.f) * float(h)));
-    };
-    display::fill_rect(Rect16(left, top + h, inner_w, 1), style::line);
-    for (size_t i = 0; i < n; ++i) {
-        const int16_t y = y_of(jumps[i]);
-        const Color c = i < done ? step_color(run.step[i]) : style::secondary;
-        display::fill_rect(Rect16(int16_t(left + i * (bar_w + gap)), y, bar_w, uint16_t(top + h - y)), c);
-    }
-    // Saut gardé (marge comprise) : trait orange
-    if (const e_jump::Record rec = e_jump::record(slot); rec.has_jump()) {
-        display::fill_rect(Rect16(left, y_of(rec.jump()), inner_w, 2), style::accent);
-    }
-}
-
 // ---- Écran ----
 
 ScreenEJump::ScreenEJump(uint8_t slot)
-    : Screen(true)
+    : ui::PageScreen(true, ui::paint<EJumpModel, draw_e_jump>, &model, &model.chrome, style::page_area)
     , slot(slot)
     , header(this, _("Slot %d · Fil. accel.").formatted(title_params, slot + 1), true)
-    , card(this, card_rect, slot)
-    , steps(this, steps_rect, slot)
-    , note(this, note_rect, is_multiline::yes)
-    , action(this, action_body, tag_action, Button::Look::primary, _("Start"), &img::print_16x16, style::screen)
-    , clear(this, clear_body, tag_clear, Button::Look::outline, _("Clear"), nullptr, style::screen)
+    , action(this, foot_button(0), tag_foot)
+    , clear(this, foot_button(1), tag_foot + 1)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
-    note.set_font(Font::small);
-    note.SetAlignment(Align_t::LeftTop());
-    note.SetTextColor(style::text_soft);
-    note.SetBackColor(style::screen);
-    note.SetPadding({ 0, 0, 0, 0 });
+    model.foot.lines = e_jump_lines;
+    constexpr const char *labels[] = { N_("Safe jump"), N_("Max filament accel."), N_("Line accel. (estimated)") };
+    for (uint8_t i = 0; i < model.values.size(); ++i) {
+        model.values[i] = { .label = ui::tr(labels[i]), .value = ui::raw(value_buf[i].data()) };
+    }
+    model.range = ui::raw(range_buf.data());
     shown = e_jump::status();
     shown_running = e_jump::is_running();
     shown_runs = e_jump::run_count();
@@ -162,14 +66,47 @@ ScreenEJump::ScreenEJump(uint8_t slot)
     }
 }
 
+void ScreenEJump::show_values() {
+    const e_jump::Record rec = e_jump::record(slot);
+    const bool has = rec.has_jump();
+    if (has) {
+        snprintf(value_buf[0].data(), value_buf[0].size(), "%s%.1f mm/s", (rec.flags & e_jump::Record::lower_bound) ? ">=" : "", double(rec.jump()));
+    } else {
+        strlcpy(value_buf[0].data(), "-", value_buf[0].size());
+    }
+    // F avec le K de l'emplacement ; sans mesure, celle de Prusa
+    const float f = e_jump::filament_accel_for(slot);
+    snprintf(value_buf[1].data(), value_buf[1].size(), "%ld mm/s2", std::lround(f));
+    snprintf(value_buf[2].data(), value_buf[2].size(), "%ld mm/s2", std::lround(e_jump::line_accel(f)));
+    model.values[2].tone = has ? style::Tone::accent : style::Tone::neutral;
+    model.measured = has;
+
+    // Une barre par palier, hauteur selon le saut ; neutre : pas encore fait (ou pas de mesure de cet emplacement)
+    std::array<float, e_jump::max_steps> jumps;
+    const size_t n = e_jump::jump_steps(jumps);
+    snprintf(range_buf.data(), range_buf.size(), "%.0f-%.0f mm/s", double(jumps[0]), double(jumps[n - 1]));
+    const e_jump::LastRun &run = e_jump::last_run();
+    const size_t done = run.slot == slot ? std::min<size_t>(run.points, n) : 0;
+    const auto percent = [&](float jump) { return uint8_t(std::lround(std::clamp(jump / jumps[n - 1], 0.f, 1.f) * 100.f)); };
+    model.bar_count = uint8_t(std::min(n, model.bars.size()));
+    for (size_t i = 0; i < model.bar_count; ++i) {
+        model.bars[i] = { percent(jumps[i]), i < done ? step_tone(run.step[i]) : style::Tone::neutral };
+    }
+    model.saved = has ? int8_t(percent(rec.jump())) : int8_t(-1); // saut gardé (marge comprise) : trait de l'accent
+    mark(layout::body(e_jump_lines));
+}
+
 void ScreenEJump::show_note() {
     StringViewUtf8Parameters<24> params;
     char value[12];
-    string_view_utf8 text;
     const bool mine = shown.slot == slot;
     if (shown_pending) {
-        text = _("Starting...");
-    } else if (shown_running && mine) {
+        ::od3d::show_note(*this, model.foot, note_text, _("Starting..."), style::Tone::neutral, true);
+        return;
+    }
+    if (shown_running && mine) {
+        string_view_utf8 text;
+        int8_t percent = -1;
         switch (shown.phase) {
         case e_jump::Phase::heating:
             text = _("Heating the nozzle to %d°").formatted(params, int(shown.temperature));
@@ -177,22 +114,32 @@ void ScreenEJump::show_note() {
         case e_jump::Phase::measuring:
             snprintf(value, sizeof(value), "%.1f", double(shown.jump_e1) / 10.0);
             text = _("Extruder jump %s mm/s (%d/%d)").formatted(params, value, int(shown.step), int(shown.steps));
+            percent = shown.steps ? int8_t(std::min(100, int(shown.step) * 100 / int(shown.steps))) : int8_t(-1);
             break;
         default:
             text = _("Homing and moving...");
             break;
         }
-    } else if (shown_running) {
+        ::od3d::show_note(*this, model.foot, note_text, text, style::Tone::neutral, true, percent);
+        return;
+    }
+    string_view_utf8 text;
+    style::Tone tone = style::Tone::neutral;
+    if (shown_running) {
         text = _("Another measurement is running.");
     } else if (marlin_client::is_printing()) {
         text = _("Not while printing.");
+        tone = style::Tone::warning;
     } else if (mine && shown.phase == e_jump::Phase::done) {
         snprintf(value, sizeof(value), "%.1f", double(shown.jump_e1) / 10.0);
         text = _("Safe jump saved: %s mm/s. Remove the purged filament.").formatted(params, value);
+        tone = style::Tone::ok;
     } else if (mine && shown.phase == e_jump::Phase::failed && shown.error != e_jump::Error::not_loaded) {
+        tone = style::Tone::danger;
         switch (shown.error) {
         case e_jump::Error::printing:
             text = _("Not while printing.");
+            tone = style::Tone::warning;
             break;
         case e_jump::Error::homing:
             text = _("Homing failed.");
@@ -202,6 +149,7 @@ void ScreenEJump::show_note() {
             break;
         case e_jump::Error::stopped:
             text = _("Measurement cancelled.");
+            tone = style::Tone::neutral;
             break;
         case e_jump::Error::too_low:
             text = _("Stalled from the first step: nothing saved. Check the extruder.");
@@ -212,12 +160,11 @@ void ScreenEJump::show_note() {
         }
     } else if (!loaded(slot)) {
         text = _("Load this spool into the nozzle to measure it.");
+        tone = style::Tone::warning;
     } else {
         text = _("Extruder jumps at the purge spot (~60 mm of filament, 1 min). Then filament accel. = jump / K. Line 0.45 x 0.2 mm.");
     }
-    text.copyToRAM(note_text.data(), note_text.size());
-    note.SetText(string_view_utf8::MakeRAM(note_text.data()));
-    note.Invalidate();
+    ::od3d::show_note(*this, model.foot, note_text, text, tone);
 }
 
 void ScreenEJump::update() {
@@ -235,24 +182,21 @@ void ScreenEJump::update() {
         shown_runs = runs;
         show_note();
         if (finished) {
-            card.Invalidate();
+            show_values();
         }
     }
     if (const uint16_t rev = e_jump::revision(); rev != shown_revision) {
         shown_revision = rev;
-        steps.Invalidate();
-        card.Invalidate();
+        show_values();
     }
 
     const bool ours = (running && s.slot == slot) || pending;
-    if (ours != action_cancels) {
-        action_cancels = ours; // libellé changé seulement quand il le faut : pas de redessin à chaque passage
-        action.set(ours ? Button::Look::outline : Button::Look::primary, ours ? _("Cancel") : _("Start"), ours ? &img::cancel_16x16 : &img::print_16x16);
-    }
     const bool printing = marlin_client::is_printing();
     // ECR-2 : pas pendant l'assistant, l'accéléromètre peut être sur la buse
-    action.enable(ours || (!running && !printing && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot))));
-    clear.enable(!running && !pending && e_jump::record(slot).has_jump());
+    show_button(*this, model.foot, action, 0, action_button(ours, N_("Start"), &img::print_16x16),
+        ours || (!running && !printing && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot))));
+    show_button(*this, model.foot, clear, 1, { .label = ui::tr(N_("Clear")), .look = ui::Look::danger }, !running && !pending && e_jump::record(slot).has_jump());
+    spin_note(*this, model.chrome, model.foot);
 
     // Un élément désactivé ne garde pas le focus (le retour de l'en-tête, premier élément, ferait quitter l'écran)
     if (window_t *focused = get_focused_child_window(); !focused || !focused->IsEnabled()) {
@@ -263,8 +207,7 @@ void ScreenEJump::update() {
 }
 
 void ScreenEJump::start() {
-    if (marlin_client::is_printing()) {
-        MsgBoxWarning(_("Not while printing."), Responses_Ok);
+    if (!may_start_measure()) {
         return;
     }
     if (!loaded(slot)) {
@@ -287,8 +230,8 @@ void ScreenEJump::windowEvent(window_t *sender, GUI_event_t event, void *param) 
         break;
 
     case GUI_event_t::CHILD_CLICK: {
-        switch (static_cast<Tag>(reinterpret_cast<uintptr_t>(param))) {
-        case tag_action:
+        switch (static_cast<uint8_t>(reinterpret_cast<uintptr_t>(param))) {
+        case tag_foot:
             if (e_jump::is_running() || pending) {
                 if (confirm_stop_measure()) { // pendant une série de l'assistant : il passe à la suivante
                     e_jump::request_stop();
@@ -297,10 +240,9 @@ void ScreenEJump::windowEvent(window_t *sender, GUI_event_t event, void *param) 
                 start();
             }
             break;
-        case tag_clear:
+        case tag_foot + 1:
             e_jump::clear(slot); // F de Prusa au prochain changement d'outil ou de K
-            card.Invalidate();
-            steps.Invalidate();
+            show_values();
             break;
         }
         update();
@@ -310,7 +252,7 @@ void ScreenEJump::windowEvent(window_t *sender, GUI_event_t event, void *param) 
     default:
         break;
     }
-    Screen::windowEvent(sender, event, param); // BUG-2 : la base reçoit tous les autres événements
+    ui::PageScreen::windowEvent(sender, event, param); // BUG-2 : la base reçoit tous les autres événements
 }
 
 // ---- Réglages › Fonctions OneDrop3D ----

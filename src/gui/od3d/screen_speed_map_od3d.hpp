@@ -3,6 +3,7 @@
 /// Pour X et Y, une barre par vitesse (20 à 80 mm/s) : énergie vibratoire mesurée à vitesse constante, en orange les
 /// vitesses à éviter, listées au-dessus ; Démarrer / Annuler. La mesure est faite par M1993
 /// (feature/od3d/speed_map_od3d.hpp) ; l'écran la lance, l'annule et montre ses résultats.
+/// Dessiné en page (T107, page_calibrations_od3d.hpp : draw_speed), barres comprises ; « Démarrer » en bas à gauche.
 #pragma once
 
 #include "accelerometer_guide_od3d.hpp"
@@ -14,31 +15,7 @@
 
 namespace od3d {
 
-/// Panneau d'un axe : fond et nom ; la liste et les barres sont des fenêtres à part (redessinées seules)
-class SpeedPanel final : public window_t {
-public:
-    SpeedPanel(window_t *parent, Rect16 rect, const string_view_utf8 &title);
-
-protected:
-    void unconditionalDraw() override;
-
-private:
-    string_view_utf8 title;
-};
-
-/// Barres d'un axe, en une image : grises, orange pour les vitesses critiques
-class SpeedBars final : public window_t {
-public:
-    SpeedBars(window_t *parent, Rect16 rect, uint8_t axis);
-
-protected:
-    void unconditionalDraw() override;
-
-private:
-    uint8_t axis;
-};
-
-class ScreenSpeedMap final : public Screen {
+class ScreenSpeedMap final : public ui::PageScreen {
 public:
     ScreenSpeedMap();
 
@@ -48,23 +25,16 @@ protected:
 private:
     void update();
     void show_info();
-    void show_notes(); ///< vitesses à éviter, au-dessus des barres
+    void show_values(); ///< vitesses à éviter, au-dessus des barres, et les barres
     void start();
 
     Header header;
-    SpeedPanel panel_x;
-    window_text_t note_x;
-    SpeedBars bars_x;
-    SpeedPanel panel_y;
-    window_text_t note_y;
-    SpeedBars bars_y;
-    window_text_t info;
-    Button action;
+    SpeedModel model;
+    ui::Zone action;
     TabBar tabs;
 
-    StringViewUtf8Parameters<12> info_params;
-    std::array<StringViewUtf8Parameters<40>, speed_map::axis_count> note_params;
-
+    std::array<std::array<char, 48>, speed_map::axis_count> axis_notes {};
+    std::array<char, 176> note_text {};
     bool pending = false;
     uint16_t runs_at_request = 0;
     uint16_t shown_revision = 0xffff;

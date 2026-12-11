@@ -2,34 +2,19 @@
 /// OneDrop3D (N3) : écran « Réponse du ventilateur », ouvert depuis Réglages › Fonctions OneDrop3D (et par
 /// l'assistant de calibration). Régime du ventilateur pièce en direct pendant M2001 (créneaux de 50 ms), temps de
 /// montée mesuré et avance du ventilateur (F26) appliquée (feature/od3d/fan_response_od3d.hpp).
+/// Dessiné en page (T107, page_calibrations_od3d.hpp : draw_fan) ; la courbe est une fenêtre directe dans son puits.
 #pragma once
 
+#include "accelerometer_guide_od3d.hpp"
 #include "atelier_od3d.hpp"
 
+#include <array>
 #include <feature/od3d/fan_response_od3d.hpp>
 #include <string_view_utf8.hpp>
 
 namespace od3d {
 
-/// Temps de montée en grand, avance appliquée et régime final
-class FanResponsePanel final : public window_t {
-public:
-    FanResponsePanel(window_t *parent, Rect16 rect);
-
-protected:
-    void unconditionalDraw() override;
-};
-
-/// Fond du panneau de la courbe, titre et durée (ne change pas)
-class FanResponseCurveBack final : public window_t {
-public:
-    FanResponseCurveBack(window_t *parent, Rect16 rect);
-
-protected:
-    void unconditionalDraw() override;
-};
-
-/// Régime par créneau, la commande et le seuil de 90 %, redessinés d'un bloc
+/// Régime par créneau, la commande et le seuil de 90 % (trait plein), redessinés d'un bloc
 class FanResponseCurve final : public window_t {
 public:
     FanResponseCurve(window_t *parent, Rect16 rect);
@@ -38,7 +23,7 @@ protected:
     void unconditionalDraw() override;
 };
 
-class ScreenFanResponse final : public Screen {
+class ScreenFanResponse final : public ui::PageScreen {
 public:
     ScreenFanResponse();
 
@@ -47,20 +32,19 @@ protected:
 
 private:
     void update();
+    void show_values();
     void show_info();
     void start();
 
     // Ordre de construction = ordre de la molette
     Header header;
-    FanResponsePanel panel;
-    FanResponseCurveBack curve_back;
+    FanModel model;
+    ui::Zone action;
     FanResponseCurve curve;
-    window_text_t info;
-    Button action;
     TabBar tabs;
 
-    StringViewUtf8Parameters<24> info_params;
-
+    std::array<char, 16> rise_buf {}, lead_buf {}, rpm_buf {}, range_buf {};
+    std::array<char, 160> note_text {};
     bool pending = false;
     uint16_t runs_at_request = 0;
     uint8_t shown_bins = 0xff;

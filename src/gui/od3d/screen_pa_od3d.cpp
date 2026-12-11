@@ -18,38 +18,10 @@ namespace od3d {
 
 namespace {
 
-    // Sous l'en-tête de 40 px : carte de la valeur et courbe côte à côte, une ligne d'état, deux rangées de boutons
-    constexpr Rect16 card_rect = { style::margin, style::top, 184, 128 };
-    constexpr Rect16 graph_rect = { 200, style::top, 272, 128 };
-    constexpr Rect16 note_rect = { style::margin, 180, 464, 16 };
-    // Rangée du milieu, en petite police : « PA imprimante : oui » (19 caractères de 9 px), motif, « Meilleure ligne »
-    constexpr Rect16 wins_body = { style::margin, 202, 184, 30 };
-    constexpr Rect16 pattern_body = { 200, 202, 96, 30 };
-    constexpr Rect16 lines_body = { 304, 202, 168, 30 };
-    // Rangée du bas : trois boutons de 148 px
-    constexpr Rect16 measure_body = { style::margin, 238, 148, 34 };
-    constexpr Rect16 second_body = { 166, 238, 148, 34 };
-    constexpr Rect16 calib_body = { 324, 238, 148, 34 };
-    static_assert(card_rect.Bottom() < note_rect.Top() && note_rect.Bottom() < style::with_ring(wins_body).Top());
-    static_assert(style::with_ring(wins_body).Bottom() < style::with_ring(measure_body).Top());
-    static_assert(style::inside(style::content, style::with_ring(calib_body)) && style::inside(style::content, graph_rect));
-    static_assert(style::with_ring(measure_body).Right() < style::with_ring(second_body).Left() && style::with_ring(second_body).Right() < style::with_ring(calib_body).Left());
-    static_assert(style::with_ring(wins_body).Right() < style::with_ring(pattern_body).Left() && style::with_ring(pattern_body).Right() < style::with_ring(lines_body).Left());
-    static_assert(style::inside(style::content, style::with_ring(lines_body)));
-
-    enum Tag : uint8_t {
-        tag_wins,
-        tag_pattern,
-        tag_lines,
-        tag_measure,
-        tag_second,
-        tag_calib,
-    };
-
-    constexpr Color color_low = style::curve_blue; ///< K le plus bas : le bleu des autres courbes (amortissement, dilatation)
+    const Color &color_low = style::curve_blue; ///< K le plus bas : le bleu des autres courbes (amortissement, dilatation)
     const Color &color_best = style::accent;
-    constexpr Color color_high = style::danger;
-    constexpr Color color_command = style::curve_grey;
+    const Color &color_high = style::danger;
+    const Color &color_command = style::curve_grey;
 
     /// Courbes exportées sur la clé : choix gardé jusqu'au redémarrage (réglé sur l'écran Débit/T°)
     bool csv_on = true;
@@ -59,21 +31,6 @@ namespace {
         const pa::LastRun &run = pa::last_run();
         return !pa::is_running() && run.slot == slot && run.points > 0;
     }
-
-    // Écran « Meilleure ligne » : aide sur 3 lignes, puis les lignes en colonnes de 5
-    constexpr Rect16 lines_help_rect = { style::margin, style::top, 464, 48 };
-    constexpr int16_t line_top = 100;
-    constexpr uint16_t line_w = 148, line_h = 28, line_gap_y = 6;
-    constexpr uint8_t lines_per_column = 5;
-    constexpr Rect16 line_body(uint8_t index) {
-        const uint8_t column = index / lines_per_column, row = index % lines_per_column;
-        return { int16_t(style::margin + column * 158), int16_t(line_top + row * (line_h + line_gap_y)), line_w, line_h };
-    }
-    static_assert(pa::max_lines <= 3 * lines_per_column);
-    static_assert(lines_help_rect.Bottom() < style::with_ring(line_body(0)).Top());
-    static_assert(style::inside(style::content, style::with_ring(line_body(pa::max_lines - 1))));
-    static_assert(style::with_ring(line_body(0)).Bottom() < style::with_ring(line_body(1)).Top());
-    static_assert(style::with_ring(line_body(0)).Right() < style::with_ring(line_body(lines_per_column)).Left());
 
     /// « 0.0350 » ; « - » sans valeur
     void format_k(char *buf, size_t size, uint16_t k_e4) {
@@ -140,83 +97,30 @@ void set_usb_curves(bool set) {
     csv_on = set;
 }
 
-// ---- Carte de la valeur ----
-
-PaValueCard::PaValueCard(window_t *parent, Rect16 rect, uint8_t slot)
-    : window_t(parent, rect)
-    , slot(slot) {}
-
-void PaValueCard::unconditionalDraw() {
-    const Rect16 r = GetRect();
-    display::draw_rounded_rect(r, style::screen, style::surface, style::radius_big, MIC_ALL_CORNERS);
-    const int16_t x = r.Left() + 12;
-    const uint16_t w = r.Width() - 24;
-    draw_text(Rect16(x, r.Top() + 8, w, height(Font::small)), _("Pressure advance"), Font::small, style::text_muted, style::surface);
-
-    const pa::Record rec = pa::record(slot);
-    char value[12];
-    format_k(value, sizeof(value), rec.k_e4);
-    draw_text(Rect16(x, r.Top() + 30, w, height(Font::big)), string_view_utf8::MakeRAM(value), Font::big, rec.has_k() ? style::text_strong : style::text_faint, style::surface);
-
-    StringViewUtf8Parameters<4> params;
-    if (rec.has_k() && rec.source == pa::Record::chosen) {
-        draw_text(Rect16(x, r.Top() + 60, w, height(Font::small)), _("Chosen by eye"), Font::small, style::text_soft, style::surface);
-    } else if (rec.has_k()) {
-        draw_text(Rect16(x, r.Top() + 60, w, height(Font::small)), _("Confidence %d/100").formatted(params, int(rec.confidence)), Font::small, style::text_soft, style::surface);
-    } else {
-        draw_text(Rect16(x, r.Top() + 60, w, height(Font::small)), _("Not measured"), Font::small, style::text_soft, style::surface);
-    }
-
-    char name[24];
-    atelier::spool_name(name, FilamentType::for_tool(VirtualToolIndex::from_raw(slot)));
-    draw_text(Rect16(x, r.Top() + 82, w, height(Font::small)), string_view_utf8::MakeRAM(name), Font::small, style::text_muted, style::surface);
-
-    if (rec.has_k() && !rec.applies()) {
-        // M-10 : un K trop peu sûr compte comme mesuré, mais celui du trancheur sert
-        draw_text(Rect16(x, r.Top() + 104, w, height(Font::small)), _("Unsure: slicer PA used"), Font::small, style::warning, style::surface);
-    } else if (pa::needs_measure(slot)) {
-        draw_text(Rect16(x, r.Top() + 104, w, height(Font::small)), _("PA to measure"), Font::small, style::warning, style::surface);
-    }
-}
-
 // ---- Courbe de force ----
 
 PaGraph::PaGraph(window_t *parent, Rect16 rect, uint8_t slot)
     : window_t(parent, rect)
     , slot(slot) {}
 
+// style-debut: courbe de force en fenêtre directe (le puits et la légende des trois K sont dans la page)
 void PaGraph::unconditionalDraw() {
     const Rect16 r = GetRect();
-    display::draw_rounded_rect(r, style::screen, style::surface, style::radius_big, MIC_ALL_CORNERS);
+    display::fill_rect(r, style::thumb_back);
     const pa::LastRun &run = pa::last_run();
-    const bool has = !pa::is_running() && run.slot == slot && run.best.step_s > 0;
-    if (!has) {
-        draw_text(Rect16(r.Left() + 8, r.Top() + (r.Height() - height(Font::small)) / 2, r.Width() - 16, height(Font::small)), _("No force curve yet"), Font::small, style::text_faint, style::surface, Align_t::Center());
-        return;
-    }
-
-    // Légende : les trois K, chacun dans la couleur de sa courbe
     struct Curve {
         const pa::Waveform *wave;
-        float k;
         Color color;
     };
     const Curve curves[] = {
-        { &run.low, run.k_low, color_low },
-        { &run.high, run.k_high, color_high },
-        { &run.best, run.k_best, color_best }, // dernière : dessinée par-dessus
+        { &run.low, color_low },
+        { &run.high, color_high },
+        { &run.best, color_best }, // dernière : dessinée par-dessus
     };
-    const uint16_t cell = (r.Width() - 16) / 3;
-    for (int i = 0; i < 3; ++i) {
-        const Curve &c = curves[i == 1 ? 2 : (i == 2 ? 1 : 0)]; // ordre de lecture : bas, meilleur, haut
-        char text[12];
-        snprintf(text, sizeof(text), "K %.3f", double(c.k));
-        draw_text(Rect16(r.Left() + 8 + i * cell, r.Top() + 6, cell, height(Font::small)), string_view_utf8::MakeRAM(text), Font::small, c.wave->step_s > 0 ? c.color : style::text_faint, style::surface, Align_t::Center());
-    }
 
-    // Zone de tracé ; échelle commune : 0 (palier lent) et 64 (palier rapide) toujours visibles
-    const int16_t left = r.Left() + 8, top = r.Top() + 28;
-    const int16_t w = r.Width() - 16, h = r.Height() - 36;
+    // Échelle commune : 0 (palier lent) et 64 (palier rapide) toujours visibles
+    const int16_t left = r.Left(), top = r.Top();
+    const int16_t w = r.Width(), h = r.Height();
     int lo = 0, hi = 64;
     for (const Curve &c : curves) {
         if (c.wave->step_s > 0) {
@@ -247,73 +151,118 @@ void PaGraph::unconditionalDraw() {
         }
     }
 }
+// style-fin
 
 // ---- Écran ----
 
 ScreenPa::ScreenPa(uint8_t slot)
-    : Screen(true)
+    : ui::PageScreen(true, ui::paint<PaModel, draw_pa>, &model, &model.chrome, style::page_area)
     , slot(slot)
     , header(this, _("Slot %d · PA").formatted(title_params, slot + 1), true)
-    , card(this, card_rect, slot)
-    , graph(this, graph_rect, slot)
-    , note(this, note_rect, is_multiline::no)
-    , wins(this, wins_body, tag_wins, Button::Look::secondary, {}, nullptr, style::screen)
-    , pattern(this, pattern_body, tag_pattern, Button::Look::secondary, {}, nullptr, style::screen)
-    , lines(this, lines_body, tag_lines, Button::Look::secondary, _("Best line"), nullptr, style::screen)
-    , measure_button(this, measure_body, tag_measure, Button::Look::primary, _("Measure"), &img::nozzle_16x16, style::screen)
-    , second(this, second_body, tag_second, Button::Look::outline, _("Clear"), nullptr, style::screen)
-    , calib(this, calib_body, tag_calib, Button::Look::secondary, _("Flow, temp."), nullptr, style::screen)
-    , tabs(this, TabBar::Tab::workshop) {
+    , wins(this, pa_toggle(0), PaModel::tag_wins)
+    , pattern(this, pa_toggle(1), PaModel::tag_pattern)
+    , lines(this, pa_toggle(2), PaModel::tag_lines)
+    , action(this, foot_button(0), tag_foot)
+    , clear(this, foot_button(1), tag_foot + 1)
+    , calib(this, foot_button(2), tag_foot + 2)
+    , graph(this, pa_curve(), slot)
+    , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
-    note.set_font(Font::small);
-    note.SetTextColor(style::text_soft);
-    note.SetBackColor(style::screen);
-    note.SetPadding({ 0, 0, 0, 0 });
-    for (Button *b : { &wins, &pattern, &lines }) {
-        b->set_font(Font::small);
+    model.foot.lines = pa_lines;
+    model.value = { .label = ui::tr(N_("Pressure advance")), .value = ui::raw(k_text.data()), .sub = ui::raw(sub_text.data()), .big = true };
+    model.spool = ui::raw(spool_text.data());
+    model.alert = ui::raw(alert_text.data());
+    for (uint8_t i = 0; i < model.k.size(); ++i) {
+        model.k[i] = ui::raw(legend_text[i].data());
     }
+    model.foot.buttons[2] = { .label = ui::tr(N_("Flow, temp.")) }; // on y regarde les valeurs même pendant une mesure ou une impression
     shown = pa::status();
     shown_running = pa::is_running();
     shown_runs = pa::run_count();
+    show_values();
     show_toggles();
     show_note();
     update();
-    if (measure_button.IsEnabled()) {
-        measure_button.SetFocus();
+    if (action.IsEnabled()) {
+        action.SetFocus();
     } else if (window_t *first = GetFirstEnabledSubWin()) {
         first->SetFocus();
     }
 }
 
+void ScreenPa::show_values() {
+    const pa::Record rec = pa::record(slot);
+    format_k(k_text.data(), k_text.size(), rec.k_e4);
+    model.measured = rec.has_k();
+    StringViewUtf8Parameters<4> params;
+    (rec.has_k() && rec.source == pa::Record::chosen ? _("Chosen by eye")
+            : rec.has_k()                             ? _("Confidence %d/100").formatted(params, int(rec.confidence))
+                                                      : _("Not measured"))
+        .copyToRAM(sub_text.data(), sub_text.size());
+    atelier::spool_name(spool_text, FilamentType::for_tool(VirtualToolIndex::from_raw(slot)));
+    alert_text[0] = '\0';
+    if (rec.has_k() && !rec.applies()) {
+        _("Unsure: slicer PA used").copyToRAM(alert_text.data(), alert_text.size()); // M-10 : un K trop peu sûr compte comme mesuré, mais celui du trancheur sert
+    } else if (pa::needs_measure(slot)) {
+        _("PA to measure").copyToRAM(alert_text.data(), alert_text.size());
+    }
+
+    // La courbe de force et les trois K, dans l'ordre de lecture : bas, meilleur, haut
+    const pa::LastRun &run = pa::last_run();
+    model.curve = !pa::is_running() && run.slot == slot && run.best.step_s > 0;
+    const pa::Waveform *waves[] = { &run.low, &run.best, &run.high };
+    const float ks[] = { run.k_low, run.k_best, run.k_high };
+    model.waves = 0;
+    for (uint8_t i = 0; i < model.k.size(); ++i) {
+        snprintf(legend_text[i].data(), legend_text[i].size(), "%.3f", double(ks[i]));
+        model.waves |= waves[i]->step_s > 0 ? uint8_t(1u << i) : 0;
+    }
+    graph.set_visible(model.curve);
+    graph.Invalidate();
+    mark(pa_panel());
+    mark(pa_well());
+}
+
 void ScreenPa::show_toggles() {
     const bool on = pa::printer_wins();
-    wins.set(on ? Button::Look::selected : Button::Look::secondary, on ? _("Printer PA: on") : _("Printer PA: off"));
-    pattern.set(Button::Look::secondary, pa::large_pattern() ? _("Large") : _("Compact"));
+    model.toggles[0] = { .label = on ? ui::tr(N_("Printer PA: on")) : ui::tr(N_("Printer PA: off")), .look = on ? ui::Look::selected : ui::Look::raised };
+    model.toggles[1] = { .label = pa::large_pattern() ? ui::tr(N_("Large")) : ui::tr(N_("Compact")) };
+    model.toggles[2] = { .label = ui::tr(N_("Best line")) };
+    mark(pa_toggles());
 }
 
 void ScreenPa::show_note() {
     StringViewUtf8Parameters<24> params;
     char k[12];
-    string_view_utf8 text;
     const bool mine = shown.slot == slot;
     if (shown_pending) {
-        text = _("Starting...");
-    } else if (shown_running && mine) {
-        StringBuilder sb(note_text);
-        pa_progress(sb, shown);
-        note.SetText(string_view_utf8::MakeRAM(note_text.data()));
-        note.Invalidate();
+        ::od3d::show_note(*this, model.foot, note_text, _("Starting..."), style::Tone::neutral, true);
         return;
-    } else if (marlin_client::is_printing()) {
+    }
+    if (shown_running && mine) {
+        std::array<char, 64> progress;
+        StringBuilder sb(progress);
+        pa_progress(sb, shown);
+        const int8_t percent = shown.phase == pa::Phase::measuring && shown.steps ? int8_t(std::min(100, int(shown.step) * 100 / int(shown.steps))) : int8_t(-1);
+        ::od3d::show_note(*this, model.foot, note_text, string_view_utf8::MakeRAM(progress.data()), style::Tone::neutral, true, percent);
+        return;
+    }
+    string_view_utf8 text;
+    style::Tone tone = style::Tone::neutral;
+    if (marlin_client::is_printing()) {
         text = _("Not while printing.");
+        tone = style::Tone::warning;
     } else if (mine && shown.phase == pa::Phase::done) {
         format_k(k, sizeof(k), shown.k_e4);
         text = shown.csv ? _("Measured: K = %s. Curves on the USB drive.").formatted(params, k) : _("Measured: K = %s").formatted(params, k);
+        tone = style::Tone::ok;
     } else if (mine && shown.phase == pa::Phase::failed && shown.error != pa::Error::not_loaded) {
         format_k(k, sizeof(k), shown.k_e4);
+        tone = style::Tone::danger;
         switch (shown.error) {
         case pa::Error::printing:
             text = _("Not while printing.");
+            tone = style::Tone::warning;
             break;
         case pa::Error::homing:
             text = _("Homing failed.");
@@ -329,19 +278,24 @@ void ScreenPa::show_note() {
             break;
         case pa::Error::stopped:
             text = _("Measurement cancelled.");
+            tone = style::Tone::neutral;
             break;
         case pa::Error::weak_signal:
             text = _("Weak force: pick the best line by eye.");
+            tone = style::Tone::warning;
             break;
         case pa::Error::no_crossing:
         case pa::Error::too_few_points:
             text = _("Force does not follow K: pick the best line.");
+            tone = style::Tone::warning;
             break;
         case pa::Error::out_of_range:
             text = _("K out of range (%s): pick the best line.").formatted(params, k);
+            tone = style::Tone::warning;
             break;
         case pa::Error::low_confidence:
             text = _("Unsure (K = %s): pick the best line.").formatted(params, k);
+            tone = style::Tone::warning;
             break;
         case pa::Error::mmu:
             text = _("MMU not ready.");
@@ -354,6 +308,7 @@ void ScreenPa::show_note() {
             break;
         case pa::Error::flexible:
             text = _("Flexible filament: not measured.");
+            tone = style::Tone::warning;
             break;
         case pa::Error::no_memory:
             text = _("Not enough memory, try again later.");
@@ -364,14 +319,13 @@ void ScreenPa::show_note() {
         }
     } else if (!reachable(slot)) {
         text = _("Load this spool into the nozzle to measure it.");
+        tone = style::Tone::warning;
     } else if (!loaded(slot)) {
         text = _("Loads the spool, then prints test lines in front.");
     } else {
         text = _("Prints one test line per K at the bed front.");
     }
-    text.copyToRAM(note_text.data(), note_text.size());
-    note.SetText(string_view_utf8::MakeRAM(note_text.data()));
-    note.Invalidate();
+    ::od3d::show_note(*this, model.foot, note_text, text, tone);
 }
 
 void ScreenPa::update() {
@@ -389,8 +343,7 @@ void ScreenPa::update() {
         shown_runs = runs;
         show_note();
         if (finished) {
-            card.Invalidate();
-            graph.Invalidate();
+            show_values();
         }
     }
 
@@ -399,29 +352,29 @@ void ScreenPa::update() {
     // Pas pendant une mesure du débit ou de la température (F5, F6) : elle passerait après ; ni pendant l'assistant
     // (ECR-2 : la buse chaufferait avec l'accéléromètre fixé dessus)
     const bool can_measure = !busy && !calib::is_running() && !printing && !calibration_assistant_active() && reachable(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
-    measure_button.enable(can_measure);
-    if (busy != second_cancels) {
-        second_cancels = busy; // libellé changé seulement quand il le faut : pas de redessin à chaque passage
-        second.set(Button::Look::outline, busy ? _("Cancel") : _("Clear"));
+    show_button(*this, model.foot, action, 0, action_button(busy, N_("Measure"), &img::nozzle_16x16), busy || can_measure);
+    show_button(*this, model.foot, clear, 1, { .label = ui::tr(N_("Clear")), .look = ui::Look::danger }, !busy && pa::record(slot).has_k());
+    show_button(*this, model.foot, calib, 2, model.foot.buttons[2], true);
+    // Bascules : le motif de la mesure en cours ne change pas ; la meilleure ligne, s'il y a des lignes
+    const uint8_t toggles = uint8_t(1u | (busy ? 0u : 2u) | (has_lines(slot) ? 4u : 0u));
+    if (toggles != model.toggles_enabled) {
+        model.toggles_enabled = toggles;
+        pattern.enable(toggles & 2u);
+        lines.enable(toggles & 4u);
+        mark(pa_toggles());
     }
-    second.enable(busy || pa::record(slot).has_k());
-    wins.enable(true);
-    pattern.enable(!busy); // la mesure en cours garde son motif
-    lines.enable(has_lines(slot));
-    calib.enable(true); // on y regarde les valeurs même pendant une mesure ou une impression
+    spin_note(*this, model.chrome, model.foot);
 
-    // Un élément désactivé ne garde pas le focus ; pendant la mesure il va à « Annuler » (le retour de l'en-tête,
-    // premier élément, ferait quitter l'écran au prochain clic)
+    // Un élément désactivé ne garde pas le focus (le retour de l'en-tête, premier élément, ferait quitter l'écran)
     if (window_t *focused = get_focused_child_window(); !focused || !focused->IsEnabled()) {
-        if (window_t *next = busy && second.IsEnabled() ? &second : GetFirstEnabledSubWin()) {
+        if (window_t *next = action.IsEnabled() ? &action : GetFirstEnabledSubWin()) {
             next->SetFocus();
         }
     }
 }
 
 void ScreenPa::measure() {
-    if (marlin_client::is_printing()) {
-        MsgBoxWarning(_("Not while printing."), Responses_Ok);
+    if (!may_start_measure()) {
         return;
     }
     if (!reachable(slot)) {
@@ -453,45 +406,48 @@ void ScreenPa::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         // « Calibrer le PA » de la fiche de la bobine : la mesure est proposée une fois, l'écran déjà affiché
         if (autostart_slot == slot) {
             autostart_slot = 0xff;
-            if (measure_button.IsEnabled()) {
+            if (action.IsEnabled() && model.foot.buttons[0].look == ui::Look::primary) {
                 measure();
             }
         }
         break;
 
     case GUI_event_t::CHILD_CLICK: {
-        switch (static_cast<Tag>(reinterpret_cast<uintptr_t>(param))) {
-        case tag_wins:
+        switch (static_cast<uint8_t>(reinterpret_cast<uintptr_t>(param))) {
+        case PaModel::tag_wins:
             pa::set_printer_wins(!pa::printer_wins());
             show_toggles();
-            card.Invalidate(); // « PA à mesurer » suit le réglage
+            show_values(); // « PA à mesurer » suit le réglage
             break;
-        case tag_pattern:
+        case PaModel::tag_pattern:
             pa::set_large_pattern(!pa::large_pattern());
             show_toggles();
             break;
-        case tag_lines:
+        case PaModel::tag_lines:
             if (has_lines(slot)) {
                 Screens::Access()->Open(ScreenFactory::ScreenWithArg<ScreenPaLines>(slot));
                 return;
             }
             break;
-        case tag_measure:
-            measure();
-            break;
-        case tag_second:
-            // Le clic fait ce que dit le libellé affiché : « Annuler » devenu « Effacer » sous le doigt (et le focus) à la
-            // fin d'une mesure n'efface rien, et l'effacement se confirme (retour du 23/11 : un K mesuré perdu)
-            if (second_cancels) {
+        case tag_foot:
+            // Le clic fait ce que dit le libellé affiché : « Annuler » devenu « Mesurer » sous le doigt à la fin d'une mesure
+            // ne relance rien
+            if (model.foot.buttons[0].look == ui::Look::outline) {
                 if ((pa::is_running() || pending) && confirm_stop_measure()) { // série de l'assistant : il passe à la suivante
                     pa::request_stop();
                 }
-            } else if (MsgBoxQuestion(_("Forget the measured values of this spool?"), Responses_YesNo, 1) == Response::Yes) {
-                pa::clear(slot);
-                card.Invalidate();
+            } else {
+                measure();
             }
             break;
-        case tag_calib:
+        case tag_foot + 1:
+            // L'effacement se confirme (retour du 23/11 : un K mesuré perdu)
+            if (MsgBoxQuestion(_("Forget the measured values of this spool?"), Responses_YesNo, 1) == Response::Yes) {
+                pa::clear(slot);
+                show_values();
+            }
+            break;
+        case tag_foot + 2:
             open_spool_calib(slot);
             return;
         }
@@ -502,45 +458,47 @@ void ScreenPa::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     default:
         break;
     }
-    Screen::windowEvent(sender, event, param); // BUG-2 : la base reçoit tous les autres événements
+    ui::PageScreen::windowEvent(sender, event, param); // BUG-2 : la base reçoit tous les autres événements
 }
 
 // ---- Meilleure ligne ----
 
-ScreenPaLines::LineButton::LineButton(window_t *parent, uint8_t index)
-    : Button(parent, line_body(index), index, Look::card, {}, nullptr, style::screen) {}
-
 ScreenPaLines::ScreenPaLines(uint8_t slot)
-    : Screen(true)
+    : ScreenPaLines(slot, std::make_index_sequence<PaLinesModel::max_lines>()) {}
+
+template <size_t... I>
+ScreenPaLines::ScreenPaLines(uint8_t slot, std::index_sequence<I...>)
+    : ui::PageScreen(true, ui::paint<PaLinesModel, draw_pa_lines>, &model, &model.chrome, style::page_area)
     , slot(slot)
     , header(this, _("Slot %d · Best line").formatted(title_params, slot + 1), true)
-    , help(this, lines_help_rect, is_multiline::yes, is_closed_on_click_t::no,
-          pa::last_run().compact ? _("Line 1 is at the front; lines follow the test order, not K (see each button). Pick the line with the most even width.")
-                                 : _("Line 1 is at the front; count the ticks right of each line (long tick = 5). Pick the line with the most even width."))
-    , buttons { { this, 0 }, { this, 1 }, { this, 2 }, { this, 3 }, { this, 4 }, { this, 5 }, { this, 6 }, { this, 7 }, { this, 8 }, { this, 9 }, { this, 10 }, { this, 11 }, { this, 12 }, { this, 13 }, { this, 14 } }
-    , tabs(this, TabBar::Tab::workshop) {
-    static_assert(pa::max_lines == 15, "une entrée de buttons par ligne");
-    help.set_font(Font::small);
-    help.SetTextColor(style::text_soft);
-    help.SetBackColor(style::screen);
-    help.SetPadding({ 0, 0, 0, 0 });
+    , zones { ui::Zone(this, pa_line(I), uint8_t(tag_body + I))... }
+    , tabs(this, section_tab()) {
+    static_assert(pa::max_lines <= PaLinesModel::max_lines, "une cible par ligne");
+    (pa::last_run().compact ? _("Line 1 is at the front; lines follow the test order, not K (see each button). Pick the line with the most even width.")
+                            : _("Line 1 is at the front; count the ticks right of each line (long tick = 5). Pick the line with the most even width."))
+        .copyToRAM(help_text.data(), help_text.size());
+    wrap(help_text, note_chars, pa_help_lines);
+    model.help = ui::raw(help_text.data());
 
     const pa::LastRun &run = pa::last_run();
     const uint8_t count = run.slot == slot ? std::min<uint8_t>(run.points, pa::max_lines) : 0;
     const pa::Record rec = pa::record(slot);
+    model.count = count;
     window_t *focus = nullptr;
-    for (uint8_t i = 0; i < pa::max_lines; ++i) {
-        LineButton &b = buttons[i];
+    for (uint8_t i = 0; i < PaLinesModel::max_lines; ++i) {
         if (i >= count) {
-            b.Hide();
-            b.enable(false);
+            zones[i].Hide();
+            zones[i].enable(false);
             continue;
         }
-        snprintf(b.text.data(), b.text.size(), "%u: K %.3f", unsigned(i + 1), double(run.k[i]));
+        snprintf(line_text[i].data(), line_text[i].size(), "%u: K %.3f", unsigned(i + 1), double(run.k[i]));
+        model.lines[i] = ui::raw(line_text[i].data());
         const bool saved = rec.has_k() && rec.k_e4 == pa::k_to_e4(run.k[i]);
-        b.set(saved ? Button::Look::selected : Button::Look::card, string_view_utf8::MakeRAM(b.text.data()));
+        if (saved) {
+            model.saved = i;
+        }
         if (!focus || saved) {
-            focus = &b;
+            focus = &zones[i];
         }
     }
     if (focus) {
@@ -567,12 +525,12 @@ void ScreenPaLines::choose(uint8_t index) {
 void ScreenPaLines::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     if (event == GUI_event_t::CHILD_CLICK) {
         const uintptr_t tag = reinterpret_cast<uintptr_t>(param);
-        if (tag < pa::max_lines) {
-            choose(uint8_t(tag));
+        if (tag >= tag_body && tag < tag_body + pa::max_lines) {
+            choose(uint8_t(tag - tag_body));
         }
         return;
     }
-    Screen::windowEvent(sender, event, param); // BUG-2 : la base reçoit tous les autres événements
+    ui::PageScreen::windowEvent(sender, event, param); // BUG-2 : la base reçoit tous les autres événements
 }
 
 } // namespace od3d

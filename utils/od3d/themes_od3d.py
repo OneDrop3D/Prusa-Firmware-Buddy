@@ -183,13 +183,39 @@ def lift(accent: int, under: int, need: float = 4.6) -> int:
 PAGE = dict(top=16, mid=10, bottom=4, surface=44, tabs=8, chroma_page=7, chroma_surface=8)
 
 
+GLYPH_INKS = (0xFFFFFF, 0xF2F2F2, 0xC9CCD0, 0xA9ADB3, 0x6B6F75)  # textes de style_od3d.hpp (fort, texte, doux, estompé, éteint)
+
+
+def glyph_collisions(p: dict) -> list:
+    """Bords des lettres de l'ancien dessin posées sur une couleur clé (canvas, screen) : leurs 14 niveaux de couverture
+    (GlyphPalette, display_ex.cpp ; theme::note_glyphs) ne doivent tomber sur aucune autre clé, sinon le pilote les
+    prendrait pour du verre ou de l'illustration (theme_od3d_test : « contrôle du liseré »). Rend [(fond, encre, niveau,
+    clé)]"""
+    keys = {r: p[r] & 0xFCFCFC for r in KEYS}
+    out = []
+    for back in ("canvas", "screen"):
+        br, bg, bb = rgb(p[back])
+        for ink in GLYPH_INKS + (p["accent"],):
+            ir, ig, ib = rgb(ink)
+            for level in range(1, 15):
+                n = raw_of(br + (ir - br) * level // 15, bg + (ig - bg) * level // 15, bb + (ib - bb) * level // 15) & 0xFCFCFC
+                out += [(back, ink, level, k) for k, v in keys.items() if k != back and n == v]
+    return out
+
+
 def calm(hint: int, accent: int, dark_on_accent: bool, tint: float = 1.0) -> tuple[dict, int, int]:
     """Palette d'un thème illustré, et le haut et le bas du dégradé de sa page (theme::under(style::screen, x, y)) ;
-    tint : part de la teinte (les écuries, sur un gris presque neutre, en prennent moins)"""
+    tint : part de la teinte. Par construction, sans collision entre les bords des lettres et les couleurs clés
+    (glyph_collisions) : les niveaux demandés, sinon les plus proches (page ± 1, ± 2… et le dégradé avec elle ; puis
+    les cartes un ou deux niveaux plus bas)"""
     cp, cs = PAGE["chroma_page"] * tint, PAGE["chroma_surface"] * tint
-    surface = tone(hint, PAGE["surface"], cs)
-    p = derive(tone(hint, PAGE["mid"], cp), surface, tone(hint, PAGE["tabs"], cp / 2), lift(accent, surface), dark_on_accent)
-    return p, tone(hint, PAGE["top"], cp), tone(hint, PAGE["bottom"], cp / 2)
+    for card in (0, -1, -2, 1):
+        surface = tone(hint, PAGE["surface"] + card, cs)
+        for shift in (0, 1, -1, 2, -2, 3, -3, 4):
+            p = derive(tone(hint, PAGE["mid"] + shift, cp), surface, tone(hint, PAGE["tabs"], cp / 2), lift(accent, surface), dark_on_accent)
+            if not glyph_collisions(p):
+                return p, tone(hint, PAGE["top"] + shift, cp), tone(hint, PAGE["bottom"] + max(shift, 0), cp / 2)
+    return p, tone(hint, PAGE["top"] + shift, cp), tone(hint, PAGE["bottom"] + max(shift, 0), cp / 2)  # check_palettes le refusera
 
 
 # Légende (retour du 11/12 : « à pousser plus loin » ; l'écran réel rend les verts délavés et bleutés, vu de biais) : deux
@@ -1386,6 +1412,8 @@ def check_palettes():
             # Les cartes se détachent du haut du dégradé (le plus clair)
             if lum_raw(p["surface"]) < 2 * lum_raw(top):
                 errors.append(f"{t.ident} : cartes trop proches du fond ({lum_raw(p['surface']):.4f} / {lum_raw(top):.4f})")
+        if t.art and glyph_collisions(p):
+            errors.append(f"{t.ident} : un bord de lettre tombe sur une couleur clé {glyph_collisions(p)[:2]}")
         if t.art:
             # screen est une clé elle aussi (le dégradé de la page)
             keys = {p[r] & 0xFCFCFC for r in KEYS}

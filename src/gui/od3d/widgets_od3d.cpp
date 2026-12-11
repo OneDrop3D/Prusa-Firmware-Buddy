@@ -933,7 +933,13 @@ uint64_t Header::View::key() const {
     k.mix(&ch.island, sizeof(ch.island));
     k.mix(ch.island_text.data(), ch.island_text.size());
     k.mix(&ch.spin, sizeof(ch.spin));
-    k.mix(&ch.status, sizeof(ch.status));
+    const ui::Status &st = ch.status; // champ par champ (pas les octets de bourrage), le texte lui-même (UI-03)
+    k.mix(&st.kind, sizeof(st.kind));
+    k.mix(&st.percent, sizeof(st.percent));
+    k.mix(&st.can_cancel, sizeof(st.can_cancel));
+    k.mix(&st.purge, sizeof(st.purge));
+    k.mix(&st.spin, sizeof(st.spin));
+    k.mix(st.text, strlen(st.text));
     k.mix(ch.notice.data(), ch.notice.size());
     k.mix(&ch.focus, sizeof(ch.focus));
     return k.h | 1; // jamais 0 (inconnu)

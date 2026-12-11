@@ -14969,3 +14969,95 @@ msgstr "Ferma"
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Ending purge..."
 msgstr "Fine spurgo..."
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Finishing G-code"
+msgstr "Fine del G-code"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "To the nozzle"
+msgstr "All'ugello"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "To the FINDA"
+msgstr "Alla FINDA"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "To the drive gear"
+msgstr "All'ingranaggio"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "To the sensor"
+msgstr "Al sensore"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Back to the FINDA"
+msgstr "Ritorno alla FINDA"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Back to the pulley"
+msgstr "Ritorno alla puleggia"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Selector to rest"
+msgstr "Selettore a riposo"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Selector back"
+msgstr "Ritorno selettore"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Releasing the idler"
+msgstr "Rilascio idler"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Clamping the idler"
+msgstr "Serraggio idler"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Filament unloaded?"
+msgstr "Filamento scaricato?"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Clear the sensor"
+msgstr "Libera il sensore"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Unload by hand"
+msgstr "Rimuovi a mano"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Push the filament"
+msgstr "Spingi il filamento"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Insert the filament"
+msgstr "Inserisci il filamento"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Filament in gear?"
+msgstr "Filamento inserito?"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Color correct?"
+msgstr "Colore giusto?"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Spool near NFC reader"
+msgstr "Bobina al lettore NFC"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Push into the MMU"
+msgstr "Spingi nella MMU"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Loading"
+msgstr "Carico"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Reloading"
+msgstr "Ricarico"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Cutting"
+msgstr "Taglio"

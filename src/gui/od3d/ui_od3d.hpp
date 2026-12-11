@@ -309,11 +309,14 @@ struct Status {
         failed, ///< une action a échoué
     };
     Kind kind = Kind::none;
-    std::array<char, 48> text {}; ///< « Chargement 2 · Purge » : avant « · » en fort, après en doux
     int8_t percent = -1; ///< 0 à 100 ; -1 : inconnu, l'anneau tourne
     bool can_cancel = false; ///< montre « Annuler » à droite (busy)
     bool purge = false; ///< UI-02 : le bouton dit « Arrêter » (pendant la purge, il ne finit que la purge)
     uint8_t spin = 0; ///< position de l'anneau (spinner::step_at)
+    uint8_t serial = 0; ///< change quand text change (son tampon est réécrit en place) : la comparaison passe par lui
+    /// « Chargement 2 · Purge » : avant « · » en fort, après en doux ; coupé aux espaces au dessin, « ... » à la fin
+    /// (UI-03). Un tampon qui vit plus longtemps que le Status (celui d'op_status, 128 o, ou de l'écran) : pas de copie
+    const char *text = "";
     bool operator==(const Status &) const = default;
 };
 /// Corps de h_chrome en pastille ; state : le bandeau (cible tag_status), cancel_state : « Annuler » (tag_cancel)

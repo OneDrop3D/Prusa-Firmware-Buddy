@@ -143,7 +143,8 @@ void status_now(ui::Status &out) {
     } else if (op_status::failure().shown()) {
         out.kind = Kind::failed;
     }
-    op_status::text(out.text);
+    out.text = op_status::text();
+    out.serial = op_status::serial();
 }
 
 void status_touched() {
@@ -166,7 +167,7 @@ QuestionSheet::QuestionSheet(uint16_t phase)
     , zones { { this, status_sheet_button(0, 1), 0 }, { this, status_sheet_button(1, 2), 1 }, { this, status_sheet_button(2, 3), 2 } } {
     const op_status::Sample &s = op_status::now();
     op_status::action_text(model.title, s.action, s.slot);
-    if (const char *t = op_status::step_text(phase)) {
+    if (const char *t = op_status::instruction_text(phase)) {
         _(t).copyToRAM(model.text);
     }
     // Les réponses de la phase, dans l'ordre de Prusa ; « Stop » s'appelle « Annuler » (comme l'ancienne fenêtre)

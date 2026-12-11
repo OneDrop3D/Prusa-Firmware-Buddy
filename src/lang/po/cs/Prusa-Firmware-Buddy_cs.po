@@ -14718,3 +14718,95 @@ msgstr "Zastavit"
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Ending purge..."
 msgstr "Konec čištění..."
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Finishing G-code"
+msgstr "Dokončení G-codu"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "To the nozzle"
+msgstr "K trysce"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "To the FINDA"
+msgstr "K FINDA"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "To the drive gear"
+msgstr "Ke kolečku"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "To the sensor"
+msgstr "K senzoru"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Back to the FINDA"
+msgstr "Zpět k FINDA"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Back to the pulley"
+msgstr "Zpět k řemenici"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Selector to rest"
+msgstr "Volič do klidu"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Selector back"
+msgstr "Návrat voliče"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Releasing the idler"
+msgstr "Uvolnění idleru"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Clamping the idler"
+msgstr "Přítlak idleru"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Filament unloaded?"
+msgstr "Filament vyjmut?"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Clear the sensor"
+msgstr "Vyprázdněte senzor"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Unload by hand"
+msgstr "Vyjměte ručně"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Push the filament"
+msgstr "Zatlačte filament"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Insert the filament"
+msgstr "Vložte filament"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Filament in gear?"
+msgstr "Filament v kolečku?"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Color correct?"
+msgstr "Barva OK?"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Spool near NFC reader"
+msgstr "Cívku ke čtečce NFC"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Push into the MMU"
+msgstr "Zasuňte do MMU"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Loading"
+msgstr "Zavádím"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Reloading"
+msgstr "Znovuzavedení"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Cutting"
+msgstr "Střih"

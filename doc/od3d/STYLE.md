@@ -239,17 +239,19 @@ balayage, un toucher au-dessus.
 ### Bandeau d'état (`ui::Status`, rempli depuis `od3d::op_status`)
 
 ```cpp
-struct Status { Kind kind; std::array<char, 48> text; int8_t percent = -1; bool can_cancel; uint8_t spin; };
+struct Status { Kind kind; int8_t percent = -1; bool can_cancel, purge; uint8_t spin, serial; const char *text; };
 void status_band(Canvas &c, Rect16 corps, const Status &s, State band, State cancel);
 constexpr Rect16 status_cancel(Rect16 corps); // la cible « Annuler »
 ```
 | `kind` | Corps | Repère | Texte | À droite |
 |---|---|---|---|---|
 | `info` (écran Impression seulement) | carte | – | texte doux | – |
-| `busy` | `secondary` | anneau (tourne, ou avancement) | « action » fort, « · étape » doux | « 45 % », puis « Annuler » (contour) si `can_cancel` |
+| `busy` | `secondary` | anneau (tourne, ou avancement) | « action » fort, « · étape » doux | « 45 % », puis « Annuler » (contour) si `can_cancel` (« Arrêter » si `purge`) |
 | `ask` | `warning_fill` | avertissement jaune | fort | chevron |
 | `failed` | `danger_fill` | erreur rouge | « Échec : action · étape », fort | chevron |
 
+`text` est un tampon qui vit plus longtemps que le `Status` (celui d'`op_status`, 128 o, ou celui de l'écran) : la
+comparaison passe par `serial`, qui change avec lui. Trop long, le texte est coupé aux espaces et finit par « ... » (UI-03).
 Deux places : dans l'en-tête (`header` le montre à la place du titre, de la pastille, des températures, du réseau et
 de l'heure quand `chrome.status.kind` vaut `busy`, `ask` ou `failed`) ; sur l'écran Impression, {8, 198, 464, 26}.
 

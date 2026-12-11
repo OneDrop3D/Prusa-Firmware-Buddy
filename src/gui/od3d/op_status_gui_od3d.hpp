@@ -44,14 +44,18 @@ void respond(Response response);
 /// elle ouvre la feuille comme une question, pour qu'on lise la consigne en entier
 bool calls_user(uint16_t phase);
 
-/// Texte d'une étape (msgid des chaînes de ScreenFilamentChange, déjà traduites) ; nullptr : sans texte
+/// Nom court d'une étape (bandeau, « Pendant : »), msgid à traduire ; nullptr : sans texte
 const char *step_text(uint16_t phase);
+
+/// La consigne entière d'une question de Prusa (feuille, écran) ; ailleurs le nom de l'étape
+const char *instruction_text(uint16_t phase);
 
 /// Nom court et traduit d'une action : « Chargement 2 », « Changement d'outil »… (INDX : le numéro de la tête)
 void action_text(std::span<char> out, Action action, uint8_t slot);
 
-/// Le texte du bandeau, traduit : « action · étape » de l'opération en cours (« Annulation... » quand on l'annule),
-/// « Échec : action · étape » d'une erreur en cours ou de la dernière action échouée ; vide sinon
-void text(std::span<char> out);
+/// Le texte du bandeau, traduit : « action · étape » de l'opération en cours (« action · Annulation... » quand on
+/// l'annule), « Échec : action · étape » d'une erreur en cours ou de la dernière action échouée ; vide sinon. Écrit à
+/// chaque appel dans un tampon unique de 128 octets (UI-03 : plus de coupure à 47 octets ; le bandeau coupe aux espaces)
+const char *text();
 
 } // namespace od3d::op_status

@@ -29,9 +29,7 @@ namespace {
     }
 
     ui::Status status_of(ui::Status::Kind kind, const char *text, int8_t percent = -1, bool cancel = false) {
-        ui::Status s { .kind = kind, .percent = percent, .can_cancel = cancel, .spin = 1 };
-        set(s.text, text);
-        return s;
+        return { .kind = kind, .percent = percent, .can_cancel = cancel, .spin = 1, .text = text };
     }
 
     // style-debut: images d'exemple du modèle et courbes, calculées point par point (sur l'imprimante : la vignette du G-code et la courbe de la mesure, des fenêtres directes)

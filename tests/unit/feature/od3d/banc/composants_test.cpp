@@ -211,9 +211,7 @@ TEST_CASE("od3d banc: status band") {
     banc::Planche p("composants-bandeau");
     using K = ui::Status::Kind;
     const auto status = [](K kind, const char *text, int8_t percent = -1, bool cancel = false) {
-        ui::Status s { .kind = kind, .percent = percent, .can_cancel = cancel, .spin = 3 };
-        snprintf(s.text.data(), s.text.size(), "%s", text);
-        return s;
+        return ui::Status { .kind = kind, .percent = percent, .can_cancel = cancel, .spin = 3, .text = text };
     };
     const auto purge = [](ui::Status s) {
         s.purge = true;
@@ -235,6 +233,8 @@ TEST_CASE("od3d banc: status band") {
         { "purge : Arrêter (UI-02)", purge(status(K::busy, "Chargement 2 \xC2\xB7 Purge", 80, true)), {}, {} },
         { "purge arrêtée (UI-02)", status(K::busy, "Chargement 2 \xC2\xB7 Fin de la purge..."), {}, {} },
         { "appui refusé (UI-01)", status(K::busy, "Chargement 2 \xC2\xB7 Impossible d'annuler"), {}, {} },
+        { "coupé aux espaces, avec Annuler (UI-03)", status(K::busy, "Changement du filament \xC2\xB7 Le filament a-t-il \xC3\xA9t\xC3\xA9 bien d\xC3\xA9" "charg\xC3\xA9 ?", -1, true), {}, {} },
+        { "échec coupé aux espaces (UI-03)", status(K::failed, "\xC3\x89" "chec : D\xC3\xA9" "chargement du filament \xC2\xB7 D\xC3\xA9" "chargement vers la FINDA"), {}, {} },
     };
     for (const B &b : bands) {
         p.cell(b.name, 464, style::h_chrome, [&b](ui::Canvas &c, Rect16 r) { ui::status_band(c, r, b.s, b.st, b.cancel); });

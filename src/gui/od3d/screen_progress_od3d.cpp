@@ -141,7 +141,7 @@ void ScreenLoadUnload::enter_phase() {
 #endif
     default:
         // Une phase qui n'est pas une erreur (l'écran se ferme au tour suivant) : son texte, ses réponses
-        text = op_status::step_text(std::to_underlying(phase));
+        text = op_status::instruction_text(std::to_underlying(phase));
         break;
     }
 

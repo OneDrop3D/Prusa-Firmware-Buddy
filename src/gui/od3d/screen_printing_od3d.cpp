@@ -624,31 +624,35 @@ void ScreenPrinting::update_info() {
 
     // Le bandeau au repos : mesure automatique du PA (F4, « Passer » à la place de « Pause »), sinon message d'état de
     // Prusa (chauffe, palpage...), sinon prochain changement (M600), sinon le nom du fichier
-    info = {};
-    if (model.pen && !ended && stylo_gui::band(info)) {
+    std::array<char, 48> next {}; // UI-03 : le bandeau montre info par son adresse ; info_serial dit qu'il a changé
+    if (model.pen && !ended && stylo_gui::band(next)) {
         // fichier stylo : l'étape du guide en cours, ou « Tracé · stylo 2 sur 3 »
     } else
 #if HAS_LOADCELL() && HAS_MMU2() // INDX : pas de PA mesuré
         if (pa::is_running() && !ended) {
         const pa::Status s = pa::status();
-        StringBuilder sb(info);
+        StringBuilder sb(next);
         sb.append_printf("PA %u%s", unsigned(s.slot + 1), dot);
         pa_progress(sb, s);
     } else
 #endif
         if (const auto msg = print_status_message().current_message(); msg && !ended) {
-        StringBuilder sb(info);
+        StringBuilder sb(next);
         PrintStatusMessageFormatterBuddy::format(sb, msg.message);
     } else if (const uint32_t change = vars.time_to_pause; change != marlin_server::TIME_TO_END_INVALID && !ended) {
         print_info::format_hm(change, time.data(), time.size());
-        StringBuilder sb(info);
+        StringBuilder sb(next);
         StringViewUtf8Parameters<12> time_params;
         sb.append_string_view(_("Next change in %s").formatted(time_params, time.data()));
     } else {
-        strlcpy(info.data(), GCodeInfo::getInstance().GetGcodeFilename(), info.size());
-        if (char *ext = strrchr(info.data(), '.'); ext && ext != info.data()) {
+        strlcpy(next.data(), GCodeInfo::getInstance().GetGcodeFilename(), next.size());
+        if (char *ext = strrchr(next.data(), '.'); ext && ext != next.data()) {
             *ext = '\0';
         }
+    }
+    if (next != info) {
+        info = next;
+        ++info_serial;
     }
 }
 
@@ -663,7 +667,8 @@ void ScreenPrinting::update_status(bool force) {
     if (st.kind == K::none || st.kind == K::info) {
         st = {};
         st.kind = K::info;
-        strlcpy(st.text.data(), info.data(), st.text.size());
+        st.text = info.data();
+        st.serial = info_serial;
     }
     const uint32_t now = ticks_ms();
     if (st.kind == K::busy && st.percent < 0 && ticks_diff(now, spin_ms) >= 100) {

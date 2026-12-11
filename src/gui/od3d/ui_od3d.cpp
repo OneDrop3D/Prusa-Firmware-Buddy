@@ -94,6 +94,18 @@ namespace {
         c.text(Rect16(int16_t(box.Left() + head), box.Top(), uint16_t(dots), box.Height()), std::span<const char>("...", 3), f, fg, Align_t::LeftTop());
     }
 
+    /// Une ligne coupée aux espaces (UI-03, le bandeau d'état) : trop longue, elle s'arrête au dernier mot entier qui
+    /// laisse la place de « ... » ; un mot seul plus long que la ligne est coupé au caractère, comme put()
+    void put_words(Canvas &c, Rect16 r, std::span<const char> s, style::FontRole f, Color fg) {
+        const size_t fits = r.Width() / cw(f);
+        if (glyphs(s) <= fits || fits < 3) {
+            put(c, r, s, f, fg);
+            return;
+        }
+        const text::Line l = text::next_line(std::string_view(s.data(), s.size()), 0, fits - 3);
+        put(c, r, l.columns_used <= fits - 3 ? s.first(l.end) : s, f, fg, Align_t::LeftCenter(), true);
+    }
+
     /// Largeur en px de la 1re ligne de s
     int16_t width_of(std::span<const char> s, style::FontRole f) {
         return int16_t(glyphs(s) * cw(f));
@@ -835,10 +847,11 @@ void status_band(Canvas &c, Rect16 r, const Status &st, State state, State cance
         c.text(line_at(right, cy, w, style::font_body), std::span<const char>(p.data(), n + 2), style::font_body, style::text_strong);
         right -= style::gap;
     }
-    const std::span<const char> text(st.text.data(), strnlen(st.text.data(), st.text.size()));
+    // Lu après les autres textes (le tampon de repli de Frame::chars ne vaut que jusqu'au suivant)
+    const std::span<const char> text = c.frame().chars(raw(st.text));
     const Rect16 area = line_at(x, cy, right - x, style::font_body);
     if (st.kind == K::info) {
-        put(c, area, text, style::font_body, style::text_soft);
+        put_words(c, area, text, style::font_body, style::text_soft);
         return;
     }
     // « action · étape » : l'action en fort, l'étape en doux (en cours) ou en fort (question, échec)
@@ -848,12 +861,12 @@ void status_band(Canvas &c, Rect16 r, const Status &st, State state, State cance
     const std::span<const char> head = at == std::string_view::npos ? text : text.first(at);
     const int hw = width_of(head, style::font_body);
     if (at != std::string_view::npos && x + hw + 10 * cw(style::font_body) > right) {
-        put(c, area, text, style::font_body, style::text_strong); // pas la place de l'étape : tout en fort, « ... » à la fin
+        put_words(c, area, text, style::font_body, style::text_strong); // pas la place de l'étape : tout en fort, « ... » à la fin
         return;
     }
-    put(c, area, head, style::font_body, style::text_strong);
+    put_words(c, area, head, style::font_body, style::text_strong);
     if (at != std::string_view::npos) {
-        put(c, line_at(x + hw, cy, right - x - hw, style::font_body), text.subspan(at), style::font_body, st.kind == K::busy ? style::text_soft : style::text_strong);
+        put_words(c, line_at(x + hw, cy, right - x - hw, style::font_body), text.subspan(at), style::font_body, st.kind == K::busy ? style::text_soft : style::text_strong);
     }
 }
 

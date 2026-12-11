@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 188 fichiers, +3247 -408 lignes, 617 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 190 fichiers, +3284 -417 lignes, 631 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
@@ -78,11 +78,12 @@
 1	1	1	src/gui/ScreenSelftest.cpp
 2	1	2	src/gui/ScreenSelftest.hpp
 226	1	18	src/gui/dialogs/DialogHandler.cpp
-10	6	5	src/gui/dialogs/dialog_menu_virtual.cpp
+40	11	12	src/gui/dialogs/dialog_menu_virtual.cpp
 15	10	4	src/gui/dialogs/i_radio_button.cpp
 8	0	2	src/gui/fonts.hpp
 48	2	8	src/gui/guimain.cpp
 3	0	1	src/gui/lazyfilelist.hpp
+3	2	3	src/gui/menu_item/menu_item_select_menu.cpp
 3	1	2	src/gui/menu_item/specific/menu_items_chamber.cpp
 20	1	3	src/gui/menu_item/specific/menu_items_hw_mmu.cpp
 5	0	1	src/gui/menu_item/specific/menu_items_hw_mmu.hpp
@@ -134,7 +135,8 @@
 2	4	2	src/guiapi/include/i_window_menu_item.hpp
 12	0	2	src/guiapi/include/ili9488.hpp
 7	0	2	src/guiapi/include/window_menu_virtual.hpp
-26	9	5	src/guiapi/src/WindowMenuSpin.cpp
+2	1	2	src/guiapi/src/WindowItemFormatableLabel.cpp
+28	10	7	src/guiapi/src/WindowMenuSpin.cpp
 60	40	14	src/guiapi/src/display_ex.cpp
 2	0	2	src/guiapi/src/display_ili9488.cpp
 49	1	9	src/guiapi/src/gui.cpp

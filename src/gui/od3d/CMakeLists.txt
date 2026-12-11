@@ -92,3 +92,10 @@ target_sources(firmware PRIVATE page_settings_od3d.cpp page_value_editor_od3d.cp
 # Atelier et MMU au gabarit du moteur par bandes (PLAN_2026-12-10_interface.md §7.10, T106) : étagère et choix d'une
 # bobine, trois panneaux (moteurs du MMU, musique), fiche d'une bobine
 target_sources(firmware PRIVATE page_shelf_od3d.cpp page_panels_od3d.cpp page_spool_sheet_od3d.cpp)
+# Atelier et MMU (T106, suite) : assistant et utilisation d'une bobine, vitesse de la poulie, débit et température, MMU
+# par l'USB, déplacer les axes, températures. Pages pures : sans condition (l'édition des liens retire celles qu'un
+# firmware n'appelle pas)
+target_sources(
+  firmware PRIVATE page_spool_od3d.cpp page_mmu_speed_od3d.cpp page_spool_calib_od3d.cpp page_mmu_usb_od3d.cpp
+                   page_move_od3d.cpp page_temperatures_od3d.cpp
+  )

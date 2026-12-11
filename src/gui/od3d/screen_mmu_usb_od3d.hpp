@@ -10,10 +10,12 @@
 #pragma once
 
 #include "atelier_od3d.hpp"
+#include "page_mmu_usb_od3d.hpp"
+#include "page_screen_od3d.hpp"
 #include "widgets_od3d.hpp"
 
 #include <array>
-#include <window_progress.hpp>
+#include <utility>
 #include <WindowMenuItems.hpp>
 
 namespace od3d {
@@ -32,7 +34,8 @@ public:
     void click(IWindowMenu &) override;
 };
 
-class ScreenMmuUsb final : public Screen {
+/// En page (page_mmu_usb_od3d.hpp, T106) : le mode d'emploi, la barre, l'état, le pied à deux boutons
+class ScreenMmuUsb final : public ui::PageScreen {
 public:
     ScreenMmuUsb();
 
@@ -43,18 +46,19 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
+    template <size_t... I>
+    explicit ScreenMmuUsb(std::index_sequence<I...>);
+
     void update();
     /// Le texte d'état du port avant : branchement, écriture, résultat
     void front_state(std::array<char, 160> &text, bool &busy);
     void install();
+    void enable(uint8_t tag, bool on);
 
     const bool front;
     Header header;
-    window_text_t info;
-    window_text_t state;
-    WindowRoundedProgressBar bar;
-    Button install_button;
-    Button action;
+    MmuUsbModel model;
+    ui::Zone zones[MmuUsbModel::tag_count]; ///< « Installer » (port avant), « Terminer » / « Fermer »
     TabBar tabs;
 
     /// G-code envoyé, pas encore exécuté par Marlin : l'état affiché l'attend (3 s au plus)
@@ -65,12 +69,8 @@ private:
     };
     Pending pending = Pending::none;
     uint32_t pending_ms = 0;
-    std::array<char, 160> state_text {};
     std::array<char, 16> version_text {}; ///< firmware contenu dans l'imprimante, « 3.0.4+940 »
     bool shown = false; ///< premier update() : texte et bouton posés
-    bool shown_waiting = true;
-    bool shown_bar = false;
-    bool shown_retry = false;
 };
 
 } // namespace od3d

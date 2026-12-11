@@ -1,0 +1,44 @@
+/// @file
+/// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.10, fiche T106) : la mise à jour du MMU par l'USB en page : le
+/// mode d'emploi en texte courant (D2 : plus en gras), la barre de l'écriture par le port avant, l'état en note, le
+/// pied à deux boutons (« Installer » / « Réessayer » par le port avant, « Terminer » / « Fermer »). L'écran
+/// (screen_mmu_usb_od3d.hpp) remplit le modèle et pose les cibles.
+#pragma once
+
+#include "layout_od3d.hpp"
+#include "style_od3d.hpp"
+#include "ui_od3d.hpp"
+
+#include <array>
+#include <cstdint>
+
+namespace od3d {
+
+struct MmuUsbModel {
+    /// Dans l'ordre de la molette
+    enum Tag : uint8_t { tag_install, tag_action, tag_count };
+    static constexpr uint8_t note_lines = 3;
+
+    ui::Chrome chrome {}; ///< chrome.focus : le bouton ciblé (Tag)
+    std::array<char, 320> info {}; ///< le mode d'emploi, coupé en lignes par l'écran (measure::wrap)
+    std::array<char, 160> state {}; ///< l'état, coupé en lignes par l'écran
+    bool bar = false; ///< écriture par le port avant : la barre
+    uint8_t percent = 0;
+    bool install = false; ///< par le port avant : « Installer »
+    bool retry = false; ///< « Réessayer » à la place d'« Installer »
+    bool waiting = true; ///< « Terminer » (le MMU attend), sinon « Fermer »
+    std::array<bool, tag_count> enabled {};
+};
+
+namespace mmu_usb_page {
+    inline constexpr Rect16 body = layout::body(MmuUsbModel::note_lines);
+    inline constexpr Rect16 bar = layout::bottom(body, style::h_bar);
+    /// Les deux boutons à droite du pied, comme avant (« Installer » n'existe que par le port avant)
+    constexpr Rect16 button(uint8_t tag) {
+        return layout::footer_button(uint8_t(tag + 1));
+    }
+} // namespace mmu_usb_page
+
+void draw_mmu_usb(ui::Canvas &c, const MmuUsbModel &m);
+
+} // namespace od3d

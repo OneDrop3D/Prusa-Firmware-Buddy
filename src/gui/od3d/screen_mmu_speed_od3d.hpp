@@ -8,10 +8,14 @@
 /// si elle dérive (feature/od3d/tip_math_od3d.hpp).
 #pragma once
 
-#include "atelier_od3d.hpp"
+#include "atelier_od3d.hpp" // d'autres fichiers le reçoivent par cet en-tête
+#include "page_mmu_speed_od3d.hpp"
+#include "page_screen_od3d.hpp"
+#include "widgets_od3d.hpp"
 
 #include <array>
 #include <cstdint>
+#include <utility>
 #include <WindowMenuItems.hpp>
 #include <feature/od3d/mmu_speed_od3d.hpp>
 #include <string_view_utf8.hpp>
@@ -22,26 +26,8 @@ namespace od3d {
 /// l'assistant de calibration
 const char *mmu_speed_result_text(mmu_speed::Result result);
 
-/// Vitesse envoyée au MMU en grand, celle de Prusa, et le gain mesuré d'un changement d'outil
-class MmuSpeedPanel final : public window_t {
-public:
-    MmuSpeedPanel(window_t *parent, Rect16 rect);
-
-protected:
-    void unconditionalDraw() override;
-};
-
-/// Un palier par colonne : vitesse, durée du cycle (blanche : passé, rouge : non passé, orange : en cours), puis la
-/// vérification à la vitesse gardée
-class MmuSpeedLevels final : public window_t {
-public:
-    MmuSpeedLevels(window_t *parent, Rect16 rect);
-
-protected:
-    void unconditionalDraw() override;
-};
-
-class ScreenMmuSpeed final : public Screen {
+/// Au gabarit « écran de mesure » (page_mmu_speed_od3d.hpp, T106) : la vitesse, les paliers, la note, le pied
+class ScreenMmuSpeed final : public ui::PageScreen {
 public:
     ScreenMmuSpeed();
 
@@ -49,22 +35,21 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
+    template <size_t... I>
+    explicit ScreenMmuSpeed(std::index_sequence<I...>);
+
     void update();
+    void show_values(); ///< la vitesse et les paliers
     void show_info();
+    void show_slot();
+    void enable(uint8_t tag, bool on);
     void start();
 
     // Ordre de construction = ordre de la molette
     Header header;
-    MmuSpeedPanel panel;
-    MmuSpeedLevels levels;
-    window_text_t info;
-    Button action;
-    Button slot_button;
-    Button prusa_button;
+    MmuSpeedModel model;
+    ui::Zone zones[3]; ///< Lancer / Annuler, Emplacement, Valeur Prusa
     TabBar tabs;
-
-    StringViewUtf8Parameters<4> slot_params;
-    std::array<char, 128> info_text {};
 
     bool pending = false;
     uint16_t revision_at_request = 0;

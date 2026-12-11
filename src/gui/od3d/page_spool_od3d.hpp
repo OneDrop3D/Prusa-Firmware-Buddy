@@ -1,0 +1,132 @@
+/// @file
+/// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.10, fiche T106) : l'assistant « Changer la bobine » et
+/// l'utilisation d'une bobine en pages.
+/// - Assistant : le bandeau des 3 étapes ; aux étapes 1 et 2, le panneau de l'image (la bobine, des flèches, la case
+///   « MMU n »), un titre et deux lignes ; à l'étape 3, les 6 matières, les 8 couleurs (boutons ronds), les 6 poids ;
+///   le pied : « Annuler » et le bouton principal.
+/// - Utilisation : le panneau de la bobine à gauche, trois lignes réglables (chevron) à droite, une note de trois
+///   lignes, « Bobine pleine ».
+/// Les écrans (screen_spool_od3d.hpp) remplissent les modèles et posent une cible (ui::Zone) par bouton.
+#pragma once
+
+#include "layout_od3d.hpp"
+#include "spool_draw.hpp"
+#include "style_od3d.hpp"
+#include "ui_od3d.hpp"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <img_resources.hpp>
+
+namespace od3d {
+
+// ---- Assistant « Changer la bobine » ----
+
+struct ChangeSpoolModel {
+    static constexpr uint8_t materials = 6, paints = 8, weights = 6;
+    /// Dans l'ordre de la molette : matières, couleurs, poids, « Annuler », le bouton principal
+    enum Tag : uint8_t {
+        tag_material0 = 0,
+        tag_paint0 = tag_material0 + materials,
+        tag_weight0 = tag_paint0 + paints,
+        tag_cancel = tag_weight0 + weights,
+        tag_primary,
+        tag_count,
+    };
+
+    ui::Chrome chrome {}; ///< chrome.focus : la cible ciblée (Tag)
+    std::array<ui::StepSpec, 3> steps {}; ///< « 1 · Retirer », « 2 · Insérer », « 3 · Choisir »
+    uint8_t step = 1; ///< 1 retirer, 2 insérer, 3 choisir
+    // Étapes 1 et 2
+    spool::Look picture {}; ///< la bobine qui sort (1) ou la bobine neuve (2)
+    uint8_t slot = 0; ///< la case « MMU n » (0 à 4)
+    std::array<char, 40> title {};
+    std::array<char, 112> text {}; ///< deux lignes au plus, coupées par l'écran ('\n')
+    // Étape 3
+    std::array<ui::Text, materials> material {};
+    std::array<spool::Look, paints> paint {};
+    std::array<ui::Text, weights> weight {};
+    uint8_t material_chosen = 0;
+    int8_t paint_chosen = -1; ///< -1 : la couleur du préréglage
+    uint8_t weight_chosen = 0;
+    // Pied
+    ui::Text primary {};
+    bool primary_enabled = true;
+    spool::Look done {}; ///< étape 3 : la bobine du choix devant « Terminé · … »
+};
+
+namespace change_spool {
+
+    inline constexpr Rect16 band = layout::top(style::page, style::h_chip);
+    /// Sous le bandeau, jusqu'au pied
+    inline constexpr Rect16 body = layout::above(layout::below(style::page, style::h_chip), style::h_button);
+    // Étapes 1 et 2 : le panneau de l'image, puis un titre et deux lignes
+    inline constexpr Rect16 text = layout::bottom(body, 2 * style::line_h(style::font_body));
+    inline constexpr Rect16 title = layout::bottom(layout::above(body, text.Height(), style::gap_s), style::line_h(style::font_title));
+    inline constexpr Rect16 picture = layout::above(layout::above(body, text.Height(), style::gap_s), title.Height());
+    /// Caractères d'une ligne du texte (l'écran y coupe ses phrases)
+    inline constexpr size_t text_chars = (text.Width() - 2 * style::pad) / style::char_w(style::font_body);
+    // Étape 3 : une rangée de matières, une de couleurs, une de poids
+    inline constexpr Rect16 materials_row = layout::top(body, style::h_button_s);
+    inline constexpr Rect16 paints_row = layout::top(layout::below(body, style::h_button_s), style::h_button);
+    inline constexpr Rect16 weights_row = layout::top(layout::below(body, style::h_button_s + style::gap + style::h_button), style::h_button_s);
+    static_assert(weights_row.Height() == style::h_button_s, "l'étape 3 tient sous le bandeau");
+
+    /// Corps de la cible tag
+    constexpr Rect16 target(uint8_t tag) {
+        using M = ChangeSpoolModel;
+        if (tag < M::tag_paint0) {
+            return layout::column(materials_row, M::materials, tag - M::tag_material0);
+        }
+        if (tag < M::tag_weight0) {
+            const Rect16 cell = layout::column(paints_row, M::paints, tag - M::tag_paint0);
+            return layout::centered(cell, style::h_button, style::h_button); // un bouton rond
+        }
+        if (tag < M::tag_cancel) {
+            return layout::column(weights_row, M::weights, tag - M::tag_weight0);
+        }
+        return layout::share(layout::footer, { 1, 3 }, tag - M::tag_cancel);
+    }
+
+} // namespace change_spool
+
+void draw_change_spool(ui::Canvas &c, const ChangeSpoolModel &m);
+
+// ---- Utilisation d'une bobine ----
+
+struct SpoolUsageModel {
+    enum Tag : uint8_t { tag_net, tag_remaining, tag_alert, tag_full, tag_count };
+
+    ui::Chrome chrome {}; ///< chrome.focus : la cible ciblée (Tag)
+    spool::Look look {};
+    std::array<char, 16> weight {}; ///< « 523 g », « - »
+    std::array<char, 24> detail {}; ///< « ~ 175 m · 52 % »
+    std::array<char, 24> name {}; ///< « PLA blanc »
+    bool low = false; ///< sous le seuil d'alerte : reste « à faire », « Bientôt vide »
+    std::array<std::array<char, 16>, 3> values {}; ///< poids net, reste, alerte
+    std::array<bool, tag_count> enabled {};
+    std::array<char, 112> note {}; ///< trois lignes au plus, coupées par l'écran ('\n')
+};
+
+namespace spool_usage_page {
+
+    // {1, 2} et non {3, 5} : « Peso netto (nuova) » (18 caractères), sa valeur et le chevron tiennent sur une ligne
+    inline constexpr Rect16 card = layout::share(style::page, { 1, 2 }, 0);
+    inline constexpr Rect16 side = layout::share(style::page, { 1, 2 }, 1);
+    inline constexpr Rect16 rows = layout::top(side, 3 * style::h_row);
+    inline constexpr Rect16 full = layout::bottom(side, style::h_button);
+    inline constexpr Rect16 note = layout::bottom(layout::above(side, style::h_button), 3 * style::line_h(style::font_body));
+    /// Caractères d'une ligne de la note
+    inline constexpr size_t note_chars = (note.Width() - 2 * style::pad) / style::char_w(style::font_body);
+    static_assert(rows.Bottom() < note.Top(), "les lignes, la note, puis « Bobine pleine »");
+
+    constexpr Rect16 target(uint8_t tag) {
+        return tag == SpoolUsageModel::tag_full ? full : layout::row(rows, 3, tag, 0);
+    }
+
+} // namespace spool_usage_page
+
+void draw_spool_usage(ui::Canvas &c, const SpoolUsageModel &m);
+
+} // namespace od3d

@@ -6,7 +6,6 @@
 #include <cstdio>
 #include <cstring>
 #include <span>
-#include <display.hpp>
 #include <feature/od3d/tip_od3d.hpp>
 #include <i18n.h>
 #include <img_resources.hpp>
@@ -19,26 +18,10 @@ namespace {
 
     namespace ms = mmu_speed;
 
-    // Géométrie (zone des éléments : y 46 à 274)
-    constexpr Rect16 panel_rect = Rect16(style::margin, style::top, 464, 58);
-    constexpr Rect16 levels_rect = Rect16(style::margin, 108, 464, 60);
-    constexpr Rect16 info_rect = Rect16(style::margin, 172, 464, 54); // 3 lignes
-    constexpr Rect16 button_body(int i) {
-        return Rect16(18 + 150 * i, 232, 142, 40);
-    }
-    static_assert(levels_rect.Top() > panel_rect.Bottom() && info_rect.Top() > levels_rect.Bottom());
-    static_assert(style::with_ring(button_body(0)).Top() > info_rect.Bottom());
-    static_assert(style::inside(style::content, style::with_ring(button_body(2))));
-
-    constexpr uint8_t tag_action = 0;
-    constexpr uint8_t tag_slot = 1;
-    constexpr uint8_t tag_prusa = 2;
+    using Tag = MmuSpeedModel::Tag;
+    static_assert(ms::cycles <= MmuSpeedModel::max_cycles, "une colonne par cycle");
 
     uint8_t chosen_slot = 0; ///< gardé tant que l'imprimante reste allumée
-
-    void draw_panel_back(Rect16 r) {
-        display::draw_rounded_rect(r, style::screen, style::surface, style::radius_big, MIC_ALL_CORNERS);
-    }
 
     /// Texte traduit au format printf, écrit dans out
     template <class... Args>
@@ -76,104 +59,78 @@ const char *mmu_speed_result_text(mmu_speed::Result result) {
     return nullptr;
 }
 
-// ---- Vitesse ----
-
-MmuSpeedPanel::MmuSpeedPanel(window_t *parent, Rect16 rect)
-    : window_t(parent, rect) {}
-
-void MmuSpeedPanel::unconditionalDraw() {
-    const Rect16 r = GetRect();
-    draw_panel_back(r);
-    const ms::Saved s = ms::saved();
-    const uint16_t hs = height(Font::small);
-    const int16_t half = r.Width() / 2;
-
-    draw_text(Rect16(r.Left() + 12, r.Top() + 5, half, hs), _("Pulley speed"), Font::small, style::text_strong, style::surface);
-    char text[64];
-    put(text, N_("Prusa %d mm/s"), int(ms::prusa_speed));
-    draw_text(Rect16(r.Left() + half, r.Top() + 5, half - 12, hs), string_view_utf8::MakeRAM(text), Font::small, style::text_muted, style::surface, Align_t::RightCenter());
-
-    snprintf(text, sizeof(text), "%d mm/s", int(ms::speed_of(s)));
-    constexpr int16_t value_w = 128; // « 152 mm/s » en grand
-    draw_text(Rect16(r.Left() + 12, r.Top() + 26, value_w, height(Font::big)), string_view_utf8::MakeRAM(text), Font::big, s.speed > ms::prusa_speed ? style::accent : style::text_strong, style::surface);
-
-    // Gain mesuré : durée d'un cycle chargement + déchargement à la vitesse de Prusa, puis à la vitesse gardée
-    if (s.speed > ms::prusa_speed && s.prusa_ds && s.cycle_ds) {
-        put(text, N_("Each change %+.1f s (measured)"), (int(s.cycle_ds) - int(s.prusa_ds)) / 10.0);
-    } else {
-        _(s.prusa_ds ? N_("No faster speed passed") : N_("Not measured: Prusa speed")).copyToRAM(text, sizeof(text));
-    }
-    const int16_t gain_x = r.Left() + 12 + value_w;
-    draw_text(Rect16(gain_x, r.Top() + 30, r.Right() - 12 - gain_x, hs), string_view_utf8::MakeRAM(text), Font::small, style::text_soft, style::surface, Align_t::RightCenter());
-}
-
-// ---- Paliers ----
-
-MmuSpeedLevels::MmuSpeedLevels(window_t *parent, Rect16 rect)
-    : window_t(parent, rect) {}
-
-void MmuSpeedLevels::unconditionalDraw() {
-    const Rect16 r = GetRect();
-    draw_panel_back(r);
-    const ms::Measurement &m = ms::last();
-    const bool running = ms::is_running();
-    const uint16_t hs = height(Font::small);
-    draw_text(Rect16(r.Left() + 12, r.Top() + 4, r.Width() - 24, hs), _("Cycle per speed, then the kept one (mm/s, s)"), Font::small, style::text_strong, style::surface);
-
-    constexpr int16_t column = 64;
-    static_assert(8 + column * ms::cycles <= 464);
-    for (uint8_t i = 0; i < ms::cycles; ++i) {
-        const Rect16 col(r.Left() + 8 + column * i, r.Top() + 22, column, hs);
-        char text[12];
-        const bool check = i == ms::levels.size(); // vérification à la vitesse gardée, en orange
-        if (!check) {
-            snprintf(text, sizeof(text), "%d", int(ms::levels[i]));
-        } else if (m.speed) {
-            snprintf(text, sizeof(text), "%d", int(m.speed));
-        } else {
-            strlcpy(text, "-5", sizeof(text)); // le palier d'avant le dernier passé (paliers de 5 mm/s)
-        }
-        draw_text(col, string_view_utf8::MakeRAM(text), Font::small, check ? style::accent : style::text_muted, style::surface, Align_t::Center());
-
-        Color color = style::text_faint;
-        if (m.ds[i]) {
-            snprintf(text, sizeof(text), "%.1f", m.ds[i] / 10.0);
-            color = m.passed[i] ? style::text_strong : style::danger;
-        } else if (running && m.step == i) {
-            strlcpy(text, "...", sizeof(text));
-            color = style::accent;
-        } else {
-            strlcpy(text, "--", sizeof(text));
-        }
-        draw_text(Rect16(col.Left(), r.Top() + 38, column, height(Font::normal)), string_view_utf8::MakeRAM(text), Font::normal, color, style::surface, Align_t::Center());
-    }
-}
-
 // ---- Écran ----
 
 ScreenMmuSpeed::ScreenMmuSpeed()
-    : Screen(true)
+    : ScreenMmuSpeed(std::make_index_sequence<3>()) {}
+
+template <size_t... I>
+ScreenMmuSpeed::ScreenMmuSpeed(std::index_sequence<I...>)
+    : ui::PageScreen(true, ui::paint<MmuSpeedModel, draw_mmu_speed>, &model, &model.chrome, style::page_area)
     , header(this, _("Pulley speed"), true)
-    , panel(this, panel_rect)
-    , levels(this, levels_rect)
-    , info(this, info_rect, is_multiline::yes)
-    , action(this, button_body(0), tag_action, Button::Look::primary, _("Start"), &img::print_16x16, style::screen)
-    , slot_button(this, button_body(1), tag_slot, Button::Look::secondary, {}, &img::spool_16x16, style::screen)
-    , prusa_button(this, button_body(2), tag_prusa, Button::Look::outline, _("Prusa value"), &img::arrow_left_16x16, style::screen)
+    , zones { ui::Zone(this, layout::footer_button(I), I)... }
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
-    info.set_font(Font::small);
-    info.SetAlignment(Align_t::LeftCenter());
-    info.SetTextColor(style::text_soft);
-    info.SetBackColor(style::screen);
-    info.SetPadding({ 0, 0, 0, 0 });
-    slot_button.set(Button::Look::secondary, _("Slot %i").formatted(slot_params, chosen_slot + 1), &img::spool_16x16);
+    model.enabled.fill(true);
+    show_slot();
     update();
-    action.SetFocus();
+    zones[Tag::tag_action].SetFocus();
+}
+
+void ScreenMmuSpeed::enable(uint8_t tag, bool on) {
+    model.enabled[tag] = on;
+    zones[tag].enable(on); // repeinte si elle change ; inactive, elle passe le focus
+}
+
+void ScreenMmuSpeed::show_slot() {
+    StringViewUtf8Parameters<4> params;
+    _("Slot %i").formatted(params, chosen_slot + 1).copyToRAM(model.slot);
+    mark(style::with_ring(layout::footer_button(Tag::tag_slot)));
+}
+
+void ScreenMmuSpeed::show_values() {
+    const ms::Saved s = ms::saved();
+    put(model.prusa, N_("Prusa %d mm/s"), int(ms::prusa_speed));
+    snprintf(model.speed.data(), model.speed.size(), "%d mm/s", int(ms::speed_of(s)));
+    model.faster = s.speed > ms::prusa_speed;
+    // Gain mesuré : durée d'un cycle chargement + déchargement à la vitesse de Prusa, puis à la vitesse gardée
+    if (s.speed > ms::prusa_speed && s.prusa_ds && s.cycle_ds) {
+        put(model.gain, N_("Each change %+.1f s (measured)"), (int(s.cycle_ds) - int(s.prusa_ds)) / 10.0);
+    } else {
+        _(s.prusa_ds ? N_("No faster speed passed") : N_("Not measured: Prusa speed")).copyToRAM(model.gain);
+    }
+
+    const ms::Measurement &m = ms::last();
+    const bool running = ms::is_running();
+    model.cycles = ms::cycles;
+    for (uint8_t i = 0; i < ms::cycles; ++i) {
+        std::array<char, 6> &level = model.level[i];
+        if (i < ms::levels.size()) {
+            snprintf(level.data(), level.size(), "%d", int(ms::levels[i]));
+        } else if (m.speed) { // vérification à la vitesse gardée
+            snprintf(level.data(), level.size(), "%d", int(m.speed));
+        } else {
+            strlcpy(level.data(), "-5", level.size()); // le palier d'avant le dernier passé (paliers de 5 mm/s)
+        }
+        std::array<char, 8> &time = model.time[i];
+        if (m.ds[i]) {
+            snprintf(time.data(), time.size(), "%.1f", m.ds[i] / 10.0);
+            model.cycle[i] = m.passed[i] ? MmuSpeedModel::Cycle::passed : MmuSpeedModel::Cycle::failed;
+        } else if (running && m.step == i) {
+            strlcpy(time.data(), "...", time.size());
+            model.cycle[i] = MmuSpeedModel::Cycle::running;
+        } else {
+            strlcpy(time.data(), "--", time.size());
+            model.cycle[i] = MmuSpeedModel::Cycle::none;
+        }
+    }
+    mark(mmu_speed_page::speed);
+    mark(mmu_speed_page::levels);
 }
 
 void ScreenMmuSpeed::show_info() {
     const ms::Measurement &m = ms::last();
+    std::array<char, 192> &info_text = model.note;
     const auto text = [&](const char *msgid) {
         _(msgid).copyToRAM(info_text.data(), info_text.size());
     };
@@ -196,8 +153,8 @@ void ScreenMmuSpeed::show_info() {
             text(N_("No faster speed passed without error: Prusa speed kept."));
         }
     }
-    info.SetText(string_view_utf8::MakeRAM(info_text.data()));
-    info.Invalidate();
+    measure::wrap(info_text.data(), measure::note_columns);
+    mark(layout::note(MmuSpeedModel::note_lines));
 }
 
 void ScreenMmuSpeed::update() {
@@ -211,18 +168,18 @@ void ScreenMmuSpeed::update() {
     if (revision != shown_revision || busy != shown_busy || !(s == shown_saved)) {
         shown_revision = revision;
         shown_saved = s;
-        panel.Invalidate();
-        levels.Invalidate();
+        show_values();
         show_info();
         if (busy != shown_busy) {
             shown_busy = busy;
-            action.set(busy ? Button::Look::outline : Button::Look::primary, busy ? _("Cancel") : _("Start"), busy ? &img::cancel_16x16 : &img::print_16x16);
+            model.busy = busy; // « Annuler » pendant la mesure, « Lancer » sinon
+            mark(style::with_ring(layout::footer_button(Tag::tag_action)));
         }
     }
     const bool can_edit = !busy && !marlin_client::is_printing();
-    action.enable(busy || !marlin_client::is_printing());
-    slot_button.enable(can_edit);
-    prusa_button.enable(can_edit && s.speed && s.speed != ms::prusa_speed);
+    enable(Tag::tag_action, busy || !marlin_client::is_printing());
+    enable(Tag::tag_slot, can_edit);
+    enable(Tag::tag_prusa, can_edit && s.speed && s.speed != ms::prusa_speed);
 }
 
 void ScreenMmuSpeed::start() {
@@ -252,7 +209,7 @@ void ScreenMmuSpeed::windowEvent(window_t *sender, GUI_event_t event, void *para
 
     case GUI_event_t::CHILD_CLICK: {
         const uint8_t tag = static_cast<uint8_t>(reinterpret_cast<uintptr_t>(param));
-        if (tag == tag_action) {
+        if (tag == Tag::tag_action) {
             if (ms::is_running() || pending) {
                 if (confirm_stop_measure()) { // pendant une série de l'assistant : il passe à la suivante
                     ms::request_stop();
@@ -260,10 +217,10 @@ void ScreenMmuSpeed::windowEvent(window_t *sender, GUI_event_t event, void *para
             } else {
                 start();
             }
-        } else if (tag == tag_slot) {
+        } else if (tag == Tag::tag_slot) {
             chosen_slot = uint8_t((chosen_slot + 1) % ms::slots);
-            slot_button.set(Button::Look::secondary, _("Slot %i").formatted(slot_params, chosen_slot + 1), &img::spool_16x16);
-        } else if (tag == tag_prusa) {
+            show_slot();
+        } else if (tag == Tag::tag_prusa) {
             marlin_client::gcode("M2002 R");
         }
         update();
@@ -273,7 +230,7 @@ void ScreenMmuSpeed::windowEvent(window_t *sender, GUI_event_t event, void *para
     default:
         break;
     }
-    Screen::windowEvent(sender, event, param);
+    ui::PageScreen::windowEvent(sender, event, param);
 }
 
 // ---- Atelier › Réglages du MMU ----

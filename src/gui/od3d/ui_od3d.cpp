@@ -615,6 +615,9 @@ void legend(Canvas &c, Rect16 r, std::span<const Legend> items) {
     for (size_t k = items.size(); k-- > 0;) {
         const std::span<const char> s = c.frame().chars(items[k].text);
         const int w = width_of(s, style::font_body);
+        if (w + mark_w + mark_gap > x - r.Left()) {
+            break; // entière ou pas du tout : rien hors de r (un redessin qui ne coupe pas r ne l'effacerait pas)
+        }
         x -= w;
         put(c, line_at(x, r.Top(), w, style::font_body), s, style::font_body, style::text_muted);
         x -= mark_w + mark_gap;

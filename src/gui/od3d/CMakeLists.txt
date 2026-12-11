@@ -89,3 +89,9 @@ target_sources(firmware PRIVATE page_screen_od3d.cpp screen_demo_od3d.cpp)
 # Réglages et sous-menus au gabarit du moteur par bandes (PLAN_2026-12-10_interface.md §7.6, T102) : l'onglet Réglages
 # et la feuille de l'éditeur de valeur en pages
 target_sources(firmware PRIVATE page_settings_od3d.cpp page_value_editor_od3d.cpp)
+# Imprimer au gabarit du moteur par bandes (PLAN_2026-12-10_interface.md §7.8, T104) : la grille des fichiers, « Avant
+# l'impression » et les objets à annuler en pages
+target_sources(firmware PRIVATE page_files_od3d.cpp page_preview_od3d.cpp)
+if(HAS_CANCEL_OBJECT)
+  target_sources(firmware PRIVATE page_objects_od3d.cpp)
+endif()

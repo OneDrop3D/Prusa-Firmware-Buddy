@@ -89,19 +89,11 @@ namespace {
     constexpr uint16_t thumb_w = thumbnail_sizes::preview_thumbnail_width;
     constexpr uint16_t thumb_h = thumbnail_sizes::preview_thumbnail_height;
 
-    // Grille (SPEC_G.md §3.9) : 4 cartes de 228 × 110 (114 dans la maquette, sous l'en-tête de 40 px), haut de 72 px
-    // pour la vignette (313 × 173 réduite au tiers)
-    constexpr int16_t row_pitch = 116; ///< d'une rangée de cartes à la suivante : aussi le pas du doigt
-    constexpr Rect16 tile_body(int i) {
-        return Rect16(style::margin + (i % ScreenFiles::cols) * 236, style::top + (i / ScreenFiles::cols) * row_pitch, 228, 110);
-    }
-    constexpr uint16_t tile_thumb_h = 72;
+    // Grille (page_files_od3d.hpp) : la vignette 313 × 173 réduite au tiers (104 × 57), au milieu du puits de sa carte.
+    // Sa taille est dans la clé des caches (mémoire, flash externe) : ne pas la changer
     constexpr uint8_t grid_factor = 3;
-    constexpr Rect16 grid_rect = Rect16::fromLTRB(style::margin, style::top, style::screen_w - style::margin, tile_body(3).Bottom() + 1);
-    constexpr Rect16 scroll_rect = { 474, grid_rect.Top(), 4, grid_rect.Height() }; ///< à droite des anneaux des cartes
-    static_assert(thumb_w / grid_factor <= tile_body(0).Width() && thumb_h / grid_factor <= tile_thumb_h);
-    static_assert(style::inside(style::content, style::with_ring(tile_body(3))));
-    static_assert(scroll_rect.Left() > style::with_ring(tile_body(3)).Right() && scroll_rect.Right() < style::screen_w);
+    static_assert(thumb_w / grid_factor == grid_image(0).Width() && thumb_h / grid_factor == grid_image(0).Height());
+    constexpr int16_t row_pitch = grid_card(FileGridModel::cols).Top() - grid_card(0).Top(); ///< d'une rangée à la suivante : le pas du doigt
 
     /// Vignette de la grille : 8 lignes par bande (24 de la source, ~10 ms de décodage et une lecture de 4 Ko au plus) ;
     /// l'interface répond entre deux
@@ -115,40 +107,11 @@ namespace {
     constexpr int16_t drag_min = 10;
     constexpr uint32_t fling_step_ms = 70;
 
-    // Avant l'impression (§3.10), sous l'en-tête de 40 px (08/12 la nuit : « les deux boutons restent à plat », « la
-    // vitesse et l'absorption à droite »). À gauche (x 8 à 235) : le nom (20 caractères), la vignette au cinquième
-    // (62 × 34) avec la durée et « grammes · mètres » à sa droite, une ligne par emplacement, puis les alertes. À droite
-    // (x 244 à 471) : Vitesse, Plateau, Absorption du plateau, Stabilisation de la buse, une ligne de 41 px chacune. En
-    // bas, sur toute la largeur, comme dans la .45 : « Imprimer », « Maillage » s'il est proposé, « Associer les couleurs »
-    constexpr int16_t left_x = style::margin;
-    constexpr uint16_t left_w = 228; ///< colonne de gauche : celle d'« Imprimer »
-    constexpr Rect16 name_rect = { left_x, style::top, left_w, layout::normal_h };
+    // Avant l'impression (page_preview_od3d.hpp) : la vignette au cinquième (62 × 34), dans la clé des caches
     constexpr uint8_t preview_factor = 5;
-    constexpr Rect16 preview_img = { left_x, int16_t(name_rect.Bottom() + 2), thumb_w / preview_factor, thumb_h / preview_factor };
-    constexpr Rect16 summary_rect = Rect16::fromLTRB(preview_img.Right() + 1 + 6, preview_img.Top(), left_x + left_w, preview_img.Bottom() + 1); ///< durée, « grammes · mètres »
-    constexpr int16_t rows_y = preview_img.Bottom() + 3; ///< 1re ligne d'emplacement
-    constexpr int16_t rows_pitch = 18;
-    constexpr Rect16 print_body = { left_x, 228, left_w, 44 };
-    constexpr Rect16 map_body = { 244, 228, 228, 44 };
-    // « Maillage » proposé (F44) : « Imprimer » (icône et 8 à 9 caractères) rétréci de moitié, « Maillage » à sa droite
-    constexpr Rect16 print_narrow_body = { left_x, 228, 110, 44 };
-    constexpr Rect16 mesh_body = { left_x + 118, 228, 110, 44 };
-    constexpr Rect16 spools_rect = Rect16::fromLTRB(left_x, rows_y, left_x + left_w, style::with_ring(print_body).Top()); ///< emplacements puis alertes
-    constexpr Rect16 option_body(int k) { return { 244, int16_t(style::top + 45 * k), 228, 41 }; }
-    constexpr uint8_t options_count = 4;
-    static_assert(name_rect.Bottom() < preview_img.Top() && preview_img.Right() < summary_rect.Left() && summary_rect.Height() >= 2 * layout::small_h && preview_img.Bottom() < rows_y);
-    static_assert(name_rect.Right() < style::with_ring(option_body(0)).Left() && spools_rect.Right() < style::with_ring(option_body(0)).Left() && summary_rect.Right() == name_rect.Right());
-    static_assert(style::with_ring(option_body(0)).Bottom() < style::with_ring(option_body(1)).Top() && style::with_ring(option_body(2)).Bottom() < style::with_ring(option_body(3)).Top());
-    static_assert(style::with_ring(option_body(options_count - 1)).Bottom() < style::with_ring(map_body).Top() && option_body(0).Height() >= 40);
-    static_assert(style::inside(style::content, style::with_ring(option_body(0))) && style::inside(style::content, style::with_ring(map_body)));
-    static_assert(style::with_ring(print_body).Right() < style::with_ring(map_body).Left() && style::inside(style::content, style::with_ring(print_body)));
-    static_assert(style::with_ring(print_narrow_body).Right() < style::with_ring(mesh_body).Left() && style::with_ring(mesh_body).Right() < style::with_ring(map_body).Left(), "« Maillage » caché");
-    static_assert(print_body.Height() >= 44 && map_body.Height() >= 44 && mesh_body.Height() >= 44);
-    // Le pire cas tient sans être coupé (5 emplacements du MMU ; l'INDX passe à deux colonnes de 4 au-delà, IF-02), avec
-    // encore une alerte de deux lignes dessous
-    static_assert(rows_y + print_info::list_rows(print_info::max_tools) * rows_pitch + 2 + 2 * layout::small_h <= spools_rect.Bottom() + 1);
-    /// Coins arrondis : la vignette est lissée contre le vrai fond de l'écran (plus de case autour de 12 px de chaque côté)
-    ScaledQoiReader::Params preview_params() { return { .factor = preview_factor, .back = style::thumb_back, .radius = style::radius_small, .outside = style::screen, .at_x = preview_img.Left(), .at_y = preview_img.Top() }; } // lu au dessin : couleurs du thème
+    static_assert(thumb_w / preview_factor == preview::image_w && thumb_h / preview_factor == preview::image_h);
+    /// Coins arrondis : la vignette est lissée contre le vrai fond de l'écran (comme la case que la page peint dessous)
+    ScaledQoiReader::Params preview_params() { return { .factor = preview_factor, .back = style::thumb_back, .radius = style::radius_small, .outside = style::screen, .at_x = preview::image().Left(), .at_y = preview::image().Top() }; } // lu au dessin : couleurs du thème
 
     constexpr const char *dot = " \xC2\xB7 "; ///< « · » : dans la police grâce au titre « Fichiers · clé USB » du .po
 
@@ -171,7 +134,7 @@ namespace {
     }
 
     /// Nom affiché d'un fichier : sans extension, coupé à n caractères
-    void display_name(const char *name, bool strip_extension, std::span<char> out, size_t n) {
+    void short_name(const char *name, bool strip_extension, std::span<char> out, size_t n) {
         strlcpy(out.data(), name, out.size());
         if (char *ext = strrchr(out.data(), '.'); strip_extension && ext && ext != out.data()) {
             *ext = '\0';
@@ -339,16 +302,6 @@ namespace {
     /// P-08 : usb_changes() quand le dossier de la grille a été lu ; la grille le relit quand il change
     uint32_t folder_changes = 0;
 
-    /// Redessine w sans repeindre son fond s'il est encore à l'écran (comme Card::invalidate_content) ; sinon (premier
-    /// dessin, dialogue refermé, réveil) tout est repeint
-    void invalidate_content(window_t &w) {
-        const bool background_valid = w.HasValidBackground();
-        w.Invalidate();
-        if (background_valid) {
-            w.ValidateBackground();
-        }
-    }
-
     /// P-03 : la vignette d'un .bgcode se lit ensuite d'un trait, par 4 Ko alignés sur les secteurs de la clé (le fichier
     /// s'ouvre avec 64 octets pour sauter de bloc en bloc, open_gcode). Un .gcode garde ses 4 Ko de l'ouverture.
     void stream_image(AnyGcodeFormatReader &gcode, const char *path) {
@@ -488,11 +441,6 @@ namespace {
         }
         release_folder();
     }
-
-    /// Taille de la vignette de la grille (la 313 × 173 réduite au tiers), centrée dans sa case
-    constexpr uint16_t grid_img_w = thumb_w / grid_factor, grid_img_h = thumb_h / grid_factor;
-    static_assert((tile_body(0).Width() - grid_img_w) / 2 <= (tile_body(0).Width() - 16) / 2 && (tile_thumb_h - grid_img_h) / 2 <= (tile_thumb_h - 16) / 2,
-        "P-06 : l'icône d'une case est dans la place de son image, seule repeinte d'une rangée à l'autre");
 
 } // namespace
 
@@ -707,6 +655,7 @@ bool print_uses_usb() {
     return marlin_client::is_printing() || transfers::Monitor::instance.id().has_value();
 }
 
+// style-debut: grandes vignettes (accueil, Avant l'impression, Impression), fenêtres directes peintes par bandes
 namespace big_thumb {
 
     namespace {
@@ -907,6 +856,7 @@ namespace big_thumb {
     }
 
 } // namespace big_thumb
+// style-fin
 
 // ---- Grille des fichiers ----
 
@@ -915,15 +865,15 @@ int ScreenFiles::first = 0;
 ScreenFiles *ScreenFiles::instance = nullptr;
 
 FileTile::FileTile(ScreenFiles &screen, uint8_t index)
-    : window_t(&screen, style::with_ring(tile_body(index)))
+    : ui::Zone(&screen, grid_text(index), index)
     , index(index)
     , screen(screen) {}
 
 void FileTile::set(Kind k, uint8_t index_in_view) {
     kind = k;
     view_index = index_in_view;
-    info = {};
     info_pending = false;
+    FileInfo info;
     if (kind == Kind::file) {
         std::array<char, filename_defs::path_buffer_size> path;
         if (screen.entry_path(*this, path)) {
@@ -936,191 +886,55 @@ void FileTile::set(Kind k, uint8_t index_in_view) {
             }
         }
     }
-    set_enabled(kind != Kind::none);
-    invalidate_content(*this); // P-06 : marge et coins restent à l'écran d'une rangée à l'autre
+    set_enabled(kind != Kind::none); // la grille entière est recomposée (fill)
+    screen.show(*this, info);
 }
 
 void FileTile::set_info(const FileInfo &set) {
-    info = set;
     info_pending = false;
-    invalidate_content(*this); // la partie basse seulement : la vignette est une autre fenêtre
+    screen.show(*this, set);
+    Invalidate(); // le bas de la carte seulement : la vignette est une autre fenêtre
 }
 
-void FileTile::unconditionalDraw() {
-    // La marge et la partie basse de la carte ; le haut (vignette) est FileThumb, qui ne se redessine pas au focus.
-    // Focus : la partie basse plus claire, sans anneau. Pas d'entrée (fin de liste) : le fond de l'écran.
-    const Rect16 outer = GetRect();
-    if (kind == Kind::none) {
-        display::fill_rect(Rect16(outer.Left(), outer.Top() + style::ring + tile_thumb_h, outer.Width(), outer.Height() - style::ring - tile_thumb_h), style::screen);
-        draw_margin(outer, style::screen);
-        body_shown = false;
-        return;
-    }
-    // P-06 : corps déjà peint et fond encore valide (pas de focus changé, de dialogue refermé ni de réveil, qui invalident
-    // tout) : sa marge et ses deux coins du bas, de mêmes couleurs, restent ; seul l'intérieur se repeint
-    const bool inner = body_shown && HasValidBackground();
-    body_shown = true;
-    if (!inner) {
-        draw_margin(outer, style::screen);
-    }
-
-    const Rect16 body(outer.Left() + style::ring, outer.Top() + style::ring, outer.Width() - 2 * style::ring, outer.Height() - 2 * style::ring);
-    const Rect16 text_area(body.Left(), body.Top() + tile_thumb_h, body.Width(), body.Height() - tile_thumb_h);
-    const Color bg = IsFocused() ? style::focused(style::surface) : style::surface;
-
-    // D'une passe, comme les lignes des menus (le nom et la ligne disparaissaient à chaque cran) : le fond seulement
-    // autour du nom, de la ligne, des bobines et des deux coins arrondis du bas, qui peignent chacun leur place
-    constexpr int16_t pad = 10; ///< le texte commence à 10 px : les colonnes 10 et 11 du coin (rayon 12) sont pleines
-    constexpr uint8_t d = 12, step = 16, r = style::radius_big;
-    const int16_t x = body.Left() + pad;
-    const uint16_t w = body.Width() - 2 * pad;
-    const uint8_t spools = kind == Kind::file ? std::popcount(info.used) : 0;
-    const int16_t spool_x = body.Left() + body.Width() - pad - (spools * step - (step - d)); ///< bobines alignées à droite
-    const Rect16 name_rect(x, body.Top() + 76, w, height(Font::small));
-    const Rect16 line(x, body.Top() + 92, (spools ? spool_x - 4 : x + w) - x, height(Font::small));
-    const Rect16 left_corner(text_area.Left(), text_area.Top() + text_area.Height() - r, pad, r);
-    const Rect16 right_corner(text_area.Left() + text_area.Width() - pad, left_corner.Top(), pad, r);
-    std::array<Rect16, 4 + print_info::max_tools> parts { name_rect, line, left_corner, right_corner };
-    size_t count = 4;
-    for (int16_t sx = spool_x; count < size_t(4 + spools); sx += step) {
-        parts[count++] = Rect16(sx, line.Top() + 2, d, d);
-    }
-    style::for_each_gap(text_area, std::span<const Rect16>(parts.data(), count), [&](Rect16 gap) {
-        display::fill_rect(gap, bg);
-    });
-    if (!inner) {
-        draw_pixels(left_corner, [&](int px, int py) { return spool::mix_quarters(bg, style::screen, spool::corner_beyond_quarters(px, r - 1 - py, r)); });
-        draw_pixels(right_corner, [&](int px, int py) { return spool::mix_quarters(bg, style::screen, spool::corner_beyond_quarters(pad - 1 - px, r - 1 - py, r)); });
-    }
-
-    std::array<char, 32> name;
-    display_name(screen.display_name(*this), kind == Kind::file, name, w / width(Font::small));
-    draw_text(name_rect, string_view_utf8::MakeRAM(name.data()), Font::small, style::text_strong, bg);
-
-    switch (kind) {
-    case Kind::file: {
-        std::array<char, 32> text;
-        summary(info, false, text);
-        draw_text(line, string_view_utf8::MakeRAM(text.data()), Font::small, style::text_muted, bg);
-        // Une bobine pleine par emplacement utilisé
-        size_t i = 4;
-        for (uint8_t t = 0; t < print_info::max_tools; ++t) {
-            if (info.is_used(t)) {
-                spool::Look look = Slot::read(slot_of(info, t)).look;
-                look.fill_percent = 100;
-                draw_spool({ parts[i].Left(), parts[i].Top() }, look, d, bg);
-                ++i;
-            }
-        }
-        break;
-    }
-    case Kind::folder:
-        draw_text(line, _("Folder"), Font::small, style::text_muted, bg);
-        break;
-    case Kind::up:
-        draw_text(line, _("Back"), Font::small, style::text_muted, bg);
-        break;
-    case Kind::none:
-        break;
-    }
+Rect16 FileTile::get_rect_for_touch() const {
+    return style::with_ring(grid_card(index));
 }
 
 void FileTile::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    switch (event) {
-    case GUI_event_t::CLICK:
-    case GUI_event_t::TOUCH_CLICK:
-        screen.open(*this); // consommé, comme Card
-        return;
-    case GUI_event_t::KNOB: {
+    if (event == GUI_event_t::KNOB) {
         // Un fichier par cran ; la grille avance d'une rangée quand il sort de l'écran
         auto &ctx = *static_cast<GuiEventContext *>(param);
         if (screen.knob(*this, ctx.event.value<gui_event::KnobEvent>().diff)) {
             ctx.accept();
             return;
         }
-        break;
     }
-    default:
-        break;
-    }
-    window_t::windowEvent(sender, event, param);
+    ui::Zone::windowEvent(sender, event, param);
 }
 
 FileThumb::FileThumb(ScreenFiles &screen, const FileTile &tile, uint8_t index)
-    : window_t(&screen, Rect16(tile_body(index).Left(), tile_body(index).Top(), tile_body(index).Width(), tile_thumb_h))
+    : window_t(&screen, grid_image(index))
     , screen(screen)
     , tile(tile) {}
 
 void FileThumb::unconditionalDraw() {
-    const Rect16 box = GetRect();
+    // Après le flux de la page, qui a peint le puits et l'icône : l'image si elle est en RAM, sinon elle vient ensuite
+    // (ScreenFiles::load_next : flash externe, puis clé), ou l'icône reste
     image_drawn = tile.kind != FileTile::Kind::file;
     store_checked = false; // ce qui manque se cherche de nouveau en flash externe, puis sur la clé
     screen.thumb_cleared(tile);
-    if (tile.kind == FileTile::Kind::none) {
-        display::fill_rect(box, style::screen);
-        box_shown = false;
-        return;
-    }
-    // P-06 : la case déjà peinte, fond encore valide (ni premier dessin, ni dialogue refermé, ni réveil : ils invalident
-    // tout), ne change pas d'une rangée à l'autre : seule la place de l'image (104 × 57, l'icône est dedans) se repeint
-    const bool inner = box_shown && HasValidBackground();
-    box_shown = true;
-    if (tile.kind == FileTile::Kind::file && screen.draw_cached(tile, box, inner)) {
+    if (tile.kind == FileTile::Kind::file && screen.draw_cached(tile, GetRect())) {
         image_drawn = true;
-        return;
-    }
-    // La case et son icône ; pour un fichier, l'image vient ensuite (ScreenFiles::load_next : flash externe, puis clé), ou
-    // l'icône reste
-    const Rect16 icon_rect(box.Left() + (box.Width() - 16) / 2, box.Top() + (box.Height() - 16) / 2, 16, 16);
-    if (inner) {
-        const Rect16 img(box.Left() + (box.Width() - grid_img_w) / 2, box.Top() + (box.Height() - grid_img_h) / 2, grid_img_w, grid_img_h);
-        style::for_each_gap(img, std::span<const Rect16>(&icon_rect, 1), [](Rect16 gap) {
-            display::fill_rect(gap, style::thumb_back);
-        });
-    } else {
-        display::draw_rounded_rect(box, style::screen, style::thumb_back, style::radius_big, MIC_TOP_LEFT | MIC_TOP_RIGHT);
-    }
-    const img::Resource &icon = tile.kind == FileTile::Kind::file ? img::print_16x16
-        : tile.kind == FileTile::Kind::folder                    ? img::folder_full_16x16
-                                                                  : img::folder_up_16x16;
-    draw_icon({ icon_rect.Left(), icon_rect.Top() }, icon, style::thumb_back);
-}
-
-GridScroll::GridScroll(ScreenFiles &screen, Rect16 rect)
-    : window_t(&screen, rect)
-    , screen(screen) {}
-
-void GridScroll::unconditionalDraw() {
-    // Comme l'indicateur des listes (menu_od3d.cpp) : piste au-dessus, curseur, piste en dessous, chaque pixel peint une
-    // fois ; le curseur avance d'une rangée à la fois
-    const Rect16 r = GetRect();
-    const int count = screen.item_count();
-    if (count <= ScreenFiles::tiles_count) {
-        display::fill_rect(r, style::screen);
-        return;
-    }
-    constexpr uint8_t radius = 2;
-    const int total_rows = (count + ScreenFiles::cols - 1) / ScreenFiles::cols;
-    const int16_t h = std::max<int16_t>(r.Height() * ScreenFiles::rows / total_rows, 24);
-    const int16_t y = (r.Height() - h) * (screen.first_item() / ScreenFiles::cols) / (total_rows - ScreenFiles::rows);
-    const int16_t below = r.Height() - y - h;
-    if (y > 0) {
-        display::draw_rounded_rect(Rect16(r.Left(), r.Top(), r.Width(), y), style::screen, style::line, radius, MIC_TOP_LEFT | MIC_TOP_RIGHT);
-    }
-    const uint8_t ends = (y == 0 ? MIC_ALT_CL_TOP_LEFT | MIC_ALT_CL_TOP_RIGHT : 0) | (below == 0 ? MIC_ALT_CL_BOT_LEFT | MIC_ALT_CL_BOT_RIGHT : 0);
-    display::draw_rounded_rect(Rect16(r.Left(), r.Top() + y, r.Width(), h), style::line, style::text_muted, radius, uint8_t(MIC_ALL_CORNERS | ends), style::screen);
-    if (below > 0) {
-        display::draw_rounded_rect(Rect16(r.Left(), r.Top() + y + h, r.Width(), below), style::screen, style::line, radius, MIC_BOT_LEFT | MIC_BOT_RIGHT);
     }
 }
 
 ScreenFiles::ScreenFiles()
-    : Screen(true)
+    : ui::PageScreen(true, ui::paint<FileGridModel, draw_file_grid>, &model, &model.chrome, style::page_area)
     , header(this, _("Files \xC2\xB7 USB drive"), true, back)
-    , thumbs { { *this, tiles[0], 0 }, { *this, tiles[1], 1 }, { *this, tiles[2], 2 }, { *this, tiles[3], 3 } } // avant les cartes : leur marge passe sur les coins de la vignette
+    , thumbs { { *this, tiles[0], 0 }, { *this, tiles[1], 1 }, { *this, tiles[2], 2 }, { *this, tiles[3], 3 } }
     , tiles { { *this, 0 }, { *this, 1 }, { *this, 2 }, { *this, 3 } }
-    , scroll(*this, scroll_rect)
     , tabs(this, TabBar::Tab::print) {
+    static_assert(tiles_count == 4 && FileGridModel::max_spools >= print_info::max_tools);
     instance = this;
     opened_ms = ticks_ms();
     background_t0 = 0;
@@ -1216,7 +1030,6 @@ void ScreenFiles::fill() {
     if (const perf::Usb read = perf::usb - usb_before; read.commands) {
         perf::note(perf::Step::folder, start_ms, ticks_us() - start_us, read); // la fenêtre du dossier recalée : relu
     }
-    const bool was_shown = tiles[0].HasVisibleFlag();
     for (FileTile &t : tiles) {
         const int entry = wanted + t.index;
         FileTile::Kind kind = FileTile::Kind::none;
@@ -1227,14 +1040,12 @@ void ScreenFiles::fill() {
                              : (view->display_name_at(index).second == FileSort::EntryType::DIR ? FileTile::Kind::folder : FileTile::Kind::file);
         }
         t.set(kind, index);
-        t.set_visible(count > 0);
-        thumbs[t.index].set_visible(count > 0);
-        invalidate_content(thumbs[t.index]); // P-06 : la case reste, seule la place de l'image se repeint
+        thumbs[t.index].Invalidate(); // repeinte après le flux : sa lecture (load_next) attend ce dessin
     }
-    if (was_shown != (count > 0)) {
-        Invalidate(); // message « Pas de fichier » (ou sa place à repeindre)
-    }
-    scroll.Invalidate();
+    model.count = count;
+    model.first = first;
+    model.empty = marlin_vars().media_inserted ? ui::tr(N_("No printable file")) : ui::tr(N_("Insert a USB drive"));
+    mark(grid_area()); // la grille entière et son curseur, d'un seul flux
     update_title();
 
     // Une carte vide ne garde pas le focus : la dernière carte pleine le prend (les vides sont en fin de grille)
@@ -1300,6 +1111,38 @@ const char *ScreenFiles::display_name(const FileTile &t) const {
     return view->display_name_at(t.view_index).first;
 }
 
+void ScreenFiles::show(const FileTile &t, const FileInfo &info) {
+    FileGridModel::Card &card = model.cards[t.index];
+    card.kind = t.kind;
+    card.spool_count = 0;
+    if (t.kind == FileTile::Kind::none) {
+        return;
+    }
+    std::array<char, 32> &name = names[t.index];
+    short_name(display_name(t), t.kind == FileTile::Kind::file, name, (grid_text(0).Width() - 2 * style::pad) / style::char_w(style::font_body));
+    card.name = ui::raw(name.data());
+    switch (t.kind) {
+    case FileTile::Kind::file:
+        summary(info, false, infos[t.index]);
+        card.info = ui::raw(infos[t.index].data());
+        // Une bobine pleine par emplacement utilisé
+        for (uint8_t tool = 0; tool < print_info::max_tools; ++tool) {
+            if (info.is_used(tool)) {
+                spool::Look look = Slot::read(slot_of(info, tool)).look;
+                look.fill_percent = 100;
+                card.spools[card.spool_count++] = look;
+            }
+        }
+        break;
+    case FileTile::Kind::folder:
+        card.info = ui::tr(N_("Folder"));
+        break;
+    default:
+        card.info = ui::tr(N_("Back"));
+        break;
+    }
+}
+
 void ScreenFiles::open(const FileTile &t) {
     std::array<char, filename_defs::path_buffer_size> path;
     switch (t.kind) {
@@ -1353,7 +1196,7 @@ void ScreenFiles::thumb_cleared(const FileTile &tile) {
     }
 }
 
-bool ScreenFiles::draw_cached(const FileTile &tile, Rect16 box, bool inner) const {
+bool ScreenFiles::draw_cached(const FileTile &tile, Rect16 box) const {
     std::array<char, filename_defs::path_buffer_size> path;
     if (!thumb_cache || !entry_path(tile, path)) {
         return false;
@@ -1362,13 +1205,9 @@ bool ScreenFiles::draw_cached(const FileTile &tile, Rect16 box, bool inner) cons
     if (!image) {
         return false;
     }
-    // La case autour de l'image (si elle n'est pas déjà à l'écran), puis l'image : une rangée qui revient ne clignote pas
-    const Rect16 img(box.Left() + (box.Width() - grid_img_w) / 2, box.Top() + (box.Height() - grid_img_h) / 2, grid_img_w, grid_img_h);
-    static_assert(style::radius_big <= (tile_body(0).Width() - grid_img_w) / 2);
-    if (!inner) {
-        big_thumb::draw_box(box, img, MIC_TOP_LEFT | MIC_TOP_RIGHT);
-    }
-    display::draw_img(point_ui16(img.Left(), img.Top()), *image);
+    // style-debut: vignette de la grille, fenêtre directe peinte après le flux (sa taille est dans la clé des caches)
+    display::draw_img(point_ui16(box.Left(), box.Top()), *image);
+    // style-fin
     return true;
 }
 
@@ -1391,8 +1230,8 @@ void ScreenFiles::stored_slice(FileTile &tile) {
         tile.set_info(stored.info());
     }
     if (thumb.missing() && stored.has_image()) {
-        const Rect16 box = thumb.GetRect();
-        const point_ui16_t at = point_ui16(box.Left() + (box.Width() - grid_img_w) / 2, box.Top() + (box.Height() - grid_img_h) / 2);
+        // style-debut: vignette de la grille depuis la flash externe, fenêtre directe
+        const point_ui16_t at = point_ui16(thumb.GetRect().Left(), thumb.GetRect().Top());
         if (thumb_cache) {
             // Posée aussi en RAM : quand la rangée revient, l'image se dessine avec le nom, d'une passe
             scaler.emplace(stored, ScaledQoiReader::Params { .factor = 1, .back = style::thumb_back, .radius = 0, .outside = style::thumb_back });
@@ -1406,13 +1245,14 @@ void ScreenFiles::stored_slice(FileTile &tile) {
         } else {
             display::draw_img(at, stored);
         }
+        // style-fin
     }
     thumb.set_drawn(); // ou le G-code n'a pas de vignette : l'icône reste, sans relire la clé
     perf::note(perf::Step::stored, shown_ms, ticks_us() - start_us, {});
 }
 
 void ScreenFiles::draw() {
-    Screen::draw();
+    ui::PageScreen::draw();
     if (opened_ms) {
         // Onglet ouvert : de la création de la grille (dossier lu compris) à la fin de son premier dessin, noms à l'écran
         perf::note(perf::Step::shown, opened_ms, uint32_t(ticks_diff(ticks_ms(), opened_ms)) * 1000, {});
@@ -1424,18 +1264,10 @@ void ScreenFiles::draw() {
     }
 }
 
-void ScreenFiles::unconditionalDraw() {
-    Screen::unconditionalDraw();
-    if (item_count() == 0) {
-        const string_view_utf8 text = marlin_vars().media_inserted ? _("No printable file") : _("Insert a USB drive");
-        draw_text(Rect16(grid_rect.Left(), 130, grid_rect.Width(), height(Font::small)), text, Font::small, style::text_muted, style::screen, Align_t::Center());
-    }
-}
-
 void ScreenFiles::follow_finger() {
 #if HAS_TOUCH()
     const auto at = touchscreen.held_point();
-    if (!at || !grid_rect.Contain(touchscreen.held_start())) {
+    if (!at || !grid_area().Contain(touchscreen.held_start())) {
         if (dragging) {
             end_drag(); // levé sans geste reconnu (de travers) : l'inertie quand même
         }
@@ -1657,7 +1489,9 @@ void ScreenFiles::usb_slice(uint8_t to_read, int focus) {
         const Rect16 box = thumb.GetRect();
         const uint16_t row = scaler->row();
         if (scaler->band(band_rows)) {
+            // style-debut: une bande de la vignette de la grille, fenêtre directe
             display::draw_img(point_ui16(box.Left() + (box.Width() - scaler->width()) / 2, box.Top() + (box.Height() - scaler->height()) / 2 + row), *scaler);
+            // style-fin
         }
         if (scaler->done() || scaler->row() == row) { // fini, ou la source s'arrête avant
             if (thumb_cache) {
@@ -1831,42 +1665,29 @@ void ScreenFiles::windowEvent(window_t *sender, GUI_event_t event, void *param) 
             scroll_to(first + (event == GUI_event_t::TOUCH_SWIPE_UP ? 1 : -1) * tiles_count);
         }
         return;
+    case GUI_event_t::HELD_RELEASED:
+        // Appui long : comme la flèche et le balayage, le dossier parent (R2 : il fermait toute la grille)
+        if (!GetFirstDialog()) {
+            back();
+            return;
+        }
+        break;
+    case GUI_event_t::CHILD_CLICK:
+        // Une carte touchée ou cliquée : son fichier ou son dossier
+        if (const size_t tag = reinterpret_cast<uintptr_t>(param); tag < tiles_count) {
+            open(tiles[tag]);
+            return;
+        }
+        break;
     default:
         break;
     }
-    Screen::windowEvent(sender, event, param);
+    ui::PageScreen::windowEvent(sender, event, param);
 }
 
 // ---- Avant l'impression ----
 
 std::array<char, filename_defs::path_buffer_size> ScreenPreview::path {};
-
-ScreenPreview::Button::Button(window_t *parent, Rect16 body, Action action, bool primary)
-    : Card(parent, style::with_ring(body), action, primary ? style::accent : style::secondary, style::screen, style::radius_big)
-    , primary(primary) {}
-
-void ScreenPreview::Button::set_active(bool set) {
-    if (set != active) {
-        active = set;
-        body_color = active && primary ? style::accent : style::secondary;
-        Invalidate();
-    }
-}
-
-void ScreenPreview::Button::draw_content(Rect16 body) {
-    const string_view_utf8 label = primary ? _("Print now") : _("Map colours");
-    const Color fg = !active ? style::text_faint : (primary ? style::on_accent : style::text);
-    const uint16_t text_w = label.computeNumUtf8Chars() * width(Font::small);
-    const int16_t y = body.Top() + (body.Height() - height(Font::small)) / 2;
-    if (!primary) {
-        draw_text(Rect16(body.Left(), y, body.Width(), height(Font::small)), label, Font::small, fg, fill(), Align_t::Center());
-        return;
-    }
-    const int16_t x = body.Left() + (body.Width() - 16 - 6 - text_w) / 2;
-    const ropfn rop = active ? ropfn { .swap_bw = has_swapped_bw::yes } : ropfn { .shadow = is_shadowed::yes };
-    draw_icon({ x, y }, img::print_16x16, fill(), rop);
-    draw_text(Rect16(x + 16 + 6, y, text_w, height(Font::small)), label, Font::small, fg, fill());
-}
 
 PreviewThumb::PreviewThumb(window_t *parent, Rect16 rect, const char *path)
     : window_t(parent, rect)
@@ -1878,16 +1699,12 @@ PreviewThumb::~PreviewThumb() {
 }
 
 void PreviewThumb::unconditionalDraw() {
-    const Rect16 box = GetRect();
+    // Après le flux de la page, qui a peint la case et son icône : l'image gardée (retour à l'aperçu), d'une passe ; sinon
+    // elle est lue ensuite (load_step)
     big_thumb::stop(scaler); // une lecture commencée reprend du début
     loading = false;
-    // Gardée (retour à l'aperçu) : l'image et ses coins, d'une passe
+    const Rect16 box = GetRect();
     image_drawn = big_thumb::draw_cached(path, preview_params(), point_ui16(box.Left(), box.Top()), scaler);
-    if (image_drawn) {
-        return;
-    }
-    display::draw_rounded_rect(box, style::screen, style::thumb_back, style::radius_small, MIC_ALL_CORNERS);
-    draw_icon({ int16_t(box.Left() + (box.Width() - 16) / 2), int16_t(box.Top() + (box.Height() - 16) / 2) }, img::print_16x16, style::thumb_back);
 }
 
 void PreviewThumb::load_step() {
@@ -1919,46 +1736,7 @@ void PreviewThumb::load_step() {
     }
 }
 
-ScreenPreview::MeshChoice::MeshChoice(window_t *parent, Rect16 body, bool shown)
-    : Card(parent, style::with_ring(body), [] { mesh_reuse = !mesh_reuse.value_or(true); }, style::secondary, style::screen, style::radius_big) {
-    set_visible(shown);
-    set_enabled(shown);
-}
-
-void ScreenPreview::MeshChoice::draw_content(Rect16 body) {
-    // « Maillage », puis l'interrupteur et « repris » ou « nouveau » à places fixes : un changement repeint tout le texte.
-    // Le titre s'arrête avant les coins arrondis du haut (le fond d'un texte de toute la largeur les repeignait en carré)
-    const Color bg = fill();
-    const bool reuse = mesh_reuse.value_or(false);
-    draw_text(layout::clear_of_corners(body, radius, Rect16(body.Left(), body.Top() + 4, body.Width(), height(Font::small))), _("Bed mesh"), Font::small, style::text_muted, bg, Align_t::Center());
-    const int16_t x = body.Left() + 4, y = body.Top() + 22;
-    draw_icon({ x, y }, reuse ? img::switch_on_36x18 : img::switch_off_36x18, bg);
-    draw_text(Rect16(x + 39, y + 1, body.Left() + body.Width() - 4 - (x + 39), height(Font::small)), reuse ? _("Reused") : _("Probed"), Font::small, style::text_strong, bg);
-}
-
-void ScreenPreview::MeshChoice::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    Card::windowEvent(sender, event, param);
-    if (event == GUI_event_t::CLICK || event == GUI_event_t::TOUCH_CLICK) {
-        invalidate_content();
-    }
-}
-
 namespace {
-    // Contenu d'une option (corps de 228 × 41) : libellé en haut, valeur dessous, à places fixes. Rien ne touche les coins
-    // arrondis : les cartes « Vitesse » et « Absorption » de la bêta peignaient le fond de leurs textes sur toute leur
-    // largeur, par-dessus l'arrondi des coins (« les rectangles sont bugués », 08/12 la nuit)
-    constexpr Rect16 option_label(Rect16 b) { return { int16_t(b.Left() + 6), int16_t(b.Top() + 4), uint16_t(b.Width() - 12), layout::small_h }; }
-    constexpr Rect16 option_value(Rect16 b) { return { int16_t(b.Left() + 8), int16_t(b.Top() + 21), uint16_t(b.Width() - 16), layout::small_h }; }
-    constexpr Rect16 option_switch(Rect16 b) { return { int16_t(b.Left() + 8), int16_t(b.Top() + 20), 36, 18 }; } ///< img::switch_on_36x18
-    constexpr Rect16 option_arrow(Rect16 b) { return { int16_t(option_value(b).Right() - 9), option_value(b).Top(), 10, 16 }; } ///< img::arrow_right_10x16
-    static_assert(layout::inside_body(option_body(0), style::radius, option_label(option_body(0))) && layout::inside_body(option_body(0), style::radius, option_value(option_body(0))));
-    static_assert(layout::inside_body(option_body(0), style::radius, option_switch(option_body(0))) && layout::inside_body(option_body(0), style::radius, option_arrow(option_body(0))));
-    static_assert(!layout::overlap(option_label(option_body(0)), option_value(option_body(0))) && !layout::overlap(option_label(option_body(0)), option_switch(option_body(0))));
-    static_assert(option_label(option_body(0)).Width() >= 24 * 9, "« Stabilisation de la buse » en entier");
-    // « Maillage » : l'interrupteur et « Nouveau » (7 caractères) dans la partie pleine du corps
-    static_assert(layout::inside_body(mesh_body, style::radius_big, Rect16(mesh_body.Left() + 4, mesh_body.Top() + 22, 36, 18)));
-    static_assert(layout::inside_body(mesh_body, style::radius_big, Rect16(mesh_body.Left() + 43, mesh_body.Top() + 23, mesh_body.Width() - 47, layout::small_h)));
-
     /// Libellés des modes (mêmes textes que Ajuster › Vitesse), dont seule la 1re ligne s'affiche ici
     constexpr std::array<const char *, speed_mode::percents.size()> speed_labels {
         N_("Quiet\n80%, quieter fans"),
@@ -1968,24 +1746,12 @@ namespace {
         N_("Ultra fast\n250%"),
     };
 
-    /// Libellés des options : les titres des mêmes réglages dans les Réglages (1re ligne), sans texte nouveau
-    constexpr std::array<const char *, 4> option_labels {
-        N_("Speed"),
-        N_("Build plate"),
-        N_("Bed heat soak\nOff: faster, uneven 1st layer"),
-        N_("Nozzle settle wait\nOff: no 5 s pause at each heat-up"),
-    };
-
-    /// 1re ligne d'un texte (titre et aide des Réglages, mode de vitesse)
+    /// 1re ligne d'un texte (mode de vitesse)
     void first_line(const string_view_utf8 &text, std::span<char> out) {
         text.copyToRAM(out);
         if (char *nl = strchr(out.data(), '\n')) {
             *nl = '\0';
         }
-    }
-
-    void next_speed() {
-        speed_choice = speed_mode::next(speed_choice);
     }
 
     /// Le plateau posé, dans la même liste que Réglages › Plateau. Pas de défilement au toucher : changer de plateau oublie
@@ -2018,91 +1784,23 @@ namespace {
     }
 } // namespace
 
-Card::Action ScreenPreview::Option::action_of(Kind kind) {
-    switch (kind) {
-    case Kind::speed:
-        return next_speed;
-    case Kind::plate:
-        return choose_plate;
-    case Kind::bed_soak:
-        return [] { toggle_soak(heat_soak::bed_off); };
-    case Kind::nozzle_soak:
-        return [] { toggle_soak(heat_soak::nozzle_off); };
-    }
-    return nullptr;
-}
-
-ScreenPreview::Option::Option(ScreenPreview &screen, Rect16 body, Kind kind)
-    : Card(&screen, style::with_ring(body), action_of(kind))
-    , screen(screen)
-    , kind(kind) {}
-
-void ScreenPreview::Option::draw_content(Rect16 body) {
-    const Color bg = fill();
-    std::array<char, 48> text;
-    first_line(_(option_labels[std::to_underlying(kind)]), text);
-    draw_text(option_label(body), string_view_utf8::MakeRAM(text.data()), Font::small, style::text_muted, bg);
-    const Rect16 value = option_value(body);
-    switch (kind) {
-    case Kind::speed: {
-        std::array<char, 24> mode;
-        first_line(_(speed_labels[std::to_underlying(speed_choice)]), mode);
-        snprintf(text.data(), text.size(), "%u %%%s%s", unsigned(speed_mode::percent(speed_choice)), dot, mode.data());
-        draw_icon({ value.Left(), value.Top() }, img::speed_16x16, bg);
-        draw_text(Rect16(value.Left() + 20, value.Top(), value.Width() - 20, value.Height()), string_view_utf8::MakeRAM(text.data()), Font::small, style::text_strong, bg);
-        return;
-    }
-    case Kind::plate: {
-        // La flèche : un toucher ouvre la liste des plateaux
-        const Rect16 arrow = option_arrow(body);
-        draw_text(Rect16::fromLTRB(value.Left(), value.Top(), arrow.Left() - 4, value.Bottom() + 1), plate_name(plate::current()), Font::small, style::text_strong, bg);
-        draw_icon({ arrow.Left(), arrow.Top() }, img::arrow_right_10x16, bg);
-        return;
-    }
-    case Kind::bed_soak:
-    case Kind::nozzle_soak: {
-        const bool on = soak_on(kind == Kind::bed_soak ? heat_soak::bed_off : heat_soak::nozzle_off);
-        const Rect16 sw = option_switch(body);
-        draw_icon({ sw.Left(), sw.Top() }, on ? img::switch_on_36x18 : img::switch_off_36x18, bg);
-        draw_text(Rect16::fromLTRB(sw.Right() + 5, value.Top(), value.Right() + 1, value.Bottom() + 1), on ? _("Yes") : _("No"), Font::small, style::text_strong, bg);
-        return;
-    }
-    }
-}
-
-void ScreenPreview::Option::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    if (event != GUI_event_t::CLICK && event != GUI_event_t::TOUCH_CLICK) {
-        Card::windowEvent(sender, event, param);
-        return;
-    }
-    const plate::Id before = plate::current();
-    Card::windowEvent(sender, event, param);
-    if (plate::current() != before) {
-        screen.plate_changed();
-    } else {
-        invalidate_content();
-    }
-}
-
 ScreenPreview::ScreenPreview()
-    : Screen(true)
+    : ScreenPreview(std::make_index_sequence<PreviewModel::tags>()) {}
+
+template <size_t... I>
+ScreenPreview::ScreenPreview(std::index_sequence<I...>)
+    : ui::PageScreen(true, ui::paint<PreviewModel, draw_preview>, &model, &model.chrome, style::page_area)
     , mesh_offered(mesh_memory::offered())
     , header(this, _("Before printing"), true)
-    , thumb(this, preview_img, path.data())
-    , speed_row(*this, option_body(0), Option::Kind::speed)
-    , plate_row(*this, option_body(1), Option::Kind::plate)
-    , bed_row(*this, option_body(2), Option::Kind::bed_soak)
-    , nozzle_row(*this, option_body(3), Option::Kind::nozzle_soak)
-    , print(this, mesh_offered ? print_narrow_body : print_body, print_now, true)
-    , mesh(this, mesh_body, mesh_offered)
-    , map(this, map_body, map_colours, false)
-    , tabs(this, TabBar::Tab::print)
-    , name_panel(*this, name_rect, InfoPanel::Part::name)
-    , summary(*this, summary_rect, InfoPanel::Part::summary)
-    , list(*this, spools_rect, InfoPanel::Part::list) {
+    , thumb(this, preview::image(), path.data())
+    , zones { ui::Zone(this, preview::target(I, mesh_offered), I)... } // les options, puis « Imprimer » : la molette les parcourt dans cet ordre
+    , tabs(this, TabBar::Tab::print) {
     speed_choice = speed_mode::Mode::normal; // pour cette impression seulement : Normal à chaque ouverture
     // Par défaut le réglage (désactivé : nouveau) ; pour cette impression seulement
     mesh_reuse = mesh_offered ? std::optional(mesh_memory::max_age_hours() != 0) : std::nullopt;
+    if (!mesh_offered) {
+        zones[PreviewModel::tag_mesh].Hide();
+    }
     const uint32_t start_ms = ticks_ms(), start_us = ticks_us();
     const perf::Usb usb_before = perf::usb;
     info = read_file_info(path.data()); // en général déjà lu par la grille (cache)
@@ -2115,141 +1813,63 @@ ScreenPreview::ScreenPreview()
         get_LFN(lfn.data(), lfn.size(), sfn.data());
         given = lfn.data();
     }
-    display_name(given, true, name, name_rect.Width() / width(Font::normal));
+    short_name(given, true, name, preview::name().Width() / style::char_w(style::font_title));
+    model.name = ui::raw(name.data());
+    if (info.seconds) {
+        print_info::format_hm(info.seconds, duration.data(), duration.size());
+    }
+    model.duration = ui::raw(duration.data());
+    int n = 0;
+    if (info.used) {
+        n = snprintf(amounts.data(), amounts.size(), "%.0f g", double(info.total_grams()));
+    }
+    if (info.millimeters > 0 && n >= 0 && size_t(n) < amounts.size()) {
+        snprintf(amounts.data() + n, amounts.size() - n, "%s%.1f m", n ? dot : "", double(info.millimeters / 1000));
+    }
+    model.amounts = ui::raw(amounts.data());
+    fill_slots();
+    fill_alerts();
+    fill_options();
     perf::note(perf::Step::preview, start_ms, ticks_us() - start_us, perf::usb - usb_before);
     update_buttons();
-    print.SetFocus();
+    zones[model.can_print ? PreviewModel::tag_print : PreviewModel::tag_speed].SetFocus();
 }
 
 ScreenPreview::~ScreenPreview() {
     close_caches(); // ouvert depuis la grille : les caches restent pour son retour, sinon ils sont rendus
 }
 
-void ScreenPreview::update_buttons() {
-    const bool active = can_print();
-    print.set_active(active);
-    map.set_active(active);
-}
-
-void ScreenPreview::plate_changed() {
-    // Un autre plateau oublie le maillage gardé (plate::set_current) : « Maillage » s'en va, « Imprimer » reprend sa place
-    if (mesh.IsVisible() && !mesh_memory::offered()) {
-        mesh_reuse = std::nullopt;
-        mesh.set_visible(false);
-        mesh.set_enabled(false);
-        print.SetRect(style::with_ring(print_body));
-    }
-    Invalidate(); // la ligne « Plateau », l'alerte du lit, les boutons
-}
-
-ScreenPreview::InfoPanel::InfoPanel(ScreenPreview &screen, Rect16 rect, Part part)
-    : window_t(&screen, rect)
-    , screen(screen)
-    , part(part) {}
-
-void ScreenPreview::InfoPanel::unconditionalDraw() {
-    switch (part) {
-    case Part::name:
-        draw_text(GetRect(), string_view_utf8::MakeRAM(screen.name.data()), Font::normal, style::text_strong, style::screen);
-        break;
-    case Part::summary:
-        screen.draw_summary(GetRect());
-        break;
-    case Part::list:
-        screen.draw_list(GetRect());
-        break;
-    }
-}
-
-void ScreenPreview::draw_summary(Rect16 area) {
-    // Durée, puis « grammes · mètres », à droite de la vignette et centrés sur elle. P-09 : les morceaux relevés d'abord,
-    // le fond peint une fois entre eux, puis chacun avec son fond
-    const int16_t top = area.Top() + (area.Height() - 2 * height(Font::small)) / 2;
-    const Rect16 parts[] = {
-        Rect16(area.Left(), top, area.Width(), height(Font::small)),
-        Rect16(area.Left(), top + height(Font::small), area.Width(), height(Font::small)),
-    };
-    style::for_each_gap(area, parts, [](Rect16 gap) {
-        display::fill_rect(gap, style::screen);
-    });
-    std::array<char, 24> text {};
-    if (info.seconds) {
-        print_info::format_hm(info.seconds, text.data(), text.size());
-    }
-    draw_text(parts[0], string_view_utf8::MakeRAM(text.data()), Font::small, style::text_muted, style::screen);
-    int len = 0;
-    text[0] = '\0';
-    if (info.used) {
-        len = snprintf(text.data(), text.size(), "%.0f g", double(info.total_grams()));
-    }
-    if (info.millimeters > 0 && len >= 0 && size_t(len) < text.size()) {
-        snprintf(text.data() + len, text.size() - len, "%s%.1f m", len ? dot : "", double(info.millimeters / 1000));
-    }
-    draw_text(parts[1], string_view_utf8::MakeRAM(text.data()), Font::small, style::text_muted, style::screen);
-}
-
-void ScreenPreview::draw_list(Rect16 area) {
+void ScreenPreview::fill_slots() {
     // Une ligne par emplacement utilisé : bobine, « n · matière chargée », grammes du fichier (en jaune s'ils dépassent
     // le reste de la bobine, F13). Rien sur le PA avant l'impression (demande du 08/12 : « je veux pas que le PA soit
-    // présenté au début de chaque impression »). Puis les alertes, sous la dernière ligne. P-09 : les morceaux relevés
-    // d'abord, le fond peint une fois entre eux, puis chacun avec son fond
-    // INDX, plus de 5 têtes (IF-02) : deux colonnes de 4 lignes (bobine, « n · matière », grammes)
-    const uint16_t w = area.Width();
-    std::array<Rect16, 1 + 3 * print_info::max_tools> parts;
+    // présenté au début de chaque impression »). INDX, plus de 5 têtes (IF-02) : deux colonnes de 4 lignes
     const uint8_t used = uint8_t(std::popcount(info.used));
-    const uint16_t col_w = used > 5 ? w / 2 : w;
-    size_t n = 0;
-    for (uint8_t t = 0, k = 0; t < print_info::max_tools; ++t) {
-        if (info.is_used(t)) {
-            const print_info::RowPlace at = print_info::row_place(k++, used);
-            const int16_t x = area.Left() + at.col * col_w, y = area.Top() + rows_pitch * at.row;
-            parts[n++] = Rect16(x, y, 16, 16);
-            if (used > 5) {
-                // 114 px : « 7 PETG » (6 caractères de 9 px), puis « 123g » à droite, 4 px avant la colonne suivante
-                parts[n++] = Rect16(x + 20, y, 54, height(Font::small));
-                parts[n++] = Rect16(x + 74, y, col_w - 78, height(Font::small));
-            } else {
-                // « 5 · PLA-CF » et 16 caractères, puis « 1234 g » à droite
-                parts[n++] = Rect16(x + 22, y, 144, height(Font::small));
-                parts[n++] = Rect16(x + 168, y, w - 168, height(Font::small));
-            }
-        }
-    }
-    const Rect16 alerts = Rect16::fromLTRB(area.Left(), area.Top() + print_info::list_rows(used) * rows_pitch + 2, area.Right() + 1, area.Bottom() + 1);
-    parts[n++] = alerts;
-    style::for_each_gap(area, std::span<const Rect16>(parts.data(), n), [](Rect16 gap) {
-        display::fill_rect(gap, style::screen);
-    });
-
-    std::array<char, 40> text;
-    size_t i = 0;
+    model.slot_count = 0;
+    model.slot_rows = print_info::list_rows(used);
     for (uint8_t t = 0; t < print_info::max_tools; ++t) {
         if (!info.is_used(t)) {
             continue;
         }
+        const uint8_t k = model.slot_count++;
         const uint8_t s = slot_of(info, t);
         const Slot slot = Slot::read(s);
-        draw_spool({ parts[i].Left(), parts[i].Top() }, slot.look, 16, style::screen);
-        if (used > 5) {
-            snprintf(text.data(), text.size(), "%d %s", s + 1, slot.material.data()); // deux colonnes : « 7 PLA »
+        if (used > model.slot_rows) {
+            snprintf(slot_labels[k].data(), slot_labels[k].size(), "%d %s", s + 1, slot.material.data()); // deux colonnes : « 7 PLA »
         } else {
-            snprintf(text.data(), text.size(), "%d%s%s", s + 1, dot, slot.material.data());
+            snprintf(slot_labels[k].data(), slot_labels[k].size(), "%d%s%s", s + 1, dot, slot.material.data());
         }
-        draw_text(parts[i + 1], string_view_utf8::MakeRAM(text.data()), Font::small, style::text_strong, style::screen);
+        snprintf(slot_grams[k].data(), slot_grams[k].size(), used > model.slot_rows ? "%.0fg" : "%.0f g", double(info.grams[t]));
 #if HAS_MMU2() // F13 : poids des bobines du MMU
         const auto usage = spool_usage::report(s);
         const bool too_little = usage && slot.look.filament && spool_usage::not_enough(info.grams[t], usage->remaining_g);
 #else
         constexpr bool too_little = false;
 #endif
-        snprintf(text.data(), text.size(), used > 5 ? "%.0fg" : "%.0f g", double(info.grams[t]));
-        draw_text(parts[i + 2], string_view_utf8::MakeRAM(text.data()), Font::small, too_little ? style::warning : style::text_muted, style::screen, Align_t::RightCenter());
-        i += 3;
+        model.slots[k] = { .look = slot.look, .label = ui::raw(slot_labels[k].data()), .grams = ui::raw(slot_grams[k].data()), .low = too_little };
     }
-    draw_alerts(alerts);
 }
 
-void ScreenPreview::draw_alerts(Rect16 area) {
+void ScreenPreview::fill_alerts() {
     int mismatch = -1, shortage = -1, too_cold = -1;
     float shortage_left = 0;
     Slot mismatch_slot;
@@ -2310,41 +1930,112 @@ void ScreenPreview::draw_alerts(Rect16 area) {
         }
         const int16_t bed = info.bed();
         if (const int16_t target = plate::bed_target(bed, pid, std::span(used.data(), n), plate::temps()); target != bed) {
-            std::array<char, 24> name;
-            plate_name(pid).copyToRAM(name.data(), name.size());
-            warnings[count++] = _("Plate: %s, bed %d° instead of %d°").formatted(plate_params, name.data(), int(target), int(bed));
+            std::array<char, 24> plate_text;
+            plate_name(pid).copyToRAM(plate_text.data(), plate_text.size());
+            warnings[count++] = _("Plate: %s, bed %d° instead of %d°").formatted(plate_params, plate_text.data(), int(target), int(bed));
         }
     }
     if (count > 0 && !std::exchange(alert_sounded, true)) {
         ui_sounds::play(ui_sounds::Cue::alert);
     }
-    // Le bandeau entier d'une passe, sous la liste : les alertes qui tiennent en entier dans ses lignes (2 sous 5
-    // emplacements), celles de filament d'abord (jamais une alerte coupée), un petit écart entre elles, puis le fond
-    const uint16_t line_h = height(Font::small);
-    std::array<uint8_t, 4> lines {}; // une par alerte de warnings
-    for (int i = 0; i < count; ++i) {
-        lines[i] = RectTextLayout::compute_line_count(warnings[i], area.Width() / width(Font::small));
-    }
-    const uint8_t shown = print_info::fit_alerts(std::span(lines.data(), count), area.Height() / line_h);
-    int used_lines = 0;
-    for (int i = 0; i < count; ++i) {
-        used_lines += (shown & (1 << i)) ? lines[i] : 0;
-    }
-    const int shown_count = std::popcount(shown);
-    const int gap = shown_count > 1 ? std::min(4, (area.Height() - used_lines * line_h) / (shown_count - 1)) : 0;
-    int16_t y = area.Top();
-    for (int i = 0, left = shown_count; i < count; ++i) {
-        if (shown & (1 << i)) {
-            // La dernière va jusqu'en bas du bandeau : son fond le finit
-            const int16_t bottom = --left ? y + lines[i] * line_h + gap : area.Bottom() + 1;
-            render_text_align(Rect16::fromLTRB(area.Left(), y, area.Right() + 1, bottom), warnings[i], Font::small, style::screen, style::warning, {},
-                text_flags(Align_t::LeftTop(), is_multiline::yes, check_overflow::no));
-            y = bottom;
+    // Les alertes qui tiennent en entier sous les emplacements (2 sous 5 emplacements), celles de filament d'abord (jamais
+    // une alerte coupée) : chacune coupée en lignes de la largeur de la colonne, posées l'une après l'autre dans alert_text
+    const Rect16 area = preview::alerts(model.slot_rows);
+    const size_t cols = area.Width() / style::char_w(style::font_body);
+    std::array<uint8_t, 4> lines {};
+    std::array<uint16_t, 4> at {}; // début de chaque alerte dans alert_text
+    int written = 0;
+    for (size_t end = 0; written < count && end + 1 < alert_text.size(); ++written) {
+        at[written] = uint16_t(end);
+        warnings[written].copyToRAM(alert_text.data() + end, alert_text.size() - end);
+        lines[written] = print_info::wrap_lines(alert_text.data() + end, cols);
+        for (uint8_t l = 0; l < lines[written]; ++l) {
+            end += strlen(alert_text.data() + end) + 1;
         }
     }
-    if (shown_count == 0) {
-        display::fill_rect(area, style::screen);
+    const uint8_t shown = print_info::fit_alerts(std::span(lines.data(), written), uint8_t(area.Height() / style::line_h(style::font_body)));
+    model.alert_lines = 0;
+    model.alert_starts = 0;
+    for (int i = 0; i < written; ++i) {
+        if (!(shown & (1 << i))) {
+            continue;
+        }
+        model.alert_starts |= uint8_t(1 << model.alert_lines);
+        const char *line = alert_text.data() + at[i];
+        for (uint8_t l = 0; l < lines[i] && model.alert_lines < PreviewModel::max_alert_lines; ++l) {
+            model.alerts[model.alert_lines++] = ui::raw(line);
+            line += strlen(line) + 1;
+        }
     }
+}
+
+void ScreenPreview::fill_options() {
+    first_line(_(speed_labels[std::to_underlying(speed_choice)]), speed);
+    snprintf(speed_percent.data(), speed_percent.size(), "%u %%", unsigned(speed_mode::percent(speed_choice)));
+    model.speed = ui::raw(speed.data());
+    model.speed_percent = ui::raw(speed_percent.data());
+    plate_name(plate::current()).copyToRAM(plate.data(), plate.size());
+    model.plate = ui::raw(plate.data());
+    model.bed_soak = soak_on(heat_soak::bed_off);
+    model.nozzle_soak = soak_on(heat_soak::nozzle_off);
+    model.mesh_offered = mesh_reuse.has_value();
+    model.mesh_reuse = mesh_reuse.value_or(false);
+}
+
+void ScreenPreview::update_buttons() {
+    if (const bool active = can_print(); active != model.can_print) {
+        model.can_print = active;
+        zones[PreviewModel::tag_print].enable(active); // inactif : grisé, la molette passe à côté
+        zones[PreviewModel::tag_map].enable(active);
+    }
+}
+
+void ScreenPreview::plate_changed() {
+    // Un autre plateau oublie le maillage gardé (plate::set_current) : « Maillage » s'en va, « Imprimer » reprend sa place
+    if (mesh_reuse && !mesh_memory::offered()) {
+        mesh_reuse = std::nullopt;
+        zones[PreviewModel::tag_mesh].Hide();
+        zones[PreviewModel::tag_print].move(preview::print(false));
+    }
+    fill_alerts(); // l'alerte du lit dépend du plateau
+    fill_options();
+    mark(preview::upper()); // la ligne « Plateau », les alertes
+    mark(layout::footer); // « Maillage » parti
+}
+
+void ScreenPreview::click(uint8_t tag) {
+    switch (tag) {
+    case PreviewModel::tag_speed:
+        speed_choice = speed_mode::next(speed_choice);
+        break;
+    case PreviewModel::tag_plate: {
+        const plate::Id before = plate::current();
+        choose_plate();
+        if (plate::current() != before) {
+            plate_changed();
+        }
+        return;
+    }
+    case PreviewModel::tag_bed:
+        toggle_soak(heat_soak::bed_off);
+        break;
+    case PreviewModel::tag_nozzle:
+        toggle_soak(heat_soak::nozzle_off);
+        break;
+    case PreviewModel::tag_print:
+        print_now();
+        return;
+    case PreviewModel::tag_mesh:
+        mesh_reuse = !mesh_reuse.value_or(true);
+        break;
+    case PreviewModel::tag_map:
+        map_colours();
+        return;
+    default:
+        return;
+    }
+    fill_options();
+    mark(preview::target(tag, model.mesh_offered));
 }
 
 void ScreenPreview::windowEvent(window_t *sender, GUI_event_t event, void *param) {
@@ -2354,7 +2045,13 @@ void ScreenPreview::windowEvent(window_t *sender, GUI_event_t event, void *param
     if (event == GUI_event_t::LOOP && !GetFirstDialog()) {
         thumb.load_step(); // après le premier dessin de l'écran ; rien d'ouvert pendant la veille
     }
-    Screen::windowEvent(sender, event, param);
+    if (event == GUI_event_t::CHILD_CLICK) {
+        if (const size_t tag = reinterpret_cast<uintptr_t>(param); tag < PreviewModel::tags) {
+            click(uint8_t(tag));
+            return;
+        }
+    }
+    ui::PageScreen::windowEvent(sender, event, param);
 }
 
 } // namespace od3d

@@ -9,25 +9,20 @@
 /// « Annuler cet objet » demande une confirmation : c'est définitif.
 #pragma once
 
-#include "screen_temperatures_od3d.hpp" // TextButton
+#include "page_objects_od3d.hpp"
+#include "page_screen_od3d.hpp"
 #include "widgets_od3d.hpp"
 
 #include <feature/od3d/object_map_math_od3d.hpp>
 #include <feature/od3d/object_map_od3d.hpp>
 
 #include <array>
+#include <utility>
 
 namespace od3d {
 
-/// État d'un objet, dans l'ordre où ils se recouvrent sur le plan
-enum class ObjectState : uint8_t {
-    waiting, ///< à imprimer
-    canceled,
-    printing,
-};
-
-/// Plan du plateau, peint d'une passe pixel par pixel (rien ne clignote quand l'objet en cours change) ; le numéro des
-/// objets assez grands par-dessus
+/// Plan du plateau (fenêtre directe, peinte après le flux de la page sur son puits), point par point d'une passe (rien
+/// ne clignote quand l'objet en cours change) ; le numéro des objets assez grands par-dessus
 class ObjectMap : public window_t {
 public:
     struct Item {
@@ -57,29 +52,9 @@ private:
     View view;
 };
 
-/// Objet choisi : numéro et nom, état, place connue ou non ; légende des couleurs dessous
-class ObjectInfo : public window_t {
-public:
-    struct View {
-        int16_t object = -1;
-        ObjectState state = ObjectState::waiting;
-        bool placed = false;
-        std::array<char, 40> label {};
-        bool operator==(const View &) const = default;
-    };
-
-    explicit ObjectInfo(window_t *parent);
-
-    void set(const View &view);
-
-protected:
-    void unconditionalDraw() override;
-
-private:
-    View view;
-};
-
-class ScreenObjects final : public Screen {
+/// « Annuler des objets » (page_objects_od3d.hpp) : le plan, l'objet choisi, ‹ ›, « Annuler cet objet », les onglets.
+/// Une cible (ui::Zone) par bouton ; le plan est touché directement (TOUCH_CLICK lu par l'écran)
+class ScreenObjects final : public ui::PageScreen {
 public:
     ScreenObjects();
 
@@ -87,14 +62,17 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
+    template <size_t... I>
+    explicit ScreenObjects(std::index_sequence<I...>);
+
     void update();
 
     Header header;
     ObjectMap map;
-    ObjectInfo info;
-    TextButton previous;
-    TextButton next;
-    TextButton cancel;
+    ui::Zone zones[ObjectsModel::tags]; ///< ‹, ›, « Annuler cet objet » : l'ordre de la molette
+    TabBar tabs;
+    ObjectsModel model;
+    std::array<char, 40> label {}; ///< « 3 · Nom » de l'objet choisi
     uint32_t updated_ms = 0;
 };
 

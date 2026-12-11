@@ -13278,7 +13278,7 @@ msgstr "Absorption du plateau\nCoupée : rapide, 1re couche inégale"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid "Nozzle settle wait\nOff: no 5 s pause at each heat-up"
-msgstr "Stabilisation de la buse\nCoupée : pas de pause de 5 s"
+msgstr "Stabilisation buse\nCoupée : pas de pause de 5 s"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format

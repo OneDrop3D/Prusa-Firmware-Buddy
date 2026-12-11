@@ -113,6 +113,16 @@ PrintExample example_print_paused() {
     return e;
 }
 
+/// UI-53 : « Mise en pause » grisée garde le focus (la molette ne part pas sur l'onglet Accueil)
+PrintExample example_print_pausing() {
+    PrintExample e = example_print();
+    e.m.pause = ui::tr(N_("Pausing"));
+    e.m.pause_on = false;
+    e.m.stop_on = false;
+    e.m.chrome.focus = PrintingModel::tag_pause;
+    return e;
+}
+
 PrintExample example_print_done() {
     PrintExample e = example_print();
     e.m.percent = 100;
@@ -222,6 +232,7 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("impression", print_page, example_print());
     banc::page("impression-occupe", print_page, example_print_busy());
     banc::page("impression-pause", print_page, example_print_paused());
+    banc::page("impression-mise-en-pause", print_page, example_print_pausing());
     banc::page("impression-fin", print_page, example_print_done());
     banc::page("impression-question", print_page, example_print_ask());
     banc::page("impression-echec", print_page, example_print_failed());

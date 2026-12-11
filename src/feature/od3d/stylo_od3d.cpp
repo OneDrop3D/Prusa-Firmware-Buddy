@@ -356,37 +356,87 @@ namespace {
         contact, ///< seuil de contact franchi (depuis zero_f), arrêt net
         trop_fort, ///< limite franchie (depuis le zéro en l'air), arrêt net ; à relever
         main, ///< « À la main » pendant le mouvement, arrêt net
+        muet, ///< la cellule s'est tue en plein mouvement, arrêt net
         arret,
     };
 
-    /// Un seul mouvement continu vers cible à v mm/s (bêta .49 : « la montée est saccadée ») ; la cellule en haute
-    /// précision, lue à chaque échantillon : arrêt net à la limite, ou au seuil de contact si seuil > 0 ; la pointe n'est
-    /// pas relevée ici (l'appelant sait pourquoi il s'est arrêté)
-    Fin mouvement_surveille(const xyz_pos_t &cible, float v, int32_t zero_f, float seuil, float lim) {
+    /// Un seul mouvement continu vers cible à v mm/s (bêta .49 : « la montée est saccadée »), surveillé du début à la fin
+    /// (relecture de stylo-main) :
+    /// - la cellule en haute précision, 30 ms pour que la voie se pose, puis (tare_du_pas) la tare du pas prise là ;
+    /// - un seul bloc (do_segment = false : l'arrêt d'urgence de Prusa coupe sinon un mouvement Z en segments de 0,05 mm,
+    ///   la file de 32 blocs se remplit et l'appel attend dans idle() avant toute lecture : seuls les derniers 1,55 mm
+    ///   étaient surveillés), lancé tout de suite (start_moving) ; la boucle lit dès que le bloc est en file ;
+    /// - chaque échantillon frais une fois d'après son horodatage ; plus de fraicheur_ms sans échantillon, ou la sûreté de
+    ///   la cellule de Prusa déclenchée (armée ici : flux arrêté, échantillons indéfinis) : arrêt net (Fin::muet) ;
+    /// - arrêt net à la limite (depuis le zéro en l'air) ou, si seuil > 0, au seuil de contact (depuis la tare du pas,
+    ///   sinon le zéro en l'air). La pointe n'est pas relevée ici (l'appelant sait pourquoi il s'est arrêté)
+    Fin mouvement_surveille(const xyz_pos_t &cible, float v, float seuil, float lim, bool tare_du_pas = false) {
         Loadcell::HighPrecisionEnabler precision(loadcell);
+        const uint32_t pose = ticks_ms() + pose_voie_ms;
+        while (ticks_diff(pose, ticks_ms()) > 0) {
+            if (arret()) {
+                return Fin::arret;
+            }
+            idle(true);
+        }
+        int32_t zero_f = zero_air;
+        if (tare_du_pas) {
+            zero_f = brut(16);
+        }
+        Loadcell::ProbeSafetyArmer surete(loadcell);
         destination = current_position;
         destination.x = cible.x;
         destination.y = cible.y;
         destination.z = cible.z;
-        prepare_internal_move_to_destination(v, { .do_segment = true });
+        const float z0 = current_position.z;
+        prepare_internal_move_to_destination(v, { .do_segment = false });
+        planner.start_moving();
+        uint32_t t = loadcell.GetLastSampleTimeUs(), vu = ticks_ms(), ecart_max = 0;
+        float premiere = NAN; // mm parcourus à la première lecture (port série)
+        Fin fin = Fin::cible;
         while (planner.busy()) {
-            loadcell.WaitBarrier();
             if (arret()) {
                 return Fin::arret;
+            }
+            if (loadcell.probe_safety_did_trip()) {
+                fin = Fin::muet;
+                break;
+            }
+            const uint32_t u = loadcell.GetLastSampleTimeUs();
+            if (u == t) {
+                if (ticks_diff(ticks_ms(), vu) > int32_t(fraicheur_ms)) {
+                    fin = Fin::muet;
+                    break;
+                }
+                idle(true);
+                continue;
+            }
+            t = u;
+            ecart_max = std::max<uint32_t>(ecart_max, uint32_t(ticks_diff(ticks_ms(), vu)));
+            vu = ticks_ms();
+            if (std::isnan(premiere)) {
+                premiere = std::abs(planner.get_axis_position_mm(Z_AXIS) - z0);
             }
             const int32_t b = loadcell.get_raw_value();
             const bool trop = contact(force(b), lim);
             if (trop || (seuil > 0 && contact(en_g(b, zero_f), seuil))) {
-                arreter_net();
-                return trop ? Fin::trop_fort : Fin::contact;
+                fin = trop ? Fin::trop_fort : Fin::contact;
+                break;
             }
             if (voir_demande() == Demande::second) {
                 st_demande = 0;
-                arreter_net();
-                return Fin::main;
+                fin = Fin::main;
+                break;
             }
         }
-        return Fin::cible;
+        if (fin != Fin::cible) {
+            arreter_net();
+        }
+        SERIAL_ECHOLNPAIR("pen move: end ", int(fin), ", first read after mm ", premiere, ", max gap ms ", ecart_max);
+        if (fin == Fin::muet) {
+            SERIAL_ECHOLNPGM("pen move: load cell silent, stop");
+        }
+        return arret() ? Fin::arret : fin;
     }
 
     /// Montre l'étape e et attend un bouton de l'écran ; les pas demandés sont faits ici, dans les bornes b (et la force
@@ -429,9 +479,8 @@ namespace {
                 // machine seules (Z minimal, R7). Avant le contact : arrêt au seuil (depuis la tare de ce pas) ; après
                 // lui, la limite seule (depuis le zéro en l'air), lentement
                 cible.z = std::max(b->min.z, cible.z);
-                const int32_t zero_pas = brut(16);
                 st_bouge = true; // l'écran grise les touches le temps du pas
-                const Fin fin = mouvement_surveille(cible, b->contact ? vitesse_apres_contact : vitesse_sure(limite(), seuil_contact()), zero_pas, b->contact ? 0 : seuil_contact(), limite());
+                const Fin fin = mouvement_surveille(cible, b->contact ? vitesse_apres_contact : vitesse_sure(limite(), seuil_contact()), b->contact ? 0 : seuil_contact(), limite(), !b->contact);
                 st_bouge = false;
                 st_demande = 0; // relecture R6 : un appui pressé pendant ce pas ne se fait pas après lui
                 switch (fin) {
@@ -449,6 +498,7 @@ namespace {
                     break;
                 }
                 case Fin::arret:
+                case Fin::muet: // la cellule s'est tue : plus rien n'est surveillé, le tracé s'arrête (Garde de M2021)
                     return Reponse::arret;
                 default:
                     break; // le pas est fait
@@ -465,10 +515,10 @@ namespace {
                 continue;
             }
             st_bouge = true;
-            const Fin fin = mouvement_surveille(cible, vitesse_xy_main, 0, 0, limite()); // X/Y : la limite seule
+            const Fin fin = mouvement_surveille(cible, vitesse_xy_main, 0, limite()); // X/Y : la limite seule
             st_bouge = false;
             st_demande = 0;
-            if (fin == Fin::arret) {
+            if (fin == Fin::arret || fin == Fin::muet) {
                 return Reponse::arret;
             }
             if (fin == Fin::trop_fort) {
@@ -615,7 +665,7 @@ namespace {
         const Palpage p = palpage_z(d_connu, seuil_contact(), st_pression.load());
         if (current_position.z > p.z_fin) { // l'approche en un mouvement, arrêt net au contact (bêta .49)
             const xyz_pos_t cible { current_position.x, current_position.y, p.z_fin };
-            switch (mouvement_surveille(cible, vitesse_sure(p.limite, p.seuil), zero_air, p.seuil, p.limite)) {
+            switch (mouvement_surveille(cible, vitesse_sure(p.limite, p.seuil), p.seuil, p.limite)) {
             case Fin::trop_fort:
                 relever(remontee);
                 st_valeurs[0] = int16_t(std::lround(p.limite));
@@ -624,6 +674,7 @@ namespace {
                 relever(releve_sortie);
                 return Sonde::main;
             case Fin::arret:
+            case Fin::muet:
                 return Sonde::arret;
             case Fin::cible:
             case Fin::contact: // un stylo plus long que la mémoire : la passe fine part d'ici
@@ -751,7 +802,7 @@ namespace {
         const auto touche = [&](Point p) {
             aller(p.x, p.y, haut);
             // Un seul mouvement jusqu'à « bas », arrêt net au contact (bêta .49 : plus de pas fins arrêt-départ)
-            const Fin f = mouvement_surveille({ p.x, p.y, bas }, vitesse_sure(limite(), seuil_contact()), zero_air, seuil_contact(), limite());
+            const Fin f = mouvement_surveille({ p.x, p.y, bas }, vitesse_sure(limite(), seuil_contact()), seuil_contact(), limite());
             if (f == Fin::trop_fort) {
                 relever(remontee);
                 oublier(false);
@@ -760,7 +811,7 @@ namespace {
                 main = true;
                 return Toucher::erreur;
             }
-            if (f == Fin::main || f == Fin::arret) {
+            if (f == Fin::main || f == Fin::arret || f == Fin::muet) {
                 if (f == Fin::main) {
                     relever(releve_sortie);
                 }
@@ -940,12 +991,12 @@ namespace {
                 st_demande = 0;
                 st_etape = Etape::auto_z; // « À la main » visible, « Arrêter » arrête d'abord la descente (R7)
                 const xyz_pos_t cible { current_position.x, current_position.y, z_depart_z(dc) };
-                const Fin f = mouvement_surveille(cible, vitesse_sure(limite(), seuil_contact()), zero_air, seuil_contact(), limite());
+                const Fin f = mouvement_surveille(cible, vitesse_sure(limite(), seuil_contact()), seuil_contact(), limite());
                 if (f == Fin::trop_fort) {
                     relever(remontee);
                     st_valeurs[0] = int16_t(std::lround(limite()));
                 }
-                if (f == Fin::arret || (f == Fin::trop_fort && attendre(Etape::trop_fort) != Reponse::valider)) {
+                if (f == Fin::arret || f == Fin::muet || (f == Fin::trop_fort && attendre(Etape::trop_fort) != Reponse::valider)) {
                     return Calage::arret;
                 }
             }

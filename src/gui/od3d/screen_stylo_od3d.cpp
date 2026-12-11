@@ -99,7 +99,8 @@ namespace {
         case Etape::porte_ouvrir: {
             // Capteur de porte absent : l'utilisateur confirme ; sinon, la porte ouverte suffit
             const bool confirmer = buddy::door_sensor().state() == buddy::DoorSensor::State::sensor_detached;
-            return { .texte = N_("Open the door.\nKeep it open during all the work: the pen holder sticks out in front."), .principal = confirmer ? N_("It is open") : nullptr, .pic = P::door_open };
+            const char *const ouverte = N_("It is open"); // N_() n'est pas un const char * : pas dans un « ? : »
+            return { .texte = N_("Open the door.\nKeep it open during all the work: the pen holder sticks out in front."), .principal = confirmer ? ouverte : nullptr, .pic = P::door_open };
         }
         case Etape::porte_fermee:
             return { .texte = N_("Open the door again.\nThe pen holder would hit it."), .pic = P::door_closed, .tone = Tone::warning };
@@ -142,7 +143,8 @@ ScreenStylo::ScreenStylo(std::index_sequence<I...>)
 
 void ScreenStylo::show_settings() {
     model.sensor = od3d_store().od3d_stylo_calage.get() == 0;
-    model.mode = ui::tr(model.sensor ? N_("Setting: sensor") : N_("Setting: by hand"));
+    const char *const capteur = N_("Setting: sensor"), *const a_la_main = N_("Setting: by hand");
+    model.mode = ui::tr(model.sensor ? capteur : a_la_main);
     StringViewUtf8Parameters<8> params;
     _("Threshold %d g").formatted(params, int(od3d_store().od3d_stylo_seuil_g.get())).copyToRAM(threshold.data(), threshold.size());
     model.threshold = ui::raw(threshold.data());

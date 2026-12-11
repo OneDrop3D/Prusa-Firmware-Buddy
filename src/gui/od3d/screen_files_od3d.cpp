@@ -848,10 +848,10 @@ namespace big_thumb {
     }
 
     void draw_box(Rect16 box, Rect16 img, uint8_t corners) {
-        // Bandes gauche et droite avec les coins arrondis (au moins radius_big de large), haut et bas : chaque pixel une
+        // Bandes gauche et droite avec les coins arrondis (au moins radius de large), haut et bas : chaque pixel une
         // fois, pas d'aplat sous l'image (une image qui revient ne clignote pas)
-        display::draw_rounded_rect(Rect16::fromLTRB(box.Left(), box.Top(), img.Left(), box.Bottom() + 1), style::screen, style::thumb_back, style::radius_big, corners & (MIC_TOP_LEFT | MIC_BOT_LEFT));
-        display::draw_rounded_rect(Rect16::fromLTRB(img.Right() + 1, box.Top(), box.Right() + 1, box.Bottom() + 1), style::screen, style::thumb_back, style::radius_big, corners & (MIC_TOP_RIGHT | MIC_BOT_RIGHT));
+        display::draw_rounded_rect(Rect16::fromLTRB(box.Left(), box.Top(), img.Left(), box.Bottom() + 1), style::screen, style::thumb_back, style::radius, corners & (MIC_TOP_LEFT | MIC_BOT_LEFT));
+        display::draw_rounded_rect(Rect16::fromLTRB(img.Right() + 1, box.Top(), box.Right() + 1, box.Bottom() + 1), style::screen, style::thumb_back, style::radius, corners & (MIC_TOP_RIGHT | MIC_BOT_RIGHT));
         display::fill_rect(Rect16::fromLTRB(img.Left(), box.Top(), img.Right() + 1, img.Top()), style::thumb_back);
         display::fill_rect(Rect16::fromLTRB(img.Left(), img.Bottom() + 1, img.Right() + 1, box.Bottom() + 1), style::thumb_back);
     }

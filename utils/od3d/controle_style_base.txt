@@ -1,6 +1,5 @@
 # Contrôle de la feuille de style (utils/od3d/controle_style.py ecrire) : <fichier> <règle> <nombre>, trié.
 # Les nombres ne peuvent que baisser ; exception-ligne / exception-bloc : « // style: » et « // style-debut: » déclarés.
-src/gui/od3d/atelier_od3d.cpp C1 7
 src/gui/od3d/atelier_od3d.cpp C2 6
 src/gui/od3d/atelier_od3d.cpp C3 2
 src/gui/od3d/atelier_od3d.hpp C4 1

@@ -86,11 +86,9 @@ inline constexpr Color text_muted = Color::from_raw(0xA9ADB3); ///< sous-titres,
 inline constexpr Color text_faint = Color::from_raw(0x6B6F75); ///< éléments désactivés
 inline constexpr Color warning = Color::from_raw(0xF2C14E);
 inline constexpr Color danger = COLOR_RED_ALERT; ///< #E74626
-inline constexpr Color text_tertiary = Color::from_raw(0x7D8188); ///< légendes, « stable », PA connu
 inline constexpr Color text_danger = Color::from_raw(0xFF8A73);
-inline constexpr Color target = Color::from_raw(0x5B5F66); ///< ligne de cible des courbes, contour « Annuler »
+inline constexpr Color target = Color::from_raw(0x5B5F66); ///< ligne de cible des courbes de température, objet en attente sur le plan des objets
 inline constexpr Color handle = Color::from_raw(0x5B5B5B); ///< poignée de la fiche, cadre « MMU n » de l'assistant
-inline constexpr Color filament_green = Color::from_raw(0x2E9E5B); ///< vert des filaments proposés, mesure réussie
 // Courbes et jauges : une couleur par rôle
 inline constexpr Color curve_blue = Color::from_raw(0x4FA3F7);
 inline constexpr Color curve_green = Color::from_raw(0x5FBF6A);
@@ -131,7 +129,6 @@ inline constexpr uint8_t ring = 2; ///< anneau de focus, dessiné dans une marge
 // seulement, plus les pastilles (moitié de la hauteur)
 inline constexpr uint8_t radius_small = 8; ///< petites tuiles d'icône, bouton des températures, pastille d'onglet
 inline constexpr uint8_t radius = 12; ///< cartes, boutons, listes, panneaux, feuilles, dialogues
-inline constexpr uint8_t radius_big = radius; ///< grandes cartes : même arrondi que les autres (14 avant)
 
 // En-tête de 40 px (26 dans la maquette, jugé trop petit sur l'imprimante) ; barre d'onglets de 44 px pour le compenser
 inline constexpr Rect16 header = { 0, 0, screen_w, 40 }; ///< en-tête : retour, titre, températures, réseau, heure

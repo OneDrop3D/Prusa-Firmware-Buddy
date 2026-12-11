@@ -1,6 +1,6 @@
 /// @file
 /// OneDrop3D (F1, interface G) : bobine vue de face, calculée pixel par pixel (SPEC_G.md §1.12).
-/// Partie pure, sans affichage : testée dans tests/unit/feature/od3d. Le dessin est od3d::draw_spool().
+/// Partie pure, sans affichage : testée dans tests/unit/feature/od3d. Le dessin est ui::Canvas::spool (canvas_od3d.hpp).
 #pragma once
 
 #include <algorithm>
@@ -88,6 +88,20 @@ private:
 
 /// Anneau sombre de l'enroulement : chaque canal × 0,72 (maquette : shade(c, -0.28))
 Color shade(Color c);
+
+/// Les teintes de la maquette (SPEC_G.md §1.1), une seule table : la couleur d'une matière sans couleur (default_color)
+/// et les couleurs proposées par l'assistant de bobine (atelier::paints). Une bobine enregistrée garde la sienne, que
+/// paint_index() retrouve par égalité : ne pas les changer.
+namespace tint {
+    inline constexpr Color black = Color::from_raw(0x2A2A33);
+    inline constexpr Color white = Color::from_raw(0xEDEDED);
+    inline constexpr Color grey = Color::from_raw(0x8A8F96);
+    inline constexpr Color red = Color::from_raw(0xD7263D);
+    inline constexpr Color orange = Color::from_raw(0xF8651B);
+    inline constexpr Color yellow = Color::from_raw(0xF2C14E);
+    inline constexpr Color green = Color::from_raw(0x2E9E5B);
+    inline constexpr Color blue = Color::from_raw(0x2F6FD6);
+} // namespace tint
 
 /// Couleur d'une matière quand le préréglage n'en a pas (seuls les filaments ad hoc ont une couleur)
 Color default_color(std::string_view material);

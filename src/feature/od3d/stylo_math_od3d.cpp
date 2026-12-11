@@ -102,6 +102,34 @@ float degagement_requis(const Rect &boite, Point decalage, Point tol) {
     return requis;
 }
 
+Rect zone_pointe(const Rect &boite) {
+    const Point c { rond_nominal.x + coin_feuille.x, rond_nominal.y + coin_feuille.y };
+    return { c.x + boite.x0 - maillage_marge, c.y + boite.y0 - maillage_marge, c.x + boite.x1 + maillage_marge, c.y + boite.y1 + maillage_marge };
+}
+
+Axe choisir(const std::array<float, majeurs_n> &m, float a, float b) {
+    uint8_t lo = 0, hi = majeurs_n - 1;
+    for (uint8_t i = 0; i < majeurs_n; ++i) {
+        if (m[i] <= a) {
+            lo = i;
+        }
+    }
+    for (uint8_t i = majeurs_n; i-- > 0;) {
+        if (m[i] >= b) {
+            hi = i;
+        }
+    }
+    lo = std::min<uint8_t>(lo, hi == 0 ? 0 : hi - 1); // toujours deux points au moins
+    hi = std::max<uint8_t>(hi, lo + 1);
+    const int pas = hi - lo;
+    const int intervalles = std::clamp(int(std::ceil((m[hi] - m[lo]) / maillage_ecart_max)), 1, pas);
+    Axe r { uint8_t(intervalles + 1), {} };
+    for (int i = 0; i <= intervalles; ++i) {
+        r.k[i] = uint8_t(lo + (i * pas + intervalles / 2) / intervalles);
+    }
+    return r;
+}
+
 float z_depart_e7() {
     return std::min(z_echange, e7_au_dessus + depassement_max);
 }

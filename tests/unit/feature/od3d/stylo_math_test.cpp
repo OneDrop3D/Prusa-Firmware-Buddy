@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstring>
 #include <limits>
+#include <tuple>
 #include <vector>
 
 using namespace od3d::stylo_math;
@@ -238,6 +239,72 @@ TEST_CASE("stylo STY-02 : pas vers le bas, à la main") {
     CHECK_THAT(pas_vers_le_bas(bas + 1, 1, bas + 6, bas), WithinAbs(0.1, 1e-6));
     // Jamais de pas nul ni négatif
     CHECK(pas_vers_le_bas(bas, 1, bas + 6, bas) > 0);
+}
+
+namespace {
+// Points majeurs du maillage de la CORE One (Configuration_COREONE*.h : X_BED_SIZE 250, Y_BED_SIZE 220, grille 21,
+// bord 1, pas majeur 3 ; MESH_MIN_X = -(250 / 18) + 15 = 2 en entiers, MESH_MIN_Y = 3) ; stylo_od3d.cpp vérifie X à la
+// compilation
+std::array<float, majeurs_n> majeurs(float min, float max) {
+    std::array<float, majeurs_n> m {};
+    for (uint8_t k = 0; k < majeurs_n; ++k) {
+        m[k] = min + (1 + 3 * k) * (max - min) / 20;
+    }
+    return m;
+}
+const std::array<float, majeurs_n> mx = majeurs(2, 248); // 14,3 51,2 88,1 125 161,9 198,8 235,7
+const std::array<float, majeurs_n> my = majeurs(3, 217); // 13,7 45,8 77,9 110 142,1 174,2 206,3
+
+/// La grille d'une boîte : nombre de points, et chaque côté de la zone de la pointe encadré (ou au bout du plateau)
+size_t grille(const Rect &boite) {
+    const Rect z = zone_pointe(boite);
+    const Axe ax = choisir(mx, z.x0, z.x1), ay = choisir(my, z.y0, z.y1);
+    for (const auto &[axe, m, a, b] : { std::tuple { ax, mx, z.x0, z.x1 }, std::tuple { ay, my, z.y0, z.y1 } }) {
+        CHECK(axe.n >= 2);
+        CHECK((m[axe.k[0]] <= a || axe.k[0] == 0));
+        CHECK((m[axe.k[axe.n - 1]] >= b || axe.k[axe.n - 1] == majeurs_n - 1));
+        for (uint8_t i = 1; i < axe.n; ++i) {
+            CHECK(axe.k[i] > axe.k[i - 1]);
+            CHECK(m[axe.k[i]] - m[axe.k[i - 1]] <= maillage_ecart_max);
+        }
+    }
+    return size_t(ax.n) * ay.n;
+}
+} // namespace
+
+TEST_CASE("stylo : mesure du plateau, là où la pointe va, grille grossière") {
+    // La zone de la pointe : la boîte sur la feuille (coin en (51,9 ; 2,0) au rond nominal), ± 3
+    const Rect z = zone_pointe({ 5, 0, 143, 210 });
+    CHECK_THAT(z.x0, WithinAbs(53.9, 1e-4));
+    CHECK_THAT(z.y1, WithinAbs(215, 1e-4));
+
+    // Feuille entière (X 5 → 143) : 3 × 3 ; avant, 5 × 6 = 30 points (X 15 → 205, Y 0 → 190)
+    CHECK(grille({ 5, 0, 143, 210 }) == 9);
+    const Rect zf = zone_pointe({ 5, 0, 143, 210 });
+    const Axe fx = choisir(mx, zf.x0, zf.x1);
+    CHECK((fx.k[0] == 1 && fx.k[1] == 3 && fx.k[2] == 5)); // X 51,2 125 198,8
+    const Axe fy = choisir(my, zf.y0, zf.y1);
+    CHECK((fy.k[0] == 0 && fy.k[1] == 3 && fy.k[2] == 6)); // Y 13,7 110 206,3
+
+    // Petits dessins (60 mm de côté) partout sur la feuille : 4 points
+    for (float x = 5; x <= 83; x += 6) {
+        for (float y = 0; y <= 150; y += 6) {
+            CAPTURE(x, y);
+            CHECK(grille({ x, y, x + 60, y + 60 }) == 4);
+        }
+    }
+    // Zone utile de PrintForge, et des boîtes plus grandes : jamais plus de 9
+    CHECK(grille({ 6, 6, 142, 170 }) <= 9);
+    for (float w = 10; w <= 138; w += 8) {
+        CHECK(grille({ 5, 0, 5 + w, 210 }) <= 9);
+        CHECK(grille({ 5, 0, 5 + w, w }) <= 9);
+    }
+    // Une boîte d'un point : deux points par axe quand même
+    CHECK(grille({ 74, 105, 74, 105 }) == 4);
+
+    // Raccourci « plusieurs feuilles » : seulement si la nouvelle zone est dans celle qui a été mesurée
+    CHECK(contient(zone_pointe({ 5, 0, 143, 210 }), zone_pointe({ 6, 6, 142, 170 })));
+    CHECK_FALSE(contient(zone_pointe({ 40, 40, 100, 100 }), zone_pointe({ 40, 40, 101, 100 })));
 }
 
 TEST_CASE("stylo : hauteur de départ de E7") {

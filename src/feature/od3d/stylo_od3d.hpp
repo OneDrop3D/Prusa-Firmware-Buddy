@@ -111,6 +111,8 @@ void demander(Demande d, int16_t centiemes = 0);
 void m2020(const stylo_math::Entree &e);
 /// M2020 S2 (interne) : suite après l'origine et la mesure du plateau
 void m2020_suite();
+/// M2020 S3 (interne) : met en file le point suivant de la mesure du plateau, ou le remplissage et M2020 S2
+void m2020_point();
 void m2021(uint8_t stylo, uint8_t stylos, const char *nom, uint32_t couleur);
 void m2022();
 

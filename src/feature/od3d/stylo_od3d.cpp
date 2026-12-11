@@ -1,5 +1,6 @@
 /// @file
 #include "stylo_od3d.hpp"
+#include "mesh_memory_od3d.hpp"
 #include "stylo_math_od3d.hpp"
 #include "sleep_od3d.hpp"
 #include "store_od3d.hpp"
@@ -71,6 +72,40 @@ namespace {
     float depassement = 0; ///< Z natif de la buse, pointe sur la tôle
     bool maillage_stylo = false; ///< maillage de Marlin décalé par une séance stylo (raccourci « plusieurs feuilles »)
     uint32_t maillage_empreinte = 0;
+    Rect zone_mesuree {}; ///< zone de la pointe (zone_pointe) de la dernière mesure : le raccourci reste dedans
+    Axe mesure_x {}, mesure_y {}; ///< points majeurs palpés (stylo_math::choisir)
+    uint8_t point_suivant = 0;
+
+    /// Une colonne de points majeurs par code, la ligne en paramètre : 2 mm autour du point, palpé seul, maillage gardé
+    /// (C) ; puis le point suivant. X des points majeurs de la CORE One, vérifiés ci-dessous
+    constexpr std::array<float, majeurs_n> colonne_x { 14.3f, 51.2f, 88.1f, 125.f, 161.9f, 198.8f, 235.7f };
+    constexpr ConstexprString palper_colonne[majeurs_n] {
+        "G29 P1 C X13.3 W2 Y%f H2\nM2020 S3",
+        "G29 P1 C X50.2 W2 Y%f H2\nM2020 S3",
+        "G29 P1 C X87.1 W2 Y%f H2\nM2020 S3",
+        "G29 P1 C X124 W2 Y%f H2\nM2020 S3",
+        "G29 P1 C X160.9 W2 Y%f H2\nM2020 S3",
+        "G29 P1 C X197.8 W2 Y%f H2\nM2020 S3",
+        "G29 P1 C X234.7 W2 Y%f H2\nM2020 S3",
+    };
+    constexpr bool colonnes_justes() {
+        for (uint8_t k = 0; k < majeurs_n; ++k) {
+            const float x = MESH_MIN_X + (GRID_BORDER + GRID_MAJOR_STEP * k) * (MESH_X_DIST);
+            if (x - colonne_x[k] > 0.05f || colonne_x[k] - x > 0.05f) {
+                return false;
+            }
+        }
+        return true;
+    }
+    static_assert(GRID_MAJOR_POINTS_X == majeurs_n && GRID_MAJOR_POINTS_Y == majeurs_n && colonnes_justes(), "points majeurs du maillage de la CORE One");
+
+    std::array<float, majeurs_n> lignes_y() {
+        std::array<float, majeurs_n> y {};
+        for (uint8_t k = 0; k < majeurs_n; ++k) {
+            y[k] = unified_bed_leveling::mesh_index_to_ypos(GRID_BORDER + GRID_MAJOR_STEP * k);
+        }
+        return y;
+    }
 
     /// Ce que le mode change, noté par preparer() et remis par restaurer()
     struct Sauve {
@@ -759,7 +794,7 @@ void m2020(const Entree &e) {
     // Raccourci « plusieurs feuilles » : origine Z connue et maillage d'une séance stylo, toujours dans Marlin
     const bool xy_connus = !axes_need_homing(_BV(X_AXIS) | _BV(Y_AXIS), AxisHomeLevel::full);
     const bool raccourci = !axes_need_homing(_BV(Z_AXIS), AxisHomeLevel::full) && maillage_stylo
-        && empreinte(&ubl.z_values[0][0], points) == maillage_empreinte;
+        && empreinte(&ubl.z_values[0][0], points) == maillage_empreinte && contient(zone_mesuree, zone_pointe(e.boite));
     if (!raccourci || !xy_connus || monte_) {
         if (attendre(Etape::retirer) != Reponse::valider) { // E1
             return;
@@ -778,12 +813,38 @@ void m2020(const Entree &e) {
     } else if (attendre(Etape::vider) != Reponse::valider) { // E3 : Z se palpe en (240 ; 10)
         return;
     } else {
+        // Mesure du plateau : seulement là où la pointe va, quelques points majeurs (stylo_math::choisir)
         maillage_stylo = false;
+        zone_mesuree = zone_pointe(e.boite);
+        mesure_x = choisir(colonne_x, zone_mesuree.x0, zone_mesuree.x1);
+        mesure_y = choisir(lignes_y(), zone_mesuree.y0, zone_mesuree.y1);
+        point_suivant = 0;
+        od3d::mesh_memory::on_probed(false, false, false); // le maillage gardé (F44) ne reçoit pas ces points
     }
     // Rien d'imbriqué : origine et palpage en file d'injection, avant les lignes du fichier ; M2020 S2 suit (E4)
     st_etape = Etape::mesure;
     if (!(raccourci ? marlin_server::inject(GCodeLiteral { gcode_origine_xy }) : marlin_server::inject(GCodeLiteral { gcode_mesure }))) {
         marlin_server::print_abort(); // file d'injection pleine
+    }
+}
+
+void m2020_point() {
+    const CodeM code_m;
+    if (!actif || st_etape != Etape::mesure || arret()) {
+        return;
+    }
+    if (point_suivant >= mesure_x.n * mesure_y.n) {
+        if (!marlin_server::inject(GCodeLiteral { gcode_remplir })) {
+            marlin_server::print_abort();
+        }
+        return;
+    }
+    // Ligne par ligne, en serpentin
+    const uint8_t j = point_suivant / mesure_x.n, i = point_suivant % mesure_x.n;
+    const uint8_t kx = mesure_x.k[j % 2 ? mesure_x.n - 1 - i : i], ky = mesure_y.k[j];
+    ++point_suivant;
+    if (!marlin_server::inject(GCodeLiteral { palper_colonne[kx], unified_bed_leveling::mesh_index_to_ypos(GRID_BORDER + GRID_MAJOR_STEP * ky) - 1 })) {
+        marlin_server::print_abort();
     }
 }
 

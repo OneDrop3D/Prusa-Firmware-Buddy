@@ -95,11 +95,39 @@ inline constexpr float appui_pas = 0.05f; ///< un appui sur « Appui − / + »
 inline constexpr uint8_t stylos_max = 8;
 inline constexpr uint8_t version = 1; ///< V du contrat
 
-/// Origine et mesure du plateau sans stylo, mises en file par M2020 : maillage de la zone de la feuille, de la poche et
-/// du rond (buse en X 15 → 205, Y 0 → 190), puis la suite (M2020 S2, interne)
-inline constexpr const char *gcode_mesure = "G28\nG29 P1 X15 Y0 W190 H190\nG29 P3.2\nG29 P3.13\nM2020 S2";
+/// Origine et mesure du plateau sans stylo, mises en file par M2020 : origine, maillage vidé, puis un point à la fois
+/// (M2020 S3, interne : il met en file le point suivant, puis le remplissage G29 P3.13 et M2020 S2)
+inline constexpr const char *gcode_mesure = "G28\nG29 I-1\nM2020 S3";
+inline constexpr const char *gcode_remplir = "G29 P3.13\nM2020 S2";
 /// Raccourci « plusieurs feuilles », X/Y perdus : origine X/Y seule, plateau déjà baissé
 inline constexpr const char *gcode_origine_xy = "G28 X Y\nM2020 S2";
+
+// ---- Mesure du plateau : là où la pointe va, en grille grossière (11/12, demande de l'utilisateur) ----
+
+/// Le palpage de Prusa ne touche que des points majeurs de son maillage (7 × 7, tous les 36,9 mm en X et 32,1 en Y sur
+/// la CORE One) ; on en prend quelques-uns, palpés un par un, le reste est rempli par Prusa (G29 P3.13)
+inline constexpr uint8_t majeurs_n = 7;
+inline constexpr float maillage_marge = 3.f; ///< autour de la zone de la pointe : pose de la base (± 2) + 1
+/// Écart maximal entre deux points palpés voisins sur un axe : un dessin de 60 mm (66 avec la marge) est toujours encadré
+/// par 2 points (66 + 2 × 36,9 < 140) ; la feuille entière par 3 × 3
+inline constexpr float maillage_ecart_max = 140.f;
+
+/// Zone de la tôle sous la pointe pendant le tracé de la boîte (repère de la feuille), rond nominal, ± maillage_marge
+Rect zone_pointe(const Rect &boite);
+
+/// Points palpés sur un axe : indices k (0 à 6) des points majeurs m (croissants) ; celui juste en dessous de a et celui
+/// juste au-dessus de b (le premier ou le dernier s'il n'y en a pas), et entre eux le moins de points pour qu'aucun écart
+/// ne dépasse maillage_ecart_max
+struct Axe {
+    uint8_t n;
+    std::array<uint8_t, majeurs_n> k;
+};
+Axe choisir(const std::array<float, majeurs_n> &m, float a, float b);
+
+/// in est dans ext (bords compris)
+constexpr bool contient(const Rect &ext, const Rect &in) {
+    return in.x0 >= ext.x0 && in.y0 >= ext.y0 && in.x1 <= ext.x1 && in.y1 <= ext.y1;
+}
 
 /// Obstacle de la base : rectangle (repère du rond) et hauteur au-dessus de la tôle
 struct Obstacle {

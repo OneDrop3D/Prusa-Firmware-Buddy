@@ -123,8 +123,17 @@ Coin bas gauche de la feuille par rapport au rond (+20 ; −130). Point du calag
 | Réglages mémorisés | `OD3D Stylo Present`, `OD3D Stylo XY` (`store_od3d.hpp`) |
 
 Déroulé : `M2020` contrôle le fichier, coupe les chauffes, fait retirer le stylo, attend le refroidissement (buse
-≤ 50 °C, plateau ≤ 40 °C), fait vider le plateau, puis met en file d'injection `G28`, `G29 P1 X15 Y0 W190 H190`,
-`G29 P3.2`, `G29 P3.13` et `M2020 S2` (rien d'imbriqué dans un code M). `M2020 S2` décale le maillage du vecteur
+≤ 50 °C, plateau ≤ 40 °C), fait vider le plateau, puis met en file d'injection `G28`, `G29 I-1` (maillage vidé) et
+`M2020 S3` (rien d'imbriqué dans un code M). Chaque `M2020 S3` met en file un seul point à palper
+(`G29 P1 C X… W2 Y… H2`, la zone de 2 mm autour d'un point majeur de Prusa) suivi d'un nouveau `M2020 S3` ; après le
+dernier, `G29 P3.13` (Prusa remplit le reste du maillage) et `M2020 S2`. Les points (`stylo_math::choisir`, testé) :
+parmi les 7 × 7 points majeurs de Prusa (tous les 36,9 mm en X, 32,1 en Y), ceux qui encadrent la zone de la pointe (la
+boîte du dessin sur la feuille au rond nominal, ± 3 mm), et entre eux le moins de points pour ne jamais laisser plus de
+140 mm entre deux voisins : 4 points pour un dessin de 60 mm, 9 pour la feuille entière (30 avant : X 15 → 205, Y 0 →
+190, environ 1 min 30 ; à 3 s par point, 12 s et 27 s). Prusa ne permet pas un autre pas de grille : on choisit ses
+points majeurs. Le bas (Y < 13,7) et le haut (Y > 206,3) de la feuille n'ont pas de point au-delà : ils sont
+extrapolés par Prusa sur 12 mm au plus, comme ses propres bords. Les points ne sont pas gardés par la mémoire du
+maillage (F44). `M2020 S2` décale le maillage du vecteur
 stylo − buse (la correction lue sous la buse est celle du plateau sous la pointe), active le nivellement sans fondu,
 plafonne les vitesses (150 mm/s, Z 20 mm/s, 1500 mm/s²), coupe la détection de choc, baisse le plateau à Z 120 et
 demande la base. Chaque `M2021` : échange, calage X/Y au rond (ou « Garder »), calage Z dans la poche, décalages
@@ -149,8 +158,9 @@ pastille et leur nom à la place des bobines, « Tracé au stylo », « Feuille 
 stylo avant de lancer. », « Tracer » sur tout le pied (départ de Prusa sans déchargement, maillage ni vitesse choisis) ;
 ni options, ni association des couleurs. Rien de cela sur les trois autres firmwares.
 
-Raccourci « plusieurs feuilles » : origine Z connue et maillage de la séance stylo encore dans Marlin (aucune
-impression normale ni redémarrage depuis) : pas d'origine ni de mesure, on commence à « Posez la base ».
+Raccourci « plusieurs feuilles » : origine Z connue, maillage de la séance stylo encore dans Marlin (aucune
+impression normale ni redémarrage depuis) et zone du nouveau dessin dans la zone mesurée : pas d'origine ni de mesure,
+on commence à « Posez la base ».
 
 Sûreté (crochets dans le code de Prusa, une ligne chacun) :
 - aucune chauffe : consignes remises à 0 tant que le mode est actif ; les températures sont seulement lues ; pas de

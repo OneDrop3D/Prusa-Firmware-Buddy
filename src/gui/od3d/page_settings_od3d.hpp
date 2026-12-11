@@ -23,6 +23,7 @@ struct SettingsModel {
         const Color *tile = &style::tile; ///< le jeton de la teinte, lu au dessin (le thème change la palette)
         ui::Text title {}, state {};
         style::Tone tone = style::Tone::neutral; ///< warning : des calibrations à faire
+        bool enabled = true; ///< Matériel et Système : éteints pendant une impression (UI-32, revue)
     };
 
     ui::Chrome chrome {}; ///< chrome.focus : le bloc ciblé (son numéro)

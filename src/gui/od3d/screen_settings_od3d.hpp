@@ -105,6 +105,13 @@ class ScreenSetMMU final : public BasicScreenMenu<MI_SECTION<N_("Operation")>, M
                                MI_SECTION<N_("Hardware")>, MI_HW_MMU, MI_MMU_USB, MI_MMU_BOOTLOADER_RESULT> {
 public:
     ScreenSetMMU();
+
+protected:
+    /// UI-32 : « MMU » (M709 S0) et le matériel du MMU éteints pendant une impression
+    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
+
+private:
+    void lock();
 };
 #endif
 
@@ -188,6 +195,8 @@ protected:
 private:
     template <size_t... I>
     explicit ScreenSettings(std::index_sequence<I...>);
+
+    void lock(); ///< revue de UI-32 : Matériel et Système éteints pendant une impression
 
     Header header;
     SettingsModel model;

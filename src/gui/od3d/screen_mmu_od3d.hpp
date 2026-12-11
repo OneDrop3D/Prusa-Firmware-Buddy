@@ -36,7 +36,7 @@ private:
     explicit ScreenMMU(std::index_sequence<I...>);
 
     void update();
-    void enable_shortcut(uint8_t i, bool on);
+    void enable_shortcut(uint8_t i, bool on, bool print_lock = false);
 
     Header header;
     ShelfModel model;
@@ -90,7 +90,7 @@ private:
     void show();
     /// Emplacement des pas de 10 mm : celui du galet serré, sinon celui du sélecteur ; -1 sans emplacement
     int8_t pulley_slot() const;
-    void enable(uint8_t k, bool on); ///< la case k (0 à cells - 1) et sa cible
+    void enable(uint8_t k, bool on); ///< la case k (0 à cells - 1) et sa cible (éteinte par une impression : le toucher le dit)
     void restyle(uint8_t k, ui::Look look, ui::Text label); ///< aspect et libellé de la case k, repeinte s'ils changent
     void set_note(uint8_t panel, const string_view_utf8 &text); ///< note du panneau, repeinte si elle change
 
@@ -119,6 +119,13 @@ using ScreenMenuMMUSettingsBase = BasicScreenMenu<MI_MMU_ENABLE, MI_MMU_CUTTER, 
 class ScreenMenuMMUSettings final : public ScreenMenuMMUSettingsBase {
 public:
     ScreenMenuMMUSettings();
+
+protected:
+    /// UI-32 : « MMU » (M709 S0) et la longueur du tube éteints pendant une impression
+    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
+
+private:
+    void lock();
 };
 
 /// Infos du MMU (éléments Prusa, liste G) : FINDA et échecs de chargement, puis la pointe du filament de chaque

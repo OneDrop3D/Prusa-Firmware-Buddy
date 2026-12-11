@@ -47,6 +47,7 @@ struct HomeModel {
     bool mmu = false; ///< la case « MMU > » (firmware avec MMU) ; sinon la bande prend toute la largeur
     bool mmu_label = false; ///< « MMU > » sous l'icône (MMU activé) ; sinon l'icône seule
     bool mmu_enabled = true; ///< le MMU répond
+    bool control_enabled = true; ///< « Contrôle » : éteint pendant une impression (UI-49 : origine, moteurs coupés)
     File file = File::no_usb;
     ui::Text name {}; ///< nom du dernier fichier, sans extension
     bool no_thumb = false; ///< le fichier n'a pas de vignette à montrer (ou la clé est à l'impression) : la case comme sans fichier

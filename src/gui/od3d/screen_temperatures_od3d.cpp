@@ -1,5 +1,6 @@
 /// @file
 #include "screen_temperatures_od3d.hpp"
+#include "atelier_od3d.hpp" // try_gcode
 
 #include "menu_od3d.hpp"
 #include "thumbnail_od3d.hpp"
@@ -130,7 +131,7 @@ namespace {
     }
 
     void preheat() {
-        marlin_client::gcode("M1700 T-1"); // le préchauffage de Prusa (liste des filaments), comme son accueil
+        try_gcode("M1700 T-1"); // le préchauffage de Prusa (liste des filaments), comme son accueil
     }
 
     void open_presets() {
@@ -183,14 +184,14 @@ ScreenTemperatures::ScreenTemperatures(std::index_sequence<I...>)
     zones[TemperaturesModel::tag_nozzle].SetFocus();
 }
 
-void ScreenTemperatures::enable(uint8_t tag, bool on) {
+void ScreenTemperatures::enable(uint8_t tag, bool on, bool print_lock) {
     using M = TemperaturesModel;
     if (tag < M::tag_fan) {
         model.heaters[tag].enabled = on;
     } else if (tag < M::tag_preheat) {
         model.fans[tag - M::tag_fan].enabled = on;
     }
-    zones[tag].enable(on); // repeinte si elle change ; inactive, elle passe le focus
+    zones[tag].enable(on, print_lock); // repeinte si elle change ; inactive, elle passe le focus
 }
 
 void ScreenTemperatures::update(bool first) {
@@ -288,8 +289,8 @@ void ScreenTemperatures::update(bool first) {
     if (idle != model.idle) {
         model.idle = idle;
     }
-    enable(M::tag_preheat, idle);
-    enable(M::tag_cooldown, idle);
+    enable(M::tag_preheat, idle, !idle); // éteints par l'impression : un toucher le dit
+    enable(M::tag_cooldown, idle, !idle);
     if (window_t *focused = get_focused_child_window(); focused && !focused->IsEnabled()) {
         zones[M::tag_nozzle].SetFocus();
     }

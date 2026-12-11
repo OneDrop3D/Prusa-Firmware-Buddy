@@ -83,7 +83,7 @@ void draw_home(ui::Canvas &c, const HomeModel &m) {
     ui::tile(c, home_bottom(0), { .icon = &img::folder_full_16x16, .title = ui::tr(N_("Files")), .subtitle = m.files_sub }, ui::state(m.chrome.focus, HomeModel::tag_files));
     temps_card(c, home_bottom(1), m, ui::state(m.chrome.focus, HomeModel::tag_temps));
     ui::tile(c, home_bottom(2), { .icon = &img::calibrate_white_16x16, .tile = style::tile_motion, .title = ui::tr(N_("Control")), .subtitle = ui::raw("Axes") },
-        ui::state(m.chrome.focus, HomeModel::tag_control));
+        ui::state(m.chrome.focus, HomeModel::tag_control, m.control_enabled));
 }
 
 } // namespace od3d

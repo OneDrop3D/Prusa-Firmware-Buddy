@@ -14810,3 +14810,19 @@ msgstr "Rysuj"
 #, c-format
 msgid "Pens: %d"
 msgstr "Pisaki: %d"
+
+#: src/gui/od3d/page_screen_od3d.cpp
+msgid ""
+"Unavailable:\n"
+"print in progress"
+msgstr ""
+"Niedostępne:\n"
+"trwa drukowanie"
+
+#: src/gui/od3d/atelier_od3d.cpp
+msgid ""
+"Printer busy.\n"
+"Try again."
+msgstr ""
+"Drukarka zajęta.\n"
+"Spróbuj ponownie."

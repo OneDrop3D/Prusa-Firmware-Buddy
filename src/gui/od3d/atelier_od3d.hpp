@@ -57,6 +57,11 @@ protected:
     Font font = Font::small; // style: police de l'ancien bouton
 };
 
+/// UI-35 : met le G-code d'un clic en file sans attendre. File de Marlin pleine (notre écran reste libre pendant une
+/// mesure ou un mouvement) : « Imprimante occupée. Réessayez. » dans l'en-tête et faux, là où marlin_client::gcode()
+/// finissait en écran rouge (5 essais à 10 ms, puis erreur fatale)
+bool try_gcode(const char *gcode);
+
 /// Icône (facultative) et texte centrés dans area, déjà peinte au fond bg ; le texte passe sur deux lignes s'il ne tient pas
 void draw_label(Rect16 area, const string_view_utf8 &label, const img::Resource *icon, Font font, Color fg, Color bg, ropfn rop = {});
 

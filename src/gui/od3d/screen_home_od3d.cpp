@@ -19,6 +19,7 @@
 #include <gui_media_events.hpp>
 #include <i18n.h>
 #include <lfn.h>
+#include <marlin_client.hpp>
 #include <option/has_human_interactions.h>
 #include <option/has_power_panic.h>
 #include <option/has_selftest.h>
@@ -266,6 +267,7 @@ ScreenHome::ScreenHome(std::index_sequence<I...>, uint8_t tools)
     show_usb();
     update_spools(true);
     update_temps();
+    update_control();
 
     // Sans élément ciblé, le cadre ignore les touchers : il en faut toujours un
     spools[0].SetFocus();
@@ -362,6 +364,16 @@ void ScreenHome::update_temps() {
     mark(home_bottom(1));
 }
 
+void ScreenHome::update_control() {
+    // Le menu Contrôle de Prusa (origine, moteurs coupés, palpage, autotests…) n'a pas de garde : Prusa n'y mène pas
+    // pendant une impression, nos onglets si
+    const bool on = !marlin_client::is_printing();
+    if (on != model.control_enabled) {
+        model.control_enabled = on;
+        control.enable(on, !on); // marque sa place ; éteinte, elle passe le focus
+    }
+}
+
 #if HAS_NFC()
 void ScreenHome::update_nfc_state() {
     // Comme l'accueil Prusa : le préchauffage s'ouvre par-dessus l'accueil sans le remplacer
@@ -406,7 +418,11 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
             open_temperatures();
             return;
         case HomeModel::tag_control:
-            open_screen<ScreenMenuControl>();
+            if (marlin_client::is_printing()) {
+                ui::say_print_lock(); // l'impression vient de partir : la cible s'éteint au prochain tour
+            } else {
+                open_screen<ScreenMenuControl>();
+            }
             return;
         default:
             break;
@@ -443,6 +459,7 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         }
         update_spools();
         update_temps();
+        update_control();
 
 #if HAS_POWER_PANIC()
         if (TaskDeps::check(TaskDeps::Dependency::autostart_done) && !power_panic::is_power_panic_resuming())

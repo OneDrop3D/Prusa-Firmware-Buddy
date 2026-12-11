@@ -13,6 +13,7 @@
 #include <i_window_menu_item.hpp>
 #include <img_resources.hpp>
 #include <language_eeprom.hpp>
+#include <marlin_client.hpp>
 #include <option/has_mmu2.h>
 #include <raii/auto_restore.hpp>
 #include <screen_menu_filament.hpp>
@@ -258,10 +259,18 @@ void MenuListBase::windowEvent(window_t *sender, GUI_event_t event, void *param)
     // Demi-ligne touchée : la liste défile d'une ligne et la cible (le menu Prusa n'a pas de ligne à cet endroit) ; un
     // titre de section n'est pas ciblé : la ligne qui le suit l'est
     if (event == GUI_event_t::TOUCH_CLICK && list) {
+        const point_ui16_t at = event_conversion_union { .pvoid = param }.point;
         const int shown = list->max_items_on_screen_count();
-        if (event_conversion_union { .pvoid = param }.point.y >= list->Top() + shown * (list->item_height() + GuiDefaults::MenuItemDelimeterHeight)) {
+        if (at.y >= list->Top() + shown * (list->item_height() + GuiDefaults::MenuItemDelimeterHeight)) {
             list->move_focus_to_index(list->scroll_offset() + shown, gui_event::FocusInEvent::Reason::forward_focus_chain);
             return;
+        }
+        // UI-49 : une ligne éteinte pendant une impression dit pourquoi (elle ne prend pas le toucher)
+        if (const auto slot = list->slot_at_point(at); slot && marlin_client::is_printing()) {
+            if (const IWindowMenuItem *item = list->item_at(*slot + list->scroll_offset()); item && !item->IsEnabled() && !MI_SECTION_BASE::is_section(*item)) {
+                ui::say_print_lock();
+                return;
+            }
         }
     }
     window_frame_t::windowEvent(sender, event, param);
@@ -286,9 +295,13 @@ void MenuWithSections::BindContainer(IWinMenuContainer &cont) {
     }
 }
 
+void lock_while_printing(IWindowMenuItem &item) {
+    item.set_enabled(!marlin_client::is_printing());
+}
+
 bool MenuWithSections::is_item_focusable(int index) const {
     const IWindowMenuItem *item = const_cast<MenuWithSections *>(this)->item_at(index); // item_at n'a pas de version const
-    return item && !MI_SECTION_BASE::is_section(*item);
+    return item && !MI_SECTION_BASE::is_section(*item) && item->IsEnabled(); // inactive : la molette la saute, comme une cible
 }
 
 TabBar::Tab section_tab() {

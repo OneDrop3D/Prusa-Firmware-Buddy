@@ -177,9 +177,9 @@ ScreenMMU::ScreenMMU(std::index_sequence<I...>)
     first_focus(*this, model, zones, ShelfModel::max_cards);
 }
 
-void ScreenMMU::enable_shortcut(uint8_t i, bool on) {
+void ScreenMMU::enable_shortcut(uint8_t i, bool on, bool print_lock) {
     model.shortcuts[i].enabled = on;
-    zones[ShelfModel::tag_shortcut0 + i].enable(on); // repeinte si elle change
+    zones[ShelfModel::tag_shortcut0 + i].enable(on, print_lock); // repeinte si elle change
 }
 
 void ScreenMMU::update() {
@@ -188,8 +188,11 @@ void ScreenMMU::update() {
     }
     update_cards(*this, model, zones, false);
 #if HAS_MMU2()
-    enable_shortcut(cut_preload_all, atelier::mmu_active() && atelier::can_run() && !atelier::filament_in_nozzle());
+    enable_shortcut(cut_preload_all, atelier::mmu_active() && atelier::can_run() && !atelier::filament_in_nozzle(), !atelier::can_run());
     enable_shortcut(cut_pressure_advance, pa_slot().has_value());
+#else
+    // INDX : le menu Filament de Prusa (charger, décharger, changer tout) n'a pas de garde : pas pendant une impression
+    enable_shortcut(cut_filament, atelier::can_run(), !atelier::can_run());
 #endif
     keep_focus(*this);
 }
@@ -411,12 +414,13 @@ ScreenMMUMotors::ScreenMMUMotors(std::index_sequence<I...>)
 }
 
 ScreenMMUMotors::~ScreenMMUMotors() {
-    // Sans dialogue (destruction de l'écran) : simple mise en file du G-code
+    // Sans dialogue (destruction de l'écran) : mise en file sans attendre (UI-35 : file pleine, pas d'écran rouge ; le MMU
+    // arrête seul le nettoyage au bout de 60 s)
     if (cleaning && atelier::mmu_active()) {
-        marlin_client::gcode("M708 A0x24 X0"); // le MMU l'arrêterait seul au bout de 60 s
+        (void)marlin_client::gcode_try("M708 A0x24 X0");
     }
     if (engaged_here && atelier::mmu_active() && MMU2::mmu2.IdlerSlot() < park) {
-        marlin_client::gcode("M708 A0x1c X5");
+        (void)marlin_client::gcode_try("M708 A0x1c X5");
     }
 }
 
@@ -429,7 +433,7 @@ int8_t ScreenMMUMotors::pulley_slot() const {
 
 void ScreenMMUMotors::enable(uint8_t k, bool on) {
     model.panel[motor_panel(k)].cell[motor_index(k)].enabled = on;
-    zones[k].enable(on); // repeinte si elle change ; inactive, elle passe le focus
+    zones[k].enable(on, !atelier::can_run()); // repeinte si elle change ; inactive, elle passe le focus
 }
 
 void ScreenMMUMotors::restyle(uint8_t k, ui::Look look, ui::Text label) {
@@ -594,7 +598,21 @@ void ScreenMMUMotors::windowEvent(window_t *sender, GUI_event_t event, void *par
 // ---- Menus Prusa ----
 
 ScreenMenuMMUSettings::ScreenMenuMMUSettings()
-    : ScreenMenuMMUSettingsBase(_("MMU settings"), &img::settings_16x16) {}
+    : ScreenMenuMMUSettingsBase(_("MMU settings"), &img::settings_16x16) {
+    lock();
+}
+
+void ScreenMenuMMUSettings::lock() {
+    lock_while_printing(Item<MI_MMU_ENABLE>());
+    lock_while_printing(Item<MI_MMU_FRONT_PTFE_LENGTH>()); // revue de UI-32 : elle sert au prochain changement d'outil
+}
+
+void ScreenMenuMMUSettings::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::LOOP) {
+        lock();
+    }
+    ScreenMenuMMUSettingsBase::windowEvent(sender, event, param);
+}
 
 ScreenMenuMMUInfo::ScreenMenuMMUInfo()
     : ScreenMenuMMUInfoBase(_("MMU info"), &img::info_16x16) {}

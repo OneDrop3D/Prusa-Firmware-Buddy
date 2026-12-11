@@ -245,3 +245,18 @@ TEST_CASE("od3d banc: workshop family (T106)") {
     banc::page("musique", panels_page, example_music(false));
     banc::page("musique-lecture", panels_page, example_music(true));
 }
+
+TEST_CASE("od3d banc: spool sheet while printing (UI-33)") {
+    // Impression en cours : charger/décharger, changer de bobine et « Matière et couleur » éteints (préchargement,
+    // éjection, coupe le sont déjà dans l'exemple) ; le PA, l'utilisation et « Fermer » restent
+    using T = SpoolSheetModel::Tag;
+    SheetOnShelf idle = example_sheet(false, false);
+    idle.sheet.focus = T::tag_usage; // le focus quitte une cible éteinte : le même dans les deux modèles
+    SheetOnShelf printing = idle;
+    for (const T t : { T::tag_main, T::tag_change, T::tag_material }) {
+        printing.sheet.actions[t].enabled = false;
+    }
+    banc::page("fiche-bobine-impression", sheet_page, printing);
+    banc::only_changes(sheet_page, idle, printing,
+        { style::with_ring(spool_sheet::action(T::tag_main)), style::with_ring(spool_sheet::action(T::tag_change)), style::with_ring(spool_sheet::action(T::tag_material)) });
+}

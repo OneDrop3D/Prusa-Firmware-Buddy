@@ -14945,3 +14945,19 @@ msgstr "Avvia"
 #, c-format
 msgid "Pens: %d"
 msgstr "Penne: %d"
+
+#: src/gui/od3d/page_screen_od3d.cpp
+msgid ""
+"Unavailable:\n"
+"print in progress"
+msgstr ""
+"Non disponibile:\n"
+"stampa in corso"
+
+#: src/gui/od3d/atelier_od3d.cpp
+msgid ""
+"Printer busy.\n"
+"Try again."
+msgstr ""
+"Stampante occupata.\n"
+"Riprova."

@@ -31,6 +31,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <initializer_list>
 #include <string>
 #include <vector>
 
@@ -79,6 +80,15 @@ void page(const char *name, void (*draw)(ui::Canvas &, const Model &), const Mod
 /// La même dans le seul thème id (planches des 28 thèmes, pages_themes.cpp) : <thème>/page-<name>. make construit le
 /// dessin une fois le thème en place (un modèle qui lit une couleur de la palette la prend du bon thème)
 void page_in(theme::Id id, const char *name, const std::function<Draw()> &make);
+
+/// Deux modèles d'une page (au repos, puis impression en cours : UI-49), dans les 3 thèmes : des points changent dans
+/// chaque rectangle de where (l'élément éteint), aucun ailleurs
+void only_changes(const Draw &before, const Draw &after, std::initializer_list<Rect16> where);
+
+template <class Model>
+void only_changes(void (*draw)(ui::Canvas &, const Model &), const Model &before, const Model &after, std::initializer_list<Rect16> where) {
+    only_changes(Draw([&](ui::Canvas &c) { draw(c, before); }), Draw([&](ui::Canvas &c) { draw(c, after); }), where);
+}
 
 /// Une planche : des cases légendées, posées de gauche à droite sur l'écran (plusieurs images s'il le faut), sur les
 /// deux fonds et dans les 3 thèmes, rendues à la fin de sa portée avec les vérifications 1 à 4, 6 et 7 (5 : listée)

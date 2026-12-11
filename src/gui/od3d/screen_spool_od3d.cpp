@@ -75,6 +75,12 @@ namespace {
         return 0; // PLA
     }
 
+    /// Le bouton principal : les étapes 1 et 2 passent par le MMU ; aucune pendant une impression (UI-33 : l'étape 3
+    /// efface les mesures de la bobine et change sa matière)
+    bool primary_allowed() {
+        return atelier::can_run() && (wizard.step == 3 || atelier::mmu_active());
+    }
+
     void start_insert() {
         wizard.step = 2;
         atelier::run(Op::preload, wizard.slot); // le MMU attend le filament et l'arrête au FINDA
@@ -169,7 +175,7 @@ void ScreenChangeSpool::layout() {
         _("Other").copyToRAM(other_weight.data(), other_weight.size());
     }
 
-    bool primary_on = true;
+    const bool primary_on = primary_allowed();
     StringViewUtf8Parameters<4> params;
     switch (wizard.step) {
     case 1:
@@ -184,7 +190,6 @@ void ScreenChangeSpool::layout() {
         _("Insert the new spool").copyToRAM(model.title);
         _("Push the filament into input %d: the MMU grabs it by itself.").formatted(params, wizard.slot + 1).copyToRAM(model.text);
         model.primary = ui::tr(N_("Preload"));
-        primary_on = atelier::mmu_active() && atelier::can_run();
         break;
     default: {
         char name[24];
@@ -208,7 +213,7 @@ void ScreenChangeSpool::layout() {
     }
     text::wrap(model.text.data(), change_spool::text_chars);
     model.primary_enabled = primary_on;
-    zones[Tag::tag_primary].enable(primary_on);
+    zones[Tag::tag_primary].enable(primary_on, !atelier::can_run());
     mark(style::page_area);
 
     // Focus de départ (SPEC_G.md) : le bouton principal, ou la matière choisie à l'étape 3
@@ -218,6 +223,10 @@ void ScreenChangeSpool::layout() {
 }
 
 void ScreenChangeSpool::finish() {
+    if (!atelier::can_run()) {
+        ui::say_print_lock(); // UI-33 : écran ouvert avant le départ d'une impression ; la bobine en cours garde ses mesures
+        return;
+    }
     // Comme le menu Prusa « Changer tous les filaments » : préréglage + couleur = filament ad hoc de l'emplacement
     const VirtualToolIndex tool = VirtualToolIndex::from_raw(wizard.slot);
     // F4, F5, F6, M2000 : PA, débit maximal, température minimale et saut de l'extrudeur appartiennent à la bobine.
@@ -246,10 +255,10 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
         if (wizard.step == 2 && atelier::request_served(Op::preload, wizard.slot)) {
             wizard.step = 3;
             layout();
-        } else if (wizard.step == 2) {
-            const bool on = atelier::mmu_active() && atelier::can_run(); // le MMU peut redémarrer entre-temps
+        } else {
+            const bool on = primary_allowed(); // le MMU peut redémarrer, une impression partir
             model.primary_enabled = on;
-            zones[Tag::tag_primary].enable(on); // repeinte si elle change
+            zones[Tag::tag_primary].enable(on, !atelier::can_run()); // repeinte si elle change
         }
         break;
 

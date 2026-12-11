@@ -70,6 +70,7 @@ private:
     bool file_stale() const; ///< la clé a changé depuis sa dernière lecture (autre clé, fichier envoyé ou effacé)
     void update_spools(bool all = false);
     void update_temps();
+    void update_control(); ///< UI-49 : « Contrôle » éteint pendant une impression
     void show_usb();
 #if HAS_NFC()
     void update_nfc_state();

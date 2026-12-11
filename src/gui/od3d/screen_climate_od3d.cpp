@@ -1,5 +1,6 @@
 /// @file
 #include "screen_climate_od3d.hpp"
+#include "atelier_od3d.hpp" // try_gcode
 #include "screen_filament_presets_od3d.hpp"
 
 #include "widgets_od3d.hpp"
@@ -147,7 +148,7 @@ void MI_COOLDOWN_START::click(IWindowMenu &) {
         MsgBoxWarning(_("The bed is already below the floor temperature."), Responses_Ok);
         return;
     }
-    marlin_client::gcode("M1998 S1");
+    try_gcode("M1998 S1");
 }
 
 MI_CLIMATE_FILAMENTS::MI_CLIMATE_FILAMENTS()

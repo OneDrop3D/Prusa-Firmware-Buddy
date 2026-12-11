@@ -1,6 +1,7 @@
 /// @file
 #include "screen_calib_assistant_od3d.hpp"
 #include "accelerometer_guide_od3d.hpp" // enable_button
+#include "assistant_flow_od3d.hpp"
 
 #include "menu_od3d.hpp" // section_tab
 #include "screen_damping_od3d.hpp"
@@ -353,31 +354,44 @@ namespace {
         }
     }
 
+    // UI-35 : chaque G-code de l'assistant part sans attendre (try_gcode) ; file pleine, l'étape ne change pas et le clic
+    // (ou le tour suivant, pour ce que update() enchaîne) le relance
+
     void enter_cooling() {
-        marlin_client::gcode("M1989 H"); // chauffe coupée, ventilateur, origine (sans l'accéléromètre), buse au centre
-        flow.stage = Stage::cooling;
+        if (try_gcode("M1989 H")) { // chauffe coupée, ventilateur, origine (sans l'accéléromètre), buse au centre
+            flow.stage = Stage::cooling;
+        }
     }
 
     /// « Continuer » une fois l'accéléromètre fixé : M1989 A le vérifie
     void start_check() {
-        flow.checks_at_request = assistant::check_count();
-        marlin_client::gcode("M1989 A");
-        flow.stage = Stage::checking;
+        const uint16_t checks = assistant::check_count();
+        if (try_gcode("M1989 A")) {
+            flow.checks_at_request = checks;
+            flow.stage = Stage::checking;
+        }
     }
 
     /// Accéléromètre à fixer le temps des tests (CORE One) : chaussette, pose, retrait. Celui de la CORE One L est dans
     /// la tête : ni question, ni étape de pose ou de retrait
     constexpr bool attachable = HAS_ATTACHABLE_ACCELEROMETER();
 
+    /// UI-42 : demandé (chaussette ou pose, faite ou passée) jusqu'au « C'est fait » du retrait ; hors de Flow, qu'une
+    /// nouvelle proposition remet à zéro. Inconnu au démarrage
+    assistant_flow::Accel accel_state = assistant_flow::Accel::unknown;
+
     /// Lance les tests restants de la série à froid, accéléromètre fixé (accel : la réponse du ventilateur y passe aussi,
     /// avant « Retirez l'accéléromètre »), ou tous les autres
     void run_part(bool accel) {
         const uint32_t part = flow.mask & (accel ? cold_tests() : ~accel_tests()) & ~flow.started;
-        flow.started |= part;
-        flow.runs_at_start = assistant::progress().runs;
+        const uint16_t runs = assistant::progress().runs;
         char gcode[40];
         snprintf(gcode, sizeof(gcode), "M1989 R%lu S%lu", static_cast<unsigned long>(part), static_cast<unsigned long>(part & redo_tests()));
-        marlin_client::gcode(gcode);
+        if (!try_gcode(gcode)) {
+            return;
+        }
+        flow.started |= part;
+        flow.runs_at_start = runs;
         flow.stage = accel ? Stage::accel_run : Stage::cell_run;
     }
 
@@ -400,16 +414,26 @@ namespace {
         return flow.mask & ~accel_tests() & ~flow.started;
     }
 
-    /// Après l'accéléromètre (fait, passé ou absent) : plateau, puis le reste ; sinon le bilan. bed_checked : le plateau
-    /// vide a déjà été confirmé avec le retrait de l'accéléromètre (une question de moins, demande du 08/12)
+    /// Après l'accéléromètre (fait, passé, annulé ou absent) : son retrait s'il a pu être fixé (UI-42 : rien ne chauffe
+    /// ni n'extrude avant), plateau, puis le reste ; sinon le bilan. bed_checked : le plateau vide a déjà été confirmé avec
+    /// le retrait de l'accéléromètre (une question de moins, demande du 08/12)
     void next_after_accel(bool bed_checked) {
+        using assistant_flow::Next;
         const uint32_t rest = rest_after_accel();
-        if (flow.cancelled || !rest) {
+        switch (assistant_flow::after_accel(attachable ? accel_state : assistant_flow::Accel::removed, assistant::accelerometer() == Accelerometer::yes,
+            flow.cancelled, rest != 0, (rest & bed_tests()) != 0, bed_checked)) {
+        case Next::detach:
+            flow.stage = Stage::detach;
+            break;
+        case Next::summary:
             flow.stage = Stage::summary;
-        } else if ((rest & bed_tests()) && !bed_checked) {
+            break;
+        case Next::bed:
             flow.stage = Stage::bed;
-        } else {
+            break;
+        case Next::run:
             run_part(false);
+            break;
         }
     }
 
@@ -460,23 +484,24 @@ namespace {
             break;
         case Stage::bed_full:
             assistant::request_cancel();
-            marlin_client::gcode("M1989 C"); // la série en pause passe les étapes restantes et finit
-            flow.stage = Stage::cell_run;
+            if (try_gcode("M1989 C")) { // la série en pause passe les étapes restantes et finit
+                flow.stage = Stage::cell_run;
+            }
             break;
         case Stage::cooling:
         case Stage::sock_off:
-            marlin_client::gcode("M107");
-            flow.stage = Stage::summary;
+            (void)try_gcode("M107"); // ventilateur de M1989 H ; file pleine, il tourne jusqu'à la prochaine consigne
+            next_after_accel(); // chaussette retirée, ou accéléromètre fixé avant une origine perdue : le retrait d'abord
             break;
         case Stage::attach:
         case Stage::checking:
         case Stage::rehome:
             // Chaussette retirée, accéléromètre peut-être fixé : les remettre en ordre avant toute chauffe
-            marlin_client::gcode("M107");
+            (void)try_gcode("M107");
             flow.stage = attachable ? Stage::detach : Stage::summary;
             break;
         default:
-            flow.stage = Stage::summary;
+            next_after_accel(); // UI-43 : sous la question, la série a pu arriver au retrait ; il reste à faire avant le bilan
             break;
         }
     }
@@ -1380,7 +1405,8 @@ void ScreenCalibAssistant::update() {
                 enter_cooling();
                 break;
             default:
-                flow.stage = Stage::summary;
+                flow.cancelled = true; // impression partie : fin de la session, le retrait d'abord (UI-42)
+                next_after_accel();
                 break;
             }
         }
@@ -1432,7 +1458,7 @@ void ScreenCalibAssistant::update() {
     for (const uint32_t v : { uint32_t(flow.stage), uint32_t(flow.cancelled), uint32_t(flow.check_failed), uint32_t(cooling ? uint16_t(nozzle()) : 0), uint32_t(cooling && cold()),
              uint32_t(cooling && marlin_vars().is_processing.get()), uint32_t(p.running), uint32_t(p.index), uint32_t(p.runs), flow.mask, flow.started, uint32_t(skipping),
              uint32_t(reinterpret_cast<uintptr_t>(now.msgid)), uint32_t(now.a), uint32_t(now.b), uint32_t(now.c), uint32_t(reinterpret_cast<uintptr_t>(value.msgid)),
-             uint32_t(value.a), uint32_t(value.b), uint32_t(value.c), percent,
+             uint32_t(value.a), uint32_t(value.b), uint32_t(value.c), percent, uint32_t(marlin_client::is_printing()),
              wizard ? uint32_t(wizard->phase) | uint32_t(wizard->data[0]) << 8 | uint32_t(wizard->data[2]) << 16 | uint32_t(wizard->data[3]) << 24 : 0u }) {
         key = (key ^ v) * 16777619u;
     }
@@ -1572,18 +1598,20 @@ void ScreenCalibAssistant::show() {
         bool b_enabled = true;
     };
     Buttons s;
+    const bool printing = marlin_client::is_printing();
     switch (flow.stage) {
     case Stage::idle:
     case Stage::propose:
+        // Pas de série pendant une impression (start_session le refuse aussi) : boutons éteints, leur toucher le dit
         if (flow.quick) { // calibration rapide : tout à la suite, d'un seul bouton
-            s = { N_("Start"), nullptr, N_("Close"), flow.mask != 0 };
+            s = { N_("Start"), nullptr, N_("Close"), flow.mask != 0 && !printing };
             break;
         }
         // Deux séries lancées chacune par son bouton, avec ses tests cochés
 #if HAS_LOADCELL() && HAS_MMU2()
-        s = { N_("Accelerometer"), N_("Heating"), N_("Close"), (flow.mask & cold_tests()) != 0, (flow.mask & heat_tests()) != 0 };
+        s = { N_("Accelerometer"), N_("Heating"), N_("Close"), (flow.mask & cold_tests()) != 0 && !printing, (flow.mask & heat_tests()) != 0 && !printing };
 #else
-        s = { N_("Accelerometer"), nullptr, N_("Close"), (flow.mask & cold_tests()) != 0 }; // INDX : pas de série « Chauffe »
+        s = { N_("Accelerometer"), nullptr, N_("Close"), (flow.mask & cold_tests()) != 0 && !printing }; // INDX : pas de série « Chauffe »
 #endif
         break;
     case Stage::ask_accel:
@@ -1636,7 +1664,7 @@ void ScreenCalibAssistant::show() {
         !(flow.cancelled && run),
     };
     for (uint8_t i = 0; i < std::size(enabled); ++i) {
-        enable_button(*this, model.foot, *zones[i], i, enabled[i]);
+        enable_button(*this, model.foot, *zones[i], i, enabled[i], printing);
     }
     // La molette part du bouton utile de l'étape ; « Continuer » le reprend dès qu'il devient possible
     if (const uint8_t want = uint8_t(buttons_stage ^ (s.a && s.a_enabled ? 0x40 : 0)); focus_stage != want) {
@@ -1700,10 +1728,11 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
         break;
     case Stage::cooling:
         if (tag == tag_a && cold() && !marlin_vars().is_processing.get()) {
-            marlin_client::gcode("M107"); // ventilateur de M1989 H
+            (void)try_gcode("M107"); // ventilateur de M1989 H
             if (!attachable) {
                 start_check();
             } else {
+                accel_state = assistant_flow::Accel::asked; // UI-42 : son retrait sera confirmé avant toute chauffe
                 flow.stage = has_sock() ? Stage::sock_off : Stage::attach;
             }
         } else if (tag == tag_c) {
@@ -1735,6 +1764,7 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
         }
         break;
     case Stage::detach:
+        accel_state = assistant_flow::Accel::removed;
         next_after_accel(true); // le plateau vide était demandé avec le retrait (texte de l'étape)
         break;
     case Stage::bed:
@@ -1746,7 +1776,7 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
         break;
     case Stage::bed_full:
         if (tag == tag_a) {
-            marlin_client::gcode("M1989 C"); // plateau nettoyé : l'étape en attente repart (update() revient à la série)
+            try_gcode("M1989 C"); // plateau nettoyé : l'étape en attente repart (update() revient à la série)
         } else {
             cancel();
         }

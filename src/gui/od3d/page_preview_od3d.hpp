@@ -1,0 +1,127 @@
+/// @file
+/// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.8, fiche T104) : « Avant l'impression » en page, même disposition
+/// qu'avant (demande du 08/12 la nuit : « les deux boutons restent à plat », les options à droite). À gauche : le nom, la
+/// vignette 62 × 34 (fenêtre directe de l'écran, PreviewThumb ; sans image, son icône), la durée et « grammes · mètres »
+/// à sa droite, une ligne par emplacement employé (deux colonnes de 4 au-delà de 5, INDX), puis les alertes en jaune. À
+/// droite : Vitesse, Plateau, Absorption du plateau, Stabilisation de la buse. En bas : « Imprimer » (partagé avec
+/// « Maillage » quand il est proposé) et « Associer les couleurs ». L'écran (ScreenPreview, screen_files_od3d.hpp)
+/// remplit le modèle et pose une cible (ui::Zone) sur chaque option et chaque bouton.
+#pragma once
+
+#include "layout_od3d.hpp"
+#include "spool_draw.hpp"
+#include "style_od3d.hpp"
+#include "ui_od3d.hpp"
+
+#include <array>
+#include <cstdint>
+
+namespace od3d {
+
+struct PreviewModel {
+    /// Les cibles, dans l'ordre de la molette : les options de haut en bas, puis les boutons
+    enum Tag : uint8_t { tag_speed, tag_plate, tag_bed, tag_nozzle, tag_print, tag_mesh, tag_map, tags };
+    static constexpr uint8_t max_alert_lines = 8;
+    static constexpr uint8_t max_slots = 8; ///< outils d'un fichier : 8 têtes de l'INDX au plus (print_info::max_tools)
+
+    struct Slot {
+        spool::Look look {};
+        ui::Text label {}; ///< « 3 · PLA » (« 7 PETG » en deux colonnes)
+        ui::Text grams {}; ///< « 38 g »
+        bool low = false; ///< la bobine n'a pas assez de filament pour le fichier : en jaune
+    };
+
+    ui::Chrome chrome {}; ///< chrome.focus : la cible qui a le focus (Tag)
+    ui::Text name {}; ///< nom du fichier, sans extension
+    ui::Text duration {}, amounts {}; ///< « 2 h 14 », « 38 g · 12.6 m »
+    std::array<Slot, max_slots> slots {};
+    uint8_t slot_count = 0;
+    uint8_t slot_rows = 0; ///< lignes de la liste (print_info::list_rows) : au-delà, une 2e colonne
+    std::array<ui::Text, max_alert_lines> alerts {}; ///< les lignes des alertes qui tiennent en entier (coupées par l'écran)
+    uint8_t alert_lines = 0;
+    uint8_t alert_starts = 0; ///< bit k : la ligne k commence une alerte (un petit écart au-dessus, s'il tient)
+    ui::Text speed {}; ///< mode de vitesse de cette impression : « Normal »
+    ui::Text speed_percent {}; ///< « 100 % »
+    ui::Text plate {}; ///< nom du plateau posé
+    bool bed_soak = true, nozzle_soak = true; ///< absorption du plateau, stabilisation de la buse
+    bool mesh_offered = false; ///< « Maillage » à côté d'« Imprimer »
+    bool mesh_reuse = false; ///< repris (sinon palpé en entier)
+    bool can_print = true; ///< clé présente, pas d'impression en cours : sinon « Imprimer » et « Associer » sont inactifs
+};
+
+namespace preview {
+    // style-debut: en attente du socle (jeton de la vignette d'« Avant l'impression », la 313 × 173 au cinquième)
+    inline constexpr int16_t image_w = 62, image_h = 34; ///< dans la clé des caches : ne pas changer
+    // style-fin
+    inline constexpr int16_t tight = style::gap_s / 2; ///< écarts de la colonne de gauche : 5 emplacements et 2 lignes d'alerte tiennent
+    inline constexpr int16_t slot_pitch = style::line_h(style::font_body) + 1; ///< d'une ligne d'emplacement à la suivante
+
+    constexpr Rect16 upper() {
+        return layout::above(style::page, style::h_button);
+    }
+    /// Colonne de gauche : le fichier
+    constexpr Rect16 left() {
+        return layout::column(upper(), 2, 0);
+    }
+    /// Colonne de droite : les options
+    constexpr Rect16 right() {
+        return layout::column(upper(), 2, 1);
+    }
+    constexpr Rect16 name() {
+        return layout::top(left(), style::line_h(style::font_title));
+    }
+    /// La vignette 62 × 34 (fenêtre directe de l'écran)
+    constexpr Rect16 image() {
+        return Rect16(left().Left(), name().Top() + name().Height() + tight, image_w, image_h);
+    }
+    /// Durée et « grammes · mètres », à droite de la vignette
+    constexpr Rect16 summary() {
+        return layout::after(Rect16(left().Left(), image().Top(), left().Width(), image().Height()), image().Width(), style::gap);
+    }
+    constexpr int16_t slots_top() {
+        return image().Top() + image().Height() + tight;
+    }
+    /// Ligne de l'emplacement k, colonne par colonne de rows lignes (print_info::row_place : deux colonnes de 4 au-delà
+    /// de 5 emplacements, INDX)
+    constexpr Rect16 slot(uint8_t k, uint8_t rows, bool two_columns) {
+        const Rect16 col = layout::column(left(), two_columns ? 2 : 1, rows ? k / rows : 0, style::gap_s);
+        return Rect16(col.Left(), int16_t(slots_top() + (rows ? k % rows : 0) * slot_pitch), col.Width(), style::line_h(style::font_body));
+    }
+    /// Les alertes : sous la dernière des rows lignes d'emplacement, jusqu'en bas de la colonne
+    constexpr Rect16 alerts(uint8_t rows) {
+        const int16_t y = slots_top() + rows * slot_pitch + tight;
+        return Rect16::fromLTRB(left().Left(), y, left().Left() + left().Width(), left().Top() + left().Height());
+    }
+    /// Option i de la colonne de droite : Vitesse, Plateau, Absorption, Stabilisation
+    constexpr Rect16 option(uint8_t i) {
+        return layout::row(right(), 4, i, style::gap_s);
+    }
+    /// « Imprimer » : la colonne de gauche du pied, ou sa moitié gauche quand « Maillage » est proposé
+    constexpr Rect16 print(bool mesh) {
+        return mesh ? layout::column(layout::footer_button(0, 2), 2, 0) : layout::footer_button(0, 2);
+    }
+    constexpr Rect16 mesh() {
+        return layout::column(layout::footer_button(0, 2), 2, 1);
+    }
+    constexpr Rect16 map() {
+        return layout::footer_button(1, 2);
+    }
+    /// Corps de la cible tag (Tag)
+    constexpr Rect16 target(uint8_t tag, bool mesh_offered) {
+        return tag < PreviewModel::tag_print ? option(tag) : tag == PreviewModel::tag_print ? print(mesh_offered)
+            : tag == PreviewModel::tag_mesh                                                 ? mesh()
+                                                                                            : map();
+    }
+
+    static_assert(summary().Width() >= 13 * style::char_w(style::font_body), "« 38 g · 12.6 m » à droite de la vignette");
+    static_assert(alerts(5).Height() >= 2 * style::line_h(style::font_body), "le pire cas (5 emplacements du MMU, ou 2 colonnes de 4 de l'INDX) laisse encore une alerte de deux lignes");
+    static_assert(alerts(0).Height() / style::line_h(style::font_body) <= PreviewModel::max_alert_lines, "toutes les lignes d'alerte qui tiennent ont leur place");
+    static_assert(option(0).Height() >= style::h_button && option(3).Height() >= style::h_button && option(3).Top() + option(3).Height() <= upper().Top() + upper().Height());
+    static_assert(print(true).Width() >= 2 * style::pad_s + style::icon + 8 * style::char_w(style::font_body), "« Imprimer » avec son icône à côté de « Maillage »");
+} // namespace preview
+
+/// Le contenu : le fond de la page, la colonne du fichier, les options, le pied (l'en-tête et les onglets sont des
+/// fenêtres de l'écran)
+void draw_preview(ui::Canvas &c, const PreviewModel &m);
+
+} // namespace od3d

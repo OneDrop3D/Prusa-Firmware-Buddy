@@ -1,6 +1,8 @@
 /// @file
 #include "screen_objects_od3d.hpp"
 
+#include "menu_od3d.hpp" // section_tab
+
 #include "spool_draw.hpp"
 #include "thumbnail_od3d.hpp" // draw_pixels
 
@@ -27,46 +29,23 @@ namespace {
     static_assert(om::max_objects == marlin_vars_t::CANCEL_OBJECTS_NAME_COUNT, "places et noms : les mêmes objets");
 
     // ---- Géométrie ----
-    // Le plan à gauche, à l'échelle du plateau et le plus grand possible ; une colonne d'au moins 180 px à droite
+    // Le plan à gauche, à l'échelle du plateau, réduit à la hauteur de la page (page_objects_od3d.hpp)
     constexpr float bed_x = X_BED_SIZE;
     constexpr float bed_y = Y_BED_SIZE;
-    constexpr float scale = std::min(272 / bed_x, 262 / bed_y);
-    constexpr Rect16 map_rect = { 8, 48, uint16_t(bed_x * scale + 0.5f), uint16_t(bed_y * scale + 0.5f) };
+    constexpr Rect16 map_rect = objects::map(bed_x, bed_y);
+    // style-debut: plan du plateau, fenêtre directe peinte point par point
     constexpr int16_t pad = 6; ///< le plateau dans le plan, loin des coins arrondis
     constexpr int plan_w = map_rect.Width() - 2 * pad;
     constexpr int plan_h = map_rect.Height() - 2 * pad;
     constexpr int min_side = 10; ///< un petit objet se voit et se touche
     constexpr int reach = 12; ///< un toucher à côté d'un objet le choisit encore
-
-    constexpr int16_t col_x = map_rect.Left() + map_rect.Width() + 12;
-    constexpr uint16_t col_w = style::screen_w - style::margin - col_x;
-    constexpr Rect16 info_rect = { col_x, 48, col_w, 160 };
-    constexpr uint16_t half_w = (col_w - 4 - 8) / 2;
-    constexpr Rect16 previous_body = { int16_t(col_x + 2), 216, half_w, 40 };
-    constexpr Rect16 next_body = { int16_t(col_x + 2 + half_w + 8), 216, half_w, 40 };
-    constexpr Rect16 cancel_body = { int16_t(col_x + 2), 266, uint16_t(col_w - 4), 40 };
-
-    // CORE One 250 × 220, INDX 250 × 205,5, CORE One L 301 × 275 : plan de 272 px de large, colonne de 180 px
-    static_assert(col_w >= 180 && map_rect.Top() + map_rect.Height() <= style::screen_h - 4);
-    static_assert(info_rect.Top() + info_rect.Height() < style::with_ring(previous_body).Top());
-    static_assert(style::with_ring(previous_body).Bottom() < style::with_ring(cancel_body).Top() && style::with_ring(cancel_body).Bottom() < style::screen_h);
+    // style-fin
+    static_assert(map_rect.Height() <= style::page.Height() && map_rect.Width() > 0);
 
     // ---- Couleurs ----
     const Color &map_back = style::thumb_back; ///< comme la carte de Déplacer les axes
     const Color &map_grid = style::grid;
-    constexpr Color canceled_fill = Color::from_raw(0x6E2A22); ///< rouge sombre
     constexpr Color selected_ring = style::text_strong;
-
-    constexpr Color fill_of(ObjectState s) {
-        switch (s) {
-        case ObjectState::printing:
-            return style::accent;
-        case ObjectState::canceled:
-            return canceled_fill;
-        default:
-            return style::target;
-        }
-    }
 
     /// Grille tous les 50 mm en X et 55 mm en Y, comme la carte de Déplacer les axes
     constexpr bool grid_x(int px) {
@@ -163,6 +142,7 @@ int ObjectMap::hit(point_ui16_t p) const {
 }
 
 void ObjectMap::unconditionalDraw() {
+    // style-debut: plan du plateau, fenêtre directe peinte point par point sur le puits de la page
     const int w = map_rect.Width(), h = map_rect.Height();
     constexpr int r = style::radius;
     int row = -1;
@@ -195,7 +175,7 @@ void ObjectMap::unconditionalDraw() {
             if (const int layer = int(it.state) + (chosen ? 4 : 0); layer > top) {
                 top = layer;
                 const bool ring = chosen && std::min({ px - it.rect.x, it.rect.x + it.rect.w - 1 - px, py - it.rect.y, it.rect.y + it.rect.h - 1 - py }) < 2;
-                c = ring ? selected_ring : fill_of(it.state);
+                c = ring ? selected_ring : object_fill(it.state);
             }
         }
         // Coins arrondis, lissés sur le fond de l'écran
@@ -212,7 +192,7 @@ void ObjectMap::unconditionalDraw() {
         const Item &it = view.items[i];
         char number[12];
         snprintf(number, sizeof(number), "%d", int(i + 1));
-        const int16_t tw = int16_t(strlen(number) * width(Font::small)), th = int16_t(height(Font::small));
+        const int16_t tw = int16_t(strlen(number) * style::char_w(style::font_body)), th = style::line_h(style::font_body);
         if (it.rect.w < tw + 6 || it.rect.h < th + 4) {
             continue;
         }
@@ -221,95 +201,40 @@ void ObjectMap::unconditionalDraw() {
             return &o != &it && o.rect.w > 0 && o.rect.x < label.x + label.w && label.x < o.rect.x + o.rect.w && o.rect.y < label.y + label.h && label.y < o.rect.y + o.rect.h;
         });
         if (alone) {
-            draw_text(Rect16(map_rect.Left() + pad + label.x, map_rect.Top() + pad + label.y, label.w, label.h), string_view_utf8::MakeRAM(number), Font::small,
-                it.state == ObjectState::printing ? style::on_accent : style::text_strong, fill_of(it.state), Align_t::Center());
+            draw_text(Rect16(map_rect.Left() + pad + label.x, map_rect.Top() + pad + label.y, label.w, label.h), string_view_utf8::MakeRAM(number), Font::small, // style: le numéro d'un objet, dans le plan peint par la fenêtre directe
+                it.state == ObjectState::printing ? style::on_accent : style::text_strong, object_fill(it.state), Align_t::Center());
         }
     }
-}
-
-// ---- Objet choisi ----
-
-ObjectInfo::ObjectInfo(window_t *parent)
-    : window_t(parent, info_rect) {}
-
-void ObjectInfo::set(const View &v) {
-    if (v == view) {
-        return;
-    }
-    view = v;
-    Invalidate();
-}
-
-void ObjectInfo::unconditionalDraw() {
-    display::fill_rect(info_rect, style::screen);
-    const int16_t x = info_rect.Left();
-    const uint16_t w = info_rect.Width();
-    constexpr int16_t line = height(Font::small) + 4;
-    int16_t y = info_rect.Top();
-    if (view.object >= 0) {
-        // Gras s'il tient (16 caractères), sinon en petit (20) : « 3 · Shape-Box id:2 » se lit encore en entier
-        const Font font = string_view_utf8::MakeRAM(view.label.data()).computeNumUtf8Chars() * width(Font::normal) <= w ? Font::normal : Font::small;
-        draw_text(Rect16(x, y, w, height(Font::normal)), string_view_utf8::MakeRAM(view.label.data()), font, style::text_strong, style::screen);
-        y += height(Font::normal) + 6;
-        switch (view.state) {
-        case ObjectState::printing:
-            draw_text(Rect16(x, y, w, line), _("Printing now"), Font::small, style::accent, style::screen);
-            break;
-        case ObjectState::canceled:
-            draw_text(Rect16(x, y, w, line), _("Canceled"), Font::small, style::text_danger, style::screen);
-            break;
-        case ObjectState::waiting:
-            draw_text(Rect16(x, y, w, line), _("Still to print"), Font::small, style::text_soft, style::screen);
-            break;
-        }
-        y += line;
-        if (!view.placed && view.state != ObjectState::canceled) {
-            draw_text(Rect16(x, y, w, line), _("Place not known yet"), Font::small, style::text_tertiary, style::screen);
-        }
-        y += line;
-    }
-    draw_text(Rect16(x, y, w, line), _("Tap an object"), Font::small, style::text_tertiary, style::screen);
-
-    // Légende, en bas du cadre
-    struct Key {
-        ObjectState state;
-        const char *text;
-    };
-    static constexpr Key keys[] = {
-        { ObjectState::printing, N_("Printing now") },
-        { ObjectState::canceled, N_("Canceled") },
-        { ObjectState::waiting, N_("Still to print") },
-    };
-    y = info_rect.Top() + info_rect.Height() - int16_t(std::size(keys)) * line;
-    for (const Key &k : keys) {
-        display::fill_rect(Rect16(x, y + (line - 10) / 2, 10, 10), fill_of(k.state));
-        draw_text(Rect16(x + 16, y, w - 16, line), _(k.text), Font::small, style::text_muted, style::screen);
-        y += line;
-    }
+    // style-fin
 }
 
 // ---- Écran ----
 
 ScreenObjects::ScreenObjects()
-    : Screen(true)
+    : ScreenObjects(std::make_index_sequence<ObjectsModel::tags>()) {}
+
+template <size_t... I>
+ScreenObjects::ScreenObjects(std::index_sequence<I...>)
+    : ui::PageScreen(true, ui::paint<ObjectsModel, draw_objects>, &model, &model.chrome, style::page_area)
     , header(this, _("Cancel objects"), true)
     , map(this)
-    , info(this)
-    , previous(this, previous_body, select_previous, string_view_utf8::MakeNULLSTR(), &img::arrow_left_10x16, style::surface, style::text_strong)
-    , next(this, next_body, select_next, string_view_utf8::MakeNULLSTR(), &img::arrow_right_10x16, style::surface, style::text_strong)
-    , cancel(this, cancel_body, cancel_selected, _("Cancel this object"), nullptr, style::secondary, style::text_danger) {
+    , zones { ui::Zone(this, objects::target(map_rect, I), I)... }
+    , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // comme la liste de Prusa : l'écran reste ouvert pendant l'impression
+    model.bed_x = bed_x;
+    model.bed_y = bed_y;
+    model.label = ui::raw(label.data());
     selected = -1; // l'objet en cours, au premier relevé
     update();
-    next.SetFocus(); // pas sur « Annuler » : un clic de molette par mégarde n'annule rien
+    zones[ObjectsModel::tag_next].SetFocus(); // pas sur « Annuler » : un clic de molette par mégarde n'annule rien
 }
 
 void ScreenObjects::update() {
     updated_ms = ticks_ms();
     refresh = false;
-    const auto &objects = buddy::cancel_object();
-    const int16_t count = objects.object_count();
-    const int16_t current = objects.current_object();
+    const auto &cancel = buddy::cancel_object();
+    const int16_t count = cancel.object_count();
+    const int16_t current = cancel.current_object();
     if (selected >= count) {
         selected = int16_t(count - 1);
     }
@@ -329,30 +254,53 @@ void ScreenObjects::update() {
     }
     map.set(plan);
 
-    ObjectInfo::View chosen;
-    if (selected >= 0) {
-        chosen.object = selected;
-        chosen.state = state_of(selected, current);
-        chosen.placed = om::box(selected) != om::unknown;
-        write_label(selected, chosen.label);
+    // L'objet choisi : la colonne n'est recomposée que s'il change
+    std::array<char, 40> text {};
+    const bool chosen = selected >= 0;
+    const ObjectState state = chosen ? state_of(selected, current) : ObjectState::waiting;
+    const bool placed = chosen && om::box(selected) != om::unknown;
+    if (chosen) {
+        write_label(selected, text);
     }
-    info.set(chosen);
-
-    previous.enable(count > 1);
-    next.enable(count > 1);
-    cancel.enable(selected >= 0 && chosen.state != ObjectState::canceled);
+    if (chosen != model.chosen || state != model.state || placed != model.placed || text != label) {
+        label = text;
+        model.chosen = chosen;
+        model.state = state;
+        model.placed = placed;
+        mark(objects::info(map_rect));
+    }
+    model.can_step = count > 1;
+    model.can_cancel = chosen && state != ObjectState::canceled;
+    zones[ObjectsModel::tag_previous].enable(model.can_step);
+    zones[ObjectsModel::tag_next].enable(model.can_step);
+    zones[ObjectsModel::tag_cancel].enable(model.can_cancel);
 }
 
 void ScreenObjects::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     switch (event) {
     case GUI_event_t::TOUCH_CLICK:
-        // Le plan n'est pas actif (hors de la molette) : son toucher est lu ici
+        // Le plan n'est pas une cible (hors de la molette) : son toucher est lu ici
         if (const point_ui16_t p = event_conversion_union { .pvoid = param }.point; map_rect.Contain(p)) {
             if (const int i = map.hit(p); i >= 0) {
                 selected = int16_t(i);
                 update();
             }
             return;
+        }
+        break;
+    case GUI_event_t::CHILD_CLICK:
+        switch (reinterpret_cast<uintptr_t>(param)) {
+        case ObjectsModel::tag_previous:
+            select_previous();
+            return;
+        case ObjectsModel::tag_next:
+            select_next();
+            return;
+        case ObjectsModel::tag_cancel:
+            cancel_selected();
+            return;
+        default:
+            break;
         }
         break;
     case GUI_event_t::LOOP:
@@ -364,7 +312,7 @@ void ScreenObjects::windowEvent(window_t *sender, GUI_event_t event, void *param
     default:
         break;
     }
-    Screen::windowEvent(sender, event, param);
+    ui::PageScreen::windowEvent(sender, event, param);
 }
 
 } // namespace od3d

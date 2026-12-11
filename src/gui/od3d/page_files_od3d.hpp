@@ -1,0 +1,80 @@
+/// @file
+/// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.8, fiche T104) : l'onglet Imprimer (grille des fichiers) en page.
+/// Quatre cartes en 2 × 2 : un puits en haut (la vignette 104 × 57, une fenêtre directe de l'écran, FileThumb, peinte
+/// après le flux ; sans image, l'icône du fichier ou du dossier reste), puis le nom, « 2 h 14 · 38 g » (ou « Dossier »,
+/// « Retour ») et les bobines employées. La carte ciblée a le bas plus clair. Curseur de défilement dans la marge droite ;
+/// dossier vide ou pas de clé : une phrase au milieu. L'écran (ScreenFiles, screen_files_od3d.hpp) remplit le modèle,
+/// pose une cible (ui::Zone) sur le bas de chaque carte ; l'en-tête et les onglets sont ses fenêtres.
+#pragma once
+
+#include "layout_od3d.hpp"
+#include "spool_draw.hpp"
+#include "style_od3d.hpp"
+#include "ui_od3d.hpp"
+
+#include <array>
+#include <cstdint>
+
+namespace od3d {
+
+struct FileGridModel {
+    static constexpr uint8_t cols = 2, rows = 2, places = cols * rows;
+    static constexpr uint8_t max_spools = 8; ///< emplacements : 8 têtes de l'INDX au plus (print_info::max_tools)
+
+    /// Une carte. Ses textes sont gardés ici : un écran tient dans 4 192 o (ScreenFactory::Storage)
+    struct Card {
+        enum class Kind : uint8_t {
+            none, ///< pas d'entrée (fin de liste) : rien, le fond de la page
+            file,
+            folder, ///< « Dossier » sous le nom
+            up, ///< « .. » : dossier parent, « Retour » sous le nom
+        };
+        Kind kind = Kind::none;
+        uint8_t spools = 0; ///< bit s : le fichier emploie la bobine de l'emplacement s (une bobine par bit, de gauche à droite)
+        std::array<char, 32> name {}; ///< nom sans extension, coupé par l'écran (« ... »)
+        std::array<char, 24> info {}; ///< fichier : « 2 h 14 · 38 g »
+    };
+
+    ui::Chrome chrome {}; ///< chrome.focus : la carte ciblée (son numéro)
+    std::array<Card, places> cards {};
+    std::array<Color, max_spools> colors {}; ///< couleur de la bobine de chaque emplacement
+    uint8_t no_spool = 0; ///< bit s : pas de bobine sur l'emplacement s
+    int count = 0; ///< entrées du dossier, « .. » compris : le curseur, et la phrase quand il n'y en a aucune
+    int first = 0; ///< rang de la carte en haut à gauche
+    bool usb = true; ///< dossier vide : « Pas de fichier imprimable » ; sans clé : « Insérez une clé USB »
+};
+
+/// Corps de la carte i (rangée par rangée)
+constexpr Rect16 grid_card(uint8_t i) {
+    return layout::cell(style::page, FileGridModel::cols, FileGridModel::rows, i);
+}
+/// Le puits de la carte : la vignette et sa marge
+constexpr Rect16 grid_well(uint8_t i) {
+    return layout::top(grid_card(i), style::thumb_s_h + 2 * style::pad_s);
+}
+/// L'image de la vignette (104 × 57, fenêtre directe de l'écran) : sa taille est dans la clé des caches
+constexpr Rect16 grid_image(uint8_t i) {
+    return layout::centered(grid_well(i), style::thumb_s_w, style::thumb_s_h);
+}
+/// Le bas de la carte : nom, durée, bobines. La cible de la molette : son focus ne repeint pas la vignette
+constexpr Rect16 grid_text(uint8_t i) {
+    return layout::below(grid_card(i), grid_well(i).Height(), 0);
+}
+/// Le curseur de défilement, dans la marge droite
+constexpr Rect16 grid_track() {
+    return layout::centered(Rect16(style::page.Left() + style::page.Width(), style::page.Top(), style::margin, style::page.Height()), style::gap_s, style::page.Height());
+}
+/// Toute la grille et son curseur : ce qu'un défilement recompose
+constexpr Rect16 grid_area() {
+    return layout::join(style::page, grid_track());
+}
+
+static_assert(grid_card(0).Height() >= grid_well(0).Height() + style::line_h(style::font_title) + style::line_h(style::font_body), "nom et durée sous la vignette");
+static_assert(grid_image(0).Top() > style::with_ring(grid_text(0)).Bottom() || style::with_ring(grid_text(0)).Top() > grid_image(0).Bottom(),
+    "le focus d'une carte ne repeint pas sa vignette");
+static_assert(grid_track().Left() > style::with_ring(grid_card(3)).Right() && grid_track().Right() < style::screen_w);
+
+/// Le contenu : le fond de la page, les cartes, le curseur (l'en-tête et les onglets sont des fenêtres de l'écran)
+void draw_file_grid(ui::Canvas &c, const FileGridModel &m);
+
+} // namespace od3d

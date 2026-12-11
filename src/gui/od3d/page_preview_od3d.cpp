@@ -1,0 +1,97 @@
+/// @file
+#include "page_preview_od3d.hpp"
+
+#include <bit>
+
+namespace od3d {
+
+namespace {
+
+    /// Bobine, « n · matière », grammes du fichier à droite (en jaune s'ils dépassent le reste de la bobine)
+    void slot_row(ui::Canvas &c, Rect16 row, const PreviewModel::Slot &s, bool two_columns) {
+        if (!c.touches(row)) {
+            return;
+        }
+        c.spool(point_i16_t { row.Left(), int16_t(row.Top() + (row.Height() - style::spool_s) / 2) }, s.look, style::spool_s);
+        // Deux colonnes : « 7 PETG » (6 caractères) puis « 120g » (4) dans 112 px
+        const Rect16 grams = layout::right(row, (two_columns ? 4 : 6) * style::char_w(style::font_body));
+        ui::label(c, layout::before(layout::after(row, style::spool_s, style::gap_s), grams.Width(), two_columns ? 0 : style::gap_s), s.label, style::font_body, style::text_strong);
+        ui::label(c, grams, s.grams, style::font_body, s.low ? style::tone_text(style::Tone::warning) : style::text_muted, Align_t::RightCenter());
+    }
+
+    /// Une option : étiquette au-dessus, valeur dessous (ui::value_lines), l'étiquette sur toute la largeur ; à droite, un
+    /// interrupteur sur la ligne de la valeur ou un texte sur celle de l'étiquette (« Stabilisation de la buse » et
+    /// « Très rapide » tiennent en entier)
+    void option(ui::Canvas &c, Rect16 r, const ui::ValueSpec &spec, ui::State st, ui::Accessory toggle, const ui::Text &aside = {}) {
+        if (!c.touches(r)) {
+            return;
+        }
+        const ui::Skin s = ui::skin(spec.look, st, c.ground());
+        ui::body(c, r, s);
+        const int16_t value_bottom = r.Top() + ui::value_lines(c, r, spec, s);
+        const int16_t right = r.Left() + r.Width() - style::pad;
+        if (toggle != ui::Accessory::none) {
+            ui::accessory(c, point_i16_t { int16_t(right - ui::accessory_w(toggle)), int16_t(value_bottom - style::line_h(style::font_title) / 2) }, toggle, st);
+        }
+        const int16_t label_top = value_bottom - style::line_h(style::font_title) - style::line_h(style::font_body);
+        ui::label(c, Rect16::fromLTRB(r.Left() + style::pad, label_top, right, label_top + style::line_h(style::font_body)), aside, style::font_body, s.fg_soft, Align_t::RightCenter());
+    }
+
+    /// Les lignes des alertes, un petit écart entre deux alertes s'il tient
+    void alerts(ui::Canvas &c, const PreviewModel &m) {
+        const Rect16 area = preview::alerts(m.slot_rows);
+        if (!m.alert_lines || !c.touches(area)) {
+            return;
+        }
+        const int16_t lh = style::line_h(style::font_body);
+        const int gaps = std::popcount(uint8_t(m.alert_starts & ~1u));
+        const int16_t gap = m.alert_lines * lh + gaps * style::gap_s <= area.Height() ? style::gap_s : 0;
+        int16_t y = area.Top();
+        for (uint8_t k = 0; k < m.alert_lines && k < m.alerts.size(); ++k) {
+            y += k && (m.alert_starts >> k & 1) ? gap : 0;
+            ui::label(c, Rect16(area.Left(), y, area.Width(), lh), m.alerts[k], style::font_body, style::tone_text(style::Tone::warning));
+            y += lh;
+        }
+    }
+
+} // namespace
+
+void draw_preview(ui::Canvas &c, const PreviewModel &m) {
+    using P = PreviewModel;
+    c.background(ui::Ground::page);
+
+    // Le fichier
+    ui::label(c, preview::name(), m.name, style::font_title, style::text_strong);
+    const Rect16 image = preview::image();
+    if (c.touches(image)) {
+        c.round(image, style::radius_for(image.Height()), style::thumb_back);
+        c.icon(point_i16_t { int16_t(image.Left() + (image.Width() - style::icon) / 2), int16_t(image.Top() + (image.Height() - style::icon) / 2) }, img::print_16x16);
+    }
+    const int16_t lh = style::line_h(style::font_body);
+    const Rect16 summary = layout::centered(preview::summary(), preview::summary().Width(), 2 * lh);
+    ui::label(c, layout::top(summary, lh), m.duration, style::font_body, style::text_muted);
+    ui::label(c, layout::bottom(summary, lh), m.amounts, style::font_body, style::text_muted);
+    const bool two_columns = m.slot_rows < m.slot_count;
+    for (uint8_t k = 0; k < m.slot_count && k < m.slots.size(); ++k) {
+        slot_row(c, preview::slot(k, m.slot_rows, two_columns), m.slots[k], two_columns);
+    }
+    alerts(c, m);
+
+    // Les options de cette impression
+    const ui::Accessory bed = m.bed_soak ? ui::Accessory::toggle_on : ui::Accessory::toggle_off;
+    const ui::Accessory nozzle = m.nozzle_soak ? ui::Accessory::toggle_on : ui::Accessory::toggle_off;
+    option(c, preview::option(0), { .label = ui::tr(N_("Speed")), .value = m.speed, .icon = &img::speed_16x16 }, ui::state(m.chrome.focus, P::tag_speed), ui::Accessory::none, m.speed_percent);
+    ui::value(c, preview::option(1), { .label = ui::tr(N_("Build plate")), .value = m.plate, .accessory = ui::Accessory::chevron }, ui::state(m.chrome.focus, P::tag_plate));
+    // Les titres des mêmes réglages dans Réglages › Impression : seule leur 1re ligne s'affiche
+    option(c, preview::option(2), { .label = ui::tr(N_("Bed heat soak\nOff: faster, uneven 1st layer")), .value = ui::tr(m.bed_soak ? N_("Yes") : N_("No")) }, ui::state(m.chrome.focus, P::tag_bed), bed);
+    option(c, preview::option(3), { .label = ui::tr(N_("Nozzle settle wait\nOff: no 5 s pause at each heat-up")), .value = ui::tr(m.nozzle_soak ? N_("Yes") : N_("No")) }, ui::state(m.chrome.focus, P::tag_nozzle), nozzle);
+
+    // Le pied
+    ui::button(c, preview::print(m.mesh_offered), { .label = ui::tr(N_("Print now")), .icon = &img::print_16x16, .look = ui::Look::primary }, ui::state(m.chrome.focus, P::tag_print, m.can_print));
+    if (m.mesh_offered) {
+        ui::value(c, preview::mesh(), { .label = ui::tr(N_("Bed mesh")), .value = ui::tr(m.mesh_reuse ? N_("Reused") : N_("Probed")), .look = ui::Look::raised }, ui::state(m.chrome.focus, P::tag_mesh));
+    }
+    ui::button(c, preview::map(), { .label = ui::tr(N_("Map colours")) }, ui::state(m.chrome.focus, P::tag_map, m.can_print));
+}
+
+} // namespace od3d

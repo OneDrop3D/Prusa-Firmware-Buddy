@@ -4,6 +4,9 @@
 /// d'impression de Prusa (marlin_client::print_start) : ses vérifications et l'association des outils restent.
 #pragma once
 
+#include "page_files_od3d.hpp"
+#include "page_preview_od3d.hpp"
+#include "page_screen_od3d.hpp"
 #include "print_info_od3d.hpp"
 #include "thumbnail_od3d.hpp"
 #include "widgets_od3d.hpp"
@@ -13,6 +16,7 @@
 #include <lazyfilelist.hpp>
 #include <optional>
 #include <span>
+#include <utility>
 
 class AnyGcodeFormatReader;
 
@@ -78,16 +82,12 @@ namespace big_thumb {
 
 class ScreenFiles;
 
-/// Carte d'un fichier ou d'un dossier de la grille : nom, « durée · grammes », bobines utilisées. La vignette est une
-/// fenêtre à part (FileThumb) : le focus ne la redessine pas.
-class FileTile : public window_t {
+/// Cible d'une carte de la grille (page_files_od3d.hpp) : le bas de la carte (nom, durée, bobines), touchée sur toute
+/// la carte. Son focus ne repeint pas la vignette (FileThumb, une autre fenêtre). Elle garde l'entrée qu'elle montre ;
+/// la molette y avance d'un fichier.
+class FileTile final : public ui::Zone {
 public:
-    enum class Kind : uint8_t {
-        none, ///< pas d'entrée : la place est repeinte au fond de l'écran
-        file,
-        folder,
-        up, ///< « .. » : dossier parent
-    };
+    using Kind = FileGridModel::Card::Kind;
 
     FileTile(ScreenFiles &screen, uint8_t index);
 
@@ -95,34 +95,30 @@ public:
     /// s'affiche sans attendre la clé).
     void set(Kind kind, uint8_t index_in_view);
 
-    /// Métadonnées lues avec la vignette : la ligne « durée · grammes » se redessine
+    /// Métadonnées lues avec la vignette : la ligne « durée · grammes » et les bobines se redessinent
     void set_info(const print_info::FileInfo &set);
 
     /// Les métadonnées restent à lire sur la clé
     bool needs_info() const { return info_pending; }
-    const print_info::FileInfo &file_info() const { return info; }
 
     Kind kind = Kind::none;
     uint8_t view_index = 0; ///< place dans la fenêtre de la liste (LazyDirView)
-    const uint8_t index; ///< place dans la grille
+    const uint8_t index; ///< place dans la grille (= tag)
 
 protected:
-    void unconditionalDraw() override;
-    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
+    Rect16 get_rect_for_touch() const override; ///< toute la carte, vignette comprise
+    void windowEvent(window_t *sender, GUI_event_t event, void *param) override; ///< la molette : un fichier par cran
 
 private:
     ScreenFiles &screen;
-    print_info::FileInfo info;
     bool info_pending = false;
-    bool body_shown = false; ///< corps peint (pas le fond d'une place vide) : sa marge et ses coins restent à l'écran
 };
 
-/// Haut d'une carte : la case de la vignette et son icône. L'image y est dessinée tout de suite si elle est en RAM ;
-/// sinon ScreenFiles la pose ensuite, une carte par tour de boucle : depuis la flash externe, puis par bandes depuis la
-/// clé quand la molette et le doigt sont au repos
+/// La vignette d'une carte (fenêtre directe, peinte après le flux de la page, qui a peint son puits et son icône) : tout
+/// de suite si elle est en RAM ; sinon ScreenFiles la pose ensuite, une carte par tour de boucle : depuis la flash
+/// externe, puis par bandes depuis la clé quand la molette et le doigt sont au repos
 class FileThumb : public window_t {
 public:
-    /// index : celui de la carte, construite après la vignette (son anneau passe sur les coins de la case)
     FileThumb(ScreenFiles &screen, const FileTile &tile, uint8_t index);
 
     /// Vignette encore à lire
@@ -140,26 +136,14 @@ private:
     ScreenFiles &screen;
     const FileTile &tile;
     bool image_drawn = false;
-    bool box_shown = false; ///< case peinte (pas le fond d'une place vide) : seule la place de l'image change ensuite
     bool store_checked = false;
 };
 
-/// Indicateur de position de la grille (piste de 4 px et curseur clair, comme les listes), dans la marge droite
-class GridScroll : public window_t {
-public:
-    GridScroll(ScreenFiles &screen, Rect16 rect);
-
-protected:
-    void unconditionalDraw() override;
-
-private:
-    ScreenFiles &screen;
-};
-
-/// Grille 2 × 2 des fichiers. La molette avance d'un fichier et la grille d'une rangée ; le doigt tire la grille rangée
-/// par rangée, un lancer continue de quelques rangées, un balayage rapide tourne la page. Les noms s'affichent tout de
-/// suite ; vignettes et « durée · grammes » se lisent ensuite, carte ciblée d'abord, une bande par LOOP.
-class ScreenFiles final : public Screen {
+/// Grille 2 × 2 des fichiers (page_files_od3d.hpp). La molette avance d'un fichier et la grille d'une rangée ; le doigt
+/// tire la grille rangée par rangée, un lancer continue de quelques rangées, un balayage rapide tourne la page. Les noms
+/// s'affichent tout de suite ; vignettes et « durée · grammes » se lisent ensuite, carte ciblée d'abord, une bande par
+/// LOOP. Retour (flèche, balayage, appui long) : le dossier parent, l'écran ne se ferme qu'à la racine de la clé.
+class ScreenFiles final : public ui::PageScreen {
 public:
     ScreenFiles();
     ~ScreenFiles();
@@ -171,6 +155,9 @@ public:
     bool path_at(uint8_t index_in_view, std::span<char> out) const; ///< même chose pour une entrée de la fenêtre du dossier
     const char *display_name(const FileTile &tile) const;
 
+    /// La carte de la page : nom, durée, bobines de l'entrée de tile (métadonnées info)
+    void show(const FileTile &tile, const print_info::FileInfo &info);
+
     /// Action d'une carte : ouvre le fichier ou le dossier
     void open(const FileTile &tile);
 
@@ -180,10 +167,9 @@ public:
     /// La case d'une vignette vient d'être repeinte : sa lecture en cours est abandonnée (elle reprendra)
     void thumb_cleared(const FileTile &tile);
 
-    /// Dessine la case et la vignette de la carte si elle est en RAM (QoiCache), d'une passe ; inner : la case est déjà à
-    /// l'écran, l'image seule. false si elle n'y est pas : la flash externe et la clé sont lues ensuite (load_next), jamais
-    /// pendant le dessin
-    bool draw_cached(const FileTile &tile, Rect16 box, bool inner) const;
+    /// Dessine la vignette de la carte dans box si elle est en RAM (QoiCache). false si elle n'y est pas : la flash
+    /// externe et la clé sont lues ensuite (load_next), jamais pendant le dessin
+    bool draw_cached(const FileTile &tile, Rect16 box) const;
 
     /// Clé de l'entrée index_in_view (chemin path) dans la flash externe (thumb_store)
     uint32_t store_key(uint8_t index_in_view, const char *path) const;
@@ -191,15 +177,14 @@ public:
     int item_count() const; ///< entrées affichables, « .. » compris dans un sous-dossier
     int first_item() const { return first; }
 
-    static constexpr uint8_t cols = 2, rows = 2, tiles_count = cols * rows;
+    static constexpr uint8_t cols = FileGridModel::cols, rows = FileGridModel::rows, tiles_count = FileGridModel::places;
 
-    /// Retour (bouton, balayage) : le dossier parent comme « .. », l'écran ne se ferme qu'à la racine de la clé
+    /// Retour (bouton, balayage, appui long) : le dossier parent comme « .. », l'écran ne se ferme qu'à la racine de la clé
     static void back();
 
 protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-    void draw() override; ///< Screen::draw(), puis la metric « step » d'un cran de molette
-    void unconditionalDraw() override;
+    void draw() override; ///< PageScreen::draw(), puis la metric « step » d'un cran de molette
 
 private:
     /// Relit le dossier, puis fill() ; reuse (retour d'« Avant l'impression ») : la fenêtre gardée, sans relire la clé, si
@@ -244,10 +229,10 @@ private:
     };
 
     Header header;
-    FileThumb thumbs[tiles_count];
+    FileThumb thumbs[tiles_count]; ///< avant les cartes : peintes après le flux de la page
     FileTile tiles[tiles_count];
-    GridScroll scroll;
     TabBar tabs;
+    FileGridModel model;
     LazyDirView<tiles_count> page_view; ///< sans place dans le tas : la page seule, le dossier relu à chaque rangée
     LazyDirViewBase *view = &page_view; ///< entrées du dossier en mémoire : la fenêtre du tas (24), sinon page_view
     std::optional<ScaledQoiReader> scaler; ///< une vignette à la fois ; dans l'écran plutôt que sur la pile (6 Ko)
@@ -278,8 +263,8 @@ private:
     static int first; ///< rang de la carte en haut à gauche (début de rangée)
 };
 
-/// Aperçu d'« Avant l'impression » : la vignette gardée d'une passe, sinon la case et son icône, puis la vignette lue
-/// sur la clé par bandes aux LOOP suivants
+/// Vignette d'« Avant l'impression » (fenêtre directe, peinte après le flux de la page, qui a peint sa case et son
+/// icône) : gardée, d'une passe ; sinon lue sur la clé par bandes aux LOOP suivants
 class PreviewThumb : public window_t {
 public:
     PreviewThumb(window_t *parent, Rect16 rect, const char *path);
@@ -300,10 +285,10 @@ private:
     bool loading = false;
 };
 
-/// « Avant l'impression » : à gauche la vignette, le nom, la durée, « grammes · mètres », une ligne par emplacement
-/// utilisé et les alertes ; à droite les options de cette impression ; en bas « Imprimer », « Maillage » et « Associer
-/// les couleurs »
-class ScreenPreview final : public Screen {
+/// « Avant l'impression » (page_preview_od3d.hpp) : à gauche la vignette, le nom, la durée, « grammes · mètres », une
+/// ligne par emplacement utilisé et les alertes ; à droite les options de cette impression ; en bas « Imprimer »,
+/// « Maillage » et « Associer les couleurs ». Une cible (ui::Zone) par option et par bouton, dans l'ordre de la molette
+class ScreenPreview final : public ui::PageScreen {
 public:
     ScreenPreview();
     ~ScreenPreview();
@@ -314,101 +299,32 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    /// Nom, résumé (à droite de la vignette), ou liste des emplacements et alertes : chacun peint son rect d'une passe,
-    /// fond compris. Avant, le fond de l'écran était peint dessous, puis les textes par-dessus (deux fois les mêmes pixels,
-    /// jusqu'à 126 Ko de plus à chaque ouverture)
-    class InfoPanel : public window_t {
-    public:
-        enum class Part : uint8_t {
-            name,
-            summary,
-            list,
-        };
-        InfoPanel(ScreenPreview &screen, Rect16 rect, Part part);
+    template <size_t... I>
+    ScreenPreview(std::index_sequence<I...>);
 
-    protected:
-        void unconditionalDraw() override;
-
-    private:
-        ScreenPreview &screen;
-        Part part;
-    };
-
-    void draw_summary(Rect16 area); ///< durée, « grammes · mètres », et le fond entre eux
-    void draw_list(Rect16 area); ///< une ligne par emplacement utilisé, puis les alertes dessous
-    void draw_alerts(Rect16 area); ///< les alertes qui tiennent en entier (§3.10), ou le fond
+    void fill_slots(); ///< une ligne par emplacement utilisé
+    void fill_alerts(); ///< les alertes qui tiennent en entier sous les emplacements, coupées en lignes
+    void fill_options(); ///< vitesse, plateau, absorption, stabilisation, maillage
+    void click(uint8_t tag); ///< une option ou un bouton
     void plate_changed(); ///< un autre plateau a été choisi sur la ligne « Plateau »
-    bool alert_sounded = false; ///< son d'alerte joué une fois par ouverture (ui_sounds_od3d.hpp)
-
-    /// Bouton du bas : « Imprimer » (principal, accent, à gauche) ou « Associer les couleurs » (secondaire, à droite)
-    class Button : public Card {
-    public:
-        Button(window_t *parent, Rect16 body, Action action, bool primary);
-
-        /// Inactif (pas de clé, impression en cours) : grisé ; l'action vérifie aussi
-        void set_active(bool set);
-
-    protected:
-        void draw_content(Rect16 body) override;
-
-    private:
-        bool primary;
-        bool active = true;
-    };
-
-    /// « Maillage : repris / nouveau » (F44), entre « Imprimer » et « Associer les couleurs » : reprise du maillage gardé
-    /// ou palpage complet, pour cette impression seulement. Montré si un maillage gardé peut servir (mesh_memory::offered).
-    class MeshChoice : public Card {
-    public:
-        MeshChoice(window_t *parent, Rect16 body, bool shown);
-
-    protected:
-        void draw_content(Rect16 body) override;
-        void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-    };
-
-    /// Une option de cette impression, dans la colonne de droite (08/12 la nuit) : libellé, puis la valeur. Vitesse : le
-    /// mode de cette impression (un toucher passe au suivant). Plateau : le plateau posé (un toucher ouvre la liste).
-    /// Absorption du plateau, stabilisation de la buse : les réglages de Réglages › Impression (heat_soak), lus et écrits
-    /// tels quels
-    class Option : public Card {
-    public:
-        enum class Kind : uint8_t {
-            speed,
-            plate,
-            bed_soak,
-            nozzle_soak,
-        };
-        Option(ScreenPreview &screen, Rect16 body, Kind kind);
-
-    protected:
-        void draw_content(Rect16 body) override;
-        void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-
-    private:
-        static Action action_of(Kind kind);
-        ScreenPreview &screen;
-        Kind kind;
-    };
-
     void update_buttons();
 
     const bool mesh_offered; ///< avant les éléments : « Imprimer » se rétrécit pour « Maillage »
     Header header;
     PreviewThumb thumb;
-    Option speed_row; ///< avant « Imprimer » : la molette parcourt les options de haut en bas, puis les boutons
-    Option plate_row;
-    Option bed_row;
-    Option nozzle_row;
-    Button print;
-    MeshChoice mesh;
-    Button map;
+    ui::Zone zones[PreviewModel::tags]; ///< options de haut en bas, puis les boutons : l'ordre de la molette
     TabBar tabs;
+    PreviewModel model;
     print_info::FileInfo info;
+    bool alert_sounded = false; ///< son d'alerte joué une fois par ouverture (ui_sounds_od3d.hpp)
     std::array<char, 48> name {}; ///< 20 caractères, accents compris (2 octets), et « ... »
-    InfoPanel name_panel;
-    InfoPanel summary;
-    InfoPanel list;
+    std::array<char, 16> duration {};
+    std::array<char, 24> amounts {};
+    std::array<std::array<char, 16>, PreviewModel::max_slots> slot_labels {};
+    std::array<std::array<char, 8>, PreviewModel::max_slots> slot_grams {};
+    std::array<char, 256> alert_text {}; ///< les lignes des alertes montrées, chacune terminée par '\0'
+    std::array<char, 24> speed {}, plate {};
+    std::array<char, 8> speed_percent {};
 };
 
 } // namespace od3d

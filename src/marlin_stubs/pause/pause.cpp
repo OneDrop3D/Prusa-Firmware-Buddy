@@ -931,15 +931,7 @@ bool Pause::nozzle_cleaner_purge_sequence() {
 #endif // HAS_NOZZLE_CLEANER()
 
 void Pause::color_correct_ask_process(Response response) {
-#if HAS_LOADCELL() && HAS_MMU2()
-    // OneDrop3D : pendant une série de l'assistant de calibration, pas de « Couleur correcte ? » (retour du 23/11 : une
-    // série sans intervention) ; la purge du test sur le plateau suit le chargement. De même pour la mesure automatique du PA
-    // au départ d'une impression (M-01 ; retour du 25/11 : « pour que tout puisse être automatique »)
-    if (od3d::session::in_series() || od3d::pa::auto_active()) {
-        set(LoadState::load_finalize);
-        return;
-    }
-#endif
+#include "pause_color_correct_od3d.inc" // OneDrop3D : pas de « Couleur correcte ? » pendant une série ou la mesure auto du PA
     setPhase(load_type == LoadType::load_purge ? PhasesLoadUnload::IsColorPurge : PhasesLoadUnload::IsColor);
     switch (response) {
 

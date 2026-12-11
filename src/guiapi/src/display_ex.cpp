@@ -441,20 +441,7 @@ void set_pixel(point_ui16_t pt, Color clr) {
 
 static bool enabled = false;
 
-#if HAS_ILI9488_DISPLAY()
-/// OneDrop3D (09/12) : temps passé à chercher et lire les icônes dans qoi.data, et nombre de lectures (OD3D_UI.CSV :
-/// res_us, res_reads), pour expliquer les 0,45 s des pages sans illustration
-struct ResourceTime {
-    const uint32_t start = od3d::perf::cycles();
-    explicit ResourceTime(uint32_t reads) { od3d::perf::counters.res_reads += reads; }
-    ~ResourceTime() { od3d::perf::counters.res_cycles += od3d::perf::cycles() - start; }
-};
-#else
-struct ResourceTime {
-    explicit ResourceTime(uint32_t) {}
-};
-#endif
-
+#include "display_ex_resource_time_od3d.inc" // OneDrop3D : ResourceTime, temps de lecture des icônes (OD3D_UI.CSV)
 // We are using unbuffered API here, because we don't need the stdio buffer.
 // Reads are already buffered in QOI drawing routines.
 static int resource_fd = -1;

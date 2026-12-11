@@ -62,8 +62,15 @@ namespace {
             if (v.blanc) {
                 return { .texte = texte, .principal = N_("Continue"), .pic = P::pen }; // essai à blanc : rien à monter
             }
+            if (stylo::mode_calage(od3d_store().od3d_stylo_calage.get()) == stylo::Mode::gravite) { // le stylo se monte au-dessus de la poche
+                return { .texte = N_("Pen %d of %d: %s\nKeep it in hand: the head goes over the pocket."), .principal = N_("Continue"), .second = N_("Test without pen"), .pic = P::gravity };
+            }
             return { .texte = texte, .principal = N_("Pen in place"), .second = N_("Test without pen"), .pic = P::pen };
         }
+        case Etape::gravite:
+            return { .texte = N_("Pen %d of %d: %s\nLoosen the screw. Let the pen touch the plate. Tighten."), .principal = N_("Pen in place"), .pic = P::gravity };
+        case Etape::vider_bague:
+            return { .texte = N_("Remove the pen from the holder.\nThe head goes over the pocket."), .principal = N_("Pen removed"), .pic = P::pen_out };
         case Etape::calage_xy:
             return { .texte = N_("Bring the tip to the centre of the disc."), .principal = N_("Confirm"), .layout = M::Layout::cross, .force = true };
         case Etape::garder_xy:
@@ -128,6 +135,7 @@ namespace {
             t.formatted(params, int(n[0]), int(n[1]), int(n[2]), int(n[3])).copyToRAM(full.data(), full.size());
             break;
         case Etape::monter:
+        case Etape::gravite:
             t.formatted(params, int(v.stylo), int(v.stylos), stylo::nom()).copyToRAM(full.data(), full.size());
             break;
         case Etape::retirer_n:
@@ -174,9 +182,10 @@ ScreenStylo::ScreenStylo(std::index_sequence<I...>)
 }
 
 void ScreenStylo::show_settings() {
-    model.sensor = od3d_store().od3d_stylo_calage.get() == 0;
-    const char *const capteur = N_("Setting: sensor"), *const a_la_main = N_("Setting: by hand");
-    model.mode = ui::tr(model.sensor ? capteur : a_la_main);
+    const stylo::Mode mode = stylo::mode_calage(od3d_store().od3d_stylo_calage.get());
+    model.sensor = mode == stylo::Mode::capteur; // le seuil ne sert qu'au capteur
+    constexpr const char *labels[] = { N_("Setting: gravity"), N_("Setting: by hand"), N_("Setting: sensor") };
+    model.mode = ui::tr(labels[uint8_t(mode)]);
     StringViewUtf8Parameters<8> params;
     _("Threshold %d g").formatted(params, int(od3d_store().od3d_stylo_seuil_g.get())).copyToRAM(threshold.data(), threshold.size());
     model.threshold = ui::raw(threshold.data());
@@ -298,8 +307,9 @@ void ScreenStylo::click(uint8_t tag) {
         mark(style::with_ring(stylo_page::step(model.step)));
         pas_index = model.step = uint8_t(tag - M::tag_step0);
         mark(style::with_ring(stylo_page::step(model.step)));
-    } else if (tag == M::tag_mode) { // le seuil apparaît ou part : la page change
-        od3d_store().od3d_stylo_calage.set(od3d_store().od3d_stylo_calage.get() == 0 ? 1 : 0);
+    } else if (tag == M::tag_mode) { // gravité, à la main, capteur ; le seuil apparaît ou part : la page change
+        const uint8_t suivant = (uint8_t(stylo::mode_calage(od3d_store().od3d_stylo_calage.get())) + 1) % uint8_t(stylo::Mode::count);
+        od3d_store().od3d_stylo_calage.set(suivant);
         show(shown, true);
         zones[M::tag_mode].SetFocus();
     } else if (tag == M::tag_less || tag == M::tag_more) {

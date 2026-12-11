@@ -14706,3 +14706,33 @@ msgstr "Start"
 #, c-format
 msgid "Pens: %d"
 msgstr "Pera: %d"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Keep it in hand: the head goes over the pocket."
+msgstr ""
+"Pero %d z %d: %s\n"
+"Držte ho v ruce: hlava najede nad kapsu."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Loosen the screw. Let the pen touch the plate. Tighten."
+msgstr ""
+"Pero %d z %d: %s\n"
+"Povolte šroub. Nechte pero dotknout se podložky. Utáhněte."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the pen from the holder.\n"
+"The head goes over the pocket."
+msgstr ""
+"Vyjměte pero z držáku.\n"
+"Hlava najede nad kapsu."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: gravity"
+msgstr "Nast.: gravitací"

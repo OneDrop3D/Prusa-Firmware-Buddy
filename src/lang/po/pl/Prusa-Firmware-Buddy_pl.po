@@ -14822,3 +14822,33 @@ msgstr "Rysuj"
 #, c-format
 msgid "Pens: %d"
 msgstr "Pisaki: %d"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Keep it in hand: the head goes over the pocket."
+msgstr ""
+"Pisak %d z %d: %s\n"
+"Trzymaj go w ręku: głowica jedzie nad kieszeń."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Loosen the screw. Let the pen touch the plate. Tighten."
+msgstr ""
+"Pisak %d z %d: %s\n"
+"Poluzuj śrubę. Pozwól pisakowi dotknąć płyty. Dokręć."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the pen from the holder.\n"
+"The head goes over the pocket."
+msgstr ""
+"Wyjmij pisak z uchwytu.\n"
+"Głowica jedzie nad kieszeń."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: gravity"
+msgstr "Ust.: grawitacja"

@@ -299,6 +299,34 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         say(e, N_("Pen %d of %d: %s\nTip 15 to 25 mm below the nozzle.\nTighten the screw."), 2, 2, "Feutre rouge tr\xC3\xA8s fin");
         show("stylo-e6-monter-main", e);
     }
+    { // A1 : E6 en calage par gravité (le défaut) : le stylo reste en main, la tête va au-dessus de la poche
+        Example e;
+        base(e, M::Pic::gravity);
+        e.m.marker = M::Marker::pen;
+        e.m.pen = Color::from_raw(0x1E5BD6); // style: couleur d'un stylo d'exemple
+        e.m.settings = true;
+        e.m.sensor = false;
+        e.m.mode = ui::tr(N_("Setting: gravity"));
+        foot(e, N_("Continue"), N_("Test without pen"));
+        say(e, N_("Pen %d of %d: %s\nKeep it in hand: the head goes over the pocket."), 1, 2, "Bleu");
+        show("stylo-e6-gravite", e);
+    }
+    { // A1 : au-dessus de la poche, la flèche du stylo qui glisse, en deux positions
+        Example e;
+        base(e, M::Pic::gravity);
+        foot(e, N_("Pen in place"));
+        say(e, N_("Pen %d of %d: %s\nLoosen the screw. Let the pen touch the plate. Tighten."), 1, 2, "Bleu");
+        show("stylo-gravite", e);
+        e.m.phase = 3;
+        show("stylo-gravite-fleche", e);
+    }
+    { // A1 : un stylo resté dans la bague avant le calage par gravité
+        Example e;
+        base(e, M::Pic::pen_out);
+        foot(e, N_("Pen removed"));
+        say(e, N_("Remove the pen from the holder.\nThe head goes over the pocket."));
+        show("stylo-vider-bague", e);
+    }
     { // E6, essai à blanc : « Continuer » seul
         Example e;
         base(e, M::Pic::pen);

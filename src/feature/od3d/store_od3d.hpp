@@ -160,7 +160,8 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     /// jamais]
     StoreItem<bool, false, ItemFlag::printer_state, names::stylo_monte> od3d_stylo_monte;
     StoreItem<std::array<int16_t, 2>, std::array<int16_t, 2> {}, ItemFlag::calibrations, names::stylo_xy> od3d_stylo_xy;
-    /// Calage (F1b) : 0 par le capteur de force (défaut), 1 à la main ; force qui compte comme un contact [g]
+    /// Calage (stylo::Mode) : 0 par gravité (défaut ; « capteur » avant le 11/12), 1 à la main, 2 par le capteur ; force
+    /// qui compte comme un contact [g]
     StoreItem<uint8_t, 0, ItemFlag::features, names::stylo_calage> od3d_stylo_calage;
     StoreItem<uint8_t, od3d::stylo_math::seuil_defaut_g, ItemFlag::features, names::stylo_seuil> od3d_stylo_seuil_g;
     /// Porte-stylo monté (F1c) : mis à Oui au premier travail au stylo ; porte fermée, ni origine ni départ d'impression

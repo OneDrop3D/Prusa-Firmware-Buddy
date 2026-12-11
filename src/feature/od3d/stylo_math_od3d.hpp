@@ -54,6 +54,10 @@ inline constexpr float depassement_min = 7.f; ///< pointe sous la buse ; moins :
 inline constexpr float depassement_max = 60.f;
 inline constexpr float depassement_essai = 20.f; ///< essai à blanc : comme un stylo qui dépasse de 20 mm
 inline constexpr float e7_au_dessus = 31.f; ///< E7 : pointe 20 mm au-dessus du rond (11) pour le plus long stylo admis
+/// Calage par gravité (A1, réglage par défaut) : la buse au-dessus de la poche à cette hauteur, bague vide ; le stylo glisse
+/// dans la bague jusqu'à la tôle et l'utilisateur serre la vis : le dépassement vaut cette hauteur, sans descente au moteur
+/// avec un stylo. 20 mm : dans la consigne de 15 à 25, la buse 15 mm au-dessus des murs de la poche
+inline constexpr float z_gravite = 20.f;
 inline constexpr float e7_buse_z_min = 14.f; ///< E7 : la buse ne descend jamais plus bas
 inline constexpr float e8_buse_z_min = depassement_min; ///< E8 : plus bas, c'est R7
 inline constexpr float plausible_mm = 12.f; ///< R6 : écart admis à la position nominale, en X et en Y

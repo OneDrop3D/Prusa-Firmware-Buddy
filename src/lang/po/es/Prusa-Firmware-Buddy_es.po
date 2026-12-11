@@ -14961,3 +14961,33 @@ msgstr "Trazar"
 #, c-format
 msgid "Pens: %d"
 msgstr "Plumas: %d"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Keep it in hand: the head goes over the pocket."
+msgstr ""
+"Lápiz %d de %d: %s\n"
+"Téngalo en la mano: el cabezal va sobre la cavidad."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Loosen the screw. Let the pen touch the plate. Tighten."
+msgstr ""
+"Lápiz %d de %d: %s\n"
+"Afloje el tornillo. Deje que el lápiz toque la placa. Apriete."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the pen from the holder.\n"
+"The head goes over the pocket."
+msgstr ""
+"Retire el lápiz del soporte.\n"
+"El cabezal va sobre la cavidad."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: gravity"
+msgstr "Ajuste: gravedad"

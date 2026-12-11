@@ -69,6 +69,8 @@ namespace {
         }
         case M::Pic::pen_out: // le stylo sort par le haut
             return Shaft { at_x(in, 910), at_y(in, 760), at_y(in, 360) };
+        case M::Pic::gravity: // le stylo glisse dans la bague jusqu'à la tôle
+            return Shaft { at_x(in, 910), at_y(in, 300), at_y(in, 700) };
         case M::Pic::plate: // la pointe descend jusqu'à la plaque
             return Shaft { at_x(in, 760), at_y(in, 180), at_y(in, 540) };
         default:
@@ -148,6 +150,26 @@ namespace {
         ui::label(c, Rect16(r.Left(), int16_t((nozzle + tip - lh) / 2), uint16_t(x - r.Left() - style::gap_s), lh), ui::raw("15-25 mm"), style::font_body, line, Align_t::RightCenter());
     }
 
+    /// Calage par gravité : la buse à 20 mm de la tôle, au-dessus de la poche ; le stylo glissé dans la bague touche la tôle,
+    /// la vis (accent) se desserre puis se resserre
+    void gravity_view(ui::Canvas &c, Rect16 r) {
+        c.fill(part(r, 0, 950, 1000, 1000), style::secondary); // la tôle, fond de la poche
+        c.fill(part(r, 0, 860, 60, 950), style::text_muted); // les murs de la poche
+        c.fill(part(r, 940, 860, 1000, 950), style::text_muted);
+        c.round(part(r, 60, 0, 480, 230), style::radius_small, style::text_faint); // la tête
+        c.fill(part(r, 225, 230, 315, 320), style::text_muted); // la buse
+        c.fill(part(r, 250, 320, 290, 370), style::text_muted);
+        c.border(part(r, 560, 110, 790, 300), style::radius_small, style::text_muted, style::border_w); // la bague
+        c.fill(part(r, 790, 180, 880, 230), style::accent); // la vis
+        c.round(part(r, 615, 140, 735, 880), style::radius_small, style::text_soft); // le stylo, plus bas
+        c.fill(part(r, 650, 880, 700, 950), style::text_strong); // sa pointe sur la tôle
+        const int16_t nozzle = at_y(r, 370), floor = at_y(r, 950), x = at_x(r, 570);
+        c.fill(Rect16(at_x(r, 290), nozzle, uint16_t(x - at_x(r, 290)), style::line_w), style::text_muted);
+        c.fill(Rect16(int16_t(x - 1), nozzle, style::border_w, uint16_t(floor - nozzle)), style::text_muted);
+        const int16_t lh = style::line_h(style::font_body);
+        ui::label(c, Rect16(r.Left(), int16_t((nozzle + floor - lh) / 2), uint16_t(x - r.Left() - style::gap_s), lh), ui::raw("20 mm"), style::font_body, style::text_muted, Align_t::RightCenter());
+    }
+
     /// E8 : la pointe au-dessus de la poche, vue de côté ; la plaque (tôle nue) entre les murs
     void plate_view(ui::Canvas &c, Rect16 r) {
         c.fill(part(r, 0, 880, 1000, 1000), style::secondary); // la tôle, fond de la poche
@@ -209,6 +231,9 @@ namespace {
             break;
         case M::Pic::plate:
             plate_view(c, in);
+            break;
+        case M::Pic::gravity:
+            gravity_view(c, in);
             break;
         case M::Pic::door_open:
         case M::Pic::door_closed:

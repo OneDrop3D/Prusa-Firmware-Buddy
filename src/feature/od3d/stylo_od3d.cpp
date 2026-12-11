@@ -496,9 +496,9 @@ namespace {
         e6, ///< refus : retour à « Stylo i sur n »
     };
 
-    /// R7, R9, R8 pour un dépassement d mesuré (à la main ou par le capteur)
-    Calage controler(float d, Reponse r = Reponse::valider) {
-        const float requis = degagement_requis(entree.boite);
+    /// R7, R9 pour un dépassement d mesuré (à la main ou par le capteur) ; R8 avec le décalage pointe − buse lu au calage
+    /// X/Y (requis : degagement_requis(), 0 : pas encore)
+    Calage controler(float d, Reponse r = Reponse::valider, float requis = 0) {
         Etape refus = Etape::aucune;
         if (r == Reponse::trop_bas || d < depassement_min) {
             refus = Etape::refus_court; // R7
@@ -515,39 +515,67 @@ namespace {
         return attendre(refus) == Reponse::valider ? Calage::e6 : Calage::arret;
     }
 
-    /// E7b ; par le capteur (F1b) : Z dans la poche puis X/Y sur le rond ; à la main ce qui reste : E7 (X/Y), R5, E8 (Z)
-    Calage caler(bool automatique) {
-        bool refaire = !xy_cale || automatique; // par le capteur : Z puis X/Y, sans question
-        if (xy_cale && !automatique) {
-            const Reponse r = attendre(Etape::garder_xy);
-            if (r == Reponse::arret) {
-                return Calage::arret;
-            }
-            refaire = r == Reponse::second;
-        }
+    /// Le dépassement d'abord, la pointe dans la poche (calage X/Y approché : la poche est large), selon le mode : par
+    /// gravité (bague vide, le stylo glisse jusqu'à la tôle), par le capteur, ou à la main (E8). Puis le X/Y, dépassement
+    /// connu : E7b, par le capteur, ou E7. Puis R5 et R8 avec le décalage lu au calage
+    Calage caler(Mode mode) {
+        const Point approche = xy_cale ? buse_rond : memorise_xy();
+        const Point q { approche.x + point_calage_z.x, approche.y + point_calage_z.y };
         const float z0 = z_depart_e7();
         float d = NAN; // dépassement, NaN : à caler à la main
-        if (automatique) {
-            const Point approche = xy_cale ? buse_rond : memorise_xy();
+        bool par_capteur = false;
+        if (mode == Mode::gravite) {
+            aller(q.x, q.y, z_gravite); // bague vide : rien ne dépasse sous la buse
+            if (attendre(Etape::gravite) != Reponse::valider) {
+                return Calage::arret;
+            }
+            set_monte(true);
+            d = current_position.z;
+        } else if (mode == Mode::capteur) {
             float z = 0;
             const Auto a = z_auto(approche, z0, z);
             if (a == Auto::arret) {
                 return Calage::arret;
             }
             if (a == Auto::ok) {
-                if (const Calage c = controler(z); c != Calage::ok) {
-                    return c;
-                }
                 d = z;
-                if (refaire) {
-                    const Auto b = xy_auto(approche, d);
-                    if (b == Auto::arret) {
-                        return Calage::arret;
-                    }
-                    refaire = b != Auto::ok;
-                }
+                par_capteur = true;
             }
-            aller(current_position.x, current_position.y, std::max(current_position.z, z0)); // la pointe quitte la poche ou le rond
+        }
+        if (std::isnan(d)) {
+            // E8 : pointe au-dessus de la poche
+            aller(q.x, q.y, z0);
+            tarer();
+            const Bornes b = bornes(q, q, e8_buse_z_min, true);
+            const Reponse r = attendre(Etape::calage_z, &b);
+            if (r == Reponse::arret) {
+                return Calage::arret;
+            }
+            d = current_position.z;
+            if (const Calage c = controler(d, r); c != Calage::ok) {
+                return c;
+            }
+        } else if (const Calage c = controler(d); c != Calage::ok) {
+            return c;
+        }
+        aller(current_position.x, current_position.y, std::max(current_position.z, d + rond_haut + survol)); // hors de la poche
+
+        // X/Y, dépassement connu
+        bool refaire = !xy_cale;
+        if (xy_cale && !par_capteur) {
+            const Reponse r = attendre(Etape::garder_xy);
+            if (r == Reponse::arret) {
+                return Calage::arret;
+            }
+            refaire = r == Reponse::second;
+        }
+        if (refaire && par_capteur) {
+            const Auto b = xy_auto(approche, d);
+            if (b == Auto::arret) {
+                return Calage::arret;
+            }
+            refaire = b != Auto::ok;
+            aller(current_position.x, current_position.y, std::max(current_position.z, d + rond_haut + survol)); // hors du rond
         }
         if (refaire) {
             const Point p = memorise_xy();
@@ -574,21 +602,8 @@ namespace {
         if (!atteinte_ok()) {
             return Calage::arret;
         }
-
-        if (std::isnan(d)) {
-            // E8 : buse revenue à la hauteur de départ, puis pointe au-dessus de la poche
-            const Point q { buse_rond.x + point_calage_z.x, buse_rond.y + point_calage_z.y };
-            aller(q.x, q.y, z0);
-            tarer();
-            const Bornes b = bornes(q, q, e8_buse_z_min, true);
-            const Reponse r = attendre(Etape::calage_z, &b);
-            if (r == Reponse::arret) {
-                return Calage::arret;
-            }
-            d = current_position.z;
-            if (const Calage c = controler(d, r); c != Calage::ok) {
-                return c;
-            }
+        if (const Calage c = controler(d, Reponse::valider, degagement_requis(entree.boite, decalage_cale(buse_rond), tolerance_calee)); c != Calage::ok) {
+            return c;
         }
         depassement = d;
         return Calage::ok;
@@ -757,8 +772,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur) {
         set_monte(false);
     }
     // Calage par le capteur : référence bague vide, tête immobile, juste avant (la cellule dérive en quelques minutes)
-    const bool capteur = od3d_store().od3d_stylo_calage.get() == 0;
-    const Serie vide = capteur && !blanc && !monte_ ? peser(poids_mesure_ms) : Serie {};
+    const Serie vide = mode_calage(od3d_store().od3d_stylo_calage.get()) == Mode::capteur && !blanc && !monte_ ? peser(poids_mesure_ms) : Serie {};
     for (;;) {
         if (arret()) {
             return;
@@ -780,9 +794,17 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur) {
             }
             break;
         }
-        set_monte(true);
+        Mode mode = mode_calage(od3d_store().od3d_stylo_calage.get()); // choisi sur « Stylo i sur n »
+        if (mode != Mode::gravite) {
+            set_monte(true);
+        } else if (monte_) { // par gravité, la tête va au-dessus de la poche bague vide (un stylo resté y toucherait)
+            if (attendre(Etape::vider_bague) != Reponse::valider) {
+                return;
+            }
+            set_monte(false);
+        }
         bool automatique = false;
-        while (capteur && vide.n > 0) { // poids du stylo : le calage par le capteur seulement s'il est senti
+        while (mode == Mode::capteur && vide.n > 0) { // poids du stylo : le calage par le capteur seulement s'il est senti
             if (!patienter(poids_pose_ms)) {
                 return;
             }
@@ -805,7 +827,10 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur) {
                 break;
             }
         }
-        const Calage c = caler(automatique);
+        if (mode == Mode::capteur && !automatique) {
+            mode = Mode::main;
+        }
+        const Calage c = caler(mode);
         if (c == Calage::arret) {
             return;
         }

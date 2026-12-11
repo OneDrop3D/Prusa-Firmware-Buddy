@@ -58,7 +58,21 @@ enum class Etape : uint8_t {
     garder_porte_stylo, ///< fin : le porte-stylo reste-t-il monté ?
     detecte, ///< stylo détecté par son poids (valeurs[0] : g), le calage par le capteur suit
     pas_de_poids, ///< poids non vu (valeurs : poids, seuil) : réessayer, ou à la main
+    gravite, ///< A1 : buse au-dessus de la poche, bague vide : le stylo glisse jusqu'à la tôle, on serre la vis
+    vider_bague, ///< avant le calage par gravité : un stylo est encore dans la bague, le retirer
 };
+
+/// Calage du dépassement (réglage od3d_stylo_calage) : par gravité (défaut), à la main, par le capteur de force. Les
+/// valeurs gardées avant le 11/12 (0 : capteur, défaut d'alors) se lisent « gravité » : jamais plus agressif
+enum class Mode : uint8_t {
+    gravite,
+    main,
+    capteur,
+    count,
+};
+inline constexpr Mode mode_calage(uint8_t stocke) {
+    return stocke < uint8_t(Mode::count) ? Mode(stocke) : Mode::gravite;
+}
 
 /// Couleur d'un stylo que le fichier ne donne pas (M2021 sans C, ou C mal écrit)
 inline constexpr uint32_t sans_couleur = UINT32_MAX;

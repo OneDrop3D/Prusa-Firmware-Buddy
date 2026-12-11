@@ -14259,3 +14259,33 @@ msgstr "Tracer"
 #, c-format
 msgid "Pens: %d"
 msgstr "Stylos : %d"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Keep it in hand: the head goes over the pocket."
+msgstr ""
+"Stylo %d sur %d : %s\n"
+"Gardez-le en main : la tête va au-dessus de la poche."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Loosen the screw. Let the pen touch the plate. Tighten."
+msgstr ""
+"Stylo %d sur %d : %s\n"
+"Desserrez la vis. Laissez le stylo toucher le plateau. Resserrez."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the pen from the holder.\n"
+"The head goes over the pocket."
+msgstr ""
+"Retirez le stylo de la bague.\n"
+"La tête va au-dessus de la poche."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: gravity"
+msgstr "Calage : gravité"

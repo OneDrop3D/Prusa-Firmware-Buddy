@@ -202,3 +202,18 @@ cellule (0,5 s, moyenne et bruit) ; « Stylo en place », 1 s pour que tout se p
 sur le rond) sans autre question. En dessous : « Je ne sens pas le stylo. Poids : N g (il faut S). », avec
 « Réessayer » et « À la main » : une cellule qui ne sent pas le poids ne sentira pas le contact. La référence est reprise
 à chaque stylo (la cellule dérive en quelques minutes). Calcul pur et testé : `stylo_math::detecter`.
+
+## 5. Calage par gravité (A1, réglage par défaut depuis le 11/12)
+
+Le moteur ne descend jamais un stylo vers la tôle : c'est le stylo qui descend. Réglage « Calage : gravité / à la main /
+capteur » sur « Stylo i sur n » (`OD3D Stylo Calage` : 0 gravité, 1 à la main, 2 capteur ; l'ancien 0, « capteur »,
+se lit gravité). Par gravité :
+1. « Stylo i sur n » : « Gardez-le en main : la tête va au-dessus de la poche. » (un stylo resté dans la bague : « Retirez
+   le stylo de la bague. » d'abord) ;
+2. bague vide, la buse va au-dessus de la poche (calage X/Y mémorisé ou nominal), à Z 20 (`z_gravite`) ;
+3. « Desserrez la vis. Laissez le stylo toucher le plateau. Resserrez. », avec le schéma : la tête, la bague, la vis, le
+   stylo et la flèche vers le bas, la tôle, « 20 mm » ; « Stylo en place » ;
+4. dépassement = 20 mm (R7 et R9 ne peuvent pas refuser), la tête remonte hors de la poche (Z 45) ; puis le X/Y comme à la
+   main (« Garder » ou la croix), et R8 avec le décalage lu au calage.
+Le stylo glisse librement : il appuie de son seul poids, puis la vis le fige. Le tracé appuie de 0,6 mm au plus
+(`z_fichier_min`), comme les autres calages.

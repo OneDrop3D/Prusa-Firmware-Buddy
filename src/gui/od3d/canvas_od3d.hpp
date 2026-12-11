@@ -209,8 +209,9 @@ inline constexpr size_t max_holes = 4; ///< au-delà, un trou est recomposé com
 /// Comme render, sauf sous les trous : rien n'y est envoyé (ni aplat, ni icône d'attente). Le reste part de haut en bas,
 /// un flux par morceau (bandes coupées aux bords des trous, morceaux de gauche à droite) ; holes.paint(ctx, i) peint le
 /// trou i juste après les morceaux au-dessus de lui et à sa gauche. Un seul Frame pour tous les morceaux. Sans trou,
-/// appeler l'autre render (son cadre de pile est plus petit)
-size_t render(Rect16 rect, Paint paint, const void *model, Sink sink, const Holes &holes);
+/// appeler l'autre render (son cadre de pile est plus petit). Pas en ligne : son cadre ne s'ajoute pas à celui de
+/// l'appelant quand il n'y a pas de trou
+[[gnu::noinline]] size_t render(Rect16 rect, Paint paint, const void *model, Sink sink, const Holes &holes);
 
 /// Caractères de la première ligne de utf8 (jusqu'au '\n') : sa largeur est glyphs() × style::char_w(police)
 size_t glyphs(std::span<const char> utf8);

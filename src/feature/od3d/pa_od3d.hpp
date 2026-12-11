@@ -201,8 +201,9 @@ void release_start_hold();
 bool auto_active();
 
 /// gui_loop (fil de l'interface) : traduit le dernier message de la mesure automatique et le pose dans la ligne d'état
-/// de l'écran Impression (le fil de Marlin le dépose sans traduire ni allouer)
-void gui_step();
+/// de l'écran Impression (le fil de Marlin le dépose sans traduire ni allouer). Pas en ligne : son tampon ne pèse pas sur
+/// la pile de gui_loop pendant le dessin
+[[gnu::noinline]] void gui_step();
 
 /// Dernière mesure (en mémoire vive seulement), pour l'écran : K de chaque ligne imprimée **dans l'ordre des lignes**
 /// (ligne 1 à l'avant), retard, coût, et forme moyenne d'un créneau au K le plus bas, au meilleur coût et au K le plus

@@ -56,8 +56,8 @@ struct Ring {
         return scan.mean_e_speed();
     }
 
-    std::optional<uint8_t> fan_ahead(float lead_s) {
-        FanScan scan(lead_s);
+    std::optional<uint8_t> fan_ahead(float lead_s, float head_elapsed_s = 0) {
+        FanScan scan(lead_s, head_elapsed_s);
         scan_ring(tail, head, size, scan, [this](uint8_t i) {
             visited.push_back(i);
             return cells[i];
@@ -301,4 +301,19 @@ TEST_CASE("lookahead N3 : pas de mesure exploitable") {
     CHECK(fan_lead_for(0.01f) == 1); // une mesure donne toujours une avance
     CHECK(fan_lead_for(0.34f) == 3);
     CHECK(fan_lead_for(NAN) == 0);
+}
+
+TEST_CASE("lookahead F26 : IMP-203, un trait plus long que l'avance ne cache plus le pont qui suit") {
+    // Périmètre de 100 mm à 50 mm/s (2 s), puis un pont à 100 % ; avance de 1 s
+    Ring before(0, { fan_move(2.f, 90), fan_move(0.6f, 255) });
+    CHECK(before.fan_ahead(1.f, 0.f) == 90); // périmètre qui commence : le pont est à 2 s
+    Ring mid(0, { fan_move(2.f, 90), fan_move(0.6f, 255) });
+    CHECK(mid.fan_ahead(1.f, 0.9f) == 90); // il reste 1,1 s : encore trop tôt
+    Ring late(0, { fan_move(2.f, 90), fan_move(0.6f, 255) });
+    CHECK(late.fan_ahead(1.f, 1.2f) == 255); // il reste 0,8 s : le ventilateur monte avant le pont
+    Ring over(0, { fan_move(2.f, 90), fan_move(0.6f, 255) });
+    CHECK(over.fan_ahead(1.f, 5.f) == 255); // bloc déjà fini (estimation courte) : reste 0, pas moins
+    // Seul le bloc en tête a roulé : un bloc de synchronisation en tête consomme le temps sans le donner au suivant
+    Ring sync(0, { sync_block(), fan_move(2.f, 90), fan_move(0.6f, 255) });
+    CHECK(sync.fan_ahead(1.f, 1.5f) == 90);
 }

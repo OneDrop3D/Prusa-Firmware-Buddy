@@ -63,11 +63,13 @@ private:
 };
 
 /// F26 : ventilateur du premier bloc de mouvement, relevé par celui des blocs qui commencent moins de lead_s après
-/// lui (le plus fort l'emporte)
+/// lui (le plus fort l'emporte). IMP-203 : le bloc en tête de file (le premier lu) roule déjà depuis head_elapsed_s :
+/// seul ce qui lui reste compte, sinon un trait plus long que l'avance cachait le bloc suivant (pont après un périmètre)
 class FanScan {
 public:
-    explicit FanScan(float lead_s)
-        : lead_s_(lead_s) {}
+    explicit FanScan(float lead_s, float head_elapsed_s = 0)
+        : lead_s_(lead_s)
+        , head_elapsed_s_(head_elapsed_s) {}
 
     /// Ajoute le bloc suivant. @returns false quand les blocs suivants commencent au-delà de l'avance
     bool add(const BlockInfo &b);
@@ -77,7 +79,8 @@ public:
 
 private:
     float lead_s_;
-    float elapsed_s_ = 0; ///< début du bloc suivant, depuis le début du premier bloc de mouvement
+    float head_elapsed_s_; ///< consommé par le premier bloc lu
+    float elapsed_s_ = 0; ///< début du bloc suivant, depuis maintenant
     uint8_t fan_ = 0;
     bool has_first_ = false;
 };

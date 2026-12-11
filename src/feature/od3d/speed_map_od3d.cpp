@@ -48,7 +48,8 @@ namespace {
     constexpr float travel_speed_z = 10.f;
 
     bool must_stop() {
-        return stop_requested.load() || planner.draining() || !marlin_server::printer_idle();
+        // IMP-209 : une chauffe lancée pendant la mesure (PrusaLink, en-tête) l'arrête : l'accéléromètre est sur la buse
+        return stop_requested.load() || planner.draining() || !marlin_server::printer_idle() || accel::nozzle_hot(max_nozzle_temperature);
     }
 
     struct Geometry {

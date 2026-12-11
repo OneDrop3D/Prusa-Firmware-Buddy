@@ -165,9 +165,8 @@ void ScreenLoadUnload::enter_phase() {
     for (uint8_t i = 0; i < n; ++i) {
         const Response r = responses[i];
         if (r == Response::Stop) {
-            // F43 : pendant la purge, l'arrêt ne finit que la purge
-            const bool purge = phase == Phase::Purging_stoppable || phase == Phase::Purging_unstoppable;
-            model.buttons[i] = ui::tr(purge ? N_("Stop purging") : is_mmu_error(phase) ? N_("Stop the print") : N_("Cancel"));
+            // La purge n'a jamais cet écran (une étape) : son « Arrêter » est dans le bandeau (UI-02)
+            model.buttons[i] = ui::tr(is_mmu_error(phase) ? N_("Stop the print") : N_("Cancel"));
             model.looks[i] = ui::Look::outline;
         } else {
             model.buttons[i] = ui::tr(get_response_text(r));

@@ -32,7 +32,10 @@ void dismiss_failure();
 
 /// L'opération en cours peut être annulée : « Stop » de Prusa, sinon notre « Annuler » (T95)
 bool can_cancel();
+/// UI-01 : répond pour la phase de l'instant ; ce qui ne s'annule pas est refusé, et le bandeau le dit
 void cancel();
+/// UI-02 : pendant la purge, le bouton ne finit que la purge (le filament reste chargé) : il dit « Arrêter »
+bool cancel_is_purge();
 
 /// Réponse à la phase en cours (question, erreur) ; « Stop » vaut annulation, ou arrêt depuis l'erreur (l'échec reste)
 void respond(Response response);

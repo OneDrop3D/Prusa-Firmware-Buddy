@@ -44,6 +44,7 @@ struct Sample {
     bool can_stop = false; ///< « Stop » de Prusa dans cette phase
     bool cancelling = false; ///< annulation en cours : notre « Annuler » (T95), ou « Stop » parti et pas perdu (UI-01)
     bool refused = false; ///< « Annuler » touché dans une phase qui ne s'annule pas : le bandeau le dit (UI-01)
+    bool ending_purge = false; ///< « Arrêter » touché pendant la purge : elle finit, ce n'est pas une annulation (UI-02)
     bool stopped = false; ///< « Stop » répondu à une erreur (T105) : l'opération s'arrête là, son échec reste
     uint16_t error = 0; ///< code d'erreur de Prusa, 0 sans code
 
@@ -150,18 +151,19 @@ constexpr bool own_cancel_allowed(Need need, bool prusa_answers, bool cancel_ava
     return need == Need::none && !prusa_answers && cancel_available && (!unloading || waiting_temp);
 }
 
-/// Ce que fait « Annuler » du bandeau dans une phase (UI-01)
+/// Ce que fait « Annuler » du bandeau dans une phase (UI-01, UI-02)
 enum class CancelBy : uint8_t {
     none, ///< rien ne s'annule ici (étape sans arrêt, question, erreur) : pas de bouton
     stop, ///< « Stop » de Prusa : l'opération s'arrête
+    purge, ///< « Stop » pendant la purge (F43) : la purge seule s'arrête, le filament reste chargé ; le bouton dit « Arrêter »
     own, ///< notre annulation (T95), tenue par la tâche Marlin à ses étapes sûres
 };
 
-constexpr CancelBy cancel_by(Need need, bool can_stop, bool own_allowed) {
+constexpr CancelBy cancel_by(Need need, bool can_stop, bool purging, bool own_allowed) {
     if (need != Need::none) {
         return CancelBy::none; // une question ou une erreur : leurs propres réponses
     }
-    return can_stop ? CancelBy::stop : own_allowed ? CancelBy::own : CancelBy::none;
+    return can_stop ? (purging ? CancelBy::purge : CancelBy::stop) : own_allowed ? CancelBy::own : CancelBy::none;
 }
 
 /// L'appui sur « Annuler » et ce qu'il devient (UI-01). Marlin ignore un « Stop » répondu pour une autre phase que la
@@ -174,7 +176,7 @@ public:
 
     enum class Send : uint8_t {
         nothing, ///< rien à annuler : refusé, le bandeau le dit
-        stop, ///< répondre « Stop » à la phase lue
+        stop, ///< répondre « Stop » à la phase lue (annulation, ou fin de la purge)
         own, ///< notre annulation (load_cancel::State::request)
     };
 
@@ -183,6 +185,10 @@ public:
         switch (by) {
         case CancelBy::stop:
             sent(phase);
+            return Send::stop;
+        case CancelBy::purge:
+            purge_phase = phase;
+            purge_pending = true;
             return Send::stop;
         case CancelBy::own:
             return Send::own;
@@ -216,6 +222,7 @@ public:
         if (refusing && now_ms - refused_at >= note_ms) {
             refusing = false;
         }
+        purge_pending = purge_pending && phase == purge_phase; // la purge est finie (arrêtée ou non) : rien de plus à dire
         if (!stop_pending || phase == stop_phase) {
             return false;
         }
@@ -237,11 +244,16 @@ public:
     /// « Impossible d'annuler » à l'écran
     constexpr bool refused() const { return refusing; }
 
+    /// « Arrêter » touché pendant la purge, qui n'est pas encore finie : « Fin de la purge... »
+    constexpr bool ending_purge() const { return purge_pending; }
+
 private:
     uint32_t refused_at = 0;
     uint32_t left_since = 0;
     uint16_t stop_phase = 0;
+    uint16_t purge_phase = 0;
     bool stop_pending = false;
+    bool purge_pending = false;
     bool left = false;
     bool refusing = false;
 };

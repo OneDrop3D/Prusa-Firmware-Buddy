@@ -132,11 +132,13 @@ void status_now(ui::Status &out) {
     out.kind = Kind::none;
     out.percent = -1;
     out.can_cancel = false;
+    out.purge = false;
     if (s.active) {
         out.kind = s.need == Need::fix ? Kind::failed : asks(s.phase) ? Kind::ask : Kind::busy;
         if (out.kind == Kind::busy) {
             out.percent = s.progress ? int8_t(std::min<uint8_t>(s.progress, 100)) : -1; // 0 : l'anneau tourne
             out.can_cancel = op_status::can_cancel();
+            out.purge = out.can_cancel && op_status::cancel_is_purge();
         }
     } else if (op_status::failure().shown()) {
         out.kind = Kind::failed;

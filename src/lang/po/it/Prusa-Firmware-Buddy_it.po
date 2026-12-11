@@ -14961,3 +14961,11 @@ msgstr "Penne: %d"
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Can't cancel this step"
 msgstr "Impossibile annullare"
+
+#: src/gui/od3d/ui_od3d.cpp
+msgid "Stop purge"
+msgstr "Ferma"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Ending purge..."
+msgstr "Fine spurgo..."

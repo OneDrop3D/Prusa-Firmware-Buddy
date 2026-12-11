@@ -270,14 +270,16 @@ TEST_CASE("op_status : « Stop » répondu à l'erreur, puis Prusa range : éche
 // ---- « Annuler » du bandeau (UI-01, audit du 11/12) ----
 
 TEST_CASE("op_status : ce que fait « Annuler » selon la phase", "[od3d][op_status][cancel]") {
-    // need, « Stop » de Prusa dans la phase, notre annulation permise
-    CHECK(cancel_by(Need::none, true, false) == CancelBy::stop); // Parking, WaitingTemp, Ramming, Unloading, Inserting, Loading, Ejecting (_stoppable)
-    CHECK(cancel_by(Need::none, true, true) == CancelBy::stop); // le « Stop » de Prusa passe avant le nôtre
-    CHECK(cancel_by(Need::none, false, true) == CancelBy::own); // étapes du MMU d'un chargement de l'atelier, chauffe d'un déchargement
-    CHECK(cancel_by(Need::none, false, false) == CancelBy::none); // _unstoppable, Unparking, changement d'outil pendant l'impression
-    CHECK(cancel_by(Need::answer, true, false) == CancelBy::none); // UserPush_stoppable, MakeSureInserted_stoppable : la feuille
-    CHECK(cancel_by(Need::answer, false, true) == CancelBy::none); // IsColor, IsFilamentUnloaded…
-    CHECK(cancel_by(Need::fix, false, true) == CancelBy::none); // erreur du MMU : l'écran d'erreur
+    // need, « Stop » de Prusa dans la phase, purge, notre annulation permise
+    CHECK(cancel_by(Need::none, true, false, false) == CancelBy::stop); // Parking, WaitingTemp, Ramming, Unloading, Inserting, Loading, Ejecting (_stoppable)
+    CHECK(cancel_by(Need::none, true, false, true) == CancelBy::stop); // le « Stop » de Prusa passe avant le nôtre
+    CHECK(cancel_by(Need::none, true, true, false) == CancelBy::purge); // Purging_stoppable : « Arrêter », la purge seule (UI-02)
+    CHECK(cancel_by(Need::none, false, false, true) == CancelBy::own); // étapes du MMU d'un chargement de l'atelier, chauffe d'un déchargement
+    CHECK(cancel_by(Need::none, false, true, false) == CancelBy::none); // Purging_unstoppable (INDX)
+    CHECK(cancel_by(Need::none, false, false, false) == CancelBy::none); // _unstoppable, Unparking, changement d'outil pendant l'impression
+    CHECK(cancel_by(Need::answer, true, false, false) == CancelBy::none); // UserPush_stoppable, MakeSureInserted_stoppable : la feuille
+    CHECK(cancel_by(Need::answer, false, false, true) == CancelBy::none); // IsColor, IsFilamentUnloaded…
+    CHECK(cancel_by(Need::fix, false, false, true) == CancelBy::none); // erreur du MMU : l'écran d'erreur
 }
 
 TEST_CASE("op_status : « Stop » tenu par Marlin : « Annulation... » jusqu'à la fin", "[od3d][op_status][cancel]") {
@@ -351,4 +353,28 @@ TEST_CASE("op_status : « Stop » d'une question, même suivi", "[od3d][op_statu
     CHECK(p.cancelling());
     CHECK_FALSE(p.step(true, loading, 0));
     CHECK(p.cancelling());
+}
+
+TEST_CASE("op_status : « Arrêter » pendant la purge n'est pas une annulation (UI-02)", "[od3d][op_status][cancel]") {
+    constexpr uint16_t purging = 33, is_color = 35;
+    CancelPress p;
+    REQUIRE(p.press(CancelBy::purge, purging, 0) == CancelPress::Send::stop); // la même réponse que « Arrêter la purge »
+    CHECK(p.ending_purge());
+    CHECK_FALSE(p.cancelling()); // jamais « Annulation... » : le filament reste chargé
+    CHECK_FALSE(p.step(true, purging, 50));
+    CHECK(p.ending_purge());
+    CHECK_FALSE(p.step(true, is_color, 300)); // la purge est finie : la question de la couleur
+    CHECK_FALSE(p.ending_purge());
+    CHECK_FALSE(p.cancelling());
+    CHECK_FALSE(p.step(true, is_color, 5000)); // jamais déclaré perdu
+
+    // Le Tracker : la fin de la purge ne compte pas comme une annulation (l'échec d'avant s'efface à la réussite)
+    Tracker t;
+    failed_load(t, 0);
+    Sample e = step(Action::load, purging, 2);
+    e.ending_purge = true;
+    t.feed(e, 1000);
+    t.feed(step(Action::load, is_color, 2), 1100);
+    t.feed(ended, 1200);
+    CHECK_FALSE(t.failure().shown());
 }

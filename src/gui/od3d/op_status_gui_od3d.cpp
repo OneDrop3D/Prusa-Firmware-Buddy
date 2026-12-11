@@ -67,7 +67,8 @@ namespace {
 
     /// Ce que fait « Annuler » dans cette phase, pour cette action (même règle que ScreenLoadUnload pour la nôtre)
     CancelBy cancel_by_of(Phase phase, Need need, bool can_stop, Action action) {
-        return cancel_by(need, can_stop, own_cancel_allowed(need, can_stop, lc::instance.available(), action == Action::unload, waiting_temp(phase)));
+        // F43 : pendant la purge, « Stop » ne finit que la purge (INDX : Purging_unstoppable, sans « Stop »)
+        return cancel_by(need, can_stop, phase == Phase::Purging_stoppable, own_cancel_allowed(need, can_stop, lc::instance.available(), action == Action::unload, waiting_temp(phase)));
     }
 
     /// La demande de nos écrans si elle existe, sinon le mode de Prusa (absent : début d'une commande du MMU, erreur du MMU)
@@ -375,9 +376,9 @@ void text(std::span<char> out) {
         // L'action toujours, puis l'étape, ou ce que devient l'appui sur « Annuler » (UI-01)
         action_text(action, s.action, s.slot);
         sb.append_string(action.data());
-        if (s.cancelling || s.refused) {
+        if (s.cancelling || s.refused || s.ending_purge) {
             sb.append_string(dot);
-            sb.append_string_view(_(s.cancelling ? N_("Cancelling...") : N_("Can't cancel this step")));
+            sb.append_string_view(_(s.cancelling ? N_("Cancelling...") : s.refused ? N_("Can't cancel this step") : N_("Ending purge...")));
             return;
         }
         step = s.phase;
@@ -425,6 +426,7 @@ void gui_step() {
     const bool lost = press.step(true, s.phase, now_ms);
     s.cancelling = lc::instance.cancelling() || press.cancelling();
     s.refused = press.refused();
+    s.ending_purge = press.ending_purge();
     s.stopped = stop_on_error;
 
     std::optional<LoadUnloadMode> mode;
@@ -492,7 +494,12 @@ void dismiss_failure() {
 bool can_cancel() {
     const Sample &s = tracker.now();
     // Une étape : « Stop » de Prusa, sinon notre « Annuler » là où il vaut ; pas pendant « Annulation... » ni « Impossible »
-    return s.active && !s.cancelling && !s.refused && cancel_by_of(Phase(s.phase), s.need, s.can_stop, s.action) != CancelBy::none;
+    return s.active && !s.cancelling && !s.refused && !s.ending_purge && cancel_by_of(Phase(s.phase), s.need, s.can_stop, s.action) != CancelBy::none;
+}
+
+bool cancel_is_purge() {
+    const Sample &s = tracker.now();
+    return s.active && cancel_by_of(Phase(s.phase), s.need, s.can_stop, s.action) == CancelBy::purge;
 }
 
 void cancel() {

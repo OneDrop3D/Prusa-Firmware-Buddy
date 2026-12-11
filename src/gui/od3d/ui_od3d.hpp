@@ -312,6 +312,7 @@ struct Status {
     std::array<char, 48> text {}; ///< « Chargement 2 · Purge » : avant « · » en fort, après en doux
     int8_t percent = -1; ///< 0 à 100 ; -1 : inconnu, l'anneau tourne
     bool can_cancel = false; ///< montre « Annuler » à droite (busy)
+    bool purge = false; ///< UI-02 : le bouton dit « Arrêter » (pendant la purge, il ne finit que la purge)
     uint8_t spin = 0; ///< position de l'anneau (spinner::step_at)
     bool operator==(const Status &) const = default;
 };

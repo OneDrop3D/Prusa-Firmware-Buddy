@@ -215,6 +215,10 @@ TEST_CASE("od3d banc: status band") {
         snprintf(s.text.data(), s.text.size(), "%s", text);
         return s;
     };
+    const auto purge = [](ui::Status s) {
+        s.purge = true;
+        return s;
+    };
     struct B {
         const char *name;
         ui::Status s;
@@ -228,6 +232,9 @@ TEST_CASE("od3d banc: status band") {
         { "question", status(K::ask, "Chargement 2 \xC2\xB7 Couleur correcte ?"), {}, {} },
         { "échec, ciblé", status(K::failed, "Échec : Chargement 3 \xC2\xB7 Insertion"), { .focused = true }, {} },
         { "texte trop long", status(K::busy, "Déchargement de la bobine 4 \xC2\xB7 Retrait vers le MMU", 60, true), {}, {} },
+        { "purge : Arrêter (UI-02)", purge(status(K::busy, "Chargement 2 \xC2\xB7 Purge", 80, true)), {}, {} },
+        { "purge arrêtée (UI-02)", status(K::busy, "Chargement 2 \xC2\xB7 Fin de la purge..."), {}, {} },
+        { "appui refusé (UI-01)", status(K::busy, "Chargement 2 \xC2\xB7 Impossible d'annuler"), {}, {} },
     };
     for (const B &b : bands) {
         p.cell(b.name, 464, style::h_chrome, [&b](ui::Canvas &c, Rect16 r) { ui::status_band(c, r, b.s, b.st, b.cancel); });

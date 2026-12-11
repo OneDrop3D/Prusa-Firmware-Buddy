@@ -1,9 +1,8 @@
 # Contrôle de la feuille de style (utils/od3d/controle_style.py ecrire) : <fichier> <règle> <nombre>, trié.
 # Les nombres ne peuvent que baisser ; exception-ligne / exception-bloc : « // style: » et « // style-debut: » déclarés.
-src/gui/od3d/atelier_od3d.cpp C2 6
-src/gui/od3d/atelier_od3d.cpp C3 2
-src/gui/od3d/atelier_od3d.hpp C4 1
-src/gui/od3d/dialog_wait_od3d.cpp C3 2
+src/gui/od3d/atelier_od3d.cpp exception-bloc 1
+src/gui/od3d/atelier_od3d.hpp exception-ligne 1
+src/gui/od3d/dialog_wait_od3d.cpp exception-bloc 1
 src/gui/od3d/menu_od3d.cpp exception-bloc 1
 src/gui/od3d/page_demo_od3d.cpp exception-bloc 1
 src/gui/od3d/page_demo_od3d.cpp exception-ligne 14
@@ -16,13 +15,12 @@ src/gui/od3d/screen_calib_assistant_od3d.cpp exception-ligne 1
 src/gui/od3d/screen_damping_od3d.cpp exception-bloc 1
 src/gui/od3d/screen_demo_od3d.hpp exception-ligne 1
 src/gui/od3d/screen_fan_response_od3d.cpp exception-bloc 1
-src/gui/od3d/screen_files_od3d.cpp C5 1
 src/gui/od3d/screen_files_od3d.cpp exception-bloc 4
+src/gui/od3d/screen_files_od3d.cpp exception-ligne 1
 src/gui/od3d/screen_nozzle_expansion_od3d.cpp exception-bloc 1
 src/gui/od3d/screen_objects_od3d.cpp exception-bloc 2
 src/gui/od3d/screen_objects_od3d.cpp exception-ligne 1
 src/gui/od3d/screen_pa_od3d.cpp exception-bloc 1
-src/gui/od3d/screen_printing_od3d.cpp C5 1
 src/gui/od3d/screen_printing_od3d.cpp exception-bloc 2
 src/gui/od3d/screen_spool_calib_od3d.cpp exception-bloc 1
 src/gui/od3d/screen_stylo_od3d.cpp exception-ligne 1
@@ -34,6 +32,5 @@ src/gui/od3d/screen_themes_od3d.cpp C4 21
 src/gui/od3d/screen_themes_od3d.cpp C5 2
 src/gui/od3d/sleep_gui_od3d.cpp exception-ligne 1
 src/gui/od3d/spool_sheet_od3d.cpp exception-bloc 1
-src/gui/od3d/widgets_od3d.cpp C2 13
-src/gui/od3d/widgets_od3d.cpp C3 1
-src/gui/od3d/widgets_od3d.hpp C3 1
+src/gui/od3d/widgets_od3d.cpp exception-bloc 3
+src/gui/od3d/widgets_od3d.hpp exception-ligne 1

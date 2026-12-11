@@ -104,6 +104,7 @@ Slot Slot::read(uint8_t index) {
 }
 
 // ---- Dessin ----
+// style-debut: ancien dessin (avant le moteur), encore appelé par les listes et les cadres des machines à états de Prusa (draw_whole, fill_background, GapFrame), le choix du thème (Card, draw_rounded_frame) et le « Patientez » (od3d::Button)
 
 namespace {
 
@@ -355,6 +356,8 @@ bool draw_whole(window_frame_t &frame, window_t *first, window_t *last, void (*o
     return true;
 }
 
+// style-fin
+
 // ---- Navigation ----
 
 bool cleaner_ready() {
@@ -580,6 +583,7 @@ void GapFrame::draw() {
     }
 }
 
+// style-debut: anneau d'attente des cadres de Prusa (od3d::Spinner, à la place du sablier), dessiné hors du moteur
 void draw_spinner(Rect16 box, uint8_t w, uint8_t step, Color bg, std::optional<uint8_t> from) {
     const uint8_t d = box.Width();
     const auto paint = [&](Rect16 part) { // part : relatif au carré
@@ -598,6 +602,8 @@ void draw_spinner(Rect16 box, uint8_t w, uint8_t step, Color bg, std::optional<u
         paint(part);
     }
 }
+
+// style-fin
 
 // ---- Tampons partagés ----
 
@@ -653,6 +659,7 @@ namespace {
     }
 } // namespace
 
+// style-debut: carte de l'ancien dessin : tuiles du choix du thème (screen_themes_od3d.cpp), bouton du « Patientez »
 Card::Card(window_t *parent, Rect16 rect, Action action, Color body_color, Color back, uint8_t radius)
     : window_t(parent, rect)
     , action(action)
@@ -699,6 +706,8 @@ void Card::unconditionalDraw() {
         draw_card(fill(), 0); // focus, ou tout à repeindre : le corps autour du contenu, puis le contenu
     }
 }
+
+// style-fin
 
 void Card::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     switch (event) {
@@ -792,6 +801,7 @@ void loop_until_closed_or_fsm() {
 namespace {
     int header_count = 0; ///< en-têtes construits (un seul écran vit à la fois ; un dialogue n'en a pas)
     constexpr uint32_t spin_step_ms = 100; ///< l'anneau de la pastille et du bandeau : 10 images/s, comme avant
+    constexpr uint8_t clock_chars = 5; ///< « 12:34 » : la place de l'heure avant sa première lecture, et au moins
 
     void go_back() {
         Screens::Access()->close_screen();
@@ -1016,10 +1026,10 @@ void Header::Target::windowEvent(window_t *sender, GUI_event_t event, void *para
 Header::Header(window_t *parent, const string_view_utf8 &title, bool has_back, Card::Action back_action, bool compact)
     : chrome { .title = ui::of(title), .has_back = has_back && !compact, .compact = compact, .tab = ui::no_tab }
     , back_action(back_action)
-    , view(parent, *this, Rect16::fromLTRB(0, 0, style::screen_w, ui::header_parts(false, compact, 5).line.Bottom() + 1))
-    , back(parent, *this, ui::tag_back, ui::header_parts(true, false, 5).back)
-    , first(parent, *this, ui::tag_island, ui::header_parts(true, compact, 5).island)
-    , second(parent, *this, ui::tag_temps, ui::header_parts(true, compact, 5).temps) {
+    , view(parent, *this, Rect16::fromLTRB(0, 0, style::screen_w, ui::header_parts(false, compact, clock_chars).line.Bottom() + 1))
+    , back(parent, *this, ui::tag_back, ui::header_parts(true, false, clock_chars).back)
+    , first(parent, *this, ui::tag_island, ui::header_parts(true, compact, clock_chars).island)
+    , second(parent, *this, ui::tag_temps, ui::header_parts(true, compact, clock_chars).temps) {
     ++header_count;
     refresh(true);
 }
@@ -1029,7 +1039,7 @@ Header::~Header() {
 }
 
 ui::HeaderParts Header::parts() const {
-    return ui::header_parts(chrome.has_back, chrome.compact, uint8_t(std::max<size_t>(strnlen(chrome.clock.data(), chrome.clock.size()), 5)));
+    return ui::header_parts(chrome.has_back, chrome.compact, uint8_t(std::max<size_t>(strnlen(chrome.clock.data(), chrome.clock.size()), clock_chars)));
 }
 
 void Header::show_back(bool show) {

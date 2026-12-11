@@ -54,7 +54,7 @@ protected:
     string_view_utf8 label;
     const img::Resource *icon;
     Look look;
-    Font font = Font::small;
+    Font font = Font::small; // style: police de l'ancien bouton
 };
 
 /// Icône (facultative) et texte centrés dans area, déjà peinte au fond bg ; le texte passe sur deux lignes s'il ne tient pas

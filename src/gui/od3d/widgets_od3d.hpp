@@ -218,7 +218,7 @@ private:
 /// à chaque image seuls les deux bouts de l'arc sont repeints. Fond : celui du parent.
 class Spinner : public window_t {
 public:
-    static constexpr uint8_t size = 40;
+    static constexpr uint8_t size = 40; // style: anneau des cadres de Prusa, centré là où était le sablier
 
     Spinner(window_t *parent, point_i16_t at);
 

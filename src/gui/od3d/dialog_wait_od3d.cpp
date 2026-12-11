@@ -9,9 +9,11 @@
 namespace od3d {
 
 namespace {
+    // style-debut: bouton de l'ancien dessin, en attendant que le « Patientez » devienne une feuille du moteur
     constexpr uint16_t button_w = 300;
     constexpr uint16_t button_h = 44; ///< cible tactile
     static_assert(GuiDefaults::DialogFrameRect.Top() + 130 + Spinner::size + style::margin <= GuiDefaults::DialogFrameRect.Bottom() - 2 * style::margin - button_h, "sous l'anneau d'attente (FrameWait)");
+    // style-fin
 } // namespace
 
 DialogWait::DialogWait(fsm::BaseData data)

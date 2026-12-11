@@ -1790,7 +1790,7 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
     , header(this, _("Before printing"), true)
     , thumb(this, preview::image(), path.data())
     , zones { ui::Zone(this, preview::target(I, mesh_offered), I)... } // les options, puis « Imprimer » : la molette les parcourt dans cet ordre
-    , tabs(this, TabBar::Tab::print) {
+    , tabs(this, TabBar::Tab::print) { // style: « Avant l'impression » allume Imprimer, même ouvert depuis l'accueil
     speed_choice = speed_mode::Mode::normal; // pour cette impression seulement : Normal à chaque ouverture
     // Par défaut le réglage (désactivé : nouveau) ; pour cette impression seulement
     mesh_reuse = mesh_offered ? std::optional(mesh_memory::max_age_hours() != 0) : std::nullopt;

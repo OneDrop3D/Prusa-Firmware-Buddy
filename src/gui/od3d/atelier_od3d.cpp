@@ -25,6 +25,7 @@
 namespace od3d {
 
 // ---- Bouton ----
+// style-debut: bouton de l'ancien dessin, gardé pour « Continuer en arrière-plan » du « Patientez » (dialog_wait_od3d.cpp)
 
 Button::Button(window_t *parent, Rect16 body, uint8_t tag, Look look, const string_view_utf8 &label, const img::Resource *icon, Color back, uint8_t radius)
     : Card(parent, style::with_ring(body), nullptr, style::surface, back, radius)
@@ -152,6 +153,8 @@ void draw_label(Rect16 area, const string_view_utf8 &label, const img::Resource 
         render_text_align(text, label, font, bg, fg, { 0, 0, 0, 0 }, text_flags(icon ? Align_t::LeftCenter() : Align_t::Center(), is_multiline::yes, check_overflow::no));
     }
 }
+
+// style-fin
 
 namespace atelier {
 

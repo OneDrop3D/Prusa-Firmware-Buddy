@@ -86,7 +86,7 @@ namespace {
         case Etape::garder_xy:
             return { .texte = N_("Keep the X/Y setting?\nYes if the pen is the same model."), .principal = N_("Keep"), .second = N_("Redo"), .pic = P::disc };
         case Etape::calage_z:
-            return { .texte = N_("Lower the tip to the plate.\nStop as soon as it touches."), .principal = N_("It touches"), .pic = P::plate, .layout = M::Layout::depth, .force = true };
+            return { .texte = N_("Raise the bed up to the tip.\nStop as soon as it touches."), .principal = N_("It touches"), .pic = P::plate, .layout = M::Layout::depth, .force = true };
         case Etape::retirer_n:
             return { .texte = N_("Remove pen %d.\nPut its cap back on."), .principal = N_("Done"), .pic = P::pen_out };
         case Etape::fin:
@@ -309,9 +309,9 @@ void ScreenStylo::update() {
 }
 
 void ScreenStylo::click(uint8_t tag) {
-    if (tag <= M::tag_z_minus) { // un pas, fait par le fil de Marlin dans les bornes du calage
+    if (tag <= M::tag_bed_down) { // un pas, fait par le fil de Marlin dans les bornes du calage
         constexpr Demande axe[] = { Demande::pas_x, Demande::pas_x, Demande::pas_y, Demande::pas_y, Demande::pas_z, Demande::pas_z };
-        constexpr bool plus[] = { false, true, true, false, true, false };
+        constexpr bool plus[] = { false, true, true, false, false, true }; // plateau qui monte : Z machine −
         const int16_t p = pas_centiemes[pas_index];
         stylo::demander(axe[tag], plus[tag] ? p : int16_t(-p));
     } else if (tag < M::tag_mode) { // un pas choisi : seules l'ancienne et la nouvelle puce changent

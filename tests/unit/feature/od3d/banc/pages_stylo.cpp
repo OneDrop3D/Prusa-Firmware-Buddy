@@ -398,8 +398,8 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         e.m.phase = 1;
         force(e, 41);
         foot(e, N_("It touches"));
-        e.m.chrome.focus = M::tag_z_minus;
-        say(e, N_("Lower the tip to the plate.\nStop as soon as it touches."));
+        e.m.chrome.focus = M::tag_bed_up;
+        say(e, N_("Raise the bed up to the tip.\nStop as soon as it touches."));
         show("stylo-e8-calage-z", e);
     }
     { // Calage par le capteur : Z dans la poche, puis X/Y sur le rond ; « À la main » toujours là

@@ -271,3 +271,10 @@ dessus du rond et ne descend jamais sous dessus + 0,5 ; pas de 0,1 mm dans le de
 **Essai à blanc (STY-04).** « Essai sans stylo » demande d'abord « Essai sans stylo. La bague doit être vide : la buse
 passe à 65 mm de la feuille. » (« La bague est vide » ou « Retour »). L'essai se joue comme un stylo qui dépasse de
 65 mm (`depassement_essai` = dépassement maximal + 5) : un stylo oublié dans la bague ne touche ni la feuille ni le rond.
+
+**Boutons du plateau (essai du 11/12).** Sur la CORE One, c'est le plateau qui bouge en Z : le bouton du haut (flèche
+vers le haut au-dessus d'un trait, le plateau) fait **monter le plateau** vers la pointe (Z machine −), celui du bas le
+fait descendre ; plus de « Z+ / Z− ». E8 dit « Montez le plateau jusqu'à la pointe. », la flèche du schéma monte avec la
+plaque. Les gardes de STY-02 suivent : elles portent sur le Z machine qui baisse, c'est-à-dire le plateau qui monte. La
+croix X/Y est juste vue de devant : X+ à droite, Y+ vers le haut de l'écran = vers le fond (la tête va au fond), comme le
+schéma vu de dessus (l'avant en bas).

@@ -14821,3 +14821,11 @@ msgid ""
 msgstr ""
 "Držák pera nasazen: tisk odmítnut.\n"
 "Sundejte ho a spusťte znovu."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Raise the bed up to the tip.\n"
+"Stop as soon as it touches."
+msgstr ""
+"Zvedněte podložku k hrotu.\n"
+"Zastavte, jakmile se dotkne."

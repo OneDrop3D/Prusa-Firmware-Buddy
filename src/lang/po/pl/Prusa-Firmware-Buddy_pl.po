@@ -14937,3 +14937,11 @@ msgid ""
 msgstr ""
 "Uchwyt pisaka zamontowany: druk odrzucony.\n"
 "Zdejmij go i zacznij od nowa."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Raise the bed up to the tip.\n"
+"Stop as soon as it touches."
+msgstr ""
+"Podnieś stół do końcówki.\n"
+"Zatrzymaj, gdy dotknie."

@@ -15162,3 +15162,11 @@ msgid ""
 msgstr ""
 "Stifthalter montiert: Druck abgelehnt.\n"
 "Abnehmen, dann neu starten."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Raise the bed up to the tip.\n"
+"Stop as soon as it touches."
+msgstr ""
+"Bett bis zur Spitze anheben.\n"
+"Anhalten, sobald sie berührt."

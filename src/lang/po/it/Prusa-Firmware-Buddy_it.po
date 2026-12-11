@@ -15072,3 +15072,11 @@ msgid ""
 msgstr ""
 "Supporto penna montato: stampa rifiutata.\n"
 "Toglierlo, poi riavviare."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Raise the bed up to the tip.\n"
+"Stop as soon as it touches."
+msgstr ""
+"Alzare il piano fino alla punta.\n"
+"Fermarsi appena tocca."

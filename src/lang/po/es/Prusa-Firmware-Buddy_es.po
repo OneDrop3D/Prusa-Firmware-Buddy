@@ -15076,3 +15076,11 @@ msgid ""
 msgstr ""
 "Soporte del lápiz montado: impresión rechazada.\n"
 "Quítelo y vuelva a empezar."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Raise the bed up to the tip.\n"
+"Stop as soon as it touches."
+msgstr ""
+"Suba la cama hasta la punta.\n"
+"Pare en cuanto toque."

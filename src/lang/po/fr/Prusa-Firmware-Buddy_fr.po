@@ -14374,3 +14374,11 @@ msgid ""
 msgstr ""
 "Porte-stylo monté : impression refusée.\n"
 "Retirez-le, puis relancez."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Raise the bed up to the tip.\n"
+"Stop as soon as it touches."
+msgstr ""
+"Montez le plateau jusqu'à la pointe.\n"
+"Arrêtez dès qu'elle touche."

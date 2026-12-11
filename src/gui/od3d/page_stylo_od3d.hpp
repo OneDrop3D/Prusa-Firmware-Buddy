@@ -39,8 +39,8 @@ struct StyloModel {
         tag_x_plus,
         tag_y_plus,
         tag_y_minus,
-        tag_z_plus,
-        tag_z_minus,
+        tag_bed_up, ///< le plateau monte (Z machine −) : la tôle se rapproche de la pointe
+        tag_bed_down,
         tag_step0, ///< + 0 à 2 : 5, 1, 0.1 mm
         tag_mode = tag_step0 + 3, ///< E6 : calage par le capteur ou à la main
         tag_less, ///< E6 : seuil du capteur
@@ -129,8 +129,8 @@ namespace stylo_page {
     /// Corps de la cible tag
     constexpr Rect16 target(const M &m, uint8_t tag) {
         constexpr uint8_t cells[] = { 3, 5, 1, 7 }; // X-, X+, Y+, Y- dans la croix de « Déplacer »
-        return tag < M::tag_z_plus ? move::cross_key(cells[tag])
-            : tag < M::tag_step0   ? move::column_key(0, tag - M::tag_z_plus)
+        return tag < M::tag_bed_up ? move::cross_key(cells[tag])
+            : tag < M::tag_step0   ? move::column_key(0, tag - M::tag_bed_up)
             : tag < M::tag_mode    ? step(tag - M::tag_step0)
             : tag == M::tag_mode   ? mode(m)
             : tag == M::tag_less   ? less

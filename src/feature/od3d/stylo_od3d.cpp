@@ -516,6 +516,7 @@ namespace {
     Auto z_auto(Point rond, float z0, float &d) {
         const Point q { rond.x + point_calage_z.x, rond.y + point_calage_z.y };
         aller(q.x, q.y, z0);
+        do_blocking_move_to_z(z_libre(depassement_connu()), vitesse_z); // vite jusque-là : aucun stylo plausible n'y touche
         st_demande = 0;
         st_etape = Etape::auto_z;
         switch (palper(depassement_connu(), d)) {
@@ -715,9 +716,17 @@ namespace {
             }
         }
         if (std::isnan(d)) {
-            // E8 : pointe au-dessus de la poche
+            // E8 : pointe au-dessus de la poche ; dépassement connu : 5 mm au-dessus du contact attendu, approche surveillée
             aller(q.x, q.y, z0);
+            const float dc = depassement_connu();
+            do_blocking_move_to_z(z_libre(dc), vitesse_z); // aucun stylo plausible n'y touche
             zero_en_l_air();
+            if (z_depart_z(dc) < current_position.z) {
+                const Sonde s = sonder({ z_depart_z(dc), z_depart_z(dc), seuil_contact(), seuil_contact(), 0 }, zero_air, true);
+                if (s == Sonde::arret || (s == Sonde::trop_fort && attendre(Etape::trop_fort) != Reponse::valider)) {
+                    return Calage::arret;
+                }
+            }
             Bornes b = bornes(q, q, e8_buse_z_min, true, e8_garde, -INFINITY);
             const Reponse r = attendre(Etape::calage_z, &b);
             if (r == Reponse::arret) {

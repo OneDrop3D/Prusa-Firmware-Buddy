@@ -193,7 +193,8 @@ fichier peut la donner pour chaque stylo (`M2021 Q`). Le seuil du contact reste 
 l'écran). Une seule fois (mémorisé, `OD3D Stylo Doigt`), stylo monté : le test du doigt (§4). Par le capteur :
 - **Z** (§5 du plan du 11/12, après la mine cassée à 2000 g par l'ancien firmware) : seulement si un dépassement est
   connu (le dernier calage réussi, `OD3D Stylo Depasse`) ; sinon « Premier calage à la main. Le capteur s'en servira
-  ensuite. ». Pointe au-dessus de la poche (Z 91), **zéro pris pointe en l'air** ; puis un seul palpage
+  ensuite. ». Pointe au-dessus de la poche (Z 91), puis vite jusqu'à `z_libre` (le plus haut de « attendu + 20 » et Z 35 :
+aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un seul palpage
   (`stylo_math::palper_pas`, testé contre un ressort) : pas de 0,1 mm à 4 mm/s loin du contact attendu, de 0,02 mm sous
   « attendu + 5 » (et sous Z 30, consigne + 5, pour un stylo plus long que le précédent), la force lue mouvement fini,
   jusqu'à la pression visée ; le dépassement est pris là, puis la pointe remonte de 2 mm. Bornes : **250 g depuis le
@@ -269,7 +270,13 @@ Le stylo glisse librement : il appuie de son seul poids, puis la vis le fige. Le
 
 ## 6. Calage à la main (STY-02)
 
-Le dépassement d'abord (pointe au-dessus de la poche, buse à Z 91), puis le X/Y, comme les deux autres modes. Vers le
+Le dépassement d'abord (pointe au-dessus de la poche, buse à Z 91), puis le X/Y, comme les deux autres modes. Essai
+du 11/12 (« le plateau redescend trop ») : avec un dépassement connu (le dernier calage réussi, gardé d'un allumage à
+l'autre, `OD3D Stylo Depasse`), l'étape part 5 mm au-dessus du contact attendu : vite jusqu'à `z_libre`, zéro en l'air,
+puis par pas de 0,1 mm force surveillée (un stylo plus long que la mémoire s'arrête au contact) ; sans mémoire, de
+Z 91 comme avant. Pas de question « Même stylo ? » : le stylo est remonté à chaque dessin, la mémoire ne donne qu'un
+point de départ, un stylo plus long s'arrête au contact pendant l'approche, un plus court se descend au bouton (à la
+main) ou s'arrête 3 mm sous l'attendu (capteur), et cette mémoire s'oublie alors. Vers le
 bas, chaque pas passe par `pas_vers_le_bas()` (testé) : sous la buse à Z 31 (consigne de 25 + 6), 1 mm au plus ; un pas de
 5 qui franchirait 31 s'arrête dessus. Il descend par sous-pas (0,1 mm au-dessus de Z 31, 0,02 mm
 en dessous), la force lue mouvement fini : la tare du pas repère le premier contact (il arrête le pas, puis les pas

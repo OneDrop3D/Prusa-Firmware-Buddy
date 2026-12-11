@@ -426,6 +426,40 @@ TEST_CASE("stylo §5 : palpage contre un ressort raide, force et course toujours
     CHECK(palper_pas({ 0, 50, 30, 30, 0 }, 20, -10, -260, zc).suite == Suite::trop_fort);
 }
 
+TEST_CASE("stylo : départ de l'étape Z, 5 mm au-dessus du contact attendu, approche surveillée") {
+    // Sans mémoire (0, ou pas plausible) : comme avant, de haut
+    CHECK(z_depart_z(0) == z_depart_e7());
+    CHECK(z_libre(0) == z_depart_e7());
+    CHECK(z_depart_z(80) == z_depart_e7());
+    // Dépassement de 20 : départ à 25 ; vite jusqu'à 35 (consigne 25 + 10), puis force surveillée
+    CHECK_THAT(z_depart_z(20), WithinAbs(25, 1e-4));
+    CHECK_THAT(z_libre(20), WithinAbs(40, 1e-4));
+    CHECK_THAT(z_libre(10), WithinAbs(35, 1e-4));
+    CHECK_THAT(z_libre(60), WithinAbs(80, 1e-4));
+    // Toujours au moins 15 mm de descente surveillée, et jamais sous le départ
+    for (float d = depassement_min; d <= depassement_max; d += 0.5f) {
+        CHECK(z_libre(d) - z_depart_z(d) >= 15 - 1e-3f);
+        CHECK(z_libre(d) <= z_depart_e7());
+    }
+    // Un stylo plus long que la mémoire, touché pendant l'approche (0,1 mm par pas, force lue) : borné comme un palpage
+    const Palpage approche { z_depart_z(20), z_depart_z(20), 30, 30, 0 };
+    for (const float k : { 500.f, 2000.f, 10000.f }) {
+        float zc = NAN, z = z_libre(20), fmax = 0;
+        const float touche = 30; // le stylo dépasse de 30 : il touche à Z 30
+        for (int i = 0; i < 1000; ++i) {
+            const float f = z < touche ? -k * (touche - z) : 0.f;
+            fmax = std::max(fmax, -f);
+            const PasSuivant s = palper_pas(approche, z, f, f, zc);
+            if (s.suite != Suite::descendre) {
+                CHECK((s.suite == Suite::atteint || s.suite == Suite::trop_fort));
+                break;
+            }
+            z = s.z;
+        }
+        CHECK(fmax <= 30 + k * approche_pas + 1);
+    }
+}
+
 TEST_CASE("stylo : hauteur de départ de E7") {
     // Le plus long stylo admis (60 mm) arrive 20 mm au-dessus du rond (11) : pas de descente sur le rond
     CHECK(z_depart_e7() == 91);

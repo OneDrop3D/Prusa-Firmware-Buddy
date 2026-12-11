@@ -230,6 +230,13 @@ constexpr Point decalage_cale(Point buse_au_rond) {
 /// admis (60 mm) reste 20 mm au-dessus du rond ; un stylo plus court arrive plus haut (descente au bouton ou palpage)
 float z_depart_e7();
 
+/// Étape Z, à la main ou par le capteur (essai du 11/12 : « le plateau redescend trop ») : un dépassement connu et
+/// plausible d fait partir 5 mm au-dessus du contact attendu (sinon de z_depart_e7()). La tête descend vite jusqu'à
+/// z_libre (aucun stylo de la consigne + 10, ni plus long que d + 20, ne peut y toucher), puis par pas de 0,1 mm, force
+/// surveillée : partir plus près n'arrive jamais plus vite sur la pointe
+float z_depart_z(float d);
+float z_libre(float d);
+
 /// Maillage z[ix * ny + iy] (ix vers X, pas pas_x) recopié de source dans dest (tableaux distincts) avec
 /// dest(p) = source(p + decalage) : interpolation bilinéaire, bords répétés. Nivellement à la buse, correction lue sous
 /// la pointe du stylo

@@ -166,6 +166,20 @@ Axe choisir(const std::array<float, majeurs_n> &m, float a, float b) {
     return r;
 }
 
+namespace {
+    bool connu(float d) {
+        return d >= depassement_min && d <= depassement_max;
+    }
+} // namespace
+
+float z_depart_z(float d) {
+    return connu(d) ? d + fenetre_dessus : z_depart_e7();
+}
+
+float z_libre(float d) {
+    return connu(d) ? std::min(z_depart_e7(), std::max(d + 20, consigne_max + 10)) : z_depart_e7();
+}
+
 float z_depart_e7() {
     return std::min(z_echange, e7_au_dessus + depassement_max);
 }

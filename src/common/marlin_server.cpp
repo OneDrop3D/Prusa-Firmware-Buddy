@@ -3030,11 +3030,7 @@ static void _server_print_loop(void) {
             server.print_state = State::Finished;
             // Don't clean up here - it will be done in State::Exit
             finalize_print(true);
-            od3d::ui_sounds::play(od3d::ui_sounds::Cue::print_done); // OneDrop3D (08/12) : impression terminée
-            od3d::music::on_print_finished(); // OneDrop3D (F18) : musique en fin d'impression, si demandée
-#if HAS_CHAMBER_API()
-            od3d::chamber_climate::on_print_finished(); // OneDrop3D (F29) : descente douce du plateau, si demandée
-#endif
+#include "marlin_server_print_finished_od3d.inc" // OneDrop3D : son, musique et descente du plateau en fin d'impression
         }
         break;
     case State::Exit:

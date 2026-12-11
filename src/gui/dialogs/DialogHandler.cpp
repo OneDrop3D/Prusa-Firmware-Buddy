@@ -32,6 +32,9 @@
     #include <marlin_client.hpp>
     #include <gui/od3d/screen_progress_od3d.hpp>
     #include <gui/od3d/island_od3d.hpp>
+    #include <gui/od3d/atelier_od3d.hpp>
+    #include <gui/od3d/op_status_gui_od3d.hpp>
+    #include <gui/od3d/status_sheet_od3d.hpp>
     #include <gui/od3d/dialog_wait_od3d.hpp>
     #include <gui/od3d/screen_calib_assistant_od3d.hpp>
     #include <gui/od3d/widgets_od3d.hpp>
@@ -317,51 +320,57 @@ struct FSMPrintDef {
 };
 
 #if HAS_OD3D_UI()
-/// OneDrop3D : l'écran de progression peut être réduit dans l'en-tête (island_od3d.hpp). Réduit, il n'est plus sur la
-/// pile : les nouvelles données vont à la pastille, et l'écran revient dès que Prusa attend l'utilisateur.
+/// OneDrop3D (T105) : plus de fenêtre pour une étape (chargement, retrait, changement, MMU) : le bandeau d'état de l'en-tête
+/// la montre, d'un écran à l'autre. Une question de Prusa ouvre une feuille courte, non bloquante, construite ici dans la
+/// place des dialogues (libre : Load_unload est la machine du dessus) ; une erreur qui demande un geste ouvre son écran,
+/// fermé dès qu'elle est réglée. Mêmes réponses qu'avant : rien ne change du côté de l'imprimante.
 struct FSMLoadUnloadDef : public FSMScreenDef<ClientFSM::Load_unload, od3d::ScreenLoadUnload> {
     using Base = FSMScreenDef<ClientFSM::Load_unload, od3d::ScreenLoadUnload>;
 
-    [[nodiscard]] static bool open(fsm::BaseData data) {
+    [[nodiscard]] static bool open([[maybe_unused]] fsm::BaseData data) {
         if (gui_get_nesting()) {
             return false; // comme open_base() : change() suit open() et ne doit pas trouver l'interface imbriquée
         }
-        if (od3d::island::open_minimized(data)) {
-            return true; // en arrière-plan d'emblée (changement d'outil pendant une impression...) : change() rouvre si besoin
-        }
-        od3d::island::end(); // nouvelle opération : à l'écran
-        return Base::open(data);
-    }
-
-    static void reopen_if_lost(fsm::BaseData data) {
-        if (!od3d::island::minimized()) { // réduit dans l'en-tête, il n'est pas sur la pile exprès
-            Base::reopen_if_lost(data);
-        }
+        (void)od3d::atelier::take_request(); // le nom de l'opération (« Chargement 2 ») pour toute sa durée
+        return true;
     }
 
     static void close() {
-        if (od3d::island::minimized()) {
-            od3d::island::end(); // l'écran n'est pas sur la pile : il n'y a que la pastille à retirer
-            return;
+        od3d::question::close();
+        if (Screens::Access()->IsScreenOnStack<od3d::ScreenLoadUnload>()) {
+            Base::close();
         }
-        Base::close();
+        od3d::atelier::release_request(); // une commande du MMU en plusieurs fois garde son nom quelques secondes
     }
 
     [[nodiscard]] static bool change(fsm::BaseData data) {
-        if (od3d::island::minimized()) {
-            if (!od3d::ScreenLoadUnload::needs_user(data)) {
-                od3d::island::update(data);
-                return true;
-            }
-            if (gui_get_nesting()) {
-                return false; // rouvert au prochain tour, hors de la boucle de l'interface
-            }
-            od3d::island::prepare_reopen();
-            if (!open_base(screen, data)) {
+        return follow(data, true);
+    }
+
+    static void reopen_if_lost(fsm::BaseData data) {
+        (void)follow(data, false); // la feuille suit l'écran courant ; l'écran d'erreur fermé par un onglet revient
+    }
+
+    static bool follow(fsm::BaseData data, bool changed) {
+        if (gui_get_nesting()) {
+            return false; // comme open_base() : rien ne s'ouvre sous une fenêtre bloquante
+        }
+        const PhasesLoadUnload phase = GetEnumFromPhaseIndex<PhasesLoadUnload>(data.GetPhase());
+        if (od3d::op_status::need_of(phase) == od3d::op_status::Need::fix) {
+            od3d::question::close();
+            const bool opened = Screens::Access()->IsScreenOnStack<od3d::ScreenLoadUnload>();
+            if (!opened && !open_base(screen, data)) {
                 return false;
             }
+            return (opened && !changed) || Base::change(data);
         }
-        return Base::change(data);
+        if (Screens::Access()->IsScreenOnStack<od3d::ScreenLoadUnload>()) {
+            // L'erreur est réglée : retour au bandeau. Une question qui suit attend le tour suivant, sur l'écran d'en dessous
+            Screens::Access()->close_screen<od3d::ScreenLoadUnload>();
+            return true;
+        }
+        od3d::question::follow(mem_space, std::to_underlying(phase));
+        return true;
     }
 };
 #endif
@@ -464,7 +473,7 @@ using FSMDisplayConfig = FSMDisplayConfigDef<
     FSMPrintDef<ClientFSM::Serial_printing>,
 #endif
 #if HAS_OD3D_UI()
-    FSMLoadUnloadDef, // OneDrop3D : même machine, apparence G, réductible dans l'en-tête
+    FSMLoadUnloadDef, // OneDrop3D (T105) : même machine ; bandeau d'état, feuille des questions, écran des erreurs
 #else
     FSMScreenDef<ClientFSM::Load_unload, ScreenFilamentChange>,
 #endif

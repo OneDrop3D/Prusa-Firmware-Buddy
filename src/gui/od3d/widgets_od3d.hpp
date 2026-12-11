@@ -7,6 +7,7 @@
 #include "island_face_od3d.hpp"
 #include "spool_draw.hpp"
 #include "style_od3d.hpp"
+#include "ui_od3d.hpp"
 
 #include <array>
 #include <cstddef>
@@ -343,21 +344,6 @@ struct Temps {
 /// « buse° plateau° chambre° » avec leurs icônes, sur une ligne de 16 px de haut, centrée ou à gauche
 void draw_temps(Rect16 rect, const Temps &temps, Color fg, Color bg, bool centered);
 
-/// Bouton des températures de l'en-tête ; il se redessine seulement quand une valeur change
-class TempsButton : public Card {
-public:
-    TempsButton(window_t *parent, Rect16 body);
-
-protected:
-    void draw_content(Rect16 body) override;
-    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-    void unconditionalDraw() override; ///< chrome::kept()
-    void invalidate(Rect16 rect) override; ///< chrome::forget()
-
-private:
-    Temps temps;
-};
-
 /// Carte « Températures » de l'accueil : titre et valeurs actuelles
 class TempsCard : public Card {
 public:
@@ -371,74 +357,10 @@ private:
     Temps temps;
 };
 
-/// Icône du réseau (Wi-Fi selon le signal, ou LAN), grisée hors connexion, cachée sans lien ; comme l'en-tête Prusa
-class NetworkIcon : public window_icon_t {
-public:
-    NetworkIcon(window_t *parent, point_i16_t at);
-
-protected:
-    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-
-private:
-    void update();
-    uint32_t last_signal_ms = 0;
-    int8_t signal = 0;
-};
-
-/// Heure de l'en-tête (format 12/24 h des réglages)
-class Clock : public window_text_t {
-public:
-    Clock(window_t *parent, Rect16 rect);
-
-protected:
-    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-};
-
-/// Retour de l'en-tête : tuile de 26 px comme la ligne « ‹ Retour » des listes, zone tactile style::back_touch (46 × 44).
-/// Un balayage horizontal
-/// (gesture_od3d.hpp : 60 px en moins de 600 ms, dans un sens ou dans l'autre) fait la même chose, s'il est visible : sous un dialogue (éditeur de valeur, question, dialogue
-/// d'une machine à états), le balayage ne va qu'au dialogue et ne l'atteint pas.
-class BackButton : public IconButton {
-public:
-    /// action : retour à l'écran précédent sans action donnée (l'écran de progression s'en sert pour se réduire)
-    explicit BackButton(window_t *parent, Action action = nullptr);
-
-    Rect16 get_rect_for_touch() const override;
-
-protected:
-    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-    void click_sound(bool touch) const override; ///< le son du retour
-    void unconditionalDraw() override; ///< chrome::kept()
-    void invalidate(Rect16 rect) override; ///< chrome::forget()
-};
-
-/// Pastille « Dynamic Island » (island_od3d.hpp), à gauche des températures ; visible, elle cache le titre (retour de
-/// l'utilisateur, 22/11 : le titre raccourci ne disait plus rien) :
-/// - un de nos processus : anneau qui tourne, « PA 2/5 », « PA chauffe » ; la toucher rouvre son écran ;
-/// - chargement réduit : anneau qui tourne, emplacement et avancement ; la toucher rouvre l'écran de progression ;
-/// - impression : anneau de progression, « 47% 1h23 », en couleur selon l'état ; la toucher ramène à l'écran Impression ;
-/// - préchauffage : icône de la buse et « 185/215° » ; la toucher ouvre l'aperçu des températures.
-/// Seul son contenu se redessine, et seulement quand ce qu'elle montre change ; l'anneau qui tourne (10 images/s) se
-/// repeint seul, sans le texte.
-class IslandPill : public Card {
-public:
-    IslandPill(window_t *parent, Rect16 body, window_t &title);
-
-protected:
-    void draw_content(Rect16 body) override;
-    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-
-private:
-    void sync(bool show); ///< visible s'il y a quelque chose à montrer ; le titre est alors caché
-    window_t &title;
-    island::Face drawn; ///< ce qui est dessiné
-    island::Face text_drawn; ///< ce dont le texte est à l'écran
-    uint32_t last_spin_ms = 0;
-};
-
 /// Alerte non bloquante (RET-22 : une boîte de message ouverte pendant l'impression retardait les dialogues de Prusa) :
 /// deux lignes courtes (« Bobine 2 : 48 g », « presque vide ») à la place du titre de l'en-tête, pendant 8 s à partir
-/// du premier titre qui peut l'écrire en entier (la pastille raccourcit le titre). Une nouvelle alerte remplace l'ancienne.
+/// du premier en-tête qui peut l'écrire en entier (la pastille et le bandeau d'état la retardent). Une nouvelle alerte
+/// remplace l'ancienne.
 void show_notice(const string_view_utf8 &text);
 
 /// Boucle d'une fenêtre bloquante G (fiche de bobine, éditeur de valeur). DialogHandler::Loop n'y tourne pas : une
@@ -446,27 +368,43 @@ void show_notice(const string_view_utf8 &text);
 /// tant que la fenêtre restait ouverte (audit I-01). La fenêtre se ferme dès que la machine du dessus change.
 void loop_until_closed_or_fsm();
 
-/// Titre de l'en-tête, en police normale, coupé avec « ... » à sa place ; il cède sa place à l'alerte de show_notice()
-class HeaderTitle : public window_text_t {
+/// Un en-tête est à l'écran : le bandeau d'état y garde une question refermée sans réponse (status_sheet_od3d.hpp)
+bool header_shown();
+
+/// La fenêtre qui peint l'en-tête ou la barre d'onglets d'un flux (ui::render), seulement là où ça change ; déjà à
+/// l'écran telle quelle (écran d'avant), elle n'est pas renvoyée, sauf kept_part() (chrome::kept)
+class ChromeView : public window_t {
 public:
-    using window_text_t::window_text_t;
+    ChromeView(window_t *parent, Rect16 rect, chrome::Slot slot, ui::Paint paint);
+    void mark(Rect16 r); ///< à recomposer au prochain dessin
+    ui::Ground ground() const; ///< l'illustration sur l'accueil, sinon le dégradé de la page
 
 protected:
     void unconditionalDraw() override;
-    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
+    void invalidate(Rect16 rect) override; ///< chrome::forget()
+    virtual uint64_t key() const = 0; ///< ce qui est dessiné, sans ce que kept_part() recompose
+    virtual Rect16 kept_part() const { return {}; } ///< ce qui change d'un écran à l'autre (le titre)
 
 private:
-    bool showing_notice = false;
+    ui::Paint paint;
+    Rect16 dirty;
+    chrome::Slot slot;
+    bool whole = false;
+    bool first_draw = true;
 };
 
-/// En-tête de tous nos écrans : retour (sous-écrans), titre, pastille de l'opération en arrière-plan, bouton des
-/// températures, réseau, heure, trait
+/// En-tête de tous nos écrans et des écrans de Prusa (T105, PLAN_2026-12-10_interface.md §3.8) : retour, titre (ou
+/// alerte), pastille, températures, réseau, heure, trait ; pendant une opération du filament, le bandeau d'état à la place
+/// du titre, de la pastille, des températures, du réseau et de l'heure. Une seule fenêtre le peint (ui::header) ; trois
+/// cibles invisibles prennent la molette et le toucher : le retour, puis la pastille ou le bandeau, puis les
+/// températures ou « Annuler ».
 class Header {
 public:
     /// back_action : action du retour à la place de la fermeture de l'écran (menu_back : un menu, dont la ligne « Retour »
     /// prend le balayage). compact : 31 px et sans retour, pour les écrans de Prusa (machines à états) dont le contenu
     /// commence à 32 px ; ses éléments ont la même hauteur que dans l'en-tête de 40 px
     Header(window_t *parent, const string_view_utf8 &title, bool has_back, Card::Action back_action = nullptr, bool compact = false);
+    ~Header();
 
     /// Montre ou cache le retour
     void show_back(bool show);
@@ -474,21 +412,67 @@ public:
     /// Change le titre, même s'il est dans le même tampon (menus Prusa)
     void set_title(const string_view_utf8 &text);
 
+    /// L'écran montre lui-même le bandeau d'état (Impression) : l'en-tête garde son titre et ses températures
+    void keep_title();
+
+    /// Rien à toucher dans l'en-tête (écran d'une erreur de Prusa : rien ne s'ouvre par-dessus sa machine), ni bandeau
+    void set_inert();
+
 private:
-    BackButton back; ///< caché et inactif sur l'accueil
-    HeaderTitle title;
-    IslandPill island;
-    TempsButton temps;
-    NetworkIcon network;
-    Clock clock;
-    BasicWindow line;
+    class View final : public ChromeView {
+    public:
+        View(window_t *parent, Header &owner, Rect16 rect);
+
+    protected:
+        void windowEvent(window_t *sender, GUI_event_t event, void *param) override; ///< LOOP : relit l'imprimante
+        uint64_t key() const override;
+        Rect16 kept_part() const override;
+
+    private:
+        static void paint(ui::Canvas &c, const void *view);
+        Header &owner;
+    };
+
+    /// Une cible : ne peint rien ; son focus et son toucher vont à l'en-tête
+    class Target final : public window_t {
+    public:
+        Target(window_t *parent, Header &owner, uint8_t tag, Rect16 body);
+        void enable(bool set); ///< inactive : plus ciblable ; son focus passe à la voisine
+        void move(Rect16 body);
+        uint8_t tag;
+
+    protected:
+        void draw() override {}
+        void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
+        Rect16 get_rect_for_touch() const override; ///< le retour : style::back_touch (46 × 44)
+
+    private:
+        Header &owner;
+    };
+
+    ui::HeaderParts parts() const;
+    void refresh(bool all); ///< relit l'imprimante (LOOP) : marque ce qui a changé, place les cibles
+    void place_targets();
+    void activate(uint8_t tag); ///< une cible touchée ou cliquée
+    void focus_changed(const Target &target, bool in);
+
+    ui::Chrome chrome;
+    Card::Action back_action;
+    uint32_t spin_ms = 0;
+    uint8_t status_serial = 0;
+    bool band_allowed = true; ///< false : keep_title()
+    bool inert = false;
+    View view;
+    Target back;
+    Target first; ///< la pastille, ou le bandeau d'état
+    Target second; ///< les températures, ou « Annuler » du bandeau
 };
 
 /// Retour de l'en-tête d'un menu Prusa : ferme l'écran, ou le dialogue de choix (T102) ; le balayage va à la liste
 void menu_back();
 
-/// Barre d'onglets du bas : Accueil, Imprimer, Atelier, Réglages. Le repère orange de l'onglet actif glisse de l'onglet
-/// d'avant au nouveau (4 à 6 images de 480 × 3 px) ; une entrée pendant le glissement le termine aussitôt.
+/// Barre d'onglets du bas : Accueil, Imprimer, Atelier, Réglages (T105 : une fenêtre la peint d'un flux par ui::tab_bar,
+/// une cible invisible par onglet ; déjà à l'écran telle quelle, elle n'est pas renvoyée)
 class TabBar {
 public:
     enum class Tab : uint8_t {
@@ -505,37 +489,33 @@ public:
     void hide();
 
 private:
-    class Button : public Card {
+    class View final : public ChromeView {
     public:
-        Button(window_t *parent, Tab tab, Tab active);
+        View(window_t *parent, Tab active);
+        uint8_t focus = ui::no_focus; ///< l'onglet ciblé (ui::tag_tab + i)
 
     protected:
-        void unconditionalDraw() override;
-        void invalidate(Rect16 rect) override; ///< chrome::forget()
+        uint64_t key() const override;
 
     private:
-        chrome::Slot slot() const;
-        const img::Resource &icon;
-        string_view_utf8 label;
-        bool active;
+        static void paint(ui::Canvas &c, const void *view);
+        uint8_t tab;
     };
 
-    /// Trait au-dessus de la barre et bande du repère (3 px du haut des onglets, qui ne la peignent pas)
-    class Marker : public window_t {
+    class Button final : public window_t {
     public:
-        Marker(window_t *parent, Tab active);
+        Button(window_t *parent, View &view, Tab tab);
 
     protected:
-        void unconditionalDraw() override;
+        void draw() override {}
         void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-        void invalidate(Rect16 rect) override; ///< chrome::forget()
 
     private:
-        int16_t x; ///< repère de l'onglet actif
-        bool first_draw = true;
+        View &view;
+        Tab tab;
     };
 
-    Marker line;
+    View view;
     Button buttons[4];
 };
 

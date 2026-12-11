@@ -3,7 +3,10 @@
 
 #include "atelier_od3d.hpp"
 
+#include "op_status_gui_od3d.hpp"
 #include "print_info_od3d.hpp"
+#include "spinner_od3d.hpp"
+#include "status_sheet_od3d.hpp"
 #include "screen_files_od3d.hpp"
 #include "screen_pa_od3d.hpp"
 #include "sleep_gui_od3d.hpp"
@@ -59,34 +62,22 @@ namespace od3d {
 
 namespace {
 
-    // Géométrie (SPEC_G.md §3.12), sous l'en-tête de 40 px : aperçu 134 px de haut (140 dans la maquette)
-    constexpr Rect16 thumb_rect = { style::margin, style::top, 200, 134 };
-    constexpr Rect16 info_rect = { 218, 42, 254, 138 }; ///< colonne de droite : progression, ligne, bobine (rien d'actif)
-    constexpr Rect16 progress_rect = { info_rect.Left(), info_rect.Top(), info_rect.Width(), 56 };
-    constexpr Rect16 line_rect = { info_rect.Left(), progress_rect.Bottom() + 1, info_rect.Width(), 16 };
-    constexpr Rect16 spool_rect = Rect16::fromLTRB(info_rect.Left(), line_rect.Bottom() + 1, info_rect.Left() + info_rect.Width(), info_rect.Top() + info_rect.Height());
-    static_assert(progress_rect.Bottom() + 1 == line_rect.Top() && line_rect.Bottom() + 1 == spool_rect.Top());
-    static_assert(spool_rect.Height() == 66 && info_rect.Top() > style::header_line.Top());
-    constexpr Rect16 strip_rect = { style::margin, 184, 464, 20 };
-    constexpr Rect16 button_body(int i) {
-        return Rect16(style::margin + i * 94, 210, 88, 62);
-    }
+    // style-debut: la vignette de l'impression, fenêtre directe (big_thumb : image en flash externe, un pas par ligne)
+    constexpr Rect16 thumb_rect = printing_well(); ///< la case : le puits de la page (T105)
     constexpr uint8_t thumb_factor = 2;
     constexpr uint16_t img_w = thumbnail_sizes::preview_thumbnail_width / thumb_factor;
     constexpr uint16_t img_h = thumbnail_sizes::preview_thumbnail_height / thumb_factor;
-    static_assert(img_w <= thumb_rect.Width() && img_h <= thumb_rect.Height());
+    static_assert(img_w == style::thumb_m_w && img_h == style::thumb_m_h, "l'image garde sa taille : elle est la clé des caches");
     /// L'image dans sa case, centrée ; à elle (« Avant l'impression » montre la sienne au cinquième), gardée en flash externe
-    constexpr Rect16 img_rect = { int16_t(thumb_rect.Left() + (thumb_rect.Width() - img_w) / 2), int16_t(thumb_rect.Top() + (thumb_rect.Height() - img_h) / 2), img_w, img_h };
-    static_assert(img_rect.Left() - thumb_rect.Left() >= style::radius_big, "les coins de la case tiennent à côté de l'image");
+    constexpr Rect16 img_rect = printing_image();
+    static_assert(img_rect.Left() - thumb_rect.Left() >= style::radius, "les coins de la case tiennent à côté de l'image");
     constexpr uint16_t no_image = img_h + 1;
-    // Un pas d'1 % fait passer au plus une ligne à la couleur : la ligne et le trait sur toute la case, ~1,2 Ko ; avec la
-    // frise (< 1 Ko, testé dans print_info_test), un pas reste sous 3 Ko (les chiffres de « 47 % » à part : 4,8 Ko chacun)
+    // Un pas d'1 % fait passer au plus une ligne à la couleur : la ligne et le trait sur toute la case, ~1,2 Ko
     static_assert(img_h <= 100 && 2 * thumb_rect.Width() * 3 + 1024 < 3 * 1024);
     ScaledQoiReader::Params thumb_params(uint16_t grey_rows) {
         return { .factor = thumb_factor, .back = style::thumb_back, .radius = 0, .outside = style::thumb_back, .grey_rows = grey_rows };
     }
-    static_assert(style::inside(style::content, style::with_ring(button_body(4))));
-    static_assert(thumb_rect.Right() < info_rect.Left() && info_rect.Bottom() < strip_rect.Top());
+    // style-fin
 
     constexpr const char *dot = " \xC2\xB7 ";
 
@@ -138,83 +129,9 @@ void open_print_tab() {
     }
 }
 
-// ---- Boutons ----
+// ---- Aperçu ----
 
-bool PrintingButton::Face::same(const Face &o) const {
-    return icon == o.icon && glyph == o.glyph && text.is_same_ref(o.text) && value == o.value && active == o.active && danger == o.danger;
-}
-
-PrintingButton::PrintingButton(ScreenPrinting &screen, Rect16 body, Handler handler)
-    : Card(&screen, style::with_ring(body), nullptr)
-    , screen(screen)
-    , handler(handler) {}
-
-void PrintingButton::set(const Face &f) {
-    if (!face.same(f)) {
-        face = f;
-        Invalidate();
-    }
-}
-
-void PrintingButton::show(const img::Resource *icon, const char *glyph, const string_view_utf8 &label, bool active, bool danger) {
-    set(Face { .icon = icon, .glyph = glyph, .text = label, .active = active, .danger = danger });
-}
-
-void PrintingButton::show_value(const string_view_utf8 &caption, const char *value, bool active) {
-    Face f { .text = caption, .active = active };
-    strlcpy(f.value.data(), value, f.value.size());
-    set(f);
-}
-
-void PrintingButton::unconditionalDraw() {
-    if (face.danger && !HasValidBackground()) {
-        draw_card(style::danger, 2); // bouton danger (§1.5) : contour 2 px #E74626 autour du corps, d'une passe
-        return;
-    }
-    Card::unconditionalDraw();
-}
-
-void PrintingButton::draw_content(Rect16 body) {
-    const Rect16 top(body.Left() + 4, body.Top() + 12, body.Width() - 8, 16);
-    const Color fg = face.active ? style::text : style::text_faint;
-    if (face.value[0]) {
-        // 9 caractères au plus, « ... » compris (« Geschwindigkeit » : « Geschw... »)
-        const Rect16 caption_rect(body.Left() + 2, top.Top(), body.Width() - 4, top.Height());
-        std::array<char, 32> caption;
-        face.text.copyToRAM(caption.data(), caption.size());
-        text::ellipsize(caption.data(), caption_rect.Width() / width(Font::small));
-        draw_text(caption_rect, string_view_utf8::MakeRAM(caption.data()), Font::small, face.active ? style::text_muted : style::text_faint, fill(), Align_t::Center());
-        draw_text(Rect16(top.Left(), body.Top() + 31, top.Width(), height(Font::normal)), string_view_utf8::MakeRAM(face.value.data()), Font::normal, fg, fill(), Align_t::Center());
-        return;
-    }
-    const Color label_fg = !face.active ? style::text_faint : (face.danger ? style::text_danger : style::text);
-    if (face.text.computeNumUtf8Chars() * width(Font::small) > top.Width()) {
-        // Plus de 8 caractères : deux lignes de 9 sans l'icône (« Mise en pause », « Ekran główny »)
-        draw_label(Rect16(body.Left() + 2, body.Top(), body.Width() - 4, body.Height()), face.text, nullptr, Font::small, label_fg, fill());
-        return;
-    }
-    if (face.icon) {
-        draw_icon({ int16_t(body.Left() + (body.Width() - face.icon->w) / 2), int16_t(top.Top()) }, *face.icon, fill(), face.active ? ropfn {} : ropfn { .shadow = is_shadowed::yes });
-    } else if (face.glyph) {
-        draw_text(top, string_view_utf8::MakeCPUFLASH(face.glyph), Font::small, fg, fill(), Align_t::Center());
-    } else if (const Rect16 square(body.Left() + (body.Width() - 14) / 2, top.Top() + 1, 14, 14); face.danger && !noted(square)) {
-        display::draw_rounded_rect(square, fill(), style::danger, 3, MIC_ALL_CORNERS);
-    }
-    draw_text(Rect16(top.Left(), body.Top() + 33, top.Width(), height(Font::small)), face.text, Font::small, label_fg, fill(), Align_t::Center());
-}
-
-void PrintingButton::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    if (event == GUI_event_t::CLICK || event == GUI_event_t::TOUCH_CLICK) {
-        if (face.active) {
-            (screen.*handler)();
-        }
-        return; // consommé, comme Card
-    }
-    Card::windowEvent(sender, event, param);
-}
-
-// ---- Aperçu, colonne de droite, frise ----
-
+// style-debut: la vignette de l'impression, fenêtre directe (big_thumb : image en flash externe, un pas par ligne)
 PrintThumb::PrintThumb(ScreenPrinting &screen, Rect16 rect)
     : window_t(&screen, rect)
     , screen(screen)
@@ -288,9 +205,11 @@ void PrintThumb::unconditionalDraw() {
         drawn_rows = grey_rows;
         return;
     }
-    display::draw_rounded_rect(box, style::screen, style::thumb_back, style::radius_big, MIC_ALL_CORNERS);
-    draw_icon({ int16_t(box.Left() + (box.Width() - 16) / 2), int16_t(box.Top() + (box.Height() - 16) / 2) }, img::print_16x16, style::thumb_back);
-    drawn_rows = no_image;
+    drawn_rows = no_image; // pas d'image : le puits de la page et son icône
+}
+
+bool PrintThumb::has_image() const {
+    return drawn_rows != no_image;
 }
 
 void PrintThumb::load_step() {
@@ -329,143 +248,68 @@ void PrintThumb::load_step() {
     }
 }
 
-PrintInfo::PrintInfo(window_t *parent, Rect16 rect, Part part)
-    : window_t(parent, rect)
-    , part(part) {}
-
-void PrintInfo::set(const Data &d) {
-    const bool changed = part == Part::progress
-        ? d.percent != data.percent || d.state != data.state
-        : d.slot != data.slot || !(d.look == data.look) || d.material != data.material || d.bottom != data.bottom || d.bottom_strong != data.bottom_strong;
-    state_changed = state_changed || d.state != data.state;
-    data = d;
-    if (changed) {
-        const bool background_valid = HasValidBackground();
-        Invalidate();
-        if (background_valid && part == Part::progress) {
-            ValidateBackground(); // un pas : ce qui a changé seulement
-        }
-    }
-}
-
-void PrintInfo::unconditionalDraw() {
-    // Des cases qui couvrent tout le rect, chacune avec son fond : pas d'effacement préalable, « 47 % » ne clignote plus
-    const Rect16 r = GetRect();
-    const int16_t x = r.Left();
-    const uint16_t w = r.Width();
-
-    if (part == Part::progress) {
-        // « 47 % » : chiffres et % de la police large, puis l'état à côté. Un pas ne repeint que les chiffres qui changent
-        // (un chiffre : 4,8 Ko ; avant, « 47 % » et l'état à chaque pas : ~41 Ko), l'état seulement s'il change ou bouge.
-        char percent[8], shown[8];
-        snprintf(percent, sizeof(percent), "%u %%", data.percent);
-        snprintf(shown, sizeof(shown), "%u %%", shown_percent);
-        const size_t len = strlen(percent);
-        const bool step = HasValidBackground() && !state_changed && strlen(shown) == len;
-        size_t from = 0, to = len; // caractères [from, to) à repeindre
-        while (step && from < to && shown[from] == percent[from]) {
-            ++from;
-        }
-        while (step && to > from && shown[to - 1] == percent[to - 1]) {
-            --to;
-        }
-        shown_percent = data.percent;
-        state_changed = false;
-        const uint16_t char_w = width(Font::large), percent_w = len * char_w;
-        if (from < to) {
-            percent[to] = '\0';
-            render_text_align(Rect16(x + from * char_w, r.Top(), (to - from) * char_w, r.Height()), string_view_utf8::MakeRAM(percent + from), Font::large, style::screen, style::text_strong, {}, text_flags(Align_t::LeftTop()));
-        }
-        if (!step) {
-            render_text_align(Rect16(x + percent_w, r.Top(), w - percent_w, r.Height()), string_view_utf8::MakeRAM(data.state.data()), Font::small, style::screen, style::text_muted,
-                padding_ui8(8, 29, 0, 0), text_flags(Align_t::LeftTop()));
-        }
-        return;
-    }
-
-    // Haut (34 px) : bobine chargée et ses deux lignes ; bas : message sur deux lignes
-    constexpr uint8_t d = 26;
-    constexpr int16_t text_dx = d + 8;
-    const Rect16 top_rect(x, r.Top(), w, 34);
-    if (data.slot != 0xff) {
-        const spool::Disc disc(data.look, d);
-        draw_pixels(Rect16(x, r.Top(), text_dx, top_rect.Height()), [&](int px, int py) { return disc.pixel(px, py - 2, style::screen); });
-        StringViewUtf8Parameters<4> params;
-        draw_text(Rect16(x + text_dx, r.Top(), w - text_dx, height(Font::small)), (HAS_TOOLCHANGER() ? _("Now: head %d") : _("Now: slot %d")).formatted(params, data.slot + 1), Font::small, style::text_muted, style::screen);
-        render_text_align(Rect16(x + text_dx, r.Top() + 16, w - text_dx, top_rect.Height() - 16), string_view_utf8::MakeRAM(data.material.data()), Font::small, style::screen, style::text_strong, {}, text_flags(Align_t::LeftTop()));
-    } else {
-        display::fill_rect(top_rect, style::screen);
-    }
-    render_text_align(Rect16(x, r.Top() + top_rect.Height(), w, r.Height() - top_rect.Height()), string_view_utf8::MakeRAM(data.bottom.data()), Font::small, style::screen, data.bottom_strong ? style::text_soft : style::text_muted, {}, text_flags(Align_t::LeftTop(), is_multiline::yes));
-}
-
-PrintStrip::PrintStrip(window_t *parent, Rect16 rect)
-    : window_t(parent, rect) {}
-
-void PrintStrip::set_progress(uint8_t p) {
-    if (p != percent) {
-        percent = p;
-        const bool background_valid = HasValidBackground();
-        Invalidate();
-        if (background_valid) {
-            ValidateBackground(); // les colonnes qui changent seulement
-        }
-    }
-}
-
-void PrintStrip::unconditionalDraw() {
-    // Une image d'une passe (la barre clignotait) ; un pas : les colonnes gagnées et le curseur (print_info::strip_part)
-    const Rect16 r = GetRect();
-    const int w = r.Width(), h = r.Height();
-    const std::pair<int, int> cols = HasValidBackground() ? print_info::strip_changed(w, drawn, percent) : std::pair(0, w);
-    const int first = cols.first;
-    drawn = percent;
-    if (first >= cols.second) {
-        return;
-    }
-    draw_pixels(Rect16(r.Left() + first, r.Top(), cols.second - first, h), [&](int x, int y) {
-        switch (print_info::strip_part(x + first, y, w, h, percent)) {
-        case print_info::StripPart::outside:
-            return style::screen;
-        case print_info::StripPart::track:
-            return style::line;
-        case print_info::StripPart::done:
-            return style::accent;
-        case print_info::StripPart::cursor:
-            break;
-        }
-        return style::text_strong;
-    });
-}
+// style-fin
 
 // ---- Écran ----
 
+namespace {
+    /// Change une valeur du modèle ; vrai si elle a changé (sa place est alors à recomposer)
+    template <class T>
+    bool assign(T &field, const T &value) {
+        if (field == value) {
+            return false;
+        }
+        field = value;
+        return true;
+    }
+    template <size_t N>
+    bool assign_text(std::array<char, N> &field, const char *value) {
+        std::array<char, N> v {};
+        strlcpy(v.data(), value, N);
+        return assign(field, v);
+    }
+
+    /// « 47 % » → « 48 % » : seuls les chiffres qui changent (une case de font_hero chacun) ; sinon toute la ligne
+    Rect16 hero_change(const std::array<char, 8> &was, const std::array<char, 8> &now) {
+        const Rect16 line = printing_hero();
+        const size_t n = strlen(now.data());
+        if (strlen(was.data()) != n) {
+            return line;
+        }
+        size_t from = 0, to = n;
+        while (from < to && was[from] == now[from]) {
+            ++from;
+        }
+        while (to > from && was[to - 1] == now[to - 1]) {
+            --to;
+        }
+        const int w = style::char_w(style::font_hero);
+        return from < to ? Rect16(int16_t(line.Left() + from * w), line.Top(), uint16_t((to - from) * w), line.Height()) : Rect16();
+    }
+} // namespace
+
 ScreenPrinting::ScreenPrinting()
-    : Screen(true)
+    : ui::PageScreen(true, ui::paint<PrintingModel, draw_printing>, &model, &model.chrome, style::page_area)
     , header(this, _("Printing"), true)
+    , band(this, printing_status(), PrintingModel::tag_status)
+    , cancel(this, ui::status_cancel(printing_status()), PrintingModel::tag_cancel)
+    , buttons {
+        { this, printing_button(0), PrintingModel::tag_speed },
+        { this, printing_button(1), PrintingModel::tag_live_z },
+        { this, printing_button(2), PrintingModel::tag_adjust },
+        { this, printing_button(3), PrintingModel::tag_pause },
+        { this, printing_button(4), PrintingModel::tag_stop },
+    }
     , thumb(*this, thumb_rect)
-    , progress(this, progress_rect, PrintInfo::Part::progress)
-    , line(this, line_rect, is_multiline::no)
-    , slot_info(this, spool_rect, PrintInfo::Part::spool)
-    , strip(this, strip_rect)
-    , speed(*this, button_body(0), &ScreenPrinting::on_speed)
-    , live_z(*this, button_body(1), &ScreenPrinting::on_live_z)
-    , tune(*this, button_body(2), &ScreenPrinting::on_tune)
-    , pause(*this, button_body(3), &ScreenPrinting::on_pause)
-    , stop(*this, button_body(4), &ScreenPrinting::on_stop)
     , tabs(this, TabBar::Tab::print) {
     ClrMenuTimeoutClose(); // comme screen_printing_data_t : ne se ferme pas tout seul
-    line.set_font(Font::small);
-    line.SetAlignment(Align_t::LeftCenter());
-    line.SetTextColor(style::text_soft);
-    line.SetBackColor(style::screen);
-    line.SetPadding({ 0, 0, 0, 0 });
-    line.SetText(string_view_utf8::MakeRAM(line_text.data()));
+    header.keep_title(); // le bandeau d'état est dans la page
     if (!GCodeInfo::getInstance().is_loaded()) {
         gcode_info_scan::start_scan(); // comme PrintProgress::init_gcode_info()
     }
     update();
-    speed.SetFocus();
+    update_status(true);
+    buttons[0].SetFocus();
 }
 
 void ScreenPrinting::update_state() {
@@ -566,97 +410,142 @@ void ScreenPrinting::update_state() {
 void ScreenPrinting::update_buttons() {
     const bool tunable = state == PrintState::printing || state == PrintState::skippable || state == PrintState::paused;
     auto &vars = marlin_vars();
+    bool changed = false; // le pied est recomposé s'il change
 
     char value[12];
     snprintf(value, sizeof(value), "%u %%", unsigned(vars.print_speed.get()));
-    speed.show_value(_("Speed"), value, tunable);
+    changed |= assign_text(model.speed, value);
+    changed |= assign(model.speed_on, tunable);
 
     // Live Z : comme l'appui long de screen_printing_data_t, en début d'impression seulement (Z ≤ 1 mm)
     snprintf(value, sizeof(value), "%.3f", double(vars.z_offset.get()));
-    live_z.show_value(_("Live Z"), value, state == PrintState::printing && vars.logical_curr_pos[2] <= 1.0f);
+    changed |= assign_text(model.live_z, value);
+    changed |= assign(model.live_z_on, state == PrintState::printing && vars.logical_curr_pos[2] <= 1.0f);
 
     if (state == PrintState::printed && waiting_for_connect_set_ready()) {
-        tune.show(&img::set_ready_16x16, nullptr, _("Mark ready"), true); // boutons de 2 lignes de 9 caractères
+        changed |= assign(model.adjust, ui::tr(N_("Mark ready")));
+        changed |= assign(model.adjust_on, true);
     } else {
-        tune.show(&img::settings_16x16, nullptr, _("Adjust"), tunable);
+        changed |= assign(model.adjust, ui::tr(N_("Adjust")));
+        changed |= assign(model.adjust_on, tunable);
     }
 
-    static constexpr const char *pause_glyph = "II";
     switch (state) {
     case PrintState::initial:
     case PrintState::printing:
-        pause.show(nullptr, pause_glyph, _("Pause"), true);
+        changed |= assign(model.pause, ui::tr(N_("Pause")));
+        changed |= assign(model.pause_on, true);
         break;
     case PrintState::skippable:
-        pause.show(&img::print_16x16, nullptr, _("Skip wait"), true);
+        changed |= assign(model.pause, ui::tr(N_("Skip wait")));
+        changed |= assign(model.pause_on, true);
         break;
     case PrintState::pausing:
-        pause.show(nullptr, pause_glyph, _("Pausing"), false);
+        changed |= assign(model.pause, ui::tr(N_("Pausing")));
+        changed |= assign(model.pause_on, false);
         break;
     case PrintState::paused:
-        pause.show(&img::print_16x16, nullptr, _("Resume printing"), vars.media_inserted);
+        changed |= assign(model.pause, ui::tr(N_("Resume printing")));
+        changed |= assign(model.pause_on, bool(vars.media_inserted));
         break;
     case PrintState::resuming:
-        pause.show(&img::print_16x16, nullptr, _("Resuming"), false);
+        changed |= assign(model.pause, ui::tr(N_("Resuming")));
+        changed |= assign(model.pause_on, false);
         break;
     case PrintState::reheating:
-        pause.show(&img::print_16x16, nullptr, _("Reheating"), false);
+        changed |= assign(model.pause, ui::tr(N_("Reheating")));
+        changed |= assign(model.pause_on, false);
         break;
     case PrintState::stopped:
     case PrintState::printed:
-        pause.show(&img::print_16x16, nullptr, _("Print again"), true);
+        changed |= assign(model.pause, ui::tr(N_("Print again")));
+        changed |= assign(model.pause_on, true);
         break;
     case PrintState::aborting:
-        pause.show(nullptr, pause_glyph, _("Pause"), false);
+        changed |= assign(model.pause, ui::tr(N_("Pause")));
+        changed |= assign(model.pause_on, false);
         break;
     }
 
     switch (state) {
     case PrintState::stopped:
     case PrintState::printed:
-        stop.show(&img::home_full_16x16, nullptr, _("Home"), true);
+        changed |= assign(model.stop, ui::tr(N_("Home")));
+        changed |= assign(model.stop_on, true);
+        changed |= assign(model.stop_danger, false);
         break;
     case PrintState::pausing:
     case PrintState::resuming:
     case PrintState::aborting:
-        stop.show(nullptr, nullptr, _("Stop print"), false, true);
+        changed |= assign(model.stop, ui::tr(N_("Stop print")));
+        changed |= assign(model.stop_on, false);
+        changed |= assign(model.stop_danger, true);
         break;
     default:
-        stop.show(nullptr, nullptr, _("Stop print"), true, true);
+        changed |= assign(model.stop, ui::tr(N_("Stop print")));
+        changed |= assign(model.stop_on, true);
+        changed |= assign(model.stop_danger, true);
         break;
+    }
+
+    // Un bouton inactif n'est plus ciblable (E3) ; ce qui change est recomposé
+    const bool on[] = { model.speed_on, model.live_z_on, model.adjust_on, model.pause_on, model.stop_on };
+    for (uint8_t i = 0; i < std::size(buttons); ++i) {
+        buttons[i].enable(on[i]);
+    }
+    if (changed) {
+        mark(layout::footer);
     }
 }
 
 void ScreenPrinting::update_info() {
     auto &vars = marlin_vars();
     const bool ended = state == PrintState::printed || state == PrintState::stopped;
-    PrintInfo::Data d;
-    d.percent = state == PrintState::printed ? 100 : std::min<uint8_t>(vars.sd_percent_done, 100);
+    const uint8_t percent = state == PrintState::printed ? 100 : std::min<uint8_t>(vars.sd_percent_done, 100);
+    const Rect16 col = printing_column();
+    const Rect16 hero = printing_hero();
+    const Rect16 lines(col.Left(), int16_t(hero.Top() + hero.Height()), col.Width(), uint16_t(2 * style::line_h(style::font_body)));
 
+    // « 47 % » : seuls les chiffres qui changent ; la frise
+    char text[24];
+    snprintf(text, sizeof(text), "%u %%", percent);
+    std::array<char, 8> hero_text {};
+    strlcpy(hero_text.data(), text, hero_text.size());
+    if (hero_text != model.hero) {
+        mark(hero_change(model.hero, hero_text));
+        model.hero = hero_text;
+    }
+    if (assign(model.percent, percent)) {
+        mark(printing_strip());
+    }
+    thumb.set_progress(percent);
+
+    // L'état : l'heure de fin, ou en pause, arrêtée, terminée
     std::array<char, 12> time;
+    std::array<char, 24> state_text {};
     StringViewUtf8Parameters<12> params;
     switch (state) {
     case PrintState::pausing:
     case PrintState::paused:
-        _("paused").copyToRAM(d.state);
+        _("paused").copyToRAM(state_text);
         break;
     case PrintState::aborting:
     case PrintState::stopped:
-        _("stopped").copyToRAM(d.state);
+        _("stopped").copyToRAM(state_text);
         break;
     case PrintState::printed:
-        _("finished").copyToRAM(d.state);
+        _("finished").copyToRAM(state_text);
         break;
     default:
         if (format_end_time(vars.time_to_end, time)) {
-            _("ends %s").formatted(params, time.data()).copyToRAM(d.state);
+            _("ends %s").formatted(params, time.data()).copyToRAM(state_text);
         }
         break;
     }
 
     // « Reste 1 h 12 · Z 12.4 mm » ; à la fin, la durée de l'impression
-    std::array<char, 40> line_new {};
-    StringBuilder line_sb(line_new);
+    std::array<char, 40> remaining {};
+    StringBuilder line_sb(remaining);
     if (ended) {
         print_info::format_hm(vars.print_duration, time.data(), time.size());
         StringViewUtf8Parameters<12> time_params;
@@ -670,58 +559,89 @@ void ScreenPrinting::update_info() {
         }
         line_sb.append_printf("Z %.1f mm", double(vars.logical_curr_pos[2]));
     }
+    if (assign(model.state, state_text) | assign(model.remaining, remaining)) {
+        mark(lines);
+    }
 
-    // Bobine chargée dans la buse
+    // Bobine chargée dans la buse : « 2 · PLA »
+    bool has_spool = false;
+    spool::Look look {};
+    std::array<char, 16> label {};
     for (uint8_t i = 0; i < VirtualToolIndex::count; ++i) {
         // INDX : chaque tête garde son filament ; celle qui imprime est la tête en service (IF-02 : les 8)
         if (const Slot slot = Slot::read(i); slot.loaded && (HAS_MMU2() || VirtualToolIndex::currently_selected_opt() == VirtualToolIndex::from_raw(i))) {
-            d.slot = i;
-            d.look = slot.look;
-            d.material = slot.material;
+            has_spool = true;
+            look = slot.look;
+            snprintf(label.data(), label.size(), "%u%s%s", unsigned(i + 1), dot, slot.material.data());
             break;
         }
     }
+    if (assign(model.has_spool, has_spool) | !(model.spool == look) | assign(model.spool_label, label)) {
+        model.spool = look;
+        mark(Rect16(col.Left(), col.Top(), col.Width(), uint16_t(hero.Top() + hero.Height() - col.Top())));
+    }
 
-    // En bas : mesure automatique du PA (F4, « Passer » à la place de « Pause »), sinon message d'état de Prusa (chauffe,
-    // palpage...), sinon prochain changement (M600), sinon le nom du fichier
+    // Le bandeau au repos : mesure automatique du PA (F4, « Passer » à la place de « Pause »), sinon message d'état de
+    // Prusa (chauffe, palpage...), sinon prochain changement (M600), sinon le nom du fichier
+    info = {};
 #if HAS_LOADCELL() && HAS_MMU2() // INDX : pas de PA mesuré
     if (pa::is_running() && !ended) {
         const pa::Status s = pa::status();
-        StringBuilder sb(d.bottom);
+        StringBuilder sb(info);
         sb.append_printf("PA %u%s", unsigned(s.slot + 1), dot);
         pa_progress(sb, s);
-        d.bottom_strong = true;
     } else
 #endif
         if (const auto msg = print_status_message().current_message(); msg && !ended) {
-        StringBuilder sb(d.bottom);
+        StringBuilder sb(info);
         PrintStatusMessageFormatterBuddy::format(sb, msg.message);
-        d.bottom_strong = true;
     } else if (const uint32_t change = vars.time_to_pause; change != marlin_server::TIME_TO_END_INVALID && !ended) {
         print_info::format_hm(change, time.data(), time.size());
-        StringBuilder sb(d.bottom);
+        StringBuilder sb(info);
         StringViewUtf8Parameters<12> time_params;
         sb.append_string_view(_("Next change in %s").formatted(time_params, time.data()));
     } else {
-        strlcpy(d.bottom.data(), GCodeInfo::getInstance().GetGcodeFilename(), d.bottom.size());
-        if (char *ext = strrchr(d.bottom.data(), '.'); ext && ext != d.bottom.data()) {
+        strlcpy(info.data(), GCodeInfo::getInstance().GetGcodeFilename(), info.size());
+        if (char *ext = strrchr(info.data(), '.'); ext && ext != info.data()) {
             *ext = '\0';
         }
     }
-    if (line_new != line_text) {
-        line_text = line_new;
-        line.Invalidate(); // même tampon, autre texte
+}
+
+void ScreenPrinting::update_status(bool force) {
+    // Une opération du filament (changement d'outil, M600…) ou une action échouée : le bandeau d'état ; sinon l'information
+    ui::Status st = model.status;
+    if (force || op_status::serial() != status_serial) {
+        status_serial = op_status::serial();
+        status_now(st);
     }
-    progress.set(d);
-    slot_info.set(d);
-    thumb.set_progress(d.percent);
-    strip.set_progress(d.percent);
+    using K = ui::Status::Kind;
+    if (st.kind == K::none || st.kind == K::info) {
+        st = {};
+        st.kind = K::info;
+        strlcpy(st.text.data(), info.data(), st.text.size());
+    }
+    const uint32_t now = ticks_ms();
+    if (st.kind == K::busy && st.percent < 0 && ticks_diff(now, spin_ms) >= 100) {
+        st.spin = spinner::step_at(now);
+        spin_ms = now;
+    }
+    if (!(st == model.status)) {
+        ui::Status spun = model.status;
+        spun.spin = st.spin;
+        const Rect16 r = printing_status();
+        mark(spun == st ? Rect16(r.Left(), r.Top(), style::h_chrome, style::h_chrome) : r); // l'anneau seul a tourné
+        model.status = st;
+    }
+    band.enable(st.kind == K::ask || (st.kind == K::failed && !op_status::now().active));
+    cancel.enable(st.kind == K::busy && st.can_cancel);
 }
 
 void ScreenPrinting::update() {
     update_state();
     update_buttons();
     update_info();
+    update_status(false);
 }
 
 void ScreenPrinting::reprint() {
@@ -843,8 +763,39 @@ void ScreenPrinting::on_stop() {
 }
 
 void ScreenPrinting::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::CHILD_CLICK) {
+        switch (reinterpret_cast<uintptr_t>(param)) {
+        case PrintingModel::tag_status:
+            status_touched(); // une question : sa feuille ; un échec : Réessayer, Fermer
+            break;
+        case PrintingModel::tag_cancel:
+            op_status::cancel();
+            break;
+        case PrintingModel::tag_speed:
+            on_speed();
+            break;
+        case PrintingModel::tag_live_z:
+            on_live_z();
+            break;
+        case PrintingModel::tag_adjust:
+            on_tune();
+            break;
+        case PrintingModel::tag_pause:
+            on_pause();
+            break;
+        case PrintingModel::tag_stop:
+            on_stop();
+            break;
+        default:
+            break;
+        }
+        return;
+    }
     if (event == GUI_event_t::LOOP && !GetFirstDialog() && !sleep::screen_off()) {
         thumb.load_step();
+    }
+    if (event == GUI_event_t::LOOP && model.image != thumb.has_image()) {
+        model.image = thumb.has_image(); // l'image est arrivée : le puits sans son icône (la vignette le couvre)
     }
     if (event == GUI_event_t::LOOP) {
         // Arrêt demandé pendant le palpage : renvoyé quand il se termine (screen_printing_data_t)
@@ -862,7 +813,7 @@ void ScreenPrinting::windowEvent(window_t *sender, GUI_event_t event, void *para
     } else if (event == GUI_event_t::MEDIA) {
         update_buttons(); // « Reprendre » demande la clé
     }
-    Screen::windowEvent(sender, event, param);
+    ui::PageScreen::windowEvent(sender, event, param);
 }
 
 } // namespace od3d

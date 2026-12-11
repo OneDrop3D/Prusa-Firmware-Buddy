@@ -10,11 +10,9 @@ TEST_CASE("island: rien à montrer") {
     CHECK(choose({}).kind == Kind::none);
 }
 
-TEST_CASE("island: priorité processus > impression > chargement > attente > préchauffage") {
+TEST_CASE("island: priorité processus > impression > attente > préchauffage") {
     Inputs in;
     in.process = Face { .kind = Kind::process, .slot = 2, .process = Process::pa, .stage = Stage::heating };
-    in.filament_minimized = true;
-    in.filament_percent = 45;
     in.wait_minimized = true;
     in.nozzle_heating = true;
 
@@ -30,12 +28,7 @@ TEST_CASE("island: priorité processus > impression > chargement > attente > pr�
     CHECK(choose(in).kind == Kind::print);
 
     in.print_fsm = false;
-    f = choose(in);
-    CHECK(f.kind == Kind::filament);
-    CHECK(f.percent == 45);
-
-    in.filament_minimized = false;
-    CHECK(choose(in).kind == Kind::wait);
+    CHECK(choose(in).kind == Kind::wait); // T105 : plus de chargement dans la pastille, le bandeau d'état le montre
 
     in.wait_minimized = false;
     CHECK(choose(in).kind == Kind::preheat);
@@ -75,11 +68,8 @@ TEST_CASE("island: processus") {
 TEST_CASE("island: changement d'outil d'une impression, l'impression cachée sous le chargement") {
     Inputs in;
     in.print_fsm = true;
-    in.print_hidden_by_fsm = true; // Load_unload au-dessus
-    in.filament_minimized = true;
-    in.filament_percent = 45;
-    CHECK(choose(in).kind == Kind::filament);
-    in.filament_minimized = false;
+    in.print_hidden_by_fsm = true; // Load_unload au-dessus : le bandeau d'état de l'en-tête le montre (T105)
+    CHECK(choose(in).kind == Kind::none);
     in.wait_minimized = true;
     CHECK(choose(in).kind == Kind::wait);
 }
@@ -163,9 +153,6 @@ std::string text_of(const Face &f, const char *name = "", const char *word = "")
 
 TEST_CASE("island: texte de la pastille") {
     CHECK(text_of({}).empty());
-    CHECK(text_of({ .kind = Kind::filament, .percent = 45, .slot = 1 }) == "2\xC2\xB7"
-                                                                           "45%");
-    CHECK(text_of({ .kind = Kind::filament, .percent = 45 }) == "45%");
     CHECK(text_of({ .kind = Kind::preheat, .current = 185, .target = 215 }) == "185/215\xC2\xB0");
 
     SECTION("impression : avancement et temps restant") {
@@ -203,31 +190,16 @@ TEST_CASE("island: texte de la pastille") {
 
 TEST_CASE("island: l'anneau tourne sans avancement lisible") {
     CHECK(spins(Kind::process));
-    CHECK(spins(Kind::filament));
     CHECK(spins(Kind::wait));
     CHECK_FALSE(spins(Kind::print));
     CHECK_FALSE(spins(Kind::preheat));
     CHECK_FALSE(spins(Kind::none));
 }
 
-TEST_CASE("island: temps restant et emplacement passés à la pastille") {
+TEST_CASE("island: temps restant passé à la pastille") {
     Inputs in;
     in.print_fsm = true;
     in.print_percent = 47;
     in.print_minutes = 83;
     CHECK(choose(in).minutes == 83);
-    in.on_print_screen = true; // l'impression ne se montre pas : le chargement réduit, avec son emplacement
-    in.filament_minimized = true;
-    in.filament_slot = 2;
-    CHECK(choose(in).slot == 2);
-}
-
-TEST_CASE("island: opération du filament ouverte en arrière-plan") {
-    CHECK_FALSE(open_in_background({})); // hors impression : à l'écran
-    CHECK(open_in_background({ .chained = true })); // suite d'une opération réduite
-    CHECK(open_in_background({ .printing = true })); // changement d'outil pendant qu'on est ailleurs
-    CHECK_FALSE(open_in_background({ .printing = true, .on_print_screen = true })); // on regarde l'impression
-    CHECK(open_in_background({ .printing = true, .kept_for_print = true, .on_print_screen = true })); // refusé une fois
-    CHECK_FALSE(open_in_background({ .kept_for_print = true })); // l'impression est finie
-    CHECK(open_in_background({ .process = true })); // chargement d'une mesure du PA : la pastille montre la mesure
 }

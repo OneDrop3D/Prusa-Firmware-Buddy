@@ -1,0 +1,280 @@
+/// @file
+#include "status_sheet_od3d.hpp"
+
+#include "atelier_od3d.hpp"
+#include "op_status_gui_od3d.hpp"
+#include "widgets_od3d.hpp"
+
+#include <algorithm>
+#include <client_response_texts.hpp>
+#include <common/error_code_mangle.hpp>
+#include <error_codes.hpp>
+#include <gui.hpp>
+#include <i18n.h>
+#include <new>
+#include <optional>
+#include <ScreenHandler.hpp>
+#include <utils/string_builder.hpp>
+
+namespace od3d {
+
+namespace {
+    using Kind = ui::Status::Kind;
+    using op_status::Action;
+    using op_status::Need;
+
+    QuestionSheet *question_open = nullptr; ///< construite dans la place de DialogHandler
+    std::optional<uint16_t> dismissed_phase; ///< la question de cette phase a été refermée sans réponse
+
+    bool asks(uint16_t phase) {
+        return op_status::need_of(PhasesLoadUnload(phase)) == Need::answer || op_status::calls_user(phase);
+    }
+
+    /// L'opération de l'atelier à relancer (« Réessayer »), s'il y en a une
+    std::optional<atelier::Op> retry_op(const op_status::Failure &f) {
+        if (f.slot == op_status::no_slot && f.action != Action::preload_all) {
+            return std::nullopt;
+        }
+        switch (f.action) {
+        case Action::load:
+            return atelier::Op::load;
+        case Action::unload:
+            return atelier::Op::unload;
+        case Action::preload:
+            return atelier::Op::preload;
+        case Action::preload_all:
+            return atelier::Op::preload_all;
+        case Action::eject:
+            return atelier::Op::eject;
+        case Action::cut:
+            return atelier::Op::cut;
+        default:
+            return std::nullopt; // pas une opération de l'atelier (changement d'outil, M600…)
+        }
+    }
+
+    /// La feuille de la dernière action échouée : « Échec : action », « Pendant : étape », le lien d'aide ;
+    /// « Réessayer » (une opération de l'atelier), « Fermer » (l'échec est oublié). Bloquante, ouverte depuis le bandeau
+    class FailureSheet final : public ui::Sheet {
+    public:
+        FailureSheet()
+            : ui::Sheet(ui::SheetSize::small, ui::paint<StatusSheetModel, draw_status_sheet>, &model)
+            , retry(retry_op(op_status::failure()))
+            , zones { { this, status_sheet_button(0, 2), 0 }, { this, status_sheet_button(1, 2), 1 } } {
+            const op_status::Failure &f = op_status::failure();
+            model.tone = style::Tone::danger;
+            std::array<char, 32> action;
+            op_status::action_text(action, f.action, f.slot);
+            StringViewUtf8Parameters<32> title_params;
+            _("%s failed").formatted(title_params, action.data()).copyToRAM(model.title);
+            StringBuilder sb(model.text);
+            if (const char *t = op_status::step_text(f.step)) {
+                std::array<char, 48> step;
+                _(t).copyToRAM(step);
+                StringViewUtf8Parameters<48> step_params;
+                sb.append_string_view(_("During: %s").formatted(step_params, step.data()));
+            }
+            if (f.error) {
+                sb.append_printf("\nprusa.io/%05u", unsigned(map_error_code(ErrCode(f.error)))); // le lien de Prusa (sans le QR)
+            }
+            const uint8_t n = retry ? 2 : 1;
+            uint8_t i = 0;
+            if (retry) {
+                model.buttons[i] = ui::tr(N_("Retry"));
+                model.looks[i] = ui::Look::primary;
+                model.enabled[i] = atelier::can_run(); // pendant une impression, l'atelier attendrait sa fin
+                zones[i].enable(model.enabled[i]);
+                ++i;
+            }
+            close_tag = i;
+            model.buttons[i] = ui::tr(N_("Close"));
+            model.looks[i] = ui::Look::outline;
+            model.count = n;
+            zones[i].move(status_sheet_button(i, n));
+            if (n < 2) {
+                zones[1].enable(false);
+                zones[1].Hide();
+            }
+            zones[model.enabled[0] ? 0 : close_tag].SetFocus();
+        }
+
+    protected:
+        void windowEvent(window_t *sender, GUI_event_t event, void *param) override {
+            if (event == GUI_event_t::CHILD_CLICK) {
+                const uint8_t tag = uint8_t(reinterpret_cast<uintptr_t>(param));
+                if (tag == close_tag) {
+                    op_status::dismiss_failure();
+                } else if (retry && atelier::can_run()) {
+                    (void)atelier::run(*retry, op_status::failure().slot); // l'échec s'efface quand elle réussit
+                }
+                close_dialog();
+                return;
+            }
+            ui::Sheet::windowEvent(sender, event, param);
+        }
+
+        void draw() override {
+            model.focus = focus(); // la cible ciblée, lue par la page au dessin
+            ui::Sheet::draw();
+        }
+
+    private:
+        StatusSheetModel model;
+        std::optional<atelier::Op> retry;
+        uint8_t close_tag = 0;
+        ui::Zone zones[2];
+    };
+
+} // namespace
+
+void status_now(ui::Status &out) {
+    const op_status::Sample &s = op_status::now();
+    out.kind = Kind::none;
+    out.percent = -1;
+    out.can_cancel = false;
+    if (s.active) {
+        out.kind = s.need == Need::fix ? Kind::failed : asks(s.phase) ? Kind::ask : Kind::busy;
+        if (out.kind == Kind::busy) {
+            out.percent = s.progress ? int8_t(std::min<uint8_t>(s.progress, 100)) : -1; // 0 : l'anneau tourne
+            out.can_cancel = op_status::can_cancel();
+        }
+    } else if (op_status::failure().shown()) {
+        out.kind = Kind::failed;
+    }
+    op_status::text(out.text);
+}
+
+void status_touched() {
+    ui::Status st;
+    status_now(st);
+    if (st.kind == Kind::ask) {
+        dismissed_phase.reset(); // DialogHandler la rouvre au tour suivant
+    } else if (st.kind == Kind::failed && !op_status::now().active) {
+        FailureSheet sheet;
+        loop_until_closed_or_fsm(); // fermée aussi si une machine à états de Prusa passe au-dessus
+    }
+}
+
+// ---- Feuille d'une question ----
+
+QuestionSheet::QuestionSheet(uint16_t phase)
+    : ui::Sheet(ui::SheetSize::small, ui::paint<StatusSheetModel, draw_status_sheet>, &model)
+    , phase(phase)
+    , serial(op_status::serial())
+    , zones { { this, status_sheet_button(0, 1), 0 }, { this, status_sheet_button(1, 2), 1 }, { this, status_sheet_button(2, 3), 2 } } {
+    const op_status::Sample &s = op_status::now();
+    op_status::action_text(model.title, s.action, s.slot);
+    if (const char *t = op_status::step_text(phase)) {
+        _(t).copyToRAM(model.text);
+    }
+    // Les réponses de la phase, dans l'ordre de Prusa ; « Stop » s'appelle « Annuler » (comme l'ancienne fenêtre)
+    const PhaseResponses &available = ClientResponses::get_available_responses(FSMAndPhase(PhasesLoadUnload(phase)));
+    uint8_t n = 0;
+    bool primary_used = false;
+    for (const Response r : available) {
+        if (r == Response::_none || n == responses.size()) {
+            continue;
+        }
+        responses[n] = r;
+        if (r == Response::Stop) {
+            model.buttons[n] = ui::tr(N_("Cancel"));
+            model.looks[n] = ui::Look::outline;
+        } else {
+            model.buttons[n] = ui::tr(get_response_text(r));
+            model.looks[n] = primary_used ? ui::Look::raised : ui::Look::primary;
+            primary_used = true;
+        }
+        ++n;
+    }
+    if (n == 0) {
+        // Prusa attend sans réponse possible (« Assurez-vous que le filament est inséré ») : la consigne, et « Fermer »
+        model.buttons[0] = ui::tr(N_("Close"));
+        model.looks[0] = ui::Look::outline;
+        n = 1;
+    }
+    model.count = n;
+    for (uint8_t i = 0; i < std::size(zones); ++i) {
+        if (i < n) {
+            zones[i].move(status_sheet_button(i, n));
+        } else {
+            zones[i].enable(false);
+            zones[i].Hide();
+        }
+    }
+    zones[0].SetFocus();
+}
+
+void QuestionSheet::on_dismiss() {
+    dismissed = true; // détruite par DialogHandler au tour suivant : pas dans ses propres événements
+}
+
+void QuestionSheet::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::LOOP && op_status::serial() != serial) {
+        // op_status suit la machine à 50 ms près : le nom de l'action (« Chargement 2 ») arrive parfois après la feuille
+        serial = op_status::serial();
+        const op_status::Sample &s = op_status::now();
+        std::array<char, 48> title;
+        op_status::action_text(title, s.action, s.slot);
+        if (title != model.title) {
+            model.title = title;
+            mark(ui::sheet_title(ui::SheetSize::small));
+        }
+    }
+    if (event == GUI_event_t::CHILD_CLICK) {
+        const uint8_t tag = uint8_t(reinterpret_cast<uintptr_t>(param));
+        if (tag < model.count && responses[tag] != Response::_none) {
+            op_status::respond(responses[tag]); // la feuille se referme quand Prusa passe à la phase suivante
+        } else {
+            on_dismiss(); // « Fermer »
+        }
+        return;
+    }
+    ui::Sheet::windowEvent(sender, event, param);
+}
+
+void QuestionSheet::draw() {
+    model.focus = focus(); // la cible ciblée, lue par la page au dessin
+    ui::Sheet::draw();
+}
+
+namespace question {
+
+    void follow(uint8_t *place, uint16_t phase) {
+        if (question_open && (question_open->dismissed || question_open->phase != phase)) {
+            if (question_open->dismissed) {
+                dismissed_phase = question_open->phase;
+            }
+            close();
+        }
+        if (dismissed_phase && *dismissed_phase != phase) {
+            dismissed_phase.reset();
+        }
+        // Refermée sans réponse, elle reste dans le bandeau ; sur un écran sans notre en-tête, elle revient
+        if (!asks(phase) || (dismissed_phase && header_shown())) {
+            close();
+            return;
+        }
+        if (gui_get_nesting()) {
+            return; // sous une fenêtre bloquante : à sa fermeture
+        }
+        if (!question_open) {
+            dismissed_phase.reset();
+            question_open = ::new (place) QuestionSheet(phase);
+        } else if (!question_open->GetParent()) {
+            // Son écran a été fermé (onglet, fin d'impression) : comme DialogHandler pour ses dialogues, sur le nouvel écran
+            screen_t *screen = Screens::Access()->Get();
+            question_open->SetParent(screen);
+            screen->RegisterSubWin(*question_open);
+        }
+    }
+
+    void close() {
+        if (question_open) {
+            question_open->~QuestionSheet();
+            question_open = nullptr;
+        }
+    }
+
+} // namespace question
+
+} // namespace od3d

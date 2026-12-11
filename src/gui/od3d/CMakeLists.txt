@@ -107,3 +107,6 @@ target_sources(firmware PRIVATE page_files_od3d.cpp page_preview_od3d.cpp)
 if(HAS_CANCEL_OBJECT)
   target_sources(firmware PRIVATE page_objects_od3d.cpp)
 endif()
+# Impression, bandeau d'état, en-tête (PLAN_2026-12-10_interface.md §7.9, T105) : l'écran Impression en page, les
+# feuilles de la question et de l'échec, l'écran d'une erreur qui demande un geste
+target_sources(firmware PRIVATE page_printing_od3d.cpp page_status_od3d.cpp status_sheet_od3d.cpp)

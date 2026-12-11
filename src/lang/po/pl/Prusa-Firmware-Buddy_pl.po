@@ -14751,3 +14751,31 @@ msgstr "Przepisy"
 #: src/gui/od3d/screen_climate_od3d.hpp
 msgid "Slow cool-down"
 msgstr "Powolne chłodzenie"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Loading %d"
+msgstr "Ładowanie %d"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Unloading %d"
+msgstr "Rozładunek %d"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Preloading %d"
+msgstr "Wstępne ład. %d"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Ejecting %d"
+msgstr "Wysuwanie %d"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Cutting %d"
+msgstr "Cięcie %d"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "%s failed"
+msgstr "Błąd: %s"
+
+#: src/gui/od3d/status_sheet_od3d.cpp
+msgid "During: %s"
+msgstr "Podczas: %s"

@@ -122,6 +122,14 @@ namespace move {
         return layout::centered(Rect16(head.x, head.y, style::line_w, style::line_w), style::icon - 2, style::icon - 2);
     }
 
+    enum class Arrow : uint8_t { none, up, down, left, right, up_left, up_right, down_left, down_right };
+    /// Chevron tracé au trait (13 × 7 px, trait de 2 px ; d'angle : 9 px), centré sur at
+    void chevron(ui::Canvas &c, point_i16_t at, Arrow a, Color color);
+    /// Touche à chevron (croix, colonnes Z et E ; calage du mode stylo) : le chevron et son libellé centrés ensemble, ou
+    /// le chevron seul (label vide). label_above : le libellé au-dessus (Y-, Z-). Inactive : grisée mais ciblable ;
+    /// accent : chevron en accent (Extruder)
+    void arrow_key(ui::Canvas &c, Rect16 r, Arrow a, const ui::Text &label, bool label_above, ui::State st, bool accent = false);
+
 } // namespace move
 
 void draw_move(ui::Canvas &c, const MoveModel &m);

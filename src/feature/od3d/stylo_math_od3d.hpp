@@ -58,6 +58,7 @@ inline constexpr float vitesse_xy = 150.f; ///< mm/s, plafond pendant le mode
 inline constexpr float vitesse_z = 20.f;
 inline constexpr float acceleration = 1500.f; ///< mm/s²
 inline constexpr float appui_max = 0.5f; ///< réglage fin de l'appui (phase 2)
+inline constexpr float appui_pas = 0.05f; ///< un appui sur « Appui − / + »
 inline constexpr uint8_t stylos_max = 8;
 inline constexpr uint8_t version = 1; ///< V du contrat
 

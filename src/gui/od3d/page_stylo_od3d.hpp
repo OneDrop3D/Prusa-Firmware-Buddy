@@ -1,0 +1,154 @@
+/// @file
+/// OneDrop3D (mode stylo, PLAN_2026-12-10_stylo.md §2 et §6, fiche T129) : le guide du mode stylo en page.
+/// - Guide : un schéma à gauche (vue de dessus du plateau et de la base, stylo vu de côté, porte), le texte à droite
+///   (marqueur, titre gras, consigne, valeur en direct ou réglages du calage), puis le pied de 3 boutons : le principal
+///   en bas à gauche (sur deux colonnes s'il est seul), le second, « Arrêter » à droite.
+/// - Calage X/Y à la main (E7) : la croix de « Déplacer » (page_move_od3d.hpp), le rond au milieu, la colonne Z, la
+///   force et les pas ; calage Z à la main (E8) : la poche vue de côté à la place de la croix.
+/// L'écran (screen_stylo_od3d.hpp) traduit et coupe les textes (lignes qui tiennent dans text_zone()), remplit le modèle
+/// et pose une cible par bouton (target()).
+#pragma once
+
+#include "layout_od3d.hpp"
+#include "page_move_od3d.hpp"
+#include "style_od3d.hpp"
+#include "ui_od3d.hpp"
+
+#include <array>
+#include <cstdint>
+#include <span>
+
+namespace od3d {
+
+struct StyloModel {
+    enum class Layout : uint8_t {
+        guide,
+        cross, ///< E7 : croix, colonne Z, force, pas
+        depth, ///< E8 : la poche vue de côté, colonne Z, force, pas
+    };
+    /// Le schéma : vue de dessus du plateau (vide ; base et feuille ; feuille, rond ou poche en évidence), stylo vu de
+    /// côté (dépassement ; à retirer), poche vue de côté (E8), porte ouverte ou fermée
+    enum class Pic : uint8_t { none, bed, base, sheet, disc, pocket, pen, pen_out, plate, door_open, door_closed };
+    /// Devant le titre : rien, l'icône du ton, l'anneau d'attente, la pastille du stylo
+    enum class Marker : uint8_t { none, tone, spinner, pen };
+    /// Dans l'ordre de la molette : la croix, Z, les pas, les réglages du calage, puis le pied
+    enum Tag : uint8_t {
+        tag_x_minus,
+        tag_x_plus,
+        tag_y_plus,
+        tag_y_minus,
+        tag_z_plus,
+        tag_z_minus,
+        tag_step0, ///< + 0 à 2 : 5, 1, 0.1 mm
+        tag_mode = tag_step0 + 3, ///< E6 : calage par le capteur ou à la main
+        tag_less, ///< E6 : seuil du capteur
+        tag_more,
+        tag_foot0, ///< + 0 à 2 : principal, second, « Arrêter »
+        tag_count = tag_foot0 + 3,
+    };
+
+    ui::Chrome chrome {}; ///< chrome.focus : la cible ciblée (Tag) ; chrome.spin : l'anneau
+    Layout layout = Layout::guide;
+    Pic pic = Pic::none;
+    Marker marker = Marker::none;
+    style::Tone tone = style::Tone::neutral; ///< le marqueur, et la partie du schéma en défaut
+    Color pen {}; ///< Marker::pen : la couleur du stylo (M2021 C)
+    uint8_t phase = 0; ///< la flèche du schéma avance (0 à 3)
+    const char *title = ""; ///< lignes séparées par '\n', coupées par l'écran
+    const char *text = "";
+    ui::Text force {}; ///< « 12 g » : la carte « Force » ; vide : pas de carte
+    const char *z = ""; ///< « Z 21.3 » (calages à la main)
+    uint8_t step = 1; ///< pas choisi : 0 (5 mm), 1 (1 mm), 2 (0.1 mm)
+    bool settings = false; ///< E6 : le mode de calage ; le seuil si sensor
+    bool sensor = true;
+    ui::Text mode {}, threshold {};
+    std::array<ui::ButtonSpec, 3> buttons {}; ///< principal, second, « Arrêter » ; libellé vide : pas de bouton
+};
+
+namespace stylo_page {
+
+    using M = StyloModel;
+
+    inline constexpr Rect16 body = move::body; ///< au-dessus du pied
+    inline constexpr Rect16 pic = layout::share(body, { 4, 5 }, 0);
+    inline constexpr Rect16 side = layout::share(body, { 4, 5 }, 1);
+    /// Calages à la main : la croix de « Déplacer » (ou la poche), sa colonne Z, puis le texte, la force et les pas
+    inline constexpr Rect16 square = move::cross;
+    inline constexpr Rect16 hand_side = layout::after(move::columns, move::column(0).Width());
+    inline constexpr Rect16 steps_row = layout::bottom(hand_side, style::h_button_s);
+    inline constexpr Rect16 hand_force = layout::bottom(layout::above(hand_side, style::h_button_s), style::h_button);
+    /// E6 : le mode de calage, puis la rangée « - Seuil 30 g + » (calage à la main : le mode seul, en bas)
+    inline constexpr Rect16 threshold_row = layout::bottom(side, style::h_button_s);
+    constexpr Rect16 mode(const M &m) {
+        return m.sensor ? layout::bottom(layout::above(side, style::h_button_s, style::gap_s), style::h_button_s) : threshold_row;
+    }
+    inline constexpr Rect16 less = layout::left(threshold_row, style::h_button_s);
+    inline constexpr Rect16 more = layout::right(threshold_row, style::h_button_s);
+    inline constexpr Rect16 threshold = layout::after(layout::before(threshold_row, style::h_button_s), style::h_button_s);
+
+    constexpr Rect16 step(uint8_t i) {
+        return layout::column(steps_row, 3, i, style::gap_s);
+    }
+
+    /// La colonne du texte, et ce qui est sous lui
+    constexpr Rect16 column(const M &m) {
+        return m.layout != M::Layout::guide ? hand_side : m.pic == M::Pic::none ? body : side;
+    }
+    constexpr int16_t under_text(const M &m) {
+        return m.layout != M::Layout::guide ? style::h_button_s + style::gap + style::h_button
+            : m.settings                    ? (m.sensor ? 2 * style::h_button_s + style::gap_s : style::h_button_s)
+            : !m.force.empty()              ? style::h_button
+                                            : 0;
+    }
+    /// Le marqueur, le titre et la consigne
+    constexpr Rect16 text_zone(const M &m) {
+        return under_text(m) ? layout::above(column(m), under_text(m)) : column(m);
+    }
+    /// Le marqueur : une icône sur la première ligne du titre
+    constexpr Rect16 marker(const M &m) {
+        const Rect16 t = text_zone(m);
+        return Rect16(t.Left(), t.Top(), style::icon, style::line_h(style::font_title));
+    }
+    /// Titre et consigne, à droite du marqueur s'il y en a un
+    constexpr Rect16 lines_zone(const M &m) {
+        return m.marker == M::Marker::none ? text_zone(m) : layout::after(text_zone(m), style::icon, style::gap_s);
+    }
+    /// La carte « Force » (guide : sous le texte)
+    constexpr Rect16 force(const M &m) {
+        return m.layout != M::Layout::guide ? hand_force : layout::bottom(column(m), style::h_button);
+    }
+
+    /// Le bouton i du pied : le principal prend aussi la colonne du second quand il n'y en a pas
+    constexpr Rect16 foot(const M &m, uint8_t i) {
+        const bool wide = m.buttons[1].label.empty();
+        return wide && i == 0 ? layout::join(layout::footer_button(0, 3), layout::footer_button(1, 3)) : layout::footer_button(i, 3);
+    }
+
+    /// Corps de la cible tag
+    constexpr Rect16 target(const M &m, uint8_t tag) {
+        constexpr uint8_t cells[] = { 3, 5, 1, 7 }; // X-, X+, Y+, Y- dans la croix de « Déplacer »
+        return tag < M::tag_z_plus ? move::cross_key(cells[tag])
+            : tag < M::tag_step0   ? move::column_key(0, tag - M::tag_z_plus)
+            : tag < M::tag_mode    ? step(tag - M::tag_step0)
+            : tag == M::tag_mode   ? mode(m)
+            : tag == M::tag_less   ? less
+            : tag == M::tag_more   ? more
+                                   : foot(m, tag - M::tag_foot0);
+    }
+
+    /// Ce que couvre la flèche du schéma dans toutes ses positions (vide : pas de flèche) : à recomposer quand elle avance
+    Rect16 arrow(const M &m);
+
+    /// Lignes du titre au plus (gras) ; la consigne prend la place qui reste dans text_zone()
+    inline constexpr uint8_t title_lines = 3;
+
+    /// Coupe un texte traduit en titre (jusqu'au premier '\n', sinon jusqu'à la fin de la première phrase) et consigne
+    /// (le reste), chacun en lignes qui tiennent dans lines_zone(m) : le modèle doit déjà avoir sa disposition, son
+    /// schéma, son marqueur et ce qui est sous le texte
+    void fit(const M &m, const char *full, std::span<char> title, std::span<char> text);
+
+} // namespace stylo_page
+
+void draw_stylo(ui::Canvas &c, const StyloModel &m);
+
+} // namespace od3d

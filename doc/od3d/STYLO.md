@@ -119,7 +119,7 @@ Coin bas gauche de la feuille par rapport au rond (+20 ; −130). Point du calag
 | Cotes et calculs purs (testés) | `src/feature/od3d/stylo_math_od3d.{hpp,cpp}`, `tests/unit/feature/od3d/stylo_math_test.cpp` |
 | Guide, calages, sûreté (fil de Marlin) | `src/feature/od3d/stylo_od3d.{hpp,cpp}` |
 | Codes `M2020` à `M2022` | `src/marlin_stubs/M2020_od3d.cpp` |
-| Écran provisoire (E1 à E12) | `src/gui/od3d/screen_stylo_od3d.{hpp,cpp}` |
+| Écran du guide (E1 à E12, refus, calages), en page | `src/gui/od3d/screen_stylo_od3d.{hpp,cpp}`, `page_stylo_od3d.{hpp,cpp}` ; images : `tests/unit/feature/od3d/banc/pages_stylo.cpp` |
 | Réglages mémorisés | `OD3D Stylo Present`, `OD3D Stylo XY` (`store_od3d.hpp`) |
 
 Déroulé : `M2020` contrôle le fichier, coupe les chauffes, fait retirer le stylo, attend le refroidissement (buse
@@ -129,6 +129,13 @@ stylo − buse (la correction lue sous la buse est celle du plateau sous la poin
 plafonne les vitesses (150 mm/s, Z 20 mm/s, 1500 mm/s²), coupe la détection de choc, baisse le plateau à Z 120 et
 demande la base. Chaque `M2021` : échange, calage X/Y au rond (ou « Garder »), calage Z dans la poche, décalages
 (`position_shift`) et butées logicielles réduites à la boîte du dessin. `M2022` remet tout comme avant.
+
+Écran du guide (T129) : à gauche un schéma (la base vue de dessus, avec le rond, la poche ou la feuille en évidence ;
+le stylo vu de côté avec son dépassement ; la poche vue de côté ; la porte), à droite le titre, la consigne et la valeur
+en direct (force, poids) ; en bas le bouton principal à gauche, le second, puis « Arrêter ». Une flèche avance sur le
+schéma quand un geste est demandé (retirer le stylo, glisser la feuille, descendre la pointe). Le calage X/Y à la main
+reprend la croix de « Déplacer », le rond au milieu. La couleur du stylo (`M2021 C"RRGGBB"`) donne la pastille de
+« Stylo i sur n » ; mal écrite ou absente : pas de pastille.
 
 Raccourci « plusieurs feuilles » : origine Z connue et maillage de la séance stylo encore dans Marlin (aucune
 impression normale ni redémarrage depuis) : pas d'origine ni de mesure, on commence à « Posez la base ».

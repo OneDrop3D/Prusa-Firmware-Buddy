@@ -5,11 +5,7 @@
 
 namespace od3d {
 
-namespace {
-
-    using M = MoveModel;
-
-    enum class Arrow : uint8_t { none, up, down, left, right, up_left, up_right, down_left, down_right };
+namespace move {
 
     // style-debut: chevrons tracés au trait (inventaire §1.3 : 13 × 7 px, trait de 2 px ; d'angle : 9 px), centrés sur at
     void chevron(ui::Canvas &c, point_i16_t at, Arrow a, Color color) {
@@ -34,6 +30,33 @@ namespace {
         }
     }
     // style-fin
+
+    void arrow_key(ui::Canvas &c, Rect16 r, Arrow a, const ui::Text &label, bool label_above, ui::State st, bool accent) {
+        if (!c.touches(r)) {
+            return;
+        }
+        ui::button(c, r, {}, st);
+        const ui::Skin s = ui::skin(ui::Look::raised, st, c.ground());
+        const Color arrow_color = st.disabled ? style::text_faint : accent ? style::accent : s.fg;
+        const int16_t cx = int16_t(r.Left() + r.Width() / 2);
+        if (label.empty()) {
+            chevron(c, { cx, int16_t(r.Top() + r.Height() / 2) }, a, arrow_color);
+            return;
+        }
+        const int16_t arrow_h = style::icon + style::ring, label_h = style::line_h(style::font_body);
+        const int16_t top = int16_t(r.Top() + (r.Height() - arrow_h - style::gap_s - label_h) / 2);
+        const int16_t arrow_top = label_above ? int16_t(top + label_h + style::gap_s) : top;
+        const int16_t label_top = label_above ? top : int16_t(top + arrow_h + style::gap_s);
+        chevron(c, { cx, int16_t(arrow_top + arrow_h / 2) }, a, arrow_color);
+        ui::label(c, Rect16(r.Left(), label_top, r.Width(), label_h), label, style::font_body, s.fg, Align_t::Center());
+    }
+
+} // namespace move
+
+namespace {
+
+    using M = MoveModel;
+    using move::Arrow;
 
     struct Key {
         Arrow arrow;
@@ -60,30 +83,17 @@ namespace {
 
     /// Touche de la croix ou des colonnes : le chevron et son libellé centrés ensemble, ou le chevron d'angle seul, ou
     /// l'icône de l'origine. dimmed : grisée mais ciblable (E avec la buse froide : elle dit pourquoi elle refuse)
-    void key(ui::Canvas &c, uint8_t tag, ui::State st, bool dimmed) {
+    void key(ui::Canvas &c, uint8_t tag, ui::State st) {
         const Rect16 r = move::key(tag);
-        if (!c.touches(r)) {
-            return;
-        }
         const Key &k = keys[tag];
         if (k.arrow == Arrow::none) {
-            ui::button(c, r, { .icon = &img::home_full_16x16 }, st);
+            if (c.touches(r)) {
+                ui::button(c, r, { .icon = &img::home_full_16x16 }, st);
+            }
             return;
         }
-        ui::button(c, r, {}, st);
-        const ui::Skin s = ui::skin(ui::Look::raised, { .focused = st.focused, .disabled = dimmed }, c.ground());
-        const Color arrow_color = dimmed ? style::text_faint : tag == M::tag_extrude ? style::accent : s.fg;
-        const int16_t cx = int16_t(r.Left() + r.Width() / 2);
-        if (!k.label) {
-            chevron(c, { cx, int16_t(r.Top() + r.Height() / 2) }, k.arrow, arrow_color);
-            return;
-        }
-        const int16_t arrow_h = style::icon + style::ring, label_h = style::line_h(style::font_body);
-        const int16_t top = int16_t(r.Top() + (r.Height() - arrow_h - style::gap_s - label_h) / 2);
-        const int16_t arrow_top = k.label_above ? int16_t(top + label_h + style::gap_s) : top;
-        const int16_t label_top = k.label_above ? top : int16_t(top + arrow_h + style::gap_s);
-        chevron(c, { cx, int16_t(arrow_top + arrow_h / 2) }, k.arrow, arrow_color);
-        ui::label(c, Rect16(r.Left(), label_top, r.Width(), label_h), k.translated ? ui::tr(k.label) : ui::raw(k.label), style::font_body, s.fg, Align_t::Center());
+        const ui::Text label = !k.label ? ui::Text {} : k.translated ? ui::tr(k.label) : ui::raw(k.label);
+        move::arrow_key(c, r, k.arrow, label, k.label_above, st, tag == M::tag_extrude);
     }
 
     /// Le plan du plateau : puits, grille tous les 50 mm en X et 55 mm en Y, légende si elle tient, réticule et point
@@ -123,7 +133,7 @@ void draw_move(ui::Canvas &c, const MoveModel &m) {
     ui::body(c, move::cross, ui::skin(ui::Look::card, {}, c.ground()));
     for (uint8_t tag = 0; tag < M::tag_step0; ++tag) {
         const bool dimmed = m.cold && (tag == M::tag_extrude || tag == M::tag_retract);
-        key(c, tag, { .focused = m.chrome.focus == tag, .disabled = dimmed }, dimmed);
+        key(c, tag, { .focused = m.chrome.focus == tag, .disabled = dimmed });
     }
     ui::label(c, move::value_line(0), ui::raw(m.z_text.data()), style::font_body, style::text_muted, Align_t::Center());
     ui::label(c, move::value_line(1), ui::raw(m.e_text.data()), style::font_body, m.cold ? style::tone_text(style::Tone::warning) : style::text_muted, Align_t::Center());

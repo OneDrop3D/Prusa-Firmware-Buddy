@@ -1,15 +1,19 @@
 /// @file
 #include "screen_stylo_od3d.hpp"
+#include "spinner_od3d.hpp"
 
+#include <algorithm>
 #include <buddy/door_sensor.hpp>
 #include <common/marlin_vars.hpp>
+#include <cstdio>
+#include <cstring>
 #include <feature/od3d/store_od3d.hpp>
 #include <feature/od3d/stylo_math_od3d.hpp>
-#include <algorithm>
 #include <gui.hpp>
 #include <i18n.h>
 #include <marlin_client.hpp>
 #include <ScreenHandler.hpp>
+#include <timing.h>
 #include <window_msgbox.hpp>
 
 namespace od3d {
@@ -18,63 +22,25 @@ namespace {
 
     using stylo::Demande;
     using stylo::Etape;
+    using M = StyloModel;
+    using P = StyloModel::Pic;
+    using style::Tone;
 
-    // Texte sur 4 lignes ; dessous, la croix X/Y (Y+ au-dessus de Y−), Z et le pas ; en bas, les boutons
-    constexpr Rect16 info_rect { style::margin, style::top + 6, style::screen_w - 2 * style::margin, 4 * height(Font::normal) };
-    constexpr Rect16 touche(int colonne, int ligne) {
-        return Rect16(int16_t(8 + 68 * colonne), int16_t(ligne == 0 ? 136 : 182), 60, 36);
-    }
-    constexpr Rect16 calage_body { 8, 136, 196, 36 }; ///< E6, à la place de la croix
-    constexpr Rect16 seuil_rect { 76, 182, 128, 36 };
-    constexpr Rect16 force_rect { 348, 182, 128, 36 };
-    constexpr Rect16 arret_body { 8, 228, 140, 44 };
-    constexpr Rect16 second_body { 164, 228, 148, 44 };
-    constexpr Rect16 principal_body { 328, 228, 144, 44 };
-    static_assert(info_rect.Bottom() < style::with_ring(touche(0, 0)).Top());
-    static_assert(style::with_ring(touche(0, 0)).Bottom() < style::with_ring(touche(0, 1)).Top());
-    static_assert(style::with_ring(touche(0, 1)).Bottom() < style::with_ring(arret_body).Top());
-    static_assert(style::inside(style::content, style::with_ring(principal_body)) && style::inside(style::content, style::with_ring(touche(6, 0))));
-    static_assert(style::with_ring(touche(0, 1)).Right() < seuil_rect.Left() && seuil_rect.Right() < style::with_ring(touche(3, 1)).Left());
-    static_assert(style::with_ring(touche(4, 1)).Right() < force_rect.Left() && force_rect.Right() < style::screen_w);
-
-    enum Tag : uint8_t {
-        tag_principal,
-        tag_second,
-        tag_arret,
-        tag_x_moins,
-        tag_x_plus,
-        tag_y_moins,
-        tag_y_plus,
-        tag_z_moins,
-        tag_z_plus,
-        tag_pas,
-        tag_calage,
-        tag_seuil_moins,
-        tag_seuil_plus,
-    };
-
-    constexpr int16_t pas_centiemes[] = { 500, 100, 10 };
-    constexpr const char *pas_textes[] = { "5 mm", "1 mm", "0.1 mm" };
+    constexpr int16_t pas_centiemes[] = { 500, 100, 10 }; ///< les puces de la page : 5, 1, 0.1 mm
     uint8_t pas_index = 1; ///< 1 mm, gardé d'une ouverture à l'autre
+    constexpr uint32_t tick_ms = 250; ///< force en direct et flèche du schéma : 4 fois par seconde
 
-    void setup_text(window_text_t &text) {
-        text.set_font(Font::normal);
-        text.SetAlignment(Align_t::LeftTop());
-        text.SetTextColor(style::text_strong);
-        text.SetBackColor(style::screen);
-        text.SetPadding({ 0, 0, 0, 0 });
-    }
-
-    /// Ce que montre une étape : texte (msgid), boutons (msgid, nullptr : caché), pas
+    /// Ce que montre une étape : texte (msgid), boutons (msgid, nullptr : pas de bouton), schéma, ton
     struct Contenu {
-        const char *texte;
-        const char *principal;
-        const char *second = nullptr;
-        bool pas_xy = false;
-        bool pas_z = false;
-        bool arret = true;
-        bool force = false; ///< force sur la pointe (calages)
-        bool reglages = false; ///< mode de calage et seuil (E6)
+        const char *texte = "";
+        const char *principal = nullptr;
+        const char *second = nullptr; ///< sans principal (calage automatique) : à sa place, en contour
+        P pic = P::none;
+        Tone tone = Tone::neutral; ///< icône devant le titre, et ce que le schéma montre en défaut
+        M::Layout layout = M::Layout::guide;
+        bool arret = true; ///< « Arrêter » (l'impression)
+        bool force = false; ///< force sur la pointe, en direct (calages)
+        bool attente = false; ///< l'anneau tourne
     };
 
     Contenu contenu(const stylo::Vue &v) {
@@ -82,199 +48,267 @@ namespace {
         case Etape::aucune:
             break;
         case Etape::retirer:
-            return { N_("Remove the pen.\nThe printer is about to home."), N_("Pen removed") };
+            return { .texte = N_("Remove the pen.\nThe printer is about to home."), .principal = N_("Pen removed"), .pic = P::pen_out };
         case Etape::refroidir:
-            return { N_("Cooling down.\nNozzle: %d °C (needs %d).\nBed: %d °C (needs %d)."), nullptr };
+            return { .texte = N_("Cooling down.\nNozzle: %d °C (needs %d).\nBed: %d °C (needs %d)."), .attente = true };
         case Etape::vider:
-            return { N_("Clear the bed.\nNo base, no sheet."), N_("Bed clear") };
+            return { .texte = N_("Clear the bed.\nNo base, no sheet."), .principal = N_("Bed clear"), .pic = P::bed };
         case Etape::mesure:
-            return { N_("Homing and measuring the bed..."), nullptr };
+            return { .texte = N_("Homing and measuring the bed..."), .pic = P::bed, .attente = true };
         case Etape::base:
-            return { N_("Put the base and the sheet.\nBase on the two rear pins.\nA5 sheet against the top bar."), N_("Done") };
+            return { .texte = N_("Put the base and the sheet.\nBase on the two rear pins.\nA5 sheet against the top bar."), .principal = N_("Done"), .pic = P::base };
         case Etape::monter: {
             constexpr const char *texte = N_("Pen %d of %d: %s\nTip 15 to 25 mm below the nozzle.\nTighten the screw.");
             if (v.blanc) {
-                return { texte, N_("Continue") }; // essai à blanc : rien à monter
+                return { .texte = texte, .principal = N_("Continue"), .pic = P::pen }; // essai à blanc : rien à monter
             }
-            return { texte, N_("Pen in place"), N_("Test without pen"), false, false, true, false, true };
+            return { .texte = texte, .principal = N_("Pen in place"), .second = N_("Test without pen"), .pic = P::pen };
         }
         case Etape::calage_xy:
-            return { N_("Bring the tip to the centre of the disc."), N_("Confirm"), nullptr, true, true, true, true };
+            return { .texte = N_("Bring the tip to the centre of the disc."), .principal = N_("Confirm"), .layout = M::Layout::cross, .force = true };
         case Etape::garder_xy:
-            return { N_("Keep the X/Y setting?\nYes if the pen is the same model."), N_("Keep"), N_("Redo") };
+            return { .texte = N_("Keep the X/Y setting?\nYes if the pen is the same model."), .principal = N_("Keep"), .second = N_("Redo"), .pic = P::disc };
         case Etape::calage_z:
-            return { N_("Lower the tip to the plate.\nStop as soon as it touches."), N_("It touches"), nullptr, false, true, true, true };
+            return { .texte = N_("Lower the tip to the plate.\nStop as soon as it touches."), .principal = N_("It touches"), .pic = P::plate, .layout = M::Layout::depth, .force = true };
         case Etape::retirer_n:
-            return { N_("Remove pen %d.\nPut its cap back on."), N_("Done") };
+            return { .texte = N_("Remove pen %d.\nPut its cap back on."), .principal = N_("Done"), .pic = P::pen_out };
         case Etape::fin:
-            return { N_("Drawing finished.\nRemove the pen.\nPut its cap back on."), N_("Pen removed"), nullptr, false, false, false };
+            return { .texte = N_("Drawing finished.\nRemove the pen.\nPut its cap back on."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::ok, .arret = false };
         case Etape::monte:
-            return { N_("A pen may still be mounted.\nRemove it before doing anything else."), N_("Pen removed"), nullptr, false, false, false };
+            return { .texte = N_("A pen may still be mounted.\nRemove it before doing anything else."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::warning, .arret = false };
         case Etape::refus_haut:
-            return { N_("The drawing is %d mm too high. The pen cannot reach it."), N_("Ok") };
+            return { .texte = N_("The drawing is %d mm too high. The pen cannot reach it."), .principal = N_("Ok"), .pic = P::sheet, .tone = Tone::danger };
         case Etape::refus_atteinte:
-            return { N_("The drawing is %d mm out of the pen's reach."), N_("Ok") };
+            return { .texte = N_("The drawing is %d mm out of the pen's reach."), .principal = N_("Ok"), .pic = P::sheet, .tone = Tone::danger };
         case Etape::refus_rond:
-            return { N_("The disc is not where expected. Check the base, then try again."), N_("Ok") };
+            return { .texte = N_("The disc is not where expected. Check the base, then try again."), .principal = N_("Ok"), .pic = P::disc, .tone = Tone::warning };
         case Etape::refus_court:
-            return { N_("The pen does not stick out enough. Pull it out 10 mm, then try again."), N_("Ok") };
+            return { .texte = N_("The pen does not stick out enough. Pull it out 10 mm, then try again."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
         case Etape::refus_degagement:
-            return { N_("The pen sticks out %d mm. This drawing needs %d. Pull the pen out."), N_("Ok") };
+            return { .texte = N_("The pen sticks out %d mm. This drawing needs %d. Pull the pen out."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
         case Etape::refus_long:
-            return { N_("The pen sticks out too far. Push it back up."), N_("Ok") };
+            return { .texte = N_("The pen sticks out too far. Push it back up."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
         case Etape::auto_z:
-            return { N_("Automatic setting.\nThe tip goes down into the pocket."), nullptr, N_("By hand"), false, false, true, true };
+            return { .texte = N_("Automatic setting.\nThe tip goes down into the pocket."), .second = N_("By hand"), .pic = P::pocket, .force = true, .attente = true };
         case Etape::auto_xy:
-            return { N_("Automatic setting.\nThe tip touches the disc, about one minute.\nA felt tip may mark it: that is normal."), nullptr, N_("By hand"), false, false, true, true };
+            return { .texte = N_("Automatic setting.\nThe tip touches the disc, about one minute.\nA felt tip may mark it: that is normal."), .second = N_("By hand"), .pic = P::disc, .force = true, .attente = true };
         case Etape::refus_capteur:
-            return { N_("The sensor does not feel the pen.\nSetting by hand."), N_("Ok") };
+            return { .texte = N_("The sensor does not feel the pen.\nSetting by hand."), .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::warning };
         case Etape::refus_refaire:
-            return { N_("Setting to be redone."), N_("Ok") };
+            return { .texte = N_("Setting to be redone."), .principal = N_("Ok"), .pic = P::disc, .tone = Tone::warning };
         case Etape::porte_ouvrir: {
             // Capteur de porte absent : l'utilisateur confirme ; sinon, la porte ouverte suffit
             const bool confirmer = buddy::door_sensor().state() == buddy::DoorSensor::State::sensor_detached;
-            const char *const ouverte = N_("It is open");
-            return { N_("Open the door.\nKeep it open during all the work: the pen holder sticks out in front."), confirmer ? ouverte : nullptr };
+            const char *const ouverte = N_("It is open"); // N_() n'est pas un const char * : pas dans un « ? : »
+            return { .texte = N_("Open the door.\nKeep it open during all the work: the pen holder sticks out in front."), .principal = confirmer ? ouverte : nullptr, .pic = P::door_open };
         }
         case Etape::porte_fermee:
-            return { N_("Open the door again.\nThe pen holder would hit it."), nullptr };
+            return { .texte = N_("Open the door again.\nThe pen holder would hit it."), .pic = P::door_closed, .tone = Tone::warning };
         case Etape::porte_stylo:
-            return { N_("Pen holder mounted: open the door, or remove it."), N_("Ok"), N_("I removed it"), false, false, false };
+            return { .texte = N_("Pen holder mounted: open the door, or remove it."), .principal = N_("Ok"), .second = N_("I removed it"), .pic = P::door_closed, .tone = Tone::warning, .arret = false };
         case Etape::garder_porte_stylo:
-            return { N_("Is the pen holder staying on?"), N_("Yes"), N_("No"), false, false, false };
+            return { .texte = N_("Is the pen holder staying on?"), .principal = N_("Yes"), .second = N_("No"), .pic = P::door_open, .arret = false };
         case Etape::detecte:
-            return { N_("Pen detected: %d g."), nullptr };
+            return { .texte = N_("Pen detected: %d g."), .pic = P::pen, .tone = Tone::ok };
         case Etape::pas_de_poids:
-            return { N_("I cannot feel the pen.\nWeight: %d g (needs %d)."), N_("Retry"), N_("By hand") };
+            return { .texte = N_("I cannot feel the pen.\nWeight: %d g (needs %d)."), .principal = N_("Retry"), .second = N_("By hand"), .pic = P::pen, .tone = Tone::warning };
         }
-        return { "", nullptr };
+        return {};
     }
 
-    bool meme(const stylo::Vue &a, const stylo::Vue &b) {
-        return a.etape == b.etape && a.stylo == b.stylo && a.stylos == b.stylos && a.blanc == b.blanc
-            && std::equal(std::begin(a.valeurs), std::end(a.valeurs), std::begin(b.valeurs));
-    }
-
-    void montrer(Button &b, bool visible) {
-        visible ? b.Show() : b.Hide();
+    /// Copie s dans out ; vrai s'il a changé
+    template <size_t N>
+    bool set_text(std::array<char, N> &out, const char *s) {
+        if (strncmp(out.data(), s, N) == 0) {
+            return false;
+        }
+        strlcpy(out.data(), s, N);
+        return true;
     }
 
 } // namespace
 
 ScreenStylo::ScreenStylo()
-    : Screen(false)
+    : ScreenStylo(std::make_index_sequence<StyloModel::tag_count>()) {}
+
+template <size_t... I>
+ScreenStylo::ScreenStylo(std::index_sequence<I...>)
+    : ui::PageScreen(false, ui::paint<StyloModel, draw_stylo>, &model, &model.chrome, style::page_area)
     , header(this, _("Pen mode"), false)
-    , info(this, info_rect, is_multiline::yes)
-    , x_moins(this, touche(0, 1), tag_x_moins, Button::Look::secondary, string_view_utf8::MakeCPUFLASH("X-"), nullptr, style::screen)
-    , y_plus(this, touche(1, 0), tag_y_plus, Button::Look::secondary, string_view_utf8::MakeCPUFLASH("Y+"), nullptr, style::screen)
-    , y_moins(this, touche(1, 1), tag_y_moins, Button::Look::secondary, string_view_utf8::MakeCPUFLASH("Y-"), nullptr, style::screen)
-    , x_plus(this, touche(2, 1), tag_x_plus, Button::Look::secondary, string_view_utf8::MakeCPUFLASH("X+"), nullptr, style::screen)
-    , z_plus(this, touche(4, 0), tag_z_plus, Button::Look::secondary, string_view_utf8::MakeCPUFLASH("Z+"), nullptr, style::screen)
-    , z_moins(this, touche(4, 1), tag_z_moins, Button::Look::secondary, string_view_utf8::MakeCPUFLASH("Z-"), nullptr, style::screen)
-    , pas(this, touche(6, 0), tag_pas, Button::Look::outline, string_view_utf8::MakeCPUFLASH(pas_textes[pas_index]), nullptr, style::screen)
-    , calage(this, calage_body, tag_calage, Button::Look::secondary, string_view_utf8::MakeNULLSTR(), nullptr, style::screen)
-    , seuil_moins(this, touche(0, 1), tag_seuil_moins, Button::Look::secondary, string_view_utf8::MakeCPUFLASH("-"), nullptr, style::screen)
-    , seuil_plus(this, touche(3, 1), tag_seuil_plus, Button::Look::secondary, string_view_utf8::MakeCPUFLASH("+"), nullptr, style::screen)
-    , seuil(this, seuil_rect, is_multiline::no)
-    , force(this, force_rect, is_multiline::no)
-    , arret(this, arret_body, tag_arret, Button::Look::outline, _("Stop print"), nullptr, style::screen)
-    , second(this, second_body, tag_second, Button::Look::secondary, string_view_utf8::MakeNULLSTR(), nullptr, style::screen)
-    , principal(this, principal_body, tag_principal, Button::Look::primary, string_view_utf8::MakeNULLSTR(), nullptr, style::screen) {
+    , zones { ui::Zone(this, stylo_page::target(model, I), I)... } {
     ClrMenuTimeoutClose(); // l'écran attend l'utilisateur aussi longtemps qu'il faut
-    setup_text(info);
-    for (window_text_t *t : { &seuil, &force }) {
-        setup_text(*t);
-        t->SetAlignment(Align_t::Center());
-    }
-    update_reglages();
+    model.step = pas_index;
     update();
 }
 
-void ScreenStylo::update_reglages() {
-    const bool capteur = od3d_store().od3d_stylo_calage.get() == 0;
-    calage.set(Button::Look::secondary, capteur ? _("Setting: sensor") : _("Setting: by hand"));
+void ScreenStylo::show_settings() {
+    model.sensor = od3d_store().od3d_stylo_calage.get() == 0;
+    const char *const capteur = N_("Setting: sensor"), *const a_la_main = N_("Setting: by hand");
+    model.mode = ui::tr(model.sensor ? capteur : a_la_main);
     StringViewUtf8Parameters<8> params;
-    _("Threshold %d g").formatted(params, int(od3d_store().od3d_stylo_seuil_g.get())).copyToRAM(texte_seuil.data(), texte_seuil.size());
-    seuil.SetText(string_view_utf8::MakeRAM(texte_seuil.data()));
-    const bool montre = montree.etape == Etape::monter && !montree.blanc && capteur;
-    montrer(seuil_moins, montre);
-    montrer(seuil_plus, montre);
-    if (montre) {
-        seuil.Show();
-    } else {
-        seuil.Hide();
-    }
+    _("Threshold %d g").formatted(params, int(od3d_store().od3d_stylo_seuil_g.get())).copyToRAM(threshold.data(), threshold.size());
+    model.threshold = ui::raw(threshold.data());
 }
 
-void ScreenStylo::update() {
-    const stylo::Vue v = stylo::vue();
-    if (const bool vue = contenu(v).force; vue && v.force != force_montree) {
-        force_montree = v.force;
-        StringViewUtf8Parameters<8> params;
-        _("Force: %d g").formatted(params, int(v.force)).copyToRAM(texte_force.data(), texte_force.size());
-        force.SetText(string_view_utf8::MakeRAM(texte_force.data()));
-    }
-    if (!premiere && meme(v, montree)) {
-        return;
-    }
-    const bool nouvelle = premiere || v.etape != montree.etape || v.blanc != montree.blanc;
-    premiere = false;
-    montree = v;
+void ScreenStylo::show(const stylo::Vue &v, bool nouvelle) {
     const Contenu c = contenu(v);
+    if (nouvelle) {
+        model.layout = c.layout;
+        model.pic = c.pic;
+        model.tone = c.tone;
+        model.phase = 0;
+        const bool pastille = v.etape == Etape::monter && v.couleur != stylo::sans_couleur;
+        model.marker = c.attente ? M::Marker::spinner : c.tone != Tone::neutral ? M::Marker::tone : pastille ? M::Marker::pen : M::Marker::none;
+        model.pen = Color::from_raw(v.couleur); // style: couleur du stylo, donnée par le fichier (M2021 C"RRGGBB")
+        snprintf(force.data(), force.size(), "%d g", int(v.force));
+        model.force = c.force ? ui::raw(force.data()) : ui::Text {};
+        snprintf(z.data(), z.size(), "Z %.1f", static_cast<double>(marlin_vars().native_pos[Z_AXIS].get()));
+        model.z = z.data();
+        model.settings = v.etape == Etape::monter && !v.blanc;
+        if (model.settings) {
+            show_settings();
+        }
+        model.buttons = {};
+        foot_demand = { Demande::aucune, Demande::aucune };
+        if (c.principal) {
+            model.buttons[0] = { .label = ui::tr(c.principal), .look = ui::Look::primary };
+            foot_demand[0] = Demande::valider;
+        }
+        if (c.second && c.principal) {
+            model.buttons[1] = { .label = ui::tr(c.second) };
+            foot_demand[1] = Demande::second;
+        } else if (c.second) { // calage automatique : « À la main » à la place de l'action, qui l'arrête
+            model.buttons[0] = { .label = ui::tr(c.second), .look = ui::Look::outline };
+            foot_demand[0] = Demande::second;
+        }
+        if (c.arret) {
+            model.buttons[2] = { .label = ui::tr(N_("Stop print")), .look = ui::Look::danger };
+        }
+    }
 
-    // Texte traduit avec les nombres de l'étape (formatted() les lit dans l'ordre des % du texte traduit)
+    // Texte traduit avec les nombres de l'étape (formatted() les lit dans l'ordre des % du texte traduit, autant qu'il y
+    // en a), coupé en titre et consigne à la place que la page leur laisse
+    std::array<char, 192> full {};
     StringViewUtf8Parameters<48> params;
     const string_view_utf8 t = *c.texte ? _(c.texte) : string_view_utf8::MakeNULLSTR(); // gettext("") : l'en-tête du .mo
     const int16_t *n = v.valeurs;
     switch (v.etape) {
     case Etape::refroidir:
-        t.formatted(params, int(n[0]), int(n[1]), int(n[2]), int(n[3])).copyToRAM(texte.data(), texte.size());
+        t.formatted(params, int(n[0]), int(n[1]), int(n[2]), int(n[3])).copyToRAM(full.data(), full.size());
         break;
     case Etape::monter:
-        t.formatted(params, int(v.stylo), int(v.stylos), stylo::nom()).copyToRAM(texte.data(), texte.size());
+        t.formatted(params, int(v.stylo), int(v.stylos), stylo::nom()).copyToRAM(full.data(), full.size());
         break;
     case Etape::retirer_n:
-        t.formatted(params, int(v.stylo) - 1).copyToRAM(texte.data(), texte.size());
+        t.formatted(params, int(v.stylo) - 1).copyToRAM(full.data(), full.size());
         break;
     case Etape::refus_haut:
     case Etape::refus_atteinte:
-    case Etape::refus_degagement:
     case Etape::detecte:
+        t.formatted(params, int(n[0])).copyToRAM(full.data(), full.size());
+        break;
+    case Etape::refus_degagement:
     case Etape::pas_de_poids:
-        t.formatted(params, int(n[0]), int(n[1])).copyToRAM(texte.data(), texte.size());
+        t.formatted(params, int(n[0]), int(n[1])).copyToRAM(full.data(), full.size());
         break;
     default:
-        t.copyToRAM(texte.data(), texte.size());
+        t.copyToRAM(full.data(), full.size());
         break;
     }
-    info.SetText(string_view_utf8::MakeRAM(texte.data()));
-
+    stylo_page::fit(model, full.data(), title, text);
+    model.title = title.data();
+    model.text = text.data();
     if (!nouvelle) {
-        return; // seules les valeurs ont changé (températures)
+        mark(stylo_page::text_zone(model)); // seules les valeurs ont changé (températures)
+        return;
     }
-    for (Button *b : { &x_moins, &x_plus, &y_moins, &y_plus }) {
-        montrer(*b, c.pas_xy);
+
+    // Les cibles de l'étape, à leur place ; le focus sur le bouton principal
+    for (ui::Zone &zone : zones) {
+        const uint8_t tag = zone.tag;
+        const bool shown_now = tag <= M::tag_y_minus ? model.layout == M::Layout::cross
+            : tag < M::tag_mode                      ? model.layout != M::Layout::guide
+            : tag == M::tag_mode                     ? model.settings
+            : tag < M::tag_foot0                     ? model.settings && model.sensor
+                                                     : !model.buttons[tag - M::tag_foot0].label.empty();
+        zone.move(stylo_page::target(model, tag));
+        shown_now ? zone.Show() : zone.Hide();
     }
-    for (Button *b : { &z_moins, &z_plus, &pas }) {
-        montrer(*b, c.pas_xy || c.pas_z);
+    for (uint8_t i = 0; i < model.buttons.size(); ++i) {
+        if (!model.buttons[i].label.empty()) {
+            zones[M::tag_foot0 + i].SetFocus();
+            break;
+        }
     }
-    if (c.force) {
-        force.Show();
-    } else {
-        force.Hide();
+    mark(style::page_area);
+}
+
+void ScreenStylo::update() {
+    const stylo::Vue v = stylo::vue();
+    const bool nouvelle = first || v.etape != shown.etape || v.blanc != shown.blanc || v.stylo != shown.stylo || v.stylos != shown.stylos || v.couleur != shown.couleur;
+    if (nouvelle || !std::equal(std::begin(v.valeurs), std::end(v.valeurs), std::begin(shown.valeurs))) {
+        first = false;
+        shown = v;
+        show(v, nouvelle);
     }
-    force_montree = INT16_MIN; // réécrite au prochain tour
-    montrer(calage, c.reglages);
-    update_reglages();
-    montrer(arret, c.arret);
-    montrer(second, c.second);
-    if (c.second) {
-        second.set(Button::Look::secondary, _(c.second));
+
+    // L'anneau suit l'heure ; la force, la hauteur et la flèche du schéma, 4 fois par seconde
+    const uint32_t now = ticks_ms();
+    if (model.marker == M::Marker::spinner) {
+        if (const uint8_t s = spinner::step_at(now); s != model.chrome.spin) {
+            model.chrome.spin = s;
+            mark(stylo_page::marker(model));
+        }
     }
-    montrer(principal, c.principal);
-    if (c.principal) {
-        principal.set(Button::Look::primary, _(c.principal));
-        principal.SetFocus();
+    if (now / tick_ms == tick) {
+        return;
+    }
+    tick = now / tick_ms;
+    if (const Rect16 a = stylo_page::arrow(model); !a.IsEmpty()) {
+        model.phase = uint8_t((model.phase + 1) % 4);
+        mark(a);
+    }
+    char s[sizeof(force)];
+    if (!model.force.empty()) {
+        snprintf(s, sizeof(s), "%d g", int(v.force));
+        if (set_text(force, s)) {
+            mark(stylo_page::force(model));
+        }
+    }
+    if (model.layout != M::Layout::guide) {
+        snprintf(s, sizeof(s), "Z %.1f", static_cast<double>(marlin_vars().native_pos[Z_AXIS].get()));
+        if (set_text(z, s)) {
+            mark(move::value_line(0));
+        }
+    }
+}
+
+void ScreenStylo::click(uint8_t tag) {
+    if (tag <= M::tag_z_minus) { // un pas, fait par le fil de Marlin dans les bornes du calage
+        constexpr Demande axe[] = { Demande::pas_x, Demande::pas_x, Demande::pas_y, Demande::pas_y, Demande::pas_z, Demande::pas_z };
+        constexpr bool plus[] = { false, true, true, false, true, false };
+        const int16_t p = pas_centiemes[pas_index];
+        stylo::demander(axe[tag], plus[tag] ? p : int16_t(-p));
+    } else if (tag < M::tag_mode) { // un pas choisi : seules l'ancienne et la nouvelle puce changent
+        mark(style::with_ring(stylo_page::step(model.step)));
+        pas_index = model.step = uint8_t(tag - M::tag_step0);
+        mark(style::with_ring(stylo_page::step(model.step)));
+    } else if (tag == M::tag_mode) { // le seuil apparaît ou part : la page change
+        od3d_store().od3d_stylo_calage.set(od3d_store().od3d_stylo_calage.get() == 0 ? 1 : 0);
+        show(shown, true);
+        zones[M::tag_mode].SetFocus();
+    } else if (tag == M::tag_less || tag == M::tag_more) {
+        using namespace stylo_math;
+        const int pas_g = tag == M::tag_more ? seuil_pas_g : -seuil_pas_g;
+        od3d_store().od3d_stylo_seuil_g.set(uint8_t(std::clamp<int>(od3d_store().od3d_stylo_seuil_g.get() + pas_g, seuil_min_g, seuil_max_g)));
+        show_settings();
+        mark(stylo_page::threshold);
+    } else if (tag == M::tag_foot0 + 2) {
+        if (MsgBoxWarning(_("Are you sure to stop this printing?"), Responses_YesNo, 1) == Response::Yes) {
+            marlin_client::print_abort();
+        }
+    } else if (tag >= M::tag_foot0 && foot_demand[tag - M::tag_foot0] != Demande::aucune) {
+        stylo::demander(foot_demand[tag - M::tag_foot0]);
     }
 }
 
@@ -287,57 +321,14 @@ void ScreenStylo::windowEvent(window_t *sender, GUI_event_t event, void *param) 
     case GUI_event_t::HELD_RELEASED:
         return; // pas de retour : le guide décide quand l'écran se ferme
 
-    case GUI_event_t::CHILD_CLICK: {
-        const auto tag = static_cast<uint8_t>(reinterpret_cast<uintptr_t>(param));
-        const int16_t p = pas_centiemes[pas_index];
-        switch (tag) {
-        case tag_principal:
-            stylo::demander(Demande::valider);
-            break;
-        case tag_second:
-            stylo::demander(Demande::second);
-            break;
-        case tag_arret:
-            if (MsgBoxWarning(_("Are you sure to stop this printing?"), Responses_YesNo, 1) == Response::Yes) {
-                marlin_client::print_abort();
-            }
-            break;
-        case tag_x_moins:
-        case tag_x_plus:
-            stylo::demander(Demande::pas_x, tag == tag_x_plus ? p : int16_t(-p));
-            break;
-        case tag_y_moins:
-        case tag_y_plus:
-            stylo::demander(Demande::pas_y, tag == tag_y_plus ? p : int16_t(-p));
-            break;
-        case tag_z_moins:
-        case tag_z_plus:
-            stylo::demander(Demande::pas_z, tag == tag_z_plus ? p : int16_t(-p));
-            break;
-        case tag_pas:
-            pas_index = (pas_index + 1) % std::size(pas_centiemes);
-            pas.set(Button::Look::outline, string_view_utf8::MakeCPUFLASH(pas_textes[pas_index]));
-            break;
-        case tag_calage:
-            od3d_store().od3d_stylo_calage.set(od3d_store().od3d_stylo_calage.get() == 0 ? 1 : 0);
-            update_reglages();
-            break;
-        case tag_seuil_moins:
-        case tag_seuil_plus: {
-            using namespace stylo_math;
-            const int pas_g = tag == tag_seuil_plus ? seuil_pas_g : -seuil_pas_g;
-            od3d_store().od3d_stylo_seuil_g.set(uint8_t(std::clamp<int>(od3d_store().od3d_stylo_seuil_g.get() + pas_g, seuil_min_g, seuil_max_g)));
-            update_reglages();
-            break;
-        }
-        }
+    case GUI_event_t::CHILD_CLICK:
+        click(static_cast<uint8_t>(reinterpret_cast<uintptr_t>(param)));
         return;
-    }
 
     default:
         break;
     }
-    Screen::windowEvent(sender, event, param);
+    ui::PageScreen::windowEvent(sender, event, param);
 }
 
 } // namespace od3d

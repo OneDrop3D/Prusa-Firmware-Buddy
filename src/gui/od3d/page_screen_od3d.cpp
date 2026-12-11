@@ -262,7 +262,6 @@ void PageScreen::draw_whole_page() {
         page_chrome->focus = focus();
     }
     perf::note_whole(); // OD3D_UI.CSV : la ligne d'un changement de page
-    (void)chrome::take_origin(); // de haut en bas, comme draw_whole
     window_t *const first = getFirstNormal(), *const last = getLastNormal();
     // Comme draw_whole : tout est à peindre, sauf une fenêtre cachée dont la place est couverte ; une fenêtre neuve n'est
     // pas invalidée encore (l'en-tête et les onglets oublieraient qu'ils sont déjà à l'écran, chrome::kept)

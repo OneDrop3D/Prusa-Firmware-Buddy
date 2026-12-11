@@ -14,23 +14,6 @@
 
 namespace od3d {
 
-/// Bouton à texte, icône facultative, grisé quand il est désactivé
-class TextButton : public Card {
-public:
-    TextButton(window_t *parent, Rect16 body, Action action, const string_view_utf8 &label, const img::Resource *icon, Color body_color, Color fg);
-
-    /// Active ou grise, et redessine s'il change ; le bouton orange devient gris (orange inactif, il tromperait)
-    void enable(bool set);
-
-protected:
-    void draw_content(Rect16 body) override;
-
-private:
-    string_view_utf8 label;
-    const img::Resource *icon;
-    Color fg;
-};
-
 /// Dessiné par sa page (page_temperatures_od3d.hpp, T106) : une cible (ui::Zone) par carte, par ventilateur et par
 /// bouton
 class ScreenTemperatures final : public ui::PageScreen {

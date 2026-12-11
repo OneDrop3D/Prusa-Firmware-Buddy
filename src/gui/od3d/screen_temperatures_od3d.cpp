@@ -167,42 +167,6 @@ namespace {
 
 } // namespace
 
-// ---- Boutons ----
-
-// style-debut: TextButton garde son dessin pour l'écran des objets à annuler (screen_objects_od3d.hpp) ; B7 le retire
-
-TextButton::TextButton(window_t *parent, Rect16 body, Action action, const string_view_utf8 &label, const img::Resource *icon, Color body_color, Color fg)
-    : Card(parent, style::with_ring(body), action, body_color, style::screen, style::radius_big)
-    , label(label)
-    , icon(icon)
-    , fg(fg) {}
-
-void TextButton::enable(bool set) {
-    if (set == IsEnabled()) {
-        return;
-    }
-    set_enabled(set);
-    if (fg == style::on_accent) {
-        body_color = set ? style::accent : style::secondary;
-    }
-    Invalidate();
-}
-
-void TextButton::draw_content(Rect16 body) {
-    const Color color = IsEnabled() ? fg : style::text_faint;
-    const uint16_t text_w = std::min<int>(label.computeNumUtf8Chars() * width(Font::small), body.Width() - 16); // style: dessin de TextButton (écran des objets)
-    const uint16_t icon_w = icon ? icon->w + 8 : 0;
-    const int16_t x = body.Left() + (body.Width() - icon_w - text_w) / 2;
-    const int16_t y = body.Top() + (body.Height() - height(Font::small)) / 2; // style: dessin de TextButton (écran des objets)
-    if (icon) {
-        // Sur l'orange, l'icône blanche est inversée (noire)
-        const ropfn rop = !IsEnabled() ? ropfn { .shadow = is_shadowed::yes } : fg == style::on_accent ? ropfn { .swap_bw = has_swapped_bw::yes } : ropfn {};
-        draw_icon({ x, y }, *icon, fill(), rop);
-    }
-    draw_text(Rect16(x + icon_w, y, text_w, height(Font::small)), label, Font::small, color, fill()); // style: dessin de TextButton (écran des objets)
-}
-// style-fin
-
 // ---- Écran ----
 
 ScreenTemperatures::ScreenTemperatures()

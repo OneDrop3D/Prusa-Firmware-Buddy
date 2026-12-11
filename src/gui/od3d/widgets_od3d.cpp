@@ -12,7 +12,6 @@
 #include "page_screen_od3d.hpp"
 #include "status_sheet_od3d.hpp"
 #include "layout_od3d.hpp"
-#include "frost_od3d.hpp"
 #include "perf_od3d.hpp"
 #include "spinner_od3d.hpp"
 #include "text_od3d.hpp"
@@ -233,23 +232,6 @@ void draw_computed(Rect16 rect, PixelFn pixel, const void *ctx) {
     }, &job);
 }
 
-void draw_spool(point_i16_t at, const spool::Look &look, uint8_t d, Color back, std::optional<Color> ring) {
-    if (noted(ring ? Rect16(at.x - 2, at.y - 2, d + 4, d + 4) : Rect16(at, d, d))) {
-        return;
-    }
-    const spool::Disc disc(look, d);
-    // Le bord de la bobine se mélange à ce que l'écran montre vraiment là (illustration du thème sous une couleur clé)
-    if (!ring) {
-        draw_pixels(Rect16(at.x, at.y, d, d), [&](int x, int y) { return disc.pixel(x, y, theme::under(back, at.x + x, at.y + y)); });
-        return;
-    }
-    const int outer = d + 4; // anneau de 2 px, même centre que la bobine
-    draw_pixels(Rect16(at.x - 2, at.y - 2, outer, outer), [&](int x, int y) {
-        const float r = spool::radius_in_square(x, y, outer);
-        return disc.at_radius(r, spool::edge_color(r, outer / 2, *ring, theme::under(back, at.x - 2 + x, at.y - 2 + y)));
-    });
-}
-
 void fill_background(const window_t &frame, window_t *first, window_t *last) {
     std::array<Rect16, 40> rects;
     size_t n = 0;
@@ -298,8 +280,6 @@ bool draw_whole(window_frame_t &frame, window_t *first, window_t *last, void (*o
     const auto fill = [&](Rect16 r) { display::fill_rect(r, frame.GetBackColor()); };
     const std::span<const Rect16> elements(rects.data(), n);
     perf::note_whole(); // OD3D_UI.CSV : la ligne d'un changement de page
-    // De haut en bas, sans onde depuis l'élément touché : la page arrive d'un coup (retour de l'utilisateur, 24/11)
-    (void)chrome::take_origin();
     if (n == wins.size()) {
         fill_background(frame, first, last); // trop d'éléments : comme avant, le fond puis les éléments
     } else {
@@ -367,20 +347,9 @@ namespace chrome {
         uint8_t drawn_slots = 0; ///< dessinés par l'écran courant
         bool handed = false;
         const window_t *gap_parent = nullptr;
-        Rect16 origin; ///< élément cliqué ou touché au dernier changement d'écran
-        uint32_t origin_ms = 0;
         uint32_t shown_generation = 0; ///< thème de ce qui est noté dans on_display
         static_assert(size_t(Slot::count) <= 8);
     } // namespace
-
-    uint64_t shown(Slot slot) {
-        return on_display[size_t(slot)];
-    }
-
-    Rect16 take_origin() {
-        const Rect16 r = std::exchange(origin, Rect16());
-        return ticks_diff(ticks_ms(), origin_ms) < 1000 ? r : Rect16();
-    }
 
     void gap_screen(const window_t *screen) {
         gap_parent = screen;
@@ -415,12 +384,6 @@ namespace chrome {
     }
 
     void hand_over(window_frame_t &screen) {
-        // Un élément (pas une liste entière) cliqué ou touché : le nouvel écran se peint en onde depuis lui ; sinon (appui
-        // long, balayage, fin d'une opération) de haut en bas
-        const window_t *focused = window_t::GetFocusedWindow();
-        const bool clicked = last_gui_input_event == GUI_event_t::CLICK || last_gui_input_event == GUI_event_t::TOUCH_CLICK;
-        origin = clicked && focused && 4 * uint32_t(focused->GetRect().Width()) * focused->GetRect().Height() < uint32_t(style::screen_w) * style::screen_h ? focused->GetRect() : Rect16();
-        origin_ms = ticks_ms();
         if (&screen != gap_parent) {
             return;
         }
@@ -451,16 +414,6 @@ namespace chrome {
 } // namespace chrome
 
 // ---- Écran ----
-
-Panel::Panel(window_t *parent, Rect16 rect, const string_view_utf8 &title)
-    : window_t(parent, rect)
-    , title(title) {}
-
-void Panel::unconditionalDraw() {
-    const Rect16 r = GetRect();
-    display::draw_rounded_rect(r, style::screen, style::surface, style::radius_big, MIC_ALL_CORNERS);
-    draw_text(Rect16(r.Left() + 12, r.Top() + 7, 170, height(Font::small)), title, Font::small, style::text_strong, style::surface);
-}
 
 Screen::Screen(bool has_back, Color back)
     : has_back(has_back)
@@ -713,52 +666,6 @@ void Card::click_sound(bool touch) const {
     }
 }
 
-IconButton::IconButton(window_t *parent, Rect16 rect, Action action, const img::Resource &icon, const string_view_utf8 &label, Color body_color, uint8_t radius)
-    : Card(parent, rect, action, body_color, COLOR_NONE, radius)
-    , icon(icon)
-    , label(label) {}
-
-void IconButton::draw_content(Rect16 body) {
-    const int16_t x = body.Left() + (body.Width() - icon.w) / 2;
-    if (label.isNULLSTR()) {
-        draw_icon({ x, int16_t(body.Top() + (body.Height() - icon.h) / 2) }, icon, fill());
-        return;
-    }
-    draw_icon({ x, int16_t(body.Top() + 12) }, icon, fill());
-    // Le fond du libellé ne repeint pas les coins arrondis du bas (« MMU > » de l'accueil : 56 px de haut)
-    draw_text(layout::clear_of_corners(body, radius, Rect16(body.Left(), body.Top() + 33, body.Width(), height(Font::small))), label, Font::small, style::text_strong, fill(), Align_t::Center());
-}
-
-IconCard::IconCard(window_t *parent, Rect16 body, Action action, const img::Resource &icon, Color tile, const string_view_utf8 &title, const string_view_utf8 &subtitle)
-    : Card(parent, style::with_ring(body), action)
-    , icon(icon)
-    , tile(tile)
-    , title(title)
-    , subtitle(subtitle) {}
-
-void IconCard::set_subtitle(const string_view_utf8 &set) {
-    if (!subtitle.is_same_ref(set)) {
-        subtitle = set;
-        invalidate_content();
-    }
-}
-
-void IconCard::draw_content(Rect16 body) {
-    // Tuile de 22 px : le titre en gras (8 caractères, « Fichiers », « Contrôle ») garde une marge dans 128 px
-    const Rect16 t(body.Left() + 7, body.Top() + (body.Height() - 22) / 2, 22, 22);
-    const Rect16 glyph(t.Left() + 3, t.Top() + 3, 16, 16);
-    draw_rounded_frame(t, fill(), tile, tile, style::radius_small, 0, std::span<const Rect16>(&glyph, 1)); // la tuile autour de l'icône
-    draw_icon({ glyph.Left(), glyph.Top() }, icon, tile);
-    const int16_t x = t.Left() + t.Width() + 5;
-    const uint16_t w = body.Left() + body.Width() - x;
-    // Textes jusqu'au bord droit : leur fond s'arrête avant les coins arrondis
-    const Rect16 title_rect = layout::clear_of_corners(body, radius, Rect16(x, body.Top() + 7, w, height(Font::normal)));
-    // En petit s'il ne tient pas en gras (« Steuerung », « Sterowanie » : 9 et 10 caractères pour 8)
-    const Font title_font = title.computeNumUtf8Chars() * width(Font::normal) <= title_rect.Width() ? Font::normal : Font::small;
-    draw_text(title_rect, title, title_font, style::text_strong, fill());
-    draw_text(layout::clear_of_corners(body, radius, Rect16(x, body.Top() + 27, w, height(Font::small))), subtitle, Font::small, style::text_muted, fill());
-}
-
 Nozzle nozzle_shown() {
     auto &vars = marlin_vars();
 #if HAS_TOOLCHANGER()
@@ -784,69 +691,6 @@ Temps Temps::read() {
     held.chamber = chamber ? style::held_degrees(static_cast<float>(*chamber), held.chamber) : int16_t(-1);
 #endif
     return held;
-}
-
-void draw_temps(Rect16 rect, const Temps &temps, Color fg, Color bg, bool centered) {
-    if (noted(rect)) {
-        return;
-    }
-    const img::Resource *icons[] = { &img::nozzle_16x16, &img::heatbed_16x16, &img::enclosure_16x16 };
-    const int16_t values[] = { temps.nozzle, temps.bed, temps.chamber };
-    constexpr int16_t icon_gap = 2, item_gap = 6;
-    constexpr uint16_t char_w = width(Font::small);
-
-    char texts[3][8];
-    uint16_t total = 2 * item_gap;
-    for (int i = 0; i < 3; ++i) {
-        // Négatif : pas encore mesuré (Marlin démarre à -1) ou chambre sans capteur
-        if (values[i] < 0) {
-            strlcpy(texts[i], "--\xC2\xB0", sizeof(texts[i]));
-        } else {
-            snprintf(texts[i], sizeof(texts[i]), "%d\xC2\xB0", std::min<int>(values[i], 999));
-        }
-        total += 16 + icon_gap + (strlen(texts[i]) - 1) * char_w; // « ° » : 2 octets, 1 caractère
-    }
-
-    // Chaque morceau peint son fond : pas d'effacement global, donc pas de clignotement
-    int16_t pen = rect.Left();
-    const auto fill_to = [&](int16_t x) {
-        if (x > pen) {
-            display::fill_rect(Rect16(pen, rect.Top(), x - pen, rect.Height()), bg);
-            pen = x;
-        }
-    };
-    fill_to(centered && rect.Width() > total ? pen + (rect.Width() - total) / 2 : pen);
-    for (int i = 0; i < 3; ++i) {
-        if (i) {
-            fill_to(pen + item_gap);
-        }
-        draw_icon({ pen, rect.Top() }, *icons[i], bg);
-        pen += 16;
-        fill_to(pen + icon_gap);
-        const uint16_t w = (strlen(texts[i]) - 1) * char_w;
-        draw_text(Rect16(pen, rect.Top(), w, height(Font::small)), string_view_utf8::MakeRAM(texts[i]), Font::small, fg, bg);
-        pen += w;
-    }
-    fill_to(rect.Left() + rect.Width());
-}
-
-TempsCard::TempsCard(window_t *parent, Rect16 body)
-    : Card(parent, style::with_ring(body), open_temperatures)
-    , temps(Temps::read()) {}
-
-void TempsCard::draw_content(Rect16 body) {
-    draw_text(Rect16(body.Left() + 10, body.Top() + 7, body.Width() - 20, height(Font::normal)), _("Temperatures"), Font::normal, style::text_strong, fill());
-    draw_temps(Rect16(body.Left() + 10, body.Top() + 29, body.Width() - 20, 16), temps, style::text_soft, fill(), false);
-}
-
-void TempsCard::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    if (event == GUI_event_t::LOOP) {
-        if (const Temps t = Temps::read(); t != temps) {
-            temps = t;
-            invalidate_content();
-        }
-    }
-    Card::windowEvent(sender, event, param);
 }
 
 void menu_back() {

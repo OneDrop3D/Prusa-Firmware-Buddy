@@ -52,7 +52,7 @@ struct Parts {
     }
 };
 
-/// Tant qu'il existe, draw_text, draw_icon, draw_spool, draw_temps et noted() notent leur rect dans parts au lieu de peindre
+/// Tant qu'il existe, draw_text, draw_icon et noted() notent leur rect dans parts au lieu de peindre
 class Record {
 public:
     explicit Record(Parts &parts);
@@ -81,10 +81,6 @@ void draw_text(Rect16 rect, const string_view_utf8 &text, Font font, Color fg, C
 
 /// Icône sur un fond uni ; swap_bw = noire au lieu de blanche (sur l'orange), shadow = atténuée
 void draw_icon(point_i16_t at, const img::Resource &icon, Color bg, ropfn rop = {});
-
-/// Bobine de diamètre d, coin haut gauche en at, en une image : le carré hors du disque prend la couleur back ;
-/// ring (emplacement chargé) : anneau de 2 px autour du disque, l'image fait alors d + 4 px depuis at - 2
-void draw_spool(point_i16_t at, const spool::Look &look, uint8_t d, Color back, std::optional<Color> ring = std::nullopt);
 
 /// Fond de frame entre ses fenêtres normales visibles (first à last), qui repeignent chacune tout leur rect
 void fill_background(const window_t &frame, window_t *first, window_t *last);
@@ -179,13 +175,6 @@ namespace chrome {
     /// déjà tel quel (clé identique) : rien à peindre. Note ce qui est à l'écran.
     bool kept(Slot slot, uint64_t key, bool first, const window_t *parent);
 
-    /// Clé de ce que l'écran montre à la place de slot, 0 : inconnu
-    uint64_t shown(Slot slot);
-
-    /// Rect de l'élément cliqué ou touché qui a changé d'écran (moins d'une seconde avant), vide sinon ; une seule fois.
-    /// Le nouvel écran se peint en onde depuis lui (style::paint_from).
-    Rect16 take_origin();
-
     /// L'élément va être repeint, caché ou couvert : l'écran ne le montre plus de façon sûre
     void forget(Slot slot);
     void forget_all();
@@ -201,18 +190,6 @@ namespace chrome {
 Color ground(const window_t *parent);
 
 // ---- Écran ----
-
-/// Bandeau d'un groupe (moteurs du MMU, musique) : fond, titre ; la note de droite est une fenêtre à part (redessinée seule)
-class Panel : public window_t {
-public:
-    Panel(window_t *parent, Rect16 rect, const string_view_utf8 &title);
-
-protected:
-    void unconditionalDraw() override;
-
-private:
-    string_view_utf8 title;
-};
 
 /// Base de nos écrans : fond de la maquette, focus retrouvé au retour d'un sous-écran, appui long = retour
 class Screen : public screen_t {
@@ -273,7 +250,7 @@ protected:
     void invalidate_content();
 
     /// Contenu, dessiné après le corps (ou seul après invalidate_content) : il repeint tout ce qu'il occupe. Il passe par
-    /// draw_text, draw_icon, draw_spool, draw_temps ou noted() : le corps est peint autour (draw_card).
+    /// draw_text, draw_icon ou noted() : le corps est peint autour (draw_card).
     virtual void draw_content([[maybe_unused]] Rect16 body) {}
 
     /// Corps (contour de border_w px) et contenu d'une passe : le contenu relevé d'abord (Record), le corps peint autour
@@ -290,36 +267,6 @@ protected:
     Color back;
     uint8_t radius;
     bool first_draw = true; ///< pour chrome::kept()
-};
-
-/// Bouton « icône au centre », avec un libellé dessous s'il en a un (retour de l'en-tête, « MMU > »)
-class IconButton : public Card {
-public:
-    IconButton(window_t *parent, Rect16 rect, Action action, const img::Resource &icon, const string_view_utf8 &label = {}, Color body_color = COLOR_NONE, uint8_t radius = style::radius);
-
-protected:
-    void draw_content(Rect16 body) override;
-
-private:
-    const img::Resource &icon;
-    string_view_utf8 label;
-};
-
-/// Carte « tuile d'icône + titre + sous-titre » (Fichiers, Contrôle, raccourcis)
-class IconCard : public Card {
-public:
-    IconCard(window_t *parent, Rect16 body, Action action, const img::Resource &icon, Color tile, const string_view_utf8 &title, const string_view_utf8 &subtitle);
-
-    void set_subtitle(const string_view_utf8 &set);
-
-protected:
-    void draw_content(Rect16 body) override;
-
-private:
-    const img::Resource &icon;
-    Color tile;
-    string_view_utf8 title;
-    string_view_utf8 subtitle;
 };
 
 /// Buse montrée (en-tête, accueil, Températures, pastille) : celle de la tête prise. INDX sans tête prise (IF-03) : la
@@ -339,22 +286,6 @@ struct Temps {
 
     static Temps read();
     bool operator==(const Temps &) const = default;
-};
-
-/// « buse° plateau° chambre° » avec leurs icônes, sur une ligne de 16 px de haut, centrée ou à gauche
-void draw_temps(Rect16 rect, const Temps &temps, Color fg, Color bg, bool centered);
-
-/// Carte « Températures » de l'accueil : titre et valeurs actuelles
-class TempsCard : public Card {
-public:
-    TempsCard(window_t *parent, Rect16 body);
-
-protected:
-    void draw_content(Rect16 body) override;
-    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-
-private:
-    Temps temps;
 };
 
 /// Alerte non bloquante (RET-22 : une boîte de message ouverte pendant l'impression retardait les dialogues de Prusa) :

@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 189 fichiers, +2599 -416 lignes, 632 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 189 fichiers, +2614 -416 lignes, 633 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
@@ -52,7 +52,7 @@
 11	0	5	src/common/gcode/gcode_reader_interface.hpp
 14	0	2	src/common/loadcell.cpp
 26	8	10	src/common/marlin_print_preview.cpp
-26	7	19	src/common/marlin_server.cpp
+27	7	20	src/common/marlin_server.cpp
 11	0	3	src/common/media_prefetch/media_prefetch.cpp
 6	0	2	src/common/media_prefetch/media_prefetch.hpp
 3	1	2	src/common/power_panic.cpp
@@ -80,7 +80,7 @@
 21	11	13	src/gui/dialogs/dialog_menu_virtual.cpp
 15	10	4	src/gui/dialogs/i_radio_button.cpp
 8	0	2	src/gui/fonts.hpp
-48	2	8	src/gui/guimain.cpp
+54	2	8	src/gui/guimain.cpp
 3	0	1	src/gui/lazyfilelist.hpp
 3	2	3	src/gui/menu_item/menu_item_select_menu.cpp
 3	1	2	src/gui/menu_item/specific/menu_items_chamber.cpp
@@ -187,6 +187,6 @@
 1	0	1	tests/unit/marlin/stub_include_pos_conv/inc/MarlinConfigPre.h
 5	0	1	tests/unit/marlin/stub_include_pos_conv/module/planner.h
 38	0	1	tests/unit/media_prefetch/media_prefetch_tests.cpp
-18	0	1	tests/unit/persistent_stores/CMakeLists.txt
+26	0	1	tests/unit/persistent_stores/CMakeLists.txt
 4	2	2	utils/bootstrap.py
 3	1	1	utils/translations_and_fonts/lang.py

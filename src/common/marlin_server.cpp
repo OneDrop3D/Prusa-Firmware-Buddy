@@ -2505,11 +2505,7 @@ static void _server_print_loop(void) {
 
         if (!server.print_is_serial) {
             feedrate_percentage = 100;
-            // OneDrop3D (08/12) : le mode de vitesse choisi dans « Avant l'impression », pour cette impression seulement
-            if (const auto mode = od3d::speed_mode::take_print_choice()) {
-                feedrate_percentage = od3d::speed_mode::percent(*mode);
-                od3d::speed_mode::quiet = (*mode == od3d::speed_mode::Mode::quiet);
-            }
+#include "marlin_server_speed_mode_od3d.inc" // OneDrop3D (08/12) : mode de vitesse choisi dans « Avant l'impression »
 
             // Reset flow factor for all extruders
             for (auto tool : VirtualToolIndex::all()) {

@@ -44,6 +44,8 @@ namespace {
     std::atomic<int16_t> st_valeurs[4] {};
     std::atomic<uint32_t> st_demande = 0; ///< Demande << 16 | centièmes
     char st_nom[nom_max + 1] = ""; ///< écrit avant st_etape, qui le publie
+    std::atomic<uint32_t> st_couleur = sans_couleur;
+    std::atomic<float> st_appui = 0; ///< réglage fin de l'appui du stylo en cours [mm] (phase 2)
     std::atomic<bool> monte_ = false; ///< copie de od3d_stylo_monte, lue sans verrou (origine refusée)
     std::atomic<int16_t> st_force = 0; ///< [g], pendant les calages
     std::atomic<bool> porte_stylo_ = false; ///< copie de od3d_porte_stylo (crochets de Prusa)
@@ -653,7 +655,18 @@ namespace {
 // ---- Interface ----
 
 Vue vue() {
-    return { st_etape, st_stylo, st_stylos, st_blanc, { st_valeurs[0], st_valeurs[1], st_valeurs[2], st_valeurs[3] }, st_force };
+    return { st_etape, st_stylo, st_stylos, st_blanc, { st_valeurs[0], st_valeurs[1], st_valeurs[2], st_valeurs[3] }, st_force, st_couleur };
+}
+
+float appui(int8_t sens) {
+    const float avant = st_appui;
+    const float apres = borner_appui(avant, sens * appui_pas);
+    st_appui = apres;
+    return avant - apres; // plus d'appui : la buse descend
+}
+
+float appui_total() {
+    return st_appui;
 }
 
 const char *nom() {
@@ -719,17 +732,19 @@ void m2020_suite() {
     }
 }
 
-void m2021(uint8_t stylo, uint8_t stylos, const char *n) {
+void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur) {
     if (!actif || !sauve.pose) {
         return; // sans M2020 réussi : rien
     }
     const CodeM code_m;
     strlcpy(st_nom, n, sizeof(st_nom));
+    st_couleur = couleur;
     st_stylo = stylo;
     st_stylos = stylos;
     soft_endstop = sauve.butees; // nos trajets sortent de la boîte du dessin
     probe_offset.z = 0; // Live Z remis à 0 à chaque stylo, comme Prusa à chaque impression
     marlin_vars().z_offset = 0;
+    st_appui = 0;
     aller(echange.x, echange.y, z_echange);
     if (monte_ && !blanc && attendre(Etape::retirer_n) == Reponse::valider) { // E10 : stylo précédent
         set_monte(false);

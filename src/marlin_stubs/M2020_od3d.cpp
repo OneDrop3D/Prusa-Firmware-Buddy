@@ -24,6 +24,9 @@
     #include <feature/od3d/stylo_math_od3d.hpp>
     #include <feature/od3d/stylo_od3d.hpp>
     #include <option/has_emergency_stop.h>
+    #include <str_utils.hpp>
+    #include <string_view>
+    #include <system_error>
 #endif
 
 namespace {
@@ -134,7 +137,17 @@ void PrusaGcodeSuite::M2021() {
     if (p.store_option_if_present('N', nom, buffer)) {
         memcpy(texte.data(), nom.data(), od3d::stylo_math::couper_utf8(nom.data(), nom.size())); // 23 octets au plus
     }
-    od3d::stylo::m2021(p.option<uint8_t>('S').value_or(1), p.option<uint8_t>('P').value_or(1), texte.data());
+    // C"RRGGBB" : la pastille de l'écran seulement ; mal écrite, pas de pastille
+    uint32_t couleur = od3d::stylo::sans_couleur;
+    std::string_view c;
+    std::array<char, 8> buffer_c {};
+    if (p.store_option_if_present('C', c, buffer_c) && c.size() == 6) {
+        uint32_t rgb = 0;
+        if (const auto r = from_chars_light(c.data(), c.data() + c.size(), rgb, 16); r.ec == std::errc {} && r.ptr == c.data() + c.size()) {
+            couleur = rgb;
+        }
+    }
+    od3d::stylo::m2021(p.option<uint8_t>('S').value_or(1), p.option<uint8_t>('P').value_or(1), texte.data(), couleur);
 #endif
 }
 

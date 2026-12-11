@@ -60,6 +60,9 @@ enum class Etape : uint8_t {
     pas_de_poids, ///< poids non vu (valeurs : poids, seuil) : réessayer, ou à la main
 };
 
+/// Couleur d'un stylo que le fichier ne donne pas (M2021 sans C, ou C mal écrit)
+inline constexpr uint32_t sans_couleur = UINT32_MAX;
+
 /// Ce que l'écran montre (lu depuis l'interface)
 struct Vue {
     Etape etape;
@@ -68,6 +71,7 @@ struct Vue {
     bool blanc; ///< essai à blanc
     int16_t valeurs[4]; ///< E2 : buse, seuil, plateau, seuil [°C] ; R5 : mm ; R8 : dépassement, requis [mm]
     int16_t force; ///< sur la pointe [g], vers le haut positive, pendant les calages (tare : pointe en l'air)
+    uint32_t couleur; ///< du stylo en cours (M2021 C), 0xRRGGBB ; sans_couleur : pas donnée
 };
 
 /// Demande de l'écran
@@ -91,8 +95,16 @@ void demander(Demande d, int16_t centiemes = 0);
 void m2020(const stylo_math::Entree &e);
 /// M2020 S2 (interne) : suite après l'origine et la mesure du plateau
 void m2020_suite();
-void m2021(uint8_t stylo, uint8_t stylos, const char *nom);
+void m2021(uint8_t stylo, uint8_t stylos, const char *nom, uint32_t couleur);
 void m2022();
+
+/// Réglage fin de l'appui pendant le tracé (phase 2 : « Appui − / + » de l'écran Impression), depuis l'interface. sens
+/// +1 : appuyer plus de stylo_math::appui_pas, -1 : moins ; le total, remis à 0 à chaque stylo (M2021), reste dans
+/// ± stylo_math::appui_max. Rend le déplacement Z à passer à marlin_client::do_babysteps_Z (négatif : plus d'appui ; 0
+/// au bout de la plage)
+float appui(int8_t sens);
+/// Total réglé pour le stylo en cours [mm], positif : plus d'appui
+float appui_total();
 
 // ---- Crochets dans le code de Prusa ----
 

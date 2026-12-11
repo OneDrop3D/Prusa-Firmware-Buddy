@@ -15,6 +15,7 @@ src/gui/od3d/page_preview_od3d.hpp exception-bloc 1
 src/gui/od3d/page_printing_od3d.cpp exception-bloc 1
 src/gui/od3d/page_spool_sheet_od3d.cpp exception-bloc 1
 src/gui/od3d/page_status_od3d.cpp exception-bloc 1
+src/gui/od3d/page_stylo_od3d.cpp exception-bloc 1
 src/gui/od3d/page_temperatures_od3d.cpp exception-bloc 1
 src/gui/od3d/screen_boot_sounds_od3d.cpp exception-ligne 1
 src/gui/od3d/screen_calib_assistant_od3d.cpp exception-bloc 1
@@ -31,9 +32,8 @@ src/gui/od3d/screen_pa_od3d.cpp exception-bloc 1
 src/gui/od3d/screen_printing_od3d.cpp C5 1
 src/gui/od3d/screen_printing_od3d.cpp exception-bloc 2
 src/gui/od3d/screen_spool_calib_od3d.cpp exception-bloc 1
-src/gui/od3d/screen_stylo_od3d.cpp C3 8
-src/gui/od3d/screen_stylo_od3d.cpp C4 2
-src/gui/od3d/screen_stylo_od3d.hpp C5 1
+src/gui/od3d/screen_stylo_od3d.cpp exception-ligne 1
+src/gui/od3d/screen_stylo_od3d.hpp exception-ligne 1
 src/gui/od3d/screen_temperatures_od3d.cpp exception-bloc 1
 src/gui/od3d/screen_temperatures_od3d.cpp exception-ligne 3
 src/gui/od3d/screen_themes_od3d.cpp C1 1

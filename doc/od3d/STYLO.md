@@ -108,7 +108,7 @@ La durée est celle que calcule le générateur ; elle ne compte pas les calages
 
 ### 1.7 Constantes du firmware (dans `stylo_math_od3d.hpp`, nulle part ailleurs)
 
-Coin bas gauche de la feuille par rapport au rond (+20 ; −130). Point du calage Z (+1 ; +30). Rond nominal en machine (31,9 ; 132,0). Décalage stylo − buse nominal (+14,5 ; −36,5). Position d'échange : buse (205 ; 40), Z 120. Survol : pointe à 14 mm (rond 11 + 3). Papier 0,10. Seuils de départ : buse ≤ 50 °C, plateau ≤ 40 °C. Dépassement : 7 mini, 60 maxi. Buse jamais sous Y 35 en mode stylo.
+Coin bas gauche de la feuille par rapport au rond (+20 ; −130). Point du calage Z (+1 ; +30). Rond nominal en machine (31,9 ; 132,0). Décalage stylo − buse nominal (+13,8 ; −38,4) : porte-stylo remesuré le 11/12 (`plaque coté E1.stl` du 11/12 10 h 37, SHA-256 `0d26bce2636e82dd…` ; vis `vis bloque style.stl`, `71407c2a32305ddb…`), axe de la bague à (+13,8 ; −41,4), un stylo de Ø 8 à 20 plaqué au fond de la bague entre −35,4 et −41,4 (STY-07). Hauteur atteignable sur la feuille : Y 180,6 en nominal, 175,6 au pire (stylo de Ø 20, base 2 mm au fond) : **marge du haut de 40 mm conseillée** (zone Y 6 → 170). Position d'échange : buse (205 ; 40), Z 120. Survol : pointe à 14 mm (rond 11 + 3). Papier 0,10. Seuils de départ : buse ≤ 50 °C, plateau ≤ 40 °C. Dépassement : 7 mini, 60 maxi. Buse jamais sous Y 35 en mode stylo.
 
 ---
 

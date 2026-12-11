@@ -34,8 +34,12 @@ inline constexpr float feuille_h = 210.f;
 inline constexpr Point coin_feuille { 20.f, -130.f }; ///< coin bas gauche de la feuille, repère du rond
 inline constexpr Point point_calage_z { 1.f, 30.f }; ///< pointe dans la poche (tôle nue), repère du rond
 inline constexpr Point rond_nominal { 31.9f, 132.f }; ///< centre du rond en machine (± 2 mm)
-inline constexpr Point decalage_nominal { 14.5f, -36.5f }; ///< pointe − buse, stylo plaqué au fond de la bague
-/// Buse quand la pointe est au centre du rond, en nominal : (17,4 ; 168,5)
+/// Pointe − buse, stylo plaqué au fond de la bague par la vis : la seule cote du porte-stylo (STY-07). Remesurée le 11/12
+/// sur « outils tete /plaque coté E1.stl » (11/12 10 h 37, SHA-256 0d26bce2636e82dd…) : axe de la bague à (+13,8 ;
+/// −41,4) de la buse (recalage sur tête.step, ± 0,7), Ø 20 ; un stylo de Ø d a son axe à −41,4 + (10 − d/2) en Y, de
+/// −35,4 (Ø 8) à −41,4 (Ø 20) : milieu −38,4. À remesurer si la pièce change
+inline constexpr Point decalage_nominal { 13.8f, -38.4f };
+/// Buse quand la pointe est au centre du rond, en nominal : (18,1 ; 170,4)
 inline constexpr Point buse_au_rond_nominale { rond_nominal.x - decalage_nominal.x, rond_nominal.y - decalage_nominal.y };
 inline constexpr Point echange { 205.f, 40.f }; ///< buse à l'échange des stylos
 inline constexpr float z_echange = 120.f; ///< plateau à l'échange, et tant que le dépassement est inconnu
@@ -82,7 +86,10 @@ inline constexpr std::array<Obstacle, 7> obstacles { {
     { { 168.5f, -20.f, 173.f, 90.f }, 5.f }, // barre droite
     { { 89.1f, 90.f, 99.1f, 115.4f }, 7.f }, // patte arrière et tête de vis
 } };
-inline constexpr Point tolerance { 1.5f, 4.f }; ///< décalage réel − nominal, au plus (stylo de 8 à 20 mm, bague ± 0,5)
+/// Décalage réel − nominal, au plus, avant le calage X/Y : stylo de Ø 8 à 20 (± 3 en Y), recalage et bague (± 1,5)
+inline constexpr Point tolerance { 1.5f, 5.f };
+/// Après le calage X/Y, le décalage se lit (rond_nominal − buse au rond) : il ne reste que la pose de la base (± 2)
+inline constexpr Point tolerance_calee { 2.f, 2.f };
 inline constexpr Rect buse { -4.f, -4.f, 4.f, 4.f }; ///< autour de la pointe de la buse
 inline constexpr Rect carenage { -21.4f, -14.8f, 26.9f, 31.2f }; ///< ventilateur, par rapport à la buse
 inline constexpr float carenage_haut = 2.78f; ///< au-dessus de la pointe de la buse
@@ -140,8 +147,14 @@ Atteinte atteignable(const Rect &butees_buse);
 bool plausible(Point buse_au_rond);
 
 /// Dépassement minimal pour que ni la buse ni le carénage n'approchent à moins de 2 mm un obstacle de la base pendant le
-/// tracé de la boîte (repère du fichier), tolérance du décalage comprise ; jamais moins que depassement_min
-float degagement_requis(const Rect &boite);
+/// tracé de la boîte (repère du fichier), avec le décalage pointe − buse et sa tolérance ; jamais moins que
+/// depassement_min. Avant le calage X/Y : le nominal et sa tolérance ; après : decalage_cale() et tolerance_calee
+float degagement_requis(const Rect &boite, Point decalage = decalage_nominal, Point tol = tolerance);
+
+/// Décalage pointe − buse lu au calage X/Y : la pointe est au centre du rond quand la buse est en buse_au_rond
+constexpr Point decalage_cale(Point buse_au_rond) {
+    return { rond_nominal.x - buse_au_rond.x, rond_nominal.y - buse_au_rond.y };
+}
 
 /// Hauteur de la buse au début des calages (E7, E8, capteur), dépassement encore inconnu : la pointe du plus long stylo
 /// admis (60 mm) reste 20 mm au-dessus du rond ; un stylo plus court arrive plus haut (descente au bouton ou palpage)

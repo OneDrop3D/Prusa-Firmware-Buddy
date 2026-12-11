@@ -79,19 +79,19 @@ bool plausible(Point p) {
     return std::abs(p.x - buse_au_rond_nominale.x) <= plausible_mm && std::abs(p.y - buse_au_rond_nominale.y) <= plausible_mm;
 }
 
-float degagement_requis(const Rect &boite) {
-    // Buse aux positions du tracé (repère du rond), décalage nominal ; la tolérance grossit les obstacles
+float degagement_requis(const Rect &boite, Point decalage, Point tol) {
+    // Buse aux positions du tracé (repère du rond) ; la tolérance grossit les obstacles
     const Rect buses {
-        boite.x0 + coin_feuille.x - decalage_nominal.x,
-        boite.y0 + coin_feuille.y - decalage_nominal.y,
-        boite.x1 + coin_feuille.x - decalage_nominal.x,
-        boite.y1 + coin_feuille.y - decalage_nominal.y,
+        boite.x0 + coin_feuille.x - decalage.x,
+        boite.y0 + coin_feuille.y - decalage.y,
+        boite.x1 + coin_feuille.x - decalage.x,
+        boite.y1 + coin_feuille.y - decalage.y,
     };
     const Rect sous_buse = balaye(buses, buse);
     const Rect sous_carenage = balaye(buses, carenage);
     float requis = depassement_min;
     for (const Obstacle &o : obstacles) {
-        const Rect g { o.r.x0 - tolerance.x, o.r.y0 - tolerance.y, o.r.x1 + tolerance.x, o.r.y1 + tolerance.y };
+        const Rect g { o.r.x0 - tol.x, o.r.y0 - tol.y, o.r.x1 + tol.x, o.r.y1 + tol.y };
         if (chevauche(sous_buse, g)) {
             requis = std::max(requis, o.h + garde);
         }

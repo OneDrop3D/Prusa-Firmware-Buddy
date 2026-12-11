@@ -115,12 +115,12 @@ TEST_CASE("stylo : refus de M2020") {
 
 TEST_CASE("stylo : feuille -> machine -> feuille") {
     const Decalages d = decalages(buse_au_rond_nominale, 20.f);
-    // Coin bas gauche de la feuille, sur le papier : la buse en (37,4 ; 38,5), 20,1 mm au-dessus de la tôle ; la pointe
-    // (buse + décalage nominal) en (51,9 ; 2,0), le coin mesuré dans la CAO
+    // Coin bas gauche de la feuille, sur le papier : la buse en (38,1 ; 40,4), 20,1 mm au-dessus de la tôle ; la pointe
+    // (buse + décalage nominal) en (51,9 ; 2,0), le coin mesuré dans la CAO (le porte-stylo ne change pas la feuille)
     const Entree coin { { 0, 0, 0, 0 }, 1 };
     const Rect b = butees(coin, d);
-    CHECK_THAT(b.x0, WithinAbs(37.4, 1e-4));
-    CHECK_THAT(b.y0, WithinAbs(38.5, 1e-4));
+    CHECK_THAT(b.x0, WithinAbs(38.1, 1e-4));
+    CHECK_THAT(b.y0, WithinAbs(40.4, 1e-4));
     CHECK_THAT(z_natif(d, z_contact), WithinAbs(20.1, 1e-4));
     CHECK_THAT(b.x0 + decalage_nominal.x, WithinAbs(51.9, 1e-4));
     CHECK_THAT(b.y0 + decalage_nominal.y, WithinAbs(2.0, 1e-4));
@@ -141,20 +141,24 @@ TEST_CASE("stylo : quatre coins de la feuille, atteinte de la buse") {
     };
     CHECK(atteinte(0, 0).ok());
     CHECK(atteinte(148, 0).ok());
-    CHECK(atteinte(0, 210).haut == 28); // buse en Y 248,5 : le haut de la feuille est hors d'atteinte
-    CHECK(atteinte(148, 210).haut == 28);
+    CHECK(atteinte(0, 210).haut == 30); // buse en Y 250,4 : le haut de la feuille est hors d'atteinte
+    CHECK(atteinte(148, 210).haut == 30);
     CHECK(atteinte(148, 210).ailleurs == 0);
 
-    // Zone utile de PrintForge (marge du haut de 35 mm) : atteinte en nominal ; 182,5 au plus
+    // Zone utile de PrintForge (marge du haut de 35 mm) : atteinte en nominal ; 180,6 au plus (STY-07)
     CHECK(atteignable(butees({ { 6, 6, 142, 175 }, 1 }, d)).ok());
-    CHECK(atteinte(0, 182.5f).ok());
-    CHECK(atteinte(0, 183).haut == 1);
+    CHECK(atteinte(0, 180.5f).ok());
+    CHECK(atteinte(0, 181).haut == 1);
+    // Stylo de Ø 20 (axe 3 mm plus devant que le nominal) et base posée 2 mm plus au fond : 175,6 au plus
+    const Decalages gros = decalages({ buse_au_rond_nominale.x, buse_au_rond_nominale.y + 3 + 2 }, 20.f);
+    CHECK(atteignable(butees({ { 6, 6, 142, 175 }, 1 }, gros)).ok());
+    CHECK(atteignable(butees({ { 6, 6, 142, 176 }, 1 }, gros)).haut == 1);
 
     // Rond calé 12 mm plus près de la porte : le bas de la feuille passe sous Y 35
     const Decalages devant = decalages({ buse_au_rond_nominale.x, buse_au_rond_nominale.y - 12 }, 20.f);
     const Atteinte a = atteignable(butees({ { 6, 6, 142, 175 }, 1 }, devant));
     CHECK(a.haut == 0);
-    CHECK(a.ailleurs == 3); // 35 − 32,5
+    CHECK(a.ailleurs == 1); // 35 − 34,4
 }
 
 TEST_CASE("stylo : rond à sa place (R6)") {
@@ -167,21 +171,34 @@ TEST_CASE("stylo : rond à sa place (R6)") {
 TEST_CASE("stylo : zones interdites selon le dépassement") {
     // Loin de tout obstacle haut : le minimum
     CHECK(degagement_requis({ 30, 130, 140, 170 }) == depassement_min);
-    CHECK(degagement_requis({ 22.5f, 60, 100, 100 }) == depassement_min);
+    CHECK(degagement_requis({ 21.8f, 60, 100, 100 }) == depassement_min);
 
-    // Carénage au-dessus du rond (x < 22,4, y 53 → 117) : 11 + 2 − 2,78
-    CHECK_THAT(degagement_requis({ 22.3f, 60, 100, 100 }), WithinAbs(10.22, 1e-4));
+    // Carénage au-dessus du rond (x < 21,7, y 50,4 → 116,4) : 11 + 2 − 2,78
+    CHECK_THAT(degagement_requis({ 21.6f, 60, 100, 100 }), WithinAbs(10.22, 1e-4));
     CHECK_THAT(degagement_requis({ 6, 6, 142, 175 }), WithinAbs(10.22, 1e-4)); // toute la zone utile
-    CHECK(degagement_requis({ 10, 117.5f, 20, 120 }) == depassement_min);
-    CHECK_THAT(degagement_requis({ 10, 117, 20, 120 }), WithinAbs(10.22, 1e-4));
+    CHECK(degagement_requis({ 10, 116.5f, 20, 120 }) == depassement_min);
+    CHECK_THAT(degagement_requis({ 10, 116.3f, 20, 120 }), WithinAbs(10.22, 1e-4));
 
-    // Buse au-dessus du rond (x < 5, y 80 → 106) : 11 + 2
+    // Buse au-dessus du rond (x < 4,3, y 77,6 → 105,6) : 11 + 2
     CHECK_THAT(degagement_requis({ 0, 80.6f, 4.9f, 106 }), WithinAbs(13, 1e-4));
     CHECK_THAT(degagement_requis({ 5.1f, 80.6f, 10, 106 }), WithinAbs(10.22, 1e-4));
 
-    // Buse au-dessus de la vis de la patte (x 78 → 99, y > 175) : 7 + 2
+    // Buse au-dessus de la vis de la patte (x 77,4 → 98,4, y > 172,6) : 7 + 2
     CHECK_THAT(degagement_requis({ 80, 176, 90, 180 }), WithinAbs(9, 1e-4));
     CHECK(degagement_requis({ 100, 176, 110, 180 }) == depassement_min);
+}
+
+TEST_CASE("stylo STY-07 : zones interdites, décalage lu au calage X/Y") {
+    // Le calage dit où est le stylo : il ne reste que la pose de la base (± 2), le dépassement requis baisse
+    CHECK_THAT(decalage_cale(buse_au_rond_nominale).x, WithinAbs(decalage_nominal.x, 1e-4));
+    CHECK_THAT(decalage_cale(buse_au_rond_nominale).y, WithinAbs(decalage_nominal.y, 1e-4));
+    const Rect pres_du_rond { 21.6f, 60, 100, 100 };
+    CHECK_THAT(degagement_requis(pres_du_rond), WithinAbs(10.22, 1e-4));
+    CHECK(degagement_requis({ 23, 60, 100, 100 }, decalage_cale(buse_au_rond_nominale), tolerance_calee) == depassement_min);
+    // Stylo de Ø 20 : 3 mm plus devant que le nominal ; la tolérance calée le suit
+    const Point gros { buse_au_rond_nominale.x, buse_au_rond_nominale.y + 3 };
+    CHECK_THAT(degagement_requis({ 10, 110, 20, 120 }, decalage_cale(gros), tolerance_calee), WithinAbs(10.22, 1e-4));
+    CHECK(degagement_requis({ 10, 110.6f, 20, 120 }, decalage_cale(gros), tolerance_calee) == depassement_min);
 }
 
 TEST_CASE("stylo : hauteur de départ de E7") {

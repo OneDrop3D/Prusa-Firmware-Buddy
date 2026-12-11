@@ -219,6 +219,19 @@ bool PrintThumb::has_image() const {
     return drawn_rows != no_image;
 }
 
+bool PrintThumb::can_start() const {
+    // Pas encore en flash externe : une lecture, au tout début de l'impression seulement (rien d'imprimé, dans les 10
+    // premières secondes : la chauffe du G-code de départ, ou M2020 d'un fichier stylo qui attend son guide), s'il y a la
+    // place de l'enregistrer ; sinon l'icône reste. Plus tard, l'imprimante bouge et la clé est à elle (print_duration :
+    // en secondes, malgré son commentaire)
+    return !tried && drawn_rows == no_image && GCodeInfo::getInstance().GetGcodeFilepath()[0] && grey_rows == img_h
+        && marlin_vars().print_duration.get() <= 10 && big_thumb::can_record();
+}
+
+bool PrintThumb::reading() const {
+    return loading || can_start();
+}
+
 void PrintThumb::load_step() {
     if (loading) {
         // Enregistrée sans être dessinée (le gris n'est pas gardé), puis dessinée d'une passe depuis la flash externe
@@ -242,10 +255,7 @@ void PrintThumb::load_step() {
         store_wait_ms = 0;
         return;
     }
-    // Pas encore en flash externe : une lecture, au tout début de l'impression seulement (rien d'imprimé, dans les 10
-    // premières secondes : la chauffe du G-code de départ), s'il y a la place de l'enregistrer ; sinon l'icône reste.
-    // Plus tard, l'imprimante bouge et la clé est à elle (print_duration : en secondes, malgré son commentaire)
-    if (tried || drawn_rows != no_image || IsInvalid() || !path[0] || grey_rows != img_h || marlin_vars().print_duration.get() > 10 || !big_thumb::can_record()) {
+    if (IsInvalid() || !can_start()) {
         return;
     }
     tried = true;

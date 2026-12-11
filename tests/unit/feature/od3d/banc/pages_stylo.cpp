@@ -11,7 +11,9 @@
 #include <gui/od3d/page_stylo_od3d.hpp>
 #include <gui/od3d/page_value_editor_od3d.hpp>
 
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <string_view_utf8.hpp>
@@ -173,6 +175,56 @@ void preview_page(ui::Canvas &c, const PreviewModel &m) {
     ui::tab_bar(c, m.chrome);
 }
 
+// style-debut: dessin d'exemple d'un fichier stylo, calculé point par point (sur l'imprimante : la vignette 313 × 173 que
+// PrintForge écrit dans le fichier, doc/od3d/STYLO.md §1.3, réduite au décodage)
+/// Dans la case *ctx (Rect16) : la feuille A5 blanche, centrée, avec les traits du fichier d'essai de PrintForge (un cadre
+/// noir, un cercle bleu, une vague rouge à la place de « Bonjour »), encres multipliées, bords lissés sur un pixel ; autour,
+/// le fond des vignettes (l'image est transparente autour de la feuille)
+Color drawing_pixel(const void *ctx, int x, int y, Color) {
+    const Rect16 &r = *static_cast<const Rect16 *>(ctx);
+    const float k = r.Height() / 210.f, left = r.Left() + (r.Width() - 148 * k) / 2; // pixels par mm, bord gauche de la feuille
+    const float u = (x + 0.5f - left) / k, v = 210 - (y + 0.5f - r.Top()) / k; // en mm sur la feuille, y vers le fond
+    if (u < 0 || u > 148) {
+        return style::thumb_back;
+    }
+    // part du pixel couverte par un trait de w mm (un pixel au moins) dont l'axe est à d mm
+    const auto cover = [k](float d, float w) { return std::clamp(std::max(w * k, 1.f) / 2 + 0.5f - d * k, 0.f, 1.f); };
+    const float dx = std::max({ 20 - u, 0.f, u - 128 }), dy = std::max({ 40 - v, 0.f, v - 140 });
+    const float frame = dx > 0 || dy > 0 ? std::hypot(dx, dy) : std::min({ u - 20, 128 - u, v - 40, 140 - v });
+    const float ring = std::fabs(std::hypot(u - 74, v - 90) - 38);
+    const float wave = u < 22 || u > 126 ? 1000.f : std::fabs(v - 157 - 4 * std::sin((u - 22) / 5));
+    float rgb[3] = { 1, 1, 1 };
+    const auto ink = [&rgb](float a, uint32_t c) {
+        for (int i = 0; i < 3; ++i) {
+            rgb[i] *= 1 - a * (1 - float((c >> (16 - 8 * i)) & 0xFF) / 255);
+        }
+    };
+    ink(cover(frame, 0.5f), 0x000000);
+    ink(cover(wave, 2), 0xE53935);
+    ink(cover(ring, 1.2f), 0x1E5BD6);
+    return Color::from_rgb(uint8_t(rgb[0] * 255 + 0.5f), uint8_t(rgb[1] * 255 + 0.5f), uint8_t(rgb[2] * 255 + 0.5f)); // style: encres d'exemple
+}
+
+/// L'écran Impression d'un fichier stylo qui a sa vignette : le dessin à la place du stylo couché (PrintThumb le peint,
+/// grisé au-dessus de l'avancement comme toute impression)
+void printing_drawing_page(ui::Canvas &c, const PrintingModel &m) {
+    draw_printing(c, m);
+    const Rect16 r = printing_image();
+    ui::print_image(c, r, drawing_pixel, &r, int16_t(r.Top() + r.Height() * (100 - m.percent) / 100));
+    ui::header(c, m.chrome);
+    ui::tab_bar(c, m.chrome);
+}
+
+/// « Avant l'impression » d'un fichier stylo qui a sa vignette : le dessin (62 × 34) par-dessus le stylo couché (PreviewThumb)
+void preview_drawing_page(ui::Canvas &c, const PreviewModel &m) {
+    draw_preview(c, m);
+    const Rect16 r = preview::image();
+    c.pixels(r, drawing_pixel, &r);
+    ui::header(c, m.chrome);
+    ui::tab_bar(c, m.chrome);
+}
+// style-fin
+
 } // namespace
 
 TEST_CASE("od3d banc: pen file on the Printing and Before printing screens (T129)") {
@@ -196,10 +248,14 @@ TEST_CASE("od3d banc: pen file on the Printing and Before printing screens (T129
     guide.pen_colour = std::nullopt; // couleur absente du fichier : pas de pastille
     guide.chrome.focus = PrintingModel::tag_pause;
     banc::page("impression-stylo-guide", printing_page, guide);
+    PrintingModel drawing = pen_printing("+0.10", true);
+    drawing.image = true; // le fichier a sa vignette (STYLO.md §1.3) : le dessin à la place du stylo couché
+    banc::page("impression-stylo-vignette", printing_drawing_page, drawing, { printing_well() });
 
     std::array<std::array<char, 32>, 8> labels {};
     std::array<char, 24> amounts {};
     banc::page("avant-stylo", preview_page, pen_preview(2, labels, amounts));
+    banc::page("avant-stylo-vignette", preview_drawing_page, pen_preview(3, labels, amounts));
     banc::page("avant-stylo-8", preview_page, pen_preview(8, labels, amounts));
     PreviewModel busy = pen_preview(3, labels, amounts);
     busy.can_print = false; // une impression en cours, ou pas de clé

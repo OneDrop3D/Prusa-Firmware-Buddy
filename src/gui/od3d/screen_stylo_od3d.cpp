@@ -1,5 +1,6 @@
 /// @file
 #include "screen_stylo_od3d.hpp"
+#include "screen_printing_od3d.hpp"
 #include "spinner_od3d.hpp"
 #include "value_editor_od3d.hpp"
 
@@ -394,6 +395,11 @@ void step() {
     // Un écran de Prusa (aperçu, chargement...) passe d'abord ; l'impression et le « Patientez » de l'origine restent dessous
     const auto top = marlin_vars().peek_fsm_states([](const fsm::States &states) { return states.get_top(); });
     if (top && top->fsm_type != ClientFSM::Printing && top->fsm_type != ClientFSM::Wait) {
+        return;
+    }
+    // L'écran Impression lit d'abord la vignette du fichier (moins d'une seconde), gardée en flash externe pour tout le
+    // tracé : M2020 ouvre le guide dès le départ, qui la coupait, et le dessin ne s'affichait jamais (STYLO.md §1.3)
+    if (const ScreenPrinting *printing = screens.get<ScreenPrinting>(); printing && printing->thumb_reading()) {
         return;
     }
     open_screen<ScreenStylo>();

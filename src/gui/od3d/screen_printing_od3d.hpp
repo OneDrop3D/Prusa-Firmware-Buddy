@@ -46,11 +46,16 @@ public:
     /// L'image est à l'écran (sinon l'icône)
     bool has_image() const;
 
+    /// La lecture unique du début est en cours, ou encore possible (au LOOP qui suit le premier dessin)
+    bool reading() const;
+
 protected:
     void unconditionalDraw() override;
     bool ready() override; ///< l'image est gardée : case, image et trait couvrent le puits d'une passe
 
 private:
+    bool can_start() const; ///< la lecture du début peut commencer (sauf le premier dessin, attendu par load_step)
+
     ScreenPrinting &screen;
     uint16_t grey_rows;
     uint16_t drawn_rows; ///< lignes grises à l'écran ; no_image : la case et son icône
@@ -66,6 +71,9 @@ public:
     ScreenPrinting();
 
     std::optional<ScaledQoiReader> scaler; ///< dans l'écran plutôt que sur la pile de l'interface (6 Ko)
+
+    /// Fichier stylo : le guide (stylo_gui::step) s'ouvre après la lecture de la vignette du début, sinon il la couperait
+    bool thumb_reading() const { return thumb.reading(); }
 
 protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;

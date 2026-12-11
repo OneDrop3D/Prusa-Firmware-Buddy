@@ -34,6 +34,37 @@ Un fichier stylo est un G-code ordinaire, en millimètres, dans le repère de la
 ; estimated printing time (normal mode) = <1h 2m 3s>      (format de PrusaSlicer : la durée s'affiche sans code)
 ```
 
+**Vignettes** (facultatives, écrites par PrintForge depuis le 11/12 ; des commentaires au format de PrusaSlicer) : après
+les dernières lignes de l'en-tête (les `; reglage_…` de PrintForge), juste avant `M862.3`, dans cet ordre :
+
+```
+; thumbnail_QOI begin 313x173 <n>        (n : caractères de base64 du bloc)
+; <78 caractères de base64>              (la dernière ligne : le reste)
+; thumbnail_QOI end
+; thumbnail begin 16x16 <n>              (PNG)
+; thumbnail end
+; thumbnail begin 380x285 <n>            (PNG)
+; thumbnail end
+```
+
+| Bloc | Lu par |
+|---|---|
+| 313 × 173 QOI | nos écrans (`stream_thumbnail_start(313, 173, QOI)`, réduite au décodage) : grille Imprimer ÷ 3, accueil × 3/5, Avant l'impression ÷ 5, Impression ÷ 2 |
+| 16 × 16 PNG | PrusaLink : l'icône du fichier (`/thumb/s`, 16 × 16 exactement) |
+| 380 × 285 PNG | PrusaLink (`/thumb/l`) et Prusa Connect : le premier PNG de 17 × 17 ou plus |
+
+L'image : la feuille A5 blanche dans le sens du dessin (paysage : 210 × 148, le dessin à l'endroit), centrée,
+transparente autour ; chaque trait à la couleur et à la largeur de la pointe de son stylo (1,5 pixel au moins dans la
+313 × 173, toujours vue réduite ; 1 pixel ailleurs), lissé ; les encres multipliées. Pourquoi là : le firmware cherche une
+vignette dans les 2 048 premières lignes (`gcode_reader_plaintext.cpp`, une vignette d'une autre taille sautée d'un bond)
+et ne relève les métadonnées que jusqu'au premier code ; après les lignes `; stylo_i`, qu'« Avant l'impression » lit sans
+traverser les vignettes ; avant `M862.3`, que `GCodeInfo` lit toujours (ses 200 premiers codes ne comptent pas les
+commentaires). Pas de 480 × 240 ni de 440 × 240 : seul l'écran Impression de Prusa, remplacé par le nôtre, les lit. Poids :
+17 Ko de texte pour un dessin à 3 stylos, 83 Ko pour une feuille entière hachurée. Essais sur l'hôte avec un fichier écrit
+par PrintForge (`tests/unit/common/gcode/reader/od3d_stylo_vignettes.gcode`) : `od3d_read_test.cpp` (vignettes trouvées,
+la 313 × 173 décodée par le décodeur de l'écran), `od3d_stylo_info_test.cpp` (toujours un fichier stylo, mêmes contrôles
+des `M862` que sans vignettes, stylos lus avant la première vignette).
+
 ### 1.4 Codes
 
 | Code | Rôle |
@@ -150,15 +181,18 @@ reprend la croix de « Déplacer », le rond au milieu. La couleur du stylo (`M2
 « Stylo i sur n » ; mal écrite ou absente : pas de pastille.
 
 Écran Impression d'un fichier stylo (T129, partie 2, `stylo_gui::printing`) : la pastille du stylo à la place de la
-bobine, « Stylo 2 sur 3 : Rouge » sous l'état, le temps qui reste sans le Z (celui du fichier ne dit rien), un stylo
-couché si le fichier n'a pas de vignette, le bandeau « Tracé · stylo 2 sur 3 » (ou l'étape du guide). Au pied (essai du
+bobine, « Stylo 2 sur 3 : Rouge » sous l'état, le temps qui reste sans le Z (celui du fichier ne dit rien), le dessin (la
+vignette 313 × 173 du fichier, §1.3 : lue au départ, avant que le guide ne s'ouvre, `stylo_gui::step` attend cette
+lecture de moins d'une seconde, puis gardée en flash externe pour tout le tracé ; sans elle, M2020 ouvrait le guide tout
+de suite et la lecture était coupée) ou un stylo couché si le fichier n'a pas de vignette, le bandeau « Tracé · stylo 2
+sur 3 » (ou l'étape du guide). Au pied (essai du
 11/12) : « Vitesse » comme pour une impression (pourcentage, plafonné par le mode stylo : 150 mm/s, Z 20 mm/s), puis
 « Appui » (l'appui réglé) à la place de Live Z, qui ouvre sa feuille (l'éditeur de valeur : − et +, de −0,2 à +0,2 mm
 par 0,02, appliqué pas à pas par les babysteps de Prusa, remis comme avant si on annule) ; rien à la place d'Ajuster ;
 « Pause », « Arrêter ». Plus d'appui rapproche la pointe de la feuille (babystep négatif) ; total borné à ± 0,2 mm, défait à chaque `M2021` et à la fin (STY-12 : les babysteps décalent les moteurs sans changer
 la position connue ; sans cela ils s'ajoutaient d'un stylo et d'une feuille à l'autre) ; boutons éteints en butée, et hors du tracé (`stylo::trace()` : décalages posés, guide fini ; ni pause, ni
 calage). « Avant l'impression » (`; stylos = n` et `; stylo_i = nom ; RRGGBB ; …` de l'en-tête) : les stylos avec leur
-pastille et leur nom à la place des bobines, « Tracé au stylo », « Feuille A5 », le rappel « Porte ouverte. Retirez le
+pastille et leur nom à la place des bobines, le dessin (la vignette, sinon un stylo couché), « Tracé au stylo », « Feuille A5 », le rappel « Porte ouverte. Retirez le
 stylo avant de lancer. », « Tracer » sur tout le pied (départ de Prusa sans déchargement, maillage ni vitesse choisis) ;
 ni options, ni association des couleurs. Rien de cela sur les trois autres firmwares.
 

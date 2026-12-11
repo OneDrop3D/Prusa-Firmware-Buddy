@@ -1,17 +1,25 @@
 /// @file
-/// OneDrop3D : choix du thème (Réglages › Écran › Thème, demandes du 08/12). D'abord les catégories en tuiles : les
-/// nôtres, puis celles des thèmes personnels (doc/od3d/THEME_PERSO.md, « Mes thèmes » pour ceux sans catégorie), puis
-/// « Importer depuis la clé » et « LED du thème ». Puis les thèmes de la catégorie, en tuiles qui remplissent la page
-/// (leur grille dépend de leur nombre), avec la vignette de leur scène et un trait de leur accent ; le thème actuel a un
-/// contour et une coche de l'accent. Toucher un thème personnel déjà en place propose de le supprimer. Molette, toucher,
-/// retour et glissement comme sur nos autres écrans. Règles : doc/od3d/DESIGN.md.
+/// OneDrop3D : choix du thème (Réglages › Écran › Thème, demandes du 08/12 ; en page depuis T109). D'abord les catégories
+/// en tuiles : les nôtres, puis celles des thèmes personnels (doc/od3d/THEME_PERSO.md, « Mes thèmes » pour ceux sans
+/// catégorie), puis « Importer depuis la clé » et « LED du thème ». Puis les thèmes de la catégorie, en tuiles qui
+/// remplissent la page (leur grille dépend de leur nombre : page_themes_od3d.hpp), avec la vignette de leur scène et un
+/// trait de leur accent ; le thème actuel a l'aspect « sélectionné » (contour de l'accent) et une coche sur sa vignette.
+/// Toucher un thème personnel déjà en place propose de le supprimer. Molette, toucher, retour et glissement comme sur nos
+/// autres écrans. Règles : doc/od3d/DESIGN.md § 5.
+///
+/// Chaque écran dessine par sa page (ui::PageScreen) : une cible (ui::Zone) par tuile ; la vignette est une fenêtre
+/// directe (ThemeThumb) posée sur sa case d'aperçu, lue d'un bloc dans la flash externe le temps de son dessin. En source
+/// du Canvas, une rangée de 3 vignettes (11 à 20 Ko chacune) devrait tenir au tas en même temps.
 #pragma once
 
+#include "page_screen_od3d.hpp"
+#include "page_themes_od3d.hpp"
 #include "theme_od3d.hpp"
 #include "theme_perso_od3d.hpp"
 #include "widgets_od3d.hpp"
 
 #include <array>
+#include <utility>
 
 namespace od3d {
 
@@ -40,80 +48,75 @@ struct ThemeTileInfo {
     uint8_t count = 0; ///< tuile de catégorie : nombre de thèmes
     bool current = false; ///< contient le thème en place, ou l'est
     std::array<char, theme_perso::name_size> name {}; ///< nom du thème ou de la catégorie
-    std::array<char, 13> file {}; ///< file : nom court (8.3) du fichier sur la clé
-    Color accent, surface, screen; ///< aperçu sans vignette
+    std::array<char, 13> text {}; ///< file : nom court (8.3) du fichier sur la clé ; catégorie : « 7 thèmes »
+    Color accent, surface, screen; ///< aperçu sans vignette, trait de l'accent
     uint32_t tile_at = 0, tile_size = 0; ///< vignette dans le fichier de l'emplacement
     theme_perso::Error error = theme_perso::Error::ok; ///< file : refusé à la lecture de son en-tête
 };
 
-/// Les tuiles d'une page du choix, calculées à la construction de l'écran (sur la pile, rien de statique)
+/// Les tuiles d'une page du choix, calculées à la construction de l'écran (gardées par lui : noms, clics)
 struct ThemeTilePlan {
-    std::array<ThemeTileInfo, 12> tiles;
+    std::array<ThemeTileInfo, ThemesModel::max_tiles> tiles;
     size_t n = 0;
 };
 
-class ThemeCategoryTile : public Card {
+/// Vignette d'une tuile, posée sur sa case d'aperçu (fenêtre directe) : la scène du thème (tiles.art, ou la vignette du
+/// fichier d'un thème personnel) réduite pour couvrir la case, ou ses couleurs sans vignette ; la coche du thème en place
+/// par-dessus (checks). Elle couvre toujours toute sa case : le flux de la page saute sa place
+class ThemeThumb final : public ui::Direct {
 public:
-    ThemeCategoryTile(window_t *parent, Rect16 body, const ThemeTileInfo &info);
+    ThemeThumb(ui::PageScreen *screen, Rect16 rect, const ThemeTileInfo &info, bool checks);
 
 protected:
-    void draw_content(Rect16 body) override;
-    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
+    void unconditionalDraw() override;
+    bool ready() override { return true; }
 
 private:
-    ThemeTileInfo info;
+    const ThemeTileInfo &info;
+    bool checks;
 };
 
-/// Tuile d'un thème (ou d'un fichier de la clé, à importer) : vignette de sa scène (ou ses couleurs), trait de son
-/// accent, nom ; contour de l'accent pour le thème actuel
-class ThemeTile : public Card {
-public:
-    ThemeTile(window_t *parent, Rect16 body, const ThemeTileInfo &info);
-
-protected:
-    void draw_content(Rect16 body) override;
-    void unconditionalDraw() override; ///< le thème actuel : contour de l'accent
-    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-
-private:
-    ThemeTileInfo info;
-};
-
-class ScreenThemeCategories : public Screen {
+class ScreenThemeCategories final : public ui::PageScreen {
 public:
     ScreenThemeCategories();
-    static constexpr size_t max_tiles = 12; ///< les nôtres, 5 catégories personnelles, importer, LED
+    static constexpr size_t max_tiles = ThemesModel::max_tiles; ///< les nôtres, 5 catégories personnelles, importer, LED
 
 protected:
-    void windowEvent(window_t *sender, GUI_event_t event, void *param) override; ///< un thème reçu par le réseau
+    void windowEvent(window_t *sender, GUI_event_t event, void *param) override; ///< un clic ; un thème reçu par le réseau
 
 private:
-    uint32_t changes;
-    Header header;
-    std::array<ThemeCategoryTile, max_tiles> tiles;
-    TabBar tabs;
-
     template <size_t... I>
-    ScreenThemeCategories(const ThemeTilePlan &plan, std::index_sequence<I...>);
+    explicit ScreenThemeCategories(std::index_sequence<I...>);
+
+    uint32_t changes;
+    ThemeTilePlan plan;
+    ThemesModel model;
+    Header header;
+    ui::Zone zones[max_tiles];
+    ThemeThumb thumbs[max_tiles];
+    TabBar tabs;
 };
 
 /// Les thèmes de la catégorie choisie (la dernière tuile de catégorie touchée), ou les fichiers de la clé à importer
-class ScreenThemeList : public Screen {
+class ScreenThemeList final : public ui::PageScreen {
 public:
     ScreenThemeList();
+    static constexpr size_t max_tiles = ThemesModel::max_tiles; ///< 4 rangées de 3 : la plus grande catégorie (écuries)
 
 protected:
-    void windowEvent(window_t *sender, GUI_event_t event, void *param) override; ///< un thème reçu par le réseau
+    void windowEvent(window_t *sender, GUI_event_t event, void *param) override; ///< un clic ; un thème reçu par le réseau
 
 private:
-    uint32_t changes;
-    static constexpr size_t max_tiles = 12; ///< 4 rangées de 3 : la plus grande catégorie (écuries)
-    Header header;
-    std::array<ThemeTile, max_tiles> tiles;
-    TabBar tabs;
-
     template <size_t... I>
-    ScreenThemeList(const ThemeTilePlan &plan, std::index_sequence<I...>);
+    explicit ScreenThemeList(std::index_sequence<I...>);
+
+    uint32_t changes;
+    ThemeTilePlan plan;
+    ThemesModel model;
+    Header header;
+    ui::Zone zones[max_tiles];
+    ThemeThumb thumbs[max_tiles];
+    TabBar tabs;
 };
 
 } // namespace od3d

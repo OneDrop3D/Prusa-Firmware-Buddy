@@ -114,3 +114,5 @@ target_sources(firmware PRIVATE page_calibrations_od3d.cpp)
 # Page du mode stylo (T129) : pure, sans condition (son pictogramme sert à l'Impression et à « Avant l'impression » ;
 # l'édition des liens retire le guide des firmwares sans mode stylo)
 target_sources(firmware PRIVATE page_stylo_od3d.cpp)
+# Choix du thème en page (PLAN_2026-12-10_interface.md §7.13, T109)
+target_sources(firmware PRIVATE page_themes_od3d.cpp)

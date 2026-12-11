@@ -67,6 +67,10 @@ void page(const char *name, void (*draw)(ui::Canvas &, const Model &), const Mod
     page(name, Draw([&](ui::Canvas &c) { draw(c, model); }));
 }
 
+/// La même dans le seul thème id (planches des 28 thèmes, pages_themes.cpp) : <thème>/page-<name>. make construit le
+/// dessin une fois le thème en place (un modèle qui lit une couleur de la palette la prend du bon thème)
+void page_in(theme::Id id, const char *name, const std::function<Draw()> &make);
+
 /// Une planche : des cases légendées, posées de gauche à droite sur l'écran (plusieurs images s'il le faut), sur les
 /// deux fonds et dans les 3 thèmes, rendues à la fin de sa portée avec les vérifications 1 à 4 et 6 (5 : listée)
 class Planche {

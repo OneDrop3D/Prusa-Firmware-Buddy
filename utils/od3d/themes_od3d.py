@@ -1110,21 +1110,56 @@ def tiles_bytes(tiles) -> bytes:
 # Contrôles de la palette (aussi dans theme_od3d_test.cpp)
 # =====================================================================================================================
 
+# Couleurs constantes de la feuille de style v2 (style_od3d.hpp) : états et leurs fonds
+OK, OK_FILL = 0x5FBF6A, 0x1F4436
+WARNING, WARNING_FILL = 0xF2C14E, 0x463B1E
+TEXT_DANGER, DANGER_FILL = 0xFF8A73, 0x5A2420
+
+
+def contrast_pairs(t: Theme):
+    """Chaque texte de la v2 sur chaque fond où il se pose (PLAN_2026-12-10_interface.md §7.13, étape 1), avec le
+    contraste demandé : [(texte, encre, fond, couleur du fond, seuil)]. Aussi dans theme_od3d_test.cpp."""
+    p = t.palette
+    top, bottom = t.page or (p["screen"], p["screen"])
+    grounds = dict(surface=p["surface"], secondary=p["secondary"], choice=p["choice"], page_top=top, page_bottom=bottom,
+                   tab_bar=p["tab_bar"], surface_focus=lighter(p["surface"]))
+    out = []
+    for ink_name, ink in (("text", TEXT), ("text_soft", TEXT_SOFT), ("text_muted", TEXT_MUTED)):
+        out += [(ink_name, ink, g, c, 4.5) for g, c in grounds.items()]
+    out += [("accent", p["accent"], g, grounds[g], 4.5) for g in ("surface", "choice", "page_top")]
+    out += [("on_accent", p["on_accent"], "accent", p["accent"], 4.5), ("on_accent", p["on_accent"], "accent_focus", p["accent_focus"], 4.5)]
+    for ink_name, ink, fill_name, fill in (("warning", WARNING, "warning_fill", WARNING_FILL), ("text_danger", TEXT_DANGER, "danger_fill", DANGER_FILL),
+                                           ("ok", OK, "ok_fill", OK_FILL)):
+        out += [(ink_name, ink, "surface", p["surface"], 4.5), (ink_name, ink, fill_name, fill, 4.5), ("text_strong", TEXT_STRONG, fill_name, fill, 4.5)]
+    return out
+
+
+def weakest(t: Theme):
+    """Le couple le moins contrasté d'un thème, parmi ceux qui dépendent de sa palette (un état sur son fond est le même
+    partout : 4,59:1 au moins) : (rapport / seuil, texte, fond, rapport)"""
+    return min((contrast(ink, back) / need, ink_name, back_name, contrast(ink, back)) for ink_name, ink, back_name, back, need in contrast_pairs(t)
+               if not back_name.endswith("_fill"))
+
+
+def report() -> str:
+    """--rapport : le plus petit rapport de chaque thème (et le couple qui le donne)"""
+    lines = [f"{'thème':<16} {'plus petit':>10}  couple"]
+    for t in THEMES:
+        _, ink, back, ratio = weakest(t)
+        lines.append(f"{t.ident:<16} {ratio:>8.2f}:1  {ink} sur {back}")
+    return "\n".join(lines)
+
+
 def check_palettes():
     errors = []
     for t in THEMES:
         p = t.palette
-        if contrast(p["on_accent"], p["accent"]) < 4.5:
-            errors.append(f"{t.ident} : texte sur l'accent {contrast(p['on_accent'], p['accent']):.2f}")
-        if contrast(p["accent"], p["surface"]) < 4.5:
-            errors.append(f"{t.ident} : accent sur les cartes {contrast(p['accent'], p['surface']):.2f}")
-        if contrast(TEXT_MUTED, p["surface"]) < 4.5 or contrast(TEXT_MUTED, p["screen"]) < 4.5:
-            errors.append(f"{t.ident} : texte estompé sur le fond")
+        for ink_name, ink, back_name, back, need in contrast_pairs(t):
+            if contrast(ink, back) < need:
+                errors.append(f"{t.ident} : {ink_name} sur {back_name} {contrast(ink, back):.2f}:1 (au moins {need})")
         if t.page:
             top, bottom = t.page
-            # Le haut du dégradé est le plus clair : le texte estompé y reste lisible ; les cartes s'en détachent
-            if contrast(TEXT_MUTED, top) < 4.5 or contrast(TEXT_MUTED, bottom) < 4.5 or contrast(p["accent"], top) < 4.5:
-                errors.append(f"{t.ident} : texte sur le dégradé de la page")
+            # Les cartes se détachent du haut du dégradé (le plus clair)
             if lum_raw(p["surface"]) < 2 * lum_raw(top):
                 errors.append(f"{t.ident} : cartes trop proches du fond ({lum_raw(p['surface']):.4f} / {lum_raw(top):.4f})")
         if t.art:
@@ -1144,7 +1179,10 @@ def main():
     ap.add_argument("--art", type=Path, help="écrit les illustrations .art dans ce dossier")
     ap.add_argument("--list", action="store_true", help="noms des thèmes illustrés (pour CMake)")
     ap.add_argument("--previews", type=Path, help="aperçus PNG (illustrations brutes, quantifiées)")
+    ap.add_argument("--rapport", action="store_true", help="le plus petit contraste de chaque thème")
     a = ap.parse_args()
+    if a.rapport:
+        print(report())
     errors = check_palettes()
     if errors:
         raise SystemExit("\n".join(errors))

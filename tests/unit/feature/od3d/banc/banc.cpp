@@ -257,6 +257,13 @@ void page(const char *name, const Draw &draw) {
     use_theme(theme::Id::classic);
 }
 
+void page_in(theme::Id id, const char *name, const std::function<Draw()> &make) {
+    use_theme(id);
+    const Draw draw = make();
+    check_image(std::string(theme_name(id)) + "/page-" + name, paint_draw, &draw, true);
+    use_theme(theme::Id::classic);
+}
+
 // ---- Planche ----
 
 namespace {

@@ -3,6 +3,7 @@
 
 #include "layout_od3d.hpp"
 #include "menu_items_od3d.hpp"
+#include "menu_od3d.hpp"
 #include "screen_files_od3d.hpp"
 #include "thumbnail_od3d.hpp"
 
@@ -11,7 +12,6 @@
 #include <cstdio>
 #include <cstring>
 #include <dirent.h>
-#include <display.hpp>
 #include <feature/od3d/store_od3d.hpp>
 #include <feature/od3d/theme_leds_od3d.hpp>
 #include <feature/od3d/ui_sounds_od3d.hpp>
@@ -44,39 +44,9 @@ namespace {
     };
     static_assert(std::size(categories) == size_t(theme::Category::count));
 
-    // Tuiles qui remplissent la page (retour du 08/12 au soir : petites, beaucoup de vide) : leur grille dépend de leur
-    // nombre. 2 en lignes pleine largeur, puis 2 × 2, 3 × 2, 3 × 3, 3 × 4
-    constexpr int16_t gap = 8;
-    constexpr int16_t area_w = style::screen_w - 2 * style::margin;
-    constexpr int16_t area_top = style::top, area_bottom = style::content.Bottom() - style::ring; ///< corps : 46 à 272
-
-    struct Grid {
-        uint8_t cols, rows;
-    };
-    constexpr Grid grid_for(size_t n) {
-        return n <= 2 ? Grid { 1, 2 } : n <= 4 ? Grid { 2, 2 } : n <= 6 ? Grid { 3, 2 } : n <= 9 ? Grid { 3, 3 } : Grid { 3, 4 };
-    }
-
-    /// Corps de la tuile i dans la grille ; seule sur sa rangée, la dernière prend toute la largeur
-    constexpr Rect16 cell(size_t i, size_t n, Grid g) {
-        const int16_t w = (area_w - (g.cols - 1) * gap) / g.cols;
-        const int16_t h = (area_bottom + 1 - area_top - (g.rows - 1) * gap) / g.rows;
-        const int16_t x = style::margin + int16_t(i % g.cols) * (w + gap), y = area_top + int16_t(i / g.cols) * (h + gap);
-        return i + 1 == n && i % g.cols == 0 ? Rect16(x, y, area_w, h) : Rect16(x, y, w, h);
-    }
-
-    constexpr bool cells_fit() {
-        for (size_t n = 1; n <= 12; ++n) {
-            for (size_t i = 0; i < n; ++i) {
-                if (!style::inside(style::content, style::with_ring(cell(i, n, grid_for(n)))) || cell(i, n, grid_for(n)).Height() < 48) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-    static_assert(cells_fit(), "les tuiles restent sous l'en-tête, au-dessus des onglets, assez hautes pour le doigt");
-    static_assert(size_t(theme::Category::count) + tp::category_tiles + 2 <= ScreenThemeCategories::max_tiles);
+    static_assert(theme_tile_w == theme::tile_w && theme_tile_h == theme::tile_h, "page_themes_od3d.hpp : la taille des vignettes");
+    static_assert(themes_tile(ThemesModel::max_tiles - 1, ThemesModel::max_tiles).Height() >= style::h_tile, "tuiles assez hautes pour le doigt");
+    static_assert(size_t(theme::Category::count) + tp::category_tiles + 2 <= ThemesModel::max_tiles);
 
     // ---- Thème en place ----
 
@@ -258,12 +228,6 @@ namespace {
         return p;
     }
 
-    /// Place de la tuile i (une tuile cachée : à la place de la 1re)
-    Rect16 plan_cell(const ThemeTilePlan &p, size_t i) {
-        const size_t n = std::max<size_t>(1, p.n);
-        return cell(i < n ? i : 0, n, grid_for(n));
-    }
-
     // ---- Thèmes d'une catégorie, ou fichiers de la clé ----
 
     bool ends_with_od3t(const char *name) {
@@ -279,13 +243,13 @@ namespace {
         }
         while (dirent *e = readdir(d)) {
             const char *shown = e->lfn ? e->lfn : e->d_name;
-            if (p.n + 1 >= p.tiles.size() || !ends_with_od3t(shown) || strlen(e->d_name) >= ThemeTileInfo {}.file.size()) {
+            if (p.n + 1 >= p.tiles.size() || !ends_with_od3t(shown) || strlen(e->d_name) >= ThemeTileInfo {}.text.size()) {
                 continue;
             }
             ThemeTileInfo &t = p.tiles[p.n++];
             t = {};
             t.kind = Kind::file;
-            strlcpy(t.file.data(), e->d_name, t.file.size()); // nom court : toujours ouvrable
+            strlcpy(t.text.data(), e->d_name, t.text.size()); // nom court : toujours ouvrable
             strlcpy(t.name.data(), shown, t.name.size()); // montré tant que l'en-tête n'est pas lu
             char path[96];
             snprintf(path, sizeof path, "%s/%s", tp::usb_dir, e->d_name);
@@ -339,67 +303,81 @@ namespace {
         return p;
     }
 
-    // ---- Dessin ----
+    // ---- Modèle de la page ----
 
-    string_view_utf8 theme_name(const ThemeTileInfo &info) {
+    ui::Text theme_title(const ThemeTileInfo &info) {
         if (info.kind == Kind::builtin) {
             const theme::Theme &t = theme::get(info.id);
-            return t.translated ? _(t.name) : string_view_utf8::MakeCPUFLASH(t.name);
+            return t.translated ? ui::tr(t.name) : ui::raw(t.name);
         }
-        return string_view_utf8::MakeRAM(info.name.data());
+        return ui::raw(info.name.data());
     }
 
-    /// Une ligne de petit texte ; trop long, le prénom devient son initiale (« M. Schumacher »)
-    void draw_name(Rect16 line, const string_view_utf8 &name, Color fg, Color bg) {
-        std::array<char, 48> text;
-        StringBuilder(text).append_string_view(name);
-        const size_t fits = line.Width() / width(Font::small);
-        if (name.computeNumUtf8Chars() > fits) {
-            if (char *space = strchr(text.data(), ' '); space && space > text.data() + 1) {
-                text[1] = '.';
-                memmove(text.data() + 2, space, strlen(space) + 1); // « M » « . » puis « Schumacher »
+    ui::Text category_title(const ThemeTileInfo &info) {
+        if (info.kind == Kind::builtin) {
+            return ui::tr(categories[size_t(info.category)].name);
+        }
+        return info.name[0] ? ui::raw(info.name.data()) : ui::tr(N_("My themes"));
+    }
+
+    /// Sous le nom d'une catégorie : le thème en place s'il en fait partie, sinon le nombre de thèmes (dans info.text)
+    ui::Text category_line(ThemeTileInfo &info) {
+        if (info.current) {
+            return info.kind == Kind::builtin ? theme_title(info_of(current_builtin())) : ui::raw(theme::now().name);
+        }
+        StringViewUtf8Parameters<8> params;
+        (info.count == 1 ? _("1 theme") : _("%d themes").formatted(params, int(info.count))).copyToRAM(info.text.data(), info.text.size());
+        return ui::raw(info.text.data());
+    }
+
+    ui::Text leds_line() {
+        return od3d_store().od3d_theme_leds.get() ? ui::tr(N_("Yes")) : ui::tr(N_("No"));
+    }
+
+    /// Le plus long mot d'un nom tel qu'il est montré (traduit)
+    uint8_t shown_word_chars(const ui::Text &t) {
+        if (t.kind != ui::Text::Kind::msgid) {
+            return themes_word_chars(t.chars);
+        }
+        std::array<char, 64> text;
+        _(t.chars).copyToRAM(text.data(), text.size());
+        return themes_word_chars(text.data());
+    }
+
+    /// Les tuiles de la page : outils, catégories (list : false) ou thèmes (list : true). Les textes pointent dans plan
+    ThemesModel model_of(ThemeTilePlan &plan, bool list) {
+        using TileKind = ThemesModel::Tile::Kind;
+        ThemesModel m;
+        m.count = uint8_t(std::min(plan.n, plan.tiles.size()));
+        m.word_chars = 0;
+        for (size_t i = 0; i < m.count; ++i) {
+            ThemeTileInfo &info = plan.tiles[i];
+            ThemesModel::Tile &t = m.tiles[i];
+            if (info.kind == Kind::import) {
+                t = { .kind = TileKind::tool, .icon = &img::transfer_icon_16x16, .title = list ? ui::tr(N_("Import all")) : ui::tr(N_("Import from USB")),
+                    .subtitle = ui::raw("OD3D_THEMES") };
+                continue;
             }
-        }
-        // Le reste de la carte autour de la ligne : peint par son cadre (draw_card), comme tout contenu de carte
-        draw_text(line, string_view_utf8::MakeRAM(text.data()), Font::small, fg, bg, Align_t::Center());
-    }
-
-    /// Aperçu w × h d'un thème : sa vignette (tiles.art, ou celle de son fichier) recadrée au milieu, ou ses couleurs
-    /// sans illustration (le fond, une carte, l'accent)
-    void draw_preview(Rect16 r, const ThemeTileInfo &info) {
-        if (noted(r)) {
-            return;
-        }
-        char path[96] = "";
-        if (info.kind == Kind::perso) {
-            tp::slot_path(info.slot, path);
-        }
-        theme::Tile tile = info.kind == Kind::perso ? theme::Tile(path, info.tile_at, info.tile_size) : theme::Tile(info.kind == Kind::builtin ? info.id : theme::Id::classic);
-        const int dx = std::max(0, (theme::tile_w - r.Width()) / 2), dy = std::max(0, (theme::tile_h - r.Height()) / 2);
-        draw_pixels(r, [&](int x, int y) {
-            if (tile.ok() && x < theme::tile_w && y < theme::tile_h) {
-                return tile.at(dx + x, dy + y);
+            if (info.kind == Kind::leds) {
+                t = { .kind = TileKind::tool, .icon = &img::enclosure_16x16, .title = ui::tr(N_("Theme LEDs")), .subtitle = leds_line() };
+                continue;
             }
-            const bool card = x >= 6 && x < r.Width() - 6 && y >= 7 && y < r.Height() - 7;
-            const bool accent = card && y >= r.Height() - 12 && x < r.Width() / 2;
-            return accent ? info.accent : card ? info.surface
-                                               : info.screen;
-        });
-    }
-
-    /// Repère du thème actif (ou d'un fichier importé) : coche sur une pastille de l'accent, en haut à droite de l'aperçu
-    void draw_check(Rect16 preview) {
-        const int16_t inset = int16_t(std::clamp((preview.Height() - 22) / 2, 0, 4)); // dans un bandeau bas aussi
-        const Rect16 pill(preview.Right() + 1 - 22 - inset, preview.Top() + inset, 22, 22);
-        const Rect16 glyph(pill.Left() + 3, pill.Top() + 3, 16, 16);
-        draw_rounded_frame(pill, style::accent, style::accent, style::accent, style::radius_small, 0, std::span<const Rect16>(&glyph, 1));
-        draw_icon({ glyph.Left(), glyph.Top() }, img::ok_16x16, style::accent, ropfn { .swap_bw = style::on_accent == COLOR_BLACK ? has_swapped_bw::yes : has_swapped_bw::no });
+            t.kind = list ? TileKind::theme : TileKind::category;
+            t.title = list ? theme_title(info) : category_title(info);
+            t.subtitle = list ? ui::Text {} : category_line(info);
+            t.accent = info.accent;
+            t.current = info.current;
+            t.dimmed = info.kind == Kind::file && info.error != tp::Error::ok;
+            m.word_chars = std::max(m.word_chars, shown_word_chars(t.title));
+        }
+        m.word_chars = m.word_chars ? m.word_chars : ThemesModel::max_word_chars;
+        return m;
     }
 
     /// Copie le fichier de la clé dans la flash externe, puis le range ; rend l'erreur
     tp::Error import_file(const ThemeTileInfo &info) {
         char from[96];
-        snprintf(from, sizeof from, "%s/%s", tp::usb_dir, info.file.data());
+        snprintf(from, sizeof from, "%s/%s", tp::usb_dir, info.text.data());
         struct stat st;
         if (stat(from, &st) != 0) {
             return tp::Error::read;
@@ -475,142 +453,152 @@ void follow_theme_changes() {
     }
 }
 
-// ---- Tuile de catégorie ----
+// ---- Vignette ----
 
-ThemeCategoryTile::ThemeCategoryTile(window_t *parent, Rect16 body, const ThemeTileInfo &info)
-    : Card(parent, style::with_ring(body), nullptr)
-    , info(info) {}
+ThemeThumb::ThemeThumb(ui::PageScreen *screen, Rect16 rect, const ThemeTileInfo &info, bool checks)
+    : ui::Direct(screen, rect)
+    , info(info)
+    , checks(checks) {}
 
-void ThemeCategoryTile::draw_content(Rect16 body) {
-    // L'aperçu du thème qu'on y trouve (l'actuel s'il en fait partie) en bandeau, puis icône et nom, puis le thème actuel
-    // (de l'accent) ou le nombre de thèmes. Pleine largeur (la dernière seule sur sa rangée) : l'aperçu à gauche, à la
-    // largeur d'une vignette, le texte à droite. Importer et LED : l'icône et le texte seuls, centrés.
-    const bool tool = info.kind == Kind::import || info.kind == Kind::leds;
-    const bool wide = body.Width() > 2 * theme::tile_w;
-    const Rect16 preview = wide ? Rect16(body.Left() + 4, body.Top() + 4, theme::tile_w, body.Height() - 8)
-                                : Rect16(body.Left() + 4, body.Top() + 4, body.Width() - 8, body.Height() - 4 - 3 - height(Font::normal) - height(Font::small) - 2);
-    if (!tool) {
-        draw_preview(preview, info);
+void ThemeThumb::unconditionalDraw() {
+    // style-debut: vignette d'un thème (fenêtre directe) : lue d'un bloc dans la flash externe, réduite pour couvrir sa case
+    const Rect16 r = GetRect();
+    char path[96] = "";
+    if (info.kind == Kind::perso) {
+        tp::slot_path(info.slot, path);
     }
-    const img::Resource &icon = info.kind == Kind::builtin ? *categories[size_t(info.category)].icon
-        : info.kind == Kind::perso                         ? img::folder_full_16x16
-        : info.kind == Kind::import                        ? img::transfer_icon_16x16
-                                                           : img::enclosure_16x16;
-    const int16_t left = wide && !tool ? preview.Right() + 1 + 10 : body.Left() + 6;
-    const int16_t title_y = wide || tool ? body.Top() + (body.Height() - height(Font::normal) - height(Font::small)) / 2 : preview.Bottom() + 1 + 3;
-    draw_icon({ left, int16_t(title_y + (height(Font::normal) - icon.h) / 2) }, icon, fill());
-    const int16_t x = left + 16 + 6;
-    const uint16_t w = body.Right() + 1 - x - 6;
-    const string_view_utf8 title = info.kind == Kind::builtin ? _(categories[size_t(info.category)].name)
-        : info.kind == Kind::import                           ? _("Import from USB")
-        : info.kind == Kind::leds                             ? _("Theme LEDs")
-        : info.name[0]                                        ? string_view_utf8::MakeRAM(info.name.data())
-                                                              : _("My themes");
-    const Font title_font = title.computeNumUtf8Chars() * width(Font::normal) <= w ? Font::normal : Font::small;
-    draw_text(Rect16(x, title_y, w, height(Font::normal)), title, title_font, style::text_strong, fill());
-    StringViewUtf8Parameters<8> params;
-    string_view_utf8 sub;
-    Color sub_color = style::text_muted;
-    if (info.kind == Kind::import) {
-        sub = string_view_utf8::MakeCPUFLASH("OD3D_THEMES");
-    } else if (info.kind == Kind::leds) {
-        const bool on = od3d_store().od3d_theme_leds.get();
-        sub = on ? _("Yes") : _("No");
-        sub_color = on ? style::accent : style::text_muted;
-    } else if (info.current) {
-        sub = info.kind == Kind::builtin ? theme_name(info_of(current_builtin())) : string_view_utf8::MakeRAM(theme::now().name);
-        sub_color = style::accent;
-    } else {
-        sub = info.count == 1 ? _("1 theme") : _("%d themes").formatted(params, int(info.count));
+    theme::Tile tile = info.kind == Kind::perso ? theme::Tile(path, info.tile_at, info.tile_size) : theme::Tile(info.kind == Kind::builtin ? info.id : theme::Id::classic);
+    const bool check = checks && info.current;
+    const Rect16 badge = themes_check(r);
+    draw_pixels(r, [&](int x, int y) {
+        const int ax = r.Left() + x, ay = r.Top() + y;
+        const ThemesSource s = themes_source(r, ax, ay);
+        const Color image = tile.ok() && s.x >= 0 ? tile.at(s.x, s.y) : themes_mock(r, ax, ay, info.screen, info.surface, info.accent);
+        if (!check || ax < badge.Left() || ax > badge.Right() || ay < badge.Top() || ay > badge.Bottom()) {
+            return image;
+        }
+        // La pastille de l'accent, lissée sur 4 sous-points (en quarts de point, depuis son centre)
+        int cover = 0;
+        for (int k = 0; k < 4; ++k) {
+            const int dx = 4 * (ax - badge.Left()) + 1 + 2 * (k & 1) - 2 * badge.Width();
+            const int dy = 4 * (ay - badge.Top()) + 1 + 2 * (k >> 1) - 2 * badge.Height();
+            cover += dx * dx + dy * dy <= 4 * badge.Width() * badge.Width();
+        }
+        return Color::mix(image, style::accent, uint8_t(cover * 255 / 4));
+    });
+    if (check) {
+        draw_icon(point_i16_t { int16_t(badge.Left() + style::ring), int16_t(badge.Top() + style::ring) }, img::ok_16x16, style::accent,
+            ropfn { .swap_bw = style::on_accent != style::text_strong ? has_swapped_bw::yes : has_swapped_bw::no });
     }
-    draw_text(layout::clear_of_corners(body, radius, Rect16(x, title_y + height(Font::normal), w, height(Font::small))), sub, Font::small, sub_color, fill());
+    covered = true;
+    // style-fin
 }
 
-void ThemeCategoryTile::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    if ((event == GUI_event_t::CLICK || event == GUI_event_t::TOUCH_CLICK) && IsEnabled()) {
-        click_sound(event == GUI_event_t::TOUCH_CLICK);
-        if (info.kind == Kind::leds) {
-            auto &item = od3d_store().od3d_theme_leds;
-            item.set(!item.get());
-            invalidate_content();
+// ---- Écrans ----
+
+namespace {
+    /// Cibles et vignettes au-delà des tuiles de la page : cachées ; un outil n'a pas de vignette. La tuile du thème en
+    /// place (ou de sa catégorie) en premier sous la molette
+    template <class Zones, class Thumbs>
+    void show_tiles(const ThemesModel &model, Zones &zones, Thumbs &thumbs) {
+        size_t focus = 0;
+        for (size_t i = 0; i < ThemesModel::max_tiles; ++i) {
+            if (i >= model.count) {
+                zones[i].Hide();
+            }
+            if (i >= model.count || model.tiles[i].kind == ThemesModel::Tile::Kind::tool) {
+                thumbs[i].Hide();
+            }
+            focus = i < model.count && model.tiles[i].current && !model.tiles[focus].current ? i : focus;
+        }
+        if (model.count) {
+            zones[focus].SetFocus();
+        }
+    }
+} // namespace
+
+ScreenThemeCategories::ScreenThemeCategories()
+    : ScreenThemeCategories(std::make_index_sequence<max_tiles>()) {}
+
+template <size_t... I>
+ScreenThemeCategories::ScreenThemeCategories(std::index_sequence<I...>)
+    : ui::PageScreen(true, ui::paint<ThemesModel, draw_themes>, &model, &model.chrome, style::page_area)
+    , changes(tp::changes)
+    , plan(plan_categories())
+    , model(model_of(plan, false))
+    , header(this, _("Theme"), true)
+    , zones { ui::Zone(this, themes_tile(I, model.count), I)... }
+    , thumbs { ThemeThumb(this, themes_preview(themes_tile(I, model.count), model.word_chars), plan.tiles[I], false)... }
+    , tabs(this, section_tab()) {
+    show_tiles(model, zones, thumbs);
+}
+
+ScreenThemeList::ScreenThemeList()
+    : ScreenThemeList(std::make_index_sequence<max_tiles>()) {}
+
+template <size_t... I>
+ScreenThemeList::ScreenThemeList(std::index_sequence<I...>)
+    : ui::PageScreen(true, ui::paint<ThemesModel, draw_themes>, &model, &model.chrome, style::page_area)
+    , changes(tp::changes)
+    , plan(plan_list())
+    , model(model_of(plan, true))
+    , header(this, chosen.kind == Kind::import ? _("Import from USB") : chosen.kind == Kind::builtin ? _(categories[size_t(chosen.category)].name) : chosen.name[0] ? string_view_utf8::MakeRAM(chosen.name.data()) : _("My themes"), true)
+    , zones { ui::Zone(this, themes_tile(I, model.count), I)... }
+    , thumbs { ThemeThumb(this, themes_preview(themes_tile(I, model.count), model.word_chars), plan.tiles[I], true)... }
+    , tabs(this, section_tab()) {
+    show_tiles(model, zones, thumbs);
+}
+
+void ScreenThemeCategories::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::LOOP && changes != tp::changes && !HasDialog()) {
+        changes = tp::changes;
+        Screens::Access()->recreate_current(); // un thème rangé ou retiré par le réseau
+        return;
+    }
+    const size_t i = reinterpret_cast<uintptr_t>(param);
+    if (event != GUI_event_t::CHILD_CLICK || i >= model.count) {
+        ui::PageScreen::windowEvent(sender, event, param);
+        return;
+    }
+    // Une tuile touchée ou cliquée (la cible a déjà fait son son)
+    const ThemeTileInfo &info = plan.tiles[i];
+    if (info.kind == Kind::leds) {
+        auto &item = od3d_store().od3d_theme_leds;
+        item.set(!item.get());
+        model.tiles[i].subtitle = leds_line();
+        mark(themes_tile(uint8_t(i), model.count));
+        return;
+    }
+    chosen = { .kind = info.kind, .category = info.category, .name = {} };
+    memcpy(chosen.name.data(), info.name.data(), tp::category_size);
+    chosen.name.back() = '\0';
+    if (info.kind == Kind::import) {
+        DIR *d = opendir(tp::usb_dir);
+        if (d) {
+            closedir(d);
+        }
+        if (!d) {
+            MsgBoxInfo(_("Put .od3t theme files in the OD3D_THEMES folder of the USB stick."), Responses_Ok);
             return;
         }
-        chosen = { .kind = info.kind, .category = info.category, .name = {} };
-        memcpy(chosen.name.data(), info.name.data(), tp::category_size);
-        chosen.name.back() = '\0';
-        if (info.kind == Kind::import) {
-            DIR *d = opendir(tp::usb_dir);
-            if (d) {
-                closedir(d);
-            }
-            if (!d) {
-                MsgBoxInfo(_("Put .od3t theme files in the OD3D_THEMES folder of the USB stick."), Responses_Ok);
-                return;
-            }
-        }
-        open_screen<ScreenThemeList>();
-        return;
     }
-    Card::windowEvent(sender, event, param);
+    open_screen<ScreenThemeList>();
 }
 
-// ---- Tuile de thème ----
-
-ThemeTile::ThemeTile(window_t *parent, Rect16 body, const ThemeTileInfo &info)
-    : Card(parent, style::with_ring(body), nullptr)
-    , info(info) {}
-
-void ThemeTile::draw_content(Rect16 body) {
-    const bool now = info.current;
-    const Color name_color = now ? style::accent : style::text_strong; // le thème actuel : son nom de l'accent
-    if (info.kind == Kind::import) {
-        // « Tout importer »
-        draw_icon({ int16_t(body.Left() + (body.Width() - 16) / 2), int16_t(body.Top() + body.Height() / 2 - 20) }, img::transfer_icon_16x16, fill());
-        draw_name(Rect16(body.Left() + 4, body.Top() + body.Height() / 2 + 2, body.Width() - 8, height(Font::small)), _("Import all"), style::text_strong, fill());
+void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    // Pas pendant l'importation depuis la clé : ses coches « ajouté » resteraient perdues
+    if (event == GUI_event_t::LOOP && changes != tp::changes && chosen.kind != Kind::import && !HasDialog()) {
+        changes = tp::changes;
+        Screens::Access()->recreate_current();
         return;
     }
-    // Un fichier de la clé : son nom de thème et sa catégorie, ou pourquoi il est refusé
-    const string_view_utf8 name = info.kind == Kind::file && info.error != tp::Error::ok ? string_view_utf8::MakeRAM(info.name.data()) : theme_name(info);
-    if (body.Width() > 2 * theme::tile_w) {
-        // Tuile pleine largeur (2 thèmes) : la vignette à gauche, le nom en gras et un trait de l'accent à droite
-        const Rect16 image(body.Left() + 4, body.Top() + std::max(4, (body.Height() - theme::tile_h) / 2), theme::tile_w, std::min<int>(theme::tile_h, body.Height() - 8));
-        draw_preview(image, info);
-        if (now) {
-            draw_check(image);
-        }
-        const int16_t x = image.Right() + 1 + 14;
-        const uint16_t w = body.Right() + 1 - x - 8;
-        const int16_t y = body.Top() + (body.Height() - height(Font::normal) - 6 - 4) / 2;
-        draw_text(Rect16(x, y, w, height(Font::normal)), name, Font::normal, name_color, fill());
-        draw_rounded_frame(Rect16(x, y + height(Font::normal) + 6, 64, 4), fill(), info.accent, info.accent, 2, 0);
+    const size_t i = reinterpret_cast<uintptr_t>(param);
+    if (event != GUI_event_t::CHILD_CLICK || i >= model.count) {
+        ui::PageScreen::windowEvent(sender, event, param);
         return;
     }
-    // Grille : la vignette, un trait de l'accent dessous, le nom (les noms de pilotes ne tenaient pas à côté)
-    const Rect16 image(body.Left() + 4, body.Top() + 4, body.Width() - 8, body.Height() - 4 - 3 - 2 - height(Font::small) - 2);
-    draw_preview(image, info);
-    if (now) {
-        draw_check(image);
-    }
-    const Rect16 bar(image.Left(), image.Bottom() + 1, image.Width(), 3);
-    draw_rounded_frame(bar, fill(), info.accent, info.accent, 0, 0);
-    draw_name(Rect16(image.Left(), bar.Bottom() + 1 + 2, image.Width(), height(Font::small)), name, info.kind == Kind::file && info.error != tp::Error::ok ? style::text_faint : name_color, fill());
-}
-
-void ThemeTile::unconditionalDraw() {
-    // Le thème actuel : un contour de l'accent, en plus de sa coche et de son nom
-    if (!HasValidBackground() && info.current) {
-        draw_card(style::accent, 2);
-        return;
-    }
-    Card::unconditionalDraw();
-}
-
-void ThemeTile::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    if (!((event == GUI_event_t::CLICK || event == GUI_event_t::TOUCH_CLICK) && IsEnabled())) {
-        Card::windowEvent(sender, event, param);
-        return;
-    }
-    click_sound(event == GUI_event_t::TOUCH_CLICK);
+    // Une tuile touchée ou cliquée (la cible a déjà fait son son)
+    ThemeTileInfo &info = plan.tiles[i];
     switch (info.kind) {
     case Kind::builtin:
         if (!info.current) {
@@ -635,9 +623,9 @@ void ThemeTile::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         break;
     case Kind::file: {
         const tp::Error e = info.error != tp::Error::ok ? info.error : import_file(info);
-        info.current = e == tp::Error::ok;
+        info.current = model.tiles[i].current = e == tp::Error::ok; // la coche « ajouté » sur sa vignette
         show_result(e);
-        Invalidate();
+        mark(themes_tile(uint8_t(i), model.count));
         break;
     }
     case Kind::import: {
@@ -646,8 +634,8 @@ void ThemeTile::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         tp::Error first = tp::Error::ok;
         ThemeTilePlan files;
         plan_files(files);
-        for (size_t i = 0; i + 1 < files.n; ++i) {
-            const ThemeTileInfo &t = files.tiles[i];
+        for (size_t k = 0; k + 1 < files.n; ++k) {
+            const ThemeTileInfo &t = files.tiles[k];
             const tp::Error e = t.error != tp::Error::ok ? t.error : import_file(t);
             added += e == tp::Error::ok;
             first = first == tp::Error::ok ? e : first;
@@ -660,72 +648,6 @@ void ThemeTile::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     case Kind::leds:
         break;
     }
-}
-
-// ---- Écrans ----
-
-ScreenThemeCategories::ScreenThemeCategories()
-    : ScreenThemeCategories(plan_categories(), std::make_index_sequence<max_tiles>()) {}
-
-template <size_t... I>
-ScreenThemeCategories::ScreenThemeCategories(const ThemeTilePlan &plan, std::index_sequence<I...>)
-    : Screen(true)
-    , changes(tp::changes)
-    , header(this, _("Theme"), true)
-    , tiles { ThemeCategoryTile(this, plan_cell(plan, I), plan.tiles[I])... }
-    , tabs(this, TabBar::Tab::settings) {
-    for (size_t i = 0; i < tiles.size(); ++i) {
-        const bool used = i < plan.n;
-        tiles[i].set_visible(used);
-        tiles[i].set_enabled(used);
-    }
-    // La catégorie du thème actuel en premier sous la molette
-    for (size_t i = 0; i < plan.n; ++i) {
-        if (plan.tiles[i].current) {
-            tiles[i].SetFocus();
-            break;
-        }
-    }
-}
-
-ScreenThemeList::ScreenThemeList()
-    : ScreenThemeList(plan_list(), std::make_index_sequence<max_tiles>()) {}
-
-template <size_t... I>
-ScreenThemeList::ScreenThemeList(const ThemeTilePlan &plan, std::index_sequence<I...>)
-    : Screen(true)
-    , changes(tp::changes)
-    , header(this, chosen.kind == Kind::import ? _("Import from USB") : chosen.kind == Kind::builtin ? _(categories[size_t(chosen.category)].name) : chosen.name[0] ? string_view_utf8::MakeRAM(chosen.name.data()) : _("My themes"), true)
-    , tiles { ThemeTile(this, plan_cell(plan, I), plan.tiles[I])... }
-    , tabs(this, TabBar::Tab::settings) {
-    static_assert(max_tiles == std::tuple_size_v<decltype(plan.tiles)>);
-    for (size_t i = 0; i < tiles.size(); ++i) {
-        const bool used = i < plan.n;
-        tiles[i].set_visible(used);
-        tiles[i].set_enabled(used);
-        if (used && plan.tiles[i].current) {
-            tiles[i].SetFocus();
-        }
-    }
-}
-
-void ScreenThemeCategories::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    if (event == GUI_event_t::LOOP && changes != tp::changes && !HasDialog()) {
-        changes = tp::changes;
-        Screens::Access()->recreate_current(); // un thème rangé ou retiré par le réseau
-        return;
-    }
-    Screen::windowEvent(sender, event, param);
-}
-
-void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    // Pas pendant l'importation depuis la clé : ses coches « ajouté » resteraient perdues
-    if (event == GUI_event_t::LOOP && changes != tp::changes && chosen.kind != Kind::import && !HasDialog()) {
-        changes = tp::changes;
-        Screens::Access()->recreate_current();
-        return;
-    }
-    Screen::windowEvent(sender, event, param);
 }
 
 // ---- Élément de menu ----

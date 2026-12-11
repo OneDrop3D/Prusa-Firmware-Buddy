@@ -190,6 +190,24 @@ ExampleList example_chamber() {
     return l;
 }
 
+/// Réglages › MMU (UI-32) : pendant une impression, la ligne « MMU » (M709 S0) est éteinte ; la molette la saute
+ExampleList example_mmu(bool printing) {
+    ExampleList l { .chrome = chrome_of(ui::raw("MMU")) };
+    const Color f = style::tile_filament;
+    l.items = {
+        title(ui::tr(N_("Operation"))),
+        line(&img::spool_16x16, f, "MMU", nullptr, ui::Accessory::toggle_on),
+        line(&img::spool_16x16, f, "Coupe-filament", nullptr, ui::Accessory::toggle_off),
+        line(&img::cycle_16x16, f, "Relais de bobine\nBobine vide : une autre prend le relais", nullptr, ui::Accessory::chevron),
+        title(ui::tr(N_("Hardware"))),
+        line(&img::spool_16x16, f, "Mat\xC3\xA9riel du MMU", nullptr, ui::Accessory::chevron),
+        line(&img::spool_16x16, f, "MMU par l'USB", nullptr, ui::Accessory::chevron),
+    };
+    l.items[1].state.disabled = printing;
+    l.focus = 2;
+    return l;
+}
+
 /// Écran › Son en mode Silencieux : l'avertissement en haut, une note sous le mode
 ExampleList example_sound() {
     ExampleList l { .chrome = chrome_of(ui::tr(N_("Sound"))) };
@@ -268,4 +286,12 @@ TEST_CASE("od3d banc: settings family (T102)") {
     banc::page("feuille-valeur", sheet_page, example_value(false));
     banc::page("feuille-valeur-butee", sheet_page, example_value(true));
     banc::page("feuille-valeur-speciale", sheet_page, example_value_special());
+}
+
+TEST_CASE("od3d banc: MMU list while printing (UI-32)") {
+    const ExampleList idle = example_mmu(false);
+    const ExampleList printing = example_mmu(true);
+    banc::page("liste-mmu-impression", list_page, printing);
+    const int16_t pitch = layout::row_pitch(int(idle.items.size()), idle.rect.Height());
+    banc::only_changes(list_page, idle, printing, { layout::list_row(idle.rect, pitch, 1) });
 }

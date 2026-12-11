@@ -56,7 +56,20 @@ ScreenSetFilament::ScreenSetFilament()
 
 #if HAS_MMU2()
 ScreenSetMMU::ScreenSetMMU()
-    : BasicScreenMenu(string_view_utf8::MakeCPUFLASH("MMU")) {}
+    : BasicScreenMenu(string_view_utf8::MakeCPUFLASH("MMU")) {
+    lock();
+}
+
+void ScreenSetMMU::lock() {
+    lock_while_printing(Item<MI_MMU_ENABLE>());
+}
+
+void ScreenSetMMU::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::LOOP) {
+        lock();
+    }
+    BasicScreenMenu::windowEvent(sender, event, param);
+}
 #endif
 
 ScreenSetChamber::ScreenSetChamber()

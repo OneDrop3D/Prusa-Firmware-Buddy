@@ -119,6 +119,13 @@ using ScreenMenuMMUSettingsBase = BasicScreenMenu<MI_MMU_ENABLE, MI_MMU_CUTTER, 
 class ScreenMenuMMUSettings final : public ScreenMenuMMUSettingsBase {
 public:
     ScreenMenuMMUSettings();
+
+protected:
+    /// UI-32 : « MMU » (M709 S0) éteint pendant une impression
+    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
+
+private:
+    void lock();
 };
 
 /// Infos du MMU (éléments Prusa, liste G) : FINDA et échecs de chargement, puis la pointe du filament de chaque

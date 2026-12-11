@@ -132,4 +132,8 @@ public:
 /// Onglet de la section ouverte (SPEC_G.md §1.4) : Réglages si l'écran des réglages est dans la pile, etc.
 TabBar::Tab section_tab();
 
+/// UI-32 : une ligne d'un élément de Prusa éteinte pendant une impression (Prusa n'ouvre pas ces menus pendant une
+/// impression : ses éléments n'ont pas de garde). À la construction de la liste et à chacun de ses LOOP
+void lock_while_printing(IWindowMenuItem &item);
+
 } // namespace od3d

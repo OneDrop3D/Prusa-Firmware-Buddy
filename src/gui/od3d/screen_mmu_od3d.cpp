@@ -594,7 +594,20 @@ void ScreenMMUMotors::windowEvent(window_t *sender, GUI_event_t event, void *par
 // ---- Menus Prusa ----
 
 ScreenMenuMMUSettings::ScreenMenuMMUSettings()
-    : ScreenMenuMMUSettingsBase(_("MMU settings"), &img::settings_16x16) {}
+    : ScreenMenuMMUSettingsBase(_("MMU settings"), &img::settings_16x16) {
+    lock();
+}
+
+void ScreenMenuMMUSettings::lock() {
+    lock_while_printing(Item<MI_MMU_ENABLE>());
+}
+
+void ScreenMenuMMUSettings::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::LOOP) {
+        lock();
+    }
+    ScreenMenuMMUSettingsBase::windowEvent(sender, event, param);
+}
 
 ScreenMenuMMUInfo::ScreenMenuMMUInfo()
     : ScreenMenuMMUInfoBase(_("MMU info"), &img::info_16x16) {}

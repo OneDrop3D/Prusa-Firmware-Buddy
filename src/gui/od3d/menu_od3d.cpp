@@ -292,6 +292,10 @@ void MenuWithSections::BindContainer(IWinMenuContainer &cont) {
     }
 }
 
+void lock_while_printing(IWindowMenuItem &item) {
+    item.set_enabled(!marlin_client::is_printing());
+}
+
 bool MenuWithSections::is_item_focusable(int index) const {
     const IWindowMenuItem *item = const_cast<MenuWithSections *>(this)->item_at(index); // item_at n'a pas de version const
     return item && !MI_SECTION_BASE::is_section(*item) && item->IsEnabled(); // inactive : la molette la saute, comme une cible

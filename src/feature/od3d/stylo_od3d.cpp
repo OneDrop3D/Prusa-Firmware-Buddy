@@ -364,7 +364,7 @@ namespace {
                 st_demande = 0; // relecture R6 : un appui pressé pendant ce pas ne se fait pas après lui
                 switch (sonde) {
                 case Sonde::contact:
-                    b->fin = std::min(b->fin, current_position.z - 1); // ça touche : des pas de 0,1 mm désormais
+                    b->fin = std::max(b->fin, current_position.z - 1); // ça touche : des pas de 0,1 mm désormais
                     break;
                 case Sonde::trop_fort: {
                     const Etape avant = st_etape;
@@ -811,8 +811,10 @@ namespace {
             aller(q.x, q.y, z0);
             const float dc = depassement_connu();
             do_blocking_move_to_z(z_libre(dc), vitesse_z); // aucun stylo plausible n'y touche
-            zero_en_l_air();
-            if (z_depart_z(dc) < current_position.z) {
+            // Seconde relecture (R4) : cellule muette ou figée, pas d'approche toute seule : chaque pas est fait par l'utilisateur
+            if (zero_en_l_air() && z_depart_z(dc) < current_position.z) {
+                st_demande = 0;
+                st_etape = Etape::auto_z; // « À la main » visible, « Arrêter » arrête d'abord la descente (R7)
                 const Sonde s = sonder({ z_depart_z(dc), z_depart_z(dc), seuil_contact(), seuil_contact(), 0, limite(), pas_approche(limite()) }, zero_air, true);
                 if (s == Sonde::arret || (s == Sonde::trop_fort && attendre(Etape::trop_fort) != Reponse::valider)) {
                     return Calage::arret;

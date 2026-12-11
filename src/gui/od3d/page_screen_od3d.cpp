@@ -68,6 +68,10 @@ void Targets::render_page(Rect16 r, Paint paint, const void *model) {
             ctx.who[n++] = d;
         }
     }
+    if (!n) {
+        last_frame_ = render(r, paint, model, screen_sink); // sans trou : le cadre de pile le plus petit
+        return;
+    }
     last_frame_ = render(r, paint, model, screen_sink, Holes { std::span<const Rect16>(rects.data(), n), [](void *p, size_t i) {
         // Son tour, de haut en bas : l'image entière, d'une passe
         Ctx &c = *static_cast<Ctx *>(p);

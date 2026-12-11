@@ -689,8 +689,30 @@ size_t glyphs(std::span<const char> utf8) {
     return n;
 }
 
+namespace {
+    struct Job {
+        Paint paint;
+        const void *model;
+        Frame *frame;
+        Rect16 rect;
+    };
+
+    void fill_band(const void *ctx, uint8_t *out, Rect16 band) {
+        const Job &j = *static_cast<const Job *>(ctx);
+        Canvas c(band, out, band.Intersection(j.rect), *j.frame);
+        j.paint(c, j.model);
+    }
+} // namespace
+
 size_t render(Rect16 rect, Paint paint, const void *model, Sink sink) {
-    return render(rect, paint, model, sink, Holes {});
+    rect = rect.Intersection(style::screen_rect);
+    if (rect.IsEmpty() || !paint || !sink) {
+        return 0;
+    }
+    Frame frame;
+    const Job job { paint, model, &frame, rect };
+    sink(rect, fill_band, &job);
+    return frame.size();
 }
 
 size_t render(Rect16 rect, Paint paint, const void *model, Sink sink, const Holes &holes) {
@@ -699,21 +721,11 @@ size_t render(Rect16 rect, Paint paint, const void *model, Sink sink, const Hole
         return 0;
     }
     Frame frame;
-    struct Job {
-        Paint paint;
-        const void *model;
-        Frame *frame;
-        Rect16 rect;
-    };
     Job job { paint, model, &frame, rect };
     const auto piece = [&](int x0, int y0, int x1, int y1) { // [x0, x1) × [y0, y1)
         if (x1 > x0 && y1 > y0) {
             job.rect = Rect16(int16_t(x0), int16_t(y0), uint16_t(x1 - x0), uint16_t(y1 - y0));
-            sink(job.rect, [](const void *ctx, uint8_t *out, Rect16 band) {
-                const Job &j = *static_cast<const Job *>(ctx);
-                Canvas c(band, out, band.Intersection(j.rect), *j.frame);
-                j.paint(c, j.model);
-            }, &job);
+            sink(job.rect, fill_band, &job);
         }
     };
     // Les trous dans rect, de gauche à droite

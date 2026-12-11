@@ -288,11 +288,17 @@ choisis le calibre, il faut faire confiance à l'utilisateur »). 5 mm veut dire
 de la machine (Z minimal, R7) et l'arrêt sur la force pendant le mouvement : la cellule en haute précision est lue à
 chaque échantillon (320/s) et le mouvement s'arrête net (`planner.quick_stop_and_resume()`, puis la position relue des
 moteurs, l'origine gardée) au premier contact (le seuil, depuis la tare prise au début de l'appui) ; après lui, la
-limite seule arrête (depuis le zéro en l'air), à 1 mm/s, et l'utilisateur va chercher sa pression. Entre le seuil
-franchi et l'arrêt : 10 mm/s au plus (`arret_latence_s`, un échantillon, sa conversion, la boucle et l'arrêt) ; la
-vitesse (`vitesse_sure`) est choisie pour que ce dépassement reste sous la limite sur un ressort de 2000 g/mm : 10 mm/s
-pour 80 g visés (0,1 mm), 2,7 mm/s pour 20 g (0,027 mm). Un appui de 5 mm dure 0,5 s (80 g) ou 1,9 s (20 g). Pendant
-un appui, les touches sont grisées : un appui de plus ne s'empile pas. Les pas X/Y au rond (30 mm/s) sont surveillés de
+limite seule arrête (depuis le zéro en l'air), à 1 mm/s, et l'utilisateur va chercher sa pression. Le mouvement est un seul
+bloc du planificateur (sans les segments de 0,05 mm de l'arrêt d'urgence, qui remplissaient la file et faisaient
+attendre la boucle de lecture jusqu'aux derniers 1,55 mm : relecture de stylo-main), lancé tout de suite ; la cellule
+est lue dès le départ, chaque échantillon une fois d'après son horodatage ; 20 ms sans échantillon, ou la sûreté de la
+cellule de Prusa déclenchée (armée pendant le mouvement), et c'est l'arrêt net puis la fin du tracé. Entre le seuil
+franchi et l'arrêt : environ 10 ms (un échantillon, son horodatage, un tour d'idle(), l'arrêt), 15 ms comptés
+(`arret_latence_s`) ; la vitesse (`vitesse_sure`) garde le dépassement sous la limite sur un ressort de 2000 g/mm :
+7,8 mm/s pour 80 g visés, 1,8 mm/s pour 20 g. Un appui de 5 mm dure environ 0,75 s (80 g) ou 2,9 s (20 g), 30 ms de
+pose de la voie et la tare comprises. Le port série donne, à chaque mouvement, la distance parcourue à la première
+lecture et le plus grand écart entre deux lectures (`pen move: …`). Pendant
+un appui, les touches sont grisées : un appui de plus ne s'empile pas. Les pas X/Y au rond (10 mm/s) sont surveillés de
 même (la limite seule), et refusés au-dessus d'elle. Au rond, la pointe ne descend jamais sous le plus haut dessus
 possible du rond (D-F). La force montrée et la limite partent du zéro pris pointe en l'air au début du calage, jamais
 de la tare d'un appui ; au-dessus de la limite, le bouton qui monte le plateau ne fait plus rien ; atteinte pendant un

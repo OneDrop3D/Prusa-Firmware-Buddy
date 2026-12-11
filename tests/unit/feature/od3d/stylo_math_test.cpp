@@ -493,9 +493,11 @@ TEST_CASE("stylo, bêta .49 : mouvement continu, vitesse sûre, dépassement dû
             CHECK(seuil + raideur_ref * depassement_arret(v) <= lim + 1e-3f);
         }
     }
-    CHECK_THAT(vitesse_sure(limite_pression(80), 6), WithinAbs(10, 1e-4)); // 0,1 mm d'arrêt, 200 g sur 2000 g/mm
-    CHECK_THAT(vitesse_sure(limite_pression(20), 6), WithinAbs(2.7, 1e-4)); // 0,027 mm, 54 g
-    CHECK_THAT(depassement_arret(vitesse_apres_contact), WithinAbs(0.01, 1e-6)); // après le contact : 20 g de plus au plus
+    CHECK_THAT(vitesse_sure(limite_pression(80), 6), WithinAbs(7.8, 1e-4)); // 0,117 mm d'arrêt, 234 g sur 2000 g/mm
+    CHECK_THAT(vitesse_sure(limite_pression(20), 6), WithinAbs(1.8, 1e-4)); // 0,027 mm, 54 g
+    CHECK_THAT(depassement_arret(vitesse_apres_contact), WithinAbs(0.015, 1e-6)); // après le contact : 30 g de plus au plus
+    // Avec la latence estimée (10 ms) au lieu de la marge (15 ms) : un tiers de marge sous la limite
+    CHECK(6 + raideur_ref * 7.8f * 0.010f <= 0.7f * limite_pression(80));
 }
 
 TEST_CASE("stylo : hauteur de départ de E7") {

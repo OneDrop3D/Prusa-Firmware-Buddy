@@ -417,14 +417,17 @@ Palpage palpage_z(float d_connu, float seuil, float pression);
 /// Mouvement continu surveillé (bêta .49 : « la montée est saccadée », « faire confiance à l'utilisateur ») : un appui à
 /// la main, un toucher du rond ou l'approche du palpage est un seul mouvement ; la cellule est lue à chaque échantillon et
 /// le mouvement s'arrête net au seuil de contact (ou à la limite). Entre le seuil dépassé et les moteurs arrêtés : un
-/// échantillon (3,1 ms), sa conversion (3,1 ms), la boucle et l'arrêt (moins de 2 ms) : arret_latence_s, arrondi
-inline constexpr float arret_latence_s = 0.010f;
+/// échantillon (3,1 ms), son horodatage d'une période plus tôt (3,1 ms), un tour d'idle() (quelques ms), l'arrêt (moins
+/// de 1 ms) : ~10 ms ; arret_latence_s en garde la moitié de plus en marge (relecture de stylo-main)
+inline constexpr float arret_latence_s = 0.015f;
+/// Plus que cela sans échantillon frais en plein mouvement : la cellule s'est tue, arrêt net
+inline constexpr uint16_t fraicheur_ms = 20;
 /// Raideur supposée du stylo dans sa bague et du plateau (relecture D-A) : la machine dira la vraie
 inline constexpr float raideur_ref = 2000.f;
 inline constexpr float vitesse_apres_contact = 1.f; ///< à la main, après le contact : la limite seule arrête
-inline constexpr float vitesse_xy_main = 30.f; ///< un pas X/Y à la main, la limite surveillée
+inline constexpr float vitesse_xy_main = 10.f; ///< un pas X/Y à la main, la limite surveillée (l'arrêt net sous le jerk de 8)
 /// Vitesse vers la pointe telle que le dépassement dû à l'arrêt (v × arret_latence_s) reste sous la limite sur
-/// raideur_ref, le seuil compris : entre 1 et 10 mm/s (10 pour 80 g visés, 2,7 pour 20 g)
+/// raideur_ref, le seuil compris : entre 1 et 10 mm/s (7,8 pour 80 g visés, 1,8 pour 20 g)
 constexpr float vitesse_sure(float limite, float seuil) {
     const float v = (limite - seuil) / (raideur_ref * arret_latence_s);
     return v < 1.f ? 1.f : v > 10.f ? 10.f : v;

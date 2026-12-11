@@ -109,8 +109,13 @@ TEST_CASE("stylo : refus de M2020") {
     b = valide();
     b.y = -1;
     CHECK(lu(b) == Lecture::hors_feuille);
-    b = { 1, 148, 210, 0, 0, 148, 210, 1 };
+    // STY-11 : 5 mm de chaque côté, les barres du cadre sont là
+    b = { 1, 148, 210, 5, 0, 143, 210, 1 };
     CHECK(lu(b) == Lecture::ok);
+    b.x = 4.9f;
+    CHECK(lu(b) == Lecture::hors_feuille);
+    b.x = 5, b.i = 143.1f;
+    CHECK(lu(b) == Lecture::hors_feuille);
 }
 
 TEST_CASE("stylo : feuille -> machine -> feuille") {

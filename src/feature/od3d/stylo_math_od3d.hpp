@@ -32,6 +32,9 @@ struct Rect {
 inline constexpr float feuille_l = 148.f; ///< A5, toujours en portrait
 inline constexpr float feuille_h = 210.f;
 inline constexpr Point coin_feuille { 20.f, -130.f }; ///< coin bas gauche de la feuille, repère du rond
+/// Bande de chaque côté de la feuille où le dessin ne va pas (R4, STY-11) : les barres du cadre (5 mm de haut) sont à
+/// 0,5 mm de la feuille, et le corps du stylo (rayon 4 à 10 mm) les frotterait
+inline constexpr float marge_cote = 5.f;
 inline constexpr Point point_calage_z { 1.f, 30.f }; ///< pointe dans la poche (tôle nue), repère du rond
 inline constexpr Point rond_nominal { 31.9f, 132.f }; ///< centre du rond en machine (± 2 mm)
 /// Pointe − buse, stylo plaqué au fond de la bague par la vis : la seule cote du porte-stylo (STY-07). Remesurée le 11/12

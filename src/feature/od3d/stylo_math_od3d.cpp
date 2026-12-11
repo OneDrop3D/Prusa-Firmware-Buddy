@@ -48,7 +48,7 @@ Lecture lire(const Brut &b, Entree &out) {
     if (b.p != std::floor(b.p) || b.p < 1 || b.p > stylos_max || b.x > b.i || b.y > b.j) {
         return Lecture::non_reconnu;
     }
-    if (b.x < -tolerance_mm || b.y < -tolerance_mm || b.i > feuille_l + tolerance_mm || b.j > feuille_h + tolerance_mm) {
+    if (b.x < marge_cote - tolerance_mm || b.y < -tolerance_mm || b.i > feuille_l - marge_cote + tolerance_mm || b.j > feuille_h + tolerance_mm) {
         return Lecture::hors_feuille;
     }
     out = { { b.x, b.y, b.i, b.j }, uint8_t(b.p) };

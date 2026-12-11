@@ -55,7 +55,7 @@ Un fichier stylo est un G-code ordinaire, en millimètres, dans le repère de la
 |---|---|---|
 | Version `V` | 1 | refus au départ |
 | Feuille | 148 × 210 seulement | refus au départ |
-| Boîte du dessin | dans la feuille ; zone utile conseillée X 6 → 142, Y 6 → 175 | hors feuille : refus au départ ; hors d'atteinte du stylo après calage : refus, avec le nombre de mm en trop |
+| Boîte du dessin | dans la feuille, à 5 mm au moins des côtés (X 5 → 143 : les barres du cadre, STY-11) ; zone utile conseillée X 6 → 142, Y 6 → 170 | hors feuille : refus au départ ; hors d'atteinte du stylo après calage : refus, avec le nombre de mm en trop |
 | X, Y d'un mouvement | dans la boîte déclarée | ramené sur le bord de la boîte (butées logicielles) |
 | Z d'un mouvement | 99,40 → 114,00 | sous 99,40 : ramené à 99,40 (butée logicielle) ; au-dessus de 114 : permis (plus haut n'est jamais dangereux, et la pause de Prusa doit pouvoir descendre le plateau de 50 mm) |
 | Vitesse X/Y | 150 mm/s (F9000) ; tracé conseillé ≤ 100 mm/s | plafonnée |

@@ -404,55 +404,6 @@ void paint_top_down(Rect16 area, std::span<const Rect16> rects, Draw &&draw, Fil
     draw_above(INT16_MAX);
 }
 
-/// Carré de la distance de r au point p (0 dedans)
-constexpr int distance2(Rect16 r, point_i16_t p) {
-    const int dx = std::max({ r.Left() - p.x, 0, p.x - r.Right() });
-    const int dy = std::max({ r.Top() - p.y, 0, p.y - r.Bottom() });
-    return dx * dx + dy * dy;
-}
-
-inline constexpr int wave_step = 48; ///< largeur d'un anneau de la peinture en onde, en px
-
-/// Comme paint_top_down, mais en onde depuis le point from (l'élément touché) : par anneaux de wave_step px, les
-/// éléments qu'il atteint puis les bandes du fond qui y sont. On anime l'ordre de peinture, pas le contenu : chaque pixel
-/// est peint une fois, sans un octet de plus, et l'animation dure le temps du dessin.
-template <class Draw, class Fill>
-void paint_from(Rect16 area, std::span<const Rect16> rects, point_i16_t from, Draw &&draw, Fill &&fill) {
-    if (rects.size() > max_gap_rects) {
-        paint_top_down(area, rects, draw, fill);
-        return;
-    }
-    std::array<bool, max_gap_rects> done {};
-    const auto draw_one = [&](const auto &self, size_t k) -> void {
-        for (size_t i = 0; i < k; ++i) {
-            if (!done[i] && rects[i].HasIntersection(rects[k])) {
-                self(self, i); // un élément qui en chevauche un plus ancien est peint après lui
-            }
-        }
-        done[k] = true;
-        draw(k);
-    };
-    const int far_x = std::max(from.x - area.Left(), area.Right() - from.x), far_y = std::max(from.y - area.Top(), area.Bottom() - from.y);
-    const int far = far_x * far_x + far_y * far_y; // le coin de area le plus loin
-    for (int ring = 0, inner = -1; inner < far; inner = ring * ring, ring += wave_step) {
-        for (size_t i = 0; i < rects.size(); ++i) {
-            if (!done[i] && distance2(rects[i], from) <= ring * ring) {
-                draw_one(draw_one, i);
-            }
-        }
-        for_each_gap(area, rects, [&](Rect16 gap) {
-            if (const int d = distance2(gap, from); d > inner && d <= ring * ring) {
-                fill(gap);
-            }
-        });
-    }
-    for (size_t i = 0; i < rects.size(); ++i) {
-        if (!done[i]) {
-            draw_one(draw_one, i); // hors de area
-        }
-    }
-}
-
 /// Rectangle arrondi rect (coins de rayon r, contour de bw px ≤ r) peint autour de parts, que leur propriétaire repeint
 /// lui-même en entier : plain(morceau, true) pour l'intérieur uni, plain(morceau, false) pour les traits droits du
 /// contour, corner(morceau) pour ce qui reste des 4 carrés r × r des coins (lissés). Chaque pixel de rect hors de parts

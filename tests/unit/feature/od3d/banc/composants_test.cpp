@@ -269,3 +269,35 @@ TEST_CASE("od3d banc: the three choices, chosen and not chosen") {
     choices_sheet("choix-ecartes");
     style::choices = {};
 }
+
+// Les composants livrés par socle-2 (T108a) : paragraphe, note coupée aux espaces, bouton étroit, valeur à accessoire sur
+// sa ligne, valeurs à icônes, étape sautée, note d'avancement sur 3 lignes
+TEST_CASE("od3d banc: socle-2 components") {
+    banc::Planche p("socle2");
+    p.cell("paragraphe, 3 lignes puis ...", 220, 3 * style::line_h(style::font_body), [](ui::Canvas &c, Rect16 r) {
+        ui::paragraph(c, r, ui::raw("Chargez la bobine dans l'emplacement 2, puis appuyez sur Continuer pour lancer la purge et la mesure."), style::font_body, style::text, 3);
+    });
+    p.cell("note sur 2 lignes", 300, 2 * style::line_h(style::font_body), [](ui::Canvas &c, Rect16 r) {
+        ui::note(c, r, ui::raw("La buse doit refroidir sous 50 degres avant le nettoyage : patientez."), style::Tone::warning, 2);
+    });
+    p.cell("boutons de 86 px", 3 * 86 + 2 * style::gap, style::h_button, [](ui::Canvas &c, Rect16 r) {
+        const char *labels[] = { "Reprendre", "Imprimer \xC3\xA0 nouveau", "In pausa" };
+        for (uint8_t i = 0; i < 3; ++i) {
+            ui::button(c, layout::column(r, 3, i), { .label = ui::raw(labels[i]), .look = ui::Look::card }, ui::State { .focused = i == 1 });
+        }
+    });
+    p.cell("valeur, interrupteur sur la valeur", 220, style::h_tile, [](ui::Canvas &c, Rect16 r) {
+        ui::value(c, r, { .label = ui::raw("Absorption de chaleur du plateau"), .value = ui::raw("Oui"), .accessory = ui::Accessory::toggle_on, .accessory_on_value = true }, {});
+    });
+    p.cell("valeurs a icones", 220, style::line_h(style::font_body), [](ui::Canvas &c, Rect16 r) {
+        const ui::IconValue items[] = { { &img::nozzle_16x16, ui::raw("215\xC2\xB0") }, { &img::heatbed_16x16, ui::raw("60\xC2\xB0") }, { &img::enclosure_16x16, ui::raw("--\xC2\xB0") } };
+        ui::icon_values(c, r, items, style::text_soft, Align_t::CenterTop());
+    });
+    p.cell("etape sautee eteinte", 300, style::h_chip, [](ui::Canvas &c, Rect16 r) {
+        const ui::StepSpec steps[] = { { ui::raw("Retirer"), ui::StepSpec::Mark::done }, { ui::raw("Peser"), ui::StepSpec::Mark::skipped }, { ui::raw("Couleur"), ui::StepSpec::Mark::current } };
+        ui::step_band(c, r, steps);
+    });
+    p.cell("note d'avancement, 3 lignes", 300, 3 * style::line_h(style::font_body), [](ui::Canvas &c, Rect16 r) {
+        ui::progress_note(c, r, ui::raw("Cycle 4 sur 6 a 110 mm/s : arret apres ce cycle si une erreur revient."), 45, 0, 3);
+    });
+}

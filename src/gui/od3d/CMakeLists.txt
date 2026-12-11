@@ -78,7 +78,7 @@ target_sources(firmware PRIVATE op_status_gui_od3d.cpp)
 target_sources(firmware PRIVATE canvas_od3d.cpp canvas_fw_od3d.cpp)
 if(HAS_OD3D_STYLO)
   # Mode stylo : le guide (E1 à E12, refus, calages), en page (T129)
-  target_sources(firmware PRIVATE screen_stylo_od3d.cpp page_stylo_od3d.cpp)
+  target_sources(firmware PRIVATE screen_stylo_od3d.cpp)
 endif()
 # Composants et pages de référence (PLAN_2026-12-10_interface.md §3.5, §7.2) : rien ne les appelle encore, l'édition des
 # liens les retire
@@ -112,3 +112,6 @@ endif()
 target_sources(firmware PRIVATE page_printing_od3d.cpp page_status_od3d.cpp status_sheet_od3d.cpp)
 # Calibrations et assistant au gabarit « écran de mesure » (PLAN_2026-12-10_interface.md §7.11, T107)
 target_sources(firmware PRIVATE page_calibrations_od3d.cpp)
+# Page du mode stylo (T129) : pure, sans condition (son pictogramme sert à l'Impression et à « Avant l'impression » ;
+# l'édition des liens retire le guide des firmwares sans mode stylo)
+target_sources(firmware PRIVATE page_stylo_od3d.cpp)

@@ -14663,3 +14663,46 @@ msgstr "Selhalo: %s"
 #: src/gui/od3d/status_sheet_od3d.cpp
 msgid "During: %s"
 msgstr "Během: %s"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Pen %d of %d: %s"
+msgstr "Pero %d z %d: %s"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Drawing · pen %d of %d"
+msgstr "Kreslení · pero %d z %d"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Pressure -"
+msgstr "Tlak -"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Pressure +"
+msgstr "Tlak +"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Pressure"
+msgstr "Tlak"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "Pen drawing"
+msgstr "Kreslení perem"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "A5 sheet"
+msgstr "List A5"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "Door open. Remove the pen before starting."
+msgstr "Dvířka otevřená. Vyjměte pero před startem."
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "Draw"
+msgstr "Start"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Pens: %d"
+msgstr "Pera: %d"

@@ -7,6 +7,24 @@
 
 #include <option/has_od3d_stylo.h>
 
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <utils/color.hpp>
+
+namespace od3d::stylo_gui {
+
+/// L'écran Impression d'un fichier stylo (T129, partie 2) : ce qu'il montre à la place du filament et de « Live Z »
+struct Printing {
+    std::optional<Color> colour; ///< du stylo en cours (M2021 C)
+    std::array<char, 40> pen {}; ///< « Stylo 1 sur 2 : Noir » ; vide avant le premier stylo
+    float pressure = 0; ///< appui réglé pour ce stylo [mm], positif : plus appuyé
+    bool less = false, more = false; ///< « Appui − », « Appui + » permis : le fichier trace, l'appui n'est pas en butée
+};
+
+} // namespace od3d::stylo_gui
+
 #if HAS_OD3D_STYLO()
 
     #include "page_screen_od3d.hpp"
@@ -15,7 +33,6 @@
 
     #include <feature/od3d/stylo_od3d.hpp>
 
-    #include <array>
     #include <utility>
 
 namespace od3d {
@@ -58,12 +75,22 @@ private:
 namespace od3d::stylo_gui {
 /// Boucle de l'interface (gui.cpp) : ouvre l'écran quand le guide attend l'utilisateur, le ferme ensuite
 void step();
+/// L'impression en cours est un fichier stylo : out rempli ; sinon false
+bool printing(Printing &out);
+/// « Appui − » (sens -1) ou « Appui + » (+1) : 0,05 mm de plus ou de moins sur la pointe, par le Live Z de Prusa
+/// (babysteps) ; rien en butée (± 0,5 mm)
+void press(int8_t sense);
+/// Le bandeau d'un fichier stylo : l'étape du guide en cours, ou « Tracé · stylo 2 sur 3 » ; false : rien à dire
+bool band(std::span<char> out);
 } // namespace od3d::stylo_gui
 
 #else
 
 namespace od3d::stylo_gui {
 inline void step() {}
+inline bool printing(Printing &) { return false; }
+inline void press(int8_t) {}
+inline bool band(std::span<char>) { return false; }
 } // namespace od3d::stylo_gui
 
 #endif

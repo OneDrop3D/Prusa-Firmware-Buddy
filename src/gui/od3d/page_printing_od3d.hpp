@@ -14,6 +14,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 
 namespace od3d {
 
@@ -34,6 +35,14 @@ struct PrintingModel {
     ui::Text adjust {}, pause {}, stop {}; ///< libellés des 3 boutons
     bool speed_on = true, live_z_on = true, adjust_on = true, pause_on = true, stop_on = true;
     bool stop_danger = true; ///< « Arrêter » ; à la fin « Accueil »
+
+    /// Fichier stylo (T129) : la pastille de sa couleur à la place de la bobine, « Stylo 1 sur 2 : Noir » sous l'état, le
+    /// pictogramme d'un stylo sans image ; au pied « Appui − » (tag_speed, actif : speed_on), l'appui réglé (« +0.10 »),
+    /// « Appui + » (tag_adjust, actif : adjust_on) à la place de Vitesse, Live Z et Ajuster
+    bool pen = false;
+    std::optional<Color> pen_colour {};
+    std::array<char, 40> pen_line {};
+    std::array<char, 8> pressure {};
 };
 
 // Géométrie (§6.3, page 3) : le haut (puits et colonne), la frise, le bandeau, le pied
@@ -65,6 +74,13 @@ constexpr Rect16 printing_hero() {
 }
 constexpr Rect16 printing_button(uint8_t i) {
     return layout::column(layout::footer, 5, i);
+}
+
+/// Les lignes sous « 47 % » : le temps qui reste, l'état, et la ligne du stylo d'un fichier stylo
+constexpr Rect16 printing_lines(bool pen) {
+    const Rect16 hero = printing_hero();
+    const uint8_t lines = pen ? 3 : 2;
+    return Rect16(printing_column().Left(), int16_t(hero.Top() + hero.Height()), printing_column().Width(), uint16_t(lines * style::line_h(style::font_body)));
 }
 
 /// Le contenu (l'en-tête et les onglets sont des fenêtres de l'écran)

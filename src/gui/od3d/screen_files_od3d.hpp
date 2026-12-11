@@ -305,6 +305,7 @@ private:
     ScreenPreview(std::index_sequence<I...>);
 
     void fill_slots(); ///< une ligne par emplacement utilisé
+    void fill_pens(); ///< fichier stylo (T129) : une ligne par stylo, lus dans l'en-tête du fichier
     void fill_alerts(); ///< les alertes qui tiennent en entier sous les emplacements, coupées en lignes
     void fill_options(); ///< vitesse, plateau, absorption, stabilisation, maillage
     void click(uint8_t tag); ///< une option ou un bouton
@@ -324,7 +325,7 @@ private:
     std::array<char, 24> amounts {};
     std::array<std::array<char, 16>, PreviewModel::max_slots> slot_labels {};
     std::array<std::array<char, 8>, PreviewModel::max_slots> slot_grams {};
-    std::array<char, 256> alert_text {}; ///< les lignes des alertes montrées, chacune terminée par '\0'
+    std::array<char, 256> alert_text {}; ///< les lignes des alertes montrées, chacune terminée par '\0' ; fichier stylo (sans alerte) : les libellés des stylos, 32 octets chacun
     std::array<char, 24> speed {}, plate {};
     std::array<char, 8> speed_percent {};
 };

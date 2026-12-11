@@ -14216,3 +14216,46 @@ msgstr "Échec : %s"
 #: src/gui/od3d/status_sheet_od3d.cpp
 msgid "During: %s"
 msgstr "Pendant : %s"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Pen %d of %d: %s"
+msgstr "Stylo %d sur %d : %s"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Drawing · pen %d of %d"
+msgstr "Tracé · stylo %d sur %d"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Pressure -"
+msgstr "Appui -"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Pressure +"
+msgstr "Appui +"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Pressure"
+msgstr "Appui"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "Pen drawing"
+msgstr "Tracé au stylo"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "A5 sheet"
+msgstr "Feuille A5"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "Door open. Remove the pen before starting."
+msgstr "Porte ouverte. Retirez le stylo avant de lancer."
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "Draw"
+msgstr "Tracer"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Pens: %d"
+msgstr "Stylos : %d"

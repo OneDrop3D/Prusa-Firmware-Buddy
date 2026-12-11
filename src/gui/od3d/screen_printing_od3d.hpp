@@ -87,6 +87,7 @@ private:
 
     void update();
     void update_state();
+    void update_pen(); ///< fichier stylo (T129) : pastille, « Stylo 1 sur 2 : Noir », appui (stylo_gui::printing)
     void update_buttons();
     void update_info();
     void update_status(bool force); ///< force : relire op_status même sans changement
@@ -110,6 +111,7 @@ private:
     uint8_t status_serial = 0;
     PrintState state = PrintState::initial;
     bool stop_pressed = false;
+    bool pen_less = false, pen_more = false; ///< fichier stylo : « Appui − », « Appui + » permis (hors pause)
     bool waiting_for_abort = false; ///< arrêt demandé pendant le palpage (G29) : renvoyé quand il se termine
 };
 

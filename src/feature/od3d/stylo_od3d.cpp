@@ -54,7 +54,8 @@ namespace {
     // ---- Séance (fil de Marlin) ----
 
     bool actif = false; ///< de M2020 à restaurer()
-    bool fichier_stylo = false; ///< de PrintInit à la fin de l'impression
+    std::atomic<bool> fichier_stylo = false; ///< de PrintInit à la fin de l'impression (lu aussi par l'interface)
+    std::atomic<bool> st_trace = false; ///< le fichier trace : décalages du stylo en cours posés, guide fini (Appui − / +)
     bool blanc = false; ///< essai à blanc
     bool xy_cale = false; ///< calage X/Y fait pendant cette séance : E7b le propose
     bool z_cale = false; ///< décalages du dessin posés : la hauteur de survol est connue
@@ -647,6 +648,7 @@ namespace {
         }
         blanc = xy_cale = z_cale = false;
         st_blanc = false;
+        st_trace = false;
         maj_sans_reprise();
     }
 
@@ -667,6 +669,10 @@ float appui(int8_t sens) {
 
 float appui_total() {
     return st_appui;
+}
+
+bool trace() {
+    return st_trace;
 }
 
 const char *nom() {
@@ -737,6 +743,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur) {
         return; // sans M2020 réussi : rien
     }
     const CodeM code_m;
+    st_trace = false;
     strlcpy(st_nom, n, sizeof(st_nom));
     st_couleur = couleur;
     st_stylo = stylo;
@@ -808,6 +815,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur) {
     }
     poser_dessin(); // pointe à 14 mm au-dessus du coin (xmin ; ymin), retour au fichier
     st_etape = Etape::aucune;
+    st_trace = true;
 }
 
 void m2022() {

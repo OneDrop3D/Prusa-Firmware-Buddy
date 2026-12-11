@@ -15004,3 +15004,46 @@ msgstr "Fehler: %s"
 #: src/gui/od3d/status_sheet_od3d.cpp
 msgid "During: %s"
 msgstr "Während: %s"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Pen %d of %d: %s"
+msgstr "Stift %d von %d: %s"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Drawing · pen %d of %d"
+msgstr "Zeichnen · Stift %d von %d"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Pressure -"
+msgstr "Druck -"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Pressure +"
+msgstr "Druck +"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Pressure"
+msgstr "Druck"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "Pen drawing"
+msgstr "Stiftzeichnung"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "A5 sheet"
+msgstr "A5-Blatt"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "Door open. Remove the pen before starting."
+msgstr "Tür offen. Stift vor dem Start entfernen."
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "Draw"
+msgstr "Start"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Pens: %d"
+msgstr "Stifte: %d"

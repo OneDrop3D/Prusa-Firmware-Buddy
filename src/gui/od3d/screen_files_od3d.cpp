@@ -32,6 +32,7 @@
 #include "screen_plate_od3d.hpp"
 #include <option/has_loadcell.h>
 #include <option/has_mmu2.h>
+#include <option/has_od3d_stylo.h>
 #include <option/has_toolchanger.h>
 #if HAS_LOADCELL() && HAS_MMU2()
     #include <feature/od3d/spool_calib_od3d.hpp>
@@ -649,6 +650,30 @@ FileInfo read_file_info(const char *path) {
     metric_record_custom(&metric_od3d_files, " info=%ui", unsigned(ticks_diff(ticks_ms(), start_ms)));
     return info;
 }
+
+namespace {
+
+    /// Fichier stylo : chaque stylo de son en-tête (« ; stylo_2 = Rouge ; E53935 ; … », STYLO.md §1.3), lu sur la clé ;
+    /// s'arrête au dernier des pens stylos. f(Pen) : le nom pointe dans la ligne lue, à copier tout de suite
+    template <class F>
+    void read_pens(const char *path, uint8_t pens, F &&f) {
+        AnyGcodeFormatReader gcode;
+        if (print_uses_usb() || !open_gcode(gcode, path) || !gcode->stream_metadata_start()) {
+            return;
+        }
+        GcodeBuffer buffer;
+        for (uint8_t seen = 0; seen < pens && gcode->stream_get_line(buffer, IGcodeReader::Continuations::Discard) == IGcodeReader::Result_t::RESULT_OK;) {
+            const auto [name, value] = buffer.line.parse_metadata();
+            print_info::Pen pen;
+            if (name.begin != nullptr && value.begin != nullptr
+                && print_info::parse_pen(std::string_view(&*name.begin, name.len()), std::string_view(&*value.begin, value.len()), pen)) {
+                f(pen);
+                ++seen;
+            }
+        }
+    }
+
+} // namespace
 
 bool print_uses_usb() {
     // Un transfert réseau aussi (envoi par Connect ou PrusaLink) : la clé est au fichier qui s'écrit, le tas au TLS ;
@@ -1823,12 +1848,21 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
         snprintf(amounts.data() + n, amounts.size() - n, "%s%.1f m", n ? dot : "", double(info.millimeters / 1000));
     }
     model.amounts = ui::raw(amounts.data());
-    fill_slots();
-    fill_alerts();
+    model.pen = HAS_OD3D_STYLO() && info.pens > 0; // ailleurs, M2020 refuse le fichier au départ : un G-code comme un autre
+    if (model.pen) {
+        fill_pens();
+        for (const uint8_t tag : { PreviewModel::tag_speed, PreviewModel::tag_plate, PreviewModel::tag_bed, PreviewModel::tag_nozzle, PreviewModel::tag_mesh, PreviewModel::tag_map }) {
+            zones[tag].Hide(); // ni vitesse, ni plateau, ni absorption, ni maillage, ni association des couleurs
+        }
+        zones[PreviewModel::tag_print].move(preview::draw); // « Tracer » sur tout le pied
+    } else {
+        fill_slots();
+        fill_alerts();
+    }
     fill_options();
     perf::note(perf::Step::preview, start_ms, ticks_us() - start_us, perf::usb - usb_before);
     update_buttons();
-    zones[model.can_print ? PreviewModel::tag_print : PreviewModel::tag_speed].SetFocus();
+    zones[model.can_print || model.pen ? PreviewModel::tag_print : PreviewModel::tag_speed].SetFocus();
 }
 
 ScreenPreview::~ScreenPreview() {
@@ -1863,6 +1897,38 @@ void ScreenPreview::fill_slots() {
 #endif
         model.slots[k] = { .look = slot.look, .label = ui::raw(slot_labels[k].data()), .grams = ui::raw(slot_grams[k].data()), .low = too_little };
     }
+}
+
+void ScreenPreview::fill_pens() {
+    // Une ligne par stylo : la pastille de sa couleur, « 1 · Noir ». Pas d'alerte (ni filament, ni plateau) : alert_text
+    // garde les libellés ; un stylo absent de l'en-tête garde son numéro seul
+    constexpr size_t label_size = 32;
+    static_assert(PreviewModel::max_slots * label_size <= std::tuple_size_v<decltype(alert_text)>);
+    StringViewUtf8Parameters<8> params;
+    _("Pens: %d").formatted(params, int(info.pens)).copyToRAM(amounts.data(), amounts.size());
+    model.slot_count = std::min<uint8_t>(info.pens, PreviewModel::max_slots);
+    model.slot_rows = print_info::list_rows(model.slot_count);
+    for (uint8_t k = 0; k < model.slot_count; ++k) {
+        snprintf(alert_text.data() + k * label_size, label_size, "%d", k + 1);
+        model.slots[k] = { .label = ui::raw(alert_text.data() + k * label_size) };
+    }
+    read_pens(path.data(), model.slot_count, [&](const print_info::Pen &pen) {
+        if (pen.index >= model.slot_count) {
+            return;
+        }
+        char *label = alert_text.data() + pen.index * label_size;
+        const int prefix = snprintf(label, label_size, "%d%s", pen.index + 1, dot);
+        size_t n = std::min(pen.name.size(), label_size - 1 - size_t(prefix));
+        while (n > 0 && n < pen.name.size() && (uint8_t(pen.name[n]) & 0xC0) == 0x80) {
+            --n; // coupé entre deux caractères
+        }
+        memcpy(label + prefix, pen.name.data(), n);
+        label[prefix + n] = '\0';
+        if (pen.has_colour) {
+            model.slots[pen.index].look.filament = Color::from_raw(pen.rgb); // style: couleur du stylo, lue dans le fichier
+        }
+    });
+    model.alert_lines = 0;
 }
 
 void ScreenPreview::fill_alerts() {
@@ -2019,7 +2085,13 @@ void ScreenPreview::click(uint8_t tag) {
         toggle_soak(heat_soak::nozzle_off);
         break;
     case PreviewModel::tag_print:
-        print_now();
+        if (model.pen) {
+            if (can_print()) { // le départ de Prusa, sans déchargement, maillage ni vitesse choisis : le mode stylo s'en charge
+                marlin_client::print_start(path.data(), marlin_client::PreviewSkipIfAble::tool_mapping);
+            }
+        } else {
+            print_now();
+        }
         return;
     case PreviewModel::tag_mesh:
         mesh_reuse = !mesh_reuse.value_or(true);

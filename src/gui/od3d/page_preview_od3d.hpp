@@ -47,6 +47,12 @@ struct PreviewModel {
     bool mesh_offered = false; ///< « Maillage » à côté d'« Imprimer »
     bool mesh_reuse = false; ///< repris (sinon palpé en entier)
     bool can_print = true; ///< clé présente, pas d'impression en cours : sinon « Imprimer » et « Associer » sont inactifs
+
+    /// Fichier stylo (T129) : les stylos à la place des bobines (slots : pastille look.filament, « 1 · Noir »), amounts
+    /// « Stylos : 2 », le pictogramme d'un stylo sans image ; à droite « Tracé au stylo », la feuille A5 et le rappel de la
+    /// porte et du stylo à la place des options ; « Tracer » sur tout le pied. Ni filament, ni association des couleurs,
+    /// ni maillage, ni vitesse, ni absorption
+    bool pen = false;
 };
 
 namespace preview {
@@ -103,6 +109,15 @@ namespace preview {
     }
     constexpr Rect16 map() {
         return layout::footer_button(1, 2);
+    }
+    /// « Tracer » d'un fichier stylo : tout le pied
+    inline constexpr Rect16 draw = layout::footer;
+    /// Fichier stylo, à droite : « Tracé au stylo », la feuille, puis le rappel
+    inline constexpr uint8_t pen_note_lines = 4;
+    constexpr Rect16 pen_note() {
+        const Rect16 inner = ui::panel_inner(right());
+        const int16_t below_sheet = inner.Top() + style::line_h(style::font_title) + style::gap;
+        return Rect16(right().Left(), below_sheet, right().Width(), uint16_t(pen_note_lines * style::line_h(style::font_body)));
     }
     /// Corps de la cible tag (Tag)
     constexpr Rect16 target(uint8_t tag, bool mesh_offered) {

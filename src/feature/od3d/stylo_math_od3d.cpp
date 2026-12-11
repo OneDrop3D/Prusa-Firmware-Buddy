@@ -144,4 +144,15 @@ Point spirale(uint8_t i) {
     return { d[i][0] * spirale_pas, d[i][1] * spirale_pas };
 }
 
+size_t couper_utf8(const char *texte, size_t longueur, size_t max) {
+    if (longueur <= max) {
+        return longueur;
+    }
+    size_t n = max;
+    while (n > 0 && (uint8_t(texte[n]) & 0xC0) == 0x80) {
+        --n; // texte[n] continue un caractère : il part en entier
+    }
+    return n;
+}
+
 } // namespace od3d::stylo_math

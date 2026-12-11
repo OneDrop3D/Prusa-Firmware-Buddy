@@ -62,6 +62,8 @@ Un fichier stylo est un G-code ordinaire, en millimètres, dans le repère de la
 | Vitesse Z | 20 mm/s (F1200) | plafonnée |
 | Accélération X/Y | 1500 mm/s², réglée par le firmware | — |
 | Stylos | 1 à 8 | refus au départ |
+| Nom d'un stylo (`M2021 N`) | 23 octets UTF-8 au plus (PrintForge coupe là) | coupé à 23 octets, entre deux caractères. L'écran montre les lettres accentuées (police « latin + accents » : é, è, ç, ü, ł…) ; un autre caractère s'affiche « ? » |
+| Porte | ouverte pendant tout le travail (le porte-stylo dépasse devant) | voir §4 |
 | Chauffe (`M104`, `M109`, `M140`, `M190`…) | interdite | consigne remise à 0 aussitôt |
 
 Autre imprimante ou autre firmware : CORE One L, INDX : `M2020` répond « Mode stylo : CORE One seulement » et arrête l'impression. Firmware Prusa d'origine : avertissement « fonctions non prises en charge », codes M inconnus ignorés, mouvements 100 mm en l'air.
@@ -159,3 +161,18 @@ leur code. Ici : une tare à nous (16 échantillons bruts, pointe en l'air, avan
 court déplacement, deux échantillons frais (`Loadcell::WaitBarrier`, `get_raw_value`, `GetScale`), et ainsi de suite.
 La tare et les seuils de Prusa ne sont pas touchés. La force est montrée en direct pendant les calages ; « À la main »
 interrompt le calage automatique à tout moment. Une pointe feutre peut marquer le rond : c'est normal.
+
+## 4. Porte, porte-stylo et poids du stylo (F1c)
+
+**La porte.** Porte-stylo monté, la tête tout à l'avant tape la porte fermée de 5 à 10 cm (mesure de l'utilisateur du
+11/12, T120). L'origine Y de la CORE One se fait à l'avant : porte fermée, elle serait fausse. D'où :
+- en mode stylo, la porte reste **ouverte** : étape « Ouvrez la porte » avant la première origine (capteur absent :
+  l'utilisateur confirme « Elle est ouverte ») ; porte fermée ensuite, nos trajets attendent (« Rouvrez la porte »), un
+  tracé en cours se met en pause, et la reprise est refusée tant qu'elle est fermée ;
+- réglage mémorisé « Porte-stylo monté » (`OD3D Porte Stylo`), mis à Oui au premier travail au stylo, demandé à la fin
+  (« Le porte-stylo reste-t-il monté ? »). À Oui et porte fermée : toute origine et tout départ d'impression sont
+  refusés (« Porte-stylo monté : ouvrez la porte, ou retirez-le. », avec « Je l'ai retiré » qui le remet à Non), une
+  impression en cours se met en pause, et la butée logicielle avant est relevée à 100 mm de l'avant de la course
+  (`zone_avant_porte`) pour tout mouvement d'axes connus, parcages de Prusa compris ;
+- l'arrêt d'urgence de porte de Prusa, s'il est activé, bloquerait tout mouvement porte ouverte : le fichier stylo est
+  alors refusé (« Arrêt d'urgence de porte actif… »).

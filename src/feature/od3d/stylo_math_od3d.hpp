@@ -297,4 +297,15 @@ Recherche chercher_rond(Point depart, F &&touche, Rond &rond) {
     return bon(rond.diametre_x) && bon(rond.diametre_y) ? Recherche::ok : Recherche::diametre;
 }
 
+// ---- Porte, nom du stylo (F1c) ----
+
+/// Mesure de l'utilisateur du 11/12 (fiche T120) : porte-stylo monté, la tête tout à l'avant tape la porte fermée de 5 à
+/// 10 cm. Porte fermée, la buse ne va pas à moins de 100 mm de l'avant de sa course (Y_MIN_POS). À revoir si la pièce
+/// change.
+inline constexpr float zone_avant_porte = 100.f;
+
+/// Nom d'un stylo (M2021 N) : 23 octets UTF-8 au plus, coupé entre deux caractères ; rend la longueur gardée
+inline constexpr size_t nom_max = 23;
+size_t couper_utf8(const char *texte, size_t longueur, size_t max = nom_max);
+
 } // namespace od3d::stylo_math

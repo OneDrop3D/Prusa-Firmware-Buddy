@@ -14782,3 +14782,43 @@ msgstr "Regol.: a mano"
 #, c-format
 msgid "Force: %d g"
 msgstr "Forza: %d g"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Open the door.\n"
+"Keep it open during all the work: the pen holder sticks out in front."
+msgstr ""
+"Aprire lo sportello.\n"
+"Tenerlo aperto per tutto il lavoro: il portapenna sporge davanti."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "It is open"
+msgstr "È aperto"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Open the door again.\n"
+"The pen holder would hit it."
+msgstr ""
+"Riaprire lo sportello.\n"
+"Il portapenna lo toccherebbe."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen holder mounted: open the door, or remove it."
+msgstr "Portapenna montato: aprire lo sportello o toglierlo."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "I removed it"
+msgstr "L'ho tolto"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Is the pen holder staying on?"
+msgstr "Il portapenna resta montato?"
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid ""
+"Door emergency stop is on: pen mode needs the door open. Turn it off in the "
+"settings."
+msgstr ""
+"Arresto di emergenza sportello attivo: la penna richiede lo sportello "
+"aperto. Disattivarlo."

@@ -14531,3 +14531,43 @@ msgstr "Nast.: ručně"
 #, c-format
 msgid "Force: %d g"
 msgstr "Síla: %d g"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Open the door.\n"
+"Keep it open during all the work: the pen holder sticks out in front."
+msgstr ""
+"Otevřete dvířka.\n"
+"Nechte je otevřená po celou práci: držák pera vyčnívá dopředu."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "It is open"
+msgstr "Jsou otevřená"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Open the door again.\n"
+"The pen holder would hit it."
+msgstr ""
+"Otevřete znovu dvířka.\n"
+"Držák pera by narazil."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen holder mounted: open the door, or remove it."
+msgstr "Držák pera nasazen: otevřete dvířka, nebo ho sundejte."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "I removed it"
+msgstr "Sundal jsem"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Is the pen holder staying on?"
+msgstr "Zůstane držák pera nasazený?"
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid ""
+"Door emergency stop is on: pen mode needs the door open. Turn it off in the "
+"settings."
+msgstr ""
+"Nouzové zastavení dvířek je zapnuté: pero vyžaduje otevřená dvířka. Vypněte "
+"ho v nastavení."

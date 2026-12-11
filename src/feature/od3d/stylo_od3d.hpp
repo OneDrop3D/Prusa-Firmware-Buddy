@@ -52,6 +52,10 @@ enum class Etape : uint8_t {
     auto_xy, ///< calage X/Y par le capteur, sur le rond
     refus_capteur, ///< le capteur ne sent pas le stylo : calage à la main
     refus_refaire, ///< rond mal mesuré : calage à refaire, une fois
+    porte_ouvrir, ///< avant la première origine : porte ouverte (capteur absent : l'utilisateur le confirme) (F1c)
+    porte_fermee, ///< porte fermée pendant le travail : rien ne bouge
+    porte_stylo, ///< hors mode stylo : origine ou impression refusée, porte-stylo monté et porte fermée
+    garder_porte_stylo, ///< fin : le porte-stylo reste-t-il monté ?
 };
 
 /// Ce que l'écran montre (lu depuis l'interface)
@@ -98,8 +102,11 @@ void on_print_start(bool fichier_stylo);
 void on_print_end();
 /// L'impression en cours est un fichier stylo (de PrintInit à la fin) : ni rétraction automatique, ni sécurité collision
 bool fichier();
-/// G28_no_parser : true si un stylo est peut-être monté (l'impression en cours est arrêtée)
+/// G28_no_parser : true si un stylo est peut-être monté, ou porte-stylo monté et porte fermée (l'impression en cours est
+/// arrêtée)
 bool refuse_origine();
+/// print_resume : true tant que la porte est fermée, porte-stylo monté
+bool refuse_reprise();
 /// Coupure de courant (ac_fault_isr) : vrai dès M2020 et tant qu'un stylo est monté ; lit un std::atomic<bool>
 extern std::atomic<bool> sans_reprise_;
 inline bool sans_reprise() {
@@ -114,6 +121,7 @@ float degagement_reprise(float prusa);
 
 inline bool fichier() { return false; }
 inline bool refuse_origine() { return false; }
+inline bool refuse_reprise() { return false; }
 inline bool sans_reprise() { return false; }
 inline void step() {}
 inline void on_print_start(bool) {}

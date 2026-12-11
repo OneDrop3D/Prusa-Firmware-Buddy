@@ -304,3 +304,14 @@ TEST_CASE("stylo F1b : spirale du plus proche au plus loin") {
         avant = d;
     }
 }
+
+TEST_CASE("stylo F1c : nom coupé à 23 octets, entre deux caractères") {
+    CHECK(couper_utf8("Noir", 4) == 4);
+    const char *long_ascii = "Feutre noir tres tres long";
+    CHECK(couper_utf8(long_ascii, std::strlen(long_ascii)) == 23);
+    // « é » (2 octets) à cheval sur le 23e octet : il part en entier ; juste avant, il reste
+    const char *accent = "Feutre vert tres fonceé et large"; // é en octets 22 et 23
+    CHECK(couper_utf8(accent, std::strlen(accent)) == 22);
+    const char *entier = "Feutre vert tres foncé et large"; // é en octets 21 et 22
+    CHECK(couper_utf8(entier, std::strlen(entier)) == 23);
+}

@@ -14647,3 +14647,43 @@ msgstr "Ust.: ręcznie"
 #, c-format
 msgid "Force: %d g"
 msgstr "Siła: %d g"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Open the door.\n"
+"Keep it open during all the work: the pen holder sticks out in front."
+msgstr ""
+"Otwórz drzwi.\n"
+"Zostaw je otwarte przez całą pracę: uchwyt pisaka wystaje z przodu."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "It is open"
+msgstr "Są otwarte"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Open the door again.\n"
+"The pen holder would hit it."
+msgstr ""
+"Otwórz drzwi ponownie.\n"
+"Uchwyt pisaka by w nie uderzył."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen holder mounted: open the door, or remove it."
+msgstr "Uchwyt pisaka zamontowany: otwórz drzwi lub go zdejmij."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "I removed it"
+msgstr "Zdjąłem go"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Is the pen holder staying on?"
+msgstr "Czy uchwyt pisaka zostaje?"
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid ""
+"Door emergency stop is on: pen mode needs the door open. Turn it off in the "
+"settings."
+msgstr ""
+"Zatrzymanie awaryjne drzwi włączone: pisak wymaga otwartych drzwi. Wyłącz je"
+" w ustawieniach."

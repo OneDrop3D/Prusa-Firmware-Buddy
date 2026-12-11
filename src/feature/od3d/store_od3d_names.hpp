@@ -22,5 +22,6 @@ inline constexpr uint16_t stylo_monte = journal::hash("OD3D Stylo Present");
 inline constexpr uint16_t stylo_xy = journal::hash("OD3D Stylo XY");
 inline constexpr uint16_t stylo_calage = journal::hash("OD3D Stylo Calage");
 inline constexpr uint16_t stylo_seuil = journal::hash("OD3D Stylo Seuil");
+inline constexpr uint16_t porte_stylo = journal::hash("OD3D Porte Stylo");
 
 } // namespace od3d::store::names

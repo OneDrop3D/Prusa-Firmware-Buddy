@@ -1,0 +1,235 @@
+/// @file
+/// OneDrop3D (T105, PLAN_2026-12-10_interface.md §7.9) : la famille Impression dans le banc d'images, avec les vraies
+/// fonctions de dessin : l'écran Impression (page_printing_od3d) au repos, pendant un changement d'outil, en pause, à la
+/// fin, avec une question et avec un échec (et leurs feuilles, page_status_od3d) ; l'en-tête avec le bandeau d'état
+/// (en cours avec « Annuler », question, échec) sur l'onglet Réglages ; l'écran d'une erreur qui demande un geste. Sur
+/// l'imprimante l'en-tête et les onglets sont des fenêtres, et l'image du modèle une fenêtre directe : ici ui::header,
+/// ui::tab_bar et une image d'exemple en tiennent lieu.
+#include "banc.hpp"
+
+#include <gui/od3d/page_printing_od3d.hpp>
+#include <gui/od3d/page_settings_od3d.hpp>
+#include <gui/od3d/page_status_od3d.hpp>
+
+#include <catch2/catch_test_macros.hpp>
+#include <cmath>
+
+using namespace od3d;
+
+namespace {
+
+using style::Tone;
+using Kind = ui::Status::Kind;
+
+template <size_t N>
+void set(std::array<char, N> &out, const char *s) {
+    size_t i = 0;
+    for (; s[i] && i + 1 < N; ++i) {
+        out[i] = s[i];
+    }
+    out[i] = '\0';
+}
+
+ui::Chrome chrome_of(ui::Text title, uint8_t tab) {
+    ui::Chrome ch { .title = title, .has_back = true, .nozzle = 215, .bed = 60, .chamber = 31, .network = &img::lan_16x16, .tab = tab };
+    set(ch.clock, "19:43");
+    return ch;
+}
+
+ui::Status status_of(Kind kind, const char *text, int8_t percent = -1, bool cancel = false) {
+    ui::Status s { .kind = kind, .percent = percent, .can_cancel = cancel, .spin = 7 };
+    set(s.text, text);
+    return s;
+}
+
+// ---- L'image du modèle (sur l'imprimante : la vignette du G-code, fenêtre directe PrintThumb) ----
+
+// style-debut: image d'exemple du modèle, calculée point par point (sur l'imprimante : la vignette du G-code en flash externe)
+/// Un cube orange en perspective sur fond transparent, comme une vignette de PrusaSlicer
+Color cube_pixel(const void *, int x, int y, Color under) {
+    const Rect16 r = printing_image();
+    const float cx = r.Left() + r.Width() / 2.0f, cy = r.Top() + r.Height() / 2.0f;
+    const float u = (x - cx) / 30.0f, v = (y - cy) / 30.0f;
+    // Trois faces : dessus (losange), gauche, droite
+    const bool top = std::fabs(u) + std::fabs(v + 0.5f) * 2 <= 1 && v < 0.0f;
+    const bool side = std::fabs(u) <= 1 && v >= -0.5f + std::fabs(u) * 0.5f && v <= 1.0f - std::fabs(u) * 0.5f;
+    if (top) {
+        return Color::from_rgb(0xFF, 0xA0, 0x40); // style: teinte du modèle d'exemple
+    }
+    if (side) {
+        return u < 0 ? Color::from_rgb(0xE0, 0x7A, 0x1E) : Color::from_rgb(0xB8, 0x5E, 0x12); // style: teinte du modèle d'exemple
+    }
+    return under;
+}
+
+/// La vignette comme PrintThumb la peint : l'image, grisée au-dessus de la hauteur imprimée
+void print_thumb(ui::Canvas &c, uint8_t percent) {
+    const Rect16 r = printing_image();
+    ui::print_image(c, r, cube_pixel, nullptr, int16_t(r.Top() + r.Height() * (100 - percent) / 100));
+}
+// style-fin
+
+// ---- L'écran Impression ----
+
+struct PrintExample {
+    PrintingModel m;
+    bool sheet = false; ///< une feuille ouverte par-dessus
+    StatusSheetModel s {};
+};
+
+PrintExample example_print() {
+    PrintExample e;
+    PrintingModel &m = e.m;
+    m.chrome = chrome_of(ui::tr(N_("Printing")), 1);
+    m.percent = 47;
+    m.image = true;
+    set(m.hero, "47 %");
+    m.has_spool = true;
+    m.spool = { Color::from_raw(0xEDEDED), 80 }; // style: teinte de bobine d'exemple
+    set(m.spool_label, "2 \xC2\xB7 PLA");
+    set(m.remaining, "Reste 1 h 23 \xC2\xB7 Z 12.4 mm");
+    set(m.state, "fin 14:32");
+    m.status = status_of(Kind::info, "Prochain changement dans 12 min");
+    set(m.speed, "100 %");
+    set(m.live_z, "0.000");
+    m.adjust = ui::tr(N_("Adjust"));
+    m.pause = ui::tr(N_("Pause"));
+    m.stop = ui::tr(N_("Stop print"));
+    m.live_z_on = false; // au-dessus d'1 mm
+    m.chrome.focus = PrintingModel::tag_pause;
+    return e;
+}
+
+PrintExample example_print_busy() {
+    PrintExample e = example_print();
+    e.m.status = status_of(Kind::busy, "Changement d'outil \xC2\xB7 Chargement vers la buse", 60);
+    return e;
+}
+
+PrintExample example_print_paused() {
+    PrintExample e = example_print();
+    set(e.m.state, "en pause");
+    e.m.pause = ui::tr(N_("Resume printing"));
+    e.m.status = status_of(Kind::info, "Cube_0.2mm_PLA_COREONE_2h14m");
+    e.m.chrome.focus = PrintingModel::tag_pause;
+    return e;
+}
+
+PrintExample example_print_done() {
+    PrintExample e = example_print();
+    e.m.percent = 100;
+    set(e.m.hero, "100 %");
+    set(e.m.remaining, "Temps impression 2 h 14");
+    set(e.m.state, "termin\xC3\xA9" "e");
+    e.m.status = status_of(Kind::info, "Cube_0.2mm_PLA_COREONE_2h14m");
+    e.m.speed_on = e.m.live_z_on = false;
+    e.m.adjust_on = false;
+    e.m.pause = ui::tr(N_("Print again"));
+    e.m.stop = ui::tr(N_("Home"));
+    e.m.stop_danger = false;
+    e.m.chrome.focus = PrintingModel::tag_stop;
+    return e;
+}
+
+/// La question de Prusa pendant un changement d'outil, sa feuille ouverte
+PrintExample example_print_ask() {
+    PrintExample e = example_print();
+    e.m.status = status_of(Kind::ask, "Changement d'outil \xC2\xB7 La couleur est-elle correcte ?");
+    e.sheet = true;
+    e.s.tone = Tone::warning;
+    set(e.s.title, "Changement d'outil");
+    set(e.s.text, "La couleur est-elle correcte ?");
+    e.s.buttons = { ui::tr(N_("YES")), ui::tr(N_("PURGE MORE")), ui::tr(N_("RETRY")) };
+    e.s.looks = { ui::Look::primary, ui::Look::raised, ui::Look::raised };
+    e.s.count = 3;
+    e.s.focus = 0;
+    return e;
+}
+
+/// Une action échouée, la feuille de l'échec ouverte
+PrintExample example_print_failed() {
+    PrintExample e = example_print();
+    e.m.status = status_of(Kind::failed, "\xC3\x89" "chec : Chargement 3 \xC2\xB7 Avance vers le FINDA");
+    e.sheet = true;
+    e.s.tone = Tone::danger;
+    set(e.s.title, "\xC3\x89" "chec : Chargement 3");
+    set(e.s.text, "Pendant : Avance vers le FINDA\nprusa.io/04101");
+    e.s.buttons = { ui::tr(N_("Retry")), ui::tr(N_("Close")) };
+    e.s.looks = { ui::Look::primary, ui::Look::outline };
+    e.s.enabled = { false, true, true }; // pendant une impression, l'atelier attendrait sa fin
+    e.s.count = 2;
+    e.s.focus = 1;
+    return e;
+}
+
+/// La page entière : sur l'imprimante l'en-tête, les onglets et l'image du modèle sont des fenêtres de l'écran
+void print_page(ui::Canvas &c, const PrintExample &e) {
+    ui::Canvas under = e.sheet ? c.within(ui::sheet_above(ui::SheetSize::small)) : c;
+    draw_printing(under, e.m);
+    print_thumb(under, e.m.percent);
+    ui::header(under, e.m.chrome);
+    ui::tab_bar(under, e.m.chrome);
+    if (e.sheet) {
+        draw_status_sheet(c, e.s);
+    }
+}
+
+// ---- L'en-tête et son bandeau, sur l'onglet Réglages ----
+
+SettingsModel example_settings(ui::Status status, uint8_t focus) {
+    SettingsModel m { .chrome = chrome_of(ui::tr(N_("Settings")), 3), .count = 12 };
+    const ui::Text titles[] = { ui::tr(N_("Tuning")), ui::tr(N_("Printing")), ui::tr(N_("Filament")), ui::raw("MMU"), ui::tr(N_("Hardware")), ui::tr(N_("Chamber")),
+        ui::tr(N_("Display")), ui::tr(N_("Sound")), ui::tr(N_("Network")), ui::tr(N_("Language")), ui::tr(N_("System")), ui::tr(N_("Info")) };
+    for (uint8_t i = 0; i < m.count; ++i) {
+        m.blocks[i] = { &img::settings_16x16, &style::tile, titles[i], ui::raw("") };
+    }
+    m.chrome.status = status;
+    m.chrome.focus = focus;
+    return m;
+}
+
+void settings_page(ui::Canvas &c, const SettingsModel &m) {
+    draw_settings(c, m);
+    ui::header(c, m.chrome);
+    ui::tab_bar(c, m.chrome);
+}
+
+// ---- L'écran d'une erreur qui demande un geste ----
+
+LoadErrorModel example_error() {
+    LoadErrorModel m;
+    m.tone = Tone::danger;
+    m.title = ui::raw("FINDA ne s'est pas d\xC3\xA9" "clench\xC3\xA9");
+    set(m.text, "Le capteur FINDA ne s'est pas d\xC3\xA9" "clench\xC3\xA9 pendant le chargement du filament. V\xC3\xA9rifiez que le filament "
+                "peut avancer et que le capteur fonctionne.");
+    set(m.during, "Pendant : Chargement 3 \xC2\xB7 Avance vers le FINDA");
+    set(m.link, "prusa.io/04101");
+    m.buttons = { ui::tr(N_("RETRY")), ui::tr(N_("SLOWLY")), ui::tr(N_("Stop the print")) };
+    m.looks = { ui::Look::primary, ui::Look::raised, ui::Look::outline };
+    m.count = 3;
+    m.focus = 0;
+    return m;
+}
+
+void error_page(ui::Canvas &c, const LoadErrorModel &m) {
+    draw_load_error(c, m);
+    ui::Chrome ch = chrome_of(ui::tr(N_("Filament")), ui::no_tab);
+    ch.has_back = false;
+    ui::header(c, ch);
+}
+
+} // namespace
+
+TEST_CASE("od3d banc: printing family (T105)") {
+    banc::page("impression", print_page, example_print());
+    banc::page("impression-occupe", print_page, example_print_busy());
+    banc::page("impression-pause", print_page, example_print_paused());
+    banc::page("impression-fin", print_page, example_print_done());
+    banc::page("impression-question", print_page, example_print_ask());
+    banc::page("impression-echec", print_page, example_print_failed());
+    banc::page("en-tete-repos", settings_page, example_settings({}, ui::tag_temps));
+    banc::page("en-tete-occupe", settings_page, example_settings(status_of(Kind::busy, "Chargement 2 \xC2\xB7 Purge", 45, true), ui::tag_cancel));
+    banc::page("en-tete-question", settings_page, example_settings(status_of(Kind::ask, "Chargement 2 \xC2\xB7 Poussez le filament"), 0));
+    banc::page("en-tete-echec", settings_page, example_settings(status_of(Kind::failed, "\xC3\x89" "chec : Chargement 2 \xC2\xB7 Insertion"), ui::tag_status));
+    banc::page("ecran-erreur", error_page, example_error());
+}

@@ -14188,3 +14188,31 @@ msgstr "Recettes"
 #: src/gui/od3d/screen_climate_od3d.hpp
 msgid "Slow cool-down"
 msgstr "Descente douce"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Loading %d"
+msgstr "Chargement %d"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Unloading %d"
+msgstr "Déchargement %d"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Preloading %d"
+msgstr "Préchargement %d"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Ejecting %d"
+msgstr "Éjection %d"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Cutting %d"
+msgstr "Coupe %d"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "%s failed"
+msgstr "Échec : %s"
+
+#: src/gui/od3d/status_sheet_od3d.cpp
+msgid "During: %s"
+msgstr "Pendant : %s"

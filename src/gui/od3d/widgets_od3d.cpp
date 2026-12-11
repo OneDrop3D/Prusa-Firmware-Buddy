@@ -8,6 +8,9 @@
 #include "screen_themes_od3d.hpp"
 #include "screen_temperatures_od3d.hpp"
 #include "island_od3d.hpp"
+#include "op_status_gui_od3d.hpp"
+#include "page_screen_od3d.hpp"
+#include "status_sheet_od3d.hpp"
 #include "layout_od3d.hpp"
 #include "frost_od3d.hpp"
 #include "perf_od3d.hpp"
@@ -633,14 +636,6 @@ Color ground(const window_t *parent) {
 }
 
 namespace {
-    /// Fond de la barre d'onglets : de verre sur l'accueil illustré ; ailleurs, le bas du dégradé de la page (retour du
-    /// 08/12 au soir : la livrée passait sous les onglets des Réglages) ; en Classique, sa couleur, comme avant
-    Color bar_ground(const window_t *parent) {
-        return ground(parent) == style::canvas || !theme::is_key(style::screen) ? style::tab_bar : style::screen;
-    }
-} // namespace
-
-namespace {
     /// COLOR_NONE : le fond de l'écran (DESIGN.md : un élément se détoure toujours sur le fond de son écran)
     Color back_of(const window_t *parent, Color back) {
         return back != COLOR_NONE ? back : ground(parent);
@@ -835,38 +830,6 @@ void draw_temps(Rect16 rect, const Temps &temps, Color fg, Color bg, bool center
     fill_to(rect.Left() + rect.Width());
 }
 
-TempsButton::TempsButton(window_t *parent, Rect16 body)
-    : Card(parent, style::with_ring(body), open_temperatures, COLOR_NONE, COLOR_NONE, style::radius_small)
-    , temps(Temps::read()) {}
-
-void TempsButton::unconditionalDraw() {
-    const Rect16 r = GetRect();
-    const uint64_t key = uint64_t(uint16_t(temps.nozzle)) | uint64_t(uint16_t(temps.bed)) << 16 | uint64_t(uint16_t(temps.chamber)) << 32
-        | uint64_t(IsFocused()) << 48 | uint64_t(r.Left() & 0x1ff) << 49 | uint64_t(r.Top() & 0x3f) << 58; // même hauteur dans les deux en-têtes
-    if (!chrome::kept(chrome::Slot::temps, key, std::exchange(first_draw, false), GetParent())) {
-        Card::unconditionalDraw();
-    }
-}
-
-void TempsButton::invalidate(Rect16 rect) {
-    chrome::forget(chrome::Slot::temps);
-    Card::invalidate(rect);
-}
-
-void TempsButton::draw_content(Rect16 body) {
-    draw_temps(Rect16(body.Left() + 4, body.Top() + (body.Height() - 16) / 2, body.Width() - 8, 16), temps, style::text, fill(), true);
-}
-
-void TempsButton::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    if (event == GUI_event_t::LOOP) {
-        if (const Temps t = Temps::read(); t != temps) {
-            temps = t;
-            invalidate_content(); // les chiffres seuls : le bouton n'est pas repeint, il ne clignote plus
-        }
-    }
-    Card::windowEvent(sender, event, param);
-}
-
 TempsCard::TempsCard(window_t *parent, Rect16 body)
     : Card(parent, style::with_ring(body), open_temperatures)
     , temps(Temps::read()) {}
@@ -886,281 +849,8 @@ void TempsCard::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     Card::windowEvent(sender, event, param);
 }
 
-NetworkIcon::NetworkIcon(window_t *parent, point_i16_t at)
-    : window_icon_t(parent, Rect16(at.x, at.y, 16, 16), &img::wifi_16x16) {
-    SetBackColor(ground(parent));
-    update();
-}
-
-void NetworkIcon::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    if (event == GUI_event_t::LOOP) {
-        update();
-    }
-    window_icon_t::windowEvent(sender, event, param);
-}
-
-void NetworkIcon::update() {
-    // Même règle que l'en-tête Prusa (window_header_t::updateNetwork)
-    const uint32_t id = netdev_get_active_id();
-    const auto status = netdev_get_status(id);
-    const bool up = status == NETDEV_NETIF_UP;
-    const img::Resource *icon = &img::lan_16x16;
-#if HAS_ESP()
-    if (id == NETDEV_ESP_ID) {
-        if (const uint32_t now = ticks_ms(); ticks_diff(now, last_signal_ms) > 1000) {
-            last_signal_ms = now;
-            signal = esp_signal_strength().value_or(0);
-        }
-        icon = (!up || signal >= -70) ? &img::wifi_16x16 : (signal >= -80 ? &img::wifi_mid_16x16 : &img::wifi_low_16x16);
-    }
-#endif
-    SetRes(icon);
-    set_visible(status != NETDEV_UNLINKED);
-    set_shadow(!up);
-}
-
-Clock::Clock(window_t *parent, Rect16 rect)
-    : window_text_t(parent, rect, is_multiline::no) {
-    set_font(Font::small);
-    SetAlignment(Align_t::RightCenter());
-    SetTextColor(style::text_muted);
-    SetBackColor(ground(parent));
-    SetPadding({ 0, 0, 0, 0 });
-    time_tools::update_time();
-    SetText(string_view_utf8::MakeRAM(time_tools::get_time()));
-}
-
-void Clock::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    if (event == GUI_event_t::LOOP && time_tools::update_time()) {
-        Invalidate(); // même texte (même tampon), autre heure
-    }
-    window_text_t::windowEvent(sender, event, param);
-}
-
-namespace {
-
-    // En-tête de 40 px (style::header), de droite à gauche : heure, réseau, températures, puis le titre prend le reste
-    constexpr int16_t header_gap = 6;
-    constexpr uint16_t temps_w = 173; ///< 3 × (icône 16 + 2) + « 230° » « 110° » « 45° » + 2 × 6, plus 4 de chaque côté
-    /// Une seule hauteur pour le retour, les températures et la pastille, dans les deux en-têtes : la tuile de la ligne
-    /// « ‹ Retour » des listes (26 px, menu_od3d.cpp)
-    constexpr uint8_t item_h = 26;
-
-    /// Hauteurs : l'en-tête normal (40 px, trait en 40) ou compact (31 px, trait en 31) pour les écrans de Prusa dont
-    /// le contenu commence à 32 (GuiDefaults::HeaderHeight), sans retour
-    struct Geometry {
-        uint16_t h; ///< hauteur sans le trait
-    };
-    constexpr Geometry normal_geometry { style::header.Height() };
-    constexpr Geometry compact_geometry { 31 };
-    static_assert(compact_geometry.h + 1 <= GuiDefaults::HeaderHeight, "le contenu des écrans de Prusa commence sous le trait");
-    static_assert((compact_geometry.h - item_h) / 2 >= style::ring, "la marge de 2 px des éléments tient dans l'en-tête compact");
-    const Geometry &geometry(bool compact) {
-        return compact ? compact_geometry : normal_geometry;
-    }
-    constexpr Rect16 back_body = { style::margin, (style::header.Height() - item_h) / 2, item_h, item_h };
-    static_assert(style::inside(style::back_touch, style::with_ring(back_body)));
-
-    uint16_t clock_w() {
-        return (time_tools::get_time_format() == time_tools::TimeFormat::_24h ? 5 : 8) * width(Font::small);
-    }
-    int16_t clock_x() {
-        return style::screen_w - style::margin - clock_w();
-    }
-    int16_t network_x() {
-        return clock_x() - header_gap - 16;
-    }
-    Rect16 temps_body(const Geometry &g = normal_geometry) {
-        return Rect16(network_x() - header_gap - temps_w, (g.h - item_h) / 2, temps_w, item_h);
-    }
-    Rect16 title_rect(bool has_back, const Geometry &g = normal_geometry) {
-        // Le titre n'est pas actif : il peut passer sur la zone tactile du retour, 6 px après son disque
-        const int16_t x = has_back ? back_body.Right() + 1 + header_gap : style::margin;
-        return Rect16(x, 0, temps_body(g).Left() - style::ring - header_gap - x, g.h);
-    }
-
-    // Pastille de l'opération en arrière-plan, collée au bouton des températures : anneau, « 47% 1h23 », « PA chauffe ».
-    // Elle prend la place du titre, qu'elle cache, jusqu'au disque du retour.
-    constexpr uint16_t island_w = 150; ///< 13 caractères ; 12 avec l'heure sur 12 h, plus large
-    constexpr uint8_t island_spinner = 16;
-    constexpr int16_t island_pad = 7; ///< bord gauche → anneau
-    constexpr int16_t island_text_gap = 5; ///< anneau → texte
-    constexpr int16_t island_text_end = 4; ///< texte → bord droit
-    constexpr int16_t island_min_left = back_body.Right() + 1 + 2 * style::ring + header_gap; ///< après le disque du retour
-    constexpr uint32_t island_spin_ms = 1200; ///< un tour
-    /// Gris du disque du retour : le noir de la maquette (Apple) ne se voyait pas sur le fond #1B1C1E de l'en-tête
-    const Color &island_fill = style::secondary;
-    Rect16 island_body(const Geometry &g) {
-        const int16_t right = temps_body(g).Left() - 2 * style::ring - header_gap;
-        const int16_t left = std::max<int16_t>(right - island_w, island_min_left);
-        return Rect16(left, (g.h - item_h) / 2, right - left, item_h);
-    }
-    // Heure sur 12 h (8 caractères) : la place la plus étroite
-    static_assert(style::screen_w - style::margin - 8 * width(Font::small) - 2 * header_gap - 16 - temps_w - 2 * style::ring - header_gap - island_min_left - island_pad - island_spinner - island_text_gap - island_text_end >= 12 * width(Font::small), "12 caractères (island::format_text)");
-    /// Anneau de 3 px dans un carré de island_spinner px : chaque pixel de l'anneau prend arc(angle depuis le haut, dans
-    /// le sens des aiguilles d'une montre, de 0 à 2π) ; hors de l'anneau, bg, mélangé à ses bords (anticrénelage)
-    template <class Arc>
-    void draw_island_ring(Rect16 rect, Color bg, Arc arc) {
-        if (noted(rect)) {
-            return;
-        }
-        constexpr int d = island_spinner;
-        draw_pixels(rect, [&](int x, int y) {
-            const float r = spool::radius_in_square(x, y, d);
-            const uint8_t cover = spool::beyond_quarters(r, d / 2.0f - 3) - spool::beyond_quarters(r, d / 2.0f);
-            if (cover == 0) {
-                return bg;
-            }
-            float a = std::atan2(float(2 * x + 1 - d), float(d - 2 * y - 1));
-            if (a < 0) {
-                a += 2 * std::numbers::pi_v<float>;
-            }
-            return spool::mix_quarters(bg, arc(a), cover);
-        });
-    }
-
-    void go_back() {
-        Screens::Access()->close_screen();
-    }
-
-} // namespace
-
 void menu_back() {
     Screens::Access()->close_screen_or_dialog(); // dans le dialogue de choix (T102) : le ferme, l'écran dessous reste
-}
-
-BackButton::BackButton(window_t *parent, Action action)
-    : IconButton(parent, style::with_ring(back_body), action ? action : go_back, img::arrow_left_16x16, {}, style::tile, style::radius_small) {}
-
-Rect16 BackButton::get_rect_for_touch() const {
-    return style::back_touch;
-}
-
-void BackButton::unconditionalDraw() {
-    if (!chrome::kept(chrome::Slot::back, 1 | uint64_t(IsFocused()) << 1 | uint64_t(GetRect().Top() & 0xff) << 2, std::exchange(first_draw, false), GetParent())) {
-        IconButton::unconditionalDraw();
-    }
-}
-
-void BackButton::invalidate(Rect16 rect) {
-    chrome::forget(chrome::Slot::back);
-    IconButton::invalidate(rect);
-}
-
-void BackButton::click_sound(bool) const {
-    if (!ui_sounds::play(ui_sounds::Cue::back)) {
-        sound::play(SoundType::button_echo); // sons de l'interface coupés : le bip de Prusa, comme avant
-    }
-}
-
-void BackButton::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    // Les deux sens, comme les écrans de Prusa (un balayage vers la gauche y est aussi un retour) ; pas pendant le réglage
-    // d'une valeur à la molette (ligne de liste en mode édition)
-    if (event == GUI_event_t::TOUCH_SWIPE_RIGHT || event == GUI_event_t::TOUCH_SWIPE_LEFT) {
-        // Dans un menu, sa ligne « Retour » le prend (WindowMenu) : un seul retour, un seul son
-        if (IsVisible() && IsEnabled() && !IWindowMenuItem::edited_item() && action != menu_back) {
-            click_sound(false);
-            action();
-        }
-        return;
-    }
-    IconButton::windowEvent(sender, event, param);
-}
-
-IslandPill::IslandPill(window_t *parent, Rect16 body, window_t &title)
-    : Card(parent, style::with_ring(body), island::activate, island_fill, COLOR_NONE, body.Height() / 2)
-    , title(title) {
-    set_visible(false);
-    set_enabled(false);
-    drawn = island::face();
-    sync(drawn.kind != island::Kind::none);
-}
-
-void IslandPill::sync(bool show) {
-    if (show == IsVisible()) {
-        return;
-    }
-    set_visible(show);
-    set_enabled(show);
-    // Le cadre repeint le fond du titre caché ; cachée, sa place revient au titre, dont le rect la couvre
-    title.set_visible(!show);
-}
-
-void IslandPill::draw_content(Rect16 body) {
-    using island::Kind;
-    using island::Tone;
-    const island::Face &f = drawn;
-    const Color bg = fill();
-    const Rect16 mark(body.Left() + island_pad, body.Top() + (body.Height() - island_spinner) / 2, island_spinner, island_spinner);
-    Color fg = style::text_strong;
-    switch (f.kind) {
-    case Kind::none:
-        return; // cachée
-    case Kind::process:
-    case Kind::wait:
-    case Kind::filament: {
-        // Anneau dont le quart orange tourne, puis « PA 2/5 », « 2·45% » (emplacement de l'atelier) ou « 45% »
-        const float start = 2 * std::numbers::pi_v<float> * (ticks_ms() % island_spin_ms) / island_spin_ms;
-        draw_island_ring(mark, bg, [&](float a) {
-            a -= start;
-            if (a < 0) {
-                a += 2 * std::numbers::pi_v<float>;
-            }
-            return a < std::numbers::pi_v<float> / 2 ? style::accent : style::line;
-        });
-        break;
-    }
-    case Kind::print: {
-        // Anneau de progression : orange en cours, jaune en pause, gris en attente, rouge en erreur
-        Color arc = style::accent;
-        switch (f.tone) {
-        case Tone::normal:
-            break;
-        case Tone::paused:
-            arc = fg = style::warning;
-            break;
-        case Tone::waiting:
-            arc = fg = style::text_muted;
-            break;
-        case Tone::error:
-            arc = style::danger;
-            fg = style::text_danger;
-            break;
-        }
-        const float end = 2 * std::numbers::pi_v<float> * f.percent / 100;
-        draw_island_ring(mark, bg, [&](float a) { return a < end ? arc : style::line; });
-        break;
-    }
-    case Kind::preheat:
-        // La buse qui chauffe : « 185/215° »
-        draw_icon({ mark.Left(), mark.Top() }, img::nozzle_16x16, bg);
-        break;
-    }
-    if (HasValidBackground() && f == text_drawn) {
-        return; // l'anneau seul a tourné : le texte est déjà à l'écran
-    }
-    text_drawn = f;
-    char text[32];
-    island::text(f, text, sizeof(text));
-    const int16_t x = mark.Right() + 1 + island_text_gap;
-    draw_text(Rect16(x, body.Top() + (body.Height() - height(Font::small)) / 2, body.Left() + body.Width() - island_text_end - x, height(Font::small)), string_view_utf8::MakeRAM(text), Font::small, fg, bg, Align_t::Center());
-}
-
-void IslandPill::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    if (event == GUI_event_t::LOOP) {
-        const island::Face f = island::face();
-        sync(f.kind != island::Kind::none);
-        if (IsVisible()) {
-            const uint32_t now = ticks_ms();
-            const bool spin = island::spins(f.kind) && ticks_diff(now, last_spin_ms) >= 100;
-            if (f != drawn || spin) {
-                drawn = f;
-                last_spin_ms = now;
-                invalidate_content(); // l'anneau et le texte seulement, sans repeindre la pastille ni l'en-tête
-            }
-        }
-    }
-    Card::windowEvent(sender, event, param);
 }
 
 // ---- Alerte de l'en-tête ----
@@ -1170,16 +860,6 @@ namespace {
     std::array<char, 48> notice_text {}; ///< deux lignes séparées par '\n' ; vide : pas d'alerte
     std::optional<uint32_t> notice_since; ///< premier affichage en entier
 
-    /// L'alerte tient-elle en entier dans rect (deux lignes à la police small) ?
-    bool notice_fits(Rect16 rect) {
-        // Caractères de la ligne la plus longue (UTF-8 : « č » compte pour un, pas deux)
-        size_t longest = 0, chars = 0;
-        for (const char *p = notice_text.data(); *p; ++p) {
-            chars = *p == '\n' ? 0 : chars + ((*p & 0xC0) != 0x80);
-            longest = std::max(longest, chars);
-        }
-        return rect.Height() >= 2 * height(Font::small) && longest * width(Font::small) <= size_t(rect.Width());
-    }
 } // namespace
 
 void show_notice(const string_view_utf8 &text) {
@@ -1205,79 +885,419 @@ void loop_until_closed_or_fsm() {
     });
 }
 
-void HeaderTitle::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    if (event == GUI_event_t::LOOP) {
-        if (notice_since && ticks_diff(ticks_ms(), *notice_since) >= int32_t(notice_ms)) {
-            notice_text[0] = '\0'; // montrée assez longtemps : une seule fois
-            notice_since.reset();
-        }
-        const bool show = notice_text[0] && IsVisible() && notice_fits(GetRect());
-        if (show && !notice_since) {
-            notice_since = ticks_ms();
-        }
-        if (show != showing_notice) {
-            showing_notice = show;
-            Invalidate();
-        }
+// ---- En-tête et barre d'onglets (T105) : une fenêtre peinte d'un flux, des cibles invisibles ----
+
+namespace {
+    int header_count = 0; ///< en-têtes construits (un seul écran vit à la fois ; un dialogue n'en a pas)
+    constexpr uint32_t spin_step_ms = 100; ///< l'anneau de la pastille et du bandeau : 10 images/s, comme avant
+
+    void go_back() {
+        Screens::Access()->close_screen();
     }
-    window_text_t::windowEvent(sender, event, param);
+
+    /// L'icône du réseau, comme l'en-tête de Prusa (window_header_t::updateNetwork) : nullptr sans lien ; up : connecté
+    const img::Resource *network_icon(bool &up) {
+        const uint32_t id = netdev_get_active_id();
+        const auto status = netdev_get_status(id);
+        up = status == NETDEV_NETIF_UP;
+        if (status == NETDEV_UNLINKED) {
+            return nullptr;
+        }
+#if HAS_ESP()
+        if (id == NETDEV_ESP_ID) {
+            static uint32_t last_signal_ms = 0;
+            static int8_t signal = 0;
+            if (const uint32_t now = ticks_ms(); ticks_diff(now, last_signal_ms) > 1000) {
+                last_signal_ms = now;
+                signal = esp_signal_strength().value_or(0);
+            }
+            return (!up || signal >= -70) ? &img::wifi_16x16 : (signal >= -80 ? &img::wifi_mid_16x16 : &img::wifi_low_16x16);
+        }
+#endif
+        return &img::lan_16x16;
+    }
+
+    /// L'alerte tient-elle en entier (deux lignes) à la place du titre ? (la même règle que ui::header)
+    bool notice_fits(Rect16 title) {
+        // Caractères de la ligne la plus longue (UTF-8 : « č » compte pour un, pas deux)
+        size_t longest = 0, chars = 0;
+        for (const char *p = notice_text.data(); *p; ++p) {
+            chars = *p == '\n' ? 0 : chars + ((*p & 0xC0) != 0x80);
+            longest = std::max(longest, chars);
+        }
+        return title.Height() >= 2 * style::line_h(style::font_body) && longest * style::char_w(style::font_body) <= size_t(title.Width());
+    }
+
+    bool shows_band(const ui::Status &s) {
+        return s.kind == ui::Status::Kind::busy || s.kind == ui::Status::Kind::ask || s.kind == ui::Status::Kind::failed;
+    }
+
+    /// Ce qu'un dessin de l'en-tête montre, en 64 bits (FNV-1a) : la clé de chrome::kept
+    struct Hash {
+        uint64_t h = 1469598103934665603ull;
+        void mix(const void *p, size_t n) {
+            for (size_t i = 0; i < n; ++i) {
+                h = (h ^ static_cast<const uint8_t *>(p)[i]) * 1099511628211ull;
+            }
+        }
+    };
+} // namespace
+
+bool header_shown() {
+    return header_count > 0;
 }
 
-void HeaderTitle::unconditionalDraw() {
-    if (!showing_notice) {
-        // Police normale (retour du 23/11 : l'en-tête trop petit). Un titre qui n'y tient pas passe en petite police
-        // plutôt que d'être coupé (photos du 24/11 : « Fonctions One... », « Déplacer les ... », « Attribution de f... ») ;
-        // encore trop long, il finit par « ... » au lieu d'être coupé net
-        std::array<char, 64> shown;
-        GetText().copyToRAM(shown.data(), shown.size());
-        const uint16_t chars = string_view_utf8::MakeRAM(shown.data()).computeNumUtf8Chars();
-        if (chars * width(Font::normal) <= GetRect().Width()) {
-            draw_text(GetRect(), string_view_utf8::MakeRAM(shown.data()), Font::normal, style::text, GetBackColor());
-            return;
-        }
-        text::ellipsize(shown.data(), GetRect().Width() / width(Font::small));
-        draw_text(GetRect(), string_view_utf8::MakeRAM(shown.data()), Font::small, style::text, GetBackColor());
+ChromeView::ChromeView(window_t *parent, Rect16 rect, chrome::Slot slot, ui::Paint paint)
+    : window_t(parent, rect)
+    , paint(paint)
+    , slot(slot) {}
+
+ui::Ground ChromeView::ground() const {
+    return od3d::ground(GetParent()) == style::canvas ? ui::Ground::illustration : ui::Ground::page;
+}
+
+void ChromeView::mark(Rect16 r) {
+    if (const Rect16 part = r.Intersection(GetRect()); !part.IsEmpty()) {
+        Invalidate(part); // vide, Invalidate() voudrait dire « tout »
+    }
+}
+
+void ChromeView::invalidate(Rect16 rect) {
+    if (first_draw) {
+        window_t::invalidate(rect); // pas encore dessinée : elle l'est en entier, ou gardée (titre, réglages de l'écran)
         return;
     }
-    // Deux lignes centrées en hauteur, chaque pixel peint une fois : bande du haut, lignes (fond compris), bande du bas
-    const Rect16 r = GetRect();
-    const uint16_t h = height(Font::small);
-    const int16_t top = r.Top() + (r.Height() - 2 * h) / 2;
-    std::array<char, 48> lines = notice_text;
-    char *second = strchr(lines.data(), '\n');
-    if (second) {
-        *second++ = '\0';
+    chrome::forget(slot);
+    if (rect.IsEmpty()) {
+        whole = true;
+    } else {
+        dirty += rect;
     }
-    display::fill_rect(Rect16(r.Left(), r.Top(), r.Width(), top - r.Top()), GetBackColor());
-    draw_text(Rect16(r.Left(), top, r.Width(), h), string_view_utf8::MakeRAM(lines.data()), Font::small, style::warning, GetBackColor());
-    draw_text(Rect16(r.Left(), top + h, r.Width(), h), string_view_utf8::MakeRAM(second ? second : ""), Font::small, style::text_soft, GetBackColor());
-    display::fill_rect(Rect16(r.Left(), top + 2 * h, r.Width(), r.Top() + r.Height() - top - 2 * h), GetBackColor());
+    window_t::invalidate(rect);
 }
 
-Header::Header(window_t *parent, const string_view_utf8 &title_text, bool has_back, Card::Action back_action, bool compact)
-    : back(parent, back_action)
-    , title(parent, title_rect(has_back, geometry(compact)), is_multiline::no, is_closed_on_click_t::no, title_text)
-    , island(parent, island_body(geometry(compact)), title)
-    , temps(parent, temps_body(geometry(compact)))
-    , network(parent, { network_x(), int16_t((geometry(compact).h - 16) / 2) })
-    , clock(parent, Rect16(clock_x(), 0, clock_w(), geometry(compact).h))
-    , line(parent, Rect16(0, geometry(compact).h, style::screen_w, 1)) {
-    has_back = has_back && !compact; // le compact n'a pas la place du disque du retour
-    back.set_visible(has_back);
-    back.set_enabled(has_back);
-    title.SetBackColor(ground(parent)); // le fond de l'écran : illustré sur l'accueil
-    title.SetPadding({ 0, 0, 0, 0 });
-    line.SetBackColor(style::line);
+void ChromeView::unconditionalDraw() {
+    Rect16 r = whole || dirty.IsEmpty() ? GetRect() : dirty;
+    whole = false;
+    dirty = Rect16();
+    // Le même en-tête (la même barre) est déjà à l'écran, laissé par l'écran d'avant : seul ce qui change d'un écran à
+    // l'autre est recomposé (le titre), rien pour la barre d'onglets
+    if (chrome::kept(slot, key(), std::exchange(first_draw, false), GetParent())) {
+        r = kept_part();
+    }
+    ui::render(r, paint, this, ui::screen_sink);
+}
+
+// ---- En-tête ----
+
+Header::View::View(window_t *parent, Header &owner, Rect16 rect)
+    : ChromeView(parent, rect, chrome::Slot::back, paint)
+    , owner(owner) {}
+
+void Header::View::paint(ui::Canvas &c, const void *view) {
+    const View &v = *static_cast<const View *>(view);
+    c.background(v.ground());
+    ui::header(c, v.owner.chrome);
+}
+
+uint64_t Header::View::key() const {
+    const ui::Chrome &ch = owner.chrome;
+    Hash k;
+    k.mix(&ch.has_back, sizeof(ch.has_back));
+    k.mix(&ch.compact, sizeof(ch.compact));
+    k.mix(&ch.nozzle, sizeof(ch.nozzle));
+    k.mix(&ch.bed, sizeof(ch.bed));
+    k.mix(&ch.chamber, sizeof(ch.chamber));
+    k.mix(&ch.network, sizeof(ch.network));
+    k.mix(&ch.network_up, sizeof(ch.network_up));
+    k.mix(ch.clock.data(), ch.clock.size());
+    k.mix(&ch.island, sizeof(ch.island));
+    k.mix(ch.island_text.data(), ch.island_text.size());
+    k.mix(&ch.spin, sizeof(ch.spin));
+    k.mix(&ch.status, sizeof(ch.status));
+    k.mix(ch.notice.data(), ch.notice.size());
+    k.mix(&ch.focus, sizeof(ch.focus));
+    return k.h | 1; // jamais 0 (inconnu)
+}
+
+Rect16 Header::View::kept_part() const {
+    return owner.parts().title; // le titre, ou ce qui est à sa place (pastille, alerte, bandeau)
+}
+
+void Header::View::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::LOOP) {
+        owner.refresh(false);
+    }
+    ChromeView::windowEvent(sender, event, param);
+}
+
+Header::Target::Target(window_t *parent, Header &owner, uint8_t tag, Rect16 body)
+    : window_t(parent, style::with_ring(body))
+    , tag(tag)
+    , owner(owner) {
+    Enable();
+}
+
+void Header::Target::enable(bool set) {
+    // Toujours visible (elle ne peint rien) : cacher une fenêtre fait repeindre sa place par l'écran
+    if (IsEnabled() == set) {
+        return;
+    }
+    if (!set && IsFocused()) {
+        // Comme ui::Zone : le focus passe à la voisine
+        const window_frame_t &frame = *static_cast<window_frame_t *>(GetParent());
+        window_t *next = frame.GetNextEnabledSubWin(this);
+        if (!next) {
+            next = frame.GetPrevEnabledSubWin(this);
+        }
+        if (next) {
+            next->SetFocus();
+        }
+    }
+    set_enabled(set);
+}
+
+void Header::Target::move(Rect16 body) {
+    if (!body.IsEmpty() && !(style::with_ring(body) == GetRect())) {
+        SetRect(style::with_ring(body));
+    }
+}
+
+Rect16 Header::Target::get_rect_for_touch() const {
+    return tag == ui::tag_back ? style::back_touch : GetRect();
+}
+
+void Header::Target::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    switch (event) {
+    case GUI_event_t::CLICK:
+    case GUI_event_t::TOUCH_CLICK:
+        // Toujours consommé, comme Card : window_t le renverrait au parent, qui le renverrait à la cible
+        if (IsEnabled()) {
+            if (tag == ui::tag_back) {
+                if (!ui_sounds::play(ui_sounds::Cue::back)) {
+                    sound::play(SoundType::button_echo); // sons de l'interface coupés : le bip de Prusa, comme avant
+                }
+            } else if (event == GUI_event_t::TOUCH_CLICK) {
+                ui_sounds::play(ui_sounds::Cue::tap);
+            }
+            owner.activate(tag);
+        }
+        return;
+    case GUI_event_t::TOUCH_SWIPE_LEFT:
+    case GUI_event_t::TOUCH_SWIPE_RIGHT:
+        // Le balayage, dans les deux sens, est le retour (comme les écrans de Prusa) ; pas pendant le réglage d'une valeur à
+        // la molette ; dans un menu, sa ligne « Retour » le prend (WindowMenu) : un seul retour, un seul son
+        if (tag == ui::tag_back && IsVisible() && IsEnabled() && !IWindowMenuItem::edited_item() && owner.back_action != menu_back) {
+            if (!ui_sounds::play(ui_sounds::Cue::back)) {
+                sound::play(SoundType::button_echo);
+            }
+            owner.activate(tag);
+        }
+        return;
+    case GUI_event_t::FOCUS_IN:
+    case GUI_event_t::FOCUS_OUT:
+        owner.focus_changed(*this, event == GUI_event_t::FOCUS_IN);
+        break;
+    default:
+        break;
+    }
+    window_t::windowEvent(sender, event, param);
+}
+
+Header::Header(window_t *parent, const string_view_utf8 &title, bool has_back, Card::Action back_action, bool compact)
+    : chrome { .title = ui::of(title), .has_back = has_back && !compact, .compact = compact, .tab = ui::no_tab }
+    , back_action(back_action)
+    , view(parent, *this, Rect16::fromLTRB(0, 0, style::screen_w, ui::header_parts(false, compact, 5).line.Bottom() + 1))
+    , back(parent, *this, ui::tag_back, ui::header_parts(true, false, 5).back)
+    , first(parent, *this, ui::tag_island, ui::header_parts(true, compact, 5).island)
+    , second(parent, *this, ui::tag_temps, ui::header_parts(true, compact, 5).temps) {
+    ++header_count;
+    refresh(true);
+}
+
+Header::~Header() {
+    --header_count;
+}
+
+ui::HeaderParts Header::parts() const {
+    return ui::header_parts(chrome.has_back, chrome.compact, uint8_t(std::max<size_t>(strnlen(chrome.clock.data(), chrome.clock.size()), 5)));
 }
 
 void Header::show_back(bool show) {
-    back.set_visible(show);
-    back.set_enabled(show);
+    show = show && !chrome.compact;
+    if (show != chrome.has_back) {
+        chrome.has_back = show;
+        view.mark(view.GetRect()); // le titre se déplace
+    }
+    place_targets();
 }
 
 void Header::set_title(const string_view_utf8 &text) {
-    title.SetText(text);
-    title.Invalidate();
+    chrome.title = ui::of(text);
+    view.mark(parts().title);
+}
+
+void Header::keep_title() {
+    band_allowed = false;
+    chrome.status = {};
+    view.mark(view.GetRect());
+    place_targets();
+}
+
+void Header::set_inert() {
+    inert = true;
+    keep_title();
+}
+
+void Header::refresh(bool all) {
+    ui::Chrome &ch = chrome;
+    ui::HeaderParts p = parts();
+    const uint32_t now = ticks_ms();
+
+    // L'heure : sa largeur (12 ou 24 h) place les températures, la pastille et le titre
+    time_tools::update_time();
+    std::array<char, 9> clock {};
+    strlcpy(clock.data(), time_tools::get_time(), clock.size());
+    if (clock != ch.clock) {
+        const bool moved = strlen(clock.data()) != strlen(ch.clock.data());
+        ch.clock = clock;
+        view.mark(moved ? view.GetRect() : p.clock);
+        p = parts();
+    }
+
+    if (const Temps t = Temps::read(); t.nozzle != ch.nozzle || t.bed != ch.bed || t.chamber != ch.chamber) {
+        ch.nozzle = t.nozzle;
+        ch.bed = t.bed;
+        ch.chamber = t.chamber;
+        view.mark(p.temps);
+    }
+
+    bool up = true;
+    if (const img::Resource *net = network_icon(up); net != ch.network || up != ch.network_up) {
+        ch.network = net;
+        ch.network_up = up;
+        view.mark(Rect16(p.network.x, p.network.y, style::icon, style::icon));
+    }
+
+    // Le bandeau d'état : relu quand op_status change ; son anneau tourne seul (son carré seulement)
+    const bool band_was = shows_band(ch.status);
+    ui::Status st = ch.status;
+    if (band_allowed && (all || op_status::serial() != status_serial)) {
+        status_serial = op_status::serial();
+        status_now(st);
+    }
+    if (st.kind == ui::Status::Kind::busy && st.percent < 0 && ticks_diff(now, spin_ms) >= int32_t(spin_step_ms)) {
+        st.spin = spinner::step_at(now);
+        spin_ms = now;
+    }
+    if (!(st == ch.status)) {
+        ui::Status spun = ch.status;
+        spun.spin = st.spin;
+        ch.status = st;
+        const bool band = shows_band(st);
+        if (band != band_was) {
+            view.mark(view.GetRect()); // le bandeau prend la place du titre, de la pastille, des températures et de l'heure
+        } else if (band) {
+            view.mark(spun == st ? Rect16(p.status.Left(), p.status.Top(), style::h_chrome, style::h_chrome) : p.status);
+        }
+    }
+    const bool band = shows_band(ch.status);
+
+    // La pastille (cachée sous le bandeau) : impression, processus, attente, préchauffage
+    if (const island::Face f = island::face(); f != ch.island || all) {
+        ch.island = f;
+        island::text(f, ch.island_text.data(), ch.island_text.size());
+        if (!band) {
+            view.mark(p.title); // elle cache le titre, qui revient quand elle part
+        }
+    }
+    if (island::spins(ch.island.kind) && ticks_diff(now, spin_ms) >= int32_t(spin_step_ms)) {
+        ch.spin = spinner::step_at(now);
+        spin_ms = now;
+        if (!band) {
+            view.mark(Rect16(p.island.Left(), p.island.Top(), style::h_chrome, style::h_chrome));
+        }
+    }
+
+    // L'alerte de 8 s, à la place du titre, quand elle y tient en entier (le bandeau la retarde)
+    if (notice_since && ticks_diff(now, *notice_since) >= int32_t(notice_ms)) {
+        notice_text[0] = '\0'; // montrée assez longtemps : une seule fois
+        notice_since.reset();
+    }
+    const bool notice = notice_text[0] && !band && notice_fits(p.title);
+    if (notice && !notice_since) {
+        notice_since = now;
+    }
+    if (std::array<char, 48> shown {}; (notice ? notice_text : shown) != ch.notice) {
+        ch.notice = notice ? notice_text : shown;
+        view.mark(p.title);
+    }
+
+    place_targets();
+}
+
+void Header::place_targets() {
+    const ui::HeaderParts p = parts();
+    const bool band = shows_band(chrome.status);
+    back.enable(chrome.has_back && !inert);
+    using K = ui::Status::Kind;
+    if (band) {
+        first.tag = ui::tag_status;
+        first.move(p.status);
+        first.enable(!inert && (chrome.status.kind == K::ask || (chrome.status.kind == K::failed && !op_status::now().active)));
+        second.tag = ui::tag_cancel;
+        second.move(ui::status_cancel(p.status));
+        second.enable(!inert && chrome.status.kind == K::busy && chrome.status.can_cancel);
+    } else {
+        first.tag = ui::tag_island;
+        first.move(p.island);
+        first.enable(!inert && chrome.island.kind != island::Kind::none);
+        second.tag = ui::tag_temps; // pas ciblable sous le bandeau, qui le cache
+        second.move(p.temps);
+        second.enable(!inert);
+    }
+    // Une cible qui change de rôle garde le focus : il suit son tag
+    uint8_t focus = ui::no_focus;
+    for (const Target *t : { &back, &first, &second }) {
+        if (t->IsFocused()) {
+            focus = t->tag;
+        }
+    }
+    if (focus != chrome.focus) {
+        chrome.focus = focus;
+        view.mark(view.GetRect());
+    }
+}
+
+void Header::focus_changed(const Target &target, bool in) {
+    if (in) {
+        chrome.focus = target.tag;
+    } else if (chrome.focus == target.tag) {
+        chrome.focus = ui::no_focus;
+    }
+    view.mark(target.GetRect());
+}
+
+void Header::activate(uint8_t tag) {
+    switch (tag) {
+    case ui::tag_back:
+        (back_action ? back_action : go_back)();
+        break;
+    case ui::tag_island:
+        island::activate();
+        break;
+    case ui::tag_temps:
+        open_temperatures();
+        break;
+    case ui::tag_status:
+        status_touched(); // une question : sa feuille ; un échec : Réessayer, Fermer
+        break;
+    case ui::tag_cancel:
+        op_status::cancel();
+        break;
+    default:
+        break;
+    }
 }
 
 // ---- Barre d'onglets ----
@@ -1296,158 +1316,73 @@ namespace {
     void tab_settings() {
         open_section<ScreenSettings>();
     }
-
-    struct TabDef {
-        const img::Resource *icon;
-        const char *label;
-        Card::Action action;
-    };
-
-    // « Imprimer » : « Print » est déjà traduit « Impression » chez Prusa, d'où une autre clé
-    const TabDef tab_defs[] = {
-        { &img::home_full_16x16, N_("Home"), tab_home },
-        { &img::print_16x16, N_("Print files"), tab_print },
-        { &img::user_filament_16x16, N_("Workshop"), tab_workshop },
-        { &img::settings_16x16, N_("Settings"), tab_settings },
-    };
-
-    // Repère de l'onglet actif (SPEC_G.md §1.4) : 44 × 3 px à x + 38 de l'onglet, en haut de la barre
-    constexpr uint8_t marker_h = 3;
-    constexpr int16_t marker_dx = 38;
-    constexpr uint16_t marker_w = 44;
-    constexpr Rect16 marker_band = { 0, style::tab_bar_rect.Top(), style::screen_w, marker_h };
-    static_assert(style::tab_line.Bottom() + 1 == marker_band.Top());
-
-    // Glissement du repère d'un onglet à l'autre : une image par TEXT_ROLL (40 ms), position selon le temps écoulé
-    constexpr int glide_frames = 5;
-    constexpr uint32_t glide_frame_ms = 40;
-    struct {
-        int16_t from = 0;
-        uint32_t start_ms = 0;
-        uint32_t inputs = 0; ///< entrées comptées au départ (perf::inputs) : une de plus termine le glissement
-        bool on = false;
-    } glide;
-    std::optional<txtroll_t> glide_tick; ///< tant qu'il existe, l'interface envoie TEXT_ROLL toutes les 40 ms
-
-    void stop_glide() {
-        glide.on = false;
-        glide_tick.reset();
-    }
-
-    /// La bande du repère d'une passe, repère à x : la barre (bar) autour, le repère arrondi en bas
-    void draw_marker_band(int16_t x, Color bar) {
-        const Rect16 mark(x, marker_band.Top(), marker_w, marker_h);
-        style::for_each_gap(marker_band, std::span<const Rect16>(&mark, 1), [&](Rect16 r) { display::fill_rect(r, bar); });
-        display::draw_rounded_rect(mark, bar, style::accent, 2, MIC_BOT_LEFT | MIC_BOT_RIGHT);
-    }
+    constexpr Card::Action tab_actions[] = { tab_home, tab_print, tab_workshop, tab_settings };
 
 } // namespace
 
-TabBar::Button::Button(window_t *parent, Tab tab, Tab active)
-    : Card(parent, Rect16(style::tab_w * int(tab), style::tab_bar_rect.Top(), style::tab_w, style::tab_bar_rect.Height()), tab_defs[int(tab)].action, bar_ground(parent), bar_ground(parent), 8)
-    , icon(*tab_defs[int(tab)].icon)
-    , label(_(tab_defs[int(tab)].label))
-    , active(tab == active) {}
+TabBar::View::View(window_t *parent, Tab active)
+    : ChromeView(parent, Rect16::fromLTRB(0, style::tab_line.Top(), style::screen_w, style::screen_h), chrome::Slot::marker, paint)
+    , tab(uint8_t(active)) {}
 
-chrome::Slot TabBar::Button::slot() const {
-    return chrome::Slot(size_t(chrome::Slot::tab0) + GetRect().Left() / style::tab_w);
+void TabBar::View::paint(ui::Canvas &c, const void *view) {
+    const View &v = *static_cast<const View *>(view);
+    ui::Chrome ch; // la barre ne lit que l'onglet actif et le focus
+    ch.tab = v.tab;
+    ch.focus = v.focus;
+    c.background(v.ground());
+    ui::tab_bar(c, ch);
 }
 
-void TabBar::Button::invalidate(Rect16 rect) {
-    chrome::forget(slot());
-    Card::invalidate(rect);
+uint64_t TabBar::View::key() const {
+    return 1 | uint64_t(tab) << 1 | uint64_t(focus) << 8;
 }
 
-void TabBar::Button::unconditionalDraw() {
-    if (chrome::kept(slot(), 1 | uint64_t(active) << 1 | uint64_t(IsFocused()) << 2, std::exchange(first_draw, false), GetParent())) {
-        return;
-    }
-    const Rect16 r = GetRect();
-    const Rect16 area(r.Left(), r.Top() + marker_h, r.Width(), r.Height() - marker_h); // la bande du repère est au Marker
-    const Rect16 glyph(r.Left() + (r.Width() - icon.w) / 2, r.Top() + 6, icon.w, icon.h);
-    // 11 caractères dans la pastille ; au-delà (« Einstellungen » : 13), toute la largeur de l'onglet, la pastille suit
-    const bool wide = label.computeNumUtf8Chars() * width(Font::small) > r.Width() - 20;
-    const Rect16 text = wide ? Rect16(r.Left() + 1, r.Top() + 24, r.Width() - 2, height(Font::small)) : Rect16(r.Left() + 10, r.Top() + 24, r.Width() - 20, height(Font::small));
-    const Rect16 inner[] = { glyph, text };
-    // Ciblé à la molette : une pastille plus claire dans la case (la barre n'a pas de marge). D'une passe : la barre
-    // autour de la pastille, la pastille autour de l'icône et du libellé (avant : tout l'onglet uni, puis le reste)
-    const Color bar = back; // bar_ground() à la construction
-    const Color bg = IsFocused() ? style::surface : bar;
-    const auto fill_bar = [&](Rect16 g) { display::fill_rect(g, bar); };
-    if (IsFocused()) {
-        const Rect16 pill = wide ? Rect16(r.Left() + 1, r.Top() + 4, r.Width() - 2, r.Height() - 5) : Rect16(r.Left() + 6, r.Top() + 4, r.Width() - 12, r.Height() - 5);
-        style::for_each_gap(area, std::span<const Rect16>(&pill, 1), fill_bar);
-        draw_rounded_frame(pill, bar, bg, bg, radius, 0, inner);
-    } else {
-        style::for_each_gap(area, inner, fill_bar);
-    }
-    draw_icon({ glyph.Left(), glyph.Top() }, icon, bg, active ? ropfn {} : ropfn { .shadow = is_shadowed::yes });
-    draw_text(text, label, Font::small, active ? style::accent : style::text_muted, bg, Align_t::Center());
+TabBar::Button::Button(window_t *parent, View &view, Tab tab)
+    : window_t(parent, ui::tab_rect(uint8_t(tab)))
+    , view(view)
+    , tab(tab) {
+    Enable();
 }
 
-TabBar::Marker::Marker(window_t *parent, Tab active)
-    : window_t(parent, Rect16(0, style::tab_line.Top(), style::screen_w, style::tab_line.Height() + marker_h))
-    , x(int16_t(style::tab_w * int(active) + marker_dx)) {
-    if (glide.on) {
-        stop_glide(); // écran changé pendant un glissement : le repère à l'écran n'est pas sûr, il se repeint
-        chrome::forget(chrome::Slot::marker);
-    }
-}
-
-void TabBar::Marker::invalidate(Rect16 rect) {
-    chrome::forget(chrome::Slot::marker);
-    window_t::invalidate(rect);
-}
-
-void TabBar::Marker::unconditionalDraw() {
-    const uint64_t was = chrome::shown(chrome::Slot::marker); // x + 1 du repère à l'écran, 0 : inconnu
-    const bool first = std::exchange(first_draw, false);
-    if (chrome::kept(chrome::Slot::marker, uint64_t(x) + 1, first, GetParent())) {
-        return; // trait et repère déjà là
-    }
-    // Le repère saute directement au nouvel onglet (le glissement en 5 images retardait le changement d'onglet, 24/11)
-    (void)was;
-    int16_t at = x;
-    if (glide.on) {
-        const int k = perf::inputs() != glide.inputs ? glide_frames : int(ticks_diff(ticks_ms(), glide.start_ms) / glide_frame_ms);
-        at = frost::step(Rect16(glide.from, 0, 1, 1), Rect16(x, 0, 1, 1), k, glide_frames).Left();
-        if (k >= glide_frames) {
-            stop_glide();
-        }
-    }
-    if (!HasValidBackground()) {
-        display::fill_rect(style::tab_line, style::line);
-    }
-    draw_marker_band(at, bar_ground(GetParent())); // 480 × 3 px : 4,3 Ko
-}
-
-void TabBar::Marker::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    if (event == GUI_event_t::TEXT_ROLL && glide.on) {
-        if (!IsVisible()) {
-            stop_glide(); // sous un dialogue : il se repeindra en entier, à sa place
-            chrome::forget(chrome::Slot::marker);
-        } else {
-            const bool background_valid = HasValidBackground(); // comme Card::invalidate_content : la bande seule
-            Invalidate();
-            if (background_valid) {
-                ValidateBackground();
+void TabBar::Button::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    switch (event) {
+    case GUI_event_t::CLICK:
+    case GUI_event_t::TOUCH_CLICK:
+        if (IsEnabled()) {
+            if (event == GUI_event_t::TOUCH_CLICK) {
+                ui_sounds::play(ui_sounds::Cue::tap);
             }
+            tab_actions[uint8_t(tab)]();
         }
+        return;
+    case GUI_event_t::FOCUS_IN:
+    case GUI_event_t::FOCUS_OUT: {
+        const uint8_t tag = uint8_t(ui::tag_tab + uint8_t(tab));
+        if (event == GUI_event_t::FOCUS_IN) {
+            view.focus = tag;
+        } else if (view.focus == tag) {
+            view.focus = ui::no_focus;
+        }
+        view.mark(GetRect());
+        break;
+    }
+    default:
+        break;
     }
     window_t::windowEvent(sender, event, param);
 }
 
 TabBar::TabBar(window_t *parent, Tab active)
-    : line(parent, active)
+    : view(parent, active)
     , buttons {
-        { parent, Tab::home, active },
-        { parent, Tab::print, active },
-        { parent, Tab::workshop, active },
-        { parent, Tab::settings, active },
+        { parent, view, Tab::home },
+        { parent, view, Tab::print },
+        { parent, view, Tab::workshop },
+        { parent, view, Tab::settings },
     } {}
 
 void TabBar::hide() {
-    line.Hide();
+    view.Hide();
     for (Button &b : buttons) {
         b.Hide();
         b.Disable(); // caché, il recevait encore le toucher

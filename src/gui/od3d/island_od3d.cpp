@@ -14,7 +14,6 @@
 #include "screen_nozzle_expansion_od3d.hpp"
 #include "screen_pa_od3d.hpp"
 #include "screen_printing_od3d.hpp"
-#include "screen_progress_od3d.hpp"
 #include "screen_speed_map_od3d.hpp"
 #include "screen_spool_calib_od3d.hpp"
 #include "screen_temperatures_od3d.hpp"
@@ -22,6 +21,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <common/marlin_server_shared.h>
 #include <common/marlin_vars.hpp>
 #include <feature/od3d/calib_assistant_od3d.hpp>
@@ -45,8 +45,6 @@
     #include <feature/od3d/pa_od3d.hpp>
     #include <feature/od3d/spool_calib_od3d.hpp>
 #endif
-#include <fsm/filament_change_phases.hpp>
-#include <fsm_loadunload_type.hpp>
 #include <i18n.h>
 #include <option/has_tool_mapping.h>
 #include <ScreenFactory.hpp>
@@ -57,24 +55,7 @@ namespace od3d::island {
 
 namespace {
 
-    bool is_minimized = false;
-    fsm::BaseData last_data;
-    std::optional<Origin> last_origin;
-    uint8_t last_progress = 0;
-    std::optional<uint32_t> chain_start_ms; ///< fin d'une opération réduite : la suivante, si elle suit de près, reste réduite
-    std::optional<uint16_t> kept_job; ///< impression pendant laquelle l'utilisateur a choisi l'arrière-plan
-    constexpr uint32_t chain_ms = 3'000; ///< comme l'atelier : Prusa ferme et rouvre la machine entre deux commandes du MMU
-
-    void take(fsm::BaseData data) {
-        last_data = data;
-        // MMU_ERRWaitingForUser porte un pointeur vers l'erreur, pas d'avancement (et rouvre l'écran de toute façon)
-#if HAS_MMU2()
-        if (GetEnumFromPhaseIndex<PhasesLoadUnload>(data.GetPhase()) == PhasesLoadUnload::MMU_ERRWaitingForUser) {
-            return;
-        }
-#endif
-        last_progress = fsm::deserialize_data<FSMLoadUnloadData>(data.GetData()).progress;
-    }
+    constexpr uint32_t chain_ms = 3'000; ///< G29 ferme et rouvre la machine Wait entre deux commandes
 
     PreheatLatch preheat_latch;
 
@@ -359,74 +340,6 @@ namespace {
 
 } // namespace
 
-bool minimized() {
-    return is_minimized;
-}
-
-void minimize(fsm::BaseData data, std::optional<Origin> origin) {
-    is_minimized = true;
-    last_origin = origin;
-    take(data);
-    if (print_active() && !in_process()) { // le chargement de la mesure du PA automatique n'est pas un choix
-        kept_job = marlin_vars().job_id.get(); // les changements d'outil suivants de cette impression aussi
-    }
-}
-
-bool open_minimized(fsm::BaseData data) {
-    const bool printing = print_active();
-    const bool chained = chain_start_ms && ticks_ms() - *chain_start_ms < chain_ms; // une seule fois : l'opération qui suit
-    chain_start_ms.reset();
-    const BackgroundInputs in {
-        .process = in_process(),
-        .chained = chained,
-        .printing = printing,
-        .kept_for_print = printing && kept_job == marlin_vars().job_id.get(),
-        .on_print_screen = Screens::Access()->IsScreenOpened<ScreenPrinting>(),
-    };
-    if (!open_in_background(in)) {
-        return false;
-    }
-    // Pas d'écran pour prendre la demande de l'atelier : la pastille la garde pour le rouvrir avec son nom
-    std::optional<Origin> origin;
-    if (const auto request = atelier::take_request()) {
-        origin = Origin { uint8_t(request->op), request->slot };
-        atelier::release_request();
-    }
-    minimize(data, origin);
-    return true;
-}
-
-void update(fsm::BaseData data) {
-    if (is_minimized) {
-        take(data);
-    }
-}
-
-void end() {
-    if (is_minimized) {
-        chain_start_ms = ticks_ms();
-    }
-    is_minimized = false;
-    last_origin.reset();
-}
-
-void prepare_reopen() {
-    is_minimized = false;
-    if (last_origin) {
-        atelier::restore_request({ atelier::Op(last_origin->op), last_origin->slot });
-    }
-}
-
-void restore() {
-    if (!is_minimized) {
-        return;
-    }
-    prepare_reopen();
-    screen_init_variant init;
-    init.SetFsmBaseData(last_data);
-    Screens::Access()->Open(screen_node(ScreenFactory::Screen<ScreenLoadUnload>, init));
-}
-
 bool in_process() {
     return process_face().has_value();
 }
@@ -474,9 +387,6 @@ Face face() {
         in.on_process_screen = Screens::Access()->IsScreenOpened(process_screen(*process));
     }
     in.wait_minimized = wait_is_minimized;
-    in.filament_minimized = is_minimized;
-    in.filament_percent = std::min<uint8_t>(last_progress, 100);
-    in.filament_slot = last_origin ? last_origin->slot : no_slot;
 
     auto &vars = marlin_vars();
     struct Fsm {
@@ -539,9 +449,6 @@ void activate() {
         break;
     case Kind::wait:
         wait_is_minimized = false; // DialogHandler rouvre le dialogue au tour suivant
-        break;
-    case Kind::filament:
-        restore();
         break;
     case Kind::print:
         open_print_tab(); // la pile redevient [accueil, Impression], comme l'onglet Imprimer

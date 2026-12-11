@@ -8,6 +8,8 @@ src/gui/od3d/dialog_wait_od3d.cpp C3 2
 src/gui/od3d/menu_od3d.cpp exception-bloc 1
 src/gui/od3d/page_demo_od3d.cpp exception-bloc 1
 src/gui/od3d/page_demo_od3d.cpp exception-ligne 14
+src/gui/od3d/page_printing_od3d.cpp exception-bloc 1
+src/gui/od3d/page_status_od3d.cpp exception-bloc 1
 src/gui/od3d/screen_boot_sounds_od3d.cpp exception-ligne 1
 src/gui/od3d/screen_calib_assistant_od3d.cpp C2 4
 src/gui/od3d/screen_calib_assistant_od3d.cpp C3 6
@@ -61,13 +63,8 @@ src/gui/od3d/screen_pa_od3d.cpp C2 16
 src/gui/od3d/screen_pa_od3d.cpp C3 28
 src/gui/od3d/screen_pa_od3d.cpp C4 24
 src/gui/od3d/screen_pa_od3d.cpp C5 2
-src/gui/od3d/screen_printing_od3d.cpp C2 21
-src/gui/od3d/screen_printing_od3d.cpp C3 19
-src/gui/od3d/screen_printing_od3d.cpp C4 17
 src/gui/od3d/screen_printing_od3d.cpp C5 1
-src/gui/od3d/screen_progress_od3d.cpp C2 24
-src/gui/od3d/screen_progress_od3d.cpp C3 28
-src/gui/od3d/screen_progress_od3d.cpp C4 18
+src/gui/od3d/screen_printing_od3d.cpp exception-bloc 2
 src/gui/od3d/screen_speed_map_od3d.cpp C2 3
 src/gui/od3d/screen_speed_map_od3d.cpp C3 6
 src/gui/od3d/screen_speed_map_od3d.cpp C4 5
@@ -94,7 +91,7 @@ src/gui/od3d/sleep_gui_od3d.cpp exception-ligne 1
 src/gui/od3d/spool_sheet_od3d.cpp C2 9
 src/gui/od3d/spool_sheet_od3d.cpp C3 16
 src/gui/od3d/spool_sheet_od3d.cpp C4 5
-src/gui/od3d/widgets_od3d.cpp C2 44
-src/gui/od3d/widgets_od3d.cpp C3 29
-src/gui/od3d/widgets_od3d.cpp C4 35
+src/gui/od3d/widgets_od3d.cpp C2 28
+src/gui/od3d/widgets_od3d.cpp C3 13
+src/gui/od3d/widgets_od3d.cpp C4 15
 src/gui/od3d/widgets_od3d.hpp C3 1

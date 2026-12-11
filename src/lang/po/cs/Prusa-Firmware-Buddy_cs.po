@@ -14635,3 +14635,31 @@ msgstr "Recepty"
 #: src/gui/od3d/screen_climate_od3d.hpp
 msgid "Slow cool-down"
 msgstr "Pomalé chlazení"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Loading %d"
+msgstr "Zavádění %d"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Unloading %d"
+msgstr "Vysouvání %d"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Preloading %d"
+msgstr "Předzavádění %d"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Ejecting %d"
+msgstr "Vysunutí %d"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Cutting %d"
+msgstr "Stříhání %d"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "%s failed"
+msgstr "Selhalo: %s"
+
+#: src/gui/od3d/status_sheet_od3d.cpp
+msgid "During: %s"
+msgstr "Během: %s"

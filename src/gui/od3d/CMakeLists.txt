@@ -89,3 +89,6 @@ target_sources(firmware PRIVATE page_screen_od3d.cpp screen_demo_od3d.cpp)
 # Réglages et sous-menus au gabarit du moteur par bandes (PLAN_2026-12-10_interface.md §7.6, T102) : l'onglet Réglages
 # et la feuille de l'éditeur de valeur en pages
 target_sources(firmware PRIVATE page_settings_od3d.cpp page_value_editor_od3d.cpp)
+# Impression, bandeau d'état, en-tête (PLAN_2026-12-10_interface.md §7.9, T105) : l'écran Impression en page, les
+# feuilles de la question et de l'échec, l'écran d'une erreur qui demande un geste
+target_sources(firmware PRIVATE page_printing_od3d.cpp page_status_od3d.cpp status_sheet_od3d.cpp)

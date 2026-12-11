@@ -7,9 +7,9 @@
 /// 2. l'impression en cours, hors de l'écran Impression : la mesure automatique du PA en fait partie, la pastille mène
 ///    à l'écran Impression (« Passer », « Arrêter ») et pas à l'écran PA, qui n'arrête pas l'impression (retour du
 ///    24/11 : « quand il fait le PA (le palpage du PA) on a plus accès au menu pour quitter l'impression ») ;
-/// 3. le chargement ou déchargement réduit par la flèche de son écran ;
-/// 4. le « Patientez » de Prusa (origine, palpage) réduit ;
-/// 5. la buse qui chauffe hors impression et hors machine à états (préchauffage), hors de l'aperçu des températures.
+/// 3. le « Patientez » de Prusa (origine, palpage) réduit ;
+/// 4. la buse qui chauffe hors impression et hors machine à états (préchauffage), hors de l'aperçu des températures.
+/// Les opérations du filament n'y sont plus (T105) : le bandeau d'état de l'en-tête les montre, sur tous les écrans.
 #pragma once
 
 #include <cstdint>
@@ -21,7 +21,6 @@ namespace od3d::island {
 enum class Kind : uint8_t {
     none, ///< pas de pastille
     process, ///< un de nos processus : son nom et son étape
-    filament, ///< chargement ou déchargement réduit
     print, ///< impression en cours
     wait, ///< « Patientez » de Prusa réduit
     preheat, ///< buse qui chauffe
@@ -29,7 +28,7 @@ enum class Kind : uint8_t {
 
 /// L'anneau tourne (10 images/s) : l'opération n'a pas d'avancement lisible d'un coup d'œil
 constexpr bool spins(Kind kind) {
-    return kind == Kind::process || kind == Kind::filament || kind == Kind::wait;
+    return kind == Kind::process || kind == Kind::wait;
 }
 
 /// Nos processus longs, chacun avec son écran
@@ -77,7 +76,7 @@ struct Face {
     Kind kind = Kind::none;
     Tone tone = Tone::normal;
     uint8_t percent = 0; ///< chargement, impression, processus (Stage::percent)
-    uint8_t slot = no_slot; ///< chargement lancé depuis l'atelier, processus d'une bobine : emplacement 0 à 4
+    uint8_t slot = no_slot; ///< processus d'une bobine : emplacement 0 à 4
     Process process = Process::pa;
     Stage stage = Stage::busy;
     uint8_t step = 0; ///< processus : « step/steps »
@@ -93,10 +92,6 @@ struct Face {
 struct Inputs {
     Face process; ///< Kind::process : un de nos processus est en cours
     bool on_process_screen = false;
-
-    bool filament_minimized = false;
-    uint8_t filament_percent = 0;
-    uint8_t filament_slot = no_slot;
 
     bool print_fsm = false; ///< machine Printing ouverte (du départ à « Accueil » après la fin)
     bool print_not_started = false; ///< aperçu, questions avant le départ, ou déjà finie : pas de pastille
@@ -126,9 +121,6 @@ constexpr Face choose(const Inputs &in) {
     if (in.process.kind == Kind::process) {
         return {}; // mesure de l'impression, sur l'écran Impression (sa ligne du bas montre l'étape) ou sous une autre machine
     }
-    if (in.filament_minimized) {
-        return Face { .kind = Kind::filament, .percent = in.filament_percent, .slot = in.filament_slot };
-    }
     if (in.wait_minimized) {
         return Face { .kind = Kind::wait };
     }
@@ -138,7 +130,7 @@ constexpr Face choose(const Inputs &in) {
     return {};
 }
 
-/// Texte de la pastille, 12 caractères au plus (la place à côté de l'anneau, l'heure sur 12 h) : « 2·45% »,
+/// Texte de la pastille, 12 caractères au plus (la place à côté de l'anneau, l'heure sur 12 h) :
 /// « 47% 1h23 », « 47% 25min », « II 47% » (pause), « ! 47% » (erreur), « 185/215° », et pour un processus son nom
 /// puis son étape : « PA 2/5 », « PA chauffe », « Vitesses 45% ». name : nom traduit du processus (ou « Patientez »),
 /// word : mot traduit de son étape (Stage::heating à Stage::priming)
@@ -161,13 +153,6 @@ inline void format_text(const Face &f, char *buf, size_t size, const char *name 
         break;
     case Kind::wait:
         snprintf(buf, size, "%s", name);
-        break;
-    case Kind::filament:
-        if (f.slot != no_slot) {
-            snprintf(buf, size, "%d\xC2\xB7%d%%", f.slot + 1, f.percent);
-        } else {
-            snprintf(buf, size, "%d%%", f.percent);
-        }
         break;
     case Kind::print: {
         const char *prefix = f.tone == Tone::paused ? "II " : (f.tone == Tone::error ? "! " : "");
@@ -192,21 +177,6 @@ inline void format_text(const Face &f, char *buf, size_t size, const char *name 
         snprintf(buf, size, "%d/%d\xC2\xB0", f.current, f.target);
         break;
     }
-}
-
-/// Une opération du filament qui commence (machine Load_unload) s'ouvre-t-elle directement réduite dans la pastille ?
-/// Son écran revient de toute façon dès que Prusa attend l'utilisateur.
-struct BackgroundInputs {
-    bool process = false; ///< un de nos processus charge la bobine (mesure du PA en un clic) : la pastille le montre
-    bool chained = false; ///< une opération réduite vient de finir (< 3 s) : la suite d'une même commande (MMU)
-    bool printing = false; ///< impression en cours : les changements d'outil du MMU
-    bool kept_for_print = false; ///< « Continuer en arrière-plan » déjà choisi pendant cette impression
-    bool on_print_screen = false;
-};
-
-constexpr bool open_in_background(const BackgroundInputs &in) {
-    // Pendant une impression, on ne prend l'écran que de celui qui regarde l'écran Impression (et ne l'a pas refusé)
-    return in.process || in.chained || (in.printing && (in.kept_for_print || !in.on_print_screen));
 }
 
 /// La buse chauffe-t-elle ? Avec une hystérésis, pour que la pastille n'apparaisse pas à chaque oscillation de la

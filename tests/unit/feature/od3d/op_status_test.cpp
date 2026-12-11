@@ -248,3 +248,21 @@ TEST_CASE("op_status : notre « Annuler », la règle de own_cancel_here()", "[o
     CHECK_FALSE(own_cancel_allowed(Need::none, false, false, false, false)); // la tâche Marlin ne sait pas l'arrêter
     CHECK_FALSE(own_cancel_allowed(Need::none, false, false, true, true));
 }
+
+TEST_CASE("op_status : « Stop » répondu à l'erreur, puis Prusa range : échec gardé (T105)", "[od3d][op_status]") {
+    Tracker t;
+    t.feed(step(Action::load, heating, 2), 0);
+    t.feed(step(Action::load, feeding, 2), 100);
+    t.feed(mmu_err(4101), 200);
+    Sample stop = mmu_err(4101);
+    stop.stopped = true; // « Stop » envoyé depuis l'écran d'erreur
+    t.feed(stop, 300);
+    Sample tidy = step(Action::none, heating); // Prusa décharge avant de fermer : une étape normale
+    tidy.stopped = true;
+    t.feed(tidy, 400);
+    t.feed(ended, 500);
+    REQUIRE(t.failure().shown());
+    CHECK(t.failure().action == Action::load);
+    CHECK(t.failure().slot == 2);
+    CHECK(t.failure().step == feeding);
+}

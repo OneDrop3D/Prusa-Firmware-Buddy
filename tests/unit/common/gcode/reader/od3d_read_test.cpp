@@ -136,7 +136,8 @@ TEST_CASE("od3d: the drawing of a PrintForge pen file, read like the printer", "
         }
         REQUIRE(pixels.size() == size_t(w) * h);
         const auto px = [&](int x, int y) { return pixels[y * w + x]; };
-        // La feuille A5 blanche au milieu (122 x 173), transparente sur les côtés ; au-dessus du dessin, blanche
+        // Cadrée sur le dessin (PrintForge) : la feuille blanche sur toute la hauteur, transparente sur les côtés ; au-dessus
+        // du dessin, blanche
         CHECK(px(0, h / 2).a == 0);
         CHECK(px(w - 1, h / 2).a == 0);
         CHECK((px(w / 2, 6).a == 255 && px(w / 2, 6).r == 255 && px(w / 2, 6).g == 255 && px(w / 2, 6).b == 255));
@@ -147,10 +148,10 @@ TEST_CASE("od3d: the drawing of a PrintForge pen file, read like the printer", "
             red += p.a == 255 && p.r > 160 && p.g < 110 && p.b < 110;
             blue += p.a == 255 && p.b > 160 && p.r < 90;
         }
-        CHECK(sheet == size_t(122) * h);
-        CHECK(black > 100); // le cadre (feutre fin), et là où les encres se croisent (344 pixels)
-        CHECK(red > 100); // « Bonjour » au marqueur (231)
-        CHECK(blue > 100); // le cercle au feutre large (198)
+        CHECK(sheet > size_t(w) * h / 2); // la feuille, plus de la moitié de l'image (30 275 pixels)
+        CHECK(black > 100); // le cadre (feutre fin), et là où les encres se croisent (496 pixels)
+        CHECK(red > 100); // « Bonjour » au marqueur (517)
+        CHECK(blue > 100); // le cercle au feutre large (286)
     }
 
     SECTION("the PNG of PrusaLink and Prusa Connect") {

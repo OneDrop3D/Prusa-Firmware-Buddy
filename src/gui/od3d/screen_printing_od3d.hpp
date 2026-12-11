@@ -28,7 +28,8 @@ void open_print_tab();
 
 class ScreenPrinting;
 
-/// Aperçu de l'impression : vignette grisée au-dessus de la hauteur imprimée, trait orange à la limite. L'image (156 × 86)
+/// Aperçu de l'impression : vignette grisée au-dessus de la hauteur imprimée, trait orange à la limite (un fichier stylo :
+/// le dessin entier, sans gris ni trait). L'image (156 × 86)
 /// est lue sur la clé une fois, au tout début (0 %, pendant la chauffe), écrite en flash externe par la tâche de fond,
 /// puis relue de là à chaque dessin : rien en RAM, plus aucune lecture de la clé ensuite (T114). Sinon l'icône reste.
 /// Fenêtre directe de la page (T105). Gardée en flash externe, elle est prête : le flux saute le puits et elle s'y peint à
@@ -38,7 +39,8 @@ public:
     PrintThumb(ScreenPrinting &screen, Rect16 rect);
     ~PrintThumb();
 
-    void set_progress(uint8_t percent);
+    /// pen : fichier stylo, le dessin entier, sans gris ni trait (un tracé n'avance pas de bas en haut)
+    void set_progress(uint8_t percent, bool pen);
 
     /// LOOP : la lecture unique du début, par bandes
     void load_step();
@@ -59,6 +61,7 @@ private:
     ScreenPrinting &screen;
     uint16_t grey_rows;
     uint16_t drawn_rows; ///< lignes grises à l'écran ; no_image : la case et son icône
+    bool whole = false; ///< fichier stylo : jamais de gris (grey_rows suit tout de même l'avancement, pour can_start)
     bool loading = false;
     bool tried = false; ///< une lecture au plus par ouverture de l'écran
     uint32_t store_wait_ms = 0; ///< lecture finie, image donnée à la tâche de fond : dessinée quand elle est écrite ; 0 sans

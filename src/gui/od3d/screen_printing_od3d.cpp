@@ -146,11 +146,13 @@ PrintThumb::~PrintThumb() {
     big_thumb::release();
 }
 
-void PrintThumb::set_progress(uint8_t percent) {
+void PrintThumb::set_progress(uint8_t percent, bool pen) {
     const uint16_t rows = img_h * (100 - std::min<int>(percent, 100)) / 100;
-    if (rows != grey_rows) {
+    if (rows != grey_rows || pen != whole) {
         grey_rows = rows;
-        if (drawn_rows != no_image) {
+        const bool unchanged = whole && pen; // déjà entier : rien à repeindre
+        whole = pen;
+        if (drawn_rows != no_image && !unchanged) {
             // Les lignes passées à la couleur et le trait seulement, sans repeindre la case
             const bool background_valid = HasValidBackground();
             Invalidate();
@@ -162,6 +164,7 @@ void PrintThumb::set_progress(uint8_t percent) {
 }
 
 void PrintThumb::unconditionalDraw() {
+    const uint16_t grey = whole ? 0 : grey_rows; // fichier stylo : le dessin entier, sans gris ni trait
     const Rect16 box = GetRect();
     const char *path = GCodeInfo::getInstance().GetGcodeFilepath();
     const point_ui16_t at = point_ui16(img_rect.Left(), img_rect.Top());
@@ -174,20 +177,20 @@ void PrintThumb::unconditionalDraw() {
         }
     };
 
-    if (HasValidBackground() && drawn_rows != no_image && grey_rows <= drawn_rows && big_thumb::cached(path, thumb_params(0))) {
+    if (HasValidBackground() && drawn_rows != no_image && grey <= drawn_rows && big_thumb::cached(path, thumb_params(0))) {
         // Un pas (~1,2 Ko au lieu de ~40 Ko et d'une lecture de la clé) : les lignes passées du gris à la couleur, depuis
         // la mémoire ; l'ancien trait effacé, le nouveau
-        if (grey_rows < drawn_rows) {
-            const uint16_t first = grey_rows ? grey_rows + 1 : 0; // la ligne grey_rows est sous le trait
+        if (grey < drawn_rows) {
+            const uint16_t first = grey ? grey + 1 : 0; // la ligne grey est sous le trait
             const uint16_t end = std::min<uint16_t>(drawn_rows + 1, img_h);
             if (first < end) {
-                big_thumb::draw_cached(path, thumb_params(grey_rows), at, screen.scaler, first, end - first);
+                big_thumb::draw_cached(path, thumb_params(grey), at, screen.scaler, first, end - first);
             }
             draw_line(drawn_rows, style::thumb_back);
-            if (grey_rows > 0) {
-                display::fill_rect(Rect16(box.Left(), img_rect.Top() + grey_rows, box.Width(), 1), style::accent);
+            if (grey > 0) {
+                display::fill_rect(Rect16(box.Left(), img_rect.Top() + grey, box.Width(), 1), style::accent);
             }
-            drawn_rows = grey_rows;
+            drawn_rows = grey;
         }
         return;
     }
@@ -199,12 +202,12 @@ void PrintThumb::unconditionalDraw() {
     if (big_thumb::cached(path, thumb_params(0))) {
         // La case autour de l'image, l'image grisée en haut, le trait orange à la hauteur imprimée (§3.12)
         big_thumb::draw_box(box, img_rect, MIC_ALL_CORNERS);
-        covered = big_thumb::draw_cached(path, thumb_params(grey_rows), at, screen.scaler, 0, img_h);
+        covered = big_thumb::draw_cached(path, thumb_params(grey), at, screen.scaler, 0, img_h);
         if (covered) {
-            if (grey_rows > 0) {
-                display::fill_rect(Rect16(box.Left(), img_rect.Top() + grey_rows, box.Width(), 1), style::accent);
+            if (grey > 0) {
+                display::fill_rect(Rect16(box.Left(), img_rect.Top() + grey, box.Width(), 1), style::accent);
             }
-            drawn_rows = grey_rows;
+            drawn_rows = grey;
             return;
         }
     }
@@ -580,7 +583,7 @@ void ScreenPrinting::update_info() {
     if (assign(model.percent, percent)) {
         mark(printing_strip());
     }
-    thumb.set_progress(percent);
+    thumb.set_progress(percent, model.pen);
 
     // L'état : l'heure de fin, ou en pause, arrêtée, terminée
     std::array<char, 12> time;

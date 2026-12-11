@@ -177,14 +177,15 @@ void preview_page(ui::Canvas &c, const PreviewModel &m) {
 
 // style-debut: dessin d'exemple d'un fichier stylo, calculé point par point (sur l'imprimante : la vignette 313 × 173 que
 // PrintForge écrit dans le fichier, doc/od3d/STYLO.md §1.3, réduite au décodage)
-/// Dans la case *ctx (Rect16) : la feuille A5 blanche, centrée, avec les traits du fichier d'essai de PrintForge (un cadre
-/// noir, un cercle bleu, une vague rouge à la place de « Bonjour »), encres multipliées, bords lissés sur un pixel ; autour,
-/// le fond des vignettes (l'image est transparente autour de la feuille)
+/// Dans la case *ctx (Rect16) : les traits du fichier d'essai de PrintForge (un cadre noir, un cercle bleu, une vague rouge à
+/// la place de « Bonjour »), cadrés comme PrintForge (la boîte du dessin, 8 % de chaque côté : 142 mm de haut, autour du
+/// point (74 ; 100,5) de la feuille), encres multipliées, bords lissés sur un pixel ; la feuille blanche, et au-delà le fond
+/// des vignettes (l'image est transparente hors de la feuille)
 Color drawing_pixel(const void *ctx, int x, int y, Color) {
     const Rect16 &r = *static_cast<const Rect16 *>(ctx);
-    const float k = r.Height() / 210.f, left = r.Left() + (r.Width() - 148 * k) / 2; // pixels par mm, bord gauche de la feuille
-    const float u = (x + 0.5f - left) / k, v = 210 - (y + 0.5f - r.Top()) / k; // en mm sur la feuille, y vers le fond
-    if (u < 0 || u > 148) {
+    const float k = r.Height() / 142.f; // pixels par mm
+    const float u = 74 + (x + 0.5f - r.Left() - r.Width() / 2.f) / k, v = 100.5f - (y + 0.5f - r.Top() - r.Height() / 2.f) / k; // mm sur la feuille, y vers le fond
+    if (u < 0 || u > 148 || v < 0 || v > 210) {
         return style::thumb_back;
     }
     // part du pixel couverte par un trait de w mm (un pixel au moins) dont l'axe est à d mm
@@ -205,12 +206,12 @@ Color drawing_pixel(const void *ctx, int x, int y, Color) {
     return Color::from_rgb(uint8_t(rgb[0] * 255 + 0.5f), uint8_t(rgb[1] * 255 + 0.5f), uint8_t(rgb[2] * 255 + 0.5f)); // style: encres d'exemple
 }
 
-/// L'écran Impression d'un fichier stylo qui a sa vignette : le dessin à la place du stylo couché (PrintThumb le peint,
-/// grisé au-dessus de l'avancement comme toute impression)
+/// L'écran Impression d'un fichier stylo qui a sa vignette : le dessin entier à la place du stylo couché, sans gris ni trait
+/// d'avancement (PrintThumb, whole)
 void printing_drawing_page(ui::Canvas &c, const PrintingModel &m) {
     draw_printing(c, m);
     const Rect16 r = printing_image();
-    ui::print_image(c, r, drawing_pixel, &r, int16_t(r.Top() + r.Height() * (100 - m.percent) / 100));
+    c.pixels(r, drawing_pixel, &r);
     ui::header(c, m.chrome);
     ui::tab_bar(c, m.chrome);
 }

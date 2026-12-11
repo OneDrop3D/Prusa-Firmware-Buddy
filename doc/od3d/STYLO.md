@@ -109,7 +109,7 @@ La durée est celle que calcule le générateur ; elle ne compte pas les calages
 
 ### 1.7 Constantes du firmware (dans `stylo_math_od3d.hpp`, nulle part ailleurs)
 
-Coin bas gauche de la feuille par rapport au rond (+20 ; −130). Point du calage Z (+1 ; +30). Rond nominal en machine (31,9 ; 132,0). Décalage stylo − buse nominal (+13,8 ; −38,4) : porte-stylo remesuré le 11/12 (`plaque coté E1.stl` du 11/12 10 h 37, SHA-256 `0d26bce2636e82dd…` ; vis `vis bloque style.stl`, `71407c2a32305ddb…`), axe de la bague à (+13,8 ; −41,4), un stylo de Ø 8 à 20 plaqué au fond de la bague entre −35,4 et −41,4 (STY-07). Hauteur atteignable sur la feuille : Y 180,6 en nominal, 175,6 au pire (stylo de Ø 20, base 2 mm au fond) : **marge du haut de 40 mm conseillée** (zone Y 6 → 170). Position d'échange : buse (205 ; 40), Z 120. Survol : pointe à 14 mm (rond 11 + 3). Papier 0,10. Seuils de départ : buse ≤ 50 °C, plateau ≤ 40 °C. Dépassement : 7 mini, 60 maxi. Buse jamais sous Y 35 en mode stylo.
+Coin bas gauche de la feuille par rapport au rond (+20 ; −130). Point du calage Z (+1 ; +30). Rond nominal en machine (31,9 ; 132,0). Décalage stylo − buse nominal (+13,8 ; −38,4) : porte-stylo remesuré le 11/12 (`plaque coté E1.stl` du 11/12 10 h 37, SHA-256 `0d26bce2636e82dd…` ; vis `vis bloque style.stl`, `71407c2a32305ddb…`), axe de la bague à (+13,8 ; −41,4), un stylo de Ø 8 à 20 plaqué au fond de la bague entre −35,4 et −41,4 (STY-07). Hauteur atteignable sur la feuille : Y 180,6 en nominal, 175,6 au pire (stylo de Ø 20, base 2 mm au fond) : **marge du haut de 40 mm conseillée** (zone Y 6 → 170). Position d'échange : buse (205 ; 40), Z 120. Survol : pointe à 14 mm (rond 11 + 3). Papier 0,10. Seuils de départ : buse ≤ 50 °C, plateau ≤ 40 °C. Dépassement : 7 mini, 60 maxi. Buse jamais sous Y 35 pendant nos trajets en mode stylo (STY-19 : pas pendant l'origine, qui va à Y −19, la mesure du plateau, qui va à Y 13,7, ni l'aération automatique, Y −18 : porte ouverte). Pause et fin : Prusa se gare au fond, en (202 ; 211) ; pendant le tracé, le parcage reste dans la boîte du dessin (butées).
 
 ---
 
@@ -306,3 +306,34 @@ la largeur du trait : le coin peut être hors du dessin. Garde ajoutée : si le 
 (pointe à moins de 14 mm), le tracé s'arrête au lieu de poser les décalages ; test : la pointe est à 14 mm au-dessus de
 la feuille à la fin de `M2021` pour tout dépassement et tout calage, plus haut que toute levée permise (10 mm), donc le
 premier `G0` du fichier (sans Z) se fait pointe levée.
+
+## 7. L'origine avec le porte-stylo monté (analyse du 11/12, rien de changé)
+
+**Comment Prusa fait l'origine X/Y de la CORE One.** `G28` lève Z de 4 mm, fait Y d'abord (vers l'avant), va à Y 15,
+puis X (vers la droite). Pour chaque axe (`homeaxis`, `motion.cpp`) : recul, course au capteur de calage des moteurs
+(stallguard, 70 mm/s), recul de 10 mm, second contact ; les deux contacts doivent tomber à ± 1 mm, sinon jusqu'à
+10 essais puis écran rouge « HOMING ERROR » (en impression : la reprise après choc et son dialogue). Puis l'affinage
+CoreXY (`homing_corexy.cpp`) : la tête à 5 mm des deux butées, un seul moteur, deux contacts par sens à ½ cycle de
+phase près (0,16 mm), arrondi au cycle (0,32 mm) avec la phase gardée en calibration, un point de validation ; échec :
+6 essais puis le dialogue « affinage de l'origine raté » (Calibrer, Réessayer, Arrêter, Ignorer). Aucune mesure de la
+longueur de l'axe sur la CORE One. Donc un obstacle rigide qui arrête la tête avant la vraie butée donne une **origine
+fausse sans message** (l'affinage mesure jusqu'au même obstacle) ; seul un contact mou ou irrégulier fait échouer.
+
+**Ce que dépasse la pièce** (`plaque coté E1.stl` recalée sur `tête.step`) : à droite, rien (37,4 mm de la buse pour
+41,3 à la tête) : l'origine X n'est pas gênée. Devant, la plaque va à 59,9 mm devant la buse pour 19,2 à la tête :
+**40,7 mm de plus** (la tête de vis jusqu'à 64 mm, audit STY-07), entre 42 et 97 mm au-dessus de la pointe de la buse.
+C'est l'origine Y, devant, qui est en jeu : porte ouverte la pièce passe dans l'ouverture (l'origine marche, essai du
+11/12) ; porte fermée elle taperait la porte et l'origine serait fausse : d'où la règle actuelle, gardée (porte-stylo
+monté et porte fermée, toute origine est refusée ; stylo monté, toujours).
+
+**Options pour une origine porte fermée** : (a) origine faite avant de monter la pièce, puis plus d'origine : marche,
+mais moteurs coupés = pièce à démonter ; (b) origine Y vers le fond en mode « porte-stylo monté » : le sens est fixé à
+la compilation (`Y_HOME_DIR`, +1 seulement sur l'INDX, qui a sa butée du fond), il faudrait toucher `G28.cpp`,
+`motion.cpp` (position d'origine), l'affinage CoreXY (phase calibrée pour l'avant : origine imprécise ou nouvelle
+calibration), et la butée du fond d'une CORE One sans INDX n'est pas connue : pas sans essai sur la machine ; (c) origine
+acceptée au contact de la pièce sur la porte avec un décalage connu : refusée (verre, jeu de la porte, contact mou) ;
+(d) pas d'origine X/Y, repère par le rond : refusée (Z se fait à X/Y connus, des moteurs coupés perdent tout) ;
+(e) déplacer la bague sur le côté gauche de la tête (−X, ce n'est pas un sens d'origine) : plus rien devant le gabarit
+de la tête (il faut reculer l'avant de la pièce de 41 mm, 64 avec la vis) ; la course à gauche perd environ 30 à 45 mm,
+la feuille reste atteignable. Recommandé : garder la règle actuelle (porte ouverte pour l'origine), et (e) si la porte
+doit rester fermée. (b) ne s'écrit pas sans essai sur la machine, le doigt sur l'interrupteur.

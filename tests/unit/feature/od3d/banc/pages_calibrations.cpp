@@ -41,7 +41,7 @@ const char *keep(std::string s, uint8_t lines = 3) {
     static std::vector<std::unique_ptr<std::string>> kept;
     kept.push_back(std::make_unique<std::string>(std::move(s)));
     std::string &t = *kept.back();
-    wrap(std::span<char>(t.data(), t.size() + 1), note_chars, lines);
+    text::wrap(t.data(), note_chars, lines);
     return t.c_str();
 }
 
@@ -434,18 +434,18 @@ void assistants() {
 
 TEST_CASE("od3d calibrations: wrap") {
     char a[] = "un deux trois quatre";
-    CHECK(wrap(a, 9, 3) == 3);
+    CHECK(text::wrap(a, 9, 3) == 3);
     CHECK(std::string(a) == "un deux\ntrois\nquatre");
     char b[] = "un deux trois quatre";
-    CHECK(wrap(b, 9, 2) == 2); // la dernière ligne garde la suite
+    CHECK(text::wrap(b, 9, 2) == 2); // la dernière ligne garde la suite
     CHECK(std::string(b) == "un deux\ntrois quatre");
     char c[] = "\xC3\xA9t\xC3\xA9 \xC3\xA9t\xC3\xA9"; // 3 caractères chacun, sur 5 octets
-    CHECK(wrap(c, 7, 2) == 1);
+    CHECK(text::wrap(c, 7, 2) == 1);
     char d[] = "abcdefghijkl mn";
-    CHECK(wrap(d, 5, 3) == 2); // un mot trop long reste entier
+    CHECK(text::wrap(d, 5, 3) == 2); // un mot trop long reste entier
     CHECK(std::string(d) == "abcdefghijkl\nmn");
     char e[] = "ab\ncd ef";
-    CHECK(wrap(e, 5, 3) == 2);
+    CHECK(text::wrap(e, 5, 3) == 2);
 }
 
 TEST_CASE("od3d banc: calibrations (T107)") {

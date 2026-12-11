@@ -10,6 +10,7 @@
 
 #include "layout_od3d.hpp"
 #include "style_od3d.hpp"
+#include "text_od3d.hpp"
 #include "ui_od3d.hpp"
 
 #include <array>
@@ -55,12 +56,9 @@ constexpr Rect16 note_ring(uint8_t lines) {
     return Rect16(n.Left() + style::pad, n.Top(), style::icon_tile, style::icon);
 }
 
-/// Caractères d'une ligne de note (à droite de l'icône) : la largeur que wrap() reçoit
+/// Caractères d'une ligne de note (à droite de l'icône) : la largeur que text::wrap() reçoit
 inline constexpr size_t note_chars = (style::page.Width() - 3 * style::pad - style::icon_tile) / style::char_w(style::font_body);
 
-/// Coupe text (UTF-8, terminé par '\0') en lignes de max caractères au plus, aux espaces ; au-delà de max_lines, la
-/// dernière ligne garde la suite (« ... » au dessin). Rend le nombre de lignes
-uint8_t wrap(std::span<char> text, size_t max, uint8_t max_lines);
 
 /// La place d'une courbe ou de barres dans un puits : sous la ligne de son titre, à pad des côtés et gap_s du bas
 constexpr Rect16 chart_area(Rect16 well) {

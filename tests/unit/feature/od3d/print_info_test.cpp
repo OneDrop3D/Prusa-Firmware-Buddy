@@ -98,22 +98,6 @@ TEST_CASE("Avant l'impression : une alerte en entier ou pas du tout") {
     CHECK(fit_alerts(too_long, 5) == 0b10);
 }
 
-TEST_CASE("Avant l'impression : les alertes coupées aux espaces") {
-    char text[] = "Emplacement 2 : 8 g requis, environ 5 g restants";
-    CHECK(wrap_lines(text, 25) == 3);
-    CHECK(std::string_view(text) == "Emplacement 2 : 8 g");
-    CHECK(std::string_view(text + 20) == "requis, environ 5 g");
-    CHECK(std::string_view(text + 40) == "restants");
-    char accents[] = "Plateau : lit \xC3\xA0 60\xC2\xB0 au lieu de 45\xC2\xB0"; // « à », « ° » : un caractère chacun
-    CHECK(wrap_lines(accents, 21) == 2);
-    CHECK(std::string_view(accents) == "Plateau : lit \xC3\xA0 60\xC2\xB0");
-    char word[] = "Supercalifragilistique court";
-    CHECK(wrap_lines(word, 10) == 2); // un mot trop long reste entier
-    CHECK(std::string_view(word) == "Supercalifragilistique");
-    char fits[] = "Court";
-    CHECK(wrap_lines(fits, 25) == 1);
-}
-
 TEST_CASE("métadonnées : température de buse par outil (F6)") {
     FileInfo info;
     CHECK(info.nozzle[0] == 0); // absente : pas d'alerte

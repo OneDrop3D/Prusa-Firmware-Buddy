@@ -5,6 +5,7 @@
 #include "perf_od3d.hpp"
 #include "sleep_gui_od3d.hpp"
 #include "spool_draw.hpp"
+#include "text_od3d.hpp"
 #include "thumb_store_od3d.hpp"
 
 #include <algorithm>
@@ -1943,7 +1944,7 @@ void ScreenPreview::fill_alerts() {
     for (size_t end = 0; written < count && end + 1 < alert_text.size(); ++written) {
         at[written] = uint16_t(end);
         warnings[written].copyToRAM(alert_text.data() + end, alert_text.size() - end);
-        lines[written] = print_info::wrap_lines(alert_text.data() + end, cols);
+        lines[written] = text::wrap(alert_text.data() + end, cols, UINT8_MAX, '\0');
         for (uint8_t l = 0; l < lines[written]; ++l) {
             end += strlen(alert_text.data() + end) + 1;
         }

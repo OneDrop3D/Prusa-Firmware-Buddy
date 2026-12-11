@@ -4,7 +4,9 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
+#include <string_view>
 
 namespace od3d::text {
 
@@ -128,6 +130,59 @@ inline void title_case(char *s, bool nouns = false) {
             ++word;
         }
     }
+}
+
+/// Une ligne d'un paragraphe : s[begin, end) ; la suivante commence à next (après l'espace ou le '\n' qui la finit) ;
+/// columns_used : ses caractères (plus que columns : un mot plus long qu'une ligne)
+struct Line {
+    size_t begin = 0, end = 0, next = 0;
+    size_t columns_used = 0;
+};
+
+/// LA coupure des paragraphes (ui::paragraph, ui::note, ui::sheet, ui::button, wrap) : la ligne de s qui commence à from,
+/// coupée à la dernière espace pour tenir en columns caractères (UTF-8 : les octets de suite ne comptent pas) ; un '\n'
+/// la finit ; un mot plus long qu'une ligne y reste entier (l'appelant le finit par « ... »)
+constexpr Line next_line(std::string_view s, size_t from, size_t columns) {
+    Line l { from, s.size(), s.size(), 0 };
+    size_t chars = 0, space = std::string_view::npos, chars_at_space = 0;
+    for (size_t i = from; i < s.size(); ++i) {
+        const char c = s[i];
+        if (c == '\n') {
+            return { from, i, i + 1, chars };
+        }
+        if ((static_cast<unsigned char>(c) & 0xC0) == 0x80) {
+            continue;
+        }
+        if (c == ' ') {
+            if (chars >= columns) {
+                return { from, i, i + 1, chars }; // la ligne est pleine juste avant cette espace
+            }
+            space = i;
+            chars_at_space = chars;
+        } else if (chars >= columns && space != std::string_view::npos) {
+            return { from, space, space + 1, chars_at_space };
+        }
+        ++chars;
+    }
+    l.columns_used = chars;
+    return l;
+}
+
+/// Remplace dans s (terminé par '\0') les espaces où finissent ses lignes (next_line) par sep ('\n', ou '\0' pour des
+/// lignes posées l'une après l'autre) ; au-delà de max_lines, la dernière ligne garde la suite. Rend le nombre de lignes
+inline uint8_t wrap(char *s, size_t columns, uint8_t max_lines = UINT8_MAX, char sep = '\n') {
+    const std::string_view all(s);
+    uint8_t lines = 0;
+    for (size_t at = 0; at < all.size() || lines == 0;) {
+        const Line l = next_line(all, at, columns);
+        ++lines;
+        if (l.next >= all.size() || lines == max_lines) {
+            break;
+        }
+        s[l.end] = all[l.end] == ' ' ? sep : s[l.end]; // une ligne finie par '\n' le garde
+        at = l.next;
+    }
+    return lines;
 }
 
 } // namespace od3d::text

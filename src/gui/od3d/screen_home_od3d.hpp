@@ -54,13 +54,6 @@ private:
     std::optional<ScaledQoiReader> scaler; ///< dans l'écran plutôt que sur la pile de l'interface (6 Ko)
 };
 
-/// La cible de « Imprimer » : le bouton pour la molette, toute la carte du fichier pour le doigt
-class PrintZone final : public ui::Zone {
-public:
-    using ui::Zone::Zone;
-    Rect16 get_rect_for_touch() const override { return home_file; }
-};
-
 class ScreenHome final : public ui::PageScreen {
 public:
     ScreenHome();
@@ -88,7 +81,7 @@ private:
 #if HAS_MMU2()
     ui::Zone mmu; ///< l'étagère ; INDX : la bande entière aux têtes (IG-08), l'étagère par l'onglet Atelier
 #endif
-    PrintZone print;
+    ui::WideZone print; ///< « Imprimer » : le bouton pour la molette, toute la carte du fichier pour le doigt
     ui::Zone files;
     ui::Zone temps;
     ui::Zone control;

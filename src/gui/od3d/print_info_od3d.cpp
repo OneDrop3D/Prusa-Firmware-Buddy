@@ -111,28 +111,6 @@ void format_hm(uint32_t seconds, char *buf, size_t size) {
     snprintf(buf, size, "%u h %02u", unsigned(seconds / 3600), unsigned(seconds / 60 % 60));
 }
 
-uint8_t wrap_lines(char *s, size_t cols) {
-    uint8_t lines = 1;
-    size_t width = 0, width_at_space = 0; ///< caractères de la ligne en cours ; avant sa dernière espace
-    char *space = nullptr;
-    for (char *p = s; *p; ++p) {
-        if ((*p & 0xC0) == 0x80) {
-            continue; // suite d'un caractère UTF-8
-        }
-        if (*p == ' ') {
-            space = p;
-            width_at_space = width;
-        }
-        if (++width > cols && space) {
-            *space = '\0';
-            ++lines;
-            width -= width_at_space + 1;
-            space = nullptr;
-        }
-    }
-    return lines;
-}
-
 int corner_inset(int y, int h, int r) {
     const int d = y < r ? r - 1 - y : (y >= h - r ? y - (h - r) : -1);
     if (d < 0) {

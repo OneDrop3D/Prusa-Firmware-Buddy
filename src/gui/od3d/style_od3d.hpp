@@ -255,6 +255,8 @@ inline constexpr int16_t marker_w = 44, marker_h = 3; ///< repère de l'onglet a
 
 // Vignettes du modèle (thumbnail_od3d.hpp), tailles fixes : grille des fichiers, écran Impression, accueil
 inline constexpr int16_t thumb_s_w = 104, thumb_s_h = 57, thumb_m_w = 156, thumb_m_h = 86, thumb_l_w = 187, thumb_l_h = 103;
+/// La vignette d'« Avant l'impression » : la 313 × 173 au cinquième (sa taille est dans la clé des caches)
+inline constexpr int16_t thumb_xs_w = 62, thumb_xs_h = 34;
 
 // Diamètres des bobines dessinées
 inline constexpr uint8_t spool_xs = 12, spool_s = 16, spool_m = 24, spool_l = 32, spool_xl = 40, spool_xxl = 64, spool_hero = 104;

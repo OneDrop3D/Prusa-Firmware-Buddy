@@ -158,13 +158,6 @@ namespace {
     /// Un écran du firmware avec MMU (le même firmware suit le matériel : MMU activé ou non)
     constexpr bool with_mmu = HAS_MMU2();
 
-    /// L'accueil est illustré : son fond est la couleur clé de l'illustration, posée avant l'en-tête et les onglets, qui
-    /// prennent le fond de leur parent à leur construction (verre sur l'illustration, DESIGN.md)
-    window_t *illustrated(window_t *screen) {
-        screen->SetBackColor(style::canvas);
-        return screen;
-    }
-
 } // namespace
 
 // ---- Vignette ----
@@ -231,13 +224,13 @@ ScreenHome::ScreenHome()
 
 template <size_t... I>
 ScreenHome::ScreenHome(std::index_sequence<I...>, uint8_t tools)
-    : ui::PageScreen(false, ui::paint<HomeModel, draw_home>, &model, &model.chrome, style::page_area)
-    , header(illustrated(this), _("Home"), false)
+    : ui::PageScreen(false, ui::paint<HomeModel, draw_home>, &model, &model.chrome, style::page_area, ui::Ground::illustration)
+    , header(this, _("Home"), false)
     , spools { ui::Zone(this, home_spool(I, tools, with_mmu), HomeModel::tag_spool0 + I)... }
 #if HAS_MMU2()
     , mmu(this, home_mmu, HomeModel::tag_mmu)
 #endif
-    , print(this, home_print, HomeModel::tag_print)
+    , print(this, home_print, HomeModel::tag_print, home_file)
     , files(this, home_bottom(0), HomeModel::tag_files)
     , temps(this, home_bottom(1), HomeModel::tag_temps)
     , control(this, home_bottom(2), HomeModel::tag_control)

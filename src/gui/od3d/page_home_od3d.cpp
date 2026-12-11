@@ -1,8 +1,6 @@
 /// @file
 #include "page_home_od3d.hpp"
 
-#include <cstring>
-
 namespace od3d {
 
 namespace {
@@ -65,19 +63,9 @@ namespace {
         const Rect16 lines = layout::centered(r, r.Width() - 2 * style::pad, style::line_h(style::font_title) + style::line_h(style::font_body));
         const ui::Text title = ui::tr(N_("Temperatures"));
         ui::label(c, layout::top(lines, style::line_h(style::font_title)), title, ui::fit(c, title, lines.Width()), style::text_strong);
-        // style-debut: en attente du socle (ligne des trois températures avec leurs icônes : temps_line, privée dans ui_od3d.cpp)
-        const Rect16 line = layout::bottom(lines, style::line_h(style::font_body));
-        const img::Resource *icons[] = { &img::nozzle_16x16, &img::heatbed_16x16, &img::enclosure_16x16 };
-        int x = line.Left();
-        for (size_t i = 0; i < m.temps.size(); ++i) {
-            c.icon(point_i16_t { int16_t(x), line.Top() }, *icons[i]);
-            x += style::icon + 2;
-            const std::span<const char> t(m.temps[i].data(), strlen(m.temps[i].data()));
-            const int w = int(ui::glyphs(t)) * style::char_w(style::font_body);
-            c.text(Rect16(x, line.Top(), w, line.Height()), t, style::font_body, style::text_soft);
-            x += w + style::gap_chrome;
-        }
-        // style-fin
+        const ui::IconValue items[] = { { &img::nozzle_16x16, ui::raw(m.temps[0].data()) }, { &img::heatbed_16x16, ui::raw(m.temps[1].data()) },
+            { &img::enclosure_16x16, ui::raw(m.temps[2].data()) } };
+        ui::icon_values(c, layout::bottom(lines, style::line_h(style::font_body)), items, style::text_soft);
     }
 } // namespace
 

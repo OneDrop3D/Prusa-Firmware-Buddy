@@ -4,12 +4,13 @@
 /// paliers de M2002 (vitesse, durée du cycle), la note, le pied « Lancer » (« Annuler » pendant la mesure),
 /// « Emplacement n », « Valeur Prusa ». L'écran (screen_mmu_speed_od3d.hpp) remplit le modèle et pose les cibles.
 ///
-/// Aussi measure::wrap, partagé par les pages de mesure de l'Atelier : ui::note et les paragraphes ne coupent qu'aux
-/// '\n', l'écran les place dans son texte.
+/// Aussi measure::note_columns et page_columns, les largeurs que les écrans de mesure de l'Atelier donnent à
+/// text::wrap (la coupure des paragraphes, text_od3d.hpp).
 #pragma once
 
 #include "layout_od3d.hpp"
 #include "style_od3d.hpp"
+#include "text_od3d.hpp"
 #include "ui_od3d.hpp"
 
 #include <array>
@@ -25,54 +26,6 @@ namespace measure {
     inline constexpr size_t note_columns = (style::page.Width() - 3 * style::pad - style::icon_tile) / style::char_w(style::font_body);
     /// Caractères d'une ligne d'un paragraphe de toute la largeur de la page
     inline constexpr size_t page_columns = style::page.Width() / style::char_w(style::font_body);
-
-    /// Remplace des espaces de s par '\n' pour que chaque ligne tienne en columns caractères (UTF-8 : les octets de
-    /// suite ne comptent pas) ; un mot plus long qu'une ligne reste entier (ui::label le finit par « ... »)
-    constexpr void wrap(char *s, size_t columns) {
-        size_t line = 0, after_space = 0;
-        char *space = nullptr;
-        for (char *p = s; *p; ++p) {
-            if (*p == '\n') {
-                line = 0;
-                space = nullptr;
-                continue;
-            }
-            if ((static_cast<unsigned char>(*p) & 0xC0) == 0x80) {
-                continue;
-            }
-            ++line;
-            if (*p == ' ') {
-                space = p;
-                after_space = 0;
-            } else {
-                ++after_space;
-            }
-            if (line > columns && space) {
-                *space = '\n';
-                line = after_space;
-                space = nullptr;
-            }
-        }
-    }
-
-    namespace detail {
-        template <size_t N>
-        constexpr bool wraps_to(const char (&in)[N], const char (&out)[N], size_t columns) {
-            std::array<char, N> s {};
-            for (size_t i = 0; i < N; ++i) {
-                s[i] = in[i];
-            }
-            wrap(s.data(), columns);
-            for (size_t i = 0; i < N; ++i) {
-                if (s[i] != out[i]) {
-                    return false;
-                }
-            }
-            return true;
-        }
-        static_assert(wraps_to("ab cd ef", "ab cd\nef", 5) && wraps_to("ab cd ef", "ab\ncd\nef", 4) && wraps_to("abcdefg h", "abcdefg\nh", 3));
-        static_assert(wraps_to("\xC3\xA9t\xC3\xA9 ab", "\xC3\xA9t\xC3\xA9 ab", 6) && wraps_to("a\nbc de", "a\nbc de", 5));
-    } // namespace detail
 
 } // namespace measure
 

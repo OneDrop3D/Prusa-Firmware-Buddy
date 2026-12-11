@@ -83,6 +83,12 @@ void body(Canvas &c, Rect16 r, const Skin &skin, bool disc = false);
 style::FontRole fit(Canvas &c, const Text &t, uint16_t width);
 /// Une ligne de texte dans r, qui finit par « ... » si elle ne tient pas (jamais coupée net)
 void label(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Color fg, Align_t align = Align_t::LeftCenter());
+/// Un paragraphe : le texte coupé aux espaces et aux '\n' (text::next_line) pour tenir dans la largeur de r, au plus
+/// lines lignes et ce que r tient ; s'il reste du texte, la dernière ligne finit par « ... » (un mot plus long qu'une
+/// ligne aussi). soft : la couleur des lignes après le premier '\n'. Rend les lignes peintes (comptées même hors de la
+/// bande : la page s'en sert pour placer la suite)
+uint8_t paragraph(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Color fg, uint8_t lines = UINT8_MAX, Align_t align = Align_t::LeftCenter(),
+    std::optional<Color> soft = std::nullopt);
 
 // ---- Composants (§3.5) ----
 
@@ -92,9 +98,11 @@ enum class Accessory : uint8_t { none, chevron, toggle_off, toggle_on, toggle_mi
 enum class Edge : uint8_t { middle = 0, first = 1, last = 2, single = 3 };
 
 struct ButtonSpec {
-    Text label {}; ///< une ligne ; trop long : icône à gauche et 2 lignes, puis « ... »
+    Text label {}; ///< une ligne ; trop long : icône à gauche et 2 lignes, puis « ... » ; texte seul dans une colonne où 9
+                   ///< caractères ne tiennent pas à pad_s des bords : jusqu'à ring des bords
     const img::Resource *icon = nullptr;
-    const spool::Look *spool = nullptr; ///< une bobine (spool_s) à la place de l'icône
+    const spool::Look *spool = nullptr; ///< une bobine (de spool_d) à la place de l'icône
+    uint8_t spool_d = style::spool_s; ///< diamètre de la bobine (style::spool_xs à spool_m)
     std::optional<Tone> dot {}; ///< pastille d'état à droite, texte à gauche (tuiles de l'assistant)
     Look look = Look::raised;
     bool disc = false; ///< corps rond (couleurs de bobine, « − » et « + »)
@@ -124,8 +132,18 @@ struct ValueSpec {
     Tone tone = Tone::neutral;
     bool big = false; ///< valeur en font_value (sinon font_title)
     Accessory accessory = Accessory::none;
+    bool accessory_on_value = false; ///< l'accessoire sur la ligne de la valeur, l'étiquette sur toute la largeur
     Look look = Look::card;
 };
+/// Une valeur précédée de son icône, dans une ligne d'icon_values
+struct IconValue {
+    const img::Resource *icon = nullptr;
+    Text text {};
+};
+/// Une ligne de valeurs à icônes (« [buse] 215°  [plateau] 60°  [chambre] 35° ») : icône, 2 px, valeur ; gap_chrome entre
+/// deux ; à gauche de line (Left…) ou centrée (Center…), haute de line_h(font_body). L'en-tête et l'accueil
+void icon_values(Canvas &c, Rect16 line, std::span<const IconValue> items, Color fg, Align_t align = Align_t::LeftTop());
+
 /// Carte de valeur : « étiquette au-dessus, valeur dessous », partout (un corps de 40 px loge les deux)
 void value(Canvas &c, Rect16 body, const ValueSpec &spec, State state);
 /// Le contenu seul, dans area (un panneau) ; rend la hauteur prise depuis area.Top()
@@ -148,11 +166,12 @@ void row(Canvas &c, Rect16 row, const RowSpec &spec, State state, Edge edge);
 /// Titre de section, gras à pad. Choix retenu (B, style::Choices) : sans filet, collé à la carte qu'il annonce (gap_s
 /// au-dessus d'elle, la place libre au-dessus de lui), en text_soft ; variante A : au milieu, estompé, filet jusqu'au bord
 void section(Canvas &c, Rect16 row, const Text &title);
-/// Note : une icône du ton à la place de la tuile, la phrase (lignes séparées par '\n') en texte doux ou de son ton
+/// Note : une icône du ton à la place de la tuile, la phrase en paragraphe de lines lignes (coupée aux espaces et aux
+/// '\n'), en texte doux ou de son ton
 void note(Canvas &c, Rect16 row, const Text &text, Tone tone = Tone::neutral, uint8_t lines = 2);
-/// Note d'avancement (écran de mesure) : anneau (percent < 0 : il tourne, position spin), la phrase, et dessous une barre
-/// si percent >= 0. Hauteur : layout::note(2)
-void progress_note(Canvas &c, Rect16 row, const Text &text, int8_t percent, uint8_t spin);
+/// Note d'avancement (écran de mesure) : anneau (percent < 0 : il tourne, position spin), la phrase en paragraphe de
+/// lines - 1 lignes, et dessous une barre si percent >= 0. Hauteur : layout::note(lines)
+void progress_note(Canvas &c, Rect16 row, const Text &text, int8_t percent, uint8_t spin, uint8_t lines = 2);
 /// Curseur de défilement dans track (4 px de large) : shown éléments visibles sur count, à partir de offset
 void scrollbar(Canvas &c, Rect16 track, int shown, int count, int offset);
 
@@ -185,9 +204,14 @@ struct PanelSpec {
     Tone note_tone = Tone::neutral;
     Look look = Look::card; ///< card ou well
 };
-/// Panneau ou puits : corps, titre, note ; rend l'intérieur (sous le titre, à pad des bords). Aucun pointillé dans un
-/// puits : un seuil est un trait plein de 1 px avec sa légende
+/// Panneau ou puits : corps, titre, note calée à droite (le titre s'arrête avant elle, « ... » s'il la touche) ; rend
+/// l'intérieur (panel_inner). Aucun pointillé dans un puits : un seuil est un trait plein de 1 px avec sa légende
 Rect16 panel(Canvas &c, Rect16 rect, const PanelSpec &spec);
+/// L'intérieur d'un panneau (ce que panel() rend) : sous la ligne du titre (head : un titre ou une note), à pad des bords
+constexpr Rect16 panel_inner(Rect16 rect, bool head = true) {
+    return head ? Rect16::fromLTRB(rect.Left() + style::pad, rect.Top() + style::gap_s + 2 + style::line_h(style::font_body) + style::gap_s, rect.Left() + rect.Width() - style::pad, rect.Top() + rect.Height() - style::pad)
+                : layout::inset(rect, style::pad);
+}
 /// La ligne du titre d'un panneau (pour y caler des légendes à droite)
 constexpr Rect16 panel_head(Rect16 rect) {
     return Rect16(rect.Left() + style::pad, rect.Top() + style::gap_s + 2, rect.Width() - 2 * style::pad, style::line_h(style::font_body));
@@ -207,7 +231,7 @@ struct StepSpec {
 };
 /// Liste d'étapes : repère de 16 px + texte, pas de style::line_h(font_body) + 3 (19 px)
 void steps(Canvas &c, Rect16 rect, std::span<const StepSpec> steps);
-/// Bandeau horizontal de puces, une par étape, en colonnes égales (hauteur h_chip)
+/// Bandeau horizontal de puces, une par étape, en colonnes égales (hauteur h_chip) ; une étape sautée est éteinte
 void step_band(Canvas &c, Rect16 rect, std::span<const StepSpec> steps);
 /// Barre d'avancement : piste line, remplissage du ton, bouts en pastille, haute de style::h_bar
 void bar(Canvas &c, Rect16 rect, uint8_t percent, Tone tone = Tone::accent);
@@ -269,7 +293,7 @@ struct SheetSpec {
     Text title {};
     Text text {}; ///< lignes séparées par '\n' : la 1re en texte, les suivantes en texte doux
 };
-/// Corps de la feuille (fond surface, coins du haut arrondis, poignée), repère, titre et texte. À appeler après la
+/// Corps de la feuille (fond surface, coins du haut arrondis, poignée), repère (s'il y a un titre), titre et texte. À appeler après la
 /// fonction de la page dessous, qui peint alors par c.within(sheet_above(s)) : ses coins laissent voir la vraie page.
 /// Les boutons ensuite, par ui::button dans sheet_button() (raised, primary ou outline)
 void sheet(Canvas &c, SheetSize s, const SheetSpec &spec);

@@ -72,3 +72,56 @@ TEST_CASE("coupe : n caractères affichés, « ... » compris") {
     CHECK(cut("Réglages Wi-Fi", 8) == "Régla...");
     CHECK(cut("abc", 2) == "");
 }
+
+namespace {
+
+std::string wrapped(const char *s, size_t columns, uint8_t max_lines = UINT8_MAX, uint8_t *lines = nullptr) {
+    char buf[128];
+    strcpy(buf, s);
+    const uint8_t n = od3d::text::wrap(buf, columns, max_lines);
+    if (lines) {
+        *lines = n;
+    }
+    return buf;
+}
+
+} // namespace
+
+TEST_CASE("paragraphe : coupé aux espaces (une seule coupure pour tous les textes)") {
+    // Ceux de measure::wrap (Atelier)
+    CHECK(wrapped("ab cd ef", 5) == "ab cd\nef");
+    CHECK(wrapped("ab cd ef", 4) == "ab\ncd\nef");
+    CHECK(wrapped("abcdefg h", 3) == "abcdefg\nh"); // un mot trop long reste entier
+    CHECK(wrapped("\xC3\xA9t\xC3\xA9 ab", 6) == "\xC3\xA9t\xC3\xA9 ab"); // « é » : un caractère
+    CHECK(wrapped("a\nbc de", 5) == "a\nbc de");
+    // Ceux de print_info::wrap_lines (alertes d'« Avant l'impression »), lignes séparées par '\0'
+    char text[] = "Emplacement 2 : 8 g requis, environ 5 g restants";
+    CHECK(od3d::text::wrap(text, 25, UINT8_MAX, '\0') == 3);
+    CHECK(std::string_view(text) == "Emplacement 2 : 8 g");
+    CHECK(std::string_view(text + 20) == "requis, environ 5 g");
+    CHECK(std::string_view(text + 40) == "restants");
+    char accents[] = "Plateau : lit \xC3\xA0 60\xC2\xB0 au lieu de 45\xC2\xB0";
+    CHECK(od3d::text::wrap(accents, 21, UINT8_MAX, '\0') == 2);
+    CHECK(std::string_view(accents) == "Plateau : lit \xC3\xA0 60\xC2\xB0");
+    char fits[] = "Court";
+    CHECK(od3d::text::wrap(fits, 25, UINT8_MAX, '\0') == 1);
+    // Celui des calibrations : au-delà de max_lines, la dernière ligne garde la suite
+    uint8_t n = 0;
+    CHECK(wrapped("un deux trois quatre cinq", 6, 2, &n) == "un\ndeux trois quatre cinq");
+    CHECK(n == 2);
+    CHECK(wrapped("", 6, 2, &n).empty());
+    CHECK(n == 1);
+}
+
+TEST_CASE("paragraphe : next_line donne les lignes sans toucher au texte") {
+    constexpr std::string_view s = "Chargez la bobine puis Continuer";
+    using od3d::text::next_line;
+    static_assert(next_line(s, 0, 10).end == 10 && next_line(s, 0, 10).next == 11); // « Chargez la »
+    static_assert(next_line(s, 11, 10).end == 17); // « bobine » : « puis » ne tient plus
+    const auto l = next_line(s, 11, 11);
+    CHECK(s.substr(l.begin, l.end - l.begin) == "bobine puis");
+    CHECK(l.columns_used == 11);
+    const auto w = next_line("Supercalifragilistique court", 0, 10);
+    CHECK(w.end == 22);
+    CHECK(w.columns_used == 22); // plus que la ligne : l'appelant finit par « ... »
+}

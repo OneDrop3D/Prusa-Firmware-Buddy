@@ -9,26 +9,6 @@ namespace {
 
     constexpr int16_t lh = style::line_h(style::font_body);
 
-    // style-debut: en attente du socle (ui::progress_note sur plusieurs lignes : le texte au-dessus de la barre)
-    void progress_lines(ui::Canvas &c, Rect16 r, const ui::Text &text, int8_t percent, uint8_t spin, uint8_t lines) {
-        if (!c.touches(r)) {
-            return;
-        }
-        const int16_t tx = r.Left() + style::pad + style::icon_tile + style::pad;
-        const uint16_t tw = uint16_t(r.Left() + r.Width() - style::pad - tx);
-        ui::spinner(c, Rect16(r.Left() + style::pad, r.Top(), style::icon_tile, style::icon), spin, percent);
-        std::span<const char> s = c.frame().chars(text);
-        uint8_t i = 0;
-        for (; i + 1 < lines && !s.empty(); ++i) {
-            const size_t n = size_t(std::find(s.begin(), s.end(), '\n') - s.begin());
-            c.text(Rect16(tx, int16_t(r.Top() + lh * i), tw, lh), s.first(n), style::font_body, style::text_soft);
-            s = n < s.size() ? s.subspan(n + 1) : std::span<const char> {};
-        }
-        if (percent >= 0) { // la barre sous la dernière ligne du texte
-            ui::bar(c, Rect16(tx, int16_t(r.Top() + lh * std::max<uint8_t>(i, 1) + (lh - style::h_bar) / 2), tw, style::h_bar), uint8_t(percent));
-        }
-    }
-    // style-fin
 
     void foot_buttons(ui::Canvas &c, const MeasureFoot &f, uint8_t focus) {
         for (uint8_t i = 0; i < f.buttons.size(); ++i) {
@@ -38,19 +18,15 @@ namespace {
         }
     }
 
-    /// Un puits : corps, plage calée à droite, puis le titre (« ... » s'il touche la plage) et les légendes avant elle
+    /// Un puits : corps, plage calée à droite, titre (« ... » s'il touche la plage), puis les légendes avant la plage
     void well(ui::Canvas &c, Rect16 r, const ui::Text &title, const ui::Text &range, std::span<const ui::Legend> legend = {}) {
-        ui::panel(c, r, { .note = range, .look = ui::Look::well });
+        ui::panel(c, r, { .title = title, .note = range, .look = ui::Look::well });
         const Rect16 head = ui::panel_head(r);
-        if (!c.touches(head)) {
+        if (legend.empty() || !c.touches(head)) {
             return;
         }
         const size_t n = range.empty() ? 0 : ui::glyphs(c.frame().chars(range));
-        const Rect16 rest = layout::before(head, int16_t(n * style::char_w(style::font_body)), n ? style::gap : 0);
-        ui::label(c, rest, title, style::font_body, style::text_muted);
-        if (!legend.empty()) {
-            ui::legend(c, rest, legend);
-        }
+        ui::legend(c, layout::before(head, int16_t(n * style::char_w(style::font_body)), n ? style::gap : 0), legend);
     }
 
     /// Barres en colonnes égales sur une ligne de base ; une barre neutre (pas encore mesurée) prend normal
@@ -86,43 +62,10 @@ void draw_foot(ui::Canvas &c, const MeasureFoot &f, const ui::Chrome &chrome) {
     const Rect16 r = layout::note(f.lines);
     if (!f.busy) {
         ui::note(c, r, f.note, f.tone, f.lines);
-    } else if (f.lines < 2) {
-        ui::progress_note(c, r, f.note, f.percent, chrome.spin);
     } else {
-        progress_lines(c, r, f.note, f.percent, chrome.spin, f.lines);
+        ui::progress_note(c, r, f.note, f.percent, chrome.spin, std::max<uint8_t>(f.lines, 2));
     }
     foot_buttons(c, f, chrome.focus);
-}
-
-uint8_t wrap(std::span<char> text, size_t max, uint8_t max_lines) {
-    const auto glyph = [](char ch) { return (ch & 0xC0) != 0x80; }; // pas la suite d'un caractère sur plusieurs octets
-    uint8_t lines = 1;
-    size_t used = 0, space = 0; // caractères de la ligne ; position de la dernière espace + 1 (0 : aucune)
-    size_t since_space = 0; // caractères depuis cette espace
-    for (size_t i = 0; i < text.size() && text[i]; ++i) {
-        const char ch = text[i];
-        if (ch == '\n') {
-            ++lines;
-            used = space = since_space = 0;
-            continue;
-        }
-        if (!glyph(ch)) {
-            continue;
-        }
-        ++used;
-        ++since_space;
-        if (ch == ' ') {
-            space = i + 1;
-            since_space = 0;
-        }
-        if (used > max && space && lines < max_lines) {
-            text[space - 1] = '\n'; // la ligne finit à la dernière espace
-            ++lines;
-            used = since_space;
-            space = 0;
-        }
-    }
-    return lines;
 }
 
 // ---- Réponse du ventilateur ----

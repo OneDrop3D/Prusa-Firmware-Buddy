@@ -3,7 +3,7 @@
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
 #include "screen_pa_od3d.hpp"
 #include "menu_od3d.hpp"
-#include "page_mmu_speed_od3d.hpp" // measure::wrap
+#include "page_mmu_speed_od3d.hpp" // measure::note_columns
 
 #include <algorithm>
 #include <cmath>
@@ -310,7 +310,7 @@ void ScreenSpoolCalib::show_note() {
         text = _("Prints test lines at the bed front.");
     }
     text.copyToRAM(model.note);
-    measure::wrap(model.note.data(), measure::note_columns);
+    text::wrap(model.note.data(), measure::note_columns);
     mark(layout::note(SpoolCalibModel::note_lines));
 }
 

@@ -8,10 +8,7 @@ void draw_spool_sheet(ui::Canvas &c, const SpoolSheetModel &m) {
     if (!c.touches(r)) {
         return;
     }
-    // style-debut: en attente du socle (ui::sheet peint toujours le repère du titre ; la fiche a sa tête à la place)
-    c.round(r, style::radius, style::surface, 255, MIC_TOP_LEFT | MIC_TOP_RIGHT);
-    c.round(Rect16(r.Left() + (r.Width() - 36) / 2, r.Top() + 5, 36, 4), style::pill(4), style::handle);
-    // style-fin
+    ui::sheet(c, spool_sheet::size, {}); // le corps et la poignée : sans titre, pas de repère (la fiche a sa tête)
 
     const Rect16 id = spool_sheet::identity;
     const point_i16_t at { int16_t(id.Left() + style::ring), id.Top() };

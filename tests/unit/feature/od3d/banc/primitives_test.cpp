@@ -446,3 +446,28 @@ TEST_CASE("od3d style: for_each_gap gives the pieces of the sorted version, in t
         REQUIRE(a == b);
     }
 }
+
+TEST_CASE("od3d banc: line (chevrons, curve)") {
+    banc::Planche p("trait");
+    p.cell("chevrons 13 x 7, trait de 2", 120, 40, [](ui::Canvas &c, Rect16 r) {
+        const int cy = r.Top() + r.Height() / 2;
+        for (int k = 0; k < 4; ++k) {
+            const int x = r.Left() + 16 + 28 * k;
+            const int s = k % 2 ? 1 : -1; // pointe en haut, puis en bas
+            c.line(point_i16_t { int16_t(x - 6), int16_t(cy - 3 * s) }, point_i16_t { int16_t(x), int16_t(cy + 3 * s) }, 2, style::text);
+            c.line(point_i16_t { int16_t(x), int16_t(cy + 3 * s) }, point_i16_t { int16_t(x + 6), int16_t(cy - 3 * s) }, 2, style::text);
+        }
+    });
+    p.cell("courbe de 2 px, cible de 1", 190, 60, [](ui::Canvas &c, Rect16 r) {
+        c.round(r, style::radius_small, style::thumb_back);
+        const int base = r.Top() + r.Height() - 8;
+        c.line(point_i16_t { int16_t(r.Left() + 6), int16_t(r.Top() + 20) }, point_i16_t { int16_t(r.Left() + r.Width() - 7), int16_t(r.Top() + 20) }, 1, style::target);
+        point_i16_t prev { int16_t(r.Left() + 6), int16_t(base) };
+        for (int i = 1; i <= 12; ++i) {
+            const int16_t x = int16_t(r.Left() + 6 + i * (r.Width() - 13) / 12);
+            const int16_t y = int16_t(base - (i < 6 ? i * 6 : 30 + (i % 2) * 2));
+            c.line(prev, point_i16_t { x, y }, 2, style::curve_blue);
+            prev = { x, y };
+        }
+    });
+}

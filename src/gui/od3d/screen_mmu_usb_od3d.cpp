@@ -1,7 +1,7 @@
 /// @file
 #include "screen_mmu_usb_od3d.hpp"
 #include "menu_od3d.hpp"
-#include "page_mmu_speed_od3d.hpp" // measure::wrap
+#include "page_mmu_speed_od3d.hpp" // measure::note_columns
 
 #include <common/marlin_vars.hpp>
 #include <config_store/store_instance.hpp>
@@ -101,7 +101,7 @@ ScreenMmuUsb::ScreenMmuUsb(std::index_sequence<I...>)
     (front ? _("Remove the USB drive, then plug the micro-USB of the MMU board into the front USB port of the printer. The printer writes the MMU firmware it carries, then reads it back.")
            : _("The MMU stays powered and the printer no longer talks to it. Connect the MMU micro-USB to the computer and start the installation in PrintForge or PrusaSlicer."))
         .copyToRAM(model.info);
-    measure::wrap(model.info.data(), measure::page_columns);
+    text::wrap(model.info.data(), measure::page_columns);
     model.enabled.fill(true);
     if (mmu_flash::Version v; front && mmu_flash::bundled(v)) {
         snprintf(version_text.data(), version_text.size(), "%u.%u.%u+%u", v.major, v.minor, v.patch, v.build);
@@ -223,7 +223,7 @@ void ScreenMmuUsb::update() {
         }
         enable(Tag::tag_install, false);
     }
-    measure::wrap(text.data(), measure::note_columns);
+    text::wrap(text.data(), measure::note_columns);
     if (text != model.state || !shown) { // le texte ne change que quelques fois : pas de dessin à chaque tour
         model.state = text;
         mark(layout::note(MmuUsbModel::note_lines));

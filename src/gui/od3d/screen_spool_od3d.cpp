@@ -2,7 +2,7 @@
 #include "screen_spool_od3d.hpp"
 
 #include "menu_od3d.hpp"
-#include "page_mmu_speed_od3d.hpp" // measure::wrap
+#include "page_mmu_speed_od3d.hpp" // measure::note_columns
 #include "value_editor_od3d.hpp"
 
 #include <algorithm>
@@ -206,7 +206,7 @@ void ScreenChangeSpool::layout() {
         break;
     }
     }
-    measure::wrap(model.text.data(), change_spool::text_chars);
+    text::wrap(model.text.data(), change_spool::text_chars);
     model.primary_enabled = primary_on;
     zones[Tag::tag_primary].enable(primary_on);
     mark(style::page_area);
@@ -389,7 +389,7 @@ void ScreenSpoolUsage::refresh() {
     } else {
         _("Set the net weight of the spool to start tracking it.").copyToRAM(note);
     }
-    measure::wrap(note.data(), spool_usage_page::note_chars);
+    text::wrap(note.data(), spool_usage_page::note_chars);
 
     mark(spool_usage_page::card);
     mark(style::with_ring(spool_usage_page::rows));

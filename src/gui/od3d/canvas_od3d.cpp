@@ -639,6 +639,29 @@ void Canvas::ring(Rect16 box, uint8_t width, Color track, Color arc, uint16_t fr
     }
 }
 
+void Canvas::line(point_i16_t a, point_i16_t b, uint8_t width, Color c) {
+    const float half = width / 2.0f;
+    const int pad = int(half) + 1;
+    const Rect16 box = Rect16::fromLTRB(int16_t(std::min(a.x, b.x) - pad), int16_t(std::min(a.y, b.y) - pad), int16_t(std::max(a.x, b.x) + pad + 1), int16_t(std::max(a.y, b.y) + pad + 1));
+    const Rect16 v = box.Intersection(clip_);
+    if (v.IsEmpty() || !width) {
+        return;
+    }
+    // Couverture d'un point : sa distance au segment, comparée à la demi-largeur (comme disc16 pour l'anneau)
+    const float dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy;
+    for (int y = v.Top(); y <= v.Bottom(); ++y) {
+        for (int x = v.Left(); x <= v.Right(); ++x) {
+            const float px = x - a.x, py = y - a.y;
+            const float t = len2 > 0 ? std::clamp((px * dx + py * dy) / len2, 0.0f, 1.0f) : 0.0f;
+            const float ex = px - t * dx, ey = py - t * dy;
+            if (const int k = disc16(std::sqrt(ex * ex + ey * ey), half); k > 0) {
+                mix(at(x, y), c, scaled(255, k));
+                wrote(1);
+            }
+        }
+    }
+}
+
 void Canvas::pixels(Rect16 r, PixelFn fn, const void *ctx) {
     const Rect16 v = r.Intersection(clip_);
     if (v.IsEmpty() || !fn) {

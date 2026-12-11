@@ -204,13 +204,16 @@ void Zone::windowEvent(window_t *sender, GUI_event_t event, void *param) {
 
 // ---- PageScreen ----
 
-PageScreen::PageScreen(bool has_back, Paint paint, const void *model, Chrome *page_chrome, Rect16 area)
+PageScreen::PageScreen(bool has_back, Paint paint, const void *model, Chrome *page_chrome, Rect16 area, Ground ground)
     : Screen(has_back)
     , paint(paint)
     , model(model)
     , page_chrome(page_chrome) {
     bounds_ = area;
     current_page = this;
+    if (ground == Ground::illustration) {
+        SetBackColor(style::canvas); // la couleur clé de l'illustration (DESIGN.md)
+    }
 }
 
 PageScreen::~PageScreen() {

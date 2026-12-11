@@ -81,10 +81,6 @@ constexpr uint8_t fit_alerts(std::span<const uint8_t> lines, uint8_t max_lines) 
     return shown;
 }
 
-/// « Avant l'impression » : coupe le texte s (UTF-8) aux espaces en lignes de cols caractères au plus, chaque ligne
-/// terminée par '\0' à la place de son espace ; un mot plus long qu'une ligne reste entier. Rend le nombre de lignes
-uint8_t wrap_lines(char *s, size_t cols);
-
 /// Frise de progression de l'écran Impression (w × h) : ce que montre le pixel (x, y) à percent %
 enum class StripPart : uint8_t {
     outside, ///< fond de l'écran

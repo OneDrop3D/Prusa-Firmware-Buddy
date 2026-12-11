@@ -50,9 +50,7 @@ struct PreviewModel {
 };
 
 namespace preview {
-    // style-debut: en attente du socle (jeton de la vignette d'« Avant l'impression », la 313 × 173 au cinquième)
-    inline constexpr int16_t image_w = 62, image_h = 34; ///< dans la clé des caches : ne pas changer
-    // style-fin
+    inline constexpr int16_t image_w = style::thumb_xs_w, image_h = style::thumb_xs_h; ///< dans la clé des caches : ne pas changer
     inline constexpr int16_t tight = style::gap_s / 2; ///< écarts de la colonne de gauche : 5 emplacements et 2 lignes d'alerte tiennent
     inline constexpr int16_t slot_pitch = style::line_h(style::font_body) + 1; ///< d'une ligne d'emplacement à la suivante
 

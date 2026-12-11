@@ -6,15 +6,9 @@ src/gui/od3d/atelier_od3d.cpp C3 2
 src/gui/od3d/atelier_od3d.hpp C4 1
 src/gui/od3d/dialog_wait_od3d.cpp C3 2
 src/gui/od3d/menu_od3d.cpp exception-bloc 1
-src/gui/od3d/page_calibrations_od3d.cpp exception-bloc 1
 src/gui/od3d/page_demo_od3d.cpp exception-bloc 1
 src/gui/od3d/page_demo_od3d.cpp exception-ligne 14
-src/gui/od3d/page_home_od3d.cpp exception-bloc 1
 src/gui/od3d/page_move_od3d.cpp exception-bloc 1
-src/gui/od3d/page_preview_od3d.hpp exception-bloc 1
-src/gui/od3d/page_printing_od3d.cpp exception-bloc 1
-src/gui/od3d/page_spool_sheet_od3d.cpp exception-bloc 1
-src/gui/od3d/page_status_od3d.cpp exception-bloc 1
 src/gui/od3d/page_temperatures_od3d.cpp exception-bloc 1
 src/gui/od3d/screen_boot_sounds_od3d.cpp exception-ligne 1
 src/gui/od3d/screen_calib_assistant_od3d.cpp exception-bloc 1

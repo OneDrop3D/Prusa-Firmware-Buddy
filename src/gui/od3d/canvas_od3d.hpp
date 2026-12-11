@@ -166,6 +166,9 @@ public:
     /// Anneau d'attente ou d'avancement dans le carré centré de box : track partout, arc de from_deg (0 : en haut) sur
     /// sweep_deg dans le sens des aiguilles d'une montre
     void ring(Rect16 box, uint8_t width, Color track, Color arc, uint16_t from_deg, uint16_t sweep_deg);
+    /// Trait de a à b (centres des points), large de width px, bouts arrondis, bords lissés sur le dessous : chevrons,
+    /// courbes (une suite de traits qui se touchent). Calculé sur la boîte du trait seulement
+    void line(point_i16_t a, point_i16_t b, uint8_t width, Color c);
     /// Dessin calculé point par point (bloc « dessin propre » d'une page) : under est le point déjà dans la bande
     using PixelFn = Color (*)(const void *ctx, int x, int y, Color under);
     void pixels(Rect16 r, PixelFn fn, const void *ctx);

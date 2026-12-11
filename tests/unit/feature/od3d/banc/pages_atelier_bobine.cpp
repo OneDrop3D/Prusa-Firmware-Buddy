@@ -44,7 +44,7 @@ ChangeSpoolModel example_change(uint8_t step) {
     m.picture = { Color::from_raw(0x2F6FD6), 40 }; // style: teinte de bobine d'exemple
     set(m.title, "Retirer la bobine 2");
     set(m.text, "Tirez le filament hors de l'entr\xC3\xA9" "e 2 \xC3\xA0 l'arri\xC3\xA8re du MMU, retirez la bobine, puis appuyez.");
-    measure::wrap(m.text.data(), change_spool::text_chars);
+    text::wrap(m.text.data(), change_spool::text_chars);
     static constexpr const char *materials[] = { "PLA", "PETG", "ASA", "PC", "FLEX", "PVB" };
     for (uint8_t i = 0; i < M::materials; ++i) {
         m.material[i] = ui::raw(materials[i]);
@@ -84,7 +84,7 @@ SpoolUsageModel example_usage(bool low) {
     set(m.values[2], "150 g");
     m.enabled = { true, true, true, true };
     set(m.note, "Utilis\xC3\xA9 depuis la pose : 477 g\nDerni\xC3\xA8re impression : 38 g");
-    measure::wrap(m.note.data(), spool_usage_page::note_chars);
+    text::wrap(m.note.data(), spool_usage_page::note_chars);
     m.chrome.focus = SpoolUsageModel::tag_remaining;
     return m;
 }
@@ -95,7 +95,7 @@ SpoolUsageModel example_usage_untracked() {
     set(m.values[2], "-");
     m.enabled = { true, false, false, false };
     set(m.note, "R\xC3\xA9glez le poids net de la bobine pour commencer son suivi.");
-    measure::wrap(m.note.data(), spool_usage_page::note_chars);
+    text::wrap(m.note.data(), spool_usage_page::note_chars);
     m.chrome.focus = SpoolUsageModel::tag_net;
     return m;
 }
@@ -111,10 +111,10 @@ void usage_page(ui::Canvas &c, const SpoolUsageModel &m) {
 TEST_CASE("od3d banc: spool wizard and usage (T106)") {
     // La coupure des phrases de l'écran
     char s[] = "ab \xC3\xA9\xC3\xA9 cd ef"; // des caractères, pas des octets
-    measure::wrap(s, 5);
+    text::wrap(s, 5);
     CHECK(std::strcmp(s, "ab \xC3\xA9\xC3\xA9\ncd ef") == 0);
     char word[] = "abcdefgh ij";
-    measure::wrap(word, 4);
+    text::wrap(word, 4);
     CHECK(std::strcmp(word, "abcdefgh\nij") == 0);
 
     banc::page("assistant-bobine-retirer", change_page, example_change(1));

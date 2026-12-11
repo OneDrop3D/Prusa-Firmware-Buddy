@@ -1559,7 +1559,7 @@ void ScreenCalibAssistant::show() {
         text.copyToRAM(info_text.data(), info_text.size());
     }
     if (wide) {
-        wrap(info_text, note_chars, assistant_wide_lines);
+        text::wrap(info_text.data(), note_chars, assistant_wide_lines);
     }
     mark(layout::top(style::page, model.info_lines * style::line_h(style::font_body)));
 

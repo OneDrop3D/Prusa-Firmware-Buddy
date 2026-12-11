@@ -28,7 +28,7 @@ void set(std::array<char, N> &out, const char *s) {
 template <size_t N>
 void set_wrapped(std::array<char, N> &out, const char *s, size_t columns) {
     set(out, s);
-    measure::wrap(out.data(), columns);
+    text::wrap(out.data(), columns);
 }
 
 ui::Chrome chrome_of(ui::Text title, uint8_t tab = 2) {

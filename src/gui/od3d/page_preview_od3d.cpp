@@ -19,20 +19,19 @@ namespace {
         ui::label(c, grams, s.grams, style::font_body, s.low ? style::tone_text(style::Tone::warning) : style::text_muted, Align_t::RightCenter());
     }
 
-    /// Une option : étiquette au-dessus, valeur dessous (ui::value_lines), l'étiquette sur toute la largeur ; à droite, un
-    /// interrupteur sur la ligne de la valeur ou un texte sur celle de l'étiquette (« Stabilisation de la buse » et
+    /// Une option : étiquette au-dessus, valeur dessous, l'étiquette sur toute la largeur ; à droite, un interrupteur sur
+    /// la ligne de la valeur (accessory_on_value) ou un texte sur celle de l'étiquette (« Stabilisation de la buse » et
     /// « Très rapide » tiennent en entier)
-    void option(ui::Canvas &c, Rect16 r, const ui::ValueSpec &spec, ui::State st, ui::Accessory toggle, const ui::Text &aside = {}) {
+    void option(ui::Canvas &c, Rect16 r, ui::ValueSpec spec, ui::State st, ui::Accessory toggle, const ui::Text &aside = {}) {
         if (!c.touches(r)) {
             return;
         }
+        spec.accessory = toggle;
+        spec.accessory_on_value = true;
         const ui::Skin s = ui::skin(spec.look, st, c.ground());
         ui::body(c, r, s);
         const int16_t value_bottom = r.Top() + ui::value_lines(c, r, spec, s);
         const int16_t right = r.Left() + r.Width() - style::pad;
-        if (toggle != ui::Accessory::none) {
-            ui::accessory(c, point_i16_t { int16_t(right - ui::accessory_w(toggle)), int16_t(value_bottom - style::line_h(style::font_title) / 2) }, toggle, st);
-        }
         const int16_t label_top = value_bottom - style::line_h(style::font_title) - style::line_h(style::font_body);
         ui::label(c, Rect16::fromLTRB(r.Left() + style::pad, label_top, right, label_top + style::line_h(style::font_body)), aside, style::font_body, s.fg_soft, Align_t::RightCenter());
     }

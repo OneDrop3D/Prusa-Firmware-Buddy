@@ -7,10 +7,12 @@
 
 #include "spinner_od3d.hpp"
 #include "spool_draw.hpp"
+#include "text_od3d.hpp"
 #include "theme_od3d.hpp"
 
 #include <algorithm>
 #include <cstring>
+#include <string_view>
 
 namespace od3d::ui {
 
@@ -65,14 +67,15 @@ namespace {
         return s.empty() ? 0 : 1 + int(std::count(s.begin(), s.end(), '\n'));
     }
 
-    /// Une ligne dans r ; trop longue : elle finit par « ... » (text::ellipsize), jamais coupée net
-    void put(Canvas &c, Rect16 r, std::span<const char> s, style::FontRole f, Color fg, Align_t align = Align_t::LeftCenter()) {
+    /// Une ligne dans r ; trop longue, ou suivie d'un texte qui ne se voit pas (more) : elle finit par « ... »
+    /// (text::ellipsize), jamais coupée net
+    void put(Canvas &c, Rect16 r, std::span<const char> s, style::FontRole f, Color fg, Align_t align = Align_t::LeftCenter(), bool more = false) {
         s = line_of(s, 0);
-        if (s.empty() || !c.touches(r)) {
+        if ((s.empty() && !more) || !c.touches(r)) {
             return;
         }
         const size_t fits = r.Width() / cw(f);
-        if (glyphs(s) <= fits) {
+        if (!more && glyphs(s) <= fits) {
             c.text(r, s, f, fg, align);
             return;
         }
@@ -101,8 +104,8 @@ namespace {
         return Rect16(int16_t(x), int16_t(y), uint16_t(std::max(w, 0)), style::line_h(f));
     }
 
-    /// Lignes de s coupées aux espaces (et aux '\n') pour tenir en max caractères ; fits : toutes tiennent, sans mot trop
-    /// long, en max_lines lignes au plus
+    /// Lignes de s coupées par text::next_line pour tenir en max caractères ; fits : toutes tiennent, sans mot trop long,
+    /// en max_lines lignes au plus
     struct Wrapped {
         std::array<std::span<const char>, 3> line;
         uint8_t n = 0;
@@ -110,46 +113,18 @@ namespace {
     };
     Wrapped wrap(std::span<const char> s, size_t max, uint8_t max_lines) {
         Wrapped w;
-        size_t i = 0, start = 0, end = 0, used = 0;
-        bool open = false;
-        const auto push = [&] {
-            if (w.n < max_lines) {
-                w.line[w.n] = s.subspan(start, end - start);
+        const std::string_view all(s.data(), s.size());
+        uint8_t count = 0;
+        for (size_t at = 0; at < all.size(); ++count) {
+            const text::Line l = text::next_line(all, at, max);
+            if (count < max_lines && count < w.line.size()) {
+                w.line[count] = s.subspan(l.begin, l.end - l.begin);
             }
-            ++w.n;
-            open = false;
-        };
-        while (i < s.size()) {
-            const size_t ws = i;
-            while (i < s.size() && s[i] != ' ' && s[i] != '\n') {
-                ++i;
-            }
-            const size_t wc = glyphs(s.subspan(ws, i - ws));
-            if (wc) {
-                if (open && used + 1 + wc <= max) {
-                    end = i;
-                    used += 1 + wc;
-                } else {
-                    if (open) {
-                        push();
-                    }
-                    start = ws;
-                    end = i;
-                    used = wc;
-                    open = true;
-                    w.fits = w.fits && wc <= max;
-                }
-            }
-            if (i < s.size() && s[i] == '\n' && open) {
-                push();
-            }
-            ++i;
+            w.fits = w.fits && l.columns_used <= max;
+            at = l.next;
         }
-        if (open) {
-            push();
-        }
-        w.fits = w.fits && w.n <= max_lines;
-        w.n = std::min(w.n, max_lines);
+        w.fits = w.fits && count <= max_lines;
+        w.n = std::min(count, max_lines);
         return w;
     }
 
@@ -282,6 +257,29 @@ void label(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Color fg, A
     put(c, r, c.frame().chars(t), font, fg, align);
 }
 
+uint8_t paragraph(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Color fg, uint8_t lines, Align_t align, std::optional<Color> soft) {
+    if (t.empty()) {
+        return 0;
+    }
+    const std::span<const char> s = c.frame().chars(t);
+    const std::string_view all(s.data(), s.size());
+    const int lh = style::line_h(font);
+    const size_t columns = std::max(r.Width() / cw(font), 1);
+    const uint8_t room = uint8_t(std::min<int>(lines, r.Height() / lh));
+    uint8_t n = 0;
+    bool after_break = false; // après le premier '\n' : soft
+    for (size_t at = 0; at < all.size() && n < room; ++n) {
+        const text::Line l = text::next_line(all, at, columns);
+        const bool more = n + 1 == room && l.next < all.size();
+        // La dernière ligne qui laisse du texte : autant qu'il en tient, puis « ... »
+        const std::span<const char> line = more ? s.subspan(l.begin) : s.subspan(l.begin, l.end - l.begin);
+        put(c, line_at(r.Left(), r.Top() + lh * n, r.Width(), font), line, font, after_break && soft ? *soft : fg, align, more);
+        after_break = after_break || (l.end < all.size() && all[l.end] == '\n');
+        at = l.next;
+    }
+    return n;
+}
+
 // ---- Bouton ----
 
 void button(Canvas &c, Rect16 r, const ButtonSpec &spec, State st) {
@@ -290,14 +288,17 @@ void button(Canvas &c, Rect16 r, const ButtonSpec &spec, State st) {
     }
     const Skin s = skin(spec.look, st, c.ground());
     body(c, r, s, spec.disc);
-    const int avail = r.Width() - 2 * style::pad_s;
-    const int iw = spec.icon ? spec.icon->w : spec.spool ? style::spool_s : 0;
+    const int iw = spec.icon ? spec.icon->w : spec.spool ? spec.spool_d : 0;
+    // Un texte seul dans une colonne étroite (moins de 9 caractères à pad_s des bords : le pied de l'écran Impression,
+    // 86 px) va jusqu'à ring des bords : 9 caractères par ligne (« Reprendre »)
+    const int margin = !iw && !spec.dot && r.Width() - 2 * style::pad_s < 9 * cw(spec.font) ? style::ring : style::pad_s;
+    const int avail = r.Width() - 2 * margin;
     const int cy = r.Top() + r.Height() / 2;
     const auto lead = [&](int x) {
         if (spec.icon) {
             c.icon(point_i16_t { int16_t(x), int16_t(cy - spec.icon->h / 2) }, *spec.icon, s.icon);
         } else if (spec.spool) {
-            c.spool(point_i16_t { int16_t(x), int16_t(cy - style::spool_s / 2) }, *spec.spool, style::spool_s);
+            c.spool(point_i16_t { int16_t(x), int16_t(cy - spec.spool_d / 2) }, *spec.spool, spec.spool_d);
         }
     };
     if (spec.dot) {
@@ -321,7 +322,7 @@ void button(Canvas &c, Rect16 r, const ButtonSpec &spec, State st) {
         return;
     }
     // Trop long : icône à gauche, texte sur 2 lignes ; si un mot ne tient toujours pas, le texte seul (une puce : une ligne)
-    const int tx = r.Left() + style::pad_s + lead_w, tw2 = r.Left() + r.Width() - style::pad_s - tx;
+    const int tx = r.Left() + margin + lead_w, tw2 = r.Left() + r.Width() - margin - tx;
     const bool two = r.Height() >= style::h_button_s;
     Wrapped lines = wrap(text, size_t(tw2 / cw(f)), 2);
     bool with_icon = iw != 0;
@@ -330,9 +331,9 @@ void button(Canvas &c, Rect16 r, const ButtonSpec &spec, State st) {
         with_icon = false;
     }
     if (with_icon) {
-        lead(r.Left() + style::pad_s);
+        lead(r.Left() + margin);
     }
-    const int w = with_icon ? tw2 : avail, x = with_icon ? tx : r.Left() + style::pad_s;
+    const int w = with_icon ? tw2 : avail, x = with_icon ? tx : r.Left() + margin;
     const int y0 = r.Top() + (r.Height() - lh * lines.n) / 2;
     for (int i = 0; i < lines.n; ++i) {
         // Texte coupé : la dernière ligne garde la suite, que put() finit par « ... »
@@ -376,6 +377,27 @@ void tile(Canvas &c, Rect16 r, const TileSpec &spec, State st) {
 
 // ---- Valeur ----
 
+void icon_values(Canvas &c, Rect16 r, std::span<const IconValue> items, Color fg, Align_t align) {
+    if (!c.touches(r)) {
+        return;
+    }
+    int total = items.empty() ? 0 : -style::gap_chrome;
+    for (const IconValue &v : items) {
+        total += style::icon + 2 + width_of(c.frame().chars(v.text), style::font_body) + style::gap_chrome;
+    }
+    int x = r.Left() + (align.Horizontal() == Align_t::horizontal::center && r.Width() > total ? (r.Width() - total) / 2 : 0);
+    for (const IconValue &v : items) {
+        if (v.icon) {
+            c.icon(point_i16_t { int16_t(x), r.Top() }, *v.icon);
+        }
+        x += style::icon + 2;
+        const std::span<const char> t = c.frame().chars(v.text);
+        const int w = width_of(t, style::font_body);
+        c.text(line_at(x, r.Top(), w, style::font_body), t, style::font_body, fg);
+        x += w + style::gap_chrome;
+    }
+}
+
 int16_t value_lines(Canvas &c, Rect16 r, const ValueSpec &spec, const Skin &s) {
     const style::FontRole vf = spec.big ? style::font_value : style::font_title;
     const int lh = style::line_h(style::font_body), vh = style::line_h(vf);
@@ -388,6 +410,7 @@ int16_t value_lines(Canvas &c, Rect16 r, const ValueSpec &spec, const Skin &s) {
         y = r.Top() + std::max(0, (r.Height() - n) / 2);
     }
     const int x = r.Left() + style::pad, w = r.Width() - 2 * style::pad - acc_w;
+    const int label_w = spec.accessory_on_value ? w + acc_w : w; // l'accessoire sur la ligne de la valeur : l'étiquette entière
     const bool off = s.fg == style::text_faint;
     if (label_h) {
         int lx = x;
@@ -398,13 +421,14 @@ int16_t value_lines(Canvas &c, Rect16 r, const ValueSpec &spec, const Skin &s) {
             c.icon(point_i16_t { int16_t(x), int16_t(y + (lh - spec.icon->h) / 2) }, *spec.icon, s.icon);
             lx += spec.icon->w + style::gap_s;
         }
-        label(c, line_at(lx, y, w - (lx - x), style::font_body), spec.label, style::font_body, s.fg_soft);
+        label(c, line_at(lx, y, label_w - (lx - x), style::font_body), spec.label, style::font_body, s.fg_soft);
     }
     const int vy = y + label_h + gap;
     label(c, line_at(x, vy, w, vf), spec.value, vf, off ? style::text_faint : spec.tone != Tone::neutral ? style::tone_text(spec.tone) : style::text_strong);
     label(c, line_at(x, vy + vh, w, style::font_body), spec.sub, style::font_body, off ? style::text_faint : style::text_soft);
     if (acc_w) {
-        accessory(c, point_i16_t { int16_t(r.Left() + r.Width() - style::pad - accessory_w(spec.accessory)), int16_t(r.Top() + r.Height() / 2) }, spec.accessory, State { .disabled = off });
+        const int ay = spec.accessory_on_value ? vy + vh - vh / 2 : r.Top() + r.Height() / 2;
+        accessory(c, point_i16_t { int16_t(r.Left() + r.Width() - style::pad - accessory_w(spec.accessory)), int16_t(ay) }, spec.accessory, State { .disabled = off });
     }
     return int16_t(vy + vh + (spec.sub.empty() ? 0 : lh) - r.Top());
 }
@@ -532,23 +556,23 @@ void note(Canvas &c, Rect16 r, const Text &text, Tone tone, uint8_t lines) {
     const int lh = style::line_h(style::font_body);
     tone_icon(c, point_i16_t { int16_t(r.Left() + style::pad + (style::icon_tile - style::icon) / 2), r.Top() }, tone);
     const int tx = r.Left() + style::pad + style::icon_tile + style::pad, tw = r.Left() + r.Width() - style::pad - tx;
-    const std::span<const char> s = c.frame().chars(text);
-    const Color fg = tone == Tone::neutral ? style::text_soft : style::tone_text(tone);
-    for (int i = 0; i < std::min<int>(lines, lines_in(s)); ++i) {
-        put(c, line_at(tx, r.Top() + lh * i, tw, style::font_body), line_of(s, i), style::font_body, fg);
-    }
+    paragraph(c, Rect16(int16_t(tx), r.Top(), uint16_t(std::max(tw, 0)), uint16_t(lines * lh)), text, style::font_body,
+        tone == Tone::neutral ? style::text_soft : style::tone_text(tone), lines);
 }
 
-void progress_note(Canvas &c, Rect16 r, const Text &text, int8_t percent, uint8_t spin) {
+void progress_note(Canvas &c, Rect16 r, const Text &text, int8_t percent, uint8_t spin, uint8_t lines) {
     if (!c.touches(r)) {
         return;
     }
     const int lh = style::line_h(style::font_body);
     spinner(c, Rect16(int16_t(r.Left() + style::pad + (style::icon_tile - style::icon) / 2), r.Top(), style::icon, style::icon), spin, percent);
     const int tx = r.Left() + style::pad + style::icon_tile + style::pad, tw = r.Left() + r.Width() - style::pad - tx;
-    label(c, line_at(tx, r.Top(), tw, style::font_body), text, style::font_body, style::text_soft);
+    const uint8_t text_lines = uint8_t(std::max(lines - 1, 1)); // la dernière ligne est à la barre
+    const uint8_t n = paragraph(c, Rect16(int16_t(tx), r.Top(), uint16_t(std::max(tw, 0)), uint16_t(text_lines * lh)), text, style::font_body, style::text_soft, text_lines);
     if (percent >= 0) {
-        bar(c, Rect16(int16_t(tx), int16_t(r.Top() + lh + (r.Height() - lh - style::h_bar) / 2), uint16_t(tw), style::h_bar), uint8_t(percent));
+        // Sous la dernière ligne du texte ; 2 lignes : au milieu de ce qui reste sous la phrase
+        const int y = lines <= 2 ? r.Top() + lh + (r.Height() - lh - style::h_bar) / 2 : r.Top() + lh * std::max<int>(n, 1) + (lh - style::h_bar) / 2;
+        bar(c, Rect16(int16_t(tx), int16_t(y), uint16_t(tw), style::h_bar), uint8_t(percent));
     }
 }
 
@@ -567,16 +591,15 @@ void scrollbar(Canvas &c, Rect16 track, int shown, int count, int offset) {
 // ---- Panneau, légende, étapes, barre, petits signes ----
 
 Rect16 panel(Canvas &c, Rect16 r, const PanelSpec &spec) {
-    const int lh = style::line_h(style::font_body);
-    const int head = style::gap_s + 2;
-    const Rect16 inner = spec.title.empty() && spec.note.empty() ? layout::inset(r, style::pad)
-                                                                  : Rect16::fromLTRB(r.Left() + style::pad, r.Top() + head + lh + style::gap_s, r.Left() + r.Width() - style::pad, r.Top() + r.Height() - style::pad);
+    const Rect16 inner = panel_inner(r, !(spec.title.empty() && spec.note.empty()));
     if (!c.touches(r)) {
         return inner;
     }
     body(c, r, skin(spec.look, {}, c.ground()));
     const Rect16 line = panel_head(r);
-    label(c, line, spec.title, style::font_body, style::text_muted);
+    // Le titre s'arrête avant la note (« ... » s'il la touche)
+    const size_t note_chars = spec.note.empty() ? 0 : glyphs(c.frame().chars(spec.note));
+    label(c, layout::before(line, int16_t(note_chars * cw(style::font_body)), note_chars ? style::gap : 0), spec.title, style::font_body, style::text_muted);
     label(c, line, spec.note, style::font_body, spec.note_tone == Tone::neutral ? style::text_muted : style::tone_text(spec.note_tone), Align_t::RightCenter());
     return inner;
 }
@@ -664,7 +687,9 @@ void step_band(Canvas &c, Rect16 r, std::span<const StepSpec> list) {
         step_mark(c, mx, chip.Top() + (chip.Height() - style::icon) / 2, list[i].mark);
         const int tx = mx + style::icon + icon_gap;
         label(c, Rect16(int16_t(tx), chip.Top(), uint16_t(std::max(0, chip.Left() + chip.Width() - icon_gap - tx)), chip.Height()), list[i].text, style::font_body,
-            list[i].mark == StepSpec::Mark::done ? style::text_muted : style::text);
+            list[i].mark == StepSpec::Mark::done ? style::text_muted
+                : list[i].mark == StepSpec::Mark::skipped ? style::text_faint // sautée : éteinte
+                                                          : style::text);
     }
 }
 
@@ -750,14 +775,11 @@ void sheet(Canvas &c, SheetSize size, const SheetSpec &spec) {
     const Rect16 handle(r.Left() + (r.Width() - handle_w) / 2, r.Top() + handle_dy, handle_w, handle_h);
     c.round(handle, style::pill(handle.Height()), style::handle);
     const Rect16 title = sheet_title(size);
-    tone_icon(c, point_i16_t { sheet_inner(size).Left(), int16_t(title.Top() + (title.Height() - style::icon) / 2) }, spec.tone);
-    label(c, title, spec.title, style::font_title, style::text_strong);
-    const Rect16 text = sheet_text(size);
-    const std::span<const char> s = c.frame().chars(spec.text);
-    const int lh = style::line_h(style::font_body);
-    for (int i = 0; i < lines_in(s) && (i + 1) * lh <= text.Height(); ++i) {
-        put(c, line_at(text.Left(), text.Top() + lh * i, text.Width(), style::font_body), line_of(s, i), style::font_body, i ? style::text_soft : style::text);
+    if (!spec.title.empty()) { // sans titre (fiche d'une bobine, qui a sa tête) : pas de repère
+        tone_icon(c, point_i16_t { sheet_inner(size).Left(), int16_t(title.Top() + (title.Height() - style::icon) / 2) }, spec.tone);
     }
+    label(c, title, spec.title, style::font_title, style::text_strong);
+    paragraph(c, sheet_text(size), spec.text, style::font_body, style::text, UINT8_MAX, Align_t::LeftCenter(), style::text_soft);
 }
 
 // ---- Bandeau d'état ----
@@ -863,26 +885,15 @@ namespace {
         return n + 2;
     }
 
-    /// Les 3 températures centrées dans r (une ligne de 16 px) : icône, 2 px, valeur ; 6 px entre deux (draw_temps)
+    /// Les 3 températures centrées dans r (une ligne de 16 px), comme draw_temps
     void temps_line(Canvas &c, Rect16 r, const Chrome &ch) {
-        const img::Resource *icons[] = { &img::nozzle_16x16, &img::heatbed_16x16, &img::enclosure_16x16 };
         const int16_t values[] = { ch.nozzle, ch.bed, ch.chamber };
         std::array<std::array<char, 8>, 3> texts;
-        std::array<size_t, 3> len;
-        int total = 2 * style::gap_chrome;
         for (int i = 0; i < 3; ++i) {
-            len[i] = degrees(texts[i].data(), values[i]);
-            total += style::icon + 2 + width_of(std::span<const char>(texts[i].data(), len[i]), style::font_body);
+            texts[i][degrees(texts[i].data(), values[i])] = '\0';
         }
-        int x = r.Left() + (r.Width() > total ? (r.Width() - total) / 2 : 0);
-        for (int i = 0; i < 3; ++i) {
-            c.icon(point_i16_t { int16_t(x), r.Top() }, *icons[i]);
-            x += style::icon + 2;
-            const std::span<const char> t(texts[i].data(), len[i]);
-            const int w = width_of(t, style::font_body);
-            c.text(line_at(x, r.Top(), w, style::font_body), t, style::font_body, style::text);
-            x += w + style::gap_chrome;
-        }
+        const IconValue items[] = { { &img::nozzle_16x16, raw(texts[0].data()) }, { &img::heatbed_16x16, raw(texts[1].data()) }, { &img::enclosure_16x16, raw(texts[2].data()) } };
+        icon_values(c, r, items, style::text, Align_t::CenterTop());
     }
 
     /// La pastille : anneau (ou buse), texte centré ; la couleur dit l'état de l'impression

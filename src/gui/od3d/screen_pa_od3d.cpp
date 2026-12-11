@@ -478,7 +478,7 @@ ScreenPaLines::ScreenPaLines(uint8_t slot, std::index_sequence<I...>)
     (pa::last_run().compact ? _("Line 1 is at the front; lines follow the test order, not K (see each button). Pick the line with the most even width.")
                             : _("Line 1 is at the front; count the ticks right of each line (long tick = 5). Pick the line with the most even width."))
         .copyToRAM(help_text.data(), help_text.size());
-    wrap(help_text, note_chars, pa_help_lines);
+    text::wrap(help_text.data(), note_chars, pa_help_lines);
     model.help = ui::raw(help_text.data());
 
     const pa::LastRun &run = pa::last_run();

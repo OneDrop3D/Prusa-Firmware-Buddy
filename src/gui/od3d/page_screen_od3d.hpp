@@ -114,6 +114,20 @@ private:
     Targets &targets;
 };
 
+/// Une cible dont le toucher prend plus que son corps (le focus de la molette reste sur le corps) : « Imprimer » de
+/// l'accueil, touché sur toute la carte du fichier
+class WideZone : public Zone {
+public:
+    template <class Owner>
+    WideZone(Owner *owner, Rect16 body, uint8_t tag, Rect16 touch)
+        : Zone(owner, body, tag)
+        , touch(touch) {}
+    Rect16 get_rect_for_touch() const override { return touch; }
+
+private:
+    Rect16 touch;
+};
+
 /// Base d'un écran migré. Il garde od3d::Screen dessous (thème, retour, alertes, appui long). L'écran dérivé pose ses
 /// Zone dans l'ordre de la molette, remplit son modèle et appelle mark() de ce qui change.
 ///
@@ -130,8 +144,10 @@ public:
 
 protected:
     /// page_chrome : le Chrome du modèle, où focus() est écrit avant chaque dessin ; nullptr : le modèle garde le sien.
-    /// area : ce que la page peint (style::page_area pour un écran à en-tête et onglets ; tout l'écran par défaut)
-    PageScreen(bool has_back, Paint paint, const void *model, Chrome *page_chrome, Rect16 area = style::screen_rect);
+    /// area : ce que la page peint (style::page_area pour un écran à en-tête et onglets ; tout l'écran par défaut).
+    /// ground : Ground::illustration (accueil) pose le fond de l'écran sur l'illustration avant ses fenêtres (l'en-tête et
+    /// les onglets en prennent le verre à leur construction)
+    PageScreen(bool has_back, Paint paint, const void *model, Chrome *page_chrome, Rect16 area = style::screen_rect, Ground ground = Ground::page);
     ~PageScreen();
 
     /// 1) render() de chaque rectangle marqué (tout l'écran s'il est à repeindre en entier ; un rectangle qui coupe un

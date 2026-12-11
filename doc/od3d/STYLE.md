@@ -77,8 +77,8 @@ texte de ce ton), `tone_fill(t)` (fond d'un bandeau).
 | `pill(h)` | h / 2 | pastilles, barres | `toggle_w`/`_h`, `marker_w`/`_h` | 36 × 18, 44 × 3 |
 
 Bobines : `spool_xs` 12, `spool_s` 16, `spool_m` 24, `spool_l` 32, `spool_xl` 40, `spool_xxl` 64, `spool_hero` 104.
-Vignettes du modèle (tailles fixes) : `thumb_s_w/h` 104 × 57 (fichiers), `thumb_m_w/h` 156 × 86 (impression),
-`thumb_l_w/h` 187 × 103 (accueil).
+Vignettes du modèle (tailles fixes) : `thumb_xs_w/h` 62 × 34 (« Avant l'impression »), `thumb_s_w/h` 104 × 57
+(fichiers), `thumb_m_w/h` 156 × 86 (impression), `thumb_l_w/h` 187 × 103 (accueil).
 
 Polices (`style::FontRole`) : `font_body` 9 × 16 (libellés, boutons, notes), `font_title` gras 11 × 19 (titres, noms),
 `font_value` gras 13 × 22 (valeur clé), `font_hero` 30 × 53 (chiffres seuls : « 47 % »). `char_w(f)`, `line_h(f)`.
@@ -155,6 +155,7 @@ c.icon(at, img::xxx, ui::IconLook::plain | black | dimmed);
 c.icon(at, img::xxx, tint);                      // teintée : une icône blanche devient tint (onglets, états)
 c.spool(at, spool::Look, d, ring);               // bobine, anneau de 2 px autour
 c.ring(box, width, track, arc, from_deg, sweep); // anneau
+c.line(a, b, width, color);                      // trait de a à b, bouts ronds, lissé (chevrons, courbes)
 c.pixels(r, fn, ctx);                            // point par point : fn(ctx, x, y, dessous) (dessin propre)
 c.within(r);                                     // le même Canvas coupé à r (encoche, page sous une feuille)
 ```
@@ -196,21 +197,23 @@ void label(Canvas &c, Rect16 r, const Text &t, FontRole f, Color fg, Align_t a =
 
 | Composant | Signature | Dessin |
 |---|---|---|
-| Bouton | `button(c, corps, ButtonSpec{label, icon, spool, dot, look = raised, disc, font = font_body}, state)` | icône (ou bobine `spool_s`) et texte centrés, écart 6 ; trop long : icône à gauche, 2 lignes, puis « ... » ; puce (< 34 px) : une ligne ; `dot` : texte à gauche, pastille à droite ; `disc` : corps rond. Hauteurs : `h_chip`, `h_button_s`, `h_button`, `h_button_l`, `h_key` |
+| Bouton | `button(c, corps, ButtonSpec{label, icon, spool, spool_d = spool_s, dot, look = raised, disc, font = font_body}, state)` | icône (ou bobine de `spool_d`) et texte centrés, écart 6 ; trop long : icône à gauche, 2 lignes coupées aux espaces, puis « ... » ; puce (< 34 px) : une ligne ; `dot` : texte à gauche, pastille à droite ; `disc` : corps rond. Texte seul dans une colonne où 9 caractères ne tiennent pas à `pad_s` des bords (pied de l'Impression, 86 px) : jusqu'à `ring` des bords. Hauteurs : `h_chip`, `h_button_s`, `h_button`, `h_button_l`, `h_key` |
 | Tuile | `tile(c, corps, TileSpec{icon, tile = style::tile, title, subtitle, subtitle_tone, stacked, look = card}, state)` | tuile d'icône 24 à `pad_s`, titre à `gap_s` d'elle (gras s'il tient et si le corps fait `h_tile` ou plus), sous-titre estompé ou de son ton ; `stacked` : icône au-dessus, libellé centré à `gap_s` du bas (« MMU > ») |
-| Valeur | `value(c, corps, ValueSpec{label, value, sub, icon, mark, tone, big, accessory, look = card}, state)` | **étiquette au-dessus, valeur dessous** : étiquette à `pad` du bord et `gap_s` + 2 du haut, valeur `gap_s` plus bas (`font_title`, `font_value` si `big`), `sub` en texte doux ; un corps de 40 px loge étiquette + valeur collées. `mark` : carré de légende (couleur d'une courbe) avant l'étiquette |
+| Valeur | `value(c, corps, ValueSpec{label, value, sub, icon, mark, tone, big, accessory, accessory_on_value, look = card}, state)` | **étiquette au-dessus, valeur dessous** : étiquette à `pad` du bord et `gap_s` + 2 du haut, valeur `gap_s` plus bas (`font_title`, `font_value` si `big`), `sub` en texte doux ; un corps de 40 px loge étiquette + valeur collées. `mark` : carré de légende (couleur d'une courbe) avant l'étiquette. Accessoire au milieu du corps ; `accessory_on_value` : sur la ligne de la valeur, l'étiquette sur toute la largeur (« Avant l'impression ») |
+| Valeurs à icônes | `icon_values(c, ligne, std::span<const IconValue{icon, text}>, fg, align = LeftTop)` | « [buse] 215°  [plateau] 60°  [chambre] 35° » : icône, 2 px, valeur, `gap_chrome` entre deux ; à gauche ou centrée (`Center…`) ; l'en-tête et la carte Températures de l'accueil |
+| Paragraphe | `uint8_t paragraph(c, zone, Text, police, fg, lines = 255, align = LeftCenter, soft = {})` | le texte coupé aux espaces et aux `'\n'` (`text::next_line`) pour tenir dans la largeur, au plus `lines` lignes et ce que la zone tient ; reste du texte : la dernière ligne finit par « ... » (un mot plus long qu'une ligne aussi) ; `soft` : la couleur des lignes après le premier `'\n'`. Rend les lignes peintes, même hors de la bande |
 | Lignes d'une valeur | `int16_t value_lines(c, zone, ValueSpec, skin)` | le contenu seul (même placement), rend la hauteur prise |
 | Ligne de liste | `row(c, ligne, RowSpec{icon, tile, label, value, accessory, tone, value_w, edited, selected}, state, Edge)` | pas `h_row` ; trait du haut sauf `Edge::first` ; coins selon `Edge` (`first`, `middle`, `last`, `single`) ; tuile 24 à `pad` ; libellé « Titre\nExplication » (2e ligne estompée) ; valeur (estompée ou de son ton) et accessoire calés à `pad` du bord droit ; `value_w` : place laissée à la valeur de Prusa |
 | Titre de section | `section(c, ligne, Text)` | gras, `text_soft`, à `pad`, collé au bas de sa ligne (`gap_s` au-dessus de la carte qu'il annonce), sans filet (choix retenu) |
 | Liste | `list(c, ListSpec{rect, pitch, places, count, first, shown, item, ctx})` | place par place : `item(ctx, i, ListItem&)` décrit la place i au dessin (`ListItem{kind = row / section / note, row = RowSpec, state, edge}`) ; rien n'est gardé ni copié (une liste de 40 lignes ne coûte qu'une place sur la pile) ; la dernière place est coupée net ; le curseur si `count > shown`. Le fond est déjà peint |
-| Note | `note(c, zone, Text, Tone = neutral, lines = 2)` | icône du ton à la place de la tuile, phrase en texte doux (ou du ton) |
-| Note d'avancement | `progress_note(c, layout::note(2), Text, percent, spin)` | anneau (tourne si `percent < 0`), la phrase, une barre dessous si `percent >= 0` |
+| Note | `note(c, zone, Text, Tone = neutral, lines = 2)` | icône du ton à la place de la tuile, la phrase en paragraphe de `lines` lignes, en texte doux (ou du ton) |
+| Note d'avancement | `progress_note(c, layout::note(n), Text, percent, spin, lines = 2)` | anneau (tourne si `percent < 0`), la phrase en paragraphe de `lines - 1` lignes, une barre dessous si `percent >= 0` |
 | Défilement | `scrollbar(c, piste 4 px, shown, count, offset)` | piste `line`, curseur `text_muted` d'au moins 24 px |
-| Panneau, puits | `Rect16 panel(c, zone, PanelSpec{title, note, note_tone, look = card | well})` | corps, titre estompé, note calée à droite ; rend l'intérieur. **Aucun pointillé** : un seuil est un trait plein de 1 px |
-| Ligne du titre d'un panneau | `constexpr Rect16 panel_head(zone)` | pour y caler `legend` |
+| Panneau, puits | `Rect16 panel(c, zone, PanelSpec{title, note, note_tone, look = card | well})` | corps, titre estompé (il s'arrête avant la note, « ... » s'il la touche), note calée à droite ; rend l'intérieur. **Aucun pointillé** : un seuil est un trait plein de 1 px |
+| Intérieur, ligne du titre | `constexpr Rect16 panel_inner(zone, head = true)`, `constexpr Rect16 panel_head(zone)` | ce que `panel` rend (sans le dessiner : pour poser des cibles) ; la ligne du titre, pour y caler `legend` |
 | Légende | `legend(c, ligne, std::span<const Legend{mark, text}>)` | « ■ X  ■ Y », calée à droite |
 | Étapes | `steps(c, zone, std::span<const StepSpec{text, mark}>)` | repère 16 px + texte, pas de 19 px : fait (coche `ok`, texte estompé), en cours (disque accent), à venir (anneau éteint), échoué (disque `danger`, texte rouge), sauté (tiret) |
-| Bandeau d'étapes | `step_band(c, zone h_chip, steps)` | une puce par étape, en colonnes, l'étape en cours entourée d'accent |
+| Bandeau d'étapes | `step_band(c, zone h_chip, steps)` | une puce par étape, en colonnes, l'étape en cours entourée d'accent, une étape sautée éteinte (`text_faint`) |
 | Barre | `bar(c, zone h_bar, percent, Tone = accent)` | piste `line`, remplissage du ton, bouts en pastille |
 | Accessoire | `accessory(c, {x gauche, y milieu}, Accessory, state)` ; `accessory_w(a)` | interrupteurs 36 × 18 de Prusa (`toggle_on/off/mid`), chevron 10 × 16, coche verte |
 | Pastille | `dot(c, coin haut gauche, Tone)` | disque de `style::dot` |
@@ -224,6 +227,8 @@ void label(Canvas &c, Rect16 r, const Text &t, FontRole f, Color fg, Align_t a =
 constexpr Rect16 sheet_rect(s), sheet_inner(s), sheet_title(s), sheet_text(s), sheet_button(s, i, n), sheet_above(s);
 void sheet(Canvas &c, SheetSize s, const SheetSpec &spec); // SheetSpec{tone, title, text} : corps, poignée, repère, titre, texte
 ```
+Sans titre, pas de repère (la fiche d'une bobine a sa tête à la place : `ui::sheet(c, s, {})`). Le texte est un paragraphe
+coupé aux espaces : la 1re phrase en texte, celles après un `'\n'` en texte doux.
 La page dessine d'abord ce qui est dessous **par `c.within(ui::sheet_above(s))`** (le reste est caché ; les coins de la
 feuille laissent voir la vraie page), puis `ui::sheet(c, s, spec)`, puis ses boutons par `ui::button(c,
 ui::sheet_button(s, i, n), …)` (`raised`, `primary`, `outline`). Exemple : `draw_print` (feuille de l'échec),
@@ -295,7 +300,10 @@ ScreenSettings::ScreenSettings(…)
   plus par rectangle recomposé (`ui::max_holes`).
 - `ui::Zone(this, corps, tag)` : ne peint rien ; prend le focus et le toucher ; un clic ou un toucher arrive à l'écran en
   `CHILD_CLICK` avec `param` = le tag. Son état change (focus, `enable`, `move`) : elle marque son rectangle. `Hide()`
-  la retire (bloc absent). La page lit `ui::state(m.chrome.focus, tag, actif)`.
+  la retire (bloc absent). La page lit `ui::state(m.chrome.focus, tag, actif)`. `ui::WideZone(this, corps, tag,
+  toucher)` : le toucher prend un rectangle plus grand que le corps (« Imprimer » de l'accueil : toute la carte).
+- Accueil illustré : `PageScreen(…, style::page_area, ui::Ground::illustration)` pose le fond de l'écran sur l'illustration
+  avant l'en-tête et les onglets (ils en prennent le verre).
 - Une valeur change (LOOP) : mettre à jour le modèle, puis `mark(rectangle du composant)` (8 rectangles au plus avant
   leur enveloppe) ; la page le recompose au prochain dessin, d'un flux. Rien d'autre.
 - `ui::PageScreen::is_current_page()` : vrai si l'écran courant est migré. `frost::close()` (une fenêtre de l'ancien
@@ -374,6 +382,11 @@ Avant de pousser : `python3 utils/od3d/controle_style.py verifier`.
    le remplissage du modèle au LOOP avec `mark()` de ce qui change, les clics.
 4. Garder en fenêtres directes les dessins propres (bloc `// style-debut`).
 5. Supprimer de l'écran les classes locales devenues inutiles (pas les classes partagées : c'est B7).
+
+Un texte à couper en lignes : `ui::paragraph`, `ui::note`, `ui::sheet` le font au dessin. Un écran qui doit compter les
+lignes (hauteur de sa note) coupe son tampon par `text::wrap(tampon, colonnes, lignes_max)` (`text_od3d.hpp`, la même
+coupure, `text::next_line`) : plus de copie locale (`measure::wrap`, `print_info::wrap_lines` et le `wrap` des
+calibrations sont partis).
 
 Il manque un composant, une variante, un jeton : ne pas l'inventer dans l'écran ; l'écrire dans le rapport (« demande au
 socle ») et le dessiner en attendant dans la page par le Canvas, dans un bloc `// style-debut: en attente du socle`.

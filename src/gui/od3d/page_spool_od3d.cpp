@@ -64,9 +64,7 @@ void draw_change_spool(ui::Canvas &c, const ChangeSpoolModel &m) {
         for (uint8_t i = 0; i < M::paints; ++i) {
             // Le bouton rond porte l'état (choisie : contour accent) ; la bobine de la couleur, grande, dedans
             const uint8_t tag = M::tag_paint0 + i;
-            const Rect16 r = change_spool::target(tag);
-            ui::button(c, r, { .look = i == m.paint_chosen ? ui::Look::selected : ui::Look::card, .disc = true }, st(tag));
-            c.spool(point_i16_t { int16_t(r.Left() + (r.Width() - style::spool_l) / 2), int16_t(r.Top() + (r.Height() - style::spool_l) / 2) }, m.paint[i], style::spool_l);
+            ui::button(c, change_spool::target(tag), { .spool = &m.paint[i], .spool_d = style::spool_l, .look = i == m.paint_chosen ? ui::Look::selected : ui::Look::card, .disc = true }, st(tag));
         }
         for (uint8_t i = 0; i < M::weights; ++i) {
             const uint8_t tag = M::tag_weight0 + i;

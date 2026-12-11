@@ -19,11 +19,6 @@
 
 namespace od3d {
 
-/// Un paragraphe : le texte coupé aux espaces et aux '\n', au plus lines lignes de r ; s'il reste du texte, la dernière
-/// finit par « ... ». Rend le nombre de lignes peintes. En attente du socle (une ligne par ui::label, aucun composant ne
-/// coupe aux espaces) ; la consigne et le texte d'une erreur de Prusa sont longs
-uint8_t paragraph(ui::Canvas &c, Rect16 r, const ui::Text &t, style::FontRole font, Color fg, uint8_t lines, Align_t align = Align_t::LeftCenter());
-
 /// Une feuille courte et ses boutons (question, échec) : un titre, un texte en paragraphe, 1 à 3 boutons
 struct StatusSheetModel {
     style::Tone tone = style::Tone::warning; ///< warning : question ; danger : échec

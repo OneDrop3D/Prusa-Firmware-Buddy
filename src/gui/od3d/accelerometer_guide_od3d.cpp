@@ -59,7 +59,7 @@ bool may_start_measure(float max_nozzle_c) {
 
 void show_note(ui::Targets &screen, MeasureFoot &foot, std::span<char> buffer, const string_view_utf8 &text, style::Tone tone, bool busy, int8_t percent) {
     text.copyToRAM(buffer.data(), buffer.size());
-    wrap(buffer, note_chars, busy && foot.lines > 1 ? foot.lines - 1 : foot.lines);
+    text::wrap(buffer.data(), note_chars, busy && foot.lines > 1 ? foot.lines - 1 : foot.lines);
     foot.note = ui::raw(buffer.data());
     foot.tone = tone;
     foot.busy = busy;

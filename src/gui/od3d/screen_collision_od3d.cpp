@@ -137,7 +137,7 @@ ScreenCollisionTest::ScreenCollisionTest()
     _("Bed lowered, nozzle cold: tap the nozzle tip upward %d times, sharply, 1 s apart, with a wooden stick.")
         .formatted(info_params, int(co::test_status().needed))
         .copyToRAM(info_text.data(), info_text.size());
-    wrap(info_text, note_chars, hit_info_lines);
+    text::wrap(info_text.data(), note_chars, hit_info_lines);
     model.info = ui::raw(info_text.data());
     model.foot.lines = hit_lines;
     model.foot.buttons[0] = { .label = ui::tr(N_("Retry")), .look = ui::Look::primary };

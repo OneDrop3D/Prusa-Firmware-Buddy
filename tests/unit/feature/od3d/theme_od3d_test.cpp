@@ -511,6 +511,46 @@ TEST_CASE("od3d theme: vignettes du choix du thème, un seul fichier", "[od3d][t
     theme::release();
 }
 
+TEST_CASE("od3d theme: vignette d'un thème reçu, forgée : refusée sans lire hors du bloc (UI-27)", "[od3d][theme]") {
+    ArtFixture art;
+    const std::string path = art.dir + "/forge.t";
+    const auto write = [&](const std::vector<uint8_t> &block) {
+        FILE *f = fopen(path.c_str(), "wb");
+        REQUIRE(f);
+        fwrite(block.data(), 1, block.size(), f);
+        fclose(f);
+    };
+    const auto good = image_block(theme::tile_w, theme::tile_h);
+    write(good);
+    CHECK(theme::Tile(path.c_str(), 0, uint32_t(good.size())).ok()); // la vraie est lue
+
+    // La table des lignes : après l'en-tête et les 16 couleurs, tile_h + 1 positions u32
+    const size_t table = 12 + 3 * 16, last = table + 4 * theme::tile_h;
+    const auto forged = [&](size_t at, uint32_t value) {
+        auto b = good;
+        for (int i = 0; i < 4; ++i) {
+            b[at + i] = uint8_t(value >> (8 * i));
+        }
+        return b;
+    };
+    SECTION("dernière position énorme : data + position déborde sur 32 bits et retombait sous la taille") {
+        const uint32_t data = uint32_t(table + 4 * (theme::tile_h + 1));
+        const auto b = forged(last, uint32_t(0) - data + 4); // data + v = 4 (mod 2^32) <= taille
+        write(b);
+        CHECK_FALSE(theme::Tile(path.c_str(), 0, uint32_t(b.size())).ok());
+    }
+    SECTION("une ligne au-delà du bloc") {
+        const auto b = forged(table + 4 * 10, 0x7fffffff);
+        write(b);
+        CHECK_FALSE(theme::Tile(path.c_str(), 0, uint32_t(b.size())).ok());
+    }
+    SECTION("taille et position venues d'une autre version du fichier (remplacé entre deux lectures)") {
+        CHECK_FALSE(theme::Tile(path.c_str(), 0, uint32_t(good.size()) + 4096).ok()); // le fichier est plus court
+        CHECK_FALSE(theme::Tile(path.c_str(), UINT32_MAX - 8, 64).ok()); // from + size déborde
+        CHECK_FALSE(theme::Tile(path.c_str(), 64, uint32_t(good.size())).ok()); // pas le début d'une image
+    }
+}
+
 // ---- Redessin partiel = redessin complet (retour du 08/12 la nuit : « le tour des blocs n'est plus transparent ») ----
 namespace {
 

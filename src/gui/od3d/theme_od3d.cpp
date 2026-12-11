@@ -514,7 +514,7 @@ void Tile::load(int fd, uint32_t from, uint32_t to) {
     colors = block && ::lseek(fd, off_t(from), SEEK_SET) >= 0 && ::read(fd, block, size) == ssize_t(size) ? uint16_t(h[10] | h[11] << 8) : 0;
     const uint32_t table = header_size + 3 * uint32_t(colors), data = table + 4 * (tile_h + 1);
     bool ok = colors && colors <= 256 && memcmp(h, "OD3A", 4) == 0 && h[4] == 2 && h[5] == 8 && (h[6] | h[7] << 8) == tile_w && (h[8] | h[9] << 8) == tile_h
-        && data <= size && u32_at(block + table) == 0 && data + u32_at(block + table + 4 * tile_h) <= size;
+        && data <= size && u32_at(block + table) == 0 && u32_at(block + table + 4 * tile_h) <= size - data; // UI-27 : sans débordement sur 32 bits
     for (int y = 0; ok && y < tile_h; ++y) {
         ok = u32_at(block + table + 4 * y) <= u32_at(block + table + 4 * (y + 1));
     }

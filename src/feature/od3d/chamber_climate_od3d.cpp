@@ -242,6 +242,10 @@ void request_target(float celsius) {
     requested_target = int16_t(std::clamp<long>(std::lround(celsius), 0, 255));
 }
 
+bool active() {
+    return status_active;
+}
+
 Status status() {
     return Status {
         .active = status_active,

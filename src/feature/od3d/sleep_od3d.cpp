@@ -11,6 +11,10 @@
 #include <module/stepper.h>
 #include <module/temperature.h>
 #include <feature/od3d/store_od3d.hpp>
+#include <option/has_chamber_api.h>
+#if HAS_CHAMBER_API()
+    #include <feature/od3d/chamber_climate_od3d.hpp>
+#endif
 
 namespace od3d::sleep {
 
@@ -58,6 +62,15 @@ namespace {
         stepperZ.ihold(z_saved_ihold);
 #if AXIS_IS_TMC(Z2)
         stepperZ2.ihold(z2_saved_ihold);
+#endif
+    }
+
+    /// F29 : descente douce du plateau en cours
+    bool soft_cooldown() {
+#if HAS_CHAMBER_API()
+        return chamber_climate::active();
+#else
+        return false;
 #endif
     }
 
@@ -131,7 +144,17 @@ void step() {
     }
 
     const bool motors = motors_request.exchange(false) && !held;
-    const bool heaters = heaters_request.exchange(false);
+    bool heaters = false;
+    switch (heaters_cut(soft_cooldown(), asleep_flag)) { // IMP-301
+    case HeatersCut::serve:
+        heaters = heaters_request.exchange(false);
+        break;
+    case HeatersCut::keep:
+        break;
+    case HeatersCut::drop:
+        heaters_request = false;
+        break;
+    }
     if ((!motors && !heaters) || busy) {
         return; // occupé (pause comprise) : l'interface se réveille de toute façon
     }

@@ -64,4 +64,7 @@ struct Status {
 };
 Status status();
 
+/// Descente douce du plateau en cours (tous fils : sans lire de réglage, contrairement à status())
+bool active();
+
 } // namespace od3d::chamber_climate

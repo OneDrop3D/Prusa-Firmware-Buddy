@@ -66,7 +66,9 @@ namespace {
         if (axes_need_homing()) {
             return Status::not_homed;
         }
-        const float z_floor = std::min(std::max(min_z, planner.max_printed_z + above_print), soft_endstop.max.z - 1.f);
+        // IMP-208 : mi-hauteur comme les autres mesures (une pièce restée sur le plateau après un redémarrage, où
+        // max_printed_z repart de 0) ; le portique ne dépend pas de Z
+        const float z_floor = std::min(std::max({ min_z, float(Z_SIZE) / 2.f, planner.max_printed_z + above_print }), soft_endstop.max.z - 1.f);
         if (current_position.z < z_floor) {
             do_blocking_move_to_z(z_floor, travel_speed_z);
         }

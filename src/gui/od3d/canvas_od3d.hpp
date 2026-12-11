@@ -81,8 +81,9 @@ inline Text of(const string_view_utf8 &view) {
 }
 
 /// Ce qu'un dessin garde en mémoire : un bloc pris au tas à sa création (en gardant la réserve du tas), rendu à sa
-/// destruction. Il copie chaque texte une fois et décode chaque icône une fois. Plein, ou sans place : le texte ou
-/// l'icône est relu à chaque bande (plus lent, mêmes points). render() en crée un pour toute la page.
+/// destruction. Il copie chaque texte une fois et décode chaque icône une fois ; il garde aussi le décodeur des icônes
+/// (520 o hors de la pile de l'interface). Plein, ou sans place : le texte ou l'icône est relu à chaque bande (plus lent,
+/// mêmes points). render() en crée un pour toute la page.
 class Frame {
 public:
     explicit Frame(size_t wanted = 6144); ///< wanted, puis la moitié, puis le quart, puis rien ; 0 : chemins lents
@@ -90,8 +91,9 @@ public:
     Frame(const Frame &) = delete;
     Frame &operator=(const Frame &) = delete;
 
-    /// Les octets UTF-8 du texte (sans '\0'), copiés une fois par dessin. Valables jusqu'au prochain appel de chars() ;
-    /// au plus scratch_size - 1 octets (une ligne de l'écran en tient 53 caractères)
+    /// Les octets UTF-8 du texte (sans '\0'), copiés une fois par dessin dans le bloc, sans limite de longueur. Le bloc
+    /// plein ou absent : copiés dans un tampon de scratch_size octets (le texte coupé à scratch_size - 1 octets, à la
+    /// fin d'un caractère), valables jusqu'au prochain appel de chars()
     std::span<const char> chars(const Text &t);
 
     /// Une icône décodée une fois par dessin, en RGBA 4444 (2 octets par point : r << 4 | g, b << 4 | a) ; une icône
@@ -109,12 +111,16 @@ public:
 
     static constexpr size_t scratch_size = 160;
 
+    struct Work; ///< le décodeur des icônes et son tampon de lecture
+    Work *work() const { return work_; } ///< nullptr : pas de place au bloc, le décodeur est sur la pile (chemin lent)
+
 private:
     struct Entry;
     Entry *find(const void *key, const string_view_utf8 *view);
     Entry *add(const void *key, const string_view_utf8 *view, size_t bytes);
 
     uint8_t *block_ = nullptr;
+    Work *work_ = nullptr;
     size_t size_ = 0;
     size_t used_ = 0;
     uint8_t entries_ = 0;
@@ -187,6 +193,20 @@ using Sink = void (*)(Rect16 rect, BandFill fill, const void *ctx);
 /// avec un Frame pour tout le dessin. Ne rend pas la fenêtre de l'illustration (theme::release(), comme Screens::Draw).
 /// Rend les octets du Frame (0 : pas de place au tas, chemins lents ; la page d'essai le dit, screen_demo_od3d.hpp)
 size_t render(Rect16 rect, Paint paint, const void *model, Sink sink);
+
+/// Peint le trou i (Holes::rects[i]) à son tour
+using HoleFn = void (*)(void *ctx, size_t i);
+/// Les trous d'un rendu : les rectangles des fenêtres directes prêtes (une image gardée qui les couvre en entier)
+struct Holes {
+    std::span<const Rect16> rects;
+    HoleFn paint = nullptr;
+    void *ctx = nullptr;
+};
+inline constexpr size_t max_holes = 4; ///< au-delà, un trou est recomposé comme le reste
+/// Comme render, sauf sous les trous : rien n'y est envoyé (ni aplat, ni icône d'attente). Le reste part de haut en bas,
+/// un flux par morceau (bandes coupées aux bords des trous, morceaux de gauche à droite) ; holes.paint(ctx, i) peint le
+/// trou i juste après les morceaux au-dessus de lui et à sa gauche. Un seul Frame pour tous les morceaux
+size_t render(Rect16 rect, Paint paint, const void *model, Sink sink, const Holes &holes);
 
 /// Caractères de la première ligne de utf8 (jusqu'au '\n') : sa largeur est glyphs() × style::char_w(police)
 size_t glyphs(std::span<const char> utf8);

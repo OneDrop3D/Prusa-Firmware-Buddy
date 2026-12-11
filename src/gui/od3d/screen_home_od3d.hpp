@@ -27,12 +27,13 @@
 
 namespace od3d {
 
-/// La vignette du dernier fichier : fenêtre directe posée sur la case de la carte (home_thumb), peinte après le flux de
-/// la page. Gardée en flash externe, elle se peint d'une passe ; sinon elle est lue sur la clé par bandes aux LOOP qui
-/// suivent, sur la case en aplat que la page vient de peindre (jamais pendant une impression).
-class HomeThumb : public window_t {
+/// La vignette du dernier fichier : fenêtre directe posée sur la case de la carte (home_thumb). Gardée (en RAM ou en
+/// flash externe), elle est prête : le flux de la page saute sa case et elle s'y peint d'une passe, à son tour (rien
+/// n'est envoyé dessous avant elle). Sinon elle est lue sur la clé par bandes aux LOOP qui suivent, sur la case en aplat
+/// que la page vient de peindre (jamais pendant une impression).
+class HomeThumb : public ui::Direct {
 public:
-    explicit HomeThumb(window_t *parent);
+    explicit HomeThumb(ui::PageScreen *screen);
     ~HomeThumb();
 
     /// Le fichier de la carte a changé : la vignette sera relue
@@ -44,6 +45,7 @@ public:
 
 protected:
     void unconditionalDraw() override;
+    bool ready() override; ///< l'image est gardée : elle couvre la case d'une passe, sans lire la clé
 
 private:
     bool drawn = false; ///< l'image est à l'écran, ou il n'y a rien à peindre
@@ -66,8 +68,6 @@ public:
 
 protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-    /// Une fenêtre de l'ancien dessin refermée sur l'accueil (fiche d'une bobine) : tout l'écran à recomposer
-    void invalidate(Rect16 rect) override;
 
 private:
     template <size_t... I>
@@ -77,7 +77,6 @@ private:
     bool file_stale() const; ///< la clé a changé depuis sa dernière lecture (autre clé, fichier envoyé ou effacé)
     void update_spools(bool all = false);
     void update_temps();
-    void changed(Rect16 r); ///< mark(r), sauf sous un dialogue
     void show_usb();
 #if HAS_NFC()
     void update_nfc_state();

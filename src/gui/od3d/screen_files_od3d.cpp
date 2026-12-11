@@ -913,19 +913,22 @@ void FileTile::windowEvent(window_t *sender, GUI_event_t event, void *param) {
 }
 
 FileThumb::FileThumb(ScreenFiles &screen, const FileTile &tile, uint8_t index)
-    : window_t(&screen, grid_image(index))
+    : ui::Direct(&screen, grid_image(index))
     , screen(screen)
     , tile(tile) {}
 
+bool FileThumb::ready() {
+    return tile.kind == FileTile::Kind::file && screen.draw_cached(tile);
+}
+
 void FileThumb::unconditionalDraw() {
-    // Après le flux de la page, qui a peint le puits et l'icône : l'image si elle est en RAM, sinon elle vient ensuite
-    // (ScreenFiles::load_next : flash externe, puis clé), ou l'icône reste
+    // L'image si elle est en RAM (à son tour dans le flux de la page, qui a sauté sa case), sinon elle vient ensuite
+    // (ScreenFiles::load_next : flash externe, puis clé) sur le puits et l'icône de la page, ou l'icône reste
     image_drawn = tile.kind != FileTile::Kind::file;
     store_checked = false; // ce qui manque se cherche de nouveau en flash externe, puis sur la clé
     screen.thumb_cleared(tile);
-    if (tile.kind == FileTile::Kind::file && screen.draw_cached(tile, GetRect())) {
-        image_drawn = true;
-    }
+    covered = tile.kind == FileTile::Kind::file && screen.draw_cached(tile, GetRect());
+    image_drawn = image_drawn || covered;
 }
 
 ScreenFiles::ScreenFiles()
@@ -1194,8 +1197,8 @@ bool ScreenFiles::draw_cached(const FileTile &tile, Rect16 box) const {
         return false;
     }
     auto image = thumb_cache->find(InfoCache::key(path.data()));
-    if (!image) {
-        return false;
+    if (!image || box.IsEmpty()) {
+        return image.has_value();
     }
     // style-debut: vignette de la grille, fenêtre directe peinte après le flux (sa taille est dans la clé des caches)
     display::draw_img(point_ui16(box.Left(), box.Top()), *image);

@@ -47,28 +47,95 @@ void Targets::mark(Rect16 r) {
     marks_[marked_++] = r;
 }
 
+void Targets::render_page(Rect16 r, Paint paint, const void *model) {
+    // Les fenêtres directes prêtes que le flux coupe : des trous (ready() n'est demandé qu'à elles). Une déjà peinte par
+    // une autre marque de ce dessin reste un trou, sans être repeinte
+    struct Ctx {
+        std::array<Direct *, max_holes> who;
+        uint8_t fresh = 0; ///< à peindre à son tour
+        uint8_t failed = 0; ///< peinte, mais sans tout couvrir
+    } ctx {};
+    std::array<Rect16, max_holes> rects;
+    uint8_t n = 0;
+    for (Direct *d = directs_; d && n < max_holes; d = d->next_direct) {
+        if (!d->IsVisible() || !d->GetRect().HasIntersection(r)) {
+            continue;
+        }
+        if (d->in_hole || d->ready()) {
+            ctx.fresh |= uint8_t(d->in_hole ? 0 : 1 << n);
+            d->in_hole = true;
+            rects[n] = d->GetRect();
+            ctx.who[n++] = d;
+        }
+    }
+    last_frame_ = render(r, paint, model, screen_sink, Holes { std::span<const Rect16>(rects.data(), n), [](void *p, size_t i) {
+        // Son tour, de haut en bas : l'image entière, d'une passe
+        Ctx &c = *static_cast<Ctx *>(p);
+        if (!(c.fresh & (1 << i))) {
+            return;
+        }
+        Direct &d = *c.who[i];
+        d.covered = false;
+        d.Invalidate();
+        d.Draw();
+        if (!d.covered) {
+            c.failed |= uint8_t(1 << i); // gardée, mais plus lisible à l'instant (la tâche de fond écrit) : la page dessous
+        }
+    }, &ctx });
+    for (uint8_t i = 0; i < n; ++i) {
+        if (ctx.failed & (1 << i)) {
+            render(rects[i].Intersection(r), paint, model, screen_sink); // l'aplat ou l'icône ; l'image viendra par bandes
+        }
+    }
+}
+
+bool Targets::painted_in_hole(const window_t *w) const {
+    for (const Direct *d = directs_; d; d = d->next_direct) {
+        if (d == w) {
+            return d->in_hole;
+        }
+    }
+    return false;
+}
+
+void Targets::forget_holes() {
+    for (Direct *d = directs_; d; d = d->next_direct) {
+        d->in_hole = false;
+    }
+}
+
 void Targets::flush(Paint paint, const void *model, Rect16 keep_out, window_t *first, bool whole) {
     Rect16 done;
     uint8_t kept = 0;
     drawing_ = true; // les fenêtres invalidées ici ne marquent rien : le dessin les repeint
+    forget_holes();
     for (uint8_t i = 0; i < marked_; ++i) {
         if (marks_[i].HasIntersection(keep_out)) {
             marks_[kept++] = marks_[i]; // sous un dialogue : à sa fermeture
             continue;
         }
-        last_frame_ = render(marks_[i], paint, model, screen_sink);
+        render_page(marks_[i], paint, model);
         done += marks_[i];
     }
     marked_ = kept;
-    // Fenêtres directes (courbe, vignette) : peintes après le flux, repeintes là où il est passé ; puis les dialogues.
-    // Une Zone ne peint rien
+    // Fenêtres directes (courbe, vignette) : peintes après le flux, repeintes là où il est passé (sauf celles déjà peintes
+    // à leur tour dans le flux) ; puis les dialogues. Une Zone ne peint rien
     for (window_t *w = first; w; w = w->GetNext()) {
-        if (whole || w->GetRect().HasIntersection(done)) {
+        if ((whole || w->GetRect().HasIntersection(done)) && !painted_in_hole(w)) {
             w->Invalidate();
         }
         w->Draw();
     }
+    forget_holes();
     drawing_ = false;
+}
+
+// ---- Direct ----
+
+Direct::Direct(window_t *parent, Targets &targets, Rect16 rect)
+    : window_t(parent, rect)
+    , next_direct(targets.directs_) {
+    targets.directs_ = this;
 }
 
 // ---- Zone ----
@@ -201,14 +268,36 @@ void PageScreen::draw_whole_page() {
             w->Validate();
         }
     }
-    // La page d'abord dans la liste (la plus ancienne : une fenêtre qui la chevauche est peinte après elle), puis les
-    // fenêtres hors d'elle (l'en-tête et les onglets : 12) ; celles de la page (cibles, fenêtres directes) suivent le
-    // flux. Pile de l'interface (le flux est dessiné d'ici) : seuls les rectangles sont gardés, la fenêtre est retrouvée
-    // dans la liste ; au-delà de 24, une fenêtre est peinte après les autres (comme draw_whole)
-    const auto outside = [this](const window_t *w) {
-        return w->IsVisible() && !w->GetRect().IsEmpty() && !bounds_.Contain(w->GetRect());
+    // De haut en bas : ce qui est au-dessus de la page (l'en-tête), la page d'un seul flux (les vignettes prêtes à leur
+    // tour, dans ses trous), puis le reste (les onglets). Pile de l'interface : les rectangles des fenêtres hors de la
+    // page ne sont sur la pile que le temps de peindre celles-ci (draw_outside), pas pendant le flux de la page
+    const Rect16 screen = GetRect();
+    draw_outside(Rect16::fromLTRB(screen.Left(), screen.Top(), screen.Right() + 1, bounds_.Top()), first, last);
+    forget_holes();
+    render_page(bounds_, paint, model);
+    draw_outside(Rect16::fromLTRB(screen.Left(), bounds_.Top(), screen.Right() + 1, screen.Bottom() + 1), first, last);
+    for (window_t *w = first; w; w = w == last ? nullptr : w->GetNext()) {
+        w->Draw(); // celles de la page, après le flux (une cible ne peint rien ; une vignette déjà peinte est valide)
+    }
+    forget_holes();
+    for (window_t *w = last ? last->GetNext() : nullptr; w; w = w->GetNext()) {
+        w->Invalidate(); // les dialogues, par-dessus
+        w->Draw();
+    }
+    drawing_ = false;
+}
+
+void PageScreen::draw_outside(Rect16 area, window_t *first, window_t *last) {
+    if (area.IsEmpty()) {
+        return;
+    }
+    // Les fenêtres hors de la page qui coupent area (l'en-tête et ses cibles, les onglets : 9), et la page elle-même,
+    // déjà peinte ou à peindre à part : le fond n'est mis qu'entre elles. Au-delà de 16 : tout le fond, puis elles
+    const auto outside = [this, area](const window_t *w) {
+        return w->IsVisible() && !w->GetRect().IsEmpty() && !bounds_.Contain(w->GetRect()) && w->GetRect().HasIntersection(area);
     };
-    std::array<Rect16, 24> rects;
+    constexpr size_t max_rects = 16;
+    std::array<Rect16, max_rects> rects;
     size_t n = 0;
     rects[n++] = bounds_;
     for (window_t *w = first; w && n < rects.size(); w = w == last ? nullptr : w->GetNext()) {
@@ -217,28 +306,20 @@ void PageScreen::draw_whole_page() {
         }
     }
     const auto draw_one = [&](size_t i) {
-        if (i == 0) {
-            last_frame_ = render(bounds_, paint, model, screen_sink);
-            return;
-        }
-        for (window_t *w = first; w; w = w == last ? nullptr : w->GetNext()) {
+        for (window_t *w = first; w && i; w = w == last ? nullptr : w->GetNext()) {
             if (outside(w) && --i == 0) {
                 w->Draw();
-                return;
             }
         }
     };
-    style::paint_top_down(GetRect(), std::span<const Rect16>(rects.data(), n), draw_one, [&](Rect16 r) {
+    style::paint_top_down<max_rects>(area, std::span<const Rect16>(rects.data(), n), draw_one, [&](Rect16 r) {
         display::fill_rect(r, GetBackColor()); // le dégradé du thème (couleur clé), entre l'en-tête et ses éléments
     });
     for (window_t *w = first; w; w = w == last ? nullptr : w->GetNext()) {
-        w->Draw(); // celles de la page, après le flux (une cible ne peint rien)
+        if (outside(w)) {
+            w->Draw(); // au-delà de 16 : après les autres
+        }
     }
-    for (window_t *w = last ? last->GetNext() : nullptr; w; w = w->GetNext()) {
-        w->Invalidate(); // les dialogues, par-dessus
-        w->Draw();
-    }
-    drawing_ = false;
 }
 
 // ---- Sheet ----

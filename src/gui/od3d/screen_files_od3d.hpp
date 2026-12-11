@@ -114,10 +114,11 @@ private:
     bool info_pending = false;
 };
 
-/// La vignette d'une carte (fenêtre directe, peinte après le flux de la page, qui a peint son puits et son icône) : tout
-/// de suite si elle est en RAM ; sinon ScreenFiles la pose ensuite, une carte par tour de boucle : depuis la flash
-/// externe, puis par bandes depuis la clé quand la molette et le doigt sont au repos
-class FileThumb : public window_t {
+/// La vignette d'une carte (fenêtre directe). En RAM, elle est prête : le flux de la page saute sa case et elle s'y peint
+/// à son tour, sans puits ni icône dessous avant elle. Sinon la page peint le puits et l'icône, et ScreenFiles la pose
+/// ensuite, une carte par tour de boucle : depuis la flash externe, puis par bandes depuis la clé quand la molette et le
+/// doigt sont au repos
+class FileThumb : public ui::Direct {
 public:
     FileThumb(ScreenFiles &screen, const FileTile &tile, uint8_t index);
 
@@ -131,6 +132,7 @@ public:
 
 protected:
     void unconditionalDraw() override;
+    bool ready() override; ///< en RAM : elle couvre sa case d'une passe
 
 private:
     ScreenFiles &screen;
@@ -168,8 +170,8 @@ public:
     void thumb_cleared(const FileTile &tile);
 
     /// Dessine la vignette de la carte dans box si elle est en RAM (QoiCache). false si elle n'y est pas : la flash
-    /// externe et la clé sont lues ensuite (load_next), jamais pendant le dessin
-    bool draw_cached(const FileTile &tile, Rect16 box) const;
+    /// externe et la clé sont lues ensuite (load_next), jamais pendant le dessin. Sans box : la cherche seulement
+    bool draw_cached(const FileTile &tile, Rect16 box = {}) const;
 
     /// Clé de l'entrée index_in_view (chemin path) dans la flash externe (thumb_store)
     uint32_t store_key(uint8_t index_in_view, const char *path) const;

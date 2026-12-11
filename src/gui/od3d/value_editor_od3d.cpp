@@ -38,9 +38,7 @@ std::optional<float> ValueEditor::exec(const string_view_utf8 &label, float valu
             apply(value); // annulé : on revient à la valeur de départ
         }
     } // la feuille est détruite : l'écran dessous repeint sa place
-    if (!ui::PageScreen::is_current_page()) {
-        frost::close(); // une liste, un écran non migré : sa place d'une passe, de haut en bas (un écran migré la recompose)
-    }
+    frost::close(); // une liste, un écran non migré : sa place d'une passe, de haut en bas (un écran migré la recompose)
     return chosen;
 }
 

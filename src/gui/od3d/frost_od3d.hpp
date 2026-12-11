@@ -92,7 +92,8 @@ void draw(window_t *first, Rect16 rect, uint8_t corners, Rect16 from, Ground gro
 
 /// Une fenêtre posée sur le voile vient d'être détruite : l'écran dessous repeint d'une passe la place qu'elle couvrait
 /// (style::below_header), en-tête épargné ; tout l'écran au prochain dessin si ce n'est pas possible (un autre dialogue,
-/// un écran qui va s'ouvrir). Note l'élément ciblé de l'écran (take_closed_origin).
+/// un écran qui va s'ouvrir). Note l'élément ciblé de l'écran (take_closed_origin). Sur un écran migré
+/// (ui::PageScreen::is_current_page()), rien : la page recompose elle-même la place.
 void close();
 
 /// L'élément ciblé à la dernière fermeture (la bobine dont la fiche lance un chargement), s'il date de moins de 3 s ;

@@ -31,8 +31,9 @@ class ScreenPrinting;
 /// Aperçu de l'impression : vignette grisée au-dessus de la hauteur imprimée, trait orange à la limite. L'image (156 × 86)
 /// est lue sur la clé une fois, au tout début (0 %, pendant la chauffe), écrite en flash externe par la tâche de fond,
 /// puis relue de là à chaque dessin : rien en RAM, plus aucune lecture de la clé ensuite (T114). Sinon l'icône reste.
-/// Fenêtre directe de la page (T105) : peinte après son flux, sur le puits.
-class PrintThumb : public window_t {
+/// Fenêtre directe de la page (T105). Gardée en flash externe, elle est prête : le flux saute le puits et elle s'y peint à
+/// son tour (case, image, trait), sans puits vide ni icône avant elle ; sinon peinte après le flux, sur le puits.
+class PrintThumb : public ui::Direct {
 public:
     PrintThumb(ScreenPrinting &screen, Rect16 rect);
     ~PrintThumb();
@@ -47,6 +48,7 @@ public:
 
 protected:
     void unconditionalDraw() override;
+    bool ready() override; ///< l'image est gardée : case, image et trait couvrent le puits d'une passe
 
 private:
     ScreenPrinting &screen;

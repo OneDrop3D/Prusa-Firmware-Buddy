@@ -31,6 +31,8 @@ void paint(Canvas &c, const void *model) {
     draw(c, *static_cast<const Model *>(model));
 }
 
+class Direct;
+
 /// Ce qui porte des cibles (PageScreen, Sheet) : le tag de la cible qui a le focus, les rectangles à recomposer
 class Targets {
 public:
@@ -45,14 +47,46 @@ protected:
     /// Recompose et envoie chaque rectangle marqué qui ne coupe pas keep_out (les autres attendent), puis dessine les
     /// fenêtres de first à la fin de la liste, repeintes là où le flux est passé (toutes si whole)
     void flush(Paint paint, const void *model, Rect16 keep_out, window_t *first, bool whole);
+    /// Recompose r d'un flux, sauf sous les fenêtres directes prêtes qui le coupent : chacune s'y peint à son tour
+    /// (render avec des trous) ; une qui n'a pas pu tout couvrir a ensuite la page dessous
+    void render_page(Rect16 r, Paint paint, const void *model);
+    /// La fenêtre a été peinte dans un trou par ce dessin : rien à repeindre après le flux
+    bool painted_in_hole(const window_t *w) const;
+    void forget_holes(); ///< début ou fin d'un dessin
 
     friend class Zone;
+    friend class Direct;
     std::array<Rect16, 8> marks_ {};
     uint8_t marked_ = 0;
     uint8_t focus_ = no_focus;
     bool drawing_ = false;
     size_t last_frame_ = 0;
     Rect16 bounds_ = style::screen_rect; ///< ce que la fonction de dessin peint : une marque y est coupée
+    Direct *directs_ = nullptr; ///< les fenêtres directes de la page (liste chaînée)
+};
+
+/// Fenêtre directe (vignette) posée sur la page, peinte après son flux. Prête (ready : son image gardée la couvre en
+/// entier), le flux saute son rectangle et elle s'y peint à son tour, de haut en bas : rien n'est envoyé dessous avant
+/// son image, ni l'aplat ni l'icône d'attente (« le fond qui change »). Pas prête : la page peint dessous (aplat, icône) et
+/// elle vient ensuite (lecture par bandes). Parent : un PageScreen.
+class Direct : public window_t {
+public:
+    template <class Owner>
+    Direct(Owner *owner, Rect16 rect)
+        : Direct(owner, *owner, rect) {}
+
+protected:
+    /// Son prochain dessin couvrira tout son rectangle d'une passe, sans lire la clé (image gardée en RAM ou en flash
+    /// externe). Appelée seulement quand un flux va passer sur elle
+    virtual bool ready() = 0;
+    /// À écrire par unconditionalDraw : l'image couvre tout le rectangle (sinon, sous un trou, la page est peinte dessous)
+    bool covered = false;
+
+private:
+    Direct(window_t *parent, Targets &targets, Rect16 rect);
+    friend class Targets;
+    Direct *next_direct;
+    bool in_hole = false; ///< peinte dans un trou par le dessin en cours
 };
 
 /// Cible invisible : elle prend le focus de la molette et le toucher, elle ne peint rien. Quand son état change (focus,
@@ -110,6 +144,9 @@ protected:
 
 private:
     void draw_whole_page(); ///< dessin entier d'un écran dont la page n'est pas tout l'écran
+    /// Les fenêtres hors de la page qui coupent area, de haut en bas avec le fond entre elles (pas en ligne : ses
+    /// rectangles quittent la pile avant le flux de la page)
+    [[gnu::noinline]] void draw_outside(Rect16 area, window_t *first, window_t *last);
 };
 
 /// Base d'une feuille (§3.6) : un dialogue dont le dessin est un flux. Sa zone est recomposée d'un seul flux : la page

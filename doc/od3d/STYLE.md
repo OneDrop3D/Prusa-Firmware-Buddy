@@ -158,6 +158,8 @@ c.ring(box, width, track, arc, from_deg, sweep); // anneau
 c.pixels(r, fn, ctx);                            // point par point : fn(ctx, x, y, dessous) (dessin propre)
 c.within(r);                                     // le même Canvas coupé à r (encoche, page sous une feuille)
 ```
+`ui::render(rect, paint, model, sink)` envoie rect d'un flux ; `ui::render(rect, paint, model, sink, ui::Holes{rects,
+paint_hole, ctx})` le même sauf sous les trous (fenêtres directes prêtes, §6 bis), peints à leur tour par `paint_hole`.
 
 Textes (`ui::Text`) : `ui::tr(N_("Files"))` (un libellé, traduit une fois par dessin), `ui::raw(tampon)` (une donnée
 mise en forme par l'écran : « 47 % », un nom de fichier, terminée par '\0'), `ui::of(string_view_utf8)` (libellé d'un
@@ -279,17 +281,26 @@ ScreenSettings::ScreenSettings(…)
     , tabs(this, TabBar::Tab::settings) { … remplir model … }
 ```
 - `area = style::page_area` : la page ne peint que le contenu ; l'en-tête et les onglets sont des fenêtres. Un dessin
-  entier se fait de haut en bas comme `draw_whole` : les fenêtres hors de la page et le fond entre elles, **la page d'un
-  seul flux** à sa place, puis les fenêtres directes de la page (courbe, vignette), puis les dialogues. Un en-tête déjà
-  à l'écran n'est pas renvoyé (`chrome::kept`).
+  entier se fait de haut en bas : les fenêtres au-dessus de la page (l'en-tête) et le fond entre elles, **la page d'un
+  seul flux** à sa place, les fenêtres dessous (les onglets), puis les fenêtres directes de la page (courbe, vignette),
+  puis les dialogues. Un en-tête déjà à l'écran n'est pas renvoyé (`chrome::kept`).
+- **Vignette : `ui::Direct`** (pas `window_t`). Une fenêtre directe qui peut couvrir **tout** son rectangle d'une passe
+  avec une image gardée dérive de `ui::Direct(this_screen, rect)` et donne `bool ready()` (l'image est gardée, en RAM ou
+  en flash externe : pas de lecture de la clé) ; son `unconditionalDraw()` écrit `covered = true` quand l'image couvre
+  le rectangle. Quand un flux passe sur elle et qu'elle est prête, **le flux saute son rectangle** (`ui::render` avec des
+  trous : bandes coupées à ses bords, morceaux de gauche à droite) et elle s'y peint à son tour, de haut en bas : rien
+  n'est envoyé dessous avant son image (ni l'aplat du puits, ni l'icône d'attente). Pas prête : la page peint dessous et
+  elle vient ensuite (lecture par bandes). Gardée mais illisible à l'instant (`covered` faux) : la page est peinte dans
+  le trou juste après. Exemples : `HomeThumb` (accueil), `FileThumb` (grille), `PrintThumb` (Impression). 4 trous au
+  plus par rectangle recomposé (`ui::max_holes`).
 - `ui::Zone(this, corps, tag)` : ne peint rien ; prend le focus et le toucher ; un clic ou un toucher arrive à l'écran en
   `CHILD_CLICK` avec `param` = le tag. Son état change (focus, `enable`, `move`) : elle marque son rectangle. `Hide()`
   la retire (bloc absent). La page lit `ui::state(m.chrome.focus, tag, actif)`.
 - Une valeur change (LOOP) : mettre à jour le modèle, puis `mark(rectangle du composant)` (8 rectangles au plus avant
   leur enveloppe) ; la page le recompose au prochain dessin, d'un flux. Rien d'autre.
-- `ui::PageScreen::is_current_page()` : vrai si l'écran courant est migré. Une fenêtre qui se ferme ne doit alors pas
-  repeindre l'écran elle-même (`frost::close()` ne connaît que les fenêtres : il effacerait la page) ; `ValueEditor` le
-  fait déjà.
+- `ui::PageScreen::is_current_page()` : vrai si l'écran courant est migré. `frost::close()` (une fenêtre de l'ancien
+  dessin refermée) ne fait alors rien : la page recompose elle-même la place que la fenêtre couvrait. Une valeur qui
+  change sous une feuille ou un dialogue se marque comme d'habitude : ce qui coupe le dialogue attend sa fermeture.
 - `ui::Sheet(SheetSize, paint, model, under = nullptr, under_model)` : une feuille (un dialogue) dont le dessin est un
   flux ; sur un écran non migré, `under = nullptr` (le fond du thème dans ses coins). Fermer : appui long, balayage,
   toucher au-dessus (`on_dismiss`), ou un bouton (à la classe dérivée). Exemple sans cibles (la molette règle une
@@ -369,8 +380,13 @@ socle ») et le dessiner en attendant dans la page par le Canvas, dans un bloc `
 
 ## 11. Pièges
 
-- `Frame::chars()` : la copie d'un texte n'est valable que jusqu'au prochain `chars()` ; un composant dessine un texte
-  avant de lire le suivant (`ui::label` le fait).
+- `Frame::chars()` : le texte est copié dans le bloc du dessin, sans limite de longueur, et y reste jusqu'à la fin du
+  dessin. Le bloc plein ou absent (tas trop bas) : il passe par un tampon de 160 octets, coupé à 159 octets à la fin
+  d'un caractère, valable jusqu'au prochain `chars()` ; un composant dessine donc un texte avant de lire le suivant
+  (`ui::label` le fait). Le banc vérifie « tas plein = mêmes points » : un texte de plus de 159 octets dans une page y
+  échouerait (aucun aujourd'hui).
+- Pile de l'interface (6 Ko) : un composant ne met pas de tampon sur la pile (pas de copie d'un texte : « ... » est
+  écrit à côté du texte coupé) ; le décodeur des icônes est dans le bloc du dessin (`Frame::Work`, 520 o).
 - Une couleur clé (`glass`, `glass_focus`, `canvas`, `screen`, `tab_bar`) passée au Canvas montre ce qu'elle montre
   (l'illustration sous la carte, le dégradé) : c'est ainsi que `Look::card` fait du verre sur l'accueil.
 - L'accent comme couleur de texte n'atteint pas toujours 4,5:1 sur le relief (`secondary`) : un état « chargé » sur une

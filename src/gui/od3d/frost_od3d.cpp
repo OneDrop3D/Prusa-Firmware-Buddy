@@ -1,6 +1,7 @@
 /// @file
 /// Voile et ouverture des fenêtres (frost_od3d.hpp) : l'afficheur
 #include "frost_od3d.hpp"
+#include "page_screen_od3d.hpp"
 #include "spool_draw.hpp"
 #include "theme_od3d.hpp"
 #include "thumbnail_od3d.hpp"
@@ -123,7 +124,9 @@ void draw(window_t *first, Rect16 rect, uint8_t corners, Rect16 from, Ground gro
 
 void close() {
     screen_t *screen = Screens::Access()->Get();
-    if (!screen) {
+    // Un écran migré recompose lui-même la place de la fenêtre fermée (PageScreen::draw) ; ses cibles ne peignent rien :
+    // repeindre ici ses fenêtres effacerait la page
+    if (!screen || ui::PageScreen::is_current_page()) {
         return;
     }
     closed_origin = origin(); // l'élément ciblé de nouveau (IDialog rend son état à l'écran)

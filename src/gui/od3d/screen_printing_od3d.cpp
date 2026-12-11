@@ -133,7 +133,7 @@ void open_print_tab() {
 
 // style-debut: la vignette de l'impression, fenêtre directe (big_thumb : image en flash externe, un pas par ligne)
 PrintThumb::PrintThumb(ScreenPrinting &screen, Rect16 rect)
-    : window_t(&screen, rect)
+    : ui::Direct(&screen, rect)
     , screen(screen)
     , grey_rows(img_h)
     , drawn_rows(no_image) {}
@@ -198,14 +198,20 @@ void PrintThumb::unconditionalDraw() {
     if (big_thumb::cached(path, thumb_params(0))) {
         // La case autour de l'image, l'image grisée en haut, le trait orange à la hauteur imprimée (§3.12)
         big_thumb::draw_box(box, img_rect, MIC_ALL_CORNERS);
-        big_thumb::draw_cached(path, thumb_params(grey_rows), at, screen.scaler, 0, img_h);
-        if (grey_rows > 0) {
-            display::fill_rect(Rect16(box.Left(), img_rect.Top() + grey_rows, box.Width(), 1), style::accent);
+        covered = big_thumb::draw_cached(path, thumb_params(grey_rows), at, screen.scaler, 0, img_h);
+        if (covered) {
+            if (grey_rows > 0) {
+                display::fill_rect(Rect16(box.Left(), img_rect.Top() + grey_rows, box.Width(), 1), style::accent);
+            }
+            drawn_rows = grey_rows;
+            return;
         }
-        drawn_rows = grey_rows;
-        return;
     }
     drawn_rows = no_image; // pas d'image : le puits de la page et son icône
+}
+
+bool PrintThumb::ready() {
+    return big_thumb::cached(GCodeInfo::getInstance().GetGcodeFilepath(), thumb_params(0));
 }
 
 bool PrintThumb::has_image() const {

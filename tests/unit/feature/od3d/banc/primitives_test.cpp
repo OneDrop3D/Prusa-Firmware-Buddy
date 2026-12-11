@@ -272,3 +272,177 @@ TEST_CASE("od3d banc: test page") {
     banc::page("essai", draw_essai, EssaiModel { "Page d'essai", { "215 °C", "PETG 74 %", "100 %" }, ui::Ground::page });
     banc::page("essai-accueil", draw_essai, EssaiModel { "Accueil illustré", { "215 °C", "PETG 74 %", "100 %" }, ui::Ground::illustration });
 }
+
+// ---- Trous : une fenêtre directe prête (vignette gardée), P1.1 de socle-2 ----
+
+namespace {
+
+/// Ce que reçoit l'écran, dans l'ordre : un rectangle envoyé (hole < 0) ou le tour d'un trou (hole = i)
+struct Sent {
+    Rect16 rect;
+    int hole = -1;
+};
+std::vector<Sent> sent;
+banc::Image *hole_target = nullptr;
+
+/// Comme ili9488_draw_bands, et chaque envoi enregistré
+void recording_sink(Rect16 rect, ui::BandFill fill, const void *ctx) {
+    sent.push_back({ rect });
+    std::vector<uint8_t> band(size_t(rect.Width()) * 3);
+    for (int y = rect.Top(); y <= rect.Bottom(); ++y) {
+        fill(ctx, band.data(), Rect16(rect.Left(), int16_t(y), rect.Width(), 1));
+        std::copy_n(band.data(), band.size(), hole_target->px.data() + (size_t(y) * hole_target->w + rect.Left()) * 3);
+    }
+}
+
+} // namespace
+
+TEST_CASE("od3d canvas: a ready direct window's hole gets nothing before its image") {
+    banc::use_theme(theme::Id::legend);
+    const EssaiModel model { "Trous", { "215 °C", "PETG 74 %", "100 %" }, ui::Ground::illustration };
+    const ui::Paint paint = [](ui::Canvas &c, const void *m) { draw_essai(c, *static_cast<const EssaiModel *>(m)); };
+    banc::Image whole, holed;
+    banc::render(whole, style::screen_rect, paint, &model);
+
+    const Rect16 rect(0, 41, 480, 234);
+    // Deux vignettes sur une même rangée, une plus bas, une décalée qui commence au milieu d'elle, une hors du rectangle
+    const std::array<Rect16, 5> holes { Rect16(200, 60, 104, 57), Rect16(20, 60, 104, 57), Rect16(20, 150, 187, 103), Rect16(300, 200, 104, 57), Rect16(0, 290, 50, 20) };
+    hole_target = &holed;
+    sent.clear();
+    ui::render(rect, paint, &model, recording_sink, ui::Holes { holes, [](void *, size_t i) { sent.push_back({ Rect16(), int(i) }); }, nullptr });
+    theme::release();
+    hole_target = nullptr;
+
+    // Chaque trou dans le rectangle : une fois, et rien n'est envoyé dessous
+    std::array<int, holes.size()> turns {};
+    for (const Sent &s : sent) {
+        if (s.hole >= 0) {
+            ++turns[s.hole];
+            continue;
+        }
+        CHECK(rect.Contain(s.rect));
+        for (const Rect16 &h : holes) {
+            CHECK_FALSE(s.rect.HasIntersection(h));
+        }
+    }
+    CHECK(turns == std::array<int, holes.size()> { 1, 1, 1, 1, 0 });
+
+    // Le reste du rectangle : chaque point envoyé une fois, avec les points du dessin complet
+    std::vector<uint8_t> times(size_t(style::screen_w) * style::screen_h);
+    for (const Sent &s : sent) {
+        for (int y = s.rect.Top(); s.hole < 0 && y <= s.rect.Bottom(); ++y) {
+            for (int x = s.rect.Left(); x <= s.rect.Right(); ++x) {
+                ++times[size_t(y) * style::screen_w + x];
+            }
+        }
+    }
+    int wrong = 0, missing = 0;
+    for (int y = rect.Top(); y <= rect.Bottom(); ++y) {
+        for (int x = rect.Left(); x <= rect.Right(); ++x) {
+            const point_i16_t p { int16_t(x), int16_t(y) };
+            const bool in_hole = std::any_of(holes.begin(), holes.end(), [&](const Rect16 &h) { return h.Contain(p); });
+            const uint8_t n = times[size_t(y) * style::screen_w + x];
+            missing += !in_hole && n != 1;
+            wrong += !in_hole && !(holed.at(x, y) == whole.at(x, y));
+        }
+    }
+    CHECK(missing == 0);
+    CHECK(wrong == 0);
+
+    // De haut en bas : un trou vient juste après ce qui est au-dessus de sa première ligne et à sa gauche sur elle
+    for (size_t k = 0; k < sent.size(); ++k) {
+        if (sent[k].hole < 0) {
+            continue;
+        }
+        const Rect16 h = holes[sent[k].hole].Intersection(rect);
+        for (size_t j = 0; j < sent.size(); ++j) {
+            const Rect16 r = sent[j].rect;
+            if (sent[j].hole >= 0) {
+                continue;
+            }
+            const bool before = r.Bottom() < h.Top() || (r.Top() == h.Top() && r.Right() < h.Left());
+            INFO("trou " << sent[k].hole << ", envoi " << j);
+            CHECK(before == (j < k));
+        }
+    }
+    // Les envois descendent
+    for (size_t k = 1; k < sent.size(); ++k) {
+        if (sent[k].hole < 0 && sent[k - 1].hole < 0) {
+            CHECK(sent[k].rect.Top() >= sent[k - 1].rect.Top());
+        }
+    }
+
+    // Sans trou : un seul envoi, tout le rectangle
+    sent.clear();
+    hole_target = &holed;
+    ui::render(rect, paint, &model, recording_sink, ui::Holes {});
+    theme::release();
+    hole_target = nullptr;
+    REQUIRE(sent.size() == 1);
+    CHECK(sent[0].rect == rect);
+}
+
+// ---- for_each_gap sans tableaux (pile, P2 de socle-2) : les mêmes morceaux, dans le même ordre, que l'ancien ----
+
+namespace {
+
+/// L'algorithme d'avant (bords triés, intervalles triés), gardé ici comme référence
+template <class Fill>
+void gaps_before(Rect16 area, std::span<const Rect16> rects, Fill &&fill) {
+    std::vector<int16_t> edges { area.Top(), int16_t(area.Bottom() + 1) };
+    for (const Rect16 &r : rects) {
+        edges.push_back(std::clamp<int16_t>(r.Top(), area.Top(), area.Bottom() + 1));
+        edges.push_back(std::clamp<int16_t>(r.Bottom() + 1, area.Top(), area.Bottom() + 1));
+    }
+    std::sort(edges.begin(), edges.end());
+    for (size_t e = 0; e + 1 < edges.size(); ++e) {
+        const int16_t y0 = edges[e], y1 = edges[e + 1];
+        if (y0 == y1) {
+            continue;
+        }
+        std::vector<std::pair<int16_t, int16_t>> spans;
+        for (const Rect16 &r : rects) {
+            if (!r.IsEmpty() && r.Top() <= y0 && r.Bottom() >= y1 - 1) {
+                spans.push_back({ r.Left(), int16_t(r.Right() + 1) });
+            }
+        }
+        std::sort(spans.begin(), spans.end());
+        int16_t x = area.Left();
+        const int16_t right = area.Right() + 1;
+        for (const auto &s : spans) {
+            if (const int16_t end = std::min(s.first, right); end > x) {
+                fill(Rect16(x, y0, end - x, y1 - y0));
+            }
+            x = std::max(x, s.second);
+        }
+        if (x < right) {
+            fill(Rect16(x, y0, right - x, y1 - y0));
+        }
+    }
+}
+
+} // namespace
+
+TEST_CASE("od3d style: for_each_gap gives the pieces of the sorted version, in the same order") {
+    uint32_t seed = 12345;
+    const auto rnd = [&](int n) {
+        seed = seed * 1103515245u + 12345u;
+        return int((seed >> 16) % uint32_t(n));
+    };
+    for (int round = 0; round < 500; ++round) {
+        const Rect16 area(int16_t(rnd(40)), int16_t(rnd(40)), uint16_t(1 + rnd(480)), uint16_t(1 + rnd(320)));
+        std::vector<Rect16> rects(size_t(rnd(style::max_gap_rects + 2)));
+        for (Rect16 &r : rects) {
+            r = rnd(10) == 0 ? Rect16() : Rect16(int16_t(rnd(520) - 20), int16_t(rnd(360) - 20), uint16_t(rnd(200)), uint16_t(rnd(120)));
+        }
+        std::vector<Rect16> a, b;
+        style::for_each_gap(area, rects, [&](Rect16 r) { a.push_back(r); });
+        if (rects.size() > style::max_gap_rects) {
+            b.push_back(area);
+        } else {
+            gaps_before(area, rects, [&](Rect16 r) { b.push_back(r); });
+        }
+        INFO("tour " << round);
+        REQUIRE(a == b);
+    }
+}

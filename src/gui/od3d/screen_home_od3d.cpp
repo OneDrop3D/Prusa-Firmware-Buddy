@@ -169,8 +169,8 @@ namespace {
 
 // ---- Vignette ----
 
-HomeThumb::HomeThumb(window_t *parent)
-    : window_t(parent, home_thumb) {}
+HomeThumb::HomeThumb(ui::PageScreen *screen)
+    : ui::Direct(screen, home_thumb) {}
 
 HomeThumb::~HomeThumb() {
     big_thumb::stop(scaler); // rend aussi un enregistrement pas fini
@@ -182,12 +182,16 @@ void HomeThumb::reset() {
     Invalidate(); // relue quand la page aura repeint sa case
 }
 
+bool HomeThumb::ready() {
+    return file_state == HomeModel::File::file && !missing && big_thumb::cached(file_path.data(), thumb_params());
+}
+
 void HomeThumb::unconditionalDraw() {
     big_thumb::stop(scaler); // une lecture commencée reprend du début
     loading = false;
     // Gardée (retour à l'accueil) : sur la case, sans lire la clé ; sinon lue aux LOOP suivants, par bandes
-    drawn = file_state != HomeModel::File::file || missing
-        || (big_thumb::cached(file_path.data(), thumb_params()) && big_thumb::draw_cached(file_path.data(), thumb_params(), thumb_at(), scaler));
+    covered = file_state == HomeModel::File::file && !missing && big_thumb::draw_cached(file_path.data(), thumb_params(), thumb_at(), scaler);
+    drawn = file_state != HomeModel::File::file || missing || covered;
 }
 
 bool HomeThumb::load_step() {
@@ -281,21 +285,6 @@ ScreenHome::~ScreenHome() {
     GuiMediaEventsHandler::ConsumeOneClickPrinting();
 }
 
-void ScreenHome::changed(Rect16 r) {
-    // Sous un dialogue, l'écran est voilé (frost_od3d.hpp) : rien n'est recomposé par-dessus le voile ; sa fermeture
-    // repeint tout l'accueil (invalidate), avec le modèle du moment
-    if (!GetFirstDialog()) {
-        mark(r);
-    }
-}
-
-void ScreenHome::invalidate(Rect16) {
-    // Une fenêtre de l'ancien dessin refermée sur l'accueil (fiche d'une bobine) : frost::close() repeindrait sa place
-    // fenêtre par fenêtre, et les cibles ne peignent rien (il effacerait les cartes). L'écran entier à repeindre, il ne
-    // peint rien et la page se recompose d'un seul flux (PageScreen::draw)
-    ui::PageScreen::invalidate(Rect16());
-}
-
 bool ScreenHome::file_stale() const {
     return usb_inserted && (file_state == HomeModel::File::no_usb || usb_mount() != scanned_mount || usb_changes() != scanned_changes);
 }
@@ -315,7 +304,7 @@ void ScreenHome::refresh_file() {
         model.file = file_state;
         model.no_thumb = false;
         thumb.reset();
-        changed(home_file); // la carte entière, case comprise : la vignette s'y repeint ensuite
+        mark(home_file); // la carte entière, case comprise : la vignette s'y repeint ensuite
     }
     print.enable(found); // inactif sans fichier, montré quand même (sa cible passe le focus à la voisine)
     show_usb();
@@ -325,7 +314,7 @@ void ScreenHome::show_usb() {
     const ui::Text sub = usb_inserted ? ui::raw("USB") : ui::tr(N_("No USB"));
     if (!(sub == model.files_sub)) {
         model.files_sub = sub;
-        changed(home_bottom(0));
+        mark(home_bottom(0));
     }
 }
 
@@ -354,7 +343,7 @@ void ScreenHome::update_spools(bool all) {
         atelier::slot_state(s, i, buf, color).copyToRAM(shown.state.data(), shown.state.size());
         shown.tone = color == style::accent ? style::Tone::accent : (color == style::warning ? style::Tone::warning : style::Tone::neutral);
         spools[i].enable(enabled); // un élément inactif ne garde pas le focus (comme le bouton Filament de l'accueil Prusa)
-        changed(home_spool(i, model.spool_count, model.mmu));
+        mark(home_spool(i, model.spool_count, model.mmu));
     }
 #if HAS_MMU2()
     model.mmu_enabled = mmu_ready;
@@ -377,7 +366,7 @@ void ScreenHome::update_temps() {
             snprintf(model.temps[i].data(), model.temps[i].size(), "%d\xC2\xB0", std::min<int>(values[i], 999));
         }
     }
-    changed(home_bottom(1));
+    mark(home_bottom(1));
 }
 
 #if HAS_NFC()
@@ -457,7 +446,7 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         }
         if (!GetFirstDialog() && !sleep::screen_off() && thumb.load_step()) {
             model.no_thumb = true; // pas d'image : la case comme sans fichier
-            changed(home_thumb);
+            mark(home_thumb);
         }
         update_spools();
         update_temps();

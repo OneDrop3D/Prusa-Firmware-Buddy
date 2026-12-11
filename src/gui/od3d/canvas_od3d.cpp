@@ -22,6 +22,11 @@
 
 namespace od3d::ui {
 
+struct Frame::Work {
+    qoi::Decoder decoder;
+    std::array<std::byte, 256> chunk;
+};
+
 namespace {
 
     void wrote([[maybe_unused]] int n) {
@@ -162,12 +167,10 @@ namespace {
         return v;
     }
 
-    /// Les rangées [row0, row1] d'une icône de qoi.data : out(x, y, point), relatifs à l'icône ; false si la lecture
-    /// s'arrête avant
+    /// Les rangées [row0, row1] d'une icône de qoi.data, lues par tranches de chunk : out(x, y, point), relatifs à
+    /// l'icône ; false si la lecture s'arrête avant
     template <class Out>
-    bool decode(const img::Resource &res, int row0, int row1, Out &&out) {
-        qoi::Decoder decoder;
-        std::array<std::byte, 256> chunk;
+    bool decode_with(qoi::Decoder &decoder, std::span<std::byte> chunk, const img::Resource &res, int row0, int row1, Out &&out) {
         uint32_t offset = res.offset;
         int x = 0, y = 0;
         if (res.w == 0 || row1 < row0) {
@@ -195,6 +198,19 @@ namespace {
                 }
             }
         }
+    }
+
+    /// Les mêmes rangées avec le décodeur du Frame (hors de la pile de l'interface) ; sans lui, un décodeur sur la pile
+    /// et des tranches de 32 o (plus de lectures, mêmes points)
+    template <class Out>
+    bool decode(Frame::Work *work, const img::Resource &res, int row0, int row1, Out &&out) {
+        if (work) {
+            work->decoder = qoi::Decoder();
+            return decode_with(work->decoder, work->chunk, res, row0, row1, out);
+        }
+        qoi::Decoder decoder;
+        std::array<std::byte, 32> chunk;
+        return decode_with(decoder, chunk, res, row0, row1, out);
     }
 
     /// Un point d'icône réduit à 4 bits par canal (r, g, b, a) : la forme gardée par Frame::icon, le même calcul sans
@@ -228,6 +244,10 @@ Frame::Frame(size_t wanted) {
         }
     }
     used_ = table;
+    if (block_ && size_ >= used_ + sizeof(Work)) {
+        work_ = new (block_ + used_) Work; // juste après la table : aligné comme elle
+        used_ += sizeof(Work);
+    }
 }
 
 Frame::~Frame() {
@@ -269,13 +289,16 @@ std::span<const char> Frame::chars(const Text &t) {
         if (const Entry *e = find(key, view)) {
             return { reinterpret_cast<const char *>(block_ + e->at), e->len };
         }
-        // Copié dans scratch_ d'abord : avec ou sans place au tas, les mêmes octets
-        const size_t n = (is_view ? t.view : translate(t.chars)).copyToRAM(scratch_.data(), scratch_.size());
-        if (const Entry *e = add(key, view, n)) {
-            memcpy(block_ + e->at, scratch_.data(), n);
-            return { reinterpret_cast<const char *>(block_ + e->at), n };
+        const string_view_utf8 text = is_view ? t.view : translate(t.chars);
+        // Dans le bloc, à sa place libre (toute la longueur qui y tient) ; sinon dans scratch_
+        if (block_ && entries_ < max_entries && size_ > used_ + 1) {
+            char *at = reinterpret_cast<char *>(block_ + used_);
+            const size_t n = text.copyToRAM(at, std::min<size_t>(size_ - used_, UINT16_MAX));
+            if (add(key, view, n)) {
+                return { at, n };
+            }
         }
-        return { scratch_.data(), n };
+        return { scratch_.data(), text.copyToRAM(scratch_.data(), scratch_.size()) };
     }
     default:
         return {};
@@ -292,7 +315,7 @@ Frame::Icon Frame::icon(const img::Resource &res) {
         return {};
     }
     uint8_t *d = block_ + e->at;
-    const bool ok = decode(res, 0, res.h - 1, [&](int x, int y, qoi::Pixel p) {
+    const bool ok = decode(work_, res, 0, res.h - 1, [&](int x, int y, qoi::Pixel p) {
         const size_t i = size_t(y) * res.w + x;
         const uint16_t q = to4444(p);
         d[2 * i] = uint8_t(q >> 8);
@@ -556,7 +579,7 @@ void Canvas::each_icon_point(Rect16 box, const img::Resource &res, Dot &&paint) 
         }
         return;
     }
-    decode(res, v.Top() - box.Top(), v.Bottom() - box.Top(), [&](int ix, int iy, qoi::Pixel p) {
+    decode(frame_.work(), res, v.Top() - box.Top(), v.Bottom() - box.Top(), [&](int ix, int iy, qoi::Pixel p) {
         const int x = box.Left() + ix;
         if (x >= v.Left() && x <= v.Right()) {
             dot(x, box.Top() + iy, to4444(p));
@@ -644,6 +667,10 @@ size_t glyphs(std::span<const char> utf8) {
 }
 
 size_t render(Rect16 rect, Paint paint, const void *model, Sink sink) {
+    return render(rect, paint, model, sink, Holes {});
+}
+
+size_t render(Rect16 rect, Paint paint, const void *model, Sink sink, const Holes &holes) {
     rect = rect.Intersection(style::screen_rect);
     if (rect.IsEmpty() || !paint || !sink) {
         return 0;
@@ -655,12 +682,57 @@ size_t render(Rect16 rect, Paint paint, const void *model, Sink sink) {
         Frame *frame;
         Rect16 rect;
     };
-    const Job job { paint, model, &frame, rect };
-    sink(rect, [](const void *ctx, uint8_t *out, Rect16 band) {
-        const Job &j = *static_cast<const Job *>(ctx);
-        Canvas c(band, out, band.Intersection(j.rect), *j.frame);
-        j.paint(c, j.model);
-    }, &job);
+    Job job { paint, model, &frame, rect };
+    const auto piece = [&](int x0, int y0, int x1, int y1) { // [x0, x1) × [y0, y1)
+        if (x1 > x0 && y1 > y0) {
+            job.rect = Rect16(int16_t(x0), int16_t(y0), uint16_t(x1 - x0), uint16_t(y1 - y0));
+            sink(job.rect, [](const void *ctx, uint8_t *out, Rect16 band) {
+                const Job &j = *static_cast<const Job *>(ctx);
+                Canvas c(band, out, band.Intersection(j.rect), *j.frame);
+                j.paint(c, j.model);
+            }, &job);
+        }
+    };
+    // Les trous dans rect, de gauche à droite
+    std::array<Rect16, max_holes> h;
+    std::array<uint8_t, max_holes> index;
+    size_t n = 0;
+    for (size_t i = 0; i < holes.rects.size() && n < max_holes && holes.paint; ++i) {
+        if (const Rect16 r = holes.rects[i].Intersection(rect); !r.IsEmpty()) {
+            size_t k = n++;
+            for (; k > 0 && h[k - 1].Left() > r.Left(); --k) {
+                h[k] = h[k - 1];
+                index[k] = index[k - 1];
+            }
+            h[k] = r;
+            index[k] = uint8_t(i);
+        }
+    }
+    // Bandes de bord en bord des trous ; dans une bande, les morceaux entre les trous qui la traversent. Un trou est peint
+    // dans sa première bande, après le morceau à sa gauche
+    const int right = rect.Right() + 1, bottom = rect.Bottom() + 1;
+    for (int y0 = rect.Top(); y0 < bottom;) {
+        int y1 = bottom;
+        for (size_t k = 0; k < n; ++k) {
+            for (const int e : { int(h[k].Top()), h[k].Bottom() + 1 }) {
+                if (e > y0) {
+                    y1 = std::min(y1, e);
+                }
+            }
+        }
+        int x = rect.Left();
+        for (size_t k = 0; k < n; ++k) {
+            if (h[k].Top() <= y0 && h[k].Bottom() + 1 >= y1) {
+                piece(x, y0, h[k].Left(), y1);
+                if (h[k].Top() == y0) {
+                    holes.paint(holes.ctx, index[k]);
+                }
+                x = std::max(x, h[k].Right() + 1);
+            }
+        }
+        piece(x, y0, right, y1);
+        y0 = y1;
+    }
     return frame.size();
 }
 

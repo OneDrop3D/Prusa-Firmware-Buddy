@@ -438,10 +438,8 @@ void open_sheet(uint8_t index, ui::Paint under, const void *under_model) {
     }
     // Après un écran ouvert : rien n'est repeint dessous, il se dessine à sa place. Avant l'opération : un message de
     // Prusa (imprimante occupée) se pose sur l'écran repeint, et le chargement s'ouvre depuis la bobine. Un écran migré
-    // (l'étagère) recompose lui-même la place de la fiche
-    if (!ui::PageScreen::is_current_page()) {
-        frost::close();
-    }
+    // (l'étagère) recompose lui-même la place de la fiche : frost::close() n'y fait rien
+    frost::close();
     if (op) {
         atelier::run(*op, index);
     }

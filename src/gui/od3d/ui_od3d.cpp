@@ -79,14 +79,16 @@ namespace {
         if (fits < 3) {
             return;
         }
-        std::array<char, Frame::scratch_size> cut;
-        size_t n = std::min(bytes_of(s, fits - 3), cut.size() - 4);
+        size_t n = bytes_of(s, fits - 3);
         while (n && (s[n - 1] == ' ' || (n >= 2 && s[n - 2] == '\xC2' && s[n - 1] == '\xB7'))) {
             n -= s[n - 1] == ' ' ? 1 : 2; // ni espace ni « · » juste avant « ... »
         }
-        memcpy(cut.data(), s.data(), n);
-        memcpy(cut.data() + n, "...", 3);
-        c.text(r, std::span<const char>(cut.data(), n + 3), f, fg, align);
+        // Le texte coupé puis « ... », côte à côte : la boîte du tout posée selon align (sans copie sur la pile)
+        const int head = int(glyphs(s.first(n))) * cw(f), dots = 3 * cw(f);
+        Rect16 box(0, 0, uint16_t(head + dots), style::line_h(f));
+        box.Align(r, align);
+        c.text(Rect16(box.Left(), box.Top(), uint16_t(head), box.Height()), s.first(n), f, fg, Align_t::LeftTop());
+        c.text(Rect16(int16_t(box.Left() + head), box.Top(), uint16_t(dots), box.Height()), std::span<const char>("...", 3), f, fg, Align_t::LeftTop());
     }
 
     /// Largeur en px de la 1re ligne de s

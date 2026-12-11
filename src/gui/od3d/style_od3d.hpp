@@ -316,65 +316,65 @@ static_assert(h_chrome + 2 * ring <= 31, "un élément de l'en-tête et son anne
 inline constexpr size_t max_gap_rects = 40;
 
 /// Appelle fill(morceau) pour chaque partie d'area qu'aucun des rects ne couvre : bandes horizontales coupées aux bords
-/// des rects, puis les intervalles libres de chaque bande. Plus de max_gap_rects rects : fill(area), tout est repeint.
-template <class Fill>
+/// des rects, puis les intervalles libres de chaque bande, de gauche à droite. Plus de Max rects : fill(area), tout est
+/// repeint. Rien sur la pile que quelques entiers (pire chemin d'un dessin : draw_whole, les listes) : chaque bord et
+/// chaque intervalle se cherchent parmi les rects, au plus 40 fois 40 comparaisons par bande
+template <size_t Max = max_gap_rects, class Fill>
 void for_each_gap(Rect16 area, std::span<const Rect16> rects, Fill &&fill) {
-    constexpr size_t max_rects = max_gap_rects;
-    if (rects.size() > max_rects) {
+    if (rects.size() > Max) {
         fill(area);
         return;
     }
-    std::array<int16_t, 2 * max_rects + 2> edges; // bords hauts et bas+1, triés
-    size_t n = 0;
-    edges[n++] = area.Top();
-    edges[n++] = area.Bottom() + 1;
-    for (const Rect16 &r : rects) {
-        edges[n++] = std::clamp<int16_t>(r.Top(), area.Top(), area.Bottom() + 1);
-        edges[n++] = std::clamp<int16_t>(r.Bottom() + 1, area.Top(), area.Bottom() + 1);
-    }
-    std::sort(edges.begin(), edges.begin() + n);
-
-    for (size_t e = 0; e + 1 < n; ++e) {
-        const int16_t y0 = edges[e], y1 = edges[e + 1];
-        if (y0 == y1) {
-            continue;
+    const int16_t top = area.Top(), bottom = area.Bottom() + 1, right = area.Right() + 1;
+    for (int16_t y0 = top; y0 < bottom;) {
+        // La bande va jusqu'au prochain bord haut ou bas (+1) d'un rect, coupé à area
+        int16_t y1 = bottom;
+        for (const Rect16 &r : rects) {
+            for (const int16_t e : { std::clamp<int16_t>(r.Top(), top, bottom), std::clamp<int16_t>(r.Bottom() + 1, top, bottom) }) {
+                if (e > y0 && e < y1) {
+                    y1 = e;
+                }
+            }
         }
         // Les rects qui touchent la bande la couvrent sur toute sa hauteur (leurs bords sont des bords de bande)
-        std::array<std::pair<int16_t, int16_t>, max_rects> spans; // [gauche, droite + 1)
-        size_t k = 0;
-        for (const Rect16 &r : rects) {
-            if (!r.IsEmpty() && r.Top() <= y0 && r.Bottom() >= y1 - 1) {
-                spans[k++] = { r.Left(), int16_t(r.Right() + 1) };
-            }
-        }
-        std::sort(spans.begin(), spans.begin() + k);
+        const auto spans = [&](const Rect16 &r) { return !r.IsEmpty() && r.Top() <= y0 && r.Bottom() >= y1 - 1; };
         int16_t x = area.Left();
-        const int16_t right = area.Right() + 1;
-        for (size_t s = 0; s < k; ++s) {
-            if (const int16_t end = std::min(spans[s].first, right); end > x) {
-                fill(Rect16(x, y0, end - x, y1 - y0));
+        while (x < right) {
+            // x couvert : au bout du rect qui va le plus loin ; sinon le morceau libre jusqu'au rect suivant
+            int16_t end = x, next = right;
+            for (const Rect16 &r : rects) {
+                if (spans(r)) {
+                    if (r.Left() <= x) {
+                        end = std::max<int16_t>(end, r.Right() + 1);
+                    } else {
+                        next = std::min<int16_t>(next, r.Left());
+                    }
+                }
             }
-            x = std::max(x, spans[s].second);
+            if (end > x) {
+                x = end;
+                continue;
+            }
+            fill(Rect16(x, y0, next - x, y1 - y0));
+            x = next;
         }
-        if (x < right) {
-            fill(Rect16(x, y0, right - x, y1 - y0));
-        }
+        y0 = y1;
     }
 }
 
 /// Peint area d'une passe, de haut en bas : chaque bande du fond (fill) vient juste après les éléments qui commencent à
 /// sa hauteur ou au-dessus (draw(i), qui repeint tout rects[i]). Un écran n'apparaît plus en grille de fond vide avant
 /// son contenu (retour du 22/11). Un élément qui en chevauche un plus ancien est peint après lui, comme chez Prusa.
-template <class Draw, class Fill>
+template <size_t Max = max_gap_rects, class Draw, class Fill>
 void paint_top_down(Rect16 area, std::span<const Rect16> rects, Draw &&draw, Fill &&fill) {
-    if (rects.size() > max_gap_rects) {
+    if (rects.size() > Max) {
         fill(area); // comme for_each_gap : tout le fond, puis les éléments
         for (size_t i = 0; i < rects.size(); ++i) {
             draw(i);
         }
         return;
     }
-    std::array<bool, max_gap_rects> done {};
+    std::array<bool, Max> done {};
     const auto draw_one = [&](const auto &self, size_t k) -> void {
         for (size_t i = 0; i < k; ++i) {
             if (!done[i] && rects[i].HasIntersection(rects[k])) {
@@ -398,7 +398,7 @@ void paint_top_down(Rect16 area, std::span<const Rect16> rects, Draw &&draw, Fil
             draw_one(draw_one, pick);
         }
     };
-    for_each_gap(area, rects, [&](Rect16 gap) {
+    for_each_gap<Max>(area, rects, [&](Rect16 gap) {
         draw_above(gap.Bottom() + 1);
         fill(gap);
     });

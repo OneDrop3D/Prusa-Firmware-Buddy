@@ -15047,3 +15047,7 @@ msgstr "Start"
 #, c-format
 msgid "Pens: %d"
 msgstr "Stifte: %d"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Can't cancel this step"
+msgstr "Nicht abbrechbar"

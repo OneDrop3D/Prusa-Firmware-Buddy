@@ -42,7 +42,8 @@ struct Sample {
     uint8_t progress = 0;
     Need need = Need::none;
     bool can_stop = false; ///< « Stop » de Prusa dans cette phase
-    bool cancelling = false; ///< annulation demandée : notre « Annuler » (T95) ou le « Stop » de Prusa
+    bool cancelling = false; ///< annulation en cours : notre « Annuler » (T95), ou « Stop » parti et pas perdu (UI-01)
+    bool refused = false; ///< « Annuler » touché dans une phase qui ne s'annule pas : le bandeau le dit (UI-01)
     bool stopped = false; ///< « Stop » répondu à une erreur (T105) : l'opération s'arrête là, son échec reste
     uint16_t error = 0; ///< code d'erreur de Prusa, 0 sans code
 
@@ -117,6 +118,9 @@ public:
     /// Change à chaque changement : un élément ne se repeint que là
     constexpr uint8_t serial() const { return count; }
 
+    /// Le « Stop » parti a été perdu (UI-01, CancelPress::step) : l'opération ne compte plus comme annulée, son échec reste
+    constexpr void cancel_lost() { cancel_seen = false; }
+
 private:
     /// Fin de l'opération cur (règle 4). Une annulation n'est pas un échec.
     constexpr void finish() {
@@ -145,5 +149,101 @@ private:
 constexpr bool own_cancel_allowed(Need need, bool prusa_answers, bool cancel_available, bool unloading, bool waiting_temp) {
     return need == Need::none && !prusa_answers && cancel_available && (!unloading || waiting_temp);
 }
+
+/// Ce que fait « Annuler » du bandeau dans une phase (UI-01)
+enum class CancelBy : uint8_t {
+    none, ///< rien ne s'annule ici (étape sans arrêt, question, erreur) : pas de bouton
+    stop, ///< « Stop » de Prusa : l'opération s'arrête
+    own, ///< notre annulation (T95), tenue par la tâche Marlin à ses étapes sûres
+};
+
+constexpr CancelBy cancel_by(Need need, bool can_stop, bool own_allowed) {
+    if (need != Need::none) {
+        return CancelBy::none; // une question ou une erreur : leurs propres réponses
+    }
+    return can_stop ? CancelBy::stop : own_allowed ? CancelBy::own : CancelBy::none;
+}
+
+/// L'appui sur « Annuler » et ce qu'il devient (UI-01). Marlin ignore un « Stop » répondu pour une autre phase que la
+/// sienne : l'appui part pour la phase lue à l'instant (pas celle du bandeau, vieille de 50 ms au plus) ; un appui qui ne
+/// peut rien annuler le dit ; « Annulation... » ne reste écrit que tant que c'est vrai. Ne renvoie jamais rien seul.
+class CancelPress {
+public:
+    static constexpr uint32_t lost_ms = 2000; ///< la phase a changé et l'opération continue : le « Stop » est perdu
+    static constexpr uint32_t note_ms = 3000; ///< durée de « Impossible d'annuler »
+
+    enum class Send : uint8_t {
+        nothing, ///< rien à annuler : refusé, le bandeau le dit
+        stop, ///< répondre « Stop » à la phase lue
+        own, ///< notre annulation (load_cancel::State::request)
+    };
+
+    /// L'appui ; by : ce que permet la phase lue à l'instant
+    constexpr Send press(CancelBy by, uint16_t phase, uint32_t now_ms) {
+        switch (by) {
+        case CancelBy::stop:
+            sent(phase);
+            return Send::stop;
+        case CancelBy::own:
+            return Send::own;
+        case CancelBy::none:
+            break;
+        }
+        refuse(now_ms);
+        return Send::nothing;
+    }
+
+    /// « Stop » répondu pour phase (par press, ou par une feuille de question)
+    constexpr void sent(uint16_t phase) {
+        stop_phase = phase;
+        stop_pending = true;
+        left = false;
+    }
+
+    /// Notre annulation refusée (la tâche Marlin n'a plus rien à annuler) : comme une phase qui ne s'annule pas
+    constexpr void refuse(uint32_t now_ms) {
+        refused_at = now_ms;
+        refusing = true;
+    }
+
+    /// À chaque lecture de la machine (active == false : l'opération est finie). Rend vrai quand le « Stop » parti est
+    /// déclaré perdu : la phase a changé, l'opération dure encore lost_ms plus tard (un « Stop » tenu la finit avant)
+    constexpr bool step(bool active, uint16_t phase, uint32_t now_ms) {
+        if (!active) {
+            *this = {};
+            return false;
+        }
+        if (refusing && now_ms - refused_at >= note_ms) {
+            refusing = false;
+        }
+        if (!stop_pending || phase == stop_phase) {
+            return false;
+        }
+        if (!left) {
+            left = true;
+            left_since = now_ms;
+            return false;
+        }
+        if (now_ms - left_since < lost_ms) {
+            return false;
+        }
+        stop_pending = false;
+        return true;
+    }
+
+    /// « Stop » parti, pas encore déclaré perdu : « Annulation... »
+    constexpr bool cancelling() const { return stop_pending; }
+
+    /// « Impossible d'annuler » à l'écran
+    constexpr bool refused() const { return refusing; }
+
+private:
+    uint32_t refused_at = 0;
+    uint32_t left_since = 0;
+    uint16_t stop_phase = 0;
+    bool stop_pending = false;
+    bool left = false;
+    bool refusing = false;
+};
 
 } // namespace od3d::op_status

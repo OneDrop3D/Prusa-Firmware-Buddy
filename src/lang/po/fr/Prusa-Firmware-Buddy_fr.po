@@ -14259,3 +14259,7 @@ msgstr "Tracer"
 #, c-format
 msgid "Pens: %d"
 msgstr "Stylos : %d"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid "Can't cancel this step"
+msgstr "Impossible d'annuler"

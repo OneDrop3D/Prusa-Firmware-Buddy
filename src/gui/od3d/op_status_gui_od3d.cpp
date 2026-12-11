@@ -43,12 +43,32 @@ namespace {
 
     Tracker tracker;
     RateLimiter<uint32_t> limiter { 50 };
-    bool stop_sent = false; ///< « Stop » de Prusa envoyé par cancel() ou une réponse pendant une étape ou une question
+    CancelPress press; ///< « Stop » de Prusa envoyé par cancel() ou une réponse à une question, appui refusé (UI-01)
     bool stop_on_error = false; ///< « Stop » répondu à une erreur : l'opération s'arrête depuis l'erreur
     std::optional<uint16_t> sounded; ///< dernière phase vue, son bip joué (rien : pas d'opération)
     bool sounding = false; ///< cette phase a sonné : son son s'arrête avec elle
 
     constexpr const char *dot = " \xC2\xB7 ";
+
+    bool waiting_temp(Phase phase) {
+        return phase == Phase::WaitingTemp_stoppable || phase == Phase::WaitingTemp_unstoppable;
+    }
+
+    /// « Stop » de Prusa dans cette phase (une erreur du MMU a ses propres boutons)
+    bool takes_stop(Phase phase) {
+#if HAS_MMU2()
+        if (phase == Phase::MMU_ERRWaitingForUser) {
+            return false;
+        }
+#endif
+        const PhaseResponses &available = ClientResponses::get_available_responses(FSMAndPhase(phase));
+        return std::ranges::find(available, Response::Stop) != available.end();
+    }
+
+    /// Ce que fait « Annuler » dans cette phase, pour cette action (même règle que ScreenLoadUnload pour la nôtre)
+    CancelBy cancel_by_of(Phase phase, Need need, bool can_stop, Action action) {
+        return cancel_by(need, can_stop, own_cancel_allowed(need, can_stop, lc::instance.available(), action == Action::unload, waiting_temp(phase)));
+    }
 
     /// La demande de nos écrans si elle existe, sinon le mode de Prusa (absent : début d'une commande du MMU, erreur du MMU)
     Action action_of(std::optional<atelier::Request> request, std::optional<LoadUnloadMode> mode, bool printing) {
@@ -352,11 +372,13 @@ void text(std::span<char> out) {
     std::array<char, 32> action;
     uint16_t step = 0;
     if (s.active && s.need != Need::fix) {
-        if (s.cancelling) {
-            sb.append_string_view(_("Cancelling..."));
-        } else {
-            action_text(action, s.action, s.slot);
-            sb.append_string(action.data());
+        // L'action toujours, puis l'étape, ou ce que devient l'appui sur « Annuler » (UI-01)
+        action_text(action, s.action, s.slot);
+        sb.append_string(action.data());
+        if (s.cancelling || s.refused) {
+            sb.append_string(dot);
+            sb.append_string_view(_(s.cancelling ? N_("Cancelling...") : N_("Can't cancel this step")));
+            return;
         }
         step = s.phase;
     } else if (f.shown()) {
@@ -385,7 +407,8 @@ void gui_step() {
     const auto state = marlin_vars().peek_fsm_states([](const fsm::States &s) { return s[ClientFSM::Load_unload]; });
     Sample s;
     if (!state) {
-        stop_sent = stop_on_error = false;
+        stop_on_error = false;
+        press.step(false, 0, now_ms);
         tracker.feed(s, now_ms);
         sounded.reset();
         if (std::exchange(sounding, false)) {
@@ -398,9 +421,10 @@ void gui_step() {
     s.active = true;
     s.phase = std::to_underlying(phase);
     s.need = need_of(phase);
-    const PhaseResponses &available = ClientResponses::get_available_responses(FSMAndPhase(phase));
-    s.can_stop = std::ranges::find(available, Response::Stop) != available.end();
-    s.cancelling = lc::instance.cancelling() || stop_sent;
+    s.can_stop = takes_stop(phase);
+    const bool lost = press.step(true, s.phase, now_ms);
+    s.cancelling = lc::instance.cancelling() || press.cancelling();
+    s.refused = press.refused();
     s.stopped = stop_on_error;
 
     std::optional<LoadUnloadMode> mode;
@@ -409,7 +433,6 @@ void gui_step() {
     case Phase::MMU_ERRWaitingForUser:
         // Un pointeur vers l'erreur, pas FSMLoadUnloadData (comme island::take) ; ses boutons ne sont pas ceux de la phase
         s.error = std::to_underlying(fsm::deserialize_data<const MMU2::MMUErrDesc *>(state->GetData())->err_code);
-        s.can_stop = false;
         break;
     case Phase::MMUDummyStartNoAttention:
         break; // données vides (mode lu : Change) : le MMU publie son mode à son premier état
@@ -436,6 +459,9 @@ void gui_step() {
     s.action = action_of(request, mode, marlin_client::is_printing());
     s.slot = request ? request->slot : no_slot;
     tracker.feed(s, now_ms);
+    if (lost) {
+        tracker.cancel_lost(); // l'opération continue : un échec ensuite reste affiché
+    }
 
     // Le son de la phase précédente s'arrête ; celle où Prusa attend l'utilisateur sonne (comme ScreenFilamentChange)
     if (sounded != s.phase) {
@@ -465,22 +491,36 @@ void dismiss_failure() {
 
 bool can_cancel() {
     const Sample &s = tracker.now();
-    // Une étape : « Stop » de Prusa, sinon notre « Annuler » là où il vaut (même règle que ScreenLoadUnload)
-    return s.active && !s.cancelling && s.need == Need::none
-        && (s.can_stop || own_cancel_allowed(s.need, s.can_stop, lc::instance.available(), s.action == Action::unload, Phase(s.phase) == Phase::WaitingTemp_stoppable || Phase(s.phase) == Phase::WaitingTemp_unstoppable));
+    // Une étape : « Stop » de Prusa, sinon notre « Annuler » là où il vaut ; pas pendant « Annulation... » ni « Impossible »
+    return s.active && !s.cancelling && !s.refused && cancel_by_of(Phase(s.phase), s.need, s.can_stop, s.action) != CancelBy::none;
 }
 
 void cancel() {
-    if (!can_cancel()) {
-        return;
-    }
     const Sample &s = tracker.now();
-    if (s.can_stop) {
-        marlin_client::FSM_response(FSMAndPhase(Phase(s.phase)), Response::Stop);
-        stop_sent = true;
-    } else {
-        lc::instance.request();
+    if (!s.active || s.cancelling) {
+        return; // fini, ou déjà en cours d'annulation (le bouton n'est plus là)
     }
+    // UI-01 : la phase de l'instant, pas celle du bandeau (Marlin ignore un « Stop » pour une autre phase que la sienne)
+    const auto state = marlin_vars().peek_fsm_states([](const fsm::States &st) { return st[ClientFSM::Load_unload]; });
+    if (!state) {
+        return; // finie entre-temps
+    }
+    const Phase phase = GetEnumFromPhaseIndex<Phase>(state->GetPhase());
+    const bool can_stop = takes_stop(phase);
+    const uint32_t now_ms = ticks_ms();
+    switch (press.press(cancel_by_of(phase, need_of(phase), can_stop, s.action), std::to_underlying(phase), now_ms)) {
+    case CancelPress::Send::stop:
+        marlin_client::FSM_response(FSMAndPhase(phase), Response::Stop);
+        break;
+    case CancelPress::Send::own:
+        if (!lc::instance.request()) {
+            press.refuse(now_ms);
+        }
+        break;
+    case CancelPress::Send::nothing:
+        break; // « Impossible d'annuler » au prochain passage
+    }
+    limiter.reset(); // le bandeau le dit au prochain tour, sans attendre 50 ms
 }
 
 void respond(Response response) {
@@ -490,7 +530,11 @@ void respond(Response response) {
     }
     if (response == Response::Stop) {
         // Depuis une erreur, l'arrêt laisse l'échec affiché ; ailleurs c'est une annulation (pas un échec)
-        (s.need == Need::fix ? stop_on_error : stop_sent) = true;
+        if (s.need == Need::fix) {
+            stop_on_error = true;
+        } else {
+            press.sent(s.phase);
+        }
     }
     marlin_client::FSM_response(FSMAndPhase(Phase(s.phase)), response);
 }

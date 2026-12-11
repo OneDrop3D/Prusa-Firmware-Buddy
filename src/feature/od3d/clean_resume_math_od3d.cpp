@@ -153,8 +153,9 @@ bool Tracker::move(Point from, float z0, float e0, Point to, float z1, float e1)
     if (!run) {
         return Refusal::no_infill;
     }
-    // Couche en cours ou précédente, jamais au-dessus de la reprise ni trop loin dessous
-    if (!(run->z >= tracker.prev_layer_z() - z_eps) || !(run->z <= resume_z + z_eps) || !(resume_z - run->z <= max_layer_gap_mm)) {
+    // Couche en cours seulement (IMP-305 : le remplissage de la couche d'avant peut déjà être couvert par une couche
+    // pleine de celle-ci), jamais au-dessus de la reprise ni trop loin dessous
+    if (!(run->z >= tracker.layer_z() - z_eps) || !(run->z <= resume_z + z_eps) || !(resume_z - run->z <= max_layer_gap_mm)) {
         return Refusal::too_far;
     }
     if (cancelled && run->object >= 0 && cancelled(run->object)) {

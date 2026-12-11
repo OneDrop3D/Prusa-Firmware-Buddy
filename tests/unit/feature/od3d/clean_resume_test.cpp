@@ -289,16 +289,16 @@ TEST_CASE("reprise : replis vers la reprise de Prusa", "[od3d][resume]") {
         CHECK_THAT(p.purge.y, WithinAbs(120, 1e-4));
     }
 
-    SECTION("couche en cours ou précédente seulement") {
+    SECTION("couche en cours seulement (IMP-305)") {
         layer(t, 0.2f, e);
         layer(t, 0.4f, e);
         t.set_feature(od3d::feature_marks::infill);
         e = line(t, { 20, 100 }, { 60, 100 }, 0.4f, e);
+        REQUIRE(plan_infill(on, t, 0.4f, 10, 9.2f, core_one, nullptr, p) == Refusal::none);
+        CHECK(p.z == 0.4f);
+        // Couche suivante commencée sans remplissage : celui d'avant peut déjà être couvert, reprise de Prusa
         layer(t, 0.6f, e);
-        // Couche précédente : la purge se fait à la hauteur de la reprise
-        REQUIRE(plan_infill(on, t, 0.6f, 10, 9.2f, core_one, nullptr, p) == Refusal::none);
-        CHECK(p.z == 0.6f);
-        // Deux couches plus bas : trop loin (le haut de l'objet peut déjà être plein ou visible)
+        CHECK(plan_infill(on, t, 0.6f, 10, 9.2f, core_one, nullptr, p) == Refusal::too_far);
         layer(t, 0.8f, e);
         CHECK(plan_infill(on, t, 0.8f, 10, 9.2f, core_one, nullptr, p) == Refusal::too_far);
     }

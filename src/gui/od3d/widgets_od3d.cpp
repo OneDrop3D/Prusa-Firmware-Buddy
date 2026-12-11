@@ -779,19 +779,34 @@ void show_notice(const string_view_utf8 &text) {
 }
 
 namespace {
+    /// La machine à états de Prusa du dessus. UI-05 : Load_unload compte pour ce qu'elle couvre (l'impression, ou rien) :
+    /// une étape du filament n'ouvre plus rien (bandeau d'état), seules ses questions et ses erreurs ouvrent une feuille
     std::optional<ClientFSM> fsm_top_type() {
         return marlin_vars().peek_fsm_states([](const auto &states) -> std::optional<ClientFSM> {
             const auto top = states.get_top();
+            if (top && top->fsm_type == ClientFSM::Load_unload) {
+                return states.is_active(ClientFSM::Printing) ? std::optional(ClientFSM::Printing) : std::nullopt;
+            }
             return top ? std::optional(top->fsm_type) : std::nullopt;
         });
+    }
+
+    /// Prusa attend l'utilisateur (question, consigne, erreur) : sa feuille ou son écran doit pouvoir s'ouvrir
+    std::optional<uint16_t> waiting_phase() {
+        const op_status::Sample &s = op_status::now();
+        return s.active && (s.need != op_status::Need::none || op_status::calls_user(s.phase)) ? std::optional(s.phase) : std::nullopt;
     }
 } // namespace
 
 void loop_until_closed_or_fsm() {
     const auto opened_over = fsm_top_type();
-    Screens::Access()->gui_loop_until_dialog_closed([opened_over] {
-        if (fsm_top_type() != opened_over) {
-            Screens::Access()->close_dialog(); // DialogHandler::Loop ouvre l'écran de Prusa au tour suivant
+    const auto waiting_at_open = waiting_phase(); // une question refermée avant d'ouvrir la feuille ne la ferme pas
+    Screens::Access()->gui_loop_until_dialog_closed([opened_over, waiting_at_open] {
+        // UI-05 : fermée par une autre machine à états, ou par une question ou une erreur de Prusa qui arrive (sous une
+        // feuille, DialogHandler ne tourne pas) ; plus par un changement d'outil, qui fermait l'éditeur de valeur
+        const auto waiting = waiting_phase();
+        if (fsm_top_type() != opened_over || (waiting && waiting != waiting_at_open)) {
+            Screens::Access()->close_dialog(); // DialogHandler::Loop ouvre l'écran de Prusa ou la feuille au tour suivant
         }
     });
 }

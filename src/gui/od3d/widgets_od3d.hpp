@@ -298,7 +298,8 @@ void show_notice(const string_view_utf8 &text);
 
 /// Boucle d'une fenêtre bloquante G (fiche de bobine, éditeur de valeur). DialogHandler::Loop n'y tourne pas : une
 /// machine à états de Prusa qui passe au-dessus (M600, fin de bobine, avertissement, erreur du MMU) n'avait pas d'écran
-/// tant que la fenêtre restait ouverte (audit I-01). La fenêtre se ferme dès que la machine du dessus change.
+/// tant que la fenêtre restait ouverte (audit I-01). La fenêtre se ferme dès que la machine du dessus change, ou que Prusa
+/// pose une question ou lève une erreur (UI-05) ; une étape du filament (Load_unload sans question) ne la ferme plus.
 void loop_until_closed_or_fsm();
 
 /// Un en-tête est à l'écran : le bandeau d'état y garde une question refermée sans réponse (status_sheet_od3d.hpp)

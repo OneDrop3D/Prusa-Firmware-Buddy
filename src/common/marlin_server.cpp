@@ -1214,12 +1214,7 @@ static void cleanup_print(ResetToolMapping reset_tool_mapping = ResetToolMapping
 /// To be called when the printer goes from printing -> not printing end state (finished, aborted, ...)
 /// Executes all the print finishing touches
 void static finalize_print(bool finished) {
-    od3d::stylo::on_print_end(); // OneDrop3D : mode stylo, tout est remis comme avant
-    od3d::speed_mode::quiet = false; // OneDrop3D (retour du 26/11) : le mode Silencieux ne vaut que pour cette impression
-    od3d::planner_stats::on_print_end(finished); // OneDrop3D (08/12) : ligne de /usb/OD3D_PLAN.CSV
-#if HAS_FILAMENT_TRACKER() && HAS_MMU2()
-    od3d::spool_usage::on_print_end(); // OneDrop3D (F13) : poids des bobines et dernière impression
-#endif
+#include "marlin_server_finalize_print_od3d.inc" // OneDrop3D : fin d'une impression (stylo, mode de vitesse, bilan, bobines)
 #if HAS_POWER_PANIC()
     power_panic::reset_state();
 #endif

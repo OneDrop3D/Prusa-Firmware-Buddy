@@ -1,0 +1,8 @@
+// OneDrop3D : recopié tel quel au début de finalize_print() (marlin_server.cpp) par son #include, à la même place
+// (socle-5, T133 : déplacement pur, sans changement de code). Il lit le paramètre finished.
+    od3d::stylo::on_print_end(); // OneDrop3D : mode stylo, tout est remis comme avant
+    od3d::speed_mode::quiet = false; // OneDrop3D (retour du 26/11) : le mode Silencieux ne vaut que pour cette impression
+    od3d::planner_stats::on_print_end(finished); // OneDrop3D (08/12) : ligne de /usb/OD3D_PLAN.CSV
+#if HAS_FILAMENT_TRACKER() && HAS_MMU2()
+    od3d::spool_usage::on_print_end(); // OneDrop3D (F13) : poids des bobines et dernière impression
+#endif

@@ -13,8 +13,8 @@
 
 namespace od3d {
 
-/// Bouton des écrans de l'atelier. Un clic envoie CHILD_CLICK à son parent avec son numéro (param = tag) :
-/// l'écran ou la fiche décide, sans pointeur de fonction par bouton.
+/// Bouton de l'ancien dessin (avant le moteur). Seul appelant : « Continuer en arrière-plan » du « Patientez » de Prusa
+/// (dialog_wait_od3d.hpp), pas encore une feuille. Un clic envoie CHILD_CLICK à son parent avec son numéro (param = tag).
 class Button : public Card {
 public:
     enum class Look : uint8_t {
@@ -27,13 +27,6 @@ public:
     };
 
     Button(window_t *parent, Rect16 body, uint8_t tag, Look look, const string_view_utf8 &label, const img::Resource *icon = nullptr, Color back = style::surface, uint8_t radius = style::radius);
-
-    void set(Look look, const string_view_utf8 &label, const img::Resource *icon = nullptr);
-    void set_look(Look set);
-    void set_font(Font set);
-
-    /// set_enabled() qui redessine le bouton s'il change (set_enabled() ne le fait pas)
-    void enable(bool set);
 
     const uint8_t tag;
 
@@ -61,7 +54,7 @@ protected:
     string_view_utf8 label;
     const img::Resource *icon;
     Look look;
-    Font font = Font::small;
+    Font font = Font::small; // style: police de l'ancien bouton
 };
 
 /// Icône (facultative) et texte centrés dans area, déjà peinte au fond bg ; le texte passe sur deux lignes s'il ne tient pas
@@ -132,9 +125,6 @@ namespace atelier {
     /// Pour l'écran de progression, à sa fermeture : une opération en plusieurs étapes (Prusa ferme et rouvre
     /// l'écran entre deux commandes du MMU) garde son nom quelques secondes de plus
     void release_request();
-
-    /// L'écran de progression se rouvre depuis la pastille de l'en-tête (island) : il retrouve le nom de l'opération
-    void restore_request(Request request);
 
     /// Une demande de cette opération a été montrée par l'écran de progression (donc lancée)
     bool request_served(Op op, uint8_t slot);

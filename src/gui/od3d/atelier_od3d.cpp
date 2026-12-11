@@ -25,6 +25,7 @@
 namespace od3d {
 
 // ---- Bouton ----
+// style-debut: bouton de l'ancien dessin, gardé pour « Continuer en arrière-plan » du « Patientez » (dialog_wait_od3d.cpp)
 
 Button::Button(window_t *parent, Rect16 body, uint8_t tag, Look look, const string_view_utf8 &label, const img::Resource *icon, Color back, uint8_t radius)
     : Card(parent, style::with_ring(body), nullptr, style::surface, back, radius)
@@ -32,32 +33,6 @@ Button::Button(window_t *parent, Rect16 body, uint8_t tag, Look look, const stri
     , label(label)
     , icon(icon)
     , look(look) {}
-
-void Button::set(Look set_look, const string_view_utf8 &set_label, const img::Resource *set_icon) {
-    look = set_look;
-    label = set_label;
-    icon = set_icon;
-    Invalidate();
-}
-
-void Button::set_look(Look set) {
-    if (look != set) {
-        look = set;
-        Invalidate();
-    }
-}
-
-void Button::set_font(Font set) {
-    font = set;
-    Invalidate();
-}
-
-void Button::enable(bool set) {
-    if (set != IsEnabled()) {
-        set_enabled(set);
-        Invalidate();
-    }
-}
 
 Button::Colors Button::colors() const {
     // Couleurs de la maquette (SPEC_G.md §1.5)
@@ -179,18 +154,20 @@ void draw_label(Rect16 area, const string_view_utf8 &label, const img::Resource 
     }
 }
 
+// style-fin
+
 namespace atelier {
 
-    // Teintes de la maquette (SPEC_G.md §1.1) ; le nom se place selon la langue
+    // Les teintes de spool::tint (une seule table) ; le nom se place selon la langue
     const std::array<Paint, 8> paints { {
-        { Color::from_raw(0x2A2A33), N_("black %s") },
-        { Color::from_raw(0xEDEDED), N_("white %s") },
-        { Color::from_raw(0x8A8F96), N_("grey %s") },
-        { Color::from_raw(0xD7263D), N_("red %s") },
-        { Color::from_raw(0xF8651B), N_("orange %s") },
-        { Color::from_raw(0xF2C14E), N_("yellow %s") },
-        { style::filament_green, N_("green %s") },
-        { Color::from_raw(0x2F6FD6), N_("blue %s") },
+        { spool::tint::black, N_("black %s") },
+        { spool::tint::white, N_("white %s") },
+        { spool::tint::grey, N_("grey %s") },
+        { spool::tint::red, N_("red %s") },
+        { spool::tint::orange, N_("orange %s") },
+        { spool::tint::yellow, N_("yellow %s") },
+        { spool::tint::green, N_("green %s") },
+        { spool::tint::blue, N_("blue %s") },
     } };
 
     int paint_index(FilamentType type) {
@@ -393,13 +370,6 @@ namespace atelier {
         if (request_valid) {
             valid_until_ms = ticks_ms() + chain_ms;
         }
-    }
-
-    void restore_request(Request r) {
-        request = r;
-        request_valid = true;
-        served = true;
-        valid_until_ms = ticks_ms() + open_ms;
     }
 
     bool request_served(Op op, uint8_t slot) {

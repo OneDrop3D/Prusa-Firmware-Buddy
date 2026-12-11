@@ -873,10 +873,10 @@ namespace big_thumb {
     }
 
     void draw_box(Rect16 box, Rect16 img, uint8_t corners) {
-        // Bandes gauche et droite avec les coins arrondis (au moins radius_big de large), haut et bas : chaque pixel une
+        // Bandes gauche et droite avec les coins arrondis (au moins radius de large), haut et bas : chaque pixel une
         // fois, pas d'aplat sous l'image (une image qui revient ne clignote pas)
-        display::draw_rounded_rect(Rect16::fromLTRB(box.Left(), box.Top(), img.Left(), box.Bottom() + 1), style::screen, style::thumb_back, style::radius_big, corners & (MIC_TOP_LEFT | MIC_BOT_LEFT));
-        display::draw_rounded_rect(Rect16::fromLTRB(img.Right() + 1, box.Top(), box.Right() + 1, box.Bottom() + 1), style::screen, style::thumb_back, style::radius_big, corners & (MIC_TOP_RIGHT | MIC_BOT_RIGHT));
+        display::draw_rounded_rect(Rect16::fromLTRB(box.Left(), box.Top(), img.Left(), box.Bottom() + 1), style::screen, style::thumb_back, style::radius, corners & (MIC_TOP_LEFT | MIC_BOT_LEFT));
+        display::draw_rounded_rect(Rect16::fromLTRB(img.Right() + 1, box.Top(), box.Right() + 1, box.Bottom() + 1), style::screen, style::thumb_back, style::radius, corners & (MIC_TOP_RIGHT | MIC_BOT_RIGHT));
         display::fill_rect(Rect16::fromLTRB(img.Left(), box.Top(), img.Right() + 1, img.Top()), style::thumb_back);
         display::fill_rect(Rect16::fromLTRB(img.Left(), img.Bottom() + 1, img.Right() + 1, box.Bottom() + 1), style::thumb_back);
     }
@@ -1815,7 +1815,7 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
     , header(this, _("Before printing"), true)
     , thumb(this, preview::image(), path.data())
     , zones { ui::Zone(this, preview::target(I, mesh_offered), I)... } // les options, puis « Imprimer » : la molette les parcourt dans cet ordre
-    , tabs(this, TabBar::Tab::print) {
+    , tabs(this, TabBar::Tab::print) { // style: « Avant l'impression » allume Imprimer, même ouvert depuis l'accueil
     speed_choice = speed_mode::Mode::normal; // pour cette impression seulement : Normal à chaque ouverture
     // Par défaut le réglage (désactivé : nouveau) ; pour cette impression seulement
     mesh_reuse = mesh_offered ? std::optional(mesh_memory::max_age_hours() != 0) : std::nullopt;

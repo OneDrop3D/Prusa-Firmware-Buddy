@@ -19,8 +19,8 @@ B6 : on le lit, on ne le modifie pas) : `style_od3d.hpp` (jetons), `layout_od3d.
 - L'**écran** (`screen_<nom>_od3d.*`) lit l'imprimante, remplit le modèle, pose les cibles (`ui::Zone`, chantier A5),
   répond aux clics, et marque ce qui change.
 - Ordre d'une fonction de page : `c.background(…)`, le contenu, puis une feuille s'il y en a une. **Un vrai écran ne
-  peint ni l'en-tête ni les onglets** : ce sont ses fenêtres `Header` et `TabBar` (B4 les fera passer au moteur, sans
-  changer les écrans) ; sa page ne peint que `style::page_area` (§6 bis). Les pages d'essai (`page_demo_od3d`) et le
+  peint ni l'en-tête ni les onglets** : ce sont ses fenêtres `Header` et `TabBar`, qui se peignent elles aussi par le
+  moteur (`ChromeView`, `ui::header`, `ui::tab_bar`) ; sa page ne peint que `style::page_area` (§6 bis). Les pages d'essai (`page_demo_od3d`) et le
   banc ajoutent `ui::header(c, m.chrome)` et `ui::tab_bar(c, m.chrome)` pour montrer l'écran entier.
 
 ```cpp
@@ -77,6 +77,7 @@ texte de ce ton), `tone_fill(t)` (fond d'un bandeau).
 | `pill(h)` | h / 2 | pastilles, barres | `toggle_w`/`_h`, `marker_w`/`_h` | 36 × 18, 44 × 3 |
 
 Bobines : `spool_xs` 12, `spool_s` 16, `spool_m` 24, `spool_l` 32, `spool_xl` 40, `spool_xxl` 64, `spool_hero` 104.
+Leurs teintes : une seule table, `spool::tint` (`spool_draw.hpp` : couleur d'une matière, couleurs de l'assistant).
 Vignettes du modèle (tailles fixes) : `thumb_xs_w/h` 62 × 34 (« Avant l'impression »), `thumb_s_w/h` 104 × 57
 (fichiers), `thumb_m_w/h` 156 × 86 (impression), `thumb_l_w/h` 187 × 103 (accueil).
 
@@ -348,13 +349,16 @@ déclarées :
 | C2 dessin direct | `display::…`, `ili9488_…`, `render_text_align(`, anciennes primitives sans Canvas |
 | C3 cote | un entier ≥ 3 sur une ligne de géométrie (`Rect16`, `point_i16_t`, `.Left()`…, `radius`, déclaration d'un entier `w`, `h`, `x`, `y`, `gap`, `pad`…) ; permis : 0, 1, 2, un entier ≤ 12 (ou 100) collé à `*`, `/`, `%`, les poids de `share`, les nombres ≤ 12 passés à `column`, `row`, `cell`, `footer_button`, `note`, `body`, `text_line`, `n * style::char_w(…)` |
 | C4 police | `Font::small`… , `width(Font`, `height(Font` |
-| C5 gabarit | un écran sans `Header` ou sans `TabBar` ; un onglet en dur hors des 4 racines |
+| C5 gabarit | un écran sans `Header` ou sans `TabBar` ; un onglet en dur hors des racines (`ScreenHome`, `ScreenFiles`, `ScreenMMU`, `ScreenSettings`, et `ScreenPrinting`, qui remplace `ScreenFiles` pendant une impression) |
 | C6 page pure | dans `page_*` : `#include` hors liste (`ui_od3d.hpp`, `canvas_od3d.hpp`, `style_od3d.hpp`, `layout_od3d.hpp`, `spool_draw.hpp`, `text_od3d.hpp`, `island_face_od3d.hpp`, `print_info_od3d.hpp`, `page_*_od3d.hpp`, `<img_resources.hpp>`, std), `_(`, `snprintf`, Marlin, réglages, `window_t`, `ticks_ms`, `static` non `constexpr` |
 
 Exceptions, toujours écrites : `// style: <raison>` en fin de ligne (une teinte de bobine d'exemple) ; un bloc
 `// style-debut: <raison>` … `// style-fin` pour un dessin propre (courbe, vignette, plan) : C2 et C3 n'y comptent pas,
 C1 et C4 toujours. Chaque exception est comptée dans `utils/od3d/controle_style_base.txt` (`… ecrire`, à commiter).
-Avant de pousser : `python3 utils/od3d/controle_style.py verifier`.
+Avant de pousser : `python3 utils/od3d/controle_style.py verifier`. Depuis le nettoyage B7 (T108), la base ne contient
+plus que des exceptions déclarées (fenêtres directes, valeurs des éléments de Prusa, ancien dessin encore appelé, chacun
+avec sa raison) et le choix du thème (`screen_themes_od3d.cpp`, chantier des thèmes) : un écart nouveau se voit tout de
+suite.
 
 ## 9. Le banc d'images (`tests/unit/feature/od3d/banc/`)
 
@@ -381,7 +385,8 @@ Avant de pousser : `python3 utils/od3d/controle_style.py verifier`.
 3. Seulement alors l'écran : `PageScreen`, les `ui::Zone` (dans l'ordre de la molette : en-tête, contenu, onglets),
    le remplissage du modèle au LOOP avec `mark()` de ce qui change, les clics.
 4. Garder en fenêtres directes les dessins propres (bloc `// style-debut`).
-5. Supprimer de l'écran les classes locales devenues inutiles (pas les classes partagées : c'est B7).
+5. Supprimer de l'écran les classes locales devenues inutiles. Les classes partagées de l'ancien dessin qui restent
+   (`Card`, `od3d::Button`, `draw_whole`…) ont encore un appelant : `doc/od3d/DESIGN.md` § 0.
 
 Un texte à couper en lignes : `ui::paragraph`, `ui::note`, `ui::sheet` le font au dessin. Un écran qui doit compter les
 lignes (hauteur de sa note) coupe son tampon par `text::wrap(tampon, colonnes, lignes_max)` (`text_od3d.hpp`, la même
@@ -399,7 +404,9 @@ socle ») et le dessiner en attendant dans la page par le Canvas, dans un bloc `
   (`ui::label` le fait). Le banc vérifie « tas plein = mêmes points » : un texte de plus de 159 octets dans une page y
   échouerait (aucun aujourd'hui).
 - Pile de l'interface (6 Ko) : un composant ne met pas de tampon sur la pile (pas de copie d'un texte : « ... » est
-  écrit à côté du texte coupé) ; le décodeur des icônes est dans le bloc du dessin (`Frame::Work`, 520 o).
+  écrit à côté du texte coupé) ; le décodeur des icônes est dans le bloc du dessin (`Frame::Work`, 520 o). Un tableau
+  de rects n'est jamais sur la pile pendant un flux : `PageScreen::draw_outside` et `paint_rows` (`draw_whole`, la
+  liste d'un menu de Prusa peinte à part) ne sont pas en ligne et rendent leurs tableaux avant la page ou la liste.
 - Une couleur clé (`glass`, `glass_focus`, `canvas`, `screen`, `tab_bar`) passée au Canvas montre ce qu'elle montre
   (l'illustration sous la carte, le dégradé) : c'est ainsi que `Look::card` fait du verre sur l'accueil.
 - L'accent comme couleur de texte n'atteint pas toujours 4,5:1 sur le relief (`secondary`) : un état « chargé » sur une

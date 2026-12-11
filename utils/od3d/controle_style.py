@@ -14,7 +14,8 @@ les commentaires et le contenu des chaînes, puis compte les écarts de chaque f
                   fonction ; une ligne = un écart
   C4 police       Font::small / normal / big / large / special, width(Font…), height(Font…)
   C5 gabarit      classe dérivée de Screen ou PageScreen sans membre Header ou TabBar ; TabBar(…, TabBar::Tab::…) en dur
-                  hors des 4 racines d'onglet (ScreenHome, ScreenFiles, ScreenMMU, ScreenSettings)
+                  hors des racines d'onglet (ScreenHome, ScreenFiles, ScreenMMU, ScreenSettings ; ScreenPrinting, qui remplace
+                  ScreenFiles pendant une impression)
   C6 page pure    dans page_*_od3d.* : #include hors liste, _(, snprintf, marlin_vars, marlin_client, config_store,
                   od3d_store, Screens::, window_t, ticks_ms, static non constexpr
 
@@ -64,9 +65,9 @@ COMMANDE = 'python3 utils/od3d/controle_style.py'
 # Le socle (plan §4.1) : jetons, disposition, moteur, thèmes, dessins propres partagés. Préfixes avant « . » ou nom entier
 SOCLE = ('style_od3d.hpp', 'layout_od3d.hpp', 'canvas_od3d.', 'canvas_fw_od3d.', 'ui_od3d.', 'page_screen_od3d.', 'theme_od3d.',
          'theme_perso_od3d.', 'theme_table_od3d.inc', 'spool_draw.', 'thumbnail_od3d.', 'thumb_store_od3d.',
-         'frost_od3d.', 'frost_job_od3d.cpp', 'spinner_od3d.', 'perf_od3d.', 'transition_od3d.', 'text_od3d.hpp',
+         'frost_od3d.', 'spinner_od3d.', 'perf_od3d.', 'transition_od3d.', 'text_od3d.hpp',
          'gesture_od3d.hpp', 'island_face_od3d.hpp', 'print_info_od3d.')
-RACINES_ONGLETS = {'ScreenHome', 'ScreenFiles', 'ScreenMMU', 'ScreenSettings'}
+RACINES_ONGLETS = {'ScreenHome', 'ScreenFiles', 'ScreenMMU', 'ScreenSettings', 'ScreenPrinting'}  # Impression : la racine d'Imprimer pendant une impression (open_print_tab)
 REGLES = ('C1', 'C2', 'C3', 'C4', 'C5', 'C6')
 A_ZERO = ('C1', 'C2', 'C3', 'C4')  # écran migré ou page : à 0 hors exceptions, quelle que soit la base
 EXC_LIGNE, EXC_BLOC = 'exception-ligne', 'exception-bloc'
@@ -81,7 +82,7 @@ QUOI_FAIRE = {
     'C4': "police de Prusa : style::font_body, font_title, font_value ou font_hero ; largeur : n * style::char_w(style::font_body), "
           "hauteur : style::line_h(…)",
     'C5': "gabarit : un écran déclare « Header header; » en premier et « TabBar tabs; » en dernier, avec "
-          "TabBar(this, section_tab()) hors des 4 racines ; plein écran voulu : « // style: <raison> » sur la ligne de la classe",
+          "TabBar(this, section_tab()) hors des racines ; plein écran voulu : « // style: <raison> » sur la ligne de la classe",
     'C6': "page impure : une page ne lit que son modèle (ni réglage, ni Marlin, ni fenêtre, ni _() ni snprintf, aucun "
           "static non constexpr) ; texte : ui::tr(N_(\"…\")) ; includes permis : ui_od3d, canvas_od3d, style_od3d, "
           "layout_od3d, spool_draw, text_od3d, island_face_od3d, print_info_od3d, page_*_od3d.hpp, img_resources, std",

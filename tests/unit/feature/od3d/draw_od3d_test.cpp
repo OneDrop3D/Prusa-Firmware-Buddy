@@ -576,51 +576,67 @@ TEST_CASE("dessin d'une passe : de haut en bas, chaque élément avec le fond à
     }
 }
 
-TEST_CASE("dessin en onde : depuis l'élément touché, chaque élément et chaque pixel du fond une fois") {
-    constexpr Rect16 area = { 0, 0, 100, 60 };
-    const std::array<Rect16, 5> rects { {
-        { 0, 0, 100, 10 }, // en-tête
-        { 10, 30, 30, 20 },
-        { 10, 14, 30, 12 }, // le plus loin du point
-        { 50, 12, 40, 40 }, // contient le point
-        { 52, 10, 10, 10 }, // chevauche le précédent, plus récent : peint après lui
-    } };
-    constexpr point_i16_t from { 80, 50 };
-    std::vector<int> order;
-    std::vector<int> fill_dist; // distance² de chaque bande du fond, dans l'ordre
-    std::array<std::array<int, 100>, 60> painted {};
-    style::paint_from(
-        area, rects, from, [&](size_t i) { order.push_back(int(i)); },
-        [&](Rect16 r) {
-            fill_dist.push_back(style::distance2(r, from));
-            for (int y = r.Top(); y <= r.Bottom(); ++y) {
-                for (int x = r.Left(); x <= r.Right(); ++x) {
-                    ++painted[y][x];
+TEST_CASE("dessin d'une passe : la fenêtre seule sur ses lignes (liste) peinte à part, le même ordre (draw_whole)") {
+    // draw_whole peint ce qui est au-dessus de la liste, la liste, puis le reste avec la liste comme rect couvert : la pile
+    // ne garde pas les tableaux du fond pendant la liste. Même suite d'opérations que d'une passe, tirages au hasard
+    constexpr Rect16 area = { 0, 0, 480, 320 };
+    uint32_t seed = 12345;
+    const auto rnd = [&](int n) {
+        seed = seed * 1103515245u + 12345u;
+        return int((seed >> 8) % uint32_t(n));
+    };
+    for (int trial = 0; trial < 300; ++trial) {
+        const int16_t top = int16_t(20 + rnd(60)), bottom = int16_t(top + 40 + rnd(150)); // lignes de la liste
+        std::vector<Rect16> rects;
+        const size_t big = size_t(rnd(3)); // la liste, à sa place dans l'ordre des fenêtres
+        const int count = 2 + rnd(10);
+        for (int i = 0; i < count; ++i) {
+            if (rects.size() == big) {
+                rects.push_back(Rect16::fromLTRB(int16_t(rnd(12)), top, int16_t(468 + rnd(12)), int16_t(bottom + 1)));
+            }
+            const bool above = rnd(2);
+            const int16_t y0 = above ? int16_t(rnd(top)) : int16_t(bottom + 1 + rnd(319 - bottom));
+            const int16_t y1 = above ? int16_t(y0 + 1 + rnd(top - y0)) : int16_t(y0 + 1 + rnd(320 - y0));
+            const int16_t x0 = int16_t(rnd(460));
+            rects.push_back(Rect16::fromLTRB(x0, y0, int16_t(x0 + 1 + rnd(480 - x0)), y1));
+        }
+        if (rects.size() == big) {
+            rects.push_back(Rect16::fromLTRB(0, top, 480, int16_t(bottom + 1)));
+        }
+        std::vector<std::pair<int, Rect16>> whole, split; // (fenêtre, -1 : fond)
+        style::paint_top_down(
+            area, std::span<const Rect16>(rects), [&](size_t i) { whole.push_back({ int(i), rects[i] }); }, [&](Rect16 r) { whole.push_back({ -1, r }); });
+
+        // Comme draw_whole : au-dessus (haut < top), la liste, puis le reste avec la liste en tête, déjà peinte
+        const auto part = [&](Rect16 a, bool lower) {
+            std::vector<size_t> index;
+            std::vector<Rect16> in;
+            if (lower) {
+                index.push_back(big);
+                in.push_back(rects[big]);
+            }
+            for (size_t i = 0; i < rects.size(); ++i) {
+                if (i != big && (rects[i].Top() < top) != lower) {
+                    index.push_back(i);
+                    in.push_back(rects[i]);
                 }
             }
-        });
+            const auto draw = [&](size_t k) {
+                if (!(lower && k == 0)) { // la liste, déjà peinte
+                    split.push_back({ int(index[k]), in[k] });
+                }
+            };
+            style::paint_top_down(a, std::span<const Rect16>(in), draw, [&](Rect16 r) { split.push_back({ -1, r }); });
+        };
+        part(Rect16::fromLTRB(0, 0, 480, top), false);
+        split.push_back({ int(big), rects[big] });
+        part(Rect16::fromLTRB(0, top, 480, 320), true);
 
-    // L'élément touché d'abord, puis anneau par anneau ; 4, qui chevauche 3, après lui ; le plus loin en dernier
-    CHECK(order == std::vector<int> { 3, 0, 1, 4, 2 });
-    // Les bandes du fond partent du point : anneau après anneau, jamais un plus proche après un plus loin
-    const auto ring = [](int d2) {
-        int k = 0;
-        while (d2 > k * style::wave_step * k * style::wave_step) {
-            ++k;
-        }
-        return k;
-    };
-    for (size_t i = 1; i < fill_dist.size(); ++i) {
-        CHECK(ring(fill_dist[i]) >= ring(fill_dist[i - 1]));
-    }
-    for (int y = 0; y < 60; ++y) {
-        for (int x = 0; x < 100; ++x) {
-            bool covered = false;
-            for (const Rect16 &r : rects) {
-                covered = covered || (x >= r.Left() && x <= r.Right() && y >= r.Top() && y <= r.Bottom());
-            }
-            INFO("x " << x << " y " << y);
-            CHECK(painted[y][x] == (covered ? 0 : 1));
+        INFO("tirage " << trial);
+        REQUIRE(whole.size() == split.size());
+        for (size_t i = 0; i < whole.size(); ++i) {
+            CHECK(whole[i].first == split[i].first);
+            CHECK(whole[i].second == split[i].second);
         }
     }
 }

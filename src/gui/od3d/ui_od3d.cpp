@@ -885,7 +885,7 @@ namespace {
         return n + 2;
     }
 
-    /// Les 3 températures centrées dans r (une ligne de 16 px), comme draw_temps
+    /// Les 3 températures centrées dans r (une ligne de 16 px)
     void temps_line(Canvas &c, Rect16 r, const Chrome &ch) {
         const int16_t values[] = { ch.nozzle, ch.bed, ch.chamber };
         std::array<std::array<char, 8>, 3> texts;

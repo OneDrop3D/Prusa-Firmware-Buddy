@@ -94,21 +94,21 @@ Color default_color(std::string_view material) {
     };
     // Couleurs de filament de la maquette, une par matière courante
     static constexpr Entry table[] = {
-        { "PLA", Color::from_raw(0xF8651B) }, // orange
-        { "PETG", Color::from_raw(0x2F6FD6) }, // bleu
-        { "ASA", Color::from_raw(0xD7263D) }, // rouge
-        { "ABS", Color::from_raw(0xEDEDED) }, // blanc
-        { "PVB", Color::from_raw(0xF2C14E) }, // jaune
-        { "FLEX", Color::from_raw(0x2E9E5B) }, // vert
-        { "TPU", Color::from_raw(0x2E9E5B) },
-        { "PA", Color::from_raw(0x2A2A33) }, // noir
+        { "PLA", tint::orange },
+        { "PETG", tint::blue },
+        { "ASA", tint::red },
+        { "ABS", tint::white },
+        { "PVB", tint::yellow },
+        { "FLEX", tint::green },
+        { "TPU", tint::green },
+        { "PA", tint::black },
     };
     for (const Entry &e : table) {
         if (material == e.name) {
             return e.color;
         }
     }
-    return Color::from_raw(0x8A8F96); // gris
+    return tint::grey;
 }
 
 } // namespace od3d::spool

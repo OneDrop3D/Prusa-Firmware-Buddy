@@ -29,7 +29,7 @@ struct Palette {
     Color choice; ///< fond d'un choix sélectionné, ligne réglée à la molette
     Color grid; ///< grille de la carte du plateau
     Color crosshair; ///< l'accent à 45 % sur la carte du plateau
-    Color veil; ///< voile uni derrière nos fenêtres (frost_od3d.hpp) : le fond × 0,45
+    Color veil; ///< voile uni au-dessus de la fiche d'une bobine qui suit le doigt (spool_sheet_od3d.cpp) : le fond × 0,45
     /// Fond illustré (accueil) : couleur clé que le pilote de l'écran remplace par l'illustration du thème. Classique :
     /// = screen (pas d'illustration). Ne sert qu'au fond, jamais à un texte ou à un trait (doc/od3d/DESIGN.md)
     Color canvas;
@@ -86,11 +86,9 @@ inline constexpr Color text_muted = Color::from_raw(0xA9ADB3); ///< sous-titres,
 inline constexpr Color text_faint = Color::from_raw(0x6B6F75); ///< éléments désactivés
 inline constexpr Color warning = Color::from_raw(0xF2C14E);
 inline constexpr Color danger = COLOR_RED_ALERT; ///< #E74626
-inline constexpr Color text_tertiary = Color::from_raw(0x7D8188); ///< légendes, « stable », PA connu
 inline constexpr Color text_danger = Color::from_raw(0xFF8A73);
-inline constexpr Color target = Color::from_raw(0x5B5F66); ///< ligne de cible des courbes, contour « Annuler »
+inline constexpr Color target = Color::from_raw(0x5B5F66); ///< ligne de cible des courbes de température, objet en attente sur le plan des objets
 inline constexpr Color handle = Color::from_raw(0x5B5B5B); ///< poignée de la fiche, cadre « MMU n » de l'assistant
-inline constexpr Color filament_green = Color::from_raw(0x2E9E5B); ///< vert des filaments proposés, mesure réussie
 // Courbes et jauges : une couleur par rôle
 inline constexpr Color curve_blue = Color::from_raw(0x4FA3F7);
 inline constexpr Color curve_green = Color::from_raw(0x5FBF6A);
@@ -131,7 +129,6 @@ inline constexpr uint8_t ring = 2; ///< anneau de focus, dessiné dans une marge
 // seulement, plus les pastilles (moitié de la hauteur)
 inline constexpr uint8_t radius_small = 8; ///< petites tuiles d'icône, bouton des températures, pastille d'onglet
 inline constexpr uint8_t radius = 12; ///< cartes, boutons, listes, panneaux, feuilles, dialogues
-inline constexpr uint8_t radius_big = radius; ///< grandes cartes : même arrondi que les autres (14 avant)
 
 // En-tête de 40 px (26 dans la maquette, jugé trop petit sur l'imprimante) ; barre d'onglets de 44 px pour le compenser
 inline constexpr Rect16 header = { 0, 0, screen_w, 40 }; ///< en-tête : retour, titre, températures, réseau, heure
@@ -405,55 +402,6 @@ void paint_top_down(Rect16 area, std::span<const Rect16> rects, Draw &&draw, Fil
         fill(gap);
     });
     draw_above(INT16_MAX);
-}
-
-/// Carré de la distance de r au point p (0 dedans)
-constexpr int distance2(Rect16 r, point_i16_t p) {
-    const int dx = std::max({ r.Left() - p.x, 0, p.x - r.Right() });
-    const int dy = std::max({ r.Top() - p.y, 0, p.y - r.Bottom() });
-    return dx * dx + dy * dy;
-}
-
-inline constexpr int wave_step = 48; ///< largeur d'un anneau de la peinture en onde, en px
-
-/// Comme paint_top_down, mais en onde depuis le point from (l'élément touché) : par anneaux de wave_step px, les
-/// éléments qu'il atteint puis les bandes du fond qui y sont. On anime l'ordre de peinture, pas le contenu : chaque pixel
-/// est peint une fois, sans un octet de plus, et l'animation dure le temps du dessin.
-template <class Draw, class Fill>
-void paint_from(Rect16 area, std::span<const Rect16> rects, point_i16_t from, Draw &&draw, Fill &&fill) {
-    if (rects.size() > max_gap_rects) {
-        paint_top_down(area, rects, draw, fill);
-        return;
-    }
-    std::array<bool, max_gap_rects> done {};
-    const auto draw_one = [&](const auto &self, size_t k) -> void {
-        for (size_t i = 0; i < k; ++i) {
-            if (!done[i] && rects[i].HasIntersection(rects[k])) {
-                self(self, i); // un élément qui en chevauche un plus ancien est peint après lui
-            }
-        }
-        done[k] = true;
-        draw(k);
-    };
-    const int far_x = std::max(from.x - area.Left(), area.Right() - from.x), far_y = std::max(from.y - area.Top(), area.Bottom() - from.y);
-    const int far = far_x * far_x + far_y * far_y; // le coin de area le plus loin
-    for (int ring = 0, inner = -1; inner < far; inner = ring * ring, ring += wave_step) {
-        for (size_t i = 0; i < rects.size(); ++i) {
-            if (!done[i] && distance2(rects[i], from) <= ring * ring) {
-                draw_one(draw_one, i);
-            }
-        }
-        for_each_gap(area, rects, [&](Rect16 gap) {
-            if (const int d = distance2(gap, from); d > inner && d <= ring * ring) {
-                fill(gap);
-            }
-        });
-    }
-    for (size_t i = 0; i < rects.size(); ++i) {
-        if (!done[i]) {
-            draw_one(draw_one, i); // hors de area
-        }
-    }
 }
 
 /// Rectangle arrondi rect (coins de rayon r, contour de bw px ≤ r) peint autour de parts, que leur propriétaire repeint

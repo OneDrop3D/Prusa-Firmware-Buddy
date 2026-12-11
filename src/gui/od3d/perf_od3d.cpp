@@ -52,11 +52,11 @@ namespace {
         return uint16_t(std::min<uint32_t>(v, UINT16_MAX));
     }
 
-    uint32_t cycles_to_us(uint32_t c) {
-        return c / (SystemCoreClock / 1000000);
-    }
-
 } // namespace
+
+uint32_t cycles_to_us(uint32_t c) {
+    return c / (SystemCoreClock / 1000000);
+}
 
 uint32_t inputs() {
     return input_count;
@@ -167,6 +167,28 @@ void note(Step step, uint32_t start_ms, uint32_t us, const Usb &delta) {
     rows[written++ % ring_rows] = piece;
 }
 
+void note_bench(const Bench &b) {
+    const Row row {
+        .t_ms = b.start_ms,
+        .screen = b.page,
+        .draw_us = b.median_us,
+        .bytes = b.heap_free,
+        .dma_wait_us = b.median_wait_us,
+        .windows = b.windows,
+        .span_ms = sat16(ticks_ms() - b.start_ms),
+        .input_10us = 0,
+        .draws = b.draws,
+        .cause = Cause::bench,
+        .art_bytes = b.min_us,
+        .res_reads = b.frame,
+        .res_us = b.max_us,
+    };
+    freertos::CriticalSection lock;
+    if (!dumping) {
+        rows[written++ % ring_rows] = row;
+    }
+}
+
 void note_heap(uint32_t free_before, uint32_t free_after, uint8_t caches, uint8_t thumbs_kb) {
     const Row row {
         .t_ms = ticks_ms(),
@@ -223,6 +245,11 @@ bool dump(const char *path) {
                                      "dma_wait_us=USB wait; steps 3 and 10: input_ms=longest wait between two UI loops\n")
         > 0;
     ok &= force_probe::csv_printf(f, "# h: bytes=free heap before, dma_wait_us=after, windows=1 folder 2 infos 4 thumbs, draws=thumbs KB\n") > 0;
+    // Page d'essai de l'affichage (T101) : une série de dessins complets de la même page
+    ok &= force_probe::csv_printf(f, "# b: display engine test, screen=page, draws=full draws, draw_us=median, art_bytes=min us, res_us=max us, "
+                                     "dma_wait_us=median DMA wait\n")
+        > 0;
+    ok &= force_probe::csv_printf(f, "# b: windows=per draw, res_reads=frame bytes (0: no heap, slow path), bytes=free heap\n") > 0;
     // Thème (08/12 au soir) : lectures et octets de son illustration, whole=1 pour un écran entier (changement de page).
     // Un fichier commencé avant n'a pas ces trois colonnes dans son en-tête : l'effacer pour repartir d'un en-tête juste
     ok &= force_probe::csv_printf(f, "# art_reads, art_bytes: theme picture read from external flash; whole=1: full-screen draw (page change)\n") > 0;
@@ -238,10 +265,10 @@ bool dump(const char *path) {
     for (uint32_t i = count - kept; i < count; ++i) {
         const Row &r = rows[i % ring_rows];
         char input[12] = "";
-        if (r.cause != Cause::none && r.cause != Cause::heap) {
+        if (r.cause == Cause::knob || r.cause == Cause::touch || r.cause == Cause::usb) {
             snprintf(input, sizeof(input), "%u.%02u", unsigned(r.input_10us / 100), unsigned(r.input_10us % 100));
         }
-        static constexpr char cause_letter[] = { '-', 'k', 't', 'u', 'h' };
+        static constexpr char cause_letter[] = { '-', 'k', 't', 'u', 'h', 'b' };
         ok &= force_probe::csv_printf(f, "%lu,0x%08lx,%c,%s,%u,%u,%lu,%lu,%u,%lu,%u,%lu,%u,%u,%lu,%u\n", static_cast<unsigned long>(r.t_ms),
                   static_cast<unsigned long>(r.screen), cause_letter[uint8_t(r.cause)], input, unsigned(r.draws), unsigned(r.span_ms),
                   static_cast<unsigned long>(r.draw_us), static_cast<unsigned long>(r.bytes), unsigned(r.windows),

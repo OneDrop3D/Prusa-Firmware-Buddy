@@ -14647,3 +14647,25 @@ msgstr "Ust.: ręcznie"
 #, c-format
 msgid "Force: %d g"
 msgstr "Siła: %d g"
+
+#: src/gui/od3d/screen_demo_od3d.cpp
+msgid ""
+"Display engine test\n"
+"The new pages and their drawing time"
+msgstr ""
+"Test wyświetlacza\n"
+"Nowe strony i czas ich rysowania"
+
+#: src/gui/od3d/screen_demo_od3d.cpp
+msgid "min/median/max"
+msgstr "min/mediana/max"
+
+#: src/gui/od3d/screen_demo_od3d.cpp
+#, c-format
+msgid "Slow, heap %u kB"
+msgstr "Wolno, %u kB"
+
+#: src/gui/od3d/screen_demo_od3d.cpp
+#, c-format
+msgid "%u win., heap %u kB"
+msgstr "%u okn., heap %u kB"

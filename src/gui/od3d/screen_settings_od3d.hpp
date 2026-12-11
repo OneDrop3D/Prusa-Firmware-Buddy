@@ -15,6 +15,7 @@
 #include "menu_items_od3d.hpp"
 #include "mi_transition_od3d.hpp"
 #include "screen_boot_sounds_od3d.hpp"
+#include "screen_demo_od3d.hpp"
 #include "screen_filament_presets_od3d.hpp"
 #include "screen_menu_od3d.hpp"
 #include "screen_sleep_od3d.hpp"
@@ -164,7 +165,7 @@ class ScreenDiagnostics final : public BasicScreenMenu<MI_SECTION<N_("Logs and r
 #if HAS_TOUCH()
                                     TOUCH_SIG_WORKAROUND,
 #endif
-                                    MI_UI_MEASURE> {
+                                    MI_UI_MEASURE, MI_ENGINE_DEMO> {
 public:
     ScreenDiagnostics();
 };

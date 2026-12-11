@@ -247,6 +247,7 @@ ScreenBootImagePreview
 ScreenChangeFilter
 ScreenCollisionTest
 ScreenDamping
+ScreenEngineDemo
 ScreenFactoryReset
 ScreenFanResponse
 ScreenFilamentManagement

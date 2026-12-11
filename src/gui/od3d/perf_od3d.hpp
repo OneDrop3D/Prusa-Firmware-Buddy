@@ -29,12 +29,16 @@ extern Counters counters;
 /// Compteur de cycles du processeur (DWT->CYCCNT)
 uint32_t cycles();
 
+/// Les µs de c cycles du processeur
+uint32_t cycles_to_us(uint32_t c);
+
 enum class Cause : uint8_t {
     none, ///< animation, LOOP, invalidation sans entrée
     knob,
     touch,
     usb, ///< lecture de la clé par l'onglet Imprimer (Step), pas un dessin
     heap, ///< tas libre à l'ouverture de la grille des fichiers
+    bench, ///< série de dessins de la page d'essai de l'affichage (note_bench)
 };
 
 /// Demandes à la clé USB (USBH_read), cumulées depuis le démarrage, toutes tâches confondues (AUDIT_PERF_IMPRIMER.md)
@@ -143,6 +147,22 @@ void note(Step step, uint32_t start_ms, uint32_t us, const Usb &delta);
 /// Ligne « h » : tas libre à l'ouverture de la grille, avant et après ses blocs ; caches : bits 1 fenêtre du dossier,
 /// 2 métadonnées, 4 vignettes (thumbs_kb Ko de place)
 void note_heap(uint32_t free_before, uint32_t free_after, uint8_t caches, uint8_t thumbs_kb);
+
+/// Une série de dessins complets de la même page (page d'essai de l'affichage, screen_demo_od3d.hpp, T101)
+struct Bench {
+    uint32_t start_ms;
+    uint8_t page; ///< 1 à 7
+    uint8_t draws;
+    uint32_t min_us, median_us, max_us; ///< durée d'un dessin complet
+    uint32_t median_wait_us; ///< attente de la fin des envois DMA (médiane) : le reste est le calcul des bandes
+    uint16_t windows; ///< fenêtres d'écran du dernier dessin
+    uint16_t frame; ///< octets du Frame du dernier dessin (0 : pas de place au tas, chemins lents)
+    uint32_t heap_free; ///< tas libre à la fin
+};
+
+/// Ligne « b » : screen = page, draws, draw_us = médiane, art_bytes = minimum, res_us = maximum, dma_wait_us = attente
+/// médiane, windows, res_reads = octets du Frame, bytes = tas libre (dump() l'écrit dans l'en-tête)
+void note_bench(const Bench &b);
 
 /// Entrée reçue (molette ou toucher) : la latence court jusqu'à la fin du prochain dessin
 void input(Cause cause);

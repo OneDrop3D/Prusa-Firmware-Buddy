@@ -94,12 +94,15 @@ STEPS = {0: 'tas', 1: 'dossier', 2: 'carte', 3: 'page', 4: 'aperçu', 5: "image 
 
 
 def is_step(row):
-    return len(row) > 2 and row[2] in ('u', 'h')
+    return len(row) > 2 and row[2] in ('u', 'h', 'b')
 
 
 def step_name(row):
-    """L'étape, et pour « u » les demandes d'un secteur dues à un tampon décalé (256 × dans la colonne screen)"""
+    """L'étape, et pour « u » les demandes d'un secteur dues à un tampon décalé (256 × dans la colonne screen) ; « b » :
+    la page de l'essai de l'affichage (T101), dessinée draws fois"""
     value = int(row[1], 16)
+    if row[2] == 'b':
+        return f"essai de l'affichage : page {value}"
     name = STEPS.get(value & 0xff, '?')
     return f'{name} ({value >> 8} décalées)' if row[2] == 'u' and value >> 8 else name
 
@@ -157,7 +160,7 @@ def self_test():
     end = ',' * len(DERIVED)  # débit et temps hors fil : vides hors des lignes whole=1
     header = ','.join(COLUMNS + ['screen_name'] + DERIVED)
     decode(['t_ms,screen,cause\n', '# dump\n', '12,0x08100041,k\n', '13,0x00000004,-\n', '14,0x00000f02,u\n', '15,0x00000001,u\n',
-            '16,0x00000000,h\n'], table, Out())
+            '16,0x00000000,h\n', '17,0x00000004,b\n'], table, Out())
     lines = Out.text.splitlines()
     assert lines[0] == header and lines[1] == '# dump', lines
     assert lines[2].startswith('12,0x08100041,k' + pad + ',') and lines[2] != '12,0x08100041,k' + pad + ',?' + end, lines
@@ -165,6 +168,7 @@ def self_test():
     assert lines[4] == '14,0x00000f02,u' + pad + ',carte (15 décalées)' + end, lines
     assert lines[5] == '15,0x00000001,u' + pad + ',dossier' + end, lines
     assert lines[6] == '16,0x00000000,h' + pad + ',tas' + end, lines
+    assert lines[7] == '17,0x00000004,b' + pad + ",essai de l'affichage : page 4" + end, lines
 
     # Fichier commencé par la .47 (13 colonnes), puis des lignes du 09/12 (15) et du 10/12 (16) : screen_name dans la
     # même colonne ; débit et temps hors fil des lignes whole=1 (460 800 o en 9 000 µs : 409,6 Mbit/s, 31 000 µs hors fil)

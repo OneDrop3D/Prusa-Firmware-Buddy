@@ -87,7 +87,7 @@ Les titres de section sont entre crochets.
 - **Langue** (menu de Prusa) : langue, fuseau horaire, heure d'été, format de l'heure.
 - **Système** (menu de Prusa) :
   - charger les réglages, chiffrement, réinitialisation d'usine ;
-  - **Diagnostic** : [Journaux et rapports] vidage mémoire, journal, empreinte dans le QR, métriques ; [Écran] vitesse de l'écran, correctif du toucher, mesure de l'écran sur la clé.
+  - **Diagnostic** : [Journaux et rapports] vidage mémoire, journal, empreinte dans le QR, métriques ; [Écran] vitesse de l'écran, correctif du toucher, mesure de l'écran sur la clé, essai de l'affichage (T101 : les 7 pages du moteur par bandes et leur temps de dessin, retiré par B7).
 - **Info** (menu de Prusa) : version, statistiques, capteurs…
 
 ## Ranger un nouveau réglage

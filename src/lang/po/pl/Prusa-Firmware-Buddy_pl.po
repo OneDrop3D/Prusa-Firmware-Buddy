@@ -14669,3 +14669,31 @@ msgstr "Wolno, %u kB"
 #, c-format
 msgid "%u win., heap %u kB"
 msgstr "%u okn., heap %u kB"
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Regulation"
+msgstr "Regulacja"
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Flow boost"
+msgstr "Przepływ"
+
+#: src/gui/od3d/screen_sleep_od3d.hpp
+msgid "When"
+msgstr "Kiedy"
+
+#: src/gui/od3d/screen_sleep_od3d.hpp
+msgid "What sleeps"
+msgstr "Co usypia"
+
+#: src/gui/od3d/screen_sleep_od3d.hpp
+msgid "Now"
+msgstr "Teraz"
+
+#: src/gui/od3d/screen_climate_od3d.hpp
+msgid "Recipes"
+msgstr "Przepisy"
+
+#: src/gui/od3d/screen_climate_od3d.hpp
+msgid "Slow cool-down"
+msgstr "Powolne chłodzenie"

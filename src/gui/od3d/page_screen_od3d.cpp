@@ -3,18 +3,24 @@
 
 #include "perf_od3d.hpp"
 
+#include <display.hpp>
 #include <feature/od3d/ui_sounds_od3d.hpp>
 #include <gui_invalidate.hpp>
 #include <ili9488.hpp>
+#include <ScreenHandler.hpp>
 
 namespace od3d::ui {
 
 const Sink screen_sink = ili9488_draw_bands;
 
+namespace {
+    const PageScreen *current_page = nullptr; ///< l'écran migré construit (un seul écran vit à la fois)
+} // namespace
+
 // ---- Targets ----
 
 void Targets::mark(Rect16 r) {
-    r = r.Intersection(style::screen_rect);
+    r = r.Intersection(bounds_);
     if (drawing_ || r.IsEmpty()) {
         return;
     }
@@ -131,19 +137,37 @@ void Zone::windowEvent(window_t *sender, GUI_event_t event, void *param) {
 
 // ---- PageScreen ----
 
-PageScreen::PageScreen(bool has_back, Paint paint, const void *model, Chrome *page_chrome)
+PageScreen::PageScreen(bool has_back, Paint paint, const void *model, Chrome *page_chrome, Rect16 area)
     : Screen(has_back)
     , paint(paint)
     , model(model)
-    , page_chrome(page_chrome) {}
+    , page_chrome(page_chrome) {
+    bounds_ = area;
+    current_page = this;
+}
+
+PageScreen::~PageScreen() {
+    if (current_page == this) {
+        current_page = nullptr;
+    }
+}
+
+bool PageScreen::is_current_page() {
+    return current_page && Screens::Access()->Get() == current_page;
+}
 
 void PageScreen::draw() {
-    const bool whole = IsInvalid();
+    const Rect16 dirty = getInvalidationRect(); // dialogue refermé, fenêtre cachée ou retirée
+    const bool whole = IsInvalid() || !(dirty.IsEmpty() || bounds_.Contain(dirty));
+    if (whole && !(bounds_ == GetRect())) {
+        draw_whole_page();
+        return;
+    }
     if (whole) {
         mark(GetRect()); // contient tous les autres
         perf::note_whole(); // OD3D_UI.CSV : la ligne d'un changement de page
     }
-    mark(getInvalidationRect()); // dialogue refermé, fenêtre cachée ou retirée
+    mark(dirty);
     if (page_chrome) {
         page_chrome->focus = focus();
     }
@@ -157,6 +181,59 @@ void PageScreen::draw() {
     flush(paint, model, dialogs, getFirstNormal(), whole); // les dialogues suivent les fenêtres de l'écran dans la liste
 }
 
+void PageScreen::draw_whole_page() {
+    drawing_ = true; // les fenêtres invalidées ici ne marquent rien : ce dessin peint tout
+    marked_ = 0;
+    if (page_chrome) {
+        page_chrome->focus = focus();
+    }
+    perf::note_whole(); // OD3D_UI.CSV : la ligne d'un changement de page
+    (void)chrome::take_origin(); // de haut en bas, comme draw_whole
+    window_t *const first = getFirstNormal(), *const last = getLastNormal();
+    // Comme draw_whole : tout est à peindre, sauf une fenêtre cachée dont la place est couverte ; une fenêtre neuve n'est
+    // pas invalidée encore (l'en-tête et les onglets oublieraient qu'ils sont déjà à l'écran, chrome::kept)
+    for (window_t *w = first; w; w = w == last ? nullptr : w->GetNext()) {
+        if (w->IsVisible() || !GetFirstEnabledSubWin(w->GetRect())) {
+            if (!w->IsInvalid() || w->HasValidBackground()) {
+                w->Invalidate();
+            }
+        } else {
+            w->Validate();
+        }
+    }
+    // La page d'abord dans la liste (la plus ancienne : une fenêtre qui la chevauche est peinte après elle), puis les
+    // fenêtres hors d'elle ; celles de la page (cibles, fenêtres directes) suivent le flux
+    std::array<window_t *, style::max_gap_rects> wins;
+    std::array<Rect16, style::max_gap_rects> rects;
+    size_t n = 0;
+    wins[n] = nullptr;
+    rects[n++] = bounds_;
+    for (window_t *w = first; w && n < wins.size(); w = w == last ? nullptr : w->GetNext()) {
+        if (w->IsVisible() && !w->GetRect().IsEmpty() && !bounds_.Contain(w->GetRect())) {
+            wins[n] = w;
+            rects[n++] = w->GetRect();
+        }
+    }
+    const auto draw_one = [&](size_t i) {
+        if (wins[i]) {
+            wins[i]->Draw();
+        } else {
+            last_frame_ = render(bounds_, paint, model, screen_sink);
+        }
+    };
+    style::paint_top_down(GetRect(), std::span<const Rect16>(rects.data(), n), draw_one, [&](Rect16 r) {
+        display::fill_rect(r, GetBackColor()); // le dégradé du thème (couleur clé), entre l'en-tête et ses éléments
+    });
+    for (window_t *w = first; w; w = w == last ? nullptr : w->GetNext()) {
+        w->Draw(); // celles de la page, après le flux (une cible ne peint rien)
+    }
+    for (window_t *w = last ? last->GetNext() : nullptr; w; w = w->GetNext()) {
+        w->Invalidate(); // les dialogues, par-dessus
+        w->Draw();
+    }
+    drawing_ = false;
+}
+
 // ---- Sheet ----
 
 Sheet::Sheet(SheetSize size, Paint paint, const void *model, Paint under, const void *under_model)
@@ -165,7 +242,9 @@ Sheet::Sheet(SheetSize size, Paint paint, const void *model, Paint under, const 
     , model_(model)
     , under_(under)
     , under_model_(under_model)
-    , size_(size) {}
+    , size_(size) {
+    bounds_ = sheet_rect(size); // compose() peint toute la feuille, rien au-dessus
+}
 
 void Sheet::compose(Canvas &c, const void *sheet) {
     const Sheet &s = *static_cast<const Sheet *>(sheet);

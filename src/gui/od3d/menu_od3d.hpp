@@ -4,6 +4,7 @@
 /// logique), seuls l'en-tête, le dessin de la liste et la barre d'onglets changent.
 #pragma once
 
+#include "layout_od3d.hpp"
 #include "widgets_od3d.hpp"
 
 #include <array>
@@ -62,17 +63,17 @@ public:
     bool is_item_focusable(int index) const override;
 };
 
-/// Liste G : 5 lignes de 40 px sous l'en-tête, puis le haut de la 6e jusqu'à la ligne des onglets (retour du 23/11 : la
-/// bande vide de 29 px ne disait pas qu'il y avait d'autres lignes ; photo du 24/11 : la demi-ligne laissait encore une
-/// bande vide de 9 px au-dessus des onglets) ; la barre de défilement est dans les 6 px de droite.
-/// Le menu Prusa compte 5 lignes (229 / 40) : le focus qui arrive sur la ligne coupée fait défiler d'une ligne.
-inline constexpr Rect16 list_rect = Rect16::fromLTRB(style::margin, style::top, style::margin + 470, style::tab_line.Top());
-static_assert(style::inside(style::content, list_rect));
+/// Liste G (layout::list) : 5 lignes de 40 px sous l'en-tête, puis le haut de la 6e jusqu'à la ligne des onglets ; le
+/// curseur de défilement dans les 6 px de droite. Une liste qui tient entière au pas de 38 px ou plus ne défile pas et
+/// remplit sa hauteur (layout::row_pitch). Le menu Prusa compte 5 lignes (229 / 40) : le focus qui arrive sur la ligne
+/// coupée fait défiler d'une ligne.
+inline constexpr Rect16 list_rect = layout::list;
 
 /// En-tête G d'un menu Prusa : leur titre en capitales prend la casse de la maquette, coupé à la place disponible.
-/// Deux façons de revenir (décision du 23/11) : le retour de l'en-tête, au style de la ligne « ‹ Retour » de la liste,
-/// et cette ligne, que le balayage touche aussi (WindowMenu). has_back : le retour de l'en-tête, et l'appui long ferme
-/// l'écran (ScreenMenuBase_) ; false dans un dialogue et au 1er démarrage (langue, configuration de l'imprimante).
+/// Un seul retour (règle du retour, PLAN_2026-12-10_interface.md §3.9) : la flèche de l'en-tête, le balayage et l'appui
+/// long font la même chose ; la ligne « Retour » de Prusa est cachée (ScreenMenu, screen_menu.hpp ; dialogue de choix,
+/// dialog_menu_virtual.cpp). Dans un dialogue (liste de choix), la flèche ferme le dialogue (menu_back). has_back : false
+/// au 1er démarrage seulement (langue, configuration de l'imprimante).
 class MenuHeader {
 public:
     MenuHeader(window_t *parent, const string_view_utf8 &title, bool has_back = true, bool compact = false);
@@ -91,10 +92,11 @@ private:
     bool back;
 };
 
-/// Dessine le menu qu'elle contient en liste G, à la place du dessin Prusa (partie commune, pour la flash).
-/// Sous les lignes entières, la place qui reste (moins d'une ligne) montre le haut de la ligne suivante, coupé net ;
-/// rien au bout de la liste. La toucher fait défiler d'une ligne et la cible, sans l'activer : on ne lance pas ce
-/// qu'on ne voit qu'à moitié, à quelques pixels des onglets.
+/// Dessine le menu qu'elle contient en liste G (gabarit « liste », T102), à la place du dessin Prusa : un flux du moteur
+/// par bandes pour toute la liste (ui::list : sections, notes, lignes, curseur), ou pour les seules lignes changées ;
+/// puis chaque élément de Prusa peint sa valeur à droite de sa ligne. Sous les lignes entières, la place qui reste
+/// (moins d'une ligne) montre le haut de la ligne suivante, coupé net ; rien au bout de la liste. La toucher fait
+/// défiler d'une ligne et la cible, sans l'activer : on ne lance pas ce qu'on ne voit qu'à moitié, près des onglets.
 class MenuListBase : public window_frame_t {
 protected:
     MenuListBase(window_t *parent, Rect16 rect);

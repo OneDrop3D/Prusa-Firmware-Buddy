@@ -14110,3 +14110,31 @@ msgstr "Lent, tas %u Ko"
 #, c-format
 msgid "%u win., heap %u kB"
 msgstr "%u fen., tas %u Ko"
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Regulation"
+msgstr "Régulation"
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Flow boost"
+msgstr "Débit"
+
+#: src/gui/od3d/screen_sleep_od3d.hpp
+msgid "When"
+msgstr "Quand"
+
+#: src/gui/od3d/screen_sleep_od3d.hpp
+msgid "What sleeps"
+msgstr "Ce qui s'endort"
+
+#: src/gui/od3d/screen_sleep_od3d.hpp
+msgid "Now"
+msgstr "Maintenant"
+
+#: src/gui/od3d/screen_climate_od3d.hpp
+msgid "Recipes"
+msgstr "Recettes"
+
+#: src/gui/od3d/screen_climate_od3d.hpp
+msgid "Slow cool-down"
+msgstr "Descente douce"

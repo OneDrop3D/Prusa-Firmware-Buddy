@@ -19,30 +19,45 @@ class Menu final : public MenuBase {
 public:
     Menu(window_t *parent, Rect16 rect, const Config &config)
         : WindowMenuVirtualSized(parent, rect, CloseScreenReturnBehavior::yes)
-        , config(config) {
+        , config(config)
+        , skip(starts_with_return(config)) {
+        // OneDrop3D (T102) : les lignes remplissent la liste quand elles y tiennent, comme toutes les listes G
+        set_item_height(uint16_t(od3d::layout::row_pitch(item_count(), rect.Height()) - GuiDefaults::MenuItemDelimeterHeight));
         setup_items();
 
-        if (config.focused_item >= 0) {
-            move_focus_to_index(config.focused_item);
+        if (config.focused_item >= skip) {
+            move_focus_to_index(config.focused_item - skip);
         }
     }
 
     int item_count() const final {
-        return config.item_count;
+        return config.item_count - skip;
     }
 
     void handle_item_click(IWindowMenuItem &item) {
-        result = *item_index(&item);
+        result = *item_index(&item) + skip;
         Screens::Access()->close_dialog();
     }
 
 protected:
     void setup_item(ItemVariant &variant, int index) final {
-        config.setup_f(index, variant);
+        config.setup_f(index + skip, variant);
+    }
+
+    /// OneDrop3D (T102) : la ligne « Retour » que l'appelant met en tête est cachée (la flèche de l'en-tête, le balayage
+    /// et l'appui long ferment le dialogue) ; les numéros rendus restent ceux de l'appelant
+    static uint8_t starts_with_return(const Config &config) {
+        if (config.item_count <= 0) {
+            return 0;
+        }
+        ItemVariant probe;
+        config.setup_f(0, probe);
+        return probe.holds_alternative<MI_RETURN>() ? 1 : 0;
     }
 
 public:
     const Config &config;
+    const uint8_t skip; ///< OneDrop3D : 1 si la 1re ligne de l'appelant est « Retour »
     std::optional<int> result;
 };
 
@@ -51,8 +66,8 @@ class Dialog final : public IDialog {
 public:
     Dialog(const Config &config)
         : IDialog(GuiDefaults::RectScreen)
-        , header_(this, config.title, false)
-        , menu_(this, od3d::list_rect, config) //
+        , header_(this, config.title)
+        , menu_(this, od3d::layout::list_tall, config) //
     {
         SetBackColor(od3d::style::screen); // OneDrop3D (interface G) : en-tête et liste G
         CaptureNormalWindow(menu_);
@@ -62,9 +77,19 @@ public:
         return menu_.menu.result;
     }
 
+protected:
+    /// OneDrop3D (T102) : l'appui long ferme le dialogue, comme la flèche et le balayage
+    void windowEvent(window_t *sender, GUI_event_t event, void *param) override {
+        if (event == GUI_event_t::HELD_RELEASED) {
+            Screens::Access()->close_dialog();
+            return;
+        }
+        IDialog::windowEvent(sender, event, param);
+    }
+
 private:
-    od3d::MenuHeader header_;
-    od3d::MenuList<Menu> menu_; ///< OneDrop3D : liste G, avec sa ligne « Retour » comme toutes les listes
+    od3d::MenuHeader header_; ///< OneDrop3D (T102) : avec la flèche de retour, qui ferme le dialogue (od3d::menu_back)
+    od3d::MenuList<Menu> menu_; ///< OneDrop3D : liste G jusqu'en bas de l'écran (pas d'onglets), sans ligne « Retour »
 };
 
 // OneDrop3D : le dialogue est sur la pile de l'interface (6 Ko). En G (en-tête et liste od3d), 1 064 octets mesurés le

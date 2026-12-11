@@ -86,3 +86,6 @@ target_sources(firmware PRIVATE ui_od3d.cpp page_demo_od3d.cpp)
 # Sortie à l'écran du moteur par bandes (PageScreen, Zone, Sheet) et page d'essai de Diagnostic (PLAN_2026-12-10_interface.md
 # §7.5, T101) : B7 retire la page d'essai
 target_sources(firmware PRIVATE page_screen_od3d.cpp screen_demo_od3d.cpp)
+# Réglages et sous-menus au gabarit du moteur par bandes (PLAN_2026-12-10_interface.md §7.6, T102) : l'onglet Réglages
+# et la feuille de l'éditeur de valeur en pages
+target_sources(firmware PRIVATE page_settings_od3d.cpp page_value_editor_od3d.cpp)

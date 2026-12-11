@@ -90,8 +90,10 @@ public:
     MI_SLEEP_FANS();
 };
 
-class ScreenSleep final : public BasicScreenMenu<MI_SLEEP_ENABLE, MI_SLEEP_DELAY, MI_SLEEP_SCREEN, MI_SLEEP_LIGHT, MI_SLEEP_HEATERS,
-                              MI_SLEEP_HEATERS_DELAY, MI_SLEEP_MOTORS, MI_SLEEP_Z_HOLD, MI_SLEEP_FANS, MI_SLEEP_NOW> {
+/// Trois sections (T102) : quand l'imprimante s'endort, ce qui s'endort, et s'endormir tout de suite
+class ScreenSleep final : public BasicScreenMenu<MI_SECTION<N_("When")>, MI_SLEEP_ENABLE, MI_SLEEP_DELAY,
+                              MI_SECTION<N_("What sleeps")>, MI_SLEEP_SCREEN, MI_SLEEP_LIGHT, MI_SLEEP_HEATERS, MI_SLEEP_HEATERS_DELAY, MI_SLEEP_MOTORS, MI_SLEEP_Z_HOLD, MI_SLEEP_FANS,
+                              MI_SECTION<N_("Now")>, MI_SLEEP_NOW> {
 public:
     ScreenSleep();
 };

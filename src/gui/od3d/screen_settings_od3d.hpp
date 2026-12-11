@@ -2,7 +2,8 @@
 /// OneDrop3D (interface G) : l'onglet Réglages en blocs (demande du 08/12 : « refais complètement tous les paramètres,
 /// l'entièreté de l'organisation […] des blocs pour les paramètres, donc il faut des titres courts »).
 /// - L'onglet est une grille de 12 blocs (ScreenSettings) de la taille des cartes Fichiers et Contrôle de l'accueil :
-///   une icône, un titre d'un ou deux mots, une petite valeur d'état (thème, réseau, calibrations à faire…).
+///   une icône, un titre d'un ou deux mots, une petite valeur d'état (thème, réseau, calibrations à faire…). Il est
+///   dessiné par le moteur par bandes (page_settings_od3d.hpp, T102) : la page arrive d'un seul flux.
 /// - Un bloc ouvre une liste G : les éléments de Prusa (MI_*) et les nôtres, avec leur logique, rangés par sujet.
 ///   Quand un menu de Prusa forme déjà un sujet (Matériel, Réseau, Langue, Système, Infos), le bloc l'ouvre tel quel :
 ///   il suit Prusa à chaque version.
@@ -14,6 +15,8 @@
 #include "menu_od3d.hpp"
 #include "menu_items_od3d.hpp"
 #include "mi_transition_od3d.hpp"
+#include "page_screen_od3d.hpp"
+#include "page_settings_od3d.hpp"
 #include "screen_boot_sounds_od3d.hpp"
 #include "screen_demo_od3d.hpp"
 #include "screen_filament_presets_od3d.hpp"
@@ -170,9 +173,10 @@ public:
     ScreenDiagnostics();
 };
 
-/// L'onglet Réglages : la grille des blocs (layout::settings_block). La molette va d'un bloc à l'autre, puis à l'en-tête
-/// et aux onglets ; l'appui long ouvre les réglages expérimentaux de Prusa, comme dans son menu Réglages.
-class ScreenSettings final : public Screen {
+/// L'onglet Réglages : la grille des blocs (page_settings_od3d.hpp), une cible (ui::Zone) par bloc. La molette va d'un
+/// bloc à l'autre, puis à l'en-tête et aux onglets ; l'appui long ouvre les réglages expérimentaux de Prusa, comme dans
+/// son menu Réglages. Les valeurs d'état sont lues à la construction.
+class ScreenSettings final : public ui::PageScreen {
 public:
     ScreenSettings();
 
@@ -187,8 +191,9 @@ private:
     explicit ScreenSettings(std::index_sequence<I...>);
 
     Header header;
-    std::array<std::array<char, 24>, layout::max_blocks> states {}; ///< valeur d'état de chaque bloc (en RAM)
-    IconCard blocks[layout::max_blocks];
+    SettingsModel model;
+    std::array<std::array<char, 24>, SettingsModel::max_blocks> states {}; ///< valeur d'état de chaque bloc (en RAM)
+    ui::Zone zones[SettingsModel::max_blocks];
     TabBar tabs;
 };
 

@@ -2,6 +2,7 @@
 
 #include <gui/dialogs/dialog_menu_virtual.hpp>
 #include <MItem_tools.hpp>
+#include <gui/od3d/style_od3d.hpp>
 
 MenuItemSelectMenu::MenuItemSelectMenu(const string_view_utf8 &label)
     : IWindowMenuItem(label, 1) {}
@@ -56,7 +57,7 @@ void MenuItemSelectMenu::force_set_current_item(int set) {
 }
 
 Color MenuItemSelectMenu::resolved_value_text_color(Color base_color) const {
-    return (is_focused() && IsEnabled()) ? GuiDefaults::ColorSelected : base_color;
+    return (is_focused() && IsEnabled()) ? od3d::style::accent : base_color; // OneDrop3D (T102) : l'accent du thème
 }
 
 void MenuItemSelectMenu::printExtension(Rect16 extension_rect, Color color_text, Color color_back, [[maybe_unused]] ropfn raster_op) const {
@@ -75,7 +76,7 @@ void MenuItemSelectMenu::printExtension(Rect16 extension_rect, Color color_text,
     // extension_rect = Rect16::fromLTWH(extension_rect.Left(), extension_rect.Top(), extension_rect.Width(), extension_rect.Height() - 4);
 
     if constexpr (GuiDefaults::MenuSwitchHasBrackets) {
-        const auto bracket_color = (IsFocused() && IsEnabled()) ? COLOR_DARK_GRAY : COLOR_SILVER;
+        const auto bracket_color = (IsFocused() && IsEnabled()) ? COLOR_DARK_GRAY : od3d::style::text_muted; // OneDrop3D (T102) : comme la valeur
 
         // Use different brackets for different behaviors
         // This is so that the user knows what pressing the item will do before they press it

@@ -220,8 +220,9 @@ TEST_CASE("od3d layout: card content stays off the rounded corners") {
 }
 
 TEST_CASE("od3d layout: settings blocks fit between the header and the tabs") {
-    for (uint8_t i = 0; i < layout::max_blocks; ++i) {
-        const Rect16 b = layout::settings_block(i);
+    // L'onglet Réglages (page_settings_od3d.hpp) : layout::cell(style::page, 3, 4, i)
+    for (uint8_t i = 0; i < 12; ++i) {
+        const Rect16 b = layout::cell(style::page, 3, 4, i);
         INFO("block " << int(i));
         // Anneau de 2 px compris : sous l'en-tête et sa zone de retour (46), au-dessus du trait des onglets (275)
         CHECK(b.Left() - 2 >= 6);
@@ -229,16 +230,35 @@ TEST_CASE("od3d layout: settings blocks fit between the header and the tabs") {
         CHECK(b.Top() - 2 >= 44);
         CHECK(b.Bottom() + 2 <= 274);
         CHECK(b.Width() >= 128); // au moins la taille de Fichiers et Contrôle sur l'accueil
-        CHECK(b.Height() == 48);
+        CHECK(b.Height() >= style::h_tile);
         for (uint8_t j = 0; j < i; ++j) {
-            const Rect16 o = layout::settings_block(j);
+            const Rect16 o = layout::cell(style::page, 3, 4, j);
             // Les anneaux de deux blocs voisins ne se touchent pas
             const Rect16 ri(b.Left() - 2, b.Top() - 2, b.Width() + 4, b.Height() + 4), rj(o.Left() - 2, o.Top() - 2, o.Width() + 4, o.Height() + 4);
             CHECK_FALSE(layout::overlap(ri, rj));
         }
     }
-    CHECK(layout::settings_block(layout::max_blocks).IsEmpty());
-    CHECK(layout::settings_block(2).Right() == 480 - 8 - 1); // la 3e colonne s'arrête à la marge de droite
+    CHECK(layout::cell(style::page, 3, 4, 2).Right() == 480 - 8 - 1); // la 3e colonne s'arrête à la marge de droite
+}
+
+TEST_CASE("od3d layout: lists fill the screen when they fit, scroll at 40 px otherwise") {
+    for (int count = 1; count <= 30; ++count) {
+        INFO("lignes " << count);
+        const int pitch = layout::row_pitch(count, layout::list.Height());
+        CHECK(pitch >= style::h_row_min);
+        CHECK(pitch <= style::h_row_max);
+        if (count * style::h_row_min <= layout::list.Height()) {
+            CHECK(count * pitch <= layout::list.Height()); // elle tient sans défiler
+        } else {
+            CHECK(pitch == style::h_row);
+        }
+    }
+    // Les lignes et la piste dans la zone de la liste, sans se toucher
+    const Rect16 row = layout::list_row(layout::list, style::h_row, 0), track = layout::list_track(layout::list);
+    CHECK(row == Rect16(8, 46, 464, 40));
+    CHECK(track == Rect16(474, 46, 4, 229));
+    CHECK(row.Right() + style::ring < track.Left());
+    CHECK(layout::list_row(layout::list, 38, 5).Bottom() <= layout::list.Bottom());
 }
 
 // ---- Disposition v2 (PLAN_2026-12-10_interface.md §2.4) ----

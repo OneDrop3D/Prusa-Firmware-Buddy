@@ -108,8 +108,10 @@ public:
 
 static_assert(preset_filament_type_count <= 14 && user_filament_type_count <= 8, "Une ligne par matière");
 
-class ScreenChamberClimate final : public BasicScreenMenu<MI_CLIMATE_RECIPES, MI_SOFT_COOLDOWN_STATE, MI_COOLDOWN_STEP, MI_COOLDOWN_INTERVAL,
-                                       MI_COOLDOWN_FLOOR, MI_COOLDOWN_START, MI_CLIMATE_FILAMENTS> {
+/// Deux sections (T102) : les recettes (par matière, par filament), puis la descente douce du plateau. « Chambre par
+/// filament » remonte sous les recettes de matière, dans la même section
+class ScreenChamberClimate final : public BasicScreenMenu<MI_SECTION<N_("Recipes")>, MI_CLIMATE_RECIPES, MI_CLIMATE_FILAMENTS,
+                                       MI_SECTION<N_("Slow cool-down")>, MI_SOFT_COOLDOWN_STATE, MI_COOLDOWN_STEP, MI_COOLDOWN_INTERVAL, MI_COOLDOWN_FLOOR, MI_COOLDOWN_START> {
 public:
     ScreenChamberClimate();
 };

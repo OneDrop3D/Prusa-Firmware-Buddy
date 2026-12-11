@@ -484,7 +484,7 @@ private:
     BasicWindow line;
 };
 
-/// Retour de l'en-tête d'un menu Prusa : ferme l'écran, comme sa ligne « ‹ Retour » ; le balayage va à la liste
+/// Retour de l'en-tête d'un menu Prusa : ferme l'écran, ou le dialogue de choix (T102) ; le balayage va à la liste
 void menu_back();
 
 /// Barre d'onglets du bas : Accueil, Imprimer, Atelier, Réglages. Le repère orange de l'onglet actif glisse de l'onglet

@@ -145,7 +145,8 @@ struct RowSpec {
 /// Ligne de liste, pas style::h_row : trait du haut (sauf la première), tuile d'icône à pad, libellé sur 1 ou 2 lignes,
 /// valeur et accessoire calés à pad du bord droit. Une ligne coupée en bas d'une liste est simplement coupée par clip()
 void row(Canvas &c, Rect16 row, const RowSpec &spec, State state, Edge edge);
-/// Titre de section : gras estompé à pad, filet de 1 px jusqu'au bord droit (choix A, style::Choices)
+/// Titre de section, gras à pad. Choix retenu (B, style::Choices) : sans filet, collé à la carte qu'il annonce (gap_s
+/// au-dessus d'elle, la place libre au-dessus de lui), en text_soft ; variante A : au milieu, estompé, filet jusqu'au bord
 void section(Canvas &c, Rect16 row, const Text &title);
 /// Note : une icône du ton à la place de la tuile, la phrase (lignes séparées par '\n') en texte doux ou de son ton
 void note(Canvas &c, Rect16 row, const Text &text, Tone tone = Tone::neutral, uint8_t lines = 2);
@@ -154,6 +155,29 @@ void note(Canvas &c, Rect16 row, const Text &text, Tone tone = Tone::neutral, ui
 void progress_note(Canvas &c, Rect16 row, const Text &text, int8_t percent, uint8_t spin);
 /// Curseur de défilement dans track (4 px de large) : shown éléments visibles sur count, à partir de offset
 void scrollbar(Canvas &c, Rect16 track, int shown, int count, int offset);
+
+/// Une place d'une liste (gabarit « liste ») : une ligne, un titre de section ou une note, telle que l'écran la décrit
+/// au moment du dessin
+struct ListItem {
+    enum class Kind : uint8_t { none, row, section, note };
+    Kind kind = Kind::none;
+    RowSpec row {}; ///< une ligne ; section et note : row.label est le texte, row.tone le ton de la note
+    State state {};
+    Edge edge = Edge::single; ///< une carte par groupe de lignes, entre deux titres de section
+};
+/// Une liste décrite place par place au dessin : rien n'est gardé, une liste de 40 lignes ne coûte qu'une place sur la
+/// pile (item() la remplit). Liste G : menu_od3d.cpp ; banc : pages_reglages.cpp
+struct ListSpec {
+    Rect16 rect = layout::list; ///< zone de la liste (layout::list, layout::list_tall)
+    int16_t pitch = style::h_row; ///< layout::row_pitch
+    uint8_t places = 0; ///< places peintes depuis le haut, la ligne coupée en bas comprise
+    int count = 0, first = 0, shown = 0; ///< curseur : lignes de la liste, première montrée, lignes entières montrées
+    void (*item)(const void *ctx, uint8_t place, ListItem &out) = nullptr;
+    const void *ctx = nullptr;
+};
+/// Les places dans rect (la dernière coupée net en bas), au pas pitch, puis le curseur de défilement si count > shown.
+/// Le fond de la page est déjà peint (c.background). Une note : son icône et une ou deux lignes au milieu de sa place
+void list(Canvas &c, const ListSpec &spec);
 
 struct PanelSpec {
     Text title {}; ///< font_body, estompé, à (pad, gap_s + 2)

@@ -5,9 +5,11 @@ blocs pour les paramètres, donc il faut des titres courts ».
 
 ## L'onglet Réglages
 
-L'onglet Réglages (`od3d::ScreenSettings`, `src/gui/od3d/screen_settings_od3d.*`) affiche une grille de blocs :
-- chaque bloc mesure 150 × 48 px (la carte Fichiers de l'accueil fait 128 × 48) ;
-- 3 blocs par rangée, 4 rangées, sans défilement (`layout::settings_block`, testé dans `layout_od3d_test.cpp`).
+L'onglet Réglages (`od3d::ScreenSettings`, `src/gui/od3d/screen_settings_od3d.*`) affiche une grille de blocs, dessinée
+par le moteur par bandes d'un seul flux (page `page_settings_od3d.*`, T102 ; une cible `ui::Zone` par bloc) :
+- chaque bloc mesure 149 × 50 ou 51 px (la carte Fichiers de l'accueil fait 128 × 48) ;
+- 3 blocs par rangée, 4 rangées, sans défilement (`layout::cell(style::page, 3, 4, i)`, testé dans `layout_od3d_test.cpp`) ;
+- sans MMU, 11 blocs : ceux qui suivent MMU remontent d'une case.
 
 Un bloc contient une icône, un titre court (10 caractères tiennent en gras, sinon le titre passe en petit) et une valeur
 d'état de 12 caractères au plus. La molette passe d'un bloc à l'autre, puis à l'en-tête et aux onglets. L'appui long
@@ -31,16 +33,29 @@ ouvre les réglages expérimentaux de Prusa, comme son menu Réglages.
 ## Les listes ouvertes par un bloc
 
 Retour du 08/12 au soir : « les sous-catégories des paramètres peuvent être mieux faites », « le sound design n'est pas clair ».
-Toutes les listes ouvertes par un bloc ont la même forme (`menu_od3d.*`) :
-- **Titres de section** (`MI_SECTION<N_("…")>`, avant les lignes qu'ils regroupent) : en gras, gris clair, sur le fond de
-  l'écran. Ni la molette ni le doigt ne s'y arrêtent (`MenuWithSections::is_item_focusable`) ; quand la molette remonte sur
-  la 1re ligne d'un groupe, son titre reste visible.
+Toutes les listes ont la même forme (`menu_od3d.*`, gabarit « liste » de `doc/od3d/STYLE.md` §7, T102), celles de
+Prusa comprises : chaque liste est recomposée par le moteur par bandes (`ui::list`), d'un seul flux, puis chaque élément de
+Prusa peint sa valeur à droite de sa ligne. La molette ne recompose que la ligne quittée et la ligne atteinte.
+- **Titres de section** (`MI_SECTION<N_("…")>`, avant les lignes qu'ils regroupent) : en gras, gris clair, sans filet
+  (choix de l'utilisateur du 11/12), collés à la carte qu'ils annoncent, la place libre au-dessus d'eux. Ni la molette ni
+  le doigt ne s'y arrêtent (`MenuWithSections::is_item_focusable`) ; quand la molette remonte sur la 1re ligne d'un
+  groupe, son titre reste visible. **Une liste de plus de 6 lignes a des titres de section.**
 - **Une carte par groupe** : coins arrondis en haut et en bas de chaque groupe, traits de séparation entre les lignes.
 - **Notes** (`MI_NOTE<N_("…")>`) : une phrase d'aide ou un avertissement (icône jaune), sur une ou deux lignes de
   44 caractères au plus, pas sélectionnable.
 - **Lignes** : titre court à gauche, valeur à droite ; la 2e ligne d'explication reste là où elle évite une erreur.
-- **Pages courtes** : une liste qui tient sur l'écran a des lignes plus hautes, pour le remplir (`row_pitch` : 40 px, ou
-  jusqu'à 60 px ; 4 lignes et plus remplissent la liste). La règle vaut pour toutes les listes, celles de Prusa comprises.
+- **Pages courtes** : une liste qui tient entière au pas de 38 px ou plus ne défile pas et remplit l'écran
+  (`layout::row_pitch` : 6 lignes à 38 px, 5 à 45, 4 à 57, 3 et moins à 60 ; sinon 40 px et la liste défile). La règle
+  vaut pour toutes les listes, celles de Prusa comprises.
+- **Valeurs à droite** : en gris (`style::text_muted`), la valeur en cours de réglage dans l'accent du thème.
+- **Revenir** : la flèche de l'en-tête, le balayage et l'appui long ferment la liste ; la ligne « Retour » de Prusa est
+  cachée.
+- **Ligne à choix** (une liste de Prusa qui ouvre ses choix, le plateau d'« Avant l'impression ») : le dialogue de choix
+  a la même forme (en-tête avec la flèche, qui le ferme ; pas de ligne « Retour » ; l'appui long le ferme aussi ; lignes
+  étirées ; la liste descend jusqu'en bas de l'écran, sans onglets).
+- **Régler une valeur** (une ligne à nombre touchée) : la grande feuille de l'éditeur (`ValueEditor`,
+  `page_value_editor_od3d.*`) : « - » et « + » grisés en butée ; clic ou OK = garder, appui long, balayage, Annuler ou
+  un toucher au-dessus de la feuille = annuler.
 
 Les titres et notes sont du texte : l'inventaire (`inventaire_reglages.py`) les ignore.
 
@@ -59,7 +74,7 @@ Les titres de section sont entre crochets.
     - [Fonctions de Prusa] les menus Input shaper et Phase stepping de Prusa (couper, revenir aux valeurs d'origine).
 - **Impression** :
   - [Au départ] plateau posé, absorption du plateau, stabilisation de la buse, maillage gardé, refaire le maillage ;
-  - [Pendant l'impression] température de la buse (dilatation, PID ou MPC), ventilation anticipée, reprise propre, collisions ;
+  - [Pendant l'impression] **température de la buse** ([Régulation] PID ou MPC, calibration du MPC ; [Débit] chauffe selon le débit, seuil, hausse maximale, hausse ; [Dilatation] compensation, correction, mesure de la dilatation), ventilation anticipée, reprise propre, collisions ;
   - [Fonctions de Prusa] **Fonctions de l'imprimante** : mode furtif, chargement automatique, rétraction, filament coincé, interruptions, contrôles et vérification du G-code, ventilateurs, collisions de Prusa.
 - **Filament** : [Matières] préréglages, OpenPrintTag ; [Chargement et capteurs] capteurs de filament, préchauffer tout au changement, demander la couleur au chargement.
 - **MMU** : [Fonctionnement] MMU activé, coupe-filament, relais de bobine, répartition des outils ; [Matériel] matériel du MMU, MMU par l'USB avant, résultat du chargeur de démarrage.
@@ -67,10 +82,10 @@ Les titres de section sont entre crochets.
   - tête d'impression en premier (diamètre et type de buse, chaussette) ;
   - type et variante d'imprimante, courroies 1.5GT, nettoyeur de buse (INDX) ;
   - le reste de ce que Prusa y met.
-- **Chambre** : [Air] filtration, climat de la chambre ; [Lumières et caméra] lumières (avec la luminosité et l'atténuation de l'écran), caméra.
+- **Chambre** : [Air] filtration, **climat de la chambre** ([Recettes] recettes par matière, chambre par filament ; [Descente douce] état, palier, durée d'un palier, jusqu'à, démarrer) ; [Lumières et caméra] lumières (avec la luminosité et l'atténuation de l'écran), caméra.
 - **Écran** :
   - [Apparence] thème, luminosité et atténuation de l'écran ;
-  - [Utilisation] mode veille, changement de page (Éclair : écran éteint pendant le dessin d'une nouvelle page, ou Directe), écran de progression, fermeture auto des menus, tri des fichiers, toucher ;
+  - [Utilisation] **mode veille** ([Quand] veille, délai ; [Ce qui s'endort] écran, lumière, chauffes et leur délai, moteurs, maintien de Z, ventilateurs ; [Maintenant] mettre en veille maintenant), changement de page (Éclair : écran éteint pendant le dessin d'une nouvelle page, ou Directe), écran de progression, fermeture auto des menus, tri des fichiers, toucher ;
   - [Image de démarrage] une phrase d'aide (préparer OD3D_IMG.QOI avec le convertisseur, le copier à la racine de la clé), importer depuis la clé USB, voir, image d'origine. Rangée sous Son jusqu'au 08/12 au soir.
 - **Son**, sur un seul niveau (« Démarrage et sons » n'existe plus) :
   - un bandeau jaune en haut en mode Silencieux : il coupe aussi les sons de l'interface ;

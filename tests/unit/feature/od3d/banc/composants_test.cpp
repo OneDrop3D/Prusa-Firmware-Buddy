@@ -1,6 +1,7 @@
 /// @file
 /// OneDrop3D : planches des composants (ui_od3d.hpp) dans le banc d'images : chaque composant, chaque aspect, au repos,
-/// ciblé et inactif, sur les deux fonds et dans les trois thèmes ; puis les trois choix de la maquette (§6.2) en A et en B.
+/// ciblé et inactif, sur les deux fonds et dans les trois thèmes ; puis les trois choix de la maquette (§6.2) : ceux de
+/// l'utilisateur, puis les variantes écartées.
 #include "banc.hpp"
 
 #include <gui/od3d/spool_draw.hpp>
@@ -236,7 +237,7 @@ TEST_CASE("od3d banc: status band") {
     });
 }
 
-// ---- Les trois choix de la maquette (§6.2), A puis B : sélection, titre de section, cartes ----
+// ---- Les trois choix de la maquette (§6.2) : ceux de l'utilisateur (A, B, A), puis les variantes écartées ----
 
 namespace {
 void choices_sheet(const char *name) {
@@ -262,9 +263,9 @@ void choices_sheet(const char *name) {
 }
 } // namespace
 
-TEST_CASE("od3d banc: the three choices, A and B") {
-    choices_sheet("choix-A");
-    style::choices = { .selection_notch = true, .section_rule = false, .card_edge = true };
-    choices_sheet("choix-B");
+TEST_CASE("od3d banc: the three choices, chosen and not chosen") {
+    choices_sheet("choix-retenus");
+    style::choices = { .selection_notch = true, .section_rule = true, .card_edge = true }; // B, A, B
+    choices_sheet("choix-ecartes");
     style::choices = {};
 }

@@ -1,6 +1,7 @@
 /// @file
 #include "screen_calib_assistant_od3d.hpp"
 #include "accelerometer_guide_od3d.hpp" // enable_button
+#include "assistant_flow_od3d.hpp"
 
 #include "menu_od3d.hpp" // section_tab
 #include "screen_damping_od3d.hpp"
@@ -369,6 +370,10 @@ namespace {
     /// la tête : ni question, ni étape de pose ou de retrait
     constexpr bool attachable = HAS_ATTACHABLE_ACCELEROMETER();
 
+    /// UI-42 : demandé (chaussette ou pose, faite ou passée) jusqu'au « C'est fait » du retrait ; hors de Flow, qu'une
+    /// nouvelle proposition remet à zéro. Inconnu au démarrage
+    assistant_flow::Accel accel_state = assistant_flow::Accel::unknown;
+
     /// Lance les tests restants de la série à froid, accéléromètre fixé (accel : la réponse du ventilateur y passe aussi,
     /// avant « Retirez l'accéléromètre »), ou tous les autres
     void run_part(bool accel) {
@@ -400,16 +405,26 @@ namespace {
         return flow.mask & ~accel_tests() & ~flow.started;
     }
 
-    /// Après l'accéléromètre (fait, passé ou absent) : plateau, puis le reste ; sinon le bilan. bed_checked : le plateau
-    /// vide a déjà été confirmé avec le retrait de l'accéléromètre (une question de moins, demande du 08/12)
+    /// Après l'accéléromètre (fait, passé, annulé ou absent) : son retrait s'il a pu être fixé (UI-42 : rien ne chauffe
+    /// ni n'extrude avant), plateau, puis le reste ; sinon le bilan. bed_checked : le plateau vide a déjà été confirmé avec
+    /// le retrait de l'accéléromètre (une question de moins, demande du 08/12)
     void next_after_accel(bool bed_checked) {
+        using assistant_flow::Next;
         const uint32_t rest = rest_after_accel();
-        if (flow.cancelled || !rest) {
+        switch (assistant_flow::after_accel(attachable ? accel_state : assistant_flow::Accel::removed, assistant::accelerometer() == Accelerometer::yes,
+            flow.cancelled, rest != 0, (rest & bed_tests()) != 0, bed_checked)) {
+        case Next::detach:
+            flow.stage = Stage::detach;
+            break;
+        case Next::summary:
             flow.stage = Stage::summary;
-        } else if ((rest & bed_tests()) && !bed_checked) {
+            break;
+        case Next::bed:
             flow.stage = Stage::bed;
-        } else {
+            break;
+        case Next::run:
             run_part(false);
+            break;
         }
     }
 
@@ -466,7 +481,7 @@ namespace {
         case Stage::cooling:
         case Stage::sock_off:
             marlin_client::gcode("M107");
-            flow.stage = Stage::summary;
+            next_after_accel(); // chaussette retirée, ou accéléromètre fixé avant une origine perdue : le retrait d'abord
             break;
         case Stage::attach:
         case Stage::checking:
@@ -1380,7 +1395,8 @@ void ScreenCalibAssistant::update() {
                 enter_cooling();
                 break;
             default:
-                flow.stage = Stage::summary;
+                flow.cancelled = true; // impression partie : fin de la session, le retrait d'abord (UI-42)
+                next_after_accel();
                 break;
             }
         }
@@ -1706,6 +1722,7 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
             if (!attachable) {
                 start_check();
             } else {
+                accel_state = assistant_flow::Accel::asked; // UI-42 : son retrait sera confirmé avant toute chauffe
                 flow.stage = has_sock() ? Stage::sock_off : Stage::attach;
             }
         } else if (tag == tag_c) {
@@ -1737,6 +1754,7 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
         }
         break;
     case Stage::detach:
+        accel_state = assistant_flow::Accel::removed;
         next_after_accel(true); // le plateau vide était demandé avec le retrait (texte de l'étape)
         break;
     case Stage::bed:

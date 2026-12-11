@@ -34,6 +34,10 @@ add_executable(text_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/text_od3d_test.cpp)
 target_include_directories(text_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(text_od3d_tests)
 
+add_executable(assistant_flow_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/assistant_flow_test.cpp)
+target_include_directories(assistant_flow_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+add_catch_test(assistant_flow_od3d_tests)
+
 add_executable(
   draw_od3d_tests
   ${CMAKE_CURRENT_SOURCE_DIR}/draw_od3d_test.cpp ${CMAKE_SOURCE_DIR}/src/gui/od3d/thumbnail_od3d.cpp

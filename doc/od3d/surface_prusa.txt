@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 190 fichiers, +2618 -417 lignes, 633 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 190 fichiers, +2624 -417 lignes, 633 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
@@ -81,7 +81,7 @@
 21	11	13	src/gui/dialogs/dialog_menu_virtual.cpp
 15	10	4	src/gui/dialogs/i_radio_button.cpp
 8	0	2	src/gui/fonts.hpp
-48	2	8	src/gui/guimain.cpp
+54	2	8	src/gui/guimain.cpp
 3	0	1	src/gui/lazyfilelist.hpp
 3	2	3	src/gui/menu_item/menu_item_select_menu.cpp
 3	1	2	src/gui/menu_item/specific/menu_items_chamber.cpp

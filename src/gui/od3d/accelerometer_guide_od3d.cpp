@@ -67,16 +67,22 @@ void show_note(ui::Targets &screen, MeasureFoot &foot, std::span<char> buffer, c
     screen.mark(layout::note(foot.lines));
 }
 
-void show_button(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, uint8_t i, const ui::ButtonSpec &spec, bool enabled) {
-    ui::ButtonSpec &shown = foot.buttons[i];
+void enable_button(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, uint8_t i, bool enabled) {
     const uint8_t bit = uint8_t(1u << i);
-    if (shown.label == spec.label && shown.icon == spec.icon && shown.look == spec.look && bool(foot.enabled & bit) == enabled) {
+    if (bool(foot.enabled & bit) == enabled) {
         return;
     }
-    shown = spec;
     foot.enabled = enabled ? uint8_t(foot.enabled | bit) : uint8_t(foot.enabled & ~bit);
     zone.enable(enabled);
     screen.mark(foot_button(i));
+}
+
+void show_action(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, bool busy, bool enabled, const char *msgid, const img::Resource *icon) {
+    if (foot.buttons[0].label.empty() || (foot.buttons[0].look == ui::Look::outline) != busy) {
+        foot.buttons[0] = action_button(busy, msgid, icon);
+        screen.mark(foot_button(0));
+    }
+    enable_button(screen, foot, zone, 0, enabled);
 }
 
 void spin_note(ui::Targets &screen, ui::Chrome &chrome, const MeasureFoot &foot) {

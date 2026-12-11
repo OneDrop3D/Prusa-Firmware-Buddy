@@ -49,6 +49,7 @@ ScreenEJump::ScreenEJump(uint8_t slot)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
     model.foot.lines = e_jump_lines;
+    model.foot.buttons[1] = { .label = ui::tr(N_("Clear")), .look = ui::Look::danger };
     constexpr const char *labels[] = { N_("Safe jump"), N_("Max filament accel."), N_("Line accel. (estimated)") };
     for (uint8_t i = 0; i < model.values.size(); ++i) {
         model.values[i] = { .label = ui::tr(labels[i]), .value = ui::raw(value_buf[i].data()) };
@@ -193,9 +194,8 @@ void ScreenEJump::update() {
     const bool ours = (running && s.slot == slot) || pending;
     const bool printing = marlin_client::is_printing();
     // ECR-2 : pas pendant l'assistant, l'accéléromètre peut être sur la buse
-    show_button(*this, model.foot, action, 0, action_button(ours, N_("Start"), &img::print_16x16),
-        ours || (!running && !printing && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot))));
-    show_button(*this, model.foot, clear, 1, { .label = ui::tr(N_("Clear")), .look = ui::Look::danger }, !running && !pending && e_jump::record(slot).has_jump());
+    show_action(*this, model.foot, action, ours, ours || (!running && !printing && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot))), N_("Start"), &img::print_16x16);
+    enable_button(*this, model.foot, clear, 1, !running && !pending && e_jump::record(slot).has_jump());
     spin_note(*this, model.chrome, model.foot);
 
     // Un élément désactivé ne garde pas le focus (le retour de l'en-tête, premier élément, ferait quitter l'écran)

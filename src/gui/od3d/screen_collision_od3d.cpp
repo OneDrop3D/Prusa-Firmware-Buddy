@@ -150,6 +150,9 @@ ScreenCollisionTest::ScreenCollisionTest()
     StringViewUtf8Parameters<8> params;
     _("Threshold %d g").formatted(params, int(co::test_status().threshold_g)).copyToRAM(threshold_text.data(), threshold_text.size());
     update();
+    if (again.IsEnabled()) {
+        again.SetFocus(); // essai déjà fini (rouvert par la pastille) : « Réessayer » sous la molette
+    }
 }
 
 void ScreenCollisionTest::update() {
@@ -210,7 +213,7 @@ void ScreenCollisionTest::update() {
 
     // « Réessayer » : inactif pendant l'essai (rien ne l'arrête) ; la molette le prend dès qu'il redevient possible
     const bool was = model.foot.enabled & 1u;
-    show_button(*this, model.foot, again, 0, model.foot.buttons[0], !st.running);
+    enable_button(*this, model.foot, again, 0, !st.running);
     if (!st.running && !was) {
         again.SetFocus();
     }

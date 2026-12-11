@@ -176,7 +176,8 @@ ScreenPa::ScreenPa(uint8_t slot)
     for (uint8_t i = 0; i < model.k.size(); ++i) {
         model.k[i] = ui::raw(legend_text[i].data());
     }
-    model.foot.buttons[2] = { .label = ui::tr(N_("Flow, temp.")) }; // on y regarde les valeurs même pendant une mesure ou une impression
+    model.foot.buttons[1] = { .label = ui::tr(N_("Clear")), .look = ui::Look::danger };
+    model.foot.buttons[2] = { .label = ui::tr(N_("Flow, temp.")) }; // toujours actif : on y regarde les valeurs même pendant une mesure ou une impression
     shown = pa::status();
     shown_running = pa::is_running();
     shown_runs = pa::run_count();
@@ -353,9 +354,8 @@ void ScreenPa::update() {
     // Pas pendant une mesure du débit ou de la température (F5, F6) : elle passerait après ; ni pendant l'assistant
     // (ECR-2 : la buse chaufferait avec l'accéléromètre fixé dessus)
     const bool can_measure = !busy && !calib::is_running() && !printing && !calibration_assistant_active() && reachable(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
-    show_button(*this, model.foot, action, 0, action_button(busy, N_("Measure"), &img::nozzle_16x16), busy || can_measure);
-    show_button(*this, model.foot, clear, 1, { .label = ui::tr(N_("Clear")), .look = ui::Look::danger }, !busy && pa::record(slot).has_k());
-    show_button(*this, model.foot, calib, 2, model.foot.buttons[2], true);
+    show_action(*this, model.foot, action, busy, busy || can_measure, N_("Measure"), &img::nozzle_16x16);
+    enable_button(*this, model.foot, clear, 1, !busy && pa::record(slot).has_k());
     // Bascules : le motif de la mesure en cours ne change pas ; la meilleure ligne, s'il y a des lignes
     const uint8_t toggles = uint8_t(1u | (busy ? 0u : 2u) | (has_lines(slot) ? 4u : 0u));
     if (toggles != model.toggles_enabled) {

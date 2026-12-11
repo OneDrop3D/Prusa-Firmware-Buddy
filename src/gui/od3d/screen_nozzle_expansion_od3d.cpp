@@ -165,6 +165,7 @@ ScreenNozzleExpansion::ScreenNozzleExpansion()
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
     model.foot.lines = expansion_lines;
+    model.foot.buttons[1] = { .label = ui::tr(N_("Prusa model")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline };
     model.slope = { .label = ui::raw(title_buf.data()), .value = ui::raw(slope_buf.data()), .sub = ui::raw(prusa_buf.data()), .big = true };
     model.at_250 = ui::raw(at_250_buf.data());
     model.spread = ui::raw(spread_buf.data());
@@ -276,10 +277,8 @@ void ScreenNozzleExpansion::update() {
 
     const bool busy = now_running || pending;
     const bool idle = !now_running && !pending && !marlin_client::is_printing();
-    show_button(*this, model.foot, action, 0, action_button(busy, N_("Start"), &img::print_16x16),
-        busy || (!marlin_client::is_printing() && !calibration_assistant_active())); // ECR-2 : accéléromètre peut-être sur la buse
-    show_button(*this, model.foot, prusa_button, 1, { .label = ui::tr(N_("Prusa model")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline },
-        idle && slope != comp::prusa_slope_mm_per_c);
+    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !calibration_assistant_active()), N_("Start"), &img::print_16x16); // ECR-2 : accéléromètre peut-être sur la buse
+    enable_button(*this, model.foot, prusa_button, 1, idle && slope != comp::prusa_slope_mm_per_c);
     spin_note(*this, model.chrome, model.foot);
 }
 

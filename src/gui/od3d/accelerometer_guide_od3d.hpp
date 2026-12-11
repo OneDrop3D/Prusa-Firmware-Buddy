@@ -50,8 +50,12 @@ bool may_start_measure(float max_nozzle_c = std::numeric_limits<float>::infinity
 void show_note(ui::Targets &screen, MeasureFoot &foot, std::span<char> buffer, const string_view_utf8 &text, style::Tone tone = style::Tone::neutral,
     bool busy = false, int8_t percent = -1);
 
-/// Le bouton i du pied : libellé et aspect, actif ou non (sa cible aussi) ; marque le bouton s'il change
-void show_button(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, uint8_t i, const ui::ButtonSpec &spec, bool enabled);
+/// Le bouton i du pied actif ou non (sa cible aussi) ; marque le bouton s'il change
+void enable_button(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, uint8_t i, bool enabled);
+
+/// L'action, en colonne 0 : msgid et son icône (primary), « Annuler » (outline) pendant la mesure (busy) ; actif ou non ;
+/// marque le bouton s'il change
+void show_action(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, bool busy, bool enabled, const char *msgid, const img::Resource *icon);
 
 /// L'anneau de la note tourne pendant une mesure dont l'avancement est inconnu : sa position suit l'heure
 void spin_note(ui::Targets &screen, ui::Chrome &chrome, const MeasureFoot &foot);

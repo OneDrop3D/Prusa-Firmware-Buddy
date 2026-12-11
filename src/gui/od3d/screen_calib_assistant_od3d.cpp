@@ -1,6 +1,6 @@
 /// @file
 #include "screen_calib_assistant_od3d.hpp"
-#include "accelerometer_guide_od3d.hpp" // show_button
+#include "accelerometer_guide_od3d.hpp" // enable_button
 
 #include "menu_od3d.hpp" // section_tab
 #include "screen_damping_od3d.hpp"
@@ -1443,7 +1443,6 @@ void ScreenCalibAssistant::update() {
 }
 
 void ScreenCalibAssistant::show() {
-    StringViewUtf8Parameters<64> info_params; // les textes mis en forme, copiés dans info_text avant la fin
     bool in_place = false; // texte déjà écrit dans info_text
     const assistant::Progress p = assistant::progress();
     const calib_registry::Context ctx = assistant::context();
@@ -1637,7 +1636,7 @@ void ScreenCalibAssistant::show() {
         !(flow.cancelled && run),
     };
     for (uint8_t i = 0; i < std::size(enabled); ++i) {
-        show_button(*this, model.foot, *zones[i], i, model.foot.buttons[i], enabled[i]);
+        enable_button(*this, model.foot, *zones[i], i, enabled[i]);
     }
     // La molette part du bouton utile de l'étape ; « Continuer » le reprend dès qu'il devient possible
     if (const uint8_t want = uint8_t(buttons_stage ^ (s.a && s.a_enabled ? 0x40 : 0)); focus_stage != want) {

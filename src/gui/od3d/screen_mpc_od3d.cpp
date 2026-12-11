@@ -299,8 +299,7 @@ void ScreenMpcCalibration::update() {
     const bool busy = st.running || pending;
     // Un seul bouton : « Calibrer », « Annuler » pendant la calibration ; ECR-2 : pas pendant l'assistant, l'accéléromètre
     // est peut-être sur la buse
-    show_button(*this, model.foot, action, 0, action_button(busy, N_("Calibrate"), &img::calibrate_white_16x16),
-        busy || (!marlin_client::is_printing() && !calibration_assistant_active()));
+    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !calibration_assistant_active()), N_("Calibrate"), &img::calibrate_white_16x16);
     spin_note(*this, model.chrome, model.foot);
 }
 

@@ -174,7 +174,7 @@ void ScreenSpeedMap::update() {
         show_info();
     }
     const bool busy = now_running || pending;
-    show_button(*this, model.foot, action, 0, action_button(busy, N_("Start"), &img::print_16x16), busy || !marlin_client::is_printing());
+    show_action(*this, model.foot, action, busy, busy || !marlin_client::is_printing(), N_("Start"), &img::print_16x16);
     spin_note(*this, model.chrome, model.foot);
 
     // ACC-1 (une fois par mesure) : refusée sans bouger, l'accéléromètre ne répond pas

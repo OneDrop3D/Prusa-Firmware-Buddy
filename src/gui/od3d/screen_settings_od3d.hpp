@@ -108,7 +108,7 @@ public:
     ScreenSetMMU();
 
 protected:
-    /// UI-32 : « MMU » (M709 S0) éteint pendant une impression
+    /// UI-32 : « MMU » (M709 S0) et le matériel du MMU éteints pendant une impression
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
@@ -196,6 +196,8 @@ protected:
 private:
     template <size_t... I>
     explicit ScreenSettings(std::index_sequence<I...>);
+
+    void lock(); ///< revue de UI-32 : Matériel et Système éteints pendant une impression
 
     Header header;
     SettingsModel model;

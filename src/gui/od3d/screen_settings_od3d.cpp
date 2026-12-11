@@ -16,6 +16,7 @@
 #include <cstring>
 #include <feature/od3d/store_od3d.hpp>
 #include <language_eeprom.hpp>
+#include <marlin_client.hpp>
 #include <netdev.h>
 #include <ScreenHandler.hpp>
 #include <screen_menu_experimental_settings.hpp>
@@ -62,6 +63,7 @@ ScreenSetMMU::ScreenSetMMU()
 
 void ScreenSetMMU::lock() {
     lock_while_printing(Item<MI_MMU_ENABLE>());
+    lock_while_printing(Item<MI_HW_MMU>()); // revue de UI-32 : la longueur du tube du MMU (menu de Prusa, sans garde)
 }
 
 void ScreenSetMMU::windowEvent(window_t *sender, GUI_event_t event, void *param) {
@@ -152,6 +154,9 @@ namespace {
         State state;
         const char *hint = nullptr; ///< msgid du texte fixe (State::hint)
         bool translated = true; ///< false : le titre tel quel (« MMU »)
+        /// Éteint pendant une impression (revue de UI-32) : des menus de Prusa qu'il n'ouvre pas pendant une impression,
+        /// sans garde (buse, type d'imprimante, courroies, tube du MMU ; réinitialisation d'usine, chargement de réglages)
+        bool print_lock = false;
     };
 
     // Dans l'ordre de la grille, 3 par rangée (utils/od3d/inventaire_reglages.py lit cette table)
@@ -162,13 +167,13 @@ namespace {
 #if HAS_MMU2()
         { &img::finda_16x16, "MMU", open_screen<ScreenSetMMU>, Tile::filament, State::mmu, nullptr, false },
 #endif
-        { &img::nozzle_16x16, N_("Hardware"), open_screen<ScreenMenuHardware>, Tile::motion, State::hint, N_("Head, nozzle") },
+        { &img::nozzle_16x16, N_("Hardware"), open_screen<ScreenMenuHardware>, Tile::motion, State::hint, N_("Head, nozzle"), true, true },
         { &img::enclosure_16x16, N_("Chamber"), open_screen<ScreenSetChamber>, Tile::heat, State::hint, N_("Air, lights") },
         { &img::home_shape_16x16, N_("Display"), open_screen<ScreenSetDisplay>, Tile::neutral, State::theme },
         { &img::music_16x16, N_("Sound"), open_screen<ScreenSetSound>, Tile::neutral, State::sound },
         { &img::lan_16x16, N_("Network"), open_screen<ScreenMenuNetwork>, Tile::network, State::network },
         { &img::language_16x16, N_("Language"), open_screen<ScreenMenuLangAndTime>, Tile::network, State::language },
-        { &img::settings_16x16, N_("System"), open_screen<ScreenMenuSystem>, Tile::neutral, State::hint, N_("Diagnostics") },
+        { &img::settings_16x16, N_("System"), open_screen<ScreenMenuSystem>, Tile::neutral, State::hint, N_("Diagnostics"), true, true },
         { &img::info_16x16, N_("Info"), open_screen<ScreenMenuInfo>, Tile::neutral, State::version },
     };
     static_assert(std::size(block_defs) <= SettingsModel::max_blocks, "12 blocs au plus : la grille ne défile pas");
@@ -275,19 +280,42 @@ ScreenSettings::ScreenSettings(std::index_sequence<I...>)
         shown.tone = fill_state(b, states[i]);
         shown.state = ui::raw(states[i].data());
     }
+    lock();
     zones[0].SetFocus();
 }
 
+void ScreenSettings::lock() {
+    const bool printing = marlin_client::is_printing();
+    for (size_t i = 0; i < block_count(); ++i) {
+        if (block_defs[i].print_lock && model.blocks[i].enabled == printing) {
+            model.blocks[i].enabled = !printing;
+            zones[i].enable(!printing, printing); // marque sa place ; éteint, il passe le focus
+        }
+    }
+}
+
 void ScreenSettings::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    // Appui long : les réglages expérimentaux de Prusa, comme son menu Réglages (au lieu de fermer l'écran)
+    // Appui long : les réglages expérimentaux de Prusa (pas, courants, sens des moteurs), comme son menu Réglages (au lieu
+    // de fermer l'écran) ; pas pendant une impression (revue de UI-32)
     if (event == GUI_event_t::HELD_RELEASED && !GetFirstDialog()) {
-        open_screen<ScreenMenuExperimentalSettings>();
+        if (marlin_client::is_printing()) {
+            ui::say_print_lock();
+        } else {
+            open_screen<ScreenMenuExperimentalSettings>();
+        }
         return;
+    }
+    if (event == GUI_event_t::LOOP) {
+        lock();
     }
     // Un bloc touché ou cliqué : sa liste
     if (event == GUI_event_t::CHILD_CLICK) {
         if (const size_t tag = reinterpret_cast<uintptr_t>(param); tag < block_count()) {
-            block_defs[tag].open();
+            if (block_defs[tag].print_lock && marlin_client::is_printing()) {
+                ui::say_print_lock(); // l'impression vient de partir : le bloc s'éteint au prochain tour
+            } else {
+                block_defs[tag].open();
+            }
             return;
         }
     }

@@ -295,3 +295,14 @@ TEST_CASE("od3d banc: MMU list while printing (UI-32)") {
     const int16_t pitch = layout::row_pitch(int(idle.items.size()), idle.rect.Height());
     banc::only_changes(list_page, idle, printing, { layout::list_row(idle.rect, pitch, 1) });
 }
+
+TEST_CASE("od3d banc: settings while printing (UI-32, revue)") {
+    // Matériel (buse, type d'imprimante, courroies, tube du MMU) et Système (réinitialisation, chargement de réglages) :
+    // des menus de Prusa sans garde, qu'il n'ouvre pas pendant une impression ; les autres blocs restent
+    const SettingsModel idle = example_settings();
+    SettingsModel printing = idle;
+    constexpr uint8_t hardware = 4, system = 10;
+    printing.blocks[hardware].enabled = printing.blocks[system].enabled = false;
+    banc::page("reglages-impression", settings_page, printing);
+    banc::only_changes(settings_page, idle, printing, { style::with_ring(settings_block(hardware)), style::with_ring(settings_block(system)) });
+}

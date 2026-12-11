@@ -29,7 +29,7 @@ private:
 
     /// Relit les mesures ; ce qui change est repeint. first : tout remplir, sans rien marquer
     void update(bool first = false);
-    void enable(uint8_t tag, bool on); ///< la cible tag et son élément
+    void enable(uint8_t tag, bool on, bool print_lock = false); ///< la cible tag et son élément (print_lock : Zone::enable)
 
     struct Reading {
         int16_t current = -1; ///< négatif : pas de mesure

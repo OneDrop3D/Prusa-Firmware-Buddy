@@ -1,5 +1,6 @@
 /// @file
 #include "screen_menu_od3d.hpp"
+#include "menu_od3d.hpp"
 
 #include "value_editor_od3d.hpp"
 #include "widgets_od3d.hpp"
@@ -40,7 +41,20 @@ void MI_ADVANCED_CALIB::click(IWindowMenu &) {
 }
 
 ScreenMenuAdvancedCalib::ScreenMenuAdvancedCalib()
-    : BasicScreenMenu(_("Advanced calib.")) {}
+    : BasicScreenMenu(_("Advanced calib.")) {
+#if HAS_PHASE_STEPPING()
+    lock_while_printing(Item<MI_PHASE_STEPPING_SCREEN>());
+#endif
+}
+
+#if HAS_PHASE_STEPPING()
+void ScreenMenuAdvancedCalib::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::LOOP) {
+        lock_while_printing(Item<MI_PHASE_STEPPING_SCREEN>());
+    }
+    BasicScreenMenu::windowEvent(sender, event, param);
+}
+#endif
 
 #if !HAS_INDX()
 MI_NOZZLE_TEMPERATURE::MI_NOZZLE_TEMPERATURE()

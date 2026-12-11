@@ -230,6 +230,13 @@ class ScreenMenuAdvancedCalib final : public BasicScreenMenu<
                                           > {
 public:
     ScreenMenuAdvancedCalib();
+
+#if HAS_PHASE_STEPPING()
+protected:
+    /// Revue de UI-32 : le menu Phase stepping de Prusa (calibration M1977, valeurs d'origine) n'a pas de garde : éteint
+    /// pendant une impression
+    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
+#endif
 };
 
 #if !HAS_INDX() // régulation MPC (OD3D_MPCTEMP) et compensation de dilatation (F2) : CORE One et CORE One L

@@ -1432,7 +1432,7 @@ void ScreenCalibAssistant::update() {
     for (const uint32_t v : { uint32_t(flow.stage), uint32_t(flow.cancelled), uint32_t(flow.check_failed), uint32_t(cooling ? uint16_t(nozzle()) : 0), uint32_t(cooling && cold()),
              uint32_t(cooling && marlin_vars().is_processing.get()), uint32_t(p.running), uint32_t(p.index), uint32_t(p.runs), flow.mask, flow.started, uint32_t(skipping),
              uint32_t(reinterpret_cast<uintptr_t>(now.msgid)), uint32_t(now.a), uint32_t(now.b), uint32_t(now.c), uint32_t(reinterpret_cast<uintptr_t>(value.msgid)),
-             uint32_t(value.a), uint32_t(value.b), uint32_t(value.c), percent,
+             uint32_t(value.a), uint32_t(value.b), uint32_t(value.c), percent, uint32_t(marlin_client::is_printing()),
              wizard ? uint32_t(wizard->phase) | uint32_t(wizard->data[0]) << 8 | uint32_t(wizard->data[2]) << 16 | uint32_t(wizard->data[3]) << 24 : 0u }) {
         key = (key ^ v) * 16777619u;
     }
@@ -1572,18 +1572,20 @@ void ScreenCalibAssistant::show() {
         bool b_enabled = true;
     };
     Buttons s;
+    const bool printing = marlin_client::is_printing();
     switch (flow.stage) {
     case Stage::idle:
     case Stage::propose:
+        // Pas de série pendant une impression (start_session le refuse aussi) : boutons éteints, leur toucher le dit
         if (flow.quick) { // calibration rapide : tout à la suite, d'un seul bouton
-            s = { N_("Start"), nullptr, N_("Close"), flow.mask != 0 };
+            s = { N_("Start"), nullptr, N_("Close"), flow.mask != 0 && !printing };
             break;
         }
         // Deux séries lancées chacune par son bouton, avec ses tests cochés
 #if HAS_LOADCELL() && HAS_MMU2()
-        s = { N_("Accelerometer"), N_("Heating"), N_("Close"), (flow.mask & cold_tests()) != 0, (flow.mask & heat_tests()) != 0 };
+        s = { N_("Accelerometer"), N_("Heating"), N_("Close"), (flow.mask & cold_tests()) != 0 && !printing, (flow.mask & heat_tests()) != 0 && !printing };
 #else
-        s = { N_("Accelerometer"), nullptr, N_("Close"), (flow.mask & cold_tests()) != 0 }; // INDX : pas de série « Chauffe »
+        s = { N_("Accelerometer"), nullptr, N_("Close"), (flow.mask & cold_tests()) != 0 && !printing }; // INDX : pas de série « Chauffe »
 #endif
         break;
     case Stage::ask_accel:
@@ -1636,7 +1638,7 @@ void ScreenCalibAssistant::show() {
         !(flow.cancelled && run),
     };
     for (uint8_t i = 0; i < std::size(enabled); ++i) {
-        enable_button(*this, model.foot, *zones[i], i, enabled[i]);
+        enable_button(*this, model.foot, *zones[i], i, enabled[i], printing);
     }
     // La molette part du bouton utile de l'étape ; « Continuer » le reprend dès qu'il devient possible
     if (const uint8_t want = uint8_t(buttons_stage ^ (s.a && s.a_enabled ? 0x40 : 0)); focus_stage != want) {

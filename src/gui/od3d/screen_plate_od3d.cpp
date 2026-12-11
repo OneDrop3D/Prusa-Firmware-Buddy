@@ -1,5 +1,6 @@
 /// @file
 #include "screen_plate_od3d.hpp"
+#include "menu_od3d.hpp"
 
 #include <i18n.h>
 #include <img_resources.hpp>
@@ -96,9 +97,14 @@ MI_PLATE_PETG::MI_PLATE_PETG()
 
 ScreenPlate::ScreenPlate()
     : BasicScreenMenu(_("Build plate"))
-    , shown(plate::current()) {}
+    , shown(plate::current()) {
+    lock_while_printing(Item<MI_PLATE>());
+}
 
 void ScreenPlate::sync() {
+    // Le plateau posé change la consigne des M140/M190 qui suivent : pas pendant une impression (UI-32, revue) ; ses
+    // températures restent réglables, comme celle du lit dans « Ajuster »
+    lock_while_printing(Item<MI_PLATE>());
     const plate::Id id = plate::current();
     if (id == shown) {
         return;

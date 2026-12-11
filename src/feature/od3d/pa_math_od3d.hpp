@@ -206,6 +206,17 @@ constexpr bool adopt(R &r, uint8_t key, bool has_data) {
 /// le 22/11) et montré « peu sûr » en dessous. shortcut: seuil à régler sur des mesures réelles (CSV)
 inline constexpr uint8_t apply_confidence = 60;
 
+/// IMP-101 : garde-fous du K (« le PA de l'imprimante prime » est actif par défaut). Sous min_trusted_k, ou hors des K
+/// imprimés (à un quart de pas près), choose_k() plafonne la confiance sous apply_confidence. Un K mesuré à plus de
+/// max_k_ratio fois (ou moins de 1 / max_k_ratio) celui du trancheur ne le remplace pas : l'un des deux est faux.
+inline constexpr float min_trusted_k = 0.010f;
+inline constexpr float max_k_ratio = 2.5f;
+
+/// Le K mesuré peut remplacer celui du trancheur (slicer : 0 ou NAN, pas de K du trancheur : oui)
+constexpr bool near_slicer(float measured, float slicer) {
+    return !(slicer > 0.f) || (measured * max_k_ratio >= slicer && measured <= slicer * max_k_ratio);
+}
+
 /// Ce qui est gardé par emplacement (config_store, « OD3D PA Slot »). Taille fixe : pour changer la structure, créer
 /// un nouvel élément (nouveau nom) sans réutiliser celui-ci.
 struct Record {

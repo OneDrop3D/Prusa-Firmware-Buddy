@@ -133,9 +133,29 @@ namespace {
     /// Dernière valeur demandée par le trancheur pendant l'impression (M572 / M900), appliquée ou non
     float slicer_requested = NAN;
 
+    uint8_t told_far = 0; ///< IMP-101 : emplacements dont le K trop loin du trancheur a été dit pendant cette impression
+
+    void tell(const char *msgid, int n, const char *k); // plus bas : la ligne d'état de l'écran Impression
+
     /// F43 : bobine dans la buse pour Prusa (retenue après un redémarrage), capteurs d'accord : ni chargement ni purge
     std::optional<uint8_t> loaded_slot() {
         return filament_memory::loaded_slot();
+    }
+
+    /// IMP-101 : le K mesuré de slot, s'il peut remplacer celui du trancheur (slicer ; NAN : pas encore demandé). Trop
+    /// loin, l'un des deux est faux : rien (le K du trancheur reste), et la ligne d'état le dit une fois par impression
+    std::optional<float> measured_instead_of(uint8_t slot, float slicer) {
+        const auto k = k_for_slot(slot);
+        if (!k || near_slicer(*k, slicer)) {
+            return k;
+        }
+        if (!(told_far & (1u << slot))) {
+            told_far = uint8_t(told_far | (1u << slot));
+            char text[12];
+            snprintf(text, sizeof(text), "%.3f", double(*k));
+            tell(N_("Slot %d PA unsure (K = %s), slicer PA kept"), int(slot + 1), text);
+        }
+        return std::nullopt;
     }
 
     /// Comme M572_internal, sans passer par lui (il ignorerait la valeur) : files vidées avant le changement
@@ -167,7 +187,7 @@ void on_tool_change() {
     if (!slot) {
         return;
     }
-    if (const auto k = k_for_slot(*slot)) {
+    if (const auto k = measured_instead_of(*slot, marlin_server::is_printing() ? slicer_requested : NAN)) {
         apply(*k);
     } else if (marlin_server::is_printing() && std::isfinite(slicer_requested)) {
         apply(slicer_requested); // emplacement sans K : la valeur du trancheur, pas celle de l'emplacement précédent
@@ -234,6 +254,7 @@ void on_print_start(bool from_file) {
     // Pas de changement du PA ici (boucle du serveur : on ne vide pas les files) ; le T du début du G-code ou le
     // premier M572 posent le K de l'emplacement
     slicer_requested = NAN;
+    told_far = 0;
     calib::refresh_flow_limit(); // F5
     e_jump::refresh(); // M2000 : mesure faite ou effacée depuis (sans vider les files)
     // Mesure automatique avant le G-code de départ du fichier (file vide au départ : elle passe en premier, comme les
@@ -252,7 +273,7 @@ std::optional<float> override_slicer_pa(float requested) {
         return std::nullopt;
     }
     const auto slot = loaded_slot();
-    return slot ? k_for_slot(*slot) : std::nullopt;
+    return slot ? measured_instead_of(*slot, requested) : std::nullopt;
 }
 
 // ---- Mesure ----

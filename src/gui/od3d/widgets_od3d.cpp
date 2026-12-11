@@ -1193,7 +1193,7 @@ void Header::place_targets() {
         first.move(p.status);
         first.enable(!inert && (chrome.status.kind == K::ask || (chrome.status.kind == K::failed && !op_status::now().active)));
         second.tag = ui::tag_cancel;
-        second.move(ui::status_cancel(p.status));
+        second.move(ui::status_cancel(p.status, chrome.status.purge));
         second.enable(!inert && chrome.status.kind == K::busy && chrome.status.can_cancel);
     } else {
         first.tag = ui::tag_island;

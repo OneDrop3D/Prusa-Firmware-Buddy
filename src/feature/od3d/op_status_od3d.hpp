@@ -155,7 +155,7 @@ constexpr bool own_cancel_allowed(Need need, bool prusa_answers, bool cancel_ava
 enum class CancelBy : uint8_t {
     none, ///< rien ne s'annule ici (étape sans arrêt, question, erreur) : pas de bouton
     stop, ///< « Stop » de Prusa : l'opération s'arrête
-    purge, ///< « Stop » pendant la purge (F43) : la purge seule s'arrête, le filament reste chargé ; le bouton dit « Arrêter »
+    purge, ///< « Stop » pendant la purge (F43) : la purge seule s'arrête, le filament reste chargé (« Arrêter la purge »)
     own, ///< notre annulation (T95), tenue par la tâche Marlin à ses étapes sûres
 };
 

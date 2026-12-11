@@ -241,12 +241,12 @@ balayage, un toucher au-dessus.
 ```cpp
 struct Status { Kind kind; int8_t percent = -1; bool can_cancel, purge; uint8_t spin, serial; const char *text; };
 void status_band(Canvas &c, Rect16 corps, const Status &s, State band, State cancel);
-constexpr Rect16 status_cancel(Rect16 corps); // la cible « Annuler »
+constexpr Rect16 status_cancel(Rect16 corps, bool purge = false); // la cible « Annuler » (« Arrêter la purge » : plus large)
 ```
 | `kind` | Corps | Repère | Texte | À droite |
 |---|---|---|---|---|
 | `info` (écran Impression seulement) | carte | – | texte doux | – |
-| `busy` | `secondary` | anneau (tourne, ou avancement) | « action » fort, « · étape » doux | « 45 % », puis « Annuler » (contour) si `can_cancel` (« Arrêter » si `purge`) |
+| `busy` | `secondary` | anneau (tourne, ou avancement) | « action » fort, « · étape » doux | « 45 % », puis « Annuler » (contour) si `can_cancel` (« Arrêter la purge », plus large, si `purge`) |
 | `ask` | `warning_fill` | avertissement jaune | fort | chevron |
 | `failed` | `danger_fill` | erreur rouge | « Échec : action · étape », fort | chevron |
 

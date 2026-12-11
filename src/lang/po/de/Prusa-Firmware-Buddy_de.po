@@ -15052,9 +15052,6 @@ msgstr "Stifte: %d"
 msgid "Can't cancel this step"
 msgstr "Nicht abbrechbar"
 
-#: src/gui/od3d/ui_od3d.cpp
-msgid "Stop purge"
-msgstr "Stoppen"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Ending purge..."

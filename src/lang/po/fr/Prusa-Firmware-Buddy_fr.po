@@ -14264,9 +14264,6 @@ msgstr "Stylos : %d"
 msgid "Can't cancel this step"
 msgstr "Impossible d'annuler"
 
-#: src/gui/od3d/ui_od3d.cpp
-msgid "Stop purge"
-msgstr "Arrêter"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Ending purge..."

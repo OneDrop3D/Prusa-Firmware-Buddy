@@ -311,7 +311,7 @@ struct Status {
     Kind kind = Kind::none;
     int8_t percent = -1; ///< 0 à 100 ; -1 : inconnu, l'anneau tourne
     bool can_cancel = false; ///< montre « Annuler » à droite (busy)
-    bool purge = false; ///< UI-02 : le bouton dit « Arrêter » (pendant la purge, il ne finit que la purge)
+    bool purge = false; ///< UI-02 : le bouton dit « Arrêter la purge » (F43 : il ne finit que la purge), plus large
     uint8_t spin = 0; ///< position de l'anneau (spinner::step_at)
     uint8_t serial = 0; ///< change quand text change (son tampon est réécrit en place) : la comparaison passe par lui
     /// « Chargement 2 · Purge » : avant « · » en fort, après en doux ; coupé aux espaces au dessin, « ... » à la fin
@@ -321,9 +321,10 @@ struct Status {
 };
 /// Corps de h_chrome en pastille ; state : le bandeau (cible tag_status), cancel_state : « Annuler » (tag_cancel)
 void status_band(Canvas &c, Rect16 body, const Status &status, State state, State cancel_state);
-/// La cible « Annuler », à droite dans le bandeau (9 caractères)
-constexpr Rect16 status_cancel(Rect16 body) {
-    return layout::inset(layout::right(body, 9 * style::char_w(style::font_body) + 2 * style::ring), style::ring);
+/// La cible « Annuler », à droite dans le bandeau (9 caractères ; purge : « Arrêter la purge », 16)
+constexpr Rect16 status_cancel(Rect16 body, bool purge = false) {
+    const int16_t text_w = purge ? 16 * style::char_w(style::font_body) + 2 * style::pad_s : 9 * style::char_w(style::font_body);
+    return layout::inset(layout::right(body, text_w + 2 * style::ring), style::ring);
 }
 
 // ---- En-tête et barre d'onglets (§3.8) : géométrie de od3d::Header et od3d::TabBar, au point près ----

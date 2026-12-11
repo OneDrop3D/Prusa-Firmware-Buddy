@@ -14827,9 +14827,6 @@ msgstr "Pisaki: %d"
 msgid "Can't cancel this step"
 msgstr "Nie można anulować"
 
-#: src/gui/od3d/ui_od3d.cpp
-msgid "Stop purge"
-msgstr "Zatrzymaj"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Ending purge..."

@@ -311,7 +311,7 @@ ScreenPrinting::ScreenPrinting()
     : ui::PageScreen(true, ui::paint<PrintingModel, draw_printing>, &model, &model.chrome, style::page_area)
     , header(this, _("Printing"), true)
     , band(this, printing_status(), PrintingModel::tag_status, status_touch(printing_status()))
-    , cancel(this, ui::status_cancel(printing_status()), PrintingModel::tag_cancel, status_touch(ui::status_cancel(printing_status())))
+    , cancel(this, ui::status_cancel(printing_status()), PrintingModel::tag_cancel, status_touch(ui::status_cancel(printing_status(), true))) // les deux largeurs (UI-02)
     , buttons {
         { this, printing_button(0), PrintingModel::tag_speed },
         { this, printing_button(1), PrintingModel::tag_live_z },
@@ -697,6 +697,7 @@ void ScreenPrinting::update_status(bool force) {
         model.status = st;
     }
     band.enable(st.kind == K::ask || (st.kind == K::failed && !op_status::now().active));
+    cancel.move(ui::status_cancel(printing_status(), st.purge)); // UI-02 : « Arrêter la purge » est plus large
     cancel.enable(st.kind == K::busy && st.can_cancel);
 }
 

@@ -824,13 +824,13 @@ void status_band(Canvas &c, Rect16 r, const Status &st, State state, State cance
         x += style::icon + style::pad_s;
     }
     if (st.kind == K::busy && st.can_cancel) {
-        const Rect16 cr = status_cancel(r);
+        const Rect16 cr = status_cancel(r, st.purge);
         Skin s = skin(Look::outline, cancel_state, c.ground());
         if (cancel_state.focused) {
             s.fill = style::focused(style::secondary); // le bandeau est déjà secondary
         }
         body(c, cr, s, true);
-        label(c, cr, st.purge ? tr(N_("Stop purge")) : tr(N_("Cancel")), style::font_body, s.fg, Align_t::Center());
+        label(c, cr, st.purge ? tr(N_("Stop purging")) : tr(N_("Cancel")), style::font_body, s.fg, Align_t::Center());
         right = cr.Left() - style::pad_s;
     }
     if (st.kind == K::ask || st.kind == K::failed) {

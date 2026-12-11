@@ -29,7 +29,7 @@ struct Palette {
     Color choice; ///< fond d'un choix sélectionné, ligne réglée à la molette
     Color grid; ///< grille de la carte du plateau
     Color crosshair; ///< l'accent à 45 % sur la carte du plateau
-    Color veil; ///< voile uni derrière nos fenêtres (frost_od3d.hpp) : le fond × 0,45
+    Color veil; ///< voile uni au-dessus de la fiche d'une bobine qui suit le doigt (spool_sheet_od3d.cpp) : le fond × 0,45
     /// Fond illustré (accueil) : couleur clé que le pilote de l'écran remplace par l'illustration du thème. Classique :
     /// = screen (pas d'illustration). Ne sert qu'au fond, jamais à un texte ou à un trait (doc/od3d/DESIGN.md)
     Color canvas;

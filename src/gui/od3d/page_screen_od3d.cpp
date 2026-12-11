@@ -202,23 +202,30 @@ void PageScreen::draw_whole_page() {
         }
     }
     // La page d'abord dans la liste (la plus ancienne : une fenêtre qui la chevauche est peinte après elle), puis les
-    // fenêtres hors d'elle ; celles de la page (cibles, fenêtres directes) suivent le flux
-    std::array<window_t *, style::max_gap_rects> wins;
-    std::array<Rect16, style::max_gap_rects> rects;
+    // fenêtres hors d'elle (l'en-tête et les onglets : 12) ; celles de la page (cibles, fenêtres directes) suivent le
+    // flux. Pile de l'interface (le flux est dessiné d'ici) : seuls les rectangles sont gardés, la fenêtre est retrouvée
+    // dans la liste ; au-delà de 24, une fenêtre est peinte après les autres (comme draw_whole)
+    const auto outside = [this](const window_t *w) {
+        return w->IsVisible() && !w->GetRect().IsEmpty() && !bounds_.Contain(w->GetRect());
+    };
+    std::array<Rect16, 24> rects;
     size_t n = 0;
-    wins[n] = nullptr;
     rects[n++] = bounds_;
-    for (window_t *w = first; w && n < wins.size(); w = w == last ? nullptr : w->GetNext()) {
-        if (w->IsVisible() && !w->GetRect().IsEmpty() && !bounds_.Contain(w->GetRect())) {
-            wins[n] = w;
+    for (window_t *w = first; w && n < rects.size(); w = w == last ? nullptr : w->GetNext()) {
+        if (outside(w)) {
             rects[n++] = w->GetRect();
         }
     }
     const auto draw_one = [&](size_t i) {
-        if (wins[i]) {
-            wins[i]->Draw();
-        } else {
+        if (i == 0) {
             last_frame_ = render(bounds_, paint, model, screen_sink);
+            return;
+        }
+        for (window_t *w = first; w; w = w == last ? nullptr : w->GetNext()) {
+            if (outside(w) && --i == 0) {
+                w->Draw();
+                return;
+            }
         }
     };
     style::paint_top_down(GetRect(), std::span<const Rect16>(rects.data(), n), draw_one, [&](Rect16 r) {

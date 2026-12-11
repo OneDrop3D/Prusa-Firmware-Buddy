@@ -653,7 +653,7 @@ Color ground(const window_t *parent) {
 }
 
 namespace {
-    /// COLOR_NONE : le fond de l'écran (DESIGN.md : un élément se détoure toujours sur le fond de son écran)
+    /// COLOR_NONE : le fond de l'écran (ancien dessin : un élément se détoure sur le fond de son écran, DESIGN.md § 7)
     Color back_of(const window_t *parent, Color back) {
         return back != COLOR_NONE ? back : ground(parent);
     }
@@ -663,7 +663,7 @@ namespace {
 Card::Card(window_t *parent, Rect16 rect, Action action, Color body_color, Color back, uint8_t radius)
     : window_t(parent, rect)
     , action(action)
-    // COLOR_NONE : une carte sur le fond illustré est de verre, ailleurs de la couleur des cartes (DESIGN.md)
+    // COLOR_NONE : une carte sur le fond illustré est de verre, ailleurs de la couleur des cartes (DESIGN.md § 1.2)
     , body_color(body_color != COLOR_NONE ? body_color : back_of(parent, back) == style::canvas ? style::glass : style::surface)
     , back(back_of(parent, back))
     , radius(radius) {

@@ -1,10 +1,18 @@
-# Interface G : couleurs, géométrie, thèmes
+# Interface G : moteur, couleurs, thèmes
 
-Document de référence pour modifier l'interface OneDrop3D (`src/gui/od3d/`). À lire avant de toucher à un écran, à une couleur ou à un thème.
+Document de référence pour modifier l'interface OneDrop3D (`src/gui/od3d/`). À lire avant de toucher à un écran, à une couleur ou à un thème. Pour écrire une page (jetons, disposition, composants, contrôle en CI, banc d'images) : [STYLE.md](STYLE.md).
 
 L'utilisateur a deux exigences constantes :
 - **la vitesse et l'absence de scintillement passent avant l'apparence** ;
 - **tout est construit pour qu'une erreur de couleur ou de détourage soit impossible**, pas seulement corrigée au cas par cas.
+
+## 0. Comment un écran se dessine (depuis la refonte de décembre 2026)
+
+- **Une page** = un modèle et une fonction de dessin pure (`page_<nom>_od3d.*`). Le moteur (`ui::render`, `canvas_od3d.*`) la compose en mémoire, bande par bande, du fond vers le dessus, chaque point mélangé au vrai point dessous, et l'envoie à l'écran **en un seul flux**. Un redessin partiel recompose toujours depuis le fond : il n'y a plus rien à détourer.
+- **L'écran** (`ui::PageScreen`, `page_screen_od3d.*`) remplit le modèle, pose des cibles invisibles (`ui::Zone`) et marque ce qui change. L'en-tête et la barre d'onglets sont deux fenêtres qui se peignent par le moteur (`ChromeView`, `widgets_od3d.*`) ; déjà à l'écran telles quelles, elles ne sont pas renvoyées (`chrome::kept`).
+- **Fenêtres directes** : une vignette, une courbe, le plan du plateau se peignent hors du flux (`ui::Direct`, blocs `// style-debut` comptés par le contrôle du style). Une vignette prête est un trou du flux : rien n'est envoyé dessous avant elle.
+- **Feuilles** (fiche d'une bobine, éditeur de valeur, question) : `ui::Sheet`, un flux elles aussi.
+- **Ce qui garde l'ancien dessin** (fenêtres qui peignent chacune leur rect, fond peint entre elles de haut en bas : `draw_whole`, `fill_background`, `GapFrame`, `Card`, `draw_rounded_frame`, `Record`) : les listes et les cadres des machines à états de Prusa (leurs lignes passent par le moteur, `menu_od3d.cpp`), le choix du thème (`screen_themes_od3d.*`, chantier des thèmes), le bouton du « Patientez » (`od3d::Button`, `dialog_wait_od3d.cpp`), l'anneau d'attente des cadres de Prusa (`od3d::Spinner`), la fermeture d'une feuille sur un écran qui n'est pas une page (`frost::close`). Le contrôle du style les compte comme exceptions déclarées, avec leur appelant.
 
 ## 1. Couleurs
 
@@ -20,29 +28,29 @@ Ces couleurs changent avec le thème. On les lit au moment du dessin, par les r�
 | `thumb_back` | fond des vignettes |
 | `accent`, `on_accent`, `accent_focus` | bouton principal, onglet actif, élément chargé ; texte posé dessus ; l'accent sous la molette |
 | `choice`, `grid`, `crosshair` | choix sélectionné, grille et viseur de la carte du plateau |
-| `veil` | voile derrière nos fenêtres |
+| `veil` | voile au-dessus de la fiche d'une bobine qui suit le doigt |
 | **`canvas`** | **clé** : le fond illustré de l'accueil |
 | **`glass`** | **clé** : une carte de verre posée sur le fond illustré |
 | **`glass_focus`** | **clé** : la même carte sous la molette, de verre elle aussi (`style::focused(glass)`), plus claire |
 | **`tab_bar`** | **clé** : la barre d'onglets de l'accueil, de verre elle aussi |
 
-Les couleurs constantes gardent leur sens dans tous les thèmes : textes (`text_strong`, `text`, `text_soft`, `text_muted`, `text_faint`), `warning`, `danger`, le vert de réussite et les couleurs des courbes.
+Les couleurs constantes gardent leur sens dans tous les thèmes : textes (`text_strong`, `text`, `text_soft`, `text_muted`, `text_faint`), états (`ok`, `warning`, `danger` et leurs fonds), couleurs des courbes. Les teintes des bobines sont une seule table, `spool::tint` (`spool_draw.hpp`).
 
 ### 1.2 Couleurs clés
 
-`canvas`, `glass`, `glass_focus` et `tab_bar` ne sont jamais montrées telles quelles quand le thème a une illustration. Le pilote de l'écran (`ili9488.cpp`) les remplace par l'illustration (`canvas`), ou par l'illustration mélangée à la couleur des cartes (`glass`), à la couleur des cartes éclaircie (`glass_focus`, retour du 08/12 la nuit : une carte sous la molette devenait opaque) ou à celle de la barre (`tab_bar`). `screen` est remplacée par le dégradé de la page, calculé ligne par ligne. Le calcul vient de `theme_od3d.cpp`.
+`canvas`, `glass`, `glass_focus`, `tab_bar` et `screen` restent dans la palette : la table générée (`theme_table_od3d.inc`) et les thèmes personnels (`.od3t`, `theme_perso_od3d.cpp`) les écrivent de la même façon, et un thème personnel déjà rangé se lit toujours. `canvas` et `glass` diffèrent de `screen` et `surface` d'un pas de bleu, invisible à l'œil. Un test (`theme_od3d_test.cpp`) et `themes_od3d.py` vérifient que les cinq clés sont uniques : aucune autre couleur de la palette ni aucun texte ne peut être pris pour une clé.
 
-`canvas` et `glass` diffèrent de `screen` et `surface` d'un pas de bleu, invisible à l'œil. Un test (`theme_od3d_test.cpp`) et `themes_od3d.py` vérifient que les cinq clés sont uniques : aucune autre couleur de la palette ni aucun texte ne peut être remplacé par erreur.
+- **Le moteur** les traite comme des couleurs ordinaires : un aplat d'une clé montre ce qu'elle montre (`theme::under`, point par point, en mémoire). C'est ainsi qu'une carte de l'accueil est de verre (`ui::Look::card` sur `Ground::illustration` : `glass`, et `glass_focus` sous la molette), que la barre d'onglets de l'accueil prend l'illustration et que le fond d'une page suit le dégradé. Rien n'est détouré après coup.
+- **Le pilote de l'écran** (`ili9488.cpp`, `display_ex.cpp`) ne remplace plus une clé que pour l'ancien dessin restant (§ 0) : le fond `screen` des écrans de Prusa et du choix du thème (dégradé de la page), les lettres et les coins posés dessus (`theme::note_glyphs`, `note_colors`, `patch`, `finish`). Le calcul vient de `theme_od3d.cpp`.
 
 En Classique, `canvas` vaut `screen`, `glass` vaut `surface` et le dégradé est uni : il n'y a pas d'illustration et rien n'est remplacé.
 
 ### 1.3 Règles
 
-1. **Une couleur de palette ne se copie jamais dans un `static` ni dans une globale.** Elle garderait le thème d'avant. La CI refuse `static`/`inline` `Color x = style::…`. Dans une fenêtre, une copie dans un membre est permise, parce qu'un changement de thème reconstruit l'écran (§ 4).
-2. **Tout mélange contre un fond passe par `theme::under(fond, x, y)`.** Cela vaut pour les coins arrondis, le bord d'une bobine, le coin d'une vignette et l'alpha d'une icône, avec les coordonnées **absolues** à l'écran. `under()` renvoie le vrai pixel montré là : l'illustration sous une clé, sinon la couleur elle-même. Mélanger contre la couleur clé donnait le liseré d'1 px du 08/12.
-3. **Un dessin calculé pixel par pixel (`draw_pixels`, `draw_computed`) renvoie des couleurs finales.** Il ne renvoie jamais une couleur clé : le pilote ne le repasse pas. Exemple : `draw_card_around_thumb` (accueil) renvoie `under(style::glass, x, y)`. Cela vaut aussi pour `style::screen` : un coin mélangé à `style::screen` sans `under()` prend la couleur du milieu du dégradé (écart de 1 à 3 pas, à peine visible ; restent dans la grille des fichiers et la fiche de bobine).
-4. Le pilote ne repasse que les tampons remplis avec une couleur clé : les lettres (`theme::note_glyphs`, appelé par `store_char_in_buffer`) et `draw_rounded_rect` (`theme::note_colors`). Un dessin calculé (`draw_computed`) passe par `theme::finish` : un pixel resté exactement d'une couleur clé (un coin mélangé contre `style::screen` sans `under()`) montre ce qu'elle montre. Ailleurs, il ne lit aucun pixel. Les lettres posées sur une clé sont refaites contre l'illustration, niveau de couverture par niveau de couverture.
-5. **Un élément se détoure sur le fond de son écran.** Une `Card` sans `back` (`COLOR_NONE`) prend le fond de l'écran (`ground(parent)`). Sans `body_color`, elle est de verre sur un fond illustré, et de la couleur des cartes ailleurs. Un écran illustré passe `style::canvas` au constructeur de `od3d::Screen` : ses éléments le voient dès leur construction.
+1. **Une couleur de palette ne se copie jamais dans un `static` ni dans une globale.** Elle garderait le thème d'avant. La CI refuse `static`/`inline` `Color x = style::…`. Un modèle de page garde un pointeur sur le jeton (`const Color *tile = &style::tile_heat`), lu au dessin.
+2. **Un écran ou une page n'écrit ni couleur ni cote** : des jetons et `layout::` (STYLE.md § 2 à § 4). Le contrôle du style le vérifie en CI.
+3. **Tout mélange contre un fond se fait contre ce que l'écran montre vraiment** : dans le moteur, c'est automatique (chaque point est mélangé au point dessous) ; hors du moteur (fenêtre directe), par `theme::under(fond, x, y)`, avec les coordonnées **absolues** à l'écran. Mélanger contre la couleur clé donnait le liseré d'1 px du 08/12.
+4. **Un dessin calculé pixel par pixel (`draw_pixels`, `Canvas::pixels`) renvoie des couleurs finales**, jamais une couleur clé.
 
 ## 2. Où se voit l'illustration
 
@@ -50,35 +58,33 @@ En Classique, `canvas` vaut `screen`, `glass` vaut `surface` et le dégradé est
   - le fond ;
   - toutes ses cartes, qui sont de verre ;
   - l'en-tête (titre, heure, pastille de verre) ;
-  - la **case d'aperçu du dernier fichier** : sans vignette, elle montre la scène telle quelle (`draw_window`, `screen_home_od3d.cpp`) ;
+  - la **case d'aperçu du dernier fichier** : sans vignette, elle montre la scène telle quelle (`draw_home`, `page_home_od3d.cpp`) ;
   - la barre d'onglets, de verre.
-- **Nulle part ailleurs.** Listes, dialogues, Réglages, Atelier et Fichiers n'ont jamais de motif derrière une ligne de liste ou un texte (retour du 08/12 : des rayures passaient derrière les lignes). Leur barre d'onglets non plus (`bar_ground`, `widgets_od3d.cpp`).
+- **Nulle part ailleurs.** Listes, dialogues, Réglages, Atelier et Fichiers n'ont jamais de motif derrière une ligne de liste ou un texte (retour du 08/12 : des rayures passaient derrière les lignes). Leur barre d'onglets non plus (`ui::tab_bar`, `ui_od3d.cpp`).
 
 ### 2.1 Fond des pages (retour du 08/12 au soir)
 
 L'écran est regardé d'en haut, de biais : les couleurs sombres et saturées y virent au bleu délavé, et les cartes se détachaient mal des grands aplats.
 
-- **Le fond d'une page** (en-tête et barre d'onglets compris) est un **dégradé vertical léger**, du haut (`page_top`, le plus clair) au bas (`page_bottom`) : une couleur par ligne, calculée (`theme::under(style::screen, x, y)`), **sans lecture de fichier**. Rien d'autre : pas de texture, pas de motif. Le texte posé dessus est refait contre la vraie ligne (`patch`).
+- **Le fond d'une page** (en-tête et barre d'onglets compris) est un **dégradé vertical léger**, du haut (`page_top`, le plus clair) au bas (`page_bottom`) : une couleur par ligne, calculée (`theme::under(style::screen, x, y)`), **sans lecture de fichier**. Rien d'autre : pas de texture, pas de motif. Le moteur mélange chaque point d'un texte au vrai point dessous ; l'ancien dessin passe par le pilote (`patch`, § 1.2).
 - **Les palettes des thèmes illustrés** viennent de `calm()` (`themes_od3d.py`) : des gris à peine teintés de la couleur du thème (`PAGE` : niveaux du haut, du milieu, du bas, des cartes ; teinte réduite pour les écuries), et l'accent éclairci juste assez pour 4,6:1 sur les cartes.
 - **Contrôles** (script et test) : texte estompé ≥ 4,5:1 en haut et en bas du dégradé, accent ≥ 4,5:1 en haut, luminance des cartes ≥ 2 × celle du haut de la page.
 - Classique ne change pas : fond uni, `page_top = page_bottom = screen`.
 
-## 3. Géométrie (`style_od3d.hpp`)
+## 3. Géométrie
+
+Les cotes sont des jetons (`style_od3d.hpp`) et la disposition se calcule (`layout_od3d.hpp`) : voir STYLE.md § 2 et § 4. Ce qui ne bouge pas :
 
 | | |
 |---|---|
 | Écran | 480 × 320 |
-| En-tête | 40 px, trait en y = 40 |
-| Barre d'onglets | 44 px en bas (y 276–319), 4 onglets de 120 px |
-| Contenu | y 46 à 274 (`style::content`, `style::top` = 46) |
-| Marges | 8 px à gauche et à droite |
-| Arrondis | `radius_small` 8 (tuiles d'icône, pastilles), `radius` 12 (cartes, boutons, listes, dialogues) |
-| Marge de focus | 2 px autour du corps de chaque élément actif (`style::with_ring`) ; la molette éclaircit le corps (`style::focused`), sans anneau blanc |
+| En-tête | 40 px, trait en y = 40 (31 px en compact, écrans de Prusa) |
+| Barre d'onglets | 44 px en bas (y 276–319), 4 onglets de 120 px, trait en y = 275 |
+| Page | `style::page` = x 8 à 471, y 46 à 271 ; marges de 8 px |
+| Focus | 2 px autour du corps de chaque élément actif (`style::with_ring`) ; la molette éclaircit le corps (`style::focused`), sans anneau |
 | Cibles tactiles | au moins 44 px pour le retour et les onglets |
-| Tuile « Fichiers » de l'accueil | 128 × 48 : tuile d'icône de 22 px, titre en gras, sous-titre en petit |
-| Tuiles des catégories de thèmes | 2 colonnes, 3 rangées de 70 px ; la dernière seule sur sa rangée prend toute la largeur |
-| Tuiles des thèmes | selon leur nombre n : n ≤ 2 en lignes pleine largeur (vignette 220 × 94 à gauche), puis 2 × 2, 3 × 2, 3 × 3, 3 × 4 (12 au plus) ; corps de 50 px au moins (`cells_fit`, `screen_themes_od3d.cpp`) |
-| Polices | `small` 9 × 16, `normal` (gras) 11 × 19 |
+| Zones calmes de l'accueil | les textes de l'accueil, de l'en-tête et des onglets restent dans les `ZONES` de `themes_od3d.py` (§ 5.2) ; la case d'aperçu reste {12, 112, 187, 103} |
+| Tuiles du choix du thème | selon leur nombre n : n ≤ 2 en lignes pleine largeur (vignette 220 × 94 à gauche), puis 2 × 2, 3 × 2, 3 × 3, 3 × 4 (12 au plus) ; corps de 50 px au moins (`cells_fit`, `screen_themes_od3d.cpp`) |
 
 ## 4. Changer de thème
 
@@ -91,7 +97,7 @@ Un seul chemin : `od3d::apply_theme(id)`, ou `od3d::apply_perso_theme(emplacemen
 Pièges :
 - **Ne jamais faire `close_screen()` puis `Open()` du même écran.** Pour Prusa, cela veut dire « remonter cet écran d'un cran » : l'écran d'en dessous est écrasé dans la pile. Au 2e changement, l'accueil l'était, d'où l'écran bleu « Screen stack underflow » du 08/12. Fermer le bas de la pile ne fait plus rien, mais le chemin reste faux.
 - Un `od3d::Screen` construit sous un autre thème se reconstruit tout seul (`theme_generation`).
-- Les éléments fixes (`chrome::kept`) comptent le thème et le fond de l'écran dans leur clé. Sinon la pastille des températures gardait les couleurs du thème d'avant.
+- L'en-tête et la barre d'onglets déjà à l'écran (`chrome::kept`) comptent le thème et le fond de l'écran dans leur clé. Sinon la pastille des températures gardait les couleurs du thème d'avant.
 
 ## 5. Thèmes et illustrations
 
@@ -165,7 +171,11 @@ Faits dans PrintForge ou par `utils/od3d/theme_perso.py` : un fichier `.od3t` (p
 ## 6. Pièges connus
 
 - `fprintf` vide les décimales sur l'imprimante (newlib-nano) : utiliser `snprintf`.
-- Un texte de carte ne doit pas repeindre les coins arrondis : `draw_text` appelé dans le contenu d'une carte (`Card::draw_content`) s'arrête de lui-même avant ses coins (`layout::clear_of_corners`). Un `display::fill_rect` dans le contenu, lui, les repeint (coins abîmés des cartes Vitesse et Absorption, 08/12 la nuit) : ne pas en faire.
-- Pendant un `Record` (contenu d'une carte relevé avant le cadre), `display::fill_rect` peint pour de vrai. Le contenu d'une carte ne passe que par `draw_text`, `draw_icon`, `draw_spool`, `draw_pixels` et `noted()`.
+- Un écran migré ne peint jamais par `display::` : il marque (`mark`) et sa page recompose. Une fenêtre directe se peint après le flux, dans un bloc `// style-debut` déclaré.
+- Ancien dessin (§ 0) : pendant un `Record` (contenu d'une carte relevé avant le cadre), `display::fill_rect` peint pour de vrai ; le contenu d'une carte ne passe que par `draw_text`, `draw_icon`, `draw_pixels` et `noted()`, et `draw_text` s'arrête avant les coins arrondis (`layout::clear_of_corners`).
 - Les illustrations ne sont installées qu'avec les ressources, au 1er démarrage après une mise à jour. Le thème est donc remis en place après cette installation (`guimain.cpp`). Si l'illustration manque, le thème s'affiche uni, sans erreur.
 - La place des ressources est mesurée au moment de la compilation, pas sur l'imprimante : surveiller la taille du `.bbf` et la place libre de `/system`.
+
+## 7. Histoire : couleurs clés et détourage (21/11 au 10/12/2026)
+
+Avant le moteur, chaque élément peignait lui-même son rect, directement à l'écran, et l'écran peignait le fond entre eux (`draw_whole`, `paint_top_down`). Pour poser du verre sur une illustration sans relire l'écran, les éléments peignaient avec une couleur clé (`canvas`, `glass`, `glass_focus`, `tab_bar`, puis `screen` pour le dégradé) que le pilote remplaçait à l'envoi par l'illustration mélangée ; les lettres et les coins posés sur une clé étaient refaits contre l'illustration (`note_glyphs`, `note_colors`, `patch`). Une carte relevait d'abord ce que son contenu peignait (`Record`, `Parts`) pour ne peindre son corps qu'autour, sans clignoter ; une fenêtre posée sur un écran s'ouvrait en 4 images sur un voile (`frost`). Chaque défaut (liseré d'1 px, coins repeints, texte qui clignote au focus, verre devenu opaque sous la molette) demandait sa règle. Le moteur par bandes (décembre 2026) a rendu ces règles inutiles : une page se compose en mémoire, du fond vers le dessus, et part d'un flux. Le nettoyage B7 (T108) a retiré ce qui n'avait plus d'appelant ; ce qui en reste est listé au § 0.

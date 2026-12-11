@@ -77,9 +77,9 @@ namespace od3d::stylo_gui {
 void step();
 /// L'impression en cours est un fichier stylo : out rempli ; sinon false
 bool printing(Printing &out);
-/// « Appui − » (sens -1) ou « Appui + » (+1) : 0,05 mm de plus ou de moins sur la pointe, par le Live Z de Prusa
-/// (babysteps) ; rien en butée (± 0,5 mm)
-void press(int8_t sense);
+/// « Appui » : sa feuille (éditeur de valeur, − et +, ± 0,5 mm par 0,05), appliqué pas à pas par les babysteps de Prusa,
+/// remis comme avant si on annule
+void open_pressure();
 /// Le bandeau d'un fichier stylo : l'étape du guide en cours, ou « Tracé · stylo 2 sur 3 » ; false : rien à dire
 bool band(std::span<char> out);
 } // namespace od3d::stylo_gui
@@ -89,7 +89,7 @@ bool band(std::span<char> out);
 namespace od3d::stylo_gui {
 inline void step() {}
 inline bool printing(Printing &) { return false; }
-inline void press(int8_t) {}
+inline void open_pressure() {}
 inline bool band(std::span<char>) { return false; }
 } // namespace od3d::stylo_gui
 

@@ -9,6 +9,7 @@
 #include <gui/od3d/page_preview_od3d.hpp>
 #include <gui/od3d/page_printing_od3d.hpp>
 #include <gui/od3d/page_stylo_od3d.hpp>
+#include <gui/od3d/page_value_editor_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdio>
@@ -102,7 +103,8 @@ ui::Chrome chrome_tab(const char *title, uint8_t tab) {
 }
 
 /// Le tracé du stylo 2 sur 3, rouge, appui réglé à pressure
-PrintingModel pen_printing(const char *pressure, bool less, bool more) {
+/// tracing : pendant le tracé (« Appui » permis) ; sinon en pause ou pendant le guide
+PrintingModel pen_printing(const char *pressure, bool tracing) {
     PrintingModel m;
     m.chrome = chrome_tab(N_("Printing"), 1);
     m.percent = 47;
@@ -117,10 +119,11 @@ PrintingModel pen_printing(const char *pressure, bool less, bool more) {
     m.pen_colour = Color::from_raw(0xE53935); // style: couleur d'un stylo d'exemple
     say_into(m.pen_line, N_("Pen %d of %d: %s"), 2, 3, "Rouge");
     put(m.pressure, pressure);
-    m.speed_on = less;
-    m.adjust_on = more;
-    m.live_z_on = false;
-    m.chrome.focus = more ? PrintingModel::tag_adjust : PrintingModel::tag_speed;
+    put(m.speed, "100 %");
+    m.speed_on = true; // essai du 11/12 : la vitesse revient, comme pour une impression
+    m.live_z_on = tracing; // « Appui » : sa feuille, − et +
+    m.adjust_on = false;
+    m.chrome.focus = tracing ? PrintingModel::tag_live_z : PrintingModel::tag_speed;
     return m;
 }
 
@@ -128,6 +131,18 @@ void printing_page(ui::Canvas &c, const PrintingModel &m) {
     draw_printing(c, m);
     ui::header(c, m.chrome);
     ui::tab_bar(c, m.chrome);
+}
+
+/// « Appui » : sa feuille (l'éditeur de valeur) sur l'écran Impression
+struct PressureSheet {
+    PrintingModel under;
+    ValueModel value;
+};
+
+void pressure_sheet(ui::Canvas &c, const PressureSheet &s) {
+    ui::Canvas above = c.within(ui::sheet_above(value_sheet::size));
+    printing_page(above, s.under);
+    draw_value_editor(c, s.value);
 }
 
 PreviewModel pen_preview(uint8_t pens, std::array<std::array<char, 32>, 8> &labels, std::array<char, 24> &amounts) {
@@ -159,14 +174,19 @@ void preview_page(ui::Canvas &c, const PreviewModel &m) {
 } // namespace
 
 TEST_CASE("od3d banc: pen file on the Printing and Before printing screens (T129)") {
-    banc::page("impression-stylo", printing_page, pen_printing("+0.10", true, true));
-    banc::page("impression-stylo-butee", printing_page, pen_printing("+0.50", true, false));
-    PrintingModel paused = pen_printing("-0.05", false, false); // en pause : l'appui attend la reprise
+    banc::page("impression-stylo", printing_page, pen_printing("+0.10", true));
+    PressureSheet sheet { .under = pen_printing("+0.10", true) };
+    sheet.value.label = ui::tr(N_("Pressure"));
+    sheet.value.unit = ui::raw("mm");
+    std::snprintf(sheet.value.digits.data(), sheet.value.digits.size(), "0.10");
+    sheet.value.permille = 600;
+    banc::page("impression-stylo-appui", pressure_sheet, sheet);
+    PrintingModel paused = pen_printing("-0.05", false); // en pause : l'appui attend la reprise
     put(paused.state, "en pause");
     paused.pause = ui::tr(N_("Resume printing"));
     paused.chrome.focus = PrintingModel::tag_pause;
     banc::page("impression-stylo-pause", printing_page, paused);
-    PrintingModel guide = pen_printing("+0.00", false, false); // le guide du stylo suivant : son étape dans le bandeau
+    PrintingModel guide = pen_printing("+0.00", false); // le guide du stylo suivant : son étape dans le bandeau
     say_into(guide.status.text, N_("Remove pen %d.\nPut its cap back on."), 2);
     *std::strchr(guide.status.text.data(), '\n') = '\0';
     guide.pen_colour = std::nullopt; // couleur absente du fichier : pas de pastille

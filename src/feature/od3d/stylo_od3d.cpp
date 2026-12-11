@@ -790,6 +790,13 @@ float appui(int8_t sens) {
     return avant - apres; // plus d'appui : la buse descend
 }
 
+float appui_vers(float total) {
+    const float avant = st_appui;
+    const float apres = borner_appui(std::round(total / appui_pas) * appui_pas, 0);
+    st_appui = apres;
+    return avant - apres;
+}
+
 uint8_t pression() {
     return st_pression;
 }

@@ -128,6 +128,8 @@ void m2022();
 float appui(int8_t sens);
 /// Total réglé pour le stylo en cours [mm], positif : plus d'appui
 float appui_total();
+/// Comme appui(), vers un total (borné, au pas de stylo_math::appui_pas) : la feuille « Appui » de l'écran Impression
+float appui_vers(float total);
 /// Pression visée du stylo en cours [g] ; regler_pression(±1) la change de stylo_math::pression_pas_g, et le réglage
 /// avec (interface, « Stylo i sur n »)
 uint8_t pression();

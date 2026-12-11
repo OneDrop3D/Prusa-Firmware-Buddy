@@ -448,17 +448,17 @@ void ScreenPrinting::update_buttons() {
     char value[12];
     snprintf(value, sizeof(value), "%u %%", unsigned(vars.print_speed.get()));
     changed |= assign_text(model.speed, value);
-    // Fichier stylo : « Appui − » à la place de Vitesse, pendant le tracé seulement (ni pause, ni guide)
-    changed |= assign(model.speed_on, model.pen ? pen_less && state == PrintState::printing : tunable);
+    changed |= assign(model.speed_on, tunable); // fichier stylo aussi (essai du 11/12), plafonnée par le mode stylo
 
     // Live Z : comme l'appui long de screen_printing_data_t, en début d'impression seulement (Z ≤ 1 mm). Fichier stylo :
     // l'appui réglé, pas une cible
     snprintf(value, sizeof(value), "%.3f", double(vars.z_offset.get()));
     changed |= assign_text(model.live_z, value);
-    changed |= assign(model.live_z_on, !model.pen && state == PrintState::printing && vars.logical_curr_pos[2] <= 1.0f);
+    // Fichier stylo : « Appui » à la place de Live Z, pendant le tracé seulement (ni pause, ni guide)
+    changed |= assign(model.live_z_on, model.pen ? (pen_less || pen_more) && state == PrintState::printing : state == PrintState::printing && vars.logical_curr_pos[2] <= 1.0f);
 
-    if (model.pen) { // « Appui + » à la place d'Ajuster
-        changed |= assign(model.adjust_on, pen_more && state == PrintState::printing);
+    if (model.pen) { // rien à la place d'Ajuster
+        changed |= assign(model.adjust_on, false);
     } else if (state == PrintState::printed && waiting_for_connect_set_ready()) {
         changed |= assign(model.adjust, ui::tr(N_("Mark ready")));
         changed |= assign(model.adjust_on, true);
@@ -817,15 +817,15 @@ void ScreenPrinting::windowEvent(window_t *sender, GUI_event_t event, void *para
             op_status::cancel();
             break;
         case PrintingModel::tag_speed:
-            model.pen ? stylo_gui::press(-1) : on_speed(); // fichier stylo : « Appui − »
+            on_speed();
             break;
         case PrintingModel::tag_live_z:
-            if (!model.pen) {
-                on_live_z();
-            }
+            model.pen ? stylo_gui::open_pressure() : on_live_z(); // fichier stylo : « Appui » et sa feuille
             break;
         case PrintingModel::tag_adjust:
-            model.pen ? stylo_gui::press(+1) : on_tune(); // fichier stylo : « Appui + »
+            if (!model.pen) {
+                on_tune();
+            }
             break;
         case PrintingModel::tag_pause:
             on_pause();

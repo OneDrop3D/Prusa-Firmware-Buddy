@@ -1,6 +1,7 @@
 /// @file
 #include "screen_stylo_od3d.hpp"
 #include "spinner_od3d.hpp"
+#include "value_editor_od3d.hpp"
 
 #include <algorithm>
 #include <buddy/door_sensor.hpp>
@@ -404,10 +405,19 @@ bool printing(Printing &out) {
     return true;
 }
 
-void press(int8_t sense) {
-    if (const float dz = stylo::appui(sense); dz != 0) {
-        marlin_client::do_babysteps_Z(dz); // « Appui + » : dz < 0, la pointe descend vers la feuille
-    }
+void open_pressure() {
+    static constexpr NumericInputConfig config {
+        .min_value = -stylo_math::appui_max,
+        .max_value = stylo_math::appui_max,
+        .step = stylo_math::appui_pas,
+        .max_decimal_places = 2,
+        .unit = Unit::millimeter,
+    };
+    ValueEditor::exec(_("Pressure"), stylo::appui_total(), config, [](float total) {
+        if (const float dz = stylo::appui_vers(total); dz != 0) {
+            marlin_client::do_babysteps_Z(dz); // plus d'appui : dz < 0, la pointe descend vers la feuille
+        }
+    });
 }
 
 bool band(std::span<char> out) {

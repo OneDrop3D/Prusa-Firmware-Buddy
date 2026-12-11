@@ -151,10 +151,11 @@ reprend la croix de « Déplacer », le rond au milieu. La couleur du stylo (`M2
 
 Écran Impression d'un fichier stylo (T129, partie 2, `stylo_gui::printing`) : la pastille du stylo à la place de la
 bobine, « Stylo 2 sur 3 : Rouge » sous l'état, le temps qui reste sans le Z (celui du fichier ne dit rien), un stylo
-couché si le fichier n'a pas de vignette, le bandeau « Tracé · stylo 2 sur 3 » (ou l'étape du guide). Au pied, à la
-place de Vitesse, Live Z et Ajuster : « Appui − », l'appui réglé, « Appui + ». Un appui = 0,05 mm par les babysteps de
-Prusa (`marlin_client::do_babysteps_Z(stylo::appui(±1))`) ; « Appui + » rapproche la pointe de la feuille (babystep
-négatif) ; total borné à ± 0,5 mm, défait à chaque `M2021` et à la fin (STY-12 : les babysteps décalent les moteurs sans changer
+couché si le fichier n'a pas de vignette, le bandeau « Tracé · stylo 2 sur 3 » (ou l'étape du guide). Au pied (essai du
+11/12) : « Vitesse » comme pour une impression (pourcentage, plafonné par le mode stylo : 150 mm/s, Z 20 mm/s), puis
+« Appui » (l'appui réglé) à la place de Live Z, qui ouvre sa feuille (l'éditeur de valeur : − et +, de −0,5 à +0,5 mm
+par 0,05, appliqué pas à pas par les babysteps de Prusa, remis comme avant si on annule) ; rien à la place d'Ajuster ;
+« Pause », « Arrêter ». Plus d'appui rapproche la pointe de la feuille (babystep négatif) ; total borné à ± 0,5 mm, défait à chaque `M2021` et à la fin (STY-12 : les babysteps décalent les moteurs sans changer
 la position connue ; sans cela ils s'ajoutaient d'un stylo et d'une feuille à l'autre) ; boutons éteints en butée, et hors du tracé (`stylo::trace()` : décalages posés, guide fini ; ni pause, ni
 calage). « Avant l'impression » (`; stylos = n` et `; stylo_i = nom ; RRGGBB ; …` de l'en-tête) : les stylos avec leur
 pastille et leur nom à la place des bobines, « Tracé au stylo », « Feuille A5 », le rappel « Porte ouverte. Retirez le

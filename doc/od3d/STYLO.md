@@ -278,3 +278,20 @@ fait descendre ; plus de « Z+ / Z− ». E8 dit « Montez le plateau jusqu'à l
 plaque. Les gardes de STY-02 suivent : elles portent sur le Z machine qui baisse, c'est-à-dire le plateau qui monte. La
 croix X/Y est juste vue de devant : X+ à droite, Y+ vers le haut de l'écran = vers le fond (la tête va au fond), comme le
 schéma vu de dessus (l'avant en bas).
+
+**Avant de tracer, les contrôles de Prusa (essai du 11/12 : « il dit qu'il n'y a pas d'input shaper, un clic en plus »).**
+Pour un fichier stylo sur la CORE One, le chemin est « Tracer », puis le guide. Ce que fait chaque contrôle :
+
+| Contrôle de Prusa | Fichier stylo, avant | Après |
+|---|---|---|
+| Modèle (`M862.3 P "COREONE"`) | passe | passe (gardé) |
+| Niveau du G-code, version minimale du firmware (`M862.5`, `M862.4`) | non écrits : passent | gardés |
+| Input shaper (`M862.6 P"Input shaper"` absent) | **avertissement, un clic** | sauté pour un fichier stylo (`gcode_compatibility.cpp`, une ligne) |
+| Fonctions requises (`M862.6 P"OD3D Stylo"`) | passe sur la CORE One ; « non prises en charge » ailleurs | gardé |
+| MMU requis, outils en nombre | passent (un seul outil, pas de `M862.6 P"MMU"`) | gardés |
+| Buse, filament chargé, type de filament, assez de filament (par outil) | avertissement possible (buse ou filament déclarés, filament absent sans MMU) | sautés pour un fichier stylo (`generate_toolmapping_only_noclear`, une ligne) |
+| Présence du filament, déchargement du MMU, association des bobines | sautés depuis F1 (`stateFromFilamentPresence`) | sautés |
+| Auto-test pas fini, nouveau firmware annoncé par le fichier | état de la machine : gardés | gardés |
+| Fichier pas fini d'envoyer, fichier abîmé, identité non vérifiée | gardés | gardés |
+
+Nos refus (R1 à R11) ne changent pas, ni rien pour un fichier d'impression normal. PrintForge n'a rien à ajouter.

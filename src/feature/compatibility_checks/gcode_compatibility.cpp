@@ -38,6 +38,7 @@
 #endif
 
 #include <option/has_filament_tracker.h>
+#include <option/has_od3d_stylo.h>
 #if HAS_FILAMENT_TRACKER() && HAS_MMU2()
     #include <feature/od3d/spool_usage_od3d.hpp> // OneDrop3D (F13)
 #endif
@@ -370,7 +371,7 @@ void CompatibilityReport::generate_without_toolmapping(const GCodeInfo &gcode_in
 
     failed_general_checks |= gcode_info.info().failed_gcode_checks;
 
-    if (!gcode_info.info().sliced_with_input_shaper_ && !PRINTER_IS_PRUSA_iX()) {
+    if (!gcode_info.info().sliced_with_input_shaper_ && !PRINTER_IS_PRUSA_iX() && !(HAS_OD3D_STYLO() && gcode_info.is_od3d_stylo())) { // OneDrop3D : un tracé au stylo n'a pas d'avis à donner sur l'input shaper
         failed_general_checks.set(GeneralCheck::input_shaper);
     }
 
@@ -412,6 +413,8 @@ void CompatibilityReport::generate_toolmapping_only(const ToolMappingArgs &args)
 }
 
 void CompatibilityReport::generate_toolmapping_only_noclear([[maybe_unused]] const ToolMappingArgs &args) {
+    if (HAS_OD3D_STYLO() && args.gcode_info.is_od3d_stylo()) return; // OneDrop3D : fichier stylo, ni outil, ni filament, ni buse
+
 #if HAS_MMU2()
     const bool mmu_enabled = MMU2::mmu2.Enabled();
 #else

@@ -126,14 +126,7 @@ void gui_handle_touch() {
     // we must notify serve to so it knows user is doing something and resets menu timeout, heater timeout ...
     Screens::Access()->ResetTimeout();
 
-#if OD3D_SLEEP()
-    if (od3d::sleep::swallow_touch()) {
-        return; // OneDrop3D (F39) : le toucher qui réveille l'écran n'agit pas
-    }
-#endif
-    od3d::perf::input(od3d::perf::Cause::touch);
-    gui_redraw_timer.reset(); // OneDrop3D (lot UI-0) : dessin tout de suite, comme la molette
-
+#include "gui_handle_touch_od3d.inc" // OneDrop3D : toucher de réveil avalé, mesure de latence, dessin tout de suite
     if (touch_event.type == GUI_event_t::TOUCH_CLICK) {
         sound::play(SoundType::button_echo);
         marlin_client::notify_server_about_knob_click();

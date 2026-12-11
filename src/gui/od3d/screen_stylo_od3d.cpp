@@ -52,7 +52,7 @@ namespace {
         case Etape::refroidir:
             return { .texte = N_("Cooling down.\nNozzle: %d °C (needs %d).\nBed: %d °C (needs %d)."), .attente = true };
         case Etape::vider:
-            return { .texte = N_("Clear the bed.\nNo base, no sheet."), .principal = N_("Bed clear"), .pic = P::bed };
+            return { .texte = N_("Remove the base and the sheet.\nThe nozzle will touch the bare bed."), .principal = N_("The bed is empty"), .pic = P::bed_out, .tone = Tone::warning };
         case Etape::mesure:
             return { .texte = N_("Homing and measuring the bed..."), .pic = P::bed, .attente = true };
         case Etape::base:

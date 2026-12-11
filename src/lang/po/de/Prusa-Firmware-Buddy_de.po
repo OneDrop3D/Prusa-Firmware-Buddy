@@ -15134,3 +15134,15 @@ msgid ""
 msgstr ""
 "Tür geschlossen: Zeichnen gestoppt.\n"
 "Stift entnehmen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the base and the sheet.\n"
+"The nozzle will touch the bare bed."
+msgstr ""
+"Basis und Blatt entfernen.\n"
+"Die Düse berührt das leere Bett."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The bed is empty"
+msgstr "Bett ist leer"

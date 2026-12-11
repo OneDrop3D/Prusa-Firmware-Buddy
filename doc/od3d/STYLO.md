@@ -124,7 +124,7 @@ Coin bas gauche de la feuille par rapport au rond (+20 ; −130). Point du calag
 | Réglages mémorisés | `OD3D Stylo Present`, `OD3D Stylo XY` (`store_od3d.hpp`) |
 
 Déroulé : `M2020` contrôle le fichier, coupe les chauffes, fait retirer le stylo, attend le refroidissement (buse
-≤ 50 °C, plateau ≤ 40 °C), fait vider le plateau, puis met en file d'injection `G28`, `G29 I-1` (maillage vidé) et
+≤ 50 °C, plateau ≤ 40 °C), fait vider le plateau (STY-05 : « Retirez la base et la feuille. La buse va toucher le plateau nu. », schéma de la base qui sort par l'avant, « Le plateau est vide »), puis met en file d'injection `G28`, `G29 I-1` (maillage vidé) et
 `M2020 S3` (rien d'imbriqué dans un code M). Chaque `M2020 S3` met en file un seul point à palper
 (`G29 P1 C X… W2 Y… H2`, la zone de 2 mm autour d'un point majeur de Prusa) suivi d'un nouveau `M2020 S3` ; après le
 dernier, `G29 P3.13` (Prusa remplit le reste du maillage) et `M2020 S2`. Les points (`stylo_math::choisir`, testé) :

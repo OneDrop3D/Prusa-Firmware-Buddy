@@ -15044,3 +15044,15 @@ msgid ""
 msgstr ""
 "Sportello chiuso: disegno fermato.\n"
 "Togliere la penna."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the base and the sheet.\n"
+"The nozzle will touch the bare bed."
+msgstr ""
+"Togliere la base e il foglio.\n"
+"L'ugello toccherà il piano nudo."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The bed is empty"
+msgstr "Piano vuoto"

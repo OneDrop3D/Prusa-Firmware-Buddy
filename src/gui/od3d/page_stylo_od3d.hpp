@@ -30,7 +30,7 @@ struct StyloModel {
     /// Le schéma : vue de dessus du plateau (vide ; base et feuille ; feuille, rond ou poche en évidence), stylo vu de
     /// côté (dépassement ; à retirer ; glissé dans la bague jusqu'à la tôle : gravity), poche vue de côté (E8), porte
     /// ouverte ou fermée
-    enum class Pic : uint8_t { none, bed, base, sheet, disc, pocket, pen, pen_out, plate, door_open, door_closed, gravity };
+    enum class Pic : uint8_t { none, bed, base, sheet, disc, pocket, pen, pen_out, plate, door_open, door_closed, gravity, bed_out };
     /// Devant le titre : rien, l'icône du ton, l'anneau d'attente, la pastille du stylo
     enum class Marker : uint8_t { none, tone, spinner, pen };
     /// Dans l'ordre de la molette : la croix, Z, les pas, les réglages du calage, puis le pied

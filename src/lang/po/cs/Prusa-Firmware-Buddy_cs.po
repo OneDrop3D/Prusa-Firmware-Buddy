@@ -14793,3 +14793,15 @@ msgid ""
 msgstr ""
 "Dvířka zavřena: kreslení zastaveno.\n"
 "Vyjměte pero."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the base and the sheet.\n"
+"The nozzle will touch the bare bed."
+msgstr ""
+"Odeberte základnu a list.\n"
+"Tryska se dotkne holé podložky."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The bed is empty"
+msgstr "Podložka prázdná"

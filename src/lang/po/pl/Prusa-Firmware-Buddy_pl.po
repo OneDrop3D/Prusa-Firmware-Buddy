@@ -14909,3 +14909,15 @@ msgid ""
 msgstr ""
 "Drzwi zamknięte: rysowanie zatrzymane.\n"
 "Wyjmij pisak."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the base and the sheet.\n"
+"The nozzle will touch the bare bed."
+msgstr ""
+"Zdejmij bazę i kartkę.\n"
+"Dysza dotknie pustego stołu."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The bed is empty"
+msgstr "Stół jest pusty"

@@ -14346,3 +14346,15 @@ msgid ""
 msgstr ""
 "Porte fermée : tracé arrêté.\n"
 "Retirez le stylo."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the base and the sheet.\n"
+"The nozzle will touch the bare bed."
+msgstr ""
+"Retirez la base et la feuille.\n"
+"La buse va toucher le plateau nu."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The bed is empty"
+msgstr "Le plateau est vide"

@@ -63,6 +63,10 @@ namespace {
     std::optional<Shaft> shaft(const M &m) {
         const Rect16 in = layout::inset(pic_rect(m), style::pad);
         switch (m.pic) {
+        case M::Pic::bed_out: { // STY-05 : la base et la feuille sortent par l'avant
+            const Plan pl = plan(in);
+            return Shaft { pl.at(126, 0).x, pl.at(0, 150).y, pl.at(0, 60).y };
+        }
         case M::Pic::base: { // la feuille glisse par l'avant jusqu'à la barre du haut
             const Plan pl = plan(in);
             return Shaft { pl.at(126, 0).x, pl.at(0, 40).y, pl.at(0, 110).y };
@@ -94,6 +98,10 @@ namespace {
     void top_view(ui::Canvas &c, Rect16 r, const M &m) {
         const Plan pl = plan(r);
         c.round(pl.mm(0, 0, bed_w, bed_h), style::radius_small, style::secondary);
+        if (m.pic == M::Pic::bed_out) { // plateau à vider (STY-05) : la place de la base, en contour, et la flèche qui la sort
+            c.border(pl.mm(18.9f, 2, 204.9f, 223), 0, style::text_muted, style::line_w);
+            return;
+        }
         if (m.pic == M::Pic::bed) {
             return; // plateau vide
         }
@@ -219,6 +227,7 @@ namespace {
         case M::Pic::none:
             break;
         case M::Pic::bed:
+        case M::Pic::bed_out:
         case M::Pic::base:
         case M::Pic::sheet:
         case M::Pic::disc:

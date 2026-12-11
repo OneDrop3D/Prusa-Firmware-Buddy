@@ -248,10 +248,12 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
     }
     { // E3
         Example e;
-        base(e, M::Pic::bed);
-        foot(e, N_("Bed clear"));
-        say(e, N_("Clear the bed.\nNo base, no sheet."));
+        base(e, M::Pic::bed_out, Tone::warning);
+        foot(e, N_("The bed is empty"));
+        say(e, N_("Remove the base and the sheet.\nThe nozzle will touch the bare bed."));
         show("stylo-e3-vider", e);
+        e.m.phase = 3;
+        show("stylo-e3-vider-fleche", e);
     }
     { // E4
         Example e;

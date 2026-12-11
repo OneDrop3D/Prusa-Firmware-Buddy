@@ -6,7 +6,8 @@
 /// Chaque image passe les vérifications du plan (§5.2), sans rien demander :
 /// 1. un redessin de 20 rectangles tirés au hasard (graine fixe) donne les points du dessin complet ;
 /// 2. des bandes de 1, 2 et 6 lignes donnent la même image ;
-/// 3. sans place au tas (Frame de taille 0) : la même image ;
+/// 3. sans place au tas (Frame de taille 0), ou avec un tas court (Frame de 3 Ko, plein avant la fin de la page) : la
+///    même image ;
 /// 4. (planches) une case ne peint pas hors de son rectangle agrandi de 2 px ;
 /// 5. contraste de chaque texte contre la moyenne des points dessous : 4,5:1 (3:1 en gras sur l'accent), listé dans
 ///    <image>.contrastes.txt ; une page échoue pour un texte actif sous le seuil (une planche le liste seulement) ;
@@ -51,6 +52,7 @@ void use_theme(theme::Id id);
 struct Options {
     int rows = 0; ///< hauteur des bandes ; 0 : comme le pilote (ili9488_draw_bands)
     bool heap_full = false; ///< Frame sans place au tas
+    size_t frame_max = SIZE_MAX; ///< le plus grand bloc que le tas donne au Frame (tas court : il se remplit en cours de page)
 };
 
 /// Recompose rect de la page dans image, bande par bande, comme sur l'imprimante (puis theme::release())

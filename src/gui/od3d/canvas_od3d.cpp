@@ -290,11 +290,13 @@ std::span<const char> Frame::chars(const Text &t) {
             return { reinterpret_cast<const char *>(block_ + e->at), e->len };
         }
         const string_view_utf8 text = is_view ? t.view : translate(t.chars);
-        // Dans le bloc, à sa place libre (toute la longueur qui y tient) ; sinon dans scratch_
+        // Dans le bloc, à sa place libre, s'il y tient entier ; sinon dans scratch_. La copie coupe sans le dire : coupée,
+        // elle rend room - 1 ; gardé coupé, le texte l'était dans toutes les bandes (« Ac » pour « Accueil », T134)
         if (block_ && entries_ < max_entries && size_ > used_ + 1) {
             char *at = reinterpret_cast<char *>(block_ + used_);
-            const size_t n = text.copyToRAM(at, std::min<size_t>(size_ - used_, UINT16_MAX));
-            if (add(key, view, n)) {
+            const size_t room = std::min<size_t>(size_ - used_, UINT16_MAX);
+            const size_t n = text.copyBytesToRAM(at, room);
+            if (n + 1 < room && add(key, view, n)) {
                 return { at, n };
             }
         }

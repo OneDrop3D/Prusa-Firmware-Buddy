@@ -150,6 +150,9 @@ namespace {
         Image no_heap;
         render(no_heap, screen, paint, model, { .heap_full = true });
         check_same(no_heap, full, "Frame sans place au tas", name);
+        Image short_heap;
+        render(short_heap, screen, paint, model, { .frame_max = 3072 });
+        check_same(short_heap, full, "Frame de 3 Ko (tas court)", name);
 
         // 1. Redessins partiels, depuis une image où ces rectangles sont effacés
         uint32_t s = 0x0D3D2026;
@@ -442,7 +445,7 @@ string_view_utf8 translate(const char *msgid) {
 }
 
 void *frame_alloc(size_t bytes) {
-    return banc::options.heap_full ? nullptr : malloc(bytes);
+    return banc::options.heap_full || bytes > banc::options.frame_max ? nullptr : malloc(bytes);
 }
 
 } // namespace od3d::ui

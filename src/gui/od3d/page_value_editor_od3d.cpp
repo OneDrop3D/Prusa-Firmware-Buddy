@@ -30,7 +30,7 @@ void draw_value_editor(ui::Canvas &c, const ValueModel &m) {
         const int x = zone.Left() + (zone.Width() - w) / 2;
         const int y = zone.Top() + (zone.Height() - style::line_h(f)) / 2;
         if (n_digits) {
-            ui::label(c, Rect16(int16_t(x), int16_t(y), uint16_t(digits_w), style::line_h(f)), digits, f, style::text_strong);
+            ui::label(c, Rect16(int16_t(x), int16_t(y), uint16_t(std::min(digits_w, w)), style::line_h(f)), digits, f, style::text_strong); // trop long : « ... » dans la zone
         }
         const int unit_y = n_digits ? y + (f == style::font_hero ? style::gap : 0) : zone.Top() + (zone.Height() - style::line_h(style::font_value)) / 2;
         ui::label(c, Rect16(int16_t(x + digits_w + gap), int16_t(unit_y), uint16_t(std::max(0, w - digits_w - gap)), style::line_h(style::font_value)), m.unit, style::font_value,

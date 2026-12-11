@@ -42,7 +42,7 @@ protected:
 private:
     void show(uint8_t step);
     template <class Model>
-    void set(Model &slot, const Model &model, ui::Paint page);
+    void set(Model &slot, Model (*build)(), ui::Paint page);
     void loop();
     void open_sheet();
 

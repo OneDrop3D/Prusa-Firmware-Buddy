@@ -5,12 +5,12 @@
 #include "spinner_od3d.hpp"
 
 #include <algorithm>
+#include <new>
 #include <cstdio>
 #include <cstring>
 #include <event/knob_event.hpp>
 #include <FreeRTOS.h>
 #include <i18n.h>
-#include <memory>
 #include <sound.hpp>
 #include <timing.h>
 #include <type_traits>
@@ -47,6 +47,32 @@ namespace {
         }
         out[at] = '\0';
     }
+
+    /// Tri par insertion : 20 valeurs, et std::sort coûte un demi-Ko de flash (plafond de la refonte : 85 %)
+    constexpr void sort(std::array<uint32_t, ScreenEngineDemo::bench_draws> &a) {
+        for (size_t i = 1; i < a.size(); ++i) {
+            const uint32_t v = a[i];
+            size_t j = i;
+            for (; j && a[j - 1] > v; --j) {
+                a[j] = a[j - 1];
+            }
+            a[j] = v;
+        }
+    }
+
+    static_assert([] {
+        std::array<uint32_t, ScreenEngineDemo::bench_draws> a {};
+        for (size_t i = 0; i < a.size(); ++i) {
+            a[i] = uint32_t((i * 7) % a.size()); // une permutation de 0 à 19
+        }
+        sort(a);
+        for (size_t i = 0; i < a.size(); ++i) {
+            if (a[i] != i) {
+                return false;
+            }
+        }
+        return true;
+    }());
 
     /// La place du titre dans l'en-tête de ch, comptée comme ui::header() : la mesure y est écrite
     Rect16 title_of(const ui::Chrome &ch) {
@@ -95,9 +121,9 @@ ScreenEngineDemo::ScreenEngineDemo()
 }
 
 template <class Model>
-void ScreenEngineDemo::set(Model &slot, const Model &page_model, ui::Paint page) {
+void ScreenEngineDemo::set(Model &slot, Model (*build)(), ui::Paint page) {
     const std::array<char, 48> notice = shown ? shown->notice : std::array<char, 48> {}; // la mesure d'avant reste lisible
-    std::construct_at(&slot, page_model);
+    new (&slot) Model(build()); // construit sur place : ni copie ni modèle temporaire sur la pile de l'interface
     shown = &slot.chrome;
     shown->notice = notice;
     paint = page;
@@ -108,36 +134,37 @@ void ScreenEngineDemo::show(uint8_t s) {
     step = s;
     switch (s) {
     case 0:
-        set(models.home, demo::demo_home(), ui::paint<demo::HomeModel, demo::draw_home>);
+        set(models.home, demo::demo_home, ui::paint<demo::HomeModel, demo::draw_home>);
         break;
     case 1:
-        set(models.files, demo::demo_files(), ui::paint<demo::FilesModel, demo::draw_files>);
+        set(models.files, demo::demo_files, ui::paint<demo::FilesModel, demo::draw_files>);
         break;
     case 2:
-        set(models.print, demo::demo_print(), ui::paint<demo::PrintModel, demo::draw_print>);
+        set(models.print, demo::demo_print, ui::paint<demo::PrintModel, demo::draw_print>);
         break;
     case 4:
-        set(models.list, demo::demo_list(), ui::paint<demo::ListModel, demo::draw_list>);
+        set(models.list, demo::demo_list, ui::paint<demo::ListModel, demo::draw_list>);
         break;
     case 5:
-        set(models.calibration, demo::demo_calibration(), ui::paint<demo::CalibrationModel, demo::draw_calibration>);
+    case animation:
+        set(models.calibration, demo::demo_calibration, ui::paint<demo::CalibrationModel, demo::draw_calibration>);
+        if (s == animation) {
+            models.calibration.percent = -1; // l'anneau tourne
+            models.calibration.axes[0].value = ui::raw(value.data());
+            frames = 0;
+            loop();
+        }
         break;
     case 6:
-        set(models.workshop, demo::demo_workshop(), ui::paint<demo::WorkshopModel, demo::draw_workshop>);
-        break;
-    case animation:
-        set(models.calibration, demo::demo_calibration(), ui::paint<demo::CalibrationModel, demo::draw_calibration>);
-        models.calibration.percent = -1; // l'anneau tourne
-        models.calibration.axes[0].value = ui::raw(value.data());
-        frames = 0;
-        loop();
+        set(models.workshop, demo::demo_workshop, ui::paint<demo::WorkshopModel, demo::draw_workshop>);
         break;
     default: // 3 (Réglages) et les 20 dessins : la page du seuil de 200 ms (§3.10 du plan)
-        set(models.settings, demo::demo_settings(), ui::paint<demo::SettingsModel, demo::draw_settings>);
+        set(models.settings, demo::demo_settings, ui::paint<demo::SettingsModel, demo::draw_settings>);
         bench_done = 0;
         bench_start_ms = ticks_ms();
         break;
     }
+    back.enable(shown->has_back); // l'accueil n'a pas de flèche
     Invalidate(); // un dessin complet
 }
 
@@ -181,8 +208,8 @@ void ScreenEngineDemo::draw() {
         // Triés sur place (la série est finie) : pas de copie sur la pile de l'interface
         std::array<uint32_t, bench_draws> &sorted = bench_us;
         std::array<uint32_t, bench_draws> &waits = bench_wait_us;
-        std::sort(sorted.begin(), sorted.end());
-        std::sort(waits.begin(), waits.end());
+        sort(sorted);
+        sort(waits);
         const uint32_t median = (sorted[bench_draws / 2 - 1] + sorted[bench_draws / 2]) / 2;
         snprintf(line, sizeof(line), "%lu/%lu/%lu ms", static_cast<unsigned long>(ms_of(sorted.front())), static_cast<unsigned long>(ms_of(median)),
             static_cast<unsigned long>(ms_of(sorted.back())));

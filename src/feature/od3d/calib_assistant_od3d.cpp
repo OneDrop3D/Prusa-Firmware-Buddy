@@ -864,8 +864,8 @@ void check() {
 }
 
 void run(uint32_t mask, uint32_t redo) {
-    if (running) {
-        return;
+    if (running || marlin_server::is_printing()) {
+        return; // IMP-404 : M1989 R tapé à la main ou dans un fichier : rien pendant une impression
     }
     const Context ctx = context();
     run_ctx = ctx;

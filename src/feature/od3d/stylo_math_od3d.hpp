@@ -195,6 +195,23 @@ inline constexpr float rond_haut_tolerance = 1.5f;
 inline constexpr float rond_diametre = 10.f;
 inline constexpr float rond_diametre_tolerance = 1.5f;
 inline constexpr float sous_le_dessus = 1.5f; ///< autour du rond, la pointe ne descend jamais plus bas que dessus − 1,5
+
+/// Contact sous la pointe (STY-01) : la force dans un sens ou dans l'autre (une cellule montée à l'envers donne une force
+/// négative), ou force_max_g
+constexpr bool contact(float f, float seuil) {
+    return f >= seuil || -f >= seuil || f >= force_max_g || -f >= force_max_g;
+}
+
+/// Test du doigt (STY-01), une fois par séance avant le calage par le capteur : la pointe poussée vers le haut doit donner
+/// une force nette (2 fois le seuil) et positive ; une force aussi nette mais négative : la cellule est lue à l'envers
+enum class Doigt : uint8_t {
+    attente,
+    ok,
+    inverse,
+};
+constexpr Doigt doigt(float f, float seuil) {
+    return f >= 2 * seuil ? Doigt::ok : -f >= 2 * seuil ? Doigt::inverse : Doigt::attente;
+}
 inline constexpr float au_dessus_du_rond = 1.f; ///< pointe entre deux touchers
 inline constexpr float bord_pas = 1.f; ///< recherche d'un bord, puis affinage entre le dernier contact et le premier vide
 inline constexpr float bord_pas_fin = 0.25f;

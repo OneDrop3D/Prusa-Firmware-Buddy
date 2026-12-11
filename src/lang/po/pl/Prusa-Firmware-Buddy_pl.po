@@ -14852,3 +14852,19 @@ msgstr ""
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Setting: gravity"
 msgstr "Ust.: grawitacja"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Push the tip up with a finger."
+msgstr ""
+"Test czujnika.\n"
+"Popchnij końcówkę palcem do góry."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The force goes the wrong way.\n"
+"Setting by hand."
+msgstr ""
+"Siła działa w złą stronę.\n"
+"Ustawienie ręczne."

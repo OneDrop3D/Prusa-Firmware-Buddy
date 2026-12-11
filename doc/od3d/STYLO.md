@@ -198,10 +198,16 @@ interrompt le calage automatique à tout moment. Une pointe feutre peut marquer 
 
 **Le poids du stylo.** Calage par le capteur choisi : à l'échange, bague vide et tête immobile, une référence de la
 cellule (0,5 s, moyenne et bruit) ; « Stylo en place », 1 s pour que tout se pose, nouvelle mesure. Écart au-dessus de
-4 fois le bruit, et de 3 g au moins : « Stylo détecté : N g », puis le calage par le capteur (Z dans la poche, puis X/Y
-sur le rond) sans autre question. En dessous : « Je ne sens pas le stylo. Poids : N g (il faut S). », avec
-« Réessayer » et « À la main » : une cellule qui ne sent pas le poids ne sentira pas le contact. La référence est reprise
-à chaque stylo (la cellule dérive en quelques minutes). Calcul pur et testé : `stylo_math::detecter`.
+4 fois le bruit, et de 3 g au moins : « Stylo détecté : N g », **montré seulement** (STY-01, 11/12) : un écart de
+quelques grammes vient aussi de la dérive de la cellule pendant que la buse refroidit, il ne prouve pas que la cellule
+sent la pointe. Calcul pur et testé : `stylo_math::detecter`.
+
+**Le test du doigt (STY-01).** Une fois par séance (de `M2020` à `M2022`), stylo monté, avant la première descente par
+le capteur : « Test du capteur. Poussez la pointe vers le haut avec un doigt. », force en direct. Le guide avance seul
+quand la force dépasse 2 fois le seuil, vers le haut. Aussi nette mais vers le bas : « La force va dans le mauvais
+sens. Calage à la main. » ; « À la main » à tout moment. Sans test réussi, jamais de calage par le capteur. Pendant les
+palpages, un contact compte dans les deux sens (`|force| ≥ seuil`, `stylo_math::contact`) : une cellule lue à l'envers
+arrête quand même la descente.
 
 ## 5. Calage par gravité (A1, réglage par défaut depuis le 11/12)
 

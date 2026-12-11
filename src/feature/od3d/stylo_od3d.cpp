@@ -58,6 +58,7 @@ namespace {
     std::atomic<bool> st_trace = false; ///< le fichier trace : décalages du stylo en cours posés, guide fini (Appui − / +)
     bool blanc = false; ///< essai à blanc
     bool xy_cale = false; ///< calage X/Y fait pendant cette séance : E7b le propose
+    bool doigt_ok = false; ///< test du doigt réussi pendant cette séance : le calage par le capteur est permis (STY-01)
     bool z_cale = false; ///< décalages du dessin posés : la hauteur de survol est connue
     bool moteurs_tenus = false;
     bool en_code_m = false; ///< dans M2020 à M2022 : porte fermée, nos trajets attendent (pas de pause de Prusa)
@@ -328,8 +329,7 @@ namespace {
                 st_demande = 0;
                 return Sonde::main;
             }
-            const float f = force(brut(2));
-            if (f >= seuil || f >= force_max_g) {
+            if (contact(force(brut(2)), seuil)) {
                 return Sonde::contact;
             }
             if (current_position.z <= z_bas + 0.001f) {
@@ -364,6 +364,31 @@ namespace {
         main, ///< calage à la main (demandé, ou le capteur ne sent pas le stylo)
         arret,
     };
+
+    /// Test du doigt (STY-01) : la force doit monter nettement, vers le haut, quand on pousse la pointe ; sinon, à la main
+    Auto tester_doigt() {
+        const float seuil = std::clamp<uint8_t>(od3d_store().od3d_stylo_seuil_g.get(), seuil_min_g, seuil_max_g);
+        tarer();
+        st_demande = 0;
+        st_etape = Etape::doigt;
+        for (;;) {
+            idle(true);
+            if (arret()) {
+                return Auto::arret;
+            }
+            if (Demande(st_demande.exchange(0) >> 16) == Demande::second) {
+                return Auto::main;
+            }
+            switch (doigt(force(brut(2)), seuil)) {
+            case Doigt::attente:
+                break;
+            case Doigt::ok:
+                return Auto::ok;
+            case Doigt::inverse:
+                return attendre(Etape::refus_doigt) == Reponse::valider ? Auto::main : Auto::arret;
+            }
+        }
+    }
 
     /// Le capteur ne sent pas le stylo : le dire, puis calage à la main
     Auto vers_la_main() {
@@ -708,7 +733,7 @@ void m2020(const Entree &e) {
     entree = e;
     actif = true;
     set_porte_stylo(true); // porte fermée, ni origine ni impression tant qu'il n'est pas déclaré retiré
-    blanc = xy_cale = z_cale = false;
+    blanc = xy_cale = z_cale = doigt_ok = false;
     st_blanc = false;
     st_stylo = 0;
     st_stylos = e.stylos;
@@ -803,32 +828,28 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur) {
             }
             set_monte(false);
         }
-        bool automatique = false;
-        while (mode == Mode::capteur && vide.n > 0) { // poids du stylo : le calage par le capteur seulement s'il est senti
+        if (mode == Mode::capteur && vide.n > 0) { // le poids du stylo est seulement montré : il ne prouve rien (STY-01)
             if (!patienter(poids_pose_ms)) {
                 return;
             }
             const Poids p = detecter(vide, peser(poids_mesure_ms), loadcell.GetScale());
-            st_valeurs[0] = int16_t(std::lround(std::min(p.poids_g, 9999.f)));
-            st_valeurs[1] = int16_t(std::lround(std::min(p.seuil_g, 9999.f)));
             if (p.detecte) {
+                st_valeurs[0] = int16_t(std::lround(std::min(p.poids_g, 9999.f)));
                 st_etape = Etape::detecte;
                 if (!patienter(poids_affiche_ms)) {
                     return;
                 }
-                automatique = true;
-                break;
-            }
-            const Reponse q = attendre(Etape::pas_de_poids); // « Réessayer » ou « À la main »
-            if (q == Reponse::arret) {
-                return;
-            }
-            if (q == Reponse::second) {
-                break;
             }
         }
-        if (mode == Mode::capteur && !automatique) {
-            mode = Mode::main;
+        if (mode == Mode::capteur && !doigt_ok) { // une fois par séance, stylo monté, avant toute descente par le capteur
+            const Auto a = tester_doigt();
+            if (a == Auto::arret) {
+                return;
+            }
+            doigt_ok = a == Auto::ok;
+            if (!doigt_ok) {
+                mode = Mode::main;
+            }
         }
         const Calage c = caler(mode);
         if (c == Calage::arret) {

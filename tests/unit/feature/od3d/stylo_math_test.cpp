@@ -206,6 +206,21 @@ TEST_CASE("stylo STY-07 : zones interdites, décalage lu au calage X/Y") {
     CHECK(degagement_requis({ 10, 110.6f, 20, 120 }, decalage_cale(gros), tolerance_calee) == depassement_min);
 }
 
+TEST_CASE("stylo STY-01 : contact dans les deux sens, test du doigt") {
+    CHECK_FALSE(contact(29.9f, 30));
+    CHECK(contact(30, 30));
+    CHECK(contact(-30, 30)); // cellule lue à l'envers : le contact arrête quand même
+    CHECK_FALSE(contact(-29.9f, 30));
+    CHECK(contact(300, 500)); // force_max_g, quel que soit le seuil
+    CHECK(contact(-300, 500));
+
+    CHECK(doigt(59.9f, 30) == Doigt::attente);
+    CHECK(doigt(60, 30) == Doigt::ok);
+    CHECK(doigt(-60, 30) == Doigt::inverse);
+    CHECK(doigt(-59.9f, 30) == Doigt::attente);
+    CHECK(doigt(10, 5) == Doigt::ok);
+}
+
 TEST_CASE("stylo : hauteur de départ de E7") {
     // Le plus long stylo admis (60 mm) arrive 20 mm au-dessus du rond (11) : pas de descente sur le rond
     CHECK(z_depart_e7() == 91);

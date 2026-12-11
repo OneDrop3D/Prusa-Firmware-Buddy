@@ -14736,3 +14736,19 @@ msgstr ""
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Setting: gravity"
 msgstr "Nast.: gravitací"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Push the tip up with a finger."
+msgstr ""
+"Test snímače.\n"
+"Zatlačte hrot prstem nahoru."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The force goes the wrong way.\n"
+"Setting by hand."
+msgstr ""
+"Síla jde opačným směrem.\n"
+"Nastavení ručně."

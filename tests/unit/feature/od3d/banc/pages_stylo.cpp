@@ -391,12 +391,20 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         say(e, N_("Pen detected: %d g."), 14);
         show("stylo-poids-detecte", e);
     }
+    { // STY-01 : le test du doigt, une fois par séance, avant toute descente par le capteur ; la force en direct
+        Example e;
+        base(e, M::Pic::pen);
+        force(e, 23);
+        foot(e, nullptr, N_("By hand"), true, true);
+        say(e, N_("Sensor test.\nPush the tip up with a finger."));
+        show("stylo-doigt", e);
+    }
     {
         Example e;
         base(e, M::Pic::pen, Tone::warning);
-        foot(e, N_("Retry"), N_("By hand"));
-        say(e, N_("I cannot feel the pen.\nWeight: %d g (needs %d)."), 1, 3);
-        show("stylo-poids-absent", e);
+        foot(e, N_("Ok"));
+        say(e, N_("The force goes the wrong way.\nSetting by hand."));
+        show("stylo-doigt-inverse", e);
     }
     { // E10 : changement de stylo
         Example e;

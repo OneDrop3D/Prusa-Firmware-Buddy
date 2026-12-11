@@ -15077,3 +15077,19 @@ msgstr ""
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Setting: gravity"
 msgstr "Einst.: Schwerkraft"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Push the tip up with a finger."
+msgstr ""
+"Sensortest.\n"
+"Die Spitze mit dem Finger nach oben drücken."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The force goes the wrong way.\n"
+"Setting by hand."
+msgstr ""
+"Kraft in falscher Richtung.\n"
+"Einstellung von Hand."

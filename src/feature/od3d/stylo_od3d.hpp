@@ -56,8 +56,9 @@ enum class Etape : uint8_t {
     porte_fermee, ///< porte fermée pendant le travail : rien ne bouge
     porte_stylo, ///< hors mode stylo : origine ou impression refusée, porte-stylo monté et porte fermée
     garder_porte_stylo, ///< fin : le porte-stylo reste-t-il monté ?
-    detecte, ///< stylo détecté par son poids (valeurs[0] : g), le calage par le capteur suit
-    pas_de_poids, ///< poids non vu (valeurs : poids, seuil) : réessayer, ou à la main
+    detecte, ///< stylo détecté par son poids (valeurs[0] : g), seulement montré (STY-01)
+    doigt, ///< test du doigt (STY-01) : pousser la pointe vers le haut, force en direct ; ou à la main
+    refus_doigt, ///< la force du test du doigt va dans le mauvais sens : calage à la main
     gravite, ///< A1 : buse au-dessus de la poche, bague vide : le stylo glisse jusqu'à la tôle, on serre la vis
     vider_bague, ///< avant le calage par gravité : un stylo est encore dans la bague, le retirer
 };

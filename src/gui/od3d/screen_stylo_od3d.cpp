@@ -117,8 +117,10 @@ namespace {
             return { .texte = N_("Is the pen holder staying on?"), .principal = N_("Yes"), .second = N_("No"), .pic = P::door_open, .arret = false };
         case Etape::detecte:
             return { .texte = N_("Pen detected: %d g."), .pic = P::pen, .tone = Tone::ok };
-        case Etape::pas_de_poids:
-            return { .texte = N_("I cannot feel the pen.\nWeight: %d g (needs %d)."), .principal = N_("Retry"), .second = N_("By hand"), .pic = P::pen, .tone = Tone::warning };
+        case Etape::doigt:
+            return { .texte = N_("Sensor test.\nPush the tip up with a finger."), .second = N_("By hand"), .pic = P::pen, .force = true };
+        case Etape::refus_doigt:
+            return { .texte = N_("The force goes the wrong way.\nSetting by hand."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
         }
         return {};
     }
@@ -147,7 +149,6 @@ namespace {
             t.formatted(params, int(n[0])).copyToRAM(full.data(), full.size());
             break;
         case Etape::refus_degagement:
-        case Etape::pas_de_poids:
             t.formatted(params, int(n[0]), int(n[1])).copyToRAM(full.data(), full.size());
             break;
         default:

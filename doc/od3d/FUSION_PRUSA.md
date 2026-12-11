@@ -104,4 +104,53 @@ Le vérifier : `git merge-base --is-ancestor v9.1.0 vX.Y.Z && echo oui`.
 - Pour l'accepter : `python3 utils/od3d/surface_prusa.py ecrire`, puis commiter le fichier avec le changement.
 - La CI vérifie la liste des fichiers, pas les chiffres. Rafraîchir les chiffres avec `ecrire` de temps en temps.
 - Les 10 plus gros fichiers touchés : `awk -F'\t' '!/^#/{print $1+$2, $4}' doc/od3d/surface_prusa.txt | sort -rn | head`.
-- Le « lot 5 » (audit du 26/11) sortira notre code des 5 plus gros, après les chantiers d'interface.
+- Un bloc à nous au milieu d'un fichier de Prusa : il va dans un fichier `<fichier>_<endroit>_od3d.inc`, à côté.
+- Chez Prusa, il n'en reste qu'une ligne, à la même place : `#include "<fichier>_<endroit>_od3d.inc" // OneDrop3D : …`.
+- Le préprocesseur recopie le texte à cet endroit : le code compilé est le même, même dans un corps de fonction ou de classe.
+- Le « lot 5 » (socle-5, 11/12, T133) l'a fait pour les 11 plus gros fichiers : voir le §8.
+
+## 8. Où sont nos crochets (socle-5, 11/12)
+
+Chaque ligne de la table est une ligne `#include "…_od3d.inc"` dans le fichier de Prusa. Le `.inc` est dans le même dossier.
+À la fusion :
+- un conflit autour d'un crochet : garder la ligne du crochet, au même endroit par rapport au code de Prusa ;
+- si Prusa déplace ou renomme ce que le `.inc` lit (colonne « lit »), l'erreur de compilation s'affiche dans le `.inc` : l'adapter là ;
+- un `.inc` « dans un corps » est un morceau de fonction ou de classe : ses `return` sortent de la fonction de Prusa.
+
+| Fichier de Prusa | Crochet (où) | Notre fichier | Lit |
+|---|---|---|---|
+| `src/gui/dialogs/DialogHandler.cpp` | liste des `#include` | `DialogHandler_includes_od3d.inc` | |
+| | corps de `FSMScreenDef`, à la fin | `DialogHandler_screen_def_od3d.inc` | `screen`, `open_base`, `change` |
+| | début de `FSMPrintDef::close()` | `DialogHandler_print_close_od3d.inc` | `shown` ; `return` |
+| | avant `FSMEndDef` | `DialogHandler_od3d.inc` (`FSMLoadUnloadDef`, `FSMWaitDef`, `FSMAssistantDef`) | `FSMScreenDef`, `FSMDialogDef` |
+| | début de `update_screen()` | `DialogHandler_update_screen_od3d.inc` | `new_top`, `current_fsm_top`, `visit_display_config` |
+| `src/common/marlin_server.cpp` | liste des `#include`, après `skippable_gcode.hpp` | `marlin_server_includes_1_od3d.inc` | |
+| | liste des `#include`, après `filament_tracker.hpp` | `marlin_server_includes_2_od3d.inc` | |
+| | `cycle()`, avant `safety_timer().step()` | `marlin_server_cycle_od3d.inc` | |
+| | début de `finalize_print()` | `marlin_server_finalize_print_od3d.inc` | `finished` |
+| | fin de `settings_load()` | `marlin_server_settings_load_od3d.inc` | |
+| | `_server_print_loop()`, départ, après `was_print_time_saved = false` | `marlin_server_print_start_od3d.inc` | `server.print_is_serial` |
+| | même endroit, après `feedrate_percentage = 100` | `marlin_server_speed_mode_od3d.inc` | `feedrate_percentage` |
+| | `Resuming_ExecutingGCodeInterrupt`, avant `unpark_head_XY()` | `marlin_server_clean_resume_od3d.inc` | `crash_s`, `server.resume` |
+| | `Finishing_ParkHead`, après `finalize_print(true)` | `marlin_server_print_finished_od3d.inc` | |
+| `src/marlin_stubs/gcode.cpp` | `switch` de `process_parsed_command_custom()`, après `case 1987` | `gcode_od3d.inc` (nos codes M) | |
+| `src/marlin_stubs/M1959.cpp` | entre `check_result()` et `computing()` | `M1959_find_best_shaper_od3d.inc` | `FrequencyRangeSpectrum`, `frequency_range` |
+| | entre `computing()` et `results()` | `M1959_note_results_od3d.inc` | `Context` |
+| `src/common/marlin_print_preview.cpp` | après les `#include` | `marlin_print_preview_od3d.inc` (`od3d_auto_unload`, `od3d_only_slot()`) | |
+| | `stateFromPrinterCheck()`, avant le rapport de compatibilité | `marlin_print_preview_tool_slot_od3d.inc` | `tool_mapper` |
+| `src/common/gcode/gcode_reader_interface.hpp` | corps de `GcodeReaderCommon`, section `public:` | `gcode_reader_interface_od3d.inc` | `file`, `read_buffer` |
+| `src/guiapi/src/display_ex.cpp` | espace `display`, avant `resource_fd` | `display_ex_resource_time_od3d.inc` (`ResourceTime`) | |
+| `src/guiapi/src/ili9488.cpp` | après `ili9488_get_block()` | `ili9488_read_rect_od3d.inc` | `ili9488_buff` |
+| | après `ili9488_draw_from_buffer()` | `ili9488_draw_bands_od3d.inc` | variables `static` du pilote |
+| `src/marlin_stubs/pause/pause.cpp` | après le `#if HAS_MMU2()` des `#include` | `pause_includes_od3d.inc` | |
+| | début de `color_correct_ask_process()` | `pause_color_correct_od3d.inc` | `set` ; `return` |
+| `src/gui/dialogs/dialog_menu_virtual.cpp` | corps de `Menu`, section `protected:` | `dialog_menu_virtual_skip_od3d.inc` | `Config` |
+| | corps de `Dialog`, avant `private:` | `dialog_menu_virtual_event_od3d.inc` | |
+| `src/guiapi/src/gui.cpp` | liste des `#include` (définit `OD3D_SLEEP()`) | `gui_includes_od3d.inc` | |
+| | `gui_handle_touch()`, après `ResetTimeout()` | `gui_handle_touch_od3d.inc` | `gui_redraw_timer` ; `return` |
+| | `gui_loop()`, avant `gui_redraw()` | `gui_loop_od3d.inc` | |
+
+Ce qui reste écrit chez Prusa dans ces fichiers, et pourquoi :
+- les lignes de Prusa que nous changeons (une condition, une valeur, un `#if HAS_OD3D_UI()` … `#else` autour de leur ligne) : on ne peut pas les sortir sans réécrire la leur ;
+- les appels d'une ligne déjà en place (`od3d::…::step();`, `od3d::perf::…`), et les `#include` isolés.
+- Liste complète : `git grep -n OneDrop3D -- <fichier>`.

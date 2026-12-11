@@ -133,7 +133,9 @@ boîte du dessin sur la feuille au rond nominal, ± 3 mm), et entre eux le moins
 190, environ 1 min 30 ; à 3 s par point, 12 s et 27 s). Prusa ne permet pas un autre pas de grille : on choisit ses
 points majeurs. Le bas (Y < 13,7) et le haut (Y > 206,3) de la feuille n'ont pas de point au-delà : ils sont
 extrapolés par Prusa sur 12 mm au plus, comme ses propres bords. Les points ne sont pas gardés par la mémoire du
-maillage (F44). `M2020 S2` décale le maillage du vecteur
+maillage (F44). Mesure ratée ou arrêtée (STY-08) : `M2020 S3` et `M2020 S2` le voient (arrêt en cours, `G29` en échec,
+points manquants, maillage incomplet) : rien n'est décalé, le raccourci « plusieurs feuilles » est oublié, le tracé
+s'arrête. `M2020 S2` décale le maillage du vecteur
 stylo − buse (la correction lue sous la buse est celle du plateau sous la pointe), active le nivellement sans fondu,
 plafonne les vitesses (150 mm/s, Z 20 mm/s, 1500 mm/s²), coupe la détection de choc, baisse le plateau à Z 120 et
 demande la base. Chaque `M2021` : échange, calage X/Y au rond (ou « Garder »), calage Z dans la poche, décalages

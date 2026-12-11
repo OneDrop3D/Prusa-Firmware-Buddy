@@ -75,6 +75,7 @@ namespace {
     Rect zone_mesuree {}; ///< zone de la pointe (zone_pointe) de la dernière mesure : le raccourci reste dedans
     Axe mesure_x {}, mesure_y {}; ///< points majeurs palpés (stylo_math::choisir)
     uint8_t point_suivant = 0;
+    bool mesure_complete = false; ///< tous les points palpés (ou raccourci) : M2020 S2 peut décaler le maillage (STY-08)
 
     /// Une colonne de points majeurs par code, la ligne en paramètre : 2 mm autour du point, palpé seul, maillage gardé
     /// (C) ; puis le point suivant. X des points majeurs de la CORE One, vérifiés ci-dessous
@@ -821,6 +822,7 @@ void m2020(const Entree &e) {
         point_suivant = 0;
         od3d::mesh_memory::on_probed(false, false, false); // le maillage gardé (F44) ne reçoit pas ces points
     }
+    mesure_complete = raccourci;
     // Rien d'imbriqué : origine et palpage en file d'injection, avant les lignes du fichier ; M2020 S2 suit (E4)
     st_etape = Etape::mesure;
     if (!(raccourci ? marlin_server::inject(GCodeLiteral { gcode_origine_xy }) : marlin_server::inject(GCodeLiteral { gcode_mesure }))) {
@@ -828,14 +830,28 @@ void m2020(const Entree &e) {
     }
 }
 
+/// Mesure ratée ou arrêtée (STY-08) : jamais reprise, ni par le raccourci « plusieurs feuilles »
+static void mesure_ratee() {
+    maillage_stylo = false;
+    mesure_complete = false;
+    if (!marlin_server::aborting_or_aborted()) {
+        marlin_server::print_abort();
+    }
+}
+
 void m2020_point() {
     const CodeM code_m;
-    if (!actif || st_etape != Etape::mesure || arret()) {
+    if (!actif || st_etape != Etape::mesure) {
+        return;
+    }
+    if (arret() || ubl.g29_probing_failed) {
+        mesure_ratee();
         return;
     }
     if (point_suivant >= mesure_x.n * mesure_y.n) {
+        mesure_complete = true;
         if (!marlin_server::inject(GCodeLiteral { gcode_remplir })) {
-            marlin_server::print_abort();
+            mesure_ratee();
         }
         return;
     }
@@ -844,15 +860,21 @@ void m2020_point() {
     const uint8_t kx = mesure_x.k[j % 2 ? mesure_x.n - 1 - i : i], ky = mesure_y.k[j];
     ++point_suivant;
     if (!marlin_server::inject(GCodeLiteral { palper_colonne[kx], unified_bed_leveling::mesh_index_to_ypos(GRID_BORDER + GRID_MAJOR_STEP * ky) - 1 })) {
-        marlin_server::print_abort();
+        mesure_ratee();
     }
 }
 
 void m2020_suite() {
     const CodeM code_m;
-    if (actif && st_etape == Etape::mesure) {
-        preparer();
+    if (!actif || st_etape != Etape::mesure) {
+        return;
     }
+    // Un arrêt vide la file des lignes, pas la suite injectée : M2020 S2 arrive quand même (STY-08)
+    if (arret() || ubl.g29_probing_failed || !mesure_complete || !ubl.mesh_is_valid()) {
+        mesure_ratee();
+        return;
+    }
+    preparer();
 }
 
 void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur) {

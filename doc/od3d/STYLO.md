@@ -191,11 +191,24 @@ Réglage « Calage : capteur / à la main / gravité » et pression visée (20 �
 l'écran « Stylo i sur n » (`OD3D Stylo Calage` : 0 capteur, 1 à la main, 2 gravité ; `OD3D Stylo Pression`) ; un
 fichier peut la donner pour chaque stylo (`M2021 Q`). Le seuil du contact reste 30 g (`OD3D Stylo Seuil`, plus à
 l'écran). Une seule fois (mémorisé, `OD3D Stylo Doigt`), stylo monté : le test du doigt (§4). Par le capteur :
-- **Z** : pointe au-dessus de la poche (calage X/Y mémorisé ou nominal : la poche est large), descente par pas de
-  0,2 mm à 4 mm/s jusqu'au contact (|force| ≥ 30 g), remontée de 1 mm, puis pas de 0,02 mm à 0,3 mm/s jusqu'à la
-  pression visée ; le dépassement est pris là. Jamais plus de 2 mm sous le premier contact (sinon « Pression pas
-  atteinte », calage à la main), jamais au-delà de 250 g, la buse jamais sous Z 7 (murs de la poche) ; pas de contact :
-  « Le capteur ne sent pas le stylo », calage à la main. La force s'affiche en direct ;
+- **Z** (§5 du plan du 11/12, après la mine cassée à 2000 g par l'ancien firmware) : seulement si un dépassement est
+  connu (le dernier calage réussi, `OD3D Stylo Depasse`) ; sinon « Premier calage à la main. Le capteur s'en servira
+  ensuite. ». Pointe au-dessus de la poche (Z 91), puis vite jusqu'à `z_libre` (le plus haut de « attendu + 20 » et Z 35 :
+aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un seul palpage
+  (`stylo_math::palper_pas`, testé contre un ressort) : pas de 0,1 mm à 4 mm/s, force surveillée, jusqu'à 2 mm
+  au-dessus du contact attendu, puis la passe fine (§5 bis, idée de l'utilisateur pour les pointes fragiles) : pas de
+  0,01 mm, 40 ms d'attente (la cellule donne 320 échantillons/s, le plateau se pose), moyenne de 4 échantillons frais,
+  jusqu'à la pression visée (10 à 200 g, 80 par défaut, `M2021 Q`) ; le dépassement est pris là, puis la pointe remonte
+  de 2 mm. Le zéro en l'air est une moyenne de 0,5 s avec le bruit : seuil de contact = 3 écarts-types, 5 g au moins,
+  la moitié de la pression visée au plus ; bruit au-delà du quart de la pression visée : 1,5 s de plus, puis « Capteur
+  trop agité pour N g. Calage à la main. ». Bornes : **limite depuis le zéro en l'air**, le plus petit de 250 g et du
+  plus grand de 3 × la pression visée et 60 g (arrêt, remontée de 1 mm, « Trop de pression : N g. La pointe a été
+  relevée. ») ; **3 mm sous le
+  contact attendu, sans la cellule** (« Le stylo n'a pas été senti où il était. Il a bougé ? Calage à la main. ») ;
+  2 mm sous le premier contact sans la pression (« Pression pas atteinte ») ; Z 7. Après une course au bout ou une
+  limite de force, le test du doigt et (course) le dépassement connu sont oubliés. La force montrée part toujours du
+  zéro en l'air. Toute sortie sans contact voulu (« À la main », course) relève la pointe de 2 mm ; à l'arrêt, l'arrêt de
+  Prusa lève le plateau ;
 - **X/Y**, à chaque stylo (§4 du plan du 11/12 : le stylo a peut-être bougé dans la bague) : d'abord la recherche
   rapide (`chercher_rond_rapide`, testée) depuis le dernier centre : un toucher sur lui, puis chaque bord en X, puis en Y
   par le milieu trouvé, encadré entre 3 et 7 mm puis trois dichotomies : 21 touchers, environ 20 s. Un encadrement
@@ -262,10 +275,19 @@ Le stylo glisse librement : il appuie de son seul poids, puis la vis le fige. Le
 
 ## 6. Calage à la main (STY-02)
 
-Le dépassement d'abord (pointe au-dessus de la poche, buse à Z 91), puis le X/Y, comme les deux autres modes. Vers le
+Le dépassement d'abord (pointe au-dessus de la poche, buse à Z 91), puis le X/Y, comme les deux autres modes. Essai
+du 11/12 (« le plateau redescend trop ») : avec un dépassement connu (le dernier calage réussi, gardé d'un allumage à
+l'autre, `OD3D Stylo Depasse`), l'étape part 5 mm au-dessus du contact attendu : vite jusqu'à `z_libre`, zéro en l'air,
+puis par pas de 0,1 mm force surveillée (un stylo plus long que la mémoire s'arrête au contact) ; sans mémoire, de
+Z 91 comme avant. Pas de question « Même stylo ? » : le stylo est remonté à chaque dessin, la mémoire ne donne qu'un
+point de départ, un stylo plus long s'arrête au contact pendant l'approche, un plus court se descend au bouton (à la
+main) ou s'arrête 3 mm sous l'attendu (capteur), et cette mémoire s'oublie alors. Vers le
 bas, chaque pas passe par `pas_vers_le_bas()` (testé) : sous la buse à Z 31 (consigne de 25 + 6), 1 mm au plus ; un pas de
-5 qui franchirait 31 s'arrête dessus. Il descend à 5 mm/s par sous-pas de 0,1 mm, la force lue à chaque sous-pas (tare
-au début du pas) : un contact senti (|force| ≥ seuil) arrête le pas, puis tous les suivants font 0,1 mm au plus. Une
+5 qui franchirait 31 s'arrête dessus. Il descend par sous-pas (0,1 mm au-dessus de Z 31, 0,02 mm
+en dessous), la force lue mouvement fini : la tare du pas repère le premier contact (il arrête le pas, puis les pas
+suivants font 0,1 mm au plus) ; la force montrée et la limite de 250 g partent du zéro pris pointe en l'air au début du
+calage, jamais de cette tare (§5 : avant, on pouvait monter à 2000 g pas après pas). Au-dessus de 250 g, le bouton qui
+monte le plateau ne fait plus rien ; atteints pendant un pas : arrêt, remontée de 1 mm, « Trop de pression ». Une
 cellule muette n'empêche rien : les pas restent bornés. Au rond (dépassement connu), la pointe part 2 mm au-dessus du
 dessus du rond et ne descend jamais sous dessus + 0,5 ; pas de 0,1 mm dans le dernier millimètre.
 
@@ -337,3 +359,12 @@ acceptée au contact de la pièce sur la porte avec un décalage connu : refusé
 de la tête (il faut reculer l'avant de la pièce de 41 mm, 64 avec la vis) ; la course à gauche perd environ 30 à 45 mm,
 la feuille reste atteignable. Recommandé : garder la règle actuelle (porte ouverte pour l'origine), et (e) si la porte
 doit rester fermée. (b) ne s'écrit pas sans essai sur la machine, le doigt sur l'interrupteur.
+
+**Où la pointe peut encore appuyer (relu le 11/12 au soir, §5).** Touchers du rond : palpage pas à pas, arrêt au contact
+(30 g), limite de 250 g depuis le zéro en l'air, jamais sous « dessus − 1,5 mm ». Calage par gravité : le poids du stylo
+seul, aucun moteur. Pas à la main : 250 g depuis le zéro en l'air, pas bornés (STY-02). Reprise après une pause : la
+pointe revient à 14 mm au-dessus du point, puis au Z du fichier ; la force n'y est pas lue, elle vaut celle du calage
+plus l'appui du fichier. « Appui » pendant le tracé : ± 0,5 mm en babysteps, force non lue (pas de zéro récent) ; les
+babysteps passent sous la butée du dessin (Z 99,4) : la pointe peut aller jusqu'à 0,6 + 0,5 = 1,1 mm sous la hauteur du
+calage (à 2000 g/mm, plus de 2 kg : à garder petit, la machine dira). Essai sans stylo : buse à 65 mm, rien ne peut toucher. Ce qui ne dépend que de la cellule : la pression
+elle-même ; ce qui n'en dépend pas : les 3 mm sous le contact attendu, Z 7, la butée du dessin.

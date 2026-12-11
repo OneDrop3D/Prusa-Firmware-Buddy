@@ -166,6 +166,8 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     /// Test du doigt réussi une fois : le capteur sent le stylo (§4 du plan du 11/12) ; pression visée au calage Z [g]
     StoreItem<bool, false, ItemFlag::calibrations, names::stylo_doigt> od3d_stylo_doigt;
     StoreItem<uint8_t, od3d::stylo_math::pression_defaut_g, ItemFlag::features, names::stylo_pression> od3d_stylo_pression_g;
+    /// Dépassement du dernier calage réussi [centièmes de mm], 0 : aucun ; sans lui, pas de calage Z par le capteur (§5)
+    StoreItem<uint16_t, 0, ItemFlag::calibrations, names::stylo_depasse> od3d_stylo_depasse;
 #endif
 };
 

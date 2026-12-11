@@ -102,6 +102,43 @@ float degagement_requis(const Rect &boite, Point decalage, Point tol) {
     return requis;
 }
 
+PasSuivant palper_pas(const Palpage &p, float z, float f, float f_abs, float &z_contact) {
+    constexpr float e = 0.001f;
+    if (std::abs(f_abs) >= p.limite) {
+        return { Suite::trop_fort, z };
+    }
+    if (std::abs(f) >= p.but) {
+        return { Suite::atteint, z };
+    }
+    if (std::isnan(z_contact) && std::abs(f) >= p.seuil) {
+        z_contact = z;
+    }
+    float bas = p.z_bas;
+    if (!std::isnan(z_contact)) {
+        if (z <= z_contact - p.apres_contact + e) {
+            return { Suite::pas_atteint, z };
+        }
+        bas = std::max(bas, z_contact - p.apres_contact);
+    }
+    if (z <= p.z_bas + e) {
+        return { Suite::course, z };
+    }
+    const bool loin = std::isnan(z_contact) && z > p.z_fin + e;
+    const float cible = loin ? std::max(z - approche_pas, p.z_fin) : z - fine_pas; // un pas loin ne passe pas la fenêtre
+    return { Suite::descendre, std::max(bas, cible) };
+}
+
+Palpage palpage_z(float d_connu, float seuil, float pression) {
+    return {
+        std::max(e8_buse_z_min, d_connu - course_sous_attendu),
+        d_connu + fine_dessus,
+        seuil,
+        pression,
+        pression_course_max,
+        limite_pression(pression),
+    };
+}
+
 Rect zone_pointe(const Rect &boite) {
     const Point c { rond_nominal.x + coin_feuille.x, rond_nominal.y + coin_feuille.y };
     return { c.x + boite.x0 - maillage_marge, c.y + boite.y0 - maillage_marge, c.x + boite.x1 + maillage_marge, c.y + boite.y1 + maillage_marge };
@@ -128,6 +165,20 @@ Axe choisir(const std::array<float, majeurs_n> &m, float a, float b) {
         r.k[i] = uint8_t(lo + (i * pas + intervalles / 2) / intervalles);
     }
     return r;
+}
+
+namespace {
+    bool connu(float d) {
+        return d >= depassement_min && d <= depassement_max;
+    }
+} // namespace
+
+float z_depart_z(float d) {
+    return connu(d) ? d + fenetre_dessus : z_depart_e7();
+}
+
+float z_libre(float d) {
+    return connu(d) ? std::min(z_depart_e7(), std::max(d + 20, consigne_max + 10)) : z_depart_e7();
 }
 
 float z_depart_e7() {

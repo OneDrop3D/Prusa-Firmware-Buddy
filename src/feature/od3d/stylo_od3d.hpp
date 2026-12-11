@@ -59,6 +59,10 @@ enum class Etape : uint8_t {
     detecte, ///< stylo détecté par son poids (valeurs[0] : g), seulement montré (STY-01)
     doigt, ///< test du doigt (STY-01), une seule fois : pousser la pointe, force en direct ; ou à la main
     refus_pression, ///< calage par le capteur : pression visée pas atteinte 2 mm sous le contact, calage à la main
+    trop_fort, ///< §5 : la limite (valeurs[0] : g) depuis le zéro en l'air, la pointe a été relevée
+    trop_agite, ///< §5 bis : bruit de la cellule trop fort pour la pression visée (valeurs[0] : g), à la main
+    refus_course, ///< §5 : rien senti 3 mm sous le contact attendu (le stylo a bougé ?), calage à la main
+    premier_calage, ///< §5 : aucun dépassement connu, ce calage se fait à la main ; le capteur s'en servira ensuite
     gravite, ///< A1 : buse au-dessus de la poche, bague vide : le stylo glisse jusqu'à la tôle, on serre la vis
     vider_bague, ///< avant le calage par gravité : un stylo est encore dans la bague, le retirer
     essai_vide, ///< avant l'essai à blanc (STY-04) : « La bague est vide » ou retour

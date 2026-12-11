@@ -40,6 +40,7 @@ struct Override {
     }
     constexpr bool operator==(const Override &) const = default;
 };
+static_assert(sizeof(Override) == 12, "IMP-405 : taille enregistrée, relue au démarrage (une autre taille : std::terminate)");
 
 /// Valeurs de Prusa avec les modifications ; la chambre reste dans l'ordre min ≤ cible ≤ max (une mise à jour de
 /// Prusa pourrait déplacer une borne non modifiée)

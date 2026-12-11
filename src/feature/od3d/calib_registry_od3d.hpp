@@ -163,6 +163,7 @@ struct Record {
 
     constexpr bool operator==(const Record &) const = default;
 };
+static_assert(sizeof(Record) == 8, "IMP-405 : taille enregistrée, relue au démarrage (une autre taille : std::terminate)");
 
 /// Le réglage « Accéléromètre disponible »
 enum class Accelerometer : uint8_t {
@@ -359,6 +360,7 @@ struct Values {
 
     constexpr bool operator==(const Values &) const = default;
 };
+static_assert(sizeof(Values) == 8, "IMP-405 : taille enregistrée, relue au démarrage (une autre taille : std::terminate)");
 
 /// Baisse en % (arrondie, négative si ça augmente) de remaining par rapport à reference ; nullopt sans référence
 std::optional<int16_t> drop_percent(float remaining, float reference);

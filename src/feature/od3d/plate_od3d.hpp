@@ -42,6 +42,7 @@ struct Temps {
 
     constexpr bool operator==(const Temps &) const = default;
 };
+static_assert(sizeof(Temps) == 4, "IMP-405 : taille enregistrée, relue au démarrage (une autre taille : std::terminate)");
 
 /// Bornes du réglage : au-dessus de 80 °C, ce n'est plus un plateau froid
 inline constexpr uint8_t temp_min = 20;

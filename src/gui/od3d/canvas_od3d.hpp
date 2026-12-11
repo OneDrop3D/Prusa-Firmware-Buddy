@@ -185,7 +185,8 @@ using Sink = void (*)(Rect16 rect, BandFill fill, const void *ctx);
 
 /// Recompose rect (coupé à l'écran) depuis le fond et l'envoie d'un seul flux : paint est appelée une fois par bande,
 /// avec un Frame pour tout le dessin. Ne rend pas la fenêtre de l'illustration (theme::release(), comme Screens::Draw).
-void render(Rect16 rect, Paint paint, const void *model, Sink sink);
+/// Rend les octets du Frame (0 : pas de place au tas, chemins lents ; la page d'essai le dit, screen_demo_od3d.hpp)
+size_t render(Rect16 rect, Paint paint, const void *model, Sink sink);
 
 /// Caractères de la première ligne de utf8 (jusqu'au '\n') : sa largeur est glyphs() × style::char_w(police)
 size_t glyphs(std::span<const char> utf8);

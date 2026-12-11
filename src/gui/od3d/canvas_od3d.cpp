@@ -643,10 +643,10 @@ size_t glyphs(std::span<const char> utf8) {
     return n;
 }
 
-void render(Rect16 rect, Paint paint, const void *model, Sink sink) {
+size_t render(Rect16 rect, Paint paint, const void *model, Sink sink) {
     rect = rect.Intersection(style::screen_rect);
     if (rect.IsEmpty() || !paint || !sink) {
-        return;
+        return 0;
     }
     Frame frame;
     struct Job {
@@ -661,6 +661,7 @@ void render(Rect16 rect, Paint paint, const void *model, Sink sink) {
         Canvas c(band, out, band.Intersection(j.rect), *j.frame);
         j.paint(c, j.model);
     }, &job);
+    return frame.size();
 }
 
 } // namespace od3d::ui

@@ -259,15 +259,42 @@ inline constexpr uint8_t seuil_pas_g = 5;
 inline constexpr float force_max_g = 250.f;
 inline constexpr float approche_vitesse = 4.f; ///< loin du contact attendu [mm/s], par pas de approche_pas
 inline constexpr float approche_pas = 0.1f;
-inline constexpr float fine_vitesse = 1.f; ///< près du contact attendu, par pas de fine_pas (la force est lue à l'arrêt)
-inline constexpr float fine_pas = 0.02f;
+/// Passe fine (§5 bis, idée de l'utilisateur pour les stylos fragiles) : pas de 0,01 mm, attente, puis une moyenne de
+/// quelques échantillons. La cellule donne 320 échantillons/s (HX717, 3,1 ms) ; un pas de 0,01 mm à 1 mm/s dure ~10 ms ;
+/// 40 ms d'attente laissent le plateau et la cellule se poser (une douzaine d'échantillons passés), puis 4 frais
+/// (12 ms) : ~65 ms par pas
+inline constexpr float fine_vitesse = 1.f;
+inline constexpr float fine_pas = 0.01f;
+inline constexpr uint16_t fine_attente_ms = 40;
+inline constexpr uint8_t fine_echantillons = 4;
+/// Approche rapide (force surveillée, pas de approche_pas) jusqu'à fine_dessus au-dessus du contact attendu, puis fine
+inline constexpr float fine_dessus = 2.f;
 inline constexpr float remontee = 1.f; ///< après l'arrêt de sûreté
 inline constexpr float releve_sortie = 2.f; ///< à toute sortie d'un calage sans contact voulu (arrêt, « à la main »…)
 /// Course sans la cellule (§5) : le calage Z par le capteur exige un dépassement connu (le dernier calage réussi) ; la
-/// buse ne descend jamais plus de course_sous_attendu sous ce contact attendu ; pas fins à partir de fenetre_dessus
-/// au-dessus (et de la consigne + fenetre_dessus, pour un stylo plus long que le précédent)
+/// buse ne descend jamais plus de course_sous_attendu sous ce contact attendu. À la main, l'étape part fenetre_dessus
+/// au-dessus
 inline constexpr float course_sous_attendu = 3.f;
 inline constexpr float fenetre_dessus = 5.f;
+
+/// Zéro en l'air (§5 bis) : moyenne et bruit sur zero_ms, pointe en l'air, tête immobile ; trop agité : une fois de plus
+/// sur zero_long_ms
+inline constexpr uint16_t zero_ms = 500;
+inline constexpr uint16_t zero_long_ms = 1500;
+/// Seuil de contact d'après le bruit σ [g] : 3 σ, 5 g au moins, jamais plus que la moitié de la pression visée
+constexpr float seuil_bruit(float sigma, float pression) {
+    const float s = 3 * sigma > 5.f ? 3 * sigma : 5.f;
+    return s < pression / 2 ? s : pression / 2;
+}
+/// Le bruit dépasse le quart de la pression visée : la pression ne se lirait pas
+constexpr bool trop_agite(float sigma, float pression) {
+    return sigma > pression / 4;
+}
+/// Limite de sûreté proportionnée (§5 bis) : le plus petit de 250 g et du plus grand de 3 × la pression visée et 60 g
+constexpr float limite_pression(float pression) {
+    const float l = 3 * pression > 60.f ? 3 * pression : 60.f;
+    return l < force_max_g ? l : force_max_g;
+}
 inline constexpr float rond_haut = 11.f; ///< dessus du rond, au-dessus de la tôle
 inline constexpr float rond_haut_tolerance = 1.5f;
 inline constexpr float rond_diametre = 10.f;
@@ -289,7 +316,7 @@ constexpr bool doigt(float f, float seuil) {
 /// Calage Z par la pression (§4 du plan du 11/12) : après le contact, des pas fins jusqu'à cette force sur la pointe ;
 /// réglage sur « Stylo i sur n », ou M2021 Q<g> pour un stylo
 inline constexpr uint8_t pression_defaut_g = 80;
-inline constexpr uint8_t pression_min_g = 20;
+inline constexpr uint8_t pression_min_g = 10; ///< §5 bis : stylos à pointe fine
 inline constexpr uint8_t pression_max_g = 200;
 inline constexpr uint8_t pression_pas_g = 10;
 /// Sous le premier contact, la pointe ne descend jamais plus : pression pas atteinte, calage à la main
@@ -310,6 +337,7 @@ struct Palpage {
     float seuil; ///< contact [g], sur f
     float but; ///< arrêt réussi [g], sur f : la pression visée, ou le seuil pour un toucher
     float apres_contact; ///< course permise sous le premier contact [mm]
+    float limite = force_max_g; ///< arrêt de sûreté [g] sur f_abs (limite_pression)
 };
 enum class Suite : uint8_t {
     descendre, ///< un pas de plus, jusqu'à z
@@ -327,7 +355,8 @@ struct PasSuivant {
 /// tenu par l'appelant d'un pas à l'autre
 PasSuivant palper_pas(const Palpage &p, float z, float f, float f_abs, float &z_contact);
 
-/// Calage Z par le capteur, dépassement attendu d_connu (le dernier calage réussi)
+/// Calage Z par le capteur, dépassement attendu d_connu (le dernier calage réussi) : rapide jusqu'à 2 mm au-dessus, puis
+/// fin ; seuil : seuil_bruit() ; limite : limite_pression()
 Palpage palpage_z(float d_connu, float seuil, float pression);
 
 inline constexpr float au_dessus_du_rond = 1.f; ///< pointe entre deux touchers

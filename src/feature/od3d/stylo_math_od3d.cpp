@@ -104,7 +104,7 @@ float degagement_requis(const Rect &boite, Point decalage, Point tol) {
 
 PasSuivant palper_pas(const Palpage &p, float z, float f, float f_abs, float &z_contact) {
     constexpr float e = 0.001f;
-    if (std::abs(f_abs) >= force_max_g) {
+    if (std::abs(f_abs) >= p.limite) {
         return { Suite::trop_fort, z };
     }
     if (std::abs(f) >= p.but) {
@@ -131,10 +131,11 @@ PasSuivant palper_pas(const Palpage &p, float z, float f, float f_abs, float &z_
 Palpage palpage_z(float d_connu, float seuil, float pression) {
     return {
         std::max(e8_buse_z_min, d_connu - course_sous_attendu),
-        std::max(d_connu, consigne_max) + fenetre_dessus,
+        d_connu + fine_dessus,
         seuil,
         pression,
         pression_course_max,
+        limite_pression(pression),
     };
 }
 

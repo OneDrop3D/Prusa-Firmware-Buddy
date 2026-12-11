@@ -228,9 +228,9 @@ TEST_CASE("stylo §4 : pression visée, M2021 Q") {
     CHECK(pression_visee(-1, pression_defaut_g) == 80); // fichier sans Q : le réglage
     CHECK(pression_visee(-1, 150) == 150);
     CHECK(pression_visee(120, 80) == 120); // Q du fichier
-    CHECK(pression_visee(0, 80) == 20); // toujours dans 20 à 200 g
+    CHECK(pression_visee(0, 80) == 10); // toujours dans 10 à 200 g
     CHECK(pression_visee(5000, 80) == 200);
-    CHECK(pression_visee(-1, 0) == 20);
+    CHECK(pression_visee(-1, 0) == 10);
     CHECK(pression_visee(-1, 255) == 200);
     CHECK(pression_max_g < force_max_g); // la pression visée s'arrête toujours avant l'arrêt de sûreté
 }
@@ -378,11 +378,27 @@ Bilan jouer(const Palpage &p, const Ressort &r, float z0) {
 }
 } // namespace
 
+TEST_CASE("stylo §5 bis : seuil d'après le bruit, cellule trop agitée, limite proportionnée") {
+    CHECK(seuil_bruit(0.5f, 80) == 5); // bruit faible : 5 g
+    CHECK_THAT(seuil_bruit(4, 80), WithinAbs(12, 1e-4)); // 3 σ
+    CHECK(seuil_bruit(4, 20) == 10); // jamais plus que la moitié de la pression visée
+    CHECK(seuil_bruit(1, 10) == 5);
+    CHECK_FALSE(trop_agite(5, 20));
+    CHECK(trop_agite(5.1f, 20));
+    CHECK(limite_pression(10) == 60);
+    CHECK(limite_pression(20) == 60);
+    CHECK(limite_pression(80) == 240);
+    CHECK(limite_pression(200) == 250);
+    CHECK(pression_visee(10, 80) == 10);
+    CHECK(pression_visee(5, 80) == 10);
+}
+
 TEST_CASE("stylo §5 : palpage contre un ressort raide, force et course toujours bornées") {
     const float d = 20; // dépassement mémorisé : la pointe touche quand la buse est à Z 20
     const Palpage p = palpage_z(d, 30, 80);
     CHECK_THAT(p.z_bas, WithinAbs(17, 1e-4)); // 3 mm sous le contact attendu, sans la cellule
-    CHECK_THAT(p.z_fin, WithinAbs(30, 1e-4)); // pas fins sous Z 30 (consigne 25 + 5)
+    CHECK_THAT(p.z_fin, WithinAbs(22, 1e-4)); // pas fins de 0,01 mm à partir de 2 mm au-dessus du contact attendu
+    CHECK_THAT(p.limite, WithinAbs(240, 1e-4)); // 3 × 80 g
     for (const float k : { 500.f, 2000.f, 10000.f }) {
         for (const float signe : { -1.f, 1.f }) {
             CAPTURE(k, signe);
@@ -391,17 +407,26 @@ TEST_CASE("stylo §5 : palpage contre un ressort raide, force et course toujours
             CHECK(b.suite == Suite::atteint);
             CHECK(b.force_max <= 80 + k * fine_pas + 1);
             CHECK(b.force_max < force_max_g + k * fine_pas);
-            // Un stylo 6 mm plus long (contact plus haut, encore dans la fenêtre fine jusqu'à Z 30) : pareil
-            const Bilan l = jouer(p, { d + 6, k, signe }, z_depart_e7());
+            // Un stylo 1 mm plus long : encore dans la passe fine
+            const Bilan l = jouer(p, { d + 1, k, signe }, z_depart_e7());
             CHECK(l.suite == Suite::atteint);
             CHECK(l.force_max <= 80 + k * fine_pas + 1);
-            // Plus long que la consigne (contact à Z 35, pas de 0,1 mm) : borné par un pas de 0,1 mm de ressort
-            const Bilan t = jouer(p, { 35, k, signe }, z_depart_e7());
+            // Plus long que la mémoire (contact à Z 26, pendant l'approche par pas de 0,1 mm) : borné par un pas de 0,1 mm
+            // de ressort, puis l'arrêt de sûreté
+            const Bilan t = jouer(p, { 26, k, signe }, z_depart_e7());
             CHECK((t.suite == Suite::atteint || t.suite == Suite::trop_fort));
             CHECK(t.force_max <= 80 + k * approche_pas + 1);
             // Zéro faussé (la pointe appuyait de 100 g quand il a été pris) : 100 g de plus, pas davantage
             const Bilan z = jouer(p, { d, k, signe, false, 100 }, d - 100 / k);
             CHECK(z.force_max <= 100 + 80 + k * fine_pas + 1);
+        }
+        // §5 bis : 20 g visés (pointe fine), seuil 10 g, limite 60 g : jamais plus de 20 g + un pas fin de ressort
+        const Palpage f = palpage_z(d, 10, 20);
+        CHECK_THAT(f.limite, WithinAbs(60, 1e-4));
+        for (const float signe : { -1.f, 1.f }) {
+            const Bilan b = jouer(f, { d, k, signe }, z_depart_e7());
+            CHECK((b.suite == Suite::atteint || (k > 4000 && b.suite == Suite::trop_fort))); // 10000 g/mm : 100 g par pas
+            CHECK(b.force_max <= 20 + k * fine_pas + 1);
         }
         // Cellule muette : la course s'arrête 3 mm sous le contact attendu, sans elle (la force, elle, n'est pas bornée)
         const Bilan m = jouer(p, { d, k, -1, true }, z_depart_e7());

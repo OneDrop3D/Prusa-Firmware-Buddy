@@ -15083,14 +15083,6 @@ msgstr ""
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
-"Too much pressure: 250 g.\n"
-"The tip was raised."
-msgstr ""
-"Troppa pressione: 250 g.\n"
-"La punta è stata sollevata."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-msgid ""
 "The pen was not felt where expected.\n"
 "Has it moved? Setting by hand."
 msgstr ""
@@ -15104,3 +15096,21 @@ msgid ""
 msgstr ""
 "Prima regolazione a mano.\n"
 "Poi il sensore la userà."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Too much pressure: %d g.\n"
+"The tip was raised."
+msgstr ""
+"Troppa pressione: %d g.\n"
+"La punta è stata sollevata."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Sensor too noisy for %d g.\n"
+"Setting by hand."
+msgstr ""
+"Sensore troppo instabile per %d g.\n"
+"Regolazione a mano."

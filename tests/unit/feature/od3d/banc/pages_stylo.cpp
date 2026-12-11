@@ -460,8 +460,13 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         Example e;
         base(e, M::Pic::pen_out, Tone::danger);
         foot(e, N_("Ok"));
-        say(e, N_("Too much pressure: 250 g.\nThe tip was raised."));
+        say(e, N_("Too much pressure: %d g.\nThe tip was raised."), 60);
         show("stylo-trop-fort", e);
+        Example a;
+        base(a, M::Pic::pen, Tone::warning);
+        foot(a, N_("Ok"));
+        say(a, N_("Sensor too noisy for %d g.\nSetting by hand."), 20);
+        show("stylo-trop-agite", a);
         Example c;
         base(c, M::Pic::pocket, Tone::warning);
         foot(c, N_("Ok"));

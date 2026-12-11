@@ -195,10 +195,15 @@ l'écran). Une seule fois (mémorisé, `OD3D Stylo Doigt`), stylo monté : le te
   connu (le dernier calage réussi, `OD3D Stylo Depasse`) ; sinon « Premier calage à la main. Le capteur s'en servira
   ensuite. ». Pointe au-dessus de la poche (Z 91), puis vite jusqu'à `z_libre` (le plus haut de « attendu + 20 » et Z 35 :
 aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un seul palpage
-  (`stylo_math::palper_pas`, testé contre un ressort) : pas de 0,1 mm à 4 mm/s loin du contact attendu, de 0,02 mm sous
-  « attendu + 5 » (et sous Z 30, consigne + 5, pour un stylo plus long que le précédent), la force lue mouvement fini,
-  jusqu'à la pression visée ; le dépassement est pris là, puis la pointe remonte de 2 mm. Bornes : **250 g depuis le
-  zéro en l'air** (arrêt, remontée de 1 mm, « Trop de pression : 250 g. La pointe a été relevée. ») ; **3 mm sous le
+  (`stylo_math::palper_pas`, testé contre un ressort) : pas de 0,1 mm à 4 mm/s, force surveillée, jusqu'à 2 mm
+  au-dessus du contact attendu, puis la passe fine (§5 bis, idée de l'utilisateur pour les pointes fragiles) : pas de
+  0,01 mm, 40 ms d'attente (la cellule donne 320 échantillons/s, le plateau se pose), moyenne de 4 échantillons frais,
+  jusqu'à la pression visée (10 à 200 g, 80 par défaut, `M2021 Q`) ; le dépassement est pris là, puis la pointe remonte
+  de 2 mm. Le zéro en l'air est une moyenne de 0,5 s avec le bruit : seuil de contact = 3 écarts-types, 5 g au moins,
+  la moitié de la pression visée au plus ; bruit au-delà du quart de la pression visée : 1,5 s de plus, puis « Capteur
+  trop agité pour N g. Calage à la main. ». Bornes : **limite depuis le zéro en l'air**, le plus petit de 250 g et du
+  plus grand de 3 × la pression visée et 60 g (arrêt, remontée de 1 mm, « Trop de pression : N g. La pointe a été
+  relevée. ») ; **3 mm sous le
   contact attendu, sans la cellule** (« Le stylo n'a pas été senti où il était. Il a bougé ? Calage à la main. ») ;
   2 mm sous le premier contact sans la pression (« Pression pas atteinte ») ; Z 7. Après une course au bout ou une
   limite de force, le test du doigt et (course) le dépassement connu sont oubliés. La force montrée part toujours du

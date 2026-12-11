@@ -86,7 +86,7 @@ PrintModel demo_print_failed(); ///< bandeau d'échec et sa feuille ouverte
 struct SettingsModel {
     struct Block {
         const img::Resource *icon;
-        Color tile;
+        const Color *tile = &style::tile; ///< le jeton, lu au dessin : le thème change la palette (DESIGN.md § 1.3)
         ui::Text title, state;
         style::Tone tone = style::Tone::neutral;
     };

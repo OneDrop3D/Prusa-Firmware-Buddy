@@ -399,7 +399,7 @@ void draw_settings(ui::Canvas &c, const SettingsModel &m) {
     ui::header(c, m.chrome);
     for (uint8_t i = 0; i < m.blocks.size(); ++i) {
         const SettingsModel::Block &b = m.blocks[i];
-        ui::tile(c, layout::cell(style::page, 3, 4, i), { .icon = b.icon, .tile = b.tile, .title = b.title, .subtitle = b.state, .subtitle_tone = b.tone }, ui::state(m.chrome.focus, i));
+        ui::tile(c, layout::cell(style::page, 3, 4, i), { .icon = b.icon, .tile = *b.tile, .title = b.title, .subtitle = b.state, .subtitle_tone = b.tone }, ui::state(m.chrome.focus, i));
     }
     ui::tab_bar(c, m.chrome);
 }
@@ -407,18 +407,18 @@ void draw_settings(ui::Canvas &c, const SettingsModel &m) {
 SettingsModel demo_settings() {
     SettingsModel m { .chrome = chrome_of(ui::tr(N_("Settings")), true, 3) };
     m.blocks = { {
-        { &img::wizard_16x16, style::tile_motion, ui::tr(N_("Tuning")), ui::raw("2 \xC3\xA0 faire"), Tone::warning },
-        { &img::print_16x16, style::tile_heat, ui::tr(N_("Printing")), ui::tr(N_("Functions")) },
-        { &img::spool_16x16, style::tile_filament, ui::tr(N_("Filament")), ui::tr(N_("Presets")) },
-        { &img::finda_16x16, style::tile_filament, ui::raw("MMU"), ui::tr(N_("Enabled")) },
-        { &img::nozzle_16x16, style::tile_motion, ui::tr(N_("Hardware")), ui::tr(N_("Head, nozzle")) },
-        { &img::enclosure_16x16, style::tile_heat, ui::tr(N_("Chamber")), ui::tr(N_("Air, lights")) },
-        { &img::home_shape_16x16, style::tile, ui::tr(N_("Display")), ui::tr(N_("Classic")) },
-        { &img::music_16x16, style::tile, ui::tr(N_("Sound")), ui::tr(N_("Silent")) },
-        { &img::lan_16x16, style::tile_network, ui::tr(N_("Network")), ui::raw("Ethernet") },
-        { &img::language_16x16, style::tile_network, ui::tr(N_("Language")), ui::raw("Fran\xC3\xA7" "ais") },
-        { &img::settings_16x16, style::tile, ui::tr(N_("System")), ui::tr(N_("Diagnostics")) },
-        { &img::info_16x16, style::tile, ui::tr(N_("Info")), ui::raw("9.1.0") },
+        { &img::wizard_16x16, &style::tile_motion, ui::tr(N_("Tuning")), ui::raw("2 \xC3\xA0 faire"), Tone::warning },
+        { &img::print_16x16, &style::tile_heat, ui::tr(N_("Printing")), ui::tr(N_("Functions")) },
+        { &img::spool_16x16, &style::tile_filament, ui::tr(N_("Filament")), ui::tr(N_("Presets")) },
+        { &img::finda_16x16, &style::tile_filament, ui::raw("MMU"), ui::tr(N_("Enabled")) },
+        { &img::nozzle_16x16, &style::tile_motion, ui::tr(N_("Hardware")), ui::tr(N_("Head, nozzle")) },
+        { &img::enclosure_16x16, &style::tile_heat, ui::tr(N_("Chamber")), ui::tr(N_("Air, lights")) },
+        { &img::home_shape_16x16, &style::tile, ui::tr(N_("Display")), ui::tr(N_("Classic")) },
+        { &img::music_16x16, &style::tile, ui::tr(N_("Sound")), ui::tr(N_("Silent")) },
+        { &img::lan_16x16, &style::tile_network, ui::tr(N_("Network")), ui::raw("Ethernet") },
+        { &img::language_16x16, &style::tile_network, ui::tr(N_("Language")), ui::raw("Fran\xC3\xA7" "ais") },
+        { &img::settings_16x16, &style::tile, ui::tr(N_("System")), ui::tr(N_("Diagnostics")) },
+        { &img::info_16x16, &style::tile, ui::tr(N_("Info")), ui::raw("9.1.0") },
     } };
     return m;
 }

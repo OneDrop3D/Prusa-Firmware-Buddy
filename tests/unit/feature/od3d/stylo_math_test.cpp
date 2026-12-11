@@ -320,6 +320,26 @@ TEST_CASE("stylo : mesure du plateau, là où la pointe va, grille grossière") 
     CHECK_FALSE(contient(zone_pointe({ 40, 40, 100, 100 }), zone_pointe({ 40, 40, 101, 100 })));
 }
 
+TEST_CASE("stylo : trait parasite du 11/12, la pointe toujours levée avant un X/Y") {
+    // Pour tous les dépassements admis et tous les calages du rond, M2021 laisse la pointe à 14 mm au-dessus de la
+    // feuille ; le premier G0 du fichier (sans Z) part de là : plus haut que toute levée permise
+    for (float dep = depassement_min; dep <= depassement_max; dep += 0.5f) {
+        for (const Point rond : { buse_au_rond_nominale, Point { buse_au_rond_nominale.x + plausible_mm, buse_au_rond_nominale.y - plausible_mm } }) {
+            const Decalages d = decalages(rond, dep);
+            CHECK_THAT(pointe_au_dessus(d, z_pose(d)), WithinAbs(survol, 1e-3));
+            CHECK(pointe_au_dessus(d, z_pose(d)) >= levee_max);
+            // Pointe sur la feuille (Z du fichier 100) : 0 ; levée de 2 mm (Z 102) : 2
+            CHECK_THAT(pointe_au_dessus(d, z_natif(d, z_contact)), WithinAbs(0, 1e-3));
+            CHECK_THAT(pointe_au_dessus(d, z_natif(d, z_contact + 2)), WithinAbs(2, 1e-3));
+            // La butée basse du dessin : 0,6 mm d'appui au plus
+            CHECK(pointe_au_dessus(d, z_natif(d, z_fichier_min)) >= -0.6f - 1e-3f);
+        }
+    }
+    // Les trajets du guide : à 14 mm (survol), et la hauteur d'échange plus haut que tout stylo posé
+    CHECK(survol >= levee_max);
+    CHECK(z_echange - depassement_max - papier >= survol);
+}
+
 TEST_CASE("stylo : hauteur de départ de E7") {
     // Le plus long stylo admis (60 mm) arrive 20 mm au-dessus du rond (11) : pas de descente sur le rond
     CHECK(z_depart_e7() == 91);

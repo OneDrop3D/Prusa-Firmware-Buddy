@@ -296,3 +296,13 @@ Pour un fichier stylo sur la CORE One, le chemin est « Tracer », puis le guide
 | Fichier pas fini d'envoyer, fichier abîmé, identité non vérifiée | gardés | gardés |
 
 Nos refus (R1 à R11) ne changent pas, ni rien pour un fichier d'impression normal. PrintForge n'a rien à ajouter.
+
+**Trait parasite du premier essai (11/12).** Un point sous le dessin, à gauche, puis un trait en L jusqu'au bas d'un
+passage de roue. Le code du guide ne fait aucun X/Y pointe basse : chaque trajet monte d'abord (`plan_park_move_to`),
+`M2021` laisse la pointe à 14 mm au-dessus du coin (xmin ; ymin) avant de poser les décalages, `M2022`, la pause et
+l'arrêt lèvent avant tout X/Y. Le point est bien à l'endroit où `M2021` laisse la pointe : PrintForge calcule la boîte
+(`boite_mm`, donc ce coin) avec tous les traits, y compris ceux qu'il retire ensuite parce qu'ils sont plus courts que
+la largeur du trait : le coin peut être hors du dessin. Garde ajoutée : si le trajet vers ce coin ne s'est pas fait
+(pointe à moins de 14 mm), le tracé s'arrête au lieu de poser les décalages ; test : la pointe est à 14 mm au-dessus de
+la feuille à la fin de `M2021` pour tout dépassement et tout calage, plus haut que toute levée permise (10 mm), donc le
+premier `G0` du fichier (sans Z) se fait pointe levée.

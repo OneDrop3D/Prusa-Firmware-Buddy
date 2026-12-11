@@ -714,7 +714,11 @@ namespace {
     void poser_dessin() {
         const Decalages d = decalages(buse_rond, depassement);
         const Rect b = butees(entree, d);
-        aller(b.x0, b.y0, z_natif(d, z_contact + survol));
+        aller(b.x0, b.y0, z_pose(d)); // Z d'abord : la pointe quitte la poche ou le rond avant tout X/Y
+        if (pointe_au_dessus(d, current_position.z) < survol - 0.01f || std::abs(current_position.x - b.x0) > 0.01f || std::abs(current_position.y - b.y0) > 0.01f) {
+            marlin_server::print_abort(); // trajet pas fait (arrêt) : jamais de décalages posés pointe basse
+            return;
+        }
         const xyz_pos_t avant = native_logical_offset();
         position_shift.x += d.x - avant.x;
         position_shift.y += d.y - avant.y;

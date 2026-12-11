@@ -47,6 +47,9 @@ inline constexpr Point buse_au_rond_nominale { rond_nominal.x - decalage_nominal
 inline constexpr Point echange { 205.f, 40.f }; ///< buse à l'échange des stylos
 inline constexpr float z_echange = 120.f; ///< plateau à l'échange, et tant que le dépassement est inconnu
 inline constexpr float survol = 14.f; ///< pointe au-dessus de la feuille pendant nos trajets (rond 11 + 3)
+/// Levée la plus haute qu'un fichier peut demander entre deux traits (PrintForge : 1 à 10 mm) : le premier G0 du fichier,
+/// sans Z, part de la hauteur où M2021 laisse la pointe, toujours au moins aussi haut
+inline constexpr float levee_max = 10.f;
 inline constexpr float papier = 0.10f;
 inline constexpr float buse_max_c = 50.f; ///< départ refusé au-dessus (attente E2)
 inline constexpr float plateau_max_c = 40.f;
@@ -189,6 +192,17 @@ Rect butees(const Entree &e, const Decalages &d);
 /// Z natif de la buse pour un Z du fichier
 inline constexpr float z_natif(const Decalages &d, float z_fichier) {
     return z_fichier - d.z;
+}
+
+/// Où M2021 laisse la buse (natif) : au-dessus du coin (xmin ; ymin) de la boîte, la pointe à survol de la feuille. Le
+/// premier G0 du fichier (sans Z) part de là
+inline constexpr float z_pose(const Decalages &d) {
+    return z_natif(d, z_contact + survol);
+}
+
+/// Hauteur de la pointe au-dessus de la feuille pour une buse en z natif
+inline constexpr float pointe_au_dessus(const Decalages &d, float z) {
+    return z + d.z - z_contact;
 }
 
 /// R5 : mm de la boîte que la buse n'atteint pas (arrondis au mm supérieur) ; haut : au-delà du fond (Y), ailleurs : sur

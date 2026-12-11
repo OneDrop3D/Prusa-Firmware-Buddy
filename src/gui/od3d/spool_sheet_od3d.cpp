@@ -160,6 +160,8 @@ namespace {
         for (const Tag t : { Tag::tag_change, Tag::tag_preload, Tag::tag_eject, Tag::tag_cut }) {
             a[t].enabled = mmu_free;
         }
+        // UI-33 : changer la matière efface le PA, le débit et le saut de la bobine, et change sa matière en pleine pièce
+        a[Tag::tag_material].enabled = idle;
 #if HAS_LOADCELL() && HAS_MMU2()
         // F4 : K mesuré de l'emplacement : « PA 0.035 », qui ouvre l'écran du PA, toujours (on y regarde la valeur et la
         // courbe même pendant une impression). Sans mesure : « Calibrer le PA » (à faire si le PA de l'imprimante prime),
@@ -191,7 +193,7 @@ namespace {
                 a[i].shown = false; // emplacement vide : seul le bouton principal (SPEC_G.md §3.3)
                 zones[i].Hide();
             } else {
-                zones[i].enable(a[i].enabled);
+                zones[i].enable(a[i].enabled, !idle); // éteint par l'impression : un toucher le dit
             }
         }
 

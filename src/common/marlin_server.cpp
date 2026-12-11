@@ -2140,6 +2140,7 @@ void update_sfn() {
 }
 
 void print_resume(void) {
+    if (od3d::stylo::refuse_reprise()) return; // OneDrop3D : porte-stylo monté et porte fermée, aucune reprise
     if (server.print_state == State::Paused) {
         update_sfn();
 

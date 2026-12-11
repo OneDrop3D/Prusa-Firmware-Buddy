@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include <buddy/door_sensor.hpp>
 #include <common/marlin_server.hpp>
 #include <common/marlin_vars.hpp>
 #include <core/serial.h>
@@ -20,6 +21,7 @@
 #include <gcode/inject_queue_actions.hpp>
 #include <loadcell.hpp>
 #include <Marlin.h>
+#include <timing.h>
 #include <module/motion.h>
 #include <module/planner.h>
 #include <module/probe.h>
@@ -41,9 +43,11 @@ namespace {
     std::atomic<bool> st_blanc = false;
     std::atomic<int16_t> st_valeurs[4] {};
     std::atomic<uint32_t> st_demande = 0; ///< Demande << 16 | centièmes
-    char st_nom[24] = ""; ///< écrit avant st_etape, qui le publie
+    char st_nom[nom_max + 1] = ""; ///< écrit avant st_etape, qui le publie
     std::atomic<bool> monte_ = false; ///< copie de od3d_stylo_monte, lue sans verrou (origine refusée)
     std::atomic<int16_t> st_force = 0; ///< [g], pendant les calages
+    std::atomic<bool> porte_stylo_ = false; ///< copie de od3d_porte_stylo (crochets de Prusa)
+    std::atomic<bool> refus_porte = false; ///< origine ou impression refusée porte fermée : le dire (hors impression)
 
     // ---- Séance (fil de Marlin) ----
 
@@ -53,6 +57,11 @@ namespace {
     bool xy_cale = false; ///< calage X/Y fait pendant cette séance : E7b le propose
     bool z_cale = false; ///< décalages du dessin posés : la hauteur de survol est connue
     bool moteurs_tenus = false;
+    bool en_code_m = false; ///< dans M2020 à M2022 : porte fermée, nos trajets attendent (pas de pause de Prusa)
+    bool controle_depart = false; ///< impression qui commence : porte-stylo monté et porte fermée, refusée
+    bool bride = false; ///< butée avant relevée porte fermée (y_avant, butees_avant : ce qu'il y avait avant)
+    float y_avant = 0;
+    bool butees_avant = true;
     Entree entree {};
     Point buse_rond {}; ///< buse quand la pointe est au centre du rond
     float depassement = 0; ///< Z natif de la buse, pointe sur la tôle
@@ -121,8 +130,41 @@ namespace {
         return std::isfinite(t) ? int16_t(std::lround(t)) : 0;
     }
 
-    /// Z d'abord s'il monte, puis X/Y, puis Z s'il descend
+    using buddy::DoorSensor;
+
+    DoorSensor::State porte() {
+        return buddy::door_sensor().state();
+    }
+
+    void set_porte_stylo(bool monte) {
+        if (od3d_store().od3d_porte_stylo.get() != monte) {
+            od3d_store().od3d_porte_stylo.set(monte);
+        }
+        porte_stylo_ = monte;
+    }
+
+    /// Porte fermée pendant le travail : « Rouvrez la porte », rien ne bouge avant ; false : arrêt
+    bool porte_ouverte() {
+        if (porte() != DoorSensor::State::door_closed) {
+            return true;
+        }
+        const Etape avant = st_etape;
+        st_etape = Etape::porte_fermee;
+        while (porte() == DoorSensor::State::door_closed) {
+            idle(true);
+            if (arret()) {
+                return false;
+            }
+        }
+        st_etape = avant;
+        return true;
+    }
+
+    /// Z d'abord s'il monte, puis X/Y, puis Z s'il descend ; jamais porte fermée
     void aller(float x, float y, float z) {
+        if (!porte_ouverte()) {
+            return;
+        }
         plan_park_move_to(x, y, z, vitesse_xy, vitesse_z, Segmented::yes);
         planner.synchronize();
     }
@@ -290,6 +332,9 @@ namespace {
             if (current_position.z <= z_bas + 0.001f) {
                 return Sonde::vide;
             }
+            if (!porte_ouverte()) {
+                return Sonde::arret;
+            }
             do_blocking_move_to_z(std::max(z_bas, current_position.z - pas), v);
         }
     }
@@ -393,6 +438,55 @@ namespace {
         return vers_la_main();
     }
 
+    /// Le temps d'un code M : porte fermée, nos trajets attendent qu'elle s'ouvre (pas de pause de Prusa)
+    struct CodeM {
+        CodeM() { en_code_m = true; }
+        ~CodeM() { en_code_m = false; }
+    };
+
+    /// Avant la première origine : porte ouverte (le porte-stylo dépasse devant) ; capteur absent, l'utilisateur le
+    /// confirme ; false : arrêt
+    bool ouvrir_porte() {
+        st_demande = 0;
+        st_etape = Etape::porte_ouvrir;
+        for (;;) {
+            const DoorSensor::State s = porte();
+            if (s == DoorSensor::State::door_open) {
+                return true;
+            }
+            idle(true);
+            if (arret()) {
+                return false;
+            }
+            if (s == DoorSensor::State::sensor_detached && Demande(st_demande.exchange(0) >> 16) == Demande::valider) {
+                return true;
+            }
+        }
+    }
+
+    /// ms d'attente (tête immobile) ; false : arrêt
+    bool patienter(uint32_t ms) {
+        const uint32_t fin = ticks_ms() + ms;
+        while (ticks_diff(fin, ticks_ms()) > 0) {
+            idle(true);
+            if (arret()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// Échantillons bruts de la cellule pendant ms, tête immobile
+    Serie peser(uint32_t ms) {
+        Serie serie;
+        const uint32_t fin = ticks_ms() + ms;
+        while (ticks_diff(fin, ticks_ms()) > 0 && !arret()) {
+            loadcell.WaitBarrier();
+            serie.ajouter(loadcell.get_raw_value());
+        }
+        return serie;
+    }
+
     enum class Calage : uint8_t {
         arret,
         ok,
@@ -419,9 +513,9 @@ namespace {
     }
 
     /// E7b ; par le capteur (F1b) : Z dans la poche puis X/Y sur le rond ; à la main ce qui reste : E7 (X/Y), R5, E8 (Z)
-    Calage caler() {
-        bool refaire = !xy_cale;
-        if (xy_cale) {
+    Calage caler(bool automatique) {
+        bool refaire = !xy_cale || automatique; // par le capteur : Z puis X/Y, sans question
+        if (xy_cale && !automatique) {
             const Reponse r = attendre(Etape::garder_xy);
             if (r == Reponse::arret) {
                 return Calage::arret;
@@ -430,8 +524,8 @@ namespace {
         }
         const float z0 = z_depart_e7();
         float d = NAN; // dépassement, NaN : à caler à la main
-        if (od3d_store().od3d_stylo_calage.get() == 0) {
-            const Point approche = refaire ? memorise_xy() : buse_rond;
+        if (automatique) {
+            const Point approche = xy_cale ? buse_rond : memorise_xy();
             float z = 0;
             const Auto a = z_auto(approche, z0, z);
             if (a == Auto::arret) {
@@ -576,8 +670,10 @@ void m2020(const Entree &e) {
     if (actif) {
         return; // un seul M2020 par fichier
     }
+    const CodeM code_m;
     entree = e;
     actif = true;
+    set_porte_stylo(true); // porte fermée, ni origine ni impression tant qu'il n'est pas déclaré retiré
     blanc = xy_cale = z_cale = false;
     st_blanc = false;
     st_stylo = 0;
@@ -595,7 +691,7 @@ void m2020(const Entree &e) {
         }
         set_monte(false);
     }
-    if (!refroidir()) { // E2
+    if (!ouvrir_porte() || !refroidir()) { // porte ouverte pendant tout le travail, puis E2
         return;
     }
     if (raccourci && xy_connus) {
@@ -617,6 +713,7 @@ void m2020(const Entree &e) {
 }
 
 void m2020_suite() {
+    const CodeM code_m;
     if (actif && st_etape == Etape::mesure) {
         preparer();
     }
@@ -626,6 +723,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n) {
     if (!actif || !sauve.pose) {
         return; // sans M2020 réussi : rien
     }
+    const CodeM code_m;
     strlcpy(st_nom, n, sizeof(st_nom));
     st_stylo = stylo;
     st_stylos = stylos;
@@ -636,6 +734,9 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n) {
     if (monte_ && !blanc && attendre(Etape::retirer_n) == Reponse::valider) { // E10 : stylo précédent
         set_monte(false);
     }
+    // Calage par le capteur : référence bague vide, tête immobile, juste avant (la cellule dérive en quelques minutes)
+    const bool capteur = od3d_store().od3d_stylo_calage.get() == 0;
+    const Serie vide = capteur && !blanc && !monte_ ? peser(poids_mesure_ms) : Serie {};
     for (;;) {
         if (arret()) {
             return;
@@ -658,7 +759,31 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n) {
             break;
         }
         set_monte(true);
-        const Calage c = caler();
+        bool automatique = false;
+        while (capteur && vide.n > 0) { // poids du stylo : le calage par le capteur seulement s'il est senti
+            if (!patienter(poids_pose_ms)) {
+                return;
+            }
+            const Poids p = detecter(vide, peser(poids_mesure_ms), loadcell.GetScale());
+            st_valeurs[0] = int16_t(std::lround(std::min(p.poids_g, 9999.f)));
+            st_valeurs[1] = int16_t(std::lround(std::min(p.seuil_g, 9999.f)));
+            if (p.detecte) {
+                st_etape = Etape::detecte;
+                if (!patienter(poids_affiche_ms)) {
+                    return;
+                }
+                automatique = true;
+                break;
+            }
+            const Reponse q = attendre(Etape::pas_de_poids); // « Réessayer » ou « À la main »
+            if (q == Reponse::arret) {
+                return;
+            }
+            if (q == Reponse::second) {
+                break;
+            }
+        }
+        const Calage c = caler(automatique);
         if (c == Calage::arret) {
             return;
         }
@@ -674,6 +799,7 @@ void m2022() {
     if (!actif) {
         return;
     }
+    const CodeM code_m;
     if (sauve.pose) {
         soft_endstop = sauve.butees;
         aller(echange.x, echange.y, z_echange);
@@ -681,6 +807,9 @@ void m2022() {
     restaurer();
     if (monte_ && attendre(Etape::fin) == Reponse::valider) { // E11
         set_monte(false);
+    }
+    if (attendre(Etape::garder_porte_stylo) == Reponse::second) { // « Non » : retiré, la porte peut se fermer
+        set_porte_stylo(false);
     }
     st_etape = Etape::aucune;
 }
@@ -692,6 +821,7 @@ void step() {
     if (!lu) { // od3d_store est lu au démarrage, avant les tâches
         lu = true;
         set_monte(od3d_store().od3d_stylo_monte.get());
+        porte_stylo_ = od3d_store().od3d_porte_stylo.get();
     }
     if (actif && (Temperature::degTargetHotend(0) > 0 || Temperature::degTargetBed() > 0)) {
         thermalManager.disable_all_heaters(); // seule action thermique : couper
@@ -699,15 +829,69 @@ void step() {
     if (actif && z_cale) {
         soft_endstops_enabled = true; // un M211 S0 du fichier ne lève pas les butées du dessin
     }
-    // E12 : stylo peut-être monté, plus d'impression
-    if (actif || !monte_ || marlin_server::is_printing()) {
+
+    // Porte-stylo monté, porte fermée : rien ne va à moins de 100 mm de l'avant (butée logicielle, pour tout ce qui
+    // bouge axes connus : parcages de Prusa compris) ; une impression qui commence est arrêtée, une impression en
+    // cours se met en pause (hors de nos codes M, qui attendent eux-mêmes la porte)
+    const bool fermee = (actif || porte_stylo_) && porte() == DoorSensor::State::door_closed;
+    const float y_porte = Y_MIN_POS + zone_avant_porte;
+    if (fermee) {
+        if (!bride) {
+            butees_avant = soft_endstops_enabled;
+        }
+        if (soft_endstop.min.y < y_porte) {
+            y_avant = soft_endstop.min.y;
+            soft_endstop.min.y = y_porte;
+        }
+        bride = true;
+        soft_endstops_enabled = true;
+        if (controle_depart && !fichier_stylo && marlin_server::is_printing()) {
+            refus_porte = true;
+            marlin_server::print_abort();
+        } else if (!en_code_m && marlin_server::is_printing() && !marlin_server::aborting_or_aborted()) {
+            if (marlin_vars().print_state.get() == marlin_server::State::Printing) {
+                marlin_server::print_pause();
+            }
+            if (st_etape == Etape::aucune) {
+                st_etape = Etape::porte_fermee; // « Rouvrez la porte » par-dessus l'écran d'impression
+            }
+        }
+    } else if (bride) {
+        if (soft_endstop.min.y == y_porte) {
+            soft_endstop.min.y = y_avant;
+        }
+        soft_endstops_enabled = butees_avant;
+        bride = false;
+    }
+    if (!fermee && !en_code_m && st_etape == Etape::porte_fermee) {
+        st_etape = Etape::aucune;
+    }
+    if (marlin_server::is_printing()) {
+        controle_depart = false;
+    }
+
+    // Hors impression : E12 (stylo peut-être monté), puis le refus porte fermée
+    if (actif || marlin_server::is_printing()) {
         return;
     }
-    if (st_etape != Etape::monte) {
+    const Etape voulue = monte_ ? Etape::monte : refus_porte ? Etape::porte_stylo : Etape::aucune;
+    if (voulue == Etape::aucune) {
+        return;
+    }
+    if (st_etape != voulue) {
         st_demande = 0;
-        st_etape = Etape::monte;
-    } else if (Demande(st_demande.exchange(0) >> 16) == Demande::valider) {
+        st_etape = voulue;
+        return;
+    }
+    const Demande d = Demande(st_demande.exchange(0) >> 16);
+    if (voulue == Etape::monte && d == Demande::valider) {
         set_monte(false);
+        st_etape = Etape::aucune;
+    } else if (voulue == Etape::porte_stylo && (d == Demande::valider || d == Demande::second)) {
+        if (d == Demande::second) {
+            set_porte_stylo(false); // « Je l'ai retiré »
+        }
+        refus_porte = false;
         st_etape = Etape::aucune;
     }
 }
@@ -715,6 +899,7 @@ void step() {
 void on_print_start(bool stylo) {
     restaurer();
     fichier_stylo = stylo;
+    controle_depart = true; // porte-stylo monté et porte fermée : refusée au premier tour (step)
     if (!stylo) {
         maillage_stylo = false; // une impression normale palpe son plateau
     }
@@ -731,14 +916,25 @@ bool fichier() {
 }
 
 bool refuse_origine() {
-    if (!monte_) {
+    // L'origine Y se fait tout à l'avant : porte fermée, le porte-stylo taperait la porte et l'origine serait fausse
+    const bool porte_fermee = (actif || porte_stylo_) && porte() == DoorSensor::State::door_closed;
+    if (!monte_ && !porte_fermee) {
         return false;
     }
-    SERIAL_ECHOLNPGM("pen mounted: homing refused");
+    if (monte_) {
+        SERIAL_ECHOLNPGM("pen mounted: homing refused");
+    } else {
+        SERIAL_ECHOLNPGM("pen holder and door closed: homing refused");
+        refus_porte = true;
+    }
     if (marlin_server::is_printing() && !marlin_server::aborting_or_aborted()) {
         marlin_server::print_abort();
     }
     return true;
+}
+
+bool refuse_reprise() {
+    return (actif || porte_stylo_) && porte() == DoorSensor::State::door_closed;
 }
 
 void avant_parcage() {

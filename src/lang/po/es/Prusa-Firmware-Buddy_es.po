@@ -14808,3 +14808,57 @@ msgstr "Lento, %u kB"
 #, c-format
 msgid "%u win., heap %u kB"
 msgstr "%u vent., heap %u kB"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Open the door.\n"
+"Keep it open during all the work: the pen holder sticks out in front."
+msgstr ""
+"Abra la puerta.\n"
+"Déjela abierta durante todo el trabajo: el portalápiz sobresale delante."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "It is open"
+msgstr "Está abierta"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Open the door again.\n"
+"The pen holder would hit it."
+msgstr ""
+"Vuelva a abrir la puerta.\n"
+"El portalápiz la tocaría."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen holder mounted: open the door, or remove it."
+msgstr "Portalápiz montado: abra la puerta o retírelo."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "I removed it"
+msgstr "Lo he quitado"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Is the pen holder staying on?"
+msgstr "¿El portalápiz sigue montado?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Pen detected: %d g."
+msgstr "Lápiz detectado: %d g."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"I cannot feel the pen.\n"
+"Weight: %d g (needs %d)."
+msgstr ""
+"No noto el lápiz.\n"
+"Peso: %d g (necesita %d)."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid ""
+"Door emergency stop is on: pen mode needs the door open. Turn it off in the "
+"settings."
+msgstr ""
+"Parada de emergencia de puerta activa: el lápiz necesita la puerta abierta. "
+"Desactívela en ajustes."

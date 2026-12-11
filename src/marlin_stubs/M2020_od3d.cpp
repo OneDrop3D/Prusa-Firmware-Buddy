@@ -20,8 +20,10 @@
 #include <limits>
 
 #if HAS_OD3D_STYLO()
+    #include <config_store/store_instance.hpp>
     #include <feature/od3d/stylo_math_od3d.hpp>
     #include <feature/od3d/stylo_od3d.hpp>
+    #include <option/has_emergency_stop.h>
 #endif
 
 namespace {
@@ -79,6 +81,13 @@ void PrusaGcodeSuite::M2020() {
         refuser(N_("Pen file not recognised.")); // R3
         return;
     }
+#if HAS_EMERGENCY_STOP()
+    if (config_store().emergency_stop_enable.get()) {
+        // Porte ouverte, l'arrêt d'urgence de Prusa bloquerait tout mouvement (R11)
+        refuser(N_("Door emergency stop is on: pen mode needs the door open. Turn it off in the settings."));
+        return;
+    }
+#endif
     const auto v = [&](char key) {
         return p.option<float>(key).value_or(std::numeric_limits<float>::quiet_NaN());
     };
@@ -119,11 +128,11 @@ void PrusaGcodeSuite::M2021() {
     if (!p.parse_marlin_command()) {
         return;
     }
-    std::array<char, 24> buffer {};
+    std::array<char, 64> buffer {};
     std::string_view nom;
-    std::array<char, 24> texte {};
+    std::array<char, od3d::stylo_math::nom_max + 1> texte {};
     if (p.store_option_if_present('N', nom, buffer)) {
-        memcpy(texte.data(), nom.data(), std::min(nom.size(), texte.size() - 1));
+        memcpy(texte.data(), nom.data(), od3d::stylo_math::couper_utf8(nom.data(), nom.size())); // 23 octets au plus
     }
     od3d::stylo::m2021(p.option<uint8_t>('S').value_or(1), p.option<uint8_t>('P').value_or(1), texte.data());
 #endif

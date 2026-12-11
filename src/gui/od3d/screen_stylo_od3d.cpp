@@ -1,6 +1,7 @@
 /// @file
 #include "screen_stylo_od3d.hpp"
 
+#include <buddy/door_sensor.hpp>
 #include <common/marlin_vars.hpp>
 #include <feature/od3d/store_od3d.hpp>
 #include <feature/od3d/stylo_math_od3d.hpp>
@@ -129,6 +130,22 @@ namespace {
             return { N_("The sensor does not feel the pen.\nSetting by hand."), N_("Ok") };
         case Etape::refus_refaire:
             return { N_("Setting to be redone."), N_("Ok") };
+        case Etape::porte_ouvrir: {
+            // Capteur de porte absent : l'utilisateur confirme ; sinon, la porte ouverte suffit
+            const bool confirmer = buddy::door_sensor().state() == buddy::DoorSensor::State::sensor_detached;
+            const char *const ouverte = N_("It is open");
+            return { N_("Open the door.\nKeep it open during all the work: the pen holder sticks out in front."), confirmer ? ouverte : nullptr };
+        }
+        case Etape::porte_fermee:
+            return { N_("Open the door again.\nThe pen holder would hit it."), nullptr };
+        case Etape::porte_stylo:
+            return { N_("Pen holder mounted: open the door, or remove it."), N_("Ok"), N_("I removed it"), false, false, false };
+        case Etape::garder_porte_stylo:
+            return { N_("Is the pen holder staying on?"), N_("Yes"), N_("No"), false, false, false };
+        case Etape::detecte:
+            return { N_("Pen detected: %d g."), nullptr };
+        case Etape::pas_de_poids:
+            return { N_("I cannot feel the pen.\nWeight: %d g (needs %d)."), N_("Retry"), N_("By hand") };
         }
         return { "", nullptr };
     }
@@ -222,6 +239,8 @@ void ScreenStylo::update() {
     case Etape::refus_haut:
     case Etape::refus_atteinte:
     case Etape::refus_degagement:
+    case Etape::detecte:
+    case Etape::pas_de_poids:
         t.formatted(params, int(n[0]), int(n[1])).copyToRAM(texte.data(), texte.size());
         break;
     default:

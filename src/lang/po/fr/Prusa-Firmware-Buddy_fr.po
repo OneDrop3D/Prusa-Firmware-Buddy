@@ -14110,3 +14110,53 @@ msgstr "Lent, tas %u Ko"
 #, c-format
 msgid "%u win., heap %u kB"
 msgstr "%u fen., tas %u Ko"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Open the door.\n"
+"Keep it open during all the work: the pen holder sticks out in front."
+msgstr ""
+"Ouvrez la porte.\n"
+"Gardez-la ouverte pendant tout le travail : le porte-stylo dépasse devant."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "It is open"
+msgstr "Elle est ouverte"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Open the door again.\n"
+"The pen holder would hit it."
+msgstr ""
+"Rouvrez la porte.\n"
+"Le porte-stylo la toucherait."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen holder mounted: open the door, or remove it."
+msgstr "Porte-stylo monté : ouvrez la porte, ou retirez-le."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "I removed it"
+msgstr "Je l'ai retiré"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Is the pen holder staying on?"
+msgstr "Le porte-stylo reste-t-il monté ?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Pen detected: %d g."
+msgstr "Stylo détecté : %d g."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"I cannot feel the pen.\n"
+"Weight: %d g (needs %d)."
+msgstr ""
+"Je ne sens pas le stylo.\n"
+"Poids : %d g (il faut %d)."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid "Door emergency stop is on: pen mode needs the door open. Turn it off in the settings."
+msgstr "Arrêt d'urgence de porte actif : le stylo demande la porte ouverte. Coupez-le dans les réglages."

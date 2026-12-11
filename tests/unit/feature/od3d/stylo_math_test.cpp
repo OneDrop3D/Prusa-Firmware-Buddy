@@ -304,3 +304,39 @@ TEST_CASE("stylo F1b : spirale du plus proche au plus loin") {
         avant = d;
     }
 }
+
+TEST_CASE("stylo F1c : poids du stylo, détecté ou non selon le bruit") {
+    constexpr float echelle = -0.05f; // g par unité brute, signe de la cellule (négative quand la buse appuie)
+    const auto serie = [&](float poids_g, float bruit_g, uint32_t n = 160) {
+        Serie s;
+        for (uint32_t i = 0; i < n; ++i) {
+            const float b = (i % 2 ? bruit_g : -bruit_g); // ± bruit : écart type = bruit
+            s.ajouter(100000.0 + (poids_g + b) / echelle);
+        }
+        return s;
+    };
+    const Serie vide = serie(0, 1);
+    CHECK_THAT(vide.ecart_type() * std::abs(echelle), WithinAbs(1, 0.01));
+
+    const Poids p = detecter(vide, serie(15, 1), echelle);
+    CHECK(p.detecte);
+    CHECK_THAT(p.poids_g, WithinAbs(15, 0.01));
+    CHECK_THAT(p.seuil_g, WithinAbs(4, 0.05));
+
+    CHECK_FALSE(detecter(vide, serie(2.5f, 0.2f), echelle).detecte); // sous 3 g
+    CHECK(detecter(serie(0, 0.2f), serie(3.5f, 0.2f), echelle).detecte);
+    CHECK_FALSE(detecter(serie(0, 5), serie(15, 5), echelle).detecte); // bruit de 5 g : il faut 20 g
+    CHECK(detecter(serie(0, 1), serie(-15, 1), echelle).detecte); // poids vu dans l'autre sens
+    CHECK_FALSE(detecter(serie(0, 1, 5), serie(15, 1, 5), echelle).detecte); // cellule muette
+}
+
+TEST_CASE("stylo F1c : nom coupé à 23 octets, entre deux caractères") {
+    CHECK(couper_utf8("Noir", 4) == 4);
+    const char *long_ascii = "Feutre noir tres tres long";
+    CHECK(couper_utf8(long_ascii, std::strlen(long_ascii)) == 23);
+    // « é » (2 octets) à cheval sur le 23e octet : il part en entier ; juste avant, il reste
+    const char *accent = "Feutre vert tres fonceé et large"; // é en octets 22 et 23
+    CHECK(couper_utf8(accent, std::strlen(accent)) == 22);
+    const char *entier = "Feutre vert tres foncé et large"; // é en octets 21 et 22
+    CHECK(couper_utf8(entier, std::strlen(entier)) == 23);
+}

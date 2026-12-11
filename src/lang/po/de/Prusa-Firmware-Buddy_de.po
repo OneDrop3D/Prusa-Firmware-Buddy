@@ -14894,3 +14894,57 @@ msgstr "Langsam, %u kB"
 #, c-format
 msgid "%u win., heap %u kB"
 msgstr "%u Fen., Heap %u kB"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Open the door.\n"
+"Keep it open during all the work: the pen holder sticks out in front."
+msgstr ""
+"Tür öffnen.\n"
+"Während der ganzen Arbeit offen lassen: der Stifthalter ragt vorne heraus."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "It is open"
+msgstr "Sie ist offen"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Open the door again.\n"
+"The pen holder would hit it."
+msgstr ""
+"Tür wieder öffnen.\n"
+"Der Stifthalter würde sie treffen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen holder mounted: open the door, or remove it."
+msgstr "Stifthalter montiert: Tür öffnen oder ihn abnehmen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "I removed it"
+msgstr "Abgenommen"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Is the pen holder staying on?"
+msgstr "Bleibt der Stifthalter montiert?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Pen detected: %d g."
+msgstr "Stift erkannt: %d g."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"I cannot feel the pen.\n"
+"Weight: %d g (needs %d)."
+msgstr ""
+"Stift nicht gespürt.\n"
+"Gewicht: %d g (nötig %d)."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid ""
+"Door emergency stop is on: pen mode needs the door open. Turn it off in the "
+"settings."
+msgstr ""
+"Tür-Notstopp ist an: der Stiftmodus braucht die offene Tür. In den "
+"Einstellungen ausschalten."

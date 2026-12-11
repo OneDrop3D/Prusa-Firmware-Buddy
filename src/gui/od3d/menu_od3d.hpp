@@ -92,9 +92,9 @@ private:
     bool back;
 };
 
-/// Dessine le menu qu'elle contient en liste G (gabarit « liste », T102), à la place du dessin Prusa : un flux du moteur
-/// par bandes pour toute la liste (ui::list : sections, notes, lignes, curseur), ou pour les seules lignes changées ;
-/// puis chaque élément de Prusa peint sa valeur à droite de sa ligne. Sous les lignes entières, la place qui reste
+/// Dessine le menu qu'elle contient en liste G (gabarit « liste », T102), à la place du dessin Prusa : le moteur par
+/// bandes pour toute la liste (ui::list : sections, notes, lignes, curseur), ou pour les seules lignes changées, en
+/// tranches de haut en bas, chaque ligne suivie de sa valeur peinte à droite par l'élément de Prusa (T135). Sous les lignes entières, la place qui reste
 /// (moins d'une ligne) montre le haut de la ligne suivante, coupé net ; rien au bout de la liste. La toucher fait
 /// défiler d'une ligne et la cible, sans l'activer : on ne lance pas ce qu'on ne voit qu'à moitié, près des onglets.
 class MenuListBase : public window_frame_t {

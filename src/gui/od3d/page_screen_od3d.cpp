@@ -25,18 +25,21 @@ void Targets::mark(Rect16 r) {
         return;
     }
     gui_invalidate();
-    for (uint8_t i = 0; i < marked_; ++i) {
-        if (marks_[i].Contain(r)) {
-            return;
+    // Les marques que r coupe le rejoignent : leur enveloppe part d'un seul flux, jamais deux passes au même endroit (T135 :
+    // une cible à cheval sur le haut d'une feuille refermée repassait sur sa place)
+    for (bool grown = true; grown;) {
+        grown = false;
+        uint8_t n = 0;
+        for (uint8_t i = 0; i < marked_; ++i) {
+            if (marks_[i].HasIntersection(r)) {
+                r += marks_[i];
+                grown = true;
+            } else {
+                marks_[n++] = marks_[i];
+            }
         }
+        marked_ = n;
     }
-    uint8_t n = 0;
-    for (uint8_t i = 0; i < marked_; ++i) {
-        if (!r.Contain(marks_[i])) {
-            marks_[n++] = marks_[i]; // ceux que r contient partent
-        }
-    }
-    marked_ = n;
     if (marked_ == marks_.size()) {
         for (uint8_t i = 1; i < marked_; ++i) {
             marks_[0] += marks_[i]; // trop de rectangles : leur enveloppe
@@ -52,9 +55,10 @@ void Targets::render_page(Rect16 r, Paint paint, const void *model) {
     // une autre marque de ce dessin reste un trou, sans être repeinte
     struct Ctx {
         std::array<Direct *, max_holes> who;
-        uint8_t fresh = 0; ///< à peindre à son tour
-        uint8_t failed = 0; ///< peinte, mais sans tout couvrir
+        uint16_t fresh = 0; ///< à peindre à son tour
+        uint16_t failed = 0; ///< peinte, mais sans tout couvrir
     } ctx {};
+    static_assert(max_holes <= 16, "fresh et failed : un bit par trou");
     std::array<Rect16, max_holes> rects;
     uint8_t n = 0;
     for (Direct *d = directs_; d && n < max_holes; d = d->next_direct) {
@@ -62,7 +66,7 @@ void Targets::render_page(Rect16 r, Paint paint, const void *model) {
             continue;
         }
         if (d->in_hole || d->ready()) {
-            ctx.fresh |= uint8_t(d->in_hole ? 0 : 1 << n);
+            ctx.fresh |= uint16_t(d->in_hole ? 0 : 1 << n);
             d->in_hole = true;
             rects[n] = d->GetRect();
             ctx.who[n++] = d;
@@ -83,7 +87,7 @@ void Targets::render_page(Rect16 r, Paint paint, const void *model) {
         d.Invalidate();
         d.Draw();
         if (!d.covered) {
-            c.failed |= uint8_t(1 << i); // gardée, mais plus lisible à l'instant (la tâche de fond écrit) : la page dessous
+            c.failed |= uint16_t(1 << i); // gardée, mais plus lisible à l'instant (la tâche de fond écrit) : la page dessous
         }
     }, &ctx });
     for (uint8_t i = 0; i < n; ++i) {
@@ -230,9 +234,28 @@ bool PageScreen::is_current_page() {
     return current_page && Screens::Access()->Get() == current_page;
 }
 
+bool PageScreen::below_covered(Rect16 dirty) const {
+    if (dirty.Top() < bounds_.Top()) {
+        return false; // l'en-tête : un dessin entier, de haut en bas
+    }
+    std::array<Rect16, 16> rects;
+    size_t n = 0;
+    rects[n++] = bounds_;
+    for (window_t *w = getFirstNormal(); w && n < rects.size(); w = w == getLastNormal() ? nullptr : w->GetNext()) {
+        if (w->IsVisible() && !w->GetRect().IsEmpty() && !bounds_.Contain(w->GetRect())) {
+            rects[n++] = w->GetRect();
+        }
+    }
+    bool gap = false;
+    style::for_each_gap<16>(dirty, std::span<const Rect16>(rects.data(), n), [&gap](Rect16) { gap = true; });
+    return !gap;
+}
+
 void PageScreen::draw() {
     const Rect16 dirty = getInvalidationRect(); // dialogue refermé, fenêtre cachée ou retirée
-    const bool whole = IsInvalid() || !(dirty.IsEmpty() || bounds_.Contain(dirty));
+    // Une feuille refermée sur les onglets : la page recompose sa part et les onglets se repeignent (invalidés avec elle),
+    // un balayage depuis le haut de la feuille (T135). Avant : tout l'écran, depuis l'en-tête
+    const bool whole = IsInvalid() || !(dirty.IsEmpty() || bounds_.Contain(dirty) || below_covered(dirty));
     if (whole && !(bounds_ == GetRect())) {
         draw_whole_page();
         return;

@@ -36,8 +36,8 @@ class Direct;
 /// Ce qui porte des cibles (PageScreen, Sheet) : le tag de la cible qui a le focus, les rectangles à recomposer
 class Targets {
 public:
-    /// À recomposer au prochain dessin (8 rectangles ; au-delà : leur enveloppe). Ignoré pendant un dessin : ce qu'un
-    /// dessin invalide, il le repeint lui-même
+    /// À recomposer au prochain dessin (8 rectangles ; au-delà : leur enveloppe ; deux qui se coupent : leur enveloppe).
+    /// Ignoré pendant un dessin : ce qu'un dessin invalide, il le repeint lui-même
     void mark(Rect16 r);
     uint8_t focus() const { return focus_; }
     /// Octets du Frame du dernier flux (0 : pas de place au tas, chemins lents)
@@ -135,7 +135,8 @@ private:
 /// area = style::page_area : sa page ne peint que le contenu, l'en-tête et les onglets restent leurs propres fenêtres
 /// (od3d::Header, od3d::TabBar ; un élément déjà à l'écran n'est pas repeint, chrome::kept). Un dessin entier se fait
 /// alors comme draw_whole (widgets_od3d.hpp) : de haut en bas, chaque fenêtre hors de la page et le fond entre elles, la
-/// page d'un seul flux à sa place. Un dialogue refermé sur l'en-tête ou les onglets donne un dessin entier.
+/// page d'un seul flux à sa place. Un dialogue refermé sur l'en-tête donne un dessin entier ; sur les onglets seulement (une
+/// feuille), sa place : la part de la page, puis les onglets (T135).
 class PageScreen : public Screen, public Targets {
 public:
     /// L'écran courant est un écran migré : une fenêtre fermée sur lui ne doit pas repeindre sa place elle-même
@@ -160,6 +161,9 @@ protected:
 
 private:
     void draw_whole_page(); ///< dessin entier d'un écran dont la page n'est pas tout l'écran
+    /// dirty ne monte pas au-dessus de la page, et ce qui en sort est couvert par ses fenêtres (les onglets) : elles se
+    /// repeignent elles-mêmes, rien à peindre entre elles. Pas en ligne : ses rectangles quittent la pile avant le flux
+    [[gnu::noinline]] bool below_covered(Rect16 dirty) const;
     /// Les fenêtres hors de la page qui coupent area, de haut en bas avec le fond entre elles (pas en ligne : ses
     /// rectangles quittent la pile avant le flux de la page)
     [[gnu::noinline]] void draw_outside(Rect16 area, window_t *first, window_t *last);

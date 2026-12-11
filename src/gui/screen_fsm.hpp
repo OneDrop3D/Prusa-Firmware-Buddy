@@ -118,6 +118,8 @@ public:
     }
 
 protected:
+#include "screen_fsm_draw_od3d.inc" // OneDrop3D (T135) : draw(), de haut en bas sans aplat
+
     /// OneDrop3D (interface G) : en-tête G compact (31 px, sans retour : la machine à états décide de la fermeture)
     od3d::MenuHeader header;
 };

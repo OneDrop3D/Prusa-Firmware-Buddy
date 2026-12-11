@@ -297,8 +297,8 @@ ScreenSettings::ScreenSettings(…)
   trous : bandes coupées à ses bords, morceaux de gauche à droite) et elle s'y peint à son tour, de haut en bas : rien
   n'est envoyé dessous avant son image (ni l'aplat du puits, ni l'icône d'attente). Pas prête : la page peint dessous et
   elle vient ensuite (lecture par bandes). Gardée mais illisible à l'instant (`covered` faux) : la page est peinte dans
-  le trou juste après. Exemples : `HomeThumb` (accueil), `FileThumb` (grille), `PrintThumb` (Impression). 4 trous au
-  plus par rectangle recomposé (`ui::max_holes`).
+  le trou juste après. Exemples : `HomeThumb` (accueil), `FileThumb` (grille), `PrintThumb` (Impression), `ThemeThumb` (choix du
+  thème). 12 trous au plus par rectangle recomposé (`ui::max_holes`, la grille du thème).
 - `ui::Zone(this, corps, tag)` : ne peint rien ; prend le focus et le toucher ; un clic ou un toucher arrive à l'écran en
   `CHILD_CLICK` avec `param` = le tag. Son état change (focus, `enable`, `move`) : elle marque son rectangle. `Hide()`
   la retire (bloc absent). La page lit `ui::state(m.chrome.focus, tag, actif)`. `ui::WideZone(this, corps, tag,
@@ -325,8 +325,8 @@ ScreenSettings::ScreenSettings(…)
   expérimentaux de Prusa). « Annuler » dans un pied arrête une opération, ne quitte jamais l'écran ; « Fermer »
   n'existe que dans une feuille.
 - **Liste** : toutes les listes G (menus de Prusa et les nôtres) passent par `menu_od3d.cpp` : `ui::list` dans
-  `layout::list` (la dernière ligne coupée net au-dessus des onglets), au pas `layout::row_pitch`, puis la valeur de chaque
-  ligne par l'élément de Prusa (un seul bloc `style-debut` déclaré) ; plus de 6 lignes : des titres de section
+  `layout::list` (la dernière ligne coupée net au-dessus des onglets), au pas `layout::row_pitch`, tranche par tranche de haut
+  en bas, chaque ligne suivie de sa valeur peinte par l'élément de Prusa (T135 ; un seul bloc `style-debut` déclaré) ; plus de 6 lignes : des titres de section
   (`MI_SECTION`) ; 6 lignes tiennent sans défiler (pas de 38). Le dialogue de choix a la même forme : flèche dans
   l'en-tête (elle le ferme), pas de ligne « Retour », appui long = fermer, `layout::list_tall` (pas d'onglets).
 - **Écran de mesure** : corps `layout::body(n)` (panneaux de valeurs et puits de courbe par `share_rows`, `column`),

@@ -145,7 +145,8 @@ Chaque ligne de la table est une ligne `#include "…_od3d.inc"` dans le fichier
 | `src/marlin_stubs/pause/pause.cpp` | après le `#if HAS_MMU2()` des `#include` | `pause_includes_od3d.inc` | |
 | | début de `color_correct_ask_process()` | `pause_color_correct_od3d.inc` | `set` ; `return` |
 | `src/gui/dialogs/dialog_menu_virtual.cpp` | corps de `Menu`, section `protected:` | `dialog_menu_virtual_skip_od3d.inc` | `Config` |
-| | corps de `Dialog`, avant `private:` | `dialog_menu_virtual_event_od3d.inc` | |
+| | corps de `Dialog`, avant `private:` | `dialog_menu_virtual_event_od3d.inc` (appui long ; `draw()` de haut en bas, T135) | |
+| `src/gui/screen_fsm.hpp` | corps de `ScreenFSM`, section `protected:` | `screen_fsm_draw_od3d.inc` (`draw()` de haut en bas, T135) | `getFirstNormal`, `getLastNormal` |
 | `src/guiapi/src/gui.cpp` | liste des `#include` (définit `OD3D_SLEEP()`) | `gui_includes_od3d.inc` | |
 | | `gui_handle_touch()`, après `ResetTimeout()` | `gui_handle_touch_od3d.inc` | `gui_redraw_timer` ; `return` |
 | | `gui_loop()`, avant `gui_redraw()` | `gui_loop_od3d.inc` | |

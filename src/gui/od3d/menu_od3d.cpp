@@ -200,39 +200,42 @@ void MenuListBase::draw() {
     const ListView view { &menu, rect, pitch, first, count, next };
     const ui::ListSpec spec { .rect = rect, .pitch = pitch, .places = rows, .count = menu.item_count(), .first = first, .shown = menu.max_items_on_screen_count(), .item = describe, .ctx = &view };
 
-    // Un seul flux pour la liste entière, ou pour les lignes changées (la molette : la ligne quittée et la ligne atteinte) ;
-    // une valeur seule : sa place
+    // La liste entière, ou les lignes changées (la molette : la ligne quittée et la ligne atteinte) ; une valeur seule : sa
+    // place
     Rect16 redrawn = all ? rect : Rect16();
     for (int place = 0; place < rows && !all; ++place) {
         const IWindowMenuItem *item = item_of(view, place);
-        if (!item || !item->IsInvalid()) {
-            continue;
+        if (item && item->IsInvalid() && (item->IsIconInvalid() || item->IsLabelInvalid())) {
+            redrawn += layout::list_row(rect, pitch, place).Intersection(rect);
         }
-        const Rect16 row = layout::list_row(rect, pitch, place).Intersection(rect);
-        if (item->IsIconInvalid() || item->IsLabelInvalid()) {
-            redrawn += row;
-        } else if (const Rect16 value = value_rect(*item, row); place < count && !value.IsEmpty()) {
-            ui::render(value, paint_list, &spec, ui::screen_sink); // sa valeur seule
-        }
-    }
-    if (!redrawn.IsEmpty()) {
-        ui::render(redrawn, paint_list, &spec, ui::screen_sink);
     }
 
-    // Puis la valeur de chaque ligne entière repeinte, par l'élément de Prusa
+    // Un seul balayage de haut en bas (T135) : redrawn part en tranches, chacune jusqu'au bas d'une ligne, suivie de la
+    // valeur de cette ligne peinte par l'élément de Prusa (avant : toute la liste, puis les valeurs, qui remontaient)
+    int16_t top = redrawn.Top();
+    const auto slice_to = [&](int16_t bottom) {
+        if (!redrawn.IsEmpty() && bottom >= top) {
+            ui::render(Rect16::fromLTRB(redrawn.Left(), top, redrawn.Left() + redrawn.Width(), bottom + 1), paint_list, &spec, ui::screen_sink);
+            top = bottom + 1;
+        }
+    };
     for (int place = 0; place < rows; ++place) {
         IWindowMenuItem *item = item_of(view, place);
+        const Rect16 row = layout::list_row(rect, pitch, place).Intersection(rect);
+        slice_to(std::min<int16_t>(row.Bottom(), redrawn.Bottom()));
         if (!item) {
             continue;
         }
-        const Rect16 row = layout::list_row(rect, pitch, place);
-        if (place < count && (item->IsInvalid() || redrawn.HasIntersection(row)) && !MI_SECTION_BASE::is_section(*item)) {
-            if (const Rect16 value = value_rect(*item, row); !value.IsEmpty()) {
-                print_value(*item, value);
-            }
+        const Rect16 value = place < count ? value_rect(*item, row) : Rect16();
+        if (item->IsInvalid() && !redrawn.HasIntersection(row) && !value.IsEmpty()) {
+            ui::render(value, paint_list, &spec, ui::screen_sink); // sa valeur seule : sa place d'abord
+        }
+        if ((item->IsInvalid() || redrawn.HasIntersection(row)) && !MI_SECTION_BASE::is_section(*item) && !value.IsEmpty()) {
+            print_value(*item, value);
         }
         item->Validate();
     }
+    slice_to(redrawn.Bottom()); // sous la dernière ligne (liste courte)
 
     drawn_rows = rows;
     menu.Validate();

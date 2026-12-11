@@ -308,10 +308,46 @@ namespace {
         style::paint_top_down(area, std::span<const Rect16>(rects.data(), n), draw, [&](Rect16 r) { display::fill_rect(r, frame.GetBackColor()); });
     }
 
+    /// Ce que le cadre a encore à repeindre (dialogue refermé) : membre protégé, comme chrome::hand_over
+    struct PendingAccess : window_frame_t {
+        static Rect16 of(const window_frame_t &f) {
+            return (f.*(&PendingAccess::getInvalidationRect))();
+        }
+    };
+
+    /// Un dialogue refermé (feuille d'état, boîte de message, liste de choix) sur un cadre qui n'est pas à repeindre en
+    /// entier : ses fenêtres qui coupent la zone, de haut en bas, et le fond entre elles seulement. window_frame_t::draw
+    /// effaçait d'abord toute la zone d'un aplat, puis repeignait les fenêtres (T135). Un autre dialogue encore ouvert, ou
+    /// trop de fenêtres : comme Prusa
+    void draw_pending(window_frame_t &frame, window_t *first, window_t *last) {
+        const Rect16 zone = PendingAccess::of(frame);
+        if (zone.IsEmpty() || frame.HasDialog()) {
+            return;
+        }
+        size_t n = 0;
+        for (window_t *w = first; w; w = w == last ? nullptr : w->GetNext()) {
+            n += shown(w);
+        }
+        if (n >= style::max_gap_rects) {
+            return;
+        }
+        for (window_t *w = first; w; w = w == last ? nullptr : w->GetNext()) {
+            if (w->GetRect().HasIntersection(zone)) {
+                w->Invalidate(); // comme window_frame_t::draw
+            }
+        }
+        paint_rows(frame, zone, INT16_MIN, INT16_MAX, first, last, nullptr);
+        frame.Validate(zone); // la zone est repeinte : window_frame_t::draw ne l'efface plus
+    }
+
 } // namespace
 
 bool draw_whole(window_frame_t &frame, window_t *first, window_t *last, void (*on_background)(window_frame_t &)) {
-    if (!frame.IsVisible() || !frame.IsInvalid()) {
+    if (!frame.IsVisible()) {
+        return false;
+    }
+    if (!frame.IsInvalid()) {
+        draw_pending(frame, first, last);
         return false;
     }
     // Comme window_frame_t::draw() : tout est à peindre, sauf une fenêtre cachée dont la place est couverte. Une fenêtre

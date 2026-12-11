@@ -205,7 +205,9 @@ struct Holes {
     HoleFn paint = nullptr;
     void *ctx = nullptr;
 };
-inline constexpr size_t max_holes = 4; ///< au-delà, un trou est recomposé comme le reste
+/// Au-delà, un trou est recomposé comme le reste. 12 : la plus grande grille de vignettes (choix du thème, 4 rangées de 3) ;
+/// à 4, les autres se peignaient après le flux et les onglets (T135)
+inline constexpr size_t max_holes = 12;
 /// Comme render, sauf sous les trous : rien n'y est envoyé (ni aplat, ni icône d'attente). Le reste part de haut en bas,
 /// un flux par morceau (bandes coupées aux bords des trous, morceaux de gauche à droite) ; holes.paint(ctx, i) peint le
 /// trou i juste après les morceaux au-dessus de lui et à sa gauche. Un seul Frame pour tous les morceaux. Sans trou,

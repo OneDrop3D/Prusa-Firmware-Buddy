@@ -233,7 +233,6 @@ private:
     FileTile tiles[tiles_count];
     TabBar tabs;
     FileGridModel model;
-    std::array<std::array<char, 32>, tiles_count> names {}, infos {}; ///< les textes des cartes (ui::raw)
     LazyDirView<tiles_count> page_view; ///< sans place dans le tas : la page seule, le dossier relu à chaque rangée
     LazyDirViewBase *view = &page_view; ///< entrées du dossier en mémoire : la fenêtre du tas (24), sinon page_view
     std::optional<ScaledQoiReader> scaler; ///< une vignette à la fois ; dans l'écran plutôt que sur la pile (6 Ko)

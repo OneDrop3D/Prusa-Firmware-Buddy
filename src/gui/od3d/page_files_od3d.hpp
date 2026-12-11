@@ -19,27 +19,29 @@ namespace od3d {
 
 struct FileGridModel {
     static constexpr uint8_t cols = 2, rows = 2, places = cols * rows;
-    static constexpr uint8_t max_spools = 8; ///< outils d'un fichier : 8 têtes de l'INDX au plus (print_info::max_tools)
+    static constexpr uint8_t max_spools = 8; ///< emplacements : 8 têtes de l'INDX au plus (print_info::max_tools)
 
+    /// Une carte. Ses textes sont gardés ici : un écran tient dans 4 192 o (ScreenFactory::Storage)
     struct Card {
         enum class Kind : uint8_t {
             none, ///< pas d'entrée (fin de liste) : rien, le fond de la page
             file,
-            folder,
-            up, ///< « .. » : dossier parent
+            folder, ///< « Dossier » sous le nom
+            up, ///< « .. » : dossier parent, « Retour » sous le nom
         };
         Kind kind = Kind::none;
-        ui::Text name {}; ///< nom sans extension
-        ui::Text info {}; ///< « 2 h 14 · 38 g », « Dossier », « Retour »
-        std::array<spool::Look, max_spools> spools {}; ///< une par outil employé, dans l'ordre des outils
-        uint8_t spool_count = 0;
+        uint8_t spools = 0; ///< bit s : le fichier emploie la bobine de l'emplacement s (une bobine par bit, de gauche à droite)
+        std::array<char, 32> name {}; ///< nom sans extension, coupé par l'écran (« ... »)
+        std::array<char, 24> info {}; ///< fichier : « 2 h 14 · 38 g »
     };
 
     ui::Chrome chrome {}; ///< chrome.focus : la carte ciblée (son numéro)
     std::array<Card, places> cards {};
+    std::array<Color, max_spools> colors {}; ///< couleur de la bobine de chaque emplacement
+    uint8_t no_spool = 0; ///< bit s : pas de bobine sur l'emplacement s
     int count = 0; ///< entrées du dossier, « .. » compris : le curseur, et la phrase quand il n'y en a aucune
     int first = 0; ///< rang de la carte en haut à gauche
-    ui::Text empty {}; ///< « Pas de fichier imprimable » ou « Insérez une clé USB »
+    bool usb = true; ///< dossier vide : « Pas de fichier imprimable » ; sans clé : « Insérez une clé USB »
 };
 
 /// Corps de la carte i (rangée par rangée)

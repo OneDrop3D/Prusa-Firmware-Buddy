@@ -1044,7 +1044,7 @@ void ScreenFiles::fill() {
     }
     model.count = count;
     model.first = first;
-    model.empty = marlin_vars().media_inserted ? ui::tr(N_("No printable file")) : ui::tr(N_("Insert a USB drive"));
+    model.usb = marlin_vars().media_inserted;
     mark(grid_area()); // la grille entière et son curseur, d'un seul flux
     update_title();
 
@@ -1114,32 +1114,24 @@ const char *ScreenFiles::display_name(const FileTile &t) const {
 void ScreenFiles::show(const FileTile &t, const FileInfo &info) {
     FileGridModel::Card &card = model.cards[t.index];
     card.kind = t.kind;
-    card.spool_count = 0;
+    card.spools = 0;
+    card.info[0] = '\0';
     if (t.kind == FileTile::Kind::none) {
         return;
     }
-    std::array<char, 32> &name = names[t.index];
-    short_name(display_name(t), t.kind == FileTile::Kind::file, name, (grid_text(0).Width() - 2 * style::pad) / style::char_w(style::font_body));
-    card.name = ui::raw(name.data());
-    switch (t.kind) {
-    case FileTile::Kind::file:
-        summary(info, false, infos[t.index]);
-        card.info = ui::raw(infos[t.index].data());
-        // Une bobine pleine par emplacement utilisé
-        for (uint8_t tool = 0; tool < print_info::max_tools; ++tool) {
-            if (info.is_used(tool)) {
-                spool::Look look = Slot::read(slot_of(info, tool)).look;
-                look.fill_percent = 100;
-                card.spools[card.spool_count++] = look;
-            }
+    short_name(display_name(t), t.kind == FileTile::Kind::file, card.name, (grid_text(0).Width() - 2 * style::pad) / style::char_w(style::font_body));
+    if (t.kind != FileTile::Kind::file) {
+        return; // « Dossier », « Retour » : traduits par la page
+    }
+    summary(info, false, card.info);
+    // Une bobine pleine par emplacement utilisé
+    for (uint8_t tool = 0; tool < print_info::max_tools; ++tool) {
+        if (const uint8_t slot = slot_of(info, tool); info.is_used(tool) && slot < FileGridModel::max_spools) {
+            const spool::Look look = Slot::read(slot).look;
+            card.spools |= uint8_t(1 << slot);
+            model.colors[slot] = look.filament.value_or(style::thumb_back);
+            model.no_spool = uint8_t(look.filament ? model.no_spool & ~(1 << slot) : model.no_spool | 1 << slot);
         }
-        break;
-    case FileTile::Kind::folder:
-        card.info = ui::tr(N_("Folder"));
-        break;
-    default:
-        card.info = ui::tr(N_("Back"));
-        break;
     }
 }
 

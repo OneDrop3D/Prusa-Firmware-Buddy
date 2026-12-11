@@ -65,34 +65,45 @@ void grid_page(ui::Canvas &c, const GridExample &g) {
     ui::tab_bar(c, g.m.chrome);
 }
 
-FileGridModel::Card file(const char *name, const char *info, std::initializer_list<spool::Look> spools) {
-    FileGridModel::Card card { .kind = Kind::file, .name = ui::raw(name), .info = ui::raw(info) };
-    for (const spool::Look &s : spools) {
-        card.spools[card.spool_count++] = s;
-    }
-    return card;
+FileGridModel::Card card(Kind kind, const char *name, const char *info = "", uint8_t spools = 0) {
+    FileGridModel::Card c { .kind = kind, .spools = spools };
+    set(c.name, name);
+    set(c.info, info);
+    return c;
+}
+
+FileGridModel::Card file(const char *name, const char *info, uint8_t spools) {
+    return card(Kind::file, name, info, spools);
+}
+
+/// Les bobines de l'exemple : blanc, vert, rouge, bleu, (pas de bobine), puis 3 de l'INDX
+void spools_of(FileGridModel &m) {
+    m.colors = { Color::from_raw(0xEDEDED), Color::from_raw(0x2E9E5B), Color::from_raw(0xD7263D), Color::from_raw(0x2F6FD6), {}, Color::from_raw(0x2A2A2A), {}, {} };
+    m.no_spool = 1 << 4;
 }
 
 GridExample example_grid() {
     GridExample g { .m = { .chrome = chrome_of(ui::raw("Fichiers 1-4/25")), .count = 25 } };
+    spools_of(g.m);
     g.m.cards = { {
-        file("Cube_0.2mm_PLA_COREONE", "2 h 14 \xC2\xB7 38 g", { white }),
-        file("Rehausseur_pied_bureau", "5 h 02 \xC2\xB7 112 g", { blue }),
-        file("Tour", "1 h 40 \xC2\xB7 31 g", { white, green, red, blue, black }),
-        file("Clip_cable_0.2mm_PLA", "0 h 25 \xC2\xB7 6 g", { red }),
+        file("Cube_0.2mm_PLA_COREONE", "2 h 14 \xC2\xB7 38 g", 0b1),
+        file("Rehausseur_pied_bureau", "5 h 02 \xC2\xB7 112 g", 0b1000),
+        file("Tour", "1 h 40 \xC2\xB7 31 g", 0b11111),
+        file("Clip_cable_0.2mm_PLA", "0 h 25 \xC2\xB7 6 g", 0b100),
     } };
     g.images = { Color::from_raw(0xF28A2E), Color::from_raw(0x3D7BE0), Color::from_raw(0x46B98A), std::nullopt };
     g.m.chrome.focus = 0;
     return g;
 }
 
-/// Un sous-dossier : « .. », un dossier, deux fichiers dont un sans vignette encore ; la dernière page
+/// Un sous-dossier : « .. », un dossier, un fichier ; la dernière page
 GridExample example_folder() {
     GridExample g { .m = { .chrome = chrome_of(ui::raw("Fichiers 21-23/23")), .count = 23, .first = 20 } };
+    spools_of(g.m);
     g.m.cards = { {
-        { .kind = Kind::up, .name = ui::raw(".."), .info = ui::tr(N_("Back")) },
-        { .kind = Kind::folder, .name = ui::raw("Pi\xC3\xA8" "ces_de_rechange"), .info = ui::tr(N_("Folder")) },
-        file("Support_bobine", "3 h 05 \xC2\xB7 64 g", { green }),
+        card(Kind::up, ".."),
+        card(Kind::folder, "Pi\xC3\xA8" "ces_de_rechange"),
+        file("Support_bobine", "3 h 05 \xC2\xB7 64 g", 0b10),
         {},
     } };
     g.images = { std::nullopt, std::nullopt, Color::from_raw(0x46B98A), std::nullopt };
@@ -101,8 +112,7 @@ GridExample example_folder() {
 }
 
 GridExample example_empty(bool usb) {
-    GridExample g { .m = { .chrome = chrome_of(ui::tr(N_("Files \xC2\xB7 USB drive"))) } };
-    g.m.empty = usb ? ui::tr(N_("No printable file")) : ui::tr(N_("Insert a USB drive"));
+    GridExample g { .m = { .chrome = chrome_of(ui::tr(N_("Files \xC2\xB7 USB drive"))), .usb = usb } };
     return g;
 }
 

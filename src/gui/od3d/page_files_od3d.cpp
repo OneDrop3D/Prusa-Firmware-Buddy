@@ -1,6 +1,9 @@
 /// @file
 #include "page_files_od3d.hpp"
 
+#include <bit>
+#include <optional>
+
 namespace od3d {
 
 namespace {
@@ -14,7 +17,8 @@ namespace {
 
     /// Une carte : le puits (coins du haut), le bas de la carte (coins du bas, plus clair sous la molette), l'icône dans
     /// le puits (la vignette la couvre quand elle arrive), le nom, la durée et les bobines alignées à droite
-    void card(ui::Canvas &c, uint8_t i, const FileGridModel::Card &f, ui::State st) {
+    void card(ui::Canvas &c, uint8_t i, const FileGridModel &m, ui::State st) {
+        const FileGridModel::Card &f = m.cards[i];
         const Rect16 r = grid_card(i);
         if (f.kind == Kind::none || !c.touches(r)) {
             return;
@@ -28,15 +32,22 @@ namespace {
         c.icon(point_i16_t { int16_t(well.Left() + (well.Width() - icon.w) / 2), int16_t(well.Top() + (well.Height() - icon.h) / 2) }, icon);
 
         const Rect16 inner(text.Left() + style::pad, text.Top(), text.Width() - 2 * style::pad, text.Height());
-        const style::FontRole font = ui::fit(c, f.name, inner.Width());
-        const Rect16 name = layout::top(inner, style::line_h(font));
-        ui::label(c, name, f.name, font, style::text_strong);
-        const Rect16 info = layout::top(layout::below(inner, name.Height(), 0), style::line_h(style::font_body));
-        const int16_t spools_w = f.spool_count ? f.spool_count * (style::spool_xs + style::gap_s) : 0;
-        ui::label(c, layout::before(info, spools_w, 0), f.info, style::font_body, s.fg_soft);
-        for (uint8_t k = 0; k < f.spool_count && k < f.spools.size(); ++k) {
-            const int16_t x = info.Left() + info.Width() - (f.spool_count - k) * (style::spool_xs + style::gap_s) + style::gap_s;
-            c.spool(point_i16_t { x, int16_t(info.Top() + (info.Height() - style::spool_xs) / 2) }, f.spools[k], style::spool_xs);
+        const ui::Text name = ui::raw(f.name.data());
+        const style::FontRole font = ui::fit(c, name, inner.Width());
+        ui::label(c, layout::top(inner, style::line_h(font)), name, font, style::text_strong);
+        const Rect16 info = layout::top(layout::below(inner, style::line_h(font), 0), style::line_h(style::font_body));
+        const ui::Text line = f.kind == Kind::file ? ui::raw(f.info.data()) : f.kind == Kind::folder ? ui::tr(N_("Folder"))
+                                                                                                    : ui::tr(N_("Back"));
+        const int n = std::popcount(f.spools);
+        const int16_t step = style::spool_xs + style::gap_s;
+        ui::label(c, layout::before(info, n * step, 0), line, style::font_body, s.fg_soft);
+        int16_t x = info.Left() + info.Width() - n * step + style::gap_s;
+        for (uint8_t slot = 0; slot < FileGridModel::max_spools; ++slot) {
+            if (f.spools >> slot & 1) {
+                const spool::Look look { m.no_spool >> slot & 1 ? std::nullopt : std::optional<Color>(m.colors[slot]), 100 };
+                c.spool(point_i16_t { x, int16_t(info.Top() + (info.Height() - style::spool_xs) / 2) }, look, style::spool_xs);
+                x += step;
+            }
         }
     }
 
@@ -45,11 +56,12 @@ namespace {
 void draw_file_grid(ui::Canvas &c, const FileGridModel &m) {
     c.background(ui::Ground::page);
     if (m.count == 0) {
-        ui::label(c, layout::centered(style::page, style::page.Width(), style::line_h(style::font_body)), m.empty, style::font_body, style::text_muted, Align_t::Center());
+        const ui::Text empty = m.usb ? ui::tr(N_("No printable file")) : ui::tr(N_("Insert a USB drive"));
+        ui::label(c, layout::centered(style::page, style::page.Width(), style::line_h(style::font_body)), empty, style::font_body, style::text_muted, Align_t::Center());
         return;
     }
     for (uint8_t i = 0; i < FileGridModel::places; ++i) {
-        card(c, i, m.cards[i], ui::state(m.chrome.focus, i));
+        card(c, i, m, ui::state(m.chrome.focus, i));
     }
     if (m.count > FileGridModel::places) {
         ui::scrollbar(c, grid_track(), FileGridModel::places, m.count, m.first);

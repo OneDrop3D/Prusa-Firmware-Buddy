@@ -56,8 +56,10 @@ add_executable(
   gcode_reader_test
   gcode_buffer_parse_metadata_test.cpp gcode_reader.cpp gcode_reader_binary_compression_test.cpp
   is_valid_binary_gcode_test.cpp thumbnail_scan_test.cpp od3d_read_test.cpp
+  ${CMAKE_SOURCE_DIR}/src/gui/qoi_decoder.cpp # OneDrop3D : la vignette d'un fichier stylo décodée comme à l'écran
   )
 target_link_libraries(gcode_reader_test gcode_reader_test_base)
+target_include_directories(gcode_reader_test PRIVATE ${CMAKE_SOURCE_DIR}/src/guiapi/include)
 add_catch_test(gcode_reader_test)
 
 add_executable(meatpack_test ${CMAKE_SOURCE_DIR}/src/common/gcode/meatpack.cpp meatpack_test.cpp)
@@ -69,6 +71,7 @@ add_executable(
   ${CMAKE_SOURCE_DIR}/src/common/gcode/gcode_info.cpp
   ${CMAKE_SOURCE_DIR}/src/common/printer_model.cpp ${CMAKE_SOURCE_DIR}/src/common/str_utils.cpp
   ${CMAKE_SOURCE_DIR}/src/common/utils/color.cpp gcode_info.cpp
+  od3d_stylo_info_test.cpp ${CMAKE_SOURCE_DIR}/src/gui/od3d/print_info_od3d.cpp # OneDrop3D : fichier stylo et vignettes
   )
 target_include_directories(
   gcode_info_test
@@ -113,5 +116,6 @@ file(
        ${CMAKE_CURRENT_SOURCE_DIR}/box_new_enc_poly.bgcode
        ${CMAKE_CURRENT_SOURCE_DIR}/box_new_enc_fully.bgcode
        ${CMAKE_CURRENT_SOURCE_DIR}/box_new_signed.bgcode
+       ${CMAKE_CURRENT_SOURCE_DIR}/od3d_stylo_vignettes.gcode
   DESTINATION ${CMAKE_CURRENT_BINARY_DIR}
   )

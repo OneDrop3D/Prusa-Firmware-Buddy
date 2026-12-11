@@ -934,25 +934,30 @@ namespace {
             unsigned(ok ? r.confidence : 0));
     }
 
-    /// Message court dans la ligne d'état de l'écran Impression (gardé dans l'historique des messages)
-    void tell(const string_view_utf8 &message) {
-        char text[72];
-        message.copyToRAM(text, sizeof(text));
-        if (char *copy = strdup(text)) {
-            print_status_message().show_temporary<PrintStatusMessage::custom>({ std::shared_ptr<const char[]>(copy, [](char *str) { free(str); }) });
-        }
+    /// Le dernier message court pour la ligne d'état de l'écran Impression : déposé par le fil de Marlin sans traduire
+    /// ni allouer, traduit et posé par l'interface (gui_step)
+    struct Told {
+        const char *msgid = nullptr; ///< N_()
+        int n = 0; ///< son %d
+        std::array<char, 12> k {}; ///< son %s
+        std::atomic<uint8_t> serial = 0;
+    } told;
+
+    void tell(const char *msgid, int n = 0, const char *k = "") {
+        told.msgid = msgid;
+        told.n = n;
+        strlcpy(told.k.data(), k, told.k.size());
+        told.serial.fetch_add(1, std::memory_order_release);
     }
 
     void report_slot(uint8_t slot, Error e) {
         log_slot(slot, e);
-        StringViewUtf8Parameters<16> params;
         if (e == Error::none) {
             char k[12];
             snprintf(k, sizeof(k), "%.3f", double(k_from_e4(record(slot).k_e4)));
-            tell(k_for_slot(slot) ? _("Slot %d PA measured: K = %s").formatted(params, int(slot + 1), k)
-                                  : _("Slot %d PA unsure (K = %s), slicer PA kept").formatted(params, int(slot + 1), k)); // M-10
+            tell(k_for_slot(slot) ? N_("Slot %d PA measured: K = %s") : N_("Slot %d PA unsure (K = %s), slicer PA kept"), int(slot + 1), k); // M-10
         } else {
-            tell(_("Slot %d PA not measured, slicer PA kept").formatted(params, int(slot + 1)));
+            tell(N_("Slot %d PA not measured, slicer PA kept"), int(slot + 1));
         }
     }
 
@@ -1104,11 +1109,10 @@ namespace {
 
     /// Dit une fois pourquoi la règle ne mesure rien : plusieurs couleurs à calibrer, ou la seule hors de la première couche
     void tell_not_measured(uint8_t uncalibrated) {
-        StringViewUtf8Parameters<16> params;
         if (const int n = std::popcount(uncalibrated); n > 1) {
-            tell(_("PA not measured: %d colors to calibrate, measure them on their sheets").formatted(params, n));
+            tell(N_("PA not measured: %d colors to calibrate, measure them on their sheets"), n);
         } else if (n == 1) {
-            tell(_("PA not measured: slot %d not on the 1st layer, see its sheet").formatted(params, std::countr_zero(uncalibrated) + 1));
+            tell(N_("PA not measured: slot %d not on the 1st layer, see its sheet"), std::countr_zero(uncalibrated) + 1);
         }
     }
 
@@ -1154,17 +1158,17 @@ void calibrate_auto() {
         report_slot(slot, Error::not_loaded);
         return;
     }
-    const auto skip = [slot](Error e, const string_view_utf8 &message) {
+    const auto skip = [slot](Error e, const char *message) {
         log_slot(slot, e);
         tell(message);
     };
     if (!mmu_ready()) {
-        skip(Error::mmu, _("PA not measured: MMU not ready"));
+        skip(Error::mmu, N_("PA not measured: MMU not ready"));
         return;
     }
     const auto area = GCodeInfo::getInstance().get_bed_preheat_area(); // M555 du fichier, lu avant l'impression
     if (!area) {
-        skip(Error::no_area, _("PA not measured: no print area in the G-code"));
+        skip(Error::no_area, N_("PA not measured: no print area in the G-code"));
         return;
     }
 
@@ -1178,7 +1182,7 @@ void calibrate_auto() {
     const auto block = auto_place(plan.along_y, session::printable_zone(), print, one.width(), one.y1, std::span(xs.data(), nx), std::span(ys.data(), ny),
         MESH_X_DIST * GRID_MAJOR_STEP, MESH_Y_DIST * GRID_MAJOR_STEP);
     if (!block) {
-        skip(Error::no_room, _("PA not measured: no room beside the print"));
+        skip(Error::no_room, N_("PA not measured: no room beside the print"));
         return;
     }
 
@@ -1261,6 +1265,27 @@ void calibrate_auto_step(uint8_t slot) {
 
 bool auto_active() {
     return plan.active;
+}
+
+void gui_step() {
+    static uint8_t seen = 0;
+    const uint8_t serial = told.serial.load(std::memory_order_acquire);
+    if (serial == seen || !told.msgid) {
+        return;
+    }
+    const char *msgid = told.msgid;
+    const int n = told.n;
+    const std::array<char, 12> k = told.k;
+    if (told.serial.load(std::memory_order_acquire) != serial) {
+        return; // un autre message arrive : au tour suivant
+    }
+    seen = serial;
+    StringViewUtf8Parameters<16> params;
+    char text[72];
+    _(msgid).formatted(params, n, k.data()).copyToRAM(text, sizeof(text));
+    if (char *copy = strdup(text)) {
+        print_status_message().show_temporary<PrintStatusMessage::custom>({ std::shared_ptr<const char[]>(copy, [](char *str) { free(str); }) });
+    }
 }
 
 } // namespace od3d::pa

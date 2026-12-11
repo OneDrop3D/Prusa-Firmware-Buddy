@@ -29,6 +29,10 @@
     #include <mmu2/mmu2_error_converter.h>
 #endif
 
+#if HAS_LOADCELL() && HAS_MMU2()
+    #include <feature/od3d/pa_od3d.hpp>
+#endif
+
 namespace od3d::op_status {
 
 namespace {
@@ -371,6 +375,9 @@ void text(std::span<char> out) {
 }
 
 void gui_step() {
+#if HAS_LOADCELL() && HAS_MMU2()
+    pa::gui_step(); // le message de la mesure automatique du PA, traduit ici plutôt que dans le fil de Marlin
+#endif
     const uint32_t now_ms = ticks_ms();
     if (!limiter.check(now_ms)) {
         return;

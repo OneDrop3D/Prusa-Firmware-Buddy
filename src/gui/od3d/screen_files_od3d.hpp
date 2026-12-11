@@ -40,6 +40,10 @@ std::optional<print_info::FileInfo> cached_file_info(const char *path);
 /// Oublie les métadonnées lues (clé retirée ou changée)
 void forget_file_infos();
 
+/// UI-50 : rend au tas les caches de la grille (dossier, métadonnées, vignettes : ~22 Ko). L'écran Impression l'appelle à
+/// sa construction : la pile des écrans est vidée d'un coup au départ d'une impression, sans destructeur de la grille
+void release_file_caches();
+
 /// Une impression lit la clé, ou un transfert réseau l'écrit : l'interface ne l'ouvre pas (ni vignette, ni métadonnées,
 /// ni dossier de l'accueil)
 bool print_uses_usb();

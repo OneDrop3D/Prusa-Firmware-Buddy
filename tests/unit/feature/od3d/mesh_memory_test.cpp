@@ -99,18 +99,20 @@ TEST_CASE("maillage gardé : conditions de reprise") {
 TEST_CASE("maillage gardé : couverture de la zone à palper") {
     const Record s = stored_record();
     CHECK(covers(s, square(1, 1, 4, 4)) == Refusal::none);
-    CHECK(covers(s, square(2, 2, 3, 3)) == Refusal::none); // 4 points : 3 contrôlés, 1 gagné
+    CHECK(covers(s, square(2, 2, 4, 3)) == Refusal::none); // 6 points : 4 contrôlés, 2 gagnés
+    CHECK(covers(s, square(2, 2, 3, 3)) == Refusal::too_few_points); // 4 points (IMP-304 : 4 contrôles) : tout palper
     CHECK(covers(s, square(1, 1, 5, 4)) == Refusal::not_covered); // pièce plus à droite
     CHECK(covers(s, square(2, 2, 4, 2)) == Refusal::too_few_points); // 3 points : autant les palper
     CHECK(covers(s, 0) == Refusal::too_few_points);
 }
 
-TEST_CASE("maillage gardé : points de contrôle aux coins") {
+TEST_CASE("maillage gardé : points de contrôle aux coins et au centre") {
     const uint64_t c = pick_checks(square(1, 1, 4, 4));
-    CHECK(c == (major_bit(index_of(1, 1)) | major_bit(index_of(4, 4)) | major_bit(index_of(4, 1))));
-    // Une seule rangée : les deux bouts et le milieu
+    CHECK(c == (major_bit(index_of(1, 1)) | major_bit(index_of(4, 4)) | major_bit(index_of(4, 1)) | major_bit(index_of(2, 2))));
+    CHECK(pick_checks(square(0, 0, 6, 6)) == (major_bit(index_of(0, 0)) | major_bit(index_of(6, 6)) | major_bit(index_of(6, 0)) | major_bit(index_of(3, 3))));
+    // Une seule rangée : les deux bouts, le milieu, puis le plus loin des trois
     const uint64_t row = pick_checks(square(1, 3, 5, 3));
-    CHECK(row == (major_bit(index_of(1, 3)) | major_bit(index_of(5, 3)) | major_bit(index_of(3, 3))));
+    CHECK(row == (major_bit(index_of(1, 3)) | major_bit(index_of(5, 3)) | major_bit(index_of(3, 3)) | major_bit(index_of(2, 3))));
     CHECK(pick_checks(0) == 0);
     CHECK(pick_checks(major_bit(index_of(2, 2))) == major_bit(index_of(2, 2)));
 }
@@ -141,6 +143,14 @@ TEST_CASE("maillage gardé : palpage de contrôle") {
     CHECK(probe(0.f, 0.015f).refusal == Refusal::none);
     // Tout plus haut de 0,08 mm (autre plaque) : tout repalper
     CHECK(probe(0.08f, 0.f).refusal == Refusal::check_offset);
+    // IMP-304 : plateau bombé de 0,03 mm au centre, coins inchangés : les 3 coins seuls l'auraient repris
+    fresh.fill(NAN);
+    for (size_t i = 0; i < majors; ++i) {
+        if (checks & major_bit(i)) {
+            fresh[i] = from_um(s.z_um[i]) + (i == index_of(2, 2) ? 0.03f : 0.f);
+        }
+    }
+    CHECK(evaluate(s, checks, fresh).refusal == Refusal::check_spread);
     // Point de contrôle pas palpé (arrêt) : refus
     fresh.fill(NAN);
     CHECK(evaluate(s, checks, fresh).refusal == Refusal::probing);

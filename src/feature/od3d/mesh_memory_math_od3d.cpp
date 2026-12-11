@@ -113,8 +113,35 @@ uint64_t pick_checks(uint64_t needed) {
         return 0;
     }
     uint64_t checks = 0;
-    for (size_t c = 0; c < at.size() && count(checks) < check_points; ++c) {
+    for (size_t c = 0; c < at.size() && count(checks) < corner_points; ++c) {
         checks |= major_bit(at[c]);
+    }
+    // IMP-304 : le point le plus proche du centre de la zone (coordonnées doublées : le centre tombe sur un entier)
+    {
+        int x0 = int(majors_x), x1 = -1, y0 = int(majors_y), y1 = -1;
+        for (size_t i = 0; i < majors; ++i) {
+            if (needed & major_bit(i)) {
+                x0 = std::min(x0, int(i % majors_x));
+                x1 = std::max(x1, int(i % majors_x));
+                y0 = std::min(y0, int(i / majors_x));
+                y1 = std::max(y1, int(i / majors_x));
+            }
+        }
+        int best_d = 1000;
+        size_t center = 0;
+        for (size_t i = 0; i < majors; ++i) {
+            if (!(needed & ~checks & major_bit(i))) {
+                continue;
+            }
+            const int d = std::abs(2 * int(i % majors_x) - (x0 + x1)) + std::abs(2 * int(i / majors_x) - (y0 + y1));
+            if (d < best_d) {
+                best_d = d;
+                center = i;
+            }
+        }
+        if (best_d < 1000) {
+            checks |= major_bit(center);
+        }
     }
     // Zone d'une seule rangée : les coins se confondent ; on complète par le point le plus loin des points choisis
     while (count(checks) < check_points && (needed & ~checks)) {

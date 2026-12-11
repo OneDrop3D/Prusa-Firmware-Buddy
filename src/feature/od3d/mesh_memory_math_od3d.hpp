@@ -8,7 +8,7 @@
 /// même consigne de palpage (± 5 °C : l'origine Z se prend à cette température), décalage Z de la sonde, dilatation de
 /// la buse (F2) active ou non, date. À l'impression suivante, si tout concorde, que la zone à palper est couverte et
 /// que le maillage n'a pas dépassé l'âge choisi, il est repris après un **palpage de contrôle** de 3 points aux coins
-/// de la zone : leur écart moyen (dispersion de l'origine Z) corrige tout le maillage ; un écart qui varie d'un point à
+/// de la zone et d'un au centre : leur écart moyen (dispersion de l'origine Z) corrige tout le maillage ; un écart qui varie d'un point à
 /// l'autre (plateau bougé, autre plaque, buse changée sans le dire) fait tout repalper comme Prusa.
 #pragma once
 
@@ -26,7 +26,9 @@ inline constexpr size_t majors_y = 7;
 inline constexpr size_t majors = majors_x * majors_y;
 inline constexpr int16_t no_temperature = INT16_MIN;
 inline constexpr float temperature_tolerance = 5.f; ///< plateau, chambre, buse de palpage [°C]
-inline constexpr size_t check_points = 3;
+/// IMP-304 : 3 coins de la zone (décalage et pente) et le point le plus proche de son centre (plateau bombé ou creusé)
+inline constexpr size_t corner_points = 3;
+inline constexpr size_t check_points = 4;
 inline constexpr float check_spread_mm = 0.02f; ///< écart d'un point de contrôle à l'écart moyen, au plus
 inline constexpr float check_offset_mm = 0.05f; ///< écart moyen au plus (origine Z, plaque)
 

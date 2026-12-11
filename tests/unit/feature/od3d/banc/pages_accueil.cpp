@@ -122,9 +122,10 @@ void home_page(ui::Canvas &c, const HomeModel &m) {
 } // namespace
 
 TEST_CASE("od3d banc: home family (T103)") {
-    banc::page("accueil-mmu", home_page, example_mmu());
-    banc::page("accueil-sans-mmu", home_page, example_single());
-    banc::page("accueil-indx-8", home_page, example_indx());
-    banc::page("accueil-indx-3", home_page, example_indx3());
-    banc::page("accueil-mmu-demarre", home_page, example_mmu_starting());
+    const std::vector<Rect16> thumb { home_thumb }; // HomeThumb, prête : un trou du flux (vérification 8)
+    banc::page("accueil-mmu", home_page, example_mmu(), thumb);
+    banc::page("accueil-sans-mmu", home_page, example_single(), thumb);
+    banc::page("accueil-indx-8", home_page, example_indx(), thumb);
+    banc::page("accueil-indx-3", home_page, example_indx3(), thumb);
+    banc::page("accueil-mmu-demarre", home_page, example_mmu_starting(), thumb);
 }

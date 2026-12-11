@@ -310,22 +310,31 @@ Choice example_import() {
     return finish(std::move(e), 4);
 }
 
+/// Les vignettes (ThemeThumb, toujours prêtes) : des trous du flux (vérification 8), jusqu'à 12
+std::vector<Rect16> thumbs(const Choice &e) {
+    std::vector<Rect16> out;
+    for (const Preview &p : e.previews) {
+        out.push_back(p.rect);
+    }
+    return out;
+}
+
 } // namespace
 
 TEST_CASE("od3d banc: theme choice (T109)") {
     banc::use_theme(theme::Id::classic); // les vignettes se lisent dans tiles.art
     const Choice categories = example_categories();
-    banc::page("themes-categories", choice_page, categories);
+    banc::page("themes-categories", choice_page, categories, thumbs(categories));
     const Choice teams = example_list(N_("F1 teams"), theme::Category::teams, theme::Id::ferrari);
-    banc::page("themes-ecuries", choice_page, teams);
+    banc::page("themes-ecuries", choice_page, teams, thumbs(teams));
     const Choice drivers = example_list(N_("F1 drivers"), theme::Category::drivers, theme::Id::schumacher);
-    banc::page("themes-pilotes", choice_page, drivers);
+    banc::page("themes-pilotes", choice_page, drivers, thumbs(drivers));
     const Choice moods = example_list(N_("Moods"), theme::Category::moods, theme::Id::legend);
-    banc::page("themes-ambiances", choice_page, moods);
+    banc::page("themes-ambiances", choice_page, moods, thumbs(moods));
     const Choice france = example_list(N_("Team France"), theme::Category::france, theme::Id::france_rugby);
-    banc::page("themes-france", choice_page, france);
+    banc::page("themes-france", choice_page, france, thumbs(france));
     const Choice import = example_import();
-    banc::page("themes-importer", choice_page, import);
+    banc::page("themes-importer", choice_page, import, thumbs(import));
 }
 
 TEST_CASE("od3d banc: every theme, home and a list (T109)") {

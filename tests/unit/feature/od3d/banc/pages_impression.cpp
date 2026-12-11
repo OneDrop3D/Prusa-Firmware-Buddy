@@ -221,12 +221,13 @@ void error_page(ui::Canvas &c, const LoadErrorModel &m) {
 } // namespace
 
 TEST_CASE("od3d banc: printing family (T105)") {
-    banc::page("impression", print_page, example_print());
-    banc::page("impression-occupe", print_page, example_print_busy());
-    banc::page("impression-pause", print_page, example_print_paused());
-    banc::page("impression-fin", print_page, example_print_done());
-    banc::page("impression-question", print_page, example_print_ask());
-    banc::page("impression-echec", print_page, example_print_failed());
+    const std::vector<Rect16> thumb { printing_well() }; // PrintThumb, prête : un trou du flux (vérification 8)
+    banc::page("impression", print_page, example_print(), thumb);
+    banc::page("impression-occupe", print_page, example_print_busy(), thumb);
+    banc::page("impression-pause", print_page, example_print_paused(), thumb);
+    banc::page("impression-fin", print_page, example_print_done(), thumb);
+    banc::page("impression-question", print_page, example_print_ask(), thumb);
+    banc::page("impression-echec", print_page, example_print_failed(), thumb);
     banc::page("en-tete-repos", settings_page, example_settings({}, ui::tag_temps));
     banc::page("en-tete-occupe", settings_page, example_settings(status_of(Kind::busy, "Chargement 2 \xC2\xB7 Purge", 45, true), ui::tag_cancel));
     banc::page("en-tete-question", settings_page, example_settings(status_of(Kind::ask, "Chargement 2 \xC2\xB7 Poussez le filament"), 0));

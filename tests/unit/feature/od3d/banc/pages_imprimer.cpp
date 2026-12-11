@@ -235,8 +235,10 @@ ObjectsExample example_objects(ObjectState state, bool placed) {
 } // namespace
 
 TEST_CASE("od3d banc: print family (T104)") {
-    banc::page("imprimer-grille", grid_page, example_grid());
-    banc::page("imprimer-sous-dossier", grid_page, example_folder());
+    // Les vignettes de la grille (FileThumb), prêtes : des trous du flux (vérification 8)
+    const std::vector<Rect16> thumbs { grid_image(0), grid_image(1), grid_image(2), grid_image(3) };
+    banc::page("imprimer-grille", grid_page, example_grid(), thumbs);
+    banc::page("imprimer-sous-dossier", grid_page, example_folder(), thumbs);
     banc::page("imprimer-dossier-vide", grid_page, example_empty(true));
     banc::page("imprimer-sans-cle", grid_page, example_empty(false));
     banc::page("avant-impression", preview_page, example_preview());

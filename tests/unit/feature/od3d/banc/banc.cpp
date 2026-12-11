@@ -136,6 +136,71 @@ namespace {
         }
     }
 
+    // ---- 8. Changement de page (T135) ----
+
+    std::vector<Rect16> sent; ///< les rectangles envoyés à l'écran, dans l'ordre
+
+    void recording_sink(Rect16 rect, ui::BandFill fill, const void *ctx) {
+        sent.push_back(rect);
+        sink(rect, fill, ctx);
+    }
+
+    struct Sweep {
+        ui::Paint paint;
+        const void *model;
+        const std::vector<Rect16> *directs;
+        std::vector<bool> painted; ///< peinte dans son trou
+    };
+
+    /// Comme PageScreen::draw_whole_page (page_screen_od3d.cpp) pour un écran à en-tête et onglets : l'en-tête (la fenêtre
+    /// Header, rendue par le moteur sur son rectangle), la page d'un flux sur style::page_area, chaque fenêtre directe prête
+    /// peinte à son tour dans son trou (ici : la page sur son rectangle, d'une passe, comme l'image qui la couvre), puis la
+    /// barre d'onglets, enfin les fenêtres directes qui n'ont pas eu de trou (au-delà de ui::max_holes : peintes après,
+    /// comme sur l'imprimante). La page du banc peint aussi l'en-tête et les onglets : chaque rectangle n'en garde que sa
+    /// part
+    void check_sweep(const std::string &name, ui::Paint paint, const void *model, const std::vector<Rect16> &directs, const Image &full) {
+        Image image;
+        sent.clear();
+        target = &image;
+        Sweep sweep { paint, model, &directs, std::vector<bool>(directs.size()) };
+        ui::render(Rect16::fromLTRB(0, 0, style::screen_w, style::page_area.Top()), paint, model, recording_sink);
+        if (directs.empty()) {
+            ui::render(style::page_area, paint, model, recording_sink);
+        } else {
+            ui::render(style::page_area, paint, model, recording_sink, ui::Holes { std::span<const Rect16>(directs), [](void *p, size_t i) {
+                Sweep &s = *static_cast<Sweep *>(p);
+                s.painted[i] = true;
+                ui::render((*s.directs)[i], s.paint, s.model, recording_sink);
+            }, &sweep });
+        }
+        ui::render(Rect16::fromLTRB(0, style::page_area.Bottom() + 1, style::screen_w, style::screen_h), paint, model, recording_sink);
+        for (size_t i = 0; i < directs.size(); ++i) {
+            if (!sweep.painted[i]) {
+                ui::render(directs[i], paint, model, recording_sink);
+            }
+        }
+        theme::release();
+        target = nullptr;
+
+        check_same(image, full, "changement de page de haut en bas", name);
+        uint32_t area = 0;
+        for (size_t i = 0; i < sent.size(); ++i) {
+            const Rect16 &r = sent[i];
+            area += uint32_t(r.Width()) * r.Height();
+            if (i > 0) {
+                const Rect16 &before = sent[i - 1];
+                INFO(name << " : rectangle " << i << " {" << r.Left() << ", " << r.Top() << ", " << r.Width() << ", " << r.Height() << "} après {"
+                          << before.Left() << ", " << before.Top() << ", " << before.Width() << ", " << before.Height() << "}");
+                CHECK((r.Top() > before.Top() || (r.Top() == before.Top() && r.Left() > before.Right()))); // jamais plus haut
+            }
+            for (size_t k = 0; k < i; ++k) {
+                INFO(name << " : rectangle " << i << " repasse sur le rectangle " << k);
+                CHECK(!r.HasIntersection(sent[k])); // jamais deux passes au même endroit
+            }
+        }
+        CHECK(area == uint32_t(style::screen_w) * style::screen_h); // tout l'écran, une fois
+    }
+
     uint32_t next_random(uint32_t &s) { // xorshift32 : le même tirage sur toutes les machines
         s ^= s << 13;
         s ^= s >> 17;
@@ -143,8 +208,9 @@ namespace {
         return s;
     }
 
-    /// Rend la page entière, la vérifie (1, 2, 3, 5, 6) et l'écrit dans name.ppm ; rend l'image
-    Image check_image(const std::string &name, ui::Paint paint, const void *model, bool strict_contrast) {
+    /// Rend la page entière, la vérifie (1, 2, 3, 5, 6, 7 ; 8 pour une page : directs non nul) et l'écrit dans name.ppm ;
+    /// rend l'image
+    Image check_image(const std::string &name, ui::Paint paint, const void *model, bool strict_contrast, const std::vector<Rect16> *directs = nullptr) {
         ui::test_text = on_text;
         std::filesystem::create_directories(out_path(name).parent_path());
         const Rect16 screen = style::screen_rect;
@@ -195,6 +261,11 @@ namespace {
         }
         long_texts = false;
         ui::test_ram = nullptr;
+
+        // 8. Changement de page : un seul balayage de haut en bas
+        if (directs) {
+            check_sweep(name, paint, model, *directs, full);
+        }
 
         // 5. Contraste de chaque texte contre la moyenne des points dessous (la page sans ses textes)
         draw_texts = false;
@@ -280,10 +351,10 @@ void render(Image &image, Rect16 rect, ui::Paint paint, const void *model, Optio
     target = nullptr;
 }
 
-void page(const char *name, const Draw &draw) {
+void page(const char *name, const Draw &draw, const std::vector<Rect16> &directs) {
     for (const theme::Id t : themes) {
         use_theme(t);
-        check_image(std::string(theme_name(t)) + "/page-" + name, paint_draw, &draw, true);
+        check_image(std::string(theme_name(t)) + "/page-" + name, paint_draw, &draw, true, &directs);
     }
     use_theme(theme::Id::classic);
 }
@@ -291,7 +362,8 @@ void page(const char *name, const Draw &draw) {
 void page_in(theme::Id id, const char *name, const std::function<Draw()> &make) {
     use_theme(id);
     const Draw draw = make();
-    check_image(std::string(theme_name(id)) + "/page-" + name, paint_draw, &draw, true);
+    const std::vector<Rect16> no_directs;
+    check_image(std::string(theme_name(id)) + "/page-" + name, paint_draw, &draw, true, &no_directs);
     use_theme(theme::Id::classic);
 }
 

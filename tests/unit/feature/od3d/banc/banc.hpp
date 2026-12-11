@@ -13,7 +13,11 @@
 ///    <image>.contrastes.txt ; une page échoue pour un texte actif sous le seuil (une planche le liste seulement) ;
 /// 6. coût : points écrits par page et par bande, dans <image>.cout.txt ;
 /// 7. textes trop longs (chaque traduction et chaque tampon du modèle allongés à ~150 octets) : les mêmes redessins
-///    partiels donnent encore le dessin complet (un composant qui déborde de son rectangle n'y serait pas repeint).
+///    partiels donnent encore le dessin complet (un composant qui déborde de son rectangle n'y serait pas repeint) ;
+/// 8. (pages) changement de page (T135) : l'écran part comme PageScreen::draw_whole_page l'envoie (l'en-tête, la page d'un
+///    flux avec les fenêtres directes prêtes dans ses trous, les onglets) ; chaque rectangle envoyé commence sur la ligne
+///    du précédent ou plus bas (sur la même ligne : à sa droite), aucun ne repasse sur un autre, ils couvrent l'écran une
+///    fois et donnent le dessin complet.
 ///
 /// Emploi :
 ///   banc::Planche p("boutons");                       // une image par fond et par thème, rendue à la fin de la portée
@@ -63,12 +67,13 @@ void render(Image &image, Rect16 rect, ui::Paint paint, const void *model, Optio
 /// Une page entière : son dessin
 using Draw = std::function<void(ui::Canvas &)>;
 
-/// Une vraie page, dans les 3 thèmes, avec les vérifications 1, 2, 3, 5, 6 et 7
-void page(const char *name, const Draw &draw);
+/// Une vraie page, dans les 3 thèmes, avec les vérifications 1, 2, 3, 5, 6, 7 et 8. directs : les rectangles de ses
+/// fenêtres directes (vignettes, ui::Direct), des trous du flux à la vérification 8
+void page(const char *name, const Draw &draw, const std::vector<Rect16> &directs = {});
 
 template <class Model>
-void page(const char *name, void (*draw)(ui::Canvas &, const Model &), const Model &model) {
-    page(name, Draw([&](ui::Canvas &c) { draw(c, model); }));
+void page(const char *name, void (*draw)(ui::Canvas &, const Model &), const Model &model, const std::vector<Rect16> &directs = {}) {
+    page(name, Draw([&](ui::Canvas &c) { draw(c, model); }), directs);
 }
 
 /// La même dans le seul thème id (planches des 28 thèmes, pages_themes.cpp) : <thème>/page-<name>. make construit le

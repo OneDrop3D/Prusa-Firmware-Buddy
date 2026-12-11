@@ -63,6 +63,7 @@ target_include_directories(
 target_compile_definitions(
   banc_od3d_tests PRIVATE OD3D_BANC_DIR="${CMAKE_BINARY_DIR}/banc-od3d" OD3D_BANC_ART="${banc_gen}/art"
                           OD3D_BANC_QOI="${banc_gen}/res/qoi.data"
+                          OD3D_BANC_PO="${CMAKE_SOURCE_DIR}/src/lang/po/fr/Prusa-Firmware-Buddy_fr.po"
   )
 target_link_libraries(banc_od3d_tests font_data buddy_utils byte_utils)
 add_catch_test(banc_od3d_tests)

@@ -397,8 +397,7 @@ namespace {
     const std::unordered_map<std::string, std::string> &french() {
         static const std::unordered_map<std::string, std::string> table = [] {
             std::unordered_map<std::string, std::string> t;
-            const auto po = std::filesystem::path(__FILE__).parent_path() / "../../../../../src/lang/po/fr/Prusa-Firmware-Buddy_fr.po";
-            std::ifstream f(po);
+            std::ifstream f(OD3D_BANC_PO); // absolu : __FILE__ est relatif en CI (-ffile-prefix-map), et use_theme change de dossier
             std::string line, *into = nullptr, id, str;
             const auto unquote = [](const std::string &s) {
                 std::string out;
@@ -449,3 +448,11 @@ void *frame_alloc(size_t bytes) {
 }
 
 } // namespace od3d::ui
+
+// Le .po introuvable, le banc retombait sans rien dire sur l'anglais : la CI rendait ses images en anglais, le Mac en
+// français, et les deux bancs ne se comparaient plus (T134)
+TEST_CASE("od3d banc: the pages are in French (the .po of the repository is read)") {
+    std::array<char, 32> s {};
+    od3d::ui::translate("Settings").copyToRAM(s.data(), s.size());
+    CHECK(std::string(s.data()) == "R\xC3\xA9glages");
+}

@@ -160,6 +160,7 @@ void status_touched() {
 QuestionSheet::QuestionSheet(uint16_t phase)
     : ui::Sheet(ui::SheetSize::small, ui::paint<StatusSheetModel, draw_status_sheet>, &model)
     , phase(phase)
+    , serial(op_status::serial())
     , zones { { this, status_sheet_button(0, 1), 0 }, { this, status_sheet_button(1, 2), 1 }, { this, status_sheet_button(2, 3), 2 } } {
     const op_status::Sample &s = op_status::now();
     op_status::action_text(model.title, s.action, s.slot);
@@ -208,6 +209,17 @@ void QuestionSheet::on_dismiss() {
 }
 
 void QuestionSheet::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::LOOP && op_status::serial() != serial) {
+        // op_status suit la machine à 50 ms près : le nom de l'action (« Chargement 2 ») arrive parfois après la feuille
+        serial = op_status::serial();
+        const op_status::Sample &s = op_status::now();
+        std::array<char, 48> title;
+        op_status::action_text(title, s.action, s.slot);
+        if (title != model.title) {
+            model.title = title;
+            mark(ui::sheet_title(ui::SheetSize::small));
+        }
+    }
     if (event == GUI_event_t::CHILD_CLICK) {
         const uint8_t tag = uint8_t(reinterpret_cast<uintptr_t>(param));
         if (tag < model.count && responses[tag] != Response::_none) {

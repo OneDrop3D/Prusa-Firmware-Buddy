@@ -963,6 +963,13 @@ void ChromeView::mark(Rect16 r) {
 }
 
 void ChromeView::invalidate(Rect16 rect) {
+    // L'écran passe à toutes ses fenêtres le rectangle qu'il repeint : seule la part qui coupe celle-ci compte
+    if (!rect.IsEmpty()) {
+        rect = rect.Intersection(GetRect());
+        if (rect.IsEmpty()) {
+            return;
+        }
+    }
     if (first_draw) {
         window_t::invalidate(rect); // pas encore dessinée : elle l'est en entier, ou gardée (titre, réglages de l'écran)
         return;

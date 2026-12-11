@@ -46,6 +46,7 @@ protected:
 private:
     StatusSheetModel model;
     std::array<Response, 3> responses {};
+    uint8_t serial; ///< op_status::serial() du titre : l'action se précise un passage après la phase
     ui::Zone zones[3];
 };
 

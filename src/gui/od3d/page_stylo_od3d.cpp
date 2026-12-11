@@ -277,18 +277,6 @@ namespace {
 
     constexpr uint8_t middle_cell = 4; ///< le milieu de la croix de « Déplacer » (son origine XY)
 
-    /// Un bouton du plateau : la flèche et, du côté où il va, le plateau (un trait épais)
-    void bed_key(ui::Canvas &c, Rect16 r, bool up, ui::State st) {
-        if (!c.touches(r)) {
-            return;
-        }
-        move::arrow_key(c, r, up ? move::Arrow::up : move::Arrow::down, {}, false, st);
-        const ui::Skin s = ui::skin(ui::Look::raised, st, c.ground());
-        const int16_t cx = int16_t(r.Left() + r.Width() / 2), cy = int16_t(r.Top() + r.Height() / 2);
-        const int16_t w = int16_t(2 * style::icon), y = up ? int16_t(cy + style::icon / 2 + style::gap_s) : int16_t(cy - style::icon / 2 - style::gap_s - style::border_w);
-        c.fill(Rect16(int16_t(cx - w / 2), y, uint16_t(w), style::border_w), st.disabled ? style::text_faint : s.fg);
-    }
-
     /// La croix de « Déplacer » : X et Y, le rond au milieu (la cible)
     void cross(ui::Canvas &c, const M &m) {
         if (!c.touches(p::square)) {
@@ -356,8 +344,8 @@ void draw_stylo(ui::Canvas &c, const StyloModel &m) {
     if (m.layout != M::Layout::guide) {
         ui::label(c, move::value_line(0), ui::raw(m.z), style::font_body, style::text_muted, Align_t::Center());
         // Le plateau, pas « Z+ / Z− » (essai du 11/12 : Z+ fait baisser le plateau) : en haut, il monte vers la pointe
-        bed_key(c, p::target(m, M::tag_bed_up), true, st(M::tag_bed_up));
-        bed_key(c, p::target(m, M::tag_bed_down), false, st(M::tag_bed_down));
+        move::bed_key(c, p::target(m, M::tag_bed_up), true, st(M::tag_bed_up));
+        move::bed_key(c, p::target(m, M::tag_bed_down), false, st(M::tag_bed_down));
         static constexpr const char *step_labels[] = { "5 mm", "1 mm", "0.1 mm" };
         for (uint8_t i = 0; i < std::size(step_labels); ++i) {
             const uint8_t tag = uint8_t(M::tag_step0 + i);

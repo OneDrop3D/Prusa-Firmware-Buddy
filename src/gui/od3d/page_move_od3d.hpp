@@ -30,8 +30,8 @@ struct MoveModel {
         tag_up_right,
         tag_down_left,
         tag_down_right,
-        tag_z_plus,
-        tag_z_minus,
+        tag_z_plus, ///< la touche du haut : le plateau monte (Z machine −, essai du 11/12)
+        tag_z_minus, ///< la touche du bas : le plateau descend (Z machine +)
         tag_extrude,
         tag_retract,
         tag_step0, ///< + 0 à 3
@@ -129,6 +129,9 @@ namespace move {
     /// le chevron seul (label vide). label_above : le libellé au-dessus (Y-, Z-). Inactive : grisée mais ciblable ;
     /// accent : chevron en accent (Extruder)
     void arrow_key(ui::Canvas &c, Rect16 r, Arrow a, const ui::Text &label, bool label_above, ui::State st, bool accent = false);
+    /// Touche du plateau (colonne Z de « Déplacer » et du calage du mode stylo) : le chevron et, du côté où il va, le
+    /// plateau (un trait épais) ; up : le plateau monte vers la buse
+    void bed_key(ui::Canvas &c, Rect16 r, bool up, ui::State st);
 
 } // namespace move
 

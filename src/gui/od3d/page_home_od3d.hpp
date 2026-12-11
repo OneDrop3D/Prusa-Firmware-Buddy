@@ -1,0 +1,92 @@
+/// @file
+/// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.7, fiche T103) : l'accueil en page, sur l'illustration du thème.
+/// Bande des bobines (et « MMU > »), carte du dernier fichier (case de la vignette, « Dernier fichier », nom, « Imprimer »),
+/// cartes Fichiers, Températures et Contrôle. Géométrie de l'accueil d'avant, au point près là où les illustrations des
+/// thèmes en dépendent (case de la scène, zones calmes des textes : utils/od3d/themes_od3d.py, ZONES et WIN). L'écran
+/// (ScreenHome, screen_home_od3d.hpp) remplit le modèle et pose une cible (ui::Zone) sur chaque élément actif ; la
+/// vignette du dernier fichier est une fenêtre directe posée sur sa case ; l'en-tête et les onglets sont ses fenêtres.
+#pragma once
+
+#include "layout_od3d.hpp"
+#include "spool_draw.hpp"
+#include "style_od3d.hpp"
+#include "ui_od3d.hpp"
+
+#include <array>
+#include <cstdint>
+#include <img_resources.hpp>
+
+namespace od3d {
+
+struct HomeModel {
+    static constexpr uint8_t max_spools = 8; ///< INDX 8 têtes ; MMU3 : 5 ; sans MMU : 1
+
+    /// Les cibles, dans l'ordre de la molette (une par bobine, puis les autres)
+    enum Tag : uint8_t { tag_spool0 = 0, tag_mmu = max_spools, tag_print, tag_files, tag_temps, tag_control };
+
+    struct Spool {
+        spool::Look look {};
+        std::array<char, 12> label {}; ///< « 2 PLA » ; seule bobine : la matière seule
+        std::array<char, 16> state {}; ///< carte large : « Chargé », « Vide », « ~523 g », la couleur
+        style::Tone tone = style::Tone::neutral; ///< couleur de l'état : accent (chargé), warning (bas), neutral (estompé)
+        bool loaded = false; ///< dans la buse : anneau et libellé de l'accent
+        bool low = false; ///< bientôt vide : libellé jaune
+        bool enabled = true; ///< utilisable (le MMU démarre : non)
+    };
+
+    /// Ce que montre la carte du fichier
+    enum class File : uint8_t {
+        no_usb, ///< « Insérez une clé USB »
+        no_file, ///< « Aucun fichier imprimable »
+        file, ///< le nom ; la vignette se peint sur la case
+    };
+
+    ui::Chrome chrome {}; ///< chrome.focus : la cible ciblée (Tag)
+    std::array<Spool, max_spools> spools {};
+    uint8_t spool_count = 1; ///< bobines montrées (outils jusqu'au dernier activé)
+    bool mmu = false; ///< la case « MMU > » (firmware avec MMU) ; sinon la bande prend toute la largeur
+    bool mmu_label = false; ///< « MMU > » sous l'icône (MMU activé) ; sinon l'icône seule
+    bool mmu_enabled = true; ///< le MMU répond
+    File file = File::no_usb;
+    ui::Text name {}; ///< nom du dernier fichier, sans extension
+    bool no_thumb = false; ///< le fichier n'a pas de vignette à montrer (ou la clé est à l'impression) : la case comme sans fichier
+    bool scene = false; ///< sans vignette, la case montre l'illustration du thème ; Classique : l'aplat et l'icône du dossier
+    ui::Text files_sub {}; ///< « USB » ou « Pas d'USB »
+    std::array<std::array<char, 8>, 3> temps {}; ///< « 215° » de la buse, du plateau, de la chambre (« --° »)
+};
+
+// ---- Géométrie : la même pour le dessin et pour les cibles ----
+
+/// La bande des bobines, sous l'en-tête
+inline constexpr Rect16 home_spool_band = layout::top(style::page, style::h_tile_l);
+/// « MMU > » : la 6e colonne de la bande
+inline constexpr Rect16 home_mmu = layout::column(home_spool_band, 6, 5, style::gap_s);
+
+/// Corps de la bobine i sur tools : avec la case du MMU, les 5 premières colonnes de la bande ; sinon toute la bande (1
+/// à 8 têtes, deux rangées au-delà de 5). Une bobine absente (i >= tools) : à la place de la première (cible cachée)
+constexpr Rect16 home_spool(uint8_t i, uint8_t tools, bool mmu) {
+    const Rect16 area = mmu ? layout::before(home_spool_band, home_mmu.Width(), style::gap_s) : home_spool_band;
+    return layout::spool_cell(area, tools, style::gap_s, i < tools ? i : 0);
+}
+
+/// La carte du dernier fichier : la case de la vignette et gap_s autour, toute la largeur de la page ; son haut à gap_s
+/// sous l'anneau des bobines
+inline constexpr Rect16 home_file = layout::top(layout::below(style::page, style::h_tile_l, style::ring + style::gap_s), style::thumb_l_h + 2 * style::gap_s);
+/// La case de la vignette (187 × 103) : la fenêtre de la scène des thèmes (theme::scene, vérifié par l'écran)
+inline constexpr Rect16 home_thumb = layout::left(layout::inset(home_file, style::gap_s), style::thumb_l_w);
+/// Les textes de la carte, à droite de la case
+inline constexpr Rect16 home_info = layout::after(layout::inset(home_file, style::gap_s), style::thumb_l_w, style::pad);
+inline constexpr Rect16 home_latest = layout::top(home_info, style::line_h(style::font_body)); ///< « Dernier fichier »
+inline constexpr Rect16 home_name = layout::top(layout::below(home_info, style::line_h(style::font_body), style::gap_s), style::line_h(style::font_title));
+/// « Imprimer », en bas à droite de la carte (le toucher prend toute la carte)
+inline constexpr Rect16 home_print = layout::right(layout::bottom(layout::inset(home_file, style::pad_s), style::h_button_s), 14 * style::char_w(style::font_body));
+
+/// Les cartes du bas : Fichiers, Températures, Contrôle
+constexpr Rect16 home_bottom(uint8_t i) {
+    return layout::share(layout::bottom(style::page, style::h_tile), { 2, 3, 2 }, i);
+}
+
+/// Le contenu : le fond illustré et les cartes (l'en-tête et les onglets sont des fenêtres de l'écran)
+void draw_home(ui::Canvas &c, const HomeModel &m);
+
+} // namespace od3d

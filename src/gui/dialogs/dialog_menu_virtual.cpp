@@ -77,16 +77,7 @@ public:
         return menu_.menu.result;
     }
 
-protected:
-    /// OneDrop3D (T102) : l'appui long ferme le dialogue, comme la flèche et le balayage
-    void windowEvent(window_t *sender, GUI_event_t event, void *param) override {
-        if (event == GUI_event_t::HELD_RELEASED) {
-            Screens::Access()->close_dialog();
-            return;
-        }
-        IDialog::windowEvent(sender, event, param);
-    }
-
+#include "dialog_menu_virtual_event_od3d.inc" // OneDrop3D (T102) : l'appui long ferme le dialogue
 private:
     od3d::MenuHeader header_; ///< OneDrop3D (T102) : avec la flèche de retour, qui ferme le dialogue (od3d::menu_back)
     od3d::MenuList<Menu> menu_; ///< OneDrop3D : liste G jusqu'en bas de l'écran (pas d'onglets), sans ligne « Retour »

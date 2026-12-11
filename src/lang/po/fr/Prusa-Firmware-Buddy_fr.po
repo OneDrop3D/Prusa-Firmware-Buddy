@@ -14338,3 +14338,11 @@ msgstr "Même base"
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Base moved"
 msgstr "Base déplacée"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Door closed: drawing stopped.\n"
+"Remove the pen."
+msgstr ""
+"Porte fermée : tracé arrêté.\n"
+"Retirez le stylo."

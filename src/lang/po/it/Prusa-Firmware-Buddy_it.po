@@ -15036,3 +15036,11 @@ msgstr "Invariata"
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Base moved"
 msgstr "Base spostata"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Door closed: drawing stopped.\n"
+"Remove the pen."
+msgstr ""
+"Sportello chiuso: disegno fermato.\n"
+"Togliere la penna."

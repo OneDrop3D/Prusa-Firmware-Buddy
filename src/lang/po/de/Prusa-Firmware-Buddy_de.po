@@ -15126,3 +15126,11 @@ msgstr "Wie zuvor"
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Base moved"
 msgstr "Verschoben"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Door closed: drawing stopped.\n"
+"Remove the pen."
+msgstr ""
+"Tür geschlossen: Zeichnen gestoppt.\n"
+"Stift entnehmen."

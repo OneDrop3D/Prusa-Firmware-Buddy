@@ -14901,3 +14901,11 @@ msgstr "Ta baza"
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Base moved"
 msgstr "Baza ruszona"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Door closed: drawing stopped.\n"
+"Remove the pen."
+msgstr ""
+"Drzwi zamknięte: rysowanie zatrzymane.\n"
+"Wyjmij pisak."

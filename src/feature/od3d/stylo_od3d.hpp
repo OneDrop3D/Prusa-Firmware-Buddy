@@ -63,6 +63,7 @@ enum class Etape : uint8_t {
     vider_bague, ///< avant le calage par gravité : un stylo est encore dans la bague, le retirer
     essai_vide, ///< avant l'essai à blanc (STY-04) : « La bague est vide » ou retour
     meme_base, ///< dessins enchaînés : même base (ni origine ni mesure du plateau), ou base déplacée
+    arret_porte, ///< STY-03 : porte fermée pendant un mouvement, tracé arrêté net ; retirer le stylo
 };
 
 /// Calage du dépassement (réglage od3d_stylo_calage) : par le capteur de force (défaut, §4 du plan du 11/12), à la

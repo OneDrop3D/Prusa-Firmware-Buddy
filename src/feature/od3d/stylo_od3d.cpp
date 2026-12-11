@@ -52,6 +52,7 @@ namespace {
     std::atomic<uint8_t> st_pression = pression_defaut_g; ///< pression visée du stylo en cours [g] (M2021 Q, ou le réglage)
     std::atomic<bool> porte_stylo_ = false; ///< copie de od3d_porte_stylo (crochets de Prusa)
     std::atomic<bool> refus_porte = false; ///< origine ou impression refusée porte fermée : le dire (hors impression)
+    std::atomic<bool> arret_porte = false; ///< STY-03 : tracé arrêté net, porte fermée ; le dire (hors impression)
 
     // ---- Séance (fil de Marlin) ----
 
@@ -814,6 +815,7 @@ void m2020(const Entree &e) {
     actif = true;
     set_porte_stylo(true); // porte fermée, ni origine ni impression tant qu'il n'est pas déclaré retiré
     blanc = xy_cale = z_cale = false;
+    arret_porte = false; // le message d'un arrêt précédent : E1 fait retirer le stylo
     st_blanc = false;
     st_stylo = 0;
     st_stylos = e.stylos;
@@ -1057,7 +1059,18 @@ void step() {
         }
         bride = true;
         soft_endstops_enabled = true;
-        if (controle_depart && !fichier_stylo && marlin_server::is_printing()) {
+        // STY-03 : mode stylo, porte fermée pendant un mouvement (ou pendant le tracé, entre deux lignes) : arrêt net. Le
+        // planificateur est vidé tout de suite (une pause finirait les 32 segments en file, 160 mm), la position est
+        // perdue : le travail s'arrête, X/Y sans origine, donc ni nouvelle origine ni parcage (park_head)
+        const bool bouge = planner.busy() || (st_trace && !en_code_m);
+        if (actif && marlin_server::is_printing() && !marlin_server::aborting_or_aborted() && (bouge || arret_porte)) {
+            if (!arret_porte) {
+                SERIAL_ECHOLNPGM("pen mode: door closed while moving, stop");
+            }
+            arret_porte = true;
+            planner.quick_stop();
+            marlin_server::print_abort(); // sans effet pendant une pause en cours : refait à chaque tour, jusqu'à « En pause »
+        } else if (controle_depart && !fichier_stylo && marlin_server::is_printing()) {
             refus_porte = true;
             marlin_server::print_abort();
         } else if (!en_code_m && marlin_server::is_printing() && !marlin_server::aborting_or_aborted()) {
@@ -1086,7 +1099,7 @@ void step() {
     if (actif || marlin_server::is_printing()) {
         return;
     }
-    const Etape voulue = monte_ ? Etape::monte : refus_porte ? Etape::porte_stylo : Etape::aucune;
+    const Etape voulue = arret_porte ? Etape::arret_porte : monte_ ? Etape::monte : refus_porte ? Etape::porte_stylo : Etape::aucune;
     if (voulue == Etape::aucune) {
         return;
     }
@@ -1096,8 +1109,9 @@ void step() {
         return;
     }
     const Demande d = Demande(st_demande.exchange(0) >> 16);
-    if (voulue == Etape::monte && d == Demande::valider) {
+    if ((voulue == Etape::monte || voulue == Etape::arret_porte) && d == Demande::valider) {
         set_monte(false);
+        arret_porte = false;
         st_etape = Etape::aucune;
     } else if (voulue == Etape::porte_stylo && (d == Demande::valider || d == Demande::second)) {
         if (d == Demande::second) {

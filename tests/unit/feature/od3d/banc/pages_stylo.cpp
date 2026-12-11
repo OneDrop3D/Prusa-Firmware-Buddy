@@ -327,6 +327,13 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         say(e, N_("Remove the pen from the holder.\nThe head goes over the pocket."));
         show("stylo-vider-bague", e);
     }
+    { // STY-03 : porte fermée pendant un mouvement, arrêt net
+        Example e;
+        base(e, M::Pic::door_closed, Tone::danger);
+        foot(e, N_("Pen removed"), nullptr, false);
+        say(e, N_("Door closed: drawing stopped.\nRemove the pen."));
+        show("stylo-arret-porte", e);
+    }
     { // §4 du plan du 11/12 : dessins enchaînés, une seule question
         Example e;
         base(e, M::Pic::sheet);

@@ -14785,3 +14785,11 @@ msgstr "Beze změn"
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Base moved"
 msgstr "Posunuta"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Door closed: drawing stopped.\n"
+"Remove the pen."
+msgstr ""
+"Dvířka zavřena: kreslení zastaveno.\n"
+"Vyjměte pero."

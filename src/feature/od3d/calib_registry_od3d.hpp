@@ -147,6 +147,12 @@ enum class Result : uint8_t {
     skipped, ///< annulée, passée ou pas atteinte
 };
 
+/// IMP-201 : la pose de l'accéléromètre jugée mauvaise arrête la série : les mesures qui suivent (phase stepping et
+/// input shaper de Prusa, enregistrés sans question) seraient faites avec un accéléromètre de travers
+constexpr bool stops_series(Test test, Result r) {
+    return test == Test::accel_mount && r == Result::failed;
+}
+
 /// Ce qui est gardé par calibration (config_store « OD3D Calib Done », indice = Test). Taille fixe : pour la changer,
 /// créer un nouvel élément sous un autre nom.
 struct Record {

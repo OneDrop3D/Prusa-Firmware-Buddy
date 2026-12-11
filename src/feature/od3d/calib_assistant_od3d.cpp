@@ -908,7 +908,16 @@ void step_end(uint8_t index) {
     if (ok) {
         capture(s, after_numbers[size_t(s.test)], true);
     }
-    add_result(s.test, ok ? Result::ok : (cancel_requested || skip_index == index ? Result::skipped : Result::failed));
+    const Result r = ok ? Result::ok : (cancel_requested || skip_index == index ? Result::skipped : Result::failed);
+    add_result(s.test, r);
+    if (stops_series(s.test, r)) {
+        // IMP-201 : accéléromètre mal posé, la série s'arrête ; le bilan dit pourquoi, rien d'autre n'est mesuré
+        for (uint8_t i = uint8_t(index + 1); i < step_count; ++i) {
+            add_result(steps[i].test, Result::skipped);
+        }
+        finish();
+        return;
+    }
     start(uint8_t(index + 1));
 }
 

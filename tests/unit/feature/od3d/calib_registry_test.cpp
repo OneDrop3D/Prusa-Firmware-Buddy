@@ -624,3 +624,13 @@ TEST_CASE("calib_registry: quick calibration = the essential tests, in a row (08
     CHECK((proposed(missing, all_done()) & test_bit(Test::pa)));
     CHECK_FALSE((proposed(missing, all_done()) & essential_mask() & test_bit(Test::pa)));
 }
+
+TEST_CASE("calib_registry: IMP-201, a failed accelerometer mount stops the series") {
+    CHECK(stops_series(Test::accel_mount, Result::failed));
+    CHECK_FALSE(stops_series(Test::accel_mount, Result::ok));
+    CHECK_FALSE(stops_series(Test::accel_mount, Result::skipped)); // annulée ou passée : comme avant
+    CHECK_FALSE(stops_series(Test::input_shaper, Result::failed)); // les autres échecs : la série continue
+    CHECK_FALSE(stops_series(Test::pa, Result::failed));
+    // La pose passe avant toute mesure qui se sert de l'accéléromètre
+    CHECK(entries[0].test == Test::accel_mount);
+}

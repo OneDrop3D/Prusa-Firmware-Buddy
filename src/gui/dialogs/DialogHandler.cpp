@@ -24,24 +24,7 @@
 #include <option/has_wastebin_fill_tracking.h>
 #include <gui/screen/screen_preheat.hpp>
 #include <gui/screen/dialog_safety_timer.hpp>
-#include <option/has_mmu2.h>
-#include <option/has_nozzle_thermal_compensation.h>
-#include <option/has_od3d_ui.h>
-#if HAS_OD3D_UI()
-    #include <gui/od3d/screen_printing_od3d.hpp> // OneDrop3D : interface G
-    #include <marlin_client.hpp>
-    #include <gui/od3d/screen_progress_od3d.hpp>
-    #include <gui/od3d/island_od3d.hpp>
-    #include <gui/od3d/atelier_od3d.hpp>
-    #include <gui/od3d/op_status_gui_od3d.hpp>
-    #include <gui/od3d/status_sheet_od3d.hpp>
-    #include <gui/od3d/dialog_wait_od3d.hpp>
-    #include <gui/od3d/screen_calib_assistant_od3d.hpp>
-    #include <gui/od3d/widgets_od3d.hpp>
-    #include <i18n.h>
-#else
-    #include <gui/screen/screen_filament_change.hpp>
-#endif
+#include "DialogHandler_includes_od3d.inc" // OneDrop3D : en-têtes de l'interface G
 
 #if HAS_LOADCELL()
     #include <gui/screen/screen_nozzle_cleaning_failed.hpp>

@@ -243,32 +243,7 @@
 #if HAS_FILAMENT_TRACKER()
     #include <feature/filament_tracker/filament_tracker.hpp>
 #endif
-#if HAS_FILAMENT_TRACKER() && HAS_MMU2()
-    #include <feature/od3d/spool_usage_od3d.hpp> // OneDrop3D (F13)
-#endif
-#if HAS_LOADCELL() && HAS_MMU2()
-    #include <feature/od3d/pa_od3d.hpp> // OneDrop3D (F4)
-    #include <feature/od3d/collision_od3d.hpp> // OneDrop3D (F38)
-    #include <feature/od3d/measure_session_od3d.hpp> // OneDrop3D : séries de l'assistant de calibration
-#endif
-#include <option/has_input_shaper_calibration.h>
-#include <option/has_manual_belt_tuning.h>
-#if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
-    #include <feature/od3d/calib_assistant_od3d.hpp> // OneDrop3D : assistant de calibration (INDX : série « Accéléromètre »)
-#endif
-#if HAS_CHAMBER_API()
-    #include <feature/od3d/chamber_climate_od3d.hpp> // OneDrop3D (F29)
-#endif
-#if HAS_MMU2()
-    #include <feature/od3d/ptfe_od3d.hpp> // OneDrop3D (F41)
-    #include <feature/od3d/filament_memory_od3d.hpp> // OneDrop3D (F43)
-    #include <feature/od3d/mmu_speed_od3d.hpp> // OneDrop3D (N4)
-    #include <feature/od3d/tip_od3d.hpp> // OneDrop3D (F10)
-#endif
-#if HAS_PAUSE()
-    #include <feature/od3d/clean_resume_od3d.hpp> // OneDrop3D (F30)
-#endif
-#include <feature/od3d/stylo_od3d.hpp> // OneDrop3D : mode stylo (doc/od3d/STYLO.md)
+#include "marlin_server_includes_2_od3d.inc" // OneDrop3D : en-têtes de nos fonctions (bobines, PA, MMU, climat, stylo…)
 
 #include <option/buddy_enable_wui.h>
 #if BUDDY_ENABLE_WUI()

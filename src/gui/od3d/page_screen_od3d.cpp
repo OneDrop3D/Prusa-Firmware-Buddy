@@ -6,6 +6,7 @@
 #include <display.hpp>
 #include <feature/od3d/ui_sounds_od3d.hpp>
 #include <gui_invalidate.hpp>
+#include <i18n.h>
 #include <ili9488.hpp>
 #include <ScreenHandler.hpp>
 
@@ -147,11 +148,28 @@ Direct::Direct(window_t *parent, Targets &targets, Rect16 rect)
 Zone::Zone(window_t *parent, Targets &targets, Rect16 body, uint8_t tag)
     : window_t(parent, style::with_ring(body))
     , tag(tag)
-    , targets(targets) {
+    , targets(targets)
+    , next_zone(targets.zones_) {
+    targets.zones_ = this;
     Enable();
 }
 
-void Zone::enable(bool set) {
+void say_print_lock() {
+    show_notice(_("Unavailable:\nprint in progress"));
+}
+
+bool Targets::explain_touch(point_ui16_t at) const {
+    for (const Zone *z = zones_; z; z = z->next_zone) {
+        if (z->print_lock_ && !z->IsEnabled() && z->IsVisible() && z->get_rect_for_touch().Contain(at)) {
+            say_print_lock();
+            return true;
+        }
+    }
+    return false;
+}
+
+void Zone::enable(bool set, bool print_lock) {
+    print_lock_ = !set && print_lock;
     if (IsEnabled() == set) {
         return;
     }
@@ -224,6 +242,16 @@ PageScreen::~PageScreen() {
     if (current_page == this) {
         current_page = nullptr;
     }
+}
+
+void PageScreen::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::TOUCH_CLICK && !GetFirstDialog()) {
+        const point_ui16_t at = event_conversion_union { .pvoid = param }.point;
+        if (!get_child_by_touch_point(at) && explain_touch(at)) {
+            return;
+        }
+    }
+    Screen::windowEvent(sender, event, param);
 }
 
 bool PageScreen::is_current_page() {
@@ -375,12 +403,17 @@ void Sheet::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     case GUI_event_t::TOUCH_SWIPE_RIGHT:
         on_dismiss();
         return;
-    case GUI_event_t::TOUCH_CLICK:
-        if (!GetRect().Contain(event_conversion_union { .pvoid = param }.point)) {
+    case GUI_event_t::TOUCH_CLICK: {
+        const point_ui16_t at = event_conversion_union { .pvoid = param }.point;
+        if (!GetRect().Contain(at)) {
             on_dismiss(); // au-dessus de la feuille
             return;
         }
+        if (!get_child_by_touch_point(at) && explain_touch(at)) {
+            return;
+        }
         break;
+    }
     default:
         break;
     }

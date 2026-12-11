@@ -295,6 +295,40 @@ void page_in(theme::Id id, const char *name, const std::function<Draw()> &make) 
     use_theme(theme::Id::classic);
 }
 
+void only_changes(const Draw &before, const Draw &after, std::initializer_list<Rect16> where) {
+    for (const theme::Id t : themes) {
+        use_theme(t);
+        Image a, b;
+        render(a, style::screen_rect, paint_draw, &before);
+        render(b, style::screen_rect, paint_draw, &after);
+        std::vector<int> changed(where.size(), 0);
+        int outside = 0;
+        for (int y = 0; y < a.h; ++y) {
+            for (int x = 0; x < a.w; ++x) {
+                if (a.at(x, y) == b.at(x, y)) {
+                    continue;
+                }
+                bool in = false;
+                size_t i = 0;
+                for (const Rect16 r : where) {
+                    if (r.Contain(point_i16_t { int16_t(x), int16_t(y) })) {
+                        ++changed[i];
+                        in = true;
+                    }
+                    ++i;
+                }
+                outside += !in;
+            }
+        }
+        INFO(theme_name(t));
+        CHECK(outside == 0);
+        for (const int n : changed) {
+            CHECK(n > 0);
+        }
+    }
+    use_theme(theme::Id::classic);
+}
+
 // ---- Planche ----
 
 namespace {

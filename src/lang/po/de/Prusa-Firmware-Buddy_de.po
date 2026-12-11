@@ -15047,3 +15047,11 @@ msgstr "Start"
 #, c-format
 msgid "Pens: %d"
 msgstr "Stifte: %d"
+
+#: src/gui/od3d/page_screen_od3d.cpp
+msgid ""
+"Unavailable:\n"
+"print in progress"
+msgstr ""
+"Nicht verfügbar:\n"
+"Druck läuft"

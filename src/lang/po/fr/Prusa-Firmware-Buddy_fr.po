@@ -14259,3 +14259,11 @@ msgstr "Tracer"
 #, c-format
 msgid "Pens: %d"
 msgstr "Stylos : %d"
+
+#: src/gui/od3d/page_screen_od3d.cpp
+msgid ""
+"Unavailable:\n"
+"print in progress"
+msgstr ""
+"Indisponible :\n"
+"impression en cours"

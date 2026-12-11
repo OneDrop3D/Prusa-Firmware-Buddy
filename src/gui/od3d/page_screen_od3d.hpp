@@ -32,6 +32,7 @@ void paint(Canvas &c, const void *model) {
 }
 
 class Direct;
+class Zone;
 
 /// Ce qui porte des cibles (PageScreen, Sheet) : le tag de la cible qui a le focus, les rectangles à recomposer
 class Targets {
@@ -42,6 +43,9 @@ public:
     uint8_t focus() const { return focus_; }
     /// Octets du Frame du dernier flux (0 : pas de place au tas, chemins lents)
     size_t last_frame() const { return last_frame_; }
+
+    /// UI-49 : un toucher sur une cible éteinte par l'impression (Zone::enable) le dit ; vrai si c'en était une
+    bool explain_touch(point_ui16_t at) const;
 
 protected:
     /// Recompose et envoie chaque rectangle marqué qui ne coupe pas keep_out (les autres attendent), puis dessine les
@@ -63,7 +67,13 @@ protected:
     size_t last_frame_ = 0;
     Rect16 bounds_ = style::screen_rect; ///< ce que la fonction de dessin peint : une marque y est coupée
     Direct *directs_ = nullptr; ///< les fenêtres directes de la page (liste chaînée)
+    Zone *zones_ = nullptr; ///< les cibles (liste chaînée) : le toucher d'une cible éteinte
 };
+
+/// UI-49 : « Indisponible : impression en cours », dans l'en-tête (show_notice : pas de boîte pendant une impression,
+/// RET-22). Ce qui bouge la machine, coupe un moteur ou le MMU, chauffe, refroidit ou efface une mesure est éteint
+/// pendant une impression (marlin_client::is_printing() : de la confirmation au départ jusqu'à la fin, pause comprise)
+void say_print_lock();
 
 /// Fenêtre directe (vignette) posée sur la page, peinte après son flux. Prête (ready : son image gardée la couvre en
 /// entier), le flux saute son rectangle et elle s'y peint à son tour, de haut en bas : rien n'est envoyé dessous avant
@@ -98,8 +108,9 @@ public:
     Zone(Owner *owner, Rect16 body, uint8_t tag)
         : Zone(owner, *owner, body, tag) {}
 
-    /// Inactive : plus ciblable ; si elle avait le focus, il passe à la voisine
-    void enable(bool set);
+    /// Inactive : plus ciblable ; si elle avait le focus, il passe à la voisine. print_lock : éteinte par l'impression,
+    /// un toucher sur elle le dit (say_print_lock)
+    void enable(bool set, bool print_lock = false);
     void move(Rect16 body);
 
     const uint8_t tag;
@@ -111,7 +122,10 @@ protected:
 
 private:
     Zone(window_t *parent, Targets &targets, Rect16 body, uint8_t tag);
+    friend class Targets;
     Targets &targets;
+    Zone *next_zone;
+    bool print_lock_ = false;
 };
 
 /// Une cible dont le toucher prend plus que son corps (le focus de la molette reste sur le corps) : « Imprimer » de
@@ -153,6 +167,8 @@ protected:
     /// 1) render() de chaque rectangle marqué (tout l'écran s'il est à repeindre en entier ; un rectangle qui coupe un
     /// dialogue ouvert attend sa fermeture) 2) les fenêtres directes qu'ils coupent 3) les dialogues
     void draw() override;
+    /// Un toucher hors de toute cible active, sur une cible éteinte par l'impression : la phrase (explain_touch)
+    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
     Paint paint;
     const void *model;

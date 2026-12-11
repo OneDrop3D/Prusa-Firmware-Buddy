@@ -248,6 +248,12 @@ void gui_run(void) {
 #else
         const bool home = screens.IsScreenOpened<screen_home_data_t>();
 #endif
+#if HAS_OD3D_UI()
+        if (home && marlin_client::is_printing()) {
+            od3d::ui::say_print_lock(); // UI-49 : Prusa n'ouvre pas Déplacer Z pendant une impression, nos onglets mènent à l'accueil
+            return;
+        }
+#endif
         if (home) {
             screens.Open(ScreenFactory::Screen<ScreenMoveZ>);
         } else if (!screens.Get()->GetFirstDialog()) {

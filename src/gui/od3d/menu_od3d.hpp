@@ -60,6 +60,7 @@ public:
     /// première ligne qui n'est pas un titre
     void BindContainer(IWinMenuContainer &cont);
 
+    /// Ni un titre ni une ligne inactive (UI-49 : la molette saute ce qui est éteint, comme une cible de page)
     bool is_item_focusable(int index) const override;
 };
 

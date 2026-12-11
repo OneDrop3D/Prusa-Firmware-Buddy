@@ -128,3 +128,14 @@ TEST_CASE("od3d banc: home family (T103)") {
     banc::page("accueil-indx-3", home_page, example_indx3());
     banc::page("accueil-mmu-demarre", home_page, example_mmu_starting());
 }
+
+TEST_CASE("od3d banc: home while printing (UI-49)") {
+    // Impression en cours : « Contrôle » éteint (origine, moteurs coupés), le reste tel quel
+    const HomeModel idle = example_mmu();
+    HomeModel printing = idle;
+    printing.control_enabled = false;
+    HomeModel touched = printing; // Contrôle touché : la phrase dans l'en-tête, 8 s
+    set(touched.chrome.notice, "Indisponible :\nimpression en cours");
+    banc::page("accueil-impression", home_page, touched);
+    banc::only_changes(home_page, idle, printing, { style::with_ring(home_bottom(2)) });
+}

@@ -58,8 +58,28 @@ inline constexpr float e7_au_dessus = 31.f; ///< E7 : pointe 20 mm au-dessus du 
 /// dans la bague jusqu'à la tôle et l'utilisateur serre la vis : le dépassement vaut cette hauteur, sans descente au moteur
 /// avec un stylo. 20 mm : dans la consigne de 15 à 25, la buse 15 mm au-dessus des murs de la poche
 inline constexpr float z_gravite = 20.f;
-inline constexpr float e7_buse_z_min = 14.f; ///< E7 : la buse ne descend jamais plus bas
 inline constexpr float e8_buse_z_min = depassement_min; ///< E8 : plus bas, c'est R7
+
+// ---- Calage à la main (STY-02) : des pas courts près du but, une descente lente qui s'arrête au contact ----
+
+inline constexpr float consigne_max = 25.f; ///< « Pointe 15 à 25 mm sous la buse »
+/// E8 : sous cette hauteur de buse (consigne + 6), un pas descend de 1 mm au plus
+inline constexpr float e8_garde = consigne_max + 6.f;
+/// E7, dépassement connu : la pointe part 2 mm au-dessus du rond et ne descend jamais sous son dessus + 0,5
+inline constexpr float e7_au_dessus_du_rond = 2.f;
+inline constexpr float e7_sous_le_rond = 0.5f;
+inline constexpr float vitesse_main_bas = 5.f; ///< mm/s, un pas vers le bas, par sous-pas de approche_pas, force lue
+/// Pas vers le bas permis (pas > 0) à la buse en z : jamais sous garde en un pas de plus de 1 mm, jamais sous fin + 1 en
+/// un pas de plus de 0,1 mm ; un pas trop long s'arrête à la limite qu'il franchirait
+constexpr float pas_vers_le_bas(float z, float pas, float garde, float fin) {
+    if (z - pas < fin + 1) {
+        pas = std::min(pas, std::max(0.1f, z - (fin + 1)));
+    }
+    if (z - pas < garde) {
+        pas = std::min(pas, std::max(1.f, z - garde));
+    }
+    return pas;
+}
 inline constexpr float plausible_mm = 12.f; ///< R6 : écart admis à la position nominale, en X et en Y
 inline constexpr float jeu_xy = 15.f; ///< E7 : la buse reste à moins de 15 mm de la position nominale
 inline constexpr Rect atteinte_buse { -2.f, 35.f, 252.f, 221.f }; ///< buse jamais sous Y 35 (porte-stylo vers la porte)

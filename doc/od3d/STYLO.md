@@ -223,3 +223,12 @@ se lit gravité). Par gravité :
    main (« Garder » ou la croix), et R8 avec le décalage lu au calage.
 Le stylo glisse librement : il appuie de son seul poids, puis la vis le fige. Le tracé appuie de 0,6 mm au plus
 (`z_fichier_min`), comme les autres calages.
+
+## 6. Calage à la main (STY-02)
+
+Le dépassement d'abord (pointe au-dessus de la poche, buse à Z 91), puis le X/Y, comme les deux autres modes. Vers le
+bas, chaque pas passe par `pas_vers_le_bas()` (testé) : sous la buse à Z 31 (consigne de 25 + 6), 1 mm au plus ; un pas de
+5 qui franchirait 31 s'arrête dessus. Il descend à 5 mm/s par sous-pas de 0,1 mm, la force lue à chaque sous-pas (tare
+au début du pas) : un contact senti (|force| ≥ seuil) arrête le pas, puis tous les suivants font 0,1 mm au plus. Une
+cellule muette n'empêche rien : les pas restent bornés. Au rond (dépassement connu), la pointe part 2 mm au-dessus du
+dessus du rond et ne descend jamais sous dessus + 0,5 ; pas de 0,1 mm dans le dernier millimètre.

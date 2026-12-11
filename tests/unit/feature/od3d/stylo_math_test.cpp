@@ -221,6 +221,25 @@ TEST_CASE("stylo STY-01 : contact dans les deux sens, test du doigt") {
     CHECK(doigt(10, 5) == Doigt::ok);
 }
 
+TEST_CASE("stylo STY-02 : pas vers le bas, à la main") {
+    // E8 : 5 mm loin du but ; sous la garde (31), 1 mm ; un pas de 5 qui la franchirait s'arrête dessus
+    CHECK(pas_vers_le_bas(91, 5, e8_garde, -INFINITY) == 5);
+    CHECK(pas_vers_le_bas(36, 5, e8_garde, -INFINITY) == 5);
+    CHECK(pas_vers_le_bas(33, 5, e8_garde, -INFINITY) == 2);
+    CHECK(pas_vers_le_bas(31, 5, e8_garde, -INFINITY) == 1);
+    CHECK(pas_vers_le_bas(20, 1, e8_garde, -INFINITY) == 1);
+    CHECK_THAT(pas_vers_le_bas(20, 0.1f, e8_garde, -INFINITY), WithinAbs(0.1, 1e-6));
+    // Contact senti à 20,3 : fin = 19,3, des pas de 0,1 mm
+    CHECK_THAT(pas_vers_le_bas(20.3f, 5, e8_garde, 19.3f), WithinAbs(0.1, 1e-6));
+    CHECK_THAT(pas_vers_le_bas(20.3f, 1, e8_garde, 19.3f), WithinAbs(0.1, 1e-6));
+    // E7, dépassement 20 : départ à 33 (pointe 2 mm au-dessus du rond), plancher 31,5 ; 0,5 puis 0,1
+    const float bas = 20 + rond_haut + e7_sous_le_rond;
+    CHECK_THAT(pas_vers_le_bas(20 + rond_haut + e7_au_dessus_du_rond, 5, bas + 6, bas), WithinAbs(0.5, 1e-5));
+    CHECK_THAT(pas_vers_le_bas(bas + 1, 1, bas + 6, bas), WithinAbs(0.1, 1e-6));
+    // Jamais de pas nul ni négatif
+    CHECK(pas_vers_le_bas(bas, 1, bas + 6, bas) > 0);
+}
+
 TEST_CASE("stylo : hauteur de départ de E7") {
     // Le plus long stylo admis (60 mm) arrive 20 mm au-dessus du rond (11) : pas de descente sur le rond
     CHECK(z_depart_e7() == 91);

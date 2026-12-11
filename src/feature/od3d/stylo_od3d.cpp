@@ -96,17 +96,21 @@ namespace {
         trop_bas, ///< E8 : la buse est déjà au plus bas et on demande encore à descendre
     };
 
-    /// Où les pas de l'écran peuvent amener la buse (natif)
+    /// Où les pas de l'écran peuvent amener la buse (natif), et comment elle descend (STY-02, pas_vers_le_bas)
     struct Bornes {
         xyz_pos_t min, max;
         bool refus_bas; ///< descendre sous min.z : R7
+        float garde; ///< en dessous, des pas de 1 mm au plus
+        float fin; ///< à 1 mm au-dessus, des pas de 0,1 mm au plus ; un contact senti la remonte à la buse
     };
 
-    Bornes bornes(Point min, Point max, float z_min, bool refus_bas) {
+    Bornes bornes(Point min, Point max, float z_min, bool refus_bas, float garde, float fin) {
         Bornes b {};
         b.min.set(min.x, min.y, z_min);
         b.max.set(max.x, max.y, z_echange);
         b.refus_bas = refus_bas;
+        b.garde = garde;
+        b.fin = fin;
         return b;
     }
 
@@ -199,9 +203,17 @@ namespace {
         return f;
     }
 
+    enum class Sonde : uint8_t {
+        contact,
+        vide, ///< z_bas atteint sans contact
+        main, ///< « À la main » demandé
+        arret,
+    };
+    Sonde sonder(float z_bas, float pas, float v);
+
     /// Montre l'étape e et attend un bouton de l'écran ; les pas demandés sont faits ici, dans les bornes b (et la force
-    /// sur la pointe est montrée)
-    Reponse attendre(Etape e, const Bornes *b = nullptr) {
+    /// sur la pointe est montrée). Vers le bas : pas_vers_le_bas(), lentement, arrêt au contact senti (STY-02)
+    Reponse attendre(Etape e, Bornes *b = nullptr) {
         st_demande = 0;
         st_etape = e;
         for (;;) {
@@ -228,6 +240,15 @@ namespace {
             cible[axe] += int16_t(d & 0xffff) / 100.f;
             if (b->refus_bas && axe == Z_AXIS && cible.z < b->min.z && current_position.z <= b->min.z + 0.001f) {
                 return Reponse::trop_bas;
+            }
+            if (axe == Z_AXIS && cible.z < current_position.z) {
+                const float z = current_position.z;
+                cible.z = std::max(b->min.z, z - pas_vers_le_bas(z, z - cible.z, b->garde, b->fin));
+                tarer(); // la force de ce pas seulement : une dérive de la cellule n'arrête pas le suivant
+                if (sonder(cible.z, approche_pas, vitesse_main_bas) == Sonde::contact) {
+                    b->fin = std::min(b->fin, current_position.z - 1); // ça touche : des pas de 0,1 mm désormais
+                }
+                continue;
             }
             cible[axe] = std::clamp(cible[axe], b->min[axe], b->max[axe]);
             aller(cible.x, cible.y, cible.z);
@@ -309,13 +330,6 @@ namespace {
         }
         return false;
     }
-
-    enum class Sonde : uint8_t {
-        contact,
-        vide, ///< z_bas atteint sans contact
-        main, ///< « À la main » demandé
-        arret,
-    };
 
     /// Descend la buse jusqu'à z_bas (natif) par pas de pas mm à v mm/s ; s'arrête dès que la force dépasse le seuil (ou
     /// 300 g). Pas d'endstop : un déplacement court, puis la force lue, à chaque pas
@@ -571,7 +585,7 @@ namespace {
             // E8 : pointe au-dessus de la poche
             aller(q.x, q.y, z0);
             tarer();
-            const Bornes b = bornes(q, q, e8_buse_z_min, true);
+            Bornes b = bornes(q, q, e8_buse_z_min, true, e8_garde, -INFINITY);
             const Reponse r = attendre(Etape::calage_z, &b);
             if (r == Reponse::arret) {
                 return Calage::arret;
@@ -603,11 +617,13 @@ namespace {
             aller(current_position.x, current_position.y, std::max(current_position.z, d + rond_haut + survol)); // hors du rond
         }
         if (refaire) {
+            // Dépassement connu : la pointe part 2 mm au-dessus du rond, et jamais sous son dessus + 0,5
             const Point p = memorise_xy();
-            aller(p.x, p.y, z0);
+            const float bas = d + rond_haut + e7_sous_le_rond;
+            aller(p.x, p.y, d + rond_haut + e7_au_dessus_du_rond);
             tarer();
             const Point n = buse_au_rond_nominale;
-            const Bornes b = bornes({ n.x - jeu_xy, n.y - jeu_xy }, { n.x + jeu_xy, n.y + jeu_xy }, e7_buse_z_min, false);
+            Bornes b = bornes({ n.x - jeu_xy, n.y - jeu_xy }, { n.x + jeu_xy, n.y + jeu_xy }, bas, false, bas + 6, bas);
             for (;;) {
                 if (attendre(Etape::calage_xy, &b) != Reponse::valider) {
                     return Calage::arret;

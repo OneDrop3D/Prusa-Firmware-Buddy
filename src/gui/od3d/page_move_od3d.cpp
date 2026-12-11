@@ -1,0 +1,141 @@
+/// @file
+#include "page_move_od3d.hpp"
+
+#include <iterator>
+
+namespace od3d {
+
+namespace {
+
+    using M = MoveModel;
+
+    enum class Arrow : uint8_t { none, up, down, left, right, up_left, up_right, down_left, down_right };
+
+    // style-debut: chevrons tracés au trait (inventaire §1.3 : 13 × 7 px, trait de 2 px ; d'angle : 9 px), centrés sur at
+    void chevron(ui::Canvas &c, point_i16_t at, Arrow a, Color color) {
+        if (a >= Arrow::up_left) {
+            const int sx = (a == Arrow::up_left || a == Arrow::down_left) ? -1 : 1;
+            const int sy = (a == Arrow::up_left || a == Arrow::up_right) ? -1 : 1;
+            const int tx = at.x + 4 * sx, ty = at.y + 4 * sy; // la pointe, vers le coin
+            c.fill(Rect16(int16_t(std::min(tx, tx - sx)), int16_t(std::min(ty, ty - 8 * sy)), 2, 9), color);
+            c.fill(Rect16(int16_t(std::min(tx, tx - 8 * sx)), int16_t(std::min(ty, ty - sy)), 9, 2), color);
+            return;
+        }
+        const bool vertical = a == Arrow::up || a == Arrow::down;
+        const int s = (a == Arrow::down || a == Arrow::right) ? 1 : -1; // côté de la pointe
+        for (int k = 0; k <= 6; ++k) {
+            for (int side = -1; side <= 1; side += 2) {
+                if (vertical) {
+                    c.fill(Rect16(int16_t(at.x + side * (6 - k)), int16_t(at.y - 3 * s + k * s), 1, 2), color);
+                } else {
+                    c.fill(Rect16(int16_t(at.x - 3 * s + k * s), int16_t(at.y + side * (6 - k)), 2, 1), color);
+                }
+            }
+        }
+    }
+    // style-fin
+
+    struct Key {
+        Arrow arrow;
+        const char *label; ///< msgid (translated) ou texte tel quel
+        bool translated;
+        bool label_above; ///< Y-, Z- : le libellé au-dessus du chevron
+    };
+    constexpr Key keys[] = {
+        { Arrow::left, "X-", false, false },
+        { Arrow::right, "X+", false, false },
+        { Arrow::up, "Y+", false, false },
+        { Arrow::down, "Y-", false, true },
+        { Arrow::none, nullptr, false, false },
+        { Arrow::up_left, nullptr, false, false },
+        { Arrow::up_right, nullptr, false, false },
+        { Arrow::down_left, nullptr, false, false },
+        { Arrow::down_right, nullptr, false, false },
+        { Arrow::up, "Z+", false, false },
+        { Arrow::down, "Z-", false, true },
+        { Arrow::down, N_("Extrude"), true, false },
+        { Arrow::up, N_("Retract"), true, false },
+    };
+    static_assert(std::size(keys) == M::tag_step0);
+
+    /// Touche de la croix ou des colonnes : le chevron et son libellé centrés ensemble, ou le chevron d'angle seul, ou
+    /// l'icône de l'origine. dimmed : grisée mais ciblable (E avec la buse froide : elle dit pourquoi elle refuse)
+    void key(ui::Canvas &c, uint8_t tag, ui::State st, bool dimmed) {
+        const Rect16 r = move::key(tag);
+        if (!c.touches(r)) {
+            return;
+        }
+        const Key &k = keys[tag];
+        if (k.arrow == Arrow::none) {
+            ui::button(c, r, { .icon = &img::home_full_16x16 }, st);
+            return;
+        }
+        ui::button(c, r, {}, st);
+        const ui::Skin s = ui::skin(ui::Look::raised, { .focused = st.focused, .disabled = dimmed }, c.ground());
+        const Color arrow_color = dimmed ? style::text_faint : tag == M::tag_extrude ? style::accent : s.fg;
+        const int16_t cx = int16_t(r.Left() + r.Width() / 2);
+        if (!k.label) {
+            chevron(c, { cx, int16_t(r.Top() + r.Height() / 2) }, k.arrow, arrow_color);
+            return;
+        }
+        const int16_t arrow_h = style::icon + style::ring, label_h = style::line_h(style::font_body);
+        const int16_t top = int16_t(r.Top() + (r.Height() - arrow_h - style::gap_s - label_h) / 2);
+        const int16_t arrow_top = k.label_above ? int16_t(top + label_h + style::gap_s) : top;
+        const int16_t label_top = k.label_above ? top : int16_t(top + arrow_h + style::gap_s);
+        chevron(c, { cx, int16_t(arrow_top + arrow_h / 2) }, k.arrow, arrow_color);
+        ui::label(c, Rect16(r.Left(), label_top, r.Width(), label_h), k.translated ? ui::tr(k.label) : ui::raw(k.label), style::font_body, s.fg, Align_t::Center());
+    }
+
+    /// Le plan du plateau : puits, grille tous les 50 mm en X et 55 mm en Y, légende si elle tient, réticule et point
+    void bed_map(ui::Canvas &c, const MoveModel &m) {
+        const Rect16 r = move::map;
+        if (!c.touches(r)) {
+            return;
+        }
+        ui::body(c, r, ui::skin(ui::Look::well, {}, c.ground()));
+        constexpr int16_t grid_x_mm = 50, grid_y_mm = 55;
+        for (int16_t mm = grid_x_mm; mm < m.bed_x_mm; mm += grid_x_mm) {
+            c.fill(Rect16(move::pixel_x(mm, m.bed_x_mm), r.Top(), style::line_w, r.Height()), style::grid);
+        }
+        for (int16_t mm = grid_y_mm; mm < m.bed_y_mm; mm += grid_y_mm) {
+            c.fill(Rect16(r.Left(), move::pixel_y(mm, m.bed_y_mm), r.Width(), style::line_w), style::grid);
+        }
+        // La légende en bas à gauche, entière ou pas du tout (plutôt que coupée au milieu d'un mot)
+        const ui::Text hint = ui::tr(N_("tap to go there"));
+        const Rect16 hint_line = layout::bottom(layout::inset(r, style::gap_s), style::line_h(style::font_body));
+        if (ui::glyphs(c.frame().chars(hint)) * style::char_w(style::font_body) <= hint_line.Width()) {
+            ui::label(c, hint_line, hint, style::font_body, style::text_muted);
+        }
+        if (m.head_known) {
+            c.fill(move::crosshair_column(m.head), style::crosshair);
+            c.fill(move::crosshair_row(m.head), style::crosshair);
+            const Rect16 dot = move::dot(m.head);
+            c.round(dot, style::pill(dot.Height()), style::text_strong);
+            const Rect16 inner = layout::inset(dot, style::ring);
+            c.round(inner, style::pill(inner.Height()), style::accent);
+        }
+    }
+
+} // namespace
+
+void draw_move(ui::Canvas &c, const MoveModel &m) {
+    c.background(ui::Ground::page);
+    ui::body(c, move::cross, ui::skin(ui::Look::card, {}, c.ground()));
+    for (uint8_t tag = 0; tag < M::tag_step0; ++tag) {
+        const bool dimmed = m.cold && (tag == M::tag_extrude || tag == M::tag_retract);
+        key(c, tag, { .focused = m.chrome.focus == tag, .disabled = dimmed }, dimmed);
+    }
+    ui::label(c, move::value_line(0), ui::raw(m.z_text.data()), style::font_body, style::text_muted, Align_t::Center());
+    ui::label(c, move::value_line(1), ui::raw(m.e_text.data()), style::font_body, m.cold ? style::tone_text(style::Tone::warning) : style::text_muted, Align_t::Center());
+    bed_map(c, m);
+    ui::label(c, move::position, ui::raw(m.position.data()), style::font_body, style::text_soft);
+    ui::button(c, move::motors, { .label = ui::tr(N_("Motors off")) }, ui::state(m.chrome.focus, M::tag_motors));
+
+    static constexpr const char *step_labels[] = { "0.1 mm", "1 mm", "10 mm", "50 mm" };
+    ui::label(c, move::step_title, ui::tr(N_("Step")), style::font_body, style::text_muted);
+    for (uint8_t i = 0; i < std::size(step_labels); ++i) {
+        ui::button(c, move::step(i), { .label = ui::raw(step_labels[i]), .look = i == m.step ? ui::Look::selected : ui::Look::card }, ui::state(m.chrome.focus, uint8_t(M::tag_step0 + i)));
+    }
+}
+
+} // namespace od3d

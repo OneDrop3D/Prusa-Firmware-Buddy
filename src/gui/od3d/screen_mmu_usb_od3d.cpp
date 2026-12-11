@@ -1,6 +1,7 @@
 /// @file
 #include "screen_mmu_usb_od3d.hpp"
 #include "menu_od3d.hpp"
+#include "page_mmu_speed_od3d.hpp" // measure::wrap
 
 #include <common/marlin_vars.hpp>
 #include <config_store/store_instance.hpp>
@@ -11,7 +12,6 @@
 #include <feature/od3d/mmu_usb_od3d.hpp>
 #include <feature/prusa/MMU2/mmu2_mk4.h>
 #include <feature/prusa/MMU2/mmu2_state.h>
-#include <fonts.hpp>
 #include <i18n.h>
 #include <img_resources.hpp>
 #include <marlin_client.hpp>
@@ -24,24 +24,8 @@ namespace od3d {
 
 namespace {
 
-    constexpr Rect16 info_rect = Rect16(style::margin, style::top + 6, style::screen_w - 2 * style::margin, 6 * height(Font::normal));
-    constexpr Rect16 bar_rect = Rect16(style::margin, 168, style::screen_w - 2 * style::margin, 6);
-    // Trois lignes : un message d'échec entier (« Le chargeur du MMU ne répond pas... » était coupé sur une ligne)
-    constexpr Rect16 state_rect = Rect16(style::margin, 176, style::screen_w - 2 * style::margin, 3 * height(Font::small));
-    constexpr Rect16 install_body = Rect16(192, 226, 136, 44);
-    constexpr Rect16 action_body = Rect16(336, 226, 136, 44);
-    static_assert(info_rect.Bottom() < bar_rect.Top() && bar_rect.Bottom() < state_rect.Top() && state_rect.Bottom() < install_body.Top());
-    constexpr uint8_t tag_action = 0;
-    constexpr uint8_t tag_install = 1;
+    using Tag = MmuUsbModel::Tag;
     constexpr uint32_t pending_timeout_ms = 3'000; ///< file des G-codes pleine ou commande refusée : on cesse d'attendre
-
-    void setup_text(window_text_t &text, Font font, Color color) {
-        text.set_font(font);
-        text.SetAlignment(Align_t::LeftTop());
-        text.SetTextColor(color);
-        text.SetBackColor(style::screen);
-        text.SetPadding({ 0, 0, 0, 0 });
-    }
 
     /// M709 S2 si le mode n'est pas déjà actif ; faux s'il est refusé
     bool enter_usb_mode() {
@@ -104,33 +88,39 @@ void MI_MMU_USB_FRONT::click(IWindowMenu &) {
 }
 
 ScreenMmuUsb::ScreenMmuUsb()
-    : Screen(true)
+    : ScreenMmuUsb(std::make_index_sequence<MmuUsbModel::tag_count>()) {}
+
+template <size_t... I>
+ScreenMmuUsb::ScreenMmuUsb(std::index_sequence<I...>)
+    : ui::PageScreen(true, ui::paint<MmuUsbModel, draw_mmu_usb>, &model, &model.chrome, style::page_area)
     , front(open_front)
     , header(this, front ? _("MMU via front USB") : _("MMU USB update"), true)
-    , info(this, info_rect, is_multiline::yes, is_closed_on_click_t::no,
-          front ? _("Remove the USB drive, then plug the micro-USB of the MMU board into the front USB port of the printer. The printer writes the MMU firmware it carries, then reads it back.")
-                : _("The MMU stays powered and the printer no longer talks to it. Connect the MMU micro-USB to the computer and start the installation in PrintForge or PrusaSlicer."))
-    , state(this, state_rect, is_multiline::yes)
-    , bar(this, bar_rect, style::accent, style::surface, 3)
-    , install_button(this, install_body, tag_install, Button::Look::primary, _("Install"), nullptr, style::screen)
-    , action(this, action_body, tag_action, Button::Look::primary, _("Finish"), nullptr, style::screen)
+    , zones { ui::Zone(this, mmu_usb_page::button(I), I)... }
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant l'installation
-    setup_text(info, Font::normal, style::text_soft);
-    setup_text(state, Font::small, style::text_strong);
-    bar.Hide();
+    (front ? _("Remove the USB drive, then plug the micro-USB of the MMU board into the front USB port of the printer. The printer writes the MMU firmware it carries, then reads it back.")
+           : _("The MMU stays powered and the printer no longer talks to it. Connect the MMU micro-USB to the computer and start the installation in PrintForge or PrusaSlicer."))
+        .copyToRAM(model.info);
+    measure::wrap(model.info.data(), measure::page_columns);
+    model.enabled.fill(true);
     if (mmu_flash::Version v; front && mmu_flash::bundled(v)) {
         snprintf(version_text.data(), version_text.size(), "%u.%u.%u+%u", v.major, v.minor, v.patch, v.build);
     }
+    model.install = front;
     if (!front) {
-        install_button.Hide();
+        zones[Tag::tag_install].Hide();
     }
     if (!mmu_usb::active()) {
         pending = Pending::start; // ouvert par MI_MMU_USB, qui vient d'envoyer M709 S2
         pending_ms = ticks_ms();
     }
     update();
-    action.SetFocus();
+    zones[Tag::tag_action].SetFocus();
+}
+
+void ScreenMmuUsb::enable(uint8_t tag, bool on) {
+    model.enabled[tag] = on;
+    zones[tag].enable(on); // repeinte si elle change ; inactive, elle passe le focus
 }
 
 void ScreenMmuUsb::front_state(Text &text, bool &busy) {
@@ -140,19 +130,19 @@ void ScreenMmuUsb::front_state(Text &text, bool &busy) {
     busy = st.phase == Phase::connecting || st.phase == Phase::writing;
 
     const bool show_bar = busy || st.phase == Phase::done;
-    if (show_bar != shown_bar || !shown) {
-        shown_bar = show_bar;
-        bar.set_visible(show_bar);
+    if (show_bar != model.bar || st.percent != model.percent) {
+        model.bar = show_bar;
+        model.percent = st.percent;
+        mark(mmu_usb_page::bar);
     }
-    bar.set_progress_percent(st.percent);
 
     const bool retry = st.phase == Phase::failed;
-    if (retry != shown_retry || !shown) {
-        shown_retry = retry;
-        install_button.set(Button::Look::primary, retry ? _("Retry") : _("Install"));
+    if (retry != model.retry) {
+        model.retry = retry;
+        mark(style::with_ring(mmu_usb_page::button(Tag::tag_install)));
     }
     // Sans MMU vu aussi : mode de secours, l'écriture attend que l'on appuie sur son bouton reset
-    install_button.enable(!busy && st.phase != Phase::done && !usb_host::is_media_inserted() && version_text[0]);
+    enable(Tag::tag_install, !busy && st.phase != Phase::done && !usb_host::is_media_inserted() && version_text[0]);
 
     switch (st.phase) {
     case Phase::connecting:
@@ -227,20 +217,24 @@ void ScreenMmuUsb::update() {
         put(text, _("Restarting the MMU..."));
     }
     if (front && !(on && pending == Pending::none)) {
-        bar.set_visible(shown_bar = false);
-        install_button.enable(false);
+        if (model.bar) {
+            model.bar = false;
+            mark(mmu_usb_page::bar);
+        }
+        enable(Tag::tag_install, false);
     }
-    if (text != state_text || !shown) { // le texte ne change que quelques fois : pas de dessin à chaque tour
-        state_text = text;
-        state.SetText(string_view_utf8::MakeRAM(state_text.data()));
+    measure::wrap(text.data(), measure::note_columns);
+    if (text != model.state || !shown) { // le texte ne change que quelques fois : pas de dessin à chaque tour
+        model.state = text;
+        mark(layout::note(MmuUsbModel::note_lines));
     }
 
-    if (waiting != shown_waiting || !shown) {
-        shown_waiting = waiting;
-        action.set(waiting ? Button::Look::primary : Button::Look::outline, waiting ? _("Finish") : _("Close"));
+    if (waiting != model.waiting || !shown) {
+        model.waiting = waiting;
+        mark(style::with_ring(mmu_usb_page::button(Tag::tag_action)));
     }
     shown = true;
-    action.enable(pending == Pending::none && !busy);
+    enable(Tag::tag_action, pending == Pending::none && !busy);
 }
 
 void ScreenMmuUsb::install() {
@@ -262,9 +256,9 @@ void ScreenMmuUsb::windowEvent(window_t *sender, GUI_event_t event, void *param)
 
     case GUI_event_t::CHILD_CLICK: {
         const uint8_t tag = static_cast<uint8_t>(reinterpret_cast<uintptr_t>(param));
-        if (tag == tag_install) {
+        if (tag == Tag::tag_install) {
             install();
-        } else if (tag == tag_action) {
+        } else if (tag == Tag::tag_action) {
             if (mmu_usb::active()) {
                 // Coupure de l'alimentation, puis reprise du protocole : le MMU démarre sur son nouveau firmware
                 if (marlin_client::gcode_try("M709 X2") == marlin_client::GcodeTryResult::Submitted) {
@@ -283,7 +277,7 @@ void ScreenMmuUsb::windowEvent(window_t *sender, GUI_event_t event, void *param)
     default:
         break;
     }
-    Screen::windowEvent(sender, event, param);
+    ui::PageScreen::windowEvent(sender, event, param);
 }
 
 } // namespace od3d

@@ -5,63 +5,14 @@
 /// Les cibles se changent dans l'éditeur de valeur, aux limites de Prusa.
 #pragma once
 
+#include "page_screen_od3d.hpp"
+#include "page_temperatures_od3d.hpp"
 #include "widgets_od3d.hpp"
 
 #include <array>
+#include <utility>
 
 namespace od3d {
-
-/// Buse, plateau ou chambre ; le clic ouvre l'éditeur de la cible
-class HeaterCard : public Card {
-public:
-    enum class Heater : uint8_t {
-        nozzle,
-        bed,
-        chamber,
-    };
-
-    HeaterCard(window_t *parent, Heater heater);
-
-protected:
-    void draw_content(Rect16 body) override;
-    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-
-private:
-    struct Reading {
-        int16_t current = -1; ///< négatif : pas de mesure
-        int16_t target = 0; ///< 0 : pas de cible (chauffe arrêtée, chambre sans limite)
-        bool operator==(const Reading &) const = default;
-    };
-    static Reading read(Heater heater);
-
-    static constexpr size_t samples = 30; ///< une mesure toutes les 2 s : la dernière minute
-    Heater heater;
-    Reading reading;
-    std::array<int16_t, samples> history;
-    uint32_t last_sample_ms;
-};
-
-/// Ventilateur, ventilateurs de la chambre ou filtration : libellé, puis valeur ou interrupteur
-class FanCard : public Card {
-public:
-    enum class Fan : uint8_t {
-        print,
-        chamber,
-        filtration,
-    };
-
-    FanCard(window_t *parent, Fan fan);
-
-protected:
-    void draw_content(Rect16 body) override;
-    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-
-private:
-    static int16_t read(Fan fan); ///< en % ; -1 : auto ; filtration : 0 ou 1
-
-    Fan fan;
-    int16_t value;
-};
 
 /// Bouton à texte, icône facultative, grisé quand il est désactivé
 class TextButton : public Card {
@@ -80,7 +31,9 @@ private:
     Color fg;
 };
 
-class ScreenTemperatures final : public Screen {
+/// Dessiné par sa page (page_temperatures_od3d.hpp, T106) : une cible (ui::Zone) par carte, par ventilateur et par
+/// bouton
+class ScreenTemperatures final : public ui::PageScreen {
 public:
     ScreenTemperatures();
 
@@ -88,19 +41,28 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    void update_buttons();
+    template <size_t... I>
+    explicit ScreenTemperatures(std::index_sequence<I...>);
+
+    /// Relit les mesures ; ce qui change est repeint. first : tout remplir, sans rien marquer
+    void update(bool first = false);
+    void enable(uint8_t tag, bool on); ///< la cible tag et son élément
+
+    struct Reading {
+        int16_t current = -1; ///< négatif : pas de mesure
+        int16_t target = 0; ///< 0 : pas de cible (chauffe arrêtée, chambre sans limite)
+        bool slow = false; ///< plateau : descente douce de la chambre en cours (F29)
+        bool operator==(const Reading &) const = default;
+    };
 
     Header header;
-    HeaterCard nozzle;
-    HeaterCard bed;
-    HeaterCard chamber;
-    FanCard fan;
-    FanCard chamber_fans;
-    FanCard filtration;
-    TextButton preheat;
-    TextButton presets;
-    TextButton cooldown;
+    TemperaturesModel model;
+    ui::Zone zones[TemperaturesModel::tag_count];
     TabBar tabs;
+
+    std::array<Reading, 3> readings {};
+    std::array<int16_t, 3> fan_values {};
+    uint32_t last_sample_ms = 0;
 };
 
 } // namespace od3d

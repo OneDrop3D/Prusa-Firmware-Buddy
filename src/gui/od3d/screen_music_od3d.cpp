@@ -26,27 +26,8 @@ namespace od3d {
 
 namespace {
 
-    // Trois bandeaux comme les moteurs du MMU (screen_mmu_od3d.cpp) : fichier, moteurs, lecture
-    constexpr Rect16 panel_rect(int i) {
-        return Rect16(style::margin, style::top + 78 * i, 464, 71);
-    }
-    constexpr Rect16 note_rect(int i) {
-        return Rect16(150, panel_rect(i).Top() + 7, 310, height(Font::small));
-    }
-    constexpr int16_t row_top(int i) {
-        return panel_rect(i).Top() + 28;
-    }
-    constexpr Rect16 button_body(int row, int i) {
-        return Rect16(18 + 150 * i, row_top(row), 142, 36);
-    }
-    constexpr Rect16 previous_body = Rect16(18, row_top(0), 68, 36);
-    constexpr Rect16 next_body = Rect16(392, row_top(0), 68, 36);
-    constexpr Rect16 name_rect = Rect16(94, row_top(0), 290, 36);
-    static_assert(style::inside(panel_rect(0), style::with_ring(next_body)) && style::inside(panel_rect(2), style::with_ring(button_body(2, 2))));
-    static_assert(name_rect.Left() > style::with_ring(previous_body).Right() && name_rect.Right() < style::with_ring(next_body).Left());
-    static_assert(style::inside(style::content, panel_rect(2)));
-
-    enum Tag : uint8_t {
+    // Les cibles, dans l'ordre de la molette, et leur case : (panneau, case) de page_panels_od3d.hpp
+    enum Target : uint8_t {
         tag_previous = 0,
         tag_next,
         tag_voices,
@@ -56,6 +37,22 @@ namespace {
         tag_stop,
         tag_after_print,
     };
+    static_assert(tag_after_print + 1 == ScreenMusic::targets);
+    // Fichier : « < », le nom (4 colonnes), « > » ; puis trois boutons par panneau
+    constexpr uint8_t target_panel(uint8_t k) {
+        return k < tag_voices ? 0 : k < tag_play ? 1
+                                                 : 2;
+    }
+    constexpr uint8_t target_cell(uint8_t k) {
+        return k == tag_previous ? 0 : k == tag_next ? 2
+            : k < tag_play                           ? k - tag_voices
+                                                     : k - tag_play;
+    }
+    constexpr Rect16 target_body(uint8_t k) {
+        return k == tag_previous ? panels::cell(0, 6, 0) : k == tag_next ? panels::cell(0, 6, 5)
+                                                                         : panels::cell(target_panel(k), 3, target_cell(k));
+    }
+    constexpr uint8_t file_name_cell = 1;
 
     constexpr NumericInputConfig tempo_config {
         .min_value = music::min_tempo,
@@ -68,14 +65,6 @@ namespace {
         .min_value = -music::max_transpose,
         .max_value = music::max_transpose,
     };
-
-    void setup_note(window_text_t &note) {
-        note.set_font(Font::small);
-        note.SetAlignment(Align_t::RightCenter());
-        note.SetTextColor(style::text_muted);
-        note.SetBackColor(style::surface);
-        note.SetPadding({ 0, 0, 0, 0 });
-    }
 
     /// Un fichier MIDI d'après son nom long (.mid ou .midi, sans tenir compte de la casse)
     bool is_midi(const char *name) {
@@ -112,30 +101,31 @@ namespace {
         return { count, found };
     }
 
-    string_view_utf8 status_text(music::Status s) {
+    /// msgid de l'état de la lecture ; nullptr sans état
+    const char *status_text(music::Status s) {
         switch (s) {
         case music::Status::idle:
-            return string_view_utf8::MakeNULLSTR();
+            return nullptr;
         case music::Status::playing:
-            return _("Playing...");
+            return N_("Playing...");
         case music::Status::done:
-            return _("Finished");
+            return N_("Finished");
         case music::Status::stopped:
-            return _("Stopped");
+            return N_("Stopped");
         case music::Status::no_file:
-            return _("File not found");
+            return N_("File not found");
         case music::Status::bad_file:
-            return _("Unreadable MIDI file");
+            return N_("Unreadable MIDI file");
         case music::Status::no_notes:
-            return _("No notes to play");
+            return N_("No notes to play");
         case music::Status::printing:
-            return _("Not while printing.");
+            return N_("Not while printing.");
         case music::Status::no_room:
-            return _("No room on this axis");
+            return N_("No room on this axis");
         case music::Status::no_memory:
-            return _("Not enough memory, try again later.");
+            return N_("Not enough memory, try again later.");
         }
-        return string_view_utf8::MakeNULLSTR();
+        return nullptr;
     }
 
     // Retour du 26/11 : les voix (moteurs du haut A et B, plateau en Z) au lieu d'un seul axe
@@ -144,31 +134,29 @@ namespace {
 } // namespace
 
 ScreenMusic::ScreenMusic()
-    : Screen(true)
+    : ScreenMusic(std::make_index_sequence<targets>()) {}
+
+template <size_t... I>
+ScreenMusic::ScreenMusic(std::index_sequence<I...>)
+    : ui::PageScreen(true, ui::paint<PanelsModel, draw_panels>, &model, &model.chrome, style::page_area)
     , header(this, _("Motor music"), true)
-    , file_panel(this, panel_rect(0), _("File"))
-    , file_note(this, note_rect(0), is_multiline::no)
-    , previous(this, previous_body, tag_previous, Button::Look::secondary, string_view_utf8::MakeCPUFLASH("<"), nullptr, style::surface, 10)
-    , file_name(this, name_rect, is_multiline::no)
-    , next(this, next_body, tag_next, Button::Look::secondary, string_view_utf8::MakeCPUFLASH(">"), nullptr, style::surface, 10)
-    , sound_panel(this, panel_rect(1), _("Sound settings"))
-    , voices_button(this, button_body(1, 0), tag_voices, Button::Look::secondary, {}, nullptr, style::surface, 10)
-    , tempo_button(this, button_body(1, 1), tag_tempo, Button::Look::secondary, {}, nullptr, style::surface, 10)
-    , pitch_button(this, button_body(1, 2), tag_pitch, Button::Look::secondary, {}, nullptr, style::surface, 10)
-    , play_panel(this, panel_rect(2), _("Playback"))
-    , status_note(this, note_rect(2), is_multiline::no)
-    , play_button(this, button_body(2, 0), tag_play, Button::Look::primary, _("Play"), &img::print_16x16, style::surface, 10)
-    , stop_button(this, button_body(2, 1), tag_stop, Button::Look::outline, _("Stop"), &img::cancel_16x16, style::surface, 10)
-    , after_print(this, button_body(2, 2), tag_after_print, Button::Look::secondary, {}, nullptr, style::surface, 10)
+    , zones { ui::Zone(this, target_body(I), panels::tag(target_panel(I), target_cell(I)))... }
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la lecture
-    setup_note(file_note);
-    setup_note(status_note);
-    file_name.set_font(Font::normal);
-    file_name.SetAlignment(Align_t::Center());
-    file_name.SetTextColor(style::text_strong);
-    file_name.SetBackColor(style::surface);
-    file_name.SetPadding({ 0, 0, 0, 0 });
+    PanelsModel::Panel &file = model.panel[0];
+    file = { .title = ui::tr(N_("File")), .note = ui::raw(count_text.data()), .columns = 6, .cells = 3 };
+    file.cell[target_cell(tag_previous)] = { .icon = &img::arrow_left_10x16, .first = 0 };
+    file.cell[file_name_cell] = { .text = true, .first = 1, .span = 4 };
+    file.cell[target_cell(tag_next)] = { .icon = &img::arrow_right_10x16, .first = 5 };
+    model.panel[1] = { .title = ui::tr(N_("Sound settings")), .columns = 3, .cells = 3 };
+    model.panel[2] = { .title = ui::tr(N_("Playback")), .columns = 3, .cells = 3 };
+    for (uint8_t i = 0; i < 3; ++i) {
+        model.panel[1].cell[i].first = model.panel[2].cell[i].first = i;
+    }
+    model.panel[1].cell[target_cell(tag_tempo)].label = ui::raw(tempo_text.data());
+    model.panel[1].cell[target_cell(tag_pitch)].label = ui::raw(pitch_text.data());
+    model.panel[2].cell[target_cell(tag_play)] = { .label = ui::tr(N_("Play")), .icon = &img::print_16x16, .look = ui::Look::primary, .first = 0 };
+    model.panel[2].cell[target_cell(tag_stop)] = { .label = ui::tr(N_("Stop")), .icon = &img::cancel_16x16, .look = ui::Look::outline, .first = 1 };
 
     media = marlin_vars().media_inserted.get();
     scan();
@@ -177,11 +165,16 @@ ScreenMusic::ScreenMusic()
     shown_playing = music::is_playing();
     show_status();
     update();
-    if (play_button.IsEnabled()) {
-        play_button.SetFocus();
+    if (model.panel[2].cell[target_cell(tag_play)].enabled) {
+        zones[tag_play].SetFocus();
     } else if (window_t *first = GetFirstEnabledSubWin()) {
         first->SetFocus();
     }
+}
+
+void ScreenMusic::enable(uint8_t k, bool on) {
+    model.panel[target_panel(k)].cell[target_cell(k)].enabled = on;
+    zones[k].enable(on); // repeinte si elle change ; inactive, elle passe le focus
 }
 
 void ScreenMusic::scan() {
@@ -200,18 +193,17 @@ void ScreenMusic::scan() {
     tuning = index >= 0 ? music::load_tuning(music::tuning_path, short_name.data()) : music::Tuning {};
     show_tuning();
 
+    PanelsModel::Cell &shown = model.panel[0].cell[file_name_cell];
     if (count == 0) {
-        file_note.SetText(string_view_utf8::MakeNULLSTR());
-        file_name.SetText(marlin_vars().media_inserted.get() ? _("No .mid file") : _("Insert a USB drive"));
-        file_name.SetTextColor(style::text_muted);
+        count_text[0] = '\0';
+        shown.label = marlin_vars().media_inserted.get() ? ui::tr(N_("No .mid file")) : ui::tr(N_("Insert a USB drive"));
+        shown.muted = true;
     } else {
         snprintf(count_text.data(), count_text.size(), "%d / %d", index + 1, count);
-        file_note.SetText(string_view_utf8::MakeRAM(count_text.data()));
-        file_name.SetText(string_view_utf8::MakeRAM(name.data()));
-        file_name.SetTextColor(style::text_strong);
+        shown.label = ui::raw(name.data());
+        shown.muted = false;
     }
-    file_note.Invalidate();
-    file_name.Invalidate();
+    mark(panels::panel(0));
 }
 
 void ScreenMusic::select(int wanted) {
@@ -230,9 +222,11 @@ void ScreenMusic::select(int wanted) {
 
 void ScreenMusic::show_tuning() {
     const uint8_t chosen = od3d_store().od3d_music_motors.get();
-    voices_button.set(Button::Look::secondary, _(motors_labels[chosen < music::motors_count ? chosen : 0]));
-    tempo_button.set(Button::Look::secondary, _("Speed %d%%").formatted(tempo_params, int(tuning.tempo)));
-    pitch_button.set(Button::Look::secondary, _("Pitch %+d").formatted(pitch_params, int(tuning.transpose)));
+    model.panel[1].cell[target_cell(tag_voices)].label = ui::tr(motors_labels[chosen < music::motors_count ? chosen : 0]);
+    StringViewUtf8Parameters<5> params;
+    _("Speed %d%%").formatted(params, int(tuning.tempo)).copyToRAM(tempo_text);
+    _("Pitch %+d").formatted(params, int(tuning.transpose)).copyToRAM(pitch_text);
+    mark(panels::buttons(1));
 }
 
 void ScreenMusic::edit_tuning(bool pitch) {
@@ -264,16 +258,16 @@ void ScreenMusic::edit_tuning(bool pitch) {
 
 void ScreenMusic::show_after_print() {
     const bool on = od3d_store().od3d_music_at_print_end.get();
-    after_print.set(on ? Button::Look::selected : Button::Look::secondary, on ? _("After print: on") : _("After print: off"));
+    PanelsModel::Cell &after = model.panel[2].cell[target_cell(tag_after_print)];
+    after.look = on ? ui::Look::selected : ui::Look::raised;
+    after.label = on ? ui::tr(N_("After print: on")) : ui::tr(N_("After print: off"));
+    mark(style::with_ring(target_body(tag_after_print)));
 }
 
 void ScreenMusic::show_status() {
-    if (shown_pending) {
-        status_note.SetText(_("Starting..."));
-    } else {
-        status_note.SetText(status_text(shown_playing ? music::Status::playing : shown_status));
-    }
-    status_note.Invalidate();
+    const char *text = shown_pending ? N_("Starting...") : status_text(shown_playing ? music::Status::playing : shown_status);
+    model.panel[2].note = text ? ui::tr(text) : ui::Text {};
+    mark(ui::panel_head(panels::panel(2)));
 }
 
 void ScreenMusic::update() {
@@ -297,19 +291,20 @@ void ScreenMusic::update() {
 
     const bool busy = now_playing || pending;
     const bool printing = marlin_client::is_printing();
-    previous.enable(!busy && count > 1);
-    next.enable(!busy && count > 1);
-    voices_button.enable(!busy);
+    enable(tag_previous, !busy && count > 1);
+    enable(tag_next, !busy && count > 1);
+    enable(tag_voices, !busy);
     // Vitesse et hauteur restent réglables pendant l'écoute
-    tempo_button.enable(index >= 0);
-    pitch_button.enable(index >= 0);
-    play_button.enable(!busy && !printing && index >= 0);
-    stop_button.enable(busy);
+    enable(tag_tempo, index >= 0);
+    enable(tag_pitch, index >= 0);
+    enable(tag_play, !busy && !printing && index >= 0);
+    enable(tag_stop, busy);
 
     // Un élément désactivé ne garde pas le focus : il va à « Arrêter » au lancement, à « Jouer » à la fin, pas au
     // retour de l'en-tête
     if (window_t *focused = get_focused_child_window(); !focused || !focused->IsEnabled()) {
-        if (window_t *to = busy ? &stop_button : play_button.IsEnabled() ? &play_button : GetFirstEnabledSubWin()) {
+        if (window_t *to = busy ? &zones[tag_stop] : zones[tag_play].IsEnabled() ? &zones[tag_play]
+                                                                                  : GetFirstEnabledSubWin()) {
             to->SetFocus();
         }
     }
@@ -338,7 +333,13 @@ void ScreenMusic::windowEvent(window_t *sender, GUI_event_t event, void *param) 
         break;
 
     case GUI_event_t::CHILD_CLICK: {
-        const uint8_t tag = static_cast<uint8_t>(reinterpret_cast<uintptr_t>(param));
+        const uint8_t cell = static_cast<uint8_t>(reinterpret_cast<uintptr_t>(param));
+        uint8_t tag = targets;
+        for (uint8_t k = 0; k < targets; ++k) {
+            if (zones[k].tag == cell) {
+                tag = k;
+            }
+        }
         if (tag == tag_previous) {
             select(index - 1);
         } else if (tag == tag_next) {
@@ -367,7 +368,7 @@ void ScreenMusic::windowEvent(window_t *sender, GUI_event_t event, void *param) 
     default:
         break;
     }
-    Screen::windowEvent(sender, event, param);
+    ui::PageScreen::windowEvent(sender, event, param);
 }
 
 // ---- Contrôle › Musique des moteurs ----

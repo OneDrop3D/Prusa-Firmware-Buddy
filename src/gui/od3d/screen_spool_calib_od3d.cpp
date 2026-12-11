@@ -2,6 +2,8 @@
 #include "screen_spool_calib_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
 #include "screen_pa_od3d.hpp"
+#include "menu_od3d.hpp"
+#include "page_mmu_speed_od3d.hpp" // measure::wrap
 
 #include <algorithm>
 #include <cmath>
@@ -19,27 +21,7 @@ namespace od3d {
 
 namespace {
 
-    // Même géométrie que l'écran PA : carte et courbe côte à côte, une ligne d'état, deux rangées de boutons
-    constexpr Rect16 card_rect = { style::margin, style::top, 184, 128 };
-    constexpr Rect16 graph_rect = { 200, style::top, 272, 128 };
-    constexpr Rect16 note_rect = { style::margin, 180, 464, 16 };
-    constexpr Rect16 limit_body = { style::margin, 202, 228, 30 };
-    constexpr Rect16 csv_body = { 244, 202, 228, 30 };
-    constexpr Rect16 flow_body = { style::margin, 238, 148, 34 };
-    constexpr Rect16 temp_body = { 166, 238, 148, 34 };
-    constexpr Rect16 second_body = { 324, 238, 148, 34 };
-    static_assert(card_rect.Bottom() < note_rect.Top() && note_rect.Bottom() < style::with_ring(limit_body).Top());
-    static_assert(style::with_ring(limit_body).Bottom() < style::with_ring(flow_body).Top());
-    static_assert(style::inside(style::content, style::with_ring(second_body)) && style::inside(style::content, graph_rect));
-    static_assert(style::with_ring(flow_body).Right() < style::with_ring(temp_body).Left() && style::with_ring(temp_body).Right() < style::with_ring(second_body).Left());
-
-    enum Tag : uint8_t {
-        tag_limit,
-        tag_csv,
-        tag_flow,
-        tag_temp,
-        tag_second,
-    };
+    using Tag = SpoolCalibModel::Tag;
 
     constexpr Color color_points = style::text_soft;
     constexpr Color color_reference = style::curve_grey;
@@ -79,41 +61,6 @@ void open_spool_calib(uint8_t slot) {
     Screens::Access()->Open(ScreenFactory::ScreenWithArg<ScreenSpoolCalib>(slot));
 }
 
-// ---- Carte des valeurs ----
-
-SpoolCalibCard::SpoolCalibCard(window_t *parent, Rect16 rect, uint8_t slot)
-    : window_t(parent, rect)
-    , slot(slot) {}
-
-void SpoolCalibCard::unconditionalDraw() {
-    const Rect16 r = GetRect();
-    display::draw_rounded_rect(r, style::screen, style::surface, style::radius_big, MIC_ALL_CORNERS);
-    const int16_t x = r.Left() + 12;
-    const uint16_t w = r.Width() - 24;
-    const calib::Record rec = calib::record(slot);
-    char value[20];
-
-    draw_text(Rect16(x, r.Top() + 6, w, height(Font::small)), _("Max flow"), Font::small, style::text_muted, style::surface);
-    format_flow(value, sizeof(value), rec);
-    draw_text(Rect16(x, r.Top() + 24, w, height(Font::big)), string_view_utf8::MakeRAM(value), Font::big, rec.has_flow() ? style::text_strong : style::text_faint, style::surface);
-
-    draw_text(Rect16(x, r.Top() + 50, w, height(Font::small)), _("Min. temperature"), Font::small, style::text_muted, style::surface);
-    format_temperature(value, sizeof(value), rec);
-    draw_text(Rect16(x, r.Top() + 68, w, height(Font::big)), string_view_utf8::MakeRAM(value), Font::big, rec.has_min_temperature() ? style::text_strong : style::text_faint, style::surface);
-
-    // Limite en vigueur si le réglage est actif, sinon la matière
-    const Rect16 line(x, r.Top() + 100, w, height(Font::small));
-    if (calib::flow_limit_enabled() && rec.has_flow()) {
-        StringViewUtf8Parameters<12> params;
-        snprintf(value, sizeof(value), "%.1f", double(std::clamp(calib::flow_from_e1(rec.max_flow_e1), calib::flow_limit_floor, calib::flow_ceiling)));
-        draw_text(line, _("Limit: %s mm3/s").formatted(params, value), Font::small, style::accent, style::surface);
-    } else {
-        char name[24];
-        atelier::spool_name(name, FilamentType::for_tool(VirtualToolIndex::from_raw(slot)));
-        draw_text(line, string_view_utf8::MakeRAM(name), Font::small, style::text_muted, style::surface);
-    }
-}
-
 // ---- Courbe de force ----
 
 SpoolCalibGraph::SpoolCalibGraph(window_t *parent, Rect16 rect, uint8_t slot)
@@ -121,37 +68,22 @@ SpoolCalibGraph::SpoolCalibGraph(window_t *parent, Rect16 rect, uint8_t slot)
     , slot(slot) {}
 
 void SpoolCalibGraph::unconditionalDraw() {
+    // style-debut: dessin propre (courbe de force tracée par segments), fenêtre directe dans le puits de la page
     const Rect16 r = GetRect();
-    display::draw_rounded_rect(r, style::screen, style::surface, style::radius_big, MIC_ALL_CORNERS);
+    display::fill_rect(r, style::thumb_back);
     const calib::LastRun &run = calib::last_run();
-    const bool has = !calib::is_running() && run.slot == slot && run.points >= 2;
-    if (!has) {
-        draw_text(Rect16(r.Left() + 8, r.Top() + (r.Height() - height(Font::small)) / 2, r.Width() - 16, height(Font::small)), _("No force curve yet"), Font::small, style::text_faint, style::surface, Align_t::Center());
-        return;
-    }
     const bool flow = run.kind == calib::Kind::flow;
     const float sign = flow ? run.knee.sign : run.min_temp.sign;
     const size_t n = run.points;
-    const float x_first = run.point[0].x, x_last = run.point[n - 1].x;
-
-    // Titre à gauche, étendue des paliers à droite
-    const int16_t left = r.Left() + 8;
-    const uint16_t inner_w = r.Width() - 16;
-    // Deux zones distinctes : draw_text repeint tout son rect
-    constexpr uint16_t range_w = 100; ///< 11 caractères : « 2-30 mm3/s », « 215-180° »
-    draw_text(Rect16(left, r.Top() + 6, inner_w - range_w - 4, height(Font::small)), flow ? _("Force/flow") : _("Force/temp."), Font::small, style::text_muted, style::surface);
-    char range[20];
-    if (flow) {
-        snprintf(range, sizeof(range), "%.0f-%.0f mm3/s", double(x_first), double(x_last));
-    } else {
-        snprintf(range, sizeof(range), "%.0f-%.0f\xC2\xB0", double(x_first), double(x_last));
+    if (calib::is_running() || run.slot != slot || n < 2) {
+        return; // caché sans courbe (ScreenSpoolCalib::show_values) ; une mesure en cours réécrit ses points
     }
-    draw_text(Rect16(left + inner_w - range_w, r.Top() + 6, range_w, height(Font::small)), string_view_utf8::MakeRAM(range), Font::small, style::text_faint, style::surface, Align_t::RightCenter());
+    const float x_first = run.point[0].x, x_last = run.point[n - 1].x;
 
     // Zone de tracé : X des paliers dans l'ordre de la mesure (débit croissant, température décroissante), force de 0
     // au plus fort (avec le seuil de F6)
-    const int16_t top = r.Top() + 28;
-    const int16_t w = int16_t(inner_w), h = r.Height() - 36;
+    const int16_t left = r.Left(), top = r.Top();
+    const int16_t w = r.Width(), h = r.Height();
     float hi = 1.f;
     for (size_t i = 0; i < n; ++i) {
         hi = std::max(hi, sign * run.point[i].force_g);
@@ -172,7 +104,7 @@ void SpoolCalibGraph::unconditionalDraw() {
     };
     display::fill_rect(Rect16(left, y_of(0.f), w, 1), style::line);
 
-    // Loi de référence de F5 (gris), seuil de F6 (rouge)
+    // Loi de référence de F5 (gris), seuil de F6 (rouge, trait plein)
     if (flow && run.knee.a > 0) {
         constexpr int samples = 32;
         point_ui16_t prev {};
@@ -197,7 +129,7 @@ void SpoolCalibGraph::unconditionalDraw() {
         result = run.min_temp.temperature;
     }
     if (std::isfinite(result)) {
-        display::fill_rect(Rect16(x_of(result), top, 2, h), color_result);
+        display::fill_rect(Rect16(std::min<int>(x_of(result), left + w - 2), top, 2, h), color_result);
     }
 
     // Paliers mesurés : ligne et carrés
@@ -207,49 +139,88 @@ void SpoolCalibGraph::unconditionalDraw() {
             const point_ui16_t a { x_of(run.point[i - 1].x), y_of(sign * run.point[i - 1].force_g) };
             display::draw_line(a, p, color_points);
         }
-        display::fill_rect(Rect16(int16_t(p.x - 1), int16_t(p.y - 1), 3, 3), color_points);
+        display::fill_rect(Rect16(int16_t(std::clamp<int>(p.x - 1, left, left + w - 3)), int16_t(std::clamp<int>(p.y - 1, top, top + h - 3)), 3, 3), color_points);
     }
+    // style-fin
 }
 
 // ---- Écran ----
 
 ScreenSpoolCalib::ScreenSpoolCalib(uint8_t slot)
-    : Screen(true)
+    : ScreenSpoolCalib(slot, std::make_index_sequence<SpoolCalibModel::tag_count>()) {}
+
+template <size_t... I>
+ScreenSpoolCalib::ScreenSpoolCalib(uint8_t slot, std::index_sequence<I...>)
+    : ui::PageScreen(true, ui::paint<SpoolCalibModel, draw_spool_calib>, &model, &model.chrome, style::page_area)
     , slot(slot)
     , header(this, _("Slot %d · Flow/temp").formatted(title_params, slot + 1), true)
-    , card(this, card_rect, slot)
-    , graph(this, graph_rect, slot)
-    , note(this, note_rect, is_multiline::no)
-    , limit(this, limit_body, tag_limit, Button::Look::secondary, {}, nullptr, style::screen)
-    , csv(this, csv_body, tag_csv, Button::Look::secondary, {}, nullptr, style::screen)
-    , flow_button(this, flow_body, tag_flow, Button::Look::primary, _("Max flow"), nullptr, style::screen)
-    , temp_button(this, temp_body, tag_temp, Button::Look::secondary, _("Min. temp."), nullptr, style::screen)
-    , second(this, second_body, tag_second, Button::Look::outline, _("Clear"), nullptr, style::screen)
-    , tabs(this, TabBar::Tab::workshop) {
+    , zones { ui::Zone(this, spool_calib_page::button(I), I)... }
+    , graph(this, spool_calib_page::curve, slot)
+    , tabs(this, section_tab()) { // O1 : l'onglet d'où l'on vient (l'écran du PA, la pastille, l'assistant)
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
-    note.set_font(Font::small);
-    note.SetTextColor(style::text_soft);
-    note.SetBackColor(style::screen);
-    note.SetPadding({ 0, 0, 0, 0 });
+    model.enabled.fill(true);
     shown = calib::status();
     shown_running = calib::is_running();
     shown_runs = calib::run_count();
     shown_pa_running = pa::is_running();
+    show_values();
     show_toggles();
     show_note();
     update();
-    if (flow_button.IsEnabled()) {
-        flow_button.SetFocus();
+    if (model.enabled[Tag::tag_flow]) {
+        zones[Tag::tag_flow].SetFocus();
     } else if (window_t *first = GetFirstEnabledSubWin()) {
         first->SetFocus();
     }
 }
 
+void ScreenSpoolCalib::enable(uint8_t tag, bool on) {
+    model.enabled[tag] = on;
+    zones[tag].enable(on); // repeinte si elle change ; inactive, elle passe le focus
+}
+
+void ScreenSpoolCalib::show_values() {
+    const calib::Record rec = calib::record(slot);
+    format_flow(model.flow.data(), model.flow.size(), rec);
+    model.has_flow = rec.has_flow();
+    format_temperature(model.temperature.data(), model.temperature.size(), rec);
+    model.has_temperature = rec.has_min_temperature();
+    // Limite en vigueur si le réglage est actif, sinon la matière
+    model.limit = calib::flow_limit_enabled() && rec.has_flow();
+    if (model.limit) {
+        StringViewUtf8Parameters<12> params;
+        char value[12];
+        snprintf(value, sizeof(value), "%.1f", double(std::clamp(calib::flow_from_e1(rec.max_flow_e1), calib::flow_limit_floor, calib::flow_ceiling)));
+        _("Limit: %s mm3/s").formatted(params, value).copyToRAM(model.line);
+    } else {
+        char name[24];
+        atelier::spool_name(name, FilamentType::for_tool(VirtualToolIndex::from_raw(slot)));
+        strlcpy(model.line.data(), name, model.line.size());
+    }
+
+    const calib::LastRun &run = calib::last_run();
+    const bool has = !calib::is_running() && run.slot == slot && run.points >= 2;
+    const bool flow = run.kind == calib::Kind::flow;
+    model.curve_title = !has ? ui::Text {} : flow ? ui::tr(N_("Force/flow"))
+                                                  : ui::tr(N_("Force/temp."));
+    if (has) {
+        const float x_first = run.point[0].x, x_last = run.point[run.points - 1].x;
+        if (flow) {
+            snprintf(model.range.data(), model.range.size(), "%.0f-%.0f mm3/s", double(x_first), double(x_last));
+        } else {
+            snprintf(model.range.data(), model.range.size(), "%.0f-%.0f\xC2\xB0", double(x_first), double(x_last));
+        }
+    }
+    graph.set_visible(has);
+    graph.Invalidate();
+    mark(spool_calib_page::card);
+    mark(spool_calib_page::well);
+}
+
 void ScreenSpoolCalib::show_toggles() {
-    const bool on = calib::flow_limit_enabled();
-    limit.set(on ? Button::Look::selected : Button::Look::secondary, on ? _("Flow limit: on") : _("Flow limit: off"));
-    const bool usb = usb_curves();
-    csv.set(usb ? Button::Look::selected : Button::Look::secondary, usb ? _("USB curves: on") : _("USB curves: off"));
+    model.limit_on = calib::flow_limit_enabled();
+    model.csv_on = usb_curves();
+    mark(style::with_ring(spool_calib_page::toggles));
 }
 
 void ScreenSpoolCalib::show_note() {
@@ -338,9 +309,9 @@ void ScreenSpoolCalib::show_note() {
     } else {
         text = _("Prints test lines at the bed front.");
     }
-    text.copyToRAM(note_text.data(), note_text.size());
-    note.SetText(string_view_utf8::MakeRAM(note_text.data()));
-    note.Invalidate();
+    text.copyToRAM(model.note);
+    measure::wrap(model.note.data(), measure::note_columns);
+    mark(layout::note(SpoolCalibModel::note_lines));
 }
 
 void ScreenSpoolCalib::update() {
@@ -360,8 +331,7 @@ void ScreenSpoolCalib::update() {
         shown_runs = runs;
         show_note();
         if (finished) {
-            card.Invalidate();
-            graph.Invalidate();
+            show_values();
         }
     }
 
@@ -370,21 +340,22 @@ void ScreenSpoolCalib::update() {
     const bool printing = marlin_client::is_printing();
     // ECR-2 : pas pendant l'assistant, l'accéléromètre peut être sur la buse
     const bool can_measure = !busy && !printing && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
-    flow_button.enable(can_measure);
-    temp_button.enable(can_measure);
+    enable(Tag::tag_flow, can_measure);
+    enable(Tag::tag_temp, can_measure);
     if (ours != second_cancels) {
         second_cancels = ours; // libellé changé seulement quand il le faut : pas de redessin à chaque passage
-        second.set(Button::Look::outline, ours ? _("Cancel") : _("Clear"));
+        model.cancels = ours;
+        mark(style::with_ring(spool_calib_page::button(Tag::tag_second)));
     }
     const calib::Record rec = calib::record(slot);
-    second.enable(ours || (!busy && (rec.has_flow() || rec.has_min_temperature())));
-    limit.enable(true);
-    csv.enable(!busy);
+    enable(Tag::tag_second, ours || (!busy && (rec.has_flow() || rec.has_min_temperature())));
+    enable(Tag::tag_limit, true);
+    enable(Tag::tag_csv, !busy);
 
     // Un élément désactivé ne garde pas le focus ; pendant la mesure il va à « Annuler » (le retour de l'en-tête,
     // premier élément, ferait quitter l'écran au prochain clic)
     if (window_t *focused = get_focused_child_window(); !focused || !focused->IsEnabled()) {
-        if (window_t *next = ours && second.IsEnabled() ? &second : GetFirstEnabledSubWin()) {
+        if (window_t *next = ours && zones[Tag::tag_second].IsEnabled() ? &zones[Tag::tag_second] : GetFirstEnabledSubWin()) {
             next->SetFocus();
         }
     }
@@ -425,23 +396,23 @@ void ScreenSpoolCalib::windowEvent(window_t *sender, GUI_event_t event, void *pa
         break;
 
     case GUI_event_t::CHILD_CLICK: {
-        switch (static_cast<Tag>(reinterpret_cast<uintptr_t>(param))) {
-        case tag_limit:
+        switch (static_cast<uint8_t>(reinterpret_cast<uintptr_t>(param))) {
+        case Tag::tag_limit:
             calib::set_flow_limit_enabled(!calib::flow_limit_enabled());
             show_toggles();
-            card.Invalidate(); // « Limite : … » suit le réglage
+            show_values(); // « Limite : … » suit le réglage
             break;
-        case tag_csv:
+        case Tag::tag_csv:
             set_usb_curves(!usb_curves());
             show_toggles();
             break;
-        case tag_flow:
+        case Tag::tag_flow:
             measure(calib::Kind::flow);
             break;
-        case tag_temp:
+        case Tag::tag_temp:
             measure(calib::Kind::temperature);
             break;
-        case tag_second:
+        case Tag::tag_second:
             // Comme l'écran du PA : le clic suit le libellé affiché, l'effacement se confirme
             if (second_cancels) {
                 if ((calib::is_running() || pending) && confirm_stop_measure()) { // série de l'assistant : il passe à la suivante
@@ -449,7 +420,7 @@ void ScreenSpoolCalib::windowEvent(window_t *sender, GUI_event_t event, void *pa
                 }
             } else if (MsgBoxQuestion(_("Forget the measured values of this spool?"), Responses_YesNo, 1) == Response::Yes) {
                 calib::clear(slot);
-                card.Invalidate();
+                show_values();
             }
             break;
         }
@@ -460,7 +431,7 @@ void ScreenSpoolCalib::windowEvent(window_t *sender, GUI_event_t event, void *pa
     default:
         break;
     }
-    Screen::windowEvent(sender, event, param); // BUG-2 : la base reçoit tous les autres événements
+    ui::PageScreen::windowEvent(sender, event, param); // BUG-2 : la base reçoit tous les autres événements
 }
 
 } // namespace od3d

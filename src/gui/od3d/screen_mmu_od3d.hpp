@@ -4,6 +4,9 @@
 #pragma once
 
 #include "atelier_od3d.hpp"
+#include "page_panels_od3d.hpp"
+#include "page_screen_od3d.hpp"
+#include "page_shelf_od3d.hpp"
 
 #include <basic_screen_menu.hpp>
 #include <gui/menu_item/specific/menu_items_hw_mmu.hpp>
@@ -13,46 +16,15 @@
 #include <MItem_mmu.hpp>
 #include <option/has_mmu2.h>
 #include <tool_index.hpp>
+#include <array>
 #include <utility>
 
 namespace od3d {
 
-/// Bobine de l'étagère : grande carte avec numéro, bobine Ø64, matière, état ; remontée et orange si chargée. Sur deux
-/// rangées (INDX 8 têtes), carte basse : bobine Ø32 à gauche, « n MATIÈRE » et l'état à droite.
-class ShelfSpool : public Button {
-public:
-    /// top : haut de l'étagère (sous l'en-tête dans l'Atelier, sous l'aide dans le choix d'une bobine)
-    ShelfSpool(window_t *parent, uint8_t index, uint8_t tools, int16_t top = style::top);
-
-    /// Relit l'emplacement et le redessine s'il a changé
-    void update(bool mmu_ready);
-
-    bool loaded() const { return slot.loaded; }
-
-protected:
-    void unconditionalDraw() override;
-
-private:
-    Slot slot;
-};
-
-/// Raccourci de l'étagère : tuile d'icône, titre, et une 2e ligne (« Ouvrir > »…)
-class Shortcut : public Button {
-public:
-    Shortcut(window_t *parent, Rect16 body, uint8_t tag, const img::Resource &icon, Color tile, const string_view_utf8 &title, const string_view_utf8 &subtitle);
-
-protected:
-    void unconditionalDraw() override;
-
-private:
-    Color tile;
-    string_view_utf8 subtitle;
-};
-
-/// Étagère de l'onglet Atelier : une bobine par outil lu à l'exécution (MMU3 : 5 ; sans MMU : 1 ; INDX : 3 à 8, sur deux
-/// rangées au-delà de 5), puis les raccourcis (INDX, IG-03 : le menu Filament de Prusa, Charger tout, Décharger tout,
-/// Changer tout)
-class ScreenMMU final : public Screen {
+/// Étagère de l'onglet Atelier, dessinée par sa page (page_shelf_od3d.hpp, T106) : une carte par outil lu à l'exécution
+/// (MMU3 : 5 ; sans MMU : 1 ; INDX : 3 à 8, sur deux rangées au-delà de 5), puis les raccourcis (INDX, IG-03 : le menu
+/// Filament de Prusa, Charger tout, Décharger tout, Changer tout). Une cible (ui::Zone) par carte et par raccourci.
+class ScreenMMU final : public ui::PageScreen {
 public:
     ScreenMMU();
 
@@ -64,18 +36,11 @@ private:
     explicit ScreenMMU(std::index_sequence<I...>);
 
     void update();
+    void enable_shortcut(uint8_t i, bool on);
 
     Header header;
-    ShelfSpool spools[VirtualToolIndex::count];
-#if HAS_MMU2()
-    Shortcut preload_all;
-    Shortcut motors;
-    Shortcut pressure_advance;
-    Shortcut settings;
-    Shortcut info;
-#else
-    Shortcut filament;
-#endif
+    ShelfModel model;
+    ui::Zone zones[ShelfModel::max_cards + ShelfModel::max_shortcuts]; ///< cartes, puis raccourcis
     TabBar tabs;
 };
 
@@ -86,8 +51,8 @@ using SlotPick = bool (*)(uint8_t slot);
 /// INDX : ses têtes) ; molette et toucher, le clic choisit et appelle pick. focus : carte mise en avant à l'ouverture.
 void open_slot_pick(const string_view_utf8 &title, const string_view_utf8 &help, uint8_t focus, SlotPick pick);
 
-/// Écran du choix d'une bobine (open_slot_pick), comme l'aperçu des températures : des cartes, pas une liste
-class ScreenSlotPick final : public Screen {
+/// Écran du choix d'une bobine (open_slot_pick) : la page de l'étagère, l'aide en haut, sans raccourcis
+class ScreenSlotPick final : public ui::PageScreen {
 public:
     ScreenSlotPick();
 
@@ -99,50 +64,40 @@ private:
     explicit ScreenSlotPick(std::index_sequence<I...>);
 
     Header header;
-    window_text_t help;
-    ShelfSpool spools[VirtualToolIndex::count];
+    ShelfModel model;
+    ui::Zone zones[ShelfModel::max_cards];
     TabBar tabs;
 };
 
-/// Choix d'une position (sélecteur ou galet) : petite bobine facultative et numéro
-class PositionButton : public Button {
-public:
-    PositionButton(window_t *parent, Rect16 body, uint8_t tag, int8_t spool, const string_view_utf8 &label);
-
-protected:
-    void unconditionalDraw() override;
-
-private:
-    int8_t spool; ///< emplacement dont on dessine la bobine, -1 sans bobine
-};
-
-class ScreenMMUMotors final : public Screen {
+/// Moteurs du MMU au gabarit « trois panneaux » (page_panels_od3d.hpp, T106) : poulie, sélecteur, galet ; la position
+/// réelle de chaque moteur en aspect « choisi »
+class ScreenMMUMotors final : public ui::PageScreen {
 public:
     ScreenMMUMotors();
     /// Relâche le galet serré depuis cet écran (BUG-1 : serré, son moteur reste à 530 mA) et arrête le nettoyage
     ~ScreenMMUMotors();
 
+    static constexpr uint8_t cells = 15; ///< poulie 3, sélecteur 6, galet 6
+
 protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
+    template <size_t... I>
+    explicit ScreenMMUMotors(std::index_sequence<I...>);
+
     void update();
     void show();
     /// Emplacement des pas de 10 mm : celui du galet serré, sinon celui du sélecteur ; -1 sans emplacement
     int8_t pulley_slot() const;
+    void enable(uint8_t k, bool on); ///< la case k (0 à cells - 1) et sa cible
+    void restyle(uint8_t k, ui::Look look, ui::Text label); ///< aspect et libellé de la case k, repeinte s'ils changent
+    void set_note(uint8_t panel, const string_view_utf8 &text); ///< note du panneau, repeinte si elle change
 
     Header header;
-    Panel pulley_panel;
-    window_text_t pulley_note;
-    Button pulley_back;
-    Button pulley_forward;
-    Button pulley_clean;
-    Panel selector_panel;
-    window_text_t selector_note;
-    PositionButton selector[6];
-    Panel idler_panel;
-    window_text_t idler_note;
-    PositionButton idler[6];
+    PanelsModel model;
+    std::array<std::array<char, 48>, PanelsModel::count> notes {};
+    ui::Zone zones[cells];
     TabBar tabs;
 
     int8_t selector_at = -1; ///< position lue dans le MMU (0 à 4, 5 = parking), -1 inconnue
@@ -154,9 +109,6 @@ private:
     bool cleaning = false; ///< « Nettoyer » envoyé par cet écran, pas encore arrêté
     uint32_t cleaning_ms = 0; ///< moment du lancement du nettoyage
     int16_t clean_left = -1; ///< secondes de nettoyage restantes affichées, -1 sans
-    StringViewUtf8Parameters<4> pulley_params;
-    StringViewUtf8Parameters<4> selector_params;
-    StringViewUtf8Parameters<8> idler_params; ///< emplacement et secondes restantes
 };
 
 /// Réglages du MMU (éléments Prusa, liste G) : MMU, coupe, mode furtif, longueur du tube et sa mesure automatique (F41,

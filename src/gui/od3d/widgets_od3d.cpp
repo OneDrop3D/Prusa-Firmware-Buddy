@@ -989,7 +989,14 @@ void Header::Target::move(Rect16 body) {
 }
 
 Rect16 Header::Target::get_rect_for_touch() const {
-    return tag == ui::tag_back ? style::back_touch : GetRect();
+    if (tag == ui::tag_back) {
+        return style::back_touch;
+    }
+    // UI-09 : le corps fait h_chrome (26 px, 4 mm) ; le doigt prend toute la hauteur de l'en-tête au-dessus de son trait
+    // (40 px, h_button ; 31 en compact). Les cibles voisines ne se recouvrent pas en x ; le bandeau et son « Annuler » ne
+    // sont jamais actifs ensemble
+    const Rect16 r = GetRect();
+    return Rect16::fromLTRB(r.Left(), 0, r.Left() + r.Width(), owner.parts().line.Top());
 }
 
 void Header::Target::windowEvent(window_t *sender, GUI_event_t event, void *param) {

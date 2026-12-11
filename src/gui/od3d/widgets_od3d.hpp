@@ -377,7 +377,7 @@ private:
     protected:
         void draw() override {}
         void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-        Rect16 get_rect_for_touch() const override; ///< le retour : style::back_touch (46 × 44)
+        Rect16 get_rect_for_touch() const override; ///< le retour : style::back_touch (46 × 44) ; les autres : toute la hauteur de l'en-tête (UI-09)
 
     private:
         Header &owner;

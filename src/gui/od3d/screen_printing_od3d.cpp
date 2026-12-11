@@ -295,11 +295,23 @@ namespace {
     }
 } // namespace
 
+namespace {
+    /// UI-09 : le bandeau (h_chrome, 26 px) et son « Annuler » se touchent de la frise (pas une cible) jusqu'à l'anneau des
+    /// boutons du pied : 44 px de haut, comme le retour
+    constexpr Rect16 status_touch(Rect16 body) {
+        const int16_t bottom = int16_t(layout::footer.Top() - style::ring);
+        return Rect16::fromLTRB(body.Left(), int16_t(bottom - style::back_touch.Height()), uint16_t(body.Left() + body.Width()), uint16_t(bottom));
+    }
+    static_assert(status_touch(printing_status()).Height() >= style::back_touch.Height());
+    static_assert(status_touch(printing_status()).Top() > printing_top().Top() + printing_top().Height(), "au-dessus : la frise seule");
+    static_assert(status_touch(printing_status()).Top() <= printing_status().Top() && status_touch(printing_status()).Bottom() >= printing_status().Bottom());
+} // namespace
+
 ScreenPrinting::ScreenPrinting()
     : ui::PageScreen(true, ui::paint<PrintingModel, draw_printing>, &model, &model.chrome, style::page_area)
     , header(this, _("Printing"), true)
-    , band(this, printing_status(), PrintingModel::tag_status)
-    , cancel(this, ui::status_cancel(printing_status()), PrintingModel::tag_cancel)
+    , band(this, printing_status(), PrintingModel::tag_status, status_touch(printing_status()))
+    , cancel(this, ui::status_cancel(printing_status()), PrintingModel::tag_cancel, status_touch(ui::status_cancel(printing_status())))
     , buttons {
         { this, printing_button(0), PrintingModel::tag_speed },
         { this, printing_button(1), PrintingModel::tag_live_z },

@@ -340,6 +340,92 @@ TEST_CASE("stylo : trait parasite du 11/12, la pointe toujours levée avant un X
     CHECK(z_echange - depassement_max - papier >= survol);
 }
 
+namespace {
+/// Un stylo contre la poche, vu par la cellule : un ressort de raideur k [g/mm] dès que la buse passe sous z_touche ;
+/// signe de la cellule ; muette : elle ne sent rien ; deja : force sur la pointe quand le zéro « en l'air » a été pris
+struct Ressort {
+    float z_touche, k, signe = -1;
+    bool muette = false;
+    float deja = 0;
+    float vraie(float z) const { return z < z_touche ? k * (z_touche - z) : 0.f; }
+    float lue(float z) const { return muette ? 0.f : signe * (vraie(z) - deja); }
+};
+
+struct Bilan {
+    Suite suite;
+    float force_max; ///< vraie force maximale sur la pointe [g]
+    float sous_contact; ///< course sous le contact [mm]
+    int pas;
+};
+
+/// Joue un palpage du départ z0 jusqu'à son arrêt (la remontée de sûreté n'est pas jouée : elle ne fait que monter)
+Bilan jouer(const Palpage &p, const Ressort &r, float z0) {
+    float z = z0, z_contact = NAN, fmax = r.vraie(z0), zmin = z0;
+    for (int i = 0; i < 100000; ++i) {
+        const float f = r.lue(z);
+        const PasSuivant s = palper_pas(p, z, f, f, z_contact);
+        if (s.suite != Suite::descendre) {
+            return { s.suite, fmax, std::max(0.f, r.z_touche - zmin), i };
+        }
+        REQUIRE(s.z < z); // toujours vers le bas, jamais un pas nul
+        REQUIRE(z - s.z <= approche_pas + 1e-4f);
+        z = s.z;
+        zmin = std::min(zmin, z);
+        fmax = std::max(fmax, r.vraie(z));
+    }
+    FAIL("palpage sans fin");
+    return {};
+}
+} // namespace
+
+TEST_CASE("stylo §5 : palpage contre un ressort raide, force et course toujours bornées") {
+    const float d = 20; // dépassement mémorisé : la pointe touche quand la buse est à Z 20
+    const Palpage p = palpage_z(d, 30, 80);
+    CHECK_THAT(p.z_bas, WithinAbs(17, 1e-4)); // 3 mm sous le contact attendu, sans la cellule
+    CHECK_THAT(p.z_fin, WithinAbs(30, 1e-4)); // pas fins sous Z 30 (consigne 25 + 5)
+    for (const float k : { 500.f, 2000.f, 10000.f }) {
+        for (const float signe : { -1.f, 1.f }) {
+            CAPTURE(k, signe);
+            // Le stylo est là où on l'attend : la pression visée, jamais plus de 80 g + un pas fin de ressort
+            const Bilan b = jouer(p, { d, k, signe }, z_depart_e7());
+            CHECK(b.suite == Suite::atteint);
+            CHECK(b.force_max <= 80 + k * fine_pas + 1);
+            CHECK(b.force_max < force_max_g + k * fine_pas);
+            // Un stylo 6 mm plus long (contact plus haut, encore dans la fenêtre fine jusqu'à Z 30) : pareil
+            const Bilan l = jouer(p, { d + 6, k, signe }, z_depart_e7());
+            CHECK(l.suite == Suite::atteint);
+            CHECK(l.force_max <= 80 + k * fine_pas + 1);
+            // Plus long que la consigne (contact à Z 35, pas de 0,1 mm) : borné par un pas de 0,1 mm de ressort
+            const Bilan t = jouer(p, { 35, k, signe }, z_depart_e7());
+            CHECK((t.suite == Suite::atteint || t.suite == Suite::trop_fort));
+            CHECK(t.force_max <= 80 + k * approche_pas + 1);
+            // Zéro faussé (la pointe appuyait de 100 g quand il a été pris) : 100 g de plus, pas davantage
+            const Bilan z = jouer(p, { d, k, signe, false, 100 }, d - 100 / k);
+            CHECK(z.force_max <= 100 + 80 + k * fine_pas + 1);
+        }
+        // Cellule muette : la course s'arrête 3 mm sous le contact attendu, sans elle (la force, elle, n'est pas bornée)
+        const Bilan m = jouer(p, { d, k, -1, true }, z_depart_e7());
+        CHECK(m.suite == Suite::course);
+        CHECK_THAT(m.sous_contact, WithinAbs(course_sous_attendu, 1e-3));
+        // Stylo 4 mm plus court que le précédent : rien senti à 3 mm sous l'attendu, arrêt avant tout contact
+        const Bilan c = jouer(p, { d - 4, k }, z_depart_e7());
+        CHECK(c.suite == Suite::course);
+        CHECK(c.force_max == 0);
+        // Ressort mou (20 g/mm) : pression pas atteinte, arrêt 2 mm sous le contact senti ou à la course
+        const Bilan s = jouer(p, { d, 20 }, z_depart_e7());
+        CHECK((s.suite == Suite::pas_atteint || s.suite == Suite::course));
+        CHECK(s.sous_contact <= course_sous_attendu + fine_pas);
+    }
+    // Toucher du rond : arrêt au contact, et la limite de 250 g vient de la force depuis le zéro en l'air
+    float zc = NAN;
+    const Palpage t { 30, 33, 30, 30, 0 };
+    CHECK(palper_pas(t, 32, -29, -29, zc).suite == Suite::descendre);
+    CHECK(palper_pas(t, 32, -31, -31, zc).suite == Suite::atteint);
+    // À la main : la tare du pas ne voit que 10 g, mais la force depuis le zéro en l'air est à 260 g : arrêt de sûreté
+    zc = NAN;
+    CHECK(palper_pas({ 0, 50, 30, 30, 0 }, 20, -10, -260, zc).suite == Suite::trop_fort);
+}
+
 TEST_CASE("stylo : hauteur de départ de E7") {
     // Le plus long stylo admis (60 mm) arrive 20 mm au-dessus du rond (11) : pas de descente sur le rond
     CHECK(z_depart_e7() == 91);

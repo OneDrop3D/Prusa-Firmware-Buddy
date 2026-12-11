@@ -15170,3 +15170,27 @@ msgid ""
 msgstr ""
 "Bett bis zur Spitze anheben.\n"
 "Anhalten, sobald sie berührt."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Too much pressure: 250 g.\n"
+"The tip was raised."
+msgstr ""
+"Zu viel Druck: 250 g.\n"
+"Die Spitze wurde angehoben."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The pen was not felt where expected.\n"
+"Has it moved? Setting by hand."
+msgstr ""
+"Stift nicht dort gespürt, wo erwartet.\n"
+"Verrutscht? Einstellung von Hand."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"First setting by hand.\n"
+"The sensor will use it next time."
+msgstr ""
+"Erste Einstellung von Hand.\n"
+"Der Sensor nutzt sie danach."

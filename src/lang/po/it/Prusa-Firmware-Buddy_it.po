@@ -15080,3 +15080,27 @@ msgid ""
 msgstr ""
 "Alzare il piano fino alla punta.\n"
 "Fermarsi appena tocca."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Too much pressure: 250 g.\n"
+"The tip was raised."
+msgstr ""
+"Troppa pressione: 250 g.\n"
+"La punta è stata sollevata."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The pen was not felt where expected.\n"
+"Has it moved? Setting by hand."
+msgstr ""
+"Penna non sentita dove prevista.\n"
+"Si è mossa? Regolazione a mano."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"First setting by hand.\n"
+"The sensor will use it next time."
+msgstr ""
+"Prima regolazione a mano.\n"
+"Poi il sensore la userà."

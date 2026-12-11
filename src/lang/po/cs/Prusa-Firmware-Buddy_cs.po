@@ -14829,3 +14829,27 @@ msgid ""
 msgstr ""
 "Zvedněte podložku k hrotu.\n"
 "Zastavte, jakmile se dotkne."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Too much pressure: 250 g.\n"
+"The tip was raised."
+msgstr ""
+"Příliš velký tlak: 250 g.\n"
+"Hrot byl zvednut."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The pen was not felt where expected.\n"
+"Has it moved? Setting by hand."
+msgstr ""
+"Pero nebylo cítit tam, kde mělo být.\n"
+"Posunulo se? Nastavení ručně."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"First setting by hand.\n"
+"The sensor will use it next time."
+msgstr ""
+"První nastavení ručně.\n"
+"Snímač ho pak použije."

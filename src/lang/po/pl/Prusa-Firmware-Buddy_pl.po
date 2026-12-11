@@ -14945,3 +14945,27 @@ msgid ""
 msgstr ""
 "Podnieś stół do końcówki.\n"
 "Zatrzymaj, gdy dotknie."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Too much pressure: 250 g.\n"
+"The tip was raised."
+msgstr ""
+"Za duży nacisk: 250 g.\n"
+"Końcówka została uniesiona."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The pen was not felt where expected.\n"
+"Has it moved? Setting by hand."
+msgstr ""
+"Pisaka nie wyczuto tam, gdzie był.\n"
+"Przesunął się? Ustawienie ręczne."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"First setting by hand.\n"
+"The sensor will use it next time."
+msgstr ""
+"Pierwsze ustawienie ręcznie.\n"
+"Czujnik użyje go później."

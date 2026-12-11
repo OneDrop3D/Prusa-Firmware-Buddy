@@ -456,6 +456,23 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         say(e, N_("Sensor test.\nPush the tip up with a finger."));
         show("stylo-doigt", e);
     }
+    { // §5 du plan du 11/12 : arrêt de sûreté, rien senti où on l'attendait, premier calage à la main
+        Example e;
+        base(e, M::Pic::pen_out, Tone::danger);
+        foot(e, N_("Ok"));
+        say(e, N_("Too much pressure: 250 g.\nThe tip was raised."));
+        show("stylo-trop-fort", e);
+        Example c;
+        base(c, M::Pic::pocket, Tone::warning);
+        foot(c, N_("Ok"));
+        say(c, N_("The pen was not felt where expected.\nHas it moved? Setting by hand."));
+        show("stylo-refus-course", c);
+        Example m;
+        base(m, M::Pic::plate);
+        foot(m, N_("Ok"));
+        say(m, N_("First setting by hand.\nThe sensor will use it next time."));
+        show("stylo-premier-calage", m);
+    }
     { // §4 du plan du 11/12 : pression visée pas atteinte 2 mm sous le contact
         Example e;
         base(e, M::Pic::pocket, Tone::warning);

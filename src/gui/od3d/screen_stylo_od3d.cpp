@@ -130,6 +130,12 @@ namespace {
             return { .texte = N_("Pen detected: %d g."), .pic = P::pen, .tone = Tone::ok };
         case Etape::doigt:
             return { .texte = N_("Sensor test.\nPush the tip up with a finger."), .second = N_("By hand"), .pic = P::pen, .force = true };
+        case Etape::trop_fort:
+            return { .texte = N_("Too much pressure: 250 g.\nThe tip was raised."), .principal = N_("Ok"), .pic = P::pen_out, .tone = Tone::danger };
+        case Etape::refus_course:
+            return { .texte = N_("The pen was not felt where expected.\nHas it moved? Setting by hand."), .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::warning };
+        case Etape::premier_calage:
+            return { .texte = N_("First setting by hand.\nThe sensor will use it next time."), .principal = N_("Ok"), .pic = P::plate };
         case Etape::refus_pression:
             return { .texte = N_("Pressure not reached 2 mm past the contact.\nSetting by hand."), .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::warning };
         }

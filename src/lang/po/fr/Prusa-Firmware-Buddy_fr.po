@@ -14382,3 +14382,27 @@ msgid ""
 msgstr ""
 "Montez le plateau jusqu'à la pointe.\n"
 "Arrêtez dès qu'elle touche."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Too much pressure: 250 g.\n"
+"The tip was raised."
+msgstr ""
+"Trop de pression : 250 g.\n"
+"La pointe a été relevée."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The pen was not felt where expected.\n"
+"Has it moved? Setting by hand."
+msgstr ""
+"Le stylo n'a pas été senti où il était.\n"
+"Il a bougé ? Calage à la main."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"First setting by hand.\n"
+"The sensor will use it next time."
+msgstr ""
+"Premier calage à la main.\n"
+"Le capteur s'en servira ensuite."

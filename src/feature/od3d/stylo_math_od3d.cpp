@@ -102,6 +102,42 @@ float degagement_requis(const Rect &boite, Point decalage, Point tol) {
     return requis;
 }
 
+PasSuivant palper_pas(const Palpage &p, float z, float f, float f_abs, float &z_contact) {
+    constexpr float e = 0.001f;
+    if (std::abs(f_abs) >= force_max_g) {
+        return { Suite::trop_fort, z };
+    }
+    if (std::abs(f) >= p.but) {
+        return { Suite::atteint, z };
+    }
+    if (std::isnan(z_contact) && std::abs(f) >= p.seuil) {
+        z_contact = z;
+    }
+    float bas = p.z_bas;
+    if (!std::isnan(z_contact)) {
+        if (z <= z_contact - p.apres_contact + e) {
+            return { Suite::pas_atteint, z };
+        }
+        bas = std::max(bas, z_contact - p.apres_contact);
+    }
+    if (z <= p.z_bas + e) {
+        return { Suite::course, z };
+    }
+    const bool loin = std::isnan(z_contact) && z > p.z_fin + e;
+    const float cible = loin ? std::max(z - approche_pas, p.z_fin) : z - fine_pas; // un pas loin ne passe pas la fenêtre
+    return { Suite::descendre, std::max(bas, cible) };
+}
+
+Palpage palpage_z(float d_connu, float seuil, float pression) {
+    return {
+        std::max(e8_buse_z_min, d_connu - course_sous_attendu),
+        std::max(d_connu, consigne_max) + fenetre_dessus,
+        seuil,
+        pression,
+        pression_course_max,
+    };
+}
+
 Rect zone_pointe(const Rect &boite) {
     const Point c { rond_nominal.x + coin_feuille.x, rond_nominal.y + coin_feuille.y };
     return { c.x + boite.x0 - maillage_marge, c.y + boite.y0 - maillage_marge, c.x + boite.x1 + maillage_marge, c.y + boite.y1 + maillage_marge };

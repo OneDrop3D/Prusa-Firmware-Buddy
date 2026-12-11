@@ -48,6 +48,7 @@
 #include <ili9488.hpp>
 #include <img_resources.hpp>
 #include <common/marlin_vars.hpp>
+#include <marlin_client.hpp>
 #include <netdev.h>
 #include <option/has_chamber_api.h>
 #include <option/has_esp.h>
@@ -518,8 +519,10 @@ void Screen::InitState(screen_init_variant var) {
 void Screen::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     // Construit sous un autre thème (choisi ailleurs, ou cet écran laissé sous un dialogue) : reconstruit à sa place,
     // ses fenêtres ont gardé les couleurs de leur construction
-    if (event == GUI_event_t::LOOP && !HasDialog()) {
-        follow_theme_changes(); // un thème personnel rangé ou retiré par le réseau
+    if (event == GUI_event_t::LOOP && !HasDialog() && !marlin_client::is_printing()) {
+        // Un thème personnel rangé ou retiré par le réseau. UI-28 : pas pendant une impression (reconstruire l'écran ouvert
+        // y lance ses destructeurs, au milieu d'un geste) : rangé, il est suivi à la fin de l'impression
+        follow_theme_changes();
     }
     if (event == GUI_event_t::LOOP && theme_generation != theme::generation && !HasDialog()) {
         theme_generation = theme::generation;

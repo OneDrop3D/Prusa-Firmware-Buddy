@@ -288,7 +288,7 @@ namespace {
         constexpr Arrow arrows[] = { Arrow::left, Arrow::right, Arrow::up, Arrow::down };
         constexpr const char *labels[] = { "X-", "X+", "Y+", "Y-" };
         for (uint8_t tag = M::tag_x_minus; tag <= M::tag_y_minus; ++tag) {
-            move::arrow_key(c, p::target(m, tag), arrows[tag], ui::raw(labels[tag]), tag == M::tag_y_minus, ui::state(m.chrome.focus, tag));
+            move::arrow_key(c, p::target(m, tag), arrows[tag], ui::raw(labels[tag]), tag == M::tag_y_minus, ui::state(m.chrome.focus, tag, !m.moving));
         }
         const Rect16 middle = move::cross_key(middle_cell);
         const Rect16 ring = layout::centered(middle, style::icon_tile + style::gap, style::icon_tile + style::gap);
@@ -345,8 +345,8 @@ void draw_stylo(ui::Canvas &c, const StyloModel &m) {
     if (m.layout != M::Layout::guide) {
         ui::label(c, move::value_line(0), ui::raw(m.z), style::font_body, style::text_muted, Align_t::Center());
         // Le plateau, pas « Z+ / Z− » (essai du 11/12 : Z+ fait baisser le plateau) : en haut, il monte vers la pointe
-        move::bed_key(c, p::target(m, M::tag_bed_up), true, st(M::tag_bed_up));
-        move::bed_key(c, p::target(m, M::tag_bed_down), false, st(M::tag_bed_down));
+        move::bed_key(c, p::target(m, M::tag_bed_up), true, ui::state(m.chrome.focus, M::tag_bed_up, !m.moving));
+        move::bed_key(c, p::target(m, M::tag_bed_down), false, ui::state(m.chrome.focus, M::tag_bed_down, !m.moving));
         static constexpr const char *step_labels[] = { "5 mm", "1 mm", "0.1 mm" };
         for (uint8_t i = 0; i < std::size(step_labels); ++i) {
             const uint8_t tag = uint8_t(M::tag_step0 + i);

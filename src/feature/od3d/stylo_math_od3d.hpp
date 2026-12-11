@@ -69,24 +69,11 @@ inline constexpr float e7_au_dessus = 31.f; ///< E7 : pointe 20 mm au-dessus du 
 inline constexpr float z_gravite = 20.f;
 inline constexpr float e8_buse_z_min = depassement_min; ///< E8 : plus bas, c'est R7
 
-// ---- Calage à la main (STY-02) : des pas courts près du but, une descente lente qui s'arrête au contact ----
+// ---- Calage à la main : le pas choisi, en un mouvement surveillé (mouvement continu, plus bas) ----
 
 inline constexpr float consigne_max = 25.f; ///< « Pointe 15 à 25 mm sous la buse »
-/// E8 : sous cette hauteur de buse (consigne + 6), un pas descend de 1 mm au plus
-inline constexpr float e8_garde = consigne_max + 6.f;
-/// E7, dépassement connu : la pointe part 2 mm au-dessus du rond et ne descend jamais sous son dessus + 0,5
+/// E7, dépassement connu : la pointe part 2 mm au-dessus du plus haut dessus possible du rond, et jamais plus bas que lui
 inline constexpr float e7_au_dessus_du_rond = 2.f;
-/// Pas vers le bas permis (pas > 0) à la buse en z : jamais sous garde en un pas de plus de 1 mm, jamais sous fin + 1 en
-/// un pas de plus de 0,1 mm ; un pas trop long s'arrête à la limite qu'il franchirait
-constexpr float pas_vers_le_bas(float z, float pas, float garde, float fin) {
-    if (z - pas < fin + 1) {
-        pas = std::min(pas, std::max(0.1f, z - (fin + 1)));
-    }
-    if (z - pas < garde) {
-        pas = std::min(pas, std::max(1.f, z - garde));
-    }
-    return pas;
-}
 inline constexpr float plausible_mm = 12.f; ///< R6 : écart admis à la position nominale, en X et en Y
 inline constexpr float jeu_xy = 15.f; ///< E7 : la buse reste à moins de 15 mm de la position nominale
 inline constexpr Rect atteinte_buse { -2.f, 35.f, 252.f, 221.f }; ///< buse jamais sous Y 35 (porte-stylo vers la porte)
@@ -304,11 +291,25 @@ inline constexpr float fenetre_dessus = 5.f;
 /// sur zero_long_ms
 inline constexpr uint16_t zero_ms = 500;
 inline constexpr uint16_t zero_long_ms = 1500;
-/// Relecture R4 : en 0,5 s la cellule donne ~150 échantillons (320/s, un sur 13 au capteur de filament hors haute
-/// précision) ; moins de 100, ou un écart-type nul (valeur figée) : capteur muet, calage à la main
-inline constexpr uint32_t zero_echantillons_min = 100;
-constexpr bool cellule_vivante(uint32_t n, float sigma_brut) {
-    return n >= zero_echantillons_min && sigma_brut > 0;
+/// Relecture R4, corrigée après la bêta .49 (« le capteur ne sent pas le stylo » juste après « Stylo détecté : 87 g ») :
+/// le zéro lisait par WaitBarrier(), qui attend un échantillon pris après l'appel (1,5 période en moyenne) : ~100
+/// échantillons en 0,5 s au lieu de 160, idle() compris, souvent moins de 100 : refus à tort. La vie se juge sur la
+/// cadence réelle de la cellule (320/s) : ses échantillons ont continué d'arriver pendant au moins 80 % de la fenêtre,
+/// on en a lu au moins le quart, et ils varient (écart-type brut non nul)
+inline constexpr float cellule_hz = 320.f;
+inline constexpr uint16_t pose_voie_ms = 30; ///< passage en haute précision : la voie se pose, échantillons jetés
+enum class Vie : uint8_t {
+    vivante,
+    peu, ///< trop peu d'échantillons (cellule qui ne répond plus)
+    figee, ///< une seule valeur (cellule figée)
+};
+/// n échantillons distincts lus, leur écart-type brut, l'intervalle couvert par leurs horodatages, sur une fenêtre de ms
+constexpr Vie vie_cellule(uint32_t n, float sigma_brut, uint32_t duree_us, uint32_t ms) {
+    const uint32_t attendus = uint32_t(float(ms) * cellule_hz / 1000);
+    if (duree_us < ms * 800u || n * 4 < attendus) {
+        return Vie::peu;
+    }
+    return sigma_brut > 0 ? Vie::vivante : Vie::figee;
 }
 /// Seuil de contact d'après le bruit σ [g] : 3 σ, 5 g au moins, jamais plus que la moitié de la pression visée
 constexpr float seuil_bruit(float sigma, float pression) {
@@ -329,6 +330,28 @@ inline constexpr float rond_haut_tolerance = 1.5f;
 inline constexpr float rond_diametre = 10.f;
 inline constexpr float rond_diametre_tolerance = 1.5f;
 inline constexpr float sous_le_dessus = 1.5f; ///< autour du rond, la pointe ne descend jamais plus bas que dessus − 1,5
+/// Profondeur d'un toucher sous le dessus du rond (remarque de l'utilisateur : « les feutres… des pointes où le plastique
+/// commence ») : juste de quoi sentir un contact franc (la compression du seuil, d'après la souplesse mesurée au calage
+/// Z) plus une marge ; au plus sous_le_dessus, au moins 0,3 mm. Une pointe libre plus longue que cette profondeur ne
+/// laisse jamais son cône toucher le bord du rond
+inline constexpr float toucher_marge = 0.2f;
+inline constexpr float toucher_min = 0.3f;
+/// course : mm entre le premier contact (seuil) et la pression visée au calage Z ; ≤ 0 ou inconnue : sous_le_dessus
+constexpr float profondeur_toucher(float course, float seuil, float pression) {
+    if (!(course > 0) || !(pression > seuil)) {
+        return sous_le_dessus;
+    }
+    const float p = course * seuil / (pression - seuil) + toucher_marge;
+    return p < toucher_min ? toucher_min : p > sous_le_dessus ? sous_le_dessus : p;
+}
+/// Le rond vu par la pointe (remarque des feutres) : une pointe large ou un cône le font paraître plus grand, mais
+/// symétrique, le centre reste juste ; refus seulement d'un rond absurde (trop petit, trop grand, ou ovale)
+inline constexpr float rond_diametre_max = 13.5f;
+inline constexpr float rond_symetrie = 1.f;
+constexpr bool rond_plausible(float dx, float dy) {
+    const auto dans = [](float d) { return d >= rond_diametre - rond_diametre_tolerance && d <= rond_diametre_max; };
+    return dans(dx) && dans(dy) && dx - dy <= rond_symetrie && dy - dx <= rond_symetrie;
+}
 
 /// Contact sous la pointe (STY-01) : la force dans un sens ou dans l'autre (sur la machine, la pointe qui appuie donne
 /// une force négative : −80 g pour une bonne pression), ou force_max_g
@@ -395,6 +418,26 @@ PasSuivant palper_pas(const Palpage &p, float z, float f, float f_abs, float &z_
 /// Calage Z par le capteur, dépassement attendu d_connu (le dernier calage réussi) : rapide jusqu'à 2 mm au-dessus, puis
 /// fin ; seuil : seuil_bruit() ; limite : limite_pression()
 Palpage palpage_z(float d_connu, float seuil, float pression);
+
+/// Mouvement continu surveillé (bêta .49 : « la montée est saccadée », « faire confiance à l'utilisateur ») : un appui à
+/// la main, un toucher du rond ou l'approche du palpage est un seul mouvement ; la cellule est lue à chaque échantillon et
+/// le mouvement s'arrête net au seuil de contact (ou à la limite). Entre le seuil dépassé et les moteurs arrêtés : un
+/// échantillon (3,1 ms), sa conversion (3,1 ms), la boucle et l'arrêt (moins de 2 ms) : arret_latence_s, arrondi
+inline constexpr float arret_latence_s = 0.010f;
+/// Raideur supposée du stylo dans sa bague et du plateau (relecture D-A) : la machine dira la vraie
+inline constexpr float raideur_ref = 2000.f;
+inline constexpr float vitesse_apres_contact = 1.f; ///< à la main, après le contact : la limite seule arrête
+inline constexpr float vitesse_xy_main = 30.f; ///< un pas X/Y à la main, la limite surveillée
+/// Vitesse vers la pointe telle que le dépassement dû à l'arrêt (v × arret_latence_s) reste sous la limite sur
+/// raideur_ref, le seuil compris : entre 1 et 10 mm/s (10 pour 80 g visés, 2,7 pour 20 g)
+constexpr float vitesse_sure(float limite, float seuil) {
+    const float v = (limite - seuil) / (raideur_ref * arret_latence_s);
+    return v < 1.f ? 1.f : v > 10.f ? 10.f : v;
+}
+/// Dépassement [mm] entre le seuil franchi et l'arrêt, à v mm/s
+constexpr float depassement_arret(float v) {
+    return v * arret_latence_s;
+}
 
 inline constexpr float au_dessus_du_rond = 1.f; ///< pointe entre deux touchers
 inline constexpr float bord_pas = 1.f; ///< recherche d'un bord, puis affinage entre le dernier contact et le premier vide
@@ -515,8 +558,7 @@ Recherche chercher_rond(Point depart, F &&touche, Rond &rond) {
     }
     rond.centre = p;
     rond.diametre_x = corde_x;
-    const auto bon = [](float d) { return d >= rond_diametre - rond_diametre_tolerance && d <= rond_diametre + rond_diametre_tolerance; };
-    return bon(rond.diametre_x) && bon(rond.diametre_y) ? Recherche::ok : Recherche::diametre;
+    return rond_plausible(rond.diametre_x, rond.diametre_y) ? Recherche::ok : Recherche::diametre;
 }
 
 /// Recherche rapide (§4 du plan du 11/12 : « toujours la calibration du stylo, il a peut-être changé ») : le centre à
@@ -567,8 +609,7 @@ Recherche chercher_rond_rapide(Point connu, F &&touche, Rond &rond) {
         longueur[axe] = bord[0] + bord[1];
     }
     rond = { p, longueur[0], longueur[1] };
-    const auto bon = [](float d) { return d >= rond_diametre - rond_diametre_tolerance && d <= rond_diametre + rond_diametre_tolerance; };
-    return bon(rond.diametre_x) && bon(rond.diametre_y) ? Recherche::ok : Recherche::introuvable;
+    return rond_plausible(rond.diametre_x, rond.diametre_y) ? Recherche::ok : Recherche::introuvable;
 }
 
 // ---- Porte et poids du stylo (F1c) ----

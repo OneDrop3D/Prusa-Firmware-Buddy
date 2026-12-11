@@ -61,6 +61,7 @@ struct StyloModel {
     ui::Text force {}; ///< « 12 g » : la carte « Force » ; vide : pas de carte
     const char *z = ""; ///< « Z 21.3 » (calages à la main)
     uint8_t step = 1; ///< pas choisi : 0 (5 mm), 1 (1 mm), 2 (0.1 mm)
+    bool moving = false; ///< un pas en cours : les touches X, Y et du plateau attendent, grisées
     bool settings = false; ///< E6 : le mode de calage ; le seuil si sensor
     bool sensor = true;
     ui::Text mode {}, threshold {};

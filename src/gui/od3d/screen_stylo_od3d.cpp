@@ -134,7 +134,12 @@ namespace {
         case Etape::trop_fort:
             return { .texte = N_("Too much pressure: %d g.\nThe tip was raised."), .principal = N_("Ok"), .pic = P::pen_out, .tone = Tone::danger };
         case Etape::trop_agite:
-            return { .texte = N_("Sensor too noisy for %d g.\nSetting by hand."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
+            return { .texte = N_("Sensor too noisy: setting by hand.\nNoise %d g for %d g."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
+        case Etape::cellule_ecartee: {
+            const char *const peu = N_("Sensor ignored: setting by hand.\n%d samples in %d ms.");
+            const char *const figee = N_("Sensor ignored: setting by hand.\nFrozen value.");
+            return { .texte = v.valeurs[0] == 2 ? figee : peu, .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
+        }
         case Etape::refus_course:
             return { .texte = N_("The pen was not felt where expected.\nHas it moved? Setting by hand."), .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::warning };
         case Etape::premier_calage:
@@ -167,11 +172,14 @@ namespace {
         case Etape::refus_atteinte:
         case Etape::detecte:
         case Etape::trop_fort:
-        case Etape::trop_agite:
             t.formatted(params, int(n[0])).copyToRAM(full.data(), full.size());
             break;
         case Etape::refus_degagement:
+        case Etape::trop_agite:
             t.formatted(params, int(n[0]), int(n[1])).copyToRAM(full.data(), full.size());
+            break;
+        case Etape::cellule_ecartee:
+            t.formatted(params, int(n[1]), int(n[2])).copyToRAM(full.data(), full.size());
             break;
         default:
             t.copyToRAM(full.data(), full.size());
@@ -280,6 +288,19 @@ void ScreenStylo::show(const stylo::Vue &v, bool nouvelle) {
     mark(style::page_area);
 }
 
+void ScreenStylo::show_moving(const stylo::Vue &v) {
+    if (model.layout == M::Layout::guide) {
+        return;
+    }
+    // Les touches attendent la fin d'un pas (bêta .49 : les appuis faits pendant un pas étaient perdus)
+    if (v.bouge != model.moving) {
+        model.moving = v.bouge;
+        for (uint8_t tag = 0; tag <= M::tag_bed_down; ++tag) {
+            mark(style::with_ring(stylo_page::target(model, tag)));
+        }
+    }
+}
+
 void ScreenStylo::update() {
     const stylo::Vue v = stylo::vue();
     const bool nouvelle = first || v.etape != shown.etape || v.blanc != shown.blanc || v.stylo != shown.stylo || v.stylos != shown.stylos || v.couleur != shown.couleur;
@@ -288,6 +309,7 @@ void ScreenStylo::update() {
         shown = v;
         show(v, nouvelle);
     }
+    show_moving(v);
 
     // L'anneau suit l'heure ; la force, la hauteur et la flèche du schéma, 4 fois par seconde
     const uint32_t now = ticks_ms();
@@ -321,6 +343,9 @@ void ScreenStylo::update() {
 }
 
 void ScreenStylo::click(uint8_t tag) {
+    if (tag <= M::tag_bed_down && model.moving) {
+        return; // un pas en cours : les touches sont grisées, rien ne s'ajoute derrière lui
+    }
     if (tag <= M::tag_bed_down) { // un pas, fait par le fil de Marlin dans les bornes du calage
         constexpr Demande axe[] = { Demande::pas_x, Demande::pas_x, Demande::pas_y, Demande::pas_y, Demande::pas_z, Demande::pas_z };
         constexpr bool plus[] = { false, true, true, false, false, true }; // plateau qui monte : Z machine −

@@ -482,6 +482,8 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         e.m.chrome.focus = M::tag_bed_up;
         say(e, N_("Raise the bed up to the tip.\nStop as soon as it touches."));
         show("stylo-e8-calage-z", e);
+        e.m.moving = true; // un pas en cours : les touches du plateau attendent, grisées
+        show("stylo-e8-pas-en-cours", e);
     }
     { // Calage par le capteur : Z dans la poche, puis X/Y sur le rond ; « À la main » toujours là
         Example e;
@@ -526,8 +528,13 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         Example a;
         base(a, M::Pic::pen, Tone::warning);
         foot(a, N_("Ok"));
-        say(a, N_("Sensor too noisy for %d g.\nSetting by hand."), 20);
+        say(a, N_("Sensor too noisy: setting by hand.\nNoise %d g for %d g."), 9, 20);
         show("stylo-trop-agite", a);
+        Example q;
+        base(q, M::Pic::pen, Tone::warning);
+        foot(q, N_("Ok"));
+        say(q, N_("Sensor ignored: setting by hand.\n%d samples in %d ms."), 12, 500);
+        show("stylo-capteur-ecarte", q);
         Example c;
         base(c, M::Pic::pocket, Tone::warning);
         foot(c, N_("Ok"));

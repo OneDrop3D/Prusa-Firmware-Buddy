@@ -237,26 +237,6 @@ TEST_CASE("stylo §4 : pression visée, M2021 Q") {
     CHECK(pression_max_g < force_max_g); // la pression visée s'arrête toujours avant l'arrêt de sûreté
 }
 
-TEST_CASE("stylo STY-02 : pas vers le bas, à la main") {
-    // E8 : 5 mm loin du but ; sous la garde (31), 1 mm ; un pas de 5 qui la franchirait s'arrête dessus
-    CHECK(pas_vers_le_bas(91, 5, e8_garde, -INFINITY) == 5);
-    CHECK(pas_vers_le_bas(36, 5, e8_garde, -INFINITY) == 5);
-    CHECK(pas_vers_le_bas(33, 5, e8_garde, -INFINITY) == 2);
-    CHECK(pas_vers_le_bas(31, 5, e8_garde, -INFINITY) == 1);
-    CHECK(pas_vers_le_bas(20, 1, e8_garde, -INFINITY) == 1);
-    CHECK_THAT(pas_vers_le_bas(20, 0.1f, e8_garde, -INFINITY), WithinAbs(0.1, 1e-6));
-    // Contact senti à 20,3 : fin = 19,3, des pas de 0,1 mm
-    CHECK_THAT(pas_vers_le_bas(20.3f, 5, e8_garde, 19.3f), WithinAbs(0.1, 1e-6));
-    CHECK_THAT(pas_vers_le_bas(20.3f, 1, e8_garde, 19.3f), WithinAbs(0.1, 1e-6));
-    // E7, dépassement 20 : plancher 32,5 (le plus haut dessus possible du rond, relecture D-F), départ 2 mm au-dessus ;
-    // 1 puis 0,1
-    const float bas = 20 + rond_haut + rond_haut_tolerance;
-    CHECK_THAT(pas_vers_le_bas(bas + e7_au_dessus_du_rond, 5, bas + 6, bas), WithinAbs(1, 1e-5));
-    CHECK_THAT(pas_vers_le_bas(bas + 1, 1, bas + 6, bas), WithinAbs(0.1, 1e-6));
-    // Jamais de pas nul ni négatif
-    CHECK(pas_vers_le_bas(bas, 1, bas + 6, bas) > 0);
-}
-
 namespace {
 // Points majeurs du maillage de la CORE One (Configuration_COREONE*.h : X_BED_SIZE 250, Y_BED_SIZE 220, grille 21,
 // bord 1, pas majeur 3 ; MESH_MIN_X = -(250 / 18) + 15 = 2 en entiers, MESH_MIN_Y = 3) ; stylo_od3d.cpp vérifie X à la
@@ -504,6 +484,22 @@ TEST_CASE("stylo : départ de l'étape Z, 5 mm au-dessus du contact attendu, app
     }
 }
 
+TEST_CASE("stylo, bêta .49 : mouvement continu, vitesse sûre, dépassement dû à l'arrêt") {
+    // La vitesse vers la pointe est telle que seuil + raideur_ref × v × arret_latence_s reste sous la limite
+    for (const float vise : { 10.f, 20.f, 80.f, 200.f }) {
+        const float lim = limite_pression(vise), seuil = seuil_bruit(2, vise), v = vitesse_sure(lim, seuil);
+        CAPTURE(vise, v);
+        CHECK(v >= 1);
+        CHECK(v <= 10);
+        if (v > 1) {
+            CHECK(seuil + raideur_ref * depassement_arret(v) <= lim + 1e-3f);
+        }
+    }
+    CHECK_THAT(vitesse_sure(limite_pression(80), 6), WithinAbs(10, 1e-4)); // 0,1 mm d'arrêt, 200 g sur 2000 g/mm
+    CHECK_THAT(vitesse_sure(limite_pression(20), 6), WithinAbs(2.7, 1e-4)); // 0,027 mm, 54 g
+    CHECK_THAT(depassement_arret(vitesse_apres_contact), WithinAbs(0.01, 1e-6)); // après le contact : 20 g de plus au plus
+}
+
 TEST_CASE("stylo : hauteur de départ de E7") {
     // Le plus long stylo admis (60 mm) arrive 20 mm au-dessus du rond (11) : pas de descente sur le rond
     CHECK(z_depart_e7() == 91);
@@ -568,9 +564,14 @@ TEST_CASE("stylo relecture R1 : une tape pour l'étape d'avant n'est jamais lue 
 }
 
 TEST_CASE("stylo relecture R4, D-A : cellule muette, pas d'approche proportionné") {
-    CHECK(cellule_vivante(150, 3));
-    CHECK_FALSE(cellule_vivante(150, 0)); // valeur figée
-    CHECK_FALSE(cellule_vivante(40, 3)); // trop peu d'échantillons
+    // Bêta .49 : ~100 échantillons lus en 0,5 s (WaitBarrier en sautait un sur deux, idle compris) : vivante désormais
+    CHECK(vie_cellule(160, 3, 497000, 500) == Vie::vivante);
+    CHECK(vie_cellule(95, 3, 497000, 500) == Vie::vivante);
+    CHECK(vie_cellule(40, 3, 497000, 500) == Vie::vivante); // le quart lu suffit, la cadence est là
+    CHECK(vie_cellule(39, 3, 497000, 500) == Vie::peu);
+    CHECK(vie_cellule(160, 0, 497000, 500) == Vie::figee); // une seule valeur
+    CHECK(vie_cellule(12, 3, 37000, 500) == Vie::peu); // les échantillons ont cessé d'arriver
+    CHECK(vie_cellule(0, 0, 0, 500) == Vie::peu);
     CHECK_THAT(pas_approche(limite_pression(80)), WithinAbs(0.1, 1e-6));
     CHECK_THAT(pas_approche(limite_pression(20)), WithinAbs(0.03, 1e-6));
     CHECK_THAT(pas_approche(10), WithinAbs(0.02, 1e-6));
@@ -636,6 +637,48 @@ TEST_CASE("stylo §4 : recherche rapide du rond, depuis le dernier centre") {
     RondSimule arret { buse_au_rond_nominale };
     arret.erreur_au = 3;
     CHECK(chercher_rond_rapide(buse_au_rond_nominale, arret, r) == Recherche::erreur);
+}
+
+namespace {
+/// Un feutre au-dessus du rond (rayon 5) : pointe libre de rayon rp et de longueur libre, puis un cône de rayon rc ; un
+/// toucher descend la pointe de profondeur sous le dessus : le cône touche le bord s'il descend plus bas que la pointe
+/// libre
+struct Feutre {
+    Point centre;
+    float rp, libre, rc, profondeur;
+    Toucher operator()(Point p) const {
+        const float d = std::hypot(p.x - centre.x, p.y - centre.y);
+        if (d <= rond_diametre / 2 + rp) {
+            return Toucher::contact;
+        }
+        return profondeur > libre && d <= rond_diametre / 2 + rc ? Toucher::contact : Toucher::vide;
+    }
+};
+} // namespace
+
+TEST_CASE("stylo, remarque des feutres : toucher juste sous le dessus, rond plus large accepté s'il est symétrique") {
+    // Profondeur d'après la souplesse mesurée au calage Z (seuil 6 g, 80 g visés)
+    CHECK_THAT(profondeur_toucher(0.04f, 6, 80), WithinAbs(toucher_min, 1e-4)); // pointe raide (2000 g/mm)
+    CHECK_THAT(profondeur_toucher(1.85f, 6, 80), WithinAbs(0.35, 1e-2)); // pointe molle (40 g/mm)
+    CHECK_THAT(profondeur_toucher(0.7f, 6, 20), WithinAbs(0.5, 1e-4)); // feutre pinceau à 20 g (20 g/mm)
+    CHECK(profondeur_toucher(NAN, 6, 80) == sous_le_dessus); // inconnue : comme avant
+    CHECK(profondeur_toucher(30, 6, 80) == sous_le_dessus); // jamais plus bas que 1,5 mm
+    // Feutre à cône à 1 mm de la pointe (pointe libre de rayon 0,3, cône de rayon 2,5) : à 1,5 mm sous le dessus, le cône
+    // touche le bord, le rond paraît de 15 mm : refusé ; à la profondeur mesurée (0,35), seule la pointe touche
+    Rond r {};
+    const Feutre profond { buse_au_rond_nominale, 0.3f, 1, 2.5f, sous_le_dessus };
+    CHECK(chercher_rond(buse_au_rond_nominale, profond, r) == Recherche::diametre);
+    const Feutre juste { buse_au_rond_nominale, 0.3f, 1, 2.5f, profondeur_toucher(1.85f, 6, 80) };
+    REQUIRE(chercher_rond(buse_au_rond_nominale, juste, r) == Recherche::ok);
+    CHECK_THAT(r.centre.x, WithinAbs(buse_au_rond_nominale.x, 0.13));
+    CHECK_THAT(r.diametre_x, WithinAbs(10.6, 0.3));
+    REQUIRE(chercher_rond_rapide(buse_au_rond_nominale, juste, r) == Recherche::ok);
+    // Le rond vu plus large mais symétrique : accepté jusqu'à 13,5 mm ; ovale ou absurde : refusé
+    CHECK(rond_plausible(10, 10));
+    CHECK(rond_plausible(13, 12.5f));
+    CHECK_FALSE(rond_plausible(14, 14));
+    CHECK_FALSE(rond_plausible(8, 8));
+    CHECK_FALSE(rond_plausible(12, 10.5f)); // ovale : 1,5 mm d'écart
 }
 
 TEST_CASE("stylo F1b : spirale, rond absent, diamètre faux, arrêt") {

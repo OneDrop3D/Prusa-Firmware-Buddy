@@ -318,15 +318,24 @@ l'autre, `OD3D Stylo Depasse`), l'étape part 5 mm au-dessus du contact attendu 
 puis par pas de 0,1 mm force surveillée (un stylo plus long que la mémoire s'arrête au contact) ; sans mémoire, de
 Z 91 comme avant. Pas de question « Même stylo ? » : le stylo est remonté à chaque dessin, la mémoire ne donne qu'un
 point de départ, un stylo plus long s'arrête au contact pendant l'approche, un plus court se descend au bouton (à la
-main) ou s'arrête 3 mm sous l'attendu (capteur), et cette mémoire s'oublie alors. Vers le
-bas, chaque pas passe par `pas_vers_le_bas()` (testé) : sous la buse à Z 31 (consigne de 25 + 6), 1 mm au plus ; un pas de
-5 qui franchirait 31 s'arrête dessus. Il descend par sous-pas (0,1 mm au-dessus de Z 31, 0,02 mm
-en dessous), la force lue mouvement fini : la tare du pas repère le premier contact (il arrête le pas, puis les pas
-suivants font 0,1 mm au plus) ; la force montrée et la limite de 250 g partent du zéro pris pointe en l'air au début du
-calage, jamais de cette tare (§5 : avant, on pouvait monter à 2000 g pas après pas). Au-dessus de 250 g, le bouton qui
-monte le plateau ne fait plus rien ; atteints pendant un pas : arrêt, remontée de 1 mm, « Trop de pression ». Une
-cellule muette n'empêche rien : les pas restent bornés. Au rond (dépassement connu), la pointe part 2 mm au-dessus du
-dessus du rond et ne descend jamais sous dessus + 0,5 ; pas de 0,1 mm dans le dernier millimètre.
+main) ou s'arrête 3 mm sous l'attendu (capteur), et cette mémoire s'oublie alors.
+
+**Un appui = le pas choisi, en un seul mouvement** (bêta .49 : « la montée est saccadée », « quand c'est moi qui
+choisis le calibre, il faut faire confiance à l'utilisateur »). 5 mm veut dire 5 mm, partout ; seules restent les bornes
+de la machine (Z minimal, R7) et l'arrêt sur la force pendant le mouvement : la cellule en haute précision est lue à
+chaque échantillon (320/s) et le mouvement s'arrête net (`planner.quick_stop_and_resume()`, puis la position relue des
+moteurs, l'origine gardée) au premier contact (le seuil, depuis la tare prise au début de l'appui) ; après lui, la
+limite seule arrête (depuis le zéro en l'air), à 1 mm/s, et l'utilisateur va chercher sa pression. Entre le seuil
+franchi et l'arrêt : 10 mm/s au plus (`arret_latence_s`, un échantillon, sa conversion, la boucle et l'arrêt) ; la
+vitesse (`vitesse_sure`) est choisie pour que ce dépassement reste sous la limite sur un ressort de 2000 g/mm : 10 mm/s
+pour 80 g visés (0,1 mm), 2,7 mm/s pour 20 g (0,027 mm). Un appui de 5 mm dure 0,5 s (80 g) ou 1,9 s (20 g). Pendant
+un appui, les touches sont grisées : un appui de plus ne s'empile pas. Les pas X/Y au rond (30 mm/s) sont surveillés de
+même (la limite seule), et refusés au-dessus d'elle. Au rond, la pointe ne descend jamais sous le plus haut dessus
+possible du rond (D-F). La force montrée et la limite partent du zéro pris pointe en l'air au début du calage, jamais
+de la tare d'un appui ; au-dessus de la limite, le bouton qui monte le plateau ne fait plus rien ; atteinte pendant un
+appui : arrêt, remontée de 1 mm, « Trop de pression ». Le palpage automatique approche aussi en un mouvement
+surveillé jusqu'à 2 mm au-dessus du contact attendu, et chaque toucher du rond est un mouvement ; seule la passe fine
+(0,01 mm, §5 bis) reste par pas.
 
 **Essai à blanc (STY-04).** « Essai sans stylo » demande d'abord « Essai sans stylo. La bague doit être vide : la buse
 passe à 65 mm de la feuille. » (« La bague est vide » ou « Retour »). L'essai se joue comme un stylo qui dépasse de
@@ -421,3 +430,24 @@ Prusa (pas d'échantillon pris par le capteur de filament ; la détection de con
 palpages). D-E : la poche du calage Z est dans la zone mesurée du plateau. D-F : au calage X/Y à la main, la pointe ne
 descend jamais sous le plus haut dessus possible du rond, et un pas X/Y est refusé (pointe relevée) au-delà de la
 limite.
+
+**Capteur écarté à tort (bêta .49, deuxième dessin : « Stylo détecté : 87 g », puis « Le capteur ne sent pas le
+stylo »).** Le zéro en l'air lisait la cellule par `WaitBarrier()`, qui attend un échantillon pris après l'appel : un
+échantillon toutes les 1,5 période en moyenne, idle() compris, soit environ 100 en 0,5 s au lieu de 160, et la règle de
+R4 en exigeait 100 : refus à tort, sur une cellule vivante. Désormais : 30 ms pour que la voie se pose après le passage
+en haute précision, puis chaque échantillon frais lu une fois d'après son horodatage (sans attente bloquante : une
+cellule qui ne répond plus ne fige pas le guide) ; vivante si ses échantillons ont continué d'arriver pendant 80 % de
+la fenêtre, si on en a lu au moins le quart de 320/s, et s'ils varient (`stylo_math::vie_cellule`, testé). Écartée,
+l'écran dit pourquoi, en petit sous le titre (« 12 échantillons en 500 ms. », « Valeur figée. », « Bruit 9 g pour
+20 g. »), et la même ligne part sur le port série (`pen sensor refused: …`).
+
+**Feutres à pointe courte et à cône (remarque de l'utilisateur du 11/12).** Beaucoup de feutres ont une pointe libre de
+1 à 3 mm puis un cône plus large. Au calage X/Y par le capteur, un toucher qui ne sent rien descend désormais juste sous
+le dessus du rond : la compression du seuil d'après la souplesse mesurée au calage Z (course du premier contact à la
+pression visée), plus 0,2 mm, entre 0,3 et 1,5 mm (`profondeur_toucher`) ; avant, toujours 1,5 mm, et le cône d'une
+pointe libre plus courte touchait le bord : rond vu trop large, « Calage à refaire ». Un rond vu plus large mais
+symétrique est accepté jusqu'à 13,5 mm (deux cordes à 1 mm près, `rond_plausible`) ; plus petit que 8,5, plus grand que
+13,5 ou ovale : refusé. Un feutre pinceau (très mou) qui n'atteint pas la pression visée 2 mm après le contact : « Pression
+pas atteinte 2 mm après le contact. Calage à la main. » (viser une pression plus basse). Pendant le tracé, l'enfoncement
+sous le contact vaut la course du calage, plus l'appui du fichier (0,6 mm au plus, butée du dessin), plus « Appui »
+(0,2 mm au plus) : un réglage par stylo de la pointe libre, envoyé par PrintForge, permettrait de le borner (à décider).

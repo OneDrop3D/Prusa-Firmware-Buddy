@@ -60,7 +60,8 @@ enum class Etape : uint8_t {
     doigt, ///< test du doigt (STY-01), une seule fois : pousser la pointe, force en direct ; ou à la main
     refus_pression, ///< calage par le capteur : pression visée pas atteinte 2 mm sous le contact, calage à la main
     trop_fort, ///< §5 : la limite (valeurs[0] : g) depuis le zéro en l'air, la pointe a été relevée
-    trop_agite, ///< §5 bis : bruit de la cellule trop fort pour la pression visée (valeurs[0] : g), à la main
+    trop_agite, ///< §5 bis : bruit de la cellule trop fort (valeurs : bruit, pression visée [g]), à la main
+    cellule_ecartee, ///< R4 : cellule muette au zéro (valeurs : 1 peu d'échantillons, 2 figée ; n ; ms), à la main
     refus_course, ///< §5 : rien senti 3 mm sous le contact attendu (le stylo a bougé ?), calage à la main
     premier_calage, ///< §5 : aucun dépassement connu, ce calage se fait à la main ; le capteur s'en servira ensuite
     gravite, ///< A1 : buse au-dessus de la poche, bague vide : le stylo glisse jusqu'à la tôle, on serre la vis
@@ -96,6 +97,7 @@ struct Vue {
     int16_t valeurs[4]; ///< E2 : buse, seuil, plateau, seuil [°C] ; R5 : mm ; R8 : dépassement, requis [mm]
     int16_t force; ///< sur la pointe [g], vers le haut positive, pendant les calages (tare : pointe en l'air)
     uint32_t couleur; ///< du stylo en cours (M2021 C), 0xRRGGBB ; sans_couleur : pas donnée
+    bool bouge; ///< un pas à la main en cours (les boutons du plateau attendent)
 };
 
 /// Demande de l'écran

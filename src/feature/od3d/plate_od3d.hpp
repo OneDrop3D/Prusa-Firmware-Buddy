@@ -99,6 +99,13 @@ constexpr int16_t bed_target(int16_t file_temp, Id id, std::span<const Material>
     return std::min(file_temp, plate);
 }
 
+/// IMP-102 : consigne du lit d'une de nos mesures (PA, débit, température minimale, assistant) pour la matière de
+/// l'emplacement : la règle d'une impression de cette seule matière, jamais plus chaude que temp
+constexpr int16_t measure_target(int16_t temp, Id id, std::string_view material, const Temps &t) {
+    const Material m = material_of(material);
+    return bed_target(temp, id, std::span(&m, 1), t);
+}
+
 // ---- Firmware (plate_od3d.cpp) ----
 
 Id current();
@@ -109,5 +116,8 @@ void set_temps(const Temps &t);
 /// Consigne du lit d'un G-code de l'impression (M140/M190, préchauffe de l'aperçu) : celle du plateau froid pour les
 /// matières du fichier (GCodeInfo), sinon celle du fichier. À n'appeler que pour une impression.
 int16_t for_print(int16_t file_temp);
+
+/// measure_target() avec le plateau posé : à passer à chaque consigne du lit d'une de nos mesures
+int16_t for_measure(int16_t temp, std::string_view material);
 
 } // namespace od3d::plate

@@ -6,6 +6,7 @@
 #include "force_probe_od3d.hpp"
 #include "measure_session_od3d.hpp"
 #include "pa_od3d.hpp"
+#include "plate_od3d.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -298,7 +299,7 @@ namespace {
             fail(Error::no_room);
             return false;
         }
-        const int16_t bed = std::clamp<int16_t>(place.bed_temperature > 0 ? place.bed_temperature : material.heatbed_temperature, 0, session::max_bed_temperature);
+        const int16_t bed = plate::for_measure(std::clamp<int16_t>(place.bed_temperature > 0 ? place.bed_temperature : material.heatbed_temperature, 0, session::max_bed_temperature), material.name.data()); // IMP-102
         const int16_t probe = session::mesh_ready() ? temperature : std::min<int16_t>(material.nozzle_preheat_temperature, temperature);
         st_phase = Phase::bed;
         if (const session::Result r = session.heat_bed(bed, probe); r != session::Result::ok) {

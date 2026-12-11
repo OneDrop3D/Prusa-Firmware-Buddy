@@ -8,6 +8,7 @@
 #include "measure_session_od3d.hpp"
 #include "spool_calib_od3d.hpp"
 #include "filament_memory_od3d.hpp"
+#include "plate_od3d.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -676,7 +677,7 @@ namespace {
         const int16_t probe = material.nozzle_preheat_temperature + (strstr(material.name.data(), "PET") && material.nozzle_preheat_temperature == 170 ? 5 : 0);
         return {
             .nozzle = t,
-            .bed = std::clamp<int16_t>(bed > 0 ? bed : material.heatbed_temperature, 0, session::max_bed_temperature),
+            .bed = plate::for_measure(std::clamp<int16_t>(bed > 0 ? bed : material.heatbed_temperature, 0, session::max_bed_temperature), material.name.data()), // IMP-102
             .probe = std::min<int16_t>(probe, t),
         };
     }

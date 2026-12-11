@@ -46,4 +46,8 @@ int16_t for_print(int16_t file_temp) {
     return bed_target(file_temp, id, std::span(used.list.data(), used.n), temps());
 }
 
+int16_t for_measure(int16_t temp, std::string_view material) {
+    return measure_target(temp, current(), material, temps());
+}
+
 } // namespace od3d::plate

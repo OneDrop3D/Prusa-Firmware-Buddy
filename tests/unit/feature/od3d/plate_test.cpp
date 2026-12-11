@@ -51,3 +51,14 @@ TEST_CASE("plate: material names and stored ids") {
     CHECK(cold(Id::cryogrip_glacier));
     CHECK_FALSE(cold(Id::bambu_textured));
 }
+
+TEST_CASE("plate: IMP-102, our measures heat the bed like a print of their single material") {
+    CHECK(measure_target(85, Id::cryogrip_glacier, "PETG", t) == 65); // l'assistant chauffait à 85 °C
+    CHECK(measure_target(60, Id::cryogrip_frostbite, "PLA", t) == 40);
+    CHECK(measure_target(85, Id::cryogrip_frostbite, "petg", t) == 60);
+    CHECK(measure_target(85, Id::prusa, "PETG", t) == 85); // plateau d'origine : rien ne change
+    CHECK(measure_target(60, Id::bambu_textured, "PLA", t) == 60);
+    CHECK(measure_target(35, Id::cryogrip_glacier, "PLA", t) == 35); // jamais plus chaud que demandé
+    CHECK(measure_target(0, Id::cryogrip_glacier, "PLA", t) == 0);
+    CHECK(measure_target(100, Id::cryogrip_glacier, "ASA", t) == 100); // autre matière : comme une impression
+}

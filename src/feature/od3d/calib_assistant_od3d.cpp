@@ -24,6 +24,7 @@
     #include "mpc_od3d.hpp"
     #include "nozzle_expansion_od3d.hpp"
     #include "pa_od3d.hpp"
+    #include "plate_od3d.hpp"
     #include "ptfe_od3d.hpp"
     #include "spool_calib_od3d.hpp"
     #include <feature/nozzle_thermal_compensation/nozzle_thermal_compensation.hpp>
@@ -360,8 +361,8 @@ namespace {
         if (s.test == Test::nozzle_expansion) {
             return nozzle_expansion::bed_temperature;
         }
-        const FilamentType type = FilamentType::for_tool(VirtualToolIndex::from_raw(s.slot));
-        return std::clamp<int16_t>(type.parameters().heatbed_temperature, 0, session::max_bed_temperature);
+        const FilamentTypeParameters m = FilamentType::for_tool(VirtualToolIndex::from_raw(s.slot)).parameters();
+        return plate::for_measure(std::clamp<int16_t>(m.heatbed_temperature, 0, session::max_bed_temperature), m.name.data()); // IMP-102
     }
 #endif
 
@@ -942,7 +943,7 @@ void level_bed([[maybe_unused]] uint8_t slot) {
     // palpage, puis origine, nettoyage et palpage (le plateau entier : rien n'y est encore imprimé)
     const FilamentTypeParameters m = type.parameters();
     const int16_t probe = std::min<int16_t>(m.nozzle_preheat_temperature, m.nozzle_temperature);
-    const int16_t bed = std::clamp<int16_t>(m.heatbed_temperature, 0, session::max_bed_temperature);
+    const int16_t bed = plate::for_measure(std::clamp<int16_t>(m.heatbed_temperature, 0, session::max_bed_temperature), m.name.data()); // IMP-102
     session::Session s(cancel_requested);
     thermalManager.setTargetBed(bed); // le plateau chauffe pendant l'origine (comme M140 avant G28 au départ de la CORE One)
     if (s.home(probe) == session::Result::ok && s.heat_bed(bed, probe) == session::Result::ok) {

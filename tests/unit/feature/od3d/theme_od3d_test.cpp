@@ -14,6 +14,7 @@
 #include <string>
 #include <span>
 #include <unistd.h>
+#include <utility>
 #include <vector>
 
 using namespace od3d;
@@ -168,9 +169,24 @@ TEST_CASE("od3d theme: lisible, couleurs clés uniques", "[od3d][theme]") {
         const theme::Theme &t = theme::get(theme::Id(i));
         const style::Palette &p = t.palette;
         INFO(t.name);
+        // Chaque texte de la v2 sur chaque fond où il se pose, comme contrast_pairs() de utils/od3d/themes_od3d.py (T109) :
+        // 4,5:1 partout
+        const Color grounds[] = { p.surface, p.secondary, p.choice, t.page_top, t.page_bottom, p.tab_bar, style::lighter(p.surface) };
+        for (const Color ink : { style::text, style::text_soft, text_muted }) {
+            for (const Color back : grounds) {
+                CHECK(contrast(ink, back) >= 4.5);
+            }
+        }
+        for (const Color back : { p.surface, p.choice, t.page_top }) {
+            CHECK(contrast(p.accent, back) >= 4.5);
+        }
         CHECK(contrast(p.on_accent, p.accent) >= 4.5);
-        CHECK(contrast(p.accent, p.surface) >= 4.5);
-        CHECK(contrast(text_muted, p.surface) >= 4.5);
+        CHECK(contrast(p.on_accent, p.accent_focus) >= 4.5);
+        for (const auto &[ink, fill] : { std::pair { style::warning, style::warning_fill }, std::pair { style::text_danger, style::danger_fill }, std::pair { style::ok, style::ok_fill } }) {
+            CHECK(contrast(ink, p.surface) >= 4.5);
+            CHECK(contrast(ink, fill) >= 4.5);
+            CHECK(contrast(style::text_strong, fill) >= 4.5);
+        }
         CHECK(contrast(text_muted, p.screen) >= 4.5);
         if (!t.art) {
             continue;

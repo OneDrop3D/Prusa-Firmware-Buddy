@@ -12,7 +12,7 @@ L'utilisateur a deux exigences constantes :
 - **L'écran** (`ui::PageScreen`, `page_screen_od3d.*`) remplit le modèle, pose des cibles invisibles (`ui::Zone`) et marque ce qui change. L'en-tête et la barre d'onglets sont deux fenêtres qui se peignent par le moteur (`ChromeView`, `widgets_od3d.*`) ; déjà à l'écran telles quelles, elles ne sont pas renvoyées (`chrome::kept`).
 - **Fenêtres directes** : une vignette, une courbe, le plan du plateau se peignent hors du flux (`ui::Direct`, blocs `// style-debut` comptés par le contrôle du style). Une vignette prête est un trou du flux : rien n'est envoyé dessous avant elle.
 - **Feuilles** (fiche d'une bobine, éditeur de valeur, question) : `ui::Sheet`, un flux elles aussi.
-- **Ce qui garde l'ancien dessin** (fenêtres qui peignent chacune leur rect, fond peint entre elles de haut en bas : `draw_whole`, `fill_background`, `GapFrame`, `Card`, `draw_rounded_frame`, `Record`) : les listes et les cadres des machines à états de Prusa (leurs lignes passent par le moteur, `menu_od3d.cpp`), le choix du thème (`screen_themes_od3d.*`, chantier des thèmes), le bouton du « Patientez » (`od3d::Button`, `dialog_wait_od3d.cpp`), l'anneau d'attente des cadres de Prusa (`od3d::Spinner`), la fermeture d'une feuille sur un écran qui n'est pas une page (`frost::close`). Le contrôle du style les compte comme exceptions déclarées, avec leur appelant.
+- **Ce qui garde l'ancien dessin** (fenêtres qui peignent chacune leur rect, fond peint entre elles de haut en bas : `draw_whole`, `fill_background`, `GapFrame`, `Card`, `draw_rounded_frame`, `Record`) : les listes et les cadres des machines à états de Prusa (leurs lignes passent par le moteur, `menu_od3d.cpp`), le bouton du « Patientez » (`od3d::Button`, `dialog_wait_od3d.cpp`), l'anneau d'attente des cadres de Prusa (`od3d::Spinner`), la fermeture d'une feuille sur un écran qui n'est pas une page (`frost::close`). Le contrôle du style les compte comme exceptions déclarées, avec leur appelant.
 
 ## 1. Couleurs
 
@@ -67,8 +67,9 @@ En Classique, `canvas` vaut `screen`, `glass` vaut `surface` et le dégradé est
 L'écran est regardé d'en haut, de biais : les couleurs sombres et saturées y virent au bleu délavé, et les cartes se détachaient mal des grands aplats.
 
 - **Le fond d'une page** (en-tête et barre d'onglets compris) est un **dégradé vertical léger**, du haut (`page_top`, le plus clair) au bas (`page_bottom`) : une couleur par ligne, calculée (`theme::under(style::screen, x, y)`), **sans lecture de fichier**. Rien d'autre : pas de texture, pas de motif. Le moteur mélange chaque point d'un texte au vrai point dessous ; l'ancien dessin passe par le pilote (`patch`, § 1.2).
-- **Les palettes des thèmes illustrés** viennent de `calm()` (`themes_od3d.py`) : des gris à peine teintés de la couleur du thème (`PAGE` : niveaux du haut, du milieu, du bas, des cartes ; teinte réduite pour les écuries), et l'accent éclairci juste assez pour 4,6:1 sur les cartes.
-- **Contrôles** (script et test) : texte estompé ≥ 4,5:1 en haut et en bas du dégradé, accent ≥ 4,5:1 en haut, luminance des cartes ≥ 2 × celle du haut de la page.
+- **Les palettes des thèmes illustrés** viennent de `calm()` (`themes_od3d.py`) : des gris à peine teintés de la couleur du thème (`PAGE` : niveaux du haut, du milieu, du bas, des cartes), et l'accent éclairci juste assez pour 4,6:1 sur les cartes (`lift()`). Une écurie ou un pilote teinte ses pages de son accent, comme une ambiance (avant le 11/12 : un gris carbone commun aux 20) ; Légende un peu plus (`tint` 1,3).
+- **Niveaux** (11/12, photo de l'écran réel en Légende : cartes peu détachées, vues de biais) : page plus sombre (haut 16, milieu 10, bas 4 ; avant 24, 16, 7), cartes au même niveau (44) : une carte ciblée (cartes + 15) doit garder le texte estompé à 4,5:1. Contraste cartes / haut de la page : 1,27 → 1,44.
+- **Contrôles** (script : `contrast_pairs()`, `--rapport` ; test : `theme_od3d_test.cpp`) : texte, texte doux et estompé à 4,5:1 sur les cartes, le relief, le choix, le haut et le bas de la page, les onglets et la carte ciblée ; l'accent sur les cartes, le choix et le haut de la page ; le texte sur l'accent et l'accent ciblé ; les états (`ok`, `warning`, `text_danger`) sur les cartes et sur leur fond, le texte fort sur les trois fonds d'état. Plus : luminance des cartes ≥ 2 × celle du haut de la page. Les contrôles d'un thème personnel à l'imprimante ne changent pas (THEME_PERSO.md § 3.3).
 - Classique ne change pas : fond uni, `page_top = page_bottom = screen`.
 
 ## 3. Géométrie
@@ -83,8 +84,8 @@ Les cotes sont des jetons (`style_od3d.hpp`) et la disposition se calcule (`layo
 | Page | `style::page` = x 8 à 471, y 46 à 271 ; marges de 8 px |
 | Focus | 2 px autour du corps de chaque élément actif (`style::with_ring`) ; la molette éclaircit le corps (`style::focused`), sans anneau |
 | Cibles tactiles | au moins 44 px pour le retour et les onglets |
-| Zones calmes de l'accueil | les textes de l'accueil, de l'en-tête et des onglets restent dans les `ZONES` de `themes_od3d.py` (§ 5.2) ; la case d'aperçu reste {12, 112, 187, 103} |
-| Tuiles du choix du thème | selon leur nombre n : n ≤ 2 en lignes pleine largeur (vignette 220 × 94 à gauche), puis 2 × 2, 3 × 2, 3 × 3, 3 × 4 (12 au plus) ; corps de 50 px au moins (`cells_fit`, `screen_themes_od3d.cpp`) |
+| Zones calmes de l'accueil | les textes de l'accueil, de l'en-tête et des onglets restent dans les `ZONES` et `ZONES_MORE` de `themes_od3d.py` (§ 5.2) ; la case d'aperçu reste {12, 112, 187, 103} |
+| Tuiles du choix du thème | `page_themes_od3d.hpp` : selon leur nombre n, 1 × 2 (n ≤ 2), 2 × 2, 3 × 2, 3 × 3, 3 × 4 (12 au plus) par `layout::cell`, la dernière seule sur sa rangée en pleine largeur ; corps de 48 px au moins (`static_assert`) |
 
 ## 4. Changer de thème
 
@@ -132,14 +133,19 @@ Il produit trois choses :
   - 4,5:1 pour les textes ;
   - 3:1 pour l'accent.
   La génération **échoue** si un pixel reste en dessous. Ces zones recopient la géométrie du firmware : déplacer un texte de l'accueil, de l'en-tête ou des onglets, c'est mettre ces zones à jour.
+- **Zones calmes en plus** (`ZONES_MORE`, 11/12, P4.11 du plan directeur) : toute la bande des bobines (y 46 à 103, texte estompé à 4,5:1 sur le verre et le verre ciblé), pour la rangée du haut d'une INDX à 6, 7 ou 8 têtes et les cartes larges (une bobine, INDX à 3 têtes), dont les textes sont au-dessus de y 80. Nos illustrations et celles que fait l'outil (`theme_perso.py`, par `calm_image`) les respectent ; **elles ne sont pas dans la table C++** (`OD3D_THEME_ZONES`) que l'imprimante applique à un thème personnel : un `.od3t` accepté hier l'est demain. Un thème personnel ancien peut donc laisser un libellé de la rangée du haut d'une INDX à 8 têtes sous 4,5:1.
 - Garder les éléments vifs hors des zones calmes : sinon le voile se voit comme un rectangle.
 - 256 couleurs par illustration, **sans tramage** (retour du 08/12 au soir : 16 couleurs tramées donnaient des images bruitées) : des aplats et des dégradés lisses. Éviter les textures fines (fibre de carbone, poussière d'étoiles serrée) : du bruit à l'œil, et des lignes qui se codent mal (100 Ko au lieu de 25).
 - **Le sujet est grand** : il remplit la case (voiture de la roue arrière au nez, ballon de 50 px…). Rien d'important sous une carte : seule la case montre l'illustration telle quelle.
+- **Écuries et pilotes** (`art_team`, 11/12, retour « trop simples ») : une scène par famille (`scene` : vibreur, grille de départ et ses feux, stands et garage éclairé de la couleur de l'écurie, course de nuit et ville), la voiture générique (`draw_car` : 172 px, modelée par la lumière du dessus, halo, ailerons, flasques ; `pattern` : où va la couleur secondaire), les bandes de la livrée (et du drapeau d'un pilote) sur toute la largeur, sous les textes de la carte du fichier et au-dessus des cartes du bas, où rien n'est écrit. Le décor est coupé à la case.
+- **Légende** (11/12, « à pousser plus loin ») : un portail de pierre éclairé d'or de l'intérieur, sa frise de runes inventées, un sentier, deux arbres anciens, des lucioles, le cadre doré ; une ruine lointaine à droite. Deux teintes (`LEGEND_HUES`) : `forest` (en place), des verts tirés vers le jaune, qui restent verts sur l'écran réel (il rend les verts bleutés et délavés de biais) ; `emerald`, l'ancienne, pour comparer dans les aperçus.
 
 ### 5.3 Catégories
 
-- Le choix du thème ouvre d'abord une page de tuiles de catégories (`CATEGORIES` : identifiant, nom, icône), puis les thèmes de la catégorie en tuiles (§ 3). Chaque tuile montre la vignette de la scène (`tiles.art`, recadrée au milieu), un trait de l'accent du thème et son nom ; le thème actuel a un contour de l'accent, une coche et son nom de l'accent. Une tuile de catégorie montre la vignette du thème actuel s'il en fait partie, sinon du premier.
-- `BANDS` : ligne de la scène où commence le sujet ; la vignette est centrée 12 lignes plus bas.
+- Le choix du thème ouvre d'abord une page de tuiles de catégories (`CATEGORIES` : identifiant, nom, icône), puis les thèmes de la catégorie en tuiles (§ 3). Écrans migrés (T109) : `page_themes_od3d.*` (la page), `screen_themes_od3d.*` (une cible par tuile ; la vignette est une fenêtre directe, `ThemeThumb`, lue d'un bloc dans la flash externe : en source du Canvas, une rangée de 3 vignettes de 11 à 20 Ko devrait tenir au tas en même temps).
+- Une tuile de thème montre la vignette de la scène, son nom et un trait de son accent ; le thème actuel a l'aspect « sélectionné » (contour de l'accent) et une coche sur sa vignette. Une tuile de catégorie montre la vignette du thème actuel s'il en fait partie (elle est alors « sélectionnée », le thème écrit dessous), sinon du premier, et le nombre de thèmes. Aucun texte de l'accent : il n'atteint pas 4,5:1 sur une tuile ciblée.
+- Où va la vignette : rangée pleine largeur, à gauche, à sa taille ; grille large (2 rangées), en haut ; **grille serrée** (3 ou 4 rangées), à gauche sur toute la hauteur, le nom à droite sur deux lignes : sa place est celle du plus long mot des noms de la page (`word_chars` : 8 caractères pour les écuries, 10 pour les pilotes). La vignette est réduite juste assez pour couvrir sa case, jamais agrandie (`themes_source`) ; sans vignette, les couleurs du thème (`themes_mock`). Plus de « fins bandeaux » (retour du 08/12).
+- `BANDS` : ligne de la scène où commence le sujet ; la vignette est centrée 12 lignes plus bas (écuries : 38, pour garder les étoiles et la voiture).
 - **12 thèmes au plus par catégorie** (une page de 4 × 3 tuiles, vérifié par le test).
 - Une icône de catégorie doit exister dans tous les `src/gui/res/*_used_imgs.txt` des imprimantes compilées.
 - Un nom trop long pour une ligne de tuile (15 caractères) réduit son prénom à l'initiale : « M. Schumacher ».
@@ -154,7 +160,7 @@ Il produit trois choses :
 
 **Mesure** : `OD3D_UI.CSV` (M2010) donne pour chaque dessin `art_reads` et `art_bytes` (lectures et octets de l'illustration), `whole` = 1 pour un écran entier (changement de page), puis `res_reads` et `res_us` (09/12 : lectures des icônes dans `/system/res/qoi.data` et temps passé à les chercher et les lire, pour les pages sans illustration). `draw_us` moins `dma_wait_us` est le calcul ; un `dma_wait_us` proche de `draw_us` montre un écran lent (21 MHz) ou des envois trop petits. `utils/od3d/decode_ui_csv.py` nomme les écrans et aligne un fichier commencé par un firmware plus ancien (colonnes ajoutées à la fin, cases vides). Un petit rectangle (marge, coin) part d'un seul envoi DMA (`ili9488_draw_bands`).
 
-**Budget** : toutes les illustrations et les vignettes ≤ 2,2 Mo de flash externe, ≤ 80 Ko par image. Au 08/12 au soir : ~0,69 Mo pour les 27 illustrations (écuries ~20 Ko, Aurore 56 Ko au plus) et ~0,34 Mo de vignettes, soit ~1,03 Mo (2,0 Mo avant). Une image lourde se relit davantage (ses rangées dépassent la fenêtre) : garder les dégradés verticaux et les aplats, éviter les dégradés horizontaux sur toute la largeur.
+**Budget** : toutes les illustrations et les vignettes ≤ 2,2 Mo de flash externe, ≤ 80 Ko par image. Au 11/12 (T109) : ~0,69 Mo pour les 27 illustrations (écuries 20 à 30 Ko, Aurore 53 Ko au plus) et ~0,36 Mo de vignettes, soit ~1,04 Mo (1,03 Mo le 08/12 au soir, 2,0 Mo avant). Une image lourde se relit davantage (ses rangées dépassent la fenêtre) : garder les dégradés verticaux et les aplats, éviter les dégradés horizontaux sur toute la largeur.
 
 ### 5.5 Thèmes personnels
 
@@ -165,7 +171,8 @@ Faits dans PrintForge ou par `utils/od3d/theme_perso.py` : un fichier `.od3t` (p
 - Illustrations originales, dessinées par le script.
 - **Aucun** logo, écusson, sponsor, numéro déposé, casque réel, portrait ni élément de Nintendo : ni Triforce, ni blason, ni épée, ni personnage, ni nom.
 - Les noms des écuries et des pilotes ne servent que de libellé.
-- Palmarès (`titles` dans `THEMES`) : des étoiles à cinq branches génériques, une par titre (titres mondiaux des pilotes, Coupes du monde de l'équipe de France de football). Jamais la forme d'un trophée réel. Nombres vérifiés le 09/12/2026 ; à revoir après chaque saison. Écuries et rugby : rien (pas de palmarès simple).
+- Palmarès (`titles` dans `THEMES`) : des étoiles à cinq branches génériques, dorées sur un halo, une par titre (titres mondiaux des pilotes, Coupes du monde de l'équipe de France de football). Jamais la forme d'un trophée réel ni un écusson. Nombres vérifiés le 09/12/2026 ; à revoir après chaque saison. Écuries et rugby : rien (pas de palmarès simple).
+- Décors des écuries : formes génériques de circuit (vibreur, cases de grille, portique de cinq paires de feux rouges, garage, ville). Aucun numéro, aucun texte, aucune forme de circuit réel.
 - Les livrées et les couleurs des drapeaux sont approchées.
 
 ## 6. Pièges connus

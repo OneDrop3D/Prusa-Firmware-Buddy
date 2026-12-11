@@ -69,6 +69,16 @@ ZONES = [
     ((0, 299, 480, 317), "tabs", "accent", 3.0),
 ]
 
+# Zones calmes en plus, pour nos illustrations et celles que fait l'outil des thèmes personnels (theme_perso.py, qui passe
+# par calm_image) : PAS dans la table C++ que l'imprimante applique aux thèmes personnels (THEME_PERSO.md § 3.3 : un .od3t
+# accepté hier l'est demain). Toute la bande des bobines, y 46 à 103 : la rangée du haut d'une INDX à 6, 7 ou 8 têtes
+# (cartes basses, libellés vers y 51 à 66) et les cartes larges (une seule bobine, INDX à 3 têtes : matière vers y 56 à
+# 74, état estompé dessous) ont leurs textes au-dessus de y 80 (plan directeur, P4.11).
+ZONES_MORE = [
+    ((8, 46, 473, 103), "glass", TEXT_MUTED, 4.5),
+    ((8, 46, 473, 103), "focus", TEXT_MUTED, 4.5),
+]
+
 # La fenêtre de la scène : la case d'aperçu de l'accueil sans vignette montre l'illustration telle quelle
 # (screen_home_od3d.cpp, thumb_rect). Le sujet de chaque thème s'y dessine.
 WIN = (12, 112, 187, 103)
@@ -167,7 +177,10 @@ def lift(accent: int, under: int, need: float = 4.6) -> int:
 # Fonds des thèmes illustrés (retour du 08/12 au soir) : l'écran est regardé de biais, d'en haut, et les couleurs sombres
 # saturées y virent au bleu délavé. Des gris à peine teintés, plus des cartes nettement plus claires que la page.
 # Niveaux de gris (0..255) : haut, milieu, bas du dégradé de la page, cartes, barre d'onglets (accueil)
-PAGE = dict(top=24, mid=16, bottom=7, surface=44, tabs=10, chroma_page=7, chroma_surface=8)
+# 11/12 (photo de l'écran réel en Légende : cartes peu détachées, vues de biais) : la page plus sombre, les cartes au même
+# niveau (une carte ciblée, cartes + 15, garde le texte estompé à 4,5:1 : pas plus claires) ; contraste cartes / haut de la
+# page 1,27 → 1,44. Avant : haut 24, milieu 16, bas 7, onglets 10
+PAGE = dict(top=16, mid=10, bottom=4, surface=44, tabs=8, chroma_page=7, chroma_surface=8)
 
 
 def calm(hint: int, accent: int, dark_on_accent: bool, tint: float = 1.0) -> tuple[dict, int, int]:
@@ -177,6 +190,18 @@ def calm(hint: int, accent: int, dark_on_accent: bool, tint: float = 1.0) -> tup
     surface = tone(hint, PAGE["surface"], cs)
     p = derive(tone(hint, PAGE["mid"], cp), surface, tone(hint, PAGE["tabs"], cp / 2), lift(accent, surface), dark_on_accent)
     return p, tone(hint, PAGE["top"], cp), tone(hint, PAGE["bottom"], cp / 2)
+
+
+# Légende (retour du 11/12 : « à pousser plus loin » ; l'écran réel rend les verts délavés et bleutés, vu de biais) : deux
+# teintes de forêt. A (forest, en place) : des verts tirés vers le jaune, qui restent verts sur l'écran ; B (emerald) : les
+# verts bleutés d'avant, pour comparer dans les aperçus. (fond haut, milieu, bas, plus bas ; arbres de loin à près ; pierre)
+LEGEND_HUES = dict(
+    forest=dict(sky=(0x16301A, 0x122814, 0x0B1A0C, 0x040904), hills=0x1F4424, trees=(0x1D4620, 0x14341A, 0x0B2010, 0x050D06),
+                stone=0x3A4A30, lit=0x9AA878, hint=0x1C2C0E),
+    emerald=dict(sky=(0x0D2A1D, 0x0B2419, 0x08180F, 0x030805), hills=0x163D2C, trees=(0x16402C, 0x0E2E1F, 0x08190F, 0x040C07),
+                 stone=0x2C4A38, lit=0x6F8F6A, hint=0x0B1D14),
+)
+LEGEND_HUE = "forest"
 
 
 CATEGORIES = [
@@ -208,18 +233,20 @@ class Theme:
 
 # Tuiles du choix du thème : un bandeau de 140 × 24 px de la scène (1 px pour 1,34 de la scène), à partir de cette
 # ligne de la scène, pour montrer le sujet (voiture, ruines, soleil, ballon…)
-BANDS = dict(team=50, legend=30, aurora=8, synthwave=38, ocean=24, stars=18, forge=42, football=50, rugby=48)
+BANDS = dict(team=38, legend=32, aurora=8, synthwave=38, ocean=24, stars=18, forge=42, football=50, rugby=48)
 
-CARBON = 0x14161A  # teinte des écuries et des pilotes : gris froid
+TEAM_TINT = 1.0  # part de la teinte de l'écurie dans ses pages (comme une ambiance)
 
 
-def mood(ident, name, hint, accent, art, **params):
-    p, top, bottom = calm(hint, accent, True)
+def mood(ident, name, hint, accent, art, tint=1.0, **params):
+    p, top, bottom = calm(hint, accent, True, tint)
     return Theme(ident, name, True, "moods" if art not in ("football", "rugby") else "france", p, art, params, page=(top, bottom))
 
 
 def team(ident, name, accent, livery, art="team", **kw):
-    p, top, bottom = calm(CARBON, accent, True, tint=0.4)
+    """Une écurie ou un pilote : ses pages prennent un peu de sa couleur (l'accent), comme les ambiances (retour du 08/12 :
+    « trop simples » ; avant le 11/12, un gris carbone commun à tous) ; scene, pattern : art_team"""
+    p, top, bottom = calm(accent, accent, True, tint=TEAM_TINT)
     return Theme(ident, name, False, kw.pop("category", "teams"), p, art, dict(livery=livery, **kw), page=(top, bottom))
 
 
@@ -229,39 +256,39 @@ def team(ident, name, accent, livery, art="team", **kw):
 # Livrées : (couleur principale, secondaire, filet, roues/jantes) ; couleurs de livrée approchées, sans logo ni sponsor.
 THEMES = [
     Theme("classic", "Classic", True, "classic", dict(CLASSIC)),
-    mood("legend", "Legend", 0x0B1D14, 0xE9B949, "legend"),
-    team("mclaren", "McLaren", 0xFF8000, (0xFF8000, 0x1C1C1E, 0x2D9CDB, 0x111111)),
-    team("ferrari", "Ferrari", 0xFF4655, (0xD8000F, 0xF2F2F2, 0x111111, 0xD8000F)),
-    team("red_bull", "Red Bull", 0xFFC906, (0x1E2A5E, 0xDB0A40, 0xFFC906, 0x101321)),
-    team("mercedes", "Mercedes", 0x27F4D2, (0x1A1A1C, 0xB8BCC2, 0x00D7B6, 0x111111)),
-    team("aston_martin", "Aston Martin", 0xCEDC00, (0x00594F, 0x0B2E29, 0xCEDC00, 0x0B1E1B)),
-    team("alpine", "Alpine", 0x0093CC, (0x0B67B8, 0x141B2E, 0xFF87BC, 0x0B1020)),
-    team("williams", "Williams", 0x64C4FF, (0x0A3FD8, 0x0B1A3A, 0x64C4FF, 0x0B1430)),
-    team("racing_bulls", "Racing Bulls", 0x6692FF, (0xECEEF2, 0x2449C6, 0xE0103A, 0x1A1D26)),
-    team("haas", "Haas", 0xFF5A66, (0xE9EAEC, 0x1A1A1D, 0xE6002B, 0x1A1A1D)),
-    team("audi", "Audi", 0xFF3D57, (0x9EA2A8, 0x18181B, 0xF50537, 0x18181B)),
-    team("cadillac", "Cadillac", 0xE6E7EA, (0xF0F0F2, 0x111113, 0x9A9DA3, 0x111113)),
+    mood("legend", "Legend", LEGEND_HUES[LEGEND_HUE]["hint"], 0xE9B949, "legend", tint=1.3),
+    team("mclaren", "McLaren", 0xFF8000, (0xFF8000, 0x1C1C1E, 0x2D9CDB, 0x111111), scene="kerb", pattern="split"),
+    team("ferrari", "Ferrari", 0xFF4655, (0xD8000F, 0xF2F2F2, 0xF2F2F2, 0xD8000F), scene="grid", pattern="solid"),
+    team("red_bull", "Red Bull", 0xFFC906, (0x1E2A5E, 0xDB0A40, 0xFFC906, 0x101321), scene="night", pattern="flash"),
+    team("mercedes", "Mercedes", 0x27F4D2, (0x1A1A1C, 0xB8BCC2, 0x00D7B6, 0x111111), scene="pit", pattern="nose"),
+    team("aston_martin", "Aston Martin", 0xCEDC00, (0x00594F, 0x0B2E29, 0xCEDC00, 0x0B1E1B), scene="kerb", pattern="split"),
+    team("alpine", "Alpine", 0x0093CC, (0x0B67B8, 0x141B2E, 0xFF87BC, 0x0B1020), scene="night", pattern="flash"),
+    team("williams", "Williams", 0x64C4FF, (0x0A3FD8, 0x0B1A3A, 0x64C4FF, 0x0B1430), scene="grid", pattern="split"),
+    team("racing_bulls", "Racing Bulls", 0x6692FF, (0xECEEF2, 0x2449C6, 0xE0103A, 0x1A1D26), scene="pit", pattern="flash"),
+    team("haas", "Haas", 0xFF5A66, (0xE9EAEC, 0x1A1A1D, 0xE6002B, 0x1A1A1D), scene="kerb", pattern="split"),
+    team("audi", "Audi", 0xFF3D57, (0x9EA2A8, 0x18181B, 0xF50537, 0x18181B), scene="night", pattern="nose"),
+    team("cadillac", "Cadillac", 0xE6E7EA, (0xF0F0F2, 0x111113, 0x9A9DA3, 0x111113), scene="grid", pattern="split"),
     mood("aurora", "Northern Lights", 0x0A1626, 0x3DDC97, "aurora"),
     mood("synthwave", "Synthwave", 0x1A0A26, 0xFF4FD8, "synthwave"),
     mood("ocean", "Ocean depths", 0x062033, 0x2EC4D6, "ocean"),
     mood("starry_night", "Starry Night", 0x0A0F26, 0x8FB8FF, "stars"),
     mood("forge", "Forge embers", 0x1A0B07, 0xFF8A3D, "forge"),
     # 08/12 (2e demande) : Renault, pilotes, équipes de France
-    team("renault", "Renault", 0xFFD200, (0xFFD200, 0x141414, 0xF2F2F2, 0x141414)),
+    team("renault", "Renault", 0xFFD200, (0xFFD200, 0x141414, 0xF2F2F2, 0x141414), scene="pit", pattern="split"),
     team("schumacher", "Michael Schumacher", 0xFF4655, (0xCC0010, 0xF2F2F2, 0x161616, 0x161616), category="drivers", titles=7,
-         flag=(0x161616, 0xD00000, 0xFFCC00)),
+         flag=(0x161616, 0xD00000, 0xFFCC00), scene="grid", pattern="solid"),
     team("hamilton", "Lewis Hamilton", 0x27F4D2, (0xC9CDD2, 0x161618, 0x00D7B6, 0x161618), category="drivers", titles=7,
-         flag=(0x0B2A6B, 0xF2F2F2, 0xC8102E)),
+         flag=(0x0B2A6B, 0xF2F2F2, 0xC8102E), scene="night", pattern="split"),
     team("verstappen", "Max Verstappen", 0xFF8A1F, (0x1B2550, 0xDB0A40, 0xFFC906, 0x101321), category="drivers", titles=4,
-         flag=(0xAE1C28, 0xF2F2F2, 0x21468B), glow=0xFF7A00),
+         flag=(0xAE1C28, 0xF2F2F2, 0x21468B), glow=0xFF7A00, scene="kerb", pattern="flash"),
     team("vettel", "Sebastian Vettel", 0xFFC906, (0x22296A, 0x6A2C91, 0xFFC906, 0x101321), category="drivers", titles=4,
-         flag=(0x161616, 0xD00000, 0xFFCC00)),
+         flag=(0x161616, 0xD00000, 0xFFCC00), scene="night", pattern="flash"),
     team("prost", "Alain Prost", 0xFF5A66, (0xE5E5E8, 0xD3101C, 0x1A2D7A, 0x161616), category="drivers", titles=4,
-         flag=(0x1E3A8A, 0xF2F2F2, 0xD3101C)),
+         flag=(0x1E3A8A, 0xF2F2F2, 0xD3101C), scene="pit", pattern="split"),
     team("alonso", "Fernando Alonso", 0x4FB3FF, (0x2A7FD4, 0xF5C800, 0x0D1B3A, 0x101828), category="drivers", titles=2,
-         flag=(0xC60B1E, 0xFFC400, 0xC60B1E)),
+         flag=(0xC60B1E, 0xFFC400, 0xC60B1E), scene="kerb", pattern="split"),
     team("raikkonen", "Kimi Räikkönen", 0xE6B84A, (0x121214, 0xC9A13B, 0x5A4A22, 0x121214), category="drivers", titles=1,
-         flag=(0xF2F2F2, 0x003580, 0xF2F2F2)),
+         flag=(0xF2F2F2, 0x003580, 0xF2F2F2), scene="grid", pattern="nose"),
     mood("france_football", "Football", 0x071530, 0x4F8BFF, "football", titles=2),
     mood("france_rugby", "Rugby", 0x081226, 0x6FA0FF, "rugby"),
 ]
@@ -394,57 +421,91 @@ def shade(raw, f):
     return raw_of(int(r * f), int(g * f), int(b * f))
 
 
-def draw_car(art: Art, x0: float, y0: float, length: float, livery, facing_right=True):
-    """Monoplace générique de profil (règlement 2026 : plus courte, aileron avant simplifié), nez vers la droite.
-    Unités : 100 de long, sol à 24. Livrée = (principale, secondaire, filet, jantes). Aucun logo ni numéro."""
+def draw_car(art: Art, x0: float, y0: float, length: float, livery, pattern: str = "split"):
+    """Monoplace générique de profil, nez vers la droite, dessinée ici : aucun logo, sponsor, numéro ni casque réel.
+    Coque modelée par la lumière du dessus, pontons et leur creux, halo, ailerons, roues à flasques. Unités : 100 de
+    long, sol à y = 24 (x0, y0 : coin haut gauche). Livrée = (principale, secondaire, filet, jantes) ; pattern : où va la
+    secondaire (split : bas de la coque ; flash : éclair en biais sur le ponton ; nose : nez et capot moteur ; solid :
+    nulle part, le filet seul)."""
+    np = art.np
     main, second, stripe, rims = livery
     k = length / 100.0
-    im, d = art.layer()
-    # Ombre au sol
+
+    def pts(points):
+        return P(points, x0, y0, k)
+
+    # Ombre au sol, large et douce
     sh, sd = art.layer()
-    sd.ellipse([(x0 + 4 * k) * S, (y0 + 22.2 * k) * S, (x0 + 98 * k) * S, (y0 + 25.6 * k) * S], fill=(0, 0, 0, 200))
-    art.over(sh, blur=2.2)
-    # Aileron arrière : dérive et plans
-    d.polygon(P([(1, 2.2), (11.5, 2.2), (11.5, 4.6), (1, 4.6)], x0, y0, k), fill=rgba(second))
-    d.polygon(P([(1.5, 4.6), (10, 4.6), (10, 6.0), (1.5, 6.0)], x0, y0, k), fill=rgba(shade(second, 0.7)))
-    d.polygon(P([(0.6, 1.4), (3.0, 1.4), (3.6, 13.5), (1.2, 13.5)], x0, y0, k), fill=rgba(main))
-    d.polygon(P([(3.0, 11), (9, 11), (9, 13.2), (3.0, 13.2)], x0, y0, k), fill=rgba(shade(second, 0.5)))
-    # Capot moteur et aileron de requin
-    d.polygon(P([(7, 12.6), (14, 9.6), (30, 7.2), (42, 5.6), (47, 5.2), (47, 9.5), (30, 12.0), (14, 13.6)], x0, y0, k), fill=rgba(second))
-    # Coque principale (pontons, cockpit, nez)
-    body = [(13, 19.6), (13, 13.4), (22, 11.6), (33, 10.4), (43, 9.4), (49, 9.0), (53, 9.6), (60, 10.6), (69, 12.4),
-            (79, 14.4), (88, 16.0), (93.5, 17.6), (90, 18.6), (75, 19.0), (55, 19.6), (35, 20.4), (20, 20.4)]
-    d.polygon(P(body, x0, y0, k), fill=rgba(main))
-    # Filet de livrée le long du ponton
-    d.polygon(P([(20, 15.4), (48, 13.4), (72, 14.8), (88, 16.6), (88, 17.4), (72, 16.4), (48, 15.4), (20, 17.2)], x0, y0, k), fill=rgba(stripe))
-    # Prise d'air au-dessus du pilote, arceau
-    d.polygon(P([(41.5, 5.2), (46.6, 4.0), (48.2, 4.6), (48.2, 9.0), (42.5, 9.4)], x0, y0, k), fill=rgba(shade(second, 0.85)))
-    d.polygon(P([(44.5, 5.0), (47.6, 4.3), (47.8, 6.2), (45.0, 6.6)], x0, y0, k), fill=rgba(0x0A0A0B))
-    # Casque générique (gris neutre, sans motif) et halo
-    hc = (x0 + 52.6 * k) * S, (y0 + 7.4 * k) * S
-    d.ellipse([hc[0] - 2.3 * k * S, hc[1] - 2.3 * k * S, hc[0] + 2.3 * k * S, hc[1] + 2.0 * k * S], fill=rgba(0x4A4D52))
-    d.line(P([(48.8, 8.6), (51.0, 6.0), (55.5, 5.6), (60.5, 9.6)], x0, y0, k), fill=rgba(0x111114), width=max(2, int(1.25 * k * S)), joint="curve")
-    # Fond plat et lame
-    d.polygon(P([(12, 20.4), (86, 19.2), (86, 20.6), (12, 21.6)], x0, y0, k), fill=rgba(0x0E0E10))
-    # Aileron avant et dérive
-    d.polygon(P([(83, 19.6), (99.2, 19.0), (99.6, 21.2), (83, 21.4)], x0, y0, k), fill=rgba(second))
-    d.polygon(P([(96.6, 15.4), (99.4, 15.4), (99.8, 21.2), (97.0, 21.2)], x0, y0, k), fill=rgba(main))
-    d.polygon(P([(85, 18.0), (96, 17.6), (96, 18.6), (85, 19.0)], x0, y0, k), fill=rgba(stripe))
+    sd.ellipse([(x0 + 2 * k) * S, (y0 + 22.4 * k) * S, (x0 + 99 * k) * S, (y0 + 25.8 * k) * S], fill=(0, 0, 0, 220))
+    art.over(sh, blur=2.6)
+    # ---- La coque : couleurs pleines, puis modelée ----
+    im, d = art.layer()
+    d.polygon(pts([(0, 1.2), (11.5, 1.2), (11.5, 3.6), (0, 3.6)]), fill=rgba(second if pattern != "solid" else main))  # aileron arrière
+    d.polygon(pts([(0.6, 3.9), (10.4, 3.9), (10.4, 5.6), (0.6, 5.6)]), fill=rgba(shade(second if pattern != "solid" else main, 0.7)))  # volet
+    d.polygon(pts([(0.2, 0.8), (2.6, 0.8), (3.2, 14.2), (0.8, 14.2)]), fill=rgba(shade(main, 0.8)))  # dérive
+    d.polygon(pts([(2.6, 13.4), (11.5, 13.4), (11.5, 15.8), (2.6, 15.8)]), fill=rgba(0x16171A))  # aileron bas, diffuseur
+    cover = [(10, 12.4), (14, 10.4), (26, 8.4), (38, 6.4), (43, 4.8), (47.6, 4.4), (47.6, 9.6), (30, 12.2), (14, 13.8)]
+    d.polygon(pts(cover), fill=rgba(second if pattern == "nose" else main))  # capot moteur
+    body = [(12, 19.6), (12, 13.8), (20, 12.3), (30, 11.1), (42, 9.9), (49, 9.3), (54, 9.5), (61, 10.7), (70, 12.7), (80, 14.7),
+            (89, 16.3), (95, 17.5), (96.6, 18.3), (92, 18.9), (78, 19.3), (58, 19.9), (36, 20.5), (18, 20.5)]
+    d.polygon(pts(body), fill=rgba(main))
+    if pattern == "split":
+        d.polygon(pts([(12, 16.4), (30, 15.6), (56, 15.8), (78, 16.8), (92, 17.8), (96.4, 18.3), (92, 18.9), (78, 19.3), (58, 19.9),
+                       (36, 20.5), (12, 20.5)]), fill=rgba(second))
+        d.polygon(pts([(12, 15.7), (30, 14.9), (56, 15.1), (78, 16.1), (93, 17.2), (93, 17.8), (78, 16.8), (56, 15.8), (30, 15.6), (12, 16.4)]),
+                  fill=rgba(stripe))
+    elif pattern == "flash":
+        d.polygon(pts([(24, 20.5), (38, 10.6), (47, 9.7), (34, 20.5)]), fill=rgba(second))
+        d.polygon(pts([(35.4, 20.5), (48.6, 9.6), (51.4, 9.4), (38.4, 20.5)]), fill=rgba(stripe))
+        d.polygon(pts([(64, 11.4), (88, 16.1), (88, 16.9), (64, 12.2)]), fill=rgba(stripe))
+    elif pattern == "nose":
+        d.polygon(pts([(64, 11.2), (70, 12.7), (80, 14.7), (89, 16.3), (95, 17.5), (96.6, 18.3), (92, 18.9), (78, 19.3), (64, 19.7)]), fill=rgba(second))
+        d.polygon(pts([(60.4, 10.6), (64.6, 11.3), (64.6, 19.7), (60.4, 19.8)]), fill=rgba(stripe))
+    else:  # solid : un filet le long du ponton
+        d.polygon(pts([(18, 16.2), (48, 14.4), (74, 15.8), (90, 17.4), (90, 18.1), (74, 16.6), (48, 15.2), (18, 17.0)]), fill=rgba(stripe))
+    d.polygon(pts([(23, 18.9), (56, 18.5), (58, 19.9), (36, 20.5), (21, 20.5)]), fill=(0, 0, 0, 110))  # creux sous le ponton
+    d.polygon(pts([(39.4, 11.6), (43.6, 11.2), (44.2, 14.4), (40.0, 14.6)]), fill=rgba(0x0A0A0C))  # entrée d'air du ponton
+    d.polygon(pts([(41.5, 4.9), (46.8, 3.7), (48.4, 4.3), (48.4, 9.2), (42.2, 9.8)]), fill=rgba(shade(main, 0.62)))  # prise d'air
+    d.polygon(pts([(44.6, 5.0), (47.6, 4.4), (47.8, 6.2), (45.0, 6.6)]), fill=rgba(0x060607))
+    d.polygon(pts([(11, 20.5), (88, 19.1), (88, 20.7), (11, 21.7)]), fill=rgba(0x0D0D0F))  # fond plat
+    d.polygon(pts([(84, 17.9), (98, 17.3), (98.4, 18.7), (84, 19.1)]), fill=rgba(stripe))  # volet de l'aileron avant
+    d.polygon(pts([(82, 19.5), (99.4, 18.9), (99.8, 21.3), (82, 21.5)]), fill=rgba(second if pattern != "solid" else shade(main, 0.75)))
+    d.polygon(pts([(96.8, 14.8), (99.6, 14.8), (100, 21.5), (97.2, 21.5)]), fill=rgba(shade(main, 0.85)))  # dérive avant
+    # Lumière du dessus : chaque point de la coque éclairci en haut, assombri en bas (relief), sur sa propre couche
+    arr = np.asarray(im, dtype=np.float32)
+    yy = (art.y - y0) / k  # en unités de la voiture
+    light = np.clip(1.28 - 0.026 * yy, 0.62, 1.3)[..., None]
+    arr[..., :3] = np.clip(arr[..., :3] * light, 0, 255)
+    im = art.Image.fromarray(arr.astype("uint8"), "RGBA")
     art.over(im)
-    # Reflets : bande claire sur le haut de la coque (lumière du dessus)
+    # Reflet : un filet clair sur l'arête du haut de la coque et du capot
     hl, hd = art.layer()
-    hd.polygon(P([(16, 12.6), (33, 10.9), (49, 9.6), (60, 11.0), (79, 14.9), (79, 15.6), (60, 12.2), (49, 11.0), (33, 12.0), (16, 13.8)], x0, y0, k),
-               fill=(255, 255, 255, 70))
-    art.over(hl, blur=0.6)
-    # Roues : pneus, jantes, enjoliveurs
+    hd.line(pts([(14, 13.2), (30, 10.9), (42, 9.5), (49, 8.9), (54, 9.1), (61, 10.3), (70, 12.3), (80, 14.3), (89, 15.9)]), fill=(255, 255, 255, 130),
+            width=max(1, int(0.55 * k * S)), joint="curve")
+    hd.line(pts([(14, 10.6), (26, 8.6), (38, 6.6), (43, 5.0)]), fill=(255, 255, 255, 90), width=max(1, int(0.45 * k * S)))
+    art.over(hl, blur=0.5)
+    # Pilote : casque gris uni (générique), halo noir, rétroviseur
+    pl, pd = art.layer()
+    hc = (x0 + 52.0 * k) * S, (y0 + 7.6 * k) * S
+    pd.ellipse([hc[0] - 2.4 * k * S, hc[1] - 2.4 * k * S, hc[0] + 2.4 * k * S, hc[1] + 2.0 * k * S], fill=rgba(0x55585E))
+    pd.ellipse([hc[0] - 1.0 * k * S, hc[1] - 1.8 * k * S, hc[0] + 1.8 * k * S, hc[1] - 0.2 * k * S], fill=rgba(0x9A9EA6))  # reflet
+    pd.line(pts([(47.8, 8.8), (50.4, 5.8), (55.4, 5.3), (60.4, 9.5)]), fill=rgba(0x0E0E10), width=max(2, int(1.3 * k * S)), joint="curve")
+    pd.polygon(pts([(57.2, 7.2), (60.2, 7.0), (60.2, 8.2), (57.2, 8.4)]), fill=rgba(shade(main, 0.7)))
+    # Bras de suspension
+    for a, b in (((24, 14.6), (19.4, 16.4)), ((25, 16.8), (19.4, 17.2)), ((71, 13.6), (80.4, 16.8)), ((73, 17.4), (80.4, 17.6))):
+        pd.line(pts([a, b]), fill=rgba(0x101012), width=max(1, int(0.6 * k * S)))
+    art.over(pl)
+    # Roues : pneu, flanc, flasque de la couleur des jantes, moyeu
     wh, wd = art.layer()
-    for cx, r in ((19.0, 7.0), (79.5, 6.6)):
+    for cx, r in ((19.0, 7.4), (80.6, 7.0)):
         c = ((x0 + cx * k) * S, (y0 + (24 - r) * k) * S)
         R = r * k * S
-        wd.ellipse([c[0] - R, c[1] - R, c[0] + R, c[1] + R], fill=rgba(0x0C0C0D))
+        wd.ellipse([c[0] - R, c[1] - R, c[0] + R, c[1] + R], fill=rgba(0x0A0A0B))
+        wd.ellipse([c[0] - R * 0.9, c[1] - R * 0.9, c[0] + R * 0.9, c[1] + R * 0.9], outline=rgba(0x2C2D31), width=max(1, int(0.5 * k * S)))
         wd.ellipse([c[0] - R * 0.64, c[1] - R * 0.64, c[0] + R * 0.64, c[1] + R * 0.64], fill=rgba(rims))
-        wd.ellipse([c[0] - R * 0.5, c[1] - R * 0.5, c[0] + R * 0.5, c[1] + R * 0.5], fill=rgba(0x202124))
-        wd.arc([c[0] - R * 0.92, c[1] - R * 0.92, c[0] + R * 0.92, c[1] + R * 0.92], 200, 330, fill=rgba(0x3A3B3F), width=max(1, int(0.5 * k * S)))
+        wd.ellipse([c[0] - R * 0.5, c[1] - R * 0.5, c[0] + R * 0.5, c[1] + R * 0.5], fill=rgba(0x1C1D20))
+        wd.ellipse([c[0] - R * 0.16, c[1] - R * 0.16, c[0] + R * 0.16, c[1] + R * 0.16], fill=rgba(shade(rims, 0.8)))
+        wd.arc([c[0] - R * 0.92, c[1] - R * 0.92, c[0] + R * 0.92, c[1] + R * 0.92], 200, 320, fill=rgba(0x4A4B50), width=max(1, int(0.55 * k * S)))
     art.over(wh)
 
 
@@ -515,84 +576,219 @@ def win_frame(art: Art, gold=0xD9A93F, light=0xF5D98A):
 GOLD = 0xE9B949  # palmarès : étoiles génériques, dessinées ici
 
 
-def titles(art: Art, n: int, cx: float, cy: float, r: float = 5.5):
-    """Palmarès (demande du 08/12 la nuit) : n étoiles à cinq branches génériques, en rangée centrée sur cx — ni trophée,
-    ni écusson, ni numéro"""
-    im, d = art.layer()
-    step = 2 * r + 4
+def titles(art: Art, n: int, cx: float, cy: float, r: float = 6.0):
+    """Palmarès (demande du 08/12 la nuit, gardée le 11/12) : n étoiles à cinq branches génériques en rangée centrée sur
+    cx, dorées sur un halo — ni trophée, ni écusson, ni numéro"""
+    if not n:
+        return
+    step = 2 * r + 3
     x0 = cx - step * (n - 1) / 2
     for i in range(n):
+        art.glow(x0 + i * step, cy, r * 1.9, r * 1.9, 0xFFD27A, 0.35, 1.6)
+    im, d = art.layer()
+    for i in range(n):
         x = x0 + i * step
-        pts = []
-        for k in range(10):
-            a = math.radians(-90 + 36 * k)
-            rr = r if k % 2 == 0 else r * 0.45
-            pts.append(((x + math.cos(a) * rr) * S, (cy + math.sin(a) * rr) * S))
-        d.polygon(pts, fill=rgba(GOLD))
+        for rr, col in ((r + 1.0, 0x5A4310), (r, GOLD)):
+            star = []
+            for k in range(10):
+                a = math.radians(-90 + 36 * k)
+                rad = rr if k % 2 == 0 else rr * 0.45
+                star.append(((x + math.cos(a) * rad) * S, (cy + math.sin(a) * rad) * S))
+            d.polygon(star, fill=rgba(col))
+        d.polygon([((x - r * 0.15) * S, (cy - r * 0.7) * S), ((x + r * 0.15) * S, (cy - r * 0.7) * S), (x * S, (cy - 0.2) * S)], fill=rgba(0xFFF1C2))
     art.over(im, blur=0.15)
 
 
+def sweep(art: Art, cols, y_left, y_right, width, gap, alpha=210, opacity=0.8, blur=0.6):
+    """Bandes de livrée sur toute la largeur, en biais doux (de y_left à gauche à y_right à droite), à bords nets : à
+    travers le verre des cartes, la page prend les couleurs de l'écurie"""
+    im, d = art.layer()
+    for i, col in enumerate(cols):
+        off = i * (width + gap)
+        a0, a1 = y_left + off, y_right + off
+        d.polygon([(-10 * S, a0 * S), ((W + 10) * S, a1 * S), ((W + 10) * S, (a1 + width) * S), (-10 * S, (a0 + width) * S)], fill=rgba(col, alpha))
+    art.over(im, blur=blur, opacity=opacity)
+
+
+def track(art: Art, gy, top=0x24262B, bottom=0x101114):
+    """Asphalte sous la voiture, dans la case : un dégradé vertical, la ligne blanche du bord"""
+    wx, wy, ww, wh = WIN
+    im, d = art.layer()
+    for i in range(int(wy + wh + 4 - gy)):
+        t = i / max(1, wy + wh + 4 - gy)
+        d.line([((wx - 4) * S, (gy + i) * S), ((wx + ww + 4) * S, (gy + i) * S)], fill=rgba(mix(top, bottom, int(256 * t))), width=S)
+    art.over(im)
+
+
+def scene_kerb(art: Art, p, gy):
+    """Vibreur : la tribune et ses projecteurs au loin, un vibreur aux couleurs de l'écurie au premier plan"""
+    main, second, stripe, _ = p["livery"]
+    wx, wy, ww, wh = WIN
+    art.glow(wx + ww * 0.3, wy + 18, 46, 18, 0xDCE6FF, 0.45, 1.6)
+    art.glow(wx + ww * 0.8, wy + 22, 40, 16, 0xDCE6FF, 0.35, 1.6)
+    im, d = art.layer()
+    stand = [(wx - 6, gy - 6), (wx - 6, wy + 40), (wx + ww * 0.5, wy + 32), (wx + ww + 6, wy + 38), (wx + ww + 6, gy - 6)]
+    d.polygon([(x * S, y * S) for x, y in stand], fill=rgba(0x0D0E12))
+    for i, x in enumerate(range(int(wx), int(wx + ww), 7)):
+        y = wy + 43 + (i % 3) * 4 - 6 * math.sin(i / 5.0)
+        d.rectangle([x * S, y * S, (x + 2) * S, (y + 1.4) * S], fill=rgba(0xF4E3B8 if i % 5 else main, 170))
+    art.over(im, blur=0.2)
+    track(art, gy)
+    # Le vibreur : des dents de la couleur principale et blanches, en légère courbe, au bord bas de la case
+    im, d = art.layer()
+    for i in range(-2, 16):
+        x = wx + i * 13
+        y = gy + 9 + 0.006 * (x - wx - ww / 2) ** 2 * 0.25
+        col = main if i % 2 else 0xEDEDED
+        d.polygon([(x * S, y * S), ((x + 13) * S, (y - 0.6) * S), ((x + 11) * S, (y + 6) * S), ((x - 2) * S, (y + 6.6) * S)], fill=rgba(col, 240))
+    d.line([((wx - 4) * S, (gy + 4) * S), ((wx + ww + 4) * S, (gy + 4) * S)], fill=rgba(0xE8E8E8, 200), width=S)
+    art.over(im, blur=0.2)
+
+
+def scene_grid(art: Art, p, gy, lights_y):
+    """Grille de départ : le portique des feux (cinq paires de feux rouges, génériques), les cases blanches au sol"""
+    main, second, stripe, _ = p["livery"]
+    wx, wy, ww, wh = WIN
+    art.glow(wx + ww * 0.5, lights_y + 6, ww * 0.7, 26, 0xFF3020, 0.28, 1.5)
+    im, d = art.layer()
+    d.rectangle([(wx - 6) * S, lights_y * S, (wx + ww + 6) * S, (lights_y + 3) * S], fill=rgba(0x17181C))
+    for i in range(5):
+        cx = wx + ww * (0.18 + 0.16 * i)
+        d.rounded_rectangle([(cx - 7) * S, (lights_y + 3) * S, (cx + 7) * S, (lights_y + 16) * S], radius=2 * S, fill=rgba(0x0B0B0D))
+        for j in (0, 1):
+            d.ellipse([(cx - 5.5 + 6 * j) * S, (lights_y + 6.5) * S, (cx - 0.5 + 6 * j) * S, (lights_y + 11.5) * S], fill=rgba(0xFF2A1A))
+    art.over(im, blur=0.2)
+    for i in range(5):
+        art.glow(wx + ww * (0.18 + 0.16 * i), lights_y + 9, 11, 8, 0xFF4A2A, 0.55, 1.4)
+    track(art, gy, 0x2A2C31, 0x121316)
+    im, d = art.layer()
+    for x in (wx + 4, wx + ww * 0.62):  # deux cases de la grille, en équerre
+        d.line([(x * S, (gy + 7) * S), ((x + 52) * S, (gy + 7) * S)], fill=rgba(0xEDEDED, 230), width=2 * S)
+        d.line([((x + 52) * S, (gy + 7) * S), ((x + 52) * S, (gy + 2) * S)], fill=rgba(0xEDEDED, 230), width=2 * S)
+    art.over(im, blur=0.2)
+
+
+def scene_pit(art: Art, p, gy):
+    """Les stands : le garage éclairé de la couleur de l'écurie, le muret, les lignes de la voie des stands"""
+    main, second, stripe, _ = p["livery"]
+    wx, wy, ww, wh = WIN
+    im, d = art.layer()
+    d.rectangle([(wx - 6) * S, (wy - 4) * S, (wx + ww + 6) * S, (gy - 2) * S], fill=rgba(0x1A1C21))
+    for x in range(int(wx) - 6, int(wx + ww) + 6, 31):  # panneaux du mur
+        d.line([(x * S, (wy - 4) * S), (x * S, (gy - 2) * S)], fill=rgba(0x2A2D33), width=S)
+    gx0, gx1 = wx + ww * 0.12, wx + ww * 0.88
+    d.rectangle([gx0 * S, (wy + 14) * S, gx1 * S, (gy - 2) * S], fill=rgba(shade(main, 0.32)))
+    for i in range(4):  # rampes de lumière au plafond du garage
+        x = gx0 + (gx1 - gx0) * (0.12 + 0.25 * i)
+        d.rectangle([(x - 10) * S, (wy + 16) * S, (x + 10) * S, (wy + 18) * S], fill=rgba(0xF2F4F8))
+    art.over(im, blur=0.2)
+    art.glow((gx0 + gx1) / 2, wy + 30, (gx1 - gx0) * 0.55, 30, main, 0.45, 1.4)
+    art.glow((gx0 + gx1) / 2, wy + 18, (gx1 - gx0) * 0.5, 8, 0xFFFFFF, 0.25, 1.6)
+    track(art, gy, 0x2B2D33, 0x15161A)
+    im, d = art.layer()
+    d.line([((wx - 4) * S, (gy + 3) * S), ((wx + ww + 4) * S, (gy + 3) * S)], fill=rgba(0xEDEDED, 220), width=S)
+    d.line([((wx - 4) * S, (gy + 11) * S), ((wx + ww + 4) * S, (gy + 11) * S)], fill=rgba(0xF2C14E, 200), width=S)
+    art.over(im, blur=0.2)
+
+
+def scene_night(art: Art, p, gy):
+    """Course de nuit : la ville et ses lumières floues, les projecteurs, la piste mouillée qui reflète la voiture"""
+    main, second, stripe, _ = p["livery"]
+    wx, wy, ww, wh = WIN
+    rng = art.np.random.default_rng(sum(p["livery"]) & 0xFFFF)
+    im, d = art.layer()
+    x = wx - 6
+    while x < wx + ww + 6:  # immeubles
+        w_ = rng.uniform(10, 22)
+        h_ = rng.uniform(18, 46)
+        d.rectangle([x * S, (gy - 10 - h_) * S, (x + w_) * S, (gy - 2) * S], fill=rgba(0x0C0E16))
+        for yy in range(int(gy - 8 - h_), int(gy - 6), 5):
+            for xx in range(int(x + 2), int(x + w_ - 2), 4):
+                if rng.random() < 0.35:
+                    d.rectangle([xx * S, yy * S, (xx + 1.4) * S, (yy + 1.6) * S], fill=rgba(0xFFD98A, 200))
+        x += w_ + rng.uniform(1, 4)
+    art.over(im, blur=0.15)
+    bokeh(art, [main, stripe, 0xFFE3A0, 0xFFFFFF], seed=sum(p["livery"]) & 0xFFF, count=22, y0=wy + 6, y1=gy - 30, rmin=1.6, rmax=4.0,
+          opacity=0.7, x0=wx, x1=wx + ww)
+    art.glow(wx + 20, wy + 4, 30, 16, 0xFFFFFF, 0.5, 1.5)
+    art.glow(wx + ww - 24, wy + 4, 30, 16, 0xFFFFFF, 0.45, 1.5)
+    track(art, gy, 0x1C1F27, 0x0A0B10)
+    # Reflets de la ville et de la livrée sur la piste mouillée : des traits verticaux flous
+    im, d = art.layer()
+    for i in range(18):
+        xx = wx + rng.uniform(0, ww)
+        col = [main, 0xFFD98A, stripe][i % 3]
+        d.line([(xx * S, (gy + 2) * S), (xx * S, (gy + rng.uniform(6, 14)) * S)], fill=rgba(col, 90), width=S)
+    art.over(im, blur=0.8)
+
+
+SCENES = dict(kerb=scene_kerb, grid=scene_grid, pit=scene_pit, night=scene_night)
+
+
 def art_team(art: Art, p):
+    """Écuries et pilotes (retour du 08/12 : « trop simples ») : une scène par famille de livrée (vibreur, grille de départ,
+    stands, course de nuit), la voiture grande et modelée dans la case de l'accueil, les couleurs de l'écurie en bandes
+    sur toute la largeur, le drapeau et les étoiles du palmarès d'un pilote"""
+    np = art.np
     main, second, stripe, rims = p["livery"]
     flag = p.get("flag")
     wx, wy, ww, wh = WIN
-    # Fond : nuit de circuit, un dégradé lisse (la fibre de carbone d'avant était du bruit, et pesait 100 Ko par image)
-    art.vgrad([(0, 0x1D1F24), (110, 0x15171B), (220, 0x0C0D10), (320, 0x060709)])
-    # Grandes bandes de livrée (ou du drapeau du pilote) en biais sur tout l'écran, à bords nets
-    if flag:
-        bands(art, flag, 190, 64, 0.6, alpha=215, blur=0.35, opacity=0.55)
-        bands(art, (main, stripe), 384, 24, 0.6, alpha=235, blur=0.35, opacity=0.85)
+    art.vgrad([(0, 0x1C1E24), (110, 0x14161B), (220, 0x0C0D11), (320, 0x07080A)])
+    # Bandes de la livrée (et du drapeau d'un pilote) sur toute la largeur, en biais doux : à droite, elles passent sous les
+    # textes de la carte du fichier et au-dessus des cartes du bas, là où rien n'est écrit (pas de voile sur elles) ; ailleurs
+    # le verre des cartes et les marges les montrent
+    cols = (main, second, stripe) + (tuple(flag) if flag else ())
+    sweep(art, cols, 222, 160, 9 if not flag else 6, 3, opacity=0.85)
+    backdrop = art.a.copy()
+    gy = wy + wh - 14  # le sol de la voiture
+    scene = p.get("scene", "kerb")
+    titled = bool(p.get("titles"))
+    if scene == "grid":
+        scene_grid(art, p, gy, wy + (24 if titled else 8))
     else:
-        bands(art, (main, second, stripe), 262, 40, 0.6, alpha=225, blur=0.35, opacity=0.8)
-    # Dans la fenêtre : tribune en contre-jour et ses lumières, halo de l'écurie derrière la voiture
-    art.glow(wx + ww * 0.5, wy + 14, ww * 0.7, 18, 0xC8D2E6, 0.22, 1.6)
-    im, d = art.layer()
-    stand = [(wx - 10, wy + 40), (wx - 10, wy + 27), (wx + ww * 0.45, wy + 21), (wx + ww + 10, wy + 25), (wx + ww + 10, wy + 40)]
-    d.polygon([(x * S, y * S) for x, y in stand], fill=rgba(0x0B0C0F))
-    d.line([((wx - 10) * S, (wy + 27) * S), ((wx + ww * 0.45) * S, (wy + 21) * S), ((wx + ww + 10) * S, (wy + 25) * S)], fill=rgba(0x3A3E46), width=S)
-    for i, x in enumerate(range(int(wx) - 6, int(wx + ww) + 8, 6)):
-        y = wy + 29 + (i % 3) * 3
-        d.rectangle([x * S, y * S, (x + 1.4) * S, (y + 1.2) * S], fill=rgba(0xF4E3B8 if i % 4 else main, 210))
-    art.over(im, blur=0.2)
-    art.glow(wx + ww * 0.6, wy + wh * 0.68, ww * 0.62, wh * 0.4, p.get("glow", main), 0.5, 1.6)
-    # Piste : asphalte, vibreur aux couleurs de l'écurie, ligne blanche
-    gy = wy + wh - 13
-    im, d = art.layer()
-    d.rectangle([(wx - 4) * S, gy * S, (wx + ww + 4) * S, (wy + wh + 4) * S], fill=rgba(0x17181B))
-    d.rectangle([(wx - 4) * S, (gy + 9) * S, (wx + ww + 4) * S, (gy + 10) * S], fill=rgba(0xD8D8D8, 200))
-    for i in range(int(wx) - 24, int(wx + ww) + 24, 16):
-        col = 0xE6E6E6 if ((i // 16) % 2) else main
-        d.polygon([(i * S, gy * S), ((i + 16) * S, gy * S), ((i + 13) * S, (gy + 4) * S), ((i - 3) * S, (gy + 4) * S)], fill=rgba(col, 235))
-    art.over(im, blur=0.2)
-    # Traînées de vitesse derrière la voiture (horizontales : des aplats, peu de place)
-    speed_lines(art, (wx - 20, wy + 34, ww * 0.55, wh - 50), [main, stripe, 0xFFFFFF], seed=sum(p["livery"]) & 0xFFFF, count=14, opacity=0.6)
-    # La voiture, grande : de la roue arrière au nez ; l'aileron arrière sort de la case (elle file vers la droite)
-    length = 232
-    draw_car(art, wx - 44, gy + 2 - 24 * length / 100, length, p["livery"])
-    if p.get("titles"):
-        titles(art, p["titles"], wx + ww / 2, wy + 9)  # au-dessus de la tribune, dans la case de l'accueil
+        SCENES[scene](art, p, gy)
+    art.glow(wx + ww * 0.52, gy - 14, ww * 0.55, 26, p.get("glow", main), 0.35, 1.6)
+    length = 172
+    draw_car(art, wx + (ww - length) / 2 + 2, gy - 24 * length / 100, length, p["livery"], p.get("pattern", "split"))
+    if titled:
+        titles(art, p["titles"], wx + ww / 2, wy + 12)
+    # Le décor reste dans la case : hors d'elle, le fond d'avant la scène
+    inside = (art.x >= wx) & (art.x < wx + ww) & (art.y >= wy) & (art.y < wy + wh)
+    art.a = np.where(inside[..., None], art.a, backdrop).astype(np.float32)
+
+
 
 
 def art_legend(art: Art, p):
     np = art.np
     wx, wy, ww, wh = WIN
-    # Nuit de conte : vert profond, brume, forêt en couches tout le long ; dans la fenêtre, ruines au clair de lune
-    art.vgrad([(0, 0x0D2A1D), (110, 0x0B2419), (215, 0x08180F), (320, 0x030805)])
-    art.glow(wx + ww * 0.66, wy + 26, 70, 46, 0x9FD9A8, 0.35, 1.8)
-    art.glow(wx + ww * 0.66, wy + 26, 15, 15, 0xFFF3C4, 1.0, 1.0)  # lune
+    hue = LEGEND_HUES[p.get("hue", LEGEND_HUE)]
+    sky = hue["sky"]
+    art.vgrad([(0, sky[0]), (110, sky[1]), (215, sky[2]), (320, sky[3])])
+    # Lune et rais de lumière au-dessus de la case ; brume dorée
+    mx, my = wx + ww * 0.74, wy + 18
+    art.glow(mx, my, 80, 50, 0xBFE0A0, 0.32, 1.8)
+    art.glow(mx, my, 11, 11, 0xFFF3C4, 1.0, 1.0)
     im, d = art.layer()
-    for ang in (-0.5, -0.25, 0.0, 0.25):
-        cx, cy = wx + ww * 0.66, wy + 26
-        x1 = cx + math.sin(ang) * 200
-        d.polygon([((cx - 4) * S, cy * S), ((cx + 4) * S, cy * S), ((x1 + 18) * S, (cy + 160) * S), ((x1 - 18) * S, (cy + 160) * S)], fill=(230, 225, 160, 50))
+    for ang in (-0.55, -0.3, -0.08, 0.16):
+        x1 = mx + math.sin(ang) * 220
+        d.polygon([((mx - 3) * S, my * S), ((mx + 3) * S, my * S), ((x1 + 16) * S, (my + 170) * S), ((x1 - 16) * S, (my + 170) * S)], fill=(236, 226, 160, 46))
     art.over(im, blur=5, add=True, opacity=0.6)
-    # Montagnes lointaines et forêt en couches sur toute la largeur
+    # Collines et forêt en couches sur toute la largeur (à droite, sous les textes du fichier : une ruine lointaine dorée)
     rng = np.random.default_rng(3)
     im, d = art.layer()
-    pts = [(0, 170)] + [(x, 132 + 18 * math.sin(x / 31.0) + 10 * math.sin(x / 11.0)) for x in range(0, W + 10, 10)] + [(W, 230), (0, 230)]
-    d.polygon([(x * S, y * S) for x, y in pts], fill=rgba(0x163D2C))
+    pts = [(0, 170)] + [(x, 134 + 16 * math.sin(x / 31.0) + 9 * math.sin(x / 11.0)) for x in range(0, W + 10, 10)] + [(W, 230), (0, 230)]
+    d.polygon([(x * S, y * S) for x, y in pts], fill=rgba(hue["hills"]))
     art.over(im, blur=0.6)
-    for base_y, col, hmin, hmax, step in ((200, 0x16402C, 22, 44, 12), (214, 0x0E2E1F, 30, 58, 15), (240, 0x08190F, 40, 80, 18), (300, 0x040C07, 50, 100, 24)):
+    im, d = art.layer()  # la ruine lointaine : un pan d'arche sur la colline, à droite
+    rx, ry = 395, 182
+    d.rectangle([(rx - 4) * S, (ry - 20) * S, (rx + 2) * S, ry * S], fill=rgba(hue["stone"]))
+    d.rectangle([(rx + 26) * S, (ry - 14) * S, (rx + 32) * S, ry * S], fill=rgba(hue["stone"]))
+    d.arc([(rx - 4) * S, (ry - 38) * S, (rx + 32) * S, (ry - 4) * S], 180, 300, fill=rgba(hue["stone"]), width=5 * S)
+    art.over(im, blur=0.3)
+    art.glow(rx + 14, ry - 12, 26, 12, 0xF2C35A, 0.35, 1.5)
+    for base_y, col, hmin, hmax, step in ((200, hue["trees"][0], 22, 44, 12), (214, hue["trees"][1], 30, 58, 15), (240, hue["trees"][2], 40, 80, 18),
+                                          (300, hue["trees"][3], 50, 100, 24)):
         im, d = art.layer()
         x = -10
         while x < W + 30:
@@ -602,29 +798,56 @@ def art_legend(art: Art, p):
             x += step * rng.uniform(0.7, 1.25)
         d.rectangle([0, base_y * S, W * S, H * S], fill=rgba(col))
         art.over(im, blur=0.25)
-    # Ruines dans la fenêtre : deux arches et une colonne brisée, pierre éclairée par la lune
+    bokeh(art, [0xF4D27A, 0xE9B949, 0xFFF1B8], seed=11, count=70, y0=40, y1=300, rmin=0.8, rmax=2.0, opacity=1.0)
+    backdrop = art.a.copy()
+    # ---- La case : un portail de pierre éclairé d'or de l'intérieur, au bout d'un sentier, entre deux arbres anciens ----
+    gx, base = wx + ww * 0.5, wy + wh - 16
+    art.glow(gx, base - 34, 60, 40, 0xF2C35A, 0.5, 1.4)  # la lumière qui sort du portail
     im, d = art.layer()
-    stone, lit = rgba(0x2C4A38), rgba(0x6F8F6A)
-    bx = wx + 30
-    for cx in (bx, bx + 34, bx + 68):
-        d.rectangle([(cx - 5) * S, (wy + 44) * S, (cx + 5) * S, (wy + 92) * S], fill=stone)
-        d.line([((cx + 4) * S, (wy + 46) * S), ((cx + 4) * S, (wy + 92) * S)], fill=lit, width=S)
-    for a0 in (bx, bx + 34):
-        d.arc([a0 * S, (wy + 28) * S, (a0 + 34) * S, (wy + 62) * S], 180, 360, fill=stone, width=7 * S)
-        d.arc([a0 * S, (wy + 28) * S, (a0 + 34) * S, (wy + 62) * S], 250, 330, fill=lit, width=S)
-    d.rectangle([(bx - 8) * S, (wy + 40) * S, (bx + 76) * S, (wy + 46) * S], fill=stone)
-    d.rectangle([(bx + 92) * S, (wy + 66) * S, (bx + 100) * S, (wy + 92) * S], fill=stone)
-    d.polygon([((bx + 92) * S, (wy + 66) * S), ((bx + 100) * S, (wy + 66) * S), ((bx + 96) * S, (wy + 59) * S)], fill=stone)
-    # Glyphes runiques inventés sur la frise
-    for i, cx in enumerate(range(int(bx) - 4, int(bx) + 74, 9)):
-        g = [(cx * S, (wy + 45) * S), ((cx + 3) * S, (wy + 41) * S), ((cx + 6) * S, (wy + 45) * S)] if i % 2 else [(cx * S, (wy + 41) * S), ((cx + 3) * S, (wy + 45) * S)]
-        d.line(g, fill=rgba(0xF2D27E, 220), width=S)
+    stone, lit = rgba(hue["stone"]), rgba(hue["lit"])
+    # Arche : deux piliers, l'arc, le linteau et sa frise
+    for side in (-1, 1):
+        px = gx + side * 26
+        d.rectangle([(px - 6) * S, (base - 50) * S, (px + 6) * S, base * S], fill=stone)
+        d.line([((px + 5 * side) * S, (base - 48) * S), ((px + 5 * side) * S, base * S)], fill=lit, width=S)
+        d.rectangle([(px - 8) * S, (base - 4) * S, (px + 8) * S, base * S], fill=stone)  # socle
+    d.arc([(gx - 32) * S, (base - 82) * S, (gx + 32) * S, (base - 18) * S], 180, 360, fill=stone, width=9 * S)
+    d.arc([(gx - 32) * S, (base - 82) * S, (gx + 32) * S, (base - 18) * S], 215, 325, fill=lit, width=S)
+    d.rectangle([(gx - 42) * S, (base - 58) * S, (gx + 42) * S, (base - 51) * S], fill=stone)
+    # L'intérieur de l'arche : un voile d'or
+    d.pieslice([(gx - 23) * S, (base - 73) * S, (gx + 23) * S, (base - 27) * S], 180, 360, fill=(242, 205, 110, 150))
+    d.rectangle([(gx - 20) * S, (base - 50) * S, (gx + 20) * S, base * S], fill=(242, 205, 110, 120))
+    # Sentier de dalles vers le portail
+    for i, (yy, w_) in enumerate(((base + 3, 30), (base + 8, 40), (base + 13, 52))):
+        d.ellipse([(gx - w_ / 2 + (i % 2) * 4) * S, (yy - 2) * S, (gx + w_ / 2 + (i % 2) * 4) * S, (yy + 2.4) * S], fill=rgba(hue["lit"], 200))
     art.over(im, blur=0.25)
-    art.glow(bx + 34, wy + 50, 30, 20, 0xF2D27E, 0.18, 1.5)
-    # Lucioles dorées partout, plus serrées dans la fenêtre
-    bokeh(art, [0xF4D27A, 0xE9B949, 0xFFF1B8], seed=11, count=60, y0=40, y1=300, rmin=0.8, rmax=2.0, opacity=1.0)
-    bokeh(art, [0xF4D27A, 0xFFF1B8], seed=12, count=26, y0=wy + 30, y1=wy + wh - 6, rmin=0.8, rmax=1.8, opacity=1.0, x0=wx + 6, x1=wx + ww - 6)
-    win_frame(art)
+    art.glow(gx, base - 20, 24, 30, 0xFFE7A0, 0.45, 1.6)
+    # Runes inventées sur la frise, dorées et lumineuses
+    im, d = art.layer()
+    for i, cx in enumerate(range(int(gx - 38), int(gx + 38), 8)):
+        g = [(cx * S, (base - 52) * S), ((cx + 3) * S, (base - 57) * S), ((cx + 6) * S, (base - 52) * S)] if i % 2 else [(cx * S, (base - 57) * S), ((cx + 3) * S, (base - 52) * S), ((cx + 6) * S, (base - 57) * S)]
+        d.line(g, fill=rgba(0xFFE08A, 235), width=S)
+    art.over(im, blur=0.2)
+    art.glow(gx, base - 55, 44, 7, 0xF2C35A, 0.4, 1.5)
+    # Deux arbres anciens qui encadrent le portail : troncs, branches, couronnes en plusieurs masses, bord éclairé côté lune
+    im, d = art.layer()
+    dark, rim = rgba(hue["trees"][3]), rgba(hue["lit"], 150)
+    for side in (-1, 1):
+        tx = gx + side * 70
+        d.polygon([((tx - 6) * S, base * S), ((tx + 6) * S, base * S), ((tx + 2.5) * S, (base - 58) * S), ((tx - 2.5) * S, (base - 58) * S)], fill=dark)
+        d.line([(tx * S, (base - 40) * S), ((tx - side * 18) * S, (base - 58) * S)], fill=dark, width=3 * S)
+        d.line([(tx * S, (base - 50) * S), ((tx + side * 10) * S, (base - 66) * S)], fill=dark, width=2 * S)
+        for dx, dy, r in ((0, -68, 15), (-13, -60, 12), (13, -61, 12), (-side * 22, -56, 9), (4, -78, 10)):
+            cx, cy = tx + dx, base + dy
+            d.ellipse([(cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S], fill=dark)
+            d.arc([(cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S], 250, 340, fill=rim, width=S)
+    art.over(im, blur=0.3)
+    # Brume au pied du portail, lucioles dorées plus serrées dans la case, cadre doré ; la scène reste dans la case
+    art.glow(gx, base + 6, ww * 0.6, 8, 0xD8E8C0, 0.18, 1.4)
+    bokeh(art, [0xF4D27A, 0xFFF1B8], seed=12, count=34, y0=wy + 26, y1=wy + wh - 6, rmin=0.8, rmax=1.9, opacity=1.0, x0=wx + 6, x1=wx + ww - 6)
+    win_frame(art, gold=0xE6B547, light=0xFFE3A0)
+    inside = (art.x >= wx) & (art.x < wx + ww) & (art.y >= wy) & (art.y < wy + wh)
+    art.a = np.where(inside[..., None], art.a, backdrop).astype(np.float32)
 
 
 def art_aurora(art: Art, p):
@@ -917,7 +1140,7 @@ def calm_image(t: Theme, base, spots):
     for attempt in range(16):
         factor = np.ones((H, W), dtype=np.float32)
         margin = 1.0 + 0.06 * (1 + attempt)
-        for (x0, y0, x1, y1), layer, ink, need in ZONES:
+        for (x0, y0, x1, y1), layer, ink, need in ZONES + ZONES_MORE:
             ink = t.palette["accent"] if ink == "accent" else ink
             target = (lum_raw(ink) + 0.05) / (need * margin) - 0.05
             patch = layer_color(np, base[y0:y1, x0:x1], t, layer)
@@ -944,7 +1167,7 @@ def calm_image(t: Theme, base, spots):
         # Une couleur de la palette peut rester trop claire dans une zone calme : ce point prend la couleur la plus proche
         # parmi celles qui gardent le contraste
         scr = np.asarray(im, dtype=np.float32)
-        for (x0, y0, x1, y1), layer, ink, need in ZONES:
+        for (x0, y0, x1, y1), layer, ink, need in ZONES + ZONES_MORE:
             ink = t.palette["accent"] if ink == "accent" else ink
             target = (lum_raw(ink) + 0.05) / need - 0.05
             ok = lum_array(np, layer_color(np, pal_arr, t, layer)) <= target
@@ -1002,9 +1225,10 @@ def build_palette(Image, im, spots, colors=COLORS):
 
 
 def check_zones(np, out, t: Theme):
-    """Liste des zones où un pixel donne un contraste trop faible au texte (vide : tout va bien)"""
+    """Liste des zones (contrat et zones en plus) où un pixel donne un contraste trop faible au texte (vide : tout va
+    bien)"""
     bad = []
-    for (x0, y0, x1, y1), layer, ink, need in ZONES:
+    for (x0, y0, x1, y1), layer, ink, need in ZONES + ZONES_MORE:
         ink = t.palette["accent"] if ink == "accent" else ink
         patch = layer_color(np, out[y0:y1, x0:x1], t, layer)
         lum = lum_array(np, patch)

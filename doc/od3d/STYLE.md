@@ -357,8 +357,8 @@ Exceptions, toujours écrites : `// style: <raison>` en fin de ligne (une teinte
 C1 et C4 toujours. Chaque exception est comptée dans `utils/od3d/controle_style_base.txt` (`… ecrire`, à commiter).
 Avant de pousser : `python3 utils/od3d/controle_style.py verifier`. Depuis le nettoyage B7 (T108), la base ne contient
 plus que des exceptions déclarées (fenêtres directes, valeurs des éléments de Prusa, ancien dessin encore appelé, chacun
-avec sa raison) et le choix du thème (`screen_themes_od3d.cpp`, chantier des thèmes) : un écart nouveau se voit tout de
-suite.
+avec sa raison) ; le choix du thème en est sorti (T109 : `page_themes_od3d.*`, `screen_themes_od3d.*`) : un écart
+nouveau se voit tout de suite.
 
 ## 9. Le banc d'images (`tests/unit/feature/od3d/banc/`)
 

@@ -659,7 +659,7 @@ namespace {
     }
 } // namespace
 
-// style-debut: carte de l'ancien dessin : tuiles du choix du thème (screen_themes_od3d.cpp), bouton du « Patientez »
+// style-debut: carte de l'ancien dessin : bouton du « Patientez », atelier_od3d.cpp
 Card::Card(window_t *parent, Rect16 rect, Action action, Color body_color, Color back, uint8_t radius)
     : window_t(parent, rect)
     , action(action)

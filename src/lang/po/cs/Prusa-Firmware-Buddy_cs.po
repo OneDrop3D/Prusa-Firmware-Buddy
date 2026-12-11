@@ -12500,11 +12500,11 @@ msgstr "Zasekl se od prvního kroku: nic uloženo. Zkontrolujte extruder."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid ""
-"Extruder jumps at the purge spot (~60 mm of filament, 1 min). Then filament "
-"accel. = jump / K. Line 0.45 x 0.2 mm."
+"Faster prints, not finer ones. For a fine part, keep Prusa's value (Clear). "
+"Measure: jumps at the purge spot, ~60 mm, 1 min."
 msgstr ""
-"Skoky extruderu na místě purge (~60 mm filamentu, 1 min). Pak akcel. "
-"filamentu = skok / K. Čára 0.45 x 0.2 mm."
+"Rychlejší tisk, ne hezčí. Pro hezký díl ponechte hodnotu Prusa (Smazat). "
+"Měření: skoky na místě purge, ~60 mm, 1 min."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid ""

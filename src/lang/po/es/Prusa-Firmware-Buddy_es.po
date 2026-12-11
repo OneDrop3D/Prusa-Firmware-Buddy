@@ -12741,11 +12741,11 @@ msgstr "Se atascó desde el primer escalón: nada guardado. Revisa el extrusor."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid ""
-"Extruder jumps at the purge spot (~60 mm of filament, 1 min). Then filament "
-"accel. = jump / K. Line 0.45 x 0.2 mm."
+"Faster prints, not finer ones. For a fine part, keep Prusa's value (Clear). "
+"Measure: jumps at the purge spot, ~60 mm, 1 min."
 msgstr ""
-"Saltos del extrusor en la zona de purga (~60 mm de filamento, 1 min). Luego "
-"acel. filamento = salto / K. Línea 0,45 x 0,2 mm."
+"Más rápido, no más bonito. Para una pieza bonita, mantenga el valor Prusa "
+"(Borrar). Medida: saltos en la zona de purga, ~60 mm, 1 min."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid ""

@@ -12732,11 +12732,11 @@ msgstr "Bloccato dal primo gradino: nulla salvato. Controlla l'estrusore."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid ""
-"Extruder jumps at the purge spot (~60 mm of filament, 1 min). Then filament "
-"accel. = jump / K. Line 0.45 x 0.2 mm."
+"Faster prints, not finer ones. For a fine part, keep Prusa's value (Clear). "
+"Measure: jumps at the purge spot, ~60 mm, 1 min."
 msgstr ""
-"Salti dell'estrusore nel punto di spurgo (~60 mm di filamento, 1 min). Poi "
-"accel. filamento = salto / K. Linea 0,45 x 0,2 mm."
+"Più veloce, non più bello. Per un pezzo bello, tieni il valore Prusa "
+"(Elimina). Misura: salti nel punto di spurgo, ~60 mm, 1 min."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid ""

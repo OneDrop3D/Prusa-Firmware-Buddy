@@ -163,7 +163,7 @@ void ScreenEJump::show_note() {
         text = _("Load this spool into the nozzle to measure it.");
         tone = style::Tone::warning;
     } else {
-        text = _("Extruder jumps at the purge spot (~60 mm of filament, 1 min). Then filament accel. = jump / K. Line 0.45 x 0.2 mm.");
+        text = _("Faster prints, not finer ones. For a fine part, keep Prusa's value (Clear). Measure: jumps at the purge spot, ~60 mm, 1 min."); // Q-3
     }
     ::od3d::show_note(*this, model.foot, note_text, text, tone);
 }

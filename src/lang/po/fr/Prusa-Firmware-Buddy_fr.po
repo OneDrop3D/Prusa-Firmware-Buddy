@@ -12298,8 +12298,8 @@ msgid "Stalled from the first step: nothing saved. Check the extruder."
 msgstr "Calage dès le premier palier : rien d'enregistré. Vérifiez l'extrudeur."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid "Extruder jumps at the purge spot (~60 mm of filament, 1 min). Then filament accel. = jump / K. Line 0.45 x 0.2 mm."
-msgstr "Sauts de l'extrudeur à la position de purge (~60 mm de filament, 1 min), puis accél. du filament = saut / K. Ligne 0,45 x 0,2 mm."
+msgid "Faster prints, not finer ones. For a fine part, keep Prusa's value (Clear). Measure: jumps at the purge spot, ~60 mm, 1 min."
+msgstr "Plus rapide, pas plus beau. Pour une belle pièce, gardez la valeur de Prusa (Effacer). Mesure : sauts à la purge, ~60 mm, 1 min."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Filament accel.\nExtruder jump, loaded spool"

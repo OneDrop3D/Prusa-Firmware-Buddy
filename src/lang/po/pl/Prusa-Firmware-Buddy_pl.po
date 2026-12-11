@@ -12615,11 +12615,11 @@ msgstr ""
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid ""
-"Extruder jumps at the purge spot (~60 mm of filament, 1 min). Then filament "
-"accel. = jump / K. Line 0.45 x 0.2 mm."
+"Faster prints, not finer ones. For a fine part, keep Prusa's value (Clear). "
+"Measure: jumps at the purge spot, ~60 mm, 1 min."
 msgstr ""
-"Skoki ekstrudera w miejscu purge (~60 mm filamentu, 1 min). Potem przysp. "
-"filamentu = skok / K. Linia 0,45 x 0,2 mm."
+"Szybciej, nie ładniej. Dla ładnego wydruku zostaw wartość Prusa (Usuń). "
+"Pomiar: skoki w miejscu purge, ~60 mm, 1 min."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid ""

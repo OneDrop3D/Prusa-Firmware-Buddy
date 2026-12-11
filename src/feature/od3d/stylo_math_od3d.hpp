@@ -72,7 +72,6 @@ inline constexpr float consigne_max = 25.f; ///< « Pointe 15 à 25 mm sous la b
 inline constexpr float e8_garde = consigne_max + 6.f;
 /// E7, dépassement connu : la pointe part 2 mm au-dessus du rond et ne descend jamais sous son dessus + 0,5
 inline constexpr float e7_au_dessus_du_rond = 2.f;
-inline constexpr float e7_sous_le_rond = 0.5f;
 /// Pas vers le bas permis (pas > 0) à la buse en z : jamais sous garde en un pas de plus de 1 mm, jamais sous fin + 1 en
 /// un pas de plus de 0,1 mm ; un pas trop long s'arrête à la limite qu'il franchirait
 constexpr float pas_vers_le_bas(float z, float pas, float garde, float fin) {
@@ -92,8 +91,25 @@ inline constexpr float z_fichier_min = 99.4f; ///< appui de 0,6 mm au plus (but�
 inline constexpr float vitesse_xy = 150.f; ///< mm/s, plafond pendant le mode
 inline constexpr float vitesse_z = 20.f;
 inline constexpr float acceleration = 1500.f; ///< mm/s²
-inline constexpr float appui_max = 0.5f; ///< réglage fin de l'appui (phase 2)
-inline constexpr float appui_pas = 0.05f; ///< un appui sur « Appui − / + »
+inline constexpr float appui_max = 0.2f; ///< réglage fin de l'appui (phase 2) ; les babysteps passent sous la butée du dessin
+inline constexpr float appui_pas = 0.02f;
+
+/// Demande de l'écran (relecture R1) : l'étape que l'écran montrait quand le bouton a été pressé voyage avec elle ; une
+/// demande faite pour une autre étape est ignorée (une tape « À la main » n'est jamais lue comme la réponse à l'écran
+/// suivant)
+constexpr uint32_t paquet_demande(uint8_t etape, uint8_t demande, int16_t centiemes) {
+    return uint32_t(etape) << 24 | uint32_t(demande) << 16 | uint16_t(centiemes);
+}
+struct DemandeLue {
+    uint8_t demande; ///< 0 : aucune
+    int16_t centiemes;
+};
+constexpr DemandeLue lire_demande(uint32_t paquet, uint8_t etape_montree) {
+    if (uint8_t(paquet >> 24) != etape_montree) {
+        return { 0, 0 };
+    }
+    return { uint8_t(paquet >> 16), int16_t(paquet & 0xffff) };
+}
 inline constexpr uint8_t stylos_max = 8;
 inline constexpr uint8_t version = 1; ///< V du contrat
 
@@ -116,6 +132,8 @@ inline constexpr float maillage_ecart_max = 140.f;
 
 /// Zone de la tôle sous la pointe pendant le tracé de la boîte (repère de la feuille), rond nominal, ± maillage_marge
 Rect zone_pointe(const Rect &boite);
+/// Zone à mesurer (relecture D-E) : zone_pointe() et la poche du calage Z (± maillage_marge + la tolérance du calage)
+Rect zone_mesure(const Rect &boite);
 
 /// Points palpés sur un axe : indices k (0 à 6) des points majeurs m (croissants) ; celui juste en dessous de a et celui
 /// juste au-dessus de b (le premier ou le dernier s'il n'y en a pas), et entre eux le moins de points pour qu'aucun écart
@@ -281,6 +299,12 @@ inline constexpr float fenetre_dessus = 5.f;
 /// sur zero_long_ms
 inline constexpr uint16_t zero_ms = 500;
 inline constexpr uint16_t zero_long_ms = 1500;
+/// Relecture R4 : en 0,5 s la cellule donne ~150 échantillons (320/s, un sur 13 au capteur de filament hors haute
+/// précision) ; moins de 100, ou un écart-type nul (valeur figée) : capteur muet, calage à la main
+inline constexpr uint32_t zero_echantillons_min = 100;
+constexpr bool cellule_vivante(uint32_t n, float sigma_brut) {
+    return n >= zero_echantillons_min && sigma_brut > 0;
+}
 /// Seuil de contact d'après le bruit σ [g] : 3 σ, 5 g au moins, jamais plus que la moitié de la pression visée
 constexpr float seuil_bruit(float sigma, float pression) {
     const float s = 3 * sigma > 5.f ? 3 * sigma : 5.f;
@@ -338,7 +362,15 @@ struct Palpage {
     float but; ///< arrêt réussi [g], sur f : la pression visée, ou le seuil pour un toucher
     float apres_contact; ///< course permise sous le premier contact [mm]
     float limite = force_max_g; ///< arrêt de sûreté [g] sur f_abs (limite_pression)
+    float pas_loin = approche_pas; ///< pas au-dessus de z_fin (pas_approche)
 };
+
+/// Pas loin du contact (relecture D-A, raideur inconnue) : un pas ne doit pas, à lui seul, dépasser la limite sur un ressort
+/// de 2000 g/mm : limite / 2000, entre 0,02 et 0,1 mm (0,1 pour 80 g visés, 0,03 pour 20 g)
+constexpr float pas_approche(float limite) {
+    const float p = limite / 2000;
+    return p < 0.02f ? 0.02f : p > approche_pas ? approche_pas : p;
+}
 enum class Suite : uint8_t {
     descendre, ///< un pas de plus, jusqu'à z
     atteint, ///< but atteint

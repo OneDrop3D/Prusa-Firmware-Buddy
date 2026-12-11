@@ -324,7 +324,7 @@ void ScreenStylo::click(uint8_t tag) {
         constexpr Demande axe[] = { Demande::pas_x, Demande::pas_x, Demande::pas_y, Demande::pas_y, Demande::pas_z, Demande::pas_z };
         constexpr bool plus[] = { false, true, true, false, false, true }; // plateau qui monte : Z machine −
         const int16_t p = pas_centiemes[pas_index];
-        stylo::demander(axe[tag], plus[tag] ? p : int16_t(-p));
+        stylo::demander(shown.etape, axe[tag], plus[tag] ? p : int16_t(-p));
     } else if (tag < M::tag_mode) { // un pas choisi : seules l'ancienne et la nouvelle puce changent
         mark(style::with_ring(stylo_page::step(model.step)));
         pas_index = model.step = uint8_t(tag - M::tag_step0);
@@ -339,11 +339,14 @@ void ScreenStylo::click(uint8_t tag) {
         show_settings();
         mark(stylo_page::threshold);
     } else if (tag == M::tag_foot0 + 2) {
+        if (shown.etape == Etape::auto_z || shown.etape == Etape::auto_xy) {
+            stylo::demander(shown.etape, Demande::second); // relecture R7 : la descente s'arrête pendant la question
+        }
         if (MsgBoxWarning(_("Are you sure to stop this printing?"), Responses_YesNo, 1) == Response::Yes) {
             marlin_client::print_abort();
         }
     } else if (tag >= M::tag_foot0 && foot_demand[tag - M::tag_foot0] != Demande::aucune) {
-        stylo::demander(foot_demand[tag - M::tag_foot0]);
+        stylo::demander(shown.etape, foot_demand[tag - M::tag_foot0]);
     }
 }
 

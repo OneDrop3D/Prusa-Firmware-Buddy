@@ -32,6 +32,7 @@
 
 #include <option/has_auto_retract.h>
 #include <bsod/bsod.h>
+#include <feature/od3d/stylo_od3d.hpp> // OneDrop3D : mode stylo
 #if HAS_AUTO_RETRACT()
     #include <feature/auto_retract/auto_retract.hpp>
 #endif
@@ -270,6 +271,7 @@
  *   features of all three systems combined.
  */
 void GcodeSuite::G29() {
+    if (od3d::stylo::refuse_palpage()) return; // OneDrop3D : stylo peut-être monté, le palpage ne verrait pas la pointe
     marlin_server::FSM_Holder fsm_holder(PhaseWait::print_status_message);
 
     BlockEStallDetection block_e_stall_detection;

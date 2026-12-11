@@ -113,7 +113,8 @@ enum class Demande : uint8_t {
 Vue vue();
 /// Nom du stylo en cours (M2021 N)
 const char *nom();
-void demander(Demande d, int16_t centiemes = 0);
+/// montree : l'étape que l'écran montrait quand le bouton a été pressé (une demande faite pour une autre est ignorée)
+void demander(Etape montree, Demande d, int16_t centiemes = 0);
 
 /// Contenu de M2020 contrôlé (M2020_od3d.cpp) : chauffes coupées, guide jusqu'à la mesure du plateau
 void m2020(const stylo_math::Entree &e);
@@ -158,6 +159,11 @@ bool fichier();
 bool refuse_origine();
 /// print_resume : true tant que la porte est fermée, porte-stylo monté
 bool refuse_reprise();
+/// G29, G30 (relecture D-B) : true si un stylo est peut-être monté (le palpage de Prusa ne verrait pas la pointe : sa
+/// force est de l'autre signe) ; l'impression en cours est arrêtée
+bool refuse_palpage();
+/// M290 : true en mode stylo (l'appui passe par « Appui », borné et défait à chaque stylo)
+bool refuse_babystep();
 /// CrashRecovery_Begin : true en mode stylo (STY-06) : pas de reprise après choc (elle referait l'origine), l'impression
 /// s'arrête
 bool arret_sur_choc();
@@ -177,6 +183,8 @@ inline bool fichier() { return false; }
 inline bool refuse_origine() { return false; }
 inline bool refuse_reprise() { return false; }
 inline bool arret_sur_choc() { return false; }
+inline bool refuse_palpage() { return false; }
+inline bool refuse_babystep() { return false; }
 inline bool sans_reprise() { return false; }
 inline void step() {}
 inline void on_print_start(bool) {}

@@ -43,7 +43,16 @@ namespace {
     std::atomic<uint8_t> st_stylos = 0;
     std::atomic<bool> st_blanc = false;
     std::atomic<int16_t> st_valeurs[4] {};
-    std::atomic<uint32_t> st_demande = 0; ///< Demande << 16 | centièmes
+    std::atomic<uint32_t> st_demande = 0; ///< stylo_math::paquet_demande : étape montrée, demande, centièmes
+
+    /// La demande en attente, si elle a été faite pour l'étape affichée maintenant (relecture R1) ; vide sinon
+    DemandeLue prendre_demande() {
+        return lire_demande(st_demande.exchange(0), uint8_t(st_etape.load()));
+    }
+    /// Pareil sans la prendre
+    Demande voir_demande() {
+        return Demande(lire_demande(st_demande.load(), uint8_t(st_etape.load())).demande);
+    }
     char st_nom[nom_max + 1] = ""; ///< écrit avant st_etape, qui le publie
     std::atomic<uint32_t> st_couleur = sans_couleur;
     std::atomic<float> st_appui = 0; ///< réglage fin de l'appui du stylo en cours [mm] (phase 2)
@@ -235,7 +244,9 @@ namespace {
     float bruit_g = 0; ///< écart-type de la cellule au zéro en l'air [g] (§5 bis)
 
     /// §5 bis : moyenne et bruit sur ms, pointe en l'air, tête immobile
-    void zero_en_l_air(uint32_t ms = zero_ms) {
+    /// false : capteur muet (cellule_vivante) ; la cellule en haute précision comme pendant les palpages de Prusa
+    bool zero_en_l_air(uint32_t ms = zero_ms) {
+        Loadcell::HighPrecisionEnabler precision(loadcell);
         Serie s;
         const uint32_t fin = ticks_ms() + ms;
         while (ticks_diff(fin, ticks_ms()) > 0 && !arret()) {
@@ -245,6 +256,7 @@ namespace {
         zero_air = s.n ? int32_t(std::lround(s.moyenne)) : loadcell.get_raw_value();
         bruit_g = s.ecart_type() * std::abs(loadcell.GetScale());
         st_force = 0;
+        return cellule_vivante(s.n, s.ecart_type());
     }
 
     /// Force sur la pointe [g] depuis un zéro brut (la cellule donne une charge négative quand la buse appuie)
@@ -274,6 +286,7 @@ namespace {
         pression, ///< contact, mais la pression visée pas atteinte dans pression_course_max
         trop_fort, ///< arrêt de sûreté (limite_pression, depuis le zéro en l'air) ; la pointe a été relevée de 1 mm
         agite, ///< le bruit de la cellule dépasse le quart de la pression visée, même moyenné plus longtemps
+        muet, ///< la cellule ne donne rien (figée, ou trop peu d'échantillons)
     };
     Sonde sonder(const Palpage &p, int32_t zero_f, bool toucher = false);
     bool patienter(uint32_t ms);
@@ -288,14 +301,23 @@ namespace {
         return limite_pression(st_pression.load());
     }
 
-    /// Zéro d'un palpage par le capteur : trop agité pour la pression visée, une fois de plus, plus long ; false : le dire
-    bool zero_calme() {
-        zero_en_l_air();
-        if (!trop_agite(bruit_g, st_pression.load())) {
-            return true;
+    /// Zéro d'un palpage par le capteur : trop agité pour la pression visée, une fois de plus, plus long
+    enum class Zero : uint8_t {
+        ok,
+        agite,
+        muet, ///< relecture R4
+    };
+    Zero zero_calme() {
+        if (!zero_en_l_air()) {
+            return Zero::muet;
         }
-        zero_en_l_air(zero_long_ms);
-        return !trop_agite(bruit_g, st_pression.load());
+        if (!trop_agite(bruit_g, st_pression.load())) {
+            return Zero::ok;
+        }
+        if (!zero_en_l_air(zero_long_ms)) {
+            return Zero::muet;
+        }
+        return trop_agite(bruit_g, st_pression.load()) ? Zero::agite : Zero::ok;
     }
 
     /// Montre l'étape e et attend un bouton de l'écran ; les pas demandés sont faits ici, dans les bornes b (et la force
@@ -311,8 +333,8 @@ namespace {
             if (b) {
                 force(loadcell.get_raw_value());
             }
-            const uint32_t d = st_demande.exchange(0);
-            const Demande k = Demande(d >> 16);
+            const DemandeLue d = prendre_demande();
+            const Demande k = Demande(d.demande);
             if (k == Demande::valider) {
                 return Reponse::valider;
             }
@@ -324,7 +346,7 @@ namespace {
             }
             const auto axe = AxisEnum(uint8_t(k) - uint8_t(Demande::pas_x));
             xyz_pos_t cible = current_position.xyz();
-            cible[axe] += int16_t(d & 0xffff) / 100.f;
+            cible[axe] += d.centiemes / 100.f;
             if (b->refus_bas && axe == Z_AXIS && cible.z < b->min.z && current_position.z <= b->min.z + 0.001f) {
                 return Reponse::trop_bas;
             }
@@ -337,8 +359,10 @@ namespace {
                 cible.z = std::max(b->min.z, z - pas_vers_le_bas(z, z - cible.z, b->garde, b->fin));
                 // La tare de ce pas repère le premier contact (une dérive n'arrête pas le suivant) ; ni l'affichage ni
                 // la limite de 250 g ne partent d'elle
-                const Palpage p { cible.z, b->garde, seuil_contact(), seuil_contact(), 0, limite() };
-                switch (sonder(p, brut(16), true)) {
+                const Palpage p { cible.z, b->garde, seuil_contact(), seuil_contact(), 0, limite(), pas_approche(limite()) };
+                const Sonde sonde = sonder(p, brut(16), true);
+                st_demande = 0; // relecture R6 : un appui pressé pendant ce pas ne se fait pas après lui
+                switch (sonde) {
                 case Sonde::contact:
                     b->fin = std::min(b->fin, current_position.z - 1); // ça touche : des pas de 0,1 mm désormais
                     break;
@@ -356,6 +380,10 @@ namespace {
                 default:
                     break; // le pas est fait
                 }
+                continue;
+            }
+            if (axe != Z_AXIS && contact(force(brut(2)), limite())) { // relecture D-F : pointe qui appuie, pas de X/Y
+                relever(remontee);
                 continue;
             }
             cible[axe] = std::clamp(cible[axe], b->min[axe], b->max[axe]);
@@ -445,13 +473,14 @@ namespace {
     /// toujours du zéro en l'air. Arrêt de sûreté : pointe relevée de 1 mm ; course au bout ou pression pas atteinte :
     /// relevée de 2 mm (pas pour un toucher du rond ni un pas à la main, toucher : la suite remonte d'elle-même)
     Sonde sonder(const Palpage &p, int32_t zero_f, bool toucher) {
+        Loadcell::HighPrecisionEnabler precision(loadcell); // comme les palpages de Prusa : toute la cadence à la cellule
         float z_contact = NAN;
         bool fin = false; // le dernier pas était fin : attente, puis une moyenne (§5 bis)
         for (;;) {
             if (arret()) {
                 return Sonde::arret; // l'arrêt de Prusa lève le plateau (retract_and_lift)
             }
-            if (Demande(st_demande.load() >> 16) == Demande::second) {
+            if (voir_demande() == Demande::second) {
                 st_demande = 0;
                 relever(releve_sortie);
                 return Sonde::main;
@@ -491,8 +520,8 @@ namespace {
     /// la pression visée ; jamais plus de 3 mm sous le contact attendu, quoi que dise la cellule. z : Z natif de la buse
     /// à la pression visée, puis la pointe est relevée de 2 mm
     Sonde palper(float d_connu, float &z) {
-        if (!zero_calme()) {
-            return Sonde::agite;
+        if (const Zero c = zero_calme(); c != Zero::ok) {
+            return c == Zero::muet ? Sonde::muet : Sonde::agite;
         }
         const Sonde s = sonder(palpage_z(d_connu, seuil_contact(), st_pression.load()), zero_air);
         if (s == Sonde::contact) {
@@ -510,8 +539,10 @@ namespace {
 
     /// Test du doigt (STY-01) : la force doit changer nettement quand on pousse la pointe ; sinon, à la main
     Auto tester_doigt() {
+        if (!zero_en_l_air()) { // relecture R3, R4 : le zéro et son bruit d'abord, puis le seuil
+            return attendre(Etape::refus_capteur) == Reponse::valider ? Auto::main : Auto::arret;
+        }
         const float seuil = seuil_contact();
-        zero_en_l_air();
         st_demande = 0;
         st_etape = Etape::doigt;
         for (;;) {
@@ -519,7 +550,7 @@ namespace {
             if (arret()) {
                 return Auto::arret;
             }
-            if (Demande(st_demande.exchange(0) >> 16) == Demande::second) {
+            if (Demande(prendre_demande().demande) == Demande::second) {
                 return Auto::main;
             }
             if (doigt(force(brut(2)), seuil)) {
@@ -569,6 +600,9 @@ namespace {
         case Sonde::agite:
             st_valeurs[0] = int16_t(st_pression.load());
             return attendre(Etape::trop_agite) == Reponse::valider ? Auto::main : Auto::arret;
+        case Sonde::muet:
+            oublier(false);
+            return vers_la_main(); // « Le capteur ne sent pas le stylo. Calage à la main. »
         case Sonde::main:
             return Auto::main;
         case Sonde::arret:
@@ -587,13 +621,17 @@ namespace {
         float fin = d + rond_haut + rond_haut_tolerance; // pas fins dès que le dessus du rond peut être là
         bool dessus = false, main = false;
         aller(depart.x, depart.y, haut);
-        if (!zero_calme()) { // pointe au-dessus du rond : le zéro de tous les touchers (§5)
+        if (const Zero c = zero_calme(); c != Zero::ok) { // pointe au-dessus du rond : le zéro de tous les touchers (§5)
+            if (c == Zero::muet) {
+                oublier(false);
+                return vers_la_main();
+            }
             st_valeurs[0] = int16_t(st_pression.load());
             return attendre(Etape::trop_agite) == Reponse::valider ? Auto::main : Auto::arret;
         }
         const auto touche = [&](Point p) {
             aller(p.x, p.y, haut);
-            const Sonde s = sonder({ bas, fin, seuil_contact(), seuil_contact(), 0, limite() }, zero_air, true);
+            const Sonde s = sonder({ bas, fin, seuil_contact(), seuil_contact(), 0, limite(), pas_approche(limite()) }, zero_air, true);
             if (s == Sonde::trop_fort) {
                 oublier(false);
                 (void)attendre(Etape::trop_fort); // puis à la main (ou arrêt)
@@ -662,6 +700,17 @@ namespace {
         ~CodeM() { en_code_m = false; }
     };
 
+    /// Relecture R1 : M2020 ou M2021 qui finit sans avoir fait son travail arrête l'impression ; le fichier ne repart
+    /// jamais sans les décalages et la butée du stylo en cours
+    struct Garde {
+        bool fait = false;
+        ~Garde() {
+            if (!fait && !marlin_server::aborting_or_aborted()) {
+                marlin_server::print_abort();
+            }
+        }
+    };
+
     /// Avant la première origine : porte ouverte (le porte-stylo dépasse devant) ; capteur absent, l'utilisateur le
     /// confirme ; false : arrêt
     bool ouvrir_porte() {
@@ -676,7 +725,7 @@ namespace {
             if (arret()) {
                 return false;
             }
-            if (s == DoorSensor::State::sensor_detached && Demande(st_demande.exchange(0) >> 16) == Demande::valider) {
+            if (s == DoorSensor::State::sensor_detached && Demande(prendre_demande().demande) == Demande::valider) {
                 return true;
             }
         }
@@ -741,10 +790,10 @@ namespace {
         bool par_capteur = false;
         if (mode == Mode::gravite) {
             aller(q.x, q.y, z_gravite); // bague vide : rien ne dépasse sous la buse
+            set_monte(true); // relecture R5 : il peut être mis avant « Stylo en place »
             if (attendre(Etape::gravite) != Reponse::valider) {
                 return Calage::arret;
             }
-            set_monte(true);
             d = current_position.z;
         } else if (mode == Mode::capteur) {
             float z = 0;
@@ -764,7 +813,7 @@ namespace {
             do_blocking_move_to_z(z_libre(dc), vitesse_z); // aucun stylo plausible n'y touche
             zero_en_l_air();
             if (z_depart_z(dc) < current_position.z) {
-                const Sonde s = sonder({ z_depart_z(dc), z_depart_z(dc), seuil_contact(), seuil_contact(), 0, limite() }, zero_air, true);
+                const Sonde s = sonder({ z_depart_z(dc), z_depart_z(dc), seuil_contact(), seuil_contact(), 0, limite(), pas_approche(limite()) }, zero_air, true);
                 if (s == Sonde::arret || (s == Sonde::trop_fort && attendre(Etape::trop_fort) != Reponse::valider)) {
                     return Calage::arret;
                 }
@@ -803,8 +852,9 @@ namespace {
         if (refaire) {
             // Dépassement connu : la pointe part 2 mm au-dessus du rond, et jamais sous son dessus + 0,5
             const Point p = memorise_xy();
-            const float bas = d + rond_haut + e7_sous_le_rond;
-            aller(p.x, p.y, d + rond_haut + e7_au_dessus_du_rond);
+            // Relecture D-F : jamais sous le plus haut dessus possible du rond (tolérance comprise)
+            const float bas = d + rond_haut + rond_haut_tolerance;
+            aller(p.x, p.y, bas + e7_au_dessus_du_rond);
             zero_en_l_air();
             const Point n = buse_au_rond_nominale;
             Bornes b = bornes({ n.x - jeu_xy, n.y - jeu_xy }, { n.x + jeu_xy, n.y + jeu_xy }, bas, false, bas + 6, bas);
@@ -838,13 +888,13 @@ namespace {
     /// Fichier en mm de la feuille : logique = natif + décalages (la compensation de la dilatation de la buse de
     /// native_logical_offset() comprise) ; butées logicielles réduites à la boîte du dessin et à l'appui maximal. Le
     /// haut reste celui de la machine : monter n'est jamais dangereux, et la pause de Prusa descend le plateau de 50 mm
-    void poser_dessin() {
+    bool poser_dessin() {
         const Decalages d = decalages(buse_rond, depassement);
         const Rect b = butees(entree, d);
         aller(b.x0, b.y0, z_pose(d)); // Z d'abord : la pointe quitte la poche ou le rond avant tout X/Y
         if (pointe_au_dessus(d, current_position.z) < survol - 0.01f || std::abs(current_position.x - b.x0) > 0.01f || std::abs(current_position.y - b.y0) > 0.01f) {
             marlin_server::print_abort(); // trajet pas fait (arrêt) : jamais de décalages posés pointe basse
-            return;
+            return false;
         }
         const xyz_pos_t avant = native_logical_offset();
         position_shift.x += d.x - avant.x;
@@ -862,6 +912,7 @@ namespace {
         feedrate_percentage = 100;
         GcodeSuite::set_relative_mode(false); // G90 implicite (contrat)
         z_cale = true;
+        return true;
     }
 
     /// STY-12 : les pas d'« Appui » (babysteps) décalent les moteurs sans changer la position connue : défaits avant le
@@ -950,8 +1001,8 @@ const char *nom() {
     return st_nom;
 }
 
-void demander(Demande d, int16_t centiemes) {
-    st_demande = uint32_t(d) << 16 | uint16_t(centiemes);
+void demander(Etape montree, Demande d, int16_t centiemes) {
+    st_demande = paquet_demande(uint8_t(montree), uint8_t(d), centiemes);
 }
 
 // ---- Codes M ----
@@ -961,6 +1012,7 @@ void m2020(const Entree &e) {
         return; // un seul M2020 par fichier
     }
     const CodeM code_m;
+    Garde garde; // relecture R1 : jamais de retour au fichier sans la mesure en file (ou le raccourci préparé)
     entree = e;
     actif = true;
     set_porte_stylo(true); // porte fermée, ni origine ni impression tant qu'il n'est pas déclaré retiré
@@ -975,7 +1027,7 @@ void m2020(const Entree &e) {
     // Raccourci « plusieurs feuilles » : origine Z connue et maillage d'une séance stylo, toujours dans Marlin
     const bool xy_connus = !axes_need_homing(_BV(X_AXIS) | _BV(Y_AXIS), AxisHomeLevel::full);
     bool raccourci = !axes_need_homing(_BV(Z_AXIS), AxisHomeLevel::full) && maillage_stylo
-        && empreinte(&ubl.z_values[0][0], points) == maillage_empreinte && contient(zone_mesuree, zone_pointe(e.boite));
+        && empreinte(&ubl.z_values[0][0], points) == maillage_empreinte && contient(zone_mesuree, zone_mesure(e.boite));
     if (raccourci) { // dessins enchaînés (§4 du plan du 11/12) : une seule question
         const Reponse r = attendre(Etape::meme_base);
         if (r == Reponse::arret) {
@@ -993,6 +1045,7 @@ void m2020(const Entree &e) {
         return;
     }
     if (raccourci && xy_connus) {
+        garde.fait = true;
         preparer();
         return;
     }
@@ -1003,7 +1056,7 @@ void m2020(const Entree &e) {
     } else {
         // Mesure du plateau : seulement là où la pointe va, quelques points majeurs (stylo_math::choisir)
         maillage_stylo = false;
-        zone_mesuree = zone_pointe(e.boite);
+        zone_mesuree = zone_mesure(e.boite); // la poche du calage Z comprise (relecture D-E)
         mesure_x = choisir(colonne_x, zone_mesuree.x0, zone_mesuree.x1);
         mesure_y = choisir(lignes_y(), zone_mesuree.y0, zone_mesuree.y1);
         point_suivant = 0;
@@ -1012,9 +1065,7 @@ void m2020(const Entree &e) {
     mesure_complete = raccourci;
     // Rien d'imbriqué : origine et palpage en file d'injection, avant les lignes du fichier ; M2020 S2 suit (E4)
     st_etape = Etape::mesure;
-    if (!(raccourci ? marlin_server::inject(GCodeLiteral { gcode_origine_xy }) : marlin_server::inject(GCodeLiteral { gcode_mesure }))) {
-        marlin_server::print_abort(); // file d'injection pleine
-    }
+    garde.fait = raccourci ? marlin_server::inject(GCodeLiteral { gcode_origine_xy }) : marlin_server::inject(GCodeLiteral { gcode_mesure }); // file pleine : arrêt
 }
 
 /// Mesure ratée ou arrêtée (STY-08) : jamais reprise, ni par le raccourci « plusieurs feuilles »
@@ -1065,6 +1116,7 @@ void m2020_suite() {
 }
 
 void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32_t q) {
+    Garde garde; // relecture R1 : jamais de retour au fichier sans poser_dessin() réussi
     if (!actif || !sauve.pose) {
         return; // sans M2020 réussi : rien
     }
@@ -1160,7 +1212,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
             break;
         }
     }
-    poser_dessin(); // pointe à 14 mm au-dessus du coin (xmin ; ymin), retour au fichier
+    garde.fait = poser_dessin(); // pointe à 14 mm au-dessus du coin (xmin ; ymin), retour au fichier
     st_etape = Etape::aucune;
     st_trace = true;
 }
@@ -1274,7 +1326,7 @@ void step() {
         st_etape = voulue;
         return;
     }
-    const Demande d = Demande(st_demande.exchange(0) >> 16);
+    const Demande d = Demande(prendre_demande().demande);
     if ((voulue == Etape::monte || voulue == Etape::arret_porte || voulue == Etape::arret_choc) && d == Demande::valider) {
         set_monte(false);
         arret_porte = arret_choc = false;
@@ -1332,6 +1384,24 @@ bool arret_sur_choc() {
     SERIAL_ECHOLNPGM("pen mode: crash, stop");
     arret_choc = true;
     return true;
+}
+
+bool refuse_palpage() {
+    if (!monte_) {
+        return false;
+    }
+    SERIAL_ECHOLNPGM("pen mounted: probing refused");
+    if (marlin_server::is_printing() && !marlin_server::aborting_or_aborted()) {
+        marlin_server::print_abort();
+    }
+    return true;
+}
+
+bool refuse_babystep() {
+    if (actif) {
+        SERIAL_ECHOLNPGM("pen mode: M290 refused");
+    }
+    return actif;
 }
 
 bool refuse_reprise() {

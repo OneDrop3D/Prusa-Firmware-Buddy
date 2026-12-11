@@ -246,9 +246,10 @@ TEST_CASE("stylo STY-02 : pas vers le bas, à la main") {
     // Contact senti à 20,3 : fin = 19,3, des pas de 0,1 mm
     CHECK_THAT(pas_vers_le_bas(20.3f, 5, e8_garde, 19.3f), WithinAbs(0.1, 1e-6));
     CHECK_THAT(pas_vers_le_bas(20.3f, 1, e8_garde, 19.3f), WithinAbs(0.1, 1e-6));
-    // E7, dépassement 20 : départ à 33 (pointe 2 mm au-dessus du rond), plancher 31,5 ; 0,5 puis 0,1
-    const float bas = 20 + rond_haut + e7_sous_le_rond;
-    CHECK_THAT(pas_vers_le_bas(20 + rond_haut + e7_au_dessus_du_rond, 5, bas + 6, bas), WithinAbs(0.5, 1e-5));
+    // E7, dépassement 20 : plancher 32,5 (le plus haut dessus possible du rond, relecture D-F), départ 2 mm au-dessus ;
+    // 1 puis 0,1
+    const float bas = 20 + rond_haut + rond_haut_tolerance;
+    CHECK_THAT(pas_vers_le_bas(bas + e7_au_dessus_du_rond, 5, bas + 6, bas), WithinAbs(1, 1e-5));
     CHECK_THAT(pas_vers_le_bas(bas + 1, 1, bas + 6, bas), WithinAbs(0.1, 1e-6));
     // Jamais de pas nul ni négatif
     CHECK(pas_vers_le_bas(bas, 1, bas + 6, bas) > 0);
@@ -314,6 +315,16 @@ TEST_CASE("stylo : mesure du plateau, là où la pointe va, grille grossière") 
     }
     // Une boîte d'un point : deux points par axe quand même
     CHECK(grille({ 74, 105, 74, 105 }) == 4);
+
+    // Relecture D-E : la zone mesurée comprend la poche du calage Z (X 32,9, Y 162 au rond nominal)
+    const Rect zm = zone_mesure({ 40, 40, 100, 100 });
+    CHECK(zm.x0 <= 32.9f - maillage_marge);
+    CHECK(zm.y1 >= 162 + maillage_marge);
+    CHECK(contient(zm, zone_pointe({ 40, 40, 100, 100 })));
+    const Axe ax = choisir(mx, zm.x0, zm.x1), ay = choisir(my, zm.y0, zm.y1);
+    CHECK(ax.n * ay.n <= 9);
+    const Rect zt = zone_mesure({ 5, 0, 143, 210 });
+    CHECK(choisir(mx, zt.x0, zt.x1).n * choisir(my, zt.y0, zt.y1).n == 9);
 
     // Raccourci « plusieurs feuilles » : seulement si la nouvelle zone est dans celle qui a été mesurée
     CHECK(contient(zone_pointe({ 5, 0, 143, 210 }), zone_pointe({ 6, 6, 142, 170 })));
@@ -456,11 +467,17 @@ TEST_CASE("stylo : départ de l'étape Z, 5 mm au-dessus du contact attendu, app
     CHECK(z_depart_z(0) == z_depart_e7());
     CHECK(z_libre(0) == z_depart_e7());
     CHECK(z_depart_z(80) == z_depart_e7());
-    // Dépassement de 20 : départ à 25 ; vite jusqu'à 35 (consigne 25 + 10), puis force surveillée
+    // Dépassement de 20 : départ à 25 ; vite jusqu'à 62 seulement (le plus long stylo admis + 2, relecture R2), puis
+    // force surveillée
     CHECK_THAT(z_depart_z(20), WithinAbs(25, 1e-4));
-    CHECK_THAT(z_libre(20), WithinAbs(40, 1e-4));
-    CHECK_THAT(z_libre(10), WithinAbs(35, 1e-4));
+    CHECK_THAT(z_libre(20), WithinAbs(62, 1e-4));
+    CHECK_THAT(z_libre(10), WithinAbs(62, 1e-4));
     CHECK_THAT(z_libre(60), WithinAbs(80, 1e-4));
+    // Relecture R2 : mémoire 15, stylo de 45 mm monté ensuite : la descente rapide s'arrête 17 mm avant la pointe
+    CHECK(z_libre(15) >= 45 + 2);
+    for (float d = depassement_min; d <= depassement_max; d += 0.5f) {
+        CHECK(z_libre(d) >= depassement_max + 2 - 1e-3f);
+    }
     // Toujours au moins 15 mm de descente surveillée, et jamais sous le départ
     for (float d = depassement_min; d <= depassement_max; d += 0.5f) {
         CHECK(z_libre(d) - z_depart_z(d) >= 15 - 1e-3f);
@@ -528,10 +545,34 @@ TEST_CASE("stylo : empreinte du maillage") {
     CHECK(empreinte(z.data(), z.size()) != avant);
 }
 
-TEST_CASE("stylo : appui borné à ± 0,5 mm") {
-    CHECK_THAT(borner_appui(0, 0.05f), WithinAbs(0.05, 1e-6));
-    CHECK_THAT(borner_appui(0.48f, 0.05f), WithinAbs(0.5, 1e-6));
-    CHECK_THAT(borner_appui(-0.48f, -0.05f), WithinAbs(-0.5, 1e-6));
+TEST_CASE("stylo : appui borné à ± 0,2 mm par 0,02") {
+    CHECK_THAT(borner_appui(0, appui_pas), WithinAbs(0.02, 1e-6));
+    CHECK_THAT(borner_appui(0.19f, appui_pas), WithinAbs(0.2, 1e-6));
+    CHECK_THAT(borner_appui(-0.19f, -appui_pas), WithinAbs(-0.2, 1e-6));
+}
+
+TEST_CASE("stylo relecture R1 : une tape pour l'étape d'avant n'est jamais lue par la suivante") {
+    // Calage Z par le capteur (étape 20) : « À la main » (second, 2) pressé au moment où la limite saute ; le fil de
+    // Marlin montre déjà « Trop de pression » (étape 30) : la tape est ignorée
+    const uint32_t tape = paquet_demande(20, 2, 0);
+    CHECK(lire_demande(tape, 30).demande == 0);
+    CHECK(lire_demande(tape, 20).demande == 2);
+    // Un pas de plateau, avec ses centièmes, pour l'étape montrée
+    const DemandeLue pas = lire_demande(paquet_demande(12, 5, -10), 12);
+    CHECK(pas.demande == 5);
+    CHECK(pas.centiemes == -10);
+    CHECK(lire_demande(paquet_demande(12, 5, 500), 12).centiemes == 500);
+    CHECK(lire_demande(0, 0).demande == 0); // rien en attente
+}
+
+TEST_CASE("stylo relecture R4, D-A : cellule muette, pas d'approche proportionné") {
+    CHECK(cellule_vivante(150, 3));
+    CHECK_FALSE(cellule_vivante(150, 0)); // valeur figée
+    CHECK_FALSE(cellule_vivante(40, 3)); // trop peu d'échantillons
+    CHECK_THAT(pas_approche(limite_pression(80)), WithinAbs(0.1, 1e-6));
+    CHECK_THAT(pas_approche(limite_pression(20)), WithinAbs(0.03, 1e-6));
+    CHECK_THAT(pas_approche(10), WithinAbs(0.02, 1e-6));
+    CHECK(palpage_z(20, 10, 20).pas_loin == pas_approche(60));
 }
 
 namespace {

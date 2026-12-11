@@ -28,6 +28,7 @@
 #include "../gcode.h"
 #include "../../module/motion.h"
 #include "../../module/probe.h"
+#include <feature/od3d/stylo_od3d.hpp> // OneDrop3D : mode stylo
 #include "../../feature/bedlevel/bedlevel.h"
 
 /** \addtogroup G-Codes
@@ -48,6 +49,7 @@
  *  - `E` - Engage the probe for each probe (default 1)
  */
 void GcodeSuite::G30() {
+  if (od3d::stylo::refuse_palpage()) return; // OneDrop3D : stylo peut-être monté, le palpage ne verrait pas la pointe
   const xy_pos_t pos = { parser.linearval('X', current_position.x + probe_offset.x + TERN0(HAS_HOTEND_OFFSET, hotend_currently_applied_offset.x)),
                          parser.linearval('Y', current_position.y + probe_offset.y + TERN0(HAS_HOTEND_OFFSET, hotend_currently_applied_offset.y)) };
 

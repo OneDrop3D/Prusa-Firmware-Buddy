@@ -28,6 +28,7 @@
 #include "../../feature/babystep.h"
 #include "../../module/probe.h"
 #include "../../module/planner.h"
+#include <feature/od3d/stylo_od3d.hpp> // OneDrop3D : mode stylo
 
 /** \addtogroup G-Codes
  * @{
@@ -50,6 +51,7 @@
  * - `P` - Don't adjust the Z probe offset
  */
 void GcodeSuite::M290() {
+  if (od3d::stylo::refuse_babystep()) return; // OneDrop3D : en mode stylo, l'appui passe par « Appui » (borné, défait)
   #if ENABLED(BABYSTEP_XY)
     // #error dead code found by automatic analyses (see BFW-5461)
     LOOP_NUM_AXES(a)

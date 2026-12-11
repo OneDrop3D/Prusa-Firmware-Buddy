@@ -124,7 +124,7 @@ PasSuivant palper_pas(const Palpage &p, float z, float f, float f_abs, float &z_
         return { Suite::course, z };
     }
     const bool loin = std::isnan(z_contact) && z > p.z_fin + e;
-    const float cible = loin ? std::max(z - approche_pas, p.z_fin) : z - fine_pas; // un pas loin ne passe pas la fenêtre
+    const float cible = loin ? std::max(z - p.pas_loin, p.z_fin) : z - fine_pas; // un pas loin ne passe pas la fenêtre
     return { Suite::descendre, std::max(bas, cible) };
 }
 
@@ -136,12 +136,20 @@ Palpage palpage_z(float d_connu, float seuil, float pression) {
         pression,
         pression_course_max,
         limite_pression(pression),
+        pas_approche(limite_pression(pression)),
     };
 }
 
 Rect zone_pointe(const Rect &boite) {
     const Point c { rond_nominal.x + coin_feuille.x, rond_nominal.y + coin_feuille.y };
     return { c.x + boite.x0 - maillage_marge, c.y + boite.y0 - maillage_marge, c.x + boite.x1 + maillage_marge, c.y + boite.y1 + maillage_marge };
+}
+
+Rect zone_mesure(const Rect &boite) {
+    const Rect z = zone_pointe(boite);
+    const float m = maillage_marge + plausible_mm; // la poche suit le calage X/Y, à ± 12 mm du nominal
+    const Point q { rond_nominal.x + point_calage_z.x, rond_nominal.y + point_calage_z.y };
+    return { std::min(z.x0, q.x - m), std::min(z.y0, q.y - m), std::max(z.x1, q.x + m), std::max(z.y1, q.y + m) };
 }
 
 Axe choisir(const std::array<float, majeurs_n> &m, float a, float b) {
@@ -178,7 +186,8 @@ float z_depart_z(float d) {
 }
 
 float z_libre(float d) {
-    return connu(d) ? std::min(z_depart_e7(), std::max(d + 20, consigne_max + 10)) : z_depart_e7();
+    // Relecture R2 : jamais sous le plus long stylo admis (60 mm) + 2, quelle que soit la mémoire
+    return connu(d) ? std::min(z_depart_e7(), std::max(d + 20, depassement_max + 2)) : z_depart_e7();
 }
 
 float z_depart_e7() {

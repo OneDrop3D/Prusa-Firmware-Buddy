@@ -41,7 +41,7 @@ Un fichier stylo est un G-code ordinaire, en millimètres, dans le repère de la
 | `M862.3 P "COREONE"` | contrôle du modèle par le firmware (Prusa) |
 | `M862.6 P"OD3D Stylo"` | fonction requise : un firmware qui ne l'a pas affiche « Fonctions non prises en charge » avant de partir |
 | `M2020 V1 W<l> H<h> X<xmin> Y<ymin> I<xmax> J<ymax> P<n>` | **entrée en mode stylo**. V : version du contrat. W, H : feuille en mm. X Y I J : boîte du dessin. P : nombre de stylos. Le firmware contrôle, coupe toute chauffe, guide l'origine et la mise en place. |
-| `M2021 S<i> P<n> N"<nom>" C"<RRGGBB>" [Q<g>]` | **stylo i sur n** (aussi pour le premier). Le firmware lève, va à la position d'échange, fait changer le stylo, refait le calage Z (X/Y au choix), puis laisse la pointe 14 mm au-dessus du coin (xmin ; ymin) de la boîte. Q (facultatif, 11/12) : pression visée au calage Z par le capteur, en grammes, ramenée dans 20 → 200 ; sans Q, le réglage de l'écran (80 g par défaut) : un fichier sans Q marche comme avant. |
+| `M2021 S<i> P<n> N"<nom>" C"<RRGGBB>" [Q<g>]` | **stylo i sur n** (aussi pour le premier). Le firmware lève, va à la position d'échange, fait changer le stylo, refait le calage Z (X/Y au choix), puis laisse la pointe 14 mm au-dessus du coin (xmin ; ymin) de la boîte. Q (facultatif, 11/12) : pression visée au calage Z par le capteur, en grammes, ramenée dans 10 → 200 ; sans Q, le réglage de l'écran (80 g par défaut) : un fichier sans Q marche comme avant. |
 | `M2022` | **fin**. Levée, position d'échange, « retirez le stylo », tout est remis comme avant. |
 | `G0` / `G1 X Y Z F` | déplacements. Absolus (`G90` implicite). Pas de `E`. |
 | `G4 P<ms>` | attente (encre des marqueurs) |
@@ -153,9 +153,9 @@ reprend la croix de « Déplacer », le rond au milieu. La couleur du stylo (`M2
 bobine, « Stylo 2 sur 3 : Rouge » sous l'état, le temps qui reste sans le Z (celui du fichier ne dit rien), un stylo
 couché si le fichier n'a pas de vignette, le bandeau « Tracé · stylo 2 sur 3 » (ou l'étape du guide). Au pied (essai du
 11/12) : « Vitesse » comme pour une impression (pourcentage, plafonné par le mode stylo : 150 mm/s, Z 20 mm/s), puis
-« Appui » (l'appui réglé) à la place de Live Z, qui ouvre sa feuille (l'éditeur de valeur : − et +, de −0,5 à +0,5 mm
-par 0,05, appliqué pas à pas par les babysteps de Prusa, remis comme avant si on annule) ; rien à la place d'Ajuster ;
-« Pause », « Arrêter ». Plus d'appui rapproche la pointe de la feuille (babystep négatif) ; total borné à ± 0,5 mm, défait à chaque `M2021` et à la fin (STY-12 : les babysteps décalent les moteurs sans changer
+« Appui » (l'appui réglé) à la place de Live Z, qui ouvre sa feuille (l'éditeur de valeur : − et +, de −0,2 à +0,2 mm
+par 0,02, appliqué pas à pas par les babysteps de Prusa, remis comme avant si on annule) ; rien à la place d'Ajuster ;
+« Pause », « Arrêter ». Plus d'appui rapproche la pointe de la feuille (babystep négatif) ; total borné à ± 0,2 mm, défait à chaque `M2021` et à la fin (STY-12 : les babysteps décalent les moteurs sans changer
 la position connue ; sans cela ils s'ajoutaient d'un stylo et d'une feuille à l'autre) ; boutons éteints en butée, et hors du tracé (`stylo::trace()` : décalages posés, guide fini ; ni pause, ni
 calage). « Avant l'impression » (`; stylos = n` et `; stylo_i = nom ; RRGGBB ; …` de l'en-tête) : les stylos avec leur
 pastille et leur nom à la place des bobines, « Tracé au stylo », « Feuille A5 », le rappel « Porte ouverte. Retirez le
@@ -187,7 +187,7 @@ Premier essai sur la machine (11/12) : la cellule sent le stylo nettement, la po
 **négative** (−80 g : la bonne pression ; −230 g : trop). Le calage d'alors ne comptait que les forces positives : il ne
 voyait jamais le contact, descendait jusqu'à la buse à Z 7, puis « Le capteur ne sent pas le stylo » (calage à la main).
 
-Réglage « Calage : capteur / à la main / gravité » et pression visée (20 à 200 g, 80 g par défaut, par pas de 10) sur
+Réglage « Calage : capteur / à la main / gravité » et pression visée (10 à 200 g, 80 g par défaut, par pas de 10) sur
 l'écran « Stylo i sur n » (`OD3D Stylo Calage` : 0 capteur, 1 à la main, 2 gravité ; `OD3D Stylo Pression`) ; un
 fichier peut la donner pour chaque stylo (`M2021 Q`). Le seuil du contact reste 30 g (`OD3D Stylo Seuil`, plus à
 l'écran). Une seule fois (mémorisé, `OD3D Stylo Doigt`), stylo monté : le test du doigt (§4). Par le capteur :
@@ -364,7 +364,22 @@ doit rester fermée. (b) ne s'écrit pas sans essai sur la machine, le doigt sur
 (30 g), limite de 250 g depuis le zéro en l'air, jamais sous « dessus − 1,5 mm ». Calage par gravité : le poids du stylo
 seul, aucun moteur. Pas à la main : 250 g depuis le zéro en l'air, pas bornés (STY-02). Reprise après une pause : la
 pointe revient à 14 mm au-dessus du point, puis au Z du fichier ; la force n'y est pas lue, elle vaut celle du calage
-plus l'appui du fichier. « Appui » pendant le tracé : ± 0,5 mm en babysteps, force non lue (pas de zéro récent) ; les
-babysteps passent sous la butée du dessin (Z 99,4) : la pointe peut aller jusqu'à 0,6 + 0,5 = 1,1 mm sous la hauteur du
-calage (à 2000 g/mm, plus de 2 kg : à garder petit, la machine dira). Essai sans stylo : buse à 65 mm, rien ne peut toucher. Ce qui ne dépend que de la cellule : la pression
+plus l'appui du fichier. « Appui » pendant le tracé : ± 0,2 mm en babysteps (relecture du 11/12), force non lue (pas de zéro récent) ; les
+babysteps passent sous la butée du dessin (Z 99,4) : la pointe peut aller jusqu'à 0,6 + 0,2 = 0,8 mm sous la hauteur du
+calage (la raideur réelle, seule la machine la dira). Essai sans stylo : buse à 65 mm, rien ne peut toucher. Ce qui ne dépend que de la cellule : la pression
 elle-même ; ce qui n'en dépend pas : les 3 mm sous le contact attendu, Z 7, la butée du dessin.
+
+**Relecture indépendante du 11/12 au soir (integ-71), corrigée dans integ-72.** R1 : une demande de l'écran porte
+l'étape qu'il montrait ; une tape faite pour une autre étape est ignorée ; `M2020` et `M2021` qui finissent sans avoir
+fait leur travail (mesure en file, `poser_dessin()` réussi) arrêtent l'impression. R2 : la descente rapide vers la
+poche s'arrête à `z_libre` = le plus haut de « attendu + 20 » et 62 mm (le plus long stylo admis + 2), le reste par pas
+surveillés. R3 : le test du doigt prend le zéro et le bruit avant son seuil ; le drapeau mémorisé est oublié une fois
+(`OD3D Stylo Doigt 2`). R4 : moins de 100 échantillons en 0,5 s ou un écart-type nul : capteur muet, calage à la main.
+R5 : par gravité, le stylo est déclaré monté avant « Stylo en place ». R6 : un appui pressé pendant un pas ne se fait pas
+après lui. R7 : « Arrêter » pendant un calage automatique arrête d'abord la descente. D-A : pas loin du contact =
+limite / 2000, entre 0,02 et 0,1 mm. D-B : `G29` et `G30` refusés stylo monté (notre mesure se fait bague vide),
+`M290` refusé en mode stylo. D-C : la cellule en haute précision pendant le zéro et les palpages, comme les palpages de
+Prusa (pas d'échantillon pris par le capteur de filament ; la détection de contact de Prusa reste éteinte hors de ses
+palpages). D-E : la poche du calage Z est dans la zone mesurée du plateau. D-F : au calage X/Y à la main, la pointe ne
+descend jamais sous le plus haut dessus possible du rond, et un pas X/Y est refusé (pointe relevée) au-delà de la
+limite.

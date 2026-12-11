@@ -325,6 +325,28 @@ inline constexpr float rond_haut_tolerance = 1.5f;
 inline constexpr float rond_diametre = 10.f;
 inline constexpr float rond_diametre_tolerance = 1.5f;
 inline constexpr float sous_le_dessus = 1.5f; ///< autour du rond, la pointe ne descend jamais plus bas que dessus − 1,5
+/// Profondeur d'un toucher sous le dessus du rond (remarque de l'utilisateur : « les feutres… des pointes où le plastique
+/// commence ») : juste de quoi sentir un contact franc (la compression du seuil, d'après la souplesse mesurée au calage
+/// Z) plus une marge ; au plus sous_le_dessus, au moins 0,3 mm. Une pointe libre plus longue que cette profondeur ne
+/// laisse jamais son cône toucher le bord du rond
+inline constexpr float toucher_marge = 0.2f;
+inline constexpr float toucher_min = 0.3f;
+/// course : mm entre le premier contact (seuil) et la pression visée au calage Z ; ≤ 0 ou inconnue : sous_le_dessus
+constexpr float profondeur_toucher(float course, float seuil, float pression) {
+    if (!(course > 0) || !(pression > seuil)) {
+        return sous_le_dessus;
+    }
+    const float p = course * seuil / (pression - seuil) + toucher_marge;
+    return p < toucher_min ? toucher_min : p > sous_le_dessus ? sous_le_dessus : p;
+}
+/// Le rond vu par la pointe (remarque des feutres) : une pointe large ou un cône le font paraître plus grand, mais
+/// symétrique, le centre reste juste ; refus seulement d'un rond absurde (trop petit, trop grand, ou ovale)
+inline constexpr float rond_diametre_max = 13.5f;
+inline constexpr float rond_symetrie = 1.f;
+constexpr bool rond_plausible(float dx, float dy) {
+    const auto dans = [](float d) { return d >= rond_diametre - rond_diametre_tolerance && d <= rond_diametre_max; };
+    return dans(dx) && dans(dy) && dx - dy <= rond_symetrie && dy - dx <= rond_symetrie;
+}
 
 /// Contact sous la pointe (STY-01) : la force dans un sens ou dans l'autre (sur la machine, la pointe qui appuie donne
 /// une force négative : −80 g pour une bonne pression), ou force_max_g
@@ -531,8 +553,7 @@ Recherche chercher_rond(Point depart, F &&touche, Rond &rond) {
     }
     rond.centre = p;
     rond.diametre_x = corde_x;
-    const auto bon = [](float d) { return d >= rond_diametre - rond_diametre_tolerance && d <= rond_diametre + rond_diametre_tolerance; };
-    return bon(rond.diametre_x) && bon(rond.diametre_y) ? Recherche::ok : Recherche::diametre;
+    return rond_plausible(rond.diametre_x, rond.diametre_y) ? Recherche::ok : Recherche::diametre;
 }
 
 /// Recherche rapide (§4 du plan du 11/12 : « toujours la calibration du stylo, il a peut-être changé ») : le centre à
@@ -583,8 +604,7 @@ Recherche chercher_rond_rapide(Point connu, F &&touche, Rond &rond) {
         longueur[axe] = bord[0] + bord[1];
     }
     rond = { p, longueur[0], longueur[1] };
-    const auto bon = [](float d) { return d >= rond_diametre - rond_diametre_tolerance && d <= rond_diametre + rond_diametre_tolerance; };
-    return bon(rond.diametre_x) && bon(rond.diametre_y) ? Recherche::ok : Recherche::introuvable;
+    return rond_plausible(rond.diametre_x, rond.diametre_y) ? Recherche::ok : Recherche::introuvable;
 }
 
 // ---- Porte et poids du stylo (F1c) ----

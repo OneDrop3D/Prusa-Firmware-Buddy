@@ -637,6 +637,48 @@ TEST_CASE("stylo §4 : recherche rapide du rond, depuis le dernier centre") {
     CHECK(chercher_rond_rapide(buse_au_rond_nominale, arret, r) == Recherche::erreur);
 }
 
+namespace {
+/// Un feutre au-dessus du rond (rayon 5) : pointe libre de rayon rp et de longueur libre, puis un cône de rayon rc ; un
+/// toucher descend la pointe de profondeur sous le dessus : le cône touche le bord s'il descend plus bas que la pointe
+/// libre
+struct Feutre {
+    Point centre;
+    float rp, libre, rc, profondeur;
+    Toucher operator()(Point p) const {
+        const float d = std::hypot(p.x - centre.x, p.y - centre.y);
+        if (d <= rond_diametre / 2 + rp) {
+            return Toucher::contact;
+        }
+        return profondeur > libre && d <= rond_diametre / 2 + rc ? Toucher::contact : Toucher::vide;
+    }
+};
+} // namespace
+
+TEST_CASE("stylo, remarque des feutres : toucher juste sous le dessus, rond plus large accepté s'il est symétrique") {
+    // Profondeur d'après la souplesse mesurée au calage Z (seuil 6 g, 80 g visés)
+    CHECK_THAT(profondeur_toucher(0.04f, 6, 80), WithinAbs(toucher_min, 1e-4)); // pointe raide (2000 g/mm)
+    CHECK_THAT(profondeur_toucher(1.85f, 6, 80), WithinAbs(0.35, 1e-2)); // pointe molle (40 g/mm)
+    CHECK_THAT(profondeur_toucher(0.7f, 6, 20), WithinAbs(0.5, 1e-4)); // feutre pinceau à 20 g (20 g/mm)
+    CHECK(profondeur_toucher(NAN, 6, 80) == sous_le_dessus); // inconnue : comme avant
+    CHECK(profondeur_toucher(30, 6, 80) == sous_le_dessus); // jamais plus bas que 1,5 mm
+    // Feutre à cône à 1 mm de la pointe (pointe libre de rayon 0,3, cône de rayon 2,5) : à 1,5 mm sous le dessus, le cône
+    // touche le bord, le rond paraît de 15 mm : refusé ; à la profondeur mesurée (0,35), seule la pointe touche
+    Rond r {};
+    const Feutre profond { buse_au_rond_nominale, 0.3f, 1, 2.5f, sous_le_dessus };
+    CHECK(chercher_rond(buse_au_rond_nominale, profond, r) == Recherche::diametre);
+    const Feutre juste { buse_au_rond_nominale, 0.3f, 1, 2.5f, profondeur_toucher(1.85f, 6, 80) };
+    REQUIRE(chercher_rond(buse_au_rond_nominale, juste, r) == Recherche::ok);
+    CHECK_THAT(r.centre.x, WithinAbs(buse_au_rond_nominale.x, 0.13));
+    CHECK_THAT(r.diametre_x, WithinAbs(10.6, 0.3));
+    REQUIRE(chercher_rond_rapide(buse_au_rond_nominale, juste, r) == Recherche::ok);
+    // Le rond vu plus large mais symétrique : accepté jusqu'à 13,5 mm ; ovale ou absurde : refusé
+    CHECK(rond_plausible(10, 10));
+    CHECK(rond_plausible(13, 12.5f));
+    CHECK_FALSE(rond_plausible(14, 14));
+    CHECK_FALSE(rond_plausible(8, 8));
+    CHECK_FALSE(rond_plausible(12, 10.5f)); // ovale : 1,5 mm d'écart
+}
+
 TEST_CASE("stylo F1b : spirale, rond absent, diamètre faux, arrêt") {
     // Premier toucher à côté : la spirale le trouve jusqu'à ± 6 mm
     RondSimule loin { { 17.4f + 5.9f, 168.5f - 5.9f } };

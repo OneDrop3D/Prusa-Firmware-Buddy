@@ -402,3 +402,14 @@ cellule qui ne répond plus ne fige pas le guide) ; vivante si ses échantillons
 la fenêtre, si on en a lu au moins le quart de 320/s, et s'ils varient (`stylo_math::vie_cellule`, testé). Écartée,
 l'écran dit pourquoi, en petit sous le titre (« 12 échantillons en 500 ms. », « Valeur figée. », « Bruit 9 g pour
 20 g. »), et la même ligne part sur le port série (`pen sensor refused: …`).
+
+**Feutres à pointe courte et à cône (remarque de l'utilisateur du 11/12).** Beaucoup de feutres ont une pointe libre de
+1 à 3 mm puis un cône plus large. Au calage X/Y par le capteur, un toucher qui ne sent rien descend désormais juste sous
+le dessus du rond : la compression du seuil d'après la souplesse mesurée au calage Z (course du premier contact à la
+pression visée), plus 0,2 mm, entre 0,3 et 1,5 mm (`profondeur_toucher`) ; avant, toujours 1,5 mm, et le cône d'une
+pointe libre plus courte touchait le bord : rond vu trop large, « Calage à refaire ». Un rond vu plus large mais
+symétrique est accepté jusqu'à 13,5 mm (deux cordes à 1 mm près, `rond_plausible`) ; plus petit que 8,5, plus grand que
+13,5 ou ovale : refusé. Un feutre pinceau (très mou) qui n'atteint pas la pression visée 2 mm après le contact : « Pression
+pas atteinte 2 mm après le contact. Calage à la main. » (viser une pression plus basse). Pendant le tracé, l'enfoncement
+sous le contact vaut la course du calage, plus l'appui du fichier (0,6 mm au plus, butée du dessin), plus « Appui »
+(0,2 mm au plus) : un réglage par stylo de la pointe libre, envoyé par PrintForge, permettrait de le borner (à décider).

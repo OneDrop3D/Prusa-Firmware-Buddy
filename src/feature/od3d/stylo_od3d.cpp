@@ -59,6 +59,7 @@ namespace {
     std::atomic<bool> monte_ = false; ///< copie de od3d_stylo_monte, lue sans verrou (origine refusée)
     std::atomic<int16_t> st_force = 0; ///< [g], pendant les calages
     std::atomic<bool> st_bouge = false; ///< un pas à la main en cours : les boutons du plateau attendent
+    float souplesse = NAN; ///< stylo en cours : mm du premier contact à la pression visée (calage Z par le capteur)
     std::atomic<uint8_t> st_pression = pression_defaut_g; ///< pression visée du stylo en cours [g] (M2021 Q, ou le réglage)
     std::atomic<bool> porte_stylo_ = false; ///< copie de od3d_porte_stylo (crochets de Prusa)
     std::atomic<bool> refus_porte = false; ///< origine ou impression refusée porte fermée : le dire (hors impression)
@@ -306,7 +307,7 @@ namespace {
         agite, ///< le bruit de la cellule dépasse le quart de la pression visée, même moyenné plus longtemps
         muet, ///< la cellule ne donne rien (figée, ou trop peu d'échantillons)
     };
-    Sonde sonder(const Palpage &p, int32_t zero_f, bool toucher = false);
+    Sonde sonder(const Palpage &p, int32_t zero_f, bool toucher = false, float *contact_z = nullptr);
     bool patienter(uint32_t ms);
 
     /// Force qui compte comme un contact [g] : d'après le bruit mesuré au zéro en l'air (§5 bis)
@@ -557,7 +558,7 @@ namespace {
     /// échantillons frais. f part de zero_f (le zéro en l'air, ou la tare d'un pas à la main) ; la limite de 250 g part
     /// toujours du zéro en l'air. Arrêt de sûreté : pointe relevée de 1 mm ; course au bout ou pression pas atteinte :
     /// relevée de 2 mm (pas pour un toucher du rond ni un pas à la main, toucher : la suite remonte d'elle-même)
-    Sonde sonder(const Palpage &p, int32_t zero_f, bool toucher) {
+    Sonde sonder(const Palpage &p, int32_t zero_f, bool toucher, float *contact_z) {
         Loadcell::HighPrecisionEnabler precision(loadcell); // comme les palpages de Prusa : toute la cadence à la cellule
         float z_contact = NAN;
         bool fin = false; // le dernier pas était fin : attente, puis une moyenne (§5 bis)
@@ -584,6 +585,9 @@ namespace {
                 do_blocking_move_to_z(s.z, fin ? fine_vitesse : approche_vitesse);
                 break;
             case Suite::atteint:
+                if (contact_z) {
+                    *contact_z = std::isnan(z_contact) ? current_position.z : z_contact;
+                }
                 return Sonde::contact;
             case Suite::trop_fort:
                 relever(remontee);
@@ -626,9 +630,11 @@ namespace {
                 break;
             }
         }
-        const Sonde s = sonder(p, zero_air);
+        float zc = NAN;
+        const Sonde s = sonder(p, zero_air, false, &zc);
         if (s == Sonde::contact) {
             z = current_position.z;
+            souplesse = std::max(0.f, zc - z); // la course du seuil à la pression : la souplesse de cette pointe
             relever(releve_sortie);
         }
         return s;
@@ -768,7 +774,7 @@ namespace {
             if (!dessus) { // premier contact : le dessus du rond fixe la suite
                 dessus = true;
                 haut = z + au_dessus_du_rond;
-                bas = z - sous_le_dessus;
+                bas = z - profondeur_toucher(souplesse, seuil_contact(), st_pression.load()); // juste sous le dessus : le cône d'un feutre ne touche pas le bord
             }
             do_blocking_move_to_z(haut, vitesse_z);
             return Toucher::contact;
@@ -1252,6 +1258,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
     st_stylo = stylo;
     st_stylos = stylos;
     st_pression = pression_visee(q, od3d_store().od3d_stylo_pression_g.get());
+    souplesse = NAN;
     soft_endstop = sauve.butees; // nos trajets sortent de la boîte du dessin
     probe_offset.z = 0; // Live Z remis à 0 à chaque stylo, comme Prusa à chaque impression
     marlin_vars().z_offset = 0;

@@ -10,9 +10,12 @@
 #pragma once
 
 #include "atelier_od3d.hpp"
+#include "page_calibrations_od3d.hpp"
+#include "page_screen_od3d.hpp"
 
 #include <array>
 #include <optional>
+#include <utility>
 #include <feature/od3d/calib_registry_od3d.hpp>
 #include <i_window_menu_item.hpp>
 #include <option/has_input_shaper_calibration.h>
@@ -56,23 +59,10 @@ inline void calibration_follow() {}
 inline bool confirm_stop_measure() { return true; }
 #endif
 
-/// Un test du registre : nom à gauche, pastille d'état à droite (orange à faire, vert réussi ou fait à la main,
-/// rouge échec avec le contour d'alerte, jaune passé ou à faire à la main, gris à jour ; sans pastille : sans objet) ;
-/// le détail (mot et chiffres) s'ouvre au toucher dans le bilan
-class CalibTile final : public Button {
-public:
-    CalibTile(window_t *parent, Rect16 body, uint8_t tag);
-
-    void show(const string_view_utf8 &name, std::optional<Color> dot, Look look, bool active);
-
-protected:
-    void unconditionalDraw() override;
-
-private:
-    std::optional<Color> dot;
-};
-
-class ScreenCalibAssistant final : public Screen {
+/// L'assistant (T107 : page draw_assistant). Une tuile par test du registre : nom à gauche, pastille d'état à droite
+/// (accent à faire, vert réussi ou fait à la main, aspect danger et pastille rouge en échec, jaune passé ou à faire à la
+/// main, neutre à jour ; éteinte : sans objet) ; le détail (mot et chiffres) s'ouvre au toucher dans le bilan
+class ScreenCalibAssistant final : public ui::PageScreen {
 public:
     ScreenCalibAssistant();
     ~ScreenCalibAssistant();
@@ -81,20 +71,24 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
+    template <size_t... I>
+    ScreenCalibAssistant(std::index_sequence<I...>);
+
     void update(); ///< passe d'une étape à l'autre, puis redessine ce qui a changé
     void show(); ///< texte, tuiles et boutons de l'étape
     void clicked(uint8_t tag);
 
     // Ordre de construction = ordre de la molette
     Header header;
-    window_text_t info;
-    std::array<CalibTile, calib_registry::entries.size()> tiles;
-    Button button_a;
-    Button button_b;
-    Button button_c;
+    AssistantModel model;
+    ui::Zone tiles[AssistantModel::max_tiles];
+    ui::Zone button_a;
+    ui::Zone button_b;
+    ui::Zone button_c;
     TabBar tabs;
 
-    StringViewUtf8Parameters<64> info_params;
+    std::array<char, 240> info_text {}; ///< la ligne au-dessus des tuiles, ou la consigne
+    StringViewUtf8Parameters<64> info_params; ///< les textes mis en forme, copiés dans info_text
     uint32_t shown_key = 0xffffffff; ///< ce qui est affiché (étape, températures, avancement) : redessiné s'il change
     uint8_t buttons_stage = 0xff; ///< étape dont les boutons portent les libellés
     uint8_t focus_stage = 0xff; ///< étape dont le focus a été posé

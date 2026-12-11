@@ -1,9 +1,8 @@
 /// @file
 #include "screen_mpc_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
-#include "atelier_od3d.hpp"
+#include "accelerometer_guide_od3d.hpp"
 #include "menu_od3d.hpp"
-#include "screen_mmu_od3d.hpp" // Panel
 #include "value_editor_od3d.hpp"
 
 #include <algorithm>
@@ -13,7 +12,6 @@
 #include <common/marlin_vars.hpp>
 #include <cmath>
 #include <cstdio>
-#include <display.hpp>
 #include <i18n.h>
 #include <initializer_list>
 #include <img_resources.hpp>
@@ -25,8 +23,9 @@ static_assert(ENABLED(OD3D_MPCTEMP), "Régulation MPC (F7) : CORE One sans INDX"
 
 namespace od3d {
 
-/// Calibration du modèle thermique : étapes, température de la buse, barre, « Lancer » et « Annuler »
-class ScreenMpcCalibration final : public Screen {
+/// Calibration du modèle thermique : étapes, température de la buse, avancement ; un seul bouton, « Calibrer », qui
+/// devient « Annuler » pendant la calibration (T107)
+class ScreenMpcCalibration final : public ui::PageScreen {
 public:
     ScreenMpcCalibration();
 
@@ -34,76 +33,28 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    /// Les quatre étapes de la maquette, avec leurs repères ✓ ● ○
-    class Steps : public window_t {
-    public:
-        Steps(window_t *parent, Rect16 rect);
-        void set_phase(mpc::Phase phase, bool failed);
-
-    protected:
-        void unconditionalDraw() override;
-
-    private:
-        int8_t current = -1; ///< étape en cours, -1 : aucune ; 4 : toutes faites
-        bool failed = false;
-    };
-
-    class Bar : public window_t {
-    public:
-        Bar(window_t *parent, Rect16 rect);
-        void set_progress(uint8_t set);
-
-    protected:
-        void unconditionalDraw() override;
-
-    private:
-        uint8_t progress = 0;
-    };
-
     void update();
     void start();
+    void show_steps();
     void show_status();
 
     // Ordre de construction = ordre de la molette
     Header header;
-    Panel panel;
-    window_text_t temp_note;
-    Steps steps;
-    window_text_t status;
-    Bar bar;
-    Button start_button;
-    Button cancel_button;
+    MpcModel model;
+    ui::Zone action;
     TabBar tabs;
 
-    std::array<char, 24> temp_text {};
-    std::array<char, 64> status_text {};
+    std::array<char, 16> temp_text {};
+    std::array<char, 112> status_text {};
     bool pending = false; ///< M306 T envoyé, pas encore commencé
     uint16_t runs_at_request = 0;
     mpc::TuneStatus shown {};
     bool shown_pending = false;
     int16_t shown_temp = INT16_MIN;
+    int8_t current_step = -1; ///< étape en cours, -1 : aucune ; 4 : toutes faites (gardée après un échec)
 };
 
-
 namespace {
-
-    // Un bandeau (étapes, note de la buse, état), la barre, puis les boutons (SPEC_G.md §1.9, en plein écran)
-    constexpr Rect16 panel_rect = Rect16(style::margin, style::top, 464, 150);
-    constexpr Rect16 note_rect = Rect16(150, panel_rect.Top() + 7, 310, height(Font::small));
-    constexpr int16_t step_h = 22;
-    constexpr Rect16 steps_rect = Rect16(16, panel_rect.Top() + 28, 448, 4 * step_h);
-    constexpr Rect16 status_rect = Rect16(22, steps_rect.Bottom() + 6, 436, height(Font::small));
-    constexpr Rect16 bar_rect = Rect16(18, panel_rect.Bottom() + 10, 444, 6);
-    constexpr Rect16 button_body(int i) {
-        return Rect16(18 + 150 * i, bar_rect.Bottom() + 12, 142, 40);
-    }
-    static_assert(style::inside(panel_rect, steps_rect) && style::inside(panel_rect, status_rect));
-    static_assert(style::inside(style::content, style::with_ring(button_body(1))));
-
-    enum Tag : uint8_t {
-        tag_start = 0,
-        tag_cancel,
-    };
 
     constexpr const char *step_texts[4] = {
         N_("Cooling"),
@@ -131,31 +82,6 @@ namespace {
             break;
         }
         return -1;
-    }
-
-    enum class Mark : uint8_t {
-        done,
-        current,
-        upcoming,
-    };
-
-    /// Repère d'une étape, comme l'écran de progression (screen_progress_od3d.cpp) : ✓ orange, ● blanc, ○ gris
-    void draw_mark(int16_t x, int16_t y, Mark mark, Color current_color) {
-        switch (mark) {
-        case Mark::done:
-            for (int16_t t = 0; t < 2; ++t) {
-                display::draw_line(point_ui16(x, y + 5 + t), point_ui16(x + 3, y + 8 + t), style::accent);
-                display::draw_line(point_ui16(x + 3, y + 8 + t), point_ui16(x + 9, y + 2 + t), style::accent);
-            }
-            break;
-        case Mark::current:
-            display::draw_rounded_rect(Rect16(x + 1, y + 2, 8, 8), style::surface, current_color, 4, MIC_ALL_CORNERS);
-            break;
-        case Mark::upcoming:
-            display::draw_rounded_rect(Rect16(x + 1, y + 2, 8, 8), style::surface, style::text_faint, 4, MIC_ALL_CORNERS);
-            display::draw_rounded_rect(Rect16(x + 3, y + 4, 4, 4), style::text_faint, style::surface, 2, MIC_ALL_CORNERS);
-            break;
-        }
     }
 
     string_view_utf8 error_text(mpc::Error e) {
@@ -301,103 +227,54 @@ MI_FLOW_TEMP_BOOST::MI_FLOW_TEMP_BOOST()
 
 // ---- Écran de la calibration ----
 
-ScreenMpcCalibration::Steps::Steps(window_t *parent, Rect16 rect)
-    : window_t(parent, rect) {}
-
-void ScreenMpcCalibration::Steps::set_phase(mpc::Phase phase, bool set_failed) {
-    const int8_t step = set_failed ? current : step_of(phase);
-    if (step != current || set_failed != failed) {
-        current = step;
-        failed = set_failed;
-        Invalidate();
-    }
-}
-
-void ScreenMpcCalibration::Steps::unconditionalDraw() {
-    const Rect16 r = GetRect();
-    display::fill_rect(r, style::surface);
-    for (int8_t i = 0; i < 4; ++i) {
-        const int16_t y = r.Top() + i * step_h;
-        const Mark mark = i < current ? Mark::done : (i == current ? Mark::current : Mark::upcoming);
-        draw_mark(r.Left() + 6, y + 3, mark, failed ? style::danger : style::text);
-        draw_text(Rect16(r.Left() + 24, y, r.Width() - 24, height(Font::small)), _(step_texts[i]), Font::small,
-            mark == Mark::upcoming ? style::text_muted : style::text, style::surface);
-    }
-}
-
-ScreenMpcCalibration::Bar::Bar(window_t *parent, Rect16 rect)
-    : window_t(parent, rect) {}
-
-void ScreenMpcCalibration::Bar::set_progress(uint8_t set) {
-    set = std::min<uint8_t>(set, 100);
-    if (set != progress) {
-        progress = set;
-        Invalidate();
-    }
-}
-
-void ScreenMpcCalibration::Bar::unconditionalDraw() {
-    const Rect16 r = GetRect();
-    const int16_t done = r.Width() * progress / 100;
-    if (done > 0) {
-        display::fill_rect(Rect16(r.Left(), r.Top(), done, r.Height()), style::accent);
-    }
-    if (done < r.Width()) {
-        display::fill_rect(Rect16(r.Left() + done, r.Top(), r.Width() - done, r.Height()), style::line);
-    }
-}
-
 ScreenMpcCalibration::ScreenMpcCalibration()
-    : Screen(true)
+    : ui::PageScreen(true, ui::paint<MpcModel, draw_mpc>, &model, &model.chrome, style::page_area)
     , header(this, _("MPC calibration"), true)
-    , panel(this, panel_rect, _("Thermal model"))
-    , temp_note(this, note_rect, is_multiline::no)
-    , steps(this, steps_rect)
-    , status(this, status_rect, is_multiline::no)
-    , bar(this, bar_rect)
-    , start_button(this, button_body(0), tag_start, Button::Look::primary, _("Calibrate"), &img::calibrate_white_16x16, style::screen)
-    , cancel_button(this, button_body(1), tag_cancel, Button::Look::outline, _("Cancel"), &img::cancel_16x16, style::screen)
+    , action(this, foot_button(0), tag_foot)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la calibration
-    for (window_text_t *t : { &temp_note, &status }) {
-        t->set_font(Font::small);
-        t->SetBackColor(style::surface);
-        t->SetPadding({ 0, 0, 0, 0 });
+    model.foot.lines = mpc_lines;
+    model.temp = ui::raw(temp_text.data());
+    for (uint8_t i = 0; i < model.steps.size(); ++i) {
+        model.steps[i].text = ui::tr(step_texts[i]);
     }
-    temp_note.SetAlignment(Align_t::RightCenter());
-    temp_note.SetTextColor(style::text_muted);
-    status.SetAlignment(Align_t::LeftCenter());
-    status.SetTextColor(style::text_soft);
-
     shown = mpc::tune_status();
-    steps.set_phase(shown.phase, shown.phase == mpc::Phase::failed);
-    bar.set_progress(shown.phase == mpc::Phase::idle ? 0 : shown.progress);
+    current_step = step_of(shown.phase);
+    show_steps();
     show_status();
     update();
-    if (start_button.IsEnabled()) {
-        start_button.SetFocus();
-    } else if (window_t *first = GetFirstEnabledSubWin()) {
-        first->SetFocus();
+    action.SetFocus();
+}
+
+void ScreenMpcCalibration::show_steps() {
+    using Mark = ui::StepSpec::Mark;
+    const bool failed = !shown.running && shown.phase == mpc::Phase::failed;
+    if (!failed) {
+        current_step = step_of(shown.phase); // un échec garde l'étape où il est arrivé
     }
+    for (int8_t i = 0; i < int8_t(model.steps.size()); ++i) {
+        model.steps[i].mark = i < current_step ? Mark::done : i == current_step ? (failed ? Mark::failed : Mark::current) : Mark::todo;
+    }
+    mark(mpc_panel());
 }
 
 void ScreenMpcCalibration::show_status() {
     if (shown_pending) {
-        status.SetText(_("Starting..."));
+        show_note(*this, model.foot, status_text, _("Starting..."), style::Tone::neutral, true);
     } else if (shown.running) {
         StringViewUtf8Parameters<8> params;
-        // Texte formaté copié : le tampon des paramètres ne survit pas à la fonction
-        _("In progress: %d %%").formatted(params, int(shown.progress)).copyToRAM(status_text.data(), status_text.size());
-        status.SetText(string_view_utf8::MakeRAM(status_text.data()));
+        show_note(*this, model.foot, status_text, _("In progress: %d %%").formatted(params, int(shown.progress)), style::Tone::neutral, true,
+            int8_t(std::min<uint8_t>(shown.progress, 100)));
     } else if (shown.phase == mpc::Phase::done) {
-        status.SetText(_("Model saved: MPC can now be chosen"));
+        show_note(*this, model.foot, status_text, _("Model saved: MPC can now be chosen"), style::Tone::ok);
     } else if (shown.phase == mpc::Phase::failed) {
-        status.SetText(error_text(shown.error));
+        const style::Tone tone = shown.error == mpc::Error::cancelled ? style::Tone::neutral
+            : shown.error == mpc::Error::refused                      ? style::Tone::warning
+                                                                      : style::Tone::danger;
+        show_note(*this, model.foot, status_text, error_text(shown.error), tone);
     } else {
-        status.SetText(_("Keep the bed clear; the fan runs at times"));
+        show_note(*this, model.foot, status_text, _("Keep the bed clear; the fan runs at times"));
     }
-    status.SetTextColor(!shown.running && shown.phase == mpc::Phase::failed ? style::warning : style::text_soft);
-    status.Invalidate();
 }
 
 void ScreenMpcCalibration::update() {
@@ -408,8 +285,7 @@ void ScreenMpcCalibration::update() {
     if (st.phase != shown.phase || st.error != shown.error || st.progress != shown.progress || st.running != shown.running || pending != shown_pending) {
         shown = st;
         shown_pending = pending;
-        steps.set_phase(st.phase, !st.running && st.phase == mpc::Phase::failed);
-        bar.set_progress(st.progress);
+        show_steps();
         show_status();
     }
 
@@ -417,26 +293,18 @@ void ScreenMpcCalibration::update() {
     if (temp != shown_temp) {
         shown_temp = temp;
         snprintf(temp_text.data(), temp_text.size(), "%d °C", int(temp));
-        temp_note.SetText(string_view_utf8::MakeRAM(temp_text.data()));
-        temp_note.Invalidate();
+        mark(ui::panel_head(mpc_panel()));
     }
 
     const bool busy = st.running || pending;
-    start_button.enable(!busy && !marlin_client::is_printing() && !calibration_assistant_active()); // ECR-2 : accéléromètre peut-être sur la buse
-    cancel_button.enable(busy);
-
-    // Un élément désactivé ne garde pas le focus : il va à « Annuler » au lancement, à « Calibrer » à la fin, pas au
-    // retour de l'en-tête
-    if (window_t *focused = get_focused_child_window(); !focused || !focused->IsEnabled()) {
-        if (window_t *to = busy ? &cancel_button : start_button.IsEnabled() ? &start_button : GetFirstEnabledSubWin()) {
-            to->SetFocus();
-        }
-    }
+    // Un seul bouton : « Calibrer », « Annuler » pendant la calibration ; ECR-2 : pas pendant l'assistant, l'accéléromètre
+    // est peut-être sur la buse
+    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !calibration_assistant_active()), N_("Calibrate"), &img::calibrate_white_16x16);
+    spin_note(*this, model.chrome, model.foot);
 }
 
 void ScreenMpcCalibration::start() {
-    if (marlin_client::is_printing()) {
-        MsgBoxWarning(_("Not while printing."), Responses_Ok);
+    if (!may_start_measure()) {
         return;
     }
     const uint16_t before = mpc::tune_status().runs;
@@ -454,11 +322,13 @@ void ScreenMpcCalibration::windowEvent(window_t *sender, GUI_event_t event, void
 
     case GUI_event_t::CHILD_CLICK: {
         const uint8_t tag = static_cast<uint8_t>(reinterpret_cast<uintptr_t>(param));
-        if (tag == tag_start) {
-            start();
-        } else if (tag == tag_cancel) {
-            if (confirm_stop_measure()) { // pendant une série de l'assistant : il passe à la suivante
-                mpc::request_cancel(); // aussi avant le début : M306 T s'arrêtera aussitôt
+        if (tag == tag_foot) {
+            if (mpc::tune_status().running || pending) {
+                if (confirm_stop_measure()) { // pendant une série de l'assistant : il passe à la suivante
+                    mpc::request_cancel(); // aussi avant le début : M306 T s'arrêtera aussitôt
+                }
+            } else {
+                start();
             }
         }
         update();
@@ -468,7 +338,7 @@ void ScreenMpcCalibration::windowEvent(window_t *sender, GUI_event_t event, void
     default:
         break;
     }
-    Screen::windowEvent(sender, event, param);
+    ui::PageScreen::windowEvent(sender, event, param);
 }
 
 } // namespace od3d

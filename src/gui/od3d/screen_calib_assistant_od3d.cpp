@@ -1,5 +1,6 @@
 /// @file
 #include "screen_calib_assistant_od3d.hpp"
+#include "accelerometer_guide_od3d.hpp" // enable_button
 
 #include "menu_od3d.hpp" // section_tab
 #include "screen_damping_od3d.hpp"
@@ -70,39 +71,15 @@ using calib_registry::entries;
 
 namespace {
 
-    // Géométrie (contenu de y 44 à 274) : texte sur une ligne, 3 colonnes de 6 tuiles alignées sur les 3 boutons, de
-    // quoi loger tous les tests possibles du registre (calib_registry::max_tests). Retour du 24/11 (« pas pratique à
-    // cliquer au doigt ») : l'intro tient en une ligne (le bilan complet passe par « Bilan »), les tuiles prennent la
-    // place (corps 148 × 24 au lieu de 19) et les boutons font 40 px. Marges de 2 px jointives (aucun pixel entre deux
-    // tuiles n'est à personne : la zone de toucher fait 152 × 28), nom à gauche et pastille d'état à droite, tous deux
-    // hors des coins arrondis : 13 caractères au plus pour le nom (« Équerrage XY », « Accél. fil. »)
-    constexpr size_t tile_columns = 3;
-    constexpr size_t max_tiles = 18;
-    constexpr uint8_t tile_radius = style::radius_small;
-    constexpr int16_t tile_dot = 8; ///< diamètre de la pastille d'état
-    constexpr Rect16 info_rect = Rect16(style::margin, style::content.Top(), 464, height(Font::small));
-    constexpr Rect16 tile_body(size_t i) {
-        return Rect16(10 + 156 * int(i % tile_columns), 62 + 28 * int(i / tile_columns), 148, 24);
-    }
-    constexpr Rect16 button_body(int i) {
-        return Rect16(10 + 156 * i, 232, 148, 40);
-    }
-    /// Consignes (fixer l'accéléromètre, refroidir, plateau…) : le texte prend la place des tuiles, masquées
-    constexpr Rect16 info_wide_rect = Rect16::fromLTRB(style::margin, style::content.Top(), style::margin + 464, style::with_ring(button_body(0)).Top() - 2);
-    static_assert(max_tiles >= calib_registry::max_tests, "une tuile pour chaque test possible du registre");
-    static_assert(entries.size() <= max_tiles);
-    static_assert(style::with_ring(tile_body(0)).Top() > info_rect.Bottom());
-    static_assert(style::with_ring(tile_body(tile_columns)).Top() == style::with_ring(tile_body(0)).Bottom() + 1, "rangées jointives");
-    static_assert(style::with_ring(tile_body(1)).Left() > style::with_ring(tile_body(0)).Right());
-    static_assert(tile_body(0).Height() >= height(Font::small) + 2 && 2 * tile_radius <= tile_body(0).Height());
-    static_assert(style::inside(style::content, style::with_ring(tile_body(max_tiles - 1))));
-    static_assert(style::with_ring(button_body(0)).Top() > style::with_ring(tile_body(max_tiles - 1)).Bottom());
-    static_assert(style::inside(style::content, style::with_ring(button_body(2))));
-    static_assert(info_wide_rect.Bottom() < style::with_ring(button_body(0)).Top() && info_wide_rect.Height() >= 8 * height(Font::small));
+    // Tuiles (retour du 24/11 : « pas pratique à cliquer au doigt ») : 3 colonnes de 6 puces alignées sur les 3 boutons
+    // du pied, de quoi loger tous les tests possibles du registre ; la ligne d'information au-dessus tient sur la largeur
+    // de la page (le bilan complet passe par « Bilan »)
+    static_assert(AssistantModel::max_tiles >= calib_registry::max_tests, "une tuile pour chaque test possible du registre");
+    static_assert(entries.size() <= AssistantModel::max_tiles);
 
-    constexpr uint8_t tag_a = 100;
-    constexpr uint8_t tag_b = 101;
-    constexpr uint8_t tag_c = 102;
+    constexpr uint8_t tag_a = tag_foot;
+    constexpr uint8_t tag_b = tag_foot + 1;
+    constexpr uint8_t tag_c = tag_foot + 2;
 
     enum class Stage : uint8_t {
         idle,
@@ -504,49 +481,48 @@ namespace {
         }
     }
 
-    /// Ce que montre une tuile
-    /// Pastilles d'état (le mot est au détail, au toucher)
-    constexpr Color dot_ok = style::filament_green; ///< vert de l'atelier
-
+    /// Ce que montre une tuile (la pastille d'état : le mot est au détail, au toucher)
     struct TileView {
-        std::optional<Color> dot; ///< pas de pastille : test sans objet ici
-        Button::Look look = Button::Look::card; ///< alert : échec ; secondary : en cours
+        std::optional<style::Tone> dot; ///< pas de pastille : test sans objet ici
+        bool failed = false; ///< aspect danger : échec
+        bool running = false; ///< en relief : en cours
         bool active = false; ///< touchable : refaire un test du bilan, ouvrir l'écran d'un test manuel
     };
 
     TileView tile_view(const Entry &e, const calib_registry::Context &ctx, const calib_registry::Record &record, const assistant::Progress &p) {
+        using style::Tone;
         const uint32_t b = test_bit(e.test);
         const bool open_stage = flow.stage == Stage::propose || flow.stage == Stage::summary;
         if (!calib_registry::applicable(e, ctx)) {
             return {};
         }
         if (!e.automatic) { // à faire à la main : jaune ; fait : vert
-            return { calib_registry::outdated(e, record) ? style::warning : dot_ok, Button::Look::card, open_stage };
+            return { calib_registry::outdated(e, record) ? Tone::warning : Tone::ok, false, false, open_stage };
         }
-        if (flow.stage == Stage::propose) { // coché : orange ; décoché : vert si déjà fait, gris sinon ; le toucher coche ou décoche
+        if (flow.stage == Stage::propose) { // coché : accent ; décoché : vert si déjà fait, neutre sinon ; le toucher coche ou décoche
             const bool done = (e.needs & calib_registry::filament) ? !calib_registry::spools_to_measure(e.test, ctx, false) : !calib_registry::outdated(e, record);
-            return { (flow.mask & b) ? style::accent : (done ? dot_ok : style::text_muted), Button::Look::card, true };
+            return { (flow.mask & b) ? Tone::accent : (done ? Tone::ok : Tone::neutral), false, false, true };
         }
-        if (!(flow.session & b)) { // à faire : orange ; à jour : gris
-            return { calib_registry::outdated(e, record) ? style::accent : style::text_muted };
+        if (!(flow.session & b)) { // à faire : accent ; à jour : neutre
+            return { calib_registry::outdated(e, record) ? Tone::accent : Tone::neutral };
         }
         const bool summary = flow.stage == Stage::summary;
         if (flow.started & b) {
             switch (assistant::result(e.test)) {
             case Result::ok: // bilan : ses chiffres
-                return { dot_ok, Button::Look::card, summary };
+                return { Tone::ok, false, false, summary };
             case Result::failed:
-                return { style::danger, Button::Look::alert, summary };
+                return { Tone::danger, true, false, summary };
             case Result::skipped:
-                return { style::warning, Button::Look::card, summary };
+                return { Tone::warning, false, false, summary };
             case Result::none:
                 if (p.running && p.step.test == e.test) {
-                    return { style::accent, Button::Look::secondary, step_screen(p.step).func != nullptr }; // ses courbes
+                    return { Tone::accent, false, true, step_screen(p.step).func != nullptr }; // ses courbes
                 }
                 break;
             }
         }
-        return summary ? TileView { style::warning, Button::Look::card, true } : TileView { style::accent };
+        return summary ? TileView { Tone::warning, false, false, true } : TileView { Tone::accent };
     }
 
     // ---- Chiffres du bilan (seulement mesurés ou calculés ; prédictions marquées « estimé ») ----
@@ -1276,11 +1252,6 @@ namespace {
         return MsgBoxInfo(string_view_utf8::MakeRAM(text.data()), responses, can_retry ? 1 : 0) == Response::Retry; // « OK » par défaut
     }
 
-    template <size_t... I>
-    std::array<CalibTile, sizeof...(I)> make_tiles(window_t *parent, std::index_sequence<I...>) {
-        return { CalibTile(parent, tile_body(I), uint8_t(I))... };
-    }
-
     /// Retour de l'en-tête : la proposition et le bilan se referment (« Plus tard »), une session en cours continue
     void leave() {
         if (flow.stage == Stage::propose || flow.stage == Stage::summary) {
@@ -1352,65 +1323,26 @@ string_view_utf8 calibration_assistant_name() {
     return p.running ? _(name_of(p.step.test)) : _("Calibration");
 }
 
-// ---- Tuile ----
-
-CalibTile::CalibTile(window_t *parent, Rect16 body, uint8_t tag)
-    : Button(parent, body, tag, Look::card, string_view_utf8::MakeNULLSTR(), nullptr, style::screen, tile_radius) {
-    set_font(Font::small);
-}
-
-void CalibTile::show(const string_view_utf8 &name, std::optional<Color> new_dot, Look new_look, bool active) {
-    if (name.is_same_ref(label) && new_dot == dot && new_look == look && active == IsEnabled()) {
-        return;
-    }
-    label = name;
-    dot = new_dot;
-    look = new_look;
-    set_enabled(active);
-    Invalidate();
-}
-
-void CalibTile::unconditionalDraw() {
-    const Colors c = colors();
-    draw_frame(body(), c); // corps arrondi et contour d'une passe, marge comprise
-    // Nom et pastille repeignent leur rect au fond du corps : ils restent hors des carrés des coins (tile_radius de
-    // chaque bord), pour ne jamais poser un rectangle sur l'arrondi anticrénelé
-    const Rect16 b = body();
-    constexpr int16_t h = height(Font::small);
-    const int16_t dot_x = b.Left() + b.Width() - tile_radius - tile_dot;
-    const int16_t name_x = b.Left() + tile_radius;
-    const Color fg = !dot ? style::text_faint : (IsEnabled() ? c.fg : style::text); // lisible même pas touchable
-    draw_text(Rect16(name_x, b.Top() + (b.Height() - h) / 2, dot_x - 4 - name_x, h), label, Font::small, fg, c.fill);
-    if (dot) {
-        // Disque anticrénelé (contour de la même couleur), comme les coins des cartes
-        draw_rounded_frame(Rect16(dot_x, b.Top() + (b.Height() - tile_dot) / 2, tile_dot, tile_dot), c.fill, *dot, *dot, tile_dot / 2, 1);
-    }
-}
-
 // ---- Écran ----
 
 ScreenCalibAssistant::ScreenCalibAssistant()
-    : Screen(true)
+    : ScreenCalibAssistant(std::make_index_sequence<AssistantModel::max_tiles>()) {}
+
+template <size_t... I>
+ScreenCalibAssistant::ScreenCalibAssistant(std::index_sequence<I...>)
+    : ui::PageScreen(true, ui::paint<AssistantModel, draw_assistant>, &model, &model.chrome, style::page_area)
     , header(this, _("Calibration"), true, leave)
-    , info(this, info_rect, is_multiline::yes)
-    , tiles(make_tiles(this, std::make_index_sequence<entries.size()>()))
-    , button_a(this, button_body(0), tag_a, Button::Look::primary, string_view_utf8::MakeNULLSTR(), nullptr, style::screen)
-    , button_b(this, button_body(1), tag_b, Button::Look::secondary, string_view_utf8::MakeNULLSTR(), nullptr, style::screen)
-    , button_c(this, button_body(2), tag_c, Button::Look::outline, string_view_utf8::MakeNULLSTR(), nullptr, style::screen)
+    , tiles { ui::Zone(this, assistant_tile(I), uint8_t(tag_body + I))... }
+    , button_a(this, foot_button(0), tag_a)
+    , button_b(this, foot_button(1), tag_b)
+    , button_c(this, foot_button(2), tag_c)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'assistant attend l'utilisateur ou une longue série
     if (flow.stage == Stage::idle) {
         flow = Flow { .stage = Stage::propose }; // calibration rapide
         flow.mask = flow.offered = tests_to_offer(); // ce qui n'est pas encore fait
     }
-    info.set_font(Font::small);
-    info.SetAlignment(Align_t::LeftCenter());
-    info.SetTextColor(style::text_soft);
-    info.SetBackColor(style::screen);
-    info.SetPadding({ 0, 0, 0, 0 });
-    for (Button *b : { &button_a, &button_b, &button_c }) {
-        b->set_font(Font::small);
-    }
+    model.info = ui::raw(info_text.data());
     update();
 }
 
@@ -1511,6 +1443,7 @@ void ScreenCalibAssistant::update() {
 }
 
 void ScreenCalibAssistant::show() {
+    bool in_place = false; // texte déjà écrit dans info_text
     const assistant::Progress p = assistant::progress();
     const calib_registry::Context ctx = assistant::context();
     const auto records = assistant::records();
@@ -1522,19 +1455,25 @@ void ScreenCalibAssistant::show() {
     if (wide != info_wide || shown != tiles_shown) {
         info_wide = wide;
         tiles_shown = shown;
-        info.SetRect(wide ? info_wide_rect : info_rect);
-        info.SetAlignment(wide ? Align_t::LeftTop() : Align_t::LeftCenter());
-        for (size_t i = 0; i < tiles.size(); ++i) {
+        model.info_lines = wide ? assistant_wide_lines : 1;
+        model.tile_count = uint8_t(shown);
+        for (size_t i = 0; i < AssistantModel::max_tiles; ++i) {
             tiles[i].set_visible(!wide && i < shown);
         }
-        Invalidate(); // tout l'écran se repeint d'une passe (le fond entre les éléments)
+        mark(style::page); // tout le contenu d'un flux
     }
 
     // Tuiles
     for (size_t i = 0; i < shown; ++i) {
         const Entry &e = entries[tile_entry[i]];
         const TileView v = tile_view(e, ctx, records[size_t(e.test)], p);
-        tiles[i].show(_(name_of(e.test)), v.dot, v.look, v.active);
+        const AssistantModel::Tile tile { .name = ui::tr(name_of(e.test)), .dot = v.dot.value_or(style::Tone::neutral), .has_dot = v.dot.has_value(), .failed = v.failed, .running = v.running, .active = v.active };
+        AssistantModel::Tile &now = model.tiles[i];
+        if (!(tile.name == now.name) || tile.dot != now.dot || tile.has_dot != now.has_dot || tile.failed != now.failed || tile.running != now.running || tile.active != now.active) {
+            now = tile;
+            tiles[i].enable(v.active);
+            mark(assistant_tile(uint8_t(i)));
+        }
     }
 
     // Texte
@@ -1587,10 +1526,9 @@ void ScreenCalibAssistant::show() {
         } else if (!p.running) {
             text = _("Starting...");
         } else {
-            static char running[220]; // la fenêtre de texte le lit jusqu'au prochain show()
-            Writer w(running);
+            Writer w(info_text); // la page le lit jusqu'au prochain show()
             build_running(p, w);
-            text = string_view_utf8::MakeRAM(running);
+            in_place = true;
         }
         break;
     case Stage::detach:
@@ -1611,15 +1549,19 @@ void ScreenCalibAssistant::show() {
         text = _("The bed is full of test prints. Remove them and put the clean sheet back, then Continue.");
         break;
     case Stage::summary: {
-        static char brief[112]; // la ligne de texte le lit jusqu'au prochain show() ; le bilan complet : « Bilan »
-        Writer w(brief);
+        Writer w(info_text); // le bilan complet : « Bilan »
         build_summary(w, true);
-        text = string_view_utf8::MakeRAM(brief);
+        in_place = true;
         break;
     }
     }
-    info.SetText(text);
-    info.Invalidate();
+    if (!in_place) {
+        text.copyToRAM(info_text.data(), info_text.size());
+    }
+    if (wide) {
+        wrap(info_text, note_chars, assistant_wide_lines);
+    }
+    mark(layout::top(style::page, model.info_lines * style::line_h(style::font_body)));
 
     // Boutons (nullptr : caché)
     struct Buttons {
@@ -1675,23 +1617,27 @@ void ScreenCalibAssistant::show() {
         s = { N_("Close"), N_("Summary") };
         break;
     }
-    // Libellés posés au changement d'étape seulement (set() redessine le bouton)
+    // Libellés posés au changement d'étape seulement ; un bouton sans libellé est caché
+    ui::Zone *const zones[] = { &button_a, &button_b, &button_c };
     if (const uint8_t stage_key = uint8_t(flow.stage); stage_key != buttons_stage) {
         buttons_stage = stage_key;
-        const std::pair<Button *, const char *> buttons[] = { { &button_a, s.a }, { &button_b, s.b }, { &button_c, s.c } };
-        for (const auto &[button, label] : buttons) {
-            if (label) {
-                button->set(button == &button_a ? Button::Look::primary : (button == &button_b ? Button::Look::secondary : Button::Look::outline), _(label));
-                button->Show();
-            } else {
-                button->Hide();
-            }
+        const char *const labels[] = { s.a, s.b, s.c };
+        constexpr ui::Look looks[] = { ui::Look::primary, ui::Look::raised, ui::Look::outline };
+        for (uint8_t i = 0; i < std::size(labels); ++i) {
+            model.foot.buttons[i] = labels[i] ? ui::ButtonSpec { .label = ui::tr(labels[i]), .look = looks[i] } : ui::ButtonSpec {};
+            zones[i]->set_visible(labels[i] != nullptr);
+            mark(foot_button(i));
         }
     }
-    button_a.enable(s.a && s.a_enabled);
     const bool run = flow.stage == Stage::accel_run || flow.stage == Stage::cell_run;
-    button_b.enable(run ? (!flow.cancelled && p.running && assistant::can_skip() && flow.skip_index != p.index) : (s.b && s.b_enabled));
-    button_c.enable(!(flow.cancelled && run));
+    const bool enabled[] = {
+        s.a && s.a_enabled,
+        run ? (!flow.cancelled && p.running && assistant::can_skip() && flow.skip_index != p.index) : (s.b && s.b_enabled),
+        !(flow.cancelled && run),
+    };
+    for (uint8_t i = 0; i < std::size(enabled); ++i) {
+        enable_button(*this, model.foot, *zones[i], i, enabled[i]);
+    }
     // La molette part du bouton utile de l'étape ; « Continuer » le reprend dès qu'il devient possible
     if (const uint8_t want = uint8_t(buttons_stage ^ (s.a && s.a_enabled ? 0x40 : 0)); focus_stage != want) {
         focus_stage = want;
@@ -1700,8 +1646,8 @@ void ScreenCalibAssistant::show() {
 }
 
 void ScreenCalibAssistant::clicked(uint8_t tag) {
-    if (tag < tiles_shown) {
-        const Entry &e = entries[tile_entry[tag]];
+    if (tag >= tag_body && size_t(tag - tag_body) < tiles_shown) {
+        const Entry &e = entries[tile_entry[tag - tag_body]];
         if (!e.automatic) {
 #if HAS_LOADCELL() && HAS_MMU2() // INDX : aucun test à la main (tous de la série « Chauffe »)
             // Tests à la main : l'écran de la mesure, lancée par l'utilisateur (accélération du filament N-04, avec la
@@ -1854,7 +1800,7 @@ void ScreenCalibAssistant::windowEvent(window_t *sender, GUI_event_t event, void
     default:
         break;
     }
-    Screen::windowEvent(sender, event, param);
+    ui::PageScreen::windowEvent(sender, event, param);
 }
 
 // ---- Calibrage de l'imprimante ----
@@ -1912,13 +1858,14 @@ void MI_CALIB_ASSISTANT::click(IWindowMenu &) {
 }
 
 MI_CALIB_TEST::MI_CALIB_TEST(Test test)
-    : IWindowMenuItem({}, Rect16::Width_t(14 * width(Font::special)), nullptr, is_enabled_t::yes, is_hidden_t::no)
+    : IWindowMenuItem({}, Rect16::Width_t(14 * style::char_w(style::font_body)), nullptr, is_enabled_t::yes, is_hidden_t::no)
     , test(test) {
     SetIconId(&img::wizard_16x16);
     SetLabel(_(calib_label(test)).formatted(label_params, int(calib_registry::entry(test).minutes)));
     set_is_hidden(!calib_registry::applicable(calib_registry::entry(test), assistant::context()));
 }
 
+// style-debut: valeur à droite d'une ligne de liste, peinte par l'élément de Prusa (gabarit « liste », T102)
 void MI_CALIB_TEST::printExtension(Rect16 extension_rect, Color color_text, Color color_back, ropfn) const {
     // État : fait (et quand), à faire, échec ; par bobine, celles qui restent
     const calib_registry::Context ctx = assistant::context();
@@ -1944,8 +1891,9 @@ void MI_CALIB_TEST::printExtension(Rect16 extension_rect, Color color_text, Colo
     } else {
         _(r.result == Result::failed ? "Failed" : "To do").copyToRAM(text, sizeof(text));
     }
-    render_text_align(extension_rect, string_view_utf8::MakeRAM(text), Font::special, color_back, color_text, GuiDefaults::MenuPaddingItems, Align_t::RightCenter(), false);
+    render_text_align(extension_rect, string_view_utf8::MakeRAM(text), Font::small, color_back, color_text, GuiDefaults::MenuPaddingItems, Align_t::RightCenter(), false); // style: police des valeurs des listes de Prusa
 }
+// style-fin
 
 void MI_CALIB_TEST::click(IWindowMenu &) {
     open_calibration_assistant(true, test_bit(test));

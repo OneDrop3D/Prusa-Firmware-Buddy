@@ -7,7 +7,6 @@
 #include <common/marlin_vars.hpp>
 #include <cstdio>
 #include <cstring>
-#include <display.hpp>
 #include <feature/od3d/collision_od3d.hpp>
 #include <i18n.h>
 #include <img_resources.hpp>
@@ -37,41 +36,22 @@ namespace {
 
     constexpr float max_test_nozzle_c = 50;
 
-    // Écran de l'essai (zone des éléments : y 46 à 274)
-    constexpr Rect16 info_rect = Rect16(style::margin, style::top + 2, 464, 3 * height(Font::small));
-    constexpr Rect16 card_rect = Rect16(style::margin, 100, 464, 80);
-    constexpr uint16_t column_w = card_rect.Width() / 3;
-    constexpr Rect16 value_rect(int column) {
-        return Rect16(card_rect.Left() + 12 + column * column_w, card_rect.Top() + 28, column_w - 24, height(Font::big));
-    }
-    constexpr Rect16 message_rect = Rect16(style::margin, 186, 464, 2 * height(Font::normal));
-    constexpr Rect16 again_body = Rect16(336, 228, 136, 44);
-    static_assert(info_rect.Bottom() < card_rect.Top() && card_rect.Bottom() < message_rect.Top());
-    static_assert(message_rect.Bottom() < style::with_ring(again_body).Top() && style::inside(style::content, style::with_ring(again_body)));
-    static_assert(card_rect.Top() + 56 + height(Font::small) <= card_rect.Bottom(), "seuil sous la force, dans la carte");
     constexpr uint32_t force_period_ms = 250; ///< force en direct : la plus forte de ce temps, un coup sec reste lisible
 
-    enum class Tone : int8_t {
+    enum class Verdict : uint8_t {
         running,
         passed,
         failed,
     };
 
-    /// Change le texte d'une ligne seulement s'il a changé (pas de dessin à chaque tour)
+    /// Change le texte d'une valeur seulement s'il a changé ; vrai s'il a changé
     template <size_t N>
-    void show(window_text_t &window, std::array<char, N> &shown, const char *text) {
-        if (strncmp(shown.data(), text, N) != 0) {
-            strlcpy(shown.data(), text, N);
-            window.SetText(string_view_utf8::MakeRAM(shown.data()));
+    bool show(std::array<char, N> &shown, const char *text) {
+        if (strncmp(shown.data(), text, N) == 0) {
+            return false;
         }
-    }
-
-    void setup_text(window_text_t &text, Font font, Color color, Color back, Align_t align) {
-        text.set_font(font);
-        text.SetAlignment(align);
-        text.SetTextColor(color);
-        text.SetBackColor(back);
-        text.SetPadding({ 0, 0, 0, 0 });
+        strlcpy(shown.data(), text, N);
+        return true;
     }
 
     template <typename F>
@@ -129,13 +109,7 @@ MI_COLLISION_TEST::MI_COLLISION_TEST()
     : IWindowMenuItem(_("Test with a cold nozzle\nTap under the nozzle 3 times"), &img::selftest_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 bool start_collision_test() {
-    if (marlin_client::is_printing()) {
-        MsgBoxWarning(_("Not while printing."), Responses_Ok);
-        return false;
-    }
-    auto &hotend = marlin_vars().active_hotend();
-    if (hotend.temp_nozzle.get() > max_test_nozzle_c || hotend.target_nozzle.get() > max_test_nozzle_c) {
-        MsgBoxWarning(_("Let the nozzle cool below 50°C, then start again."), Responses_Ok);
+    if (!may_start_measure(max_test_nozzle_c)) {
         return false;
     }
     co::start_test();
@@ -154,46 +128,37 @@ ScreenCollision::ScreenCollision()
 
 // ---- Essai ----
 
-HitTestCard::HitTestCard(window_t *parent, Rect16 rect)
-    : window_t(parent, rect) {}
-
-void HitTestCard::unconditionalDraw() {
-    const Rect16 r = GetRect();
-    display::draw_rounded_rect(r, style::screen, style::surface, style::radius_big, MIC_ALL_CORNERS);
-    const char *titles[] = { N_("Force"), N_("Hits"), N_("Remaining time") };
-    for (int i = 0; i < 3; ++i) {
-        draw_text(Rect16(r.Left() + 12 + i * column_w, r.Top() + 8, column_w - 16, height(Font::small)), _(titles[i]), Font::small, style::text_muted, style::surface);
-    }
-    // Le seuil d'un choc, sous la force : ce qu'il faut dépasser (sensibilité choisie)
-    StringViewUtf8Parameters<8> params;
-    draw_text(Rect16(r.Left() + 12, r.Top() + 56, column_w - 16, height(Font::small)),
-        _("Threshold %d g").formatted(params, int(co::test_status().threshold_g)), Font::small, style::text_muted, style::surface);
-}
-
 ScreenCollisionTest::ScreenCollisionTest()
-    : Screen(true)
+    : ui::PageScreen(true, ui::paint<HitModel, draw_hit>, &model, &model.chrome, style::page_area)
     , header(this, _("Hit test"), true)
-    , info(this, info_rect, is_multiline::yes, is_closed_on_click_t::no,
-          _("Bed lowered, nozzle cold: tap the nozzle tip upward %d times, sharply, 1 s apart, with a wooden stick.").formatted(info_params, int(co::test_status().needed)))
-    , card(this, card_rect)
-    , force(this, value_rect(0), is_multiline::no)
-    , hits(this, value_rect(1), is_multiline::no)
-    , time(this, value_rect(2), is_multiline::no)
-    , message(this, message_rect, is_multiline::yes)
-    , again(this, again_body, 0, Button::Look::primary, _("Retry"), nullptr, style::screen)
+    , again(this, foot_button(0), tag_foot)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant l'essai
-    setup_text(info, Font::small, style::text_soft, style::screen, Align_t::LeftTop());
-    for (window_text_t *value : { &force, &hits, &time }) {
-        setup_text(*value, Font::big, style::text_strong, style::surface, Align_t::LeftCenter());
-    }
-    setup_text(message, Font::normal, style::text_soft, style::screen, Align_t::LeftTop());
+    _("Bed lowered, nozzle cold: tap the nozzle tip upward %d times, sharply, 1 s apart, with a wooden stick.")
+        .formatted(info_params, int(co::test_status().needed))
+        .copyToRAM(info_text.data(), info_text.size());
+    wrap(info_text, note_chars, hit_info_lines);
+    model.info = ui::raw(info_text.data());
+    model.foot.lines = hit_lines;
+    model.foot.buttons[0] = { .label = ui::tr(N_("Retry")), .look = ui::Look::primary };
+    model.values = { {
+        { .label = ui::tr(N_("Force")), .value = ui::raw(force_text.data()), .sub = ui::raw(threshold_text.data()), .big = true },
+        { .label = ui::tr(N_("Hits")), .value = ui::raw(hits_text.data()), .big = true },
+        { .label = ui::tr(N_("Remaining time")), .value = ui::raw(time_text.data()), .big = true },
+    } };
+    // Le seuil d'un choc, sous la force : ce qu'il faut dépasser (sensibilité choisie)
+    StringViewUtf8Parameters<8> params;
+    _("Threshold %d g").formatted(params, int(co::test_status().threshold_g)).copyToRAM(threshold_text.data(), threshold_text.size());
     update();
+    if (again.IsEnabled()) {
+        again.SetFocus(); // essai déjà fini (rouvert par la pastille) : « Réessayer » sous la molette
+    }
 }
 
 void ScreenCollisionTest::update() {
     const co::TestStatus st = co::test_status();
     std::array<char, 128> text {};
+    bool values = false;
 
     // Force : la plus forte poussée des 250 dernières ms (un coup sec dure quelques ms)
     if (ticks_diff(ticks_ms(), force_ms) >= int32_t(force_period_ms) || force_text[0] == '\0') {
@@ -204,42 +169,54 @@ void ScreenCollisionTest::update() {
         } else {
             strlcpy(text.data(), "--", text.size());
         }
-        show(force, force_text, text.data());
+        values |= show(force_text, text.data());
     }
 
     snprintf(text.data(), text.size(), "%u/%u", unsigned(st.hits), unsigned(st.needed));
-    show(hits, hits_text, text.data());
+    values |= show(hits_text, text.data());
 
     if (st.running) {
         snprintf(text.data(), text.size(), "%u s", unsigned(st.seconds_left));
     } else {
         strlcpy(text.data(), "--", text.size());
     }
-    show(time, time_text, text.data());
-
-    // Le bilan, net : réussi, trop faible (le plus fort et ce qu'il faut), ou pas assez de chocs
-    Tone tone = Tone::running;
-    StringViewUtf8Parameters<16> params;
-    if (st.running || !st.done) {
-        _("Tap under the nozzle now.").copyToRAM(text.data(), text.size());
-    } else if (st.passed) {
-        tone = Tone::passed;
-        _("%d hits seen: the collision guard works.").formatted(params, int(st.hits)).copyToRAM(text.data(), text.size());
-    } else if (st.best_g < st.threshold_g) {
-        tone = Tone::failed;
-        _("No hit strong enough: strongest %d g, %d g needed. Tap harder.").formatted(params, int(st.best_g), int(st.threshold_g)).copyToRAM(text.data(), text.size());
-    } else {
-        tone = Tone::failed;
-        _("%d of %d hits seen. Retry, with taps 1 s apart.").formatted(params, int(st.hits), int(st.needed)).copyToRAM(text.data(), text.size());
+    values |= show(time_text, text.data());
+    if (values) {
+        mark(hit_card());
     }
-    if (int8_t(tone) != shown_tone) {
-        shown_tone = int8_t(tone);
-        message.SetTextColor(tone == Tone::passed ? style::curve_green : tone == Tone::failed ? style::warning : style::text_soft);
-        message_text[0] = '\0'; // repeint dans sa nouvelle couleur
-    }
-    show(message, message_text, text.data());
 
-    again.enable(!st.running);
+    // Le bilan, net : réussi, trop faible (le plus fort et ce qu'il faut), ou pas assez de chocs ; refait s'il change
+    Verdict verdict = Verdict::running;
+    if (!(st.running || !st.done)) {
+        verdict = st.passed ? Verdict::passed : Verdict::failed;
+    }
+    const uint32_t key = uint32_t(verdict) | uint32_t(st.hits) << 2 | uint32_t(st.needed) << 7 | uint32_t(std::min<int>(st.best_g, 0xffff)) << 12
+        | uint32_t(st.best_g < st.threshold_g) << 28;
+    if (key != shown_key) {
+        shown_key = key;
+        StringViewUtf8Parameters<16> params;
+        string_view_utf8 message;
+        style::Tone tone = style::Tone::warning;
+        if (verdict == Verdict::running) {
+            message = _("Tap under the nozzle now.");
+            tone = style::Tone::neutral;
+        } else if (verdict == Verdict::passed) {
+            message = _("%d hits seen: the collision guard works.").formatted(params, int(st.hits));
+            tone = style::Tone::ok;
+        } else if (st.best_g < st.threshold_g) {
+            message = _("No hit strong enough: strongest %d g, %d g needed. Tap harder.").formatted(params, int(st.best_g), int(st.threshold_g));
+        } else {
+            message = _("%d of %d hits seen. Retry, with taps 1 s apart.").formatted(params, int(st.hits), int(st.needed));
+        }
+        show_note(*this, model.foot, message_text, message, tone);
+    }
+
+    // « Réessayer » : inactif pendant l'essai (rien ne l'arrête) ; la molette le prend dès qu'il redevient possible
+    const bool was = model.foot.enabled & 1u;
+    enable_button(*this, model.foot, again, 0, !st.running);
+    if (!st.running && !was) {
+        again.SetFocus();
+    }
 }
 
 void ScreenCollisionTest::windowEvent(window_t *sender, GUI_event_t event, void *param) {
@@ -248,7 +225,7 @@ void ScreenCollisionTest::windowEvent(window_t *sender, GUI_event_t event, void 
         update();
         break;
     case GUI_event_t::CHILD_CLICK:
-        if (sender == &again) {
+        if (reinterpret_cast<uintptr_t>(param) == tag_foot) {
             if (start_collision_test()) {
                 update();
             }
@@ -258,7 +235,7 @@ void ScreenCollisionTest::windowEvent(window_t *sender, GUI_event_t event, void 
     default:
         break;
     }
-    Screen::windowEvent(sender, event, param);
+    ui::PageScreen::windowEvent(sender, event, param);
 }
 
 } // namespace od3d

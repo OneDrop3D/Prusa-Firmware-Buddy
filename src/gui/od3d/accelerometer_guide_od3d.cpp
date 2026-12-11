@@ -8,6 +8,8 @@
 #include <module/motion.h>
 #include <option/has_attachable_accelerometer.h>
 #include <window_msgbox.hpp>
+#include "spinner_od3d.hpp"
+#include <timing.h>
 
 namespace od3d {
 
@@ -38,6 +40,59 @@ bool accelerometer_homed_or_home() {
         marlin_client::gcode("M1989 H"); // comme l'assistant : chauffe coupée, ventilateur si chaude, origine, tête au centre
     }
     return false;
+}
+
+// ---- Écrans de mesure ----
+
+bool may_start_measure(float max_nozzle_c) {
+    if (marlin_client::is_printing()) {
+        MsgBoxWarning(_("Not while printing."), Responses_Ok);
+        return false;
+    }
+    auto &hotend = marlin_vars().active_hotend();
+    if (hotend.temp_nozzle.get() > max_nozzle_c || hotend.target_nozzle.get() > max_nozzle_c) {
+        MsgBoxWarning(_("Let the nozzle cool below 50°C, then start again."), Responses_Ok);
+        return false;
+    }
+    return true;
+}
+
+void show_note(ui::Targets &screen, MeasureFoot &foot, std::span<char> buffer, const string_view_utf8 &text, style::Tone tone, bool busy, int8_t percent) {
+    text.copyToRAM(buffer.data(), buffer.size());
+    wrap(buffer, note_chars, busy && foot.lines > 1 ? foot.lines - 1 : foot.lines);
+    foot.note = ui::raw(buffer.data());
+    foot.tone = tone;
+    foot.busy = busy;
+    foot.percent = percent;
+    screen.mark(layout::note(foot.lines));
+}
+
+void enable_button(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, uint8_t i, bool enabled) {
+    const uint8_t bit = uint8_t(1u << i);
+    if (bool(foot.enabled & bit) == enabled) {
+        return;
+    }
+    foot.enabled = enabled ? uint8_t(foot.enabled | bit) : uint8_t(foot.enabled & ~bit);
+    zone.enable(enabled);
+    screen.mark(foot_button(i));
+}
+
+void show_action(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, bool busy, bool enabled, const char *msgid, const img::Resource *icon) {
+    if (foot.buttons[0].label.empty() || (foot.buttons[0].look == ui::Look::outline) != busy) {
+        foot.buttons[0] = action_button(busy, msgid, icon);
+        screen.mark(foot_button(0));
+    }
+    enable_button(screen, foot, zone, 0, enabled);
+}
+
+void spin_note(ui::Targets &screen, ui::Chrome &chrome, const MeasureFoot &foot) {
+    if (!foot.busy || foot.percent >= 0) {
+        return;
+    }
+    if (const uint8_t step = spinner::step_at(ticks_ms()); step != chrome.spin) {
+        chrome.spin = step;
+        screen.mark(note_ring(foot.lines));
+    }
 }
 
 } // namespace od3d

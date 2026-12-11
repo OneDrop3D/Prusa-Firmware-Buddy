@@ -110,3 +110,5 @@ endif()
 # Impression, bandeau d'état, en-tête (PLAN_2026-12-10_interface.md §7.9, T105) : l'écran Impression en page, les
 # feuilles de la question et de l'échec, l'écran d'une erreur qui demande un geste
 target_sources(firmware PRIVATE page_printing_od3d.cpp page_status_od3d.cpp status_sheet_od3d.cpp)
+# Calibrations et assistant au gabarit « écran de mesure » (PLAN_2026-12-10_interface.md §7.11, T107)
+target_sources(firmware PRIVATE page_calibrations_od3d.cpp)

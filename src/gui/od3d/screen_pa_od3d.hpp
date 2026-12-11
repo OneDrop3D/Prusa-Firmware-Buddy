@@ -7,11 +7,15 @@
 /// ScreenPaLines). « Compact » / « Grand » : motif de la mesure en un clic (F4-b, réglage commun avec Fonctions
 /// OneDrop3D). « Débit, temp. » ouvre l'écran frère des autres calibrations de la bobine (F5, F6 :
 /// screen_spool_calib_od3d.hpp), où se règle aussi l'export des courbes sur la clé (commun).
+/// Dessinés en page (T107, page_calibrations_od3d.hpp : draw_pa, draw_pa_lines) ; la courbe est une fenêtre directe.
+/// « Mesurer » devient « Annuler » pendant la mesure (« Annuler » était à la place d'« Effacer »).
 #pragma once
 
+#include "accelerometer_guide_od3d.hpp"
 #include "atelier_od3d.hpp"
 
 #include <array>
+#include <utility>
 #include <feature/od3d/pa_od3d.hpp>
 #include <utils/string_builder.hpp>
 
@@ -28,19 +32,7 @@ void pa_progress(StringBuilder &sb, const pa::Status &status);
 bool usb_curves();
 void set_usb_curves(bool set);
 
-/// Carte de gauche : K, confiance, matière et température
-class PaValueCard : public window_t {
-public:
-    PaValueCard(window_t *parent, Rect16 rect, uint8_t slot);
-
-protected:
-    void unconditionalDraw() override;
-
-private:
-    uint8_t slot;
-};
-
-/// Courbe de force de la dernière mesure de l'emplacement
+/// Courbe de force de la dernière mesure de l'emplacement, dans le puits de la page (cachée sans courbe)
 class PaGraph : public window_t {
 public:
     PaGraph(window_t *parent, Rect16 rect, uint8_t slot);
@@ -52,7 +44,7 @@ private:
     uint8_t slot;
 };
 
-class ScreenPa final : public Screen {
+class ScreenPa final : public ui::PageScreen {
 public:
     explicit ScreenPa(uint8_t slot);
 
@@ -61,6 +53,7 @@ protected:
 
 private:
     void update(); ///< état de la mesure, boutons actifs, texte
+    void show_values(); ///< K, confiance, bobine, alerte, légende de la courbe
     void show_toggles();
     void show_note();
     void measure();
@@ -68,23 +61,24 @@ private:
     uint8_t slot;
     StringViewUtf8Parameters<4> title_params; ///< avant l'en-tête, qui garde le titre formaté
     Header header;
-    PaValueCard card;
+    PaModel model;
+    ui::Zone wins; ///< « PA de l'imprimante » : le réglage général
+    ui::Zone pattern; ///< « Compact » / « Grand » : motif de la mesure en un clic
+    ui::Zone lines; ///< « Meilleure ligne » : choix à l'œil sur le dernier motif imprimé
+    ui::Zone action; ///< « Mesurer », « Annuler » pendant la mesure
+    ui::Zone clear; ///< « Effacer »
+    ui::Zone calib; ///< « Débit, temp. » : écran des autres calibrations de la bobine (F5, F6)
     PaGraph graph;
-    window_text_t note;
-    Button wins;
-    Button pattern; ///< « Compact » / « Grand » : motif de la mesure en un clic
-    Button lines; ///< « Meilleure ligne » : choix à l'œil sur le dernier motif imprimé
-    Button measure_button;
-    Button second; ///< « Annuler » pendant la mesure, « Effacer » sinon
-    Button calib; ///< « Débit, temp. » : écran des autres calibrations de la bobine (F5, F6)
     TabBar tabs;
 
-    std::array<char, 64> note_text {};
+    std::array<char, 12> k_text {};
+    std::array<char, 24> sub_text {}, spool_text {}, alert_text {};
+    std::array<std::array<char, 8>, 3> legend_text {};
+    std::array<char, 112> note_text {};
     bool pending = false; ///< M1994 envoyé, pas encore commencé
     uint16_t runs_at_request = 0;
     bool shown_running = false;
     bool shown_pending = false;
-    bool second_cancels = false; ///< « second » montre « Annuler »
     pa::Status shown {};
     uint16_t shown_runs = 0;
 };
@@ -92,7 +86,7 @@ private:
 /// « Meilleure ligne » : les lignes du dernier motif de l'emplacement dans leur ordre sur le plateau (1 à l'avant), avec
 /// leur K ; toucher (ou cliquer) une ligne enregistre son K pour l'emplacement après confirmation, comme le test PA
 /// d'Orca. La ligne du K enregistré est en surbrillance.
-class ScreenPaLines final : public Screen {
+class ScreenPaLines final : public ui::PageScreen {
 public:
     explicit ScreenPaLines(uint8_t slot);
 
@@ -100,21 +94,19 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    /// Bouton d'une ligne, placé d'après son numéro (colonnes de 5) ; garde son libellé
-    class LineButton : public Button {
-    public:
-        LineButton(window_t *parent, uint8_t index);
-        std::array<char, 20> text {};
-    };
+    template <size_t... I>
+    ScreenPaLines(uint8_t slot, std::index_sequence<I...>);
 
     void choose(uint8_t index);
 
     uint8_t slot;
     StringViewUtf8Parameters<4> title_params;
     Header header;
-    window_text_t help;
-    LineButton buttons[pa::max_lines];
+    PaLinesModel model;
+    ui::Zone zones[PaLinesModel::max_lines];
     TabBar tabs;
+    std::array<char, 176> help_text {};
+    std::array<std::array<char, 20>, PaLinesModel::max_lines> line_text {};
 };
 
 } // namespace od3d

@@ -4,13 +4,13 @@
 #include "menu_items_od3d.hpp"
 #include "menu_od3d.hpp"
 #include "thumbnail_od3d.hpp" // draw_pixels
+#include "widgets_od3d.hpp" // scratch_as
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <display.hpp>
 #include <feature/od3d/lookahead_od3d.hpp>
 #include <i18n.h>
 #include <img_resources.hpp>
@@ -47,30 +47,13 @@ namespace {
         fan_response::request_stop();
     }
 
-    // Géométrie (zone des éléments : y 46 à 274)
-    constexpr Rect16 panel_rect = Rect16(style::margin, style::top, 464, 60);
-    constexpr Rect16 curve_back_rect = Rect16(style::margin, 112, 464, 82);
-    constexpr Rect16 curve_rect = Rect16(20, 134, 440, 54);
-    constexpr Rect16 info_rect = Rect16(style::margin, 198, 464, 30);
-    constexpr Rect16 button_rect = Rect16(18, 232, 142, 40);
-    static_assert(style::inside(style::content, panel_rect) && panel_rect.Right() == style::screen_w - 1 - style::margin);
-    static_assert(curve_back_rect.Top() > panel_rect.Bottom() && style::inside(curve_back_rect, curve_rect));
-    static_assert(info_rect.Top() > curve_back_rect.Bottom() && style::with_ring(button_rect).Top() > info_rect.Bottom());
-    static_assert(style::inside(style::content, style::with_ring(button_rect)));
-
-    constexpr uint8_t tag_action = 0;
-
     /// Créneaux d'une mesure complète : l'axe des temps de la courbe
     constexpr size_t plot_bins = (fan_response::baseline_ms + fan_response::high_ms) / 50;
     static_assert(plot_bins <= fan_response::max_bins);
 
     /// Hauteur de la courbe par colonne (-1 : pas encore mesuré), calculée une fois par dessin dans le tampon partagé
-    using CurveHeights = std::array<int8_t, curve_rect.Width()>;
-    static_assert(curve_rect.Height() <= INT8_MAX);
-
-    void draw_panel_back(Rect16 r) {
-        display::draw_rounded_rect(r, style::screen, style::surface, style::radius_big, MIC_ALL_CORNERS);
-    }
+    using CurveHeights = std::array<int8_t, fan_curve().Width()>;
+    static_assert(fan_curve().Height() <= INT8_MAX);
 
     /// « 0.7 s », ou « Arrêt » pour une avance nulle (comme Prusa)
     void lead_text(uint8_t ds, char *out, size_t size) {
@@ -87,54 +70,12 @@ namespace {
 
 } // namespace
 
-// ---- Panneau des valeurs ----
-
-FanResponsePanel::FanResponsePanel(window_t *parent, Rect16 rect)
-    : window_t(parent, rect) {}
-
-void FanResponsePanel::unconditionalDraw() {
-    const Rect16 r = GetRect();
-    draw_panel_back(r);
-    const fan_response::Result &res = fan_response::result();
-    const uint16_t hs = height(Font::small);
-    char text[24];
-
-    draw_text(Rect16(r.Left() + 12, r.Top() + 6, 200, hs), _("Rise time"), Font::small, style::text_muted, style::surface);
-    if (measured()) {
-        snprintf(text, sizeof(text), "%.2f s", static_cast<double>(res.rise.rise_s));
-    } else {
-        strlcpy(text, "--", sizeof(text));
-    }
-    draw_text(Rect16(r.Left() + 12, r.Top() + 26, 200, height(Font::big)), string_view_utf8::MakeRAM(text), Font::big, style::text_strong, style::surface);
-
-    const int16_t right = r.Right() - 12;
-    draw_text(Rect16(right - 220, r.Top() + 6, 220, hs), _("Fan lead"), Font::small, style::text_muted, style::surface, Align_t::RightCenter());
-    lead_text(lookahead::fan_lead_ds(), text, sizeof(text));
-    draw_text(Rect16(right - 220, r.Top() + 22, 220, hs), string_view_utf8::MakeRAM(text), Font::small, style::text_strong, style::surface, Align_t::RightCenter());
-    if (measured()) {
-        snprintf(text, sizeof(text), "%u RPM", unsigned(std::lround(res.rise.rpm)));
-        draw_text(Rect16(right - 220, r.Top() + 38, 220, hs), string_view_utf8::MakeRAM(text), Font::small, style::text_muted, style::surface, Align_t::RightCenter());
-    }
-}
-
-// ---- Courbe ----
-
-FanResponseCurveBack::FanResponseCurveBack(window_t *parent, Rect16 rect)
-    : window_t(parent, rect) {}
-
-void FanResponseCurveBack::unconditionalDraw() {
-    const Rect16 r = GetRect();
-    draw_panel_back(r);
-    const uint16_t hs = height(Font::small);
-    draw_text(Rect16(r.Left() + 12, r.Top() + 5, 300, hs), _("Part fan speed"), Font::small, style::text_strong, style::surface);
-    char range[16];
-    snprintf(range, sizeof(range), "0-%.0f s", static_cast<double>(plot_bins * lookahead::fan_bin_s));
-    draw_text(Rect16(r.Right() - 12 - 72, r.Top() + 5, 72, hs), string_view_utf8::MakeRAM(range), Font::small, style::text_muted, style::surface, Align_t::RightCenter());
-}
+// ---- Courbe (fenêtre directe, dans le puits de la page) ----
 
 FanResponseCurve::FanResponseCurve(window_t *parent, Rect16 rect)
     : window_t(parent, rect) {}
 
+// style-debut: courbe du régime en fenêtre directe (le puits, son titre et sa légende sont dans la page)
 void FanResponseCurve::unconditionalDraw() {
     const Rect16 r = GetRect();
     const int w = r.Width(), h = r.Height();
@@ -158,8 +99,8 @@ void FanResponseCurve::unconditionalDraw() {
 
     draw_pixels(r, [&](int x, int y) {
         const int up = h - 1 - y;
-        if (up == threshold_y && (x / 4) % 2 == 0) {
-            return style::warning; // 90 % du régime final, en pointillés
+        if (up == threshold_y) {
+            return style::warning; // 90 % du régime final : trait plein, de la couleur de sa légende
         }
         if (curve_heights[x] >= 0 && up <= curve_heights[x]) {
             return style::accent;
@@ -167,66 +108,78 @@ void FanResponseCurve::unconditionalDraw() {
         if (x == command_x) {
             return style::text_faint; // commande 0 → 100 %
         }
-        return up == 0 ? style::line : style::surface;
+        return up == 0 ? style::line : style::thumb_back;
     });
 }
+// style-fin
 
 // ---- Écran ----
 
 ScreenFanResponse::ScreenFanResponse()
-    : Screen(true)
+    : ui::PageScreen(true, ui::paint<FanModel, draw_fan>, &model, &model.chrome, style::page_area)
     , header(this, _("Part fan response"), true)
-    , panel(this, panel_rect)
-    , curve_back(this, curve_back_rect)
-    , curve(this, curve_rect)
-    , info(this, info_rect, is_multiline::yes)
-    , action(this, button_rect, tag_action, Button::Look::primary, _("Start"), &img::print_16x16, style::screen)
+    , action(this, foot_button(0), tag_foot)
+    , curve(this, fan_curve())
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
-    info.set_font(Font::small);
-    info.SetAlignment(Align_t::LeftCenter());
-    info.SetTextColor(style::text_soft);
-    info.SetBackColor(style::screen);
-    info.SetPadding({ 0, 0, 0, 0 });
+    model.foot.lines = fan_lines;
+    model.rise = ui::raw(rise_buf.data());
+    model.lead = ui::raw(lead_buf.data());
+    model.rpm = ui::raw(rpm_buf.data());
+    model.range = ui::raw(range_buf.data());
+    snprintf(range_buf.data(), range_buf.size(), "0-%.0f s", static_cast<double>(plot_bins * lookahead::fan_bin_s));
     update();
     action.SetFocus();
 }
 
+void ScreenFanResponse::show_values() {
+    const fan_response::Result &res = fan_response::result();
+    if (measured()) {
+        snprintf(rise_buf.data(), rise_buf.size(), "%.2f s", static_cast<double>(res.rise.rise_s));
+        snprintf(rpm_buf.data(), rpm_buf.size(), "%u RPM", unsigned(std::lround(res.rise.rpm)));
+    } else {
+        strlcpy(rise_buf.data(), "--", rise_buf.size());
+        rpm_buf[0] = '\0';
+    }
+    lead_text(lookahead::fan_lead_ds(), lead_buf.data(), lead_buf.size());
+    mark(fan_values());
+}
+
 void ScreenFanResponse::show_info() {
     using fan_response::Status;
-    string_view_utf8 text;
+    StringViewUtf8Parameters<24> params;
     if (shown_pending) {
-        text = _("Starting...");
-    } else if (shown_running) {
-        text = _("Measuring the part fan... %d%%").formatted(info_params, int(shown_progress));
-    } else {
-        switch (shown_status) {
-        case Status::idle:
-        case Status::running:
-            text = _("Part fan started at full speed, no filament or heating (about 8 s). Sets the fan lead.");
-            break;
-        case Status::done: {
-            char before[12];
-            lead_text(fan_response::result().lead_before_ds, before, sizeof(before));
-            text = _("Fan lead set from the rise time (before: %s).").formatted(info_params, before);
-            break;
-        }
-        case Status::stopped:
-            text = _("Stopped");
-            break;
-        case Status::printing:
-            text = _("Not while printing.");
-            break;
-        case Status::no_signal:
-            text = _("No fan speed read: fan lead unchanged.");
-            break;
-        case Status::hot_nozzle:
-            text = _("Let the nozzle cool below 50°C, then start again.");
-            break;
-        }
+        show_note(*this, model.foot, note_text, _("Starting..."), style::Tone::neutral, true);
+        return;
     }
-    info.SetText(text);
-    info.Invalidate();
+    if (shown_running) {
+        show_note(*this, model.foot, note_text, _("Measuring the part fan... %d%%").formatted(params, int(shown_progress)), style::Tone::neutral, true, int8_t(shown_progress));
+        return;
+    }
+    switch (shown_status) {
+    case Status::idle:
+    case Status::running:
+        show_note(*this, model.foot, note_text, _("Part fan started at full speed, no filament or heating (about 8 s). Sets the fan lead."));
+        break;
+    case Status::done: {
+        char before[12];
+        lead_text(fan_response::result().lead_before_ds, before, sizeof(before));
+        show_note(*this, model.foot, note_text, _("Fan lead set from the rise time (before: %s).").formatted(params, before), style::Tone::ok);
+        break;
+    }
+    case Status::stopped:
+        show_note(*this, model.foot, note_text, _("Stopped"));
+        break;
+    case Status::printing:
+        show_note(*this, model.foot, note_text, _("Not while printing."), style::Tone::warning);
+        break;
+    case Status::no_signal:
+        show_note(*this, model.foot, note_text, _("No fan speed read: fan lead unchanged."), style::Tone::danger);
+        break;
+    case Status::hot_nozzle:
+        show_note(*this, model.foot, note_text, _("Let the nozzle cool below 50°C, then start again."), style::Tone::warning);
+        break;
+    }
 }
 
 void ScreenFanResponse::update() {
@@ -241,26 +194,22 @@ void ScreenFanResponse::update() {
     if (bins != shown_bins || s != shown_status || now_running != shown_running) {
         shown_bins = bins;
         curve.Invalidate();
-        panel.Invalidate();
+        show_values();
     }
     if (now_running != shown_running || pending != shown_pending || s != shown_status || progress != shown_progress) {
-        const bool was_busy = shown_running || shown_pending;
         shown_running = now_running;
         shown_pending = pending;
         shown_status = s;
         shown_progress = progress;
         show_info();
-        const bool busy = now_running || pending;
-        if (busy != was_busy) {
-            action.set(busy ? Button::Look::outline : Button::Look::primary, busy ? _("Cancel") : _("Start"), busy ? &img::cancel_16x16 : &img::print_16x16);
-        }
     }
-    action.enable(now_running || pending || !marlin_client::is_printing());
+    const bool busy = now_running || pending;
+    show_action(*this, model.foot, action, busy, busy || !marlin_client::is_printing(), N_("Start"), &img::print_16x16);
+    spin_note(*this, model.chrome, model.foot);
 }
 
 void ScreenFanResponse::start() {
-    if (marlin_client::is_printing()) {
-        MsgBoxWarning(_("Not while printing."), Responses_Ok);
+    if (!may_start_measure()) {
         return;
     }
     const uint16_t before = fan_response::run_count();
@@ -278,7 +227,7 @@ void ScreenFanResponse::windowEvent(window_t *sender, GUI_event_t event, void *p
 
     case GUI_event_t::CHILD_CLICK: {
         const uint8_t tag = static_cast<uint8_t>(reinterpret_cast<uintptr_t>(param));
-        if (tag == tag_action) {
+        if (tag == tag_foot) {
             if (fan_response::is_running() || vibration_running() || pending) {
                 if (confirm_stop_measure()) { // pendant une série de l'assistant : il passe à la suivante
                     stop_running();
@@ -294,7 +243,7 @@ void ScreenFanResponse::windowEvent(window_t *sender, GUI_event_t event, void *p
     default:
         break;
     }
-    Screen::windowEvent(sender, event, param);
+    ui::PageScreen::windowEvent(sender, event, param);
 }
 
 // ---- Réglages › Fonctions OneDrop3D ----

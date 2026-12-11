@@ -4,6 +4,7 @@
 /// (feature/od3d/damping_od3d.hpp), courbes de résonance en direct, et l'amortissement actuel de l'input shaper.
 /// « Appliquer » écrit ζ mesuré dans la configuration de l'input shaper de Prusa (comme son menu : config_store puis
 /// M9200) ; « Valeur Prusa » remet sa valeur d'origine (0,1). Rien n'est changé sans l'un de ces deux boutons.
+/// Dessiné en page (T107, page_calibrations_od3d.hpp : draw_damping) ; les courbes sont une fenêtre directe.
 #pragma once
 
 #include "accelerometer_guide_od3d.hpp"
@@ -15,28 +16,7 @@
 
 namespace od3d {
 
-/// Résultat d'un axe : nom, fréquence du pic, ζ en grand, Q et largeur à −3 dB
-class DampingPanel final : public window_t {
-public:
-    DampingPanel(window_t *parent, Rect16 rect, uint8_t axis);
-
-protected:
-    void unconditionalDraw() override;
-
-private:
-    uint8_t axis;
-};
-
-/// Fond du panneau des courbes, titre, légende et plage balayée (ne change pas)
-class DampingCurvesBack final : public window_t {
-public:
-    DampingCurvesBack(window_t *parent, Rect16 rect);
-
-protected:
-    void unconditionalDraw() override;
-};
-
-/// Courbes de résonance de X et Y, redessinées d'un bloc (sans clignotement) sur le panneau
+/// Courbes de résonance de X et Y, redessinées d'un bloc (sans clignotement) dans le puits de la page
 class DampingCurves final : public window_t {
 public:
     DampingCurves(window_t *parent, Rect16 rect);
@@ -45,7 +25,7 @@ protected:
     void unconditionalDraw() override;
 };
 
-class ScreenDamping final : public Screen {
+class ScreenDamping final : public ui::PageScreen {
 public:
     ScreenDamping();
 
@@ -54,24 +34,23 @@ protected:
 
 private:
     void update();
+    void show_values();
     void show_info();
     void start();
     void apply(bool measured); ///< ζ mesurés (axes valables) ou valeur de Prusa sur X et Y
 
     // Ordre de construction = ordre de la molette
     Header header;
-    DampingPanel panel_x;
-    DampingPanel panel_y;
-    DampingCurvesBack curves_back;
+    DampingModel model;
+    ui::Zone action;
+    ui::Zone apply_button;
+    ui::Zone prusa_button;
     DampingCurves curves;
-    window_text_t info;
-    Button action;
-    Button apply_button;
-    Button prusa_button;
     TabBar tabs;
 
-    StringViewUtf8Parameters<32> info_params;
-
+    std::array<std::array<char, 24>, damping::axis_count> label_buf {}, value_buf {}, sub_buf {};
+    std::array<char, 16> range_buf {};
+    std::array<char, 176> note_text {};
     bool pending = false;
     uint16_t runs_at_request = 0;
     uint16_t shown_revision = 0xffff;

@@ -61,6 +61,7 @@ void refuser(const char *message) {
  *
  *    M2020 V1 W<l> H<h> X<xmin> Y<ymin> I<xmax> J<ymax> P<n>
  *    M2020 S2   (interne : suite après l'origine et la mesure, jamais dans un fichier)
+ *    M2020 S3   (interne : point suivant de la mesure du plateau, jamais dans un fichier)
  *
  *#### Parameters
  *
@@ -77,6 +78,10 @@ void PrusaGcodeSuite::M2020() {
     }
     if (p.option<uint8_t>('S') == 2) {
         od3d::stylo::m2020_suite();
+        return;
+    }
+    if (p.option<uint8_t>('S') == 3) {
+        od3d::stylo::m2020_point();
         return;
     }
     if (!od3d::stylo::fichier()) {
@@ -123,7 +128,9 @@ void PrusaGcodeSuite::M2020() {
  *
  *#### Usage
  *
- *    M2021 S<i> P<n> N"<nom>" C"<RRGGBB>"
+ *    M2021 S<i> P<n> N"<nom>" C"<RRGGBB>" [Q<g>]
+ *
+ * - `Q` - pression visée au calage Z par le capteur [g], 20 à 200 ; absent : le réglage de l'écran (80 g par défaut)
  */
 void PrusaGcodeSuite::M2021() {
 #if HAS_OD3D_STYLO()
@@ -147,7 +154,7 @@ void PrusaGcodeSuite::M2021() {
             couleur = rgb;
         }
     }
-    od3d::stylo::m2021(p.option<uint8_t>('S').value_or(1), p.option<uint8_t>('P').value_or(1), texte.data(), couleur);
+    od3d::stylo::m2021(p.option<uint8_t>('S').value_or(1), p.option<uint8_t>('P').value_or(1), texte.data(), couleur, p.option<int32_t>('Q').value_or(-1));
 #endif
 }
 

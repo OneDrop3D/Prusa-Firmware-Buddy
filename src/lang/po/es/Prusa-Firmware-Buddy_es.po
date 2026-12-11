@@ -15065,3 +15065,126 @@ msgstr "Recargando"
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Cutting"
 msgstr "Corte"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Keep it in hand: the head goes over the pocket."
+msgstr ""
+"Lápiz %d de %d: %s\n"
+"Téngalo en la mano: el cabezal va sobre la cavidad."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Loosen the screw. Let the pen touch the plate. Tighten."
+msgstr ""
+"Lápiz %d de %d: %s\n"
+"Afloje el tornillo. Deje que el lápiz toque la placa. Apriete."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the pen from the holder.\n"
+"The head goes over the pocket."
+msgstr ""
+"Retire el lápiz del soporte.\n"
+"El cabezal va sobre la cavidad."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: gravity"
+msgstr "Ajuste: gravedad"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Push the tip up with a finger."
+msgstr ""
+"Prueba del sensor.\n"
+"Empuje la punta hacia arriba con un dedo."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Test without pen.\n"
+"The holder must be empty: the nozzle runs 65 mm above the sheet."
+msgstr ""
+"Prueba sin lápiz.\n"
+"El soporte debe estar vacío: la boquilla pasa a 65 mm de la hoja."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The holder is empty"
+msgstr "Soporte vacío"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Pressure %d g"
+msgstr "Presión %d g"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pressure not reached 2 mm past the contact.\n"
+"Setting by hand."
+msgstr ""
+"Presión no alcanzada 2 mm tras el contacto.\n"
+"Ajuste a mano."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Same base, new sheet?\n"
+"No homing, no bed measurement."
+msgstr ""
+"¿Misma base, hoja nueva?\n"
+"Sin origen ni medición de la cama."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Same base"
+msgstr "Misma base"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Base moved"
+msgstr "Base movida"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Door closed: drawing stopped.\n"
+"Remove the pen."
+msgstr ""
+"Puerta cerrada: trazado detenido.\n"
+"Retire el lápiz."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the base and the sheet.\n"
+"The nozzle will touch the bare bed."
+msgstr ""
+"Retire la base y la hoja.\n"
+"La boquilla tocará la cama vacía."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The bed is empty"
+msgstr "Cama vacía"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Crash detected: drawing stopped.\n"
+"Remove the pen."
+msgstr ""
+"Choque detectado: trazado detenido.\n"
+"Retire el lápiz."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pen holder mounted: printing refused.\n"
+"Remove it, then start again."
+msgstr ""
+"Soporte del lápiz montado: impresión rechazada.\n"
+"Quítelo y vuelva a empezar."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Raise the bed up to the tip.\n"
+"Stop as soon as it touches."
+msgstr ""
+"Suba la cama hasta la punta.\n"
+"Pare en cuanto toque."

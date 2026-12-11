@@ -14367,3 +14367,126 @@ msgstr "Rechargement"
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Cutting"
 msgstr "Coupe"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Keep it in hand: the head goes over the pocket."
+msgstr ""
+"Stylo %d sur %d : %s\n"
+"Gardez-le en main : la tête va au-dessus de la poche."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Loosen the screw. Let the pen touch the plate. Tighten."
+msgstr ""
+"Stylo %d sur %d : %s\n"
+"Desserrez la vis. Laissez le stylo toucher le plateau. Resserrez."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the pen from the holder.\n"
+"The head goes over the pocket."
+msgstr ""
+"Retirez le stylo de la bague.\n"
+"La tête va au-dessus de la poche."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: gravity"
+msgstr "Calage : gravité"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Push the tip up with a finger."
+msgstr ""
+"Test du capteur.\n"
+"Poussez la pointe vers le haut avec un doigt."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Test without pen.\n"
+"The holder must be empty: the nozzle runs 65 mm above the sheet."
+msgstr ""
+"Essai sans stylo.\n"
+"La bague doit être vide : la buse passe à 65 mm de la feuille."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The holder is empty"
+msgstr "La bague est vide"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Pressure %d g"
+msgstr "Pression %d g"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pressure not reached 2 mm past the contact.\n"
+"Setting by hand."
+msgstr ""
+"Pression pas atteinte 2 mm après le contact.\n"
+"Calage à la main."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Same base, new sheet?\n"
+"No homing, no bed measurement."
+msgstr ""
+"Même base, nouvelle feuille ?\n"
+"Ni origine ni mesure du plateau."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Same base"
+msgstr "Même base"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Base moved"
+msgstr "Base déplacée"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Door closed: drawing stopped.\n"
+"Remove the pen."
+msgstr ""
+"Porte fermée : tracé arrêté.\n"
+"Retirez le stylo."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the base and the sheet.\n"
+"The nozzle will touch the bare bed."
+msgstr ""
+"Retirez la base et la feuille.\n"
+"La buse va toucher le plateau nu."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The bed is empty"
+msgstr "Le plateau est vide"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Crash detected: drawing stopped.\n"
+"Remove the pen."
+msgstr ""
+"Choc détecté : tracé arrêté.\n"
+"Retirez le stylo."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pen holder mounted: printing refused.\n"
+"Remove it, then start again."
+msgstr ""
+"Porte-stylo monté : impression refusée.\n"
+"Retirez-le, puis relancez."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Raise the bed up to the tip.\n"
+"Stop as soon as it touches."
+msgstr ""
+"Montez le plateau jusqu'à la pointe.\n"
+"Arrêtez dès qu'elle touche."

@@ -41,13 +41,14 @@ Un fichier stylo est un G-code ordinaire, en millimètres, dans le repère de la
 | `M862.3 P "COREONE"` | contrôle du modèle par le firmware (Prusa) |
 | `M862.6 P"OD3D Stylo"` | fonction requise : un firmware qui ne l'a pas affiche « Fonctions non prises en charge » avant de partir |
 | `M2020 V1 W<l> H<h> X<xmin> Y<ymin> I<xmax> J<ymax> P<n>` | **entrée en mode stylo**. V : version du contrat. W, H : feuille en mm. X Y I J : boîte du dessin. P : nombre de stylos. Le firmware contrôle, coupe toute chauffe, guide l'origine et la mise en place. |
-| `M2021 S<i> P<n> N"<nom>" C"<RRGGBB>"` | **stylo i sur n** (aussi pour le premier). Le firmware lève, va à la position d'échange, fait changer le stylo, refait le calage Z (X/Y au choix), puis laisse la pointe 14 mm au-dessus du coin (xmin ; ymin) de la boîte. |
+| `M2021 S<i> P<n> N"<nom>" C"<RRGGBB>" [Q<g>]` | **stylo i sur n** (aussi pour le premier). Le firmware lève, va à la position d'échange, fait changer le stylo, refait le calage Z (X/Y au choix), puis laisse la pointe 14 mm au-dessus du coin (xmin ; ymin) de la boîte. Q (facultatif, 11/12) : pression visée au calage Z par le capteur, en grammes, ramenée dans 20 → 200 ; sans Q, le réglage de l'écran (80 g par défaut) : un fichier sans Q marche comme avant. |
 | `M2022` | **fin**. Levée, position d'échange, « retirez le stylo », tout est remis comme avant. |
 | `G0` / `G1 X Y Z F` | déplacements. Absolus (`G90` implicite). Pas de `E`. |
 | `G4 P<ms>` | attente (encre des marqueurs) |
 | `M73 P<%> R<min>` | progression, au moins à chaque stylo et tous les 5 % |
 
-`M2020 S2` est interne (suite après l'origine) : jamais dans un fichier. M2023 à M2029 sont réservés.
+`M2020 S2` et `M2020 S3` sont internes (suite après l'origine, point suivant de la mesure du plateau) : jamais dans un
+fichier. M2023 à M2029 sont réservés.
 
 ### 1.5 Bornes
 
@@ -55,7 +56,7 @@ Un fichier stylo est un G-code ordinaire, en millimètres, dans le repère de la
 |---|---|---|
 | Version `V` | 1 | refus au départ |
 | Feuille | 148 × 210 seulement | refus au départ |
-| Boîte du dessin | dans la feuille ; zone utile conseillée X 6 → 142, Y 6 → 175 | hors feuille : refus au départ ; hors d'atteinte du stylo après calage : refus, avec le nombre de mm en trop |
+| Boîte du dessin | dans la feuille, à 5 mm au moins des côtés (X 5 → 143 : les barres du cadre, STY-11) ; zone utile conseillée X 6 → 142, Y 6 → 170 | hors feuille : refus au départ ; hors d'atteinte du stylo après calage : refus, avec le nombre de mm en trop |
 | X, Y d'un mouvement | dans la boîte déclarée | ramené sur le bord de la boîte (butées logicielles) |
 | Z d'un mouvement | 99,40 → 114,00 | sous 99,40 : ramené à 99,40 (butée logicielle) ; au-dessus de 114 : permis (plus haut n'est jamais dangereux, et la pause de Prusa doit pouvoir descendre le plateau de 50 mm) |
 | Vitesse X/Y | 150 mm/s (F9000) ; tracé conseillé ≤ 100 mm/s | plafonnée |
@@ -108,7 +109,7 @@ La durée est celle que calcule le générateur ; elle ne compte pas les calages
 
 ### 1.7 Constantes du firmware (dans `stylo_math_od3d.hpp`, nulle part ailleurs)
 
-Coin bas gauche de la feuille par rapport au rond (+20 ; −130). Point du calage Z (+1 ; +30). Rond nominal en machine (31,9 ; 132,0). Décalage stylo − buse nominal (+14,5 ; −36,5). Position d'échange : buse (205 ; 40), Z 120. Survol : pointe à 14 mm (rond 11 + 3). Papier 0,10. Seuils de départ : buse ≤ 50 °C, plateau ≤ 40 °C. Dépassement : 7 mini, 60 maxi. Buse jamais sous Y 35 en mode stylo.
+Coin bas gauche de la feuille par rapport au rond (+20 ; −130). Point du calage Z (+1 ; +30). Rond nominal en machine (31,9 ; 132,0). Décalage stylo − buse nominal (+13,8 ; −38,4) : porte-stylo remesuré le 11/12 (`plaque coté E1.stl` du 11/12 10 h 37, SHA-256 `0d26bce2636e82dd…` ; vis `vis bloque style.stl`, `71407c2a32305ddb…`), axe de la bague à (+13,8 ; −41,4), un stylo de Ø 8 à 20 plaqué au fond de la bague entre −35,4 et −41,4 (STY-07). Hauteur atteignable sur la feuille : Y 180,6 en nominal, 175,6 au pire (stylo de Ø 20, base 2 mm au fond) : **marge du haut de 40 mm conseillée** (zone Y 6 → 170). Position d'échange : buse (205 ; 40), Z 120. Survol : pointe à 14 mm (rond 11 + 3). Papier 0,10. Seuils de départ : buse ≤ 50 °C, plateau ≤ 40 °C. Dépassement : 7 mini, 60 maxi. Buse jamais sous Y 35 pendant nos trajets en mode stylo (STY-19 : pas pendant l'origine, qui va à Y −19, la mesure du plateau, qui va à Y 13,7, ni l'aération automatique, Y −18 : porte ouverte). Pause et fin : Prusa se gare au fond, en (202 ; 211) ; pendant le tracé, le parcage reste dans la boîte du dessin (butées).
 
 ---
 
@@ -123,8 +124,19 @@ Coin bas gauche de la feuille par rapport au rond (+20 ; −130). Point du calag
 | Réglages mémorisés | `OD3D Stylo Present`, `OD3D Stylo XY` (`store_od3d.hpp`) |
 
 Déroulé : `M2020` contrôle le fichier, coupe les chauffes, fait retirer le stylo, attend le refroidissement (buse
-≤ 50 °C, plateau ≤ 40 °C), fait vider le plateau, puis met en file d'injection `G28`, `G29 P1 X15 Y0 W190 H190`,
-`G29 P3.2`, `G29 P3.13` et `M2020 S2` (rien d'imbriqué dans un code M). `M2020 S2` décale le maillage du vecteur
+≤ 50 °C, plateau ≤ 40 °C), fait vider le plateau (STY-05 : « Retirez la base et la feuille. La buse va toucher le plateau nu. », schéma de la base qui sort par l'avant, « Le plateau est vide »), puis met en file d'injection `G28`, `G29 I-1` (maillage vidé) et
+`M2020 S3` (rien d'imbriqué dans un code M). Chaque `M2020 S3` met en file un seul point à palper
+(`G29 P1 C X… W2 Y… H2`, la zone de 2 mm autour d'un point majeur de Prusa) suivi d'un nouveau `M2020 S3` ; après le
+dernier, `G29 P3.13` (Prusa remplit le reste du maillage) et `M2020 S2`. Les points (`stylo_math::choisir`, testé) :
+parmi les 7 × 7 points majeurs de Prusa (tous les 36,9 mm en X, 32,1 en Y), ceux qui encadrent la zone de la pointe (la
+boîte du dessin sur la feuille au rond nominal, ± 3 mm), et entre eux le moins de points pour ne jamais laisser plus de
+140 mm entre deux voisins : 4 points pour un dessin de 60 mm, 9 pour la feuille entière (30 avant : X 15 → 205, Y 0 →
+190, environ 1 min 30 ; à 3 s par point, 12 s et 27 s). Prusa ne permet pas un autre pas de grille : on choisit ses
+points majeurs. Le bas (Y < 13,7) et le haut (Y > 206,3) de la feuille n'ont pas de point au-delà : ils sont
+extrapolés par Prusa sur 12 mm au plus, comme ses propres bords. Les points ne sont pas gardés par la mémoire du
+maillage (F44). Mesure ratée ou arrêtée (STY-08) : `M2020 S3` et `M2020 S2` le voient (arrêt en cours, `G29` en échec,
+points manquants, maillage incomplet) : rien n'est décalé, le raccourci « plusieurs feuilles » est oublié, le tracé
+s'arrête. `M2020 S2` décale le maillage du vecteur
 stylo − buse (la correction lue sous la buse est celle du plateau sous la pointe), active le nivellement sans fondu,
 plafonne les vitesses (150 mm/s, Z 20 mm/s, 1500 mm/s²), coupe la détection de choc, baisse le plateau à Z 120 et
 demande la base. Chaque `M2021` : échange, calage X/Y au rond (ou « Garder »), calage Z dans la poche, décalages
@@ -139,18 +151,22 @@ reprend la croix de « Déplacer », le rond au milieu. La couleur du stylo (`M2
 
 Écran Impression d'un fichier stylo (T129, partie 2, `stylo_gui::printing`) : la pastille du stylo à la place de la
 bobine, « Stylo 2 sur 3 : Rouge » sous l'état, le temps qui reste sans le Z (celui du fichier ne dit rien), un stylo
-couché si le fichier n'a pas de vignette, le bandeau « Tracé · stylo 2 sur 3 » (ou l'étape du guide). Au pied, à la
-place de Vitesse, Live Z et Ajuster : « Appui − », l'appui réglé, « Appui + ». Un appui = 0,05 mm par les babysteps de
-Prusa (`marlin_client::do_babysteps_Z(stylo::appui(±1))`) ; « Appui + » rapproche la pointe de la feuille (babystep
-négatif) ; total borné à ± 0,5 mm, remis à 0 à chaque `M2021` (le calage Z du stylo suivant absorbe ce qui a été
-réglé) ; boutons éteints en butée, et hors du tracé (`stylo::trace()` : décalages posés, guide fini ; ni pause, ni
+couché si le fichier n'a pas de vignette, le bandeau « Tracé · stylo 2 sur 3 » (ou l'étape du guide). Au pied (essai du
+11/12) : « Vitesse » comme pour une impression (pourcentage, plafonné par le mode stylo : 150 mm/s, Z 20 mm/s), puis
+« Appui » (l'appui réglé) à la place de Live Z, qui ouvre sa feuille (l'éditeur de valeur : − et +, de −0,5 à +0,5 mm
+par 0,05, appliqué pas à pas par les babysteps de Prusa, remis comme avant si on annule) ; rien à la place d'Ajuster ;
+« Pause », « Arrêter ». Plus d'appui rapproche la pointe de la feuille (babystep négatif) ; total borné à ± 0,5 mm, défait à chaque `M2021` et à la fin (STY-12 : les babysteps décalent les moteurs sans changer
+la position connue ; sans cela ils s'ajoutaient d'un stylo et d'une feuille à l'autre) ; boutons éteints en butée, et hors du tracé (`stylo::trace()` : décalages posés, guide fini ; ni pause, ni
 calage). « Avant l'impression » (`; stylos = n` et `; stylo_i = nom ; RRGGBB ; …` de l'en-tête) : les stylos avec leur
 pastille et leur nom à la place des bobines, « Tracé au stylo », « Feuille A5 », le rappel « Porte ouverte. Retirez le
 stylo avant de lancer. », « Tracer » sur tout le pied (départ de Prusa sans déchargement, maillage ni vitesse choisis) ;
 ni options, ni association des couleurs. Rien de cela sur les trois autres firmwares.
 
-Raccourci « plusieurs feuilles » : origine Z connue et maillage de la séance stylo encore dans Marlin (aucune
-impression normale ni redémarrage depuis) : pas d'origine ni de mesure, on commence à « Posez la base ».
+Dessins enchaînés (raccourci « plusieurs feuilles », §4 du plan du 11/12) : origine Z connue (ni extinction ni moteurs
+coupés depuis : `HOME_AFTER_DEACTIVATE`), maillage de la séance stylo encore dans Marlin (aucune impression normale
+depuis) et zone du nouveau dessin dans la zone mesurée : une seule question, « Même base, nouvelle feuille ? Ni origine
+ni mesure du plateau. » ; « Même base » : pas d'origine ni de mesure, on commence à « Posez la base » ; « Base
+déplacée » : tout est refait. Le calage du stylo, lui, se refait toujours (Z, et X/Y par le capteur).
 
 Sûreté (crochets dans le code de Prusa, une ligne chacun) :
 - aucune chauffe : consignes remises à 0 tant que le mode est actif ; les températures sont seulement lues ; pas de
@@ -160,15 +176,31 @@ Sûreté (crochets dans le code de Prusa, une ligne chacun) :
   l'écran « Un stylo est peut-être encore monté » bloque dès que le tracé n'est plus en cours ;
 - reprise après pause : 14 mm au-dessus du point (5 chez Prusa) ; parcage : pointe remontée à 14 mm au moins ;
 - sécurité collision (F38) coupée pour un fichier stylo : la pointe appuie sur la feuille.
+- détection de choc de Prusa (pas perdus) laissée comme elle est (STY-06 ; avant : coupée) : un choc en mode stylo
+  arrête l'impression (crochet d'une ligne au début de `CrashRecovery_Begin`) au lieu de la reprise après choc, qui
+  referait une origine ; puis « Choc détecté : tracé arrêté. Retirez le stylo. ». À vérifier sur la machine : pas de faux
+  choc à la vitesse du tracé (150 mm/s au plus).
 
-## 3. Calage par le capteur de force (F1b)
+## 3. Calage par le capteur de force (F1b ; réglage par défaut, §4 du plan du 11/12)
 
-Réglage « Calage : capteur / à la main » et seuil (5 à 150 g, 30 g par défaut) sur l'écran « Stylo i sur n »
-(`OD3D Stylo Calage`, `OD3D Stylo Seuil`). Par le capteur :
+Premier essai sur la machine (11/12) : la cellule sent le stylo nettement, la pointe qui appuie donne une force
+**négative** (−80 g : la bonne pression ; −230 g : trop). Le calage d'alors ne comptait que les forces positives : il ne
+voyait jamais le contact, descendait jusqu'à la buse à Z 7, puis « Le capteur ne sent pas le stylo » (calage à la main).
+
+Réglage « Calage : capteur / à la main / gravité » et pression visée (20 à 200 g, 80 g par défaut, par pas de 10) sur
+l'écran « Stylo i sur n » (`OD3D Stylo Calage` : 0 capteur, 1 à la main, 2 gravité ; `OD3D Stylo Pression`) ; un
+fichier peut la donner pour chaque stylo (`M2021 Q`). Le seuil du contact reste 30 g (`OD3D Stylo Seuil`, plus à
+l'écran). Une seule fois (mémorisé, `OD3D Stylo Doigt`), stylo monté : le test du doigt (§4). Par le capteur :
 - **Z** : pointe au-dessus de la poche (calage X/Y mémorisé ou nominal : la poche est large), descente par pas de
-  0,1 mm à 2 mm/s jusqu'au contact, remontée de 1 mm, puis pas de 0,02 mm à 0,3 mm/s. La buse ne descend jamais sous
-  Z 7 (murs de la poche) ; pas de contact : « Le capteur ne sent pas le stylo », calage à la main ;
-- **X/Y** : toucher du dessus du rond (attendu à 11 mm ± 1,5), recherche en spirale (3 × 3 points à ± 4 mm) si le
+  0,2 mm à 4 mm/s jusqu'au contact (|force| ≥ 30 g), remontée de 1 mm, puis pas de 0,02 mm à 0,3 mm/s jusqu'à la
+  pression visée ; le dépassement est pris là. Jamais plus de 2 mm sous le premier contact (sinon « Pression pas
+  atteinte », calage à la main), jamais au-delà de 250 g, la buse jamais sous Z 7 (murs de la poche) ; pas de contact :
+  « Le capteur ne sent pas le stylo », calage à la main. La force s'affiche en direct ;
+- **X/Y**, à chaque stylo (§4 du plan du 11/12 : le stylo a peut-être bougé dans la bague) : d'abord la recherche
+  rapide (`chercher_rond_rapide`, testée) depuis le dernier centre : un toucher sur lui, puis chaque bord en X, puis en Y
+  par le milieu trouvé, encadré entre 3 et 7 mm puis trois dichotomies : 21 touchers, environ 20 s. Un encadrement
+  faux (le rond n'est pas à ± 1 mm de l'endroit attendu) : la recherche complète ci-dessous ;
+- **X/Y**, recherche complète : toucher du dessus du rond (attendu à 11 mm ± 1,5), recherche en spirale (3 × 3 points à ± 4 mm) si le
   premier toucher le manque, puis les bords : cordes en X, en Y par le milieu trouvé, de nouveau en X par le centre
   (pas de 1 mm, puis 0,25 mm entre le dernier contact et le premier vide). Diamètre attendu 10 ± 1,5 mm dans les deux
   axes, sinon « Calage à refaire » une fois, puis à la main. Environ 45 touchers. Autour du rond, la pointe ne descend
@@ -186,19 +218,122 @@ interrompt le calage automatique à tout moment. Une pointe feutre peut marquer 
 **La porte.** Porte-stylo monté, la tête tout à l'avant tape la porte fermée de 5 à 10 cm (mesure de l'utilisateur du
 11/12, T120). L'origine Y de la CORE One se fait à l'avant : porte fermée, elle serait fausse. D'où :
 - en mode stylo, la porte reste **ouverte** : étape « Ouvrez la porte » avant la première origine (capteur absent :
-  l'utilisateur confirme « Elle est ouverte ») ; porte fermée ensuite, nos trajets attendent (« Rouvrez la porte »), un
-  tracé en cours se met en pause, et la reprise est refusée tant qu'elle est fermée ;
+  l'utilisateur confirme « Elle est ouverte ») ; porte fermée pendant un mouvement, pendant le
+  tracé (STY-03) ou pendant l'origine et la mesure du plateau (STY-09) : **arrêt net** (`planner.quick_stop()`, puis l'arrêt de l'impression de Prusa) : les segments en file
+  ne s'exécutent pas, la position est perdue (X/Y sans origine), donc ni nouvelle origine ni parcage ; seule la levée du
+  plateau de l'arrêt de Prusa a lieu (la pointe s'écarte de la feuille) ; puis « Porte fermée : tracé arrêté. Retirez
+  le stylo. ». Porte fermée pendant une attente (un bouton du guide) : nos trajets attendent (« Rouvrez la porte ») ;
+  en pause, la reprise est refusée tant qu'elle est fermée ;
 - réglage mémorisé « Porte-stylo monté » (`OD3D Porte Stylo`), mis à Oui au premier travail au stylo, demandé à la fin
-  (« Le porte-stylo reste-t-il monté ? »). À Oui et porte fermée : toute origine et tout départ d'impression sont
-  refusés (« Porte-stylo monté : ouvrez la porte, ou retirez-le. », avec « Je l'ai retiré » qui le remet à Non), une
-  impression en cours se met en pause, et la butée logicielle avant est relevée à 100 mm de l'avant de la course
+  (« Le porte-stylo reste-t-il monté ? »). À Oui, toute impression normale est refusée dès son départ, porte ouverte
+  ou non (STY-10 : « Porte-stylo monté : impression refusée. Retirez-le, puis relancez. », avec « Je l'ai retiré »
+  qui le remet à Non) ; stylo monté, elle est refusée aussi avant toute chauffe (STY-13, puis E12). À Oui et porte
+  fermée : toute origine est refusée (« Porte-stylo monté : ouvrez la porte, ou retirez-le. »), une impression en
+  cours (d'avant le réglage) se met en pause, et la butée logicielle avant est relevée à 100 mm de l'avant de la course
   (`zone_avant_porte`) pour tout mouvement d'axes connus, parcages de Prusa compris ;
 - l'arrêt d'urgence de porte de Prusa, s'il est activé, bloquerait tout mouvement porte ouverte : le fichier stylo est
   alors refusé (« Arrêt d'urgence de porte actif… »).
 
 **Le poids du stylo.** Calage par le capteur choisi : à l'échange, bague vide et tête immobile, une référence de la
 cellule (0,5 s, moyenne et bruit) ; « Stylo en place », 1 s pour que tout se pose, nouvelle mesure. Écart au-dessus de
-4 fois le bruit, et de 3 g au moins : « Stylo détecté : N g », puis le calage par le capteur (Z dans la poche, puis X/Y
-sur le rond) sans autre question. En dessous : « Je ne sens pas le stylo. Poids : N g (il faut S). », avec
-« Réessayer » et « À la main » : une cellule qui ne sent pas le poids ne sentira pas le contact. La référence est reprise
-à chaque stylo (la cellule dérive en quelques minutes). Calcul pur et testé : `stylo_math::detecter`.
+4 fois le bruit, et de 3 g au moins : « Stylo détecté : N g », **montré seulement** (STY-01, 11/12) : un écart de
+quelques grammes vient aussi de la dérive de la cellule pendant que la buse refroidit, il ne prouve pas que la cellule
+sent la pointe. Calcul pur et testé : `stylo_math::detecter`.
+
+**Le test du doigt (STY-01).** Une seule fois (mémorisé, `OD3D Stylo Doigt`), stylo monté, avant la première descente
+par le capteur : « Test du capteur. Poussez la pointe vers le haut avec un doigt. », force en direct. Le guide avance
+seul quand la force dépasse 2 fois le seuil, dans un sens ou dans l'autre ; « À la main » à tout moment. Sans test
+réussi, jamais de calage par le capteur. Pendant les palpages, un contact compte dans les deux sens (`|force| ≥ seuil`,
+`stylo_math::contact`).
+
+## 5. Calage par gravité (A1, au choix)
+
+Le moteur ne descend jamais un stylo vers la tôle : c'est le stylo qui descend. Par défaut du 11/12 au premier essai,
+puis un choix parmi trois (le capteur redevient le défaut, §4 du plan du 11/12). Par gravité :
+1. « Stylo i sur n » : « Gardez-le en main : la tête va au-dessus de la poche. » (un stylo resté dans la bague : « Retirez
+   le stylo de la bague. » d'abord) ;
+2. bague vide, la buse va au-dessus de la poche (calage X/Y mémorisé ou nominal), à Z 20 (`z_gravite`) ;
+3. « Desserrez la vis. Laissez le stylo toucher le plateau. Resserrez. », avec le schéma : la tête, la bague, la vis, le
+   stylo et la flèche vers le bas, la tôle, « 20 mm » ; « Stylo en place » ;
+4. dépassement = 20 mm (R7 et R9 ne peuvent pas refuser), la tête remonte hors de la poche (Z 45) ; puis le X/Y comme à la
+   main (« Garder » ou la croix), et R8 avec le décalage lu au calage.
+Le stylo glisse librement : il appuie de son seul poids, puis la vis le fige. Le tracé appuie de 0,6 mm au plus
+(`z_fichier_min`), comme les autres calages.
+
+## 6. Calage à la main (STY-02)
+
+Le dépassement d'abord (pointe au-dessus de la poche, buse à Z 91), puis le X/Y, comme les deux autres modes. Vers le
+bas, chaque pas passe par `pas_vers_le_bas()` (testé) : sous la buse à Z 31 (consigne de 25 + 6), 1 mm au plus ; un pas de
+5 qui franchirait 31 s'arrête dessus. Il descend à 5 mm/s par sous-pas de 0,1 mm, la force lue à chaque sous-pas (tare
+au début du pas) : un contact senti (|force| ≥ seuil) arrête le pas, puis tous les suivants font 0,1 mm au plus. Une
+cellule muette n'empêche rien : les pas restent bornés. Au rond (dépassement connu), la pointe part 2 mm au-dessus du
+dessus du rond et ne descend jamais sous dessus + 0,5 ; pas de 0,1 mm dans le dernier millimètre.
+
+**Essai à blanc (STY-04).** « Essai sans stylo » demande d'abord « Essai sans stylo. La bague doit être vide : la buse
+passe à 65 mm de la feuille. » (« La bague est vide » ou « Retour »). L'essai se joue comme un stylo qui dépasse de
+65 mm (`depassement_essai` = dépassement maximal + 5) : un stylo oublié dans la bague ne touche ni la feuille ni le rond.
+
+**Boutons du plateau (essai du 11/12).** Sur la CORE One, c'est le plateau qui bouge en Z : le bouton du haut (flèche
+vers le haut au-dessus d'un trait, le plateau) fait **monter le plateau** vers la pointe (Z machine −), celui du bas le
+fait descendre ; plus de « Z+ / Z− ». E8 dit « Montez le plateau jusqu'à la pointe. », la flèche du schéma monte avec la
+plaque. Les gardes de STY-02 suivent : elles portent sur le Z machine qui baisse, c'est-à-dire le plateau qui monte. La
+croix X/Y est juste vue de devant : X+ à droite, Y+ vers le haut de l'écran = vers le fond (la tête va au fond), comme le
+schéma vu de dessus (l'avant en bas).
+
+**Avant de tracer, les contrôles de Prusa (essai du 11/12 : « il dit qu'il n'y a pas d'input shaper, un clic en plus »).**
+Pour un fichier stylo sur la CORE One, le chemin est « Tracer », puis le guide. Ce que fait chaque contrôle :
+
+| Contrôle de Prusa | Fichier stylo, avant | Après |
+|---|---|---|
+| Modèle (`M862.3 P "COREONE"`) | passe | passe (gardé) |
+| Niveau du G-code, version minimale du firmware (`M862.5`, `M862.4`) | non écrits : passent | gardés |
+| Input shaper (`M862.6 P"Input shaper"` absent) | **avertissement, un clic** | sauté pour un fichier stylo (`gcode_compatibility.cpp`, une ligne) |
+| Fonctions requises (`M862.6 P"OD3D Stylo"`) | passe sur la CORE One ; « non prises en charge » ailleurs | gardé |
+| MMU requis, outils en nombre | passent (un seul outil, pas de `M862.6 P"MMU"`) | gardés |
+| Buse, filament chargé, type de filament, assez de filament (par outil) | avertissement possible (buse ou filament déclarés, filament absent sans MMU) | sautés pour un fichier stylo (`generate_toolmapping_only_noclear`, une ligne) |
+| Présence du filament, déchargement du MMU, association des bobines | sautés depuis F1 (`stateFromFilamentPresence`) | sautés |
+| Auto-test pas fini, nouveau firmware annoncé par le fichier | état de la machine : gardés | gardés |
+| Fichier pas fini d'envoyer, fichier abîmé, identité non vérifiée | gardés | gardés |
+
+Nos refus (R1 à R11) ne changent pas, ni rien pour un fichier d'impression normal. PrintForge n'a rien à ajouter.
+
+**Trait parasite du premier essai (11/12).** Un point sous le dessin, à gauche, puis un trait en L jusqu'au bas d'un
+passage de roue. Le code du guide ne fait aucun X/Y pointe basse : chaque trajet monte d'abord (`plan_park_move_to`),
+`M2021` laisse la pointe à 14 mm au-dessus du coin (xmin ; ymin) avant de poser les décalages, `M2022`, la pause et
+l'arrêt lèvent avant tout X/Y. Le point est bien à l'endroit où `M2021` laisse la pointe : PrintForge calcule la boîte
+(`boite_mm`, donc ce coin) avec tous les traits, y compris ceux qu'il retire ensuite parce qu'ils sont plus courts que
+la largeur du trait : le coin peut être hors du dessin. Garde ajoutée : si le trajet vers ce coin ne s'est pas fait
+(pointe à moins de 14 mm), le tracé s'arrête au lieu de poser les décalages ; test : la pointe est à 14 mm au-dessus de
+la feuille à la fin de `M2021` pour tout dépassement et tout calage, plus haut que toute levée permise (10 mm), donc le
+premier `G0` du fichier (sans Z) se fait pointe levée.
+
+## 7. L'origine avec le porte-stylo monté (analyse du 11/12, rien de changé)
+
+**Comment Prusa fait l'origine X/Y de la CORE One.** `G28` lève Z de 4 mm, fait Y d'abord (vers l'avant), va à Y 15,
+puis X (vers la droite). Pour chaque axe (`homeaxis`, `motion.cpp`) : recul, course au capteur de calage des moteurs
+(stallguard, 70 mm/s), recul de 10 mm, second contact ; les deux contacts doivent tomber à ± 1 mm, sinon jusqu'à
+10 essais puis écran rouge « HOMING ERROR » (en impression : la reprise après choc et son dialogue). Puis l'affinage
+CoreXY (`homing_corexy.cpp`) : la tête à 5 mm des deux butées, un seul moteur, deux contacts par sens à ½ cycle de
+phase près (0,16 mm), arrondi au cycle (0,32 mm) avec la phase gardée en calibration, un point de validation ; échec :
+6 essais puis le dialogue « affinage de l'origine raté » (Calibrer, Réessayer, Arrêter, Ignorer). Aucune mesure de la
+longueur de l'axe sur la CORE One. Donc un obstacle rigide qui arrête la tête avant la vraie butée donne une **origine
+fausse sans message** (l'affinage mesure jusqu'au même obstacle) ; seul un contact mou ou irrégulier fait échouer.
+
+**Ce que dépasse la pièce** (`plaque coté E1.stl` recalée sur `tête.step`) : à droite, rien (37,4 mm de la buse pour
+41,3 à la tête) : l'origine X n'est pas gênée. Devant, la plaque va à 59,9 mm devant la buse pour 19,2 à la tête :
+**40,7 mm de plus** (la tête de vis jusqu'à 64 mm, audit STY-07), entre 42 et 97 mm au-dessus de la pointe de la buse.
+C'est l'origine Y, devant, qui est en jeu : porte ouverte la pièce passe dans l'ouverture (l'origine marche, essai du
+11/12) ; porte fermée elle taperait la porte et l'origine serait fausse : d'où la règle actuelle, gardée (porte-stylo
+monté et porte fermée, toute origine est refusée ; stylo monté, toujours).
+
+**Options pour une origine porte fermée** : (a) origine faite avant de monter la pièce, puis plus d'origine : marche,
+mais moteurs coupés = pièce à démonter ; (b) origine Y vers le fond en mode « porte-stylo monté » : le sens est fixé à
+la compilation (`Y_HOME_DIR`, +1 seulement sur l'INDX, qui a sa butée du fond), il faudrait toucher `G28.cpp`,
+`motion.cpp` (position d'origine), l'affinage CoreXY (phase calibrée pour l'avant : origine imprécise ou nouvelle
+calibration), et la butée du fond d'une CORE One sans INDX n'est pas connue : pas sans essai sur la machine ; (c) origine
+acceptée au contact de la pièce sur la porte avec un décalage connu : refusée (verre, jeu de la porte, contact mou) ;
+(d) pas d'origine X/Y, repère par le rond : refusée (Z se fait à X/Y connus, des moteurs coupés perdent tout) ;
+(e) déplacer la bague sur le côté gauche de la tête (−X, ce n'est pas un sens d'origine) : plus rien devant le gabarit
+de la tête (il faut reculer l'avant de la pièce de 41 mm, 64 avec la vis) ; la course à gauche perd environ 30 à 45 mm,
+la feuille reste atteignable. Recommandé : garder la règle actuelle (porte ouverte pour l'origine), et (e) si la porte
+doit rester fermée. (b) ne s'écrit pas sans essai sur la machine, le doigt sur l'interrupteur.

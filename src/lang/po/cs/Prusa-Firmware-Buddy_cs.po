@@ -14810,3 +14810,126 @@ msgstr "Znovuzavedení"
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Cutting"
 msgstr "Střih"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Keep it in hand: the head goes over the pocket."
+msgstr ""
+"Pero %d z %d: %s\n"
+"Držte ho v ruce: hlava najede nad kapsu."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Loosen the screw. Let the pen touch the plate. Tighten."
+msgstr ""
+"Pero %d z %d: %s\n"
+"Povolte šroub. Nechte pero dotknout se podložky. Utáhněte."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the pen from the holder.\n"
+"The head goes over the pocket."
+msgstr ""
+"Vyjměte pero z držáku.\n"
+"Hlava najede nad kapsu."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: gravity"
+msgstr "Nast.: gravitací"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Push the tip up with a finger."
+msgstr ""
+"Test snímače.\n"
+"Zatlačte hrot prstem nahoru."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Test without pen.\n"
+"The holder must be empty: the nozzle runs 65 mm above the sheet."
+msgstr ""
+"Zkouška bez pera.\n"
+"Držák musí být prázdný: tryska jede 65 mm nad papírem."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The holder is empty"
+msgstr "Držák je prázdný"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Pressure %d g"
+msgstr "Tlak %d g"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pressure not reached 2 mm past the contact.\n"
+"Setting by hand."
+msgstr ""
+"Tlak nedosažen 2 mm za dotykem.\n"
+"Nastavení ručně."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Same base, new sheet?\n"
+"No homing, no bed measurement."
+msgstr ""
+"Stejná základna, nový list?\n"
+"Bez home a bez měření podložky."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Same base"
+msgstr "Beze změn"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Base moved"
+msgstr "Posunuta"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Door closed: drawing stopped.\n"
+"Remove the pen."
+msgstr ""
+"Dvířka zavřena: kreslení zastaveno.\n"
+"Vyjměte pero."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the base and the sheet.\n"
+"The nozzle will touch the bare bed."
+msgstr ""
+"Odeberte základnu a list.\n"
+"Tryska se dotkne holé podložky."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The bed is empty"
+msgstr "Podložka prázdná"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Crash detected: drawing stopped.\n"
+"Remove the pen."
+msgstr ""
+"Zjištěn náraz: kreslení zastaveno.\n"
+"Vyjměte pero."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pen holder mounted: printing refused.\n"
+"Remove it, then start again."
+msgstr ""
+"Držák pera nasazen: tisk odmítnut.\n"
+"Sundejte ho a spusťte znovu."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Raise the bed up to the tip.\n"
+"Stop as soon as it touches."
+msgstr ""
+"Zvedněte podložku k hrotu.\n"
+"Zastavte, jakmile se dotkne."

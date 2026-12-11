@@ -32,23 +32,59 @@ struct Rect {
 inline constexpr float feuille_l = 148.f; ///< A5, toujours en portrait
 inline constexpr float feuille_h = 210.f;
 inline constexpr Point coin_feuille { 20.f, -130.f }; ///< coin bas gauche de la feuille, repère du rond
+/// Bande de chaque côté de la feuille où le dessin ne va pas (R4, STY-11) : les barres du cadre (5 mm de haut) sont à
+/// 0,5 mm de la feuille, et le corps du stylo (rayon 4 à 10 mm) les frotterait
+inline constexpr float marge_cote = 5.f;
 inline constexpr Point point_calage_z { 1.f, 30.f }; ///< pointe dans la poche (tôle nue), repère du rond
 inline constexpr Point rond_nominal { 31.9f, 132.f }; ///< centre du rond en machine (± 2 mm)
-inline constexpr Point decalage_nominal { 14.5f, -36.5f }; ///< pointe − buse, stylo plaqué au fond de la bague
-/// Buse quand la pointe est au centre du rond, en nominal : (17,4 ; 168,5)
+/// Pointe − buse, stylo plaqué au fond de la bague par la vis : la seule cote du porte-stylo (STY-07). Remesurée le 11/12
+/// sur « outils tete /plaque coté E1.stl » (11/12 10 h 37, SHA-256 0d26bce2636e82dd…) : axe de la bague à (+13,8 ;
+/// −41,4) de la buse (recalage sur tête.step, ± 0,7), Ø 20 ; un stylo de Ø d a son axe à −41,4 + (10 − d/2) en Y, de
+/// −35,4 (Ø 8) à −41,4 (Ø 20) : milieu −38,4. À remesurer si la pièce change
+inline constexpr Point decalage_nominal { 13.8f, -38.4f };
+/// Buse quand la pointe est au centre du rond, en nominal : (18,1 ; 170,4)
 inline constexpr Point buse_au_rond_nominale { rond_nominal.x - decalage_nominal.x, rond_nominal.y - decalage_nominal.y };
 inline constexpr Point echange { 205.f, 40.f }; ///< buse à l'échange des stylos
 inline constexpr float z_echange = 120.f; ///< plateau à l'échange, et tant que le dépassement est inconnu
 inline constexpr float survol = 14.f; ///< pointe au-dessus de la feuille pendant nos trajets (rond 11 + 3)
+/// Levée la plus haute qu'un fichier peut demander entre deux traits (PrintForge : 1 à 10 mm) : le premier G0 du fichier,
+/// sans Z, part de la hauteur où M2021 laisse la pointe, toujours au moins aussi haut
+inline constexpr float levee_max = 10.f;
 inline constexpr float papier = 0.10f;
 inline constexpr float buse_max_c = 50.f; ///< départ refusé au-dessus (attente E2)
 inline constexpr float plateau_max_c = 40.f;
 inline constexpr float depassement_min = 7.f; ///< pointe sous la buse ; moins : la buse toucherait un mur de la poche
 inline constexpr float depassement_max = 60.f;
-inline constexpr float depassement_essai = 20.f; ///< essai à blanc : comme un stylo qui dépasse de 20 mm
+/// Essai à blanc (STY-04) : la buse au-dessus de la feuille comme si un stylo dépassait de 65 mm, plus que le plus long
+/// admis : un stylo oublié dans la bague ne touche ni la feuille ni le rond
+inline constexpr float depassement_essai = depassement_max + 5.f;
 inline constexpr float e7_au_dessus = 31.f; ///< E7 : pointe 20 mm au-dessus du rond (11) pour le plus long stylo admis
-inline constexpr float e7_buse_z_min = 14.f; ///< E7 : la buse ne descend jamais plus bas
+/// Calage par gravité (A1, réglage par défaut) : la buse au-dessus de la poche à cette hauteur, bague vide ; le stylo glisse
+/// dans la bague jusqu'à la tôle et l'utilisateur serre la vis : le dépassement vaut cette hauteur, sans descente au moteur
+/// avec un stylo. 20 mm : dans la consigne de 15 à 25, la buse 15 mm au-dessus des murs de la poche
+inline constexpr float z_gravite = 20.f;
 inline constexpr float e8_buse_z_min = depassement_min; ///< E8 : plus bas, c'est R7
+
+// ---- Calage à la main (STY-02) : des pas courts près du but, une descente lente qui s'arrête au contact ----
+
+inline constexpr float consigne_max = 25.f; ///< « Pointe 15 à 25 mm sous la buse »
+/// E8 : sous cette hauteur de buse (consigne + 6), un pas descend de 1 mm au plus
+inline constexpr float e8_garde = consigne_max + 6.f;
+/// E7, dépassement connu : la pointe part 2 mm au-dessus du rond et ne descend jamais sous son dessus + 0,5
+inline constexpr float e7_au_dessus_du_rond = 2.f;
+inline constexpr float e7_sous_le_rond = 0.5f;
+inline constexpr float vitesse_main_bas = 5.f; ///< mm/s, un pas vers le bas, par sous-pas de approche_pas, force lue
+/// Pas vers le bas permis (pas > 0) à la buse en z : jamais sous garde en un pas de plus de 1 mm, jamais sous fin + 1 en
+/// un pas de plus de 0,1 mm ; un pas trop long s'arrête à la limite qu'il franchirait
+constexpr float pas_vers_le_bas(float z, float pas, float garde, float fin) {
+    if (z - pas < fin + 1) {
+        pas = std::min(pas, std::max(0.1f, z - (fin + 1)));
+    }
+    if (z - pas < garde) {
+        pas = std::min(pas, std::max(1.f, z - garde));
+    }
+    return pas;
+}
 inline constexpr float plausible_mm = 12.f; ///< R6 : écart admis à la position nominale, en X et en Y
 inline constexpr float jeu_xy = 15.f; ///< E7 : la buse reste à moins de 15 mm de la position nominale
 inline constexpr Rect atteinte_buse { -2.f, 35.f, 252.f, 221.f }; ///< buse jamais sous Y 35 (porte-stylo vers la porte)
@@ -62,11 +98,39 @@ inline constexpr float appui_pas = 0.05f; ///< un appui sur « Appui − / + »
 inline constexpr uint8_t stylos_max = 8;
 inline constexpr uint8_t version = 1; ///< V du contrat
 
-/// Origine et mesure du plateau sans stylo, mises en file par M2020 : maillage de la zone de la feuille, de la poche et
-/// du rond (buse en X 15 → 205, Y 0 → 190), puis la suite (M2020 S2, interne)
-inline constexpr const char *gcode_mesure = "G28\nG29 P1 X15 Y0 W190 H190\nG29 P3.2\nG29 P3.13\nM2020 S2";
+/// Origine et mesure du plateau sans stylo, mises en file par M2020 : origine, maillage vidé, puis un point à la fois
+/// (M2020 S3, interne : il met en file le point suivant, puis le remplissage G29 P3.13 et M2020 S2)
+inline constexpr const char *gcode_mesure = "G28\nG29 I-1\nM2020 S3";
+inline constexpr const char *gcode_remplir = "G29 P3.13\nM2020 S2";
 /// Raccourci « plusieurs feuilles », X/Y perdus : origine X/Y seule, plateau déjà baissé
 inline constexpr const char *gcode_origine_xy = "G28 X Y\nM2020 S2";
+
+// ---- Mesure du plateau : là où la pointe va, en grille grossière (11/12, demande de l'utilisateur) ----
+
+/// Le palpage de Prusa ne touche que des points majeurs de son maillage (7 × 7, tous les 36,9 mm en X et 32,1 en Y sur
+/// la CORE One) ; on en prend quelques-uns, palpés un par un, le reste est rempli par Prusa (G29 P3.13)
+inline constexpr uint8_t majeurs_n = 7;
+inline constexpr float maillage_marge = 3.f; ///< autour de la zone de la pointe : pose de la base (± 2) + 1
+/// Écart maximal entre deux points palpés voisins sur un axe : un dessin de 60 mm (66 avec la marge) est toujours encadré
+/// par 2 points (66 + 2 × 36,9 < 140) ; la feuille entière par 3 × 3
+inline constexpr float maillage_ecart_max = 140.f;
+
+/// Zone de la tôle sous la pointe pendant le tracé de la boîte (repère de la feuille), rond nominal, ± maillage_marge
+Rect zone_pointe(const Rect &boite);
+
+/// Points palpés sur un axe : indices k (0 à 6) des points majeurs m (croissants) ; celui juste en dessous de a et celui
+/// juste au-dessus de b (le premier ou le dernier s'il n'y en a pas), et entre eux le moins de points pour qu'aucun écart
+/// ne dépasse maillage_ecart_max
+struct Axe {
+    uint8_t n;
+    std::array<uint8_t, majeurs_n> k;
+};
+Axe choisir(const std::array<float, majeurs_n> &m, float a, float b);
+
+/// in est dans ext (bords compris)
+constexpr bool contient(const Rect &ext, const Rect &in) {
+    return in.x0 >= ext.x0 && in.y0 >= ext.y0 && in.x1 <= ext.x1 && in.y1 <= ext.y1;
+}
 
 /// Obstacle de la base : rectangle (repère du rond) et hauteur au-dessus de la tôle
 struct Obstacle {
@@ -82,7 +146,10 @@ inline constexpr std::array<Obstacle, 7> obstacles { {
     { { 168.5f, -20.f, 173.f, 90.f }, 5.f }, // barre droite
     { { 89.1f, 90.f, 99.1f, 115.4f }, 7.f }, // patte arrière et tête de vis
 } };
-inline constexpr Point tolerance { 1.5f, 4.f }; ///< décalage réel − nominal, au plus (stylo de 8 à 20 mm, bague ± 0,5)
+/// Décalage réel − nominal, au plus, avant le calage X/Y : stylo de Ø 8 à 20 (± 3 en Y), recalage et bague (± 1,5)
+inline constexpr Point tolerance { 1.5f, 5.f };
+/// Après le calage X/Y, le décalage se lit (rond_nominal − buse au rond) : il ne reste que la pose de la base (± 2)
+inline constexpr Point tolerance_calee { 2.f, 2.f };
 inline constexpr Rect buse { -4.f, -4.f, 4.f, 4.f }; ///< autour de la pointe de la buse
 inline constexpr Rect carenage { -21.4f, -14.8f, 26.9f, 31.2f }; ///< ventilateur, par rapport à la buse
 inline constexpr float carenage_haut = 2.78f; ///< au-dessus de la pointe de la buse
@@ -127,6 +194,17 @@ inline constexpr float z_natif(const Decalages &d, float z_fichier) {
     return z_fichier - d.z;
 }
 
+/// Où M2021 laisse la buse (natif) : au-dessus du coin (xmin ; ymin) de la boîte, la pointe à survol de la feuille. Le
+/// premier G0 du fichier (sans Z) part de là
+inline constexpr float z_pose(const Decalages &d) {
+    return z_natif(d, z_contact + survol);
+}
+
+/// Hauteur de la pointe au-dessus de la feuille pour une buse en z natif
+inline constexpr float pointe_au_dessus(const Decalages &d, float z) {
+    return z + d.z - z_contact;
+}
+
 /// R5 : mm de la boîte que la buse n'atteint pas (arrondis au mm supérieur) ; haut : au-delà du fond (Y), ailleurs : sur
 /// les autres côtés
 struct Atteinte {
@@ -140,8 +218,14 @@ Atteinte atteignable(const Rect &butees_buse);
 bool plausible(Point buse_au_rond);
 
 /// Dépassement minimal pour que ni la buse ni le carénage n'approchent à moins de 2 mm un obstacle de la base pendant le
-/// tracé de la boîte (repère du fichier), tolérance du décalage comprise ; jamais moins que depassement_min
-float degagement_requis(const Rect &boite);
+/// tracé de la boîte (repère du fichier), avec le décalage pointe − buse et sa tolérance ; jamais moins que
+/// depassement_min. Avant le calage X/Y : le nominal et sa tolérance ; après : decalage_cale() et tolerance_calee
+float degagement_requis(const Rect &boite, Point decalage = decalage_nominal, Point tol = tolerance);
+
+/// Décalage pointe − buse lu au calage X/Y : la pointe est au centre du rond quand la buse est en buse_au_rond
+constexpr Point decalage_cale(Point buse_au_rond) {
+    return { rond_nominal.x - buse_au_rond.x, rond_nominal.y - buse_au_rond.y };
+}
 
 /// Hauteur de la buse au début des calages (E7, E8, capteur), dépassement encore inconnu : la pointe du plus long stylo
 /// admis (60 mm) reste 20 mm au-dessus du rond ; un stylo plus court arrive plus haut (descente au bouton ou palpage)
@@ -164,9 +248,9 @@ inline constexpr uint8_t seuil_defaut_g = 30; ///< force qui compte comme un con
 inline constexpr uint8_t seuil_min_g = 5;
 inline constexpr uint8_t seuil_max_g = 150;
 inline constexpr uint8_t seuil_pas_g = 5;
-inline constexpr float force_max_g = 300.f; ///< un palpage s'arrête toujours là
-inline constexpr float approche_vitesse = 2.f; ///< 1re passe [mm/s], par pas de approche_pas
-inline constexpr float approche_pas = 0.1f;
+inline constexpr float force_max_g = 250.f; ///< arrêt de sûreté : un palpage s'arrête toujours là
+inline constexpr float approche_vitesse = 4.f; ///< 1re passe [mm/s], par pas de approche_pas
+inline constexpr float approche_pas = 0.2f;
 inline constexpr float fine_vitesse = 0.3f; ///< 2e passe, après une remontée
 inline constexpr float fine_pas = 0.02f;
 inline constexpr float remontee = 1.f;
@@ -175,6 +259,32 @@ inline constexpr float rond_haut_tolerance = 1.5f;
 inline constexpr float rond_diametre = 10.f;
 inline constexpr float rond_diametre_tolerance = 1.5f;
 inline constexpr float sous_le_dessus = 1.5f; ///< autour du rond, la pointe ne descend jamais plus bas que dessus − 1,5
+
+/// Contact sous la pointe (STY-01) : la force dans un sens ou dans l'autre (sur la machine, la pointe qui appuie donne
+/// une force négative : −80 g pour une bonne pression), ou force_max_g
+constexpr bool contact(float f, float seuil) {
+    return f >= seuil || -f >= seuil || f >= force_max_g || -f >= force_max_g;
+}
+
+/// Test du doigt (STY-01), une seule fois (mémorisé) avant le premier calage par le capteur : la pointe poussée avec un
+/// doigt doit donner une force nette, 2 fois le seuil, dans un sens ou dans l'autre
+constexpr bool doigt(float f, float seuil) {
+    return contact(f, 2 * seuil);
+}
+
+/// Calage Z par la pression (§4 du plan du 11/12) : après le contact, des pas fins jusqu'à cette force sur la pointe ;
+/// réglage sur « Stylo i sur n », ou M2021 Q<g> pour un stylo
+inline constexpr uint8_t pression_defaut_g = 80;
+inline constexpr uint8_t pression_min_g = 20;
+inline constexpr uint8_t pression_max_g = 200;
+inline constexpr uint8_t pression_pas_g = 10;
+/// Sous le premier contact, la pointe ne descend jamais plus : pression pas atteinte, calage à la main
+inline constexpr float pression_course_max = 2.f;
+/// Pression visée pour un stylo : q (M2021 Q, absent : < 0), sinon le réglage ; toujours dans 20 à 200 g
+constexpr uint8_t pression_visee(int32_t q, uint8_t reglage) {
+    const int32_t g = q < 0 ? reglage : q;
+    return uint8_t(g < pression_min_g ? pression_min_g : g > pression_max_g ? pression_max_g : g);
+}
 inline constexpr float au_dessus_du_rond = 1.f; ///< pointe entre deux touchers
 inline constexpr float bord_pas = 1.f; ///< recherche d'un bord, puis affinage entre le dernier contact et le premier vide
 inline constexpr float bord_pas_fin = 0.25f;
@@ -296,6 +406,58 @@ Recherche chercher_rond(Point depart, F &&touche, Rond &rond) {
     rond.diametre_x = corde_x;
     const auto bon = [](float d) { return d >= rond_diametre - rond_diametre_tolerance && d <= rond_diametre + rond_diametre_tolerance; };
     return bon(rond.diametre_x) && bon(rond.diametre_y) ? Recherche::ok : Recherche::diametre;
+}
+
+/// Recherche rapide (§4 du plan du 11/12 : « toujours la calibration du stylo, il a peut-être changé ») : le centre à
+/// ± 1 mm de connu, chaque bord entre rapide_dedans et rapide_dehors du point de départ
+inline constexpr float rapide_dedans = rond_diametre / 2 - 2.f; ///< rayon de 4,25 à 5,75 (diamètre 10 ± 1,5), ± 1 mm
+inline constexpr float rapide_dehors = rond_diametre / 2 + 2.f;
+inline constexpr float rapide_precision = 0.5f; ///< un bord à ± 0,25 mm, le centre (moyenne de deux bords) mieux
+
+/// Centre du rond, connu à peu près (dernier calage) : un toucher sur connu, puis les deux bords en X, et les deux bords
+/// en Y par le milieu trouvé en X (le milieu d'une corde est sur l'axe du rond) ; chaque bord encadré (contact à
+/// rapide_dedans, vide à rapide_dehors) puis 3 dichotomies : 21 touchers. Un encadrement faux : introuvable, le rond
+/// n'est pas où on l'attend (recherche complète : chercher_rond)
+template <class F>
+Recherche chercher_rond_rapide(Point connu, F &&touche, Rond &rond) {
+    const Toucher t0 = touche(connu);
+    if (t0 != Toucher::contact) {
+        return t0 == Toucher::erreur ? Recherche::erreur : Recherche::introuvable;
+    }
+    Point p = connu;
+    float longueur[2] {};
+    for (uint8_t axe = 0; axe < 2; ++axe) {
+        const Point u = axe == 0 ? Point { 1, 0 } : Point { 0, 1 };
+        float bord[2] {};
+        for (uint8_t i = 0; i < 2; ++i) {
+            const float s = i == 0 ? 1.f : -1.f;
+            const auto a = [&](float d) { return touche(Point { p.x + s * u.x * d, p.y + s * u.y * d }); };
+            float dedans = rapide_dedans, dehors = rapide_dehors;
+            const Toucher td = a(dedans);
+            const Toucher tf = td == Toucher::contact ? a(dehors) : td;
+            if (td == Toucher::erreur || tf == Toucher::erreur) {
+                return Recherche::erreur;
+            }
+            if (td != Toucher::contact || tf != Toucher::vide) {
+                return Recherche::introuvable;
+            }
+            while (dehors - dedans > rapide_precision) {
+                const float m = (dedans + dehors) / 2;
+                const Toucher tm = a(m);
+                if (tm == Toucher::erreur) {
+                    return Recherche::erreur;
+                }
+                (tm == Toucher::contact ? dedans : dehors) = m;
+            }
+            bord[i] = (dedans + dehors) / 2;
+        }
+        const float milieu = (bord[0] - bord[1]) / 2;
+        p = { p.x + u.x * milieu, p.y + u.y * milieu };
+        longueur[axe] = bord[0] + bord[1];
+    }
+    rond = { p, longueur[0], longueur[1] };
+    const auto bon = [](float d) { return d >= rond_diametre - rond_diametre_tolerance && d <= rond_diametre + rond_diametre_tolerance; };
+    return bon(rond.diametre_x) && bon(rond.diametre_y) ? Recherche::ok : Recherche::introuvable;
 }
 
 // ---- Porte et poids du stylo (F1c) ----

@@ -1,6 +1,7 @@
 /// @file
 #include "screen_stylo_od3d.hpp"
 #include "spinner_od3d.hpp"
+#include "value_editor_od3d.hpp"
 
 #include <algorithm>
 #include <buddy/door_sensor.hpp>
@@ -52,7 +53,7 @@ namespace {
         case Etape::refroidir:
             return { .texte = N_("Cooling down.\nNozzle: %d °C (needs %d).\nBed: %d °C (needs %d)."), .attente = true };
         case Etape::vider:
-            return { .texte = N_("Clear the bed.\nNo base, no sheet."), .principal = N_("Bed clear"), .pic = P::bed };
+            return { .texte = N_("Remove the base and the sheet.\nThe nozzle will touch the bare bed."), .principal = N_("The bed is empty"), .pic = P::bed_out, .tone = Tone::warning };
         case Etape::mesure:
             return { .texte = N_("Homing and measuring the bed..."), .pic = P::bed, .attente = true };
         case Etape::base:
@@ -62,14 +63,31 @@ namespace {
             if (v.blanc) {
                 return { .texte = texte, .principal = N_("Continue"), .pic = P::pen }; // essai à blanc : rien à monter
             }
+            if (stylo::mode_calage(od3d_store().od3d_stylo_calage.get()) == stylo::Mode::gravite) { // le stylo se monte au-dessus de la poche
+                return { .texte = N_("Pen %d of %d: %s\nKeep it in hand: the head goes over the pocket."), .principal = N_("Continue"), .second = N_("Test without pen"), .pic = P::gravity };
+            }
             return { .texte = texte, .principal = N_("Pen in place"), .second = N_("Test without pen"), .pic = P::pen };
         }
+        case Etape::gravite:
+            return { .texte = N_("Pen %d of %d: %s\nLoosen the screw. Let the pen touch the plate. Tighten."), .principal = N_("Pen in place"), .pic = P::gravity };
+        case Etape::arret_porte:
+            return { .texte = N_("Door closed: drawing stopped.\nRemove the pen."), .principal = N_("Pen removed"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
+        case Etape::arret_choc:
+            return { .texte = N_("Crash detected: drawing stopped.\nRemove the pen."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
+        case Etape::refus_impression:
+            return { .texte = N_("Pen holder mounted: printing refused.\nRemove it, then start again."), .principal = N_("Ok"), .second = N_("I removed it"), .pic = P::door_open, .tone = Tone::warning, .arret = false };
+        case Etape::meme_base:
+            return { .texte = N_("Same base, new sheet?\nNo homing, no bed measurement."), .principal = N_("Same base"), .second = N_("Base moved"), .pic = P::sheet };
+        case Etape::essai_vide:
+            return { .texte = N_("Test without pen.\nThe holder must be empty: the nozzle runs 65 mm above the sheet."), .principal = N_("The holder is empty"), .second = N_("Back"), .pic = P::pen_out, .tone = Tone::warning };
+        case Etape::vider_bague:
+            return { .texte = N_("Remove the pen from the holder.\nThe head goes over the pocket."), .principal = N_("Pen removed"), .pic = P::pen_out };
         case Etape::calage_xy:
             return { .texte = N_("Bring the tip to the centre of the disc."), .principal = N_("Confirm"), .layout = M::Layout::cross, .force = true };
         case Etape::garder_xy:
             return { .texte = N_("Keep the X/Y setting?\nYes if the pen is the same model."), .principal = N_("Keep"), .second = N_("Redo"), .pic = P::disc };
         case Etape::calage_z:
-            return { .texte = N_("Lower the tip to the plate.\nStop as soon as it touches."), .principal = N_("It touches"), .pic = P::plate, .layout = M::Layout::depth, .force = true };
+            return { .texte = N_("Raise the bed up to the tip.\nStop as soon as it touches."), .principal = N_("It touches"), .pic = P::plate, .layout = M::Layout::depth, .force = true };
         case Etape::retirer_n:
             return { .texte = N_("Remove pen %d.\nPut its cap back on."), .principal = N_("Done"), .pic = P::pen_out };
         case Etape::fin:
@@ -110,8 +128,10 @@ namespace {
             return { .texte = N_("Is the pen holder staying on?"), .principal = N_("Yes"), .second = N_("No"), .pic = P::door_open, .arret = false };
         case Etape::detecte:
             return { .texte = N_("Pen detected: %d g."), .pic = P::pen, .tone = Tone::ok };
-        case Etape::pas_de_poids:
-            return { .texte = N_("I cannot feel the pen.\nWeight: %d g (needs %d)."), .principal = N_("Retry"), .second = N_("By hand"), .pic = P::pen, .tone = Tone::warning };
+        case Etape::doigt:
+            return { .texte = N_("Sensor test.\nPush the tip up with a finger."), .second = N_("By hand"), .pic = P::pen, .force = true };
+        case Etape::refus_pression:
+            return { .texte = N_("Pressure not reached 2 mm past the contact.\nSetting by hand."), .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::warning };
         }
         return {};
     }
@@ -128,6 +148,7 @@ namespace {
             t.formatted(params, int(n[0]), int(n[1]), int(n[2]), int(n[3])).copyToRAM(full.data(), full.size());
             break;
         case Etape::monter:
+        case Etape::gravite:
             t.formatted(params, int(v.stylo), int(v.stylos), stylo::nom()).copyToRAM(full.data(), full.size());
             break;
         case Etape::retirer_n:
@@ -139,7 +160,6 @@ namespace {
             t.formatted(params, int(n[0])).copyToRAM(full.data(), full.size());
             break;
         case Etape::refus_degagement:
-        case Etape::pas_de_poids:
             t.formatted(params, int(n[0]), int(n[1])).copyToRAM(full.data(), full.size());
             break;
         default:
@@ -174,11 +194,12 @@ ScreenStylo::ScreenStylo(std::index_sequence<I...>)
 }
 
 void ScreenStylo::show_settings() {
-    model.sensor = od3d_store().od3d_stylo_calage.get() == 0;
-    const char *const capteur = N_("Setting: sensor"), *const a_la_main = N_("Setting: by hand");
-    model.mode = ui::tr(model.sensor ? capteur : a_la_main);
+    const stylo::Mode mode = stylo::mode_calage(od3d_store().od3d_stylo_calage.get());
+    model.sensor = mode == stylo::Mode::capteur; // la pression visée ne sert qu'au capteur
+    constexpr const char *labels[] = { N_("Setting: sensor"), N_("Setting: by hand"), N_("Setting: gravity") };
+    model.mode = ui::tr(labels[uint8_t(mode)]);
     StringViewUtf8Parameters<8> params;
-    _("Threshold %d g").formatted(params, int(od3d_store().od3d_stylo_seuil_g.get())).copyToRAM(threshold.data(), threshold.size());
+    _("Pressure %d g").formatted(params, int(stylo::pression())).copyToRAM(threshold.data(), threshold.size());
     model.threshold = ui::raw(threshold.data());
 }
 
@@ -289,23 +310,22 @@ void ScreenStylo::update() {
 }
 
 void ScreenStylo::click(uint8_t tag) {
-    if (tag <= M::tag_z_minus) { // un pas, fait par le fil de Marlin dans les bornes du calage
+    if (tag <= M::tag_bed_down) { // un pas, fait par le fil de Marlin dans les bornes du calage
         constexpr Demande axe[] = { Demande::pas_x, Demande::pas_x, Demande::pas_y, Demande::pas_y, Demande::pas_z, Demande::pas_z };
-        constexpr bool plus[] = { false, true, true, false, true, false };
+        constexpr bool plus[] = { false, true, true, false, false, true }; // plateau qui monte : Z machine −
         const int16_t p = pas_centiemes[pas_index];
         stylo::demander(axe[tag], plus[tag] ? p : int16_t(-p));
     } else if (tag < M::tag_mode) { // un pas choisi : seules l'ancienne et la nouvelle puce changent
         mark(style::with_ring(stylo_page::step(model.step)));
         pas_index = model.step = uint8_t(tag - M::tag_step0);
         mark(style::with_ring(stylo_page::step(model.step)));
-    } else if (tag == M::tag_mode) { // le seuil apparaît ou part : la page change
-        od3d_store().od3d_stylo_calage.set(od3d_store().od3d_stylo_calage.get() == 0 ? 1 : 0);
+    } else if (tag == M::tag_mode) { // capteur, à la main, gravité ; la pression apparaît ou part : la page change
+        const uint8_t suivant = (uint8_t(stylo::mode_calage(od3d_store().od3d_stylo_calage.get())) + 1) % uint8_t(stylo::Mode::count);
+        od3d_store().od3d_stylo_calage.set(suivant);
         show(shown, true);
         zones[M::tag_mode].SetFocus();
-    } else if (tag == M::tag_less || tag == M::tag_more) {
-        using namespace stylo_math;
-        const int pas_g = tag == M::tag_more ? seuil_pas_g : -seuil_pas_g;
-        od3d_store().od3d_stylo_seuil_g.set(uint8_t(std::clamp<int>(od3d_store().od3d_stylo_seuil_g.get() + pas_g, seuil_min_g, seuil_max_g)));
+    } else if (tag == M::tag_less || tag == M::tag_more) { // pression visée de ce stylo, et le réglage
+        stylo::regler_pression(tag == M::tag_more ? 1 : -1);
         show_settings();
         mark(stylo_page::threshold);
     } else if (tag == M::tag_foot0 + 2) {
@@ -385,10 +405,19 @@ bool printing(Printing &out) {
     return true;
 }
 
-void press(int8_t sense) {
-    if (const float dz = stylo::appui(sense); dz != 0) {
-        marlin_client::do_babysteps_Z(dz); // « Appui + » : dz < 0, la pointe descend vers la feuille
-    }
+void open_pressure() {
+    static constexpr NumericInputConfig config {
+        .min_value = -stylo_math::appui_max,
+        .max_value = stylo_math::appui_max,
+        .step = stylo_math::appui_pas,
+        .max_decimal_places = 2,
+        .unit = Unit::millimeter,
+    };
+    ValueEditor::exec(_("Pressure"), stylo::appui_total(), config, [](float total) {
+        if (const float dz = stylo::appui_vers(total); dz != 0) {
+            marlin_client::do_babysteps_Z(dz); // plus d'appui : dz < 0, la pointe descend vers la feuille
+        }
+    });
 }
 
 bool band(std::span<char> out) {

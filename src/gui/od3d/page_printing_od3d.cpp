@@ -59,10 +59,9 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
     ui::status_band(c, printing_status(), m.status, ui::state(m.chrome.focus, Tag::tag_status), ui::state(m.chrome.focus, Tag::tag_cancel));
 
     // Le pied : 40 px, texte seul (décision du 11/12)
-    if (m.pen) { // « Appui − », l'appui réglé, « Appui + » : le moins à gauche, le plus à droite
-        ui::button(c, printing_button(0), { .label = ui::tr(N_("Pressure -")), .look = ui::Look::card }, ui::state(m.chrome.focus, Tag::tag_speed, m.speed_on));
-        ui::value(c, printing_button(1), { .label = ui::tr(N_("Pressure")), .value = ui::raw(m.pressure.data()) }, {});
-        ui::button(c, printing_button(2), { .label = ui::tr(N_("Pressure +")), .look = ui::Look::card }, ui::state(m.chrome.focus, Tag::tag_adjust, m.adjust_on));
+    if (m.pen) { // « Vitesse » comme une impression, « Appui » (sa feuille : − et +), rien à la place d'Ajuster
+        ui::value(c, printing_button(0), { .label = ui::tr(N_("Speed")), .value = ui::raw(m.speed.data()) }, ui::state(m.chrome.focus, Tag::tag_speed, m.speed_on));
+        ui::value(c, printing_button(1), { .label = ui::tr(N_("Pressure")), .value = ui::raw(m.pressure.data()) }, ui::state(m.chrome.focus, Tag::tag_live_z, m.live_z_on));
     } else {
         ui::value(c, printing_button(0), { .label = ui::tr(N_("Speed")), .value = ui::raw(m.speed.data()) }, ui::state(m.chrome.focus, Tag::tag_speed, m.speed_on));
         ui::value(c, printing_button(1), { .label = ui::tr(N_("Live Z")), .value = ui::raw(m.live_z.data()) }, ui::state(m.chrome.focus, Tag::tag_live_z, m.live_z_on));

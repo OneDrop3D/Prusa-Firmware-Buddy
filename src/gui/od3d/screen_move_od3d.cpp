@@ -201,7 +201,7 @@ namespace {
     constexpr Action actions[] = {
         step<X_AXIS, -1>, step<X_AXIS, 1>, step<Y_AXIS, 1>, step<Y_AXIS, -1>, home_xy,
         step_diagonal<0>, step_diagonal<1>, step_diagonal<2>, step_diagonal<3>,
-        step<Z_AXIS, 1>, step<Z_AXIS, -1>, step<E_AXIS, 1>, step<E_AXIS, -1>
+        step<Z_AXIS, -1>, step<Z_AXIS, 1>, step<E_AXIS, 1>, step<E_AXIS, -1> // Z : en haut le plateau monte (Z −)
     };
     static_assert(std::size(actions) == MoveModel::tag_step0);
 

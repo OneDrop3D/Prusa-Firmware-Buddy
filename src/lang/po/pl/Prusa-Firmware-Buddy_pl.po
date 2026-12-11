@@ -14926,3 +14926,126 @@ msgstr "Przeładowanie"
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Cutting"
 msgstr "Cięcie"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Keep it in hand: the head goes over the pocket."
+msgstr ""
+"Pisak %d z %d: %s\n"
+"Trzymaj go w ręku: głowica jedzie nad kieszeń."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Loosen the screw. Let the pen touch the plate. Tighten."
+msgstr ""
+"Pisak %d z %d: %s\n"
+"Poluzuj śrubę. Pozwól pisakowi dotknąć płyty. Dokręć."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the pen from the holder.\n"
+"The head goes over the pocket."
+msgstr ""
+"Wyjmij pisak z uchwytu.\n"
+"Głowica jedzie nad kieszeń."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Setting: gravity"
+msgstr "Ust.: grawitacja"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Push the tip up with a finger."
+msgstr ""
+"Test czujnika.\n"
+"Popchnij końcówkę palcem do góry."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Test without pen.\n"
+"The holder must be empty: the nozzle runs 65 mm above the sheet."
+msgstr ""
+"Test bez pisaka.\n"
+"Uchwyt musi być pusty: dysza jedzie 65 mm nad kartką."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The holder is empty"
+msgstr "Uchwyt jest pusty"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Pressure %d g"
+msgstr "Nacisk %d g"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pressure not reached 2 mm past the contact.\n"
+"Setting by hand."
+msgstr ""
+"Nacisk nieosiągnięty 2 mm za kontaktem.\n"
+"Ustawienie ręczne."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Same base, new sheet?\n"
+"No homing, no bed measurement."
+msgstr ""
+"Ta sama baza, nowa kartka?\n"
+"Bez bazowania i pomiaru stołu."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Same base"
+msgstr "Ta baza"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Base moved"
+msgstr "Baza ruszona"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Door closed: drawing stopped.\n"
+"Remove the pen."
+msgstr ""
+"Drzwi zamknięte: rysowanie zatrzymane.\n"
+"Wyjmij pisak."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the base and the sheet.\n"
+"The nozzle will touch the bare bed."
+msgstr ""
+"Zdejmij bazę i kartkę.\n"
+"Dysza dotknie pustego stołu."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "The bed is empty"
+msgstr "Stół jest pusty"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Crash detected: drawing stopped.\n"
+"Remove the pen."
+msgstr ""
+"Wykryto uderzenie: rysowanie zatrzymane.\n"
+"Wyjmij pisak."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pen holder mounted: printing refused.\n"
+"Remove it, then start again."
+msgstr ""
+"Uchwyt pisaka zamontowany: druk odrzucony.\n"
+"Zdejmij go i zacznij od nowa."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Raise the bed up to the tip.\n"
+"Stop as soon as it touches."
+msgstr ""
+"Podnieś stół do końcówki.\n"
+"Zatrzymaj, gdy dotknie."

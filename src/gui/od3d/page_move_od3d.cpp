@@ -51,6 +51,18 @@ namespace move {
         ui::label(c, Rect16(r.Left(), label_top, r.Width(), label_h), label, style::font_body, s.fg, Align_t::Center());
     }
 
+    void bed_key(ui::Canvas &c, Rect16 r, bool up, ui::State st) {
+        if (!c.touches(r)) {
+            return;
+        }
+        arrow_key(c, r, up ? Arrow::up : Arrow::down, {}, false, st);
+        const ui::Skin s = ui::skin(ui::Look::raised, st, c.ground());
+        const int16_t cx = int16_t(r.Left() + r.Width() / 2), cy = int16_t(r.Top() + r.Height() / 2);
+        const int16_t w = int16_t(2 * style::icon);
+        const int16_t y = up ? int16_t(cy + style::icon / 2 + style::gap_s) : int16_t(cy - style::icon / 2 - style::gap_s - style::border_w);
+        c.fill(Rect16(int16_t(cx - w / 2), y, uint16_t(w), style::border_w), st.disabled ? style::text_faint : s.fg);
+    }
+
 } // namespace move
 
 namespace {
@@ -74,8 +86,8 @@ namespace {
         { Arrow::up_right, nullptr, false, false },
         { Arrow::down_left, nullptr, false, false },
         { Arrow::down_right, nullptr, false, false },
-        { Arrow::up, "Z+", false, false },
-        { Arrow::down, "Z-", false, true },
+        { Arrow::up, nullptr, false, false }, // le plateau monte (bed_key)
+        { Arrow::down, nullptr, false, false }, // le plateau descend
         { Arrow::down, N_("Extrude"), true, false },
         { Arrow::up, N_("Retract"), true, false },
     };
@@ -90,6 +102,10 @@ namespace {
             if (c.touches(r)) {
                 ui::button(c, r, { .icon = &img::home_full_16x16 }, st);
             }
+            return;
+        }
+        if (tag == M::tag_z_plus || tag == M::tag_z_minus) { // essai du 11/12 : l'effet sur le plateau, plus « Z+ / Z− »
+            move::bed_key(c, r, tag == M::tag_z_plus, st);
             return;
         }
         const ui::Text label = !k.label ? ui::Text {} : k.translated ? ui::tr(k.label) : ui::raw(k.label);

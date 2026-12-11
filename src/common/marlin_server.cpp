@@ -2525,7 +2525,7 @@ static void _server_print_loop(void) {
 #if HAS_TOOLCHANGER()
             if (prusa_toolchanger.is_toolchanger_enabled()) {
                 // Handle singletool G-code which doesn't have T commands in it
-                if (GCodeInfo::getInstance().is_singletool_gcode()) {
+                if (GCodeInfo::getInstance().is_singletool_gcode() && !GCodeInfo::getInstance().is_od3d_stylo()) { // OneDrop3D : fichier stylo, refusé ensuite (STY-14)
                     enqueue_gcode("T0 S1 D0"); // Pick tool 0 (remapped by stateFromPrinterCheck if needed)
                 }
             }
@@ -2934,6 +2934,7 @@ static void _server_print_loop(void) {
 
 #if HAS_CRASH_DETECTION()
     case State::CrashRecovery_Begin: {
+        if (od3d::stylo::arret_sur_choc()) { server.print_state = State::Aborting_Begin; break; } // OneDrop3D : mode stylo, un choc arrête le tracé (STY-06)
         // pause and set correct resume position: this will stop media reading and clear the queue
         // TODO: this is completely broken for crashes coming from serial printing
         process_pausing_begin_state(Pause_Type::Crash);

@@ -9,6 +9,7 @@
 #include <gui/od3d/page_preview_od3d.hpp>
 #include <gui/od3d/page_printing_od3d.hpp>
 #include <gui/od3d/page_stylo_od3d.hpp>
+#include <gui/od3d/page_value_editor_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdio>
@@ -102,7 +103,8 @@ ui::Chrome chrome_tab(const char *title, uint8_t tab) {
 }
 
 /// Le tracé du stylo 2 sur 3, rouge, appui réglé à pressure
-PrintingModel pen_printing(const char *pressure, bool less, bool more) {
+/// tracing : pendant le tracé (« Appui » permis) ; sinon en pause ou pendant le guide
+PrintingModel pen_printing(const char *pressure, bool tracing) {
     PrintingModel m;
     m.chrome = chrome_tab(N_("Printing"), 1);
     m.percent = 47;
@@ -119,10 +121,11 @@ PrintingModel pen_printing(const char *pressure, bool less, bool more) {
     m.pen_colour = Color::from_raw(0xE53935); // style: couleur d'un stylo d'exemple
     say_into(m.pen_line, N_("Pen %d of %d: %s"), 2, 3, "Rouge");
     put(m.pressure, pressure);
-    m.speed_on = less;
-    m.adjust_on = more;
-    m.live_z_on = false;
-    m.chrome.focus = more ? PrintingModel::tag_adjust : PrintingModel::tag_speed;
+    put(m.speed, "100 %");
+    m.speed_on = true; // essai du 11/12 : la vitesse revient, comme pour une impression
+    m.live_z_on = tracing; // « Appui » : sa feuille, − et +
+    m.adjust_on = false;
+    m.chrome.focus = tracing ? PrintingModel::tag_live_z : PrintingModel::tag_speed;
     return m;
 }
 
@@ -130,6 +133,18 @@ void printing_page(ui::Canvas &c, const PrintingModel &m) {
     draw_printing(c, m);
     ui::header(c, m.chrome);
     ui::tab_bar(c, m.chrome);
+}
+
+/// « Appui » : sa feuille (l'éditeur de valeur) sur l'écran Impression
+struct PressureSheet {
+    PrintingModel under;
+    ValueModel value;
+};
+
+void pressure_sheet(ui::Canvas &c, const PressureSheet &s) {
+    ui::Canvas above = c.within(ui::sheet_above(value_sheet::size));
+    printing_page(above, s.under);
+    draw_value_editor(c, s.value);
 }
 
 PreviewModel pen_preview(uint8_t pens, std::array<std::array<char, 32>, 8> &labels, std::array<char, 24> &amounts) {
@@ -161,14 +176,19 @@ void preview_page(ui::Canvas &c, const PreviewModel &m) {
 } // namespace
 
 TEST_CASE("od3d banc: pen file on the Printing and Before printing screens (T129)") {
-    banc::page("impression-stylo", printing_page, pen_printing("+0.10", true, true));
-    banc::page("impression-stylo-butee", printing_page, pen_printing("+0.50", true, false));
-    PrintingModel paused = pen_printing("-0.05", false, false); // en pause : l'appui attend la reprise
+    banc::page("impression-stylo", printing_page, pen_printing("+0.10", true));
+    PressureSheet sheet { .under = pen_printing("+0.10", true) };
+    sheet.value.label = ui::tr(N_("Pressure"));
+    sheet.value.unit = ui::raw("mm");
+    std::snprintf(sheet.value.digits.data(), sheet.value.digits.size(), "0.10");
+    sheet.value.permille = 600;
+    banc::page("impression-stylo-appui", pressure_sheet, sheet);
+    PrintingModel paused = pen_printing("-0.05", false); // en pause : l'appui attend la reprise
     put(paused.state, "en pause");
     paused.pause = ui::tr(N_("Resume printing"));
     paused.chrome.focus = PrintingModel::tag_pause;
     banc::page("impression-stylo-pause", printing_page, paused);
-    PrintingModel guide = pen_printing("+0.00", false, false); // le guide du stylo suivant : son étape dans le bandeau
+    PrintingModel guide = pen_printing("+0.00", false); // le guide du stylo suivant : son étape dans le bandeau
     static std::array<char, 48> guide_band;
     say_into(guide_band, N_("Remove pen %d.\nPut its cap back on."), 2);
     *std::strchr(guide_band.data(), '\n') = '\0';
@@ -252,10 +272,12 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
     }
     { // E3
         Example e;
-        base(e, M::Pic::bed);
-        foot(e, N_("Bed clear"));
-        say(e, N_("Clear the bed.\nNo base, no sheet."));
+        base(e, M::Pic::bed_out, Tone::warning);
+        foot(e, N_("The bed is empty"));
+        say(e, N_("Remove the base and the sheet.\nThe nozzle will touch the bare bed."));
         show("stylo-e3-vider", e);
+        e.m.phase = 3;
+        show("stylo-e3-vider-fleche", e);
     }
     { // E4
         Example e;
@@ -284,7 +306,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         e.m.settings = true;
         e.m.mode = ui::tr(N_("Setting: sensor"));
         StringViewUtf8Parameters<8> params;
-        ui::translate(N_("Threshold %d g")).formatted(params, 30).copyToRAM(e.threshold.data(), e.threshold.size());
+        ui::translate(N_("Pressure %d g")).formatted(params, 80).copyToRAM(e.threshold.data(), e.threshold.size());
         e.m.threshold = ui::raw(e.threshold.data());
         foot(e, N_("Pen in place"), N_("Test without pen"));
         say(e, N_("Pen %d of %d: %s\nTip 15 to 25 mm below the nozzle.\nTighten the screw."), 1, 2, "Noir");
@@ -302,6 +324,69 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         e.m.chrome.focus = M::tag_mode;
         say(e, N_("Pen %d of %d: %s\nTip 15 to 25 mm below the nozzle.\nTighten the screw."), 2, 2, "Feutre rouge tr\xC3\xA8s fin");
         show("stylo-e6-monter-main", e);
+    }
+    { // A1 : E6 en calage par gravité (le défaut) : le stylo reste en main, la tête va au-dessus de la poche
+        Example e;
+        base(e, M::Pic::gravity);
+        e.m.marker = M::Marker::pen;
+        e.m.pen = Color::from_raw(0x1E5BD6); // style: couleur d'un stylo d'exemple
+        e.m.settings = true;
+        e.m.sensor = false;
+        e.m.mode = ui::tr(N_("Setting: gravity"));
+        foot(e, N_("Continue"), N_("Test without pen"));
+        say(e, N_("Pen %d of %d: %s\nKeep it in hand: the head goes over the pocket."), 1, 2, "Bleu");
+        show("stylo-e6-gravite", e);
+    }
+    { // A1 : au-dessus de la poche, la flèche du stylo qui glisse, en deux positions
+        Example e;
+        base(e, M::Pic::gravity);
+        foot(e, N_("Pen in place"));
+        say(e, N_("Pen %d of %d: %s\nLoosen the screw. Let the pen touch the plate. Tighten."), 1, 2, "Bleu");
+        show("stylo-gravite", e);
+        e.m.phase = 3;
+        show("stylo-gravite-fleche", e);
+    }
+    { // A1 : un stylo resté dans la bague avant le calage par gravité
+        Example e;
+        base(e, M::Pic::pen_out);
+        foot(e, N_("Pen removed"));
+        say(e, N_("Remove the pen from the holder.\nThe head goes over the pocket."));
+        show("stylo-vider-bague", e);
+    }
+    { // STY-03 : porte fermée pendant un mouvement, arrêt net
+        Example e;
+        base(e, M::Pic::door_closed, Tone::danger);
+        foot(e, N_("Pen removed"), nullptr, false);
+        say(e, N_("Door closed: drawing stopped.\nRemove the pen."));
+        show("stylo-arret-porte", e);
+    }
+    { // STY-10 : impression normale refusée, porte-stylo monté
+        Example e;
+        base(e, M::Pic::door_open, Tone::warning);
+        foot(e, N_("Ok"), N_("I removed it"), false);
+        say(e, N_("Pen holder mounted: printing refused.\nRemove it, then start again."));
+        show("stylo-refus-impression", e);
+    }
+    { // STY-06 : un choc arrête le tracé
+        Example e;
+        base(e, M::Pic::pen_out, Tone::danger);
+        foot(e, N_("Pen removed"), nullptr, false);
+        say(e, N_("Crash detected: drawing stopped.\nRemove the pen."));
+        show("stylo-arret-choc", e);
+    }
+    { // §4 du plan du 11/12 : dessins enchaînés, une seule question
+        Example e;
+        base(e, M::Pic::sheet);
+        foot(e, N_("Same base"), N_("Base moved"));
+        say(e, N_("Same base, new sheet?\nNo homing, no bed measurement."));
+        show("stylo-meme-base", e);
+    }
+    { // STY-04 : l'essai à blanc, bague vide confirmée
+        Example e;
+        base(e, M::Pic::pen_out, Tone::warning);
+        foot(e, N_("The holder is empty"), N_("Back"));
+        say(e, N_("Test without pen.\nThe holder must be empty: the nozzle runs 65 mm above the sheet."));
+        show("stylo-essai-vide", e);
     }
     { // E6, essai à blanc : « Continuer » seul
         Example e;
@@ -337,8 +422,8 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         e.m.phase = 1;
         force(e, 41);
         foot(e, N_("It touches"));
-        e.m.chrome.focus = M::tag_z_minus;
-        say(e, N_("Lower the tip to the plate.\nStop as soon as it touches."));
+        e.m.chrome.focus = M::tag_bed_up;
+        say(e, N_("Raise the bed up to the tip.\nStop as soon as it touches."));
         show("stylo-e8-calage-z", e);
     }
     { // Calage par le capteur : Z dans la poche, puis X/Y sur le rond ; « À la main » toujours là
@@ -367,12 +452,20 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         say(e, N_("Pen detected: %d g."), 14);
         show("stylo-poids-detecte", e);
     }
-    {
+    { // STY-01 : le test du doigt, une fois par séance, avant toute descente par le capteur ; la force en direct
         Example e;
-        base(e, M::Pic::pen, Tone::warning);
-        foot(e, N_("Retry"), N_("By hand"));
-        say(e, N_("I cannot feel the pen.\nWeight: %d g (needs %d)."), 1, 3);
-        show("stylo-poids-absent", e);
+        base(e, M::Pic::pen);
+        force(e, 23);
+        foot(e, nullptr, N_("By hand"), true, true);
+        say(e, N_("Sensor test.\nPush the tip up with a finger."));
+        show("stylo-doigt", e);
+    }
+    { // §4 du plan du 11/12 : pression visée pas atteinte 2 mm sous le contact
+        Example e;
+        base(e, M::Pic::pocket, Tone::warning);
+        foot(e, N_("Ok"));
+        say(e, N_("Pressure not reached 2 mm past the contact.\nSetting by hand."));
+        show("stylo-pression-refus", e);
     }
     { // E10 : changement de stylo
         Example e;

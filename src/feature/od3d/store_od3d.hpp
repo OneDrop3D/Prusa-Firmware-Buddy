@@ -158,11 +158,14 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     /// jamais]
     StoreItem<bool, false, ItemFlag::printer_state, names::stylo_monte> od3d_stylo_monte;
     StoreItem<std::array<int16_t, 2>, std::array<int16_t, 2> {}, ItemFlag::calibrations, names::stylo_xy> od3d_stylo_xy;
-    /// Calage (F1b) : 0 par le capteur de force (défaut), 1 à la main ; force qui compte comme un contact [g]
+    /// Calage (stylo::Mode) : 0 par le capteur (défaut), 1 à la main, 2 par gravité ; force qui compte comme un contact [g]
     StoreItem<uint8_t, 0, ItemFlag::features, names::stylo_calage> od3d_stylo_calage;
     StoreItem<uint8_t, od3d::stylo_math::seuil_defaut_g, ItemFlag::features, names::stylo_seuil> od3d_stylo_seuil_g;
     /// Porte-stylo monté (F1c) : mis à Oui au premier travail au stylo ; porte fermée, ni origine ni départ d'impression
     StoreItem<bool, false, ItemFlag::printer_state, names::porte_stylo> od3d_porte_stylo;
+    /// Test du doigt réussi une fois : le capteur sent le stylo (§4 du plan du 11/12) ; pression visée au calage Z [g]
+    StoreItem<bool, false, ItemFlag::calibrations, names::stylo_doigt> od3d_stylo_doigt;
+    StoreItem<uint8_t, od3d::stylo_math::pression_defaut_g, ItemFlag::features, names::stylo_pression> od3d_stylo_pression_g;
 #endif
 };
 

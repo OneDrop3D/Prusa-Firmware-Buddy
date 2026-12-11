@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstring>
 #include <limits>
+#include <tuple>
 #include <vector>
 
 using namespace od3d::stylo_math;
@@ -109,18 +110,23 @@ TEST_CASE("stylo : refus de M2020") {
     b = valide();
     b.y = -1;
     CHECK(lu(b) == Lecture::hors_feuille);
-    b = { 1, 148, 210, 0, 0, 148, 210, 1 };
+    // STY-11 : 5 mm de chaque côté, les barres du cadre sont là
+    b = { 1, 148, 210, 5, 0, 143, 210, 1 };
     CHECK(lu(b) == Lecture::ok);
+    b.x = 4.9f;
+    CHECK(lu(b) == Lecture::hors_feuille);
+    b.x = 5, b.i = 143.1f;
+    CHECK(lu(b) == Lecture::hors_feuille);
 }
 
 TEST_CASE("stylo : feuille -> machine -> feuille") {
     const Decalages d = decalages(buse_au_rond_nominale, 20.f);
-    // Coin bas gauche de la feuille, sur le papier : la buse en (37,4 ; 38,5), 20,1 mm au-dessus de la tôle ; la pointe
-    // (buse + décalage nominal) en (51,9 ; 2,0), le coin mesuré dans la CAO
+    // Coin bas gauche de la feuille, sur le papier : la buse en (38,1 ; 40,4), 20,1 mm au-dessus de la tôle ; la pointe
+    // (buse + décalage nominal) en (51,9 ; 2,0), le coin mesuré dans la CAO (le porte-stylo ne change pas la feuille)
     const Entree coin { { 0, 0, 0, 0 }, 1 };
     const Rect b = butees(coin, d);
-    CHECK_THAT(b.x0, WithinAbs(37.4, 1e-4));
-    CHECK_THAT(b.y0, WithinAbs(38.5, 1e-4));
+    CHECK_THAT(b.x0, WithinAbs(38.1, 1e-4));
+    CHECK_THAT(b.y0, WithinAbs(40.4, 1e-4));
     CHECK_THAT(z_natif(d, z_contact), WithinAbs(20.1, 1e-4));
     CHECK_THAT(b.x0 + decalage_nominal.x, WithinAbs(51.9, 1e-4));
     CHECK_THAT(b.y0 + decalage_nominal.y, WithinAbs(2.0, 1e-4));
@@ -141,20 +147,24 @@ TEST_CASE("stylo : quatre coins de la feuille, atteinte de la buse") {
     };
     CHECK(atteinte(0, 0).ok());
     CHECK(atteinte(148, 0).ok());
-    CHECK(atteinte(0, 210).haut == 28); // buse en Y 248,5 : le haut de la feuille est hors d'atteinte
-    CHECK(atteinte(148, 210).haut == 28);
+    CHECK(atteinte(0, 210).haut == 30); // buse en Y 250,4 : le haut de la feuille est hors d'atteinte
+    CHECK(atteinte(148, 210).haut == 30);
     CHECK(atteinte(148, 210).ailleurs == 0);
 
-    // Zone utile de PrintForge (marge du haut de 35 mm) : atteinte en nominal ; 182,5 au plus
+    // Zone utile de PrintForge (marge du haut de 35 mm) : atteinte en nominal ; 180,6 au plus (STY-07)
     CHECK(atteignable(butees({ { 6, 6, 142, 175 }, 1 }, d)).ok());
-    CHECK(atteinte(0, 182.5f).ok());
-    CHECK(atteinte(0, 183).haut == 1);
+    CHECK(atteinte(0, 180.5f).ok());
+    CHECK(atteinte(0, 181).haut == 1);
+    // Stylo de Ø 20 (axe 3 mm plus devant que le nominal) et base posée 2 mm plus au fond : 175,6 au plus
+    const Decalages gros = decalages({ buse_au_rond_nominale.x, buse_au_rond_nominale.y + 3 + 2 }, 20.f);
+    CHECK(atteignable(butees({ { 6, 6, 142, 175 }, 1 }, gros)).ok());
+    CHECK(atteignable(butees({ { 6, 6, 142, 176 }, 1 }, gros)).haut == 1);
 
     // Rond calé 12 mm plus près de la porte : le bas de la feuille passe sous Y 35
     const Decalages devant = decalages({ buse_au_rond_nominale.x, buse_au_rond_nominale.y - 12 }, 20.f);
     const Atteinte a = atteignable(butees({ { 6, 6, 142, 175 }, 1 }, devant));
     CHECK(a.haut == 0);
-    CHECK(a.ailleurs == 3); // 35 − 32,5
+    CHECK(a.ailleurs == 1); // 35 − 34,4
 }
 
 TEST_CASE("stylo : rond à sa place (R6)") {
@@ -167,21 +177,167 @@ TEST_CASE("stylo : rond à sa place (R6)") {
 TEST_CASE("stylo : zones interdites selon le dépassement") {
     // Loin de tout obstacle haut : le minimum
     CHECK(degagement_requis({ 30, 130, 140, 170 }) == depassement_min);
-    CHECK(degagement_requis({ 22.5f, 60, 100, 100 }) == depassement_min);
+    CHECK(degagement_requis({ 21.8f, 60, 100, 100 }) == depassement_min);
 
-    // Carénage au-dessus du rond (x < 22,4, y 53 → 117) : 11 + 2 − 2,78
-    CHECK_THAT(degagement_requis({ 22.3f, 60, 100, 100 }), WithinAbs(10.22, 1e-4));
+    // Carénage au-dessus du rond (x < 21,7, y 50,4 → 116,4) : 11 + 2 − 2,78
+    CHECK_THAT(degagement_requis({ 21.6f, 60, 100, 100 }), WithinAbs(10.22, 1e-4));
     CHECK_THAT(degagement_requis({ 6, 6, 142, 175 }), WithinAbs(10.22, 1e-4)); // toute la zone utile
-    CHECK(degagement_requis({ 10, 117.5f, 20, 120 }) == depassement_min);
-    CHECK_THAT(degagement_requis({ 10, 117, 20, 120 }), WithinAbs(10.22, 1e-4));
+    CHECK(degagement_requis({ 10, 116.5f, 20, 120 }) == depassement_min);
+    CHECK_THAT(degagement_requis({ 10, 116.3f, 20, 120 }), WithinAbs(10.22, 1e-4));
 
-    // Buse au-dessus du rond (x < 5, y 80 → 106) : 11 + 2
+    // Buse au-dessus du rond (x < 4,3, y 77,6 → 105,6) : 11 + 2
     CHECK_THAT(degagement_requis({ 0, 80.6f, 4.9f, 106 }), WithinAbs(13, 1e-4));
     CHECK_THAT(degagement_requis({ 5.1f, 80.6f, 10, 106 }), WithinAbs(10.22, 1e-4));
 
-    // Buse au-dessus de la vis de la patte (x 78 → 99, y > 175) : 7 + 2
+    // Buse au-dessus de la vis de la patte (x 77,4 → 98,4, y > 172,6) : 7 + 2
     CHECK_THAT(degagement_requis({ 80, 176, 90, 180 }), WithinAbs(9, 1e-4));
     CHECK(degagement_requis({ 100, 176, 110, 180 }) == depassement_min);
+}
+
+TEST_CASE("stylo STY-07 : zones interdites, décalage lu au calage X/Y") {
+    // Le calage dit où est le stylo : il ne reste que la pose de la base (± 2), le dépassement requis baisse
+    CHECK_THAT(decalage_cale(buse_au_rond_nominale).x, WithinAbs(decalage_nominal.x, 1e-4));
+    CHECK_THAT(decalage_cale(buse_au_rond_nominale).y, WithinAbs(decalage_nominal.y, 1e-4));
+    const Rect pres_du_rond { 21.6f, 60, 100, 100 };
+    CHECK_THAT(degagement_requis(pres_du_rond), WithinAbs(10.22, 1e-4));
+    CHECK(degagement_requis({ 23, 60, 100, 100 }, decalage_cale(buse_au_rond_nominale), tolerance_calee) == depassement_min);
+    // Stylo de Ø 20 : 3 mm plus devant que le nominal ; la tolérance calée le suit
+    const Point gros { buse_au_rond_nominale.x, buse_au_rond_nominale.y + 3 };
+    CHECK_THAT(degagement_requis({ 10, 110, 20, 120 }, decalage_cale(gros), tolerance_calee), WithinAbs(10.22, 1e-4));
+    CHECK(degagement_requis({ 10, 110.6f, 20, 120 }, decalage_cale(gros), tolerance_calee) == depassement_min);
+}
+
+TEST_CASE("stylo STY-01 : contact dans les deux sens, test du doigt") {
+    CHECK_FALSE(contact(29.9f, 30));
+    CHECK(contact(30, 30));
+    CHECK(contact(-30, 30)); // cellule lue à l'envers : le contact arrête quand même
+    CHECK_FALSE(contact(-29.9f, 30));
+    CHECK(contact(250, 500)); // arrêt de sûreté à 250 g, quel que soit le seuil
+    CHECK(contact(-250, 500));
+    CHECK_FALSE(contact(-249, 500));
+    CHECK(contact(-80, 80)); // essai du 11/12 : −80 g, la bonne pression
+
+    // Test du doigt : 2 fois le seuil, dans un sens ou dans l'autre (la machine donne une force négative)
+    CHECK_FALSE(doigt(59.9f, 30));
+    CHECK(doigt(60, 30));
+    CHECK(doigt(-60, 30));
+    CHECK_FALSE(doigt(-59.9f, 30));
+}
+
+TEST_CASE("stylo §4 : pression visée, M2021 Q") {
+    CHECK(pression_visee(-1, pression_defaut_g) == 80); // fichier sans Q : le réglage
+    CHECK(pression_visee(-1, 150) == 150);
+    CHECK(pression_visee(120, 80) == 120); // Q du fichier
+    CHECK(pression_visee(0, 80) == 20); // toujours dans 20 à 200 g
+    CHECK(pression_visee(5000, 80) == 200);
+    CHECK(pression_visee(-1, 0) == 20);
+    CHECK(pression_visee(-1, 255) == 200);
+    CHECK(pression_max_g < force_max_g); // la pression visée s'arrête toujours avant l'arrêt de sûreté
+}
+
+TEST_CASE("stylo STY-02 : pas vers le bas, à la main") {
+    // E8 : 5 mm loin du but ; sous la garde (31), 1 mm ; un pas de 5 qui la franchirait s'arrête dessus
+    CHECK(pas_vers_le_bas(91, 5, e8_garde, -INFINITY) == 5);
+    CHECK(pas_vers_le_bas(36, 5, e8_garde, -INFINITY) == 5);
+    CHECK(pas_vers_le_bas(33, 5, e8_garde, -INFINITY) == 2);
+    CHECK(pas_vers_le_bas(31, 5, e8_garde, -INFINITY) == 1);
+    CHECK(pas_vers_le_bas(20, 1, e8_garde, -INFINITY) == 1);
+    CHECK_THAT(pas_vers_le_bas(20, 0.1f, e8_garde, -INFINITY), WithinAbs(0.1, 1e-6));
+    // Contact senti à 20,3 : fin = 19,3, des pas de 0,1 mm
+    CHECK_THAT(pas_vers_le_bas(20.3f, 5, e8_garde, 19.3f), WithinAbs(0.1, 1e-6));
+    CHECK_THAT(pas_vers_le_bas(20.3f, 1, e8_garde, 19.3f), WithinAbs(0.1, 1e-6));
+    // E7, dépassement 20 : départ à 33 (pointe 2 mm au-dessus du rond), plancher 31,5 ; 0,5 puis 0,1
+    const float bas = 20 + rond_haut + e7_sous_le_rond;
+    CHECK_THAT(pas_vers_le_bas(20 + rond_haut + e7_au_dessus_du_rond, 5, bas + 6, bas), WithinAbs(0.5, 1e-5));
+    CHECK_THAT(pas_vers_le_bas(bas + 1, 1, bas + 6, bas), WithinAbs(0.1, 1e-6));
+    // Jamais de pas nul ni négatif
+    CHECK(pas_vers_le_bas(bas, 1, bas + 6, bas) > 0);
+}
+
+namespace {
+// Points majeurs du maillage de la CORE One (Configuration_COREONE*.h : X_BED_SIZE 250, Y_BED_SIZE 220, grille 21,
+// bord 1, pas majeur 3 ; MESH_MIN_X = -(250 / 18) + 15 = 2 en entiers, MESH_MIN_Y = 3) ; stylo_od3d.cpp vérifie X à la
+// compilation
+std::array<float, majeurs_n> majeurs(float min, float max) {
+    std::array<float, majeurs_n> m {};
+    for (uint8_t k = 0; k < majeurs_n; ++k) {
+        m[k] = min + (1 + 3 * k) * (max - min) / 20;
+    }
+    return m;
+}
+const std::array<float, majeurs_n> mx = majeurs(2, 248); // 14,3 51,2 88,1 125 161,9 198,8 235,7
+const std::array<float, majeurs_n> my = majeurs(3, 217); // 13,7 45,8 77,9 110 142,1 174,2 206,3
+
+/// La grille d'une boîte : nombre de points, et chaque côté de la zone de la pointe encadré (ou au bout du plateau)
+size_t grille(const Rect &boite) {
+    const Rect z = zone_pointe(boite);
+    const Axe ax = choisir(mx, z.x0, z.x1), ay = choisir(my, z.y0, z.y1);
+    for (const auto &[axe, m, a, b] : { std::tuple { ax, mx, z.x0, z.x1 }, std::tuple { ay, my, z.y0, z.y1 } }) {
+        CHECK(axe.n >= 2);
+        CHECK((m[axe.k[0]] <= a || axe.k[0] == 0));
+        CHECK((m[axe.k[axe.n - 1]] >= b || axe.k[axe.n - 1] == majeurs_n - 1));
+        for (uint8_t i = 1; i < axe.n; ++i) {
+            CHECK(axe.k[i] > axe.k[i - 1]);
+            CHECK(m[axe.k[i]] - m[axe.k[i - 1]] <= maillage_ecart_max);
+        }
+    }
+    return size_t(ax.n) * ay.n;
+}
+} // namespace
+
+TEST_CASE("stylo : mesure du plateau, là où la pointe va, grille grossière") {
+    // La zone de la pointe : la boîte sur la feuille (coin en (51,9 ; 2,0) au rond nominal), ± 3
+    const Rect z = zone_pointe({ 5, 0, 143, 210 });
+    CHECK_THAT(z.x0, WithinAbs(53.9, 1e-4));
+    CHECK_THAT(z.y1, WithinAbs(215, 1e-4));
+
+    // Feuille entière (X 5 → 143) : 3 × 3 ; avant, 5 × 6 = 30 points (X 15 → 205, Y 0 → 190)
+    CHECK(grille({ 5, 0, 143, 210 }) == 9);
+    const Rect zf = zone_pointe({ 5, 0, 143, 210 });
+    const Axe fx = choisir(mx, zf.x0, zf.x1);
+    CHECK((fx.k[0] == 1 && fx.k[1] == 3 && fx.k[2] == 5)); // X 51,2 125 198,8
+    const Axe fy = choisir(my, zf.y0, zf.y1);
+    CHECK((fy.k[0] == 0 && fy.k[1] == 3 && fy.k[2] == 6)); // Y 13,7 110 206,3
+
+    // Petits dessins (60 mm de côté) partout sur la feuille : 4 points
+    for (float x = 5; x <= 83; x += 6) {
+        for (float y = 0; y <= 150; y += 6) {
+            CAPTURE(x, y);
+            CHECK(grille({ x, y, x + 60, y + 60 }) == 4);
+        }
+    }
+    // Zone utile de PrintForge, et des boîtes plus grandes : jamais plus de 9
+    CHECK(grille({ 6, 6, 142, 170 }) <= 9);
+    for (float w = 10; w <= 138; w += 8) {
+        CHECK(grille({ 5, 0, 5 + w, 210 }) <= 9);
+        CHECK(grille({ 5, 0, 5 + w, w }) <= 9);
+    }
+    // Une boîte d'un point : deux points par axe quand même
+    CHECK(grille({ 74, 105, 74, 105 }) == 4);
+
+    // Raccourci « plusieurs feuilles » : seulement si la nouvelle zone est dans celle qui a été mesurée
+    CHECK(contient(zone_pointe({ 5, 0, 143, 210 }), zone_pointe({ 6, 6, 142, 170 })));
+    CHECK_FALSE(contient(zone_pointe({ 40, 40, 100, 100 }), zone_pointe({ 40, 40, 101, 100 })));
+}
+
+TEST_CASE("stylo : trait parasite du 11/12, la pointe toujours levée avant un X/Y") {
+    // Pour tous les dépassements admis et tous les calages du rond, M2021 laisse la pointe à 14 mm au-dessus de la
+    // feuille ; le premier G0 du fichier (sans Z) part de là : plus haut que toute levée permise
+    for (float dep = depassement_min; dep <= depassement_max; dep += 0.5f) {
+        for (const Point rond : { buse_au_rond_nominale, Point { buse_au_rond_nominale.x + plausible_mm, buse_au_rond_nominale.y - plausible_mm } }) {
+            const Decalages d = decalages(rond, dep);
+            CHECK_THAT(pointe_au_dessus(d, z_pose(d)), WithinAbs(survol, 1e-3));
+            CHECK(pointe_au_dessus(d, z_pose(d)) >= levee_max);
+            // Pointe sur la feuille (Z du fichier 100) : 0 ; levée de 2 mm (Z 102) : 2
+            CHECK_THAT(pointe_au_dessus(d, z_natif(d, z_contact)), WithinAbs(0, 1e-3));
+            CHECK_THAT(pointe_au_dessus(d, z_natif(d, z_contact + 2)), WithinAbs(2, 1e-3));
+            // La butée basse du dessin : 0,6 mm d'appui au plus
+            CHECK(pointe_au_dessus(d, z_natif(d, z_fichier_min)) >= -0.6f - 1e-3f);
+        }
+    }
+    // Les trajets du guide : à 14 mm (survol), et la hauteur d'échange plus haut que tout stylo posé
+    CHECK(survol >= levee_max);
+    CHECK(z_echange - depassement_max - papier >= survol);
 }
 
 TEST_CASE("stylo : hauteur de départ de E7") {
@@ -263,6 +419,35 @@ TEST_CASE("stylo F1b : rond trouvé par les bords") {
         CHECK_THAT(r.diametre_y, WithinAbs(10, 0.26));
         CHECK(sim.touchers <= 60); // environ une minute
     }
+}
+
+TEST_CASE("stylo §4 : recherche rapide du rond, depuis le dernier centre") {
+    // Rond (pointe comprise : diamètre 10 ± 1,5) à 1 mm au plus du dernier centre, dans tous les sens : 21 touchers
+    for (const float rayon : { 4.3f, 5.f, 5.5f, 5.7f }) {
+        for (int a = 0; a < 8; ++a) {
+            const float ang = a * 3.14159265f / 4;
+            RondSimule sim { { buse_au_rond_nominale.x + std::cos(ang), buse_au_rond_nominale.y + std::sin(ang) }, rayon };
+            Rond r {};
+            CAPTURE(rayon, a);
+            REQUIRE(chercher_rond_rapide(buse_au_rond_nominale, sim, r) == Recherche::ok);
+            CHECK_THAT(r.centre.x, WithinAbs(sim.centre.x, 0.25));
+            CHECK_THAT(r.centre.y, WithinAbs(sim.centre.y, 0.25));
+            CHECK(sim.touchers <= 21);
+        }
+    }
+    // Plus loin (base reposée, autre pièce) : introuvable, la recherche complète suit
+    Rond r {};
+    RondSimule loin { { buse_au_rond_nominale.x + 3, buse_au_rond_nominale.y } };
+    CHECK(chercher_rond_rapide(buse_au_rond_nominale, loin, r) == Recherche::introuvable);
+    RondSimule absent { { buse_au_rond_nominale.x + 20, buse_au_rond_nominale.y } };
+    CHECK(chercher_rond_rapide(buse_au_rond_nominale, absent, r) == Recherche::introuvable);
+    CHECK(absent.touchers == 1);
+    RondSimule gros { buse_au_rond_nominale, 7 };
+    CHECK(chercher_rond_rapide(buse_au_rond_nominale, gros, r) == Recherche::introuvable);
+    // Arrêt : erreur tout de suite
+    RondSimule arret { buse_au_rond_nominale };
+    arret.erreur_au = 3;
+    CHECK(chercher_rond_rapide(buse_au_rond_nominale, arret, r) == Recherche::erreur);
 }
 
 TEST_CASE("stylo F1b : spirale, rond absent, diamètre faux, arrêt") {

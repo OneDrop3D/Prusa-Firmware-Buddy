@@ -65,6 +65,38 @@ inline std::optional<Mode> take_print_choice() {
     return c < 0 || size_t(c) >= percents.size() ? std::nullopt : std::optional<Mode>(Mode(c));
 }
 
+/// IMP-202 : un mode plus rapide que Normal choisi avant l'impression attend que la tête imprime à first_layer_z ou
+/// plus haut : la purge et la première couche restent à 100 % (décollement, manque de matière). Fil de Marlin.
+/// shortcut: une première couche de 0,4 mm ou plus (buse de 0,6 ou plus) prend le mode dès cette couche ; à revoir
+/// si d'autres buses servent (IMP-104)
+inline constexpr float first_layer_z = 0.4f;
+inline int8_t waiting = -1; ///< mode en attente de la fin de la première couche ; -1 : aucun
+
+/// Départ de l'impression avec le mode m : vitesse à poser tout de suite ; un mode rapide attend (waiting)
+inline uint16_t start(Mode m) {
+    const bool fast = percent(m) > 100;
+    waiting = fast ? int8_t(std::to_underlying(m)) : -1;
+    return fast ? 100 : percent(m);
+}
+
+/// À chaque tour du serveur : vitesse du mode en attente à poser maintenant, une seule fois (feedrate_percent : la
+/// vitesse en cours ; max_printed_z : le plus haut point imprimé). Une vitesse changée entre-temps l'annule.
+inline std::optional<uint16_t> step_waiting(int16_t feedrate_percent, float max_printed_z) {
+    if (waiting < 0 || size_t(waiting) >= percents.size()) {
+        return std::nullopt;
+    }
+    if (feedrate_percent != 100) {
+        waiting = -1; // vitesse changée par un G-code : elle prime
+        return std::nullopt;
+    }
+    if (max_printed_z < first_layer_z) {
+        return std::nullopt;
+    }
+    const uint16_t p = percent(Mode(waiting));
+    waiting = -1;
+    return p;
+}
+
 /// PWM du ventilateur de pièce, bridée en Silencieux
 constexpr uint8_t print_fan_pwm(uint8_t pwm, bool is_quiet) {
     return is_quiet ? std::min(pwm, quiet_print_fan_pwm) : pwm;

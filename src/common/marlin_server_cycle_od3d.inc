@@ -17,6 +17,9 @@
     od3d::tip::step(); // OneDrop3D (F10) : pointe du filament à chaque changement d'outil
 #endif
 
+    if (const auto speed = od3d::speed_mode::step_waiting(feedrate_percentage, planner.max_printed_z)) {
+        feedrate_percentage = int16_t(*speed); // OneDrop3D (IMP-202) : le mode rapide choisi, après la première couche
+    }
     od3d::planner_stats::step(); // OneDrop3D (M1) : temps des étapes du départ, pour /usb/OD3D_PLAN.CSV
     od3d::sleep::step(); // OneDrop3D (F39) : coupures du mode veille ; il remplace la coupure des moteurs de Prusa
     od3d::stylo::step(); // OneDrop3D : mode stylo, aucune chauffe, stylo peut-être monté (E12)

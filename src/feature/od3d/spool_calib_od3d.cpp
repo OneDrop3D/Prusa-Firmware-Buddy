@@ -76,15 +76,16 @@ void set_flow_limit_enabled(bool set) {
 }
 
 void refresh_flow_limit() {
+    // IMP-202 : la mesure de la bobine chargée est toujours prête ; le planificateur l'applique avec le réglage, ou
+    // d'office au-dessus de 100 % de vitesse (flow_limit::applies)
     float flow = 0.f;
-    if (flow_limit_enabled()) {
-        if (const auto tool = VirtualToolIndex::currently_selected_opt()) {
-            if (const Record r = record(tool->to_raw()); r.has_flow()) {
-                flow = std::clamp(flow_from_e1(r.max_flow_e1), flow_limit_floor, flow_ceiling);
-            }
+    if (const auto tool = VirtualToolIndex::currently_selected_opt()) {
+        if (const Record r = record(tool->to_raw()); r.has_flow()) {
+            flow = std::clamp(flow_from_e1(r.max_flow_e1), flow_limit_floor, flow_ceiling);
         }
     }
-    applied_flow = flow;
+    flow_limit::always = flow_limit_enabled();
+    applied_flow = flow_limit::always ? flow : 0.f;
     flow_limit::e_speed_mm_s = e_speed_limit(flow, flow_limit_floor, flow_ceiling, pa::filament_area_mm2);
 }
 

@@ -2469,31 +2469,7 @@ static void _server_print_loop(void) {
 
         server.print_is_serial = (server.print_state == State::SerialPrintInit);
         server.was_print_time_saved = false;
-        od3d::planner_stats::on_print_start(); // OneDrop3D (08/12) : bilan de la file des mouvements
-#if HAS_SPOOL_JOIN() && HAS_MMU2()
-        od3d::apply_persistent_spool_joins(); // OneDrop3D (F3) : relais entre emplacements du MMU
-#endif
-#if HAS_FILAMENT_TRACKER() && HAS_MMU2()
-        od3d::spool_usage::on_print_start(); // OneDrop3D (F13)
-#endif
-#if HAS_MMU2()
-        // OneDrop3D (F43) : le T du G-code de départ reprend le filament gardé ; pas à la reprise d'une position (U-07)
-        od3d::filament_memory::on_print_start(server.print_is_serial || media_position() == 0);
-#endif
-#if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
-        od3d::calib_assistant::on_print_start(); // OneDrop3D : une série de l'assistant en pause finit (CAL-2)
-#endif
-#if HAS_LOADCELL() && HAS_MMU2()
-        od3d::pa::on_print_start(!server.print_is_serial); // OneDrop3D (F4) : et mesure automatique du PA (M1994 A)
-        od3d::collision::on_print_start(); // OneDrop3D (F38) : chocs oubliés, accéléromètre vérifié (tête à l'arrêt)
-#endif
-#if HAS_CHAMBER_API()
-        od3d::chamber_climate::on_print_start(); // OneDrop3D (F29) : une descente douce en cours s'arrête
-#endif
-#if HAS_PAUSE()
-        od3d::clean_resume::on_print_start(); // OneDrop3D (F30) : remplissage oublié, types de tracé selon le réglage
-#endif
-        od3d::stylo::on_print_start(!server.print_is_serial && GCodeInfo::getInstance().is_od3d_stylo()); // OneDrop3D
+#include "marlin_server_print_start_od3d.inc" // OneDrop3D : nos départs d'impression (bilan, bobines, MMU, PA, stylo…)
 #if HAS_WASTEBIN_FILL_TRACKING()
         // Fresh print: reset the per-print pellet/toolchange progress counter.
         WastebinWatcher::instance().reset_print_progress();

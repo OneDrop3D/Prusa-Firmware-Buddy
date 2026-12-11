@@ -154,8 +154,8 @@ bobine, « Stylo 2 sur 3 : Rouge » sous l'état, le temps qui reste sans le Z (
 couché si le fichier n'a pas de vignette, le bandeau « Tracé · stylo 2 sur 3 » (ou l'étape du guide). Au pied, à la
 place de Vitesse, Live Z et Ajuster : « Appui − », l'appui réglé, « Appui + ». Un appui = 0,05 mm par les babysteps de
 Prusa (`marlin_client::do_babysteps_Z(stylo::appui(±1))`) ; « Appui + » rapproche la pointe de la feuille (babystep
-négatif) ; total borné à ± 0,5 mm, remis à 0 à chaque `M2021` (le calage Z du stylo suivant absorbe ce qui a été
-réglé) ; boutons éteints en butée, et hors du tracé (`stylo::trace()` : décalages posés, guide fini ; ni pause, ni
+négatif) ; total borné à ± 0,5 mm, défait à chaque `M2021` et à la fin (STY-12 : les babysteps décalent les moteurs sans changer
+la position connue ; sans cela ils s'ajoutaient d'un stylo et d'une feuille à l'autre) ; boutons éteints en butée, et hors du tracé (`stylo::trace()` : décalages posés, guide fini ; ni pause, ni
 calage). « Avant l'impression » (`; stylos = n` et `; stylo_i = nom ; RRGGBB ; …` de l'en-tête) : les stylos avec leur
 pastille et leur nom à la place des bobines, « Tracé au stylo », « Feuille A5 », le rappel « Porte ouverte. Retirez le
 stylo avant de lancer. », « Tracer » sur tout le pied (départ de Prusa sans déchargement, maillage ni vitesse choisis) ;

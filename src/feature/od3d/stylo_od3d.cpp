@@ -733,10 +733,19 @@ namespace {
         z_cale = true;
     }
 
+    /// STY-12 : les pas d'« Appui » (babysteps) décalent les moteurs sans changer la position connue : défaits avant le
+    /// stylo suivant et à la fin, sinon ils s'ajoutent d'un stylo et d'une feuille à l'autre
+    void defaire_appui() {
+        if (const float a = st_appui.exchange(0); a != 0) {
+            marlin_server::do_babystep_Z(a); // l'appui total a été donné en babysteps de −a
+        }
+    }
+
     void restaurer() {
         if (!actif) {
             return;
         }
+        defaire_appui();
         actif = false;
         if (sauve.pose) {
             sauve.pose = false;
@@ -931,7 +940,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
     soft_endstop = sauve.butees; // nos trajets sortent de la boîte du dessin
     probe_offset.z = 0; // Live Z remis à 0 à chaque stylo, comme Prusa à chaque impression
     marlin_vars().z_offset = 0;
-    st_appui = 0;
+    defaire_appui();
     aller(echange.x, echange.y, z_echange);
     if (monte_ && !blanc && attendre(Etape::retirer_n) == Reponse::valider) { // E10 : stylo précédent
         set_monte(false);

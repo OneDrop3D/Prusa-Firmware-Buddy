@@ -1,6 +1,5 @@
 /// @file
 #include "page_stylo_od3d.hpp"
-#include "page_calibrations_od3d.hpp" // wrap
 
 #include <algorithm>
 #include <cstring>
@@ -12,19 +11,6 @@ namespace {
 
     using M = StyloModel;
     namespace p = stylo_page;
-
-    /// Lignes d'un tampon de l'écran (séparées par '\n', déjà coupées à la largeur) de haut en bas dans r, tant qu'elles
-    /// tiennent ; une ligne trop longue finit par « ... ». Rend la hauteur prise
-    int16_t lines(ui::Canvas &c, Rect16 r, const char *text, style::FontRole font, Color fg) {
-        const int16_t lh = style::line_h(font);
-        int16_t used = 0;
-        for (const char *s = text; s && *s && used + lh <= r.Height(); used += lh) {
-            ui::label(c, Rect16(r.Left(), int16_t(r.Top() + used), r.Width(), lh), ui::raw(s), font, fg);
-            s = std::strchr(s, '\n');
-            s = s ? s + 1 : nullptr;
-        }
-        return used;
-    }
 
     /// Le rectangle du schéma
     constexpr Rect16 pic_rect(const M &m) {
@@ -267,7 +253,7 @@ namespace {
 
 } // namespace
 
-void stylo_page::fit(const M &m, const char *full, std::span<char> title, std::span<char> text) {
+void stylo_page::split(const char *full, std::span<char> title, std::span<char> text) {
     const auto copy = [](std::span<char> out, const char *s, size_t n) {
         n = std::min(n, out.size() - 1);
         std::memcpy(out.data(), s, n);
@@ -283,15 +269,6 @@ void stylo_page::fit(const M &m, const char *full, std::span<char> title, std::s
     }
     copy(title, full, end ? size_t(end - full) : std::strlen(full));
     copy(text, rest ? rest : "", rest ? std::strlen(rest) : 0);
-    const Rect16 zone = lines_zone(m);
-    const uint8_t used = std::min(wrap(title, zone.Width() / style::char_w(style::font_title), title_lines), title_lines);
-    const int room = zone.Height() - used * style::line_h(style::font_title) - style::gap_s;
-    const uint8_t fits = uint8_t(std::max(1, room / style::line_h(style::font_body)));
-    const size_t chars = zone.Width() / style::char_w(style::font_body);
-    if (wrap(text, chars, fits) > fits) { // trop de lignes : la consigne d'un bloc, sa fin dans « ... » plutôt que perdue
-        std::replace(text.begin(), text.end(), '\n', ' ');
-        wrap(text, chars, fits);
-    }
 }
 
 Rect16 stylo_page::arrow(const M &m) {
@@ -336,8 +313,8 @@ void draw_stylo(ui::Canvas &c, const StyloModel &m) {
 
     marker(c, m);
     const Rect16 zone = p::lines_zone(m);
-    const int16_t used = lines(c, zone, m.title, style::font_title, style::text_strong);
-    lines(c, layout::below(zone, used, style::gap_s), m.text, style::font_body, style::text_soft);
+    const uint8_t used = ui::paragraph(c, zone, ui::raw(m.title), style::font_title, style::text_strong, p::title_lines);
+    ui::paragraph(c, layout::below(zone, int16_t(used * style::line_h(style::font_title)), style::gap_s), ui::raw(m.text), style::font_body, style::text_soft);
 
     for (uint8_t i = 0; i < m.buttons.size(); ++i) {
         if (!m.buttons[i].label.empty()) {

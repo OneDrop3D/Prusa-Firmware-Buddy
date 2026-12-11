@@ -1,7 +1,7 @@
 /// @file
 /// OneDrop3D (mode stylo, PLAN_2026-12-10_stylo.md §2 et §6, fiche T129) : le guide du mode stylo dans le banc d'images,
 /// avec la vraie page (page_stylo_od3d) et les vrais textes (msgid traduits par le .po français, coupés par
-/// stylo_page::fit comme sur l'imprimante) : chaque étape E1 à E12, chaque refus, les calages à la main et par le
+/// stylo_page::split comme sur l'imprimante) : chaque étape E1 à E12, chaque refus, les calages à la main et par le
 /// capteur, le changement de stylo, la porte et la fin. Sur l'imprimante l'en-tête est une fenêtre : ui::header en
 /// tient lieu ici (pas d'onglets : on ne quitte pas le guide).
 #include "banc.hpp"
@@ -36,7 +36,7 @@ void say(Example &e, const char *msgid, A... a) {
     std::array<char, 192> full {};
     StringViewUtf8Parameters<48> params;
     ui::translate(msgid).formatted(params, a...).copyToRAM(full.data(), full.size());
-    stylo_page::fit(e.m, full.data(), e.title, e.text);
+    stylo_page::split(full.data(), e.title, e.text);
     e.m.title = e.title.data();
     e.m.text = e.text.data();
 }
@@ -87,13 +87,13 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
     {
         Example e;
         base(e, M::Pic::pen, Tone::warning);
-        stylo_page::fit(e.m, "Un. Deux trois.", e.title, e.text);
+        stylo_page::split("Un. Deux trois.", e.title, e.text);
         CHECK(std::strcmp(e.title.data(), "Un.") == 0);
         CHECK(std::strcmp(e.text.data(), "Deux trois.") == 0);
-        stylo_page::fit(e.m, "Un.\nDeux. Trois.", e.title, e.text);
+        stylo_page::split("Un.\nDeux. Trois.", e.title, e.text);
         CHECK(std::strcmp(e.title.data(), "Un.") == 0);
         CHECK(std::strcmp(e.text.data(), "Deux. Trois.") == 0);
-        stylo_page::fit(e.m, "Seul", e.title, e.text);
+        stylo_page::split("Seul", e.title, e.text);
         CHECK(std::strcmp(e.title.data(), "Seul") == 0);
         CHECK(e.text[0] == '\0');
     }

@@ -187,7 +187,7 @@ void ScreenStylo::show(const stylo::Vue &v, bool nouvelle) {
     }
 
     // Texte traduit avec les nombres de l'étape (formatted() les lit dans l'ordre des % du texte traduit, autant qu'il y
-    // en a), coupé en titre et consigne à la place que la page leur laisse
+    // en a), coupé en titre et consigne (la page les coupe en lignes)
     std::array<char, 192> full {};
     StringViewUtf8Parameters<48> params;
     const string_view_utf8 t = *c.texte ? _(c.texte) : string_view_utf8::MakeNULLSTR(); // gettext("") : l'en-tête du .mo
@@ -215,7 +215,7 @@ void ScreenStylo::show(const stylo::Vue &v, bool nouvelle) {
         t.copyToRAM(full.data(), full.size());
         break;
     }
-    stylo_page::fit(model, full.data(), title, text);
+    stylo_page::split(full.data(), title, text);
     model.title = title.data();
     model.text = text.data();
     if (!nouvelle) {

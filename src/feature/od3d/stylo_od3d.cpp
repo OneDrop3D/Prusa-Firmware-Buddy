@@ -49,6 +49,7 @@ namespace {
     std::atomic<float> st_appui = 0; ///< réglage fin de l'appui du stylo en cours [mm] (phase 2)
     std::atomic<bool> monte_ = false; ///< copie de od3d_stylo_monte, lue sans verrou (origine refusée)
     std::atomic<int16_t> st_force = 0; ///< [g], pendant les calages
+    std::atomic<uint8_t> st_pression = pression_defaut_g; ///< pression visée du stylo en cours [g] (M2021 Q, ou le réglage)
     std::atomic<bool> porte_stylo_ = false; ///< copie de od3d_porte_stylo (crochets de Prusa)
     std::atomic<bool> refus_porte = false; ///< origine ou impression refusée porte fermée : le dire (hors impression)
 
@@ -59,7 +60,6 @@ namespace {
     std::atomic<bool> st_trace = false; ///< le fichier trace : décalages du stylo en cours posés, guide fini (Appui − / +)
     bool blanc = false; ///< essai à blanc
     bool xy_cale = false; ///< calage X/Y fait pendant cette séance : E7b le propose
-    bool doigt_ok = false; ///< test du doigt réussi pendant cette séance : le calage par le capteur est permis (STY-01)
     bool z_cale = false; ///< décalages du dessin posés : la hauteur de survol est connue
     bool moteurs_tenus = false;
     bool en_code_m = false; ///< dans M2020 à M2022 : porte fermée, nos trajets attendent (pas de pause de Prusa)
@@ -244,8 +244,14 @@ namespace {
         vide, ///< z_bas atteint sans contact
         main, ///< « À la main » demandé
         arret,
+        pression, ///< palper() : contact, mais la pression visée pas atteinte dans pression_course_max
     };
-    Sonde sonder(float z_bas, float pas, float v);
+    Sonde sonder(float z_bas, float pas, float v, float seuil);
+
+    /// Force qui compte comme un contact [g] (réglage, borné)
+    float seuil_contact() {
+        return std::clamp<uint8_t>(od3d_store().od3d_stylo_seuil_g.get(), seuil_min_g, seuil_max_g);
+    }
 
     /// Montre l'étape e et attend un bouton de l'écran ; les pas demandés sont faits ici, dans les bornes b (et la force
     /// sur la pointe est montrée). Vers le bas : pas_vers_le_bas(), lentement, arrêt au contact senti (STY-02)
@@ -281,7 +287,7 @@ namespace {
                 const float z = current_position.z;
                 cible.z = std::max(b->min.z, z - pas_vers_le_bas(z, z - cible.z, b->garde, b->fin));
                 tarer(); // la force de ce pas seulement : une dérive de la cellule n'arrête pas le suivant
-                if (sonder(cible.z, approche_pas, vitesse_main_bas) == Sonde::contact) {
+                if (sonder(cible.z, approche_pas, vitesse_main_bas, seuil_contact()) == Sonde::contact) {
                     b->fin = std::min(b->fin, current_position.z - 1); // ça touche : des pas de 0,1 mm désormais
                 }
                 continue;
@@ -367,10 +373,9 @@ namespace {
         return false;
     }
 
-    /// Descend la buse jusqu'à z_bas (natif) par pas de pas mm à v mm/s ; s'arrête dès que la force dépasse le seuil (ou
-    /// 300 g). Pas d'endstop : un déplacement court, puis la force lue, à chaque pas
-    Sonde sonder(float z_bas, float pas, float v) {
-        const float seuil = std::clamp<uint8_t>(od3d_store().od3d_stylo_seuil_g.get(), seuil_min_g, seuil_max_g);
+    /// Descend la buse jusqu'à z_bas (natif) par pas de pas mm à v mm/s ; s'arrête dès que la force dépasse seuil dans un
+    /// sens ou l'autre (ou 250 g). Pas d'endstop : un déplacement court, puis la force lue, à chaque pas
+    Sonde sonder(float z_bas, float pas, float v, float seuil) {
         for (;;) {
             if (arret()) {
                 return Sonde::arret;
@@ -392,21 +397,22 @@ namespace {
         }
     }
 
-    /// Contact sous la pointe en deux passes : rapide, remontée de 1 mm, lente ; z : Z natif de la buse au contact, puis la
-    /// pointe est relevée de 1 mm
+    /// Contact sous la pointe en deux passes : rapide jusqu'au contact, remontée de 1 mm, puis lente jusqu'à la pression
+    /// visée (§4 du plan du 11/12), jamais plus de 2 mm sous le premier contact ; z : Z natif de la buse à la pression
+    /// visée, puis la pointe est relevée de 1 mm
     Sonde palper(float z_bas, float &z) {
         tarer();
-        Sonde s = sonder(z_bas, approche_pas, approche_vitesse);
+        Sonde s = sonder(z_bas, approche_pas, approche_vitesse, seuil_contact());
         if (s != Sonde::contact) {
             return s;
         }
         const float z1 = current_position.z;
         do_blocking_move_to_z(z1 + remontee, vitesse_z);
         tarer();
-        s = sonder(std::max(z_bas, z1 - remontee / 2), fine_pas, fine_vitesse);
+        s = sonder(std::max(z_bas, z1 - pression_course_max), fine_pas, fine_vitesse, st_pression.load());
         z = current_position.z;
         do_blocking_move_to_z(z + remontee, vitesse_z);
-        return s;
+        return s == Sonde::vide ? Sonde::pression : s;
     }
 
     enum class Auto : uint8_t {
@@ -415,9 +421,9 @@ namespace {
         arret,
     };
 
-    /// Test du doigt (STY-01) : la force doit monter nettement, vers le haut, quand on pousse la pointe ; sinon, à la main
+    /// Test du doigt (STY-01) : la force doit changer nettement quand on pousse la pointe ; sinon, à la main
     Auto tester_doigt() {
-        const float seuil = std::clamp<uint8_t>(od3d_store().od3d_stylo_seuil_g.get(), seuil_min_g, seuil_max_g);
+        const float seuil = seuil_contact();
         tarer();
         st_demande = 0;
         st_etape = Etape::doigt;
@@ -429,13 +435,8 @@ namespace {
             if (Demande(st_demande.exchange(0) >> 16) == Demande::second) {
                 return Auto::main;
             }
-            switch (doigt(force(brut(2)), seuil)) {
-            case Doigt::attente:
-                break;
-            case Doigt::ok:
+            if (doigt(force(brut(2)), seuil)) {
                 return Auto::ok;
-            case Doigt::inverse:
-                return attendre(Etape::refus_doigt) == Reponse::valider ? Auto::main : Auto::arret;
             }
         }
     }
@@ -456,6 +457,8 @@ namespace {
             return Auto::ok;
         case Sonde::vide:
             return vers_la_main();
+        case Sonde::pression:
+            return attendre(Etape::refus_pression) == Reponse::valider ? Auto::main : Auto::arret;
         case Sonde::main:
             return Auto::main;
         case Sonde::arret:
@@ -475,7 +478,7 @@ namespace {
         const auto touche = [&](Point p) {
             aller(p.x, p.y, haut);
             tarer();
-            const Sonde s = sonder(bas, approche_pas, approche_vitesse);
+            const Sonde s = sonder(bas, approche_pas, approche_vitesse, seuil_contact());
             if (s == Sonde::main || s == Sonde::arret) {
                 main = s == Sonde::main;
                 return Toucher::erreur;
@@ -492,6 +495,23 @@ namespace {
             do_blocking_move_to_z(haut, vitesse_z);
             return Toucher::contact;
         };
+        const auto garder = [&](Point centre) {
+            buse_rond = centre;
+            xy_cale = true;
+            od3d_store().od3d_stylo_xy.set(std::array<int16_t, 2> { int16_t(std::lround(centre.x * 100)), int16_t(std::lround(centre.y * 100)) });
+        };
+        { // §4 du plan du 11/12 : d'abord les seuls bords, depuis le dernier centre ; le rond pas là, la recherche complète
+            Rond r {};
+            const Recherche res = chercher_rond_rapide(depart, touche, r);
+            if (res == Recherche::erreur) {
+                return main ? Auto::main : Auto::arret;
+            }
+            aller(current_position.x, current_position.y, haut);
+            if (res == Recherche::ok && plausible(r.centre)) {
+                garder(r.centre);
+                return Auto::ok;
+            }
+        }
         for (uint8_t essai = 0; essai < 2; ++essai) {
             Rond r {};
             const Recherche res = chercher_rond(depart, touche, r);
@@ -500,9 +520,7 @@ namespace {
             }
             aller(current_position.x, current_position.y, haut);
             if (res == Recherche::ok && plausible(r.centre)) {
-                buse_rond = r.centre;
-                xy_cale = true;
-                od3d_store().od3d_stylo_xy.set(std::array<int16_t, 2> { int16_t(std::lround(r.centre.x * 100)), int16_t(std::lround(r.centre.y * 100)) });
+                garder(r.centre);
                 return Auto::ok;
             }
             if (res != Recherche::diametre || essai > 0) {
@@ -635,8 +653,8 @@ namespace {
         }
         aller(current_position.x, current_position.y, std::max(current_position.z, d + rond_haut + survol)); // hors de la poche
 
-        // X/Y, dépassement connu
-        bool refaire = !xy_cale;
+        // X/Y, dépassement connu ; par le capteur, toujours (le stylo a peut-être bougé dans la bague : §4 du plan du 11/12)
+        bool refaire = !xy_cale || par_capteur;
         if (xy_cale && !par_capteur) {
             const Reponse r = attendre(Etape::garder_xy);
             if (r == Reponse::arret) {
@@ -759,6 +777,16 @@ float appui(int8_t sens) {
     return avant - apres; // plus d'appui : la buse descend
 }
 
+uint8_t pression() {
+    return st_pression;
+}
+
+void regler_pression(int8_t sens) {
+    const uint8_t g = pression_visee(st_pression + sens * pression_pas_g, 0);
+    st_pression = g;
+    od3d_store().od3d_stylo_pression_g.set(g);
+}
+
 float appui_total() {
     return st_appui;
 }
@@ -785,7 +813,7 @@ void m2020(const Entree &e) {
     entree = e;
     actif = true;
     set_porte_stylo(true); // porte fermée, ni origine ni impression tant qu'il n'est pas déclaré retiré
-    blanc = xy_cale = z_cale = doigt_ok = false;
+    blanc = xy_cale = z_cale = false;
     st_blanc = false;
     st_stylo = 0;
     st_stylos = e.stylos;
@@ -794,8 +822,15 @@ void m2020(const Entree &e) {
 
     // Raccourci « plusieurs feuilles » : origine Z connue et maillage d'une séance stylo, toujours dans Marlin
     const bool xy_connus = !axes_need_homing(_BV(X_AXIS) | _BV(Y_AXIS), AxisHomeLevel::full);
-    const bool raccourci = !axes_need_homing(_BV(Z_AXIS), AxisHomeLevel::full) && maillage_stylo
+    bool raccourci = !axes_need_homing(_BV(Z_AXIS), AxisHomeLevel::full) && maillage_stylo
         && empreinte(&ubl.z_values[0][0], points) == maillage_empreinte && contient(zone_mesuree, zone_pointe(e.boite));
+    if (raccourci) { // dessins enchaînés (§4 du plan du 11/12) : une seule question
+        const Reponse r = attendre(Etape::meme_base);
+        if (r == Reponse::arret) {
+            return;
+        }
+        raccourci = r == Reponse::valider;
+    }
     if (!raccourci || !xy_connus || monte_) {
         if (attendre(Etape::retirer) != Reponse::valider) { // E1
             return;
@@ -877,7 +912,7 @@ void m2020_suite() {
     preparer();
 }
 
-void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur) {
+void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32_t q) {
     if (!actif || !sauve.pose) {
         return; // sans M2020 réussi : rien
     }
@@ -887,6 +922,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur) {
     st_couleur = couleur;
     st_stylo = stylo;
     st_stylos = stylos;
+    st_pression = pression_visee(q, od3d_store().od3d_stylo_pression_g.get());
     soft_endstop = sauve.butees; // nos trajets sortent de la boîte du dessin
     probe_offset.z = 0; // Live Z remis à 0 à chaque stylo, comme Prusa à chaque impression
     marlin_vars().z_offset = 0;
@@ -947,13 +983,14 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur) {
                 }
             }
         }
-        if (mode == Mode::capteur && !doigt_ok) { // une fois par séance, stylo monté, avant toute descente par le capteur
+        if (mode == Mode::capteur && !od3d_store().od3d_stylo_doigt.get()) { // une seule fois, mémorisé, stylo monté
             const Auto a = tester_doigt();
             if (a == Auto::arret) {
                 return;
             }
-            doigt_ok = a == Auto::ok;
-            if (!doigt_ok) {
+            if (a == Auto::ok) {
+                od3d_store().od3d_stylo_doigt.set(true);
+            } else {
                 mode = Mode::main;
             }
         }

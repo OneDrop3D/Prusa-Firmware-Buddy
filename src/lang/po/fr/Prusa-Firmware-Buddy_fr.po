@@ -14300,14 +14300,6 @@ msgstr ""
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
-"The force goes the wrong way.\n"
-"Setting by hand."
-msgstr ""
-"La force va dans le mauvais sens.\n"
-"Calage à la main."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-msgid ""
 "Test without pen.\n"
 "The holder must be empty: the nozzle runs 65 mm above the sheet."
 msgstr ""
@@ -14317,3 +14309,32 @@ msgstr ""
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "The holder is empty"
 msgstr "La bague est vide"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Pressure %d g"
+msgstr "Pression %d g"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pressure not reached 2 mm past the contact.\n"
+"Setting by hand."
+msgstr ""
+"Pression pas atteinte 2 mm après le contact.\n"
+"Calage à la main."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Same base, new sheet?\n"
+"No homing, no bed measurement."
+msgstr ""
+"Même base, nouvelle feuille ?\n"
+"Ni origine ni mesure du plateau."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Same base"
+msgstr "Même base"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Base moved"
+msgstr "Base déplacée"

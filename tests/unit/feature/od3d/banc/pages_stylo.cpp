@@ -280,7 +280,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         e.m.settings = true;
         e.m.mode = ui::tr(N_("Setting: sensor"));
         StringViewUtf8Parameters<8> params;
-        ui::translate(N_("Threshold %d g")).formatted(params, 30).copyToRAM(e.threshold.data(), e.threshold.size());
+        ui::translate(N_("Pressure %d g")).formatted(params, 80).copyToRAM(e.threshold.data(), e.threshold.size());
         e.m.threshold = ui::raw(e.threshold.data());
         foot(e, N_("Pen in place"), N_("Test without pen"));
         say(e, N_("Pen %d of %d: %s\nTip 15 to 25 mm below the nozzle.\nTighten the screw."), 1, 2, "Noir");
@@ -326,6 +326,13 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         foot(e, N_("Pen removed"));
         say(e, N_("Remove the pen from the holder.\nThe head goes over the pocket."));
         show("stylo-vider-bague", e);
+    }
+    { // §4 du plan du 11/12 : dessins enchaînés, une seule question
+        Example e;
+        base(e, M::Pic::sheet);
+        foot(e, N_("Same base"), N_("Base moved"));
+        say(e, N_("Same base, new sheet?\nNo homing, no bed measurement."));
+        show("stylo-meme-base", e);
     }
     { // STY-04 : l'essai à blanc, bague vide confirmée
         Example e;
@@ -406,12 +413,12 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         say(e, N_("Sensor test.\nPush the tip up with a finger."));
         show("stylo-doigt", e);
     }
-    {
+    { // §4 du plan du 11/12 : pression visée pas atteinte 2 mm sous le contact
         Example e;
-        base(e, M::Pic::pen, Tone::warning);
+        base(e, M::Pic::pocket, Tone::warning);
         foot(e, N_("Ok"));
-        say(e, N_("The force goes the wrong way.\nSetting by hand."));
-        show("stylo-doigt-inverse", e);
+        say(e, N_("Pressure not reached 2 mm past the contact.\nSetting by hand."));
+        show("stylo-pression-refus", e);
     }
     { // E10 : changement de stylo
         Example e;

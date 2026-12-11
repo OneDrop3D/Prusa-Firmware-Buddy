@@ -14998,14 +14998,6 @@ msgstr ""
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
-"The force goes the wrong way.\n"
-"Setting by hand."
-msgstr ""
-"La forza va nel verso sbagliato.\n"
-"Regolazione a mano."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-msgid ""
 "Test without pen.\n"
 "The holder must be empty: the nozzle runs 65 mm above the sheet."
 msgstr ""
@@ -15015,3 +15007,32 @@ msgstr ""
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "The holder is empty"
 msgstr "Supporto vuoto"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Pressure %d g"
+msgstr "Press. %d g"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pressure not reached 2 mm past the contact.\n"
+"Setting by hand."
+msgstr ""
+"Pressione non raggiunta 2 mm dopo il contatto.\n"
+"Regolazione a mano."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Same base, new sheet?\n"
+"No homing, no bed measurement."
+msgstr ""
+"Stessa base, nuovo foglio?\n"
+"Niente home né misura del piano."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Same base"
+msgstr "Invariata"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Base moved"
+msgstr "Base spostata"

@@ -57,23 +57,24 @@ enum class Etape : uint8_t {
     porte_stylo, ///< hors mode stylo : origine ou impression refusée, porte-stylo monté et porte fermée
     garder_porte_stylo, ///< fin : le porte-stylo reste-t-il monté ?
     detecte, ///< stylo détecté par son poids (valeurs[0] : g), seulement montré (STY-01)
-    doigt, ///< test du doigt (STY-01) : pousser la pointe vers le haut, force en direct ; ou à la main
-    refus_doigt, ///< la force du test du doigt va dans le mauvais sens : calage à la main
+    doigt, ///< test du doigt (STY-01), une seule fois : pousser la pointe, force en direct ; ou à la main
+    refus_pression, ///< calage par le capteur : pression visée pas atteinte 2 mm sous le contact, calage à la main
     gravite, ///< A1 : buse au-dessus de la poche, bague vide : le stylo glisse jusqu'à la tôle, on serre la vis
     vider_bague, ///< avant le calage par gravité : un stylo est encore dans la bague, le retirer
     essai_vide, ///< avant l'essai à blanc (STY-04) : « La bague est vide » ou retour
+    meme_base, ///< dessins enchaînés : même base (ni origine ni mesure du plateau), ou base déplacée
 };
 
-/// Calage du dépassement (réglage od3d_stylo_calage) : par gravité (défaut), à la main, par le capteur de force. Les
-/// valeurs gardées avant le 11/12 (0 : capteur, défaut d'alors) se lisent « gravité » : jamais plus agressif
+/// Calage du dépassement (réglage od3d_stylo_calage) : par le capteur de force (défaut, §4 du plan du 11/12), à la
+/// main, par gravité
 enum class Mode : uint8_t {
-    gravite,
-    main,
     capteur,
+    main,
+    gravite,
     count,
 };
 inline constexpr Mode mode_calage(uint8_t stocke) {
-    return stocke < uint8_t(Mode::count) ? Mode(stocke) : Mode::gravite;
+    return stocke < uint8_t(Mode::count) ? Mode(stocke) : Mode::main;
 }
 
 /// Couleur d'un stylo que le fichier ne donne pas (M2021 sans C, ou C mal écrit)
@@ -113,7 +114,8 @@ void m2020(const stylo_math::Entree &e);
 void m2020_suite();
 /// M2020 S3 (interne) : met en file le point suivant de la mesure du plateau, ou le remplissage et M2020 S2
 void m2020_point();
-void m2021(uint8_t stylo, uint8_t stylos, const char *nom, uint32_t couleur);
+/// q : pression visée de ce stylo [g] (M2021 Q), < 0 : le réglage
+void m2021(uint8_t stylo, uint8_t stylos, const char *nom, uint32_t couleur, int32_t q = -1);
 void m2022();
 
 /// Réglage fin de l'appui pendant le tracé (phase 2 : « Appui − / + » de l'écran Impression), depuis l'interface. sens
@@ -123,6 +125,10 @@ void m2022();
 float appui(int8_t sens);
 /// Total réglé pour le stylo en cours [mm], positif : plus d'appui
 float appui_total();
+/// Pression visée du stylo en cours [g] ; regler_pression(±1) la change de stylo_math::pression_pas_g, et le réglage
+/// avec (interface, « Stylo i sur n »)
+uint8_t pression();
+void regler_pression(int8_t sens);
 /// Le fichier trace avec le stylo en cours (ses décalages posés, guide fini), jusqu'au prochain M2021 ou à la fin ; lu
 /// par l'interface
 bool trace();

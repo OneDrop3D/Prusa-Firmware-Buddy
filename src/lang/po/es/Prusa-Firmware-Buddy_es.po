@@ -15002,14 +15002,6 @@ msgstr ""
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
-"The force goes the wrong way.\n"
-"Setting by hand."
-msgstr ""
-"La fuerza va en sentido contrario.\n"
-"Ajuste a mano."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-msgid ""
 "Test without pen.\n"
 "The holder must be empty: the nozzle runs 65 mm above the sheet."
 msgstr ""
@@ -15019,3 +15011,32 @@ msgstr ""
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "The holder is empty"
 msgstr "Soporte vacío"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Pressure %d g"
+msgstr "Presión %d g"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pressure not reached 2 mm past the contact.\n"
+"Setting by hand."
+msgstr ""
+"Presión no alcanzada 2 mm tras el contacto.\n"
+"Ajuste a mano."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Same base, new sheet?\n"
+"No homing, no bed measurement."
+msgstr ""
+"¿Misma base, hoja nueva?\n"
+"Sin origen ni medición de la cama."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Same base"
+msgstr "Misma base"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Base moved"
+msgstr "Base movida"

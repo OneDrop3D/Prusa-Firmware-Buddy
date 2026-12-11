@@ -234,9 +234,9 @@ inline constexpr uint8_t seuil_defaut_g = 30; ///< force qui compte comme un con
 inline constexpr uint8_t seuil_min_g = 5;
 inline constexpr uint8_t seuil_max_g = 150;
 inline constexpr uint8_t seuil_pas_g = 5;
-inline constexpr float force_max_g = 300.f; ///< un palpage s'arrête toujours là
-inline constexpr float approche_vitesse = 2.f; ///< 1re passe [mm/s], par pas de approche_pas
-inline constexpr float approche_pas = 0.1f;
+inline constexpr float force_max_g = 250.f; ///< arrêt de sûreté : un palpage s'arrête toujours là
+inline constexpr float approche_vitesse = 4.f; ///< 1re passe [mm/s], par pas de approche_pas
+inline constexpr float approche_pas = 0.2f;
 inline constexpr float fine_vitesse = 0.3f; ///< 2e passe, après une remontée
 inline constexpr float fine_pas = 0.02f;
 inline constexpr float remontee = 1.f;
@@ -246,21 +246,30 @@ inline constexpr float rond_diametre = 10.f;
 inline constexpr float rond_diametre_tolerance = 1.5f;
 inline constexpr float sous_le_dessus = 1.5f; ///< autour du rond, la pointe ne descend jamais plus bas que dessus − 1,5
 
-/// Contact sous la pointe (STY-01) : la force dans un sens ou dans l'autre (une cellule montée à l'envers donne une force
-/// négative), ou force_max_g
+/// Contact sous la pointe (STY-01) : la force dans un sens ou dans l'autre (sur la machine, la pointe qui appuie donne
+/// une force négative : −80 g pour une bonne pression), ou force_max_g
 constexpr bool contact(float f, float seuil) {
     return f >= seuil || -f >= seuil || f >= force_max_g || -f >= force_max_g;
 }
 
-/// Test du doigt (STY-01), une fois par séance avant le calage par le capteur : la pointe poussée vers le haut doit donner
-/// une force nette (2 fois le seuil) et positive ; une force aussi nette mais négative : la cellule est lue à l'envers
-enum class Doigt : uint8_t {
-    attente,
-    ok,
-    inverse,
-};
-constexpr Doigt doigt(float f, float seuil) {
-    return f >= 2 * seuil ? Doigt::ok : -f >= 2 * seuil ? Doigt::inverse : Doigt::attente;
+/// Test du doigt (STY-01), une seule fois (mémorisé) avant le premier calage par le capteur : la pointe poussée avec un
+/// doigt doit donner une force nette, 2 fois le seuil, dans un sens ou dans l'autre
+constexpr bool doigt(float f, float seuil) {
+    return contact(f, 2 * seuil);
+}
+
+/// Calage Z par la pression (§4 du plan du 11/12) : après le contact, des pas fins jusqu'à cette force sur la pointe ;
+/// réglage sur « Stylo i sur n », ou M2021 Q<g> pour un stylo
+inline constexpr uint8_t pression_defaut_g = 80;
+inline constexpr uint8_t pression_min_g = 20;
+inline constexpr uint8_t pression_max_g = 200;
+inline constexpr uint8_t pression_pas_g = 10;
+/// Sous le premier contact, la pointe ne descend jamais plus : pression pas atteinte, calage à la main
+inline constexpr float pression_course_max = 2.f;
+/// Pression visée pour un stylo : q (M2021 Q, absent : < 0), sinon le réglage ; toujours dans 20 à 200 g
+constexpr uint8_t pression_visee(int32_t q, uint8_t reglage) {
+    const int32_t g = q < 0 ? reglage : q;
+    return uint8_t(g < pression_min_g ? pression_min_g : g > pression_max_g ? pression_max_g : g);
 }
 inline constexpr float au_dessus_du_rond = 1.f; ///< pointe entre deux touchers
 inline constexpr float bord_pas = 1.f; ///< recherche d'un bord, puis affinage entre le dernier contact et le premier vide
@@ -383,6 +392,58 @@ Recherche chercher_rond(Point depart, F &&touche, Rond &rond) {
     rond.diametre_x = corde_x;
     const auto bon = [](float d) { return d >= rond_diametre - rond_diametre_tolerance && d <= rond_diametre + rond_diametre_tolerance; };
     return bon(rond.diametre_x) && bon(rond.diametre_y) ? Recherche::ok : Recherche::diametre;
+}
+
+/// Recherche rapide (§4 du plan du 11/12 : « toujours la calibration du stylo, il a peut-être changé ») : le centre à
+/// ± 1 mm de connu, chaque bord entre rapide_dedans et rapide_dehors du point de départ
+inline constexpr float rapide_dedans = rond_diametre / 2 - 2.f; ///< rayon de 4,25 à 5,75 (diamètre 10 ± 1,5), ± 1 mm
+inline constexpr float rapide_dehors = rond_diametre / 2 + 2.f;
+inline constexpr float rapide_precision = 0.5f; ///< un bord à ± 0,25 mm, le centre (moyenne de deux bords) mieux
+
+/// Centre du rond, connu à peu près (dernier calage) : un toucher sur connu, puis les deux bords en X, et les deux bords
+/// en Y par le milieu trouvé en X (le milieu d'une corde est sur l'axe du rond) ; chaque bord encadré (contact à
+/// rapide_dedans, vide à rapide_dehors) puis 3 dichotomies : 21 touchers. Un encadrement faux : introuvable, le rond
+/// n'est pas où on l'attend (recherche complète : chercher_rond)
+template <class F>
+Recherche chercher_rond_rapide(Point connu, F &&touche, Rond &rond) {
+    const Toucher t0 = touche(connu);
+    if (t0 != Toucher::contact) {
+        return t0 == Toucher::erreur ? Recherche::erreur : Recherche::introuvable;
+    }
+    Point p = connu;
+    float longueur[2] {};
+    for (uint8_t axe = 0; axe < 2; ++axe) {
+        const Point u = axe == 0 ? Point { 1, 0 } : Point { 0, 1 };
+        float bord[2] {};
+        for (uint8_t i = 0; i < 2; ++i) {
+            const float s = i == 0 ? 1.f : -1.f;
+            const auto a = [&](float d) { return touche(Point { p.x + s * u.x * d, p.y + s * u.y * d }); };
+            float dedans = rapide_dedans, dehors = rapide_dehors;
+            const Toucher td = a(dedans);
+            const Toucher tf = td == Toucher::contact ? a(dehors) : td;
+            if (td == Toucher::erreur || tf == Toucher::erreur) {
+                return Recherche::erreur;
+            }
+            if (td != Toucher::contact || tf != Toucher::vide) {
+                return Recherche::introuvable;
+            }
+            while (dehors - dedans > rapide_precision) {
+                const float m = (dedans + dehors) / 2;
+                const Toucher tm = a(m);
+                if (tm == Toucher::erreur) {
+                    return Recherche::erreur;
+                }
+                (tm == Toucher::contact ? dedans : dehors) = m;
+            }
+            bord[i] = (dedans + dehors) / 2;
+        }
+        const float milieu = (bord[0] - bord[1]) / 2;
+        p = { p.x + u.x * milieu, p.y + u.y * milieu };
+        longueur[axe] = bord[0] + bord[1];
+    }
+    rond = { p, longueur[0], longueur[1] };
+    const auto bon = [](float d) { return d >= rond_diametre - rond_diametre_tolerance && d <= rond_diametre + rond_diametre_tolerance; };
+    return bon(rond.diametre_x) && bon(rond.diametre_y) ? Recherche::ok : Recherche::introuvable;
 }
 
 // ---- Porte et poids du stylo (F1c) ----

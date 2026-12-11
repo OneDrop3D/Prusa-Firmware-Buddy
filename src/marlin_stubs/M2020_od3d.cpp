@@ -128,7 +128,9 @@ void PrusaGcodeSuite::M2020() {
  *
  *#### Usage
  *
- *    M2021 S<i> P<n> N"<nom>" C"<RRGGBB>"
+ *    M2021 S<i> P<n> N"<nom>" C"<RRGGBB>" [Q<g>]
+ *
+ * - `Q` - pression visée au calage Z par le capteur [g], 20 à 200 ; absent : le réglage de l'écran (80 g par défaut)
  */
 void PrusaGcodeSuite::M2021() {
 #if HAS_OD3D_STYLO()
@@ -152,7 +154,7 @@ void PrusaGcodeSuite::M2021() {
             couleur = rgb;
         }
     }
-    od3d::stylo::m2021(p.option<uint8_t>('S').value_or(1), p.option<uint8_t>('P').value_or(1), texte.data(), couleur);
+    od3d::stylo::m2021(p.option<uint8_t>('S').value_or(1), p.option<uint8_t>('P').value_or(1), texte.data(), couleur, p.option<int32_t>('Q').value_or(-1));
 #endif
 }
 

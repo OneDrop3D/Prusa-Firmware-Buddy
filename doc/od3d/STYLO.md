@@ -41,13 +41,14 @@ Un fichier stylo est un G-code ordinaire, en millimètres, dans le repère de la
 | `M862.3 P "COREONE"` | contrôle du modèle par le firmware (Prusa) |
 | `M862.6 P"OD3D Stylo"` | fonction requise : un firmware qui ne l'a pas affiche « Fonctions non prises en charge » avant de partir |
 | `M2020 V1 W<l> H<h> X<xmin> Y<ymin> I<xmax> J<ymax> P<n>` | **entrée en mode stylo**. V : version du contrat. W, H : feuille en mm. X Y I J : boîte du dessin. P : nombre de stylos. Le firmware contrôle, coupe toute chauffe, guide l'origine et la mise en place. |
-| `M2021 S<i> P<n> N"<nom>" C"<RRGGBB>"` | **stylo i sur n** (aussi pour le premier). Le firmware lève, va à la position d'échange, fait changer le stylo, refait le calage Z (X/Y au choix), puis laisse la pointe 14 mm au-dessus du coin (xmin ; ymin) de la boîte. |
+| `M2021 S<i> P<n> N"<nom>" C"<RRGGBB>" [Q<g>]` | **stylo i sur n** (aussi pour le premier). Le firmware lève, va à la position d'échange, fait changer le stylo, refait le calage Z (X/Y au choix), puis laisse la pointe 14 mm au-dessus du coin (xmin ; ymin) de la boîte. Q (facultatif, 11/12) : pression visée au calage Z par le capteur, en grammes, ramenée dans 20 → 200 ; sans Q, le réglage de l'écran (80 g par défaut) : un fichier sans Q marche comme avant. |
 | `M2022` | **fin**. Levée, position d'échange, « retirez le stylo », tout est remis comme avant. |
 | `G0` / `G1 X Y Z F` | déplacements. Absolus (`G90` implicite). Pas de `E`. |
 | `G4 P<ms>` | attente (encre des marqueurs) |
 | `M73 P<%> R<min>` | progression, au moins à chaque stylo et tous les 5 % |
 
-`M2020 S2` est interne (suite après l'origine) : jamais dans un fichier. M2023 à M2029 sont réservés.
+`M2020 S2` et `M2020 S3` sont internes (suite après l'origine, point suivant de la mesure du plateau) : jamais dans un
+fichier. M2023 à M2029 sont réservés.
 
 ### 1.5 Bornes
 
@@ -160,9 +161,11 @@ pastille et leur nom à la place des bobines, « Tracé au stylo », « Feuille 
 stylo avant de lancer. », « Tracer » sur tout le pied (départ de Prusa sans déchargement, maillage ni vitesse choisis) ;
 ni options, ni association des couleurs. Rien de cela sur les trois autres firmwares.
 
-Raccourci « plusieurs feuilles » : origine Z connue, maillage de la séance stylo encore dans Marlin (aucune
-impression normale ni redémarrage depuis) et zone du nouveau dessin dans la zone mesurée : pas d'origine ni de mesure,
-on commence à « Posez la base ».
+Dessins enchaînés (raccourci « plusieurs feuilles », §4 du plan du 11/12) : origine Z connue (ni extinction ni moteurs
+coupés depuis : `HOME_AFTER_DEACTIVATE`), maillage de la séance stylo encore dans Marlin (aucune impression normale
+depuis) et zone du nouveau dessin dans la zone mesurée : une seule question, « Même base, nouvelle feuille ? Ni origine
+ni mesure du plateau. » ; « Même base » : pas d'origine ni de mesure, on commence à « Posez la base » ; « Base
+déplacée » : tout est refait. Le calage du stylo, lui, se refait toujours (Z, et X/Y par le capteur).
 
 Sûreté (crochets dans le code de Prusa, une ligne chacun) :
 - aucune chauffe : consignes remises à 0 tant que le mode est actif ; les températures sont seulement lues ; pas de
@@ -173,14 +176,26 @@ Sûreté (crochets dans le code de Prusa, une ligne chacun) :
 - reprise après pause : 14 mm au-dessus du point (5 chez Prusa) ; parcage : pointe remontée à 14 mm au moins ;
 - sécurité collision (F38) coupée pour un fichier stylo : la pointe appuie sur la feuille.
 
-## 3. Calage par le capteur de force (F1b)
+## 3. Calage par le capteur de force (F1b ; réglage par défaut, §4 du plan du 11/12)
 
-Réglage « Calage : capteur / à la main » et seuil (5 à 150 g, 30 g par défaut) sur l'écran « Stylo i sur n »
-(`OD3D Stylo Calage`, `OD3D Stylo Seuil`). Par le capteur :
+Premier essai sur la machine (11/12) : la cellule sent le stylo nettement, la pointe qui appuie donne une force
+**négative** (−80 g : la bonne pression ; −230 g : trop). Le calage d'alors ne comptait que les forces positives : il ne
+voyait jamais le contact, descendait jusqu'à la buse à Z 7, puis « Le capteur ne sent pas le stylo » (calage à la main).
+
+Réglage « Calage : capteur / à la main / gravité » et pression visée (20 à 200 g, 80 g par défaut, par pas de 10) sur
+l'écran « Stylo i sur n » (`OD3D Stylo Calage` : 0 capteur, 1 à la main, 2 gravité ; `OD3D Stylo Pression`) ; un
+fichier peut la donner pour chaque stylo (`M2021 Q`). Le seuil du contact reste 30 g (`OD3D Stylo Seuil`, plus à
+l'écran). Une seule fois (mémorisé, `OD3D Stylo Doigt`), stylo monté : le test du doigt (§4). Par le capteur :
 - **Z** : pointe au-dessus de la poche (calage X/Y mémorisé ou nominal : la poche est large), descente par pas de
-  0,1 mm à 2 mm/s jusqu'au contact, remontée de 1 mm, puis pas de 0,02 mm à 0,3 mm/s. La buse ne descend jamais sous
-  Z 7 (murs de la poche) ; pas de contact : « Le capteur ne sent pas le stylo », calage à la main ;
-- **X/Y** : toucher du dessus du rond (attendu à 11 mm ± 1,5), recherche en spirale (3 × 3 points à ± 4 mm) si le
+  0,2 mm à 4 mm/s jusqu'au contact (|force| ≥ 30 g), remontée de 1 mm, puis pas de 0,02 mm à 0,3 mm/s jusqu'à la
+  pression visée ; le dépassement est pris là. Jamais plus de 2 mm sous le premier contact (sinon « Pression pas
+  atteinte », calage à la main), jamais au-delà de 250 g, la buse jamais sous Z 7 (murs de la poche) ; pas de contact :
+  « Le capteur ne sent pas le stylo », calage à la main. La force s'affiche en direct ;
+- **X/Y**, à chaque stylo (§4 du plan du 11/12 : le stylo a peut-être bougé dans la bague) : d'abord la recherche
+  rapide (`chercher_rond_rapide`, testée) depuis le dernier centre : un toucher sur lui, puis chaque bord en X, puis en Y
+  par le milieu trouvé, encadré entre 3 et 7 mm puis trois dichotomies : 21 touchers, environ 20 s. Un encadrement
+  faux (le rond n'est pas à ± 1 mm de l'endroit attendu) : la recherche complète ci-dessous ;
+- **X/Y**, recherche complète : toucher du dessus du rond (attendu à 11 mm ± 1,5), recherche en spirale (3 × 3 points à ± 4 mm) si le
   premier toucher le manque, puis les bords : cordes en X, en Y par le milieu trouvé, de nouveau en X par le centre
   (pas de 1 mm, puis 0,25 mm entre le dernier contact et le premier vide). Diamètre attendu 10 ± 1,5 mm dans les deux
   axes, sinon « Calage à refaire » une fois, puis à la main. Environ 45 touchers. Autour du rond, la pointe ne descend
@@ -214,18 +229,16 @@ cellule (0,5 s, moyenne et bruit) ; « Stylo en place », 1 s pour que tout se p
 quelques grammes vient aussi de la dérive de la cellule pendant que la buse refroidit, il ne prouve pas que la cellule
 sent la pointe. Calcul pur et testé : `stylo_math::detecter`.
 
-**Le test du doigt (STY-01).** Une fois par séance (de `M2020` à `M2022`), stylo monté, avant la première descente par
-le capteur : « Test du capteur. Poussez la pointe vers le haut avec un doigt. », force en direct. Le guide avance seul
-quand la force dépasse 2 fois le seuil, vers le haut. Aussi nette mais vers le bas : « La force va dans le mauvais
-sens. Calage à la main. » ; « À la main » à tout moment. Sans test réussi, jamais de calage par le capteur. Pendant les
-palpages, un contact compte dans les deux sens (`|force| ≥ seuil`, `stylo_math::contact`) : une cellule lue à l'envers
-arrête quand même la descente.
+**Le test du doigt (STY-01).** Une seule fois (mémorisé, `OD3D Stylo Doigt`), stylo monté, avant la première descente
+par le capteur : « Test du capteur. Poussez la pointe vers le haut avec un doigt. », force en direct. Le guide avance
+seul quand la force dépasse 2 fois le seuil, dans un sens ou dans l'autre ; « À la main » à tout moment. Sans test
+réussi, jamais de calage par le capteur. Pendant les palpages, un contact compte dans les deux sens (`|force| ≥ seuil`,
+`stylo_math::contact`).
 
-## 5. Calage par gravité (A1, réglage par défaut depuis le 11/12)
+## 5. Calage par gravité (A1, au choix)
 
-Le moteur ne descend jamais un stylo vers la tôle : c'est le stylo qui descend. Réglage « Calage : gravité / à la main /
-capteur » sur « Stylo i sur n » (`OD3D Stylo Calage` : 0 gravité, 1 à la main, 2 capteur ; l'ancien 0, « capteur »,
-se lit gravité). Par gravité :
+Le moteur ne descend jamais un stylo vers la tôle : c'est le stylo qui descend. Par défaut du 11/12 au premier essai,
+puis un choix parmi trois (le capteur redevient le défaut, §4 du plan du 11/12). Par gravité :
 1. « Stylo i sur n » : « Gardez-le en main : la tête va au-dessus de la poche. » (un stylo resté dans la bague : « Retirez
    le stylo de la bague. » d'abord) ;
 2. bague vide, la buse va au-dessus de la poche (calage X/Y mémorisé ou nominal), à Z 20 (`z_gravite`) ;

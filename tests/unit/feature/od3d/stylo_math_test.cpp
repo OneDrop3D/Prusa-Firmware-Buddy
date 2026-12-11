@@ -212,14 +212,27 @@ TEST_CASE("stylo STY-01 : contact dans les deux sens, test du doigt") {
     CHECK(contact(30, 30));
     CHECK(contact(-30, 30)); // cellule lue à l'envers : le contact arrête quand même
     CHECK_FALSE(contact(-29.9f, 30));
-    CHECK(contact(300, 500)); // force_max_g, quel que soit le seuil
-    CHECK(contact(-300, 500));
+    CHECK(contact(250, 500)); // arrêt de sûreté à 250 g, quel que soit le seuil
+    CHECK(contact(-250, 500));
+    CHECK_FALSE(contact(-249, 500));
+    CHECK(contact(-80, 80)); // essai du 11/12 : −80 g, la bonne pression
 
-    CHECK(doigt(59.9f, 30) == Doigt::attente);
-    CHECK(doigt(60, 30) == Doigt::ok);
-    CHECK(doigt(-60, 30) == Doigt::inverse);
-    CHECK(doigt(-59.9f, 30) == Doigt::attente);
-    CHECK(doigt(10, 5) == Doigt::ok);
+    // Test du doigt : 2 fois le seuil, dans un sens ou dans l'autre (la machine donne une force négative)
+    CHECK_FALSE(doigt(59.9f, 30));
+    CHECK(doigt(60, 30));
+    CHECK(doigt(-60, 30));
+    CHECK_FALSE(doigt(-59.9f, 30));
+}
+
+TEST_CASE("stylo §4 : pression visée, M2021 Q") {
+    CHECK(pression_visee(-1, pression_defaut_g) == 80); // fichier sans Q : le réglage
+    CHECK(pression_visee(-1, 150) == 150);
+    CHECK(pression_visee(120, 80) == 120); // Q du fichier
+    CHECK(pression_visee(0, 80) == 20); // toujours dans 20 à 200 g
+    CHECK(pression_visee(5000, 80) == 200);
+    CHECK(pression_visee(-1, 0) == 20);
+    CHECK(pression_visee(-1, 255) == 200);
+    CHECK(pression_max_g < force_max_g); // la pression visée s'arrête toujours avant l'arrêt de sûreté
 }
 
 TEST_CASE("stylo STY-02 : pas vers le bas, à la main") {
@@ -386,6 +399,35 @@ TEST_CASE("stylo F1b : rond trouvé par les bords") {
         CHECK_THAT(r.diametre_y, WithinAbs(10, 0.26));
         CHECK(sim.touchers <= 60); // environ une minute
     }
+}
+
+TEST_CASE("stylo §4 : recherche rapide du rond, depuis le dernier centre") {
+    // Rond (pointe comprise : diamètre 10 ± 1,5) à 1 mm au plus du dernier centre, dans tous les sens : 21 touchers
+    for (const float rayon : { 4.3f, 5.f, 5.5f, 5.7f }) {
+        for (int a = 0; a < 8; ++a) {
+            const float ang = a * 3.14159265f / 4;
+            RondSimule sim { { buse_au_rond_nominale.x + std::cos(ang), buse_au_rond_nominale.y + std::sin(ang) }, rayon };
+            Rond r {};
+            CAPTURE(rayon, a);
+            REQUIRE(chercher_rond_rapide(buse_au_rond_nominale, sim, r) == Recherche::ok);
+            CHECK_THAT(r.centre.x, WithinAbs(sim.centre.x, 0.25));
+            CHECK_THAT(r.centre.y, WithinAbs(sim.centre.y, 0.25));
+            CHECK(sim.touchers <= 21);
+        }
+    }
+    // Plus loin (base reposée, autre pièce) : introuvable, la recherche complète suit
+    Rond r {};
+    RondSimule loin { { buse_au_rond_nominale.x + 3, buse_au_rond_nominale.y } };
+    CHECK(chercher_rond_rapide(buse_au_rond_nominale, loin, r) == Recherche::introuvable);
+    RondSimule absent { { buse_au_rond_nominale.x + 20, buse_au_rond_nominale.y } };
+    CHECK(chercher_rond_rapide(buse_au_rond_nominale, absent, r) == Recherche::introuvable);
+    CHECK(absent.touchers == 1);
+    RondSimule gros { buse_au_rond_nominale, 7 };
+    CHECK(chercher_rond_rapide(buse_au_rond_nominale, gros, r) == Recherche::introuvable);
+    // Arrêt : erreur tout de suite
+    RondSimule arret { buse_au_rond_nominale };
+    arret.erreur_au = 3;
+    CHECK(chercher_rond_rapide(buse_au_rond_nominale, arret, r) == Recherche::erreur);
 }
 
 TEST_CASE("stylo F1b : spirale, rond absent, diamètre faux, arrêt") {

@@ -256,7 +256,7 @@ def team(ident, name, accent, livery, art="team", **kw):
 # Livrées : (couleur principale, secondaire, filet, roues/jantes) ; couleurs de livrée approchées, sans logo ni sponsor.
 THEMES = [
     Theme("classic", "Classic", True, "classic", dict(CLASSIC)),
-    mood("legend", "Legend", LEGEND_HUES[LEGEND_HUE]["hint"], 0xE9B949, "legend", tint=1.3),
+    mood("legend", "Legend", LEGEND_HUES[LEGEND_HUE]["hint"], 0xE9B949, "legend"),
     team("mclaren", "McLaren", 0xFF8000, (0xFF8000, 0x1C1C1E, 0x2D9CDB, 0x111111), scene="kerb", pattern="split"),
     team("ferrari", "Ferrari", 0xFF4655, (0xD8000F, 0xF2F2F2, 0xF2F2F2, 0xD8000F), scene="grid", pattern="solid"),
     team("red_bull", "Red Bull", 0xFFC906, (0x1E2A5E, 0xDB0A40, 0xFFC906, 0x101321), scene="night", pattern="flash"),

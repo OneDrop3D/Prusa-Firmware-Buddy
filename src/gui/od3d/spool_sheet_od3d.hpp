@@ -12,7 +12,7 @@
 namespace od3d {
 
 /// Ouvre la fiche de l'emplacement index (0 à 4), attend qu'elle se ferme, puis lance l'action choisie. under,
-/// under_model : la page de l'écran migré dessous (ses coins arrondis la laissent voir) ; nullptr : le fond de page
+/// under_model : la page de l'écran migré dessous (ses coins arrondis la laissent voir) ; nullptr : le fond illustré
 void open_sheet(uint8_t index, ui::Paint under = nullptr, const void *under_model = nullptr);
 
 } // namespace od3d

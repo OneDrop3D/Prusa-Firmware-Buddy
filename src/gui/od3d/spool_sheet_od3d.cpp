@@ -374,6 +374,11 @@ namespace {
         ui::Sheet::windowEvent(sender, event, param); // appui long, balayage, toucher au-dessus : fermer
     }
 
+    /// Sous la fiche ouverte sur un écran non migré (l'accueil) : son fond illustré dans les coins arrondis
+    void illustrated(ui::Canvas &c, const void *) {
+        c.background(ui::Ground::illustration);
+    }
+
 } // namespace
 
 void open_sheet(uint8_t index, ui::Paint under, const void *under_model) {
@@ -382,7 +387,7 @@ void open_sheet(uint8_t index, ui::Paint under, const void *under_model) {
         // L'appui long de l'accueil (« Déplacer Z ») fermerait l'accueil au lieu de la fiche : il ferme la fiche
         const auto old_long_press = gui::knob::GetLongPressScreenAction();
         gui::knob::RegisterLongPressScreenAction([] { Screens::Access()->close_dialog(); });
-        SpoolSheet sheet(index, under, under_model);
+        SpoolSheet sheet(index, under ? under : illustrated, under_model);
         loop_until_closed_or_fsm(); // I-01 : fermée si une machine à états de Prusa passe au-dessus
         gui::knob::RegisterLongPressScreenAction(old_long_press);
         choice = sheet.choice;

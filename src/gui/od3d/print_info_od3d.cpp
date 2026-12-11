@@ -2,6 +2,7 @@
 #include "print_info_od3d.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -70,6 +71,9 @@ void parse_metadata(FileInfo &info, std::string_view name, std::string_view valu
                 bed = int16_t(to_float(item));
             }
         });
+    } else if (name == "stylos") {
+        const int n = int(to_float(value));
+        info.pens = n >= 1 && n <= 8 ? uint8_t(n) : 0;
     } else if (name == "filament_type") {
         for_each_item(value, ';', [&](uint8_t i, std::string_view item) {
             const size_t n = std::min(item.size(), info.types[i].size() - 1);
@@ -77,6 +81,34 @@ void parse_metadata(FileInfo &info, std::string_view name, std::string_view valu
             info.types[i][n] = '\0';
         });
     }
+}
+
+bool parse_pen(std::string_view name, std::string_view value, Pen &out) {
+    constexpr std::string_view prefix = "stylo_";
+    if (name.size() != prefix.size() + 1 || !name.starts_with(prefix) || name.back() < '1' || name.back() > '8') {
+        return false;
+    }
+    const auto trim = [](std::string_view v) {
+        while (!v.empty() && v.front() == ' ') {
+            v.remove_prefix(1);
+        }
+        while (!v.empty() && v.back() == ' ') {
+            v.remove_suffix(1);
+        }
+        return v;
+    };
+    const size_t end = value.find(';');
+    out = { .index = uint8_t(name.back() - '1'), .name = trim(value.substr(0, end)) };
+    if (end != std::string_view::npos) {
+        const std::string_view rgb = trim(value.substr(end + 1, value.find(';', end + 1) - end - 1));
+        out.has_colour = rgb.size() == 6 && std::all_of(rgb.begin(), rgb.end(), [](char c) { return std::isxdigit(static_cast<unsigned char>(c)); });
+        if (out.has_colour) {
+            char hex[7] {};
+            memcpy(hex, rgb.data(), 6);
+            out.rgb = uint32_t(strtoul(hex, nullptr, 16));
+        }
+    }
+    return true;
 }
 
 uint32_t parse_duration(std::string_view text) {

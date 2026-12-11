@@ -16,6 +16,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
 
 namespace od3d {
@@ -145,6 +146,10 @@ namespace stylo_page {
     /// Coupe un texte traduit en titre (jusqu'au premier '\n', sinon jusqu'à la fin de la première phrase) et consigne
     /// (le reste) ; la page les coupe en lignes au dessin (ui::paragraph)
     void split(const char *full, std::span<char> title, std::span<char> text);
+
+    /// Le pictogramme d'un stylo couché, au milieu de r, capuchon de sa couleur (nullopt : neutre) : l'image d'un fichier
+    /// stylo sans vignette (écran Impression, « Avant l'impression »)
+    void picto(ui::Canvas &c, Rect16 r, std::optional<Color> colour);
 
 } // namespace stylo_page
 

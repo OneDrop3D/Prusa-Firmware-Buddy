@@ -212,3 +212,32 @@ TEST_CASE("métadonnées : G-code mono-outil ou multi-matériaux (préréglage d
     CHECK_FALSE(slot1.single_tool());
     CHECK_FALSE(FileInfo {}.single_tool()); // métadonnées absentes
 }
+
+TEST_CASE("métadonnées : fichier stylo (STYLO.md §1.3)") {
+    FileInfo info;
+    CHECK(info.pens == 0);
+    parse_metadata(info, "stylos", "2");
+    CHECK(info.pens == 2);
+    FileInfo bad;
+    parse_metadata(bad, "stylos", "9"); // 8 au plus : pas un fichier stylo
+    CHECK(bad.pens == 0);
+
+    Pen pen;
+    REQUIRE(parse_pen("stylo_2", "Rouge ; E53935 ; bille ; vitesse 40 ; levee 2.00 ; appui 0.25", pen));
+    CHECK(pen.index == 1);
+    CHECK(pen.name == "Rouge");
+    CHECK(pen.has_colour);
+    CHECK(pen.rgb == 0xE53935u);
+    REQUIRE(parse_pen("stylo_1", "Noir ; 000000", pen));
+    CHECK(pen.index == 0);
+    CHECK(pen.rgb == 0);
+    CHECK(pen.has_colour);
+    REQUIRE(parse_pen("stylo_8", " Vert d'eau ;12G456", pen)); // couleur mal écrite : pas de pastille
+    CHECK(pen.name == "Vert d'eau");
+    CHECK_FALSE(pen.has_colour);
+    REQUIRE(parse_pen("stylo_3", "Bleu", pen));
+    CHECK_FALSE(pen.has_colour);
+    CHECK_FALSE(parse_pen("stylo_9", "X ; 000000", pen));
+    CHECK_FALSE(parse_pen("stylos", "2", pen));
+    CHECK_FALSE(parse_pen("stylo_10", "X ; 000000", pen));
+}

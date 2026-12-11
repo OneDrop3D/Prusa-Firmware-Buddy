@@ -6,6 +6,8 @@
 /// tient lieu ici (pas d'onglets : on ne quitte pas le guide).
 #include "banc.hpp"
 
+#include <gui/od3d/page_preview_od3d.hpp>
+#include <gui/od3d/page_printing_od3d.hpp>
 #include <gui/od3d/page_stylo_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
@@ -80,7 +82,106 @@ void show(const char *name, const Example &e) {
     banc::page(name, stylo_page_draw, e.m);
 }
 
+// ---- Partie 2 : l'écran Impression et « Avant l'impression » d'un fichier stylo ----
+
+template <size_t N, class... A>
+void say_into(std::array<char, N> &out, const char *msgid, A... a) {
+    StringViewUtf8Parameters<48> params;
+    ui::translate(msgid).formatted(params, a...).copyToRAM(out.data(), out.size());
+}
+
+template <size_t N>
+void put(std::array<char, N> &out, const char *s) {
+    std::strncpy(out.data(), s, N - 1);
+}
+
+ui::Chrome chrome_tab(const char *title, uint8_t tab) {
+    ui::Chrome ch { .title = ui::tr(title), .has_back = true, .nozzle = 24, .bed = 21, .chamber = 22, .network = &img::lan_16x16, .tab = tab };
+    std::strcpy(ch.clock.data(), "19:43");
+    return ch;
+}
+
+/// Le tracé du stylo 2 sur 3, rouge, appui réglé à pressure
+PrintingModel pen_printing(const char *pressure, bool less, bool more) {
+    PrintingModel m;
+    m.chrome = chrome_tab(N_("Printing"), 1);
+    m.percent = 47;
+    put(m.hero, "47 %");
+    say_into(m.remaining, N_("%s left"), "4 min");
+    say_into(m.state, N_("ends %s"), "14:32");
+    m.status.kind = ui::Status::Kind::info;
+    say_into(m.status.text, N_("Drawing · pen %d of %d"), 2, 3);
+    m.pause = ui::tr(N_("Pause"));
+    m.stop = ui::tr(N_("Stop print"));
+    m.pen = true;
+    m.pen_colour = Color::from_raw(0xE53935); // style: couleur d'un stylo d'exemple
+    say_into(m.pen_line, N_("Pen %d of %d: %s"), 2, 3, "Rouge");
+    put(m.pressure, pressure);
+    m.speed_on = less;
+    m.adjust_on = more;
+    m.live_z_on = false;
+    m.chrome.focus = more ? PrintingModel::tag_adjust : PrintingModel::tag_speed;
+    return m;
+}
+
+void printing_page(ui::Canvas &c, const PrintingModel &m) {
+    draw_printing(c, m);
+    ui::header(c, m.chrome);
+    ui::tab_bar(c, m.chrome);
+}
+
+PreviewModel pen_preview(uint8_t pens, std::array<std::array<char, 32>, 8> &labels, std::array<char, 24> &amounts) {
+    PreviewModel m;
+    m.chrome = chrome_tab(N_("Before printing"), 1);
+    m.name = ui::raw("Carte de voeux");
+    m.duration = ui::raw("0 h 12");
+    say_into(amounts, N_("Pens: %d"), int(pens));
+    m.amounts = ui::raw(amounts.data());
+    constexpr const char *names[] = { "Noir", "Rouge", "Feutre bleu fin", "Vert", "Or", "Violet", "Gris", "Rose" };
+    constexpr uint32_t colours[] = { 0x000000, 0xE53935, 0x1E5BD6, 0x2E9E5B, 0xD4A017, 0x7B3FB0, 0x8A8E94, 0xF06292 };
+    for (uint8_t k = 0; k < pens; ++k) {
+        snprintf(labels[k].data(), labels[k].size(), "%d \xC2\xB7 %s", k + 1, names[k]);
+        m.slots[k] = { .look = { Color::from_raw(colours[k]), 100 }, .label = ui::raw(labels[k].data()) }; // style: couleurs de stylos d'exemple
+    }
+    m.slot_count = pens;
+    m.slot_rows = pens > 5 ? 4 : pens;
+    m.pen = true;
+    m.chrome.focus = PreviewModel::tag_print;
+    return m;
+}
+
+void preview_page(ui::Canvas &c, const PreviewModel &m) {
+    draw_preview(c, m);
+    ui::header(c, m.chrome);
+    ui::tab_bar(c, m.chrome);
+}
+
 } // namespace
+
+TEST_CASE("od3d banc: pen file on the Printing and Before printing screens (T129)") {
+    banc::page("impression-stylo", printing_page, pen_printing("+0.10", true, true));
+    banc::page("impression-stylo-butee", printing_page, pen_printing("+0.50", true, false));
+    PrintingModel paused = pen_printing("-0.05", false, false); // en pause : l'appui attend la reprise
+    put(paused.state, "en pause");
+    paused.pause = ui::tr(N_("Resume printing"));
+    paused.chrome.focus = PrintingModel::tag_pause;
+    banc::page("impression-stylo-pause", printing_page, paused);
+    PrintingModel guide = pen_printing("+0.00", false, false); // le guide du stylo suivant : son étape dans le bandeau
+    say_into(guide.status.text, N_("Remove pen %d.\nPut its cap back on."), 2);
+    *std::strchr(guide.status.text.data(), '\n') = '\0';
+    guide.pen_colour = std::nullopt; // couleur absente du fichier : pas de pastille
+    guide.chrome.focus = PrintingModel::tag_pause;
+    banc::page("impression-stylo-guide", printing_page, guide);
+
+    std::array<std::array<char, 32>, 8> labels {};
+    std::array<char, 24> amounts {};
+    banc::page("avant-stylo", preview_page, pen_preview(2, labels, amounts));
+    banc::page("avant-stylo-8", preview_page, pen_preview(8, labels, amounts));
+    PreviewModel busy = pen_preview(3, labels, amounts);
+    busy.can_print = false; // une impression en cours, ou pas de clé
+    busy.chrome.focus = ui::no_focus;
+    banc::page("avant-stylo-inactif", preview_page, busy);
+}
 
 TEST_CASE("od3d banc: pen mode guide (T129)") {
     // Le titre s'arrête au premier '\n', sinon à la fin de la première phrase

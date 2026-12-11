@@ -9,6 +9,7 @@
 #include "status_sheet_od3d.hpp"
 #include "screen_files_od3d.hpp"
 #include "screen_pa_od3d.hpp"
+#include "screen_stylo_od3d.hpp"
 #include "sleep_gui_od3d.hpp"
 #include "menu_items_od3d.hpp"
 #include "text_od3d.hpp"
@@ -413,6 +414,32 @@ void ScreenPrinting::update_state() {
     }
 }
 
+void ScreenPrinting::update_pen() {
+    stylo_gui::Printing p;
+    const bool pen = stylo_gui::printing(p);
+    if (assign(model.pen, pen)) {
+        mark(style::page_area); // la colonne, le puits et le pied changent de forme
+    }
+    pen_less = p.less;
+    pen_more = p.more;
+    if (!pen) {
+        return;
+    }
+    const Rect16 col = printing_column();
+    if (assign(model.pen_colour, p.colour)) {
+        mark(Rect16(col.Left(), col.Top(), col.Width(), uint16_t(printing_hero().Top() + printing_hero().Height() - col.Top()))); // la pastille
+        mark(printing_well()); // le capuchon du pictogramme
+    }
+    if (assign_text(model.pen_line, p.pen.data())) {
+        mark(printing_lines(true));
+    }
+    char text[8];
+    snprintf(text, sizeof(text), "%+.2f", double(p.pressure));
+    if (assign_text(model.pressure, text)) {
+        mark(printing_button(1));
+    }
+}
+
 void ScreenPrinting::update_buttons() {
     const bool tunable = state == PrintState::printing || state == PrintState::skippable || state == PrintState::paused;
     auto &vars = marlin_vars();
@@ -421,14 +448,18 @@ void ScreenPrinting::update_buttons() {
     char value[12];
     snprintf(value, sizeof(value), "%u %%", unsigned(vars.print_speed.get()));
     changed |= assign_text(model.speed, value);
-    changed |= assign(model.speed_on, tunable);
+    // Fichier stylo : « Appui − » à la place de Vitesse, pendant le tracé seulement (ni pause, ni guide)
+    changed |= assign(model.speed_on, model.pen ? pen_less && state == PrintState::printing : tunable);
 
-    // Live Z : comme l'appui long de screen_printing_data_t, en début d'impression seulement (Z ≤ 1 mm)
+    // Live Z : comme l'appui long de screen_printing_data_t, en début d'impression seulement (Z ≤ 1 mm). Fichier stylo :
+    // l'appui réglé, pas une cible
     snprintf(value, sizeof(value), "%.3f", double(vars.z_offset.get()));
     changed |= assign_text(model.live_z, value);
-    changed |= assign(model.live_z_on, state == PrintState::printing && vars.logical_curr_pos[2] <= 1.0f);
+    changed |= assign(model.live_z_on, !model.pen && state == PrintState::printing && vars.logical_curr_pos[2] <= 1.0f);
 
-    if (state == PrintState::printed && waiting_for_connect_set_ready()) {
+    if (model.pen) { // « Appui + » à la place d'Ajuster
+        changed |= assign(model.adjust_on, pen_more && state == PrintState::printing);
+    } else if (state == PrintState::printed && waiting_for_connect_set_ready()) {
         changed |= assign(model.adjust, ui::tr(N_("Mark ready")));
         changed |= assign(model.adjust_on, true);
     } else {
@@ -510,7 +541,7 @@ void ScreenPrinting::update_info() {
     const uint8_t percent = state == PrintState::printed ? 100 : std::min<uint8_t>(vars.sd_percent_done, 100);
     const Rect16 col = printing_column();
     const Rect16 hero = printing_hero();
-    const Rect16 lines(col.Left(), int16_t(hero.Top() + hero.Height()), col.Width(), uint16_t(2 * style::line_h(style::font_body)));
+    const Rect16 lines = printing_lines(model.pen);
 
     // « 47 % » : seuls les chiffres qui changent ; la frise
     char text[24];
@@ -561,9 +592,13 @@ void ScreenPrinting::update_info() {
             print_info::format_hm(left, time.data(), time.size());
             StringViewUtf8Parameters<12> left_params;
             line_sb.append_string_view(_("%s left").formatted(left_params, time.data()));
-            line_sb.append_string(dot);
+            if (!model.pen) {
+                line_sb.append_string(dot);
+            }
         }
-        line_sb.append_printf("Z %.1f mm", double(vars.logical_curr_pos[2]));
+        if (!model.pen) { // fichier stylo : le Z du fichier (100 + hauteur de la pointe) ne dit rien
+            line_sb.append_printf("Z %.1f mm", double(vars.logical_curr_pos[2]));
+        }
     }
     if (assign(model.state, state_text) | assign(model.remaining, remaining)) {
         mark(lines);
@@ -573,7 +608,7 @@ void ScreenPrinting::update_info() {
     bool has_spool = false;
     spool::Look look {};
     std::array<char, 16> label {};
-    for (uint8_t i = 0; i < VirtualToolIndex::count; ++i) {
+    for (uint8_t i = 0; i < VirtualToolIndex::count && !model.pen; ++i) { // fichier stylo : sa pastille à la place
         // INDX : chaque tête garde son filament ; celle qui imprime est la tête en service (IF-02 : les 8)
         if (const Slot slot = Slot::read(i); slot.loaded && (HAS_MMU2() || VirtualToolIndex::currently_selected_opt() == VirtualToolIndex::from_raw(i))) {
             has_spool = true;
@@ -590,8 +625,11 @@ void ScreenPrinting::update_info() {
     // Le bandeau au repos : mesure automatique du PA (F4, « Passer » à la place de « Pause »), sinon message d'état de
     // Prusa (chauffe, palpage...), sinon prochain changement (M600), sinon le nom du fichier
     info = {};
+    if (model.pen && !ended && stylo_gui::band(info)) {
+        // fichier stylo : l'étape du guide en cours, ou « Tracé · stylo 2 sur 3 »
+    } else
 #if HAS_LOADCELL() && HAS_MMU2() // INDX : pas de PA mesuré
-    if (pa::is_running() && !ended) {
+        if (pa::is_running() && !ended) {
         const pa::Status s = pa::status();
         StringBuilder sb(info);
         sb.append_printf("PA %u%s", unsigned(s.slot + 1), dot);
@@ -645,6 +683,7 @@ void ScreenPrinting::update_status(bool force) {
 
 void ScreenPrinting::update() {
     update_state();
+    update_pen();
     update_buttons();
     update_info();
     update_status(false);
@@ -778,13 +817,15 @@ void ScreenPrinting::windowEvent(window_t *sender, GUI_event_t event, void *para
             op_status::cancel();
             break;
         case PrintingModel::tag_speed:
-            on_speed();
+            model.pen ? stylo_gui::press(-1) : on_speed(); // fichier stylo : « Appui − »
             break;
         case PrintingModel::tag_live_z:
-            on_live_z();
+            if (!model.pen) {
+                on_live_z();
+            }
             break;
         case PrintingModel::tag_adjust:
-            on_tune();
+            model.pen ? stylo_gui::press(+1) : on_tune(); // fichier stylo : « Appui + »
             break;
         case PrintingModel::tag_pause:
             on_pause();

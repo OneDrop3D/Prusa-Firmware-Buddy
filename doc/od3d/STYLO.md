@@ -137,6 +137,18 @@ schéma quand un geste est demandé (retirer le stylo, glisser la feuille, desce
 reprend la croix de « Déplacer », le rond au milieu. La couleur du stylo (`M2021 C"RRGGBB"`) donne la pastille de
 « Stylo i sur n » ; mal écrite ou absente : pas de pastille.
 
+Écran Impression d'un fichier stylo (T129, partie 2, `stylo_gui::printing`) : la pastille du stylo à la place de la
+bobine, « Stylo 2 sur 3 : Rouge » sous l'état, le temps qui reste sans le Z (celui du fichier ne dit rien), un stylo
+couché si le fichier n'a pas de vignette, le bandeau « Tracé · stylo 2 sur 3 » (ou l'étape du guide). Au pied, à la
+place de Vitesse, Live Z et Ajuster : « Appui − », l'appui réglé, « Appui + ». Un appui = 0,05 mm par les babysteps de
+Prusa (`marlin_client::do_babysteps_Z(stylo::appui(±1))`) ; « Appui + » rapproche la pointe de la feuille (babystep
+négatif) ; total borné à ± 0,5 mm, remis à 0 à chaque `M2021` (le calage Z du stylo suivant absorbe ce qui a été
+réglé) ; boutons éteints en butée, et hors du tracé (`stylo::trace()` : décalages posés, guide fini ; ni pause, ni
+calage). « Avant l'impression » (`; stylos = n` et `; stylo_i = nom ; RRGGBB ; …` de l'en-tête) : les stylos avec leur
+pastille et leur nom à la place des bobines, « Tracé au stylo », « Feuille A5 », le rappel « Porte ouverte. Retirez le
+stylo avant de lancer. », « Tracer » sur tout le pied (départ de Prusa sans déchargement, maillage ni vitesse choisis) ;
+ni options, ni association des couleurs. Rien de cela sur les trois autres firmwares.
+
 Raccourci « plusieurs feuilles » : origine Z connue et maillage de la séance stylo encore dans Marlin (aucune
 impression normale ni redémarrage depuis) : pas d'origine ni de mesure, on commence à « Posez la base ».
 

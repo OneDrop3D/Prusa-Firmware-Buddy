@@ -1,5 +1,6 @@
 /// @file
 #include "page_printing_od3d.hpp"
+#include "page_stylo_od3d.hpp" // stylo_page::picto
 
 #include <algorithm>
 #include <img_resources.hpp>
@@ -19,7 +20,9 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
     // Le puits de l'image ; sans image, l'icône de l'impression au milieu
     const Rect16 well = printing_well();
     ui::body(c, well, ui::skin(ui::Look::well, {}, c.ground()));
-    if (!m.image && c.touches(well)) {
+    if (!m.image && m.pen) {
+        stylo_page::picto(c, layout::inset(well, style::pad), m.pen_colour); // un fichier stylo sans vignette : un stylo
+    } else if (!m.image && c.touches(well)) {
         c.icon(point_i16_t { int16_t(well.Left() + (well.Width() - style::icon) / 2), int16_t(well.Top() + (well.Height() - style::icon) / 2) }, img::print_16x16, ui::IconLook::dimmed);
     }
 
@@ -30,7 +33,16 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
     c.text(hero, ui::raw(m.hero.data()), style::font_hero, style::text_strong);
     const Rect16 remaining = next_line(hero, style::font_body);
     ui::label(c, remaining, ui::raw(m.remaining.data()), style::font_body, style::text_soft);
-    ui::label(c, next_line(remaining, style::font_body), ui::raw(m.state.data()), style::font_body, style::text_muted);
+    const Rect16 state = next_line(remaining, style::font_body);
+    ui::label(c, state, ui::raw(m.state.data()), style::font_body, style::text_muted);
+    if (m.pen) { // la pastille du stylo à la place de la bobine, « Stylo 1 sur 2 : Noir » sous l'état
+        ui::label(c, next_line(state, style::font_body), ui::raw(m.pen_line.data()), style::font_body, style::text_soft);
+        const Rect16 dot(int16_t(col.Left() + col.Width() - style::pad - style::spool_l), int16_t(col.Top() + style::pad_s), style::spool_l, style::spool_l);
+        if (m.pen_colour && c.touches(dot)) {
+            c.round(dot, style::pill(dot.Height()), *m.pen_colour);
+            c.border(dot, style::pill(dot.Height()), style::text_muted, style::line_w); // un stylo noir se voit sur la carte
+        }
+    }
     if (m.has_spool) {
         const point_i16_t at { int16_t(col.Left() + col.Width() - style::pad - style::spool_l), int16_t(col.Top() + style::pad_s) };
         c.spool(at, m.spool, style::spool_l);
@@ -47,9 +59,15 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
     ui::status_band(c, printing_status(), m.status, ui::state(m.chrome.focus, Tag::tag_status), ui::state(m.chrome.focus, Tag::tag_cancel));
 
     // Le pied : 40 px, texte seul (décision du 11/12)
-    ui::value(c, printing_button(0), { .label = ui::tr(N_("Speed")), .value = ui::raw(m.speed.data()) }, ui::state(m.chrome.focus, Tag::tag_speed, m.speed_on));
-    ui::value(c, printing_button(1), { .label = ui::tr(N_("Live Z")), .value = ui::raw(m.live_z.data()) }, ui::state(m.chrome.focus, Tag::tag_live_z, m.live_z_on));
-    ui::button(c, printing_button(2), { .label = m.adjust, .look = ui::Look::card }, ui::state(m.chrome.focus, Tag::tag_adjust, m.adjust_on));
+    if (m.pen) { // « Appui − », l'appui réglé, « Appui + » : le moins à gauche, le plus à droite
+        ui::button(c, printing_button(0), { .label = ui::tr(N_("Pressure -")), .look = ui::Look::card }, ui::state(m.chrome.focus, Tag::tag_speed, m.speed_on));
+        ui::value(c, printing_button(1), { .label = ui::tr(N_("Pressure")), .value = ui::raw(m.pressure.data()) }, {});
+        ui::button(c, printing_button(2), { .label = ui::tr(N_("Pressure +")), .look = ui::Look::card }, ui::state(m.chrome.focus, Tag::tag_adjust, m.adjust_on));
+    } else {
+        ui::value(c, printing_button(0), { .label = ui::tr(N_("Speed")), .value = ui::raw(m.speed.data()) }, ui::state(m.chrome.focus, Tag::tag_speed, m.speed_on));
+        ui::value(c, printing_button(1), { .label = ui::tr(N_("Live Z")), .value = ui::raw(m.live_z.data()) }, ui::state(m.chrome.focus, Tag::tag_live_z, m.live_z_on));
+        ui::button(c, printing_button(2), { .label = m.adjust, .look = ui::Look::card }, ui::state(m.chrome.focus, Tag::tag_adjust, m.adjust_on));
+    }
     ui::button(c, printing_button(3), { .label = m.pause, .look = ui::Look::card }, ui::state(m.chrome.focus, Tag::tag_pause, m.pause_on));
     ui::button(c, printing_button(4), { .label = m.stop, .look = m.stop_danger ? ui::Look::danger : ui::Look::card }, ui::state(m.chrome.focus, Tag::tag_stop, m.stop_on));
 }

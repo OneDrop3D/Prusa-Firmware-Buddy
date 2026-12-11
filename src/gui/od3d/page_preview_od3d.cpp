@@ -1,5 +1,6 @@
 /// @file
 #include "page_preview_od3d.hpp"
+#include "page_stylo_od3d.hpp" // stylo_page::picto
 
 #include <bit>
 
@@ -7,9 +8,19 @@ namespace od3d {
 
 namespace {
 
-    /// Bobine, « n · matière », grammes du fichier à droite (en jaune s'ils dépassent le reste de la bobine)
-    void slot_row(ui::Canvas &c, Rect16 row, const PreviewModel::Slot &s, bool two_columns) {
+    /// Bobine, « n · matière », grammes du fichier à droite (en jaune s'ils dépassent le reste de la bobine) ; un stylo :
+    /// la pastille de sa couleur, « n · nom »
+    void slot_row(ui::Canvas &c, Rect16 row, const PreviewModel::Slot &s, bool two_columns, bool pen) {
         if (!c.touches(row)) {
+            return;
+        }
+        if (pen) {
+            const Rect16 dot(row.Left(), int16_t(row.Top() + (row.Height() - style::spool_s) / 2), style::spool_s, style::spool_s);
+            if (s.look.filament) {
+                c.round(dot, style::pill(dot.Height()), *s.look.filament);
+            }
+            c.border(dot, style::pill(dot.Height()), style::text_muted, style::line_w); // un stylo noir se voit sur le fond
+            ui::label(c, layout::after(row, style::spool_s, style::gap_s), s.label, style::font_body, style::text_strong);
             return;
         }
         c.spool(point_i16_t { row.Left(), int16_t(row.Top() + (row.Height() - style::spool_s) / 2) }, s.look, style::spool_s);
@@ -64,7 +75,11 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
     const Rect16 image = preview::image();
     if (c.touches(image)) {
         c.round(image, style::radius_for(image.Height()), style::thumb_back);
-        c.icon(point_i16_t { int16_t(image.Left() + (image.Width() - style::icon) / 2), int16_t(image.Top() + (image.Height() - style::icon) / 2) }, img::print_16x16);
+        if (m.pen) {
+            stylo_page::picto(c, image, std::nullopt); // un fichier stylo sans vignette : un stylo
+        } else {
+            c.icon(point_i16_t { int16_t(image.Left() + (image.Width() - style::icon) / 2), int16_t(image.Top() + (image.Height() - style::icon) / 2) }, img::print_16x16);
+        }
     }
     const int16_t lh = style::line_h(style::font_body);
     const Rect16 summary = layout::centered(preview::summary(), preview::summary().Width(), 2 * lh);
@@ -72,9 +87,17 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
     ui::label(c, layout::bottom(summary, lh), m.amounts, style::font_body, style::text_muted);
     const bool two_columns = m.slot_rows < m.slot_count;
     for (uint8_t k = 0; k < m.slot_count && k < m.slots.size(); ++k) {
-        slot_row(c, preview::slot(k, m.slot_rows, two_columns), m.slots[k], two_columns);
+        slot_row(c, preview::slot(k, m.slot_rows, two_columns), m.slots[k], two_columns, m.pen);
     }
     alerts(c, m);
+
+    if (m.pen) { // « Tracé au stylo » : la feuille, le rappel ; « Tracer » sur tout le pied
+        const Rect16 inner = ui::panel(c, preview::right(), { .title = ui::tr(N_("Pen drawing")) });
+        ui::label(c, layout::top(inner, style::line_h(style::font_title)), ui::tr(N_("A5 sheet")), style::font_title, style::text_strong);
+        ui::note(c, preview::pen_note(), ui::tr(N_("Door open. Remove the pen before starting.")), style::Tone::warning, preview::pen_note_lines);
+        ui::button(c, preview::draw, { .label = ui::tr(N_("Draw")), .icon = &img::print_16x16, .look = ui::Look::primary }, ui::state(m.chrome.focus, P::tag_print, m.can_print));
+        return;
+    }
 
     // Les options de cette impression
     const ui::Accessory bed = m.bed_soak ? ui::Accessory::toggle_on : ui::Accessory::toggle_off;

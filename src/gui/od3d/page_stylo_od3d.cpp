@@ -173,6 +173,17 @@ namespace {
             }
         }
     }
+
+    /// Le stylo couché : pointe à gauche, corps, capuchon à droite, dans un rectangle de proportions 4 : 1
+    void pen_lying(ui::Canvas &c, Rect16 r, std::optional<Color> colour) {
+        const Rect16 box = layout::centered(r, std::min<int16_t>(r.Width(), int16_t(r.Height() * 4)), std::min<int16_t>(r.Height(), int16_t(r.Width() / 4)));
+        c.fill(part(box, 0, 440, 60, 560), style::text_strong); // la pointe
+        c.fill(part(box, 60, 340, 160, 660), style::text_muted);
+        c.round(part(box, 160, 200, 760, 800), style::pill(part(box, 160, 200, 760, 800).Height()), style::text_soft); // le corps
+        const Rect16 cap = part(box, 760, 120, 1000, 880);
+        c.round(cap, style::pill(cap.Height()), colour.value_or(style::text_muted));
+        c.border(cap, style::pill(cap.Height()), style::text_muted, style::line_w); // un capuchon noir se voit sur le fond sombre
+    }
     // style-fin
 
     void picture(ui::Canvas &c, const M &m) {
@@ -269,6 +280,12 @@ void stylo_page::split(const char *full, std::span<char> title, std::span<char> 
     }
     copy(title, full, end ? size_t(end - full) : std::strlen(full));
     copy(text, rest ? rest : "", rest ? std::strlen(rest) : 0);
+}
+
+void stylo_page::picto(ui::Canvas &c, Rect16 r, std::optional<Color> colour) {
+    if (c.touches(r)) {
+        pen_lying(c, layout::inset(r, style::gap_s), colour);
+    }
 }
 
 Rect16 stylo_page::arrow(const M &m) {

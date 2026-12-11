@@ -116,6 +116,38 @@ namespace {
         return {};
     }
 
+    /// Le texte de l'étape v, traduit, avec ses nombres (formatted() les lit dans l'ordre des % du texte traduit, autant
+    /// qu'il y en a)
+    void format(const stylo::Vue &v, std::span<char> full) {
+        StringViewUtf8Parameters<48> params;
+        const Contenu c = contenu(v);
+        const string_view_utf8 t = *c.texte ? _(c.texte) : string_view_utf8::MakeNULLSTR(); // gettext("") : l'en-tête du .mo
+        const int16_t *n = v.valeurs;
+        switch (v.etape) {
+        case Etape::refroidir:
+            t.formatted(params, int(n[0]), int(n[1]), int(n[2]), int(n[3])).copyToRAM(full.data(), full.size());
+            break;
+        case Etape::monter:
+            t.formatted(params, int(v.stylo), int(v.stylos), stylo::nom()).copyToRAM(full.data(), full.size());
+            break;
+        case Etape::retirer_n:
+            t.formatted(params, int(v.stylo) - 1).copyToRAM(full.data(), full.size());
+            break;
+        case Etape::refus_haut:
+        case Etape::refus_atteinte:
+        case Etape::detecte:
+            t.formatted(params, int(n[0])).copyToRAM(full.data(), full.size());
+            break;
+        case Etape::refus_degagement:
+        case Etape::pas_de_poids:
+            t.formatted(params, int(n[0]), int(n[1])).copyToRAM(full.data(), full.size());
+            break;
+        default:
+            t.copyToRAM(full.data(), full.size());
+            break;
+        }
+    }
+
     /// Copie s dans out ; vrai s'il a changé
     template <size_t N>
     bool set_text(std::array<char, N> &out, const char *s) {
@@ -186,35 +218,8 @@ void ScreenStylo::show(const stylo::Vue &v, bool nouvelle) {
         }
     }
 
-    // Texte traduit avec les nombres de l'étape (formatted() les lit dans l'ordre des % du texte traduit, autant qu'il y
-    // en a), coupé en titre et consigne (la page les coupe en lignes)
     std::array<char, 192> full {};
-    StringViewUtf8Parameters<48> params;
-    const string_view_utf8 t = *c.texte ? _(c.texte) : string_view_utf8::MakeNULLSTR(); // gettext("") : l'en-tête du .mo
-    const int16_t *n = v.valeurs;
-    switch (v.etape) {
-    case Etape::refroidir:
-        t.formatted(params, int(n[0]), int(n[1]), int(n[2]), int(n[3])).copyToRAM(full.data(), full.size());
-        break;
-    case Etape::monter:
-        t.formatted(params, int(v.stylo), int(v.stylos), stylo::nom()).copyToRAM(full.data(), full.size());
-        break;
-    case Etape::retirer_n:
-        t.formatted(params, int(v.stylo) - 1).copyToRAM(full.data(), full.size());
-        break;
-    case Etape::refus_haut:
-    case Etape::refus_atteinte:
-    case Etape::detecte:
-        t.formatted(params, int(n[0])).copyToRAM(full.data(), full.size());
-        break;
-    case Etape::refus_degagement:
-    case Etape::pas_de_poids:
-        t.formatted(params, int(n[0]), int(n[1])).copyToRAM(full.data(), full.size());
-        break;
-    default:
-        t.copyToRAM(full.data(), full.size());
-        break;
-    }
+    format(v, full);
     stylo_page::split(full.data(), title, text);
     model.title = title.data();
     model.text = text.data();
@@ -359,6 +364,54 @@ void step() {
         return;
     }
     open_screen<ScreenStylo>();
+}
+
+bool printing(Printing &out) {
+    if (!stylo::fichier()) {
+        return false;
+    }
+    const stylo::Vue v = stylo::vue();
+    out.colour = v.couleur == stylo::sans_couleur ? std::nullopt : std::optional(Color::from_raw(v.couleur)); // style: couleur du stylo (M2021 C)
+    out.pen[0] = '\0';
+    if (v.stylo > 0) {
+        StringViewUtf8Parameters<32> params;
+        _("Pen %d of %d: %s").formatted(params, int(v.stylo), int(v.stylos), stylo::nom()).copyToRAM(out.pen.data(), out.pen.size());
+    }
+    out.pressure = stylo::appui_total();
+    const bool trace = stylo::trace() && v.etape == Etape::aucune; // pas pendant le guide (calage, porte)
+    constexpr float bord = stylo_math::appui_max - stylo_math::appui_pas / 2;
+    out.less = trace && out.pressure > -bord;
+    out.more = trace && out.pressure < bord;
+    return true;
+}
+
+void press(int8_t sense) {
+    if (const float dz = stylo::appui(sense); dz != 0) {
+        marlin_client::do_babysteps_Z(dz); // « Appui + » : dz < 0, la pointe descend vers la feuille
+    }
+}
+
+bool band(std::span<char> out) {
+    if (!stylo::fichier()) {
+        return false;
+    }
+    const stylo::Vue v = stylo::vue();
+    if (v.etape != Etape::aucune) { // le titre de l'étape (« Retirez le stylo. »), coupé entre deux caractères
+        std::array<char, 192> full {};
+        std::array<char, 160> title {}, rest {};
+        format(v, full);
+        stylo_page::split(full.data(), title, rest);
+        const size_t n = stylo_math::couper_utf8(title.data(), strlen(title.data()), out.size() - 1);
+        memcpy(out.data(), title.data(), n);
+        out[n] = '\0';
+        return true;
+    }
+    if (stylo::trace()) {
+        StringViewUtf8Parameters<16> params;
+        _("Drawing · pen %d of %d").formatted(params, int(v.stylo), int(v.stylos)).copyToRAM(out.data(), out.size());
+        return true;
+    }
+    return false;
 }
 
 } // namespace od3d::stylo_gui

@@ -14779,3 +14779,46 @@ msgstr "Błąd: %s"
 #: src/gui/od3d/status_sheet_od3d.cpp
 msgid "During: %s"
 msgstr "Podczas: %s"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Pen %d of %d: %s"
+msgstr "Pisak %d z %d: %s"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Drawing · pen %d of %d"
+msgstr "Rysowanie · pisak %d z %d"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Pressure -"
+msgstr "Docisk -"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Pressure +"
+msgstr "Docisk +"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Pressure"
+msgstr "Docisk"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "Pen drawing"
+msgstr "Rysowanie"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "A5 sheet"
+msgstr "Arkusz A5"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "Door open. Remove the pen before starting."
+msgstr "Drzwi otwarte. Wyjmij pisak przed startem."
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "Draw"
+msgstr "Rysuj"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Pens: %d"
+msgstr "Pisaki: %d"

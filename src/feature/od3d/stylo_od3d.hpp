@@ -105,6 +105,9 @@ void m2022();
 float appui(int8_t sens);
 /// Total réglé pour le stylo en cours [mm], positif : plus d'appui
 float appui_total();
+/// Le fichier trace avec le stylo en cours (ses décalages posés, guide fini), jusqu'au prochain M2021 ou à la fin ; lu
+/// par l'interface
+bool trace();
 
 // ---- Crochets dans le code de Prusa ----
 
@@ -114,7 +117,8 @@ void step();
 void on_print_start(bool fichier_stylo);
 /// finalize_print : tout est remis comme avant
 void on_print_end();
-/// L'impression en cours est un fichier stylo (de PrintInit à la fin) : ni rétraction automatique, ni sécurité collision
+/// L'impression en cours est un fichier stylo (de PrintInit à la fin) : ni rétraction automatique, ni sécurité collision ;
+/// lu aussi par l'interface (atomique)
 bool fichier();
 /// G28_no_parser : true si un stylo est peut-être monté, ou porte-stylo monté et porte fermée (l'impression en cours est
 /// arrêtée)

@@ -31,6 +31,7 @@ struct FileInfo {
     int16_t bed() const { return bed_first_layer ? bed_first_layer : bed_other; }
     uint8_t used = 0; ///< bit i : l'outil i sert (au moins 0,0003 g, comme GCodeInfo::ExtruderInfo::used)
     uint8_t given = 0; ///< outils listés dans « filament used [g] »
+    uint8_t pens = 0; ///< fichier stylo (PrintForge, doc/od3d/STYLO.md §1.3) : « stylos = n » (1 à 8), 0 sinon
 
     float total_grams() const;
     bool is_used(uint8_t tool) const { return used & (1 << tool); }
@@ -40,6 +41,16 @@ struct FileInfo {
 
 /// Prend une ligne « nom = valeur » des métadonnées ; les autres noms sont ignorés
 void parse_metadata(FileInfo &info, std::string_view name, std::string_view value);
+
+/// Un stylo de l'en-tête d'un fichier stylo : « stylo_2 = Rouge ; E53935 ; bille ; … » (STYLO.md §1.3)
+struct Pen {
+    uint8_t index = 0; ///< 0 pour stylo_1
+    std::string_view name; ///< dans value : la ligne lue doit vivre tant qu'on s'en sert
+    uint32_t rgb = 0;
+    bool has_colour = false; ///< 6 chiffres hexadécimaux
+};
+/// Prend une ligne « nom = valeur » des métadonnées si c'est un stylo (stylo_1 à stylo_8)
+bool parse_pen(std::string_view name, std::string_view value, Pen &out);
 
 /// « 1d 2h 3m 4s » (temps estimé du trancheur) → secondes
 uint32_t parse_duration(std::string_view text);

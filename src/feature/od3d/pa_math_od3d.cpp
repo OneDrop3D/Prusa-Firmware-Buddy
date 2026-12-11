@@ -31,7 +31,7 @@ bool is_valid(const Params &p) {
         || !in(p.slow_s, 0.4f, 3.f) || !in(p.fast_s, 0.1f, 1.f) || p.cycles < 2 || p.cycles > 8) {
         return false;
     }
-    return profile(p).v_hi <= max_line_speed && line_length(p) <= max_line_length;
+    return profile(p).v_hi <= max_line_speed && line_length(p) <= max_line_length && block_duration_s(p) <= max_block_s;
 }
 
 float block_duration_s(const Params &p) {

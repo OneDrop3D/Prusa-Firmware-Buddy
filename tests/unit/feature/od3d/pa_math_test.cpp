@@ -201,6 +201,16 @@ TEST_CASE("PA : profil et bornes de la ligne imprimée") {
     bad = params;
     bad.cycles = 6; // ligne de plus de 200 mm
     CHECK_FALSE(pa::is_valid(bad));
+    // IMP-111 : ligne lente et courte (78 mm) mais de 12 s, plus que la trace de la sonde (9,6 s)
+    bad = params;
+    bad.slow_flow = 0.3f;
+    bad.fast_flow = 2.f;
+    bad.slow_s = 2.f;
+    bad.fast_s = 0.5f;
+    bad.cycles = 4;
+    CHECK(pa::line_length(bad) < pa::max_line_length);
+    CHECK_THAT(pa::block_duration_s(bad), WithinAbs(12.0, 1e-4));
+    CHECK_FALSE(pa::is_valid(bad));
 }
 
 TEST_CASE("PA : bloc analysé, retard ≈ τ − K") {

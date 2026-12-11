@@ -60,8 +60,11 @@ Profile profile(const Params &p);
 
 inline constexpr float max_line_length = 200.f; ///< [mm]
 inline constexpr float max_line_speed = 300.f; ///< [mm/s]
+/// IMP-111 : la trace de la sonde de force tient 9,6 s (force_probe::capacity, 1 536 points à 160 Hz) ; une ligne plus
+/// longue débordait sans que personne le lise
+inline constexpr float max_block_s = 9.f;
 
-/// Paramètres valides (cordon, débits, durées, rapport, nombre de tronçons, vitesse et longueur de la ligne)
+/// Paramètres valides (cordon, débits, durées, rapport, nombre de tronçons, vitesse, longueur et durée de la ligne)
 bool is_valid(const Params &p);
 
 /// Durée d'une ligne (un K) : lancement lent, puis cycles × (rapide + lent), sans les rampes [s]

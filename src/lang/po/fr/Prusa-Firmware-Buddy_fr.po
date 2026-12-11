@@ -14267,3 +14267,11 @@ msgid ""
 msgstr ""
 "Indisponible :\n"
 "impression en cours"
+
+#: src/gui/od3d/atelier_od3d.cpp
+msgid ""
+"Printer busy.\n"
+"Try again."
+msgstr ""
+"Imprimante occupée.\n"
+"Réessayez."

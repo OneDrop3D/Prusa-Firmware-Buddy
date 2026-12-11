@@ -14830,3 +14830,11 @@ msgid ""
 msgstr ""
 "Niedostępne:\n"
 "trwa drukowanie"
+
+#: src/gui/od3d/atelier_od3d.cpp
+msgid ""
+"Printer busy.\n"
+"Try again."
+msgstr ""
+"Drukarka zajęta.\n"
+"Spróbuj ponownie."

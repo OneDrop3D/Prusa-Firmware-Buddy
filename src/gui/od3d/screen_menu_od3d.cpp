@@ -102,8 +102,9 @@ void MI_UI_MEASURE::click(IWindowMenu &) {
         MsgBoxWarning(_("Insert a USB drive"), Responses_Ok);
         return;
     }
-    marlin_client::gcode("M2010");
-    MsgBoxInfo(_("Screen timings added to OD3D_UI.CSV on the USB drive."), Responses_Ok);
+    if (try_gcode("M2010")) {
+        MsgBoxInfo(_("Screen timings added to OD3D_UI.CSV on the USB drive."), Responses_Ok);
+    }
 }
 
 // Titre court : l'en-tête n'a la place que de 19 caractères (petite police, heure sur 24 h)

@@ -29,8 +29,9 @@ namespace {
         if (MsgBoxQuestion(question, Responses_YesNo) != Response::Yes) {
             return false;
         }
-        marlin_client::gcode_printf("M1999 B1 P%u", unsigned(slot));
-        return true;
+        char gcode[16];
+        snprintf(gcode, sizeof(gcode), "M1999 B1 P%u", unsigned(slot));
+        return try_gcode(gcode); // UI-35 : file pleine, le choix reste ouvert
     }
 
 } // namespace

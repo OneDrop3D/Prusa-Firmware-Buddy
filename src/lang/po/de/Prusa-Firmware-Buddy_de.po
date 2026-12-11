@@ -15055,3 +15055,11 @@ msgid ""
 msgstr ""
 "Nicht verfügbar:\n"
 "Druck läuft"
+
+#: src/gui/od3d/atelier_od3d.cpp
+msgid ""
+"Printer busy.\n"
+"Try again."
+msgstr ""
+"Drucker belegt.\n"
+"Bitte erneut."

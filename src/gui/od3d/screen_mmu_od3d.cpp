@@ -414,12 +414,13 @@ ScreenMMUMotors::ScreenMMUMotors(std::index_sequence<I...>)
 }
 
 ScreenMMUMotors::~ScreenMMUMotors() {
-    // Sans dialogue (destruction de l'écran) : simple mise en file du G-code
+    // Sans dialogue (destruction de l'écran) : mise en file sans attendre (UI-35 : file pleine, pas d'écran rouge ; le MMU
+    // arrête seul le nettoyage au bout de 60 s)
     if (cleaning && atelier::mmu_active()) {
-        marlin_client::gcode("M708 A0x24 X0"); // le MMU l'arrêterait seul au bout de 60 s
+        (void)marlin_client::gcode_try("M708 A0x24 X0");
     }
     if (engaged_here && atelier::mmu_active() && MMU2::mmu2.IdlerSlot() < park) {
-        marlin_client::gcode("M708 A0x1c X5");
+        (void)marlin_client::gcode_try("M708 A0x1c X5");
     }
 }
 

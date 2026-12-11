@@ -354,16 +354,22 @@ namespace {
         }
     }
 
+    // UI-35 : chaque G-code de l'assistant part sans attendre (try_gcode) ; file pleine, l'étape ne change pas et le clic
+    // (ou le tour suivant, pour ce que update() enchaîne) le relance
+
     void enter_cooling() {
-        marlin_client::gcode("M1989 H"); // chauffe coupée, ventilateur, origine (sans l'accéléromètre), buse au centre
-        flow.stage = Stage::cooling;
+        if (try_gcode("M1989 H")) { // chauffe coupée, ventilateur, origine (sans l'accéléromètre), buse au centre
+            flow.stage = Stage::cooling;
+        }
     }
 
     /// « Continuer » une fois l'accéléromètre fixé : M1989 A le vérifie
     void start_check() {
-        flow.checks_at_request = assistant::check_count();
-        marlin_client::gcode("M1989 A");
-        flow.stage = Stage::checking;
+        const uint16_t checks = assistant::check_count();
+        if (try_gcode("M1989 A")) {
+            flow.checks_at_request = checks;
+            flow.stage = Stage::checking;
+        }
     }
 
     /// Accéléromètre à fixer le temps des tests (CORE One) : chaussette, pose, retrait. Celui de la CORE One L est dans
@@ -378,11 +384,14 @@ namespace {
     /// avant « Retirez l'accéléromètre »), ou tous les autres
     void run_part(bool accel) {
         const uint32_t part = flow.mask & (accel ? cold_tests() : ~accel_tests()) & ~flow.started;
-        flow.started |= part;
-        flow.runs_at_start = assistant::progress().runs;
+        const uint16_t runs = assistant::progress().runs;
         char gcode[40];
         snprintf(gcode, sizeof(gcode), "M1989 R%lu S%lu", static_cast<unsigned long>(part), static_cast<unsigned long>(part & redo_tests()));
-        marlin_client::gcode(gcode);
+        if (!try_gcode(gcode)) {
+            return;
+        }
+        flow.started |= part;
+        flow.runs_at_start = runs;
         flow.stage = accel ? Stage::accel_run : Stage::cell_run;
     }
 
@@ -475,19 +484,20 @@ namespace {
             break;
         case Stage::bed_full:
             assistant::request_cancel();
-            marlin_client::gcode("M1989 C"); // la série en pause passe les étapes restantes et finit
-            flow.stage = Stage::cell_run;
+            if (try_gcode("M1989 C")) { // la série en pause passe les étapes restantes et finit
+                flow.stage = Stage::cell_run;
+            }
             break;
         case Stage::cooling:
         case Stage::sock_off:
-            marlin_client::gcode("M107");
+            (void)try_gcode("M107"); // ventilateur de M1989 H ; file pleine, il tourne jusqu'à la prochaine consigne
             next_after_accel(); // chaussette retirée, ou accéléromètre fixé avant une origine perdue : le retrait d'abord
             break;
         case Stage::attach:
         case Stage::checking:
         case Stage::rehome:
             // Chaussette retirée, accéléromètre peut-être fixé : les remettre en ordre avant toute chauffe
-            marlin_client::gcode("M107");
+            (void)try_gcode("M107");
             flow.stage = attachable ? Stage::detach : Stage::summary;
             break;
         default:
@@ -1718,7 +1728,7 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
         break;
     case Stage::cooling:
         if (tag == tag_a && cold() && !marlin_vars().is_processing.get()) {
-            marlin_client::gcode("M107"); // ventilateur de M1989 H
+            (void)try_gcode("M107"); // ventilateur de M1989 H
             if (!attachable) {
                 start_check();
             } else {
@@ -1766,7 +1776,7 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
         break;
     case Stage::bed_full:
         if (tag == tag_a) {
-            marlin_client::gcode("M1989 C"); // plateau nettoyé : l'étape en attente repart (update() revient à la série)
+            try_gcode("M1989 C"); // plateau nettoyé : l'étape en attente repart (update() revient à la série)
         } else {
             cancel();
         }

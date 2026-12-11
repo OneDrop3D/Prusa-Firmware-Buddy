@@ -1,5 +1,6 @@
 /// @file
 #include "screen_skew_od3d.hpp"
+#include "atelier_od3d.hpp" // try_gcode
 
 #include "value_editor_od3d.hpp"
 #include "widgets_od3d.hpp"
@@ -134,7 +135,11 @@ void MI_SKEW_APPLY::click(IWindowMenu &) {
         return;
     }
     // M852 enregistre le facteur (config_store) et l'applique dans le fil de Marlin
-    marlin_client::gcode_printf("M852 I%.6f", static_cast<double>(total));
+    char gcode[24];
+    snprintf(gcode, sizeof(gcode), "M852 I%.6f", static_cast<double>(total));
+    if (!try_gcode(gcode)) {
+        return; // mesures gardées : « Appliquer » de nouveau
+    }
     calib_assistant::record_done(calib_registry::Test::skew); // l'assistant ne la demande plus (jusqu'à sa prochaine version)
     // Mesures consommées : un 2e « Appliquer » ajoutait encore l'écart (REV-1). Revenues au carré d'équerre (écart
     // nul, testé dans skew_od3d_test.cpp), elles attendent la pièce réimprimée ; la boîte refermée les redessine.
@@ -162,7 +167,7 @@ MI_SKEW_RESET::MI_SKEW_RESET()
     : IWindowMenuItem(_("Reset to zero"), &img::cycle_16x16, enabled_unless_printing(), is_hidden_t::no) {}
 
 void MI_SKEW_RESET::click(IWindowMenu &) {
-    marlin_client::gcode("M852 I0");
+    try_gcode("M852 I0");
 }
 
 void MI_SKEW_RESET::Loop() {

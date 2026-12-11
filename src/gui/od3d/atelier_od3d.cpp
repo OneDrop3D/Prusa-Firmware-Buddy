@@ -156,6 +156,14 @@ void draw_label(Rect16 area, const string_view_utf8 &label, const img::Resource 
 
 // style-fin
 
+bool try_gcode(const char *gcode) {
+    if (marlin_client::gcode_try(gcode) == marlin_client::GcodeTryResult::Submitted) {
+        return true;
+    }
+    show_notice(_("Printer busy.\nTry again."));
+    return false;
+}
+
 namespace atelier {
 
     // Les teintes de spool::tint (une seule table) ; le nom se place selon la langue

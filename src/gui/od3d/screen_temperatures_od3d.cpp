@@ -1,5 +1,6 @@
 /// @file
 #include "screen_temperatures_od3d.hpp"
+#include "atelier_od3d.hpp" // try_gcode
 
 #include "menu_od3d.hpp"
 #include "thumbnail_od3d.hpp"
@@ -130,7 +131,7 @@ namespace {
     }
 
     void preheat() {
-        marlin_client::gcode("M1700 T-1"); // le préchauffage de Prusa (liste des filaments), comme son accueil
+        try_gcode("M1700 T-1"); // le préchauffage de Prusa (liste des filaments), comme son accueil
     }
 
     void open_presets() {

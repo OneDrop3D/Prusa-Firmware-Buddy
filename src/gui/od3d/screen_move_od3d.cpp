@@ -1,5 +1,6 @@
 /// @file
 #include "screen_move_od3d.hpp"
+#include "atelier_od3d.hpp" // try_gcode
 
 #include "menu_od3d.hpp"
 #include "screen_mmu_od3d.hpp"
@@ -83,19 +84,19 @@ namespace {
 
     void home_all() {
         if (not_printing()) {
-            marlin_client::gcode("G28 P I"); // comme « Prise d'origine Auto » de Prusa hors impression
+            try_gcode("G28 P I"); // comme « Prise d'origine Auto » de Prusa hors impression
         }
     }
 
     void home_xy() {
         if (not_printing()) {
-            marlin_client::gcode("G28 X Y I");
+            try_gcode("G28 X Y I");
         }
     }
 
     void disable_motors() {
         if (not_printing()) {
-            marlin_client::gcode("M18"); // comme « Désactiver les moteurs » de Prusa sur la CORE One
+            try_gcode("M18"); // comme « Désactiver les moteurs » de Prusa sur la CORE One
         }
     }
 

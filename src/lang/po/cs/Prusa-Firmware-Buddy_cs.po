@@ -14714,3 +14714,11 @@ msgid ""
 msgstr ""
 "Nedostupné:\n"
 "probíhá tisk"
+
+#: src/gui/od3d/atelier_od3d.cpp
+msgid ""
+"Printer busy.\n"
+"Try again."
+msgstr ""
+"Tiskárna pracuje.\n"
+"Zkuste znovu."

@@ -221,7 +221,7 @@ void ScreenMmuSpeed::windowEvent(window_t *sender, GUI_event_t event, void *para
             chosen_slot = uint8_t((chosen_slot + 1) % ms::slots);
             show_slot();
         } else if (tag == Tag::tag_prusa) {
-            marlin_client::gcode("M2002 R");
+            try_gcode("M2002 R");
         }
         update();
         return;

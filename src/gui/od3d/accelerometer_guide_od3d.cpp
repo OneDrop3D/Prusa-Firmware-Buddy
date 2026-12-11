@@ -1,5 +1,6 @@
 /// @file
 #include "accelerometer_guide_od3d.hpp"
+#include "atelier_od3d.hpp" // try_gcode
 
 #include <common/marlin_vars.hpp>
 #include <i18n.h>
@@ -37,7 +38,7 @@ bool accelerometer_homed_or_home() {
         return true;
     }
     if (!marlin_vars().is_processing.get()) {
-        marlin_client::gcode("M1989 H"); // comme l'assistant : chauffe coupée, ventilateur si chaude, origine, tête au centre
+        try_gcode("M1989 H"); // comme l'assistant : chauffe coupée, ventilateur si chaude, origine, tête au centre
     }
     return false;
 }

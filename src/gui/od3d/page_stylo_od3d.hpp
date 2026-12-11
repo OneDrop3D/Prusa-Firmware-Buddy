@@ -5,8 +5,8 @@
 ///   en bas à gauche (sur deux colonnes s'il est seul), le second, « Arrêter » à droite.
 /// - Calage X/Y à la main (E7) : la croix de « Déplacer » (page_move_od3d.hpp), le rond au milieu, la colonne Z, la
 ///   force et les pas ; calage Z à la main (E8) : la poche vue de côté à la place de la croix.
-/// L'écran (screen_stylo_od3d.hpp) traduit et coupe les textes (lignes qui tiennent dans text_zone()), remplit le modèle
-/// et pose une cible par bouton (target()).
+/// L'écran (screen_stylo_od3d.hpp) traduit les textes et les coupe en titre et consigne (split()), remplit le modèle et
+/// pose une cible par bouton (target()).
 #pragma once
 
 #include "layout_od3d.hpp"
@@ -54,7 +54,7 @@ struct StyloModel {
     style::Tone tone = style::Tone::neutral; ///< le marqueur, et la partie du schéma en défaut
     Color pen {}; ///< Marker::pen : la couleur du stylo (M2021 C)
     uint8_t phase = 0; ///< la flèche du schéma avance (0 à 3)
-    const char *title = ""; ///< lignes séparées par '\n', coupées par l'écran
+    const char *title = ""; ///< coupés en lignes au dessin
     const char *text = "";
     ui::Text force {}; ///< « 12 g » : la carte « Force » ; vide : pas de carte
     const char *z = ""; ///< « Z 21.3 » (calages à la main)
@@ -139,13 +139,12 @@ namespace stylo_page {
     /// Ce que couvre la flèche du schéma dans toutes ses positions (vide : pas de flèche) : à recomposer quand elle avance
     Rect16 arrow(const M &m);
 
-    /// Lignes du titre au plus (gras) ; la consigne prend la place qui reste dans text_zone()
+    /// Lignes du titre au plus (gras) ; la consigne prend la place qui reste dans lines_zone()
     inline constexpr uint8_t title_lines = 3;
 
     /// Coupe un texte traduit en titre (jusqu'au premier '\n', sinon jusqu'à la fin de la première phrase) et consigne
-    /// (le reste), chacun en lignes qui tiennent dans lines_zone(m) : le modèle doit déjà avoir sa disposition, son
-    /// schéma, son marqueur et ce qui est sous le texte
-    void fit(const M &m, const char *full, std::span<char> title, std::span<char> text);
+    /// (le reste) ; la page les coupe en lignes au dessin (ui::paragraph)
+    void split(const char *full, std::span<char> title, std::span<char> text);
 
 } // namespace stylo_page
 

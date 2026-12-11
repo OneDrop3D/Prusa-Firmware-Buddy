@@ -277,6 +277,11 @@ Frame::Entry *Frame::add(const void *key, const string_view_utf8 *view, size_t b
 std::span<const char> Frame::chars(const Text &t) {
     switch (t.kind) {
     case Text::Kind::ram:
+#ifdef UNITTESTS
+        if (t.chars && test_ram) {
+            return test_ram(t.chars);
+        }
+#endif
         return t.chars ? std::span<const char>(t.chars, strlen(t.chars)) : std::span<const char>();
     case Text::Kind::msgid:
     case Text::Kind::view: {

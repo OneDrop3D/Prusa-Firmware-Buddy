@@ -11,7 +11,9 @@
 /// 4. (planches) une case ne peint pas hors de son rectangle agrandi de 2 px ;
 /// 5. contraste de chaque texte contre la moyenne des points dessous : 4,5:1 (3:1 en gras sur l'accent), listé dans
 ///    <image>.contrastes.txt ; une page échoue pour un texte actif sous le seuil (une planche le liste seulement) ;
-/// 6. coût : points écrits par page et par bande, dans <image>.cout.txt.
+/// 6. coût : points écrits par page et par bande, dans <image>.cout.txt ;
+/// 7. textes trop longs (chaque traduction et chaque tampon du modèle allongés à ~150 octets) : les mêmes redessins
+///    partiels donnent encore le dessin complet (un composant qui déborde de son rectangle n'y serait pas repeint).
 ///
 /// Emploi :
 ///   banc::Planche p("boutons");                       // une image par fond et par thème, rendue à la fin de la portée
@@ -61,7 +63,7 @@ void render(Image &image, Rect16 rect, ui::Paint paint, const void *model, Optio
 /// Une page entière : son dessin
 using Draw = std::function<void(ui::Canvas &)>;
 
-/// Une vraie page, dans les 3 thèmes, avec les vérifications 1, 2, 3, 5 et 6
+/// Une vraie page, dans les 3 thèmes, avec les vérifications 1, 2, 3, 5, 6 et 7
 void page(const char *name, const Draw &draw);
 
 template <class Model>
@@ -74,7 +76,7 @@ void page(const char *name, void (*draw)(ui::Canvas &, const Model &), const Mod
 void page_in(theme::Id id, const char *name, const std::function<Draw()> &make);
 
 /// Une planche : des cases légendées, posées de gauche à droite sur l'écran (plusieurs images s'il le faut), sur les
-/// deux fonds et dans les 3 thèmes, rendues à la fin de sa portée avec les vérifications 1 à 4 et 6 (5 : listée)
+/// deux fonds et dans les 3 thèmes, rendues à la fin de sa portée avec les vérifications 1 à 4, 6 et 7 (5 : listée)
 class Planche {
 public:
     using Cell = std::function<void(ui::Canvas &, Rect16)>;

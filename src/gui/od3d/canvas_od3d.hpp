@@ -233,6 +233,8 @@ void *frame_alloc(size_t bytes);
 inline bool (*test_text)(Rect16 box, Color fg, style::FontRole font, std::span<const char> utf8) = nullptr;
 /// Banc : points écrits dans les bandes (coût d'une page)
 inline uint32_t test_written = 0;
+/// Banc : un tampon du modèle (ui::raw) lu à la place d'un autre (textes trop longs) ; nullptr : tel quel
+inline std::span<const char> (*test_ram)(const char *chars) = nullptr;
 #endif
 
 } // namespace od3d::ui

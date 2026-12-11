@@ -24,6 +24,22 @@ namespace {
     bool collect = false; ///< relever les textes (vérification 5)
     bool draw_texts = true;
     bool labels = false; ///< légende d'une planche : hors du contrôle de contraste
+    bool long_texts = false; ///< vérification 7 : chaque texte fait ~150 octets
+
+    /// s allongé à ~150 octets, accents compris (sous les 160 octets du tampon de Frame::chars)
+    std::string lengthen(std::string s) {
+        while (s.size() < 140) {
+            s += " \xC3\xA9t\xC3\xA9 tr\xC3\xA8s long";
+        }
+        return s;
+    }
+
+    /// Un tampon du modèle allongé, à la même adresse d'une bande à l'autre (ui::test_ram)
+    std::span<const char> long_ram(const char *chars) {
+        static std::unordered_map<std::string, std::string> kept;
+        const std::string &s = kept.try_emplace(chars, lengthen(chars)).first->second;
+        return { s.data(), s.size() };
+    }
 
     struct Seen {
         Rect16 box;
@@ -154,19 +170,31 @@ namespace {
         render(short_heap, screen, paint, model, { .frame_max = 3072 });
         check_same(short_heap, full, "Frame de 3 Ko (tas court)", name);
 
-        // 1. Redessins partiels, depuis une image où ces rectangles sont effacés
-        uint32_t s = 0x0D3D2026;
-        for (int k = 0; k < 20; ++k) {
-            const int x = int(next_random(s) % style::screen_w), y = int(next_random(s) % style::screen_h);
-            const int w = 1 + int(next_random(s) % std::min(200, style::screen_w - x)), h = 1 + int(next_random(s) % std::min(120, style::screen_h - y));
-            const Rect16 r(x, y, uint16_t(w), uint16_t(h));
-            Image part = full;
-            for (int yy = y; yy < y + h; ++yy) {
-                std::fill_n(part.px.data() + (size_t(yy) * part.w + x) * 3, w * 3, uint8_t(0xC3));
+        // 1. Redessins partiels, depuis une image où ces rectangles sont effacés ; 7. les mêmes avec des textes trop longs
+        // (traductions et tampons du modèle) : un composant qui déborde de son rectangle n'y serait pas toujours repeint
+        Image full_long;
+        for (const bool too_long : { false, true }) {
+            long_texts = too_long;
+            ui::test_ram = too_long ? long_ram : nullptr;
+            if (too_long) {
+                render(full_long, screen, paint, model);
             }
-            render(part, r, paint, model);
-            check_same(part, full, "redessin de {" + std::to_string(x) + ", " + std::to_string(y) + ", " + std::to_string(w) + ", " + std::to_string(h) + "}", name);
+            const Image &want = too_long ? full_long : full;
+            uint32_t s = 0x0D3D2026;
+            for (int k = 0; k < 20; ++k) {
+                const int x = int(next_random(s) % style::screen_w), y = int(next_random(s) % style::screen_h);
+                const int w = 1 + int(next_random(s) % std::min(200, style::screen_w - x)), h = 1 + int(next_random(s) % std::min(120, style::screen_h - y));
+                const Rect16 r(x, y, uint16_t(w), uint16_t(h));
+                Image part = want;
+                for (int yy = y; yy < y + h; ++yy) {
+                    std::fill_n(part.px.data() + (size_t(yy) * part.w + x) * 3, w * 3, uint8_t(0xC3));
+                }
+                render(part, r, paint, model);
+                check_same(part, want, std::string(too_long ? "textes trop longs, " : "") + "redessin de {" + std::to_string(x) + ", " + std::to_string(y) + ", " + std::to_string(w) + ", " + std::to_string(h) + "}", name);
+            }
         }
+        long_texts = false;
+        ui::test_ram = nullptr;
 
         // 5. Contraste de chaque texte contre la moyenne des points dessous (la page sans ses textes)
         draw_texts = false;
@@ -440,6 +468,10 @@ namespace {
 string_view_utf8 translate(const char *msgid) {
     const auto &t = french();
     const auto it = t.find(msgid);
+    if (banc::long_texts) { // vérification 7
+        static std::unordered_map<const char *, std::string> kept;
+        return string_view_utf8::MakeRAM(kept.try_emplace(msgid, banc::lengthen(it == t.end() ? msgid : it->second)).first->second.c_str());
+    }
     return it == t.end() ? string_view_utf8::MakeCPUFLASH(msgid) : string_view_utf8::MakeRAM(it->second.c_str());
 }
 

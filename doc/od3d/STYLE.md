@@ -366,7 +366,9 @@ nouveau se voit tout de suite.
   `pages_reglages.cpp`, l'onglet Réglages, les listes et la feuille de valeur) :
   `banc::page("reglages", draw_settings, exemple_reglages());`. Elle est rendue dans Classique, Légende et Ferrari, en
   français (le `.po` du dépôt), et vérifiée : 20 redessins partiels = dessin complet, bandes de 1, 2 et 6 lignes, tas
-  plein, **contraste 4,5:1** de chaque texte actif (3:1 en gras sur l'accent), coût. Un composant : une planche,
+  plein, tas court (`Frame` de 3 Ko), les mêmes redessins avec des textes trop longs (~150 octets : un composant ne
+  peint jamais hors de son rectangle, même quand son texte n'y tient pas), **contraste 4,5:1** de chaque texte actif
+  (3:1 en gras sur l'accent), coût. Un composant : une planche,
   `banc::Planche p("nom"); p.cell("légende", w, h, [](ui::Canvas &c, Rect16 r) { … });` (sur les deux fonds, et une case
   ne peint pas hors de son rectangle + 2 px).
 - Sur le Mac : `python utils/build_tests.py` n'est pas possible ; un lanceur clang (hors dépôt) compile le banc et

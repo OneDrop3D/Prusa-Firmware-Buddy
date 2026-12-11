@@ -142,7 +142,7 @@ La durée est celle que calcule le générateur ; elle ne compte pas les calages
 
 ### 1.7 Constantes du firmware (dans `stylo_math_od3d.hpp`, nulle part ailleurs)
 
-Coin bas gauche de la feuille par rapport au rond (+20 ; −130). Point du calage Z (+1 ; +30). Rond nominal en machine (31,9 ; 132,0). Décalage stylo − buse nominal (+13,8 ; −38,4) : porte-stylo remesuré le 11/12 (`plaque coté E1.stl` du 11/12 10 h 37, SHA-256 `0d26bce2636e82dd…` ; vis `vis bloque style.stl`, `71407c2a32305ddb…`), axe de la bague à (+13,8 ; −41,4), un stylo de Ø 8 à 20 plaqué au fond de la bague entre −35,4 et −41,4 (STY-07). Hauteur atteignable sur la feuille : Y 180,6 en nominal, 175,6 au pire (stylo de Ø 20, base 2 mm au fond) : **marge du haut de 40 mm conseillée** (zone Y 6 → 170). Position d'échange : buse (205 ; 40), Z 120. Survol : pointe à 14 mm (rond 11 + 3). Papier 0,10. Seuils de départ : buse ≤ 50 °C, plateau ≤ 40 °C. Dépassement : 7 mini, 60 maxi. Buse jamais sous Y 35 pendant nos trajets en mode stylo (STY-19 : pas pendant l'origine, qui va à Y −19, la mesure du plateau, qui va à Y 13,7, ni l'aération automatique, Y −18 : porte ouverte). Pause et fin : Prusa se gare au fond, en (202 ; 211) ; pendant le tracé, le parcage reste dans la boîte du dessin (butées).
+Modèles mesurés le 11/12 au soir (dossier `core one Ecriture` de l'utilisateur) : base `outils palteau/Base plateau.stl` (19 h 20, SHA-256 `9fb7186590c198b7…`), porte-stylo `outils tete /plaque coté E1.stl` (19 h 14, `922043d116338111…`), vis `outils tete /Vise/vis bloque style.stl` (17 h 08, `d4083e57509fa7ec…`). Coin bas gauche de la feuille par rapport au rond (+20,5 ; −125) : l'ouverture du cadre fait 148,0 (la feuille y tient juste), la barre du haut est à +85. Point du calage Z (+1 ; +30). Rond nominal en machine (31,9 ; 127,0). La base ne tient que par les deux pions du fond (plus de patte ni de vis) ; ses barres de côté (5 mm de haut) longent la feuille de Y 60 à 210. Décalage stylo − buse nominal (+13,8 ; −36,9) : porte-stylo recalé sur `tête.step` par ses deux trous M3 (les vis qui le tiennent) et les faces de la plaque de Prusa, axe de la bague à (+13,8 ; −39,75) (−40,0 par le contour), un stylo de Ø 8 à 20 plaqué au fond de la bague entre −33,9 et −39,9 (STY-07 ; le recalage du matin, par sommets, donnait −41,4 : faux de 1,7 mm, la bague n'a pas bougé par rapport aux trous). La vis (tête Ø 19 × 6, filet M10 de 25,4) serre un stylo de Ø 3,1 à 20. Hauteur atteignable sur la feuille : Y 182,1 en nominal, 177,1 au pire (stylo de Ø 20, base 2 mm au fond) : **marge du haut de 40 mm conseillée** (zone Y 6 → 170). Position d'échange : buse (205 ; 40), Z 120. Survol : pointe à 14 mm (rond 11 + 3). Papier 0,10. Seuils de départ : buse ≤ 50 °C, plateau ≤ 40 °C. Dépassement : 7 mini, 60 maxi. Buse jamais sous Y 35 pendant nos trajets en mode stylo (STY-19 : pas pendant l'origine, qui va à Y −19, la mesure du plateau, qui va à Y 13,7, ni l'aération automatique, Y −18 : porte ouverte). Pause et fin : Prusa se gare au fond, en (202 ; 211) ; pendant le tracé, le parcage reste dans la boîte du dessin (butées).
 
 ---
 
@@ -378,9 +378,10 @@ phase près (0,16 mm), arrondi au cycle (0,32 mm) avec la phase gardée en calib
 longueur de l'axe sur la CORE One. Donc un obstacle rigide qui arrête la tête avant la vraie butée donne une **origine
 fausse sans message** (l'affinage mesure jusqu'au même obstacle) ; seul un contact mou ou irrégulier fait échouer.
 
-**Ce que dépasse la pièce** (`plaque coté E1.stl` recalée sur `tête.step`) : à droite, rien (37,4 mm de la buse pour
-41,3 à la tête) : l'origine X n'est pas gênée. Devant, la plaque va à 59,9 mm devant la buse pour 19,2 à la tête :
-**40,7 mm de plus** (la tête de vis jusqu'à 64 mm, audit STY-07), entre 42 et 97 mm au-dessus de la pointe de la buse.
+**Ce que dépasse la pièce** (`plaque coté E1.stl` du 11/12 au soir, recalée sur `tête.step` par ses deux trous M3) : à
+droite, rien (37,4 mm de la buse pour 41,3 à la tête) : l'origine X n'est pas gênée. Devant, la plaque va à 58,3 mm devant
+la buse pour 19,2 à la tête : **39,1 mm de plus** (la tête de vis : 50 mm de plus avec un stylo de Ø 8, 62 avec un Ø 20),
+entre 45 et 100 mm au-dessus de la pointe de la buse.
 C'est l'origine Y, devant, qui est en jeu : porte ouverte la pièce passe dans l'ouverture (l'origine marche, essai du
 11/12) ; porte fermée elle taperait la porte et l'origine serait fausse : d'où la règle actuelle, gardée (porte-stylo
 monté et porte fermée, toute origine est refusée ; stylo monté, toujours).
@@ -393,7 +394,7 @@ calibration), et la butée du fond d'une CORE One sans INDX n'est pas connue : p
 acceptée au contact de la pièce sur la porte avec un décalage connu : refusée (verre, jeu de la porte, contact mou) ;
 (d) pas d'origine X/Y, repère par le rond : refusée (Z se fait à X/Y connus, des moteurs coupés perdent tout) ;
 (e) déplacer la bague sur le côté gauche de la tête (−X, ce n'est pas un sens d'origine) : plus rien devant le gabarit
-de la tête (il faut reculer l'avant de la pièce de 41 mm, 64 avec la vis) ; la course à gauche perd environ 30 à 45 mm,
+de la tête (il faut reculer l'avant de la pièce de 39 mm, 62 avec la vis) ; la course à gauche perd environ 30 à 45 mm,
 la feuille reste atteignable. Recommandé : garder la règle actuelle (porte ouverte pour l'origine), et (e) si la porte
 doit rester fermée. (b) ne s'écrit pas sans essai sur la machine, le doigt sur l'interrupteur.
 

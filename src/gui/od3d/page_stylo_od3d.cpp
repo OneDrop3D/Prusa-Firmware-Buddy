@@ -22,8 +22,9 @@ namespace {
         return m.tone == style::Tone::neutral ? style::accent : style::tone_color(m.tone);
     }
 
-    // style-debut: schémas du guide, à l'échelle de la base (vue de dessus : mm de la machine, doc/od3d/STYLO.md §1.7 et
-    // plan du stylo §0.1) ou en millièmes du puits (vues de côté) ; une flèche qui avance montre le geste demandé
+    // style-debut: schémas du guide, à l'échelle de la base (vue de dessus : mm de la machine, base du 11/12 au soir,
+    // doc/od3d/STYLO.md §1.7, rond en (31,9 ; 127)) ou en millièmes du puits (vues de côté) ; une flèche qui avance
+    // montre le geste demandé
 
     /// Vue de dessus du plateau (250 × 220 mm), le fond (Y 220) en haut
     struct Plan {
@@ -99,30 +100,30 @@ namespace {
         const Plan pl = plan(r);
         c.round(pl.mm(0, 0, bed_w, bed_h), style::radius_small, style::secondary);
         if (m.pic == M::Pic::bed_out) { // plateau à vider (STY-05) : la place de la base, en contour, et la flèche qui la sort
-            c.border(pl.mm(18.9f, 2, 204.9f, 223), 0, style::text_muted, style::line_w);
+            c.border(pl.mm(16.9f, 2, 205.9f, 223), 0, style::text_muted, style::line_w);
             return;
         }
         if (m.pic == M::Pic::bed) {
             return; // plateau vide
         }
         const Color hi = highlight(m);
-        const Rect16 sheet = pl.mm(51.9f, 2, 199.9f, 212);
+        const Rect16 sheet = pl.mm(52.4f, 2, 200.4f, 212);
         c.fill(sheet, style::text_soft);
         if (m.pic == M::Pic::sheet) {
             c.border(sheet, 0, hi, style::border_w);
         }
-        c.fill(pl.mm(46.9f, 112, 51.4f, 222), style::text_muted); // barre gauche
-        c.fill(pl.mm(46.9f, 212, 204.9f, 223), style::text_muted); // barre du haut
-        c.fill(pl.mm(200.4f, 112, 204.9f, 222), style::text_muted); // barre droite
-        c.fill(pl.mm(26.9f, 127, 46.9f, 142), style::text_muted); // socle du rond
-        const Rect16 pocket = pl.mm(18.9f, 144, 46.9f, 200);
+        c.fill(pl.mm(46.9f, 62, 52.4f, 222), style::text_muted); // barre gauche
+        c.fill(pl.mm(46.9f, 212, 205.9f, 223), style::text_muted); // barre du haut
+        c.fill(pl.mm(200.4f, 62, 205.9f, 222), style::text_muted); // barre droite
+        c.fill(pl.mm(26.9f, 122, 46.9f, 137), style::text_muted); // socle du rond
+        const Rect16 pocket = pl.mm(18.9f, 139, 46.9f, 195);
         if (m.pic == M::Pic::pocket) {
             c.fill(pocket, hi, 96);
             c.border(pocket, 0, hi, style::border_w);
         } else {
             c.border(pocket, 0, style::text_muted, style::line_w);
         }
-        const point_i16_t o = pl.at(31.9f, 132);
+        const point_i16_t o = pl.at(31.9f, 127);
         const int16_t d = std::max<int16_t>(int16_t(10 * pl.s), style::icon - 4); // plus grand qu'à l'échelle : on le voit
         const Rect16 disc = layout::centered(Rect16(o.x, o.y, 1, 1), d, d);
         if (m.pic == M::Pic::disc) {

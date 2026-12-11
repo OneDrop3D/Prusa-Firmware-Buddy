@@ -27,22 +27,26 @@ struct Rect {
     float x0, y0, x1, y1;
 };
 
-// ---- Cotes (mesures du 10/12, plan PLAN_2026-12-10_stylo.md §0) ----
+// ---- Cotes (base et porte-stylo remesurés le 11/12 au soir, doc/od3d/STYLO.md §1.7) ----
 
 inline constexpr float feuille_l = 148.f; ///< A5, toujours en portrait
 inline constexpr float feuille_h = 210.f;
-inline constexpr Point coin_feuille { 20.f, -130.f }; ///< coin bas gauche de la feuille, repère du rond
-/// Bande de chaque côté de la feuille où le dessin ne va pas (R4, STY-11) : les barres du cadre (5 mm de haut) sont à
-/// 0,5 mm de la feuille, et le corps du stylo (rayon 4 à 10 mm) les frotterait
+/// Coin bas gauche de la feuille, repère du rond : l'ouverture du cadre fait 148,0 (la feuille y tient juste), le
+/// haut de la feuille contre la barre du haut à +85
+inline constexpr Point coin_feuille { 20.5f, -125.f };
+/// Bande de chaque côté de la feuille où le dessin ne va pas (R4, STY-11) : les barres du cadre (5 mm de haut) touchent
+/// la feuille de Y 60 à 210, et le corps du stylo (rayon 4 à 10 mm) les frotterait
 inline constexpr float marge_cote = 5.f;
 inline constexpr Point point_calage_z { 1.f, 30.f }; ///< pointe dans la poche (tôle nue), repère du rond
-inline constexpr Point rond_nominal { 31.9f, 132.f }; ///< centre du rond en machine (± 2 mm)
+inline constexpr Point rond_nominal { 31.9f, 127.f }; ///< centre du rond en machine (± 2 mm), base sur les pions
 /// Pointe − buse, stylo plaqué au fond de la bague par la vis : la seule cote du porte-stylo (STY-07). Remesurée le 11/12
-/// sur « outils tete /plaque coté E1.stl » (11/12 10 h 37, SHA-256 0d26bce2636e82dd…) : axe de la bague à (+13,8 ;
-/// −41,4) de la buse (recalage sur tête.step, ± 0,7), Ø 20 ; un stylo de Ø d a son axe à −41,4 + (10 − d/2) en Y, de
-/// −35,4 (Ø 8) à −41,4 (Ø 20) : milieu −38,4. À remesurer si la pièce change
-inline constexpr Point decalage_nominal { 13.8f, -38.4f };
-/// Buse quand la pointe est au centre du rond, en nominal : (18,1 ; 170,4)
+/// au soir sur « outils tete /plaque coté E1.stl » (19 h 14, SHA-256 922043d116338111…), recalée sur tête.step par
+/// ses deux trous M3 (les vis qui la tiennent) et les faces de la plaque de Prusa : axe de la bague à (+13,8 ; −39,75)
+/// de la buse (−40,0 par le contour ; ± 0,4, le jeu des trous). Le recalage du matin par sommets (16 paires) donnait
+/// −41,4 : faux de 1,7 mm (la bague n'a pas bougé par rapport aux trous). Ø 20 ; un stylo de Ø d a son axe à
+/// −39,9 + (10 − d/2) en Y, de −33,9 (Ø 8) à −39,9 (Ø 20) : milieu −36,9. À remesurer si la pièce change
+inline constexpr Point decalage_nominal { 13.8f, -36.9f };
+/// Buse quand la pointe est au centre du rond, en nominal : (18,1 ; 163,9)
 inline constexpr Point buse_au_rond_nominale { rond_nominal.x - decalage_nominal.x, rond_nominal.y - decalage_nominal.y };
 inline constexpr Point echange { 205.f, 40.f }; ///< buse à l'échange des stylos
 inline constexpr float z_echange = 120.f; ///< plateau à l'échange, et tant que le dépassement est inconnu
@@ -149,19 +153,20 @@ constexpr bool contient(const Rect &ext, const Rect &in) {
     return in.x0 >= ext.x0 && in.y0 >= ext.y0 && in.x1 <= ext.x1 && in.y1 <= ext.y1;
 }
 
-/// Obstacle de la base : rectangle (repère du rond) et hauteur au-dessus de la tôle
+/// Obstacle de la base : rectangle (repère du rond) et hauteur au-dessus de la tôle. Base du 11/12 au soir (« Base
+/// plateau.stl » 19 h 20, SHA-256 9fb7186590c198b7…) : plus de patte arrière ni de vis (elle ne tient que par les deux
+/// pions du fond), barres de côté de 150 mm
 struct Obstacle {
     Rect r;
     float h;
 };
-inline constexpr std::array<Obstacle, 7> obstacles { {
+inline constexpr std::array<Obstacle, 6> obstacles { {
     { { -5.f, -5.f, 5.f, 5.f }, 11.f }, // rond Ø 10
     { { -5.f, -5.f, 15.f, 10.f }, 5.f }, // socle du rond
     { { -15.f, 10.f, 15.f, 70.f }, 5.f }, // poche du calage Z (murs de 2 mm, intérieur compté aussi)
-    { { 15.f, -20.f, 19.5f, 90.f }, 5.f }, // barre gauche
-    { { 15.f, 80.f, 173.f, 91.f }, 5.f }, // barre du haut
-    { { 168.5f, -20.f, 173.f, 90.f }, 5.f }, // barre droite
-    { { 89.1f, 90.f, 99.1f, 115.4f }, 7.f }, // patte arrière et tête de vis
+    { { 15.f, -65.f, 20.5f, 95.f }, 5.f }, // barre gauche
+    { { 15.f, 85.f, 174.f, 96.f }, 5.f }, // barre du haut, bossages des trous des pions compris
+    { { 168.5f, -65.f, 174.f, 95.f }, 5.f }, // barre droite
 } };
 /// Décalage réel − nominal, au plus, avant le calage X/Y : stylo de Ø 8 à 20 (± 3 en Y), recalage et bague (± 1,5)
 inline constexpr Point tolerance { 1.5f, 5.f };
@@ -570,7 +575,7 @@ Recherche chercher_rond_rapide(Point connu, F &&touche, Rond &rond) {
 
 /// Mesure de l'utilisateur du 11/12 (fiche T120) : porte-stylo monté, la tête tout à l'avant tape la porte fermée de 5 à
 /// 10 cm. Porte fermée, la buse ne va pas à moins de 100 mm de l'avant de sa course (Y_MIN_POS). À revoir si la pièce
-/// change.
+/// change (pièce du 11/12 au soir : 39 mm devant la tête nue, 62 avec la tête de vis d'un stylo de Ø 20 : 100 suffit).
 inline constexpr float zone_avant_porte = 100.f;
 
 /// Poids du stylo vu par la cellule : référence bague vide, puis mesure stylo monté, chacune sur 0,5 s ; on laisse 1 s

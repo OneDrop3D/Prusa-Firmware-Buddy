@@ -1801,7 +1801,7 @@ namespace {
     }
 
     void toggle_soak(heat_soak::Off bit) {
-        od3d_store().od3d_heat_soak_off.set(heat_soak::with(od3d_store().od3d_heat_soak_off.get(), bit, soak_on(bit)));
+        heat_soak::set_off(heat_soak::with(heat_soak::off(), bit, soak_on(bit))); // IMP-303
     }
 } // namespace
 

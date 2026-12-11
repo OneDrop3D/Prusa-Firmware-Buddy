@@ -139,7 +139,7 @@ void BaseHotend::manage_temp_residency() {
         || ( //
             nozzle_temp_residency_start_ms_ //
 #if BOARD_IS_MASTER_BOARD() // OneDrop3D (08/12) : « Absorption de chaleur › Buse » coupée : pas de stabilisation
-            && !PENDING(now, nozzle_temp_residency_start_ms_ + od3d::heat_soak::residency_ms(TEMP_RESIDENCY_TIME, od3d_store().od3d_heat_soak_off.get(), od3d::heat_soak::nozzle_off)) //
+            && !PENDING(now, nozzle_temp_residency_start_ms_ + od3d::heat_soak::residency_ms(TEMP_RESIDENCY_TIME, od3d::heat_soak::off(), od3d::heat_soak::nozzle_off)) //
 #else
             && !PENDING(now, nozzle_temp_residency_start_ms_ + (TEMP_RESIDENCY_TIME)*1000UL) //
 #endif

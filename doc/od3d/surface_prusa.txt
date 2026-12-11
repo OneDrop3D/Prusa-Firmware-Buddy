@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 189 fichiers, +2614 -416 lignes, 633 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 189 fichiers, +2620 -418 lignes, 637 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
@@ -52,7 +52,7 @@
 11	0	5	src/common/gcode/gcode_reader_interface.hpp
 14	0	2	src/common/loadcell.cpp
 26	8	10	src/common/marlin_print_preview.cpp
-27	7	20	src/common/marlin_server.cpp
+29	8	22	src/common/marlin_server.cpp
 11	0	3	src/common/media_prefetch/media_prefetch.cpp
 6	0	2	src/common/media_prefetch/media_prefetch.hpp
 3	1	2	src/common/power_panic.cpp
@@ -63,7 +63,7 @@
 2	0	1	src/feature/CMakeLists.txt
 4	0	3	src/feature/cancel_object/cancel_object.cpp
 3	1	2	src/feature/chamber_filtration/chamber_filtration.cpp
-10	0	2	src/feature/compatibility_checks/gcode_compatibility.cpp
+14	1	4	src/feature/compatibility_checks/gcode_compatibility.cpp
 2	0	2	src/feature/factory_reset/factory_reset.cpp
 8	0	2	src/feature/indx_head_leds/indx_head_leds.cpp
 54	2	6	src/feature/nozzle_thermal_compensation/nozzle_thermal_compensation.cpp

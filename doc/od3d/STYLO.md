@@ -175,6 +175,10 @@ Sûreté (crochets dans le code de Prusa, une ligne chacun) :
   l'écran « Un stylo est peut-être encore monté » bloque dès que le tracé n'est plus en cours ;
 - reprise après pause : 14 mm au-dessus du point (5 chez Prusa) ; parcage : pointe remontée à 14 mm au moins ;
 - sécurité collision (F38) coupée pour un fichier stylo : la pointe appuie sur la feuille.
+- détection de choc de Prusa (pas perdus) laissée comme elle est (STY-06 ; avant : coupée) : un choc en mode stylo
+  arrête l'impression (crochet d'une ligne au début de `CrashRecovery_Begin`) au lieu de la reprise après choc, qui
+  referait une origine ; puis « Choc détecté : tracé arrêté. Retirez le stylo. ». À vérifier sur la machine : pas de faux
+  choc à la vitesse du tracé (150 mm/s au plus).
 
 ## 3. Calage par le capteur de force (F1b ; réglage par défaut, §4 du plan du 11/12)
 

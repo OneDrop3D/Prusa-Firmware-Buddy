@@ -71,6 +71,8 @@ namespace {
             return { .texte = N_("Pen %d of %d: %s\nLoosen the screw. Let the pen touch the plate. Tighten."), .principal = N_("Pen in place"), .pic = P::gravity };
         case Etape::arret_porte:
             return { .texte = N_("Door closed: drawing stopped.\nRemove the pen."), .principal = N_("Pen removed"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
+        case Etape::arret_choc:
+            return { .texte = N_("Crash detected: drawing stopped.\nRemove the pen."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
         case Etape::meme_base:
             return { .texte = N_("Same base, new sheet?\nNo homing, no bed measurement."), .principal = N_("Same base"), .second = N_("Base moved"), .pic = P::sheet };
         case Etape::essai_vide:

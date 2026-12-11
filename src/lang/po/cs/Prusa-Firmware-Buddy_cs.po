@@ -14805,3 +14805,11 @@ msgstr ""
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "The bed is empty"
 msgstr "Podložka prázdná"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Crash detected: drawing stopped.\n"
+"Remove the pen."
+msgstr ""
+"Zjištěn náraz: kreslení zastaveno.\n"
+"Vyjměte pero."

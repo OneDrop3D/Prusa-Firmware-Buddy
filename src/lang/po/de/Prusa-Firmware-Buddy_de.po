@@ -15146,3 +15146,11 @@ msgstr ""
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "The bed is empty"
 msgstr "Bett ist leer"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Crash detected: drawing stopped.\n"
+"Remove the pen."
+msgstr ""
+"Kollision erkannt: Zeichnen gestoppt.\n"
+"Stift entnehmen."

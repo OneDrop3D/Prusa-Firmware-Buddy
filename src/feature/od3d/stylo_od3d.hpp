@@ -64,6 +64,7 @@ enum class Etape : uint8_t {
     essai_vide, ///< avant l'essai à blanc (STY-04) : « La bague est vide » ou retour
     meme_base, ///< dessins enchaînés : même base (ni origine ni mesure du plateau), ou base déplacée
     arret_porte, ///< STY-03 : porte fermée pendant un mouvement, tracé arrêté net ; retirer le stylo
+    arret_choc, ///< STY-06 : choc détecté par Prusa en mode stylo, tracé arrêté ; retirer le stylo
 };
 
 /// Calage du dépassement (réglage od3d_stylo_calage) : par le capteur de force (défaut, §4 du plan du 11/12), à la
@@ -150,6 +151,9 @@ bool fichier();
 bool refuse_origine();
 /// print_resume : true tant que la porte est fermée, porte-stylo monté
 bool refuse_reprise();
+/// CrashRecovery_Begin : true en mode stylo (STY-06) : pas de reprise après choc (elle referait l'origine), l'impression
+/// s'arrête
+bool arret_sur_choc();
 /// Coupure de courant (ac_fault_isr) : vrai dès M2020 et tant qu'un stylo est monté ; lit un std::atomic<bool>
 extern std::atomic<bool> sans_reprise_;
 inline bool sans_reprise() {
@@ -165,6 +169,7 @@ float degagement_reprise(float prusa);
 inline bool fichier() { return false; }
 inline bool refuse_origine() { return false; }
 inline bool refuse_reprise() { return false; }
+inline bool arret_sur_choc() { return false; }
 inline bool sans_reprise() { return false; }
 inline void step() {}
 inline void on_print_start(bool) {}

@@ -53,6 +53,7 @@ namespace {
     std::atomic<bool> porte_stylo_ = false; ///< copie de od3d_porte_stylo (crochets de Prusa)
     std::atomic<bool> refus_porte = false; ///< origine ou impression refusée porte fermée : le dire (hors impression)
     std::atomic<bool> arret_porte = false; ///< STY-03 : tracé arrêté net, porte fermée ; le dire (hors impression)
+    std::atomic<bool> arret_choc = false; ///< STY-06 : tracé arrêté par un choc ; le dire (hors impression)
 
     // ---- Séance (fil de Marlin) ----
 
@@ -354,7 +355,8 @@ namespace {
         s.max_feedrate_mm_s[Z_AXIS] = std::min(sauve.vitesses_max.z, vitesse_z);
         s.acceleration = s.travel_acceleration = acceleration;
         planner.apply_settings(s);
-        crash_s.deactivate(); // une origine X/Y en plein tracé effacerait les décalages
+        // STY-06 : la détection de choc de Prusa reste comme elle est ; un choc arrête le tracé (arret_sur_choc), jamais
+        // de nouvelle origine avec un stylo monté
         set_z_fade_height(0, false);
         set_bed_leveling_enabled(true);
         do_blocking_move_to_z(z_echange, vitesse_z);
@@ -815,7 +817,7 @@ void m2020(const Entree &e) {
     actif = true;
     set_porte_stylo(true); // porte fermée, ni origine ni impression tant qu'il n'est pas déclaré retiré
     blanc = xy_cale = z_cale = false;
-    arret_porte = false; // le message d'un arrêt précédent : E1 fait retirer le stylo
+    arret_porte = arret_choc = false; // le message d'un arrêt précédent : E1 fait retirer le stylo
     st_blanc = false;
     st_stylo = 0;
     st_stylos = e.stylos;
@@ -1101,7 +1103,11 @@ void step() {
     if (actif || marlin_server::is_printing()) {
         return;
     }
-    const Etape voulue = arret_porte ? Etape::arret_porte : monte_ ? Etape::monte : refus_porte ? Etape::porte_stylo : Etape::aucune;
+    const Etape voulue = arret_porte ? Etape::arret_porte
+        : arret_choc                 ? Etape::arret_choc
+        : monte_                     ? Etape::monte
+        : refus_porte                ? Etape::porte_stylo
+                                     : Etape::aucune;
     if (voulue == Etape::aucune) {
         return;
     }
@@ -1111,9 +1117,9 @@ void step() {
         return;
     }
     const Demande d = Demande(st_demande.exchange(0) >> 16);
-    if ((voulue == Etape::monte || voulue == Etape::arret_porte) && d == Demande::valider) {
+    if ((voulue == Etape::monte || voulue == Etape::arret_porte || voulue == Etape::arret_choc) && d == Demande::valider) {
         set_monte(false);
-        arret_porte = false;
+        arret_porte = arret_choc = false;
         st_etape = Etape::aucune;
     } else if (voulue == Etape::porte_stylo && (d == Demande::valider || d == Demande::second)) {
         if (d == Demande::second) {
@@ -1158,6 +1164,15 @@ bool refuse_origine() {
     if (marlin_server::is_printing() && !marlin_server::aborting_or_aborted()) {
         marlin_server::print_abort();
     }
+    return true;
+}
+
+bool arret_sur_choc() {
+    if (!actif) {
+        return false;
+    }
+    SERIAL_ECHOLNPGM("pen mode: crash, stop");
+    arret_choc = true;
     return true;
 }
 

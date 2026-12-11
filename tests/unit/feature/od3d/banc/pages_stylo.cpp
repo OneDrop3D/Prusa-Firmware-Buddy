@@ -336,6 +336,13 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         say(e, N_("Door closed: drawing stopped.\nRemove the pen."));
         show("stylo-arret-porte", e);
     }
+    { // STY-06 : un choc arrête le tracé
+        Example e;
+        base(e, M::Pic::pen_out, Tone::danger);
+        foot(e, N_("Pen removed"), nullptr, false);
+        say(e, N_("Crash detected: drawing stopped.\nRemove the pen."));
+        show("stylo-arret-choc", e);
+    }
     { // §4 du plan du 11/12 : dessins enchaînés, une seule question
         Example e;
         base(e, M::Pic::sheet);

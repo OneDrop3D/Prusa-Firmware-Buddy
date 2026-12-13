@@ -8,6 +8,9 @@
 
 namespace od3d::gesture {
 
+/// Toucher : le doigt a bougé de 5 px au plus sur chaque axe, partout (T169a, retour du 13/12 : « je n'arrive pas à
+/// cliquer sur les blocs »). Chez Prusa : 0 px, 3 px dans les seuls claviers de saisie (LenientClickGuard)
+inline constexpr int16_t click_max = 5;
 /// Défilement vertical d'une liste : comme Prusa, dès 10 px et surtout vertical
 inline constexpr int16_t scroll_min = 10;
 /// Balayage horizontal (retour) : au moins 60 px, surtout horizontal, en moins de 600 ms. Un toucher un peu glissé, un
@@ -15,9 +18,9 @@ inline constexpr int16_t scroll_min = 10;
 inline constexpr int16_t swipe_min = 60;
 inline constexpr uint32_t swipe_max_ms = 600;
 
-/// dx, dy : du point de pose au dernier point touché ; ms : durée du contact ; click_max : écart encore pris pour un
-/// toucher. Rend TOUCH_CLICK, TOUCH_SWIPE_*, ou GUI_event_t::_count si ce n'est rien.
-constexpr GUI_event_t classify(int16_t dx, int16_t dy, uint32_t ms, int16_t click_max) {
+/// dx, dy : du point de pose au dernier point touché ; ms : durée du contact. Rend TOUCH_CLICK, TOUCH_SWIPE_*, ou
+/// GUI_event_t::_count si ce n'est rien.
+constexpr GUI_event_t classify(int16_t dx, int16_t dy, uint32_t ms) {
     const int ax = dx < 0 ? -dx : dx;
     const int ay = dy < 0 ? -dy : dy;
     if (ax <= click_max && ay <= click_max) {
@@ -39,6 +42,7 @@ namespace pull {
 
     /// Le doigt saisit la fiche dès 6 px vers le bas, surtout vertical ; avant, c'est encore un toucher ou un balayage
     inline constexpr int16_t grab_min = 6;
+    static_assert(click_max < grab_min, "un toucher ne saisit jamais la fiche");
     constexpr bool grabs(int16_t dx, int16_t dy) {
         return dy >= grab_min && dy > (dx < 0 ? -dx : dx);
     }

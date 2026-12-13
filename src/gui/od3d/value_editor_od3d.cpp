@@ -2,6 +2,7 @@
 #include "value_editor_od3d.hpp"
 
 #include "frost_od3d.hpp"
+#include "gesture_od3d.hpp"
 #include "screen_mpc_od3d.hpp" // MI_OD3D_NUMBER
 
 #include <algorithm>
@@ -120,8 +121,8 @@ void ValueEditor::follow_finger() {
         return;
     }
     const int16_t start_x = touchscreen.held_start().x;
-    if (!dragged && std::abs(at->x - start_x) < style::gap_s) {
-        return; // pas encore un glissement : un toucher reste un toucher
+    if (!dragged && std::abs(at->x - start_x) <= gesture::click_max) {
+        return; // pas encore un glissement : un toucher reste un toucher (T169a : 5 px près)
     }
     dragged = true;
     const Rect16 bar = value_sheet::bar();

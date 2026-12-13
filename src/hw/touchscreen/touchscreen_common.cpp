@@ -117,17 +117,15 @@ void Touchscreen_Base::recognize_gesture() {
 
     const point_i16_t touch_pos_diff = point_i16_t::from_point(last_touch_pos) - point_i16_t::from_point(gesture_start_pos_);
 
-    /// Distance from the gesture_start_pos that is still considered a click
-    const int16_t click_max_diff = lenient_click_allowed_ ? 3 : 0;
-
     TouchscreenEvent event {
         .pos_x = gesture_start_pos_.x,
         .pos_y = gesture_start_pos_.y,
     };
 
-    // OneDrop3D (interface G) : balayage horizontal (retour) plus exigeant que chez Prusa : 60 px, en moins de 600 ms
-    // (_count, rien, est déjà la valeur d'un événement vide)
-    event.type = od3d::gesture::classify(touch_pos_diff.x, touch_pos_diff.y, ticks_ms() - gesture_start_ms_, click_max_diff);
+    // OneDrop3D (interface G) : balayage horizontal (retour) plus exigeant que chez Prusa : 60 px, en moins de 600 ms ;
+    // toucher à 5 px près partout (T169a : LenientClickGuard n'y change plus rien). _count, rien, est déjà la valeur
+    // d'un événement vide
+    event.type = od3d::gesture::classify(touch_pos_diff.x, touch_pos_diff.y, ticks_ms() - gesture_start_ms_);
 
     metric_record_string(metric_touch_event(), "evt t%i x%i y%i", static_cast<int>(event.type), event.pos_x, event.pos_y);
 

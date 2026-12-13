@@ -99,7 +99,6 @@ namespace {
             grab, ///< posé sur la poignée ou le haut de la fiche
             other,
         };
-        Touchscreen_Base::LenientClickGuard lenient; ///< un toucher qui bouge de 3 px reste un toucher (voile, boutons)
         Contact contact = Contact::none;
         bool pulling = false; ///< la fiche suit le doigt : aucun toucher ni balayage n'agit dedans
         bool springing = false; ///< lâchée avant le tiers : elle remonte

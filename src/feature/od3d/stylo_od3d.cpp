@@ -210,10 +210,17 @@ namespace {
     using buddy::DoorSensor;
 
     FiltrePorte filtre_porte; ///< R8 : fil de Marlin seulement (step, nos attentes, crochets de G28, motion, print_resume)
+    static_assert(uint8_t(DoorSensor::State::door_closed) == porte_fermee_lue, "stylo_math::FiltrePorte");
 
-    /// L'état de la porte, filtré (R8 : une lecture isolée de l'ADC ne compte pas)
+    /// L'état de la porte pour les protections (C6 : « fermée » dès la première lecture, « ouverte » stable 30 ms)
     DoorSensor::State porte() {
         return DoorSensor::State(filtre_porte.lire(uint8_t(buddy::door_sensor().state()), ticks_ms()));
+    }
+
+    /// Pour l'arrêt net seulement (STY-03, STY-09) : « fermée » lue sans interruption depuis 30 ms (R8 : une lecture
+    /// parasite n'arrête pas le tracé ; la butée et les attentes, elles, la prennent tout de suite)
+    bool porte_fermee_stable() {
+        return porte() == DoorSensor::State::door_closed && filtre_porte.fermee_stable;
     }
 
     void set_porte_stylo(bool monte) {
@@ -1763,7 +1770,7 @@ void step() {
         // des points seraient palpés ailleurs qu'à leur place. T172 : pendant le tracé (et sa pause), seulement si la tête
         // ou un mouvement déjà parti est dans la zone avant ; sinon le tracé continue, et un mouvement qui y entrerait
         // attend la porte (avant_butees)
-        if (actif && imprime && (arret_porte || doit_arreter())) {
+        if (actif && imprime && (arret_porte || (porte_fermee_stable() && doit_arreter()))) { // C6 : arrêt net sur une fermeture stable
             arreter_porte();
         }
         // T179 : plus de pause ni d'arrêt porte fermée pour une impression 3D (T175 c, B2) : la vis est retirée avant son
@@ -1981,8 +1988,13 @@ void avant_butees(float y) {
         // y_en_vol() avant que fin_y ne prenne ce mouvement ; son départ est la tête de file
         switch (decider_porte(y_en_vol(), std::min(Planner::position_float.y, y), y_porte)) {
         case Porte::arreter: // la porte s'est fermée sur un départ déjà dans la zone (step() ne l'avait pas encore vue)
-            arreter_porte(); // ce mouvement est ensuite refusé par le planificateur, qui se vide (draining)
-            break;
+            if (porte_fermee_stable()) {
+                arreter_porte(); // ce mouvement est ensuite refusé par le planificateur, qui se vide (draining)
+                break;
+            }
+            // C6 : fermée depuis moins de 30 ms : ce mouvement attend comme pour la zone ; si la porte le reste, step() arrête
+            // net pendant l'attente (la file finit dans la zone), sinon il repart après le décompte
+            [[fallthrough]];
         case Porte::attendre: { // la file (hors de la zone) se finit pendant « Rouvrez la porte », puis il part seul
             // R5 : la file finie, la pointe se lève (rien ne reste posé sur le papier pendant l'attente), puis, porte rouverte
             // et décompte passé, elle se repose au même endroit avant ce mouvement. Ces deux mouvements en Z repassent par

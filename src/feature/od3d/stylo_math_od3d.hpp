@@ -694,21 +694,30 @@ constexpr int16_t secondes_restantes(int32_t reste_ms) {
     return reste_ms > 0 ? int16_t((reste_ms + 999) / 1000) : 0;
 }
 
-/// R8 (relecture du 13/12) : le capteur de porte est lu brut sur l'ADC (door_sensor.cpp, sans filtre) ; une seule lecture
-/// parasite « fermée », tête dans la zone avant, arrêtait net le tracé. Un nouvel état n'est pris qu'après
-/// porte_stable_lectures lectures pareilles de suite, couvrant porte_stable_ms au moins : une lecture isolée ne change
-/// rien. Dans les deux sens : ne filtrer que la fermeture ferait durer une lecture parasite « ouverte » de toute la
-/// requalification (la butée avant tomberait 30 ms porte fermée). 30 ms : une porte qu'on ferme met des centaines de ms
-/// à aller du capteur à la position où le porte-stylo la toucherait ; l'arrêt de sûreté vient au plus 30 ms plus tard
+/// R8, C6 (relectures du 13/12) : le capteur de porte est lu brut sur l'ADC (door_sensor.cpp, sans filtre). Deux lectures
+/// du même capteur, dans le sens sûr de chacune :
+/// - pour les protections (butée avant, attente de la porte, refus d'origine et de reprise) : « fermée » est prise dès la
+///   première lecture fermée ; un autre état (ouverte, capteur absent) seulement après porte_stable_lectures lectures
+///   pareilles de suite couvrant porte_stable_ms : c'est aussi ce qui lève la butée et lance le décompte. Un capteur
+///   intermittent (des lectures « ouverte » glissées dans « fermée ») garde la porte vue fermée (C6 : avant, la porte
+///   restait vue ouverte, plus de butée ni d'attente) ;
+/// - pour l'arrêt net (STY-03, STY-09) : fermée_stable, « fermée » lue sans interruption pendant porte_stable_ms en
+///   porte_stable_lectures lectures au moins : une lecture parasite « fermée » n'arrête pas un tracé (R8).
+/// 30 ms : une porte qu'on ferme met des centaines de ms à aller du capteur à la position où la vis du stylo la
+/// toucherait ; l'arrêt net vient au plus 30 ms plus tard, la butée tout de suite
 inline constexpr uint16_t porte_stable_ms = 30;
 inline constexpr uint8_t porte_stable_lectures = 3;
+inline constexpr uint8_t porte_fermee_lue = 2; ///< buddy::DoorSensor::State::door_closed (vérifié dans stylo_od3d.cpp)
 struct FiltrePorte {
     static constexpr uint8_t inconnu = 0xff;
-    uint8_t etat = inconnu; ///< l'état retenu (buddy::DoorSensor::State) ; la première lecture est prise telle quelle
-    uint8_t candidat = inconnu;
+    uint8_t etat = inconnu; ///< pour les protections (buddy::DoorSensor::State) ; la première lecture est prise telle quelle
+    uint8_t candidat = inconnu; ///< un autre état que « fermée », lu mais pas encore pris
     uint8_t n = 0; ///< lectures pareilles du candidat, de suite
     uint32_t depuis = 0; ///< heure [ms] de la première d'entre elles
-    /// brut : la lecture du capteur ; ms : ticks_ms() ; rend l'état retenu
+    uint8_t n_fermee = 0; ///< lectures « fermée » de suite
+    uint32_t fermee_depuis = 0; ///< heure [ms] de la première d'entre elles
+    bool fermee_stable = false; ///< pour l'arrêt net : « fermée » sans interruption depuis porte_stable_ms
+    /// brut : la lecture du capteur ; ms : ticks_ms() ; rend l'état pour les protections
     uint8_t lire(uint8_t brut, uint32_t ms);
 };
 

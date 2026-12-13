@@ -880,38 +880,53 @@ TEST_CASE("stylo A2 : le décompte ne compte que s'il est à l'écran") {
     CHECK_FALSE(decompte_visible(0xfffffff0u, 0x300u));
 }
 
-TEST_CASE("stylo R8 : capteur de porte filtré, une lecture isolée ne compte pas") {
-    constexpr uint8_t absent_ = 0, ouverte = 1, fermee = 2; // buddy::DoorSensor::State
+TEST_CASE("stylo R8, C6 : capteur de porte : fermée tout de suite pour les protections, stable 30 ms pour l'arrêt net") {
+    constexpr uint8_t absent_ = 0, ouverte = 1, fermee = porte_fermee_lue; // buddy::DoorSensor::State
     FiltrePorte f;
     CHECK(f.lire(ouverte, 1000) == ouverte); // la première lecture est prise telle quelle
-    // Une lecture parasite « fermée », puis de nouveau ouverte : rien ne change
-    CHECK(f.lire(fermee, 1001) == ouverte);
-    CHECK(f.lire(ouverte, 1002) == ouverte);
-    // Fermée pour de bon : retenue à la 3e lecture pareille, 30 ms après la première, pas avant
-    CHECK(f.lire(fermee, 1010) == ouverte);
-    CHECK(f.lire(fermee, 1011) == ouverte);
-    CHECK(f.lire(fermee, 1039) == ouverte); // 3 lectures, 29 ms
-    CHECK(f.lire(fermee, 1040) == fermee); // 30 ms
-    // Une lecture parasite « ouverte », porte fermée : la butée avant ne tombe pas
-    CHECK(f.lire(ouverte, 1041) == fermee);
-    CHECK(f.lire(fermee, 1042) == fermee);
-    // Lectures espacées : deux lectures pareilles à 50 ms ne suffisent pas, la 3e oui
-    CHECK(f.lire(ouverte, 1100) == fermee);
-    CHECK(f.lire(ouverte, 1150) == fermee);
-    CHECK(f.lire(ouverte, 1200) == ouverte);
-    // Un candidat interrompu par un autre état repart de zéro (capteur débranché)
-    CHECK(f.lire(fermee, 1300) == ouverte);
-    CHECK(f.lire(absent_, 1310) == ouverte);
-    CHECK(f.lire(fermee, 1320) == ouverte);
-    CHECK(f.lire(fermee, 1330) == ouverte);
-    CHECK(f.lire(fermee, 1349) == ouverte); // 3 lectures, 29 ms depuis 1320
-    CHECK(f.lire(fermee, 1350) == fermee);
-    // Heure qui repasse par 0 (ticks_ms sur 32 bits)
+    // Une lecture « fermée » : prise tout de suite pour la butée et les attentes (C6), pas pour l'arrêt net (R8)
+    CHECK(f.lire(fermee, 1001) == fermee);
+    CHECK_FALSE(f.fermee_stable);
+    // De nouveau ouverte : la butée ne tombe qu'après 3 lectures « ouverte » couvrant 30 ms
+    CHECK(f.lire(ouverte, 1002) == fermee);
+    CHECK(f.lire(ouverte, 1010) == fermee);
+    CHECK(f.lire(ouverte, 1031) == fermee); // 3 lectures, 29 ms
+    CHECK(f.lire(ouverte, 1032) == ouverte); // 30 ms
+    // Fermée pour de bon : l'arrêt net à la 3e lecture pareille, 30 ms après la première, pas avant
+    CHECK(f.lire(fermee, 1100) == fermee);
+    CHECK(f.lire(fermee, 1110) == fermee);
+    CHECK(f.lire(fermee, 1129) == fermee);
+    CHECK_FALSE(f.fermee_stable); // 3 lectures, 29 ms
+    CHECK(f.lire(fermee, 1130) == fermee);
+    CHECK(f.fermee_stable);
+    // Une lecture parasite « ouverte », porte fermée : la butée reste ; l'arrêt net doit attendre 30 ms de nouveau
+    CHECK(f.lire(ouverte, 1131) == fermee);
+    CHECK_FALSE(f.fermee_stable);
+    CHECK(f.lire(fermee, 1132) == fermee);
+    CHECK_FALSE(f.fermee_stable);
+    // C6, le banc de la relecture : capteur intermittent, 6 lectures « fermée » sur 7 pendant 2 s : la porte reste vue
+    // fermée pour les protections (avant : vue ouverte, plus de butée ni d'attente)
     FiltrePorte g;
-    CHECK(g.lire(ouverte, 0xffffffe0u) == ouverte);
-    CHECK(g.lire(fermee, 0xfffffff0u) == ouverte);
-    CHECK(g.lire(fermee, 0xfffffffau) == ouverte);
-    CHECK(g.lire(fermee, 14) == fermee); // 3 lectures, 30 ms
+    CHECK(g.lire(ouverte, 0) == ouverte);
+    uint8_t vu = ouverte;
+    for (uint32_t ms = 10, k = 0; ms < 2000; ms += 5, ++k) {
+        vu = g.lire(k % 7 == 6 ? ouverte : fermee, ms);
+        CHECK(vu == fermee);
+    }
+    // Capteur absent : un autre état que « fermée », pris seulement stable, comme « ouverte »
+    CHECK(g.lire(absent_, 2000) == fermee);
+    CHECK(g.lire(absent_, 2010) == fermee);
+    CHECK(g.lire(absent_, 2030) == absent_);
+    // Heure qui repasse par 0 (ticks_ms sur 32 bits)
+    FiltrePorte h;
+    CHECK(h.lire(fermee, 0xffffffe0u) == fermee);
+    CHECK(h.lire(fermee, 0xfffffff0u) == fermee);
+    CHECK_FALSE(h.fermee_stable);
+    CHECK(h.lire(fermee, 0xfffffffeu) == fermee);
+    CHECK(h.fermee_stable); // 3 lectures, 30 ms
+    CHECK(h.lire(ouverte, 0xffffffffu) == fermee);
+    CHECK(h.lire(ouverte, 10) == fermee);
+    CHECK(h.lire(ouverte, 29) == ouverte); // 3 lectures, 30 ms par-dessus 0
 }
 
 TEST_CASE("stylo T176 : hauteur calée sur la feuille ou dans la poche, selon M2021 X Y") {

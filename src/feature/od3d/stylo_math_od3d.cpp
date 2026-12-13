@@ -250,6 +250,19 @@ Point spirale(uint8_t i) {
 }
 
 uint8_t FiltrePorte::lire(uint8_t brut, uint32_t ms) {
+    if (brut == porte_fermee_lue) {
+        if (n_fermee == 0) {
+            fermee_depuis = ms;
+        }
+        n_fermee = n_fermee < 255 ? n_fermee + 1 : n_fermee;
+        fermee_stable = n_fermee >= porte_stable_lectures && ms - fermee_depuis >= porte_stable_ms;
+        etat = brut; // C6 : « fermée » tout de suite pour les protections
+        candidat = inconnu;
+        n = 0;
+        return etat;
+    }
+    n_fermee = 0;
+    fermee_stable = false;
     if (etat == inconnu || brut == etat) {
         etat = brut; // première lecture, ou retour à l'état retenu : le candidat est oublié
         candidat = inconnu;

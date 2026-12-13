@@ -15372,3 +15372,19 @@ msgid ""
 msgstr ""
 "Test del sensore.\n"
 "Lasciare la punta."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc not found.\n"
+"Bring the tip above the disc, then confirm."
+msgstr ""
+"Disco non trovato.\n"
+"Portare la punta sopra il disco, poi confermare."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc not found.\n"
+"Setting by hand."
+msgstr ""
+"Disco non trovato.\n"
+"Regolazione a mano."

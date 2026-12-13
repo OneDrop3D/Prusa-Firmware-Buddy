@@ -110,6 +110,8 @@ namespace {
             return { .texte = N_("Remove the pen from the holder.\nThe head goes over the pocket."), .principal = N_("Pen removed"), .pic = P::pen_out };
         case Etape::calage_xy:
             return { .texte = N_("Bring the tip to the centre of the disc."), .principal = N_("Confirm"), .layout = M::Layout::cross, .force = true };
+        case Etape::placer_rond: // T182c : à vue, au-dessus du rond ; la recherche par le capteur repart de là
+            return { .texte = N_("Disc not found.\nBring the tip above the disc, then confirm."), .principal = N_("Confirm"), .layout = M::Layout::cross, .force = true };
         case Etape::garder_xy:
             return { .texte = N_("Keep the X/Y setting?\nYes if the pen is the same model."), .principal = N_("Keep"), .second = N_("Redo"), .pic = P::disc };
         case Etape::calage_z:
@@ -140,8 +142,11 @@ namespace {
         }
         case Etape::auto_xy:
             return { .texte = N_("Automatic setting.\nThe tip touches the disc, about one minute.\nA felt tip may mark it: that is normal."), .second = N_("By hand"), .pic = P::disc, .force = true, .attente = true };
-        case Etape::refus_capteur:
-            return { .texte = N_("The sensor does not feel the pen.\nSetting by hand."), .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::warning };
+        case Etape::refus_capteur: { // T182c : valeurs[0] = 0 : le rond reste introuvable, même avec l'aide de l'utilisateur
+            const char *const rond = N_("Disc not found.\nSetting by hand.");
+            const char *const capteur = N_("The sensor does not feel the pen.\nSetting by hand.");
+            return { .texte = v.valeurs[0] ? capteur : rond, .principal = N_("Ok"), .pic = v.valeurs[0] ? P::pocket : P::disc, .tone = Tone::warning };
+        }
         case Etape::refus_refaire:
             return { .texte = N_("Setting to be redone."), .principal = N_("Ok"), .pic = P::disc, .tone = Tone::warning };
         case Etape::porte_ouvrir: {

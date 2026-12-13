@@ -14678,3 +14678,19 @@ msgid ""
 msgstr ""
 "Test du capteur.\n"
 "Lâchez la pointe."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc not found.\n"
+"Bring the tip above the disc, then confirm."
+msgstr ""
+"Rond introuvable.\n"
+"Amenez la pointe au-dessus du rond, puis confirmez."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc not found.\n"
+"Setting by hand."
+msgstr ""
+"Rond introuvable.\n"
+"Calage à la main."

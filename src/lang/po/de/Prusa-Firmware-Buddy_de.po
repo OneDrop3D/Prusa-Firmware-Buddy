@@ -15462,3 +15462,19 @@ msgid ""
 msgstr ""
 "Sensortest.\n"
 "Die Spitze loslassen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc not found.\n"
+"Bring the tip above the disc, then confirm."
+msgstr ""
+"Scheibe nicht gefunden.\n"
+"Spitze über die Scheibe bringen, dann bestätigen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc not found.\n"
+"Setting by hand."
+msgstr ""
+"Scheibe fehlt.\n"
+"Von Hand einstellen."

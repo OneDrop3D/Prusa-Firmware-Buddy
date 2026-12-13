@@ -462,6 +462,9 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         e.m.chrome.focus = M::tag_x_plus;
         say(e, N_("Bring the tip to the centre of the disc."));
         show("stylo-e7-calage-xy", e);
+        // T182c : rond introuvable par le capteur ; la pointe au-dessus du rond, à vue, puis la recherche repart de là
+        say(e, N_("Disc not found.\nBring the tip above the disc, then confirm."));
+        show("stylo-placer-rond", e);
     }
     { // E7b
         Example e;

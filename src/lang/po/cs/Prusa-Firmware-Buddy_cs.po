@@ -15121,3 +15121,19 @@ msgid ""
 msgstr ""
 "Test snímače.\n"
 "Pusťte hrot."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc not found.\n"
+"Bring the tip above the disc, then confirm."
+msgstr ""
+"Kotouč nenalezen.\n"
+"Najeďte hrotem nad kotouč a potvrďte."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc not found.\n"
+"Setting by hand."
+msgstr ""
+"Kotouč nenalezen.\n"
+"Nastavení ručně."

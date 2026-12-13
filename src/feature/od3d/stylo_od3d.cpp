@@ -946,8 +946,9 @@ namespace {
         }
     }
 
-    /// Le capteur ne sent pas le stylo : le dire, puis calage à la main
-    Auto vers_la_main() {
+    /// Le capteur ne sent pas le stylo (ou, rond : le rond reste introuvable, T182c) : le dire, puis calage à la main
+    Auto vers_la_main(bool rond) {
+        st_valeurs[0] = !rond;
         return attendre(Etape::refus_capteur) == Reponse::valider ? Auto::main : Auto::arret;
     }
 
@@ -982,7 +983,7 @@ namespace {
         case Sonde::vide:
             oublier(true);
             if (premier) { // T178 : rien senti jusqu'à Z 7 : pas d'« endroit attendu », le capteur ne sent pas le stylo
-                return vers_la_main();
+                return vers_la_main(false);
             }
             return attendre(Etape::refus_course) == Reponse::valider ? Auto::main : Auto::arret;
         case Sonde::trop_fort:
@@ -1004,20 +1005,13 @@ namespace {
     }
 
     /// §9.4 : centre du rond par ses bords (stylo_math::chercher_rond), dépassement d connu. La pointe ne descend jamais
-    /// sous « dessus − 1,5 mm » : ni le cadre ni la poche ne sont à sa portée
+    /// sous « dessus − 1,5 mm » : ni le cadre ni la poche ne sont à sa portée. T182c : rond introuvable autour de depart
+    /// (nouvelle pièce, base déplacée) : l'utilisateur amène la pointe au-dessus du rond avec la croix, puis la même
+    /// recherche repart de là, une fois ; le centre trouvé devient le dernier centre (od3d_stylo_xy) : une future pièce est
+    /// prise en compte sans nouveau firmware, dans la marge de R6 (plausible, 12 mm)
     Auto xy_auto(Point depart, float d) {
-        st_demande = 0;
-        st_etape = Etape::auto_xy;
-        float haut = d + rond_haut + rond_haut_tolerance + au_dessus_du_rond; // pointe au-dessus du rond, entre deux touchers
-        float bas = d + rond_haut - rond_haut_tolerance;
+        float haut = 0, bas = 0;
         bool dessus = false, main = false;
-        aller(depart.x, depart.y, haut);
-        if (const Zero c = zero_calme(); c != Zero::ok) { // pointe au-dessus du rond : le zéro de tous les touchers (§5)
-            if (c == Zero::muet) {
-                oublier(false);
-            }
-            return cellule_ecartee(c == Zero::agite);
-        }
         const auto touche = [&](Point p) {
             aller(p.x, p.y, haut);
             // Un seul mouvement jusqu'à « bas », arrêt net au contact (bêta .49 : plus de pas fins arrêt-départ). T182b : le
@@ -1060,38 +1054,66 @@ namespace {
             xy_cale = true;
             od3d_store().od3d_stylo_xy.set(std::array<int16_t, 2> { int16_t(std::lround(centre.x * 100)), int16_t(std::lround(centre.y * 100)) });
         };
-        { // §4 du plan du 11/12 : d'abord les seuls bords, depuis le dernier centre ; le rond pas là, la recherche complète
-            Rond r {};
-            const Recherche res = chercher_rond_rapide(depart, touche, r);
-            if (res == Recherche::erreur) {
-                return main ? Auto::main : Auto::arret;
+        for (bool aide = false;; aide = true) {
+            st_demande = 0;
+            st_etape = Etape::auto_xy;
+            haut = d + rond_haut + rond_haut_tolerance + au_dessus_du_rond; // pointe au-dessus du rond, entre deux touchers
+            bas = d + rond_haut - rond_haut_tolerance;
+            dessus = false;
+            aller(depart.x, depart.y, haut);
+            if (const Zero c = zero_calme(); c != Zero::ok) { // pointe au-dessus du rond : le zéro de la limite (§5)
+                if (c == Zero::muet) {
+                    oublier(false);
+                }
+                return cellule_ecartee(c == Zero::agite);
             }
-            aller(current_position.x, current_position.y, haut);
-            if (res == Recherche::ok && plausible(r.centre)) {
-                garder(r.centre);
-                return Auto::ok;
+            { // §4 du plan du 11/12 : d'abord les seuls bords, depuis le dernier centre ; le rond pas là, la recherche complète
+                Rond r {};
+                const Recherche res = chercher_rond_rapide(depart, touche, r);
+                if (res == Recherche::erreur) {
+                    return main ? Auto::main : Auto::arret;
+                }
+                aller(current_position.x, current_position.y, haut);
+                if (res == Recherche::ok && plausible(r.centre)) {
+                    garder(r.centre);
+                    return Auto::ok;
+                }
             }
-        }
-        for (uint8_t essai = 0; essai < 2; ++essai) {
-            Rond r {};
-            const Recherche res = chercher_rond(depart, touche, r);
-            if (res == Recherche::erreur) {
-                return main ? Auto::main : Auto::arret;
+            for (uint8_t essai = 0; essai < 2; ++essai) {
+                Rond r {};
+                const Recherche res = chercher_rond(depart, touche, r);
+                if (res == Recherche::erreur) {
+                    return main ? Auto::main : Auto::arret;
+                }
+                aller(current_position.x, current_position.y, haut);
+                if (res == Recherche::ok && plausible(r.centre)) {
+                    garder(r.centre);
+                    return Auto::ok;
+                }
+                if (res != Recherche::diametre || essai > 0) {
+                    break;
+                }
+                if (attendre(Etape::refus_refaire) != Reponse::valider) { // « Calage à refaire », une fois
+                    return Auto::arret;
+                }
+                st_etape = Etape::auto_xy;
             }
-            aller(current_position.x, current_position.y, haut);
-            if (res == Recherche::ok && plausible(r.centre)) {
-                garder(r.centre);
-                return Auto::ok;
-            }
-            if (res != Recherche::diametre || essai > 0) {
+            if (aide) {
                 break;
             }
-            if (attendre(Etape::refus_refaire) != Reponse::valider) { // « Calage à refaire », une fois
+            // T182c : la pointe part de la hauteur du calage à la main (2 mm au-dessus du plus haut dessus possible du rond)
+            // et ne descend jamais sous ce dessus ; X/Y à 15 mm au plus du nominal, comme le calage à la main
+            const float dessus_max = d + rond_haut + rond_haut_tolerance;
+            aller(current_position.x, current_position.y, std::max(current_position.z, dessus_max + e7_au_dessus_du_rond));
+            const Point n = buse_au_rond_nominale;
+            Bornes b = bornes({ n.x - jeu_xy, n.y - jeu_xy }, { n.x + jeu_xy, n.y + jeu_xy }, dessus_max, false);
+            if (attendre(Etape::placer_rond, &b) != Reponse::valider) {
                 return Auto::arret;
             }
-            st_etape = Etape::auto_xy;
+            depart = { current_position.x, current_position.y };
+            SERIAL_ECHOLNPAIR("pen disc search restarts from the user's point ", depart.x, " ", depart.y);
         }
-        return vers_la_main();
+        return vers_la_main(true);
     }
 
     /// Le temps d'un code M : porte fermée, nos trajets attendent qu'elle s'ouvre (pas de pause de Prusa)
@@ -1976,6 +1998,7 @@ bool attend_utilisateur() {
     case Etape::retenu:
     case Etape::retirer_vis:
     case Etape::refus_feuille:
+    case Etape::placer_rond:
         return true;
     // Ce qui avance seul (refroidissement, origine et mesure, calages automatiques, décompte), et les messages montrés
     // hors impression (aucun travail n'attend : une impression à distance reste possible)

@@ -15237,3 +15237,19 @@ msgid ""
 msgstr ""
 "Test czujnika.\n"
 "Puść końcówkę."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc not found.\n"
+"Bring the tip above the disc, then confirm."
+msgstr ""
+"Brak krążka.\n"
+"Ustaw końcówkę nad krążkiem i potwierdź."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc not found.\n"
+"Setting by hand."
+msgstr ""
+"Brak krążka.\n"
+"Ustawienie ręczne."

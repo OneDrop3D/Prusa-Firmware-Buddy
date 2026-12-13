@@ -61,6 +61,7 @@ namespace {
     std::atomic<bool> st_bouge = false; ///< un pas à la main en cours : les boutons du plateau attendent
     float souplesse = NAN; ///< stylo en cours : mm du premier contact à la pression visée (calage Z par le capteur)
     std::atomic<uint8_t> st_pression = pression_defaut_g; ///< pression visée du stylo en cours [g] (M2021 Q, ou le réglage)
+    std::atomic<Mode> st_mode = Mode::capteur; ///< T170 : calage du travail en cours, remis au capteur par chaque M2020
     std::atomic<bool> porte_stylo_ = false; ///< copie de od3d_porte_stylo (crochets de Prusa)
     std::atomic<bool> refus_porte = false; ///< origine ou impression refusée porte fermée : le dire (hors impression)
     std::atomic<bool> arret_porte = false; ///< STY-03 : tracé arrêté net, porte fermée ; le dire (hors impression)
@@ -1171,6 +1172,14 @@ void regler_pression(int8_t sens) {
     od3d_store().od3d_stylo_pression_g.set(g);
 }
 
+Mode mode() {
+    return st_mode;
+}
+
+void changer_mode() {
+    st_mode = Mode((uint8_t(st_mode.load()) + 1) % uint8_t(Mode::count));
+}
+
 float appui_total() {
     return st_appui;
 }
@@ -1197,6 +1206,7 @@ void m2020(const Entree &e) {
     Garde garde; // relecture R1 : jamais de retour au fichier sans la mesure en file (ou le raccourci préparé)
     entree = e;
     actif = true;
+    st_mode = Mode::capteur; // T170 : chaque travail part du calage automatique, quel que soit le choix du précédent
     set_porte_stylo(true); // porte fermée, ni origine ni impression tant qu'il n'est pas déclaré retiré
     blanc = xy_cale = z_cale = false;
     arret_porte = arret_choc = false; // le message d'un arrêt précédent : E1 fait retirer le stylo
@@ -1319,7 +1329,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
         set_monte(false);
     }
     // Calage par le capteur : référence bague vide, tête immobile, juste avant (la cellule dérive en quelques minutes)
-    const Serie vide = mode_calage(od3d_store().od3d_stylo_calage.get()) == Mode::capteur && !blanc && !monte_ ? peser(poids_mesure_ms) : Serie {};
+    const Serie vide = st_mode == Mode::capteur && !blanc && !monte_ ? peser(poids_mesure_ms) : Serie {};
     for (;;) {
         if (arret()) {
             return;
@@ -1348,7 +1358,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
             }
             break;
         }
-        Mode mode = mode_calage(od3d_store().od3d_stylo_calage.get()); // choisi sur « Stylo i sur n »
+        Mode mode = st_mode; // capteur, sauf autre choix sur « Stylo i sur n » pendant ce travail (T170)
         if (mode != Mode::gravite) {
             set_monte(true);
         } else if (monte_) { // par gravité, la tête va au-dessus de la poche bague vide (un stylo resté y toucherait)

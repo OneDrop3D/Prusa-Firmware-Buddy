@@ -158,8 +158,7 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     /// jamais]
     StoreItem<bool, false, ItemFlag::printer_state, names::stylo_monte> od3d_stylo_monte;
     StoreItem<std::array<int16_t, 2>, std::array<int16_t, 2> {}, ItemFlag::calibrations, names::stylo_xy> od3d_stylo_xy;
-    /// Calage (stylo::Mode) : 0 par le capteur (défaut), 1 à la main, 2 par gravité ; force qui compte comme un contact [g]
-    StoreItem<uint8_t, 0, ItemFlag::features, names::stylo_calage> od3d_stylo_calage;
+    /// Force qui compte comme un contact [g]
     StoreItem<uint8_t, od3d::stylo_math::seuil_defaut_g, ItemFlag::features, names::stylo_seuil> od3d_stylo_seuil_g;
     /// Porte-stylo monté (F1c) : mis à Oui au premier travail au stylo ; porte fermée, ni origine ni départ d'impression
     StoreItem<bool, false, ItemFlag::printer_state, names::porte_stylo> od3d_porte_stylo;
@@ -176,6 +175,10 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
 struct DeprecatedStore : public journal::DeprecatedStoreConfig<journal::Backend> {
     /// Changement de page « éclair » (T110, 10/12), retiré le 11/12 (T135 : balayage de haut en bas, plus d'extinction)
     StoreItem<uint8_t, 0, names::transition> od3d_transition;
+#if HAS_OD3D_STYLO()
+    /// Calage du stylo choisi (0 capteur, 1 à la main, 2 gravité), retiré le 13/12 (T170) : chaque travail part du capteur
+    StoreItem<uint8_t, 0, names::stylo_calage> od3d_stylo_calage;
+#endif
 };
 
 inline constexpr std::span<const journal::Backend::MigrationFunction> no_migrations {};

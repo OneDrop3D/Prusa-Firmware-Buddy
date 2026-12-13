@@ -73,17 +73,15 @@ enum class Etape : uint8_t {
     refus_impression, ///< STY-10 : impression normale refusée, porte-stylo monté ; « Je l'ai retiré »
 };
 
-/// Calage du dépassement (réglage od3d_stylo_calage) : par le capteur de force (défaut, §4 du plan du 11/12), à la
-/// main, par gravité
+/// Calage du dépassement : par le capteur de force, à la main, par gravité. T170 (bêta .50 : « il faut que ce soit
+/// activé de base ») : chaque travail (M2020) part du capteur ; le bouton « Calage : … » ne change que le travail en
+/// cours, rien n'est gardé
 enum class Mode : uint8_t {
     capteur,
     main,
     gravite,
     count,
 };
-inline constexpr Mode mode_calage(uint8_t stocke) {
-    return stocke < uint8_t(Mode::count) ? Mode(stocke) : Mode::main;
-}
 
 /// Couleur d'un stylo que le fichier ne donne pas (M2021 sans C, ou C mal écrit)
 inline constexpr uint32_t sans_couleur = UINT32_MAX;
@@ -141,6 +139,10 @@ float appui_vers(float total);
 /// avec (interface, « Stylo i sur n »)
 uint8_t pression();
 void regler_pression(int8_t sens);
+/// T170 : calage du travail en cours (le capteur au départ de chaque M2020) ; changer_mode() passe au suivant, pour ce
+/// travail seulement (interface, « Stylo i sur n »)
+Mode mode();
+void changer_mode();
 /// Le fichier trace avec le stylo en cours (ses décalages posés, guide fini), jusqu'au prochain M2021 ou à la fin ; lu
 /// par l'interface
 bool trace();

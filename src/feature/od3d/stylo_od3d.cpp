@@ -934,6 +934,13 @@ namespace {
             }
             const float seuil = seuil_contact();
             st_valeurs[0] = int16_t(std::lround(doigt_poussee(seuil, st_pression.load())));
+            // R2 (relecture du lot 52) : la boucle lit la cellule en haute précision, comme le zéro et le bruit d'où le seuil et
+            // la bande « calme » viennent (D-C) ; hors d'elle, la voie partagée avec le capteur de filament peut être plus
+            // bruitée, et le calme ne viendrait jamais. Après le zéro (qui a la sienne : pas d'imbrication) ; la voie se pose
+            Loadcell::HighPrecisionEnabler precision(loadcell);
+            if (!patienter(pose_voie_ms)) {
+                return Auto::arret;
+            }
             TestDoigt test;
             for (Doigt r = Doigt::attendre; r != Doigt::reprendre;) {
                 idle(true);

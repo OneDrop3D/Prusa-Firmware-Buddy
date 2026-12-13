@@ -94,6 +94,7 @@
 #endif
 
 #include <feature/gcode_exception/gcode_exception.hpp>
+#include <feature/od3d/stylo_od3d.hpp> // OneDrop3D (T172) : mode stylo, porte fermée, avant la butée avant
 
 #include <serial_logging_disabler.hpp>
 #include <raii/auto_restore.hpp>
@@ -473,6 +474,7 @@ void restore_feedrate_and_scaling() {
    * Constrain the given coordinates to the software endstops.
    */
   void apply_motion_limits(xyz_pos_t &target) {
+    od3d::stylo::avant_butees(target.y); // OneDrop3D (T172) : porte fermée, un tracé qui irait dans la zone avant attend la porte au lieu d'être rogné
 
     if (!soft_endstops_enabled) return;
 

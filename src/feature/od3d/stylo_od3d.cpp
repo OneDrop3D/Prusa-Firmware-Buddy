@@ -82,6 +82,7 @@ namespace {
     bool bride = false; ///< butée avant relevée porte fermée (y_avant, butees_avant : ce qu'il y avait avant)
     float y_avant = 0;
     bool butees_avant = true;
+    float fin_y = INFINITY; ///< T172 : but en Y (natif) du dernier mouvement passé par apply_motion_limits, en cours de découpe
     Entree entree {};
     Point buse_rond {}; ///< buse quand la pointe est au centre du rond
     float depassement = 0; ///< Z natif de la buse, pointe sur la tôle
@@ -266,6 +267,55 @@ namespace {
     bool en_gcode() {
         const marlin_server::State s = marlin_vars().print_state.get();
         return s == marlin_server::State::Printing || s == marlin_server::State::Finishing_WaitIdle || s == marlin_server::State::Pausing_Begin;
+    }
+
+    /// STY-03 : arrêt net (le planificateur vidé tout de suite : une pause finirait les blocs en file), puis l'arrêt de
+    /// Prusa ; la position est perdue (X/Y sans origine), donc ni nouvelle origine ni parcage ; seule la levée du plateau
+    /// de l'arrêt a lieu ; puis « Porte fermée : tracé arrêté. Retirez le stylo. »
+    void arreter_porte() {
+        if (!arret_porte) {
+            SERIAL_ECHOLNPGM("pen mode: door closed while moving, stop");
+        }
+        arret_porte = true;
+        planner.quick_stop();
+        marlin_server::print_abort(); // sans effet pendant une pause en cours : refait à chaque tour, jusqu'à « En pause »
+    }
+
+    /// T172 : le plus petit Y natif de tout ce qui est déjà parti. La file du planificateur, relue depuis sa tête
+    /// (stylo_math::y_min_file) : elle tient tout le chemin pas encore fait, car PreciseStepping ne libère un bloc
+    /// qu'en commençant le suivant. Blocs en X, Y, Z cartésiens (msteps, direction_bits : _populate_block), Y natif =
+    /// Y machine (to_machine_pos ne change que X et Z). Lecture dans le fil de Marlin, comme lookahead_od3d : lui seul
+    /// écrit les blocs et head ; l'interruption ne fait qu'avancer tail, lu d'abord : un bloc fini relu en trop ne peut que
+    /// baisser le résultat. Puis le reste du mouvement en cours de découpe, de la tête de file à fin_y
+    float y_en_vol() {
+        const uint8_t tail = Planner::block_buffer_tail;
+        const uint8_t head = Planner::block_buffer_head;
+        const uint8_t n = uint8_t(head - tail) & (BLOCK_BUFFER_SIZE - 1);
+        const float y = y_min_file(Planner::position_float.y, n, [&](uint8_t k) {
+            block_t &b = Planner::block_buffer[uint8_t(head - 1 - k) & (BLOCK_BUFFER_SIZE - 1)];
+            if (b.flag.sync_position) {
+                return 0.f; // ne bouge pas (et msteps n'y est pas : sync_step_position)
+            }
+            const float d = float(b.msteps.y) * Planner::mm_per_mstep[Y_AXIS];
+            return TEST(b.direction_bits, Y_AXIS) ? -d : d;
+        });
+        return std::min(y, fin_y); // NaN gardé : std::min rend son premier argument
+    }
+    static_assert((BLOCK_BUFFER_SIZE & (BLOCK_BUFFER_SIZE - 1)) == 0 && BLOCK_BUFFER_SIZE <= 128, "index de la file sur 8 bits, masque");
+
+    /// STY-03, STY-09, T172 : mode stylo, impression en cours, porte fermée : faut-il arrêter net ?
+    bool doit_arreter() {
+        if (st_etape == Etape::mesure) {
+            return true; // STY-09 : origine et mesure du plateau, même entre deux mouvements
+        }
+        if (en_code_m || !st_trace) {
+            return planner.busy(); // nos codes M : nos trajets attendent la porte avant de partir ; en route, arrêt
+        }
+        const marlin_server::State s = marlin_vars().print_state.get();
+        if (!en_gcode() && (s < marlin_server::State::Pausing_WaitIdle || s > marlin_server::State::Paused)) {
+            return true; // reprise : les trajets de Prusa n'attendent pas (le stylo se poserait ailleurs) ; le reste aussi
+        }
+        return decider_porte(y_en_vol(), NAN, y_porte) == Porte::arreter; // T172 : seulement si c'est parti dans la zone
     }
 
     /// Z d'abord s'il monte, puis X/Y, puis Z s'il descend ; jamais porte fermée
@@ -1503,19 +1553,13 @@ void step() {
     const bool fermee = (actif || porte_stylo_) && porte() == DoorSensor::State::door_closed;
     if (fermee) {
         brider();
-        // STY-03 : mode stylo, porte fermée pendant un mouvement (ou pendant le tracé, entre deux lignes) : arrêt net. Le
-        // planificateur est vidé tout de suite (une pause finirait les 32 segments en file, 160 mm), la position est
-        // perdue : le travail s'arrête, X/Y sans origine, donc ni nouvelle origine ni parcage (park_head)
-        // STY-09 : pendant l'origine et la mesure du plateau (E4) aussi, même entre deux mouvements : l'origine Y se
-        // prendrait sur la porte, des points seraient palpés ailleurs qu'à leur place
-        const bool bouge = planner.busy() || (st_trace && !en_code_m) || st_etape == Etape::mesure;
-        if (actif && marlin_server::is_printing() && !marlin_server::aborting_or_aborted() && (bouge || arret_porte)) {
-            if (!arret_porte) {
-                SERIAL_ECHOLNPGM("pen mode: door closed while moving, stop");
-            }
-            arret_porte = true;
-            planner.quick_stop();
-            marlin_server::print_abort(); // sans effet pendant une pause en cours : refait à chaque tour, jusqu'à « En pause »
+        // STY-03 : mode stylo, porte fermée pendant un de nos trajets : arrêt net (arreter_porte). STY-09 : pendant
+        // l'origine et la mesure du plateau (E4) aussi, même entre deux mouvements : l'origine Y se prendrait sur la porte,
+        // des points seraient palpés ailleurs qu'à leur place. T172 : pendant le tracé (et sa pause), seulement si la tête
+        // ou un mouvement déjà parti est dans la zone avant ; sinon le tracé continue, et un mouvement qui y entrerait
+        // attend la porte (avant_butees)
+        if (actif && marlin_server::is_printing() && !marlin_server::aborting_or_aborted() && (arret_porte || doit_arreter())) {
+            arreter_porte();
         } else if (!fichier_stylo && !en_code_m && marlin_server::is_printing() && !marlin_server::aborting_or_aborted()) {
             // T171 : pas pour un fichier stylo. Avant son M2020 (actif faux), cette pause le gelait au départ porte fermée :
             // « Rouvrez la porte », puis la pause restait une fois la porte ouverte ; M2020 attend la porte lui-même
@@ -1647,6 +1691,31 @@ bool refuse_babystep() {
 
 bool refuse_reprise() {
     return (actif || porte_stylo_) && porte() == DoorSensor::State::door_closed;
+}
+
+void avant_butees(float y) {
+    if (bride && porte() != DoorSensor::State::door_closed) {
+        debrider(); // la porte vient de s'ouvrir, step() ne l'a pas encore vu : la butée avant ne rogne pas ce mouvement
+    }
+    if (!actif) {
+        return;
+    }
+    // T172 : seulement pour un G-code du tracé (en_gcode : idle() y traite l'arrêt) ; jamais pour un trajet de la boucle
+    // de Prusa (parcage, reprise), qui ne peut pas attendre : la butée le borne, et step() juge ce qui est parti
+    if (st_trace && !en_code_m && en_gcode() && porte() == DoorSensor::State::door_closed && !arret()) {
+        // y_en_vol() avant que fin_y ne prenne ce mouvement ; son départ est la tête de file
+        switch (decider_porte(y_en_vol(), std::min(Planner::position_float.y, y), y_porte)) {
+        case Porte::arreter: // la porte s'est fermée sur un départ déjà dans la zone (step() ne l'avait pas encore vue)
+            arreter_porte(); // ce mouvement est ensuite refusé par le planificateur, qui se vide (draining)
+            break;
+        case Porte::attendre: // la file (hors de la zone) se finit pendant « Rouvrez la porte », puis il part seul
+            (void)attendre_porte(Etape::porte_fermee); // arrêt pendant l'attente : refusé de même
+            break;
+        case Porte::continuer:
+            break;
+        }
+    }
+    fin_y = y;
 }
 
 void avant_parcage() {

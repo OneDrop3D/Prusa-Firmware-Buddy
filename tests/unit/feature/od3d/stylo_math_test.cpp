@@ -2,6 +2,7 @@
 // zones interdites selon le dépassement, maillage décalé.
 #include <feature/od3d/stylo_math_od3d.hpp>
 
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cmath>
@@ -757,4 +758,103 @@ TEST_CASE("stylo F1c : nom coupé à 23 octets, entre deux caractères") {
     CHECK(couper_utf8(accent, std::strlen(accent)) == 22);
     const char *entier = "Feutre vert tres foncé et large"; // é en octets 21 et 22
     CHECK(couper_utf8(entier, std::strlen(entier)) == 23);
+}
+
+namespace {
+/// Bord de la zone avant de la CORE One (Y_MIN_POS -19, Configuration_COREONE.h), comme y_porte du firmware
+constexpr float y_porte_coreone = -19 + zone_avant_porte;
+} // namespace
+
+TEST_CASE("stylo T172 : porte fermée pendant le tracé : continuer, attendre ou arrêter") {
+    constexpr float yp = y_porte_coreone;
+    CHECK(yp == 81);
+    // Rien de parti dans la zone : le tracé continue (appel de la boucle, ou mouvement qui reste hors de la zone)
+    CHECK(decider_porte(150, absent, yp) == Porte::continuer);
+    CHECK(decider_porte(150, 120, yp) == Porte::continuer);
+    CHECK(decider_porte(yp, yp, yp) == Porte::continuer); // sur la butée : pas dans la zone
+    // Un mouvement qui entrerait dans la zone attend la porte, puis repart seul
+    CHECK(decider_porte(150, yp - 0.01f, yp) == Porte::attendre);
+    CHECK(decider_porte(150, 40, yp) == Porte::attendre); // vers la position d'échange (buse en Y 40)
+    // La tête ou un mouvement déjà donné au planificateur est dans la zone : arrêt net (STY-03), quel que soit le suivant
+    CHECK(decider_porte(yp - 0.01f, 150, yp) == Porte::arreter);
+    CHECK(decider_porte(40, 40, yp) == Porte::arreter);
+    CHECK(decider_porte(40, absent, yp) == Porte::arreter);
+    CHECK(decider_porte(absent, 150, yp) == Porte::arreter); // inconnu : le plus sûr
+}
+
+TEST_CASE("stylo T172 : un mouvement qui continue n'est jamais rogné par la butée avant") {
+    constexpr float yp = y_porte_coreone;
+    // Porte fermée, la butée fait NOLESS(but.y, y_porte) (apply_motion_limits). Tout ce qui n'arrête pas part d'au moins
+    // y_porte ; s'il continue, la butée ne change pas son but ; sinon il attend (la butée ne le voit qu'une fois la porte
+    // rouverte et la butée tombée)
+    int continues = 0, attentes = 0;
+    for (float depart = yp; depart < 222; depart += 7.3f) {
+        for (float but = -19; but < 222; but += 3.1f) {
+            const Porte p = decider_porte(depart, std::min(depart, but), yp);
+            REQUIRE(p != Porte::arreter);
+            if (p == Porte::continuer) {
+                CHECK(std::max(but, yp) == but);
+                ++continues;
+            } else {
+                CHECK(but < yp);
+                ++attentes;
+            }
+        }
+    }
+    CHECK(continues > 0);
+    CHECK(attentes > 0);
+}
+
+TEST_CASE("stylo T172 : plus petit Y de la file du planificateur, relue depuis sa tête") {
+    // Chemin donné : 120 → 70 (dans la zone) → 150, la tête de file à 150 ; dy compté depuis la tête
+    const std::vector<float> dy { 80, -50 };
+    const auto lire = [&](uint8_t k) { return dy[k]; };
+    CHECK_THAT(y_min_file(150, 2, lire), WithinAbs(70, 1e-4));
+    CHECK_THAT(y_min_file(150, 1, lire), WithinAbs(70, 1e-4)); // le bloc 120 → 70 fini : 70 est le départ du suivant
+    CHECK_THAT(y_min_file(150, 0, lire), WithinAbs(150, 1e-4)); // file vide : la tête, à l'arrêt
+    // Le chemin replonge dans la zone puis en ressort : la tête et le bout de la file sont dehors, la file non
+    CHECK(decider_porte(y_min_file(150, 2, lire), absent, y_porte_coreone) == Porte::arreter);
+    // Blocs qui ne bougent pas en Y (X seul, levée en Z, synchronisation : dy 0)
+    const auto plat = [](uint8_t) { return 0.f; };
+    CHECK_THAT(y_min_file(95, 31, plat), WithinAbs(95, 1e-4));
+    CHECK(decider_porte(y_min_file(95, 31, plat), absent, y_porte_coreone) == Porte::continuer);
+    // Inconnu (NaN) : le reste
+    const auto nan = [](uint8_t k) { return k == 1 ? NAN : 1.f; };
+    CHECK(std::isnan(y_min_file(150, 3, nan)));
+    CHECK(std::isnan(y_min_file(absent, 3, plat)));
+}
+
+TEST_CASE("stylo T172 : file relue = le plus petit Y du chemin qui reste, sur des chemins tirés au hasard") {
+    // Un tracé de points (buse), mis en file bloc par bloc ; l'interruption a déjà fini les plus anciens, la tête est
+    // quelque part dans le premier qui reste. Le résultat ne doit jamais dépasser le vrai plus petit Y du chemin qui reste
+    // (ce qui partirait dans la zone serait vu), et il vaut exactement celui du départ du premier bloc qui reste
+    uint32_t graine = 12345;
+    const auto hasard = [&](float a, float b) {
+        graine = graine * 1664525u + 1013904223u;
+        return a + (b - a) * float(graine >> 8) / float(1u << 24);
+    };
+    for (int essai = 0; essai < 200; ++essai) {
+        constexpr uint8_t blocs = 31; // la file de 32 cases en tient 31
+        std::vector<float> y(blocs + 1);
+        y[0] = hasard(45, 210);
+        for (uint8_t i = 1; i <= blocs; ++i) {
+            y[i] = std::clamp(y[i - 1] + hasard(-40, 40), 45.f, 210.f);
+        }
+        const uint8_t finis = uint8_t(hasard(0, blocs)); // blocs déjà libérés
+        const uint8_t n = blocs - finis;
+        const auto lire = [&](uint8_t k) { return y[blocs - k] - y[blocs - k - 1]; };
+        const float relu = y_min_file(y[blocs], n, lire);
+        float vrai = y[finis];
+        for (uint8_t i = finis; i <= blocs; ++i) {
+            vrai = std::min(vrai, y[i]);
+        }
+        CHECK_THAT(relu, WithinAbs(vrai, 1e-3));
+        // La tête est dans le premier bloc qui reste : ce qui reste vraiment n'est jamais plus bas que le relu
+        const float tete = y[finis] + (y[finis + 1] - y[finis]) * hasard(0, 1);
+        float reste = std::min(tete, y[finis + 1]);
+        for (uint8_t i = finis + 1; i <= blocs; ++i) {
+            reste = std::min(reste, y[i]);
+        }
+        CHECK(reste >= relu - 1e-3f);
+    }
 }

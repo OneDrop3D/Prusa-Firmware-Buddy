@@ -163,6 +163,10 @@ bool fichier();
 bool refuse_origine();
 /// print_resume : true tant que la porte est fermée, porte-stylo monté
 bool refuse_reprise();
+/// apply_motion_limits, avant toute butée logicielle (T172) ; y : le but du mouvement, en Y natif. Porte rouverte : la
+/// butée avant tombe avant ce mouvement. Porte fermée pendant le tracé : un mouvement qui irait dans la zone avant attend
+/// la porte (« Rouvrez la porte », jamais rogné par la butée), puis repart seul ; déjà parti dans la zone : arrêt net
+void avant_butees(float y);
 /// G29, G30 (relecture D-B) : true si un stylo est peut-être monté (le palpage de Prusa ne verrait pas la pointe : sa
 /// force est de l'autre signe) ; l'impression en cours est arrêtée
 bool refuse_palpage();
@@ -186,6 +190,7 @@ float degagement_reprise(float prusa);
 inline bool fichier() { return false; }
 inline bool refuse_origine() { return false; }
 inline bool refuse_reprise() { return false; }
+inline void avant_butees(float) {}
 inline bool arret_sur_choc() { return false; }
 inline bool refuse_palpage() { return false; }
 inline bool refuse_babystep() { return false; }

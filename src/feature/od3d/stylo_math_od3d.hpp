@@ -625,6 +625,41 @@ inline constexpr float zone_avant_porte = 100.f;
 /// puis refermée aussitôt, ne relance rien)
 inline constexpr uint16_t porte_stable_ms = 500;
 
+/// T172 (bêta .50 : « si la tête d'impression va jusque-là il faut stopper, sinon ne pas stopper ») : porte fermée
+/// pendant le tracé, porte-stylo monté. La zone avant est Y < y_porte (Y natif de la buse), la butée avant est à y_porte.
+/// - y_vol : le plus petit Y de tout ce qui est déjà parti : la tête, les blocs du planificateur, le reste du mouvement
+///   en cours de découpe. Dans la zone, ou inconnu (NaN) : arrêter net (STY-03) ; ce qui est en file ne s'attend pas ;
+/// - y_neuf : le plus petit Y du mouvement qui va être donné au planificateur, de son départ à son but (NaN : aucun,
+///   appel de la boucle). Dans la zone : il attend la porte (le planificateur finit ce qui est en file, tout hors de la
+///   zone), puis repart seul. La butée ne le rogne donc jamais ;
+/// - sinon : continuer (rien ne va dans la zone, la butée ne touche à rien).
+enum class Porte : uint8_t {
+    continuer,
+    attendre,
+    arreter,
+};
+constexpr Porte decider_porte(float y_vol, float y_neuf, float y_porte) {
+    if (!(y_vol >= y_porte)) {
+        return Porte::arreter;
+    }
+    return y_neuf < y_porte ? Porte::attendre : Porte::continuer;
+}
+
+/// T172 : le plus petit Y [mm] du chemin que la file du planificateur doit encore faire, relue depuis sa tête : y_tete
+/// la fin du dernier bloc donné (Planner::position_float.y) ; n blocs ; dy(k) le déplacement signé en Y du k-ième bloc
+/// compté depuis la tête (k = 0 : le dernier donné ; 0 pour un bloc sans mouvement). Chaque bloc est un segment droit :
+/// son plus petit Y est à l'un de ses deux bouts. Le plus ancien est peut-être déjà en partie fait : son départ compte
+/// quand même (la tête est entre son départ et sa fin)
+template <class F>
+constexpr float y_min_file(float y_tete, uint8_t n, F &&dy) {
+    float y = y_tete, m = y_tete;
+    for (uint8_t k = 0; k < n && m == m; ++k) { // NaN : inconnu, il le reste (decider_porte : arrêter)
+        y -= dy(k);
+        m = y < m || y != y ? y : m;
+    }
+    return m;
+}
+
 /// Poids du stylo vu par la cellule : référence bague vide, puis mesure stylo monté, chacune sur 0,5 s ; on laisse 1 s
 /// au stylo pour se poser. Détecté au-dessus de 4 fois le bruit, et de 3 g au moins
 inline constexpr uint16_t poids_mesure_ms = 500;

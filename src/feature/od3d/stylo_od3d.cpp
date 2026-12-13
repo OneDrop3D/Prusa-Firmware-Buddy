@@ -1753,6 +1753,12 @@ void step() {
     } else {
         debrider();
     }
+    // A3 : l'arrêt de Prusa ne prend pas pendant une pause ou une reprise en cours (print_abort, marlin_server.cpp) : refait à
+    // chaque tour jusqu'à ce qu'il prenne, même porte rouverte entre-temps ; sinon le planificateur reste bloqué par le
+    // quick_stop (seuls Aborting_WaitIdle et STOPPED le relancent) et tout mouvement suivant est refusé
+    if (actif && imprime && arret_porte) {
+        marlin_server::print_abort();
+    }
     // STY-13 : une impression normale ne part pas, stylo monté, porte ouverte ou non (le G-code de départ chauffe la buse
     // avant son origine) ; arrêtée au premier tour, E12 dit pourquoi. Porte-stylo seul (sans stylo) : elle part si
     // « Impressions 3D avec le porte-stylo » est à Oui (T175, B1) ; à Non, refusée comme avant T175 (STY-10)
@@ -1922,7 +1928,9 @@ void avant_butees(float y) {
             break;
         }
     }
-    fin_y = y;
+    // A3 : le but tel que apply_motion_limits va le borner, juste après (NOLESS puis NOMORE, Y connu) : un mouvement ramené
+    // à la butée avant ne va pas dans la zone, y_en_vol() ne doit pas le compter dedans
+    fin_y = soft_endstops_enabled && !axes_need_homing(_BV(Y_AXIS)) ? std::min(std::max(y, soft_endstop.min.y), soft_endstop.max.y) : y;
 }
 
 void avant_parcage() {

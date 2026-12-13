@@ -1177,7 +1177,12 @@ namespace {
     /// (port série) ; trop de pression : dit, puis la poche reste
     Calage caler_sur_feuille(float &d) {
         const Point b = buse_sur_feuille(buse_rond, point_z);
-        aller(b.x, b.y, d + papier + survol); // Z d'abord : la pointe quitte le rond avant tout X/Y
+        // aller() monte d'abord si la pointe est plus bas (calage X/Y à la main : 12,5 mm au moins) : le X/Y se fait toujours
+        // à 14 mm au moins au-dessus de la tôle (le plus haut rond possible : 12,5 mm ; la base : 5 mm ailleurs)
+        aller(b.x, b.y, d + papier + survol);
+        if (arret()) {
+            return Calage::arret;
+        }
         st_demande = 0;
         st_etape = Etape::auto_feuille;
         float z = NAN;

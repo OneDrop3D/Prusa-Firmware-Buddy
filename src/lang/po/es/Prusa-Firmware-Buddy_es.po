@@ -15419,3 +15419,19 @@ msgid ""
 msgstr ""
 "Hoja no notada %d mm bajo la altura esperada.\n"
 "¿Se ha movido el lápiz?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc found far from its expected place.\n"
+"Bring the tip above the disc, then confirm."
+msgstr ""
+"Disco encontrado lejos de su sitio.\n"
+"Lleve la punta encima del disco y confirme."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc found far from its expected place.\n"
+"Setting by hand."
+msgstr ""
+"Disco encontrado lejos de su sitio.\n"
+"Ajuste a mano."

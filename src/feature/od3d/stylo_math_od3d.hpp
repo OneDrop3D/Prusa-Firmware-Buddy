@@ -92,7 +92,11 @@ inline constexpr float consigne_max = 25.f; ///< « Pointe 15 à 25 mm sous la b
 /// E7, dépassement connu : la pointe part 2 mm au-dessus du plus haut dessus possible du rond, et jamais plus bas que lui
 inline constexpr float e7_au_dessus_du_rond = 2.f;
 inline constexpr float plausible_mm = 12.f; ///< R6 : écart admis à la position nominale, en X et en Y
-inline constexpr float jeu_xy = 15.f; ///< E7 : la buse reste à moins de 15 mm de la position nominale
+/// R5 (relecture du lot 52) : un centre confirmé par l'utilisateur (T182c : il a montré le rond ; E7 : il a centré la
+/// pointe) est admis jusqu'à 25 mm du nominal : une future pièce, sans nouveau firmware ; un centre trouvé par le capteur
+/// seul reste à plausible_mm. Les croix de ces deux étapes vont jusque-là (avant : 15 mm), et le dernier centre gardé
+/// sert de départ s'il est dans cette marge
+inline constexpr float plausible_aide_mm = 25.f;
 /// Où la buse peut aller pendant le tracé. Buse jamais sous Y 28 : C3 (relecture du lot 52), Y 35 venait de l'ancien
 /// porte-stylo, avancé de 39 mm vers la porte ; la bague et la vis de la nouvelle pièce ont reculé de 7 mm (T182a), 28
 /// garde le même jeu (porte ouverte, l'origine va déjà à Y −19)
@@ -257,8 +261,9 @@ struct Atteinte {
 };
 Atteinte atteignable(const Rect &butees_buse);
 
-/// R6 : la buse du calage X/Y est-elle là où le rond doit être, à plausible_mm près
-bool plausible(Point buse_au_rond);
+/// R6 : la buse du calage X/Y est-elle là où le rond doit être, à marge près (plausible_mm ; plausible_aide_mm pour un
+/// centre confirmé par l'utilisateur, R5)
+bool plausible(Point buse_au_rond, float marge = plausible_mm);
 
 /// Dépassement minimal pour que ni la buse ni le carénage n'approchent à moins de 2 mm un obstacle de la base pendant le
 /// tracé de la boîte (repère du fichier), avec le décalage pointe − buse et sa tolérance ; jamais moins que

@@ -75,8 +75,8 @@ Atteinte atteignable(const Rect &b) {
     };
 }
 
-bool plausible(Point p) {
-    return std::abs(p.x - buse_au_rond_nominale.x) <= plausible_mm && std::abs(p.y - buse_au_rond_nominale.y) <= plausible_mm;
+bool plausible(Point p, float marge) {
+    return std::abs(p.x - buse_au_rond_nominale.x) <= marge && std::abs(p.y - buse_au_rond_nominale.y) <= marge;
 }
 
 float degagement_requis(const Rect &boite, Point decalage, Point tol) {

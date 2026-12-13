@@ -14721,3 +14721,19 @@ msgid ""
 msgstr ""
 "Feuille pas sentie %d mm sous la hauteur attendue.\n"
 "Le stylo a-t-il bougé ?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc found far from its expected place.\n"
+"Bring the tip above the disc, then confirm."
+msgstr ""
+"Rond trouvé loin de sa place prévue.\n"
+"Amenez la pointe au-dessus du rond, puis confirmez."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc found far from its expected place.\n"
+"Setting by hand."
+msgstr ""
+"Rond trouvé loin de sa place prévue.\n"
+"Calage à la main."

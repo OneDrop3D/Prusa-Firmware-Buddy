@@ -110,8 +110,12 @@ namespace {
             return { .texte = N_("Remove the pen from the holder.\nThe head goes over the pocket."), .principal = N_("Pen removed"), .pic = P::pen_out };
         case Etape::calage_xy:
             return { .texte = N_("Bring the tip to the centre of the disc."), .principal = N_("Confirm"), .layout = M::Layout::cross, .force = true };
-        case Etape::placer_rond: // T182c : à vue, au-dessus du rond ; la recherche par le capteur repart de là
-            return { .texte = N_("Disc not found.\nBring the tip above the disc, then confirm."), .principal = N_("Confirm"), .layout = M::Layout::cross, .force = true };
+        case Etape::placer_rond: { // T182c : à vue, au-dessus du rond ; la recherche par le capteur repart de là. R5 : valeurs[0]
+            // = 1, le rond a été trouvé, mais loin de sa place prévue (« introuvable » aurait été faux)
+            const char *const absent = N_("Disc not found.\nBring the tip above the disc, then confirm.");
+            const char *const loin = N_("Disc found far from its expected place.\nBring the tip above the disc, then confirm.");
+            return { .texte = v.valeurs[0] ? loin : absent, .principal = N_("Confirm"), .layout = M::Layout::cross, .force = true };
+        }
         case Etape::garder_xy:
             return { .texte = N_("Keep the X/Y setting?\nYes if the pen is the same model."), .principal = N_("Keep"), .second = N_("Redo"), .pic = P::disc };
         case Etape::calage_z:
@@ -142,10 +146,12 @@ namespace {
         }
         case Etape::auto_xy:
             return { .texte = N_("Automatic setting.\nThe tip touches the disc, about one minute.\nA felt tip may mark it: that is normal."), .second = N_("By hand"), .pic = P::disc, .force = true, .attente = true };
-        case Etape::refus_capteur: { // T182c : valeurs[0] = 0 : le rond reste introuvable ; sinon (T185) la borne Z atteinte
+        case Etape::refus_capteur: { // T182c : valeurs[0] = 0 : le rond reste introuvable (R5 : valeurs[1], trouvé trop loin) ;
+            // sinon (T185) la borne Z atteinte
             const char *const rond = N_("Disc not found.\nSetting by hand.");
+            const char *const loin = N_("Disc found far from its expected place.\nSetting by hand.");
             const char *const capteur = N_("Nothing felt down to Z %d.\nSetting by hand.");
-            return { .texte = v.valeurs[0] ? capteur : rond, .principal = N_("Ok"), .pic = v.valeurs[0] ? P::pocket : P::disc, .tone = Tone::warning };
+            return { .texte = v.valeurs[0] ? capteur : v.valeurs[1] ? loin : rond, .principal = N_("Ok"), .pic = v.valeurs[0] ? P::pocket : P::disc, .tone = Tone::warning };
         }
         case Etape::refus_refaire:
             return { .texte = N_("Setting to be redone."), .principal = N_("Ok"), .pic = P::disc, .tone = Tone::warning };

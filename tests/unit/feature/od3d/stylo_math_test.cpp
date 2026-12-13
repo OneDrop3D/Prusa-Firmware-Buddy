@@ -188,6 +188,10 @@ TEST_CASE("stylo : rond à sa place (R6)") {
     CHECK(plausible({ buse_au_rond_nominale.x + 12, buse_au_rond_nominale.y - 12 }));
     CHECK_FALSE(plausible({ buse_au_rond_nominale.x + 12.1f, buse_au_rond_nominale.y }));
     CHECK_FALSE(plausible({ buse_au_rond_nominale.x, buse_au_rond_nominale.y - 12.1f }));
+    // R5 (relecture du lot 52) : un centre confirmé par l'utilisateur, jusqu'à 25 mm (une future pièce)
+    CHECK(plausible({ buse_au_rond_nominale.x + 20, buse_au_rond_nominale.y - 25 }, plausible_aide_mm));
+    CHECK_FALSE(plausible({ buse_au_rond_nominale.x + 25.1f, buse_au_rond_nominale.y }, plausible_aide_mm));
+    CHECK_FALSE(plausible({ buse_au_rond_nominale.x + 20, buse_au_rond_nominale.y })); // le capteur seul : toujours 12 mm
 }
 
 TEST_CASE("stylo : zones interdites selon le dépassement") {

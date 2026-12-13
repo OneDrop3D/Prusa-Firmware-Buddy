@@ -15280,3 +15280,19 @@ msgid ""
 msgstr ""
 "Kartka niewyczuta %d mm pod oczekiwaną wysokością.\n"
 "Czy pisak się przesunął?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc found far from its expected place.\n"
+"Bring the tip above the disc, then confirm."
+msgstr ""
+"Krążek znaleziony daleko od miejsca.\n"
+"Ustaw końcówkę nad krążkiem i potwierdź."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc found far from its expected place.\n"
+"Setting by hand."
+msgstr ""
+"Krążek znaleziony daleko od miejsca.\n"
+"Ustawienie ręczne."

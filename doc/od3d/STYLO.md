@@ -333,10 +333,16 @@ aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un
   par calage (21 à 45 touchers) ;
 - **T182c** : toujours introuvable après ces recherches (nouvelle pièce, base déplacée) : « Rond introuvable. Amenez la
   pointe au-dessus du rond, puis confirmez. », avec la croix du calage à la main (pointe 2 mm au-dessus du plus haut dessus
-  possible du rond, jamais plus bas ; X/Y à 15 mm au plus du nominal) ; la même recherche repart du point montré, une
-  fois ; le centre trouvé est gardé (`OD3D Stylo XY`, le départ de la recherche suivante) s'il est plausible (R6, 12 mm du
-  nominal : la marge d'une future pièce, sans nouveau firmware). Toujours introuvable : « Rond introuvable. Calage à la
-  main. », puis le calage à la main.
+  possible du rond, jamais plus bas) ; la même recherche repart du point montré, une fois ; le centre trouvé est gardé
+  (`OD3D Stylo XY`, le départ de la recherche suivante). Toujours introuvable : « Rond introuvable. Calage à la main. »,
+  puis le calage à la main. **R5 (relecture du lot 52)** : un centre trouvé par le capteur seul n'est admis qu'à 12 mm du
+  nominal (R6) ; un centre confirmé par l'utilisateur (le rond qu'il a montré ; le calage X/Y à la main, où il centre la
+  pointe), jusqu'à 25 mm (`plausible_aide_mm` : une future pièce, sans nouveau firmware) ; les croix de ces deux étapes
+  vont jusque-là (15 mm avant) ; le dernier centre gardé sert de départ (à la recherche et au point de la poche) s'il est
+  dans cette marge. Un rond trouvé mais trop loin n'est plus dit « introuvable » : « Rond trouvé loin de sa place prévue. »
+  (puis « Amenez la pointe… » ou « Calage à la main »). Limite : au-delà de 12 mm, la poche peut sortir de la zone mesurée
+  du plateau (D-E la couvre à 12 mm) ; le maillage y est alors complété par Prusa, et le calage sur la feuille (T176)
+  corrige la hauteur.
 - **Z sur la feuille** (T176, 13/12 : le « carré blanc » de l'utilisateur est la feuille) : si `M2021` donne X Y (le
   premier point du premier trait, dans la boîte), après le Z dans la poche (il donne le contact attendu) et le X/Y, la
   buse va au-dessus de ce point avec le décalage mesuré (`stylo_math::buse_sur_feuille`, le passage de `butees()`),

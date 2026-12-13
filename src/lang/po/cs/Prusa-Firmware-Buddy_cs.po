@@ -15164,3 +15164,19 @@ msgid ""
 msgstr ""
 "Papír nebylo cítit %d mm pod očekávanou výškou.\n"
 "Posunulo se pero?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc found far from its expected place.\n"
+"Bring the tip above the disc, then confirm."
+msgstr ""
+"Kotouč nalezen daleko od svého místa.\n"
+"Najeďte hrotem nad kotouč a potvrďte."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc found far from its expected place.\n"
+"Setting by hand."
+msgstr ""
+"Kotouč nalezen daleko od svého místa.\n"
+"Nastavení ručně."

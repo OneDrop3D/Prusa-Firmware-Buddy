@@ -748,7 +748,7 @@ namespace {
     Point memorise_xy() {
         const auto m = od3d_store().od3d_stylo_xy.get();
         const Point p { m[0] / 100.f, m[1] / 100.f };
-        return (m[0] || m[1]) && plausible(p) ? p : buse_au_rond_nominale;
+        return (m[0] || m[1]) && plausible(p, plausible_aide_mm) ? p : buse_au_rond_nominale; // R5 : un centre confirmé aussi
     }
 
     /// Le maillage de Marlin, nivellement coupé : la correction lue sous la buse est celle du plateau sous la pointe
@@ -963,9 +963,10 @@ namespace {
     }
 
     /// Le capteur ne sent pas le stylo (T185 : « Rien senti jusqu'à Z 7. », la borne en clair) ou, rond, le rond reste
-    /// introuvable (T182c) : le dire, puis calage à la main
-    Auto vers_la_main(bool rond) {
+    /// introuvable (T182c), ou loin, il a été trouvé trop loin de sa place prévue (R5) : le dire, puis calage à la main
+    Auto vers_la_main(bool rond, bool loin = false) {
         st_valeurs[0] = rond ? 0 : int16_t(std::lround(e8_buse_z_min));
+        st_valeurs[1] = rond && loin;
         return attendre(Etape::refus_capteur) == Reponse::valider ? Auto::main : Auto::arret;
     }
 
@@ -1092,7 +1093,10 @@ namespace {
             xy_cale = true;
             od3d_store().od3d_stylo_xy.set(std::array<int16_t, 2> { int16_t(std::lround(centre.x * 100)), int16_t(std::lround(centre.y * 100)) });
         };
+        bool loin = false; // R5 : le rond a été trouvé, mais trop loin de sa place prévue : le dire tel quel
         for (bool aide = false;; aide = true) {
+            const float marge = aide ? plausible_aide_mm : plausible_mm; // R5 : jusqu'à 25 mm, le rond montré par l'utilisateur
+            loin = false;
             st_demande = 0;
             st_etape = Etape::auto_xy;
             haut = d + rond_haut + rond_haut_tolerance + au_dessus_du_rond; // pointe au-dessus du rond, entre deux touchers
@@ -1112,10 +1116,11 @@ namespace {
                     return main ? Auto::main : Auto::arret;
                 }
                 aller(current_position.x, current_position.y, haut);
-                if (res == Recherche::ok && plausible(r.centre)) {
+                if (res == Recherche::ok && plausible(r.centre, marge)) {
                     garder(r.centre);
                     return Auto::ok;
                 }
+                loin = loin || res == Recherche::ok;
             }
             for (uint8_t essai = 0; essai < 2; ++essai) {
                 Rond r {};
@@ -1124,10 +1129,11 @@ namespace {
                     return main ? Auto::main : Auto::arret;
                 }
                 aller(current_position.x, current_position.y, haut);
-                if (res == Recherche::ok && plausible(r.centre)) {
+                if (res == Recherche::ok && plausible(r.centre, marge)) {
                     garder(r.centre);
                     return Auto::ok;
                 }
+                loin = loin || res == Recherche::ok;
                 if (res != Recherche::diametre || essai > 0) {
                     break;
                 }
@@ -1140,17 +1146,19 @@ namespace {
                 break;
             }
             // T182c : la pointe part de la hauteur du calage à la main (2 mm au-dessus du plus haut dessus possible du rond)
-            // et ne descend jamais sous ce dessus ; X/Y à 15 mm au plus du nominal, comme le calage à la main
+            // et ne descend jamais sous ce dessus ; X/Y à 25 mm au plus du nominal (R5), comme le calage à la main.
+            // valeurs[0] : le rond a été trouvé, loin de sa place prévue (R5 : pas « introuvable »)
             aller(current_position.x, current_position.y, std::max(current_position.z, dessus_max + e7_au_dessus_du_rond));
             const Point n = buse_au_rond_nominale;
-            Bornes b = bornes({ n.x - jeu_xy, n.y - jeu_xy }, { n.x + jeu_xy, n.y + jeu_xy }, dessus_max, false);
+            Bornes b = bornes({ n.x - plausible_aide_mm, n.y - plausible_aide_mm }, { n.x + plausible_aide_mm, n.y + plausible_aide_mm }, dessus_max, false);
+            st_valeurs[0] = loin;
             if (attendre(Etape::placer_rond, &b) != Reponse::valider) {
                 return Auto::arret;
             }
             depart = { current_position.x, current_position.y };
             SERIAL_ECHOLNPAIR("pen disc search restarts from the user's point ", depart.x, " ", depart.y);
         }
-        return vers_la_main(true);
+        return vers_la_main(true, loin);
     }
 
     /// Le temps d'un code M : porte fermée, nos trajets attendent qu'elle s'ouvre (pas de pause de Prusa)
@@ -1420,14 +1428,14 @@ namespace {
             const float bas = d + rond_haut + rond_haut_tolerance;
             aller(p.x, p.y, bas + e7_au_dessus_du_rond);
             zero_en_l_air();
-            const Point n = buse_au_rond_nominale;
-            Bornes b = bornes({ n.x - jeu_xy, n.y - jeu_xy }, { n.x + jeu_xy, n.y + jeu_xy }, bas, false);
+            const Point n = buse_au_rond_nominale; // R5 : la croix et le contrôle d'un centre confirmé, à 25 mm du nominal
+            Bornes b = bornes({ n.x - plausible_aide_mm, n.y - plausible_aide_mm }, { n.x + plausible_aide_mm, n.y + plausible_aide_mm }, bas, false);
             for (;;) {
                 if (attendre(Etape::calage_xy, &b) != Reponse::valider) {
                     return Calage::arret;
                 }
                 const Point v { current_position.x, current_position.y };
-                if (plausible(v)) {
+                if (plausible(v, plausible_aide_mm)) {
                     buse_rond = v;
                     xy_cale = true;
                     od3d_store().od3d_stylo_xy.set(std::array<int16_t, 2> { int16_t(std::lround(v.x * 100)), int16_t(std::lround(v.y * 100)) });

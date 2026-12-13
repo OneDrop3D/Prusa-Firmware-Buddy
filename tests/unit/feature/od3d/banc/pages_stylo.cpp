@@ -465,6 +465,9 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         // T182c : rond introuvable par le capteur ; la pointe au-dessus du rond, à vue, puis la recherche repart de là
         say(e, N_("Disc not found.\nBring the tip above the disc, then confirm."));
         show("stylo-placer-rond", e);
+        // R5 : le rond a été trouvé, mais loin de sa place prévue
+        say(e, N_("Disc found far from its expected place.\nBring the tip above the disc, then confirm."));
+        show("stylo-placer-rond-loin", e);
     }
     { // E7b
         Example e;

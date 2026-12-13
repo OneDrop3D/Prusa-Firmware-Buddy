@@ -15505,3 +15505,19 @@ msgid ""
 msgstr ""
 "Blatt %d mm unter der erwarteten Höhe nicht gespürt.\n"
 "Ist der Stift verrutscht?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc found far from its expected place.\n"
+"Bring the tip above the disc, then confirm."
+msgstr ""
+"Scheibe weit weg von ihrem Platz gefunden.\n"
+"Spitze über die Scheibe bringen, dann bestätigen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc found far from its expected place.\n"
+"Setting by hand."
+msgstr ""
+"Scheibe weit weg von ihrem Platz gefunden.\n"
+"Von Hand einstellen."

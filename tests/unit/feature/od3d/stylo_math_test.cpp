@@ -274,6 +274,30 @@ TEST_CASE("stylo STY-01 : contact dans les deux sens, test du doigt") {
         CHECK(t.connu);
         CHECK(t.lire(signe * 12, 5, 80, 400) == Doigt::attendre); // 12 g : le contact, pas une poussée
         CHECK_FALSE(t.pousse);
+        // C2 : la poussée tenue 100 ms, toutes les lectures au-delà de 40 g, du même côté
+        CHECK(t.lire(signe * 40, 5, 80, 406) == Doigt::attendre);
+        CHECK(t.lire(signe * 45, 5, 80, 406 + doigt_tenue_ms - 1) == Doigt::attendre);
+        CHECK_FALSE(t.pousse);
+        CHECK(t.lire(signe * 45, 5, 80, 406 + doigt_tenue_ms) == Doigt::attendre);
+        CHECK(t.pousse);
+
+        // C2, banc du relecteur : un seul choc (porte claquée, table heurtée), une lecture de 45 g : rien ; de même 11 g pour
+        // 20 g visés (poussée de 10 g). Avant C2 : réussi 0,3 s après
+        const FinDoigt choc = jouer_doigt([&](uint32_t ms) { return (ms >= 1500 && ms < 1506 ? signe * 45 : 0.f) + bruit(1); }, 6000);
+        CHECK_FALSE(choc.pousse);
+        CHECK(choc.reussi == -1);
+        CHECK(choc.reprise == -1);
+        const FinDoigt choc_fin = jouer_doigt([&](uint32_t ms) { return (ms >= 1500 && ms < 1506 ? signe * 11 : 0.f) + bruit(0.5f); }, 6000, 5, 20);
+        CHECK_FALSE(choc_fin.pousse);
+        CHECK(choc_fin.reussi == -1);
+        // Un à-coup de 90 ms ne compte pas ; 120 ms, si
+        const FinDoigt court = jouer_doigt([&](uint32_t ms) { return ms >= 1500 && ms < 1590 ? signe * 60 : 0.f; }, 4000);
+        CHECK_FALSE(court.pousse);
+        const FinDoigt assez = jouer_doigt([&](uint32_t ms) { return ms >= 1500 && ms < 1620 ? signe * 60 : 0.f; }, 4000);
+        CHECK(assez.reussi >= 1620 + int32_t(doigt_calme_ms));
+        // Un choc qui sonne (± 60 g d'une lecture à l'autre pendant 0,3 s) : jamais du même côté 100 ms, rien
+        const FinDoigt sonne = jouer_doigt([&](uint32_t ms) { return ms >= 1500 && ms < 1800 ? ((ms / 6) % 2 ? 60.f : -60.f) : 0.f; }, 4000);
+        CHECK_FALSE(sonne.pousse);
 
         // Référence : poussée rapide (60 g en 0,3 s), tenue 1 s, lâchée : réussi 0,3 s après le relâchement
         const FinDoigt rapide = jouer_doigt([&](uint32_t ms) {

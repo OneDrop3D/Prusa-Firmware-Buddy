@@ -417,6 +417,10 @@ inline constexpr uint16_t doigt_attente_ms = 1000;
 /// vue sans relâchement pendant doigt_lacher_ms fait reprendre le test depuis « Ne touchez pas le stylo » (zéro neuf)
 inline constexpr float doigt_repos_gps = 2.f;
 inline constexpr uint16_t doigt_lacher_ms = 3000;
+/// C2 (relecture du lot 52) : une seule lecture au-delà de la poussée suffisait (porte claquée, table heurtée, doigt qui
+/// frôle la buse : 45 g pour 80 g visés, 11 g pour 20 g visés, puis 0,3 s de calme, et le test réussissait). La poussée
+/// doit être tenue doigt_tenue_ms, toutes les lectures au-delà de la poussée demandée, du même côté
+inline constexpr uint16_t doigt_tenue_ms = 100;
 enum class Doigt : uint8_t {
     attendre,
     reussi, ///< poussée vue, puis relâchée
@@ -432,6 +436,8 @@ struct TestDoigt {
     bool lu = false; ///< une lecture a déjà été faite
     uint32_t vu = 0; ///< heure de la lecture d'avant [ms]
     uint32_t pousse_vue = 0; ///< heure de la poussée vue [ms]
+    int8_t serie = 0; ///< C2 : côté (−1, +1) des lectures au-delà de la poussée, de suite ; 0 : la dernière en deçà
+    uint32_t serie_depuis = 0; ///< heure de la première d'entre elles [ms]
     /// f : force depuis le zéro en l'air [g] ; ms : ticks_ms()
     constexpr Doigt lire(float f, float seuil, float pression, uint32_t ms) {
         const float p = doigt_poussee(seuil, pression);
@@ -453,7 +459,12 @@ struct TestDoigt {
                 repos = !connu ? milieu : milieu - repos > pas ? repos + pas : repos - milieu > pas ? repos - pas : milieu;
                 connu = true;
             }
-            if (connu && contact(f - repos, p)) {
+            const float e = f - repos;
+            const int8_t cote = connu && contact(e, p) ? (e > 0 ? 1 : -1) : 0;
+            if (cote != serie) { // en deçà, ou de l'autre côté : la série repart
+                serie = cote;
+                serie_depuis = ms;
+            } else if (cote != 0 && ms - serie_depuis >= doigt_tenue_ms) {
                 pousse = true;
                 pousse_vue = ms;
                 fenetre = false; // le calme du relâchement se compte après la poussée

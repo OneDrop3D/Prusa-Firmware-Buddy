@@ -480,7 +480,9 @@ en touchant la pointe du stylo, il faut toucher la buse ») : l'étape s'affiche
 le stylo. » pendant 1 s puis pendant le zéro (avant : zéro pris pendant que l'écran montrait encore « Serrez la vis » ou
 « Stylo détecté », main peut-être sur le stylo) ; puis « Poussez la pointe du stylo vers le haut (pas la buse) : 40 g.
 Puis lâchez. » (la poussée demandée), force en direct ; dès la poussée vue, « Lâchez la pointe. ». La poussée demandée ne
-change pas : au moins max(2 × seuil, pression visée / 2), dans un sens ou dans l'autre. Poussée et relâchement se
+change pas : au moins max(2 × seuil, pression visée / 2), dans un sens ou dans l'autre ; **C2 (relecture du lot 52)** :
+tenue au moins 100 ms (`doigt_tenue_ms`), toutes les lectures au-delà, du même côté (avant, une seule lecture suffisait :
+une porte claquée, une table heurtée ou un doigt qui frôle la buse faisaient réussir le test). Poussée et relâchement se
 comptent depuis le **repos**, la force pointe libre donnée par une première fenêtre calme puis suivie tant que rien ne
 pousse (dérive, zéro faussé : aucune poussée comptée avant cette fenêtre). **C1 (relecture du lot 52)** : après la première
 fenêtre, le repos ne suit plus que de 2 g/s au plus (`doigt_repos_gps` ; avant, chaque palier calme de 0,3 s le déplaçait :

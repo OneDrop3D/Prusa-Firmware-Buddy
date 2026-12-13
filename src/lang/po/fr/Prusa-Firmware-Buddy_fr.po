@@ -14629,3 +14629,11 @@ msgid ""
 msgstr ""
 "Premier calage : c'est plus long.\n"
 "La pointe descend dans la poche."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Push the tip up with a finger, then let go."
+msgstr ""
+"Test du capteur.\n"
+"Poussez la pointe vers le haut avec un doigt, puis lâchez."

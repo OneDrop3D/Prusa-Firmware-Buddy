@@ -144,6 +144,7 @@ Palpage palpage_premier(float seuil, float pression) {
     Palpage p = palpage_z(depassement_min, seuil, pression); // seuil, but, course après contact, limite, pas : les mêmes
     p.z_bas = e8_buse_z_min;
     p.z_fin = e8_buse_z_min; // pas de passe fine avant le contact : l'approche surveillée va jusqu'à lui
+    p.vitesse_max = premier_vitesse_max; // C1
     return p;
 }
 

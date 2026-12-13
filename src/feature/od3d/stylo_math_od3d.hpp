@@ -363,11 +363,25 @@ constexpr bool contact(float f, float seuil) {
     return f >= seuil || -f >= seuil || f >= force_max_g || -f >= force_max_g;
 }
 
-/// Test du doigt (STY-01), une seule fois (mémorisé) avant le premier calage par le capteur : la pointe poussée avec un
-/// doigt doit donner une force nette, 2 fois le seuil, dans un sens ou dans l'autre
-constexpr bool doigt(float f, float seuil) {
-    return contact(f, 2 * seuil);
+/// Test du doigt (STY-01), avant le premier calage par le capteur. C1 (seconde relecture du 13/12) : le critère était
+/// faible (2 × seuil, 10 g possibles) et le test ne se refaisait pas après un changement de pièce. Maintenant : une poussée
+/// nette, au moins doigt_poussee() (le plus grand de 2 × seuil et de la moitié de la pression visée), dans un sens ou dans
+/// l'autre, puis le relâchement (|F| sous le seuil) avant tout mouvement : la tête ne part plus vers la poche pendant que
+/// le doigt pousse (R-c)
+constexpr float doigt_poussee(float seuil, float pression) {
+    return 2 * seuil > pression / 2 ? 2 * seuil : pression / 2;
 }
+struct TestDoigt {
+    bool pousse = false; ///< la poussée a été vue
+    /// f : force depuis le zéro en l'air ; vrai : poussée vue, puis relâchée : le test est réussi
+    constexpr bool lire(float f, float seuil, float pression) {
+        if (!pousse) {
+            pousse = contact(f, doigt_poussee(seuil, pression));
+            return false;
+        }
+        return !contact(f, seuil);
+    }
+};
 
 /// Calage Z par la pression (§4 du plan du 11/12) : après le contact, des pas fins jusqu'à cette force sur la pointe ;
 /// réglage sur « Stylo i sur n », ou M2021 Q<g> pour un stylo
@@ -395,6 +409,7 @@ struct Palpage {
     float apres_contact; ///< course permise sous le premier contact [mm]
     float limite = force_max_g; ///< arrêt de sûreté [g] sur f_abs (limite_pression)
     float pas_loin = approche_pas; ///< pas au-dessus de z_fin (pas_approche)
+    float vitesse_max = 10.f; ///< plafond de l'approche en un mouvement [mm/s] (vitesse_sure ne dépasse jamais 10)
 };
 
 /// Pas loin du contact (relecture D-A, raideur inconnue) : un pas ne doit pas, à lui seul, dépasser la limite sur un ressort
@@ -427,6 +442,10 @@ Palpage palpage_z(float d_connu, float seuil, float pression);
 constexpr bool depassement_valide(float d) {
     return d >= depassement_min && d <= depassement_max;
 }
+/// C1 (seconde relecture du 13/12) : au premier calage, le contact est toujours pris par l'approche en un mouvement ;
+/// plafonnée à 3 mm/s, l'arrêt dépasse le seuil d'environ 90 g sur 2000 g/mm (contre la limite à 7,8 mm/s), 84 mm en
+/// environ 30 s
+inline constexpr float premier_vitesse_max = 3.f;
 /// T178 (13/12 : plus de « Premier calage à la main ») : aucun dépassement connu. Le palpage part de z_depart_e7() (91 :
 /// la pointe du plus long stylo admis, 60 mm, y est 31 mm au-dessus de la tôle, aucun stylo de 7 à 60 mm n'y touche) ;
 /// l'approche surveillée descend jusqu'au contact, Z 7 au plus bas (R7 : la seule course qui ne dépend pas de la

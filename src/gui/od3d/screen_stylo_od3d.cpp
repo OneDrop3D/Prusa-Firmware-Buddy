@@ -148,7 +148,8 @@ namespace {
         case Etape::detecte:
             return { .texte = N_("Pen detected: %d g."), .pic = P::pen, .tone = Tone::ok };
         case Etape::doigt:
-            return { .texte = N_("Sensor test.\nPush the tip up with a finger."), .second = N_("By hand"), .pic = P::pen, .force = true };
+            // C1 : rien ne part avant que le doigt ne lâche la pointe : le texte le demande
+            return { .texte = N_("Sensor test.\nPush the tip up with a finger, then let go."), .second = N_("By hand"), .pic = P::pen, .force = true };
         case Etape::trop_fort:
             return { .texte = N_("Too much pressure: %d g.\nThe tip was raised."), .principal = N_("Ok"), .pic = P::pen_out, .tone = Tone::danger };
         case Etape::trop_agite:

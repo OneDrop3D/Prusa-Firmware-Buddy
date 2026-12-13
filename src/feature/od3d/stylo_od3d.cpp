@@ -230,6 +230,7 @@ namespace {
         porte_stylo_ = monte;
         if (!monte) {
             set_vis(false); // T179 : le porte-stylo retiré emporte la vis
+            od3d_store().od3d_stylo_doigt.set(false); // C1 : remonté, peut-être une autre pièce : le test du doigt est refait
         }
     }
 
@@ -864,7 +865,7 @@ namespace {
                                           : palpage_premier(seuil_contact(), st_pression.load()); // T178 : premier calage
         if (current_position.z > p.z_fin) { // l'approche en un mouvement, arrêt net au contact (bêta .49)
             const xyz_pos_t cible { current_position.x, current_position.y, p.z_fin };
-            switch (mouvement_surveille(cible, vitesse_sure(p.limite, p.seuil), p.seuil, p.limite)) {
+            switch (mouvement_surveille(cible, std::min(vitesse_sure(p.limite, p.seuil), p.vitesse_max), p.seuil, p.limite)) { // C1 : 3 mm/s au premier calage
             case Fin::trop_fort:
                 relever(remontee);
                 st_valeurs[0] = int16_t(std::lround(p.limite));
@@ -910,12 +911,14 @@ namespace {
         return attendre(Etape::cellule_ecartee) == Reponse::valider ? Auto::main : Auto::arret;
     }
 
-    /// Test du doigt (STY-01) : la force doit changer nettement quand on pousse la pointe ; sinon, à la main
+    /// Test du doigt (STY-01, C1) : une poussée nette sur la pointe (au moins max(2 × seuil, P/2)), puis le relâchement
+    /// avant tout mouvement ; sinon, à la main
     Auto tester_doigt() {
         if (!zero_en_l_air()) { // relecture R3, R4 : le zéro et son bruit d'abord, puis le seuil
             return cellule_ecartee(false);
         }
         const float seuil = seuil_contact();
+        TestDoigt test;
         st_demande = 0;
         st_etape = Etape::doigt;
         for (;;) {
@@ -926,7 +929,7 @@ namespace {
             if (Demande(prendre_demande().demande) == Demande::second) {
                 return Auto::main;
             }
-            if (doigt(force(brut(2)), seuil)) {
+            if (test.lire(force(brut(2)), seuil, st_pression.load())) {
                 return Auto::ok;
             }
         }
@@ -1698,7 +1701,9 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
                 }
             }
         }
-        if (mode == Mode::capteur && !od3d_store().od3d_stylo_doigt.get()) { // une seule fois, mémorisé, stylo monté
+        // Stylo monté ; mémorisé, et refait à chaque premier calage (C1 : la pièce a peut-être changé, et ce calage n'a que
+        // la cellule et Z 7 pour borner sa course)
+        if (mode == Mode::capteur && (!od3d_store().od3d_stylo_doigt.get() || !depassement_valide(depassement_connu()))) {
             const Auto a = tester_doigt();
             if (a == Auto::arret) {
                 return;

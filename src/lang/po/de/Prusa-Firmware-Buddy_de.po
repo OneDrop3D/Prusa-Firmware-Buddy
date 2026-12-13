@@ -15413,3 +15413,11 @@ msgid ""
 msgstr ""
 "Erste Einstellung: dauert länger.\n"
 "Die Spitze fährt in die Tasche."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Push the tip up with a finger, then let go."
+msgstr ""
+"Sensortest.\n"
+"Die Spitze mit dem Finger hochdrücken, dann loslassen."

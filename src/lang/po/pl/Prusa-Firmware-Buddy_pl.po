@@ -15188,3 +15188,11 @@ msgid ""
 msgstr ""
 "Pierwsze ustawienie: trwa dłużej.\n"
 "Końcówka zjeżdża do kieszeni."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Push the tip up with a finger, then let go."
+msgstr ""
+"Test czujnika.\n"
+"Popchnij końcówkę palcem do góry, potem puść."

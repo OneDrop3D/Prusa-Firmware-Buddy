@@ -220,11 +220,22 @@ TEST_CASE("stylo STY-01 : contact dans les deux sens, test du doigt") {
     CHECK_FALSE(contact(-249, 500));
     CHECK(contact(-80, 80)); // essai du 11/12 : −80 g, la bonne pression
 
-    // Test du doigt : 2 fois le seuil, dans un sens ou dans l'autre (la machine donne une force négative)
-    CHECK_FALSE(doigt(59.9f, 30));
-    CHECK(doigt(60, 30));
-    CHECK(doigt(-60, 30));
-    CHECK_FALSE(doigt(-59.9f, 30));
+    // C1 : le test du doigt demande le plus grand de 2 × seuil et de la moitié de la pression visée
+    CHECK(doigt_poussee(30, 80) == 60);
+    CHECK(doigt_poussee(5, 80) == 40); // seuil bas (cellule calme) : la moitié de la pression, plus 10 g
+    CHECK(doigt_poussee(5, 10) == 10);
+    // Une poussée trop faible ne compte pas ; une poussée nette, dans un sens ou dans l'autre, puis le relâchement
+    for (const float signe : { -1.f, 1.f }) {
+        TestDoigt t;
+        CHECK_FALSE(t.lire(signe * 12, 5, 80)); // 12 g : le contact, pas une poussée (avant : réussi dès 10 g)
+        CHECK_FALSE(t.pousse);
+        CHECK_FALSE(t.lire(signe * 39.9f, 5, 80));
+        CHECK_FALSE(t.lire(signe * 40, 5, 80)); // poussée vue, le doigt appuie encore : rien ne part (R-c)
+        CHECK(t.pousse);
+        CHECK_FALSE(t.lire(signe * 20, 5, 80));
+        CHECK_FALSE(t.lire(signe * 5, 5, 80)); // au seuil : pas encore relâché
+        CHECK(t.lire(signe * 4.9f, 5, 80)); // relâché : réussi
+    }
 }
 
 TEST_CASE("stylo §4 : pression visée, M2021 Q") {
@@ -1042,6 +1053,16 @@ TEST_CASE("stylo T178 : premier calage par le capteur, sans dépassement connu")
         CHECK(p.limite == limite_pression(pression));
         CHECK(p.pas_loin == q.pas_loin);
     }
+    // C1 : l'approche en un mouvement du premier calage est plafonnée à 3 mm/s (le calage connu garde vitesse_sure) :
+    // l'arrêt dépasse le seuil de 90 g sur 2000 g/mm, au lieu d'atteindre la limite ; 84 mm en 28 s
+    CHECK(palpage_premier(6, 80).vitesse_max == premier_vitesse_max);
+    CHECK(palpage_z(25, 6, 80).vitesse_max == 10);
+    const float v80 = std::min(vitesse_sure(limite_pression(80), 6), palpage_premier(6, 80).vitesse_max);
+    CHECK(v80 == 3);
+    CHECK_THAT(raideur_ref * depassement_arret(v80), WithinAbs(90, 1e-3));
+    CHECK((z_depart_e7() - e8_buse_z_min) / v80 <= 30);
+    const float v20 = std::min(vitesse_sure(limite_pression(20), 10), palpage_premier(10, 20).vitesse_max);
+    CHECK(v20 == vitesse_sure(limite_pression(20), 10)); // pointe fine : déjà plus lente (1,7 mm/s)
     const Palpage p = palpage_premier(6, 80);
     for (const float d : { 7.5f, 15.f, 25.f, 44.f, 59.5f }) {
         for (const float k : { 500.f, 2000.f, 10000.f }) {

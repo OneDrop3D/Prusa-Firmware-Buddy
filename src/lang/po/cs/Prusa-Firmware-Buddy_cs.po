@@ -15072,3 +15072,11 @@ msgid ""
 msgstr ""
 "První nastavení: trvá déle.\n"
 "Hrot sjede do kapsy."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Push the tip up with a finger, then let go."
+msgstr ""
+"Test snímače.\n"
+"Zatlačte hrot prstem nahoru, pak pusťte."

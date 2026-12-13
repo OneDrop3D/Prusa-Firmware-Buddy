@@ -1181,3 +1181,45 @@ TEST_CASE("stylo T180 : ventilateur du heatbreak pendant G29, éteint seulement 
     CHECK_FALSE(ventilateur_eteint_g29(true, 0, absent)); // température inconnue : à fond
     CHECK(buse_ventilateur_c <= buse_max_c);
 }
+
+TEST_CASE("stylo T182b : un contact vu en l'air à chaque toucher fait une ligne de touchers sans trouver le rond") {
+    // Avant T182b, les touchers se comptaient depuis le zéro du début de la recherche : après le premier vrai contact, un
+    // reste de force au-delà du seuil fait voir un « contact » dès le départ de chaque toucher. Le rond est à (−1,65 ; −7)
+    // du départ, comme sur la .51 (nouvelle pièce, ancienne cote) : les quatre premiers points de la spirale le manquent,
+    // le cinquième le touche
+    const Point depart = buse_au_rond_nominale;
+    RondSimule rond { { depart.x - 1.65f, depart.y - 7 } };
+    std::vector<Point> vus;
+    bool reste = false;
+    const auto avec_reste = [&](Point p) {
+        vus.push_back(p);
+        if (reste) {
+            return Toucher::contact; // en l'air : le reste de force
+        }
+        const Toucher t = rond(p);
+        reste = t == Toucher::contact;
+        return t;
+    };
+    Rond r {};
+    CHECK(chercher_rond(depart, avec_reste, r) == Recherche::diametre); // « Calage à refaire », puis à la main
+    // Après le premier contact, la recherche du bord avance sur une ligne, 1 mm par toucher, sans jamais finir sur le vide
+    REQUIRE(vus.size() >= 6);
+    size_t premier = 0;
+    while (premier < vus.size() && std::hypot(vus[premier].x - rond.centre.x, vus[premier].y - rond.centre.y) > rond.rayon) {
+        ++premier;
+    }
+    CHECK(premier == 4);
+    REQUIRE(premier + 1 < vus.size());
+    const size_t ligne = vus.size() - premier - 1;
+    CHECK(ligne == size_t(bord_max / bord_pas)); // 12 touchers alignés
+    for (size_t k = premier + 1; k < vus.size(); ++k) {
+        CHECK_THAT(vus[k].y, WithinAbs(vus[premier].y, 1e-4));
+        CHECK_THAT(vus[k].x - vus[k - 1].x, WithinAbs(bord_pas, 1e-4));
+    }
+    // T182b : une tare par toucher, pointe en l'air : le reste ne compte plus, le rond est trouvé
+    RondSimule tare { rond.centre };
+    Rond t {};
+    CHECK(chercher_rond(depart, tare, t) == Recherche::ok);
+    CHECK_THAT(t.centre.x, WithinAbs(rond.centre.x, 0.13));
+    CHECK_THAT(t.centre.y, WithinAbs(rond.centre.y, 0.13));
+}

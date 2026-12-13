@@ -1020,8 +1020,14 @@ namespace {
         }
         const auto touche = [&](Point p) {
             aller(p.x, p.y, haut);
-            // Un seul mouvement jusqu'à « bas », arrêt net au contact (bêta .49 : plus de pas fins arrêt-départ)
-            const Fin f = mouvement_surveille({ p.x, p.y, bas }, vitesse_sure(limite(), seuil_contact()), seuil_contact(), limite());
+            // Un seul mouvement jusqu'à « bas », arrêt net au contact (bêta .49 : plus de pas fins arrêt-départ). T182b : le
+            // contact se compte depuis une tare prise pointe en l'air au début de ce toucher (tare_du_pas), plus depuis le
+            // zéro du début de la recherche. Une recherche fait jusqu'à 45 touchers en une minute, chacun pousse la pointe
+            // jusqu'à la limite au pire : un reste de force (stylo ou pièce imprimée, comme au test du doigt, T181) ou la
+            // dérive de la cellule au-delà du seuil (5 g) faisait voir un contact dès le départ de chaque toucher, en l'air :
+            // la recherche d'un bord avançait de 1 mm en 1 mm sur une ligne sans descendre, jusqu'au refus (« il fait une
+            // ligne et ne touche même pas le rond »). La limite reste comptée depuis le zéro en l'air (§5)
+            const Fin f = mouvement_surveille({ p.x, p.y, bas }, vitesse_sure(limite(), seuil_contact()), seuil_contact(), limite(), true);
             if (f == Fin::trop_fort) {
                 relever(remontee);
                 oublier(false);

@@ -15338,3 +15338,11 @@ msgid ""
 msgstr ""
 "Tür geschlossen: Druck gestoppt.\n"
 "Der Stifthalter würde sie treffen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip touches the sheet."
+msgstr ""
+"Automatisch.\n"
+"Die Spitze berührt das Blatt."

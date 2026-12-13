@@ -74,7 +74,7 @@ des `M862` que sans vignettes, stylos lus avant la première vignette).
 | `M862.3 P "COREONE"` | contrôle du modèle par le firmware (Prusa) |
 | `M862.6 P"OD3D Stylo"` | fonction requise : un firmware qui ne l'a pas affiche « Fonctions non prises en charge » avant de partir |
 | `M2020 V1 W<l> H<h> X<xmin> Y<ymin> I<xmax> J<ymax> P<n>` | **entrée en mode stylo**. V : version du contrat. W, H : feuille en mm. X Y I J : boîte du dessin. P : nombre de stylos. Le firmware contrôle, coupe toute chauffe, guide l'origine et la mise en place. |
-| `M2021 S<i> P<n> N"<nom>" C"<RRGGBB>" [Q<g>]` | **stylo i sur n** (aussi pour le premier). Le firmware lève, va à la position d'échange, fait changer le stylo, refait le calage Z (X/Y au choix), puis laisse la pointe 14 mm au-dessus du coin (xmin ; ymin) de la boîte. Q (facultatif, 11/12) : pression visée au calage Z par le capteur, en grammes, ramenée dans 10 → 200 ; sans Q, le réglage de l'écran (80 g par défaut) : un fichier sans Q marche comme avant. |
+| `M2021 S<i> P<n> N"<nom>" C"<RRGGBB>" [Q<g>] [X<x> Y<y>]` | **stylo i sur n** (aussi pour le premier). Le firmware lève, va à la position d'échange, fait changer le stylo, refait le calage Z (X/Y au choix), puis laisse la pointe 14 mm au-dessus du coin (xmin ; ymin) de la boîte. Q (facultatif, 11/12) : pression visée au calage Z par le capteur, en grammes, ramenée dans 10 → 200 ; sans Q, le réglage de l'écran (80 g par défaut) : un fichier sans Q marche comme avant. X Y (facultatifs, 13/12, T176) : point de calage de la hauteur sur la feuille, en mm de la feuille, avec 2 décimales : **le premier point du premier trait de ce stylo** (là où sa pointe se pose la première fois) ; le calage Z par le capteur y touche la feuille (§3), et le petit point du toucher est recouvert par le trait. Sans X Y (anciens fichiers), avec un seul des deux, ou hors de la boîte du dessin : calage dans la poche, comme avant. |
 | `M2022` | **fin**. Levée, position d'échange, « retirez le stylo », tout est remis comme avant. |
 | `G0` / `G1 X Y Z F` | déplacements. Absolus (`G90` implicite). Pas de `E`. |
 | `G4 P<ms>` | attente (encre des marqueurs) |
@@ -96,6 +96,7 @@ fichier. M2023 à M2029 sont réservés.
 | Vitesse Z | 20 mm/s (F1200) | plafonnée |
 | Accélération X/Y | 1500 mm/s², réglée par le firmware | — |
 | Stylos | 1 à 8 | refus au départ |
+| Point de calage (`M2021 X Y`, T176) | dans la boîte du dessin, bords compris (le papier est dessous : les barres du cadre restent hors de la boîte) | calage dans la poche (port série : « pen M2021 X Y outside the drawing box ») |
 | Nom d'un stylo (`M2021 N`) | 23 octets UTF-8 au plus (PrintForge coupe là) | coupé à 23 octets, entre deux caractères. L'écran montre les lettres accentuées (police « latin + accents » : é, è, ç, ü, ł…) ; un autre caractère s'affiche « ? » |
 | Porte | ouverte pour l'origine, la mesure du plateau, les échanges et les calages (le porte-stylo dépasse devant) ; pendant le tracé, fermée tant que la buse reste à 100 mm de l'avant (T172) | voir §4 |
 | Chauffe (`M104`, `M109`, `M140`, `M190`…) | interdite | consigne remise à 0 aussitôt |
@@ -120,7 +121,7 @@ M862.3 P "COREONE"
 M862.6 P"OD3D Stylo"
 M2020 V1 W148.00 H210.00 X40.00 Y60.00 I100.00 J120.00 P2
 M73 P0 R2
-M2021 S1 P2 N"Noir" C"000000"
+M2021 S1 P2 N"Noir" C"000000" X40.00 Y60.00
 M73 P0 R1
 G0 X40.00 Y60.00 F9000
 G1 Z99.90 F1200
@@ -130,7 +131,7 @@ G1 X40.00 Y120.00
 G1 X40.00 Y60.00
 G1 Z102.00 F1200
 M73 P74 R1
-M2021 S2 P2 N"Rouge" C"E53935"
+M2021 S2 P2 N"Rouge" C"E53935" X40.00 Y60.00
 M73 P74 R1
 G0 X40.00 Y60.00 F9000
 G1 Z99.75 F1200
@@ -262,6 +263,20 @@ aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un
   (pas de 1 mm, puis 0,25 mm entre le dernier contact et le premier vide). Diamètre attendu 10 ± 1,5 mm dans les deux
   axes, sinon « Calage à refaire » une fois, puis à la main. Environ 45 touchers. Autour du rond, la pointe ne descend
   jamais sous « dessus − 1,5 mm ».
+- **Z sur la feuille** (T176, 13/12 : le « carré blanc » de l'utilisateur est la feuille) : si `M2021` donne X Y (le
+  premier point du premier trait, dans la boîte), après le Z dans la poche (il donne le contact attendu) et le X/Y, la
+  buse va au-dessus de ce point avec le décalage mesuré (`stylo_math::buse_sur_feuille`, le passage de `butees()`),
+  pointe à 14 mm du papier, puis le même palpage que dans la poche (`palper`, `stylo_math::palpage_feuille`) : zéro en
+  l'air, mouvement surveillé jusqu'à 0,5 mm au-dessus du contact attendu (dépassement de la poche + papier 0,10), pas
+  fins jusqu'à la pression visée, limite de force, **jamais plus d'1 mm sous le contact attendu** (`feuille_course` ;
+  3 mm dans la poche : ici la tôle est sous le papier, et la poche vient de donner l'attendu) ; puis la pointe remonte de
+  2 mm. Le dépassement retenu est celui de la feuille, papier déduit (`stylo_math::depassement_feuille` : contact −
+  0,10, car le fichier pose Z100 sur le papier), s'il est à moins d'1 mm de l'attendu ; au-delà (feuille absente,
+  gondolée de plus d'1 mm, objet sur la feuille), ou si le toucher n'aboutit pas (rien senti, pression pas atteinte,
+  cellule agitée ou muette, « Arrêter » qui arrête d'abord la descente), celui de la poche reste (port série :
+  `pen paper touch …`) ; trop de pression : « Trop de pression », puis la poche reste. Le petit point du toucher est
+  recouvert par le premier trait. Seulement par le capteur (pas à la main ni par gravité), et pas pour l'essai sans
+  stylo. Environ 5 s de plus par stylo (0,5 mm de passe fine au lieu de 2).
 
 Le palpage n'utilise pas les butées de la cellule de Prusa : leurs seuils sont des constantes (`Loadcell::thresholdStatic`
 -125 g, `thresholdContinuous` -40 à -50 g, hystérésis 80 g) qu'on ne peut pas baisser pour un seul palpage sans changer

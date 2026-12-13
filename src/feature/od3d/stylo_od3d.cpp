@@ -87,6 +87,8 @@ namespace {
     bool pause_porte = false; ///< T175 : impression 3D mise en pause par la porte ; elle reprend seule à l'ouverture
     uint32_t decompte_depuis = 0; ///< T175 : début du décompte de la reprise 3D, 0 : pas commencé
     Entree entree {};
+    Point point_z {}; ///< T176 : point de calage de la hauteur sur la feuille du stylo en cours (M2021 X Y)
+    LieuZ lieu_z = LieuZ::poche; ///< T176 : où se cale la hauteur de ce stylo, par le capteur
     Point buse_rond {}; ///< buse quand la pointe est au centre du rond
     float depassement = 0; ///< Z natif de la buse, pointe sur la tôle
     bool maillage_stylo = false; ///< maillage de Marlin décalé par une séance stylo (raccourci « plusieurs feuilles »)
@@ -862,13 +864,13 @@ namespace {
     }
 
     /// Calage Z par le capteur (§5) : un palpage depuis la pointe en l'air, pas fins autour du dépassement connu, jusqu'à
-    /// la pression visée ; jamais plus de 3 mm sous le contact attendu, quoi que dise la cellule. z : Z natif de la buse
-    /// à la pression visée, puis la pointe est relevée de 2 mm
-    Sonde palper(float d_connu, float &z) {
+    /// la pression visée ; jamais plus de 3 mm sous le contact attendu, quoi que dise la cellule (feuille, T176 : jamais
+    /// plus de feuille_course sous lui). z : Z natif de la buse à la pression visée, puis la pointe est relevée de 2 mm
+    Sonde palper(float d_connu, float &z, bool feuille = false) {
         if (const Zero c = zero_calme(); c != Zero::ok) {
             return c == Zero::muet ? Sonde::muet : Sonde::agite;
         }
-        const Palpage p = palpage_z(d_connu, seuil_contact(), st_pression.load());
+        const Palpage p = feuille ? palpage_feuille(d_connu, seuil_contact(), st_pression.load()) : palpage_z(d_connu, seuil_contact(), st_pression.load());
         if (current_position.z > p.z_fin) { // l'approche en un mouvement, arrêt net au contact (bêta .49)
             const xyz_pos_t cible { current_position.x, current_position.y, p.z_fin };
             switch (mouvement_surveille(cible, vitesse_sure(p.limite, p.seuil), p.seuil, p.limite)) {
@@ -1164,6 +1166,43 @@ namespace {
         return attendre(refus) == Reponse::valider ? Calage::e6 : Calage::arret;
     }
 
+    /// T176 : la hauteur sur la feuille, au point de M2021 (le premier point du premier trait : le petit point du toucher
+    /// sera recouvert par le trait), après le calage X/Y (la buse y va avec le décalage mesuré) et un calage Z réussi par
+    /// le capteur dans la poche (il donne l'attendu). Comme dans la poche : zéro en l'air, mouvement surveillé jusqu'à
+    /// feuille_dessus au-dessus de l'attendu, pas fins jusqu'à la pression visée, limite de force, jamais plus de
+    /// feuille_course sous l'attendu ; puis la pointe remonte. d : le dépassement de la poche, remplacé par celui de la
+    /// feuille (papier déduit) s'il est à moins de feuille_ecart_max de l'attendu. Toucher sans résultat : la poche reste
+    /// (port série) ; trop de pression : dit, puis la poche reste
+    Calage caler_sur_feuille(float &d) {
+        const Point b = buse_sur_feuille(buse_rond, point_z);
+        aller(b.x, b.y, d + papier + survol); // Z d'abord : la pointe quitte le rond avant tout X/Y
+        st_demande = 0;
+        st_etape = Etape::auto_feuille;
+        float z = NAN;
+        const Sonde s = palper(d + papier, z, true);
+        switch (s) {
+        case Sonde::arret:
+            return Calage::arret;
+        case Sonde::contact: {
+            const float df = depassement_feuille(d, z);
+            SERIAL_ECHOLNPAIR("pen paper touch: depth ", df, ", pocket ", d);
+            d = df;
+            return Calage::ok;
+        }
+        case Sonde::trop_fort:
+            oublier(false);
+            return attendre(Etape::trop_fort) == Reponse::valider ? Calage::ok : Calage::arret;
+        case Sonde::vide:
+        case Sonde::main:
+        case Sonde::pression:
+        case Sonde::agite:
+        case Sonde::muet:
+            break;
+        }
+        SERIAL_ECHOLNPAIR("pen paper touch failed: ", int(s), ", pocket kept ", d);
+        return Calage::ok;
+    }
+
     /// Le dépassement d'abord, la pointe dans la poche (calage X/Y approché : la poche est large), selon le mode : par
     /// gravité (bague vide, le stylo glisse jusqu'à la tôle), par le capteur, ou à la main (E8). Puis le X/Y, dépassement
     /// connu : E7b, par le capteur, ou E7. Puis R5 et R8 avec le décalage lu au calage
@@ -1264,6 +1303,11 @@ namespace {
                 if (attendre(Etape::refus_rond) != Reponse::valider) {
                     return Calage::arret;
                 }
+            }
+        }
+        if (par_capteur && lieu_z == LieuZ::feuille) { // T176 : la hauteur sur la feuille, une fois le X/Y calé
+            if (const Calage c = caler_sur_feuille(d); c != Calage::ok) {
+                return c;
             }
         }
         if (!atteinte_ok()) {
@@ -1516,7 +1560,7 @@ void m2020_suite() {
     preparer();
 }
 
-void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32_t q) {
+void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32_t q, float x, float y) {
     Garde garde; // relecture R1 : jamais de retour au fichier sans poser_dessin() réussi
     if (!actif || !sauve.pose) {
         return; // sans M2020 réussi : rien
@@ -1529,6 +1573,11 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
     st_stylos = stylos;
     st_pression = pression_visee(q, od3d_store().od3d_stylo_pression_g.get());
     souplesse = NAN;
+    point_z = { x, y };
+    lieu_z = lieu_calage_z(entree.boite, x, y); // T176 : la feuille, ou la poche (anciens fichiers, point faux)
+    if (lieu_z == LieuZ::poche && !(std::isnan(x) && std::isnan(y))) {
+        SERIAL_ECHOLNPAIR("pen M2021 X Y outside the drawing box, pocket used: ", x, " ", y);
+    }
     soft_endstop = sauve.butees; // nos trajets sortent de la boîte du dessin
     probe_offset.z = 0; // Live Z remis à 0 à chaque stylo, comme Prusa à chaque impression
     marlin_vars().z_offset = 0;

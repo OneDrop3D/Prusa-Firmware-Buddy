@@ -80,6 +80,8 @@ namespace {
             return { .texte = N_("Open the door.\nKeep it open during all the work: the pen holder sticks out in front."), .principal = N_("Continue"), .pic = P::door_open };
         case Etape::arret_porte_3d:
             return { .texte = N_("Door closed: print stopped.\nThe pen holder would hit it."), .principal = N_("Ok"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
+        case Etape::auto_feuille: // T176 : « Arrêter » arrête d'abord la descente (relecture R7), la poche reste
+            return { .texte = N_("Automatic setting.\nThe tip touches the sheet."), .pic = P::sheet, .force = true, .attente = true };
         case Etape::meme_base:
             return { .texte = N_("Same base, new sheet?\nNo homing, no bed measurement."), .principal = N_("Same base"), .second = N_("Base moved"), .pic = P::sheet };
         case Etape::essai_vide:
@@ -368,7 +370,7 @@ void ScreenStylo::click(uint8_t tag) {
         show_settings();
         mark(stylo_page::threshold);
     } else if (tag == M::tag_foot0 + 2) {
-        if (shown.etape == Etape::auto_z || shown.etape == Etape::auto_xy) {
+        if (shown.etape == Etape::auto_z || shown.etape == Etape::auto_xy || shown.etape == Etape::auto_feuille) {
             stylo::demander(shown.etape, Demande::second); // relecture R7 : la descente s'arrête pendant la question
         }
         if (MsgBoxWarning(_("Are you sure to stop this printing?"), Responses_YesNo, 1) == Response::Yes) {

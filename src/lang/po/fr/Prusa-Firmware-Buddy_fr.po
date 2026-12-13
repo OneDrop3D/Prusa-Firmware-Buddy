@@ -14554,3 +14554,11 @@ msgid ""
 msgstr ""
 "Porte fermée : impression arrêtée.\n"
 "Le porte-stylo la toucherait."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip touches the sheet."
+msgstr ""
+"Calage automatique.\n"
+"La pointe touche la feuille."

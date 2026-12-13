@@ -15113,3 +15113,11 @@ msgid ""
 msgstr ""
 "Drzwi zamknięte: druk zatrzymany.\n"
 "Uchwyt pisaka by w nie uderzył."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip touches the sheet."
+msgstr ""
+"Ustawienie automatyczne.\n"
+"Końcówka dotyka kartki."

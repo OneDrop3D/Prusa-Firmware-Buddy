@@ -73,6 +73,7 @@ enum class Etape : uint8_t {
     decompte, ///< T175 : porte ouverte, « Départ dans N s » (valeurs[0]) avec « Annuler »
     retenu, ///< T175 : départ annulé pendant le décompte, rien ne part avant « Continuer » (mode stylo)
     arret_porte_3d, ///< T175 : impression 3D arrêtée net, porte fermée avec la tête (ou la file) dans la zone avant
+    auto_feuille, ///< T176 : calage de la hauteur par le capteur, sur la feuille (au premier point du premier trait)
 };
 
 /// Calage du dépassement : par le capteur de force, à la main, par gravité. T170 (bêta .50 : « il faut que ce soit
@@ -124,8 +125,9 @@ void m2020(const stylo_math::Entree &e);
 void m2020_suite();
 /// M2020 S3 (interne) : met en file le point suivant de la mesure du plateau, ou le remplissage et M2020 S2
 void m2020_point();
-/// q : pression visée de ce stylo [g] (M2021 Q), < 0 : le réglage
-void m2021(uint8_t stylo, uint8_t stylos, const char *nom, uint32_t couleur, int32_t q = -1);
+/// q : pression visée de ce stylo [g] (M2021 Q), < 0 : le réglage ; x, y : point de calage de la hauteur sur la feuille
+/// (M2021 X Y, mm de la feuille, T176), NaN : absent (calage dans la poche)
+void m2021(uint8_t stylo, uint8_t stylos, const char *nom, uint32_t couleur, int32_t q, float x, float y);
 void m2022();
 
 /// Réglage fin de l'appui pendant le tracé (phase 2 : « Appui − / + » de l'écran Impression), depuis l'interface. sens

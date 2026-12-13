@@ -14997,3 +14997,11 @@ msgid ""
 msgstr ""
 "Dvířka zavřena: tisk zastaven.\n"
 "Držák pera by narazil."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip touches the sheet."
+msgstr ""
+"Automatické nastavení.\n"
+"Hrot se dotkne papíru."

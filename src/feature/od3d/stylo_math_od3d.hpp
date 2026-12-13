@@ -419,6 +419,35 @@ PasSuivant palper_pas(const Palpage &p, float z, float f, float f_abs, float &z_
 /// fin ; seuil : seuil_bruit() ; limite : limite_pression()
 Palpage palpage_z(float d_connu, float seuil, float pression);
 
+// ---- Calage de la hauteur sur la feuille (T176 : le « carré blanc » de l'utilisateur est la feuille) ----
+
+/// Où se cale la hauteur par le capteur
+enum class LieuZ : uint8_t {
+    poche, ///< la poche de la base : anciens fichiers, point absent ou faux
+    feuille, ///< au point de M2021 X Y (le premier point du premier trait), après le calage X/Y
+};
+/// M2021 X Y, en mm de la feuille (NaN : absent) : la feuille si les deux sont donnés et dans la boîte du dessin (le
+/// papier est dessous : les barres du cadre restent hors de la boîte, R4) ; sinon la poche
+constexpr LieuZ lieu_calage_z(const Rect &boite, float x, float y) {
+    return x >= boite.x0 && x <= boite.x1 && y >= boite.y0 && y <= boite.y1 ? LieuZ::feuille : LieuZ::poche;
+}
+/// Buse quand la pointe est au point p de la feuille ; buse_au_rond : le calage X/Y (le passage de butees() et decalages())
+constexpr Point buse_sur_feuille(Point buse_au_rond, Point p) {
+    return { buse_au_rond.x + coin_feuille.x + p.x, buse_au_rond.y + coin_feuille.y + p.y };
+}
+/// Sur la feuille, la poche vient de donner le dépassement : le contact est attendu à mieux que 1 mm (le papier, l'écart du
+/// maillage entre la poche et le point, une feuille qui gondole). Passe fine dès feuille_dessus au-dessus de l'attendu ;
+/// jamais plus de feuille_course dessous (la tôle est sous le papier : seule la cellule ou la limite y mènerait)
+inline constexpr float feuille_dessus = 0.5f;
+inline constexpr float feuille_course = 1.f;
+/// Écart admis entre le contact sur la feuille et l'attendu ; au-delà, la poche reste (le papier n'est pas où on le croit)
+inline constexpr float feuille_ecart_max = 1.f;
+/// Palpage sur la feuille ; attendu : Z natif de la buse, pointe sur le papier (dépassement de la poche + papier)
+Palpage palpage_feuille(float attendu, float seuil, float pression);
+/// Dépassement lu sur la feuille, papier déduit (z_contact − papier : le fichier pose Z100 sur le papier, decalages()) ;
+/// celui de la poche si le contact est à plus de feuille_ecart_max de l'attendu (d_poche + papier), ou inconnu
+float depassement_feuille(float d_poche, float z_contact);
+
 /// Mouvement continu surveillé (bêta .49 : « la montée est saccadée », « faire confiance à l'utilisateur ») : un appui à
 /// la main, un toucher du rond ou l'approche du palpage est un seul mouvement ; la cellule est lue à chaque échantillon et
 /// le mouvement s'arrête net au seuil de contact (ou à la limite). Entre le seuil dépassé et les moteurs arrêtés : un

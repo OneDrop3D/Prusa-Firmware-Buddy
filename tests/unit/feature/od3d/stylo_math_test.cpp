@@ -25,7 +25,7 @@ constexpr const char *exemple = "; od3d-stylo 1\n"
                                 "M862.6 P\"OD3D Stylo\"\n"
                                 "M2020 V1 W148.00 H210.00 X40.00 Y60.00 I100.00 J120.00 P2\n"
                                 "M73 P0 R1\n"
-                                "M2021 S1 P2 N\"Noir\" C\"000000\"\n";
+                                "M2021 S1 P2 N\"Noir\" C\"000000\" X40.00 Y60.00\n";
 
 /// Paramètres de la ligne M2020 d'un fichier
 Brut ligne_m2020(const char *texte) {
@@ -867,4 +867,76 @@ TEST_CASE("stylo T175 : décompte « Départ dans N s » avant tout départ ou r
     CHECK(secondes_restantes(1) == 1);
     CHECK(secondes_restantes(0) == 0); // fini : le départ
     CHECK(secondes_restantes(-40) == 0);
+}
+
+TEST_CASE("stylo T176 : hauteur calée sur la feuille ou dans la poche, selon M2021 X Y") {
+    const Rect boite { 40, 60, 100, 120 }; // l'exemple du contrat (§1.6)
+    CHECK(lieu_calage_z(boite, 40, 60) == LieuZ::feuille); // le premier point du premier trait, au coin de la boîte
+    CHECK(lieu_calage_z(boite, 70, 90) == LieuZ::feuille);
+    CHECK(lieu_calage_z(boite, 100, 120) == LieuZ::feuille); // bords compris
+    CHECK(lieu_calage_z(boite, absent, absent) == LieuZ::poche); // ancien fichier
+    CHECK(lieu_calage_z(boite, 40, absent) == LieuZ::poche); // un seul des deux
+    CHECK(lieu_calage_z(boite, absent, 60) == LieuZ::poche);
+    CHECK(lieu_calage_z(boite, 39.9f, 60) == LieuZ::poche); // hors de la boîte : peut-être sur une barre du cadre
+    CHECK(lieu_calage_z(boite, 40, 120.1f) == LieuZ::poche);
+    CHECK(lieu_calage_z(boite, -5, 60) == LieuZ::poche);
+}
+
+TEST_CASE("stylo T176 : feuille -> machine, comme les décalages du fichier") {
+    // Le coin de la feuille, buse au rond nominal : (38,6 ; 38,9), comme « feuille -> machine -> feuille »
+    const Point coin = buse_sur_feuille(buse_au_rond_nominale, { 0, 0 });
+    CHECK_THAT(coin.x, WithinAbs(38.6, 1e-4));
+    CHECK_THAT(coin.y, WithinAbs(38.9, 1e-4));
+    // Le toucher tombe là où le fichier mettra la pointe : logique = natif + décalages, pour tout calage X/Y lu
+    const Entree e { { 40, 60, 100, 120 }, 2 };
+    for (const Point br : { buse_au_rond_nominale, Point { 20.3f, 160.2f }, Point { 9.4f, 170.1f } }) {
+        const Decalages d = decalages(br, 30);
+        const Rect b = butees(e, d);
+        const Point p0 = buse_sur_feuille(br, { 40, 60 });
+        CHECK_THAT(p0.x, WithinAbs(b.x0, 1e-4));
+        CHECK_THAT(p0.y, WithinAbs(b.y0, 1e-4));
+        const Point p = buse_sur_feuille(br, { 73.5f, 101.25f });
+        CHECK_THAT(p.x + d.x, WithinAbs(73.5, 1e-4));
+        CHECK_THAT(p.y + d.y, WithinAbs(101.25, 1e-4));
+    }
+}
+
+TEST_CASE("stylo T176 : palpage sur la feuille, mêmes protections que la poche, course plus courte") {
+    constexpr float d_poche = 30.f, attendu = d_poche + papier;
+    const Palpage p = palpage_feuille(attendu, 6, 80);
+    const Palpage q = palpage_z(attendu, 6, 80);
+    CHECK_THAT(p.z_bas, WithinAbs(attendu - feuille_course, 1e-4)); // jamais plus d'1 mm sous l'attendu (3 dans la poche)
+    CHECK_THAT(p.z_fin, WithinAbs(attendu + feuille_dessus, 1e-4));
+    CHECK(p.seuil == q.seuil);
+    CHECK(p.but == q.but);
+    CHECK(p.limite == q.limite);
+    CHECK(p.apres_contact == q.apres_contact);
+    CHECK(p.pas_loin == q.pas_loin);
+    CHECK(palpage_feuille(7.3f, 6, 80).z_bas == e8_buse_z_min); // jamais sous Z 7
+    // Papier à sa place, gondolé (+0,4) ou plus bas (−0,3) : la pression visée atteinte, la force sous la limite, et le
+    // dépassement de la feuille retenu, papier déduit
+    for (const float ecart : { 0.f, 0.4f, -0.3f }) {
+        const Ressort ici { attendu + ecart, 2000 };
+        const Bilan b = jouer(p, ici, attendu + survol);
+        CHECK(b.suite == Suite::atteint);
+        CHECK(b.force_max < p.limite);
+        const float z = ici.z_touche - b.sous_contact;
+        CHECK_THAT(depassement_feuille(d_poche, z), WithinAbs(z - papier, 1e-4));
+    }
+    // Rien sous la pointe à 1,5 mm sous l'attendu, ou cellule muette : la course s'arrête à 1 mm sous l'attendu
+    const Bilan rien = jouer(p, Ressort { attendu - 1.5f, 2000 }, attendu + survol);
+    CHECK(rien.suite == Suite::course);
+    CHECK(rien.force_max == 0);
+    const Bilan muette = jouer(p, Ressort { attendu, 2000, -1, true }, attendu + survol);
+    CHECK(muette.suite == Suite::course);
+    CHECK_THAT(muette.sous_contact, WithinAbs(feuille_course, 1e-3));
+}
+
+TEST_CASE("stylo T176 : dépassement lu sur la feuille, ou celui de la poche") {
+    CHECK_THAT(depassement_feuille(30, 30.1f), WithinAbs(30.0, 1e-4)); // papier à sa place : le même
+    CHECK_THAT(depassement_feuille(30, 30.45f), WithinAbs(30.35, 1e-4)); // feuille plus haute de 0,35 : la feuille compte
+    CHECK_THAT(depassement_feuille(30, 29.6f), WithinAbs(29.5, 1e-4));
+    CHECK(depassement_feuille(30, 31.2f) == 30); // plus d'1 mm d'écart : la poche
+    CHECK(depassement_feuille(30, 28.9f) == 30);
+    CHECK(depassement_feuille(30, absent) == 30);
 }

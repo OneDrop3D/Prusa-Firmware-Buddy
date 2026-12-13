@@ -140,6 +140,17 @@ Palpage palpage_z(float d_connu, float seuil, float pression) {
     };
 }
 
+Palpage palpage_feuille(float attendu, float seuil, float pression) {
+    Palpage p = palpage_z(attendu, seuil, pression); // seuil, but, course après contact, limite, pas : comme la poche
+    p.z_bas = std::max(e8_buse_z_min, attendu - feuille_course);
+    p.z_fin = attendu + feuille_dessus;
+    return p;
+}
+
+float depassement_feuille(float d_poche, float z_contact) {
+    return std::abs(z_contact - (d_poche + papier)) <= feuille_ecart_max ? z_contact - papier : d_poche;
+}
+
 Rect zone_pointe(const Rect &boite) {
     const Point c { rond_nominal.x + coin_feuille.x, rond_nominal.y + coin_feuille.y };
     return { c.x + boite.x0 - maillage_marge, c.y + boite.y0 - maillage_marge, c.x + boite.x1 + maillage_marge, c.y + boite.y1 + maillage_marge };

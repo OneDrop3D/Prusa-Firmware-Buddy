@@ -15248,3 +15248,11 @@ msgid ""
 msgstr ""
 "Sportello chiuso: stampa fermata.\n"
 "Il portapenna lo toccherebbe."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip touches the sheet."
+msgstr ""
+"Regolazione automatica.\n"
+"La punta tocca il foglio."

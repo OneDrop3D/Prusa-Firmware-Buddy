@@ -2,6 +2,7 @@
 // zones interdites selon le dépassement, maillage décalé.
 #include <feature/od3d/stylo_math_od3d.hpp>
 
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cmath>
@@ -24,7 +25,7 @@ constexpr const char *exemple = "; od3d-stylo 1\n"
                                 "M862.6 P\"OD3D Stylo\"\n"
                                 "M2020 V1 W148.00 H210.00 X40.00 Y60.00 I100.00 J120.00 P2\n"
                                 "M73 P0 R1\n"
-                                "M2021 S1 P2 N\"Noir\" C\"000000\"\n";
+                                "M2021 S1 P2 N\"Noir\" C\"000000\" X40.00 Y60.00\n";
 
 /// Paramètres de la ligne M2020 d'un fichier
 Brut ligne_m2020(const char *texte) {
@@ -757,4 +758,185 @@ TEST_CASE("stylo F1c : nom coupé à 23 octets, entre deux caractères") {
     CHECK(couper_utf8(accent, std::strlen(accent)) == 22);
     const char *entier = "Feutre vert tres foncé et large"; // é en octets 21 et 22
     CHECK(couper_utf8(entier, std::strlen(entier)) == 23);
+}
+
+namespace {
+/// Bord de la zone avant de la CORE One (Y_MIN_POS -19, Configuration_COREONE.h), comme y_porte du firmware
+constexpr float y_porte_coreone = -19 + zone_avant_porte;
+} // namespace
+
+TEST_CASE("stylo T172 : porte fermée pendant le tracé : continuer, attendre ou arrêter") {
+    constexpr float yp = y_porte_coreone;
+    CHECK(yp == 81);
+    // Rien de parti dans la zone : le tracé continue (appel de la boucle, ou mouvement qui reste hors de la zone)
+    CHECK(decider_porte(150, absent, yp) == Porte::continuer);
+    CHECK(decider_porte(150, 120, yp) == Porte::continuer);
+    CHECK(decider_porte(yp, yp, yp) == Porte::continuer); // sur la butée : pas dans la zone
+    // Un mouvement qui entrerait dans la zone attend la porte, puis repart seul
+    CHECK(decider_porte(150, yp - 0.01f, yp) == Porte::attendre);
+    CHECK(decider_porte(150, 40, yp) == Porte::attendre); // vers la position d'échange (buse en Y 40)
+    // La tête ou un mouvement déjà donné au planificateur est dans la zone : arrêt net (STY-03), quel que soit le suivant
+    CHECK(decider_porte(yp - 0.01f, 150, yp) == Porte::arreter);
+    CHECK(decider_porte(40, 40, yp) == Porte::arreter);
+    CHECK(decider_porte(40, absent, yp) == Porte::arreter);
+    CHECK(decider_porte(absent, 150, yp) == Porte::arreter); // inconnu : le plus sûr
+}
+
+TEST_CASE("stylo T172 : un mouvement qui continue n'est jamais rogné par la butée avant") {
+    constexpr float yp = y_porte_coreone;
+    // Porte fermée, la butée fait NOLESS(but.y, y_porte) (apply_motion_limits). Tout ce qui n'arrête pas part d'au moins
+    // y_porte ; s'il continue, la butée ne change pas son but ; sinon il attend (la butée ne le voit qu'une fois la porte
+    // rouverte et la butée tombée)
+    int continues = 0, attentes = 0;
+    for (float depart = yp; depart < 222; depart += 7.3f) {
+        for (float but = -19; but < 222; but += 3.1f) {
+            const Porte p = decider_porte(depart, std::min(depart, but), yp);
+            REQUIRE(p != Porte::arreter);
+            if (p == Porte::continuer) {
+                CHECK(std::max(but, yp) == but);
+                ++continues;
+            } else {
+                CHECK(but < yp);
+                ++attentes;
+            }
+        }
+    }
+    CHECK(continues > 0);
+    CHECK(attentes > 0);
+}
+
+TEST_CASE("stylo T172 : plus petit Y de la file du planificateur, relue depuis sa tête") {
+    // Chemin donné : 120 → 70 (dans la zone) → 150, la tête de file à 150 ; dy compté depuis la tête
+    const std::vector<float> dy { 80, -50 };
+    const auto lire = [&](uint8_t k) { return dy[k]; };
+    CHECK_THAT(y_min_file(150, 2, lire), WithinAbs(70, 1e-4));
+    CHECK_THAT(y_min_file(150, 1, lire), WithinAbs(70, 1e-4)); // le bloc 120 → 70 fini : 70 est le départ du suivant
+    CHECK_THAT(y_min_file(150, 0, lire), WithinAbs(150, 1e-4)); // file vide : la tête, à l'arrêt
+    // Le chemin replonge dans la zone puis en ressort : la tête et le bout de la file sont dehors, la file non
+    CHECK(decider_porte(y_min_file(150, 2, lire), absent, y_porte_coreone) == Porte::arreter);
+    // Blocs qui ne bougent pas en Y (X seul, levée en Z, synchronisation : dy 0)
+    const auto plat = [](uint8_t) { return 0.f; };
+    CHECK_THAT(y_min_file(95, 31, plat), WithinAbs(95, 1e-4));
+    CHECK(decider_porte(y_min_file(95, 31, plat), absent, y_porte_coreone) == Porte::continuer);
+    // Inconnu (NaN) : le reste
+    const auto nan = [](uint8_t k) { return k == 1 ? NAN : 1.f; };
+    CHECK(std::isnan(y_min_file(150, 3, nan)));
+    CHECK(std::isnan(y_min_file(absent, 3, plat)));
+}
+
+TEST_CASE("stylo T172 : file relue = le plus petit Y du chemin qui reste, sur des chemins tirés au hasard") {
+    // Un tracé de points (buse), mis en file bloc par bloc ; l'interruption a déjà fini les plus anciens, la tête est
+    // quelque part dans le premier qui reste. Le résultat ne doit jamais dépasser le vrai plus petit Y du chemin qui reste
+    // (ce qui partirait dans la zone serait vu), et il vaut exactement celui du départ du premier bloc qui reste
+    uint32_t graine = 12345;
+    const auto hasard = [&](float a, float b) {
+        graine = graine * 1664525u + 1013904223u;
+        return a + (b - a) * float(graine >> 8) / float(1u << 24);
+    };
+    for (int essai = 0; essai < 200; ++essai) {
+        constexpr uint8_t blocs = 31; // la file de 32 cases en tient 31
+        std::vector<float> y(blocs + 1);
+        y[0] = hasard(45, 210);
+        for (uint8_t i = 1; i <= blocs; ++i) {
+            y[i] = std::clamp(y[i - 1] + hasard(-40, 40), 45.f, 210.f);
+        }
+        const uint8_t finis = uint8_t(hasard(0, blocs)); // blocs déjà libérés
+        const uint8_t n = blocs - finis;
+        const auto lire = [&](uint8_t k) { return y[blocs - k] - y[blocs - k - 1]; };
+        const float relu = y_min_file(y[blocs], n, lire);
+        float vrai = y[finis];
+        for (uint8_t i = finis; i <= blocs; ++i) {
+            vrai = std::min(vrai, y[i]);
+        }
+        CHECK_THAT(relu, WithinAbs(vrai, 1e-3));
+        // La tête est dans le premier bloc qui reste : ce qui reste vraiment n'est jamais plus bas que le relu
+        const float tete = y[finis] + (y[finis + 1] - y[finis]) * hasard(0, 1);
+        float reste = std::min(tete, y[finis + 1]);
+        for (uint8_t i = finis + 1; i <= blocs; ++i) {
+            reste = std::min(reste, y[i]);
+        }
+        CHECK(reste >= relu - 1e-3f);
+    }
+}
+
+TEST_CASE("stylo T175 : décompte « Départ dans N s » avant tout départ ou reprise automatique") {
+    CHECK(porte_decompte_ms == 3000);
+    CHECK(secondes_restantes(3000) == 3);
+    CHECK(secondes_restantes(2001) == 3);
+    CHECK(secondes_restantes(2000) == 2);
+    CHECK(secondes_restantes(1) == 1);
+    CHECK(secondes_restantes(0) == 0); // fini : le départ
+    CHECK(secondes_restantes(-40) == 0);
+}
+
+TEST_CASE("stylo T176 : hauteur calée sur la feuille ou dans la poche, selon M2021 X Y") {
+    const Rect boite { 40, 60, 100, 120 }; // l'exemple du contrat (§1.6)
+    CHECK(lieu_calage_z(boite, 40, 60) == LieuZ::feuille); // le premier point du premier trait, au coin de la boîte
+    CHECK(lieu_calage_z(boite, 70, 90) == LieuZ::feuille);
+    CHECK(lieu_calage_z(boite, 100, 120) == LieuZ::feuille); // bords compris
+    CHECK(lieu_calage_z(boite, absent, absent) == LieuZ::poche); // ancien fichier
+    CHECK(lieu_calage_z(boite, 40, absent) == LieuZ::poche); // un seul des deux
+    CHECK(lieu_calage_z(boite, absent, 60) == LieuZ::poche);
+    CHECK(lieu_calage_z(boite, 39.9f, 60) == LieuZ::poche); // hors de la boîte : peut-être sur une barre du cadre
+    CHECK(lieu_calage_z(boite, 40, 120.1f) == LieuZ::poche);
+    CHECK(lieu_calage_z(boite, -5, 60) == LieuZ::poche);
+}
+
+TEST_CASE("stylo T176 : feuille -> machine, comme les décalages du fichier") {
+    // Le coin de la feuille, buse au rond nominal : (38,6 ; 38,9), comme « feuille -> machine -> feuille »
+    const Point coin = buse_sur_feuille(buse_au_rond_nominale, { 0, 0 });
+    CHECK_THAT(coin.x, WithinAbs(38.6, 1e-4));
+    CHECK_THAT(coin.y, WithinAbs(38.9, 1e-4));
+    // Le toucher tombe là où le fichier mettra la pointe : logique = natif + décalages, pour tout calage X/Y lu
+    const Entree e { { 40, 60, 100, 120 }, 2 };
+    for (const Point br : { buse_au_rond_nominale, Point { 20.3f, 160.2f }, Point { 9.4f, 170.1f } }) {
+        const Decalages d = decalages(br, 30);
+        const Rect b = butees(e, d);
+        const Point p0 = buse_sur_feuille(br, { 40, 60 });
+        CHECK_THAT(p0.x, WithinAbs(b.x0, 1e-4));
+        CHECK_THAT(p0.y, WithinAbs(b.y0, 1e-4));
+        const Point p = buse_sur_feuille(br, { 73.5f, 101.25f });
+        CHECK_THAT(p.x + d.x, WithinAbs(73.5, 1e-4));
+        CHECK_THAT(p.y + d.y, WithinAbs(101.25, 1e-4));
+    }
+}
+
+TEST_CASE("stylo T176 : palpage sur la feuille, mêmes protections que la poche, course plus courte") {
+    constexpr float d_poche = 30.f, attendu = d_poche + papier;
+    const Palpage p = palpage_feuille(attendu, 6, 80);
+    const Palpage q = palpage_z(attendu, 6, 80);
+    CHECK_THAT(p.z_bas, WithinAbs(attendu - feuille_course, 1e-4)); // jamais plus d'1 mm sous l'attendu (3 dans la poche)
+    CHECK_THAT(p.z_fin, WithinAbs(attendu + feuille_dessus, 1e-4));
+    CHECK(p.seuil == q.seuil);
+    CHECK(p.but == q.but);
+    CHECK(p.limite == q.limite);
+    CHECK(p.apres_contact == q.apres_contact);
+    CHECK(p.pas_loin == q.pas_loin);
+    CHECK(palpage_feuille(7.3f, 6, 80).z_bas == e8_buse_z_min); // jamais sous Z 7
+    // Papier à sa place, gondolé (+0,4) ou plus bas (−0,3) : la pression visée atteinte, la force sous la limite, et le
+    // dépassement de la feuille retenu, papier déduit
+    for (const float ecart : { 0.f, 0.4f, -0.3f }) {
+        const Ressort ici { attendu + ecart, 2000 };
+        const Bilan b = jouer(p, ici, attendu + survol);
+        CHECK(b.suite == Suite::atteint);
+        CHECK(b.force_max < p.limite);
+        const float z = ici.z_touche - b.sous_contact;
+        CHECK_THAT(depassement_feuille(d_poche, z), WithinAbs(z - papier, 1e-4));
+    }
+    // Rien sous la pointe à 1,5 mm sous l'attendu, ou cellule muette : la course s'arrête à 1 mm sous l'attendu
+    const Bilan rien = jouer(p, Ressort { attendu - 1.5f, 2000 }, attendu + survol);
+    CHECK(rien.suite == Suite::course);
+    CHECK(rien.force_max == 0);
+    const Bilan muette = jouer(p, Ressort { attendu, 2000, -1, true }, attendu + survol);
+    CHECK(muette.suite == Suite::course);
+    CHECK_THAT(muette.sous_contact, WithinAbs(feuille_course, 1e-3));
+}
+
+TEST_CASE("stylo T176 : dépassement lu sur la feuille, ou celui de la poche") {
+    CHECK_THAT(depassement_feuille(30, 30.1f), WithinAbs(30.0, 1e-4)); // papier à sa place : le même
+    CHECK_THAT(depassement_feuille(30, 30.45f), WithinAbs(30.35, 1e-4)); // feuille plus haute de 0,35 : la feuille compte
+    CHECK_THAT(depassement_feuille(30, 29.6f), WithinAbs(29.5, 1e-4));
+    CHECK(depassement_feuille(30, 31.2f) == 30); // plus d'1 mm d'écart : la poche
+    CHECK(depassement_feuille(30, 28.9f) == 30);
+    CHECK(depassement_feuille(30, absent) == 30);
 }

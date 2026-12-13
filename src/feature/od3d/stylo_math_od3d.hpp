@@ -419,6 +419,35 @@ PasSuivant palper_pas(const Palpage &p, float z, float f, float f_abs, float &z_
 /// fin ; seuil : seuil_bruit() ; limite : limite_pression()
 Palpage palpage_z(float d_connu, float seuil, float pression);
 
+// ---- Calage de la hauteur sur la feuille (T176 : le « carré blanc » de l'utilisateur est la feuille) ----
+
+/// Où se cale la hauteur par le capteur
+enum class LieuZ : uint8_t {
+    poche, ///< la poche de la base : anciens fichiers, point absent ou faux
+    feuille, ///< au point de M2021 X Y (le premier point du premier trait), après le calage X/Y
+};
+/// M2021 X Y, en mm de la feuille (NaN : absent) : la feuille si les deux sont donnés et dans la boîte du dessin (le
+/// papier est dessous : les barres du cadre restent hors de la boîte, R4) ; sinon la poche
+constexpr LieuZ lieu_calage_z(const Rect &boite, float x, float y) {
+    return x >= boite.x0 && x <= boite.x1 && y >= boite.y0 && y <= boite.y1 ? LieuZ::feuille : LieuZ::poche;
+}
+/// Buse quand la pointe est au point p de la feuille ; buse_au_rond : le calage X/Y (le passage de butees() et decalages())
+constexpr Point buse_sur_feuille(Point buse_au_rond, Point p) {
+    return { buse_au_rond.x + coin_feuille.x + p.x, buse_au_rond.y + coin_feuille.y + p.y };
+}
+/// Sur la feuille, la poche vient de donner le dépassement : le contact est attendu à mieux que 1 mm (le papier, l'écart du
+/// maillage entre la poche et le point, une feuille qui gondole). Passe fine dès feuille_dessus au-dessus de l'attendu ;
+/// jamais plus de feuille_course dessous (la tôle est sous le papier : seule la cellule ou la limite y mènerait)
+inline constexpr float feuille_dessus = 0.5f;
+inline constexpr float feuille_course = 1.f;
+/// Écart admis entre le contact sur la feuille et l'attendu ; au-delà, la poche reste (le papier n'est pas où on le croit)
+inline constexpr float feuille_ecart_max = 1.f;
+/// Palpage sur la feuille ; attendu : Z natif de la buse, pointe sur le papier (dépassement de la poche + papier)
+Palpage palpage_feuille(float attendu, float seuil, float pression);
+/// Dépassement lu sur la feuille, papier déduit (z_contact − papier : le fichier pose Z100 sur le papier, decalages()) ;
+/// celui de la poche si le contact est à plus de feuille_ecart_max de l'attendu (d_poche + papier), ou inconnu
+float depassement_feuille(float d_poche, float z_contact);
+
 /// Mouvement continu surveillé (bêta .49 : « la montée est saccadée », « faire confiance à l'utilisateur ») : un appui à
 /// la main, un toucher du rond ou l'approche du palpage est un seul mouvement ; la cellule est lue à chaque échantillon et
 /// le mouvement s'arrête net au seuil de contact (ou à la limite). Entre le seuil dépassé et les moteurs arrêtés : un
@@ -621,6 +650,49 @@ Recherche chercher_rond_rapide(Point connu, F &&touche, Rond &rond) {
 /// 10 cm. Porte fermée, la buse ne va pas à moins de 100 mm de l'avant de sa course (Y_MIN_POS). À revoir si la pièce
 /// change (pièce du 11/12 au soir : 39 mm devant la tête nue, 62 avec la tête de vis d'un stylo de Ø 20 : 100 suffit).
 inline constexpr float zone_avant_porte = 100.f;
+/// T175 (sûreté de tous les départs et reprises automatiques, mode stylo et impression 3D) : porte ouverte, la tête ne part
+/// qu'après le décompte « Départ dans 3 s », avec « Annuler » : la main de l'utilisateur est encore à la porte. Refermée
+/// pendant le décompte, on recommence (une porte qui rebondit ne relance rien)
+inline constexpr uint16_t porte_decompte_ms = 3000;
+/// Secondes montrées pendant le décompte : le reste [ms] arrondi au-dessus (3, 2, 1) ; 0 à la fin
+constexpr int16_t secondes_restantes(int32_t reste_ms) {
+    return reste_ms > 0 ? int16_t((reste_ms + 999) / 1000) : 0;
+}
+
+/// T172 (bêta .50 : « si la tête d'impression va jusque-là il faut stopper, sinon ne pas stopper ») : porte fermée
+/// pendant le tracé, porte-stylo monté. La zone avant est Y < y_porte (Y natif de la buse), la butée avant est à y_porte.
+/// - y_vol : le plus petit Y de tout ce qui est déjà parti : la tête, les blocs du planificateur, le reste du mouvement
+///   en cours de découpe. Dans la zone, ou inconnu (NaN) : arrêter net (STY-03) ; ce qui est en file ne s'attend pas ;
+/// - y_neuf : le plus petit Y du mouvement qui va être donné au planificateur, de son départ à son but (NaN : aucun,
+///   appel de la boucle). Dans la zone : il attend la porte (le planificateur finit ce qui est en file, tout hors de la
+///   zone), puis repart seul. La butée ne le rogne donc jamais ;
+/// - sinon : continuer (rien ne va dans la zone, la butée ne touche à rien).
+enum class Porte : uint8_t {
+    continuer,
+    attendre,
+    arreter,
+};
+constexpr Porte decider_porte(float y_vol, float y_neuf, float y_porte) {
+    if (!(y_vol >= y_porte)) {
+        return Porte::arreter;
+    }
+    return y_neuf < y_porte ? Porte::attendre : Porte::continuer;
+}
+
+/// T172 : le plus petit Y [mm] du chemin que la file du planificateur doit encore faire, relue depuis sa tête : y_tete
+/// la fin du dernier bloc donné (Planner::position_float.y) ; n blocs ; dy(k) le déplacement signé en Y du k-ième bloc
+/// compté depuis la tête (k = 0 : le dernier donné ; 0 pour un bloc sans mouvement). Chaque bloc est un segment droit :
+/// son plus petit Y est à l'un de ses deux bouts. Le plus ancien est peut-être déjà en partie fait : son départ compte
+/// quand même (la tête est entre son départ et sa fin)
+template <class F>
+constexpr float y_min_file(float y_tete, uint8_t n, F &&dy) {
+    float y = y_tete, m = y_tete;
+    for (uint8_t k = 0; k < n && m == m; ++k) { // NaN : inconnu, il le reste (decider_porte : arrêter)
+        y -= dy(k);
+        m = y < m || y != y ? y : m;
+    }
+    return m;
+}
 
 /// Poids du stylo vu par la cellule : référence bague vide, puis mesure stylo monté, chacune sur 0,5 s ; on laisse 1 s
 /// au stylo pour se poser. Détecté au-dessus de 4 fois le bruit, et de 3 g au moins

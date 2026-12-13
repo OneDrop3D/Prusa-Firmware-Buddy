@@ -15239,3 +15239,24 @@ msgid ""
 msgstr ""
 "Sensor descartado: ajuste a mano.\n"
 "Valor congelado."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Starting in %d s."
+msgstr "Inicio en %d s."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Door closed: print stopped.\n"
+"The pen holder would hit it."
+msgstr ""
+"Puerta cerrada: impresión detenida.\n"
+"El portalápiz la tocaría."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip touches the sheet."
+msgstr ""
+"Ajuste automático.\n"
+"La punta toca la hoja."

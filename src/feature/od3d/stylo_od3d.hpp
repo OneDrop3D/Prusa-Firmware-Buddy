@@ -70,20 +70,21 @@ enum class Etape : uint8_t {
     meme_base, ///< dessins enchaînés : même base (ni origine ni mesure du plateau), ou base déplacée
     arret_porte, ///< STY-03 : porte fermée pendant un mouvement, tracé arrêté net ; retirer le stylo
     arret_choc, ///< STY-06 : choc détecté par Prusa en mode stylo, tracé arrêté ; retirer le stylo
-    refus_impression, ///< STY-10 : impression normale refusée, porte-stylo monté ; « Je l'ai retiré »
+    decompte, ///< T175 : porte ouverte, « Départ dans N s » (valeurs[0]) avec « Annuler »
+    retenu, ///< T175 : départ annulé pendant le décompte, rien ne part avant « Continuer » (mode stylo)
+    arret_porte_3d, ///< T175 : impression 3D arrêtée net, porte fermée avec la tête (ou la file) dans la zone avant
+    auto_feuille, ///< T176 : calage de la hauteur par le capteur, sur la feuille (au premier point du premier trait)
 };
 
-/// Calage du dépassement (réglage od3d_stylo_calage) : par le capteur de force (défaut, §4 du plan du 11/12), à la
-/// main, par gravité
+/// Calage du dépassement : par le capteur de force, à la main, par gravité. T170 (bêta .50 : « il faut que ce soit
+/// activé de base ») : chaque travail (M2020) part du capteur ; le bouton « Calage : … » ne change que le travail en
+/// cours, rien n'est gardé
 enum class Mode : uint8_t {
     capteur,
     main,
     gravite,
     count,
 };
-inline constexpr Mode mode_calage(uint8_t stocke) {
-    return stocke < uint8_t(Mode::count) ? Mode(stocke) : Mode::main;
-}
 
 /// Couleur d'un stylo que le fichier ne donne pas (M2021 sans C, ou C mal écrit)
 inline constexpr uint32_t sans_couleur = UINT32_MAX;
@@ -124,8 +125,9 @@ void m2020(const stylo_math::Entree &e);
 void m2020_suite();
 /// M2020 S3 (interne) : met en file le point suivant de la mesure du plateau, ou le remplissage et M2020 S2
 void m2020_point();
-/// q : pression visée de ce stylo [g] (M2021 Q), < 0 : le réglage
-void m2021(uint8_t stylo, uint8_t stylos, const char *nom, uint32_t couleur, int32_t q = -1);
+/// q : pression visée de ce stylo [g] (M2021 Q), < 0 : le réglage ; x, y : point de calage de la hauteur sur la feuille
+/// (M2021 X Y, mm de la feuille, T176), NaN : absent (calage dans la poche)
+void m2021(uint8_t stylo, uint8_t stylos, const char *nom, uint32_t couleur, int32_t q, float x, float y);
 void m2022();
 
 /// Réglage fin de l'appui pendant le tracé (phase 2 : « Appui − / + » de l'écran Impression), depuis l'interface. sens
@@ -141,6 +143,10 @@ float appui_vers(float total);
 /// avec (interface, « Stylo i sur n »)
 uint8_t pression();
 void regler_pression(int8_t sens);
+/// T170 : calage du travail en cours (le capteur au départ de chaque M2020) ; changer_mode() passe au suivant, pour ce
+/// travail seulement (interface, « Stylo i sur n »)
+Mode mode();
+void changer_mode();
 /// Le fichier trace avec le stylo en cours (ses décalages posés, guide fini), jusqu'au prochain M2021 ou à la fin ; lu
 /// par l'interface
 bool trace();
@@ -156,11 +162,16 @@ void on_print_end();
 /// L'impression en cours est un fichier stylo (de PrintInit à la fin) : ni rétraction automatique, ni sécurité collision ;
 /// lu aussi par l'interface (atomique)
 bool fichier();
-/// G28_no_parser : true si un stylo est peut-être monté, ou porte-stylo monté et porte fermée (l'impression en cours est
-/// arrêtée)
+/// G28_no_parser : true si un stylo est peut-être monté, ou porte-stylo monté et porte fermée hors d'un G-code de
+/// l'impression (l'impression en cours est arrêtée). Dans un G-code de l'impression (stylo ou 3D), porte fermée : attend
+/// la porte et le décompte (T171, T175), puis false
 bool refuse_origine();
 /// print_resume : true tant que la porte est fermée, porte-stylo monté
 bool refuse_reprise();
+/// apply_motion_limits, avant toute butée logicielle (T172) ; y : le but du mouvement, en Y natif. Porte rouverte : la
+/// butée avant tombe avant ce mouvement. Porte fermée pendant le tracé : un mouvement qui irait dans la zone avant attend
+/// la porte (« Rouvrez la porte », jamais rogné par la butée), puis repart seul ; déjà parti dans la zone : arrêt net
+void avant_butees(float y);
 /// G29, G30 (relecture D-B) : true si un stylo est peut-être monté (le palpage de Prusa ne verrait pas la pointe : sa
 /// force est de l'autre signe) ; l'impression en cours est arrêtée
 bool refuse_palpage();
@@ -184,6 +195,7 @@ float degagement_reprise(float prusa);
 inline bool fichier() { return false; }
 inline bool refuse_origine() { return false; }
 inline bool refuse_reprise() { return false; }
+inline void avant_butees(float) {}
 inline bool arret_sur_choc() { return false; }
 inline bool refuse_palpage() { return false; }
 inline bool refuse_babystep() { return false; }

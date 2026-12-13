@@ -9,7 +9,6 @@
 #include <common/marlin_vars.hpp>
 #include <cstdio>
 #include <cstring>
-#include <feature/od3d/store_od3d.hpp>
 #include <feature/od3d/stylo_math_od3d.hpp>
 #include <gui.hpp>
 #include <i18n.h>
@@ -64,7 +63,7 @@ namespace {
             if (v.blanc) {
                 return { .texte = texte, .principal = N_("Continue"), .pic = P::pen }; // essai à blanc : rien à monter
             }
-            if (stylo::mode_calage(od3d_store().od3d_stylo_calage.get()) == stylo::Mode::gravite) { // le stylo se monte au-dessus de la poche
+            if (stylo::mode() == stylo::Mode::gravite) { // le stylo se monte au-dessus de la poche
                 return { .texte = N_("Pen %d of %d: %s\nKeep it in hand: the head goes over the pocket."), .principal = N_("Continue"), .second = N_("Test without pen"), .pic = P::gravity };
             }
             return { .texte = texte, .principal = N_("Pen in place"), .second = N_("Test without pen"), .pic = P::pen };
@@ -75,8 +74,14 @@ namespace {
             return { .texte = N_("Door closed: drawing stopped.\nRemove the pen."), .principal = N_("Pen removed"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
         case Etape::arret_choc:
             return { .texte = N_("Crash detected: drawing stopped.\nRemove the pen."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
-        case Etape::refus_impression:
-            return { .texte = N_("Pen holder mounted: printing refused.\nRemove it, then start again."), .principal = N_("Ok"), .second = N_("I removed it"), .pic = P::door_open, .tone = Tone::warning, .arret = false };
+        case Etape::decompte: // T175 : la main est encore à la porte ; « Annuler » arrête le départ
+            return { .texte = N_("Starting in %d s."), .principal = N_("Cancel"), .pic = P::door_open, .arret = false, .attente = true };
+        case Etape::retenu: // T175 : départ annulé ; le texte de porte_ouvrir, rien de nouveau à traduire
+            return { .texte = N_("Open the door.\nKeep it open during all the work: the pen holder sticks out in front."), .principal = N_("Continue"), .pic = P::door_open };
+        case Etape::arret_porte_3d:
+            return { .texte = N_("Door closed: print stopped.\nThe pen holder would hit it."), .principal = N_("Ok"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
+        case Etape::auto_feuille: // T176 : « Arrêter » arrête d'abord la descente (relecture R7), la poche reste
+            return { .texte = N_("Automatic setting.\nThe tip touches the sheet."), .pic = P::sheet, .force = true, .attente = true };
         case Etape::meme_base:
             return { .texte = N_("Same base, new sheet?\nNo homing, no bed measurement."), .principal = N_("Same base"), .second = N_("Base moved"), .pic = P::sheet };
         case Etape::essai_vide:
@@ -172,6 +177,7 @@ namespace {
         case Etape::refus_atteinte:
         case Etape::detecte:
         case Etape::trop_fort:
+        case Etape::decompte:
             t.formatted(params, int(n[0])).copyToRAM(full.data(), full.size());
             break;
         case Etape::refus_degagement:
@@ -213,7 +219,7 @@ ScreenStylo::ScreenStylo(std::index_sequence<I...>)
 }
 
 void ScreenStylo::show_settings() {
-    const stylo::Mode mode = stylo::mode_calage(od3d_store().od3d_stylo_calage.get());
+    const stylo::Mode mode = stylo::mode();
     model.sensor = mode == stylo::Mode::capteur; // la pression visée ne sert qu'au capteur
     constexpr const char *labels[] = { N_("Setting: sensor"), N_("Setting: by hand"), N_("Setting: gravity") };
     model.mode = ui::tr(labels[uint8_t(mode)]);
@@ -355,9 +361,8 @@ void ScreenStylo::click(uint8_t tag) {
         mark(style::with_ring(stylo_page::step(model.step)));
         pas_index = model.step = uint8_t(tag - M::tag_step0);
         mark(style::with_ring(stylo_page::step(model.step)));
-    } else if (tag == M::tag_mode) { // capteur, à la main, gravité ; la pression apparaît ou part : la page change
-        const uint8_t suivant = (uint8_t(stylo::mode_calage(od3d_store().od3d_stylo_calage.get())) + 1) % uint8_t(stylo::Mode::count);
-        od3d_store().od3d_stylo_calage.set(suivant);
+    } else if (tag == M::tag_mode) { // capteur, à la main, gravité, pour ce travail (T170) ; la pression apparaît ou part
+        stylo::changer_mode();
         show(shown, true);
         zones[M::tag_mode].SetFocus();
     } else if (tag == M::tag_less || tag == M::tag_more) { // pression visée de ce stylo, et le réglage
@@ -365,7 +370,7 @@ void ScreenStylo::click(uint8_t tag) {
         show_settings();
         mark(stylo_page::threshold);
     } else if (tag == M::tag_foot0 + 2) {
-        if (shown.etape == Etape::auto_z || shown.etape == Etape::auto_xy) {
+        if (shown.etape == Etape::auto_z || shown.etape == Etape::auto_xy || shown.etape == Etape::auto_feuille) {
             stylo::demander(shown.etape, Demande::second); // relecture R7 : la descente s'arrête pendant la question
         }
         if (MsgBoxWarning(_("Are you sure to stop this printing?"), Responses_YesNo, 1) == Response::Yes) {

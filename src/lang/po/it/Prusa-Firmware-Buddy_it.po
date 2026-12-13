@@ -15235,3 +15235,24 @@ msgid ""
 msgstr ""
 "Sensore escluso: regolazione a mano.\n"
 "Valore bloccato."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Starting in %d s."
+msgstr "Avvio tra %d s."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Door closed: print stopped.\n"
+"The pen holder would hit it."
+msgstr ""
+"Sportello chiuso: stampa fermata.\n"
+"Il portapenna lo toccherebbe."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Automatic setting.\n"
+"The tip touches the sheet."
+msgstr ""
+"Regolazione automatica.\n"
+"La punta tocca il foglio."

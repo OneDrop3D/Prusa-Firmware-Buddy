@@ -37,7 +37,7 @@ inline constexpr Point coin_feuille { 20.5f, -125.f };
 /// Bande de chaque côté de la feuille où le dessin ne va pas (R4, STY-11) : les barres du cadre (5 mm de haut) touchent
 /// la feuille de Y 60 à 210, et le corps du stylo (rayon 4 à 10 mm) les frotterait
 inline constexpr float marge_cote = 5.f;
-inline constexpr Point point_calage_z { 1.f, 30.f }; ///< pointe dans la poche (tôle nue), repère du rond
+inline constexpr Point point_calage_z { 1.f, 30.f }; ///< pointe dans la poche (tôle nue), repère du rond : le premier point (T183)
 inline constexpr Point rond_nominal { 31.9f, 127.f }; ///< centre du rond en machine (± 2 mm), base sur les pions
 /// Pointe − buse, stylo plaqué au fond de la bague par la vis : la seule cote du porte-stylo (STY-07). Mesure du 11/12 au
 /// soir (pièce d'alors, recalée sur tête.step par ses deux trous M3 et les faces de la plaque de Prusa) : axe de la bague à
@@ -140,7 +140,8 @@ inline constexpr float maillage_ecart_max = 140.f;
 
 /// Zone de la tôle sous la pointe pendant le tracé de la boîte (repère de la feuille), rond nominal, ± maillage_marge
 Rect zone_pointe(const Rect &boite);
-/// Zone à mesurer (relecture D-E) : zone_pointe() et la poche du calage Z (± maillage_marge + la tolérance du calage)
+/// Zone à mesurer (relecture D-E) : zone_pointe() et la poche du calage Z, tous ses points (T183), ± maillage_marge + la
+/// tolérance du calage
 Rect zone_mesure(const Rect &boite);
 
 /// Points palpés sur un axe : indices k (0 à 6) des points majeurs m (croissants) ; celui juste en dessous de a et celui
@@ -176,6 +177,19 @@ inline constexpr std::array<Obstacle, 6> obstacles { {
 inline constexpr Point tolerance { 1.5f, 5.f };
 /// Après le calage X/Y, le décalage se lit (rond_nominal − buse au rond) : il ne reste que la pose de la base (± 2)
 inline constexpr Point tolerance_calee { 2.f, 2.f };
+/// T183 (bêta .51 : « avec un feutre ça use rapidement la feuille, donc la déplacer souvent ») : le toucher de la hauteur
+/// dans la poche change de place à chaque calage, sur poche_points points. Intérieur de la poche (« Base plateau.stl »,
+/// 9fb71865…, coupe à Z 0,5 : 28 × 56 mm, ouverte sur la tôle), repère du rond
+inline constexpr Rect poche { -13.f, 12.f, 15.f, 68.f };
+/// Pointe à au moins tant des murs : le corps du plus gros stylo (Ø 20) plus l'incertitude avant le calage X/Y (tolerance)
+/// et la pose de la base (± 2). En X il ne reste que ± 0,5 mm autour du milieu (+1) : X ne bouge pas. En Y, de +29 à +51
+inline constexpr Point poche_marge { 10.f + tolerance.x + 2.f, 10.f + tolerance.y + 2.f };
+/// Un point tous les 5 mm (une pointe de feutre marque 1 à 3 mm), de +30 (le point d'avant) à +50
+inline constexpr uint8_t poche_points = 5;
+inline constexpr float poche_pas = 5.f;
+constexpr Point point_poche(uint8_t i) {
+    return { point_calage_z.x, point_calage_z.y + poche_pas * float(i % poche_points) };
+}
 inline constexpr Rect buse { -4.f, -4.f, 4.f, 4.f }; ///< autour de la pointe de la buse
 inline constexpr Rect carenage { -21.4f, -14.8f, 26.9f, 31.2f }; ///< ventilateur, par rapport à la buse
 inline constexpr float carenage_haut = 2.78f; ///< au-dessus de la pointe de la buse

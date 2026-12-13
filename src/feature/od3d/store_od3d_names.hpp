@@ -29,5 +29,6 @@ inline constexpr uint16_t stylo_vis = journal::hash("OD3D Stylo Vis"); ///< T179
 inline constexpr uint16_t stylo_doigt = journal::hash("OD3D Stylo Doigt 2");
 inline constexpr uint16_t stylo_pression = journal::hash("OD3D Stylo Pression");
 inline constexpr uint16_t stylo_depasse = journal::hash("OD3D Stylo Depasse");
+inline constexpr uint16_t stylo_poche = journal::hash("OD3D Stylo Poche"); ///< T183 (13/12) : point suivant dans la poche
 
 } // namespace od3d::store::names

@@ -175,6 +175,9 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     StoreItem<uint8_t, od3d::stylo_math::pression_defaut_g, ItemFlag::features, names::stylo_pression> od3d_stylo_pression_g;
     /// Dépassement du dernier calage réussi [centièmes de mm], 0 : aucun ; sans lui, pas de calage Z par le capteur (§5)
     StoreItem<uint16_t, 0, ItemFlag::calibrations, names::stylo_depasse> od3d_stylo_depasse;
+    /// T183 (13/12) : le point de la poche du prochain calage de la hauteur (stylo_math::point_poche), un de plus à chaque
+    /// calage : un feutre ne marque plus toujours le même endroit
+    StoreItem<uint8_t, 0, ItemFlag::calibrations, names::stylo_poche> od3d_stylo_poche;
 #endif
 };
 

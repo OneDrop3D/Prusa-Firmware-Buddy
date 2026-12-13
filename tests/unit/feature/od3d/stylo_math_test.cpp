@@ -1223,3 +1223,32 @@ TEST_CASE("stylo T182b : un contact vu en l'air à chaque toucher fait une ligne
     CHECK_THAT(t.centre.x, WithinAbs(rond.centre.x, 0.13));
     CHECK_THAT(t.centre.y, WithinAbs(rond.centre.y, 0.13));
 }
+
+TEST_CASE("stylo T183 : le toucher de la hauteur dans la poche tourne sur 5 points, loin des murs, tous mesurés") {
+    CHECK(point_poche(0).x == point_calage_z.x); // le premier : le point d'avant
+    CHECK(point_poche(0).y == point_calage_z.y);
+    for (uint8_t i = 0; i < poche_points; ++i) {
+        CAPTURE(int(i));
+        const Point p = point_poche(i);
+        // Dans la poche mesurée, assez loin des murs pour le corps d'un stylo de Ø 20 et l'incertitude avant le calage X/Y
+        CHECK(p.x >= poche.x0 + poche_marge.x);
+        CHECK(p.x <= poche.x1 - poche_marge.x);
+        CHECK(p.y >= poche.y0 + poche_marge.y);
+        CHECK(p.y <= poche.y1 - poche_marge.y);
+        // Chaque point loin des autres (une pointe de feutre marque 1 à 3 mm) ; la suite recommence au premier
+        for (uint8_t j = 0; j < i; ++j) {
+            CHECK(std::hypot(p.x - point_poche(j).x, p.y - point_poche(j).y) >= 3);
+        }
+        CHECK(point_poche(uint8_t(i + poche_points)).y == p.y);
+        // Relecture D-E : chaque point est dans la zone mesurée du plateau, avec la marge du maillage et celle de R6
+        for (const Rect boite : { Rect { 40, 40, 100, 100 }, Rect { 100, 0, 143, 30 }, Rect { 5, 0, 143, 210 } }) {
+            const Rect zm = zone_mesure(boite);
+            CHECK(zm.x0 <= rond_nominal.x + p.x - maillage_marge - plausible_mm);
+            CHECK(zm.x1 >= rond_nominal.x + p.x + maillage_marge + plausible_mm);
+            CHECK(zm.y0 <= rond_nominal.y + p.y - maillage_marge - plausible_mm);
+            CHECK(zm.y1 >= rond_nominal.y + p.y + maillage_marge + plausible_mm);
+        }
+    }
+    // La place utile de la poche en Y (+29 → +51) est prise : de +30 à +50
+    CHECK_THAT((poche_points - 1) * poche_pas, WithinAbs(20, 1e-4));
+}

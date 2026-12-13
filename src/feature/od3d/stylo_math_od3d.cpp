@@ -172,8 +172,10 @@ Rect zone_pointe(const Rect &boite) {
 Rect zone_mesure(const Rect &boite) {
     const Rect z = zone_pointe(boite);
     const float m = maillage_marge + plausible_mm; // la poche suit le calage X/Y, à ± 12 mm du nominal
-    const Point q { rond_nominal.x + point_calage_z.x, rond_nominal.y + point_calage_z.y };
-    return { std::min(z.x0, q.x - m), std::min(z.y0, q.y - m), std::max(z.x1, q.x + m), std::max(z.y1, q.y + m) };
+    // T183 : tous les points de la poche, du premier au dernier (même X, Y croissant)
+    const Point q0 { rond_nominal.x + point_poche(0).x, rond_nominal.y + point_poche(0).y };
+    const Point q1 { rond_nominal.x + point_poche(poche_points - 1).x, rond_nominal.y + point_poche(poche_points - 1).y };
+    return { std::min(z.x0, q0.x - m), std::min(z.y0, q0.y - m), std::max(z.x1, q1.x + m), std::max(z.y1, q1.y + m) };
 }
 
 Axe choisir(const std::array<float, majeurs_n> &m, float a, float b) {

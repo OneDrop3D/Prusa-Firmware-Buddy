@@ -967,9 +967,9 @@ namespace {
         }
     }
 
-    /// §9.3 : dépassement par le capteur, pointe au-dessus de la poche (calage X/Y approché : la poche est large)
-    Auto z_auto(Point rond, float z0, float &d) {
-        const Point q { rond.x + point_calage_z.x, rond.y + point_calage_z.y };
+    /// §9.3 : dépassement par le capteur, pointe au-dessus de la poche (calage X/Y approché : la poche est large) ; q : la
+    /// buse au-dessus du point de la poche de ce calage (T183)
+    Auto z_auto(Point q, float z0, float &d) {
         aller(q.x, q.y, z0);
         const float dc = depassement_connu();
         const bool premier = !depassement_valide(dc); // T178 : aucun calage réussi en mémoire, la descente part de Z 91
@@ -1293,7 +1293,12 @@ namespace {
     /// connu : E7b, par le capteur, ou E7. Puis R5 et R8 avec le décalage lu au calage
     Calage caler(Mode mode) {
         const Point approche = xy_cale ? buse_rond : memorise_xy();
-        const Point q { approche.x + point_calage_z.x, approche.y + point_calage_z.y };
+        // T183 : le point de la poche change à chaque calage (un feutre ne marque plus toujours le même endroit), pour les
+        // trois modes : le capteur, la main et la gravité touchent tous la tôle là
+        const uint8_t k = od3d_store().od3d_stylo_poche.get() % poche_points;
+        od3d_store().od3d_stylo_poche.set(uint8_t((k + 1) % poche_points));
+        const Point pz = point_poche(k);
+        const Point q { approche.x + pz.x, approche.y + pz.y };
         const float z0 = z_depart_e7();
         float d = NAN; // dépassement, NaN : à caler à la main
         bool par_capteur = false;
@@ -1306,7 +1311,7 @@ namespace {
             d = current_position.z;
         } else if (mode == Mode::capteur) {
             float z = 0;
-            const Auto a = z_auto(approche, z0, z);
+            const Auto a = z_auto(q, z0, z);
             if (a == Auto::arret) {
                 return Calage::arret;
             }

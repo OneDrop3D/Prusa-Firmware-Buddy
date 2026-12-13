@@ -15315,3 +15315,11 @@ msgid ""
 msgstr ""
 "La punta non ha sentito il foglio.\n"
 "La penna si è mossa?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"First setting: it takes longer.\n"
+"The tip goes down into the pocket."
+msgstr ""
+"Prima regolazione: richiede più tempo.\n"
+"La punta scende nella tasca."

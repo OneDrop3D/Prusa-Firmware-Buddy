@@ -15064,3 +15064,11 @@ msgid ""
 msgstr ""
 "Hrot papír necítil.\n"
 "Posunulo se pero?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"First setting: it takes longer.\n"
+"The tip goes down into the pocket."
+msgstr ""
+"První nastavení: trvá déle.\n"
+"Hrot sjede do kapsy."

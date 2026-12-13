@@ -140,6 +140,13 @@ Palpage palpage_z(float d_connu, float seuil, float pression) {
     };
 }
 
+Palpage palpage_premier(float seuil, float pression) {
+    Palpage p = palpage_z(depassement_min, seuil, pression); // seuil, but, course après contact, limite, pas : les mêmes
+    p.z_bas = e8_buse_z_min;
+    p.z_fin = e8_buse_z_min; // pas de passe fine avant le contact : l'approche surveillée va jusqu'à lui
+    return p;
+}
+
 Palpage palpage_feuille(float attendu, float seuil, float pression) {
     Palpage p = palpage_z(attendu, seuil, pression); // seuil, but, course après contact, limite, pas : comme la poche
     p.z_bas = std::max(e8_buse_z_min, attendu - feuille_course);
@@ -191,19 +198,13 @@ Axe choisir(const std::array<float, majeurs_n> &m, float a, float b) {
     return r;
 }
 
-namespace {
-    bool connu(float d) {
-        return d >= depassement_min && d <= depassement_max;
-    }
-} // namespace
-
 float z_depart_z(float d) {
-    return connu(d) ? d + fenetre_dessus : z_depart_e7();
+    return depassement_valide(d) ? d + fenetre_dessus : z_depart_e7();
 }
 
 float z_libre(float d) {
     // Relecture R2 : jamais sous le plus long stylo admis (60 mm) + 2, quelle que soit la mémoire
-    return connu(d) ? std::min(z_depart_e7(), std::max(d + 20, depassement_max + 2)) : z_depart_e7();
+    return depassement_valide(d) ? std::min(z_depart_e7(), std::max(d + 20, depassement_max + 2)) : z_depart_e7();
 }
 
 float z_depart_e7() {

@@ -852,7 +852,9 @@ namespace {
         if (const Zero c = zero_calme(); c != Zero::ok) {
             return c == Zero::muet ? Sonde::muet : Sonde::agite;
         }
-        const Palpage p = feuille ? palpage_feuille(d_connu, seuil_contact(), st_pression.load()) : palpage_z(d_connu, seuil_contact(), st_pression.load());
+        const Palpage p = feuille ? palpage_feuille(d_connu, seuil_contact(), st_pression.load())
+            : depassement_valide(d_connu) ? palpage_z(d_connu, seuil_contact(), st_pression.load())
+                                          : palpage_premier(seuil_contact(), st_pression.load()); // T178 : premier calage
         if (current_position.z > p.z_fin) { // l'approche en un mouvement, arrêt net au contact (bêta .49)
             const xyz_pos_t cible { current_position.x, current_position.y, p.z_fin };
             switch (mouvement_surveille(cible, vitesse_sure(p.limite, p.seuil), p.seuil, p.limite)) {
@@ -928,8 +930,8 @@ namespace {
         return attendre(Etape::refus_capteur) == Reponse::valider ? Auto::main : Auto::arret;
     }
 
-    /// §9.3 : dépassement par le capteur, pointe au-dessus de la poche (calage X/Y approché : la poche est large)
-    /// Dépassement du dernier calage réussi (§5) : sans lui, pas de calage Z par le capteur ; 0 : aucun
+    /// Dépassement du dernier calage réussi (§5) : il borne la course à 3 mm sous le contact attendu ; sans lui (0 : aucun,
+    /// ou pas plausible), premier calage par le capteur depuis Z 91 (T178)
     float depassement_connu() {
         return od3d_store().od3d_stylo_depasse.get() / 100.f;
     }
@@ -947,14 +949,20 @@ namespace {
     Auto z_auto(Point rond, float z0, float &d) {
         const Point q { rond.x + point_calage_z.x, rond.y + point_calage_z.y };
         aller(q.x, q.y, z0);
-        do_blocking_move_to_z(z_libre(depassement_connu()), vitesse_z); // vite jusque-là : aucun stylo plausible n'y touche
+        const float dc = depassement_connu();
+        const bool premier = !depassement_valide(dc); // T178 : aucun calage réussi en mémoire, la descente part de Z 91
+        do_blocking_move_to_z(z_libre(dc), vitesse_z); // vite jusque-là : aucun stylo plausible n'y touche
         st_demande = 0;
+        st_valeurs[0] = premier; // T178 : « Premier calage : c'est plus long. »
         st_etape = Etape::auto_z;
-        switch (palper(depassement_connu(), d)) {
+        switch (palper(dc, d)) {
         case Sonde::contact:
             return Auto::ok;
         case Sonde::vide:
             oublier(true);
+            if (premier) { // T178 : rien senti jusqu'à Z 7 : pas d'« endroit attendu », le capteur ne sent pas le stylo
+                return vers_la_main();
+            }
             return attendre(Etape::refus_course) == Reponse::valider ? Auto::main : Auto::arret;
         case Sonde::trop_fort:
             oublier(false);
@@ -1266,6 +1274,7 @@ namespace {
             // Seconde relecture (R4) : cellule muette ou figée, pas d'approche toute seule : chaque pas est fait par l'utilisateur
             if (zero_en_l_air() && z_depart_z(dc) < current_position.z) {
                 st_demande = 0;
+                st_valeurs[0] = 0; // pas le texte du premier calage (T178)
                 st_etape = Etape::auto_z; // « À la main » visible, « Arrêter » arrête d'abord la descente (R7)
                 const xyz_pos_t cible { current_position.x, current_position.y, z_depart_z(dc) };
                 const Fin f = mouvement_surveille(cible, vitesse_sure(limite(), seuil_contact()), seuil_contact(), limite());
@@ -1681,12 +1690,6 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
                     return;
                 }
             }
-        }
-        if (mode == Mode::capteur && depassement_connu() < depassement_min) { // §5 : rien pour borner la course sans la cellule
-            if (attendre(Etape::premier_calage) != Reponse::valider) {
-                return;
-            }
-            mode = Mode::main;
         }
         if (mode == Mode::capteur && !od3d_store().od3d_stylo_doigt.get()) { // une seule fois, mémorisé, stylo monté
             const Auto a = tester_doigt();

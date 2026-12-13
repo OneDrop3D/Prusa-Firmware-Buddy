@@ -63,7 +63,6 @@ enum class Etape : uint8_t {
     trop_agite, ///< §5 bis : bruit de la cellule trop fort (valeurs : bruit, pression visée [g]), à la main
     cellule_ecartee, ///< R4 : cellule muette au zéro (valeurs : 1 peu d'échantillons, 2 figée ; n ; ms), à la main
     refus_course, ///< §5 : rien senti 3 mm sous le contact attendu (le stylo a bougé ?), calage à la main
-    premier_calage, ///< §5 : aucun dépassement connu, ce calage se fait à la main ; le capteur s'en servira ensuite
     gravite, ///< A1 : buse au-dessus de la poche, bague vide : le stylo glisse jusqu'à la tôle, on serre la vis
     vider_bague, ///< avant le calage par gravité : un stylo est encore dans la bague, le retirer
     essai_vide, ///< avant l'essai à blanc (STY-04) : « La bague est vide » ou retour

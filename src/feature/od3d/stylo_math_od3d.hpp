@@ -423,6 +423,17 @@ PasSuivant palper_pas(const Palpage &p, float z, float f, float f_abs, float &z_
 /// fin ; seuil : seuil_bruit() ; limite : limite_pression()
 Palpage palpage_z(float d_connu, float seuil, float pression);
 
+/// T178 : un dépassement connu (le dernier calage réussi) est-il plausible ? Sinon, premier calage
+constexpr bool depassement_valide(float d) {
+    return d >= depassement_min && d <= depassement_max;
+}
+/// T178 (13/12 : plus de « Premier calage à la main ») : aucun dépassement connu. Le palpage part de z_depart_e7() (91 :
+/// la pointe du plus long stylo admis, 60 mm, y est 31 mm au-dessus de la tôle, aucun stylo de 7 à 60 mm n'y touche) ;
+/// l'approche surveillée descend jusqu'au contact, Z 7 au plus bas (R7 : la seule course qui ne dépend pas de la
+/// cellule, faute d'attendu) ; passe fine seulement après le contact ; même seuil, même pression visée, même course après
+/// le contact, même limite depuis le zéro en l'air que le calage connu (palpage_z)
+Palpage palpage_premier(float seuil, float pression);
+
 // ---- Calage de la hauteur sur la feuille (T176 : le « carré blanc » de l'utilisateur est la feuille) ----
 
 /// Où se cale la hauteur par le capteur

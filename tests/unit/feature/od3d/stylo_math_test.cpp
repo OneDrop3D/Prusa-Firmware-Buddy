@@ -1001,3 +1001,60 @@ TEST_CASE("stylo T176, A6 : dépassement lu sur la feuille, refusé s'il est loi
     CHECK(std::isnan(depassement_feuille(d_poche, z)));
     CHECK(feuille_plus_haute_mm(d_poche, z) >= 1);
 }
+
+TEST_CASE("stylo T178 : premier calage par le capteur, sans dépassement connu") {
+    // Pas de mémoire (0), ou pas plausible : premier calage
+    CHECK_FALSE(depassement_valide(0));
+    CHECK(depassement_valide(depassement_min));
+    CHECK(depassement_valide(depassement_max));
+    CHECK_FALSE(depassement_valide(depassement_max + 0.5f));
+    // Départ : la descente rapide s'arrête à Z 91, où la pointe du plus long stylo admis (60 mm) est encore à 31 mm de la
+    // tôle : aucun stylo de 7 à 60 mm n'y touche, le zéro est pris pointe en l'air
+    CHECK(z_libre(0) == z_depart_e7());
+    CHECK(z_depart_e7() - depassement_max >= 30);
+    for (const float pression : { 20.f, 80.f, 200.f }) {
+        const float seuil = seuil_bruit(2, pression);
+        const Palpage p = palpage_premier(seuil, pression);
+        const Palpage q = palpage_z(25, seuil, pression);
+        // Bornes : jamais sous Z 7 (R7, la seule course qui ne dépend pas de la cellule) ; pas fins seulement après le
+        // contact ; seuil, pression visée, course après le contact, limite et pas d'approche : ceux du calage connu
+        CHECK(p.z_bas == e8_buse_z_min);
+        CHECK(p.z_fin == e8_buse_z_min);
+        CHECK(p.seuil == q.seuil);
+        CHECK(p.but == q.but);
+        CHECK(p.apres_contact == q.apres_contact);
+        CHECK(p.limite == q.limite);
+        CHECK(p.limite == limite_pression(pression));
+        CHECK(p.pas_loin == q.pas_loin);
+    }
+    const Palpage p = palpage_premier(6, 80);
+    for (const float d : { 7.5f, 15.f, 25.f, 44.f, 59.5f }) {
+        for (const float k : { 500.f, 2000.f, 10000.f }) {
+            for (const float signe : { -1.f, 1.f }) {
+                CAPTURE(d, k, signe);
+                // Contre un ressort, tout stylo de 7 à 60 mm : la pression visée (ou l'arrêt de sûreté pour un ressort très
+                // raide), jamais plus que la pression visée + un pas d'approche de ressort
+                const Bilan b = jouer(p, { d, k, signe }, z_depart_e7());
+                CHECK((b.suite == Suite::atteint || (k > 4000 && b.suite == Suite::trop_fort)));
+                CHECK(b.force_max <= 80 + k * p.pas_loin + 1);
+                // Nombre de pas : l'approche (par pas de pas_loin dans ce jeu ; sur la machine, un seul mouvement surveillé),
+                // puis au plus la course après le contact en pas fins
+                CHECK(b.pas <= int((z_depart_e7() - d) / p.pas_loin) + int(p.apres_contact / fine_pas) + 3);
+                CHECK(b.sous_contact <= p.apres_contact + fine_pas);
+            }
+        }
+    }
+    // Arrêt sur la force : un ressort de 2000 g/mm, pointe à 20 mm : sous la limite
+    const Bilan f = jouer(p, { 20, 2000 }, z_depart_e7());
+    CHECK(f.suite == Suite::atteint);
+    CHECK(f.force_max < p.limite);
+    // Arrêt en bout de course : rien sous la pointe jusqu'à Z 7 (stylo absent, ou plus court que 7 mm), sans force
+    const Bilan rien = jouer(p, { 5, 2000 }, z_depart_e7());
+    CHECK(rien.suite == Suite::course);
+    CHECK(rien.force_max == 0);
+    // Cellule muette : seule la course arrête, à Z 7 (sur la machine, la cellule qui se tait en plein mouvement l'arrête net,
+    // et une cellule figée est écartée au zéro)
+    const Bilan muette = jouer(p, { 20, 2000, -1, true }, z_depart_e7());
+    CHECK(muette.suite == Suite::course);
+    CHECK_THAT(muette.sous_contact, WithinAbs(20 - e8_buse_z_min, 1e-3));
+}

@@ -15180,3 +15180,11 @@ msgid ""
 msgstr ""
 "Końcówka nie wyczuła kartki.\n"
 "Czy pisak się przesunął?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"First setting: it takes longer.\n"
+"The tip goes down into the pocket."
+msgstr ""
+"Pierwsze ustawienie: trwa dłużej.\n"
+"Końcówka zjeżdża do kieszeni."

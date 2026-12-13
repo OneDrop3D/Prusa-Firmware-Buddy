@@ -15319,3 +15319,11 @@ msgid ""
 msgstr ""
 "La punta no notó la hoja.\n"
 "¿Se ha movido el lápiz?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"First setting: it takes longer.\n"
+"The tip goes down into the pocket."
+msgstr ""
+"Primer ajuste: tarda más.\n"
+"La punta baja a la cavidad."

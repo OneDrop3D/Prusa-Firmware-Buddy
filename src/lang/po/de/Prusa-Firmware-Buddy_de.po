@@ -15405,3 +15405,11 @@ msgid ""
 msgstr ""
 "Die Spitze hat das Blatt nicht gespürt.\n"
 "Ist der Stift verrutscht?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"First setting: it takes longer.\n"
+"The tip goes down into the pocket."
+msgstr ""
+"Erste Einstellung: dauert länger.\n"
+"Die Spitze fährt in die Tasche."

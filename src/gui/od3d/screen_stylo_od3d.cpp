@@ -122,8 +122,11 @@ namespace {
             return { .texte = N_("The pen sticks out %d mm. This drawing needs %d. Pull the pen out."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
         case Etape::refus_long:
             return { .texte = N_("The pen sticks out too far. Push it back up."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
-        case Etape::auto_z:
-            return { .texte = N_("Automatic setting.\nThe tip goes down into the pocket."), .second = N_("By hand"), .pic = P::pocket, .force = true, .attente = true };
+        case Etape::auto_z: { // T178 : valeurs[0] = 1, premier calage, sans dépassement connu (la descente part de haut)
+            const char *const premier = N_("First setting: it takes longer.\nThe tip goes down into the pocket.");
+            const char *const connu = N_("Automatic setting.\nThe tip goes down into the pocket.");
+            return { .texte = v.valeurs[0] ? premier : connu, .second = N_("By hand"), .pic = P::pocket, .force = true, .attente = true };
+        }
         case Etape::auto_xy:
             return { .texte = N_("Automatic setting.\nThe tip touches the disc, about one minute.\nA felt tip may mark it: that is normal."), .second = N_("By hand"), .pic = P::disc, .force = true, .attente = true };
         case Etape::refus_capteur:
@@ -157,8 +160,6 @@ namespace {
         }
         case Etape::refus_course:
             return { .texte = N_("The pen was not felt where expected.\nHas it moved? Setting by hand."), .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::warning };
-        case Etape::premier_calage:
-            return { .texte = N_("First setting by hand.\nThe sensor will use it next time."), .principal = N_("Ok"), .pic = P::plate };
         case Etape::refus_pression:
             return { .texte = N_("Pressure not reached 2 mm past the contact.\nSetting by hand."), .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::warning };
         }

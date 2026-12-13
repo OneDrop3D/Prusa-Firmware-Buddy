@@ -14621,3 +14621,11 @@ msgid ""
 msgstr ""
 "La pointe n'a pas senti la feuille.\n"
 "Le stylo a-t-il bougé ?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"First setting: it takes longer.\n"
+"The tip goes down into the pocket."
+msgstr ""
+"Premier calage : c'est plus long.\n"
+"La pointe descend dans la poche."

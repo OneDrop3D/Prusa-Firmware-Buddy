@@ -702,6 +702,13 @@ introuvable, l'utilisateur montre le rond et la recherche repart (§3). T183 : l
 (§3). T184 : calage à la main à vitesse constante (§6). T185 : chaque montée arrêtée dit sa borne ; stylo remonté dans la
 bague, recherche complète du premier calage (§3). T186 : nivellement du tracé vérifié, rien de changé (§2).
 
+**Relecture indépendante du lot 52 (13/12 au soir), corrigée dans la même branche.** C1 : le repos du test du doigt ne
+suit que de 2 g/s, la force montrée part de lui, une poussée jamais relâchée fait reprendre le test après 3 s (§4). C2 : la
+poussée tenue 100 ms (§4). C3 : « buse jamais sous Y » à 28 au lieu de 35 (§1.7, §7). R1 : la limite du doigt resté posé,
+dite (§4 ; pas de changement de code). R2 : la cellule en haute précision pendant le test du doigt. R3 : calage à la main à
+la moitié de `vitesse_sure` (§6). R4 : 200 ms avant la tare de chaque toucher du rond, contact impossible refait (§3). R5 :
+centre confirmé par l'utilisateur admis à 25 mm, « Rond trouvé loin de sa place prévue » (§3). R6 : « moins d'1 mm » (§3).
+
 **À surveiller (seconde relecture, rien de changé).** R-d : au premier calage, le seuil de 3 σ est testé pendant 84 mm ;
 au-dessus de σ ≈ 1,7 g, un faux contact au début est presque sûr, puis la passe fine dure 30 à 90 s (pas dangereux).
 R-e : un toucher posé pendant le premier dessin d'un nouvel écran est jeté : à mesurer avec perf_od3d. R-f : sur un

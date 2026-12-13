@@ -15335,3 +15335,13 @@ msgstr ""
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen and screw removed"
 msgstr "Penna e vite rimosse"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the pen screw.\n"
+"Hot nozzle.\n"
+"The screw would hit the door glass."
+msgstr ""
+"Togliere la vite della penna.\n"
+"Ugello caldo.\n"
+"Toccherebbe il vetro."

@@ -1610,6 +1610,13 @@ void m2020_point() {
     }
 }
 
+void m2020_vis() {
+    if (!actif && !monte_ && !fichier_stylo && impression_3d && vis_montee()) {
+        st_valeurs[0] = 0; // avant la chauffe : pas « Buse chaude »
+        (void)retirer_vis(); // arrêt, ou 10 min sans réponse : l'impression s'arrête
+    }
+}
+
 void m2020_suite() {
     const CodeM code_m;
     if (!actif || st_etape != Etape::mesure) {
@@ -1855,6 +1862,13 @@ void on_print_start(bool stylo) {
     if (hors_impression(st_etape)) {
         st_etape = Etape::aucune;
     }
+    // R-b : impression 3D, porte-stylo et vis montés : la vis est demandée avant tout le G-code de départ, qui chauffe la
+    // buse avant son origine. M2020 S4 en file d'injection : GCodeQueue::advance() la sert avant toute commande en file
+    // (M1994 A du PA, M109 du MMU, mis en file à ce même départ) et toute ligne du fichier. File d'injection pleine : la
+    // question vient dans G28, buse chaude, et le dit (refuse_origine)
+    if (!stylo && !monte_ && porte_stylo_ && impression_3d && vis_) {
+        (void)marlin_server::inject(GCodeLiteral { "M2020 S4" });
+    }
     if (!stylo) {
         maillage_stylo = false; // une impression normale palpe son plateau
     }
@@ -1886,8 +1900,11 @@ bool refuse_origine() {
         origine_impression = true;
         return false;
     }
-    if (!actif && !monte_ && !fichier_stylo && en_gcode() && impression_3d && vis_montee() && !retirer_vis()) {
-        return true; // T179 : arrêt, ou vis pas retirée en 10 min (l'impression est arrêtée)
+    if (!actif && !monte_ && !fichier_stylo && en_gcode() && impression_3d && vis_montee()) {
+        st_valeurs[0] = 1; // R-b, repli (M2020 S4 pas passé) : après la chauffe du G-code de départ, « Buse chaude »
+        if (!retirer_vis()) {
+            return true; // T179 : arrêt, ou vis pas retirée en 10 min (l'impression est arrêtée)
+        }
     }
     // Hors d'un G-code de l'impression : vis du stylo montée et porte fermée, refusée (T179 : porte-stylo seul, permise)
     const bool porte_fermee = (actif || vis_montee()) && porte() == DoorSensor::State::door_closed;

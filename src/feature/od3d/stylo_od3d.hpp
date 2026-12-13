@@ -128,6 +128,9 @@ void decompte_vu();
 void m2020(const stylo_math::Entree &e);
 /// M2020 S2 (interne) : suite après l'origine et la mesure du plateau
 void m2020_suite();
+/// M2020 S4 (interne, R-b) : impression 3D, porte-stylo et vis montés : « Retirez la vis du stylo. » avant tout le G-code
+/// de départ (il chauffe avant son origine) ; injecté par on_print_start()
+void m2020_vis();
 /// M2020 S3 (interne) : met en file le point suivant de la mesure du plateau, ou le remplissage et M2020 S2
 void m2020_point();
 /// q : pression visée de ce stylo [g] (M2021 Q), < 0 : le réglage ; x, y : point de calage de la hauteur sur la feuille

@@ -86,8 +86,13 @@ namespace {
             return { .texte = N_("Door open.\nResume?"), .principal = N_("Resume print"), .pic = P::door_open };
         case Etape::auto_feuille: // T176 : « Arrêter » arrête d'abord la descente (relecture R7), la poche reste
             return { .texte = N_("Automatic setting.\nThe tip touches the sheet."), .pic = P::sheet, .force = true, .attente = true };
-        case Etape::retirer_vis: // T179 : impression 3D, avant l'origine ; la porte peut rester fermée ensuite
-            return { .texte = N_("Remove the pen screw.\nIt would hit the door glass."), .principal = N_("It's done"), .pic = P::pen_out, .tone = Tone::warning };
+        case Etape::retirer_vis: { // T179 : impression 3D ; la porte peut rester fermée ensuite
+            // R-b : au départ, avant toute chauffe (M2020 S4) ; valeurs[0] = 1 : dans G28, en repli, après la chauffe du
+            // G-code de départ : la buse est chaude, le texte le dit
+            const char *const froide = N_("Remove the pen screw.\nIt would hit the door glass.");
+            const char *const chaude = N_("Remove the pen screw.\nHot nozzle.\nThe screw would hit the door glass.");
+            return { .texte = v.valeurs[0] ? chaude : froide, .principal = N_("It's done"), .pic = P::pen_out, .tone = Tone::warning };
+        }
         case Etape::arret_vis:
             return { .texte = N_("Pen screw not removed: print stopped."), .principal = N_("Ok"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
         case Etape::refus_feuille: { // A6 : le calage revient à « Stylo i sur n »

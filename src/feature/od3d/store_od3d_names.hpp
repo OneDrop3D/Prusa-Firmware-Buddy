@@ -29,6 +29,6 @@ inline constexpr uint16_t stylo_vis = journal::hash("OD3D Stylo Vis"); ///< T179
 inline constexpr uint16_t stylo_doigt = journal::hash("OD3D Stylo Doigt 2");
 inline constexpr uint16_t stylo_pression = journal::hash("OD3D Stylo Pression");
 inline constexpr uint16_t stylo_depasse = journal::hash("OD3D Stylo Depasse");
-inline constexpr uint16_t stylo_poche = journal::hash("OD3D Stylo Poche"); ///< T183 (13/12) : point suivant dans la poche
+inline constexpr uint16_t stylo_poche = journal::hash("OD3D Stylo Point Poche"); ///< T183 (13/12) : point suivant dans la poche (« OD3D Stylo Poche » : même empreinte que « Side FS Ref Value 6 » de Prusa)
 
 } // namespace od3d::store::names

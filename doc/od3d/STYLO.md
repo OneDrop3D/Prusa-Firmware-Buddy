@@ -157,7 +157,7 @@ Modèles mesurés le 11/12 au soir (dossier `core one Ecriture` de l'utilisateur
 | Guide, calages, sûreté (fil de Marlin) | `src/feature/od3d/stylo_od3d.{hpp,cpp}` |
 | Codes `M2020` à `M2022` | `src/marlin_stubs/M2020_od3d.cpp` |
 | Écran du guide (E1 à E12, refus, calages), en page | `src/gui/od3d/screen_stylo_od3d.{hpp,cpp}`, `page_stylo_od3d.{hpp,cpp}` ; images : `tests/unit/feature/od3d/banc/pages_stylo.cpp` |
-| Réglages mémorisés | `OD3D Stylo Present`, `OD3D Stylo XY`, `OD3D Porte Stylo`, `OD3D Stylo Vis` (T179), `OD3D Porte Stylo 3D` (B1, Réglages › Impression), `OD3D Stylo Depasse`, `OD3D Stylo Pression`, `OD3D Stylo Doigt 2`, `OD3D Stylo Poche` (T183) (`store_od3d.hpp`) |
+| Réglages mémorisés | `OD3D Stylo Present`, `OD3D Stylo XY`, `OD3D Porte Stylo`, `OD3D Stylo Vis` (T179), `OD3D Porte Stylo 3D` (B1, Réglages › Impression), `OD3D Stylo Depasse`, `OD3D Stylo Pression`, `OD3D Stylo Doigt 2`, `OD3D Stylo Point Poche` (T183) (`store_od3d.hpp`) |
 
 Déroulé : `M2020` contrôle le fichier, coupe les chauffes, fait retirer le stylo, attend le refroidissement (buse
 ≤ 50 °C, plateau ≤ 40 °C), fait vider le plateau (STY-05 : « Retirez la base et la feuille. La buse va toucher le plateau nu. », schéma de la base qui sort par l'avant, « Le plateau est vide »), puis met en file d'injection `G28`, `G29 I-1` (maillage vidé) et
@@ -298,7 +298,7 @@ aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un
   1 mm sous la hauteur attendue sur la feuille, 2 mm après le premier contact, Z 7 (premier calage ; à la main, R7). **T183**
   (bêta .51 : « avec un feutre ça use rapidement la feuille, donc la déplacer souvent ») : le point de la poche change à
   chaque calage (les trois modes), sur 5 points de (+1 ; +30) à (+1 ; +50) du rond, 5 mm d'écart (`stylo_math::point_poche`,
-  `OD3D Stylo Poche`). Poche mesurée dans `Base plateau.stl` (coupe à Z 0,5, ouverte sur la tôle) : intérieur X −13 → +15,
+  `OD3D Stylo Point Poche`). Poche mesurée dans `Base plateau.stl` (coupe à Z 0,5, ouverte sur la tôle) : intérieur X −13 → +15,
   Y +12 → +68 du rond ; marge aux murs : le corps d'un stylo de Ø 20, plus l'incertitude avant le calage X/Y et la pose de
   la base (X ± 13,5, Y ± 17) : X ne peut pas bouger, Y va de +29 à +51. La zone mesurée du plateau (D-E) couvre les 5
   points : un dessin sur cinq environ palpe 3 points de plus (environ 9 s ; banc sur l'hôte). Les touchers du rond ne sont

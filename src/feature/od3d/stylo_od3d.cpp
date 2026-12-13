@@ -387,9 +387,11 @@ namespace {
         if (!pause_porte) {
             return;
         }
+        // pause_porte ne tombe que sur un état sûr : une reprise commencée (la nôtre ou au bouton), l'arrêt, la fin.
+        // Printing ne dit rien : juste après print_pause(), le miroir marlin_vars() le montre encore un moment
         const marlin_server::State s = marlin_vars().print_state.get();
-        const bool en_pause = s >= marlin_server::State::Pausing_Begin && s <= marlin_server::State::Paused;
-        if (!en_pause || marlin_server::aborting_or_aborted()) {
+        const bool reprise = s >= marlin_server::State::MediaErrorRecovery_BufferData && s <= marlin_server::State::Resuming_UnparkHead_ZE;
+        if (reprise || !marlin_server::is_printing() || marlin_server::aborting_or_aborted()) {
             pause_porte = false;
             decompte_depuis = 0;
             if (st_etape == Etape::decompte) {

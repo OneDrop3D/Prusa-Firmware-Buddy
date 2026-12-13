@@ -162,6 +162,34 @@ TEST_CASE("Frame KNOB step-by-step focus rotation", "[window][knob]") {
     }
 }
 
+// OneDrop3D (T169c) : une cible cachée mais restée active (zones des outils absents de l'accueil, de l'étagère...)
+// refuse le focus ; un cran à la fois doit la passer
+TEST_CASE("Frame KNOB skips a hidden child that stays enabled", "[window][knob]") {
+    MockScreen screen;
+    Screens::Access()->Set(&screen);
+    screen.w0.Enable();
+    screen.w1.Enable();
+    screen.w2.Enable();
+    screen.w3.Enable();
+    screen.w1.Hide();
+    screen.w0.SetFocus();
+    REQUIRE(window_t::GetFocusedWindow() == &screen.w0);
+
+    SECTION("one step at a time passes it, both ways") {
+        REQUIRE(send_knob(screen, 1));
+        REQUIRE(window_t::GetFocusedWindow() == &screen.w2);
+        REQUIRE(send_knob(screen, -1));
+        REQUIRE(window_t::GetFocusedWindow() == &screen.w0);
+    }
+
+    SECTION("nothing but hidden children ahead: the end of the chain") {
+        screen.w2.Hide();
+        screen.w3.Hide();
+        REQUIRE_FALSE(send_knob(screen, 1)); // la butée se fait entendre, le focus ne bouge pas
+        REQUIRE(window_t::GetFocusedWindow() == &screen.w0);
+    }
+}
+
 TEST_CASE("Frame KNOB with children that accept steps", "[window][knob]") {
     // Create a screen-like frame with MockKnobAcceptor children
     // We need to use MockScreen as the base and add our own children

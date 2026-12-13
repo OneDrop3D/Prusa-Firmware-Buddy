@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 192 fichiers, +2630 -418 lignes, 646 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 194 fichiers, +2691 -425 lignes, 652 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
@@ -143,15 +143,16 @@
 2	0	2	src/guiapi/src/display_ili9488.cpp
 26	1	9	src/guiapi/src/gui.cpp
 3	3	3	src/guiapi/src/i_window_menu_item.cpp
-29	4	17	src/guiapi/src/ili9488.cpp
+32	4	17	src/guiapi/src/ili9488.cpp
 7	0	1	src/guiapi/src/screen.cpp
 3	1	1	src/guiapi/src/window.cpp
+11	4	2	src/guiapi/src/window_frame.cpp
 15	1	2	src/guiapi/src/window_menu_virtual.cpp
 3	2	2	src/guiapi/src/window_numb.cpp
 4	2	3	src/guiapi/src/window_roll_text.cpp
 7	4	4	src/guiapi/src/window_text.cpp
-16	17	6	src/hw/touchscreen/touchscreen_common.cpp
-16	0	3	src/hw/touchscreen/touchscreen_common.hpp
+28	20	7	src/hw/touchscreen/touchscreen_common.cpp
+23	0	5	src/hw/touchscreen/touchscreen_common.hpp
 9	1	7	src/lang/translation_provider_FILE.cpp
 4	0	2	src/leds/ac_controller_leds_handler.cpp
 14	2	5	src/leds/led_manager.cpp
@@ -182,6 +183,7 @@
 1	1	1	tests/unit/common/gcode/reader/test_files.hpp
 4	0	2	tests/unit/common/gcode/reader/test_total_toolchanges.gcode
 1	0	1	tests/unit/feature/CMakeLists.txt
+28	0	1	tests/unit/gui/window/tests_window.cpp
 1	0	1	tests/unit/lib/Marlin/MMU2/CMakeLists.txt
 161	1	5	tests/unit/lib/Marlin/MMU2/mmu2-printer_test.cpp
 4	1	2	tests/unit/lib/Marlin/MMU2/mmu2_protocol_logic_test.cpp

@@ -15210,3 +15210,30 @@ msgstr ""
 "Wyjmij śrubę pisaka.\n"
 "Gorąca dysza.\n"
 "Śruba uderzyłaby w szybę."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Do not touch the pen."
+msgstr ""
+"Test czujnika.\n"
+"Nie dotykaj pisaka."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Sensor test.\n"
+"Push the pen tip up (not the nozzle): %d g.\n"
+"Then let go."
+msgstr ""
+"Test czujnika.\n"
+"Popchnij końcówkę pisaka do góry (nie dyszę): %d g.\n"
+"Potem puść."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Let go of the tip."
+msgstr ""
+"Test czujnika.\n"
+"Puść końcówkę."

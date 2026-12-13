@@ -158,9 +158,15 @@ namespace {
             return { .texte = N_("Is the pen holder staying on?"), .principal = N_("Yes"), .second = N_("No"), .pic = P::door_open, .arret = false };
         case Etape::detecte:
             return { .texte = N_("Pen detected: %d g."), .pic = P::pen, .tone = Tone::ok };
-        case Etape::doigt:
-            // C1 : rien ne part avant que le doigt ne lâche la pointe : le texte le demande
-            return { .texte = N_("Sensor test.\nPush the tip up with a finger, then let go."), .second = N_("By hand"), .pic = P::pen, .force = true };
+        case Etape::doigt: {
+            // T181 : valeurs[0] = 0 pendant le zéro (la main loin du stylo), sinon la poussée à atteindre [g] ; valeurs[1] :
+            // poussée vue, il faut lâcher (C1 : rien ne part avant). La cellule ne distingue pas une poussée sur la buse
+            // d'une poussée sur la pointe (même force, même sens) : le texte le dit
+            const char *const zero = N_("Sensor test.\nDo not touch the pen.");
+            const char *const pousser = N_("Sensor test.\nPush the pen tip up (not the nozzle): %d g.\nThen let go.");
+            const char *const lacher = N_("Sensor test.\nLet go of the tip.");
+            return { .texte = !v.valeurs[0] ? zero : v.valeurs[1] ? lacher : pousser, .second = N_("By hand"), .pic = P::pen, .force = true };
+        }
         case Etape::trop_fort:
             return { .texte = N_("Too much pressure: %d g.\nThe tip was raised."), .principal = N_("Ok"), .pic = P::pen_out, .tone = Tone::danger };
         case Etape::trop_agite:
@@ -201,6 +207,7 @@ namespace {
         case Etape::detecte:
         case Etape::trop_fort:
         case Etape::decompte:
+        case Etape::doigt: // T181 : seul le texte « Poussez… » a un %d ; formatted() n'en lit pas dans les deux autres
         case Etape::refus_feuille: // « rien senti » n'a pas de %d : formatted() n'en lit pas
             t.formatted(params, int(n[0])).copyToRAM(full.data(), full.size());
             break;

@@ -224,18 +224,78 @@ TEST_CASE("stylo STY-01 : contact dans les deux sens, test du doigt") {
     CHECK(doigt_poussee(30, 80) == 60);
     CHECK(doigt_poussee(5, 80) == 40); // seuil bas (cellule calme) : la moitié de la pression, plus 10 g
     CHECK(doigt_poussee(5, 10) == 10);
-    // Une poussée trop faible ne compte pas ; une poussée nette, dans un sens ou dans l'autre, puis le relâchement
-    for (const float signe : { -1.f, 1.f }) {
+    // T181 : le test lu toutes les 6 ms (deux échantillons frais et un tour d'idle()), comme sur la machine ; force(ms)
+    // donne la force depuis le zéro ; rend l'heure de la réussite, ou -1
+    const auto jouer_doigt = [](auto force, uint32_t fin_ms, float seuil = 5, float pression = 80) {
         TestDoigt t;
-        CHECK_FALSE(t.lire(signe * 12, 5, 80)); // 12 g : le contact, pas une poussée (avant : réussi dès 10 g)
+        for (uint32_t ms = 1000; ms < 1000 + fin_ms; ms += 6) {
+            if (t.lire(force(ms - 1000), seuil, pression, ms)) {
+                return int32_t(ms - 1000);
+            }
+        }
+        return int32_t(-1);
+    };
+    for (const float signe : { -1.f, 1.f }) {
+        CAPTURE(signe);
+        // Une poussée trop faible ne compte pas ; une poussée nette, dans un sens ou dans l'autre, puis le relâchement
+        TestDoigt t;
+        CHECK_FALSE(t.lire(signe * 50, 5, 80, 0)); // avant le repos (0,3 s calmes) : aucune poussée comptée
         CHECK_FALSE(t.pousse);
-        CHECK_FALSE(t.lire(signe * 39.9f, 5, 80));
-        CHECK_FALSE(t.lire(signe * 40, 5, 80)); // poussée vue, le doigt appuie encore : rien ne part (R-c)
+        CHECK_FALSE(t.lire(0, 5, 80, 6));
+        CHECK_FALSE(t.lire(0, 5, 80, 6 + doigt_calme_ms)); // repos connu : 0 g
+        CHECK(t.connu);
+        CHECK_FALSE(t.lire(signe * 12, 5, 80, 400)); // 12 g : le contact, pas une poussée (avant C1 : réussi dès 10 g)
+        CHECK_FALSE(t.pousse);
+        CHECK_FALSE(t.lire(signe * 39.9f, 5, 80, 406));
+        CHECK_FALSE(t.lire(signe * 40, 5, 80, 412)); // poussée vue, le doigt appuie encore : rien ne part (R-c)
         CHECK(t.pousse);
-        CHECK_FALSE(t.lire(signe * 20, 5, 80));
-        CHECK_FALSE(t.lire(signe * 5, 5, 80)); // au seuil : pas encore relâché
-        CHECK(t.lire(signe * 4.9f, 5, 80)); // relâché : réussi
+        CHECK_FALSE(t.lire(signe * 2, 5, 80, 418)); // relâché, mais pas encore calme
+        CHECK_FALSE(t.lire(signe * 2, 5, 80, 418 + doigt_calme_ms - 1));
+        CHECK(t.lire(signe * 2, 5, 80, 418 + doigt_calme_ms)); // calme depuis 0,3 s, près du repos : réussi
+
+        // Retour sur la .51 : la pointe garde 12 g après la poussée (le stylo ou la pièce imprimée) ; avant, sous le seuil
+        // (5 g) exigé : le test ne finissait jamais. Maintenant réussi, 0,3 s après le relâchement
+        const auto residu = [&](uint32_t ms) { return ms < 500 ? 0.f : ms < 900 ? signe * 150 : signe * 12; };
+        const int32_t r = jouer_doigt(residu, 3000);
+        CHECK(r >= 900 + int32_t(doigt_calme_ms));
+        CHECK(r <= 900 + int32_t(doigt_calme_ms) + 12);
+        // Un résidu de la moitié de la poussée ou plus : pas relâché (40 g de poussée, 20 g gardés)
+        CHECK(jouer_doigt([&](uint32_t ms) { return ms < 500 ? 0.f : ms < 900 ? signe * 150 : signe * 20; }, 3000) == -1);
+
+        // Le doigt reste posé après la poussée : la force tremble (pièce raide, 2000 g/mm) ; jamais calme, jamais réussi
+        const auto pose = [&](uint32_t ms) { return ms < 500 ? 0.f : ms < 900 ? signe * 150 : signe * (10 + 15 * float((ms / 18) % 2)); };
+        CHECK(jouer_doigt(pose, 5000) == -1);
+        // Une poussée tenue sans bouger (impossible à la main) : calme, mais loin du repos : pas réussi
+        CHECK(jouer_doigt([&](uint32_t ms) { return ms < 500 ? 0.f : signe * 60; }, 5000) == -1);
+
+        // La cellule dérive (buse qui refroidit, 10 g en 2 s) avant la poussée : le repos la suit ; la poussée et le
+        // relâchement se comptent depuis lui
+        const auto derive = [&](uint32_t ms) {
+            const float d = signe * 0.005f * float(ms);
+            return ms < 2000 ? d : ms < 2400 ? d + signe * 60 : d;
+        };
+        const int32_t rd = jouer_doigt(derive, 5000);
+        CHECK(rd >= 2400 + int32_t(doigt_calme_ms));
+        CHECK(rd <= 2400 + int32_t(doigt_calme_ms) + 12);
+        // Zéro pris doigt posé (50 g, plus que la poussée demandée) : lâché, la force est à 50 g de l'autre côté et y
+        // reste ; ce n'est pas une poussée, le repos s'y met en 0,3 s ; puis la vraie poussée et son relâchement
+        const auto zero_faux = [&](uint32_t ms) { return ms < 1000 ? -signe * 50 : ms < 1400 ? -signe * 50 + signe * 60 : -signe * 50; };
+        const int32_t rz = jouer_doigt(zero_faux, 5000);
+        CHECK(rz >= 1400 + int32_t(doigt_calme_ms));
+        CHECK(rz <= 1400 + int32_t(doigt_calme_ms) + 12);
+        // Une force qui traverse zéro (poussée sur la buse avec un zéro faussé) ne suffit plus : un passage n'est pas un
+        // relâchement
+        const auto traverse = [&](uint32_t ms) { return ms < 300 ? 0.f : ms < 600 ? signe * 60 : signe * (60 - 0.4f * float(ms - 600)); };
+        CHECK(jouer_doigt(traverse, 1200) == -1);
     }
+    // Pointe fine (20 g) : poussée de 10 g ; bruit de la cellule (± 3 g, seuil 5 g) : calme quand même
+    const auto bruit = [](uint32_t ms) {
+        const float n = 3 * std::sin(float(ms) * 1.7f);
+        return n + (ms >= 600 && ms < 900 ? 14.f : 0.f);
+    };
+    const int32_t rb = jouer_doigt(bruit, 3000, 5, 20);
+    CHECK(rb >= 900 + int32_t(doigt_calme_ms));
+    CHECK(rb <= 900 + int32_t(doigt_calme_ms) + 12);
 }
 
 TEST_CASE("stylo §4 : pression visée, M2021 Q") {

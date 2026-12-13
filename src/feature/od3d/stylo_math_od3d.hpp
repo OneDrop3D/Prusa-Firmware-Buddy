@@ -376,20 +376,54 @@ constexpr bool contact(float f, float seuil) {
 /// Test du doigt (STY-01), avant le premier calage par le capteur. C1 (seconde relecture du 13/12) : le critère était
 /// faible (2 × seuil, 10 g possibles) et le test ne se refaisait pas après un changement de pièce. Maintenant : une poussée
 /// nette, au moins doigt_poussee() (le plus grand de 2 × seuil et de la moitié de la pression visée), dans un sens ou dans
-/// l'autre, puis le relâchement (|F| sous le seuil) avant tout mouvement : la tête ne part plus vers la poche pendant que
-/// le doigt pousse (R-c)
+/// l'autre, puis le relâchement avant tout mouvement : la tête ne part plus vers la poche pendant que le doigt pousse (R-c)
 constexpr float doigt_poussee(float seuil, float pression) {
     return 2 * seuil > pression / 2 ? 2 * seuil : pression / 2;
 }
+/// T181 (bêta .51 : « ça ne marche pas en touchant la pointe du stylo, il faut toucher la buse ») : le relâchement de C1
+/// était un échantillon sous le seuil (5 g au moins) depuis le zéro pris avant le test. Une pointe tenue par une bague
+/// imprimée ne revient pas toujours à 5 g près (le stylo ou la pièce garde un peu de la poussée ; la cellule dérive pendant
+/// que la buse refroidit) : le test ne finissait jamais ; et une poussée sur la buse passait si sa force traversait zéro
+/// (zéro faussé). Maintenant, poussée et relâchement se comptent depuis le repos (la force pointe libre, donnée par une
+/// première fenêtre calme, puis suivie tant que rien ne pousse : la dérive et un zéro pris doigt posé ne trompent plus ;
+/// aucune poussée n'est comptée avant cette première fenêtre), et le relâchement est une force revenue à
+/// moins de la moitié de la poussée du repos, et calme : dans une bande de 2 × seuil pendant doigt_calme_ms. Un doigt
+/// posé sur une pointe tenue par une pièce raide (2000 g/mm) ne garde pas sa force dans 10 g pendant 0,3 s : le calme dit
+/// qu'il est parti, mieux qu'un échantillon de passage sous le seuil. La poussée demandée ne change pas
+inline constexpr uint16_t doigt_calme_ms = 300;
+/// L'écran montre « Ne touchez pas le stylo. » tant de temps avant le zéro du test (puis pendant ses 0,5 s)
+inline constexpr uint16_t doigt_attente_ms = 1000;
 struct TestDoigt {
     bool pousse = false; ///< la poussée a été vue
-    /// f : force depuis le zéro en l'air ; vrai : poussée vue, puis relâchée : le test est réussi
-    constexpr bool lire(float f, float seuil, float pression) {
+    bool connu = false; ///< une fenêtre calme a donné le repos : pas de poussée comptée avant (un zéro faussé n'en est pas une)
+    float repos = 0; ///< force pointe libre [g] : le milieu de chaque fenêtre calme avant la poussée
+    bool fenetre = false; ///< une fenêtre calme est ouverte
+    uint32_t depuis = 0; ///< son début [ms]
+    float bas = 0, haut = 0; ///< sa bande
+    /// f : force depuis le zéro en l'air [g] ; ms : ticks_ms() ; vrai : poussée vue, puis relâchée : le test est réussi
+    constexpr bool lire(float f, float seuil, float pression, uint32_t ms) {
+        const float p = doigt_poussee(seuil, pression);
+        if (!fenetre || f < haut - 2 * seuil || f > bas + 2 * seuil) { // hors de la bande : une nouvelle fenêtre part de f
+            fenetre = true;
+            depuis = ms;
+            bas = haut = f;
+        } else {
+            bas = f < bas ? f : bas;
+            haut = f > haut ? f : haut;
+        }
+        const bool calme = ms - depuis >= doigt_calme_ms;
         if (!pousse) {
-            pousse = contact(f, doigt_poussee(seuil, pression));
+            if (calme) {
+                repos = (bas + haut) / 2;
+                connu = true;
+            }
+            if (connu && contact(f - repos, p)) {
+                pousse = true;
+                fenetre = false; // le calme du relâchement se compte après la poussée
+            }
             return false;
         }
-        return !contact(f, seuil);
+        return calme && !contact(f - repos, p / 2);
     }
 };
 

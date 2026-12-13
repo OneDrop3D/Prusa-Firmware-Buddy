@@ -912,15 +912,24 @@ namespace {
     }
 
     /// Test du doigt (STY-01, C1) : une poussée nette sur la pointe (au moins max(2 × seuil, P/2)), puis le relâchement
-    /// avant tout mouvement ; sinon, à la main
+    /// avant tout mouvement ; sinon, à la main. T181 : le zéro était pris pendant que l'écran montrait encore l'étape d'avant
+    /// (« Serrez la vis », « Stylo détecté »), main peut-être sur le stylo : l'étape du test s'affiche d'abord, « Ne
+    /// touchez pas le stylo. » (st_valeurs[0] = 0) pendant 1 s puis pendant le zéro ; ensuite la force à atteindre
+    /// (st_valeurs[0]), la force en direct, et « Lâchez la pointe. » dès la poussée vue (st_valeurs[1])
     Auto tester_doigt() {
+        st_demande = 0;
+        st_valeurs[0] = 0;
+        st_valeurs[1] = 0;
+        st_etape = Etape::doigt;
+        if (!patienter(doigt_attente_ms)) {
+            return Auto::arret;
+        }
         if (!zero_en_l_air()) { // relecture R3, R4 : le zéro et son bruit d'abord, puis le seuil
             return cellule_ecartee(false);
         }
         const float seuil = seuil_contact();
+        st_valeurs[0] = int16_t(std::lround(doigt_poussee(seuil, st_pression.load())));
         TestDoigt test;
-        st_demande = 0;
-        st_etape = Etape::doigt;
         for (;;) {
             idle(true);
             if (arret()) {
@@ -929,7 +938,9 @@ namespace {
             if (Demande(prendre_demande().demande) == Demande::second) {
                 return Auto::main;
             }
-            if (test.lire(force(brut(2)), seuil, st_pression.load())) {
+            const bool fini = test.lire(force(brut(2)), seuil, st_pression.load(), ticks_ms());
+            st_valeurs[1] = test.pousse;
+            if (fini) {
                 return Auto::ok;
             }
         }

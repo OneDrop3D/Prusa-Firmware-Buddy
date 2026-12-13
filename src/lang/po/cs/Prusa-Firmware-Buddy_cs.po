@@ -15094,3 +15094,30 @@ msgstr ""
 "Odstraňte šroub pera.\n"
 "Horká tryska.\n"
 "Šroub by narazil do skla."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Do not touch the pen."
+msgstr ""
+"Test snímače.\n"
+"Nedotýkejte se pera."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Sensor test.\n"
+"Push the pen tip up (not the nozzle): %d g.\n"
+"Then let go."
+msgstr ""
+"Test snímače.\n"
+"Zatlačte hrot pera nahoru (ne trysku): %d g.\n"
+"Pak pusťte."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Let go of the tip."
+msgstr ""
+"Test snímače.\n"
+"Pusťte hrot."

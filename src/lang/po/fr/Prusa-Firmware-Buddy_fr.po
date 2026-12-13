@@ -14651,3 +14651,30 @@ msgstr ""
 "Retirez la vis du stylo.\n"
 "Buse chaude.\n"
 "La vis toucherait la vitre."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Do not touch the pen."
+msgstr ""
+"Test du capteur.\n"
+"Ne touchez pas le stylo."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Sensor test.\n"
+"Push the pen tip up (not the nozzle): %d g.\n"
+"Then let go."
+msgstr ""
+"Test du capteur.\n"
+"Poussez la pointe du stylo vers le haut (pas la buse) : %d g.\n"
+"Puis lâchez."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Let go of the tip."
+msgstr ""
+"Test du capteur.\n"
+"Lâchez la pointe."

@@ -15349,3 +15349,30 @@ msgstr ""
 "Quite el tornillo del lápiz.\n"
 "Boquilla caliente.\n"
 "Tocaría el cristal."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Do not touch the pen."
+msgstr ""
+"Prueba del sensor.\n"
+"No toque el lápiz."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Sensor test.\n"
+"Push the pen tip up (not the nozzle): %d g.\n"
+"Then let go."
+msgstr ""
+"Prueba del sensor.\n"
+"Empuje la punta del lápiz hacia arriba (no la boquilla): %d g.\n"
+"Luego suelte."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Sensor test.\n"
+"Let go of the tip."
+msgstr ""
+"Prueba del sensor.\n"
+"Suelte la punta."

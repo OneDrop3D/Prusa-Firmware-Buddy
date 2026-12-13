@@ -511,13 +511,20 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         say(e, N_("Pen detected: %d g."), 14);
         show("stylo-poids-detecte", e);
     }
-    { // STY-01 : le test du doigt, une fois par séance, avant toute descente par le capteur ; la force en direct
+    { // STY-01, C1, T181 : le test du doigt avant tout premier calage ; la force à atteindre dans le texte, la force en
+        // direct dans la carte ; avant, « Ne touchez pas le stylo » pendant le zéro ; après la poussée, « Lâchez »
         Example e;
         base(e, M::Pic::pen);
         force(e, 23);
         foot(e, nullptr, N_("By hand"), true, true);
-        say(e, N_("Sensor test.\nPush the tip up with a finger."));
+        say(e, N_("Sensor test.\nPush the pen tip up (not the nozzle): %d g.\nThen let go."), 40);
         show("stylo-doigt", e);
+        force(e, 0);
+        say(e, N_("Sensor test.\nDo not touch the pen."));
+        show("stylo-doigt-zero", e);
+        force(e, 61);
+        say(e, N_("Sensor test.\nLet go of the tip."));
+        show("stylo-doigt-lacher", e);
     }
     { // §5 du plan du 11/12 : arrêt de sûreté, rien senti où on l'attendait, premier calage à la main
         Example e;

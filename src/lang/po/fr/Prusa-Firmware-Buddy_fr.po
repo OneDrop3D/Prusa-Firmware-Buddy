@@ -14637,3 +14637,7 @@ msgid ""
 msgstr ""
 "Test du capteur.\n"
 "Poussez la pointe vers le haut avec un doigt, puis lâchez."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen and screw removed"
+msgstr "Stylo et vis retirés"

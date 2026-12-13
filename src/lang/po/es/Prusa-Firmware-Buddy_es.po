@@ -15335,3 +15335,7 @@ msgid ""
 msgstr ""
 "Prueba del sensor.\n"
 "Empuje la punta hacia arriba con un dedo y suelte."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen and screw removed"
+msgstr "Sin lápiz ni tornillo"

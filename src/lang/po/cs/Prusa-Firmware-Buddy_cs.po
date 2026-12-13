@@ -15080,3 +15080,7 @@ msgid ""
 msgstr ""
 "Test snímače.\n"
 "Zatlačte hrot prstem nahoru, pak pusťte."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen and screw removed"
+msgstr "Pero a šroub vyjmuty"

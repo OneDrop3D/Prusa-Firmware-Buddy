@@ -107,7 +107,8 @@ namespace {
         case Etape::retirer_n:
             return { .texte = N_("Remove pen %d.\nPut its cap back on."), .principal = N_("Done"), .pic = P::pen_out };
         case Etape::fin:
-            return { .texte = N_("Drawing finished.\nRemove the pen and its screw.\nPut its cap back on."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::ok, .arret = false };
+            // C3 : un seul bouton remet stylo et vis à « retirés » (T179) : il nomme les deux
+            return { .texte = N_("Drawing finished.\nRemove the pen and its screw.\nPut its cap back on."), .principal = N_("Pen and screw removed"), .pic = P::pen_out, .tone = Tone::ok, .arret = false };
         case Etape::monte:
             return { .texte = N_("A pen may still be mounted.\nRemove it before doing anything else."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::warning, .arret = false };
         case Etape::refus_haut:

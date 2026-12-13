@@ -15421,3 +15421,7 @@ msgid ""
 msgstr ""
 "Sensortest.\n"
 "Die Spitze mit dem Finger hochdrücken, dann loslassen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen and screw removed"
+msgstr "Stift, Schraube entfernt"

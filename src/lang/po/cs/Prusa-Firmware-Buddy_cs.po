@@ -15005,3 +15005,11 @@ msgid ""
 msgstr ""
 "Automatické nastavení.\n"
 "Hrot se dotkne papíru."
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"3D prints with pen holder\n"
+"Off if it touches on the right at homing"
+msgstr ""
+"3D tisk s držákem pera\n"
+"Vyp., pokud se při homingu dotýká vpravo"

@@ -73,7 +73,7 @@ Les titres de section sont entre crochets.
     - [Machine] vitesses critiques, amortissement, ventilateurs, dilatation de la buse, accélération du filament, équerrage ;
     - [Fonctions de Prusa] les menus Input shaper et Phase stepping de Prusa (couper, revenir aux valeurs d'origine).
 - **Impression** :
-  - [Au départ] plateau posé, absorption du plateau, stabilisation de la buse, maillage gardé, refaire le maillage ;
+  - [Au départ] plateau posé, absorption du plateau, stabilisation de la buse, maillage gardé, refaire le maillage, impressions 3D avec le porte-stylo (CORE One seulement, B1 du 13/12 : Oui au départ ; Non, une impression 3D est refusée tant que le porte-stylo est déclaré monté) ;
   - [Pendant l'impression] **température de la buse** ([Régulation] PID ou MPC, calibration du MPC ; [Débit] chauffe selon le débit, seuil, hausse maximale, hausse ; [Dilatation] compensation, correction, mesure de la dilatation), ventilation anticipée, reprise propre, collisions ;
   - [Fonctions de Prusa] **Fonctions de l'imprimante** : mode furtif, chargement automatique, rétraction, filament coincé, interruptions, contrôles et vérification du G-code, ventilateurs, collisions de Prusa.
 - **Filament** : [Matières] préréglages, OpenPrintTag ; [Chargement et capteurs] capteurs de filament, préchauffer tout au changement, demander la couleur au chargement.

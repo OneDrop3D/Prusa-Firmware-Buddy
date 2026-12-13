@@ -15121,3 +15121,11 @@ msgid ""
 msgstr ""
 "Ustawienie automatyczne.\n"
 "Końcówka dotyka kartki."
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"3D prints with pen holder\n"
+"Off if it touches on the right at homing"
+msgstr ""
+"Druk 3D z uchwytem pisaka\n"
+"Wył., jeśli dotyka z prawej przy bazowaniu"

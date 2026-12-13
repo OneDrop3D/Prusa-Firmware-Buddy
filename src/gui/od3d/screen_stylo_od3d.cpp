@@ -82,6 +82,8 @@ namespace {
             return { .texte = N_("Door closed: print stopped.\nThe pen holder would hit it."), .principal = N_("Ok"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
         case Etape::auto_feuille: // T176 : « Arrêter » arrête d'abord la descente (relecture R7), la poche reste
             return { .texte = N_("Automatic setting.\nThe tip touches the sheet."), .pic = P::sheet, .force = true, .attente = true };
+        case Etape::refus_impression: // B1 : le texte de STY-10, d'avant T175
+            return { .texte = N_("Pen holder mounted: printing refused.\nRemove it, then start again."), .principal = N_("Ok"), .second = N_("I removed it"), .pic = P::door_open, .tone = Tone::warning, .arret = false };
         case Etape::meme_base:
             return { .texte = N_("Same base, new sheet?\nNo homing, no bed measurement."), .principal = N_("Same base"), .second = N_("Base moved"), .pic = P::sheet };
         case Etape::essai_vide:

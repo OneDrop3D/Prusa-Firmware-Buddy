@@ -74,6 +74,7 @@ enum class Etape : uint8_t {
     retenu, ///< T175 : départ annulé pendant le décompte, rien ne part avant « Continuer » (mode stylo)
     arret_porte_3d, ///< T175 : impression 3D arrêtée net, porte fermée avec la tête (ou la file) dans la zone avant
     auto_feuille, ///< T176 : calage de la hauteur par le capteur, sur la feuille (au premier point du premier trait)
+    refus_impression, ///< STY-10, B1 : impression 3D refusée, porte-stylo monté et « Impressions 3D avec le porte-stylo » à Non
 };
 
 /// Calage du dépassement : par le capteur de force, à la main, par gravité. T170 (bêta .50 : « il faut que ce soit

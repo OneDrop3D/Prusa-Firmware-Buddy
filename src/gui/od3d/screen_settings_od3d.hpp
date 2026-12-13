@@ -40,6 +40,7 @@
 #include <option/has_light_dimming.h>
 #include <option/has_loadcell.h>
 #include <option/has_mmu2.h>
+#include <option/has_od3d_stylo.h>
 #include <option/has_tool_mapping.h>
 #include <option/has_touch.h>
 #if HAS_TOUCH()
@@ -62,12 +63,25 @@ public:
     void OnChange(size_t) override;
 };
 
+#if HAS_OD3D_STYLO()
+/// Réglages › Impression › « Impressions 3D avec le porte-stylo » (B1, 13/12) : Non, une impression 3D est refusée tant
+/// que le porte-stylo est déclaré monté (STY-10) ; Oui au départ (la pièce de l'utilisateur ne touche plus à droite)
+class MI_PEN_HOLDER_3D final : public WI_ICON_SWITCH_OFF_ON_t {
+public:
+    MI_PEN_HOLDER_3D();
+    void OnChange(size_t) override;
+};
+#endif
+
 /// Impression : au départ (le plateau posé, l'absorption, le maillage), pendant l'impression (la buse, les réactions),
 /// puis les fonctions de Prusa dans son propre menu (il le suit à chaque version, sans fichier Prusa touché).
 /// Titres de section (MI_SECTION, 08/12 au soir) : même forme pour toutes les listes ouvertes par un bloc.
 class ScreenSetPrinting final : public BasicScreenMenu<MI_SECTION<N_("At start")>, MI_PLATE_SETTINGS, MI_HEAT_SOAK_BED, MI_HEAT_SOAK_NOZZLE,
 #if OD3D_MESH_MEMORY()
                                     MI_MESH_REUSE, MI_MESH_REDO,
+#endif
+#if HAS_OD3D_STYLO()
+                                    MI_PEN_HOLDER_3D,
 #endif
                                     MI_SECTION<N_("While printing")>,
 #if !HAS_INDX()

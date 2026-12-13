@@ -67,6 +67,7 @@ namespace {
     std::atomic<bool> arret_porte = false; ///< STY-03 : tracé arrêté net, porte fermée ; le dire (hors impression)
     std::atomic<bool> arret_choc = false; ///< STY-06 : tracé arrêté par un choc ; le dire (hors impression)
     std::atomic<bool> arret_porte_3d = false; ///< T175 : impression 3D arrêtée net, porte fermée ; le dire (hors impression)
+    std::atomic<bool> refus_impression = false; ///< STY-10, B1 : impression 3D refusée, porte-stylo monté ; le dire (hors impression)
 
     // ---- Séance (fil de Marlin) ----
 
@@ -78,7 +79,8 @@ namespace {
     bool z_cale = false; ///< décalages du dessin posés : la hauteur de survol est connue
     bool moteurs_tenus = false;
     bool en_code_m = false; ///< dans M2020 à M2022 : porte fermée, nos trajets attendent (pas de pause de Prusa)
-    bool controle_depart = false; ///< impression qui commence : porte-stylo monté et porte fermée, refusée
+    bool controle_depart = false; ///< impression qui commence : stylo monté (STY-13), ou porte-stylo monté et impressions 3D coupées (STY-10, B1) : refusée
+    bool impression_3d = true; ///< B1 : « Impressions 3D avec le porte-stylo », lu au départ de chaque impression
     bool bride = false; ///< butée avant relevée porte fermée (y_avant, butees_avant : ce qu'il y avait avant)
     float y_avant = 0;
     bool butees_avant = true;
@@ -1739,8 +1741,10 @@ void step() {
     }
     reprendre_impression(fermee); // T175
     // STY-13 : une impression normale ne part pas, stylo monté, porte ouverte ou non (le G-code de départ chauffe la buse
-    // avant son origine) ; arrêtée au premier tour, E12 dit pourquoi. T175 : porte-stylo seul (sans stylo), elle part
-    if (controle_depart && !fichier_stylo && imprime && monte_) {
+    // avant son origine) ; arrêtée au premier tour, E12 dit pourquoi. Porte-stylo seul (sans stylo) : elle part si
+    // « Impressions 3D avec le porte-stylo » est à Oui (T175, B1) ; à Non, refusée comme avant T175 (STY-10)
+    if (controle_depart && !fichier_stylo && imprime && (monte_ || (porte_stylo_ && !impression_3d))) {
+        refus_impression = !monte_; // stylo monté : E12, qui suit seul
         marlin_server::print_abort();
     }
     if (marlin_server::is_printing()) {
@@ -1755,6 +1759,7 @@ void step() {
         : arret_porte_3d             ? Etape::arret_porte_3d
         : arret_choc                 ? Etape::arret_choc
         : monte_                     ? Etape::monte
+        : refus_impression           ? Etape::refus_impression
         : refus_porte                ? Etape::porte_stylo
                                      : Etape::aucune;
     if (voulue == Etape::aucune) {
@@ -1773,11 +1778,11 @@ void step() {
     } else if (voulue == Etape::arret_porte_3d && d == Demande::valider) {
         arret_porte_3d = false; // pas de stylo en impression 3D : rien à retirer
         st_etape = Etape::aucune;
-    } else if (voulue == Etape::porte_stylo && (d == Demande::valider || d == Demande::second)) {
+    } else if ((voulue == Etape::porte_stylo || voulue == Etape::refus_impression) && (d == Demande::valider || d == Demande::second)) {
         if (d == Demande::second) {
             set_porte_stylo(false); // « Je l'ai retiré »
         }
-        refus_porte = false;
+        refus_porte = refus_impression = false;
         st_etape = Etape::aucune;
     }
 }
@@ -1785,7 +1790,8 @@ void step() {
 void on_print_start(bool stylo) {
     restaurer();
     fichier_stylo = stylo;
-    controle_depart = true; // stylo monté : refusée au premier tour (step, STY-13)
+    controle_depart = true; // stylo monté (STY-13), ou porte-stylo et impressions 3D coupées (STY-10) : refusée au premier tour
+    impression_3d = od3d_store().od3d_porte_stylo_3d.get(); // B1 : changé pendant une impression, il vaut pour la suivante
     origine_impression = pause_porte = false; // T175 : la règle de la porte attend l'origine de cette impression
     decompte_depuis = 0;
     if (!stylo) {
@@ -1808,7 +1814,7 @@ bool fichier() {
 bool refuse_origine() {
     // L'origine Y se fait tout à l'avant : porte fermée, le porte-stylo taperait la porte et l'origine serait fausse
     const bool porte_fermee = (actif || porte_stylo_) && porte() == DoorSensor::State::door_closed;
-    if (!monte_ && en_gcode()) {
+    if (!monte_ && en_gcode() && (actif || fichier_stylo || impression_3d)) { // B1 : impressions 3D coupées, refusées plus bas
         // T171, T175 : l'origine d'une impression (travail au stylo, mise en file par M2020, ou impression 3D, porte-stylo
         // monté) attend la porte, puis part seule après le décompte. Rien n'a encore bougé (début de G28_no_parser).
         // Seulement dans un G-code de l'impression (en_gcode) ; un appel de la boucle de Prusa (parcage, reprise) est

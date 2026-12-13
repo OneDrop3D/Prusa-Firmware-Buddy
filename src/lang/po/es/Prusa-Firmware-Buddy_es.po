@@ -15260,3 +15260,11 @@ msgid ""
 msgstr ""
 "Ajuste automático.\n"
 "La punta toca la hoja."
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"3D prints with pen holder\n"
+"Off if it touches on the right at homing"
+msgstr ""
+"Impresión 3D con portalápiz\n"
+"No si toca a la derecha en el homing"

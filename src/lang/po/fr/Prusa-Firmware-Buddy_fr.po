@@ -14562,3 +14562,11 @@ msgid ""
 msgstr ""
 "Calage automatique.\n"
 "La pointe touche la feuille."
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"3D prints with pen holder\n"
+"Off if it touches on the right at homing"
+msgstr ""
+"Impressions 3D avec porte-stylo\n"
+"Non s'il touche à droite à l'origine"

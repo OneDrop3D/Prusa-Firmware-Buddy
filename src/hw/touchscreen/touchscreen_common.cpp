@@ -61,8 +61,15 @@ TouchscreenEvent Touchscreen_Base::get_event() {
     if (display_was_off) {
         return TouchscreenEvent();
     }
-    // OneDrop3D (relecture du 13/12) : posé pendant le dessin d'un nouvel écran ou d'un dialogue, il visait l'ancien : jeté
-    if (!od3d::gesture::screen_epoch.still(event_epoch_)) {
+    // OneDrop3D (relecture du 13/12) : posé pendant le dessin d'un nouvel écran ou d'un dialogue, il visait l'ancien : jeté.
+    // Seconde relecture, C4 : pas écran éteint par la veille : rien n'y est dessiné (pas de drawn()), un écran fermé pendant
+    // la veille jetait tous les touchers, et plus aucun ne la réveillait (sleep::swallow_touch les avale ensuite)
+#if HAS_OD3D_UI()
+    const bool veille = od3d::sleep::screen_off();
+#else
+    constexpr bool veille = false;
+#endif
+    if (!veille && !od3d::gesture::screen_epoch.still(event_epoch_)) {
         return TouchscreenEvent();
     }
 

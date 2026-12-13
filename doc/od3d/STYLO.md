@@ -482,7 +482,12 @@ le stylo. » pendant 1 s puis pendant le zéro (avant : zéro pris pendant que l
 Puis lâchez. » (la poussée demandée), force en direct ; dès la poussée vue, « Lâchez la pointe. ». La poussée demandée ne
 change pas : au moins max(2 × seuil, pression visée / 2), dans un sens ou dans l'autre. Poussée et relâchement se
 comptent depuis le **repos**, la force pointe libre donnée par une première fenêtre calme puis suivie tant que rien ne
-pousse (dérive, zéro faussé : aucune poussée comptée avant cette fenêtre) ; le **relâchement** est la force revenue à
+pousse (dérive, zéro faussé : aucune poussée comptée avant cette fenêtre). **C1 (relecture du lot 52)** : après la première
+fenêtre, le repos ne suit plus que de 2 g/s au plus (`doigt_repos_gps` ; avant, chaque palier calme de 0,3 s le déplaçait :
+une poussée montée lentement en regardant le chiffre n'était jamais comptée, le lâcher l'était, « Lâchez » restait sans
+fin, et une nouvelle poussée tenue faisait réussir doigt posé) ; la force montrée part du repos ; une poussée vue sans
+relâchement pendant 3 s (`doigt_lacher_ms`) fait reprendre le test depuis « Ne touchez pas le stylo », zéro neuf ; le
+**relâchement** est la force revenue à
 moins de la moitié de la poussée du repos et **calme** : dans une bande de 2 × seuil pendant 0,3 s. Avant (C1), un seul
 échantillon sous le seuil (5 g au moins) depuis le zéro : une pointe tenue par une bague imprimée qui garde quelques
 grammes après la poussée, ou une cellule qui dérive, ne finissait jamais le test ; une poussée forte sur la buse faisait

@@ -410,16 +410,34 @@ constexpr float doigt_poussee(float seuil, float pression) {
 inline constexpr uint16_t doigt_calme_ms = 300;
 /// L'écran montre « Ne touchez pas le stylo. » tant de temps avant le zéro du test (puis pendant ses 0,5 s)
 inline constexpr uint16_t doigt_attente_ms = 1000;
+/// C1 (relecture du lot 52) : le repos suivait chaque palier calme de 0,3 s ; une poussée montée lentement (moins de
+/// 30 g/s, en regardant le chiffre) le déplaçait avec elle, aucune poussée n'était comptée, le lâcher comptait comme une
+/// poussée, « Lâchez la pointe » restait sans fin, et une nouvelle poussée tenue faisait réussir le test doigt posé.
+/// Après la première fenêtre calme, le repos ne suit plus la pointe libre que de doigt_repos_gps au plus ; une poussée
+/// vue sans relâchement pendant doigt_lacher_ms fait reprendre le test depuis « Ne touchez pas le stylo » (zéro neuf)
+inline constexpr float doigt_repos_gps = 2.f;
+inline constexpr uint16_t doigt_lacher_ms = 3000;
+enum class Doigt : uint8_t {
+    attendre,
+    reussi, ///< poussée vue, puis relâchée
+    reprendre, ///< poussée vue, jamais relâchée : tout reprendre depuis « Ne touchez pas le stylo »
+};
 struct TestDoigt {
     bool pousse = false; ///< la poussée a été vue
     bool connu = false; ///< une fenêtre calme a donné le repos : pas de poussée comptée avant (un zéro faussé n'en est pas une)
-    float repos = 0; ///< force pointe libre [g] : le milieu de chaque fenêtre calme avant la poussée
+    float repos = 0; ///< force pointe libre [g] : la première fenêtre calme, puis suivie de doigt_repos_gps au plus
     bool fenetre = false; ///< une fenêtre calme est ouverte
     uint32_t depuis = 0; ///< son début [ms]
     float bas = 0, haut = 0; ///< sa bande
-    /// f : force depuis le zéro en l'air [g] ; ms : ticks_ms() ; vrai : poussée vue, puis relâchée : le test est réussi
-    constexpr bool lire(float f, float seuil, float pression, uint32_t ms) {
+    bool lu = false; ///< une lecture a déjà été faite
+    uint32_t vu = 0; ///< heure de la lecture d'avant [ms]
+    uint32_t pousse_vue = 0; ///< heure de la poussée vue [ms]
+    /// f : force depuis le zéro en l'air [g] ; ms : ticks_ms()
+    constexpr Doigt lire(float f, float seuil, float pression, uint32_t ms) {
         const float p = doigt_poussee(seuil, pression);
+        const float dt = lu ? float(ms - vu) / 1000 : 0.f; // s depuis la lecture d'avant
+        lu = true;
+        vu = ms;
         if (!fenetre || f < haut - 2 * seuil || f > bas + 2 * seuil) { // hors de la bande : une nouvelle fenêtre part de f
             fenetre = true;
             depuis = ms;
@@ -431,16 +449,21 @@ struct TestDoigt {
         const bool calme = ms - depuis >= doigt_calme_ms;
         if (!pousse) {
             if (calme) {
-                repos = (bas + haut) / 2;
+                const float milieu = (bas + haut) / 2, pas = doigt_repos_gps * dt; // C1 : lentement, après la première fenêtre
+                repos = !connu ? milieu : milieu - repos > pas ? repos + pas : repos - milieu > pas ? repos - pas : milieu;
                 connu = true;
             }
             if (connu && contact(f - repos, p)) {
                 pousse = true;
+                pousse_vue = ms;
                 fenetre = false; // le calme du relâchement se compte après la poussée
             }
-            return false;
+            return Doigt::attendre;
         }
-        return calme && !contact(f - repos, p / 2);
+        if (calme && !contact(f - repos, p / 2)) {
+            return Doigt::reussi;
+        }
+        return ms - pousse_vue >= doigt_lacher_ms ? Doigt::reprendre : Doigt::attendre;
     }
 };
 

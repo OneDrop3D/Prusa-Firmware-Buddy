@@ -98,7 +98,7 @@ fichier. M2023 à M2029 sont réservés.
 | Stylos | 1 à 8 | refus au départ |
 | Point de calage (`M2021 X Y`, T176) | dans la boîte du dessin, bords compris (le papier est dessous : les barres du cadre restent hors de la boîte) | calage dans la poche (port série : « pen M2021 X Y outside the drawing box ») |
 | Nom d'un stylo (`M2021 N`) | 23 octets UTF-8 au plus (PrintForge coupe là) | coupé à 23 octets, entre deux caractères. L'écran montre les lettres accentuées (police « latin + accents » : é, è, ç, ü, ł…) ; un autre caractère s'affiche « ? » |
-| Porte | ouverte pour l'origine, la mesure du plateau, les échanges et les calages (le porte-stylo dépasse devant) ; pendant le tracé, fermée tant que la buse reste à 100 mm de l'avant (T172) | voir §4 |
+| Porte | ouverte pour l'origine, la mesure du plateau, les échanges et les calages (la vis du stylo dépasse devant) ; pendant le tracé, fermée tant que la buse reste à 120 mm de l'avant (T172, A7) | voir §4 |
 | Chauffe (`M104`, `M109`, `M140`, `M190`…) | interdite | consigne remise à 0 aussitôt |
 
 Autre imprimante ou autre firmware : CORE One L, INDX : `M2020` répond « Mode stylo : CORE One seulement » et arrête l'impression. Firmware Prusa d'origine : avertissement « fonctions non prises en charge », codes M inconnus ignorés, mouvements 100 mm en l'air.
@@ -116,13 +116,13 @@ Autre imprimante ou autre firmware : CORE One L, INDX : `M2020` répond « Mode 
 ; stylo_1 = Noir ; 000000 ; feutre_fin ; vitesse 50 ; levee 2.00 ; appui 0.10
 ; stylo_2 = Rouge ; E53935 ; bille ; vitesse 40 ; levee 2.00 ; appui 0.25
 ; longueur_mm = 325
-; estimated printing time (normal mode) = 2m 57s
+; estimated printing time (normal mode) = 3m 7s
 M862.3 P "COREONE"
 M862.6 P"OD3D Stylo"
 M2020 V1 W148.00 H210.00 X40.00 Y60.00 I100.00 J120.00 P2
 M73 P0 R2
 M2021 S1 P2 N"Noir" C"000000" X40.00 Y60.00
-M73 P0 R1
+M73 P0 R2
 G0 X40.00 Y60.00 F9000
 G1 Z99.90 F1200
 G1 X100.00 Y60.00 F3000
@@ -157,7 +157,7 @@ Modèles mesurés le 11/12 au soir (dossier `core one Ecriture` de l'utilisateur
 | Guide, calages, sûreté (fil de Marlin) | `src/feature/od3d/stylo_od3d.{hpp,cpp}` |
 | Codes `M2020` à `M2022` | `src/marlin_stubs/M2020_od3d.cpp` |
 | Écran du guide (E1 à E12, refus, calages), en page | `src/gui/od3d/screen_stylo_od3d.{hpp,cpp}`, `page_stylo_od3d.{hpp,cpp}` ; images : `tests/unit/feature/od3d/banc/pages_stylo.cpp` |
-| Réglages mémorisés | `OD3D Stylo Present`, `OD3D Stylo XY` (`store_od3d.hpp`) |
+| Réglages mémorisés | `OD3D Stylo Present`, `OD3D Stylo XY`, `OD3D Porte Stylo`, `OD3D Stylo Vis` (T179), `OD3D Porte Stylo 3D` (B1, Réglages › Impression), `OD3D Stylo Depasse`, `OD3D Stylo Pression`, `OD3D Stylo Doigt 2` (`store_od3d.hpp`) |
 
 Déroulé : `M2020` contrôle le fichier, coupe les chauffes, fait retirer le stylo, attend le refroidissement (buse
 ≤ 50 °C, plateau ≤ 40 °C), fait vider le plateau (STY-05 : « Retirez la base et la feuille. La buse va toucher le plateau nu. », schéma de la base qui sort par l'avant, « Le plateau est vide »), puis met en file d'injection `G28`, `G29 I-1` (maillage vidé) et
@@ -216,9 +216,16 @@ Sûreté (crochets dans le code de Prusa, une ligne chacun) :
   l'écran « Un stylo est peut-être encore monté » bloque dès que le tracé n'est plus en cours ;
 - reprise après pause : 14 mm au-dessus du point (5 chez Prusa) ; parcage : pointe remontée à 14 mm au moins ;
 - sécurité collision (F38) coupée pour un fichier stylo : la pointe appuie sur la feuille.
-- porte (§4, T171, T172) : `G28_no_parser` (l'origine du travail attend la porte), `apply_motion_limits` (`motion.cpp` :
-  avant toute butée logicielle, un tracé qui irait dans la zone avant, porte fermée, attend la porte au lieu d'être
-  rogné), `print_resume` (pas de reprise porte fermée).
+- porte (§4, T171, T172, T179) : `G28_no_parser` (l'origine du travail attend la porte ; une impression 3D, vis montée,
+  fait d'abord retirer la vis), `apply_motion_limits` (`motion.cpp` : avant toute butée logicielle, un tracé qui irait
+  dans la zone avant, porte fermée, attend la porte au lieu d'être rogné), `print_resume` (pas de reprise porte fermée,
+  en mode stylo ou vis montée).
+- Prusa Connect (T177) : `printer_state::get_state` rend `DeviceState::Attention` pendant nos attentes d'un geste
+  (`stylo::attend_utilisateur`) : changer de stylo, ouvrir ou rouvrir la porte, calage à la main, « Retirez le stylo et
+  sa vis. », « Retirez la vis du stylo. » avant une impression 3D, « Porte ouverte. Reprendre ? », un refus à lire.
+  Connect prévient le téléphone ; aucun dialogue envoyé, donc aucun bouton à distance (pause et reprise y sont refusées
+  avec Attention) ; « Arrêter » à distance reste permis. Pas pour ce qui avance seul (refroidissement, origine et mesure,
+  calages automatiques, décompte), ni pour les messages hors impression.
 - détection de choc de Prusa (pas perdus) laissée comme elle est (STY-06 ; avant : coupée) : un choc en mode stylo
   arrête l'impression (crochet d'une ligne au début de `CrashRecovery_Begin`) au lieu de la reprise après choc, qui
   referait une origine ; puis « Choc détecté : tracé arrêté. Retirez le stylo. ». À vérifier sur la machine : pas de faux
@@ -237,9 +244,16 @@ au capteur ; le bouton le change pour ce travail seulement, rien n'est gardé (l
 restait sur « à la main » après les essais de la .49, est retiré : `DeprecatedStore`). Le repli sur la main, quand le
 capteur ne peut pas servir, reste, avec sa raison à l'écran, pour le stylo en cours. Le seuil du contact reste 30 g (`OD3D Stylo Seuil`, plus à
 l'écran). Une seule fois (mémorisé, `OD3D Stylo Doigt`), stylo monté : le test du doigt (§4). Par le capteur :
-- **Z** (§5 du plan du 11/12, après la mine cassée à 2000 g par l'ancien firmware) : seulement si un dépassement est
-  connu (le dernier calage réussi, `OD3D Stylo Depasse`) ; sinon « Premier calage à la main. Le capteur s'en servira
-  ensuite. ». Pointe au-dessus de la poche (Z 91), puis vite jusqu'à `z_libre` (le plus haut de « attendu + 20 » et Z 35 :
+- **Z** (§5 du plan du 11/12, après la mine cassée à 2000 g par l'ancien firmware) : avec un dépassement connu (le
+  dernier calage réussi, `OD3D Stylo Depasse`), comme ci-dessous ; sans lui, **premier calage par le capteur** (T178,
+  13/12, plus de « Premier calage à la main ») : la descente rapide s'arrête à Z 91 (`z_libre(0)` : la pointe du plus
+  long stylo admis, 60 mm, y est à 31 mm de la tôle, aucun stylo de 7 à 60 mm n'y touche), zéro pris pointe en l'air,
+  puis un seul mouvement surveillé jusqu'au contact, Z 7 au plus bas (R7 : sans attendu, c'est la seule course qui ne
+  dépend pas de la cellule), puis la passe fine depuis le contact jusqu'à la pression visée ; mêmes seuil, pression,
+  limite depuis le zéro en l'air et course après le contact que le calage connu (`stylo_math::palpage_premier`, testé
+  contre un ressort). L'écran dit « Premier calage : c'est plus long. » (jusqu'à 84 mm d'approche : environ 11 s à 80 g,
+  47 s à 20 g, plus la passe fine). Rien senti jusqu'à Z 7 : « Le capteur ne sent pas le stylo. Calage à la main. ». Le
+  dépassement trouvé sert au calage suivant. Calage connu : pointe au-dessus de la poche (Z 91), puis vite jusqu'à `z_libre` (le plus haut de « attendu + 20 » et Z 35 :
 aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un seul mouvement surveillé (7,8 mm/s
   pour 80 g, 1,8 pour 20 g) jusqu'à 2 mm au-dessus du contact attendu, puis la passe fine (§5 bis, idée de l'utilisateur pour les pointes fragiles) : pas de
   0,01 mm, 40 ms d'attente (la cellule donne 320 échantillons/s, le plateau se pose), moyenne de 4 échantillons frais,
@@ -271,12 +285,18 @@ aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un
   fins jusqu'à la pression visée, limite de force, **jamais plus d'1 mm sous le contact attendu** (`feuille_course` ;
   3 mm dans la poche : ici la tôle est sous le papier, et la poche vient de donner l'attendu) ; puis la pointe remonte de
   2 mm. Le dépassement retenu est celui de la feuille, papier déduit (`stylo_math::depassement_feuille` : contact −
-  0,10, car le fichier pose Z100 sur le papier), s'il est à moins d'1 mm de l'attendu ; au-delà (feuille absente,
-  gondolée de plus d'1 mm, objet sur la feuille), ou si le toucher n'aboutit pas (rien senti, pression pas atteinte,
-  cellule agitée ou muette, « Arrêter » qui arrête d'abord la descente), celui de la poche reste (port série :
-  `pen paper touch …`) ; trop de pression : « Trop de pression », puis la poche reste. Le petit point du toucher est
-  recouvert par le premier trait. Seulement par le capteur (pas à la main ni par gravité), et pas pour l'essai sans
-  stylo. Environ 5 s de plus par stylo (0,5 mm de passe fine au lieu de 2).
+  0,10, car le fichier pose Z100 sur le papier), s'il est à moins d'1 mm de l'attendu. **A6 (relecture du 13/12) :
+  jamais la valeur de la poche en silence** quand la feuille n'est pas où on l'attend (avec elle, une feuille 1,2 mm plus
+  haute ferait appuyer la pointe 1,2 mm de plus : 2,4 kg sur 2000 g/mm, la mine casse) : feuille plus d'1 mm plus haute
+  (carton, pile, pas à plat) : « La feuille est N mm plus haute que prévu. Est-elle à plat ? » ; rien senti 1 mm sous
+  l'attendu (stylo remonté dans la bague, feuille absente) : « La pointe n'a pas senti la feuille. Le stylo a-t-il
+  bougé ? » ; trop de pression : « Trop de pression » ; dans les trois cas, « Ok » revient à « Stylo i sur n » et le
+  calage de ce stylo est refait (à la main, on peut tracer sur un carton). Toucher interrompu (« Arrêter », qui arrête
+  d'abord la descente), pression pas atteinte, cellule agitée ou muette au zéro : celui de la poche reste (port série :
+  `pen paper touch …`), comme pour un fichier sans X Y. R4 : l'atteinte (R5) et le dégagement (R8) sont vérifiés avant
+  le toucher (un stylo trop court y amènerait le carénage contre le cadre), puis R7 à R9 de nouveau avec le dépassement
+  de la feuille. Le petit point du toucher est recouvert par le premier trait. Seulement par le capteur (pas à la main
+  ni par gravité), et pas pour l'essai sans stylo. Environ 5 s de plus par stylo (0,5 mm de passe fine au lieu de 2).
 
 Le palpage n'utilise pas les butées de la cellule de Prusa : leurs seuils sont des constantes (`Loadcell::thresholdStatic`
 -125 g, `thresholdContinuous` -40 à -50 g, hystérésis 80 g) qu'on ne peut pas baisser pour un seul palpage sans changer
@@ -309,22 +329,36 @@ L'origine Y de la CORE One se fait à l'avant : porte fermée, la vis taperait l
 mode stylo :
 - en mode stylo, la porte est **ouverte** pour l'origine, la mesure du plateau, les échanges (buse en Y 40) et les
   calages : étape « Ouvrez la porte » avant la première origine (capteur absent : l'utilisateur confirme « Elle est
-  ouverte »). Porte fermée pendant l'origine et la mesure du plateau (STY-09), ou pendant un de nos trajets (STY-03) :
+  ouverte »). A1 (relecture du 13/12) : porte refermée pendant le refroidissement, elle est attendue avant le premier
+  mouvement ; refermée avant l'origine (après « Le plateau est vide »), l'origine en file l'attend : l'étape « mesure »
+  n'arrête net qu'une fois l'origine partie (avant, rien ne bouge, et l'arrêt perdait le travail). Porte fermée pendant
+  l'origine et la mesure du plateau (STY-09), ou pendant un de nos trajets (STY-03) :
   **arrêt net** (`planner.quick_stop()`, puis l'arrêt de l'impression de Prusa) : les segments en file ne s'exécutent
   pas, la position est perdue (X/Y sans origine), donc ni nouvelle origine ni parcage ; seule la levée du plateau de
   l'arrêt de Prusa a lieu (la pointe s'écarte de la feuille) ; puis « Porte fermée : tracé arrêté. Retirez le stylo. ».
   Porte fermée pendant une attente (un bouton du guide) : nos trajets attendent (« Rouvrez la porte ») ; en pause, la
   reprise est refusée tant qu'elle est fermée. **Tout départ automatique** (T175 ; T179 : il n'y en a plus en impression
   3D) : porte ouverte, « Départ dans 3 s » avec « Annuler » (`porte_decompte_ms`) : la main de l'utilisateur est encore à
-  la porte ; refermée pendant le décompte, on recommence (une porte qui rebondit ne relance rien) ; « Annuler » : rien ne
-  part avant « Continuer » (appuyé à l'écran). Puis la butée avant tombe, avant le mouvement suivant ;
+  la porte ; refermée pendant le décompte, on recommence (une porte qui rebondit ne relance rien). A2 (relecture du
+  13/12) : **le décompte ne compte que s'il est à l'écran** : l'écran du guide le confirme à chaque tour (100 ms) où il
+  le montre, dessiné, sans dialogue par-dessus, écran allumé (`stylo::decompte_vu`) ; sans confirmation depuis 500 ms
+  (`decompte_visible`), il reste à 3 s et repartira de 3 s : sous une boîte de message, une machine à états de Prusa ou
+  l'écran éteint, rien ne part. « Annuler » pendant le décompte, ou « Arrêter » pressé sur « Ouvrez la porte »,
+  « Rouvrez la porte » ou « Porte ouverte. Reprendre ? » (l'écran l'envoie avant sa question « Êtes-vous sûr ? »),
+  retiennent le départ : plus rien ne part avant « Reprendre », appuyé porte ouverte, même si la porte se referme
+  entre-temps. R7 : cette étape dit « Porte ouverte. Reprendre ? » (avant : « Ouvrez la porte », porte ouverte). Puis la
+  butée avant tombe, avant le mouvement suivant. R8 : le capteur de porte est filtré (`stylo_math::FiltrePorte`, testé) :
+  un nouvel état n'est pris qu'après 3 lectures pareilles couvrant 30 ms ; une lecture isolée de l'ADC (le capteur est
+  lu brut) ne compte plus ; dans les deux sens (ne filtrer que la fermeture ferait durer une lecture parasite
+  « ouverte » : la butée tomberait 30 ms) ; l'arrêt de sûreté vient au plus 30 ms plus tard, quand une porte qu'on ferme
+  met des centaines de ms à atteindre le porte-stylo ;
 - **départ porte fermée** (T171, bêta .50 : « il faudrait qu'il relance l'impression automatiquement ») : un fichier
   stylo n'est plus mis en pause avant son `M2020` (la pause de Prusa vidait la file et restait une fois la porte
   ouverte) ; `M2020` montre « Ouvrez la porte » et continue seul. Porte refermée avant l'origine : l'origine mise en
   file par `M2020` attend « Ouvrez la porte » (avec « Arrêter »), puis part seule (`refuse_origine`, au début de
   `G28_no_parser`, dans un G-code de l'impression ; ailleurs, et stylo monté, refus comme avant) ;
 - **porte fermée pendant le tracé** (T172, bêta .50 : « si la tête d'impression va jusque-là il faut stopper, sinon ne
-  pas stopper ») : zone avant = Y natif de la buse sous `Y_MIN_POS + zone_avant_porte` (81 mm), là où la butée avant
+  pas stopper ») : zone avant = Y natif de la buse sous `Y_MIN_POS + zone_avant_porte` (101 mm, A7), là où la butée avant
   est posée. La tête et tout ce qui est déjà parti hors de la zone : le tracé continue. Un mouvement qui entrerait dans
   la zone attend « Rouvrez la porte » : la file (hors de la zone) se finit, puis il repart seul, à la même place ; la
   butée ne le rogne jamais (crochet en tête de `apply_motion_limits`, seul endroit où elle rogne). La tête, ou un
@@ -333,10 +367,24 @@ mode stylo :
   (`stylo_math::y_min_file` : chaque bloc donne son déplacement en Y, cartésien, depuis `Planner::position_float` ;
   PreciseStepping ne libère un bloc qu'en commençant le suivant, la file tient donc tout le chemin pas encore fait),
   et le reste du mouvement en cours de découpe (de la tête de file à son but). Pendant une pause du tracé, la même
-  règle ; pendant la reprise (trajets de Prusa qui ne peuvent pas attendre), arrêt comme avant. Pendant l'attente, la
-  pointe reste où le trait s'arrête (un feutre peut y marquer un point). La tête suit le chemin prévu à quelques
-  millimètres près (lissage de l'input shaper) : la zone de 100 mm garde 38 mm de marge sur les 62 mm mesurés devant la
-  buse (§7) ;
+  règle ; pendant la reprise (trajets de Prusa qui ne peuvent pas attendre), arrêt comme avant. R5 (relecture du 13/12) :
+  pendant l'attente, la pointe ne reste pas sur le papier (un feutre y ferait une tache) : la file finie, elle se lève
+  de 2 mm (`levee_attente`, la levée par défaut de PrintForge : le fichier ne donne pas la sienne), puis, porte rouverte
+  et décompte passé, elle se repose exactement au même Z avant le mouvement qui attendait. A3 : un mouvement que la
+  butée avant ramène à son bord compte borné (le but noté est celui d'après la butée), il n'arrête plus rien à tort ;
+  et l'arrêt net (STY-03) est relancé à chaque tour tant qu'il n'a pas pris (une pause en cours le retarde), porte
+  rouverte ou non : sinon le planificateur restait bloqué. La tête suit le chemin prévu à quelques millimètres près
+  (lissage de l'input shaper) : la marge se mesure (ci-dessous) ;
+- **A7 (relecture du 13/12) : la zone avant porte seule la sûreté du tracé porte fermée.** Elle vient du fichier 3D
+  (62 mm devant la buse, plus gros stylo et vis) ; l'utilisateur a mesuré « 5 à 10 cm ». En attendant sa mesure,
+  `zone_avant_porte` = **120 mm** (butée et zone en Y natif 101 sur la CORE One), le sens sûr. **Comment la mesurer** :
+  hors impression, le plus gros stylo prévu monté et sa vis serrée, **porte ouverte** (la butée avant ne vaut que porte
+  fermée) ; écran « Déplacer » : X au milieu, Z assez haut pour ne rien toucher, puis Y vers l'avant (Y qui baisse) par
+  pas de 1 mm ; à chaque pas, fermer doucement la porte à la main, sans forcer, puis la rouvrir (porte fermée, rien ne
+  bouge : la butée ne borne que les mouvements suivants). Au premier Y où la porte ne se ferme plus (la vis touche la
+  vitre), noter le Y affiché, Y_c. `zone_avant_porte` = Y_c − Y_MIN_POS + 20 mm de marge (lissage de l'input shaper,
+  jeu de la porte), soit Y_c + 39 sur la CORE One (Y_MIN_POS = −19). Exemple : Y_c = 62 donne 101 mm. Une pièce plus
+  courte devant ne change que cette constante ;
 - réglage mémorisé « Porte-stylo monté » (`OD3D Porte Stylo`), mis à Oui au premier travail au stylo, demandé à la fin
   (« Le porte-stylo reste-t-il monté ? ») ; « Non » et « Je l'ai retiré » le remettent à Non, la vis avec. Stylo monté,
   toute impression normale est refusée avant toute chauffe (STY-13, puis E12). Porte-stylo et vis montés, porte fermée
@@ -514,6 +562,20 @@ Prusa (pas d'échantillon pris par le capteur de filament ; la détection de con
 palpages). D-E : la poche du calage Z est dans la zone mesurée du plateau. D-F : au calage X/Y à la main, la pointe ne
 descend jamais sous le plus haut dessus possible du rond, et un pas X/Y est refusé (pointe relevée) au-delà de la
 limite.
+
+**Relecture indépendante du 13/12 (stylo-porte et ui-toucher), corrigée dans od3d/lot-51.** B1 : réglage « Impressions 3D
+avec le porte-stylo » (Oui au départ, la pièce de l'utilisateur ne touche plus à droite ; Non : STY-10). B2 : la
+reprise automatique d'une impression 3D après une pause de porte est retirée ; depuis T179 il n'y a plus du tout de
+pause de porte en 3D. A1 à A7, R4, R5, R7, R8 : ci-dessus (§3, §4). A4 : au départ d'une impression, les refus de la
+précédente (porte, STY-10, vis) et leur message hors impression sont oubliés (ils restaient par-dessus l'écran
+d'impression, sans « Arrêter »). A5 (capteur de porte débranché, impression 3D sans garde) et R1 (pause de porte en fin
+de fichier, chauffes laissées) : sans objet depuis T179 (plus de règle de porte en 3D, vis retirée). R2 : l'attente de
+la vis avant une impression 3D dure 10 min au plus, puis arrêt. R3 : l'utilisateur n'utilise pas l'arrêt d'urgence de
+porte de Prusa ; M2020 le refuse s'il est allumé, comme avant ; sans règle de porte en 3D, plus de conflit. Tactile :
+un toucher posé pendant le dessin d'un nouvel écran ou d'un dialogue (la question « Êtes-vous sûr ? » d'« Arrêter »)
+n'y est plus remis (`od3d::gesture::ScreenEpoch`) : un double appui à l'aveugle ne la valide plus. T177 : Prusa Connect
+prévenu pendant nos attentes (§2). T178 : premier calage par le capteur (§3). T179 : la règle de la porte suit la vis
+du stylo (§4, §7).
 
 **Capteur écarté à tort (bêta .49, deuxième dessin : « Stylo détecté : 87 g », puis « Le capteur ne sent pas le
 stylo »).** Le zéro en l'air lisait la cellule par `WaitBarrier()`, qui attend un échantillon pris après l'appel : un

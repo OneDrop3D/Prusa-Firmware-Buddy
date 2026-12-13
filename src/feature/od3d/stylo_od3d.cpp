@@ -378,7 +378,9 @@ namespace {
     /// STY-03, STY-09, T172 : mode stylo, impression en cours, porte fermée : faut-il arrêter net ?
     bool doit_arreter() {
         if (st_etape == Etape::mesure) {
-            return true; // STY-09 : origine et mesure du plateau, même entre deux mouvements
+            // STY-09 : origine et mesure du plateau, même entre deux mouvements. A1 : seulement une fois l'origine partie ;
+            // avant, rien ne bouge et l'origine attendra la porte (refuse_origine) : arrêter là perdait le travail
+            return origine_impression || planner.busy();
         }
         if (en_code_m || !st_trace) {
             return planner.busy(); // nos codes M : nos trajets attendent la porte avant de partir ; en route, arrêt
@@ -1493,6 +1495,11 @@ void m2020(const Entree &e) {
     if (!ouvrir_porte() || !refroidir()) { // porte ouverte pendant tout le travail, puis E2
         return;
     }
+    // A1 : refermée pendant le refroidissement, la porte est attendue avant le premier mouvement (le plateau du raccourci) :
+    // sinon STY-03 arrêtait tout au premier mouvement d'un code M
+    if (porte() == DoorSensor::State::door_closed && !attendre_porte(Etape::porte_ouvrir)) {
+        return;
+    }
     if (raccourci && xy_connus) {
         garde.fait = true;
         preparer();
@@ -1512,6 +1519,7 @@ void m2020(const Entree &e) {
         od3d::mesh_memory::on_probed(false, false, false); // le maillage gardé (F44) ne reçoit pas ces points
     }
     mesure_complete = raccourci;
+    origine_impression = false; // A1 : l'origine mise en file part plus tard ; porte fermée d'ici là, elle l'attendra
     // Rien d'imbriqué : origine et palpage en file d'injection, avant les lignes du fichier ; M2020 S2 suit (E4)
     st_etape = Etape::mesure;
     garde.fait = raccourci ? marlin_server::inject(GCodeLiteral { gcode_origine_xy }) : marlin_server::inject(GCodeLiteral { gcode_mesure }); // file pleine : arrêt

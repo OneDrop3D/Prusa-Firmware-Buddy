@@ -534,18 +534,21 @@ chaque échantillon (320/s) et le mouvement s'arrête net (`planner.quick_stop_a
 moteurs, l'origine gardée) au premier contact (le seuil, depuis la tare prise au début de l'appui) ; après lui, la
 limite seule arrête (depuis le zéro en l'air), et l'utilisateur va chercher sa pression. **T184** (bêta .51 : « au bout
 d'un moment la vitesse diminue ; je veux qu'elle soit constante ») : la même vitesse (`vitesse_sure`) du début à la fin
-du geste (avant : 1 mm/s après le contact). Le prix, borné et testé : l'arrêt partant de la limite et non plus du seuil,
-la force la dépasse de ce que `vitesse_sure` laisse passer entre le seuil et la limite, soit au pire 2 × limite − seuil
-sur 2000 g/mm avec 15 ms de retard : 475 g pour 80 g visés (avant : 270 g), 495 g au plus (200 g visés), toujours sous
-500 g. Le mouvement est un seul
+du geste (avant : 1 mm/s après le contact). Le prix : l'arrêt partant de la limite et non plus du seuil, la force la
+dépasse de ce que la vitesse laisse passer pendant le retard de l'arrêt. **R3 (relecture du lot 52)** : à `vitesse_sure`,
+475 g pour 80 g visés sur 2000 g/mm et 15 ms de retard, 710 g sur 4000 g/mm (la nouvelle pièce est sans doute plus
+raide) ; une seule vitesse pour tout le geste, la moitié (`vitesse_main`, 1 mm/s au moins) : pic après le contact
+limite + (limite − seuil) / 2, soit 358 g pour 80 g visés (475 g sur 4000 g/mm), 373 g pour 200 g, 90 g pour 10 à 20 g
+(1 mm/s) ; avant le contact, l'arrêt au seuil : 123 g pour 80 g visés (avant T184 : 270 g après le contact, à 1 mm/s).
+Testé. Le mouvement est un seul
 bloc du planificateur (sans les segments de 0,05 mm de l'arrêt d'urgence, qui remplissaient la file et faisaient
 attendre la boucle de lecture jusqu'aux derniers 1,55 mm : relecture de stylo-main), lancé tout de suite ; la cellule
 est lue dès le départ, chaque échantillon une fois d'après son horodatage ; 20 ms sans échantillon, ou la sûreté de la
 cellule de Prusa déclenchée (armée pendant le mouvement), et c'est l'arrêt net puis la fin du tracé. Entre le seuil
 franchi et l'arrêt : environ 10 ms (un échantillon, son horodatage, un tour d'idle(), l'arrêt), 15 ms comptés
-(`arret_latence_s`) ; la vitesse (`vitesse_sure`) garde le dépassement sous la limite sur un ressort de 2000 g/mm :
-7,8 mm/s pour 80 g visés, 1,8 mm/s pour 20 g. Un appui de 5 mm dure environ 0,75 s (80 g) ou 2,9 s (20 g), 30 ms de
-pose de la voie et la tare comprises. Le port série donne, à chaque mouvement, la distance parcourue à la première
+(`arret_latence_s`) ; `vitesse_sure` garde le dépassement sous la limite sur un ressort de 2000 g/mm (7,8 mm/s pour 80 g
+visés, 1,8 mm/s pour 20 g) ; à la main, la moitié depuis R3 (3,9 mm/s pour 80 g visés, 1 mm/s au moins). Un appui de
+5 mm dure environ 1,4 s (80 g) ou 5 s (20 g), 30 ms de pose de la voie et la tare comprises. Le port série donne, à chaque mouvement, la distance parcourue à la première
 lecture et le plus grand écart entre deux lectures (`pen move: …`). Pendant
 un appui, les touches sont grisées : un appui de plus ne s'empile pas. Les pas X/Y au rond (10 mm/s) sont surveillés de
 même (la limite seule), et refusés au-dessus d'elle. Au rond, la pointe ne descend jamais sous le plus haut dessus

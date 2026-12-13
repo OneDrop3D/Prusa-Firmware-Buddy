@@ -703,21 +703,30 @@ TEST_CASE("stylo, bêta .49 : mouvement continu, vitesse sûre, dépassement dû
     }
     CHECK_THAT(vitesse_sure(limite_pression(80), 6), WithinAbs(7.8, 1e-4)); // 0,117 mm d'arrêt, 234 g sur 2000 g/mm
     CHECK_THAT(vitesse_sure(limite_pression(20), 6), WithinAbs(1.8, 1e-4)); // 0,027 mm, 54 g
-    // T184 : au calage à la main, la même vitesse après le contact ; la limite seule arrête alors, et l'arrêt part d'elle :
-    // la force atteint au pire limite + (limite − seuil) sur 2000 g/mm avec 15 ms de retard (avant, à 1 mm/s : limite +
-    // 30 g). 475 g pour 80 g visés, 495 g au plus, loin des 2000 g de la mine cassée
+    // T184, R3 (relecture du lot 52) : au calage à la main, une seule vitesse pour tout le geste, la moitié de vitesse_sure
+    // (1 mm/s au moins) ; après le contact, la limite seule arrête, et l'arrêt part d'elle : la force atteint au pire
+    // limite + (limite − seuil) / 2 sur 2000 g/mm avec 15 ms de retard (limite + 30 g à 1 mm/s)
     for (const float vise : { 10.f, 20.f, 80.f, 120.f, 200.f }) {
         for (const float sigma : { 0.5f, 2.f, 5.f }) {
-            const float lim = limite_pression(vise), seuil = seuil_bruit(sigma, vise), v = vitesse_sure(lim, seuil);
+            const float lim = limite_pression(vise), seuil = seuil_bruit(sigma, vise), v = vitesse_main(lim, seuil);
             CAPTURE(vise, sigma, v);
+            CHECK(v >= 1);
+            CHECK(v <= vitesse_sure(lim, seuil));
             const float pic = lim + raideur_ref * depassement_arret(v);
-            CHECK(pic <= 2 * lim - seuil + 1e-3f);
-            CHECK(pic < 2 * force_max_g);
+            CHECK(pic <= lim + std::max((lim - seuil) / 2, raideur_ref * depassement_arret(1)) + 1e-3f);
+            CHECK(pic < 1.5f * force_max_g);
         }
     }
-    CHECK_THAT(limite_pression(80) + raideur_ref * depassement_arret(vitesse_sure(limite_pression(80), 5)), WithinAbs(475, 1e-2));
-    CHECK_THAT(limite_pression(200) + raideur_ref * depassement_arret(vitesse_sure(limite_pression(200), 5)), WithinAbs(495, 1e-2));
-    CHECK_THAT(limite_pression(80) + raideur_ref * depassement_arret(1.f), WithinAbs(270, 1e-2)); // avant T184, à 1 mm/s
+    const auto pic = [](float vise, float seuil, float k) {
+        const float lim = limite_pression(vise);
+        return lim + k * depassement_arret(vitesse_main(lim, seuil));
+    };
+    CHECK_THAT(pic(80, 5, raideur_ref), WithinAbs(357.5, 1e-2)); // T184 à vitesse_sure : 475 g
+    CHECK_THAT(pic(80, 5, 2 * raideur_ref), WithinAbs(475, 1e-2)); // pièce deux fois plus raide : 710 g avant R3
+    CHECK_THAT(pic(200, 5, raideur_ref), WithinAbs(372.5, 1e-2)); // avant R3 : 495 g
+    CHECK_THAT(pic(20, 5, raideur_ref), WithinAbs(90, 1e-2)); // 1 mm/s : la vitesse d'avant T184 après le contact
+    // Avant le contact, l'arrêt part du seuil : 122,5 g pour 80 g visés (240 g à vitesse_sure)
+    CHECK_THAT(5 + raideur_ref * depassement_arret(vitesse_main(limite_pression(80), 5)), WithinAbs(122.5, 1e-2));
     // Avec la latence estimée (10 ms) au lieu de la marge (15 ms) : un tiers de marge sous la limite
     CHECK(6 + raideur_ref * 7.8f * 0.010f <= 0.7f * limite_pression(80));
 }

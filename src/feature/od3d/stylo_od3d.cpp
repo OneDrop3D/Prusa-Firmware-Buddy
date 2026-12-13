@@ -676,10 +676,10 @@ namespace {
                 // Le pas choisi, en un seul mouvement (bêta .49 : « faire confiance à l'utilisateur ») ; bornes de la
                 // machine seules (Z minimal, R7). Avant le contact : arrêt au seuil (depuis la tare de ce pas) ; après
                 // lui, la limite seule (depuis le zéro en l'air). T184 : à la même vitesse du début à la fin du geste
-                // (avant : 1 mm/s après le contact) ; dépassement à l'arrêt borné (vitesse_sure)
+                // (avant : 1 mm/s après le contact) ; R3 : la moitié de vitesse_sure (vitesse_main), pic à l'arrêt borné
                 cible.z = std::max(b->min.z, cible.z);
                 st_bouge = true; // l'écran grise les touches le temps du pas
-                const Fin fin = mouvement_surveille(cible, vitesse_sure(limite(), seuil_contact()), b->contact ? 0 : seuil_contact(), limite(), !b->contact);
+                const Fin fin = mouvement_surveille(cible, vitesse_main(limite(), seuil_contact()), b->contact ? 0 : seuil_contact(), limite(), !b->contact);
                 st_bouge = false;
                 st_demande = 0; // relecture R6 : un appui pressé pendant ce pas ne se fait pas après lui
                 switch (fin) {

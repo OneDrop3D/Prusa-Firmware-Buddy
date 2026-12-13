@@ -610,6 +610,14 @@ constexpr float vitesse_sure(float limite, float seuil) {
 constexpr float depassement_arret(float v) {
     return v * arret_latence_s;
 }
+/// R3 (relecture du lot 52) : T184 à vitesse_sure donnait, après le contact, 475 g sur 2000 g/mm et 15 ms de retard, 710 g
+/// sur 4000 g/mm (la nouvelle pièce est sans doute plus raide). La vitesse constante voulue par l'utilisateur reste, mais
+/// une seule pour tout le geste du calage à la main : la moitié de vitesse_sure, 1 mm/s au moins (la vitesse d'avant T184
+/// après le contact). Pic à l'arrêt sur la limite : limite + (limite − seuil) / 2 sur raideur_ref (358 g pour 80 g visés)
+constexpr float vitesse_main(float limite, float seuil) {
+    const float v = vitesse_sure(limite, seuil) / 2;
+    return v < 1.f ? 1.f : v;
+}
 
 inline constexpr float au_dessus_du_rond = 1.f; ///< pointe entre deux touchers
 inline constexpr float bord_pas = 1.f; ///< recherche d'un bord, puis affinage entre le dernier contact et le premier vide

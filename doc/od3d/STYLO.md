@@ -31,7 +31,7 @@ Un fichier stylo est un G-code ordinaire, en millimètres, dans le repère de la
 ; stylos = <n>
 ; stylo_<i> = <nom> ; <RRGGBB> ; <profil> ; vitesse <mm/s> ; levee <mm> ; appui <mm>
 ; longueur_mm = <total tracé>
-; estimated printing time (normal mode) = <1h 2m 3s>      (format de PrusaSlicer : la durée s'affiche sans code)
+; estimated printing time (normal mode) = <1h 2m 3s>      (format de PrusaSlicer ; toute la séance : origine et plateau, calages par le capteur, tracé ; sans les gestes)
 ```
 
 **Vignettes** (facultatives, écrites par PrintForge depuis le 11/12 ; des commentaires au format de PrusaSlicer) : après
@@ -78,7 +78,7 @@ des `M862` que sans vignettes, stylos lus avant la première vignette).
 | `M2022` | **fin**. Levée, position d'échange, « retirez le stylo », tout est remis comme avant. |
 | `G0` / `G1 X Y Z F` | déplacements. Absolus (`G90` implicite). Pas de `E`. |
 | `G4 P<ms>` | attente (encre des marqueurs) |
-| `M73 P<%> R<min>` | progression, au moins à chaque stylo et tous les 5 % |
+| `M73 P<%> R<min>` | progression : juste avant et juste après chaque `M2021`, puis tous les 5 % du tracé ; R : le tracé et les calages à venir, celui du `M2021` qui suit compris |
 
 `M2020 S2` et `M2020 S3` sont internes (suite après l'origine, point suivant de la mesure du plateau) : jamais dans un
 fichier. M2023 à M2029 sont réservés.
@@ -97,7 +97,7 @@ fichier. M2023 à M2029 sont réservés.
 | Accélération X/Y | 1500 mm/s², réglée par le firmware | — |
 | Stylos | 1 à 8 | refus au départ |
 | Nom d'un stylo (`M2021 N`) | 23 octets UTF-8 au plus (PrintForge coupe là) | coupé à 23 octets, entre deux caractères. L'écran montre les lettres accentuées (police « latin + accents » : é, è, ç, ü, ł…) ; un autre caractère s'affiche « ? » |
-| Porte | ouverte pendant tout le travail (le porte-stylo dépasse devant) | voir §4 |
+| Porte | ouverte pour l'origine, la mesure du plateau, les échanges et les calages (le porte-stylo dépasse devant) ; pendant le tracé, fermée tant que la buse reste à 100 mm de l'avant (T172) | voir §4 |
 | Chauffe (`M104`, `M109`, `M140`, `M190`…) | interdite | consigne remise à 0 aussitôt |
 
 Autre imprimante ou autre firmware : CORE One L, INDX : `M2020` répond « Mode stylo : CORE One seulement » et arrête l'impression. Firmware Prusa d'origine : avertissement « fonctions non prises en charge », codes M inconnus ignorés, mouvements 100 mm en l'air.
@@ -115,12 +115,13 @@ Autre imprimante ou autre firmware : CORE One L, INDX : `M2020` répond « Mode 
 ; stylo_1 = Noir ; 000000 ; feutre_fin ; vitesse 50 ; levee 2.00 ; appui 0.10
 ; stylo_2 = Rouge ; E53935 ; bille ; vitesse 40 ; levee 2.00 ; appui 0.25
 ; longueur_mm = 325
-; estimated printing time (normal mode) = 0m 9s
+; estimated printing time (normal mode) = 2m 57s
 M862.3 P "COREONE"
 M862.6 P"OD3D Stylo"
 M2020 V1 W148.00 H210.00 X40.00 Y60.00 I100.00 J120.00 P2
-M73 P0 R1
+M73 P0 R2
 M2021 S1 P2 N"Noir" C"000000"
+M73 P0 R1
 G0 X40.00 Y60.00 F9000
 G1 Z99.90 F1200
 G1 X100.00 Y60.00 F3000
@@ -130,6 +131,7 @@ G1 X40.00 Y60.00
 G1 Z102.00 F1200
 M73 P74 R1
 M2021 S2 P2 N"Rouge" C"E53935"
+M73 P74 R1
 G0 X40.00 Y60.00 F9000
 G1 Z99.75 F1200
 G1 X100.00 Y120.00 F2400
@@ -138,7 +140,7 @@ M73 P100 R0
 M2022
 ```
 
-La durée est celle que calcule le générateur ; elle ne compte pas les calages. Ce fichier est le fichier de référence des tests de PrintForge (`tests/stylo-exemple.gcode`) : si le générateur produit autre chose pour cette entrée, on corrige le contrat ou le générateur, pas le test.
+La durée de l'en-tête est celle de toute la séance que prévoit le générateur : origine et mesure du plateau, calages par le capteur, tracé tel que le planificateur le joue ; les gestes de l'utilisateur n'y sont pas. Le `R` d'un `M73` est le reste : le tracé et les calages à venir ; juste avant un `M2021`, il compte son calage ; juste après, plus. Ce fichier est le fichier de référence des tests de PrintForge (`tests/stylo-exemple.gcode`) : si le générateur produit autre chose pour cette entrée, on corrige le contrat ou le générateur, pas le test.
 
 ### 1.7 Constantes du firmware (dans `stylo_math_od3d.hpp`, nulle part ailleurs)
 
@@ -213,6 +215,9 @@ Sûreté (crochets dans le code de Prusa, une ligne chacun) :
   l'écran « Un stylo est peut-être encore monté » bloque dès que le tracé n'est plus en cours ;
 - reprise après pause : 14 mm au-dessus du point (5 chez Prusa) ; parcage : pointe remontée à 14 mm au moins ;
 - sécurité collision (F38) coupée pour un fichier stylo : la pointe appuie sur la feuille.
+- porte (§4, T171, T172) : `G28_no_parser` (l'origine du travail attend la porte), `apply_motion_limits` (`motion.cpp` :
+  avant toute butée logicielle, un tracé qui irait dans la zone avant, porte fermée, attend la porte au lieu d'être
+  rogné), `print_resume` (pas de reprise porte fermée).
 - détection de choc de Prusa (pas perdus) laissée comme elle est (STY-06 ; avant : coupée) : un choc en mode stylo
   arrête l'impression (crochet d'une ligne au début de `CrashRecovery_Begin`) au lieu de la reprise après choc, qui
   referait une origine ; puis « Choc détecté : tracé arrêté. Retirez le stylo. ». À vérifier sur la machine : pas de faux
@@ -224,19 +229,21 @@ Premier essai sur la machine (11/12) : la cellule sent le stylo nettement, la po
 **négative** (−80 g : la bonne pression ; −230 g : trop). Le calage d'alors ne comptait que les forces positives : il ne
 voyait jamais le contact, descendait jusqu'à la buse à Z 7, puis « Le capteur ne sent pas le stylo » (calage à la main).
 
-Réglage « Calage : capteur / à la main / gravité » et pression visée (10 à 200 g, 80 g par défaut, par pas de 10) sur
-l'écran « Stylo i sur n » (`OD3D Stylo Calage` : 0 capteur, 1 à la main, 2 gravité ; `OD3D Stylo Pression`) ; un
-fichier peut la donner pour chaque stylo (`M2021 Q`). Le seuil du contact reste 30 g (`OD3D Stylo Seuil`, plus à
+Bouton « Calage : capteur / à la main / gravité » et pression visée (10 à 200 g, 80 g par défaut, par pas de 10) sur
+l'écran « Stylo i sur n » (`OD3D Stylo Pression`) ; un fichier peut donner la pression pour chaque stylo (`M2021 Q`).
+**Chaque travail part du capteur** (T170, bêta .50 : « il faut que ce soit activé de base ») : `M2020` remet le calage
+au capteur ; le bouton le change pour ce travail seulement, rien n'est gardé (l'ancien réglage `OD3D Stylo Calage`, qui
+restait sur « à la main » après les essais de la .49, est retiré : `DeprecatedStore`). Le repli sur la main, quand le
+capteur ne peut pas servir, reste, avec sa raison à l'écran, pour le stylo en cours. Le seuil du contact reste 30 g (`OD3D Stylo Seuil`, plus à
 l'écran). Une seule fois (mémorisé, `OD3D Stylo Doigt`), stylo monté : le test du doigt (§4). Par le capteur :
 - **Z** (§5 du plan du 11/12, après la mine cassée à 2000 g par l'ancien firmware) : seulement si un dépassement est
   connu (le dernier calage réussi, `OD3D Stylo Depasse`) ; sinon « Premier calage à la main. Le capteur s'en servira
   ensuite. ». Pointe au-dessus de la poche (Z 91), puis vite jusqu'à `z_libre` (le plus haut de « attendu + 20 » et Z 35 :
-aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un seul palpage
-  (`stylo_math::palper_pas`, testé contre un ressort) : pas de 0,1 mm à 4 mm/s, force surveillée, jusqu'à 2 mm
-  au-dessus du contact attendu, puis la passe fine (§5 bis, idée de l'utilisateur pour les pointes fragiles) : pas de
+aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un seul mouvement surveillé (7,8 mm/s
+  pour 80 g, 1,8 pour 20 g) jusqu'à 2 mm au-dessus du contact attendu, puis la passe fine (§5 bis, idée de l'utilisateur pour les pointes fragiles) : pas de
   0,01 mm, 40 ms d'attente (la cellule donne 320 échantillons/s, le plateau se pose), moyenne de 4 échantillons frais,
   jusqu'à la pression visée (10 à 200 g, 80 par défaut, `M2021 Q`) ; le dépassement est pris là, puis la pointe remonte
-  de 2 mm. Le zéro en l'air est une moyenne de 0,5 s avec le bruit : seuil de contact = 3 écarts-types, 5 g au moins,
+  de 2 mm. Calage Z : environ 22 s à 80 g, dont 16 s de passe fine. Le zéro en l'air est une moyenne de 0,5 s avec le bruit : seuil de contact = 3 écarts-types, 5 g au moins,
   la moitié de la pression visée au plus ; bruit au-delà du quart de la pression visée : 1,5 s de plus, puis « Capteur
   trop agité pour N g. Calage à la main. ». Bornes : **limite depuis le zéro en l'air**, le plus petit de 250 g et du
   plus grand de 3 × la pression visée et 60 g (arrêt, remontée de 1 mm, « Trop de pression : N g. La pointe a été
@@ -248,7 +255,7 @@ aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un
   Prusa lève le plateau ;
 - **X/Y**, à chaque stylo (§4 du plan du 11/12 : le stylo a peut-être bougé dans la bague) : d'abord la recherche
   rapide (`chercher_rond_rapide`, testée) depuis le dernier centre : un toucher sur lui, puis chaque bord en X, puis en Y
-  par le milieu trouvé, encadré entre 3 et 7 mm puis trois dichotomies : 21 touchers, environ 20 s. Un encadrement
+  par le milieu trouvé, encadré entre 3 et 7 mm puis trois dichotomies : 21 touchers, environ 9 s à 80 g (19 s à 20 g). Un encadrement
   faux (le rond n'est pas à ± 1 mm de l'endroit attendu) : la recherche complète ci-dessous ;
 - **X/Y**, recherche complète : toucher du dessus du rond (attendu à 11 mm ± 1,5), recherche en spirale (3 × 3 points à ± 4 mm) si le
   premier toucher le manque, puis les bords : cordes en X, en Y par le milieu trouvé, de nouveau en X par le centre
@@ -267,20 +274,41 @@ interrompt le calage automatique à tout moment. Une pointe feutre peut marquer 
 
 **La porte.** Porte-stylo monté, la tête tout à l'avant tape la porte fermée de 5 à 10 cm (mesure de l'utilisateur du
 11/12, T120). L'origine Y de la CORE One se fait à l'avant : porte fermée, elle serait fausse. D'où :
-- en mode stylo, la porte reste **ouverte** : étape « Ouvrez la porte » avant la première origine (capteur absent :
-  l'utilisateur confirme « Elle est ouverte ») ; porte fermée pendant un mouvement, pendant le
-  tracé (STY-03) ou pendant l'origine et la mesure du plateau (STY-09) : **arrêt net** (`planner.quick_stop()`, puis l'arrêt de l'impression de Prusa) : les segments en file
-  ne s'exécutent pas, la position est perdue (X/Y sans origine), donc ni nouvelle origine ni parcage ; seule la levée du
-  plateau de l'arrêt de Prusa a lieu (la pointe s'écarte de la feuille) ; puis « Porte fermée : tracé arrêté. Retirez
-  le stylo. ». Porte fermée pendant une attente (un bouton du guide) : nos trajets attendent (« Rouvrez la porte ») ;
-  en pause, la reprise est refusée tant qu'elle est fermée ;
+- en mode stylo, la porte est **ouverte** pour l'origine, la mesure du plateau, les échanges (buse en Y 40) et les
+  calages : étape « Ouvrez la porte » avant la première origine (capteur absent : l'utilisateur confirme « Elle est
+  ouverte »). Porte fermée pendant l'origine et la mesure du plateau (STY-09), ou pendant un de nos trajets (STY-03) :
+  **arrêt net** (`planner.quick_stop()`, puis l'arrêt de l'impression de Prusa) : les segments en file ne s'exécutent
+  pas, la position est perdue (X/Y sans origine), donc ni nouvelle origine ni parcage ; seule la levée du plateau de
+  l'arrêt de Prusa a lieu (la pointe s'écarte de la feuille) ; puis « Porte fermée : tracé arrêté. Retirez le stylo. ».
+  Porte fermée pendant une attente (un bouton du guide) : nos trajets attendent (« Rouvrez la porte ») ; en pause, la
+  reprise est refusée tant qu'elle est fermée. Toute attente de la porte repart seule quand elle est restée ouverte
+  500 ms (`porte_stable_ms` : une porte qui rebondit ne relance rien), la butée avant tombée avant le mouvement suivant ;
+- **départ porte fermée** (T171, bêta .50 : « il faudrait qu'il relance l'impression automatiquement ») : un fichier
+  stylo n'est plus mis en pause avant son `M2020` (la pause de Prusa vidait la file et restait une fois la porte
+  ouverte) ; `M2020` montre « Ouvrez la porte » et continue seul. Porte refermée avant l'origine : l'origine mise en
+  file par `M2020` attend « Ouvrez la porte » (avec « Arrêter »), puis part seule (`refuse_origine`, au début de
+  `G28_no_parser`, dans un G-code de l'impression ; ailleurs, et stylo monté, refus comme avant) ;
+- **porte fermée pendant le tracé** (T172, bêta .50 : « si la tête d'impression va jusque-là il faut stopper, sinon ne
+  pas stopper ») : zone avant = Y natif de la buse sous `Y_MIN_POS + zone_avant_porte` (81 mm), là où la butée avant
+  est posée. La tête et tout ce qui est déjà parti hors de la zone : le tracé continue. Un mouvement qui entrerait dans
+  la zone attend « Rouvrez la porte » : la file (hors de la zone) se finit, puis il repart seul, à la même place ; la
+  butée ne le rogne jamais (crochet en tête de `apply_motion_limits`, seul endroit où elle rogne). La tête, ou un
+  mouvement déjà donné au planificateur, dans la zone : arrêt net (STY-03). Décision pure et testée :
+  `stylo_math::decider_porte`. Ce qui est déjà parti : la file du planificateur, relue depuis sa tête
+  (`stylo_math::y_min_file` : chaque bloc donne son déplacement en Y, cartésien, depuis `Planner::position_float` ;
+  PreciseStepping ne libère un bloc qu'en commençant le suivant, la file tient donc tout le chemin pas encore fait),
+  et le reste du mouvement en cours de découpe (de la tête de file à son but). Pendant une pause du tracé, la même
+  règle ; pendant la reprise (trajets de Prusa qui ne peuvent pas attendre), arrêt comme avant. Pendant l'attente, la
+  pointe reste où le trait s'arrête (un feutre peut y marquer un point). La tête suit le chemin prévu à quelques
+  millimètres près (lissage de l'input shaper) : la zone de 100 mm garde 38 mm de marge sur les 62 mm mesurés devant la
+  buse (§7) ;
 - réglage mémorisé « Porte-stylo monté » (`OD3D Porte Stylo`), mis à Oui au premier travail au stylo, demandé à la fin
   (« Le porte-stylo reste-t-il monté ? »). À Oui, toute impression normale est refusée dès son départ, porte ouverte
   ou non (STY-10 : « Porte-stylo monté : impression refusée. Retirez-le, puis relancez. », avec « Je l'ai retiré »
   qui le remet à Non) ; stylo monté, elle est refusée aussi avant toute chauffe (STY-13, puis E12). À Oui et porte
-  fermée : toute origine est refusée (« Porte-stylo monté : ouvrez la porte, ou retirez-le. »), une impression en
-  cours (d'avant le réglage) se met en pause, et la butée logicielle avant est relevée à 100 mm de l'avant de la course
-  (`zone_avant_porte`) pour tout mouvement d'axes connus, parcages de Prusa compris ;
+  fermée : toute origine hors du travail au stylo est refusée (« Porte-stylo monté : ouvrez la porte, ou
+  retirez-le. »), une impression normale en cours se met en pause, et la butée logicielle avant est relevée à 100 mm de
+  l'avant de la course (`zone_avant_porte`) pour tout mouvement d'axes connus, parcages de Prusa compris ;
 - l'arrêt d'urgence de porte de Prusa, s'il est activé, bloquerait tout mouvement porte ouverte : le fichier stylo est
   alors refusé (« Arrêt d'urgence de porte actif… »).
 
@@ -299,7 +327,8 @@ réussi, jamais de calage par le capteur. Pendant les palpages, un contact compt
 ## 5. Calage par gravité (A1, au choix)
 
 Le moteur ne descend jamais un stylo vers la tôle : c'est le stylo qui descend. Par défaut du 11/12 au premier essai,
-puis un choix parmi trois (le capteur redevient le défaut, §4 du plan du 11/12). Par gravité :
+puis un choix parmi trois (le capteur redevient le défaut, §4 du plan du 11/12 ; depuis T170, choisi pour le travail
+en cours seulement). Par gravité :
 1. « Stylo i sur n » : « Gardez-le en main : la tête va au-dessus de la poche. » (un stylo resté dans la bague : « Retirez
    le stylo de la bague. » d'abord) ;
 2. bague vide, la buse va au-dessus de la poche (calage X/Y mémorisé ou nominal), à Z 20 (`z_gravite`) ;
@@ -399,7 +428,8 @@ la buse pour 19,2 à la tête : **39,1 mm de plus** (la tête de vis : 50 mm de 
 entre 45 et 100 mm au-dessus de la pointe de la buse.
 C'est l'origine Y, devant, qui est en jeu : porte ouverte la pièce passe dans l'ouverture (l'origine marche, essai du
 11/12) ; porte fermée elle taperait la porte et l'origine serait fausse : d'où la règle actuelle, gardée (porte-stylo
-monté et porte fermée, toute origine est refusée ; stylo monté, toujours).
+monté et porte fermée, pas d'origine porte fermée : celle d'un travail au stylo attend la porte depuis T171, les autres
+sont refusées ; stylo monté, toujours refusée).
 
 **Options pour une origine porte fermée** : (a) origine faite avant de monter la pièce, puis plus d'origine : marche,
 mais moteurs coupés = pièce à démonter ; (b) origine Y vers le fond en mode « porte-stylo monté » : le sens est fixé à

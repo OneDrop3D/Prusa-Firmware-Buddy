@@ -1374,6 +1374,26 @@ TEST_CASE("stylo T182b : un contact vu en l'air à chaque toucher fait une ligne
     CHECK_THAT(t.centre.y, WithinAbs(rond.centre.y, 0.13));
 }
 
+TEST_CASE("stylo R4 : un contact impossible pendant la recherche du rond fait refaire le toucher") {
+    const float d = 20, dessus_max = d + rond_haut + rond_haut_tolerance; // 32,5 : pointe sur le plus haut dessus possible
+    const float haut0 = dessus_max + au_dessus_du_rond; // 33,5 : départ des touchers avant le premier contact
+    // Avant le premier contact : plus haut que le plus haut dessus possible du rond, c'est en l'air
+    CHECK(contact_impossible(haut0 - 0.01f, false, dessus_max, haut0)); // contact dès le départ (faux contact)
+    CHECK(contact_impossible(dessus_max + 0.1f, false, dessus_max, haut0));
+    CHECK_FALSE(contact_impossible(dessus_max - 0.1f, false, dessus_max, haut0));
+    CHECK_FALSE(contact_impossible(d + rond_haut - rond_haut_tolerance, false, dessus_max, haut0)); // le plus bas dessus possible
+    // Après le premier contact (dessus senti à 31, haut = 32) : à moins de 0,5 mm sous « haut », c'est en l'air
+    const float haut = 31 + au_dessus_du_rond;
+    CHECK(contact_impossible(haut - 0.01f, true, dessus_max, haut));
+    CHECK(contact_impossible(31.6f, true, dessus_max, haut));
+    CHECK_FALSE(contact_impossible(31.4f, true, dessus_max, haut));
+    CHECK_FALSE(contact_impossible(31, true, dessus_max, haut)); // le dessus senti
+    // L'attente avant la tare, dans ce que propose la relecture (150 à 300 ms ; Prusa : 300 ms avant un palpage)
+    CHECK(toucher_pose_ms >= 150);
+    CHECK(toucher_pose_ms <= 300);
+    CHECK(toucher_refaits_max == 2);
+}
+
 TEST_CASE("stylo T183 : le toucher de la hauteur dans la poche tourne sur 5 points, loin des murs, tous mesurés") {
     CHECK(point_poche(0).x == point_calage_z.x); // le premier : le point d'avant
     CHECK(point_poche(0).y == point_calage_z.y);

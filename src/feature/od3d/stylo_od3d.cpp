@@ -1034,42 +1034,58 @@ namespace {
     Auto xy_auto(Point depart, float d) {
         float haut = 0, bas = 0;
         bool dessus = false, main = false;
+        const float dessus_max = d + rond_haut + rond_haut_tolerance; // la buse, pointe sur le plus haut dessus possible du rond
         const auto touche = [&](Point p) {
-            aller(p.x, p.y, haut);
-            // Un seul mouvement jusqu'à « bas », arrêt net au contact (bêta .49 : plus de pas fins arrêt-départ). T182b : le
-            // contact se compte depuis une tare prise pointe en l'air au début de ce toucher (tare_du_pas), plus depuis le
-            // zéro du début de la recherche. Une recherche fait jusqu'à 45 touchers en une minute, chacun pousse la pointe
-            // jusqu'à la limite au pire : un reste de force (stylo ou pièce imprimée, comme au test du doigt, T181) ou la
-            // dérive de la cellule au-delà du seuil (5 g) faisait voir un contact dès le départ de chaque toucher, en l'air :
-            // la recherche d'un bord avançait de 1 mm en 1 mm sur une ligne sans descendre, jusqu'au refus (« il fait une
-            // ligne et ne touche même pas le rond »). La limite reste comptée depuis le zéro en l'air (§5)
-            const Fin f = mouvement_surveille({ p.x, p.y, bas }, vitesse_sure(limite(), seuil_contact()), seuil_contact(), limite(), true);
-            if (f == Fin::trop_fort) {
-                relever(remontee);
-                oublier(false);
-                st_valeurs[0] = int16_t(std::lround(limite()));
-                (void)attendre(Etape::trop_fort); // puis à la main (ou arrêt)
-                main = true;
-                return Toucher::erreur;
-            }
-            if (f == Fin::main || f == Fin::arret || f == Fin::muet) {
-                if (f == Fin::main) {
-                    relever(releve_sortie);
+            for (uint8_t refait = 0;; ++refait) {
+                aller(p.x, p.y, haut);
+                // R4 : la tête se pose avant la tare de ce toucher
+                if (!patienter(toucher_pose_ms)) {
+                    main = false;
+                    return Toucher::erreur;
                 }
-                main = f == Fin::main;
-                return Toucher::erreur;
+                // Un seul mouvement jusqu'à « bas », arrêt net au contact (bêta .49 : plus de pas fins arrêt-départ). T182b : le
+                // contact se compte depuis une tare prise pointe en l'air au début de ce toucher (tare_du_pas), plus depuis le
+                // zéro du début de la recherche. Une recherche fait jusqu'à 45 touchers en une minute, chacun pousse la pointe
+                // jusqu'à la limite au pire : un reste de force (stylo ou pièce imprimée, comme au test du doigt, T181) ou la
+                // dérive de la cellule au-delà du seuil (5 g) faisait voir un contact dès le départ de chaque toucher, en l'air :
+                // la recherche d'un bord avançait de 1 mm en 1 mm sur une ligne sans descendre, jusqu'au refus (« il fait une
+                // ligne et ne touche même pas le rond »). La limite reste comptée depuis le zéro en l'air (§5)
+                const Fin f = mouvement_surveille({ p.x, p.y, bas }, vitesse_sure(limite(), seuil_contact()), seuil_contact(), limite(), true);
+                if (f == Fin::trop_fort) {
+                    relever(remontee);
+                    oublier(false);
+                    st_valeurs[0] = int16_t(std::lround(limite()));
+                    (void)attendre(Etape::trop_fort); // puis à la main (ou arrêt)
+                    main = true;
+                    return Toucher::erreur;
+                }
+                if (f == Fin::main || f == Fin::arret || f == Fin::muet) {
+                    if (f == Fin::main) {
+                        relever(releve_sortie);
+                    }
+                    main = f == Fin::main;
+                    return Toucher::erreur;
+                }
+                if (f == Fin::cible) {
+                    return Toucher::vide;
+                }
+                const float z = current_position.z;
+                if (contact_impossible(z, dessus, dessus_max, haut)) { // R4 : un contact en l'air, pas le rond
+                    SERIAL_ECHOLNPAIR("pen disc touch: impossible contact at ", z, ", redo ", int(refait));
+                    if (refait < toucher_refaits_max) {
+                        continue; // aller() remonte d'abord à « haut »
+                    }
+                    main = true; // trois de suite : la recherche s'arrête, calage à la main
+                    return Toucher::erreur;
+                }
+                if (!dessus) { // premier contact : le dessus du rond fixe la suite
+                    dessus = true;
+                    haut = z + au_dessus_du_rond;
+                    bas = z - profondeur_toucher(souplesse, seuil_contact(), st_pression.load()); // juste sous le dessus : le cône d'un feutre ne touche pas le bord
+                }
+                do_blocking_move_to_z(haut, vitesse_z);
+                return Toucher::contact;
             }
-            if (f == Fin::cible) {
-                return Toucher::vide;
-            }
-            const float z = current_position.z;
-            if (!dessus) { // premier contact : le dessus du rond fixe la suite
-                dessus = true;
-                haut = z + au_dessus_du_rond;
-                bas = z - profondeur_toucher(souplesse, seuil_contact(), st_pression.load()); // juste sous le dessus : le cône d'un feutre ne touche pas le bord
-            }
-            do_blocking_move_to_z(haut, vitesse_z);
-            return Toucher::contact;
         };
         const auto garder = [&](Point centre) {
             buse_rond = centre;
@@ -1125,7 +1141,6 @@ namespace {
             }
             // T182c : la pointe part de la hauteur du calage à la main (2 mm au-dessus du plus haut dessus possible du rond)
             // et ne descend jamais sous ce dessus ; X/Y à 15 mm au plus du nominal, comme le calage à la main
-            const float dessus_max = d + rond_haut + rond_haut_tolerance;
             aller(current_position.x, current_position.y, std::max(current_position.z, dessus_max + e7_au_dessus_du_rond));
             const Point n = buse_au_rond_nominale;
             Bornes b = bornes({ n.x - jeu_xy, n.y - jeu_xy }, { n.x + jeu_xy, n.y + jeu_xy }, dessus_max, false);

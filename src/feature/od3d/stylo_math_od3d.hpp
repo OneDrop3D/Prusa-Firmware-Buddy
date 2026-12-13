@@ -620,6 +620,19 @@ constexpr float vitesse_main(float limite, float seuil) {
 }
 
 inline constexpr float au_dessus_du_rond = 1.f; ///< pointe entre deux touchers
+/// R4 (relecture du lot 52) : la tare de chaque toucher (T182b) venait 30 ms après le trajet X/Y (Prusa attend 300 ms avant
+/// un palpage, Z_FIRST_PROBE_DELAY) ; et le premier contact fixe « haut » et « bas » pour toute la recherche : un faux
+/// contact en l'air arrêtait tous les touchers suivants au-dessus du rond. Attente avant la tare, et un contact impossible
+/// fait refaire ce toucher (deux fois au plus ; ensuite la recherche s'arrête, calage à la main)
+inline constexpr uint16_t toucher_pose_ms = 200;
+inline constexpr float contact_marge_haut = 0.5f;
+inline constexpr uint8_t toucher_refaits_max = 2;
+/// z : la buse à l'arrêt du toucher ; dessus : un premier contact a été senti ; dessus_max : la buse quand la pointe est sur
+/// le plus haut dessus possible du rond (d + 12,5) ; haut : la buse entre deux touchers (le dessus senti + 1 mm). Impossible
+/// avant le premier contact : plus haut que dessus_max ; ensuite : à moins de 0,5 mm sous « haut »
+constexpr bool contact_impossible(float z, bool dessus, float dessus_max, float haut) {
+    return dessus ? z > haut - contact_marge_haut : z > dessus_max;
+}
 inline constexpr float bord_pas = 1.f; ///< recherche d'un bord, puis affinage entre le dernier contact et le premier vide
 inline constexpr float bord_pas_fin = 0.25f;
 inline constexpr float bord_max = rond_diametre + rond_diametre_tolerance + 1; ///< pas de bord si loin (départ au bord du rond) : ce n'est pas le rond

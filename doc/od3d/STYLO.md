@@ -325,7 +325,12 @@ aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un
   `chercher_rond` ; l'explication la plus probable du retour, sans trace pour la prouver). Pas de trait d'encre possible
   pendant la recherche avec un dépassement juste : tous les X/Y s'y font à « haut », 1 mm au-dessus du plus haut dessus
   possible du rond avant le premier contact, 1 mm au-dessus du dessus senti ensuite, et rien de la base n'est plus haut
-  que le rond ;
+  que le rond. **R4 (relecture du lot 52)** : la tête se pose 200 ms après chaque trajet X/Y, avant la tare du toucher
+  (`toucher_pose_ms` ; elle venait 30 ms après ; Prusa attend 300 ms avant un palpage) ; un contact impossible, plus haut
+  que le plus haut dessus possible du rond avant le premier contact, ou à moins de 0,5 mm sous « haut » ensuite
+  (`stylo_math::contact_impossible`, testé), fait refaire ce toucher, deux fois au plus, puis arrête la recherche (calage
+  à la main) : un faux contact en l'air ne fixe plus « haut » et « bas » pour toute la recherche. Environ 4 à 9 s de plus
+  par calage (21 à 45 touchers) ;
 - **T182c** : toujours introuvable après ces recherches (nouvelle pièce, base déplacée) : « Rond introuvable. Amenez la
   pointe au-dessus du rond, puis confirmez. », avec la croix du calage à la main (pointe 2 mm au-dessus du plus haut dessus
   possible du rond, jamais plus bas ; X/Y à 15 mm au plus du nominal) ; la même recherche repart du point montré, une

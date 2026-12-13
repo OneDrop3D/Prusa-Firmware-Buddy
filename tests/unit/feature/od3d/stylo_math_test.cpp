@@ -767,7 +767,7 @@ constexpr float y_porte_coreone = -19 + zone_avant_porte;
 
 TEST_CASE("stylo T172 : porte fermée pendant le tracé : continuer, attendre ou arrêter") {
     constexpr float yp = y_porte_coreone;
-    CHECK(yp == 81);
+    CHECK(yp == 101); // A7 : 120 mm de l'avant de la course, en attendant la mesure sur la machine
     // Rien de parti dans la zone : le tracé continue (appel de la boucle, ou mouvement qui reste hors de la zone)
     CHECK(decider_porte(150, absent, yp) == Porte::continuer);
     CHECK(decider_porte(150, 120, yp) == Porte::continuer);
@@ -816,8 +816,9 @@ TEST_CASE("stylo T172 : plus petit Y de la file du planificateur, relue depuis s
     CHECK(decider_porte(y_min_file(150, 2, lire), absent, y_porte_coreone) == Porte::arreter);
     // Blocs qui ne bougent pas en Y (X seul, levée en Z, synchronisation : dy 0)
     const auto plat = [](uint8_t) { return 0.f; };
-    CHECK_THAT(y_min_file(95, 31, plat), WithinAbs(95, 1e-4));
-    CHECK(decider_porte(y_min_file(95, 31, plat), absent, y_porte_coreone) == Porte::continuer);
+    CHECK_THAT(y_min_file(115, 31, plat), WithinAbs(115, 1e-4));
+    CHECK(decider_porte(y_min_file(115, 31, plat), absent, y_porte_coreone) == Porte::continuer);
+    CHECK(decider_porte(y_min_file(95, 31, plat), absent, y_porte_coreone) == Porte::arreter); // A7 : 95 est dans la zone
     // Inconnu (NaN) : le reste
     const auto nan = [](uint8_t k) { return k == 1 ? NAN : 1.f; };
     CHECK(std::isnan(y_min_file(150, 3, nan)));

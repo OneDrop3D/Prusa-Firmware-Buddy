@@ -1713,7 +1713,7 @@ void step() {
         soft_endstops_enabled = true; // un M211 S0 du fichier ne lève pas les butées du dessin
     }
 
-    // Porte-stylo monté, porte fermée : rien ne va à moins de 100 mm de l'avant (butée logicielle, pour tout ce qui
+    // Porte-stylo monté, porte fermée : rien ne va à moins de zone_avant_porte de l'avant (butée logicielle, pour tout ce qui
     // bouge axes connus : parcages de Prusa compris)
     const bool fermee = (actif || porte_stylo_) && porte() == DoorSensor::State::door_closed;
     const bool imprime = marlin_server::is_printing() && !marlin_server::aborting_or_aborted();

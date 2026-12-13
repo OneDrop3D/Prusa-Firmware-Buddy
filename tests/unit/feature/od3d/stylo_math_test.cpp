@@ -372,6 +372,10 @@ TEST_CASE("stylo STY-01 : contact dans les deux sens, test du doigt") {
         }, 6000);
         CHECK(pose.reussi == -1);
         CHECK(pose.reprise >= 0);
+        // R1 (relecture du lot 52), limite connue et dite dans STYLO.md : un doigt resté posé à 15 g sans trembler (1 g) passe
+        // (moins que la moitié de la poussée) ; un relâchement sous un quart de la poussée bloquerait le reste de 12 g plus haut
+        const FinDoigt leger = jouer_doigt([&](uint32_t ms) { return (ms < 1000 ? 0.f : ms < 1500 ? signe * 60 : signe * 15) + bruit(1); }, 6000);
+        CHECK(leger.reussi >= 1500 + int32_t(doigt_calme_ms));
         // Une poussée tenue sans bouger (impossible à la main) : calme, mais loin du repos : jamais réussi, reprise
         const FinDoigt tenue = jouer_doigt([&](uint32_t ms) { return ms < 500 ? 0.f : signe * 60; }, 6000);
         CHECK(tenue.reussi == -1);

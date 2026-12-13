@@ -493,8 +493,11 @@ relâchement pendant 3 s (`doigt_lacher_ms`) fait reprendre le test depuis « Ne
 moins de la moitié de la poussée du repos et **calme** : dans une bande de 2 × seuil pendant 0,3 s. Avant (C1), un seul
 échantillon sous le seuil (5 g au moins) depuis le zéro : une pointe tenue par une bague imprimée qui garde quelques
 grammes après la poussée, ou une cellule qui dérive, ne finissait jamais le test ; une poussée forte sur la buse faisait
-traverser zéro à la force et passait. Un doigt posé sur une pointe tenue par une pièce raide (2000 g/mm) ne garde pas sa
-force dans 10 g pendant 0,3 s : rien ne part tant qu'il y est (R-c). La cellule ne distingue pas une poussée sur la buse
+traverser zéro à la force et passait. Un doigt qui tremble sur une pointe tenue par une pièce raide (2000 g/mm) ne garde
+pas sa force dans la bande de 2 × seuil pendant 0,3 s : rien ne part tant qu'il appuie. **Limite (R1, relecture du lot
+52)** : un doigt resté posé qui appuie moins que la moitié de la poussée (20 g pour 80 g visés) sans trembler passe (banc :
+15 g, 1 g de tremblement) ; un relâchement sous max(seuil, un quart de la poussée) l'arrêterait, mais bloquerait aussi le
+test avec un reste de force de 12 g dans la bague (scénario des tests) : pas pris. La cellule ne distingue pas une poussée sur la buse
 d'une poussée sur la pointe (une seule force, même sens) : le texte le dit. `stylo_math::TestDoigt`, testé ; avant C1,
 2 × seuil suffisait (10 g possibles) et la tête partait pendant que le doigt appuyait encore. « À la main » à tout moment. Sans test réussi, jamais de calage par le capteur. Pendant les palpages, un contact compte dans les deux sens (`|force| ≥ seuil`,
 `stylo_math::contact`).

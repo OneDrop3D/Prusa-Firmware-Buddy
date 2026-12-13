@@ -870,6 +870,16 @@ TEST_CASE("stylo T175 : décompte « Départ dans N s » avant tout départ ou r
     CHECK(secondes_restantes(-40) == 0);
 }
 
+TEST_CASE("stylo A2 : le décompte ne compte que s'il est à l'écran") {
+    CHECK(decompte_vu_ms == 500);
+    CHECK_FALSE(decompte_visible(0, 1000)); // l'écran n'a jamais confirmé
+    CHECK(decompte_visible(1000, 1000));
+    CHECK(decompte_visible(1000, 1499)); // une confirmation par tour de l'interface (100 ms) : large marge
+    CHECK_FALSE(decompte_visible(1000, 1500)); // 500 ms sans confirmation : caché (boîte de message, veille), on repart de 3 s
+    CHECK(decompte_visible(0xfffffff0u, 0x100u)); // l'heure repasse par 0
+    CHECK_FALSE(decompte_visible(0xfffffff0u, 0x300u));
+}
+
 TEST_CASE("stylo R8 : capteur de porte filtré, une lecture isolée ne compte pas") {
     constexpr uint8_t absent_ = 0, ouverte = 1, fermee = 2; // buddy::DoorSensor::State
     FiltrePorte f;

@@ -120,6 +120,9 @@ Vue vue();
 const char *nom();
 /// montree : l'étape que l'écran montrait quand le bouton a été pressé (une demande faite pour une autre est ignorée)
 void demander(Etape montree, Demande d, int16_t centiemes = 0);
+/// A2 : l'écran montre le décompte (Etape::decompte), dessiné, sans dialogue par-dessus, écran allumé ; appelé à chaque
+/// tour de l'interface tant que c'est vrai. Marlin ne compte les 3 s que pendant ce temps
+void decompte_vu();
 
 /// Contenu de M2020 contrôlé (M2020_od3d.cpp) : chauffes coupées, guide jusqu'à la mesure du plateau
 void m2020(const stylo_math::Entree &e);

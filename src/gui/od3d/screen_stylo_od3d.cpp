@@ -1,6 +1,7 @@
 /// @file
 #include "screen_stylo_od3d.hpp"
 #include "screen_printing_od3d.hpp"
+#include "sleep_gui_od3d.hpp"
 #include "spinner_od3d.hpp"
 #include "value_editor_od3d.hpp"
 
@@ -320,6 +321,11 @@ void ScreenStylo::update() {
         show(v, nouvelle);
     }
     show_moving(v);
+    // A2 : le décompte est à l'écran depuis un tour au moins (un dessin est passé), rien par-dessus, écran allumé : Marlin
+    // peut compter ; sinon il attend (une boîte de message, une machine à états de Prusa, la veille cachent le décompte)
+    if (shown.etape == Etape::decompte && !nouvelle && !GetFirstDialog() && !sleep::screen_off()) {
+        stylo::decompte_vu();
+    }
 
     // L'anneau suit l'heure ; la force, la hauteur et la flèche du schéma, 4 fois par seconde
     const uint32_t now = ticks_ms();
@@ -374,8 +380,11 @@ void ScreenStylo::click(uint8_t tag) {
         show_settings();
         mark(stylo_page::threshold);
     } else if (tag == M::tag_foot0 + 2) {
-        if (shown.etape == Etape::auto_z || shown.etape == Etape::auto_xy || shown.etape == Etape::auto_feuille) {
-            stylo::demander(shown.etape, Demande::second); // relecture R7 : la descente s'arrête pendant la question
+        const Etape e = shown.etape;
+        if (e == Etape::auto_z || e == Etape::auto_xy || e == Etape::auto_feuille || e == Etape::porte_ouvrir || e == Etape::porte_fermee || e == Etape::retenu) {
+            // relecture R7 : la descente s'arrête pendant la question ; A2 : une porte qui s'ouvre pendant la question ne
+            // fait rien partir (départ retenu, puis « Reprendre » si on n'arrête pas)
+            stylo::demander(e, Demande::second);
         }
         if (MsgBoxWarning(_("Are you sure to stop this printing?"), Responses_YesNo, 1) == Response::Yes) {
             marlin_client::print_abort();

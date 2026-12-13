@@ -44,6 +44,7 @@ namespace {
     std::atomic<bool> st_blanc = false;
     std::atomic<int16_t> st_valeurs[4] {};
     std::atomic<uint32_t> st_demande = 0; ///< stylo_math::paquet_demande : étape montrée, demande, centièmes
+    std::atomic<uint32_t> st_vu = 0; ///< A2 : ticks_ms() de la dernière confirmation de l'écran que le décompte est affiché
 
     /// La demande en attente, si elle a été faite pour l'étape affichée maintenant (relecture R1) ; vide sinon
     DemandeLue prendre_demande() {
@@ -284,26 +285,39 @@ namespace {
         }
     }
 
-    /// T171, T172, T175, et nos trajets : montre e porte fermée. Porte ouverte, « Départ dans 3 s » (T175 : la main est
-    /// encore à la porte, rien ne part à l'instant où elle s'ouvre) ; refermée pendant le décompte, on recommence (une
-    /// porte qui rebondit ne relance rien) ; « Annuler » pendant le décompte : rien ne part avant « Continuer », appuyé à
-    /// l'écran. Jamais l'étape d'avant (mesure comprise) pendant l'attente. Puis la butée avant tombe tout de suite (step()
-    /// ne l'a peut-être pas encore vue ouverte : elle rognerait le mouvement qui suit). Fil de Marlin, dans un G-code
-    /// (idle() y traite l'arrêt). Capteur absent : compté ouvert, comme avant. false : arrêt pendant l'attente
+    /// T171, T172 et nos trajets (mode stylo) : montre e porte fermée. Porte ouverte, « Départ dans 3 s » (T175 : la main
+    /// est encore à la porte, rien ne part à l'instant où elle s'ouvre) ; refermée pendant le décompte, on recommence (une
+    /// porte qui rebondit ne relance rien). A2 : le décompte ne compte que tant que l'écran confirme qu'il l'affiche
+    /// (decompte_visible) ; « Annuler » pendant le décompte, ou « Arrêter » pressé sur e ou sur « Porte ouverte.
+    /// Reprendre ? » (l'écran l'envoie avant sa question « Êtes-vous sûr ? »), retiennent le départ : plus rien ne part
+    /// avant « Reprendre », appuyé à l'écran porte ouverte, même si la porte se referme entre-temps. Jamais l'étape d'avant
+    /// (mesure comprise) pendant l'attente. Puis la butée avant tombe tout de suite (step() ne l'a peut-être pas encore vue
+    /// ouverte : elle rognerait le mouvement qui suit). Fil de Marlin, dans un G-code (idle() y traite l'arrêt). Capteur
+    /// absent : compté ouvert, comme avant. false : arrêt pendant l'attente
     bool attendre_porte(Etape e) {
         const Etape avant = st_etape;
-        uint32_t ouverte = 0; // porte vue ouverte depuis, 0 : fermée
-        bool tenu = false; // « Annuler » pendant le décompte
+        uint32_t ouverte = 0; // décompte affiché et porte ouverte depuis, 0 : pas commencé
+        bool tenu = false; // départ retenu : rien ne part avant « Reprendre »
+        st_vu = 0; // seul compte un décompte affiché pendant cette attente
         for (;;) {
+            // La demande est lue pour l'étape montrée au tour d'avant, avant d'en montrer une autre (montrer() l'effacerait)
+            const Etape montree = st_etape;
+            const Demande d = Demande(prendre_demande().demande);
+            if (d == Demande::second || (d == Demande::valider && montree == Etape::decompte)) {
+                tenu = true; // « Arrêter » (A2), ou « Annuler » pendant le décompte
+            } else if (d == Demande::valider && montree == Etape::retenu && porte() != DoorSensor::State::door_closed) {
+                break; // « Reprendre »
+            }
             if (porte() == DoorSensor::State::door_closed) {
                 ouverte = 0;
-                tenu = false;
+                st_vu = 0; // la confirmation d'un décompte d'avant ne vaut pas pour le suivant
                 montrer(e);
             } else if (tenu) {
                 montrer(Etape::retenu);
-                if (Demande(prendre_demande().demande) == Demande::valider) {
-                    break; // « Continuer »
-                }
+            } else if (!decompte_visible(st_vu, ticks_ms())) {
+                ouverte = 0; // A2 : pas (ou plus) à l'écran : rien ne compte, il repartira de 3 s
+                st_valeurs[0] = secondes_restantes(porte_decompte_ms);
+                montrer(Etape::decompte);
             } else {
                 if (!ouverte) {
                     ouverte = ticks_ms() | 1;
@@ -314,7 +328,6 @@ namespace {
                 }
                 st_valeurs[0] = secondes_restantes(reste);
                 montrer(Etape::decompte);
-                tenu = Demande(prendre_demande().demande) == Demande::valider; // « Annuler »
             }
             idle(true);
             if (arret()) {
@@ -1453,6 +1466,10 @@ const char *nom() {
 
 void demander(Etape montree, Demande d, int16_t centiemes) {
     st_demande = paquet_demande(uint8_t(montree), uint8_t(d), centiemes);
+}
+
+void decompte_vu() {
+    st_vu = ticks_ms() | 1;
 }
 
 // ---- Codes M ----

@@ -660,6 +660,15 @@ inline constexpr uint16_t porte_decompte_ms = 3000;
 /// T179, R2 : avant l'origine d'une impression 3D, « Retirez la vis du stylo. » attend 10 min au plus : la buse et le
 /// plateau chauffent pendant ce temps (le G-code de départ de Prusa chauffe avant son origine) ; puis l'impression s'arrête
 inline constexpr uint32_t attente_vis_ms = 10u * 60u * 1000u;
+/// A2 (relecture du 13/12) : le décompte n'avance que s'il est à l'écran. L'écran du guide le confirme à chaque tour (LOOP,
+/// toutes les 100 ms) où il le montre depuis un dessin au moins, sans dialogue par-dessus, écran allumé ; Marlin ne compte
+/// que si la dernière confirmation a moins de decompte_vu_ms, et recommence à 3 s sinon (sous une boîte de message, une
+/// machine à états de Prusa, l'écran éteint : rien ne part)
+inline constexpr uint16_t decompte_vu_ms = 500;
+/// vu : ticks_ms() de la dernière confirmation de l'écran (0 : aucune) ; maintenant : ticks_ms()
+constexpr bool decompte_visible(uint32_t vu, uint32_t maintenant) {
+    return vu != 0 && maintenant - vu < decompte_vu_ms;
+}
 /// Secondes montrées pendant le décompte : le reste [ms] arrondi au-dessus (3, 2, 1) ; 0 à la fin
 constexpr int16_t secondes_restantes(int32_t reste_ms) {
     return reste_ms > 0 ? int16_t((reste_ms + 999) / 1000) : 0;

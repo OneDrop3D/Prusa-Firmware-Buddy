@@ -76,8 +76,8 @@ namespace {
             return { .texte = N_("Crash detected: drawing stopped.\nRemove the pen."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
         case Etape::decompte: // T175 : la main est encore à la porte ; « Annuler » arrête le départ
             return { .texte = N_("Starting in %d s."), .principal = N_("Cancel"), .pic = P::door_open, .arret = false, .attente = true };
-        case Etape::retenu: // T175 : départ annulé ; le texte de porte_ouvrir, rien de nouveau à traduire
-            return { .texte = N_("Open the door.\nKeep it open during all the work: the pen holder sticks out in front."), .principal = N_("Continue"), .pic = P::door_open };
+        case Etape::retenu: // T175 : départ annulé ; R7 : la porte est ouverte, le texte le dit (« Ouvrez la porte » avant)
+            return { .texte = N_("Door open.\nResume?"), .principal = N_("Resume print"), .pic = P::door_open };
         case Etape::auto_feuille: // T176 : « Arrêter » arrête d'abord la descente (relecture R7), la poche reste
             return { .texte = N_("Automatic setting.\nThe tip touches the sheet."), .pic = P::sheet, .force = true, .attente = true };
         case Etape::retirer_vis: // T179 : impression 3D, avant l'origine ; la porte peut rester fermée ensuite

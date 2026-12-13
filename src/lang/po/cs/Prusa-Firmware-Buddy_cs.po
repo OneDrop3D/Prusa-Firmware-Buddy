@@ -15039,3 +15039,11 @@ msgstr ""
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen screw mounted: open the door, or remove the screw."
 msgstr "Šroub pera nasazen: otevřete dvířka, nebo šroub odstraňte."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Door open.\n"
+"Resume?"
+msgstr ""
+"Dvířka otevřena.\n"
+"Pokračovat?"

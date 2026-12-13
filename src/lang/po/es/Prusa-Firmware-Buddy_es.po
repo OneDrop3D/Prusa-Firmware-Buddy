@@ -15294,3 +15294,11 @@ msgstr ""
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen screw mounted: open the door, or remove the screw."
 msgstr "Tornillo del lápiz montado: abra la puerta o quite el tornillo."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Door open.\n"
+"Resume?"
+msgstr ""
+"Puerta abierta.\n"
+"¿Reanudar?"

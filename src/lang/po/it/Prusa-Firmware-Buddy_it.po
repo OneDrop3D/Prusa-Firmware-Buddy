@@ -15290,3 +15290,11 @@ msgstr ""
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen screw mounted: open the door, or remove the screw."
 msgstr "Vite della penna montata: aprire lo sportello o togliere la vite."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Door open.\n"
+"Resume?"
+msgstr ""
+"Sportello aperto.\n"
+"Riprendere?"

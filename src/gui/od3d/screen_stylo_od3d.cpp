@@ -85,6 +85,11 @@ namespace {
             return { .texte = N_("Remove the pen screw.\nIt would hit the door glass."), .principal = N_("It's done"), .pic = P::pen_out, .tone = Tone::warning };
         case Etape::arret_vis:
             return { .texte = N_("Pen screw not removed: print stopped."), .principal = N_("Ok"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
+        case Etape::refus_feuille: { // A6 : le calage revient à « Stylo i sur n »
+            const char *const haute = N_("The sheet is %d mm higher than expected.\nIs it flat?");
+            const char *const rien = N_("The tip did not feel the sheet.\nHas the pen moved?");
+            return { .texte = v.valeurs[0] > 0 ? haute : rien, .principal = N_("Ok"), .pic = P::sheet, .tone = Tone::warning };
+        }
         case Etape::refus_impression: // B1 : le texte de STY-10, d'avant T175
             return { .texte = N_("Pen holder mounted: printing refused.\nRemove it, then start again."), .principal = N_("Ok"), .second = N_("I removed it"), .pic = P::door_open, .tone = Tone::warning, .arret = false };
         case Etape::meme_base:
@@ -183,6 +188,7 @@ namespace {
         case Etape::detecte:
         case Etape::trop_fort:
         case Etape::decompte:
+        case Etape::refus_feuille: // « rien senti » n'a pas de %d : formatted() n'en lit pas
             t.formatted(params, int(n[0])).copyToRAM(full.data(), full.size());
             break;
         case Etape::refus_degagement:

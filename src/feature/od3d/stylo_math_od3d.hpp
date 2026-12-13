@@ -444,13 +444,18 @@ constexpr Point buse_sur_feuille(Point buse_au_rond, Point p) {
 /// jamais plus de feuille_course dessous (la tôle est sous le papier : seule la cellule ou la limite y mènerait)
 inline constexpr float feuille_dessus = 0.5f;
 inline constexpr float feuille_course = 1.f;
-/// Écart admis entre le contact sur la feuille et l'attendu ; au-delà, la poche reste (le papier n'est pas où on le croit)
+/// Écart admis entre le contact sur la feuille et l'attendu ; au-delà, le papier n'est pas où on le croit
 inline constexpr float feuille_ecart_max = 1.f;
 /// Palpage sur la feuille ; attendu : Z natif de la buse, pointe sur le papier (dépassement de la poche + papier)
 Palpage palpage_feuille(float attendu, float seuil, float pression);
 /// Dépassement lu sur la feuille, papier déduit (z_contact − papier : le fichier pose Z100 sur le papier, decalages()) ;
-/// celui de la poche si le contact est à plus de feuille_ecart_max de l'attendu (d_poche + papier), ou inconnu
+/// NaN si le contact est à plus de feuille_ecart_max de l'attendu (d_poche + papier), ou inconnu. A6 (relecture du
+/// 13/12) : plus jamais la valeur de la poche à la place : une feuille 1,2 mm plus haute (carton, pile, pas à plat) ferait
+/// appuyer la pointe 1,2 mm de plus (2,4 kg sur 2000 g/mm, la mine casse) ; le calage s'arrête et le dit
 float depassement_feuille(float d_poche, float z_contact);
+/// A6 : de combien la feuille est plus haute que prévu [mm, arrondi, au moins 1] quand depassement_feuille() la refuse
+/// parce qu'elle est plus haute ; 0 sinon
+int16_t feuille_plus_haute_mm(float d_poche, float z_contact);
 
 /// Mouvement continu surveillé (bêta .49 : « la montée est saccadée », « faire confiance à l'utilisateur ») : un appui à
 /// la main, un toucher du rond ou l'approche du palpage est un seul mouvement ; la cellule est lue à chaque échantillon et

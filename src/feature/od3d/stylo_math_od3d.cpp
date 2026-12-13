@@ -148,7 +148,12 @@ Palpage palpage_feuille(float attendu, float seuil, float pression) {
 }
 
 float depassement_feuille(float d_poche, float z_contact) {
-    return std::abs(z_contact - (d_poche + papier)) <= feuille_ecart_max ? z_contact - papier : d_poche;
+    return std::abs(z_contact - (d_poche + papier)) <= feuille_ecart_max ? z_contact - papier : NAN;
+}
+
+int16_t feuille_plus_haute_mm(float d_poche, float z_contact) {
+    const float ecart = z_contact - (d_poche + papier);
+    return ecart > feuille_ecart_max ? int16_t(std::max(1L, std::lround(ecart))) : 0;
 }
 
 Rect zone_pointe(const Rect &boite) {

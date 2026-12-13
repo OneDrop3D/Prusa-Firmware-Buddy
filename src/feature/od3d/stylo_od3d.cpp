@@ -1185,8 +1185,10 @@ namespace {
     /// le capteur dans la poche (il donne l'attendu). Comme dans la poche : zéro en l'air, mouvement surveillé jusqu'à
     /// feuille_dessus au-dessus de l'attendu, pas fins jusqu'à la pression visée, limite de force, jamais plus de
     /// feuille_course sous l'attendu ; puis la pointe remonte. d : le dépassement de la poche, remplacé par celui de la
-    /// feuille (papier déduit) s'il est à moins de feuille_ecart_max de l'attendu. Toucher sans résultat : la poche reste
-    /// (port série) ; trop de pression : dit, puis la poche reste
+    /// feuille (papier déduit) s'il est à moins de feuille_ecart_max de l'attendu. A6 : feuille plus haute que cela, rien
+    /// senti, ou trop de pression : le calage s'arrête, le dit, et revient à « Stylo i sur n » (jamais la poche en silence :
+    /// la pointe appuierait d'autant plus). Toucher interrompu (« Arrêter », À la main), pression pas atteinte, cellule
+    /// agitée ou muette au zéro : la poche reste (port série), comme pour un fichier sans X Y
     Calage caler_sur_feuille(float &d) {
         const Point b = buse_sur_feuille(buse_rond, point_z);
         // aller() monte d'abord si la pointe est plus bas (calage X/Y à la main : 12,5 mm au moins) : le X/Y se fait toujours
@@ -1204,14 +1206,21 @@ namespace {
             return Calage::arret;
         case Sonde::contact: {
             const float df = depassement_feuille(d, z);
-            SERIAL_ECHOLNPAIR("pen paper touch: depth ", df, ", pocket ", d);
+            SERIAL_ECHOLNPAIR("pen paper touch: depth ", df, ", pocket ", d, ", contact ", z);
+            if (std::isnan(df)) { // A6 : la feuille est plus haute que prévu (carton, pile, pas à plat)
+                st_valeurs[0] = feuille_plus_haute_mm(d, z);
+                return attendre(Etape::refus_feuille) == Reponse::valider ? Calage::e6 : Calage::arret;
+            }
             d = df;
             return Calage::ok;
         }
-        case Sonde::trop_fort:
+        case Sonde::trop_fort: // A6 : la feuille n'est pas où on l'attendait ; dit (palper : la limite), puis retour à E6
             oublier(false);
-            return attendre(Etape::trop_fort) == Reponse::valider ? Calage::ok : Calage::arret;
-        case Sonde::vide:
+            return attendre(Etape::trop_fort) == Reponse::valider ? Calage::e6 : Calage::arret;
+        case Sonde::vide: // A6 : rien senti 1 mm sous l'attendu : le stylo est remonté dans la bague, ou la feuille manque
+            SERIAL_ECHOLNPAIR("pen paper touch: nothing felt, pocket ", d);
+            st_valeurs[0] = 0;
+            return attendre(Etape::refus_feuille) == Reponse::valider ? Calage::e6 : Calage::arret;
         case Sonde::main:
         case Sonde::pression:
         case Sonde::agite:

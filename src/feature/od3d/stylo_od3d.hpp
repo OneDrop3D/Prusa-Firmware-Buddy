@@ -76,6 +76,7 @@ enum class Etape : uint8_t {
     refus_impression, ///< STY-10, B1 : impression 3D refusée, porte-stylo monté et « Impressions 3D avec le porte-stylo » à Non
     retirer_vis, ///< T179 : impression 3D, avant l'origine : « Retirez la vis du stylo. », « C'est fait » (10 min au plus)
     arret_vis, ///< T179 : impression 3D arrêtée, la vis n'a pas été retirée en 10 min (hors impression)
+    refus_feuille, ///< A6 : calage sur la feuille refusé (valeurs[0] : mm plus haute que prévu ; 0 : rien senti), retour à E6
 };
 
 /// Calage du dépassement : par le capteur de force, à la main, par gravité. T170 (bêta .50 : « il faut que ce soit

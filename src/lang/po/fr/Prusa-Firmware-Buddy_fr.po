@@ -14604,3 +14604,20 @@ msgid ""
 msgstr ""
 "Porte ouverte.\n"
 "Reprendre ?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"The sheet is %d mm higher than expected.\n"
+"Is it flat?"
+msgstr ""
+"La feuille est %d mm plus haute que prévu.\n"
+"Est-elle à plat ?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The tip did not feel the sheet.\n"
+"Has the pen moved?"
+msgstr ""
+"La pointe n'a pas senti la feuille.\n"
+"Le stylo a-t-il bougé ?"

@@ -15302,3 +15302,20 @@ msgid ""
 msgstr ""
 "Puerta abierta.\n"
 "¿Reanudar?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"The sheet is %d mm higher than expected.\n"
+"Is it flat?"
+msgstr ""
+"La hoja está %d mm más alta de lo previsto.\n"
+"¿Está plana?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The tip did not feel the sheet.\n"
+"Has the pen moved?"
+msgstr ""
+"La punta no notó la hoja.\n"
+"¿Se ha movido el lápiz?"

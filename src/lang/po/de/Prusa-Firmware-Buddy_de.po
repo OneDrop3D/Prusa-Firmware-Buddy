@@ -15388,3 +15388,20 @@ msgid ""
 msgstr ""
 "Tür offen.\n"
 "Fortsetzen?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"The sheet is %d mm higher than expected.\n"
+"Is it flat?"
+msgstr ""
+"Das Blatt liegt %d mm höher als erwartet.\n"
+"Liegt es flach?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The tip did not feel the sheet.\n"
+"Has the pen moved?"
+msgstr ""
+"Die Spitze hat das Blatt nicht gespürt.\n"
+"Ist der Stift verrutscht?"

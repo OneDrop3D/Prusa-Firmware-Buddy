@@ -977,11 +977,27 @@ TEST_CASE("stylo T176 : palpage sur la feuille, mêmes protections que la poche,
     CHECK_THAT(muette.sous_contact, WithinAbs(feuille_course, 1e-3));
 }
 
-TEST_CASE("stylo T176 : dépassement lu sur la feuille, ou celui de la poche") {
+TEST_CASE("stylo T176, A6 : dépassement lu sur la feuille, refusé s'il est loin de l'attendu") {
     CHECK_THAT(depassement_feuille(30, 30.1f), WithinAbs(30.0, 1e-4)); // papier à sa place : le même
     CHECK_THAT(depassement_feuille(30, 30.45f), WithinAbs(30.35, 1e-4)); // feuille plus haute de 0,35 : la feuille compte
     CHECK_THAT(depassement_feuille(30, 29.6f), WithinAbs(29.5, 1e-4));
-    CHECK(depassement_feuille(30, 31.2f) == 30); // plus d'1 mm d'écart : la poche
-    CHECK(depassement_feuille(30, 28.9f) == 30);
-    CHECK(depassement_feuille(30, absent) == 30);
+    CHECK_THAT(depassement_feuille(30, 31.1f), WithinAbs(31.0, 1e-4)); // 1 mm tout juste : encore la feuille
+    // A6 : plus d'1 mm d'écart, jamais la poche en silence (la pointe appuierait d'autant plus) : refusé, le calage le dit
+    CHECK(std::isnan(depassement_feuille(30, 31.2f)));
+    CHECK(std::isnan(depassement_feuille(30, 28.9f)));
+    CHECK(std::isnan(depassement_feuille(30, absent)));
+    CHECK(feuille_plus_haute_mm(30, 31.2f) == 1); // « La feuille est 1 mm plus haute que prévu. »
+    CHECK(feuille_plus_haute_mm(30, 31.7f) == 2);
+    CHECK(feuille_plus_haute_mm(30, 33.7f) == 4);
+    CHECK(feuille_plus_haute_mm(30, 30.45f) == 0); // acceptée
+    CHECK(feuille_plus_haute_mm(30, 28.9f) == 0); // plus basse : pas « plus haute »
+    // Le scénario de la relecture : carton de 1,5 mm sous la feuille, la pression visée atteinte 1,5 mm plus haut
+    constexpr float d_poche = 30.f, attendu = d_poche + papier;
+    const Palpage p = palpage_feuille(attendu, 6, 80);
+    const Ressort carton { attendu + 1.5f, 2000 };
+    const Bilan b = jouer(p, carton, attendu + survol);
+    CHECK(b.suite == Suite::atteint);
+    const float z = carton.z_touche - b.sous_contact;
+    CHECK(std::isnan(depassement_feuille(d_poche, z)));
+    CHECK(feuille_plus_haute_mm(d_poche, z) >= 1);
 }

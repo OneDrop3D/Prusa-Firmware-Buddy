@@ -331,10 +331,10 @@ namespace {
                     ouverte = ticks_ms() | 1;
                 }
                 const int32_t reste = int32_t(porte_decompte_ms) - ticks_diff(ticks_ms(), ouverte);
-                if (reste <= 0) {
-                    break;
+                if (reste <= 0 && decompte_frais(st_vu, ticks_ms())) {
+                    break; // R-a : l'écran montrait le décompte il y a moins de 150 ms
                 }
-                st_valeurs[0] = secondes_restantes(reste);
+                st_valeurs[0] = std::max<int16_t>(1, secondes_restantes(reste)); // « 1 s » le temps de la confirmation suivante
                 montrer(Etape::decompte);
             }
             idle(true);

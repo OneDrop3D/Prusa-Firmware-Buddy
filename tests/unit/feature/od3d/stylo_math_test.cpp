@@ -889,6 +889,14 @@ TEST_CASE("stylo A2 : le décompte ne compte que s'il est à l'écran") {
     CHECK_FALSE(decompte_visible(1000, 1500)); // 500 ms sans confirmation : caché (boîte de message, veille), on repart de 3 s
     CHECK(decompte_visible(0xfffffff0u, 0x100u)); // l'heure repasse par 0
     CHECK_FALSE(decompte_visible(0xfffffff0u, 0x300u));
+    // R-a : au départ, une confirmation de moins de 150 ms (pas la traîne de 500 ms)
+    CHECK(decompte_depart_ms == 150);
+    CHECK_FALSE(decompte_frais(0, 1000));
+    CHECK(decompte_frais(1000, 1149));
+    CHECK_FALSE(decompte_frais(1000, 1150));
+    CHECK(decompte_visible(1000, 1400)); // encore « visible » (le décompte ne repart pas de 3 s)…
+    CHECK_FALSE(decompte_frais(1000, 1400)); // … mais trop vieux pour partir : on attend la confirmation suivante
+    CHECK(decompte_frais(0xffffffc0u, 0x40u)); // l'heure repasse par 0 : 128 ms
 }
 
 TEST_CASE("stylo R8, C6 : capteur de porte : fermée tout de suite pour les protections, stable 30 ms pour l'arrêt net") {

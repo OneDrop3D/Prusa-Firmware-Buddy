@@ -708,6 +708,13 @@ inline constexpr uint16_t decompte_vu_ms = 500;
 constexpr bool decompte_visible(uint32_t vu, uint32_t maintenant) {
     return vu != 0 && maintenant - vu < decompte_vu_ms;
 }
+/// R-a (seconde relecture du 13/12) : le décompte avait une traîne de 500 ms (une boîte de Prusa posée sur le guide à 2,6 s,
+/// le départ partait 0,4 s plus tard sous elle). À l'instant du départ, la confirmation doit avoir moins de
+/// decompte_depart_ms (une confirmation par tour de 100 ms) ; sinon on attend la suivante (au-delà de 500 ms, il repart de 3 s)
+inline constexpr uint16_t decompte_depart_ms = 150;
+constexpr bool decompte_frais(uint32_t vu, uint32_t maintenant) {
+    return vu != 0 && maintenant - vu < decompte_depart_ms;
+}
 /// Secondes montrées pendant le décompte : le reste [ms] arrondi au-dessus (3, 2, 1) ; 0 à la fin
 constexpr int16_t secondes_restantes(int32_t reste_ms) {
     return reste_ms > 0 ? int16_t((reste_ms + 999) / 1000) : 0;

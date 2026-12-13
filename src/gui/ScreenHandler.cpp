@@ -9,6 +9,7 @@
 #include <i_window_menu_item.hpp>
 #include <sound.hpp>
 #include <gui/od3d/perf_od3d.hpp> // OneDrop3D (lot UI-0) : mesure de chaque dessin
+#include <gui/od3d/gesture_od3d.hpp> // OneDrop3D : un toucher posé avant un changement d'écran n'est pas remis au nouveau
 #include <gui/od3d/widgets_od3d.hpp> // OneDrop3D : chrome::next_screen()
 #include <gui/od3d/theme_od3d.hpp> // OneDrop3D : tampon de l'illustration, rendu après chaque dessin
 
@@ -78,6 +79,7 @@ void Screens::Draw() {
     current->Draw();
     const window_t *dialog = current->GetLastDialog(); // l'éditeur, une fiche : pas l'écran dessous
     od3d::perf::draw_end(dialog ? od3d::perf::vtable_of(dialog) : reinterpret_cast<uintptr_t>(stack_iterator->creator.func));
+    od3d::gesture::screen_epoch.drawn(); // OneDrop3D : l'écran montre maintenant ce qui reçoit les touchers
     od3d::theme::release(); // OneDrop3D : le tampon de l'illustration ne sert que le temps d'un dessin (compté dans le tas le plus bas)
 }
 
@@ -338,6 +340,7 @@ void Screens::InnerLoop() {
             current.reset();
         }
         od3d::chrome::next_screen();
+        od3d::gesture::screen_epoch.changed(); // OneDrop3D : un toucher posé avant ne vise pas le nouvel écran
 
         /// need to reset focused and capture ptr before calling current = creator();
         /// screen ctor can change those pointers

@@ -61,6 +61,10 @@ TouchscreenEvent Touchscreen_Base::get_event() {
     if (display_was_off) {
         return TouchscreenEvent();
     }
+    // OneDrop3D (relecture du 13/12) : posé pendant le dessin d'un nouvel écran ou d'un dialogue, il visait l'ancien : jeté
+    if (!od3d::gesture::screen_epoch.still(event_epoch_)) {
+        return TouchscreenEvent();
+    }
 
     return last_event_;
 }
@@ -103,6 +107,7 @@ void Touchscreen_Base::update() {
         gesture_recognition_state_ = GestureRecognitionState::active;
         gesture_start_pos_ = touch_state.multitouch_points[0].position;
         gesture_start_ms_ = ticks_ms();
+        gesture_epoch_ = od3d::gesture::screen_epoch.at_touch_down(); // OneDrop3D : l'écran visé
     }
 
     // Multiple touch points -> invalid gesture state
@@ -142,6 +147,7 @@ void Touchscreen_Base::recognize_gesture() {
     metric_record_string(metric_touch_event(), "evt t%i x%i y%i", static_cast<int>(event.type), event.pos_x, event.pos_y);
 
     if (event) {
+        event_epoch_ = gesture_epoch_; // OneDrop3D : avant de publier le geste (get_event le compare)
         last_event_ = event;
         is_last_event_consumed_ = false;
     }

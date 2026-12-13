@@ -36,6 +36,27 @@ constexpr GUI_event_t classify(int16_t dx, int16_t dy, uint32_t ms) {
     return GUI_event_t::_count;
 }
 
+/// Relecture du 13/12 (T169b) : un toucher posé pendant le dessin d'un nouvel écran ou d'un dialogue visait ce qui était
+/// à l'écran avant. Remis au nouveau à la fin du dessin, un double appui à l'aveugle pouvait valider « Êtes-vous sûr ? ».
+/// Il est jeté si ce qui reçoit les touchers a changé entre la pose du doigt et la distribution du geste. Fil de
+/// l'interface seulement (écrans, dialogues, dessin et lecture du tactile y sont tous)
+class ScreenEpoch {
+public:
+    /// Un écran ou un dialogue s'ouvre ou se ferme : ce qui recevra les touchers change
+    void changed() { ++current_; }
+    /// Fin d'un dessin : l'écran montre ce qui reçoit les touchers
+    void drawn() { shown_ = current_; }
+    /// À la pose du doigt : ce que l'utilisateur voyait (pendant un dessin, ce que montrait le dessin d'avant)
+    uint32_t at_touch_down() const { return shown_; }
+    /// À la distribution : faux si l'écran a changé depuis la pose
+    bool still(uint32_t posed) const { return posed == current_; }
+
+private:
+    uint32_t current_ = 0;
+    uint32_t shown_ = 0;
+};
+inline ScreenEpoch screen_epoch;
+
 /// Fiche de bobine tirée vers le bas par sa poignée ou son haut (retour du 22/11 : « prendre la petite tige et la
 /// baisser pour fermer le menu »)
 namespace pull {

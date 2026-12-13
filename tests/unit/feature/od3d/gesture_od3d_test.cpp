@@ -64,3 +64,28 @@ TEST_CASE("od3d gesture: the pulled sheet follows the finger, closes from a thir
     CHECK(frames * frame_ms <= 160);
     CHECK(frame_ms >= 40); // ≤ 25 images/s
 }
+
+TEST_CASE("od3d gesture: a touch laid down before a screen or dialog change is not given to the new one") {
+    od3d::gesture::ScreenEpoch e;
+    e.changed(); // l'écran A s'ouvre
+    e.drawn(); // puis il est dessiné
+    uint32_t posed = e.at_touch_down();
+    CHECK(e.still(posed)); // A visible, rien n'a changé : le toucher est remis
+    // Le premier appui ouvre « Êtes-vous sûr ? » (un dialogue) ; le second, à l'aveugle, est posé pendant son dessin
+    e.changed();
+    posed = e.at_touch_down(); // pendant le dessin, l'écran montre encore A
+    e.drawn();
+    CHECK_FALSE(e.still(posed)); // jeté : il visait A, pas la question
+    // Posé une fois la question dessinée : remis
+    posed = e.at_touch_down();
+    CHECK(e.still(posed));
+    // Posé sur la question, qui se ferme avant le lever du doigt : jeté
+    e.changed();
+    e.drawn();
+    CHECK_FALSE(e.still(posed));
+    // Le doigt posé avant un nouvel écran, levé après son dessin : jeté
+    posed = e.at_touch_down();
+    e.changed();
+    e.drawn();
+    CHECK_FALSE(e.still(posed));
+}

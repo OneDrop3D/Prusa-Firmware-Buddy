@@ -134,4 +134,6 @@ private:
     point_ui16_t gesture_start_pos_;
     uint32_t gesture_start_ms_ = 0; ///< OneDrop3D : durée du contact, pour le balayage
     uint32_t draw_poll_ms_ = 0; ///< OneDrop3D (T169b) : dernier relevé pendant un dessin
+    uint32_t gesture_epoch_ = 0; ///< OneDrop3D : l'écran que l'utilisateur voyait à la pose (od3d::gesture::screen_epoch)
+    uint32_t event_epoch_ = 0; ///< OneDrop3D : celui du geste en attente de distribution
 };

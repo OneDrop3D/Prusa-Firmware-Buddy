@@ -6,6 +6,7 @@
 
 #include "screen.hpp"
 #include <ScreenHandler.hpp>
+#include <gui/od3d/gesture_od3d.hpp> // OneDrop3D : un toucher posé avant un dialogue ne lui est pas remis
 
 screen_t::screen_t()
     : screen_t { nullptr } {}
@@ -36,6 +37,7 @@ bool screen_t::registerSubWin(window_t &win) {
         break;
     case win_type_t::dialog:
         registerAnySubWin(win, first_dialog, last_dialog);
+        od3d::gesture::screen_epoch.changed(); // OneDrop3D : ce qui reçoit les touchers change
         break;
     }
 
@@ -84,6 +86,7 @@ void screen_t::unregisterSubWin(window_t &win) {
         return; // return - normal window does not affect other windows
     case win_type_t::dialog:
         unregisterAnySubWin(win, first_dialog, last_dialog);
+        od3d::gesture::screen_epoch.changed(); // OneDrop3D : ce qui reçoit les touchers change
         break;
     }
 

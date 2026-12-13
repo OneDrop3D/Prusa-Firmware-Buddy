@@ -558,10 +558,13 @@ inline constexpr float arret_latence_s = 0.015f;
 inline constexpr uint16_t fraicheur_ms = 20;
 /// Raideur supposée du stylo dans sa bague et du plateau (relecture D-A) : la machine dira la vraie
 inline constexpr float raideur_ref = 2000.f;
-inline constexpr float vitesse_apres_contact = 1.f; ///< à la main, après le contact : la limite seule arrête
 inline constexpr float vitesse_xy_main = 10.f; ///< un pas X/Y à la main, la limite surveillée (l'arrêt net sous le jerk de 8)
 /// Vitesse vers la pointe telle que le dépassement dû à l'arrêt (v × arret_latence_s) reste sous la limite sur
-/// raideur_ref, le seuil compris : entre 1 et 10 mm/s (7,8 pour 80 g visés, 1,8 pour 20 g)
+/// raideur_ref, le seuil compris : entre 1 et 10 mm/s (7,8 pour 80 g visés, 1,8 pour 20 g). T184 (bêta .51 : « quand on
+/// monte le plateau à la main, au bout d'un moment la vitesse diminue ; je veux qu'elle soit constante ») : au calage à la
+/// main, la même vitesse aussi après le contact (avant : 1 mm/s), la limite seule arrêtant alors ; l'arrêt partant de la
+/// limite, la force atteint au pire limite + (limite − seuil) sur raideur_ref : 475 g pour 80 g visés (avant : 270 g),
+/// 495 g au plus (200 g visés), toujours sous 2 × force_max_g
 constexpr float vitesse_sure(float limite, float seuil) {
     const float v = (limite - seuil) / (raideur_ref * arret_latence_s);
     return v < 1.f ? 1.f : v > 10.f ? 10.f : v;

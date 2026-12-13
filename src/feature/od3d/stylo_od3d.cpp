@@ -159,7 +159,7 @@ namespace {
     struct Bornes {
         xyz_pos_t min, max;
         bool refus_bas; ///< descendre sous min.z : R7
-        bool contact = false; ///< un contact a été senti : la limite seule arrête, lentement (vitesse_apres_contact)
+        bool contact = false; ///< un contact a été senti : la limite seule arrête (T184 : à la même vitesse qu'avant lui)
     };
 
     Bornes bornes(Point min, Point max, float z_min, bool refus_bas) {
@@ -675,10 +675,11 @@ namespace {
                 }
                 // Le pas choisi, en un seul mouvement (bêta .49 : « faire confiance à l'utilisateur ») ; bornes de la
                 // machine seules (Z minimal, R7). Avant le contact : arrêt au seuil (depuis la tare de ce pas) ; après
-                // lui, la limite seule (depuis le zéro en l'air), lentement
+                // lui, la limite seule (depuis le zéro en l'air). T184 : à la même vitesse du début à la fin du geste
+                // (avant : 1 mm/s après le contact) ; dépassement à l'arrêt borné (vitesse_sure)
                 cible.z = std::max(b->min.z, cible.z);
                 st_bouge = true; // l'écran grise les touches le temps du pas
-                const Fin fin = mouvement_surveille(cible, b->contact ? vitesse_apres_contact : vitesse_sure(limite(), seuil_contact()), b->contact ? 0 : seuil_contact(), limite(), !b->contact);
+                const Fin fin = mouvement_surveille(cible, vitesse_sure(limite(), seuil_contact()), b->contact ? 0 : seuil_contact(), limite(), !b->contact);
                 st_bouge = false;
                 st_demande = 0; // relecture R6 : un appui pressé pendant ce pas ne se fait pas après lui
                 switch (fin) {

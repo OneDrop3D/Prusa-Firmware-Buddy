@@ -95,6 +95,7 @@ void Touchscreen_Base::update() {
     // Gesture reported as invalid -> invalidate
     if (touch_state.invalidate) {
         gesture_recognition_state_ = GestureRecognitionState::invalid;
+        od3d::perf::touch_ghost(); // OneDrop3D (T169d) : le tactile est coupé 5 s (Touchscreen_GT911::update_impl)
     }
 
     // Touch start -> set up gesture recognition

@@ -80,6 +80,9 @@ uint32_t take_longest_gap_us();
 /// par dump() (un toucher court posé et levé dans un tel écart n'était pas vu)
 void touch_read();
 
+/// Contact rejeté par le filtre anti-parasites de Prusa (trop court) : le tactile est coupé 5 s ensuite (T169d)
+void touch_ghost();
+
 /// Une ligne de l'anneau : un dessin, ou plusieurs dessins sans entrée cumulés
 struct Row {
     uint32_t t_ms; ///< début du premier dessin (ticks_ms)

@@ -653,10 +653,13 @@ Recherche chercher_rond_rapide(Point connu, F &&touche, Rond &rond) {
 /// 120 mm, le sens sûr, en attendant la mesure sur la machine (STYLO.md §4 : comment la mesurer ; la zone vaudra la mesure
 /// + 20 mm). Une pièce plus courte devant ne change que cette constante
 inline constexpr float zone_avant_porte = 120.f;
-/// T175 (sûreté de tous les départs et reprises automatiques, mode stylo et impression 3D) : porte ouverte, la tête ne part
-/// qu'après le décompte « Départ dans 3 s », avec « Annuler » : la main de l'utilisateur est encore à la porte. Refermée
-/// pendant le décompte, on recommence (une porte qui rebondit ne relance rien)
+/// T175 (sûreté de tous les départs automatiques du mode stylo ; T179 : plus aucun en impression 3D) : porte ouverte, la
+/// tête ne part qu'après le décompte « Départ dans 3 s », avec « Annuler » : la main de l'utilisateur est encore à la
+/// porte. Refermée pendant le décompte, on recommence (une porte qui rebondit ne relance rien)
 inline constexpr uint16_t porte_decompte_ms = 3000;
+/// T179, R2 : avant l'origine d'une impression 3D, « Retirez la vis du stylo. » attend 10 min au plus : la buse et le
+/// plateau chauffent pendant ce temps (le G-code de départ de Prusa chauffe avant son origine) ; puis l'impression s'arrête
+inline constexpr uint32_t attente_vis_ms = 10u * 60u * 1000u;
 /// Secondes montrées pendant le décompte : le reste [ms] arrondi au-dessus (3, 2, 1) ; 0 à la fin
 constexpr int16_t secondes_restantes(int32_t reste_ms) {
     return reste_ms > 0 ? int16_t((reste_ms + 999) / 1000) : 0;

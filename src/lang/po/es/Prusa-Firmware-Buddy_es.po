@@ -15268,3 +15268,29 @@ msgid ""
 msgstr ""
 "Impresión 3D con portalápiz\n"
 "No si toca a la derecha en el homing"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the pen screw.\n"
+"It would hit the door glass."
+msgstr ""
+"Quite el tornillo del lápiz.\n"
+"Tocaría el cristal."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen screw not removed: print stopped."
+msgstr "Tornillo del lápiz no quitado: impresión detenida."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Drawing finished.\n"
+"Remove the pen and its screw.\n"
+"Put its cap back on."
+msgstr ""
+"Trazado terminado.\n"
+"Retire el lápiz y su tornillo.\n"
+"Póngale el capuchón."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen screw mounted: open the door, or remove the screw."
+msgstr "Tornillo del lápiz montado: abra la puerta o quite el tornillo."

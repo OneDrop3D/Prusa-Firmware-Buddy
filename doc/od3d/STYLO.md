@@ -287,8 +287,26 @@ interrompt le calage automatique à tout moment. Une pointe feutre peut marquer 
 
 ## 4. Porte, porte-stylo et poids du stylo (F1c)
 
-**La porte.** Porte-stylo monté, la tête tout à l'avant tape la porte fermée de 5 à 10 cm (mesure de l'utilisateur du
-11/12, T120). L'origine Y de la CORE One se fait à l'avant : porte fermée, elle serait fausse. D'où :
+**La porte.** Porte-stylo monté, la tête tout à l'avant tapait la porte fermée de 5 à 10 cm (mesure de l'utilisateur du
+11/12, T120). **Depuis le 13/12 (T179)**, avec la pièce modifiée de l'utilisateur, le porte-stylo seul ne touche ni à
+droite ni la porte : **seule la vis du stylo** (tête Ø 19, 32 mm de long) touche la vitre quand la tête est devant. La
+règle de la porte suit donc la vis :
+- **la vis** (`OD3D Stylo Vis`, mémorisé comme le porte-stylo, Oui au départ : le sens sûr) passe à Oui dès qu'un stylo
+  est monté (« Stylo en place », sa vis serrée ; par gravité, quand la tête va au-dessus de la poche) et à Non seulement
+  quand l'utilisateur confirme l'avoir retirée : à la fin d'un dessin (« Retirez le stylo et sa vis. », une seule
+  confirmation pour les deux), avant une impression 3D (« Retirez la vis du stylo. », « C'est fait »), ou en déclarant le
+  porte-stylo retiré (« Je l'ai retiré », « Non » à « Le porte-stylo reste-t-il monté ? »). Retirer un stylo seul (E1,
+  E10, E12) ne la retire pas ;
+- **en mode stylo** (vis montée) : la zone avant (`zone_avant_porte`, 120 mm) et les règles de T171 et T172 ci-dessous
+  restent ;
+- **hors du mode stylo, vis montée** (porte-stylo déclaré monté) : butée avant porte fermée, origine refusée porte fermée
+  hors d'une impression (« Vis du stylo montée : ouvrez la porte, ou retirez la vis. », « Ok », « C'est fait »), reprise
+  refusée porte fermée ;
+- **vis retirée** : plus aucune règle de porte hors du mode stylo, ni butée, ni attente, ni pause : l'origine se fait porte
+  fermée.
+
+L'origine Y de la CORE One se fait à l'avant : porte fermée, la vis taperait la vitre et l'origine serait fausse. D'où, en
+mode stylo :
 - en mode stylo, la porte est **ouverte** pour l'origine, la mesure du plateau, les échanges (buse en Y 40) et les
   calages : étape « Ouvrez la porte » avant la première origine (capteur absent : l'utilisateur confirme « Elle est
   ouverte »). Porte fermée pendant l'origine et la mesure du plateau (STY-09), ou pendant un de nos trajets (STY-03) :
@@ -296,11 +314,10 @@ interrompt le calage automatique à tout moment. Une pointe feutre peut marquer 
   pas, la position est perdue (X/Y sans origine), donc ni nouvelle origine ni parcage ; seule la levée du plateau de
   l'arrêt de Prusa a lieu (la pointe s'écarte de la feuille) ; puis « Porte fermée : tracé arrêté. Retirez le stylo. ».
   Porte fermée pendant une attente (un bouton du guide) : nos trajets attendent (« Rouvrez la porte ») ; en pause, la
-  reprise est refusée tant qu'elle est fermée. **Tout départ ou reprise automatique** (T175, mode stylo et impression
-  3D : la main de l'utilisateur est encore à la porte) : porte ouverte, « Départ dans 3 s » avec « Annuler »
-  (`porte_decompte_ms`) ; refermée pendant le décompte, on recommence (une porte qui rebondit ne relance rien) ;
-  « Annuler » : en mode stylo, rien ne part avant « Continuer » (appuyé à l'écran) ; en impression 3D, la pause reste
-  (reprise au bouton de Prusa). Puis la butée avant tombe, avant le mouvement suivant ;
+  reprise est refusée tant qu'elle est fermée. **Tout départ automatique** (T175 ; T179 : il n'y en a plus en impression
+  3D) : porte ouverte, « Départ dans 3 s » avec « Annuler » (`porte_decompte_ms`) : la main de l'utilisateur est encore à
+  la porte ; refermée pendant le décompte, on recommence (une porte qui rebondit ne relance rien) ; « Annuler » : rien ne
+  part avant « Continuer » (appuyé à l'écran). Puis la butée avant tombe, avant le mouvement suivant ;
 - **départ porte fermée** (T171, bêta .50 : « il faudrait qu'il relance l'impression automatiquement ») : un fichier
   stylo n'est plus mis en pause avant son `M2020` (la pause de Prusa vidait la file et restait une fois la porte
   ouverte) ; `M2020` montre « Ouvrez la porte » et continue seul. Porte refermée avant l'origine : l'origine mise en
@@ -321,25 +338,19 @@ interrompt le calage automatique à tout moment. Une pointe feutre peut marquer 
   millimètres près (lissage de l'input shaper) : la zone de 100 mm garde 38 mm de marge sur les 62 mm mesurés devant la
   buse (§7) ;
 - réglage mémorisé « Porte-stylo monté » (`OD3D Porte Stylo`), mis à Oui au premier travail au stylo, demandé à la fin
-  (« Le porte-stylo reste-t-il monté ? ») ; « Je l'ai retiré » (refus de l'origine) le remet à Non. Stylo monté, toute
-  impression normale est refusée avant toute chauffe (STY-13, puis E12). À Oui et porte fermée : une origine hors
-  d'un G-code d'impression est refusée (« Porte-stylo monté : ouvrez la porte, ou retirez-le. »), et la butée
-  logicielle avant est relevée à 100 mm de l'avant de la course (`zone_avant_porte`) pour tout mouvement d'axes connus,
-  parcages de Prusa compris ;
-- **impression 3D avec le porte-stylo monté, sans stylo** (T175, 13/12 : « je parlais aussi des impressions 3D ») :
-  elle n'est plus refusée (STY-10 retiré ; d'après §7, rien ne dépasse à droite et la pièce passe 45 à 100 mm au-dessus
-  de la pointe de la buse : elle ne touche pas l'impression). Départ porte fermée : son origine attend « Ouvrez la
-  porte » et le décompte, comme T171 ; pas de pause avant cette origine (`origine_impression`). Ensuite, porte fermée :
-  la pause de Prusa (elle finit la file, puis gare la tête au fond, Y_MAX_POS − 10, buse levée : jamais la buse
-  immobile sur la pièce), « Rouvrez la porte », puis la reprise seule à l'ouverture, après le décompte. La règle de
-  T172 (continuer tant que la tête reste hors de la zone) n'est **pas** prise pour une impression : attendre au milieu
-  d'un G-code laisserait la buse chaude immobile sur la pièce, et la pause de Prusa ne prend qu'entre deux G-codes,
-  après toute la file ; il faudrait un parcage au milieu d'un G-code (comme l'arrêt d'urgence de porte de Prusa), à
-  écrire et à essayer sur la machine. Si, quand la porte se ferme, la tête ou un mouvement déjà donné au planificateur
-  est dans la zone, la pause le mènerait au bout porte fermée : arrêt net à la place (impression perdue, « Porte
-  fermée : impression arrêtée. »). Entre la fermeture et la prise de la pause (au plus un G-code), un mouvement qui
-  irait dans la zone est borné par la butée (un défaut possible sur la pièce, jamais dans la zone). Fin du fichier
-  (`Finishing_WaitIdle`) : la même pause ;
+  (« Le porte-stylo reste-t-il monté ? ») ; « Non » et « Je l'ai retiré » le remettent à Non, la vis avec. Stylo monté,
+  toute impression normale est refusée avant toute chauffe (STY-13, puis E12). Porte-stylo et vis montés, porte fermée
+  (T179) : une origine hors d'un G-code d'impression est refusée (« Vis du stylo montée : ouvrez la porte, ou retirez la
+  vis. »), et la butée logicielle avant est relevée à `zone_avant_porte` (120 mm) de l'avant de la course pour tout
+  mouvement d'axes connus, parcages de Prusa compris ;
+- **impression 3D avec le porte-stylo monté, sans stylo** (T175, B1, T179) : permise si « Impressions 3D avec le
+  porte-stylo » est à Oui (Réglages › Impression, Oui au départ) ; à Non, refusée (STY-10 : « Porte-stylo monté :
+  impression refusée. »). Vis encore montée : avant l'origine de l'impression (au début de `G28_no_parser`, rien n'a
+  bougé), « Retirez la vis du stylo. Elle toucherait la vitre. » avec « C'est fait » ; 10 min au plus, car le G-code de
+  départ chauffe avant son origine (R2), puis l'impression s'arrête et « Vis du stylo pas retirée : impression arrêtée. ».
+  Vis retirée : **aucune règle de porte**, ni zone avant, ni attente de la porte à l'origine, ni pause porte fermée
+  (T179 : la pause porte fermée de T175 et la reprise « Porte ouverte. Reprendre ? » de B2 sont retirées pour la 3D). Stylo
+  monté : toujours refusée (STY-13, puis E12) ;
 - l'arrêt d'urgence de porte de Prusa, s'il est activé, bloquerait tout mouvement porte ouverte : le fichier stylo est
   alors refusé (« Arrêt d'urgence de porte actif… »).
 
@@ -458,11 +469,15 @@ droite, rien (37,4 mm de la buse pour 41,3 à la tête) : l'origine X n'est pas 
 la buse pour 19,2 à la tête : **39,1 mm de plus** (la tête de vis : 50 mm de plus avec un stylo de Ø 8, 62 avec un Ø 20),
 entre 45 et 100 mm au-dessus de la pointe de la buse.
 C'est l'origine Y, devant, qui est en jeu : porte ouverte la pièce passe dans l'ouverture (l'origine marche, essai du
-11/12) ; porte fermée elle taperait la porte et l'origine serait fausse : d'où la règle actuelle, gardée (porte-stylo
-monté et porte fermée, pas d'origine porte fermée : celle d'une impression, au stylo ou 3D, attend la porte (T171,
-T175), les autres sont refusées ; stylo monté, toujours refusée). À vérifier sur la machine à la première impression 3D
-avec le porte-stylo (T175) : l'origine X ne touche rien à droite (le plan du 13/12 et une phrase de l'utilisateur
-laissaient penser le contraire ; les modèles disent 37,4 mm de la buse pour 41,3 à la tête).
+11/12) ; porte fermée elle taperait la porte et l'origine serait fausse.
+
+**Pièce modifiée (13/12, T179).** D'après l'utilisateur, sa nouvelle pièce ne touche ni à droite pendant l'origine, ni la
+porte ; seule la vis du stylo (tête Ø 19, 32 mm de long) touche la vitre quand la tête est devant. La règle devient : vis
+montée (mode stylo, ou vis pas encore retirée), pas d'origine porte fermée (celle du travail au stylo attend la porte,
+T171 ; hors d'une impression, refusée ; une impression 3D fait d'abord retirer la vis) ; vis retirée, l'origine se fait
+porte fermée ; stylo monté, toujours refusée. Les cotes ci-dessus sont celles de la pièce du 11/12 : la nouvelle pièce
+n'a pas été remesurée dans le firmware (rien n'en dépend, hors `zone_avant_porte`). À vérifier sur la machine : une
+impression 3D, vis retirée, porte fermée, rien ne touche (origine X à droite, origine Y devant).
 
 **Options pour une origine porte fermée** : (a) origine faite avant de monter la pièce, puis plus d'origine : marche,
 mais moteurs coupés = pièce à démonter ; (b) origine Y vers le fond en mode « porte-stylo monté » : le sens est fixé à

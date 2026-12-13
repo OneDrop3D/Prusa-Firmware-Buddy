@@ -15129,3 +15129,29 @@ msgid ""
 msgstr ""
 "Druk 3D z uchwytem pisaka\n"
 "Wył., jeśli dotyka z prawej przy bazowaniu"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the pen screw.\n"
+"It would hit the door glass."
+msgstr ""
+"Wyjmij śrubę pisaka.\n"
+"Uderzyłaby w szybę drzwi."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen screw not removed: print stopped."
+msgstr "Śruba pisaka nie wyjęta: druk zatrzymany."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Drawing finished.\n"
+"Remove the pen and its screw.\n"
+"Put its cap back on."
+msgstr ""
+"Rysunek gotowy.\n"
+"Wyjmij pisak i jego śrubę.\n"
+"Załóż skuwkę."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen screw mounted: open the door, or remove the screw."
+msgstr "Śruba pisaka zamontowana: otwórz drzwi albo wyjmij śrubę."

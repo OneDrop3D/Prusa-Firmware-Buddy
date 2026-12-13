@@ -24,6 +24,7 @@ inline constexpr uint16_t stylo_calage = journal::hash("OD3D Stylo Calage");
 inline constexpr uint16_t stylo_seuil = journal::hash("OD3D Stylo Seuil");
 inline constexpr uint16_t porte_stylo = journal::hash("OD3D Porte Stylo");
 inline constexpr uint16_t porte_stylo_3d = journal::hash("OD3D Porte Stylo 3D"); ///< B1 (13/12) : impressions 3D permises
+inline constexpr uint16_t stylo_vis = journal::hash("OD3D Stylo Vis"); ///< T179 (13/12) : vis du stylo montée
 // Relecture R3 : nouveau nom, le test du doigt mémorisé avant (seuil pris avant le bruit) est oublié une fois
 inline constexpr uint16_t stylo_doigt = journal::hash("OD3D Stylo Doigt 2");
 inline constexpr uint16_t stylo_pression = journal::hash("OD3D Stylo Pression");

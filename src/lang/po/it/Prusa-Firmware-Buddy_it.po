@@ -15264,3 +15264,29 @@ msgid ""
 msgstr ""
 "Stampa 3D con portapenna\n"
 "No se tocca a destra durante l'homing"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the pen screw.\n"
+"It would hit the door glass."
+msgstr ""
+"Togliere la vite della penna.\n"
+"Toccherebbe il vetro."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen screw not removed: print stopped."
+msgstr "Vite della penna non tolta: stampa fermata."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Drawing finished.\n"
+"Remove the pen and its screw.\n"
+"Put its cap back on."
+msgstr ""
+"Disegno finito.\n"
+"Rimuovere la penna e la sua vite.\n"
+"Rimettere il cappuccio."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen screw mounted: open the door, or remove the screw."
+msgstr "Vite della penna montata: aprire lo sportello o togliere la vite."

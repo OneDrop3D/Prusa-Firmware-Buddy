@@ -15354,3 +15354,29 @@ msgid ""
 msgstr ""
 "3D-Druck mit Stifthalter\n"
 "Aus, wenn er rechts beim Referenzieren anstößt"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the pen screw.\n"
+"It would hit the door glass."
+msgstr ""
+"Stiftschraube entfernen.\n"
+"Sie würde die Scheibe treffen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen screw not removed: print stopped."
+msgstr "Stiftschraube nicht entfernt: Druck gestoppt."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Drawing finished.\n"
+"Remove the pen and its screw.\n"
+"Put its cap back on."
+msgstr ""
+"Zeichnung fertig.\n"
+"Stift und Schraube entnehmen.\n"
+"Kappe wieder aufsetzen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen screw mounted: open the door, or remove the screw."
+msgstr "Stiftschraube montiert: Tür öffnen oder Schraube entfernen."

@@ -15013,3 +15013,29 @@ msgid ""
 msgstr ""
 "3D tisk s držákem pera\n"
 "Vyp., pokud se při homingu dotýká vpravo"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the pen screw.\n"
+"It would hit the door glass."
+msgstr ""
+"Odstraňte šroub pera.\n"
+"Narazil by do skla dvířek."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen screw not removed: print stopped."
+msgstr "Šroub pera neodstraněn: tisk zastaven."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Drawing finished.\n"
+"Remove the pen and its screw.\n"
+"Put its cap back on."
+msgstr ""
+"Kreslení hotovo.\n"
+"Vyjměte pero a jeho šroub.\n"
+"Nasaďte mu víčko."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen screw mounted: open the door, or remove the screw."
+msgstr "Šroub pera nasazen: otevřete dvířka, nebo šroub odstraňte."

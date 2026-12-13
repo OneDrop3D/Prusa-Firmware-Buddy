@@ -72,9 +72,10 @@ enum class Etape : uint8_t {
     arret_choc, ///< STY-06 : choc détecté par Prusa en mode stylo, tracé arrêté ; retirer le stylo
     decompte, ///< T175 : porte ouverte, « Départ dans N s » (valeurs[0]) avec « Annuler »
     retenu, ///< T175 : départ annulé pendant le décompte, rien ne part avant « Continuer » (mode stylo)
-    arret_porte_3d, ///< T175 : impression 3D arrêtée net, porte fermée avec la tête (ou la file) dans la zone avant
     auto_feuille, ///< T176 : calage de la hauteur par le capteur, sur la feuille (au premier point du premier trait)
     refus_impression, ///< STY-10, B1 : impression 3D refusée, porte-stylo monté et « Impressions 3D avec le porte-stylo » à Non
+    retirer_vis, ///< T179 : impression 3D, avant l'origine : « Retirez la vis du stylo. », « C'est fait » (10 min au plus)
+    arret_vis, ///< T179 : impression 3D arrêtée, la vis n'a pas été retirée en 10 min (hors impression)
 };
 
 /// Calage du dépassement : par le capteur de force, à la main, par gravité. T170 (bêta .50 : « il faut que ce soit
@@ -163,11 +164,12 @@ void on_print_end();
 /// L'impression en cours est un fichier stylo (de PrintInit à la fin) : ni rétraction automatique, ni sécurité collision ;
 /// lu aussi par l'interface (atomique)
 bool fichier();
-/// G28_no_parser : true si un stylo est peut-être monté, ou porte-stylo monté et porte fermée hors d'un G-code de
-/// l'impression (l'impression en cours est arrêtée). Dans un G-code de l'impression (stylo ou 3D), porte fermée : attend
-/// la porte et le décompte (T171, T175), puis false
+/// G28_no_parser : true si un stylo est peut-être monté, ou mode stylo ou vis du stylo montée et porte fermée hors d'un
+/// G-code de l'impression (l'impression en cours est arrêtée). Travail au stylo, dans un G-code, porte fermée : attend la
+/// porte et le décompte (T171), puis false. Impression 3D, porte-stylo et vis montés : « Retirez la vis du stylo. » d'abord
+/// (T179) ; vis retirée, aucune règle de porte
 bool refuse_origine();
-/// print_resume : true tant que la porte est fermée, porte-stylo monté
+/// print_resume : true tant que la porte est fermée, en mode stylo ou vis du stylo montée (T179)
 bool refuse_reprise();
 /// apply_motion_limits, avant toute butée logicielle (T172) ; y : le but du mouvement, en Y natif. Porte rouverte : la
 /// butée avant tombe avant ce mouvement. Porte fermée pendant le tracé : un mouvement qui irait dans la zone avant attend

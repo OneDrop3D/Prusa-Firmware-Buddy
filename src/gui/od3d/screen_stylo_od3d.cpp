@@ -78,10 +78,12 @@ namespace {
             return { .texte = N_("Starting in %d s."), .principal = N_("Cancel"), .pic = P::door_open, .arret = false, .attente = true };
         case Etape::retenu: // T175 : départ annulé ; le texte de porte_ouvrir, rien de nouveau à traduire
             return { .texte = N_("Open the door.\nKeep it open during all the work: the pen holder sticks out in front."), .principal = N_("Continue"), .pic = P::door_open };
-        case Etape::arret_porte_3d:
-            return { .texte = N_("Door closed: print stopped.\nThe pen holder would hit it."), .principal = N_("Ok"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
         case Etape::auto_feuille: // T176 : « Arrêter » arrête d'abord la descente (relecture R7), la poche reste
             return { .texte = N_("Automatic setting.\nThe tip touches the sheet."), .pic = P::sheet, .force = true, .attente = true };
+        case Etape::retirer_vis: // T179 : impression 3D, avant l'origine ; la porte peut rester fermée ensuite
+            return { .texte = N_("Remove the pen screw.\nIt would hit the door glass."), .principal = N_("It's done"), .pic = P::pen_out, .tone = Tone::warning };
+        case Etape::arret_vis:
+            return { .texte = N_("Pen screw not removed: print stopped."), .principal = N_("Ok"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
         case Etape::refus_impression: // B1 : le texte de STY-10, d'avant T175
             return { .texte = N_("Pen holder mounted: printing refused.\nRemove it, then start again."), .principal = N_("Ok"), .second = N_("I removed it"), .pic = P::door_open, .tone = Tone::warning, .arret = false };
         case Etape::meme_base:
@@ -99,7 +101,7 @@ namespace {
         case Etape::retirer_n:
             return { .texte = N_("Remove pen %d.\nPut its cap back on."), .principal = N_("Done"), .pic = P::pen_out };
         case Etape::fin:
-            return { .texte = N_("Drawing finished.\nRemove the pen.\nPut its cap back on."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::ok, .arret = false };
+            return { .texte = N_("Drawing finished.\nRemove the pen and its screw.\nPut its cap back on."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::ok, .arret = false };
         case Etape::monte:
             return { .texte = N_("A pen may still be mounted.\nRemove it before doing anything else."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::warning, .arret = false };
         case Etape::refus_haut:
@@ -131,7 +133,7 @@ namespace {
         case Etape::porte_fermee:
             return { .texte = N_("Open the door again.\nThe pen holder would hit it."), .pic = P::door_closed, .tone = Tone::warning };
         case Etape::porte_stylo:
-            return { .texte = N_("Pen holder mounted: open the door, or remove it."), .principal = N_("Ok"), .second = N_("I removed it"), .pic = P::door_closed, .tone = Tone::warning, .arret = false };
+            return { .texte = N_("Pen screw mounted: open the door, or remove the screw."), .principal = N_("Ok"), .second = N_("It's done"), .pic = P::door_closed, .tone = Tone::warning, .arret = false };
         case Etape::garder_porte_stylo:
             return { .texte = N_("Is the pen holder staying on?"), .principal = N_("Yes"), .second = N_("No"), .pic = P::door_open, .arret = false };
         case Etape::detecte:

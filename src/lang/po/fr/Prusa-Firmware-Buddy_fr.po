@@ -14570,3 +14570,29 @@ msgid ""
 msgstr ""
 "Impressions 3D avec porte-stylo\n"
 "Non s'il touche à droite à l'origine"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Remove the pen screw.\n"
+"It would hit the door glass."
+msgstr ""
+"Retirez la vis du stylo.\n"
+"Elle toucherait la vitre."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen screw not removed: print stopped."
+msgstr "Vis du stylo pas retirée : impression arrêtée."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Drawing finished.\n"
+"Remove the pen and its screw.\n"
+"Put its cap back on."
+msgstr ""
+"Tracé terminé.\n"
+"Retirez le stylo et sa vis.\n"
+"Remettez son capuchon."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Pen screw mounted: open the door, or remove the screw."
+msgstr "Vis du stylo montée : ouvrez la porte, ou retirez la vis."

@@ -166,6 +166,10 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     /// porte-stylo monté, sans stylo (T175) ; Non : refusée (STY-10). Oui au départ : la pièce de l'utilisateur ne touche
     /// plus à droite pendant l'origine ; le réglage reste pour la couper si une pièce touche
     StoreItem<bool, true, ItemFlag::features, names::porte_stylo_3d> od3d_porte_stylo_3d;
+    /// T179 (13/12) : vis du stylo montée (tête Ø 19, 32 mm : elle touche la vitre quand la tête est devant ; le porte-stylo
+    /// seul ne touche pas). Oui dès qu'un stylo est monté ; Non quand l'utilisateur confirme l'avoir retirée. Oui au départ,
+    /// le sens sûr : avec le porte-stylo déclaré monté, la première impression 3D demande une fois de retirer la vis
+    StoreItem<bool, true, ItemFlag::printer_state, names::stylo_vis> od3d_stylo_vis;
     /// Test du doigt réussi une fois : le capteur sent le stylo (§4 du plan du 11/12) ; pression visée au calage Z [g]
     StoreItem<bool, false, ItemFlag::calibrations, names::stylo_doigt> od3d_stylo_doigt;
     StoreItem<uint8_t, od3d::stylo_math::pression_defaut_g, ItemFlag::features, names::stylo_pression> od3d_stylo_pression_g;

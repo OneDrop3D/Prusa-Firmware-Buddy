@@ -199,21 +199,73 @@ namespace {
         porte_stylo_ = monte;
     }
 
-    /// Porte fermée pendant le travail : « Rouvrez la porte », rien ne bouge avant ; false : arrêt
-    bool porte_ouverte() {
-        if (porte() != DoorSensor::State::door_closed) {
-            return true;
+    /// Bord de la zone avant (Y natif de la buse) : porte fermée, porte-stylo monté, la buse ne va pas plus près
+    constexpr float y_porte = Y_MIN_POS + zone_avant_porte;
+
+    /// Porte fermée, porte-stylo monté : butée logicielle avant relevée à y_porte, pour tout ce qui bouge axes connus
+    /// (parcages de Prusa compris) ; ce qu'il y avait avant est gardé (y_avant, butees_avant)
+    void brider() {
+        if (!bride) {
+            butees_avant = soft_endstops_enabled;
         }
+        if (soft_endstop.min.y < y_porte) {
+            y_avant = soft_endstop.min.y;
+            soft_endstop.min.y = y_porte;
+        }
+        bride = true;
+        soft_endstops_enabled = true;
+    }
+
+    /// Porte ouverte : la butée avant tombe ; celles du dessin restent (step() : un M211 S0 du fichier ne les lève pas)
+    void debrider() {
+        if (!bride) {
+            return;
+        }
+        if (soft_endstop.min.y == y_porte) {
+            soft_endstop.min.y = y_avant;
+        }
+        soft_endstops_enabled = butees_avant || (actif && z_cale);
+        bride = false;
+    }
+
+    /// T171, T172, et nos trajets : montre e jusqu'à ce que la porte soit restée ouverte porte_stable_ms (une porte qui
+    /// rebondit ne relance rien ; e reste montrée tout du long : jamais l'étape d'avant, mesure comprise, porte fermée),
+    /// puis la butée avant tombe tout de suite (step() ne l'a peut-être pas encore vue ouverte : elle rognerait le
+    /// mouvement qui suit). Fil de Marlin, dans un G-code (idle() y traite l'arrêt). false : arrêt pendant l'attente
+    bool attendre_porte(Etape e) {
         const Etape avant = st_etape;
-        st_etape = Etape::porte_fermee;
-        while (porte() == DoorSensor::State::door_closed) {
+        st_etape = e;
+        uint32_t vue_fermee = ticks_ms(); // appelée porte fermée
+        for (;;) {
+            if (porte() == DoorSensor::State::door_closed) {
+                vue_fermee = ticks_ms();
+                st_etape = e; // step() efface « Rouvrez la porte » dès qu'elle s'ouvre, hors de nos codes M
+            } else if (ticks_diff(ticks_ms(), vue_fermee) >= int32_t(porte_stable_ms)) {
+                break;
+            }
             idle(true);
             if (arret()) {
+                st_etape = avant;
                 return false;
             }
         }
+        debrider();
         st_etape = avant;
         return true;
+    }
+
+    /// Porte fermée pendant le travail : « Rouvrez la porte », rien ne bouge avant ; false : arrêt
+    bool porte_ouverte() {
+        return porte() != DoorSensor::State::door_closed || attendre_porte(Etape::porte_fermee);
+    }
+
+    /// Un G-code de l'impression peut s'exécuter, et idle() y traite l'arrêt : Printing ; Finishing_WaitIdle (le fichier
+    /// est lu jusqu'au bout, la file de 8 commandes s'exécute encore : la fin d'un tracé, ou tout un petit fichier, M2020
+    /// et l'origine compris) ; Pausing_Begin (la pause ne prend qu'entre deux G-codes). Jamais les états où la boucle de
+    /// Prusa bouge elle-même (parcage, reprise) : idle() n'y traite pas l'arrêt, une attente y serait sans issue
+    bool en_gcode() {
+        const marlin_server::State s = marlin_vars().print_state.get();
+        return s == marlin_server::State::Printing || s == marlin_server::State::Finishing_WaitIdle || s == marlin_server::State::Pausing_Begin;
     }
 
     /// Z d'abord s'il monte, puis X/Y, puis Z s'il descend ; jamais porte fermée
@@ -1446,20 +1498,11 @@ void step() {
     }
 
     // Porte-stylo monté, porte fermée : rien ne va à moins de 100 mm de l'avant (butée logicielle, pour tout ce qui
-    // bouge axes connus : parcages de Prusa compris) ; une impression qui commence est arrêtée, une impression en
-    // cours se met en pause (hors de nos codes M, qui attendent eux-mêmes la porte)
+    // bouge axes connus : parcages de Prusa compris) ; une impression normale en cours se met en pause (hors de nos
+    // codes M, qui attendent eux-mêmes la porte)
     const bool fermee = (actif || porte_stylo_) && porte() == DoorSensor::State::door_closed;
-    const float y_porte = Y_MIN_POS + zone_avant_porte;
     if (fermee) {
-        if (!bride) {
-            butees_avant = soft_endstops_enabled;
-        }
-        if (soft_endstop.min.y < y_porte) {
-            y_avant = soft_endstop.min.y;
-            soft_endstop.min.y = y_porte;
-        }
-        bride = true;
-        soft_endstops_enabled = true;
+        brider();
         // STY-03 : mode stylo, porte fermée pendant un mouvement (ou pendant le tracé, entre deux lignes) : arrêt net. Le
         // planificateur est vidé tout de suite (une pause finirait les 32 segments en file, 160 mm), la position est
         // perdue : le travail s'arrête, X/Y sans origine, donc ni nouvelle origine ni parcage (park_head)
@@ -1473,7 +1516,9 @@ void step() {
             arret_porte = true;
             planner.quick_stop();
             marlin_server::print_abort(); // sans effet pendant une pause en cours : refait à chaque tour, jusqu'à « En pause »
-        } else if (!en_code_m && marlin_server::is_printing() && !marlin_server::aborting_or_aborted()) {
+        } else if (!fichier_stylo && !en_code_m && marlin_server::is_printing() && !marlin_server::aborting_or_aborted()) {
+            // T171 : pas pour un fichier stylo. Avant son M2020 (actif faux), cette pause le gelait au départ porte fermée :
+            // « Rouvrez la porte », puis la pause restait une fois la porte ouverte ; M2020 attend la porte lui-même
             if (marlin_vars().print_state.get() == marlin_server::State::Printing) {
                 marlin_server::print_pause();
             }
@@ -1481,12 +1526,8 @@ void step() {
                 st_etape = Etape::porte_fermee; // « Rouvrez la porte » par-dessus l'écran d'impression
             }
         }
-    } else if (bride) {
-        if (soft_endstop.min.y == y_porte) {
-            soft_endstop.min.y = y_avant;
-        }
-        soft_endstops_enabled = butees_avant;
-        bride = false;
+    } else {
+        debrider();
     }
     if (!fermee && !en_code_m && st_etape == Etape::porte_fermee) {
         st_etape = Etape::aucune;
@@ -1557,6 +1598,13 @@ bool refuse_origine() {
     const bool porte_fermee = (actif || porte_stylo_) && porte() == DoorSensor::State::door_closed;
     if (!monte_ && !porte_fermee) {
         return false;
+    }
+    if (!monte_ && actif && en_gcode()) {
+        // T171 : l'origine d'un travail au stylo (mise en file par M2020) attend la porte, puis part seule. Rien n'a
+        // encore bougé (début de G28_no_parser). Seulement dans un G-code de l'impression (en_gcode) ; un appel de la
+        // boucle de Prusa (parcage, reprise) est refusé plus bas, comme avant
+        SERIAL_ECHOLNPGM("pen holder and door closed: homing waits for the door");
+        return !attendre_porte(Etape::porte_ouvrir);
     }
     if (monte_) {
         SERIAL_ECHOLNPGM("pen mounted: homing refused");

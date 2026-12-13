@@ -621,6 +621,9 @@ Recherche chercher_rond_rapide(Point connu, F &&touche, Rond &rond) {
 /// 10 cm. Porte fermée, la buse ne va pas à moins de 100 mm de l'avant de sa course (Y_MIN_POS). À revoir si la pièce
 /// change (pièce du 11/12 au soir : 39 mm devant la tête nue, 62 avec la tête de vis d'un stylo de Ø 20 : 100 suffit).
 inline constexpr float zone_avant_porte = 100.f;
+/// T171, T172 : la porte doit rester ouverte autant avant que le travail ne reparte seul (une porte qui rebondit, ouverte
+/// puis refermée aussitôt, ne relance rien)
+inline constexpr uint16_t porte_stable_ms = 500;
 
 /// Poids du stylo vu par la cellule : référence bague vide, puis mesure stylo monté, chacune sur 0,5 s ; on laisse 1 s
 /// au stylo pour se poser. Détecté au-dessus de 4 fois le bruit, et de 3 g au moins

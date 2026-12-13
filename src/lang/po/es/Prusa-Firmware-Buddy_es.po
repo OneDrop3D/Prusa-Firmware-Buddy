@@ -15435,3 +15435,11 @@ msgid ""
 msgstr ""
 "Disco encontrado lejos de su sitio.\n"
 "Ajuste a mano."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pen not felt, less than 1 mm below the expected contact.\n"
+"Full search, sensor test first."
+msgstr ""
+"Lápiz no notado, menos de 1 mm bajo el contacto esperado.\n"
+"Búsqueda completa, antes la prueba del sensor."

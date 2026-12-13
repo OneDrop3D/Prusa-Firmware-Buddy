@@ -14737,3 +14737,11 @@ msgid ""
 msgstr ""
 "Rond trouvé loin de sa place prévue.\n"
 "Calage à la main."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pen not felt, less than 1 mm below the expected contact.\n"
+"Full search, sensor test first."
+msgstr ""
+"Stylo pas senti, moins d'1 mm sous le contact attendu.\n"
+"Recherche complète, test du capteur d'abord."

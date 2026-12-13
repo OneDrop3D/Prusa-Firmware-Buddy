@@ -1378,6 +1378,17 @@ TEST_CASE("stylo T182b : un contact vu en l'air à chaque toucher fait une ligne
     CHECK_THAT(t.centre.y, WithinAbs(rond.centre.y, 0.13));
 }
 
+TEST_CASE("stylo T185, R6 : la course montrée quand le stylo n'est pas senti où on l'attendait") {
+    CHECK(course_montree(20) == 3); // 3 mm sous le contact attendu
+    CHECK(course_montree(10) == 3);
+    CHECK(course_montree(9.4f) == 2); // stylo très court : la course s'arrête à Z 7
+    CHECK(course_montree(8.6f) == 2);
+    CHECK(course_montree(8) == 1);
+    CHECK(course_montree(7.9f) == 0); // moins d'1 mm : l'écran le dit (avant : « 1 mm », puis « 0 mm » sous 7,5)
+    CHECK(course_montree(7.3f) == 0);
+    CHECK(course_montree(depassement_min) == 0);
+}
+
 TEST_CASE("stylo R4 : un contact impossible pendant la recherche du rond fait refaire le toucher") {
     const float d = 20, dessus_max = d + rond_haut + rond_haut_tolerance; // 32,5 : pointe sur le plus haut dessus possible
     const float haut0 = dessus_max + au_dessus_du_rond; // 33,5 : départ des touchers avant le premier contact

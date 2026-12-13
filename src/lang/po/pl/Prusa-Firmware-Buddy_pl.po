@@ -15296,3 +15296,11 @@ msgid ""
 msgstr ""
 "Krążek znaleziony daleko od miejsca.\n"
 "Ustawienie ręczne."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pen not felt, less than 1 mm below the expected contact.\n"
+"Full search, sensor test first."
+msgstr ""
+"Pisak niewyczuty, mniej niż 1 mm pod oczekiwanym kontaktem.\n"
+"Pełne szukanie, najpierw test czujnika."

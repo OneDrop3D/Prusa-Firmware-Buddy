@@ -15521,3 +15521,11 @@ msgid ""
 msgstr ""
 "Scheibe weit weg von ihrem Platz gefunden.\n"
 "Von Hand einstellen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pen not felt, less than 1 mm below the expected contact.\n"
+"Full search, sensor test first."
+msgstr ""
+"Stift nicht gespürt, weniger als 1 mm unter dem Kontakt.\n"
+"Volle Suche, erst der Sensortest."

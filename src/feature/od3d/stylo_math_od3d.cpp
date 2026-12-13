@@ -140,6 +140,11 @@ Palpage palpage_z(float d_connu, float seuil, float pression) {
     };
 }
 
+int16_t course_montree(float d_connu) {
+    const float sous = d_connu - palpage_z(d_connu, seuil_min_g, pression_defaut_g).z_bas; // la borne même du palpage
+    return sous < 1 ? 0 : int16_t(std::lround(sous));
+}
+
 Palpage palpage_premier(float seuil, float pression) {
     Palpage p = palpage_z(depassement_min, seuil, pression); // seuil, but, course après contact, limite, pas : les mêmes
     p.z_bas = e8_buse_z_min;

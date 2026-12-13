@@ -1007,7 +1007,7 @@ namespace {
             // cellule (3 mm sous le contact attendu, ou Z 7 pour un stylo très court) : le stylo est sans doute remonté dans
             // la bague depuis le calage précédent. Plus « à la main » : la borne dite en clair, puis la recherche complète
             // du premier calage (T178), test du doigt compris (C1 : sans dépassement connu, seule la cellule borne)
-            st_valeurs[0] = int16_t(std::lround(dc - std::max(e8_buse_z_min, dc - course_sous_attendu)));
+            st_valeurs[0] = course_montree(dc); // R6 : 0, « moins d'1 mm »
             return attendre(Etape::refus_course) == Reponse::valider ? Auto::premier : Auto::arret;
         case Sonde::trop_fort:
             oublier(false);

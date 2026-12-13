@@ -187,8 +187,12 @@ namespace {
             const char *const figee = N_("Sensor ignored: setting by hand.\nFrozen value.");
             return { .texte = v.valeurs[0] == 2 ? figee : peu, .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
         }
-        case Etape::refus_course: // T185 : la borne atteinte (valeurs[0] : mm sous le contact attendu), puis la recherche complète
-            return { .texte = N_("Pen not felt %d mm below the expected contact.\nFull search, sensor test first."), .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::warning };
+        case Etape::refus_course: { // T185 : la borne atteinte (valeurs[0] : mm sous le contact attendu ; R6 : 0, moins d'1 mm),
+            // puis la recherche complète
+            const char *const mm = N_("Pen not felt %d mm below the expected contact.\nFull search, sensor test first.");
+            const char *const moins = N_("Pen not felt, less than 1 mm below the expected contact.\nFull search, sensor test first.");
+            return { .texte = v.valeurs[0] ? mm : moins, .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::warning };
+        }
         case Etape::refus_pression:
             return { .texte = N_("Pressure not reached 2 mm past the contact.\nSetting by hand."), .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::warning };
         }

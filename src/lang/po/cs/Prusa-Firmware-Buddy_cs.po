@@ -15180,3 +15180,11 @@ msgid ""
 msgstr ""
 "Kotouč nalezen daleko od svého místa.\n"
 "Nastavení ručně."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Pen not felt, less than 1 mm below the expected contact.\n"
+"Full search, sensor test first."
+msgstr ""
+"Pero nebylo cítit, méně než 1 mm pod očekávaným dotykem.\n"
+"Úplné hledání, nejdřív test snímače."

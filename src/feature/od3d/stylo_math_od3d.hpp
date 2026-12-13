@@ -540,6 +540,9 @@ PasSuivant palper_pas(const Palpage &p, float z, float f, float f_abs, float &z_
 /// Calage Z par le capteur, dépassement attendu d_connu (le dernier calage réussi) : rapide jusqu'à 2 mm au-dessus, puis
 /// fin ; seuil : seuil_bruit() ; limite : limite_pression()
 Palpage palpage_z(float d_connu, float seuil, float pression);
+/// T185, R6 (relecture du lot 52) : la course faite sous le contact attendu avant « Stylo pas senti N mm sous le contact
+/// attendu » (3 mm, ou moins pour un stylo très court : Z 7), en mm entiers ; 0 sous 1 mm (l'écran dit « moins d'1 mm »)
+int16_t course_montree(float d_connu);
 
 /// T178 : un dépassement connu (le dernier calage réussi) est-il plausible ? Sinon, premier calage
 constexpr bool depassement_valide(float d) {

@@ -293,7 +293,8 @@ aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un
   force, le test du doigt et (course) le dépassement connu sont oubliés. **T185** (bêta .51 : « il a échoué une fois car
   il n'est pas monté assez haut ») : course au bout = le stylo est sans doute remonté dans la bague depuis le calage
   précédent ; plus « à la main » : « Stylo pas senti 3 mm sous le contact attendu. Recherche complète, test du capteur
-  d'abord. » (le nombre : la course faite), puis, sans repasser par « Stylo i sur n », la tête revient à l'échange, le test
+  d'abord. » (le nombre : la course faite ; R6, relecture du lot 52 : sous 1 mm, « moins d'1 mm », au lieu de « 0 mm »),
+  puis, sans repasser par « Stylo i sur n », la tête revient à l'échange, le test
   du doigt, et le premier calage (T178). Chaque échec dit sa borne : 3 mm (ou moins) sous le contact attendu dans la poche,
   1 mm sous la hauteur attendue sur la feuille, 2 mm après le premier contact, Z 7 (premier calage ; à la main, R7). **T183**
   (bêta .51 : « avec un feutre ça use rapidement la feuille, donc la déplacer souvent ») : le point de la poche change à

@@ -157,13 +157,19 @@ Modèles mesurés le 11/12 au soir (dossier `core one Ecriture` de l'utilisateur
 | Guide, calages, sûreté (fil de Marlin) | `src/feature/od3d/stylo_od3d.{hpp,cpp}` |
 | Codes `M2020` à `M2022` | `src/marlin_stubs/M2020_od3d.cpp` |
 | Écran du guide (E1 à E12, refus, calages), en page | `src/gui/od3d/screen_stylo_od3d.{hpp,cpp}`, `page_stylo_od3d.{hpp,cpp}` ; images : `tests/unit/feature/od3d/banc/pages_stylo.cpp` |
-| Réglages mémorisés | `OD3D Stylo Present`, `OD3D Stylo XY`, `OD3D Porte Stylo`, `OD3D Stylo Vis` (T179), `OD3D Porte Stylo 3D` (B1, Réglages › Impression), `OD3D Stylo Depasse`, `OD3D Stylo Pression`, `OD3D Stylo Doigt 2` (`store_od3d.hpp`) |
+| Réglages mémorisés | `OD3D Stylo Present`, `OD3D Stylo XY`, `OD3D Porte Stylo`, `OD3D Stylo Vis` (T179), `OD3D Porte Stylo 3D` (B1, Réglages › Impression), `OD3D Stylo Depasse`, `OD3D Stylo Pression`, `OD3D Stylo Doigt 2`, `OD3D Stylo Poche` (T183) (`store_od3d.hpp`) |
 
 Déroulé : `M2020` contrôle le fichier, coupe les chauffes, fait retirer le stylo, attend le refroidissement (buse
 ≤ 50 °C, plateau ≤ 40 °C), fait vider le plateau (STY-05 : « Retirez la base et la feuille. La buse va toucher le plateau nu. », schéma de la base qui sort par l'avant, « Le plateau est vide »), puis met en file d'injection `G28`, `G29 I-1` (maillage vidé) et
 `M2020 S3` (rien d'imbriqué dans un code M). Chaque `M2020 S3` met en file un seul point à palper
 (`G29 P1 C X… W2 Y… H2`, la zone de 2 mm autour d'un point majeur de Prusa) suivi d'un nouveau `M2020 S3` ; après le
-dernier, `G29 P3.13` (Prusa remplit le reste du maillage) et `M2020 S2`. Les points (`stylo_math::choisir`, testé) :
+dernier, `G29 P3.13` (Prusa remplit le reste du maillage) et `M2020 S2`. T180 (bêta .51 : « le ventilateur de devant se
+met à fond pendant le maillage ») : chaque `G29` coupe la régulation du ventilateur du heatbreak et le met à fond sans PWM
+(le PWM bruite la cellule ; buse chaude, du filament coulerait) ; en mode stylo il le met **éteint** à la place, si la
+régulation de Prusa le veut éteint à cet instant (heatbreak froid) et la buse sous 45 °C
+(`HEATBREAK_FAN_ALWAYS_ON_NOZZLE_TEMPERATURE`, le seuil au-dessus duquel Prusa ne l'éteint jamais ; le mode stylo part dès
+50 °C : entre 45 et 50 °C, à fond comme avant) : pendant `G29`, il fait ce que la régulation ferait hors de `G29`
+(`stylo_math::ventilateur_eteint_g29`, testé ; crochet d'une ligne dans `ubl_G29.cpp`). Les points (`stylo_math::choisir`, testé) :
 parmi les 7 × 7 points majeurs de Prusa (tous les 36,9 mm en X, 32,1 en Y), ceux qui encadrent la zone de la pointe (la
 boîte du dessin sur la feuille au rond nominal, ± 3 mm), et entre eux le moins de points pour ne jamais laisser plus de
 140 mm entre deux voisins : 4 points pour un dessin de 60 mm, 9 pour la feuille entière (30 avant : X 15 → 205, Y 0 →
@@ -177,6 +183,21 @@ stylo − buse (la correction lue sous la buse est celle du plateau sous la poin
 plafonne les vitesses (150 mm/s, Z 20 mm/s, 1500 mm/s²), coupe la détection de choc, baisse le plateau à Z 120 et
 demande la base. Chaque `M2021` : échange, calage X/Y au rond (ou « Garder »), calage Z dans la poche, décalages
 (`position_shift`) et butées logicielles réduites à la boîte du dessin. `M2022` remet tout comme avant.
+
+**T186 : le nivellement pendant le tracé (vérifié dans le code, rien de changé).** Retour sur la bêta .51 : « dans les
+phases où il écrivait en ligne droite le plateau ne bougeait pas ; malgré le nivelage, je pense que le plateau n'est pas
+vraiment nivelé ; sur le Bic j'ai fait −0,04 mm et ça n'a rien changé ». Le chemin d'un `G1` du dessin :
+`prepare_move_to()` (`motion.cpp`) le coupe en segments de 5 mm (`LEVELED_SEGMENT_LENGTH`) dès que
+`planner.leveling_active` et `leveling_active_at_z(z)` (vrai sans fondu : `z_fade_height` = 0), puis chaque segment passe
+par `to_machine_pos()` (`machine_pos_conv.cpp`), qui ajoute `ubl.get_z_correction()` en entier (pas de fondu) : la
+correction du maillage décalé de stylo − buse, donc celle du plateau sous la pointe. Rien ne coupe le nivellement entre
+`M2020 S2` et `M2022` (ni `M2021`, ni nos trajets, ni les calages : leurs Z sont nivelés aussi, le dépassement est donc
+pris dans le même repère). Ordre de grandeur (non mesuré sur la machine : le maillage de l'utilisateur n'est pas connu) :
+la correction suit la planéité du plateau, quelques centièmes à 0,1 mm d'un bout à l'autre d'un trait de 100 mm, par pas
+de moins de 0,01 mm tous les 5 mm : le plateau bouge bien, mais trop peu pour se voir. Le maillage est décalé du vecteur
+nominal, pas du vecteur mesuré au calage X/Y : l'écart (quelques mm, 7 mm avec l'ancienne cote et la nouvelle pièce)
+déplace la lecture d'autant : sur un plateau qui varie de 0,1 mm sur 100 mm, quelques millièmes de mm. −0,04 mm d'appui
+font environ 80 g de plus sur 2000 g/mm : peu visible sur un Bic.
 
 Écran du guide (T129) : à gauche un schéma (la base vue de dessus, avec le rond, la poche ou la feuille en évidence ;
 le stylo vu de côté avec son dépassement ; la poche vue de côté ; la porte), à droite le titre, la consigne et la valeur
@@ -255,7 +276,8 @@ l'écran). Stylo monté, mémorisé (`OD3D Stylo Doigt`) et refait à chaque pre
   60 mm) : le test du doigt est refait avant chaque premier calage, même mémorisé, et plus exigeant (§4) ; l'approche
   est plafonnée à 3 mm/s (`premier_vitesse_max`) : l'arrêt dépasse le seuil d'environ 90 g sur 2000 g/mm, au lieu
   d'atteindre la limite. L'écran dit « Premier calage : c'est plus long. » (jusqu'à 84 mm d'approche : 28 s à 80 g, 47 s
-  à 20 g, plus la passe fine). Rien senti jusqu'à Z 7 : « Le capteur ne sent pas le stylo. Calage à la main. ». Le
+  à 20 g, plus la passe fine). Rien senti jusqu'à Z 7 : « Rien senti jusqu'à Z 7. Calage à la main. » (T185 : la borne en
+  clair ; avant, « Le capteur ne sent pas le stylo »). Le
   dépassement trouvé sert au calage suivant. Calage connu : pointe au-dessus de la poche (Z 91), puis vite jusqu'à `z_libre` (le plus haut de « attendu + 20 » et Z 35 :
 aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un seul mouvement surveillé (7,8 mm/s
   pour 80 g, 1,8 pour 20 g) jusqu'à 2 mm au-dessus du contact attendu, puis la passe fine (§5 bis, idée de l'utilisateur pour les pointes fragiles) : pas de
@@ -266,9 +288,24 @@ aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un
   trop agité pour N g. Calage à la main. ». Bornes : **limite depuis le zéro en l'air**, le plus petit de 250 g et du
   plus grand de 3 × la pression visée et 60 g (arrêt, remontée de 1 mm, « Trop de pression : N g. La pointe a été
   relevée. ») ; **3 mm sous le
-  contact attendu, sans la cellule** (« Le stylo n'a pas été senti où il était. Il a bougé ? Calage à la main. ») ;
-  2 mm sous le premier contact sans la pression (« Pression pas atteinte ») ; Z 7. Après une course au bout ou une
-  limite de force, le test du doigt et (course) le dépassement connu sont oubliés. La force montrée part toujours du
+  contact attendu, sans la cellule** (Z 7 pour un stylo qui dépasse de moins de 10 mm) ; 2 mm sous le premier contact
+  sans la pression (« Pression pas atteinte 2 mm après le contact ») ; Z 7. Après une course au bout ou une limite de
+  force, le test du doigt et (course) le dépassement connu sont oubliés. **T185** (bêta .51 : « il a échoué une fois car
+  il n'est pas monté assez haut ») : course au bout = le stylo est sans doute remonté dans la bague depuis le calage
+  précédent ; plus « à la main » : « Stylo pas senti 3 mm sous le contact attendu. Recherche complète, test du capteur
+  d'abord. » (le nombre : la course faite), puis, sans repasser par « Stylo i sur n », la tête revient à l'échange, le test
+  du doigt, et le premier calage (T178). Chaque échec dit sa borne : 3 mm (ou moins) sous le contact attendu dans la poche,
+  1 mm sous la hauteur attendue sur la feuille, 2 mm après le premier contact, Z 7 (premier calage ; à la main, R7). **T183**
+  (bêta .51 : « avec un feutre ça use rapidement la feuille, donc la déplacer souvent ») : le point de la poche change à
+  chaque calage (les trois modes), sur 5 points de (+1 ; +30) à (+1 ; +50) du rond, 5 mm d'écart (`stylo_math::point_poche`,
+  `OD3D Stylo Poche`). Poche mesurée dans `Base plateau.stl` (coupe à Z 0,5, ouverte sur la tôle) : intérieur X −13 → +15,
+  Y +12 → +68 du rond ; marge aux murs : le corps d'un stylo de Ø 20, plus l'incertitude avant le calage X/Y et la pose de
+  la base (X ± 13,5, Y ± 17) : X ne peut pas bouger, Y va de +29 à +51. La zone mesurée du plateau (D-E) couvre les 5
+  points : un dessin sur cinq environ palpe 3 points de plus (environ 9 s ; banc sur l'hôte). Les touchers du rond ne sont
+  pas décalés : le centre resterait juste (le milieu de toute corde est sur le diamètre perpendiculaire), mais une corde
+  décalée de h raccourcit la demi-corde (√(r² − h²)) et sort de l'encadrement de 3 à 7 mm de la recherche rapide pour les
+  plus petits ronds admis : plus de recherches complètes, donc plus de touchers ; l'encre sur le dessus du rond ne déplace
+  pas ses bords. La force montrée part toujours du
   zéro en l'air. Toute sortie sans contact voulu (« À la main », course) relève la pointe de 2 mm ; à l'arrêt, l'arrêt de
   Prusa lève le plateau ;
 - **X/Y**, à chaque stylo (§4 du plan du 11/12 : le stylo a peut-être bougé dans la bague) : d'abord la recherche
@@ -278,8 +315,23 @@ aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un
 - **X/Y**, recherche complète : toucher du dessus du rond (attendu à 11 mm ± 1,5), recherche en spirale (3 × 3 points à ± 4 mm) si le
   premier toucher le manque, puis les bords : cordes en X, en Y par le milieu trouvé, de nouveau en X par le centre
   (pas de 1 mm, puis 0,25 mm entre le dernier contact et le premier vide). Diamètre attendu 10 ± 1,5 mm dans les deux
-  axes, sinon « Calage à refaire » une fois, puis à la main. Environ 45 touchers. Autour du rond, la pointe ne descend
-  jamais sous « dessus − 1,5 mm ».
+  axes, sinon « Calage à refaire » une fois. Environ 45 touchers. Autour du rond, la pointe ne descend
+  jamais sous « dessus − 1,5 mm » ;
+- **T182b** (bêta .51 : « il fait une ligne et ne touche même pas le rond ») : chaque toucher du rond prend sa tare
+  pointe en l'air, à « haut », juste avant de descendre (16 échantillons, environ 50 ms) ; avant, tous comptaient depuis
+  le zéro du début de la recherche, et un reste de force après un contact (stylo ou pièce imprimée) ou la dérive de la
+  cellule au-delà du seuil faisait voir un contact en l'air à chaque toucher : la recherche d'un bord avançait de 1 mm en
+  1 mm sur une ligne sans descendre (12 touchers alignés), puis « Calage à refaire », puis à la main (mécanisme testé sur
+  `chercher_rond` ; l'explication la plus probable du retour, sans trace pour la prouver). Pas de trait d'encre possible
+  pendant la recherche avec un dépassement juste : tous les X/Y s'y font à « haut », 1 mm au-dessus du plus haut dessus
+  possible du rond avant le premier contact, 1 mm au-dessus du dessus senti ensuite, et rien de la base n'est plus haut
+  que le rond ;
+- **T182c** : toujours introuvable après ces recherches (nouvelle pièce, base déplacée) : « Rond introuvable. Amenez la
+  pointe au-dessus du rond, puis confirmez. », avec la croix du calage à la main (pointe 2 mm au-dessus du plus haut dessus
+  possible du rond, jamais plus bas ; X/Y à 15 mm au plus du nominal) ; la même recherche repart du point montré, une
+  fois ; le centre trouvé est gardé (`OD3D Stylo XY`, le départ de la recherche suivante) s'il est plausible (R6, 12 mm du
+  nominal : la marge d'une future pièce, sans nouveau firmware). Toujours introuvable : « Rond introuvable. Calage à la
+  main. », puis le calage à la main.
 - **Z sur la feuille** (T176, 13/12 : le « carré blanc » de l'utilisateur est la feuille) : si `M2021` donne X Y (le
   premier point du premier trait, dans la boîte), après le Z dans la poche (il donne le contact attendu) et le X/Y, la
   buse va au-dessus de ce point avec le décalage mesuré (`stylo_math::buse_sur_feuille`, le passage de `butees()`),
@@ -303,7 +355,8 @@ aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un
 
 Le palpage n'utilise pas les butées de la cellule de Prusa : leurs seuils sont des constantes (`Loadcell::thresholdStatic`
 -125 g, `thresholdContinuous` -40 à -50 g, hystérésis 80 g) qu'on ne peut pas baisser pour un seul palpage sans changer
-leur code. Ici : une tare à nous (16 échantillons bruts, pointe en l'air, avant chaque passe et chaque toucher), puis un
+leur code. Ici : une tare à nous (16 échantillons bruts, pointe en l'air, avant chaque passe et chaque toucher ; de
+nouveau vrai pour les touchers du rond depuis T182b), puis un
 court déplacement, deux échantillons frais (`Loadcell::WaitBarrier`, `get_raw_value`, `GetScale`), et ainsi de suite.
 La tare et les seuils de Prusa ne sont pas touchés. La force est montrée en direct pendant les calages ; « À la main »
 interrompt le calage automatique à tout moment. Une pointe feutre peut marquer le rond : c'est normal.
@@ -422,11 +475,21 @@ sent la pointe. Calcul pur et testé : `stylo_math::detecter`.
 
 **Le test du doigt (STY-01, C1).** Stylo monté, avant la première descente par le capteur ; mémorisé (`OD3D Stylo Doigt`),
 mais refait avant chaque premier calage (aucun dépassement connu : la course n'a que la cellule et Z 7 pour bornes) et
-oublié quand le porte-stylo est déclaré retiré (une autre pièce peut revenir). « Test du capteur. Poussez la pointe vers
-le haut avec un doigt, puis lâchez. », force en direct. Le guide avance seul après une poussée nette, au moins
-max(2 × seuil, pression visée / 2), dans un sens ou dans l'autre, puis le relâchement (|F| sous le seuil) :
-`stylo_math::TestDoigt`, testé ; avant C1, 2 × seuil suffisait (10 g possibles) et la tête partait pendant que le doigt
-appuyait encore. « À la main » à tout moment. Sans test réussi, jamais de calage par le capteur. Pendant les palpages, un contact compte dans les deux sens (`|force| ≥ seuil`,
+oublié quand le porte-stylo est déclaré retiré (une autre pièce peut revenir). **T181** (bêta .51 : « ça ne marche pas
+en touchant la pointe du stylo, il faut toucher la buse ») : l'étape s'affiche d'abord, « Test du capteur. Ne touchez pas
+le stylo. » pendant 1 s puis pendant le zéro (avant : zéro pris pendant que l'écran montrait encore « Serrez la vis » ou
+« Stylo détecté », main peut-être sur le stylo) ; puis « Poussez la pointe du stylo vers le haut (pas la buse) : 40 g.
+Puis lâchez. » (la poussée demandée), force en direct ; dès la poussée vue, « Lâchez la pointe. ». La poussée demandée ne
+change pas : au moins max(2 × seuil, pression visée / 2), dans un sens ou dans l'autre. Poussée et relâchement se
+comptent depuis le **repos**, la force pointe libre donnée par une première fenêtre calme puis suivie tant que rien ne
+pousse (dérive, zéro faussé : aucune poussée comptée avant cette fenêtre) ; le **relâchement** est la force revenue à
+moins de la moitié de la poussée du repos et **calme** : dans une bande de 2 × seuil pendant 0,3 s. Avant (C1), un seul
+échantillon sous le seuil (5 g au moins) depuis le zéro : une pointe tenue par une bague imprimée qui garde quelques
+grammes après la poussée, ou une cellule qui dérive, ne finissait jamais le test ; une poussée forte sur la buse faisait
+traverser zéro à la force et passait. Un doigt posé sur une pointe tenue par une pièce raide (2000 g/mm) ne garde pas sa
+force dans 10 g pendant 0,3 s : rien ne part tant qu'il y est (R-c). La cellule ne distingue pas une poussée sur la buse
+d'une poussée sur la pointe (une seule force, même sens) : le texte le dit. `stylo_math::TestDoigt`, testé ; avant C1,
+2 × seuil suffisait (10 g possibles) et la tête partait pendant que le doigt appuyait encore. « À la main » à tout moment. Sans test réussi, jamais de calage par le capteur. Pendant les palpages, un contact compte dans les deux sens (`|force| ≥ seuil`,
 `stylo_math::contact`).
 
 ## 5. Calage par gravité (A1, au choix)
@@ -459,7 +522,12 @@ choisis le calibre, il faut faire confiance à l'utilisateur »). 5 mm veut dire
 de la machine (Z minimal, R7) et l'arrêt sur la force pendant le mouvement : la cellule en haute précision est lue à
 chaque échantillon (320/s) et le mouvement s'arrête net (`planner.quick_stop_and_resume()`, puis la position relue des
 moteurs, l'origine gardée) au premier contact (le seuil, depuis la tare prise au début de l'appui) ; après lui, la
-limite seule arrête (depuis le zéro en l'air), à 1 mm/s, et l'utilisateur va chercher sa pression. Le mouvement est un seul
+limite seule arrête (depuis le zéro en l'air), et l'utilisateur va chercher sa pression. **T184** (bêta .51 : « au bout
+d'un moment la vitesse diminue ; je veux qu'elle soit constante ») : la même vitesse (`vitesse_sure`) du début à la fin
+du geste (avant : 1 mm/s après le contact). Le prix, borné et testé : l'arrêt partant de la limite et non plus du seuil,
+la force la dépasse de ce que `vitesse_sure` laisse passer entre le seuil et la limite, soit au pire 2 × limite − seuil
+sur 2000 g/mm avec 15 ms de retard : 475 g pour 80 g visés (avant : 270 g), 495 g au plus (200 g visés), toujours sous
+500 g. Le mouvement est un seul
 bloc du planificateur (sans les segments de 0,05 mm de l'arrêt d'urgence, qui remplissaient la file et faisaient
 attendre la boucle de lecture jusqu'aux derniers 1,55 mm : relecture de stylo-main), lancé tout de suite ; la cellule
 est lue dès le départ, chaque échantillon une fois d'après son horodatage ; 20 ms sans échantillon, ou la sûreté de la
@@ -599,6 +667,13 @@ jeté par l'époque d'écran, il réveille. C5 : dans le guide, les boutons du p
 (toucher et molette) et l'époque d'écran change avec l'étape : un double appui ne passe plus de E1 à E3 ni de E5 à E6.
 C6 : lecture asymétrique du capteur de porte (§4). R-a : départ sur une confirmation de moins de 150 ms (§4). R-b : la
 vis demandée au départ d'une impression 3D, avant la chauffe (§4).
+
+**Retours sur la bêta .51 (13/12 au soir), od3d/lot-52.** T180 : ventilateur du heatbreak éteint pendant la mesure du
+plateau en mode stylo (§2). T181 : test du doigt depuis le repos, relâchement calme, force à atteindre à l'écran (§4).
+T182 : nouveau décalage du stylo, mesuré sur la nouvelle pièce (§1.7) ; une tare par toucher du rond (§3) ; rond
+introuvable, l'utilisateur montre le rond et la recherche repart (§3). T183 : le point de la poche change à chaque calage
+(§3). T184 : calage à la main à vitesse constante (§6). T185 : chaque montée arrêtée dit sa borne ; stylo remonté dans la
+bague, recherche complète du premier calage (§3). T186 : nivellement du tracé vérifié, rien de changé (§2).
 
 **À surveiller (seconde relecture, rien de changé).** R-d : au premier calage, le seuil de 3 σ est testé pendant 84 mm ;
 au-dessus de σ ≈ 1,7 g, un faux contact au début est presque sûr, puis la passe fine dure 30 à 90 s (pas dangereux).

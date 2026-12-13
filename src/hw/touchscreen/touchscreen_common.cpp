@@ -1,6 +1,7 @@
 #include "touchscreen_common.hpp"
 #include "touchscreen.hpp"
 #include <gui/od3d/gesture_od3d.hpp>
+#include <gui/od3d/perf_od3d.hpp>
 #include <option/has_od3d_ui.h>
 #if HAS_OD3D_UI()
     #include <gui/od3d/sleep_gui_od3d.hpp>
@@ -68,10 +69,20 @@ TouchscreenEvent Touchscreen_Base::get_last_event() const {
     return last_event_;
 }
 
+void Touchscreen_Base::update_during_draw() {
+    const uint32_t now = ticks_ms();
+    if (now - draw_poll_ms_ < 10 || !is_enabled()) { // désactivé : jamais relevé, comme gui_handle_touch (pas de geste en réserve)
+        return;
+    }
+    draw_poll_ms_ = now;
+    update();
+}
+
 void Touchscreen_Base::update() {
     if (!is_hw_ok_) {
         return;
     }
+    od3d::perf::touch_read(); // OneDrop3D (T169b) : le plus long écart entre deux relevés, dans OD3D_UI.CSV
 
     TouchState touch_state = last_touch_state_;
     touch_state.invalidate = false;

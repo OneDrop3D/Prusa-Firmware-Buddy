@@ -76,6 +76,10 @@ void loop_tick();
 /// La plus longue attente entre deux tours de la boucle depuis l'appel précédent [µs] ; repart de zéro
 uint32_t take_longest_gap_us();
 
+/// Relevé de l'écran tactile (Touchscreen_Base::update, T169b) : retient le plus long écart entre deux relevés, écrit
+/// par dump() (un toucher court posé et levé dans un tel écart n'était pas vu)
+void touch_read();
+
 /// Une ligne de l'anneau : un dessin, ou plusieurs dessins sans entrée cumulés
 struct Row {
     uint32_t t_ms; ///< début du premier dessin (ticks_ms)

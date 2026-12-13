@@ -2009,10 +2009,15 @@ void avant_butees(float y) {
             // buffer_segment une seconde fois : 240 o de plus que l'attente d'un G1, .su de la CI 49124336975)
             planner.synchronize();
             const float z = current_position.z;
-            do_blocking_move_to_z(z + levee_attente, vitesse_z);
-            if (attendre_porte(Etape::porte_fermee) && !arret()) { // arrêt pendant l'attente : refusé, comme le mouvement
+            // C2 : porte refermée pendant la repose (step() a remis la butée) : on recommence, lever puis « Rouvrez la
+            // porte » ; sinon la butée rognait ce trait sans rien dire. Arrêt pendant l'attente : refusé, comme le mouvement
+            do {
+                do_blocking_move_to_z(z + levee_attente, vitesse_z);
+                if (!attendre_porte(Etape::porte_fermee) || arret()) {
+                    break;
+                }
                 do_blocking_move_to_z(z, vitesse_z);
-            }
+            } while (porte() == DoorSensor::State::door_closed && !arret());
             break;
         }
         case Porte::continuer:

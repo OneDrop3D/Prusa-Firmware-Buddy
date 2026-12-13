@@ -95,9 +95,9 @@ namespace {
         }
         case Etape::arret_vis:
             return { .texte = N_("Pen screw not removed: print stopped."), .principal = N_("Ok"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
-        case Etape::refus_feuille: { // A6 : le calage revient à « Stylo i sur n »
+        case Etape::refus_feuille: { // A6 : le calage revient à « Stylo i sur n » ; T185 : « rien senti » dit sa borne (valeurs[1])
             const char *const haute = N_("The sheet is %d mm higher than expected.\nIs it flat?");
-            const char *const rien = N_("The tip did not feel the sheet.\nHas the pen moved?");
+            const char *const rien = N_("Sheet not felt %d mm below the expected height.\nHas the pen moved?");
             return { .texte = v.valeurs[0] > 0 ? haute : rien, .principal = N_("Ok"), .pic = P::sheet, .tone = Tone::warning };
         }
         case Etape::refus_impression: // B1 : le texte de STY-10, d'avant T175
@@ -142,9 +142,9 @@ namespace {
         }
         case Etape::auto_xy:
             return { .texte = N_("Automatic setting.\nThe tip touches the disc, about one minute.\nA felt tip may mark it: that is normal."), .second = N_("By hand"), .pic = P::disc, .force = true, .attente = true };
-        case Etape::refus_capteur: { // T182c : valeurs[0] = 0 : le rond reste introuvable, même avec l'aide de l'utilisateur
+        case Etape::refus_capteur: { // T182c : valeurs[0] = 0 : le rond reste introuvable ; sinon (T185) la borne Z atteinte
             const char *const rond = N_("Disc not found.\nSetting by hand.");
-            const char *const capteur = N_("The sensor does not feel the pen.\nSetting by hand.");
+            const char *const capteur = N_("Nothing felt down to Z %d.\nSetting by hand.");
             return { .texte = v.valeurs[0] ? capteur : rond, .principal = N_("Ok"), .pic = v.valeurs[0] ? P::pocket : P::disc, .tone = Tone::warning };
         }
         case Etape::refus_refaire:
@@ -181,8 +181,8 @@ namespace {
             const char *const figee = N_("Sensor ignored: setting by hand.\nFrozen value.");
             return { .texte = v.valeurs[0] == 2 ? figee : peu, .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
         }
-        case Etape::refus_course:
-            return { .texte = N_("The pen was not felt where expected.\nHas it moved? Setting by hand."), .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::warning };
+        case Etape::refus_course: // T185 : la borne atteinte (valeurs[0] : mm sous le contact attendu), puis la recherche complète
+            return { .texte = N_("Pen not felt %d mm below the expected contact.\nFull search, sensor test first."), .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::warning };
         case Etape::refus_pression:
             return { .texte = N_("Pressure not reached 2 mm past the contact.\nSetting by hand."), .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::warning };
         }
@@ -213,8 +213,12 @@ namespace {
         case Etape::trop_fort:
         case Etape::decompte:
         case Etape::doigt: // T181 : seul le texte « Poussez… » a un %d ; formatted() n'en lit pas dans les deux autres
-        case Etape::refus_feuille: // « rien senti » n'a pas de %d : formatted() n'en lit pas
+        case Etape::refus_course: // T185
+        case Etape::refus_capteur: // T185 : « Rond introuvable » n'a pas de %d
             t.formatted(params, int(n[0])).copyToRAM(full.data(), full.size());
+            break;
+        case Etape::refus_feuille: // T185 : « plus haute » lit valeurs[0], « rien senti » sa borne, valeurs[1]
+            t.formatted(params, int(n[0] > 0 ? n[0] : n[1])).copyToRAM(full.data(), full.size());
             break;
         case Etape::refus_degagement:
         case Etape::trop_agite:

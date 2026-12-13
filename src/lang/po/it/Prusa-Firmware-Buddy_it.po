@@ -15388,3 +15388,30 @@ msgid ""
 msgstr ""
 "Disco non trovato.\n"
 "Regolazione a mano."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen not felt %d mm below the expected contact.\n"
+"Full search, sensor test first."
+msgstr ""
+"Penna non sentita %d mm sotto il contatto previsto.\n"
+"Ricerca completa, prima il test del sensore."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Nothing felt down to Z %d.\n"
+"Setting by hand."
+msgstr ""
+"Niente sentito fino a Z %d.\n"
+"Regolazione a mano."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Sheet not felt %d mm below the expected height.\n"
+"Has the pen moved?"
+msgstr ""
+"Foglio non sentito %d mm sotto l'altezza prevista.\n"
+"La penna si è mossa?"

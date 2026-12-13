@@ -14694,3 +14694,30 @@ msgid ""
 msgstr ""
 "Rond introuvable.\n"
 "Calage à la main."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen not felt %d mm below the expected contact.\n"
+"Full search, sensor test first."
+msgstr ""
+"Stylo pas senti %d mm sous le contact attendu.\n"
+"Recherche complète, test du capteur d'abord."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Nothing felt down to Z %d.\n"
+"Setting by hand."
+msgstr ""
+"Rien senti jusqu'à Z %d.\n"
+"Calage à la main."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Sheet not felt %d mm below the expected height.\n"
+"Has the pen moved?"
+msgstr ""
+"Feuille pas sentie %d mm sous la hauteur attendue.\n"
+"Le stylo a-t-il bougé ?"

@@ -15478,3 +15478,30 @@ msgid ""
 msgstr ""
 "Scheibe fehlt.\n"
 "Von Hand einstellen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen not felt %d mm below the expected contact.\n"
+"Full search, sensor test first."
+msgstr ""
+"Stift %d mm unter dem erwarteten Kontakt nicht gespürt.\n"
+"Volle Suche, erst der Sensortest."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Nothing felt down to Z %d.\n"
+"Setting by hand."
+msgstr ""
+"Bis Z %d nichts gespürt.\n"
+"Von Hand einstellen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Sheet not felt %d mm below the expected height.\n"
+"Has the pen moved?"
+msgstr ""
+"Blatt %d mm unter der erwarteten Höhe nicht gespürt.\n"
+"Ist der Stift verrutscht?"

@@ -548,8 +548,15 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         Example c;
         base(c, M::Pic::pocket, Tone::warning);
         foot(c, N_("Ok"));
-        say(c, N_("The pen was not felt where expected.\nHas it moved? Setting by hand."));
+        say(c, N_("Pen not felt %d mm below the expected contact.\nFull search, sensor test first."), 3); // T185
         show("stylo-refus-course", c);
+        say(c, N_("Nothing felt down to Z %d.\nSetting by hand."), 7); // T185 : premier calage, la borne Z 7
+        show("stylo-refus-z7", c);
+        Example f;
+        base(f, M::Pic::sheet, Tone::warning);
+        foot(f, N_("Ok"));
+        say(f, N_("Sheet not felt %d mm below the expected height.\nHas the pen moved?"), 1); // T185 : la borne de la feuille
+        show("stylo-refus-feuille-rien", f);
         Example m;
         base(m, M::Pic::plate);
         foot(m, N_("Ok"));

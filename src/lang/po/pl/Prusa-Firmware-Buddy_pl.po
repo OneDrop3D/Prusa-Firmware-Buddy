@@ -15253,3 +15253,30 @@ msgid ""
 msgstr ""
 "Brak krążka.\n"
 "Ustawienie ręczne."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen not felt %d mm below the expected contact.\n"
+"Full search, sensor test first."
+msgstr ""
+"Pisak niewyczuty %d mm pod oczekiwanym kontaktem.\n"
+"Pełne szukanie, najpierw test czujnika."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Nothing felt down to Z %d.\n"
+"Setting by hand."
+msgstr ""
+"Nic nie wyczuto do Z %d.\n"
+"Ustawienie ręczne."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Sheet not felt %d mm below the expected height.\n"
+"Has the pen moved?"
+msgstr ""
+"Kartka niewyczuta %d mm pod oczekiwaną wysokością.\n"
+"Czy pisak się przesunął?"

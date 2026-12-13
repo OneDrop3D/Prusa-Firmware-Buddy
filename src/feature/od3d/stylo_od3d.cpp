@@ -896,6 +896,7 @@ namespace {
         ok,
         main, ///< calage à la main (demandé, ou le capteur ne sent pas le stylo)
         arret,
+        premier, ///< T185 : stylo pas senti où on l'attendait : la recherche complète du premier calage, test du doigt compris
     };
 
     /// Cellule écartée au zéro (R4) ou trop agitée : la raison en clair (et déjà sur le port série), puis à la main
@@ -947,9 +948,10 @@ namespace {
         }
     }
 
-    /// Le capteur ne sent pas le stylo (ou, rond : le rond reste introuvable, T182c) : le dire, puis calage à la main
+    /// Le capteur ne sent pas le stylo (T185 : « Rien senti jusqu'à Z 7. », la borne en clair) ou, rond, le rond reste
+    /// introuvable (T182c) : le dire, puis calage à la main
     Auto vers_la_main(bool rond) {
-        st_valeurs[0] = !rond;
+        st_valeurs[0] = rond ? 0 : int16_t(std::lround(e8_buse_z_min));
         return attendre(Etape::refus_capteur) == Reponse::valider ? Auto::main : Auto::arret;
     }
 
@@ -982,11 +984,16 @@ namespace {
         case Sonde::contact:
             return Auto::ok;
         case Sonde::vide:
-            oublier(true);
+            oublier(true); // le test du doigt et le dépassement : la suite est un premier calage
             if (premier) { // T178 : rien senti jusqu'à Z 7 : pas d'« endroit attendu », le capteur ne sent pas le stylo
                 return vers_la_main(false);
             }
-            return attendre(Etape::refus_course) == Reponse::valider ? Auto::main : Auto::arret;
+            // T185 (bêta .51 : « il a échoué une fois car il n'est pas monté assez haut ») : rien senti à la course sans la
+            // cellule (3 mm sous le contact attendu, ou Z 7 pour un stylo très court) : le stylo est sans doute remonté dans
+            // la bague depuis le calage précédent. Plus « à la main » : la borne dite en clair, puis la recherche complète
+            // du premier calage (T178), test du doigt compris (C1 : sans dépassement connu, seule la cellule borne)
+            st_valeurs[0] = int16_t(std::lround(dc - std::max(e8_buse_z_min, dc - course_sous_attendu)));
+            return attendre(Etape::refus_course) == Reponse::valider ? Auto::premier : Auto::arret;
         case Sonde::trop_fort:
             oublier(false);
             return attendre(Etape::trop_fort) == Reponse::valider ? Auto::main : Auto::arret;
@@ -1217,6 +1224,7 @@ namespace {
         arret,
         ok,
         e6, ///< refus : retour à « Stylo i sur n »
+        premier, ///< T185 : le test du doigt puis le premier calage, sans repasser par « Stylo i sur n »
     };
 
     /// R7, R9 pour un dépassement d mesuré (à la main ou par le capteur) ; R8 avec le décalage pointe − buse lu au calage
@@ -1278,6 +1286,7 @@ namespace {
         case Sonde::vide: // A6 : rien senti 1 mm sous l'attendu : le stylo est remonté dans la bague, ou la feuille manque
             SERIAL_ECHOLNPAIR("pen paper touch: nothing felt, pocket ", d);
             st_valeurs[0] = 0;
+            st_valeurs[1] = int16_t(std::lround(feuille_course)); // T185 : la borne en clair
             return attendre(Etape::refus_feuille) == Reponse::valider ? Calage::e6 : Calage::arret;
         case Sonde::main:
         case Sonde::pression:
@@ -1315,6 +1324,9 @@ namespace {
             const Auto a = z_auto(q, z0, z);
             if (a == Auto::arret) {
                 return Calage::arret;
+            }
+            if (a == Auto::premier) {
+                return Calage::premier; // T185
             }
             if (a == Auto::ok) {
                 d = z;
@@ -1703,12 +1715,13 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
     }
     // Calage par le capteur : référence bague vide, tête immobile, juste avant (la cellule dérive en quelques minutes)
     const Serie vide = st_mode == Mode::capteur && !blanc && !monte_ ? peser(poids_mesure_ms) : Serie {};
+    bool reprise = false; // T185 : stylo pas senti où on l'attendait : test du doigt et premier calage, sans repasser par E6
     for (;;) {
         if (arret()) {
             return;
         }
         aller(echange.x, echange.y, z_echange); // retour d'un refus : la pointe se règle à l'échange
-        const Reponse r = attendre(Etape::monter); // E6
+        const Reponse r = reprise ? Reponse::valider : attendre(Etape::monter); // E6
         if (r == Reponse::arret) {
             return;
         }
@@ -1740,7 +1753,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
             }
             set_monte(false);
         }
-        if (mode == Mode::capteur && vide.n > 0) { // le poids du stylo est seulement montré : il ne prouve rien (STY-01)
+        if (mode == Mode::capteur && vide.n > 0 && !reprise) { // le poids du stylo est seulement montré : il ne prouve rien (STY-01)
             if (!patienter(poids_pose_ms)) {
                 return;
             }
@@ -1773,6 +1786,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
         if (c == Calage::ok) {
             break;
         }
+        reprise = c == Calage::premier;
     }
     garde.fait = poser_dessin(); // pointe à 14 mm au-dessus du coin (xmin ; ymin), retour au fichier
     st_etape = Etape::aucune;

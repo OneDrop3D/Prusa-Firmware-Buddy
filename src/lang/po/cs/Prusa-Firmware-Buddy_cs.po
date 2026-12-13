@@ -15137,3 +15137,30 @@ msgid ""
 msgstr ""
 "Kotouč nenalezen.\n"
 "Nastavení ručně."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen not felt %d mm below the expected contact.\n"
+"Full search, sensor test first."
+msgstr ""
+"Pero necítit %d mm pod očekávaným dotykem.\n"
+"Úplné hledání, nejdřív test snímače."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Nothing felt down to Z %d.\n"
+"Setting by hand."
+msgstr ""
+"Do Z %d nic necítit.\n"
+"Nastavení ručně."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Sheet not felt %d mm below the expected height.\n"
+"Has the pen moved?"
+msgstr ""
+"Papír necítit %d mm pod očekávanou výškou.\n"
+"Posunulo se pero?"

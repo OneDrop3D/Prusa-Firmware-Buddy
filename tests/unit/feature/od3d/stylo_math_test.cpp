@@ -858,3 +858,13 @@ TEST_CASE("stylo T172 : file relue = le plus petit Y du chemin qui reste, sur de
         CHECK(reste >= relu - 1e-3f);
     }
 }
+
+TEST_CASE("stylo T175 : décompte « Départ dans N s » avant tout départ ou reprise automatique") {
+    CHECK(porte_decompte_ms == 3000);
+    CHECK(secondes_restantes(3000) == 3);
+    CHECK(secondes_restantes(2001) == 3);
+    CHECK(secondes_restantes(2000) == 2);
+    CHECK(secondes_restantes(1) == 1);
+    CHECK(secondes_restantes(0) == 0); // fini : le départ
+    CHECK(secondes_restantes(-40) == 0);
+}

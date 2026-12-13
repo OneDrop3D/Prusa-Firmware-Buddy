@@ -281,8 +281,11 @@ interrompt le calage automatique à tout moment. Une pointe feutre peut marquer 
   pas, la position est perdue (X/Y sans origine), donc ni nouvelle origine ni parcage ; seule la levée du plateau de
   l'arrêt de Prusa a lieu (la pointe s'écarte de la feuille) ; puis « Porte fermée : tracé arrêté. Retirez le stylo. ».
   Porte fermée pendant une attente (un bouton du guide) : nos trajets attendent (« Rouvrez la porte ») ; en pause, la
-  reprise est refusée tant qu'elle est fermée. Toute attente de la porte repart seule quand elle est restée ouverte
-  500 ms (`porte_stable_ms` : une porte qui rebondit ne relance rien), la butée avant tombée avant le mouvement suivant ;
+  reprise est refusée tant qu'elle est fermée. **Tout départ ou reprise automatique** (T175, mode stylo et impression
+  3D : la main de l'utilisateur est encore à la porte) : porte ouverte, « Départ dans 3 s » avec « Annuler »
+  (`porte_decompte_ms`) ; refermée pendant le décompte, on recommence (une porte qui rebondit ne relance rien) ;
+  « Annuler » : en mode stylo, rien ne part avant « Continuer » (appuyé à l'écran) ; en impression 3D, la pause reste
+  (reprise au bouton de Prusa). Puis la butée avant tombe, avant le mouvement suivant ;
 - **départ porte fermée** (T171, bêta .50 : « il faudrait qu'il relance l'impression automatiquement ») : un fichier
   stylo n'est plus mis en pause avant son `M2020` (la pause de Prusa vidait la file et restait une fois la porte
   ouverte) ; `M2020` montre « Ouvrez la porte » et continue seul. Porte refermée avant l'origine : l'origine mise en
@@ -303,12 +306,25 @@ interrompt le calage automatique à tout moment. Une pointe feutre peut marquer 
   millimètres près (lissage de l'input shaper) : la zone de 100 mm garde 38 mm de marge sur les 62 mm mesurés devant la
   buse (§7) ;
 - réglage mémorisé « Porte-stylo monté » (`OD3D Porte Stylo`), mis à Oui au premier travail au stylo, demandé à la fin
-  (« Le porte-stylo reste-t-il monté ? »). À Oui, toute impression normale est refusée dès son départ, porte ouverte
-  ou non (STY-10 : « Porte-stylo monté : impression refusée. Retirez-le, puis relancez. », avec « Je l'ai retiré »
-  qui le remet à Non) ; stylo monté, elle est refusée aussi avant toute chauffe (STY-13, puis E12). À Oui et porte
-  fermée : toute origine hors du travail au stylo est refusée (« Porte-stylo monté : ouvrez la porte, ou
-  retirez-le. »), une impression normale en cours se met en pause, et la butée logicielle avant est relevée à 100 mm de
-  l'avant de la course (`zone_avant_porte`) pour tout mouvement d'axes connus, parcages de Prusa compris ;
+  (« Le porte-stylo reste-t-il monté ? ») ; « Je l'ai retiré » (refus de l'origine) le remet à Non. Stylo monté, toute
+  impression normale est refusée avant toute chauffe (STY-13, puis E12). À Oui et porte fermée : une origine hors
+  d'un G-code d'impression est refusée (« Porte-stylo monté : ouvrez la porte, ou retirez-le. »), et la butée
+  logicielle avant est relevée à 100 mm de l'avant de la course (`zone_avant_porte`) pour tout mouvement d'axes connus,
+  parcages de Prusa compris ;
+- **impression 3D avec le porte-stylo monté, sans stylo** (T175, 13/12 : « je parlais aussi des impressions 3D ») :
+  elle n'est plus refusée (STY-10 retiré ; d'après §7, rien ne dépasse à droite et la pièce passe 45 à 100 mm au-dessus
+  de la pointe de la buse : elle ne touche pas l'impression). Départ porte fermée : son origine attend « Ouvrez la
+  porte » et le décompte, comme T171 ; pas de pause avant cette origine (`origine_impression`). Ensuite, porte fermée :
+  la pause de Prusa (elle finit la file, puis gare la tête au fond, Y_MAX_POS − 10, buse levée : jamais la buse
+  immobile sur la pièce), « Rouvrez la porte », puis la reprise seule à l'ouverture, après le décompte. La règle de
+  T172 (continuer tant que la tête reste hors de la zone) n'est **pas** prise pour une impression : attendre au milieu
+  d'un G-code laisserait la buse chaude immobile sur la pièce, et la pause de Prusa ne prend qu'entre deux G-codes,
+  après toute la file ; il faudrait un parcage au milieu d'un G-code (comme l'arrêt d'urgence de porte de Prusa), à
+  écrire et à essayer sur la machine. Si, quand la porte se ferme, la tête ou un mouvement déjà donné au planificateur
+  est dans la zone, la pause le mènerait au bout porte fermée : arrêt net à la place (impression perdue, « Porte
+  fermée : impression arrêtée. »). Entre la fermeture et la prise de la pause (au plus un G-code), un mouvement qui
+  irait dans la zone est borné par la butée (un défaut possible sur la pièce, jamais dans la zone). Fin du fichier
+  (`Finishing_WaitIdle`) : la même pause ;
 - l'arrêt d'urgence de porte de Prusa, s'il est activé, bloquerait tout mouvement porte ouverte : le fichier stylo est
   alors refusé (« Arrêt d'urgence de porte actif… »).
 
@@ -428,8 +444,10 @@ la buse pour 19,2 à la tête : **39,1 mm de plus** (la tête de vis : 50 mm de 
 entre 45 et 100 mm au-dessus de la pointe de la buse.
 C'est l'origine Y, devant, qui est en jeu : porte ouverte la pièce passe dans l'ouverture (l'origine marche, essai du
 11/12) ; porte fermée elle taperait la porte et l'origine serait fausse : d'où la règle actuelle, gardée (porte-stylo
-monté et porte fermée, pas d'origine porte fermée : celle d'un travail au stylo attend la porte depuis T171, les autres
-sont refusées ; stylo monté, toujours refusée).
+monté et porte fermée, pas d'origine porte fermée : celle d'une impression, au stylo ou 3D, attend la porte (T171,
+T175), les autres sont refusées ; stylo monté, toujours refusée). À vérifier sur la machine à la première impression 3D
+avec le porte-stylo (T175) : l'origine X ne touche rien à droite (le plan du 13/12 et une phrase de l'utilisateur
+laissaient penser le contraire ; les modèles disent 37,4 mm de la buse pour 41,3 à la tête).
 
 **Options pour une origine porte fermée** : (a) origine faite avant de monter la pièce, puis plus d'origine : marche,
 mais moteurs coupés = pièce à démonter ; (b) origine Y vers le fond en mode « porte-stylo monté » : le sens est fixé à

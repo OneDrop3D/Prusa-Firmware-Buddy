@@ -14541,3 +14541,16 @@ msgid ""
 msgstr ""
 "Capteur écarté : calage à la main.\n"
 "Valeur figée."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Starting in %d s."
+msgstr "Départ dans %d s."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Door closed: print stopped.\n"
+"The pen holder would hit it."
+msgstr ""
+"Porte fermée : impression arrêtée.\n"
+"Le porte-stylo la toucherait."

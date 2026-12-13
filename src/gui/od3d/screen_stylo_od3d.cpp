@@ -74,8 +74,12 @@ namespace {
             return { .texte = N_("Door closed: drawing stopped.\nRemove the pen."), .principal = N_("Pen removed"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
         case Etape::arret_choc:
             return { .texte = N_("Crash detected: drawing stopped.\nRemove the pen."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
-        case Etape::refus_impression:
-            return { .texte = N_("Pen holder mounted: printing refused.\nRemove it, then start again."), .principal = N_("Ok"), .second = N_("I removed it"), .pic = P::door_open, .tone = Tone::warning, .arret = false };
+        case Etape::decompte: // T175 : la main est encore à la porte ; « Annuler » arrête le départ
+            return { .texte = N_("Starting in %d s."), .principal = N_("Cancel"), .pic = P::door_open, .arret = false, .attente = true };
+        case Etape::retenu: // T175 : départ annulé ; le texte de porte_ouvrir, rien de nouveau à traduire
+            return { .texte = N_("Open the door.\nKeep it open during all the work: the pen holder sticks out in front."), .principal = N_("Continue"), .pic = P::door_open };
+        case Etape::arret_porte_3d:
+            return { .texte = N_("Door closed: print stopped.\nThe pen holder would hit it."), .principal = N_("Ok"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
         case Etape::meme_base:
             return { .texte = N_("Same base, new sheet?\nNo homing, no bed measurement."), .principal = N_("Same base"), .second = N_("Base moved"), .pic = P::sheet };
         case Etape::essai_vide:
@@ -171,6 +175,7 @@ namespace {
         case Etape::refus_atteinte:
         case Etape::detecte:
         case Etape::trop_fort:
+        case Etape::decompte:
             t.formatted(params, int(n[0])).copyToRAM(full.data(), full.size());
             break;
         case Etape::refus_degagement:

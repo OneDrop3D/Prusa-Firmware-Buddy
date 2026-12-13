@@ -15325,3 +15325,16 @@ msgid ""
 msgstr ""
 "Sensor ignoriert: Einstellung von Hand.\n"
 "Wert eingefroren."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "Starting in %d s."
+msgstr "Start in %d s."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Door closed: print stopped.\n"
+"The pen holder would hit it."
+msgstr ""
+"Tür geschlossen: Druck gestoppt.\n"
+"Der Stifthalter würde sie treffen."

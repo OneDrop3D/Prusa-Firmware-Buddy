@@ -621,9 +621,14 @@ Recherche chercher_rond_rapide(Point connu, F &&touche, Rond &rond) {
 /// 10 cm. Porte fermée, la buse ne va pas à moins de 100 mm de l'avant de sa course (Y_MIN_POS). À revoir si la pièce
 /// change (pièce du 11/12 au soir : 39 mm devant la tête nue, 62 avec la tête de vis d'un stylo de Ø 20 : 100 suffit).
 inline constexpr float zone_avant_porte = 100.f;
-/// T171, T172 : la porte doit rester ouverte autant avant que le travail ne reparte seul (une porte qui rebondit, ouverte
-/// puis refermée aussitôt, ne relance rien)
-inline constexpr uint16_t porte_stable_ms = 500;
+/// T175 (sûreté de tous les départs et reprises automatiques, mode stylo et impression 3D) : porte ouverte, la tête ne part
+/// qu'après le décompte « Départ dans 3 s », avec « Annuler » : la main de l'utilisateur est encore à la porte. Refermée
+/// pendant le décompte, on recommence (une porte qui rebondit ne relance rien)
+inline constexpr uint16_t porte_decompte_ms = 3000;
+/// Secondes montrées pendant le décompte : le reste [ms] arrondi au-dessus (3, 2, 1) ; 0 à la fin
+constexpr int16_t secondes_restantes(int32_t reste_ms) {
+    return reste_ms > 0 ? int16_t((reste_ms + 999) / 1000) : 0;
+}
 
 /// T172 (bêta .50 : « si la tête d'impression va jusque-là il faut stopper, sinon ne pas stopper ») : porte fermée
 /// pendant le tracé, porte-stylo monté. La zone avant est Y < y_porte (Y natif de la buse), la butée avant est à y_porte.

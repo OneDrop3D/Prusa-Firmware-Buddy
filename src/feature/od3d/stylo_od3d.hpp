@@ -70,7 +70,9 @@ enum class Etape : uint8_t {
     meme_base, ///< dessins enchaînés : même base (ni origine ni mesure du plateau), ou base déplacée
     arret_porte, ///< STY-03 : porte fermée pendant un mouvement, tracé arrêté net ; retirer le stylo
     arret_choc, ///< STY-06 : choc détecté par Prusa en mode stylo, tracé arrêté ; retirer le stylo
-    refus_impression, ///< STY-10 : impression normale refusée, porte-stylo monté ; « Je l'ai retiré »
+    decompte, ///< T175 : porte ouverte, « Départ dans N s » (valeurs[0]) avec « Annuler »
+    retenu, ///< T175 : départ annulé pendant le décompte, rien ne part avant « Continuer » (mode stylo)
+    arret_porte_3d, ///< T175 : impression 3D arrêtée net, porte fermée avec la tête (ou la file) dans la zone avant
 };
 
 /// Calage du dépassement : par le capteur de force, à la main, par gravité. T170 (bêta .50 : « il faut que ce soit
@@ -158,8 +160,9 @@ void on_print_end();
 /// L'impression en cours est un fichier stylo (de PrintInit à la fin) : ni rétraction automatique, ni sécurité collision ;
 /// lu aussi par l'interface (atomique)
 bool fichier();
-/// G28_no_parser : true si un stylo est peut-être monté, ou porte-stylo monté et porte fermée (l'impression en cours est
-/// arrêtée)
+/// G28_no_parser : true si un stylo est peut-être monté, ou porte-stylo monté et porte fermée hors d'un G-code de
+/// l'impression (l'impression en cours est arrêtée). Dans un G-code de l'impression (stylo ou 3D), porte fermée : attend
+/// la porte et le décompte (T171, T175), puis false
 bool refuse_origine();
 /// print_resume : true tant que la porte est fermée, porte-stylo monté
 bool refuse_reprise();

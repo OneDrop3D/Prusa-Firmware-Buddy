@@ -261,6 +261,21 @@ namespace {
         bride = false;
     }
 
+    /// Les messages montrés hors impression (step) : un refus ou un arrêt, et ce qu'il reste à faire
+    bool hors_impression(Etape e) {
+        switch (e) {
+        case Etape::arret_porte:
+        case Etape::arret_choc:
+        case Etape::arret_vis:
+        case Etape::monte:
+        case Etape::porte_stylo:
+        case Etape::refus_impression:
+            return true;
+        default:
+            return false;
+        }
+    }
+
     /// Montre e ; une demande faite pour l'étape d'avant ne compte pas (relecture R1)
     void montrer(Etape e) {
         if (st_etape != e) {
@@ -1772,6 +1787,13 @@ void on_print_start(bool stylo) {
     controle_depart = true; // stylo monté (STY-13), ou porte-stylo et impressions 3D coupées (STY-10) : refusée au premier tour
     impression_3d = od3d_store().od3d_porte_stylo_3d.get(); // B1 : changé pendant une impression, il vaut pour la suivante
     origine_impression = false;
+    // A4 : les refus d'une impression d'avant (relancée depuis Connect sans « Ok » à l'écran) ne valent pas pour celle-ci,
+    // et leur message se ferme : il restait par-dessus l'écran d'impression, sans « Arrêter », « Ok » sans effet. Un stylo
+    // peut-être monté (arret_porte, arret_choc, monte_) le reste : STY-13 arrête cette impression, puis E12 revient
+    refus_porte = refus_impression = arret_vis = false;
+    if (hors_impression(st_etape)) {
+        st_etape = Etape::aucune;
+    }
     if (!stylo) {
         maillage_stylo = false; // une impression normale palpe son plateau
     }

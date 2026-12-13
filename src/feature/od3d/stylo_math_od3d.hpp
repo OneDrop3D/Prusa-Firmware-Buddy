@@ -39,14 +39,17 @@ inline constexpr Point coin_feuille { 20.5f, -125.f };
 inline constexpr float marge_cote = 5.f;
 inline constexpr Point point_calage_z { 1.f, 30.f }; ///< pointe dans la poche (tôle nue), repère du rond
 inline constexpr Point rond_nominal { 31.9f, 127.f }; ///< centre du rond en machine (± 2 mm), base sur les pions
-/// Pointe − buse, stylo plaqué au fond de la bague par la vis : la seule cote du porte-stylo (STY-07). Remesurée le 11/12
-/// au soir sur « outils tete /plaque coté E1.stl » (19 h 14, SHA-256 922043d116338111…), recalée sur tête.step par
-/// ses deux trous M3 (les vis qui la tiennent) et les faces de la plaque de Prusa : axe de la bague à (+13,8 ; −39,75)
-/// de la buse (−40,0 par le contour ; ± 0,4, le jeu des trous). Le recalage du matin par sommets (16 paires) donnait
-/// −41,4 : faux de 1,7 mm (la bague n'a pas bougé par rapport aux trous). Ø 20 ; un stylo de Ø d a son axe à
-/// −39,9 + (10 − d/2) en Y, de −33,9 (Ø 8) à −39,9 (Ø 20) : milieu −36,9. À remesurer si la pièce change
-inline constexpr Point decalage_nominal { 13.8f, -36.9f };
-/// Buse quand la pointe est au centre du rond, en nominal : (18,1 ; 163,9)
+/// Pointe − buse, stylo plaqué au fond de la bague par la vis : la seule cote du porte-stylo (STY-07). Mesure du 11/12 au
+/// soir (pièce d'alors, recalée sur tête.step par ses deux trous M3 et les faces de la plaque de Prusa) : axe de la bague à
+/// (+13,8 ; −39,75) de la buse (± 0,4, le jeu des trous) ; un stylo de Ø d a son axe à −39,9 + (10 − d/2) en Y : milieu
+/// −36,9. T182 (13/12, nouvelle pièce « version réduite bêta », « outils tete/beta retrecissement retrecit /plaque coté
+/// E1.stl », 17 h 24 et 18 h 55, même bague) : même repère que « outils tete/plaque coté E1.stl » (12/12) ; alésage Ø 20
+/// (cercle des coupes, écart 0,001 mm) en (23,590 ; 23,490) → (25,240 ; 16,489) ; trous M3 inchangés à 0,001 mm près,
+/// plaque inchangée (X 0 → 4,5) ; vis M10 toujours devant la bague. Recalés sur les deux trous de la plaque de Prusa
+/// (25 mm d'écart, Y 42,85 de la buse), l'ancienne pièce redonne l'axe à Y −39,75 (la cote d'avant), la nouvelle à
+/// (+12,12 ; −32,75) : l'écart (−1,65 ; +7,00) en machine (X et Y retournés par le recalage), ajouté à l'ancien nominal
+inline constexpr Point decalage_nominal { 12.15f, -29.9f };
+/// Buse quand la pointe est au centre du rond, en nominal : (19,75 ; 156,9) (T182 ; (18,1 ; 163,9) avec l'ancienne pièce)
 inline constexpr Point buse_au_rond_nominale { rond_nominal.x - decalage_nominal.x, rond_nominal.y - decalage_nominal.y };
 inline constexpr Point echange { 205.f, 40.f }; ///< buse à l'échange des stylos
 inline constexpr float z_echange = 120.f; ///< plateau à l'échange, et tant que le dépassement est inconnu

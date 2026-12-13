@@ -55,6 +55,10 @@ inline constexpr float survol = 14.f; ///< pointe au-dessus de la feuille pendan
 /// sans Z, part de la hauteur où M2021 laisse la pointe, toujours au moins aussi haut
 inline constexpr float levee_max = 10.f;
 inline constexpr float papier = 0.10f;
+/// R5 (relecture du 13/12) : pendant « Rouvrez la porte » au milieu du tracé (T172), la pointe se lève de tant (la levée
+/// par défaut de PrintForge, Z102 du contrat), puis se repose au même endroit avant de repartir : un feutre posé sur le
+/// papier y ferait une tache. Le fichier ne donne pas sa levée au firmware
+inline constexpr float levee_attente = 2.f;
 inline constexpr float buse_max_c = 50.f; ///< départ refusé au-dessus (attente E2)
 inline constexpr float plateau_max_c = 40.f;
 inline constexpr float depassement_min = 7.f; ///< pointe sous la buse ; moins : la buse toucherait un mur de la poche

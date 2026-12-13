@@ -1921,9 +1921,17 @@ void avant_butees(float y) {
         case Porte::arreter: // la porte s'est fermée sur un départ déjà dans la zone (step() ne l'avait pas encore vue)
             arreter_porte(); // ce mouvement est ensuite refusé par le planificateur, qui se vide (draining)
             break;
-        case Porte::attendre: // la file (hors de la zone) se finit pendant « Rouvrez la porte », puis il part seul
-            (void)attendre_porte(Etape::porte_fermee); // arrêt pendant l'attente : refusé de même
+        case Porte::attendre: { // la file (hors de la zone) se finit pendant « Rouvrez la porte », puis il part seul
+            // R5 : la file finie, la pointe se lève (rien ne reste posé sur le papier pendant l'attente), puis, porte rouverte
+            // et décompte passé, elle se repose au même endroit avant ce mouvement. Ces deux mouvements en Z repassent par
+            // ici (Y de la tête, hors de la zone : rien à attendre) ; la position revient exacte, ce mouvement part d'elle
+            const float z = current_position.z;
+            do_blocking_move_to_z(z + levee_attente, vitesse_z);
+            if (attendre_porte(Etape::porte_fermee) && !arret()) { // arrêt pendant l'attente : refusé, comme le mouvement
+                do_blocking_move_to_z(z, vitesse_z);
+            }
             break;
+        }
         case Porte::continuer:
             break;
         }

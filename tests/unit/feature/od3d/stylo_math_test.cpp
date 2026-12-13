@@ -148,12 +148,9 @@ TEST_CASE("stylo : quatre coins de la feuille, atteinte de la buse") {
         return atteignable(butees({ { x, y, x, y }, 1 }, d));
     };
     // T182 : la pointe de la nouvelle pièce est 7 mm moins devant la buse : la feuille atteinte glisse de 7 mm vers le haut.
-    // Le bas de la feuille passe sous Y 35 (buse en Y 31,9 : atteinte_buse, réglée pour l'ancienne pièce) : ses 3,1 mm du
-    // bas sont hors d'atteinte en nominal ; la zone utile de PrintForge (Y ≥ 6) reste atteinte
-    CHECK(atteinte(0, 0).ailleurs == 4);
-    CHECK(atteinte(148, 0).ailleurs == 4);
-    CHECK(atteinte(0, 3.2f).ok());
-    CHECK(atteinte(148, 3.2f).ok());
+    // C3 : « buse jamais sous Y » a suivi (28 au lieu de 35) : le bas de la feuille (buse en Y 31,9) est atteint
+    CHECK(atteinte(0, 0).ok());
+    CHECK(atteinte(148, 0).ok());
     CHECK(atteinte(0, 210).haut == 21); // buse en Y 241,9 : le haut de la feuille est hors d'atteinte
     CHECK(atteinte(148, 210).haut == 21);
     CHECK(atteinte(148, 210).ailleurs == 0);
@@ -167,11 +164,23 @@ TEST_CASE("stylo : quatre coins de la feuille, atteinte de la buse") {
     CHECK(atteignable(butees({ { 6, 6, 142, 184 }, 1 }, gros)).ok());
     CHECK(atteignable(butees({ { 6, 6, 142, 185 }, 1 }, gros)).haut == 1);
 
-    // Rond calé 12 mm plus près de la porte : le bas de la feuille passe sous Y 35
+    // Rond calé 12 mm plus près de la porte : le bas de la feuille passe sous Y 28
     const Decalages devant = decalages({ buse_au_rond_nominale.x, buse_au_rond_nominale.y - 12 }, 20.f);
     const Atteinte a = atteignable(butees({ { 6, 6, 142, 175 }, 1 }, devant));
     CHECK(a.haut == 0);
-    CHECK(a.ailleurs == 10); // 35 − 25,9
+    CHECK(a.ailleurs == 3); // 28 − 25,9
+
+    // C3, banc du relecteur (bornes.cpp) : la zone conseillée de PrintForge (X 6 → 142, Y 6 → 170) est atteinte pour tout
+    // stylo de Ø 8 à 20 (plaqué au fond de la bague : axe à −29,9 + (14 − Ø) / 2) et la base posée à ± 2 mm en Y ; avec
+    // Y 35, un Ø 8 ou un Ø 10 la refusait dès 1 à 2 mm (« Le dessin est à 1 mm hors d'atteinte »)
+    for (const float diametre : { 8.f, 10.f, 14.f, 20.f }) {
+        for (const float base : { -2.f, 0.f, 2.f }) {
+            CAPTURE(diametre, base);
+            const float dy = decalage_nominal.y + (14 - diametre) / 2;
+            const Decalages s = decalages({ rond_nominal.x - decalage_nominal.x, rond_nominal.y + base - dy }, 20.f);
+            CHECK(atteignable(butees({ { 6, 6, 142, 170 }, 1 }, s)).ok());
+        }
+    }
 }
 
 TEST_CASE("stylo : rond à sa place (R6)") {

@@ -93,7 +93,10 @@ inline constexpr float consigne_max = 25.f; ///< « Pointe 15 à 25 mm sous la b
 inline constexpr float e7_au_dessus_du_rond = 2.f;
 inline constexpr float plausible_mm = 12.f; ///< R6 : écart admis à la position nominale, en X et en Y
 inline constexpr float jeu_xy = 15.f; ///< E7 : la buse reste à moins de 15 mm de la position nominale
-inline constexpr Rect atteinte_buse { -2.f, 35.f, 252.f, 221.f }; ///< buse jamais sous Y 35 (porte-stylo vers la porte)
+/// Où la buse peut aller pendant le tracé. Buse jamais sous Y 28 : C3 (relecture du lot 52), Y 35 venait de l'ancien
+/// porte-stylo, avancé de 39 mm vers la porte ; la bague et la vis de la nouvelle pièce ont reculé de 7 mm (T182a), 28
+/// garde le même jeu (porte ouverte, l'origine va déjà à Y −19)
+inline constexpr Rect atteinte_buse { -2.f, 28.f, 252.f, 221.f };
 inline constexpr float z_contact = 100.f; ///< Z du fichier : pointe sur la feuille
 inline constexpr float z_fichier_min = 99.4f; ///< appui de 0,6 mm au plus (butée logicielle)
 inline constexpr float vitesse_xy = 150.f; ///< mm/s, plafond pendant le mode

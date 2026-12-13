@@ -186,6 +186,12 @@ bool refuse_babystep();
 /// CrashRecovery_Begin : true en mode stylo (STY-06) : pas de reprise après choc (elle referait l'origine), l'impression
 /// s'arrête
 bool arret_sur_choc();
+/// T177 : printer_state::get_state (Prusa Connect, PrusaLink) : vrai pendant nos attentes d'un geste de l'utilisateur, au
+/// cours d'une impression (changer de stylo, ouvrir ou rouvrir la porte, calage à la main, retirer le stylo et sa vis,
+/// retirer la vis avant une impression 3D, « Reprendre ? », un refus à lire…) : Connect reçoit DeviceState::Attention
+/// et prévient le téléphone. Aucun bouton à distance (pause et reprise y sont refusées) ; « Arrêter » reste permis. Lit
+/// un atomique : depuis n'importe quelle tâche
+bool attend_utilisateur();
 /// Coupure de courant (ac_fault_isr) : vrai dès M2020 et tant qu'un stylo est monté ; lit un std::atomic<bool>
 extern std::atomic<bool> sans_reprise_;
 inline bool sans_reprise() {
@@ -199,6 +205,7 @@ float degagement_reprise(float prusa);
 #else
 
 inline bool fichier() { return false; }
+inline bool attend_utilisateur() { return false; }
 inline bool refuse_origine() { return false; }
 inline bool refuse_reprise() { return false; }
 inline void avant_butees(float) {}

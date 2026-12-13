@@ -53,6 +53,7 @@
 #include <option/has_selftest.h>
 #include <fsm/print_preview_mapper.hpp>
 #include <bsod/bsod.h>
+#include <feature/od3d/stylo_od3d.hpp> // OneDrop3D (T177) : nos attentes de l'utilisateur, pour Prusa Connect
 
 #if HAS_LOADCELL()
     #include <fsm/nozzle_cleaning_failed_phases.hpp>
@@ -218,6 +219,10 @@ DeviceState get_state(bool ready) {
     });
 
     const DeviceState busy_state = is_printing ? DeviceState::Printing : DeviceState::Busy;
+
+    if (od3d::stylo::attend_utilisateur()) {
+        return DeviceState::Attention; // OneDrop3D (T177) : le mode stylo attend un geste (stylo, porte, vis, calage à la main)
+    }
 
     State state = marlin_vars().print_state;
     if (!top) {

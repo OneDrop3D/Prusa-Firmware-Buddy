@@ -1894,6 +1894,50 @@ bool refuse_origine() {
     return true;
 }
 
+bool attend_utilisateur() {
+    switch (st_etape.load()) {
+    // Un bouton à presser, un geste à faire : le travail ne repart pas sans l'utilisateur
+    case Etape::retirer:
+    case Etape::vider:
+    case Etape::base:
+    case Etape::monter:
+    case Etape::calage_xy:
+    case Etape::garder_xy:
+    case Etape::calage_z:
+    case Etape::retirer_n:
+    case Etape::fin:
+    case Etape::refus_haut:
+    case Etape::refus_atteinte:
+    case Etape::refus_rond:
+    case Etape::refus_court:
+    case Etape::refus_degagement:
+    case Etape::refus_long:
+    case Etape::refus_capteur:
+    case Etape::refus_refaire:
+    case Etape::porte_ouvrir:
+    case Etape::porte_fermee:
+    case Etape::garder_porte_stylo:
+    case Etape::doigt:
+    case Etape::refus_pression:
+    case Etape::trop_fort:
+    case Etape::trop_agite:
+    case Etape::cellule_ecartee:
+    case Etape::refus_course:
+    case Etape::gravite:
+    case Etape::vider_bague:
+    case Etape::essai_vide:
+    case Etape::meme_base:
+    case Etape::retenu:
+    case Etape::retirer_vis:
+    case Etape::refus_feuille:
+        return true;
+    // Ce qui avance seul (refroidissement, origine et mesure, calages automatiques, décompte), et les messages montrés
+    // hors impression (aucun travail n'attend : une impression à distance reste possible)
+    default:
+        return false;
+    }
+}
+
 bool arret_sur_choc() {
     if (!actif) {
         return false;

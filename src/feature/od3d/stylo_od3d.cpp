@@ -1986,7 +1986,11 @@ void avant_butees(float y) {
         case Porte::attendre: { // la file (hors de la zone) se finit pendant « Rouvrez la porte », puis il part seul
             // R5 : la file finie, la pointe se lève (rien ne reste posé sur le papier pendant l'attente), puis, porte rouverte
             // et décompte passé, elle se repose au même endroit avant ce mouvement. Ces deux mouvements en Z repassent par
-            // ici (Y de la tête, hors de la zone : rien à attendre) ; la position revient exacte, ce mouvement part d'elle
+            // ici (Y de la tête, hors de la zone : rien à attendre) ; la position revient exacte, ce mouvement part d'elle.
+            // Pile de Marlin (5 440 o) : la file est vidée d'abord, ici (synchronize : 16 o avant idle()) ; sinon, file
+            // pleine, le relevé attendrait une place dans idle() au fond de la planification imbriquée (prepare_move_to et
+            // buffer_segment une seconde fois : 240 o de plus que l'attente d'un G1, .su de la CI 49124336975)
+            planner.synchronize();
             const float z = current_position.z;
             do_blocking_move_to_z(z + levee_attente, vitesse_z);
             if (attendre_porte(Etape::porte_fermee) && !arret()) { // arrêt pendant l'attente : refusé, comme le mouvement

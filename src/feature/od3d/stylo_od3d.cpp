@@ -689,10 +689,12 @@ namespace {
                 case Fin::trop_fort: {
                     relever(remontee);
                     const Etape avant = st_etape;
+                    const int16_t v0 = st_valeurs[0]; // R5 : le texte de l'étape d'avant en dépend (placer_rond : « trouvé loin »)
                     st_valeurs[0] = int16_t(std::lround(limite()));
                     if (attendre(Etape::trop_fort) == Reponse::arret) {
                         return Reponse::arret;
                     }
+                    st_valeurs[0] = v0;
                     st_etape = avant;
                     break;
                 }

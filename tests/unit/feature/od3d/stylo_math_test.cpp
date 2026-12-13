@@ -1102,3 +1102,15 @@ TEST_CASE("stylo T178 : premier calage par le capteur, sans dépassement connu")
     CHECK(muette.suite == Suite::course);
     CHECK_THAT(muette.sous_contact, WithinAbs(20 - e8_buse_z_min, 1e-3));
 }
+
+TEST_CASE("stylo T180 : ventilateur du heatbreak pendant G29, éteint seulement en mode stylo, froid et voulu éteint") {
+    CHECK(ventilateur_eteint_g29(true, 0, 30)); // mode stylo, buse froide, régulation qui le veut éteint : éteint
+    CHECK_FALSE(ventilateur_eteint_g29(false, 0, 30)); // hors du mode stylo : à fond, comme Prusa
+    CHECK_FALSE(ventilateur_eteint_g29(true, 55, 30)); // la régulation le veut allumé (heatbreak chaud) : à fond
+    CHECK_FALSE(ventilateur_eteint_g29(true, 1, 30));
+    CHECK(ventilateur_eteint_g29(true, 0, 44.9f));
+    CHECK_FALSE(ventilateur_eteint_g29(true, 0, buse_ventilateur_c)); // au seuil où Prusa ne l'éteint jamais : à fond
+    CHECK_FALSE(ventilateur_eteint_g29(true, 0, buse_max_c)); // départ du mode stylo permis jusqu'à 50 °C : à fond là
+    CHECK_FALSE(ventilateur_eteint_g29(true, 0, absent)); // température inconnue : à fond
+    CHECK(buse_ventilateur_c <= buse_max_c);
+}

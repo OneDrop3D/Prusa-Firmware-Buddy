@@ -200,6 +200,9 @@ extern std::atomic<bool> sans_reprise_;
 inline bool sans_reprise() {
     return sans_reprise_.load(std::memory_order_relaxed);
 }
+/// T180 : G29 (ubl_G29.cpp), avant de forcer le ventilateur du heatbreak : true en mode stylo, buse froide et ventilateur
+/// voulu éteint par la régulation (pwm_voulu, Fans::heat_break().get_pwm()) : G29 l'éteint au lieu de le mettre à fond
+bool ventilateur_eteint_g29(uint8_t pwm_voulu);
 /// park_head : pointe remontée à la hauteur de survol si elle est plus bas
 void avant_parcage();
 /// unpark_head_XY : dégagement au-dessus du point de reprise (Prusa : 5 mm), la hauteur de survol en mode stylo
@@ -220,6 +223,7 @@ inline void step() {}
 inline void on_print_start(bool) {}
 inline void on_print_end() {}
 inline void avant_parcage() {}
+inline bool ventilateur_eteint_g29(uint8_t) { return false; }
 inline float degagement_reprise(float prusa) { return prusa; }
 
 #endif

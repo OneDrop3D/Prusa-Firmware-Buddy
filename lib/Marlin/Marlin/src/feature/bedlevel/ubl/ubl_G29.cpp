@@ -41,6 +41,7 @@
   #include "../../../libs/least_squares_fit.h"
   #include "../../../feature/print_area.h"
   #include <feature/od3d/mesh_memory_od3d.hpp>
+  #include <feature/od3d/stylo_od3d.hpp> // OneDrop3D (T180) : ventilateur du heatbreak en mode stylo
   #include <fanctl.hpp>
   #include <option/has_love_board.h>
   #include <raii/scope_guard.hpp>
@@ -340,8 +341,10 @@
     // NOTE: We can't turn the fan off, because some filaments can start get runny in the whole tube that goes to the nozzle.
     #if HAS_LOVE_BOARD() && !PRINTER_IS_PRUSA_iX()
     auto &fan = Fans::heat_break(PhysicalToolIndex::from_raw(0));
+    // OneDrop3D (T180) : mode stylo, buse froide, ventilateur voulu éteint par la régulation : éteint (sans PWM), pas à fond
+    const bool od3d_eteint = od3d::stylo::ventilateur_eteint_g29(fan.get_pwm());
     fan.disable_autocontrol();
-    if (buddy::hw::Configuration::Instance().has_inverted_fans()) {
+    if (buddy::hw::Configuration::Instance().has_inverted_fans() != od3d_eteint) {
         buddy::hw::fanHeatBreakPwm.write(buddy::hw::Pin::State::low);
     } else {
         buddy::hw::fanHeatBreakPwm.write(buddy::hw::Pin::State::high);

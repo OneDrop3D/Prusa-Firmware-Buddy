@@ -2046,6 +2046,12 @@ void avant_butees(float y) {
     fin_y = soft_endstops_enabled && !axes_need_homing(_BV(Y_AXIS)) ? std::min(std::max(y, soft_endstop.min.y), soft_endstop.max.y) : y;
 }
 
+static_assert(buse_ventilateur_c == HEATBREAK_FAN_ALWAYS_ON_NOZZLE_TEMPERATURE, "T180 : seuil de Prusa (Configuration_COREONE.h)");
+
+bool ventilateur_eteint_g29(uint8_t pwm_voulu) {
+    return stylo_math::ventilateur_eteint_g29(actif, pwm_voulu, Temperature::degHotend(0));
+}
+
 void avant_parcage() {
     if (!actif || !z_cale || axes_need_homing(_BV(Z_AXIS))) {
         return;

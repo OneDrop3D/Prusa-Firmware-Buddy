@@ -61,6 +61,16 @@ inline constexpr float papier = 0.10f;
 inline constexpr float levee_attente = 2.f;
 inline constexpr float buse_max_c = 50.f; ///< départ refusé au-dessus (attente E2)
 inline constexpr float plateau_max_c = 40.f;
+/// T180 (bêta .51 : « le ventilateur de la tête, celui de devant, se met à fond » pendant la mesure du plateau du mode
+/// stylo) : G29 (ubl_G29.cpp) force le ventilateur du heatbreak à fond, sans PWM (le PWM bruite la cellule), et ne l'éteint
+/// jamais (du filament coulerait dans une buse chaude). En mode stylo, la buse est froide et toute chauffe coupée : on
+/// l'éteint (sans PWM non plus), mais seulement si la régulation de Prusa le veut éteint (pwm_voulu = 0, le heatbreak est
+/// froid) et la buse sous le seuil où Prusa ne l'éteint jamais (HEATBREAK_FAN_ALWAYS_ON_NOZZLE_TEMPERATURE, vérifié dans
+/// stylo_od3d.cpp) : pendant G29, il fait ce qu'il ferait hors de G29, aucune protection n'est affaiblie
+inline constexpr float buse_ventilateur_c = 45.f;
+constexpr bool ventilateur_eteint_g29(bool mode_stylo, uint8_t pwm_voulu, float buse_c) {
+    return mode_stylo && pwm_voulu == 0 && buse_c < buse_ventilateur_c; // température NaN : faux, à fond
+}
 inline constexpr float depassement_min = 7.f; ///< pointe sous la buse ; moins : la buse toucherait un mur de la poche
 inline constexpr float depassement_max = 60.f;
 /// Essai à blanc (STY-04) : la buse au-dessus de la feuille comme si un stylo dépassait de 65 mm, plus que le plus long

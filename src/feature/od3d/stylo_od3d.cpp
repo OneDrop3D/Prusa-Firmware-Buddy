@@ -1333,16 +1333,22 @@ namespace {
                 }
             }
         }
+        // R4 : R5 et R8 d'abord : le toucher de la feuille se fait dans la boîte du dessin, un stylo trop court y amènerait
+        // le carénage contre le cadre (force bornée, mais un choc)
+        if (!atteinte_ok()) {
+            return Calage::arret;
+        }
+        const float requis = degagement_requis(entree.boite, decalage_cale(buse_rond), tolerance_calee);
+        if (const Calage c = controler(d, Reponse::valider, requis); c != Calage::ok) {
+            return c;
+        }
         if (par_capteur && lieu_z == LieuZ::feuille) { // T176 : la hauteur sur la feuille, une fois le X/Y calé
             if (const Calage c = caler_sur_feuille(d); c != Calage::ok) {
                 return c;
             }
-        }
-        if (!atteinte_ok()) {
-            return Calage::arret;
-        }
-        if (const Calage c = controler(d, Reponse::valider, degagement_requis(entree.boite, decalage_cale(buse_rond), tolerance_calee)); c != Calage::ok) {
-            return c;
+            if (const Calage c = controler(d, Reponse::valider, requis); c != Calage::ok) { // R7 à R9 avec la feuille (±1 mm)
+                return c;
+            }
         }
         depassement = d;
         od3d_store().od3d_stylo_depasse.set(uint16_t(std::lround(d * 100))); // le contact attendu du prochain calage

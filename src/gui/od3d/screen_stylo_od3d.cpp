@@ -1,5 +1,6 @@
 /// @file
 #include "screen_stylo_od3d.hpp"
+#include "gesture_od3d.hpp"
 #include "screen_printing_od3d.hpp"
 #include "sleep_gui_od3d.hpp"
 #include "spinner_od3d.hpp"
@@ -31,6 +32,10 @@ namespace {
     constexpr int16_t pas_centiemes[] = { 500, 100, 10 }; ///< les puces de la page : 5, 1, 0.1 mm
     uint8_t pas_index = 1; ///< 1 mm, gardé d'une ouverture à l'autre
     constexpr uint32_t tick_ms = 250; ///< force en direct et flèche du schéma : 4 fois par seconde
+    /// C5 (seconde relecture du 13/12) : après une nouvelle étape, les boutons du pied ne répondent qu'au bout de ce temps
+    /// (toucher et molette) : E1 « Stylo retiré » enchaîne sur E3 « Le plateau est vide » en quelques ms, bouton au même
+    /// endroit ; un double appui comptait pour E3 (mesure du plateau sur la base et la feuille), E5 → E6 de même
+    constexpr uint32_t foot_guard_ms = 400;
 
     /// Ce que montre une étape : texte (msgid), boutons (msgid, nullptr : pas de bouton), schéma, ton
     struct Contenu {
@@ -245,6 +250,8 @@ void ScreenStylo::show_settings() {
 void ScreenStylo::show(const stylo::Vue &v, bool nouvelle) {
     const Contenu c = contenu(v);
     if (nouvelle) {
+        step_shown_ms = ticks_ms(); // C5
+        od3d::gesture::screen_epoch.changed(); // C5 : un toucher posé avant ne vise pas cette étape
         model.layout = c.layout;
         model.pic = c.pic;
         model.tone = c.tone;
@@ -368,6 +375,9 @@ void ScreenStylo::update() {
 }
 
 void ScreenStylo::click(uint8_t tag) {
+    if (tag >= M::tag_foot0 && ticks_ms() - step_shown_ms < foot_guard_ms) {
+        return; // C5 : étape nouvelle depuis moins de 400 ms : un second appui à l'aveugle ne la valide pas
+    }
     if (tag <= M::tag_bed_down && model.moving) {
         return; // un pas en cours : les touches sont grisées, rien ne s'ajoute derrière lui
     }

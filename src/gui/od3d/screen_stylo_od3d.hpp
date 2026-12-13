@@ -68,6 +68,7 @@ private:
     std::array<stylo::Demande, 2> foot_demand {}; ///< principal, second (le 3e bouton arrête l'impression)
     stylo::Vue shown {};
     uint32_t tick = 0; ///< quart de seconde de la dernière force et du dernier pas de la flèche
+    uint32_t step_shown_ms = 0; ///< C5 : quand l'étape montrée a changé (les boutons du pied attendent foot_guard_ms)
     bool first = true;
 };
 

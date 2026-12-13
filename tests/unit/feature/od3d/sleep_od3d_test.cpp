@@ -1,6 +1,6 @@
 // OneDrop3D (F39) : mode veille. Quand l'imprimante peut s'endormir (jamais occupée : impression, pause, G-code,
-// machine à états), ce qui la réveille (toucher, molette, clé USB, travail reçu, erreur, MMU), l'entrée qui réveille
-// n'agit pas, les coupures dues une fois par veille.
+// machine à états, fichier reçu), ce qui la réveille (toucher, molette, clé USB, porte ouverte, travail ou fichier reçu,
+// erreur, MMU), l'entrée qui réveille n'agit pas, les coupures dues une fois par veille.
 #include <feature/od3d/sleep_math_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
@@ -64,7 +64,7 @@ TEST_CASE("sleep: a corrupted zero delay counts as one minute") {
 
 TEST_CASE("sleep: never while busy, the delay restarts when the work ends") {
     Fixture f;
-    f.w.busy = true; // impression, pause, G-code ou machine à états
+    f.w.busy = true; // impression, pause, G-code, machine à états ou fichier reçu par PrusaLink ou Connect (T173)
     f.idle.step(30 * min_ms, f.s, f.w);
     CHECK_FALSE(f.idle.asleep());
     CHECK_FALSE(f.idle.sleep_now(30 * min_ms)); // refusé aussi à la main
@@ -79,7 +79,7 @@ TEST_CASE("sleep: never while busy, the delay restarts when the work ends") {
 }
 
 TEST_CASE("sleep: printer events wake it up") {
-    SECTION("busy (print, pause, G-code, state machine)") {
+    SECTION("busy (print, pause, G-code, state machine, file transfer)") {
         Fixture f;
         f.fall_asleep();
         f.w.busy = true;
@@ -114,6 +114,20 @@ TEST_CASE("sleep: printer events wake it up") {
         f.idle.step(11 * min_ms, f.s, f.w);
         CHECK_FALSE(f.idle.asleep());
     }
+}
+
+TEST_CASE("sleep: opening the door wakes it, closing it or leaving it open does not (T173)") {
+    Fixture f;
+    f.fall_asleep();
+    f.w.door_open = true; // ouverture
+    CHECK(f.idle.step(11 * min_ms, f.s, f.w));
+    CHECK_FALSE(f.idle.asleep());
+
+    f.idle.step(21 * min_ms, f.s, f.w); // porte restée ouverte : la veille revient après le délai
+    REQUIRE(f.idle.asleep());
+    f.w.door_open = false; // fermeture
+    CHECK_FALSE(f.idle.step(22 * min_ms, f.s, f.w));
+    CHECK(f.idle.asleep());
 }
 
 TEST_CASE("sleep: USB removal does not wake, a finished print screen does not block") {

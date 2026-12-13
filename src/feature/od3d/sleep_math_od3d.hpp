@@ -8,8 +8,9 @@
 /// - Endormissement : mode actif et délai écoulé depuis la dernière activité, ou « Mettre en veille maintenant ».
 ///   Jamais quand l'imprimante est occupée (impression ou pause, G-code en cours, machine à états ouverte autre que
 ///   l'écran de fin d'impression) : c'est une activité, le délai repart de la fin.
-/// - Réveil : toucher, molette, clé USB insérée, changement d'état de l'impression (travail reçu par PrusaLink ou
-///   Connect), nouvelle machine à états (erreurs, alertes, chargement…), événement du MMU, imprimante occupée.
+/// - Réveil : toucher, molette, clé USB insérée, porte ouverte, changement d'état de l'impression (travail reçu par
+///   PrusaLink ou Connect), nouvelle machine à états (erreurs, alertes, chargement…), événement du MMU, imprimante
+///   occupée (un fichier reçu par PrusaLink ou Connect compris).
 /// - L'entrée qui réveille un écran éteint n'agit pas : le toucher, le cran de molette (et le reste du geste pendant
 ///   grace_ms), l'appui sur le bouton jusqu'à son relâchement.
 /// - Coupures, une seule fois par mise en veille : moteurs dès l'endormissement, chauffes après leur propre délai.
@@ -59,11 +60,14 @@ static_assert(sizeof(Settings) == 8);
 
 /// Ce que l'interface voit de l'imprimante, relevé à chaque tour
 struct Watch {
-    bool busy = false; ///< impression ou pause, G-code en cours, machine à états ouverte (hors fin d'impression)
+    /// impression ou pause, G-code en cours, machine à états ouverte (hors fin d'impression), fichier en cours de
+    /// réception (PrusaLink, Connect : T173)
+    bool busy = false;
     uint8_t print_state = 0; ///< marlin_server::State
     uint8_t fsm = 0; ///< machine à états du dessus + 1, 0 : aucune
     bool usb = false; ///< clé insérée
     uint16_t mmu = 0; ///< état du MMU et FINDA
+    bool door_open = false; ///< porte ouverte (T173)
 };
 
 enum class Input : uint8_t {

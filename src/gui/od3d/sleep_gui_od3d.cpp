@@ -8,9 +8,14 @@
 #include <common/marlin_vars.hpp>
 #include <display.hpp>
 #include <marlin_client.hpp>
+#include <option/has_door_sensor.h>
 #include <option/has_serial_print.h>
 #include <timing.h>
+#include <transfers/monitor.hpp>
 #include <utils/timing/rate_limiter.hpp>
+#if HAS_DOOR_SENSOR()
+    #include <buddy/door_sensor.hpp>
+#endif
 
 namespace od3d::sleep {
 
@@ -37,11 +42,15 @@ namespace {
         }
 
         return {
-            .busy = marlin_client::is_printing() || vars.is_processing.get() || fsm_busy, // is_printing : pause comprise
+            // is_printing : pause comprise ; T173 : un fichier reçu par PrusaLink ou Connect réveille, et pas de veille pendant
+            .busy = marlin_client::is_printing() || vars.is_processing.get() || fsm_busy || transfers::Monitor::instance.id().has_value(),
             .print_state = static_cast<uint8_t>(vars.print_state.get()),
             .fsm = fsm,
             .usb = vars.media_inserted.get() != 0,
             .mmu = static_cast<uint16_t>(vars.mmu2_state.get() << 8 | vars.mmu2_finda.get()),
+#if HAS_DOOR_SENSOR()
+            .door_open = buddy::door_sensor().state() == buddy::DoorSensor::State::door_open,
+#endif
         };
     }
 

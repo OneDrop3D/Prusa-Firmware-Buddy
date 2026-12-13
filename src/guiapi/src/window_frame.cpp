@@ -284,16 +284,23 @@ void window_frame_t::windowEvent([[maybe_unused]] window_t *sender, GUI_event_t 
 
             // Child rejected (at boundary) or no child - use the step as focus
             // change instead.
-            window_t *pNext = (step > 0)
-                ? GetNextEnabledSubWin(pWin)
-                : GetPrevEnabledSubWin(pWin);
+            // OneDrop3D (T169c) : une fenêtre active mais cachée refuse le focus (SetFocus) ; le cran se perdait sur elle,
+            // et un cran à la fois ne la passait jamais (« il faut tourner vite ») : la suivante qui le prend
+            window_t *pNext = pWin;
+            do {
+                pNext = (step > 0)
+                    ? GetNextEnabledSubWin(pNext)
+                    : GetPrevEnabledSubWin(pNext);
+                if (pNext) {
+                    pNext->SetFocus(step > 0 ? gui_event::FocusInEvent::Reason::forward_focus_chain : gui_event::FocusInEvent::Reason::reverse_focus_chain);
+                }
+            } while (pNext && get_focused_child_window() != pNext);
 
             if (!pNext) {
                 break; // No more siblings, stop
             }
 
             pWin = pNext;
-            pWin->SetFocus(step > 0 ? gui_event::FocusInEvent::Reason::forward_focus_chain : gui_event::FocusInEvent::Reason::reverse_focus_chain);
             diff -= step;
             any_consumed = true;
             sound::play(SoundType::encoder_move);

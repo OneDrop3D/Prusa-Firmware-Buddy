@@ -37,6 +37,7 @@ class Touchscreen_Base {
 
 public:
     /// Guard that allows passing less precise taps as clicks (disabled by default to prevent accidental clickings)
+    /// OneDrop3D (T169a) : sans effet, un toucher est pris à 5 px près partout (od3d::gesture::click_max)
     class LenientClickGuard {
 
     public:
@@ -84,6 +85,11 @@ public:
     /// Polling/update event
     void update();
 
+    /// OneDrop3D (T169b) : relevé pendant un long dessin, par le pilote de l'écran pendant ses envois, toutes les 10 ms
+    /// au plus : la pose et le lever d'un toucher court ne sont plus perdus. Le geste reconnu attend gui_handle_touch() :
+    /// rien n'est distribué pendant le dessin. Fil de l'interface seulement, comme update()
+    void update_during_draw();
+
 protected:
     struct TouchPointData {
         point_ui16_t position;
@@ -127,4 +133,5 @@ private:
     GestureRecognitionState gesture_recognition_state_ = GestureRecognitionState::idle;
     point_ui16_t gesture_start_pos_;
     uint32_t gesture_start_ms_ = 0; ///< OneDrop3D : durée du contact, pour le balayage
+    uint32_t draw_poll_ms_ = 0; ///< OneDrop3D (T169b) : dernier relevé pendant un dessin
 };

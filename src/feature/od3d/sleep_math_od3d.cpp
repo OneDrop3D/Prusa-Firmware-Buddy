@@ -19,6 +19,7 @@ bool Idle::step(uint32_t now_ms, const Settings &s, const Watch &w) {
         || w.print_state != last.print_state
         || w.fsm != last.fsm
         || (w.usb && !last.usb) // insertion seulement
+        || (w.door_open && !last.door_open) // ouverture seulement (T173)
         || w.mmu != last.mmu;
     last = w;
 

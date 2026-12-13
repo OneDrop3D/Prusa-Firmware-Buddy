@@ -5,25 +5,30 @@
 using od3d::gesture::classify;
 using E = GUI_event_t;
 
-TEST_CASE("od3d gesture: a tap stays a tap") {
-    CHECK(classify(0, 0, 80, 0) == E::TOUCH_CLICK);
-    CHECK(classify(3, -2, 80, 3) == E::TOUCH_CLICK); // clavier numérique : toucher plus tolérant
-    CHECK(classify(3, 0, 80, 0) == E::_count); // un toucher un peu glissé n'est rien, surtout pas un retour
+TEST_CASE("od3d gesture: a tap stays a tap, even when the finger rolls a little (T169a)") {
+    CHECK(classify(0, 0, 80) == E::TOUCH_CLICK);
+    CHECK(classify(4, 0, 80) == E::TOUCH_CLICK); // le doigt roule sur un grand bloc : toujours un toucher
+    CHECK(classify(-5, 5, 80) == E::TOUCH_CLICK); // 5 px sur chaque axe au plus
+    CHECK(classify(0, 5, 2000) == E::TOUCH_CLICK); // appui lent : la durée ne compte pas
+    CHECK(classify(7, 0, 80) == E::_count); // plus loin : rien, surtout pas un retour
+    CHECK(classify(0, 6, 80) == E::_count); // la fiche de bobine est déjà saisie (pull::grab_min)
+    CHECK(classify(0, 12, 300) == E::TOUCH_SWIPE_DOWN); // défilement inchangé (10 px)
+    static_assert(od3d::gesture::click_max < od3d::gesture::pull::grab_min);
 }
 
 TEST_CASE("od3d gesture: vertical list scroll is never a back swipe") {
-    CHECK(classify(0, 40, 900, 0) == E::TOUCH_SWIPE_DOWN);
-    CHECK(classify(20, -40, 200, 0) == E::TOUCH_SWIPE_UP); // défilement un peu de travers
-    CHECK(classify(70, 90, 200, 0) == E::_count); // en diagonale : ni défilement ni retour
+    CHECK(classify(0, 40, 900) == E::TOUCH_SWIPE_DOWN);
+    CHECK(classify(20, -40, 200) == E::TOUCH_SWIPE_UP); // défilement un peu de travers
+    CHECK(classify(70, 90, 200) == E::_count); // en diagonale : ni défilement ni retour
 }
 
 TEST_CASE("od3d gesture: back swipe needs 60 px, mostly horizontal, under 600 ms") {
-    CHECK(classify(60, 0, 300, 0) == E::TOUCH_SWIPE_RIGHT);
-    CHECK(classify(-120, 20, 250, 0) == E::TOUCH_SWIPE_LEFT);
-    CHECK(classify(200, 30, 599, 0) == E::TOUCH_SWIPE_RIGHT);
-    CHECK(classify(59, 0, 300, 0) == E::_count); // trop court (Prusa : 10 px suffisaient)
-    CHECK(classify(120, 0, 600, 0) == E::_count); // trop lent : un curseur qu'on tire
-    CHECK(classify(100, 51, 200, 0) == E::_count); // trop penché
+    CHECK(classify(60, 0, 300) == E::TOUCH_SWIPE_RIGHT);
+    CHECK(classify(-120, 20, 250) == E::TOUCH_SWIPE_LEFT);
+    CHECK(classify(200, 30, 599) == E::TOUCH_SWIPE_RIGHT);
+    CHECK(classify(59, 0, 300) == E::_count); // trop court (Prusa : 10 px suffisaient)
+    CHECK(classify(120, 0, 600) == E::_count); // trop lent : un curseur qu'on tire
+    CHECK(classify(100, 51, 200) == E::_count); // trop penché
 }
 
 TEST_CASE("od3d gesture: the spool sheet is grabbed only by a downward drag") {

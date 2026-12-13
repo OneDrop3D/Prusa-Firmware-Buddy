@@ -42,6 +42,9 @@ void ili9488_draw_bands(Rect16 rect, ili9488_band_fn fill, const void *ctx) {
             osSignalWait(ILI9488_SIG_SPI_TX, osWaitForever);
             debug_assert(can_be_used_by_dma(out));
             sending = HAL_SPI_Transmit_DMA(spi_handle_lcd, out, size) == HAL_OK; // refusé : pas d'attente sans fin
+#if HAS_TOUCH()
+            touchscreen.update_during_draw(); // T169b : le tactile relevé pendant l'envoi de la bande
+#endif
         } else {
             HAL_SPI_Transmit(spi_handle_lcd, out, size, HAL_MAX_DELAY); // mode sûr (écran rouge)
         }

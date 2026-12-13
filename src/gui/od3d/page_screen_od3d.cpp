@@ -192,6 +192,9 @@ void Zone::enable(bool set, bool print_lock) {
 }
 
 void Zone::move(Rect16 body) {
+    if (style::with_ring(body) == GetRect()) {
+        return; // T169c : déjà là, rien à repeindre (l'écran Impression replaçait « Annuler » à chaque LOOP)
+    }
     Invalidate(); // l'ancienne place
     SetRect(style::with_ring(body));
     Invalidate();

@@ -205,6 +205,9 @@ void ili9488_spi_wr_bytes(const uint8_t *pb, uint16_t size) {
         osSignalWait(ILI9488_SIG_SPI_TX, osWaitForever);
         debug_assert(can_be_used_by_dma(pb));
         HAL_SPI_Transmit_DMA(spi_handle_lcd, const_cast<uint8_t *>(pb), size);
+#if HAS_TOUCH()
+        touchscreen.update_during_draw(); // OneDrop3D (T169b) : le tactile relevé pendant l'envoi
+#endif
         const uint32_t wait_start = od3d::perf::cycles();
         osSignalWait(ILI9488_SIG_SPI_TX, osWaitForever);
         od3d::perf::counters.dma_cycles += od3d::perf::cycles() - wait_start;

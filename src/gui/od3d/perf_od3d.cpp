@@ -10,8 +10,12 @@
 #include <FreeRTOS.h>
 #include <freertos/critical_section.hpp>
 #include <heap.h>
+#include <option/has_touch.h>
 #include <timing.h>
 #include <version/version.hpp>
+#if HAS_TOUCH()
+    #include <hw/touchscreen/touchscreen.hpp>
+#endif
 
 namespace od3d::perf {
 
@@ -44,6 +48,9 @@ namespace {
     uint32_t input_count = 0;
     uint32_t last_tick_us = 0; ///< tour précédent de gui_loop (0 : pas encore)
     uint32_t longest_gap_us = 0;
+    uint32_t last_touch_ms = 0; ///< relevé précédent du tactile (0 : pas encore)
+    uint32_t longest_touch_gap_ms = 0; ///< depuis le dernier vidage
+    uint32_t touch_ghosts = 0; ///< depuis le démarrage
 
     uint16_t sat16(uint32_t v) {
         return uint16_t(std::min<uint32_t>(v, UINT16_MAX));
@@ -71,6 +78,18 @@ uint32_t take_longest_gap_us() {
     const uint32_t gap = longest_gap_us;
     longest_gap_us = 0;
     return gap;
+}
+
+void touch_read() {
+    const uint32_t now = ticks_ms();
+    if (last_touch_ms) {
+        longest_touch_gap_ms = std::max(longest_touch_gap_ms, now - last_touch_ms);
+    }
+    last_touch_ms = now;
+}
+
+void touch_ghost() {
+    ++touch_ghosts;
 }
 
 void input(Cause cause) {
@@ -248,6 +267,17 @@ bool dump(const char *path) {
     ok &= force_probe::csv_printf(f, "# res_reads, res_us: icon reads from /system/res/qoi.data and time spent seeking and reading them\n") > 0;
     // T111 : la vitesse du lien avec l'écran (la colonne black_ms du changement de page « éclair » est partie avec lui, T135)
     ok &= force_probe::csv_printf(f, "# lcd spi %s\n", config_store().reduce_display_baudrate.get() ? "21 MHz (Low)" : "42 MHz (High)") > 0;
+    // T169b : relevé pendant les dessins ; un écart long reste possible hors dessin (lecture de la clé dans un LOOP...).
+    // T169d : contacts rejetés (tactile coupé 5 s chacun) et erreurs I2C du contrôleur, depuis le démarrage
+#if HAS_TOUCH()
+    const unsigned long touch_errors = touchscreen.total_read_error_count();
+#else
+    const unsigned long touch_errors = 0;
+#endif
+    ok &= force_probe::csv_printf(f, "# touch: longest gap between two reads %lu ms; since start: %lu ghost touches ignored (touch off 5 s each), %lu read errors\n",
+              static_cast<unsigned long>(longest_touch_gap_ms), static_cast<unsigned long>(touch_ghosts), touch_errors)
+        > 0;
+    longest_touch_gap_ms = 0;
     for (uint32_t i = count - kept; i < count; ++i) {
         const Row &r = rows[i % ring_rows];
         char input[12] = "";

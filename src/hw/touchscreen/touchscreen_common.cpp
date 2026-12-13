@@ -1,6 +1,7 @@
 #include "touchscreen_common.hpp"
 #include "touchscreen.hpp"
 #include <gui/od3d/gesture_od3d.hpp>
+#include <gui/od3d/perf_od3d.hpp>
 #include <option/has_od3d_ui.h>
 #if HAS_OD3D_UI()
     #include <gui/od3d/sleep_gui_od3d.hpp>
@@ -68,10 +69,20 @@ TouchscreenEvent Touchscreen_Base::get_last_event() const {
     return last_event_;
 }
 
+void Touchscreen_Base::update_during_draw() {
+    const uint32_t now = ticks_ms();
+    if (now - draw_poll_ms_ < 10 || !is_enabled()) { // désactivé : jamais relevé, comme gui_handle_touch (pas de geste en réserve)
+        return;
+    }
+    draw_poll_ms_ = now;
+    update();
+}
+
 void Touchscreen_Base::update() {
     if (!is_hw_ok_) {
         return;
     }
+    od3d::perf::touch_read(); // OneDrop3D (T169b) : le plus long écart entre deux relevés, dans OD3D_UI.CSV
 
     TouchState touch_state = last_touch_state_;
     touch_state.invalidate = false;
@@ -84,6 +95,7 @@ void Touchscreen_Base::update() {
     // Gesture reported as invalid -> invalidate
     if (touch_state.invalidate) {
         gesture_recognition_state_ = GestureRecognitionState::invalid;
+        od3d::perf::touch_ghost(); // OneDrop3D (T169d) : le tactile est coupé 5 s (Touchscreen_GT911::update_impl)
     }
 
     // Touch start -> set up gesture recognition
@@ -117,17 +129,15 @@ void Touchscreen_Base::recognize_gesture() {
 
     const point_i16_t touch_pos_diff = point_i16_t::from_point(last_touch_pos) - point_i16_t::from_point(gesture_start_pos_);
 
-    /// Distance from the gesture_start_pos that is still considered a click
-    const int16_t click_max_diff = lenient_click_allowed_ ? 3 : 0;
-
     TouchscreenEvent event {
         .pos_x = gesture_start_pos_.x,
         .pos_y = gesture_start_pos_.y,
     };
 
-    // OneDrop3D (interface G) : balayage horizontal (retour) plus exigeant que chez Prusa : 60 px, en moins de 600 ms
-    // (_count, rien, est déjà la valeur d'un événement vide)
-    event.type = od3d::gesture::classify(touch_pos_diff.x, touch_pos_diff.y, ticks_ms() - gesture_start_ms_, click_max_diff);
+    // OneDrop3D (interface G) : balayage horizontal (retour) plus exigeant que chez Prusa : 60 px, en moins de 600 ms ;
+    // toucher à 5 px près partout (T169a : LenientClickGuard n'y change plus rien). _count, rien, est déjà la valeur
+    // d'un événement vide
+    event.type = od3d::gesture::classify(touch_pos_diff.x, touch_pos_diff.y, ticks_ms() - gesture_start_ms_);
 
     metric_record_string(metric_touch_event(), "evt t%i x%i y%i", static_cast<int>(event.type), event.pos_x, event.pos_y);
 

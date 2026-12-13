@@ -243,6 +243,28 @@ Point spirale(uint8_t i) {
     return { d[i][0] * spirale_pas, d[i][1] * spirale_pas };
 }
 
+uint8_t FiltrePorte::lire(uint8_t brut, uint32_t ms) {
+    if (etat == inconnu || brut == etat) {
+        etat = brut; // première lecture, ou retour à l'état retenu : le candidat est oublié
+        candidat = inconnu;
+        n = 0;
+        return etat;
+    }
+    if (brut != candidat) {
+        candidat = brut;
+        n = 1;
+        depuis = ms;
+        return etat;
+    }
+    n = n < 255 ? n + 1 : n;
+    if (n >= porte_stable_lectures && ms - depuis >= porte_stable_ms) {
+        etat = brut;
+        candidat = inconnu;
+        n = 0;
+    }
+    return etat;
+}
+
 void Serie::ajouter(double x) {
     ++n;
     const double d = x - moyenne;

@@ -659,6 +659,24 @@ constexpr int16_t secondes_restantes(int32_t reste_ms) {
     return reste_ms > 0 ? int16_t((reste_ms + 999) / 1000) : 0;
 }
 
+/// R8 (relecture du 13/12) : le capteur de porte est lu brut sur l'ADC (door_sensor.cpp, sans filtre) ; une seule lecture
+/// parasite « fermée », tête dans la zone avant, arrêtait net le tracé. Un nouvel état n'est pris qu'après
+/// porte_stable_lectures lectures pareilles de suite, couvrant porte_stable_ms au moins : une lecture isolée ne change
+/// rien. Dans les deux sens : ne filtrer que la fermeture ferait durer une lecture parasite « ouverte » de toute la
+/// requalification (la butée avant tomberait 30 ms porte fermée). 30 ms : une porte qu'on ferme met des centaines de ms
+/// à aller du capteur à la position où le porte-stylo la toucherait ; l'arrêt de sûreté vient au plus 30 ms plus tard
+inline constexpr uint16_t porte_stable_ms = 30;
+inline constexpr uint8_t porte_stable_lectures = 3;
+struct FiltrePorte {
+    static constexpr uint8_t inconnu = 0xff;
+    uint8_t etat = inconnu; ///< l'état retenu (buddy::DoorSensor::State) ; la première lecture est prise telle quelle
+    uint8_t candidat = inconnu;
+    uint8_t n = 0; ///< lectures pareilles du candidat, de suite
+    uint32_t depuis = 0; ///< heure [ms] de la première d'entre elles
+    /// brut : la lecture du capteur ; ms : ticks_ms() ; rend l'état retenu
+    uint8_t lire(uint8_t brut, uint32_t ms);
+};
+
 /// T172 (bêta .50 : « si la tête d'impression va jusque-là il faut stopper, sinon ne pas stopper ») : porte fermée
 /// pendant le tracé, porte-stylo monté. La zone avant est Y < y_porte (Y natif de la buse), la butée avant est à y_porte.
 /// - y_vol : le plus petit Y de tout ce qui est déjà parti : la tête, les blocs du planificateur, le reste du mouvement

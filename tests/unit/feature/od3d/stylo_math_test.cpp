@@ -869,6 +869,40 @@ TEST_CASE("stylo T175 : décompte « Départ dans N s » avant tout départ ou r
     CHECK(secondes_restantes(-40) == 0);
 }
 
+TEST_CASE("stylo R8 : capteur de porte filtré, une lecture isolée ne compte pas") {
+    constexpr uint8_t absent_ = 0, ouverte = 1, fermee = 2; // buddy::DoorSensor::State
+    FiltrePorte f;
+    CHECK(f.lire(ouverte, 1000) == ouverte); // la première lecture est prise telle quelle
+    // Une lecture parasite « fermée », puis de nouveau ouverte : rien ne change
+    CHECK(f.lire(fermee, 1001) == ouverte);
+    CHECK(f.lire(ouverte, 1002) == ouverte);
+    // Fermée pour de bon : retenue à la 3e lecture pareille, 30 ms après la première, pas avant
+    CHECK(f.lire(fermee, 1010) == ouverte);
+    CHECK(f.lire(fermee, 1011) == ouverte);
+    CHECK(f.lire(fermee, 1039) == ouverte); // 3 lectures, 29 ms
+    CHECK(f.lire(fermee, 1040) == fermee); // 30 ms
+    // Une lecture parasite « ouverte », porte fermée : la butée avant ne tombe pas
+    CHECK(f.lire(ouverte, 1041) == fermee);
+    CHECK(f.lire(fermee, 1042) == fermee);
+    // Lectures espacées : deux lectures pareilles à 50 ms ne suffisent pas, la 3e oui
+    CHECK(f.lire(ouverte, 1100) == fermee);
+    CHECK(f.lire(ouverte, 1150) == fermee);
+    CHECK(f.lire(ouverte, 1200) == ouverte);
+    // Un candidat interrompu par un autre état repart de zéro (capteur débranché)
+    CHECK(f.lire(fermee, 1300) == ouverte);
+    CHECK(f.lire(absent_, 1310) == ouverte);
+    CHECK(f.lire(fermee, 1320) == ouverte);
+    CHECK(f.lire(fermee, 1330) == ouverte);
+    CHECK(f.lire(fermee, 1349) == ouverte); // 3 lectures, 29 ms depuis 1320
+    CHECK(f.lire(fermee, 1350) == fermee);
+    // Heure qui repasse par 0 (ticks_ms sur 32 bits)
+    FiltrePorte g;
+    CHECK(g.lire(ouverte, 0xffffffe0u) == ouverte);
+    CHECK(g.lire(fermee, 0xfffffff0u) == ouverte);
+    CHECK(g.lire(fermee, 0xfffffffau) == ouverte);
+    CHECK(g.lire(fermee, 14) == fermee); // 3 lectures, 30 ms
+}
+
 TEST_CASE("stylo T176 : hauteur calée sur la feuille ou dans la poche, selon M2021 X Y") {
     const Rect boite { 40, 60, 100, 120 }; // l'exemple du contrat (§1.6)
     CHECK(lieu_calage_z(boite, 40, 60) == LieuZ::feuille); // le premier point du premier trait, au coin de la boîte

@@ -194,8 +194,11 @@ namespace {
 
     using buddy::DoorSensor;
 
+    FiltrePorte filtre_porte; ///< R8 : fil de Marlin seulement (step, nos attentes, crochets de G28, motion, print_resume)
+
+    /// L'état de la porte, filtré (R8 : une lecture isolée de l'ADC ne compte pas)
     DoorSensor::State porte() {
-        return buddy::door_sensor().state();
+        return DoorSensor::State(filtre_porte.lire(uint8_t(buddy::door_sensor().state()), ticks_ms()));
     }
 
     void set_porte_stylo(bool monte) {

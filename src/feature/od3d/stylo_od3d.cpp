@@ -767,7 +767,7 @@ namespace {
     }
 
     /// Après l'origine et la mesure du plateau (ou tout de suite, raccourci) : maillage décalé, nivellement sans fondu,
-    /// vitesses plafonnées, détection de choc coupée, plateau à Z 120, puis « Posez la base » (E5)
+    /// Z plafonné, accélération du mode, plateau à Z 120, puis « Posez la base » (E5)
     void preparer() {
         if (!maillage_stylo) {
             set_bed_leveling_enabled(false);
@@ -778,9 +778,9 @@ namespace {
             sauve = { true, soft_endstop, soft_endstops_enabled, position_shift, {}, u.acceleration, u.travel_acceleration, feedrate_percentage, planner.z_fade_height, planner.leveling_active, crash_s.is_active() };
             sauve.vitesses_max.set(u.max_feedrate_mm_s[X_AXIS], u.max_feedrate_mm_s[Y_AXIS], u.max_feedrate_mm_s[Z_AXIS]);
         }
+        // T187 : X et Y gardent le M203 de l'utilisateur ; apply_settings borne encore aux limites de la machine (350 mm/s,
+        // 160 en mode silencieux)
         user_planner_settings_t s = planner.user_settings;
-        s.max_feedrate_mm_s[X_AXIS] = std::min(sauve.vitesses_max.x, vitesse_xy);
-        s.max_feedrate_mm_s[Y_AXIS] = std::min(sauve.vitesses_max.y, vitesse_xy);
         s.max_feedrate_mm_s[Z_AXIS] = std::min(sauve.vitesses_max.z, vitesse_z);
         s.acceleration = s.travel_acceleration = acceleration;
         planner.apply_settings(s);

@@ -103,8 +103,10 @@ inline constexpr float plausible_aide_mm = 25.f;
 inline constexpr Rect atteinte_buse { -2.f, 28.f, 252.f, 221.f };
 inline constexpr float z_contact = 100.f; ///< Z du fichier : pointe sur la feuille
 inline constexpr float z_fichier_min = 99.4f; ///< appui de 0,6 mm au plus (butée logicielle)
-inline constexpr float vitesse_xy = 150.f; ///< mm/s, plafond pendant le mode
-inline constexpr float vitesse_z = 20.f;
+/// mm/s, nos trajets en X/Y (échange, calages, pose du dessin). T187 (15/12 : « en terme de vitesse de traçage enlève les
+/// limites ») : plus un plafond du tracé ; le fichier va jusqu'au M203 de l'utilisateur, borné par la machine
+inline constexpr float vitesse_xy = 150.f;
+inline constexpr float vitesse_z = 20.f; ///< mm/s, plafond de Z pendant le mode, et nos mouvements en Z
 inline constexpr float acceleration = 1500.f; ///< mm/s²
 inline constexpr float appui_max = 0.2f; ///< réglage fin de l'appui (phase 2) ; les babysteps passent sous la butée du dessin
 inline constexpr float appui_pas = 0.02f;

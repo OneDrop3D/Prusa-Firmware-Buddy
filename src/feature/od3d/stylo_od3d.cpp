@@ -792,6 +792,16 @@ namespace {
         attendre(Etape::base); // la suite est M2021, qui montre l'étape suivante
     }
 
+    /// M204 P T. Les mouvements du stylo n'ont pas d'E : le planificateur prend T (_populate_block), borné par M201 X Y
+    /// (10 000 mm/s², 2 500 en mode silencieux). Pas en ligne : sa copie des réglages (une centaine d'octets) ne reste pas
+    /// dans la pile de m2021 pendant les calages
+    [[gnu::noinline]] void poser_accel(float p, float t) {
+        user_planner_settings_t s = planner.user_settings;
+        s.acceleration = p;
+        s.travel_acceleration = t;
+        planner.apply_settings(s);
+    }
+
     /// R5 : la buse atteint-elle toute la boîte ? Sinon le dire, puis arrêter l'impression
     bool atteinte_ok() {
         const Atteinte a = atteignable(butees(entree, decalages(buse_rond, depassement)));
@@ -1732,6 +1742,11 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
         return; // sans M2020 réussi : rien
     }
     const CodeM code_m;
+    // T187 : nos calages à l'accélération du mode, comme avant (pas à celle du stylo d'avant, jusqu'à 10 000 mm/s²) ;
+    // celle du fichier revient pour le tracé, et le M204 P T écrit après ce M2021 vaut jusqu'aux limites de la machine.
+    // Un arrêt en route : restaurer() remet celle d'avant M2020
+    const float accel_fichier = planner.user_settings.acceleration, trajet_fichier = planner.user_settings.travel_acceleration;
+    poser_accel(acceleration, acceleration);
     st_trace = false;
     strlcpy(st_nom, n, sizeof(st_nom));
     st_couleur = couleur;
@@ -1828,6 +1843,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
         reprise = c == Calage::premier;
     }
     garde.fait = poser_dessin(); // pointe à 14 mm au-dessus du coin (xmin ; ymin), retour au fichier
+    poser_accel(accel_fichier, trajet_fichier);
     st_etape = Etape::aucune;
     st_trace = true;
 }

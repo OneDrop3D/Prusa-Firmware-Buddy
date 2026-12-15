@@ -99,7 +99,7 @@ stylo demandée au départ d'une impression 3D) : jamais dans un fichier. M2023 
 | Stylos | 1 à 8 | refus au départ |
 | Point de calage (`M2021 X Y`, T176) | dans la boîte du dessin, bords compris (le papier est dessous : les barres du cadre restent hors de la boîte) | calage dans la poche (port série : « pen M2021 X Y outside the drawing box ») |
 | Nom d'un stylo (`M2021 N`) | 23 octets UTF-8 au plus (PrintForge coupe là) | coupé à 23 octets, entre deux caractères. L'écran montre les lettres accentuées (police « latin + accents » : é, è, ç, ü, ł…) ; un autre caractère s'affiche « ? » |
-| Porte | ouverte pour l'origine, la mesure du plateau, les échanges et les calages (la vis du stylo dépasse devant) ; pendant le tracé, fermée tant que la buse reste à 132 mm de l'avant (T172, A7, T187e) | voir §4 |
+| Porte | ouverte pour l'origine, la mesure du plateau, les échanges et les calages (la vis du stylo dépasse devant) ; pendant le tracé, fermée tant que la buse reste à 138 mm de l'avant (T172, A7, T187e) | voir §4 |
 | Chauffe (`M104`, `M109`, `M140`, `M190`…) | interdite | consigne remise à 0 aussitôt |
 
 Autre imprimante ou autre firmware : CORE One L, INDX : `M2020` répond « Mode stylo : CORE One seulement » et arrête l'impression. Firmware Prusa d'origine : avertissement « fonctions non prises en charge », codes M inconnus ignorés, mouvements 100 mm en l'air.
@@ -396,7 +396,7 @@ règle de la porte suit donc la vis :
   « Stylo et vis retirés », C3), avant une impression 3D (« Retirez la vis du stylo. », « C'est fait »), ou en déclarant
   le porte-stylo retiré (« Je l'ai retiré », « Non » à « Le porte-stylo reste-t-il monté ? » ; le test du doigt est alors
   oublié aussi, C1). Retirer un stylo seul (E1, E10, E12) ne la retire pas ;
-- **en mode stylo** (vis montée) : la zone avant (`zone_avant_porte`, 132 mm) et les règles de T171 et T172 ci-dessous
+- **en mode stylo** (vis montée) : la zone avant (`zone_avant_porte`, 138 mm) et les règles de T171 et T172 ci-dessous
   restent ;
 - **hors du mode stylo, vis montée** (porte-stylo déclaré monté) : butée avant porte fermée, origine refusée porte fermée
   hors d'une impression (« Vis du stylo montée : ouvrez la porte, ou retirez la vis. », « Ok », « C'est fait »), reprise
@@ -442,7 +442,7 @@ mode stylo :
   file par `M2020` attend « Ouvrez la porte » (avec « Arrêter »), puis part seule (`refuse_origine`, au début de
   `G28_no_parser`, dans un G-code de l'impression ; ailleurs, et stylo monté, refus comme avant) ;
 - **porte fermée pendant le tracé** (T172, bêta .50 : « si la tête d'impression va jusque-là il faut stopper, sinon ne
-  pas stopper ») : zone avant = Y natif de la buse sous `Y_MIN_POS + zone_avant_porte` (113 mm, A7, T187e), là où la butée avant
+  pas stopper ») : zone avant = Y natif de la buse sous `Y_MIN_POS + zone_avant_porte` (119 mm, A7, T187e), là où la butée avant
   est posée. La tête et tout ce qui est déjà parti hors de la zone : le tracé continue. Un mouvement qui entrerait dans
   la zone attend « Rouvrez la porte » : la file (hors de la zone) se finit, puis il repart seul, à la même place ; la
   butée ne le rogne jamais (crochet en tête de `apply_motion_limits`, seul endroit où elle rogne). La tête, ou un
@@ -462,7 +462,7 @@ mode stylo :
   (lissage de l'input shaper) : la marge se mesure (ci-dessous) ;
 - **A7 (relecture du 13/12) : la zone avant porte seule la sûreté du tracé porte fermée.** Elle vient du fichier 3D
   (62 mm devant la buse, plus gros stylo et vis) ; l'utilisateur a mesuré « 5 à 10 cm ». En attendant sa mesure,
-  `zone_avant_porte` = **132 mm** depuis T187e (120 avant ; butée et zone en Y natif 113 sur la CORE One), le sens sûr.
+  `zone_avant_porte` = **138 mm** depuis T187e (120 avant ; butée et zone en Y natif 119 sur la CORE One), le sens sûr.
   **Cette valeur sera recalculée quand l'utilisateur aura mesuré Y_c.** **Comment la mesurer** :
   hors impression, le plus gros stylo prévu monté et sa vis serrée, **porte ouverte** (la butée avant ne vaut que porte
   fermée) ; écran « Déplacer » : X au milieu, Z assez haut pour ne rien toucher, puis Y vers l'avant (Y qui baisse) par
@@ -470,17 +470,17 @@ mode stylo :
   bouge : la butée ne borne que les mouvements suivants). Au premier Y où la porte ne se ferme plus (la vis touche la
   vitre), noter le Y affiché, Y_c. `zone_avant_porte` = Y_c − Y_MIN_POS + 20 mm de marge (lissage de l'input shaper,
   jeu de la porte) + v_max × (30 ms + un tour de boucle) + recul de l'arrêt net (T187e, relecture C1 : la course d'un
-  mouvement déjà parti vers la zone avant son arrêt net, sans freinage), soit Y_c + 39 + 12 sur la CORE One (Y_MIN_POS
-  = −19 ; 12 mm ≈ 200 mm/s × 40 ms, le recul en plus ; à 350 mm/s, la relecture l'estime à 14 à 18 mm). Exemple :
-  Y_c = 62 donne 113 mm. Une pièce plus courte devant ne change que cette constante ;
+  mouvement déjà parti vers la zone avant son arrêt net, sans freinage), soit Y_c + 39 + 18 sur la CORE One (Y_MIN_POS
+  = −19 ; 18 mm : l'estimation haute de cette course à 350 mm/s, la vitesse maximale du tracé). Exemple : Y_c = 62
+  donne 119 mm. Une pièce plus courte devant ne change que cette constante ;
 - **T187 (15/12) : tracé plus rapide, porte et file du planificateur (vérifié dans le code, rien de changé).** La
   décision ne dépend que des positions (`decider_porte` : la tête, la file, le mouvement en cours de découpe) : la vitesse
   ne la change pas. La butée avant est posée dès la première lecture « fermée » ; elle ne borne que les mouvements
   suivants, qui attendent la porte. La vitesse change la course faite avant l'arrêt net d'un mouvement déjà parti vers la
   zone : la fermeture doit être stable 30 ms (`porte_stable_ms`), relue à chaque tour de `cycle()` ; 4,5 mm à 150 mm/s,
   10,5 mm à 350 mm/s, plus un tour de boucle (au moins 1 ms : `idle()` finit par `delay(1)`) et le recul de l'arrêt net,
-  sans freinage (relecture C1 : ≈ 6 à 7 mm en tout à 150 mm/s, ≈ 14 à 18 mm à 350, calculé). Ce n'était pas dans les 20 mm
-  d'A7 (lissage, jeu de la porte) : T187e ajoute 12 mm à la zone (132 mm). Second cas, que la zone ne couvre pas : la
+  sans freinage : 18 mm au plus à 350 mm/s (relecture C1, calculé). Ce n'était pas dans les 20 mm d'A7 (lissage, jeu de
+  la porte) : T187e ajoute ces 18 mm à la zone (138 mm). Second cas, que la zone ne couvre pas : la
   tête déjà dans la zone (porte ouverte) qui va vers l'avant quand la porte se ferme ; elle s'arrête net aussi, mais un
   contact est sûr à moins de ≈ 6 mm de la vitre à 150 mm/s, ≈ 15 mm à 350 : les motifs rapides de PrintForge restent loin
   de l'avant (feuille y ≥ 85 mm en cotes nominales, buse en Y natif 31,9 + y). La position est de toute façon perdue à
@@ -493,7 +493,7 @@ mode stylo :
   (« Le porte-stylo reste-t-il monté ? ») ; « Non » et « Je l'ai retiré » le remettent à Non, la vis avec. Stylo monté,
   toute impression normale est refusée avant toute chauffe (STY-13, puis E12). Porte-stylo et vis montés, porte fermée
   (T179) : une origine hors d'un G-code d'impression est refusée (« Vis du stylo montée : ouvrez la porte, ou retirez la
-  vis. »), et la butée logicielle avant est relevée à `zone_avant_porte` (132 mm) de l'avant de la course pour tout
+  vis. »), et la butée logicielle avant est relevée à `zone_avant_porte` (138 mm) de l'avant de la course pour tout
   mouvement d'axes connus, parcages de Prusa compris ;
 - **impression 3D avec le porte-stylo monté, sans stylo** (T175, B1, T179) : permise si « Impressions 3D avec le
   porte-stylo » est à Oui (Réglages › Impression, Oui au départ) ; à Non, refusée (STY-10 : « Porte-stylo monté :

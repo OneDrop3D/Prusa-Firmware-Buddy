@@ -822,9 +822,12 @@ Recherche chercher_rond_rapide(Point connu, F &&touche, Rond &rond) {
 /// 10 cm. Porte fermée, la buse ne va pas à moins de zone_avant_porte de l'avant de sa course (Y_MIN_POS). A7 (relecture
 /// du 13/12) : depuis T172, cette marge porte seule la sûreté (porte fermée, le tracé continue jusqu'à elle) ; à 100 mm,
 /// elle ne gardait rien sur les « 10 cm » de l'utilisateur (le fichier 3D dit 62 mm devant la buse, pas la machine) :
-/// 120 mm, le sens sûr, en attendant la mesure sur la machine (STYLO.md §4 : comment la mesurer ; la zone vaudra la mesure
-/// + 20 mm). Une pièce plus courte devant ne change que cette constante
-inline constexpr float zone_avant_porte = 120.f;
+/// 120 mm, le sens sûr, en attendant la mesure sur la machine (STYLO.md §4 : comment la mesurer). T187e (relecture C1) :
+/// un mouvement déjà parti vers la zone n'est arrêté net qu'après porte_stable_ms et un tour de boucle, sans freinage ;
+/// à la vitesse du tracé, la tête avance encore de v × (30 ms + un tour) + le recul : 12 mm de plus (200 mm/s × 40 ms, le
+/// recul en plus). La zone vaudra Y_c − Y_MIN_POS + 20 + v_max × (30 ms + un tour) + recul, Y_c mesuré. Une pièce plus
+/// courte devant ne change que cette constante
+inline constexpr float zone_avant_porte = 132.f;
 /// T175 (sûreté de tous les départs automatiques du mode stylo ; T179 : plus aucun en impression 3D) : porte ouverte, la
 /// tête ne part qu'après le décompte « Départ dans 3 s », avec « Annuler » : la main de l'utilisateur est encore à la
 /// porte. Refermée pendant le décompte, on recommence (une porte qui rebondit ne relance rien)

@@ -999,7 +999,7 @@ constexpr float y_porte_coreone = -19 + zone_avant_porte;
 
 TEST_CASE("stylo T172 : porte fermée pendant le tracé : continuer, attendre ou arrêter") {
     constexpr float yp = y_porte_coreone;
-    CHECK(yp == 101); // A7 : 120 mm de l'avant de la course, en attendant la mesure sur la machine
+    CHECK(yp == 113); // A7, T187e : 132 mm de l'avant de la course (la course de l'arrêt net comprise), en attendant la mesure
     // Rien de parti dans la zone : le tracé continue (appel de la boucle, ou mouvement qui reste hors de la zone)
     CHECK(decider_porte(150, absent, yp) == Porte::continuer);
     CHECK(decider_porte(150, 120, yp) == Porte::continuer);

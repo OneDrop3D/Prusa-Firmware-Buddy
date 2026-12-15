@@ -117,7 +117,7 @@ Autre imprimante ou autre firmware : CORE One L, INDX : `M2020` répond « Mode 
 ; stylo_1 = Noir ; 000000 ; feutre_fin ; vitesse 50 ; levee 2.00 ; appui 0.10
 ; stylo_2 = Rouge ; E53935 ; bille ; vitesse 40 ; levee 2.00 ; appui 0.25
 ; longueur_mm = 325
-; estimated printing time (normal mode) = 3m 7s
+; estimated printing time (normal mode) = 3m 5s
 M862.3 P "COREONE"
 M862.6 P"OD3D Stylo"
 M2020 V1 W148.00 H210.00 X40.00 Y60.00 I100.00 J120.00 P2

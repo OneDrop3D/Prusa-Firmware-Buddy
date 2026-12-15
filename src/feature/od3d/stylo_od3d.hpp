@@ -137,7 +137,8 @@ void m2020_point();
 /// q : pression visée de ce stylo [g] (M2021 Q), < 0 : le réglage ; x, y : point de calage de la hauteur sur la feuille
 /// (M2021 X Y, mm de la feuille, T176), NaN : absent (calage dans la poche)
 void m2021(uint8_t stylo, uint8_t stylos, const char *nom, uint32_t couleur, int32_t q, float x, float y);
-void m2022();
+/// limites (M2022 H1, T187f) : le travail a poussé les limites ; la feuille suivante refait l'origine X/Y
+void m2022(bool limites);
 
 /// Réglage fin de l'appui pendant le tracé (phase 2 : « Appui − / + » de l'écran Impression), depuis l'interface. sens
 /// +1 : appuyer plus de stylo_math::appui_pas, -1 : moins ; le total, remis à 0 à chaque stylo (M2021), reste dans

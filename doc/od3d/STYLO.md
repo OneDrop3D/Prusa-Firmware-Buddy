@@ -76,7 +76,7 @@ des `M862` que sans vignettes, stylos lus avant la première vignette).
 | `M2020 V1 W<l> H<h> X<xmin> Y<ymin> I<xmax> J<ymax> P<n>` | **entrée en mode stylo**. V : version du contrat. W, H : feuille en mm. X Y I J : boîte du dessin. P : nombre de stylos. Le firmware contrôle, coupe toute chauffe, guide l'origine et la mise en place. |
 | `M2021 S<i> P<n> N"<nom>" C"<RRGGBB>" [Q<g>] [X<x> Y<y>]` | **stylo i sur n** (aussi pour le premier). Le firmware lève, va à la position d'échange, fait changer le stylo, refait le calage Z (X/Y au choix), puis laisse la pointe 14 mm au-dessus du coin (xmin ; ymin) de la boîte. Q (facultatif, 11/12) : pression visée au calage Z par le capteur, en grammes, ramenée dans 10 → 200 ; sans Q, le réglage de l'écran (80 g par défaut) : un fichier sans Q marche comme avant. X Y (facultatifs, 13/12, T176) : point de calage de la hauteur sur la feuille, en mm de la feuille, avec 2 décimales : **le premier point du premier trait de ce stylo** (là où sa pointe se pose la première fois) ; le calage Z par le capteur y touche la feuille (§3), et le petit point du toucher est recouvert par le trait. Sans X Y (anciens fichiers), avec un seul des deux, ou hors de la boîte du dessin : calage dans la poche, comme avant. |
 | `M204 P<a> T<a>` | **accélération du tracé** (T187, 15/12), en mm/s², facultative : juste après chaque `M2021`, et en cours de tracé (essais d'accélération). Les mouvements du stylo n'ont pas d'E : le planificateur prend T (P à la même valeur). Bornée par la machine : `M201 X Y`, que `M2020` remet à la valeur d'office de Prusa (10 000 mm/s², T187d), 2 500 en mode silencieux. Sans `M204` : 1500 mm/s², comme avant. `M2021` fait ses calages à 1500, puis rend l'accélération du fichier ; `M2022` et un arrêt remettent celle d'avant `M2020`. |
-| `M2022` | **fin**. Levée, position d'échange, « retirez le stylo », tout est remis comme avant. |
+| `M2022 [H1]` | **fin**. Levée, position d'échange, « retirez le stylo », tout est remis comme avant. H1 (facultatif, T187f, 15/12) : ce travail a poussé les limites (essais de vitesse et d'accélération) : des pas ont pu sauter sans choc détecté ; X et Y passent à « origine imprécise », et la feuille suivante refait l'origine X/Y (« Retirez le stylo », puis `G28 X Y`), même base gardée. PrintForge ne l'écrit qu'à la fin de ses fichiers d'essais de vitesse et d'accélération. Un firmware sans T187f ignore H : son `M2022` ne lit aucun paramètre. |
 | `G0` / `G1 X Y Z F` | déplacements. Absolus (`G90` implicite). Pas de `E`. |
 | `G4 P<ms>` | attente (encre des marqueurs) |
 | `M73 P<%> R<min>` | progression : juste avant et juste après chaque `M2021`, puis tous les 5 % du tracé ; R : le tracé et les calages à venir, celui du `M2021` qui suit compris |
@@ -235,7 +235,10 @@ Dessins enchaînés (raccourci « plusieurs feuilles », §4 du plan du 11/12) :
 coupés depuis : `HOME_AFTER_DEACTIVATE`), maillage de la séance stylo encore dans Marlin (aucune impression normale
 depuis) et zone du nouveau dessin dans la zone mesurée : une seule question, « Même base, nouvelle feuille ? Ni origine
 ni mesure du plateau. » ; « Même base » : pas d'origine ni de mesure, on commence à « Posez la base » ; « Base
-déplacée » : tout est refait. Le calage du stylo, lui, se refait toujours (Z, et X/Y par le capteur).
+déplacée » : tout est refait. Le calage du stylo, lui, se refait toujours (Z, et X/Y par le capteur). L'origine X/Y
+n'est sautée que si X et Y sont à « origine précise » (`AxisHomeLevel::full`) : après un arrêt (Prusa les marque sans
+origine) ou un `M2022 H1` (T187f, relecture S2 : X et Y passent à « origine imprécise »), « Même base » fait retirer le
+stylo (E1), puis `G28 X Y`, qui les remet à « précise ». Sur la CORE One, rien d'autre ne demande « précise ».
 
 Sûreté (crochets dans le code de Prusa, une ligne chacun) :
 - aucune chauffe : consignes remises à 0 tant que le mode est actif ; les températures sont seulement lues ; pas de

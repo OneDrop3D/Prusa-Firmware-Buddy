@@ -172,10 +172,19 @@ void PrusaGcodeSuite::M2021() {
  *### M2022: OneDrop3D — fin du tracé
  *
  * Levée, position d'échange, « Retirez le stylo », tout est remis comme avant.
+ *
+ *#### Usage
+ *
+ *    M2022 [H1]
+ *
+ * - `H` - 1 : ce travail a poussé les limites (essais de vitesse et d'accélération de PrintForge) : la feuille suivante
+ *   refait l'origine X/Y, même base gardée (T187f). Un firmware sans T187f ne lit pas H
  */
 void PrusaGcodeSuite::M2022() {
 #if HAS_OD3D_STYLO()
-    od3d::stylo::m2022();
+    GCodeParser2 p;
+    const bool limites = p.parse_marlin_command() && p.option<uint8_t>('H').value_or(0) != 0; // mal écrit : fin comme avant
+    od3d::stylo::m2022(limites);
 #endif
 }
 

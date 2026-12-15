@@ -1858,11 +1858,18 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
     st_trace = true;
 }
 
-void m2022() {
+void m2022(bool limites) {
     if (!actif) {
         return;
     }
     const CodeM code_m;
+    if (limites) {
+        // T187f (relecture S2) : des pas ont pu sauter sans choc détecté. X et Y passent à « origine imprécise » : le
+        // raccourci « plusieurs feuilles » refait alors E1 et G28 X Y (xy_connus), qui les remet à « précise ». Sur la
+        // CORE One, rien d'autre ne demande « précise » (changeur d'outil et parcage précis : INDX seulement)
+        axes_home_level[X_AXIS] = std::min(axes_home_level[X_AXIS], AxisHomeLevel::imprecise);
+        axes_home_level[Y_AXIS] = std::min(axes_home_level[Y_AXIS], AxisHomeLevel::imprecise);
+    }
     if (sauve.pose) {
         soft_endstop = sauve.butees;
         aller(echange.x, echange.y, z_echange);

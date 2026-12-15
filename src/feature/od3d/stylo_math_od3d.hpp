@@ -104,7 +104,8 @@ inline constexpr Rect atteinte_buse { -2.f, 28.f, 252.f, 221.f };
 inline constexpr float z_contact = 100.f; ///< Z du fichier : pointe sur la feuille
 inline constexpr float z_fichier_min = 99.4f; ///< appui de 0,6 mm au plus (butée logicielle)
 /// mm/s, nos trajets en X/Y (échange, calages, pose du dessin). T187 (15/12 : « en terme de vitesse de traçage enlève les
-/// limites ») : plus un plafond du tracé ; le fichier va jusqu'au M203 de l'utilisateur, borné par la machine
+/// limites ») : plus un plafond du tracé ; M2020 remet M203 et M201 X Y aux valeurs d'office de Prusa (T187d), bornées
+/// par la machine
 inline constexpr float vitesse_xy = 150.f;
 inline constexpr float vitesse_z = 20.f; ///< mm/s, plafond de Z pendant le mode, et nos mouvements en Z
 inline constexpr float acceleration = 1500.f; ///< mm/s²

@@ -138,6 +138,7 @@ namespace {
         bool butees_actives;
         xyz_pos_t decalage;
         xyz_feedrate_t vitesses_max; ///< M203 X Y Z
+        uint32_t accels_max[2]; ///< M201 X Y (T187d)
         float accel, accel_trajet; ///< M204 P T
         int16_t vitesse_pct;
         float fondu;
@@ -767,7 +768,7 @@ namespace {
     }
 
     /// Après l'origine et la mesure du plateau (ou tout de suite, raccourci) : maillage décalé, nivellement sans fondu,
-    /// Z plafonné, accélération du mode, plateau à Z 120, puis « Posez la base » (E5)
+    /// M203 et M201 X Y d'office, Z plafonné, accélération du mode, plateau à Z 120, puis « Posez la base » (E5)
     void preparer() {
         if (!maillage_stylo) {
             set_bed_leveling_enabled(false);
@@ -775,12 +776,19 @@ namespace {
         }
         if (!sauve.pose) {
             const user_planner_settings_t &u = planner.user_settings;
-            sauve = { true, soft_endstop, soft_endstops_enabled, position_shift, {}, u.acceleration, u.travel_acceleration, feedrate_percentage, planner.z_fade_height, planner.leveling_active, crash_s.is_active() };
+            sauve = { true, soft_endstop, soft_endstops_enabled, position_shift, {}, { u.max_acceleration_mm_per_s2[X_AXIS], u.max_acceleration_mm_per_s2[Y_AXIS] }, u.acceleration, u.travel_acceleration, feedrate_percentage, planner.z_fade_height, planner.leveling_active, crash_s.is_active() };
             sauve.vitesses_max.set(u.max_feedrate_mm_s[X_AXIS], u.max_feedrate_mm_s[Y_AXIS], u.max_feedrate_mm_s[Z_AXIS]);
         }
-        // T187 : X et Y gardent le M203 de l'utilisateur ; apply_settings borne encore aux limites de la machine (350 mm/s,
-        // 160 en mode silencieux)
+        // T187d (relecture C2) : M203 X Y et M201 X Y aux valeurs d'office de Prusa, pas à celles que le dernier G-code 3D a
+        // laissées (PrusaSlicer les écrit en tête) : les essais de PrintForge mesurent la machine. apply_settings borne encore
+        // aux limites matérielles (350 mm/s et 10 000 mm/s² ; 160 et 2 500 en mode silencieux)
+        constexpr feedRate_t vitesses_prusa[] = DEFAULT_MAX_FEEDRATE;
+        constexpr uint32_t accels_prusa[] = DEFAULT_MAX_ACCELERATION;
         user_planner_settings_t s = planner.user_settings;
+        s.max_feedrate_mm_s[X_AXIS] = vitesses_prusa[X_AXIS];
+        s.max_feedrate_mm_s[Y_AXIS] = vitesses_prusa[Y_AXIS];
+        s.max_acceleration_mm_per_s2[X_AXIS] = accels_prusa[X_AXIS];
+        s.max_acceleration_mm_per_s2[Y_AXIS] = accels_prusa[Y_AXIS];
         s.max_feedrate_mm_s[Z_AXIS] = std::min(sauve.vitesses_max.z, vitesse_z);
         s.acceleration = s.travel_acceleration = acceleration;
         planner.apply_settings(s);
@@ -1537,6 +1545,8 @@ namespace {
             s.max_feedrate_mm_s[X_AXIS] = sauve.vitesses_max.x;
             s.max_feedrate_mm_s[Y_AXIS] = sauve.vitesses_max.y;
             s.max_feedrate_mm_s[Z_AXIS] = sauve.vitesses_max.z;
+            s.max_acceleration_mm_per_s2[X_AXIS] = sauve.accels_max[0];
+            s.max_acceleration_mm_per_s2[Y_AXIS] = sauve.accels_max[1];
             s.acceleration = sauve.accel;
             s.travel_acceleration = sauve.accel_trajet;
             planner.apply_settings(s);

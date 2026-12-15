@@ -75,7 +75,7 @@ des `M862` que sans vignettes, stylos lus avant la première vignette).
 | `M862.6 P"OD3D Stylo"` | fonction requise : un firmware qui ne l'a pas affiche « Fonctions non prises en charge » avant de partir |
 | `M2020 V1 W<l> H<h> X<xmin> Y<ymin> I<xmax> J<ymax> P<n>` | **entrée en mode stylo**. V : version du contrat. W, H : feuille en mm. X Y I J : boîte du dessin. P : nombre de stylos. Le firmware contrôle, coupe toute chauffe, guide l'origine et la mise en place. |
 | `M2021 S<i> P<n> N"<nom>" C"<RRGGBB>" [Q<g>] [X<x> Y<y>]` | **stylo i sur n** (aussi pour le premier). Le firmware lève, va à la position d'échange, fait changer le stylo, refait le calage Z (X/Y au choix), puis laisse la pointe 14 mm au-dessus du coin (xmin ; ymin) de la boîte. Q (facultatif, 11/12) : pression visée au calage Z par le capteur, en grammes, ramenée dans 10 → 200 ; sans Q, le réglage de l'écran (80 g par défaut) : un fichier sans Q marche comme avant. X Y (facultatifs, 13/12, T176) : point de calage de la hauteur sur la feuille, en mm de la feuille, avec 2 décimales : **le premier point du premier trait de ce stylo** (là où sa pointe se pose la première fois) ; le calage Z par le capteur y touche la feuille (§3), et le petit point du toucher est recouvert par le trait. Sans X Y (anciens fichiers), avec un seul des deux, ou hors de la boîte du dessin : calage dans la poche, comme avant. |
-| `M204 P<a> T<a>` | **accélération du tracé** (T187, 15/12), en mm/s², facultative : juste après chaque `M2021`, et en cours de tracé (essais d'accélération). Les mouvements du stylo n'ont pas d'E : le planificateur prend T (P à la même valeur). Bornée par la machine : M201 X Y (10 000 mm/s² d'office), 2 500 en mode silencieux. Sans `M204` : 1500 mm/s², comme avant. `M2021` fait ses calages à 1500, puis rend l'accélération du fichier ; `M2022` et un arrêt remettent celle d'avant `M2020`. |
+| `M204 P<a> T<a>` | **accélération du tracé** (T187, 15/12), en mm/s², facultative : juste après chaque `M2021`, et en cours de tracé (essais d'accélération). Les mouvements du stylo n'ont pas d'E : le planificateur prend T (P à la même valeur). Bornée par la machine : `M201 X Y`, que `M2020` remet à la valeur d'office de Prusa (10 000 mm/s², T187d), 2 500 en mode silencieux. Sans `M204` : 1500 mm/s², comme avant. `M2021` fait ses calages à 1500, puis rend l'accélération du fichier ; `M2022` et un arrêt remettent celle d'avant `M2020`. |
 | `M2022` | **fin**. Levée, position d'échange, « retirez le stylo », tout est remis comme avant. |
 | `G0` / `G1 X Y Z F` | déplacements. Absolus (`G90` implicite). Pas de `E`. |
 | `G4 P<ms>` | attente (encre des marqueurs) |
@@ -93,7 +93,7 @@ stylo demandée au départ d'une impression 3D) : jamais dans un fichier. M2023 
 | Boîte du dessin | dans la feuille, à 5 mm au moins des côtés (X 5 → 143 : les barres du cadre, STY-11) ; zone utile conseillée X 6 → 142, Y 6 → 170 | hors feuille : refus au départ ; hors d'atteinte du stylo après calage : refus, avec le nombre de mm en trop |
 | X, Y d'un mouvement | dans la boîte déclarée | ramené sur le bord de la boîte (butées logicielles) |
 | Z d'un mouvement | 99,40 → 114,00 | sous 99,40 : ramené à 99,40 (butée logicielle) ; au-dessus de 114 : permis (plus haut n'est jamais dangereux, et la pause de Prusa doit pouvoir descendre le plateau de 50 mm) |
-| Vitesse X/Y | jusqu'à la limite de la machine (T187) : le `M203` de l'utilisateur (350 mm/s d'office), borné par Prusa à 350 mm/s, à 160 mm/s en mode silencieux. CoreXY : \|vx\| + \|vy\| sous cette limite (une diagonale à 45° : 247 mm/s au plus). Un firmware sans T187 plafonne à 150 mm/s | ramenée par le planificateur |
+| Vitesse X/Y | jusqu'à la limite de la machine (T187) : `M2020` remet `M203 X Y` à la valeur d'office de Prusa (350 mm/s), quel que soit le dernier G-code 3D (T187d), bornée par Prusa à 350 mm/s, à 160 mm/s en mode silencieux. CoreXY : \|vx\| + \|vy\| sous cette limite (une diagonale à 45° : 247 mm/s au plus). Un firmware sans T187 plafonne à 150 mm/s | ramenée par le planificateur |
 | Vitesse Z | 20 mm/s (F1200) ; 12 mm/s en mode silencieux | plafonnée |
 | Accélération X/Y | 1500 mm/s² sans `M204` ; `M204 P T` après `M2021` : jusqu'à 10 000 mm/s², 2 500 en mode silencieux | ramenée par le planificateur |
 | Stylos | 1 à 8 | refus au départ |
@@ -183,11 +183,13 @@ maillage (F44). Mesure ratée ou arrêtée (STY-08) : `M2020 S3` et `M2020 S2` l
 points manquants, maillage incomplet) : rien n'est décalé, le raccourci « plusieurs feuilles » est oublié, le tracé
 s'arrête. `M2020 S2` décale le maillage du vecteur
 stylo − buse (la correction lue sous la buse est celle du plateau sous la pointe), active le nivellement sans fondu,
-plafonne Z à 20 mm/s, règle l'accélération à 1500 mm/s² (T187 : X et Y ne sont plus plafonnés), laisse la détection de
-choc de Prusa (STY-06), baisse le plateau à Z 120 et demande la base. Chaque `M2021` : échange, calage X/Y au rond (ou
+plafonne Z à 20 mm/s, règle l'accélération à 1500 mm/s² (T187 : X et Y ne sont plus plafonnés ; T187d, relecture C2 :
+`M203 X Y` et `M201 X Y` remis aux valeurs d'office de Prusa, pas à celles que le dernier G-code 3D a laissées : PrusaSlicer
+les écrit en tête, et Prusa ne les remet jamais), laisse la détection de choc de Prusa (STY-06), baisse le plateau à
+Z 120 et demande la base. Chaque `M2021` : échange, calage X/Y au rond (ou
 « Garder »), calage Z dans la poche, décalages (`position_shift`) et butées logicielles réduites à la boîte du dessin ;
 ses trajets à 150 mm/s (`vitesse_xy`, sans le pourcentage de vitesse), Z à 20, ses calages à 1500 mm/s², puis il rend
-l'accélération du fichier (T187). `M2022` remet tout comme avant (M203 X Y Z, M204 P T compris), et un arrêt aussi
+l'accélération du fichier (T187). `M2022` remet tout comme avant (M203 X Y Z, M201 X Y, M204 P T compris), et un arrêt aussi
 (`on_print_end`).
 
 **T186 : le nivellement pendant le tracé (vérifié dans le code, rien de changé).** Retour sur la bêta .51 : « dans les
@@ -727,8 +729,9 @@ la moitié de `vitesse_sure` (§6). R4 : 200 ms avant la tare de chaque toucher 
 centre confirmé par l'utilisateur admis à 25 mm, « Rond trouvé loin de sa place prévue » (§3). R6 : « moins d'1 mm » (§3).
 
 **T187 (15/12, od3d/lot-53) : plus de plafond de vitesse du tracé.** Demande : « En terme de vitesse de traçage enlève
-les limites et fait un test pour connaître les limites en terme d'accélération et de vitesse max. » Le tracé va jusqu'au
-`M203` de l'utilisateur (350 mm/s d'office), borné par Prusa (350 mm/s, 160 en mode silencieux) ; Z reste à 20 mm/s ;
+les limites et fait un test pour connaître les limites en terme d'accélération et de vitesse max. » Le tracé va jusqu'aux
+valeurs d'office de Prusa, `M203 X Y` 350 mm/s et `M201 X Y` 10 000 mm/s², remises par `M2020` (T187d), bornées par Prusa
+(160 mm/s et 2 500 mm/s² en mode silencieux) ; Z reste à 20 mm/s ;
 `M204 P T` après `M2021` jusqu'à 10 000 mm/s² (2 500 en mode silencieux) ; sans lui, 1500 comme avant (§1.4, §1.5).
 Les trajets et calages gardent leur vitesse (`vitesse_xy` 150, `vitesse_z` 20, mouvements surveillés à 10 mm/s au plus)
 et, depuis T187, leur accélération de 1500 mm/s² à chaque `M2021`. Le test des limites est tracé par PrintForge.

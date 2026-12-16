@@ -104,9 +104,12 @@ private:
     int8_t selector_at = -1; ///< position lue dans le MMU (0 à 4, 5 = parking), -1 inconnue
     int8_t idler_at = -1; ///< position lue dans le MMU (0 à 4 = serré, 5 = libre), -1 inconnue
     bool engaged_here = false; ///< galet serré par cet écran : à relâcher en partant ou après le délai
+    int8_t engaged_slot = -1; ///< emplacement demandé (0 à 4)
+    bool engaged_seen = false; ///< le galet a été vu sur cet emplacement (T188, relecture B3)
     uint32_t engaged_ms = 0; ///< moment de la dernière commande « serrer »
     int16_t seconds_left = -1; ///< compte à rebours affiché, -1 sans
     bool pulley_supported = false; ///< le firmware du MMU connecté a le registre 0x24 (F12)
+    bool mmu_testing = false; ///< un test du MMU tourne : tout est grisé (T188, relecture B3)
     bool cleaning = false; ///< « Nettoyer » envoyé par cet écran, pas encore arrêté
     uint32_t cleaning_ms = 0; ///< moment du lancement du nettoyage
     int16_t clean_left = -1; ///< secondes de nettoyage restantes affichées, -1 sans

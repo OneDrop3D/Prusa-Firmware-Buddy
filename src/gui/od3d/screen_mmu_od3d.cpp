@@ -18,6 +18,9 @@
 #include <option/has_mmu2.h>
 #if HAS_MMU2() // INDX (IG-03) : l'étagère seule, sans les écrans du MMU
     #include "screen_pa_od3d.hpp"
+    #include <feature/od3d/mmu_rub_od3d.hpp>
+    #include <feature/od3d/mmu_speed_od3d.hpp>
+    #include <feature/od3d/ptfe_od3d.hpp>
     #include <feature/prusa/MMU2/mmu2_mk4.h>
 #endif
 
@@ -364,6 +367,12 @@ namespace {
 
     constexpr const char *slot_numbers[] = { "1", "2", "3", "4", "5" };
 
+    /// T188 (relecture B3) : un test du MMU tourne (frottement, vitesse de la poulie, tube PTFE). Une commande des moteurs
+    /// attendrait sa fin dans la file (5 à 50 min) : le galet se serrerait après, sans personne pour le relâcher
+    bool mmu_test_running() {
+        return mmu_rub::is_running() || mmu_speed::is_running() || ptfe::status().result == ptfe::Result::running;
+    }
+
 } // namespace
 
 ScreenMMUMotors::ScreenMMUMotors()
@@ -419,7 +428,9 @@ ScreenMMUMotors::~ScreenMMUMotors() {
     if (cleaning && atelier::mmu_active()) {
         (void)marlin_client::gcode_try("M708 A0x24 X0");
     }
-    if (engaged_here && atelier::mmu_active() && MMU2::mmu2.IdlerSlot() < park) {
+    // B3 : aussi quand le serrage demandé n'a pas encore été vu (il attend peut-être dans la file) : le relâchement le
+    // suit ; relâcher un galet libre ne fait rien
+    if (engaged_here && atelier::mmu_active()) {
         (void)marlin_client::gcode_try("M708 A0x1c X5");
     }
 }
@@ -456,13 +467,19 @@ void ScreenMMUMotors::set_note(uint8_t p, const string_view_utf8 &text) {
 
 void ScreenMMUMotors::update() {
     const bool active = atelier::mmu_active();
-    const bool ok = active && atelier::can_run();
+    const bool testing = active && mmu_test_running();
+    const bool ok = active && atelier::can_run() && !testing;
 
     // Vraies positions (et non la dernière demande) : on voit un galet resté serré
     const int8_t sel = active ? reported(MMU2::mmu2.SelectorSlot()) : int8_t(-1);
     const int8_t idl = active ? reported(MMU2::mmu2.IdlerSlot()) : int8_t(-1);
-    if (idl == park && ticks_ms() - engaged_ms > 5'000) {
-        engaged_here = false; // relâché (par nous, par Prusa ou par le MMU) ; 5 s : le temps que le MMU serre et le rapporte
+    // B3 : relâché seulement après avoir été vu serré là où on l'a demandé (avant, 5 s au repos suffisaient : un serrage
+    // en attente dans la file passait pour fait, et personne ne le relâchait ensuite)
+    if (engaged_here && idl == engaged_slot) {
+        engaged_seen = true;
+    }
+    if (engaged_here && engaged_seen && idl == park) {
+        engaged_here = false; // relâché (par nous, par Prusa ou par le MMU)
     }
     int16_t left = -1;
     if (engaged_here) {
@@ -486,12 +503,13 @@ void ScreenMMUMotors::update() {
             clean = int16_t((remaining + 999) / 1000);
         }
     }
-    if (sel != selector_at || idl != idler_at || left != seconds_left || supported != pulley_supported || clean != clean_left) {
+    if (sel != selector_at || idl != idler_at || left != seconds_left || supported != pulley_supported || clean != clean_left || testing != mmu_testing) {
         selector_at = sel;
         idler_at = idl;
         seconds_left = left;
         pulley_supported = supported;
         clean_left = clean;
+        mmu_testing = testing;
         show();
     }
 
@@ -521,7 +539,9 @@ void ScreenMMUMotors::show() {
     }
     const int8_t slot = pulley_slot();
     StringViewUtf8Parameters<8> params;
-    if (!pulley_supported) {
+    if (mmu_testing) {
+        set_note(0, _("MMU test running")); // B3 : pourquoi tout est grisé
+    } else if (!pulley_supported) {
         set_note(0, _("soon: MMU firmware"));
     } else if (clean_left >= 0) {
         set_note(0, _("cleaning (stops in %d s)").formatted(params, clean_left));
@@ -583,6 +603,8 @@ void ScreenMMUMotors::windowEvent(window_t *sender, GUI_event_t event, void *par
             const uint8_t value = i == 0 ? park : i - 1;
             if (atelier::write_register(reg_idler, value) && value != park) {
                 engaged_here = true;
+                engaged_slot = int8_t(value);
+                engaged_seen = false;
                 engaged_ms = ticks_ms();
             }
         }

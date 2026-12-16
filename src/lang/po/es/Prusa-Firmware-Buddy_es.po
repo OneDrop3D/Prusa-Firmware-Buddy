@@ -15443,3 +15443,8 @@ msgid ""
 msgstr ""
 "Lápiz no notado, menos de 1 mm bajo el contacto esperado.\n"
 "Búsqueda completa, antes la prueba del sensor."
+
+#: src/gui/od3d/atelier_od3d.cpp
+#, c-format
+msgid "violet %s"
+msgstr "%s violeta"

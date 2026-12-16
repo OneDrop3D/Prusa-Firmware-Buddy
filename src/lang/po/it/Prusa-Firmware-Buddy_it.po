@@ -15439,3 +15439,8 @@ msgid ""
 msgstr ""
 "Penna non sentita, meno di 1 mm sotto il contatto previsto.\n"
 "Ricerca completa, prima il test del sensore."
+
+#: src/gui/od3d/atelier_od3d.cpp
+#, c-format
+msgid "violet %s"
+msgstr "%s viola"

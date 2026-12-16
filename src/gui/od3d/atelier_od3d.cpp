@@ -167,7 +167,7 @@ bool try_gcode(const char *gcode) {
 namespace atelier {
 
     // Les teintes de spool::tint (une seule table) ; le nom se place selon la langue
-    const std::array<Paint, 8> paints { {
+    const std::array<Paint, 9> paints { {
         { spool::tint::black, N_("black %s") },
         { spool::tint::white, N_("white %s") },
         { spool::tint::grey, N_("grey %s") },
@@ -176,6 +176,7 @@ namespace atelier {
         { spool::tint::yellow, N_("yellow %s") },
         { spool::tint::green, N_("green %s") },
         { spool::tint::blue, N_("blue %s") },
+        { spool::tint::violet, N_("violet %s") },
     } };
 
     int paint_index(FilamentType type) {

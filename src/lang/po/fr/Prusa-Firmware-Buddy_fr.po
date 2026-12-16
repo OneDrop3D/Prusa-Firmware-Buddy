@@ -14745,3 +14745,8 @@ msgid ""
 msgstr ""
 "Stylo pas senti, moins d'1 mm sous le contact attendu.\n"
 "Recherche complète, test du capteur d'abord."
+
+#: src/gui/od3d/atelier_od3d.cpp
+#, c-format
+msgid "violet %s"
+msgstr "%s violet"

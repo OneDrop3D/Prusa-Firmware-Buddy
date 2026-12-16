@@ -15529,3 +15529,8 @@ msgid ""
 msgstr ""
 "Stift nicht gespürt, weniger als 1 mm unter dem Kontakt.\n"
 "Volle Suche, erst der Sensortest."
+
+#: src/gui/od3d/atelier_od3d.cpp
+#, c-format
+msgid "violet %s"
+msgstr "%s violett"

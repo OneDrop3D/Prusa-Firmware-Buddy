@@ -15188,3 +15188,8 @@ msgid ""
 msgstr ""
 "Pero nebylo cítit, méně než 1 mm pod očekávaným dotykem.\n"
 "Úplné hledání, nejdřív test snímače."
+
+#: src/gui/od3d/atelier_od3d.cpp
+#, c-format
+msgid "violet %s"
+msgstr "%s fialový"

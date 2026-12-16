@@ -15304,3 +15304,8 @@ msgid ""
 msgstr ""
 "Pisak niewyczuty, mniej niż 1 mm pod oczekiwanym kontaktem.\n"
 "Pełne szukanie, najpierw test czujnika."
+
+#: src/gui/od3d/atelier_od3d.cpp
+#, c-format
+msgid "violet %s"
+msgstr "%s fioletowy"

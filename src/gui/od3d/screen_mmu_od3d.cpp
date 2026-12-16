@@ -8,6 +8,7 @@
 
 #include <common/marlin_vars.hpp>
 #include <cstdio>
+#include <cstring>
 #include <feature/prusa/MMU2/mmu2_state.h>
 #include <marlin_client.hpp>
 #include <timing.h>
@@ -331,6 +332,9 @@ namespace {
     /// serré que le temps d'un chargement : ici, on le relâche seul après ce délai sans nouvelle commande.
     constexpr uint32_t idler_release_ms = 120'000;
 
+    /// N1 : la note « imprimante occupée » attend ce délai, chaque clic d'ici occupant l'imprimante un instant (M708)
+    constexpr uint32_t busy_note_ms = 1'000;
+
     /// Position rapportée par le MMU (registres lus à chaque interrogation) ; -1 si inconnue (MMU absent, prise
     /// d'origine en cours = 0xff)
     int8_t reported(uint8_t value) {
@@ -367,8 +371,7 @@ namespace {
 
     constexpr const char *slot_numbers[] = { "1", "2", "3", "4", "5" };
 
-    /// T188 (relecture B3) : un test du MMU tourne (frottement, vitesse de la poulie, tube PTFE). Une commande des moteurs
-    /// attendrait sa fin dans la file (5 à 50 min) : le galet se serrerait après, sans personne pour le relâcher
+    /// T188 (relecture B3) : un test du MMU tourne (frottement, vitesse de la poulie, tube PTFE) : la note le dit
     bool mmu_test_running() {
         return mmu_rub::is_running() || mmu_speed::is_running() || ptfe::status().result == ptfe::Result::running;
     }
@@ -442,8 +445,13 @@ int8_t ScreenMMUMotors::pulley_slot() const {
     return selector_at >= 0 && selector_at < park ? selector_at : int8_t(-1);
 }
 
-void ScreenMMUMotors::enable(uint8_t k, bool on) {
-    model.panel[motor_panel(k)].cell[motor_index(k)].enabled = on;
+void ScreenMMUMotors::enable(uint8_t k, bool on, bool busy) {
+    // N1 : occupée, la case est grisée mais garde sa cible (notre propre M708 occupe l'imprimante un instant : le focus
+    // ne part pas sur les onglets, comme « Pause », UI-53) ; son clic ne fait rien
+    if (bool &drawn = model.panel[motor_panel(k)].cell[motor_index(k)].enabled; drawn != (on && !busy)) {
+        drawn = on && !busy;
+        mark(style::with_ring(motor_body(k)));
+    }
     zones[k].enable(on, !atelier::can_run()); // repeinte si elle change ; inactive, elle passe le focus
 }
 
@@ -468,7 +476,15 @@ void ScreenMMUMotors::set_note(uint8_t p, const string_view_utf8 &text) {
 void ScreenMMUMotors::update() {
     const bool active = atelier::mmu_active();
     const bool testing = active && mmu_test_running();
-    const bool ok = active && atelier::can_run() && !testing;
+    // N1 : un G-code tourne ou attend (test du MMU, M70x, M1704, M109, file pleine), comme screen_menu_move.cpp. Une
+    // commande des moteurs passerait après lui : le galet serré là par une autre opération passerait pour le nôtre, puis
+    // notre serrage arriverait après son rangement, et plus rien ne le relâcherait
+    const bool busy = testing || marlin_vars().is_processing.get();
+    const bool ok = active && atelier::can_run();
+    if (!busy || testing) {
+        free_ms = ticks_ms();
+    }
+    const bool waiting = ticks_ms() - free_ms >= busy_note_ms;
 
     // Vraies positions (et non la dernière demande) : on voit un galet resté serré
     const int8_t sel = active ? reported(MMU2::mmu2.SelectorSlot()) : int8_t(-1);
@@ -503,13 +519,15 @@ void ScreenMMUMotors::update() {
             clean = int16_t((remaining + 999) / 1000);
         }
     }
-    if (sel != selector_at || idl != idler_at || left != seconds_left || supported != pulley_supported || clean != clean_left || testing != mmu_testing) {
+    if (sel != selector_at || idl != idler_at || left != seconds_left || supported != pulley_supported || clean != clean_left || testing != mmu_testing
+        || waiting != printer_busy) {
         selector_at = sel;
         idler_at = idl;
         seconds_left = left;
         pulley_supported = supported;
         clean_left = clean;
         mmu_testing = testing;
+        printer_busy = waiting;
         show();
     }
 
@@ -518,14 +536,14 @@ void ScreenMMUMotors::update() {
     const bool finda = marlin_vars().mmu2_finda.get();
     const bool selector_ok = ok && !finda && !cleaning;
     for (uint8_t i = 0; i < 6; ++i) {
-        enable(cell_selector + i, selector_ok);
+        enable(cell_selector + i, selector_ok, busy);
         // Pendant le nettoyage, le galet ne doit pas serrer un filament contre la poulie qui tourne
-        enable(cell_idler + i, ok && !cleaning);
+        enable(cell_idler + i, ok && !cleaning, busy);
     }
     const bool pulley_ok = ok && supported && !finda;
-    enable(cell_back, pulley_ok && !cleaning && pulley_slot() >= 0);
-    enable(cell_forward, pulley_ok && !cleaning && pulley_slot() >= 0);
-    enable(cell_clean, pulley_ok || cleaning);
+    enable(cell_back, pulley_ok && !cleaning && pulley_slot() >= 0, busy);
+    enable(cell_forward, pulley_ok && !cleaning && pulley_slot() >= 0, busy);
+    enable(cell_clean, pulley_ok || cleaning, busy && !cleaning); // « Arrêter le nettoyage » jamais grisé
     keep_focus(*this);
 }
 
@@ -541,6 +559,14 @@ void ScreenMMUMotors::show() {
     StringViewUtf8Parameters<8> params;
     if (mmu_testing) {
         set_note(0, _("MMU test running")); // B3 : pourquoi tout est grisé
+    } else if (printer_busy) {
+        // N1 : le texte de Prusa (MItem_tools.cpp), sa 1re phrase : la suite ne tient pas dans la ligne du titre
+        std::array<char, 48> busy {};
+        _("Printer is busy. Please try repeating the action later.").copyToRAM(busy);
+        if (char *end = strstr(busy.data(), ". ")) {
+            end[1] = '\0';
+        }
+        set_note(0, string_view_utf8::MakeRAM(busy.data()));
     } else if (!pulley_supported) {
         set_note(0, _("soon: MMU firmware"));
     } else if (clean_left >= 0) {
@@ -580,6 +606,9 @@ void ScreenMMUMotors::windowEvent(window_t *sender, GUI_event_t event, void *par
     case GUI_event_t::CHILD_CLICK: {
         const uint8_t tag = static_cast<uint8_t>(reinterpret_cast<uintptr_t>(param));
         const uint8_t p = tag / PanelsModel::max_cells, i = tag % PanelsModel::max_cells;
+        if (p >= PanelsModel::count || !model.panel[p].cell[i].enabled) {
+            return; // N1 : grisée (imprimante occupée), elle garde sa cible mais ne fait rien
+        }
         if (p == 0 && (i == cell_back || i == cell_forward)) {
             // Pas de 10 mm : le MMU serre le galet, tourne, puis le relâche lui-même
             if (const int8_t slot = pulley_slot(); slot >= 0) {

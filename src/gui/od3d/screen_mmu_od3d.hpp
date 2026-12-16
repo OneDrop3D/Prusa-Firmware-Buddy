@@ -91,7 +91,8 @@ private:
     void show();
     /// Emplacement des pas de 10 mm : celui du galet serré, sinon celui du sélecteur ; -1 sans emplacement
     int8_t pulley_slot() const;
-    void enable(uint8_t k, bool on); ///< la case k (0 à cells - 1) et sa cible (éteinte par une impression : le toucher le dit)
+    /// La case k (0 à cells - 1) et sa cible (éteinte par une impression : le toucher le dit) ; busy : grisée, cible gardée
+    void enable(uint8_t k, bool on, bool busy = false);
     void restyle(uint8_t k, ui::Look look, ui::Text label); ///< aspect et libellé de la case k, repeinte s'ils changent
     void set_note(uint8_t panel, const string_view_utf8 &text); ///< note du panneau, repeinte si elle change
 
@@ -110,6 +111,8 @@ private:
     int16_t seconds_left = -1; ///< compte à rebours affiché, -1 sans
     bool pulley_supported = false; ///< le firmware du MMU connecté a le registre 0x24 (F12)
     bool mmu_testing = false; ///< un test du MMU tourne : tout est grisé (T188, relecture B3)
+    bool printer_busy = false; ///< occupée depuis plus d'1 s, hors test du MMU : la note le dit (N1)
+    uint32_t free_ms = 0; ///< dernier moment où l'imprimante était libre, ou en test du MMU (N1)
     bool cleaning = false; ///< « Nettoyer » envoyé par cet écran, pas encore arrêté
     uint32_t cleaning_ms = 0; ///< moment du lancement du nettoyage
     int16_t clean_left = -1; ///< secondes de nettoyage restantes affichées, -1 sans

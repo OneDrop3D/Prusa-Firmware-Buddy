@@ -14880,7 +14880,7 @@ msgstr "Après le cycle %d, le filament n'est pas revenu au MMU. Déchargez-le."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Enable the MMU in MMU settings."
-msgstr "Activez le MMU dans Réglages du MMU."
+msgstr "Activez le MMU dans Réglages MMU."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Extruder sensor off or faulty. Check it in the settings."

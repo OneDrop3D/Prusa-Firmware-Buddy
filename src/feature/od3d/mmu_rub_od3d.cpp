@@ -10,6 +10,7 @@
 #include <common/marlin_vars.hpp>
 #include <config_store/store_instance.hpp>
 #include <feature/prusa/MMU2/mmu2_mk4.h>
+#include <fsm/filament_change_phases.hpp>
 #include <Marlin/src/module/planner.h>
 #include <timing.h>
 

@@ -47,6 +47,7 @@ enum class Process : uint8_t {
     nozzle_expansion, ///< M2003
     e_jump, ///< M2000
     mmu_speed, ///< M2002 : vitesse de la poulie du MMU, « cycle/cycles »
+    mmu_rub, ///< M2007 : test de frottement du MMU, « cycle/cycles » (T188)
 };
 
 /// Étape d'un processus, écrite après son nom

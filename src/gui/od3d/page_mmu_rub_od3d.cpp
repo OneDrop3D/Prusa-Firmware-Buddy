@@ -8,7 +8,7 @@ namespace {
     /// Avant le test : ce qu'il fait, puis le gros bouton à venir
     void draw_before(ui::Canvas &c) {
         const Rect16 in = ui::panel(c, mmu_rub_page::body, {});
-        const uint8_t n = ui::paragraph(c, in, ui::tr(N_("The MMU pushes the filament to the extruder, then brings it back. No heating. The filament does not change.")), style::font_body, style::text);
+        const uint8_t n = ui::paragraph(c, in, ui::tr(N_("The MMU pushes the filament to the extruder, then brings it back. No heating. The spool does not change.")), style::font_body, style::text);
         ui::paragraph(c, layout::below(in, int16_t(n * style::line_h(style::font_body))), ui::tr(N_("When you hear rubbing, press the big button.")), style::font_body, style::text_soft);
     }
 
@@ -24,19 +24,19 @@ namespace {
             ui::state(m.chrome.focus, MmuRubModel::tag_rub, m.enabled[MmuRubModel::tag_rub]));
     }
 
-    /// Après : le verdict (repère de son ton), puis une ligne par nombre, phase et frottements entendus
+    /// Après : les nombres et la bobine en titre ; le verdict (repère de son ton), une ligne par phase, les frottements
+    /// entendus
     void draw_after(ui::Canvas &c, const MmuRubModel &m) {
-        const Rect16 in = ui::panel(c, mmu_rub_page::body, {});
+        const Rect16 in = ui::panel(c, mmu_rub_page::body, { .title = ui::raw(m.counts.data()), .note = ui::raw(m.slot.data()) });
         const int16_t lt = style::line_h(style::font_title);
         const Rect16 head = layout::top(in, lt);
         ui::tone_icon(c, point_i16_t { head.Left(), int16_t(head.Top() + (lt - style::icon) / 2) }, m.tone);
         ui::label(c, layout::after(head, style::icon, style::gap_s), m.verdict, style::font_title, style::text_strong);
 
         const Rect16 rows = layout::below(in, lt, style::gap_s);
-        ui::label(c, layout::text_line(rows, 0, style::font_body, 0), ui::raw(m.counts.data()), style::font_body, style::text_soft);
         for (uint8_t i = 0; i < m.phases.size(); ++i) {
             const MmuRubModel::PhaseLine &p = m.phases[i];
-            const Rect16 row = layout::text_line(rows, uint8_t(i + 1), style::font_body, 0);
+            const Rect16 row = layout::text_line(rows, i, style::font_body, 0);
             if (p.irregular) {
                 ui::tone_icon(c, point_i16_t { row.Left(), row.Top() }, style::Tone::warning);
             }
@@ -45,7 +45,7 @@ namespace {
             ui::label(c, text, ui::raw(p.range.data()), style::font_body, style::text_strong, Align_t::RightCenter());
         }
         // Les frottements entendus et leur phase : deux lignes
-        const Rect16 rubs = layout::join(layout::text_line(rows, 4, style::font_body, 0), layout::text_line(rows, 5, style::font_body, 0));
+        const Rect16 rubs = layout::join(layout::text_line(rows, 3, style::font_body, 0), layout::text_line(rows, 4, style::font_body, 0));
         ui::paragraph(c, rubs, ui::raw(m.rubs.data()), style::font_body, style::text_soft, 2);
     }
 

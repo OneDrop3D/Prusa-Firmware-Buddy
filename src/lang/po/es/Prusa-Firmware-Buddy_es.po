@@ -15451,18 +15451,18 @@ msgstr "Prueba de roce"
 #: src/gui/od3d/page_mmu_rub_od3d.cpp
 msgid ""
 "The MMU pushes the filament to the extruder, then brings it back. No "
-"heating. The filament does not change."
+"heating. The spool does not change."
 msgstr ""
 "El MMU empuja el filamento hasta el extrusor y luego lo devuelve. Sin "
-"calentar. El filamento no cambia."
+"calentar. La bobina no cambia."
 
 #: src/gui/od3d/page_mmu_rub_od3d.cpp
 msgid "When you hear rubbing, press the big button."
 msgstr "Si oyes un roce, pulsa el botón grande."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "Start, then choose the spool. About 30 s per cycle."
-msgstr "Pulsa Iniciar y elige la bobina. Unos 30 s por ciclo."
+msgid "Press Start, then choose the spool."
+msgstr "Pulsa Iniciar y elige la bobina."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
@@ -15488,8 +15488,8 @@ msgstr "Parar: al final del ciclo."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
-msgid "%d cycles"
-msgstr "%d ciclos"
+msgid "%d cycles (~%d min)"
+msgstr "%d ciclos (~%d min)"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Into the selector"
@@ -15508,8 +15508,8 @@ msgid "Through the tube"
 msgstr "Avance por el tubo"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "Other step"
-msgstr "Otro paso"
+msgid "Idler or extruder"
+msgstr "Idler o extrusor"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "The MMU had an error."
@@ -15528,8 +15528,8 @@ msgid "The MMU had to retry."
 msgstr "El MMU tuvo que reintentar."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "Nothing abnormal."
-msgstr "Nada anormal."
+msgid "Regular cycles."
+msgstr "Ciclos regulares."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Too few cycles to judge."
@@ -15556,8 +15556,8 @@ msgstr ""
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
-msgid "Advice: Prusa speed (%d mm/s), in Pulley speed."
-msgstr "Consejo: velocidad Prusa (%d mm/s), en Veloc. de la polea."
+msgid "Advice: set %d mm/s (Prusa) again in Pulley speed."
+msgstr "Consejo: vuelve a poner %d mm/s (Prusa) en Veloc. de la polea."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Stopped. The filament is back in the MMU."
@@ -15577,8 +15577,8 @@ msgid "After cycle %d, the filament did not come back to the MMU. Unload it."
 msgstr "Tras el ciclo %d, el filamento no volvió al MMU. Descárgalo."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "MMU not ready. Turn it on, then wait."
-msgstr "MMU no listo. Enciéndelo y espera."
+msgid "Enable the MMU, then wait."
+msgstr "Activa el MMU y espera."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Extruder sensor off or faulty. Check it in the settings."
@@ -15591,3 +15591,32 @@ msgstr "Filamento en el extrusor. Descárgalo antes."
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Filament in the selector. Unload it first."
 msgstr "Filamento en el selector. Descárgalo antes."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "The 1st cycle places the selector: it is not timed."
+msgstr "El 1.er ciclo coloca el selector: no se cronometra."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Stop asked: end of the current cycle."
+msgstr "Parada pedida: final del ciclo actual."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "If the next load of this spool fails, cut 10 cm off the end."
+msgstr "Si la próxima carga de esta bobina falla, corta 10 cm de la punta."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "The filament did not come back to the MMU."
+msgstr "El filamento no volvió al MMU."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Test interrupted."
+msgstr "Prueba detenida."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid "Spool %d"
+msgstr "Bobina %d"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "MMU test running"
+msgstr "Prueba del MMU en curso"

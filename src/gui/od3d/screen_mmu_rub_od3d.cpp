@@ -53,7 +53,7 @@ namespace {
         case mr::Phase::other:
             break;
         }
-        return N_("Other step");
+        return N_("Idler or extruder"); // relecture M7 : galet, recul, poussée de l'extrudeur, attente
     }
 
     const char *verdict_text(mr::Verdict verdict) {
@@ -66,8 +66,8 @@ namespace {
             return N_("The filament slips on the way back.");
         case mr::Verdict::retries:
             return N_("The MMU had to retry.");
-        case mr::Verdict::clean:
-            return N_("Nothing abnormal.");
+        case mr::Verdict::regular:
+            return N_("Regular cycles."); // C3 : ce qui est mesuré, pas « rien d'anormal »
         case mr::Verdict::too_few:
             break;
         }
@@ -78,7 +78,7 @@ namespace {
         switch (verdict) {
         case mr::Verdict::error:
             return style::Tone::danger;
-        case mr::Verdict::clean:
+        case mr::Verdict::regular:
             return style::Tone::ok;
         case mr::Verdict::too_few:
             return style::Tone::neutral;
@@ -93,7 +93,7 @@ namespace {
         case mr::Result::refused_printing:
             return N_("Not while printing.");
         case mr::Result::refused_mmu:
-            return N_("MMU not ready. Turn it on, then wait.");
+            return N_("Enable the MMU, then wait.");
         case mr::Result::refused_sensor:
             return N_("Extruder sensor off or faulty. Check it in the settings.");
         case mr::Result::refused_extruder:
@@ -145,7 +145,8 @@ void ScreenMmuRub::enable(uint8_t tag, bool on) {
 }
 
 void ScreenMmuRub::show_cycles() {
-    put(model.cycles, N_("%d cycles"), int(chosen_cycles));
+    // M7 : la durée à côté du nombre, d'après la durée d'un cycle mesurée par N4
+    put(model.cycles, N_("%d cycles (~%d min)"), int(chosen_cycles), int(mr::minutes(chosen_cycles, mmu_speed::saved())));
     mark(style::with_ring(mmu_rub_page::target(Tag::tag_cycles)));
 }
 
@@ -164,34 +165,47 @@ void ScreenMmuRub::show() {
     case View::during:
         put(model.cycle, N_("Cycle %d / %d"), std::min(m.done + 1, int(m.cycles)), int(m.cycles));
         model.phase = ui::tr(phase_text(m.phase));
-        if (m.marked) {
-            put(model.heard, N_("Rubbing noted: %d"), int(m.marked)); // l'appui est pris : un compteur le confirme
+        if (m.marks.presses) {
+            put(model.heard, N_("Rubbing noted: %d"), int(m.marks.presses)); // M4 : chaque appui se voit, même au-delà de 32
         } else {
             model.heard[0] = '\0';
         }
-        note(N_("Stop: at the end of the cycle."));
+        // C7 : l'appui sur « Arrêter » se voit tout de suite ; B1 : le 1er cycle n'est pas chronométré
+        note(mr::stopping() ? N_("Stop asked: end of the current cycle.")
+                : m.done == 0 ? N_("The 1st cycle places the selector: it is not timed.")
+                              : N_("Stop: at the end of the cycle."));
         break;
 
     case View::after: {
         const mr::Report &r = m.report;
-        model.verdict = ui::tr(verdict_text(r.verdict));
-        model.tone = verdict_tone(r.verdict);
         put(model.counts, N_("Cycles %d/%d, errors %d, retries %d"), int(m.done), int(m.cycles), int(m.errors), int(m.retries));
+        put(model.slot, N_("Spool %d"), m.slot + 1); // M10
+        // C5 : un test arrêté parce que le filament n'est pas revenu, ou par un refus en route, le dit en alerte
+        if (m.result == mr::Result::not_back) {
+            model.verdict = ui::tr(N_("The filament did not come back to the MMU."));
+            model.tone = style::Tone::warning;
+        } else if (refused) {
+            model.verdict = ui::tr(N_("Test interrupted."));
+            model.tone = style::Tone::warning;
+        } else {
+            model.verdict = ui::tr(verdict_text(r.verdict));
+            model.tone = verdict_tone(r.verdict);
+        }
         for (uint8_t p = 0; p < mr::timed; ++p) {
             MmuRubModel::PhaseLine &line = model.phases[p];
             const mr::PhaseStats &s = r.stats[p];
             line.name = ui::tr(phase_text(mr::Phase(p)));
-            line.irregular = r.measured >= mr::min_cycles && s.irregular; // jugée comme le verdict
+            line.irregular = r.measured >= mr::judged_from && s.irregular; // jugée comme le verdict
             if (r.measured) {
                 snprintf(line.range.data(), line.range.size(), "%.1f - %.1f s", s.min / 1000.0, s.max / 1000.0);
             } else {
                 strlcpy(line.range.data(), "--", line.range.size());
             }
         }
-        if (m.marked) {
+        if (m.marks.kept) {
             char where[48];
             _(phase_text(r.most_marked)).copyToRAM(where, sizeof(where));
-            put(model.rubs, N_("Rubbing heard: %d\nMostly: %s"), int(m.marked), where);
+            put(model.rubs, N_("Rubbing heard: %d\nMostly: %s"), int(m.marks.presses), where);
         } else {
             put(model.rubs, N_("Rubbing heard: %d"), 0);
         }
@@ -202,8 +216,11 @@ void ScreenMmuRub::show() {
         } else if (refused) {
             note(refused, style::Tone::warning);
         } else if (r.advise_prusa_speed) {
-            put(model.note, N_("Advice: Prusa speed (%d mm/s), in Pulley speed."), int(mmu_speed::prusa_speed));
+            put(model.note, N_("Advice: set %d mm/s (Prusa) again in Pulley speed."), int(mmu_speed::prusa_speed));
             model.note_tone = style::Tone::warning;
+        } else if (m.done >= 25) {
+            // C6 : le même bout de filament est passé à chaque cycle dans les engrenages et sous la poulie
+            note(N_("If the next load of this spool fails, cut 10 cm off the end."));
         } else {
             note(m.result == mr::Result::stopped ? N_("Stopped. The filament is back in the MMU.")
                     : m.result == mr::Result::error ? N_("Test stopped at the first error.")
@@ -214,13 +231,13 @@ void ScreenMmuRub::show() {
 
     case View::before:
         if (pending) {
-            note(N_("Starting..."));
+            note(mr::stopping() ? N_("Stop asked: end of the current cycle.") : N_("Starting..."));
         } else if (refused) {
             note(refused, style::Tone::warning);
         } else if (m.result == mr::Result::stopped) {
             note(N_("Stopped. The filament is back in the MMU."));
         } else {
-            note(N_("Start, then choose the spool. About 30 s per cycle."));
+            note(N_("Press Start, then choose the spool."));
         }
         break;
     }
@@ -233,12 +250,14 @@ void ScreenMmuRub::update() {
         pending = false;
     }
     const bool busy = running || pending;
-    if (revision != shown_revision || busy != shown_busy) {
+    const bool stopping = busy && mr::stopping();
+    if (revision != shown_revision || busy != shown_busy || stopping != shown_stopping) {
         const View view = model.view;
         shown_revision = revision;
         show();
-        if (model.view == View::during && view == View::during) {
+        if (model.view == View::during && view == View::during && busy == shown_busy) {
             mark(mmu_rub_page::status); // le cycle, la phase, les appuis notés
+            mark(layout::note(MmuRubModel::note_lines)); // l'arrêt demandé, le 1er cycle
         } else {
             mark(mmu_rub_page::body);
             mark(layout::note(MmuRubModel::note_lines));
@@ -248,13 +267,16 @@ void ScreenMmuRub::update() {
             model.busy = busy; // « Arrêter » pendant le test, « Démarrer » sinon
             mark(style::with_ring(mmu_rub_page::target(Tag::tag_action)));
         }
+        shown_stopping = stopping;
     }
     const bool printing = marlin_client::is_printing();
     enable(Tag::tag_rub, running);
-    enable(Tag::tag_action, busy || !printing);
+    enable(Tag::tag_action, busy ? !stopping : !printing); // C7 : un arrêt demandé ne se renvoie pas
     enable(Tag::tag_cycles, !busy && !printing);
     if (running && !shown_running) {
         zones[Tag::tag_rub].SetFocus(); // le gros bouton sous la molette : un clic, un frottement noté
+    } else if (!running && shown_running && model.enabled[Tag::tag_cycles]) {
+        zones[Tag::tag_cycles].SetFocus(); // M5 : pas « Démarrer », qu'un clic de trop relancerait
     }
     shown_running = running;
 }

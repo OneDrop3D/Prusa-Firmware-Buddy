@@ -15537,18 +15537,18 @@ msgstr "Reibungstest"
 #: src/gui/od3d/page_mmu_rub_od3d.cpp
 msgid ""
 "The MMU pushes the filament to the extruder, then brings it back. No "
-"heating. The filament does not change."
+"heating. The spool does not change."
 msgstr ""
 "Die MMU schiebt das Filament bis zum Extruder und zieht es zurück. Ohne "
-"Heizen. Das Filament bleibt gleich."
+"Heizen. Die Spule bleibt gleich."
 
 #: src/gui/od3d/page_mmu_rub_od3d.cpp
 msgid "When you hear rubbing, press the big button."
 msgstr "Bei Reibgeräusch die große Taste drücken."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "Start, then choose the spool. About 30 s per cycle."
-msgstr "Start, dann die Spule wählen. Etwa 30 s pro Zyklus."
+msgid "Press Start, then choose the spool."
+msgstr "Start drücken, dann die Spule wählen."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
@@ -15574,8 +15574,8 @@ msgstr "Stopp: am Ende des Zyklus."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
-msgid "%d cycles"
-msgstr "%d Zyklen"
+msgid "%d cycles (~%d min)"
+msgstr "%d Zyklen (~%d min)"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Into the selector"
@@ -15594,8 +15594,8 @@ msgid "Through the tube"
 msgstr "Vorschub im Schlauch"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "Other step"
-msgstr "Sonstiges"
+msgid "Idler or extruder"
+msgstr "Rolle oder Extruder"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "The MMU had an error."
@@ -15614,8 +15614,8 @@ msgid "The MMU had to retry."
 msgstr "Die MMU musste wiederholen."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "Nothing abnormal."
-msgstr "Alles normal."
+msgid "Regular cycles."
+msgstr "Stabile Zyklen."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Too few cycles to judge."
@@ -15642,8 +15642,8 @@ msgstr ""
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
-msgid "Advice: Prusa speed (%d mm/s), in Pulley speed."
-msgstr "Tipp: Prusa-Tempo (%d mm/s), unter Rollentempo."
+msgid "Advice: set %d mm/s (Prusa) again in Pulley speed."
+msgstr "Tipp: %d mm/s (Prusa) wieder unter Rollentempo einstellen."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Stopped. The filament is back in the MMU."
@@ -15655,7 +15655,7 @@ msgstr "Test beim ersten Fehler gestoppt."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Test finished."
-msgstr "Test fertig."
+msgstr "Test beendet."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
@@ -15663,8 +15663,8 @@ msgid "After cycle %d, the filament did not come back to the MMU. Unload it."
 msgstr "Nach Zyklus %d ist das Filament nicht zurück in der MMU. Entladen."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "MMU not ready. Turn it on, then wait."
-msgstr "MMU nicht bereit. Einschalten, dann warten."
+msgid "Enable the MMU, then wait."
+msgstr "MMU aktivieren, dann warten."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Extruder sensor off or faulty. Check it in the settings."
@@ -15677,3 +15677,33 @@ msgstr "Filament im Extruder. Zuerst entladen."
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Filament in the selector. Unload it first."
 msgstr "Filament im Selektor. Zuerst entladen."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "The 1st cycle places the selector: it is not timed."
+msgstr "Der 1. Zyklus stellt den Selektor: er wird nicht gemessen."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Stop asked: end of the current cycle."
+msgstr "Stopp angefordert: Ende des laufenden Zyklus."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "If the next load of this spool fails, cut 10 cm off the end."
+msgstr ""
+"Wenn das nächste Laden dieser Spule scheitert, 10 cm vom Ende abschneiden."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "The filament did not come back to the MMU."
+msgstr "Das Filament kam nicht zur MMU zurück."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Test interrupted."
+msgstr "Test abgebrochen."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid "Spool %d"
+msgstr "Spule %d"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "MMU test running"
+msgstr "MMU-Test läuft"

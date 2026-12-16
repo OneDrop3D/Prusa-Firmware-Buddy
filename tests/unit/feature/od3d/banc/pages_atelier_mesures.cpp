@@ -84,17 +84,18 @@ MmuSpeedModel example_speed(bool running) {
 
 // ---- Test de frottement (T188) ----
 
-MmuRubModel example_rub(MmuRubModel::View view) {
+/// interrupted : vue « après » d'un test arrêté parce que le filament n'est pas revenu (relecture C5)
+MmuRubModel example_rub(MmuRubModel::View view, bool interrupted = false) {
     using V = MmuRubModel::View;
     MmuRubModel m { .chrome = chrome_of(ui::tr(N_("Rub test"))) };
     m.view = view;
     m.busy = view == V::during;
-    set(m.cycles, "25 cycles");
+    set(m.cycles, "25 cycles (~13 min)");
     m.enabled = { view == V::during, true, view != V::during };
-    m.chrome.focus = view == V::during ? MmuRubModel::tag_rub : MmuRubModel::tag_action;
+    m.chrome.focus = view == V::during ? MmuRubModel::tag_rub : MmuRubModel::tag_cycles;
     switch (view) {
     case V::before:
-        set(m.note, "D\xC3\xA9marrer, puis choisissez la bobine. Environ 30 s par cycle.");
+        set(m.note, "Appuyez sur D\xC3\xA9marrer, puis choisissez la bobine.");
         break;
     case V::during:
         set(m.cycle, "Cycle 7 / 25");
@@ -103,17 +104,26 @@ MmuRubModel example_rub(MmuRubModel::View view) {
         set(m.note, "Arr\xC3\xAAt : \xC3\xA0 la fin du cycle.");
         break;
     case V::after:
-        m.verdict = ui::tr(N_("The filament slips on the way in."));
-        m.tone = style::Tone::warning;
-        set(m.counts, "Cycles 25/25, erreurs 0, r\xC3\xA9" "essais 1");
+        set(m.slot, "Bobine 2");
         m.phases[0] = { .name = ui::tr(N_("Into the selector")) };
         set(m.phases[0].range, "2.1 - 2.4 s");
-        m.phases[1] = { .name = ui::tr(N_("Arriving at the extruder")), .irregular = true };
-        set(m.phases[1].range, "1.1 - 2.6 s");
+        m.phases[1] = { .name = ui::tr(N_("Arriving at the extruder")), .irregular = !interrupted };
+        set(m.phases[1].range, interrupted ? "1.1 - 1.3 s" : "1.1 - 2.6 s");
         m.phases[2] = { .name = ui::tr(N_("Back to the MMU")) };
         set(m.phases[2].range, "5.0 - 5.3 s");
-        set(m.rubs, "Frottement entendu : 4\nSurtout : Avance dans le tube");
-        set(m.note, "Conseil : vitesse de Prusa (95 mm/s), dans Vitesse de la poulie.");
+        if (interrupted) {
+            m.verdict = ui::tr(N_("The filament did not come back to the MMU."));
+            m.tone = style::Tone::warning;
+            set(m.counts, "Cycles 8/25, erreurs 0, r\xC3\xA9" "essais 0");
+            set(m.rubs, "Frottement entendu : 0");
+            set(m.note, "Apr\xC3\xA8s le cycle 8, le filament n'est pas revenu au MMU. D\xC3\xA9" "chargez-le.");
+        } else {
+            m.verdict = ui::tr(N_("The filament slips on the way in."));
+            m.tone = style::Tone::warning;
+            set(m.counts, "Cycles 25/25, erreurs 0, r\xC3\xA9" "essais 1");
+            set(m.rubs, "Frottement entendu : 4\nSurtout : Avance dans le tube");
+            set(m.note, "Conseil : remettez 95 mm/s (Prusa) dans Vitesse de la poulie.");
+        }
         m.note_tone = style::Tone::warning;
         break;
     }
@@ -205,6 +215,7 @@ TEST_CASE("od3d banc: workshop measures (T106)") {
     banc::page("frottement-avant", rub_page, example_rub(MmuRubModel::View::before));
     banc::page("frottement-pendant", rub_page, example_rub(MmuRubModel::View::during));
     banc::page("frottement-apres", rub_page, example_rub(MmuRubModel::View::after));
+    banc::page("frottement-interrompu", rub_page, example_rub(MmuRubModel::View::after, true));
     banc::page("debit-temperature", calib_page, example_calib(true));
     banc::page("debit-temperature-vide", calib_page, example_calib(false));
     banc::page("mmu-usb", usb_page, example_usb(false, false));

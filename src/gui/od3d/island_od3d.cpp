@@ -8,6 +8,7 @@
 #include "screen_fan_response_od3d.hpp"
 #include "screen_e_jump_od3d.hpp"
 #include "screen_mpc_od3d.hpp"
+#include "screen_mmu_rub_od3d.hpp"
 #include "screen_mmu_speed_od3d.hpp"
 #include "screen_mmu_usb_od3d.hpp"
 #include "screen_music_od3d.hpp"
@@ -35,6 +36,7 @@
 #include <option/has_mmu2.h>
 #if HAS_MMU2()
     #include <feature/od3d/mmu_flash_od3d.hpp>
+    #include <feature/od3d/mmu_rub_od3d.hpp>
     #include <feature/od3d/mmu_speed_od3d.hpp>
     #include <feature/od3d/mmu_usb_od3d.hpp>
 #endif
@@ -163,6 +165,15 @@ namespace {
             f.steps = mmu_speed::cycles;
             return f;
         }
+        if (mmu_rub::is_running()) {
+            const mmu_rub::Measurement &m = mmu_rub::last();
+            f.process = Process::mmu_rub;
+            f.slot = m.slot;
+            f.stage = Stage::step;
+            f.step = uint8_t(std::min(m.done + 1, int(m.cycles)));
+            f.steps = m.cycles;
+            return f;
+        }
 #endif
 #if !HAS_INDX() // régulation MPC (OD3D_MPCTEMP)
         if (const mpc::TuneStatus s = mpc::tune_status(); s.running) {
@@ -216,6 +227,8 @@ namespace {
             return ScreenFactory::Screen<ScreenMmuUsb>;
         case Process::mmu_speed:
             return ScreenFactory::Screen<ScreenMmuSpeed>;
+        case Process::mmu_rub:
+            return ScreenFactory::Screen<ScreenMmuRub>;
 #endif
 #if !HAS_INDX()
         case Process::mpc:
@@ -265,6 +278,8 @@ namespace {
             return _("Accel");
         case Process::mmu_speed:
             return _("MMU speed");
+        case Process::mmu_rub:
+            return string_view_utf8::MakeCPUFLASH("MMU"); // court : « MMU 25/50 » tient dans la pastille (13 caractères)
         }
         return {};
     }

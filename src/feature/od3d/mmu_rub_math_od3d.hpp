@@ -1,12 +1,13 @@
 /// @file
-/// OneDrop3D (T188) : test de frottement du MMU, analyse des cycles (PLAN_2026-12-16_mmu-frottement.md §4), sans lecture
-/// de l'imprimante (testé dans tests/unit/feature/od3d).
+/// OneDrop3D (T188) : test de frottement du MMU sans lecture de l'imprimante (testé dans tests/unit/feature/od3d) : la
+/// conduite du test (suivi des phases, classement d'un cycle, décision avant chaque cycle, appuis) et l'analyse
+/// (PLAN_2026-12-16_mmu-frottement.md §4 ; relecture : audit-2026-12-16/RELECTURE_T188.md).
 ///
 /// Un cycle = le test de chargement de Prusa (M1704, à froid) : le MMU pousse le filament jusqu'aux engrenages de
-/// l'extrudeur, puis le ramène. Le temps passé dans trois phases du MMU est relu à chaque tour de idle() (±0,2 s).
+/// l'extrudeur, puis le ramène. La phase du MMU est relue à chaque tour de idle() (±0,2 s).
 #pragma once
 
-#include "mmu_speed_math_od3d.hpp"
+#include "mmu_speed_od3d.hpp"
 
 #include <algorithm>
 #include <array>
@@ -17,7 +18,7 @@ namespace od3d::mmu_rub {
 
 /// Phase du MMU, dite en mots simples à l'écran. Les trois premières sont chronométrées
 enum class Phase : uint8_t {
-    selector, ///< P5 FeedingToFinda : le filament entre dans le sélecteur
+    selector, ///< P5 FeedingToFinda : trajet du sélecteur, galet serré, avance jusqu'au FINDA
     extruder, ///< P28 FeedingToFSensor : avance lente jusqu'au capteur de l'extrudeur ; elle s'allonge quand le filament
               ///< a glissé pendant l'avance rapide dans le tube (comme mmu_speed::slip_ms)
     unload, ///< P3 UnloadingToFinda : retour vers le MMU
@@ -28,24 +29,172 @@ inline constexpr uint8_t timed = 3; ///< phases chronométrées : selector, extr
 inline constexpr uint8_t phases = 5;
 inline constexpr uint8_t columns = timed + 1; ///< temps d'un cycle : les phases chronométrées, puis le cycle entier
 
-inline constexpr uint8_t min_cycles = 5; ///< aussi le minimum pour un verdict de glissement
+/// B1 : le 1er cycle n'est pas chronométré (le sélecteur part d'où il était), il en faut 5 autres pour juger
+inline constexpr uint8_t min_cycles = 6;
+inline constexpr uint8_t judged_from = 5; ///< cycles chronométrés pour un verdict de glissement
 inline constexpr uint8_t max_cycles = 100;
 inline constexpr uint8_t default_cycles = 25;
-inline constexpr uint8_t max_marks = 32; ///< « J'entends frotter » notés au plus
+inline constexpr uint8_t max_marks = 32; ///< « J'entends frotter » gardés avec leur phase (tous les appuis sont comptés)
+/// M6 : un appui va à la phase active 700 ms avant lui (temps de réaction et retard de la progression du MMU)
+inline constexpr uint32_t mark_lookback_ms = 700;
 
 /// Cycle irrégulier dans une phase : son temps dépasse la médiane de la phase de plus que ce seuil [ms].
 /// shortcut: seuils tirés de N4 (avance lente : slip_ms, 20 mm à 20 mm/s) et du bruit de lecture (±0,2 s par bout pour
 /// les deux autres), pas de séries réelles ; à revoir avec les premiers tests sur la machine
 inline constexpr std::array<uint16_t, timed> irregular_ms { 600, uint16_t(mmu_speed::slip_ms), 600 };
 
-/// Temps d'un cycle [ms] : chaque phase chronométrée, puis le cycle entier ([timed])
-using Times = std::array<uint16_t, columns>;
+// ---- Conduite du test ----
 
-/// « J'entends frotter » : le cycle (1 à max_cycles) et la phase du MMU à ce moment
+/// L'écran d'erreur du MMU, vu pendant un cycle : son erreur touche-t-elle le trajet du filament à la vitesse de la
+/// poulie (M1 : FINDA ou capteur au retour, capteur de l'extrudeur, poulie, chargement dans l'extrudeur), ou autre chose
+/// (FINDA au chargement, à 20 mm/s ; sélecteur, galet, communication)
+enum class ErrorSeen : uint8_t { none, load, other };
+
+/// Suivi d'un cycle, fil de Marlin : sample() à chaque tour de idle(), avec la phase du MMU et l'écran d'erreur s'il est
+/// ouvert. La phase en cours et son début passent d'un cycle à l'autre ; temps, entrées en P5 et écran repartent de zéro
+class Tracker {
+public:
+    /// Début d'un cycle à now
+    void begin(uint32_t now) {
+        ms_ = {};
+        entries_ = now_ == Phase::selector;
+        seen_ = ErrorSeen::none;
+        from_ = now;
+    }
+
+    void sample(Phase phase, ErrorSeen error, uint32_t now) {
+        if (error != ErrorSeen::none && seen_ != ErrorSeen::load) {
+            seen_ = error; // une erreur du trajet du filament reste la plus parlante
+        }
+        if (phase == now_) {
+            return;
+        }
+        count(now);
+        before_ = now_;
+        now_ = phase;
+        since_ = now;
+        if (phase == Phase::selector && entries_ < UINT8_MAX) {
+            ++entries_;
+        }
+    }
+
+    /// Fin du cycle à now : le temps de la phase en cours est compté
+    void end(uint32_t now) {
+        count(now);
+    }
+
+    Phase phase() const { return now_; }
+    /// M6 : la phase active mark_lookback_ms avant now (la phase d'avant si la dernière a commencé depuis)
+    Phase phase_at(uint32_t now) const {
+        return now - since_ < mark_lookback_ms ? before_ : now_;
+    }
+    const std::array<uint32_t, timed> &ms() const { return ms_; }
+    /// Entrées en P5 : plus d'une, le chargement a été repris (par le MMU seul, ou par l'imprimante)
+    uint8_t selector_entries() const { return entries_; }
+    ErrorSeen error() const { return seen_; }
+
+private:
+    void count(uint32_t now) {
+        if (const uint8_t p = uint8_t(now_); p < timed) {
+            ms_[p] += now - from_;
+        }
+        from_ = now;
+    }
+
+    Phase now_ = Phase::other;
+    Phase before_ = Phase::other;
+    uint32_t since_ = 0; ///< début de la phase en cours
+    uint32_t from_ = 0; ///< début de son temps compté dans ce cycle
+    std::array<uint32_t, timed> ms_ {};
+    uint8_t entries_ = 0;
+    ErrorSeen seen_ = ErrorSeen::none;
+};
+
+/// Un cycle fini, classé (relecture B1, B2, C1, M3)
+struct CycleEnd {
+    bool error = false; ///< écran d'erreur vu, ou coupure de courant : le test s'arrête
+    bool load_error = false; ///< ... sur le trajet du filament
+    uint8_t retries = 0; ///< reprises du chargement, comptées même si le cycle finit en erreur
+    bool keep = false; ///< temps gardés : ni erreur, ni reprise, pas le 1er cycle
+};
+
+/// reports_changed : le compteur d'erreurs du MMU (ErrorReports) a bougé ; load_fails_changed : mmu2_load_fails a
+/// bougé. Sans écran d'erreur, l'un ou l'autre est une reprise cachée (le MMU appuie seul sur « Réessayer »)
+inline CycleEnd classify(const Tracker &t, bool draining, bool reports_changed, bool load_fails_changed, bool first) {
+    const bool screen = t.error() != ErrorSeen::none;
+    const uint8_t entries = t.selector_entries();
+    CycleEnd e {
+        .error = screen || draining,
+        .load_error = t.error() == ErrorSeen::load,
+        .retries = uint8_t(entries > 1 ? entries - 1 : (!screen && (reports_changed || load_fails_changed)) ? 1 : 0),
+    };
+    e.keep = !e.error && !e.retries && !first;
+    return e;
+}
+
+/// Ce que fait la boucle avant chaque cycle, et après le dernier
+enum class Next : uint8_t {
+    cycle,
+    done, ///< tous les cycles faits
+    stopped, ///< arrêt demandé, ou coupure de courant
+    not_back, ///< le filament n'est pas revenu au MMU (capteur de l'extrudeur ou FINDA)
+    refused, ///< un autre refus en route (impression, MMU, capteur)
+};
+
+/// C2 : après un cycle, le filament revenu au MMU se vérifie d'abord (sens sûr : « rangé dans le MMU » n'est dit qu'après
+/// l'avoir vu) ; MMU ou capteur illisibles, il ne peut pas l'être : arrêt aussi. Puis la fin, l'arrêt demandé, et une
+/// impression en attente (entre deux cycles seulement). check : mmu_speed::refusal() après un cycle ; au départ
+/// (done = 0), les refus sont déjà traités
+constexpr Next next(uint8_t done, uint8_t cycles, bool stop, mmu_speed::Result check) {
+    using R = mmu_speed::Result;
+    if (done && (check == R::refused_extruder || check == R::refused_selector)) {
+        return Next::not_back;
+    }
+    if (done && (check == R::refused_mmu || check == R::refused_sensor)) {
+        return Next::refused;
+    }
+    if (done >= cycles) {
+        return Next::done;
+    }
+    if (stop) {
+        return Next::stopped;
+    }
+    return done && check != R::none ? Next::refused : Next::cycle;
+}
+
+/// « J'entends frotter » : le cycle (1 à max_cycles) et la phase active un peu avant l'appui
 struct Mark {
     uint8_t cycle = 0;
     Phase phase = Phase::other;
 };
+
+/// M4 : tous les appuis sont comptés (le compteur répond à chaque appui), les max_marks premiers gardés avec leur phase
+struct Marks {
+    uint16_t presses = 0;
+    uint8_t kept = 0;
+    std::array<Mark, max_marks> list {};
+
+    constexpr void add(Mark m) {
+        if (presses < UINT16_MAX) {
+            ++presses;
+        }
+        if (kept < max_marks) {
+            list[kept++] = m;
+        }
+    }
+    constexpr std::span<const Mark> span() const { return { list.data(), kept }; }
+};
+
+/// M7 : durée d'un test [min], d'après la durée d'un cycle mesurée par N4 à la vitesse en service, sinon 31 s
+constexpr uint16_t minutes(uint8_t cycles, const mmu_speed::Saved &s) {
+    const uint32_t ds = s.cycle_ds ? s.cycle_ds : s.prusa_ds ? s.prusa_ds : 310;
+    return uint16_t((cycles * ds + 300) / 600);
+}
+
+// ---- Analyse ----
+
+/// Temps d'un cycle [ms] : chaque phase chronométrée, puis le cycle entier ([timed])
+using Times = std::array<uint16_t, columns>;
 
 struct PhaseStats {
     uint16_t min = 0, median = 0, max = 0; ///< [ms]
@@ -57,17 +206,20 @@ enum class Verdict : uint8_t {
     error, ///< une erreur du MMU ou de l'imprimante : le test s'est arrêté
     slip_load, ///< à l'aller : entrée dans le sélecteur ou arrivée à l'extrudeur irrégulière
     slip_unload, ///< au retour vers le MMU, irrégulier
-    retries, ///< des réessais cachés (chargement repris sans écran d'erreur)
-    clean, ///< rien d'anormal
-    too_few, ///< moins de min_cycles cycles mesurés et rien d'autre : pas de quoi juger
+    retries, ///< des reprises cachées du chargement
+    /// cycles réguliers entre eux. shortcut: un glissement de plus de la moitié des cycles monte la médiane et passe
+    /// inaperçu ; une borne fixe (P28 en secondes, ou la position de la poulie au capteur, lue par F41) viendra avec les
+    /// premières séries
+    regular,
+    too_few, ///< moins de judged_from cycles chronométrés et rien d'autre : pas de quoi juger
 };
 
 struct Report {
     std::array<PhaseStats, columns> stats {}; ///< [timed] : le cycle entier, sans seuil (jamais irrégulier)
     uint8_t measured = 0; ///< cycles dans les statistiques
     Verdict verdict = Verdict::too_few;
-    bool advise_prusa_speed = false; ///< plus vite que Prusa et pas « rien d'anormal » : proposer 95 mm/s
-    std::array<uint8_t, phases> marks {}; ///< « J'entends frotter » par phase
+    bool advise_prusa_speed = false; ///< M1 : plus vite que Prusa, et P28, P3, une reprise ou une erreur du trajet
+    std::array<uint8_t, phases> marks {}; ///< « J'entends frotter » gardés, par phase
     Phase most_marked = Phase::selector; ///< la phase la plus citée (la première en cas d'égalité) ; sans objet sans marque
 };
 
@@ -87,10 +239,9 @@ inline PhaseStats stats_of(std::span<uint16_t> v, uint16_t threshold) {
     return s;
 }
 
-/// cycles : temps des cycles sans erreur ni réessai. Un cycle avec un réessai caché refait ses phases (déchargement puis
-/// rechargement) : ses temps ne se comparent pas aux autres, il ne compte que dans retries. speed : vitesse de la poulie
-/// en service [mm/s]
-inline Report analyse(std::span<const Times> cycles, uint8_t errors, uint8_t retries, std::span<const Mark> marks, uint8_t speed) {
+/// cycles : temps des cycles gardés (CycleEnd::keep). load_error : le test s'est arrêté sur une erreur du trajet du
+/// filament. speed : vitesse de la poulie en service [mm/s]
+inline Report analyse(std::span<const Times> cycles, uint8_t errors, uint8_t retries, std::span<const Mark> marks, uint8_t speed, bool load_error) {
     Report r;
     r.measured = uint8_t(std::min<size_t>(cycles.size(), max_cycles));
     std::array<uint16_t, max_cycles> v;
@@ -100,15 +251,17 @@ inline Report analyse(std::span<const Times> cycles, uint8_t errors, uint8_t ret
         }
         r.stats[p] = stats_of(std::span(v.data(), r.measured), p < timed ? irregular_ms[p] : uint16_t(UINT16_MAX));
     }
-    const bool judged = r.measured >= min_cycles; // pas de verdict de glissement sous min_cycles cycles
+    const bool judged = r.measured >= judged_from; // pas de verdict de glissement en dessous
     const auto irregular = [&](Phase p) { return judged && r.stats[uint8_t(p)].irregular; };
     r.verdict = errors                                             ? Verdict::error
         : irregular(Phase::selector) || irregular(Phase::extruder) ? Verdict::slip_load
         : irregular(Phase::unload)                                 ? Verdict::slip_unload
         : retries                                                  ? Verdict::retries
-        : judged                                                   ? Verdict::clean
+        : judged                                                   ? Verdict::regular
                                                                    : Verdict::too_few;
-    r.advise_prusa_speed = speed > mmu_speed::prusa_speed && r.verdict != Verdict::clean && r.verdict != Verdict::too_few;
+    // M1 : P5 avance toujours à 20 mm/s, quelle que soit la vitesse de la poulie ; une erreur de communication non plus
+    r.advise_prusa_speed = speed > mmu_speed::prusa_speed
+        && (irregular(Phase::extruder) || irregular(Phase::unload) || retries || (errors && load_error));
     for (const Mark &m : marks) {
         ++r.marks[std::min<uint8_t>(uint8_t(m.phase), phases - 1)];
     }

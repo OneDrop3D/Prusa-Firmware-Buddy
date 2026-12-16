@@ -1,4 +1,5 @@
-// OneDrop3D (T188) : test de frottement du MMU, analyse des cycles.
+// OneDrop3D (T188) : test de frottement du MMU, conduite du test et analyse des cycles (relecture :
+// audit-2026-12-16/RELECTURE_T188.md).
 #include <feature/od3d/mmu_rub_math_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
@@ -6,6 +7,7 @@
 #include <vector>
 
 using namespace od3d::mmu_rub;
+using od3d::mmu_speed::Result;
 
 namespace {
 
@@ -14,11 +16,201 @@ std::vector<Times> regular(size_t n) {
     return std::vector<Times>(n, Times { 2000, 1200, 5000, 30000 });
 }
 
-Report of(const std::vector<Times> &cycles, uint8_t errors = 0, uint8_t retries = 0, std::vector<Mark> marks = {}, uint8_t speed = 95) {
-    return analyse(cycles, errors, retries, marks, speed);
+Report of(const std::vector<Times> &cycles, uint8_t errors = 0, uint8_t retries = 0, std::vector<Mark> marks = {}, uint8_t speed = 95, bool load_error = false) {
+    return analyse(cycles, errors, retries, marks, speed, load_error);
+}
+
+/// Un cycle ordinaire vu par le suivi, à partir de t0 : P5 2 s, P6 4 s, P28 1,2 s, autre 3 s (extrudeur), P3 5 s,
+/// autre 1 s ; rend la fin
+uint32_t ordinary_cycle(Tracker &t, uint32_t t0) {
+    t.begin(t0);
+    t.sample(Phase::other, ErrorSeen::none, t0);
+    t.sample(Phase::selector, ErrorSeen::none, t0 + 500);
+    t.sample(Phase::tube, ErrorSeen::none, t0 + 2500);
+    t.sample(Phase::extruder, ErrorSeen::none, t0 + 6500);
+    t.sample(Phase::other, ErrorSeen::none, t0 + 7700);
+    t.sample(Phase::unload, ErrorSeen::none, t0 + 10700);
+    t.sample(Phase::other, ErrorSeen::none, t0 + 15700);
+    t.end(t0 + 16700);
+    return t0 + 16700;
 }
 
 } // namespace
+
+// ---- Conduite du test ----
+
+TEST_CASE("mmu_rub: phase times of a cycle (P5, P6, P28, other, P3)") {
+    Tracker t;
+    ordinary_cycle(t, 1000);
+    CHECK(t.ms()[uint8_t(Phase::selector)] == 2000);
+    CHECK(t.ms()[uint8_t(Phase::extruder)] == 1200);
+    CHECK(t.ms()[uint8_t(Phase::unload)] == 5000);
+    CHECK(t.selector_entries() == 1);
+    CHECK(t.error() == ErrorSeen::none);
+
+    // Le cycle suivant repart de zéro ; une phase en cours au début ne compte que depuis le début du cycle
+    t.begin(20000);
+    t.sample(Phase::unload, ErrorSeen::none, 20000);
+    t.end(20400);
+    CHECK(t.ms()[uint8_t(Phase::unload)] == 400);
+    CHECK(t.ms()[uint8_t(Phase::selector)] == 0);
+    t.begin(30000); // déjà en P3 au début : son temps compte depuis le début du cycle
+    t.end(30250);
+    CHECK(t.ms()[uint8_t(Phase::unload)] == 250);
+
+    // Relecture du compteur de temps qui repasse par zéro
+    Tracker w;
+    w.begin(UINT32_MAX - 99);
+    w.sample(Phase::extruder, ErrorSeen::none, UINT32_MAX - 99);
+    w.end(400);
+    CHECK(w.ms()[uint8_t(Phase::extruder)] == 500);
+}
+
+TEST_CASE("mmu_rub: entries into P5 reveal a load taken again") {
+    Tracker t;
+    t.begin(0);
+    t.sample(Phase::selector, ErrorSeen::none, 100);
+    t.sample(Phase::tube, ErrorSeen::none, 2000);
+    t.sample(Phase::selector, ErrorSeen::none, 2100); // le MMU reprend le chargement
+    t.sample(Phase::selector, ErrorSeen::none, 2200); // même valeur relue : pas une nouvelle entrée
+    t.sample(Phase::other, ErrorSeen::none, 4000);
+    t.sample(Phase::selector, ErrorSeen::none, 9000);
+    t.end(10000);
+    CHECK(t.selector_entries() == 3);
+    CHECK(t.ms()[uint8_t(Phase::selector)] == 1900 + 1900 + 1000);
+    // Déjà en P5 au début d'un cycle : une entrée
+    t.begin(20000);
+    t.end(20100);
+    CHECK(t.selector_entries() == 1);
+}
+
+TEST_CASE("mmu_rub: the error screen and its kind are kept for the cycle") {
+    Tracker t;
+    t.begin(0);
+    t.sample(Phase::selector, ErrorSeen::none, 100);
+    t.sample(Phase::other, ErrorSeen::other, 2000);
+    CHECK(t.error() == ErrorSeen::other);
+    t.sample(Phase::other, ErrorSeen::load, 2100); // une erreur du trajet du filament reste la plus parlante
+    t.sample(Phase::other, ErrorSeen::other, 2200);
+    t.sample(Phase::unload, ErrorSeen::none, 3000);
+    t.end(4000);
+    CHECK(t.error() == ErrorSeen::load);
+    t.begin(5000);
+    CHECK(t.error() == ErrorSeen::none);
+}
+
+TEST_CASE("mmu_rub: a cycle is an error, a hidden retry or kept") {
+    Tracker t;
+    ordinary_cycle(t, 0);
+    CycleEnd e = classify(t, false, false, false, false);
+    CHECK_FALSE(e.error);
+    CHECK(e.retries == 0);
+    CHECK(e.keep);
+
+    // B1 : le 1er cycle place le sélecteur, ses temps sont jetés ; il compte pour le reste
+    e = classify(t, false, false, false, true);
+    CHECK_FALSE(e.keep);
+    CHECK_FALSE(e.error);
+
+    // B2 : le MMU a repris seul (ErrorReports bouge, pas d'écran) : une reprise, le test continue, temps jetés
+    e = classify(t, false, true, false, false);
+    CHECK_FALSE(e.error);
+    CHECK(e.retries == 1);
+    CHECK_FALSE(e.keep);
+    // Échec de chargement repris par l'imprimante, sans écran
+    CHECK(classify(t, false, false, true, false).retries == 1);
+
+    // C1 : deux entrées en P5 de plus, sans rien compter chez Prusa : deux reprises
+    Tracker r;
+    r.begin(0);
+    for (uint32_t k = 0; k < 3; ++k) {
+        r.sample(Phase::selector, ErrorSeen::none, 1000 + 10000 * k);
+        r.sample(Phase::unload, ErrorSeen::none, 5000 + 10000 * k);
+    }
+    r.end(40000);
+    e = classify(r, false, false, false, false);
+    CHECK(e.retries == 2);
+    CHECK_FALSE(e.keep);
+
+    // Écran d'erreur : erreur ; M3 : ses reprises comptent aussi ; ErrorReports qui bouge n'ajoute rien
+    r.sample(Phase::other, ErrorSeen::load, 41000);
+    r.end(42000);
+    e = classify(r, false, true, true, false);
+    CHECK(e.error);
+    CHECK(e.load_error);
+    CHECK(e.retries == 2);
+    CHECK_FALSE(e.keep);
+    Tracker s;
+    s.begin(0);
+    s.sample(Phase::selector, ErrorSeen::none, 100);
+    s.sample(Phase::other, ErrorSeen::other, 3000);
+    s.end(4000);
+    e = classify(s, false, true, false, false);
+    CHECK(e.error);
+    CHECK_FALSE(e.load_error);
+    CHECK(e.retries == 0);
+
+    // Coupure de courant : erreur
+    CHECK(classify(t, true, false, false, false).error);
+}
+
+TEST_CASE("mmu_rub: a press goes to the phase active 700 ms before it (M6)") {
+    Tracker t;
+    t.begin(0);
+    t.sample(Phase::tube, ErrorSeen::none, 1000);
+    t.sample(Phase::extruder, ErrorSeen::none, 5000);
+    CHECK(t.phase_at(5100) == Phase::tube); // le bruit était en fin de tube
+    CHECK(t.phase_at(5699) == Phase::tube);
+    CHECK(t.phase_at(5700) == Phase::extruder);
+    CHECK(t.phase() == Phase::extruder);
+}
+
+TEST_CASE("mmu_rub: every press is counted, 32 kept (M4)") {
+    Marks m;
+    for (uint8_t i = 0; i < 40; ++i) {
+        m.add(Mark { .cycle = uint8_t(i / 4 + 1), .phase = i < 20 ? Phase::tube : Phase::unload });
+    }
+    CHECK(m.presses == 40);
+    CHECK(m.kept == max_marks);
+    CHECK(m.span().size() == max_marks);
+    CHECK(m.span().back().cycle == 8);
+    const auto kept = m.span();
+    const Report r = of(regular(10), 0, 0, std::vector<Mark>(kept.begin(), kept.end()));
+    CHECK(r.marks[uint8_t(Phase::tube)] == 20);
+    CHECK(r.marks[uint8_t(Phase::unload)] == 12);
+    CHECK(r.most_marked == Phase::tube);
+}
+
+TEST_CASE("mmu_rub: before each cycle, the filament comes back first (C2)") {
+    // Au départ (done = 0), les refus sont déjà traités
+    CHECK(next(0, 25, false, Result::none) == Next::cycle);
+    CHECK(next(0, 25, true, Result::none) == Next::stopped);
+    CHECK(next(3, 25, false, Result::none) == Next::cycle);
+    // Arrêt demandé, filament pas revenu : not_back d'abord
+    CHECK(next(6, 25, true, Result::refused_extruder) == Next::not_back);
+    CHECK(next(6, 25, true, Result::refused_selector) == Next::not_back);
+    CHECK(next(6, 25, true, Result::none) == Next::stopped);
+    // Après le dernier cycle aussi
+    CHECK(next(25, 25, false, Result::refused_extruder) == Next::not_back);
+    CHECK(next(25, 25, true, Result::none) == Next::done);
+    // MMU ou capteur illisibles : le retour du filament ne peut pas être vérifié
+    CHECK(next(6, 25, true, Result::refused_sensor) == Next::refused);
+    CHECK(next(25, 25, false, Result::refused_mmu) == Next::refused);
+    // Une impression en attente : seulement entre deux cycles
+    CHECK(next(6, 25, false, Result::refused_printing) == Next::refused);
+    CHECK(next(6, 25, true, Result::refused_printing) == Next::stopped);
+    CHECK(next(25, 25, false, Result::refused_printing) == Next::done);
+}
+
+TEST_CASE("mmu_rub: test length from the cycle measured by N4 (M7)") {
+    using Saved = od3d::mmu_speed::Saved;
+    CHECK(minutes(25, Saved {}) == 13); // 31 s par cycle sans mesure
+    CHECK(minutes(10, Saved {}) == 5);
+    CHECK(minutes(50, Saved { .speed = 110, .prusa_ds = 312, .cycle_ds = 288 }) == 24);
+    CHECK(minutes(25, Saved { .speed = 0, .prusa_ds = 330 }) == 14);
+}
+
+// ---- Analyse ----
 
 TEST_CASE("mmu_rub: median, min and max of each phase") {
     std::vector<uint16_t> odd { 300, 100, 200 };
@@ -57,7 +249,7 @@ TEST_CASE("mmu_rub: the whole cycle has its statistics, never a verdict") {
     CHECK(r.stats[timed].median == 30000);
     CHECK(r.stats[timed].max == 65000);
     CHECK(r.stats[timed].irregular == 0);
-    CHECK(r.verdict == Verdict::clean);
+    CHECK(r.verdict == Verdict::regular);
 }
 
 TEST_CASE("mmu_rub: a cycle is irregular above the median plus its phase threshold") {
@@ -73,7 +265,7 @@ TEST_CASE("mmu_rub: a cycle is irregular above the median plus its phase thresho
     CHECK(r.stats[0].irregular == 0);
     CHECK(r.stats[1].irregular == 0);
     CHECK(r.stats[2].irregular == 0);
-    CHECK(r.verdict == Verdict::clean);
+    CHECK(r.verdict == Verdict::regular);
 
     cycles[2][0] = 2000 + 601;
     r = of(cycles);
@@ -83,7 +275,7 @@ TEST_CASE("mmu_rub: a cycle is irregular above the median plus its phase thresho
     // 900 ms de trop à l'arrivée à l'extrudeur : sous son seuil (20 mm à 20 mm/s)
     cycles = regular(10);
     cycles[4][1] = 1200 + 900;
-    CHECK(of(cycles).verdict == Verdict::clean);
+    CHECK(of(cycles).verdict == Verdict::regular);
     cycles[4][1] = 1200 + 1001;
     CHECK(of(cycles).verdict == Verdict::slip_load);
 
@@ -93,6 +285,13 @@ TEST_CASE("mmu_rub: a cycle is irregular above the median plus its phase thresho
     r = of(cycles);
     CHECK(r.stats[2].irregular == 2);
     CHECK(r.verdict == Verdict::slip_unload);
+
+    // C3 : plus de la moitié des cycles glissent autant, la médiane monte : rien n'est repéré, d'où « cycles réguliers »
+    cycles = regular(25);
+    for (size_t i = 0; i < 13; ++i) {
+        cycles[i][1] = 1200 + 1500;
+    }
+    CHECK(of(cycles).verdict == Verdict::regular);
 }
 
 TEST_CASE("mmu_rub: one verdict, in the plan's order") {
@@ -105,10 +304,11 @@ TEST_CASE("mmu_rub: one verdict, in the plan's order") {
     CHECK(of(cycles, 0, 2).verdict == Verdict::slip_unload);
     cycles[2][2] = 5000;
     CHECK(of(cycles, 0, 2).verdict == Verdict::retries);
-    CHECK(of(cycles).verdict == Verdict::clean);
+    CHECK(of(cycles).verdict == Verdict::regular);
 }
 
-TEST_CASE("mmu_rub: under 5 cycles, no slipping verdict") {
+TEST_CASE("mmu_rub: under 5 timed cycles, no slipping verdict") {
+    CHECK(min_cycles == judged_from + 1); // B1 : le 1er n'est pas chronométré
     auto cycles = regular(4);
     cycles[3][1] = 9000;
     Report r = of(cycles);
@@ -120,19 +320,64 @@ TEST_CASE("mmu_rub: under 5 cycles, no slipping verdict") {
     CHECK(of({}).verdict == Verdict::too_few);
     CHECK(of({}).stats[0].max == 0);
 
-    cycles.push_back(Times { 2000, 1200, 5000, 30000 }); // le 5e cycle : jugé
+    cycles.push_back(Times { 2000, 1200, 5000, 30000 }); // le 5e cycle chronométré : jugé
     CHECK(of(cycles).verdict == Verdict::slip_load);
 }
 
-TEST_CASE("mmu_rub: Prusa speed advised only above it, when something is wrong") {
+TEST_CASE("mmu_rub: B1, a longer first cycle no longer makes a slip") {
+    // 25 cycles : le 1er (sélecteur venu de loin, +1,3 s en P5) est jeté par classify, il reste 24 cycles réguliers
+    Tracker t;
+    std::vector<Times> kept;
+    uint32_t now = 0;
+    for (uint8_t i = 0; i < 25; ++i) {
+        t.begin(now);
+        t.sample(Phase::selector, ErrorSeen::none, now + 100);
+        t.sample(Phase::tube, ErrorSeen::none, now + 100 + (i == 0 ? 3300 : 2000));
+        t.sample(Phase::extruder, ErrorSeen::none, now + 8000);
+        t.sample(Phase::unload, ErrorSeen::none, now + 9200);
+        t.sample(Phase::other, ErrorSeen::none, now + 14200);
+        t.end(now + 15000);
+        if (classify(t, false, false, false, i == 0).keep) {
+            kept.push_back(Times { uint16_t(t.ms()[0]), uint16_t(t.ms()[1]), uint16_t(t.ms()[2]), 15000 });
+        }
+        now += 20000;
+    }
+    REQUIRE(kept.size() == 24);
+    const Report r = of(kept, 0, 0, {}, 115);
+    CHECK(r.verdict == Verdict::regular);
+    CHECK_FALSE(r.advise_prusa_speed);
+}
+
+TEST_CASE("mmu_rub: Prusa speed advised for P28, P3, retries or a load error only (M1)") {
     auto cycles = regular(10);
-    CHECK_FALSE(of(cycles, 0, 0, {}, 115).advise_prusa_speed); // rien d'anormal
-    CHECK(of(cycles, 0, 1, {}, 115).advise_prusa_speed); // réessais
-    CHECK(of(cycles, 1, 0, {}, 115).advise_prusa_speed); // erreur
-    CHECK_FALSE(of(cycles, 1, 0, {}, 95).advise_prusa_speed); // déjà la vitesse de Prusa
+    CHECK_FALSE(of(cycles, 0, 0, {}, 115).advise_prusa_speed); // cycles réguliers
+    CHECK(of(cycles, 0, 1, {}, 115).advise_prusa_speed); // reprises
+    CHECK(of(cycles, 1, 0, {}, 115, true).advise_prusa_speed); // erreur du trajet du filament
+    CHECK_FALSE(of(cycles, 1, 0, {}, 115, false).advise_prusa_speed); // autre erreur (communication, sélecteur…)
+    CHECK_FALSE(of(cycles, 0, 1, {}, 95).advise_prusa_speed); // déjà la vitesse de Prusa
     CHECK_FALSE(of(regular(3), 0, 0, {}, 115).advise_prusa_speed); // trop peu de cycles
-    cycles[0][2] = 9000;
-    CHECK(of(cycles, 0, 0, {}, 96).advise_prusa_speed); // glissement au retour
+
+    auto p5 = regular(10);
+    p5[0][0] = 9000; // P5 avance toujours à 20 mm/s : pas de conseil
+    CHECK(of(p5, 0, 0, {}, 115).verdict == Verdict::slip_load);
+    CHECK_FALSE(of(p5, 0, 0, {}, 115).advise_prusa_speed);
+    auto p28 = regular(10);
+    p28[0][1] = 9000;
+    CHECK(of(p28, 0, 0, {}, 96).advise_prusa_speed);
+    auto p3 = regular(10);
+    p3[0][2] = 9000;
+    CHECK(of(p3, 0, 0, {}, 96).advise_prusa_speed);
+}
+
+TEST_CASE("mmu_rub: 100 cycles, and never more than max_cycles in the statistics") {
+    CHECK(max_cycles == 100);
+    CHECK(of(regular(99)).measured == 99); // N = 100 : le 1er n'est pas gardé
+    auto many = regular(120);
+    many[110][1] = 9000; // au-delà de max_cycles : ignoré
+    const Report r = of(many);
+    CHECK(r.measured == max_cycles);
+    CHECK(r.verdict == Verdict::regular);
+    CHECK(r.stats[1].max == 1200);
 }
 
 TEST_CASE("mmu_rub: rubbing marks counted per phase, the most cited one") {
@@ -151,10 +396,10 @@ TEST_CASE("mmu_rub: rubbing marks counted per phase, the most cited one") {
     CHECK(r.marks[uint8_t(Phase::tube)] == 2);
     CHECK(r.marks[uint8_t(Phase::other)] == 1);
     CHECK(r.most_marked == Phase::unload);
-    CHECK(r.verdict == Verdict::clean); // les marques ne changent pas le verdict
+    CHECK(r.verdict == Verdict::regular); // les marques ne changent pas le verdict
 
     // Égalité : la première phase dans l'ordre
     CHECK(of(regular(10), 0, 0, { { 1, Phase::other }, { 2, Phase::extruder } }).most_marked == Phase::extruder);
-    // Une phase inconnue compte dans « autre »
+    // Une phase inconnue compte dans « galet ou extrudeur »
     CHECK(of(regular(10), 0, 0, { { 1, Phase(42) } }).marks[uint8_t(Phase::other)] == 1);
 }

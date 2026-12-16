@@ -27,4 +27,9 @@ bool screen_off();
 /// « Mettre en veille maintenant ». @return false : imprimante occupée
 bool sleep_now();
 
+/// Retour du 16/12 : écran et lumières éteints pendant l'impression (appui long de la molette sur l'accueil ou l'écran
+/// Impression) ; l'impression continue. @param from_button l'appui long : son relâchement
+/// n'allume pas. @return false : pas d'impression
+bool dim_now(bool from_button);
+
 } // namespace od3d::sleep

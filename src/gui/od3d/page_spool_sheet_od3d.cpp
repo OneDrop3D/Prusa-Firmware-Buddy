@@ -22,7 +22,8 @@ void draw_spool_sheet(ui::Canvas &c, const SpoolSheetModel &m) {
     for (uint8_t i = 0; i < SpoolSheetModel::tag_count; ++i) {
         const SpoolSheetModel::Action &a = m.actions[i];
         if (a.shown) {
-            ui::button(c, spool_sheet::action(i), { .label = a.label, .icon = a.icon, .look = a.look }, ui::state(m.focus, i, a.enabled));
+            const Rect16 body = i == SpoolSheetModel::tag_main && m.main_alone ? spool_sheet::main_alone : spool_sheet::action(i);
+            ui::button(c, body, { .label = a.label, .icon = a.icon, .look = a.look }, ui::state(m.focus, i, a.enabled));
         }
     }
 }

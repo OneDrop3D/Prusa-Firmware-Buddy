@@ -2,6 +2,7 @@
 #include "screen_spool_od3d.hpp"
 
 #include "menu_od3d.hpp"
+#include "op_status_gui_od3d.hpp"
 #include "page_mmu_speed_od3d.hpp" // measure::note_columns
 #include "value_editor_od3d.hpp"
 
@@ -11,6 +12,7 @@
 #include <cstdio>
 #include <cstring>
 #include <feature/od3d/e_jump_od3d.hpp>
+#include <feature/od3d/filament_memory_od3d.hpp>
 #include <feature/od3d/pa_od3d.hpp>
 #include <feature/od3d/spool_calib_od3d.hpp>
 #include <feature/od3d/spool_usage_od3d.hpp>
@@ -33,6 +35,9 @@ namespace {
         uint8_t material = 0; ///< index dans materials
         int8_t paint = -1; ///< index dans atelier::paints, -1 = couleur du préréglage
         uint16_t net_g = 1000; ///< poids net de la bobine neuve (F13)
+        /// Un filament allait jusqu'à la tête : déchargé d'abord (M702), le préchargement (M704) part à la fin
+        bool unload_first = false;
+        uint8_t unloaded_slot = 0; ///< l'emplacement du déchargement, tel que l'écran de progression l'a pris
     };
     Wizard wizard;
 
@@ -78,12 +83,36 @@ namespace {
     /// Le bouton principal : les étapes 1 et 2 passent par le MMU ; aucune pendant une impression (UI-33 : l'étape 3
     /// efface les mesures de la bobine et change sa matière)
     bool primary_allowed() {
-        return atelier::can_run() && (wizard.step == 3 || atelier::mmu_active());
+        // Pendant le déchargement qui précède le préchargement : « Précharger » enverrait la même chose une 2e fois
+        const bool unloading = wizard.unload_first && op_status::now().active;
+        return atelier::can_run() && !unloading && (wizard.step == 3 || atelier::mmu_active());
     }
 
+    /// Retour du 16/12 (« il faut désactiver le fait qu'il faille obligatoirement pas de filament dans la buse ») : le MMU
+    /// refuse de bouger son sélecteur si un filament va jusqu'à la tête (E32773 FILAMENT_ALREADY_LOADED, Prusa grise
+    /// « Précharger »). Au lieu de griser « Insérer une bobine », on décharge d'abord la bobine de la buse (M702 W2), puis
+    /// on précharge (continue_after_unload)
     void start_insert() {
         wizard.step = 2;
+        if (atelier::filament_in_nozzle()) {
+            wizard.unloaded_slot = filament_memory::loaded_slot().value_or(wizard.slot);
+            wizard.unload_first = atelier::run(Op::unload, wizard.unloaded_slot);
+            return;
+        }
+        wizard.unload_first = false;
         atelier::run(Op::preload, wizard.slot); // le MMU attend le filament et l'arrête au FINDA
+    }
+
+    /// Le déchargement d'abord est fini (machine de Prusa refermée, plus rien au capteur de la tête) : le préchargement.
+    /// Pas avant : la demande de l'atelier nomme l'opération du bandeau et ce que permet « Annuler ». Un déchargement qui
+    /// échoue laisse le filament au capteur : rien ne part, « Précharger » le relance. Rend vrai si l'étape change
+    bool continue_after_unload() {
+        if (!wizard.unload_first || !atelier::request_served(Op::unload, wizard.unloaded_slot) || op_status::now().active || atelier::filament_in_nozzle()) {
+            return false;
+        }
+        wizard.unload_first = false;
+        atelier::run(Op::preload, wizard.slot);
+        return true;
     }
 
 } // namespace
@@ -141,6 +170,7 @@ ScreenChangeSpool::ScreenChangeSpool(std::index_sequence<I...>)
         model.weight[i] = ui::raw(i < std::size(weight_labels) ? weight_labels[i] : other_weight.data());
     }
     model.slot = wizard.slot;
+    continue_after_unload();
     // L'écran de progression a montré le préchargement pendant que l'assistant était fermé : étape 3
     if (wizard.step == 2 && atelier::request_served(Op::preload, wizard.slot)) {
         wizard.step = 3;
@@ -252,7 +282,9 @@ void ScreenChangeSpool::finish() {
 void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     switch (event) {
     case GUI_event_t::LOOP:
-        if (wizard.step == 2 && atelier::request_served(Op::preload, wizard.slot)) {
+        if (continue_after_unload()) {
+            layout();
+        } else if (wizard.step == 2 && atelier::request_served(Op::preload, wizard.slot)) {
             wizard.step = 3;
             layout();
         } else {
@@ -298,7 +330,8 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
                 layout();
                 break;
             case 2:
-                atelier::run(Op::preload, wizard.slot);
+                start_insert(); // le filament a pu revenir à la tête : déchargé d'abord
+                layout();
                 break;
             default:
                 finish();

@@ -15624,3 +15624,8 @@ msgstr "Prueba del MMU en curso"
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Wait until the MMU is ready."
 msgstr "Espera a que el MMU esté listo."
+
+#: src/gui/od3d/atelier_od3d.cpp
+#, c-format
+msgid "violet %s"
+msgstr "%s violeta"

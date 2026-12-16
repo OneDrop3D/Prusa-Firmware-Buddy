@@ -24,7 +24,7 @@ namespace od3d {
 // ---- Assistant « Changer la bobine » ----
 
 struct ChangeSpoolModel {
-    static constexpr uint8_t materials = 6, paints = 8, weights = 6;
+    static constexpr uint8_t materials = 6, paints = 9, weights = 6;
     /// Dans l'ordre de la molette : matières, couleurs, poids, « Annuler », le bouton principal
     enum Tag : uint8_t {
         tag_material0 = 0,

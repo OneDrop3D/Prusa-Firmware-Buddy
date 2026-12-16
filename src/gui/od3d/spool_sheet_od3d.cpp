@@ -142,11 +142,13 @@ namespace {
         const bool reachable = mmu || ((HAS_TOOLCHANGER() || index == 0) && tool.is_enabled());
         // Le MMU ne peut ni précharger, ni éjecter, ni couper si un filament va jusqu'à la tête (comme le menu Prusa)
         const bool mmu_free = mmu && idle && !atelier::filament_in_nozzle();
+        // « Insérer » et « Changer » passent par l'assistant, qui décharge d'abord la buse (retour du 16/12)
+        const bool mmu_ready = mmu && idle;
 
         SpoolSheetModel::Action &main = a[Tag::tag_main];
         if (!type && atelier::mmu_enabled()) {
             main_choice = Choice::insert;
-            main = { .label = ui::tr(N_("Insert a spool")), .icon = &img::spool_16x16, .look = ui::Look::primary, .enabled = mmu_free };
+            main = { .label = ui::tr(N_("Insert a spool")), .icon = &img::spool_16x16, .look = ui::Look::primary, .enabled = mmu_ready };
         } else if (loaded && type) {
             // Sans MMU, l'outil 0 est toujours choisi : sans matière, c'est un chargement (Prusa demande la matière)
             main_choice = Choice::unload;
@@ -156,7 +158,8 @@ namespace {
             main = { .label = ui::tr(N_("Load to nozzle")), .icon = &img::nozzle_16x16, .look = ui::Look::primary, .enabled = idle && reachable };
         }
 
-        for (const Tag t : { Tag::tag_change, Tag::tag_preload, Tag::tag_eject, Tag::tag_cut }) {
+        a[Tag::tag_change].enabled = mmu_ready;
+        for (const Tag t : { Tag::tag_preload, Tag::tag_eject, Tag::tag_cut }) {
             a[t].enabled = mmu_free;
         }
         // UI-33 : changer la matière efface le PA, le débit et le saut de la bobine, et change sa matière en pleine pièce
@@ -187,8 +190,14 @@ namespace {
 #endif
 
         // INDX : ni PA mesuré ni MMU (changement de bobine, utilisation, préchargement...) : chargement et déchargement
+        const bool main_alone = !type || !(HAS_LOADCELL() && HAS_MMU2());
+        if (main_alone) {
+            // Seul dans la fiche (retour du 16/12, « il est petit ») : sur toute la largeur et la hauteur de deux rangées
+            model.main_alone = true;
+            zones[Tag::tag_main].move(spool_sheet::main_alone);
+        }
         for (uint8_t i = 0; i < SpoolSheetModel::tag_count; ++i) {
-            if (i != Tag::tag_main && i != Tag::tag_close && (!type || !(HAS_LOADCELL() && HAS_MMU2()))) {
+            if (i != Tag::tag_main && i != Tag::tag_close && main_alone) {
                 a[i].shown = false; // emplacement vide : seul le bouton principal (SPEC_G.md §3.3)
                 zones[i].Hide();
             } else {

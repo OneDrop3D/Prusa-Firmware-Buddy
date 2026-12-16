@@ -101,6 +101,7 @@ namespace tint {
     inline constexpr Color yellow = Color::from_raw(0xF2C14E);
     inline constexpr Color green = Color::from_raw(0x2E9E5B);
     inline constexpr Color blue = Color::from_raw(0x2F6FD6);
+    inline constexpr Color violet = Color::from_raw(0x8E44C9); ///< retour du 16/12
 } // namespace tint
 
 /// Couleur d'une matière quand le préréglage n'en a pas (seuls les filaments ad hoc ont une couleur)

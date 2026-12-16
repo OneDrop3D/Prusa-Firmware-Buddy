@@ -72,7 +72,7 @@ namespace atelier {
         Color color;
         const char *name; ///< format « blanc %s » / « %s blanc », traduit
     };
-    extern const std::array<Paint, 8> paints;
+    extern const std::array<Paint, 9> paints;
 
     /// « PLA blanc » si la bobine a une couleur de la liste, sinon « PLA » ; « - » sans bobine
     void spool_name(std::span<char> out, FilamentType type);

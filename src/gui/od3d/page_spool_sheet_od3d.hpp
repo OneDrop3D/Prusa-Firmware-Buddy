@@ -34,6 +34,7 @@ struct SpoolSheetModel {
     std::array<char, 40> name {}; ///< « Emplacement 2 · PLA blanc »
     std::array<char, 72> status {}; ///< « Dans le MMU · 215/60° · ~523 g »
     bool warning = false; ///< l'état est une alerte (pointe du filament qui dérive)
+    bool main_alone = false; ///< emplacement vide, INDX : l'action principale seule, en grand (spool_sheet::main_alone)
     std::array<Action, tag_count> actions {};
 };
 
@@ -72,6 +73,8 @@ namespace spool_sheet {
     }
     /// Bobine, nom et état : à droite de « Fermer »
     inline constexpr Rect16 identity = layout::after(head, close_w);
+    /// L'action principale quand elle est seule : toute la largeur, de la rangée principale à celle des trois actions
+    inline constexpr Rect16 main_alone = layout::top(under_head, int16_t(actions_row.Top() - under_head.Top() + actions_row.Height()));
 
 } // namespace spool_sheet
 

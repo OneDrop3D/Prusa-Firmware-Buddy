@@ -1289,6 +1289,31 @@ bool auto_active() {
     return plan.active;
 }
 
+namespace {
+    /// Paramètres d'un texte (« %d », « %s » ; « %% » n'en est pas un). FormatBuilder arrête le firmware
+    /// (std::terminate, « aborted ») sur un paramètre de trop : retour du 16/12, « aborted 08163E43 » au départ de chaque
+    /// impression multicouleur (« PA non mesuré : %d couleurs à calibrer » recevait n et k). Les traductions ont les
+    /// mêmes paramètres que l'anglais (traductions_od3d.py controle, en CI)
+    constexpr uint8_t param_count(const char *msgid) {
+        uint8_t count = 0;
+        for (const char *c = msgid; *c; ++c) {
+            if (*c != '%') {
+                continue;
+            }
+            if (c[1] == '%') {
+                ++c;
+            } else {
+                ++count;
+            }
+        }
+        return count;
+    }
+    static_assert(param_count("PA not measured: MMU not ready") == 0);
+    static_assert(param_count("PA not measured: %d colors to calibrate, measure them on their sheets") == 1);
+    static_assert(param_count("Slot %d PA measured: K = %s") == 2);
+    static_assert(param_count("100%% %d") == 1);
+} // namespace
+
 void gui_step() {
     static uint8_t seen = 0;
     const uint8_t serial = told.serial.load(std::memory_order_acquire);
@@ -1304,7 +1329,17 @@ void gui_step() {
     seen = serial;
     StringViewUtf8Parameters<16> params;
     char text[72];
-    _(msgid).formatted(params, n, k.data()).copyToRAM(text, sizeof(text));
+    switch (param_count(msgid)) {
+    case 0:
+        _(msgid).copyToRAM(text, sizeof(text));
+        break;
+    case 1:
+        _(msgid).formatted(params, n).copyToRAM(text, sizeof(text)); // toujours « %d » (tell)
+        break;
+    default:
+        _(msgid).formatted(params, n, k.data()).copyToRAM(text, sizeof(text)); // « %d … %s »
+        break;
+    }
     if (char *copy = strdup(text)) {
         print_status_message().show_temporary<PrintStatusMessage::custom>({ std::shared_ptr<const char[]>(copy, [](char *str) { free(str); }) });
     }

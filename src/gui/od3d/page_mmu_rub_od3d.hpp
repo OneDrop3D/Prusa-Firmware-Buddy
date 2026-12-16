@@ -1,0 +1,66 @@
+/// @file
+/// OneDrop3D (T188) : le test de frottement du MMU en page, au gabarit « écran de mesure » (doc/od3d/STYLE.md §7), sur la
+/// forme de page_mmu_speed_od3d. Trois vues : avant (ce que fait le test), pendant (le cycle, la phase du MMU, le gros
+/// bouton « J'entends frotter »), après (le verdict, les nombres, les trois phases, les frottements entendus). La note,
+/// puis le pied « Démarrer » (« Arrêter » pendant le test) et le nombre de cycles. L'écran (screen_mmu_rub_od3d.hpp)
+/// remplit le modèle et pose les cibles.
+#pragma once
+
+#include "layout_od3d.hpp"
+#include "style_od3d.hpp"
+#include "ui_od3d.hpp"
+
+#include <array>
+#include <cstdint>
+#include <img_resources.hpp>
+
+namespace od3d {
+
+struct MmuRubModel {
+    /// Dans l'ordre de la molette : le gros bouton (pendant le test), puis le pied
+    enum Tag : uint8_t { tag_rub, tag_action, tag_cycles, tag_count };
+    enum class View : uint8_t { before, during, after };
+    static constexpr uint8_t note_lines = 2;
+
+    /// Une phase chronométrée, après le test
+    struct PhaseLine {
+        ui::Text name {}; ///< en mots simples
+        std::array<char, 24> range {}; ///< « 2.1 - 2.4 s »
+        bool irregular = false; ///< repère d'avertissement
+    };
+
+    ui::Chrome chrome {}; ///< chrome.focus : la cible (Tag)
+    View view = View::before;
+    // Pendant
+    std::array<char, 24> cycle {}; ///< « Cycle 7 / 25 »
+    ui::Text phase {}; ///< la phase du MMU en ce moment
+    std::array<char, 32> heard {}; ///< « Frottement noté : 3 » ; vide avant le premier appui
+    // Après
+    ui::Text verdict {};
+    style::Tone tone = style::Tone::neutral; ///< son repère : danger (erreur), warning (glissement, réessais), ok
+    std::array<char, 64> counts {}; ///< « Cycles 25/25, erreurs 0, réessais 1 »
+    std::array<PhaseLine, 3> phases {}; ///< entrée dans le sélecteur, arrivée à l'extrudeur, retour vers le MMU
+    std::array<char, 96> rubs {}; ///< « Frottement entendu : 4 », puis « Surtout : Retour vers le MMU » à la ligne
+    // Toujours
+    std::array<char, 160> note {}; ///< refus et ce qu'il faut faire, conseil, consigne
+    style::Tone note_tone = style::Tone::neutral;
+    bool busy = false; ///< « Arrêter » à la place de « Démarrer »
+    std::array<char, 16> cycles {}; ///< « 25 cycles »
+    std::array<bool, tag_count> enabled {};
+};
+
+namespace mmu_rub_page {
+    inline constexpr Rect16 body = layout::body(MmuRubModel::note_lines);
+    /// Pendant le test : le cycle et la phase en haut, le gros bouton « J'entends frotter » dessous
+    inline constexpr Rect16 status = layout::share_rows(body, { 1, 1 }, 0);
+    inline constexpr Rect16 rub = layout::share_rows(body, { 1, 1 }, 1);
+
+    /// Le corps d'une cible : le gros bouton, puis les boutons du pied (l'action en bas à gauche)
+    constexpr Rect16 target(uint8_t tag) {
+        return tag == MmuRubModel::tag_rub ? rub : layout::footer_button(uint8_t(tag - MmuRubModel::tag_action));
+    }
+} // namespace mmu_rub_page
+
+void draw_mmu_rub(ui::Canvas &c, const MmuRubModel &m);
+
+} // namespace od3d

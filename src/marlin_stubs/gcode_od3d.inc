@@ -49,6 +49,9 @@
         case 2002: // OneDrop3D (N4)
             PrusaGcodeSuite::M2002();
             break;
+        case 2007: // OneDrop3D (T188) : test de frottement du MMU
+            PrusaGcodeSuite::M2007();
+            break;
 #endif
 #if HAS_LOADCELL() && HAS_MMU2()
         case 1995: // OneDrop3D (F5)

@@ -62,6 +62,10 @@ Saved saved();
 /// Au démarrage, avant celui du MMU : la vitesse enregistrée part avec les registres d'initialisation
 void plan_saved();
 
+/// Fil de Marlin : ce qui empêche un test de chargement à froid avec la bobine de slot (impression, MMU, capteur de
+/// l'extrudeur, filament dans l'extrudeur ou dans le sélecteur) ; Result::none : rien. Aussi le test de frottement (T188)
+Result refusal(uint8_t slot);
+
 /// Fil de Marlin (M2002 P) : bloquant, toute la mesure
 Result measure(uint8_t slot);
 

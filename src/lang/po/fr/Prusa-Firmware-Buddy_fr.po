@@ -14745,3 +14745,152 @@ msgid ""
 msgstr ""
 "Stylo pas senti, moins d'1 mm sous le contact attendu.\n"
 "Recherche complète, test du capteur d'abord."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Rub test"
+msgstr "Test de frottement"
+
+#: src/gui/od3d/page_mmu_rub_od3d.cpp
+msgid ""
+"The MMU pushes the filament to the extruder, then brings it back. No "
+"heating. The filament does not change."
+msgstr ""
+"Le MMU pousse le filament jusqu'à l'extrudeur, puis le ramène. Sans "
+"chauffer. Le filament ne change pas."
+
+#: src/gui/od3d/page_mmu_rub_od3d.cpp
+msgid "When you hear rubbing, press the big button."
+msgstr "Quand vous entendez frotter, appuyez sur le gros bouton."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Start, then choose the spool. About 30 s per cycle."
+msgstr "Démarrer, puis choisissez la bobine. Environ 30 s par cycle."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid "Cycle %d / %d"
+msgstr "Cycle %d / %d"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid "Rubbing noted: %d"
+msgstr "Frottement noté : %d"
+
+#: src/gui/od3d/page_mmu_rub_od3d.cpp
+msgid "I hear rubbing"
+msgstr "J'entends frotter"
+
+#: src/gui/od3d/page_mmu_rub_od3d.cpp
+msgid "Stop the test"
+msgstr "Arrêter"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Stop: at the end of the cycle."
+msgstr "Arrêt : à la fin du cycle."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid "%d cycles"
+msgstr "%d cycles"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Into the selector"
+msgstr "Entrée dans le sélecteur"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Arriving at the extruder"
+msgstr "Arrivée à l'extrudeur"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Back to the MMU"
+msgstr "Retour vers le MMU"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Through the tube"
+msgstr "Avance dans le tube"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Other step"
+msgstr "Autre étape"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "The MMU had an error."
+msgstr "Le MMU a eu une erreur."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "The filament slips on the way in."
+msgstr "Le filament glisse à l'aller."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "The filament slips on the way back."
+msgstr "Le filament glisse au retour."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "The MMU had to retry."
+msgstr "Le MMU a dû réessayer."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Nothing abnormal."
+msgstr "Rien d'anormal."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Too few cycles to judge."
+msgstr "Trop peu de cycles pour juger."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid "Cycles %d/%d, errors %d, retries %d"
+msgstr "Cycles %d/%d, erreurs %d, réessais %d"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid "Rubbing heard: %d"
+msgstr "Frottement entendu : %d"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid ""
+"Rubbing heard: %d\n"
+"Mostly: %s"
+msgstr ""
+"Frottement entendu : %d\n"
+"Surtout : %s"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid "Advice: Prusa speed (%d mm/s), in Pulley speed."
+msgstr "Conseil : vitesse de Prusa (%d mm/s), dans Vitesse de la poulie."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Stopped. The filament is back in the MMU."
+msgstr "Arrêté. Le filament est rangé dans le MMU."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Test stopped at the first error."
+msgstr "Test arrêté à la première erreur."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Test finished."
+msgstr "Test fini."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid "After cycle %d, the filament did not come back to the MMU. Unload it."
+msgstr "Après le cycle %d, le filament n'est pas revenu au MMU. Déchargez-le."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "MMU not ready. Turn it on, then wait."
+msgstr "MMU pas prêt. Allumez-le, puis attendez."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Extruder sensor off or faulty. Check it in the settings."
+msgstr ""
+"Capteur de l'extrudeur éteint ou en panne. Vérifiez-le dans les réglages."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Filament in the extruder. Unload it first."
+msgstr "Filament dans l'extrudeur. Déchargez-le d'abord."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Filament in the selector. Unload it first."
+msgstr "Filament dans le sélecteur. Déchargez-le d'abord."

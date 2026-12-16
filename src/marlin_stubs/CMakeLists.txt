@@ -20,6 +20,7 @@ target_sources(
           M1998_od3d.cpp
           M1999_od3d.cpp
           M2002_od3d.cpp
+          M2007_od3d.cpp
           M2001_od3d.cpp
           M2010_od3d.cpp
           M306_od3d.cpp

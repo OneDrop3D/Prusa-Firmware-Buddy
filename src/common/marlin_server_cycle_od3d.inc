@@ -14,6 +14,7 @@
     od3d::ptfe::step(); // OneDrop3D (F41) : position de la poulie quand le capteur de l'extrudeur voit le filament
     od3d::filament_memory::step(); // OneDrop3D (F43) : filament chargé retenu après un redémarrage
     od3d::mmu_speed::step(); // OneDrop3D (N4) : avance lente pendant les cycles de M2002
+    od3d::mmu_rub::step(); // OneDrop3D (T188) : phases du MMU et « J'entends frotter » pendant M2007
     od3d::tip::step(); // OneDrop3D (F10) : pointe du filament à chaque changement d'outil
 #endif
 

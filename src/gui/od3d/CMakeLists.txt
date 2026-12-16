@@ -48,10 +48,11 @@ if(NOT HAS_INDX)
   target_sources(firmware PRIVATE screen_mpc_od3d.cpp screen_skew_od3d.cpp)
 endif()
 if(HAS_MMU2)
-  # Écrans du MMU : changement de bobine (M704/M705), tube PTFE, vitesse de la poulie, mise à jour USB (l'étagère de
-  # l'Atelier, screen_mmu_od3d.cpp, sert aussi à l'INDX : ses parties MMU y sont sous HAS_MMU2)
+  # Écrans du MMU : changement de bobine (M704/M705), tube PTFE, vitesse de la poulie, test de frottement, mise à jour
+  # USB (l'étagère de l'Atelier, screen_mmu_od3d.cpp, sert aussi à l'INDX : ses parties MMU y sont sous HAS_MMU2)
   target_sources(
-    firmware PRIVATE screen_mmu_speed_od3d.cpp screen_mmu_usb_od3d.cpp screen_ptfe_od3d.cpp screen_spool_od3d.cpp
+    firmware PRIVATE screen_mmu_rub_od3d.cpp screen_mmu_speed_od3d.cpp screen_mmu_usb_od3d.cpp screen_ptfe_od3d.cpp
+                     screen_spool_od3d.cpp
     )
 endif()
 if(HAS_MANUAL_BELT_TUNING AND HAS_INPUT_SHAPER_CALIBRATION)
@@ -95,8 +96,8 @@ target_sources(firmware PRIVATE page_shelf_od3d.cpp page_panels_od3d.cpp page_sp
 # par l'USB, déplacer les axes, températures. Pages pures : sans condition (l'édition des liens retire celles qu'un
 # firmware n'appelle pas)
 target_sources(
-  firmware PRIVATE page_spool_od3d.cpp page_mmu_speed_od3d.cpp page_spool_calib_od3d.cpp page_mmu_usb_od3d.cpp
-                   page_move_od3d.cpp page_temperatures_od3d.cpp
+  firmware PRIVATE page_spool_od3d.cpp page_mmu_speed_od3d.cpp page_mmu_rub_od3d.cpp page_spool_calib_od3d.cpp
+                   page_mmu_usb_od3d.cpp page_move_od3d.cpp page_temperatures_od3d.cpp
   )
 # Imprimer au gabarit du moteur par bandes (PLAN_2026-12-10_interface.md §7.8, T104) : la grille des fichiers, « Avant
 # l'impression » et les objets à annuler en pages

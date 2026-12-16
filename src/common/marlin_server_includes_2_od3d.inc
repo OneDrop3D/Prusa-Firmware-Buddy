@@ -20,6 +20,7 @@
     #include <feature/od3d/ptfe_od3d.hpp> // OneDrop3D (F41)
     #include <feature/od3d/filament_memory_od3d.hpp> // OneDrop3D (F43)
     #include <feature/od3d/mmu_speed_od3d.hpp> // OneDrop3D (N4)
+    #include <feature/od3d/mmu_rub_od3d.hpp> // OneDrop3D (T188)
     #include <feature/od3d/tip_od3d.hpp> // OneDrop3D (F10)
 #endif
 #if HAS_PAUSE()

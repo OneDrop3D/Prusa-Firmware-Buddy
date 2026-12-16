@@ -2,9 +2,11 @@
 /// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.10, fiche T106) : les écrans de mesure de l'Atelier dans le banc
 /// d'images, avec les vraies fonctions de dessin : vitesse de la poulie (page_mmu_speed_od3d), débit et température
 /// d'une bobine (page_spool_calib_od3d, la courbe est une fenêtre directe sur l'imprimante : ici un tracé d'exemple),
-/// mise à jour du MMU par l'USB (page_mmu_usb_od3d). L'en-tête et les onglets : ui::header et ui::tab_bar.
+/// mise à jour du MMU par l'USB (page_mmu_usb_od3d), test de frottement du MMU (page_mmu_rub_od3d, T188). L'en-tête et
+/// les onglets : ui::header et ui::tab_bar.
 #include "banc.hpp"
 
+#include <gui/od3d/page_mmu_rub_od3d.hpp>
 #include <gui/od3d/page_mmu_speed_od3d.hpp>
 #include <gui/od3d/page_mmu_usb_od3d.hpp>
 #include <gui/od3d/page_spool_calib_od3d.hpp>
@@ -78,6 +80,48 @@ MmuSpeedModel example_speed(bool running) {
     m.enabled = { true, !running, !running };
     m.chrome.focus = MmuSpeedModel::tag_action;
     return m;
+}
+
+// ---- Test de frottement (T188) ----
+
+MmuRubModel example_rub(MmuRubModel::View view) {
+    using V = MmuRubModel::View;
+    MmuRubModel m { .chrome = chrome_of(ui::tr(N_("Rub test"))) };
+    m.view = view;
+    m.busy = view == V::during;
+    set(m.cycles, "25 cycles");
+    m.enabled = { view == V::during, true, view != V::during };
+    m.chrome.focus = view == V::during ? MmuRubModel::tag_rub : MmuRubModel::tag_action;
+    switch (view) {
+    case V::before:
+        set(m.note, "D\xC3\xA9marrer, puis choisissez la bobine. Environ 30 s par cycle.");
+        break;
+    case V::during:
+        set(m.cycle, "Cycle 7 / 25");
+        m.phase = ui::tr(N_("Arriving at the extruder"));
+        set(m.heard, "Frottement not\xC3\xA9 : 3");
+        set(m.note, "Arr\xC3\xAAt : \xC3\xA0 la fin du cycle.");
+        break;
+    case V::after:
+        m.verdict = ui::tr(N_("The filament slips on the way in."));
+        m.tone = style::Tone::warning;
+        set(m.counts, "Cycles 25/25, erreurs 0, r\xC3\xA9" "essais 1");
+        m.phases[0] = { .name = ui::tr(N_("Into the selector")) };
+        set(m.phases[0].range, "2.1 - 2.4 s");
+        m.phases[1] = { .name = ui::tr(N_("Arriving at the extruder")), .irregular = true };
+        set(m.phases[1].range, "1.1 - 2.6 s");
+        m.phases[2] = { .name = ui::tr(N_("Back to the MMU")) };
+        set(m.phases[2].range, "5.0 - 5.3 s");
+        set(m.rubs, "Frottement entendu : 4\nSurtout : Avance dans le tube");
+        set(m.note, "Conseil : vitesse de Prusa (95 mm/s), dans Vitesse de la poulie.");
+        m.note_tone = style::Tone::warning;
+        break;
+    }
+    return m;
+}
+
+void rub_page(ui::Canvas &c, const MmuRubModel &m) {
+    whole(c, m, draw_mmu_rub);
 }
 
 // ---- Débit et température ----
@@ -158,6 +202,9 @@ void usb_page(ui::Canvas &c, const MmuUsbModel &m) {
 TEST_CASE("od3d banc: workshop measures (T106)") {
     banc::page("vitesse-poulie", speed_page, example_speed(false));
     banc::page("vitesse-poulie-mesure", speed_page, example_speed(true));
+    banc::page("frottement-avant", rub_page, example_rub(MmuRubModel::View::before));
+    banc::page("frottement-pendant", rub_page, example_rub(MmuRubModel::View::during));
+    banc::page("frottement-apres", rub_page, example_rub(MmuRubModel::View::after));
     banc::page("debit-temperature", calib_page, example_calib(true));
     banc::page("debit-temperature-vide", calib_page, example_calib(false));
     banc::page("mmu-usb", usb_page, example_usb(false, false));

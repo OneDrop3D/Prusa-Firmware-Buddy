@@ -15439,3 +15439,151 @@ msgid ""
 msgstr ""
 "Penna non sentita, meno di 1 mm sotto il contatto previsto.\n"
 "Ricerca completa, prima il test del sensore."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Rub test"
+msgstr "Test di sfregamento"
+
+#: src/gui/od3d/page_mmu_rub_od3d.cpp
+msgid ""
+"The MMU pushes the filament to the extruder, then brings it back. No "
+"heating. The filament does not change."
+msgstr ""
+"L'MMU spinge il filamento fino all'estrusore, poi lo riporta indietro. Senza"
+" riscaldare. Il filamento non cambia."
+
+#: src/gui/od3d/page_mmu_rub_od3d.cpp
+msgid "When you hear rubbing, press the big button."
+msgstr "Se senti uno sfregamento, premi il pulsante grande."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Start, then choose the spool. About 30 s per cycle."
+msgstr "Avvia, poi scegli la bobina. Circa 30 s per ciclo."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid "Cycle %d / %d"
+msgstr "Ciclo %d / %d"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid "Rubbing noted: %d"
+msgstr "Sfregamento notato: %d"
+
+#: src/gui/od3d/page_mmu_rub_od3d.cpp
+msgid "I hear rubbing"
+msgstr "Sento sfregare"
+
+#: src/gui/od3d/page_mmu_rub_od3d.cpp
+msgid "Stop the test"
+msgstr "Ferma"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Stop: at the end of the cycle."
+msgstr "Stop: alla fine del ciclo."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid "%d cycles"
+msgstr "%d cicli"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Into the selector"
+msgstr "Ingresso nel selector"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Arriving at the extruder"
+msgstr "Arrivo all'estrusore"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Back to the MMU"
+msgstr "Ritorno all'MMU"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Through the tube"
+msgstr "Avanzamento nel tubo"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Other step"
+msgstr "Altra fase"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "The MMU had an error."
+msgstr "L'MMU ha avuto un errore."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "The filament slips on the way in."
+msgstr "Il filamento slitta all'andata."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "The filament slips on the way back."
+msgstr "Il filamento slitta al ritorno."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "The MMU had to retry."
+msgstr "L'MMU ha dovuto riprovare."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Nothing abnormal."
+msgstr "Niente di anomalo."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Too few cycles to judge."
+msgstr "Troppo pochi cicli per giudicare."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid "Cycles %d/%d, errors %d, retries %d"
+msgstr "Cicli %d/%d, errori %d, tentativi %d"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid "Rubbing heard: %d"
+msgstr "Sfregamento sentito: %d"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid ""
+"Rubbing heard: %d\n"
+"Mostly: %s"
+msgstr ""
+"Sfregamento sentito: %d\n"
+"Soprattutto: %s"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid "Advice: Prusa speed (%d mm/s), in Pulley speed."
+msgstr "Consiglio: velocità Prusa (%d mm/s), in Velocità puleggia."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Stopped. The filament is back in the MMU."
+msgstr "Fermato. Il filamento è tornato nell'MMU."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Test stopped at the first error."
+msgstr "Test fermato al primo errore."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Test finished."
+msgstr "Test finito."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid "After cycle %d, the filament did not come back to the MMU. Unload it."
+msgstr "Dopo il ciclo %d il filamento non è tornato nell'MMU. Scaricalo."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "MMU not ready. Turn it on, then wait."
+msgstr "MMU non pronto. Accendilo, poi attendi."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Extruder sensor off or faulty. Check it in the settings."
+msgstr "Sensore estrusore spento o guasto. Controllalo nelle impostazioni."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Filament in the extruder. Unload it first."
+msgstr "Filamento nell'estrusore. Prima scaricalo."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Filament in the selector. Unload it first."
+msgstr "Filamento nel selector. Prima scaricalo."

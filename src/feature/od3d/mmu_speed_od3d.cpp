@@ -129,24 +129,28 @@ void plan_saved() {
     MMU2::mmu2.PlanPulleyFeedRate(speed_of(saved()));
 }
 
-Result measure(uint8_t slot) {
-    measurement = Measurement { .result = Result::running, .slot = slot };
+Result refusal(uint8_t slot) {
     if (marlin_server::is_printing()) {
-        return finish(Result::refused_printing);
+        return Result::refused_printing;
     }
     if (slot >= slots || MMU2::mmu2.State() != MMU2::xState::Active) {
-        return finish(Result::refused_mmu);
+        return Result::refused_mmu;
     }
     switch (extruder_sensor()) {
     case FilamentSensorState::NoFilament:
         break;
     case FilamentSensorState::HasFilament:
-        return finish(Result::refused_extruder);
+        return Result::refused_extruder;
     default:
-        return finish(Result::refused_sensor);
+        return Result::refused_sensor;
     }
-    if (MMU2::mmu2.FindaDetectsFilament()) {
-        return finish(Result::refused_selector);
+    return MMU2::mmu2.FindaDetectsFilament() ? Result::refused_selector : Result::none;
+}
+
+Result measure(uint8_t slot) {
+    measurement = Measurement { .result = Result::running, .slot = slot };
+    if (const Result refused = refusal(slot); refused != Result::none) {
+        return finish(refused);
     }
     running = true;
     publish();

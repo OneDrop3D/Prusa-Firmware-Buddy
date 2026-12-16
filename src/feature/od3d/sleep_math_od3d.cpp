@@ -21,6 +21,9 @@ bool Idle::step(uint32_t now_ms, const Settings &s, const Watch &w) {
         || (w.usb && !last.usb) // insertion seulement
         || (w.door_open && !last.door_open) // ouverture seulement (T173)
         || w.mmu != last.mmu;
+    if (dimmed_ && (!w.busy || w.needs_user || w.print_state != last.print_state || w.fsm_dim != last.fsm_dim || (w.door_open && !last.door_open))) {
+        dimmed_ = false;
+    }
     last = w;
 
     if (activity) {
@@ -35,6 +38,18 @@ bool Idle::step(uint32_t now_ms, const Settings &s, const Watch &w) {
 bool Idle::input(uint32_t now_ms, Input in, bool screen_off) {
     activity_ms = now_ms;
     const bool is_button = in == Input::button || in == Input::button_release;
+
+    if (dimmed_ && is_button && swallow_button) {
+        swallow_button = in != Input::button_release; // l'appui long qui a éteint : son relâchement n'allume pas
+        return true;
+    }
+    if (dimmed_) {
+        dimmed_ = false;
+        woke_ms = now_ms;
+        grace = true;
+        swallow_button = in == Input::button;
+        return true;
+    }
 
     if (asleep_) {
         asleep_ = false;
@@ -69,6 +84,15 @@ bool Idle::sleep_now(uint32_t now_ms) {
     if (!asleep_) {
         fall_asleep(now_ms);
     }
+    return true;
+}
+
+bool Idle::dim_now(bool printing, bool from_button) {
+    if (!printing || asleep_) {
+        return false;
+    }
+    dimmed_ = true;
+    swallow_button = from_button;
     return true;
 }
 

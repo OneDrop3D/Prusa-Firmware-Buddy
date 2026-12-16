@@ -1,10 +1,15 @@
 /// @file
 #include "sleep_gui_od3d.hpp"
+#include "op_status_gui_od3d.hpp"
+#include "screen_files_od3d.hpp"
+#include "screen_home_od3d.hpp"
+#include "screen_printing_od3d.hpp"
 #include "widgets_od3d.hpp"
 
 #include <feature/od3d/sleep_od3d.hpp>
 
 #include <ScreenHandler.hpp>
+#include <gui.hpp>
 #include <common/marlin_vars.hpp>
 #include <display.hpp>
 #include <marlin_client.hpp>
@@ -24,6 +29,23 @@ namespace {
     Idle idle;
     bool dark = false; ///< écran éteint
     RateLimiter<uint32_t> watch_limiter { 100 };
+
+    /// Retour du 16/12 (« quand on change de filament ou autre activité sur l'écran, il faudrait qu'elle arrête de se
+    /// mettre en veille ») : un écran qui attend l'utilisateur est une activité. Seuls l'accueil, la grille des fichiers
+    /// et l'écran d'impression (fin d'impression comprise) laissent venir la veille. Les écrans de Prusa reviennent seuls
+    /// à l'accueil au bout de 30 s (MENU_TIMEOUT_MS) ; les nôtres qui restent ouverts (assistant de bobine, Déplacer
+    /// les axes, mesures…) ont coupé ce retour parce qu'ils attendent quelqu'un. Une boîte bloquante (question,
+    /// avertissement) aussi.
+    bool screen_waits_for_user() {
+        if (gui_get_nesting() > 0) {
+            return true;
+        }
+        const Screens *screens = Screens::Access();
+        if (!screens || !screens->Get()) {
+            return false;
+        }
+        return !screens->IsScreenOpened<ScreenHome>() && !screens->IsScreenOpened<ScreenFiles>() && !screens->IsScreenOpened<ScreenPrinting>();
+    }
 
     Watch watch() {
         auto &vars = marlin_vars();
@@ -51,11 +73,13 @@ namespace {
 #if HAS_DOOR_SENSOR()
             .door_open = buddy::door_sensor().state() == buddy::DoorSensor::State::door_open,
 #endif
+            .fsm_dim = top && top->fsm_type != ClientFSM::Load_unload ? fsm : uint8_t(0),
+            .needs_user = op_status::now().active && op_status::now().need != op_status::Need::none,
         };
     }
 
     void apply(const Settings &s) {
-        const bool want_dark = idle.asleep() && s.screen;
+        const bool want_dark = (idle.asleep() && s.screen) || idle.dimmed(); // éteint pendant l'impression : toujours noir
         if (want_dark != dark) {
             dark = want_dark;
             // Rétroéclairage : LEDManager::update_lcd_brightness lit screen_off() (0 en veille, la luminosité réglée au
@@ -71,7 +95,8 @@ namespace {
                 }
             }
         }
-        publish(s.enabled, idle.asleep() && s.light, idle.asleep() && s.fans, idle.asleep());
+        // Éteint pendant l'impression : les lumières aussi, rien d'autre (ni ventilateurs, ni moteurs, ni chauffes)
+        publish(s.enabled, (idle.asleep() && s.light) || idle.dimmed(), idle.asleep() && s.fans, idle.asleep());
     }
 
 } // namespace
@@ -80,6 +105,9 @@ void gui_step() {
     const Settings s = settings();
     const uint32_t now = ticks_ms();
     if (watch_limiter.check(now)) {
+        if (screen_waits_for_user()) {
+            idle.keep_awake(now); // repousse la veille automatique ; « Mettre en veille maintenant » marche toujours
+        }
         idle.step(now, s, watch());
         if (const Due due = idle.take_due(now, s); due.motors || due.heaters) {
             request(due);
@@ -109,6 +137,12 @@ bool screen_off() {
 
 bool sleep_now() {
     return idle.sleep_now(ticks_ms());
+}
+
+bool dim_now(bool from_button) {
+    const bool done = idle.dim_now(marlin_client::is_printing(), from_button);
+    apply(settings()); // noir tout de suite : le dessin de ce tour ne repeint pas l'écran
+    return done;
 }
 
 } // namespace od3d::sleep

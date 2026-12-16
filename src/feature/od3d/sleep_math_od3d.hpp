@@ -68,6 +68,10 @@ struct Watch {
     bool usb = false; ///< clé insérée
     uint16_t mmu = 0; ///< état du MMU et FINDA
     bool door_open = false; ///< porte ouverte (T173)
+    /// Écran éteint pendant l'impression (retour du 16/12) : machine à états du dessus + 1 hors chargement et
+    /// déchargement (un changement d'outil du MMU ne rallume pas), 0 : aucune
+    uint8_t fsm_dim = 0;
+    bool needs_user = false; ///< une question ou une erreur attend une réponse (op_status : Need::answer, Need::fix)
 };
 
 enum class Input : uint8_t {
@@ -110,6 +114,23 @@ public:
     /// « Mettre en veille maintenant ». @return false : imprimante occupée, rien n'est fait
     bool sleep_now(uint32_t now_ms);
 
+    /// Retour du 16/12 : écran et lumières éteints pendant une impression, sans rien couper d'autre (ni moteurs, ni
+    /// chauffes, ni ventilateurs). Rallumés par un toucher ou la molette (l'entrée n'agit pas, comme au réveil), par une
+    /// question ou une erreur, une nouvelle machine à états (hors changement d'outil), la porte ouverte, un changement
+    /// d'état de l'impression (pause, fin) ou sa fin. @param from_button l'appui long de la molette : son relâchement
+    /// n'allume pas. @return false : pas d'impression
+    bool dim_now(bool printing, bool from_button);
+
+    bool dimmed() const { return dimmed_; }
+
+    /// Un écran attend l'utilisateur (retour du 16/12) : le délai de la veille automatique repart. Ne réveille pas une
+    /// imprimante déjà endormie (« Mettre en veille maintenant » depuis un écran de réglages)
+    void keep_awake(uint32_t now_ms) {
+        if (!asleep_) {
+            activity_ms = now_ms;
+        }
+    }
+
     bool asleep() const { return asleep_; }
 
     /// Coupures dues (chacune une fois par mise en veille)
@@ -124,6 +145,7 @@ private:
     uint32_t woke_ms = 0;
     bool started = false;
     bool asleep_ = false;
+    bool dimmed_ = false;
     bool grace = false; ///< réveil par une entrée, écran éteint : grace_ms à partir de woke_ms
     bool swallow_button = false; ///< réveil par le bouton : avaler jusqu'au relâchement
     bool motors_done = false;

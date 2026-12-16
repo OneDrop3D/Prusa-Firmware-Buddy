@@ -276,3 +276,102 @@ TEST_CASE("sleep: IMP-301, the heaters cut waits for the end of the soft bed coo
     CHECK(heaters_cut(true, true) == HeatersCut::keep); // descente en cours, endormie : la coupure attend sa fin
     CHECK(heaters_cut(true, false) == HeatersCut::drop); // réveillée : la coupure de la veille est oubliée
 }
+
+// Retour du 16/12 : un écran qui attend l'utilisateur repousse la veille automatique, sans empêcher « maintenant »
+TEST_CASE("sleep: a screen waiting for the user delays the automatic sleep") {
+    Fixture f;
+    f.idle.keep_awake(9 * min_ms);
+    f.idle.step(10 * min_ms, f.s, f.w);
+    CHECK_FALSE(f.idle.asleep());
+    f.idle.step(19 * min_ms, f.s, f.w);
+    CHECK(f.idle.asleep());
+    f.idle.keep_awake(20 * min_ms); // déjà endormie : ne la réveille pas
+    CHECK(f.idle.asleep());
+}
+
+// Retour du 16/12 : écran et lumières éteints pendant l'impression, rien d'autre
+TEST_CASE("sleep: dim during a print, never otherwise, no cuts") {
+    Fixture f;
+    CHECK_FALSE(f.idle.dim_now(false, false)); // pas d'impression
+    CHECK_FALSE(f.idle.dimmed());
+    f.w.busy = true;
+    f.idle.step(min_ms, f.s, f.w);
+    REQUIRE(f.idle.dim_now(true, false));
+    CHECK(f.idle.dimmed());
+    CHECK_FALSE(f.idle.asleep());
+    f.idle.step(100 * min_ms, f.s, f.w); // impression longue : reste éteint, sans veille ni coupure
+    CHECK(f.idle.dimmed());
+    CHECK_FALSE(f.idle.asleep());
+    const Due due = f.idle.take_due(100 * min_ms, f.s);
+    CHECK_FALSE(due.motors);
+    CHECK_FALSE(due.heaters);
+}
+
+TEST_CASE("sleep: dim is lifted by input, swallowing it") {
+    Fixture f;
+    f.w.busy = true;
+    f.idle.step(min_ms, f.s, f.w);
+    REQUIRE(f.idle.dim_now(true, false));
+    CHECK(f.idle.input(min_ms + 10, Input::touch, true)); // avalé
+    CHECK_FALSE(f.idle.dimmed());
+    CHECK(f.idle.input(min_ms + 20, Input::encoder, false)); // reste du geste
+    CHECK_FALSE(f.idle.input(min_ms + 10 + Idle::grace_ms, Input::encoder, false));
+}
+
+TEST_CASE("sleep: the long press that dims does not light up on release") {
+    Fixture f;
+    f.w.busy = true;
+    f.idle.step(min_ms, f.s, f.w);
+    REQUIRE(f.idle.dim_now(true, true));
+    CHECK(f.idle.input(min_ms + 5, Input::button, true)); // encore tenu
+    CHECK(f.idle.input(min_ms + 10, Input::button_release, true));
+    CHECK(f.idle.dimmed());
+    CHECK(f.idle.input(min_ms + 2000, Input::button, true)); // un nouvel appui rallume, avalé
+    CHECK_FALSE(f.idle.dimmed());
+    CHECK(f.idle.input(min_ms + 2100, Input::button_release, false));
+    CHECK_FALSE(f.idle.input(min_ms + 3000, Input::button, false));
+}
+
+TEST_CASE("sleep: dim is lifted by printer events, not by a tool change") {
+    Fixture f;
+    f.w.busy = true;
+    f.w.print_state = 3;
+    f.idle.step(min_ms, f.s, f.w);
+
+    SECTION("tool change of the MMU (load/unload state machine) keeps it dark") {
+        REQUIRE(f.idle.dim_now(true, false));
+        f.w.fsm = 5; // fsm change, fsm_dim unchanged
+        f.idle.step(min_ms + 100, f.s, f.w);
+        CHECK(f.idle.dimmed());
+    }
+    SECTION("a question or an error") {
+        REQUIRE(f.idle.dim_now(true, false));
+        f.w.needs_user = true;
+        f.idle.step(min_ms + 100, f.s, f.w);
+        CHECK_FALSE(f.idle.dimmed());
+    }
+    SECTION("another state machine") {
+        REQUIRE(f.idle.dim_now(true, false));
+        f.w.fsm_dim = 7;
+        f.idle.step(min_ms + 100, f.s, f.w);
+        CHECK_FALSE(f.idle.dimmed());
+    }
+    SECTION("pause or end of the print") {
+        REQUIRE(f.idle.dim_now(true, false));
+        f.w.print_state = 4;
+        f.idle.step(min_ms + 100, f.s, f.w);
+        CHECK_FALSE(f.idle.dimmed());
+    }
+    SECTION("print over") {
+        REQUIRE(f.idle.dim_now(true, false));
+        f.w.busy = false;
+        f.idle.step(min_ms + 100, f.s, f.w);
+        CHECK_FALSE(f.idle.dimmed());
+    }
+    SECTION("door opened") {
+        REQUIRE(f.idle.dim_now(true, false));
+        f.w.door_open = true;
+        f.idle.step(min_ms + 100, f.s, f.w);
+        CHECK_FALSE(f.idle.dimmed());
+    }
+}

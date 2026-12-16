@@ -14,6 +14,8 @@
 #include <option/has_od3d_ui.h>
 #if HAS_OD3D_UI()
     #include <gui/od3d/screen_home_od3d.hpp> // OneDrop3D : interface G
+    #include <gui/od3d/screen_printing_od3d.hpp> // OneDrop3D : écran éteint pendant l'impression
+    #include <gui/od3d/sleep_gui_od3d.hpp>
     #include <gui/od3d/screen_calib_assistant_od3d.hpp> // OneDrop3D : assistant de calibration
     #include <gui/od3d/screen_themes_od3d.hpp> // OneDrop3D : thème de l'interface (personnel compris)
     #include <feature/od3d/ui_sounds_od3d.hpp> // OneDrop3D : sons de l'interface
@@ -249,8 +251,12 @@ void gui_run(void) {
         const bool home = screens.IsScreenOpened<screen_home_data_t>();
 #endif
 #if HAS_OD3D_UI()
-        if (home && marlin_client::is_printing()) {
-            od3d::ui::say_print_lock(); // UI-49 : Prusa n'ouvre pas Déplacer Z pendant une impression, nos onglets mènent à l'accueil
+        if ((home || screens.IsScreenOpened<od3d::ScreenPrinting>()) && marlin_client::is_printing()) {
+            // UI-49 : Prusa n'ouvre pas Déplacer Z pendant une impression. Retour du 16/12 : l'appui long éteint l'écran et
+            // les lumières, l'impression continue (un toucher ou la molette rallume)
+            if (!od3d::sleep::dim_now(true)) {
+                od3d::ui::say_print_lock();
+            }
             return;
         }
 #endif

@@ -15577,8 +15577,8 @@ msgid "After cycle %d, the filament did not come back to the MMU. Unload it."
 msgstr "Tras el ciclo %d, el filamento no volvió al MMU. Descárgalo."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "Enable the MMU, then wait."
-msgstr "Activa el MMU y espera."
+msgid "Enable the MMU in MMU settings."
+msgstr "Activa el MMU en Ajustes MMU."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Extruder sensor off or faulty. Check it in the settings."
@@ -15620,3 +15620,7 @@ msgstr "Bobina %d"
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "MMU test running"
 msgstr "Prueba del MMU en curso"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Wait until the MMU is ready."
+msgstr "Espera a que el MMU esté listo."

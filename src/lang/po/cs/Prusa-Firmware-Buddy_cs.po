@@ -15322,8 +15322,8 @@ msgid "After cycle %d, the filament did not come back to the MMU. Unload it."
 msgstr "Po cyklu %d se filament nevrátil do MMU. Vyjměte ho."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "Enable the MMU, then wait."
-msgstr "Zapněte MMU a počkejte."
+msgid "Enable the MMU in MMU settings."
+msgstr "Zapněte MMU v Nastavení MMU."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Extruder sensor off or faulty. Check it in the settings."
@@ -15365,3 +15365,7 @@ msgstr "Cívka %d"
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "MMU test running"
 msgstr "Probíhá test MMU"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Wait until the MMU is ready."
+msgstr "Počkejte, MMU není připravena."

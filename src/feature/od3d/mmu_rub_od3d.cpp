@@ -58,24 +58,6 @@ namespace {
         }
     }
 
-    /// L'erreur de l'écran ouvert (M1). Celle de l'imprimante (LOAD_TO_EXTRUDER_FAILED, le filament n'entre pas dans
-    /// l'extrudeur) laisse le MMU sans erreur
-    ErrorSeen error_of(::ErrorCode code) {
-        switch (code) {
-        case ::ErrorCode::OK:
-        case ::ErrorCode::RUNNING:
-        case ::ErrorCode::LOAD_TO_EXTRUDER_FAILED:
-        case ::ErrorCode::FINDA_DIDNT_SWITCH_OFF:
-        case ::ErrorCode::FSENSOR_DIDNT_SWITCH_ON:
-        case ::ErrorCode::FSENSOR_DIDNT_SWITCH_OFF:
-        case ::ErrorCode::STALLED_PULLEY:
-        case ::ErrorCode::MOVE_PULLEY_FAILED:
-            return ErrorSeen::load;
-        default:
-            return ErrorSeen::other;
-        }
-    }
-
     /// B2 : l'écran d'erreur du MMU est-il ouvert ? Comme MMU2::CheckErrorScreenUserInput (même fil), toutes les 100 ms
     /// au plus. Une reprise que le MMU fait seul (RetryIfPossible) n'ouvre pas l'écran
     ErrorSeen error_screen(uint32_t now) {

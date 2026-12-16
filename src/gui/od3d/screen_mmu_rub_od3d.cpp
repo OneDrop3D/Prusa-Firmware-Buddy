@@ -93,7 +93,8 @@ namespace {
         case mr::Result::refused_printing:
             return N_("Not while printing.");
         case mr::Result::refused_mmu:
-            return N_("Enable the MMU, then wait.");
+            // Relecture (Textes) : activé mais en reconnexion, il ne faut pas le couper puis le rallumer
+            return atelier::mmu_enabled() ? N_("Wait until the MMU is ready.") : N_("Enable the MMU in MMU settings.");
         case mr::Result::refused_sensor:
             return N_("Extruder sensor off or faulty. Check it in the settings.");
         case mr::Result::refused_extruder:
@@ -180,11 +181,12 @@ void ScreenMmuRub::show() {
         const mr::Report &r = m.report;
         put(model.counts, N_("Cycles %d/%d, errors %d, retries %d"), int(m.done), int(m.cycles), int(m.errors), int(m.retries));
         put(model.slot, N_("Spool %d"), m.slot + 1); // M10
-        // C5 : un test arrêté parce que le filament n'est pas revenu, ou par un refus en route, le dit en alerte
+        // C5 : un test arrêté parce que le filament n'est pas revenu, ou par un refus en route, le dit en alerte ; N5 : un
+        // refus après le dernier cycle garde le verdict, il est dans la note
         if (m.result == mr::Result::not_back) {
             model.verdict = ui::tr(N_("The filament did not come back to the MMU."));
             model.tone = style::Tone::warning;
-        } else if (refused) {
+        } else if (m.interrupted()) {
             model.verdict = ui::tr(N_("Test interrupted."));
             model.tone = style::Tone::warning;
         } else {

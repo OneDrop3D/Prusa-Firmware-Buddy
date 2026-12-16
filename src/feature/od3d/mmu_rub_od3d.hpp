@@ -42,6 +42,15 @@ struct Measurement {
     Phase phase = Phase::other; ///< phase du MMU en ce moment (pendant un cycle)
     Marks marks {}; ///< « J'entends frotter »
     Report report {}; ///< analyse des cycles faits, écrite à la fin
+
+    /// C5, N5 : un refus en route interrompt le test, l'écran le dit à la place du verdict. Après le dernier cycle, un refus
+    /// (MMU ou capteur illisibles : le retour du filament n'a pas pu être vérifié) laisse le verdict du test complet, le
+    /// refus va dans la note. not_back n'est pas un refus : il passe avant les deux
+    constexpr bool interrupted() const {
+        const bool refused = result == Result::refused_printing || result == Result::refused_mmu || result == Result::refused_sensor
+            || result == Result::refused_extruder || result == Result::refused_selector;
+        return refused && done < cycles;
+    }
 };
 
 const Measurement &last();

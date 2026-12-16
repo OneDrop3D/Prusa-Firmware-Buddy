@@ -15595,7 +15595,7 @@ msgstr "Vorschub im Schlauch"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Idler or extruder"
-msgstr "Rolle oder Extruder"
+msgstr "Spannrolle oder Extruder"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "The MMU had an error."
@@ -15624,7 +15624,7 @@ msgstr "Zu wenige Zyklen zum Urteilen."
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
 msgid "Cycles %d/%d, errors %d, retries %d"
-msgstr "Zyklen %d/%d, Fehler %d, Wiederholungen %d"
+msgstr "Zyklen %d/%d, Fehler %d, Wdh. %d"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
@@ -15663,8 +15663,8 @@ msgid "After cycle %d, the filament did not come back to the MMU. Unload it."
 msgstr "Nach Zyklus %d ist das Filament nicht zurück in der MMU. Entladen."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "Enable the MMU, then wait."
-msgstr "MMU aktivieren, dann warten."
+msgid "Enable the MMU in MMU settings."
+msgstr "MMU in den MMU-Einstellungen aktivieren."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Extruder sensor off or faulty. Check it in the settings."
@@ -15707,3 +15707,7 @@ msgstr "Spule %d"
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "MMU test running"
 msgstr "MMU-Test läuft"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Wait until the MMU is ready."
+msgstr "Warten, bis die MMU bereit ist."

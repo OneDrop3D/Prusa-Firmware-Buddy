@@ -8,6 +8,7 @@
 #pragma once
 
 #include "mmu_speed_od3d.hpp"
+#include "../../../lib/Prusa-Firmware-MMU/src/logic/error_codes.h" // comme src/mmu2/mmu2_error_converter.cpp
 
 #include <algorithm>
 #include <array>
@@ -49,6 +50,24 @@ inline constexpr std::array<uint16_t, timed> irregular_ms { 600, uint16_t(mmu_sp
 /// poulie (M1 : FINDA ou capteur au retour, capteur de l'extrudeur, poulie, chargement dans l'extrudeur), ou autre chose
 /// (FINDA au chargement, à 20 mm/s ; sélecteur, galet, communication)
 enum class ErrorSeen : uint8_t { none, load, other };
+
+/// N2 : le type de l'erreur de l'écran ouvert, lu sur le code courant du MMU. RUNNING : le MMU n'a pas d'erreur, elle
+/// vient de l'imprimante (communication : PROTOCOL_ERROR, MMU_NOT_RESPONDING) : autre, sans conseil de vitesse. OK : le T
+/// est fini et l'imprimante a posé LOAD_TO_EXTRUDER_FAILED (le filament n'entre pas dans l'extrudeur) : trajet
+constexpr ErrorSeen error_of(::ErrorCode mmu) {
+    switch (mmu) {
+    case ::ErrorCode::OK:
+    case ::ErrorCode::LOAD_TO_EXTRUDER_FAILED:
+    case ::ErrorCode::FINDA_DIDNT_SWITCH_OFF:
+    case ::ErrorCode::FSENSOR_DIDNT_SWITCH_ON:
+    case ::ErrorCode::FSENSOR_DIDNT_SWITCH_OFF:
+    case ::ErrorCode::STALLED_PULLEY:
+    case ::ErrorCode::MOVE_PULLEY_FAILED:
+        return ErrorSeen::load;
+    default:
+        return ErrorSeen::other;
+    }
+}
 
 /// Suivi d'un cycle, fil de Marlin : sample() à chaque tour de idle(), avec la phase du MMU et l'écran d'erreur s'il est
 /// ouvert. La phase en cours et son début passent d'un cycle à l'autre ; temps, entrées en P5 et écran repartent de zéro
@@ -142,9 +161,9 @@ enum class Next : uint8_t {
 };
 
 /// C2 : après un cycle, le filament revenu au MMU se vérifie d'abord (sens sûr : « rangé dans le MMU » n'est dit qu'après
-/// l'avoir vu) ; MMU ou capteur illisibles, il ne peut pas l'être : arrêt aussi. Puis la fin, l'arrêt demandé, et une
-/// impression en attente (entre deux cycles seulement). check : mmu_speed::refusal() après un cycle ; au départ
-/// (done = 0), les refus sont déjà traités
+/// l'avoir vu) ; MMU ou capteur illisibles, il ne peut pas l'être : arrêt aussi (après le dernier cycle, le test complet
+/// garde son verdict : Measurement::interrupted, N5). Puis la fin, l'arrêt demandé, et une impression en attente (entre
+/// deux cycles seulement). check : mmu_speed::refusal() après un cycle ; au départ (done = 0), les refus sont déjà traités
 constexpr Next next(uint8_t done, uint8_t cycles, bool stop, mmu_speed::Result check) {
     using R = mmu_speed::Result;
     if (done && (check == R::refused_extruder || check == R::refused_selector)) {

@@ -1,13 +1,13 @@
 // OneDrop3D (T188) : test de frottement du MMU, conduite du test et analyse des cycles (relecture :
 // audit-2026-12-16/RELECTURE_T188.md).
-#include <feature/od3d/mmu_rub_math_od3d.hpp>
+#include <feature/od3d/mmu_rub_od3d.hpp> // Measurement::interrupted (N5), et tout mmu_rub_math_od3d.hpp
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <vector>
 
 using namespace od3d::mmu_rub;
-using od3d::mmu_speed::Result;
+using Check = od3d::mmu_speed::Result; ///< les refus de N4, lus avant chaque cycle
 
 namespace {
 
@@ -99,6 +99,33 @@ TEST_CASE("mmu_rub: the error screen and its kind are kept for the cycle") {
     CHECK(t.error() == ErrorSeen::none);
 }
 
+TEST_CASE("mmu_rub: the kind of error, read on the MMU code (N2)") {
+    // L'imprimante pose LOAD_TO_EXTRUDER_FAILED quand le T est fini : le MMU est à OK. Trajet du filament
+    CHECK(error_of(ErrorCode::OK) == ErrorSeen::load);
+    CHECK(error_of(ErrorCode::LOAD_TO_EXTRUDER_FAILED) == ErrorSeen::load);
+    CHECK(error_of(ErrorCode::FINDA_DIDNT_SWITCH_OFF) == ErrorSeen::load); // au retour
+    CHECK(error_of(ErrorCode::FSENSOR_DIDNT_SWITCH_ON) == ErrorSeen::load);
+    CHECK(error_of(ErrorCode::FSENSOR_DIDNT_SWITCH_OFF) == ErrorSeen::load);
+    CHECK(error_of(ErrorCode::STALLED_PULLEY) == ErrorSeen::load);
+    CHECK(error_of(ErrorCode::MOVE_PULLEY_FAILED) == ErrorSeen::load);
+    // Une erreur de l'imprimante sans erreur du MMU (communication, PROTOCOL_ERROR) : le MMU est encore à RUNNING
+    CHECK(error_of(ErrorCode::RUNNING) == ErrorSeen::other);
+    CHECK(error_of(ErrorCode::FINDA_DIDNT_SWITCH_ON) == ErrorSeen::other); // au chargement, à 20 mm/s
+    CHECK(error_of(ErrorCode::MOVE_SELECTOR_FAILED) == ErrorSeen::other);
+    CHECK(error_of(ErrorCode::HOMING_IDLER_FAILED) == ErrorSeen::other);
+
+    // M1 : l'erreur de communication n'amène plus le conseil de vitesse
+    Tracker t;
+    t.begin(0);
+    t.sample(Phase::selector, ErrorSeen::none, 100);
+    t.sample(Phase::other, error_of(ErrorCode::RUNNING), 2000);
+    t.end(3000);
+    const CycleEnd e = classify(t, false, true, false, false);
+    CHECK(e.error);
+    CHECK_FALSE(e.load_error);
+    CHECK_FALSE(of(regular(10), 1, 0, {}, 115, e.load_error).advise_prusa_speed);
+}
+
 TEST_CASE("mmu_rub: a cycle is an error, a hidden retry or kept") {
     Tracker t;
     ordinary_cycle(t, 0);
@@ -183,23 +210,46 @@ TEST_CASE("mmu_rub: every press is counted, 32 kept (M4)") {
 
 TEST_CASE("mmu_rub: before each cycle, the filament comes back first (C2)") {
     // Au départ (done = 0), les refus sont déjà traités
-    CHECK(next(0, 25, false, Result::none) == Next::cycle);
-    CHECK(next(0, 25, true, Result::none) == Next::stopped);
-    CHECK(next(3, 25, false, Result::none) == Next::cycle);
+    CHECK(next(0, 25, false, Check::none) == Next::cycle);
+    CHECK(next(0, 25, true, Check::none) == Next::stopped);
+    CHECK(next(3, 25, false, Check::none) == Next::cycle);
     // Arrêt demandé, filament pas revenu : not_back d'abord
-    CHECK(next(6, 25, true, Result::refused_extruder) == Next::not_back);
-    CHECK(next(6, 25, true, Result::refused_selector) == Next::not_back);
-    CHECK(next(6, 25, true, Result::none) == Next::stopped);
+    CHECK(next(6, 25, true, Check::refused_extruder) == Next::not_back);
+    CHECK(next(6, 25, true, Check::refused_selector) == Next::not_back);
+    CHECK(next(6, 25, true, Check::none) == Next::stopped);
     // Après le dernier cycle aussi
-    CHECK(next(25, 25, false, Result::refused_extruder) == Next::not_back);
-    CHECK(next(25, 25, true, Result::none) == Next::done);
+    CHECK(next(25, 25, false, Check::refused_extruder) == Next::not_back);
+    CHECK(next(25, 25, true, Check::none) == Next::done);
     // MMU ou capteur illisibles : le retour du filament ne peut pas être vérifié
-    CHECK(next(6, 25, true, Result::refused_sensor) == Next::refused);
-    CHECK(next(25, 25, false, Result::refused_mmu) == Next::refused);
+    CHECK(next(6, 25, true, Check::refused_sensor) == Next::refused);
+    CHECK(next(25, 25, false, Check::refused_mmu) == Next::refused);
     // Une impression en attente : seulement entre deux cycles
-    CHECK(next(6, 25, false, Result::refused_printing) == Next::refused);
-    CHECK(next(6, 25, true, Result::refused_printing) == Next::stopped);
-    CHECK(next(25, 25, false, Result::refused_printing) == Next::done);
+    CHECK(next(6, 25, false, Check::refused_printing) == Next::refused);
+    CHECK(next(6, 25, true, Check::refused_printing) == Next::stopped);
+    CHECK(next(25, 25, false, Check::refused_printing) == Next::done);
+}
+
+TEST_CASE("mmu_rub: after the last cycle, a refusal keeps the verdict (N5)") {
+    // MMU qui se reconnecte après le 25e cycle : le test s'arrête sur le refus (retour du filament pas vérifié)...
+    CHECK(next(25, 25, false, Check::refused_mmu) == Next::refused);
+    Measurement m { .result = Result::refused_mmu, .cycles = 25, .done = 25 };
+    CHECK_FALSE(m.interrupted()); // ... mais il est complet : le verdict reste, le refus va dans la note
+    m.result = Result::refused_sensor;
+    CHECK_FALSE(m.interrupted());
+    // En route, un refus interrompt le test
+    m.done = 7;
+    CHECK(m.interrupted());
+    m.result = Result::refused_printing;
+    CHECK(m.interrupted());
+    // not_back passe avant, après le dernier cycle aussi ; ce n'est pas un refus
+    CHECK(next(25, 25, false, Check::refused_extruder) == Next::not_back);
+    m.result = Result::not_back;
+    CHECK_FALSE(m.interrupted());
+    // Ni une fin ordinaire, ni un arrêt, ni une erreur
+    for (const Result r : { Result::done, Result::stopped, Result::error }) {
+        m.result = r;
+        CHECK_FALSE(m.interrupted());
+    }
 }
 
 TEST_CASE("mmu_rub: test length from the cycle measured by N4 (M7)") {

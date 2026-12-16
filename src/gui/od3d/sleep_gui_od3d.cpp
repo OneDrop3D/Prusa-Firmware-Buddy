@@ -21,6 +21,14 @@
 #if HAS_DOOR_SENSOR()
     #include <buddy/door_sensor.hpp>
 #endif
+#include <option/has_loadcell.h>
+#include <option/has_mmu2.h>
+#if HAS_LOADCELL() && HAS_MMU2()
+    #include <feature/od3d/e_jump_od3d.hpp>
+    #include <feature/od3d/nozzle_expansion_od3d.hpp>
+    #include <feature/od3d/pa_od3d.hpp>
+    #include <feature/od3d/spool_calib_od3d.hpp>
+#endif
 
 namespace od3d::sleep {
 
@@ -47,6 +55,16 @@ namespace {
         return !screens->IsScreenOpened<ScreenHome>() && !screens->IsScreenOpened<ScreenFiles>() && !screens->IsScreenOpened<ScreenPrinting>();
     }
 
+    /// Retour du 16/12 (« quand il fait le test de PA, je ne veux pas que l'écran s'éteigne ») : une mesure à la cellule de
+    /// charge est une activité de bout en bout, même entre deux G-codes (chargement, attente, calcul)
+    bool measuring() {
+#if HAS_LOADCELL() && HAS_MMU2()
+        return pa::is_running() || e_jump::is_running() || nozzle_expansion::is_running() || calib::is_running();
+#else
+        return false;
+#endif
+    }
+
     Watch watch() {
         auto &vars = marlin_vars();
         const auto top = vars.peek_fsm_states([](const fsm::States &states) { return states.get_top(); });
@@ -65,7 +83,8 @@ namespace {
 
         return {
             // is_printing : pause comprise ; T173 : un fichier reçu par PrusaLink ou Connect réveille, et pas de veille pendant
-            .busy = marlin_client::is_printing() || vars.is_processing.get() || fsm_busy || transfers::Monitor::instance.id().has_value(),
+            .busy = marlin_client::is_printing() || vars.is_processing.get() || fsm_busy || transfers::Monitor::instance.id().has_value()
+                || measuring(),
             .print_state = static_cast<uint8_t>(vars.print_state.get()),
             .fsm = fsm,
             .usb = vars.media_inserted.get() != 0,

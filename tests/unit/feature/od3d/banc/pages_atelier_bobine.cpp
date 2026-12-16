@@ -9,6 +9,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstring>
+#include <iterator>
 
 using namespace od3d;
 
@@ -49,7 +50,8 @@ ChangeSpoolModel example_change(uint8_t step) {
     for (uint8_t i = 0; i < M::materials; ++i) {
         m.material[i] = ui::raw(materials[i]);
     }
-    const uint32_t paints[] = { 0xF2F2F2, 0x1C1C1C, 0xD7263D, 0xF39C12, 0xF2C230, 0x2E9E5B, 0x2F6FD6, 0x8E44AD };
+    const uint32_t paints[] = { 0xF2F2F2, 0x1C1C1C, 0xD7263D, 0xF39C12, 0xF2C230, 0x2E9E5B, 0x2F6FD6, 0x8E44AD, 0x8E44C9 };
+    static_assert(std::size(paints) == M::paints, "une teinte d'exemple par couleur proposée (au-delà : lecture hors du tableau)");
     for (uint8_t i = 0; i < M::paints; ++i) {
         m.paint[i] = { Color::from_raw(paints[i]), 100 }; // style: teintes proposées d'exemple
     }

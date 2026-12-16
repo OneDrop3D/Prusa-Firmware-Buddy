@@ -847,6 +847,17 @@ void calibrate(const Request &rq, bool load_tried) {
         return;
     }
 
+    // Retour du 16/12 (« après le PA, il ne décharge pas le filament ») : la bobine que la mesure a chargée elle-même
+    // repart à la fin, réussie ou non, une fois la session finie (consignes remises). Pas pendant une impression, ni dans
+    // la série de l'assistant (la bobine suivante prend la place) ; une bobine déjà dans la buse avant la mesure y reste.
+    // Jamais le MMU depuis cette pile : M702 mis en file d'injection, il passe dès que M1994 rend la main
+    ScopeGuard unload_after = [&rq, load_tried] {
+        if (load_tried && !session::in_series() && !marlin_server::is_printing() && loaded_slot() == rq.slot) {
+            strlcpy(sequence, "M702 W2", sizeof(sequence));
+            std::ignore = inject_sequence();
+        }
+    };
+
     // Série de l'assistant : le motif a sa place sur le plateau, sa purge aussi (retour du 23/11 : chaque bobine
     // imprimait au même endroit) ; maillage de la série repris : la buse va directement à sa température d'impression
     if (session::in_series()) {

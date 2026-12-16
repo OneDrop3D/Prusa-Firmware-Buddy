@@ -42,7 +42,9 @@ void PrusaGcodeSuite::M2007() {
     const mr::Measurement &m = mr::last();
     const mr::Report &r = m.report;
     SERIAL_ECHOLNPAIR("M2007 result:", uint8_t(m.result), " verdict:", uint8_t(r.verdict), " slot:", m.slot, " cycles:", m.done, "/", m.cycles, " errors:", m.errors, " retries:", m.retries, " measured:", r.measured);
-    for (uint8_t p = 0; p < mr::timed; ++p) {
+    // Temps des cycles gardés : phases 0 entrée dans le sélecteur (P5), 1 arrivée à l'extrudeur (P28), 2 retour (P3),
+    // puis 3 le cycle entier
+    for (uint8_t p = 0; p < mr::columns; ++p) {
         const mr::PhaseStats &s = r.stats[p];
         SERIAL_ECHOLNPAIR("M2007 phase:", p, " ms min:", s.min, " median:", s.median, " max:", s.max, " irregular:", s.irregular);
     }

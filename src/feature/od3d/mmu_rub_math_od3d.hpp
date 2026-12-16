@@ -26,6 +26,7 @@ enum class Phase : uint8_t {
 };
 inline constexpr uint8_t timed = 3; ///< phases chronométrées : selector, extruder, unload
 inline constexpr uint8_t phases = 5;
+inline constexpr uint8_t columns = timed + 1; ///< temps d'un cycle : les phases chronométrées, puis le cycle entier
 
 inline constexpr uint8_t min_cycles = 5; ///< aussi le minimum pour un verdict de glissement
 inline constexpr uint8_t max_cycles = 100;
@@ -37,8 +38,8 @@ inline constexpr uint8_t max_marks = 32; ///< « J'entends frotter » notés au 
 /// les deux autres), pas de séries réelles ; à revoir avec les premiers tests sur la machine
 inline constexpr std::array<uint16_t, timed> irregular_ms { 600, uint16_t(mmu_speed::slip_ms), 600 };
 
-/// Temps d'un cycle par phase chronométrée [ms]
-using Times = std::array<uint16_t, timed>;
+/// Temps d'un cycle [ms] : chaque phase chronométrée, puis le cycle entier ([timed])
+using Times = std::array<uint16_t, columns>;
 
 /// « J'entends frotter » : le cycle (1 à max_cycles) et la phase du MMU à ce moment
 struct Mark {
@@ -62,7 +63,7 @@ enum class Verdict : uint8_t {
 };
 
 struct Report {
-    std::array<PhaseStats, timed> stats {};
+    std::array<PhaseStats, columns> stats {}; ///< [timed] : le cycle entier, sans seuil (jamais irrégulier)
     uint8_t measured = 0; ///< cycles dans les statistiques
     Verdict verdict = Verdict::too_few;
     bool advise_prusa_speed = false; ///< plus vite que Prusa et pas « rien d'anormal » : proposer 95 mm/s
@@ -93,11 +94,11 @@ inline Report analyse(std::span<const Times> cycles, uint8_t errors, uint8_t ret
     Report r;
     r.measured = uint8_t(std::min<size_t>(cycles.size(), max_cycles));
     std::array<uint16_t, max_cycles> v;
-    for (uint8_t p = 0; p < timed; ++p) {
+    for (uint8_t p = 0; p < columns; ++p) {
         for (uint8_t i = 0; i < r.measured; ++i) {
             v[i] = cycles[i][p];
         }
-        r.stats[p] = stats_of(std::span(v.data(), r.measured), irregular_ms[p]);
+        r.stats[p] = stats_of(std::span(v.data(), r.measured), p < timed ? irregular_ms[p] : uint16_t(UINT16_MAX));
     }
     const bool judged = r.measured >= min_cycles; // pas de verdict de glissement sous min_cycles cycles
     const auto irregular = [&](Phase p) { return judged && r.stats[uint8_t(p)].irregular; };

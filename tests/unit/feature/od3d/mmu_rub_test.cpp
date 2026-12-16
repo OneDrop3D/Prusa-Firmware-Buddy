@@ -9,9 +9,9 @@ using namespace od3d::mmu_rub;
 
 namespace {
 
-/// n cycles réguliers : entrée dans le sélecteur 2 s, arrivée à l'extrudeur 1,2 s, retour 5 s
+/// n cycles réguliers : entrée dans le sélecteur 2 s, arrivée à l'extrudeur 1,2 s, retour 5 s, cycle entier 30 s
 std::vector<Times> regular(size_t n) {
-    return std::vector<Times>(n, Times { 2000, 1200, 5000 });
+    return std::vector<Times>(n, Times { 2000, 1200, 5000, 30000 });
 }
 
 Report of(const std::vector<Times> &cycles, uint8_t errors = 0, uint8_t retries = 0, std::vector<Mark> marks = {}, uint8_t speed = 95) {
@@ -46,6 +46,18 @@ TEST_CASE("mmu_rub: median, min and max of each phase") {
     CHECK(r.stats[1].median == 1200);
     CHECK(r.stats[2].min == 4800);
     CHECK(r.stats[2].max == 5000);
+}
+
+TEST_CASE("mmu_rub: the whole cycle has its statistics, never a verdict") {
+    auto cycles = regular(10);
+    cycles[3][timed] = 31000;
+    cycles[8][timed] = 65000; // un cycle bien plus long : seules ses phases comptent pour le verdict
+    const Report r = of(cycles);
+    CHECK(r.stats[timed].min == 30000);
+    CHECK(r.stats[timed].median == 30000);
+    CHECK(r.stats[timed].max == 65000);
+    CHECK(r.stats[timed].irregular == 0);
+    CHECK(r.verdict == Verdict::clean);
 }
 
 TEST_CASE("mmu_rub: a cycle is irregular above the median plus its phase threshold") {
@@ -108,7 +120,7 @@ TEST_CASE("mmu_rub: under 5 cycles, no slipping verdict") {
     CHECK(of({}).verdict == Verdict::too_few);
     CHECK(of({}).stats[0].max == 0);
 
-    cycles.push_back(Times { 2000, 1200, 5000 }); // le 5e cycle : jugé
+    cycles.push_back(Times { 2000, 1200, 5000, 30000 }); // le 5e cycle : jugé
     CHECK(of(cycles).verdict == Verdict::slip_load);
 }
 

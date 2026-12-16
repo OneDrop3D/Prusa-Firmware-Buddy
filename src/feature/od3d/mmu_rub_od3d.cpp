@@ -88,11 +88,13 @@ namespace {
         MMU2::MMU2 &mmu = MMU2::mmu2;
         const uint16_t errors = mmu.ErrorReports();
         const uint16_t fails = config_store().mmu2_load_fails.get();
+        const uint32_t start = ticks_ms();
         phase_ms = {};
-        phase_since = ticks_ms();
+        phase_since = start;
         measurement.phase = phase_of(mmu.Progress());
         mmu.loading_test(slot);
-        close_phase(ticks_ms());
+        const uint32_t end = ticks_ms();
+        close_phase(end);
         measurement.phase = Phase::other;
         ++measurement.done;
         if (mmu.ErrorReports() != errors || planner.draining()) {
@@ -106,6 +108,7 @@ namespace {
             for (uint8_t p = 0; p < timed; ++p) {
                 t[p] = uint16_t(std::min<uint32_t>(phase_ms[p], UINT16_MAX));
             }
+            t[timed] = uint16_t(std::min<uint32_t>(uint32_t(ticks_diff(end, start)), UINT16_MAX)); // le cycle entier
         }
         return true;
     }

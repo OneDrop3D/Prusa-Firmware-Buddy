@@ -137,21 +137,25 @@ TEST_CASE("crash: every heating error keeps the alarm, a crash does not") {
             hot = hot || title.find(word) != title.npos;
         }
         if (hot) {
-            CHECK(crash::thermal(MsgType::RSOD, code));
+            CHECK(crash::thermal(MsgType::RSOD, code, ""));
         }
     }
-    CHECK(crash::thermal(MsgType::RSOD, 0)); // écran rouge sans code : doute
-    CHECK(crash::thermal(MsgType::RSOD, 31999)); // code inconnu
-    CHECK(crash::thermal(MsgType::RSOD, 31042));
-    CHECK(crash::thermal(MsgType::EMPTY, 31538)); // message illisible
-    CHECK(crash::thermal(MsgType(9), 0));
+    CHECK(crash::thermal(MsgType::RSOD, 0, "")); // écran rouge sans code : doute
+    CHECK(crash::thermal(MsgType::RSOD, 31999, "")); // code inconnu
+    CHECK(crash::thermal(MsgType::RSOD, 31042, ""));
+    CHECK(crash::thermal(MsgType::EMPTY, 31538, "")); // message illisible
+    CHECK(crash::thermal(MsgType(9), 0, ""));
 
-    CHECK(!crash::thermal(MsgType::BSOD, 31538));
-    CHECK(!crash::thermal(MsgType::IWDGW, 31538));
-    CHECK(!crash::thermal(MsgType::STACK_OVF, 31538));
-    CHECK(!crash::thermal(MsgType::RSOD, uint16_t(ErrCode::ERR_SYSTEM_EMERGENCY_STOP)));
-    CHECK(!crash::thermal(MsgType::RSOD, uint16_t(ErrCode::ERR_ELECTRO_HOMING_ERROR_Z)));
-    CHECK(!crash::thermal(MsgType::FATAL_WARNING, uint16_t(ErrCode::WARNING_DIFFERENT_FW_REQUIRED)));
+    CHECK(!crash::thermal(MsgType::BSOD, 31538, ""));
+    CHECK(!crash::thermal(MsgType::BSOD, 31538, "screen_home_od3d.cpp:120"));
+    CHECK(!crash::thermal(MsgType::BSOD, 31538, crash::fault_title));
+    CHECK(crash::thermal(MsgType::BSOD, 31538, "temperature.cpp:635")); // contrôleur secteur en défaut, « Temps ded »
+    CHECK(crash::thermal(MsgType::BSOD, 31538, "indx_hotend.cpp:83"));
+    CHECK(!crash::thermal(MsgType::IWDGW, 31538, ""));
+    CHECK(!crash::thermal(MsgType::STACK_OVF, 31538, ""));
+    CHECK(!crash::thermal(MsgType::RSOD, uint16_t(ErrCode::ERR_SYSTEM_EMERGENCY_STOP), ""));
+    CHECK(!crash::thermal(MsgType::RSOD, uint16_t(ErrCode::ERR_ELECTRO_HOMING_ERROR_Z), ""));
+    CHECK(!crash::thermal(MsgType::FATAL_WARNING, uint16_t(ErrCode::WARNING_DIFFERENT_FW_REQUIRED), ""));
 }
 
 TEST_CASE("crash: the error screen sound over time") {

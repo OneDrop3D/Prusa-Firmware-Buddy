@@ -197,7 +197,9 @@ void usb_step(uint16_t mount) {
 
 void sound_start() {
     // Le mode se lit dans l'EEPROM : Sound::restore_from_eeprom() ne passe pas par un démarrage sur l'écran d'erreur
-    run(error_sound.start(thermal(crash_dump::message_get_type(), crash_dump::load_message_error_code()), config_store().sound_mode.get() == SoundMode::silent, ticks_ms()));
+    std::array<char, crash_dump::MSG_TITLE_MAX_LEN> title {};
+    crash_dump::load_message(nullptr, 0, title.data(), title.size());
+    run(error_sound.start(thermal(crash_dump::message_get_type(), crash_dump::load_message_error_code(), title.data()), config_store().sound_mode.get() == SoundMode::silent, ticks_ms()));
 }
 
 void sound_step() {

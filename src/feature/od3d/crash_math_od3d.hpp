@@ -138,10 +138,20 @@ inline constexpr size_t text_size = 520; ///< le plus long paragraphe (testé), 
 
 /// Erreur de chauffe, ou peut-être : l'alarme de Prusa est gardée. Seul un code sûrement étranger aux chauffes l'adoucit.
 /// Les codes de Prusa : XXYZZ, Y la famille (lib/Prusa-Error-Codes/README.md)
-constexpr bool thermal(crash_dump::MsgType type, uint16_t code) {
+constexpr bool thermal(crash_dump::MsgType type, uint16_t code, std::string_view title) {
     using crash_dump::MsgType;
-    if (type == MsgType::BSOD || type == MsgType::IWDGW || type == MsgType::STACK_OVF) {
+    if (type == MsgType::IWDGW || type == MsgType::STACK_OVF) {
         return false; // plantage du firmware
+    }
+    if (type == MsgType::BSOD) {
+        // Prusa signale aussi par bsod() de vrais défauts de chauffe (temperature.cpp : contrôleur secteur en surchauffe ou
+        // sonde débranchée, « Temps ded ») : le titre commence par le nom du fichier
+        for (const std::string_view word : { "temperature", "heat", "hotend", "chamber" }) {
+            if (title.find(word) != title.npos) {
+                return true;
+            }
+        }
+        return false;
     }
     if (type != MsgType::RSOD && type != MsgType::FATAL_WARNING) {
         return true; // message illisible

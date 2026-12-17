@@ -15817,3 +15817,19 @@ msgid ""
 msgstr ""
 "Spulen\n"
 "Farben der Datei, gewählte Spulen"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid ""
+"Bar animations\n"
+"Below the display"
+msgstr ""
+"Leisten-Animation\n"
+"Unter dem Display"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid "Filament colour"
+msgstr "Filamentfarbe"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid "Like Prusa"
+msgstr "Wie Prusa"

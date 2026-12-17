@@ -136,6 +136,9 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     StoreItem<uint8_t, 1, ItemFlag::user_interface, names::ui_sounds> od3d_ui_sounds;
     /// OneDrop3D (T96) : au repos, les LED de couleur (barre d'état, bandeau sous le plateau) prennent la couleur du thème
     StoreItem<bool, false, ItemFlag::user_interface, names::theme_leds> od3d_theme_leds;
+    /// OneDrop3D (17/12) : la barre LED montre le filament, la chauffe et l'impression en couleur (od3d::led_bar) ; false :
+    /// comme Prusa
+    StoreItem<bool, true, ItemFlag::user_interface, names::led_bar> od3d_led_bar;
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION() // IF-24 : là où l'assistant est compilé (INDX compris : série « Accéléromètre »)
     /// OneDrop3D (assistant de calibration) : par calibration du registre (indice = od3d::calib_registry::Test), dernière
     /// version menée à bien, dernier résultat et sa date ; « Accéléromètre disponible »

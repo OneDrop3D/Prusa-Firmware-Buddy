@@ -11,6 +11,8 @@
 #include <gui/od3d/page_settings_od3d.hpp>
 #include <gui/od3d/page_status_od3d.hpp>
 
+#include <feature/od3d/led_bar_math_od3d.hpp>
+
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
 
@@ -248,4 +250,42 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("en-tete-question", settings_page, example_settings(status_of(Kind::ask, "Chargement 2 \xC2\xB7 Poussez le filament"), 0));
     banc::page("en-tete-echec", settings_page, example_settings(status_of(Kind::failed, "\xC3\x89" "chec : Chargement 2 \xC2\xB7 Insertion"), ui::tag_status));
     banc::page("ecran-erreur", error_page, example_error());
+}
+
+/// Les 3 LED de la barre, à un instant de chaque scène (feature/od3d/led_bar_math_od3d.hpp). Sur la machine, la lumière
+/// est plus vive et se diffuse d'une LED à l'autre
+TEST_CASE("od3d banc: LED bar scenes") {
+    using namespace led_bar;
+    struct Cell {
+        const char *name;
+        Scene scene;
+        Color spool;
+        uint32_t ms = 0;
+    };
+    const Color orange = spool::tint::orange, blue = spool::tint::blue;
+    static const Cell cells[] = {
+        { "d\xC3\xA9" "chargement : pointe", { Show::filament, 220, true }, blue, 400 },
+        { "vers le FINDA", { Show::filament, one_led, true }, blue, 400 },
+        { "vers la poulie", { Show::filament, 0, true }, blue, 400 },
+        { "chargement : vers le FINDA", { Show::filament, 0, true }, orange, 400 },
+        { "vers les roues", { Show::filament, one_led, true }, orange, 400 },
+        { "vers le capteur", { Show::filament, 2 * one_led, true }, orange, 400 },
+        { "vers la buse, 50 %", { Show::filament, 2 * one_led + 42, true }, orange, 0 },
+        { "purge", { Show::purging, 255 }, orange, 300 },
+        { "chauffe 10 %", { Show::heating, 25 }, orange },
+        { "chauffe 50 %", { Show::heating, 127 }, orange },
+        { "chauffe 95 %", { Show::heating, 242 }, orange },
+        { "impression 47 %", { Show::printing, 120 }, orange },
+        { "bobine noire, charg\xC3\xA9" "e", { Show::filament, 255 }, spool::tint::black },
+        { "bobine verte, charg\xC3\xA9" "e", { Show::filament, 255 }, spool::tint::green },
+    };
+    banc::Planche p("barre-led");
+    for (const Cell &cell : cells) {
+        p.cell(cell.name, 200, 24, [&cell](ui::Canvas &c, Rect16 r) {
+            const Bar bar = paint(cell.scene, led_colour(cell.spool.raw), cell.ms);
+            for (uint8_t i = 0; i < led_count; ++i) {
+                c.round(layout::column(r, led_count, i), style::radius_small, Color::from_raw(bar[i])); // style: couleur d'une LED
+            }
+        });
+    }
 }

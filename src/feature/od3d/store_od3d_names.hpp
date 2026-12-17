@@ -14,6 +14,7 @@ namespace od3d::store::names {
 
 inline constexpr uint16_t ui_sounds = journal::hash("OD3D UI Sounds");
 inline constexpr uint16_t theme_leds = journal::hash("OD3D Theme LEDs");
+inline constexpr uint16_t led_bar = journal::hash("OD3D LED Bar");
 inline constexpr uint16_t plate = journal::hash("OD3D Plate");
 inline constexpr uint16_t plate_temps = journal::hash("OD3D Plate Temps");
 inline constexpr uint16_t transition = journal::hash("OD3D Transition"); ///< retiré (T135) : DeprecatedStore

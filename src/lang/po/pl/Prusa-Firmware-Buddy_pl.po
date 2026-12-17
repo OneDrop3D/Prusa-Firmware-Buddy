@@ -15593,3 +15593,19 @@ msgid ""
 msgstr ""
 "Szpule\n"
 "Kolory pliku, wybrane szpule"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid ""
+"Bar animations\n"
+"Below the display"
+msgstr ""
+"Animacje paska\n"
+"Pod ekranem"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid "Filament colour"
+msgstr "Kolor filamentu"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid "Like Prusa"
+msgstr "Jak Prusa"

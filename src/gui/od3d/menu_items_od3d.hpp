@@ -4,6 +4,7 @@
 
 #include <i_window_menu_item.hpp>
 #include <gui/menu_item/menu_item_select_menu.hpp>
+#include <WindowMenuSwitch.hpp>
 
 namespace od3d {
 
@@ -12,6 +13,15 @@ class MI_MMU_AXES final : public IWindowMenuItem {
 public:
     MI_MMU_AXES();
     void click(IWindowMenu &) override;
+};
+
+/// Réglages › Lumières › « Animations de la barre » (17/12) : la barre LED aux couleurs du filament, ou comme Prusa
+class MI_LED_BAR final : public MenuItemSwitch {
+public:
+    MI_LED_BAR();
+
+protected:
+    bool on_item_selected(const OnItemSelectedArgs &args) override;
 };
 
 /// Contrôle › « Musique des moteurs » (F18) : ouvre l'écran de la musique des moteurs

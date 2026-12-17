@@ -15475,3 +15475,19 @@ msgid ""
 msgstr ""
 "Cívky\n"
 "Barvy souboru, vybrané cívky"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid ""
+"Bar animations\n"
+"Below the display"
+msgstr ""
+"Animace lišty\n"
+"Pod displejem"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid "Filament colour"
+msgstr "Barva filamentu"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid "Like Prusa"
+msgstr "Jako Prusa"

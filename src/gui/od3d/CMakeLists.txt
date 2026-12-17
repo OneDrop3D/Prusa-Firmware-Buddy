@@ -26,6 +26,7 @@ target_sources(
           screen_sleep_od3d.cpp
           screen_speed_map_od3d.cpp
           screen_temperatures_od3d.cpp
+          led_bar_od3d.cpp
           sleep_gui_od3d.cpp
           spinner_od3d.cpp
           frost_od3d.cpp

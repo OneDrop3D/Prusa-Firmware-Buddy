@@ -15728,3 +15728,19 @@ msgid ""
 msgstr ""
 "Bobine\n"
 "Colori del file, bobine scelte"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid ""
+"Bar animations\n"
+"Below the display"
+msgstr ""
+"Animazioni barra\n"
+"Sotto lo schermo"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid "Filament colour"
+msgstr "Colore filamento"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid "Like Prusa"
+msgstr "Come Prusa"

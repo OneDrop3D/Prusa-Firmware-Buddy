@@ -35,15 +35,12 @@ public:
     void click(IWindowMenu &) override;
 };
 
-/// Paramètres › « Bobines » (17/12) : change la bobine d'un outil pendant la chauffe, avant son chargement (spool_remap).
-/// Cachée quand la fenêtre est fermée pour cette impression, éteinte le temps d'une pause (screen_mmu_od3d.cpp)
+/// Paramètres › « Bobines » (17/12) : la couleur que le fichier demande et la bobine de chaque outil ; la bobine se change
+/// jusqu'à son chargement (ScreenSpoolMap, screen_mmu_od3d.cpp). Cachée sans MMU et pour un fichier stylo
 class MI_SPOOL_REMAP final : public IWindowMenuItem {
 public:
     MI_SPOOL_REMAP();
     void click(IWindowMenu &) override;
-
-protected:
-    void Loop() override;
 };
 
 /// Réglages › Fonctions OneDrop3D › « Amortissement des axes » (F33) : ζ et Q de X et Y, à appliquer à l'input shaper

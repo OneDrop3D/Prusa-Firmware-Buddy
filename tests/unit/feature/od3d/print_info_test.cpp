@@ -83,8 +83,8 @@ TEST_CASE("métadonnées : couleur demandée par outil, pas celles du profil") {
     parse_metadata(info, "extruder_colour", "#FF8000;#DB5182;#3EC0FF;#00FC00;#FBEB7D");
     parse_metadata(info, "filament used [g]", "0.00, 0.00, 12.00, 30.00, 0.00");
     parse_metadata(info, "filament_type", "PLA;PLA;PETG;PLA;PLA");
-    CHECK(info.colours[2] == Family::unknown);
-    CHECK(info.colours[3] == Family::green);
+    CHECK_FALSE(info.colours[2]);
+    CHECK(info.colours[3] == Color::from_raw(0x00FC00)); // la couleur exacte : l'écran la montre
     CHECK(info.tool(0).need_g == 0); // pas employé
     CHECK(info.tool(2).need_g == 14); // 12 g et 10 %, au gramme au-dessus
     CHECK(std::string(info.tool(2).material) == "PETG");
@@ -93,9 +93,9 @@ TEST_CASE("métadonnées : couleur demandée par outil, pas celles du profil") {
     // Une couleur illisible ne compte pas ; un élément vide arrête la lecture, comme GCodeInfo au départ
     FileInfo odd;
     parse_metadata(odd, "extruder_colour", "\"\"; #FF0000 ;;#0000FF");
-    CHECK(odd.colours[0] == Family::unknown);
-    CHECK(odd.colours[1] == Family::red);
-    CHECK(odd.colours[3] == Family::unknown);
+    CHECK_FALSE(odd.colours[0]);
+    CHECK(odd.colours[1] == Color::from_raw(0xFF0000));
+    CHECK_FALSE(odd.colours[3]);
 }
 
 TEST_CASE("Avant l'impression : 5 lignes, puis deux colonnes de 4 (IF-02)") {

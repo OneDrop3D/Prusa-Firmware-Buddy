@@ -23,6 +23,7 @@
 #include <gui_utils.hpp>
 #include <algorithm_scale.hpp>
 #include <feature/od3d/store_od3d.hpp> // OneDrop3D
+#include <feature/od3d/spool_assign_math_od3d.hpp> // OneDrop3D
 
 namespace screen_tool_mapping {
 
@@ -234,7 +235,7 @@ void ColumnItem::printExtension(Rect16 extension_rect, Color color_text, Color c
             .tool_name = string_view_utf8::MakeRAM(tool_name),
             .nozzle_diameter = ei.nozzle_diameter,
             .filament_name = ei.filament_name,
-            .color = ei.extruder_colour,
+            .color = od3d::spool_assign::file_colour(gcode_tool->to_raw(), ei.extruder_colour), // OneDrop3D : sans celle que le profil donne d'office
         };
         break;
     }

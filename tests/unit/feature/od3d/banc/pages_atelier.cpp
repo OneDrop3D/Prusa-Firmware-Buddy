@@ -120,6 +120,46 @@ void shelf_page(ui::Canvas &c, const ShelfModel &m) {
     whole(c, m, draw_shelf);
 }
 
+// ---- Paramètres › « Bobines » : la couleur du fichier à côté de la bobine ----
+
+SpoolPair example_pair(uint8_t i) {
+    const spool::Look looks[] = { { spool::tint::white, 80 }, { spool::tint::blue, 60 }, { spool::tint::green, 40 }, { spool::tint::black, 100 }, { spool::tint::red, 20 } };
+    static const char *const tools[] = { "Outil 1 \xC2\xB7 PLA", "Outil 2 \xC2\xB7 PLA", "Outil 3 \xC2\xB7 PETG", "Outil 4 \xC2\xB7 PLA-CF", "Outil 5 \xC2\xB7 PLA" };
+    static const char *const asked[] = { "pas de couleur", "orange", "vert", "noir", "rouge" };
+    static const char *const slots[] = { "1 \xC2\xB7 PLA", "3 \xC2\xB7 PLA", "4 \xC2\xB7 PETG", "2 \xC2\xB7 PLA-CF", "5 \xC2\xB7 PLA" };
+    static const char *const names[] = { "blanc", "bleu", "vert", "noir", "rouge" };
+    const std::optional<Color> files[] = { std::nullopt, Color::from_raw(0xFF8A00), Color::from_raw(0x00B050), Color::from_raw(0x000000), Color::from_raw(0xE02020) }; // style: couleurs de PrusaSlicer d'exemple
+    SpoolPair p { .file = files[i], .look = looks[i], .warn = i == 1 };
+    set(p.tool, tools[i]);
+    set(p.asked, asked[i]);
+    set(p.slot, slots[i]);
+    set(p.name, names[i]);
+    return p;
+}
+
+SpoolMapModel example_spool_map(uint8_t count, bool open) {
+    SpoolMapModel m { .chrome = chrome_of(ui::tr(N_("Spools")), 1), .count = count, .open = open };
+    for (uint8_t i = 0; i < count; ++i) {
+        m.pairs[i] = example_pair(i);
+    }
+    m.chrome.focus = 1;
+    return m;
+}
+
+void spool_map_page(ui::Canvas &c, const SpoolMapModel &m) {
+    whole(c, m, draw_spool_map);
+}
+
+/// Le choix de la bobine de l'outil 2 : ce que le fichier demande reste sous les yeux
+ShelfModel example_tool_pick() {
+    static const SpoolPair pair = example_pair(1);
+    ShelfModel m = example_slot_pick();
+    m.chrome.title = ui::tr(N_("Which spool?"));
+    m.help = ui::tr(N_("Of the same material"));
+    m.pair = &pair;
+    return m;
+}
+
 // ---- Fiche d'une bobine ----
 
 struct SheetOnShelf {
@@ -237,6 +277,9 @@ TEST_CASE("od3d banc: workshop family (T106)") {
     banc::page("atelier-sans-mmu", shelf_page, example_shelf_no_mmu());
     banc::page("atelier-indx", shelf_page, example_shelf_indx());
     banc::page("choix-bobine", shelf_page, example_slot_pick());
+    banc::page("choix-bobine-outil", shelf_page, example_tool_pick());
+    banc::page("bobines-fichier", spool_map_page, example_spool_map(5, true));
+    banc::page("bobines-fichier-2", spool_map_page, example_spool_map(2, false));
     banc::page("fiche-bobine", sheet_page, example_sheet(false, false));
     banc::page("fiche-bobine-vide", sheet_page, example_sheet(true, false));
     banc::page("fiche-bobine-alerte", sheet_page, example_sheet(false, true));

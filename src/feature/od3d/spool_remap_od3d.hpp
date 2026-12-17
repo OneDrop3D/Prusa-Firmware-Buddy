@@ -73,9 +73,6 @@ constexpr spool_assign::Order exchanged(spool_assign::Order order, uint8_t tool,
 
 // ---- Interface (toute tâche) ----
 
-/// La fenêtre n'est pas fermée pour cette impression : « Bobines » a sa ligne, même pendant une pause
-bool is_possible();
-
 /// Une demande serait acceptée maintenant (dernier passage de Marlin)
 bool is_open();
 

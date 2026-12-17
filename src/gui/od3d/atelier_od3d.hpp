@@ -7,6 +7,7 @@
 #include "widgets_od3d.hpp"
 
 #include <array>
+#include <feature/od3d/spool_assign_math_od3d.hpp>
 #include <filament.hpp>
 #include <optional>
 #include <span>
@@ -82,6 +83,9 @@ namespace atelier {
 
     /// Nom seul de la couleur (« blanc »), vide sans couleur de la liste
     void paint_name(std::span<char> out, int paint);
+
+    /// « rouge » : une famille de couleur, celle du fichier ou d'une bobine ; vide si elle n'est pas connue
+    void family_name(std::span<char> out, spool_assign::Family family);
 
     /// Le MMU répond et l'interface peut lui envoyer des commandes
     bool mmu_active();

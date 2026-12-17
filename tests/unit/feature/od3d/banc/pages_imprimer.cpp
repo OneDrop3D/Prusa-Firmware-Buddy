@@ -148,8 +148,9 @@ PreviewExample example_preview() {
     const spool::Look looks[] = { white, green, red, blue, black };
     static const char *const labels[] = { "1 \xC2\xB7 PLA", "2 \xC2\xB7 PETG", "3 \xC2\xB7 PLA", "4 \xC2\xB7 PLA-CF", "5 \xC2\xB7 ASA" };
     static const char *const grams[] = { "12 g", "8 g", "6 g", "3 g", "2 g" };
+    const std::optional<Color> file[] = { Color::from_raw(0xFFFFFF), Color::from_raw(0x00B050), std::nullopt, Color::from_raw(0x2060E0), Color::from_raw(0x000000) }; // style: couleurs de PrusaSlicer d'exemple
     for (uint8_t k = 0; k < 5; ++k) {
-        p.m.slots[k] = { .look = looks[k], .label = ui::raw(labels[k]), .grams = ui::raw(grams[k]), .low = k == 1 };
+        p.m.slots[k] = { .look = looks[k], .file = file[k], .label = ui::raw(labels[k]), .grams = ui::raw(grams[k]), .low = k == 1 };
     }
     p.m.slot_count = 5;
     p.m.slot_rows = 5;

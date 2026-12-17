@@ -222,6 +222,9 @@ TEST_CASE("couleurs : celle du profil de PrusaSlicer n'est pas un choix") {
         CHECK(file_family((g + 1) % slots, Color::from_raw(profile[g])) != Family::unknown); // la même, sur un autre outil : choisie
     }
     CHECK(file_family(0, std::nullopt) == Family::unknown);
+    CHECK_FALSE(file_colour(1, Color::from_raw(profile[1]))); // l'écran dit « pas de couleur », il ne montre pas le rose du profil
+    CHECK(file_colour(0, Color::from_raw(profile[1])) == Color::from_raw(profile[1]));
+    CHECK_FALSE(file_colour(0, std::nullopt));
     CHECK(file_family(7, Color::from_raw(0xFF0000)) == Family::red);
 
     // Le piège : l'outil 3 laissé sur le bleu clair du profil, un noir en 3 et un bleu en 5 : on reste sur le noir

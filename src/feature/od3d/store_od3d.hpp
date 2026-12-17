@@ -13,6 +13,7 @@
 
 #include <config_store/store_definition.hpp>
 #include <feature/od3d/plate_od3d.hpp>
+#include <feature/od3d/preset_priority_math_od3d.hpp>
 #include <journal/store.hpp>
 #include "store_od3d_names.hpp"
 #include <feature/factory_reset/factory_reset.hpp>
@@ -97,6 +98,9 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     /// OneDrop3D (UI-13) : températures des préréglages de Prusa modifiées par l'utilisateur, indice = PresetFilamentType
     /// (filament_presets_math_od3d.hpp : -1 = valeur de Prusa) ; lues par FilamentType::parameters() seulement
     StoreItemArray<od3d::filament_presets::Override, AnyDefaultConstructor {}, ItemFlag::user_presets, journal::hash("OD3D Preset Overrides"), 32, std::to_underlying(PresetFilamentType::_count_sparse)> od3d_preset_overrides;
+    /// OneDrop3D (17/12) : préréglages prioritaires sur le fichier (preset_priority_math_od3d.hpp : un mot par paramètre, bit n =
+    /// PresetFilamentType n). Aucun au départ : une valeur modifiée avant cette version laisse le fichier décider
+    StoreItem<od3d::preset_priority::Masks, od3d::preset_priority::Masks {}, ItemFlag::user_presets, names::preset_priority> od3d_preset_priority;
     /// OneDrop3D (F30) : reprise sans cicatrice (coupée par défaut) ; petite purge dans le remplissage et rétraction,
     /// en dixièmes de mm (la purge était en mm jusqu'au 25/11 : une ancienne valeur vaut 10 fois moins, toujours sûre)
     StoreItem<bool, false, ItemFlag::features, journal::hash("OD3D Clean Resume Enabled")> od3d_clean_resume;

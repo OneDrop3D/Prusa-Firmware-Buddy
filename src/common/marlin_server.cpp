@@ -2515,7 +2515,7 @@ static void _server_print_loop(void) {
                     max_chamber_target_temp = target;
                 }
             });
-            buddy::chamber().manage_ventilation_state(max_chamber_target_temp);
+            buddy::chamber().manage_ventilation_state(od3d::preset_priority::vents_target(max_chamber_target_temp)); // OneDrop3D : la cible d'un préréglage prioritaire
         }
 #endif
 #if HAS_CHAMBER_FILTRATION_API()

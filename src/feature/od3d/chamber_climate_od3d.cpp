@@ -1,5 +1,6 @@
 /// @file
 #include "chamber_climate_od3d.hpp"
+#include "preset_priority_od3d.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -169,6 +170,10 @@ void step() {
         auto &chamber = buddy::chamber();
         if (chamber.capabilities().temperature_control_at_this_moment()) {
             chamber.set_target_temperature(wanted > 0 ? std::optional(buddy::Temperature(wanted)) : std::nullopt);
+            if (marlin_server::is_printing()) { // choisie à la main : ni le plafond ni un préréglage ne la changent ensuite
+                print_ceiling_done = true;
+                preset_priority::chamber_by_hand();
+            }
         }
     }
 

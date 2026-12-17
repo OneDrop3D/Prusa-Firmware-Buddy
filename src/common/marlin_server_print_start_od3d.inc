@@ -29,4 +29,5 @@
 #if HAS_PAUSE()
         od3d::clean_resume::on_print_start(); // OneDrop3D (F30) : remplissage oublié, types de tracé selon le réglage
 #endif
+        od3d::preset_priority::on_print_start(!server.print_is_serial); // OneDrop3D (17/12) : préréglages prioritaires
         od3d::stylo::on_print_start(!server.print_is_serial && GCodeInfo::getInstance().is_od3d_stylo()); // OneDrop3D

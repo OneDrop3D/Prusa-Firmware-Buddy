@@ -1,122 +1,242 @@
 <p align="center">
-  <img src="doc/od3d/banniere.png" alt="Firmware OneDrop3D pour Prusa CORE One et MMU3 : écran d'accueil avec les 5 bobines du MMU, liste des fichiers et fiche d'une bobine" width="880">
+  <img src="doc/od3d/en/banner.webp" alt="OneDrop3D firmware for Prusa CORE One and MMU3. Unofficial, open source. Three screens: Home, Before printing, Printing." width="880">
 </p>
 
 <p align="center">
-  <b>Français</b> · <a href="README.en.md">English</a>
+  <a href="README.fr.md"><img src="doc/od3d/en/language.webp" alt="Lire cette page en français" height="46"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/latest"><img src="https://img.shields.io/github/v/release/OneDrop3D/Prusa-Firmware-Buddy?label=version&color=fa6831" alt="Dernière version"></a>
-  <img src="https://img.shields.io/badge/imprimantes-CORE%20One%20%C2%B7%20CORE%20One%20L%20%C2%B7%20INDX-0097d4" alt="CORE One, CORE One L, INDX">
-  <img src="https://img.shields.io/badge/MMU3-avec%20ou%20sans-0097d4" alt="Avec ou sans MMU3">
-  <img src="https://img.shields.io/badge/base-Prusa%208.0.3-44444d" alt="Base Prusa 8.0.3">
-  <img src="https://img.shields.io/badge/licence-GPLv3-44444d" alt="GPLv3">
+  <a href="https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/latest"><img src="https://img.shields.io/github/v/release/OneDrop3D/Prusa-Firmware-Buddy?label=stable&color=fa6831" alt="Latest stable version"></a>
+  <a href="https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases"><img src="https://img.shields.io/github/v/release/OneDrop3D/Prusa-Firmware-Buddy?include_prereleases&label=newest&color=0097d4" alt="Newest version, beta included"></a>
+  <a href="LICENSE.md"><img src="https://img.shields.io/badge/licence-GPLv3-44444d" alt="Licence: GPLv3"></a>
 </p>
 
-**Firmware OneDrop3D** part du firmware officiel 8.0.3 de Prusa pour la famille CORE One. Il ajoute une nouvelle interface tactile, un assistant qui calibre la machine en un clic grâce à la cellule de charge, et beaucoup plus de contrôle sur le MMU3. Chaque version reprend les dernières corrections de Prusa. L'interface existe en français et en anglais.
+**OneDrop3D firmware** is Prusa's firmware for the CORE One family, with more added on top:
+
+- a new touch interface;
+- calibrations guided on the screen;
+- much more control over the MMU3.
 
 > [!CAUTION]
-> **Projet non officiel, sans lien avec Prusa Research. Vous l'installez à vos propres risques.** Lisez l'[avertissement](#avertissement) avant d'installer.
+> **This is an unofficial project. It has no link with Prusa Research. You install it at your own risk.** Read the [disclaimer](#disclaimer) first.
 
-## Compatibilité
+**On this page:** [Versions](#two-versions) · [Screens](#screens) · [Features](#features) · [Compatibility](#compatibility) · [Install](#install) · [Go back to Prusa](#go-back-to-the-official-firmware) · [Disclaimer](#disclaimer) · [Build](#build)
 
-| Imprimante | Fichier de la version | État |
+## Two versions
+
+| | Stable | Beta |
 |---|---|---|
-| **CORE One**, One+ et One+ Gen2, **avec MMU3** | `coreone_release_boot_8.0.3-OD3D.<n>.bbf` | la machine de test du projet |
-| **CORE One sans MMU3** | le même fichier | fonctionne ; les fonctions du MMU3 restent simplement inutilisées |
-| **CORE One L**, avec ou sans MMU3 | `coreonel_release_boot_8.0.3_OD3D.<n>.bbf` | compilée et testée par la CI à chaque version, pas encore essayée sur une machine |
-| **CORE One INDX** | `coreone_indx_release_boot_8.0.3_OD3D.<n>.bbf` | compilée et testée par la CI à chaque version, pas encore essayée sur une machine |
-| **CORE One L INDX** | `coreonel_indx_release_boot_8.0.3_OD3D.<n>.bbf` | compilée et testée par la CI à chaque version, pas encore essayée sur une machine |
-| MK4, MK3.5, MK3.9, XL, MINI | — | non prises en charge |
+| **Version** | [od3d-8.0.3.44](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/tag/od3d-8.0.3.44) | [od3d-9.1.0.53](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/tag/od3d-9.1.0.53) |
+| **Based on** | Prusa 8.0.3 | Prusa 9.1.0 |
+| **Choose it** | to start with | only to test |
+| **Languages** | English, French | English, Czech, French, German, Italian, Polish, Spanish |
 
-- Les versions INDX n'ont pas de MMU3 : le changeur d'outils de Prusa en tient lieu. Les mesures à l'accéléromètre y prennent une tête toutes seules, car l'accéléromètre est dans la tête. Les calibrations OneDrop3D à la cellule de charge (assistant, PA par bobine, débit maximal) et la détection de collision OneDrop3D sont faites pour le MMU3 : l'INDX garde celles de Prusa.
-- Les mesures à l'accéléromètre (input shaper, phase stepping…) demandent un accéléromètre. Une imprimante qui n'en a pas garde toutes les autres fonctions.
+A beta is published **before** it has been tried on a printer. Stay next to the machine for the first prints, and read the notes of the version.
 
-## Les écrans
+## Screens
 
-> Ces images viennent de la maquette de l'interface. Les captures de l'imprimante les remplaceront.
+These are the screens of the **beta**. The firmware's own code drew them, on a computer, with example data. They are not photos. The stable version has the same four tabs, with an older design.
 
-<table>
-  <tr>
-    <td width="50%"><img src="doc/od3d/accueil.png" alt="Accueil : températures, les 5 bobines du MMU, le dernier fichier et ses couleurs"><br><b>Accueil</b> — les bobines du MMU, le dernier fichier, les températures.</td>
-    <td width="50%"><img src="doc/od3d/fichiers.png" alt="Fichiers de la clé USB avec leurs aperçus, durée et poids"><br><b>Imprimer</b> — les fichiers de la clé avec leurs aperçus, durée et couleurs.</td>
-  </tr>
-  <tr>
-    <td><img src="doc/od3d/fiche.png" alt="Fiche d'une bobine : charger, précharger, éjecter, couper, mesurer le PA"><br><b>Fiche de bobine</b> — tout le MMU depuis une seule fiche.</td>
-    <td><img src="doc/od3d/moteurs.png" alt="Moteurs du MMU : sélecteur, galet et poulie"><br><b>Moteurs du MMU</b> — sélecteur, galet et poulie à la main.</td>
-  </tr>
-  <tr>
-    <td><img src="doc/od3d/prereglage.png" alt="Préréglage PLA avec la température de la chambre modifiable"><br><b>Préréglages</b> — ceux de Prusa, modifiables (chambre comprise).</td>
-    <td><img src="doc/od3d/relais.png" alt="Relais automatique d'une bobine vide vers une autre"><br><b>Relais de bobine</b> — une bobine vide passe la main à la suivante.</td>
-  </tr>
-  <tr>
-    <td><img src="doc/od3d/musique.png" alt="Musique jouée par les moteurs depuis un fichier MIDI"><br><b>Musique</b> — les moteurs jouent un fichier MIDI de la clé.</td>
-    <td></td>
-  </tr>
-</table>
+### Home and files
 
-## Ce qu'il ajoute
+<p align="center">
+  <img src="doc/od3d/en/home.webp" width="410" alt="Home screen: five MMU spools, slot 1 in the nozzle, slot 5 running low, the latest file with its picture and the Print now button, then Files, Temperatures and Control.">
+  <img src="doc/od3d/en/files.webp" width="410" alt="Files on the USB drive: four files with picture, print time, weight and the colours of the spools they use.">
+</p>
 
-✅ = vérifié sur la machine. Le reste est en test : les notes de chaque [version](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases) disent quoi essayer.
+**Home** shows your spools, the latest file and the temperatures.<br>
+**Files** shows a picture, the print time, the weight and the spools of each file.
+
+### Before and during a print
+
+<p align="center">
+  <img src="doc/od3d/en/before-printing.webp" width="410" alt="Before printing: the file uses slot 1 for 33 g and slot 4 for 21 g. Options: speed, build plate, bed heat soak, nozzle settle wait, bed mesh.">
+  <img src="doc/od3d/en/printing.webp" width="410" alt="Printing: 47 %, 1 h 52 left, ends at 21:35, slot 4 in use, next change in 12 minutes. Buttons: Speed, Live Z, Adjust, Pause, Stop print.">
+</p>
+
+**Before printing**, the printer picks the spools. In this example, slots 2 and 4 hold the same blue PLA. It takes slot 4: already started, and enough left.<br>
+**While printing**, the part of the model still to print is grey.
+
+### Spools and MMU3
+
+<p align="center">
+  <img src="doc/od3d/en/spool.webp" width="410" alt="Card of slot 1, white PLA, in the nozzle, about 640 g left. Buttons: Unload, PA 0.035, Change spool, Material and colour, Spool usage, Preload, Eject, Cut.">
+  <img src="doc/od3d/en/rub-test.webp" width="410" alt="Result of the MMU rub test: 25 cycles, no error, 1 retry. The filament slips on the way in. Advice: set the pulley speed back to 95 mm/s.">
+</p>
+
+**Spool card**: everything you can do with a spool, in one place.<br>
+**Rub test**: the MMU3 pushes the filament and pulls it back several times, then tells you where it slips.
+
+### Calibration
+
+<p align="center">
+  <img src="doc/od3d/en/calibration.webp" width="410" alt="Calibration assistant: 17 tests with a coloured dot each, green for done, orange for to do, yellow for by hand. Two series: Accelerometer and Heating.">
+  <img src="doc/od3d/en/pressure-advance.webp" width="410" alt="Pressure advance of slot 1: 0.0350 measured, confidence 87 out of 100, with three force curves.">
+</p>
+
+**Assistant**: green is done, orange is to do, yellow is done by hand.<br>
+**Pressure advance (PA)**: the load cell measures the right value for each spool.
+
+### Themes and errors
+
+<p align="center">
+  <img src="doc/od3d/en/themes.webp" width="410" alt="Import themes from the USB drive: three personal themes, Dawn, Forest and My workshop, and the Import all button.">
+  <img src="doc/od3d/en/error.webp" width="410" alt="MMU error screen: FINDA didn't trigger, during loading of slot 3, with the link prusa.io/04101. Buttons: Retry, Slowly, Stop the print.">
+</p>
+
+**Themes**: bring your own colours and pictures. Text stays light on dark in every theme.<br>
+**Errors**: what happened, at which step, and what you can do.
+
+### Pen mode (CORE One only, experimental)
+
+<p align="center">
+  <img src="doc/od3d/en/pen-drawing.webp" width="410" alt="Drawing with a pen: the sheet with a blue star, 47 %, 4 minutes left, pen 2 of 3, blue. Buttons: Speed, Pressure, Pause, Stop print.">
+  <img src="doc/od3d/en/pen-guide.webp" width="410" alt="Pen mode guide: put the base on the two rear pins and the A5 sheet against the top bar.">
+</p>
+
+The printer holds a pen and draws on an A5 sheet. The screen guides each step.
+
+## Features
+
+✅ = checked on the project's own printer. **Everything without this mark is still being tested.** The notes of each [version](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases) say what to try.
+
+### In both versions
 
 **Interface**
-- Nouvelle interface tactile en 4 onglets (Accueil, Imprimer, Atelier, Réglages), tout aussi atteignable à la molette.
-- Tous les menus de Prusa redessinés dans le même style ; retour en glissant.
-- Pastille qui suit le processus en cours (impression, chargement, mesure) pendant qu'on navigue ailleurs.
-- Mode veille : écran et lumière éteints, réveil au toucher, à la molette ou par une impression.
+- Four tabs: Home, Print files, Workshop, Settings. Use your finger or the knob.
+- The header follows the task in progress while you look at other screens.
+- Sleep mode: screen and lights off. They come back when you touch the screen or turn the knob.
+- The motors can play a MIDI file from the USB drive.
 
-**Calibration en un clic**
-- Calibration rapide : les calibrations essentielles à la suite, durée annoncée, bilan chiffré avant → après ; les autres dans « Calibrations avancées ».
-- ✅ Pressure advance mesuré par la cellule de charge sur des lignes imprimées, une fois par bobine.
-- Débit maximal et température minimale par bobine, régulation MPC de la buse.
-- Vitesses critiques, amortissement, input shaper environ 100 fois plus rapide (même résultat que Prusa).
-- Dilatation de la buse, réponse du ventilateur, accélération du filament, équerrage XY.
+**Calibration**
+- An assistant runs the tests one after the other, then shows the numbers.
+- ✅ Pressure advance measured by the load cell on printed lines, for each spool.
+- Maximum flow and minimum temperature for each spool.
+- With an accelerometer: critical speeds, damping, and a check of the input shaper filter.
+- Nozzle expansion, part fan response, filament acceleration, XY skew.
+- MPC control of the nozzle temperature. Optional and experimental: Prusa's PID stays the default.
 
 **MMU3**
-- Fiche par bobine : charger, précharger, éjecter, couper, poids restant.
-- Longueur du tube PTFE mesurée seule ; vitesse de la poulie mesurée.
-- Filament gardé dans la buse d'une impression à l'autre : pas de rechargement, et une ligne de purge courte quand l'impression suivante demande le même.
-- Erreur de chargement pendant une impression : « Arrêter l'impression » pour intervenir sur le MMU3.
-- Mise à jour du MMU3 par le port USB avant de l'imprimante, par son propre port USB (✅ avec PrusaSlicer) ou depuis [PrintForge](https://github.com/OneDrop3D/PrintForge).
+- One card per spool: load, preload, eject, cut, material, colour, filament left.
+- The printer measures the length of the front PTFE tube. It can also look for a faster pulley speed that gives no error.
+- The filament stays in the nozzle after a print. If the next print starts with it, there is no reload and the purge line is short.
+- Spool join: when a spool runs out, another one takes over. In the stable version, it only works if you open “Map colours” before printing.
+- Loading error during a print: you can stop the print from the error screen.
+- MMU3 update from the front USB port of the printer, from [PrintForge](#install), or from a computer plugged into the MMU3 (✅ with PrusaSlicer).
 
-**Impression**
-- Vitesse en 5 modes (Silencieux, Normal, Rapide, Très rapide, Ultra rapide) et réglage à la main jusqu'à 300 %.
-- Annulation d'objets sur un plan du plateau.
-- Température de l'enceinte modifiable à tout moment, même pendant la chauffe.
-- Maillage du plateau réutilisé quand rien n'a changé : départ plus rapide.
-- Préréglages filament modifiables, avec retour à la valeur de Prusa.
-- Arrêt sur collision détectée par la cellule de charge.
-- Nouvelle version installée par le réseau, depuis PrintForge.
+**Printing**
+- Five speeds: Quiet, Normal, Fast, Very fast, Ultra fast. Or set it by hand, up to 300 %.
+- Cancel one object by touching it on a map of the bed.
+- Change the chamber temperature at any time, even while it heats.
+- Reuse the last bed mesh for a faster start (optional).
+- Change Prusa's filament presets, and go back to Prusa's values when you want.
+- Collision guard: the load cell pauses the print when the nozzle hits the part (off by default).
+- Install a new version over the network, from PrintForge.
 
-## Installer
+**Only in the stable version:** belt tension measured with the accelerometer. The beta no longer has it.
 
-**Avec OneDrop PrintForge (le plus simple).** L'application choisit la version, prépare la clé USB ou envoie le firmware par le réseau, et met aussi le MMU3 à jour.
+### Only in the beta
 
-<p align="center"><img src="doc/od3d/printforge-firmware.png" alt="PrintForge : installation du firmware de l'imprimante et du MMU3" width="720"></p>
+**Interface**
+- All our screens redrawn, with a status strip at the top: the action, its step, and Cancel when possible.
+- Settings in 12 blocks.
+- Illustrated themes, and your own themes (`.od3t` files): colours, picture, start-up picture, sounds, LED colour.
+- Seven languages. Native speakers have not checked the translations yet.
+- Screen and lights off while printing: hold the knob on Home or Printing. The print goes on.
 
-**À la main**
-1. Dans la [dernière version](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/latest), téléchargez le fichier de votre imprimante (voir [Compatibilité](#compatibilité)).
-2. Copiez-le **seul** à la racine d'une clé USB en FAT32 (schéma MBR).
-3. Imprimante éteinte, cassez l'appendice de la carte xBuddy si ce n'est pas déjà fait ([article de Prusa](https://help.prusa3d.com/article/zoiw36imrs-flashing-custom-firmware)).
-4. Branchez la clé et allumez : l'imprimante propose l'installation.
-5. Vérifiez dans Réglages › Info › Version : `8.0.3+<build>.OD3D.<n>`.
+**Spools and MMU3**
+- Spools picked at the start of a print: same material and same colour as in the slicer. Between two identical spools, the printer takes the one already started if there is enough left.
+- If no spool has the right colour, the slicer's order stays and the screen warns you.
+- You can still change the spool while the printer heats up, until the first load.
+- Spool join sets itself up for every print, between two spools of the same material and colour.
+- For each new spool, the printer asks how much filament is left.
+- MMU3 rub test.
 
-**Revenir au firmware officiel** : chaque version joint les fichiers officiels de Prusa pour la CORE One et la CORE One INDX. Pour la CORE One L, prenez-le sur le [site de Prusa](https://www.prusa3d.com/drivers/). Mettez-le seul sur la clé, appuyez sur reset, puis une fois sur la molette dès que le logo apparaît.
+**Printing and calibration**
+- Speed, build plate, heat soak and bed mesh on one page before you print.
+- Build plate choice: Prusa, Bambu 257 mm or CryoGrip. With a CryoGrip, the bed temperature follows the plate.
+- Build plate alert: “Bump X… Y…: clean the sheet” when one point is much higher than the others. The print goes on.
+- Quick calibration: only the essential tests, with one button.
 
-## Avertissement
+**Crashes and errors**
+- A crash shows its real cause and a code, from 60901 to 60907. The page [onedrop3d.github.io/e](https://onedrop3d.github.io/e/) explains each code.
+- After the restart, a report is written on the USB drive: `OD3D_ERR.TXT`. It holds no password, no serial number, and no name of a printed file.
+- A crash makes a soft sound, and none in Silent mode. A heating error keeps Prusa's alarm for 10 seconds, then a short beep.
 
-Ce firmware est un projet **non officiel**, indépendant de Prusa Research, qui ne le soutient ni ne le vérifie.
+**Pen mode** (CORE One only, experimental)
+- The printer draws on an A5 sheet, with one or more pens.
+- You prepare the drawing in the Pen tab of PrintForge: pictures, shapes, text.
+- The printer guides you: place the sheet, mount the pen, set its height, change pens.
+- You need a base for the sheet and a pen holder on the print head.
 
-- Il est fourni **« tel quel », sans aucune garantie**, comme le prévoit la licence GNU GPL v3 (articles 15 et 16) : ni garantie de bon fonctionnement, ni garantie d'adéquation à un usage particulier.
-- **Vous l'installez et l'utilisez à vos propres risques.** OneDrop3D et les contributeurs du projet ne pourront être tenus responsables d'aucun dommage, direct ou indirect : à l'imprimante, au MMU3, aux impressions, aux biens ou aux personnes, ni d'une éventuelle perte de garantie.
-- L'installation demande de casser l'appendice de la carte xBuddy. L'[article de Prusa](https://help.prusa3d.com/article/zoiw36imrs-flashing-custom-firmware) explique ce que cela implique, notamment pour la garantie.
-- Les protections de sécurité du firmware de Prusa (emballement thermique, températures minimales et maximales, surveillance des ventilateurs de la buse…) sont conservées. Elles ne remplacent pas votre vigilance : ne laissez pas l'imprimante fonctionner sans surveillance.
-- Le retour au firmware officiel reste possible à tout moment (voir [Installer](#installer)).
+<p align="center">
+  <img src="doc/od3d/en/printforge-pen.webp" width="760" alt="Pen tab of PrintForge: a blue star and two red waves in a black frame on an A5 sheet, three pens, about 4 minutes 30.">
+</p>
 
-## Compiler
+## Compatibility
 
-Comme le firmware de Prusa (Python 3.8 ou plus récent). Le préréglage choisit l'imprimante : `coreone`, `coreonel`, `coreone_indx` ou `coreonel_indx`.
+Each printer has its own file. Take the one with the exact name.
+
+| Printer | File to download | State |
+|---|---|---|
+| **CORE One**, One+, One+ Gen2, with or without MMU3 | Stable: `coreone_release_boot_8.0.3-OD3D.44.bbf`<br>Beta: `coreone_release_boot_9.1.0-OD3D.53.bbf` | the project's printer is a CORE One with MMU3 |
+| **CORE One L**, with or without MMU3 | Stable: `coreonel_release_boot_8.0.3_OD3D.44.bbf`<br>Beta: `coreonel_release_boot_9.1.0_OD3D.53.bbf` | not tried on a printer yet |
+| **CORE One INDX** | Stable: `coreone_indx_release_boot_8.0.3_OD3D.44.bbf`<br>Beta: `coreone_indx_release_boot_9.1.0_OD3D.53.bbf` | not tried on a printer yet |
+| **CORE One L INDX** | Stable: `coreonel_indx_release_boot_8.0.3_OD3D.44.bbf`<br>Beta: `coreonel_indx_release_boot_9.1.0_OD3D.53.bbf` | not tried on a printer yet |
+| MK4, MK3.5, MK3.9, XL, MINI | none | not supported |
+
+- GitHub builds all four files for each version and runs the automatic tests. This does not replace a test on a real printer.
+- **Without MMU3**, the MMU3 features are simply not used.
+- **INDX** has no MMU3: Prusa's tool changer takes its place. So the MMU3 features are not there, and neither are the load cell measurements per spool and the collision guard.
+- The accelerometer tests need an accelerometer. Without one, the other features still work.
+
+## Install
+
+> [!IMPORTANT]
+> The first time, you must break the appendix, a small seal on the xBuddy board. **You cannot undo this.** Read [Prusa's article](https://help.prusa3d.com/article/flashing-custom-firmware-core-one-l-core-one-mk4-s-mk3-9-s-mk3-5-s_814967) first: it shows how to do it. Prusa writes there that breaking the seal does not void the warranty, but that they disclaim liability for damage caused by a printer with a broken seal.
+
+### With OneDrop PrintForge (the easiest way)
+
+[PrintForge](https://github.com/OneDrop3D/PrintForge) is our free app for Mac (Apple Silicon), Windows and Linux. It picks the right file, then prepares the USB drive or sends the firmware over the network. It also updates the MMU3. To see the betas, tick “Allow beta versions”.
+
+**[Download PrintForge](https://github.com/OneDrop3D/mises-a-jour/releases?q=printforge&expanded=true)**
+
+<p align="center">
+  <img src="doc/od3d/en/printforge-firmware.webp" width="760" alt="Firmware tab of PrintForge: choice of the printer, of the version, and the Allow beta versions box.">
+</p>
+
+### By hand
+
+1. Download the file for your printer: [stable](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/tag/od3d-8.0.3.44) or [beta](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/tag/od3d-9.1.0.53). The names are in [Compatibility](#compatibility).
+2. Copy it to a USB drive in FAT32 (MBR scheme). It must be the **only** `.bbf` file, not in a folder.
+3. First time only: switch the printer off, unplug it, and break the appendix.
+4. Plug in the drive and switch the printer on. Choose **FLASH**.
+5. Same version or an older one: press reset, then press the knob once as soon as the logo appears. Choose **FLASH**.
+6. Check the version: Settings, then Info. It ends with `OD3D.44` for the stable version, `OD3D.53` for the beta.
+
+## Go back to the official firmware
+
+You can go back at any time.
+
+1. Take Prusa's file. Our releases include it: the files that start with `COREONE_` or `COREONEL`. You can also get it from [Prusa's website](https://help.prusa3d.com/downloads).
+2. Put it alone on the USB drive.
+3. Press reset, then press the knob once as soon as the logo appears. Choose **FLASH**.
+
+The stable release has no Prusa file for the CORE One L. Take it from the beta release or from Prusa's website.
+
+## Disclaimer
+
+This firmware is an **unofficial** project, independent of Prusa Research. Prusa Research does not support it and does not check it.
+
+- It is provided **“as is”, without any warranty**, as stated in the GNU GPL v3 licence (sections 15 and 16). Nothing guarantees that it works, or that it suits a particular use.
+- **You install it and use it at your own risk.** OneDrop3D and the contributors cannot be held liable for any damage, direct or indirect: to the printer, the MMU3, prints, property or people. This includes a possible loss of warranty.
+- Breaking the appendix cannot be undone (see [Install](#install)).
+- Prusa's safety features are kept: thermal runaway, minimum and maximum temperatures, nozzle fan monitoring. They do not replace your attention. Do not leave the printer running unattended.
+
+## Build
+
+You build it like Prusa's firmware, with Python 3.8 or newer. The preset chooses the printer: `coreone`, `coreonel`, `coreone_indx` or `coreonel_indx`.
 
 ```bash
 python utils/build.py --preset coreone --build-type release --bootloader yes \
@@ -124,14 +244,17 @@ python utils/build.py --preset coreone --build-type release --bootloader yes \
   -DDEVELOPMENT_ITEMS_ENABLED:BOOL=NO -DTRANSLATIONS_LIST:STRING=fr
 ```
 
-Les versions publiées sont compilées et testées par GitHub Actions (`.github/workflows/od3d.yml`), qui met le vrai numéro de build. Le guide complet de Prusa, inchangé : [doc/](doc/) et [tests/unit/README.md](tests/unit/README.md).
+- The `od3d/main` branch is the stable version. For the beta, check out its tag, `od3d-9.1.0.53`, and use `-DTRANSLATIONS_LIST:STRING='cs;de;es;fr;it;pl'`.
+- GitHub Actions builds and tests the published versions ([od3d.yml](.github/workflows/od3d.yml)).
+- Prusa's own guides are unchanged: [doc/](doc/) and [tests/unit/README.md](tests/unit/README.md).
+- Our notes on the beta, in French: [pen mode](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/blob/od3d-9.1.0.53/doc/od3d/STYLO.md), [personal themes](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/blob/od3d-9.1.0.53/doc/od3d/THEME_PERSO.md), [errors](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/blob/od3d-9.1.0.53/doc/od3d/ERREURS.md).
 
-Pour reprendre une nouvelle version de Prusa, réunir nos branches et publier : [doc/od3d/MISES_A_JOUR.md](doc/od3d/MISES_A_JOUR.md). Dessin de l'interface et thèmes : [doc/od3d/DESIGN.md](doc/od3d/DESIGN.md).
+## Credits and licence
 
-## Crédits et licence
+- [Prusa Research](https://github.com/prusa3d/Prusa-Firmware-Buddy): the original firmware.
+- [Marlin](https://marlinfw.org/): the heart of the 3D printing.
+- [Klipper](https://www.klipper3d.org/): the input shaper code.
 
-- [Prusa Research](https://github.com/prusa3d/Prusa-Firmware-Buddy) — le firmware d'origine.
-- [Marlin](https://marlinfw.org/) — le cœur de l'impression 3D.
-- [Klipper](https://www.klipper3d.org/) — le code de l'input shaper.
+Source code under GNU GPL v3.0. Graphics and design under CC BY-NC-SA 4.0. The fonts have their own licence. See [LICENSE](LICENSE.md).
 
-Code source sous GNU GPL v3.0 ; graphismes et design sous CC BY-NC-SA 4.0 ; les polices ont leur propre licence (voir [LICENSE](LICENSE.md)).
+Prusa, CORE One and MMU3 are names used by Prusa Research. They appear here only to say which machines this firmware is made for.

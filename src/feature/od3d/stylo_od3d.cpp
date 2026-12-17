@@ -20,6 +20,7 @@
 #include <feature/prusa/crash_recovery.hpp>
 #include <gcode/gcode.h>
 #include <gcode/inject_queue_actions.hpp>
+#include <heap.h>
 #include <loadcell.hpp>
 #include <Marlin.h>
 #include <timing.h>
@@ -756,7 +757,7 @@ namespace {
 
     /// Le maillage de Marlin, nivellement coupé : la correction lue sous la buse est celle du plateau sous la pointe
     void decaler() {
-        float *copie = static_cast<float *>(malloc(sizeof(ubl.z_values)));
+        float *copie = static_cast<float *>(malloc_fallible(sizeof(ubl.z_values)));
         // shortcut: tas plein (1,8 Ko) : maillage laissé sous la buse, ≤ 0,2 mm d'écart sur un plateau bombé
         if (copie) {
             memcpy(copie, &ubl.z_values[0][0], sizeof(ubl.z_values));

@@ -191,13 +191,13 @@ static TaskControlBlock task_control_block;
 
 /// Keep task stacks together and in the CCMRAM.
 struct TaskStack {
-    uint32_t marlin[1360];
+    uint32_t marlin[1872]; // OneDrop3D : 1360 chez Prusa ; nos mesures (M1994…) font une origine puis écrivent un réglage (LittleFS, 1,9 Ko) dans idle() : 6,3 Ko au pire
     uint32_t usb_device[640];
 #if HAS_POWER_PANIC()
     uint32_t acfault[80];
 #endif
 #if HAS_GUI()
-    uint32_t display[1536];
+    uint32_t display[1792]; // OneDrop3D : 1536 chez Prusa ; nos feuilles ouvrent un message par-dessus, qui redessine la page dessous
 #endif
 #if HAS_PUPPIES()
     uint32_t puppies[896];

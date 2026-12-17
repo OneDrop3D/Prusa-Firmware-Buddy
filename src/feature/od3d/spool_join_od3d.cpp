@@ -1,18 +1,14 @@
 /// @file
 #include "spool_join_od3d.hpp"
-#include "spool_join_math_od3d.hpp"
 
 #include "spool_assign_od3d.hpp"
 #include "spool_remap_od3d.hpp"
 #include "spool_usage_od3d.hpp"
 
-#include <gcode_info.hpp>
-#include <logging/log.hpp>
-#include <module/prusa/spool_join.hpp>
-#include <option/has_mmu2.h>
+#include <feature/filament_sensor/filament_sensors_handler.hpp>
 #include <feature/od3d/store_od3d.hpp>
-
-LOG_COMPONENT_REF(MMU2);
+#include <gcode_info.hpp>
+#include <module/prusa/spool_join.hpp>
 
 namespace od3d {
 
@@ -30,56 +26,83 @@ namespace {
         return used_slots(spool_assign::current_order(), tools);
     }
 
-    void apply_automatic_joins(uint8_t used, const spool_assign::Spools &spools) {
-        Links before;
-        uint8_t unusable = 0;
+    Links current_joins() {
+        Links next;
         for (const auto slot : VirtualToolIndex::all()) {
-            const uint8_t s = slot.to_raw();
-            const auto next = spool_join.get_spool_2(slot);
-            before[s] = next ? next->to_raw() : none;
-            unusable |= uint8_t((!slot.is_enabled() || spools[s].left_g == 0) << s); // 0 g : bobine finie
+            const auto to = spool_join.get_spool_2(slot);
+            next[slot.to_raw()] = to ? to->to_raw() : none;
         }
-        const Links after = automatic(before, used, unusable, [&](uint8_t a, uint8_t b) { return spool_assign::same_spool(spools[a], spools[b]); });
-        for (const auto slot : VirtualToolIndex::all()) {
-            if (const uint8_t to = after[slot.to_raw()]; to != before[slot.to_raw()]) {
-                spool_join.add_join(slot, VirtualToolIndex::from_raw(to));
+        return next;
+    }
+
+    /// Pose ceux de after qui ne sont pas dans before
+    void add_joins(const Links &before, const Links &after) {
+        for (uint8_t s = 0; s < slots; ++s) {
+            if (after[s] != before[s] && after[s] < slots) {
+                spool_join.add_join(VirtualToolIndex::from_raw(s), VirtualToolIndex::from_raw(after[s])); // refuse seul un emplacement désactivé
             }
         }
+    }
+
+    /// Relais du départ, ajoutés à next : les règles des réglages, puis les automatiques (spool_join_math::planned)
+    Links with_persistent(const Links &next, uint8_t used, const spool_assign::Spools &spools) {
+        if (!od3d_store().od3d_spool_join.get()) {
+            return next;
+        }
+        Links rules;
+        uint8_t empty = 0;
+        for (uint8_t s = 0; s < slots; ++s) {
+            rules[s] = od3d_store().od3d_spool_join_target.get(s);
+            empty |= uint8_t((spools[s].left_g == 0) << s); // bobine finie
+        }
+        return planned(
+            next, used, rules, empty,
+            // MAT-1 : une autre matière finirait la pièce à la température de la première (règle posée quand les deux bobines
+            // étaient pareilles, l'emplacement a changé depuis)
+            [&](uint8_t a, uint8_t b) { return spool_assign::same_material(spools[a], spools[b]); },
+            [&](uint8_t a, uint8_t b) { return spool_assign::same_spool(spools[a], spools[b]); });
     }
 
 } // namespace
 
 void apply_persistent_spool_joins() {
-    // INDX : pas de MMU ; les relais entre têtes ne sont ni réglables à l'écran ni essayés : comme Prusa
-    if (!HAS_MMU2() || !od3d_store().od3d_spool_join.get()) {
-        return;
-    }
-    const uint8_t used = used_by_print();
+    const Links before = current_joins();
+    add_joins(before, with_persistent(before, used_by_print(), spool_assign::read_spools()));
+}
+
+[[gnu::noinline]] void move_spool_joins(uint8_t a, uint8_t b) {
+    const Links before = current_joins();
     const spool_assign::Spools spools = spool_assign::read_spools();
-    const auto is_used = [used](VirtualToolIndex slot) { return bool(used & (1 << slot.to_raw())); };
-    // shortcut: un seul tour dans l'ordre des emplacements ; une chaîne réglée à rebours (4 → 2 puis 1 → 4) perd son 2e maillon, faire deux tours si on le voit
-    for (const auto slot : VirtualToolIndex::all()) {
-        const uint8_t target = od3d_store().od3d_spool_join_target.get(slot.to_raw());
-        if (target >= VirtualToolIndex::count || spool_join.get_spool_2(slot)) {
-            continue;
+    const bool rules_on = od3d_store().od3d_spool_join.get();
+    const Links kept = exchanged(before, a, b, used_by_print(), [&](uint8_t s, uint8_t to, uint8_t new_s, uint8_t new_to) {
+        if (rules_on && od3d_store().od3d_spool_join_target.get(s) == to) {
+            return false; // « Quand s est vide » vaut pour l'emplacement, pas pour l'outil : rejouée juste après s'il sert encore
         }
-        const auto to = VirtualToolIndex::from_raw(target);
-        if (is_used(spool_join.get_first_spool_1_from_chain(slot)) && !is_used(to)) {
-            // MAT-1 : une autre matière finirait la pièce à la température de la première (réglée quand les deux bobines
-            // étaient pareilles, l'emplacement a changé depuis)
-            if (!spool_assign::same_material(spools[slot.to_raw()], spools[target])) {
-                log_warning(MMU2, "Spool join %u -> %u skipped: other material", unsigned(slot.to_raw() + 1), unsigned(target + 1));
-                continue;
-            }
-            spool_join.add_join(slot, to); // refuse seul les boucles, les doublons et les emplacements désactivés
-        }
+        // Deux bobines différentes : choisi à la main ou par Connect. Deux pareilles : elles doivent l'être encore (un relais
+        // automatique et un relais choisi à la main ne se distinguent plus)
+        return !spool_assign::same_spool(spools[s], spools[to]) || spool_assign::same_spool(spools[new_s], spools[new_to]);
+    });
+    spool_join.reset();
+    add_joins(no_links, kept);
+    apply_persistent_spool_joins();
+}
+
+std::array<int32_t, slots> left_with_joins(const spool_assign::Order &order, uint8_t used_tools) {
+    const spool_assign::Spools spools = spool_assign::read_spools();
+    const Links next = with_persistent(no_links, used_slots(order, used_tools), spools);
+    std::array<int32_t, slots> left;
+    for (uint8_t s = 0; s < slots; ++s) {
+        left[s] = chain_left(next, s, [&](uint8_t i) { return spools[i].left_g; });
     }
-    apply_automatic_joins(used, spools); // après les règles manuelles, qui gardent la priorité
+    return left;
 }
 
 void on_spool_runout(VirtualToolIndex slot) {
     spool_remap::close();
-    spool_usage::set_remaining(slot.to_raw(), 0); // le reste calculé (±5 %) la ferait choisir au départ suivant
+    // Faux contact du FINDA : il revoit le filament. Un filament cassé, ou un FINDA qui reste muet, ne se distingue pas
+    // d'une bobine finie
+    const bool empty = FSensors_instance().no_filament_surely(LogicalFilamentSensor::primary_runout);
+    spool_usage::spool_ended(slot.to_raw(), empty, spool_join.get_spool_2(slot).has_value());
 }
 
 } // namespace od3d

@@ -317,7 +317,7 @@ namespace {
         const uint8_t from = spool_assign::current_order()[remap_tool];
         if (slot != from) {
             if (from >= spool_assign::slots || !spool_assign::same_material(spool_assign::read_spool(from), spool_assign::read_spool(slot))) {
-                show_notice(_("Another material:\nnot possible")); // le choix reste ouvert
+                spool_remap::refuse(spool_remap::Refusal::other_material); // le choix reste ouvert
                 return false;
             }
             spool_remap::request(remap_tool, slot);
@@ -328,9 +328,11 @@ namespace {
 } // namespace
 
 MI_SPOOL_REMAP::MI_SPOOL_REMAP()
-    : IWindowMenuItem(_("Spools\nAnother spool, before it is loaded"), &img::spool_16x16, is_enabled_t::yes, spool_remap::is_open() ? is_hidden_t::no : is_hidden_t::yes, expands_t::yes) {}
+    : IWindowMenuItem(_("Spools\nAnother spool, before it is loaded"), &img::spool_16x16, is_enabled_t::yes, spool_remap::is_possible() ? is_hidden_t::no : is_hidden_t::yes, expands_t::yes) {}
 
 void MI_SPOOL_REMAP::Loop() {
+    // Un élément ne peut plus se cacher ni paraître une fois dessiné (set_is_hidden) : la ligne est là dès le départ de
+    // l'impression, et s'allume quand une demande passerait (pas pendant une pause ni une commande du MMU)
     set_enabled(spool_remap::is_open());
 }
 

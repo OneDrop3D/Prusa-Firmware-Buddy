@@ -18,6 +18,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <tool_index.hpp>
 
 namespace od3d::filament_memory {
 
@@ -25,6 +26,14 @@ namespace od3d::filament_memory {
 /// et si FINDA et le capteur de l'extrudeur voient du filament ; aucun si le MMU activé ne répond pas ; sans MMU,
 /// l'outil unique sauf si la tête voit qu'il n'y a rien. Lisible de toute tâche
 std::optional<uint8_t> loaded_slot();
+
+/// Emplacement du filament à sortir de la buse, sa matière connue (unload_slot) ; nullopt : à demander à l'utilisateur.
+/// Lisible de toute tâche
+std::optional<uint8_t> slot_to_unload();
+
+/// M702 : l'outil dont la matière donne la température. Le MMU sort ce qui est dans la buse, quel que soit l'outil demandé
+/// (sans T, Prusa prend l'outil 1). nullopt : un filament est là, sa matière n'est pas connue : M702 la demande
+std::optional<VirtualToolIndex> unload_tool(VirtualToolIndex asked);
 
 /// Emplacement où imprimer le T0 d'un G-code mono-outil de matière file_material (single_tool_choice), MMU actif ;
 /// l'emplacement 1 sinon. « Avant l'impression » le montre, « Imprimer maintenant » y associe le T0

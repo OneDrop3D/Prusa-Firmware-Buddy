@@ -5,6 +5,7 @@
     #include <feature/od3d/filament_memory_od3d.hpp> // OneDrop3D (F43)
     #include <feature/od3d/load_cancel_od3d.hpp> // OneDrop3D (T95)
     #include <feature/od3d/filament_memory_math_od3d.hpp>
+    #include <feature/od3d/spool_usage_od3d.hpp> // OneDrop3D (F13)
 #endif
 #include <option/has_loadcell.h>
 #if HAS_LOADCELL() && HAS_MMU2()

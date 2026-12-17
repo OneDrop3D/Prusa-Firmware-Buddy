@@ -11,7 +11,8 @@ namespace od3d::print_info {
 
 namespace {
 
-    /// Appelle f(index, élément) pour chaque élément de la liste, espaces de tête retirés
+    /// Appelle f(index, élément) pour chaque élément de la liste, sans les espaces autour ; s'arrête au premier élément
+    /// vide, comme GCodeInfo::iterate_items : l'écran et le départ lisent la même chose
     template <class F>
     void for_each_item(std::string_view list, char separator, F &&f) {
         for (uint8_t i = 0; i < max_tools && !list.empty(); ++i) {
@@ -19,6 +20,12 @@ namespace {
             std::string_view item = list.substr(0, end);
             while (!item.empty() && item.front() == ' ') {
                 item.remove_prefix(1);
+            }
+            while (!item.empty() && item.back() == ' ') {
+                item.remove_suffix(1);
+            }
+            if (item.empty()) {
+                return;
             }
             f(i, item);
             list = end == std::string_view::npos ? std::string_view {} : list.substr(end + 1);

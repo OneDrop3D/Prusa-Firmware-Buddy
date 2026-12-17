@@ -36,7 +36,7 @@ public:
 };
 
 /// Ajuster › « Bobines » (17/12) : change la bobine d'un outil pendant la chauffe, avant son chargement (spool_remap).
-/// Cachée quand il n'y a rien à changer, éteinte si la fenêtre se ferme sous les yeux (screen_mmu_od3d.cpp)
+/// Cachée quand la fenêtre est fermée pour cette impression, éteinte le temps d'une pause (screen_mmu_od3d.cpp)
 class MI_SPOOL_REMAP final : public IWindowMenuItem {
 public:
     MI_SPOOL_REMAP();

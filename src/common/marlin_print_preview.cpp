@@ -165,8 +165,9 @@ std::optional<PhasesPrintPreview> IPrintPreview::getCorrespondingPhase(IPrintPre
 
 #if HAS_MMU2()
     case State::mmu_filament_inserted_wait_user:
+        return PhasesPrintPreview::mmu_filament_inserted;
     case State::mmu_filament_inserted_unload:
-        return PhasesPrintPreview::loading; // OneDrop3D : la réponse est toujours « Oui », la question ne paraît pas
+        return PhasesPrintPreview::loading; // OneDrop3D : pas la question pendant le déchargement
 #endif
     case State::wrong_filament_wait_user:
     case State::wrong_filament_change:
@@ -263,6 +264,12 @@ IPrintPreview::State PrintPreview::stateFromFilamentPresence() const {
             // Request removal of the inserted filament, esp. when:
             // - starting a multi-material print
             // - singlematerial print's material type not matching the inserted filament
+            // OneDrop3D (17/12) : déchargé sans la question si sa matière est connue, pour tous les départs (PrusaLink et
+            // Connect attendaient une réponse sur l'imprimante) ; sinon la question reste, et M702 demande la matière
+            if (od3d::filament_memory::slot_to_unload()) {
+                marlin_server::enqueue_gcode("M702 W0"); // unload, no return or cooldown
+                return State::mmu_filament_inserted_unload;
+            }
             return State::mmu_filament_inserted_wait_user;
         }
     } else
@@ -708,11 +715,7 @@ PrintPreview::Result PrintPreview::Loop() {
 
 #if HAS_MMU2()
     case State::mmu_filament_inserted_wait_user:
-        // OneDrop3D (17/12) : un filament à sortir est déchargé sans « Décharger le filament maintenant ? », pour tous les
-        // départs (PrusaLink et Connect attendaient une réponse sur l'imprimante) : « Oui » est la réponse qui ne risque pas
-        // un chargement sur un filament resté dans l'extrudeur. Une reprise après coupure ne passe pas par cet aperçu
-        // (powerpanic_resume pose son propre état).
-        switch (Response::Yes) {
+        switch (response) {
 
         case Response::No:
             ChangeState(State::inactive);
@@ -721,17 +724,7 @@ PrintPreview::Result PrintPreview::Loop() {
         case Response::Yes: {
 
             ChangeState(State::mmu_filament_inserted_unload);
-            // If filament is really loaded, MMU knows exactly the physical slot index.
-            // Silently assume, that the MMU is up and running -> therefore it's Set_Get_Selector_Slot register has already been read upon comm start
-            const uint8_t physical_slot_index = MMU2::mmu2.SelectorSlot();
-            // M702 translates given tool index through toolmapping -> need to hack around it (invert it).
-            // The tool_mapper should either return the same index in case of a freshly booted printer (or no mapping changes)
-            // or a valid mapping from the last print (which is also correct in this case).
-            const uint8_t gcode_slot_index = tool_mapper.to_gcode(physical_slot_index);
-            if (gcode_slot_index == tools_mapping::no_tool) { // OneDrop3D : sélecteur inconnu (redémarrage) ou emplacement hors de l'association de Connect : M702 refuserait T255, rien ne serait déchargé
-                marlin_server::enqueue_gcode("M702 W0"); // à la température de l'emplacement chargé
-            } else
-            marlin_server::enqueue_gcode_printf("M702 W0 T%" PRIu8, gcode_slot_index); // unload, no return or cooldown
+            marlin_server::enqueue_gcode("M702 W0"); // unload, no return or cooldown ; OneDrop3D : M702 sort le filament de la buse, quel que soit T (unload_tool)
         } break;
 
         default:

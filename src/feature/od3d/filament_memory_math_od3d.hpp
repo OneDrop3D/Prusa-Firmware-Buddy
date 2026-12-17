@@ -107,14 +107,27 @@ constexpr std::optional<uint8_t> nozzle_slot(const NozzleView &v) {
     return v.prusa_slot;
 }
 
+/// Emplacement dont la matière donne la température d'un déchargement : celui de la buse (loaded, nozzle_slot), sinon
+/// celui du sélecteur du MMU. Aucun si les deux se contredisent, si aucun n'est connu, ou si la matière de l'emplacement
+/// ne l'est pas (has_material) : elle est alors demandée, jamais devinée (un PETG sorti à 215 °C bourre)
+template <class HasMaterial>
+constexpr std::optional<uint8_t> unload_slot(std::optional<uint8_t> loaded, uint8_t selector, HasMaterial &&has_material) {
+    if (loaded && selector < slots && *loaded != selector) {
+        return std::nullopt;
+    }
+    const uint8_t slot = loaded.value_or(selector);
+    return slot < slots && has_material(slot) ? std::optional<uint8_t>(slot) : std::nullopt;
+}
+
 /// Ni rechargement ni purge : l'emplacement demandé est déjà dans la buse, avec la même matière
 constexpr bool skip_reload(uint8_t requested, std::optional<uint8_t> loaded, bool same_material) {
     return loaded == requested && same_material;
 }
 
 /// Pendant une impression, l'emplacement n'est écrit qu'une fois chargé depuis ce temps : une coupure de courant ne
-/// l'oublie plus (sans lui, ni fin de bobine, ni relais, ni poids jusqu'à la fin d'une reprise sans T), et une impression
-/// multicouleur n'use pas l'EEPROM à chaque changement
+/// l'oublie plus (sans lui, ni fin de bobine, ni relais, ni poids jusqu'à la fin d'une reprise sans T). EEPROM : aucune
+/// écriture quand les changements d'outil se suivent à moins d'une minute ; sinon deux par changement (l'emplacement
+/// effacé au changement, le nouveau écrit une minute après), 16 octets chacune
 inline constexpr uint32_t print_settle_ms = 60'000;
 
 /// Emplacement à garder maintenant. Pendant une commande du MMU : aucun (une coupure à ce moment ne doit rien faire

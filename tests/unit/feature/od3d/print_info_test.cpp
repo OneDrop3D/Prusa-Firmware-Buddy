@@ -90,11 +90,12 @@ TEST_CASE("métadonnées : couleur demandée par outil, pas celles du profil") {
     CHECK(std::string(info.tool(2).material) == "PETG");
     CHECK(info.tool(3).family == Family::green);
 
-    FileInfo none;
-    parse_metadata(none, "extruder_colour", "\"\";;#FF0000");
-    CHECK(none.colours[0] == Family::unknown);
-    CHECK(none.colours[1] == Family::unknown);
-    CHECK(none.colours[2] == Family::red);
+    // Une couleur illisible ne compte pas ; un élément vide arrête la lecture, comme GCodeInfo au départ
+    FileInfo odd;
+    parse_metadata(odd, "extruder_colour", "\"\"; #FF0000 ;;#0000FF");
+    CHECK(odd.colours[0] == Family::unknown);
+    CHECK(odd.colours[1] == Family::red);
+    CHECK(odd.colours[3] == Family::unknown);
 }
 
 TEST_CASE("Avant l'impression : 5 lignes, puis deux colonnes de 4 (IF-02)") {

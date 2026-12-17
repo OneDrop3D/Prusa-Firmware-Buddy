@@ -310,6 +310,7 @@ private:
 
     void fill_slots(); ///< une ligne par emplacement utilisé
     void fill_pens(); ///< fichier stylo (T129) : une ligne par stylo, lus dans l'en-tête du fichier
+    bool short_of(uint8_t tool) const; ///< la bobine de l'outil et ses relais n'ont pas assez de filament (F13 ; restes connus)
     void fill_alerts(); ///< les alertes qui tiennent en entier sous les emplacements, coupées en lignes
     void fill_options(); ///< vitesse, plateau, absorption, stabilisation, maillage
     void click(uint8_t tag); ///< une option ou un bouton
@@ -324,6 +325,7 @@ private:
     PreviewModel model;
     print_info::FileInfo info;
     print_info::Slots slots = print_info::own_slots; ///< emplacement de chaque outil du fichier
+    std::array<int32_t, print_info::max_tools> left {}; ///< par emplacement du MMU : reste de la bobine et de ses relais [g], -1 inconnu
     bool alert_sounded = false; ///< son d'alerte joué une fois par ouverture (ui_sounds_od3d.hpp)
     std::array<char, 48> name {}; ///< 20 caractères, accents compris (2 octets), et « ... »
     std::array<char, 16> duration {};

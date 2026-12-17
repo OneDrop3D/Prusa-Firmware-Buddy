@@ -20,7 +20,9 @@ Order current_order();
 void set_order(const Order &order);
 
 /// Emplacement de chaque outil du fichier ; single_tool : fichier d'un seul outil, sans T (son outil part de
-/// filament_memory::single_tool_slot). Lisible de toute tâche : « Avant l'impression » le montre, apply() le pose
+/// filament_memory::single_tool_slot). Lisible de toute tâche : « Avant l'impression » le montre, apply() le pose.
+/// Une association déjà posée n'y change rien : « Imprimer » l'efface (print_start, ResetToolMapping::yes), et les
+/// départs qui en gardent une (Connect, « Réimprimer ») ne passent pas par « Avant l'impression »
 Order slots_for(const Tools &tools, bool single_tool);
 
 /// Fil de Marlin, dans l'aperçu avant les contrôles de Prusa, les métadonnées lues (GCodeInfo) : pose l'association, puis

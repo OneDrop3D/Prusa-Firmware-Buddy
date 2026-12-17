@@ -31,28 +31,58 @@ TEST_CASE("changer de bobine : jamais un outil sans emplacement, ni deux sur le 
     }
 }
 
-TEST_CASE("changer de bobine : la fenêtre va du départ au premier T") {
-    const View heating { .printing = true, .first_tool_pending = true, .mmu_active = true, .pa_measuring = false };
-    CHECK(stays_open(true, heating));
+namespace {
 
-    View v = heating;
-    v.first_tool_pending = false; // le T a pris l'association : il charge, ou a chargé
-    CHECK_FALSE(stays_open(true, v));
-    v = heating;
-    v.printing = false; // annulée pendant la chauffe
-    CHECK_FALSE(stays_open(true, v));
-    v = heating;
-    v.mmu_active = false; // le T serait sauté sans que la fenêtre le voie
-    CHECK_FALSE(stays_open(true, v));
-    v = heating;
-    v.pa_measuring = true; // elle charge la bobine avant le fichier
-    CHECK_FALSE(stays_open(true, v));
+constexpr View heating { .printing = true, .first_tool_pending = true, .mmu_active = true, .pa_measuring = false };
+
+/// Fenêtre ouverte, puis fermée par v ; rend la raison après un retour à la chauffe
+Refusal closed_by(const View &v) {
+    Window w;
+    w.open(true);
+    w.step(heating);
+    REQUIRE(w.state() == Refusal::none);
+    w.step(v);
+    const Refusal why = w.state();
+    // Tout redevient comme au départ (mesure finie, MMU revenu, T suivant attendu) : elle reste fermée, pour la même raison
+    for (int i = 0; i < 3; ++i) {
+        w.step(heating);
+        REQUIRE(w.state() == why);
+    }
+    return why;
 }
 
-TEST_CASE("changer de bobine : fermée, la fenêtre ne se rouvre pas pendant l'impression") {
-    const View heating { .printing = true, .first_tool_pending = true, .mmu_active = true, .pa_measuring = false };
-    // Mesure du PA finie, MMU revenu : la buse n'est plus dans l'état du départ
-    CHECK_FALSE(stays_open(false, heating));
-    // Reprise après une coupure de courant : jamais ouverte (on_print_start n'est pas passé)
-    CHECK_FALSE(stays_open(false, {}));
+} // namespace
+
+TEST_CASE("changer de bobine : la fenêtre se ferme une fois, et dit pourquoi") {
+    View v = heating;
+    v.first_tool_pending = false; // le T a pris l'association : il charge, ou a chargé
+    CHECK(closed_by(v) == Refusal::too_late);
+    v = heating;
+    v.pa_measuring = true; // elle charge la bobine avant le fichier
+    CHECK(closed_by(v) == Refusal::measuring);
+    v = heating;
+    v.printing = false; // annulée pendant la chauffe
+    CHECK(closed_by(v) == Refusal::busy);
+    v = heating;
+    v.mmu_active = false; // le T serait sauté sans que la fenêtre le voie
+    CHECK(closed_by(v) == Refusal::busy);
+}
+
+TEST_CASE("changer de bobine : seul un départ ouvre la fenêtre") {
+    Window w; // démarrage, reprise après une coupure de courant : open() n'est pas passé
+    w.step(heating);
+    CHECK(w.state() == Refusal::too_late);
+
+    w.open(false); // fichier mono-outil, stylo, impression par l'USB
+    w.step(heating);
+    CHECK(w.state() == Refusal::too_late);
+
+    w.open(true);
+    w.close(Refusal::too_late); // fin de bobine avant le premier T
+    w.step(heating);
+    CHECK(w.state() == Refusal::too_late);
+
+    w.open(true); // l'impression suivante
+    w.step(heating);
+    CHECK(w.state() == Refusal::none);
 }

@@ -10,6 +10,7 @@
 #include "pause_stubbed.hpp"
 #include <feature/od3d/measure_session_od3d.hpp> // OneDrop3D
 #include <feature/od3d/load_cancel_od3d.hpp> // OneDrop3D (T95)
+#include <feature/od3d/filament_memory_od3d.hpp> // OneDrop3D (F43)
 #include <atomic>
 #include <functional> // std::invoke
 #include <cmath>
@@ -168,6 +169,11 @@ void filament_gcodes::M701_load(const M701LoadArgs &args) {
 void filament_gcodes::M702_unload(std::optional<float> unload_length, float z_min_pos, std::optional<RetAndCool_t> op_preheat, VirtualToolIndex virtual_tool, bool ask_unloaded) {
     InProgress progress;
 
+#if HAS_MMU2()
+    // OneDrop3D : à la température du filament qui est dans la buse ; matière inconnue : demandée, jamais devinée
+    const auto unload_tool = od3d::filament_memory::unload_tool(virtual_tool);
+    virtual_tool = unload_tool.value_or(virtual_tool);
+#endif
     bool do_preheat = op_preheat.has_value();
 #if HAS_AUTO_RETRACT()
     do_preheat = do_preheat && !buddy::auto_retract().can_cold_unload(virtual_tool.to_physical());
@@ -178,6 +184,9 @@ void filament_gcodes::M702_unload(std::optional<float> unload_length, float z_mi
             .mode = PreheatMode::unload,
             .tool = virtual_tool,
             .ret_cool = *op_preheat,
+#if HAS_MMU2()
+            .disregard_loaded_filament = !unload_tool, // OneDrop3D
+#endif
         };
         auto preheat_ret = preheat(data, PreheatBehavior::for_filament_unload());
         if (preheat_ret.first) {

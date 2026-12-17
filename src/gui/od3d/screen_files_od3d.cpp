@@ -39,6 +39,7 @@
 #if HAS_MMU2()
     #include "atelier_od3d.hpp"
     #include <feature/od3d/spool_assign_od3d.hpp>
+    #include <feature/od3d/spool_join_od3d.hpp>
     #include <feature/od3d/spool_usage_od3d.hpp>
 #endif
 #include <gcode/gcode_reader_any.hpp>
@@ -1879,6 +1880,9 @@ void ScreenPreview::fill_slots() {
     // présenté au début de chaque impression »). INDX, plus de 5 têtes (IF-02) : deux colonnes de 4 lignes
     const uint8_t used = uint8_t(std::popcount(info.used));
     slots = slots_of(info);
+#if HAS_MMU2()
+    left = left_with_joins(slots, info.used); // les relais comptent : le contrôle de Prusa, au départ, les additionne aussi
+#endif
     model.slot_count = 0;
     model.slot_rows = print_info::list_rows(used);
     for (uint8_t t = 0; t < print_info::max_tools; ++t) {
@@ -1895,8 +1899,7 @@ void ScreenPreview::fill_slots() {
         }
         snprintf(slot_grams[k].data(), slot_grams[k].size(), used > model.slot_rows ? "%.0fg" : "%.0f g", double(info.grams[t]));
 #if HAS_MMU2() // F13 : poids des bobines du MMU ; ou une autre couleur que celle du fichier (son alerte ne tient pas toujours)
-        const auto usage = spool_usage::report(s);
-        const bool low = (usage && slot.look.filament && spool_usage::not_enough(info.grams[t], usage->remaining_g))
+        const bool low = (slot.look.filament && short_of(t))
             || spool_assign::wrong_colour(info.tool(t), spool_assign::read_spool(s));
 #else
         constexpr bool low = false;
@@ -1937,12 +1940,20 @@ void ScreenPreview::fill_pens() {
     model.alert_lines = 0;
 }
 
+bool ScreenPreview::short_of([[maybe_unused]] uint8_t tool) const {
+#if HAS_MMU2()
+    const int32_t g = left[slots[tool]];
+    return g >= 0 && spool_usage::not_enough(info.grams[tool], float(g));
+#else
+    return false;
+#endif
+}
+
 void ScreenPreview::fill_alerts() {
     int mismatch = -1, shortage = -1, too_cold = -1;
 #if HAS_MMU2()
     int wrong_colour = -1; ///< la bonne matière, pas la couleur du fichier : l'impression part quand même
 #endif
-    float shortage_left = 0;
     Slot mismatch_slot;
     for (uint8_t t = 0; t < print_info::max_tools; ++t) {
         if (!info.is_used(t)) {
@@ -1952,9 +1963,8 @@ void ScreenPreview::fill_alerts() {
         const uint8_t s = slots[t];
         const Slot slot = Slot::read(s);
 #if HAS_MMU2() // F13 : poids des bobines du MMU
-        if (const auto usage = spool_usage::report(s); shortage < 0 && usage && slot.look.filament && spool_usage::not_enough(info.grams[t], usage->remaining_g)) {
+        if (shortage < 0 && slot.look.filament && short_of(t)) {
             shortage = t;
-            shortage_left = usage->remaining_g;
         }
         if (wrong_colour < 0 && spool_assign::wrong_colour(info.tool(t), spool_assign::read_spool(s))) {
             wrong_colour = t;
@@ -1981,7 +1991,7 @@ void ScreenPreview::fill_alerts() {
     string_view_utf8 warnings[4];
     int count = 0;
     if (shortage >= 0) {
-        warnings[count++] = _("Slot %d: %d g needed, about %d g left").formatted(shortage_params, slots[shortage] + 1, int(std::lround(info.grams[shortage])), int(shortage_left));
+        warnings[count++] = _("Slot %d: %d g needed, about %d g left").formatted(shortage_params, slots[shortage] + 1, int(std::lround(info.grams[shortage])), int(left[slots[shortage]]));
     }
     if (mismatch >= 0) {
         // La matière de la bobine posée sur l'emplacement, pas ce qui est dans la buse (« chargé » se lisait ainsi, 25/11)

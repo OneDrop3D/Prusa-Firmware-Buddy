@@ -137,3 +137,25 @@ TEST_CASE("poids affichés") {
     format_weight(buf, sizeof(buf), 1250);
     CHECK(std::string(buf) == "1250 g");
 }
+
+TEST_CASE("fin de bobine : remplacée au même endroit, son reste repasse au poids neuf") {
+    Runout r;
+    CHECK(r.ended(2, true, false)); // le capteur ne voit plus rien, pas de relais : 0 g
+    CHECK(r.refilled(2)); // le M600 a chargé une bobine neuve
+    CHECK_FALSE(r.refilled(2)); // « Recommencer » : une seule fois
+}
+
+TEST_CASE("fin de bobine : relais, faux contact, M600 à la main") {
+    Runout r;
+    CHECK(r.ended(2, true, true)); // relayée : 0 g, et rien n'est attendu là
+    CHECK_FALSE(r.refilled(2));
+
+    CHECK_FALSE(r.ended(2, false, false)); // le capteur revoit le filament : le reste ne bouge pas
+    CHECK_FALSE(r.refilled(2));
+
+    CHECK_FALSE(Runout {}.refilled(2)); // M600 demandé à la main : jamais passé par une fin de bobine
+
+    CHECK(r.ended(2, true, false));
+    CHECK_FALSE(r.refilled(3)); // chargé ailleurs : la 3 n'était pas finie
+    CHECK_FALSE(r.refilled(2));
+}

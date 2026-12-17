@@ -28,7 +28,7 @@ struct PreviewModel {
         spool::Look look {};
         ui::Text label {}; ///< « 3 · PLA » (« 7 PETG » en deux colonnes)
         ui::Text grams {}; ///< « 38 g »
-        bool low = false; ///< la bobine n'a pas assez de filament pour le fichier : en jaune
+        bool low = false; ///< la bobine n'a pas assez de filament pour le fichier, ou pas sa couleur : en jaune
     };
 
     ui::Chrome chrome {}; ///< chrome.focus : la cible qui a le focus (Tag)

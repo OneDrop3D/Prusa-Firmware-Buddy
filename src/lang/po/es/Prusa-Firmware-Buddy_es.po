@@ -15656,3 +15656,57 @@ msgid ""
 msgstr ""
 "Bulto X%d Y%d:\n"
 "limpia la lámina"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Slot %d: %s requested, %s spool"
+msgstr "Ranura %d: %s pedido, %s puesto"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "pink"
+msgstr "rosa"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "brown"
+msgstr "marrón"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Spools\n"
+"Another spool, before it is loaded"
+msgstr ""
+"Bobinas\n"
+"Otra bobina, antes de cargarla"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Spools"
+msgstr "Bobinas"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid ""
+"Tool %d\n"
+"Slot %d"
+msgstr ""
+"Herramienta %d\n"
+"Ranura %d"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Of the same material"
+msgstr "Del mismo material"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Another material:\n"
+"not possible"
+msgstr ""
+"Otro material:\n"
+"imposible"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid ""
+"The spool is already\n"
+"being loaded"
+msgstr ""
+"La bobina ya se\n"
+"está cargando"

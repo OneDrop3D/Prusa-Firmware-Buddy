@@ -22,6 +22,7 @@
 #include <gui/dialogs/dialog_menu_virtual.hpp>
 #include <gui_utils.hpp>
 #include <algorithm_scale.hpp>
+#include <feature/od3d/store_od3d.hpp> // OneDrop3D
 
 namespace screen_tool_mapping {
 
@@ -180,6 +181,9 @@ void ColumnItem::click(IWindowMenu &) {
                 case Response::SpoolJoin:
                     disconnect_virtual_tool(virtual_tool);
                     spool_join.add_join(spool_join.get_last_spool_2_from_chain(*gcode_tool_original_virtual_tool), virtual_tool);
+#if HAS_MMU2()
+                    od3d_store().od3d_spool_join.set(true); // OneDrop3D : un relais choisi à la main rallume « Relais automatique »
+#endif
                     break;
 
                 case Response::Replace:

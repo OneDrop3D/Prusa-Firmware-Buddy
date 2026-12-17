@@ -6,6 +6,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <feature/od3d/spool_assign_math_od3d.hpp>
 #include <option/has_toolchanger.h>
 #include <span>
 #include <string_view>
@@ -13,7 +14,7 @@
 
 namespace od3d::print_info {
 
-/// Têtes de l'INDX (IF-02 : jusqu'à 8), emplacements du MMU3 ; 5 ailleurs : chaque outil de plus coûte 14 o par fichier
+/// Têtes de l'INDX (IF-02 : jusqu'à 8), emplacements du MMU3 ; 5 ailleurs : chaque outil de plus coûte 15 o par fichier
 /// du cache de la grille
 inline constexpr uint8_t max_tools = HAS_TOOLCHANGER() ? 8 : 5;
 static_assert(max_tools <= 8, "used et given sur 8 bits");
@@ -24,6 +25,7 @@ struct FileInfo {
     std::array<float, max_tools> grams {}; ///< filament par outil [g]
     float millimeters = 0; ///< filament de tous les outils [mm]
     std::array<std::array<char, 8>, max_tools> types {}; ///< matière par outil (« PLA »)
+    std::array<spool_assign::Family, max_tools> colours {}; ///< couleur demandée par outil (« extruder_colour », sans celles du profil) ; gardée en flash externe (thumb_store) : changer la table des familles demande un autre magic
     std::array<int16_t, max_tools> nozzle {}; ///< température de buse par outil (« temperature », hors 1re couche) [°C] ; 0 : absente
     /// Lit de la 1re couche (« first_layer_bed_temperature », sinon « bed_temperature », 1er outil) [°C] ; 0 : absent
     int16_t bed_first_layer = 0;
@@ -35,9 +37,21 @@ struct FileInfo {
 
     float total_grams() const;
     bool is_used(uint8_t tool) const { return used & (1 << tool); }
+    /// Ce que le fichier demande à l'outil tool, pour la règle des bobines (spool_assign ; MMU : 5 outils)
+    spool_assign::Tool tool(uint8_t tool) const;
     /// G-code mono-outil (comme GCodeInfo::is_singletool_gcode) : un seul outil listé, le T0, utilisé
     bool single_tool() const { return given == 1 && is_used(0); }
 };
+
+/// Emplacement (MMU) ou tête (INDX) de chaque outil du fichier
+using Slots = std::array<uint8_t, max_tools>;
+inline constexpr Slots own_slots = [] {
+    Slots slots {};
+    for (uint8_t t = 0; t < max_tools; ++t) {
+        slots[t] = t;
+    }
+    return slots;
+}();
 
 /// Prend une ligne « nom = valeur » des métadonnées ; les autres noms sont ignorés
 void parse_metadata(FileInfo &info, std::string_view name, std::string_view value);

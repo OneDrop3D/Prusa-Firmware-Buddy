@@ -35,6 +35,17 @@ public:
     void click(IWindowMenu &) override;
 };
 
+/// Ajuster › « Bobines » (17/12) : change la bobine d'un outil pendant la chauffe, avant son chargement (spool_remap).
+/// Cachée quand il n'y a rien à changer, éteinte si la fenêtre se ferme sous les yeux (screen_mmu_od3d.cpp)
+class MI_SPOOL_REMAP final : public IWindowMenuItem {
+public:
+    MI_SPOOL_REMAP();
+    void click(IWindowMenu &) override;
+
+protected:
+    void Loop() override;
+};
+
 /// Réglages › Fonctions OneDrop3D › « Amortissement des axes » (F33) : ζ et Q de X et Y, à appliquer à l'input shaper
 class MI_DAMPING final : public IWindowMenuItem {
 public:

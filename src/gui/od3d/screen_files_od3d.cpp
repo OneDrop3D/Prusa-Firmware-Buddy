@@ -23,7 +23,6 @@
 #include <display_helper.h>
 #include <filename_type.hpp>
 #include <FreeRTOS.h>
-#include <feature/od3d/print_start_od3d.hpp>
 #include <feature/od3d/mesh_memory_od3d.hpp>
 #include <feature/od3d/plate_od3d.hpp>
 #include <feature/od3d/heat_soak_od3d.hpp>
@@ -38,7 +37,8 @@
     #include <feature/od3d/spool_calib_od3d.hpp>
 #endif
 #if HAS_MMU2()
-    #include <feature/od3d/filament_memory_od3d.hpp>
+    #include "atelier_od3d.hpp"
+    #include <feature/od3d/spool_assign_od3d.hpp>
     #include <feature/od3d/spool_usage_od3d.hpp>
 #endif
 #include <gcode/gcode_reader_any.hpp>
@@ -151,16 +151,34 @@ namespace {
         return marlin_vars().media_inserted && !marlin_client::is_printing();
     }
 
-    /// Emplacement de l'outil t du fichier. Un G-code mono-outil n'en nomme aucun : son T0 s'imprime sur celui que
-    /// « Imprimer maintenant » lui associe (filament_memory::single_tool_slot), pas forcément l'emplacement 1
-    uint8_t slot_of([[maybe_unused]] const FileInfo &info, uint8_t t) {
+    /// Emplacement de chaque outil du fichier : celui que le départ lui donnera (spool_assign::apply, même règle)
+    print_info::Slots slots_of([[maybe_unused]] const FileInfo &info) {
 #if HAS_MMU2()
-        if (t == 0 && info.single_tool()) {
-            return filament_memory::single_tool_slot(info.types[0].data());
+        if (!info.used) {
+            return print_info::own_slots; // pas encore lu, ou fichier stylo
         }
+        spool_assign::Tools tools;
+        for (uint8_t t = 0; t < tools.size(); ++t) {
+            tools[t] = info.tool(t);
+        }
+        return spool_assign::slots_for(tools, info.single_tool());
+#else
+        return print_info::own_slots;
 #endif
-        return t;
     }
+
+#if HAS_MMU2()
+    /// « rouge » : la couleur que le fichier demande
+    void family_name(std::span<char> out, spool_assign::Family family) {
+        using spool_assign::Family;
+        static_assert(size_t(Family::violet) == atelier::paints.size(), "les familles suivent les couleurs de l'assistant, puis rose et marron");
+        if (family > Family::violet) {
+            _(family == Family::pink ? N_("pink") : N_("brown")).copyToRAM(out.data(), out.size());
+        } else {
+            atelier::paint_name(out, int(family) - 1);
+        }
+    }
+#endif
 
     /// « Maillage » de l'« Avant l'impression » ouvert : true repris, false palpé en entier ; nullopt s'il n'est pas proposé
     std::optional<bool> mesh_reuse;
@@ -180,11 +198,7 @@ namespace {
     }
 
     void print_now() {
-        // Notre écran remplace l'aperçu Prusa ; l'association des outils ne s'affiche que si Prusa trouve un écart. Un
-        // filament détecté que le MMU ne sait pas placer est déchargé sans « Décharger maintenant ? » (24/11)
-        if (can_print()) {
-            od3d::print_start::request_auto_unload();
-        }
+        // Notre écran remplace l'aperçu Prusa ; l'association des outils ne s'affiche que si Prusa trouve un écart
         start_print(marlin_client::PreviewSkipIfAble::tool_mapping);
     }
 
@@ -1143,8 +1157,9 @@ void ScreenFiles::show(const FileTile &t, const FileInfo &info) {
     }
     summary(info, false, card.info);
     // Une bobine pleine par emplacement utilisé
+    const print_info::Slots slots = slots_of(info);
     for (uint8_t tool = 0; tool < print_info::max_tools; ++tool) {
-        if (const uint8_t slot = slot_of(info, tool); info.is_used(tool) && slot < FileGridModel::max_spools) {
+        if (const uint8_t slot = slots[tool]; info.is_used(tool) && slot < FileGridModel::max_spools) {
             const spool::Look look = Slot::read(slot).look;
             card.spools |= uint8_t(1 << slot);
             model.colors[slot] = look.filament.value_or(style::thumb_back);
@@ -1863,6 +1878,7 @@ void ScreenPreview::fill_slots() {
     // le reste de la bobine, F13). Rien sur le PA avant l'impression (demande du 08/12 : « je veux pas que le PA soit
     // présenté au début de chaque impression »). INDX, plus de 5 têtes (IF-02) : deux colonnes de 4 lignes
     const uint8_t used = uint8_t(std::popcount(info.used));
+    slots = slots_of(info);
     model.slot_count = 0;
     model.slot_rows = print_info::list_rows(used);
     for (uint8_t t = 0; t < print_info::max_tools; ++t) {
@@ -1870,7 +1886,7 @@ void ScreenPreview::fill_slots() {
             continue;
         }
         const uint8_t k = model.slot_count++;
-        const uint8_t s = slot_of(info, t);
+        const uint8_t s = slots[t];
         const Slot slot = Slot::read(s);
         if (used > model.slot_rows) {
             snprintf(slot_labels[k].data(), slot_labels[k].size(), "%d %s", s + 1, slot.material.data()); // deux colonnes : « 7 PLA »
@@ -1878,13 +1894,14 @@ void ScreenPreview::fill_slots() {
             snprintf(slot_labels[k].data(), slot_labels[k].size(), "%d%s%s", s + 1, dot, slot.material.data());
         }
         snprintf(slot_grams[k].data(), slot_grams[k].size(), used > model.slot_rows ? "%.0fg" : "%.0f g", double(info.grams[t]));
-#if HAS_MMU2() // F13 : poids des bobines du MMU
+#if HAS_MMU2() // F13 : poids des bobines du MMU ; ou une autre couleur que celle du fichier (son alerte ne tient pas toujours)
         const auto usage = spool_usage::report(s);
-        const bool too_little = usage && slot.look.filament && spool_usage::not_enough(info.grams[t], usage->remaining_g);
+        const bool low = (usage && slot.look.filament && spool_usage::not_enough(info.grams[t], usage->remaining_g))
+            || spool_assign::wrong_colour(info.tool(t), spool_assign::read_spool(s));
 #else
-        constexpr bool too_little = false;
+        constexpr bool low = false;
 #endif
-        model.slots[k] = { .look = slot.look, .label = ui::raw(slot_labels[k].data()), .grams = ui::raw(slot_grams[k].data()), .low = too_little };
+        model.slots[k] = { .look = slot.look, .label = ui::raw(slot_labels[k].data()), .grams = ui::raw(slot_grams[k].data()), .low = low };
     }
 }
 
@@ -1922,19 +1939,25 @@ void ScreenPreview::fill_pens() {
 
 void ScreenPreview::fill_alerts() {
     int mismatch = -1, shortage = -1, too_cold = -1;
+#if HAS_MMU2()
+    int wrong_colour = -1; ///< la bonne matière, pas la couleur du fichier : l'impression part quand même
+#endif
     float shortage_left = 0;
     Slot mismatch_slot;
     for (uint8_t t = 0; t < print_info::max_tools; ++t) {
         if (!info.is_used(t)) {
             continue;
         }
-        // Indices des alertes : l'outil du fichier ; slot_of donne son emplacement (bobine, mesures, numéro affiché)
-        const uint8_t s = slot_of(info, t);
+        // Indices des alertes : l'outil du fichier ; slots donne son emplacement (bobine, mesures, numéro affiché)
+        const uint8_t s = slots[t];
         const Slot slot = Slot::read(s);
 #if HAS_MMU2() // F13 : poids des bobines du MMU
         if (const auto usage = spool_usage::report(s); shortage < 0 && usage && slot.look.filament && spool_usage::not_enough(info.grams[t], usage->remaining_g)) {
             shortage = t;
             shortage_left = usage->remaining_g;
+        }
+        if (wrong_colour < 0 && spool_assign::wrong_colour(info.tool(t), spool_assign::read_spool(s))) {
+            wrong_colour = t;
         }
 #endif
         if (mismatch < 0 && info.types[t][0] && slot.look.filament && strcasecmp(info.types[t].data(), slot.material.data()) != 0) {
@@ -1951,22 +1974,32 @@ void ScreenPreview::fill_alerts() {
 
     // Alertes (§3.10) : la bobine n'a pas assez de filament pour le fichier (F13 ; la fin d'une bobine n'arrête pas
     // l'impression, le capteur la met en pause) ; la matière chargée n'est pas celle du fichier (Prusa la vérifie aussi
-    // au départ) ; le fichier l'imprime sous sa température minimale mesurée (F6). Chacune sur ses lignes, en entier.
-    StringViewUtf8Parameters<24> shortage_params, mismatch_params, cold_params;
+    // au départ), ou seulement sa couleur ; le fichier l'imprime sous sa température minimale mesurée (F6). Chacune sur ses lignes, en entier.
+    StringViewUtf8Parameters<24> shortage_params, cold_params;
+    StringViewUtf8Parameters<48> mismatch_params;
     StringViewUtf8Parameters<32> plate_params;
     string_view_utf8 warnings[4];
     int count = 0;
     if (shortage >= 0) {
-        warnings[count++] = _("Slot %d: %d g needed, about %d g left").formatted(shortage_params, slot_of(info, shortage) + 1, int(std::lround(info.grams[shortage])), int(shortage_left));
+        warnings[count++] = _("Slot %d: %d g needed, about %d g left").formatted(shortage_params, slots[shortage] + 1, int(std::lround(info.grams[shortage])), int(shortage_left));
     }
     if (mismatch >= 0) {
         // La matière de la bobine posée sur l'emplacement, pas ce qui est dans la buse (« chargé » se lisait ainsi, 25/11)
         warnings[count++] = (HAS_TOOLCHANGER() ? _("Head %d: %s in the file, %s spool") : _("Slot %d: %s in the file, %s spool")) // INDX : têtes (IF-05)
-                                .formatted(mismatch_params, slot_of(info, mismatch) + 1, info.types[mismatch].data(), mismatch_slot.material.data());
+                                .formatted(mismatch_params, slots[mismatch] + 1, info.types[mismatch].data(), mismatch_slot.material.data());
     }
+#if HAS_MMU2()
+    else if (wrong_colour >= 0) {
+        std::array<char, 16> colour;
+        std::array<char, 24> spool_text;
+        family_name(colour, info.colours[wrong_colour]);
+        atelier::spool_name(spool_text, FilamentType::for_tool(VirtualToolIndex::from_raw(slots[wrong_colour])));
+        warnings[count++] = _("Slot %d: %s requested, %s spool").formatted(mismatch_params, slots[wrong_colour] + 1, colour.data(), spool_text.data());
+    }
+#endif
 #if HAS_LOADCELL() && HAS_MMU2()
     if (too_cold >= 0) {
-        warnings[count++] = _("Slot %d: %d° requested, measured minimum %d°").formatted(cold_params, slot_of(info, too_cold) + 1, int(info.nozzle[too_cold]), int(calib::record(slot_of(info, too_cold)).min_temperature));
+        warnings[count++] = _("Slot %d: %d° requested, measured minimum %d°").formatted(cold_params, slots[too_cold] + 1, int(info.nozzle[too_cold]), int(calib::record(slots[too_cold]).min_temperature));
     }
 #endif
     // OneDrop3D (08/12) : le lit qu'un plateau froid impose, autre que celui du fichier (en dernier). Le plateau posé

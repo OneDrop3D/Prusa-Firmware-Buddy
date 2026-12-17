@@ -24,6 +24,8 @@ namespace {
     // Fil de Marlin seulement (step)
     uint32_t last_step_ms = 0;
     std::optional<uint32_t> active_since_ms; ///< le MMU répond depuis (rien : il ne répond pas)
+    uint8_t steady_slot = no_slot; ///< emplacement sûr au passage précédent
+    uint32_t steady_since_ms = 0; ///< il n'a pas changé, sans commande du MMU, depuis
     bool decided = false; ///< décision du démarrage prise pour cette connexion du MMU
 
     bool extruder_sees_filament() {
@@ -72,6 +74,10 @@ namespace {
 void on_print_start(bool from_file_start) {
     print_start_tool_change = from_file_start;
     short_purge_left = -1; // une purge raccourcie d'une impression arrêtée ne passe pas à la suivante
+}
+
+bool print_start_tool_change_pending() {
+    return print_start_tool_change;
 }
 
 bool take_print_start_tool_change() {
@@ -142,7 +148,12 @@ void step() {
     }
 
     // Seulement l'emplacement sûr : après un changement d'outil interrompu (arrêt de l'impression), Prusa garde l'ancien
-    if (const auto keep = slot_to_keep(command, marlin_server::is_printing(), certain_slot(prusa_slot, mmu.get_tool_change_tool()))) {
+    const uint8_t certain = certain_slot(prusa_slot, mmu.get_tool_change_tool());
+    if (command || certain != steady_slot) {
+        steady_slot = certain;
+        steady_since_ms = now_ms;
+    }
+    if (const auto keep = slot_to_keep(command, marlin_server::is_printing(), certain, uint32_t(ticks_diff(now_ms, steady_since_ms)))) {
         if (const auto next = record_update(stored, *keep, material_of(*keep).data(), now())) {
             config_store().od3d_loaded_filament.set(*next);
         }

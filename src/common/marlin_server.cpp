@@ -1573,6 +1573,12 @@ void print_start(const char *filename, const GCodeReaderPosition &resume_pos, Pr
 #if HAS_TOOL_MAPPING()
     case State::PrintPreviewToolsMapping:
 #endif
+#if HAS_TOOL_MAPPING() && HAS_SPOOL_JOIN()
+        if (server.print_state != State::Idle && bool(reset_tool_mapping)) { // OneDrop3D : l'association posée pour le fichier de l'aperçu remplacé ne passe pas à celui-ci
+            tool_mapper.reset();
+            spool_join.reset();
+        }
+#endif
         // These are acceptable states from which we can start the print -> continue executing the function
         break;
 
@@ -2531,7 +2537,7 @@ static void _server_print_loop(void) {
             }
 #endif
 #if HAS_MMU2()
-            if (MMU2::mmu2.Enabled() && GCodeInfo::getInstance().is_singletool_gcode() && MMU2::mmu2.get_current_tool() == MMU2::FILAMENT_UNKNOWN && !GCodeInfo::getInstance().is_od3d_stylo()) { // OneDrop3D : fichier stylo, sinon M109 S215
+            if (MMU2::mmu2.Enabled() && GCodeInfo::getInstance().is_singletool_gcode() && MMU2::mmu2.get_current_tool() != tools_mapping::to_physical_tool(0) && !GCodeInfo::getInstance().is_od3d_stylo()) { // OneDrop3D : fichier stylo, sinon M109 S215 ; et une autre bobine restée dans la buse (déchargement annulé) : le T0 la sort
                 // POC: Handle singletool G-code which doesn't have T commands in it
                 // In case we don't have other filament loaded!
                 // Unfortunately we don't have the nozzle heated, an ugly workaround is to enqueue an M109 :(

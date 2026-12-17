@@ -49,6 +49,9 @@ using ScreenMenuTune__ = ScreenMenu<EFooter::On, MI_RETURN,
     MI_LIVE_ADJUST_Z, // position without loadcell
 #endif
     MI_M600,
+#if HAS_MMU2()
+    od3d::MI_SPOOL_REMAP, // OneDrop3D (17/12) : la bobine d'un outil, pendant la chauffe
+#endif
 #if HAS_WASTEBIN_COUNTER()
     MI_WASTEBIN,
 #endif

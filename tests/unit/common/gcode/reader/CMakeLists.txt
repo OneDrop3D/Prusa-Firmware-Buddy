@@ -72,6 +72,7 @@ add_executable(
   ${CMAKE_SOURCE_DIR}/src/common/printer_model.cpp ${CMAKE_SOURCE_DIR}/src/common/str_utils.cpp
   ${CMAKE_SOURCE_DIR}/src/common/utils/color.cpp gcode_info.cpp
   od3d_stylo_info_test.cpp ${CMAKE_SOURCE_DIR}/src/gui/od3d/print_info_od3d.cpp # OneDrop3D : fichier stylo et vignettes
+  ${CMAKE_SOURCE_DIR}/src/feature/od3d/spool_assign_math_od3d.cpp
   )
 target_include_directories(
   gcode_info_test

@@ -249,8 +249,11 @@ void release_start_hold() {
     hidden_e_move(start_hold_release(start_hold));
 }
 
+static void forget_auto_plan(); ///< définie avec le plan, plus bas
+
 void on_print_start(bool from_file) {
     start_hold = {};
+    forget_auto_plan(); // impression d'avant arrêtée pendant sa mesure automatique : auto_active() restait vrai
     // Pas de changement du PA ici (boucle du serveur : on ne vide pas les files) ; le T du début du G-code ou le
     // premier M572 posent le K de l'emplacement
     slicer_requested = NAN;
@@ -1299,6 +1302,10 @@ void calibrate_auto_step(uint8_t slot) {
 
 bool auto_active() {
     return plan.active;
+}
+
+static void forget_auto_plan() {
+    plan = {};
 }
 
 namespace {

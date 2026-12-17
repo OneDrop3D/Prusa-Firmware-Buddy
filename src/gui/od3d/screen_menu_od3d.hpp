@@ -146,6 +146,9 @@ class MI_SPOOL_JOIN final : public WI_ICON_SWITCH_OFF_ON_t {
 public:
     MI_SPOOL_JOIN();
     void OnChange(size_t) override;
+
+protected:
+    void Loop() override; ///< suit le réglage, qu'une règle choisie dessous rallume
 };
 
 /// F3 : « Quand n est vide » → emplacement k ; l'élément 0 désactive le relais de cet emplacement.

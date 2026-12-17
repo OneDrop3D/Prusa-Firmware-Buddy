@@ -64,7 +64,7 @@
 #include <common/gcode/gcode_info_scan.hpp>
 #include <utils/variant_utils.hpp>
 #include <feature/compatibility_checks/filament_compatibility.hpp>
-#include "marlin_print_preview_od3d.inc" // OneDrop3D : od3d_auto_unload et od3d_only_slot()
+#include "marlin_print_preview_od3d.inc" // OneDrop3D : od3d_only_slot()
 
 namespace {
 
@@ -166,7 +166,7 @@ std::optional<PhasesPrintPreview> IPrintPreview::getCorrespondingPhase(IPrintPre
 #if HAS_MMU2()
     case State::mmu_filament_inserted_wait_user:
     case State::mmu_filament_inserted_unload:
-        return PhasesPrintPreview::mmu_filament_inserted;
+        return PhasesPrintPreview::loading; // OneDrop3D : la réponse est toujours « Oui », la question ne paraît pas
 #endif
     case State::wrong_filament_wait_user:
     case State::wrong_filament_change:
@@ -423,7 +423,6 @@ PrintPreview::Result PrintPreview::Loop() {
         return Result::Inactive;
 
     case State::init:
-        od3d_auto_unload = od3d::print_start::take_auto_unload(); // OneDrop3D : pour ce départ seulement
         gcode_info_scan::start_scan();
 
         // Reset print progress to 0. Need to be at this point because Connect is already starting to snitch the info.
@@ -709,11 +708,11 @@ PrintPreview::Result PrintPreview::Loop() {
 
 #if HAS_MMU2()
     case State::mmu_filament_inserted_wait_user:
-        // OneDrop3D (retour du 24/11, « optimise le menu imprimer ») : lancée par « Imprimer maintenant » de notre écran
-        // (feature/od3d/print_start_od3d.hpp), l'impression décharge le filament détecté sans poser la question : c'est la
-        // réponse « Oui », celle qui ne risque pas un chargement sur un filament resté dans l'extrudeur. Jamais pour une
-        // reprise après coupure, Connect ou AUTO.GCO (même PreviewSkipIfAble) : la question reste.
-        switch (od3d_auto_unload ? Response::Yes : response) {
+        // OneDrop3D (17/12) : un filament à sortir est déchargé sans « Décharger le filament maintenant ? », pour tous les
+        // départs (PrusaLink et Connect attendaient une réponse sur l'imprimante) : « Oui » est la réponse qui ne risque pas
+        // un chargement sur un filament resté dans l'extrudeur. Une reprise après coupure ne passe pas par cet aperçu
+        // (powerpanic_resume pose son propre état).
+        switch (Response::Yes) {
 
         case Response::No:
             ChangeState(State::inactive);
@@ -729,6 +728,9 @@ PrintPreview::Result PrintPreview::Loop() {
             // The tool_mapper should either return the same index in case of a freshly booted printer (or no mapping changes)
             // or a valid mapping from the last print (which is also correct in this case).
             const uint8_t gcode_slot_index = tool_mapper.to_gcode(physical_slot_index);
+            if (gcode_slot_index == tools_mapping::no_tool) { // OneDrop3D : sélecteur inconnu (redémarrage) ou emplacement hors de l'association de Connect : M702 refuserait T255, rien ne serait déchargé
+                marlin_server::enqueue_gcode("M702 W0"); // à la température de l'emplacement chargé
+            } else
             marlin_server::enqueue_gcode_printf("M702 W0 T%" PRIu8, gcode_slot_index); // unload, no return or cooldown
         } break;
 
@@ -951,7 +953,7 @@ IPrintPreview::State PrintPreview::stateFromPrinterCheck() {
     }
 #endif
 
-#include "marlin_print_preview_tool_slot_od3d.inc" // OneDrop3D : « Imprimer maintenant » mono-outil, son T0 sur l'emplacement choisi
+#include "marlin_print_preview_tool_slot_od3d.inc" // OneDrop3D : la bobine de chaque outil du fichier, et les relais
     buddy::gcode_compatibility::CompatibilityReport report;
     if (tools_mapping::is_tool_mapping_possible()) {
         // Only check non-tool related things

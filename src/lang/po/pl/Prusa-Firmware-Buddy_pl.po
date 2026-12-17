@@ -15519,3 +15519,57 @@ msgid ""
 msgstr ""
 "Garb X%d Y%d:\n"
 "oczyść arkusz"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Slot %d: %s requested, %s spool"
+msgstr "Slot %d: żądano %s, założono %s"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "pink"
+msgstr "różowy"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "brown"
+msgstr "brązowy"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Spools\n"
+"Another spool, before it is loaded"
+msgstr ""
+"Szpule\n"
+"Inna szpula przed załadowaniem"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Spools"
+msgstr "Szpule"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid ""
+"Tool %d\n"
+"Slot %d"
+msgstr ""
+"Narzędzie %d\n"
+"Slot %d"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Of the same material"
+msgstr "Ten sam materiał"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Another material:\n"
+"not possible"
+msgstr ""
+"Inny materiał:\n"
+"niemożliwe"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid ""
+"The spool is already\n"
+"being loaded"
+msgstr ""
+"Szpula jest już\n"
+"ładowana"

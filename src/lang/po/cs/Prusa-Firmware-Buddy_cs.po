@@ -15401,3 +15401,57 @@ msgid ""
 msgstr ""
 "Hrbol X%d Y%d:\n"
 "očistěte plát"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Slot %d: %s requested, %s spool"
+msgstr "Slot %d: žádáno %s, vloženo %s"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "pink"
+msgstr "růžový"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "brown"
+msgstr "hnědý"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Spools\n"
+"Another spool, before it is loaded"
+msgstr ""
+"Cívky\n"
+"Jiná cívka před zavedením"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Spools"
+msgstr "Cívky"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid ""
+"Tool %d\n"
+"Slot %d"
+msgstr ""
+"Nástroj %d\n"
+"Slot %d"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Of the same material"
+msgstr "Ze stejného materiálu"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Another material:\n"
+"not possible"
+msgstr ""
+"Jiný materiál:\n"
+"nelze"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid ""
+"The spool is already\n"
+"being loaded"
+msgstr ""
+"Cívka se již\n"
+"zavádí"

@@ -4,7 +4,8 @@
 /// - Mémoire : config_store « OD3D Loaded Filament » (emplacement, matière, date), tenue à jour par step() d'après
 ///   l'état de Prusa (MMU2::get_current_tool) quand il est sûr (certain_slot : aucun changement d'outil interrompu) :
 ///   effacée dès qu'une commande du MMU commence (chargement, déchargement, changement d'outil, éjection, coupe) ou que
-///   l'emplacement n'est plus sûr, réécrite quand l'imprimante est au repos hors impression. La matière est celle du
+///   l'emplacement n'est plus sûr, réécrite quand l'imprimante est au repos, ou une minute après pendant une impression
+///   (coupure de courant). La matière est celle du
 ///   chargement : changer ensuite celle de l'emplacement chargé ne la réécrit pas.
 /// - Démarrage du MMU : si FINDA et le capteur de l'extrudeur voient du filament, que le MMU ne contredit pas
 ///   l'emplacement et que sa matière n'a pas changé, Prusa le reprend comme après un changement d'outil réussi
@@ -48,6 +49,10 @@ inline constexpr float start_load_mm = 17.f;
 /// départ, seulement si l'impression part du début du fichier. Reprise à une position du fichier : son G-code de départ
 /// ne repasse pas, il n'y a ni « load to the nozzle » à compenser ni pointe à refaire (audit U-07)
 void on_print_start(bool from_file_start);
+
+/// Le premier changement d'outil depuis on_print_start() n'est pas passé (il n'est pas pris : take_…). Ne dit rien de
+/// l'impression elle-même, qui a pu s'arrêter avant
+bool print_start_tool_change_pending();
 
 /// MMU2::tool_change : premier changement d'outil depuis on_print_start(), rendu une seule fois
 bool take_print_start_tool_change();

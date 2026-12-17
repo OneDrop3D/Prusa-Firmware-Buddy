@@ -50,6 +50,7 @@
 #include <option/has_mmu2.h>
 #if HAS_MMU2()
     #include <feature/prusa/MMU2/mmu2_mk4.h>
+    #include <feature/od3d/spool_join_od3d.hpp> // OneDrop3D (F3)
 #endif
 
 SpoolJoin spool_join;
@@ -242,6 +243,9 @@ std::optional<uint8_t> SpoolJoin::get_spool_2_unlocked(uint8_t tool) const {
 }
 
 bool SpoolJoin::do_join(VirtualToolIndex current_virtual_tool) {
+#if HAS_MMU2()
+    od3d::on_spool_runout(current_virtual_tool); // OneDrop3D : avant le verrou ; la bobine est finie, relais ou pas
+#endif
     std::unique_lock lock(mutex);
     auto new_raw_virtual_tool = spool_join.get_spool_2_unlocked(current_virtual_tool.to_raw());
     if (!new_raw_virtual_tool.has_value()) {

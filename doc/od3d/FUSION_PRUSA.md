@@ -136,8 +136,8 @@ Chaque ligne de la table est une ligne `#include "…_od3d.inc"` dans le fichier
 | `src/marlin_stubs/gcode.cpp` | `switch` de `process_parsed_command_custom()`, après `case 1987` | `gcode_od3d.inc` (nos codes M) | |
 | `src/marlin_stubs/M1959.cpp` | entre `check_result()` et `computing()` | `M1959_find_best_shaper_od3d.inc` | `FrequencyRangeSpectrum`, `frequency_range` |
 | | entre `computing()` et `results()` | `M1959_note_results_od3d.inc` | `Context` |
-| `src/common/marlin_print_preview.cpp` | après les `#include` | `marlin_print_preview_od3d.inc` (`od3d_auto_unload`, `od3d_only_slot()`) | |
-| | `stateFromPrinterCheck()`, avant le rapport de compatibilité | `marlin_print_preview_tool_slot_od3d.inc` | `tool_mapper` |
+| `src/common/marlin_print_preview.cpp` | après les `#include` | `marlin_print_preview_od3d.inc` (`od3d_only_slot()`) | |
+| | `stateFromPrinterCheck()`, avant le rapport de compatibilité | `marlin_print_preview_tool_slot_od3d.inc` (la bobine de chaque outil : `spool_assign::apply()`) | `GCodeInfo`, `tool_mapper`, `spool_join` |
 | `src/common/gcode/gcode_reader_interface.hpp` | corps de `GcodeReaderCommon`, section `public:` | `gcode_reader_interface_od3d.inc` | `file`, `read_buffer` |
 | `src/guiapi/src/display_ex.cpp` | espace `display`, avant `resource_fd` | `display_ex_resource_time_od3d.inc` (`ResourceTime`) | |
 | `src/guiapi/src/ili9488.cpp` | après `ili9488_get_block()` | `ili9488_read_rect_od3d.inc` | `ili9488_buff` |

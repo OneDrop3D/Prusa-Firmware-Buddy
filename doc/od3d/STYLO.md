@@ -220,11 +220,11 @@ sans gris ni trait d'avancement (un tracé n'avance pas de bas en haut ; la vign
 départ, avant que le guide ne s'ouvre, `stylo_gui::step` attend cette
 lecture de moins d'une seconde, puis gardée en flash externe pour tout le tracé ; sans elle, M2020 ouvrait le guide tout
 de suite et la lecture était coupée) ou un stylo couché si le fichier n'a pas de vignette, le bandeau « Tracé · stylo 2
-sur 3 » (ou l'étape du guide). Au pied (essai du
+sur 3 » (ou l'étape du guide). Dans les blocs (essai du
 11/12) : « Vitesse » comme pour une impression (pourcentage ; T187 : jusqu'à la limite de la machine, Z 20 mm/s), puis
-« Appui » (l'appui réglé) à la place de Live Z, qui ouvre sa feuille (l'éditeur de valeur : − et +, de −0,2 à +0,2 mm
-par 0,02, appliqué pas à pas par les babysteps de Prusa, remis comme avant si on annule) ; rien à la place de Paramètres ;
-« Pause », « Arrêter ». Plus d'appui rapproche la pointe de la feuille (babystep négatif) ; total borné à ± 0,2 mm, défait à chaque `M2021` et à la fin (STY-12 : les babysteps décalent les moteurs sans changer
+« Appui » (l'appui réglé) à la place de Paramètres, qui ouvre sa feuille (l'éditeur de valeur : − et +, de −0,2 à +0,2 mm
+par 0,02, appliqué pas à pas par les babysteps de Prusa, remis comme avant si on annule) ; rien à la place de Live Z ;
+« Pause », « Veille », « Arrêter ». Plus d'appui rapproche la pointe de la feuille (babystep négatif) ; total borné à ± 0,2 mm, défait à chaque `M2021` et à la fin (STY-12 : les babysteps décalent les moteurs sans changer
 la position connue ; sans cela ils s'ajoutaient d'un stylo et d'une feuille à l'autre) ; boutons éteints en butée, et hors du tracé (`stylo::trace()` : décalages posés, guide fini ; ni pause, ni
 calage). « Avant l'impression » (`; stylos = n` et `; stylo_i = nom ; RRGGBB ; …` de l'en-tête) : les stylos avec leur
 pastille et leur nom à la place des bobines, le dessin (la vignette, sinon un stylo couché), « Tracé au stylo », « Feuille A5 », le rappel « Porte ouverte. Retirez le

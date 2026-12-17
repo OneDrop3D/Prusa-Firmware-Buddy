@@ -253,7 +253,7 @@ constexpr Rect16 status_cancel(Rect16 corps, bool purge = false); // la cible «
 `text` est un tampon qui vit plus longtemps que le `Status` (celui d'`op_status`, 128 o, ou celui de l'écran) : la
 comparaison passe par `serial`, qui change avec lui. Trop long, le texte est coupé aux espaces et finit par « ... » (UI-03).
 Deux places : dans l'en-tête (`header` le montre à la place du titre, de la pastille, des températures, du réseau et
-de l'heure quand `chrome.status.kind` vaut `busy`, `ask` ou `failed`) ; sur l'écran Impression, {8, 198, 464, 26}.
+de l'heure quand `chrome.status.kind` vaut `busy`, `ask` ou `failed`) ; sur l'écran Impression, {8, 158, 464, 26}.
 
 ### En-tête et onglets (cotes de `od3d::Header` et `od3d::TabBar`, au point près)
 
@@ -337,8 +337,11 @@ ScreenSettings::ScreenSettings(…)
   action, `outline` pour un repli). Exemple : `draw_calibration`.
 - **Trois panneaux** (moteurs du MMU, musique) : `layout::row(style::page, 3, i)`, une rangée de boutons `h_button_s`.
 - **Grille** (Réglages, catégories, thèmes) : `layout::cell(style::page, cols, rows, i)`.
-- **Pied à actions** (avant l'impression, températures, impression) : `layout::footer` ou `bottom(page, h_button_l)`,
+- **Pied à actions** (avant l'impression, températures) : `layout::footer` ou `bottom(page, h_button_l)`,
   l'action principale à gauche.
+- **Blocs de l'écran Impression** (17/12) : deux rangées de trois, `printing_button(tag)`, 152 × 40 ; l'icône dans sa tuile,
+  un mot (12 caractères par ligne, deux lignes au plus) ou un mot et sa valeur. `bandeau_od3d.py verifier` le contrôle dans
+  les 7 langues. « Arrêter » reste dans le coin, loin de Pause et de l'« Annuler » du bandeau.
 
 ## 8. Le contrôle en CI (`utils/od3d/controle_style.py`)
 

@@ -1,5 +1,7 @@
 // OneDrop3D : tous les textes de l'écran d'erreur tiennent en entier, dans les 7 langues que nous compilons. Bloquant, à
 // la différence du test de Prusa (tests/unit/lang/text_fit, [!mayfail]), qui ne voit que les textes du fichier YAML
+#include <locale> // avant i18n.h : ses macros (textdomain…) cassent le libintl.h de la bibliothèque standard sous Linux
+
 #include <gui/od3d/error_layout_od3d.hpp>
 
 #include <crash_dump/dump.hpp>

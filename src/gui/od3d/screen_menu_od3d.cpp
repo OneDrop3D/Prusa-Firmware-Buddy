@@ -284,6 +284,10 @@ void MI_SPOOL_JOIN::OnChange(size_t) {
     od3d_store().od3d_spool_join.set(value());
 }
 
+void MI_SPOOL_JOIN::Loop() {
+    set_value(od3d_store().od3d_spool_join.get()); // rallumé par une règle choisie dessous
+}
+
 MI_SPOOL_JOIN_TARGET::MI_SPOOL_JOIN_TARGET(uint8_t slot)
     : MenuItemSelectMenu({})
     , slot(slot) {
@@ -309,6 +313,9 @@ bool MI_SPOOL_JOIN_TARGET::on_item_selected(const OnItemSelectedArgs &args) {
         index = (index + 1) % item_count(); // un emplacement ne prend pas le relais de lui-même : valeur suivante
     }
     od3d_store().od3d_spool_join_target.set(slot, index == 0 ? uint8_t(0xff) : uint8_t(index - 1));
+    if (index != 0) {
+        od3d_store().od3d_spool_join.set(true); // relais éteint, la règle ne servirait à rien
+    }
     set_current_item(index);
     return false; // valeur déjà posée
 }

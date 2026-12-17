@@ -2,7 +2,9 @@
 // server.was_print_time_saved = false, par son #include, à la même place (socle-5, T133 : déplacement pur, sans changement de code). Il lit server.print_is_serial.
         od3d::planner_stats::on_print_start(); // OneDrop3D (08/12) : bilan de la file des mouvements
 #if HAS_SPOOL_JOIN() && HAS_MMU2()
-        od3d::apply_persistent_spool_joins(); // OneDrop3D (F3) : relais entre emplacements du MMU
+        if (!server.print_is_serial) { // impression par l'USB : les outils employés ne sont pas connus
+            od3d::apply_persistent_spool_joins(); // OneDrop3D (F3) : relais entre emplacements du MMU
+        }
 #endif
 #if HAS_FILAMENT_TRACKER() && HAS_MMU2()
         od3d::spool_usage::on_print_start(); // OneDrop3D (F13)

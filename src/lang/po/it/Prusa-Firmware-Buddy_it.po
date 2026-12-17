@@ -15716,3 +15716,33 @@ msgid ""
 msgstr ""
 "Misura del PA\n"
 "in corso"
+
+#: src/gui/od3d/screen_filament_presets_od3d.cpp
+msgid ""
+"Priority over the file\n"
+"Off: the G-code decides while printing"
+msgstr ""
+"Priorità sul file\n"
+"No: in stampa decide il G-code"
+
+#: src/gui/od3d/screen_filament_presets_od3d.cpp
+#, c-format
+msgid ""
+"%s: the chamber stays at %d°C at most. Hotter, the filament softens in the "
+"extruder and jams."
+msgstr ""
+"%s: camera al massimo a %d°C. Più calda, il filamento si ammorbidisce "
+"nell'estrusore e lo blocca."
+
+#: src/gui/od3d/screen_temperatures_od3d.cpp
+#, c-format
+msgid "preset %d°"
+msgstr "preset %d°"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Preset:"
+msgstr "Preset"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "Filament preset:"
+msgstr "Preset:"

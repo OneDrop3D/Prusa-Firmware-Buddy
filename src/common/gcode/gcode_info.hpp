@@ -25,6 +25,7 @@
 #include <tool_index.hpp>
 #include <bsod/bsod.h>
 #include <buddy/filename_defs.hpp>
+#include <feature/od3d/preset_priority_math_od3d.hpp> // OneDrop3D : FileTemps
 
 // these strings are meant NOT to be translated
 namespace gcode_info {
@@ -92,6 +93,8 @@ public:
         // Tristate::other represents std::nullopt/data not present in the gcode
         Tristate requires_hardened_nozzle = Tristate::other;
         Tristate requires_high_flow_nozzle = Tristate::other;
+
+        od3d::preset_priority::FileTemps od3d_temps {}; ///< OneDrop3D : températures du trancheur pour cet outil
 
         inline bool used() const {
             /// At least this much filament [g] to be considered used (just purge is about 0.06 g on both XL and MK3)

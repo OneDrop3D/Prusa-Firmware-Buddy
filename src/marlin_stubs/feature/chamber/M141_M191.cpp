@@ -12,6 +12,7 @@
 #include <gcode/gcode.h>
 #include <feature/print_status_message/print_status_message_guard.hpp>
 #include <feature/safety_timer/safety_timer.hpp>
+#include <feature/od3d/preset_priority_od3d.hpp> // OneDrop3D : préréglages prioritaires sur le fichier
 
 using namespace buddy;
 
@@ -36,7 +37,7 @@ void PrusaGcodeSuite::M141() {
     }
 
     if (const auto temp = p.option<Temperature>('S')) {
-        M141_no_parser({ .target_temp = *temp });
+        M141_no_parser(od3d::preset_priority::chamber_for_print({ .target_temp = *temp })); // OneDrop3D
     }
 }
 
@@ -64,11 +65,11 @@ void PrusaGcodeSuite::M191() {
     }
 
     if (const auto opt = p.option_multikey<Temperature>({ 'S', 'R', 'C' })) {
-        M141_no_parser({
+        M141_no_parser(od3d::preset_priority::chamber_for_print({
             .target_temp = opt->first,
             .wait_for_heating = (opt->second) != 'C',
             .wait_for_cooling = (opt->second) != 'S',
-        });
+        }));
     }
 }
 
@@ -91,6 +92,7 @@ void PrusaGcodeSuite::M141_no_parser(const M141Args &args) {
 
     // The temperature might have gotten cropped due to chamber limitations - make sure that we're waiting for the one that is actually set
     target = *chamber().set_target_temperature(target);
+    const auto od3d_set = target; // OneDrop3D
     if (!args.wait_for_cooling && !args.wait_for_heating) {
         return;
     }
@@ -110,7 +112,7 @@ void PrusaGcodeSuite::M141_no_parser(const M141Args &args) {
 
         // OneDrop3D : la cible changée à l'écran pendant l'attente est celle qu'on attend ; retirée, plus rien à attendre
         if (const auto live = chamber().target_temperature()) {
-            target = *live;
+            target = *live == od3d_set ? args.od3d_wait_temp.value_or(*live) : *live; // préréglage prioritaire : le minimum du fichier
         } else {
             break;
         }

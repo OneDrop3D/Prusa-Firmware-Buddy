@@ -27,7 +27,9 @@
 #include <ctime>
 #include <display.hpp>
 #include <display_helper.h>
+#include <feature/chamber/chamber.hpp>
 #include <feature/od3d/mesh_memory_od3d.hpp>
+#include <feature/od3d/preset_priority_od3d.hpp>
 #include <feature/od3d/speed_mode_od3d.hpp>
 #include <feature/print_status_message/print_status_message_formatter_buddy.hpp>
 #include <feature/print_status_message/print_status_message_mgr.hpp>
@@ -631,6 +633,18 @@ void ScreenPrinting::update_info() {
     }
     if (assign(model.state, state_text) | assign(model.remaining, remaining)) {
         mark(lines);
+    }
+
+    // Ce qu'un préréglage prioritaire a posé à la place du fichier : « Préréglé » et les valeurs
+    const int targets[] = { nozzle_shown().target, int(vars.target_bed.get()), int(buddy::chamber().effective_target_temperature().value_or(0)) };
+    decltype(model.preset) preset {};
+    for (uint8_t i = 0; i < preset.size(); ++i) {
+        if (preset_priority::shown(preset_priority::Param(i), targets[i])) {
+            snprintf(preset[i].data(), preset[i].size(), "%d\xC2\xB0", targets[i]);
+        }
+    }
+    if (assign(model.preset, preset)) {
+        mark(printing_lines(true));
     }
 
     // Bobine chargée dans la buse : « 2 · PLA »

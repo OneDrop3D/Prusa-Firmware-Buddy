@@ -103,6 +103,7 @@
 #include <gcode/gcode_reader_restore_info.hpp>
 #include <feature/safety_timer/safety_timer.hpp>
 #include <feature/od3d/stylo_od3d.hpp> // OneDrop3D : mode stylo
+#include <feature/od3d/preset_priority_od3d.hpp> // OneDrop3D : préréglages prioritaires sur le fichier
 #include <option/xbuddy_extension_variant.h>
 
 namespace {
@@ -475,7 +476,7 @@ void resume_loop() {
     case ResumeState::WaitForHeaters: {
         buddy::safety_timer().reset_restore_nonblocking();
 
-        if (!Temperature::are_all_temperatures_reached(Temperature::RequireCooling::current_tool_only)) {
+        if (!Temperature::are_all_temperatures_reached(Temperature::RequireCooling::current_tool_only) || od3d::preset_priority::awaits_file()) { // OneDrop3D : métadonnées du fichier relues
             break;
         }
 

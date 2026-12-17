@@ -4,12 +4,14 @@
 #include "value_editor_od3d.hpp"
 #include "widgets_od3d.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <config_store/store_instance.hpp>
 #include <cstdio>
 #include <cstring>
 #include <feature/od3d/filament_presets_od3d.hpp>
+#include <feature/od3d/preset_priority_od3d.hpp>
 #include <i18n.h>
 #include <img_resources.hpp>
 #include <iterator>
@@ -18,6 +20,7 @@
 #include <span>
 #include <tool_index.hpp>
 #include <utility>
+#include <window_msgbox.hpp>
 #include <feature/od3d/store_od3d.hpp>
 
 static_assert(HAS_CHAMBER_API(), "Filaments : chambre de la CORE One");
@@ -68,7 +71,21 @@ namespace {
         }
     }
 
-    /// Éditeur de f : limites de Prusa ; pour la chambre (0 = « Aucun »), bornes qui gardent min <= cible <= max
+    /// Le paramètre prioritaire de la valeur f ; param_count : elle ne sert pas pendant une impression
+    constexpr pp::Param param_of(fp::Field f) {
+        return f == fp::nozzle ? pp::nozzle : f == fp::bed ? pp::bed
+            : f == fp::chamber_target                      ? pp::chamber
+                                                           : pp::param_count;
+    }
+
+    void set_priority(fp::Field f, bool on) {
+        if (const pp::Param p = param_of(f); p != pp::param_count) {
+            pp::set_enabled(p, current, on);
+        }
+    }
+
+    /// Éditeur de f : limites de Prusa ; pour la chambre (0 = « Aucun »), bornes qui gardent min <= cible <= max (la cible
+    /// peut dépasser le maximum de la matière : click() la ramène et dit pourquoi)
     NumericInputConfig field_config(fp::Field f, const fp::Values &now) {
         switch (f) {
         case fp::nozzle:
@@ -86,7 +103,6 @@ namespace {
         };
         if (f == fp::chamber_target) {
             config.min_value = bound(fp::chamber_min, fp::chamber_min, config.min_value);
-            config.max_value = bound(fp::chamber_max, fp::chamber_max, config.max_value);
         } else if (f == fp::chamber_min) {
             config.max_value = bound(fp::chamber_target, fp::chamber_max, config.max_value);
         } else {
@@ -188,10 +204,35 @@ void MI_PRESET_FIELD::click(IWindowMenu &menu) {
     if (!v) {
         return;
     }
-    set_override(current, fp::with(override_of(current), field, static_cast<int16_t>(std::lround(*v)), prusa_values()));
+    auto value = static_cast<int16_t>(std::lround(*v));
+    if (const int16_t limit = pp::chamber_limit(current); field == fp::chamber_target && limit > 0 && value > limit) {
+        StringViewUtf8Parameters<12> params;
+        MsgBoxWarning(_("%s: the chamber stays at %d°C at most. Hotter, the filament softens in the extruder and jams.")
+                          .formatted(params, preset_filament_parameters(current).name.data(), int(limit)),
+            Responses_Ok);
+        value = limit;
+    }
+    if (value == std::max<int16_t>(now[field], 0)) {
+        return; // rien de changé : la case non plus
+    }
+    const fp::Override o = fp::with(override_of(current), field, value, prusa_values());
+    set_override(current, o);
+    set_priority(field, o.modified(field));
     update_label();
     InValidateLabel(); // même tampon : SetLabel() ne voit pas le changement
     InValidateExtension();
+}
+
+MI_PRESET_PRIORITY::MI_PRESET_PRIORITY(pp::Param param)
+    : WI_ICON_SWITCH_OFF_ON_t(pp::enabled(param, current), _("Priority over the file\nOff: the G-code decides while printing"), &img::print_16x16)
+    , param(param) {}
+
+void MI_PRESET_PRIORITY::OnChange(size_t) {
+    pp::set_enabled(param, current, value());
+}
+
+void MI_PRESET_PRIORITY::Loop() {
+    set_value(pp::enabled(param, current)); // ne redessine que si elle change
 }
 
 MI_PRESET_RESTORE::MI_PRESET_RESTORE()
@@ -232,6 +273,11 @@ void MI_PRESET_RESET::Loop() {
 
 void MI_PRESET_RESET::click(IWindowMenu &) {
     set_override(current, field == fp::field_count ? fp::Override {} : fp::without(override_of(current), fp::Field(field)));
+    for (uint8_t f = 0; f < fp::field_count; ++f) {
+        if (field == fp::field_count || f == field) {
+            set_priority(fp::Field(f), false);
+        }
+    }
 }
 
 ScreenPresetRestore::ScreenPresetRestore()

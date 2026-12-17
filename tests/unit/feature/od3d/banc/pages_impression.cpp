@@ -98,6 +98,15 @@ PrintExample example_print() {
     return e;
 }
 
+/// Préréglage prioritaire sur le fichier : buse, plateau et chambre (la ligne la plus longue)
+PrintExample example_print_preset() {
+    PrintExample e = example_print();
+    set(e.m.preset[0], "215\xC2\xB0");
+    set(e.m.preset[1], "55\xC2\xB0");
+    set(e.m.preset[2], "30\xC2\xB0");
+    return e;
+}
+
 PrintExample example_print_busy() {
     PrintExample e = example_print();
     e.m.status = status_of(Kind::busy, "Changement d'outil \xC2\xB7 Vers la buse", 60);
@@ -231,6 +240,7 @@ void error_page(ui::Canvas &c, const LoadErrorModel &m) {
 TEST_CASE("od3d banc: printing family (T105)") {
     const std::vector<Rect16> thumb { printing_well() }; // PrintThumb, prête : un trou du flux (vérification 8)
     banc::page("impression", print_page, example_print(), thumb);
+    banc::page("impression-preregle", print_page, example_print_preset(), thumb);
     banc::page("impression-occupe", print_page, example_print_busy(), thumb);
     banc::page("impression-pause", print_page, example_print_paused(), thumb);
     banc::page("impression-mise-en-pause", print_page, example_print_pausing(), thumb);

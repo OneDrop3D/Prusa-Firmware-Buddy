@@ -223,6 +223,40 @@ add_catch_test(calib_registry_od3d_tests)
 add_executable(filament_presets_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/filament_presets_test.cpp)
 target_include_directories(filament_presets_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(filament_presets_od3d_tests)
+
+add_executable(preset_priority_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/preset_priority_test.cpp)
+target_include_directories(preset_priority_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+add_catch_test(preset_priority_od3d_tests)
+
+# La vraie file de Marlin : queue.cpp copié à côté de faux en-têtes (il inclut les siens par chemin relatif)
+set(file_queue_dir ${CMAKE_CURRENT_BINARY_DIR}/file_queue)
+foreach(source queue.cpp queue.h)
+  configure_file(${CMAKE_SOURCE_DIR}/lib/Marlin/Marlin/src/gcode/${source} ${file_queue_dir}/gcode/${source} COPYONLY)
+endforeach()
+foreach(
+  header
+  gcode/gcode.h
+  lcd/ultralcd.h
+  module/planner.h
+  module/temperature.h
+  Marlin.h
+  inc/MarlinConfig.h
+  marlin_server.hpp
+  feature/cork/tracker.hpp
+  option/has_serial_print.h
+  )
+  configure_file(${CMAKE_CURRENT_SOURCE_DIR}/file_queue/stubs.hpp ${file_queue_dir}/${header} COPYONLY)
+endforeach()
+add_executable(
+  file_queue_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/file_queue/file_queue_test.cpp ${file_queue_dir}/gcode/queue.cpp
+  )
+target_include_directories(
+  file_queue_od3d_tests BEFORE PUBLIC ${file_queue_dir} ${CMAKE_SOURCE_DIR}/src/common ${CMAKE_SOURCE_DIR}/src
+                                      ${CMAKE_SOURCE_DIR}/include
+  )
+target_link_libraries(file_queue_od3d_tests buddy_utils)
+add_catch_test(file_queue_od3d_tests)
+
 add_executable(
   avr109_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/avr109_test.cpp ${CMAKE_SOURCE_DIR}/src/feature/od3d/avr109_od3d.cpp
   )

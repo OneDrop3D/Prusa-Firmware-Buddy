@@ -1,5 +1,6 @@
 /// @file
 #include "chamber_climate_od3d.hpp"
+#include "preset_priority_od3d.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -100,7 +101,7 @@ namespace {
         print_wants_soft_cooldown |= has_soft_cooldown(recipe);
 
         // Pas pendant une pause (minuteur de sécurité actif) : poser une cible de chambre relancerait les buses
-        if (print_ceiling_done || marlin_vars().print_state != marlin_server::State::Printing || buddy::safety_timer().is_active()) {
+        if (print_ceiling_done || preset_priority::chamber_is_by_hand() || marlin_vars().print_state != marlin_server::State::Printing || buddy::safety_timer().is_active()) {
             return;
         }
         // IF-23 : plusieurs outils (INDX, MMU) : le plus bas des plafonds des outils de l'impression ; un G-code sans
@@ -169,6 +170,9 @@ void step() {
         auto &chamber = buddy::chamber();
         if (chamber.capabilities().temperature_control_at_this_moment()) {
             chamber.set_target_temperature(wanted > 0 ? std::optional(buddy::Temperature(wanted)) : std::nullopt);
+            if (marlin_server::is_printing()) {
+                preset_priority::chamber_by_hand(); // ni le plafond ni un préréglage ne la changent ensuite
+            }
         }
     }
 

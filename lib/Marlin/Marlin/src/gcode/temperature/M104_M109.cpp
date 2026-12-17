@@ -35,6 +35,7 @@
 #if HAS_LOADCELL() && HAS_MMU2()
   #include <feature/od3d/pa_od3d.hpp> // OneDrop3D (F4) : buse gardée chaude après la mesure automatique du PA
 #endif
+#include <feature/od3d/preset_priority_od3d.hpp> // OneDrop3D (17/12) : préréglage prioritaire sur le fichier
 #include "../../Marlin.h"
 
 #if ENABLED(PRINTJOB_TIMER_AUTOSTART)
@@ -72,7 +73,7 @@ void GcodeSuite::M104() {
   if (!tool.has_value()) return;
 
   if (parser.seenval('S')) {
-    int16_t temp = static_cast<int16_t>(parser.value_celsius());
+    int16_t temp = od3d::preset_priority::nozzle_for_print(static_cast<int16_t>(parser.value_celsius())); // OneDrop3D
     #if HAS_LOADCELL() && HAS_MMU2()
       temp = od3d::pa::start_nozzle_target(temp);
     #endif
@@ -112,7 +113,7 @@ void GcodeSuite::M109() {
   if (!tool.has_value()) return;
   M109Flags flags {
     .target_temp = static_cast<int16_t>(
-      parser.seenval('S') ? parser.value_celsius() :
+      parser.seenval('S') ? od3d::preset_priority::nozzle_for_print(static_cast<int16_t>(parser.value_celsius())) : // OneDrop3D (pas R : le palpage)
       parser.seenval('R') ? parser.value_celsius() : 0
     ),
     .wait_heat = parser.seenval('S'),

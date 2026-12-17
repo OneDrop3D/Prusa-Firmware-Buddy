@@ -9,6 +9,7 @@
 #include "spool_calib_od3d.hpp"
 #include "filament_memory_od3d.hpp"
 #include "plate_od3d.hpp"
+#include "preset_priority_od3d.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -1224,14 +1225,21 @@ void calibrate_auto() {
         return;
     }
 
-    // Températures de l'impression : plateau du fichier (M140), buse du fichier pour une seule matière (sinon celle de
-    // la matière), palpage à la température de palpage de la matière
+    // Températures que l'impression utilisera vraiment, préréglage prioritaire compris (preset_priority) : plateau et buse
+    // du G-code de départ, celle de l'outil de départ s'il y a plusieurs matières ; palpage à la température de palpage de
+    // la matière
+    const GCodeInfo &gcode_info = GCodeInfo::getInstance();
+    int16_t file_nozzle = int16_t(gcode_info.get_hotend_preheat_temp().value_or(0));
+    if (const auto first = gcode_info.get_first_tool(); !scan.single_material && first && *first < GcodeToolIndex::count) {
+        const auto &temps = gcode_info.get_extruder_info(GcodeToolIndex::from_raw(*first)).od3d_temps;
+        file_nozzle = temps.first_nozzle > 0 ? temps.first_nozzle : temps.nozzle;
+    }
     const FilamentTypeParameters material = auto_type(slot).parameters();
     plan.slot = slot;
     plan.block = *block;
     plan.probe = temperatures_for(material, 0, 0).probe;
-    plan.bed = temperatures_for(material, 0, int16_t(GCodeInfo::getInstance().get_bed_preheat_temp().value_or(0))).bed;
-    plan.nozzle = scan.single_material ? int16_t(GCodeInfo::getInstance().get_hotend_preheat_temp().value_or(0)) : 0;
+    plan.bed = temperatures_for(material, 0, preset_priority::bed_for_print(int16_t(gcode_info.get_bed_preheat_temp().value_or(0)), true)).bed;
+    plan.nozzle = preset_priority::nozzle_for_print(file_nozzle, true); // 0 (fichier sans température) : celle de la matière
     plan.active = true;
     thermalManager.setTargetBed(plan.bed); // chauffe pendant le palpage et le chargement
 

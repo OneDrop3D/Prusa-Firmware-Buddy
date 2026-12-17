@@ -15666,9 +15666,9 @@ msgstr ""
 msgid "Of the same material"
 msgstr "Dello stesso materiale"
 
-#: src/gui/od3d/screen_mmu_od3d.cpp
+#: src/gui/od3d/op_status_gui_od3d.cpp
 msgid ""
-"Another material:\n"
+"Other material:\n"
 "not possible"
 msgstr ""
 "Altro materiale:\n"
@@ -15676,8 +15676,16 @@ msgstr ""
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid ""
-"The spool is already\n"
+"Spool already\n"
 "being loaded"
 msgstr ""
 "La bobina è già\n"
 "in caricamento"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid ""
+"PA measurement\n"
+"in progress"
+msgstr ""
+"Misura del PA\n"
+"in corso"

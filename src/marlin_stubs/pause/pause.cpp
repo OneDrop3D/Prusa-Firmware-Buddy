@@ -997,6 +997,7 @@ void Pause::mmu_load_ask_process(Response response) {
 void Pause::mmu_load_process([[maybe_unused]] Response response) {
     MMU2::mmu2.load_filament(settings.virtual_tool().to_raw());
     MMU2::mmu2.load_filament_to_nozzle(settings.virtual_tool().to_raw());
+    od3d::spool_usage::spool_refilled(settings.virtual_tool().to_raw()); // OneDrop3D : après une fin de bobine, le reste repasse au poids neuf
 
     set(LoadState::color_correct_ask);
 }

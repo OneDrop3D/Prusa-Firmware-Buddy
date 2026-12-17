@@ -12,6 +12,15 @@
 
 namespace od3d::spool_remap {
 
+/// Pourquoi une demande ne passe pas
+enum class Refusal : uint8_t {
+    none, ///< elle passe
+    too_late, ///< la bobine est chargée, ou se charge
+    measuring, ///< la mesure automatique du PA a pris la bobine avant le fichier
+    busy, ///< pause, arrêt, reprise, commande du MMU, MMU qui ne répond plus
+    other_material,
+};
+
 /// Ce que la tâche de Marlin voit
 struct View {
     bool printing = false; ///< une impression est en cours, même en pause
@@ -20,10 +29,34 @@ struct View {
     bool pa_measuring = false; ///< la mesure automatique du PA a commencé : elle charge la bobine avant le fichier
 };
 
-/// La fenêtre reste ouverte ; une fois fermée, elle l'est jusqu'au départ suivant
-constexpr bool stays_open(bool open, const View &v) {
-    return open && v.printing && v.first_tool_pending && v.mmu_active && !v.pa_measuring;
-}
+/// Du départ au premier T. Une fois fermée, la fenêtre l'est jusqu'au départ suivant (open)
+class Window {
+public:
+    constexpr void open(bool possible) { closed_by = possible ? Refusal::none : Refusal::too_late; }
+
+    /// La première raison reste
+    constexpr void close(Refusal why) {
+        if (closed_by == Refusal::none) {
+            closed_by = why;
+        }
+    }
+
+    constexpr void step(const View &v) {
+        if (!v.printing || !v.mmu_active) {
+            close(Refusal::busy);
+        } else if (v.pa_measuring) {
+            close(Refusal::measuring);
+        } else if (!v.first_tool_pending) {
+            close(Refusal::too_late);
+        }
+    }
+
+    /// Refusal::none : ouverte
+    constexpr Refusal state() const { return closed_by; }
+
+private:
+    Refusal closed_by = Refusal::too_late;
+};
 
 /// L'outil tool sur l'emplacement slot : un échange complet, l'outil qui y était prend l'emplacement laissé. Aucun outil
 /// ne perd le sien (« Tool is not mapped » : écran rouge)
@@ -40,14 +73,20 @@ constexpr spool_assign::Order exchanged(spool_assign::Order order, uint8_t tool,
 
 // ---- Interface (toute tâche) ----
 
+/// La fenêtre n'est pas fermée pour cette impression : « Bobines » a sa ligne, même pendant une pause
+bool is_possible();
+
 /// Une demande serait acceptée maintenant (dernier passage de Marlin)
 bool is_open();
 
 /// Dépose une demande, appliquée au prochain passage de Marlin ; une nouvelle remplace celle qui attend
 void request(uint8_t tool, uint8_t slot);
 
-/// La dernière demande est arrivée trop tard (rendu une fois)
-bool take_refused();
+/// Refus décidé par l'écran lui-même, dit comme ceux de Marlin
+void refuse(Refusal why);
+
+/// Pourquoi la dernière demande n'est pas passée (rendu une fois) ; Refusal::none : rien à dire
+Refusal take_refusal();
 
 // ---- Fil de Marlin ----
 

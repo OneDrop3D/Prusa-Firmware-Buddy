@@ -9,6 +9,7 @@
 #include <feature/filament_tracker/filament_tracker.hpp>
 #include <filament.hpp>
 #include <freertos/mutex.hpp>
+#include <feature/prusa/MMU2/mmu2_mk4.h>
 #include <marlin_server.hpp>
 #include <timing.h>
 #include <tool_index.hpp>
@@ -37,6 +38,8 @@ namespace {
         uint32_t last_step_ms = 0;
         bool printing = false; ///< une impression a commencé et n'est pas encore finie
     };
+
+    Runout runout; ///< thread de Marlin seulement
 
     State state_instance; ///< à portée de fichier (comme les mutex de Prusa) : construit avant les threads
 
@@ -180,6 +183,7 @@ void step() {
 }
 
 void on_print_start() {
+    runout = {}; // M600 abandonné avec l'impression d'avant
     State &s = state();
     std::lock_guard lock(s.mutex);
     for (uint8_t slot = 0; slot < slots; ++slot) {
@@ -219,6 +223,18 @@ void set_alert(uint8_t slot, uint16_t alert_g) {
         r.alert_g = alert_g;
         return r;
     });
+}
+
+void spool_ended(uint8_t slot, bool empty, bool relayed) {
+    if (runout.ended(slot, empty, relayed)) {
+        set_remaining(slot, 0);
+    }
+}
+
+void spool_refilled(uint8_t slot) {
+    if (runout.refilled(slot) && MMU2::mmu2.FindaDetectsFilament()) {
+        modify(slot, [](const Record &r) { return spool_usage::new_spool(r, r.net_g); });
+    }
 }
 
 std::optional<uint8_t> take_low_alert() {

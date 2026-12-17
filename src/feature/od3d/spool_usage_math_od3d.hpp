@@ -58,6 +58,27 @@ Record new_spool(const Record &previous, uint16_t net_g);
 /// une bobine encore jamais suivie part pleine
 Record set_net(const Record &previous, uint16_t net_g);
 
+/// Fin de bobine vue par le capteur pendant une impression, jusqu'à son remplacement (M600 A). Un M600 demandé à la main
+/// n'y passe pas : il ne met rien à 0
+struct Runout {
+    static constexpr uint8_t none = 0xff;
+    uint8_t waiting = none; ///< emplacement fini sans relais : le M600 en cours y attend une bobine
+
+    /// empty : le capteur ne voit toujours pas de filament (sinon un faux contact) ; relayed : un autre emplacement continue.
+    /// Rend vrai si le reste passe à 0
+    constexpr bool ended(uint8_t slot, bool empty, bool relayed) {
+        waiting = empty && !relayed ? slot : none;
+        return empty;
+    }
+
+    /// Un M600 vient de charger slot. Rend vrai si c'est la bobine neuve attendue là : son reste repasse au poids neuf
+    constexpr bool refilled(uint8_t slot) {
+        const bool expected = waiting != none && waiting == slot;
+        waiting = none;
+        return expected;
+    }
+};
+
 /// Consommation de grams : le reste ne descend pas sous 0
 Record consume(const Record &previous, float grams);
 

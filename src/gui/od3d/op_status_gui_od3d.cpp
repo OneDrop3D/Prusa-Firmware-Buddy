@@ -447,8 +447,12 @@ void gui_step() {
     pa::gui_step(); // le message de la mesure automatique du PA, traduit ici plutôt que dans le fil de Marlin
 #endif
 #if HAS_MMU2()
-    if (spool_remap::take_refused()) {
-        show_notice(_("The spool is already\nbeing loaded"));
+    using spool_remap::Refusal;
+    if (const Refusal why = spool_remap::take_refusal(); why != Refusal::none) {
+        show_notice(why == Refusal::measuring ? _("PA measurement\nin progress")
+                : why == Refusal::busy        ? _("Printer busy.\nTry again.")
+                : why == Refusal::too_late    ? _("Spool already\nbeing loaded")
+                                              : _("Other material:\nnot possible"));
     }
 #endif
     const uint32_t now_ms = ticks_ms();

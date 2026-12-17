@@ -46,6 +46,13 @@ void on_print_start();
 /// Thread de Marlin, à la fin d'une impression (finie ou arrêtée) : tout est écrit ; appelable plusieurs fois
 void on_print_end();
 
+/// Thread de Marlin, fin de bobine (M600 A) : le reste passe à 0, sauf faux contact (Runout::ended).
+/// Une étiquette OpenPrintTag garde le reste calculé par Prusa : report() le préfère, et cette bobine peut être reprise
+void spool_ended(uint8_t slot, bool empty, bool relayed);
+
+/// Thread de Marlin, un M600 vient de charger slot : après une fin de bobine sans relais, c'est une bobine neuve
+void spool_refilled(uint8_t slot);
+
 // Modifications par l'interface (thread de l'interface) ; chacune écrit en mémoire tout de suite
 
 /// Bobine neuve de net_g grammes (« Changer la bobine », étape 3)

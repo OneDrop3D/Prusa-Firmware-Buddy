@@ -79,16 +79,18 @@ void PrusaGcodeSuite::M141_no_parser(const M141Args &args) {
     // Keep everything heated up while we're waiting
     buddy::SafetyTimerBlocker safety_timer_blocker;
 
+    // Clearing the target is always allowed. A held heater must not resume on a target the user wanted gone.
+    if (args.target_temp == 0) {
+        chamber().set_target_temperature({});
+        return;
+    }
+
     if (!chamber().capabilities().temperature_control_at_this_moment()) {
         SERIAL_ERROR_MSG("Chamber does not allow temperature control");
         return;
     }
 
     auto target = args.target_temp;
-    if (target == 0) {
-        chamber().set_target_temperature({});
-        return;
-    }
 
     // The temperature might have gotten cropped due to chamber limitations - make sure that we're waiting for the one that is actually set
     target = *chamber().set_target_temperature(target);
@@ -118,6 +120,7 @@ void PrusaGcodeSuite::M141_no_parser(const M141Args &args) {
         }
 
         const auto current = chamber().current_temperature();
+        const bool heater_held = chamber().heater_held();
         static const Temperature tolerance = 3;
 
         statusGuard.update<PrintStatusMessage::waiting_for_chamber_temp>({ .current = current.value_or(0), .target = target });
@@ -150,6 +153,10 @@ void PrusaGcodeSuite::M141_no_parser(const M141Args &args) {
             // Skip requested -> exit
             break;
 
+        } else if (!current.has_value() && heater_held) {
+            // No reading and a fault holds the heater, as for a held heater with a reading -> done
+            break;
+
         } else if (!current.has_value()) {
             // We don't know chamber temperature -> wait until we do
 
@@ -157,8 +164,8 @@ void PrusaGcodeSuite::M141_no_parser(const M141Args &args) {
             // We're at the target -> done
             break;
 
-        } else if (*current < target + tolerance && !args.wait_for_heating) {
-            // We're cool and not waiting for heat -> done
+        } else if (*current < target + tolerance && !(args.wait_for_heating && !heater_held)) {
+            // We're cool and not waiting for heat, or a fault holds the heater -> done
             break;
 
         } else if (*current > target - tolerance && !args.wait_for_cooling) {

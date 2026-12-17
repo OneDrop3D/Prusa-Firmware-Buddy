@@ -1,6 +1,6 @@
 #include <device/cmsis.h>
 #include <device/peripherals.hpp>
-#include "hal/HAL_RS485.hpp"
+#include <modbus/puppy_rs485.hpp>
 #include "loadcell.hpp"
 #include "timing_sys.h"
 #include "tool_filament_sensor.hpp"
@@ -36,12 +36,8 @@ void TIM14_IRQHandler() {
     // traceISR_EXIT();
 }
 
-void DMA1_Channel2_3_IRQHandler() {
-    hal::RS485Driver::DMA_IRQHandler();
-}
-
 void USART1_IRQHandler() {
-    hal::RS485Driver::USART_IRQHandler();
+    ::modbus::puppy_rs485::usart_isr();
 }
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {

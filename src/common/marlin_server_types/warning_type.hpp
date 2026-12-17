@@ -4,6 +4,7 @@
 #include <guiconfig/guiconfig.h>
 #include <option/has_chamber_vents.h>
 #include <option/has_dwarf.h>
+#include <option/has_htcontroller.h>
 #include <option/has_power_panic.h>
 #include <option/has_print_sheet_detection.h>
 #include <option/has_remote_bed.h>
@@ -149,6 +150,17 @@ enum class WarningType : uint32_t {
     ManualPrinterTypeXLMismatch,
     /// Printer type manually set to XLS, but no XL-CAN bridge was found at boot.
     ManualPrinterTypeXLSMismatch,
+#endif
+#if HAS_HTCONTROLLER()
+    /// The chamber heater controller stopped answering on the puppy bus; the print continues without chamber heating.
+    HtControllerNotResponding,
+    /// The chamber heater controller cut the heater (over-temperature, over-current, no heating, fan). A latched cut
+    /// holds until reset. A retry cut holds until the chamber target changes. A dead-man cut, when the Control writes
+    /// stop reaching the controller, holds until they do. The print continues.
+    HtControllerHeaterFault,
+    /// The chamber heater controller cannot trust a measurement: a thermistor open or shorted, its ADC reference out
+    /// of range or its ADC scan restarted. The heater is held off while it lasts.
+    HtControllerSensorFault,
 #endif
 #if HAS_INDX()
     /// Autoload stopped because the tool could not be picked or the old tool could not be parked

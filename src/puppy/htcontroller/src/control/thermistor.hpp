@@ -8,12 +8,13 @@ struct NtcConfig {
     float r25_ohm;
     float beta_k;
     float pullup_ohm; ///< the divider's pull-up; differs per channel
+
+    bool operator==(const NtcConfig &) const = default;
 };
 
 /// NTC to ground, pull-up to 3V3, read at the divider node:
 ///     R = pullup * raw / (full_scale - raw)
-/// then the beta model. Validated against Marlin table 2004 on ELDEV-584: at 20 C it gives 128.5 kOhm, which the
-/// table lists exactly.
+/// then the beta model.
 ///
 /// Reads a channel mean the ADC scanner keeps updating, so update() is arithmetic only -- it never touches the ADC.
 ///
@@ -48,6 +49,9 @@ public:
     [[nodiscard]] uint16_t raw() const { return raw_; }
 
     [[nodiscard]] const char *name() const { return name_; }
+    /// What this object was built with, for the binding check of the control loop
+    [[nodiscard]] const uint16_t *source() const { return raw_source_; }
+    [[nodiscard]] const NtcConfig &config() const { return config_; }
 
 private:
     const char *name_;

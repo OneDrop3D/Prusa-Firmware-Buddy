@@ -10,6 +10,7 @@
 #include <optional>
 #include <limits>
 #include <modbus/modbus.hpp>
+#include <puppies/communication_status.hpp>
 
 namespace buddy::puppies {
 
@@ -89,15 +90,6 @@ struct RequestTiming {
     uint32_t response_end_us; ///< Response received (frame end + ~1 character of idle detection)
 };
 
-enum class CommunicationStatus {
-    OK,
-    ERROR,
-    SKIPPED,
-};
-
-/// Correctly aggregates results from multiple modbus operations
-CommunicationStatus aggregate_communication_status(std::initializer_list<CommunicationStatus> statuses);
-
 class PuppyModbus;
 
 /// Round-robin refresh of a puppy: at most one Modbus access per run().
@@ -150,19 +142,22 @@ public:
 
     /**
      * @brief Share modbus buffer to other protocol on the same line.
-     * Must be exclusive with ModBus.
+     * Must be exclusive with ModBus: use it only under PuppyBus::LockGuard, as every Modbus request does.
      * @return buffer to be shared with other protocol
      */
     static std::array<uint8_t, MODBUS_RECEIVE_BUFFER_SIZE> &share_buffer();
 
     PuppyModbus();
 
+    /// Repeats of a failed request
+    static constexpr size_t default_retries = 3;
+
     /**
      * Synchronize input register with device
      */
     template <uint16_t ADDRESS, typename DATA_T>
-    CommunicationStatus read(uint8_t unit, ModbusInputRegisterBlock<ADDRESS, DATA_T> &value, uint32_t max_age_ms = 0, RequestTiming *const timing = nullptr) {
-        return read_input(unit, value.registers, std::size(value.registers), ADDRESS, timing, value.last_read_timestamp_ms, max_age_ms);
+    CommunicationStatus read(uint8_t unit, ModbusInputRegisterBlock<ADDRESS, DATA_T> &value, uint32_t max_age_ms = 0, RequestTiming *const timing = nullptr, size_t retries = default_retries) {
+        return read_input(unit, value.registers, std::size(value.registers), ADDRESS, timing, value.last_read_timestamp_ms, max_age_ms, retries);
     }
 
     /**
@@ -189,8 +184,8 @@ public:
      * Synchronize discrete input with device
      */
     template <uint16_t ADDRESS, typename DATA_T>
-    CommunicationStatus read(uint8_t unit, ModbusDiscreteInputBlock<ADDRESS, DATA_T> &value, uint32_t max_age_ms = 0) {
-        return read_input(unit, value.registers, std::size(value.registers), ADDRESS, value.last_read_timestamp_ms, max_age_ms);
+    CommunicationStatus read(uint8_t unit, ModbusDiscreteInputBlock<ADDRESS, DATA_T> &value, uint32_t max_age_ms = 0, size_t retries = default_retries) {
+        return read_input(unit, value.registers, std::size(value.registers), ADDRESS, value.last_read_timestamp_ms, max_age_ms, retries);
     }
 
     /**
@@ -212,6 +207,16 @@ public:
     /// Last request end timestamp
     uint32_t last_request_end_ns;
 
+    /// The exception the puppy answered to the last request, MODBUS_EXCEP_NONE
+    /// when it answered the data or did not answer at all.
+    [[nodiscard]] ModbusExceptionCode last_exception() const { return last_exception_code; }
+
+    /// True when the puppy answered the last request with an exception that says
+    /// it received the request and refused it (illegal function, address or
+    /// value): the puppy is alive. A timeout or a broken frame says nothing about
+    /// whether the puppy is there at all.
+    [[nodiscard]] bool last_request_rejected() const;
+
     class ErrorLogSupressor {
     public:
         [[nodiscard]] ErrorLogSupressor();
@@ -229,7 +234,7 @@ private:
     ModbusExceptionCode last_exception_code = MODBUS_EXCEP_NONE;
     std::array<uint8_t, MODBUS_RECEIVE_BUFFER_SIZE> response_buffer;
 
-    [[nodiscard]] CommunicationStatus make_request(RequestTiming *const timing, size_t retries = 3);
+    [[nodiscard]] CommunicationStatus make_request(RequestTiming *const timing, size_t retries = default_retries);
 
     enum class SingleRequestResult {
         ok = 0,
@@ -246,14 +251,14 @@ private:
         uint8_t function,
         ModbusExceptionCode code);
     ModbusError data_callback(const ModbusDataCallbackArgs *args);
-    CommunicationStatus read_input(uint8_t unit, uint16_t *data, uint16_t count, uint16_t address, RequestTiming *const timing, uint32_t &timestamp_ms, uint32_t max_age_ms);
+    CommunicationStatus read_input(uint8_t unit, uint16_t *data, uint16_t count, uint16_t address, RequestTiming *const timing, uint32_t &timestamp_ms, uint32_t max_age_ms, size_t retries);
 
 public:
     CommunicationStatus read_holding(uint8_t unit, uint16_t *data, uint16_t count, uint16_t address, uint32_t &timestamp_ms, uint32_t max_age_ms);
     CommunicationStatus write_holding(uint8_t unit, const uint16_t *data, uint16_t count, uint16_t address, bool &dirty);
 
 private:
-    CommunicationStatus read_input(uint8_t unit, bool *data, uint16_t count, uint16_t address, uint32_t &timestamp_ms, uint32_t max_age_ms);
+    CommunicationStatus read_input(uint8_t unit, bool *data, uint16_t count, uint16_t address, uint32_t &timestamp_ms, uint32_t max_age_ms, size_t retries);
     CommunicationStatus write_coil(uint8_t unit, bool value, uint16_t address, bool &dirty);
 
     [[nodiscard]] bool read_input_registers_impl(modbus::ServerAddress server_address, uint16_t address, std::span<uint16_t> registers) final;

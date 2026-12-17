@@ -13,9 +13,13 @@
 #include <atomic>
 #include <optional>
 #include <htcontroller/modbus.hpp>
+#include <logging/log.hpp>
 #include <modbus/modbus.hpp>
 #include <modbus/register_file.hpp>
+#include <modbus/puppy_rs485.hpp>
 #include <puppy_shared/watchdog.hpp>
+
+LOG_COMPONENT_REF(HTController);
 
 namespace htcontroller::modbus_task {
 
@@ -25,7 +29,10 @@ namespace {
     using ControlRegs = ::htcontroller::modbus::Control;
     using Status = ::modbus::Callbacks::Status;
 
-    std::atomic<uint32_t> last_request_ms_value { 0 };
+    std::atomic<uint32_t> last_answer_ms_value { 0 };
+    // Written by the Modbus task only, read by the alive log line
+    std::atomic<uint32_t> requests_received_value { 0 };
+    std::atomic<uint32_t> responses_sent_value { 0 };
 
     // Shared between the Modbus task (writer) and the heater control (reader).
     // Wider than a word, so guarded by a critical section instead of being atomic.
@@ -49,13 +56,14 @@ namespace {
             .chamber_temp_corrected_dc = to_decidegree(snapshot.chamber_milli_c),
             .outlet_temp_dc = to_decidegree(snapshot.temps_milli_c[1]),
             .ribs_temp_dc = to_decidegree(snapshot.temps_milli_c[2]),
-            .fan_rpm = {}, // no tachometer yet
+            .fan_rpm = snapshot.fan_rpm,
             .fan_pwm = { config::permille_to_pwm(snapshot.fan_permille[0]), config::permille_to_pwm(snapshot.fan_permille[1]) },
             .heater_pwm = config::permille_to_pwm(snapshot.applied_permille),
             // Average duty since the previous read; the read restarts the accumulation
             .heater_avg_power = static_cast<uint16_t>(snapshot.duty_windows ? snapshot.duty_sum_permille / snapshot.duty_windows : 0),
             // Peak since the previous read; the read restarts it
             .heater_peak_current = static_cast<uint16_t>(std::clamp<int32_t>(snapshot.heater_peak_ma, 0, UINT16_MAX)),
+            .heater_avg_current = static_cast<uint16_t>(std::clamp<int64_t>(snapshot.duty_windows ? snapshot.heater_ma_sum / snapshot.duty_windows : 0, 0, UINT16_MAX)),
         };
     }
 
@@ -92,8 +100,12 @@ namespace {
 
 } // namespace
 
-uint32_t last_request_ms() {
-    return last_request_ms_value.load();
+uint32_t last_answer_ms() {
+    return last_answer_ms_value.load();
+}
+
+Stats stats() {
+    return { requests_received_value.load(), responses_sent_value.load() };
 }
 
 std::optional<ControlRegs> last_control() {
@@ -111,19 +123,31 @@ void run() {
     Logic logic;
     auto handlers = std::to_array<::modbus::Callbacks *>({ &logic });
     ::modbus::Dispatch dispatch(std::span { handlers });
-    alignas(uint16_t) static std::array<std::byte, 256> response_buffer;
+    alignas(uint16_t) static std::array<std::byte, ::modbus::puppy_rs485::max_frame_size> response_buffer;
 
     // Armed before the first poll, so a master that never talks to us still trips the silence reset
-    last_request_ms_value.store(ticks_ms());
+    last_answer_ms_value.store(ticks_ms());
+    log_debug(HTController, "Modbus task listening at address %u", static_cast<unsigned>(logic.server_address()));
 
-    WritableBytes response;
     FOREVER_WITH_WATCHDOG(config::watchdog_budget_modbus_ms) {
-        const auto request = hal::rs485::maybe_transmit_and_then_receive(response);
-        response = ::modbus::handle_transaction(dispatch, request, response_buffer);
-        if (!response.empty()) {
-            // A response means a valid request for our address
-            last_request_ms_value.store(ticks_ms());
+        const auto request = ::modbus::puppy_rs485::receive(config::rs485_receive_timeout_ms);
+        if (request.empty()) {
+            continue;
         }
+        requests_received_value.store(requests_received_value.load() + 1);
+        const auto response = ::modbus::handle_transaction(dispatch, request, response_buffer);
+        if (response.empty()) {
+            continue;
+        }
+        // Only an answer that went out counts as contact with xlBuddy
+        if (!::modbus::puppy_rs485::transmit(response)) {
+            continue;
+        }
+        last_answer_ms_value.store(ticks_ms());
+        if (responses_sent_value.load() == 0) {
+            log_debug(HTController, "First request answered: function %u", static_cast<unsigned>(response[1]));
+        }
+        responses_sent_value.store(responses_sent_value.load() + 1);
     }
 }
 

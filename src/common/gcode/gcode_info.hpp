@@ -10,6 +10,7 @@
 #include <option/has_indx.h>
 #include <option/has_mmu2.h>
 #include <option/has_ht_hotend.h>
+#include <option/has_htcontroller.h>
 #include <option/has_gcode_compatibility.h>
 #include <common/filament.hpp>
 #include <common/hw_check.hpp>
@@ -51,6 +52,9 @@ inline constexpr const char *m862_6_indx_lock = "INDX lock";
 #endif
 #if HAS_HT_HOTEND()
 inline constexpr const char *m862_6_ht_hotend = "HT Hotend";
+#endif
+#if HAS_HTCONTROLLER()
+inline constexpr const char *m862_6_chamber_heater = "Chamber Heater";
 #endif
 inline constexpr const char *m862_6_od3d_stylo = "OD3D Stylo"; ///< OneDrop3D : fichier du mode stylo (doc/od3d/STYLO.md)
 
@@ -137,6 +141,9 @@ private:
 #endif
 #if HAS_HT_HOTEND()
         bool sliced_for_ht_hotend_ = false; ///< True if gcode declares it needs the high-temperature hotend
+#endif
+#if HAS_HTCONTROLLER()
+        bool sliced_for_chamber_heater_ = false; ///< True if gcode declares it needs the chamber heater
 #endif
         bool has_preview_thumbnail_ = false; ///< True if gcode has preview thumbnail
         bool od3d_stylo_ = false; ///< OneDrop3D : M862.6 P"OD3D Stylo", lu par tous nos firmwares (jamais de chauffe au départ)

@@ -14,6 +14,7 @@
 #include <option/has_selftest_dependencies.h>
 #include <printers.h>
 #include <option/has_heaters_selftest_gcode.h>
+#include <option/has_htcontroller.h>
 #include <bsod/bsod.h>
 #include "selftest/i_selftest.hpp"
 #include <selftest/selftest_invocation.hpp>
@@ -131,6 +132,11 @@ void do_snake(Action action, PhysicalToolIndex tool) {
         case Action::Fans:
             marlin_client::gcode("M1978");
             break;
+#if HAS_HTCONTROLLER()
+        case Action::ChamberHeater:
+            marlin_client::gcode("M1989");
+            break;
+#endif
 #if HAS_HEATERS_SELFTEST_GCODE()
         case Action::Heaters:
             marlin_client::gcode("M1987");
@@ -284,27 +290,8 @@ void continue_snake() {
     }
 }
 
-constexpr bool requires_toolchanger([[maybe_unused]] Action action) {
-#if PRINTER_IS_PRUSA_XL()
-    return action == Action::DockCalibration || action == Action::ToolOffsetsCalibration;
-#else
-    return false;
-#endif
-}
-
 is_hidden_t get_mainitem_hidden_state(Action action) {
-    if constexpr (!option::has_toolchanger) {
-        if (requires_toolchanger(action)) {
-            return is_hidden_t::yes;
-        }
-    }
-
-    if ((is_multitool() && is_singletool_only_action(action))
-        || (!is_multitool() && is_multitool_only_action(action))) {
-        return is_hidden_t::yes;
-    } else {
-        return is_hidden_t::no;
-    }
+    return is_action_available(action) ? is_hidden_t::no : is_hidden_t::yes;
 }
 
 expands_t get_expands(Action action) {

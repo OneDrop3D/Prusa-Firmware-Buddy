@@ -18,8 +18,6 @@
 
 LOG_COMPONENT_REF(OpenPrintTag);
 
-static constexpr int32_t request_timeout_ms = 5000;
-
 static void serialize_forget_tag(uint16_t request_id, buddy::openprinttag::TagID tag_id, anfc::modbus::Request &request) {
     prusa3d_nfc_command_Request_Request_1_0 object;
     memset(&object, 0, sizeof(object));
@@ -304,6 +302,7 @@ std::optional<uint16_t> Manager::DeviceState::handle_event(const anfc::modbus::E
     }
 
     // dispatch event to correct handler
+    static_assert(prusa3d_nfc_event_EventData_1_0_UNION_OPTION_COUNT_ == 3, "Add a handler for the new event kind");
     auto on_event = [&](const prusa3d_nfc_event_EventData_1_0 &event_data) {
         if (prusa3d_nfc_event_EventData_1_0_is_request_done_(&event_data)) {
             const auto &request_done = event_data.request_done;
@@ -338,9 +337,8 @@ std::optional<uint16_t> Manager::DeviceState::handle_event(const anfc::modbus::E
             return on_tag_lost(tag_id);
         }
 
-        // If this ever happens, it means either serious memory corruption
-        // occured or somebody hijacked the bus. Just crash here, it is not
-        // safe to proceed anyway.
+        // The decoder rejects unknown event kinds and the static_assert covers the known ones,
+        // so only memory corruption gets here. It is not safe to proceed.
         bsod_unreachable();
     };
 
@@ -364,7 +362,7 @@ void Manager::add_request_nolock(Request &request) {
     pending_requests.push_front(request);
 
     // Reset request.finished in case this is a reissue
-    request.finished_ = false;
+    request.finished_.store(false, std::memory_order_relaxed);
     request.error_ = Request::Error::_cnt;
 }
 

@@ -10060,6 +10060,7 @@ msgstr "veuillez patienter"
 msgid "tighten"
 msgstr "serrer"
 
+
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Spool Join"
 msgstr "Relais de bobine"
@@ -15136,3 +15137,4 @@ msgstr "Couleur du filament"
 #: src/gui/od3d/led_bar_od3d.cpp
 msgid "Like Prusa"
 msgstr "Comme Prusa"
+

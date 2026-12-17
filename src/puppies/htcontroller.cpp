@@ -93,7 +93,8 @@ std::optional<HtController::Status> HtController::get_status() const {
         .heater_pwm = static_cast<uint8_t>(std::min<uint16_t>(heater_pwm.load(), 255)),
         .heater_avg_power = std::min<uint16_t>(heater_avg_power_permille.load(), 1000) / 1000.0f,
         .heater_peak_current_ma = heater_peak_current_ma.load(),
-        .fault_flags = fault_flags.load(),
+        .heater_avg_current_ma = heater_avg_current_ma.load(),
+        .fault_flags = faults.load(),
         .node_state = node_state.load(),
     };
     for (size_t i = 0; i < result.fan_rpm.size(); ++i) {
@@ -103,10 +104,23 @@ std::optional<HtController::Status> HtController::get_status() const {
     return result;
 }
 
+// Every setter clamps its Control field to the register's range. The controller rejects a Control write with any
+// value out of range and stores nothing, and its dead-man then stops the heater.
 void HtController::set_desired(std::atomic<uint16_t> &target, uint16_t value) {
     if (target.exchange(value) != value) {
         control_dirty.store(true);
     }
+}
+
+HtController::HeaterFault HtController::heater_fault() const {
+    const uint16_t f = faults.load();
+    if (f & htcontroller::modbus::fault_latched_mask) {
+        return HeaterFault::latched;
+    }
+    if (f & htcontroller::modbus::fault_retry_mask) {
+        return HeaterFault::retrying;
+    }
+    return HeaterFault::none;
 }
 
 void HtController::set_chamber_target_temperature(std::optional<float> celsius) {
@@ -161,13 +175,32 @@ OTP_v5 HtController::get_otp() const {
 
 // --- Puppy task ---
 
-CommunicationStatus HtController::ping(PuppyModbus &bus) {
+void HtController::mark_lost() {
+    presence.store(Presence::lost);
+    status_valid.store(false);
+}
+
+CommunicationStatus HtController::ping(PuppyModbus &bus, size_t retries) {
     Lock lock(mutex);
-    return refresh_input(bus, 0);
+    return refresh_input(bus, 0, retries);
 }
 
 CommunicationStatus HtController::initial_scan(PuppyModbus &bus) {
-    const auto result = ping(bus);
+    return scan(bus, PuppyModbus::default_retries);
+}
+
+CommunicationStatus HtController::retry_scan(PuppyModbus &bus) {
+    return scan(bus, 0);
+}
+
+CommunicationStatus HtController::scan(PuppyModbus &bus, size_t retries) {
+    CommunicationStatus result;
+    {
+        Lock lock(mutex);
+        link_hidden = true;
+        link_write_accepted = false;
+        result = refresh_input(bus, 0, retries);
+    }
     // The controller may have just (re)started with default values, push ours
     // in the first refresh cycle regardless of what we think it has.
     control_dirty.store(true);
@@ -187,9 +220,9 @@ CommunicationStatus HtController::refresh_status(PuppyModbus &bus) {
     return refresh_input(bus, status_max_age_ms);
 }
 
-CommunicationStatus HtController::refresh_input(PuppyModbus &bus, uint32_t max_age) {
+CommunicationStatus HtController::refresh_input(PuppyModbus &bus, uint32_t max_age, size_t retries) {
     // Caller holds `mutex`
-    const auto result = bus.read(unit, status, max_age);
+    const auto result = bus.read(unit, status, max_age, nullptr, retries);
     switch (result) {
     case CommunicationStatus::OK: {
         const StatusRegs &regs = status.value;
@@ -204,12 +237,23 @@ CommunicationStatus HtController::refresh_input(PuppyModbus &bus, uint32_t max_a
         heater_pwm.store(regs.heater_pwm);
         heater_avg_power_permille.store(regs.heater_avg_power);
         heater_peak_current_ma.store(regs.heater_peak_current);
-        fault_flags.store(regs.fault_flags);
+        heater_avg_current_ma.store(regs.heater_avg_current);
+        namespace mb = htcontroller::modbus;
+        const uint16_t kept = regs.fault_flags & mb::fault_kept_by_master_mask;
+        if (kept & ~sticky_faults) {
+            log_error(Puppies, "HTC fault 0x%04x kept until restart: chamber heating stays off", kept);
+        }
+        sticky_faults |= kept;
+        const uint16_t f = regs.fault_flags | sticky_faults;
+        uint16_t flags = f;
+        if (link_hidden) {
+            flags &= ~mb::fault_link;
+            link_hidden = !link_write_accepted;
+        }
+        faults.store(flags);
         node_state.store(regs.node_state);
         status_valid.store(true);
 
-        namespace mb = htcontroller::modbus;
-        const uint16_t f = regs.fault_flags;
         if ((f ^ last_fault_flags) & mb::fault_outlet_hot) {
             if (f & mb::fault_outlet_hot) {
                 log_warning(Puppies, "HTC outlet air above limit at %u ddegC", regs.outlet_temp_dc);
@@ -222,13 +266,17 @@ CommunicationStatus HtController::refresh_input(PuppyModbus &bus, uint32_t max_a
         const bool faults_changed = f != last_fault_flags;
         if (faults_changed || !last_read_ok || now - debug_last_status_log_ms >= debug_log_period_ms) {
             debug_last_status_log_ms = now;
-            log_debug(Puppies, "HTC status: state %u up %us faults 0x%04x%s%s%s%s%s%s%s chamber %u (sensor %u) outlet %u ribs %u ddegC, fans rpm %u/%u pwm %u/%u, heater pwm %u avg %u permille peak %u mA",
+            // Two lines: one would exceed the log message length and lose the heater fields
+            log_debug(Puppies, "HTC status: state %u up %us faults 0x%04x%s%s%s%s%s%s%s%s%s%s%s%s%s%s chamber %u (sensor %u) outlet %u ribs %u ddegC",
                 regs.node_state, regs.uptime_s, f,
                 (f & mb::fault_overtemp) ? " OVERTEMP" : "", (f & mb::fault_sensor) ? " SENSOR" : "", (f & mb::fault_link) ? " LINK" : "",
                 (f & mb::fault_hw_overcurrent) ? " HW_OC" : "", (f & mb::fault_fw_overcurrent) ? " FW_OC" : "", (f & mb::fault_hw_latch_active) ? " LATCH_NOW" : "",
-                (f & mb::fault_outlet_hot) ? " OUTLET_HOT" : "",
-                regs.chamber_temp_corrected_dc, regs.chamber_temp_dc, regs.outlet_temp_dc, regs.ribs_temp_dc,
-                regs.fan_rpm[0], regs.fan_rpm[1], regs.fan_pwm[0], regs.fan_pwm[1], regs.heater_pwm, regs.heater_avg_power, regs.heater_peak_current);
+                (f & mb::fault_outlet_hot) ? " OUTLET_HOT" : "", (f & mb::fault_sensors_swapped) ? " SWAPPED" : "",
+                (f & mb::fault_no_load) ? " NO_LOAD" : "", (f & mb::fault_heater_stuck) ? " STUCK" : "", (f & mb::fault_no_rise) ? " NO_RISE" : "", (f & mb::fault_fan) ? " FAN" : "",
+                (f & mb::fault_reference) ? " REFERENCE" : "", (f & mb::fault_self_test) ? " SELF_TEST" : "",
+                regs.chamber_temp_corrected_dc, regs.chamber_temp_dc, regs.outlet_temp_dc, regs.ribs_temp_dc);
+            log_debug(Puppies, "HTC outputs: fans rpm %u/%u pwm %u/%u, heater pwm %u avg %u permille, current avg %u peak %u mA",
+                regs.fan_rpm[0], regs.fan_rpm[1], regs.fan_pwm[0], regs.fan_pwm[1], regs.heater_pwm, regs.heater_avg_power, regs.heater_avg_current, regs.heater_peak_current);
         }
 #endif
         last_fault_flags = f;
@@ -271,23 +319,45 @@ CommunicationStatus HtController::write_control(PuppyModbus &bus) {
     block.value.activity = ++control_activity;
     block.dirty = true;
 
+    // The first rejected write logs on both sides, the retries of the same values stay quiet
+    std::optional<PuppyModbus::ErrorLogSupressor> quiet;
+    if (control_rejected) {
+        quiet.emplace();
+    }
     const auto result = bus.write(unit, block);
+    quiet.reset();
+    const bool rejected = result == CommunicationStatus::ERROR && bus.last_request_rejected();
 
 #if LOG_LOWEST_SEVERITY <= 1
     const ControlRegs &c = block.value;
     const bool changed = c.chamber_target_temp != debug_last_control.chamber_target_temp || c.heater_pwm_max != debug_last_control.heater_pwm_max
         || c.fan_pwm != debug_last_control.fan_pwm || c.bed_target_temp != debug_last_control.bed_target_temp;
-    if (changed || result != CommunicationStatus::OK || now - debug_last_control_log_ms >= debug_log_period_ms) {
+    if (changed || (result != CommunicationStatus::OK && !control_rejected) || now - debug_last_control_log_ms >= debug_log_period_ms) {
         debug_last_control_log_ms = now;
         debug_last_control = c;
         log_debug(Puppies, "HTC control: target %u ddegC pwm_max %u fans %s/%s bed %u (target %u) ddegC z %u mm activity %u -> %s",
             c.chamber_target_temp, c.heater_pwm_max, FanPwmText(c.fan_pwm[0]).c_str(), FanPwmText(c.fan_pwm[1]).c_str(), c.bed_temp, c.bed_target_temp, c.bed_z_position, c.activity,
-            result == CommunicationStatus::OK ? "ok" : "FAILED");
+            result == CommunicationStatus::OK ? "ok" : (rejected ? "REJECTED" : "FAILED"));
     }
 #endif
 
+    if (rejected) {
+        // The controller answers, it refuses the values: a bug on this side, not a lost controller. The
+        // controller stores nothing. After an accepted write its dead-man cuts the heater and reports fault_link
+        // until a write gets through. Before the first one it holds no target and reports nothing. The heartbeat
+        // keeps offering the values, a setter change sends them at once.
+        if (!control_rejected) {
+            log_error(Puppies, "HTC Control rejected by the controller (Modbus exception %u): a value out of range or a register map mismatch", static_cast<unsigned>(bus.last_exception()));
+        }
+        control_rejected = true;
+        control_last_write_ms = now;
+        return CommunicationStatus::OK;
+    }
+    control_rejected = false;
+
     if (result == CommunicationStatus::OK) {
         control_last_write_ms = now;
+        link_write_accepted = link_hidden;
     } else {
         // Try again next cycle, even if only the heartbeat was due
         control_dirty.store(true);

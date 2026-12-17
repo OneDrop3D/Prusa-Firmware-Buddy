@@ -18,18 +18,10 @@
 
 #define RS485_BUFFER_SIZE 256 // Modbus specification needs 256 Bytes
 
-#define RS485_BAUDRATE  230400
-#define RS485_STOP_BITS UART_STOPBITS_1
-#define RS485_PARITY    UART_PARITY_NONE
-
-#define RS485_ASSERTION_TIME   16
-#define RS485_DEASSERTION_TIME 16
-
-// Modbus specification requires at least 3.5 char delay between frames, one character uses 11 bits
-#define RS485_RX_TIMEOUT_BITS 33
-
 #define RS485_DE_SIGNAL_GPIO_PORT GPIOD
 #define RS485_DE_SIGNAL_GPIO_PIN  GPIO_PIN_6
+// PD6 has no USART1_DE function, the driver toggles it
+inline constexpr bool RS485_USART_DRIVES_DE = false;
 
 //************************
 //*** Modbus configuration
@@ -86,6 +78,9 @@ inline constexpr uint8_t ADC_BATCH_SIZE = 34; // please do not change this value
 #define TEMPERATURE_PEAK_THRESHOLD_DEGREES 5
 #define TEMPERATURE_PEAK_THRESHOLD_SECONDS 60
 #define TEMPERATURE_PEAK_AMBIENT_DEGREES   50
+// The heater outlet air keeps the nearest heatbedlets above the chamber air, and a heatbedlet cannot cool below it.
+// DECISION: 10 K, not measured. The current check and TEMPERATURE_MAX catch a heater stuck on.
+#define TEMPERATURE_PEAK_CHAMBER_MARGIN_DEGREES 10
 
 #define TEMPERATURE_PREHEAT_CHECK_MIN_DEGREES_WITHOUT_FAN 0.5 // 0.5 degree increase per minute
 #define TEMPERATURE_PREHEAT_CHECK_MIN_DEGREES_WITH_FAN    -20 // With fan, we allow temperature to decrease

@@ -9978,6 +9978,7 @@ msgstr "Proszę czekać"
 msgid "tighten"
 msgstr "dokręć"
 
+
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Spool Join"
 msgstr "Spool Join"
@@ -15691,3 +15692,4 @@ msgstr "Kolor filamentu"
 #: src/gui/od3d/led_bar_od3d.cpp
 msgid "Like Prusa"
 msgstr "Jak Prusa"
+

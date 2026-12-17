@@ -1,14 +1,15 @@
+/// @file
 #pragma once
 
 #include <cstdint>
-#include <stm32g0xx_hal.h>
+#include <device/hal.h>
 
 namespace hal {
 
-/// One GPIO, with its active level baked in so callers say what they mean rather than what the silicon does.
+/// One GPIO of a puppy, with its active level baked in so callers say what they mean rather than what the
+/// silicon does. The polarity stays in one place instead of at every call site.
 ///
-/// This board needs that: the fan PWM stage inverts, the fault line is active low, and the heater enable is active
-/// high. Spelling those out here keeps the polarity in one place instead of at every call site.
+/// The board supplies <device/hal.h> with its STM32 HAL.
 class GPIOPin final {
 public:
     enum class Active { high,
@@ -48,6 +49,8 @@ public:
         const bool high = HAL_GPIO_ReadPin(port_, pin_) == GPIO_PIN_SET;
         return (active_ == Active::high) ? high : !high;
     }
+
+    [[nodiscard]] constexpr bool operator==(const GPIOPin &) const = default;
 
 private:
     GPIO_TypeDef *port_;

@@ -9,6 +9,7 @@
 #include <utility_extensions.hpp>
 #include <array>
 #include <atomic>
+#include <optional>
 
 static_assert(HAS_PUPPY_MODULARBED());
 
@@ -34,6 +35,7 @@ public:
     using SystemCoil = modular_bed_shared::registers::SystemCoil;
     using HBInputRegister = modular_bed_shared::registers::HBInputRegister;
     using HBHoldingRegister = modular_bed_shared::registers::HBHoldingRegister;
+    using SystemHoldingRegister = modular_bed_shared::registers::SystemHoldingRegister;
     using HBCoil = modular_bed_shared::registers::HBCoil;
 
     static constexpr uint16_t GENERAL_DISCRETE_INPUTS_ADDR { std::to_underlying(SystemDiscreteInput::power_painc_status) };
@@ -46,6 +48,7 @@ public:
     static constexpr uint16_t TEST_HEATING_ADDR { std::to_underlying(SystemCoil::test_hb_heating) };
     static constexpr uint16_t PRINT_FAN_ACTIVE_ADDR { std::to_underlying(SystemCoil::print_fan_active) };
     static constexpr uint16_t ENABLE_BEDLET_CONNECTED_CHECK_ADDR { std::to_underlying(SystemCoil::enable_bedlet_connected_check) };
+    static constexpr uint16_t CHAMBER_TEMPERATURE_ADDR { std::to_underlying(SystemHoldingRegister::chamber_temperature) };
     static constexpr uint16_t BEDLET_INPUT_REGISTERS_ADDR { std::to_underlying(HBInputRegister::fault_status) };
     static constexpr uint16_t BEDLET_TARGET_TEMP_ADDR { std::to_underlying(HBHoldingRegister::target_temperature) };
     static constexpr uint16_t BEDLET_MEASURED_MAX_CURRENT_ADDR { std::to_underlying(HBHoldingRegister::measured_max_current) };
@@ -58,7 +61,8 @@ public:
     ModularBed(uint8_t modbus_address);
     ModularBed(const ModularBed &) = delete;
 
-    CommunicationStatus ping(PuppyModbus &);
+    /// @param retries how many times a failed request is repeated
+    CommunicationStatus ping(PuppyModbus &, size_t retries = PuppyModbus::default_retries);
     CommunicationStatus initial_scan(PuppyModbus &);
 
     /**
@@ -82,6 +86,14 @@ public:
 
     // notify modular bed about activity of print fan (to relax temperature checks)
     void set_print_fan_active(bool active);
+
+    /// Airflow of the chamber heater fans over the bed. Relaxes the temperature checks like the print fan does.
+    void set_chamber_airflow_active(bool active);
+
+    /// Chamber air temperature for the bedlet regulators and checks. nullopt is an unknown temperature: the bed
+    /// uses its default, which does not relax the bedlet peak check.
+    /// The register is written only when the rounded value changes, so this may be called every cycle.
+    void set_chamber_temperature(std::optional<float> celsius);
 
     // enable/disable BedletConnected error checking (for heater selftest)
     void set_enable_bedlet_connected_check(bool enable);
@@ -133,6 +145,9 @@ private:
     ModbusCoil<TEST_HEATING_ADDR> test_heating {};
     ModbusCoil<PRINT_FAN_ACTIVE_ADDR> print_fan_active {};
     ModbusCoil<ENABLE_BEDLET_CONNECTED_CHECK_ADDR> enable_bedlet_connected_check {};
+    ModbusHoldingRegisterBlock<CHAMBER_TEMPERATURE_ADDR, uint16_t> chamber_temperature {};
+    /// Set lock-free by set_chamber_temperature(), copied into chamber_temperature by the puppy task
+    std::atomic<uint16_t> chamber_temperature_desired;
 
 protected:
     struct cost_and_enable_mask_t {
@@ -173,6 +188,11 @@ private:
     uint32_t mcu_temperature_last_read_ms { 0 };
     bool bedlet_target_temp_dirty { false };
 
+    // The two inputs of the print_fan_active coil. print_fan_on is protected by mutex, chamber_airflow_on is set
+    // lock-free and taken over by the puppy task.
+    bool print_fan_on { false };
+    std::atomic<bool> chamber_airflow_on { false };
+
     // Target temperatures for all bedlets, protected by mutex.
     std::array<uint16_t, BEDLET_COUNT> bedlet_target_temps {};
 
@@ -182,12 +202,14 @@ private:
     void set_target(const uint8_t idx, float target_temp);
     float get_temp(const uint16_t idx);
     float get_target(const uint8_t idx);
+    void update_print_fan_active_nolock();
 
     CommunicationStatus write_clear_fault_status(PuppyModbus &);
     CommunicationStatus write_reset_overcurrent(PuppyModbus &);
     CommunicationStatus write_test_heating(PuppyModbus &);
     CommunicationStatus write_print_fan_active(PuppyModbus &);
     CommunicationStatus write_enable_bedlet_connected_check(PuppyModbus &);
+    CommunicationStatus write_chamber_temperature(PuppyModbus &);
     CommunicationStatus read_general_status(PuppyModbus &);
     CommunicationStatus read_general_ready(PuppyModbus &);
     CommunicationStatus read_currents(PuppyModbus &);

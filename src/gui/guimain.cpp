@@ -140,7 +140,8 @@ void gui_error_run(void) {
 
 namespace {
 
-void init_screens() {
+/// \returns whether the initial screens and wizards are to be presented
+[[nodiscard]] bool init_screens() {
     Screens::Init(ScreenFactory::Screen<ScreenSplash>);
 
 #if HAS_OD3D_UI()
@@ -154,16 +155,22 @@ void init_screens() {
 #if HAS_POWER_PANIC()
     // don't present any screen or wizard if there is a powerpanic pending
     if (power_panic::state_stored()) {
-        return;
+        return false;
     }
 #endif
 
 #if DEVELOPER_MODE()
     // #error dead code found by automatic analyses (see BFW-5461)
     // don't present any screen or wizard
-    return;
+    return false;
 #endif
 
+    return true;
+}
+
+/// Queues the initial screens under the current one. The screen queued last is shown first.
+/// To be called when the start-up has found the hardware: the print readiness depends on it.
+void queue_initial_screens() {
 #if HAS_OD3D_UI() && HAS_LOADCELL() && HAS_MMU2() // INDX : pas de proposition au démarrage (assistant par le menu)
     // OneDrop3D : calibrations nouvelles ou changées par ce firmware, une seule fois ; empilé en premier, il s'ouvre
     // après les écrans de première mise en route de Prusa (sur une imprimante neuve, ses tests d'abord)
@@ -270,7 +277,7 @@ void gui_run(void) {
         }
     });
 
-    init_screens();
+    const bool present_initial_screens = init_screens();
 
     // TIMEOUT variable getting value from EEPROM when EEPROM interface is initialized
     if (config_store().menu_timeout.get()) {
@@ -295,6 +302,10 @@ void gui_run(void) {
     // OneDrop3D : les ressources sont installées (illustrations du thème, 1er démarrage après une mise à jour)
     od3d::apply_stored_theme();
 #endif
+    if (present_initial_screens) {
+        queue_initial_screens();
+    }
+
     // Close bootstrap screen, open home screen
     Screens::Access()->close_screen();
 

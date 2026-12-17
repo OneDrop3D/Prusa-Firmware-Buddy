@@ -151,6 +151,8 @@ TEST_CASE("crash: every heating error keeps the alarm, a crash does not") {
     CHECK(!crash::thermal(MsgType::BSOD, 31538, crash::fault_title));
     CHECK(crash::thermal(MsgType::BSOD, 31538, "temperature.cpp:635")); // contrôleur secteur en défaut, « Temps ded »
     CHECK(crash::thermal(MsgType::BSOD, 31538, "indx_hotend.cpp:83"));
+    CHECK(crash::thermal(MsgType::BSOD, 31538, "mpc_control_od3d.cpp:40"));
+    CHECK(crash::thermal(MsgType::BSOD, 31538, "modular_bed.cpp:12"));
     CHECK(!crash::thermal(MsgType::IWDGW, 31538, ""));
     CHECK(!crash::thermal(MsgType::STACK_OVF, 31538, ""));
     CHECK(!crash::thermal(MsgType::RSOD, uint16_t(ErrCode::ERR_SYSTEM_EMERGENCY_STOP), ""));
@@ -177,10 +179,10 @@ TEST_CASE("crash: the error screen sound over time") {
         CHECK(s.step(t0 + 1'000'000) == Do::nothing);
     }
     Sound s;
-    CHECK(s.start(true, true, 0) == Do::alarm); // Silencieux : l'alarme de chauffe sonne quand même 10 s
+    CHECK(s.start(true, true, 0) == Do::alarm); // Silencieux : une erreur de chauffe ne se tait jamais toute seule
     CHECK(s.step(10'000) == Do::alarm_stop);
-    CHECK(s.step(1'000'000) == Do::nothing);
-    CHECK(!s.on());
+    CHECK(s.step(40'000) == Do::reminder);
+    CHECK(s.on());
 
     CHECK(s.start(false, false, 0) == Do::crash);
     CHECK(!s.on()); // s'arrête seul : rien à couper

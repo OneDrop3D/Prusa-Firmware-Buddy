@@ -50,7 +50,7 @@ Déduits du type, du titre et du message : aucun appel de `bsod()` n'est modifi�
 | Erreur | Son | Mode Silencieux |
 |---|---|---|
 | Plantage du firmware, ou erreur sans rapport avec une chauffe | deux notes, trois fois, à 6 % de rapport cyclique | rien |
-| Chauffe, température, carte qui pilote une chauffe, `bsod()` dans un fichier de chauffe, écran rouge sans code, code inconnu | l'alarme de Prusa 10 s (17,5 %), puis un bip doux toutes les 30 s | l'alarme de 10 s, puis rien |
+| Chauffe, température, carte qui pilote une chauffe, `bsod()` dans un fichier de chauffe, écran rouge sans code, code inconnu | l'alarme de Prusa 10 s (17,5 %), puis un bip doux toutes les 30 s | pareil |
 | Coupure de courant | l'alarme de Prusa, inchangée | pareil |
 
 - La molette coupe tout. L'écran le dit tant qu'il reste un son à couper.

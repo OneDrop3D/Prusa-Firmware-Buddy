@@ -148,7 +148,7 @@ constexpr bool thermal(crash_dump::MsgType type, uint16_t code, std::string_view
     if (type == MsgType::BSOD) {
         // Prusa signale aussi par bsod() de vrais défauts de chauffe (temperature.cpp : contrôleur secteur en surchauffe ou
         // sonde débranchée, « Temps ded ») : le titre commence par le nom du fichier
-        for (const std::string_view word : { "temperature", "heat", "hotend", "chamber" }) {
+        for (const std::string_view word : { "temperature", "heat", "hotend", "chamber", "thermal", "bed", "mpc" }) {
             if (title.find(word) != title.npos) {
                 return true;
             }
@@ -177,7 +177,7 @@ constexpr bool thermal(crash_dump::MsgType type, uint16_t code, std::string_view
 }
 
 /// Le son de l'écran d'erreur dans le temps. Plantage : un son doux, une fois, rien en mode Silencieux. Erreur de chauffe :
-/// l'alarme de Prusa 10 s, puis un bip doux toutes les 30 s jusqu'à la molette ; en mode Silencieux, l'alarme seulement
+/// l'alarme de Prusa 10 s, puis un bip doux toutes les 30 s jusqu'à la molette, en mode Silencieux aussi (buse brûlante)
 class ErrorSound {
 public:
     enum class Do : uint8_t {
@@ -193,14 +193,13 @@ public:
 
     constexpr Do start(bool is_thermal, bool silent_mode, uint32_t now) {
         phase = is_thermal ? Phase::alarm : Phase::off;
-        silent = silent_mode;
         since = now;
-        return is_thermal ? Do::alarm : (silent ? Do::nothing : Do::crash);
+        return is_thermal ? Do::alarm : (silent_mode ? Do::nothing : Do::crash);
     }
 
     constexpr Do step(uint32_t now) {
         if (phase == Phase::alarm && now - since >= alarm_ms) {
-            phase = silent ? Phase::off : Phase::reminders;
+            phase = Phase::reminders;
             since = now;
             return Do::alarm_stop;
         }
@@ -228,7 +227,6 @@ private:
         reminders,
     };
     Phase phase = Phase::off;
-    bool silent = false;
     uint32_t since = 0;
 };
 

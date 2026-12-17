@@ -12,6 +12,9 @@
 #if HAS_MMU2()
         // OneDrop3D (F43) : le T du G-code de départ reprend le filament gardé ; pas à la reprise d'une position (U-07)
         od3d::filament_memory::on_print_start(server.print_is_serial || media_position() == 0);
+    #if HAS_SPOOL_JOIN()
+        od3d::spool_remap::on_print_start(!server.print_is_serial && media_position() == 0); // OneDrop3D (17/12)
+    #endif
 #endif
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
         od3d::calib_assistant::on_print_start(); // OneDrop3D : une série de l'assistant en pause finit (CAL-2)

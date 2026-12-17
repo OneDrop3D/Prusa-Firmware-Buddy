@@ -27,6 +27,7 @@
 #include <utils/string_builder.hpp>
 #if HAS_MMU2()
     #include <feature/od3d/filament_memory_od3d.hpp>
+    #include <feature/od3d/spool_remap_od3d.hpp>
     #include <mmu2/mmu2_error_converter.h>
 #endif
 
@@ -444,6 +445,11 @@ const char *text() {
 void gui_step() {
 #if HAS_LOADCELL() && HAS_MMU2()
     pa::gui_step(); // le message de la mesure automatique du PA, traduit ici plutôt que dans le fil de Marlin
+#endif
+#if HAS_MMU2()
+    if (spool_remap::take_refused()) {
+        show_notice(_("The spool is already\nbeing loaded"));
+    }
 #endif
     const uint32_t now_ms = ticks_ms();
     if (!limiter.check(now_ms)) {

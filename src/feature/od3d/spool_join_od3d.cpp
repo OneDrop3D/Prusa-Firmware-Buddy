@@ -3,13 +3,13 @@
 #include "spool_join_math_od3d.hpp"
 
 #include "spool_assign_od3d.hpp"
+#include "spool_remap_od3d.hpp"
 #include "spool_usage_od3d.hpp"
 
 #include <gcode_info.hpp>
 #include <logging/log.hpp>
 #include <module/prusa/spool_join.hpp>
 #include <option/has_mmu2.h>
-#include <tools_mapping.hpp>
 #include <feature/od3d/store_od3d.hpp>
 
 LOG_COMPONENT_REF(MMU2);
@@ -23,13 +23,11 @@ namespace {
 
     /// Emplacements employés par le fichier de l'impression, un bit chacun
     uint8_t used_by_print() {
-        Links mapping;
         uint8_t tools = 0;
         for (const auto tool : GcodeToolIndex::all()) {
-            mapping[tool.to_raw()] = tools_mapping::to_physical_tool(tool.to_raw()); // no_tool : pas associé
             tools |= uint8_t(GCodeInfo::getInstance().get_extruder_info(tool).used() << tool.to_raw());
         }
-        return used_slots(mapping, tools);
+        return used_slots(spool_assign::current_order(), tools);
     }
 
     void apply_automatic_joins(uint8_t used, const spool_assign::Spools &spools) {
@@ -80,6 +78,7 @@ void apply_persistent_spool_joins() {
 }
 
 void on_spool_runout(VirtualToolIndex slot) {
+    spool_remap::close();
     spool_usage::set_remaining(slot.to_raw(), 0); // le reste calculé (±5 %) la ferait choisir au départ suivant
 }
 

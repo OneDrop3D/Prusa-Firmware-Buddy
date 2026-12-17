@@ -13,6 +13,12 @@ namespace od3d::spool_assign {
 Spool read_spool(uint8_t slot);
 Spools read_spools();
 
+/// L'association de maintenant ; tools_mapping::no_tool : outil sans emplacement (association de Connect ou de l'écran
+/// de Prusa, outil que le fichier n'emploie pas)
+Order current_order();
+/// Fil de Marlin : l'association entière, sous un seul verrou (aucune tâche ne la voit à moitié posée)
+void set_order(const Order &order);
+
 /// Emplacement de chaque outil du fichier ; single_tool : fichier d'un seul outil, sans T (son outil part de
 /// filament_memory::single_tool_slot). Lisible de toute tâche : « Avant l'impression » le montre, apply() le pose
 Order slots_for(const Tools &tools, bool single_tool);

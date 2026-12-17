@@ -15729,3 +15729,44 @@ msgstr "rosa"
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "brown"
 msgstr "braun"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Spools\n"
+"Another spool, before it is loaded"
+msgstr ""
+"Spulen\n"
+"Andere Spule vor dem Laden"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Spools"
+msgstr "Spulen"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid ""
+"Tool %d\n"
+"Slot %d"
+msgstr ""
+"Werkzeug %d\n"
+"Slot %d"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Of the same material"
+msgstr "Aus demselben Material"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Another material:\n"
+"not possible"
+msgstr ""
+"Anderes Material:\n"
+"nicht möglich"
+
+#: src/gui/od3d/op_status_gui_od3d.cpp
+msgid ""
+"The spool is already\n"
+"being loaded"
+msgstr ""
+"Die Spule wird\n"
+"bereits geladen"

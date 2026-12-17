@@ -19,6 +19,10 @@
 #include <option/has_mmu2.h>
 #if HAS_MMU2() // INDX (IG-03) : l'étagère seule, sans les écrans du MMU
     #include "screen_pa_od3d.hpp"
+    #include <feature/od3d/spool_assign_od3d.hpp>
+    #include <feature/od3d/spool_remap_od3d.hpp>
+    #include <gcode_info.hpp>
+    #include <gui/dialogs/dialog_menu_virtual.hpp>
     #include <feature/od3d/mmu_rub_od3d.hpp>
     #include <feature/od3d/mmu_speed_od3d.hpp>
     #include <feature/od3d/ptfe_od3d.hpp>
@@ -302,6 +306,65 @@ void ScreenSlotPick::windowEvent(window_t *sender, GUI_event_t event, void *para
 }
 
 #if HAS_MMU2() // les moteurs, les réglages et les infos du MMU
+// ---- Ajuster › « Bobines » : changer de bobine avant le premier chargement ----
+
+namespace {
+
+    uint8_t remap_tool = 0; ///< outil du fichier dont on choisit la bobine
+
+    /// Choix d'une bobine : la demande part ; Marlin l'applique, ou op_status::gui_step dit qu'il est trop tard
+    bool remap_to(uint8_t slot) {
+        const uint8_t from = spool_assign::current_order()[remap_tool];
+        if (slot != from) {
+            if (from >= spool_assign::slots || !spool_assign::same_material(spool_assign::read_spool(from), spool_assign::read_spool(slot))) {
+                show_notice(_("Another material:\nnot possible")); // le choix reste ouvert
+                return false;
+            }
+            spool_remap::request(remap_tool, slot);
+        }
+        return true;
+    }
+
+} // namespace
+
+MI_SPOOL_REMAP::MI_SPOOL_REMAP()
+    : IWindowMenuItem(_("Spools\nAnother spool, before it is loaded"), &img::spool_16x16, is_enabled_t::yes, spool_remap::is_open() ? is_hidden_t::no : is_hidden_t::yes, expands_t::yes) {}
+
+void MI_SPOOL_REMAP::Loop() {
+    set_enabled(spool_remap::is_open());
+}
+
+void MI_SPOOL_REMAP::click(IWindowMenu &) {
+    std::array<uint8_t, spool_assign::slots> tools; ///< outils que le fichier emploie
+    uint8_t count = 0;
+    for (const auto tool : GcodeToolIndex::all()) {
+        if (GCodeInfo::getInstance().get_extruder_info(tool).used()) {
+            tools[count++] = tool.to_raw();
+        }
+    }
+    if (count == 0) {
+        return;
+    }
+    uint8_t chosen = 0;
+    if (count > 1) {
+        const dialog_menu_virtual::Config config {
+            .title = _("Spools"),
+            .item_count = count,
+            .setup_f = [&tools](int index, dialog_menu_virtual::ItemVariant &variant) {
+                auto &item = variant.emplace<dialog_menu_virtual::MenuItem>();
+                item.SetLabel(_("Tool %d\nSlot %d").formatted(item.params, tools[index] + 1, spool_assign::current_order()[tools[index]] + 1));
+            },
+        };
+        const auto result = dialog_menu_virtual::execute(config);
+        if (!result) {
+            return;
+        }
+        chosen = uint8_t(*result);
+    }
+    remap_tool = tools[chosen];
+    open_slot_pick(_("Which spool?"), _("Of the same material"), spool_assign::current_order()[remap_tool], remap_to);
+}
+
 // ---- Moteurs ----
 
 namespace {

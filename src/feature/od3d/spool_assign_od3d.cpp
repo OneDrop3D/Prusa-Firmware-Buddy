@@ -16,6 +16,7 @@
 #include <module/prusa/spool_join.hpp>
 #include <module/prusa/tool_mapper.hpp>
 #include <tool_index.hpp>
+#include <tools_mapping.hpp>
 
 LOG_COMPONENT_REF(MMU2);
 
@@ -24,18 +25,23 @@ namespace od3d::spool_assign {
 static_assert(slots == VirtualToolIndex::count && slots == GcodeToolIndex::count);
 static_assert(sizeof(Spool::material) == filament_name_buffer_size);
 
-namespace {
-
-    /// L'association entière, sous un seul verrou : aucune tâche ne voit un outil sans emplacement
-    void set_order(const Order &order) {
-        ToolMapper::GcodeToVirtualArray mapping = ToolMapper::empty_mapping;
-        for (const auto tool : GcodeToolIndex::all()) {
-            mapping[tool] = VirtualToolIndex::from_raw(order[tool.to_raw()]);
-        }
-        tool_mapper = mapping;
+Order current_order() {
+    Order order;
+    for (const auto tool : GcodeToolIndex::all()) {
+        order[tool.to_raw()] = tools_mapping::to_physical_tool(tool.to_raw());
     }
+    return order;
+}
 
-} // namespace
+void set_order(const Order &order) {
+    ToolMapper::GcodeToVirtualArray mapping = ToolMapper::empty_mapping;
+    for (const auto tool : GcodeToolIndex::all()) {
+        if (const uint8_t slot = order[tool.to_raw()]; slot < slots) {
+            mapping[tool] = VirtualToolIndex::from_raw(slot);
+        }
+    }
+    tool_mapper = mapping;
+}
 
 Spool read_spool(uint8_t slot) {
     Spool spool;

@@ -76,6 +76,10 @@ void on_print_start(bool from_file_start) {
     short_purge_left = -1; // une purge raccourcie d'une impression arrêtée ne passe pas à la suivante
 }
 
+bool print_start_tool_change_pending() {
+    return print_start_tool_change;
+}
+
 bool take_print_start_tool_change() {
     return print_start_tool_change.exchange(false);
 }

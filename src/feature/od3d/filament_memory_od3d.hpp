@@ -50,6 +50,10 @@ inline constexpr float start_load_mm = 17.f;
 /// ne repasse pas, il n'y a ni « load to the nozzle » à compenser ni pointe à refaire (audit U-07)
 void on_print_start(bool from_file_start);
 
+/// Le premier changement d'outil depuis on_print_start() n'est pas passé (il n'est pas pris : take_…). Ne dit rien de
+/// l'impression elle-même, qui a pu s'arrêter avant
+bool print_start_tool_change_pending();
+
 /// MMU2::tool_change : premier changement d'outil depuis on_print_start(), rendu une seule fois
 bool take_print_start_tool_change();
 

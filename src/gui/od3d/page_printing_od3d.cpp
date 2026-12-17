@@ -11,6 +11,28 @@ namespace {
     Rect16 next_line(Rect16 prev, style::FontRole f) {
         return Rect16(prev.Left(), int16_t(prev.Top() + prev.Height()), prev.Width(), style::line_h(f));
     }
+
+    /// « Préréglé », puis l'icône et la valeur de chaque consigne d'un préréglage prioritaire sur le fichier ; rien sinon
+    void preset_line(ui::Canvas &c, Rect16 line, const PrintingModel &m) {
+        static constexpr const img::Resource *icons[] = { &img::nozzle_16x16, &img::heatbed_16x16, &img::enclosure_16x16 };
+        const auto write = [&](const ui::Text &t, Color fg) {
+            ui::label(c, line, t, style::font_body, fg);
+            line = layout::after(line, int16_t(ui::glyphs(c.frame().chars(t)) * style::char_w(style::font_body)), style::gap_s);
+        };
+        bool named = false;
+        for (uint8_t i = 0; i < m.preset.size() && c.touches(line); ++i) {
+            if (!m.preset[i][0]) {
+                continue;
+            }
+            if (!named) {
+                write(ui::tr(N_("Preset:")), style::text_muted);
+                named = true;
+            }
+            c.icon({ line.Left(), line.Top() }, *icons[i]);
+            line = layout::after(line, style::icon, style::gap_s / 2);
+            write(ui::raw(m.preset[i].data()), style::text_strong);
+        }
+    }
 } // namespace
 
 void draw_printing(ui::Canvas &c, const PrintingModel &m) {
@@ -35,6 +57,9 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
     ui::label(c, remaining, ui::raw(m.remaining.data()), style::font_body, style::text_soft);
     const Rect16 state = next_line(remaining, style::font_body);
     ui::label(c, state, ui::raw(m.state.data()), style::font_body, style::text_muted);
+    if (!m.pen) {
+        preset_line(c, next_line(state, style::font_body), m);
+    }
     if (m.pen) { // la pastille du stylo à la place de la bobine, « Stylo 1 sur 2 : Noir » sous l'état
         ui::label(c, next_line(state, style::font_body), ui::raw(m.pen_line.data()), style::font_body, style::text_soft);
         const Rect16 dot(int16_t(col.Left() + col.Width() - style::pad - style::spool_l), int16_t(col.Top() + style::pad_s), style::spool_l, style::spool_l);

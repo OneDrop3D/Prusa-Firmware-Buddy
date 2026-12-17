@@ -30,6 +30,8 @@ struct PrintingModel {
     std::array<char, 16> spool_label {}; ///< « 2 · PLA »
     std::array<char, 40> remaining {}; ///< « Reste 1 h 23 · Z 12.4 mm », à la fin la durée
     std::array<char, 24> state {}; ///< « fin 14:32 », « en pause », « arrêtée », « terminée »
+    /// Consignes d'un préréglage prioritaire sur le fichier (buse, plateau, chambre) : « 215° » ; vide : le fichier ou la main
+    std::array<std::array<char, 6>, 3> preset {};
     ui::Status status {}; ///< une opération du filament, sinon Kind::info
     std::array<char, 12> speed {}, live_z {}; ///< « 100 % », « 0.000 »
     ui::Text adjust {}, pause {}, stop {}; ///< libellés des 3 boutons
@@ -76,10 +78,10 @@ constexpr Rect16 printing_button(uint8_t i) {
     return layout::column(layout::footer, 5, i);
 }
 
-/// Les lignes sous « 47 % » : le temps qui reste, l'état, et la ligne du stylo d'un fichier stylo
-constexpr Rect16 printing_lines(bool pen) {
+/// Les lignes sous « 47 % » : le temps qui reste, l'état, et la ligne du stylo ou des préréglages (third)
+constexpr Rect16 printing_lines(bool third) {
     const Rect16 hero = printing_hero();
-    const uint8_t lines = pen ? 3 : 2;
+    const uint8_t lines = third ? 3 : 2;
     return Rect16(printing_column().Left(), int16_t(hero.Top() + hero.Height()), printing_column().Width(), uint16_t(lines * style::line_h(style::font_body)));
 }
 

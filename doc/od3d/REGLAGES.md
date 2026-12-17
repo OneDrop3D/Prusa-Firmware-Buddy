@@ -76,7 +76,7 @@ Les titres de section sont entre crochets.
   - [Au départ] plateau posé, absorption du plateau, stabilisation de la buse, maillage gardé, refaire le maillage, impressions 3D avec le porte-stylo (CORE One seulement, B1 du 13/12 : Oui au départ ; Non, une impression 3D est refusée tant que le porte-stylo est déclaré monté) ;
   - [Pendant l'impression] **température de la buse** ([Régulation] PID ou MPC, calibration du MPC ; [Débit] chauffe selon le débit, seuil, hausse maximale, hausse ; [Dilatation] compensation, correction, mesure de la dilatation), ventilation anticipée, reprise propre, collisions ;
   - [Fonctions de Prusa] **Fonctions de l'imprimante** : mode furtif, chargement automatique, rétraction, filament coincé, interruptions, contrôles et vérification du G-code, ventilateurs, collisions de Prusa.
-- **Filament** : [Matières] préréglages, OpenPrintTag ; [Chargement et capteurs] capteurs de filament, préchauffer tout au changement, demander la couleur au chargement.
+- **Filament** : [Matières] préréglages ([Buse], [Plateau], [Chambre] : chaque valeur et sa case « Prioritaire sur le fichier » — règles dans `preset_priority_math_od3d.hpp` ; rétablir la valeur de Prusa), OpenPrintTag ; [Chargement et capteurs] capteurs de filament, préchauffer tout au changement, demander la couleur au chargement.
 - **MMU** : [Fonctionnement] MMU activé, coupe-filament, relais de bobine, répartition des outils ; [Matériel] matériel du MMU, MMU par l'USB avant, résultat du chargeur de démarrage.
 - **Matériel** (menu de Prusa) :
   - tête d'impression en premier (diamètre et type de buse, chaussette) ;

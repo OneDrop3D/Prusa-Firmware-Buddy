@@ -25,6 +25,7 @@
 #include <FreeRTOS.h>
 #include <feature/od3d/mesh_memory_od3d.hpp>
 #include <feature/od3d/plate_od3d.hpp>
+#include <feature/od3d/preset_priority_od3d.hpp>
 #include <feature/od3d/heat_soak_od3d.hpp>
 #include <feature/od3d/speed_mode_od3d.hpp>
 #include <feature/od3d/store_od3d.hpp>
@@ -1800,6 +1801,43 @@ namespace {
         }
     }
 
+    /// Ce que les préréglages prioritaires changeront (preset_priority : les règles du départ) ; 0 : le fichier
+    struct PresetValues {
+        std::array<int16_t, print_info::max_tools> nozzle {}; ///< buse de chaque outil, celle du fichier comprise
+        int16_t nozzle_min = 0, nozzle_max = 0;
+        int16_t bed = 0;
+        int16_t chamber = 0;
+    };
+
+    PresetValues preset_values(const FileInfo &info, const print_info::Slots &slots) {
+        namespace pp = preset_priority;
+        std::array<pp::Demand, print_info::max_tools> nozzles {};
+        std::array<pp::ChamberDemand, print_info::max_tools> chambers {};
+        PresetValues v;
+        bool first = true;
+        for (uint8_t t = 0; t < print_info::max_tools; ++t) {
+            if (!info.is_used(t)) {
+                continue;
+            }
+            const pp::Wish w = pp::wish(FilamentType::for_tool(VirtualToolIndex::from_raw(slots[t])), info.types[t].data());
+            nozzles[t] = { info.nozzle[t], info.nozzle[t], w.nozzle };
+            chambers[t] = w.chamber;
+            // Le fichier ne dit ici que le lit du 1er outil : montré si toutes les matières sont d'accord
+            v.bed = first || v.bed == w.bed ? w.bed : 0;
+            first = false;
+        }
+        for (uint8_t t = 0; t < print_info::max_tools; ++t) {
+            const auto n = pp::target(info.is_used(t) ? info.nozzle[t] : 0, nozzles);
+            v.nozzle[t] = n.value_or(info.nozzle[t]);
+            if (n) {
+                v.nozzle_min = v.nozzle_max ? std::min(v.nozzle_min, *n) : *n;
+                v.nozzle_max = std::max(v.nozzle_max, *n);
+            }
+        }
+        v.chamber = pp::chamber_target(chambers);
+        return v;
+    }
+
     /// Absorption du plateau ou stabilisation de la buse (Réglages › Impression, heat_soak) : true, l'attente a lieu
     bool soak_on(heat_soak::Off bit) {
         return !(od3d_store().od3d_heat_soak_off.get() & bit);
@@ -1955,6 +1993,7 @@ void ScreenPreview::fill_alerts() {
     int wrong_colour = -1; ///< la bonne matière, pas la couleur du fichier : l'impression part quand même
 #endif
     Slot mismatch_slot;
+    const PresetValues preset = preset_values(info, slots);
     for (uint8_t t = 0; t < print_info::max_tools; ++t) {
         if (!info.is_used(t)) {
             continue;
@@ -1976,7 +2015,7 @@ void ScreenPreview::fill_alerts() {
         }
 #if HAS_LOADCELL() && HAS_MMU2()
         // F6 : le fichier imprime cette bobine sous la température minimale mesurée (même buse, même matière)
-        if (too_cold < 0 && slot.look.filament && calib::below_min_temperature(info.nozzle[t], calib::record(s))) {
+        if (too_cold < 0 && slot.look.filament && calib::below_min_temperature(preset.nozzle[t], calib::record(s))) {
             too_cold = t;
         }
 #endif
@@ -1988,7 +2027,8 @@ void ScreenPreview::fill_alerts() {
     StringViewUtf8Parameters<24> shortage_params, cold_params;
     StringViewUtf8Parameters<48> mismatch_params;
     StringViewUtf8Parameters<32> plate_params;
-    string_view_utf8 warnings[4];
+    StringViewUtf8Parameters<96> preset_params;
+    string_view_utf8 warnings[5];
     int count = 0;
     if (shortage >= 0) {
         warnings[count++] = _("Slot %d: %d g needed, about %d g left").formatted(shortage_params, slots[shortage] + 1, int(std::lround(info.grams[shortage])), int(left[slots[shortage]]));
@@ -2009,11 +2049,12 @@ void ScreenPreview::fill_alerts() {
 #endif
 #if HAS_LOADCELL() && HAS_MMU2()
     if (too_cold >= 0) {
-        warnings[count++] = _("Slot %d: %d° requested, measured minimum %d°").formatted(cold_params, slots[too_cold] + 1, int(info.nozzle[too_cold]), int(calib::record(slots[too_cold]).min_temperature));
+        warnings[count++] = _("Slot %d: %d° requested, measured minimum %d°").formatted(cold_params, slots[too_cold] + 1, int(preset.nozzle[too_cold]), int(calib::record(slots[too_cold]).min_temperature));
     }
 #endif
     // OneDrop3D (08/12) : le lit qu'un plateau froid impose, autre que celui du fichier (en dernier). Le plateau posé
     // lui-même est sur la ligne « Plateau » (08/12 la nuit) : plus d'alerte pour lui seul
+    int16_t bed = info.bed() > 0 ? preset.bed : int16_t(0); ///< celle du préréglage, si le plateau ne la baisse pas
     if (const plate::Id pid = plate::current(); pid != plate::Id::prusa) {
         std::array<plate::Material, print_info::max_tools> used {};
         size_t n = 0;
@@ -2022,22 +2063,40 @@ void ScreenPreview::fill_alerts() {
                 used[n++] = plate::material_of(info.types[t].data());
             }
         }
-        const int16_t bed = info.bed();
-        if (const int16_t target = plate::bed_target(bed, pid, std::span(used.data(), n), plate::temps()); target != bed) {
+        const int16_t asked = bed ? bed : info.bed();
+        if (const int16_t target = plate::bed_target(asked, pid, std::span(used.data(), n), plate::temps()); target != asked) {
             std::array<char, 24> plate_text;
             plate_name(pid).copyToRAM(plate_text.data(), plate_text.size());
-            warnings[count++] = _("Plate: %s, bed %d° instead of %d°").formatted(plate_params, plate_text.data(), int(target), int(bed));
+            warnings[count++] = _("Plate: %s, bed %d° instead of %d°").formatted(plate_params, plate_text.data(), int(target), int(asked));
+            bed = 0;
         }
     }
     if (count > 0 && !std::exchange(alert_sounded, true)) {
         ui_sounds::play(ui_sounds::Cue::alert);
     }
+    // Pas une alerte (pas de son) : ce que les préréglages prioritaires remplacent dans le fichier,
+    // « Préréglage : Buse 215°, Plateau 55°, Chambre 30° »
+    std::array<char, 88> preset_text {};
+    StringBuilder sb(preset_text);
+    const auto add = [&](const char *name, int lo, int hi) {
+        if (hi > 0) {
+            sb.append_string(preset_text[0] ? ", " : "");
+            sb.append_string_view(_(name));
+            sb.append_printf(lo < hi ? " %d-%d\xC2\xB0" : " %d\xC2\xB0", lo, hi);
+        }
+    };
+    add(N_("Nozzle"), preset.nozzle_min, preset.nozzle_max);
+    add(N_("Bed"), bed, bed);
+    add(N_("Chamber"), preset.chamber, preset.chamber);
+    if (preset_text[0]) {
+        warnings[count++] = _("Filament preset: %s").formatted(preset_params, preset_text.data());
+    }
     // Les alertes qui tiennent en entier sous les emplacements (2 sous 5 emplacements), celles de filament d'abord (jamais
     // une alerte coupée) : chacune coupée en lignes de la largeur de la colonne, posées l'une après l'autre dans alert_text
     const Rect16 area = preview::alerts(model.slot_rows);
     const size_t cols = area.Width() / style::char_w(style::font_body);
-    std::array<uint8_t, 4> lines {};
-    std::array<uint16_t, 4> at {}; // début de chaque alerte dans alert_text
+    std::array<uint8_t, std::size(warnings)> lines {};
+    std::array<uint16_t, std::size(warnings)> at {}; // début de chaque alerte dans alert_text
     int written = 0;
     for (size_t end = 0; written < count && end + 1 < alert_text.size(); ++written) {
         at[written] = uint16_t(end);

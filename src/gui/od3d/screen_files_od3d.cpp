@@ -1552,7 +1552,7 @@ bool ScreenFiles::prefetch_next() {
             return true;
         }
         const uint32_t key = store_key(i, path.data());
-        if (!thumb_store::exists(key)) {
+        if (!thumb_store::Entry(key).ok()) { // absente, abîmée, ou d'un ancien format : à refaire
             // Déjà lue (la page, à l'ouverture ou en défilant) : copiée pour la tâche de fond, sans relire la clé
             const auto info = cached_file_info(path.data());
             if (auto image = info ? thumb_cache->find(InfoCache::key(path.data())) : std::nullopt) {

@@ -234,8 +234,9 @@ void step(State state) {
         })) {
         note(by);
     }
+    collision = false; // print_pause() change l'état tout de suite : prise au tour qui suit, ou la pause a été refusée
     if (stage != Stage::running) {
-        collision = false; // la demande est passée (ou la pause n'était plus possible)
+        asked_by = nullptr; // demande prise, ou refusée : elle n'explique pas la pause suivante
     }
     const Reason r = tracker.reason();
     current = r == Reason::button ? Reason::none : r;

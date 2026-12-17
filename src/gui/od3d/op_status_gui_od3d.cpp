@@ -422,8 +422,10 @@ const char *text() {
     std::array<char, 32> action;
     uint16_t step = 0;
     if (shows_pause()) {
-        sb.append_string_view(_("Pause"));
-        sb.append_string(dot);
+        if (pause != pause_reason::Reason::mmu_silent) { // l'impression attend le MMU : elle n'est pas en pause
+            sb.append_string_view(_("Pause"));
+            sb.append_string(dot);
+        }
         // Un fichier qui se met en pause dit souvent pourquoi lui-même (M117 avant M601)
         if (const auto msg = print_status_message().current_message(); msg && pause == pause_reason::Reason::file) {
             PrintStatusMessageFormatterBuddy::format(sb, msg.message);

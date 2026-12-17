@@ -15054,6 +15054,5 @@ msgid "Preset:"
 msgstr "Préréglé"
 
 #: src/gui/od3d/screen_files_od3d.cpp
-#, c-format
-msgid "Filament preset: %s"
-msgstr "Préréglage : %s"
+msgid "Filament preset:"
+msgstr "Préréglage :"

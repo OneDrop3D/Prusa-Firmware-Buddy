@@ -15833,6 +15833,5 @@ msgid "Preset:"
 msgstr "Vorgabe"
 
 #: src/gui/od3d/screen_files_od3d.cpp
-#, c-format
-msgid "Filament preset: %s"
-msgstr "Vorgabe: %s"
+msgid "Filament preset:"
+msgstr "Vorgabe:"

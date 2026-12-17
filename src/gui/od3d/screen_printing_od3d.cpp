@@ -22,7 +22,6 @@
 #include <common/marlin_server_shared.h>
 #include <common/marlin_vars.hpp>
 #include <common/thumbnail_sizes.hpp>
-#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
@@ -637,8 +636,7 @@ void ScreenPrinting::update_info() {
     }
 
     // Ce qu'un préréglage prioritaire a posé à la place du fichier : « Préréglé » et les valeurs
-    const int targets[] = { nozzle_shown().target, int(vars.target_bed.get()),
-        int(std::lround(static_cast<float>(buddy::chamber().effective_target_temperature().value_or(0)))) };
+    const int targets[] = { nozzle_shown().target, int(vars.target_bed.get()), int(buddy::chamber().effective_target_temperature().value_or(0)) };
     decltype(model.preset) preset {};
     for (uint8_t i = 0; i < preset.size(); ++i) {
         if (preset_priority::shown(preset_priority::Param(i), targets[i])) {

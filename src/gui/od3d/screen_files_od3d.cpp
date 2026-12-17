@@ -2027,7 +2027,6 @@ void ScreenPreview::fill_alerts() {
     StringViewUtf8Parameters<24> shortage_params, cold_params;
     StringViewUtf8Parameters<48> mismatch_params;
     StringViewUtf8Parameters<32> plate_params;
-    StringViewUtf8Parameters<96> preset_params;
     string_view_utf8 warnings[5];
     int count = 0;
     if (shortage >= 0) {
@@ -2080,7 +2079,11 @@ void ScreenPreview::fill_alerts() {
     StringBuilder sb(preset_text);
     const auto add = [&](const char *name, int lo, int hi) {
         if (hi > 0) {
-            sb.append_string(preset_text[0] ? ", " : "");
+            const bool first = !preset_text[0];
+            if (first) {
+                sb.append_string_view(_("Filament preset:"));
+            }
+            sb.append_string(first ? " " : ", ");
             sb.append_string_view(_(name));
             sb.append_printf(lo < hi ? " %d-%d\xC2\xB0" : " %d\xC2\xB0", lo, hi);
         }
@@ -2089,7 +2092,7 @@ void ScreenPreview::fill_alerts() {
     add(N_("Bed"), bed, bed);
     add(N_("Chamber"), preset.chamber, preset.chamber);
     if (preset_text[0]) {
-        warnings[count++] = _("Filament preset: %s").formatted(preset_params, preset_text.data());
+        warnings[count++] = string_view_utf8::MakeRAM(preset_text.data());
     }
     // Les alertes qui tiennent en entier sous les emplacements (2 sous 5 emplacements), celles de filament d'abord (jamais
     // une alerte coupée) : chacune coupée en lignes de la largeur de la colonne, posées l'une après l'autre dans alert_text

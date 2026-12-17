@@ -29,7 +29,7 @@ float number(const std::string &line, char letter) {
 }
 
 /// Le chemin du firmware en petit : GCodeInfo (métadonnées, températures du départ, 1er T), puis les commandes une à une
-Played play(const std::string &gcode, const std::vector<Preset> &presets, std::vector<int> used) {
+Played play(const std::string &gcode, const std::vector<Preset> &presets, std::vector<int> used, bool alone = true) {
     std::array<FileTemps, 5> temps {};
     int16_t start_nozzle = 0, start_bed = 0, first_tool = -1;
     std::string line;
@@ -79,7 +79,7 @@ Played play(const std::string &gcode, const std::vector<Preset> &presets, std::v
         } else if (line.starts_with("M104") || (line.starts_with("M109") && number(line, 'S') >= 0)) {
             const auto s = int16_t(number(line, 'S'));
             const auto d = demands(false);
-            const bool may = s > 0 && (d.size() != 1 || tower.allows(s, d[0], printing));
+            const bool may = s > 0 && (d.size() != 1 || tower.allows(s, d[0], printing, alone));
             out.nozzle.push_back(may ? target(s, d).value_or(s) : s);
         } else if (line.starts_with("M140") || line.starts_with("M190")) {
             const auto s = int16_t(std::max(number(line, 'S'), number(line, 'R')));
@@ -269,6 +269,14 @@ M104 S0
     // Première couche à 235 : après le passage à 230, tout autre changement vient de la tour
     const std::string gap = "; temperature = 230\n; first_layer_temperature = 235\n";
     CHECK(play("M104 S235\nM109 S235\nG1 X5 Y5 E1\nM104 S230\nM104 S220\nM104 S230\n" + gap, { pla }, { 0 }).nozzle == std::vector<int> { 220, 220, 215, 220, 230 });
+}
+
+TEST_CASE("priority: objects printed one after the other keep the preset") {
+    // Chaque objet refait sa première couche ; une température inconnue du fichier (une tour parmi eux) rend la main au fichier
+    const std::string objects = "M104 S235\nM109 S235\nG1 X5 Y5 E1\nM104 S230\nG1 X5 Y5 E1\nM104 S235\nG1 X90 Y5 E1\nM104 S230\n";
+    const std::string gap = "; temperature = 230\n; first_layer_temperature = 235\n";
+    CHECK(play(objects + gap, { pla }, { 0 }, false).nozzle == std::vector<int> { 220, 220, 215, 220, 215 });
+    CHECK(play(objects + "M104 S200\nM104 S230\n" + gap, { pla }, { 0 }, false).nozzle == std::vector<int> { 220, 220, 215, 220, 215, 200, 230 });
 }
 
 TEST_CASE("priority: chamber, never above any material's maximum") {

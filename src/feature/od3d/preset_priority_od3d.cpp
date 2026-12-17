@@ -2,7 +2,6 @@
 #include "preset_priority_od3d.hpp"
 
 #include <atomic>
-#include <cmath>
 #include <Marlin/src/gcode/queue.h>
 #include <gcode_info.hpp>
 #include <marlin_server.hpp>
@@ -13,6 +12,10 @@
 #include <feature/od3d/store_od3d.hpp>
 #if HAS_CHAMBER_API()
     #include <feature/chamber/chamber.hpp>
+#endif
+#include <option/has_cancel_object.h>
+#if HAS_CANCEL_OBJECT()
+    #include <feature/cancel_object/cancel_object.hpp>
 #endif
 
 namespace od3d::preset_priority {
@@ -71,6 +74,15 @@ namespace {
         info.for_each_used_extruder([&d](GcodeToolIndex, VirtualToolIndex tool, const GCodeInfo::ExtruderInfo &extruder) { d.add(tool, extruder); });
     }
 
+    /// Un seul objet dans le fichier (M486 en tête), ou on ne sait pas
+    bool one_object() {
+#if HAS_CANCEL_OBJECT()
+        return buddy::cancel_object().object_count() <= 1;
+#else
+        return true;
+#endif
+    }
+
     int16_t heater(Param p, int16_t requested) {
         if (requested <= 0 || !file_known()) {
             return requested;
@@ -78,7 +90,7 @@ namespace {
         Demands d { .param = p };
         read_demands(d);
         std::optional<int16_t> v;
-        if (p != Param::nozzle || d.n != 1 || tower.allows(requested, d.list[0], planner.max_printed_z > 0)) {
+        if (p != Param::nozzle || d.n != 1 || tower.allows(requested, d.list[0], planner.max_printed_z > 0, one_object())) {
             v = target(requested, std::span(d.list.data(), d.n));
         }
         applied[p] = v.value_or(0);
@@ -118,11 +130,13 @@ Wish wish(const FilamentType &spool, std::string_view material) {
     if (!preset) {
         return w; // filament de l'utilisateur, ou une autre matière que celle du fichier
     }
-    w.nozzle = enabled(Param::nozzle, *preset) ? p.nozzle_temperature : 0;
-    w.bed = enabled(Param::bed, *preset) ? p.heatbed_temperature : 0; // 0 (« Arrêt ») ou chambre « Aucun » : le fichier
+    const Masks m = od3d_store().od3d_preset_priority.get();
+    const uint8_t id = std::to_underlying(*preset);
+    w.nozzle = wins(m, Param::nozzle, id) ? p.nozzle_temperature : 0;
+    w.bed = wins(m, Param::bed, id) ? p.heatbed_temperature : 0; // 0 (« Arrêt ») ou chambre « Aucun » : le fichier
 #if HAS_CHAMBER_API()
     w.chamber.max = chamber_limit(*preset);
-    w.chamber.preset = enabled(Param::chamber, *preset) ? int16_t(p.chamber_target_temperature.value_or(0)) : 0;
+    w.chamber.preset = wins(m, Param::chamber, id) ? int16_t(p.chamber_target_temperature.value_or(0)) : 0;
 #endif
     return w;
 }
@@ -174,10 +188,10 @@ PrusaGcodeSuite::M141Args chamber_for_print(PrusaGcodeSuite::M141Args args) {
         return args;
     }
     if (chamber_hand) {
-        want = int16_t(std::lround(static_cast<float>(buddy::chamber().target_temperature().value_or(0))));
+        want = int16_t(buddy::chamber().target_temperature().value_or(0));
     }
     const auto order = chamber_order(int16_t(args.target_temp), want, args.wait_for_heating, args.wait_for_cooling,
-        static_cast<float>(buddy::chamber().current_temperature().value_or(0)), thermalManager.degTargetBed() > 0);
+        buddy::chamber().current_temperature().value_or(0), thermalManager.degTargetBed() > 0);
     if (order) {
         args.target_temp = order->target;
         args.od3d_wait_temp = order->wait;

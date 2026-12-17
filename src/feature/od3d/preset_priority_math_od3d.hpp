@@ -103,15 +103,18 @@ constexpr std::optional<int16_t> target(int16_t requested, std::span<const Deman
 /// Fichier d'une seule matière : une tour de température change la buse en cours de pièce. Une fois la pièce commencée, un
 /// trancheur ne change la buse qu'une fois, de la première couche aux suivantes ; toute autre consigne vient de
 /// l'utilisateur (G-code ajouté à une hauteur), même égale à la température d'impression : le fichier garde la main jusqu'à
-/// la fin. Plusieurs matières : PrusaSlicer remet lui-même la température à chaque changement, rien à guetter
+/// la fin. Plusieurs objets : imprimés l'un après l'autre, chacun refait sa première couche ; seule une température inconnue
+/// du fichier est alors à l'utilisateur. Plusieurs matières : PrusaSlicer remet lui-même la température à chaque changement,
+/// rien à guetter
 struct TowerGuard {
     bool switched = false; ///< le passage aux couches suivantes a eu lieu
     bool custom = false; ///< consigne de l'utilisateur vue
 
-    /// Vrai : la consigne requested peut être remplacée ; printing : la pièce a commencé
-    constexpr bool allows(int16_t requested, const Demand &d, bool printing) {
+    /// Vrai : la consigne requested peut être remplacée ; printing : la pièce a commencé ; alone : un seul objet
+    constexpr bool allows(int16_t requested, const Demand &d, bool printing, bool alone) {
         if (printing && requested > 0 && !custom) {
-            custom = switched || d.first == d.other || requested != d.other;
+            const bool known = requested == d.first || requested == d.other;
+            custom = alone ? switched || d.first == d.other || requested != d.other : !known;
             switched = true;
         }
         return !custom;

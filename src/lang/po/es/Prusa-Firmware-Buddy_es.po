@@ -15718,3 +15718,55 @@ msgid ""
 msgstr ""
 "Medición de PA\n"
 "en curso"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "requested by the file"
+msgstr "pedida por el archivo"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "sent by Connect or PrusaLink"
+msgstr "desde Connect o PrusaLink"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "USB drive unreadable, retrying"
+msgstr "USB ilegible, nuevo intento"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "file damaged, retrying"
+msgstr "archivo dañado, nuevo intento"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "file still arriving"
+msgstr "archivo aún incompleto"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "the nozzle hit something"
+msgstr "la boquilla ha chocado"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "fan not turning"
+msgstr "un ventilador no gira"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "wrong temperature"
+msgstr "temperatura anormal"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "repeated collisions"
+msgstr "choques repetidos"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "after a power failure"
+msgstr "tras un corte de luz"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "resuming failed, try again"
+msgstr "no se reanudó, repítelo"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "the MMU does not respond"
+msgstr "el MMU no responde"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "unknown reason"
+msgstr "causa ignorada"

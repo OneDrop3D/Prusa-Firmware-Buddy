@@ -10,6 +10,7 @@
     od3d::collision::step(); // OneDrop3D (F38) : sécurité collision pendant l'impression
     od3d::session::step(); // OneDrop3D : depuis quand le plateau tient sa consigne pendant une série de l'assistant
 #endif
+    od3d::pause_reason::step(server.print_state); // OneDrop3D (17/12) : raison de la pause ; après collision::step, qui peut la demander
 #if HAS_MMU2()
     od3d::ptfe::step(); // OneDrop3D (F41) : position de la poulie quand le capteur de l'extrudeur voit le filament
     od3d::filament_memory::step(); // OneDrop3D (F43) : filament chargé retenu après un redémarrage

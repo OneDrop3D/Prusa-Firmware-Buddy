@@ -108,7 +108,8 @@ PrintExample example_print_paused() {
     PrintExample e = example_print();
     set(e.m.state, "en pause");
     e.m.pause = ui::tr(N_("Resume printing"));
-    e.m.status = status_of(Kind::info, "Cube_0.2mm_PLA_COREONE_2h14m");
+    e.m.status = status_of(Kind::ask, "Pause \xC2\xB7 \xC3\xA0 distance (Connect, PrusaLink)"); // sa raison (17/12)
+    e.m.status.opens = false;
     e.m.chrome.focus = PrintingModel::tag_pause;
     return e;
 }

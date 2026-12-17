@@ -833,7 +833,7 @@ void status_band(Canvas &c, Rect16 r, const Status &st, State state, State cance
         label(c, cr, st.purge ? tr(N_("Stop purging")) : tr(N_("Cancel")), style::font_body, s.fg, Align_t::Center());
         right = cr.Left() - style::pad_s;
     }
-    if (st.kind == K::ask || st.kind == K::failed) {
+    if ((st.kind == K::ask || st.kind == K::failed) && st.opens) {
         right -= accessory_w(Accessory::chevron);
         accessory(c, point_i16_t { int16_t(right), int16_t(r.Top() + r.Height() / 2) }, Accessory::chevron, {});
         right -= style::pad_s;

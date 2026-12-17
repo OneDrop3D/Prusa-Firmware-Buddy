@@ -13,6 +13,8 @@
 #include <error_codes.hpp>
 #include "safe_state.h"
 #include <wdt.hpp>
+#include <device/peripherals.hpp>
+#include <hwio.h>
 #include <algorithm>
 extern "C" {
 #include "CrashCatcher.h"
@@ -354,6 +356,10 @@ void before_dump() {
             CRASH_CATCHER_BREAKPOINT();
         }
 #endif
+    }
+
+    if (htim2.Instance) { // pas encore réglé au tout début du démarrage
+        hwio_beeper_notone(); // OneDrop3D : un bip en cours restait bloqué pendant toute la copie de la RAM
     }
 
     // this function is called before WDR or when preparing to dump on storage. Flash erase takes

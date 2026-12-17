@@ -80,6 +80,7 @@
 
 #include <option/has_translations.h>
 #include <feature/od3d/store_od3d.hpp>
+#include <feature/od3d/crash_od3d.hpp>
 #if HAS_TRANSLATIONS()
     #include <gui/screen_menu_languages.hpp>
 #endif
@@ -99,7 +100,9 @@ void gui_error_run(void) {
     switch (crash_dump::message_get_type()) {
 
     case crash_dump::MsgType::FACTORY_RESET:
-        FactoryReset::perform_internal();
+        if (od3d::crash::message_fresh()) { // OneDrop3D : jamais deux fois pour la même demande (boucle d'effacement)
+            FactoryReset::perform_internal();
+        }
         break;
 
     case crash_dump::MsgType::RSOD:

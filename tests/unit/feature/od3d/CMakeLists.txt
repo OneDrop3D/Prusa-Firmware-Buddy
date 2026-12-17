@@ -338,3 +338,73 @@ add_executable(
   )
 target_include_directories(stylo_math_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(stylo_math_od3d_tests)
+# Plantages et écrans d'erreur (doc/od3d/ERREURS.md) : logique pure, contre la liste des erreurs de la CORE One (celle
+# de la cible error_codes est la liste de la MINI)
+set(OD3D_ERRORS_DIR ${CMAKE_CURRENT_BINARY_DIR}/coreone_errors)
+set(buddy_errors_py ${PROJECT_ROOT_DIR}/lib/Prusa-Error-Codes/generate_buddy_headers.py)
+set(buddy_errors_yaml ${PROJECT_ROOT_DIR}/lib/Prusa-Error-Codes/yaml/buddy-error-codes.yaml)
+add_custom_command(
+  OUTPUT ${OD3D_ERRORS_DIR}/error_codes.hpp ${OD3D_ERRORS_DIR}/error_list.hpp
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${OD3D_ERRORS_DIR}
+  COMMAND ${Python3_EXECUTABLE} ${buddy_errors_py} ${buddy_errors_yaml} ${OD3D_ERRORS_DIR}/error_codes.hpp COREONE 31
+  COMMAND ${Python3_EXECUTABLE} ${buddy_errors_py} ${buddy_errors_yaml} ${OD3D_ERRORS_DIR}/error_list.hpp COREONE 31 --list
+          --include error_codes.hpp
+  DEPENDS ${buddy_errors_py} ${buddy_errors_yaml}
+  VERBATIM
+  )
+add_executable(
+  crash_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/crash_od3d_test.cpp ${OD3D_ERRORS_DIR}/error_codes.hpp
+                   ${OD3D_ERRORS_DIR}/error_list.hpp
+  )
+target_include_directories(
+  crash_od3d_tests PUBLIC ${OD3D_ERRORS_DIR} ${PROJECT_ROOT_DIR}/lib/Prusa-Error-Codes/include ${CMAKE_SOURCE_DIR}/src
+                          ${CMAKE_SOURCE_DIR}/src/common ${CMAKE_SOURCE_DIR}/src/common/utils ${CMAKE_SOURCE_DIR}/src/lang
+                          ${CMAKE_SOURCE_DIR}/lib/CrashCatcher/include
+  )
+add_catch_test(crash_od3d_tests)
+
+# Écran d'erreur : tous les textes tiennent, dans nos 7 langues. Les .mo et les textes du fichier YAML viennent du test de
+# Prusa (tests/unit/lang/text_fit)
+add_executable(
+  error_layout_od3d_tests
+  ${CMAKE_CURRENT_SOURCE_DIR}/error_layout_test.cpp
+  ${CMAKE_SOURCE_DIR}/src/common/str_utils.cpp
+  ${CMAKE_SOURCE_DIR}/src/lang/string_view_utf8.cpp
+  ${CMAKE_SOURCE_DIR}/src/gui/fonts.cpp
+  ${CMAKE_SOURCE_DIR}/src/guiapi/src/Rect16.cpp
+  ${CMAKE_SOURCE_DIR}/src/lang/translator.cpp
+  ${CMAKE_SOURCE_DIR}/src/lang/translation_provider_FILE.cpp
+  ${CMAKE_SOURCE_DIR}/src/lang/gettext_string_hash.cpp
+  )
+target_include_directories(
+  error_layout_od3d_tests
+  PRIVATE ${CMAKE_SOURCE_DIR}/src
+          ${CMAKE_SOURCE_DIR}/src/common
+          ${CMAKE_SOURCE_DIR}/src/common/utils
+          ${CMAKE_SOURCE_DIR}/src/lang
+          ${CMAKE_SOURCE_DIR}/src/gui
+          ${CMAKE_SOURCE_DIR}/src/guiapi/include
+          ${PROJECT_ROOT_DIR}/tests/unit/lang/translator
+          ${PROJECT_ROOT_DIR}/tests/unit/lang/text_fit
+          ${CMAKE_BINARY_DIR}/tests/unit/lang/text_fit
+          ${CMAKE_SOURCE_DIR}/include
+          ${CMAKE_BINARY_DIR}/include
+          ${CMAKE_SOURCE_DIR}/lib/CrashCatcher/include
+  )
+target_compile_definitions(
+  error_layout_od3d_tests PRIVATE BOARD=BOARD_XBUDDY OD3D_MO_DIR="${CMAKE_BINARY_DIR}/tests/unit/lang/text_fit/MO"
+  )
+target_link_libraries(error_layout_od3d_tests SG14 buddy_utils font_data)
+add_dependencies(error_layout_od3d_tests text_fit_mo_files error_texts_extraction)
+add_catch_test(error_layout_od3d_tests)
+add_executable(
+  crash_report_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/crash_report_test.cpp ${CMAKE_SOURCE_DIR}/src/common/json_encode.cpp
+                          ${CMAKE_SOURCE_DIR}/src/common/segmented_json.cpp ${CMAKE_SOURCE_DIR}/src/common/utils/string_builder.cpp
+                          ${CMAKE_SOURCE_DIR}/src/lang/string_view_utf8.cpp
+  )
+target_include_directories(
+  crash_report_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/common ${CMAKE_SOURCE_DIR}/src/common/utils
+                                 ${CMAKE_SOURCE_DIR}/src/lang ${CMAKE_SOURCE_DIR}/lib/WUI ${CMAKE_SOURCE_DIR}/lib/CrashCatcher/include
+  )
+target_link_libraries(crash_report_od3d_tests buddy_utils)
+add_catch_test(crash_report_od3d_tests)

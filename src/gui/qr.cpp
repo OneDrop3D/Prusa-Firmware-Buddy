@@ -4,6 +4,7 @@
 #include <common/error_code_mangle.hpp>
 #include <common/support_utils.h>
 #include <version/version.hpp>
+#include <feature/od3d/crash_math_od3d.hpp>
 
 QRStaticStringWindow::QRStaticStringWindow(window_t *parent, Rect16 rect, Align_t align, const char *data)
     : window_aligned_t { parent, rect }
@@ -30,6 +31,11 @@ QRErrorUrlWindow::QRErrorUrlWindow(window_t *parent, Rect16 rect)
 
 void QRErrorUrlWindow::set_error_code(ErrCode ec) {
     StringBuilder builder { buffer };
+    if (const uint16_t code = uint16_t(ec); od3d::crash::is_our_code(code)) { // OneDrop3D : notre page, sans l'empreinte de l'imprimante
+        builder.append_printf("https://%s%u", od3d::crash::link, code);
+        Invalidate();
+        return;
+    }
     builder.append_printf("https://prusa.io/%05d", map_error_code(ec));
     if (config_store().devhash_in_qr.get()) {
         {

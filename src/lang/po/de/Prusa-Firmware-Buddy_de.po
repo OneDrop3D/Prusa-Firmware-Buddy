@@ -15716,3 +15716,25 @@ msgstr "Warten, bis die MMU bereit ist."
 #, c-format
 msgid "violet %s"
 msgstr "%s violett"
+
+#: src/gui/od3d/error_layout_od3d.hpp
+msgid ""
+"The firmware crashed. The heaters are off. Press reset, or turn the printer "
+"off and on again."
+msgstr ""
+"Die Firmware ist abgestürzt. Die Heizungen sind aus. Reset drücken oder aus-"
+" und einschalten."
+
+#: src/gui/od3d/error_layout_od3d.hpp
+msgid "Knob: mute the sound"
+msgstr "Knopf: Ton ausschalten"
+
+#: src/gui/screen/initial/screen_crash_dump.cpp
+msgid ""
+"Crash detected. Save it to USB?\n"
+"\n"
+"Do not share the file publicly, the crash dump may include unencrypted sensitive information."
+msgstr ""
+"Absturz erkannt. Speichern Sie ihn auf USB?\n"
+"\n"
+"Geben Sie die Datei nicht öffentlich weiter, da der Crash-Dump unverschlüsselte sensible Informationen enthalten kann."

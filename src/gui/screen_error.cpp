@@ -9,6 +9,9 @@
 #include <bsod_gui.hpp>
 #include <img_resources.hpp>
 #include <find_error.hpp>
+#include <feature/od3d/crash_math_od3d.hpp>
+#include <feature/od3d/crash_od3d.hpp>
+#include <gui/od3d/error_layout_od3d.hpp>
 
 #include <option/has_leds.h>
 #if HAS_LEDS()
@@ -19,14 +22,14 @@ using namespace crash_dump;
 using namespace bsod_details;
 
 static const constexpr Rect16 QR_rect = GuiDefaults::EnableDialogBigLayout ? Rect16(350, 85, 100, 100) : Rect16(150, 190, 80, 80);
-static const constexpr Rect16 link_rect = GuiDefaults::EnableDialogBigLayout ? Rect16(30, 270, 200, 20) : Rect16(10, 225, 130, 13);
-static const constexpr Rect16 printer_model_rect = GuiDefaults::EnableDialogBigLayout ? Rect16(210, 270, 240, 20) : Rect16(10, 267, 220, 13);
-static const constexpr Rect16 help_txt_rect = GuiDefaults::EnableDialogBigLayout ? Rect16(30, 250, 170, 20) : Rect16(10, 210, 160, 13);
+static const constexpr Rect16 link_rect = GuiDefaults::EnableDialogBigLayout ? od3d::error_layout::link : Rect16(10, 225, 130, 13);
+static const constexpr Rect16 printer_model_rect = GuiDefaults::EnableDialogBigLayout ? od3d::error_layout::model : Rect16(10, 267, 220, 13);
+static const constexpr Rect16 help_txt_rect = GuiDefaults::EnableDialogBigLayout ? od3d::error_layout::help : Rect16(10, 210, 160, 13);
 static const constexpr Rect16 title_line_rect = GuiDefaults::EnableDialogBigLayout ? Rect16(30, 70, 420, 1) : Rect16(10, 44, 220, 1);
-static const constexpr Rect16 fw_version_rect = GuiDefaults::EnableDialogBigLayout ? Rect16(210, 250, 240, 20) : Rect16(10, 300, 220, 13);
-static const constexpr Rect16 scan_me_rect = GuiDefaults::EnableDialogBigLayout ? Rect16(350, 190, 100, 20) : Rect16(160, 267, 70, 13);
+static const constexpr Rect16 fw_version_rect = GuiDefaults::EnableDialogBigLayout ? od3d::error_layout::version : Rect16(10, 300, 220, 13);
+static const constexpr Rect16 scan_me_rect = GuiDefaults::EnableDialogBigLayout ? od3d::error_layout::scan_me : Rect16(160, 267, 70, 13);
 static const constexpr Rect16 debug_info_rect = GuiDefaults::EnableDialogBigLayout ? Rect16(30, 290, 420, 20) : Rect16(10, 285, 220, 13);
-static const constexpr Rect16 bsod_msg_rect = GuiDefaults::EnableDialogBigLayout ? Rect16(30, GuiDefaults::RedscreenDescriptionRect.Top(), GuiDefaults::RedscreenDescriptionRect.Width(), 40) : Rect16(10, GuiDefaults::RedscreenDescriptionRect.Top(), GuiDefaults::RedscreenDescriptionRect.Width(), 26);
+static const constexpr Rect16 bsod_msg_rect = GuiDefaults::EnableDialogBigLayout ? od3d::error_layout::crash_message : Rect16(10, GuiDefaults::RedscreenDescriptionRect.Top(), GuiDefaults::RedscreenDescriptionRect.Width(), 26);
 
 static constexpr const char *const txt_error = N_("ERROR");
 static constexpr const char *const txt_help = N_("More details at");
@@ -36,7 +39,7 @@ ScreenError::ScreenError()
     : screen_t(nullptr, win_type_t::normal, is_closed_on_timeout_t::no, is_closed_on_printing_t::no)
     , header(this, _(txt_error))
     , txt_err_title(this, GuiDefaults::RedscreenTitleRect, is_multiline::no)
-    , txt_err_desc(this, GuiDefaults::RedscreenDescriptionRect, is_multiline::yes)
+    , txt_err_desc(this, GuiDefaults::EnableDialogBigLayout ? od3d::error_layout::description : GuiDefaults::RedscreenDescriptionRect, is_multiline::yes)
     , txt_printer_model(this, printer_model_rect, is_multiline::no)
     , txt_fw_version(this, fw_version_rect, is_multiline::no)
     , txt_helper(this, help_txt_rect, is_multiline::no, is_closed_on_click_t::no, _(txt_help))
@@ -45,7 +48,8 @@ ScreenError::ScreenError()
     , txt_bsod_msg(this, bsod_msg_rect, is_multiline::yes)
     , txt_help_link(this, link_rect, ErrCode::ERR_UNDEF)
     , qr(this, QR_rect, ErrCode::ERR_UNDEF)
-    , title_line(this, title_line_rect) {
+    , title_line(this, title_line_rect)
+    , txt_mute(this, od3d::error_layout::mute, is_multiline::no, is_closed_on_click_t::no, _(od3d::error_layout::txt_mute)) {
 
     ClrMenuTimeoutClose();
     ClrOnSerialClose();
@@ -53,9 +57,9 @@ ScreenError::ScreenError()
     header.SetIcon(&img::error_16x16);
 
     sound::stop();
-    sound::play(SoundType::critical_alert);
+    od3d::crash::sound_start(); // OneDrop3D : l'alarme de Prusa 10 s pour une chauffe, un son doux pour un plantage
 
-    if constexpr (!GuiDefaults::EnableDialogBigLayout) {
+    { // OneDrop3D : petite police aussi sur le grand écran, les textes y tiennent en entier
         txt_err_desc.set_font(Font::small);
         txt_scan_me.set_font(Font::small);
         txt_bsod_msg.set_font(Font::small);
@@ -65,6 +69,8 @@ ScreenError::ScreenError()
     txt_printer_model.set_font(Font::small);
     txt_helper.set_font(Font::small);
     txt_debug_info.set_font(Font::small);
+    txt_mute.set_font(Font::small);
+    txt_mute.set_visible(od3d::crash::sound_on());
     qr.SetAlignment(Align_t::Right());
     txt_scan_me.SetAlignment(GuiDefaults::EnableDialogBigLayout ? Align_t::Center() : Align_t::Center());
     txt_fw_version.SetAlignment(GuiDefaults::EnableDialogBigLayout ? Align_t::Right() : Align_t::Left());
@@ -121,7 +127,7 @@ ScreenError::ScreenError()
             auto rect = txt_err_desc.GetRect();
             rect += Rect16::Top_t(bsod_msg_rect.Height());
             rect -= Rect16::Height_t(bsod_msg_rect.Height());
-            txt_err_desc.SetRect(rect);
+            txt_err_desc.SetRect(GuiDefaults::EnableDialogBigLayout ? od3d::error_layout::crash_description : rect); // OneDrop3D : avant le message
             txt_bsod_msg.SetText(string_view_utf8::MakeRAM(err_msg_buff.data()));
 
         } break;
@@ -143,7 +149,7 @@ ScreenError::ScreenError()
             txt_err_desc.SetText(_(err_msg_buff.data()));
         } else {
             txt_err_title.SetText(_(internal_error.err_title));
-            txt_err_desc.SetText(_(internal_error.err_text));
+            txt_err_desc.SetText(_(od3d::error_layout::txt_crash)); // OneDrop3D : dit comment en sortir
         }
         txt_debug_info.SetText(string_view_utf8::MakeRAM(debug_info_buff.data()));
     }
@@ -160,6 +166,7 @@ ScreenError::ScreenError()
         title_line.SetBackColor(COLOR_BRAND); // Have to be called after setting up layout
     }
 
+    error_code = od3d::crash::shown_code(msg_type, error_code, err_title_buff.data(), err_msg_buff.data()); // OneDrop3D : nos codes
     qr.set_error_code(ErrCode(error_code));
     txt_help_link.set_error_code(ErrCode(error_code));
 }
@@ -169,7 +176,11 @@ void ScreenError::windowEvent([[maybe_unused]] window_t *sender, GUI_event_t eve
     case GUI_event_t::KNOB:
     case GUI_event_t::HOLD:
     case GUI_event_t::CLICK:
-        sound::stop();
+        od3d::crash::sound_mute(); // OneDrop3D : rappels compris
+        break;
+    case GUI_event_t::LOOP:
+        od3d::crash::sound_step();
+        txt_mute.set_visible(od3d::crash::sound_on());
         break;
     default:
         break;

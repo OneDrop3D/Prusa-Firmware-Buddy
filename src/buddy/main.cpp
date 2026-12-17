@@ -87,6 +87,7 @@
 #include <feature/filament_sensor/filament_sensors_handler.hpp>
 #include <sensor_data.hpp>
 #include <feature/od3d/store_od3d.hpp>
+#include <feature/od3d/crash_od3d.hpp>
 
 #include <option/rtt_metrics_enabled.h>
 #if RTT_METRICS_ENABLED()
@@ -431,6 +432,7 @@ extern "C" void main_cpp(void) {
      */
     if (want_error_screen) {
         hwio_safe_state();
+        od3d::crash::prepare_message(); // OneDrop3D : un défaut du processeur n'écrit aucun message, l'écran montrait celui d'avant
 #if HAS_HT_HOTEND()
         hotend_detect::init_skipped();
 #endif
@@ -555,6 +557,7 @@ extern "C" void main_cpp(void) {
 
     filesystem_init();
     od3d::store::init(); // OneDrop3D : nos réglages, dans un fichier de /system (avant les tâches qui les lisent)
+    od3d::crash::init(); // OneDrop3D : erreur à écrire sur la clé et à donner à PrintForge
 
 #if HAS_GUI()
     displayTaskHandle = create_task("display", gui_run, TASK_PRIORITY_DISPLAY_TASK, task_stack.display, task_control_block.display);

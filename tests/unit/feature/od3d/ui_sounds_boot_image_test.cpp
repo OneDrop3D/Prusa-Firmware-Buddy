@@ -52,6 +52,24 @@ TEST_CASE("ui_sounds: the player plays each note for its length, then stops") {
     CHECK(!p.tick());
 }
 
+TEST_CASE("ui_sounds: error screen sounds, two notes three times, and a single reminder") {
+    us::Player p;
+    p.start(us::notes(us::ErrorCue::crash));
+    std::vector<uint16_t> heard;
+    uint32_t ms = 0;
+    for (; p.busy() && ms < 5000; ++ms) {
+        if (const auto n = p.tick(); n && n->hz) {
+            heard.push_back(n->hz);
+        }
+    }
+    CHECK(heard == std::vector<uint16_t> { 880, 587, 880, 587, 880, 587 });
+    CHECK(ms < 2500);
+    CHECK(us::notes(us::ErrorCue::reminder).size() == 1);
+    // Les demandes passées à l'interruption ne se confondent pas avec un moment sonore, ni avec « rien » et « arrêt »
+    CHECK(uint8_t(us::ErrorCue::crash) > uint8_t(us::Cue::count));
+    CHECK(uint8_t(us::ErrorCue::reminder) < 0xfe);
+}
+
 TEST_CASE("ui_sounds: setting byte, soft and no click by default") {
     CHECK(us::level(us::default_setting) == us::Level::soft);
     CHECK(!us::click(us::default_setting));

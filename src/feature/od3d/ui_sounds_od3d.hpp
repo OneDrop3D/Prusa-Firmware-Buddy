@@ -74,6 +74,20 @@ constexpr std::span<const Note> notes(Cue cue) {
     return {};
 }
 
+/// Sons de l'écran d'erreur : hors de Cue, car un thème ne les change pas et ils se jouent sans lire nos réglages (pas
+/// chargés à ce moment). La valeur est la demande passée à l'interruption
+enum class ErrorCue : uint8_t {
+    crash = 0xfc, ///< plantage du firmware : deux notes, trois fois
+    reminder = 0xfd, ///< rappel d'une erreur de chauffe, après l'alarme
+};
+
+inline constexpr Note error_crash[] { { 880, 150 }, { 587, 250 }, { 0, 350 }, { 880, 150 }, { 587, 250 }, { 0, 350 }, { 880, 150 }, { 587, 250 } };
+inline constexpr Note error_reminder[] { { 880, 200 } };
+
+constexpr std::span<const Note> notes(ErrorCue cue) {
+    return cue == ErrorCue::crash ? std::span<const Note>(error_crash) : error_reminder;
+}
+
 /// Durée sonore d'une note : 6 ms de silence à la fin des notes longues, pour détacher deux notes voisines
 constexpr uint16_t tone_ms(Note n) {
     return n.ms >= 40 ? n.ms - 6 : n.ms;
@@ -164,6 +178,10 @@ std::span<const Note> notes_for(Cue cue);
 /// Demande un son (toute tâche, jamais une interruption) ; false s'il ne sera pas joué : sons coupés, clic au toucher
 /// coupé, mode Silencieux de Prusa. L'appelant peut alors jouer le son de Prusa d'avant (démarrage, retour).
 bool play(Cue cue);
+
+/// Écran d'erreur : au niveau Faible (6 % de rapport cyclique, 17,5 % pour l'alarme de Prusa). Le mode Silencieux se
+/// décide avant (crash::ErrorSound)
+void play(ErrorCue cue);
 
 /// « Écouter » (Réglages › Son) : joue le son même coupé ou en mode Silencieux, au niveau preview_level()
 void preview(Cue cue);

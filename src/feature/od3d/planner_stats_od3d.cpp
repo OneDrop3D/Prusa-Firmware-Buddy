@@ -2,6 +2,7 @@
 #include "planner_stats_od3d.hpp"
 
 #include <feature/od3d/force_probe_od3d.hpp>
+#include <feature/od3d/mesh_memory_od3d.hpp>
 #include <feature/precise_stepping/precise_stepping.hpp>
 #include <feature/print_status_message/print_status_message_mgr.hpp>
 #include <common/marlin_vars.hpp>
@@ -138,23 +139,26 @@ void on_print_end(bool finished) {
     for (char &ch : name) {
         ch = (ch == '"') ? '\'' : ch; // le nom reste un seul champ CSV
     }
-    // Deux morceaux par ligne : csv_printf s'arrête à 255 caractères. Colonnes de M1 à la fin : un fichier commencé par
+    // En morceaux : csv_printf s'arrête à 255 caractères. Colonnes nouvelles toujours à la fin : un fichier commencé par
     // une version d'avant garde son en-tête (l'effacer pour repartir d'un en-tête complet)
     if (fresh) {
         force_probe::csv_printf(f, "firmware,finished,minutes,blocks,unoptimized,unoptimized_permille,stalls,file,");
-        force_probe::csv_printf(f, "start_s,heat_s,soak_s,home_s,probe_s,clean_s,other_s,later_s,toolchanges,toolchange_s\n");
+        force_probe::csv_printf(f, "start_s,heat_s,soak_s,home_s,probe_s,clean_s,other_s,later_s,toolchanges,toolchange_s,");
+        force_probe::csv_printf(f, "bed_bump_um,bed_bump_kept\n");
     }
     force_probe::csv_printf(f, "%s,%d,%lu,%lu,%lu,%lu,%lu,\"%s\",", version::project_version_full, finished ? 1 : 0,
         static_cast<unsigned long>(print_job_timer.duration() / 60), static_cast<unsigned long>(c.blocks),
         static_cast<unsigned long>(c.unoptimized), static_cast<unsigned long>(unoptimized_permille(c)),
         static_cast<unsigned long>(c.stalls), name.data());
     const Timeline &t = timeline;
-    force_probe::csv_printf(f, "%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%u,%lu\n", static_cast<unsigned long>((t.start_ms + 500) / 1000),
+    force_probe::csv_printf(f, "%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%u,%lu,", static_cast<unsigned long>((t.start_ms + 500) / 1000),
         static_cast<unsigned long>(t.seconds(Phase::heat)), static_cast<unsigned long>(t.seconds(Phase::soak)),
         static_cast<unsigned long>(t.seconds(Phase::home)), static_cast<unsigned long>(t.seconds(Phase::probe)),
         static_cast<unsigned long>(t.seconds(Phase::clean)), static_cast<unsigned long>(t.seconds(Phase::other)),
         static_cast<unsigned long>((t.later_ms + 500) / 1000), unsigned(uint16_t(toolchange_count() - toolchanges_at_start)),
         static_cast<unsigned long>((t.toolchange_ms + 500) / 1000));
+    const mesh_memory::Highest bed = mesh_memory::highest_point();
+    force_probe::csv_printf(f, "%d,%d\n", int(bed.um), bed.kept ? 1 : 0);
     fclose(f);
 }
 

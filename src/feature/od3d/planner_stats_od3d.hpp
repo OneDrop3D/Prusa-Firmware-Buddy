@@ -10,6 +10,8 @@
 ///   compte une : quelques dizaines par impression sont normales, des centaines ou plus montrent une famine.
 /// M1 (10/12, PLAN_PERFORMANCES.md §2.2) : la même ligne dit aussi où part le temps du départ (Timeline). On lit
 /// l'horloge et les étapes que Prusa annonce déjà à l'écran (print_status_message) ; rien n'est commandé.
+/// S3 (17/12) : bed_bump_um, la plus grande hauteur d'un point du plateau palpé au-dessus de ses voisins, signalée ou non
+/// (mesh_memory_math_od3d.hpp, find_bump ; bed_bump_kept : 1 comparé au maillage gardé) : de quoi régler les seuils.
 /// Partie pure (différence, pour mille, Timeline) testée seule.
 #pragma once
 

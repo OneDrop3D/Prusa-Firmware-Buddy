@@ -15627,3 +15627,12 @@ msgstr "Attendi che l'MMU sia pronto."
 #, c-format
 msgid "violet %s"
 msgstr "%s viola"
+
+#: src/gui/od3d/widgets_od3d.cpp
+#, c-format
+msgid ""
+"Bump X%d Y%d:\n"
+"clean the sheet"
+msgstr ""
+"Rilievo X%d Y%d:\n"
+"pulire la piastra"

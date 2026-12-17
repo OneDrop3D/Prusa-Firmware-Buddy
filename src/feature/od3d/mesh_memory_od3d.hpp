@@ -13,6 +13,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 
 #include <feature/print_area.h>
 #include <option/has_mmu2.h>
@@ -60,6 +61,28 @@ bool verify(uint64_t checks);
 
 /// Après G29 P1 réussi ou non. extend : G29 P1 … C ; print_area : zone de l'impression (M555), pas de zone donnée ;
 /// reused : maillage repris par restore() et verify()
+/// S3 : y cherche aussi un point bien plus haut que les autres (find_bump), seulement dans le maillage d'une impression
+/// (ni le stylo, ni les mesures à zone donnée comme le PA)
 void on_probed(bool extend, bool print_area, bool reused);
+
+// ---- S3 : point bien plus haut que les autres (saleté sur ou sous la tôle) : on prévient, l'impression continue ----
+
+struct BumpAt {
+    int16_t x_mm, y_mm;
+};
+
+/// Tout fil : le point signalé pour l'impression en cours ; nullopt : aucun
+std::optional<BumpAt> bump();
+
+/// Interface : le même, une seule fois
+std::optional<BumpAt> take_bump();
+
+/// Fil de Marlin, pour OD3D_PLAN.CSV (régler les seuils sur de vraies mesures) : la plus grande hauteur trouvée dans les
+/// maillages palpés pour cette impression, signalée ou non
+struct Highest {
+    int16_t um = 0; ///< 0 : rien ne dépasse, ou pas palpé (maillage repris)
+    bool kept = false; ///< comparé au maillage gardé, sinon aux voisins seuls
+};
+Highest highest_point();
 
 } // namespace od3d::mesh_memory

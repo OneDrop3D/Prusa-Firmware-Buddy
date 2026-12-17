@@ -27,6 +27,7 @@
 #include <ctime>
 #include <display.hpp>
 #include <display_helper.h>
+#include <feature/od3d/mesh_memory_od3d.hpp>
 #include <feature/od3d/speed_mode_od3d.hpp>
 #include <feature/print_status_message/print_status_message_formatter_buddy.hpp>
 #include <feature/print_status_message/print_status_message_mgr.hpp>
@@ -672,6 +673,12 @@ void ScreenPrinting::update_info() {
         StringBuilder sb(next);
         StringViewUtf8Parameters<12> time_params;
         sb.append_string_view(_("Next change in %s").formatted(time_params, time.data()));
+    } else if (const auto bump = mesh_memory::bump(); bump && !ended) {
+        // S3 : à la place du nom du fichier, pour qui n'a pas vu l'alerte de 8 s de l'en-tête
+        StringBuilder sb(next);
+        StringViewUtf8Parameters<24> bump_params;
+        sb.append_string_view(_("Bump X%d Y%d:\nclean the sheet").formatted(bump_params, int(bump->x_mm), int(bump->y_mm)));
+        std::replace(next.begin(), next.end(), '\n', ' ');
     } else {
         strlcpy(next.data(), GCodeInfo::getInstance().GetGcodeFilename(), next.size());
         if (char *ext = strrchr(next.data(), '.'); ext && ext != next.data()) {

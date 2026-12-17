@@ -145,4 +145,24 @@ struct Check {
 /// fresh_mm : hauteurs palpées de nouveau (NAN : pas palpé), aux indices de checks
 Check evaluate(const Record &stored, uint64_t checks, std::span<const float, majors> fresh_mm);
 
+// ---- S3 (17/12) : un point plus haut que le reste, saleté sur ou sous la tôle. On prévient, rien d'autre ----
+
+/// Le palpage répète à 0,01 mm près (au-delà de check_spread_mm, 0,02, un maillage gardé est refusé). Sans maillage
+/// gardé, la forme du plateau s'ajoute : bombé de 0,3 mm sur 6 pas, un point sort de ses voisins de 0,3 / 9 = 0,033 mm
+inline constexpr int16_t bump_kept_um = 100; ///< seuil, écart au maillage gardé (la forme du plateau s'annule)
+inline constexpr int16_t bump_um = 150; ///< seuil, maillage seul : il faudrait un plateau bombé de plus de 1,3 mm
+inline constexpr int bump_ratio = 3; ///< et au moins 3 fois l'écart moyen des autres points (plateau irrégulier partout)
+
+struct Bump {
+    uint8_t at = 0; ///< index_of() du point le plus haut par rapport à ses voisins
+    int16_t um = 0; ///< sa hauteur [µm] ; 0 : aucun point ne dépasse
+    bool found = false; ///< au-delà des seuils : à signaler
+};
+
+/// Cherche le point qui dépasse le plus de ses voisins, en X et en Y à la fois (pente, bombé et pli ne comptent pas).
+/// Entre deux voisins : écart à leur milieu ; au bord : moitié de l'écart à la droite des deux suivants, qui double le
+/// bruit et le bombé (il y faut donc le double de hauteur). Un point sans voisins palpés sur les deux axes n'est pas jugé.
+/// kept : maillage gardé comparable, retranché d'abord ; nullptr : fresh seul
+[[gnu::noinline]] Bump find_bump(const Record &fresh, const Record *kept);
+
 } // namespace od3d::mesh_memory

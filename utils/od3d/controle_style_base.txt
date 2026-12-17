@@ -3,6 +3,7 @@
 src/gui/od3d/atelier_od3d.cpp exception-bloc 1
 src/gui/od3d/atelier_od3d.hpp exception-ligne 1
 src/gui/od3d/dialog_wait_od3d.cpp exception-bloc 1
+src/gui/od3d/error_layout_od3d.hpp exception-bloc 1
 src/gui/od3d/menu_od3d.cpp exception-bloc 1
 src/gui/od3d/page_demo_od3d.cpp exception-bloc 1
 src/gui/od3d/page_demo_od3d.cpp exception-ligne 14

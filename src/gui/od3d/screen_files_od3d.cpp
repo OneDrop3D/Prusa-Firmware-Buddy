@@ -117,31 +117,13 @@ namespace {
 
     constexpr const char *dot = " \xC2\xB7 "; ///< « · » : dans la police grâce au titre « Fichiers · clé USB » du .po
 
-    /// Coupe s à n caractères affichés, « ... » compris (UTF-8)
-    void ellipsize(char *s, size_t n) {
-        size_t chars = 0;
-        char *cut = nullptr;
-        for (char *p = s; *p; ++p) {
-            if ((*p & 0xC0) == 0x80) {
-                continue;
-            }
-            if (chars == n - 3) {
-                cut = p;
-            }
-            if (++chars > n) {
-                strcpy(cut, "...");
-                return;
-            }
-        }
-    }
-
     /// Nom affiché d'un fichier : sans extension, coupé à n caractères
     void short_name(const char *name, bool strip_extension, std::span<char> out, size_t n) {
         strlcpy(out.data(), name, out.size());
         if (char *ext = strrchr(out.data(), '.'); strip_extension && ext && ext != out.data()) {
             *ext = '\0';
         }
-        ellipsize(out.data(), std::min(n, out.size() - 1));
+        text::ellipsize(out.data(), std::min(n, out.size() - 1));
     }
 
     /// « 2 h 14 · 38 g », plus « · 12.6 m » si with_meters

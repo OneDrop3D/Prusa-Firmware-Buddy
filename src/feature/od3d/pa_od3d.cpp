@@ -976,10 +976,11 @@ namespace {
         const char *msgid = nullptr; ///< N_()
         int n = 0; ///< son %d
         std::array<char, 12> k {}; ///< son %s
-        std::atomic<uint8_t> serial = 0;
+        std::atomic<uint8_t> serial = 0; ///< impair : message en cours d'écriture
     } told;
 
     void tell(const char *msgid, int n = 0, const char *k = "") {
+        told.serial.fetch_add(1, std::memory_order_acq_rel);
         told.msgid = msgid;
         told.n = n;
         strlcpy(told.k.data(), k, told.k.size());
@@ -1335,7 +1336,7 @@ namespace {
 void gui_step() {
     static uint8_t seen = 0;
     const uint8_t serial = told.serial.load(std::memory_order_acquire);
-    if (serial == seen || !told.msgid) {
+    if (serial == seen || (serial & 1) || !told.msgid) {
         return;
     }
     const char *msgid = told.msgid;

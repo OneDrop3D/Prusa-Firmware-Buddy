@@ -76,6 +76,9 @@ Entry::Entry(uint32_t key) {
         fd = -1; // abîmé ou incomplet (coupure pendant l'écriture) : comme absent, réécrit à la prochaine lecture de la clé
         return;
     }
+    for (auto &type : file_info.types) {
+        type.back() = '\0'; // un fichier abîmé ne fait pas lire au-delà
+    }
     left = header.image_len;
 }
 

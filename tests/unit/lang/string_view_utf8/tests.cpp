@@ -268,6 +268,16 @@ TEST_CASE("string_view_utf8::string_build", "[string_view_utf8]") {
     REQUIRE_THAT(buffer_too_small, Equals(ref_truncate));
     REQUIRE(copied_bytes == strlen(ref_truncate));
 
+    // OneDrop3D : paramètre trop long pour le tampon : coupé, les suivants vides, rien d'écrit ni de lu au-delà
+    struct {
+        StringViewUtf8Parameters<8> params;
+        char guard[16] = "0123456789abcde";
+    } overflow;
+    str = string_view_utf8::MakeRAM("%s|%d|%s").formatted(overflow.params, "long_name.gcode", 42, "end");
+    str.copyToRAM(compare_buff, sizeof(compare_buff));
+    REQUIRE_THAT(compare_buff, Equals("long_na||"));
+    REQUIRE_THAT(overflow.guard, Equals("0123456789abcde"));
+
     static const char fmt_escape[] = "%%%s%%%d%%%.1f%%%%";
     static const char ref_escape[] = "%heh%0%0.0%%";
     StringViewUtf8Parameters<10> params_escape;

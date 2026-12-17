@@ -525,11 +525,7 @@ void open_pressure() {
         .max_decimal_places = 2,
         .unit = Unit::millimeter,
     };
-    ValueEditor::exec(_("Pressure"), stylo::appui_total(), config, [](float total) {
-        if (const float dz = stylo::appui_vers(total); dz != 0) {
-            marlin_client::do_babysteps_Z(dz); // plus d'appui : dz < 0, la pointe descend vers la feuille
-        }
-    });
+    ValueEditor::exec(_("Pressure"), stylo::appui_total(), config, [](float total) { stylo::appui_vers(total); });
 }
 
 bool band(std::span<char> out) {

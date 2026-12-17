@@ -33,6 +33,12 @@ namespace {
         return strtof(buf, nullptr);
     }
 
+    /// 0 si le fichier écrit n'importe quoi (nan, 1e30)
+    int16_t to_temperature(std::string_view item) {
+        const float t = to_float(item);
+        return t > 0 && t < 1000 ? int16_t(t) : 0;
+    }
+
 } // namespace
 
 float FileInfo::total_grams() const {
@@ -65,18 +71,18 @@ void parse_metadata(FileInfo &info, std::string_view name, std::string_view valu
         });
     } else if (name == "temperature") {
         for_each_item(value, ',', [&](uint8_t i, std::string_view item) {
-            info.nozzle[i] = int16_t(to_float(item));
+            info.nozzle[i] = to_temperature(item);
         });
     } else if (name == "first_layer_bed_temperature" || name == "bed_temperature") {
         // OneDrop3D (08/12) : pour la ligne du plateau froid ; le M140 du départ prend la valeur du 1er outil
         int16_t &bed = name == "bed_temperature" ? info.bed_other : info.bed_first_layer;
         for_each_item(value, ',', [&](uint8_t i, std::string_view item) {
             if (i == 0) {
-                bed = int16_t(to_float(item));
+                bed = to_temperature(item);
             }
         });
     } else if (name == "stylos") {
-        const int n = int(to_float(value));
+        const float n = to_float(value);
         info.pens = n >= 1 && n <= 8 ? uint8_t(n) : 0;
     } else if (name == "filament_type") {
         for_each_item(value, ';', [&](uint8_t i, std::string_view item) {

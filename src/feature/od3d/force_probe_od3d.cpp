@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdarg>
 #include <cstdlib>
+#include <FreeRTOS.h>
 #include <heap.h>
 #include <Marlin.h>
 
@@ -97,7 +98,10 @@ void on_loadcell_sample(uint32_t time_us, float force_g, float x_mm, float y_mm)
 }
 
 bool reserve() {
-    if (!buffer.load(std::memory_order_relaxed)) {
+    // 8 Ko laissés aux allocations de Prusa, qui n'ont pas de repli (écran rouge) : la mesure automatique tourne pendant une
+    // impression, parfois avec Prusa Connect
+    constexpr size_t keep = 8 * 1024;
+    if (!buffer.load(std::memory_order_relaxed) && xPortGetFreeHeapSize() >= capacity * sizeof(force::TracePoint) + keep) {
         buffer.store(static_cast<force::TracePoint *>(malloc_fallible(capacity * sizeof(force::TracePoint))), std::memory_order_relaxed);
     }
     return buffer.load(std::memory_order_relaxed) != nullptr;

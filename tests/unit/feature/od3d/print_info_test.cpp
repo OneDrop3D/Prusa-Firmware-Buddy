@@ -47,6 +47,19 @@ TEST_CASE("métadonnées : grammes, outils utilisés, matières") {
     CHECK(many.given == max_tools);
 }
 
+TEST_CASE("métadonnées : températures impossibles ignorées") {
+    FileInfo info;
+    parse_metadata(info, "temperature", "nan,1e30,-5,240");
+    parse_metadata(info, "bed_temperature", "inf");
+    parse_metadata(info, "stylos", "1e30");
+    CHECK(info.nozzle[0] == 0);
+    CHECK(info.nozzle[1] == 0);
+    CHECK(info.nozzle[2] == 0);
+    CHECK(info.nozzle[3] == 240);
+    CHECK(info.bed_other == 0);
+    CHECK(info.pens == 0);
+}
+
 TEST_CASE("métadonnées : INDX à 8 têtes, les têtes 6 à 8 comptent (IF-02)") {
     FileInfo info;
     parse_metadata(info, "filament used [g]", "1.0, 0, 0, 0, 0, 2.5, 0, 4.0");

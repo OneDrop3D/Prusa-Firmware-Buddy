@@ -140,15 +140,11 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *nom, uint32_t couleur, int
 /// limites (M2022 H1, T187f) : le travail a poussé les limites ; la feuille suivante refait l'origine X/Y
 void m2022(bool limites);
 
-/// Réglage fin de l'appui pendant le tracé (phase 2 : « Appui − / + » de l'écran Impression), depuis l'interface. sens
-/// +1 : appuyer plus de stylo_math::appui_pas, -1 : moins ; le total, remis à 0 à chaque stylo (M2021), reste dans
-/// ± stylo_math::appui_max. Rend le déplacement Z à passer à marlin_client::do_babysteps_Z (négatif : plus d'appui ; 0
-/// au bout de la plage)
-float appui(int8_t sens);
 /// Total réglé pour le stylo en cours [mm], positif : plus d'appui
 float appui_total();
-/// Comme appui(), vers un total (borné, au pas de stylo_math::appui_pas) : la feuille « Appui » de l'écran Impression
-float appui_vers(float total);
+/// Réglage fin de l'appui pendant le tracé, depuis l'interface (feuille « Appui » de l'écran Impression) : le total voulu,
+/// au pas de stylo_math::appui_pas, borné à ± stylo_math::appui_max ; step() bouge l'axe. Remis à 0 à chaque stylo (M2021)
+void appui_vers(float total);
 /// Pression visée du stylo en cours [g] ; regler_pression(±1) la change de stylo_math::pression_pas_g, et le réglage
 /// avec (interface, « Stylo i sur n »)
 uint8_t pression();

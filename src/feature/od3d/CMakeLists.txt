@@ -21,6 +21,8 @@ if(HAS_SPOOL_JOIN AND HAS_MMU2)
   # F3 : relais de bobine permanents, entre emplacements du MMU (INDX : les relais de Prusa seulement)
   target_sources(firmware PRIVATE spool_join_od3d.cpp)
 endif()
+# Bobine de chaque outil du fichier ; partout : les métadonnées d'un fichier (print_info_od3d) en lisent les couleurs
+target_sources(firmware PRIVATE spool_assign_math_od3d.cpp)
 if(HAS_MMU2)
   # Mise à jour du firmware du MMU par son USB : M709 S2 coupe la communication
   target_sources(firmware PRIVATE mmu_usb_od3d.cpp)

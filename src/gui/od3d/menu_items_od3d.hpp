@@ -28,14 +28,14 @@ public:
     void click(IWindowMenu &) override;
 };
 
-/// Ajuster › « Vitesse » (retour du 26/11) : les modes de vitesse et le réglage à la main (screen_printing_od3d.cpp)
+/// Paramètres › « Vitesse » (retour du 26/11) : les modes de vitesse et le réglage à la main (screen_printing_od3d.cpp)
 class MI_SPEED_MODES final : public IWindowMenuItem {
 public:
     MI_SPEED_MODES();
     void click(IWindowMenu &) override;
 };
 
-/// Ajuster › « Bobines » (17/12) : change la bobine d'un outil pendant la chauffe, avant son chargement (spool_remap).
+/// Paramètres › « Bobines » (17/12) : change la bobine d'un outil pendant la chauffe, avant son chargement (spool_remap).
 /// Cachée quand la fenêtre est fermée pour cette impression, éteinte le temps d'une pause (screen_mmu_od3d.cpp)
 class MI_SPOOL_REMAP final : public IWindowMenuItem {
 public:

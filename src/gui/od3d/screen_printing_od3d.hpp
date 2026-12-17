@@ -113,7 +113,7 @@ private:
     PrintingModel model;
     ui::WideZone band; ///< UI-09 : touchés sur 44 px de haut (status_touch)
     ui::WideZone cancel;
-    ui::Zone buttons[5];
+    ui::Zone buttons[5]; ///< les blocs, dans l'ordre de la grille
     PrintThumb thumb; ///< après le flux : par-dessus le puits
     TabBar tabs;
 

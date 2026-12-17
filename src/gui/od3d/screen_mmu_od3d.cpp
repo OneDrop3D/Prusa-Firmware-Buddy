@@ -306,7 +306,7 @@ void ScreenSlotPick::windowEvent(window_t *sender, GUI_event_t event, void *para
 }
 
 #if HAS_MMU2() // les moteurs, les réglages et les infos du MMU
-// ---- Ajuster › « Bobines » : changer de bobine avant le premier chargement ----
+// ---- Paramètres › « Bobines » : changer de bobine avant le premier chargement ----
 
 namespace {
 

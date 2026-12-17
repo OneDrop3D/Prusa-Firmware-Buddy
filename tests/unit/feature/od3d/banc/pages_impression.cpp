@@ -91,8 +91,11 @@ PrintExample example_print() {
     set(m.speed, "100 %");
     set(m.live_z, "0.000");
     m.adjust = ui::tr(N_("Adjust"));
+    m.adjust_icon = &img::settings_16x16;
     m.pause = ui::tr(N_("Pause"));
+    m.pause_icon = &img::pause_16x16;
     m.stop = ui::tr(N_("Stop print"));
+    m.stop_icon = &img::stop_16x16;
     m.live_z_on = false; // au-dessus d'1 mm
     m.chrome.focus = PrintingModel::tag_pause;
     return e;
@@ -108,6 +111,7 @@ PrintExample example_print_paused() {
     PrintExample e = example_print();
     set(e.m.state, "en pause");
     e.m.pause = ui::tr(N_("Resume printing"));
+    e.m.pause_icon = &img::print_16x16;
     e.m.status = status_of(Kind::info, "Cube_0.2mm_PLA_COREONE_2h14m");
     e.m.chrome.focus = PrintingModel::tag_pause;
     return e;
@@ -133,7 +137,9 @@ PrintExample example_print_done() {
     e.m.speed_on = e.m.live_z_on = false;
     e.m.adjust_on = false;
     e.m.pause = ui::tr(N_("Print again"));
+    e.m.pause_icon = &img::print_16x16;
     e.m.stop = ui::tr(N_("Home"));
+    e.m.stop_icon = &img::home_shape_16x16;
     e.m.stop_danger = false;
     e.m.chrome.focus = PrintingModel::tag_stop;
     return e;

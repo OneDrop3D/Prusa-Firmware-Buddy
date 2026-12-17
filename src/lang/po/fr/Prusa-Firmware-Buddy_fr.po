@@ -8080,7 +8080,7 @@ msgstr "RÉGLAGES DES OUTILS"
 
 #: src/gui/screen_menu_tune.hpp:105
 msgid "TUNE"
-msgstr "RÉGLER"
+msgstr "PARAMÈTRES"
 
 #. Indicates that the filament data has been loaded from the OpenPrintTag
 #: src/common/filament.cpp:125
@@ -10138,7 +10138,7 @@ msgstr "Associer les couleurs"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Adjust"
-msgstr "Ajuster"
+msgstr "Paramètres"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Stop print"

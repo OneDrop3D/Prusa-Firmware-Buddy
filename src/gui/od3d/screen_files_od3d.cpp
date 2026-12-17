@@ -1763,7 +1763,7 @@ void PreviewThumb::load_step() {
 }
 
 namespace {
-    /// Libellés des modes (mêmes textes que Ajuster › Vitesse), dont seule la 1re ligne s'affiche ici
+    /// Libellés des modes (mêmes textes que Paramètres › Vitesse), dont seule la 1re ligne s'affiche ici
     constexpr std::array<const char *, speed_mode::percents.size()> speed_labels {
         N_("Quiet\n80%, quieter fans"),
         N_("Normal\n100%"),

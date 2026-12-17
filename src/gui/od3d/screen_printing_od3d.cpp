@@ -50,6 +50,7 @@
 #include <screen_menu_tune.hpp>
 #include <time_tools.hpp>
 #include <timing.h>
+#include <type_traits>
 #include <option/has_toolchanger.h>
 #include <tool_index.hpp>
 #include <utils/string_builder.hpp>
@@ -311,9 +312,9 @@ namespace {
 
 namespace {
     /// UI-09 : le bandeau (h_chrome, 26 px) et son « Annuler » se touchent de la frise (pas une cible) jusqu'à l'anneau des
-    /// boutons du pied : 44 px de haut, comme le retour
+    /// blocs : 44 px de haut, comme le retour
     constexpr Rect16 status_touch(Rect16 body) {
-        const int16_t bottom = int16_t(layout::footer.Top() - style::ring);
+        const int16_t bottom = int16_t(printing_actions().Top() - style::ring);
         return Rect16::fromLTRB(body.Left(), int16_t(bottom - style::back_touch.Height()), uint16_t(body.Left() + body.Width()), uint16_t(bottom));
     }
     static_assert(status_touch(printing_status()).Height() >= style::back_touch.Height());
@@ -327,11 +328,11 @@ ScreenPrinting::ScreenPrinting()
     , band(this, printing_status(), PrintingModel::tag_status, status_touch(printing_status()))
     , cancel(this, ui::status_cancel(printing_status()), PrintingModel::tag_cancel, status_touch(ui::status_cancel(printing_status(), true))) // les deux largeurs (UI-02)
     , buttons {
-        { this, printing_button(0), PrintingModel::tag_speed },
-        { this, printing_button(1), PrintingModel::tag_live_z },
-        { this, printing_button(2), PrintingModel::tag_adjust },
-        { this, printing_button(3), PrintingModel::tag_pause },
-        { this, printing_button(4), PrintingModel::tag_stop },
+        { this, printing_button(PrintingModel::tag_speed), PrintingModel::tag_speed },
+        { this, printing_button(PrintingModel::tag_adjust), PrintingModel::tag_adjust },
+        { this, printing_button(PrintingModel::tag_live_z), PrintingModel::tag_live_z },
+        { this, printing_button(PrintingModel::tag_pause), PrintingModel::tag_pause },
+        { this, printing_button(PrintingModel::tag_stop), PrintingModel::tag_stop },
     }
     , thumb(*this, thumb_rect)
     , tabs(this, TabBar::Tab::print) {
@@ -445,7 +446,7 @@ void ScreenPrinting::update_pen() {
     stylo_gui::Printing p;
     const bool pen = stylo_gui::printing(p);
     if (assign(model.pen, pen)) {
-        mark(style::page_area); // la colonne, le puits et le pied changent de forme
+        mark(style::page_area); // la colonne, le puits et les blocs changent de forme
     }
     pen_less = p.less;
     pen_more = p.more;
@@ -463,37 +464,39 @@ void ScreenPrinting::update_pen() {
     char text[8];
     snprintf(text, sizeof(text), "%+.2f", double(p.pressure));
     if (assign_text(model.pressure, text)) {
-        mark(printing_button(1));
+        mark(printing_button(PrintingModel::tag_adjust));
     }
 }
 
 void ScreenPrinting::update_buttons() {
     const bool tunable = state == PrintState::printing || state == PrintState::skippable || state == PrintState::paused;
     auto &vars = marlin_vars();
-    bool changed = false; // le pied est recomposé s'il change
+    bool changed = false; // les blocs sont recomposés si l'un change
 
     char value[12];
     snprintf(value, sizeof(value), "%u %%", unsigned(vars.print_speed.get()));
     changed |= assign_text(model.speed, value);
     changed |= assign(model.speed_on, tunable); // fichier stylo aussi (essai du 11/12), plafonnée par le mode stylo
 
-    // Live Z : comme l'appui long de screen_printing_data_t, en début d'impression seulement (Z ≤ 1 mm). Fichier stylo :
-    // l'appui réglé, pas une cible
+    // Live Z : comme l'appui long de screen_printing_data_t, en début d'impression seulement (Z ≤ 1 mm)
     snprintf(value, sizeof(value), "%.3f", double(vars.z_offset.get()));
     changed |= assign_text(model.live_z, value);
-    // Fichier stylo : « Appui » à la place de Live Z, pendant le tracé seulement (ni pause, ni guide)
-    changed |= assign(model.live_z_on, model.pen ? (pen_less || pen_more) && state == PrintState::printing : state == PrintState::printing && vars.logical_curr_pos[2] <= 1.0f);
+    changed |= assign(model.live_z_on, !model.pen && state == PrintState::printing && vars.logical_curr_pos[2] <= 1.0f);
 
-    if (model.pen) { // rien à la place d'Ajuster
-        changed |= assign(model.adjust_on, false);
+    if (model.pen) { // fichier stylo : « Appui », pendant le tracé seulement (ni pause, ni guide)
+        changed |= assign(model.adjust_on, (pen_less || pen_more) && state == PrintState::printing);
     } else if (state == PrintState::printed && waiting_for_connect_set_ready()) {
         changed |= assign(model.adjust, ui::tr(N_("Mark ready")));
+        model.adjust_icon = &img::set_ready_16x16;
         changed |= assign(model.adjust_on, true);
     } else {
         changed |= assign(model.adjust, ui::tr(N_("Adjust")));
+        model.adjust_icon = &img::settings_16x16;
         changed |= assign(model.adjust_on, tunable);
     }
 
+    // L'icône change toujours avec son mot : changed la suit
+    model.pause_icon = &img::pause_16x16;
     switch (state) {
     case PrintState::initial:
     case PrintState::printing:
@@ -502,6 +505,7 @@ void ScreenPrinting::update_buttons() {
         break;
     case PrintState::skippable:
         changed |= assign(model.pause, ui::tr(N_("Skip wait")));
+        model.pause_icon = &img::arrow_right_10x16;
         changed |= assign(model.pause_on, true);
         break;
     case PrintState::pausing:
@@ -510,19 +514,23 @@ void ScreenPrinting::update_buttons() {
         break;
     case PrintState::paused:
         changed |= assign(model.pause, ui::tr(N_("Resume printing")));
+        model.pause_icon = &img::print_16x16;
         changed |= assign(model.pause_on, bool(vars.media_inserted));
         break;
     case PrintState::resuming:
         changed |= assign(model.pause, ui::tr(N_("Resuming")));
+        model.pause_icon = &img::print_16x16;
         changed |= assign(model.pause_on, false);
         break;
     case PrintState::reheating:
         changed |= assign(model.pause, ui::tr(N_("Reheating")));
+        model.pause_icon = &img::nozzle_16x16;
         changed |= assign(model.pause_on, false);
         break;
     case PrintState::stopped:
     case PrintState::printed:
         changed |= assign(model.pause, ui::tr(N_("Print again")));
+        model.pause_icon = &img::print_16x16;
         changed |= assign(model.pause_on, true);
         break;
     case PrintState::aborting:
@@ -531,10 +539,12 @@ void ScreenPrinting::update_buttons() {
         break;
     }
 
+    model.stop_icon = &img::stop_16x16;
     switch (state) {
     case PrintState::stopped:
     case PrintState::printed:
         changed |= assign(model.stop, ui::tr(N_("Home")));
+        model.stop_icon = &img::home_shape_16x16;
         changed |= assign(model.stop_on, true);
         changed |= assign(model.stop_danger, false);
         break;
@@ -555,12 +565,13 @@ void ScreenPrinting::update_buttons() {
     // Un bouton inactif n'est plus ciblable (E3) ; ce qui change est recomposé. UI-53 : sauf « Pause », grisé mais ciblable
     // pendant la mise en pause et la reprise (sinon le focus partait sur l'onglet Accueil, et le clic suivant quittait
     // l'écran) ; son clic n'agit que s'il est actif
-    const bool on[] = { model.speed_on, model.live_z_on, model.adjust_on, true, model.stop_on };
+    const bool on[] = { model.speed_on, model.adjust_on, model.live_z_on, true, model.stop_on };
+    static_assert(std::size(on) == std::extent_v<decltype(buttons)>);
     for (uint8_t i = 0; i < std::size(buttons); ++i) {
         buttons[i].enable(on[i]);
     }
     if (changed) {
-        mark(layout::footer);
+        mark(printing_actions());
     }
 }
 
@@ -790,7 +801,7 @@ void ScreenPrinting::on_tune() {
     case PrintState::printing:
     case PrintState::skippable:
     case PrintState::paused:
-        open_screen<ScreenMenuTune>(); // le menu Tune complet de Prusa, en attendant « Ajuster » (§3.13)
+        open_screen<ScreenMenuTune>(); // « Paramètres » : le menu Tune complet de Prusa
         break;
     case PrintState::printed:
 #if BUDDY_ENABLE_CONNECT()
@@ -860,13 +871,11 @@ void ScreenPrinting::windowEvent(window_t *sender, GUI_event_t event, void *para
         case PrintingModel::tag_speed:
             on_speed();
             break;
-        case PrintingModel::tag_live_z:
-            model.pen ? stylo_gui::open_pressure() : on_live_z(); // fichier stylo : « Appui » et sa feuille
-            break;
         case PrintingModel::tag_adjust:
-            if (!model.pen) {
-                on_tune();
-            }
+            model.pen ? stylo_gui::open_pressure() : on_tune(); // fichier stylo : « Appui » et sa feuille
+            break;
+        case PrintingModel::tag_live_z:
+            on_live_z();
             break;
         case PrintingModel::tag_pause:
             if (model.pause_on) {

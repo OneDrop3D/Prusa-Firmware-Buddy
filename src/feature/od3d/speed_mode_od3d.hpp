@@ -1,5 +1,5 @@
 /// @file
-/// OneDrop3D (retour du 26/11) : modes de vitesse, choisis pendant l'impression dans Ajuster › Vitesse ou depuis la
+/// OneDrop3D (retour du 26/11) : modes de vitesse, choisis pendant l'impression dans Paramètres › Vitesse ou depuis la
 /// vitesse de l'écran d'impression (screen_printing_od3d.cpp), avec le réglage à la main (MI_SPEED, 10 à 300 %).
 /// Un mode pose la vitesse (comme M220). Silencieux bride aussi le ventilateur de pièce (Temperature::manage_fans) et
 /// le plafond de la régulation des ventilateurs de l'enceinte (XBuddyExtension::step) ; le ventilateur du radiateur de

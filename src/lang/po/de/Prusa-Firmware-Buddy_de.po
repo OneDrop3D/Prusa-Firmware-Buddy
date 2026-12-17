@@ -7832,7 +7832,7 @@ msgstr ""
 
 #: src/common/footer_def.cpp:17
 msgid "Speed"
-msgstr "Geschwindigkeit"
+msgstr "Tempo"
 
 #: lib/Marlin/Marlin/src/feature/phase_stepping/calibration.cpp:1903
 msgid "Speed sweep movement failed."

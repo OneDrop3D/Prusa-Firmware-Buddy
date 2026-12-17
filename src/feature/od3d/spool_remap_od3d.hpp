@@ -1,5 +1,5 @@
 /// @file
-/// OneDrop3D (17/12) : la bobine d'un outil changée après le départ, tant que rien n'est chargé (Ajuster › « Bobines »).
+/// OneDrop3D (17/12) : la bobine d'un outil changée après le départ, tant que rien n'est chargé (Paramètres › « Bobines »).
 ///
 /// Le premier T du fichier lit l'association et charge : après lui, un autre T du même outil changerait de bobine sans
 /// façonner la pointe. La fenêtre va donc du départ au premier T. L'interface ne fait que déposer une demande ; la tâche

@@ -118,16 +118,18 @@ PrintingModel pen_printing(const char *pressure, bool tracing) {
     say_into(band, N_("Drawing · pen %d of %d"), 2, 3);
     m.status.text = band.data();
     m.pause = ui::tr(N_("Pause"));
+    m.pause_icon = &img::pause_16x16;
     m.stop = ui::tr(N_("Stop print"));
+    m.stop_icon = &img::stop_16x16;
     m.pen = true;
     m.pen_colour = Color::from_raw(0xE53935); // style: couleur d'un stylo d'exemple
     say_into(m.pen_line, N_("Pen %d of %d: %s"), 2, 3, "Rouge");
     put(m.pressure, pressure);
     put(m.speed, "100 %");
     m.speed_on = true; // essai du 11/12 : la vitesse revient, comme pour une impression
-    m.live_z_on = tracing; // « Appui » : sa feuille, − et +
-    m.adjust_on = false;
-    m.chrome.focus = tracing ? PrintingModel::tag_live_z : PrintingModel::tag_speed;
+    m.adjust_on = tracing; // « Appui » : sa feuille, − et +
+    m.live_z_on = false;
+    m.chrome.focus = tracing ? PrintingModel::tag_adjust : PrintingModel::tag_speed;
     return m;
 }
 
@@ -239,6 +241,7 @@ TEST_CASE("od3d banc: pen file on the Printing and Before printing screens (T129
     PrintingModel paused = pen_printing("-0.05", false); // en pause : l'appui attend la reprise
     put(paused.state, "en pause");
     paused.pause = ui::tr(N_("Resume printing"));
+    paused.pause_icon = &img::print_16x16;
     paused.chrome.focus = PrintingModel::tag_pause;
     banc::page("impression-stylo-pause", printing_page, paused);
     PrintingModel guide = pen_printing("+0.00", false); // le guide du stylo suivant : son étape dans le bandeau

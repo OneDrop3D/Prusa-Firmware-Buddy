@@ -319,7 +319,7 @@ TabBar::Tab section_tab() {
         return TabBar::Tab::workshop;
     }
     if (on_stack([](const screen_node &n) { return n.creator.is_screen<ScreenFiles>() || n.creator.is_screen<ScreenPrinting>(); })) {
-        return TabBar::Tab::print; // par exemple « Ajuster » (menu Prusa) ouvert depuis l'écran Impression
+        return TabBar::Tab::print; // par exemple « Paramètres » (menu Prusa) ouvert depuis l'écran Impression
     }
     return TabBar::Tab::home;
 }

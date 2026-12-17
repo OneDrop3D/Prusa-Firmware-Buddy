@@ -223,7 +223,7 @@ de suite et la lecture était coupée) ou un stylo couché si le fichier n'a pas
 sur 3 » (ou l'étape du guide). Au pied (essai du
 11/12) : « Vitesse » comme pour une impression (pourcentage ; T187 : jusqu'à la limite de la machine, Z 20 mm/s), puis
 « Appui » (l'appui réglé) à la place de Live Z, qui ouvre sa feuille (l'éditeur de valeur : − et +, de −0,2 à +0,2 mm
-par 0,02, appliqué pas à pas par les babysteps de Prusa, remis comme avant si on annule) ; rien à la place d'Ajuster ;
+par 0,02, appliqué pas à pas par les babysteps de Prusa, remis comme avant si on annule) ; rien à la place de Paramètres ;
 « Pause », « Arrêter ». Plus d'appui rapproche la pointe de la feuille (babystep négatif) ; total borné à ± 0,2 mm, défait à chaque `M2021` et à la fin (STY-12 : les babysteps décalent les moteurs sans changer
 la position connue ; sans cela ils s'ajoutaient d'un stylo et d'une feuille à l'autre) ; boutons éteints en butée, et hors du tracé (`stylo::trace()` : décalages posés, guide fini ; ni pause, ni
 calage). « Avant l'impression » (`; stylos = n` et `; stylo_i = nom ; RRGGBB ; …` de l'en-tête) : les stylos avec leur

@@ -29,7 +29,7 @@
 |---|---|---|
 | **Version** | [od3d-8.0.3.44](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/tag/od3d-8.0.3.44) | [od3d-9.1.0.53](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/tag/od3d-9.1.0.53) |
 | **Based on** | Prusa 8.0.3 | Prusa 9.1.0 |
-| **Choose it** | for normal use | only to test |
+| **Choose it** | to start with | only to test |
 | **Languages** | English, French | English, Czech, French, German, Italian, Polish, Spanish |
 
 A beta is published **before** it has been tried on a printer. Stay next to the machine for the first prints, and read the notes of the version.
@@ -45,7 +45,8 @@ These are the screens of the **beta**. The firmware's own code drew them, on a c
   <img src="doc/od3d/en/files.webp" width="410" alt="Files on the USB drive: four files with picture, print time, weight and the colours of the spools they use.">
 </p>
 
-**Home** shows your spools, the latest file and the temperatures. **Files** shows a picture, the print time, the weight and the spools of each file.
+**Home** shows your spools, the latest file and the temperatures.<br>
+**Files** shows a picture, the print time, the weight and the spools of each file.
 
 ### Before and during a print
 
@@ -54,7 +55,8 @@ These are the screens of the **beta**. The firmware's own code drew them, on a c
   <img src="doc/od3d/en/printing.webp" width="410" alt="Printing: 47 %, 1 h 52 left, ends at 21:35, slot 4 in use, next change in 12 minutes. Buttons: Speed, Live Z, Adjust, Pause, Stop print.">
 </p>
 
-**Before printing**, the printer picks the spools. In this example, slots 2 and 4 hold the same blue PLA. It takes slot 4: already started, and enough left. **While printing**, the part of the model still to print is grey.
+**Before printing**, the printer picks the spools. In this example, slots 2 and 4 hold the same blue PLA. It takes slot 4: already started, and enough left.<br>
+**While printing**, the part of the model still to print is grey.
 
 ### Spools and MMU3
 
@@ -63,7 +65,8 @@ These are the screens of the **beta**. The firmware's own code drew them, on a c
   <img src="doc/od3d/en/rub-test.webp" width="410" alt="Result of the MMU rub test: 25 cycles, no error, 1 retry. The filament slips on the way in. Advice: set the pulley speed back to 95 mm/s.">
 </p>
 
-**Spool card**: everything you can do with a spool, in one place. **Rub test**: the MMU3 pushes the filament and pulls it back several times, then tells you where it slips.
+**Spool card**: everything you can do with a spool, in one place.<br>
+**Rub test**: the MMU3 pushes the filament and pulls it back several times, then tells you where it slips.
 
 ### Calibration
 
@@ -72,7 +75,8 @@ These are the screens of the **beta**. The firmware's own code drew them, on a c
   <img src="doc/od3d/en/pressure-advance.webp" width="410" alt="Pressure advance of slot 1: 0.0350 measured, confidence 87 out of 100, with three force curves.">
 </p>
 
-**Assistant**: green is done, orange is to do, yellow is done by hand. **Pressure advance (PA)**: the load cell measures the right value for each spool.
+**Assistant**: green is done, orange is to do, yellow is done by hand.<br>
+**Pressure advance (PA)**: the load cell measures the right value for each spool.
 
 ### Themes and errors
 
@@ -81,7 +85,8 @@ These are the screens of the **beta**. The firmware's own code drew them, on a c
   <img src="doc/od3d/en/error.webp" width="410" alt="MMU error screen: FINDA didn't trigger, during loading of slot 3, with the link prusa.io/04101. Buttons: Retry, Slowly, Stop the print.">
 </p>
 
-**Themes**: bring your own colours and pictures. Text stays light on dark in every theme. **Errors**: what happened, at which step, and what you can do.
+**Themes**: bring your own colours and pictures. Text stays light on dark in every theme.<br>
+**Errors**: what happened, at which step, and what you can do.
 
 ### Pen mode (CORE One only, experimental)
 
@@ -176,9 +181,9 @@ Each printer has its own file. Take the one with the exact name.
 | Printer | File to download | State |
 |---|---|---|
 | **CORE One**, One+, One+ Gen2, with or without MMU3 | Stable: `coreone_release_boot_8.0.3-OD3D.44.bbf`<br>Beta: `coreone_release_boot_9.1.0-OD3D.53.bbf` | the project's printer is a CORE One with MMU3 |
-| **CORE One L**, with or without MMU3 | Stable: `coreonel_release_boot_8.0.3_OD3D.44.bbf`<br>Beta: `coreonel_release_boot_9.1.0_OD3D.53.bbf` | never tried on a printer |
-| **CORE One INDX** | Stable: `coreone_indx_release_boot_8.0.3_OD3D.44.bbf`<br>Beta: `coreone_indx_release_boot_9.1.0_OD3D.53.bbf` | never tried on a printer |
-| **CORE One L INDX** | Stable: `coreonel_indx_release_boot_8.0.3_OD3D.44.bbf`<br>Beta: `coreonel_indx_release_boot_9.1.0_OD3D.53.bbf` | never tried on a printer |
+| **CORE One L**, with or without MMU3 | Stable: `coreonel_release_boot_8.0.3_OD3D.44.bbf`<br>Beta: `coreonel_release_boot_9.1.0_OD3D.53.bbf` | not tried on a printer yet |
+| **CORE One INDX** | Stable: `coreone_indx_release_boot_8.0.3_OD3D.44.bbf`<br>Beta: `coreone_indx_release_boot_9.1.0_OD3D.53.bbf` | not tried on a printer yet |
+| **CORE One L INDX** | Stable: `coreonel_indx_release_boot_8.0.3_OD3D.44.bbf`<br>Beta: `coreonel_indx_release_boot_9.1.0_OD3D.53.bbf` | not tried on a printer yet |
 | MK4, MK3.5, MK3.9, XL, MINI | none | not supported |
 
 - GitHub builds all four files for each version and runs the automatic tests. This does not replace a test on a real printer.

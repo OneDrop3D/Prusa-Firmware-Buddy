@@ -2,12 +2,16 @@
 #include "crash_od3d.hpp"
 
 #include "crash_math_od3d.hpp"
+#include "ui_sounds_od3d.hpp"
 
 #include <bsod_gui.hpp>
+#include <common/timing.h>
+#include <config_store/store_instance.hpp>
 #include <crash_dump/dump.hpp>
 #include <crash_dump/dump_parse.hpp>
 #include <device/hal.h>
 #include <error_codes.hpp>
+#include <sound.hpp>
 
 #include <array>
 #include <cstdio>
@@ -43,12 +47,48 @@ namespace {
         crash_dump::force_save_message_without_dump(crash_dump::MsgType::BSOD, std::to_underlying(ErrCode::ERR_SYSTEM_INTERNAL_ERROR), msg.data(), fault_title);
     }
 
+    ErrorSound error_sound;
+
+    void run(ErrorSound::Do action) {
+        switch (action) {
+        case ErrorSound::Do::nothing:
+            return;
+        case ErrorSound::Do::crash:
+            ui_sounds::play(ui_sounds::ErrorCue::crash);
+            return;
+        case ErrorSound::Do::alarm:
+            sound::play(SoundType::critical_alert);
+            return;
+        case ErrorSound::Do::alarm_stop:
+            sound::stop();
+            return;
+        case ErrorSound::Do::reminder:
+            ui_sounds::play(ui_sounds::ErrorCue::reminder);
+            return;
+        }
+    }
+
 } // namespace
 
 void prepare_message() {
     if (message_missing(crash_dump::dump_is_valid() && !crash_dump::dump_is_displayed(), message_fresh())) {
         write_fault_message();
     }
+}
+
+void sound_start() {
+    // Le mode se lit dans l'EEPROM : Sound::restore_from_eeprom() ne passe pas par un démarrage sur l'écran d'erreur
+    run(error_sound.start(thermal(crash_dump::message_get_type(), crash_dump::load_message_error_code()), config_store().sound_mode.get() == SoundMode::silent, ticks_ms()));
+}
+
+void sound_step() {
+    run(error_sound.step(ticks_ms()));
+}
+
+void sound_mute() {
+    error_sound.mute();
+    sound::stop();
+    ui_sounds::stop();
 }
 
 } // namespace od3d::crash

@@ -11,4 +11,10 @@ bool message_fresh();
 /// adresse du défaut), pour l'écran, Connect et nos rapports
 void prepare_message();
 
+/// Son de l'écran d'erreur, selon le message en flash et le mode Silencieux de Prusa ; step() à chaque LOOP, mute() à la
+/// molette. Tâche d'affichage seulement
+void sound_start();
+void sound_step();
+void sound_mute();
+
 } // namespace od3d::crash

@@ -9,6 +9,7 @@
 #include <bsod_gui.hpp>
 #include <img_resources.hpp>
 #include <find_error.hpp>
+#include <feature/od3d/crash_od3d.hpp>
 
 #include <option/has_leds.h>
 #if HAS_LEDS()
@@ -53,7 +54,7 @@ ScreenError::ScreenError()
     header.SetIcon(&img::error_16x16);
 
     sound::stop();
-    sound::play(SoundType::critical_alert);
+    od3d::crash::sound_start(); // OneDrop3D : l'alarme de Prusa 10 s pour une chauffe, un son doux pour un plantage
 
     if constexpr (!GuiDefaults::EnableDialogBigLayout) {
         txt_err_desc.set_font(Font::small);
@@ -169,7 +170,10 @@ void ScreenError::windowEvent([[maybe_unused]] window_t *sender, GUI_event_t eve
     case GUI_event_t::KNOB:
     case GUI_event_t::HOLD:
     case GUI_event_t::CLICK:
-        sound::stop();
+        od3d::crash::sound_mute(); // OneDrop3D : rappels compris
+        break;
+    case GUI_event_t::LOOP:
+        od3d::crash::sound_step();
         break;
     default:
         break;

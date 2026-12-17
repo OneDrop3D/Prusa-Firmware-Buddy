@@ -63,6 +63,11 @@ void preview(Cue cue) {
     pending = uint8_t(cue);
 }
 
+void play(ErrorCue cue) {
+    pending_level = uint8_t(Level::soft);
+    pending = uint8_t(cue);
+}
+
 void stop() {
     pending = stop_request;
 }
@@ -72,7 +77,7 @@ void update_1ms(bool prusa_busy) {
         if (p == stop_request) {
             player.stop();
         } else if (!prusa_busy) {
-            player.start(notes_for(Cue(p)));
+            player.start(p == uint8_t(ErrorCue::crash) || p == uint8_t(ErrorCue::reminder) ? notes(ErrorCue(p)) : notes_for(Cue(p)));
             vol = volume(Level(pending_level.load()));
         }
     }

@@ -2,9 +2,11 @@
 #include <feature/od3d/crash_math_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
+#include <error_list.hpp> // celle de la CORE One (CMakeLists.txt)
 
 #include <cstring>
 #include <string>
+#include <string_view>
 
 using namespace od3d;
 using crash_dump::MsgType;
@@ -118,4 +120,63 @@ TEST_CASE("crash: an unreadable task name never reaches the screen") {
     char full[] = { 'a', '\n' }; // sans zéro final
     crash::keep_printable(full);
     CHECK(full[1] == '\0');
+}
+
+TEST_CASE("crash: every heating error keeps the alarm, a crash does not") {
+    // Doute : toute erreur de Prusa qui parle de chauffe, de température ou de surintensité garde l'alarme
+    for (const ErrDesc &e : error_list) {
+        const uint16_t code = uint16_t(e.err_code);
+        const std::string_view title = e.err_title;
+        INFO(code << " " << title);
+        bool hot = code / 100 % 10 == 2;
+        for (const char *word : { "HEAT", "TEMP ", "TEMPERATURE", "THERMAL", "BURN", "NOZZLE HEATER", "BED ERROR", "AC CONTROLLER", "PUPPY", "Heater" }) {
+            hot = hot || title.find(word) != title.npos;
+        }
+        if (hot) {
+            CHECK(crash::thermal(MsgType::RSOD, code));
+        }
+    }
+    CHECK(crash::thermal(MsgType::RSOD, 0)); // écran rouge sans code : doute
+    CHECK(crash::thermal(MsgType::RSOD, 31999)); // code inconnu
+    CHECK(crash::thermal(MsgType::RSOD, 31042));
+    CHECK(crash::thermal(MsgType::EMPTY, 31538)); // message illisible
+    CHECK(crash::thermal(MsgType(9), 0));
+
+    CHECK(!crash::thermal(MsgType::BSOD, 31538));
+    CHECK(!crash::thermal(MsgType::IWDGW, 31538));
+    CHECK(!crash::thermal(MsgType::STACK_OVF, 31538));
+    CHECK(!crash::thermal(MsgType::RSOD, uint16_t(ErrCode::ERR_SYSTEM_EMERGENCY_STOP)));
+    CHECK(!crash::thermal(MsgType::RSOD, uint16_t(ErrCode::ERR_ELECTRO_HOMING_ERROR_Z)));
+    CHECK(!crash::thermal(MsgType::FATAL_WARNING, uint16_t(ErrCode::WARNING_DIFFERENT_FW_REQUIRED)));
+}
+
+TEST_CASE("crash: the error screen sound over time") {
+    using Sound = crash::ErrorSound;
+    using Do = Sound::Do;
+    // Le compteur de ms repasse par zéro au bout de 49 jours : pas de coupure de l'alarme au passage
+    for (const uint32_t t0 : { uint32_t(0), uint32_t(1'000), uint32_t(0xffffff00) }) {
+        Sound s;
+        CHECK(s.start(true, false, t0) == Do::alarm);
+        CHECK(s.step(t0 + 9'999) == Do::nothing);
+        CHECK(s.step(t0 + 10'000) == Do::alarm_stop);
+        CHECK(s.step(t0 + 39'999) == Do::nothing);
+        CHECK(s.step(t0 + 40'000) == Do::reminder);
+        CHECK(s.step(t0 + 40'100) == Do::nothing);
+        CHECK(s.step(t0 + 70'000) == Do::reminder);
+        s.mute();
+        CHECK(s.step(t0 + 1'000'000) == Do::nothing);
+    }
+    Sound s;
+    CHECK(s.start(true, true, 0) == Do::alarm); // Silencieux : l'alarme de chauffe sonne quand même 10 s
+    CHECK(s.step(10'000) == Do::alarm_stop);
+    CHECK(s.step(1'000'000) == Do::nothing);
+
+    CHECK(s.start(false, false, 0) == Do::crash);
+    CHECK(s.step(1'000'000) == Do::nothing); // une fois, puis silence
+    CHECK(s.start(false, true, 0) == Do::nothing);
+    CHECK(s.step(1'000'000) == Do::nothing);
+
+    CHECK(s.start(true, false, 0) == Do::alarm); // coupée à la molette pendant l'alarme : aucun rappel ensuite
+    s.mute();
+    CHECK(s.step(60'000) == Do::nothing);
 }

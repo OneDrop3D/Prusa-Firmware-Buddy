@@ -5,6 +5,7 @@
 #include <crash_dump/dump.hpp>
 
 #include <cstddef>
+#include <cstdint>
 #include <span>
 
 namespace od3d::crash {
@@ -35,5 +36,84 @@ constexpr void keep_printable(std::span<char> text) {
         }
     }
 }
+
+/// Erreur de chauffe, ou peut-être : l'alarme de Prusa est gardée. Seul un code sûrement étranger aux chauffes l'adoucit.
+/// Les codes de Prusa : XXYZZ, Y la famille (lib/Prusa-Error-Codes/README.md)
+constexpr bool thermal(crash_dump::MsgType type, uint16_t code) {
+    using crash_dump::MsgType;
+    if (type == MsgType::BSOD || type == MsgType::IWDGW || type == MsgType::STACK_OVF) {
+        return false; // plantage du firmware
+    }
+    if (type != MsgType::RSOD && type != MsgType::FATAL_WARNING) {
+        return true; // message illisible
+    }
+    const uint16_t c = code % 1000;
+    switch (c / 100) {
+    case 1: // mécanique
+        return c == 140; // risque de brûlure
+    case 3: // électronique : prise d'origine, USB et MMU ; le reste touche au courant des chauffes ou à leurs cartes
+        return !(c == 301 || c == 304 || c == 305 || c == 306 || c == 307 || c == 310 || (c >= 311 && c <= 318) || c == 323 || c == 324);
+    case 5: // système : les cartes qui pilotent une chauffe (plateau, tête, chambre) qui ne répondent plus
+        return c <= 503 || (c >= 511 && c <= 522) || c == 539;
+    case 4: // connexion
+    case 6: // chargeur de démarrage
+    case 7: // avertissements
+    case 8: // questions de Connect
+        return false;
+    default: // 2, température ; 0 et 9 : sans code, ou code inconnu
+        return true;
+    }
+}
+
+/// Le son de l'écran d'erreur dans le temps. Plantage : un son doux, une fois, rien en mode Silencieux. Erreur de chauffe :
+/// l'alarme de Prusa 10 s, puis un bip doux toutes les 30 s jusqu'à la molette ; en mode Silencieux, l'alarme seulement
+class ErrorSound {
+public:
+    enum class Do : uint8_t {
+        nothing,
+        crash,
+        alarm,
+        alarm_stop,
+        reminder,
+    };
+
+    static constexpr uint32_t alarm_ms = 10'000;
+    static constexpr uint32_t reminder_ms = 30'000;
+
+    constexpr Do start(bool is_thermal, bool silent_mode, uint32_t now) {
+        phase = is_thermal ? Phase::alarm : Phase::off;
+        silent = silent_mode;
+        since = now;
+        return is_thermal ? Do::alarm : (silent ? Do::nothing : Do::crash);
+    }
+
+    constexpr Do step(uint32_t now) {
+        if (phase == Phase::alarm && now - since >= alarm_ms) {
+            phase = silent ? Phase::off : Phase::reminders;
+            since = now;
+            return Do::alarm_stop;
+        }
+        if (phase == Phase::reminders && now - since >= reminder_ms) {
+            since = now;
+            return Do::reminder;
+        }
+        return Do::nothing;
+    }
+
+    /// Molette : plus rien, rappels compris
+    constexpr void mute() {
+        phase = Phase::off;
+    }
+
+private:
+    enum class Phase : uint8_t {
+        off,
+        alarm,
+        reminders,
+    };
+    Phase phase = Phase::off;
+    bool silent = false;
+    uint32_t since = 0;
+};
 
 } // namespace od3d::crash

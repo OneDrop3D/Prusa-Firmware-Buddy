@@ -3,6 +3,7 @@
 #include "PrusaGcodeSuite.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <core/serial.h>
 #include <gcode/parser.h>
 #include <option/has_indx.h>
@@ -41,7 +42,7 @@ void PrusaGcodeSuite::M1990() {
             continue;
         }
         const float distance = std::clamp(parser.value_linear_units(), -max_distance, max_distance);
-        if (distance == 0) {
+        if (!std::isfinite(distance) || distance == 0) {
             continue;
         }
         // Vitesse de la prise d'origine (fr = 0) : c'est à elle que la détection de calage est réglée

@@ -63,7 +63,7 @@ public:
         requires(!ram_only)
     {
         if (raw_data.size() != sizeof(value_type)) {
-            std::terminate();
+            return; // OneDrop3D : écrit par une autre version ; valeur par défaut, pas un redémarrage en boucle
         }
 
         memcpy(&data, raw_data.data(), sizeof(value_type));

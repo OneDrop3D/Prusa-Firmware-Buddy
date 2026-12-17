@@ -158,7 +158,7 @@ public:
 
     void init(uint8_t index, const Bytes &raw_data) {
         if ((raw_data.size() != sizeof(value_type)) || (index >= item_count)) {
-            std::terminate();
+            return; // OneDrop3D : écrit par une autre version ; valeur par défaut, pas un redémarrage en boucle
         }
 
         memcpy(&(data_array[index]), raw_data.data(), sizeof(value_type));

@@ -1,6 +1,7 @@
 #include "string_view_utf8.hpp"
 
 #include <stdarg.h>
+#include <algorithm>
 #include <exception>
 #include <bitset>
 #include <bsod/bsod.h>
@@ -86,7 +87,8 @@ void FormatBuilder::add_param_impl([[maybe_unused]] const size_t unused, ...) {
     }
 
     // parameter buffered successfully
-    target_idx += result_vsnprinf + 1; // + 1 -> null-termination character
+    // OneDrop3D : un paramètre coupé remplit le tampon ; les suivants sont vides au lieu d'écrire au-delà
+    target_idx = std::min<size_t>(target_idx + result_vsnprinf + 1, params.buffer.size_bytes()); // + 1 -> null-termination character
 }
 
 StringReaderUtf8::StringReaderUtf8(const string_view_utf8 &view)
@@ -264,7 +266,7 @@ void StringReaderUtf8::advance() {
 
 uint8_t StringReaderUtf8::peek() const {
     if (parameters && switched_to_param_buffer) {
-        return *(parameters->buffer.data() + parameter_idx);
+        return parameter_idx < parameters->buffer.size_bytes() ? *(parameters->buffer.data() + parameter_idx) : '\0';
     }
 
     switch (view_.type()) {

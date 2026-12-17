@@ -13602,12 +13602,8 @@ msgstr ""
 "Min.)."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid ""
-"Orange bars: speeds to avoid. Measured up to %d mm/s, the limit of the "
-"accelerometer."
-msgstr ""
-"Orange Balken: zu meidende Tempi. Gemessen bis %d mm/s, der Grenze des "
-"Sensors."
+msgid "Orange bars: speeds to avoid. Above %d mm/s, the accelerometer misses some vibrations."
+msgstr "Orange Balken: zu meidende Tempi. Über %d mm/s entgehen dem Sensor einige Vibrationen."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."

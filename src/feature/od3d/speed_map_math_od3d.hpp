@@ -56,6 +56,16 @@ Pass pass_for(float v, float accel, float cruise_s, float margin_mm, float delay
 /// La distance parcourue d (mm, depuis le départ du passage) est dans la partie à vitesse constante mesurée
 bool in_cruise(const Pass &pass, float d);
 
+/// Dernière vitesse de start à end, par pas de step, dont la fréquence des pas complets (full_steps_per_mm × v) reste sous
+/// la moitié de la cadence sample_hz : au-dessus, l'accéléromètre ne la voit plus
+constexpr float last_visible_speed(float full_steps_per_mm, float sample_hz, float start, float step, float end) {
+    float v = start;
+    while (v + step <= end && (v + step) * full_steps_per_mm < sample_hz / 2.f) {
+        v += step;
+    }
+    return v;
+}
+
 /// Bout commun (coordonnée basse) des passages d'un axe : chaque vitesse va de là à là + length et en revient. Elle
 /// repart donc où la précédente s'est arrêtée, sans déplacement de recentrage, et l'aller vaut le retour. Le plus long
 /// passage (top_length, la vitesse la plus haute) est centré sur centre.

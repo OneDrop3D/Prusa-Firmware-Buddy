@@ -109,6 +109,13 @@ TEST_CASE("vitesses : passages d'un axe sans recentrage") {
     }
 }
 
+TEST_CASE("vitesses : jusqu'où l'accéléromètre voit les pas des moteurs") {
+    CHECK(last_visible_speed(12.5f, 1344.f, 20, 5, 80) == 50.f); // CORE One : 625 Hz à 50 mm/s, 687 à 55
+    CHECK(last_visible_speed(101.587f / 8, 1344.f, 20, 5, 80) == 50.f); // courroies 1,5GT : 635 Hz
+    CHECK(last_visible_speed(6.25f, 1344.f, 20, 5, 80) == 80.f); // CORE One L : 500 Hz, toute la carte
+    CHECK(last_visible_speed(100.f, 1344.f, 20, 5, 80) == 20.f);
+}
+
 TEST_CASE("vitesses : médiane") {
     CHECK(median(std::vector<float> {}) == 0.f);
     CHECK(median(std::vector<float> { 3, 1, 2 }) == 2.f);

@@ -19,13 +19,19 @@ namespace od3d::speed_map {
 
 inline constexpr float speed_start = 20.f; ///< mm/s
 inline constexpr float speed_step = 5.f;
-/// 20 à 80 mm/s (V-07, étude F34) : la fréquence des pas complets des moteurs vaut 6,25 × v Hz (500 Hz à 80 mm/s ;
-/// 6,35 × v avec les courroies 1,5GT de la Gen2, 101,587 pas/mm) et approche au-delà la moitié de l'échantillonnage de
-/// l'accéléromètre (~1 344 Hz), qui ne la capte plus : une carte plus haute ne serait pas fiable. Rien n'en est calculé :
-/// les vitesses sont mesurées. Le pas de 5 mm/s garde des voisines de chaque côté pour la base locale.
+/// 20 à 80 mm/s (V-07, étude F34). Fréquence des pas complets des moteurs : 12,5 × v Hz sur la CORE One (moteurs de 400
+/// pas, 8 micro-pas, 100 micro-pas/mm ; 12,7 × v avec les courroies 1,5GT de la Gen2), 6,25 × v sur la CORE One L (200 pas,
+/// 16 micro-pas). L'accéléromètre (~1 344 Hz) ne voit que les vibrations sous 672 Hz : sur la CORE One, celle des pas lui
+/// échappe au-dessus de 53 mm/s (affaiblie et repliée), d'où reliable_speed() ; la moitié (6,25 × v) reste visible
+/// jusqu'à 80. Rien n'est calculé de ces fréquences : les vitesses sont mesurées, et les barres montrées jusqu'à 80. Le pas de
+/// 5 mm/s garde des voisines de chaque côté pour la base locale.
 inline constexpr size_t speed_count = 13;
 inline constexpr float speed_end = speed_start + (speed_count - 1) * speed_step;
 static_assert(speed_end == 80.f);
+
+/// Vitesse la plus haute de la carte où l'accéléromètre voit encore la vibration des pas complets : 50 mm/s sur la CORE
+/// One, 80 (toute la carte) sur la CORE One L. Au-dessus, une vitesse sans barre haute n'est pas forcément bonne
+float reliable_speed();
 
 inline constexpr uint8_t axis_count = 2; ///< X, Y
 

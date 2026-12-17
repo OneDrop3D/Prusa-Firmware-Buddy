@@ -13507,12 +13507,8 @@ msgid ""
 msgstr "Fissa l'accelerometro all'estrusore, poi Avvia (X e Y, circa 1 min)."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid ""
-"Orange bars: speeds to avoid. Measured up to %d mm/s, the limit of the "
-"accelerometer."
-msgstr ""
-"Barre arancio: velocità da evitare. Misurate fino a %d mm/s, il limite "
-"dell'accelerometro."
+msgid "Orange bars: speeds to avoid. Above %d mm/s, the accelerometer misses some vibrations."
+msgstr "Barre arancio: velocità da evitare. Oltre %d mm/s, l'accelerometro perde alcune vibrazioni."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."

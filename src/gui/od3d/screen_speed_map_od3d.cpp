@@ -116,11 +116,12 @@ void ScreenSpeedMap::show_info() {
         const speed_map::Map &m = speed_map::last();
         std::array<uint8_t, speed_map::max_critical> idx;
         const bool any = speed_map::critical(m, 0, idx) > 0 || speed_map::critical(m, 1, idx) > 0;
-        // V-07 : la plage s'arrête où l'accéléromètre ne capte plus les vibrations des moteurs (speed_map_od3d.hpp)
+        // Au-dessus de reliable_speed(), l'accéléromètre ne voit plus la vibration des pas : une barre haute compte, son
+        // absence ne prouve rien
         show_note(*this, model.foot, note_text,
-            (any ? _("Orange bars: speeds to avoid. Measured up to %d mm/s, the limit of the accelerometer.")
+            (any ? _("Orange bars: speeds to avoid. Above %d mm/s, the accelerometer misses some vibrations.")
                  : _("No critical speed up to %d mm/s, the limit of the accelerometer."))
-                .formatted(params, int(speed_map::speed_end)),
+                .formatted(params, int(speed_map::reliable_speed())),
             style::Tone::ok);
         break;
     }

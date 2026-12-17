@@ -9,6 +9,7 @@
 #include <cstdint>
 
 #include <common/marlin_server.hpp>
+#include <config_store/store_c_api.h>
 #include <config_store/store_instance.hpp>
 #include <i18n.h>
 #include <Marlin/src/gcode/calibrate/M958.hpp> // maybe_calibrate_and_get_accelerometer_sample_period
@@ -39,6 +40,8 @@ namespace {
     constexpr float delay_s = 0.03f; ///< retard possible des échantillons de l'accéléromètre (sa file)
     constexpr float filter_tau = 0.01f; ///< passe-haut à ~16 Hz : pesanteur et mouvement retirés
     constexpr uint32_t min_samples = 100; ///< en dessous, la vitesse n'est pas mesurée (NAN)
+
+    constexpr float sample_hz = 1344.f; ///< cadence de l'accéléromètre
 
     constexpr float bound_xy = 100.f; ///< course de part et d'autre du centre au plus
     constexpr float edge_margin = 10.f; ///< mm gardés aux bords de la course
@@ -210,7 +213,7 @@ namespace {
 
         PrusaAccelerometer accelerometer;
         const auto period = vibrate_measure::maybe_calibrate_and_get_accelerometer_sample_period(accelerometer, false, [](float) -> vibrate_measure::Result<void> { return {}; });
-        const float sample_period = period.has_value() ? period.value() : 1.f / 1344.f;
+        const float sample_period = period.has_value() ? period.value() : 1.f / sample_hz;
 
         for (uint8_t a = 0; a < axis_count; ++a) {
             axis_now = a;
@@ -248,6 +251,10 @@ void run() {
 
     last_status = measure_map();
     ++revisions;
+}
+
+float reliable_speed() {
+    return last_visible_speed(get_steps_per_unit_x() / float(get_microsteps_x()), sample_hz, speed_start, speed_step, speed_end);
 }
 
 void request_stop() {

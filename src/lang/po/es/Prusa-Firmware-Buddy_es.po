@@ -13513,12 +13513,8 @@ msgstr ""
 "Fija el acelerómetro al extrusor y pulsa Iniciar (X e Y, 1 min aprox.)."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid ""
-"Orange bars: speeds to avoid. Measured up to %d mm/s, the limit of the "
-"accelerometer."
-msgstr ""
-"Barras naranjas: velocidades a evitar. Medido hasta %d mm/s, el límite del "
-"acelerómetro."
+msgid "Orange bars: speeds to avoid. Above %d mm/s, the accelerometer misses some vibrations."
+msgstr "Barras naranjas: velocidades a evitar. Por encima de %d mm/s, el acelerómetro no capta todo."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."

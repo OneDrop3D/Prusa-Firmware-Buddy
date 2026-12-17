@@ -112,12 +112,27 @@ TEST_CASE("ni rechargement ni purge : même emplacement, même matière") {
     CHECK_FALSE(skip_reload(2, std::nullopt, true)); // rien de confirmé
 }
 
-TEST_CASE("mémoire du filament : effacée pendant une commande, pas d'écriture pendant l'impression") {
-    CHECK(slot_to_keep(true, false, 2) == no_slot);
-    CHECK(slot_to_keep(true, true, 2) == no_slot); // 1er changement d'outil de l'impression
-    CHECK_FALSE(slot_to_keep(false, true, 2));
-    CHECK(slot_to_keep(false, false, 2) == uint8_t(2));
-    CHECK(slot_to_keep(false, false, 0xff) == no_slot);
+TEST_CASE("mémoire du filament : effacée pendant une commande, écrite au repos") {
+    CHECK(slot_to_keep(true, false, 2, 0) == no_slot);
+    CHECK(slot_to_keep(true, true, 2, 0) == no_slot); // 1er changement d'outil de l'impression
+    CHECK(slot_to_keep(true, true, 2, print_settle_ms) == no_slot);
+    CHECK(slot_to_keep(false, false, 2, 0) == uint8_t(2));
+    CHECK(slot_to_keep(false, false, 0xff, 0) == no_slot);
+}
+
+TEST_CASE("mémoire du filament : pendant une impression, une minute après le chargement") {
+    CHECK_FALSE(slot_to_keep(false, true, 2, 0)); // multicouleur : pas d'écriture à chaque changement
+    CHECK_FALSE(slot_to_keep(false, true, 2, print_settle_ms - 1));
+    CHECK(slot_to_keep(false, true, 2, print_settle_ms) == uint8_t(2));
+    CHECK_FALSE(slot_to_keep(false, true, no_slot, print_settle_ms)); // pas sûr : rien à écrire
+
+    // Coupure de courant au milieu d'une impression d'une couleur : l'emplacement revient au démarrage
+    Record stored = *record_update(Record {}, *slot_to_keep(false, true, certain_slot(3, 3), print_settle_ms), "PLA", 1'700'000'000);
+    BootView v = agreeing(3);
+    v.stored = stored;
+    CHECK(boot_decision(v) == Boot::restore);
+    // Déjà écrit : pas une 2e fois
+    CHECK_FALSE(record_update(stored, *slot_to_keep(false, true, 3, 10 * print_settle_ms), "PLA", 1'700'000'600));
 }
 
 TEST_CASE("emplacement sûr : jamais l'ancien d'un changement d'outil interrompu") {
@@ -154,10 +169,10 @@ TEST_CASE("retour du 25/11 : arrêt pendant le changement PETG → PLA, jamais �
     // PETG (emplacement 3) gardé dans la buse, enregistré
     Record stored = make_record(Record {}, 3, "PETG", 1'700'000'000);
     // Changement vers le PLA (emplacement 0) : la commande efface l'enregistrement
-    stored = *record_update(stored, *slot_to_keep(true, true, certain_slot(3, 0)), "", 1'700'000'100);
+    stored = *record_update(stored, *slot_to_keep(true, true, certain_slot(3, 0), 0), "", 1'700'000'100);
     CHECK(stored.slot == no_slot);
     // Arrêt de l'impression au milieu : Prusa garde 3, le MMU finit de charger 0. Au repos, rien n'est réécrit
-    const auto keep = slot_to_keep(false, false, certain_slot(3, 0));
+    const auto keep = slot_to_keep(false, false, certain_slot(3, 0), 0);
     REQUIRE(keep);
     CHECK_FALSE(record_update(stored, *keep, "PETG", 1'700'000'200));
     // Au démarrage suivant (mise à jour, flash du MMU) : rien à restaurer, comportement de Prusa
@@ -171,7 +186,7 @@ TEST_CASE("retour du 25/11 : arrêt pendant le changement PETG → PLA, jamais �
 TEST_CASE("retour du 25/11 : matière de l'emplacement chargé changée, filament oublié au démarrage") {
     Record stored = pla_in(2);
     // L'emplacement 2, toujours chargé du PLA, est renommé PETG : l'enregistrement garde le PLA
-    CHECK_FALSE(record_update(stored, *slot_to_keep(false, false, certain_slot(2, 2)), "PETG", 1'800'000'000));
+    CHECK_FALSE(record_update(stored, *slot_to_keep(false, false, certain_slot(2, 2), 0), "PETG", 1'800'000'000));
     BootView v = agreeing(2);
     v.stored = stored;
     v.material_matches = make_record(stored, stored.slot, "PETG", stored.time) == stored; // comme step()

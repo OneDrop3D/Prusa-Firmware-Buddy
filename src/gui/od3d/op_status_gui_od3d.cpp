@@ -26,6 +26,7 @@
 #include <utils/timing/rate_limiter.hpp>
 #include <utils/string_builder.hpp>
 #if HAS_MMU2()
+    #include <feature/od3d/filament_memory_od3d.hpp>
     #include <mmu2/mmu2_error_converter.h>
 #endif
 
@@ -503,6 +504,11 @@ void gui_step() {
     const std::optional<atelier::Request> request = atelier::peek_request();
     s.action = action_of(request, mode, marlin_client::is_printing());
     s.slot = request ? request->slot : no_slot;
+#if HAS_MMU2()
+    if (!request && s.action == Action::unload) {
+        s.slot = filament_memory::loaded_slot().value_or(no_slot); // lancé par Prusa (départ d'une impression) : « Déchargement 2 », la bobine qui sort
+    }
+#endif
     tracker.feed(s, now_ms);
     if (lost) {
         tracker.cancel_lost(); // l'opération continue : un échec ensuite reste affiché

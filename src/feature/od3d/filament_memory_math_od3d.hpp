@@ -112,14 +112,19 @@ constexpr bool skip_reload(uint8_t requested, std::optional<uint8_t> loaded, boo
     return loaded == requested && same_material;
 }
 
+/// Pendant une impression, l'emplacement n'est écrit qu'une fois chargé depuis ce temps : une coupure de courant ne
+/// l'oublie plus (sans lui, ni fin de bobine, ni relais, ni poids jusqu'à la fin d'une reprise sans T), et une impression
+/// multicouleur n'use pas l'EEPROM à chaque changement
+inline constexpr uint32_t print_settle_ms = 60'000;
+
 /// Emplacement à garder maintenant. Pendant une commande du MMU : aucun (une coupure à ce moment ne doit rien faire
-/// restaurer). Pendant une impression, rien n'est écrit (pas d'écriture à chaque changement d'outil : la 1re commande
-/// a déjà effacé l'enregistrement). Sinon : celui que Prusa croit chargé, s'il est sûr (l'appelant passe certain_slot).
-constexpr std::optional<uint8_t> slot_to_keep(bool command_in_progress, bool printing, uint8_t prusa_slot) {
+/// restaurer). Sinon : celui que Prusa croit chargé, s'il est sûr (l'appelant passe certain_slot) ; pendant une impression,
+/// seulement s'il n'a pas changé depuis print_settle_ms (steady_ms). nullopt : rien à écrire
+constexpr std::optional<uint8_t> slot_to_keep(bool command_in_progress, bool printing, uint8_t prusa_slot, uint32_t steady_ms) {
     if (command_in_progress) {
         return no_slot;
     }
-    if (printing) {
+    if (printing && (prusa_slot >= slots || steady_ms < print_settle_ms)) {
         return std::nullopt;
     }
     return prusa_slot < slots ? prusa_slot : no_slot;

@@ -4,7 +4,8 @@
 /// - Mémoire : config_store « OD3D Loaded Filament » (emplacement, matière, date), tenue à jour par step() d'après
 ///   l'état de Prusa (MMU2::get_current_tool) quand il est sûr (certain_slot : aucun changement d'outil interrompu) :
 ///   effacée dès qu'une commande du MMU commence (chargement, déchargement, changement d'outil, éjection, coupe) ou que
-///   l'emplacement n'est plus sûr, réécrite quand l'imprimante est au repos hors impression. La matière est celle du
+///   l'emplacement n'est plus sûr, réécrite quand l'imprimante est au repos, ou une minute après pendant une impression
+///   (coupure de courant). La matière est celle du
 ///   chargement : changer ensuite celle de l'emplacement chargé ne la réécrit pas.
 /// - Démarrage du MMU : si FINDA et le capteur de l'extrudeur voient du filament, que le MMU ne contredit pas
 ///   l'emplacement et que sa matière n'a pas changé, Prusa le reprend comme après un changement d'outil réussi

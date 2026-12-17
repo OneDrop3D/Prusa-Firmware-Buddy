@@ -1,9 +1,9 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 209 fichiers, +2855 -464 lignes, 718 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 210 fichiers, +2950 -434 lignes, 752 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
 9	1	1	ProjectOptions.cmake
-129	112	7	README.md
+222	82	39	README.md
 5	4	3	include/guiconfig/GuiDefaults.hpp
 13	0	3	include/marlin/Configuration_COREONE.h
 10	0	3	include/marlin/Configuration_COREONEL.h
@@ -57,6 +57,7 @@
 19	11	3	src/common/gcode/gcode_reader_any.cpp
 11	0	5	src/common/gcode/gcode_reader_interface.hpp
 14	0	2	src/common/loadcell.cpp
+2	0	2	src/common/marlin_client.cpp
 30	16	12	src/common/marlin_print_preview.cpp
 36	9	24	src/common/marlin_server.cpp
 11	0	3	src/common/media_prefetch/media_prefetch.cpp

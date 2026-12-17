@@ -24,7 +24,11 @@ const Sample &now();
 /// La dernière action échouée (shown() == false : rien)
 const Failure &failure();
 
-/// Change à chaque changement de now() ou de failure()
+/// L'impression est en pause, sa raison est dans text() (pause_reason_od3d.hpp) : elle passe avant un échec d'avant, et
+/// après une opération en cours, sauf si c'est elle que le MMU ne finit pas
+bool shows_pause();
+
+/// Change à chaque changement de now(), de failure() ou de la raison de la pause
 uint8_t serial();
 
 /// L'utilisateur a refermé l'échec
@@ -54,7 +58,8 @@ const char *instruction_text(uint16_t phase);
 void action_text(std::span<char> out, Action action, uint8_t slot);
 
 /// Le texte du bandeau, traduit : « action · étape » de l'opération en cours (« action · Annulation... » quand on
-/// l'annule), « Échec : action · étape » d'une erreur en cours ou de la dernière action échouée ; vide sinon. Écrit à
+/// l'annule), « Pause · demandée par le fichier », « Échec : action · étape » d'une erreur en cours ou de la dernière
+/// action échouée ; vide sinon. Écrit à
 /// chaque appel dans un tampon unique de 128 octets (UI-03 : plus de coupure à 47 octets ; le bandeau coupe aux espaces)
 const char *text();
 

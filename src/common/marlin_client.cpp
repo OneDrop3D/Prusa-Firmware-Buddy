@@ -20,6 +20,7 @@
 #include "utility_extensions.hpp"
 #include "tasks.hpp"
 #include <utils/string_builder.hpp>
+#include <feature/od3d/pause_reason_od3d.hpp> // OneDrop3D (17/12)
 
 #if HAS_SELFTEST()
     #include <selftest_types.hpp>
@@ -312,6 +313,7 @@ void print_exit() {
 }
 
 void print_pause() {
+    od3d::pause_reason::asked(); // OneDrop3D (17/12) : bouton de l'écran, ou à distance
     _send_request_flag_to_server(RequestFlag::PrintPause);
 }
 

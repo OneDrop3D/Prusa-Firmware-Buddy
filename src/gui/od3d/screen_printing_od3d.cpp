@@ -711,6 +711,7 @@ void ScreenPrinting::update_status(bool force) {
     if (force || op_status::serial() != status_serial) {
         status_serial = op_status::serial();
         status_now(st);
+        st.opens = !op_status::shows_pause(); // raison d'une pause : on est déjà devant « Reprendre »
     }
     using K = ui::Status::Kind;
     if (st.kind == K::none || st.kind == K::info) {
@@ -731,7 +732,7 @@ void ScreenPrinting::update_status(bool force) {
         mark(spun == st ? Rect16(r.Left(), r.Top(), style::h_chrome, style::h_chrome) : r); // l'anneau seul a tourné
         model.status = st;
     }
-    band.enable(st.kind == K::ask || (st.kind == K::failed && !op_status::now().active));
+    band.enable((st.kind == K::ask && st.opens) || (st.kind == K::failed && !op_status::now().active));
     cancel.move(ui::status_cancel(printing_status(), st.purge)); // UI-02 : « Arrêter la purge » est plus large
     cancel.enable(st.kind == K::busy && st.can_cancel);
 }

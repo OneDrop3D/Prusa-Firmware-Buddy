@@ -15611,3 +15611,55 @@ msgstr "Preset"
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Filament preset:"
 msgstr "Preset:"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "requested by the file"
+msgstr "na żądanie pliku"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "sent by Connect or PrusaLink"
+msgstr "z Connect lub PrusaLink"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "USB drive unreadable, retrying"
+msgstr "USB nieczytelny, kolejna próba"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "file damaged, retrying"
+msgstr "plik uszkodzony, kolejna próba"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "file still arriving"
+msgstr "plik jeszcze się pobiera"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "the nozzle hit something"
+msgstr "dysza o coś uderzyła"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "fan not turning"
+msgstr "wentylator się nie obraca"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "wrong temperature"
+msgstr "błędna temperatura"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "repeated collisions"
+msgstr "powtarzane kolizje"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "after a power failure"
+msgstr "po zaniku zasilania"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "resuming failed, try again"
+msgstr "nie wznowiono, spróbuj znów"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "the MMU does not respond"
+msgstr "MMU nie odpowiada"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "unknown reason"
+msgstr "nieznany powód"

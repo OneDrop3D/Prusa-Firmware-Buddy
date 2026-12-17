@@ -2,6 +2,7 @@
 #include "collision_od3d.hpp"
 
 #include "force_probe_od3d.hpp"
+#include "pause_reason_od3d.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -148,6 +149,7 @@ namespace {
         }
         const bool pause = s.action == Action::pause && printing && !test;
         if (pause) {
+            pause_reason::note_collision();
             marlin_server::print_pause(); // la pause normale de Prusa, comme le bouton Pause
         }
         const uint32_t word = uint32_t(clamp_mm(p.x) + 512) | (uint32_t(clamp_mm(p.y) + 512) << 10)

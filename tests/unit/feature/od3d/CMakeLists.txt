@@ -338,3 +338,10 @@ add_executable(
   )
 target_include_directories(stylo_math_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(stylo_math_od3d_tests)
+# Plantages et écrans d'erreur (doc/od3d/ERREURS.md) : logique pure
+add_executable(crash_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/crash_od3d_test.cpp)
+target_include_directories(
+  crash_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/common ${CMAKE_SOURCE_DIR}/src/common/utils
+                          ${CMAKE_SOURCE_DIR}/lib/CrashCatcher/include
+  )
+add_catch_test(crash_od3d_tests)

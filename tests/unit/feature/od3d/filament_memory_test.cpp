@@ -120,6 +120,24 @@ TEST_CASE("mémoire du filament : effacée pendant une commande, écrite au repo
     CHECK(slot_to_keep(false, false, 0xff, 0) == no_slot);
 }
 
+TEST_CASE("déchargement : à la température du filament de la buse, jamais devinée") {
+    const auto all = [](uint8_t) { return true; };
+    CHECK(unload_slot(uint8_t(2), 2, all) == uint8_t(2));
+    // Redémarrage avec un filament dans la buse : le sélecteur ne répond pas, la mémoire suffit
+    CHECK(unload_slot(uint8_t(2), selector_unknown, all) == uint8_t(2));
+    CHECK(unload_slot(uint8_t(2), 5, all) == uint8_t(2)); // sélecteur au parking
+    // Changement d'outil interrompu : l'emplacement de Prusa n'est pas sûr, le sélecteur du MMU si
+    CHECK(unload_slot(std::nullopt, 0, all) == uint8_t(0));
+    // Ni l'un ni l'autre : la question, pas l'emplacement 1
+    CHECK_FALSE(unload_slot(std::nullopt, selector_unknown, all));
+    CHECK_FALSE(unload_slot(std::nullopt, 5, all));
+    CHECK_FALSE(unload_slot(uint8_t(2), 3, all)); // ils se contredisent
+    // Emplacement connu, sa matière non
+    const auto only_first = [](uint8_t s) { return s == 0; };
+    CHECK_FALSE(unload_slot(uint8_t(2), 2, only_first));
+    CHECK(unload_slot(uint8_t(0), 0, only_first) == uint8_t(0));
+}
+
 TEST_CASE("mémoire du filament : pendant une impression, une minute après le chargement") {
     CHECK_FALSE(slot_to_keep(false, true, 2, 0)); // multicouleur : pas d'écriture à chaque changement
     CHECK_FALSE(slot_to_keep(false, true, 2, print_settle_ms - 1));

@@ -3630,7 +3630,7 @@ msgstr "FALLO VERIFICACIÓN HASH"
 
 #: tmp_error_headers/error_list.hpp:491
 msgid "HEATBREAK COOLING TOO SLOW"
-msgstr "ENFRIAMIENTO DEL HEATBREAK DEMASIADO LENTO"
+msgstr "ENFRIAMIENTO DEL HEATBREAK MUY LENTO"
 
 #: tmp_error_headers/error_list.hpp:463
 msgid "HEATBREAK MAXTEMP ERROR"
@@ -15629,3 +15629,15 @@ msgstr "Espera a que el MMU esté listo."
 #, c-format
 msgid "violet %s"
 msgstr "%s violeta"
+
+#: src/gui/od3d/error_layout_od3d.hpp
+msgid ""
+"The firmware crashed. The heaters are off. Press reset, or turn the printer "
+"off and on again."
+msgstr ""
+"El firmware ha fallado. Los calentadores están apagados. Pulsa reset, o "
+"apaga y enciende."
+
+#: src/gui/od3d/error_layout_od3d.hpp
+msgid "Knob: mute the sound"
+msgstr "Dial: silenciar"

@@ -362,3 +362,38 @@ target_include_directories(
                           ${CMAKE_SOURCE_DIR}/lib/CrashCatcher/include
   )
 add_catch_test(crash_od3d_tests)
+
+# Écran d'erreur : tous les textes tiennent, dans nos 7 langues. Les .mo et les textes du fichier YAML viennent du test de
+# Prusa (tests/unit/lang/text_fit)
+add_executable(
+  error_layout_od3d_tests
+  ${CMAKE_CURRENT_SOURCE_DIR}/error_layout_test.cpp
+  ${CMAKE_SOURCE_DIR}/src/common/str_utils.cpp
+  ${CMAKE_SOURCE_DIR}/src/lang/string_view_utf8.cpp
+  ${CMAKE_SOURCE_DIR}/src/gui/fonts.cpp
+  ${CMAKE_SOURCE_DIR}/src/guiapi/src/Rect16.cpp
+  ${CMAKE_SOURCE_DIR}/src/lang/translator.cpp
+  ${CMAKE_SOURCE_DIR}/src/lang/translation_provider_FILE.cpp
+  ${CMAKE_SOURCE_DIR}/src/lang/gettext_string_hash.cpp
+  )
+target_include_directories(
+  error_layout_od3d_tests
+  PRIVATE ${CMAKE_SOURCE_DIR}/src
+          ${CMAKE_SOURCE_DIR}/src/common
+          ${CMAKE_SOURCE_DIR}/src/common/utils
+          ${CMAKE_SOURCE_DIR}/src/lang
+          ${CMAKE_SOURCE_DIR}/src/gui
+          ${CMAKE_SOURCE_DIR}/src/guiapi/include
+          ${PROJECT_ROOT_DIR}/tests/unit/lang/translator
+          ${PROJECT_ROOT_DIR}/tests/unit/lang/text_fit
+          ${CMAKE_BINARY_DIR}/tests/unit/lang/text_fit
+          ${CMAKE_SOURCE_DIR}/include
+          ${CMAKE_BINARY_DIR}/include
+          ${CMAKE_SOURCE_DIR}/lib/CrashCatcher/include
+  )
+target_compile_definitions(
+  error_layout_od3d_tests PRIVATE BOARD=BOARD_XBUDDY OD3D_MO_DIR="${CMAKE_BINARY_DIR}/tests/unit/lang/text_fit/MO"
+  )
+target_link_libraries(error_layout_od3d_tests SG14 buddy_utils font_data)
+add_dependencies(error_layout_od3d_tests text_fit_mo_files error_texts_extraction)
+add_catch_test(error_layout_od3d_tests)

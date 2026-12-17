@@ -91,4 +91,8 @@ void sound_mute() {
     ui_sounds::stop();
 }
 
+bool sound_on() {
+    return error_sound.on();
+}
+
 } // namespace od3d::crash

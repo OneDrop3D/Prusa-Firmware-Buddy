@@ -15627,3 +15627,15 @@ msgstr "Attendi che l'MMU sia pronto."
 #, c-format
 msgid "violet %s"
 msgstr "%s viola"
+
+#: src/gui/od3d/error_layout_od3d.hpp
+msgid ""
+"The firmware crashed. The heaters are off. Press reset, or turn the printer "
+"off and on again."
+msgstr ""
+"Il firmware si è bloccato. I riscaldatori sono spenti. Premi reset, o spegni"
+" e riaccendi."
+
+#: src/gui/od3d/error_layout_od3d.hpp
+msgid "Knob: mute the sound"
+msgstr "Manopola: togli il suono"

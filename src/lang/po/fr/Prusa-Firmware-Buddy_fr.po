@@ -3626,11 +3626,11 @@ msgstr "REFROIDISSEMENT DU HEATBREAK TROP LENT"
 
 #: tmp_error_headers/error_list.hpp:463
 msgid "HEATBREAK MAXTEMP ERROR"
-msgstr "ERREUR MAXTEMP DE LA BARRIÈRE THERMIQUE"
+msgstr "ERREUR MAXTEMP DU HEATBREAK"
 
 #: tmp_error_headers/error_list.hpp:456
 msgid "HEATBREAK MINTEMP ERROR"
-msgstr "ERREUR MINTEMP DE LA BARRIÈRE THERMIQUE"
+msgstr "ERREUR MINTEMP DU HEATBREAK"
 
 #: tmp_error_headers/error_list.hpp:918
 msgid "HEATER COIL FAULT"
@@ -3680,7 +3680,7 @@ msgstr "RISQUE DE BRÛLURE DU HOTEND"
 
 #: tmp_error_headers/error_list.hpp:827
 msgid "HOTEND HEATER OVERCURRENT"
-msgstr "SURINTENSITÉ DE L'ÉLÉMENT CHAUFFANT DE LA HOTEND"
+msgstr "SURINTENSITÉ CHAUFFE DE LA HOTEND"
 
 #. The calibrations are done for some hw_config (for example belts -> XY test/calibrations)
 #. Therefore when resetting HW configuration, we need to reset the calibrations as well
@@ -5410,7 +5410,7 @@ msgstr "CALIBRATION DU NETTOYEUR DE BUSE"
 
 #: tmp_error_headers/error_list.hpp:729
 msgid "NOZZLE HEATER OVERCURRENT"
-msgstr "SURINTENSITÉ DE L'ÉLÉMENT CHAUFFANT DE LA BUSE"
+msgstr "SURINTENSITÉ CHAUFFE DE LA BUSE"
 
 #: src/gui/screen/toolhead/screen_toolhead_settings_nozzle_offset.cpp:49
 msgid "NOZZLE OFFSET"
@@ -14933,3 +14933,15 @@ msgstr "Attendez que le MMU soit prêt."
 #, c-format
 msgid "violet %s"
 msgstr "%s violet"
+
+#: src/gui/od3d/error_layout_od3d.hpp
+msgid ""
+"The firmware crashed. The heaters are off. Press reset, or turn the printer "
+"off and on again."
+msgstr ""
+"Le firmware a planté. Les chauffes sont coupées. Appuyez sur reset, ou "
+"éteignez puis rallumez."
+
+#: src/gui/od3d/error_layout_od3d.hpp
+msgid "Knob: mute the sound"
+msgstr "Molette : couper le son"

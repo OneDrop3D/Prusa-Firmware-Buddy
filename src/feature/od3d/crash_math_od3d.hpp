@@ -105,6 +105,11 @@ public:
         phase = Phase::off;
     }
 
+    /// L'alarme ou ses rappels : c'est à la molette de les couper
+    constexpr bool on() const {
+        return phase != Phase::off;
+    }
+
 private:
     enum class Phase : uint8_t {
         off,

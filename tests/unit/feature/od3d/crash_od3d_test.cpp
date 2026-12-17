@@ -114,7 +114,8 @@ TEST_CASE("crash: a fault during the factory reset is shown, the reset is not re
 }
 
 TEST_CASE("crash: an unreadable task name never reaches the screen") {
-    char text[] = "task:\x01\xff" "ab\n";
+    char text[] = "task:\x01\xff"
+                  "ab\n";
     crash::keep_printable(text);
     CHECK(std::string(text) == "task:??ab");
     char full[] = { 'a', '\n' }; // sans zéro final
@@ -163,15 +164,19 @@ TEST_CASE("crash: the error screen sound over time") {
         CHECK(s.step(t0 + 40'000) == Do::reminder);
         CHECK(s.step(t0 + 40'100) == Do::nothing);
         CHECK(s.step(t0 + 70'000) == Do::reminder);
+        CHECK(s.on());
         s.mute();
+        CHECK(!s.on());
         CHECK(s.step(t0 + 1'000'000) == Do::nothing);
     }
     Sound s;
     CHECK(s.start(true, true, 0) == Do::alarm); // Silencieux : l'alarme de chauffe sonne quand même 10 s
     CHECK(s.step(10'000) == Do::alarm_stop);
     CHECK(s.step(1'000'000) == Do::nothing);
+    CHECK(!s.on());
 
     CHECK(s.start(false, false, 0) == Do::crash);
+    CHECK(!s.on()); // s'arrête seul : rien à couper
     CHECK(s.step(1'000'000) == Do::nothing); // une fois, puis silence
     CHECK(s.start(false, true, 0) == Do::nothing);
     CHECK(s.step(1'000'000) == Do::nothing);

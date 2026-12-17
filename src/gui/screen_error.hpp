@@ -9,6 +9,7 @@
 #include <window_header.hpp>
 #include <gui/text_error_url.hpp>
 #include <crash_dump/dump.hpp>
+#include <gui/od3d/error_layout_od3d.hpp>
 
 class ScreenError : public screen_t {
 public:
@@ -17,7 +18,7 @@ public:
 private:
     std::array<char, crash_dump::MSG_TITLE_MAX_LEN> err_title_buff;
     std::array<char, crash_dump::MSG_MAX_LEN> err_msg_buff;
-    std::array<char, 30> debug_info_buff;
+    std::array<char, od3d::error_layout::debug_size> debug_info_buff; // OneDrop3D : 30 chez Prusa, le numéro de ligne était coupé
 
 protected:
     virtual void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
@@ -37,4 +38,5 @@ protected:
     QRErrorUrlWindow qr;
 
     BasicWindow title_line;
+    window_text_t txt_mute; // OneDrop3D
 };

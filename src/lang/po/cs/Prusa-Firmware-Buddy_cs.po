@@ -15374,3 +15374,15 @@ msgstr "Počkejte, MMU není připravena."
 #, c-format
 msgid "violet %s"
 msgstr "%s fialový"
+
+#: src/gui/od3d/error_layout_od3d.hpp
+msgid ""
+"The firmware crashed. The heaters are off. Press reset, or turn the printer "
+"off and on again."
+msgstr ""
+"Firmware spadl. Vyhřívání je vypnuté. Stiskněte reset, nebo tiskárnu vypněte"
+" a zapněte."
+
+#: src/gui/od3d/error_layout_od3d.hpp
+msgid "Knob: mute the sound"
+msgstr "Tlačítko: ztlumit zvuk"

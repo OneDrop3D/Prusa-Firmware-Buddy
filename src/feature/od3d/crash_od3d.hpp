@@ -16,5 +16,6 @@ void prepare_message();
 void sound_start();
 void sound_step();
 void sound_mute();
+bool sound_on(); ///< l'alarme ou ses rappels : la molette les coupe
 
 } // namespace od3d::crash

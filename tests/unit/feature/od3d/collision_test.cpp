@@ -155,9 +155,9 @@ std::vector<Bump> lap_bumps(int count, float amplitude_g, double lap_time = 0.15
 } // namespace
 
 TEST_CASE("collision : seuils par sensibilité", "[od3d][collision]") {
-    CHECK(params_for(Sensitivity::low).threshold_g == 600.f);
-    CHECK(params_for(Sensitivity::normal).threshold_g == 400.f);
-    CHECK(params_for(Sensitivity::high).threshold_g == 250.f);
+    CHECK(params_for(Sensitivity::low).threshold_g == 1000.f);
+    CHECK(params_for(Sensitivity::normal).threshold_g == 600.f);
+    CHECK(params_for(Sensitivity::high).threshold_g == 400.f);
     CHECK(params_for(Sensitivity::low).hits == 4);
     CHECK(params_for(Sensitivity::normal).hits == 3);
     CHECK(params_for(Sensitivity::high).hits == 2);
@@ -201,57 +201,57 @@ TEST_CASE("collision : deux chocs au même endroit à plus de 15 min d'écart, a
 TEST_CASE("collision : chocs répétés au même endroit, alerte", "[od3d][collision]") {
     Trace tr;
 
-    SECTION("sensibilité normale : 3 chocs de 600 g au même endroit") {
-        tr.bumps = lap_bumps(3, 600);
+    SECTION("sensibilité normale : 3 chocs de 900 g au même endroit") {
+        tr.bumps = lap_bumps(3, 900);
         const Outcome o = run(tr, Sensitivity::normal);
         CHECK(o.hits == 3);
         REQUIRE(o.alerts == 1);
         CHECK(o.alert_times[0] > 4.0 * 5); // au 3e choc, pas avant
     }
     SECTION("2 chocs ne suffisent pas en sensibilité normale") {
-        tr.bumps = lap_bumps(2, 600);
+        tr.bumps = lap_bumps(2, 900);
         CHECK(run(tr, Sensitivity::normal).alerts == 0);
     }
-    SECTION("sensibilité faible : 600 g, 4 chocs") {
-        tr.bumps = lap_bumps(3, 700);
+    SECTION("sensibilité faible : 1 000 g, 4 chocs") {
+        tr.bumps = lap_bumps(3, 1200);
         CHECK(run(tr, Sensitivity::low).alerts == 0);
-        tr.bumps = lap_bumps(4, 700);
+        tr.bumps = lap_bumps(4, 1200);
         CHECK(run(tr, Sensitivity::low).alerts == 1);
-        tr.bumps = lap_bumps(4, 500); // sous le seuil de la sensibilité faible
+        tr.bumps = lap_bumps(4, 850); // sous le seuil de la sensibilité faible
         CHECK(run(tr, Sensitivity::low).alerts == 0);
     }
     SECTION("pendant l'impression : déplacement extrudeur arrêté") {
         tr.print = true;
         tr.noise_sd_g = 15;
-        tr.bumps = lap_bumps(3, 600, 0.20);
+        tr.bumps = lap_bumps(3, 900, 0.20);
         CHECK(run(tr, Sensitivity::normal).alerts == 1);
     }
     SECTION("pendant l'extrusion : le choc doit dépasser en plus la poussée de l'extrudeur") {
         tr.print = true;
         tr.noise_sd_g = 15;
         tr.flow_g = 800;
-        tr.bumps = lap_bumps(3, 800 + 600, 2.5); // milieu d'un côté, en pleine extrusion
+        tr.bumps = lap_bumps(3, 800 + 900, 2.5); // milieu d'un côté, en pleine extrusion
         CHECK(run(tr, Sensitivity::normal).alerts == 1);
         tr.bumps = lap_bumps(3, 900, 2.5); // 100 g au-dessus du repos seulement
         CHECK(run(tr, Sensitivity::normal).alerts == 0);
     }
     SECTION("bien au-dessus de la force normale : noyés dans une impression très bruitée, pas des chocs") {
-        tr.bumps = lap_bumps(3, 300);
-        tr.noise_sd_g = 70; // 8 × bruit de fond ≈ 450 g
+        tr.bumps = lap_bumps(3, 500);
+        tr.noise_sd_g = 110; // 8 × bruit de fond ≈ 700 g
         CHECK(run(tr, Sensitivity::high).alerts == 0);
         tr.noise_sd_g = 10; // témoin
         CHECK(run(tr, Sensitivity::high).alerts == 1);
     }
     SECTION("l'accéléromètre confirme : un choc compte double, mais il en faut 2 distincts") {
-        tr.bumps = lap_bumps(1, 600, 0.15, 3, 1.5f);
+        tr.bumps = lap_bumps(1, 900, 0.15, 3, 1.5f);
         CHECK(run(tr, Sensitivity::normal).alerts == 0);
-        tr.bumps = lap_bumps(2, 600, 0.15, 3, 1.5f);
+        tr.bumps = lap_bumps(2, 900, 0.15, 3, 1.5f);
         CHECK(run(tr, Sensitivity::normal).alerts == 1);
-        tr.bumps = lap_bumps(2, 600, 0.15, 3, 0.1f); // secousse trop faible : pas de confirmation
+        tr.bumps = lap_bumps(2, 900, 0.15, 3, 0.1f); // secousse trop faible : pas de confirmation
         CHECK(run(tr, Sensitivity::normal).alerts == 0);
     }
     SECTION("une marche (impulsion trop longue) n'est pas un choc") {
-        for (auto &b : tr.bumps = lap_bumps(3, 600)) {
+        for (auto &b : tr.bumps = lap_bumps(3, 900)) {
             b.duration_ms = 400;
         }
         const Outcome o = run(tr, Sensitivity::normal);
@@ -385,24 +385,24 @@ std::vector<Bump> three_taps(float amplitude_g) {
 TEST_CASE("collision : essai à la buse froide, trois coups sous la buse", "[od3d][collision]") {
     // Retour du 08/12 : « je tape plusieurs fois dessus et ça ne fait rien ». L'essai donnait une hauteur infinie, que le
     // détecteur ne retient jamais : sans hauteur connue (après un démarrage), rien n'était compté
-    const TapOutcome before = tap_test(INFINITY, three_taps(700), Sensitivity::normal);
+    const TapOutcome before = tap_test(INFINITY, three_taps(900), Sensitivity::normal);
     CHECK(before.pulses == 0);
     CHECK_FALSE(before.alert);
 
     // Avec la hauteur finie de l'essai : trois chocs, l'alerte (normale : 3 chocs), et la force lue en direct
-    const TapOutcome taps = tap_test(test_z_mm, three_taps(700), Sensitivity::normal);
+    const TapOutcome taps = tap_test(test_z_mm, three_taps(900), Sensitivity::normal);
     CHECK(taps.pulses == 3);
     CHECK(taps.hits == 3);
     CHECK(taps.alert);
-    CHECK(taps.best_force_g > 400.f);
+    CHECK(taps.best_force_g > params_for(Sensitivity::normal).threshold_g);
 
     // Deux coups seulement : pas d'alerte (« 2 chocs vus sur 3 »)
-    const TapOutcome two = tap_test(test_z_mm, { three_taps(700)[0], three_taps(700)[1] }, Sensitivity::normal);
+    const TapOutcome two = tap_test(test_z_mm, { three_taps(900)[0], three_taps(900)[1] }, Sensitivity::normal);
     CHECK(two.hits == 2);
     CHECK_FALSE(two.alert);
 
-    // Coups trop faibles (300 g, seuil 400 g) : relevés, jamais comptés (« aucun choc assez fort »)
-    const TapOutcome weak = tap_test(test_z_mm, three_taps(300), Sensitivity::normal);
+    // Coups trop faibles (450 g, seuil 600 g) : relevés, jamais comptés (« aucun choc assez fort »)
+    const TapOutcome weak = tap_test(test_z_mm, three_taps(450), Sensitivity::normal);
     CHECK(weak.pulses == 3);
     CHECK(weak.hits == 0);
     CHECK_FALSE(weak.alert);

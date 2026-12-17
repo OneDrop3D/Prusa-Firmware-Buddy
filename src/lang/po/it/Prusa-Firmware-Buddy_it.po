@@ -11633,10 +11633,10 @@ msgstr "Prot. collisioni"
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
 "Sensitivity\n"
-"Thresholds 600 / 400 / 250 g"
+"Thresholds 1000 / 600 / 400 g"
 msgstr ""
 "Sensibilità\n"
-"Soglie 600 / 400 / 250 g"
+"Soglie 1000 / 600 / 400 g"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""

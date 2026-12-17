@@ -11433,8 +11433,8 @@ msgid "Collision guard"
 msgstr "Sécurité collision"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid "Sensitivity\nThresholds 600 / 400 / 250 g"
-msgstr "Sensibilité\nSeuils 600 / 400 / 250 g"
+msgid "Sensitivity\nThresholds 1000 / 600 / 400 g"
+msgstr "Sensibilité\nSeuils 1000 / 600 / 400 g"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Action\nOn repeated hits"

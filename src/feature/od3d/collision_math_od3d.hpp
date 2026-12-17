@@ -28,7 +28,7 @@
 /// confirmé par l'accéléromètre compte double). Deux impulsions à moins de 0,5 s au même endroit font un seul choc.
 ///
 /// Seuils de départ, prudents : Prusa palpe à 125 g (seuil statique de la cellule) et à 40 g en continu ; le palpage
-/// XY déclenche à 40 g. Le plus petit choc compté (250 g, sensibilité élevée) vaut le double du palpage et 16 fois le
+/// XY déclenche à 40 g. Le plus petit choc compté (400 g, sensibilité élevée) vaut le triple du palpage et 26 fois le
 /// bruit de la cellule. Toutes les impulsions dès la moitié du seuil vont dans /usb/OD3D_COLL.CSV pour les régler.
 #pragma once
 
@@ -54,7 +54,8 @@ struct Params {
     uint8_t hits; ///< chocs au même endroit pour l'alerte (un choc confirmé compte double)
 };
 
-/// Faible : 600 g, 4 chocs ; normale : 400 g, 3 chocs ; élevée : 250 g, 2 chocs
+/// Faible : 1 000 g, 4 chocs ; normale : 600 g, 3 chocs ; élevée : 400 g, 2 chocs. Relevés d'un cran le 17/12 (600, 400,
+/// 250 g avant) : une bosse de la tour de purge mettait l'impression en pause
 Params params_for(Sensitivity s);
 
 inline constexpr float log_fraction = 0.5f; ///< impulsions relevées dès cette fraction du seuil (CSV)

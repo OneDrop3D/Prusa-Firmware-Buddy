@@ -79,7 +79,7 @@ void MI_COLLISION_ENABLE::OnChange(size_t) {
 }
 
 MI_COLLISION_SENSITIVITY::MI_COLLISION_SENSITIVITY()
-    : MenuItemSwitch(_("Sensitivity\nThresholds 600 / 400 / 250 g"), sensitivity_items, size_t(co::settings().sensitivity)) {
+    : MenuItemSwitch(_("Sensitivity\nThresholds 1000 / 600 / 400 g"), sensitivity_items, size_t(co::settings().sensitivity)) {
     SetIconId(&img::metrics_16x16);
 }
 

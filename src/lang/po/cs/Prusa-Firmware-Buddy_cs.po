@@ -11414,10 +11414,10 @@ msgstr "Ochrana před nárazem"
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
 "Sensitivity\n"
-"Thresholds 600 / 400 / 250 g"
+"Thresholds 1000 / 600 / 400 g"
 msgstr ""
 "Citlivost\n"
-"Práhy 600 / 400 / 250 g"
+"Práhy 1000 / 600 / 400 g"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""

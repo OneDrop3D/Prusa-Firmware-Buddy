@@ -1521,10 +1521,20 @@ namespace {
 
     /// STY-12 : les pas d'« Appui » (babysteps) décalent les moteurs sans changer la position connue : défaits avant le
     /// stylo suivant et à la fin, sinon ils s'ajoutent d'un stylo et d'une feuille à l'autre
-    void defaire_appui() {
-        if (const float a = st_appui.exchange(0); a != 0) {
-            marlin_server::do_babystep_Z(a); // l'appui total a été donné en babysteps de −a
+    /// Marlin seul bouge l'axe et tient appui_donne : l'interface n'écrit que st_appui, le total voulu. Un appui touché
+    /// pendant un changement de stylo ne peut plus laisser de pas dans les moteurs
+    float appui_donne = 0;
+
+    void donner_appui(float voulu) {
+        if (voulu != appui_donne) {
+            marlin_server::do_babystep_Z(appui_donne - voulu); // plus d'appui : la buse descend
+            appui_donne = voulu;
         }
+    }
+
+    void defaire_appui() {
+        st_appui = 0;
+        donner_appui(0);
     }
 
     void restaurer() {
@@ -1571,18 +1581,8 @@ Vue vue() {
     return { st_etape, st_stylo, st_stylos, st_blanc, { st_valeurs[0], st_valeurs[1], st_valeurs[2], st_valeurs[3] }, st_force, st_couleur, st_bouge };
 }
 
-float appui(int8_t sens) {
-    const float avant = st_appui;
-    const float apres = borner_appui(avant, sens * appui_pas);
-    st_appui = apres;
-    return avant - apres; // plus d'appui : la buse descend
-}
-
-float appui_vers(float total) {
-    const float avant = st_appui;
-    const float apres = borner_appui(std::round(total / appui_pas) * appui_pas, 0);
-    st_appui = apres;
-    return avant - apres;
+void appui_vers(float total) {
+    st_appui = borner_appui(std::round(total / appui_pas) * appui_pas, 0); // donné aux moteurs par step()
 }
 
 uint8_t pression() {
@@ -1856,6 +1856,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
     garde.fait = poser_dessin(); // pointe à 14 mm au-dessus du coin (xmin ; ymin), retour au fichier
     poser_accel(accel_fichier, trajet_fichier);
     st_etape = Etape::aucune;
+    st_appui = 0; // touché pendant le guide : pas pour ce stylo
     st_trace = true;
 }
 
@@ -1898,6 +1899,9 @@ void step() {
     }
     if (actif && (Temperature::degTargetHotend(0) > 0 || Temperature::degTargetBed() > 0)) {
         thermalManager.disable_all_heaters(); // seule action thermique : couper
+    }
+    if (actif && st_trace) {
+        donner_appui(st_appui);
     }
     if (actif && z_cale) {
         soft_endstops_enabled = true; // un M211 S0 du fichier ne lève pas les butées du dessin

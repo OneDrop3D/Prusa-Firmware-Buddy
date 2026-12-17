@@ -189,14 +189,15 @@ DRESULT USBH_read(BYTE lun, BYTE *buff, DWORD sector, UINT count) {
 #if HAS_OD3D_UI()
     // OneDrop3D (AUDIT_PERF_IMPRIMER.md) : demandes, secteurs et attente, pour OD3D_UI.CSV (M2010) ; toutes tâches
     // confondues, sans verrou (mesure seulement)
-    const bool misaligned = (DWORD)buff & 3;
+    const bool misaligned = ((DWORD)buff & 3) || !can_be_used_by_dma(buff);
     od3d::perf::usb.commands += misaligned ? count : 1;
     od3d::perf::usb.sectors += count;
     od3d::perf::usb.split += misaligned && count > 1 ? count : 0;
     const uint32_t start_us = ticks_us();
 #endif
 
-    if ((DWORD)buff & 3) { // DMA Alignment issue, do single up to aligned buffer
+    // OneDrop3D : la CCM aussi (les piles des tâches y sont) : le DMA de l'USB ne peut pas l'atteindre
+    if (((DWORD)buff & 3) || !can_be_used_by_dma(buff)) { // DMA Alignment issue, do single up to aligned buffer
         while ((count--) && (status == USBH_OK)) {
             status = USBH_exec(UsbhMscRequest::UsbhMscRequestOperation::Read, lun, (uint8_t *)scratch, sector + count, 1);
             if (status == USBH_OK) {
@@ -246,7 +247,7 @@ DRESULT USBH_write(BYTE lun, const BYTE *buff, DWORD sector, UINT count) {
     DRESULT res = RES_ERROR;
     MSC_LUNTypeDef info;
     USBH_StatusTypeDef status = USBH_OK;
-    if ((DWORD)buff & 3) { // DMA Alignment issue, do single up to aligned buffer
+    if (((DWORD)buff & 3) || !can_be_used_by_dma(buff)) { // DMA Alignment issue, do single up to aligned buffer
         USBH_ErrLog("Suspicious DMA Alignment issue, do single up to aligned buffer");
         while (count--) {
             memcpy(scratch, &buff[count * FF_MAX_SS], FF_MAX_SS);

@@ -2,8 +2,9 @@
 
 Ce que fait notre firmware quand il plante ou s'arrête sur une erreur, et nos codes.
 Code : `src/feature/od3d/crash_od3d.*` (accès à la flash, son), `crash_math_od3d.hpp` (logique pure),
-`src/gui/od3d/error_layout_od3d.hpp` (places et textes). L'écran reste celui de Prusa, `src/gui/screen_error.cpp`.
-Tests : `crash_od3d_test.cpp` et `error_layout_test.cpp`, dans `tests/unit/feature/od3d`.
+`src/gui/od3d/error_layout_od3d.hpp` (places et textes), `lib/WUI/link_content/od3d_error*` (PrusaLink). L'écran reste
+celui de Prusa, `src/gui/screen_error.cpp`.
+Tests : `crash_od3d_test.cpp`, `crash_report_test.cpp` et `error_layout_test.cpp`, dans `tests/unit/feature/od3d`.
 
 ## 1. Le déroulement
 
@@ -62,3 +63,48 @@ Déduits du type, du titre et du message : aucun appel de `bsod()` n'est modifi�
 - Plantage : notre texte (4 lignes), puis le message technique (5 lignes), puis « BSOD fichier:ligne » en bas.
 - `error_layout_test.cpp` vérifie tous ces textes et tous les écrans rouges de Prusa, dans nos 7 langues. Il est
   bloquant. Un titre trop long se raccourcit dans le `.po`.
+
+## 5. Le rapport : clé USB et PrusaLink
+
+La dernière erreur reste en flash jusqu'à la suivante. Écrans rouges, plantages, chien de garde et piles dépassées ; ni
+les réinitialisations d'usine, ni l'écran « mauvais firmware ».
+
+**Ce qui est gardé.** À 256 octets du début du bloc du message de Prusa : l'heure (UTC), la version du firmware, puis au
+démarrage normal un identifiant au hasard et le repère « écrit sur la clé ». Un nouveau message efface tout le bloc, donc
+ces repères aussi. Une erreur d'un firmware d'avant n'a pas cette note : elle n'est jamais rapportée.
+
+**Jamais dans un rapport** : clé PrusaLink, Wi-Fi, numéro de série, empreinte, adresse IP ou MAC, nom de l'imprimante,
+nom d'un fichier imprimé.
+
+**`/usb/OD3D_ERR.TXT`**
+- Écrit par l'accueil après un démarrage normal, quand la clé est là : jamais pendant une impression, une reprise après
+  coupure ou un transfert.
+- Une fois par erreur, à la suite du fichier. Au-delà de 64 Ko, il repart de zéro.
+- Clé pleine ou protégée : un seul essai, puis un autre à la prochaine clé.
+
+```
+=== OneDrop3D error 60901 ===
+Date: 2026-12-17 15:03
+Type: BSOD
+Title: screen_home_od3d.cpp:120
+Message: …
+Firmware: 9.1.0+17900.OD3D.52
+Printer: CORE One
+Id: 123457
+Help: https://onedrop3d.github.io/e/#60901
+```
+
+**`GET /api/v1/od3d/error`**, derrière la clé PrusaLink, comme les thèmes ; 204 s'il n'y a pas d'erreur, 404 avec un
+firmware d'avant :
+
+```json
+{"id":123457,"time":1797516180,"type":"BSOD","code":60901,"title":"screen_home_od3d.cpp:120","message":"…","version":"9.1.0+17900.OD3D.52","model":"CORE One"}
+```
+
+- `id` change à chaque erreur : PrintForge retient le dernier vu, rien à acquitter.
+- `time` est en secondes UTC ; 0 si l'imprimante n'a jamais eu l'heure. Dans le fichier, l'heure est celle du fuseau réglé.
+- `type` : `RSOD`, `BSOD`, `IWDGW` ou `STACK_OVF`. `code` : le nôtre, sinon celui de Prusa pour ce modèle.
+- `title` et `message` : toujours en anglais, en ASCII, sur une ligne.
+
+**Le vidage complet** (`dump_buddy.bin`, proposé par Prusa au démarrage) ne demande plus d'écrire à Prusa. Sans clé, il
+le dit et sera proposé de nouveau.

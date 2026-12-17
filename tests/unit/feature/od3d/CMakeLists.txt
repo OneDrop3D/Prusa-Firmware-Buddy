@@ -397,3 +397,14 @@ target_compile_definitions(
 target_link_libraries(error_layout_od3d_tests SG14 buddy_utils font_data)
 add_dependencies(error_layout_od3d_tests text_fit_mo_files error_texts_extraction)
 add_catch_test(error_layout_od3d_tests)
+add_executable(
+  crash_report_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/crash_report_test.cpp ${CMAKE_SOURCE_DIR}/src/common/json_encode.cpp
+                          ${CMAKE_SOURCE_DIR}/src/common/segmented_json.cpp ${CMAKE_SOURCE_DIR}/src/common/utils/string_builder.cpp
+                          ${CMAKE_SOURCE_DIR}/src/lang/string_view_utf8.cpp
+  )
+target_include_directories(
+  crash_report_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/common ${CMAKE_SOURCE_DIR}/src/common/utils
+                                 ${CMAKE_SOURCE_DIR}/src/lang ${CMAKE_SOURCE_DIR}/lib/WUI ${CMAKE_SOURCE_DIR}/lib/CrashCatcher/include
+  )
+target_link_libraries(crash_report_od3d_tests buddy_utils)
+add_catch_test(crash_report_od3d_tests)

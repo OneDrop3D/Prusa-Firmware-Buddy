@@ -14,6 +14,7 @@
 #include <common/thumbnail_sizes.hpp>
 #include <cstring>
 #include <DialogHandler.hpp>
+#include <feature/od3d/crash_od3d.hpp>
 #include <feature/prusa/MMU2/mmu2_state.h>
 #include <gui.hpp>
 #include <gui_media_events.hpp>
@@ -466,6 +467,9 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
 #endif
         { // à chaque clé insérée, on cherche les identifiants Wi-Fi (.ini)
             if (usb_inserted) {
+                if (!print_uses_usb()) {
+                    crash::usb_step(usb_mount()); // l'erreur d'avant ce démarrage, dans OD3D_ERR.TXT
+                }
                 if (need_check_wifi_credentials) {
                     need_check_wifi_credentials = false;
                     screen_home_data_t::handle_wifi_credentials();

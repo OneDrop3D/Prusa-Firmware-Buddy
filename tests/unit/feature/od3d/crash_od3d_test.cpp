@@ -34,7 +34,7 @@ struct Printer {
         dump_valid = true;
         dump_displayed = false;
     }
-    void bsod() {
+    void firmware_crash() {
         write_message(MsgType::BSOD, "a.cpp:1");
         write_dump();
     }
@@ -62,7 +62,7 @@ struct Printer {
 
 TEST_CASE("crash: a processor fault gets its own message, never the previous one") {
     Printer p;
-    p.bsod();
+    p.firmware_crash();
     CHECK(p.boot() == "a.cpp:1");
     CHECK(p.boot() == "normal");
     p.processor_fault();
@@ -77,7 +77,7 @@ TEST_CASE("crash: a processor fault gets its own message, never the previous one
 
 TEST_CASE("crash: a fresh message is kept") {
     Printer p;
-    p.bsod();
+    p.firmware_crash();
     CHECK(!crash::message_missing(p.dump_fresh(), p.msg_fresh()));
     p.write_message(MsgType::RSOD, "MAXTEMP"); // message sans vidage : courant coupé pendant la copie de la RAM
     p.dump_valid = false;
@@ -118,6 +118,9 @@ TEST_CASE("crash: an unreadable task name never reaches the screen") {
                   "ab\n";
     crash::keep_printable(text);
     CHECK(std::string(text) == "task:??ab");
+    char lines[] = "HWIO error\npin #3\n";
+    crash::keep_printable(lines);
+    CHECK(std::string(lines) == "HWIO error pin #3");
     char full[] = { 'a', '\n' }; // sans zéro final
     crash::keep_printable(full);
     CHECK(full[1] == '\0');

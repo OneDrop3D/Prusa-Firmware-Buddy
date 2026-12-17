@@ -6,8 +6,10 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <ctime>
 #include <span>
 #include <string_view>
+#include <utils/string_builder.hpp>
 
 namespace od3d::crash {
 
@@ -26,14 +28,14 @@ constexpr bool message_missing(bool dump_fresh, bool msg_fresh) {
 /// Titre de ce message : c'est lui qui le distingue d'un bsod()
 inline constexpr char fault_title[] = "HardFault";
 
-/// Une pile abîmée donne un nom de tâche illisible : seulement de l'ASCII imprimable à l'écran et dans les rapports ; le
-/// retour à la ligne de la fin (get_task_name) s'en va
+/// Une pile abîmée donne un nom de tâche illisible : seulement de l'ASCII imprimable, sur une ligne, à l'écran et dans les
+/// rapports (un JSON à l'UTF-8 invalide serait refusé) ; le retour à la ligne de la fin (get_task_name) s'en va
 constexpr void keep_printable(std::span<char> text) {
     for (size_t i = 0; i < text.size() && text[i] != '\0'; ++i) {
         if (text[i] == '\n' && (i + 1 == text.size() || text[i + 1] == '\0')) {
             text[i] = '\0';
         } else if (text[i] < 0x20 || text[i] > 0x7e) {
-            text[i] = '?';
+            text[i] = text[i] == '\n' ? ' ' : '?';
         }
     }
 }
@@ -81,6 +83,58 @@ constexpr uint16_t shown_code(crash_dump::MsgType type, uint16_t code, std::stri
     }
     return code;
 }
+
+/// Ce message est une erreur à rapporter (clé USB, PrintForge)
+constexpr bool reportable(crash_dump::MsgType type) {
+    using crash_dump::MsgType;
+    return type == MsgType::RSOD || type == MsgType::BSOD || type == MsgType::IWDGW || type == MsgType::STACK_OVF;
+}
+
+constexpr const char *type_name(crash_dump::MsgType type) {
+    using crash_dump::MsgType;
+    switch (type) {
+    case MsgType::RSOD:
+        return "RSOD";
+    case MsgType::IWDGW:
+        return "IWDGW";
+    case MsgType::BSOD:
+        return "BSOD";
+    case MsgType::STACK_OVF:
+        return "STACK_OVF";
+    case MsgType::FATAL_WARNING:
+    case MsgType::FACTORY_RESET:
+    case MsgType::EMPTY:
+        break;
+    }
+    return "";
+}
+
+/// La dernière erreur, telle qu'elle sort de l'imprimante. Jamais ici : clé PrusaLink, Wi-Fi, numéro de série, adresse,
+/// nom de l'imprimante ou d'un fichier imprimé
+struct Report {
+    uint32_t id; ///< au hasard, un par erreur : PrintForge y voit s'il l'a déjà montrée
+    uint32_t time; ///< UTC, en secondes ; 0 : heure de l'imprimante jamais réglée
+    crash_dump::MsgType type;
+    uint16_t code; ///< le nôtre, sinon celui de Prusa pour ce modèle
+    char title[crash_dump::MSG_TITLE_MAX_LEN];
+    char message[crash_dump::MSG_MAX_LEN];
+    char version[48]; ///< du firmware qui a planté
+    const char *model;
+};
+
+/// Le paragraphe ajouté à OD3D_ERR.TXT ; local_time : l'heure à écrire, celle du fuseau de l'imprimante
+inline void write_text(StringBuilder &out, const Report &r, time_t local_time) {
+    out.append_printf("=== OneDrop3D error %05u ===\nDate: ", r.code);
+    if (struct tm t; r.time && gmtime_r(&local_time, &t)) {
+        out.append_printf("%04d-%02d-%02d %02d:%02d", t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour, t.tm_min);
+    } else {
+        out.append_string("unknown");
+    }
+    out.append_printf("\nType: %s\nTitle: %s\nMessage: %s\nFirmware: %s\nPrinter: %s\nId: %u\nHelp: https://%s%05u\n\n",
+        type_name(r.type), r.title, r.message, r.version, r.model, static_cast<unsigned>(r.id), is_our_code(r.code) ? link : "prusa.io/", r.code);
+}
+
+inline constexpr size_t text_size = 520; ///< le plus long paragraphe (testé), zéro final compris
 
 /// Erreur de chauffe, ou peut-être : l'alarme de Prusa est gardée. Seul un code sûrement étranger aux chauffes l'adoucit.
 /// Les codes de Prusa : XXYZZ, Y la famille (lib/Prusa-Error-Codes/README.md)

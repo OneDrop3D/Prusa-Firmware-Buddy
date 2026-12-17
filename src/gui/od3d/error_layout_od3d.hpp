@@ -11,6 +11,7 @@
 
 namespace od3d::error_layout {
 
+// style-debut: écran de Prusa, hors de nos pages et de leur grille ; ses fenêtres gardent leurs places
 // Petite police (9 × 16) partout, sauf le titre : 32 caractères par ligne à gauche du QR code
 inline constexpr Rect16 description { 30, 85, 290, 144 }; ///< erreur de Prusa : 9 lignes
 inline constexpr Rect16 crash_description { 30, 85, 290, 64 }; ///< plantage : 4 lignes, puis le message technique
@@ -26,6 +27,7 @@ inline constexpr Rect16 debug { 30, 290, 420, 20 };
 inline constexpr size_t debug_size = 50;
 
 static_assert(crash_description.Bottom() < crash_message.Top() && crash_message.Bottom() < mute.Top() && description.Bottom() < mute.Top() && mute.Bottom() < help.Top());
+// style-fin
 static_assert(help.Right() < version.Left() && link.Right() < model.Left() && description.Right() < scan_me.Left());
 
 inline constexpr const char *txt_crash = N_("The firmware crashed. The heaters are off. Press reset, or turn the printer off and on again.");

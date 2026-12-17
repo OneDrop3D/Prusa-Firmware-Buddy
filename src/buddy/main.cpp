@@ -557,6 +557,7 @@ extern "C" void main_cpp(void) {
 
     filesystem_init();
     od3d::store::init(); // OneDrop3D : nos réglages, dans un fichier de /system (avant les tâches qui les lisent)
+    od3d::crash::init(); // OneDrop3D : erreur à écrire sur la clé et à donner à PrintForge
 
 #if HAS_GUI()
     displayTaskHandle = create_task("display", gui_run, TASK_PRIORITY_DISPLAY_TASK, task_stack.display, task_control_block.display);

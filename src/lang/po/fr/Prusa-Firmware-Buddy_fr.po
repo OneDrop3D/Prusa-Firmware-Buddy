@@ -14945,3 +14945,13 @@ msgstr ""
 #: src/gui/od3d/error_layout_od3d.hpp
 msgid "Knob: mute the sound"
 msgstr "Molette : couper le son"
+
+#: src/gui/screen/initial/screen_crash_dump.cpp
+msgid ""
+"Crash detected. Save it to USB?\n"
+"\n"
+"Do not share the file publicly, the crash dump may include unencrypted sensitive information."
+msgstr ""
+"Crash détecté. L'enregistrer sur USB ?\n"
+"\n"
+"Ne partagez pas le fichier publiquement, le dump mémoire du crash peut inclure des informations sensibles non cryptées."

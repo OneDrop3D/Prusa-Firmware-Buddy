@@ -1,5 +1,6 @@
 #include "e-stall_detector.h"
 #include <option/has_loadcell.h>
+#include <feature/od3d/e_skips_od3d.hpp> // OneDrop3D (S2)
 
 #ifdef UNITTEST
 extern unsigned estall_suppressed_trigger_count;
@@ -53,6 +54,7 @@ bool MotorStallFilter::ProcessSample(int32_t value) {
     for (size_t i = 0; i < combinedFilter.size(); ++i) {
         filteredValue += combinedFilter[i] * buffer[i];
     }
+    od3d::e_skips::journal.sample(filteredValue, filteredValue > DetectionThreshold()); // OneDrop3D (S2) : lecture seule
     return filteredValue > detectionThreshold.load(std::memory_order_relaxed);
 }
 
@@ -85,6 +87,7 @@ void EMotorStallDetector::ProcessSample(int32_t value, uint32_t time_us) {
 }
 
 bool EMotorStallDetector::Evaluate(bool movingE, bool directionE) {
+    od3d::e_skips::journal.evaluate(movingE && directionE && blocked == 0); // OneDrop3D (S2) : lecture seule
     // only check the E-motor stall when it has to be doing something and it is PUSHING the filament
     // i.e. - prevent triggers on crashes during travel moves and retractions
     if (!movingE || !directionE) {

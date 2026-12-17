@@ -61,11 +61,13 @@ Family family_of(Color color) {
     return std::ranges::min_element(marks, {}, [color](const Mark &m) { return Color::perceptual_distance(color, Color::from_raw(m.rgb)); })->family;
 }
 
+std::optional<Color> file_colour(uint8_t tool, std::optional<Color> color) {
+    return color && tool < slots && color->raw == profile_colours[tool] ? std::nullopt : color;
+}
+
 Family file_family(uint8_t tool, std::optional<Color> color) {
-    if (!color || (tool < slots && color->raw == profile_colours[tool])) {
-        return Family::unknown;
-    }
-    return family_of(*color);
+    const std::optional<Color> asked = file_colour(tool, color);
+    return asked ? family_of(*asked) : Family::unknown;
 }
 
 uint16_t need(float grams) {

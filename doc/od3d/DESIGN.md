@@ -188,3 +188,25 @@ Faits dans PrintForge ou par `utils/od3d/theme_perso.py` : un fichier `.od3t` (p
 ## 7. Histoire : couleurs clés et détourage (21/11 au 10/12/2026)
 
 Avant le moteur, chaque élément peignait lui-même son rect, directement à l'écran, et l'écran peignait le fond entre eux (`draw_whole`, `paint_top_down`). Pour poser du verre sur une illustration sans relire l'écran, les éléments peignaient avec une couleur clé (`canvas`, `glass`, `glass_focus`, `tab_bar`, puis `screen` pour le dégradé) que le pilote remplaçait à l'envoi par l'illustration mélangée ; les lettres et les coins posés sur une clé étaient refaits contre l'illustration (`note_glyphs`, `note_colors`, `patch`). Une carte relevait d'abord ce que son contenu peignait (`Record`, `Parts`) pour ne peindre son corps qu'autour, sans clignoter ; une fenêtre posée sur un écran s'ouvrait en 4 images sur un voile (`frost`). Chaque défaut (liseré d'1 px, coins repeints, texte qui clignote au focus, verre devenu opaque sous la molette) demandait sa règle. Le moteur par bandes (décembre 2026) a rendu ces règles inutiles : une page se compose en mémoire, du fond vers le dessus, et part d'un flux. Le nettoyage B7 (T108) a retiré ce qui n'avait plus d'appelant ; ce qui en reste est listé au § 0.
+
+## 8. La barre LED sous l'écran (17/12)
+
+- **Matériel, lu dans le code** (`src/leds/led_manager.cpp`) : une chaîne de 4 adresses sur le SPI de l'écran. Les 3 premières sont la barre, la 4e est le rétroéclairage. Si on voit 5 LED allumées, plusieurs partagent donc une adresse : rien n'est envoyé au-delà de la 4e. Le bandeau sous le plateau n'a qu'une couleur (carte d'extension, Modbus). La barre de la chambre est blanche.
+- **Qui la pilote** : la tâche de l'écran (`LEDManager::update()`, dans `gui_loop`), 25 fois par seconde au plus. Les LED ne reçoivent quelque chose que si une couleur change. La tâche de Marlin n'y fait rien.
+- **Règles** : `feature/od3d/led_bar_math_od3d.hpp` (pur, testé par `led_bar_test.cpp`). Lecture de l'imprimante : `gui/od3d/led_bar_od3d.cpp`.
+
+| Moment | La barre |
+|---|---|
+| Changement d'outil, chargement | se remplit de la couleur de la bobine qui entre : FINDA, roues, capteur, buse |
+| Déchargement | se vide, de la couleur de celle qui sort |
+| Purge | pleine, une vague la parcourt |
+| Chauffe | se remplit du bleu au rose, selon l'écart à la température |
+| Impression | l'avancement, discret, de la couleur de la bobine |
+| Terminée | le vert de Prusa |
+| Pause, question, avertissement, erreur | le signal de Prusa, avant tout le reste |
+| Repos | la couleur du thème si elle est demandée (§ T96), sinon éteinte |
+
+- **Pas de faux avancement** : le MMU ne publie que ses étapes. Une LED par étape finie, et celle de l'étape en cours respire.
+- **Seul un signal de Prusa fait clignoter toute la barre** : un filament orange ou rouge ne passe pas pour lui.
+- Une bobine noire est un blanc doux, plus faible qu'une grise ou une blanche.
+- LED d'état coupées, veille, atténuation et `M150` gardent leur effet. Réglage : Lumières › « Animations de la barre » (`od3d_led_bar`).

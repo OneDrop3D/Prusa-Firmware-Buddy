@@ -15534,25 +15534,8 @@ msgid "brown"
 msgstr "brązowy"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
-msgid ""
-"Spools\n"
-"Another spool, before it is loaded"
-msgstr ""
-"Szpule\n"
-"Inna szpula przed załadowaniem"
-
-#: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Spools"
 msgstr "Szpule"
-
-#: src/gui/od3d/screen_mmu_od3d.cpp
-#, c-format
-msgid ""
-"Tool %d\n"
-"Slot %d"
-msgstr ""
-"Narzędzie %d\n"
-"Slot %d"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Of the same material"
@@ -15663,3 +15646,48 @@ msgstr "MMU nie odpowiada"
 #: src/feature/od3d/pause_reason_od3d.cpp
 msgid "unknown reason"
 msgstr "nieznany powód"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Sleep"
+msgstr "Uśpienie"
+
+#: src/gui/od3d/page_shelf_od3d.cpp
+msgid "In the file"
+msgstr "W pliku"
+
+#: src/gui/od3d/page_shelf_od3d.cpp
+msgid "Spool"
+msgstr "Szpula"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "no colour"
+msgstr "brak koloru"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid "Tool %d"
+msgstr "Narzędzie %d"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Spools\n"
+"File colours, chosen spools"
+msgstr ""
+"Szpule\n"
+"Kolory pliku, wybrane szpule"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid ""
+"Bar animations\n"
+"Below the display"
+msgstr ""
+"Animacje paska\n"
+"Pod ekranem"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid "Filament colour"
+msgstr "Kolor filamentu"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid "Like Prusa"
+msgstr "Jak Prusa"

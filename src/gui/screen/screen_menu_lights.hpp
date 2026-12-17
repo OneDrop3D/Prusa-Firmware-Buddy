@@ -10,10 +10,16 @@
 #include <option/has_mmu2.h>
 #include <option/has_nozzle_thermal_compensation.h>
 #include <option/has_od3d_ui.h>
+#if HAS_OD3D_UI()
+    #include <gui/od3d/menu_items_od3d.hpp> // OneDrop3D
+#endif
 
 using ScreenMenuLightsBase = BasicScreenMenu<
 #if HAS_LEDS()
     MI_LEDS_ENABLE,
+    #if HAS_OD3D_UI()
+    od3d::MI_LED_BAR, // OneDrop3D
+    #endif
 #endif
 #if HAS_TOOLCHANGER()
     MI_TOOL_LEDS_ENABLE,

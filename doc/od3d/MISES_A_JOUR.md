@@ -46,7 +46,7 @@ Depuis la 9.1.0 (08/12/2026), on **fusionne le tag de Prusa** (`git merge`), au 
    - Compter les accolades. Une accolade de trop a déjà fermé un `switch`.
 5. `version.txt` = la version de Prusa.
 6. **Vérifier ce que Prusa a changé autour de nous** :
-   - ses nouveaux menus doivent être accessibles dans notre interface (Réglages, Ajuster) ;
+   - ses nouveaux menus doivent être accessibles dans notre interface (Réglages, Paramètres) ;
    - ses nouveaux réglages ne doivent pas se battre avec les nôtres. Exemple en 9.1 : l'atténuation de l'écran contre notre veille ; la veille ne doit pas écrire la luminosité de l'utilisateur ;
    - nos crochets dans son code doivent toujours être appelés.
    - Fichiers de Prusa que nous touchons : `git diff --stat vX.Y.Z HEAD -- src lib include ':!src/feature/od3d' ':!src/gui/od3d'`.

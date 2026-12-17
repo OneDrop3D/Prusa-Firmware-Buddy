@@ -1,7 +1,7 @@
 /// @file
 /// OneDrop3D (interface G) : « Annuler des objets » sur le plan du plateau (retour du 26/11 : « un visuel du plateau et
 /// cliquer sur l'objet à enlever, et quand il imprime [...] d'une certaine couleur, quand il est annulé d'une autre »).
-/// Ouvert par « Annuler Objet » du menu Ajuster, à la place de la liste de Prusa.
+/// Ouvert par « Annuler Objet » du menu Paramètres, à la place de la liste de Prusa.
 ///
 /// Chaque objet est à sa place (object_map_od3d.hpp : l'étendue de ses extrusions) : orange pendant qu'il s'imprime,
 /// rouge sombre une fois annulé, gris sinon ; l'objet choisi a un cadre blanc. On le choisit au doigt sur le plan, ou par

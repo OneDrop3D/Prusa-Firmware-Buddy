@@ -8,8 +8,21 @@
 namespace od3d {
 
 namespace {
-    Rect16 next_line(Rect16 prev, style::FontRole f) {
-        return Rect16(prev.Left(), int16_t(prev.Top() + prev.Height()), prev.Width(), style::line_h(f));
+    /// Un bloc : l'icône dans sa tuile, puis le mot et sa valeur dessous, ou un mot seul (deux lignes s'il est long)
+    void action(ui::Canvas &c, uint8_t tag, const img::Resource *icon, const ui::Text &label, const ui::Text &value, ui::State st, ui::Look look = ui::Look::card) {
+        const Rect16 r = printing_button(tag);
+        if (!c.touches(r)) {
+            return;
+        }
+        if (!value.empty()) {
+            ui::tile(c, r, { .icon = icon, .title = label, .subtitle = value, .look = look }, st);
+            return;
+        }
+        ui::tile(c, r, { .icon = icon, .look = look }, st);
+        const Rect16 right = layout::after(r, style::pad_s + style::icon_tile, style::gap_s);
+        const int16_t w = right.Width() - style::ring, lh = style::line_h(style::font_body);
+        const bool two = ui::glyphs(c.frame().chars(label)) * style::char_w(style::font_body) > w;
+        ui::paragraph(c, Rect16(right.Left(), layout::centered(r, w, two ? 2 * lh : lh).Top(), w, 2 * lh), label, style::font_body, ui::skin(look, st, c.ground()).fg, 2);
     }
 
     /// « Préréglé », puis l'icône et la valeur de chaque consigne d'un préréglage prioritaire sur le fichier ; rien sinon
@@ -53,25 +66,23 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
     ui::body(c, col, ui::skin(ui::Look::card, {}, c.ground()));
     const Rect16 hero = printing_hero();
     c.text(hero, ui::raw(m.hero.data()), style::font_hero, style::text_strong);
-    const Rect16 remaining = next_line(hero, style::font_body);
-    ui::label(c, remaining, ui::raw(m.remaining.data()), style::font_body, style::text_soft);
-    const Rect16 state = next_line(remaining, style::font_body);
-    ui::label(c, state, ui::raw(m.state.data()), style::font_body, style::text_muted);
+    ui::label(c, printing_line(0), ui::raw(m.remaining.data()), style::font_body, style::text_soft);
+    ui::label(c, printing_line(1), ui::raw(m.state.data()), style::font_body, style::text_muted);
     if (!m.pen) {
-        preset_line(c, next_line(state, style::font_body), m);
+        preset_line(c, printing_line(2), m);
     }
     if (m.pen) { // la pastille du stylo à la place de la bobine, « Stylo 1 sur 2 : Noir » sous l'état
-        ui::label(c, next_line(state, style::font_body), ui::raw(m.pen_line.data()), style::font_body, style::text_soft);
-        const Rect16 dot(int16_t(col.Left() + col.Width() - style::pad - style::spool_l), int16_t(col.Top() + style::pad_s), style::spool_l, style::spool_l);
+        ui::label(c, printing_line(2), ui::raw(m.pen_line.data()), style::font_body, style::text_soft);
+        const Rect16 dot(int16_t(col.Left() + col.Width() - style::pad - style::spool_m), int16_t(col.Top() + style::gap_s), style::spool_m, style::spool_m);
         if (m.pen_colour && c.touches(dot)) {
             c.round(dot, style::pill(dot.Height()), *m.pen_colour);
             c.border(dot, style::pill(dot.Height()), style::text_muted, style::line_w); // un stylo noir se voit sur la carte
         }
     }
     if (m.has_spool) {
-        const point_i16_t at { int16_t(col.Left() + col.Width() - style::pad - style::spool_l), int16_t(col.Top() + style::pad_s) };
-        c.spool(at, m.spool, style::spool_l);
-        ui::label(c, Rect16(col.Left(), int16_t(at.y + style::spool_l + style::gap_s), uint16_t(col.Width() - style::pad), style::line_h(style::font_body)),
+        const point_i16_t at { int16_t(col.Left() + col.Width() - style::pad - style::spool_m), int16_t(col.Top() + style::gap_s) };
+        c.spool(at, m.spool, style::spool_m);
+        ui::label(c, Rect16(col.Left(), int16_t(at.y + style::spool_m), uint16_t(col.Width() - style::pad), style::line_h(style::font_body)),
             ui::raw(m.spool_label.data()), style::font_body, style::text_soft, Align_t::RightCenter());
     }
 
@@ -83,18 +94,19 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
 
     ui::status_band(c, printing_status(), m.status, ui::state(m.chrome.focus, Tag::tag_status), ui::state(m.chrome.focus, Tag::tag_cancel));
 
-    // Le pied : 40 px, texte seul (décision du 11/12)
-    if (m.pen) { // « Vitesse » comme une impression, « Appui » (sa feuille : − et +), rien à la place d'Ajuster
-        ui::value(c, printing_button(0), { .label = ui::tr(N_("Speed")), .value = ui::raw(m.speed.data()) }, ui::state(m.chrome.focus, Tag::tag_speed, m.speed_on));
-        ui::value(c, printing_button(1), { .label = ui::tr(N_("Pressure")), .value = ui::raw(m.pressure.data()) }, ui::state(m.chrome.focus, Tag::tag_live_z, m.live_z_on));
+    // Les blocs
+    const auto state = [&m](uint8_t tag, bool on) { return ui::state(m.chrome.focus, tag, on); };
+    action(c, Tag::tag_speed, &img::speed_16x16, ui::tr(N_("Speed")), ui::raw(m.speed.data()), state(Tag::tag_speed, m.speed_on));
+    if (m.pen) { // « Appui » (sa feuille : − et +) à la place de Paramètres ; rien à la place de Live Z
+        action(c, Tag::tag_adjust, &img::height_16x16, ui::tr(N_("Pressure")), ui::raw(m.pressure.data()), state(Tag::tag_adjust, m.adjust_on));
     } else {
-        ui::value(c, printing_button(0), { .label = ui::tr(N_("Speed")), .value = ui::raw(m.speed.data()) }, ui::state(m.chrome.focus, Tag::tag_speed, m.speed_on));
-        ui::value(c, printing_button(1), { .label = ui::tr(N_("Live Z")), .value = ui::raw(m.live_z.data()) }, ui::state(m.chrome.focus, Tag::tag_live_z, m.live_z_on));
-        ui::button(c, printing_button(2), { .label = m.adjust, .look = ui::Look::card }, ui::state(m.chrome.focus, Tag::tag_adjust, m.adjust_on));
+        action(c, Tag::tag_adjust, m.adjust_icon, m.adjust, {}, state(Tag::tag_adjust, m.adjust_on));
+        action(c, Tag::tag_live_z, &img::height_16x16, ui::tr(N_("Live Z")), ui::raw(m.live_z.data()), state(Tag::tag_live_z, m.live_z_on));
     }
     // UI-53 : « Pause » garde le focus pendant la mise en pause et la reprise (grisée, sans effet) : il se voit
-    ui::button(c, printing_button(3), { .label = m.pause, .look = ui::Look::card }, { .focused = m.chrome.focus == Tag::tag_pause, .disabled = !m.pause_on });
-    ui::button(c, printing_button(4), { .label = m.stop, .look = m.stop_danger ? ui::Look::danger : ui::Look::card }, ui::state(m.chrome.focus, Tag::tag_stop, m.stop_on));
+    action(c, Tag::tag_pause, m.pause_icon, m.pause, {}, { .focused = m.chrome.focus == Tag::tag_pause, .disabled = !m.pause_on });
+    action(c, Tag::tag_sleep, &img::moon_16x16, ui::tr(N_("Sleep")), {}, state(Tag::tag_sleep, true));
+    action(c, Tag::tag_stop, m.stop_icon, m.stop, {}, state(Tag::tag_stop, m.stop_on), m.stop_danger ? ui::Look::danger : ui::Look::card);
 }
 
 } // namespace od3d

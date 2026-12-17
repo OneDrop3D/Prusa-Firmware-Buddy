@@ -12,7 +12,7 @@ void ScreenMenuBase_::windowEvent(window_t *sender, GUI_event_t event, void *par
         return;
     }
     // Balayage = retour, comme l'appui long, dans toute liste qui a un retour, impression comprise : la règle générale de
-    // ScreenHandler ne ferme que ce que Prusa ferme au délai des menus, et Ajuster ne l'est pas (ClrMenuTimeoutClose)
+    // ScreenHandler ne ferme que ce que Prusa ferme au délai des menus, et Paramètres ne l'est pas (ClrMenuTimeoutClose)
     if ((event == GUI_event_t::TOUCH_SWIPE_LEFT || event == GUI_event_t::TOUCH_SWIPE_RIGHT) && !GetFirstDialog() && header.back_shown()
         && !IWindowMenuItem::edited_item()) {
         sound::play(SoundType::button_echo);

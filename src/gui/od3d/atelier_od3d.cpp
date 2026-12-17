@@ -228,6 +228,16 @@ namespace atelier {
         }
     }
 
+    void family_name(std::span<char> out, spool_assign::Family family) {
+        using spool_assign::Family;
+        static_assert(size_t(Family::violet) == paints.size(), "les familles suivent les couleurs de l'assistant, puis rose et marron");
+        if (family > Family::violet) {
+            _(family == Family::pink ? N_("pink") : N_("brown")).copyToRAM(out.data(), out.size());
+        } else {
+            paint_name(out, int(family) - 1);
+        }
+    }
+
     bool mmu_active() {
         return MMU2::xState(marlin_vars().mmu2_state.get()) == MMU2::xState::Active;
     }

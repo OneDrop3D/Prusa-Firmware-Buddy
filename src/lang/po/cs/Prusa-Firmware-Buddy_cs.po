@@ -15416,25 +15416,8 @@ msgid "brown"
 msgstr "hnědý"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
-msgid ""
-"Spools\n"
-"Another spool, before it is loaded"
-msgstr ""
-"Cívky\n"
-"Jiná cívka před zavedením"
-
-#: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Spools"
 msgstr "Cívky"
-
-#: src/gui/od3d/screen_mmu_od3d.cpp
-#, c-format
-msgid ""
-"Tool %d\n"
-"Slot %d"
-msgstr ""
-"Nástroj %d\n"
-"Slot %d"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Of the same material"
@@ -15545,3 +15528,48 @@ msgstr "MMU neodpovídá"
 #: src/feature/od3d/pause_reason_od3d.cpp
 msgid "unknown reason"
 msgstr "neznámý důvod"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Sleep"
+msgstr "Spánek"
+
+#: src/gui/od3d/page_shelf_od3d.cpp
+msgid "In the file"
+msgstr "V souboru"
+
+#: src/gui/od3d/page_shelf_od3d.cpp
+msgid "Spool"
+msgstr "Cívka"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "no colour"
+msgstr "bez barvy"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid "Tool %d"
+msgstr "Nástroj %d"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Spools\n"
+"File colours, chosen spools"
+msgstr ""
+"Cívky\n"
+"Barvy souboru, vybrané cívky"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid ""
+"Bar animations\n"
+"Below the display"
+msgstr ""
+"Animace lišty\n"
+"Pod displejem"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid "Filament colour"
+msgstr "Barva filamentu"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid "Like Prusa"
+msgstr "Jako Prusa"

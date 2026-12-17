@@ -169,19 +169,6 @@ namespace {
 #endif
     }
 
-#if HAS_MMU2()
-    /// « rouge » : la couleur que le fichier demande
-    void family_name(std::span<char> out, spool_assign::Family family) {
-        using spool_assign::Family;
-        static_assert(size_t(Family::violet) == atelier::paints.size(), "les familles suivent les couleurs de l'assistant, puis rose et marron");
-        if (family > Family::violet) {
-            _(family == Family::pink ? N_("pink") : N_("brown")).copyToRAM(out.data(), out.size());
-        } else {
-            atelier::paint_name(out, int(family) - 1);
-        }
-    }
-#endif
-
     /// « Maillage » de l'« Avant l'impression » ouvert : true repris, false palpé en entier ; nullopt s'il n'est pas proposé
     std::optional<bool> mesh_reuse;
 
@@ -1764,7 +1751,7 @@ void PreviewThumb::load_step() {
 }
 
 namespace {
-    /// Libellés des modes (mêmes textes que Ajuster › Vitesse), dont seule la 1re ligne s'affiche ici
+    /// Libellés des modes (mêmes textes que Paramètres › Vitesse), dont seule la 1re ligne s'affiche ici
     constexpr std::array<const char *, speed_mode::percents.size()> speed_labels {
         N_("Quiet\n80%, quieter fans"),
         N_("Normal\n100%"),
@@ -1944,7 +1931,7 @@ void ScreenPreview::fill_slots() {
 #else
         constexpr bool low = false;
 #endif
-        model.slots[k] = { .look = slot.look, .label = ui::raw(slot_labels[k].data()), .grams = ui::raw(slot_grams[k].data()), .low = low };
+        model.slots[k] = { .look = slot.look, .file = info.colours[t], .label = ui::raw(slot_labels[k].data()), .grams = ui::raw(slot_grams[k].data()), .low = low };
     }
 }
 
@@ -2043,7 +2030,7 @@ void ScreenPreview::fill_alerts() {
     else if (wrong_colour >= 0) {
         std::array<char, 16> colour;
         std::array<char, 24> spool_text;
-        family_name(colour, info.colours[wrong_colour]);
+        atelier::family_name(colour, info.tool(wrong_colour).family);
         atelier::spool_name(spool_text, FilamentType::for_tool(VirtualToolIndex::from_raw(slots[wrong_colour])));
         warnings[count++] = _("Slot %d: %s requested, %s spool").formatted(mismatch_params, slots[wrong_colour] + 1, colour.data(), spool_text.data());
     }

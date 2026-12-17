@@ -22,7 +22,7 @@
     #include <feature/od3d/spool_assign_od3d.hpp>
     #include <feature/od3d/spool_remap_od3d.hpp>
     #include <gcode_info.hpp>
-    #include <gui/dialogs/dialog_menu_virtual.hpp>
+    #include <utils/string_builder.hpp>
     #include <feature/od3d/mmu_rub_od3d.hpp>
     #include <feature/od3d/mmu_speed_od3d.hpp>
     #include <feature/od3d/ptfe_od3d.hpp>
@@ -43,6 +43,7 @@ namespace {
         string_view_utf8 help;
         uint8_t focus = 0;
         SlotPick pick = nullptr;
+        const SpoolPair *pair = nullptr;
     };
     PickRequest pick_request;
 
@@ -261,8 +262,8 @@ void ScreenMMU::windowEvent(window_t *sender, GUI_event_t event, void *param) {
 
 // ---- Choix d'une bobine ----
 
-void open_slot_pick(const string_view_utf8 &title, const string_view_utf8 &help, uint8_t focus, SlotPick pick) {
-    pick_request = { title, help, focus, pick };
+void open_slot_pick(const string_view_utf8 &title, const string_view_utf8 &help, uint8_t focus, SlotPick pick, const SpoolPair *pair) {
+    pick_request = { title, help, focus, pick, pair };
     open_screen<ScreenSlotPick>();
 }
 
@@ -277,6 +278,7 @@ ScreenSlotPick::ScreenSlotPick(std::index_sequence<I...>)
     , tabs(this, section_tab()) {
     model.tools = std::clamp<uint8_t>(atelier::visible_tools(), 1, ShelfModel::max_cards);
     model.help = ui::of(pick_request.help);
+    model.pair = pick_request.pair;
     const bool ready = mmu_ready();
     for (uint8_t i = 0; i < ShelfModel::max_cards; ++i) {
         if (i >= model.tools) {
@@ -306,11 +308,59 @@ void ScreenSlotPick::windowEvent(window_t *sender, GUI_event_t event, void *para
 }
 
 #if HAS_MMU2() // les moteurs, les réglages et les infos du MMU
-// ---- Ajuster › « Bobines » : changer de bobine avant le premier chargement ----
+// ---- Paramètres › « Bobines » : la couleur du fichier et la bobine de chaque outil ; changées avant le 1er chargement ----
 
 namespace {
 
     uint8_t remap_tool = 0; ///< outil du fichier dont on choisit la bobine
+    SpoolPair remap_pair; ///< ce qu'il demande et sa bobine, sous les cartes du choix
+
+    /// Les outils que le fichier emploie ; rend leur nombre
+    uint8_t file_tools(std::array<uint8_t, SpoolMapModel::max> &tools) {
+        static_assert(SpoolMapModel::max == spool_assign::slots);
+        uint8_t count = 0;
+        for (const auto tool : GcodeToolIndex::all()) {
+            if (GCodeInfo::getInstance().get_extruder_info(tool).used()) {
+                tools[count++] = tool.to_raw();
+            }
+        }
+        return count;
+    }
+
+    /// « orange », ou « pas de couleur » : dit, jamais inventé
+    void colour_text(std::span<char> out, spool_assign::Family family) {
+        if (family == spool_assign::Family::unknown) {
+            _("no colour").copyToRAM(out.data(), out.size());
+        } else {
+            atelier::family_name(out, family);
+        }
+    }
+
+    SpoolPair read_pair(uint8_t tool) {
+        constexpr const char *dot = " \xC2\xB7 ";
+        const GCodeInfo::ExtruderInfo &info = GCodeInfo::getInstance().get_extruder_info(GcodeToolIndex::from_raw(tool));
+        const spool_assign::Tool asked { .material = info.filament_name.data(), .need_g = 1, .family = spool_assign::file_family(tool, info.extruder_colour) };
+        SpoolPair p { .file = spool_assign::file_colour(tool, info.extruder_colour) };
+        StringViewUtf8Parameters<4> params;
+        StringBuilder sb(p.tool);
+        sb.append_string_view(_("Tool %d").formatted(params, tool + 1));
+        if (asked.material[0]) {
+            sb.append_string(dot);
+            sb.append_string(asked.material);
+        }
+        colour_text(p.asked, asked.family);
+        if (const uint8_t s = spool_assign::current_order()[tool]; s < spool_assign::slots) {
+            const Slot slot = Slot::read(s);
+            const spool_assign::Spool spool = spool_assign::read_spool(s);
+            p.look = slot.look;
+            snprintf(p.slot.data(), p.slot.size(), "%d%s%s", s + 1, dot, slot.material.data());
+            if (slot.look.filament) {
+                colour_text(p.name, spool.family);
+            }
+            p.warn = spool_assign::wrong_colour(asked, spool);
+        }
+        return p;
+    }
 
     /// Choix d'une bobine : la demande part ; Marlin l'applique, ou op_status::gui_step dit qu'il est trop tard
     bool remap_to(uint8_t slot) {
@@ -328,43 +378,70 @@ namespace {
 } // namespace
 
 MI_SPOOL_REMAP::MI_SPOOL_REMAP()
-    : IWindowMenuItem(_("Spools\nAnother spool, before it is loaded"), &img::spool_16x16, is_enabled_t::yes, spool_remap::is_possible() ? is_hidden_t::no : is_hidden_t::yes, expands_t::yes) {}
-
-void MI_SPOOL_REMAP::Loop() {
-    // Un élément ne peut plus se cacher ni paraître une fois dessiné (set_is_hidden) : la ligne est là dès le départ de
-    // l'impression, et s'allume quand une demande passerait (pas pendant une pause ni une commande du MMU)
-    set_enabled(spool_remap::is_open());
+    : IWindowMenuItem(_("Spools\nFile colours, chosen spools"), &img::spool_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {
+    std::array<uint8_t, SpoolMapModel::max> tools;
+    if (!atelier::mmu_enabled() || GCodeInfo::getInstance().is_od3d_stylo() || file_tools(tools) == 0) {
+        hide();
+    }
 }
 
 void MI_SPOOL_REMAP::click(IWindowMenu &) {
-    std::array<uint8_t, spool_assign::slots> tools; ///< outils que le fichier emploie
-    uint8_t count = 0;
-    for (const auto tool : GcodeToolIndex::all()) {
-        if (GCodeInfo::getInstance().get_extruder_info(tool).used()) {
-            tools[count++] = tool.to_raw();
+    open_screen<ScreenSpoolMap>();
+}
+
+ScreenSpoolMap::ScreenSpoolMap()
+    : ScreenSpoolMap(std::make_index_sequence<SpoolMapModel::max>()) {}
+
+template <size_t... I>
+ScreenSpoolMap::ScreenSpoolMap(std::index_sequence<I...>)
+    : ui::PageScreen(true, ui::paint<SpoolMapModel, draw_spool_map>, &model, &model.chrome, style::page_area)
+    , header(this, _("Spools"), true)
+    , tools {}
+    , count(file_tools(tools))
+    , zones { ui::Zone(this, spool_map::row(count, I), I)... }
+    , tabs(this, section_tab()) {
+    model.count = count;
+    for (uint8_t i = count; i < SpoolMapModel::max; ++i) {
+        zones[i].Hide();
+    }
+    update();
+    if (count) {
+        zones[0].SetFocus();
+    }
+}
+
+void ScreenSpoolMap::update() {
+    if (const bool open = spool_remap::is_open(); open != model.open) {
+        model.open = open;
+        mark(style::page_area);
+    }
+    for (uint8_t i = 0; i < count; ++i) {
+        if (const SpoolPair p = read_pair(tools[i]); !(p == model.pairs[i])) {
+            model.pairs[i] = p;
+            mark(style::with_ring(spool_map::row(count, i)));
         }
     }
-    if (count == 0) {
+}
+
+void ScreenSpoolMap::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::CHILD_CLICK) {
+        const uintptr_t i = reinterpret_cast<uintptr_t>(param);
+        if (i < count) {
+            remap_tool = tools[i];
+            const uint8_t slot = spool_assign::current_order()[remap_tool];
+            if (model.open) {
+                remap_pair = model.pairs[i];
+                open_slot_pick(_("Which spool?"), _("Of the same material"), slot, remap_to, &remap_pair);
+            } else {
+                spool_remap::request(remap_tool, slot); // fenêtre fermée : Marlin refuse et dit pourquoi
+            }
+        }
         return;
     }
-    uint8_t chosen = 0;
-    if (count > 1) {
-        const dialog_menu_virtual::Config config {
-            .title = _("Spools"),
-            .item_count = count,
-            .setup_f = [&tools](int index, dialog_menu_virtual::ItemVariant &variant) {
-                auto &item = variant.emplace<dialog_menu_virtual::MenuItem>();
-                item.SetLabel(_("Tool %d\nSlot %d").formatted(item.params, tools[index] + 1, spool_assign::current_order()[tools[index]] + 1));
-            },
-        };
-        const auto result = dialog_menu_virtual::execute(config);
-        if (!result) {
-            return;
-        }
-        chosen = uint8_t(*result);
+    if (event == GUI_event_t::LOOP) {
+        update();
     }
-    remap_tool = tools[chosen];
-    open_slot_pick(_("Which spool?"), _("Of the same material"), spool_assign::current_order()[remap_tool], remap_to);
+    ui::PageScreen::windowEvent(sender, event, param);
 }
 
 // ---- Moteurs ----

@@ -15,7 +15,7 @@
 
 namespace od3d::print_info {
 
-/// Têtes de l'INDX (IF-02 : jusqu'à 8), emplacements du MMU3 ; 5 ailleurs : chaque outil de plus coûte 15 o par fichier
+/// Têtes de l'INDX (IF-02 : jusqu'à 8), emplacements du MMU3 ; 5 ailleurs : chaque outil de plus coûte 18 o par fichier
 /// du cache de la grille
 inline constexpr uint8_t max_tools = HAS_TOOLCHANGER() ? 8 : 5;
 static_assert(max_tools <= 8, "used et given sur 8 bits");
@@ -26,7 +26,7 @@ struct FileInfo {
     std::array<float, max_tools> grams {}; ///< filament par outil [g]
     float millimeters = 0; ///< filament de tous les outils [mm]
     std::array<std::array<char, 8>, max_tools> types {}; ///< matière par outil (« PLA »)
-    std::array<spool_assign::Family, max_tools> colours {}; ///< couleur demandée par outil (« extruder_colour », sans celles du profil) ; gardée en flash externe (thumb_store) : changer la table des familles demande un autre magic
+    std::array<OptionalColor, max_tools> colours {}; ///< couleur demandée par outil (spool_assign::file_colour : sans celles du profil)
     std::array<preset_priority::FileTemps, max_tools> temps {}; ///< buse et lit par outil, 1re couche et suivantes
     uint8_t used = 0; ///< bit i : l'outil i sert (au moins 0,0003 g, comme GCodeInfo::ExtruderInfo::used)
     uint8_t given = 0; ///< outils listés dans « filament used [g] »

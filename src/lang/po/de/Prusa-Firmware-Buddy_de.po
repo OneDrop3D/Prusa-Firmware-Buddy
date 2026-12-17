@@ -7832,7 +7832,7 @@ msgstr ""
 
 #: src/common/footer_def.cpp:17
 msgid "Speed"
-msgstr "Geschwindigkeit"
+msgstr "Tempo"
 
 #: lib/Marlin/Marlin/src/feature/phase_stepping/calibration.cpp:1903
 msgid "Speed sweep movement failed."
@@ -15758,25 +15758,8 @@ msgid "brown"
 msgstr "braun"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
-msgid ""
-"Spools\n"
-"Another spool, before it is loaded"
-msgstr ""
-"Spulen\n"
-"Andere Spule vor dem Laden"
-
-#: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Spools"
 msgstr "Spulen"
-
-#: src/gui/od3d/screen_mmu_od3d.cpp
-#, c-format
-msgid ""
-"Tool %d\n"
-"Slot %d"
-msgstr ""
-"Werkzeug %d\n"
-"Slot %d"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Of the same material"
@@ -15887,3 +15870,48 @@ msgstr "MMU antwortet nicht"
 #: src/feature/od3d/pause_reason_od3d.cpp
 msgid "unknown reason"
 msgstr "Grund unbekannt"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Sleep"
+msgstr "Ruhemodus"
+
+#: src/gui/od3d/page_shelf_od3d.cpp
+msgid "In the file"
+msgstr "In der Datei"
+
+#: src/gui/od3d/page_shelf_od3d.cpp
+msgid "Spool"
+msgstr "Spule"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "no colour"
+msgstr "keine Farbe"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid "Tool %d"
+msgstr "Werkzeug %d"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Spools\n"
+"File colours, chosen spools"
+msgstr ""
+"Spulen\n"
+"Farben der Datei, gewählte Spulen"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid ""
+"Bar animations\n"
+"Below the display"
+msgstr ""
+"Leisten-Animation\n"
+"Unter dem Display"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid "Filament colour"
+msgstr "Filamentfarbe"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid "Like Prusa"
+msgstr "Wie Prusa"

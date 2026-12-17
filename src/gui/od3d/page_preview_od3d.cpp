@@ -1,5 +1,6 @@
 /// @file
 #include "page_preview_od3d.hpp"
+#include "page_shelf_od3d.hpp" // file_dot
 #include "page_stylo_od3d.hpp" // stylo_page::picto
 
 #include <bit>
@@ -8,7 +9,7 @@ namespace od3d {
 
 namespace {
 
-    /// Bobine, « n · matière », grammes du fichier à droite (en jaune s'ils dépassent le reste de la bobine) ; un stylo :
+    /// Couleur du fichier › bobine, « n · matière », grammes du fichier à droite (en jaune s'ils dépassent le reste de la bobine) ; un stylo :
     /// la pastille de sa couleur, « n · nom »
     void slot_row(ui::Canvas &c, Rect16 row, const PreviewModel::Slot &s, bool two_columns, bool pen) {
         if (!c.touches(row)) {
@@ -22,6 +23,11 @@ namespace {
             c.border(dot, style::pill(dot.Height()), style::text_muted, style::line_w); // un stylo noir se voit sur le fond
             ui::label(c, layout::after(row, style::spool_s, style::gap_s), s.label, style::font_body, style::text_strong);
             return;
+        }
+        if (!two_columns) { // la couleur demandée à gauche de la bobine ; deux colonnes (INDX, plus de 5 têtes) : pas la place
+            file_dot(c, layout::left(row, style::spool_s), s.file);
+            c.icon({ int16_t(row.Left() + style::spool_s + style::ring), row.Top() }, img::arrow_right_10x16, ui::IconLook::dimmed);
+            row = layout::after(row, style::spool_s + img::arrow_right_10x16.w, 2 * style::ring);
         }
         c.spool(point_i16_t { row.Left(), int16_t(row.Top() + (row.Height() - style::spool_s) / 2) }, s.look, style::spool_s);
         // Deux colonnes : « 7 PETG » (6 caractères) puis « 120g » (4) dans 112 px

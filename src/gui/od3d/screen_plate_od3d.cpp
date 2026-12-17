@@ -103,7 +103,7 @@ ScreenPlate::ScreenPlate()
 
 void ScreenPlate::sync() {
     // Le plateau posé change la consigne des M140/M190 qui suivent : pas pendant une impression (UI-32, revue) ; ses
-    // températures restent réglables, comme celle du lit dans « Ajuster »
+    // températures restent réglables, comme celle du lit dans « Paramètres »
     lock_while_printing(Item<MI_PLATE>());
     const plate::Id id = plate::current();
     if (id == shown) {

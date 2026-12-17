@@ -40,8 +40,9 @@ enum class Family : uint8_t {
 
 Family family_of(Color color);
 
-/// Couleur demandée par le fichier pour l'outil tool (« extruder_colour ») ; unknown si elle manque, ou si c'est celle que
-/// le profil de PrusaSlicer donne d'office à cet outil : personne ne l'a choisie
+/// Couleur demandée par le fichier pour l'outil tool (« extruder_colour ») ; nullopt si elle manque, ou si c'est celle que
+/// le profil de PrusaSlicer donne d'office à cet outil : personne ne l'a choisie, un écran dit « pas de couleur »
+std::optional<Color> file_colour(uint8_t tool, std::optional<Color> color);
 Family file_family(uint8_t tool, std::optional<Color> color);
 
 /// Ce que le fichier demande à un outil

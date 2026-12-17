@@ -8080,7 +8080,7 @@ msgstr "RÉGLAGES DES OUTILS"
 
 #: src/gui/screen_menu_tune.hpp:105
 msgid "TUNE"
-msgstr "RÉGLER"
+msgstr "PARAMÈTRES"
 
 #. Indicates that the filament data has been loaded from the OpenPrintTag
 #: src/common/filament.cpp:125
@@ -10138,7 +10138,7 @@ msgstr "Associer les couleurs"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Adjust"
-msgstr "Ajuster"
+msgstr "Paramètres"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Stop print"
@@ -14979,25 +14979,8 @@ msgid "brown"
 msgstr "marron"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
-msgid ""
-"Spools\n"
-"Another spool, before it is loaded"
-msgstr ""
-"Bobines\n"
-"Une autre, avant son chargement"
-
-#: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Spools"
 msgstr "Bobines"
-
-#: src/gui/od3d/screen_mmu_od3d.cpp
-#, c-format
-msgid ""
-"Tool %d\n"
-"Slot %d"
-msgstr ""
-"Outil %d\n"
-"Emplacement %d"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Of the same material"
@@ -15108,3 +15091,48 @@ msgstr "le MMU ne répond plus"
 #: src/feature/od3d/pause_reason_od3d.cpp
 msgid "unknown reason"
 msgstr "raison inconnue"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Sleep"
+msgstr "Veille"
+
+#: src/gui/od3d/page_shelf_od3d.cpp
+msgid "In the file"
+msgstr "Dans le fichier"
+
+#: src/gui/od3d/page_shelf_od3d.cpp
+msgid "Spool"
+msgstr "Bobine"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "no colour"
+msgstr "pas de couleur"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid "Tool %d"
+msgstr "Outil %d"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Spools\n"
+"File colours, chosen spools"
+msgstr ""
+"Bobines\n"
+"Couleurs du fichier, bobines choisies"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid ""
+"Bar animations\n"
+"Below the display"
+msgstr ""
+"Animations de la barre\n"
+"Sous l'écran"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid "Filament colour"
+msgstr "Couleur du filament"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid "Like Prusa"
+msgstr "Comme Prusa"

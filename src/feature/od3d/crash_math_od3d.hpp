@@ -134,7 +134,9 @@ inline void write_text(StringBuilder &out, const Report &r, time_t local_time) {
         type_name(r.type), r.title, r.message, r.version, r.model, static_cast<unsigned>(r.id), is_our_code(r.code) ? link : "prusa.io/", r.code);
 }
 
-inline constexpr size_t text_size = 520; ///< le plus long paragraphe (testé), zéro final compris
+/// Le plus long paragraphe (testé), zéro final compris. Moins d'un secteur de la clé : FatFS passe alors par son propre
+/// tampon, jamais par la pile de la tâche, que l'USB ne sait pas lire (CCMRAM, sans DMA)
+inline constexpr size_t text_size = 512;
 
 /// Erreur de chauffe, ou peut-être : l'alarme de Prusa est gardée. Seul un code sûrement étranger aux chauffes l'adoucit.
 /// Les codes de Prusa : XXYZZ, Y la famille (lib/Prusa-Error-Codes/README.md)

@@ -100,6 +100,7 @@ namespace {
     bool report_available = false;
     bool usb_pending = false;
 
+    static_assert(text_size <= 512, "écriture directe depuis la pile : pas de DMA en CCMRAM");
     bool write_usb(const Report &report) {
         std::array<char, text_size> text;
         StringBuilder sb(text);

@@ -1,9 +1,9 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 209 fichiers, +2855 -464 lignes, 718 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 209 fichiers, +2996 -436 lignes, 756 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
 9	1	1	ProjectOptions.cmake
-129	112	7	README.md
+222	82	39	README.md
 5	4	3	include/guiconfig/GuiDefaults.hpp
 13	0	3	include/marlin/Configuration_COREONE.h
 10	0	3	include/marlin/Configuration_COREONEL.h
@@ -93,16 +93,16 @@
 20	1	3	src/gui/menu_item/specific/menu_items_hw_mmu.cpp
 5	0	1	src/gui/menu_item/specific/menu_items_hw_mmu.hpp
 6	0	2	src/gui/qr.cpp
-7	0	7	src/gui/res/COREONEL_INDX_used_imgs.txt
-5	0	5	src/gui/res/COREONEL_used_imgs.txt
-7	0	7	src/gui/res/COREONE_INDX_used_imgs.txt
-5	0	5	src/gui/res/COREONE_used_imgs.txt
+11	0	7	src/gui/res/COREONEL_INDX_used_imgs.txt
+9	0	5	src/gui/res/COREONEL_used_imgs.txt
+11	0	7	src/gui/res/COREONE_INDX_used_imgs.txt
+9	0	5	src/gui/res/COREONE_used_imgs.txt
 5	2	2	src/gui/screen/initial/screen_crash_dump.cpp
-12	8	8	src/gui/screen/print/frame_tool_mapping.cpp
+14	9	9	src/gui/screen/print/frame_tool_mapping.cpp
 1	1	1	src/gui/screen/print/frame_tool_mapping.hpp
 3	1	2	src/gui/screen/screen_cancel_objects.cpp
 3	1	2	src/gui/screen/screen_hw_mmu.hpp
-3	0	1	src/gui/screen/screen_menu_lights.hpp
+9	0	2	src/gui/screen/screen_menu_lights.hpp
 33	5	11	src/gui/screen/screen_preheat.cpp
 3	0	1	src/gui/screen/screen_preheat.hpp
 1	1	1	src/gui/screen_change_filter.cpp
@@ -165,9 +165,9 @@
 4	2	3	src/lang/string_view_utf8.cpp
 9	1	7	src/lang/translation_provider_FILE.cpp
 4	0	2	src/leds/ac_controller_leds_handler.cpp
-14	2	5	src/leds/led_manager.cpp
+23	3	6	src/leds/led_manager.cpp
 4	0	2	src/leds/side_strip_handler.cpp
-42	4	3	src/leds/status_leds_handler.cpp
+57	4	6	src/leds/status_leds_handler.cpp
 31	0	5	src/marlin_stubs/CMakeLists.txt
 39	4	18	src/marlin_stubs/M1959.cpp
 13	2	7	src/marlin_stubs/M1977.cpp

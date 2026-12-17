@@ -1957,7 +1957,7 @@ void media_print_loop() {
 
             print_state.media_restore_info = data.replay_pos.restore_info;
             queue.sdpos = data.replay_pos.offset;
-            if (!queue.enqueue_one(data.gcode.data(), false)) {
+            if (!queue.od3d_enqueue_from_file(data.gcode.data())) { // OneDrop3D : enqueue_one(…, false), et note son origine
                 bsod("enqueue_one failed");
             }
             log_debug(MarlinServer, "Enqueue: %" PRIu32 " %s", data.replay_pos.offset, data.gcode.data());

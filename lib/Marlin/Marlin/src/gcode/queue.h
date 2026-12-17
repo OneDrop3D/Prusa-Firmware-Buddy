@@ -175,7 +175,14 @@ public:
    */
    [[nodiscard]] static bool enqueue_one(const char* cmd, bool echo=true);
 
+  /// OneDrop3D : enqueue_one() d'une commande lue dans le fichier imprimé
+  [[nodiscard]] static bool od3d_enqueue_from_file(const char* cmd);
+  /// OneDrop3D : la commande en cours d'exécution a été lue dans le fichier ; ni de la console, ni injectée (Connect), ni
+  /// lancée par une autre commande (le M109 d'un G80)
+  static bool od3d_from_file();
+
 private:
+  static bool od3d_file_slots[BUFSIZE]; ///< OneDrop3D : commandes de la file lues dans le fichier
   static void gcode_line_error(PGM_P const err, const int8_t port);
 
 };

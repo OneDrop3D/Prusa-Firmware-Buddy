@@ -7,7 +7,7 @@
 #include <marlin_server.hpp>
 #include <module/planner.h>
 #include <module/temperature.h>
-#include <tool_index.hpp>
+#include <timing.h>
 #include <utility>
 #include <feature/od3d/store_od3d.hpp>
 #if HAS_CHAMBER_API()
@@ -22,45 +22,50 @@ namespace od3d::preset_priority {
 
 namespace {
 
-    // Thread de Marlin seulement
+    // Thread de Marlin seulement ; oubliés par une coupure de courant (awaits_file)
     TowerGuard tower;
     bool chamber_hand = false; ///< cible choisie à la main pendant cette impression : elle a le dernier mot
 
     /// Consignes posées par un préréglage, lues par l'interface ; 0 : la dernière vient d'ailleurs
     std::array<std::atomic<int16_t>, param_count> applied {};
 
-    /// La commande en cours a été lue dans le fichier. La file donne à chaque commande du fichier sa position, et à une
-    /// commande de la console ou de Connect celle de la commande d'avant (GCodeQueue::_commit_command)
     bool queued_from_file() {
-        return marlin_server::is_printing() && queue.length > 0
-            && queue.sdpos_buffer[queue.index_r] != queue.sdpos_buffer[(queue.index_r + BUFSIZE - 1) % BUFSIZE];
+        return queue.od3d_from_file() && marlin_server::is_printing();
     }
 
-    /// Métadonnées lues (après une coupure de courant, elles arrivent avec l'écran d'impression)
     bool file_known() {
         const GCodeInfo &info = GCodeInfo::getInstance();
         return info.is_loaded() && !info.is_od3d_stylo();
     }
 
-    struct Demands {
-        Param param;
-        int16_t start = 0, start_other = 0; ///< G-code de départ, et l'outil qu'il chauffe
-        uint8_t n = 0;
-        std::array<Demand, VirtualToolIndex::count> list {};
-
-        void add(VirtualToolIndex tool, const GCodeInfo::ExtruderInfo &info) {
-            const FileTemps &t = info.od3d_temps;
-            const bool is_bed = param == Param::bed;
-            const int16_t other = is_bed ? t.bed : t.nozzle;
-            if (!start_other) {
-                start_other = other; // sans T dans le fichier : le premier outil employé
-            }
-            if (n < list.size()) {
-                const Wish w = wish(FilamentType::for_tool_heuristic(tool), info.filament_name);
-                list[n++] = { other, first_layer(is_bed ? t.first_bed : t.first_nozzle, other, start, start_other), is_bed ? w.bed : w.nozzle };
-            }
-        }
+    /// Valeurs prioritaires de la matière d'un outil ; 0 : le fichier garde la main
+    struct Wish {
+        int16_t nozzle = 0, bed = 0;
+        ChamberDemand chamber {};
     };
+
+    Wish wish(VirtualToolIndex tool, std::string_view material) {
+        Wish w;
+        const FilamentType spool = FilamentType::for_tool(tool);
+        const FilamentType named = spool == FilamentType::none || spool.matches(material) ? FilamentType::from_name(material) : FilamentType::none;
+        const auto *preset = std::get_if<PresetFilamentType>(&named);
+        const FilamentTypeParameters p = (preset ? named : spool).parameters();
+#if HAS_CHAMBER_API()
+        w.chamber.max = int16_t(p.chamber_max_temperature.value_or(0));
+#endif
+        if (!preset) {
+            return w; // filament de l'utilisateur, ou une autre matière que celle du fichier
+        }
+        const Masks m = od3d_store().od3d_preset_priority.get();
+        const uint8_t id = std::to_underlying(*preset);
+        w.nozzle = wins(m, Param::nozzle, id) ? p.nozzle_temperature : 0;
+        w.bed = wins(m, Param::bed, id) ? p.heatbed_temperature : 0; // 0 (« Arrêt ») ou chambre « Aucun » : le fichier
+#if HAS_CHAMBER_API()
+        w.chamber.max = chamber_limit(*preset);
+        w.chamber.preset = wins(m, Param::chamber, id) ? int16_t(p.chamber_target_temperature.value_or(0)) : 0;
+#endif
+        return w;
+    }
 
     /// Ce que le fichier demande à chaque outil employé
     void read_demands(Demands &d) {
@@ -71,7 +76,7 @@ namespace {
             const FileTemps &t = info.get_extruder_info(GcodeToolIndex::from_raw(*first)).od3d_temps;
             d.start_other = is_bed ? t.bed : t.nozzle;
         }
-        info.for_each_used_extruder([&d](GcodeToolIndex, VirtualToolIndex tool, const GCodeInfo::ExtruderInfo &extruder) { d.add(tool, extruder); });
+        info.for_each_used_extruder([&d](GcodeToolIndex, VirtualToolIndex tool, const GCodeInfo::ExtruderInfo &extruder) { d.add(tool, extruder.filament_name, extruder.od3d_temps); });
     }
 
     /// Un seul objet dans le fichier (M486 en tête), ou on ne sait pas
@@ -91,7 +96,7 @@ namespace {
         read_demands(d);
         std::optional<int16_t> v;
         if (p != Param::nozzle || d.n != 1 || tower.allows(requested, d.list[0], planner.max_printed_z > 0, one_object())) {
-            v = target(requested, std::span(d.list.data(), d.n));
+            v = target(requested, d.used());
         }
         applied[p] = v.value_or(0);
         return v.value_or(requested);
@@ -119,26 +124,32 @@ int16_t chamber_limit([[maybe_unused]] PresetFilamentType preset) {
 #endif
 }
 
-Wish wish(const FilamentType &spool, std::string_view material) {
-    Wish w;
-    const FilamentType named = spool == FilamentType::none || spool.matches(material) ? FilamentType::from_name(material) : FilamentType::none;
-    const auto *preset = std::get_if<PresetFilamentType>(&named);
-    const FilamentTypeParameters p = (preset ? named : spool).parameters();
-#if HAS_CHAMBER_API()
-    w.chamber.max = int16_t(p.chamber_max_temperature.value_or(0));
-#endif
-    if (!preset) {
-        return w; // filament de l'utilisateur, ou une autre matière que celle du fichier
+void Demands::add(VirtualToolIndex spool, std::string_view material, const FileTemps &t) {
+    const bool is_bed = param == Param::bed;
+    const int16_t other = is_bed ? t.bed : t.nozzle;
+    if (!start_other) {
+        start_other = other; // sans T dans le fichier : le premier outil employé
     }
-    const Masks m = od3d_store().od3d_preset_priority.get();
-    const uint8_t id = std::to_underlying(*preset);
-    w.nozzle = wins(m, Param::nozzle, id) ? p.nozzle_temperature : 0;
-    w.bed = wins(m, Param::bed, id) ? p.heatbed_temperature : 0; // 0 (« Arrêt ») ou chambre « Aucun » : le fichier
+    if (n < list.size()) {
+        const Wish w = wish(spool, material);
+        list[n++] = { other, first_layer(is_bed ? t.first_bed : t.first_nozzle, other, start, start_other), is_bed ? w.bed : w.nozzle };
+    }
+}
+
+void ChamberDemands::add(VirtualToolIndex spool, std::string_view material) {
+    if (n < list.size()) {
+        list[n++] = wish(spool, material).chamber;
+    }
+}
+
+int16_t ChamberDemands::target() const {
 #if HAS_CHAMBER_API()
-    w.chamber.max = chamber_limit(*preset);
-    w.chamber.preset = wins(m, Param::chamber, id) ? int16_t(p.chamber_target_temperature.value_or(0)) : 0;
+    const auto can = buddy::chamber().capabilities();
+    const int16_t v = can.temperature_control_at_this_moment() ? chamber_target(used()) : 0;
+    return can.max_temp ? std::min(v, int16_t(*can.max_temp)) : v;
+#else
+    return 0;
 #endif
-    return w;
 }
 
 bool shown(Param p, int celsius) {
@@ -147,8 +158,8 @@ bool shown(Param p, int celsius) {
 
 // ---- Thread de Marlin ----
 
-int16_t nozzle_for_print(int16_t requested) {
-    return queued_from_file() ? heater(Param::nozzle, requested) : requested;
+int16_t nozzle_for_print(int16_t requested, bool trusted) {
+    return trusted || queued_from_file() ? heater(Param::nozzle, requested) : requested;
 }
 
 int16_t bed_for_print(int16_t requested, bool trusted) {
@@ -158,32 +169,24 @@ int16_t bed_for_print(int16_t requested, bool trusted) {
 #if HAS_CHAMBER_API()
 
 namespace {
-    /// Cible de la chambre pour les matières du fichier ; 0 : celle du fichier
-    int16_t chamber_wish() {
-        if (!file_known()) {
-            return 0;
+    /// Les matières du fichier ; vide s'il n'est pas lu
+    ChamberDemands chamber_demands() {
+        ChamberDemands d;
+        if (file_known()) {
+            GCodeInfo::getInstance().for_each_used_extruder([&d](GcodeToolIndex, VirtualToolIndex tool, const GCodeInfo::ExtruderInfo &info) { d.add(tool, info.filament_name); });
         }
-        struct {
-            std::array<ChamberDemand, VirtualToolIndex::count> list {};
-            uint8_t n = 0;
-        } used; // une seule capture : la place de l'inplace_function est comptée
-        GCodeInfo::getInstance().for_each_used_extruder([&used](GcodeToolIndex, VirtualToolIndex tool, const GCodeInfo::ExtruderInfo &info) {
-            if (used.n < used.list.size()) {
-                used.list[used.n++] = wish(FilamentType::for_tool_heuristic(tool), info.filament_name).chamber;
-            }
-        });
-        return chamber_target(std::span(used.list.data(), used.n));
+        return d;
     }
 } // namespace
 
 PrusaGcodeSuite::M141Args chamber_for_print(PrusaGcodeSuite::M141Args args) {
     if (!queued_from_file()) {
         if (marlin_server::is_printing()) {
-            chamber_by_hand(); // M141 de la console ou de Connect
+            chamber_by_hand(); // M141 de Connect (injecté) ou de la console
         }
         return args;
     }
-    int16_t want = chamber_wish();
+    int16_t want = chamber_demands().target();
     if (want <= 0) {
         return args;
     }
@@ -201,13 +204,18 @@ PrusaGcodeSuite::M141Args chamber_for_print(PrusaGcodeSuite::M141Args args) {
 }
 
 std::optional<uint8_t> vents_target(std::optional<uint8_t> prusa) {
-    const int16_t want = chamber_wish();
+    const ChamberDemands d = chamber_demands();
+    const int16_t want = !chamber_hand && all_have_target(d.used()) ? d.target() : 0;
     return want > 0 ? std::optional(uint8_t(want)) : prusa;
 }
 
 void chamber_by_hand() {
     chamber_hand = true;
     applied[Param::chamber] = 0;
+}
+
+bool chamber_is_by_hand() {
+    return chamber_hand;
 }
 
 #endif
@@ -220,12 +228,21 @@ void on_print_start([[maybe_unused]] bool from_usb) {
     }
 #if HAS_CHAMBER_API()
     // Dès le départ : un fichier sans M141 a aussi la cible du préréglage, et le plafond de la recette (F29) ne s'ajoute pas
-    auto &chamber = buddy::chamber();
-    if (const int16_t want = from_usb ? chamber_wish() : 0; want > 0 && chamber.capabilities().temperature_control_at_this_moment()) {
-        chamber.set_target_temperature(buddy::Temperature(want));
+    if (const int16_t want = from_usb ? chamber_demands().target() : 0; want > 0) {
+        buddy::chamber().set_target_temperature(buddy::Temperature(want));
         applied[Param::chamber] = want;
     }
 #endif
+}
+
+bool awaits_file() {
+    static uint32_t since = 0; ///< une seule reprise par démarrage
+    const GCodeInfo &info = GCodeInfo::getInstance();
+    if (info.is_loaded() || info.has_error() || od3d_store().od3d_preset_priority.get() == Masks {}) {
+        return false;
+    }
+    since = since ? since : ticks_ms() | 1;
+    return ticks_diff(ticks_ms(), since) < 20'000;
 }
 
 } // namespace od3d::preset_priority

@@ -227,7 +227,7 @@ void open_preview(const char *path, const char *name) {
 
 namespace {
 
-    /// Métadonnées des derniers fichiers lus, repérés par une empreinte de leur chemin (FNV-1a) ; ~1,3 Ko, pris au tas
+    /// Métadonnées des derniers fichiers lus, repérés par une empreinte de leur chemin (FNV-1a) ; ~1,8 Ko, pris au tas
     /// avec le cache des vignettes de la grille (open_caches), statiques avant (RAM rendue au réseau, 25/11)
     struct InfoCache {
         static constexpr size_t size = 16;
@@ -1801,40 +1801,42 @@ namespace {
         }
     }
 
-    /// Ce que les préréglages prioritaires changeront (preset_priority : les règles du départ) ; 0 : le fichier
+    /// Ce que les préréglages prioritaires changeront à coup sûr (preset_priority : le choix du départ) ; 0 : le fichier
     struct PresetValues {
         std::array<int16_t, print_info::max_tools> nozzle {}; ///< buse de chaque outil, celle du fichier comprise
         int16_t nozzle_min = 0, nozzle_max = 0;
-        int16_t bed = 0;
+        int16_t bed = 0; ///< si toutes les matières employées s'accordent
         int16_t chamber = 0;
     };
 
     PresetValues preset_values(const FileInfo &info, const print_info::Slots &slots) {
         namespace pp = preset_priority;
-        std::array<pp::Demand, print_info::max_tools> nozzles {};
-        std::array<pp::ChamberDemand, print_info::max_tools> chambers {};
-        PresetValues v;
+        pp::Demands nozzles { .param = pp::nozzle }, beds { .param = pp::bed };
+        pp::ChamberDemands chambers;
+        for (uint8_t t = 0; t < print_info::max_tools; ++t) {
+            if (info.is_used(t)) {
+                const VirtualToolIndex spool = VirtualToolIndex::from_raw(slots[t]);
+                nozzles.add(spool, info.types[t].data(), info.temps[t]);
+                beds.add(spool, info.types[t].data(), info.temps[t]);
+                chambers.add(spool, info.types[t].data());
+            }
+        }
+        PresetValues v { .chamber = chambers.target() };
         bool first = true;
         for (uint8_t t = 0; t < print_info::max_tools; ++t) {
+            v.nozzle[t] = info.temps[t].nozzle;
             if (!info.is_used(t)) {
                 continue;
             }
-            const pp::Wish w = pp::wish(FilamentType::for_tool(VirtualToolIndex::from_raw(slots[t])), info.types[t].data());
-            nozzles[t] = { info.nozzle[t], info.nozzle[t], w.nozzle };
-            chambers[t] = w.chamber;
-            // Le fichier ne dit ici que le lit du 1er outil : montré si toutes les matières sont d'accord
-            v.bed = first || v.bed == w.bed ? w.bed : 0;
+            if (const auto nozzle = pp::sure_target(info.temps[t].nozzle, nozzles.used())) {
+                v.nozzle[t] = *nozzle;
+                v.nozzle_min = v.nozzle_max ? std::min(v.nozzle_min, *nozzle) : *nozzle;
+                v.nozzle_max = std::max(v.nozzle_max, *nozzle);
+            }
+            const int16_t bed = pp::sure_target(info.temps[t].bed, beds.used()).value_or(0);
+            v.bed = first || v.bed == bed ? bed : 0;
             first = false;
         }
-        for (uint8_t t = 0; t < print_info::max_tools; ++t) {
-            const auto n = pp::target(info.is_used(t) ? info.nozzle[t] : 0, nozzles);
-            v.nozzle[t] = n.value_or(info.nozzle[t]);
-            if (n) {
-                v.nozzle_min = v.nozzle_max ? std::min(v.nozzle_min, *n) : *n;
-                v.nozzle_max = std::max(v.nozzle_max, *n);
-            }
-        }
-        v.chamber = pp::chamber_target(chambers);
         return v;
     }
 
@@ -2053,7 +2055,7 @@ void ScreenPreview::fill_alerts() {
 #endif
     // OneDrop3D (08/12) : le lit qu'un plateau froid impose, autre que celui du fichier (en dernier). Le plateau posé
     // lui-même est sur la ligne « Plateau » (08/12 la nuit) : plus d'alerte pour lui seul
-    int16_t bed = info.bed() > 0 ? preset.bed : int16_t(0); ///< celle du préréglage, si le plateau ne la baisse pas
+    int16_t bed = preset.bed; ///< celle du préréglage, si le plateau ne la baisse pas
     if (const plate::Id pid = plate::current(); pid != plate::Id::prusa) {
         std::array<plate::Material, print_info::max_tools> used {};
         size_t n = 0;

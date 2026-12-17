@@ -250,6 +250,23 @@ TEST_CASE("priority: two materials at the same file temperature must agree") {
     CHECK(target(230, std::array { a, c }) == std::nullopt);
 }
 
+TEST_CASE("priority: the preview only announces what is sure") {
+    // Un .gcode donne tout : PLA à 215, PETG à 235
+    constexpr Demand pla_known { 230, 230, 215 }, petg_known { 240, 245, 235 };
+    CHECK(sure_target(230, std::array { pla_known, petg_known }) == 215);
+    CHECK(sure_target(240, std::array { pla_known, petg_known }) == 235);
+    // Première couche du PETG à la température du PLA : au départ le fichier décide, l'écran ne l'annonce pas
+    constexpr Demand petg_low { 240, 230, 235 };
+    CHECK(sure_target(230, std::array { pla_known, petg_low }) == std::nullopt);
+    // Un .bgcode ne donne pas la première couche : sûr seulement si les outils demandent la même température
+    constexpr Demand pla_bgcode { 230, 0, 215 }, petg_bgcode { 240, 0, 235 };
+    CHECK(sure_target(230, std::array { pla_bgcode, pla_bgcode }) == 215);
+    CHECK(sure_target(230, std::array { pla_bgcode, petg_bgcode }) == std::nullopt);
+    // Métadonnées absentes
+    CHECK(sure_target(0, std::array { Demand { 0, 0, 215 } }) == std::nullopt);
+    CHECK(sure_target(60, std::array { Demand { 60, 60, 55 }, Demand { 0, 0, 55 } }) == std::nullopt);
+}
+
 TEST_CASE("priority: a temperature tower keeps the file's values") {
     // Calibration › Temperature Tower de PrusaSlicer 3 : un M104 par étage, de 230 à 190, sur un PLA à 230 partout
     const std::string tower = R"(
@@ -286,6 +303,12 @@ TEST_CASE("priority: chamber, never above any material's maximum") {
     CHECK(chamber_target(std::array { ChamberDemand { 30, 0 } }) == 30); // matière sans maximum
     CHECK(chamber_target(std::array { ChamberDemand { 0, 38 } }) == 0);
     CHECK(chamber_target(std::span<const ChamberDemand> {}) == 0);
+}
+
+TEST_CASE("priority: the vents follow the preset only if every material has one") {
+    CHECK(all_have_target(std::array { ChamberDemand { 30, 38 }, ChamberDemand { 40, 45 } }));
+    CHECK_FALSE(all_have_target(std::array { ChamberDemand { 30, 38 }, ChamberDemand { 0, 75 } })); // ABS sans case : la règle de Prusa
+    CHECK_FALSE(all_have_target(std::span<const ChamberDemand> {}));
 }
 
 TEST_CASE("priority: M191 never waits longer than the file") {

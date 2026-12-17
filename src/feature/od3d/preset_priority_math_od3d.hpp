@@ -6,7 +6,8 @@
 ///
 /// Buse et plateau : seule une consigne égale à la température d'impression d'une matière du fichier (métadonnées du
 /// trancheur) est remplacée ; l'écart de la première couche est gardé. Le reste passe tel quel : S0, palpage, veille d'un
-/// outil, pointe et purge du MMU, tour de température. Chambre : la cible du fichier est remplacée, pas son minimum à
+/// outil, pointe et purge du MMU (sauf si leur température est aussi celle d'impression d'une autre matière du fichier),
+/// tour de température (TowerGuard, ses limites). Chambre : la cible du fichier est remplacée, pas son minimum à
 /// attendre (M191).
 #pragma once
 
@@ -58,10 +59,10 @@ constexpr int16_t FileTemps::*temp_field(std::string_view name) {
 }
 
 /// Première couche d'un outil : celle des métadonnées ; absente, celle du G-code de départ (start, 0 : inconnue) pour
-/// l'outil de départ et ceux de même température (start_other) ; sinon la même que les autres couches
+/// l'outil de départ et ceux de même température (start_other) ; sinon 0, inconnue
 constexpr int16_t first_layer(int16_t first, int16_t other, int16_t start, int16_t start_other) {
-    return first > 0 ? first : start > 0 && other == start_other ? start
-                                                                 : other;
+    return first > 0 ? first : other == start_other ? start
+                                                    : 0;
 }
 
 // ---- Buse et plateau ----
@@ -69,7 +70,7 @@ constexpr int16_t first_layer(int16_t first, int16_t other, int16_t start, int16
 /// Un outil employé : ce que le fichier demande, et la valeur du préréglage si elle est prioritaire (0 : non)
 struct Demand {
     int16_t other = 0; ///< hors première couche ; 0 : absente des métadonnées
-    int16_t first = 0; ///< première couche
+    int16_t first = 0; ///< première couche ; 0 : inconnue
     int16_t preset = 0;
 };
 
@@ -100,6 +101,17 @@ constexpr std::optional<int16_t> target(int16_t requested, std::span<const Deman
     return out;
 }
 
+/// « Avant l'impression » : ce que deviendra la température d'impression requested, seulement si c'est sûr. Une première
+/// couche inconnue (.bgcode) pourrait être cette température, et laisser le fichier décider : rien
+constexpr std::optional<int16_t> sure_target(int16_t requested, std::span<const Demand> used) {
+    for (const Demand &d : used) {
+        if (d.first <= 0 && d.other != requested) {
+            return std::nullopt;
+        }
+    }
+    return target(requested, used);
+}
+
 /// Fichier d'une seule matière : une tour de température change la buse en cours de pièce. Une fois la pièce commencée, un
 /// trancheur ne change la buse qu'une fois, de la première couche aux suivantes ; toute autre consigne vient de
 /// l'utilisateur (G-code ajouté à une hauteur), même égale à la température d'impression : le fichier garde la main jusqu'à
@@ -114,7 +126,7 @@ struct TowerGuard {
     constexpr bool allows(int16_t requested, const Demand &d, bool printing, bool alone) {
         if (printing && requested > 0 && !custom) {
             const bool known = requested == d.first || requested == d.other;
-            custom = alone ? switched || d.first == d.other || requested != d.other : !known;
+            custom = alone ? switched || d.first <= 0 || d.first == d.other || requested != d.other : !known;
             switched = true;
         }
         return !custom;
@@ -141,6 +153,11 @@ constexpr int16_t chamber_target(std::span<const ChamberDemand> used) {
     };
     const int16_t preset = lowest(&ChamberDemand::preset), max = lowest(&ChamberDemand::max);
     return max > 0 ? std::min(preset, max) : preset;
+}
+
+/// Chaque matière a sa cible prioritaire
+constexpr bool all_have_target(std::span<const ChamberDemand> used) {
+    return !used.empty() && std::ranges::all_of(used, [](const ChamberDemand &d) { return d.preset > 0; });
 }
 
 /// Ce que devient un M141 ou M191 du fichier

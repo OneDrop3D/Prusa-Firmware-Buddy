@@ -12982,10 +12982,6 @@ msgid "Attach the accelerometer to the extruder, then Start (X and Y, about 1 mi
 msgstr "Fixez l'accéléromètre sur l'extrudeur, puis Démarrer (X et Y, 1 min env.)."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Orange bars: speeds to avoid. Measured up to %d mm/s, the limit of the accelerometer."
-msgstr "Barres orange : vitesses à éviter. Mesurées jusqu'à %d mm/s, la limite de l'accéléromètre."
-
-#: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."
 msgstr "Aucune vitesse critique jusqu'à %d mm/s, la limite de l'accéléromètre."
 
@@ -14955,3 +14951,16 @@ msgstr ""
 "Crash détecté. L'enregistrer sur USB ?\n"
 "\n"
 "Ne partagez pas le fichier publiquement, le dump mémoire du crash peut inclure des informations sensibles non cryptées."
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+msgid "Orange bars: speeds to avoid. Above %d mm/s, the accelerometer misses some vibrations."
+msgstr "Barres orange : vitesses à éviter. Au-dessus de %d mm/s, des vibrations échappent à l'accéléromètre."
+
+#: src/gui/od3d/widgets_od3d.cpp
+#, c-format
+msgid ""
+"Bump X%d Y%d:\n"
+"clean the sheet"
+msgstr ""
+"Bosse X%d Y%d :\n"
+"nettoyer la plaque"

@@ -277,7 +277,7 @@ TEST_CASE("musique : fichiers refusés ou vides") {
 }
 
 TEST_CASE("musique : vitesse des notes") {
-    // la4 à 6,25 pas complets par mm (CORE One : 100 micro-pas par mm, 16 micro-pas par pas) : 70,4 mm/s
+    // la4 à 6,25 pas complets par mm (CORE One L : 100 micro-pas par mm, 16 micro-pas par pas) : 70,4 mm/s
     CHECK(note_speed(69, 6.25f, 300.f) == Catch::Approx(70.4f));
     // la4 à 100 pas/mm : 4,4 mm/s ; do4 : 2,616 mm/s
     CHECK(note_speed(69, 100.f, 300.f) == Catch::Approx(4.4f));

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace od3d::mesh_memory {
 
@@ -198,6 +199,45 @@ Check evaluate(const Record &stored, uint64_t checks, std::span<const float, maj
         c.refusal = Refusal::check_offset;
     }
     return c;
+}
+
+Bump find_bump(const Record &fresh, const Record *kept) {
+    const uint64_t valid = kept ? fresh.valid & kept->valid : fresh.valid;
+    const auto z = [&](int i) { return int(fresh.z_um[i]) - (kept ? int(kept->z_um[i]) : 0); };
+    // Écart du point i à ses voisins le long d'un axe (pos : son rang ; step : d'un rang au suivant)
+    const auto off_line = [&](int i, int pos, int step) -> std::optional<int> {
+        const auto has = [&](int d) { return pos + d >= 0 && pos + d < int(majors_x) && (valid & major_bit(i + d * step)); };
+        if (has(-1) && has(1)) {
+            return z(i) - (z(i - step) + z(i + step)) / 2;
+        }
+        for (const int d : { 1, -1 }) {
+            if (has(d) && has(2 * d)) {
+                return (z(i) - 2 * z(i + d * step) + z(i + 2 * d * step)) / 2;
+            }
+        }
+        return std::nullopt;
+    };
+    static_assert(majors_x == majors_y);
+    Bump b;
+    int sum = 0, others = -1;
+    for (size_t i = 0; i < majors; ++i) {
+        if (!(valid & major_bit(i))) {
+            continue;
+        }
+        const auto x = off_line(int(i), int(i % majors_x), 1), y = off_line(int(i), int(i / majors_x), int(majors_x));
+        if (!x || !y) {
+            continue;
+        }
+        const int off = std::min(std::abs(*x), std::abs(*y));
+        sum += off;
+        ++others;
+        if (*x > 0 && *y > 0 && off > b.um) {
+            b.um = int16_t(std::min(off, 32000));
+            b.at = uint8_t(i);
+        }
+    }
+    b.found = b.um >= (kept ? bump_kept_um : bump_um) && b.um * others >= bump_ratio * (sum - b.um);
+    return b;
 }
 
 } // namespace od3d::mesh_memory

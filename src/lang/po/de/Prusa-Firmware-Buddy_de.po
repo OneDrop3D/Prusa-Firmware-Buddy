@@ -13602,14 +13602,6 @@ msgstr ""
 "Min.)."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid ""
-"Orange bars: speeds to avoid. Measured up to %d mm/s, the limit of the "
-"accelerometer."
-msgstr ""
-"Orange Balken: zu meidende Tempi. Gemessen bis %d mm/s, der Grenze des "
-"Sensors."
-
-#: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."
 msgstr "Kein kritisches Tempo bis %d mm/s, der Grenze des Sensors."
 
@@ -15738,3 +15730,16 @@ msgstr ""
 "Absturz erkannt. Speichern Sie ihn auf USB?\n"
 "\n"
 "Geben Sie die Datei nicht öffentlich weiter, da der Crash-Dump unverschlüsselte sensible Informationen enthalten kann."
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+msgid "Orange bars: speeds to avoid. Above %d mm/s, the accelerometer misses some vibrations."
+msgstr "Orange Balken: zu meidende Tempi. Über %d mm/s entgehen dem Sensor einige Vibrationen."
+
+#: src/gui/od3d/widgets_od3d.cpp
+#, c-format
+msgid ""
+"Bump X%d Y%d:\n"
+"clean the sheet"
+msgstr ""
+"Beule X%d Y%d:\n"
+"Blech reinigen"

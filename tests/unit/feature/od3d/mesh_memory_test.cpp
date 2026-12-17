@@ -4,6 +4,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cmath>
+#include <utility>
 
 using namespace od3d::mesh_memory;
 using Catch::Matchers::WithinAbs;
@@ -229,4 +230,94 @@ TEST_CASE("maillage gardé : âge maximal selon le réglage et le choix") {
     n.time += 47 * hour;
     CHECK(compare_before_print(stored_record(), n, max_age_s(0, true)) == Refusal::none);
     CHECK(compare_before_print(stored_record(), n, max_age_s(24, true)) == Refusal::too_old);
+}
+
+// ---- S3 : un point plus haut que le reste ----
+
+namespace {
+
+/// Plateau de 7 × 7 points : z(ix, iy) en µm
+template <class F>
+Record bed(F z, uint64_t valid = square(0, 0, 6, 6)) {
+    Record r;
+    r.version = Record::current_version;
+    r.valid = valid;
+    for (size_t i = 0; i < majors; ++i) {
+        r.z_um[i] = (valid & major_bit(i)) ? int16_t(std::lround(z(int(i % majors_x), int(i / majors_x)))) : 0;
+    }
+    return r;
+}
+
+/// Bombé de 0,3 mm du centre au milieu d'un bord (0,6 aux coins), incliné, palpage dispersé de ± 0,02 mm
+float usual(int x, int y) {
+    const float dx = float(x - 3) / 3.f, dy = float(y - 3) / 3.f;
+    return -300.f * (dx * dx + dy * dy) + 40.f * float(x) - 25.f * float(y) + float((x * 37 + y * 61 + x * y * 23) % 41 - 20);
+}
+
+Record with_bump(Record r, size_t ix, size_t iy, int um) {
+    r.z_um[index_of(ix, iy)] = int16_t(r.z_um[index_of(ix, iy)] + um);
+    return r;
+}
+
+} // namespace
+
+TEST_CASE("bosse : un plateau normal ne prévient jamais") {
+    CHECK_FALSE(find_bump(bed([](int, int) { return 0.f; }), nullptr).found);
+    CHECK(find_bump(bed([](int x, int y) { return 500.f * float(x) - 300.f * float(y); }), nullptr).um == 0); // penché
+    CHECK_FALSE(find_bump(bed(usual), nullptr).found); // bombé
+    CHECK_FALSE(find_bump(bed([](int x, int y) { return -usual(x, y); }), nullptr).found); // creusé
+    CHECK_FALSE(find_bump(bed([](int x, int) { return x == 3 ? 400.f : 0.f; }), nullptr).found); // un pli, pas un point
+    CHECK_FALSE(find_bump(bed([](int x, int y) { return (x + y) % 2 ? 120.f : -120.f; }), nullptr).found); // irrégulier partout
+    CHECK_FALSE(find_bump(with_bump(bed(usual), 3, 3, -400), nullptr).found); // un creux n'est pas une saleté
+}
+
+TEST_CASE("bosse : miette au centre, au bord, dans un coin") {
+    Bump b = find_bump(with_bump(bed(usual), 3, 3, 250), nullptr);
+    CHECK(b.found);
+    CHECK(b.at == index_of(3, 3));
+    CHECK_FALSE(find_bump(with_bump(bed(usual), 3, 3, 80), nullptr).found); // trop petite pour être sûre
+    // Au bord et au coin, la droite est prolongée : il faut le double
+    for (const auto &[x, y] : { std::pair<size_t, size_t> { 0, 3 }, { 6, 2 }, { 4, 0 }, { 2, 6 }, { 0, 0 }, { 6, 0 }, { 0, 6 }, { 6, 6 } }) {
+        b = find_bump(with_bump(bed(usual), x, y, 500), nullptr);
+        CHECK(b.found);
+        CHECK(b.at == index_of(x, y));
+        CHECK_FALSE(find_bump(with_bump(bed(usual), x, y, 150), nullptr).found);
+    }
+}
+
+TEST_CASE("bosse : maillage partiel") {
+    // Petite pièce : 3 × 3 points
+    const uint64_t small = square(2, 2, 4, 4);
+    CHECK_FALSE(find_bump(bed(usual, small), nullptr).found);
+    Bump b = find_bump(with_bump(bed(usual, small), 3, 3, 250), nullptr);
+    CHECK(b.found);
+    CHECK(b.at == index_of(3, 3));
+    b = find_bump(with_bump(bed(usual, small), 4, 2, 500), nullptr);
+    CHECK(b.found);
+    CHECK(b.at == index_of(4, 2));
+    // Zone de la purge détachée de la pièce, points pas palpés (NAN) au milieu
+    const uint64_t holes = (square(0, 2, 6, 6) & ~major_bit(index_of(2, 4)) & ~major_bit(index_of(5, 3))) | square(4, 0, 6, 0);
+    CHECK_FALSE(find_bump(bed(usual, holes), nullptr).found);
+    b = find_bump(with_bump(bed(usual, holes), 3, 4, 500), nullptr); // à côté d'un trou
+    CHECK(b.found);
+    CHECK(b.at == index_of(3, 4));
+    CHECK_FALSE(find_bump(with_bump(bed(usual, holes), 1, 4, 500), nullptr).found); // entre le bord et le trou : pas jugé
+    // Deux rangées ou rien : pas de quoi juger
+    CHECK_FALSE(find_bump(with_bump(bed(usual, square(0, 3, 6, 4)), 3, 3, 900), nullptr).found);
+    CHECK_FALSE(find_bump(Record {}, nullptr).found);
+}
+
+TEST_CASE("bosse : comparée au maillage gardé") {
+    // Plateau très irrégulier, mais connu : seul ce qui a changé compte
+    const auto rough = [](int x, int y) { return usual(x, y) + ((x * 3 + y * 5) % 4 ? 0.f : 180.f); };
+    const Record kept = bed(rough);
+    const auto again = [&](int x, int y) { return rough(x, y) + 45.f + 6.f * float(x) + float((x * 13 + y * 29) % 17 - 8); };
+    CHECK_FALSE(find_bump(bed(again), &kept).found); // origine et pente un peu différentes, palpage à ± 0,01 mm
+    const Bump b = find_bump(with_bump(bed(again), 2, 4, 130), &kept);
+    CHECK(b.found); // plus fin que sans lui
+    CHECK(b.at == index_of(2, 4));
+    CHECK(find_bump(with_bump(bed(again), 6, 6, 260), &kept).at == index_of(6, 6));
+    // Le maillage gardé avait la miette, elle est partie : pas d'alerte
+    const Record dirty = with_bump(kept, 2, 4, 250);
+    CHECK_FALSE(find_bump(bed(again), &dirty).found);
 }

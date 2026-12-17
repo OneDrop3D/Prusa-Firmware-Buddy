@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 200 fichiers, +2753 -434 lignes, 673 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 202 fichiers, +2758 -436 lignes, 678 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
@@ -15,6 +15,7 @@
 30	1	6	lib/Marlin/Marlin/src/feature/prusa/MMU2/mmu2_mk4.h
 3	0	2	lib/Marlin/Marlin/src/feature/prusa/MMU2/protocol_logic.cpp
 23	1	4	lib/Marlin/Marlin/src/feature/prusa/MMU2/protocol_logic.h
+3	0	3	lib/Marlin/Marlin/src/feature/prusa/e-stall_detector.cpp
 6	0	1	lib/Marlin/Marlin/src/feature/prusa/e-stall_detector.h
 2	0	2	lib/Marlin/Marlin/src/gcode/bedlevel/ubl/G29.cpp
 2	0	2	lib/Marlin/Marlin/src/gcode/calibrate/G28.cpp
@@ -193,6 +194,7 @@
 1	0	1	tests/unit/lib/Marlin/MMU2/CMakeLists.txt
 161	1	5	tests/unit/lib/Marlin/MMU2/mmu2-printer_test.cpp
 4	1	2	tests/unit/lib/Marlin/MMU2/mmu2_protocol_logic_test.cpp
+2	2	2	tests/unit/lib/Marlin/e-stall_detector/CMakeLists.txt
 1	0	1	tests/unit/lib/WUI/nhttp/CMakeLists.txt
 53	0	1	tests/unit/marlin/machine_pos_conv_tests.cpp
 1	0	1	tests/unit/marlin/stub_include_pos_conv/inc/MarlinConfigPre.h

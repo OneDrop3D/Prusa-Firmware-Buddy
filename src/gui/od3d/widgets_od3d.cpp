@@ -24,6 +24,7 @@
 #include <cstdio>
 #include <cstring>
 #include <display.hpp>
+#include <feature/od3d/mesh_memory_od3d.hpp>
 #include <feature/od3d/ui_sounds_od3d.hpp>
 #include <display_helper.h>
 #include <feature/prusa/MMU2/mmu2_state.h>
@@ -576,6 +577,11 @@ void Screen::windowEvent(window_t *sender, GUI_event_t event, void *param) {
             show_notice(_("Spool %d: %d g\nrunning low").formatted(params, *slot + 1, usage ? int(usage->remaining_g) : 0));
         }
 #endif
+        // S3 : saleté sur ou sous la tôle ; l'impression continue
+        if (const auto bump = mesh_memory::take_bump()) {
+            StringViewUtf8Parameters<24> params;
+            show_notice(_("Bump X%d Y%d:\nclean the sheet").formatted(params, int(bump->x_mm), int(bump->y_mm)));
+        }
 #if HAS_LOADCELL() && HAS_MMU2()
         // F38 : chocs répétés au même endroit (la pause, si demandée, est déjà faite par le fil de Marlin). En bandeau :
         // une boîte de message cachait les écrans de Prusa (M600, fin de bobine) tant qu'elle restait ouverte (I-01)

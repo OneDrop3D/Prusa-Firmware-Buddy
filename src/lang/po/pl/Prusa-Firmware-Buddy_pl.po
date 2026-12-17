@@ -13383,14 +13383,6 @@ msgstr ""
 "Zamocuj akcelerometr na ekstruderze i naciśnij Start (X i Y, ok. 1 min)."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid ""
-"Orange bars: speeds to avoid. Measured up to %d mm/s, the limit of the "
-"accelerometer."
-msgstr ""
-"Pomarańczowe słupki: prędkości do unikania. Mierzono do %d mm/s, limit "
-"akcelerometru."
-
-#: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."
 msgstr "Brak prędkości krytycznej do %d mm/s, limitu akcelerometru."
 
@@ -15514,3 +15506,16 @@ msgstr ""
 "Wykryto awarię. Zapisać na USB?\n"
 "\n"
 "Nie udostępniaj pliku publicznie, zrzut może zawierać niezaszyfrowane poufne informacje."
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+msgid "Orange bars: speeds to avoid. Above %d mm/s, the accelerometer misses some vibrations."
+msgstr "Pomarańczowe słupki: prędkości do unikania. Powyżej %d mm/s akcelerometr nie widzi części drgań."
+
+#: src/gui/od3d/widgets_od3d.cpp
+#, c-format
+msgid ""
+"Bump X%d Y%d:\n"
+"clean the sheet"
+msgstr ""
+"Garb X%d Y%d:\n"
+"oczyść arkusz"

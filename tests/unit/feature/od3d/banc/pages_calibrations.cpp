@@ -267,7 +267,7 @@ void speeds() {
     MeasureFoot b = busy("Mesure de l'axe X... 54%", speed_lines, 54);
     b.buttons[0] = action_button(true, N_("Start"), &img::print_16x16);
     show<SpeedModel, draw_speed>("calib-vitesses-mesure", speed(7, false, b));
-    MeasureFoot d = foot("Barres orange : vitesses \xC3\xA0 \xC3\xA9viter. Mesur\xC3\xA9 jusqu'\xC3\xA0 80 mm/s, la limite de l'acc\xC3\xA9l\xC3\xA9rom\xC3\xA8tre.", speed_lines, Tone::ok);
+    MeasureFoot d = foot("Barres orange : vitesses \xC3\xA0 \xC3\xA9viter. Au-dessus de 50 mm/s, des vibrations \xC3\xA9" "chappent \xC3\xA0 l'acc\xC3\xA9l\xC3\xA9rom\xC3\xA8tre.", speed_lines, Tone::ok);
     d.buttons[0] = action_button(false, N_("Start"), &img::print_16x16);
     show<SpeedModel, draw_speed>("calib-vitesses-fini", speed(13, true, d));
     MeasureFoot e = foot("Laissez la buse refroidir sous 50\xC2\xB0" "C, puis relancez.", speed_lines, Tone::warning);

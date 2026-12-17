@@ -13268,14 +13268,6 @@ msgstr ""
 "Připevněte akcelerometr na extruder a stiskněte Start (X a Y, asi 1 min)."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid ""
-"Orange bars: speeds to avoid. Measured up to %d mm/s, the limit of the "
-"accelerometer."
-msgstr ""
-"Oranžové sloupce: rychlosti k vyhnutí. Měřeno do %d mm/s, limitu "
-"akcelerometru."
-
-#: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."
 msgstr "Žádná kritická rychlost do %d mm/s, limitu akcelerometru."
 
@@ -15396,3 +15388,16 @@ msgstr ""
 "Pád systému. Uložit log na USB?\n"
 "\n"
 "Soubor nesdílejte veřejně, může obsahovat citlivé nezašifrované údaje."
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+msgid "Orange bars: speeds to avoid. Above %d mm/s, the accelerometer misses some vibrations."
+msgstr "Oranžové sloupce: rychlosti k vyhnutí. Nad %d mm/s akcelerometr část vibrací nezachytí."
+
+#: src/gui/od3d/widgets_od3d.cpp
+#, c-format
+msgid ""
+"Bump X%d Y%d:\n"
+"clean the sheet"
+msgstr ""
+"Hrbol X%d Y%d:\n"
+"očistěte plát"

@@ -275,6 +275,15 @@ void ScreenChangeSpool::finish() {
         spool_usage::set_net(wizard.slot, wizard.net_g);
     } else {
         spool_usage::new_spool(wizard.slot, wizard.net_g);
+        // 17/12 : une bobine posée n'est pas toujours pleine, et la règle des bobines compte sur son reste. Prérempli au
+        // poids neuf : un appui pour une bobine pleine ; fermé sans OK, elle l'est aussi
+        const NumericInputConfig config = {
+            .max_value = float(wizard.net_g),
+            .step = 10,
+        };
+        if (const auto v = ValueEditor::exec(_("Remaining"), wizard.net_g, config, nullptr, "g")) {
+            spool_usage::set_remaining(wizard.slot, *v);
+        }
     }
     close_screen();
 }

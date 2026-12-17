@@ -436,7 +436,9 @@ namespace {
         const auto loaded = VirtualToolIndex::currently_selected_opt();
         const bool prints = s.test == Test::pa || s.test == Test::max_flow || s.test == Test::min_temp;
         const bool needs_load = (prints || s.test == Test::e_jump) && filament_memory::loaded_slot() != s.slot; // F43
-        const bool needs_unload = ((s.test == Test::mmu_ptfe || s.test == Test::mmu_speed) && loaded) || (s.test == Test::nozzle_expansion && nozzle_expansion::filament_loaded()); // M2003 : buse vide
+        // Matière inconnue : pas de déchargement, M702 la demanderait en pleine série ; le test refuse de lui-même
+        const bool needs_unload = (((s.test == Test::mmu_ptfe || s.test == Test::mmu_speed) && loaded) || (s.test == Test::nozzle_expansion && nozzle_expansion::filament_loaded())) // M2003 : buse vide
+            && filament_memory::slot_to_unload();
         if (needs_load || needs_unload) {
             char filament[16];
             StringBuilder sb(filament);

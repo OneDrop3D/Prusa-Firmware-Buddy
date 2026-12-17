@@ -855,7 +855,8 @@ void calibrate(const Request &rq, bool load_tried) {
     // la série de l'assistant (la bobine suivante prend la place) ; une bobine déjà dans la buse avant la mesure y reste.
     // Jamais le MMU depuis cette pile : M702 mis en file d'injection, il passe dès que M1994 rend la main
     ScopeGuard unload_after = [&rq, load_tried] {
-        if (load_tried && !session::in_series() && !marlin_server::is_printing() && loaded_slot() == rq.slot) {
+        if (load_tried && !session::in_series() && !marlin_server::is_printing() && loaded_slot() == rq.slot
+            && filament_memory::slot_to_unload()) { // sinon M702 demanderait la matière, peut-être sans personne devant
             strlcpy(sequence, "M702 W2", sizeof(sequence));
             std::ignore = inject_sequence();
         }

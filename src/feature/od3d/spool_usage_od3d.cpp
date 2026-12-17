@@ -183,7 +183,6 @@ void step() {
 }
 
 void on_print_start() {
-    runout = {}; // M600 abandonné avec l'impression d'avant
     State &s = state();
     std::lock_guard lock(s.mutex);
     for (uint8_t slot = 0; slot < slots; ++slot) {
@@ -194,6 +193,7 @@ void on_print_start() {
 }
 
 void on_print_end() {
+    runout = {}; // M600 abandonné avec l'impression : le prochain n'a pas de bobine neuve à attendre
     State &s = state();
     std::lock_guard lock(s.mutex);
     const bool end = s.printing; // finalize_print peut être appelé plusieurs fois : la dernière impression une fois

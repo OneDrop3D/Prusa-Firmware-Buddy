@@ -31,7 +31,8 @@ std::optional<uint8_t> loaded_slot();
 std::optional<uint8_t> slot_to_unload();
 
 /// M702 : l'outil dont la matière donne la température. Le MMU sort ce qui est dans la buse, quel que soit l'outil demandé
-/// (sans T, Prusa prend l'outil 1). nullopt : un filament est là, sa matière n'est pas connue : M702 la demande
+/// (sans T, Prusa prend l'outil 1). nullopt : un filament est là, sa matière n'est pas connue : M702 la demande. Un
+/// déchargement que personne n'a demandé ne se met donc en file que si slot_to_unload() répond
 std::optional<uint8_t> unload_tool(uint8_t asked);
 
 /// Emplacement où imprimer le T0 d'un G-code mono-outil de matière file_material (single_tool_choice), MMU actif ;

@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 202 fichiers, +2786 -445 lignes, 691 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 203 fichiers, +2798 -447 lignes, 694 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
@@ -37,14 +37,14 @@
 8	0	2	lib/Marlin/Marlin/src/module/prusa/spool_join.cpp
 16	4	7	lib/Marlin/Marlin/src/module/temperature.cpp
 19	1	4	lib/Marlin/Marlin/src/module/tool_change.cpp
-1	0	1	lib/WUI/CMakeLists.txt
+2	0	2	lib/WUI/CMakeLists.txt
 25	0	2	lib/WUI/link_content/prusa_api_helpers.cpp
-26	0	3	lib/WUI/link_content/prusa_link_api_v1.cpp
+31	0	3	lib/WUI/link_content/prusa_link_api_v1.cpp
 2	1	1	lib/WUI/nhttp/gcode_upload.cpp
 2	0	2	lib/WUI/nhttp/handler.h
 4	0	2	lib/WUI/wui_api.cpp
 13	16	2	src/buddy/filesystem_fatfs.cpp
-6	2	5	src/buddy/main.cpp
+7	2	5	src/buddy/main.cpp
 7	0	2	src/buddy/usb_host.cpp
 18	0	3	src/buddy/usbh_diskio.cpp
 2	0	2	src/common/appmain.cpp
@@ -96,6 +96,7 @@
 5	0	5	src/gui/res/COREONEL_used_imgs.txt
 7	0	7	src/gui/res/COREONE_INDX_used_imgs.txt
 5	0	5	src/gui/res/COREONE_used_imgs.txt
+5	2	2	src/gui/screen/initial/screen_crash_dump.cpp
 8	8	6	src/gui/screen/print/frame_tool_mapping.cpp
 1	1	1	src/gui/screen/print/frame_tool_mapping.hpp
 3	1	2	src/gui/screen/screen_cancel_objects.cpp

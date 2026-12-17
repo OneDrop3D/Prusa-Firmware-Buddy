@@ -72,7 +72,8 @@ uint16_t need(float grams) {
     return uint16_t(std::clamp(std::ceil(grams * 1.1f), 1.f, 30'000.f));
 }
 
-Order assign(const Tools &tools, const Spools &spools, const Order &direct, uint8_t in_nozzle) {
+/// Pas en ligne : ses tableaux ne restent pas sur la pile de Marlin pendant la lecture des bobines (slots_for)
+[[gnu::noinline]] Order assign(const Tools &tools, const Spools &spools, const Order &direct, uint8_t in_nozzle) {
     // Par outil, un bit par emplacement : là où il peut aller, là où la bobine est la bonne
     Order allowed, right;
     for (uint8_t g = 0; g < slots; ++g) {

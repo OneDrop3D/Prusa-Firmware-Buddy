@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 213 fichiers, +3064 -444 lignes, 779 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.0 : 214 fichiers, +3065 -444 lignes, 780 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
@@ -165,6 +165,7 @@
 7	4	4	src/guiapi/src/window_text.cpp
 42	20	10	src/hw/touchscreen/touchscreen_common.cpp
 25	0	5	src/hw/touchscreen/touchscreen_common.hpp
+1	0	1	src/lang/po/Prusa-Firmware-Buddy.pot
 4	2	3	src/lang/string_view_utf8.cpp
 9	1	7	src/lang/translation_provider_FILE.cpp
 4	0	2	src/leds/ac_controller_leds_handler.cpp

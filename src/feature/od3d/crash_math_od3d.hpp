@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string_view>
 
 namespace od3d::crash {
 
@@ -35,6 +36,50 @@ constexpr void keep_printable(std::span<char> text) {
             text[i] = '?';
         }
     }
+}
+
+// Nos codes (doc/od3d/ERREURS.md), déduits du message : aucun appel de Prusa à changer. 60 n'est pas une imprimante de
+// Prusa, et Connect ne les reçoit jamais : la flash garde les siens
+inline constexpr uint16_t code_our_file = 60901; ///< bsod() dans un de nos fichiers
+inline constexpr uint16_t code_prusa_file = 60902; ///< bsod() dans un fichier de Prusa
+inline constexpr uint16_t code_fault = 60903; ///< défaut du processeur
+inline constexpr uint16_t code_watchdog = 60904; ///< programme bloqué
+inline constexpr uint16_t code_stack = 60905; ///< pile d'une tâche dépassée
+inline constexpr uint16_t code_memory = 60906; ///< plus de mémoire
+inline constexpr uint16_t code_red_screen = 60907; ///< écran rouge sans code de Prusa
+
+constexpr bool is_our_code(uint16_t code) {
+    return code / 1000 == 60;
+}
+
+/// Notre page, suivie d'un de nos codes
+inline constexpr char link[] = "onedrop3d.github.io/e/#";
+
+/// Le code à montrer pour un message en flash : le nôtre pour un plantage ou un écran rouge sans code, sinon celui de
+/// Prusa (sa page aide pour le matériel)
+constexpr uint16_t shown_code(crash_dump::MsgType type, uint16_t code, std::string_view title, std::string_view message) {
+    using crash_dump::MsgType;
+    switch (type) {
+    case MsgType::IWDGW:
+        return code_watchdog;
+    case MsgType::STACK_OVF:
+        return code_stack;
+    case MsgType::BSOD:
+        if (title == fault_title) {
+            return code_fault;
+        }
+        if (message.starts_with("Out of heap memory")) { // heap.cpp
+            return code_memory;
+        }
+        return title.find("od3d") != title.npos ? code_our_file : code_prusa_file;
+    case MsgType::RSOD:
+        return code ? code : code_red_screen;
+    case MsgType::FATAL_WARNING:
+    case MsgType::FACTORY_RESET:
+    case MsgType::EMPTY:
+        break;
+    }
+    return code;
 }
 
 /// Erreur de chauffe, ou peut-être : l'alarme de Prusa est gardée. Seul un code sûrement étranger aux chauffes l'adoucit.

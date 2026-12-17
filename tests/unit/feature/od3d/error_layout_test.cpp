@@ -61,6 +61,9 @@ TEST_CASE("error screen: our texts and the fixed labels fit in every language") 
     check_all(el::txt_mute, el::mute, Font::small, is_multiline::no);
     check_all("More details at", el::help, Font::small, is_multiline::no);
     check_all("Scan me", el::scan_me, Font::small, is_multiline::no);
+    check_fits(string_view_utf8::MakeRAM("onedrop3d.github.io/e/#60901"), el::link, Font::small, is_multiline::no);
+    check_fits(string_view_utf8::MakeRAM("9.1.0+17999.OD3D.99"), el::version, Font::small, is_multiline::no);
+    check_fits(string_view_utf8::MakeRAM("CORE One+ Gen2"), el::model, Font::small, is_multiline::no);
     check_all("INTERNAL ERROR", GuiDefaults::RedscreenTitleRect, GuiDefaults::DefaultFont, is_multiline::no);
 }
 

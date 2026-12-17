@@ -6,7 +6,7 @@
 
 class TextErrorUrlWindow : public window_text_t {
 private:
-    std::array<char, 24> buffer;
+    std::array<char, 32> buffer; // OneDrop3D : 24 chez Prusa, notre lien en prend 29
 
 public:
     TextErrorUrlWindow(window_t *parent, Rect16 rect, ErrCode ec);

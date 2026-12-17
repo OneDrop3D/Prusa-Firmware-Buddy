@@ -9,6 +9,7 @@
 #include <bsod_gui.hpp>
 #include <img_resources.hpp>
 #include <find_error.hpp>
+#include <feature/od3d/crash_math_od3d.hpp>
 #include <feature/od3d/crash_od3d.hpp>
 #include <gui/od3d/error_layout_od3d.hpp>
 
@@ -165,6 +166,7 @@ ScreenError::ScreenError()
         title_line.SetBackColor(COLOR_BRAND); // Have to be called after setting up layout
     }
 
+    error_code = od3d::crash::shown_code(msg_type, error_code, err_title_buff.data(), err_msg_buff.data()); // OneDrop3D : nos codes
     qr.set_error_code(ErrCode(error_code));
     txt_help_link.set_error_code(ErrCode(error_code));
 }

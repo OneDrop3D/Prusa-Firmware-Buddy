@@ -185,3 +185,32 @@ TEST_CASE("crash: the error screen sound over time") {
     s.mute();
     CHECK(s.step(60'000) == Do::nothing);
 }
+
+TEST_CASE("crash: our codes, deduced from the message") {
+    const auto code = [](MsgType type, uint16_t prusa, const char *title, const char *message) {
+        return crash::shown_code(type, prusa, title, message);
+    };
+    constexpr uint16_t internal = uint16_t(ErrCode::ERR_SYSTEM_INTERNAL_ERROR);
+    CHECK(code(MsgType::BSOD, internal, "screen_home_od3d.cpp:120", "bounds") == 60901);
+    CHECK(code(MsgType::BSOD, internal, "marlin_server.cpp:812", "bounds") == 60902);
+    CHECK(code(MsgType::BSOD, internal, crash::fault_title, "Divide By 0, PC 08012345, LR 08012347, task:marlin") == 60903);
+    CHECK(code(MsgType::IWDGW, internal, "", "") == 60904);
+    CHECK(code(MsgType::STACK_OVF, internal, "display", "") == 60905);
+    CHECK(code(MsgType::BSOD, internal, "heap.cpp:43", "Out of heap memory") == 60906);
+    CHECK(code(MsgType::RSOD, 0, "PrusaGcodeSuite", "Tool is not mapped") == 60907);
+
+    // Les erreurs codées de Prusa gardent leur code et leur page
+    for (const ErrDesc &e : error_list) {
+        CHECK(code(MsgType::RSOD, uint16_t(e.err_code), e.err_title, e.err_text) == uint16_t(e.err_code));
+        CHECK(!crash::is_our_code(uint16_t(e.err_code)));
+    }
+    CHECK(code(MsgType::FATAL_WARNING, 31701, "Firmware Update Required", "") == 31701);
+    CHECK(code(MsgType::EMPTY, internal, "", "") == internal);
+}
+
+TEST_CASE("crash: our link fits in the QR code and in its buffer") {
+    const std::string link = crash::link + std::to_string(crash::code_our_file);
+    CHECK(link == "onedrop3d.github.io/e/#60901");
+    CHECK(("https://" + link).size() <= 45); // QRErrorUrlWindow
+    CHECK(link.size() < 32); // TextErrorUrlWindow
+}

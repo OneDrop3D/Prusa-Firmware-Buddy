@@ -172,4 +172,5 @@ z_axis_16x16.png
 music_16x16.png
 pause_16x16.png
 stop_16x16.png
+moon_16x16.png
 height_16x16.png

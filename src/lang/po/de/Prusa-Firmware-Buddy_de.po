@@ -15805,3 +15805,7 @@ msgid ""
 msgstr ""
 "PA-Messung\n"
 "läuft"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Sleep"
+msgstr "Ruhemodus"

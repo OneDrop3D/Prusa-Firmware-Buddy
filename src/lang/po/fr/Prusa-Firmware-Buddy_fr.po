@@ -15026,3 +15026,7 @@ msgid ""
 msgstr ""
 "Mesure du PA\n"
 "en cours"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Sleep"
+msgstr "Veille"

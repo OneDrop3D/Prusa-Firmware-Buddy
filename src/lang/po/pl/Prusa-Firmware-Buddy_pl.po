@@ -15581,3 +15581,7 @@ msgid ""
 msgstr ""
 "Trwa pomiar\n"
 "PA"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Sleep"
+msgstr "Uśpienie"

@@ -15718,3 +15718,7 @@ msgid ""
 msgstr ""
 "Medición de PA\n"
 "en curso"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Sleep"
+msgstr "Reposo"

@@ -80,6 +80,7 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
     }
     // UI-53 : « Pause » garde le focus pendant la mise en pause et la reprise (grisée, sans effet) : il se voit
     action(c, Tag::tag_pause, m.pause_icon, m.pause, {}, { .focused = m.chrome.focus == Tag::tag_pause, .disabled = !m.pause_on });
+    action(c, Tag::tag_sleep, &img::moon_16x16, ui::tr(N_("Sleep")), {}, state(Tag::tag_sleep, true));
     action(c, Tag::tag_stop, m.stop_icon, m.stop, {}, state(Tag::tag_stop, m.stop_on), m.stop_danger ? ui::Look::danger : ui::Look::card);
 }
 

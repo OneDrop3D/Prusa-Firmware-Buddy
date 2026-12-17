@@ -332,6 +332,7 @@ ScreenPrinting::ScreenPrinting()
         { this, printing_button(PrintingModel::tag_adjust), PrintingModel::tag_adjust },
         { this, printing_button(PrintingModel::tag_live_z), PrintingModel::tag_live_z },
         { this, printing_button(PrintingModel::tag_pause), PrintingModel::tag_pause },
+        { this, printing_button(PrintingModel::tag_sleep), PrintingModel::tag_sleep },
         { this, printing_button(PrintingModel::tag_stop), PrintingModel::tag_stop },
     }
     , thumb(*this, thumb_rect)
@@ -565,7 +566,7 @@ void ScreenPrinting::update_buttons() {
     // Un bouton inactif n'est plus ciblable (E3) ; ce qui change est recomposé. UI-53 : sauf « Pause », grisé mais ciblable
     // pendant la mise en pause et la reprise (sinon le focus partait sur l'onglet Accueil, et le clic suivant quittait
     // l'écran) ; son clic n'agit que s'il est actif
-    const bool on[] = { model.speed_on, model.adjust_on, model.live_z_on, true, model.stop_on };
+    const bool on[] = { model.speed_on, model.adjust_on, model.live_z_on, true, true, model.stop_on };
     static_assert(std::size(on) == std::extent_v<decltype(buttons)>);
     for (uint8_t i = 0; i < std::size(buttons); ++i) {
         buttons[i].enable(on[i]);
@@ -838,6 +839,13 @@ void ScreenPrinting::on_pause() {
     update();
 }
 
+void ScreenPrinting::on_sleep() {
+    // Comme l'appui long de la molette pendant l'impression ; après elle, « Mettre en veille maintenant »
+    if (!sleep::dim_now(false) && !sleep::sleep_now()) {
+        show_notice(_("Printer busy.\nTry again."));
+    }
+}
+
 void ScreenPrinting::on_stop() {
     // Reprise de screen_printing_data_t::stopAction(), avec sa confirmation
     switch (state) {
@@ -881,6 +889,9 @@ void ScreenPrinting::windowEvent(window_t *sender, GUI_event_t event, void *para
             if (model.pause_on) {
                 on_pause();
             }
+            break;
+        case PrintingModel::tag_sleep:
+            on_sleep();
             break;
         case PrintingModel::tag_stop:
             on_stop();

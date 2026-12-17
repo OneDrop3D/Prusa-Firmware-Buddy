@@ -4,8 +4,8 @@
 /// « 47 % », la bobine en cours, le temps qui reste et la hauteur, l'heure de fin ou l'état ; la frise ; le bandeau d'état
 /// (une opération du filament, sinon une information : étape du PA, message de Prusa, prochain changement, nom du
 /// fichier) ; six blocs du même gabarit, icône et mot court (retour du 17/12) : Vitesse, Paramètres (ou Marquer prête),
-/// Live Z, puis Pause et ses états, une place libre, Arrêter (ou Accueil). « Arrêter » est dans le coin : au-dessus Live Z,
-/// actif au premier millimètre seulement ; Pause est à l'autre bout. L'en-tête et les onglets sont des
+/// Live Z, puis Pause et ses états, Veille, Arrêter (ou Accueil). « Arrêter » est dans le coin : au-dessus Live Z, actif
+/// au premier millimètre seulement, à gauche Veille ; Pause est à l'autre bout. L'en-tête et les onglets sont des
 /// fenêtres de l'écran.
 #pragma once
 
@@ -21,7 +21,7 @@
 namespace od3d {
 
 struct PrintingModel {
-    enum Tag : uint8_t { tag_status = 0, tag_cancel, tag_speed, tag_adjust, tag_live_z, tag_pause, tag_stop = tag_pause + 2 }; ///< dès tag_speed : les blocs, dans l'ordre de la grille
+    enum Tag : uint8_t { tag_status = 0, tag_cancel, tag_speed, tag_adjust, tag_live_z, tag_pause, tag_sleep, tag_stop, tags }; ///< dès tag_speed : les blocs, dans l'ordre de la grille
 
     ui::Chrome chrome {}; ///< chrome.focus : la cible ciblée (son tag)
     uint8_t percent = 0; ///< la frise

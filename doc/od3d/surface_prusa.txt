@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 196 fichiers, +2755 -429 lignes, 673 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 200 fichiers, +2774 -435 lignes, 680 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
@@ -46,7 +46,7 @@
 13	16	2	src/buddy/filesystem_fatfs.cpp
 4	2	4	src/buddy/main.cpp
 7	0	2	src/buddy/usb_host.cpp
-18	0	3	src/buddy/usbh_diskio.cpp
+21	2	4	src/buddy/usbh_diskio.cpp
 2	0	2	src/common/appmain.cpp
 13	1	3	src/common/fanctl/xbuddy/fanctl_instances.cpp
 4	1	3	src/common/filament.cpp
@@ -154,6 +154,7 @@
 7	4	4	src/guiapi/src/window_text.cpp
 42	20	10	src/hw/touchscreen/touchscreen_common.cpp
 25	0	5	src/hw/touchscreen/touchscreen_common.hpp
+4	2	3	src/lang/string_view_utf8.cpp
 9	1	7	src/lang/translation_provider_FILE.cpp
 4	0	2	src/leds/ac_controller_leds_handler.cpp
 14	2	5	src/leds/led_manager.cpp
@@ -173,6 +174,8 @@
 2	0	2	src/module/gui/font_data/font.py
 4	0	1	src/module/gui/font_data/include/font_data/font_data.hpp
 2	0	1	src/persistent_stores/CMakeLists.txt
+1	1	1	src/persistent_stores/journal/store_item.hpp
+1	1	1	src/persistent_stores/journal/store_item_array.hpp
 3	0	2	src/persistent_stores/store_instances/config_store/migrations.hpp
 17	0	1	src/persistent_stores/store_instances/config_store/store_definition.cpp
 104	0	4	src/persistent_stores/store_instances/config_store/store_definition.hpp
@@ -186,6 +189,7 @@
 4	0	2	tests/unit/common/gcode/reader/test_total_toolchanges.gcode
 1	0	1	tests/unit/feature/CMakeLists.txt
 28	0	1	tests/unit/gui/window/tests_window.cpp
+10	0	1	tests/unit/lang/string_view_utf8/tests.cpp
 1	0	1	tests/unit/lib/Marlin/MMU2/CMakeLists.txt
 161	1	5	tests/unit/lib/Marlin/MMU2/mmu2-printer_test.cpp
 4	1	2	tests/unit/lib/Marlin/MMU2/mmu2_protocol_logic_test.cpp

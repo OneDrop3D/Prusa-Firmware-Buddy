@@ -1573,7 +1573,7 @@ void print_start(const char *filename, const GCodeReaderPosition &resume_pos, Pr
 #if HAS_TOOL_MAPPING()
     case State::PrintPreviewToolsMapping:
 #endif
-#if HAS_TOOL_MAPPING() && HAS_SPOOL_JOIN()
+#if HAS_TOOL_MAPPING() && HAS_SPOOL_JOIN() && HAS_MMU2()
         if (server.print_state != State::Idle && bool(reset_tool_mapping)) { // OneDrop3D : l'association posée pour le fichier de l'aperçu remplacé ne passe pas à celui-ci
             tool_mapper.reset();
             spool_join.reset();

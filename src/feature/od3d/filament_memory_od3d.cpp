@@ -61,12 +61,12 @@ std::optional<uint8_t> slot_to_unload() {
     return unload_slot(loaded_slot(), MMU2::mmu2.SelectorSlot(), [](uint8_t s) { return !material_of(s).empty(); });
 }
 
-std::optional<VirtualToolIndex> unload_tool(VirtualToolIndex asked) {
+std::optional<uint8_t> unload_tool(uint8_t asked) {
     if (!MMU2::mmu2.Enabled()) {
         return asked;
     }
     if (const auto slot = slot_to_unload()) {
-        return VirtualToolIndex::from_raw(*slot);
+        return slot;
     }
     if (!MMU2::mmu2.FindaDetectsFilament() && !extruder_sees_filament()) {
         return asked; // rien à faire fondre : comme Prusa

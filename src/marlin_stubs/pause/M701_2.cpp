@@ -171,8 +171,8 @@ void filament_gcodes::M702_unload(std::optional<float> unload_length, float z_mi
 
 #if HAS_MMU2()
     // OneDrop3D : à la température du filament qui est dans la buse ; matière inconnue : demandée, jamais devinée
-    const auto unload_tool = od3d::filament_memory::unload_tool(virtual_tool);
-    virtual_tool = unload_tool.value_or(virtual_tool);
+    const auto unload_tool = od3d::filament_memory::unload_tool(virtual_tool.to_raw());
+    virtual_tool = VirtualToolIndex::from_raw(unload_tool.value_or(virtual_tool.to_raw()));
 #endif
     bool do_preheat = op_preheat.has_value();
 #if HAS_AUTO_RETRACT()

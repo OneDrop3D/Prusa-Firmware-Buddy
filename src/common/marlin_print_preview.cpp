@@ -265,7 +265,8 @@ IPrintPreview::State PrintPreview::stateFromFilamentPresence() const {
             // - starting a multi-material print
             // - singlematerial print's material type not matching the inserted filament
             // OneDrop3D (17/12) : déchargé sans la question si sa matière est connue, pour tous les départs (PrusaLink et
-            // Connect attendaient une réponse sur l'imprimante) ; sinon la question reste, et M702 demande la matière
+            // Connect attendaient une réponse sur l'imprimante) ; sinon la question reste, et M702 demande la matière.
+            // Mis en file une seule fois : chaque appel de cette fonction est l'argument d'un ChangeState, qui n'y revient pas
             if (od3d::filament_memory::slot_to_unload()) {
                 marlin_server::enqueue_gcode("M702 W0"); // unload, no return or cooldown
                 return State::mmu_filament_inserted_unload;

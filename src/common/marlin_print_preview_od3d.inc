@@ -1,6 +1,9 @@
 // OneDrop3D : recopié tel quel dans marlin_print_preview.cpp, après les #include, par son #include, à la même place
 // (socle-5, T133 : déplacement pur, sans changement de code).
 #include <feature/od3d/print_start_od3d.hpp>
+#if HAS_MMU2()
+    #include <feature/od3d/spool_assign_od3d.hpp>
+#endif
 
 namespace {
 /// OneDrop3D : ce départ vient de « Imprimer maintenant » (print_start_od3d.hpp), lu au début de l'aperçu

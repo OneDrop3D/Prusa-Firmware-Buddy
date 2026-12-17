@@ -43,6 +43,10 @@ float FileInfo::total_grams() const {
     return total;
 }
 
+spool_assign::Tool FileInfo::tool(uint8_t tool) const {
+    return is_used(tool) ? spool_assign::Tool { .material = types[tool].data(), .need_g = spool_assign::need(grams[tool]), .family = colours[tool] } : spool_assign::Tool {};
+}
+
 void parse_metadata(FileInfo &info, std::string_view name, std::string_view value) {
     if (name == "estimated printing time (normal mode)") {
         info.seconds = parse_duration(value);
@@ -79,6 +83,10 @@ void parse_metadata(FileInfo &info, std::string_view name, std::string_view valu
             const size_t n = std::min(item.size(), info.types[i].size() - 1);
             memcpy(info.types[i].data(), item.data(), n);
             info.types[i][n] = '\0';
+        });
+    } else if (name == "extruder_colour") {
+        for_each_item(value, ';', [&](uint8_t i, std::string_view item) {
+            info.colours[i] = spool_assign::file_family(i, Color::from_string(item));
         });
     }
 }

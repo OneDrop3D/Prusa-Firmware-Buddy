@@ -323,6 +323,7 @@ private:
     TabBar tabs;
     PreviewModel model;
     print_info::FileInfo info;
+    print_info::Slots slots = print_info::own_slots; ///< emplacement de chaque outil du fichier
     bool alert_sounded = false; ///< son d'alerte joué une fois par ouverture (ui_sounds_od3d.hpp)
     std::array<char, 48> name {}; ///< 20 caractères, accents compris (2 octets), et « ... »
     std::array<char, 16> duration {};

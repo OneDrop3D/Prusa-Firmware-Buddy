@@ -15374,3 +15374,16 @@ msgstr "Počkejte, MMU není připravena."
 #, c-format
 msgid "violet %s"
 msgstr "%s fialový"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Slot %d: %s requested, %s spool"
+msgstr "Slot %d: žádáno %s, vloženo %s"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "pink"
+msgstr "růžový"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "brown"
+msgstr "hnědý"

@@ -64,6 +64,16 @@ using Order = std::array<uint8_t, slots>; ///< emplacement de chaque outil : tou
 
 inline constexpr Order slicer_order { 0, 1, 2, 3, 4 };
 
+/// Même matière, connue
+constexpr bool same_material(const Spool &a, const Spool &b) {
+    return a.material[0] && std::string_view(a.material.data()) == std::string_view(b.material.data());
+}
+
+/// Même matière et même famille de couleur, connues : l'une peut remplacer ou relayer l'autre sans que ça se voie
+constexpr bool same_spool(const Spool &a, const Spool &b) {
+    return same_material(a, b) && a.family != Family::unknown && a.family == b.family;
+}
+
 /// Grammes à prévoir pour un outil employé : ceux du fichier et 10 % (suivi du poids à ±5 %, purges)
 uint16_t need(float grams);
 

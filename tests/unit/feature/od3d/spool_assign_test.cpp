@@ -53,7 +53,7 @@ TEST_CASE("bobines : aucune ne suffit, la plus grosse d'abord, l'autre la relaie
     const Order order = assign({ tool(0, "PLA", file_black, 450) }, spools, slicer_order, nozzle_empty);
     CHECK(order[0] == 3);
     using namespace od3d::spool_join_math;
-    const auto same = [&](uint8_t a, uint8_t b) { return spools[a].family == spools[b].family; };
+    const auto same = [&](uint8_t a, uint8_t b) { return same_spool(spools[a], spools[b]); };
     CHECK(automatic({ none, none, none, none, none }, used_slots(order, 0b00001), 0, same)[3] == 0);
 }
 
@@ -229,6 +229,17 @@ TEST_CASE("couleurs : celle du profil de PrusaSlicer n'est pas un choix") {
     Tools tools;
     tools[2] = tool(2, "PLA", Color::from_raw(0x3EC0FF), 50);
     CHECK(assign(tools, spools, slicer_order, nozzle_empty) == slicer_order);
+}
+
+TEST_CASE("bobines : laquelle peut en relayer une autre") {
+    const Spool red = spool("PLA", tint::red, 100);
+    CHECK(same_spool(red, spool("PLA", file_red, 900))); // deux rouges différents : la même famille
+    CHECK_FALSE(same_spool(red, spool("PLA", tint::blue, 900)));
+    CHECK_FALSE(same_spool(red, spool("PLA+", tint::red, 900)));
+    CHECK_FALSE(same_spool(red, spool("PLA", no_colour, 900)));
+    CHECK_FALSE(same_spool(spool("PLA", no_colour, 900), spool("PLA", no_colour, 900))); // couleurs inconnues : peut-être pas les mêmes
+    CHECK(same_material(red, spool("PLA", no_colour, 900)));
+    CHECK_FALSE(same_material(no_spool, no_spool));
 }
 
 TEST_CASE("bobines : grammes à prévoir") {

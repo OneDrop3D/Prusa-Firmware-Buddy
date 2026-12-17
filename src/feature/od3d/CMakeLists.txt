@@ -18,8 +18,9 @@ if(HAS_CANCEL_OBJECT)
   target_sources(firmware PRIVATE object_map_od3d.cpp)
 endif()
 if(HAS_SPOOL_JOIN AND HAS_MMU2)
-  # F3 : relais de bobine permanents, entre emplacements du MMU (INDX : les relais de Prusa seulement)
-  target_sources(firmware PRIVATE spool_join_od3d.cpp)
+  # F3 : relais de bobine permanents, entre emplacements du MMU (INDX : les relais de Prusa seulement) ; la bobine de
+  # chaque outil du fichier, choisie au départ
+  target_sources(firmware PRIVATE spool_join_od3d.cpp spool_assign_od3d.cpp)
 endif()
 # Bobine de chaque outil du fichier ; partout : les métadonnées d'un fichier (print_info_od3d) en lisent les couleurs
 target_sources(firmware PRIVATE spool_assign_math_od3d.cpp)

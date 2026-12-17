@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 196 fichiers, +2734 -428 lignes, 666 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.1.0 : 196 fichiers, +2742 -428 lignes, 670 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
@@ -34,7 +34,7 @@
 1	0	1	lib/Marlin/Marlin/src/module/probe.cpp
 18	0	1	lib/Marlin/Marlin/src/module/prusa/accelerometer_local.cpp
 6	0	2	lib/Marlin/Marlin/src/module/prusa/accelerometer_local.hpp
-8	0	2	lib/Marlin/Marlin/src/module/prusa/spool_join.cpp
+12	0	4	lib/Marlin/Marlin/src/module/prusa/spool_join.cpp
 16	4	7	lib/Marlin/Marlin/src/module/temperature.cpp
 19	1	4	lib/Marlin/Marlin/src/module/tool_change.cpp
 1	0	1	lib/WUI/CMakeLists.txt
@@ -94,7 +94,7 @@
 5	0	5	src/gui/res/COREONEL_used_imgs.txt
 7	0	7	src/gui/res/COREONE_INDX_used_imgs.txt
 5	0	5	src/gui/res/COREONE_used_imgs.txt
-8	8	6	src/gui/screen/print/frame_tool_mapping.cpp
+12	8	8	src/gui/screen/print/frame_tool_mapping.cpp
 1	1	1	src/gui/screen/print/frame_tool_mapping.hpp
 3	1	2	src/gui/screen/screen_cancel_objects.cpp
 3	1	2	src/gui/screen/screen_hw_mmu.hpp

@@ -16,10 +16,15 @@ add_catch_test(spool_draw_od3d_tests)
 add_executable(
   print_info_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/print_info_test.cpp
                         ${CMAKE_SOURCE_DIR}/src/gui/od3d/print_info_od3d.cpp
+                        ${CMAKE_SOURCE_DIR}/src/feature/od3d/spool_assign_math_od3d.cpp
+                        ${CMAKE_SOURCE_DIR}/src/common/utils/color.cpp ${CMAKE_SOURCE_DIR}/src/common/str_utils.cpp
   )
 target_include_directories(
-  print_info_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/indx_option
+  print_info_od3d_tests
+  PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/common ${CMAKE_SOURCE_DIR}/src/lang
+         ${CMAKE_CURRENT_SOURCE_DIR}/indx_option
   )
+target_link_libraries(print_info_od3d_tests buddy_utils)
 add_catch_test(print_info_od3d_tests)
 
 add_executable(object_map_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/object_map_test.cpp)
@@ -297,8 +302,10 @@ add_catch_test(theme_perso_od3d_tests)
 
 add_executable(thumb_store_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/thumb_store_test.cpp)
 target_include_directories(
-  thumb_store_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/indx_option
+  thumb_store_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/common
+                                ${CMAKE_CURRENT_SOURCE_DIR}/indx_option
   )
+target_link_libraries(thumb_store_od3d_tests buddy_utils)
 add_catch_test(thumb_store_od3d_tests)
 
 add_executable(

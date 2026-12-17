@@ -15629,3 +15629,16 @@ msgstr "Espera a que el MMU esté listo."
 #, c-format
 msgid "violet %s"
 msgstr "%s violeta"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Slot %d: %s requested, %s spool"
+msgstr "Ranura %d: %s pedido, %s puesto"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "pink"
+msgstr "rosa"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "brown"
+msgstr "marrón"

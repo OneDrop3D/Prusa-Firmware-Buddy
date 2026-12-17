@@ -951,7 +951,7 @@ IPrintPreview::State PrintPreview::stateFromPrinterCheck() {
     }
 #endif
 
-#include "marlin_print_preview_tool_slot_od3d.inc" // OneDrop3D : « Imprimer maintenant » mono-outil, son T0 sur l'emplacement choisi
+#include "marlin_print_preview_tool_slot_od3d.inc" // OneDrop3D : la bobine de chaque outil du fichier, et les relais
     buddy::gcode_compatibility::CompatibilityReport report;
     if (tools_mapping::is_tool_mapping_possible()) {
         // Only check non-tool related things

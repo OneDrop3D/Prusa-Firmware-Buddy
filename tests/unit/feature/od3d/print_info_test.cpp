@@ -62,6 +62,28 @@ TEST_CASE("métadonnées : INDX à 8 têtes, les têtes 6 à 8 comptent (IF-02)"
     CHECK(info.nozzle[7] == 220);
 }
 
+TEST_CASE("métadonnées : couleur demandée par outil, pas celles du profil") {
+    using od3d::spool_assign::Family;
+    FileInfo info;
+    // Lu dans un vrai fichier : « filament_colour » est vide ; seul l'outil 4 a une couleur choisie
+    parse_metadata(info, "filament_colour", ";;;;");
+    parse_metadata(info, "extruder_colour", "#FF8000;#DB5182;#3EC0FF;#00FC00;#FBEB7D");
+    parse_metadata(info, "filament used [g]", "0.00, 0.00, 12.00, 30.00, 0.00");
+    parse_metadata(info, "filament_type", "PLA;PLA;PETG;PLA;PLA");
+    CHECK(info.colours[2] == Family::unknown);
+    CHECK(info.colours[3] == Family::green);
+    CHECK(info.tool(0).need_g == 0); // pas employé
+    CHECK(info.tool(2).need_g == 14); // 12 g et 10 %, au gramme au-dessus
+    CHECK(std::string(info.tool(2).material) == "PETG");
+    CHECK(info.tool(3).family == Family::green);
+
+    FileInfo none;
+    parse_metadata(none, "extruder_colour", "\"\";;#FF0000");
+    CHECK(none.colours[0] == Family::unknown);
+    CHECK(none.colours[1] == Family::unknown);
+    CHECK(none.colours[2] == Family::red);
+}
+
 TEST_CASE("Avant l'impression : 5 lignes, puis deux colonnes de 4 (IF-02)") {
     for (uint8_t k = 0; k < 5; ++k) {
         CHECK(row_place(k, 5) == RowPlace { 0, k }); // jusqu'à 5 outils : une colonne, comme avant

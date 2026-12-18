@@ -24,8 +24,9 @@ float HeatbreakRegulator::step(const Args &args) {
     float pid_output = 0;
     const float pid_error = args.current_temp - args.target_temp;
 
+    static_assert(od3d::heatbreak_start::cold_nozzle_c <= HEATBREAK_FAN_ALWAYS_ON_NOZZLE_TEMPERATURE);
     // OneDrop3D (18/12) : arrêté et buse froide, il attend 39 °C au lieu de 36 ; la somme repart de zéro au démarrage
-    if (fan_kick_counter == 0 && od3d::heatbreak_start::wait(args.current_temp, args.target_temp, args.current_hotend_temp, HEATBREAK_FAN_ALWAYS_ON_NOZZLE_TEMPERATURE)) {
+    if (fan_kick_counter == 0 && od3d::heatbreak_start::wait(args.current_temp, args.target_temp, args.current_hotend_temp)) {
         pid_reset = true;
         return 0;
     }

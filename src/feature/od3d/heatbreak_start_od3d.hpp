@@ -10,10 +10,11 @@
 namespace od3d::heatbreak_start {
 
 inline constexpr float extra_c = 3.f;
+inline constexpr float cold_nozzle_c = 45.f; ///< au-dessus : Prusa décide, sur toutes les imprimantes
 
 /// Ventilateur arrêté : attendre encore ? Température illisible (NAN) : faux, Prusa décide
-constexpr bool wait(float heatbreak_c, int16_t target_c, float nozzle_c, float always_on_nozzle_c) {
-    return nozzle_c <= always_on_nozzle_c && heatbreak_c < float(target_c) + extra_c;
+constexpr bool wait(float heatbreak_c, int16_t target_c, float nozzle_c) {
+    return nozzle_c <= cold_nozzle_c && heatbreak_c < float(target_c) + extra_c;
 }
 
 } // namespace od3d::heatbreak_start

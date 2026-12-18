@@ -4,6 +4,7 @@
 #include <inc/MarlinConfig.h>
 #include <module/temperature/temp_defines.hpp>
 #include <module/temperature.h>
+#include <feature/od3d/heatbreak_start_od3d.hpp> // OneDrop3D (18/12)
 
 // TODO: Somehow move this to CMAKE?
 #if ENABLED(PIDTEMPHEATBREAK)
@@ -22,6 +23,12 @@ float HeatbreakRegulator::step(const Args &args) {
     #if DISABLED(PID_OPENLOOP)
     float pid_output = 0;
     const float pid_error = args.current_temp - args.target_temp;
+
+    // OneDrop3D (18/12) : arrêté et buse froide, il attend 39 °C au lieu de 36 ; la somme repart de zéro au démarrage
+    if (fan_kick_counter == 0 && od3d::heatbreak_start::wait(args.current_temp, args.target_temp, args.current_hotend_temp, HEATBREAK_FAN_ALWAYS_ON_NOZZLE_TEMPERATURE)) {
+        pid_reset = true;
+        return 0;
+    }
 
     if (pid_reset) {
         temp_iState = 0.0;

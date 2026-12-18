@@ -12,6 +12,7 @@
 
 #include <array>
 #include <feature/od3d/damping_od3d.hpp>
+#include <span>
 #include <string_view_utf8.hpp>
 
 namespace od3d {
@@ -19,10 +20,19 @@ namespace od3d {
 /// Courbes de résonance de X et Y, redessinées d'un bloc (sans clignotement) dans le puits de la page
 class DampingCurves final : public window_t {
 public:
-    DampingCurves(window_t *parent, Rect16 rect);
+    struct Curve {
+        std::span<const float> values; ///< tous les points du balayage
+        size_t valid; ///< déjà mesurés
+    };
+    using Source = Curve (*)(uint8_t axis);
+
+    DampingCurves(window_t *parent, Rect16 rect, Source source);
 
 protected:
     void unconditionalDraw() override;
+
+private:
+    Source source;
 };
 
 class ScreenDamping final : public ui::PageScreen {

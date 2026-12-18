@@ -1,0 +1,104 @@
+/// @file
+#include "screen_shaper_od3d.hpp"
+#include "accelerometer_guide_od3d.hpp" // show_note
+#include "menu_od3d.hpp" // section_tab
+
+#include <cstdio>
+#include <cstring>
+#include <config_store/store_instance.hpp>
+#include <feature/od3d/calib_assistant_od3d.hpp>
+#include <feature/od3d/shaper_curve_od3d.hpp>
+#include <i18n.h>
+#include <Marlin/src/feature/input_shaper/input_shaper_config.hpp>
+#include <ScreenHandler.hpp>
+
+namespace od3d {
+
+namespace {
+
+    using calib_registry::no_value;
+    using calib_registry::Test;
+
+    bool measuring() {
+        const auto p = calib_assistant::progress();
+        return p.running && p.step.test == Test::input_shaper;
+    }
+
+    DampingCurves::Curve curve_of(uint8_t axis) {
+        const shaper_curve::Axis &a = shaper_curve::axes[axis];
+        return { a.gain2, a.count.load() };
+    }
+
+} // namespace
+
+ScreenShaper::ScreenShaper()
+    : ui::PageScreen(true, ui::paint<DampingModel, draw_damping>, &model, &model.chrome, style::page_area)
+    , header(this, _("Input Shaper"), true)
+    , close(this, foot_button(0), tag_foot)
+    , curves(this, damping_curves(), curve_of)
+    , tabs(this, section_tab()) {
+    ClrMenuTimeoutClose(); // reste ouvert pendant la mesure
+    model.foot.lines = damping_lines;
+    model.foot.buttons[0] = { .label = ui::tr(N_("Close")), .look = ui::Look::primary };
+    for (uint8_t a = 0; a < 2; ++a) {
+        model.axes[a] = { .label = ui::tr(a == 0 ? N_("X axis") : N_("Y axis")), .value = ui::raw(value_buf[a].data()), .sub = ui::raw(sub_buf[a].data()), .big = true };
+    }
+    snprintf(range_buf.data(), range_buf.size(), "%d-%d Hz", shaper_curve::start_hz, shaper_curve::start_hz + int(shaper_curve::points) - 1);
+    model.range = ui::raw(range_buf.data());
+    update();
+    close.SetFocus();
+}
+
+void ScreenShaper::update() {
+    const uint8_t x = shaper_curve::axes[0].count, y = shaper_curve::axes[1].count;
+    const bool running = measuring();
+    const uint16_t now = uint16_t(x | y << 7 | running << 14);
+    if (now == shown) {
+        return;
+    }
+    shown = now;
+
+    const calib_registry::Numbers &before = calib_assistant::numbers_before(Test::input_shaper);
+    for (uint8_t a = 0; a < 2; ++a) {
+        const input_shaper::AxisConfig filter = config_store().get_input_shaper_axis_config(a == 0 ? X_AXIS : Y_AXIS);
+        snprintf(value_buf[a].data(), value_buf[a].size(), "%s %.1f Hz", input_shaper::to_string(filter.type), static_cast<double>(filter.frequency));
+        sub_buf[a][0] = '\0';
+        if (!running && before[2 * a + 1] != no_value) {
+            char word[12];
+            _("before").copyToRAM(word, sizeof(word));
+            snprintf(sub_buf[a].data(), sub_buf[a].size(), "%s %s %.1f Hz", word, input_shaper::to_string(input_shaper::Type(before[2 * a])), before[2 * a + 1] / 10.0);
+        }
+        model.measured[a] = shaper_curve::axes[a].count > 0;
+    }
+    mark(damping_values());
+    curves.Invalidate();
+
+    if (running) {
+        const bool on_y = x == shaper_curve::points;
+        const int percent = int((on_y ? y : x) * 100 / shaper_curve::points);
+        StringViewUtf8Parameters<32> params;
+        show_note(*this, model.foot, note_text, _("Measuring %c axis... %d%%").formatted(params, on_y ? 'Y' : 'X', percent), style::Tone::neutral, true, int8_t(percent));
+        return;
+    }
+    // Vibrations restantes contre le filtre d'avant : les mêmes chiffres que le détail du bilan
+    const calib_registry::Numbers &after = calib_assistant::numbers_after(Test::input_shaper);
+    char text[128] = "";
+    if (after[6] != no_value && after[7] != no_value) {
+        _("Vibrations vs before (estimated):").copyToRAM(text, sizeof(text));
+        const size_t n = strlen(text);
+        snprintf(text + n, sizeof(text) - n, " X %+d %%, Y %+d %%", -int(after[6]), -int(after[7]));
+    }
+    show_note(*this, model.foot, note_text, string_view_utf8::MakeRAM(text), text[0] ? style::Tone::ok : style::Tone::neutral);
+}
+
+void ScreenShaper::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::LOOP) {
+        update();
+    } else if (event == GUI_event_t::CHILD_CLICK && reinterpret_cast<uintptr_t>(param) == tag_foot) {
+        Screens::Access()->close_screen();
+        return;
+    }
+    ui::PageScreen::windowEvent(sender, event, param);
+}
+
+} // namespace od3d

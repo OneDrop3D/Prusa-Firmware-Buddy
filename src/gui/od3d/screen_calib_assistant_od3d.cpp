@@ -6,6 +6,7 @@
 #include "menu_od3d.hpp" // section_tab
 #include "screen_damping_od3d.hpp"
 #include "screen_fan_response_od3d.hpp"
+#include "screen_shaper_od3d.hpp"
 #include "screen_speed_map_od3d.hpp"
 #include <option/has_indx.h>
 #include <option/has_loadcell.h>
@@ -139,6 +140,9 @@ namespace {
 
     /// Tests montrés et proposés : les essentielles en calibration rapide, toutes sinon
     uint32_t scope() {
+        if (flow.boot) {
+            return flow.offered; // retour du 18/12 : au démarrage, seulement les calibrations à faire
+        }
         return flow.quick ? (calib_registry::essential_mask() | flow.extra) : ~uint32_t(0);
     }
 
@@ -330,6 +334,8 @@ namespace {
             return ScreenFactory::Screen<ScreenSpeedMap>;
         case Test::damping:
             return ScreenFactory::Screen<ScreenDamping>;
+        case Test::input_shaper:
+            return ScreenFactory::Screen<ScreenShaper>;
 #if HAS_LOADCELL() && HAS_MMU2()
         case Test::nozzle_expansion:
             return ScreenFactory::Screen<ScreenNozzleExpansion>;
@@ -1690,6 +1696,8 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
 #endif
         } else if (flow.stage == Stage::propose) {
             flow.mask ^= test_bit(e.test); // cocher ou décocher (passer avant le lancement)
+        } else if (flow.stage == Stage::summary && e.test == Test::input_shaper && assistant::result(e.test) == Result::ok) {
+            Screens::Access()->Open(ScreenFactory::Screen<ScreenShaper>); // ses chiffres, avec les courbes
         } else if (flow.stage == Stage::summary && show_details(e.test)) {
             start_session(test_bit(e.test), test_bit(e.test), false); // refaire ce test seul
         } else if (const assistant::Progress p = assistant::progress(); p.running && p.step.test == e.test) {

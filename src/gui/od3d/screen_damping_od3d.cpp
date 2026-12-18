@@ -51,27 +51,28 @@ namespace {
 
 // ---- Courbes (fenêtre directe, dans le puits de la page) ----
 
-DampingCurves::DampingCurves(window_t *parent, Rect16 rect)
-    : window_t(parent, rect) {}
+DampingCurves::DampingCurves(window_t *parent, Rect16 rect, Source source)
+    : window_t(parent, rect)
+    , source(source) {}
 
 // style-debut: courbes de résonance en fenêtre directe (le puits, son titre et sa légende sont dans la page)
 void DampingCurves::unconditionalDraw() {
-    const damping::Measurement &m = damping::last();
     const Rect16 r = GetRect();
     const int w = r.Width(), h = r.Height();
 
     // Chaque courbe à sa propre échelle : c'est la largeur du pic qui compte, pas sa hauteur
     CurveHeights &curve_heights = scratch_as<CurveHeights>();
     for (uint8_t a = 0; a < damping::axis_count; ++a) {
+        const Curve curve = source(a);
         float scale = 0.f;
-        for (size_t i = 0; i < std::min<size_t>(m.points[a], damping::sweep_points); ++i) {
-            if (std::isfinite(m.psd[a][i])) {
-                scale = std::max(scale, m.psd[a][i]);
+        for (const float v : curve.values.first(std::min(curve.valid, curve.values.size()))) {
+            if (std::isfinite(v)) {
+                scale = std::max(scale, v);
             }
         }
         scale *= 1.08f;
         for (int x = 0; x <= w; ++x) {
-            curve_heights[a][x] = int8_t(damping::curve_height(m.psd[a], m.points[a], x, w, h, scale));
+            curve_heights[a][x] = int8_t(damping::curve_height(curve.values, curve.valid, x, w, h, scale));
         }
     }
 
@@ -100,7 +101,7 @@ ScreenDamping::ScreenDamping()
     , action(this, foot_button(0), tag_foot)
     , apply_button(this, foot_button(1), tag_foot + 1)
     , prusa_button(this, foot_button(2), tag_foot + 2)
-    , curves(this, damping_curves())
+    , curves(this, damping_curves(), [](uint8_t a) -> DampingCurves::Curve { return { damping::last().psd[a], damping::last().points[a] }; })
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
     model.foot.lines = damping_lines;

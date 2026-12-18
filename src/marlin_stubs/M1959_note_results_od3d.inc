@@ -3,6 +3,7 @@
 /// OneDrop3D : chiffres du bilan de l'assistant de calibration (calib_assistant_od3d.hpp, numbers_before()) : filtres
 /// d'avant et d'après, baisse des vibrations restantes estimées sur le spectre mesuré (même calcul que l'ajustement de
 /// Prusa) par rapport à sans filtre et au réglage d'avant
+static_assert(od3d::shaper_curve::start_hz == frequency_range.start && od3d::shaper_curve::points == sample_count(frequency_range) && frequency_range.increment == 1);
 static void od3d_note_results(const Context &context) {
     using od3d::calib_assistant::set_number;
     constexpr auto test = od3d::calib_registry::Test::input_shaper;

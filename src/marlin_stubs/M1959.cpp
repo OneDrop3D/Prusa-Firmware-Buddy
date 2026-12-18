@@ -16,6 +16,7 @@
 #include <option/has_remote_accelerometer.h>
 #include <selftest/selftest_invocation.hpp>
 #include <feature/od3d/calib_assistant_od3d.hpp>
+#include <feature/od3d/shaper_curve_od3d.hpp>
 
 static_assert(HAS_INPUT_SHAPER_CALIBRATION());
 
@@ -368,6 +369,7 @@ static PhasesInputShaperCalibration measuring_axis(
 
         max_axis_gain = std::max(max_axis_gain, result->gain[logicalAxis]);
         spectrum.samples[i] = result->gain_square();
+        od3d::shaper_curve::add(logicalAxis == X_AXIS ? 0 : 1, i, spectrum.samples[i]); // OneDrop3D : la courbe en direct
         frequency += frequency_range.increment;
     }
     spectrum.dump(logicalAxis == X_AXIS ? 'x' : 'y');

@@ -168,6 +168,27 @@ void dampings() {
     show("calib-amortissement-echec", damping(false, e));
 }
 
+/// Input shaper (18/12) : la même page, en mesure puis au bilan
+void shapers() {
+    DampingPage p = damping(true, busy("Mesure de l'axe Y... 40%", damping_lines, 40));
+    p.m.chrome = chrome_of("Input Shaper");
+    p.m.range = ui::raw("30-99 Hz");
+    p.m.axes = { {
+        { .label = ui::raw("Axe X"), .value = ui::raw("MZV 62.2 Hz"), .sub = ui::raw(""), .big = true },
+        { .label = ui::raw("Axe Y"), .value = ui::raw("MZV 46.8 Hz"), .sub = ui::raw(""), .big = true },
+    } };
+    p.m.foot.buttons[0] = { .label = ui::tr(N_("Close")), .look = ui::Look::primary };
+    show("calib-input-shaper-mesure", p);
+    const auto buttons = p.m.foot.buttons;
+    p.m.foot = foot("Vibrations restantes contre avant (estim\xC3\xA9) : X -77 %, Y -84 %", damping_lines, Tone::ok);
+    p.m.foot.buttons = buttons;
+    p.m.axes[0].value = ui::raw("MZV 59.6 Hz");
+    p.m.axes[0].sub = ui::raw("avant MZV 62.2 Hz");
+    p.m.axes[1].value = ui::raw("MZV 47.0 Hz");
+    p.m.axes[1].sub = ui::raw("avant MZV 46.8 Hz");
+    show("calib-input-shaper-fini", p);
+}
+
 // ---- Dilatation de la buse ----
 
 using ExpansionPage = Page<ExpansionModel, draw_expansion>;
@@ -451,6 +472,7 @@ TEST_CASE("od3d calibrations: wrap") {
 TEST_CASE("od3d banc: calibrations (T107)") {
     fans();
     dampings();
+    shapers();
     expansions();
     e_jumps();
     speeds();

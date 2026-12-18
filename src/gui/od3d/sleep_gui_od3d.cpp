@@ -6,6 +6,7 @@
 #include "screen_printing_od3d.hpp"
 #include "widgets_od3d.hpp"
 
+#include <feature/activity_tracker/activity_tracker.hpp>
 #include <feature/od3d/sleep_od3d.hpp>
 
 #include <ScreenHandler.hpp>
@@ -124,10 +125,18 @@ void gui_step() {
     const Settings s = settings();
     const uint32_t now = ticks_ms();
     if (watch_limiter.check(now)) {
-        if (screen_waits_for_user()) {
+        const bool waits = screen_waits_for_user();
+        if (waits) {
             idle.keep_awake(now); // repousse la veille automatique ; « Mettre en veille maintenant » marche toujours
         }
-        idle.step(now, s, watch());
+        const Watch w = watch();
+        idle.step(now, s, w);
+        // Retour du 18/12 (« pendant les calibrations l'écran s'éteint ») : Prusa atténue l'écran et la chambre après 2 min
+        // sans toucher, sauf en impression (LightDimmer). Ce qui repousse notre veille repousse aussi cette atténuation ;
+        // pendant une impression, le réglage de Prusa décide
+        if (!idle.asleep() && (waits || (w.busy && !marlin_client::is_printing()))) {
+            buddy::ActivityTracker::instance().activity_ping();
+        }
         if (const Due due = idle.take_due(now, s); due.motors || due.heaters) {
             request(due);
         }

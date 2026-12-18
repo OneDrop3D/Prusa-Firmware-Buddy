@@ -105,8 +105,8 @@ inline constexpr std::array entries {
     // La pose de l'accéléromètre avant tout : tourné, de travers ou mal fixé, il fausserait toutes les mesures qui suivent
     Entry { Test::accel_mount, accelerometer | cold_nozzle, 1, 2, true, true }, // v2 : orientation à plat plus jugée
     Entry { Test::phase_stepping, accelerometer | cold_nozzle, 8, 1, true, true },
-    Entry { Test::input_shaper, accelerometer | cold_nozzle, 6, 1, true, true },
-    Entry { Test::damping, accelerometer | cold_nozzle, 4, 2, true, false }, // v2 : gain du plan horizontal
+    Entry { Test::input_shaper, accelerometer | cold_nozzle, 6, 2, true, true }, // v2 : Prusa 9.2.1, ±4 g, 30 à 100 Hz, réponse entière
+    Entry { Test::damping, accelerometer | cold_nozzle, 4, 3, true, false }, // v2 : gain du plan horizontal ; v3 : pics plus écrêtés à 2 g (9.2.1)
     Entry { Test::speed_map, accelerometer | cold_nozzle, 2, 2, true, false }, // après le phase stepping (F34) ; v2 : 20 à 80 mm/s, base locale (V-07)
     Entry { Test::accel_limit, accelerometer | cold_nozzle, 1, 2, true, false }, // après l'input shaper : avec le filtre en place ; v2 : rampe de l'axe (V-05)
     Entry { Test::shaper_check, accelerometer | cold_nozzle, 1, 2, true, false }, // le filtre choisi, vérifié sur la machine ; v2 : rampe de l'axe (V-05)

@@ -133,6 +133,14 @@ TEST_CASE("od3d banc: rows, section, notes") {
             ui::row(c, layout::top(layout::below(r, style::h_row * (i + 1), 0), style::h_row), rows[i].spec, rows[i].state, edge);
         }
     });
+    p.cell("libellé trop long : coupé aux mots sur deux lignes (valeurs de Prusa : 198 px réservés)", 464, 5 * style::h_row, [](ui::Canvas &c, Rect16 r) {
+        const char *labels[] = { "Température de la buse", "Température de la Barrière Thermique", "Valeur du Capteur de Force", "Ventilateur de la Barrière Thermique", "Anticonstitutionnellement long" };
+        for (int i = 0; i < 5; ++i) {
+            const ui::Edge edge = i == 0 ? ui::Edge::first : i == 4 ? ui::Edge::last
+                                                                   : ui::Edge::middle;
+            ui::row(c, layout::top(layout::below(r, style::h_row * i, 0), style::h_row), { .icon = &img::settings_16x16, .tile = style::tile, .label = ui::raw(labels[i]), .value_w = 198 }, {}, edge);
+        }
+    });
     p.cell("ligne seule coupée en bas (clip)", 464, style::h_row / 2, [](ui::Canvas &c, Rect16 r) {
         ui::Canvas cut = c.within(r);
         ui::row(cut, Rect16(r.Left(), r.Top(), r.Width(), style::h_row), { .icon = &img::heatbed_16x16, .tile = style::tile_heat, .label = ui::raw("Refaire le maillage\nPalpage complet") }, {}, ui::Edge::single);

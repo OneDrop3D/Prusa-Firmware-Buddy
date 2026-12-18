@@ -495,14 +495,25 @@ void row(Canvas &c, Rect16 r, const RowSpec &spec, State st, Edge edge) {
         right -= w + style::gap;
     }
     const int lx = t.Left() + t.Width() + style::pad, lw = right - lx, lh = style::line_h(style::font_body);
-    const std::span<const char> text = c.frame().chars(spec.label);
-    const int n = std::min(2, std::max(lines_in(text), spec.edited ? 2 : 1));
+    const std::span<const char> full = c.frame().chars(spec.label);
+    std::span<const char> head = line_of(full, 0), rest;
+    int n = std::min(2, std::max(lines_in(full), spec.edited ? 2 : 1));
+    // Retour du 18/12 (« Température de la B... ») : un libellé d'une ligne trop long se coupe aux mots sur deux lignes
+    if (const size_t fits = size_t(std::max(lw, 0)) / cw(style::font_body); n == 1 && glyphs(head) > fits && inner.Height() >= 2 * lh) {
+        if (const text::Line l = text::next_line(std::string_view(head.data(), head.size()), 0, fits); l.next < head.size()) {
+            rest = head.subspan(l.next);
+            head = head.first(l.end);
+            n = 2;
+        }
+    }
     const int y0 = inner.Top() + (inner.Height() - lh * n) / 2;
-    put(c, line_at(lx, y0, lw, style::font_body), line_of(text, 0), style::font_body, st.disabled ? style::text_faint : style::text);
+    put(c, line_at(lx, y0, lw, style::font_body), head, style::font_body, st.disabled ? style::text_faint : style::text);
     if (spec.edited) {
         label(c, line_at(lx, y0 + lh, lw, style::font_body), tr(N_("Knob: adjust, click: OK")), style::font_body, style::accent);
+    } else if (!rest.empty()) {
+        put(c, line_at(lx, y0 + lh, lw, style::font_body), rest, style::font_body, st.disabled ? style::text_faint : style::text);
     } else if (n > 1) {
-        put(c, line_at(lx, y0 + lh, lw, style::font_body), line_of(text, 1), style::font_body, st.disabled ? style::text_faint : style::text_muted);
+        put(c, line_at(lx, y0 + lh, lw, style::font_body), line_of(full, 1), style::font_body, st.disabled ? style::text_faint : style::text_muted);
     }
 }
 

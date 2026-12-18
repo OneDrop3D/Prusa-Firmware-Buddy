@@ -145,6 +145,12 @@ void LEDManager::update() {
     const bool dark = od3d::sleep::lights_off(); // OneDrop3D (F39) : barre d'état et LED du plateau éteintes en veille
 
     auto &status_leds = get_status_leds();
+    // OneDrop3D (18/12) : la barre partage le fil de l'écran (BFW-5067) et n'est réécrite que si une couleur change : une
+    // couleur parasite y resterait. Tout est renvoyé une fois par seconde
+    if (static uint32_t refreshed_ms = 0; now - refreshed_ms >= 1000) {
+        refreshed_ms = now;
+        status_leds.force_refresh(4);
+    }
     for (uint8_t i = 0; i < data.size(); ++i) {
         status_leds.set(dark ? 0 : data[i].data, i);
     }

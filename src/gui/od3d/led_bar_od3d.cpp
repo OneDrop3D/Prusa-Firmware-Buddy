@@ -38,6 +38,7 @@ namespace {
     uint8_t leaving = no_slot; ///< la bobine dans la buse au début de l'opération : Prusa l'oublie pendant
     bool nozzle_heats = false, bed_heats = false;
     Bar shown {};
+    uint32_t ours_ms = 0; ///< dernière image d'une scène à nous
 
     Rgb rgb_of(FilamentType type) {
         if (!type) {
@@ -187,14 +188,21 @@ Frame frame(std::span<const leds::ColorRGBW, 3> prusa) {
         f.heating = read_heat(f.heat);
         scene = choose(f);
     }
+    const uint32_t now_ms = ticks_ms();
     if (scene.show == Show::none) {
-        for (uint8_t i = 0; i < shown.size(); ++i) {
-            shown[i] = Rgb(prusa[i].r) << 16 | Rgb(prusa[i].g) << 8 | prusa[i].b; // la prochaine scène part de ce qu'on voit
+        Bar theirs {};
+        for (uint8_t i = 0; i < theirs.size(); ++i) {
+            theirs[i] = Rgb(prusa[i].r) << 16 | Rgb(prusa[i].g) << 8 | prusa[i].b;
         }
+        shown = leave(shown, theirs, now_ms - ours_ms); // la prochaine scène part de ce qu'on voit
+        for (uint8_t i = 0; i < shown.size(); ++i) {
+            out.bar[i] = to_led(shown[i]);
+        }
+        out.bed = out.bar[1];
         return out;
     }
+    ours_ms = now_ms;
 
-    const uint32_t now_ms = ticks_ms();
     const Rgb filament = slot_rgb(busy && path.way() == Path::Way::in ? arriving(op) : leaving, now_ms);
     uint8_t level = 255;
 #if HAS_LIGHT_DIMMING()

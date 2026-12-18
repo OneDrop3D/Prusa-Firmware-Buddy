@@ -259,4 +259,13 @@ constexpr Bar ease(const Bar &from, const Bar &to) {
     return bar;
 }
 
+inline constexpr uint32_t prusa_fade_ms = 400; ///< fondu de Prusa d'un état à l'autre (AnimationController)
+
+/// Retour du 18/12 (« la barre clignote de 2 à 4 couleurs » au réveil) : de notre dernière scène vers un état de Prusa, since_ms
+/// après elle. Prusa fond depuis SA couleur d'avant, cachée par la nôtre (le bleu de l'impression) : pendant ce fondu, la
+/// barre s'éteint ; puis elle rejoint Prusa
+constexpr Bar leave(const Bar &shown, const Bar &prusa, uint32_t since_ms) {
+    return since_ms < prusa_fade_ms ? ease(shown, Bar {}) : since_ms < 2 * prusa_fade_ms ? ease(shown, prusa) : prusa;
+}
+
 } // namespace od3d::led_bar

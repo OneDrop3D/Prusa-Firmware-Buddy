@@ -186,3 +186,16 @@ TEST_CASE("barre LED : aucune LED ne saute, et l'image finit par arriver") {
     }
     CHECK(images < 15); // ~0,5 s
 }
+
+TEST_CASE("led bar: from our scene to a Prusa signal, its hidden colour never shows") {
+    // Porte ouverte pendant une impression : Prusa fond du bleu (caché) vers le jaune en 400 ms ; la barre était orange
+    constexpr Rgb orange = 0x502000, blue = 0x0000FF, yellow = 0xFFFF00;
+    Bar shown { orange, orange, orange };
+    for (uint32_t ms = 40; ms <= 1200; ms += 40) {
+        const Rgb prusa = ms < prusa_fade_ms ? mix(blue, yellow, uint8_t(ms * 255 / prusa_fade_ms)) : yellow;
+        shown = leave(shown, { prusa, prusa, prusa }, ms);
+        CHECK((shown[0] & 0xFF) == 0); // jamais de bleu
+    }
+    CHECK(shown == Bar { yellow, yellow, yellow });
+    CHECK(leave({ orange, orange, orange }, { blue, yellow, 0 }, 5000) == Bar { blue, yellow, 0 }); // sinon, Prusa tel quel
+}

@@ -189,7 +189,7 @@ namespace {
         }
 
         if (best_vibrs == std::numeric_limits<float>::max()) {
-            return std::nullopt; // impossible avec un spectre valide (M1959 : gains finis > 0,001) ; évite get(0) → BSOD
+            return std::nullopt; // impossible avec un spectre valide (M1959 : gains finis, l'axe à 0,5 au moins) ; évite get(0) → BSOD
         }
 
         /// The score trying to minimize vibrations, but also accounting the growth of smoothing (Prusa)
@@ -223,7 +223,7 @@ float vibrations_exact(const Pulses &shaper, const Spectrum &s) {
 }
 
 /// Même formule en float : |écart| ≤ screen_tolerance (V est une moyenne pondérée de vr, juste à ~1e-5 en float, la
-/// phase ω·t allant jusqu'à 100 rad). Les sommes partielles ne font que croître : dès que l'une dépasse limit + tol,
+/// phase ω·t allant jusqu'à 125 rad). Les sommes partielles ne font que croître : dès que l'une dépasse limit + tol,
 /// la fréquence ne peut plus servir, et l'on renvoie +∞ sans finir.
 float vibrations_screen(const Pulses &shaper, const Spectrum &s, float limit, size_t &points) {
     float sum_a = 0.f;

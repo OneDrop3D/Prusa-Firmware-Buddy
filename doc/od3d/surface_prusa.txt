@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 214 fichiers, +3073 -444 lignes, 780 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 215 fichiers, +3082 -444 lignes, 783 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
@@ -39,6 +39,7 @@
 6	0	2	lib/Marlin/Marlin/src/module/prusa/accelerometer_local.hpp
 12	0	4	lib/Marlin/Marlin/src/module/prusa/spool_join.cpp
 16	4	7	lib/Marlin/Marlin/src/module/temperature.cpp
+7	0	2	lib/Marlin/Marlin/src/module/temperature/heatbreak_regulator.cpp
 19	1	4	lib/Marlin/Marlin/src/module/tool_change.cpp
 2	0	2	lib/WUI/CMakeLists.txt
 25	0	2	lib/WUI/link_content/prusa_api_helpers.cpp
@@ -173,7 +174,7 @@
 4	0	2	src/leds/side_strip_handler.cpp
 57	4	6	src/leds/status_leds_handler.cpp
 31	0	5	src/marlin_stubs/CMakeLists.txt
-39	4	18	src/marlin_stubs/M1959.cpp
+41	4	19	src/marlin_stubs/M1959.cpp
 13	2	7	src/marlin_stubs/M1977.cpp
 25	0	1	src/marlin_stubs/PrusaGcodeSuite.hpp
 12	3	6	src/marlin_stubs/feature/chamber/M141_M191.cpp

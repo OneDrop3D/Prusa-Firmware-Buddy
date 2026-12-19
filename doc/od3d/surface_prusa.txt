@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 218 fichiers, +3236 -445 lignes, 810 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 219 fichiers, +3238 -445 lignes, 812 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
@@ -73,6 +73,7 @@
 27	7	4	src/common/tool/hotend/hotend/local_hotend.cpp
 9	0	2	src/common/tool/hotend/hotend/local_hotend.hpp
 2	0	2	src/connect/connect.cpp
+2	0	2	src/connect/run.cpp
 2	0	1	src/feature/CMakeLists.txt
 4	0	3	src/feature/cancel_object/cancel_object.cpp
 3	1	2	src/feature/chamber_filtration/chamber_filtration.cpp

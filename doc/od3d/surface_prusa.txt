@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 217 fichiers, +3258 -447 lignes, 811 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 217 fichiers, +3233 -445 lignes, 808 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
@@ -32,7 +32,7 @@
 11	2	4	lib/Marlin/Marlin/src/gcode/temperature/M140_M190.cpp
 14	0	2	lib/Marlin/Marlin/src/module/machine_pos_conv.cpp
 2	0	2	lib/Marlin/Marlin/src/module/motion.cpp
-27	0	5	lib/Marlin/Marlin/src/module/planner.cpp
+10	0	3	lib/Marlin/Marlin/src/module/planner.cpp
 8	0	1	lib/Marlin/Marlin/src/module/planner.h
 1	0	1	lib/Marlin/Marlin/src/module/probe.cpp
 18	0	1	lib/Marlin/Marlin/src/module/prusa/accelerometer_local.cpp
@@ -178,14 +178,14 @@
 31	0	5	src/marlin_stubs/CMakeLists.txt
 41	4	19	src/marlin_stubs/M1959.cpp
 13	2	7	src/marlin_stubs/M1977.cpp
-25	0	1	src/marlin_stubs/PrusaGcodeSuite.hpp
+24	0	1	src/marlin_stubs/PrusaGcodeSuite.hpp
 12	3	6	src/marlin_stubs/feature/chamber/M141_M191.cpp
 2	0	2	src/marlin_stubs/feature/chamber/M141_M191.hpp
 5	0	3	src/marlin_stubs/gcode.cpp
 37	1	7	src/marlin_stubs/pause/M701_2.cpp
 13	0	3	src/marlin_stubs/pause/M707-9_parse.cpp
 10	1	4	src/marlin_stubs/pause/M70X_mmu.cpp
-34	3	9	src/marlin_stubs/pause/pause.cpp
+27	1	8	src/marlin_stubs/pause/pause.cpp
 14	0	2	src/mmu2/mmu2_reporting.cpp
 2	0	2	src/module/gui/font_data/font.py
 4	0	1	src/module/gui/font_data/include/font_data/font_data.hpp

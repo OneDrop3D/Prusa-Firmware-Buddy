@@ -156,6 +156,8 @@ void changer_mode();
 /// Le fichier trace avec le stylo en cours (ses décalages posés, guide fini), jusqu'au prochain M2021 ou à la fin ; lu
 /// par l'interface
 bool trace();
+/// 19/12 : Réglages › Impression › « Porte-stylo monté » (interface) ; pris par step() hors impression et hors mode stylo
+void declarer_porte_stylo(bool monte);
 
 // ---- Crochets dans le code de Prusa ----
 

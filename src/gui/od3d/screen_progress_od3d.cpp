@@ -8,6 +8,7 @@
 #include <common/error_code_mangle.hpp>
 #include <cstdio>
 #include <cstring>
+#include <feature/od3d/load_cancel_od3d.hpp>
 #include <find_error.hpp>
 #include <i18n.h>
 #include <marlin_client.hpp>
@@ -28,13 +29,18 @@ namespace {
 
     using Phase = PhasesLoadUnload;
 
-    /// L'écran d'erreur du MMU : son « Stop » arrête l'impression (mmu2_reporting.cpp)
+    /// L'écran d'erreur du MMU
     bool is_mmu_error([[maybe_unused]] Phase phase) {
 #if HAS_MMU2()
         return phase == Phase::MMU_ERRWaitingForUser;
 #else
         return false;
 #endif
+    }
+
+    /// « Stop » y arrête l'impression
+    bool stops_print(Phase phase) {
+        return is_mmu_error(phase) && marlin_client::is_printing();
     }
 
     style::Tone tone_of(ErrType type) {
@@ -102,9 +108,11 @@ void ScreenLoadUnload::enter_phase() {
                 responses[n++] = r;
             }
         }
-        // Pendant une impression, « Arrêter l'impression » en plus, pour intervenir sur le MMU : l'impression s'arrête et le
-        // MMU redémarre (mmu2_reporting.cpp)
-        if (marlin_client::is_printing() && n < responses.size() && std::ranges::find(responses, Response::Stop) == responses.end()) {
+        // « Arrêter l'impression » en plus, pour intervenir sur le MMU : l'impression s'arrête et le MMU redémarre
+        // (mmu2_reporting.cpp). Hors impression, « Annuler » (19/12 : un filament bloqué ne laissait que « Réessayer ») ;
+        // pas pour une consigne (« Filament éjecté » : Continuer)
+        const bool can_leave = marlin_client::is_printing() || (type != ErrType::USER_ACTION && load_cancel::instance.can_give_up());
+        if (can_leave && n < responses.size() && std::ranges::find(responses, Response::Stop) == responses.end()) {
             responses[n] = Response::Stop;
         }
         break;
@@ -166,7 +174,7 @@ void ScreenLoadUnload::enter_phase() {
         const Response r = responses[i];
         if (r == Response::Stop) {
             // La purge n'a jamais cet écran (une étape) : son « Arrêter » est dans le bandeau (UI-02)
-            model.buttons[i] = ui::tr(is_mmu_error(phase) ? N_("Stop the print") : N_("Cancel"));
+            model.buttons[i] = ui::tr(stops_print(phase) ? N_("Stop the print") : N_("Cancel"));
             model.looks[i] = ui::Look::outline;
         } else {
             model.buttons[i] = ui::tr(get_response_text(r));
@@ -234,7 +242,7 @@ void ScreenLoadUnload::windowEvent(window_t *sender, GUI_event_t event, void *pa
     }
     case GUI_event_t::HELD_RELEASED:
         // L'appui long arrête, là où Prusa le permet ; jamais l'arrêt d'une impression (erreur du MMU)
-        if (!is_mmu_error(phase) && std::ranges::find(responses, Response::Stop) != responses.end()) {
+        if (!stops_print(phase) && std::ranges::find(responses, Response::Stop) != responses.end()) {
             op_status::respond(Response::Stop);
         }
         return;

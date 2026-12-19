@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstring>
 #include <feature/od3d/store_od3d.hpp>
+#include <feature/od3d/stylo_od3d.hpp>
 #include <language_eeprom.hpp>
 #include <marlin_client.hpp>
 #include <netdev.h>
@@ -50,6 +51,13 @@ void MI_HEAT_SOAK_NOZZLE::OnChange(size_t) {
 }
 
 #if HAS_OD3D_STYLO()
+MI_PEN_HOLDER::MI_PEN_HOLDER()
+    : WI_ICON_SWITCH_OFF_ON_t(od3d_store().od3d_porte_stylo.get(), _("Pen holder mounted\nIts weight has its own input shaper"), &img::calibrate_white_16x16) {}
+
+void MI_PEN_HOLDER::OnChange(size_t) {
+    stylo::declarer_porte_stylo(value());
+}
+
 // Lu au départ de chaque impression (stylo::on_print_start) : changé pendant une impression, il vaut pour la suivante
 MI_PEN_HOLDER_3D::MI_PEN_HOLDER_3D()
     : WI_ICON_SWITCH_OFF_ON_t(od3d_store().od3d_porte_stylo_3d.get(), _("3D prints with pen holder\nOff if it touches on the right at homing"), &img::print_16x16) {}
@@ -60,7 +68,11 @@ void MI_PEN_HOLDER_3D::OnChange(size_t) {
 #endif
 
 ScreenSetPrinting::ScreenSetPrinting()
-    : BasicScreenMenu(_("Printing")) {}
+    : BasicScreenMenu(_("Printing")) {
+#if HAS_OD3D_STYLO()
+    lock_while_printing(Item<MI_PEN_HOLDER>());
+#endif
+}
 
 ScreenSetFilament::ScreenSetFilament()
     : BasicScreenMenu(_("Filament")) {}

@@ -8,6 +8,7 @@
 #include "screen_themes_od3d.hpp"
 #include "screen_temperatures_od3d.hpp"
 #include "island_od3d.hpp"
+#include "knob_marker_od3d.hpp"
 #include "op_status_gui_od3d.hpp"
 #include "page_screen_od3d.hpp"
 #include "status_sheet_od3d.hpp"
@@ -867,6 +868,11 @@ namespace {
         Screens::Access()->close_screen();
     }
 
+    /// Le repère de la molette est éteint sur cette page (knob_marker_od3d.hpp) ; une liste garde le sien
+    bool marker_off() {
+        return knob_marker::hidden() && ui::PageScreen::is_current_page();
+    }
+
     /// L'icône du réseau, comme l'en-tête de Prusa (window_header_t::updateNetwork) : nullptr sans lien ; up : connecté
     const img::Resource *network_icon(bool &up) {
         const uint32_t id = netdev_get_active_id();
@@ -996,8 +1002,6 @@ uint64_t Header::View::key() const {
     const ui::Status &st = ch.status; // champ par champ (pas les octets de bourrage), le texte lui-même (UI-03)
     k.mix(&st.kind, sizeof(st.kind));
     k.mix(&st.percent, sizeof(st.percent));
-    k.mix(&st.can_cancel, sizeof(st.can_cancel));
-    k.mix(&st.purge, sizeof(st.purge));
     k.mix(&st.spin, sizeof(st.spin));
     k.mix(st.text, strlen(st.text));
     k.mix(ch.notice.data(), ch.notice.size());
@@ -1052,11 +1056,12 @@ Rect16 Header::Target::get_rect_for_touch() const {
     if (tag == ui::tag_back) {
         return style::back_touch;
     }
-    // UI-09 : le corps fait h_chrome (26 px, 4 mm) ; le doigt prend toute la hauteur de l'en-tête au-dessus de son trait
-    // (40 px, h_button ; 31 en compact). Les cibles voisines ne se recouvrent pas en x ; le bandeau et son « Annuler » ne
-    // sont jamais actifs ensemble
-    const Rect16 r = GetRect();
-    return Rect16::fromLTRB(r.Left(), 0, r.Left() + r.Width(), owner.parts().line.Top());
+    // UI-09 : le corps fait h_chrome (26 px, 4 mm) ; le doigt prend tout l'en-tête jusqu'au premier corps de la page (46 px ;
+    // 31 en compact). 19/12 (« un peu petite, un peu difficile à toucher ») : la pastille prend aussi la place du titre, qu'elle
+    // cache. Les cibles voisines ne se recouvrent pas en x
+    const ui::HeaderParts p = owner.parts();
+    const Rect16 r = tag == ui::tag_island ? p.title + GetRect() : GetRect();
+    return Rect16::fromLTRB(r.Left(), 0, r.Left() + r.Width(), owner.chrome.compact ? p.line.Top() : style::top);
 }
 
 void Header::Target::windowEvent(window_t *sender, GUI_event_t event, void *param) {
@@ -1236,22 +1241,19 @@ void Header::place_targets() {
     if (band) {
         first.tag = ui::tag_status;
         first.move(p.status);
-        first.enable(!inert && (chrome.status.kind == K::ask || (chrome.status.kind == K::failed && !op_status::now().active)));
-        second.tag = ui::tag_cancel;
-        second.move(ui::status_cancel(p.status, chrome.status.purge));
-        second.enable(!inert && chrome.status.kind == K::busy && chrome.status.can_cancel);
+        first.enable(!inert && (chrome.status.kind != K::failed || !op_status::now().active));
+        second.enable(false); // sous le bandeau, qui les cache
     } else {
         first.tag = ui::tag_island;
         first.move(p.island);
         first.enable(!inert && chrome.island.kind != island::Kind::none);
-        second.tag = ui::tag_temps; // pas ciblable sous le bandeau, qui le cache
         second.move(p.temps);
         second.enable(!inert);
     }
     // Une cible qui change de rôle garde le focus : il suit son tag
     uint8_t focus = ui::no_focus;
     for (const Target *t : { &back, &first, &second }) {
-        if (t->IsFocused()) {
+        if (t->IsFocused() && !marker_off()) {
             focus = t->tag;
         }
     }
@@ -1263,7 +1265,7 @@ void Header::place_targets() {
 
 void Header::focus_changed(const Target &target, bool in) {
     if (in) {
-        chrome.focus = target.tag;
+        chrome.focus = marker_off() ? ui::no_focus : target.tag;
     } else if (chrome.focus == target.tag) {
         chrome.focus = ui::no_focus;
     }
@@ -1282,10 +1284,7 @@ void Header::activate(uint8_t tag) {
         open_temperatures();
         break;
     case ui::tag_status:
-        status_touched(); // une question : sa feuille ; un échec : Réessayer, Fermer
-        break;
-    case ui::tag_cancel:
-        op_status::cancel();
+        status_touched(); // la feuille de l'opération, de la question ou de l'échec
         break;
     default:
         break;
@@ -1351,7 +1350,7 @@ void TabBar::Button::windowEvent(window_t *sender, GUI_event_t event, void *para
     case GUI_event_t::FOCUS_OUT: {
         const uint8_t tag = uint8_t(ui::tag_tab + uint8_t(tab));
         if (event == GUI_event_t::FOCUS_IN) {
-            view.focus = tag;
+            view.focus = marker_off() ? ui::no_focus : tag;
         } else if (view.focus == tag) {
             view.focus = ui::no_focus;
         }

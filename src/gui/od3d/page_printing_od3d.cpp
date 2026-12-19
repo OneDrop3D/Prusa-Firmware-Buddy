@@ -92,7 +92,7 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
     const int16_t cursor = int16_t(std::min<int>(strip.Left() + strip.Width() * m.percent / 100 - 1, strip.Left() + strip.Width() - style::marker_h));
     c.fill(Rect16(cursor, strip.Top(), style::marker_h, strip.Height()), style::text_strong);
 
-    ui::status_band(c, printing_status(), m.status, ui::state(m.chrome.focus, Tag::tag_status), ui::state(m.chrome.focus, Tag::tag_cancel));
+    ui::status_band(c, printing_status(), m.status, ui::state(m.chrome.focus, Tag::tag_status));
 
     // Les blocs
     const auto state = [&m](uint8_t tag, bool on) { return ui::state(m.chrome.focus, tag, on); };

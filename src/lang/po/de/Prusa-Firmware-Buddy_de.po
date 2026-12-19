@@ -15946,3 +15946,15 @@ msgid ""
 msgstr ""
 "Spule %d, %s\n"
 "Ramming, vor einem Wechsel"
+
+#: src/gui/od3d/status_sheet_od3d.cpp
+msgid "Hide"
+msgstr "Ausblenden"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Pen holder mounted\n"
+"Its weight has its own input shaper"
+msgstr ""
+"Stifthalter montiert\n"
+"Sein Gewicht hat eigenen Input Shaper"

@@ -573,7 +573,7 @@ TEST_CASE("Marlin::MMU2::MMU2 preload cancelled", "[Marlin][MMU2]") {
     SimulateCommStart(MMU2::mmu2);
     marlinLogSim.log.clear();
 
-    const od3d::load_cancel::Scope scope(true, true);
+    const od3d::load_cancel::Scope scope(true, od3d::load_cancel::Kind::preload);
     REQUIRE(od3d::load_cancel::instance.request());
 
     static constexpr char cmd[] = "L0";
@@ -603,7 +603,7 @@ TEST_CASE("Marlin::MMU2::MMU2 preload in a cancel scope, not cancelled", "[Marli
     SimulateCommStart(MMU2::mmu2);
     marlinLogSim.log.clear();
 
-    const od3d::load_cancel::Scope scope(true, true);
+    const od3d::load_cancel::Scope scope(true, od3d::load_cancel::Kind::preload);
     static constexpr char cmd[] = "L0";
     IOSimStart({
         MakeInitialQuery(1),
@@ -620,6 +620,51 @@ TEST_CASE("Marlin::MMU2::MMU2 preload in a cancel scope, not cancelled", "[Marli
     CHECK(mockLog.MatchesExpected());
 }
 
+// Retour du 19/12 : filament bloqué au préchargement. « Annuler » sur l'écran de l'erreur : le MMU redémarre, et la commande
+// interrompue n'est pas relancée (avant : L0 repartait sans fin, il fallait éteindre l'imprimante)
+TEST_CASE("Marlin::MMU2::MMU2 preload given up on an error", "[Marlin][MMU2]") {
+    InitEnvironment(MMU2::FilamentState::NOT_PRESENT);
+    SimulateCommStart(MMU2::mmu2);
+    marlinLogSim.log.clear();
+
+    const od3d::load_cancel::Scope scope(true, od3d::load_cancel::Kind::preload);
+    static constexpr char cmd[] = "L0";
+    IOSimStart({
+        MakeInitialQuery(1),
+
+        MakeCommandAccepted(cmd, "FullScreenMsgLoad"),
+        MakeQueryResponseProgress(cmd, ProgressCode::FeedingToFinda),
+        MakeRegistersCommand(0, 0, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
+        MakeQueryResponseErrorWithMaintenance(cmd, ErrorCode::FINDA_DIDNT_SWITCH_ON),
+        MakeFSensorAccepted(0, []() { MMU2::mmu2.GiveUp(); }), // l'appui, lu pendant que l'erreur est à l'écran
+    });
+    CHECK_FALSE(MMU2::mmu2.load_filament(0));
+    CHECK(CountSent("L0") == 1);
+    CHECK(std::ranges::count(mockLog.log, "power_off") == 1); // redémarré
+    CHECK(MMU2::mmu2.State() == MMU2::xState::Connecting);
+}
+
+// Préchargement annulé, puis le MMU signale une erreur : pas de nouvel essai, pas d'écran d'erreur
+TEST_CASE("Marlin::MMU2::MMU2 preload cancelled, then an error", "[Marlin][MMU2]") {
+    InitEnvironment(MMU2::FilamentState::NOT_PRESENT);
+    SimulateCommStart(MMU2::mmu2);
+    marlinLogSim.log.clear();
+
+    const od3d::load_cancel::Scope scope(true, od3d::load_cancel::Kind::preload);
+    static constexpr char cmd[] = "L0";
+    IOSimStart({
+        MakeInitialQuery(1),
+
+        MakeCommandAccepted(cmd, "FullScreenMsgLoad"),
+        MakeQueryResponseProgress(cmd, ProgressCode::RetractingFromFinda, []() { od3d::load_cancel::instance.request(); }),
+        MakeRegistersCommand(0, 0, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
+        MakeQueryResponseError(cmd, ErrorCode::FINDA_DIDNT_SWITCH_OFF),
+    });
+    CHECK_FALSE(MMU2::mmu2.load_filament(0));
+    CHECK(CountSent("L0") == 1);
+    CHECK(std::ranges::none_of(mockLog.log, [](const std::string &l) { return l.starts_with("ReportErrorHook"); }));
+}
+
 // Chargement jusqu'à la buse annulé pendant la chauffe : aucun T n'est envoyé, rien n'est chargé
 TEST_CASE("Marlin::MMU2::MMU2 load to nozzle cancelled while heating", "[Marlin][MMU2]") {
     InitEnvironment(MMU2::FilamentState::NOT_PRESENT);
@@ -627,7 +672,7 @@ TEST_CASE("Marlin::MMU2::MMU2 load to nozzle cancelled while heating", "[Marlin]
     SetHotendTargetTemp(215);
     marlinLogSim.log.clear();
 
-    const od3d::load_cancel::Scope scope(true, false);
+    const od3d::load_cancel::Scope scope(true, od3d::load_cancel::Kind::load);
     REQUIRE(od3d::load_cancel::instance.request());
     IOSimStart({
         MakeInitialQuery(1),
@@ -644,7 +689,7 @@ TEST_CASE("Marlin::MMU2::MMU2 unload cancelled while heating", "[Marlin][MMU2]")
     SetHotendTargetTemp(215);
     marlinLogSim.log.clear();
 
-    const od3d::load_cancel::Scope scope(true, false);
+    const od3d::load_cancel::Scope scope(true, od3d::load_cancel::Kind::load);
     REQUIRE(od3d::load_cancel::instance.request());
     IOSimStart({
         MakeInitialQuery(1),
@@ -660,7 +705,7 @@ TEST_CASE("Marlin::MMU2::MMU2 load to nozzle cancelled during the toolchange", "
     SimulateCommStart(MMU2::mmu2);
     marlinLogSim.log.clear();
 
-    const od3d::load_cancel::Scope scope(true, false);
+    const od3d::load_cancel::Scope scope(true, od3d::load_cancel::Kind::load);
     static constexpr char cmd[] = "T0";
     static constexpr char unload[] = "U0";
     IOSimStart({

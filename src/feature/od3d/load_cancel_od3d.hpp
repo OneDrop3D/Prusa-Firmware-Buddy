@@ -13,6 +13,10 @@
 ///   avec sa pointe façonnée, comme un déchargement normal.
 /// « Précharger tout » : les emplacements qui restent ne bougent pas.
 ///
+/// Erreur du MMU (19/12, filament bloqué au préchargement : « Réessayer » seulement, puis la même erreur sans fin, imprimante
+/// éteinte) : hors impression, son écran propose aussi « Annuler » (give_up). Le MMU redémarre, seul moyen de quitter son
+/// erreur, et l'opération s'arrête là : sa commande interrompue n'est pas relancée.
+///
 /// L'interface demande (request) ; la tâche Marlin décide, aux étapes sûres (requested). Jamais pendant une impression.
 #pragma once
 
@@ -34,11 +38,18 @@ public:
     };
     static constexpr uint32_t repeat_ms = 500;
 
+    /// Erreur du MMU (répété tant qu'elle dure). « Réessayer » repart par une avance sans limite, qui écoute les boutons comme
+    /// la première ; filament resté au FINDA : il recule d'abord, et l'avance d'après, de contrôle, ne les lit pas
+    constexpr void error() {
+        fed = past = pressed = false;
+        after_error = true;
+    }
+
     /// À chaque état lu du MMU, opération annulée ou non ; vrai : appuyer maintenant
     constexpr bool press(Feed feed, bool cancel, uint32_t now_ms) {
         if (feed == Feed::to_finda) {
             fed = true;
-        } else if (fed) {
+        } else if (fed || (after_error && feed == Feed::other)) {
             past = true; // la première avance est finie : plus jamais d'appui pour ce préchargement
         }
         if (past || feed != Feed::to_finda || !cancel || (pressed && now_ms - pressed_ms < repeat_ms)) {
@@ -53,7 +64,15 @@ private:
     bool fed = false;
     bool past = false;
     bool pressed = false;
+    bool after_error = false; ///< « Réessayer » pas encore suivi d'un mouvement
     uint32_t pressed_ms = 0;
+};
+
+/// Ce que « Annuler » peut faire de l'opération en cours
+enum class Kind : uint8_t {
+    load, ///< chargement, déchargement : aux étapes sûres
+    preload, ///< aussi par un appui sur un bouton du MMU
+    error_only, ///< éjection, coupe, mesure du MMU : seulement depuis l'écran d'une erreur
 };
 
 /// État partagé entre l'interface et la tâche Marlin
@@ -78,8 +97,11 @@ public:
         return true;
     }
 
-    /// Une opération que « Annuler » peut arrêter est en cours
-    bool available() const { return active; }
+    /// Une opération que « Annuler » peut arrêter à ses étapes est en cours
+    bool available() const { return active && kind != Kind::error_only; }
+
+    /// L'écran d'une erreur du MMU peut proposer « Annuler »
+    bool can_give_up() const { return active; }
 
     /// « Annuler » a été demandé pour l'opération en cours (« Annulation… » à l'écran)
     bool cancelling() const { return cancel && (active || left); }
@@ -88,7 +110,7 @@ public:
 
     /// Début d'une opération que l'utilisateur peut annuler (allowed : hors impression, MMU actif). Faux : elle fait
     /// partie d'une série déjà annulée, ne pas la lancer.
-    bool begin(bool allowed, bool preload) {
+    bool begin(bool allowed, Kind k) {
         const uint8_t l = left;
         if (l) {
             left = uint8_t(l - 1);
@@ -100,7 +122,8 @@ public:
             }
         }
         cancel = false;
-        preloading = preload;
+        kind = k;
+        gave_up = false;
         stop = {};
         active = allowed;
         return true;
@@ -112,17 +135,28 @@ public:
     /// L'utilisateur a demandé l'annulation de l'opération en cours
     bool requested() const { return active && cancel; }
 
+    /// « Annuler » depuis une erreur du MMU : plus aucune commande du MMU jusqu'à la fin de l'opération
+    void give_up() { cancel = gave_up = active.load(); }
+    bool given_up() const { return active && gave_up; }
+
+    /// Le MMU signale une erreur (répété tant qu'elle dure). Vrai : préchargement déjà annulé, ne pas réessayer
+    bool mmu_error() {
+        stop.error();
+        return requested() && kind == Kind::preload;
+    }
+
     /// Préchargement en cours, annulé : appuyer maintenant sur un bouton du MMU ? (à chaque état lu du MMU)
     bool preload_press(PreloadStop::Feed feed, uint32_t now_ms) {
-        return active && preloading && stop.press(feed, cancel, now_ms);
+        return active && kind == Kind::preload && stop.press(feed, cancel, now_ms);
     }
 
 private:
     std::atomic<bool> active { false };
     std::atomic<bool> cancel { false };
     std::atomic<uint8_t> left { 0 };
+    std::atomic<Kind> kind { Kind::load };
     // Tâche Marlin seulement
-    bool preloading = false;
+    bool gave_up = false;
     PreloadStop stop;
 };
 
@@ -131,8 +165,8 @@ inline State instance;
 /// La durée d'une opération que l'on peut annuler (tâche Marlin)
 class Scope {
 public:
-    Scope(bool allowed, bool preload = false)
-        : run(instance.begin(allowed, preload)) {}
+    explicit Scope(bool allowed, Kind kind = Kind::load)
+        : run(instance.begin(allowed, kind)) {}
     ~Scope() { instance.end(); }
     Scope(const Scope &) = delete;
     Scope &operator=(const Scope &) = delete;
@@ -145,5 +179,6 @@ private:
 };
 
 inline bool requested() { return instance.requested(); }
+inline bool given_up() { return instance.given_up(); }
 
 } // namespace od3d::load_cancel

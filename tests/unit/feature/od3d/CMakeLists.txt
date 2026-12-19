@@ -35,6 +35,10 @@ add_executable(load_cancel_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/load_cancel_te
 target_include_directories(load_cancel_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(load_cancel_od3d_tests)
 
+add_executable(knob_marker_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/knob_marker_test.cpp)
+target_include_directories(knob_marker_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+add_catch_test(knob_marker_od3d_tests)
+
 add_executable(text_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/text_od3d_test.cpp)
 target_include_directories(text_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(text_od3d_tests)
@@ -286,6 +290,14 @@ target_include_directories(
   )
 target_link_libraries(shaper_fit_od3d_tests buddy_utils)
 add_catch_test(shaper_fit_od3d_tests)
+
+add_executable(pen_holder_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/pen_holder_test.cpp)
+target_include_directories(
+  pen_holder_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/lib/Marlin ${CMAKE_SOURCE_DIR}/lib/Marlin/Marlin/src
+                               ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/src/common/utils ${CMAKE_SOURCE_DIR}/src/common
+  )
+target_link_libraries(pen_holder_od3d_tests buddy_utils)
+add_catch_test(pen_holder_od3d_tests)
 
 add_executable(
   nozzle_expansion_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/nozzle_expansion_test.cpp

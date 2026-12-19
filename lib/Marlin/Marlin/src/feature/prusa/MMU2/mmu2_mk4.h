@@ -87,6 +87,9 @@ public:
     /// @param level physical form of the reset
     void Reset(ResetForm level);
 
+    /// OneDrop3D (19/12) : arrête l'opération en cours depuis une erreur du MMU (load_cancel_od3d.hpp)
+    void GiveUp();
+
     /// Power off the MMU (cut the power)
     void PowerOff();
 

@@ -1,5 +1,6 @@
 /// @file
 #include "sleep_gui_od3d.hpp"
+#include "knob_marker_od3d.hpp"
 #include "op_status_gui_od3d.hpp"
 #include "screen_files_od3d.hpp"
 #include "screen_home_od3d.hpp"
@@ -153,6 +154,7 @@ void filter_knob(int32_t &encoder_diff, bool &is_btn, BtnState_t btn) {
     if (encoder_diff != 0 && idle.input(now, Input::encoder, dark)) {
         encoder_diff = 0;
     }
+    knob_marker::filter(encoder_diff, is_btn, btn); // 19/12 : puis le geste qui rallume le repère
 }
 
 bool swallow_touch() {

@@ -78,9 +78,22 @@ void enable_button(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, uint8
     screen.mark(foot_button(i));
 }
 
+namespace {
+    bool stopping = false; ///< stop_asked(), jusqu'à la fin de la mesure
+}
+
+void stop_asked() {
+    stopping = true;
+}
+
 void show_action(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, bool busy, bool enabled, const char *msgid, const img::Resource *icon) {
-    if (foot.buttons[0].label.empty() || (foot.buttons[0].look == ui::Look::outline) != busy) {
-        foot.buttons[0] = action_button(busy, msgid, icon);
+    stopping = stopping && busy;
+    auto want = action_button(busy, msgid, icon);
+    if (stopping) {
+        want.label = ui::tr(N_("Cancelling..."));
+    }
+    if (!(foot.buttons[0].label == want.label) || foot.buttons[0].look != want.look) {
+        foot.buttons[0] = want;
         screen.mark(foot_button(0));
     }
     enable_button(screen, foot, zone, 0, enabled, marlin_client::is_printing()); // aucune mesure pendant une impression

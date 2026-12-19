@@ -21,7 +21,7 @@
 namespace od3d {
 
 struct PrintingModel {
-    enum Tag : uint8_t { tag_status = 0, tag_cancel, tag_speed, tag_adjust, tag_live_z, tag_pause, tag_sleep, tag_stop, tags }; ///< dès tag_speed : les blocs, dans l'ordre de la grille
+    enum Tag : uint8_t { tag_status = 0, tag_speed, tag_adjust, tag_live_z, tag_pause, tag_sleep, tag_stop, tags }; ///< dès tag_speed : les blocs, dans l'ordre de la grille
 
     ui::Chrome chrome {}; ///< chrome.focus : la cible ciblée (son tag)
     uint8_t percent = 0; ///< la frise

@@ -2,7 +2,7 @@
 // pur, sans changement de code). Ce texte utilise FSMScreenDef, FSMDialogDef et open_base de DialogHandler.cpp.
 #if HAS_OD3D_UI()
 /// OneDrop3D (T105) : plus de fenêtre pour une étape (chargement, retrait, changement, MMU) : le bandeau d'état de l'en-tête
-/// la montre, d'un écran à l'autre. Une question de Prusa ouvre une feuille courte, non bloquante, construite ici dans la
+/// la montre, d'un écran à l'autre. L'étape demandée ou une question de Prusa : une feuille courte, non bloquante, construite ici dans la
 /// place des dialogues (libre : Load_unload est la machine du dessus) ; une erreur qui demande un geste ouvre son écran,
 /// fermé dès qu'elle est réglée. Mêmes réponses qu'avant : rien ne change du côté de l'imprimante.
 struct FSMLoadUnloadDef : public FSMScreenDef<ClientFSM::Load_unload, od3d::ScreenLoadUnload> {
@@ -12,12 +12,12 @@ struct FSMLoadUnloadDef : public FSMScreenDef<ClientFSM::Load_unload, od3d::Scre
         if (gui_get_nesting()) {
             return false; // comme open_base() : change() suit open() et ne doit pas trouver l'interface imbriquée
         }
-        (void)od3d::atelier::take_request(); // le nom de l'opération (« Chargement 2 ») pour toute sa durée
+        od3d::operation::begin(od3d::atelier::take_request().has_value()); // le nom de l'opération (« Chargement 2 ») pour toute sa durée
         return true;
     }
 
     static void close() {
-        od3d::question::close();
+        od3d::operation::end();
         if (Screens::Access()->IsScreenOnStack<od3d::ScreenLoadUnload>()) {
             Base::close();
         }
@@ -38,7 +38,7 @@ struct FSMLoadUnloadDef : public FSMScreenDef<ClientFSM::Load_unload, od3d::Scre
         }
         const PhasesLoadUnload phase = GetEnumFromPhaseIndex<PhasesLoadUnload>(data.GetPhase());
         if (od3d::op_status::need_of(phase) == od3d::op_status::Need::fix) {
-            od3d::question::close();
+            od3d::operation::after_error();
             const bool opened = Screens::Access()->IsScreenOnStack<od3d::ScreenLoadUnload>();
             if (!opened && !open_base(screen, data)) {
                 return false;
@@ -50,7 +50,7 @@ struct FSMLoadUnloadDef : public FSMScreenDef<ClientFSM::Load_unload, od3d::Scre
             Screens::Access()->close_screen<od3d::ScreenLoadUnload>();
             return true;
         }
-        od3d::question::follow(mem_space, std::to_underlying(phase));
+        od3d::operation::follow(mem_space, std::to_underlying(phase));
         return true;
     }
 };

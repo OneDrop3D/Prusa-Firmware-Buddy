@@ -218,37 +218,32 @@ TEST_CASE("od3d banc: panels, steps, bars, small signs") {
 TEST_CASE("od3d banc: status band") {
     banc::Planche p("composants-bandeau");
     using K = ui::Status::Kind;
-    const auto status = [](K kind, const char *text, int8_t percent = -1, bool cancel = false) {
-        return ui::Status { .kind = kind, .percent = percent, .can_cancel = cancel, .spin = 3, .text = text };
-    };
-    const auto purge = [](ui::Status s) {
-        s.purge = true;
-        return s;
+    const auto status = [](K kind, const char *text, int8_t percent = -1) {
+        return ui::Status { .kind = kind, .percent = percent, .spin = 3, .text = text };
     };
     struct B {
         const char *name;
         ui::Status s;
-        ui::State st, cancel;
+        ui::State st;
     };
     static const B bands[] = {
-        { "information", status(K::info, "Prochain changement dans 12 min"), {}, {} },
-        { "en cours, Annuler", status(K::busy, "Chargement 2 \xC2\xB7 Purge", 45, true), {}, {} },
-        { "en cours, Annuler ciblé", status(K::busy, "Chargement 2 \xC2\xB7 Purge", 45, true), {}, { .focused = true } },
-        { "en cours, sans avancement", status(K::busy, "Changement d'outil \xC2\xB7 Chargement"), {}, {} },
-        { "question", status(K::ask, "Chargement 2 \xC2\xB7 Couleur correcte ?"), {}, {} },
-        { "échec, ciblé", status(K::failed, "Échec : Chargement 3 \xC2\xB7 Insertion"), { .focused = true }, {} },
-        { "texte trop long", status(K::busy, "Déchargement de la bobine 4 \xC2\xB7 Retrait vers le MMU", 60, true), {}, {} },
-        { "purge : Arrêter la purge (UI-02)", purge(status(K::busy, "Chargement 2 \xC2\xB7 Purge", 80, true)), {}, {} },
-        { "purge arrêtée (UI-02)", status(K::busy, "Chargement 2 \xC2\xB7 Fin de la purge..."), {}, {} },
-        { "appui refusé (UI-01)", status(K::busy, "Chargement 2 \xC2\xB7 Impossible d'annuler"), {}, {} },
-        { "coupé aux espaces, avec Annuler (UI-03)", status(K::busy, "Changement du filament \xC2\xB7 Le filament a-t-il \xC3\xA9t\xC3\xA9 bien d\xC3\xA9" "charg\xC3\xA9 ?", -1, true), {}, {} },
-        { "échec coupé aux espaces (UI-03)", status(K::failed, "\xC3\x89" "chec : D\xC3\xA9" "chargement du filament \xC2\xB7 D\xC3\xA9" "chargement vers la FINDA"), {}, {} },
+        { "information", status(K::info, "Prochain changement dans 12 min"), {} },
+        { "en cours", status(K::busy, "Chargement 2 \xC2\xB7 Purge", 45), {} },
+        { "en cours, ciblé", status(K::busy, "Chargement 2 \xC2\xB7 Purge", 45), { .focused = true } },
+        { "en cours, sans avancement", status(K::busy, "Changement d'outil \xC2\xB7 Chargement"), {} },
+        { "question", status(K::ask, "Chargement 2 \xC2\xB7 Couleur correcte ?"), {} },
+        { "échec, ciblé", status(K::failed, "Échec : Chargement 3 \xC2\xB7 Insertion"), { .focused = true } },
+        { "texte trop long", status(K::busy, "Déchargement de la bobine 4 \xC2\xB7 Retrait vers le MMU", 60), {} },
+        { "purge arrêtée (UI-02)", status(K::busy, "Chargement 2 \xC2\xB7 Fin de la purge..."), {} },
+        { "appui refusé (UI-01)", status(K::busy, "Chargement 2 \xC2\xB7 Impossible d'annuler"), {} },
+        { "coupé aux espaces (UI-03)", status(K::busy, "Changement du filament \xC2\xB7 Le filament a-t-il \xC3\xA9t\xC3\xA9 bien d\xC3\xA9" "charg\xC3\xA9 ?", -1), {} },
+        { "échec coupé aux espaces (UI-03)", status(K::failed, "\xC3\x89" "chec : D\xC3\xA9" "chargement du filament \xC2\xB7 D\xC3\xA9" "chargement vers la FINDA"), {} },
     };
     for (const B &b : bands) {
-        p.cell(b.name, 464, style::h_chrome, [&b](ui::Canvas &c, Rect16 r) { ui::status_band(c, r, b.s, b.st, b.cancel); });
+        p.cell(b.name, 464, style::h_chrome, [&b](ui::Canvas &c, Rect16 r) { ui::status_band(c, r, b.s, b.st); });
     }
     p.cell("en-tête : bandeau sans retour (x 8 à 471)", 464, style::h_chrome, [](ui::Canvas &c, Rect16 r) {
-        ui::status_band(c, r, bands[4].s, {}, {});
+        ui::status_band(c, r, bands[3].s, {});
     });
 }
 

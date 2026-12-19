@@ -15857,3 +15857,15 @@ msgid ""
 msgstr ""
 "Bobina %d, %s\n"
 "Ramming, prima di un cambio"
+
+#: src/gui/od3d/status_sheet_od3d.cpp
+msgid "Hide"
+msgstr "Nascondi"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Pen holder mounted\n"
+"Its weight has its own input shaper"
+msgstr ""
+"Portapenna montato\n"
+"Il suo peso ha un proprio input shaper"

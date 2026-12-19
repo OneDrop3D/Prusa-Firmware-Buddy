@@ -1,6 +1,7 @@
 /// @file
 #include "page_screen_od3d.hpp"
 
+#include "knob_marker_od3d.hpp"
 #include "perf_od3d.hpp"
 
 #include <display.hpp>
@@ -9,6 +10,7 @@
 #include <i18n.h>
 #include <ili9488.hpp>
 #include <ScreenHandler.hpp>
+#include <timing.h>
 
 namespace od3d::ui {
 
@@ -218,7 +220,7 @@ void Zone::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         GetParent()->WindowEvent(this, GUI_event_t::CHILD_CLICK, reinterpret_cast<void *>(uintptr_t(tag)));
         return;
     case GUI_event_t::FOCUS_IN:
-        targets.focus_ = tag;
+        targets.focus_ = targets.marker_hides_ && knob_marker::hidden() ? no_focus : tag;
         break;
     case GUI_event_t::FOCUS_OUT:
         if (targets.focus_ == tag) {
@@ -239,6 +241,7 @@ PageScreen::PageScreen(bool has_back, Paint paint, const void *model, Chrome *pa
     , model(model)
     , page_chrome(page_chrome) {
     bounds_ = area;
+    marker_hides_ = true;
     current_page = this;
     if (ground == Ground::illustration) {
         SetBackColor(style::canvas); // la couleur clé de l'illustration (DESIGN.md)
@@ -254,7 +257,11 @@ PageScreen::~PageScreen() {
 void PageScreen::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     if (event == GUI_event_t::TOUCH_CLICK && !GetFirstDialog()) {
         const point_ui16_t at = event_conversion_union { .pvoid = param }.point;
-        if (!get_child_by_touch_point(at) && explain_touch(at)) {
+        window_t *const child = get_child_by_touch_point(at);
+        if (child ? child->IsVisible() : explain_touch(at)) {
+            if (child) {
+                child->WindowEvent(this, event, param); // sans SetFocus, que window_frame_t ferait
+            }
             return;
         }
     }
@@ -447,3 +454,56 @@ void Sheet::windowEvent(window_t *sender, GUI_event_t event, void *param) {
 }
 
 } // namespace od3d::ui
+
+// ---- Repère de la molette ----
+
+namespace od3d::knob_marker {
+
+namespace {
+    Marker marker;
+
+    bool on_page() {
+        return ui::PageScreen::is_current_page() && !Screens::Access()->Get()->HasDialog();
+    }
+
+    /// L'élément qui a le focus se redessine avec ou sans repère : il croit le prendre ou le perdre, et le garde
+    void show(bool on) {
+        window_t *const w = window_t::GetFocusedWindow();
+        if (!w || !ui::PageScreen::is_current_page() || w->GetParent() != Screens::Access()->Get()) {
+            return;
+        }
+        w->Invalidate();
+        GuiEventContext ctx { gui_event::FocusInEvent { .reason = gui_event::FocusInEvent::Reason::unspecified } };
+        w->WindowEvent(nullptr, on ? GUI_event_t::FOCUS_IN : GUI_event_t::FOCUS_OUT, on ? &ctx : nullptr);
+    }
+} // namespace
+
+bool hidden() {
+    return !marker.shown();
+}
+
+void gui_step() {
+    if (marker.step(ticks_ms())) {
+        show(false);
+    }
+}
+
+void filter(int32_t &encoder_diff, bool &is_btn, BtnState_t btn) {
+    static bool no_click = false; ///< l'appui qui a rallumé le repère ne clique pas sur un élément qu'on ne voyait pas
+    if (encoder_diff == 0 && !is_btn) {
+        return;
+    }
+    if (marker.wake(ticks_ms())) {
+        show(true);
+        if (on_page()) {
+            encoder_diff = 0;
+            no_click = is_btn;
+        }
+    }
+    if (is_btn && btn != BtnState_t::Pressed) {
+        is_btn = !(no_click && btn == BtnState_t::Released);
+        no_click = false;
+    }
+}
+
+} // namespace od3d::knob_marker

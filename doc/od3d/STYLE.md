@@ -239,16 +239,18 @@ balayage, un toucher au-dessus.
 ### Bandeau d'état (`ui::Status`, rempli depuis `od3d::op_status`)
 
 ```cpp
-struct Status { Kind kind; int8_t percent = -1; bool can_cancel, purge; uint8_t spin, serial; const char *text; };
-void status_band(Canvas &c, Rect16 corps, const Status &s, State band, State cancel);
-constexpr Rect16 status_cancel(Rect16 corps, bool purge = false); // la cible « Annuler » (« Arrêter la purge » : plus large)
+struct Status { Kind kind; int8_t percent = -1; bool opens; uint8_t spin, serial; const char *text; };
+void status_band(Canvas &c, Rect16 corps, const Status &s, State band);
 ```
 | `kind` | Corps | Repère | Texte | À droite |
 |---|---|---|---|---|
 | `info` (écran Impression seulement) | carte | – | texte doux | – |
-| `busy` | `secondary` | anneau (tourne, ou avancement) | « action » fort, « · étape » doux | « 45 % », puis « Annuler » (contour) si `can_cancel` (« Arrêter la purge », plus large, si `purge`) |
+| `busy` | `secondary` | anneau (tourne, ou avancement) | « action » fort, « · étape » doux | « 45 % », puis chevron |
 | `ask` | `warning_fill` | avertissement jaune | fort | chevron |
 | `failed` | `danger_fill` | erreur rouge | « Échec : action · étape », fort | chevron |
+
+Une seule cible : le bandeau entier ouvre la feuille de l'opération (`OperationSheet`), où sont « Annuler » et « Masquer »
+(19/12 : « Annuler » dans le bandeau était petit, et la molette le perdait quand l'étape changeait).
 
 `text` est un tampon qui vit plus longtemps que le `Status` (celui d'`op_status`, 128 o, ou celui de l'écran) : la
 comparaison passe par `serial`, qui change avec lui. Trop long, le texte est coupé aux espaces et finit par « ... » (UI-03).

@@ -4,6 +4,7 @@
 #include "atelier_od3d.hpp"
 #include "op_status_gui_od3d.hpp"
 #include "screen_printing_od3d.hpp"
+#include "spinner_od3d.hpp"
 #include "widgets_od3d.hpp"
 
 #include <algorithm>
@@ -12,9 +13,11 @@
 #include <error_codes.hpp>
 #include <gui.hpp>
 #include <i18n.h>
+#include <marlin_client.hpp>
 #include <new>
 #include <optional>
 #include <ScreenHandler.hpp>
+#include <timing.h>
 #include <utils/string_builder.hpp>
 
 namespace od3d {
@@ -24,8 +27,13 @@ namespace {
     using op_status::Action;
     using op_status::Need;
 
-    QuestionSheet *question_open = nullptr; ///< construite dans la place de DialogHandler
+    OperationSheet *sheet_open = nullptr; ///< construite dans la place de DialogHandler
     std::optional<uint16_t> dismissed_phase; ///< la question de cette phase a été refermée sans réponse
+    bool steps = false; ///< montrer les étapes de l'opération en cours
+    bool by_user = false; ///< demandées en touchant le bandeau
+    bool hid = false; ///< masquées par l'utilisateur : « Précharger tout » ne les rouvre pas à chaque emplacement
+    uint32_t ended_ms = 0; ///< fin de la dernière opération
+    constexpr uint32_t chain_ms = 5'000; ///< plus court : la même série
 
     bool asks(uint16_t phase) {
         return op_status::need_of(PhasesLoadUnload(phase)) == Need::answer || op_status::calls_user(phase);
@@ -132,8 +140,6 @@ void status_now(ui::Status &out) {
     const op_status::Sample &s = op_status::now();
     out.kind = Kind::none;
     out.percent = -1;
-    out.can_cancel = false;
-    out.purge = false;
     out.opens = true;
     if (op_status::shows_pause()) {
         out.kind = Kind::ask;
@@ -141,8 +147,6 @@ void status_now(ui::Status &out) {
         out.kind = s.need == Need::fix ? Kind::failed : asks(s.phase) ? Kind::ask : Kind::busy;
         if (out.kind == Kind::busy) {
             out.percent = s.progress ? int8_t(std::min<uint8_t>(s.progress, 100)) : -1; // 0 : l'anneau tourne
-            out.can_cancel = op_status::can_cancel();
-            out.purge = out.can_cancel && op_status::cancel_is_purge();
         }
     } else if (op_status::failure().shown()) {
         out.kind = Kind::failed;
@@ -158,132 +162,230 @@ void status_touched() {
         open_print_tab(); // le bouton de reprise
     } else if (st.kind == Kind::ask) {
         dismissed_phase.reset(); // DialogHandler la rouvre au tour suivant
+    } else if (st.kind == Kind::busy) {
+        steps = by_user = true; // de même
+        hid = false;
     } else if (st.kind == Kind::failed && !op_status::now().active) {
         FailureSheet sheet;
         loop_until_closed_or_fsm(); // fermée aussi si une machine à états de Prusa passe au-dessus
     }
 }
 
-// ---- Feuille d'une question ----
+// ---- Feuille de l'opération ----
 
-QuestionSheet::QuestionSheet(uint16_t phase)
+namespace {
+
+    /// Une étape : ce qu'elle fait, et ce que devient l'appui sur « Annuler » (les mots du bandeau)
+    StatusSheetModel step_model(uint16_t phase) {
+        const op_status::Sample &s = op_status::now();
+        StatusSheetModel m;
+        m.busy = true;
+        m.percent = s.progress ? int8_t(std::min<uint8_t>(s.progress, 100)) : int8_t(-1);
+        op_status::action_text(m.title, s.action, s.slot);
+        const char *text = s.cancelling ? N_("Cancelling...") : s.refused ? N_("Can't cancel this step") : s.ending_purge ? N_("Ending purge...") : op_status::instruction_text(phase);
+        if (text) {
+            _(text).copyToRAM(m.text);
+        }
+        m.buttons[0] = ui::tr(op_status::cancel_is_purge() ? N_("Stop purging") : N_("Cancel"));
+        m.looks[0] = ui::Look::outline;
+        m.enabled[0] = op_status::can_cancel();
+        m.buttons[1] = ui::tr(N_("Hide"));
+        m.looks[1] = ui::Look::raised;
+        m.count = 2;
+        return m;
+    }
+
+    /// Une question de Prusa : sa consigne, et ses réponses dans leur ordre ; « Stop » s'appelle « Annuler »
+    StatusSheetModel question_model(uint16_t phase, std::array<Response, 3> &responses) {
+        const op_status::Sample &s = op_status::now();
+        StatusSheetModel m;
+        op_status::action_text(m.title, s.action, s.slot);
+        if (const char *t = op_status::instruction_text(phase)) {
+            _(t).copyToRAM(m.text);
+        }
+        const PhaseResponses &available = ClientResponses::get_available_responses(FSMAndPhase(PhasesLoadUnload(phase)));
+        bool primary_used = false;
+        for (const Response r : available) {
+            if (r == Response::_none || m.count == responses.size()) {
+                continue;
+            }
+            const uint8_t n = m.count++;
+            responses[n] = r;
+            if (r == Response::Stop) {
+                m.buttons[n] = ui::tr(N_("Cancel"));
+                m.looks[n] = ui::Look::outline;
+            } else {
+                m.buttons[n] = ui::tr(get_response_text(r));
+                m.looks[n] = primary_used ? ui::Look::raised : ui::Look::primary;
+                primary_used = true;
+            }
+        }
+        if (m.count == 0) {
+            // Prusa attend sans réponse possible (« Assurez-vous que le filament est inséré ») : la consigne, et « Fermer »
+            m.buttons[0] = ui::tr(N_("Close"));
+            m.looks[0] = ui::Look::outline;
+            m.count = 1;
+        }
+        return m;
+    }
+
+} // namespace
+
+OperationSheet::OperationSheet(uint16_t phase, bool on_cancel)
     : ui::Sheet(ui::SheetSize::small, ui::paint<StatusSheetModel, draw_status_sheet>, &model)
     , phase(phase)
     , serial(op_status::serial())
     , zones { { this, status_sheet_button(0, 1), 0 }, { this, status_sheet_button(1, 2), 1 }, { this, status_sheet_button(2, 3), 2 } } {
-    const op_status::Sample &s = op_status::now();
-    op_status::action_text(model.title, s.action, s.slot);
-    if (const char *t = op_status::instruction_text(phase)) {
-        _(t).copyToRAM(model.text);
-    }
-    // Les réponses de la phase, dans l'ordre de Prusa ; « Stop » s'appelle « Annuler » (comme l'ancienne fenêtre)
-    const PhaseResponses &available = ClientResponses::get_available_responses(FSMAndPhase(PhasesLoadUnload(phase)));
-    uint8_t n = 0;
-    bool primary_used = false;
-    for (const Response r : available) {
-        if (r == Response::_none || n == responses.size()) {
-            continue;
+    show(asks(phase) ? question_model(phase, responses) : step_model(phase));
+    zones[model.busy && !(on_cancel && model.enabled[0]) ? 1 : 0].SetFocus();
+}
+
+void OperationSheet::show(const StatusSheetModel &next) {
+    constexpr ui::SheetSize size = ui::SheetSize::small;
+    if (next.busy != model.busy || next.count != model.count) {
+        mark(GetRect()); // une question après une étape, ou l'inverse
+    } else {
+        if (next.title != model.title) {
+            mark(ui::sheet_title(size));
         }
-        responses[n] = r;
-        if (r == Response::Stop) {
-            model.buttons[n] = ui::tr(N_("Cancel"));
-            model.looks[n] = ui::Look::outline;
-        } else {
-            model.buttons[n] = ui::tr(get_response_text(r));
-            model.looks[n] = primary_used ? ui::Look::raised : ui::Look::primary;
-            primary_used = true;
+        if (next.text != model.text || next.percent != model.percent) {
+            mark(ui::sheet_text(size));
+            mark(ui::sheet_mark(size));
         }
-        ++n;
+        for (uint8_t i = 0; i < next.count; ++i) {
+            if (!(next.buttons[i] == model.buttons[i]) || next.looks[i] != model.looks[i] || next.enabled[i] != model.enabled[i]) {
+                mark(style::with_ring(status_sheet_button(i, next.count)));
+            }
+        }
     }
-    if (n == 0) {
-        // Prusa attend sans réponse possible (« Assurez-vous que le filament est inséré ») : la consigne, et « Fermer »
-        model.buttons[0] = ui::tr(N_("Close"));
-        model.looks[0] = ui::Look::outline;
-        n = 1;
-    }
-    model.count = n;
+    const uint8_t spin = model.spin;
+    model = next;
+    model.spin = spin;
     for (uint8_t i = 0; i < std::size(zones); ++i) {
-        if (i < n) {
-            zones[i].move(status_sheet_button(i, n));
-        } else {
-            zones[i].enable(false);
+        const bool used = i < model.count;
+        if (used) {
+            zones[i].Show();
+            zones[i].move(status_sheet_button(i, model.count));
+        }
+        zones[i].enable(used && model.enabled[i]); // éteinte, elle passe le focus à l'autre
+        if (!used) {
             zones[i].Hide();
         }
     }
-    zones[0].SetFocus();
 }
 
-void QuestionSheet::on_dismiss() {
+void OperationSheet::set_phase(uint16_t next) {
+    const bool was_step = model.busy;
+    phase = next;
+    responses = {};
+    serial = op_status::serial();
+    show(asks(phase) ? question_model(phase, responses) : step_model(phase));
+    if (!model.busy || !was_step) {
+        zones[model.busy ? 1 : 0].SetFocus(); // une question : sa première réponse
+    }
+}
+
+void OperationSheet::on_dismiss() {
     dismissed = true; // détruite par DialogHandler au tour suivant : pas dans ses propres événements
 }
 
-void QuestionSheet::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    if (event == GUI_event_t::LOOP && op_status::serial() != serial) {
-        // op_status suit la machine à 50 ms près : le nom de l'action (« Chargement 2 ») arrive parfois après la feuille
-        serial = op_status::serial();
-        const op_status::Sample &s = op_status::now();
-        std::array<char, 48> title;
-        op_status::action_text(title, s.action, s.slot);
-        if (title != model.title) {
-            model.title = title;
-            mark(ui::sheet_title(ui::SheetSize::small));
+void OperationSheet::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::LOOP) {
+        if (op_status::serial() != serial) {
+            // op_status suit la machine à 50 ms près : le nom de l'action, l'avancement, « Annulation... »
+            serial = op_status::serial();
+            show(model.busy ? step_model(phase) : question_model(phase, responses));
+        }
+        if (const uint32_t now = ticks_ms(); model.busy && model.percent < 0 && ticks_diff(now, spin_ms) >= 100) {
+            spin_ms = now;
+            model.spin = spinner::step_at(now);
+            mark(ui::sheet_mark(ui::SheetSize::small));
         }
     }
     if (event == GUI_event_t::CHILD_CLICK) {
         const uint8_t tag = uint8_t(reinterpret_cast<uintptr_t>(param));
-        if (tag < model.count && responses[tag] != Response::_none) {
-            op_status::respond(responses[tag]); // la feuille se referme quand Prusa passe à la phase suivante
+        if (model.busy && tag == 0) {
+            op_status::cancel(); // la feuille reste : « Annulation... » jusqu'à la fin
+        } else if (!model.busy && tag < model.count && responses[tag] != Response::_none) {
+            op_status::respond(responses[tag]); // la feuille suit quand Prusa passe à la phase suivante
         } else {
-            on_dismiss(); // « Fermer »
+            on_dismiss(); // « Masquer », « Fermer »
         }
         return;
     }
     ui::Sheet::windowEvent(sender, event, param);
 }
 
-void QuestionSheet::draw() {
+void OperationSheet::draw() {
     model.focus = focus(); // la cible ciblée, lue par la page au dessin
     ui::Sheet::draw();
 }
 
-namespace question {
+namespace operation {
+
+    void begin(bool ours) {
+        if (!ours || ticks_diff(ticks_ms(), ended_ms) >= int32_t(chain_ms)) {
+            hid = false;
+        }
+        steps = ours && !hid && !marlin_client::is_printing();
+        by_user = false;
+    }
+
+    void after_error() {
+        steps = steps || !marlin_client::is_printing();
+        by_user = false;
+        close();
+    }
 
     void follow(uint8_t *place, uint16_t phase) {
-        if (question_open && (question_open->dismissed || question_open->phase != phase)) {
-            if (question_open->dismissed) {
-                dismissed_phase = question_open->phase;
+        if (sheet_open && sheet_open->dismissed) {
+            if (asks(sheet_open->phase)) {
+                dismissed_phase = sheet_open->phase;
+            } else {
+                steps = false;
+                hid = true;
             }
             close();
         }
         if (dismissed_phase && *dismissed_phase != phase) {
             dismissed_phase.reset();
         }
-        // Refermée sans réponse, elle reste dans le bandeau ; sur un écran sans notre en-tête, elle revient
-        if (!asks(phase) || (dismissed_phase && header_shown())) {
+        // Refermée sans réponse, une question reste dans le bandeau ; sur un écran sans notre en-tête, elle revient
+        if (asks(phase) ? dismissed_phase && header_shown() : !steps) {
             close();
             return;
         }
         if (gui_get_nesting()) {
             return; // sous une fenêtre bloquante : à sa fermeture
         }
-        if (!question_open) {
+        if (!sheet_open) {
             dismissed_phase.reset();
-            question_open = ::new (place) QuestionSheet(phase);
-        } else if (!question_open->GetParent()) {
+            sheet_open = ::new (place) OperationSheet(phase, by_user);
+            return;
+        }
+        if (sheet_open->phase != phase) {
+            sheet_open->set_phase(phase);
+        }
+        if (!sheet_open->GetParent()) {
             // Son écran a été fermé (onglet, fin d'impression) : comme DialogHandler pour ses dialogues, sur le nouvel écran
             screen_t *screen = Screens::Access()->Get();
-            question_open->SetParent(screen);
-            screen->RegisterSubWin(*question_open);
+            sheet_open->SetParent(screen);
+            screen->RegisterSubWin(*sheet_open);
         }
     }
 
     void close() {
-        if (question_open) {
-            question_open->~QuestionSheet();
-            question_open = nullptr;
+        if (sheet_open) {
+            sheet_open->~OperationSheet();
+            sheet_open = nullptr;
         }
     }
 
-} // namespace question
+    void end() {
+        close();
+        ended_ms = ticks_ms();
+    }
+
+} // namespace operation
 
 } // namespace od3d

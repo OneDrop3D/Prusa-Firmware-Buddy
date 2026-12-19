@@ -2,6 +2,7 @@
 // (socle-5, T133 : déplacement pur, sans changement de code).
 #if OD3D_SLEEP()
     od3d::sleep::gui_step(); // OneDrop3D (F39) : mode veille
+    od3d::knob_marker::gui_step(); // OneDrop3D (19/12) : le repère de la molette s'éteint
 #endif
 #if HAS_OD3D_UI()
     od3d::op_status::gui_step(); // OneDrop3D (T113) : action en cours et dernière action échouée

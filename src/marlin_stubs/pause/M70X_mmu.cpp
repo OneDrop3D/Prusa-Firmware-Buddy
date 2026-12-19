@@ -18,7 +18,7 @@
 void filament_gcodes::mmu_load(uint8_t data) {
     // OneDrop3D (T95) : « Annuler » arrête le préchargement (le MMU recule le filament) ; « Précharger tout » annulé :
     // les emplacements qui restent ne bougent pas
-    const od3d::load_cancel::Scope cancel(!marlin_server::is_printing(), true);
+    const od3d::load_cancel::Scope cancel(!marlin_server::is_printing(), od3d::load_cancel::Kind::preload);
     if (cancel.runs()) {
         MMU2::mmu2.load_filament(data);
     }
@@ -34,6 +34,7 @@ void filament_gcodes::mmu_load_test(VirtualToolIndex slot) {
  * @param data slot index
  */
 void filament_gcodes::mmu_eject(uint8_t data) {
+    const od3d::load_cancel::Scope cancel(!marlin_server::is_printing(), od3d::load_cancel::Kind::error_only); // OneDrop3D (19/12)
     MMU2::mmu2.eject_filament(data, false); //@@TODO tune "recover" parameter
 }
 
@@ -43,6 +44,7 @@ void filament_gcodes::mmu_eject(uint8_t data) {
  * @param data slot index
  */
 void filament_gcodes::mmu_cut(uint8_t data) {
+    const od3d::load_cancel::Scope cancel(!marlin_server::is_printing(), od3d::load_cancel::Kind::error_only); // OneDrop3D (19/12)
     MMU2::mmu2.cut_filament(data);
 }
 

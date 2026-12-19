@@ -4,6 +4,7 @@
 #include "pa_od3d.hpp"
 #include "e_jump_od3d.hpp"
 #include "live_od3d.hpp"
+#include "load_cancel_od3d.hpp"
 #include "force_probe_od3d.hpp"
 #include "measure_session_od3d.hpp"
 #include "spool_calib_od3d.hpp"
@@ -502,8 +503,12 @@ uint16_t run_count() {
 }
 
 void request_stop() {
-    stop_requested = true; // aussi pour le M1994 J1 en file : il s'arrêtera aussitôt
-    followup = false;
+    // Aussi pour le M1994 J1 en file : il s'arrêtera aussitôt. Le chargement en cours s'annule avec (19/12 : l'écran disait la
+    // mesure finie pendant que le MMU chargeait encore) ; rien à annuler deux fois de suite : la suite n'est plus en file
+    const bool again = stop_requested.exchange(true);
+    if (!load_cancel::instance.request() && again) {
+        followup = false;
+    }
 }
 
 const LastRun &last_run() {
@@ -1343,6 +1348,9 @@ namespace {
 } // namespace
 
 void gui_step() {
+    if (stop_requested && followup) {
+        (void)load_cancel::instance.request(); // « Annuler » avant que le chargement commence
+    }
     static uint8_t seen = 0;
     const uint8_t serial = told.serial.load(std::memory_order_acquire);
     if (serial == seen || (serial & 1) || !told.msgid) {

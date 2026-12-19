@@ -64,6 +64,7 @@ protected:
     uint8_t marked_ = 0;
     uint8_t focus_ = no_focus;
     bool drawing_ = false;
+    bool marker_hides_ = false; ///< une page : le repère de la molette s'y éteint (knob_marker_od3d.hpp)
     size_t last_frame_ = 0;
     Rect16 bounds_ = style::screen_rect; ///< ce que la fonction de dessin peint : une marque y est coupée
     Direct *directs_ = nullptr; ///< les fenêtres directes de la page (liste chaînée)
@@ -168,7 +169,8 @@ protected:
     /// 1) render() de chaque rectangle marqué (tout l'écran s'il est à repeindre en entier ; un rectangle qui coupe un
     /// dialogue ouvert attend sa fermeture) 2) les fenêtres directes qu'ils coupent 3) les dialogues
     void draw() override;
-    /// Un toucher hors de toute cible active, sur une cible éteinte par l'impression : la phrase (explain_touch)
+    /// Un toucher va à sa cible sans déplacer le repère de la molette (19/12) ; hors de toute cible active, sur une cible éteinte
+    /// par l'impression : la phrase (explain_touch)
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
     Paint paint;

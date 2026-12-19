@@ -153,9 +153,7 @@ TEST_CASE("od3d ui: header, tabs, sheet and band rectangles") {
         }
         CHECK(ui::sheet_above(s).Bottom() == ui::sheet_rect(s).Top() + style::radius - 1);
     }
-    const Rect16 band(8, 198, 464, style::h_chrome);
-    CHECK(style::inside(band, ui::status_cancel(band)));
-    CHECK(ui::status_cancel(band).Width() >= 9 * style::char_w(style::font_body));
+    CHECK(ui::sheet_mark(ui::SheetSize::small).Left() == style::pad_l);
     CHECK(ui::panel_head(Rect16(8, 46, 228, 88)) == Rect16(20, 52, 204, 16));
 }
 

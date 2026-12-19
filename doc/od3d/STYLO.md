@@ -515,6 +515,11 @@ cellule (0,5 s, moyenne et bruit) ; « Stylo en place », 1 s pour que tout se p
 quelques grammes vient aussi de la dérive de la cellule pendant que la buse refroidit, il ne prouve pas que la cellule
 sent la pointe. Calcul pur et testé : `stylo_math::detecter`.
 
+**Le poids du porte-stylo et les calibrations (19/12).** Il change la fréquence de la tête, donc l'input shaper. Chaque
+montage a ses valeurs (`pen_holder_math_od3d.hpp`) : le porte-stylo monté ou retiré, celles de l'autre montage reviennent ;
+jamais calibré avec ce montage, les valeurs restent et la case Input shaper repasse « à faire ». L'imprimante le sait par le
+mode stylo, ou par Réglages › Impression › « Porte-stylo monté » : la cellule dérive trop pour le peser toute seule.
+
 **Le test du doigt (STY-01, C1).** Stylo monté, avant la première descente par le capteur ; mémorisé (`OD3D Stylo Doigt`),
 mais refait avant chaque premier calage (aucun dépassement connu : la course n'a que la cellule et Z 7 pour bornes) et
 oublié quand le porte-stylo est déclaré retiré (une autre pièce peut revenir). **T181** (bêta .51 : « ça ne marche pas

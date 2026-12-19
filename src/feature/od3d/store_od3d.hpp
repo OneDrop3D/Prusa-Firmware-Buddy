@@ -21,6 +21,7 @@
 #include <common/aggregate_arity.hpp>
 #include <option/has_od3d_stylo.h>
 #include <feature/od3d/stylo_math_od3d.hpp>
+#include <feature/od3d/pen_holder_math_od3d.hpp>
 
 namespace od3d::store {
 
@@ -169,6 +170,8 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     StoreItem<uint8_t, od3d::stylo_math::seuil_defaut_g, ItemFlag::features, names::stylo_seuil> od3d_stylo_seuil_g;
     /// Porte-stylo monté (F1c) : mis à Oui au premier travail au stylo ; porte fermée, ni origine ni départ d'impression
     StoreItem<bool, false, ItemFlag::printer_state, names::porte_stylo> od3d_porte_stylo;
+    /// 19/12 : l'input shaper de l'autre montage de la tête (avec ou sans porte-stylo) ; celui qui sert est dans le config_store
+    StoreItem<od3d::pen_holder::Shaper, od3d::pen_holder::Shaper {}, ItemFlag::calibrations, names::shaper_holder> od3d_shaper_holder;
     /// B1 (13/12) : « Impressions 3D avec le porte-stylo » (Réglages › Impression). Oui : une impression 3D part avec le
     /// porte-stylo monté, sans stylo (T175) ; Non : refusée (STY-10). Oui au départ : la pièce de l'utilisateur ne touche
     /// plus à droite pendant l'origine ; le réglage reste pour la couper si une pièce touche

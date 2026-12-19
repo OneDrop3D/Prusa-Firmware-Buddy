@@ -7,8 +7,11 @@ namespace od3d {
 
 void draw_status_sheet(ui::Canvas &c, const StatusSheetModel &m) {
     constexpr ui::SheetSize s = ui::SheetSize::small;
-    ui::sheet(c, s, { .tone = m.tone, .title = ui::raw(m.title.data()) });
-    ui::paragraph(c, ui::sheet_text(s), ui::raw(m.text.data()), style::font_body, style::text, 3);
+    ui::sheet(c, s, { .tone = m.tone, .title = ui::raw(m.title.data()), .busy = m.busy, .spin = m.spin, .percent = m.percent });
+    ui::paragraph(c, ui::sheet_text(s), ui::raw(m.text.data()), style::font_body, style::text, m.busy ? 2 : 3);
+    if (m.busy && m.percent >= 0) {
+        ui::bar(c, status_sheet_bar(), uint8_t(m.percent));
+    }
     for (uint8_t i = 0; i < m.count && i < m.buttons.size(); ++i) {
         ui::button(c, status_sheet_button(i, m.count), { .label = m.buttons[i], .look = m.looks[i] }, ui::state(m.focus, i, m.enabled[i]));
     }

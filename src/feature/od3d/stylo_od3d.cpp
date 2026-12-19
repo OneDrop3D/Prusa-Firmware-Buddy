@@ -1,5 +1,6 @@
 /// @file
 #include "stylo_od3d.hpp"
+#include "calib_assistant_od3d.hpp"
 #include "mesh_memory_od3d.hpp"
 #include "stylo_math_od3d.hpp"
 #include "sleep_od3d.hpp"
@@ -14,6 +15,7 @@
 #include <buddy/door_sensor.hpp>
 #include <common/marlin_server.hpp>
 #include <common/marlin_vars.hpp>
+#include <config_store/store_instance.hpp>
 #include <core/serial.h>
 #include <feature/bedlevel/bedlevel.h>
 #include <feature/gcode_exception/gcode_exception.hpp>
@@ -65,6 +67,7 @@ namespace {
     std::atomic<uint8_t> st_pression = pression_defaut_g; ///< pression visée du stylo en cours [g] (M2021 Q, ou le réglage)
     std::atomic<Mode> st_mode = Mode::capteur; ///< T170 : calage du travail en cours, remis au capteur par chaque M2020
     std::atomic<bool> porte_stylo_ = false; ///< copie de od3d_porte_stylo (crochets de Prusa)
+    std::atomic<int8_t> declare = -1; ///< « Porte-stylo monté » réglé à l'écran : 0 ou 1 ; -1 : rien à prendre
     std::atomic<bool> vis_ = true; ///< T179 : copie de od3d_stylo_vis ; la règle de la porte ne vaut que porte-stylo et vis montés (vis_montee)
     std::atomic<bool> refus_porte = false; ///< origine refusée porte fermée, vis du stylo montée : le dire (hors impression)
     std::atomic<bool> arret_porte = false; ///< STY-03 : tracé arrêté net, porte fermée ; le dire (hors impression)
@@ -225,9 +228,25 @@ namespace {
         return porte() == DoorSensor::State::door_closed && filtre_porte.fermee_stable;
     }
 
+    /// 19/12 : la masse de la tête change, et l'input shaper avec elle (pen_holder_math_od3d.hpp)
+    void changer_shaper() {
+        auto &config = config_store();
+        constexpr size_t test = size_t(calib_registry::Test::input_shaper);
+        const pen_holder::Shaper avant { .x = config.input_shaper_axis_x_config.get(), .y = config.input_shaper_axis_y_config.get(), .calib = calib_assistant::stored_record(test), .known = true };
+        const pen_holder::Shaper apres = pen_holder::swapped(avant, od3d_store().od3d_shaper_holder.get());
+        od3d_store().od3d_shaper_holder.set(avant);
+        calib_assistant::store_record(test, apres.calib);
+        if (apres.x != avant.x || apres.y != avant.y) {
+            config.input_shaper_axis_x_config.set(apres.x);
+            config.input_shaper_axis_y_config.set(apres.y);
+            (void)marlin_server::inject(GCodeLiteral { "M9200" }); // relu file vide ; refusé : au prochain démarrage
+        }
+    }
+
     void set_porte_stylo(bool monte) {
         if (od3d_store().od3d_porte_stylo.get() != monte) {
             od3d_store().od3d_porte_stylo.set(monte);
+            changer_shaper();
         }
         porte_stylo_ = monte;
         if (!monte) {
@@ -1947,6 +1966,9 @@ void step() {
     if (actif || marlin_server::is_printing()) {
         return;
     }
+    if (const int8_t d = declare.exchange(-1); d >= 0) {
+        set_porte_stylo(d);
+    }
     const Etape voulue = arret_porte ? Etape::arret_porte
         : arret_vis                  ? Etape::arret_vis
         : arret_choc                 ? Etape::arret_choc
@@ -1983,6 +2005,10 @@ void step() {
         refus_impression = false;
         st_etape = Etape::aucune;
     }
+}
+
+void declarer_porte_stylo(bool monte) {
+    declare = monte;
 }
 
 void on_print_start(bool stylo) {

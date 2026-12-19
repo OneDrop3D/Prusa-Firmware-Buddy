@@ -244,6 +244,14 @@ void MMU2::Reset(ResetForm level) {
     }
 }
 
+// OneDrop3D (19/12) : « Annuler » depuis l'écran d'une erreur : le MMU redémarre pour la quitter ; given_up() arrête les boucles
+// qui relançaient la commande interrompue
+void MMU2::GiveUp() {
+    od3d::load_cancel::instance.give_up();
+    ClearPrinterError();
+    Reset(CutThePower);
+}
+
 void MMU2::ResetX0() {
     logic.ResetMMU(); // Send soft reset
 }
@@ -644,7 +652,7 @@ bool MMU2::ToolChangeCommonOnce(uint8_t slot) {
         // aux roues de l'extrudeur : il revient à la poulie comme dans la reprise de Prusa plus bas (fin du T attendue,
         // l'extrudeur le relâche, puis U du MMU)
         if (od3d::load_cancel::requested()) {
-            while (!manage_response(true, true)) {
+            while (!manage_response(true, true) && !od3d::load_cancel::given_up()) {
                 // la sortie anticipée de manage_response (DisengagingIdler) n'attend pas la fin du T
             }
             UnloadInner(PreUnloadPolicy::RelieveFilament);
@@ -657,7 +665,7 @@ bool MMU2::ToolChangeCommonOnce(uint8_t slot) {
         } else { // Prepare a retry attempt
             loadFilamentStarted = false;
 
-            while (!manage_response(true, true)) {
+            while (!manage_response(true, true) && !od3d::load_cancel::given_up()) {
                 // Must wait for the MMU to finish its operation
                 // - the PrematureFinish-exit from manage_response brought a nasty edge case
                 // - but since this is "just" error recovery, it can wait a bit longer
@@ -867,6 +875,9 @@ void MMU2::UnloadObeyAutoRetracted() {
 }
 
 void MMU2::UnloadInner(PreUnloadPolicy preUnloadPolicy) {
+    if (od3d::load_cancel::given_up()) {
+        return; // OneDrop3D (19/12) : plus de commande, le MMU redémarre
+    }
     UpdateCurrentFilamentType(extruder); // this is probably the only place where we need to rely on the "extruder" variable matching the currently unloaded slot
     FSensorBlockRunout blockRunout;
     BlockEStallDetection blockEStallDetection;
@@ -911,6 +922,9 @@ void MMU2::UnloadInner(PreUnloadPolicy preUnloadPolicy) {
         if (manage_response(false, true)) {
             break;
         }
+        if (od3d::load_cancel::given_up()) {
+            return; // OneDrop3D : on ne sait pas où est le filament, l'emplacement chargé reste noté
+        }
         IncrementMMUFails();
     }
     MakeSound(Confirm);
@@ -926,7 +940,7 @@ bool MMU2::unload() {
     }
 
     UnloadObeyAutoRetracted();
-    if (extruder != MMU2_NO_TOOL && od3d::load_cancel::requested()) {
+    if ((extruder != MMU2_NO_TOOL && od3d::load_cancel::requested()) || od3d::load_cancel::given_up()) {
         ScreenUpdateEnable();
         return false; // OneDrop3D (T95) : déchargement annulé pendant la chauffe, le filament est encore dans la buse
     }
@@ -940,7 +954,7 @@ void MMU2::CutFilamentInner(uint8_t slot) {
     for (;;) {
         Disable_E0();
         logic.CutFilament(slot);
-        if (manage_response(false, true)) {
+        if (manage_response(false, true) || od3d::load_cancel::given_up()) {
             break;
         }
         IncrementMMUFails();
@@ -960,9 +974,16 @@ bool MMU2::cut_filament(uint8_t slot, bool enableFullScreenMsg /*= true*/) {
         if (FindaDetectsFilament()) {
             unload();
         }
+        if (od3d::load_cancel::given_up()) {
+            return false;
+        }
 
         CommandInProgressGuard cipg(CommandInProgress::CutFilament, commandInProgressManager);
         CutFilamentInner(slot);
+        if (od3d::load_cancel::given_up()) {
+            ScreenUpdateEnable();
+            return false;
+        }
         extruder = MMU2_NO_TOOL;
         tool_change_extruder = MMU2_NO_TOOL;
         MakeSound(SoundType::Confirm);
@@ -972,6 +993,7 @@ bool MMU2::cut_filament(uint8_t slot, bool enableFullScreenMsg /*= true*/) {
 }
 
 bool MMU2::loading_test(uint8_t slot) {
+    const od3d::load_cancel::Scope cancel(!marlin_printingIsActive(), od3d::load_cancel::Kind::error_only); // OneDrop3D (19/12)
     FullScreenMsgTest(slot);
     {
         CommandInProgressGuard cipg(CommandInProgress::TestLoad, commandInProgressManager);
@@ -1002,6 +1024,10 @@ bool MMU2::load_filament(uint8_t slot) {
             logic.LoadFilament(slot);
             if (manage_response(false, false)) {
                 break;
+            }
+            if (od3d::load_cancel::given_up()) {
+                ScreenUpdateEnable();
+                return false;
             }
             IncrementMMUFails();
         }
@@ -1073,6 +1099,9 @@ bool MMU2::eject_filament(uint8_t slot, bool enableFullScreenMsg /* = true */) {
         if (FindaDetectsFilament()) {
             unload();
         }
+        if (od3d::load_cancel::given_up()) {
+            return false;
+        }
 
         CommandInProgressGuard cipg(CommandInProgress::EjectFilament, commandInProgressManager);
         SaveResumePos();
@@ -1081,6 +1110,10 @@ bool MMU2::eject_filament(uint8_t slot, bool enableFullScreenMsg /* = true */) {
             logic.EjectFilament(slot);
             if (manage_response(false, true)) {
                 break;
+            }
+            if (od3d::load_cancel::given_up()) {
+                ScreenUpdateEnable();
+                return false;
             }
             IncrementMMUFails();
         }
@@ -1272,6 +1305,11 @@ bool MMU2::manage_response(const bool move_axes, const bool turn_off_nozzle) {
     LongTimer nozzleTimeout;
 
     for (;;) {
+        if (od3d::load_cancel::given_up()) {
+            mmu_print_saved = SavedState::None; // OneDrop3D (19/12) : hors impression, rien à reprendre
+            return false;
+        }
+
         // in our new implementation, we know the exact state of the MMU at any moment, we do not have to wait for a timeout
         // So in this case we shall decide if the operation is:
         // - still running -> wait normally in idle()
@@ -1483,6 +1521,11 @@ void MMU2::ReportError(ErrorCode ec, ErrorSource res) {
     // - may be some combination of MMUAvailable + UseMMU flags and decide based on their state
     // Right now the filtering of MMU_NOT_RESPONDING is done in ReportErrorHook() as it is not a problem if mmu2.cpp
 
+    if (od3d::load_cancel::instance.mmu_error()) {
+        GiveUp(); // OneDrop3D (19/12) : préchargement déjà annulé, « Réessayer » le recommencerait
+        return;
+    }
+
     if (ec != ErrorCode::OK) {
         ++errorReports; // OneDrop3D (N4) : avant le dédoublonnage, une erreur répétée compte aussi
     }
@@ -1558,7 +1601,8 @@ bool MMU2::OnMMUProgressMsg(ProgressCode pc) {
     // OneDrop3D (T95) : préchargement (M704) annulé : un appui sur un bouton du MMU arrête son avance sans limite vers le
     // FINDA ; le MMU recule alors le filament et libère le sélecteur (Prusa-Firmware-MMU, LoadFilament, MMU-116)
     using Feed = od3d::load_cancel::PreloadStop::Feed;
-    const Feed feed = pc == ProgressCode::FeedingToFinda ? Feed::to_finda : (pc == ProgressCode::OK ? Feed::idle : Feed::other);
+    const bool at_rest = pc == ProgressCode::OK || pc == ProgressCode::ERRWaitingForUser || pc == ProgressCode::ERRDisengagingIdler || pc == ProgressCode::ERREngagingIdler;
+    const Feed feed = pc == ProgressCode::FeedingToFinda ? Feed::to_finda : at_rest ? Feed::idle : Feed::other;
     if (od3d::load_cancel::instance.preload_press(feed, millis())) {
         Button(buttons_to_uint8t(Buttons::Left)); // gauche : ignoré par les écrans d'erreur du chargement (le milieu y relance)
     }

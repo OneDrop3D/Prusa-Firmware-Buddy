@@ -58,6 +58,10 @@ void enable_button(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, uint8
 /// marque le bouton s'il change
 void show_action(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, bool busy, bool enabled, const char *msgid, const img::Resource *icon);
 
+/// « Annuler » vient d'être confirmé (confirm_stop_measure) : le bouton dit « Annulation... » jusqu'à la fin de la mesure (19/12 :
+/// rien ne montrait que l'arrêt était pris, il ne vaut qu'à la fin de l'étape)
+void stop_asked();
+
 /// L'anneau de la note tourne pendant une mesure dont l'avancement est inconnu : sa position suit l'heure
 void spin_note(ui::Targets &screen, ui::Chrome &chrome, const MeasureFoot &foot);
 

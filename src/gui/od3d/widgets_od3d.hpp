@@ -331,7 +331,7 @@ private:
 /// alerte), pastille, températures, réseau, heure, trait ; pendant une opération du filament, le bandeau d'état à la place
 /// du titre, de la pastille, des températures, du réseau et de l'heure. Une seule fenêtre le peint (ui::header) ; trois
 /// cibles invisibles prennent la molette et le toucher : le retour, puis la pastille ou le bandeau, puis les
-/// températures ou « Annuler ».
+/// températures.
 class Header {
 public:
     /// back_action : action du retour à la place de la fermeture de l'écran (menu_back : un menu, dont la ligne « Retour »
@@ -399,7 +399,7 @@ private:
     View view;
     Target back;
     Target first; ///< la pastille, ou le bandeau d'état
-    Target second; ///< les températures, ou « Annuler » du bandeau
+    Target second; ///< les températures
 };
 
 /// Retour de l'en-tête d'un menu Prusa : ferme l'écran, ou le dialogue de choix (T102) ; le balayage va à la liste

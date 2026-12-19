@@ -38,8 +38,8 @@ ui::Chrome chrome_of(ui::Text title, uint8_t tab) {
     return ch;
 }
 
-ui::Status status_of(Kind kind, const char *text, int8_t percent = -1, bool cancel = false) {
-    return { .kind = kind, .percent = percent, .can_cancel = cancel, .spin = 7, .text = text };
+ui::Status status_of(Kind kind, const char *text, int8_t percent = -1) {
+    return { .kind = kind, .percent = percent, .spin = 7, .text = text };
 }
 
 // ---- L'image du modèle (sur l'imprimante : la vignette du G-code, fenêtre directe PrintThumb) ----
@@ -172,6 +172,24 @@ PrintExample example_print_ask() {
     return e;
 }
 
+/// 19/12 : la feuille de l'étape en cours, « Annuler » sous la molette ; l'avancement connu ou non
+PrintExample example_step(const char *step, int8_t percent, bool can_cancel) {
+    PrintExample e = example_print();
+    e.m.status = status_of(Kind::busy, "Pr\xC3\xA9" "chargement 3 \xC2\xB7 Vers le FINDA", percent);
+    e.sheet = true;
+    e.s.busy = true;
+    e.s.spin = 7;
+    e.s.percent = percent;
+    set(e.s.title, "Pr\xC3\xA9" "chargement 3");
+    set(e.s.text, step);
+    e.s.buttons = { ui::tr(N_("Cancel")), ui::tr(N_("Hide")) };
+    e.s.looks = { ui::Look::outline, ui::Look::raised };
+    e.s.enabled = { can_cancel, true, true };
+    e.s.count = 2;
+    e.s.focus = can_cancel ? 0 : 1;
+    return e;
+}
+
 /// Une action échouée, la feuille de l'échec ouverte
 PrintExample example_print_failed() {
     PrintExample e = example_print();
@@ -255,9 +273,12 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("impression-mise-en-pause", print_page, example_print_pausing(), thumb);
     banc::page("impression-fin", print_page, example_print_done(), thumb);
     banc::page("impression-question", print_page, example_print_ask(), thumb);
+    banc::page("feuille-etape", print_page, example_step("Vers le FINDA", -1, true), thumb);
+    banc::page("feuille-etape-avancement", print_page, example_step("Attente de la temp\xC3\xA9rature", 45, true), thumb);
+    banc::page("feuille-etape-annulation", print_page, example_step("Annulation...", -1, false), thumb);
     banc::page("impression-echec", print_page, example_print_failed(), thumb);
     banc::page("en-tete-repos", settings_page, example_settings({}, ui::tag_temps));
-    banc::page("en-tete-occupe", settings_page, example_settings(status_of(Kind::busy, "Chargement 2 \xC2\xB7 Purge", 45, true), ui::tag_cancel));
+    banc::page("en-tete-occupe", settings_page, example_settings(status_of(Kind::busy, "Chargement 2 \xC2\xB7 Purge", 45), ui::tag_status));
     banc::page("en-tete-question", settings_page, example_settings(status_of(Kind::ask, "Chargement 2 \xC2\xB7 Poussez le filament"), 0));
     banc::page("en-tete-echec", settings_page, example_settings(status_of(Kind::failed, "\xC3\x89" "chec : Chargement 2 \xC2\xB7 Insertion"), ui::tag_status));
     banc::page("ecran-erreur", error_page, example_error());

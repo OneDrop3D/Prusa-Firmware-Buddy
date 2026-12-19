@@ -805,7 +805,12 @@ void sheet(Canvas &c, SheetSize size, const SheetSpec &spec) {
     c.round(handle, style::pill(handle.Height()), style::handle);
     const Rect16 title = sheet_title(size);
     if (!spec.title.empty()) { // sans titre (fiche d'une bobine, qui a sa tête) : pas de repère
-        tone_icon(c, point_i16_t { sheet_inner(size).Left(), int16_t(title.Top() + (title.Height() - style::icon) / 2) }, spec.tone);
+        const Rect16 mark = sheet_mark(size);
+        if (spec.busy) {
+            spinner(c, mark, spec.spin, spec.percent);
+        } else {
+            tone_icon(c, point_i16_t { mark.Left(), mark.Top() }, spec.tone);
+        }
     }
     label(c, title, spec.title, style::font_title, style::text_strong);
     paragraph(c, sheet_text(size), spec.text, style::font_body, style::text, UINT8_MAX, Align_t::LeftCenter(), style::text_soft);
@@ -813,7 +818,7 @@ void sheet(Canvas &c, SheetSize size, const SheetSpec &spec) {
 
 // ---- Bandeau d'état ----
 
-void status_band(Canvas &c, Rect16 r, const Status &st, State state, State cancel_state) {
+void status_band(Canvas &c, Rect16 r, const Status &st, State state) {
     using K = Status::Kind;
     if (st.kind == K::none || !c.touches(r)) {
         return;
@@ -834,17 +839,7 @@ void status_band(Canvas &c, Rect16 r, const Status &st, State state, State cance
         tone_icon(c, point_i16_t { int16_t(x), int16_t(cy) }, st.kind == K::ask ? Tone::warning : Tone::danger);
         x += style::icon + style::pad_s;
     }
-    if (st.kind == K::busy && st.can_cancel) {
-        const Rect16 cr = status_cancel(r, st.purge);
-        Skin s = skin(Look::outline, cancel_state, c.ground());
-        if (cancel_state.focused) {
-            s.fill = style::focused(style::secondary); // le bandeau est déjà secondary
-        }
-        body(c, cr, s, true);
-        label(c, cr, st.purge ? tr(N_("Stop purging")) : tr(N_("Cancel")), style::font_body, s.fg, Align_t::Center());
-        right = cr.Left() - style::pad_s;
-    }
-    if ((st.kind == K::ask || st.kind == K::failed) && st.opens) {
+    if (st.kind != K::info && st.opens) {
         right -= accessory_w(Accessory::chevron);
         accessory(c, point_i16_t { int16_t(right), int16_t(r.Top() + r.Height() / 2) }, Accessory::chevron, {});
         right -= style::pad_s;
@@ -977,7 +972,7 @@ void header(Canvas &c, const Chrome &ch) {
         c.icon(point_i16_t { int16_t(p.back.Left() + (p.back.Width() - style::icon) / 2), int16_t(p.back.Top() + (p.back.Height() - style::icon) / 2) }, img::arrow_left_16x16);
     }
     if (shows_band(ch.status)) {
-        status_band(c, p.status, ch.status, state(ch.focus, tag_status), state(ch.focus, tag_cancel));
+        status_band(c, p.status, ch.status, state(ch.focus, tag_status));
     } else {
         const std::span<const char> notice(ch.notice.data(), strnlen(ch.notice.data(), ch.notice.size()));
         const int lh = style::line_h(style::font_body);

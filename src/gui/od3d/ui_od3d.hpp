@@ -292,7 +292,15 @@ struct SheetSpec {
     Tone tone = Tone::neutral; ///< le repère du titre : warning (question), danger (échec), ok, neutral (information)
     Text title {};
     Text text {}; ///< lignes séparées par '\n' : la 1re en texte, les suivantes en texte doux
+    bool busy = false; ///< une opération en cours : l'anneau à la place du repère
+    uint8_t spin = 0; ///< position de l'anneau (spinner::step_at)
+    int8_t percent = -1; ///< 0 à 100 ; -1 : inconnu, l'anneau tourne
 };
+/// Le repère de la feuille : l'icône du ton, ou l'anneau
+constexpr Rect16 sheet_mark(SheetSize s) {
+    const Rect16 t = sheet_title(s);
+    return Rect16(sheet_inner(s).Left(), int16_t(t.Top() + (t.Height() - style::icon) / 2), style::icon, style::icon);
+}
 /// Corps de la feuille (fond surface, coins du haut arrondis, poignée), repère (s'il y a un titre), titre et texte. À appeler après la
 /// fonction de la page dessous, qui peint alors par c.within(sheet_above(s)) : ses coins laissent voir la vraie page.
 /// Les boutons ensuite, par ui::button dans sheet_button() (raised, primary ou outline)
@@ -310,9 +318,7 @@ struct Status {
     };
     Kind kind = Kind::none;
     int8_t percent = -1; ///< 0 à 100 ; -1 : inconnu, l'anneau tourne
-    bool can_cancel = false; ///< montre « Annuler » à droite (busy)
-    bool opens = true; ///< ask, failed : le toucher ouvre quelque chose, chevron à droite
-    bool purge = false; ///< UI-02 : le bouton dit « Arrêter la purge » (F43 : il ne finit que la purge), plus large
+    bool opens = true; ///< busy, ask, failed : le toucher ouvre sa feuille, chevron à droite
     uint8_t spin = 0; ///< position de l'anneau (spinner::step_at)
     uint8_t serial = 0; ///< change quand text change (son tampon est réécrit en place) : la comparaison passe par lui
     /// « Chargement 2 · Purge » : avant « · » en fort, après en doux ; coupé aux espaces au dessin, « ... » à la fin
@@ -320,13 +326,9 @@ struct Status {
     const char *text = "";
     bool operator==(const Status &) const = default;
 };
-/// Corps de h_chrome en pastille ; state : le bandeau (cible tag_status), cancel_state : « Annuler » (tag_cancel)
-void status_band(Canvas &c, Rect16 body, const Status &status, State state, State cancel_state);
-/// La cible « Annuler », à droite dans le bandeau (9 caractères ; purge : « Arrêter la purge », 16)
-constexpr Rect16 status_cancel(Rect16 body, bool purge = false) {
-    const int16_t text_w = purge ? 16 * style::char_w(style::font_body) + 2 * style::pad_s : 9 * style::char_w(style::font_body);
-    return layout::inset(layout::right(body, text_w + 2 * style::ring), style::ring);
-}
+/// Corps de h_chrome en pastille, une seule cible (tag_status). 19/12 : plus d'« Annuler » dedans, petit et inaccessible à la
+/// molette quand l'étape changeait ; il est dans la feuille de l'opération (status_sheet_od3d.hpp)
+void status_band(Canvas &c, Rect16 body, const Status &status, State state);
 
 // ---- En-tête et barre d'onglets (§3.8) : géométrie de od3d::Header et od3d::TabBar, au point près ----
 
@@ -355,7 +357,7 @@ void header(Canvas &c, const Chrome &chrome);
 /// Trait, 4 onglets (icône teintée, libellé), repère de l'onglet actif
 void tab_bar(Canvas &c, const Chrome &chrome);
 /// Les cibles de l'en-tête et des onglets (une page numérote les siennes à partir de 0)
-inline constexpr uint8_t tag_back = 0xf0, tag_temps = 0xf1, tag_island = 0xf2, tag_status = 0xf3, tag_cancel = 0xf4, tag_tab = 0xf8; ///< tag_tab + 0 à 3
+inline constexpr uint8_t tag_back = 0xf0, tag_temps = 0xf1, tag_island = 0xf2, tag_status = 0xf3, tag_tab = 0xf8; ///< tag_tab + 0 à 3
 
 /// Corps des éléments de l'en-tête (pour poser les cibles ui::Zone) ; clock_chars : 5 (24 h) ou 8 (12 h)
 struct HeaderParts {

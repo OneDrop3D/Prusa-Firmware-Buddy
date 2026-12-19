@@ -2,6 +2,7 @@
 /// OneDrop3D (T105, PLAN_2026-12-10_interface.md §3.6, §3.7 ; plan « affichage » §5.1, §5.2) : ce que montre une
 /// opération du filament à la place de l'ancienne fenêtre de chargement, en pages pures (dessinées aussi par le banc
 /// d'images) :
+/// - la feuille de l'étape en cours (« Préchargement 3 », « Vers le FINDA »), avec « Annuler » et « Masquer » ;
 /// - la feuille d'une question de Prusa (« La couleur est-elle correcte ? ») et ses réponses ;
 /// - la feuille de la dernière action échouée (« Échec : Chargement 2 », « Pendant : Insertion », Réessayer, Fermer) ;
 /// - l'écran d'une erreur qui demande un geste (erreur du MMU, filament coincé…), qui nomme l'action échouée.
@@ -19,7 +20,7 @@
 
 namespace od3d {
 
-/// Une feuille courte et ses boutons (question, échec) : un titre, un texte en paragraphe, 1 à 3 boutons
+/// Une feuille courte et ses boutons (étape, question, échec) : un titre, un texte en paragraphe, 1 à 3 boutons
 struct StatusSheetModel {
     style::Tone tone = style::Tone::warning; ///< warning : question ; danger : échec
     std::array<char, 48> title {}; ///< l'action : « Chargement 2 », « Échec : Chargement 2 »
@@ -29,6 +30,9 @@ struct StatusSheetModel {
     uint8_t count = 0; ///< boutons, de 1 à 3
     uint8_t focus = ui::no_focus; ///< le bouton ciblé (son numéro)
     std::array<bool, 3> enabled { true, true, true };
+    bool busy = false; ///< une étape en cours : l'anneau, et la barre quand l'avancement est connu
+    uint8_t spin = 0;
+    int8_t percent = -1;
 };
 
 /// La feuille (SheetSize::small) : le dessous est la page de l'écran ou le fond (ui::Sheet), ici la feuille seule
@@ -37,6 +41,11 @@ void draw_status_sheet(ui::Canvas &c, const StatusSheetModel &m);
 /// Le bouton i de la feuille : le même pour le dessin et pour la cible
 constexpr Rect16 status_sheet_button(uint8_t i, uint8_t n) {
     return ui::sheet_button(ui::SheetSize::small, i, n);
+}
+
+/// La barre d'avancement d'une étape, au bas du texte
+constexpr Rect16 status_sheet_bar() {
+    return layout::bottom(ui::sheet_text(ui::SheetSize::small), style::h_track);
 }
 
 /// L'écran d'une erreur qui demande un geste, sous l'en-tête et sans onglets : un panneau (icône du ton, titre et texte

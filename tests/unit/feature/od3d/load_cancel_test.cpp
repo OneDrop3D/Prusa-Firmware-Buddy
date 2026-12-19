@@ -14,7 +14,7 @@ TEST_CASE("load_cancel : une opération, annulée puis finie", "[od3d][load_canc
     CHECK_FALSE(s.request()); // rien en cours : rien à annuler
     CHECK_FALSE(s.cancelling());
 
-    REQUIRE(s.begin(true, false));
+    REQUIRE(s.begin(true, Kind::load));
     CHECK(s.available());
     CHECK_FALSE(s.requested());
     CHECK(s.request());
@@ -27,14 +27,14 @@ TEST_CASE("load_cancel : une opération, annulée puis finie", "[od3d][load_canc
     CHECK_FALSE(s.available());
 
     // L'opération suivante repart sans annulation
-    REQUIRE(s.begin(true, false));
+    REQUIRE(s.begin(true, Kind::load));
     CHECK_FALSE(s.requested());
     s.end();
 }
 
 TEST_CASE("load_cancel : jamais pendant une impression", "[od3d][load_cancel]") {
     State s;
-    REQUIRE(s.begin(false, false)); // M701 d'une impression : elle se fait, sans « Annuler »
+    REQUIRE(s.begin(false, Kind::load)); // M701 d'une impression : elle se fait, sans « Annuler »
     CHECK_FALSE(s.available());
     CHECK_FALSE(s.request());
     CHECK_FALSE(s.requested());
@@ -44,17 +44,17 @@ TEST_CASE("load_cancel : jamais pendant une impression", "[od3d][load_cancel]") 
 TEST_CASE("load_cancel : « Précharger tout » annulé, les emplacements suivants ne bougent pas", "[od3d][load_cancel]") {
     State s;
     s.series(5);
-    REQUIRE(s.begin(true, true)); // emplacement 1
+    REQUIRE(s.begin(true, Kind::preload)); // emplacement 1
     CHECK(s.request());
     s.end();
     CHECK(s.cancelling()); // la série continue d'être annulée
     for (int i = 2; i <= 5; ++i) {
-        CHECK_FALSE(s.begin(true, true)); // sautés
+        CHECK_FALSE(s.begin(true, Kind::preload)); // sautés
         s.end();
     }
     CHECK_FALSE(s.cancelling());
     // Une opération lancée ensuite n'est pas touchée
-    REQUIRE(s.begin(true, false));
+    REQUIRE(s.begin(true, Kind::load));
     CHECK_FALSE(s.requested());
     s.end();
 }
@@ -62,30 +62,30 @@ TEST_CASE("load_cancel : « Précharger tout » annulé, les emplacements suivan
 TEST_CASE("load_cancel : « Annuler » entre deux préchargements de la série", "[od3d][load_cancel]") {
     State s;
     s.series(3);
-    REQUIRE(s.begin(true, true));
+    REQUIRE(s.begin(true, Kind::preload));
     s.end();
     CHECK(s.request()); // aucune opération en cours, mais il en reste deux
-    CHECK_FALSE(s.begin(true, true));
+    CHECK_FALSE(s.begin(true, Kind::preload));
     s.end();
-    CHECK_FALSE(s.begin(true, true));
+    CHECK_FALSE(s.begin(true, Kind::preload));
     s.end();
-    REQUIRE(s.begin(true, false));
+    REQUIRE(s.begin(true, Kind::load));
     CHECK_FALSE(s.requested());
     s.end();
 }
 
 TEST_CASE("load_cancel : une série non annulée se fait en entier ; une annulation d'avant ne compte pas", "[od3d][load_cancel]") {
     State s;
-    REQUIRE(s.begin(true, false));
+    REQUIRE(s.begin(true, Kind::load));
     CHECK(s.request());
     s.end(); // annulation vue, opération finie
     s.series(2);
     CHECK_FALSE(s.cancelling());
-    CHECK(s.begin(true, true));
+    CHECK(s.begin(true, Kind::preload));
     s.end();
-    CHECK(s.begin(true, true));
+    CHECK(s.begin(true, Kind::preload));
     s.end();
-    CHECK(s.begin(true, true)); // la série est finie : une 3e commande n'en fait pas partie
+    CHECK(s.begin(true, Kind::preload)); // la série est finie : une 3e commande n'en fait pas partie
     s.end();
 }
 
@@ -122,19 +122,75 @@ TEST_CASE("load_cancel : appui sur un bouton du MMU pour arrêter un préchargem
     SECTION("seulement pendant un préchargement annulé, dans son opération") {
         State s;
         CHECK_FALSE(s.preload_press(Feed::to_finda, 0)); // rien en cours
-        REQUIRE(s.begin(true, false)); // chargement jusqu'à la buse : son T n'écoute pas les boutons
+        REQUIRE(s.begin(true, Kind::load)); // chargement jusqu'à la buse : son T n'écoute pas les boutons
         s.request();
         CHECK_FALSE(s.preload_press(Feed::to_finda, 0));
         s.end();
-        REQUIRE(s.begin(true, true));
+        REQUIRE(s.begin(true, Kind::preload));
         CHECK_FALSE(s.preload_press(Feed::to_finda, 0)); // pas annulé
         s.request();
         CHECK(s.preload_press(Feed::to_finda, 600));
         s.end();
         CHECK_FALSE(s.preload_press(Feed::to_finda, 1200)); // fini
-        REQUIRE(s.begin(true, true)); // le préchargement suivant repart de zéro
+        REQUIRE(s.begin(true, Kind::preload)); // le préchargement suivant repart de zéro
         s.request();
         CHECK(s.preload_press(Feed::to_finda, 1300));
         s.end();
     }
+}
+
+TEST_CASE("load_cancel : après une erreur du MMU, « Annuler » arrête encore le préchargement", "[od3d][load_cancel]") {
+    SECTION("« Réessayer » repart par une avance sans limite : l'appui vaut de nouveau") {
+        PreloadStop p;
+        CHECK_FALSE(p.press(Feed::to_finda, false, 0));
+        CHECK_FALSE(p.press(Feed::other, false, 500));
+        CHECK_FALSE(p.press(Feed::to_finda, false, 1000)); // l'avance de contrôle : le filament est bloqué
+        p.error();
+        CHECK_FALSE(p.press(Feed::idle, false, 2000)); // l'erreur à l'écran
+        p.error(); // répétée tant qu'elle dure
+        CHECK(p.press(Feed::to_finda, true, 3000)); // avant : jamais, l'avance ne s'arrêtait plus
+    }
+    SECTION("filament resté au FINDA : il recule d'abord, l'avance d'après est celle de contrôle") {
+        PreloadStop p;
+        CHECK_FALSE(p.press(Feed::to_finda, false, 0));
+        p.error();
+        CHECK_FALSE(p.press(Feed::other, true, 1000));
+        CHECK_FALSE(p.press(Feed::to_finda, true, 2000));
+    }
+}
+
+TEST_CASE("load_cancel : abandon depuis l'écran d'une erreur du MMU", "[od3d][load_cancel]") {
+    State s;
+    s.give_up(); // rien en cours
+    CHECK_FALSE(s.given_up());
+    CHECK_FALSE(s.mmu_error());
+
+    // Éjection : pas d'« Annuler » à ses étapes, seulement depuis l'erreur
+    REQUIRE(s.begin(true, Kind::error_only));
+    CHECK_FALSE(s.available());
+    CHECK(s.can_give_up());
+    CHECK_FALSE(s.mmu_error());
+    s.give_up();
+    CHECK(s.given_up());
+    CHECK(s.requested());
+    s.end();
+    CHECK_FALSE(s.given_up());
+    REQUIRE(s.begin(true, Kind::load)); // la suivante repart de zéro
+    CHECK_FALSE(s.given_up());
+    CHECK(s.request());
+    CHECK_FALSE(s.mmu_error()); // chargement annulé : l'écran propose encore de réessayer, pour ramener le filament
+    s.end();
+
+    // Préchargement déjà annulé : l'erreur ne se réessaie pas toute seule
+    REQUIRE(s.begin(true, Kind::preload));
+    CHECK_FALSE(s.mmu_error());
+    CHECK(s.request());
+    CHECK(s.mmu_error());
+    s.end();
+
+    REQUIRE(s.begin(false, Kind::preload)); // pendant une impression : jamais
+    CHECK_FALSE(s.can_give_up());
+    s.give_up();
+    CHECK_FALSE(s.given_up());
+    s.end();
 }

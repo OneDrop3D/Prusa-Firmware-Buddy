@@ -1340,6 +1340,7 @@ void calibration_follow() {
 
 bool confirm_stop_measure() {
     if (!calibration_series_running()) {
+        stop_asked();
         return true;
     }
     const assistant::Progress p = assistant::progress();
@@ -1347,6 +1348,7 @@ bool confirm_stop_measure() {
         return false;
     }
     assistant::request_skip(p.index); // « passée » au bilan, pas un échec
+    stop_asked();
     return true;
 }
 

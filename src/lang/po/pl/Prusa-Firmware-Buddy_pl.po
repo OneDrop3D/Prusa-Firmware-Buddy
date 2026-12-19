@@ -15722,3 +15722,15 @@ msgid ""
 msgstr ""
 "Szpula %d, %s\n"
 "Ramming, przed zmianą"
+
+#: src/gui/od3d/status_sheet_od3d.cpp
+msgid "Hide"
+msgstr "Ukryj"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Pen holder mounted\n"
+"Its weight has its own input shaper"
+msgstr ""
+"Uchwyt pisaka założony\n"
+"Jego waga ma własny input shaper"

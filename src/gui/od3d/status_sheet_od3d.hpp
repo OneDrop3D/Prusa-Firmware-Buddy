@@ -1,12 +1,14 @@
 /// @file
 /// OneDrop3D (T105, PLAN_2026-12-10_interface.md §3.7 ; plan « affichage » §5.1, §5.2) : plus de fenêtre plein écran
 /// pour une étape d'une opération du filament (chargement, retrait, changement, MMU compris).
-/// - Le bandeau d'état (ui::status_band) dit l'action en cours et son étape, avec « Annuler » ; jaune quand Prusa attend
-///   une réponse ; rouge quand une action a échoué, jusqu'à ce qu'on le referme ou que la même action réussisse.
-///   status_now() le remplit depuis op_status ; il est dans l'en-tête de tous les écrans, et sur l'écran Impression.
-/// - Une question de Prusa ouvre une feuille courte (QuestionSheet), avec son bip ; refermée sans réponse, le bandeau la
-///   garde jaune et la rouvre au toucher. Elle n'est pas bloquante : DialogHandler (FSMLoadUnloadDef) la construit dans
-///   la place des dialogues des machines à états, sur l'écran courant, et la suit d'un écran à l'autre.
+/// - Le bandeau d'état (ui::status_band) dit l'action en cours et son étape ; jaune quand Prusa attend une réponse ; rouge
+///   quand une action a échoué, jusqu'à ce qu'on le referme ou que la même action réussisse. status_now() le remplit depuis
+///   op_status ; il est dans l'en-tête de tous les écrans, et sur l'écran Impression. Le toucher ouvre sa feuille.
+/// - La feuille de l'opération (OperationSheet) : l'étape en cours, « Annuler » et « Masquer », ou une question de Prusa et ses
+///   réponses, avec son bip. 19/12 (« la fenêtre a disparu, je n'ai pas pu y accéder », « le bouton d'annulation est toujours
+///   compliqué ») : elle s'ouvre seule pour une opération lancée depuis nos écrans et après une erreur, hors impression ;
+///   masquée, le bandeau la rouvre au toucher ou à la molette. Elle n'est pas bloquante : DialogHandler (FSMLoadUnloadDef) la
+///   construit dans la place des dialogues des machines à états, sur l'écran courant, et la suit d'un écran à l'autre.
 /// - Une erreur qui demande un geste garde son plein écran (ScreenLoadUnload), qui nomme l'action échouée.
 /// Les réponses envoyées sont celles des boutons de l'ancienne fenêtre : rien ne change du côté de l'imprimante.
 #pragma once
@@ -24,18 +26,22 @@ namespace od3d {
 /// Le bandeau d'état maintenant (sauf spin, à l'écran) : busy, ask ou failed ; none sans opération ni échec
 void status_now(ui::Status &out);
 
-/// Le bandeau a été touché (ou cliqué) : une question rouvre sa feuille ; un échec ouvre la feuille de l'échec
-/// (bloquante : Réessayer, Fermer) ; une étape : rien (son « Annuler » est une autre cible)
+/// Le bandeau a été touché (ou cliqué) : l'étape en cours ou une question rouvre sa feuille ; un échec ouvre la sienne
+/// (bloquante : Réessayer, Fermer)
 void status_touched();
 
-/// La feuille d'une question de Prusa, ou d'une phase où il appelle l'utilisateur (« Assurez-vous que le filament est
-/// inséré ») : la consigne entière, les réponses de la phase (la première qui n'est pas « Stop » en accent). Elle se
-/// referme seule quand la phase change.
-class QuestionSheet final : public ui::Sheet {
+/// L'opération en cours. Une étape : son nom, son avancement, « Annuler » (éteint quand l'étape ne s'annule pas) et
+/// « Masquer ». Une question de Prusa, ou une phase où il appelle l'utilisateur (« Assurez-vous que le filament est inséré ») :
+/// la consigne entière, les réponses de la phase (la première qui n'est pas « Stop » en accent)
+class OperationSheet final : public ui::Sheet {
 public:
-    explicit QuestionSheet(uint16_t phase);
+    /// on_cancel : ouverte par l'utilisateur, la molette part sur « Annuler » ; ouverte seule, sur « Masquer »
+    OperationSheet(uint16_t phase, bool on_cancel);
 
-    const uint16_t phase;
+    /// Nouvelle phase : seul ce qui change est repeint
+    void set_phase(uint16_t phase);
+
+    uint16_t phase;
     bool dismissed = false; ///< refermée sans réponse : DialogHandler la détruit au tour suivant, hors de ses événements
 
 protected:
@@ -44,25 +50,37 @@ protected:
     void on_dismiss() override;
 
 private:
+    void show(const StatusSheetModel &next); ///< marque ce qui change, place les boutons
+
     StatusSheetModel model;
-    std::array<Response, 3> responses {};
-    uint8_t serial; ///< op_status::serial() du titre : l'action se précise un passage après la phase
+    std::array<Response, 3> responses {}; ///< d'une question
+    uint8_t serial; ///< op_status::serial() de ce qui est montré
+    uint32_t spin_ms = 0;
     ui::Zone zones[3];
 };
 
-namespace question {
-    /// DialogHandler (FSMLoadUnloadDef), à chaque changement de la machine et à chaque tour : la feuille ouverte quand la
-    /// phase pose une question, refermée sinon ; reprise sur le nouvel écran quand le sien est fermé. place : la place des
-    /// dialogues des machines, libre tant que Load_unload est la machine du dessus
+namespace operation {
+    /// DialogHandler (FSMLoadUnloadDef) : la machine s'ouvre ; ours : lancée depuis nos écrans (l'atelier)
+    void begin(bool ours);
+
+    /// Une erreur du MMU a pris l'écran : la feuille suivra la reprise
+    void after_error();
+
+    /// À chaque changement de la machine et à chaque tour : la feuille ouverte si la phase pose une question ou si l'étape est
+    /// demandée, refermée sinon ; reprise sur le nouvel écran quand le sien est fermé. place : la place des dialogues des
+    /// machines, libre tant que Load_unload est la machine du dessus
     void follow(uint8_t *place, uint16_t phase);
     template <size_t N>
     void follow(std::array<uint8_t, N> &place, uint16_t phase) {
-        static_assert(N >= sizeof(QuestionSheet));
+        static_assert(N >= sizeof(OperationSheet));
         follow(place.data(), phase);
     }
 
-    /// La machine se ferme ou passe sous une autre : plus de feuille
+    /// Plus de feuille : une erreur, ou la machine passe sous une autre
     void close();
-} // namespace question
+
+    /// La machine se ferme
+    void end();
+} // namespace operation
 
 } // namespace od3d

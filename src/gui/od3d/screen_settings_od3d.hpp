@@ -64,6 +64,14 @@ public:
 };
 
 #if HAS_OD3D_STYLO()
+/// Réglages › Impression › « Porte-stylo monté » (19/12) : sa masse change l'input shaper, qui a ses valeurs avec et sans lui.
+/// Le mode stylo le met à jour tout seul ; à régler ici quand on le monte ou le retire en dehors
+class MI_PEN_HOLDER final : public WI_ICON_SWITCH_OFF_ON_t {
+public:
+    MI_PEN_HOLDER();
+    void OnChange(size_t) override;
+};
+
 /// Réglages › Impression › « Impressions 3D avec le porte-stylo » (B1, 13/12) : Non, une impression 3D est refusée tant
 /// que le porte-stylo est déclaré monté (STY-10) ; Oui au départ (la pièce de l'utilisateur ne touche plus à droite)
 class MI_PEN_HOLDER_3D final : public WI_ICON_SWITCH_OFF_ON_t {
@@ -81,7 +89,7 @@ class ScreenSetPrinting final : public BasicScreenMenu<MI_SECTION<N_("At start")
                                     MI_MESH_REUSE, MI_MESH_REDO,
 #endif
 #if HAS_OD3D_STYLO()
-                                    MI_PEN_HOLDER_3D,
+                                    MI_PEN_HOLDER, MI_PEN_HOLDER_3D,
 #endif
                                     MI_SECTION<N_("While printing")>,
 #if !HAS_INDX()

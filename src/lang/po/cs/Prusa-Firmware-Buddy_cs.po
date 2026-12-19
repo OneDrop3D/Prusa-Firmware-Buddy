@@ -15604,3 +15604,15 @@ msgid ""
 msgstr ""
 "Cívka %d, %s\n"
 "Ramming, před výměnou"
+
+#: src/gui/od3d/status_sheet_od3d.cpp
+msgid "Hide"
+msgstr "Skrýt"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Pen holder mounted\n"
+"Its weight has its own input shaper"
+msgstr ""
+"Držák pera nasazen\n"
+"Jeho hmotnost má vlastní input shaper"

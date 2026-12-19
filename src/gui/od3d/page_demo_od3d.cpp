@@ -28,8 +28,8 @@ namespace {
         return ch;
     }
 
-    ui::Status status_of(ui::Status::Kind kind, const char *text, int8_t percent = -1, bool cancel = false) {
-        return { .kind = kind, .percent = percent, .can_cancel = cancel, .spin = 1, .text = text };
+    ui::Status status_of(ui::Status::Kind kind, const char *text, int8_t percent = -1) {
+        return { .kind = kind, .percent = percent, .spin = 1, .text = text };
     }
 
     // style-debut: images d'exemple du modèle et courbes, calculées point par point (sur l'imprimante : la vignette du G-code et la courbe de la mesure, des fenêtres directes)
@@ -281,7 +281,7 @@ HomeModel demo_home() {
 
 HomeModel demo_home_busy() {
     HomeModel m = demo_home();
-    m.chrome.status = status_of(ui::Status::Kind::busy, "Chargement 2 \xC2\xB7 Purge", 45, true);
+    m.chrome.status = status_of(ui::Status::Kind::busy, "Chargement 2 \xC2\xB7 Purge", 45);
     return m;
 }
 
@@ -345,7 +345,7 @@ void draw_print(ui::Canvas &screen, const PrintModel &m) {
     ui::bar(c, layout::centered(track, track.Width(), style::h_track), m.percent);
     c.fill(Rect16(track.Left() + track.Width() * m.percent / 100 - 1, track.Top(), style::marker_h, track.Height()), style::text_strong);
 
-    ui::status_band(c, band, m.status, ui::state(m.chrome.focus, ui::tag_status), ui::state(m.chrome.focus, ui::tag_cancel));
+    ui::status_band(c, band, m.status, ui::state(m.chrome.focus, ui::tag_status));
 
     ui::value(c, layout::column(layout::footer, 5, 0), { .label = ui::tr(N_("Speed")), .value = m.speed }, ui::state(m.chrome.focus, PrintModel::tag_speed));
     ui::value(c, layout::column(layout::footer, 5, 1), { .label = ui::tr(N_("Live Z")), .value = m.live_z }, ui::state(m.chrome.focus, PrintModel::tag_live_z));

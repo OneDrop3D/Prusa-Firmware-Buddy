@@ -16,6 +16,7 @@
 #include <odometer.hpp>
 #include <filament_to_load.hpp>
 #include <M70X.hpp>
+#include <feature/od3d/load_cancel_od3d.hpp> // OneDrop3D (T95)
 
 LOG_COMPONENT_REF(MMU2);
 
@@ -39,6 +40,10 @@ void CheckErrorScreenUserInput() {
     }
 
     const Response rsp = marlin_server::get_response_from_phase(PhasesLoadUnload::MMU_ERRWaitingForUser);
+    if (rsp == Response::Stop && !marlin_server::is_printing() && od3d::load_cancel::instance.can_give_up()) {
+        mmu2.GiveUp(); // OneDrop3D (19/12) : « Annuler », hors impression
+        return;
+    }
     if (rsp == Response::Stop) {
         // OneDrop3D (retour du 26/11) : « Arrêter l'impression » de l'écran d'erreur (screen_progress_od3d.cpp ; chez Prusa,
         // StopPrint ne faisait rien). Le changement de filament en sort par planner_draining() dans manage_response :

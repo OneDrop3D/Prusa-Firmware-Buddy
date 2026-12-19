@@ -313,7 +313,7 @@ namespace {
 } // namespace
 
 namespace {
-    /// UI-09 : le bandeau (h_chrome, 26 px) et son « Annuler » se touchent de la frise (pas une cible) jusqu'à l'anneau des
+    /// UI-09 : le bandeau (h_chrome, 26 px) se touche de la frise (pas une cible) jusqu'à l'anneau des
     /// blocs : 44 px de haut, comme le retour
     constexpr Rect16 status_touch(Rect16 body) {
         const int16_t bottom = int16_t(printing_actions().Top() - style::ring);
@@ -328,7 +328,6 @@ ScreenPrinting::ScreenPrinting()
     : ui::PageScreen(true, ui::paint<PrintingModel, draw_printing>, &model, &model.chrome, style::page_area)
     , header(this, _("Printing"), true)
     , band(this, printing_status(), PrintingModel::tag_status, status_touch(printing_status()))
-    , cancel(this, ui::status_cancel(printing_status()), PrintingModel::tag_cancel, status_touch(ui::status_cancel(printing_status(), true))) // les deux largeurs (UI-02)
     , buttons {
         { this, printing_button(PrintingModel::tag_speed), PrintingModel::tag_speed },
         { this, printing_button(PrintingModel::tag_adjust), PrintingModel::tag_adjust },
@@ -744,9 +743,7 @@ void ScreenPrinting::update_status(bool force) {
         mark(spun == st ? Rect16(r.Left(), r.Top(), style::h_chrome, style::h_chrome) : r); // l'anneau seul a tourné
         model.status = st;
     }
-    band.enable((st.kind == K::ask && st.opens) || (st.kind == K::failed && !op_status::now().active));
-    cancel.move(ui::status_cancel(printing_status(), st.purge)); // UI-02 : « Arrêter la purge » est plus large
-    cancel.enable(st.kind == K::busy && st.can_cancel);
+    band.enable(st.kind == K::busy || (st.kind == K::ask && st.opens) || (st.kind == K::failed && !op_status::now().active));
 }
 
 void ScreenPrinting::update() {
@@ -886,10 +883,7 @@ void ScreenPrinting::windowEvent(window_t *sender, GUI_event_t event, void *para
     if (event == GUI_event_t::CHILD_CLICK) {
         switch (reinterpret_cast<uintptr_t>(param)) {
         case PrintingModel::tag_status:
-            status_touched(); // une question : sa feuille ; un échec : Réessayer, Fermer
-            break;
-        case PrintingModel::tag_cancel:
-            op_status::cancel();
+            status_touched(); // la feuille de l'opération, de la question ou de l'échec
             break;
         case PrintingModel::tag_speed:
             on_speed();

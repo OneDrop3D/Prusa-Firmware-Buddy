@@ -3,6 +3,10 @@ target_sources(
                    music_player_od3d.cpp pairing_od3d.cpp pause_reason_od3d.cpp planner_stats_od3d.cpp plate_od3d.cpp preset_priority_od3d.cpp skew_od3d.cpp sleep_math_od3d.cpp sleep_od3d.cpp
                    ui_sounds_od3d.cpp boot_image_od3d.cpp heat_soak_od3d.cpp
   )
+if(BUDDY_ENABLE_CONNECT)
+  # Mise à jour automatique, dans le fil réseau de Connect
+  target_sources(firmware PRIVATE update_od3d.cpp update_signature_od3d.cpp)
+endif()
 # F44 : maillage du plateau gardé et repris (G29 P1)
 target_sources(firmware PRIVATE mesh_memory_math_od3d.cpp mesh_memory_od3d.cpp)
 if(HAS_CHAMBER_API)

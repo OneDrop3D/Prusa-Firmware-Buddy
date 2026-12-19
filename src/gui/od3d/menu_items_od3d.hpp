@@ -15,6 +15,13 @@ public:
     void click(IWindowMenu &) override;
 };
 
+/// Réglages › Système › « Mise à jour » (19/12) : ouvre la page des mises à jour automatiques (screen_update_od3d.cpp)
+class MI_UPDATE final : public IWindowMenuItem {
+public:
+    MI_UPDATE();
+    void click(IWindowMenu &) override;
+};
+
 /// Réglages › Lumières › « Animations de la barre » (17/12) : la barre LED aux couleurs du filament, ou comme Prusa
 class MI_LED_BAR final : public MenuItemSwitch {
 public:

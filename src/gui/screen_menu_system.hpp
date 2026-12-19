@@ -15,6 +15,7 @@
 
 using ScreenMenuSystemBase = BasicScreenMenu<
 #if HAS_OD3D_UI()
+    od3d::MI_UPDATE, // OneDrop3D (19/12)
     MI_LOAD_SETTINGS,
     od3d::MI_DIAGNOSTICS, // OneDrop3D : vidage, journal, empreinte du QR, métriques (outils de support)
 #else

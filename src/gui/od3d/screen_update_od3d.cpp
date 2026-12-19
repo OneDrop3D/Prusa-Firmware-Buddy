@@ -1,0 +1,90 @@
+/// @file
+#include "screen_update_od3d.hpp"
+
+#include "menu_items_od3d.hpp"
+#include "widgets_od3d.hpp"
+
+#include <i18n.h>
+#include <img_resources.hpp>
+#include <window_msgbox.hpp>
+
+namespace od3d {
+
+using update::State;
+
+MI_UPDATE::MI_UPDATE()
+    : IWindowMenuItem(_("Update\nAutomatic, from the internet"), &img::info_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+
+void MI_UPDATE::click(IWindowMenu &) {
+    open_screen<ScreenUpdate>();
+}
+
+MI_UPDATE_AUTO::MI_UPDATE_AUTO()
+    : WI_ICON_SWITCH_OFF_ON_t(update::automatic(), _("Automatic updates\nInstalled when idle and cold"), &img::settings_16x16) {}
+
+void MI_UPDATE_AUTO::OnChange(size_t) {
+    update::set_automatic(value());
+}
+
+MI_UPDATE_BETA::MI_UPDATE_BETA()
+    : WI_ICON_SWITCH_OFF_ON_t(update::beta(), _("Beta versions\nNewer, less tested"), &img::info_16x16) {}
+
+void MI_UPDATE_BETA::OnChange(size_t) {
+    update::set_beta(value());
+}
+
+MI_UPDATE_NOW::MI_UPDATE_NOW()
+    : IWindowMenuItem(_("Check now"), &img::lan_16x16, is_enabled_t::yes, is_hidden_t::no) {
+    Loop();
+}
+
+void MI_UPDATE_NOW::Loop() {
+    const update::Status s = update::status();
+    if (shown == s) {
+        return;
+    }
+    shown = s;
+    StringViewUtf8Parameters<24> params;
+    string_view_utf8 label;
+    switch (s.state) {
+    case State::none:
+        label = _("Check now\nNot checked yet");
+        break;
+    case State::checking:
+        label = _("Check now\nChecking...");
+        break;
+    case State::up_to_date:
+        label = _("Check now\nUp to date");
+        break;
+    case State::offline:
+        label = _("Check now\nNo answer from the server");
+        break;
+    case State::failed:
+        label = _("Check now\nThe last update failed");
+        break;
+    case State::no_usb:
+        label = _("Version %s\nInsert a USB drive").formatted(params, s.version.data());
+        break;
+    case State::downloading:
+        label = _("Version %s\nDownloading: %d %%").formatted(params, s.version.data(), int(s.percent));
+        break;
+    case State::ready:
+        label = _("Install version %s\nWaits for an idle, cold printer").formatted(params, s.version.data());
+        break;
+    }
+    label.copyToRAM(text);
+    SetLabel(string_view_utf8::MakeRAM(text.data()));
+}
+
+void MI_UPDATE_NOW::click(IWindowMenu &) {
+    if (update::status().state == State::ready
+        && MsgBoxQuestion(_("The printer restarts to install the update, as soon as it is cold. Continue?"), Responses_YesNo) != Response::Yes) {
+        return;
+    }
+    update::ask();
+}
+
+ScreenUpdate::ScreenUpdate()
+    : BasicScreenMenu(_("Update")) {}
+
+} // namespace od3d

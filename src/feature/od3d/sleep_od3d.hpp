@@ -32,6 +32,9 @@ void set_z_hold(uint8_t pct);
 /// @param asleep en veille : le fil de Marlin baisse le maintien de Z (z_hold), et le rétablit au réveil
 void publish(bool takeover, bool lights_off, bool fans_off, bool asleep);
 
+/// Temps passé sans activité [ms] (mise à jour automatique : update_od3d.cpp)
+void publish_quiet(uint32_t ms);
+
 /// Coupures à faire par le fil de Marlin (abandonnées s'il est occupé)
 void request(Due due);
 
@@ -39,6 +42,11 @@ void request(Due due);
 /// par inactivité, ni de Prusa ni de la veille, sinon l'origine se perdrait et serait refaite accéléromètre fixé.
 /// Compté : chaque true est suivi d'un false (quitter l'écran, fin de l'étape) ; à zéro, comportement normal.
 void hold_motors(bool hold);
+
+// ---- Lu par le fil réseau ----
+
+bool asleep();
+uint32_t quiet_ms();
 
 // ---- Lu par les lumières (interface) et les ventilateurs (Marlin) ----
 

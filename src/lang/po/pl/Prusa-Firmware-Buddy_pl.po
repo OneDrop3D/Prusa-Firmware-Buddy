@@ -15661,3 +15661,48 @@ msgid ""
 msgstr ""
 "Uchwyt pisaka założony\n"
 "Jego waga ma własny input shaper"
+
+msgid "Update"
+msgstr "Aktualizacja"
+
+msgid "Update\nAutomatic, from the internet"
+msgstr "Aktualizacja\nAutomatycznie, z internetu"
+
+msgid "Automatic updates\nInstalled when idle and cold"
+msgstr "Automatyczne aktualizacje\nW spoczynku i na zimno"
+
+msgid "Beta versions\nNewer, less tested"
+msgstr "Wersje beta\nNowsze, mniej testowane"
+
+msgid "Check now"
+msgstr "Sprawdź teraz"
+
+msgid "Check now\nNot checked yet"
+msgstr "Sprawdź teraz\nJeszcze nie sprawdzono"
+
+msgid "Check now\nChecking..."
+msgstr "Sprawdź teraz\nSprawdzanie..."
+
+msgid "Check now\nUp to date"
+msgstr "Sprawdź teraz\nAktualne"
+
+msgid "Check now\nNo answer from the server"
+msgstr "Sprawdź teraz\nSerwer nie odpowiada"
+
+msgid "Check now\nThe last update failed"
+msgstr "Sprawdź teraz\nOstatnia nie powiodła się"
+
+#, c-format
+msgid "Version %s\nInsert a USB drive"
+msgstr "Wersja %s\nWłóż pamięć USB"
+
+#, c-format
+msgid "Version %s\nDownloading: %d %%"
+msgstr "Wersja %s\nPobieranie: %d %%"
+
+#, c-format
+msgid "Install version %s\nWaits for an idle, cold printer"
+msgstr "Zainstaluj wersję %s\nCzeka na spoczynek i chłód"
+
+msgid "The printer restarts to install the update, as soon as it is cold. Continue?"
+msgstr "Drukarka uruchomi się ponownie, gdy ostygnie, i zainstaluje aktualizację. Kontynuować?"

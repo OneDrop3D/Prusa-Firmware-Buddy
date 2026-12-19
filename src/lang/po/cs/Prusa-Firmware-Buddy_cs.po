@@ -15543,3 +15543,48 @@ msgid ""
 msgstr ""
 "Držák pera nasazen\n"
 "Jeho hmotnost má vlastní input shaper"
+
+msgid "Update"
+msgstr "Aktualizace"
+
+msgid "Update\nAutomatic, from the internet"
+msgstr "Aktualizace\nAutomaticky, z internetu"
+
+msgid "Automatic updates\nInstalled when idle and cold"
+msgstr "Automatické aktualizace\nInstalace v klidu a za studena"
+
+msgid "Beta versions\nNewer, less tested"
+msgstr "Beta verze\nNovější, méně testované"
+
+msgid "Check now"
+msgstr "Zkontrolovat"
+
+msgid "Check now\nNot checked yet"
+msgstr "Zkontrolovat\nZatím neověřeno"
+
+msgid "Check now\nChecking..."
+msgstr "Zkontrolovat\nKontrola..."
+
+msgid "Check now\nUp to date"
+msgstr "Zkontrolovat\nAktuální"
+
+msgid "Check now\nNo answer from the server"
+msgstr "Zkontrolovat\nServer neodpovídá"
+
+msgid "Check now\nThe last update failed"
+msgstr "Zkontrolovat\nPoslední selhala"
+
+#, c-format
+msgid "Version %s\nInsert a USB drive"
+msgstr "Verze %s\nVložte USB disk"
+
+#, c-format
+msgid "Version %s\nDownloading: %d %%"
+msgstr "Verze %s\nStahování: %d %%"
+
+#, c-format
+msgid "Install version %s\nWaits for an idle, cold printer"
+msgstr "Instalovat verzi %s\nČeká na klid a vychladnutí"
+
+msgid "The printer restarts to install the update, as soon as it is cold. Continue?"
+msgstr "Tiskárna se po vychladnutí restartuje a nainstaluje aktualizaci. Pokračovat?"

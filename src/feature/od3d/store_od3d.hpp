@@ -76,8 +76,6 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     #endif
     /// OneDrop3D (F5, F6) : débit maximal et température minimale mesurés par emplacement, effacés au changement de bobine.
     StoreItemArray<od3d::calib::Record, AnyDefaultConstructor {}, ItemFlag::calibrations, journal::hash("OD3D Spool Calib"), 8, VirtualToolIndex::count> od3d_spool_calib;
-    /// OneDrop3D (F5) : « limiter au débit mesuré » (coupé par défaut)
-    StoreItem<bool, false, ItemFlag::features, journal::hash("OD3D Flow Limit")> od3d_flow_limit;
     /// OneDrop3D (M2000) : saut de vitesse de l'extrudeur gardé par emplacement (marge comprise), effacé au changement
     /// de bobine ; accélération max du filament = saut / K
     StoreItemArray<od3d::e_jump::Record, AnyDefaultConstructor {}, ItemFlag::calibrations, journal::hash("OD3D E Jump"), 8, VirtualToolIndex::count> od3d_e_jump;
@@ -196,6 +194,10 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
 struct DeprecatedStore : public journal::DeprecatedStoreConfig<journal::Backend> {
     /// Changement de page « éclair » (T110, 10/12), retiré le 11/12 (T135 : balayage de haut en bas, plus d'extinction)
     StoreItem<uint8_t, 0, names::transition> od3d_transition;
+#if HAS_MMU2()
+    /// « Limiter au débit mesuré » (F5), retiré le 19/12 avec la mesure du débit maximal
+    StoreItem<bool, false, journal::hash("OD3D Flow Limit")> od3d_flow_limit;
+#endif
 #if HAS_OD3D_STYLO()
     /// Calage du stylo choisi (0 capteur, 1 à la main, 2 gravité), retiré le 13/12 (T170) : chaque travail part du capteur
     StoreItem<uint8_t, 0, names::stylo_calage> od3d_stylo_calage;

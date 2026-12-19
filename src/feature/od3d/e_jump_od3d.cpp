@@ -2,7 +2,6 @@
 #include "e_jump_od3d.hpp"
 #include "filament_memory_od3d.hpp"
 #include "live_od3d.hpp"
-#include "flow_limit_od3d.hpp"
 #include "measure_session_od3d.hpp"
 #include "pa_od3d.hpp"
 
@@ -63,7 +62,7 @@ namespace {
 } // namespace
 
 void refresh() {
-    if (flow_limit::suspended) {
+    if (session::session_open) {
         return; // mesure par la cellule : F de Prusa, la session remet la nôtre à la fin
     }
     const float current = planner.user_settings.max_filament_acceleration_mm_per_s2;

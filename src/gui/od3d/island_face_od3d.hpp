@@ -34,7 +34,6 @@ constexpr bool spins(Kind kind) {
 /// Nos processus longs, chacun avec son écran
 enum class Process : uint8_t {
     pa, ///< M1994
-    flow, ///< M1995
     min_temp, ///< M1996
     speed_map, ///< M1993
     damping, ///< M1997

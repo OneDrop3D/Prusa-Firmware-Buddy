@@ -1268,7 +1268,7 @@ TEST_CASE("série : zones interdites (origine Z, centre du plateau) évitées", 
 }
 
 TEST_CASE("série : motifs de l'assistant par bobine, une demande de nettoyage quand le plateau est plein", "[od3d][pattern]") {
-    // Par bobine : purge (52 × 6), PA compact, purge, [débit F5 (~181 × 46), purge,] température F6 (~84 × 40)
+    // Par bobine : purge (52 × 6), PA compact, purge, température F6 (~84 × 40)
     pa::Request rq;
     pa::make_compact(rq);
     pattern::Lines pa_lines;
@@ -1277,13 +1277,9 @@ TEST_CASE("série : motifs de l'assistant par bobine, une demande de nettoyage q
     pa_lines.count = pa::compact_cap;
     pa_lines.bead = rq.params.bead;
     const pattern::Rect pa_area = pa_lines.area();
-    const std::pair<float, float> purge { 52.f, 6.f }, pa { pa_area.width(), pa_area.height() }, flow { 180.6f, 45.6f }, temp { 83.9f, 39.6f };
-    for (const bool flow_limit : { false, true }) {
-        std::vector<std::pair<float, float>> per_spool { purge, pa, purge };
-        if (flow_limit) {
-            per_spool.insert(per_spool.end(), { flow, purge });
-        }
-        per_spool.push_back(temp);
+    const std::pair<float, float> purge { 52.f, 6.f }, pa { pa_area.width(), pa_area.height() }, temp { 83.9f, 39.6f };
+    {
+        const std::vector<std::pair<float, float>> per_spool { purge, pa, purge, temp };
         pattern::Shelf shelf(shelf_zone, shelf_keep_out, shelf_gap);
         std::vector<pattern::Rect> placed;
         size_t spools = 0;
@@ -1299,8 +1295,8 @@ TEST_CASE("série : motifs de l'assistant par bobine, une demande de nettoyage q
             }
             spools += full ? 0 : 1;
         }
-        INFO((flow_limit ? "avec F5" : "sans F5") << ", bobines complètes sur une plaque : " << spools);
-        CHECK(spools >= (flow_limit ? 1u : 3u));
+        INFO("bobines complètes sur une plaque : " << spools);
+        CHECK(spools >= 3u);
         CHECK(full); // 5 bobines ne tiennent pas : l'assistant demande de nettoyer, puis repart de zéro
         check_layout(placed);
     }

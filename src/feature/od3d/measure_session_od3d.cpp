@@ -2,7 +2,6 @@
 #include "measure_session_od3d.hpp"
 #include "filament_memory_od3d.hpp"
 #include "force_probe_od3d.hpp"
-#include "flow_limit_od3d.hpp"
 #include "live_od3d.hpp"
 
 #include <algorithm>
@@ -294,7 +293,7 @@ Session::Session(const std::atomic<bool> &stop_requested, bool in_print) {
     const auto tool = VirtualToolIndex::currently_selected_opt();
     retract_mm = pattern::retract_mm(tool && FilamentType::for_tool(*tool).parameters().is_flexible);
     block_estall.emplace();
-    flow_limit::suspended = true;
+    session_open = true;
 }
 
 Session::~Session() {
@@ -329,7 +328,7 @@ Session::~Session() {
         thermalManager.setTargetBed(saved_bed); // plateau laissé à sa consigne d'avant
     }
     block_estall.reset();
-    flow_limit::suspended = false;
+    session_open = false;
 #if HAS_CRASH_DETECTION()
     no_crash.reset(); // après planner.synchronize() (ou l'arrêt de Marlin)
 #endif

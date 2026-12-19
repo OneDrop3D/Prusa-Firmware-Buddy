@@ -177,7 +177,7 @@ ScreenPa::ScreenPa(uint8_t slot)
         model.k[i] = ui::raw(legend_text[i].data());
     }
     model.foot.buttons[1] = { .label = ui::tr(N_("Clear")), .look = ui::Look::danger };
-    model.foot.buttons[2] = { .label = ui::tr(N_("Flow, temp.")) }; // toujours actif : on y regarde les valeurs même pendant une mesure ou une impression
+    model.foot.buttons[2] = { .label = ui::tr(N_("Min. temp.")) }; // toujours actif : on y regarde les valeurs même pendant une mesure ou une impression
     shown = pa::status();
     shown_running = pa::is_running();
     shown_runs = pa::run_count();

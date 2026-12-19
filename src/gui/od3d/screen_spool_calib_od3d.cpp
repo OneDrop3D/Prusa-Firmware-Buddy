@@ -24,18 +24,8 @@ namespace {
     using Tag = SpoolCalibModel::Tag;
 
     constexpr Color color_points = style::text_soft;
-    constexpr Color color_reference = style::curve_grey;
-    const Color &color_result = style::accent;
+        const Color &color_result = style::accent;
     constexpr Color color_threshold = style::danger;
-
-    /// « 18.5 » ; « >=30.0 » pour une borne basse
-    void format_flow(char *buf, size_t size, const calib::Record &r) {
-        if (!r.has_flow()) {
-            strlcpy(buf, "-", size);
-        } else {
-            snprintf(buf, size, "%s%.1f mm3/s", (r.flags & calib::Record::flow_lower_bound) ? ">=" : "", double(calib::flow_from_e1(r.max_flow_e1)));
-        }
-    }
 
     /// « 195° » ; « <=180° » quand le plancher est atteint (on pourrait descendre plus bas)
     void format_temperature(char *buf, size_t size, const calib::Record &r) {
@@ -72,16 +62,15 @@ void SpoolCalibGraph::unconditionalDraw() {
     const Rect16 r = GetRect();
     display::fill_rect(r, style::thumb_back);
     const calib::LastRun &run = calib::last_run();
-    const bool flow = run.kind == calib::Kind::flow;
-    const float sign = flow ? run.knee.sign : run.min_temp.sign;
+    const float sign = run.min_temp.sign;
     const size_t n = run.points;
     if (calib::is_running() || run.slot != slot || n < 2) {
         return; // caché sans courbe (ScreenSpoolCalib::show_values) ; une mesure en cours réécrit ses points
     }
     const float x_first = run.point[0].x, x_last = run.point[n - 1].x;
 
-    // Zone de tracé : X des paliers dans l'ordre de la mesure (débit croissant, température décroissante), force de 0
-    // au plus fort (avec le seuil de F6)
+    // Zone de tracé : X des paliers dans l'ordre de la mesure (température décroissante), force de 0 au plus
+    // fort (avec le seuil)
     const int16_t left = r.Left(), top = r.Top();
     const int16_t w = r.Width(), h = r.Height();
     float hi = 1.f;
@@ -89,7 +78,7 @@ void SpoolCalibGraph::unconditionalDraw() {
         hi = std::max(hi, sign * run.point[i].force_g);
     }
     const float threshold = run.max_ratio * run.min_temp.reference_g;
-    if (!flow && run.min_temp.reference_g > 0) {
+    if (run.min_temp.reference_g > 0) {
         hi = std::max(hi, threshold);
     }
     hi *= 1.1f;
@@ -104,28 +93,14 @@ void SpoolCalibGraph::unconditionalDraw() {
     };
     display::fill_rect(Rect16(left, y_of(0.f), w, 1), style::line);
 
-    // Loi de référence de F5 (gris), seuil de F6 (rouge, trait plein)
-    if (flow && run.knee.a > 0) {
-        constexpr int samples = 32;
-        point_ui16_t prev {};
-        for (int j = 0; j <= samples; ++j) {
-            const float q = x_first + span * float(j) / float(samples);
-            const point_ui16_t p { x_of(q), y_of(run.knee.reference(q)) };
-            if (j > 0) {
-                display::draw_line(prev, p, color_reference);
-            }
-            prev = p;
-        }
-    }
-    if (!flow && run.min_temp.reference_g > 0) {
+    // Seuil (rouge, trait plein)
+    if (run.min_temp.reference_g > 0) {
         display::fill_rect(Rect16(left, y_of(threshold), w, 1), color_threshold);
     }
 
-    // Résultat : trait vertical au coude (F5) ou à la température retenue (F6)
+    // Résultat : trait vertical à la température retenue
     float result = NAN;
-    if (flow && (run.knee.fit == calib::KneeFit::found || run.knee.fit == calib::KneeFit::not_reached)) {
-        result = run.knee.flow;
-    } else if (!flow && (run.min_temp.fit == calib::MinTempFit::found || run.min_temp.fit == calib::MinTempFit::floor_reached)) {
+    if (run.min_temp.fit == calib::MinTempFit::found || run.min_temp.fit == calib::MinTempFit::floor_reached) {
         result = run.min_temp.temperature;
     }
     if (std::isfinite(result)) {
@@ -153,7 +128,7 @@ template <size_t... I>
 ScreenSpoolCalib::ScreenSpoolCalib(uint8_t slot, std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<SpoolCalibModel, draw_spool_calib>, &model, &model.chrome, style::page_area)
     , slot(slot)
-    , header(this, _("Slot %d · Flow/temp").formatted(title_params, slot + 1), true)
+    , header(this, _("Slot %d · Min. temp.").formatted(title_params, slot + 1), true)
     , zones { ui::Zone(this, spool_calib_page::button(I), I)... }
     , graph(this, spool_calib_page::curve, slot)
     , tabs(this, section_tab()) { // O1 : l'onglet d'où l'on vient (l'écran du PA, la pastille, l'assistant)
@@ -167,8 +142,8 @@ ScreenSpoolCalib::ScreenSpoolCalib(uint8_t slot, std::index_sequence<I...>)
     show_toggles();
     show_note();
     update();
-    if (model.enabled[Tag::tag_flow]) {
-        zones[Tag::tag_flow].SetFocus();
+    if (model.enabled[Tag::tag_temp]) {
+        zones[Tag::tag_temp].SetFocus();
     } else if (window_t *first = GetFirstEnabledSubWin()) {
         first->SetFocus();
     }
@@ -181,35 +156,18 @@ void ScreenSpoolCalib::enable(uint8_t tag, bool on) {
 
 void ScreenSpoolCalib::show_values() {
     const calib::Record rec = calib::record(slot);
-    format_flow(model.flow.data(), model.flow.size(), rec);
-    model.has_flow = rec.has_flow();
     format_temperature(model.temperature.data(), model.temperature.size(), rec);
     model.has_temperature = rec.has_min_temperature();
-    // Limite en vigueur si le réglage est actif, sinon la matière
-    model.limit = calib::flow_limit_enabled() && rec.has_flow();
-    if (model.limit) {
-        StringViewUtf8Parameters<12> params;
-        char value[12];
-        snprintf(value, sizeof(value), "%.1f", double(std::clamp(calib::flow_from_e1(rec.max_flow_e1), calib::flow_limit_floor, calib::flow_ceiling)));
-        _("Limit: %s mm3/s").formatted(params, value).copyToRAM(model.line);
-    } else {
-        char name[24];
-        atelier::spool_name(name, FilamentType::for_tool(VirtualToolIndex::from_raw(slot)));
-        strlcpy(model.line.data(), name, model.line.size());
-    }
+    char name[24];
+    atelier::spool_name(name, FilamentType::for_tool(VirtualToolIndex::from_raw(slot)));
+    strlcpy(model.line.data(), name, model.line.size());
 
     const calib::LastRun &run = calib::last_run();
     const bool has = !calib::is_running() && run.slot == slot && run.points >= 2;
-    const bool flow = run.kind == calib::Kind::flow;
-    model.curve_title = !has ? ui::Text {} : flow ? ui::tr(N_("Force/flow"))
-                                                  : ui::tr(N_("Force/temp."));
+    model.curve_title = has ? ui::tr(N_("Force/temp.")) : ui::Text {};
     if (has) {
         const float x_first = run.point[0].x, x_last = run.point[run.points - 1].x;
-        if (flow) {
-            snprintf(model.range.data(), model.range.size(), "%.0f-%.0f mm3/s", double(x_first), double(x_last));
-        } else {
-            snprintf(model.range.data(), model.range.size(), "%.0f-%.0f\xC2\xB0", double(x_first), double(x_last));
-        }
+        snprintf(model.range.data(), model.range.size(), "%.0f-%.0f\xC2\xB0", double(x_first), double(x_last));
     }
     graph.set_visible(has);
     graph.Invalidate();
@@ -218,17 +176,14 @@ void ScreenSpoolCalib::show_values() {
 }
 
 void ScreenSpoolCalib::show_toggles() {
-    model.limit_on = calib::flow_limit_enabled();
     model.csv_on = usb_curves();
     mark(style::with_ring(spool_calib_page::toggles));
 }
 
 void ScreenSpoolCalib::show_note() {
     StringViewUtf8Parameters<24> params;
-    char value[12];
     string_view_utf8 text;
     const bool mine = shown.slot == slot;
-    const bool flow = shown.kind == calib::Kind::flow;
     if (shown_pending) {
         text = _("Starting...");
     } else if (shown_running && mine) {
@@ -246,12 +201,7 @@ void ScreenSpoolCalib::show_note() {
             text = _("Purging...");
             break;
         case calib::Phase::measuring:
-            if (flow) {
-                snprintf(value, sizeof(value), "%.1f", double(shown.value) / 10.0);
-                text = _("Line at %s mm3/s (%d/%d)").formatted(params, value, int(shown.step), int(shown.steps));
-            } else {
-                text = _("Line at %d° (%d/%d)").formatted(params, int(shown.value), int(shown.step), int(shown.steps));
-            }
+            text = _("Line at %d° (%d/%d)").formatted(params, int(shown.value), int(shown.step), int(shown.steps));
             break;
         case calib::Phase::settling:
             text = _("Nozzle down to %d° (%d/%d)").formatted(params, int(shown.value), int(shown.step), int(shown.steps));
@@ -265,12 +215,7 @@ void ScreenSpoolCalib::show_note() {
     } else if (marlin_client::is_printing()) {
         text = _("Not while printing.");
     } else if (mine && shown.phase == calib::Phase::done) {
-        if (flow) {
-            snprintf(value, sizeof(value), "%.1f", double(shown.value) / 10.0);
-            text = _("Max flow measured: %s mm3/s").formatted(params, value);
-        } else {
-            text = _("Min. temperature measured: %d°").formatted(params, int(shown.value));
-        }
+        text = _("Min. temperature measured: %d°").formatted(params, int(shown.value));
     } else if (mine && shown.phase == calib::Phase::failed && shown.error != calib::Error::not_loaded) {
         switch (shown.error) {
         case calib::Error::printing:
@@ -340,7 +285,6 @@ void ScreenSpoolCalib::update() {
     const bool printing = marlin_client::is_printing();
     // ECR-2 : pas pendant l'assistant, l'accéléromètre peut être sur la buse
     const bool can_measure = !busy && !printing && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
-    enable(Tag::tag_flow, can_measure);
     enable(Tag::tag_temp, can_measure);
     if (ours != second_cancels) {
         second_cancels = ours; // libellé changé seulement quand il le faut : pas de redessin à chaque passage
@@ -348,8 +292,7 @@ void ScreenSpoolCalib::update() {
         mark(style::with_ring(spool_calib_page::button(Tag::tag_second)));
     }
     const calib::Record rec = calib::record(slot);
-    enable(Tag::tag_second, ours || (!busy && (rec.has_flow() || rec.has_min_temperature())));
-    enable(Tag::tag_limit, true);
+    enable(Tag::tag_second, ours || (!busy && rec.has_min_temperature()));
     enable(Tag::tag_csv, !busy);
 
     // Un élément désactivé ne garde pas le focus ; pendant la mesure il va à « Annuler » (le retour de l'en-tête,
@@ -361,7 +304,7 @@ void ScreenSpoolCalib::update() {
     }
 }
 
-void ScreenSpoolCalib::measure(calib::Kind kind) {
+void ScreenSpoolCalib::measure() {
     if (marlin_client::is_printing()) {
         MsgBoxWarning(_("Not while printing."), Responses_Ok);
         return;
@@ -370,10 +313,7 @@ void ScreenSpoolCalib::measure(calib::Kind kind) {
         MsgBoxWarning(_("Load this spool into the nozzle to measure it."), Responses_Ok);
         return;
     }
-    const bool flow = kind == calib::Kind::flow;
-    const string_view_utf8 question = flow
-        ? _("Clean sheet in place, front of the bed free? The bed heats up, its front is probed, then lines are printed there faster and faster (5 to 8 min). Start?")
-        : _("Clean sheet in place, front of the bed free? The bed heats up, its front is probed, then lines are printed there while the nozzle cools down step by step (8 to 12 min). Start?");
+    const string_view_utf8 question = _("Clean sheet in place, front of the bed free? The bed heats up, its front is probed, then lines are printed there while the nozzle cools down step by step (8 to 12 min). Start?");
     if (MsgBoxQuestion(question, Responses_YesNo) != Response::Yes) {
         return;
     }
@@ -381,7 +321,7 @@ void ScreenSpoolCalib::measure(calib::Kind kind) {
         return; // une autre mesure a démarré pendant la question
     }
     char gcode[24];
-    snprintf(gcode, sizeof(gcode), "%s P%u O%u", flow ? "M1995" : "M1996", unsigned(slot), usb_curves() ? 1u : 0u);
+    snprintf(gcode, sizeof(gcode), "M1996 P%u O%u", unsigned(slot), usb_curves() ? 1u : 0u);
     const uint16_t before = calib::run_count();
     if (marlin_client::gcode_try(gcode) == marlin_client::GcodeTryResult::Submitted) {
         runs_at_request = before;
@@ -397,20 +337,12 @@ void ScreenSpoolCalib::windowEvent(window_t *sender, GUI_event_t event, void *pa
 
     case GUI_event_t::CHILD_CLICK: {
         switch (static_cast<uint8_t>(reinterpret_cast<uintptr_t>(param))) {
-        case Tag::tag_limit:
-            calib::set_flow_limit_enabled(!calib::flow_limit_enabled());
-            show_toggles();
-            show_values(); // « Limite : … » suit le réglage
-            break;
         case Tag::tag_csv:
             set_usb_curves(!usb_curves());
             show_toggles();
             break;
-        case Tag::tag_flow:
-            measure(calib::Kind::flow);
-            break;
         case Tag::tag_temp:
-            measure(calib::Kind::temperature);
+            measure();
             break;
         case Tag::tag_second:
             // Comme l'écran du PA : le clic suit le libellé affiché, l'effacement se confirme

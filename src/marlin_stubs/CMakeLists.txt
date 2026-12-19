@@ -33,10 +33,10 @@ target_sources(
           skippable_gcode.cpp
   )
 
-# OneDrop3D : mesures par emplacement du MMU à la cellule de charge (F4 PA, F5/F6 débit et température, M2000
+# OneDrop3D : mesures par emplacement du MMU à la cellule de charge (F4 PA, F6 température, M2000
 # accélération du filament) ; M2003 (dilatation de la buse) aussi avec la compensation F2. Pas sur l'INDX (pas de MMU).
 if(HAS_LOADCELL AND HAS_MMU2)
-  target_sources(firmware PRIVATE M1994_od3d.cpp M1995_od3d.cpp M1996_od3d.cpp M2000_od3d.cpp)
+  target_sources(firmware PRIVATE M1994_od3d.cpp M1996_od3d.cpp M2000_od3d.cpp)
   if(HAS_NOZZLE_THERMAL_COMPENSATION)
     target_sources(firmware PRIVATE M2003_od3d.cpp)
   endif()

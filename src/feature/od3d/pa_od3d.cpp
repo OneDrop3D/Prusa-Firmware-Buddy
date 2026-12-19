@@ -182,7 +182,6 @@ namespace {
 
 void on_tool_change() {
     release_start_hold(); // T de départ sans M109 après la levée du verrou : le filament reculé revient avant la purge
-    calib::refresh_flow_limit(); // F5 : limite de débit de l'emplacement chargé
     e_jump::refresh(); // M2000 : F de l'emplacement (même K : set_axis_e_config ne serait pas appelé)
     if (!printer_wins()) {
         return;
@@ -262,7 +261,6 @@ void on_print_start(bool from_file) {
     // premier M572 posent le K de l'emplacement
     slicer_requested = NAN;
     told_far = 0;
-    calib::refresh_flow_limit(); // F5
     e_jump::refresh(); // M2000 : mesure faite ou effacée depuis (sans vider les files)
     // Mesure automatique avant le G-code de départ du fichier (file vide au départ : elle passe en premier, comme les
     // G-codes que Prusa y met pour un G-code mono-outil avec le MMU) ; elle décide elle-même s'il y a quelque chose à faire

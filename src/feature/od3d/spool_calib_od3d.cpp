@@ -2,7 +2,6 @@
 #include "spool_calib_od3d.hpp"
 #include "filament_memory_od3d.hpp"
 #include "live_od3d.hpp"
-#include "flow_limit_od3d.hpp"
 #include "force_probe_od3d.hpp"
 #include "measure_session_od3d.hpp"
 #include "pa_od3d.hpp"
@@ -35,17 +34,13 @@ namespace od3d::calib {
 
 // ---- Mémoire ----
 
-namespace {
-    std::atomic<float> applied_flow = 0.f;
-} // namespace
-
 Record record(uint8_t slot) {
     if (slot >= VirtualToolIndex::count) {
         return {};
     }
     Record r = od3d_store().od3d_spool_calib.get(slot);
     const uint8_t key = pa::key_for_slot(slot);
-    if (pa::adopt(r, key, r.has_flow() || r.has_min_temperature())) {
+    if (pa::adopt(r, key, r.has_min_temperature())) {
         od3d_store().od3d_spool_calib.set(slot, r); // une seule fois : mesure d'avant la clé, gardée pour cette configuration
     }
     return pa::if_key(r, key); // M-02 : autre buse ou matière : rien
@@ -59,38 +54,10 @@ void set_record(uint8_t slot, const Record &r) {
             od3d_store().od3d_spool_calib.set(slot, stamped);
         }
     }
-    refresh_flow_limit();
 }
 
 void clear(uint8_t slot) {
     set_record(slot, Record {});
-}
-
-bool flow_limit_enabled() {
-    return od3d_store().od3d_flow_limit.get();
-}
-
-void set_flow_limit_enabled(bool set) {
-    od3d_store().od3d_flow_limit.set(set);
-    refresh_flow_limit();
-}
-
-void refresh_flow_limit() {
-    // IMP-202 : la mesure de la bobine chargée est toujours prête ; le planificateur l'applique avec le réglage, ou
-    // d'office au-dessus de 100 % de vitesse (flow_limit::applies)
-    float flow = 0.f;
-    if (const auto tool = VirtualToolIndex::currently_selected_opt()) {
-        if (const Record r = record(tool->to_raw()); r.has_flow()) {
-            flow = std::clamp(flow_from_e1(r.max_flow_e1), flow_limit_floor, flow_ceiling);
-        }
-    }
-    flow_limit::always = flow_limit_enabled();
-    applied_flow = flow_limit::always ? flow : 0.f;
-    flow_limit::e_speed_mm_s = e_speed_limit(flow, flow_limit_floor, flow_ceiling, pa::filament_area_mm2);
-}
-
-float applied_flow_limit() {
-    return applied_flow.load();
 }
 
 // ---- Mesures ----
@@ -105,7 +72,6 @@ namespace {
     std::atomic<bool> running = false;
     std::atomic<uint16_t> runs = 0;
 
-    std::atomic<Kind> st_kind = Kind::flow;
     std::atomic<Phase> st_phase = Phase::idle;
     std::atomic<Error> st_error = Error::none;
     std::atomic<uint8_t> st_slot = 0;
@@ -151,8 +117,7 @@ namespace {
     }
 
     /// Début d'une mesure : état remis à zéro
-    void begin(Kind kind, uint8_t slot) {
-        st_kind = kind;
+    void begin(uint8_t slot) {
         st_slot = slot;
         st_step = 0;
         st_steps = 0;
@@ -235,8 +200,8 @@ namespace {
         return w.count >= min_window_points ? StepResult::ok : StepResult::no_signal;
     }
 
-    void record_step(FILE *csv, Kind kind, const StepPoint &p) {
-        metric_record_custom(&metric_od3d_calib, " kind=%ui,x=%.2f,force=%.2f,noise=%.3f", unsigned(kind), double(p.x), double(p.force_g), double(p.noise_g));
+    void record_step(FILE *csv, const StepPoint &p) {
+        metric_record_custom(&metric_od3d_calib, " x=%.2f,force=%.2f,noise=%.3f", double(p.x), double(p.force_g), double(p.noise_g));
         if (csv) {
             force_probe::csv_printf(csv, "R,%.2f,%.3f,%.3f\n", double(p.x), double(p.force_g), double(p.noise_g));
         }
@@ -258,7 +223,7 @@ namespace {
             return FilamentType::none;
         }
         if (type.parameters().is_flexible) {
-            fail(Error::flexible); // M-09 : la rampe pousserait un TPU jusqu'à 30 mm³/s
+            fail(Error::flexible); // M-09
             return FilamentType::none;
         }
         return type;
@@ -348,7 +313,6 @@ namespace {
 
 Status status() {
     return {
-        .kind = st_kind.load(),
         .phase = st_phase.load(),
         .error = st_error.load(),
         .slot = st_slot.load(),
@@ -376,127 +340,14 @@ const LastRun &last_run() {
     return last;
 }
 
-// ---- F5 ----
-
-void measure_flow(const FlowRequest &rq) {
-    begin(Kind::flow, rq.slot);
-    // Arrêt effacé à la fin, pas au départ (ECR-6) : un « Annuler » pendant que M1995 attend en file vaut pour cette
-    // mesure. Après l'état : l'interface lit l'état une fois runs changé
-    ScopeGuard count_run = [] {
-        stop_requested = false;
-        ++runs;
-    };
-
-    const FilamentType type = check_slot(rq.slot);
-    if (!type) {
-        return;
-    }
-    static std::array<float, LastRun::max_points> flows; // hors de la pile de Marlin (une seule mesure à la fois)
-    const float flow_max = std::min(rq.flow_max, flow_ceiling); // jamais au-delà du plafond sûr
-    const size_t expected = rq.flow_step > 0 && flow_max >= rq.flow_min ? size_t((flow_max - rq.flow_min) / rq.flow_step + 1e-3f) + 1 : 0;
-    const size_t n = pa::sweep_values(rq.flow_min, flow_max, rq.flow_step, flows);
-    KneeThresholds th;
-    th.excess = rq.excess;
-    if (!(rq.flow_min >= 0.5f) || !(rq.flow_step >= 0.5f) || n != expected || n < size_t(th.ref_points) + 2 || !(rq.step_s >= 1.5f && rq.step_s <= 6.f)
-        || !(rq.excess >= 0.05f && rq.excess <= 2.f) || !valid_place(rq.place)) {
-        fail(Error::bad_request);
-        return;
-    }
-    const FilamentTypeParameters material = type.parameters();
-    const int16_t temperature = std::clamp<int16_t>(rq.temperature > 0 ? rq.temperature : material.nozzle_temperature, EXTRUDE_MINTEMP + min_temperature_margin, session::max_temperature);
-    st_temperature = temperature;
-    st_steps = uint8_t(n);
-
-    running = true;
-    ScopeGuard not_running = [] { running = false; };
-    session::Session session(stop_requested); // réglages remis à la fin (PA, mouvements, consignes, maillage)
-    Layout layout;
-    if (!prepare(session, layout, rq.place, uint8_t(n), pattern::speed_for_flow(rq.place.bead, flow_max) * rq.step_s, material, temperature)) {
-        return;
-    }
-
-    FILE *csv = open_csv(rq.csv, "FL", rq.slot);
-    ScopeGuard close_csv = [&] {
-        if (csv) {
-            fclose(csv);
-        }
-    };
-    st_csv = csv != nullptr;
-    if (csv) {
-        force_probe::csv_printf(csv, "# OneDrop3D max flow (F5) slot %u, %s, %d C, %.1f to %.1f mm3/s by %.1f, %.1f s per step (max %.0f mm), printed lines %.2f x %.2f mm, excess %.2f\n",
-            unsigned(rq.slot + 1), material.name.data(), int(temperature), double(rq.flow_min), double(flow_max), double(rq.flow_step), double(rq.step_s),
-            double(layout.lines.length), double(rq.place.bead.width), double(rq.place.bead.height), double(rq.excess));
-        force_probe::csv_printf(csv, "# force up positive, zero above the line start. D,flow,t_s,x_mm,force_g / R,flow,force_g,noise_g / C,fit,flow,a,n,index,skipping\n");
-    }
-
-    st_phase = Phase::measuring;
-    last = no_run;
-    last.kind = Kind::flow;
-    last.slot = rq.slot;
-    static std::array<StepPoint, LastRun::max_points> pts; // hors de la pile de Marlin
-    size_t m = 0;
-    bool overload = false;
-    for (size_t i = 0; i < n; ++i) {
-        st_step = uint8_t(i + 1);
-        st_value = int16_t(std::lround(flows[i] * 10.f));
-        live::set(N_("Line %d/%d at %d mm3/s, force measured"), int(i + 1), int(n), int(std::lround(flows[i])));
-        StepPoint p;
-        const StepResult r = run_step(session, layout, uint8_t(i), flows[i], rq.step_s, flows[i], p, csv);
-        if (r != StepResult::ok) {
-            fail(r == StepResult::stopped ? Error::stopped : Error::weak_signal);
-            return;
-        }
-        pts[m++] = p;
-        last.point[m - 1] = p;
-        last.points = uint8_t(m);
-        record_step(csv, Kind::flow, p);
-        if (std::fabs(p.force_g) > max_force_g) {
-            overload = true;
-            break;
-        }
-        if (find_knee(std::span(pts.data(), m), false, th).fit == KneeFit::found) {
-            break; // coude confirmé : pas plus loin
-        }
-    }
-    Knee knee = find_knee(std::span(pts.data(), m), true, th);
-    if (overload && knee.fit == KneeFit::not_reached && m >= 2) {
-        // Force hors norme avant le coude : le palier précédent est le dernier sûr
-        knee.fit = KneeFit::found;
-        knee.skipping = true;
-        knee.flow = pts[m - 2].x;
-        knee.index = uint8_t(m - 1);
-    }
-    last.knee = knee;
-    if (csv) {
-        force_probe::csv_printf(csv, "C,%u,%.2f,%.4f,%.4f,%u,%u\n", unsigned(knee.fit), double(knee.flow), double(knee.a), double(knee.n), unsigned(knee.index), unsigned(knee.skipping));
-    }
-    if (knee.fit == KneeFit::weak_signal) {
-        fail(Error::weak_signal);
-        return;
-    }
-    if (knee.fit == KneeFit::too_few_points) {
-        fail(Error::too_few_points);
-        return;
-    }
-    Record rec = record(rq.slot);
-    rec.max_flow_e1 = flow_to_e1(knee.flow);
-    rec.flow_temperature = temperature;
-    if (knee.fit == KneeFit::not_reached) {
-        rec.flags = uint8_t(rec.flags | Record::flow_lower_bound);
-    } else {
-        rec.flags = uint8_t(rec.flags & ~Record::flow_lower_bound);
-    }
-    set_record(rq.slot, rec); // et la limite du planificateur
-    st_value = int16_t(rec.max_flow_e1);
-    fail(Error::none); // done
-}
-
 // ---- F6 ----
 
 void measure_temperature(const TempRequest &rq) {
-    begin(Kind::temperature, rq.slot);
+    begin(rq.slot);
+    // Arrêt effacé à la fin, pas au départ (ECR-6) : un « Annuler » pendant que M1996 attend en file vaut pour cette
+    // mesure. Après l'état : l'interface lit l'état une fois runs changé
     ScopeGuard count_run = [] {
-        stop_requested = false; // à la fin, comme F5 (ECR-6)
+        stop_requested = false;
         ++runs;
     };
 
@@ -545,7 +396,6 @@ void measure_temperature(const TempRequest &rq) {
     }
 
     last = no_run;
-    last.kind = Kind::temperature;
     last.slot = rq.slot;
     last.max_ratio = rq.max_ratio;
     static std::array<StepPoint, LastRun::max_points> pts; // hors de la pile de Marlin
@@ -580,7 +430,7 @@ void measure_temperature(const TempRequest &rq) {
         pts[m++] = p;
         last.point[m - 1] = p;
         last.points = uint8_t(m);
-        record_step(csv, Kind::temperature, p);
+        record_step(csv, p);
         if (std::fabs(p.force_g) > max_force_g) {
             overload = true;
             break;

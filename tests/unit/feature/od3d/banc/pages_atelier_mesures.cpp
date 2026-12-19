@@ -137,21 +137,17 @@ void rub_page(ui::Canvas &c, const MmuRubModel &m) {
 // ---- Débit et température ----
 
 SpoolCalibModel example_calib(bool curve) {
-    SpoolCalibModel m { .chrome = chrome_of(ui::raw("Emplacement 2 \xC2\xB7 D\xC3\xA9" "bit, temp.")) };
-    set(m.flow, curve ? "18.5 mm3/s" : "-");
-    m.has_flow = curve;
+    SpoolCalibModel m { .chrome = chrome_of(ui::raw("Emplacement 2 \xC2\xB7 Temp. min.")) };
     set(m.temperature, curve ? "<=180\xC2\xB0" : "-");
     m.has_temperature = curve;
-    set(m.line, curve ? "Limite : 18.5 mm3/s" : "PLA blanc");
-    m.limit = curve;
-    m.limit_on = curve;
+    set(m.line, "PLA blanc");
     if (curve) {
-        m.curve_title = ui::tr(N_("Force/flow"));
-        set(m.range, "2-30 mm3/s");
+        m.curve_title = ui::tr(N_("Force/temp."));
+        set(m.range, "215-180\xC2\xB0");
     }
-    set_wrapped(m.note, curve ? "D\xC3\xA9" "bit max mesur\xC3\xA9 : 18.5 mm3/s" : "Chargez cette bobine dans la buse pour la mesurer.", measure::note_columns);
-    m.enabled = { true, true, curve, curve, curve };
-    m.chrome.focus = curve ? SpoolCalibModel::tag_flow : SpoolCalibModel::tag_limit;
+    set_wrapped(m.note, curve ? "Temp. min. mesur\xC3\xA9" "e : 180\xC2\xB0" : "Chargez cette bobine dans la buse pour la mesurer.", measure::note_columns);
+    m.enabled = { true, curve, curve };
+    m.chrome.focus = curve ? SpoolCalibModel::tag_temp : SpoolCalibModel::tag_csv;
     return m;
 }
 

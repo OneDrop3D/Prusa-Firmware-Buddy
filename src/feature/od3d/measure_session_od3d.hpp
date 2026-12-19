@@ -27,6 +27,9 @@
 
 namespace od3d::session {
 
+/// Une mesure à la cellule de charge est en cours : réglages de Prusa, e_jump::refresh() attend la fin
+inline std::atomic<bool> session_open = false;
+
 inline constexpr uint8_t queue_depth = 5; ///< mouvements en file au plus : un arrêt prend effet en ~3 s
 inline constexpr float edge_margin = 10.f; ///< mm gardés aux bords du plateau
 inline constexpr float travel_speed_xy = 100.f;

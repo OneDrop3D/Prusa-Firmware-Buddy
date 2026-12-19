@@ -33,7 +33,7 @@ enum class Test : uint8_t {
     damping, ///< F33, M1997
     mpc, ///< F7, M306 T
     pa, ///< F4, M1994 par emplacement
-    max_flow, ///< F5, M1995 par emplacement
+    max_flow_retired, ///< F5 (M1995), retiré le 19/12 : indice enregistré gardé, plus d'entrée ni d'étape
     min_temp, ///< F6, M1996 par emplacement
     skew, ///< F15 : pièce imprimée à mesurer, à faire à la main
     mmu_ptfe, ///< F41, M1999 B1 : longueur du tube PTFE avant du MMU (une bobine préchargée, rien dans l'extrudeur)
@@ -66,7 +66,6 @@ enum Need : uint8_t {
     filament = 1 << 2, ///< une mesure par emplacement qui a une bobine, bobine chargée dans la buse
     mmu = 1 << 3, ///< MMU activé
     empty_bed = 1 << 4, ///< imprime ou palpe : plateau vide et propre confirmé avant
-    flow_limit = 1 << 5, ///< seulement avec « Limiter au débit mesuré » (le résultat ne sert qu'à lui)
     one_spool = 1 << 6, ///< une seule mesure, avec la bobine du premier emplacement qui en a une
     /// Série « Chauffe » (retour du 23/11 : une série à froid avec l'accéléromètre, une autre qui chauffe) : le test
     /// chauffe, ou veut l'extrudeur vide (déchargement à chaud, partagé avec la dilatation de la buse). Sans ce bit :
@@ -91,7 +90,7 @@ struct Entry {
 /// Dans l'ordre d'exécution : d'abord l'accéléromètre (buse froide, une seule pose), puis le MPC (il part de la buse
 /// froide), le tube PTFE et la dilatation de la buse (rien dans l'extrudeur : avant les chargements), la réponse du
 /// ventilateur (sans besoin), la vitesse de la poulie du MMU (après le tube PTFE : sa longueur fait l'avance rapide),
-/// puis par emplacement PA, débit, température minimale, accélération du filament (un seul chargement par bobine,
+/// puis par emplacement PA, température minimale, accélération du filament (un seul chargement par bobine,
 /// chauffe gardée ; l'ordre par emplacement est celui de cette liste ; build_steps() fait d'abord tous les tests sans
 /// Need::filament). Deux séries lancées séparément (Need::heated, series_tests()) :
 /// - « Accéléromètre », à froid : pose de l'accéléromètre (d'abord), phase stepping, input shaper,
@@ -114,7 +113,6 @@ inline constexpr std::array entries {
     Entry { Test::mmu_ptfe, mmu | one_spool | heated, 3, 1, true, true }, // longueur du tube : chaque chargement du MMU
     Entry { Test::nozzle_expansion, empty_bed | heated, 10, 1, true, false }, // après le tube PTFE : avec le MMU, l'extrudeur est déjà vide
     Entry { Test::pa, filament | empty_bed | heated, 3, 1, true, false }, // chargement compris ; motif compact, plateau palpé une fois par série
-    Entry { Test::max_flow, filament | empty_bed | flow_limit | heated, 3, 1, true, false }, // seulement avec « Limiter au débit mesuré »
     Entry { Test::min_temp, filament | empty_bed | heated, 7, 1, true, false },
     Entry { Test::skew, empty_bed | heated, 0, 1, false, false },
     Entry { Test::fan_response, 0, 2, 3, true, false }, // à froid, sans besoin : série « Accéléromètre » ; v2 : vibrations ; v3 : période étalonnée (V-08)
@@ -124,7 +122,7 @@ inline constexpr std::array entries {
     // erreurs du capteur sont possibles)
     Entry { Test::mmu_speed, mmu | one_spool | heated, 4, 1, false, false },
 };
-static_assert(entries.size() == size_t(Test::count) - 1, "une entrée par Test, sauf belts_retired");
+static_assert(entries.size() == size_t(Test::count) - 2, "une entrée par Test, sauf belts_retired et max_flow_retired");
 
 constexpr const Entry &entry(Test test) {
     for (const Entry &e : entries) {
@@ -176,10 +174,9 @@ enum class Accelerometer : uint8_t {
 struct Context {
     Accelerometer accelerometer = Accelerometer::unknown;
     bool mmu = false;
-    bool flow_limit = false;
     bool mpc = false; ///< M-16 : régulation MPC choisie (od3d_mpc_enabled) ; en PID, sa calibration ne sert à rien
     uint8_t spools = 0; ///< bit n : l'emplacement n a une bobine (utilisable)
-    /// Par test (indice Test), bit n : l'emplacement n a déjà une valeur pour la bobine en place (K du PA, débit maximal,
+    /// Par test (indice Test), bit n : l'emplacement n a déjà une valeur pour la bobine en place (K du PA,
     /// température minimale, accélération du filament ; effacée au changement de bobine)
     std::array<uint8_t, max_tests> measured {};
     /// Ordre des bobines pour les tests par bobine (spool_order()) ; les emplacements absents de spools sont ignorés

@@ -134,13 +134,6 @@ public:
     void click(IWindowMenu &) override;
 };
 
-/// F5 : « limiter au débit mesuré » : le planificateur ralentit ce qui dépasserait le débit maximal de la bobine
-class MI_FLOW_LIMIT final : public WI_ICON_SWITCH_OFF_ON_t {
-public:
-    MI_FLOW_LIMIT();
-    void OnChange(size_t) override;
-};
-
 /// F3 : relais de bobine permanents, interrupteur général
 class MI_SPOOL_JOIN final : public WI_ICON_SWITCH_OFF_ON_t {
 public:
@@ -201,18 +194,18 @@ public:
 };
 
 /// Calibrations avancées : leur résultat n'est pas appliqué tout seul, change peu la qualité, ou se mesure par bobine
-/// (PA et débit max, trop longs pour la calibration rapide, demande du 08/12) ; chacune seule, ou toutes à la suite par
+/// (PA, trop long pour la calibration rapide, demande du 08/12) ; chacune seule, ou toutes à la suite par
 /// l'assistant complet (seul chemin de l'accélération max utile et de la vérification de l'input shaper)
 class ScreenMenuAdvancedCalib final : public BasicScreenMenu<
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
-                                          MI_SECTION<N_("Measures")>, MI_CALIB_ALL, MI_CALIB_TEST_N<calib_registry::Test::pa>, MI_CALIB_TEST_N<calib_registry::Test::max_flow>,
+                                          MI_SECTION<N_("Measures")>, MI_CALIB_ALL, MI_CALIB_TEST_N<calib_registry::Test::pa>,
     #if HAS_ATTACHABLE_ACCELEROMETER()
                                           MI_ACCELEROMETER,
     #endif
 #endif
 #if HAS_LOADCELL() && HAS_MMU2()
-                                          // Réglages du PA et de la limite de débit, à côté de leurs mesures (08/12)
-                                          MI_SECTION<N_("Pressure advance")>, MI_PA_PRINTER_WINS, MI_PA_AUTO, MI_PA_LARGE, MI_FLOW_LIMIT,
+                                          // Réglages du PA, à côté de sa mesure (08/12)
+                                          MI_SECTION<N_("Pressure advance")>, MI_PA_PRINTER_WINS, MI_PA_AUTO, MI_PA_LARGE,
 #endif
                                           MI_SECTION<N_("Machine")>, MI_SPEED_MAP, MI_DAMPING,
 #if !HAS_INDX()

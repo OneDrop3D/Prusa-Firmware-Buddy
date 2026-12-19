@@ -185,8 +185,6 @@ namespace {
             return "MPC";
         case Test::pa:
             return "PA";
-        case Test::max_flow:
-            return N_("Flow");
         case Test::min_temp:
             return N_("Min temp");
         case Test::skew:
@@ -208,6 +206,7 @@ namespace {
         case Test::shaper_check:
             return N_("Shaper check");
         case Test::belts_retired:
+        case Test::max_flow_retired:
         case Test::count:
             break;
         }
@@ -343,7 +342,6 @@ namespace {
             return mpc_calibration_screen();
         case Test::pa:
             return ScreenFactory::ScreenWithArg<ScreenPa>(s.slot);
-        case Test::max_flow:
         case Test::min_temp:
             return ScreenFactory::ScreenWithArg<ScreenSpoolCalib>(s.slot);
         case Test::e_jump:
@@ -980,15 +978,14 @@ namespace {
             w.scaled(a[3], 1, " mm/s");
             break;
         case Test::pa:
-        case Test::max_flow:
         case Test::min_temp:
-            w.label(test == Test::pa ? N_("K per spool (before):") : (test == Test::max_flow ? N_("Max flow per spool, mm3/s (before):") : N_("Min temperature per spool, \xC2\xB0""C (material):")));
+            w.label(test == Test::pa ? N_("K per spool (before):") : N_("Min temperature per spool, \xC2\xB0""C (material):"));
             for (uint8_t slot = 0; slot < VirtualToolIndex::count; ++slot) {
                 if (a[slot] == none && b[slot] == none && !(assistant::context().spools & (1u << slot))) {
                     continue;
                 }
                 w.add("\n %d: ", slot + 1);
-                const int div = test == Test::pa ? 10000 : (test == Test::max_flow ? 10 : 1);
+                const int div = test == Test::pa ? 10000 : 1;
                 w.scaled(a[slot], div);
                 w.add(" (");
                 if (test == Test::min_temp) {
@@ -1032,6 +1029,7 @@ namespace {
 #endif
         case Test::skew:
         case Test::belts_retired:
+        case Test::max_flow_retired:
         case Test::count:
             break;
         }
@@ -1075,14 +1073,6 @@ namespace {
         if (const auto &a = assistant::numbers_after(Test::phase_stepping); done(Test::phase_stepping) && a[0] != none) {
             next(N_("motors"));
             w.add(" X -%d %%, Y -%d %%", int(a[0]), int(a[1] == none ? 0 : a[1]));
-        }
-        if (done(Test::max_flow)) {
-            const auto &a = assistant::numbers_after(Test::max_flow);
-            const int16_t best = *std::max_element(a.begin(), a.end());
-            if (best != none) {
-                next(N_("max flow"));
-                w.add(" %.1f mm3/s", best / 10.0);
-            }
         }
         if (const auto &a = assistant::numbers_after(Test::fan_response); done(Test::fan_response) && a[0] != none) {
             next(N_("part fan"));
@@ -1212,7 +1202,6 @@ namespace {
                 return ratio(st.step, st.steps);
             }
             return std::nullopt;
-        case Test::max_flow:
         case Test::min_temp:
             if (const calib::Status st = calib::status(); calib::is_running() && st.phase == calib::Phase::measuring) {
                 return ratio(st.step, st.steps);
@@ -1881,8 +1870,6 @@ namespace {
             return N_("MMU tube length\nFront PTFE, ~%d min");
         case Test::pa:
             return N_("Sharp corners\nPA, ~%d min per spool");
-        case Test::max_flow:
-            return N_("Max flow\n~%d min per spool");
         default:
             return name_of(test);
         }

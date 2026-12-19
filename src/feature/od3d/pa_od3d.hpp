@@ -76,7 +76,7 @@ bool stale(uint8_t slot);
 bool printer_wins();
 void set_printer_wins(bool set);
 
-/// M-09 : la bobine de l'emplacement est un filament flexible : jamais mesurée (M1994, M1995, M1996, assistant)
+/// M-09 : la bobine de l'emplacement est un filament flexible : jamais mesurée (M1994, M1996, assistant)
 bool flexible(uint8_t slot);
 
 /// Le réglage est actif et l'emplacement n'a pas de K valable (measured), sauf un flexible : « PA à mesurer »

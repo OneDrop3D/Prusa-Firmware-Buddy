@@ -68,8 +68,8 @@ Les titres de section sont entre crochets.
   - [Essentielles] Calibration rapide ;
   - les calibrations essentielles avec leur état : pose de l'accéléromètre, vibrations des moteurs (phase stepping), ondulations des pièces (input shaper), chauffe de la buse (MPC, en mode MPC), longueur du tube du MMU ;
   - [Avancées] **Calibrations avancées** :
-    - [Mesures] l'assistant complet, angles nets (PA) et débit maximal par bobine, accéléromètre disponible ;
-    - [Avance de pression] le PA de l'imprimante prime, PA automatique, grand motif, limiter au débit mesuré ;
+    - [Mesures] l'assistant complet, angles nets (PA) par bobine, accéléromètre disponible ;
+    - [Avance de pression] le PA de l'imprimante prime, PA automatique, grand motif ;
     - [Machine] vitesses critiques, amortissement, ventilateurs, dilatation de la buse, accélération du filament, équerrage ;
     - [Fonctions de Prusa] les menus Input shaper et Phase stepping de Prusa (couper, revenir aux valeurs d'origine).
 - **Impression** :

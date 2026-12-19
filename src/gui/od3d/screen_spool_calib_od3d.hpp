@@ -1,8 +1,7 @@
 /// @file
-/// OneDrop3D (F5, F6) : écran « Emplacement n · Débit, temp. », frère de l'écran PA (ouvert par son bouton
-/// « Débit, temp. »). Débit maximal et température minimale mesurés, courbe de force de la dernière mesure
-/// (force/débit avec la loi de référence et le coude, ou force/température avec le seuil), « Débit max » (M1995),
-/// « Temp. min » (M1996), « Annuler » / « Effacer », réglage « limiter au débit mesuré » et courbes sur la clé.
+/// OneDrop3D (F6) : écran « Emplacement n · Temp. min. », frère de l'écran PA (ouvert par son bouton « Temp. min. »).
+/// Température minimale mesurée, courbe de force de la dernière mesure avec le seuil, « Temp. min. » (M1996),
+/// « Annuler » / « Effacer » et courbes sur la clé.
 #pragma once
 
 #include "atelier_od3d.hpp"
@@ -49,7 +48,7 @@ private:
     void show_note();
     void show_values(); ///< la carte et le titre de la courbe
     void enable(uint8_t tag, bool on);
-    void measure(calib::Kind kind);
+    void measure();
 
     uint8_t slot;
     StringViewUtf8Parameters<4> title_params; ///< avant l'en-tête, qui garde le titre formaté
@@ -59,7 +58,7 @@ private:
     SpoolCalibGraph graph; ///< après les cibles : peinte après le flux de la page
     TabBar tabs;
 
-    bool pending = false; ///< M1995 / M1996 envoyé, pas encore commencé
+    bool pending = false; ///< M1996 envoyé, pas encore commencé
     uint16_t runs_at_request = 0;
     bool shown_running = false;
     bool shown_pending = false;

@@ -183,11 +183,9 @@ namespace {
         }
         case Test::mmu_speed:
             return mmu_speed::last().result == mmu_speed::Result::saved;
-        case Test::max_flow:
         case Test::min_temp: {
             const calib::Status st = calib::status();
-            const calib::Kind kind = s.test == Test::max_flow ? calib::Kind::flow : calib::Kind::temperature;
-            return st.kind == kind && st.phase == calib::Phase::done && st.slot == s.slot;
+            return st.phase == calib::Phase::done && st.slot == s.slot;
         }
 #else
         default: // INDX : série « Chauffe » absente
@@ -195,6 +193,7 @@ namespace {
 #endif
         case Test::skew:
         case Test::belts_retired:
+        case Test::max_flow_retired:
         case Test::count:
             break;
         }
@@ -334,10 +333,9 @@ namespace {
                 n[s.slot % n.size()] = int16_t(r.k_e4);
             }
             break;
-        case Test::max_flow:
         case Test::min_temp:
-            if (const calib::Record r = calib::record(s.slot); s.test == Test::max_flow ? r.has_flow() : r.has_min_temperature()) {
-                n[s.slot % n.size()] = s.test == Test::max_flow ? int16_t(r.max_flow_e1) : r.min_temperature;
+            if (const calib::Record r = calib::record(s.slot); r.has_min_temperature()) {
+                n[s.slot % n.size()] = r.min_temperature;
             }
             break;
         case Test::e_jump: // F de l'emplacement avec son K : la mesure d'avant (ou 120 de Prusa), puis la nouvelle
@@ -349,6 +347,7 @@ namespace {
 #endif
         case Test::skew:
         case Test::belts_retired:
+        case Test::max_flow_retired:
         case Test::count:
             break;
         }
@@ -356,7 +355,7 @@ namespace {
 
 #if HAS_LOADCELL() && HAS_MMU2()
     /// Consigne du plateau qu'attendra une étape qui imprime ou palpe : celle de la dilatation, sinon celle de la matière
-    /// (M1994, M1995 et M1996 sans B, comme level_bed())
+    /// (M1994 et M1996 sans B, comme level_bed())
     int16_t bed_for(const Step &s) {
         if (s.test == Test::nozzle_expansion) {
             return nozzle_expansion::bed_temperature;
@@ -434,7 +433,7 @@ namespace {
         // l'extrudeur et le sélecteur vides : déchargement d'abord ; de même pour la dilatation de la buse (M2003), si le
         // capteur de l'extrudeur voit du filament
         const auto loaded = VirtualToolIndex::currently_selected_opt();
-        const bool prints = s.test == Test::pa || s.test == Test::max_flow || s.test == Test::min_temp;
+        const bool prints = s.test == Test::pa || s.test == Test::min_temp;
         const bool needs_load = (prints || s.test == Test::e_jump) && filament_memory::loaded_slot() != s.slot; // F43
         // Matière inconnue : pas de déchargement, M702 la demanderait en pleine série ; le test refuse de lui-même
         const bool needs_unload = (((s.test == Test::mmu_ptfe || s.test == Test::mmu_speed) && loaded) || (s.test == Test::nozzle_expansion && nozzle_expansion::filament_loaded())) // M2003 : buse vide
@@ -548,7 +547,6 @@ Context context() {
     ctx.accelerometer_clipped = HAS_ATTACHABLE_ACCELEROMETER();
 #if HAS_LOADCELL() && HAS_MMU2()
     ctx.mmu = config_store().mmu2_enabled.get();
-    ctx.flow_limit = calib::flow_limit_enabled();
     ctx.mpc = od3d_store().od3d_mpc_enabled.get(); // M-16
     std::array<int16_t, VirtualToolIndex::count> bed {}, nozzle {};
     for (uint8_t i = 0; i < VirtualToolIndex::count; ++i) {
@@ -563,7 +561,6 @@ Context context() {
         // Déjà mesuré pour la bobine en place (effacé au changement de bobine) : pas refait sans le demander
         const uint8_t bit = uint8_t(1u << i);
         ctx.measured[size_t(Test::pa)] |= pa::measured(i) ? bit : 0; // même critère que le PA automatique
-        ctx.measured[size_t(Test::max_flow)] |= calib::record(i).has_flow() ? bit : 0;
         ctx.measured[size_t(Test::min_temp)] |= calib::record(i).has_min_temperature() ? bit : 0;
         ctx.measured[size_t(Test::e_jump)] |= e_jump::record(i).has_jump() ? bit : 0;
     }
@@ -727,7 +724,6 @@ namespace {
                 pa::request_stop();
             }
             break;
-        case Test::max_flow:
         case Test::min_temp:
             if (calib::is_running()) {
                 calib::request_stop();

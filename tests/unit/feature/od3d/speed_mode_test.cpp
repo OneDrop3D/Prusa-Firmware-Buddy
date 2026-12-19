@@ -1,6 +1,5 @@
 // OneDrop3D (retour du 26/11) : modes de vitesse et bridage des ventilateurs en Silencieux.
 #include <feature/od3d/speed_mode_od3d.hpp>
-#include <feature/od3d/flow_limit_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -63,14 +62,4 @@ TEST_CASE("speed modes: IMP-202, a fast mode waits for the end of the first laye
     CHECK(start(Mode::faster) == 100);
     waiting = -1; // vitesse choisie à l'écran (marlin_server) ou fin de l'impression
     CHECK_FALSE(step_waiting(100, 1.f));
-}
-
-TEST_CASE("flow limit: IMP-202, the measured limit applies above 100 % even when the setting is off") {
-    using od3d::flow_limit::applies;
-    CHECK_FALSE(applies(false, 100));
-    CHECK_FALSE(applies(false, 80));
-    CHECK(applies(false, 130));
-    CHECK(applies(false, 250));
-    CHECK(applies(true, 100)); // « Limiter au débit mesuré » : à toute vitesse
-    CHECK(applies(true, 80));
 }

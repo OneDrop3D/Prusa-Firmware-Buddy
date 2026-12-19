@@ -231,19 +231,6 @@ void MI_MESH_REDO::click(IWindowMenu &) {
 
 #endif
 
-#if HAS_LOADCELL() && HAS_MMU2()
-// ---- Limite de débit (F5) ----
-
-// Vaut dès maintenant pour l'emplacement chargé ; la mesure se lance depuis la fiche de la bobine (PA › Débit, temp.).
-MI_FLOW_LIMIT::MI_FLOW_LIMIT()
-    : WI_ICON_SWITCH_OFF_ON_t(calib::flow_limit_enabled(), _("Limit to measured flow\nSlows moves above the spool's max flow"), &img::nozzle_16x16) {}
-
-void MI_FLOW_LIMIT::OnChange(size_t) {
-    calib::set_flow_limit_enabled(value());
-}
-
-#endif
-
 #if !HAS_INDX()
 // ---- Température de la buse (F2) ----
 

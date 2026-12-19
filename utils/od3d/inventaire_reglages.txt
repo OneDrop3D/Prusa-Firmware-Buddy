@@ -9,7 +9,6 @@ MI_CALIB_ALL
 MI_CALIB_ASSISTANT
 MI_CALIB_TEST_N<calib_registryTestaccel_mount>
 MI_CALIB_TEST_N<calib_registryTestinput_shaper>
-MI_CALIB_TEST_N<calib_registryTestmax_flow>
 MI_CALIB_TEST_N<calib_registryTestmmu_ptfe>
 MI_CALIB_TEST_N<calib_registryTestmpc>
 MI_CALIB_TEST_N<calib_registryTestpa>
@@ -77,7 +76,6 @@ MI_E_JUMP
 MI_FAN_CHECK
 MI_FAN_LEAD
 MI_FILAMENT_CHANGE_PREHEAT_ALL
-MI_FLOW_LIMIT
 MI_FLOW_TEMP
 MI_FLOW_TEMP_BOOST
 MI_FLOW_TEMP_MAX_BOOST

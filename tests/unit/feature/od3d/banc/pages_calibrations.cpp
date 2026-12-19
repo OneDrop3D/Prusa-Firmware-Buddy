@@ -378,7 +378,7 @@ PaPage pa(const char *k, const char *sub, const char *alert, bool curve, Measure
 void pas() {
     MeasureFoot f = foot("Imprime une ligne d'essai par K \xC3\xA0 l'avant du plateau.", pa_lines);
     f.buttons = { action_button(false, N_("Measure"), &img::nozzle_16x16), { .label = ui::tr(N_("Clear")), .look = ui::Look::danger },
-        { .label = ui::tr(N_("Flow, temp.")) } };
+        { .label = ui::tr(N_("Min. temp.")) } };
     f.enabled = 0b101;
     show("calib-pa", pa("-", "Non mesur\xC3\xA9", "PA \xC3\xA0 mesurer", false, f));
     MeasureFoot b = busy("Ligne 3/8 : K = 0.0300", pa_lines, 37);

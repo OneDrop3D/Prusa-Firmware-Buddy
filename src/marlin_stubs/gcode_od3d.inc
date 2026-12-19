@@ -54,9 +54,6 @@
             break;
 #endif
 #if HAS_LOADCELL() && HAS_MMU2()
-        case 1995: // OneDrop3D (F5)
-            PrusaGcodeSuite::M1995();
-            break;
         case 1996: // OneDrop3D (F6)
             PrusaGcodeSuite::M1996();
             break;

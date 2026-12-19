@@ -11300,34 +11300,9 @@ msgstr ""
 msgid "Clean resume"
 msgstr "Ripresa pulita"
 
-#: src/gui/od3d/screen_menu_od3d.cpp
-msgid ""
-"Limit to measured flow\n"
-"Slows moves above the spool's max flow"
-msgstr ""
-"Limita al flusso misurato\n"
-"Rallenta oltre il flusso max della bobina"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Flow, temp."
-msgstr "Flusso, temp."
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-msgid "Max flow"
-msgstr "Flusso max"
-
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Min. temperature"
 msgstr "Temp. minima"
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-#, c-format
-msgid "Limit: %s mm3/s"
-msgstr "Limite %s mm3/s"
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-msgid "Force/flow"
-msgstr "Forza/flusso"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Force/temp."
@@ -11335,20 +11310,12 @@ msgstr "Forza/temp."
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 #, c-format
-msgid "Slot %d · Flow/temp"
-msgstr "Slot %d · Flusso/T"
+msgid "Slot %d · Min. temp."
+msgstr "Slot %d · Temp. min."
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Min. temp."
 msgstr "Temp. min."
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-msgid "Flow limit: on"
-msgstr "Limite flusso: on"
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-msgid "Flow limit: off"
-msgstr "Limite flusso: off"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 #, c-format
@@ -11368,11 +11335,6 @@ msgstr "Ugello a %d° (%d/%d)"
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Another measurement is running."
 msgstr "Un'altra misura è in corso."
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-#, c-format
-msgid "Max flow measured: %s mm3/s"
-msgstr "Flusso max misurato: %s mm3/s"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 #, c-format
@@ -11523,26 +11485,12 @@ msgstr "Salvare K = %s (linea %d) per questa bobina?"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 #, c-format
-msgid "Line at %s mm3/s (%d/%d)"
-msgstr "Linea a %s mm3/s (%d/%d)"
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-#, c-format
 msgid "Line at %d° (%d/%d)"
 msgstr "Linea a %d° (%d/%d)"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Prints test lines at the bed front."
 msgstr "Stampa linee di test sul fronte."
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-msgid ""
-"Clean sheet in place, front of the bed free? The bed heats up, its front is "
-"probed, then lines are printed there faster and faster (5 to 8 min). Start?"
-msgstr ""
-"Piastra pulita montata, fronte del piano libero? Il piano si scalda, il "
-"fronte viene sondato, poi vi si stampano linee sempre più veloci (5-8 min). "
-"Avviare?"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid ""
@@ -12420,10 +12368,6 @@ msgid "K per spool (before):"
 msgstr "K per bobina (prima):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Max flow per spool, mm3/s (before):"
-msgstr "Flusso max per bobina, mm3/s (prima):"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Min temperature per spool, °C (material):"
 msgstr "Temp. minima per bobina, °C (materiale):"
 
@@ -12442,10 +12386,6 @@ msgstr "(stimato)"
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "motors"
 msgstr "motori"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "max flow"
-msgstr "flusso max"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "%d h max"
@@ -13056,10 +12996,6 @@ msgstr "Linea di test %d/%d, K = 0.%03d"
 #: src/feature/od3d/live_od3d.hpp
 msgid "Loading slot %d into the nozzle"
 msgstr "Caricamento slot %d nell'ugello"
-
-#: src/feature/od3d/live_od3d.hpp
-msgid "Line %d/%d at %d mm3/s, force measured"
-msgstr "Linea %d/%d a %d mm3/s, forza misurata"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Line %d/%d at %d°C, force measured"
@@ -13943,15 +13879,6 @@ msgid ""
 msgstr ""
 "Angoli netti\n"
 "PA, ~%d min per bobina"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-#, c-format
-msgid ""
-"Max flow\n"
-"~%d min per spool"
-msgstr ""
-"Flusso massimo\n"
-"~%d min per bobina"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format

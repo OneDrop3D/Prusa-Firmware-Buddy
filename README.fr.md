@@ -114,7 +114,7 @@ Tout ce qui suit est dans les deux versions, sauf la dernière liste.
 **Calibration**
 - Un assistant enchaîne les tests, puis montre les chiffres.
 - ✅ Pressure advance mesuré par la cellule de charge sur des lignes imprimées, pour chaque bobine.
-- Débit maximal et température minimale de chaque bobine.
+- Température minimale de chaque bobine.
 - Avec un accéléromètre : vitesses critiques, amortissement, et vérification du filtre de l'input shaper.
 - Dilatation de la buse, réponse du ventilateur de pièce, accélération du filament, équerrage XY.
 - Régulation MPC de la température de la buse. Facultative et expérimentale : le PID de Prusa reste le réglage d'origine.

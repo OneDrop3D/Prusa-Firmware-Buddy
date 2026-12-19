@@ -34,7 +34,6 @@ bool applicable(const Entry &e, const Context &ctx) {
     return !((e.needs & accelerometer) && ctx.accelerometer == Accelerometer::no)
         && !((e.needs & mmu) && !ctx.mmu)
         && !((e.needs & (filament | one_spool)) && !ctx.spools)
-        && !((e.needs & flow_limit) && !ctx.flow_limit)
         && !(e.test == Test::mpc && !ctx.mpc) // M-16 : pas de bit de Need libre
         && !(e.test == Test::accel_mount && !ctx.accelerometer_clipped)
         && !((e.needs & heated) && !ctx.heated_tests);
@@ -248,8 +247,6 @@ bool step_gcode(const Step &step, std::span<char> out) {
         return write(out, "M306 T");
     case Test::pa:
         return pa_gcode(step.slot, out);
-    case Test::max_flow:
-        return write(out, "M1995 P%u", unsigned(step.slot));
     case Test::min_temp:
         return write(out, "M1996 P%u", unsigned(step.slot));
     case Test::mmu_ptfe:
@@ -270,6 +267,7 @@ bool step_gcode(const Step &step, std::span<char> out) {
         return write(out, "M2002 P%u", unsigned(step.slot));
     case Test::skew:
     case Test::belts_retired:
+    case Test::max_flow_retired:
     case Test::count:
         break;
     }

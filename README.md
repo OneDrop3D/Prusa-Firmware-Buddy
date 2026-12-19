@@ -114,7 +114,7 @@ Everything below is in both versions, except the last list.
 **Calibration**
 - An assistant runs the tests one after the other, then shows the numbers.
 - ✅ Pressure advance measured by the load cell on printed lines, for each spool.
-- Maximum flow and minimum temperature for each spool.
+- Minimum temperature for each spool.
 - With an accelerometer: critical speeds, damping, and a check of the input shaper filter.
 - Nozzle expansion, part fan response, filament acceleration, XY skew.
 - MPC control of the nozzle temperature. Optional and experimental: Prusa's PID stays the default.

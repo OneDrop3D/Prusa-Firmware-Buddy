@@ -208,7 +208,6 @@ void M1998(); //< OneDrop3D (F29) : descente douce du plateau (démarrer, arrêt
 void M1999(); //< OneDrop3D (F41) : tube PTFE avant du MMU mesuré
 void M2002(); //< OneDrop3D (N4) : vitesse de la poulie du MMU mesurée
 void M2007(); //< OneDrop3D (T188) : test de frottement du MMU
-void M1995(); //< OneDrop3D (F5) : débit maximal d'un emplacement (cellule de charge)
 void M1996(); //< OneDrop3D (F6) : température minimale d'un emplacement (cellule de charge)
 void M2001(); //< OneDrop3D (N3) : temps de montée du ventilateur pièce, règle l'avance de F26
 void M2003(); //< OneDrop3D : dilatation de la buse mesurée (cellule de charge), par buse

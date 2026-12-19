@@ -26,7 +26,7 @@ Records all_done() {
 }
 
 Context full(Accelerometer accel = Accelerometer::yes) {
-    return Context { .accelerometer = accel, .mmu = true, .flow_limit = true, .mpc = true, .spools = 0b00101 };
+    return Context { .accelerometer = accel, .mmu = true, .mpc = true, .spools = 0b00101 };
 }
 
 /// Comme full(), chaque bobine déjà mesurée (K, débit…)
@@ -69,22 +69,15 @@ TEST_CASE("calib_registry: built-in accelerometer, no mount check (CORE One L)")
     CHECK((select(full(), none, true) & test_bit(Test::accel_mount))); // CORE One : toujours proposée
 }
 
-TEST_CASE("calib_registry: spools and flow limit") {
+TEST_CASE("calib_registry: no measure per spool without a spool") {
     const Records none {};
     Context ctx = full();
     ctx.spools = 0;
-    uint32_t m = select(ctx, none, true);
+    const uint32_t m = select(ctx, none, true);
     CHECK_FALSE((m & test_bit(Test::pa)));
     CHECK_FALSE((m & test_bit(Test::min_temp)));
     CHECK_FALSE((m & test_bit(Test::e_jump))); // une mesure par bobine
     CHECK((m & test_bit(Test::mpc)));
-
-    ctx = full();
-    ctx.flow_limit = false;
-    m = select(ctx, none, true);
-    CHECK_FALSE((m & test_bit(Test::max_flow))); // son résultat ne sert qu'à « limiter au débit mesuré »
-    CHECK((m & test_bit(Test::pa)));
-    CHECK((m & test_bit(Test::min_temp)));
 }
 
 TEST_CASE("calib_registry: MPC only while the MPC regulates (M-16)") {
@@ -156,7 +149,7 @@ TEST_CASE("calib_registry: steps order") {
     // 7 à l'accéléromètre, MPC, tube PTFE, dilatation de la buse, ventilateurs, puis 3 mesures pour chacune des 2 bobines
     // (l'accélération du filament et la vitesse de la poulie se mesurent à la main, N-04 et U-03)
     constexpr size_t accel_steps = 7;
-    REQUIRE(n == accel_steps + 1 + 1 + 1 + 1 + 3 * 2);
+    REQUIRE(n == accel_steps + 1 + 1 + 1 + 1 + 2 * 2);
 
     // Accéléromètre d'abord (une seule pose) : sa pose vérifiée en premier, puis le phase stepping ; l'accélération max
     // utile après l'input shaper (elle mesure avec son filtre), la vérification du filtre ensuite
@@ -178,12 +171,12 @@ TEST_CASE("calib_registry: steps order") {
     CHECK(steps[accel_steps + 2].test == Test::nozzle_expansion);
     CHECK(steps[accel_steps + 3].test == Test::fan_response);
 
-    // Puis par bobine : PA, débit, température minimale en dernier (elle finit sous la température de la matière : rien
+    // Puis par bobine : PA, température minimale en dernier (elle finit sous la température de la matière : rien
     // ne remonte après elle) ; un seul chargement par bobine
-    const Test per_slot[] = { Test::pa, Test::max_flow, Test::min_temp };
-    for (size_t k = 0; k < 6; ++k) {
-        CHECK(steps[accel_steps + 4 + k].test == per_slot[k % 3]);
-        CHECK(steps[accel_steps + 4 + k].slot == (k < 3 ? 0 : 2));
+    const Test per_slot[] = { Test::pa, Test::min_temp };
+    for (size_t k = 0; k < 4; ++k) {
+        CHECK(steps[accel_steps + 4 + k].test == per_slot[k % 2]);
+        CHECK(steps[accel_steps + 4 + k].slot == (k < 2 ? 0 : 2));
     }
 
     // Jamais le test manuel
@@ -247,7 +240,7 @@ TEST_CASE("calib_registry: G-codes") {
         return step_gcode(s, out) ? std::string_view(out.data()) : std::string_view("-");
     };
     CHECK(gcode({ Test::pa, 2 }) == "M1994 P2 V1"); // motif compact, même avec « Grand motif PA »
-    CHECK(gcode({ Test::max_flow, 4 }) == "M1995 P4");
+    CHECK(gcode({ Test::max_flow_retired, 4 }) == "-"); // M1995 retiré le 19/12
     CHECK(gcode({ Test::min_temp, 0 }) == "M1996 P0");
     CHECK(gcode({ Test::input_shaper }) == "M1959 A");
     CHECK(gcode({ Test::phase_stepping }) == "M1977 U A");
@@ -299,7 +292,7 @@ TEST_CASE("calib_registry: the bed heats for the next test during what does not 
     CHECK(bed_step(s, at(Test::nozzle_expansion), true) == at(Test::nozzle_expansion));
     // Bobine suivante : pendant son chargement, pour son PA ; jamais pendant une mesure (motif)
     CHECK(bed_step(s, at(Test::pa, 2), true) == at(Test::pa, 2));
-    CHECK_FALSE(bed_step(s, at(Test::max_flow), false).has_value());
+    CHECK_FALSE(bed_step(s, at(Test::min_temp), false).has_value());
     CHECK_FALSE(bed_step(s, n, false).has_value());
     // Seuls les tests du MMU laissent le plateau libre
     for (const Entry &e : entries) {
@@ -515,7 +508,7 @@ TEST_CASE("calib_registry: two series, cold with the accelerometer and heating")
         }
     }
     // Chauffe : MPC, tube PTFE (extrudeur vidé à chaud, comme pour la dilatation), dilatation, par bobine
-    for (const Test t : { Test::mpc, Test::mmu_ptfe, Test::nozzle_expansion, Test::pa, Test::max_flow, Test::min_temp }) {
+    for (const Test t : { Test::mpc, Test::mmu_ptfe, Test::nozzle_expansion, Test::pa, Test::min_temp }) {
         CHECK((heat & test_bit(t)));
     }
     CHECK_FALSE(((cold | heat) & test_bit(Test::e_jump))); // N-04 : à la main seulement
@@ -592,16 +585,16 @@ TEST_CASE("calib_registry: quick calibration = the essential tests, in a row (08
     CHECK((essential_mask() & ~automatic_mask()) == 0); // toutes lancées par l'assistant
     CHECK((essential_mask() & needs_mask(Need::filament)) == 0); // aucune par bobine
     // Par bobine, informations, réglages à appliquer à la main, ou modèle de Prusa déjà appliqué : avancées
-    for (const Test t : { Test::pa, Test::max_flow, Test::damping, Test::speed_map, Test::accel_limit, Test::shaper_check, Test::fan_response,
+    for (const Test t : { Test::pa, Test::damping, Test::speed_map, Test::accel_limit, Test::shaper_check, Test::fan_response,
              Test::nozzle_expansion, Test::min_temp, Test::skew, Test::e_jump, Test::mmu_speed }) {
         CHECK_FALSE((essential_mask() & test_bit(t)));
     }
 
-    // Durée : 1 + 8 + 6 à froid, 12 + 3 en chauffe = 30 min, quel que soit le nombre de bobines (74 avec tout, 2 bobines)
+    // Durée : 1 + 8 + 6 à froid, 12 + 3 en chauffe = 30 min, quel que soit le nombre de bobines (68 avec tout, 2 bobines)
     const Context ctx = full();
     const uint32_t quick = select(ctx, Records {}, false) & essential_mask();
     CHECK(minutes(quick, ctx, quick) == 30);
-    CHECK(minutes(automatic_mask(), ctx, automatic_mask()) == 74); // 79 avec les courroies
+    CHECK(minutes(automatic_mask(), ctx, automatic_mask()) == 68); // 79 avec les courroies
     Context five = full();
     five.spools = 0b11111;
     CHECK(minutes(select(five, Records {}, false) & essential_mask(), five, essential_mask()) == 30);

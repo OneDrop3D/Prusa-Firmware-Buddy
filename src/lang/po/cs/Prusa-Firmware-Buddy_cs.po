@@ -11080,34 +11080,9 @@ msgstr ""
 msgid "Clean resume"
 msgstr "Čistý start"
 
-#: src/gui/od3d/screen_menu_od3d.cpp
-msgid ""
-"Limit to measured flow\n"
-"Slows moves above the spool's max flow"
-msgstr ""
-"Omezit na naměřený průtok\n"
-"Zpomalí pohyby nad max. průtokem cívky"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Flow, temp."
-msgstr "Průt., tepl."
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-msgid "Max flow"
-msgstr "Max průt."
-
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Min. temperature"
 msgstr "Min. teplota"
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-#, c-format
-msgid "Limit: %s mm3/s"
-msgstr "Limit: %s mm3/s"
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-msgid "Force/flow"
-msgstr "Síla/průt."
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Force/temp."
@@ -11115,20 +11090,12 @@ msgstr "Síla/tepl."
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 #, c-format
-msgid "Slot %d · Flow/temp"
-msgstr "Slot %d · Průt./tepl."
+msgid "Slot %d · Min. temp."
+msgstr "Slot %d · Min. tepl."
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Min. temp."
 msgstr "Min. tepl."
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-msgid "Flow limit: on"
-msgstr "Limit průtoku: zap."
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-msgid "Flow limit: off"
-msgstr "Limit průtoku: vyp."
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 #, c-format
@@ -11148,11 +11115,6 @@ msgstr "Tryska chladne na %d° (%d/%d)"
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Another measurement is running."
 msgstr "Probíhá jiné měření."
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-#, c-format
-msgid "Max flow measured: %s mm3/s"
-msgstr "Max. průtok: %s mm3/s"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 #, c-format
@@ -11303,26 +11265,12 @@ msgstr "Uložit K = %s (čára %d) pro tuto cívku?"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 #, c-format
-msgid "Line at %s mm3/s (%d/%d)"
-msgstr "Čára při %s mm3/s (%d/%d)"
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-#, c-format
 msgid "Line at %d° (%d/%d)"
 msgstr "Čára při %d° (%d/%d)"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Prints test lines at the bed front."
 msgstr "Vytiskne zkušební čáry vpředu."
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-msgid ""
-"Clean sheet in place, front of the bed free? The bed heats up, its front is "
-"probed, then lines are printed there faster and faster (5 to 8 min). Start?"
-msgstr ""
-"Čistá podložka na místě, přední okraj volný? Podložka se zahřeje, její okraj"
-" se prosonduje a vytisknou se tam stále rychlejší čáry (5 až 8 min). "
-"Spustit?"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid ""
@@ -12191,10 +12139,6 @@ msgid "K per spool (before):"
 msgstr "K na cívku (před):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Max flow per spool, mm3/s (before):"
-msgstr "Max. průtok na cívku, mm3/s (před):"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Min temperature per spool, °C (material):"
 msgstr "Min. teplota na cívku, °C (materiál):"
 
@@ -12213,10 +12157,6 @@ msgstr "(odhad)"
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "motors"
 msgstr "motory"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "max flow"
-msgstr "max průt."
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "%d h max"
@@ -12822,10 +12762,6 @@ msgstr "Zkušební čára %d/%d, K = 0.%03d"
 #: src/feature/od3d/live_od3d.hpp
 msgid "Loading slot %d into the nozzle"
 msgstr "Zavádění slotu %d do trysky"
-
-#: src/feature/od3d/live_od3d.hpp
-msgid "Line %d/%d at %d mm3/s, force measured"
-msgstr "Čára %d/%d při %d mm3/s, měří se síla"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Line %d/%d at %d°C, force measured"
@@ -13702,15 +13638,6 @@ msgid ""
 msgstr ""
 "Ostré rohy\n"
 "PA, ~%d min na cívku"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-#, c-format
-msgid ""
-"Max flow\n"
-"~%d min per spool"
-msgstr ""
-"Max. průtok\n"
-"~%d min na cívku"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format

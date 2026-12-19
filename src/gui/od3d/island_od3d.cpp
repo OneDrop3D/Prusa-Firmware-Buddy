@@ -127,7 +127,7 @@ namespace {
         }
         if (calib::is_running()) {
             const calib::Status s = calib::status();
-            f.process = s.kind == calib::Kind::flow ? Process::flow : Process::min_temp;
+            f.process = Process::min_temp;
             f.slot = s.slot;
             f.stage = s.phase == calib::Phase::settling ? Stage::step : stage_of(s.phase, s.steps);
             f.step = s.step;
@@ -208,7 +208,6 @@ namespace {
 #if HAS_LOADCELL() && HAS_MMU2()
         case Process::pa:
             return ScreenFactory::ScreenWithArg<ScreenPa>(f.slot);
-        case Process::flow:
         case Process::min_temp:
             return ScreenFactory::ScreenWithArg<ScreenSpoolCalib>(f.slot);
         case Process::hit_test:
@@ -252,8 +251,6 @@ namespace {
         switch (process) {
         case Process::pa:
             return string_view_utf8::MakeCPUFLASH("PA");
-        case Process::flow:
-            return _("Flow");
         case Process::min_temp:
             return _("Min temp");
         case Process::speed_map:

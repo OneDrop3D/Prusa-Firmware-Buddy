@@ -168,8 +168,8 @@ TEST_CASE("accéléromètre (ACC-1) : pesanteur à l'arrêt") {
     CHECK(gravity_plausible(0, 0, 9.81f));
     CHECK(gravity_plausible(-6.9f, 6.9f, 0.4f)); // puce inclinée, comme sur la tête de la CORE One
     CHECK_FALSE(gravity_plausible(0, 0, 0)); // bus à 0
-    constexpr float lsb = 2.f * 9.80665f / 32767.f; // un pas de ±2 g (raw_to_accel de Prusa)
+    constexpr float lsb = 4.f * 9.80665f / 32767.f; // un pas de ±4 g (raw_to_accel de Prusa, 9.2.1)
     CHECK_FALSE(gravity_plausible(-lsb, -lsb, -lsb)); // bus à 1 : 0xFFFF = -1
-    CHECK_FALSE(gravity_plausible(0, 0, 19.6f)); // saturé à 2 g
+    CHECK_FALSE(gravity_plausible(0, 0, 39.2f)); // saturé à 4 g
     CHECK_FALSE(gravity_plausible(0, 3.f, 0));
 }

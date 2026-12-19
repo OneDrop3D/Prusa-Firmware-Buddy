@@ -5,22 +5,13 @@
 
 //***********************
 //*** RS485 configuration
-// TODO: Implement DMA reading and decrease this priority. Currently it has to be high so that
 
 inline constexpr size_t RS485_BUFFER_SIZE = 256; // Modbus specification needs 256 Bytes
 
-inline constexpr uint32_t RS485_BAUDRATE = 230400;
-inline constexpr uint32_t RS485_STOP_BITS = UART_STOPBITS_1;
-inline constexpr uint32_t RS485_PARITY = UART_PARITY_NONE;
-
-inline constexpr uint32_t RS485_ASSERTION_TIME = 16;
-inline constexpr uint32_t RS485_DEASSERTION_TIME = 16;
-
-// Modbus specification requires at least 3.5 char delay between frames, one character uses 11 bits
-inline constexpr uint32_t RS485_RX_TIMEOUT_BITS = 33;
-
 #define RS485_DE_SIGNAL_GPIO_PORT GPIOA
 #define RS485_DE_SIGNAL_GPIO_PIN  GPIO_PIN_12
+// PA12 is USART1_DE, so the USART raises the pin for exactly the transmission
+inline constexpr bool RS485_USART_DRIVES_DE = true;
 
 //***********************
 //*** Modbus configuration

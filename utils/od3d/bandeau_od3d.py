@@ -11,11 +11,14 @@ Largeurs de ui::status_band et ui::header_parts (ui_od3d.cpp) : bandeau de x 40 
 texte à 8 px de lui, marge droite de 12 ; « Annuler » 9 caractères + 2 × 2 ; chevron 10 + 8.
 
   mesure     le tableau, par langue
-  verifier   échoue si une langue passe sous le plancher (PLANCHERS : la mesure du 11/12 après correction)
+  verifier   échoue si une langue passe sous le plancher (PLANCHERS : la mesure du 11/12 après correction), ou si un mot
+             d'un bloc de l'écran Impression est coupé (17/12 : 12 caractères par ligne, deux lignes au plus, une seule
+             au-dessus d'une valeur)
 """
 
 import re
 import sys
+import textwrap
 from pathlib import Path
 
 import polib
@@ -60,6 +63,23 @@ def textes(langue):
     return en_cours, echecs
 
 
+# Blocs de l'écran Impression (page_printing_od3d : 152 px, l'icône, 114 px de texte)
+COLONNES = 12
+AVEC_VALEUR = ['Speed', 'Live Z', 'Pressure']
+
+
+def blocs_coupes():
+    ecran = (RACINE / 'src' / 'gui' / 'od3d' / 'screen_printing_od3d.cpp').read_text(encoding='utf-8')
+    mots = re.findall(r'assign\(model\.(?:adjust|pause|stop), ui::tr\(N_\("([^"]+)"\)\)\)', ecran)
+    assert len(mots) > 10, 'libellés des blocs introuvables'
+    for langue in LANGUES:
+        _ = traducteur(langue)
+        for m in sorted({*mots, *AVEC_VALEUR, 'Sleep'}):
+            lignes = textwrap.wrap(_(m), COLONNES, break_long_words=False, break_on_hyphens=False)
+            if len(lignes) > (1 if m in AVEC_VALEUR else 2) or any(len(ligne) > COLONNES for ligne in lignes):
+                yield f'{langue} : « {_(m)} »'
+
+
 def mesure():
     lignes = {}
     for langue in LANGUES:
@@ -80,7 +100,10 @@ def main():
         sous = [f'{langue} : {lignes[langue][:3]} sous {p}' for langue, p in PLANCHERS.items() if any(v < m for v, m in zip(lignes[langue], p))]
         for s in sous:
             print(f'::error::Bandeau : moins de textes entiers qu\'avant (raccourcir le texte ou la traduction) : {s}')
-        if sous:
+        coupes = list(blocs_coupes())
+        for b in coupes:
+            print(f"::error::Bloc de l'écran Impression coupé : {b}")
+        if sous or coupes:
             sys.exit(1)
 
 

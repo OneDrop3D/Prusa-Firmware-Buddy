@@ -25,7 +25,6 @@ namespace {
     constexpr uint8_t nothing = 0xff;
 
     Window window; ///< fil de Marlin
-    std::atomic<bool> possible = false;
     std::atomic<bool> open_now = false;
     std::atomic<uint8_t> asked = nothing; ///< outil × 16 + emplacement
     std::atomic<Refusal> refusal = Refusal::none;
@@ -53,10 +52,6 @@ namespace {
 
 } // namespace
 
-bool is_possible() {
-    return possible;
-}
-
 bool is_open() {
     return open_now;
 }
@@ -77,7 +72,6 @@ Refusal take_refusal() {
 void on_print_start(bool from_file_start) {
     const GCodeInfo &info = GCodeInfo::getInstance();
     window.open(from_file_start && info.get_first_tool() && !info.is_singletool_gcode() && !info.is_od3d_stylo());
-    possible = window.state() == Refusal::none;
     asked = nothing;
     refusal = Refusal::none;
 }
@@ -98,7 +92,6 @@ void step() {
         });
     }
     Refusal now = window.state();
-    possible = now == Refusal::none;
     // Ni pendant une pause, un arrêt ou une reprise, ni pendant une commande du MMU (changement de filament à la main)
     if (now == Refusal::none && (marlin_vars().print_state != marlin_server::State::Printing || MMU2::mmu2.commandInProgressManager.isCommandInProgress())) {
         now = Refusal::busy;

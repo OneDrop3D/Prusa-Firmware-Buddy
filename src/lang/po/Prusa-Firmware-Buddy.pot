@@ -9010,3 +9010,4 @@ msgstr ""
 #: src/gui/screen/selftest/screen_manual_belt_tuning.cpp:45
 msgid "tighten"
 msgstr ""
+

@@ -18,6 +18,8 @@
     #include <xl_enclosure.hpp>
 #endif
 
+#include <feature/chamber/chamber.hpp>
+
 namespace buddy {
 
 ChamberFiltration &chamber_filtration() {
@@ -98,6 +100,10 @@ void ChamberFiltration::step() {
         return;
     }
 
+    // The filtration fan would blow out the warm air the chamber waits for.
+    // Asked before taking the lock, the chamber has a lock of its own.
+    const bool filtration_allowed = !chamber().heating_requested();
+
     std::lock_guard _lg(mutex_);
 
     if (!is_enabled()) {
@@ -133,6 +139,11 @@ void ChamberFiltration::step() {
     } else {
         output_pwm_ = {};
         last_filtration_need_s_ = std::nullopt;
+    }
+
+    // The need is still recorded above, so the post print filtration runs once the chamber no longer asks for heat
+    if (!filtration_allowed) {
+        output_pwm_ = {};
     }
 
     const auto commit_unaccounted_filter_usage = [&](int min_s = 1) {

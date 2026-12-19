@@ -4,6 +4,7 @@
 
 #include <i_window_menu_item.hpp>
 #include <gui/menu_item/menu_item_select_menu.hpp>
+#include <WindowMenuSwitch.hpp>
 
 namespace od3d {
 
@@ -12,6 +13,15 @@ class MI_MMU_AXES final : public IWindowMenuItem {
 public:
     MI_MMU_AXES();
     void click(IWindowMenu &) override;
+};
+
+/// Réglages › Lumières › « Animations de la barre » (17/12) : la barre LED aux couleurs du filament, ou comme Prusa
+class MI_LED_BAR final : public MenuItemSwitch {
+public:
+    MI_LED_BAR();
+
+protected:
+    bool on_item_selected(const OnItemSelectedArgs &args) override;
 };
 
 /// Contrôle › « Musique des moteurs » (F18) : ouvre l'écran de la musique des moteurs
@@ -28,22 +38,19 @@ public:
     void click(IWindowMenu &) override;
 };
 
-/// Ajuster › « Vitesse » (retour du 26/11) : les modes de vitesse et le réglage à la main (screen_printing_od3d.cpp)
+/// Paramètres › « Vitesse » (retour du 26/11) : les modes de vitesse et le réglage à la main (screen_printing_od3d.cpp)
 class MI_SPEED_MODES final : public IWindowMenuItem {
 public:
     MI_SPEED_MODES();
     void click(IWindowMenu &) override;
 };
 
-/// Ajuster › « Bobines » (17/12) : change la bobine d'un outil pendant la chauffe, avant son chargement (spool_remap).
-/// Cachée quand la fenêtre est fermée pour cette impression, éteinte le temps d'une pause (screen_mmu_od3d.cpp)
+/// Paramètres › « Bobines » (17/12) : la couleur que le fichier demande et la bobine de chaque outil ; la bobine se change
+/// jusqu'à son chargement (ScreenSpoolMap, screen_mmu_od3d.cpp). Cachée sans MMU et pour un fichier stylo
 class MI_SPOOL_REMAP final : public IWindowMenuItem {
 public:
     MI_SPOOL_REMAP();
     void click(IWindowMenu &) override;
-
-protected:
-    void Loop() override;
 };
 
 /// Réglages › Fonctions OneDrop3D › « Amortissement des axes » (F33) : ζ et Q de X et Y, à appliquer à l'input shaper

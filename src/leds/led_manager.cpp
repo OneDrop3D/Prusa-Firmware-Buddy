@@ -14,6 +14,7 @@
 #include <feature/od3d/sleep_od3d.hpp> // OneDrop3D (F39)
 #include <option/has_od3d_ui.h>
 #if HAS_OD3D_UI()
+    #include <gui/od3d/led_bar_od3d.hpp> // OneDrop3D
     #include <gui/od3d/sleep_gui_od3d.hpp> // OneDrop3D (F39)
 #endif
 
@@ -134,6 +135,13 @@ void LEDManager::update() {
 #endif
 
     auto data = status_leds_handler.led_data();
+#if HAS_OD3D_UI()
+    const od3d::led_bar::Frame od3d_frame = od3d::led_bar::frame(data); // OneDrop3D : le filament qui avance, la chauffe, l'impression
+    data = od3d_frame.bar;
+    [[maybe_unused]] const ColorRGBW bed = od3d_frame.bed;
+#else
+    [[maybe_unused]] const ColorRGBW bed = data[1];
+#endif
     const bool dark = od3d::sleep::lights_off(); // OneDrop3D (F39) : barre d'état et LED du plateau éteintes en veille
 
     auto &status_leds = get_status_leds();
@@ -145,7 +153,7 @@ void LEDManager::update() {
 
 #if XBUDDY_EXTENSION_VARIANT_IS_STANDARD()
     // Bed LEDs copy LCD status bar strip
-    buddy::xbuddy_extension().set_bed_leds_color(dark ? 0 : data[1].data);
+    buddy::xbuddy_extension().set_bed_leds_color(dark ? 0 : bed.data);
 #elif XBUDDY_EXTENSION_VARIANT_IS_iX()
     // Colored leds show the status LEDs color, unanimated
     auto &design_strip_handler = AFSDesignStripHandler::instance();
@@ -158,7 +166,7 @@ void LEDManager::update() {
 
 #if HAS_AC_CONTROLLER()
     // If we are printing set status as progress, otherwise static color
-    auto color = ColorRGBW(data[1].r, data[1].g, data[1].b, data[1].w);
+    auto color = bed;
     leds::AcControllerLedsHandler::update(color, marlin_vars().sd_percent_done);
 #endif
 

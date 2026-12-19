@@ -2,13 +2,16 @@
 /// OneDrop3D (UI-13) : Réglages › « Filaments » : les préréglages de Prusa (PLA, PETG…) modifiables.
 /// Filaments › un préréglage › buse, buse en attente, plateau, chambre (cible, minimum, maximum), chacun par l'éditeur
 /// de valeur ; « Rétablir la valeur de Prusa » par champ ou pour tout le préréglage. Les modifications sont dans
-/// config_store (od3d_preset_overrides) et passent par FilamentType::parameters() (feature/od3d/filament_presets_od3d.hpp).
+/// od3d_store (od3d_preset_overrides) et passent par FilamentType::parameters() (feature/od3d/filament_presets_od3d.hpp).
+/// Sous la buse, le plateau et la chambre, une case : le préréglage passe devant le fichier pendant l'impression
+/// (preset_priority). Modifier la valeur coche la case, revenir à celle de Prusa la décoche.
 /// Menus de Prusa dessinés en style G (menu_od3d) : doigt et molette ; aucun windowEvent redéfini.
 #pragma once
 
 #include <basic_screen_menu.hpp>
 #include <filament.hpp>
 #include <feature/od3d/filament_presets_math_od3d.hpp>
+#include <feature/od3d/preset_priority_math_od3d.hpp>
 #include <WindowItemFormatableLabel.hpp>
 #include <WindowMenuItems.hpp>
 
@@ -18,6 +21,7 @@
 namespace od3d {
 
 namespace fp = filament_presets;
+namespace pp = preset_priority;
 
 /// Réglages › « Filaments »
 class MI_FILAMENT_PRESETS final : public IWindowMenuItem {
@@ -84,6 +88,24 @@ public:
         : MI_PRESET_FIELD(f) {}
 };
 
+/// La case d'une valeur : prioritaire sur le fichier
+class MI_PRESET_PRIORITY : public WI_ICON_SWITCH_OFF_ON_t {
+protected:
+    explicit MI_PRESET_PRIORITY(pp::Param param);
+    void OnChange(size_t) override;
+    void Loop() override; ///< suit la valeur modifiée ou rétablie
+
+private:
+    pp::Param param;
+};
+
+template <pp::Param p>
+class MI_PRESET_PRIORITY_N final : public MI_PRESET_PRIORITY {
+public:
+    MI_PRESET_PRIORITY_N()
+        : MI_PRESET_PRIORITY(p) {}
+};
+
 /// Ouvre « Rétablir la valeur de Prusa »
 class MI_PRESET_RESTORE final : public IWindowMenuItem {
 public:
@@ -91,9 +113,11 @@ public:
     void click(IWindowMenu &) override;
 };
 
-class ScreenFilamentPreset final : public BasicScreenMenu<MI_PRESET_FIELD_N<fp::nozzle>, MI_PRESET_FIELD_N<fp::nozzle_preheat>, MI_PRESET_FIELD_N<fp::bed>,
-                                       MI_PRESET_FIELD_N<fp::chamber_target>, MI_PRESET_FIELD_N<fp::chamber_min>, MI_PRESET_FIELD_N<fp::chamber_max>,
-                                       MI_PRESET_RESTORE> {
+class ScreenFilamentPreset final : public BasicScreenMenu<
+                                       MI_SECTION<N_("Nozzle")>, MI_PRESET_FIELD_N<fp::nozzle>, MI_PRESET_PRIORITY_N<pp::nozzle>, MI_PRESET_FIELD_N<fp::nozzle_preheat>,
+                                       MI_SECTION<N_("Bed")>, MI_PRESET_FIELD_N<fp::bed>, MI_PRESET_PRIORITY_N<pp::bed>,
+                                       MI_SECTION<N_("Chamber")>, MI_PRESET_FIELD_N<fp::chamber_target>, MI_PRESET_PRIORITY_N<pp::chamber>, MI_PRESET_FIELD_N<fp::chamber_min>,
+                                       MI_PRESET_FIELD_N<fp::chamber_max>, MI_PRESET_RESTORE> {
 public:
     ScreenFilamentPreset();
 };

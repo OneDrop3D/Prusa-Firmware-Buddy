@@ -1,0 +1,1 @@
+target_sources(firmware PRIVATE htcontroller_selftest.cpp screen_htcontroller_selftest.cpp)

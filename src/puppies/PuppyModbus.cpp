@@ -32,19 +32,6 @@ LIGHTMODBUS_WARN_UNUSED ModbusError modbusStaticAllocator([[maybe_unused]] Modbu
     return MODBUS_OK;
 }
 
-CommunicationStatus aggregate_communication_status(std::initializer_list<CommunicationStatus> statuses) {
-    bool any_error = false;
-    bool all_skipped = true;
-    for (auto status : statuses) {
-        any_error |= (status == CommunicationStatus::ERROR);
-        all_skipped &= (status == CommunicationStatus::SKIPPED);
-    }
-
-    return any_error  ? CommunicationStatus::ERROR //
-        : all_skipped ? CommunicationStatus::SKIPPED
-                      : CommunicationStatus::OK;
-}
-
 PuppyModbus::ErrorLogSupressor::ErrorLogSupressor() {
     LOG_COMPONENT(Modbus).lowest_severity = logging::Severity::critical;
 }
@@ -127,6 +114,11 @@ ModbusError PuppyModbus::static_exception_callback(const ModbusMaster *master, u
     (void)function;
     puppy_modbus.last_exception_code = code;
     return MODBUS_ERROR_OTHER;
+}
+
+bool PuppyModbus::last_request_rejected() const {
+    return last_exception_code == MODBUS_EXCEP_ILLEGAL_FUNCTION || last_exception_code == MODBUS_EXCEP_ILLEGAL_ADDRESS
+        || last_exception_code == MODBUS_EXCEP_ILLEGAL_VALUE;
 }
 
 PuppyModbus::SingleRequestResult PuppyModbus::make_single_request(RequestTiming *const timing) {
@@ -235,7 +227,7 @@ CommunicationStatus PuppyModbus::make_request(RequestTiming *const timing, size_
 ModbusDevice::ModbusDevice(uint8_t unit)
     : unit(unit) {}
 
-CommunicationStatus PuppyModbus::read_input(uint8_t unit, bool *data, uint16_t count, uint16_t address, uint32_t &timestamp_ms, uint32_t max_age_ms) {
+CommunicationStatus PuppyModbus::read_input(uint8_t unit, bool *data, uint16_t count, uint16_t address, uint32_t &timestamp_ms, uint32_t max_age_ms, size_t retries) {
     if (max_age_ms && last_ticks_ms() - timestamp_ms < max_age_ms) {
         return CommunicationStatus::SKIPPED;
     }
@@ -251,7 +243,7 @@ CommunicationStatus PuppyModbus::read_input(uint8_t unit, bool *data, uint16_t c
 
     active_value = { data, unit, address, count };
 
-    const auto status = make_request(nullptr);
+    const auto status = make_request(nullptr, retries);
     if (status == CommunicationStatus::OK) {
         timestamp_ms = last_ticks_ms();
     } else {
@@ -260,7 +252,7 @@ CommunicationStatus PuppyModbus::read_input(uint8_t unit, bool *data, uint16_t c
     return status;
 }
 
-CommunicationStatus PuppyModbus::read_input(uint8_t unit, uint16_t *data, uint16_t count, uint16_t address, RequestTiming *const timing, uint32_t &timestamp_ms, uint32_t max_age_ms) {
+CommunicationStatus PuppyModbus::read_input(uint8_t unit, uint16_t *data, uint16_t count, uint16_t address, RequestTiming *const timing, uint32_t &timestamp_ms, uint32_t max_age_ms, size_t retries) {
     if (max_age_ms && last_ticks_ms() - timestamp_ms < max_age_ms) {
         return CommunicationStatus::SKIPPED;
     }
@@ -272,7 +264,7 @@ CommunicationStatus PuppyModbus::read_input(uint8_t unit, uint16_t *data, uint16
 
     active_value = { data, unit, address, count };
 
-    const auto status = make_request(timing);
+    const auto status = make_request(timing, retries);
     if (status == CommunicationStatus::OK) {
         timestamp_ms = last_ticks_ms();
     } else {
@@ -374,7 +366,8 @@ bool PuppyModbus::read_input_registers_impl(modbus::ServerAddress server_address
         address,
         nullptr,
         timestamp_ms,
-        0);
+        0,
+        default_retries);
     return status == CommunicationStatus::OK;
 }
 

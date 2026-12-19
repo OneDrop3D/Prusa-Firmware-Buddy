@@ -10,6 +10,9 @@
 #include <common/marlin_vars.hpp>
 #include <error_codes.hpp>
 #include <feature/od3d/load_cancel_od3d.hpp>
+#include <feature/od3d/pause_reason_od3d.hpp>
+#include <feature/print_status_message/print_status_message_formatter_buddy.hpp>
+#include <feature/print_status_message/print_status_message_mgr.hpp>
 #include <fsm_loadunload_type.hpp>
 #include <i18n.h>
 #include <marlin_client.hpp>
@@ -49,6 +52,8 @@ namespace {
     bool stop_on_error = false; ///< « Stop » répondu à une erreur : l'opération s'arrête depuis l'erreur
     std::optional<uint16_t> sounded; ///< dernière phase vue, son bip joué (rien : pas d'opération)
     bool sounding = false; ///< cette phase a sonné : son son s'arrête avec elle
+    pause_reason::Reason pause = pause_reason::Reason::none; ///< relue avec la machine : le texte et son numéro vont ensemble
+    uint8_t pause_count = 0;
 
     constexpr const char *dot = " \xC2\xB7 ";
 
@@ -416,6 +421,19 @@ const char *text() {
     StringBuilder sb(out);
     std::array<char, 32> action;
     uint16_t step = 0;
+    if (shows_pause()) {
+        if (pause != pause_reason::Reason::mmu_silent) { // l'impression attend le MMU : elle n'est pas en pause
+            sb.append_string_view(_("Pause"));
+            sb.append_string(dot);
+        }
+        // Un fichier qui se met en pause dit souvent pourquoi lui-même (M117 avant M601)
+        if (const auto msg = print_status_message().current_message(); msg && pause == pause_reason::Reason::file) {
+            PrintStatusMessageFormatterBuddy::format(sb, msg.message);
+        } else {
+            sb.append_string_view(_(pause_reason::text(pause)));
+        }
+        return out.data();
+    }
     if (s.active && s.need != Need::fix) {
         // L'action toujours, puis l'étape, ou ce que devient l'appui sur « Annuler » (UI-01)
         action_text(action, s.action, s.slot);
@@ -458,6 +476,10 @@ void gui_step() {
     const uint32_t now_ms = ticks_ms();
     if (!limiter.check(now_ms)) {
         return;
+    }
+    if (const auto r = pause_reason::shown(); r != pause) {
+        pause = r;
+        ++pause_count;
     }
     const auto state = marlin_vars().peek_fsm_states([](const fsm::States &s) { return s[ClientFSM::Load_unload]; });
     Sample s;
@@ -542,8 +564,12 @@ const Failure &failure() {
     return tracker.failure();
 }
 
+bool shows_pause() {
+    return pause != pause_reason::Reason::none && (!tracker.now().active || pause == pause_reason::Reason::mmu_silent);
+}
+
 uint8_t serial() {
-    return tracker.serial();
+    return tracker.serial() + pause_count;
 }
 
 void dismiss_failure() {

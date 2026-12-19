@@ -4,8 +4,9 @@
 /// Sur la CORE One (xBuddy + carte d'extension), seules deux LED sont en couleur : la barre d'état sous l'écran (LED RGB)
 /// et le bandeau sous le plateau (RGBW, branché sur la carte d'extension), qui recopie la barre d'état. La barre
 /// principale de la chambre est blanche seulement (une voie PWM) : elle ne peut pas prendre une couleur.
-/// Prusa garde la main : impression (bleu), terminé (vert), avertissement et chauffe (jaune), erreur (rouge), et ses
-/// réglages (LED d'état coupées, veille, atténuation). Le thème ne remplace que l'état « repos », éteint chez Prusa.
+/// Prusa garde la main : terminé (vert), avertissement (jaune), erreur (rouge), et ses réglages (LED d'état coupées, veille,
+/// atténuation). Le thème ne remplace que l'état « repos », éteint chez Prusa ; pendant une chauffe, une opération du
+/// filament et l'impression, la barre a ses propres couleurs (led_bar_od3d.hpp, « Animations de la barre »).
 #pragma once
 
 #include <atomic>

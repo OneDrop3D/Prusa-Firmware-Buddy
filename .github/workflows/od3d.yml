@@ -21,10 +21,10 @@ jobs:
         run: python3 utils/od3d/inventaire_reglages.py verifier
       - name: Fichiers de Prusa touchés - liste de doc/od3d/surface_prusa.txt à jour
         # Toucher un nouveau fichier de Prusa doit être un choix visible dans la revue (doc/od3d/FUSION_PRUSA.md). Seule
-        # l'étiquette de Prusa de version.txt est récupérée, sans son historique (dépôt public : aucun jeton de plus)
+        # l'étiquette de Prusa notée en tête de la liste est récupérée, sans son historique (dépôt public : aucun jeton de plus)
         run: |
           python3 utils/od3d/surface_prusa.py --test
-          tag="v$(cat version.txt)"
+          tag=$(sed -n '1s/.*comparés à \(v[^ ]*\) :.*/\1/p' doc/od3d/surface_prusa.txt)
           git fetch --depth=1 --no-tags https://github.com/prusa3d/Prusa-Firmware-Buddy.git "refs/tags/$tag:refs/tags/$tag"
           python3 utils/od3d/surface_prusa.py verifier
       - name: Thèmes - table C++ à jour, palettes lisibles, aucune couleur de palette figée hors d'un écran

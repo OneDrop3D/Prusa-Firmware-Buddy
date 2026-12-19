@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """OneDrop3D (refonte du 10/12, D8) : les fichiers de Prusa que nous modifions, pour garder la reprise de Prusa facile.
 
-Compare la branche (HEAD) à l'étiquette de Prusa de version.txt (9.1.0 : v9.1.0). Pour chaque fichier de Prusa modifié
+Compare la branche (HEAD) à l'étiquette de Prusa reprise, notée en tête de doc/od3d/surface_prusa.txt. Pour chaque fichier de Prusa modifié
 ou supprimé : lignes ajoutées, lignes retirées, nombre de blocs (git diff -U0). Ne comptent pas :
   - nos fichiers : « od3d » dans le chemin (src/gui/od3d, doc/od3d, utils/od3d, .github/workflows/od3d.yml, *_od3d.cpp…) ;
   - les traductions .po (fusionnées par fusion_po_prusa.py) ;
   - les fichiers que nous avons créés, même sans « od3d » dans le nom : Prusa ne les a pas.
 
-    surface_prusa.py ecrire     # réécrit doc/od3d/surface_prusa.txt (après un choix voulu)
+    surface_prusa.py ecrire [étiquette]  # réécrit doc/od3d/surface_prusa.txt (après un choix voulu) ; étiquette : après une
+                                         # reprise de Prusa (v9.2.1-alpha), sinon la même qu'avant
     surface_prusa.py verifier   # échoue si la liste des fichiers n'est plus celle de doc/od3d/surface_prusa.txt (CI)
     surface_prusa.py --test     # auto-test sur un petit diff fabriqué
 
@@ -48,8 +49,11 @@ def surface(patch):
     return fichiers
 
 
-def mesurer():
-    etiquette = 'v' + open(os.path.join(RACINE, 'version.txt'), encoding='utf-8').read().strip()
+def etiquette_de(entete):
+    return re.search(r'comparés à (v\S+) :', entete).group(1)
+
+
+def mesurer(etiquette):
     if subprocess.run(['git', 'rev-parse', '-q', '--verify', f'refs/tags/{etiquette}^{{commit}}'], cwd=RACINE,
                       capture_output=True).returncode:
         sys.exit(f"Étiquette {etiquette} absente : git fetch --depth=1 --no-tags "
@@ -120,6 +124,7 @@ def self_test():
     assert not est_a_nous('src/common/marlin_server.cpp') and not est_a_nous('src/lang/po/Prusa-Firmware-Buddy.pot')
     t = texte('v9.1.0', {c: v for c, v in s.items() if not est_a_nous(c)})
     assert '3 fichiers, +2 -4 lignes, 4 blocs' in t and t.splitlines()[3] == '0\t2\t1\tlib/old file.c', t
+    assert etiquette_de(t) == 'v9.1.0' and etiquette_de(texte('v9.2.1-alpha', {})) == 'v9.2.1-alpha'
     assert ecarts({'a', 'b'}, {'b', 'c'}) == (['c'], ['a'])
     print('surface_prusa : auto-test OK')
 
@@ -130,7 +135,12 @@ def main():
         return self_test()
     if action not in ('ecrire', 'verifier'):
         sys.exit(__doc__)
-    etiquette, fichiers = mesurer()
+    if action == 'ecrire' and len(sys.argv) > 2:
+        etiquette = sys.argv[2]
+    else:
+        with open(REFERENCE, encoding='utf-8') as f:
+            etiquette = etiquette_de(f.readline())
+    etiquette, fichiers = mesurer(etiquette)
     a, r = sum(v[0] for v in fichiers.values()), sum(v[1] for v in fichiers.values())
     if action == 'ecrire':
         with open(REFERENCE, 'w', encoding='utf-8') as f:

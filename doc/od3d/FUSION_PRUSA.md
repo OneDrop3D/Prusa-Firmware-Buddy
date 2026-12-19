@@ -68,7 +68,8 @@ Le vérifier : `git merge-base --is-ancestor v9.1.0 vX.Y.Z && echo oui`.
 5. Après un ajout voulu au menu : `inventaire_reglages.py ecrire`, et le commit le montre.
 6. `python3 utils/od3d/check_window_events.py` : chaque menu de Prusa relaie encore ses événements à sa base (BUG-2).
 7. Refaire le compte du §2.7 : même total de marques `OneDrop3D`. S'il en manque, trouver le crochet perdu (ou repris par Prusa).
-8. `python3 utils/od3d/surface_prusa.py ecrire` : la liste se compare maintenant à `vX.Y.Z`.
+8. `python3 utils/od3d/surface_prusa.py ecrire vX.Y.Z` : la liste se compare maintenant à cette étiquette (la CI la lit là ;
+   une alpha s'écrit en entier : `v9.2.1-alpha`, alors que `version.txt` dit `9.2.1`).
 9. Relire le diff de `doc/od3d/surface_prusa.txt`. Un fichier qui sort de la liste : Prusa a repris notre changement.
 
 ## 5. Compiler et tester sur GitHub

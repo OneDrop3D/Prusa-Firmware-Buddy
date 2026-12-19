@@ -52,11 +52,11 @@ TEST_CASE("métadonnées : températures impossibles ignorées") {
     parse_metadata(info, "temperature", "nan,1e30,-5,240");
     parse_metadata(info, "bed_temperature", "inf");
     parse_metadata(info, "stylos", "1e30");
-    CHECK(info.nozzle[0] == 0);
-    CHECK(info.nozzle[1] == 0);
-    CHECK(info.nozzle[2] == 0);
-    CHECK(info.nozzle[3] == 240);
-    CHECK(info.bed_other == 0);
+    CHECK(info.temps[0].nozzle == 0);
+    CHECK(info.temps[1].nozzle == 0);
+    CHECK(info.temps[2].nozzle == 0);
+    CHECK(info.temps[3].nozzle == 240);
+    CHECK(info.temps[0].bed == 0);
     CHECK(info.pens == 0);
 }
 
@@ -72,7 +72,7 @@ TEST_CASE("métadonnées : INDX à 8 têtes, les têtes 6 à 8 comptent (IF-02)"
     CHECK(info.total_grams() < 7.51f);
     CHECK(std::string(info.types[5].data()) == "PETG");
     CHECK(std::string(info.types[7].data()) == "PVA");
-    CHECK(info.nozzle[7] == 220);
+    CHECK(info.temps[7].nozzle == 220);
 }
 
 TEST_CASE("métadonnées : couleur demandée par outil, pas celles du profil") {
@@ -83,8 +83,8 @@ TEST_CASE("métadonnées : couleur demandée par outil, pas celles du profil") {
     parse_metadata(info, "extruder_colour", "#FF8000;#DB5182;#3EC0FF;#00FC00;#FBEB7D");
     parse_metadata(info, "filament used [g]", "0.00, 0.00, 12.00, 30.00, 0.00");
     parse_metadata(info, "filament_type", "PLA;PLA;PETG;PLA;PLA");
-    CHECK(info.colours[2] == Family::unknown);
-    CHECK(info.colours[3] == Family::green);
+    CHECK_FALSE(info.colours[2]);
+    CHECK(info.colours[3] == Color::from_raw(0x00FC00)); // la couleur exacte : l'écran la montre
     CHECK(info.tool(0).need_g == 0); // pas employé
     CHECK(info.tool(2).need_g == 14); // 12 g et 10 %, au gramme au-dessus
     CHECK(std::string(info.tool(2).material) == "PETG");
@@ -93,9 +93,9 @@ TEST_CASE("métadonnées : couleur demandée par outil, pas celles du profil") {
     // Une couleur illisible ne compte pas ; un élément vide arrête la lecture, comme GCodeInfo au départ
     FileInfo odd;
     parse_metadata(odd, "extruder_colour", "\"\"; #FF0000 ;;#0000FF");
-    CHECK(odd.colours[0] == Family::unknown);
-    CHECK(odd.colours[1] == Family::red);
-    CHECK(odd.colours[3] == Family::unknown);
+    CHECK_FALSE(odd.colours[0]);
+    CHECK(odd.colours[1] == Color::from_raw(0xFF0000));
+    CHECK_FALSE(odd.colours[3]);
 }
 
 TEST_CASE("Avant l'impression : 5 lignes, puis deux colonnes de 4 (IF-02)") {
@@ -136,15 +136,15 @@ TEST_CASE("Avant l'impression : une alerte en entier ou pas du tout") {
 
 TEST_CASE("métadonnées : température de buse par outil (F6)") {
     FileInfo info;
-    CHECK(info.nozzle[0] == 0); // absente : pas d'alerte
+    CHECK(info.temps[0].nozzle == 0); // absente : pas d'alerte
     parse_metadata(info, "first_layer_temperature", "230,250");
-    CHECK(info.nozzle[0] == 0);
+    CHECK(info.temps[0].nozzle == 0);
     parse_metadata(info, "temperature", "215,240,0,220");
-    CHECK(info.nozzle[0] == 215);
-    CHECK(info.nozzle[1] == 240);
-    CHECK(info.nozzle[2] == 0);
-    CHECK(info.nozzle[3] == 220);
-    CHECK(info.nozzle[4] == 0);
+    CHECK(info.temps[0].nozzle == 215);
+    CHECK(info.temps[1].nozzle == 240);
+    CHECK(info.temps[2].nozzle == 0);
+    CHECK(info.temps[3].nozzle == 220);
+    CHECK(info.temps[4].nozzle == 0);
 }
 
 TEST_CASE("métadonnées : lit du 1er outil, 1re couche d'abord (plateau froid, 08/12)") {
@@ -156,6 +156,10 @@ TEST_CASE("métadonnées : lit du 1er outil, 1re couche d'abord (plateau froid, 
     CHECK(info.bed() == 60);
     parse_metadata(info, "bed_temperature", "80"); // vient après : la 1re couche reste
     CHECK(info.bed() == 60);
+    // Seul le 3e outil sert : le M140 du départ est le sien
+    parse_metadata(info, "first_layer_bed_temperature", "60,60,50,60,60");
+    parse_metadata(info, "filament used [g]", "0.00, 0.00, 29.68, 0.00, 0.00");
+    CHECK(info.bed() == 50);
 }
 
 TEST_CASE("anneau de focus : même règle que draw_rounded_rect") {

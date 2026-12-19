@@ -2,6 +2,7 @@
 #include "client_fsm_types.hpp"
 #include <option/has_crash_detection.h>
 #include <option/has_dwarf.h>
+#include <option/has_htcontroller.h>
 #include <option/has_power_panic.h>
 #include <option/has_print_sheet_detection.h>
 #include <option/has_serial_print.h>
@@ -304,6 +305,9 @@ DeviceState get_state(bool ready) {
 #if HAS_GANTRY_SQUARENESS_CHECK()
     case ClientFSM::GantrySquareness:
 #endif
+#if HAS_HTCONTROLLER() && HAS_SELFTEST()
+    case ClientFSM::HtControllerSelftest:
+#endif
 #if HAS_SERIAL_PRINT()
     case ClientFSM::Serial_printing:
 #endif
@@ -578,6 +582,9 @@ StateWithDialog get_state_with_dialog(bool ready) {
 #if HAS_GANTRY_SQUARENESS_CHECK()
     case ClientFSM::GantrySquareness:
 #endif
+#if HAS_HTCONTROLLER() && HAS_SELFTEST()
+    case ClientFSM::HtControllerSelftest:
+#endif
     case ClientFSM::Preheat:
     case ClientFSM::SafetyTimer:
         // TODO: On some future sunny day, we want to cover all of these
@@ -846,6 +853,15 @@ ErrCode warning_type_to_error_code(WarningType wtype) {
 
     case WarningType::ManualPrinterTypeXLSMismatch:
         return ErrCode::ERR_MECHANICAL_MANUAL_PRINTER_TYPE_XLS_MISMATCH;
+#endif
+
+#if HAS_HTCONTROLLER()
+    case WarningType::HtControllerNotResponding:
+        return ErrCode::ERR_SYSTEM_HTCONTROLLER_NOT_RESPONDING;
+    case WarningType::HtControllerHeaterFault:
+        return ErrCode::CONNECT_HTCONTROLLER_HEATER_FAULT;
+    case WarningType::HtControllerSensorFault:
+        return ErrCode::CONNECT_HTCONTROLLER_SENSOR_FAULT;
 #endif
 
 #if HAS_INDX()

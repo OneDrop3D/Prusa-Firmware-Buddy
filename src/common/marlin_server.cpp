@@ -116,6 +116,10 @@
 #include <option/has_dwarf.h>
 #include <option/has_remote_bed.h>
 #include <option/has_xl_can.h>
+#include <option/has_htcontroller.h>
+#if HAS_HTCONTROLLER()
+    #include <puppies/htcontroller.hpp>
+#endif
 #include <option/has_modular_bed.h>
 #include <option/has_loadcell.h>
 #include <option/has_nfc.h>
@@ -326,6 +330,12 @@ namespace {
 #if HAS_MMU2()
         bool mmu_maintenance_checked = false;
 #endif
+#if HAS_HTCONTROLLER()
+        buddy::puppies::HtController::Presence htcontroller_presence = buddy::puppies::HtController::Presence::absent;
+        uint16_t htcontroller_faults = 0;
+        bool htcontroller_heater_fault = false;
+        bool htcontroller_sensor_fault = false;
+#endif
     };
 
     server_t server; // server structure - initialize task to zero
@@ -446,17 +456,24 @@ namespace {
         bool m_postponeFullPrintFan = false;
     };
 
+    /// When an MCU temperature raises the warning and the redscreen
+    struct MCUTempLimits {
+        int32_t warning_c = 85; ///< When to show warning and pause the print
+        int32_t redscreen_c = 95; ///< When to show redscreen error
+        int32_t hysteresis_c = 2; ///< Hysteresis to reset warning
+    };
+
     /// Check MCU temperature and trigger warning and redscreen
     class MCUTempErrorChecker : public ErrorChecker {
-        static constexpr const int32_t mcu_temp_warning = 85; ///< When to show warning and pause the print
-        static constexpr const int32_t mcu_temp_hysteresis = 2; ///< Hysteresis to reset warning
-        static constexpr const int32_t mcu_temp_redscreen = 95; ///< When to show redscreen error
-
+        MCUTempLimits limits;
         int32_t ewma_buffer = 0; ///< Buffer for EWMA [1/8 degrees Celsius]
         bool warning = false; ///< True during warning state, enables hysteresis
 
     public:
         constexpr MCUTempErrorChecker() {};
+
+        constexpr explicit MCUTempErrorChecker(MCUTempLimits custom_limits)
+            : limits { custom_limits } {}
 
         /**
          * @brief Check one MCU temperature.
@@ -467,17 +484,17 @@ namespace {
             const auto filtered_temperature = ewma_buffer / 8;
 
             // Trigger reset immediately
-            if (filtered_temperature >= mcu_temp_redscreen) {
+            if (filtered_temperature >= limits.redscreen_c) {
                 fatal_error(ErrCode::ERR_TEMPERATURE_MCU_MAXTEMP_ERR, error_arg);
             }
 
             // Trigger and reset warning
             if (warning) {
-                if (filtered_temperature < mcu_temp_warning - mcu_temp_hysteresis) {
+                if (filtered_temperature < limits.warning_c - limits.hysteresis_c) {
                     warning = false;
                 }
             } else {
-                if (filtered_temperature >= mcu_temp_warning) {
+                if (filtered_temperature >= limits.warning_c) {
                     warning = true;
                 }
             }
@@ -516,6 +533,20 @@ namespace {
 #endif /*HAS_DWARF()*/
 #if HAS_REMOTE_BED()
     constinit MCUTempErrorChecker modbedMaxTempErrorChecker; ///< Check ModularBed MCU temperature
+    #if HAS_XL_CAN()
+    // The XL+ modular bed sits inside the heated chamber, so its MCU runs hotter than the other boards.
+    // The electro team approved these limits.
+    constinit MCUTempErrorChecker xl_plus_bed_mcu_temp_checker { MCUTempLimits { .warning_c = 95, .redscreen_c = 100 } };
+    #endif
+
+    MCUTempErrorChecker &bed_mcu_temp_checker() {
+    #if HAS_XL_CAN()
+        if (buddy::puppies::xl_can.is_enabled()) {
+            return xl_plus_bed_mcu_temp_checker;
+        }
+    #endif
+        return modbedMaxTempErrorChecker;
+    }
 #endif
 
     void process_pausing_begin_state(Pause_Type type) {
@@ -1004,6 +1035,48 @@ static void cycle() {
     #endif
 
     xl_enclosure.loop(remote_bed::get_mcu_temperature(), dwarf_temp, nozzle_temp);
+#endif
+
+#if HAS_HTCONTROLLER()
+    {
+        // The puppy task cannot raise warnings itself, so the server watches the controller presence
+        using Presence = buddy::puppies::HtController::Presence;
+        const Presence presence = buddy::puppies::htcontroller.get_presence();
+        if (presence != server.htcontroller_presence) {
+            server.htcontroller_presence = presence;
+            switch (presence) {
+            case Presence::absent:
+            case Presence::running:
+                clear_warning(WarningType::HtControllerNotResponding);
+                break;
+            case Presence::lost:
+                set_warning(WarningType::HtControllerNotResponding);
+                break;
+            }
+        }
+
+        // The controller's faults, on their edges. A lost controller keeps its last state and changes nothing.
+        const auto watch = [](bool now, bool &was, WarningType warning) {
+            if (now && !was) {
+                set_warning(warning);
+            } else if (!now && was) {
+                clear_warning(warning);
+            }
+            was = now;
+        };
+        const uint16_t faults = buddy::puppies::htcontroller.fault_flags();
+        if (faults != server.htcontroller_faults) {
+            log_warning(MarlinServer, "HT controller faults 0x%04x -> 0x%04x", server.htcontroller_faults, faults);
+            server.htcontroller_faults = faults;
+        }
+        // The heater cut by the controller: a reported heater fault, or the dead-man cut when the Control writes stop
+        // reaching it, which clears once they do
+        watch(buddy::chamber().heater_fault_reported() || (faults & htcontroller::modbus::fault_link) != 0, server.htcontroller_heater_fault,
+            WarningType::HtControllerHeaterFault);
+        // Self-clearing measurement faults share one warning: a sensor open or shorted, an untrustworthy ADC
+        watch((faults & (htcontroller::modbus::fault_sensor | htcontroller::modbus::fault_reference)) != 0, server.htcontroller_sensor_fault,
+            WarningType::HtControllerSensorFault);
+    }
 #endif
 
 #if HAS_XL_CAN() && HAS_REMOTE_BED()
@@ -1957,7 +2030,7 @@ void media_print_loop() {
 
             print_state.media_restore_info = data.replay_pos.restore_info;
             queue.sdpos = data.replay_pos.offset;
-            if (!queue.enqueue_one(data.gcode.data(), false)) {
+            if (!queue.od3d_enqueue_from_file(data.gcode.data())) { // OneDrop3D : enqueue_one(…, false), et note son origine
                 bsod("enqueue_one failed");
             }
             log_debug(MarlinServer, "Enqueue: %" PRIu32 " %s", data.replay_pos.offset, data.gcode.data());
@@ -2515,7 +2588,7 @@ static void _server_print_loop(void) {
                     max_chamber_target_temp = target;
                 }
             });
-            buddy::chamber().manage_ventilation_state(max_chamber_target_temp);
+            buddy::chamber().manage_ventilation_state(od3d::preset_priority::vents_target(max_chamber_target_temp)); // OneDrop3D : la cible d'un préréglage prioritaire
         }
 #endif
 #if HAS_CHAMBER_FILTRATION_API()
@@ -2594,6 +2667,11 @@ static void _server_print_loop(void) {
         break;
 
     case State::Pausing_WaitIdle:
+        if (idle_running) {
+            // The emergency stop waits in idle() with movement planning forbidden; the lift and park
+            // below are planned from the outer loop once it lets go
+            break;
+        }
         if (!is_processing()) {
             server.resume.pos = current_position;
             retract_and_lift();
@@ -2809,7 +2887,7 @@ static void _server_print_loop(void) {
 
         server.print_state = State::Aborting_WaitIdle;
         break;
-    case State::Aborting_WaitIdle:
+    case State::Aborting_WaitIdle: {
         if (is_processing()) {
             break;
         }
@@ -2827,6 +2905,8 @@ static void _server_print_loop(void) {
         // Note technically Z position is also wrong after the quick_stop(),
         // but Z is not moved often and moves slower, so the position should be
         // quite accurate
+        // The stop might have skipped a few steps, but a previously homed position is still close
+        [[maybe_unused]] const bool xy_was_homed = axes_home_level.is_homed({ X_AXIS, Y_AXIS }, AxisHomeLevel::imprecise);
         set_axis_is_not_at_home(X_AXIS);
         set_axis_is_not_at_home(Y_AXIS);
 
@@ -2840,6 +2920,11 @@ static void _server_print_loop(void) {
             // and pre_finalize_print's tool_change(NoTool) is a no-op in that case.
             if (std::holds_alternative<PhysicalToolIndex>(PhysicalToolIndex::currently_selected())) {
 #if HAS_NOZZLE_CLEANER()
+                // XY homing goes straight, it would drag the nozzle through the cleaner and the wastebin
+                if (xy_was_homed) {
+                    mapi::move_out_of_nozzle_cleaner_area();
+                }
+
                 // With nozzle cleaner, home so that the head position is known for parking and nozzle cleaning.
                 // On INDX, home precisely so that finalize_print's tool_change(NoTool) docking can skip its own homing.
                 GcodeSuite::G28_no_parser(true, true, false, { .z_raise = 0, .can_calibrate = false, .precise = HAS_INDX() });
@@ -2853,6 +2938,7 @@ static void _server_print_loop(void) {
         thermalManager.set_print_fan_speed(0);
         server.print_state = State::Aborting_UnloadFilament;
         break;
+    }
 
     case State::Aborting_UnloadFilament:
         if (is_processing()) {
@@ -2890,6 +2976,10 @@ static void _server_print_loop(void) {
         break;
 
     case State::Finishing_WaitIdle:
+        if (idle_running) {
+            // Same as Pausing_WaitIdle: the final lift and park must not be planned from a nested idle()
+            break;
+        }
         if (!is_processing()) {
 #if HAS_CRASH_DETECTION()
             // TODO: the following should be moved to State::Finishing_ParkHead once the "stopping"
@@ -3321,7 +3411,7 @@ static void _server_print_loop(void) {
     }
 #endif /*HAS_DWARF()*/
 #if HAS_REMOTE_BED()
-    modbedMaxTempErrorChecker.check(remote_bed::get_mcu_temperature(), WarningType::BedMCUMaxTemp, "Bed");
+    bed_mcu_temp_checker().check(remote_bed::get_mcu_temperature(), WarningType::BedMCUMaxTemp, "Bed");
 #endif
 }
 
@@ -3344,7 +3434,7 @@ void resuming_begin(void) {
     }
 #endif /*HAS_DWARF()*/
 #if HAS_REMOTE_BED()
-    modbedMaxTempErrorChecker.reset();
+    bed_mcu_temp_checker().reset();
 #endif /*HAS_REMOTE_BED()*/
 
 #if HAS_INDX()
@@ -3424,7 +3514,7 @@ static void lift_head() {
     }
 #endif
 
-    const float distance = std::min(target_z, Z_MAX_POS) - current_position.z;
+    const float distance = std::min(target_z, mapi::max_park_z(current_position.z)) - current_position.z;
 
     static_assert(Z_NOZZLE_PARK_POINT > 0);
 

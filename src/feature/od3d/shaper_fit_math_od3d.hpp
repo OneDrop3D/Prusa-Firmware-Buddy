@@ -4,7 +4,7 @@
 /// tests/unit/feature/od3d/shaper_fit_test.cpp contre une copie du code de Prusa.
 ///
 /// Prusa essaie chaque type (ZVD, MZV, EI) sur 726 fréquences (150 → 5 Hz par pas de 0,2 Hz) et, pour chacune, calcule
-/// les vibrations restantes V(f) pour 3 amortissements et 50 points du spectre, en double (logiciel sur le Cortex-M4) :
+/// les vibrations restantes V(f) pour 3 amortissements et 70 points du spectre, en double (logiciel sur le Cortex-M4) :
 /// exp, sin et cos par impulsion, soit ~3 millions d'appels par axe. Il garde la première fréquence (en descendant)
 /// de V minimal.
 ///
@@ -26,7 +26,7 @@
 
 namespace od3d::shaper_fit {
 
-/// Un point du spectre mesuré (M1959 : gain² de 30 à 79 Hz, tous > 0,001)
+/// Un point du spectre mesuré (M1959 : gain² de 30 à 99 Hz, l'excitation comprise depuis la 9.2.1)
 struct Point {
     float frequency;
     float gain;
@@ -45,8 +45,8 @@ using MakePulses = Pulses (*)(input_shaper::Type type, float frequency, const in
 /// Avancement 0..1 du type en cours ; false = abandon demandé
 using Progress = stdext::inplace_function<bool(input_shaper::Type type, float progress)>;
 
-/// Écart maximal admis entre l'estimation float de V et la valeur de Prusa (V est entre 0 et 1) : au pire ~2,5e-5
-/// (phase ω·t jusqu'à 100 rad en float), mesuré à 3e-7 par le test. Plus large ne coûte que des calculs exacts de plus.
+/// Écart maximal admis entre l'estimation float de V et la valeur de Prusa (V est entre 0 et 1) : au pire ~3e-5
+/// (phase ω·t jusqu'à 125 rad en float), mesuré à 3e-7 par le test. Plus large ne coûte que des calculs exacts de plus.
 inline constexpr float screen_tolerance = 1e-4f;
 
 /// Compteurs pour le test (estimation du temps sur l'imprimante)

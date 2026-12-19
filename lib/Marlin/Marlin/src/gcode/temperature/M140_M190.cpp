@@ -36,15 +36,16 @@
 #include "../../Marlin.h" // for wait_for_heatup and idle()
 #include <marlin_server.hpp>
 #include <feature/od3d/plate_od3d.hpp> // OneDrop3D (08/12) : plateau froid posé
+#include <feature/od3d/preset_priority_od3d.hpp> // OneDrop3D (17/12) : préréglage prioritaire sur le fichier
 
 /** \addtogroup G-Codes
  * @{
  */
 
-/// OneDrop3D (08/12) : pendant une impression, la consigne du fichier devient celle du plateau froid posé (jamais plus
-/// haute) ; hors impression (console, PrusaLink), rien ne change
+/// OneDrop3D (08/12) : pendant une impression, la consigne du fichier devient celle du préréglage prioritaire, puis celle du
+/// plateau froid posé (jamais plus haute) ; hors impression (console, PrusaLink), rien ne change
 static int16_t bed_target_od3d(int16_t requested) {
-  return marlin_server::is_printing() ? od3d::plate::for_print(requested) : requested;
+  return marlin_server::is_printing() ? od3d::plate::for_print(od3d::preset_priority::bed_for_print(requested)) : requested;
 }
 
 /**

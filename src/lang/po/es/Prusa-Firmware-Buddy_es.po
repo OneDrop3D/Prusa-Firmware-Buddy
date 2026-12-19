@@ -10093,6 +10093,7 @@ msgstr "espera por favor"
 msgid "tighten"
 msgstr "apretar"
 
+
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Spool Join"
 msgstr "Relevo bobina"
@@ -11641,10 +11642,10 @@ msgstr "Protec. colisión"
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
 "Sensitivity\n"
-"Thresholds 600 / 400 / 250 g"
+"Thresholds 1000 / 600 / 400 g"
 msgstr ""
 "Sensibilidad\n"
-"Umbrales 600 / 400 / 250 g"
+"Umbrales 1000 / 600 / 400 g"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
@@ -15671,25 +15672,8 @@ msgid "brown"
 msgstr "marrón"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
-msgid ""
-"Spools\n"
-"Another spool, before it is loaded"
-msgstr ""
-"Bobinas\n"
-"Otra bobina, antes de cargarla"
-
-#: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Spools"
 msgstr "Bobinas"
-
-#: src/gui/od3d/screen_mmu_od3d.cpp
-#, c-format
-msgid ""
-"Tool %d\n"
-"Slot %d"
-msgstr ""
-"Herramienta %d\n"
-"Ranura %d"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Of the same material"
@@ -15718,3 +15702,131 @@ msgid ""
 msgstr ""
 "Medición de PA\n"
 "en curso"
+
+#: src/gui/od3d/screen_filament_presets_od3d.cpp
+msgid ""
+"Priority over the file\n"
+"Off: the G-code decides while printing"
+msgstr ""
+"Prioridad sobre el archivo\n"
+"No: al imprimir decide el G-code"
+
+#: src/gui/od3d/screen_filament_presets_od3d.cpp
+#, c-format
+msgid ""
+"%s: the chamber stays at %d°C at most. Hotter, the filament softens in the "
+"extruder and jams."
+msgstr ""
+"%s: cámara a %d°C como máximo. Más caliente, el filamento se ablanda en el "
+"extrusor y lo atasca."
+
+#: src/gui/od3d/screen_temperatures_od3d.cpp
+#, c-format
+msgid "preset %d°"
+msgstr "preajuste %d°"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Preset:"
+msgstr "Preajuste"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "Filament preset:"
+msgstr "Preajuste:"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "requested by the file"
+msgstr "pedida por el archivo"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "sent by Connect or PrusaLink"
+msgstr "desde Connect o PrusaLink"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "USB drive unreadable, retrying"
+msgstr "USB ilegible, nuevo intento"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "file damaged, retrying"
+msgstr "archivo dañado, nuevo intento"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "file still arriving"
+msgstr "archivo aún incompleto"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "the nozzle hit something"
+msgstr "la boquilla ha chocado"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "fan not turning"
+msgstr "un ventilador no gira"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "wrong temperature"
+msgstr "temperatura anormal"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "repeated collisions"
+msgstr "choques repetidos"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "after a power failure"
+msgstr "tras un corte de luz"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "resuming failed, try again"
+msgstr "no se reanudó, repítelo"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "the MMU does not respond"
+msgstr "el MMU no responde"
+
+#: src/feature/od3d/pause_reason_od3d.cpp
+msgid "unknown reason"
+msgstr "causa ignorada"
+
+#: src/gui/od3d/page_printing_od3d.cpp
+msgid "Sleep"
+msgstr "Reposo"
+
+#: src/gui/od3d/page_shelf_od3d.cpp
+msgid "In the file"
+msgstr "En el archivo"
+
+#: src/gui/od3d/page_shelf_od3d.cpp
+msgid "Spool"
+msgstr "Bobina"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "no colour"
+msgstr "sin color"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid "Tool %d"
+msgstr "Extrusor %d"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Spools\n"
+"File colours, chosen spools"
+msgstr ""
+"Bobinas\n"
+"Colores del archivo, bobinas elegidas"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid ""
+"Bar animations\n"
+"Below the display"
+msgstr ""
+"Animación de la barra\n"
+"Bajo la pantalla"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid "Filament colour"
+msgstr "Color del filamento"
+
+#: src/gui/od3d/led_bar_od3d.cpp
+msgid "Like Prusa"
+msgstr "Como Prusa"
+

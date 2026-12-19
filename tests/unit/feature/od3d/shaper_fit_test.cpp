@@ -104,7 +104,7 @@ struct FrequencyGain {
     float gain;
 };
 
-// M1959.cpp : FrequencyRangeSpectrum (30 à 79 Hz par pas de 1 Hz)
+// M1959.cpp : FrequencyRangeSpectrum (30 à 99 Hz par pas de 1 Hz)
 struct Spectrum {
     std::vector<float> samples;
     float max() const { return *std::max_element(samples.begin(), samples.end()); }
@@ -340,25 +340,26 @@ struct Peak {
     float height = 1.f;
 };
 
-/// Ce que M1959 enregistre : gain² de l'axe (transmissibilité d'une masse sur ressort excitée par déplacement, moins
-/// l'excitation : max(gain − 1, 0)), plus le gain² des deux autres axes et un plancher ; bruit multiplicatif en option
-prusa::Spectrum spectrum(std::vector<Peak> peaks, float noise = 0.f, uint32_t seed = 1, float cross = 0.02f, float slope = 0.f) {
+/// Ce que M1959 enregistre : gain² de l'axe (transmissibilité d'une masse sur ressort excitée par déplacement ; jusqu'à la
+/// 9.2.0, moins l'excitation : max(gain − 1, 0)), plus le gain² des deux autres axes ; bruit multiplicatif en option
+prusa::Spectrum spectrum(std::vector<Peak> peaks, float noise = 0.f, uint32_t seed = 1, float cross = 0.02f, float slope = 0.f, double excitation = 0.) {
     prusa::Spectrum psd;
     uint32_t x = seed * 2654435761u + 12345u;
     const auto rnd = [&x] { // [-1, 1)
         x = x * 1664525u + 1013904223u;
         return static_cast<float>(x >> 8) / static_cast<float>(1u << 23) - 1.f;
     };
-    for (int f = 30; f < 80; ++f) {
+    for (int f = 30; f < 100; ++f) {
         double gain = 1.;
         for (const Peak &p : peaks) {
             const double r = f / p.frequency;
             const double z2r2 = 4. * p.zeta * p.zeta * r * r;
             gain += p.height * (std::sqrt((1. + z2r2) / ((1. - r * r) * (1. - r * r) + z2r2)) - 1.);
         }
-        double g2 = std::max(gain - 1., 0.) * std::max(gain - 1., 0.) + cross * cross + slope * (f - 30);
+        const double axis = std::max(gain - excitation, 0.);
+        double g2 = axis * axis + cross * cross + slope * (f - 30);
         g2 *= 1. + noise * rnd();
-        psd.samples.push_back(std::max(static_cast<float>(g2), 0.0011f)); // M1959 refuse un point ≤ 0,001
+        psd.samples.push_back(static_cast<float>(g2));
     }
     return psd;
 }
@@ -395,11 +396,13 @@ std::vector<Case> cases() {
     c.push_back({ "reel courroie molle", spectrum({ { 36, 0.12f } }, 0.2f, 13, 0.1f, 0.003f) });
     c.push_back({ "reel bord 80 Hz", spectrum({ { 82, 0.06f } }, 0.1f, 14, 0.05f) });
     c.push_back({ "reel bord 30 Hz", spectrum({ { 28, 0.08f } }, 0.1f, 15, 0.05f) });
+    c.push_back({ "reel 75 Hz (INDX)", spectrum({ { 75, 0.05f } }, 0.1f, 17, 0.05f) });
+    c.push_back({ "9.2.0, excitation retiree", spectrum({ { 57, 0.07f } }, 0.1f, 18, 0.05f, 0.f, 1.) });
     c.push_back({ "reel large", spectrum({ { 50, 0.3f }, { 65, 0.3f, 0.6f } }, 0.1f, 16, 0.1f, 0.001f) });
     // Limites : plat, plancher seul, une seule raie
-    c.push_back({ "plat", prusa::Spectrum { std::vector<float>(50, 0.5f) } });
-    c.push_back({ "plancher", prusa::Spectrum { std::vector<float>(50, 0.0011f) } });
-    prusa::Spectrum raie { std::vector<float>(50, 0.002f) };
+    c.push_back({ "plat", prusa::Spectrum { std::vector<float>(70, 0.5f) } });
+    c.push_back({ "plancher", prusa::Spectrum { std::vector<float>(70, 0.0011f) } });
+    prusa::Spectrum raie { std::vector<float>(70, 0.002f) };
     raie.samples[25] = 3.f;
     c.push_back({ "raie 55 Hz", raie });
     // Tirages : 1 à 3 pics de 25 à 90 Hz, ζ de 0,02 à 0,3, bruit jusqu'à 50 %, plancher et pente variables
@@ -446,7 +449,7 @@ TEST_CASE("input shaper : l'estimation float reste dans la tolérance, le calcul
             }
         }
     }
-    // Au pire (phase de 100 rad en float) l'écart reste sous ~2,5e-5 : marge d'au moins 4 ; mesuré bien plus petit
+    // Au pire (phase de 125 rad en float) l'écart reste sous ~3e-5 : marge d'au moins 4 ; mesuré bien plus petit
     CHECK(worst * 20.f < sf::screen_tolerance);
     WARN("écart float maximal : " << worst << " (tolérance " << sf::screen_tolerance << ")");
 }
@@ -485,8 +488,8 @@ TEST_CASE("input shaper : même filtre et même fréquence que Prusa, beaucoup p
     const double host_speedup = std::chrono::duration<double>(prusa_time) / std::chrono::duration<double>(od3d_time);
     // Sur l'imprimante (Cortex-M4 à 168 MHz, double logiciel) : ~19 800 cycles par point exact (3 impulsions : exp, sin,
     // cos en double, 2 sqrt, 1 division), ~1 000 par point float (expf, sinf, cosf matériels) ; Prusa calcule
-    // 726 × 3 × 3 × 50 points par axe et attend ~0,75 ms dans idle(true) 4 fois par fréquence.
-    const double prusa_s = (726. * 3 * 3 * 50 * 19800 / 168e6) + 726. * 3 * 4 * 0.75e-3;
+    // 726 × 3 × 3 × 70 points par axe et attend ~0,75 ms dans idle(true) 4 fois par fréquence.
+    const double prusa_s = (726. * 3 * 3 * 70 * 19800 / 168e6) + 726. * 3 * 4 * 0.75e-3;
     const double points = double(total.points) / spectra, exact_points = double(total.exact_points) / spectra;
     const double od3d_s = (points * 1000 + exact_points * 19800) / 168e6 + (points + exact_points * 20) / 1024 * 0.75e-3;
     WARN("hôte : Prusa " << std::chrono::duration<double>(prusa_time).count() << " s, OneDrop3D "

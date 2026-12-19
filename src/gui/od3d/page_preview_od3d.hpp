@@ -2,7 +2,7 @@
 /// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.8, fiche T104) : « Avant l'impression » en page, même disposition
 /// qu'avant (demande du 08/12 la nuit : « les deux boutons restent à plat », les options à droite). À gauche : le nom, la
 /// vignette 62 × 34 (fenêtre directe de l'écran, PreviewThumb ; sans image, son icône), la durée et « grammes · mètres »
-/// à sa droite, une ligne par emplacement employé (deux colonnes de 4 au-delà de 5, INDX), puis les alertes en jaune. À
+/// à sa droite, une ligne par emplacement employé : la couleur du fichier, la bobine (deux colonnes de 4 au-delà de 5, INDX), puis les alertes en jaune. À
 /// droite : Vitesse, Plateau, Absorption du plateau, Stabilisation de la buse. En bas : « Imprimer » (partagé avec
 /// « Maillage » quand il est proposé) et « Associer les couleurs ». L'écran (ScreenPreview, screen_files_od3d.hpp)
 /// remplit le modèle et pose une cible (ui::Zone) sur chaque option et chaque bouton.
@@ -15,6 +15,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 
 namespace od3d {
 
@@ -26,6 +27,7 @@ struct PreviewModel {
 
     struct Slot {
         spool::Look look {};
+        std::optional<Color> file {}; ///< couleur demandée par le fichier, à gauche de la bobine ; nullopt : « ? »
         ui::Text label {}; ///< « 3 · PLA » (« 7 PETG » en deux colonnes)
         ui::Text grams {}; ///< « 38 g »
         bool low = false; ///< la bobine n'a pas assez de filament pour le fichier, ou pas sa couleur : en jaune

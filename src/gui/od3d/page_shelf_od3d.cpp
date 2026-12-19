@@ -57,7 +57,63 @@ namespace {
         }
     }
 
+    /// Les deux colonnes d'une paire : le fichier, la bobine
+    constexpr Rect16 half(Rect16 r, uint8_t i) {
+        return layout::column(r, 2, i, 0);
+    }
+
+    void pair_titles(ui::Canvas &c, Rect16 r) {
+        ui::label(c, half(r, 0), ui::tr(N_("In the file")), style::font_body, style::text_soft, Align_t::Center());
+        ui::label(c, half(r, 1), ui::tr(N_("Spool")), style::font_body, style::text_soft, Align_t::Center());
+    }
+
+    void pair(ui::Canvas &c, Rect16 r, const SpoolPair &p, ui::State st, bool chevron) {
+        if (!c.touches(r)) {
+            return;
+        }
+        ui::body(c, r, ui::skin(ui::Look::card, st, c.ground()));
+        c.fill(Rect16(half(r, 1).Left(), r.Top(), style::line_w, r.Height()), style::line);
+        for (uint8_t i = 0; i < 2; ++i) {
+            const Rect16 in = layout::after(half(r, i), style::pad_s, 0);
+            const Rect16 mark = layout::centered(layout::left(in, style::spool_m), style::spool_m, style::spool_m);
+            if (i == 0) {
+                file_dot(c, mark, p.file);
+            } else {
+                c.spool({ mark.Left(), mark.Top() }, p.look, style::spool_m);
+            }
+            const Rect16 text = layout::after(in, style::spool_m, style::gap_s);
+            const Rect16 lines = layout::centered(text, text.Width(), 2 * style::line_h(style::font_body));
+            ui::label(c, layout::row(lines, 2, 0, 0), ui::raw(i == 0 ? p.tool.data() : p.slot.data()), style::font_body, style::text_strong);
+            ui::label(c, layout::row(lines, 2, 1, 0), ui::raw(i == 0 ? p.asked.data() : p.name.data()), style::font_body,
+                i == 1 && p.warn ? style::tone_text(style::Tone::warning) : style::text_soft);
+        }
+        if (chevron) {
+            const int16_t w = ui::accessory_w(ui::Accessory::chevron);
+            ui::accessory(c, { int16_t(r.Left() + r.Width() - style::pad_s - w), int16_t(r.Top() + r.Height() / 2) }, ui::Accessory::chevron, st);
+        }
+    }
+
 } // namespace
+
+void file_dot(ui::Canvas &c, Rect16 r, const std::optional<Color> &colour) {
+    if (!c.touches(r)) {
+        return;
+    }
+    if (colour) {
+        c.round(r, style::pill(r.Height()), *colour);
+    } else {
+        c.text(r, ui::raw("?"), style::font_body, style::text_soft, Align_t::Center());
+    }
+    c.border(r, style::pill(r.Height()), style::text_muted, style::line_w); // un noir se voit sur la carte
+}
+
+void draw_spool_map(ui::Canvas &c, const SpoolMapModel &m) {
+    c.background(ui::Ground::page);
+    pair_titles(c, spool_map::titles);
+    for (uint8_t i = 0; i < m.count && i < m.pairs.size(); ++i) {
+        pair(c, spool_map::row(m.count, i), m.pairs[i], ui::state(m.chrome.focus, i), m.open);
+    }
+}
 
 void draw_shelf(ui::Canvas &c, const ShelfModel &m) {
     c.background(ui::Ground::page);
@@ -70,6 +126,10 @@ void draw_shelf(ui::Canvas &c, const ShelfModel &m) {
     for (uint8_t i = 0; i < tools; ++i) {
         const ShelfModel::Card &k = m.cards[i];
         card(c, shelf::slot(pick, tools, i), k, i, two_rows, ui::state(m.chrome.focus, uint8_t(ShelfModel::tag_card0 + i), k.enabled));
+    }
+    if (m.pair) {
+        pair_titles(c, shelf::pair_titles());
+        pair(c, shelf::pair(), *m.pair, {}, false);
     }
     for (uint8_t i = 0; i < m.shortcut_count && i < m.shortcuts.size(); ++i) {
         const ShelfModel::Shortcut &s = m.shortcuts[i];

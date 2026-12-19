@@ -16,6 +16,7 @@
 #include <iterator>
 #include <feature/chamber/chamber.hpp>
 #include <feature/od3d/chamber_climate_od3d.hpp>
+#include <feature/od3d/preset_priority_od3d.hpp>
 #include <feature/xbuddy_extension/xbuddy_extension.hpp>
 #include <i18n.h>
 #include <img_resources.hpp>
@@ -228,6 +229,8 @@ void ScreenTemperatures::update(bool first) {
         if (i == M::tag_chamber) {
             enable(i, chamber_settable()); // grisée quand sa cible n'agit pas (son toucher ne faisait rien)
         }
+        static_assert(int(M::tag_nozzle) == preset_priority::nozzle && int(M::tag_bed) == preset_priority::bed && int(M::tag_chamber) == preset_priority::chamber);
+        r.preset = preset_priority::shown(preset_priority::Param(i), r.target);
         if (!first && r == readings[i]) {
             continue;
         }
@@ -238,7 +241,7 @@ void ScreenTemperatures::update(bool first) {
         strlcpy(h.value.data(), value, h.value.size());
         if (r.target > 0) {
             StringViewUtf8Parameters<8> params;
-            _("target %d°C").formatted(params, r.target).copyToRAM(h.target);
+            (r.preset ? _("preset %d°") : _("target %d°C")).formatted(params, r.target).copyToRAM(h.target);
         } else {
             _("no target").copyToRAM(h.target);
         }

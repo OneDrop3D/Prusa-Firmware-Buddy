@@ -13,6 +13,11 @@ void hal::reset() {
     NVIC_SystemReset();
 }
 
+void hal::reset_after_log() {
+    HAL_Delay(10);
+    hal::reset();
+}
+
 void hal::check(HAL_StatusTypeDef status) {
     if (status != HAL_OK) {
         bsod_system();
@@ -34,7 +39,7 @@ void HAL_MspInit(void) {
 void hal::init() {
     HAL_Init();
     hal::init_clock();
-    hal::rs485::init();
+    hal::init_rs485();
 }
 
 // 12 MHz HSE crystal, PLL: VCO = 12 MHz * 16 = 192 MHz, SYSCLK = VCO / 3 = 64 MHz

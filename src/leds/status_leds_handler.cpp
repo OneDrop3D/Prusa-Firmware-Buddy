@@ -17,6 +17,7 @@
     #if HAS_LIGHT_DIMMING()
         #include <feature/light_dimming/light_dimmer.hpp>
     #endif
+    #include <gui/od3d/led_bar_od3d.hpp>
 #endif
 
 namespace leds {
@@ -140,6 +141,11 @@ static StateAnimation marlin_to_anim_state() {
     case State::Resuming_ExecutingGCodeInterrupt:
     case State::Resuming_UnparkHead_XY:
     case State::Resuming_UnparkHead_ZE: {
+#if HAS_OD3D_UI()
+        if (load_unload_state.has_value() && !is_preheating && od3d::led_bar::shows(static_cast<PhasesLoadUnload>(load_unload_state->GetPhase()))) {
+            return StateAnimation::Printing; // OneDrop3D : la barre montre le filament ; l'avertissement si l'étape attend quelqu'un
+        }
+#endif
         if (load_unload_state.has_value() || is_preheating) {
             return StateAnimation::Warning;
         } else {
@@ -266,6 +272,9 @@ void StatusLedsHandler::set_error() {
 void StatusLedsHandler::set_animation(StateAnimation state) {
     std::lock_guard lock(mutex);
     controller_instance().set(animations[state]);
+#if HAS_OD3D_UI()
+    od3d::led_bar::from_gcode = true; // OneDrop3D
+#endif
 }
 
 ColorRGBW StatusLedsHandler::get_color() const {
@@ -300,6 +309,9 @@ void StatusLedsHandler::set_custom_animation(const ColorRGBW &color, AnimationTy
     }
 
     controller.set(custom_params);
+#if HAS_OD3D_UI()
+    od3d::led_bar::from_gcode = true; // OneDrop3D
+#endif
     custom_params_bank_index = custom_params_bank_index > 0 ? 0 : 1;
 }
 
@@ -354,6 +366,9 @@ void StatusLedsHandler::update() {
     if (state != old_state || rest_changed) {
         old_state = state;
         controller_instance().set(*animation);
+#if HAS_OD3D_UI()
+        od3d::led_bar::from_gcode = false; // OneDrop3D
+#endif
     }
 
     controller_instance().update();

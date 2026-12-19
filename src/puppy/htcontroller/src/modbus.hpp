@@ -9,9 +9,16 @@ namespace htcontroller::modbus_task {
 /// Modbus RTU server loop on the puppy bus. Never returns.
 [[noreturn]] void run();
 
-/// Time of the last request addressed to this board, the task start before
-/// the first one. Used to detect that xlBuddy stopped talking to us.
-uint32_t last_request_ms();
+/// Time of the last answer this board sent, the task start before the first
+/// one. Used to detect that xlBuddy stopped talking to us.
+uint32_t last_answer_ms();
+
+/// Bus activity since the task started, for the alive log line.
+struct Stats {
+    uint32_t requests_received; ///< frames for this board handed over by the driver, whatever their CRC
+    uint32_t responses_sent; ///< valid requests, each one answered and sent
+};
+[[nodiscard]] Stats stats();
 
 /// Last Control register file xlBuddy wrote, or nullopt before the first
 /// one. This is the input of the heater control; a command whose activity

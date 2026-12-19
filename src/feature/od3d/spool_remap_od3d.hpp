@@ -1,5 +1,5 @@
 /// @file
-/// OneDrop3D (17/12) : la bobine d'un outil changée après le départ, tant que rien n'est chargé (Ajuster › « Bobines »).
+/// OneDrop3D (17/12) : la bobine d'un outil changée après le départ, tant que rien n'est chargé (Paramètres › « Bobines »).
 ///
 /// Le premier T du fichier lit l'association et charge : après lui, un autre T du même outil changerait de bobine sans
 /// façonner la pointe. La fenêtre va donc du départ au premier T. L'interface ne fait que déposer une demande ; la tâche
@@ -72,9 +72,6 @@ constexpr spool_assign::Order exchanged(spool_assign::Order order, uint8_t tool,
 }
 
 // ---- Interface (toute tâche) ----
-
-/// La fenêtre n'est pas fermée pour cette impression : « Bobines » a sa ligne, même pendant une pause
-bool is_possible();
 
 /// Une demande serait acceptée maintenant (dernier passage de Marlin)
 bool is_open();

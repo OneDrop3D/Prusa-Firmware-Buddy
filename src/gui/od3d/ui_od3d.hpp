@@ -311,6 +311,7 @@ struct Status {
     Kind kind = Kind::none;
     int8_t percent = -1; ///< 0 à 100 ; -1 : inconnu, l'anneau tourne
     bool can_cancel = false; ///< montre « Annuler » à droite (busy)
+    bool opens = true; ///< ask, failed : le toucher ouvre quelque chose, chevron à droite
     bool purge = false; ///< UI-02 : le bouton dit « Arrêter la purge » (F43 : il ne finit que la purge), plus large
     uint8_t spin = 0; ///< position de l'anneau (spinner::step_at)
     uint8_t serial = 0; ///< change quand text change (son tampon est réécrit en place) : la comparaison passe par lui

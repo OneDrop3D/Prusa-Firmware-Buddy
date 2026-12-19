@@ -14,8 +14,10 @@ namespace od3d::store::names {
 
 inline constexpr uint16_t ui_sounds = journal::hash("OD3D UI Sounds");
 inline constexpr uint16_t theme_leds = journal::hash("OD3D Theme LEDs");
+inline constexpr uint16_t led_bar = journal::hash("OD3D Bar Colours"); ///< (« OD3D LED Bar » : même empreinte que « User Filament Parameters » de Prusa)
 inline constexpr uint16_t plate = journal::hash("OD3D Plate");
 inline constexpr uint16_t plate_temps = journal::hash("OD3D Plate Temps");
+inline constexpr uint16_t preset_priority = journal::hash("OD3D Preset Priority");
 inline constexpr uint16_t transition = journal::hash("OD3D Transition"); ///< retiré (T135) : DeprecatedStore
 // Mode stylo (doc/od3d/STYLO.md)
 inline constexpr uint16_t stylo_monte = journal::hash("OD3D Stylo Present");

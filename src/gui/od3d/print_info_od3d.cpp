@@ -2,6 +2,7 @@
 #include "print_info_od3d.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -56,8 +57,13 @@ float FileInfo::total_grams() const {
     return total;
 }
 
+int16_t FileInfo::bed() const {
+    const preset_priority::FileTemps &t = temps[used ? std::countr_zero(used) : 0];
+    return t.first_bed ? t.first_bed : t.bed;
+}
+
 spool_assign::Tool FileInfo::tool(uint8_t tool) const {
-    return is_used(tool) ? spool_assign::Tool { .material = types[tool].data(), .need_g = spool_assign::need(grams[tool]), .family = colours[tool] } : spool_assign::Tool {};
+    return is_used(tool) ? spool_assign::Tool { .material = types[tool].data(), .need_g = spool_assign::need(grams[tool]), .family = colours[tool] ? spool_assign::family_of(*colours[tool]) : spool_assign::Family::unknown } : spool_assign::Tool {};
 }
 
 void parse_metadata(FileInfo &info, std::string_view name, std::string_view value) {
@@ -76,17 +82,9 @@ void parse_metadata(FileInfo &info, std::string_view name, std::string_view valu
         for_each_item(value, ',', [&](uint8_t, std::string_view item) {
             info.millimeters += to_float(item);
         });
-    } else if (name == "temperature") {
+    } else if (const auto field = preset_priority::temp_field(name)) {
         for_each_item(value, ',', [&](uint8_t i, std::string_view item) {
-            info.nozzle[i] = to_temperature(item);
-        });
-    } else if (name == "first_layer_bed_temperature" || name == "bed_temperature") {
-        // OneDrop3D (08/12) : pour la ligne du plateau froid ; le M140 du départ prend la valeur du 1er outil
-        int16_t &bed = name == "bed_temperature" ? info.bed_other : info.bed_first_layer;
-        for_each_item(value, ',', [&](uint8_t i, std::string_view item) {
-            if (i == 0) {
-                bed = to_temperature(item);
-            }
+            info.temps[i].*field = to_temperature(item);
         });
     } else if (name == "stylos") {
         const float n = to_float(value);
@@ -99,7 +97,7 @@ void parse_metadata(FileInfo &info, std::string_view name, std::string_view valu
         });
     } else if (name == "extruder_colour") {
         for_each_item(value, ';', [&](uint8_t i, std::string_view item) {
-            info.colours[i] = spool_assign::file_family(i, Color::from_string(item));
+            info.colours[i] = spool_assign::file_colour(i, Color::from_string(item));
         });
     }
 }

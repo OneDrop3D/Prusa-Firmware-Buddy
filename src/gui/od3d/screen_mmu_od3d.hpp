@@ -50,7 +50,8 @@ using SlotPick = bool (*)(uint8_t slot);
 
 /// Ouvre le choix d'une bobine : titre, aide d'une ligne, une carte de l'étagère par outil (MMU3 : 5, sans MMU : 1,
 /// INDX : ses têtes) ; molette et toucher, le clic choisit et appelle pick. focus : carte mise en avant à l'ouverture.
-void open_slot_pick(const string_view_utf8 &title, const string_view_utf8 &help, uint8_t focus, SlotPick pick);
+/// pair : pour un outil du fichier, ce qu'il demande et sa bobine, sous les cartes (vit tant que l'écran est ouvert)
+void open_slot_pick(const string_view_utf8 &title, const string_view_utf8 &help, uint8_t focus, SlotPick pick, const SpoolPair *pair = nullptr);
 
 /// Écran du choix d'une bobine (open_slot_pick) : la page de l'étagère, l'aide en haut, sans raccourcis
 class ScreenSlotPick final : public ui::PageScreen {
@@ -67,6 +68,29 @@ private:
     Header header;
     ShelfModel model;
     ui::Zone zones[ShelfModel::max_cards];
+    TabBar tabs;
+};
+
+/// Paramètres › « Bobines » (17/12) : pour chaque outil du fichier, la couleur demandée à côté de sa bobine, pendant toute
+/// l'impression ; un clic change la bobine, du départ au premier chargement (spool_remap_od3d.hpp), ensuite dit pourquoi non
+class ScreenSpoolMap final : public ui::PageScreen {
+public:
+    ScreenSpoolMap();
+
+protected:
+    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
+
+private:
+    template <size_t... I>
+    explicit ScreenSpoolMap(std::index_sequence<I...>);
+
+    void update();
+
+    Header header;
+    SpoolMapModel model;
+    std::array<uint8_t, SpoolMapModel::max> tools; ///< outils du fichier, un par ligne
+    uint8_t count;
+    ui::Zone zones[SpoolMapModel::max];
     TabBar tabs;
 };
 

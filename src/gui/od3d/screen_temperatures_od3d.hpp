@@ -34,6 +34,7 @@ private:
     struct Reading {
         int16_t current = -1; ///< négatif : pas de mesure
         int16_t target = 0; ///< 0 : pas de cible (chauffe arrêtée, chambre sans limite)
+        bool preset = false; ///< cible d'un préréglage prioritaire sur le fichier
         bool slow = false; ///< plateau : descente douce de la chambre en cours (F29)
         bool operator==(const Reading &) const = default;
     };

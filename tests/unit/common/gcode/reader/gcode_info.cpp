@@ -101,6 +101,26 @@ TEST_CASE("GCodeInfo::first_tool") {
     CHECK(load(NEW_PLAIN) == std::nullopt);
 }
 
+TEST_CASE("GCodeInfo::od3d_temps") {
+    // OneDrop3D (préréglages prioritaires) : températures du trancheur par outil. Un .bgcode n'a pas la première couche
+    auto load = [](const char *filename) {
+        AnyGcodeFormatReader reader(filename);
+        REQUIRE(reader.is_open());
+        GCodeInfo info;
+        info.load(*reader.get());
+        return info.get_extruder_info(0).od3d_temps;
+    };
+    const auto plain = load(NEW_PLAIN);
+    CHECK(plain.nozzle == 215);
+    CHECK(plain.first_nozzle == 215);
+    CHECK(plain.bed == 60);
+    CHECK(plain.first_bed == 60);
+    const auto binary = load(NEW_BINARY);
+    CHECK(binary.nozzle == 215);
+    CHECK(binary.first_nozzle == 0);
+    CHECK(binary.bed == 60);
+}
+
 TEST_CASE("GCodeInfo::is_valid_for_print", "[slow]") {
     struct stat st;
     REQUIRE(stat(NEW_ENCRYPTED, &st) == 0);

@@ -69,6 +69,7 @@ uint32_t GCodeQueue::sdpos = GCodeQueue::SDPOS_INVALID;
 uint32_t GCodeQueue::last_executed_sdpos = GCodeQueue::SDPOS_INVALID;
 uint32_t GCodeQueue::executed_commmand_count = 0;
 uint32_t GCodeQueue::sdpos_buffer[BUFSIZE];
+bool GCodeQueue::od3d_file_slots[BUFSIZE]; // OneDrop3D
 bool GCodeQueue::pause_serial_commands = false;
 
 /*
@@ -131,6 +132,7 @@ void GCodeQueue::_commit_command(bool say_ok
     port[index_w] = p;
   #endif
   sdpos_buffer[index_w] = sdpos;
+  od3d_file_slots[index_w] = false; // OneDrop3D
 
   if (++index_w >= BUFSIZE) index_w = 0;
   length++;
@@ -260,6 +262,20 @@ void GCodeQueue::enqueue_now_P(PGM_P const pgcode) {
     if (!c) break;
     p += i + 1;
   }
+}
+
+// OneDrop3D
+bool GCodeQueue::od3d_enqueue_from_file(const char* cmd) {
+  const uint8_t slot = index_w;
+  if (!enqueue_one(cmd, false)) return false;
+  od3d_file_slots[slot] = true;
+  return true;
+}
+
+// Le texte d'une commande injectée ou d'une sous-commande n'est pas dans la file
+bool GCodeQueue::od3d_from_file() {
+  const char* const slot = command_buffer[index_r];
+  return length && od3d_file_slots[index_r] && parser.command_ptr >= slot && parser.command_ptr < slot + MAX_CMD_SIZE;
 }
 
 /**

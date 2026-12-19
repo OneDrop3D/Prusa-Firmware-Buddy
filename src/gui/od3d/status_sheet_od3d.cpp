@@ -3,6 +3,7 @@
 
 #include "atelier_od3d.hpp"
 #include "op_status_gui_od3d.hpp"
+#include "screen_printing_od3d.hpp"
 #include "widgets_od3d.hpp"
 
 #include <algorithm>
@@ -133,7 +134,10 @@ void status_now(ui::Status &out) {
     out.percent = -1;
     out.can_cancel = false;
     out.purge = false;
-    if (s.active) {
+    out.opens = true;
+    if (op_status::shows_pause()) {
+        out.kind = Kind::ask;
+    } else if (s.active) {
         out.kind = s.need == Need::fix ? Kind::failed : asks(s.phase) ? Kind::ask : Kind::busy;
         if (out.kind == Kind::busy) {
             out.percent = s.progress ? int8_t(std::min<uint8_t>(s.progress, 100)) : -1; // 0 : l'anneau tourne
@@ -150,7 +154,9 @@ void status_now(ui::Status &out) {
 void status_touched() {
     ui::Status st;
     status_now(st);
-    if (st.kind == Kind::ask) {
+    if (op_status::shows_pause()) {
+        open_print_tab(); // le bouton de reprise
+    } else if (st.kind == Kind::ask) {
         dismissed_phase.reset(); // DialogHandler la rouvre au tour suivant
     } else if (st.kind == Kind::failed && !op_status::now().active) {
         FailureSheet sheet;

@@ -27,8 +27,14 @@ target_sources(
           "${CMAKE_SOURCE_DIR}/src/logging/log_dest_shared.cpp"
           "${CMAKE_SOURCE_DIR}/src/logging/log_puppy.cpp"
           src/control/current_sensor.cpp
+          src/control/fan_monitor.cpp
           src/control/heater_limiter.cpp
+          src/control/heater_monitor.cpp
+          src/control/reference_monitor.cpp
           src/control/regulator.cpp
+          src/control/self_test.cpp
+          src/control/sensor_report.cpp
+          src/control/tachometer.cpp
           src/control/thermistor.cpp
           src/control_task.cpp
           src/hal.cpp
@@ -37,6 +43,7 @@ target_sources(
           src/hal_heater.cpp
           src/hal_pwm.cpp
           src/hal_rs485.cpp
+          src/hal_safety.cpp
           src/hal_watchdog.cpp
           src/logging.cpp
           src/main.cpp
@@ -61,11 +68,14 @@ target_link_libraries(
           printf::printf
           buddy_utils
           freertos
+          puppy_shared_gpio
           BuddyHeaders
           htcontroller
           modbus
+          safety
           cortex-m0-atomic
           Segger
+          modbus_puppy_rs485
           puppy_shared_watchdog
   )
 

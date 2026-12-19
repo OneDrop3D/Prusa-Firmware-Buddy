@@ -121,6 +121,123 @@ namespace {
 } // namespace
 #endif
 
+#if HAS_HTCONTROLLER()
+static_assert(HAS_PUPPY_BOOTSTRAP(), "A lost HT controller is restarted through its bootloader");
+
+namespace {
+    /// Keeps the optional HT controller alive from the loop. Refreshes it while it answers, and brings a lost one
+    /// back every few seconds, first through its application, then through its bootloader. It never leaves the loop
+    /// and never resets anything. The printer's own recovery (loop exit, full bootstrap) handles the required puppies
+    /// and bootstraps the controller with them.
+    class HtControllerKeeper final {
+    public:
+        explicit HtControllerKeeper(PuppyBootstrap &bootstrap)
+            : bootstrap(bootstrap) {}
+
+        /// One loop cycle. True when the refresh of a running controller succeeded.
+        [[nodiscard]] bool step(PuppyModbus &bus, uint32_t now_ms) {
+            if (htcontroller.is_enabled()) {
+                const CommunicationStatus status = htcontroller.refresh(bus);
+                if (status == CommunicationStatus::ERROR) {
+                    // Optional puppy: the printer keeps running without it
+                    log_error(Puppies, "htcontroller.refresh() ERROR, continuing without it");
+                    htcontroller.mark_lost();
+                    last_retry_ms = now_ms;
+                    stage = Stage::application;
+                }
+                return status == CommunicationStatus::OK;
+            }
+            if (htcontroller.get_presence() != HtController::Presence::lost || ticks_diff(now_ms, last_retry_ms) < retry_period_ms) {
+                return false;
+            }
+            // A request to a silent puppy holds the bus for a timeout: one stage per retry, and the retries sparse
+            last_retry_ms = now_ms;
+            retry(bus);
+            return false;
+        }
+
+    private:
+        static constexpr int32_t retry_period_ms = 3000;
+
+        enum class Stage : uint8_t {
+            application, ///< the application may still run: scan it at its Modbus address
+            bootloader_probe, ///< silent application: look for the bootloader at the boot address
+            bootloader_fingerprint, ///< the bootloader is computing the fingerprint. Read it and start the application.
+        };
+
+        void retry(PuppyModbus &bus) {
+            switch (stage) {
+
+            case Stage::application: {
+                auto err_supressor = PuppyModbus::ErrorLogSupressor();
+                if (htcontroller.retry_scan(bus) == CommunicationStatus::OK) {
+                    log_info(Puppies, "htcontroller answering again");
+                    htcontroller.mark_running();
+                    return;
+                }
+                log_debug(Puppies, "htcontroller application silent%s", bootloader_probing ? ", probing its bootloader next" : "");
+                stage = bootloader_probing ? Stage::bootloader_probe : Stage::application;
+                return;
+            }
+
+            case Stage::bootloader_probe:
+                switch (bootstrap.probe_bootloader(Dock::HTCONTROLLER)) {
+                case PuppyBootstrap::DiscoverResult::found:
+                    if (const auto salt = bootstrap.start_fingerprint(Dock::HTCONTROLLER)) {
+                        fingerprint_salt = *salt;
+                        log_info(Puppies, "htcontroller sits in its bootloader, checking its firmware");
+                        stage = Stage::bootloader_fingerprint;
+                        return;
+                    }
+                    log_warning(Puppies, "htcontroller bootloader found, fingerprint request not sent");
+                    break;
+                case PuppyBootstrap::DiscoverResult::silent:
+                    log_debug(Puppies, "htcontroller bootloader silent too");
+                    break;
+                case PuppyBootstrap::DiscoverResult::contested:
+                    log_warning(Puppies, "htcontroller boot address answered, but not by its bootloader");
+                    break;
+                }
+                stage = Stage::application;
+                return;
+
+            case Stage::bootloader_fingerprint:
+                switch (bootstrap.start_app_if_intact(Dock::HTCONTROLLER, fingerprint_salt)) {
+                case PuppyBootstrap::AppStart::started:
+                    log_info(Puppies, "htcontroller restarted from its bootloader");
+                    break;
+                case PuppyBootstrap::AppStart::fingerprint_mismatch:
+                    log_error(Puppies, "htcontroller firmware differs from the stored one, left for the next bootstrap");
+                    bootloader_probing = false;
+                    break;
+                case PuppyBootstrap::AppStart::no_firmware_file:
+                    log_error(Puppies, "htcontroller firmware file missing, left for the next bootstrap");
+                    bootloader_probing = false;
+                    break;
+                case PuppyBootstrap::AppStart::no_fingerprint:
+                    log_warning(Puppies, "htcontroller bootloader reset again, no fingerprint to check");
+                    break;
+                case PuppyBootstrap::AppStart::no_answer:
+                    log_warning(Puppies, "htcontroller bootloader stopped answering");
+                    break;
+                case PuppyBootstrap::AppStart::refused:
+                    log_warning(Puppies, "htcontroller bootloader refused the fingerprint, starts the application only if intact");
+                    break;
+                }
+                stage = Stage::application;
+                return;
+            }
+        }
+
+        PuppyBootstrap &bootstrap;
+        Stage stage = Stage::application;
+        uint32_t fingerprint_salt = 0; ///< from the request that entered Stage::bootloader_fingerprint
+        uint32_t last_retry_ms = ticks_ms();
+        bool bootloader_probing = true; ///< off after a fingerprint mismatch or a missing file, until the next full bootstrap
+    };
+} // namespace
+#endif
+
 static std::atomic<bool> stop_request = false; // when this is set to true, puppy task will gracefully stop its execution
 
 static void puppy_run_timeout() {
@@ -230,15 +347,31 @@ static void verify_puppies_running(PuppyModbus &bus) {
             osDelay(200);
             continue;
         } else {
+    #if HAS_HTCONTROLLER()
+            if (num_dwarfs_dead == 0 && modular_bed_ok && indx_head_ok && xl_can_ok) {
+                // Only the optional htcontroller is silent: the printer runs without it, the puppy task keeps retrying it
+                log_error(Puppies, "htcontroller not responding, continuing without it");
+                htcontroller.mark_lost();
+                return;
+            }
+    #endif
             puppy_run_timeout();
         }
     } while (true);
 }
 #endif
 
-static void puppy_task_loop(PuppyModbus &bus) {
+static void puppy_task_loop(PuppyModbus &bus
+#if HAS_HTCONTROLLER()
+    ,
+    PuppyBootstrap &bootstrap
+#endif
+) {
 #if HAS_TOOLCHANGER() && HAS_DWARF()
     size_t slow_stage = 0; ///< Switch slow action
+#endif
+#if HAS_HTCONTROLLER()
+    HtControllerKeeper htcontroller_keeper(bootstrap); // fresh after every bootstrap
 #endif
 
     // periodically update puppies until there is a failure
@@ -341,17 +474,7 @@ static void puppy_task_loop(PuppyModbus &bus) {
             }
 #endif
 #if HAS_HTCONTROLLER()
-            if (htcontroller.is_enabled()) {
-                CommunicationStatus status = htcontroller.refresh(bus);
-                if (status == CommunicationStatus::ERROR) {
-                    log_error(Puppies, "Loop exit: htcontroller.refresh() ERROR");
-    #if !PUPPY_TASK_DEBUG()
-                    return;
-    #endif
-                }
-
-                worked |= status == CommunicationStatus::OK;
-            }
+            worked |= htcontroller_keeper.step(bus, cycle_ticks);
 #endif
 #if HAS_XBUDDY_EXTENSION()
             {
@@ -472,7 +595,9 @@ static bool puppy_initial_scan(PuppyModbus &bus) {
 
 #if HAS_HTCONTROLLER()
     if (htcontroller.is_enabled() && htcontroller.initial_scan(bus) == CommunicationStatus::ERROR) {
-        return false;
+        // Optional puppy: the printer runs without it, the puppy task keeps retrying it
+        log_error(Puppies, "htcontroller.initial_scan() ERROR, continuing without it");
+        htcontroller.mark_lost();
     }
 #endif
 
@@ -490,6 +615,38 @@ static bool puppy_initial_scan(PuppyModbus &bus) {
 #endif
 
     return true;
+}
+
+/// The Modbus puppies reset themselves after 30 s without a request addressed to them.
+/// Every wait before the main loop calls this, because nothing else talks to them meanwhile.
+/// It sends one ping to each puppy per second.
+[[maybe_unused]] static void keep_modbus_puppies_alive([[maybe_unused]] PuppyModbus &bus, uint32_t &last_ms) {
+    constexpr int32_t keep_alive_period_ms = 1000;
+    const uint32_t now = ticks_ms();
+    if (ticks_diff(now, last_ms) < keep_alive_period_ms) {
+        return;
+    }
+    last_ms = now;
+    // A puppy that does not answer is the main loop's to handle; the wait must not stop for it.
+    // No retries: the next ping comes in a second, and a retry only holds the wait up.
+    [[maybe_unused]] constexpr size_t retries = 0;
+#if HAS_DWARF()
+    for (Dwarf &dwarf : dwarfs) {
+        if (dwarf.is_enabled() && dwarf.ping(bus, retries) == CommunicationStatus::ERROR) {
+            log_warning(Puppies, "Dwarf keep-alive ping failed");
+        }
+    }
+#endif
+#if HAS_PUPPY_MODULARBED()
+    if (modular_bed.ping(bus, retries) == CommunicationStatus::ERROR) {
+        log_warning(Puppies, "Modular bed keep-alive ping failed");
+    }
+#endif
+#if HAS_HTCONTROLLER()
+    if (htcontroller.is_enabled() && htcontroller.ping(bus, retries) == CommunicationStatus::ERROR) {
+        log_warning(Puppies, "HT controller keep-alive ping failed");
+    }
+#endif
 }
 
 #if HAS_AC_CONTROLLER() || HAS_TOOL_OFFSET_SENSOR()
@@ -514,6 +671,7 @@ namespace {
     const CyphalNodeTableHost &node_table = cyphal_node_table();
     auto &bridge_host = cyphal_bridge_host();
     uint32_t last_seen_ms = ticks_ms();
+    uint32_t last_keep_alive_ms = ticks_ms();
 
     for (;;) {
         // The main loop is not running yet, so the bridge host is refreshed here. Without it
@@ -523,6 +681,7 @@ namespace {
         if (bridge_host.refresh(bus) == CommunicationStatus::ERROR) {
             return false;
         }
+        keep_modbus_puppies_alive(bus, last_keep_alive_ms);
 
         using xbuddy_extension::NodeState;
         switch (node_table.get_node_state(wait.node_name)) {
@@ -723,10 +882,12 @@ void run() {
 
         // once some puppies are detected, consider this minimal puppy config (do no allow disconnection of puppy while running)
         minimal_puppy_config = bootstrap_result;
-    #if HAS_HTCONTROLLER()
-        // The chamber heater board is optional: a recovery without it continues instead of failing
-        minimal_puppy_config.set_dock_free(Dock::HTCONTROLLER);
-    #endif
+        // except for the optional puppies, which may fall silent while running
+        for (const auto dock : DOCKS) {
+            if (is_optional(dock)) {
+                minimal_puppy_config.set_dock_free(dock);
+            }
+        }
 
     #if HAS_DWARF()
         for (const auto dwarf_dock : DWARFS) {
@@ -737,7 +898,12 @@ void run() {
         }
     #endif
     #if HAS_HTCONTROLLER()
-        htcontroller.set_enabled(bootstrap_result.is_dock_occupied(Dock::HTCONTROLLER));
+        if (bootstrap_result.is_dock_occupied(Dock::HTCONTROLLER)) {
+            htcontroller.mark_running();
+        } else if (htcontroller.get_presence() != HtController::Presence::absent) {
+            // Seen since boot: keep the warning and the retries
+            htcontroller.mark_lost();
+        }
     #endif
         // No set_enabled() for the bridge here: it is deliberately absent
         // from DOCKS, so is_dock_occupied(Dock::XL_CAN) is always false and
@@ -788,12 +954,20 @@ void run() {
 
 #if HAS_DWARF()
             // write current Marlin's state of the E TMC
-            TaskDeps::wait(TaskDeps::make(TaskDeps::Dependency::default_task_ready));
+            for (uint32_t last_keep_alive_ms = ticks_ms(); !TaskDeps::check(TaskDeps::Dependency::default_task_ready);) {
+                keep_modbus_puppies_alive(bus, last_keep_alive_ms);
+                freertos::delay(10);
+            }
             stepperE0.push();
 #endif
 
             // now run puppy main loop
-            puppy_task_loop(bus);
+            puppy_task_loop(bus
+#if HAS_HTCONTROLLER()
+                ,
+                puppy_bootstrap
+#endif
+            );
         } while (false);
 
         if (stop_request) {

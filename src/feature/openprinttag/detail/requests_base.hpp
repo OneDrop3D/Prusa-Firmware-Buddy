@@ -14,6 +14,9 @@
 #include <utils/badge.hpp>
 #include <bsod/bsod.h>
 
+#include <atomic>
+#include <cstdint>
+
 namespace buddy::openprinttag {
 
 using ManagerNoLockBadge = Badge<class Manager, struct NoLockTag>;
@@ -40,7 +43,7 @@ public:
 ///   - The request is enqueued at the moment of creation (issue() needs to be called from the childmost constructor).
 ///   - Then, it gets @p finished() at some undetermined point, either successfully or with an @p error()
 /// - Requests can be created from any thread, the system is thread-safe.
-/// - Requests are enqueued/processed in the same order they were created in.
+/// - Requests are sent in the order they were issued, but can finish in any order.
 /// - If a request returns an error, other enqueued requests are still executed.
 /// - The request needs to be issued by calling @p issue()
 class Request : public Uncopyable {
@@ -48,6 +51,9 @@ class Request : public Uncopyable {
 public:
     using Error = ::openprinttag::OPTReader::Error;
     static constexpr auto no_associated_region = std::nullopt;
+
+    /// Converts a ReaderError code from the reader; a code this firmware doesn't know becomes Error::other
+    [[nodiscard]] static Error error_from_reader(uint8_t code);
 
 public:
     /// Issues the request.
@@ -70,13 +76,13 @@ public:
     /// Called when the request completes with event data
     virtual void complete(Bytes event_data) = 0;
 
-    /// @returns whether the request is still running or not
+    /// @returns whether the request has finished; once true, the calling thread may read the error and the result
     bool finished() const {
-        return finished_;
+        return finished_.load(std::memory_order_acquire);
     }
 
     /// @returns whether the request has @p finished with an error
-    /// The error can be obtained by @p error()
+    /// The error can be obtained by @p error(), and is never Error::_cnt
     bool has_error() const {
         debug_assert(finished());
         return error_ != Error::_cnt;
@@ -122,7 +128,8 @@ private:
     Region region_ : 2 = Region::_cnt;
     static_assert(std::to_underlying(Region::_cnt) < (1 << 2));
 
-    bool finished_ : 1 = false;
+    /// Set last, so that a thread that sees it also sees the error and the result
+    std::atomic<bool> finished_ = false;
 };
 
 /// A Request specialization that is tied to a specific tag

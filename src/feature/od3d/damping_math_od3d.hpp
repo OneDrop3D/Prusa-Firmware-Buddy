@@ -14,7 +14,7 @@
 
 namespace od3d::damping {
 
-/// Balayage de M1997, par axe : 30 à 90 Hz par pas de 0,5 Hz (Prusa : 30 à 80 Hz par pas de 1 Hz). Le pas fin garde
+/// Balayage de M1997, par axe : 30 à 90 Hz par pas de 0,5 Hz (Prusa : 30 à 100 Hz par pas de 1 Hz). Le pas fin garde
 /// au moins 6 points dans la bande à −3 dB dès ζ = 0,03 à 50 Hz ; la plage couvre les pics jusque vers 80 Hz.
 inline constexpr float sweep_start_hz = 30.f;
 inline constexpr float sweep_step_hz = 0.5f;

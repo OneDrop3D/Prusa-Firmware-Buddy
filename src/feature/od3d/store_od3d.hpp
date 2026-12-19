@@ -13,6 +13,7 @@
 
 #include <config_store/store_definition.hpp>
 #include <feature/od3d/plate_od3d.hpp>
+#include <feature/od3d/preset_priority_math_od3d.hpp>
 #include <journal/store.hpp>
 #include "store_od3d_names.hpp"
 #include <feature/factory_reset/factory_reset.hpp>
@@ -97,6 +98,9 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     /// OneDrop3D (UI-13) : températures des préréglages de Prusa modifiées par l'utilisateur, indice = PresetFilamentType
     /// (filament_presets_math_od3d.hpp : -1 = valeur de Prusa) ; lues par FilamentType::parameters() seulement
     StoreItemArray<od3d::filament_presets::Override, AnyDefaultConstructor {}, ItemFlag::user_presets, journal::hash("OD3D Preset Overrides"), 32, std::to_underlying(PresetFilamentType::_count_sparse)> od3d_preset_overrides;
+    /// OneDrop3D (17/12) : préréglages prioritaires sur le fichier (preset_priority_math_od3d.hpp : un mot par paramètre, bit n =
+    /// PresetFilamentType n). Aucun au départ : une valeur modifiée avant cette version laisse le fichier décider
+    StoreItem<od3d::preset_priority::Masks, od3d::preset_priority::Masks {}, ItemFlag::user_presets, names::preset_priority> od3d_preset_priority;
     /// OneDrop3D (F30) : reprise sans cicatrice (coupée par défaut) ; petite purge dans le remplissage et rétraction,
     /// en dixièmes de mm (la purge était en mm jusqu'au 25/11 : une ancienne valeur vaut 10 fois moins, toujours sûre)
     StoreItem<bool, false, ItemFlag::features, journal::hash("OD3D Clean Resume Enabled")> od3d_clean_resume;
@@ -136,6 +140,9 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     StoreItem<uint8_t, 1, ItemFlag::user_interface, names::ui_sounds> od3d_ui_sounds;
     /// OneDrop3D (T96) : au repos, les LED de couleur (barre d'état, bandeau sous le plateau) prennent la couleur du thème
     StoreItem<bool, false, ItemFlag::user_interface, names::theme_leds> od3d_theme_leds;
+    /// OneDrop3D (17/12) : la barre LED montre le filament, la chauffe et l'impression en couleur (od3d::led_bar) ; false :
+    /// comme Prusa
+    StoreItem<bool, true, ItemFlag::user_interface, names::led_bar> od3d_led_bar;
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION() // IF-24 : là où l'assistant est compilé (INDX compris : série « Accéléromètre »)
     /// OneDrop3D (assistant de calibration) : par calibration du registre (indice = od3d::calib_registry::Test), dernière
     /// version menée à bien, dernier résultat et sa date ; « Accéléromètre disponible »

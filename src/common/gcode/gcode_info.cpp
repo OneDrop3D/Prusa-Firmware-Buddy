@@ -372,6 +372,12 @@ void GCodeInfo::parse_m862(GcodeBuffer::String cmd) {
                     break;
                 }
 #endif
+#if HAS_HTCONTROLLER()
+                if (compare(feature, gcode_info::m862_6_chamber_heater)) {
+                    info_.sliced_for_chamber_heater_ = true;
+                    break;
+                }
+#endif
 
                 if (compare(feature, gcode_info::m862_6_od3d_stylo)) {
                     info_.od3d_stylo_ = true; // OneDrop3D : pris en charge par la CORE One seulement
@@ -549,8 +555,9 @@ void GCodeInfo::parse_comment(GcodeBuffer::String comment, bool plaintext_gcodes
         const bool is_filament_used_mm = (name == gcode_info::filament_mm);
         const bool is_filament_used_g = (name == gcode_info::filament_g);
         const bool is_extruder_colour = (name == gcode_info::extruder_colour);
+        const auto od3d_temp = od3d::preset_priority::temp_field({ name.c_str(), name.len() }); // OneDrop3D
 
-        if (is_filament_type || is_filament_used_g || is_filament_used_mm || is_extruder_colour) {
+        if (is_filament_type || is_filament_used_g || is_filament_used_mm || is_extruder_colour || od3d_temp) {
             std::span<char> value(val.c_str(), val.len());
             size_t extruder = 0;
             while (const auto item = iterate_items(value, is_filament_type || is_extruder_colour ? ';' : ',')) {
@@ -579,6 +586,9 @@ void GCodeInfo::parse_comment(GcodeBuffer::String comment, bool plaintext_gcodes
 
                 } else if (is_extruder_colour) {
                     per_extruder_info[extruder].extruder_colour = Color::from_string(*item);
+
+                } else if (od3d_temp) { // OneDrop3D : préréglages prioritaires sur le fichier
+                    per_extruder_info[extruder].od3d_temps.*od3d_temp = int16_t(atoi(item->data()));
                 }
                 extruder++;
             }

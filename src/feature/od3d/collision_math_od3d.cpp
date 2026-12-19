@@ -8,12 +8,12 @@ namespace od3d::collision {
 Params params_for(Sensitivity s) {
     switch (s) {
     case Sensitivity::low:
-        return { .threshold_g = 600.f, .hits = 4 };
+        return { .threshold_g = 1000.f, .hits = 4 };
     case Sensitivity::high:
-        return { .threshold_g = 250.f, .hits = 2 };
+        return { .threshold_g = 400.f, .hits = 2 };
     case Sensitivity::normal:
     default:
-        return { .threshold_g = 400.f, .hits = 3 };
+        return { .threshold_g = 600.f, .hits = 3 };
     }
 }
 

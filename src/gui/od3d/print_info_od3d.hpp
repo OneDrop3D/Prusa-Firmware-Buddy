@@ -6,6 +6,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <feature/od3d/preset_priority_math_od3d.hpp>
 #include <feature/od3d/spool_assign_math_od3d.hpp>
 #include <option/has_toolchanger.h>
 #include <span>
@@ -14,7 +15,7 @@
 
 namespace od3d::print_info {
 
-/// Têtes de l'INDX (IF-02 : jusqu'à 8), emplacements du MMU3 ; 5 ailleurs : chaque outil de plus coûte 15 o par fichier
+/// Têtes de l'INDX (IF-02 : jusqu'à 8), emplacements du MMU3 ; 5 ailleurs : chaque outil de plus coûte 18 o par fichier
 /// du cache de la grille
 inline constexpr uint8_t max_tools = HAS_TOOLCHANGER() ? 8 : 5;
 static_assert(max_tools <= 8, "used et given sur 8 bits");
@@ -25,17 +26,15 @@ struct FileInfo {
     std::array<float, max_tools> grams {}; ///< filament par outil [g]
     float millimeters = 0; ///< filament de tous les outils [mm]
     std::array<std::array<char, 8>, max_tools> types {}; ///< matière par outil (« PLA »)
-    std::array<spool_assign::Family, max_tools> colours {}; ///< couleur demandée par outil (« extruder_colour », sans celles du profil) ; gardée en flash externe (thumb_store) : changer la table des familles demande un autre magic
-    std::array<int16_t, max_tools> nozzle {}; ///< température de buse par outil (« temperature », hors 1re couche) [°C] ; 0 : absente
-    /// Lit de la 1re couche (« first_layer_bed_temperature », sinon « bed_temperature », 1er outil) [°C] ; 0 : absent
-    int16_t bed_first_layer = 0;
-    int16_t bed_other = 0;
-    int16_t bed() const { return bed_first_layer ? bed_first_layer : bed_other; }
+    std::array<OptionalColor, max_tools> colours {}; ///< couleur demandée par outil (spool_assign::file_colour : sans celles du profil)
+    std::array<preset_priority::FileTemps, max_tools> temps {}; ///< buse et lit par outil, 1re couche et suivantes
     uint8_t used = 0; ///< bit i : l'outil i sert (au moins 0,0003 g, comme GCodeInfo::ExtruderInfo::used)
     uint8_t given = 0; ///< outils listés dans « filament used [g] »
     uint8_t pens = 0; ///< fichier stylo (PrintForge, doc/od3d/STYLO.md §1.3) : « stylos = n » (1 à 8), 0 sinon
 
     float total_grams() const;
+    /// Lit de la 1re couche, sinon des suivantes, du premier outil employé [°C] ; 0 : absent
+    int16_t bed() const;
     bool is_used(uint8_t tool) const { return used & (1 << tool); }
     /// Ce que le fichier demande à l'outil tool, pour la règle des bobines (spool_assign ; MMU : 5 outils)
     spool_assign::Tool tool(uint8_t tool) const;

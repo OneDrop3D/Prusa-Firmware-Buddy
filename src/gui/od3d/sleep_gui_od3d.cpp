@@ -47,7 +47,7 @@ namespace {
     /// les axes, mesures…) ont coupé ce retour parce qu'ils attendent quelqu'un. Une boîte bloquante (question,
     /// avertissement) aussi.
     bool screen_waits_for_user() {
-        if (gui_get_nesting() > 0) {
+        if (gui_get_nesting() > 1) { // 1 : gui_loop() elle-même, d'où gui_step() est appelé (19/12 : avec 0, plus jamais de veille)
             return true;
         }
         const Screens *screens = Screens::Access();

@@ -25,8 +25,8 @@ float HeatbreakRegulator::step(const Args &args) {
     const float pid_error = args.current_temp - args.target_temp;
 
     static_assert(od3d::heatbreak_start::cold_nozzle_c <= HEATBREAK_FAN_ALWAYS_ON_NOZZLE_TEMPERATURE);
-    // OneDrop3D (18/12) : arrêté et buse froide, il attend 39 °C au lieu de 36 ; la somme repart de zéro au démarrage
-    if (fan_kick_counter == 0 && od3d::heatbreak_start::wait(args.current_temp, args.target_temp, args.current_hotend_temp)) {
+    // OneDrop3D (18/12, 19/12) : arrêté et buse froide, il attend 44 °C ; la somme repart de zéro au démarrage
+    if (!fan_running && od3d::heatbreak_start::wait(args.current_temp, args.target_temp, args.current_hotend_temp)) {
         pid_reset = true;
         return 0;
     }
@@ -59,7 +59,9 @@ float HeatbreakRegulator::step(const Args &args) {
             temp_iState = MIN_STOP_HEATBREAK_POWER / pid.Ki;
         }
     } else {
-        pid_output = std::clamp<float>(pid_output, 0, MAX_HEATBREAK_POWER);
+        // OneDrop3D (19/12) : lancé, il ne s'arrête qu'à la consigne
+        const bool cool = od3d::heatbreak_start::must_cool(fan_running, args.current_temp, args.target_temp);
+        pid_output = std::clamp<float>(pid_output, cool ? MIN_STOP_HEATBREAK_POWER : 0, MAX_HEATBREAK_POWER);
     }
 
     if (pid_output < MIN_STOP_HEATBREAK_POWER) {
@@ -86,6 +88,7 @@ float HeatbreakRegulator::step(const Args &args) {
             }
         }
     }
+    fan_running = pid_output > 0;
 
     #else // PID_OPENLOOP
     // #error dead code found by automatic analyses (see BFW-5461)

@@ -22,4 +22,5 @@ private:
     float temp_iState = 0, temp_dState = 0;
     bool pid_reset = true;
     int fan_kick_counter = 0;
+    bool fan_running = false; ///< OneDrop3D (19/12) : fan_kick_counter reste à 0 quand le ventilateur part à fond
 };

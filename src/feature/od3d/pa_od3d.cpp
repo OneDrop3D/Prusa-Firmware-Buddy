@@ -246,8 +246,8 @@ int16_t start_nozzle_target(int16_t requested) {
 }
 
 bool retract_for_start() {
-    if (start_hold.retracted || buddy::auto_retract().will_deretract()) {
-        return true;
+    if (start_hold.retracted || (buddy::auto_retract().will_deretract() && buddy::auto_retract().retracted_distance().value_or(0.f) >= start_hold_retract_mm)) {
+        return true; // will_deretract() seul est vrai dès 0,1 mm : pas assez contre le suintement
     }
     if (!can_retract()) {
         return false;

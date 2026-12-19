@@ -56,11 +56,12 @@ enum class Step : uint8_t {
 /// Palpage jusqu'à cette température (PLA, PETG, ASA…) : la buse ne coule presque pas, elle est nettoyée avant l'absorption
 inline constexpr int16_t cool_probe_max = 170;
 
-/// Étapes dans l'ordre. Palpage plus chaud (flexibles, PC, PA) : la buse coulerait pendant l'absorption, elle est nettoyée
-/// juste avant le palpage, comme dans le départ de PrusaSlicer
-constexpr std::array<Step, 11> order(int16_t probe_c) {
+/// Étapes dans l'ordre. nozzle_c : température de la buse avant et pendant le palpage. Plus chaude (flexibles, PC, PA, ou
+/// gardée chaude après une mesure automatique du PA) : elle coulerait pendant l'absorption, elle est nettoyée juste avant le
+/// palpage, comme dans le départ de PrusaSlicer
+constexpr std::array<Step, 11> order(int16_t nozzle_c) {
     using enum Step;
-    if (probe_c > cool_probe_max) {
+    if (nozzle_c > cool_probe_max) {
         return { heat, home, bed_near, bed, soak, clean, probe, purge_zone, mesh, park, nozzle };
     }
     return { heat, home, bed_near, clean, bed, soak, probe, purge_zone, mesh, park, nozzle };

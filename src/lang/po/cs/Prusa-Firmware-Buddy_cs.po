@@ -15618,5 +15618,5 @@ msgstr ""
 "Jeho hmotnost má vlastní input shaper"
 
 #: src/marlin_stubs/M2030_od3d.cpp
-msgid "Quick start: wrong temperatures in the file."
-msgstr "Rychlý start: chybné teploty v souboru."
+msgid "Quick start refused: wrong temperatures, or not printed from a file."
+msgstr "Rychlý start odmítnut: chybné teploty, nebo tisk mimo soubor."

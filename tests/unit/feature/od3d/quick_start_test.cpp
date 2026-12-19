@@ -51,7 +51,7 @@ TEST_CASE("quick start: order of the steps") {
     CHECK(std::ranges::equal(pla, std::array { heat, home, bed_near, clean, bed, soak, probe, purge_zone, mesh, park, nozzle }));
     CHECK(std::ranges::equal(order(160), pla)); // MBL160
 
-    for (const int16_t p : { 155, 160, 170, 171, 210, 265 }) {
+    for (const int16_t p : { 155, 160, 170, 171, 210, 230, 265 }) {
         const auto steps = order(p);
         for (uint8_t i = 0; i < steps.size(); ++i) {
             CHECK(std::ranges::count(steps, Step(i)) == 1); // chaque étape, une fois
@@ -63,7 +63,7 @@ TEST_CASE("quick start: order of the steps") {
         CHECK(rank(steps, probe) < rank(steps, purge_zone)); // la pièce avant toute chauffe vers l'impression
         CHECK(rank(steps, purge_zone) < rank(steps, mesh));
         CHECK(steps.back() == nozzle);
-        // Palpage chaud (flexibles, PC, PA) : rien n'attend entre le nettoyage et le palpage
+        // Buse chaude (flexibles, PC, PA, 230 après une mesure automatique du PA) : rien n'attend entre le nettoyage et le palpage
         CHECK((rank(steps, probe) == rank(steps, clean) + 1) == (p > 170));
     }
 }

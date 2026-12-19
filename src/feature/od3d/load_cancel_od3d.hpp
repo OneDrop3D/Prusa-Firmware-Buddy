@@ -22,6 +22,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <utility>
 
 namespace od3d::load_cancel {
 
@@ -136,7 +137,15 @@ public:
     bool requested() const { return active && cancel; }
 
     /// « Annuler » depuis une erreur du MMU : plus aucune commande du MMU jusqu'à la fin de l'opération
-    void give_up() { cancel = gave_up = active.load(); }
+    void give_up() {
+        if (active) {
+            cancel = gave_up = reset_due = true;
+        }
+    }
+
+    /// Le MMU est à redémarrer après un abandon (une fois) ; reset_left : l'opération est finie, il ne l'a pas été
+    bool take_reset() { return std::exchange(reset_due, false); }
+    bool reset_left() { return !active && take_reset(); }
     bool given_up() const { return active && gave_up; }
 
     /// Le MMU signale une erreur (répété tant qu'elle dure). Vrai : préchargement déjà annulé, ne pas réessayer
@@ -157,6 +166,7 @@ private:
     std::atomic<Kind> kind { Kind::load };
     // Tâche Marlin seulement
     bool gave_up = false;
+    bool reset_due = false;
     PreloadStop stop;
 };
 

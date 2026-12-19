@@ -173,8 +173,17 @@ TEST_CASE("load_cancel : abandon depuis l'écran d'une erreur du MMU", "[od3d][l
     s.give_up();
     CHECK(s.given_up());
     CHECK(s.requested());
+    CHECK_FALSE(s.reset_left()); // l'opération est encore là : elle redémarre le MMU elle-même
+    CHECK(s.take_reset());
+    CHECK_FALSE(s.take_reset()); // une seule fois
     s.end();
     CHECK_FALSE(s.given_up());
+    CHECK_FALSE(s.reset_left());
+    REQUIRE(s.begin(true, Kind::load)); // finie sans l'avoir redémarré (abandon pendant la chauffe) : après elle
+    s.give_up();
+    s.end();
+    CHECK(s.reset_left());
+    CHECK_FALSE(s.reset_left());
     REQUIRE(s.begin(true, Kind::load)); // la suivante repart de zéro
     CHECK_FALSE(s.given_up());
     CHECK(s.request());

@@ -244,11 +244,15 @@ void MMU2::Reset(ResetForm level) {
     }
 }
 
-// OneDrop3D (19/12) : « Annuler » depuis l'écran d'une erreur : le MMU redémarre pour la quitter ; given_up() arrête les boucles
-// qui relançaient la commande interrompue
+// OneDrop3D (19/12) : « Annuler » depuis l'écran d'une erreur : given_up() arrête les boucles qui relançaient la commande
+// interrompue. Le MMU redémarre pour quitter son erreur, mais pas d'ici : l'appui se lit au fond d'un idle(), et le redémarrage
+// attend dans un autre (pile). finish_give_up() le fait depuis manage_response()
 void MMU2::GiveUp() {
     od3d::load_cancel::instance.give_up();
     ClearPrinterError();
+}
+
+void MMU2::finish_give_up() {
     const uint8_t loaded = extruder; // Start() l'oublie : le chargement suivant pousserait un filament sur celui resté dans la buse
     Reset(CutThePower);
     extruder = loaded;
@@ -349,6 +353,9 @@ void MMU2::mmu_loop() {
         return;
     }
     avoidRecursion = true;
+    if (od3d::load_cancel::instance.reset_left()) {
+        finish_give_up(); // OneDrop3D (19/12) : abandon lu pendant une chauffe, l'opération a fini sans passer par manage_response()
+    }
     mmu_loop_inner(true);
     avoidRecursion = false;
 }
@@ -1309,6 +1316,9 @@ bool MMU2::manage_response(const bool move_axes, const bool turn_off_nozzle) {
     for (;;) {
         if (od3d::load_cancel::given_up()) {
             mmu_print_saved = SavedState::None; // OneDrop3D (19/12) : hors impression, rien à reprendre
+            if (od3d::load_cancel::instance.take_reset()) {
+                finish_give_up();
+            }
             return false;
         }
 

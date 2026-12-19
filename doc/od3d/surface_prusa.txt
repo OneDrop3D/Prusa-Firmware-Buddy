@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 216 fichiers, +3217 -446 lignes, 807 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 216 fichiers, +3242 -446 lignes, 807 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
@@ -11,7 +11,7 @@
 3	1	2	include/usb_host/usbh_conf.h
 21	3	6	lib/Marlin/Marlin/src/feature/bedlevel/ubl/ubl_G29.cpp
 10	0	2	lib/Marlin/Marlin/src/feature/pressure_advance/pressure_advance_config.cpp
-146	12	31	lib/Marlin/Marlin/src/feature/prusa/MMU2/mmu2_mk4.cpp
+148	12	31	lib/Marlin/Marlin/src/feature/prusa/MMU2/mmu2_mk4.cpp
 33	1	7	lib/Marlin/Marlin/src/feature/prusa/MMU2/mmu2_mk4.h
 3	0	2	lib/Marlin/Marlin/src/feature/prusa/MMU2/protocol_logic.cpp
 23	1	4	lib/Marlin/Marlin/src/feature/prusa/MMU2/protocol_logic.h
@@ -206,7 +206,7 @@
 28	0	1	tests/unit/gui/window/tests_window.cpp
 10	0	1	tests/unit/lang/string_view_utf8/tests.cpp
 1	0	1	tests/unit/lib/Marlin/MMU2/CMakeLists.txt
-206	1	5	tests/unit/lib/Marlin/MMU2/mmu2-printer_test.cpp
+229	1	5	tests/unit/lib/Marlin/MMU2/mmu2-printer_test.cpp
 4	1	2	tests/unit/lib/Marlin/MMU2/mmu2_protocol_logic_test.cpp
 2	2	2	tests/unit/lib/Marlin/e-stall_detector/CMakeLists.txt
 1	0	1	tests/unit/lib/WUI/nhttp/CMakeLists.txt

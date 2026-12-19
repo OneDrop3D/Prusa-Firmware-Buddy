@@ -19,9 +19,13 @@
 #include <option/has_mmu2.h>
 #if HAS_MMU2() // INDX (IG-03) : l'étagère seule, sans les écrans du MMU
     #include "screen_pa_od3d.hpp"
+    #include <feature/od3d/hand_temps_od3d.hpp>
+    #include <feature/od3d/preset_priority_od3d.hpp>
     #include <feature/od3d/spool_assign_od3d.hpp>
     #include <feature/od3d/spool_remap_od3d.hpp>
     #include <gcode_info.hpp>
+    #include <gui/screen/screen_menu_virtual.hpp>
+    #include <numeric_input_config_common.hpp>
     #include <utils/string_builder.hpp>
     #include <feature/od3d/mmu_rub_od3d.hpp>
     #include <feature/od3d/mmu_speed_od3d.hpp>
@@ -442,6 +446,89 @@ void ScreenSpoolMap::windowEvent(window_t *sender, GUI_event_t event, void *para
         update();
     }
     ui::PageScreen::windowEvent(sender, event, param);
+}
+
+// ---- Paramètres › « Températures des bobines » ----
+
+namespace {
+
+    NumericInputConfig spool_temp_config(hand_temps::Kind kind) {
+        NumericInputConfig config = numeric_input_config::nozzle_temperature(PhysicalToolIndex::from_raw(0));
+        config.min_value = hand_temps::min_celsius;
+        config.special_value_str = N_("File");
+        if (kind == hand_temps::print) {
+            config.special_value = std::nullopt; // toujours connue
+        }
+        return config;
+    }
+
+    /// Une température d'une bobine ; ramming « Fichier » : pas encore vu, ou laissé au trancheur
+    class MI_SPOOL_TEMP final : private NumericInputConfigHolder, public WiSpin {
+    public:
+        MI_SPOOL_TEMP(uint8_t tool, hand_temps::Kind kind)
+            : NumericInputConfigHolder { spool_temp_config(kind) }
+            , WiSpin(0, NumericInputConfigHolder::owned_config, string_view_utf8 {}, &img::nozzle_16x16)
+            , tool(tool)
+            , kind(kind)
+            , file(kind == hand_temps::print ? preset_priority::file_nozzle(GcodeToolIndex::from_raw(tool)) : 0) {
+            const char *material = GCodeInfo::getInstance().get_extruder_info(GcodeToolIndex::from_raw(tool)).filament_name.data();
+            SetLabel((kind == hand_temps::print ? _("Spool %d, %s\nPrinting") : _("Spool %d, %s\nRamming, before a change")).formatted(label_params, spool_assign::current_order()[tool] + 1, material));
+            show();
+        }
+
+    protected:
+        void OnClick() override {
+            hand_temps::set(kind, tool, int16_t(value()));
+        }
+        void Loop() override {
+            WiSpin::Loop();
+            if (!is_edited()) {
+                show(); // réglée ailleurs, ou ramming vu dans le fichier
+            }
+        }
+
+    private:
+        void show() {
+            const int16_t now = hand_temps::get(kind, tool);
+            set_value(now > 0 ? now : file);
+        }
+
+        const uint8_t tool; ///< outil du fichier
+        const hand_temps::Kind kind;
+        const int16_t file; ///< impression : celle du fichier
+        StringViewUtf8Parameters<20> label_params;
+    };
+
+    /// Deux lignes par bobine : impression, ramming
+    constexpr screen_menu_virtual::Configuration spool_temps_menu {
+        .item_count = [] {
+            std::array<uint8_t, SpoolMapModel::max> tools;
+            return 1 + hand_temps::kind_count * file_tools(tools); // 1 : MI_RETURN
+        },
+        .item_constructor = [](WindowMenuVirtual::ItemVariant &variant, int index) {
+            if (index == 0) {
+                variant.emplace<MI_RETURN>();
+                return;
+            }
+            std::array<uint8_t, SpoolMapModel::max> tools;
+            file_tools(tools);
+            variant.emplace<MI_SPOOL_TEMP>(tools[(index - 1) / hand_temps::kind_count], hand_temps::Kind((index - 1) % hand_temps::kind_count));
+        },
+        .title = N_("Spool temperatures"),
+    };
+
+} // namespace
+
+MI_SPOOL_TEMPERATURES::MI_SPOOL_TEMPERATURES()
+    : IWindowMenuItem(_("Spool temperatures\nPrinting and ramming of each one"), &img::nozzle_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {
+    std::array<uint8_t, SpoolMapModel::max> tools;
+    if (!atelier::mmu_enabled() || GCodeInfo::getInstance().is_od3d_stylo() || file_tools(tools) < 2 || preset_priority::file_nozzle(GcodeToolIndex::from_raw(tools[0])) == 0) {
+        hide();
+    }
+}
+
+void MI_SPOOL_TEMPERATURES::click(IWindowMenu &) {
+    Screens::Access()->Open(ScreenFactory::ScreenWithArg<ScreenMenuVirtual>(&spool_temps_menu));
 }
 
 // ---- Moteurs ----

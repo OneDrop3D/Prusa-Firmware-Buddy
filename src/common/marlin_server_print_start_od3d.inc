@@ -10,6 +10,7 @@
         od3d::spool_usage::on_print_start(); // OneDrop3D (F13)
 #endif
 #if HAS_MMU2()
+        od3d::hand_temps::on_print_start(); // OneDrop3D (19/12) : températures choisies à la main oubliées
         // OneDrop3D (F43) : le T du G-code de départ reprend le filament gardé ; pas à la reprise d'une position (U-07)
         od3d::filament_memory::on_print_start(server.print_is_serial || media_position() == 0);
     #if HAS_SPOOL_JOIN()

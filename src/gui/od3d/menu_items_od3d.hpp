@@ -53,6 +53,14 @@ public:
     void click(IWindowMenu &) override;
 };
 
+/// Paramètres › « Températures des bobines » (19/12) : impression et ramming de chaque bobine du fichier, gardés jusqu'à la
+/// fin (hand_temps_od3d.hpp, screen_mmu_od3d.cpp). Cachée sans MMU et pour un fichier d'une seule bobine
+class MI_SPOOL_TEMPERATURES final : public IWindowMenuItem {
+public:
+    MI_SPOOL_TEMPERATURES();
+    void click(IWindowMenu &) override;
+};
+
 /// Réglages › Fonctions OneDrop3D › « Amortissement des axes » (F33) : ζ et Q de X et Y, à appliquer à l'input shaper
 class MI_DAMPING final : public IWindowMenuItem {
 public:

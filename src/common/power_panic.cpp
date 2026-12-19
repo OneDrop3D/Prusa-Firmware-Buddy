@@ -103,6 +103,10 @@
 #include <gcode/gcode_reader_restore_info.hpp>
 #include <feature/safety_timer/safety_timer.hpp>
 #include <feature/od3d/stylo_od3d.hpp> // OneDrop3D : mode stylo
+#include <option/has_mmu2.h>
+#if HAS_MMU2()
+    #include <feature/od3d/hand_temps_od3d.hpp> // OneDrop3D (19/12)
+#endif
 #include <feature/od3d/preset_priority_od3d.hpp> // OneDrop3D : préréglages prioritaires sur le fichier
 #include <option/xbuddy_extension_variant.h>
 
@@ -414,6 +418,9 @@ void resume_loop() {
 #endif
 #if HAS_SPOOL_JOIN()
         spool_join.deserialize(state_buf.spool_join);
+#endif
+#if HAS_MMU2()
+        od3d::hand_temps::restore(state_buf.od3d_hand_temps); // OneDrop3D (19/12)
 #endif
 #if HAS_CHAMBER_API()
         if (state_buf.chamber_target_temp == chamber_temp_off) {
@@ -816,6 +823,9 @@ void panic_loop() {
 #endif
 #if HAS_SPOOL_JOIN()
         spool_join.serialize(state_buf.spool_join);
+#endif
+#if HAS_MMU2()
+        state_buf.od3d_hand_temps = od3d::hand_temps::save(); // OneDrop3D (19/12)
 #endif
 #if HAS_CHAMBER_API()
         state_buf.chamber_target_temp = static_cast<uint16_t>(buddy::chamber().target_temperature().value_or(chamber_temp_off));

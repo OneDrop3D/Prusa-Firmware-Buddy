@@ -72,6 +72,7 @@ struct Demand {
     int16_t other = 0; ///< hors première couche ; 0 : absente des métadonnées
     int16_t first = 0; ///< première couche ; 0 : inconnue
     int16_t preset = 0;
+    uint8_t tool = 0; ///< outil du fichier (hand_temps_math_od3d.hpp)
 };
 
 /// Plus d'écart entre la première couche et les autres : métadonnées incohérentes, le fichier est gardé

@@ -15693,3 +15693,32 @@ msgstr "Kolor filamentu"
 msgid "Like Prusa"
 msgstr "Jak Prusa"
 
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Spool temperatures"
+msgstr "Temperatury szpul"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Spool temperatures\n"
+"Printing and ramming of each one"
+msgstr ""
+"Temperatury szpul\n"
+"Druk i ramming każdej z nich"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid ""
+"Spool %d, %s\n"
+"Printing"
+msgstr ""
+"Szpula %d, %s\n"
+"Druk"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid ""
+"Spool %d, %s\n"
+"Ramming, before a change"
+msgstr ""
+"Szpula %d, %s\n"
+"Ramming, przed zmianą"

@@ -15575,3 +15575,32 @@ msgstr "Barva filamentu"
 msgid "Like Prusa"
 msgstr "Jako Prusa"
 
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Spool temperatures"
+msgstr "Teploty cívek"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Spool temperatures\n"
+"Printing and ramming of each one"
+msgstr ""
+"Teploty cívek\n"
+"Tisk a ramming každé z nich"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid ""
+"Spool %d, %s\n"
+"Printing"
+msgstr ""
+"Cívka %d, %s\n"
+"Tisk"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid ""
+"Spool %d, %s\n"
+"Ramming, before a change"
+msgstr ""
+"Cívka %d, %s\n"
+"Ramming, před výměnou"

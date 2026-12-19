@@ -15830,3 +15830,32 @@ msgstr "Color del filamento"
 msgid "Like Prusa"
 msgstr "Como Prusa"
 
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Spool temperatures"
+msgstr "Temperaturas de bobinas"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Spool temperatures\n"
+"Printing and ramming of each one"
+msgstr ""
+"Temperaturas de bobinas\n"
+"Impresión y ramming de cada una"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid ""
+"Spool %d, %s\n"
+"Printing"
+msgstr ""
+"Bobina %d, %s\n"
+"Impresión"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid ""
+"Spool %d, %s\n"
+"Ramming, before a change"
+msgstr ""
+"Bobina %d, %s\n"
+"Ramming, antes de un cambio"

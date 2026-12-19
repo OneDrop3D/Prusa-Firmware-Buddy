@@ -25,6 +25,8 @@ endif()
 # Bobine de chaque outil du fichier ; partout : les métadonnées d'un fichier (print_info_od3d) en lisent les couleurs
 target_sources(firmware PRIVATE spool_assign_math_od3d.cpp)
 if(HAS_MMU2)
+  # Températures d'impression et de ramming de chaque bobine, choisies pendant l'impression
+  target_sources(firmware PRIVATE hand_temps_od3d.cpp)
   # Mise à jour du firmware du MMU par son USB : M709 S2 coupe la communication
   target_sources(firmware PRIVATE mmu_usb_od3d.cpp)
   # Firmware du MMU écrit par l'imprimante, le MMU branché sur le port USB avant (classe de l'hôte USB, AVR109)

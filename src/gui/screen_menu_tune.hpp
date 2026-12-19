@@ -61,6 +61,9 @@ using ScreenMenuTune__ = ScreenMenu<EFooter::On, MI_RETURN,
 #endif
     od3d::MI_SPEED_MODES, // OneDrop3D (retour du 26/11) : modes de vitesse, puis MI_SPEED à la main (10 à 300 %)
     MI_NOZZLE_TARGET_TEMP,
+#if HAS_MMU2()
+    od3d::MI_SPOOL_TEMPERATURES, // OneDrop3D (19/12) : impression et ramming de chaque bobine, gardés jusqu'à la fin
+#endif
     MI_HEATBED,
 #if HAS_CHAMBER_API()
     // OneDrop3D : la chambre avec la buse et le plateau, plus seulement dans « Température & ventilateurs » (retour du

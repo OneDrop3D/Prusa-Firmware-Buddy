@@ -38,6 +38,7 @@
 #include <option/has_mmu2.h>
 #if HAS_MMU2()
   #include <feature/prusa/MMU2/mmu2_mk4.h>
+  #include <feature/od3d/hand_temps_od3d.hpp> // OneDrop3D (19/12)
   #include <option/has_loadcell.h>
   #if HAS_LOADCELL()
     #include <feature/od3d/pa_od3d.hpp> // OneDrop3D (F4)
@@ -68,6 +69,9 @@ bool tool_change(const std::variant<VirtualToolIndex, PhysicalToolIndex, NoTool>
                  [[maybe_unused]] bool z_return /*= true*/){
 
   #if HAS_MMU2()
+    if (const auto *slot = std::get_if<VirtualToolIndex>(&new_tool)) {
+      od3d::hand_temps::on_tool_change(*slot); // OneDrop3D (19/12) : température choisie à la main, avant le chargement
+    }
     match(new_tool,
       [](VirtualToolIndex virtual_tool){ MMU2::mmu2.tool_change(virtual_tool.to_raw()); },
       [](PhysicalToolIndex physical_tool){ /* do nothing */ static_assert(PhysicalToolIndex::count == 1); },

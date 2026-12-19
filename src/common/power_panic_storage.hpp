@@ -9,6 +9,10 @@
 #include <option/has_cancel_object.h>
 #include <option/has_tool_mapping.h>
 #include <option/has_spool_join.h>
+#include <option/has_mmu2.h>
+#if HAS_MMU2()
+    #include <feature/od3d/hand_temps_math_od3d.hpp> // OneDrop3D (19/12)
+#endif
 
 #if HAS_TOOLCHANGER()
     #include <module/prusa/toolchanger.h>
@@ -198,6 +202,9 @@ struct state_t {
 #endif
 #if HAS_SPOOL_JOIN()
     SpoolJoin::serialized_state_t spool_join;
+#endif
+#if HAS_MMU2()
+    od3d::hand_temps::State od3d_hand_temps; // OneDrop3D (19/12)
 #endif
 #if HAS_CHAMBER_API()
     // The chamber API has it as optional, we map nullopt (disabled) to

@@ -1,0 +1,123 @@
+/// @file
+#include "hand_temps_od3d.hpp"
+
+#include <atomic>
+#include <common/marlin_vars.hpp>
+#include <gcode_info.hpp>
+#include <marlin_server.hpp>
+#include <module/planner.h>
+#include <tools_mapping.hpp>
+
+namespace od3d::hand_temps {
+
+namespace {
+
+    static_assert(GcodeToolIndex::count <= max_tools && tools_mapping::no_tool == no_tool);
+
+    Follower follower; ///< thread de Marlin
+
+    // Écrites par l'interface et par Marlin
+    std::array<std::array<std::atomic<int16_t>, max_tools>, kind_count> hand {};
+    std::array<std::atomic<int16_t>, max_tools> rammed {}; ///< follower.rammed, pour l'interface
+    std::atomic<bool> changed = false; ///< une température d'impression vient d'être choisie
+
+    Temps by_hand_now() {
+        Temps t;
+        for (uint8_t k = 0; k < kind_count; ++k) {
+            std::ranges::copy(hand[k], t[k].begin());
+        }
+        return t;
+    }
+
+    void write(const State &s) {
+        follower = s.follower;
+        std::ranges::copy(s.follower.rammed, rammed.begin());
+        for (uint8_t k = 0; k < kind_count; ++k) {
+            std::ranges::copy(s.hand[k], hand[k].begin());
+        }
+        changed = false;
+    }
+
+    /// Pose la température d'impression de la bobine en place ; jamais sur une buse éteinte
+    void apply(const Temps &temps) {
+        const auto nozzle = PhysicalToolIndex::from_raw(0);
+        const int16_t want = follower.current(temps), now = thermalManager.degTargetHotend(nozzle);
+        if (want > 0 && now > 0 && want != now) {
+            thermalManager.setTargetHotend(want, nozzle);
+        }
+    }
+
+    bool printing_now() {
+        return marlin_vars().print_state == marlin_server::State::Printing;
+    }
+
+} // namespace
+
+// ---- Toute tâche ----
+
+int16_t get(Kind kind, uint8_t tool) {
+    if (tool >= max_tools) {
+        return 0;
+    }
+    const int16_t chosen = hand[kind][tool];
+    return chosen > 0 || kind == print ? chosen : rammed[tool].load();
+}
+
+void set(Kind kind, uint8_t tool, int16_t celsius) {
+    if (tool < max_tools) {
+        hand[kind][tool] = celsius;
+        changed = changed || kind == print;
+    }
+}
+
+// ---- Thread de Marlin ----
+
+void on_print_start() {
+    State fresh;
+    fresh.follower.tool = GCodeInfo::getInstance().get_first_tool().value_or(no_tool);
+    write(fresh);
+}
+
+int16_t for_print(int16_t requested, int16_t base, std::span<const Demand> used) {
+    if (used.size() < 2) {
+        return base;
+    }
+    const int16_t out = follower.on_order(requested, base, planner.max_printed_z > 0, used, by_hand_now());
+    std::ranges::copy(follower.rammed, rammed.begin());
+    return out;
+}
+
+void on_tool_change(VirtualToolIndex slot) {
+    const uint8_t tool = printing_now() ? tools_mapping::to_gcode_tool(slot.to_raw()) : no_tool;
+    if (tool == no_tool) {
+        return;
+    }
+    follower.on_tool(tool);
+    if (const Temps temps = by_hand_now(); temps != Temps {}) {
+        apply(temps);
+    }
+}
+
+void by_hand(int16_t celsius) {
+    if (follower.file > 0 && follower.tool < max_tools && celsius >= min_celsius && printing_now()) {
+        hand[print][follower.tool] = celsius;
+    }
+}
+
+void step() {
+    // En pause : à la reprise, qui remet d'abord la consigne d'avant la pause. Du ramming au T : le T s'en charge
+    if (changed && !follower.changing && printing_now()) {
+        changed = false;
+        apply(by_hand_now());
+    }
+}
+
+State save() {
+    return { follower, by_hand_now() };
+}
+
+void restore(const State &state) {
+    write(state);
+}
+
+} // namespace od3d::hand_temps

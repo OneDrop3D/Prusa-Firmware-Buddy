@@ -14,6 +14,10 @@
     #include <feature/chamber/chamber.hpp>
 #endif
 #include <option/has_cancel_object.h>
+#include <option/has_mmu2.h>
+#if HAS_MMU2()
+    #include "hand_temps_od3d.hpp"
+#endif
 #if HAS_CANCEL_OBJECT()
     #include <feature/cancel_object/cancel_object.hpp>
 #endif
@@ -76,7 +80,10 @@ namespace {
             const FileTemps &t = info.get_extruder_info(GcodeToolIndex::from_raw(*first)).od3d_temps;
             d.start_other = is_bed ? t.bed : t.nozzle;
         }
-        info.for_each_used_extruder([&d](GcodeToolIndex, VirtualToolIndex tool, const GCodeInfo::ExtruderInfo &extruder) { d.add(tool, extruder.filament_name, extruder.od3d_temps); });
+        info.for_each_used_extruder([&d](GcodeToolIndex gcode_tool, VirtualToolIndex tool, const GCodeInfo::ExtruderInfo &extruder) {
+            d.add(tool, extruder.filament_name, extruder.od3d_temps);
+            d.list[d.n - 1].tool = gcode_tool.to_raw();
+        });
     }
 
     /// Un seul objet dans le fichier (M486 en tête), ou on ne sait pas
@@ -99,7 +106,13 @@ namespace {
             v = target(requested, d.used());
         }
         applied[p] = v.value_or(0);
-        return v.value_or(requested);
+        const int16_t out = v.value_or(requested);
+#if HAS_MMU2()
+        if (p == Param::nozzle && queued_from_file()) {
+            return hand_temps::for_print(requested, out, d.used()); // choisie à la main : elle a le dernier mot
+        }
+#endif
+        return out;
     }
 
 } // namespace
@@ -150,6 +163,17 @@ int16_t ChamberDemands::target() const {
 #else
     return 0;
 #endif
+}
+
+int16_t file_nozzle(GcodeToolIndex tool) {
+    Demands d { .param = Param::nozzle };
+    read_demands(d);
+    for (const Demand &x : d.used()) {
+        if (x.tool == tool.to_raw()) {
+            return target(x.other, d.used()).value_or(x.other);
+        }
+    }
+    return 0;
 }
 
 bool shown(Param p, int celsius) {

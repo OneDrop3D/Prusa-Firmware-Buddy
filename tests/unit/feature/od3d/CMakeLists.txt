@@ -237,6 +237,10 @@ add_executable(preset_priority_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/preset_pri
 target_include_directories(preset_priority_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(preset_priority_od3d_tests)
 
+add_executable(hand_temps_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/hand_temps_test.cpp)
+target_include_directories(hand_temps_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+add_catch_test(hand_temps_od3d_tests)
+
 # La vraie file de Marlin : queue.cpp copié à côté de faux en-têtes (il inclut les siens par chemin relatif)
 set(file_queue_dir ${CMAKE_CURRENT_BINARY_DIR}/file_queue)
 foreach(source queue.cpp queue.h)

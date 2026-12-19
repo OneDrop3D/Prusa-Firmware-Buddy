@@ -4009,6 +4009,9 @@ static void _server_set_var(const Request &request) {
         if (reinterpret_cast<uintptr_t>(&physical_tool_data.target_nozzle) == variable_identifier) {
             physical_tool_data.target_nozzle = static_cast<int16_t>(request.set_variable.uint32_value);
             thermalManager.setTargetHotend(physical_tool_data.target_nozzle, tool);
+#if HAS_MMU2()
+            od3d::hand_temps::by_hand(physical_tool_data.target_nozzle); // OneDrop3D (19/12) : gardée après un changement de bobine
+#endif
             return;
         }
     }

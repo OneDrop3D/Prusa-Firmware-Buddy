@@ -49,6 +49,9 @@ struct ChamberDemands {
     int16_t target() const;
 };
 
+/// Température d'impression d'un outil du fichier, préréglage prioritaire compris ; 0 : inconnue
+int16_t file_nozzle(GcodeToolIndex tool);
+
 /// Pendant l'impression, la consigne celsius vient d'un préréglage (pour la marquer à l'écran)
 bool shown(Param p, int celsius);
 

@@ -17,6 +17,7 @@
     #if HAS_SPOOL_JOIN()
     od3d::spool_remap::step(); // OneDrop3D (17/12) : bobine d'un outil changée avant le premier T
     #endif
+    od3d::hand_temps::step(); // OneDrop3D (19/12) : température d'impression choisie à la main, posée tout de suite
     od3d::mmu_speed::step(); // OneDrop3D (N4) : avance lente pendant les cycles de M2002
     od3d::mmu_rub::step(); // OneDrop3D (T188) : phases du MMU et « J'entends frotter » pendant M2007
     od3d::tip::step(); // OneDrop3D (F10) : pointe du filament à chaque changement d'outil

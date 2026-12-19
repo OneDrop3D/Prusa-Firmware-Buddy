@@ -38,10 +38,10 @@ namespace {
 
     bool replay = false; ///< fil de Marlin : une pause a interrompu M2030
 
-    /// L'impression continue. Arrêt : faux. Pause demandée, ou chauffe coupée par une erreur (Prusa met en pause) : faux
-    /// aussi, et M2030 sera refait à la reprise
+    /// L'impression continue. Arrêt, ou origine ratée (Prusa la refait, puis relit M2030) : faux. Pause demandée, ou chauffe
+    /// coupée par une erreur (Prusa met en pause) : faux aussi, et M2030 sera refait à la reprise
     bool goes_on() {
-        if (planner.draining()) {
+        if (planner.draining() || crash_s.get_state() == Crash_s::TRIGGERED_HOMEFAIL) {
             return false;
         }
         const auto state = marlin_vars().print_state.get();
@@ -70,6 +70,13 @@ namespace {
             // Comme G29 : position absolue ; après un choc, M2030 est refait, sans revenir d'abord où il était
             crash_s.set_gcode_replay_flags(Crash_s::RECOVER_AXIS_STATE);
             do_blocking_move_to(x, y, z, MMM_TO_MMS(speed_mm_min));
+        }
+    }
+
+    /// Rien ne doit attendre près de la plaque, buse chaude. 15 mm : la hauteur de la place de la purge
+    void lift() {
+        if (current_position.z < 15) {
+            move_to(current_position.x, current_position.y, 15, 10000);
         }
     }
 
@@ -144,13 +151,10 @@ namespace {
             run("M109 R", temps.probe);
             run("M84 E");
             run("G29 P9 X208 Y-2.5 W32 H4");
+            lift(); // il laisse la buse au contact (0,09 mm) : elle marquerait la plaque et se salirait
             return;
         case Step::bed:
-            // Le nettoyage laisse la buse au contact (0,09 mm) : jamais attendre là, elle marquerait la plaque et se salirait.
-            // 15 mm : la hauteur de la place de la purge
-            if (current_position.z < 15) {
-                move_to(current_position.x, current_position.y, 15, 10000);
-            }
+            lift(); // plateau déjà presque chaud : la buse est encore à 2 mm, là où l'origine l'a laissée
             run("M190 S", preset_priority::bed_for_print(temps.bed));
             return;
         case Step::soak:

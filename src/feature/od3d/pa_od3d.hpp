@@ -193,6 +193,11 @@ void calibrate_auto_level();
 /// du palpage (pa_math : start_hold_step) ; sinon requested
 int16_t start_nozzle_target(int16_t requested);
 
+/// M2030, avant de palper près de la purge en chauffant : filament reculé comme après une mesure automatique, remis par
+/// release_start_hold(). Vrai s'il est reculé (aussi par l'auto-rétraction de Prusa) ; faux s'il ne peut pas l'être
+/// (flexible, emplacement pas sûr, buse trop froide) : la buse ne doit pas chauffer au-dessus du plateau
+bool retract_for_start();
+
 /// Fin de l'attente de M109, ou changement d'outil (fil de Marlin) : verrou levé, le filament reculé revient, le plus
 /// tard possible avant le premier mouvement qui extrude (pa_math : start_hold_release)
 void release_start_hold();

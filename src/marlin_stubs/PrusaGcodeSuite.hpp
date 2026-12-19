@@ -214,9 +214,11 @@ void M2003(); //< OneDrop3D : dilatation de la buse mesurée (cellule de charge)
 void M2000(); //< OneDrop3D : saut de vitesse de l'extrudeur d'un emplacement, accélération max du filament (cellule de charge)
 void M2010(); //< OneDrop3D (lot UI-0) : mesure de l'écran ajoutée à /usb/OD3D_UI.CSV
 void M2011(); //< OneDrop3D (F30) : type de tracé (remplissage ou non), rendu par la lecture du fichier
+void refuse_od3d(const char *message); //< OneDrop3D (M2020, M2030) : message (texte N_) jusqu'à une réponse, comme M0, puis arrêt de l'impression
 void M2020(); //< OneDrop3D : entrée en mode stylo (doc/od3d/STYLO.md)
 void M2021(); //< OneDrop3D : mode stylo, stylo i sur n
 void M2022(); //< OneDrop3D : mode stylo, fin du tracé
+void M2030(); //< OneDrop3D (T213) : départ rapide, de la première chauffe à l'attente avant la purge
 void M2004(); //< OneDrop3D : accélération max utile de X et Y (accéléromètre), proposée pour M201
 void M2005(); //< OneDrop3D : pose de l'accéléromètre (inclinaison, axes, fixation)
 void M2006(); //< OneDrop3D : vérification de l'input shaper (vibrations avec et sans filtre)

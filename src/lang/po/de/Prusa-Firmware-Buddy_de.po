@@ -15885,3 +15885,7 @@ msgid ""
 msgstr ""
 "Stifthalter montiert\n"
 "Sein Gewicht hat eigenen Input Shaper"
+
+#: src/marlin_stubs/M2030_od3d.cpp
+msgid "Quick start refused: wrong temperatures, or not printed from a file."
+msgstr "Schnellstart abgelehnt: falsche Temperaturen oder nicht aus Datei gedruckt."

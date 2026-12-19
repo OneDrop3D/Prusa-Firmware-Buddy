@@ -15120,3 +15120,7 @@ msgid ""
 msgstr ""
 "Porte-stylo monté\n"
 "Son poids a son propre input shaper"
+
+#: src/marlin_stubs/M2030_od3d.cpp
+msgid "Quick start refused: wrong temperatures, or not printed from a file."
+msgstr "Départ rapide refusé : températures fausses, ou impression hors d'un fichier."

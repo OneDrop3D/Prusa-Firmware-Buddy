@@ -15796,3 +15796,7 @@ msgid ""
 msgstr ""
 "Portapenna montato\n"
 "Il suo peso ha un proprio input shaper"
+
+#: src/marlin_stubs/M2030_od3d.cpp
+msgid "Quick start refused: wrong temperatures, or not printed from a file."
+msgstr "Avvio rapido rifiutato: temperature errate o stampa non da un file."

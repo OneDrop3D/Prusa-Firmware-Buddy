@@ -12,6 +12,7 @@
 #include <option/has_ht_hotend.h>
 #include <option/has_htcontroller.h>
 #include <option/has_gcode_compatibility.h>
+#include <option/has_od3d_quick_start.h>
 #include <common/filament.hpp>
 #include <common/hw_check.hpp>
 #include <config_store/store_instance.hpp>
@@ -57,6 +58,9 @@ inline constexpr const char *m862_6_ht_hotend = "HT Hotend";
 inline constexpr const char *m862_6_chamber_heater = "Chamber Heater";
 #endif
 inline constexpr const char *m862_6_od3d_stylo = "OD3D Stylo"; ///< OneDrop3D : fichier du mode stylo (doc/od3d/STYLO.md)
+#if HAS_OD3D_QUICK_START()
+inline constexpr const char *m862_6_od3d_depart = "OD3D Depart"; ///< OneDrop3D (T213) : départ rapide, M2030
+#endif
 
 inline constexpr const char *m115 = "M115";
 inline constexpr const char *m555 = "M555";

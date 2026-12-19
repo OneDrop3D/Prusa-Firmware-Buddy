@@ -88,6 +88,11 @@
         case 2022:
             PrusaGcodeSuite::M2022();
             break;
+#if HAS_OD3D_QUICK_START()
+        case 2030: // OneDrop3D (T213) : départ rapide
+            PrusaGcodeSuite::M2030();
+            break;
+#endif
 #if ENABLED(OD3D_MPCTEMP)
         case 306: // OneDrop3D (F7) : régulation MPC de la buse (absente du Marlin de Prusa)
             PrusaGcodeSuite::M306();

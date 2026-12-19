@@ -2023,7 +2023,9 @@ void media_print_loop() {
         case Status::ok:
             if (print_state.skip_gcode) {
                 print_state.skip_gcode = false;
-                continue;
+                if (!od3d::quick_start::take_replay()) { // OneDrop3D (T213) : M2030 interrompu par la pause, à refaire
+                    continue;
+                }
             }
 
             clear_media_error();

@@ -244,6 +244,18 @@ int16_t start_nozzle_target(int16_t requested) {
     return step.target;
 }
 
+bool retract_for_start() {
+    if (start_hold.retracted || (buddy::auto_retract().will_deretract() && buddy::auto_retract().retracted_distance().value_or(0.f) >= start_hold_retract_mm)) {
+        return true; // will_deretract() seul est vrai dès 0,1 mm : pas assez contre le suintement
+    }
+    if (!can_retract()) {
+        return false;
+    }
+    start_hold.retracted = true;
+    hidden_e_move(-start_hold_retract_mm);
+    return true;
+}
+
 void release_start_hold() {
     if (!marlin_server::is_printing()) {
         start_hold = {}; // impression finie ou arrêtée : rien à remettre

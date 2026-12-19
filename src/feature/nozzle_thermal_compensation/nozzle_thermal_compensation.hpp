@@ -130,6 +130,19 @@ void reload();
 /// Marlin server thread only.
 [[nodiscard]] float current_elongation_vs_reference_mm();
 
+/// OneDrop3D (M2030) : ce que probe_at_point() retire de chaque palpage. Comme current_elongation_vs_reference_mm(), sauf
+/// tant qu'un ProbeAtMeasuredTemperature vit : d'après la température mesurée de la buse, pas sa consigne (points palpés
+/// pendant qu'elle chauffe : jusqu'à 0,023 mm d'écart entre 170 et 225 °C). Le Z du G-code suit toujours la consigne.
+[[nodiscard]] float probe_elongation_vs_reference_mm();
+
+/// Fil de Marlin, un seul à la fois
+class ProbeAtMeasuredTemperature {
+public:
+    ProbeAtMeasuredTemperature();
+    ~ProbeAtMeasuredTemperature();
+    ProbeAtMeasuredTemperature(const ProbeAtMeasuredTemperature &) = delete;
+};
+
 /// OneDrop3D (F2) : réglage « Dilatation de la buse » (config_store, activé par défaut). Désactivée, la
 /// compensation vaut 0 pour le palpage comme pour le G-code, qui restent donc cohérents entre eux.
 [[nodiscard]] bool is_enabled();

@@ -21,6 +21,8 @@ namespace {
     /// OneDrop3D (M2003) : NAN tant que la pente n'est pas lue (même raison que enabled_state)
     std::atomic<float> slope_cache { NAN };
 
+    bool probe_measured = false; ///< OneDrop3D (M2030) : ProbeAtMeasuredTemperature en cours
+
 } // namespace
 
 uint8_t current_nozzle_key() {
@@ -81,5 +83,16 @@ float current_elongation_vs_reference_mm() {
 
     return offset_mm;
 }
+
+float probe_elongation_vs_reference_mm() {
+    const auto tool = PhysicalToolIndex::currently_selected_opt();
+    if (!probe_measured || !tool || !is_enabled()) {
+        return current_elongation_vs_reference_mm();
+    }
+    return elongation_vs_reference_mm(Temperature::degHotend(*tool), slope_mm_per_c());
+}
+
+ProbeAtMeasuredTemperature::ProbeAtMeasuredTemperature() { probe_measured = true; }
+ProbeAtMeasuredTemperature::~ProbeAtMeasuredTemperature() { probe_measured = false; }
 
 } // namespace buddy::nozzle_thermal_compensation

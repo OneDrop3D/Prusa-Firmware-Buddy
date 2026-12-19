@@ -29,10 +29,7 @@
     #include <system_error>
 #endif
 
-namespace {
-
-/// Message de refus (texte N_, traduit par l'écran), comme M0 avec un message, puis arrêt de l'impression
-void refuser(const char *message) {
+void PrusaGcodeSuite::refuse_od3d(const char *message) {
     {
         fsm::PhaseData data = {};
         memcpy(&data[0], &message, sizeof(uint32_t));
@@ -44,8 +41,6 @@ void refuser(const char *message) {
     }
     marlin_server::print_abort();
 }
-
-} // namespace
 
 /** \addtogroup G-Codes
  * @{
@@ -91,13 +86,13 @@ void PrusaGcodeSuite::M2020() {
     }
     if (!od3d::stylo::fichier()) {
         // Sans M862.6 P"OD3D Stylo", le départ n'a pas été fait pour un stylo (chauffe du MMU, sécurité collision)
-        refuser(N_("Pen file not recognised.")); // R3
+        refuse_od3d(N_("Pen file not recognised.")); // R3
         return;
     }
 #if HAS_EMERGENCY_STOP()
     if (config_store().emergency_stop_enable.get()) {
         // Porte ouverte, l'arrêt d'urgence de Prusa bloquerait tout mouvement (R11)
-        refuser(N_("Door emergency stop is on: pen mode needs the door open. Turn it off in the settings."));
+        refuse_od3d(N_("Door emergency stop is on: pen mode needs the door open. Turn it off in the settings."));
         return;
     }
 #endif
@@ -111,17 +106,17 @@ void PrusaGcodeSuite::M2020() {
         od3d::stylo::m2020(entree);
         return;
     case od3d::stylo_math::Lecture::version:
-        refuser(N_("File too recent. Update the firmware.")); // R2
+        refuse_od3d(N_("File too recent. Update the firmware.")); // R2
         return;
     case od3d::stylo_math::Lecture::non_reconnu:
-        refuser(N_("Pen file not recognised.")); // R3
+        refuse_od3d(N_("Pen file not recognised.")); // R3
         return;
     case od3d::stylo_math::Lecture::hors_feuille:
-        refuser(N_("The drawing goes off the sheet.")); // R4
+        refuse_od3d(N_("The drawing goes off the sheet.")); // R4
         return;
     }
 #else
-    refuser(N_("Pen mode: CORE One only.")); // R1
+    refuse_od3d(N_("Pen mode: CORE One only.")); // R1
 #endif
 }
 

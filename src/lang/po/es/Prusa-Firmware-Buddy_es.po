@@ -15799,3 +15799,7 @@ msgid ""
 msgstr ""
 "Portalápiz montado\n"
 "Su peso tiene su propio input shaper"
+
+#: src/marlin_stubs/M2030_od3d.cpp
+msgid "Quick start refused: wrong temperatures, or not printed from a file."
+msgstr "Inicio rápido rechazado: temperaturas erróneas o no se imprime un archivo."

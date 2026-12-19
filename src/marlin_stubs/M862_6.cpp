@@ -82,6 +82,10 @@ void PrusaGcodeSuite::M862_6() {
         report(gcode_info::m862_6_chamber_heater);
     }
     #endif
+
+    #if HAS_OD3D_QUICK_START()
+    report(gcode_info::m862_6_od3d_depart); // OneDrop3D (T213)
+    #endif
 }
 
 /** @}*/

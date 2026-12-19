@@ -285,6 +285,7 @@ void on_probed(bool extend, bool print_area, bool reused) {
     // Extension près de la purge, juste après : ajoutée au maillage gardé si elle a palpé des points nouveaux
     if (chain && (valid_now() & ~stored.valid)) {
         snapshot();
+        fresh.probe_c = stored.probe_c; // M2030 : buse déjà en route vers l'impression ; la correction ramène tout à 170 °C
         if (!warn_bump()) {
             store(chain_time);
         }

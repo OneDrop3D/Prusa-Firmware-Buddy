@@ -1061,7 +1061,7 @@ Rect16 Header::Target::get_rect_for_touch() const {
     // cache. Les cibles voisines ne se recouvrent pas en x
     const ui::HeaderParts p = owner.parts();
     const Rect16 r = tag == ui::tag_island ? p.title + GetRect() : GetRect();
-    return Rect16::fromLTRB(r.Left(), 0, r.Left() + r.Width(), owner.chrome.compact ? p.line.Top() : style::top);
+    return Rect16::fromLTRB(r.Left(), 0, r.Left() + r.Width(), owner.chrome.compact ? int16_t(p.line.Top()) : style::top);
 }
 
 void Header::Target::windowEvent(window_t *sender, GUI_event_t event, void *param) {

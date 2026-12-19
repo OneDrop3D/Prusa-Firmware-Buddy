@@ -7,13 +7,9 @@
 
 #include "hand_temps_math_od3d.hpp"
 
-#include <module/temperature.h>
 #include <tool_index.hpp>
 
 namespace od3d::hand_temps {
-
-/// Plus bas, la buse peut passer sous EXTRUDE_MINTEMP pendant le ramming ou la purge : Marlin n'extruderait plus
-inline constexpr int16_t min_celsius = EXTRUDE_MINTEMP + 10;
 
 // ---- Interface (toute tâche) ----
 
@@ -34,7 +30,8 @@ int16_t for_print(int16_t requested, int16_t base, std::span<const Demand> used)
 /// T, avant le chargement : la bobine qui arrive a sa température
 void on_tool_change(VirtualToolIndex slot);
 
-/// Buse réglée à l'écran pendant l'impression : la bobine en place garde cette température
+/// Buse réglée à l'écran pendant l'impression : la bobine en place garde cette température. Ni en pause (la reprise remet
+/// celle d'avant, comme Prusa), ni du ramming au T (ce n'est plus la température d'impression)
 void by_hand(int16_t celsius);
 
 /// À chaque tour de cycle()

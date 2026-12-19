@@ -14,6 +14,10 @@ using preset_priority::Demand;
 inline constexpr uint8_t max_tools = 5;
 inline constexpr uint8_t no_tool = 0xff;
 
+/// Valeur la plus basse à choisir, 10 °C au-dessus d'EXTRUDE_MINTEMP : plus bas, la buse peut passer dessous pendant le ramming
+/// ou la purge, et Marlin n'extruderait plus
+inline constexpr int16_t min_celsius = 180;
+
 enum Kind : uint8_t {
     print,
     ramming,
@@ -48,14 +52,16 @@ struct Follower {
             }
         }
         const bool own_print = own && asks(*own) && !(changing && next);
-        if (!own_print && !printing) {
-            return base;
+        if (!printing && (!own_print || requested < min_celsius)) {
+            return base; // palpage ; un .bgcode peut donner ses 170 °C comme première couche
         }
         file = base;
         if (own_print) {
             changing = false;
             return pick(hand[print][tool], base);
         }
+        // shortcut: un M104 plus bas ajouté à la main dans le trancheur passe pour un ramming jusqu'au T ; à distinguer par le
+        // M591 S0 qui suit si un fichier réel le demande
         if (own && !changing && requested < own->other) {
             changing = true;
             rammed[tool] = requested;

@@ -88,6 +88,13 @@ TEST_CASE("hand temps: chosen during the heat-up, the probing keeps its temperat
     CHECK(p.play(start) == std::vector<int> { 170, 215, 215 });
 }
 
+TEST_CASE("hand temps: a .bgcode whose first layer reads as the probing temperature") {
+    Player p { .used = { { 225, 170, 0, 3 }, { 225, 170, 0, 4 } } };
+    p.f.tool = 3;
+    p.hand[print][3] = 215;
+    CHECK(p.play(start) == std::vector<int> { 170, 215, 215 });
+}
+
 TEST_CASE("hand temps: the first layer ends on the spool in place") {
     Player p { .used = { { 225, 230, 0, 0 }, { 225, 230, 0, 1 } } };
     p.f.tool = 0;

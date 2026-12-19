@@ -6,13 +6,14 @@
 #include <gcode_info.hpp>
 #include <marlin_server.hpp>
 #include <module/planner.h>
+#include <module/temperature.h>
 #include <tools_mapping.hpp>
 
 namespace od3d::hand_temps {
 
 namespace {
 
-    static_assert(GcodeToolIndex::count <= max_tools && tools_mapping::no_tool == no_tool);
+    static_assert(GcodeToolIndex::count <= max_tools && tools_mapping::no_tool == no_tool && min_celsius == EXTRUDE_MINTEMP + 10);
 
     Follower follower; ///< thread de Marlin
 
@@ -38,13 +39,14 @@ namespace {
         changed = false;
     }
 
-    /// Pose la température d'impression de la bobine en place ; jamais sur une buse éteinte
-    void apply(const Temps &temps) {
+    /// Pose la température d'impression de la bobine en place ; jamais sur une buse éteinte (faux : à refaire)
+    bool apply(const Temps &temps) {
         const auto nozzle = PhysicalToolIndex::from_raw(0);
         const int16_t want = follower.current(temps), now = thermalManager.degTargetHotend(nozzle);
         if (want > 0 && now > 0 && want != now) {
             thermalManager.setTargetHotend(want, nozzle);
         }
+        return now > 0;
     }
 
     bool printing_now() {
@@ -99,16 +101,16 @@ void on_tool_change(VirtualToolIndex slot) {
 }
 
 void by_hand(int16_t celsius) {
-    if (follower.file > 0 && follower.tool < max_tools && celsius >= min_celsius && printing_now()) {
+    if (follower.file > 0 && follower.tool < max_tools && !follower.changing && celsius >= min_celsius && printing_now()) {
         hand[print][follower.tool] = celsius;
     }
 }
 
 void step() {
-    // En pause : à la reprise, qui remet d'abord la consigne d'avant la pause. Du ramming au T : le T s'en charge
-    if (changed && !follower.changing && printing_now()) {
+    // En pause, ou buse éteinte (erreur du MMU, minuterie) : à la reprise, qui remet d'abord la consigne d'avant. Du ramming
+    // au T : après lui
+    if (changed && !follower.changing && printing_now() && apply(by_hand_now())) {
         changed = false;
-        apply(by_hand_now());
     }
 }
 

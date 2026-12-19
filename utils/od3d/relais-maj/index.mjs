@@ -29,7 +29,7 @@ export async function repondre(requete, aller = fetch) {
   const v = await derniere(canal, aller);
   if (!v) return new Response('indisponible', { status: 503 });
   const fichier = bbf ? `${modele}_release_boot_${v.version}${MODELES[modele]}OD3D.${v.n}.bbf` : `${modele}.maj`;
-  const r = await aller(`${DEPOT}/releases/download/od3d-${v.version}.${v.n}/${fichier}`, { cf: { cacheTtl: 86400, cacheEverything: true } });
+  const r = await aller(`${DEPOT}/releases/download/od3d-${v.version}.${v.n}/${fichier}`, { cf: { cacheTtlByStatus: { '200-299': 86400, '400-599': 0 }, cacheEverything: true } });
   const taille = Number(r.headers.get('content-length'));
   if (!r.ok || !taille) return new Response('indisponible', { status: 503 });
   // L'imprimante ne sait pas lire un corps en morceaux : longueur annoncée

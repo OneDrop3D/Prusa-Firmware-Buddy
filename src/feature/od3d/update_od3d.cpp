@@ -23,6 +23,7 @@
 #include <logging/log.hpp>
 #include <marlin_client.hpp>
 #include <mbedtls/sha256.h>
+#include <option/has_door_sensor.h>
 #include <option/has_indx.h>
 #include <printers.h>
 #include <raii/deleter.hpp>
@@ -31,6 +32,9 @@
 #include <timing.h>
 #include <transfers/monitor.hpp>
 #include <version/version.hpp>
+#if HAS_DOOR_SENSOR()
+    #include <buddy/door_sensor.hpp>
+#endif
 
 LOG_COMPONENT_DEF(Od3dUpdate, logging::Severity::info);
 
@@ -50,14 +54,20 @@ namespace {
     constexpr const char *install_gcode = "M997 /usb/OD3DMAJ.BBF";
     constexpr uint8_t timeout_s = 15;
     constexpr size_t block = 4096;
+    constexpr uint32_t download_timeout_ms = 15u * 60'000;
 
     constexpr uint8_t bit_automatic = 1 << 0;
     constexpr uint8_t bit_beta = 1 << 1;
 
     std::atomic<State> st_state = State::none;
     std::atomic<uint8_t> st_percent = 0;
-    std::array<char, 16> st_version {}; ///< écrite avant de passer à no_usb, downloading ou ready
-    std::atomic<bool> asked = false;
+    std::array<char, 16> st_version {}; ///< écrite avant de passer à found ou plus loin
+    std::atomic<bool> started = false;
+    std::atomic<bool> look_asked = false;
+    std::atomic<bool> install_asked = false;
+    std::atomic<bool> channel_changed = false;
+
+    uint32_t own_release() { return release_of(version::project_version_full); }
 
     void set_bit(uint8_t bit, bool set) {
         const uint8_t old = od3d_store().od3d_update.get();
@@ -72,9 +82,14 @@ namespace {
             .ready = printer_state::remote_print_ready(true) && !vars.is_processing.get() && !transfers::Monitor::instance.id().has_value()
                 && hotend.target_nozzle.get() == 0 && vars.target_bed.get() == 0,
             .asleep = sleep::asleep(),
+#if HAS_DOOR_SENSOR()
+            .door_open = buddy::door_sensor().state() == buddy::DoorSensor::State::door_open,
+#endif
             .quiet_for_ms = sleep::quiet_ms(),
             .nozzle_c = hotend.temp_nozzle.get(),
+#if HAS_TEMP_HEATBREAK
             .heatbreak_c = hotend.temp_heatbreak.get(),
+#endif
             .bed_c = vars.temp_bed.get(),
         };
     }
@@ -141,7 +156,7 @@ namespace {
             st_state = State::failed;
             return false;
         }
-        if (int64_t(m->build) <= int64_t(version::project_build_number)) {
+        if (!newer(*m, own_release(), uint32_t(version::project_build_number))) {
             st_state = State::up_to_date;
             return true;
         }
@@ -180,10 +195,11 @@ namespace {
                 return false;
             }
             ScopeGuard close_file = [&] { close(fd); };
+            const uint32_t start_ms = ticks_ms();
             for (uint32_t done = 0; done < m.size;) {
                 const auto n = response->read_body(buffer, block);
                 const size_t *size = std::get_if<size_t>(&n);
-                if (!size || *size == 0 || !may_go_on() || write(fd, buffer, *size) != ssize_t(*size)) {
+                if (!size || *size == 0 || ticks_ms() - start_ms > download_timeout_ms || !may_go_on() || write(fd, buffer, *size) != ssize_t(*size)) {
                     return false;
                 }
                 done += uint32_t(*size);
@@ -203,9 +219,12 @@ namespace {
         if (!p.ready || !is_cold(p)) {
             return true; // quelqu'un vient de s'en servir : au prochain tour
         }
-        od3d_store().od3d_update_tried.set(m.build);
+        const uint32_t before = od3d_store().od3d_update_tried.get();
+        od3d_store().od3d_update_tried.set(m.release); // avant : M997 redémarre aussitôt
         log_info(Od3dUpdate, "installing %s", m.version.data());
-        (void)marlin_client::gcode_try(install_gcode);
+        if (marlin_client::gcode_try(install_gcode) != marlin_client::GcodeTryResult::Submitted) {
+            od3d_store().od3d_update_tried.set(before); // file pleine : au prochain tour
+        }
         return true;
     }
 
@@ -213,7 +232,7 @@ namespace {
 
 Status status() {
     Status s { .state = st_state.load(), .percent = st_percent.load() };
-    if (s.state == State::no_usb || s.state == State::downloading || s.state == State::ready) {
+    if (s.state >= State::found && s.state <= State::ready) {
         s.version = st_version;
     }
     return s;
@@ -230,71 +249,101 @@ bool beta() {
 }
 void set_beta(bool set) {
     set_bit(bit_beta, set);
+    channel_changed = true;
 }
 
-void ask() {
-    asked = true;
+void look() {
+    look_asked = true;
+}
+void install_now() {
+    install_asked = true;
+}
+void start() {
+    started = true;
 }
 
 void network_step() {
     if constexpr (!has_key) {
         return;
     }
+    if (!started) {
+        return;
+    }
     static Schedule schedule;
     static Manifest found;
-    static uint32_t on_usb_build = 0;
-    static bool wanted = false; ///< demandée à l'écran : installée sans attendre les 10 minutes
+    static uint32_t on_usb_release = 0;
+    static bool wanted = false; ///< cherchée à la main : téléchargée même sans la mise à jour automatique
+    static bool installing = false; ///< « Installer » confirmé à l'écran
     static bool restarted = true;
 
-    const uint32_t tried = od3d_store().od3d_update_tried.get();
-    if (restarted && usb()) {
-        restarted = false;
-        if (tried == uint32_t(version::project_build_number)) {
-            unlink(path); // installée : sa copie ne sert plus
-        } else if (tried > uint32_t(version::project_build_number)) {
-            st_state = State::failed; // refusée au redémarrage : plus tentée seule
+    if (restarted) {
+        // La version en place compte comme tentée : la quitter à la main pour une plus ancienne ne la fait pas revenir seule
+        if (own_release() > od3d_store().od3d_update_tried.get()) {
+            od3d_store().od3d_update_tried.set(own_release());
+        }
+        if (usb()) {
+            restarted = false;
+            if (own_release() && own_release() == od3d_store().od3d_update_tried.get()) {
+                unlink(path); // installée : sa copie ne sert plus
+            }
         }
     }
 
-    const bool now_asked = asked.exchange(false);
-    wanted |= now_asked;
-    if (automatic() ? schedule.due(ticks_ms(), sleep::asleep()) || now_asked : now_asked) {
-        if (!check(found)) {
+    if (channel_changed.exchange(false)) {
+        found = {}; // une bêta prête ne s'installe pas après avoir coupé les bêta
+        on_usb_release = 0;
+        wanted = installing = false;
+        st_state = State::none;
+    }
+    const bool look_now = look_asked.exchange(false);
+    wanted |= look_now;
+    // Rien pendant une impression : un relais injoignable bloquerait Connect
+    if (!marlin_client::is_printing() && (look_now || (automatic() && schedule.due(ticks_ms(), sleep::asleep())))) {
+        if (check(found)) {
+            schedule.succeeded();
+        } else {
             schedule.failed();
         }
-        if (!found.build) {
-            wanted = false;
-        }
     }
-    if (!found.build || !(automatic() || wanted)) {
+    if (!found.build) {
+        wanted = installing = false;
+        return;
+    }
+
+    const uint32_t tried = od3d_store().od3d_update_tried.get();
+    const bool alone = automatic() && own_release() && found.release > tried;
+    const Printer p = printer();
+    installing = (installing || install_asked.exchange(false)) && p.ready;
+    if (!alone && !wanted && !installing) {
+        st_state = State::manual;
         return;
     }
     if (!usb()) {
-        on_usb_build = 0;
+        on_usb_release = 0;
         st_state = State::no_usb;
         return;
     }
-    const Printer p = printer();
-    if (on_usb_build != found.build) {
+    if (on_usb_release != found.release) {
         if (!p.ready) {
+            st_state = State::found;
             return;
         }
-        if (!download(found)) {
-            // Interrompue parce qu'on se sert de l'imprimante : reprise quand elle est libre ; sinon, à la prochaine recherche
-            if (may_go_on()) {
-                st_state = State::failed;
-                found = {};
-                wanted = false;
-            }
-            return;
+        if (download(found)) {
+            on_usb_release = found.release;
+            st_state = alone ? State::ready : State::manual;
+        } else if (may_go_on()) { // sinon interrompu parce qu'on se sert de l'imprimante : repris quand elle est libre
+            unlink(path);
+            st_state = State::failed;
+            found = {};
+        } else {
+            st_state = State::found;
         }
-        on_usb_build = found.build;
+        return; // un tour de Connect avant d'installer : un ordre a pu arriver
     }
-    st_state = State::ready;
-    if (wanted ? p.ready && is_cold(p) : may_install(p, found.build, tried)) {
-        wanted = false;
+    st_state = alone ? State::ready : State::manual;
+    if (installing ? is_cold(p) : alone && may_install(p, found.release, own_release(), tried)) {
         if (!install(found)) {
-            on_usb_build = 0; // le fichier n'est plus le bon
+            on_usb_release = 0; // le fichier n'est plus le bon
         }
     }
 }

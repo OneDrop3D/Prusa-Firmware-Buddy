@@ -62,6 +62,12 @@ void MI_UPDATE_NOW::Loop() {
     case State::failed:
         label = _("Check now\nThe last update failed");
         break;
+    case State::found:
+        label = _("Version %s\nWaits for a free printer").formatted(params, s.version.data());
+        break;
+    case State::manual:
+        label = _("Install version %s\nOnly if you choose to").formatted(params, s.version.data());
+        break;
     case State::no_usb:
         label = _("Version %s\nInsert a USB drive").formatted(params, s.version.data());
         break;
@@ -77,11 +83,12 @@ void MI_UPDATE_NOW::Loop() {
 }
 
 void MI_UPDATE_NOW::click(IWindowMenu &) {
-    if (update::status().state == State::ready
-        && MsgBoxQuestion(_("The printer restarts to install the update, as soon as it is cold. Continue?"), Responses_YesNo) != Response::Yes) {
-        return;
+    const State state = update::status().state;
+    if (state != State::ready && state != State::manual) {
+        update::look();
+    } else if (MsgBoxQuestion(_("The printer restarts to install the update, as soon as it is cold. Continue?"), Responses_YesNo) == Response::Yes) {
+        update::install_now();
     }
-    update::ask();
 }
 
 ScreenUpdate::ScreenUpdate()

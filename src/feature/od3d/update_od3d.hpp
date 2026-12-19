@@ -14,16 +14,18 @@ enum class State : uint8_t {
     checking,
     up_to_date,
     offline, ///< pas de réponse du relais
+    found, ///< version trouvée, l'imprimante sert
+    manual, ///< version trouvée, installée seulement si on le demande (déjà tentée, ou version d'essai)
     no_usb, ///< version trouvée, pas de clé où la mettre
     downloading,
     ready, ///< sur la clé, attend une imprimante froide et libre
-    failed, ///< annonce ou fichier refusé, ou version refusée au redémarrage
+    failed, ///< annonce ou fichier refusé
 };
 
 struct Status {
     State state = State::none;
     uint8_t percent = 0;
-    std::array<char, 16> version {}; ///< de no_usb à ready
+    std::array<char, 16> version {}; ///< de found à ready
 
     bool operator==(const Status &) const = default;
 };
@@ -34,8 +36,13 @@ void set_automatic(bool set);
 bool beta();
 void set_beta(bool set);
 
-/// Chercher maintenant et installer dès que l'imprimante est libre et froide, même sans la mise à jour automatique
-void ask();
+/// Chercher maintenant, sans installer
+void look();
+/// Installer dès que l'imprimante est froide, sans attendre 10 minutes ; oublié si elle sert entre-temps
+void install_now();
+
+/// Une fois au démarrage normal (pas sur l'écran d'erreur, où les réglages ne sont pas lus)
+void start();
 
 /// À chaque tour du fil réseau ; bloque le temps d'une recherche ou d'un téléchargement
 void network_step();

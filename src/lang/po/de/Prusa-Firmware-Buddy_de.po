@@ -15930,3 +15930,11 @@ msgstr "Version %s installieren\nWartet auf kalten Leerlauf"
 
 msgid "The printer restarts to install the update, as soon as it is cold. Continue?"
 msgstr "Der Drucker startet neu und installiert das Update, sobald er kalt ist. Fortfahren?"
+
+#, c-format
+msgid "Version %s\nWaits for a free printer"
+msgstr "Version %s\nWartet auf freien Drucker"
+
+#, c-format
+msgid "Install version %s\nOnly if you choose to"
+msgstr "Version %s installieren\nNur auf Wunsch"

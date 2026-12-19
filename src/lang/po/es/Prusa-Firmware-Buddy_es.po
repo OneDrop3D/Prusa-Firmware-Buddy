@@ -15844,3 +15844,11 @@ msgstr "Instalar la versión %s\nEspera reposo y frío"
 
 msgid "The printer restarts to install the update, as soon as it is cold. Continue?"
 msgstr "La impresora se reinicia para instalar la actualización en cuanto esté fría. ¿Continuar?"
+
+#, c-format
+msgid "Version %s\nWaits for a free printer"
+msgstr "Versión %s\nEspera la impresora libre"
+
+#, c-format
+msgid "Install version %s\nOnly if you choose to"
+msgstr "Instalar la versión %s\nSolo si lo decide"

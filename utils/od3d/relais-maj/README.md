@@ -12,6 +12,9 @@ la CI signe une annonce par modèle (`signer_maj.py`), et l'imprimante la vérif
 1. créer une clé P-256, mettre sa partie publique dans `update_key_od3d.hpp` et sa partie privée dans le secret `OD3D_MAJ_CLE` ;
 2. dans ce dossier, `npx wrangler deploy`. L'adresse est `host` dans `update_od3d.cpp`.
 
+Le canal (officiel ou bêta) n'est pas signé : quelqu'un qui détournerait le relais pourrait proposer une bêta, authentique, à une
+imprimante réglée sur les versions officielles. Rien d'autre : ni un autre fichier, ni une version plus ancienne.
+
 Clé perdue ou volée : en mettre une nouvelle et publier une version, à installer une fois à la main.
 
 Essais : `node --test utils/od3d/relais-maj/index.test.mjs`

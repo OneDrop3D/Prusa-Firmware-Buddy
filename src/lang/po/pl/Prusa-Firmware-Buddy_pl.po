@@ -15706,3 +15706,11 @@ msgstr "Zainstaluj wersję %s\nCzeka na spoczynek i chłód"
 
 msgid "The printer restarts to install the update, as soon as it is cold. Continue?"
 msgstr "Drukarka uruchomi się ponownie, gdy ostygnie, i zainstaluje aktualizację. Kontynuować?"
+
+#, c-format
+msgid "Version %s\nWaits for a free printer"
+msgstr "Wersja %s\nCzeka na wolną drukarkę"
+
+#, c-format
+msgid "Install version %s\nOnly if you choose to"
+msgstr "Zainstaluj wersję %s\nTylko na życzenie"

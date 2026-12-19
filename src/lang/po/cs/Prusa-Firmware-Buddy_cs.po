@@ -15588,3 +15588,11 @@ msgstr "Instalovat verzi %s\nČeká na klid a vychladnutí"
 
 msgid "The printer restarts to install the update, as soon as it is cold. Continue?"
 msgstr "Tiskárna se po vychladnutí restartuje a nainstaluje aktualizaci. Pokračovat?"
+
+#, c-format
+msgid "Version %s\nWaits for a free printer"
+msgstr "Verze %s\nČeká na volnou tiskárnu"
+
+#, c-format
+msgid "Install version %s\nOnly if you choose to"
+msgstr "Instalovat verzi %s\nJen pokud chcete"

@@ -19,6 +19,7 @@ TEST_CASE("update: a good manifest is read") {
     const auto m = parse(text, "coreone");
     REQUIRE(m);
     CHECK(m->build == 18400);
+    CHECK(m->release == 57);
     CHECK(m->size == 5371492);
     CHECK(m->sha256[0] == 0x00);
     CHECK(m->sha256[1] == 0xff);
@@ -68,23 +69,59 @@ TEST_CASE("update: a failed check is retried after two minutes, through the tick
     CHECK_FALSE(s.due(start + 4 * minute, false));
 }
 
+TEST_CASE("update: three quick retries, then back to 40 minutes; a success gives them back") {
+    Schedule s;
+    uint32_t now = 1'000;
+    CHECK(s.due(now, false));
+    for (int i = 0; i < 3; ++i) {
+        s.failed();
+        now += 2 * minute;
+        CHECK(s.due(now, false));
+    }
+    s.failed();
+    CHECK_FALSE(s.due(now + 39 * minute, false));
+    CHECK(s.due(now + 40 * minute, false));
+    s.succeeded();
+    s.failed();
+    CHECK(s.due(now + 42 * minute, false));
+}
+
+TEST_CASE("update: published versions are compared by their number, trial builds by their commit count") {
+    CHECK(release_of("9.2.1+18367.OD3D.56") == 56);
+    CHECK(release_of("9.2.1+18377.OD3D") == 0); // version d'essai
+    CHECK(release_of("9.2.1") == 0);
+    CHECK(release_of("9.2.1+18367.OD3D.56x") == 0);
+    Manifest m;
+    m.release = 57;
+    m.build = 18300; // branche plus courte
+    CHECK(newer(m, 56, 18367));
+    CHECK_FALSE(newer(m, 57, 18300));
+    CHECK_FALSE(newer(m, 58, 18200));
+    CHECK_FALSE(newer(m, 0, 18377));
+    CHECK(newer(m, 0, 18299));
+}
+
 TEST_CASE("update: installs alone only when nobody uses a cold printer, once per version") {
     Printer p { .ready = true, .asleep = false, .quiet_for_ms = 10 * minute, .nozzle_c = 28, .heatbreak_c = 33, .bed_c = 27 };
-    CHECK(may_install(p, 18400, 0));
-    CHECK_FALSE(may_install(p, 18400, 18400)); // déjà tentée : pas de redémarrages sans fin
-    CHECK(may_install(p, 18401, 18400));
+    CHECK(may_install(p, 57, 56, 56));
+    CHECK_FALSE(may_install(p, 57, 56, 57)); // déjà tentée, ou quittée à la main : pas de redémarrages sans fin
+    CHECK(may_install(p, 58, 56, 57));
+    CHECK_FALSE(may_install(p, 57, 0, 0)); // version d'essai : jamais seule
     p.quiet_for_ms = 9 * minute;
-    CHECK_FALSE(may_install(p, 18400, 0));
+    CHECK_FALSE(may_install(p, 57, 56, 56));
     p.asleep = true;
-    CHECK(may_install(p, 18400, 0));
+    CHECK(may_install(p, 57, 56, 56));
+    p.door_open = true;
+    CHECK_FALSE(may_install(p, 57, 56, 56));
+    p.door_open = false;
     p.ready = false;
-    CHECK_FALSE(may_install(p, 18400, 0));
+    CHECK_FALSE(may_install(p, 57, 56, 56));
     p.ready = true;
     for (float Printer::*t : { &Printer::nozzle_c, &Printer::heatbreak_c, &Printer::bed_c }) {
         Printer hot = p;
         hot.*t = 44;
-        CHECK_FALSE(may_install(hot, 18400, 0));
+        CHECK_FALSE(may_install(hot, 57, 56, 56));
         hot.*t = NAN;
-        CHECK_FALSE(may_install(hot, 18400, 0));
+        CHECK_FALSE(may_install(hot, 57, 56, 56));
     }
 }

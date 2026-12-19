@@ -6,6 +6,7 @@
 /// - Vérification au démarrage, à la sortie de veille et toutes les 40 minutes.
 /// - Installation seulement quand personne ne se sert de l'imprimante et que tout est froid : elle redémarre, ventilateurs
 ///   arrêtés. Une version n'est tentée seule qu'une fois : refusée au démarrage, elle redémarrerait l'imprimante sans fin.
+///   Jamais seule sur une version d'essai (sans numéro), ni pour revenir sur une version quittée à la main.
 #pragma once
 
 #include <array>
@@ -24,6 +25,7 @@ inline constexpr float cold_c = 44.f; ///< buse, barrière et plateau
 struct Manifest {
     uint32_t build = 0;
     uint32_t size = 0;
+    uint32_t release = 0; ///< « 57 » de 9.2.1.57
     std::array<uint8_t, 32> sha256 {};
     std::array<char, 16> version {}; ///< « 9.2.1.57 »
     std::string_view signed_text; ///< la première ligne, dans le texte lu
@@ -70,11 +72,32 @@ constexpr std::optional<Manifest> parse(std::string_view text, std::string_view 
         return std::nullopt;
     }
     version.copy(m.version.data(), version.size());
+    if (!number(version.substr(version.rfind('.') + 1), m.release, 10) || m.release == 0) {
+        return std::nullopt;
+    }
     // Un .bbf fait 5 Mo : en dehors de 1 à 16 Mo, l'annonce est fausse
     if (m.size < 1'000'000 || m.size > 16'000'000 || m.signature.empty()) {
         return std::nullopt;
     }
     return m;
+}
+
+/// Le numéro d'une version publiée dans son nom complet (« 9.2.1+18367.OD3D.56 » : 56) ; 0 : version d'essai, sans numéro
+constexpr uint32_t release_of(std::string_view full) {
+    constexpr std::string_view mark = "OD3D.";
+    const size_t at = full.rfind(mark);
+    uint32_t n = 0;
+    if (at != full.npos) {
+        const std::string_view digits = full.substr(at + mark.size());
+        const auto [p, error] = std::from_chars(digits.data(), digits.data() + digits.size(), n);
+        n = error == std::errc {} && p == digits.data() + digits.size() ? n : 0;
+    }
+    return n;
+}
+
+/// Le build est un nombre de commits : il ne range pas deux branches. Il ne sert que sur une version d'essai
+constexpr bool newer(const Manifest &m, uint32_t own_release, uint32_t own_build) {
+    return own_release ? m.release > own_release : m.build > own_build;
 }
 
 /// Quand chercher une version
@@ -93,12 +116,20 @@ public:
         return true;
     }
 
-    /// La recherche a échoué (pas encore de réseau au démarrage, relais en panne)
-    constexpr void failed() { wait_ms = retry_ms; }
+    /// La recherche a échoué (pas encore de réseau au démarrage, relais en panne) : trois nouveaux essais rapprochés
+    constexpr void failed() {
+        if (failures < max_retries) {
+            ++failures;
+            wait_ms = retry_ms;
+        }
+    }
+    constexpr void succeeded() { failures = 0; }
 
 private:
+    static constexpr uint8_t max_retries = 3;
     uint32_t last_ms = 0;
     uint32_t wait_ms = period_ms;
+    uint8_t failures = 0;
     bool started = false;
     bool was_asleep = false;
 };
@@ -106,6 +137,7 @@ private:
 struct Printer {
     bool ready = false; ///< ni impression, ni opération, ni question, ni fichier en cours de réception
     bool asleep = false;
+    bool door_open = false; ///< quelqu'un a peut-être les mains dedans
     uint32_t quiet_for_ms = 0; ///< depuis la dernière activité
     float nozzle_c = 0, heatbreak_c = 0, bed_c = 0;
 };
@@ -114,9 +146,9 @@ constexpr bool is_cold(const Printer &p) {
     return p.nozzle_c < cold_c && p.heatbreak_c < cold_c && p.bed_c < cold_c; // illisible (NAN) : pas froid
 }
 
-/// Installer sans qu'on le demande ? @param tried_build la dernière version déjà tentée seule
-constexpr bool may_install(const Printer &p, uint32_t build, uint32_t tried_build) {
-    return build != tried_build && p.ready && is_cold(p) && (p.asleep || p.quiet_for_ms >= quiet_ms);
+/// Installer sans qu'on le demande ? @param tried la dernière version installée ou déjà tentée
+constexpr bool may_install(const Printer &p, uint32_t release, uint32_t own_release, uint32_t tried) {
+    return own_release && release > tried && p.ready && !p.door_open && is_cold(p) && (p.asleep || p.quiet_for_ms >= quiet_ms);
 }
 
 } // namespace od3d::update

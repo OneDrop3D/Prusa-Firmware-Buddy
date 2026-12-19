@@ -44,17 +44,25 @@ namespace {
 
 } // namespace
 
-std::optional<uint8_t> loaded_slot() {
+static NozzleView nozzle_view() {
     const auto tool = VirtualToolIndex::currently_selected_opt();
     const FilamentSensorState head = FSensors_instance().sensor_state(LogicalFilamentSensor::extruder);
-    return nozzle_slot({
+    return {
         .mmu_configured = config_store().mmu2_enabled.get(),
         .mmu_active = MMU2::mmu2.Enabled(),
         .prusa_slot = tool ? tool->to_raw() : no_slot,
         .changing_slot = MMU2::mmu2.get_tool_change_tool(),
         .finda = MMU2::mmu2.FindaDetectsFilament(),
         .extruder = head == FilamentSensorState::HasFilament ? Sensor::has : (head == FilamentSensorState::NoFilament ? Sensor::none : Sensor::unknown),
-    });
+    };
+}
+
+std::optional<uint8_t> loaded_slot() {
+    return nozzle_slot(nozzle_view());
+}
+
+bool extruder_empty() {
+    return surely_empty(nozzle_view());
 }
 
 std::optional<uint8_t> slot_to_unload() {

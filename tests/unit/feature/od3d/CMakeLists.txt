@@ -218,6 +218,10 @@ add_executable(tip_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/tip_test.cpp)
 target_include_directories(tip_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(tip_od3d_tests)
 
+add_executable(quick_start_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/quick_start_test.cpp)
+target_include_directories(quick_start_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_BINARY_DIR}/include)
+add_catch_test(quick_start_od3d_tests)
+
 add_executable(filament_memory_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/filament_memory_test.cpp)
 target_include_directories(filament_memory_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(filament_memory_od3d_tests)

@@ -379,6 +379,11 @@ void GCodeInfo::parse_m862(GcodeBuffer::String cmd) {
                 }
 #endif
 
+#if HAS_OD3D_QUICK_START()
+                if (compare(feature, gcode_info::m862_6_od3d_depart)) {
+                    break; // OneDrop3D (T213)
+                }
+#endif
                 if (compare(feature, gcode_info::m862_6_od3d_stylo)) {
                     info_.od3d_stylo_ = true; // OneDrop3D : pris en charge par la CORE One seulement
                     if (HAS_OD3D_STYLO()) {

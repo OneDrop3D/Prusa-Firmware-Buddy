@@ -107,6 +107,13 @@ constexpr std::optional<uint8_t> nozzle_slot(const NozzleView &v) {
     return v.prusa_slot;
 }
 
+/// Extrudeur vide, sans aucun doute : le MMU répond, Prusa n'y croit rien de chargé ni en route, et ni FINDA ni la tête ne
+/// voient de filament (capteur de la tête coupé ou en panne : on ne sait pas). Le premier T n'a alors rien à décharger ni à
+/// reprendre (start_load : load) : il peut partir avant la température d'impression (M2030)
+constexpr bool surely_empty(const NozzleView &v) {
+    return v.mmu_active && v.prusa_slot >= slots && v.changing_slot >= slots && !v.finda && v.extruder == Sensor::none;
+}
+
 /// Emplacement dont la matière donne la température d'un déchargement : celui de la buse (loaded, nozzle_slot), sinon
 /// celui du sélecteur du MMU. Aucun si les deux se contredisent, si aucun n'est connu, ou si la matière de l'emplacement
 /// ne l'est pas (has_material) : elle est alors demandée, jamais devinée (un PETG sorti à 215 °C bourre)

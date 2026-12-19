@@ -15616,3 +15616,7 @@ msgid ""
 msgstr ""
 "Držák pera nasazen\n"
 "Jeho hmotnost má vlastní input shaper"
+
+#: src/marlin_stubs/M2030_od3d.cpp
+msgid "Quick start: wrong temperatures in the file."
+msgstr "Rychlý start: chybné teploty v souboru."

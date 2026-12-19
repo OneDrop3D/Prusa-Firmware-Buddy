@@ -485,6 +485,8 @@ set_feature_for_printers_master_board(
   )
 # OneDrop3D : mode stylo (doc/od3d/STYLO.md), CORE One seulement : les cotes de la base et du porte-stylo sont les siennes
 set_feature_for_printers_master_board(HAS_OD3D_STYLO "COREONE")
+# OneDrop3D (T213) : départ rapide (M2030), CORE One seulement : la place de la purge et du nettoyage sont les siennes
+set_feature_for_printers_master_board(HAS_OD3D_QUICK_START "COREONE")
 set_feature_for_printers_master_board(HAS_SHEET_PROFILES "MK3.5" "MINI")
 set_feature_for_printers_master_board(
   HAS_HEATBREAK_TEMP

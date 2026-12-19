@@ -15734,3 +15734,7 @@ msgid ""
 msgstr ""
 "Uchwyt pisaka założony\n"
 "Jego waga ma własny input shaper"
+
+#: src/marlin_stubs/M2030_od3d.cpp
+msgid "Quick start: wrong temperatures in the file."
+msgstr "Szybki start: błędne temperatury w pliku."

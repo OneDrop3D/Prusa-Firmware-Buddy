@@ -1,6 +1,7 @@
 // OneDrop3D : recopié tel quel dans _server_print_loop() (marlin_server.cpp), au départ d'une impression, après
 // server.was_print_time_saved = false, par son #include, à la même place (socle-5, T133 : déplacement pur, sans changement de code). Il lit server.print_is_serial.
         od3d::planner_stats::on_print_start(); // OneDrop3D (08/12) : bilan de la file des mouvements
+        od3d::quick_start::on_print_start(); // OneDrop3D (T213) : M2030 interrompu par une pause, oublié
 #if HAS_SPOOL_JOIN() && HAS_MMU2()
         if (!server.print_is_serial) { // impression par l'USB : les outils employés ne sont pas connus
             od3d::apply_persistent_spool_joins(); // OneDrop3D (F3) : relais entre emplacements du MMU

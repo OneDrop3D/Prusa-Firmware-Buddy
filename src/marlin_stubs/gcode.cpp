@@ -27,6 +27,7 @@
 #include <option/has_indx.h>
 #include <option/has_nozzle_cleaner.h>
 #include <option/has_heaters_selftest_gcode.h>
+#include <option/has_od3d_quick_start.h> // OneDrop3D (T213)
 #include <option/has_htcontroller.h>
 #include <option/has_selftest.h>
 #include <option/has_wastebin_counter.h>

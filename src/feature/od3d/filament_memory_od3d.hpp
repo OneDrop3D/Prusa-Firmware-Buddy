@@ -26,6 +26,9 @@ namespace od3d::filament_memory {
 /// l'outil unique sauf si la tête voit qu'il n'y a rien. Lisible de toute tâche
 std::optional<uint8_t> loaded_slot();
 
+/// M2030 : rien dans l'extrudeur, sûr (surely_empty). Lisible de toute tâche
+bool extruder_empty();
+
 /// Emplacement du filament à sortir de la buse, sa matière connue (unload_slot) ; nullopt : à demander à l'utilisateur.
 /// Lisible de toute tâche
 std::optional<uint8_t> slot_to_unload();

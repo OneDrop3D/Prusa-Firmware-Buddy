@@ -239,7 +239,11 @@ namespace {
         if (apres.x != avant.x || apres.y != avant.y) {
             config.input_shaper_axis_x_config.set(apres.x);
             config.input_shaper_axis_y_config.set(apres.y);
-            (void)marlin_server::inject(GCodeLiteral { "M9200" }); // relu file vide ; refusé : au prochain démarrage
+            if (planner.processing()) {
+                (void)marlin_server::inject(GCodeLiteral { "M9200" }); // relu une fois les mouvements finis
+            } else {
+                input_shaper::init(); // comme M9200
+            }
         }
     }
 

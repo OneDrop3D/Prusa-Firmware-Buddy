@@ -147,6 +147,9 @@ void gui_step() {
 
 void filter_knob(int32_t &encoder_diff, bool &is_btn, BtnState_t btn) {
     const uint32_t now = ticks_ms();
+    if (dark && (encoder_diff != 0 || is_btn)) {
+        knob_marker::light();
+    }
     if (is_btn) {
         const bool release = btn == BtnState_t::Released || btn == BtnState_t::HeldAndReleased;
         is_btn = !idle.input(now, release ? Input::button_release : Input::button, dark);

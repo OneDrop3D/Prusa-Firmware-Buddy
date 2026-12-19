@@ -488,6 +488,12 @@ void gui_step() {
     }
 }
 
+void light() {
+    if (marker.wake(ticks_ms())) {
+        show(true);
+    }
+}
+
 void filter(int32_t &encoder_diff, bool &is_btn, BtnState_t btn) {
     static bool no_click = false; ///< l'appui qui a rallumé le repère ne clique pas sur un élément qu'on ne voyait pas
     if (encoder_diff == 0 && !is_btn) {
@@ -495,7 +501,7 @@ void filter(int32_t &encoder_diff, bool &is_btn, BtnState_t btn) {
     }
     if (marker.wake(ticks_ms())) {
         show(true);
-        if (on_page()) {
+        if (on_page() && window_t::GetFocusedWindow()) {
             encoder_diff = 0;
             no_click = is_btn;
         }

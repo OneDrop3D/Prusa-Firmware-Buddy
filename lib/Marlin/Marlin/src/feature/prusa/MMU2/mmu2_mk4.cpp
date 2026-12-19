@@ -249,7 +249,9 @@ void MMU2::Reset(ResetForm level) {
 void MMU2::GiveUp() {
     od3d::load_cancel::instance.give_up();
     ClearPrinterError();
+    const uint8_t loaded = extruder; // Start() l'oublie : le chargement suivant pousserait un filament sur celui resté dans la buse
     Reset(CutThePower);
+    extruder = loaded;
 }
 
 void MMU2::ResetX0() {

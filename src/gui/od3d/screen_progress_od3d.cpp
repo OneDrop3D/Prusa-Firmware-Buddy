@@ -241,8 +241,9 @@ void ScreenLoadUnload::windowEvent(window_t *sender, GUI_event_t event, void *pa
         return;
     }
     case GUI_event_t::HELD_RELEASED:
-        // L'appui long arrête, là où Prusa le permet ; jamais l'arrêt d'une impression (erreur du MMU)
-        if (!stops_print(phase) && std::ranges::find(responses, Response::Stop) != responses.end()) {
+        // L'appui long arrête, là où Prusa le permet ; jamais sur une erreur du MMU : il arrêterait l'impression, ou redémarrerait
+        // le MMU
+        if (!is_mmu_error(phase) && std::ranges::find(responses, Response::Stop) != responses.end()) {
             op_status::respond(Response::Stop);
         }
         return;

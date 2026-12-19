@@ -41,6 +41,9 @@ bool hidden();
 /// La page à l'écran suit le repère (pas une liste, ni sous une feuille ou un dialogue)
 void gui_step();
 
+/// Rallumé avec l'écran, par le geste qui réveille l'imprimante
+void light();
+
 /// Molette et bouton, avant l'interface : le geste qui rallume le repère est avalé ; un appui long agit toujours
 void filter(int32_t &encoder_diff, bool &is_btn, BtnState_t btn);
 

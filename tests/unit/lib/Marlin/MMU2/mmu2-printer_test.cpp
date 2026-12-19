@@ -644,6 +644,29 @@ TEST_CASE("Marlin::MMU2::MMU2 preload given up on an error", "[Marlin][MMU2]") {
     CHECK(MMU2::mmu2.State() == MMU2::xState::Connecting);
 }
 
+// Déchargement abandonné depuis l'erreur : le filament est peut-être encore dans la buse, son emplacement reste noté
+TEST_CASE("Marlin::MMU2::MMU2 unload given up on an error keeps the loaded slot", "[Marlin][MMU2]") {
+    InitEnvironment(MMU2::FilamentState::AT_FSENSOR);
+    SimulateCommStart(MMU2::mmu2);
+    MMU2::mmu2.RestoreLoadedTool(2);
+    marlinLogSim.log.clear();
+
+    const od3d::load_cancel::Scope scope(true, od3d::load_cancel::Kind::load);
+    static constexpr char cmd[] = "U0";
+    IOSimStart({
+        MakeInitialQuery(1),
+
+        MakeCommandAccepted(cmd),
+        MakeQueryResponseProgress(cmd, ProgressCode::UnloadingToFinda),
+        MakeRegistersCommand(1, 1, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
+        MakeQueryResponseError(cmd, ErrorCode::FINDA_DIDNT_SWITCH_OFF),
+        MakeFSensorAccepted(1, []() { MMU2::mmu2.GiveUp(); }),
+    });
+    CHECK_FALSE(MMU2::mmu2.unload());
+    CHECK(CountSent("U0") == 1);
+    CHECK(MMU2::mmu2.get_current_tool() == 2);
+}
+
 // Préchargement annulé, puis le MMU signale une erreur : pas de nouvel essai, pas d'écran d'erreur
 TEST_CASE("Marlin::MMU2::MMU2 preload cancelled, then an error", "[Marlin][MMU2]") {
     InitEnvironment(MMU2::FilamentState::NOT_PRESENT);

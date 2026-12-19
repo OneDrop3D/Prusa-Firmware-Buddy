@@ -1056,12 +1056,12 @@ Rect16 Header::Target::get_rect_for_touch() const {
     if (tag == ui::tag_back) {
         return style::back_touch;
     }
-    // UI-09 : le corps fait h_chrome (26 px, 4 mm) ; le doigt prend tout l'en-tête jusqu'au premier corps de la page (46 px ;
+    // UI-09 : le corps fait h_chrome (26 px, 4 mm) ; le doigt prend tout l'en-tête jusqu'aux cibles de la page (44 px ;
     // 31 en compact). 19/12 (« un peu petite, un peu difficile à toucher ») : la pastille prend aussi la place du titre, qu'elle
     // cache. Les cibles voisines ne se recouvrent pas en x
     const ui::HeaderParts p = owner.parts();
     const Rect16 r = tag == ui::tag_island ? p.title + GetRect() : GetRect();
-    return Rect16::fromLTRB(r.Left(), 0, r.Left() + r.Width(), owner.chrome.compact ? int16_t(p.line.Top()) : style::top);
+    return Rect16::fromLTRB(r.Left(), 0, r.Left() + r.Width(), owner.chrome.compact ? int16_t(p.line.Top()) : int16_t(style::top - style::ring));
 }
 
 void Header::Target::windowEvent(window_t *sender, GUI_event_t event, void *param) {

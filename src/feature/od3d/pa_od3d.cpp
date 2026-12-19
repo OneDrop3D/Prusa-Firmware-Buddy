@@ -25,6 +25,7 @@
 #include <task.h>
 
 #include <common/marlin_server.hpp>
+#include <common/marlin_vars.hpp>
 #include <config_store/store_instance.hpp>
 #include <cstdlib>
 #include <cstring>
@@ -43,6 +44,7 @@
 #include <Marlin.h>
 #include <feature/pressure_advance/pressure_advance_config.hpp>
 #include <metric.h>
+#include <timing.h>
 #include <module/motion.h>
 #include <module/planner.h>
 #include <module/temperature.h>
@@ -503,12 +505,7 @@ uint16_t run_count() {
 }
 
 void request_stop() {
-    // Aussi pour le M1994 J1 en file : il s'arrêtera aussitôt. Le chargement en cours s'annule avec (19/12 : l'écran disait la
-    // mesure finie pendant que le MMU chargeait encore) ; rien à annuler deux fois de suite : la suite n'est plus en file
-    const bool again = stop_requested.exchange(true);
-    if (!load_cancel::instance.request() && again) {
-        followup = false;
-    }
+    stop_requested = true; // aussi pour le M1994 J1 en file : il s'arrêtera aussitôt ; le chargement avant lui : gui_step()
 }
 
 const LastRun &last_run() {
@@ -1348,8 +1345,22 @@ namespace {
 } // namespace
 
 void gui_step() {
-    if (stop_requested && followup) {
-        (void)load_cancel::instance.request(); // « Annuler » avant que le chargement commence
+    // 19/12 : « Annuler » arrête aussi le chargement de la mesure, dès qu'il commence (avant, l'écran la disait finie pendant que
+    // le MMU chargeait encore) ; une seule fois. Plus rien ne tourne depuis 3 s : la suite n'est plus en file, elle est oubliée
+    static bool load_stopped = false;
+    static uint32_t busy_ms = 0;
+    const uint32_t now_ms = ticks_ms();
+    if (!stop_requested || !followup) {
+        load_stopped = false;
+        busy_ms = now_ms;
+    } else {
+        load_stopped = load_stopped || (load_cancel::instance.available() && load_cancel::instance.request());
+        if (load_cancel::instance.can_give_up() || marlin_vars().is_processing) {
+            busy_ms = now_ms;
+        } else if (ticks_diff(now_ms, busy_ms) > 3'000) {
+            followup = false;
+            stop_requested = false;
+        }
     }
     static uint8_t seen = 0;
     const uint8_t serial = told.serial.load(std::memory_order_acquire);

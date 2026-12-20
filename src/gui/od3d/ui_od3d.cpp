@@ -989,7 +989,7 @@ namespace {
         const island::Face &f = ch.island;
         if (f.kind == Kind::preheat) {
             c.icon(point_i16_t { mark.Left(), mark.Top() }, img::nozzle_16x16);
-        } else if (island::spins(f.kind)) {
+        } else if (island::spins(f.kind) && f.tone != island::Tone::waiting) { // en attente (plateau à nettoyer) : anneau fixe, gris
             spinner(c, mark, ch.spin);
         } else {
             Color arc = style::accent;

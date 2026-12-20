@@ -12953,7 +12953,7 @@ msgid ""
 "Prime inside the infill first"
 msgstr ""
 "Czyste wznowienie\n"
-"Najpierw napełnij dyszę w wypełnieniu"
+"Najpierw napełnia dyszę w wypełnieniu"
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid ""
@@ -14029,7 +14029,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Setting to be redone."
-msgstr "Ustaw ponownie."
+msgstr "Ustawienie zostanie powtórzone."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "By hand"

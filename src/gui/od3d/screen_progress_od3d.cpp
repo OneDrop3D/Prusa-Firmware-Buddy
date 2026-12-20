@@ -175,7 +175,7 @@ void ScreenLoadUnload::enter_phase() {
         const Response r = responses[i];
         if (r == Response::Stop) {
             // La purge n'a jamais cet écran (une étape) : son « Arrêter » est dans le bandeau (UI-02)
-            model.buttons[i] = ui::tr(stops_print(phase) ? N_("Stop the print") : N_("Cancel"));
+            model.buttons[i] = ui::tr(stops_print(phase) ? N_("Stop print") : N_("Cancel"));
             model.looks[i] = stops_print(phase) ? ui::Look::danger : ui::Look::outline; // DESIGN-48 : rouge, comme sur l'écran Impression
         } else {
             model.buttons[i] = ui::tr(op_status::response_text(r));

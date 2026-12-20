@@ -9978,7 +9978,6 @@ msgstr "Proszę czekać"
 msgid "tighten"
 msgstr "dokręć"
 
-
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Spool Join"
 msgstr "Spool Join"
@@ -10332,18 +10331,8 @@ msgid "3 · Choose"
 msgstr "3 · Wybierz"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
-#, c-format
-msgid "New spool %d"
-msgstr "Nowa szpula %d"
-
-#: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Cancel"
 msgstr "Anuluj"
-
-#: src/gui/od3d/screen_spool_od3d.cpp
-#, c-format
-msgid "Remove spool %d"
-msgstr "Wyjmij szpulę %d"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "It's done"
@@ -12887,10 +12876,6 @@ msgstr ""
 "zatrzymany"
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Attach the accelerometer to the nozzle, then Start (X and Y, about 1 min)."
-msgstr "Zamocuj akcelerometr na dyszy i naciśnij Start (X i Y, ok. 1 min)."
-
-#: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."
 msgstr "Brak prędkości krytycznej do %d mm/s, limitu akcelerometru."
 
@@ -12982,10 +12967,6 @@ msgstr ""
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Home position lost. Continue: the head homes again."
 msgstr "Utracono bazę. Kontynuuj: głowica bazuje ponownie."
-
-#: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Start: X and Y, about 1 min."
-msgstr "Start: X i Y, ok. 1 min."
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid "Start: X and Y, about 4 min."
@@ -15331,11 +15312,6 @@ msgstr "Kolorowe słupki: prędkości do unikania. Powyżej %d mm/s akcelerometr
 msgid "Min. temperature measured: %s"
 msgstr "Zmierzona min. temp.: %s"
 
-#: src/gui/od3d/screen_spool_od3d.cpp
-#, c-format
-msgid "Spool %d is still in the nozzle: unload it first."
-msgstr "Szpula %d jest jeszcze w dyszy: najpierw ją wyładuj."
-
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Door closed: drawing stopped."
 msgstr "Drzwi zamknięte: rysowanie zatrzymane."
@@ -15386,3 +15362,49 @@ msgstr "Wrócić do tłumienia Prusa? Zmierzone tłumienie zostanie zapomniane."
 
 msgid "Reset the XY correction to zero? The test piece must be printed and measured again."
 msgstr "Wyzerować korekcję XY? Element testowy trzeba wydrukować i zmierzyć ponownie."
+
+#: src/gui/od3d/screen_spool_od3d.cpp
+#, c-format
+msgid "Remove the spool from slot %d"
+msgstr "Wyjmij szpulę ze slotu %d"
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+msgid "Attach the accelerometer to the nozzle, then Start (X and Y, about 2 min)."
+msgstr "Zamocuj akcelerometr na dyszy i naciśnij Start (X i Y, ok. 2 min)."
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+msgid "Start: X and Y, about 2 min."
+msgstr "Start: X i Y, ok. 2 min."
+
+#: src/gui/od3d/screen_spool_od3d.cpp
+#, c-format
+msgid "Filament %d is still in the nozzle: unload it first."
+msgstr "Filament ze slotu %d jest jeszcze w dyszy: najpierw go wyładuj."
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Probing the bed..."
+msgstr "Sondowanie stołu..."
+
+#: src/gui/screen/screen_menu_lights.hpp
+msgid "Status bar"
+msgstr "Pasek stanu"
+
+#: src/gui/screen_menu_network.hpp
+msgid "Connection"
+msgstr "Połączenie"
+
+#: src/gui/screen_menu_network.hpp
+msgid "Services"
+msgstr "Usługi"
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "limit"
+msgstr "próg"
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "result"
+msgstr "wynik"
+
+#: src/gui/od3d/page_calibrations_od3d.cpp
+msgid "line"
+msgstr "prosta"

@@ -9868,7 +9868,6 @@ msgstr "vyčkejte"
 msgid "tighten"
 msgstr "utáhnout"
 
-
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Spool Join"
 msgstr "Spool Join"
@@ -10222,18 +10221,8 @@ msgid "3 · Choose"
 msgstr "3 · Vybrat"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
-#, c-format
-msgid "New spool %d"
-msgstr "Nová cívka %d"
-
-#: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Cancel"
 msgstr "Zrušit"
-
-#: src/gui/od3d/screen_spool_od3d.cpp
-#, c-format
-msgid "Remove spool %d"
-msgstr "Vyjměte cívku %d"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "It's done"
@@ -12776,10 +12765,6 @@ msgstr ""
 "zastaven"
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Attach the accelerometer to the nozzle, then Start (X and Y, about 1 min)."
-msgstr "Připevněte akcelerometr na trysku a stiskněte Start (X a Y, asi 1 min)."
-
-#: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."
 msgstr "Žádná kritická rychlost do %d mm/s, limitu akcelerometru."
 
@@ -12871,10 +12856,6 @@ msgstr ""
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Home position lost. Continue: the head homes again."
 msgstr "Poloha ztracena. Pokračujte: hlava znovu provede homing."
-
-#: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Start: X and Y, about 1 min."
-msgstr "Start: X a Y, asi 1 min."
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid "Start: X and Y, about 4 min."
@@ -15217,11 +15198,6 @@ msgstr "Barevné sloupce: rychlosti k vyhnutí. Nad %d mm/s akcelerometr část 
 msgid "Min. temperature measured: %s"
 msgstr "Min. teplota: %s"
 
-#: src/gui/od3d/screen_spool_od3d.cpp
-#, c-format
-msgid "Spool %d is still in the nozzle: unload it first."
-msgstr "Cívka %d je ještě v trysce: nejdřív ji vyjměte."
-
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Door closed: drawing stopped."
 msgstr "Dvířka zavřena: kreslení zastaveno."
@@ -15272,3 +15248,49 @@ msgstr "Vrátit se k tlumení Prusa? Změřené tlumení se zapomene."
 
 msgid "Reset the XY correction to zero? The test piece must be printed and measured again."
 msgstr "Vynulovat korekci XY? Zkušební díl bude nutné znovu vytisknout a změřit."
+
+#: src/gui/od3d/screen_spool_od3d.cpp
+#, c-format
+msgid "Remove the spool from slot %d"
+msgstr "Vyjměte cívku ze slotu %d"
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+msgid "Attach the accelerometer to the nozzle, then Start (X and Y, about 2 min)."
+msgstr "Připevněte akcelerometr na trysku a stiskněte Start (X a Y, asi 2 min)."
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+msgid "Start: X and Y, about 2 min."
+msgstr "Start: X a Y, asi 2 min."
+
+#: src/gui/od3d/screen_spool_od3d.cpp
+#, c-format
+msgid "Filament %d is still in the nozzle: unload it first."
+msgstr "Filament ze slotu %d je ještě v trysce: nejdřív ho vyjměte."
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Probing the bed..."
+msgstr "Sondování podložky..."
+
+#: src/gui/screen/screen_menu_lights.hpp
+msgid "Status bar"
+msgstr "Stavový řádek"
+
+#: src/gui/screen_menu_network.hpp
+msgid "Connection"
+msgstr "Připojení"
+
+#: src/gui/screen_menu_network.hpp
+msgid "Services"
+msgstr "Služby"
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "limit"
+msgstr "práh"
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "result"
+msgstr "výsledek"
+
+#: src/gui/od3d/page_calibrations_od3d.cpp
+msgid "line"
+msgstr "přímka"

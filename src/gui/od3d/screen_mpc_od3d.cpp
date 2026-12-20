@@ -266,6 +266,8 @@ void ScreenMpcCalibration::show_steps() {
     const bool failed = !shown.running && shown.phase == mpc::Phase::failed;
     if (!failed) {
         current_step = step_of(shown.phase); // un échec garde l'étape où il est arrivé
+    } else if (shown.error == mpc::Error::bad_result) {
+        current_step = 3; // le calcul rejette le modèle (CAL-12), pas la mesure d'avant
     }
     for (int8_t i = 0; i < int8_t(model.steps.size()); ++i) {
         model.steps[i].mark = i < current_step ? Mark::done : i == current_step ? (failed ? Mark::failed : Mark::current) : Mark::todo;
@@ -314,7 +316,7 @@ void ScreenMpcCalibration::update() {
     const bool busy = st.running || pending;
     // Un seul bouton : « Calibrer », « Annuler » pendant la calibration ; ECR-2 : pas pendant l'assistant, l'accéléromètre
     // est peut-être sur la buse
-    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !calibration_assistant_active()), N_("Calibrate"), &img::calibrate_white_16x16);
+    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !calibration_assistant_active()), N_("Start"), &img::calibrate_white_16x16);
     spin_note(*this, model.chrome, model.foot);
 }
 

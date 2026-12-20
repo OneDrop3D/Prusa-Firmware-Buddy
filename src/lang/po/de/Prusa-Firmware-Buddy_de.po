@@ -10171,7 +10171,6 @@ msgstr "bitte warten"
 msgid "tighten"
 msgstr "festziehen"
 
-
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Spool Join"
 msgstr "Spool Join"
@@ -10525,18 +10524,8 @@ msgid "3 · Choose"
 msgstr "3 · Wählen"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
-#, c-format
-msgid "New spool %d"
-msgstr "Neue Spule %d"
-
-#: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Cancel"
 msgstr "Abbruch"
-
-#: src/gui/od3d/screen_spool_od3d.cpp
-#, c-format
-msgid "Remove spool %d"
-msgstr "Spule %d entfernen"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "It's done"
@@ -13093,10 +13082,6 @@ msgstr ""
 "gestoppt"
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Attach the accelerometer to the nozzle, then Start (X and Y, about 1 min)."
-msgstr "Beschleunigungsmesser an der Düse befestigen, dann Start (X und Y, ca. 1 Min.)."
-
-#: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."
 msgstr "Kein kritisches Tempo bis %d mm/s, der Grenze des Beschleunigungsmessers."
 
@@ -13187,10 +13172,6 @@ msgstr "Düse %d°C: Abkühlen unter 40°C vor den Tests des Beschleunigungsmess
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Home position lost. Continue: the head homes again."
 msgstr "Home-Position verloren. Weiter: Der Kopf fährt erneut Home."
-
-#: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Start: X and Y, about 1 min."
-msgstr "Start: X und Y, ca. 1 Min."
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid "Start: X and Y, about 4 min."
@@ -15542,11 +15523,6 @@ msgstr "Farbige Balken: zu meidende Tempi. Über %d mm/s entgehen dem Beschleuni
 msgid "Min. temperature measured: %s"
 msgstr "Min.-Temp. gemessen: %s"
 
-#: src/gui/od3d/screen_spool_od3d.cpp
-#, c-format
-msgid "Spool %d is still in the nozzle: unload it first."
-msgstr "Spule %d ist noch in der Düse: zuerst entladen."
-
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Door closed: drawing stopped."
 msgstr "Tür geschlossen: Zeichnen gestoppt."
@@ -15597,3 +15573,49 @@ msgstr "Zurück zur Prusa-Dämpfung? Die gemessene Dämpfung wird verworfen."
 
 msgid "Reset the XY correction to zero? The test piece must be printed and measured again."
 msgstr "XY-Korrektur auf null setzen? Das Testteil muss neu gedruckt und gemessen werden."
+
+#: src/gui/od3d/screen_spool_od3d.cpp
+#, c-format
+msgid "Remove the spool from slot %d"
+msgstr "Spule aus Slot %d entfernen"
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+msgid "Attach the accelerometer to the nozzle, then Start (X and Y, about 2 min)."
+msgstr "Beschleunigungsmesser an der Düse befestigen, dann Start (X und Y, ca. 2 Min.)."
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+msgid "Start: X and Y, about 2 min."
+msgstr "Start: X und Y, ca. 2 Min."
+
+#: src/gui/od3d/screen_spool_od3d.cpp
+#, c-format
+msgid "Filament %d is still in the nozzle: unload it first."
+msgstr "Filament aus Slot %d ist noch in der Düse: zuerst entladen."
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Probing the bed..."
+msgstr "Bett-Antasten..."
+
+#: src/gui/screen/screen_menu_lights.hpp
+msgid "Status bar"
+msgstr "Statusleiste"
+
+#: src/gui/screen_menu_network.hpp
+msgid "Connection"
+msgstr "Verbindung"
+
+#: src/gui/screen_menu_network.hpp
+msgid "Services"
+msgstr "Dienste"
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "limit"
+msgstr "Schwelle"
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "result"
+msgstr "Ergebnis"
+
+#: src/gui/od3d/page_calibrations_od3d.cpp
+msgid "line"
+msgstr "Gerade"

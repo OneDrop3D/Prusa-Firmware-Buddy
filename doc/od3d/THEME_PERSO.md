@@ -119,7 +119,7 @@ Contraste WCAG calculé sur les couleurs telles que l'écran les montre (6 bits 
 3. Les cinq couleurs clés (canvas, glass, glass_focus, tab_bar, screen) diffèrent entre elles et de toute autre couleur de la palette et des textes (#FFFFFF, #F2F2F2, #C9CCD0, #A9ADB3, #6B6F75, #F2C14E, #E74626), à 6 bits par canal. En pratique : fond et cartes assez différents.
 4. Image de fond : dans chaque zone de texte de l'accueil, le pixel le plus clair, vu sur sa couche (image, verre, verre sous la molette, onglets), laisse au texte son contraste (4,5:1, 3:1 pour l'accent). Zones : table `ZONES` de `themes_od3d.py`, copiée dans `theme_table_od3d.inc` (section `OD3D_THEME_ZONES`).
 
-**À la fabrication seulement** (`theme_perso.py make`, à reprendre dans PrintForge ; audit du 20/12) : l'accent ≥ 3:1 sur `tab_bar` (il écrit l'onglet actif) et sur `page_bottom`, sinon `low_contrast` ; des cartes moins de deux fois plus lumineuses que `page_top` donnent un avertissement. L'imprimante ne fait pas ce contrôle : un thème déjà rangé reste valable.
+**À la fabrication seulement** (`theme_perso.py make`, à reprendre dans PrintForge ; audit du 20/12) : l'accent ≥ 3:1 sur `tab_bar` (il écrit l'onglet actif) et sur `page_bottom`, le texte estompé et le texte rouge ≥ 4,5:1 sur la carte ciblée (`surface` éclaircie) et sur le relief (`secondary`), sinon `low_contrast` ; des cartes moins de deux fois plus lumineuses que `page_top` donnent un avertissement. L'imprimante ne fait pas ce contrôle : un thème déjà rangé reste valable.
 
 ## 4. Envoi par le réseau (PrusaLink)
 

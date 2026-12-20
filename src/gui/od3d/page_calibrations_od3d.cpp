@@ -18,24 +18,6 @@ namespace {
         }
     }
 
-    /// Un puits : corps, plage calée à droite, titre (« ... » s'il touche la plage), puis les légendes avant la plage
-    void well(ui::Canvas &c, Rect16 r, const ui::Text &title, const ui::Text &range, std::span<const ui::Legend> legend = {}) {
-        ui::panel(c, r, { .title = title, .note = range, .look = ui::Look::well });
-        const Rect16 head = ui::panel_head(r);
-        if (legend.empty() || !c.touches(head)) {
-            return;
-        }
-        const size_t n = range.empty() ? 0 : ui::glyphs(c.frame().chars(range));
-        const int16_t range_w = int16_t(n * style::char_w(style::font_body));
-        // DESIGN-14 : « · » entre les légendes et la plage (8 px, moins qu'un caractère : « Y 5-150 Hz » se lisait d'un bloc)
-        const int16_t dot_w = n ? int16_t(3 * style::char_w(style::font_body)) : 0;
-        if (n) {
-            ui::label(c, Rect16(int16_t(head.Left() + head.Width() - range_w - dot_w), head.Top(), uint16_t(dot_w), head.Height()), ui::raw("\xC2\xB7"), style::font_body,
-                style::text_muted, Align_t::Center());
-        }
-        ui::legend(c, layout::before(head, int16_t(range_w + dot_w), 0), legend);
-    }
-
     /// Barres en colonnes égales sur une ligne de base ; une barre neutre (pas encore mesurée) prend normal
     void bars(ui::Canvas &c, Rect16 r, std::span<const BarSpec> list, Color normal) {
         if (!c.touches(r) || list.empty()) {
@@ -57,6 +39,24 @@ namespace {
     }
 
 } // namespace
+
+/// Un puits : corps, plage calée à droite, titre (« ... » s'il touche la plage), puis les légendes avant la plage
+void well(ui::Canvas &c, Rect16 r, const ui::Text &title, const ui::Text &range, std::span<const ui::Legend> legend) {
+    ui::panel(c, r, { .title = title, .note = range, .look = ui::Look::well });
+    const Rect16 head = ui::panel_head(r);
+    if (legend.empty() || !c.touches(head)) {
+        return;
+    }
+    const size_t n = range.empty() ? 0 : ui::glyphs(c.frame().chars(range));
+    const int16_t range_w = int16_t(n * style::char_w(style::font_body));
+    // DESIGN-14 : « · » entre les légendes et la plage (8 px, moins qu'un caractère : « Y 5-150 Hz » se lisait d'un bloc)
+    const int16_t dot_w = n ? int16_t(3 * style::char_w(style::font_body)) : 0;
+    if (n) {
+        ui::label(c, Rect16(int16_t(head.Left() + head.Width() - range_w - dot_w), head.Top(), uint16_t(dot_w), head.Height()), ui::raw("\xC2\xB7"), style::font_body,
+            style::text_muted, Align_t::Center());
+    }
+    ui::legend(c, layout::before(head, int16_t(range_w + dot_w), 0), legend);
+}
 
 // ---- Commun ----
 
@@ -116,7 +116,7 @@ void draw_expansion(ui::Canvas &c, const ExpansionModel &m) {
         ui::label(c, line_under(left, used, 0), m.at_250, style::font_body, style::text);
         ui::label(c, line_under(left, used, 1), m.spread, style::font_body, style::text_muted);
     }
-    const ui::Legend legend[] = { { style::curve_blue, ui::tr(N_("up")) }, { style::curve_green, ui::tr(N_("back")) }, { style::text_faint, ui::raw("Prusa") } };
+    const ui::Legend legend[] = { { style::curve_blue, ui::tr(N_("up")) }, { style::curve_green, ui::tr(N_("back")) }, { style::text_faint, ui::raw("Prusa") }, { style::text_strong, ui::tr(N_("line")) } };
     well(c, expansion_well(), {}, {}, legend);
     // Les paliers sous l'axe des températures
     const Rect16 chart = expansion_chart();

@@ -10054,7 +10054,6 @@ msgstr "veuillez patienter"
 msgid "tighten"
 msgstr "serrer"
 
-
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Spool Join"
 msgstr "Relais de bobine"
@@ -10396,18 +10395,8 @@ msgid "3 · Choose"
 msgstr "3 · Choisir"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
-#, c-format
-msgid "New spool %d"
-msgstr "Nouvelle bobine %d"
-
-#: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Cancel"
 msgstr "Annuler"
-
-#: src/gui/od3d/screen_spool_od3d.cpp
-#, c-format
-msgid "Remove spool %d"
-msgstr "Retirez la bobine %d"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "It's done"
@@ -12601,10 +12590,6 @@ msgstr ""
 "arrêtée"
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Attach the accelerometer to the nozzle, then Start (X and Y, about 1 min)."
-msgstr "Fixez l'accéléromètre sur la buse, puis Démarrer (X et Y, 1 min env.)."
-
-#: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."
 msgstr "Aucune vitesse critique jusqu'à %d mm/s, la limite de l'accéléromètre."
 
@@ -12674,10 +12659,6 @@ msgstr "Buse à %d °C : elle doit descendre sous 40 °C avant les tests à l'ac
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Home position lost. Continue: the head homes again."
 msgstr "Origine perdue. Continuer : la tête refait son origine."
-
-#: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Start: X and Y, about 1 min."
-msgstr "Démarrer : X et Y, 1 min env."
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid "Start: X and Y, about 4 min."
@@ -14604,7 +14585,6 @@ msgstr "Couleur du filament"
 msgid "Like Prusa"
 msgstr "Comme Prusa"
 
-
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Spool temperatures"
 msgstr "Températures des bobines"
@@ -14898,11 +14878,6 @@ msgstr "Barres en couleur : vitesses à éviter. Au-dessus de %d mm/s, des vibra
 msgid "Min. temperature measured: %s"
 msgstr "Température min mesurée : %s"
 
-#: src/gui/od3d/screen_spool_od3d.cpp
-#, c-format
-msgid "Spool %d is still in the nozzle: unload it first."
-msgstr "La bobine %d est encore dans la buse : déchargez-la d'abord."
-
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Door closed: drawing stopped."
 msgstr "Porte fermée : tracé arrêté."
@@ -14955,3 +14930,49 @@ msgstr "Revenir à l'amortissement de Prusa ? L'amortissement mesuré est oubli�
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid "Reset the XY correction to zero? The test piece must be printed and measured again."
 msgstr "Remettre la correction XY à zéro ? Il faudra réimprimer et mesurer la pièce de mesure."
+
+#: src/gui/od3d/screen_spool_od3d.cpp
+#, c-format
+msgid "Remove the spool from slot %d"
+msgstr "Retirez la bobine de l'emplacement %d"
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+msgid "Attach the accelerometer to the nozzle, then Start (X and Y, about 2 min)."
+msgstr "Fixez l'accéléromètre sur la buse, puis Démarrer (X et Y, 2 min env.)."
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+msgid "Start: X and Y, about 2 min."
+msgstr "Démarrer : X et Y, 2 min env."
+
+#: src/gui/od3d/screen_spool_od3d.cpp
+#, c-format
+msgid "Filament %d is still in the nozzle: unload it first."
+msgstr "Le filament de l'emplacement %d est dans la buse : déchargez-le d'abord."
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Probing the bed..."
+msgstr "Palpage du plateau..."
+
+#: src/gui/screen/screen_menu_lights.hpp
+msgid "Status bar"
+msgstr "Barre d'état"
+
+#: src/gui/screen_menu_network.hpp
+msgid "Connection"
+msgstr "Connexion"
+
+#: src/gui/screen_menu_network.hpp
+msgid "Services"
+msgstr "Services"
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "limit"
+msgstr "seuil"
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "result"
+msgstr "résultat"
+
+#: src/gui/od3d/page_calibrations_od3d.cpp
+msgid "line"
+msgstr "droite"

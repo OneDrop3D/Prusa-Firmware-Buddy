@@ -278,6 +278,19 @@ PageScreen::~PageScreen() {
 }
 
 void PageScreen::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::LOOP && !focus_checked_) {
+        focus_checked_ = true;
+        // NAV-3 : la cible de départ était éteinte (mesure pendant une impression) : le focus reste sur l'en-tête (au-dessus de la page), et le
+        // premier clic fermerait l'écran. Repli : la première cible active de la page
+        if (const window_t *focused = get_focused_child_window(); (!focused || focused->GetRect().Top() < bounds_.Top()) && !GetFirstDialog()) {
+            for (window_t *w = GetFirstEnabledSubWin(); w; w = GetNextEnabledSubWin(w)) {
+                if (has_zone(w)) {
+                    w->SetFocus();
+                    break;
+                }
+            }
+        }
+    }
     if (event == GUI_event_t::TOUCH_CLICK && !GetFirstDialog()) {
         const point_ui16_t at = event_conversion_union { .pvoid = param }.point;
         window_t *const child = get_child_by_touch_point(at);

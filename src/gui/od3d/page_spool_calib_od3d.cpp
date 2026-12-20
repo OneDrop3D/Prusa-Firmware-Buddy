@@ -27,7 +27,8 @@ void draw_spool_calib(ui::Canvas &c, const SpoolCalibModel &m) {
     }
 
     // Puits de la courbe : son titre et l'étendue des paliers ; la courbe est une fenêtre directe de l'écran
-    ui::panel(c, p::well, { .title = m.curve_title, .note = m.curve_title.empty() ? ui::Text {} : ui::raw(m.range.data()), .look = ui::Look::well });
+    const ui::Legend legend[] = { { style::danger, ui::tr(N_("limit")) }, { style::curve_blue, ui::tr(N_("result")) } }; // RG2-7 : le seuil de force et le résultat
+    well(c, p::well, m.curve_title, m.curve_title.empty() ? ui::Text {} : ui::raw(m.range.data()), m.curve_title.empty() ? std::span<const ui::Legend> {} : std::span<const ui::Legend>(legend));
     if (m.curve_title.empty()) {
         ui::label(c, p::curve, ui::tr(N_("No force curve yet")), style::font_body, style::text_muted, Align_t::Center());
     }
@@ -35,10 +36,14 @@ void draw_spool_calib(ui::Canvas &c, const SpoolCalibModel &m) {
     ui::button(c, p::button(T::tag_csv), { .label = ui::tr(N_("USB curves")), .accessory = m.csv_on ? ui::Accessory::toggle_on : ui::Accessory::toggle_off }, // un réglage oui/non
         ui::state(m.chrome.focus, T::tag_csv, m.enabled[T::tag_csv]));
 
-    ui::note(c, layout::note(SpoolCalibModel::note_lines), ui::raw(m.note.data()), style::Tone::neutral, SpoolCalibModel::note_lines);
+    if (m.foot.busy) {
+        ui::progress_note(c, layout::note(SpoolCalibModel::note_lines), m.foot.note, m.foot.percent, m.chrome.spin, SpoolCalibModel::note_lines);
+    } else {
+        ui::note(c, layout::note(SpoolCalibModel::note_lines), m.foot.note, m.foot.tone, SpoolCalibModel::note_lines);
+    }
 
     // DESIGN-32 : l'action en colonne 0, « Annuler » pendant la mesure ; « Effacer » en danger (STYLE.md § 6 et § 7)
-    ui::button(c, p::button(T::tag_temp), action_button(m.cancels, N_("Min. temp."), nullptr), ui::state(m.chrome.focus, T::tag_temp, m.enabled[T::tag_temp]));
+    ui::button(c, p::button(T::tag_temp), action_button(m.cancels, N_("Start"), nullptr), ui::state(m.chrome.focus, T::tag_temp, m.enabled[T::tag_temp]));
     ui::button(c, p::button(T::tag_second), { .label = ui::tr(N_("Clear")), .look = ui::Look::danger }, ui::state(m.chrome.focus, T::tag_second, m.enabled[T::tag_second]));
 }
 

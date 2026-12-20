@@ -115,7 +115,7 @@ inline constexpr std::array entries {
     // Chargement compris ; motif compact, plateau palpé une fois par série. TRADA-29 : 5 min, comme son écran (4 à 6 min
     // bobine chargée, 6 à 8 à charger ; 3 annonçait le motif sans la chauffe du plateau)
     Entry { Test::pa, filament | empty_bed | heated, 5, 1, true, false },
-    Entry { Test::min_temp, filament | empty_bed | heated, 7, 1, true, false },
+    Entry { Test::min_temp, filament | empty_bed | heated, 10, 1, true, false },
     Entry { Test::skew, empty_bed | heated, 0, 1, false, false },
     Entry { Test::fan_response, 0, 2, 3, true, false }, // à froid, sans besoin : série « Accéléromètre » ; v2 : vibrations ; v3 : période étalonnée (V-08)
     // Rien d'imprimé ni de palpé : purge à la position de Prusa. N-04 : à la main seulement (mesurée buse dans le vide)

@@ -19,6 +19,7 @@
 #include <img_resources.hpp>
 #include <marlin_client.hpp>
 #include <strings.h>
+#include <timing.h>
 #include <window_msgbox.hpp>
 #include <feature/od3d/store_od3d.hpp>
 
@@ -248,13 +249,19 @@ void ScreenMusic::edit_tuning(bool pitch) {
     if (!v) {
         return;
     }
+    const music::Tuning before = tuning;
     if (pitch) {
         tuning.transpose = int8_t(std::lround(*v));
     } else {
         tuning.tempo = uint8_t(std::lround(*v));
     }
+    const bool saved = music::save_tuning(music::tuning_path, short_name.data(), tuning);
+    if (!saved) { // l'écran et le morceau gardent la valeur qui est sur la clé
+        tuning = before;
+        music::set_live_tuning(before);
+    }
     show_tuning();
-    if (!music::save_tuning(music::tuning_path, short_name.data(), tuning)) {
+    if (!saved) {
         MsgBoxWarning(_("Not saved: the USB drive refused the file."), Responses_Ok);
     }
 }
@@ -281,7 +288,7 @@ void ScreenMusic::update() {
     }
 
     const bool now_playing = music::is_playing();
-    if (pending && (now_playing || music::run_count() != runs_at_request)) {
+    if (pending && (now_playing || music::run_count() != runs_at_request || ticks_ms() - request_ms > 30000)) {
         pending = false;
     }
     const music::Status s = music::status();
@@ -330,6 +337,7 @@ void ScreenMusic::play() {
     const uint16_t before = music::run_count();
     if (marlin_client::gcode_try("M1991") == marlin_client::GcodeTryResult::Submitted) {
         runs_at_request = before;
+        request_ms = ticks_ms();
         pending = true;
     }
 }

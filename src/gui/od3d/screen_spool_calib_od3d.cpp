@@ -3,7 +3,7 @@
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
 #include "screen_pa_od3d.hpp"
 #include "menu_od3d.hpp"
-#include "page_mmu_speed_od3d.hpp" // measure::note_columns
+#include "accelerometer_guide_od3d.hpp" // show_note, spin_note
 
 #include <algorithm>
 #include <cmath>
@@ -223,16 +223,21 @@ void ScreenSpoolCalib::show_toggles() {
 void ScreenSpoolCalib::show_note() {
     StringViewUtf8Parameters<24> params;
     string_view_utf8 text;
+    style::Tone tone = style::Tone::neutral;
+    bool busy = false;
+    int8_t percent = -1; // CAL-8 : comme l'écran du PA, un ton et l'avancement
     const bool mine = shown.slot == slot;
     if (shown_pending) {
         text = _("Starting...");
+        busy = true;
     } else if (shown_running && mine) {
+        busy = true;
         switch (shown.phase) {
         case calib::Phase::bed:
             text = _("Heating the bed...");
             break;
         case calib::Phase::leveling:
-            text = _("Probing bed");
+            text = _("Probing the bed...");
             break;
         case calib::Phase::heating:
             text = _("Heating the nozzle to %d°").formatted(params, int(shown.temperature));
@@ -242,6 +247,7 @@ void ScreenSpoolCalib::show_note() {
             break;
         case calib::Phase::measuring:
             text = _("Line at %d° (%d/%d)").formatted(params, int(shown.value), int(shown.step), int(shown.steps));
+            percent = shown.steps ? int8_t(std::min(100, int(shown.step) * 100 / int(shown.steps))) : int8_t(-1);
             break;
         case calib::Phase::settling:
             text = _("Nozzle down to %d° (%d/%d)").formatted(params, int(shown.value), int(shown.step), int(shown.steps));
@@ -254,20 +260,22 @@ void ScreenSpoolCalib::show_note() {
         text = _("Another measurement is running.");
     } else if (marlin_client::is_printing()) {
         text = _("Not while printing.");
+        tone = style::Tone::warning;
     } else if (mine && shown.phase == calib::Phase::done) {
         char temperature[12]; // CALIB-21 : « <=180° » comme la carte quand le plancher est atteint
         format_temperature(temperature, sizeof(temperature), calib::record(slot));
         text = _("Min. temperature measured: %s").formatted(params, temperature);
+        tone = style::Tone::ok;
     } else if (mine && shown.phase == calib::Phase::failed && shown.error != calib::Error::not_loaded) {
         text = spool_calib_error_text(shown.error);
+        tone = shown.error == calib::Error::stopped ? style::Tone::neutral : shown.error == calib::Error::printing ? style::Tone::warning : style::Tone::danger;
     } else if (!loaded(slot)) {
         text = _("Load this spool into the nozzle to measure it.");
+        tone = style::Tone::warning;
     } else {
         text = _("Prints test lines at the bed front.");
     }
-    text.copyToRAM(model.note);
-    text::wrap(model.note.data(), measure::note_columns);
-    mark(layout::note(SpoolCalibModel::note_lines));
+    ::od3d::show_note(*this, model.foot, model.note, text, tone, busy, percent);
 }
 
 void ScreenSpoolCalib::update() {
@@ -304,6 +312,7 @@ void ScreenSpoolCalib::update() {
         model.cancels = ours;
         mark(style::with_ring(spool_calib_page::button(Tag::tag_temp)));
     }
+    spin_note(*this, model.chrome, model.foot);
     const calib::Record rec = calib::record(slot);
     enable(Tag::tag_second, !busy && rec.has_min_temperature());
     enable(Tag::tag_csv, !busy);

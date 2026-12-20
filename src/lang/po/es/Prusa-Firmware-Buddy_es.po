@@ -10093,7 +10093,6 @@ msgstr "espera por favor"
 msgid "tighten"
 msgstr "apretar"
 
-
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Spool Join"
 msgstr "Relevo bobina"
@@ -10447,18 +10446,8 @@ msgid "3 · Choose"
 msgstr "3 · Elegir"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
-#, c-format
-msgid "New spool %d"
-msgstr "Bobina nueva %d"
-
-#: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Cancel"
 msgstr "Cancelar"
-
-#: src/gui/od3d/screen_spool_od3d.cpp
-#, c-format
-msgid "Remove spool %d"
-msgstr "Retira la bobina %d"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "It's done"
@@ -13121,10 +13110,6 @@ msgstr ""
 msgid "Home position lost. Continue: the head homes again."
 msgstr "Homing perdido. Continuar: el cabezal repite el homing."
 
-#: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Start: X and Y, about 1 min."
-msgstr "Iniciar: X e Y, 1 min aprox."
-
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid "Start: X and Y, about 4 min."
 msgstr "Iniciar: X e Y, 4 min aprox."
@@ -15478,11 +15463,6 @@ msgstr "Barras de color: velocidades a evitar. Por encima de %d mm/s, el aceler�
 msgid "Min. temperature measured: %s"
 msgstr "Temp. mín. medida: %s"
 
-#: src/gui/od3d/screen_spool_od3d.cpp
-#, c-format
-msgid "Spool %d is still in the nozzle: unload it first."
-msgstr "La bobina %d sigue en la boquilla: descárgala primero."
-
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Door closed: drawing stopped."
 msgstr "Puerta cerrada: trazado detenido."
@@ -15533,3 +15513,49 @@ msgstr "¿Volver al amortiguamiento de Prusa? Se olvida el amortiguamiento medid
 
 msgid "Reset the XY correction to zero? The test piece must be printed and measured again."
 msgstr "¿Poner a cero la corrección XY? Habrá que volver a imprimir y medir la pieza de prueba."
+
+#: src/gui/od3d/screen_spool_od3d.cpp
+#, c-format
+msgid "Remove the spool from slot %d"
+msgstr "Retira la bobina de la ranura %d"
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+msgid "Start: X and Y, about 2 min."
+msgstr "Iniciar: X e Y, 2 min aprox."
+
+#: src/gui/od3d/screen_spool_od3d.cpp
+#, c-format
+msgid "Filament %d is still in the nozzle: unload it first."
+msgstr "El filamento de la ranura %d sigue en la boquilla: descárgalo primero."
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Probing the bed..."
+msgstr "Sondeo de la base..."
+
+#: src/gui/screen/screen_menu_lights.hpp
+msgid "Status bar"
+msgstr "Barra de estado"
+
+#: src/gui/screen_menu_network.hpp
+msgid "Connection"
+msgstr "Conexión"
+
+#: src/gui/screen_menu_network.hpp
+msgid "Services"
+msgstr "Servicios"
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+msgid "Attach the accelerometer to the nozzle, then Start (X and Y, about 2 min)."
+msgstr "Fija el acelerómetro a la boquilla y pulsa Iniciar (X e Y, 2 min aprox.)."
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "limit"
+msgstr "umbral"
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "result"
+msgstr "resultado"
+
+#: src/gui/od3d/page_calibrations_od3d.cpp
+msgid "line"
+msgstr "recta"

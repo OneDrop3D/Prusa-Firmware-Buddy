@@ -105,7 +105,7 @@ void ScreenSpeedMap::show_info() {
         return;
     }
     const string_view_utf8 start_text = shown_homing ? _(shown_homing)
-                                                     : (HAS_ATTACHABLE_ACCELEROMETER() ? _("Attach the accelerometer to the nozzle, then Start (X and Y, about 1 min).") : _("Start: X and Y, about 1 min."));
+                                                     : (HAS_ATTACHABLE_ACCELEROMETER() ? _("Attach the accelerometer to the nozzle, then Start (X and Y, about 2 min).") : _("Start: X and Y, about 2 min."));
     switch (shown_status) {
     case Status::idle:
     case Status::running:

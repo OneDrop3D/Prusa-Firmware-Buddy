@@ -103,12 +103,7 @@ namespace {
     // ---- Catégories ----
 
     /// Catégories personnelles montrées (la dernière touchée est ouverte par ScreenThemeList)
-    struct PersoCategories {
-        std::array<std::array<char, tp::category_size>, tp::category_tiles> names {};
-        uint8_t n = 0;
-        bool overflow = false; ///< plus de catégories que de tuiles : les autres vont dans « Mes thèmes » (nom vide)
-    };
-    PersoCategories perso_categories;
+    tp::Categories perso_categories;
 
     /// Tuile choisie : une des nôtres, une personnelle (son nom), ou l'importation
     struct Chosen {
@@ -118,37 +113,15 @@ namespace {
     };
     Chosen chosen;
 
-    /// La tuile de catégorie (indice dans perso_categories) où va un thème de catégorie category
-    size_t perso_tile_of(const char *category) {
-        size_t mine = tp::category_tiles;
-        for (size_t i = 0; i < perso_categories.n; ++i) {
-            if (strcmp(perso_categories.names[i].data(), category) == 0) {
-                return i;
-            }
-            if (!perso_categories.names[i][0]) {
-                mine = i;
-            }
-        }
-        return mine; // « Mes thèmes », s'il est montré
-    }
-
-    /// Les catégories des thèmes rangés, dans l'ordre des emplacements ; « Mes thèmes » (vide) en plus s'il en manque
     void scan_perso_categories() {
         perso_categories = {};
         tp::Header h;
         for (uint8_t s = 0; s < tp::slots; ++s) {
-            if (!tp::read_slot(s, h) || perso_tile_of(h.category.data()) < perso_categories.n) {
-                continue;
-            }
-            if (perso_categories.n < tp::category_tiles) {
-                perso_categories.names[perso_categories.n++] = h.category;
-            } else {
-                perso_categories.overflow = true;
+            if (tp::read_slot(s, h)) {
+                perso_categories.add(h.category);
             }
         }
-        if (perso_categories.overflow && perso_tile_of("") == tp::category_tiles) {
-            perso_categories.names[tp::category_tiles - 1] = {}; // la dernière devient « Mes thèmes »
-        }
+        perso_categories.finish();
     }
 
     ThemeTileInfo info_of(uint8_t slot, const tp::Header &h) {
@@ -206,7 +179,7 @@ namespace {
             if (!tp::read_slot(s, h)) {
                 continue;
             }
-            const size_t i = perso_tile_of(h.category.data());
+            const size_t i = perso_categories.tile_of(h.category.data());
             if (i >= perso_categories.n) {
                 continue;
             }
@@ -293,10 +266,10 @@ namespace {
             return p;
         }
         // Une catégorie personnelle : les thèmes qui y vont (12 au plus : THEME_PERSO.md, limites)
-        const size_t mine = perso_tile_of(chosen.name.data());
+        const size_t mine = perso_categories.tile_of(chosen.name.data());
         tp::Header h;
         for (uint8_t s = 0; s < tp::slots && p.n < p.tiles.size(); ++s) {
-            if (tp::read_slot(s, h) && perso_tile_of(h.category.data()) == mine) {
+            if (tp::read_slot(s, h) && perso_categories.tile_of(h.category.data()) == mine) {
                 p.tiles[p.n++] = info_of(s, h);
             }
         }

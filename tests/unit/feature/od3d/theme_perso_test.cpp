@@ -6,10 +6,12 @@
 #include <gui/od3d/theme_perso_od3d.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <iterator>
 #include <string>
 #include <unistd.h>
@@ -257,6 +259,45 @@ TEST_CASE("od3d theme perso: budget presque plein, un thème rangé se remplace 
     CHECK(tp::install(dir.file("in.tmp").c_str()) == tp::Error::ok); // l'ancien compté comme libéré
     save_file(dir.file("in.tmp"), circuit);
     CHECK(tp::install(dir.file("in.tmp").c_str()) == tp::Error::full_space); // un nouveau : refusé
+}
+
+TEST_CASE("od3d theme perso: les catégories ne dépendent pas de l'ordre d'importation (GUI-2)", "[od3d][theme_perso]") {
+    const auto tiles_of = [](std::initializer_list<const char *> categories) {
+        tp::Categories c;
+        for (const char *name : categories) {
+            std::array<char, tp::category_size> category {};
+            strncpy(category.data(), name, category.size() - 1);
+            c.add(category);
+        }
+        c.finish();
+        return c;
+    };
+    const auto names = [](const tp::Categories &c) {
+        std::vector<std::string> out;
+        for (size_t i = 0; i < c.n; ++i) {
+            out.push_back(c.names[i].data());
+        }
+        return out;
+    };
+    using Names = std::vector<std::string>;
+    CHECK(names(tiles_of({})).empty());
+    // Un thème sans catégorie (« Mes thèmes ») avant les autres ne cache plus leurs catégories
+    CHECK(names(tiles_of({ "", "Paysages", "F1" })) == Names { "", "Paysages", "F1" });
+    CHECK(names(tiles_of({ "Paysages", "", "F1", "Paysages" })) == Names { "Paysages", "", "F1" });
+    const auto c = tiles_of({ "", "Paysages" });
+    CHECK(c.tile_of("Paysages") == 1);
+    CHECK(c.tile_of("") == 0);
+    CHECK(c.tile_of("Inconnue") == 0); // le repli : « Mes thèmes »
+    CHECK(tiles_of({ "Paysages" }).tile_of("Inconnue") == tp::category_tiles); // pas montré : nulle part
+
+    // Plus de catégories que de tuiles : les autres vont dans « Mes thèmes », la dernière s'il manque
+    const auto many = tiles_of({ "A", "B", "C", "D", "E", "F" });
+    CHECK(names(many) == Names { "A", "B", "C", "D", "" });
+    CHECK(many.tile_of("E") == 4);
+    CHECK(many.tile_of("F") == 4);
+    const auto mine = tiles_of({ "A", "", "C", "D", "E", "F" });
+    CHECK(names(mine) == Names { "A", "", "C", "D", "E" });
+    CHECK(mine.tile_of("F") == 1);
 }
 
 TEST_CASE("od3d theme perso: un fichier abîmé ou hostile est refusé, jamais un plantage", "[od3d][theme_perso]") {

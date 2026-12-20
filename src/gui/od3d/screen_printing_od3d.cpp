@@ -462,8 +462,8 @@ void ScreenPrinting::update_pen() {
     if (assign_text(model.pen_line, p.pen.data())) {
         mark(printing_lines(true));
     }
-    char text[8];
-    snprintf(text, sizeof(text), "%+.2f", double(p.pressure));
+    char text[12];
+    snprintf(text, sizeof(text), "%+.2f mm", double(p.pressure)); // le signe (le sens) et l'unité, comme sa feuille
     if (assign_text(model.pressure, text)) {
         mark(printing_button(PrintingModel::tag_adjust));
     }
@@ -480,7 +480,7 @@ void ScreenPrinting::update_buttons() {
     changed |= assign(model.speed_on, tunable); // fichier stylo aussi (essai du 11/12), plafonnée par le mode stylo
 
     // Live Z : comme l'appui long de screen_printing_data_t, en début d'impression seulement (Z ≤ 1 mm)
-    snprintf(value, sizeof(value), "%.3f", double(vars.z_offset.get()));
+    snprintf(value, sizeof(value), "%+.3f mm", double(vars.z_offset.get())); // « -0.125 mm » : le signe et l'unité, comme l'appui
     changed |= assign_text(model.live_z, value);
     changed |= assign(model.live_z_on, !model.pen && state == PrintState::printing && vars.logical_curr_pos[2] <= 1.0f);
 

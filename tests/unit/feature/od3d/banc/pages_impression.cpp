@@ -91,7 +91,7 @@ PrintExample example_print() {
     set(m.state, "fin 14:32");
     m.status = status_of(Kind::info, "Prochain changement dans 12 min");
     set(m.speed, "100 %");
-    set(m.live_z, "0.000");
+    set(m.live_z, "+0.000 mm");
     m.adjust = ui::tr(N_("Adjust"));
     m.adjust_icon = &img::settings_16x16;
     m.pause = ui::tr(N_("Pause"));

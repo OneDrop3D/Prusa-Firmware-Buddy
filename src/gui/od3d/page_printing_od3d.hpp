@@ -35,7 +35,7 @@ struct PrintingModel {
     /// Consignes d'un préréglage prioritaire sur le fichier (buse, plateau, chambre) : « 215° » ; vide : le fichier ou la main
     std::array<std::array<char, 6>, 3> preset {};
     ui::Status status {}; ///< une opération du filament, sinon Kind::info
-    std::array<char, 12> speed {}, live_z {}; ///< « 100 % », « 0.000 »
+    std::array<char, 12> speed {}, live_z {}; ///< « 100 % », « -0.125 mm »
     ui::Text adjust {}, pause {}, stop {}; ///< libellés qui changent avec l'état, et leurs icônes
     const img::Resource *adjust_icon = nullptr, *pause_icon = nullptr, *stop_icon = nullptr;
     bool speed_on = true, live_z_on = true, adjust_on = true, pause_on = true, stop_on = true;
@@ -47,7 +47,7 @@ struct PrintingModel {
     bool pen = false;
     std::optional<Color> pen_colour {};
     std::array<char, 40> pen_line {};
-    std::array<char, 8> pressure {};
+    std::array<char, 12> pressure {}; ///< « +0.10 mm »
 };
 
 // Géométrie (§6.3, page 3) : le haut (puits et colonne), la frise, le bandeau, les deux rangées de blocs

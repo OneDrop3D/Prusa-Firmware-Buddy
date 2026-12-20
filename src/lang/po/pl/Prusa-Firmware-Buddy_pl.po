@@ -10803,7 +10803,7 @@ msgstr "Chłodzenie"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Free heating"
-msgstr "Wolne grzanie"
+msgstr "Swobodne grzanie"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Measuring losses (fan)"

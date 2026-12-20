@@ -10457,7 +10457,7 @@ msgstr "Pas"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "tap: go there"
-msgstr "touchez ici"
+msgstr "touchez : y aller"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Not while printing."

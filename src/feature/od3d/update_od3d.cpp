@@ -313,7 +313,8 @@ void network_step() {
     const uint32_t tried = od3d_store().od3d_update_tried.get();
     const bool alone = automatic() && own_release() && found.release > tried;
     const Printer p = printer();
-    installing = (installing || install_asked.exchange(false)) && p.ready;
+    // FLASH-3 : gardée pendant une chauffe (la question promet « dès qu'elle est froide ») ; une impression l'annule
+    installing = (installing || install_asked.exchange(false)) && !marlin_client::is_printing();
     if (!alone && !wanted && !installing) {
         st_state = State::manual;
         return;
@@ -341,7 +342,7 @@ void network_step() {
         return; // un tour de Connect avant d'installer : un ordre a pu arriver
     }
     st_state = alone ? State::ready : State::manual;
-    if (installing ? is_cold(p) : alone && may_install(p, found.release, own_release(), tried)) {
+    if (installing ? p.ready && is_cold(p) : alone && may_install(p, found.release, own_release(), tried)) {
         if (!install(found)) {
             on_usb_release = 0; // le fichier n'est plus le bon
         }

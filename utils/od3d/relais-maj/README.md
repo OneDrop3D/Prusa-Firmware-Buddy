@@ -7,7 +7,7 @@ Elle ne sait pas lire GitHub elle-même : les fichiers des releases passent par 
 Cloudflare (`index.mjs`) les lui donne en HTTP simple. Il n'a aucun secret et ne garde rien. L'origine est garantie par la signature :
 la CI signe une annonce par modèle (`signer_maj.py`), et l'imprimante la vérifie avec la clé publique de `update_key_od3d.hpp`.
 
-À faire une fois :
+Fait le 20/12/2026 ; pour recommencer :
 
 1. créer une clé P-256, mettre sa partie publique dans `update_key_od3d.hpp` et sa partie privée dans le secret `OD3D_MAJ_CLE` ;
 2. dans ce dossier, `npx wrangler deploy`. L'adresse est `host` dans `update_od3d.cpp`.

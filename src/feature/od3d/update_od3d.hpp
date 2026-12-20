@@ -38,7 +38,7 @@ void set_beta(bool set);
 
 /// Chercher maintenant, sans installer
 void look();
-/// Installer dès que l'imprimante est froide, sans attendre 10 minutes ; oublié si elle sert entre-temps
+/// Installer dès que l'imprimante est froide, sans attendre 10 minutes ; oublié si une impression démarre
 void install_now();
 
 /// Une fois au démarrage normal (pas sur l'écran d'erreur, où les réglages ne sont pas lus)

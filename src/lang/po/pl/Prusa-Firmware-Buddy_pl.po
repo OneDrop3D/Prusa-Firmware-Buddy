@@ -11867,11 +11867,11 @@ msgstr "Przed:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Vibrations vs no filter (estimated):"
-msgstr "Drgania względem braku filtra (szac.):"
+msgstr "Falowanie względem braku filtra (szac.):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Vibrations vs before (estimated):"
-msgstr "Drgania względem stanu przed (szac.):"
+msgstr "Falowanie względem stanu przed (szac.):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Motor vibrations (measured by Prusa):"
@@ -11883,7 +11883,7 @@ msgstr "Tłumienie:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Cycles to damp ringing to 5% (estimated):"
-msgstr "Cykle do stłumienia drgań do 5% (szac.):"
+msgstr "Cykle do stłumienia falowania do 5% (szac.):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Critical speeds:"
@@ -12574,7 +12574,7 @@ msgstr "Głowica nieruchoma: szum akcelerometru"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: short moves at %d mm/s2, ringing after the stop"
-msgstr "Oś %c: krótkie ruchy przy %d mm/s2, drgania po zatrzymaniu"
+msgstr "Oś %c: krótkie ruchy przy %d mm/s2, falowanie po zatrzymaniu"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Measured: axis %c up to %d mm/s2"
@@ -12765,11 +12765,11 @@ msgstr "Szum spoczynku:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Ringing removed by the filter:"
-msgstr "Drgania usunięte przez filtr:"
+msgstr "Falowanie usunięte przez filtr:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "--: no filter on this axis, or no ringing even without it."
-msgstr "--: brak filtra na tej osi lub brak drgań nawet bez niego."
+msgstr "--: brak filtra na tej osi lub brak falowania nawet bez niego."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Finished: %d OK, %d failed, %d skipped."
@@ -12817,7 +12817,7 @@ msgstr "Oś %c: te same ruchy bez filtra"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: the filter removes %d%% of the ringing"
-msgstr "Oś %c: filtr usuwa %d%% drgań"
+msgstr "Oś %c: filtr usuwa %d%% falowania"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "New in this firmware. Tests: %d, ~%d min"

@@ -277,7 +277,7 @@ void ScreenTemperatures::update(bool first) {
             f.value = {};
             f.accessory = v ? ui::Accessory::toggle_on : ui::Accessory::toggle_off;
         } else if (i == 1 && v < 0) {
-            f.value = ui::tr(N_("Auto"));
+            f.value = ui::tr(buddy::xbuddy_extension().using_filtration_fan_instead_of_cooling_fans() ? N_("Disabled") : N_("Auto")); // MOU-4 : comme son éditeur
         } else {
             snprintf(f.percent.data(), f.percent.size(), "%d %%", v);
             f.value = ui::raw(f.percent.data());

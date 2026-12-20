@@ -112,6 +112,12 @@ class MI_PRESET_RESTORE final : public IWindowMenuItem {
 public:
     MI_PRESET_RESTORE();
     void click(IWindowMenu &) override;
+
+protected:
+    void Loop() override; ///< grisé tant que le préréglage suit Prusa (H06-4)
+
+private:
+    bool modified() const;
 };
 
 class ScreenFilamentPreset final : public BasicScreenMenu<

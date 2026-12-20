@@ -14228,7 +14228,7 @@ msgid ""
 "Test without pen.\n"
 "The holder must be empty: the nozzle runs 65 mm above the sheet."
 msgstr ""
-"Zkouška bez pera.\n"
+"Test bez pera.\n"
 "Držák musí být prázdný: tryska jede 65 mm nad papírem."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp

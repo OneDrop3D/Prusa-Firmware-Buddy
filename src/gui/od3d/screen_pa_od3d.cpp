@@ -19,10 +19,11 @@ namespace od3d {
 
 namespace {
 
-    const Color &color_low = style::curve_blue; ///< K le plus bas : le bleu des autres courbes (amortissement, dilatation)
-    const Color &color_best = style::accent;
-    const Color &color_high = style::danger;
-    const Color &color_command = style::curve_grey;
+    // DESIGN-2 : couleurs fixes et distinctes, jamais l'accent (rouge comme le K haut dans 5 thèmes)
+    constexpr Color color_low = style::curve_blue; ///< K le plus bas : le bleu des autres courbes (amortissement, dilatation)
+    constexpr Color color_best = style::curve_green;
+    constexpr Color color_high = style::danger;
+    constexpr Color color_command = style::curve_grey;
 
     /// Courbes exportées sur la clé : choix gardé jusqu'au redémarrage (réglé sur l'écran Débit/T°)
     bool csv_on = true;

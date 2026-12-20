@@ -103,7 +103,7 @@ void FanResponseCurve::unconditionalDraw() {
             return style::warning; // 90 % du régime final : trait plein, de la couleur de sa légende
         }
         if (curve_heights[x] >= 0 && up <= curve_heights[x]) {
-            return style::accent;
+            return style::curve_blue; // DESIGN-2 : fixe, jamais l'accent (le seuil jaune se perdait sur lui dans 8 thèmes)
         }
         if (x == command_x) {
             return style::text_faint; // commande 0 → 100 %

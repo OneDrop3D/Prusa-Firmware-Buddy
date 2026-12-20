@@ -24,7 +24,7 @@ namespace {
     using Tag = SpoolCalibModel::Tag;
 
     constexpr Color color_points = style::text_soft;
-        const Color &color_result = style::accent;
+    constexpr Color color_result = style::curve_blue; ///< DESIGN-2 : fixe, jamais l'accent (proche du rouge du seuil dans 5 thèmes)
     constexpr Color color_threshold = style::danger;
 
     /// « 195° » ; « <=180° » quand le plancher est atteint (on pourrait descendre plus bas)

@@ -87,10 +87,10 @@ void draw_damping(ui::Canvas &c, const DampingModel &m) {
     const Rect16 values = damping_values();
     for (uint8_t i = 0; i < m.axes.size(); ++i) {
         ui::ValueSpec axis = m.axes[i];
-        axis.mark = i ? style::curve_blue : style::accent; // la couleur de sa courbe
+        axis.mark = i ? style::curve_green : style::curve_blue; // la couleur de sa courbe (DESIGN-2 : fixe, jamais l'accent)
         ui::value(c, layout::column(values, 2, i), axis, ui::State { .disabled = !m.measured[i] });
     }
-    const ui::Legend legend[] = { { style::accent, ui::raw("X") }, { style::curve_blue, ui::raw("Y") } };
+    const ui::Legend legend[] = { { style::curve_blue, ui::raw("X") }, { style::curve_green, ui::raw("Y") } };
     well(c, damping_well(), ui::tr(N_("Spectrum")), m.range, legend);
     draw_foot(c, m.foot, m.chrome);
 }
@@ -107,7 +107,7 @@ void draw_expansion(ui::Canvas &c, const ExpansionModel &m) {
         ui::label(c, line_under(left, used, 0), m.at_250, style::font_body, style::text);
         ui::label(c, line_under(left, used, 1), m.spread, style::font_body, style::text_muted);
     }
-    const ui::Legend legend[] = { { style::accent, ui::tr(N_("up")) }, { style::curve_blue, ui::tr(N_("back")) }, { style::text_faint, ui::raw("Prusa") } };
+    const ui::Legend legend[] = { { style::curve_blue, ui::tr(N_("up")) }, { style::curve_green, ui::tr(N_("back")) }, { style::text_faint, ui::raw("Prusa") } };
     well(c, expansion_well(), {}, {}, legend);
     // Les paliers sous l'axe des températures
     const Rect16 chart = expansion_chart();
@@ -196,7 +196,7 @@ void draw_pa(ui::Canvas &c, const PaModel &m) {
     }
     ui::panel(c, pa_well(), { .look = ui::Look::well });
     if (m.curve) {
-        const Color marks[] = { style::curve_blue, style::accent, style::danger }; // les couleurs des courbes : bas, meilleur, haut
+        const Color marks[] = { style::curve_blue, style::curve_green, style::danger }; // les couleurs des courbes : bas, meilleur, haut (DESIGN-2 : jamais l'accent)
         std::array<ui::Legend, 3> legend;
         for (uint8_t i = 0; i < legend.size(); ++i) {
             legend[i] = { (m.waves & (1u << i)) ? marks[i] : style::text_faint, m.k[i] };

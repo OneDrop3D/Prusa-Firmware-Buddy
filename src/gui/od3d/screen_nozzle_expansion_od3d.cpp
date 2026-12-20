@@ -56,7 +56,9 @@ const char *nozzle_expansion_result_text(nozzle_expansion::Status status) {
 
 namespace {
 
-    const Color &back_color = style::curve_blue; ///< retour (comme Y dans l'amortissement)
+    /// DESIGN-2 : couleurs fixes, jamais l'accent : aller comme X, retour comme Y dans l'amortissement
+    constexpr Color up_color = style::curve_blue;
+    constexpr Color back_color = style::curve_green;
     constexpr float chart_t0 = expansion_t0, chart_t1 = expansion_t1; ///< axe des températures du graphique [°C]
     constexpr float at_c = 250.f; ///< écart montré à cette température (PETG, ABS)
 
@@ -139,7 +141,7 @@ void ExpansionChart::unconditionalDraw() {
         const int up = h - 1 - y;
         for (uint8_t i = 0; i < p.n; ++i) {
             if (std::abs(x - px[i]) <= 2 && std::abs(up - py[i]) <= 2) {
-                return i < 3 ? style::accent : back_color; // 170, 215, 260 à l'aller, puis le retour
+                return i < 3 ? up_color : back_color; // 170, 215, 260 à l'aller, puis le retour
             }
         }
         for (uint8_t k = 0; k < 2; ++k) {

@@ -815,58 +815,62 @@ void panic_loop() {
         // Z axis is now aligned
         stepperZ.rms_current(POWER_PANIC_Z_CURRENT, 1);
         log_debug(PowerPanic, "Z MSCNT end: %d", stepperZ.MSCNT());
-        state_buf.planner.z_position = current_position[Z_AXIS];
-        state_buf.planner.max_printed_z = planner.max_printed_z;
+        // OneDrop3D (20/12) : seconde coupure pendant que l'imprimante attend une réponse (plateau refroidi) : rien n'est encore remis
+        // en place (étape Resume), la hauteur Z la première ; state_buf, relu de la flash par resume_print(), a les bonnes valeurs
+        if (!runtime_state.nested_fault || resume_state != ResumeState::Setup) {
+            state_buf.planner.z_position = current_position[Z_AXIS];
+            state_buf.planner.max_printed_z = planner.max_printed_z;
 
-        // timer & progress state
-        state_buf.progress.print_duration = print_job_timer.duration();
+            // timer & progress state
+            state_buf.progress.print_duration = print_job_timer.duration();
 
-        const auto mode_specific = [](state_progress_t::ModeSpecificData &mbuf, const ClProgressData::ModeSpecificData &pdata) {
-            mbuf.percent_done = pdata.percent_done.mGetValue();
-            mbuf.time_to_end = pdata.time_to_end.mGetValue();
-            mbuf.time_to_pause = pdata.time_to_pause.mGetValue();
-        };
-        mode_specific(state_buf.progress.standard_mode, oProgressData.standard_mode);
-        mode_specific(state_buf.progress.stealth_mode, oProgressData.stealth_mode);
+            const auto mode_specific = [](state_progress_t::ModeSpecificData &mbuf, const ClProgressData::ModeSpecificData &pdata) {
+                mbuf.percent_done = pdata.percent_done.mGetValue();
+                mbuf.time_to_end = pdata.time_to_end.mGetValue();
+                mbuf.time_to_pause = pdata.time_to_pause.mGetValue();
+            };
+            mode_specific(state_buf.progress.standard_mode, oProgressData.standard_mode);
+            mode_specific(state_buf.progress.stealth_mode, oProgressData.stealth_mode);
 
 #if HAS_CANCEL_OBJECT()
-        state_buf.cancel_object = buddy::cancel_object().state();
+            state_buf.cancel_object = buddy::cancel_object().state();
 #endif
 #if HAS_TOOL_MAPPING()
-        tool_mapper.serialize(state_buf.tool_mapping);
+            tool_mapper.serialize(state_buf.tool_mapping);
 #endif
 #if HAS_SPOOL_JOIN()
-        spool_join.serialize(state_buf.spool_join);
+            spool_join.serialize(state_buf.spool_join);
 #endif
 #if HAS_MMU2()
-        state_buf.od3d_hand_temps = od3d::hand_temps::save(); // OneDrop3D (19/12)
+            state_buf.od3d_hand_temps = od3d::hand_temps::save(); // OneDrop3D (19/12)
 #endif
 #if HAS_FILAMENT_TRACKER() && HAS_MMU2()
-        state_buf.od3d_printed_mm = od3d::spool_usage::printed(); // OneDrop3D (MMU-9)
+            state_buf.od3d_printed_mm = od3d::spool_usage::printed(); // OneDrop3D (MMU-9)
 #endif
 #if HAS_CHAMBER_API()
-        state_buf.chamber_target_temp = static_cast<uint16_t>(buddy::chamber().target_temperature().value_or(chamber_temp_off));
-        state_buf.od3d_climate = od3d::chamber_climate::save(); // OneDrop3D (SECU-2)
+            state_buf.chamber_target_temp = static_cast<uint16_t>(buddy::chamber().target_temperature().value_or(chamber_temp_off));
+            state_buf.od3d_climate = od3d::chamber_climate::save(); // OneDrop3D (SECU-2)
 #endif
 #if HAS_TEMP_HEATBREAK_CONTROL
-        for (auto tool : PhysicalToolIndex::all()) {
-            state_buf.heatbreak_temperatures[tool] = Temperature::degTargetHeatbreak(tool);
-        }
+            for (auto tool : PhysicalToolIndex::all()) {
+                state_buf.heatbreak_temperatures[tool] = Temperature::degTargetHeatbreak(tool);
+            }
 #endif
-        state_buf.od3d_speed_mode = od3d::speed_mode::save(); // OneDrop3D (SECU-3)
-        state_buf.gcode_stream_restore_info = marlin_server::stream_restore_info();
+            state_buf.od3d_speed_mode = od3d::speed_mode::save(); // OneDrop3D (SECU-3)
+            state_buf.gcode_stream_restore_info = marlin_server::stream_restore_info();
 #if HAS_TOOLCHANGER() && (HAS_TOOL_CRASH_RECOVERY() || HAS_INDX())
-        // Store tool that was last requested and where to return in case toolchange is ongoing
-        {
-            const PrusaToolChanger::ToolchangeReturnData &tc = prusa_toolchanger.return_data();
-            state_buf.toolchanger.tool_nr = match(
-                tc.tool,
-                [](PhysicalToolIndex t) -> uint8_t { return t.to_raw(); },
-                [](NoTool) -> uint8_t { return PrusaToolChanger::MARLIN_NO_TOOL_PICKED; });
-            state_buf.toolchanger.return_type = tc.return_type;
-            state_buf.toolchanger.return_pos = tc.return_pos;
-        }
+            // Store tool that was last requested and where to return in case toolchange is ongoing
+            {
+                const PrusaToolChanger::ToolchangeReturnData &tc = prusa_toolchanger.return_data();
+                state_buf.toolchanger.tool_nr = match(
+                    tc.tool,
+                    [](PhysicalToolIndex t) -> uint8_t { return t.to_raw(); },
+                    [](NoTool) -> uint8_t { return PrusaToolChanger::MARLIN_NO_TOOL_PICKED; });
+                state_buf.toolchanger.return_type = tc.return_type;
+                state_buf.toolchanger.return_pos = tc.return_pos;
+            }
 #endif
+        }
 
         log_info(PowerPanic, "powerpanic saving");
         state_t::save();

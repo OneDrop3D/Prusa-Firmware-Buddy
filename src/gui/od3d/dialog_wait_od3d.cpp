@@ -29,6 +29,9 @@ Rect16 DialogWait::get_rect_for_touch() const {
 void DialogWait::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     switch (event) {
     case GUI_event_t::CHILD_CLICK:
+    case GUI_event_t::HELD_RELEASED: // NAV-10 : l'appui long et le balayage valent la flèche, comme ailleurs
+    case GUI_event_t::TOUCH_SWIPE_LEFT:
+    case GUI_event_t::TOUCH_SWIPE_RIGHT:
         island::minimize_wait(); // DialogHandler ferme le dialogue au tour suivant, hors de ses événements
         return;
     case GUI_event_t::TOUCH_CLICK:

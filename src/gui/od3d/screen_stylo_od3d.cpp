@@ -435,9 +435,10 @@ void ScreenStylo::click(uint8_t tag) {
         mark(stylo_page::threshold);
     } else if (tag == M::tag_foot0 + 2) {
         const Etape e = shown.etape;
-        if (e == Etape::auto_z || e == Etape::auto_xy || e == Etape::auto_feuille || e == Etape::porte_ouvrir || e == Etape::porte_fermee || e == Etape::retenu) {
+        if (e == Etape::auto_z || e == Etape::auto_xy || e == Etape::auto_feuille || e == Etape::porte_ouvrir || e == Etape::porte_fermee || e == Etape::retenu || e == Etape::detecte) {
             // relecture R7 : la descente s'arrête pendant la question ; A2 : une porte qui s'ouvre pendant la question ne
-            // fait rien partir (départ retenu, puis « Reprendre » si on n'arrête pas)
+            // fait rien partir (départ retenu, puis « Reprendre » si on n'arrête pas) ; STYLO-5 : « Stylo détecté » ne part
+            // pas vers la poche (retour à « Stylo i sur n »). Le test du doigt n'en a pas besoin : rien ne part sans la poussée
             stylo::demander(e, Demande::second);
         }
         if (MsgBoxWarning(_("Are you sure to stop this printing?"), Responses_YesNo, 1) == Response::Yes) {

@@ -1888,6 +1888,9 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
                 if (!patienter(poids_affiche_ms)) {
                     return;
                 }
+                if (Demande(prendre_demande().demande) == Demande::second) {
+                    continue; // STYLO-5 : « Arrêter » : la tête reste à l'échange pendant la question, puis « Stylo i sur n »
+                }
             }
         }
         // Stylo monté ; mémorisé, et refait à chaque premier calage (C1 : la pièce a peut-être changé, et ce calage n'a que

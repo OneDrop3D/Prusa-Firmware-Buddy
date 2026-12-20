@@ -10887,16 +10887,16 @@ msgid ""
 "Step\n"
 "Bed drop at each step"
 msgstr ""
-"Stopień\n"
-"Spadek temp. stołu na każdym stopniu"
+"Krok\n"
+"Spadek temp. stołu na każdym kroku"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid ""
 "Step length\n"
 "Minutes between two steps"
 msgstr ""
-"Czas stopnia\n"
-"Minuty między stopniami"
+"Czas kroku\n"
+"Minuty między krokami"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid ""
@@ -10986,7 +10986,7 @@ msgstr "Trwa inny pomiar."
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Too few steps: nothing saved."
-msgstr "Za mało stopni: nic nie zapisano."
+msgstr "Za mało kroków: nic nie zapisano."
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid ""
@@ -12060,7 +12060,7 @@ msgstr "Odrzucono: sondowania zbyt rozrzucone. Wyczyść końcówkę dyszy i st�
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Rejected: steps off the line. Retry with the printer warm."
-msgstr "Odrzucono: stopnie poza prostą. Spróbuj z ciepłą drukarką."
+msgstr "Odrzucono: kroki poza prostą. Spróbuj z ciepłą drukarką."
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Rejected: implausible slope. Nothing changed."
@@ -12164,7 +12164,7 @@ msgstr "Przysp. linii (szac.)"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Jump steps"
-msgstr "Stopnie"
+msgstr "Kroki"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Slot %d · Accel."
@@ -12181,7 +12181,7 @@ msgstr "Zapisano bezpieczny skok: %s mm/s. Usuń wypchnięty filament."
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Stalled from the first step: nothing saved. Check the extruder."
 msgstr ""
-"Zatrzymanie od pierwszego stopnia: nic nie zapisano. Sprawdź ekstruder."
+"Zatrzymanie od pierwszego kroku: nic nie zapisano. Sprawdź ekstruder."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid ""

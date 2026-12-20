@@ -14416,7 +14416,7 @@ msgstr "Vacía el sensor"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Unload by hand"
-msgstr "Retirar a mano"
+msgstr "Descarga a mano"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Push the filament"

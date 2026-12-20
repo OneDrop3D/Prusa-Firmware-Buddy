@@ -14386,8 +14386,8 @@ msgid "Drawing · pen %d of %d"
 msgstr "Zeichnen · Stift %d von %d"
 
 #: src/gui/od3d/page_printing_od3d.cpp
-msgid "Pressure"
-msgstr "Andruck"
+msgid "Pen depth"
+msgstr "Stifttiefe"
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "Pen drawing"

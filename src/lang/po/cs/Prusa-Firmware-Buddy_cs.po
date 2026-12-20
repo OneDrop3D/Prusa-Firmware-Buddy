@@ -14062,8 +14062,8 @@ msgid "Drawing · pen %d of %d"
 msgstr "Kreslení · pero %d z %d"
 
 #: src/gui/od3d/page_printing_od3d.cpp
-msgid "Pressure"
-msgstr "Tlak"
+msgid "Pen depth"
+msgstr "Hloubka"
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "Pen drawing"

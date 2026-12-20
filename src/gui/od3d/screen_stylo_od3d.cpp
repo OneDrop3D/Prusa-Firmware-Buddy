@@ -540,7 +540,7 @@ void open_pressure() {
         .max_decimal_places = 2,
         .unit = Unit::millimeter,
     };
-    ValueEditor::exec(_("Pressure"), stylo::appui_total(), config, [](float total) { stylo::appui_vers(total); });
+    ValueEditor::exec(_("Pen depth"), stylo::appui_total(), config, [](float total) { stylo::appui_vers(total); });
 }
 
 bool band(std::span<char> out) {

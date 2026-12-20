@@ -14174,8 +14174,8 @@ msgid "Drawing · pen %d of %d"
 msgstr "Rysowanie · pisak %d z %d"
 
 #: src/gui/od3d/page_printing_od3d.cpp
-msgid "Pressure"
-msgstr "Nacisk"
+msgid "Pen depth"
+msgstr "Głębokość"
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "Pen drawing"

@@ -385,8 +385,8 @@ namespace {
         if (st.st_size > off_t(tp::max_file_size)) {
             return tp::Error::too_big;
         }
-        if (uint32_t(st.st_size) > tp::room()) {
-            return tp::Error::full_space;
+        if (uint32_t(st.st_size) > tp::disk_room()) {
+            return tp::Error::no_space; // le budget de 2 Mo : install(), qui compte le thème remplacé (GUI-5)
         }
         char tmp[96];
         snprintf(tmp, sizeof tmp, "%s/od3d_theme_usb.tmp", tp::dir);

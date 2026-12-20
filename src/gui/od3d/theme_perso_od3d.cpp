@@ -587,11 +587,14 @@ uint32_t used(uint8_t *count) {
     return total;
 }
 
+uint32_t disk_room() {
+    const uint32_t space = free_space();
+    return space > free_margin ? space - free_margin : 0;
+}
+
 uint32_t room() {
     const uint32_t taken = used();
-    const uint32_t left = budget > taken ? budget - taken : 0;
-    const uint32_t space = free_space();
-    return std::min(left, space > free_margin ? space - free_margin : 0);
+    return std::min(budget > taken ? budget - taken : 0, disk_room());
 }
 
 Error install(const char *path, uint8_t *slot_out, std::optional<uint8_t> keep) {

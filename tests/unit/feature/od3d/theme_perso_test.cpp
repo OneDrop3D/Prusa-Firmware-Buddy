@@ -5,6 +5,7 @@
 
 #include <gui/od3d/theme_perso_od3d.hpp>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -234,6 +235,28 @@ TEST_CASE("od3d theme perso: nombre et budget atteints", "[od3d][theme_perso]") 
         CHECK(tp::install(dir.file("in.tmp").c_str()) == tp::Error::ok);
     }
     CHECK(tp::room() <= tp::budget);
+}
+
+TEST_CASE("od3d theme perso: budget presque plein, un thème rangé se remplace encore (GUI-5)", "[od3d][theme_perso]") {
+    TempDir dir;
+    const auto aube = load_file(examples + "/aube.od3t"), circuit = load_file(examples + "/circuit.od3t");
+    save_file(dir.file("in.tmp"), aube);
+    REQUIRE(tp::install(dir.file("in.tmp").c_str()) == tp::Error::ok);
+    // Le reste du budget pris par d'autres fichiers, à 1 Ko près
+    uint32_t left = tp::budget - uint32_t(aube.size()) - 1024;
+    for (uint8_t s = 1; left; ++s) {
+        char path[96];
+        tp::slot_path(s, path);
+        const uint32_t n = std::min(left, tp::max_file_size);
+        save_file(path, std::vector<uint8_t>(n));
+        left -= n;
+    }
+    CHECK(tp::room() < aube.size()); // ce qu'un nouveau thème peut prendre
+    CHECK(tp::disk_room() >= aube.size()); // mais le fichier peut être écrit à côté
+    save_file(dir.file("in.tmp"), aube);
+    CHECK(tp::install(dir.file("in.tmp").c_str()) == tp::Error::ok); // l'ancien compté comme libéré
+    save_file(dir.file("in.tmp"), circuit);
+    CHECK(tp::install(dir.file("in.tmp").c_str()) == tp::Error::full_space); // un nouveau : refusé
 }
 
 TEST_CASE("od3d theme perso: un fichier abîmé ou hostile est refusé, jamais un plantage", "[od3d][theme_perso]") {

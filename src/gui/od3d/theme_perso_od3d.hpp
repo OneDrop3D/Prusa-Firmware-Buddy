@@ -143,6 +143,10 @@ uint32_t used(uint8_t *count = nullptr);
 /// Place que le budget laisse encore (bornée par la place libre de la flash externe)
 uint32_t room();
 
+/// Place de la flash externe où écrire un fichier à côté, sans regarder le budget : install() le juge, lui seul sait
+/// quel fichier est remplacé (GUI-5)
+uint32_t disk_room();
+
 /// Thème complet de l'emplacement slot, prêt pour theme::apply ; sons et LED si demandés
 bool load(uint8_t slot, theme::External &theme, Sounds *sounds = nullptr, std::optional<Color> *led = nullptr);
 

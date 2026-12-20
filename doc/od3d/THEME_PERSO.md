@@ -133,7 +133,7 @@ Réponse `200`, `application/json` :
            {"id":"716f7e5b","slot":1,"name":"Circuit de nuit","category":"","size":26746,"crc":"64ece554","active":false}]}
 ```
 
-- `used` : octets pris par les thèmes rangés ; `free` : ce qu'un nouveau thème peut encore prendre (budget restant, borné par la place libre de la flash) ; `max` : nombre de thèmes au plus.
+- `used` : octets pris par les thèmes rangés ; `free` : ce qu'un nouveau thème peut encore prendre (budget restant, borné par la place libre de la flash ; un thème remplacé rend d'abord la sienne) ; `max` : nombre de thèmes au plus.
 - `crc` : la somme du fichier rangé (champ « somme » de l'en-tête). Pour synchroniser : un thème de PrintForge dont l'`id` existe avec le même `crc` est déjà à jour.
 - `active` : thème en place sur l'imprimante.
 

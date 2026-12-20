@@ -328,6 +328,20 @@ void button(Canvas &c, Rect16 r, const ButtonSpec &spec, State st) {
         dot(c, point_i16_t { int16_t(r.Left() + r.Width() - style::pad_s - style::dot), int16_t(cy - style::dot / 2) }, *spec.dot);
         return;
     }
+    if (spec.accessory != Accessory::none) {
+        // Un réglage oui/non : l'interrupteur à droite, comme dans une liste ; le libellé à gauche, sur 2 lignes s'il le faut
+        const int16_t aw = accessory_w(spec.accessory);
+        accessory(c, point_i16_t { int16_t(r.Left() + r.Width() - style::pad_s - aw), int16_t(cy) }, spec.accessory, st);
+        const std::span<const char> text = c.frame().chars(spec.label);
+        const int w = std::max(avail - aw - style::gap_s, 0), lh = style::line_h(spec.font);
+        const Wrapped lines = wrap(text, size_t(w / cw(spec.font)), r.Height() >= style::h_button_s ? 2 : 1);
+        const int y0 = r.Top() + (r.Height() - lh * lines.n) / 2;
+        for (int i = 0; i < lines.n; ++i) {
+            const bool cut = !lines.fits && i == lines.n - 1; // la suite, que put() finit par « ... »
+            put(c, line_at(r.Left() + style::pad_s, y0 + lh * i, w, spec.font), cut ? text.subspan(size_t(lines.line[i].data() - text.data())) : lines.line[i], spec.font, s.fg);
+        }
+        return;
+    }
     const std::span<const char> text = c.frame().chars(spec.label);
     if (text.empty()) {
         lead(r.Left() + (r.Width() - iw) / 2);

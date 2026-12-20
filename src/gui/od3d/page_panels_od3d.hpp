@@ -31,6 +31,7 @@ struct PanelsModel {
         bool text = false; ///< un texte au milieu de sa case (le nom du fichier), pas un bouton
         bool muted = false; ///< text : estompé (« Aucun fichier .mid »)
         uint8_t first = 0, span = 1; ///< colonnes couvertes
+        ui::Accessory accessory = ui::Accessory::none; ///< un réglage oui/non : l'interrupteur (ui::ButtonSpec::accessory)
     };
 
     struct Panel {

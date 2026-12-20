@@ -303,8 +303,9 @@ namespace {
         return ui::raw(info.text.data());
     }
 
-    ui::Text leds_line() {
-        return od3d_store().od3d_theme_leds.get() ? ui::tr(N_("Yes")) : ui::tr(N_("No"));
+    /// « LED du thème » : un réglage oui/non, l'interrupteur (il avait l'air d'un lien, comme « Importer de la clé »)
+    ui::Accessory leds_toggle() {
+        return od3d_store().od3d_theme_leds.get() ? ui::Accessory::toggle_on : ui::Accessory::toggle_off;
     }
 
     /// Le plus long mot d'un nom tel qu'il est montré (traduit)
@@ -332,7 +333,7 @@ namespace {
                 continue;
             }
             if (info.kind == Kind::leds) {
-                t = { .kind = TileKind::tool, .icon = &img::enclosure_16x16, .title = ui::tr(N_("Theme LEDs")), .subtitle = leds_line() };
+                t = { .kind = TileKind::tool, .title = ui::tr(N_("Theme LEDs")), .accessory = leds_toggle() };
                 continue;
             }
             t.kind = list ? TileKind::theme : TileKind::category;
@@ -545,7 +546,7 @@ void ScreenThemeCategories::windowEvent(window_t *sender, GUI_event_t event, voi
     if (info.kind == Kind::leds) {
         auto &item = od3d_store().od3d_theme_leds;
         item.set(!item.get());
-        model.tiles[i].subtitle = leds_line();
+        model.tiles[i].accessory = leds_toggle();
         mark(themes_tile(uint8_t(i), model.count));
         return;
     }

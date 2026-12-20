@@ -107,6 +107,7 @@ struct ButtonSpec {
     Look look = Look::raised;
     bool disc = false; ///< corps rond (couleurs de bobine, « − » et « + »)
     style::FontRole font = style::font_body; ///< font_value pour « − » et « + »
+    Accessory accessory = Accessory::none; ///< un réglage oui/non : l'interrupteur à droite, le libellé à gauche (2 lignes au plus)
 };
 /// Hauteurs : style::h_chip, h_button_s, h_button, h_button_l, h_key
 void button(Canvas &c, Rect16 body, const ButtonSpec &spec, State state);

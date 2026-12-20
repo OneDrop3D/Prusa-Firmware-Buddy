@@ -363,7 +363,7 @@ PaPage pa(const char *k, const char *sub, const char *alert, bool curve, Measure
     p.m.k = { ui::raw("0.020"), ui::raw("0.035"), ui::raw("0.050") };
     p.m.waves = 0b111;
     p.m.toggles = { {
-        { .label = ui::raw("PA imprimante : oui"), .look = ui::Look::selected },
+        { .label = ui::raw("PA imprimante"), .accessory = ui::Accessory::toggle_on },
         { .label = ui::raw("Compact") },
         { .label = ui::tr(N_("Best line")) },
     } };

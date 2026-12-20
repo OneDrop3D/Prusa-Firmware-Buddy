@@ -282,7 +282,7 @@ Choice example_categories() {
     add(e, { .kind = K::category, .title = ui::tr(N_("F1 drivers")), .subtitle = ui::raw("7 th\xC3\xA8mes") }, theme::Id::schumacher);
     add(e, { .kind = K::category, .title = ui::tr(N_("Team France")), .subtitle = ui::raw("2 th\xC3\xA8mes") }, theme::Id::france_football);
     add_tool(e, &img::transfer_icon_16x16, ui::tr(N_("Import from USB")), ui::raw("OD3D_THEMES"));
-    add_tool(e, &img::enclosure_16x16, ui::tr(N_("Theme LEDs")), ui::tr(N_("Yes")));
+    e.model.tiles[e.model.count++] = { .kind = ThemesModel::Tile::Kind::tool, .title = ui::tr(N_("Theme LEDs")), .accessory = ui::Accessory::toggle_on };
     return finish(std::move(e), 2);
 }
 

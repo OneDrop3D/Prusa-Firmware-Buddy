@@ -260,7 +260,7 @@ PanelsModel example_music(bool playing) {
     play = { .title = ui::tr(N_("Playback")), .note = playing ? ui::tr(N_("Playing...")) : ui::Text {}, .columns = 3, .cells = 3 };
     play.cell[0] = { .label = ui::tr(N_("Play")), .icon = &img::print_16x16, .look = ui::Look::primary, .enabled = !playing, .first = 0 };
     play.cell[1] = { .label = ui::tr(N_("Stop")), .icon = &img::cancel_16x16, .look = ui::Look::outline, .enabled = playing, .first = 1 };
-    play.cell[2] = { .label = ui::tr(N_("After print: on")), .look = ui::Look::selected, .first = 2 };
+    play.cell[2] = { .label = ui::tr(N_("After print")), .first = 2, .accessory = ui::Accessory::toggle_on };
     m.chrome.focus = playing ? panels::tag(2, 1) : panels::tag(2, 0);
     return m;
 }

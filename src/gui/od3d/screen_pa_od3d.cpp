@@ -227,7 +227,7 @@ void ScreenPa::show_values() {
 
 void ScreenPa::show_toggles() {
     const bool on = pa::printer_wins();
-    model.toggles[0] = { .label = on ? ui::tr(N_("Printer PA: on")) : ui::tr(N_("Printer PA: off")), .look = on ? ui::Look::selected : ui::Look::raised };
+    model.toggles[0] = { .label = ui::tr(N_("Printer PA")), .accessory = on ? ui::Accessory::toggle_on : ui::Accessory::toggle_off }; // l'interrupteur, comme dans les listes
     model.toggles[1] = { .label = pa::large_pattern() ? ui::tr(N_("Large")) : ui::tr(N_("Compact")) };
     model.toggles[2] = { .label = ui::tr(N_("Best line")) };
     mark(pa_toggles());

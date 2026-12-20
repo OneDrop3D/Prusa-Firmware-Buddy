@@ -339,6 +339,7 @@ ScreenPrinting::ScreenPrinting()
     , thumb(*this, thumb_rect)
     , tabs(this, TabBar::Tab::print) {
     ClrMenuTimeoutClose(); // comme screen_printing_data_t : ne se ferme pas tout seul
+    EnableLongHoldScreenAction(); // PAGES-5 : pendant l'impression, l'appui long éteint l'écran (guimain.cpp) ; finie, il le ferme
     release_file_caches(); // UI-50 : le tas de la grille revient pour toute l'impression (réseau, dessin)
     header.keep_title(); // le bandeau d'état est dans la page
     if (!GCodeInfo::getInstance().is_loaded()) {

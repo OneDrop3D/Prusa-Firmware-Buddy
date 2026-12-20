@@ -227,7 +227,8 @@ namespace {
         // État, l'alerte de la pointe (F10, à faire ; détail dans Atelier › Infos du MMU), la température de la matière,
         // puis le reste (F13 ou étiquette OpenPrintTag)
         std::array<char, 72> &status = model.status;
-        const char *state = slot.loaded ? N_("In the nozzle") : (type ? N_("In the MMU") : N_("Empty"));
+        // MMU-14 : rien d'enregistré ne dit si une bobine pas chargée est encore dans le MMU (éjectée, tirée à la main)
+        const char *state = slot.loaded ? N_("In the nozzle") : (type ? N_("Not loaded") : N_("Empty"));
         _(state).copyToRAM(status);
 #if HAS_MMU2()
         const bool tip_drift = index < tip::slots && tip::drifting(tip::stats(index));

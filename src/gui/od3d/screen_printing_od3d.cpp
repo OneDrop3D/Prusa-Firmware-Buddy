@@ -95,7 +95,8 @@ namespace {
 #endif
     }
 
-    /// Heure locale de fin, « 21:48 » (ou « 9:48pm » en 12 h) ; false si l'heure ou l'estimation manque
+    /// Heure locale de fin, « 21:48 » (ou « 09:48 PM » en 12 h, comme l'heure de l'en-tête) ; false si l'heure ou
+    /// l'estimation manque
     bool format_end_time(uint32_t time_to_end, std::span<char> out) {
         if (time_to_end == marlin_server::TIME_TO_END_INVALID || time_to_end > 60 * 60 * 24 * 365) {
             return false;
@@ -107,12 +108,8 @@ namespace {
         const time_t end = now + time_to_end;
         struct tm tm;
         localtime_r(&end, &tm);
-        if (time_tools::get_time_format() == time_tools::TimeFormat::_24h) {
-            snprintf(out.data(), out.size(), "%02d:%02d", tm.tm_hour, tm.tm_min);
-        } else {
-            snprintf(out.data(), out.size(), "%d:%02d%s", (tm.tm_hour + 11) % 12 + 1, tm.tm_min, tm.tm_hour < 12 ? "am" : "pm");
-        }
-        return true;
+        const bool h24 = time_tools::get_time_format() == time_tools::TimeFormat::_24h;
+        return strftime(out.data(), out.size(), h24 ? "%H:%M" : "%I:%M %p", &tm) > 0; // les formats de time_tools.cpp
     }
 
 } // namespace

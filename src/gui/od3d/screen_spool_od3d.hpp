@@ -45,6 +45,7 @@ private:
     std::array<char, 36> done_name {}; ///< « PETG vert · 1 kg »
     std::array<char, 48> primary_text {}; ///< « Terminé · PETG vert · 1 kg »
     std::array<char, 12> other_weight {}; ///< « Autre » ou la valeur libre choisie (« 1250 g »)
+    std::array<char, 12> other_material {}; ///< MMU-4 : « Autre » ou la matière hors de la liste (« ABS »)
 
     Header header;
     ChangeSpoolModel model;

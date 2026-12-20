@@ -17,6 +17,10 @@ inline constexpr uint8_t slots = 5; ///< MMU3 : emplacements 0 à 4
 /// Ce qui est enregistré pour l'emplacement (tout fil) : mis à jour à la fin de chaque impression
 Stats stats(uint8_t slot);
 
+/// MMU-10 : bobine neuve ou autre matière (fil de l'interface, hors impression) : les mesures de l'emplacement repartent
+/// de zéro, comme le PA et le saut de l'extrudeur (sinon la pointe d'une autre matière passait pour une dérive)
+void clear(uint8_t slot);
+
 /// Fil de Marlin, à chaque tour de idle() (marlin_server cycle)
 void step();
 

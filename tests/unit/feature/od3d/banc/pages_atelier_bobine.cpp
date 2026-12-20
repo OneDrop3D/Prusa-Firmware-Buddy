@@ -46,7 +46,8 @@ ChangeSpoolModel example_change(uint8_t step) {
     set(m.title, "Retirer la bobine 2");
     set(m.text, "Tirez le filament hors de l'entr\xC3\xA9" "e 2 \xC3\xA0 l'arri\xC3\xA8re du MMU, retirez la bobine, puis appuyez.");
     text::wrap(m.text.data(), change_spool::text_chars);
-    static constexpr const char *materials[] = { "PLA", "PETG", "ASA", "PC", "FLEX", "PVB" };
+    static constexpr const char *materials[] = { "PLA", "PETG", "ASA", "PC", "FLEX", "PVB", "Autre" }; // MMU-4 : « Autre »
+    static_assert(std::size(materials) == M::materials);
     for (uint8_t i = 0; i < M::materials; ++i) {
         m.material[i] = ui::raw(materials[i]);
     }
@@ -119,13 +120,14 @@ TEST_CASE("od3d banc: spool wizard and usage (T106)") {
     text::wrap(word, 4);
     CHECK(std::strcmp(word, "abcdefgh\nij") == 0);
 
-    // MMU-4 : une matière hors de la liste reste celle de la bobine (ABS devenait PLA) ; aucun bouton n'est alors choisi
+    // MMU-4 : une matière hors de la liste reste celle de la bobine (ABS devenait PLA) ; la case « Autre » est choisie
     using namespace change_spool;
     CHECK(material_index("PETG") == 1);
     CHECK(material_index("PVB") == 5);
     CHECK(material_index("") == 0);
     CHECK(material_index("ABS") == kept_material);
     CHECK(material_index("PLA+") == kept_material);
+    CHECK(kept_material + 1 == ChangeSpoolModel::materials); // la dernière case
 
     banc::page("assistant-bobine-retirer", change_page, example_change(1));
     banc::page("assistant-bobine-choisir", change_page, example_change(3));

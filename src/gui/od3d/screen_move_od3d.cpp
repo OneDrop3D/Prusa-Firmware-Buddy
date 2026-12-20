@@ -74,12 +74,14 @@ namespace {
 #undef OD3D_DIAG
 
     /// Rien pendant une impression ni un G-code : la liste de Prusa n'avance pas non plus tant que Marlin travaille
-    bool not_printing() {
+    /// busy : refuser aussi derrière un G-code. Pas pour un pas des flèches : nos propres pas comptent comme occupés
+    /// (planner.processing()), deux appuis rapides ouvriraient « occupée » (relecture de MOU-1)
+    bool not_printing(bool busy = true) {
         if (marlin_client::is_printing()) {
             MsgBoxWarning(_("Not while printing."), Responses_Ok);
             return false;
         }
-        if (marlin_vars().is_processing.get()) { // MOU-1 : sinon les touches pressées pendant un G-code long sont rejouées après lui
+        if (busy && marlin_vars().is_processing.get()) { // MOU-1 : sinon une origine ou un M18 demandé pendant un G-code long partirait après lui
             MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
             return false;
         }
@@ -126,7 +128,8 @@ namespace {
     }
 
     void move_by(AxisEnum axis, float mm) {
-        if (!not_printing()) {
+        // shortcut: les pas pressés pendant un G-code long restent en file (MOU-1, au plus 7) ; une vraie file bornée de l'écran à faire
+        if (!not_printing(false)) {
             return;
         }
         GCodeLiteral gcode = step_gcodes[axis];

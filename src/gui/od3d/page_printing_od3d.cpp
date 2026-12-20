@@ -89,7 +89,8 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
     // La frise : piste de h_track, faite en accent, curseur blanc
     const Rect16 strip = printing_strip();
     ui::bar(c, layout::centered(strip, strip.Width(), style::h_track), m.percent);
-    const int16_t cursor = int16_t(std::min<int>(strip.Left() + strip.Width() * m.percent / 100 - 1, strip.Left() + strip.Width() - style::marker_h));
+    // DESIGN-20 : à 0 %, pas à x − 1 (hors de la frise, la colonne restait blanche)
+    const int16_t cursor = int16_t(std::clamp<int>(strip.Left() + strip.Width() * m.percent / 100 - 1, strip.Left(), strip.Left() + strip.Width() - style::marker_h));
     c.fill(Rect16(cursor, strip.Top(), style::marker_h, strip.Height()), style::text_strong);
 
     ui::status_band(c, printing_status(), m.status, ui::state(m.chrome.focus, Tag::tag_status));
@@ -106,7 +107,7 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
     // UI-53 : « Pause » garde le focus pendant la mise en pause et la reprise (grisée, sans effet) : il se voit
     action(c, Tag::tag_pause, m.pause_icon, m.pause, {}, { .focused = m.chrome.focus == Tag::tag_pause, .disabled = !m.pause_on });
     action(c, Tag::tag_sleep, &img::moon_16x16, ui::tr(N_("Sleep")), {}, state(Tag::tag_sleep, true));
-    action(c, Tag::tag_stop, m.stop_icon, m.stop, {}, state(Tag::tag_stop, m.stop_on), m.stop_danger ? ui::Look::danger : ui::Look::card);
+    action(c, Tag::tag_stop, m.stop_icon, m.stop, {}, { .focused = m.chrome.focus == Tag::tag_stop, .disabled = !m.stop_on }, m.stop_danger ? ui::Look::danger : ui::Look::card); // NAV-1 : comme « Pause »
 }
 
 } // namespace od3d

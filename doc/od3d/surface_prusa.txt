@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 227 fichiers, +3469 -450 lignes, 844 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 227 fichiers, +3506 -481 lignes, 850 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
@@ -12,7 +12,7 @@
 1	0	1	lib/Marlin/Marlin/src/feature/bedlevel/ubl/ubl.h
 21	3	6	lib/Marlin/Marlin/src/feature/bedlevel/ubl/ubl_G29.cpp
 10	0	2	lib/Marlin/Marlin/src/feature/pressure_advance/pressure_advance_config.cpp
-160	13	32	lib/Marlin/Marlin/src/feature/prusa/MMU2/mmu2_mk4.cpp
+161	13	32	lib/Marlin/Marlin/src/feature/prusa/MMU2/mmu2_mk4.cpp
 34	1	7	lib/Marlin/Marlin/src/feature/prusa/MMU2/mmu2_mk4.h
 3	0	2	lib/Marlin/Marlin/src/feature/prusa/MMU2/protocol_logic.cpp
 23	1	4	lib/Marlin/Marlin/src/feature/prusa/MMU2/protocol_logic.h
@@ -69,7 +69,7 @@
 3	0	1	src/common/marlin_server.hpp
 11	0	3	src/common/media_prefetch/media_prefetch.cpp
 6	0	2	src/common/media_prefetch/media_prefetch.hpp
-34	2	8	src/common/power_panic.cpp
+69	33	14	src/common/power_panic.cpp
 21	0	4	src/common/power_panic_storage.hpp
 11	0	3	src/common/sound.cpp
 7	0	3	src/common/tool/hotend/hotend/base_hotend.cpp
@@ -189,7 +189,7 @@
 12	3	6	src/marlin_stubs/feature/chamber/M141_M191.cpp
 2	0	2	src/marlin_stubs/feature/chamber/M141_M191.hpp
 6	0	4	src/marlin_stubs/gcode.cpp
-40	1	7	src/marlin_stubs/pause/M701_2.cpp
+41	1	7	src/marlin_stubs/pause/M701_2.cpp
 13	0	3	src/marlin_stubs/pause/M707-9_parse.cpp
 10	1	4	src/marlin_stubs/pause/M70X_mmu.cpp
 27	1	8	src/marlin_stubs/pause/pause.cpp

@@ -12855,7 +12855,7 @@ msgstr ", max %d °C"
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 #, c-format
 msgid "chamber %d°C"
-msgstr "chambre %d °C"
+msgstr "chambre %d°C"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 #, c-format

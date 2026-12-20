@@ -2,6 +2,7 @@
 #include <feature/od3d/filament_memory_math_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
+#include <vector>
 
 using namespace od3d::filament_memory;
 
@@ -265,18 +266,58 @@ TEST_CASE("retour du 25/11 au soir : G-code mono-outil, emplacement 3 voulu, pas
     CHECK(single_tool_choice(std::nullopt, [&](uint8_t s) { return material_fits("PLA", spools[s]); }) == 0);
 }
 
+/// Le départ du profil CORE One MMU3 après un T qui garde le filament ; rend ce que chaque mouvement de E extrude
+static std::vector<float> start_gcode(float extra_loading_move) {
+    StartPurge s { .owed = 17, .left = short_purge_mm };
+    constexpr float y = -2.5f;
+    return {
+        s.extrude(false, true, 84 + extra_loading_move - 15, y), // load to the nozzle
+        s.extrude(false, true, 2, y), // désamorçage
+        s.extrude(true, false, 5, y), // purge : X235, X145, X135, X125
+        s.extrude(true, false, 36, y),
+        s.extrude(true, false, 4, y),
+        s.extrude(true, false, 4, y),
+        s.extrude(true, false, 0, y), // essuyage
+        s.extrude(false, true, -0.8f, y), // rétraction
+        s.extrude(true, false, 0, 50), // départ vers la pièce
+        s.extrude(false, true, 0.8f, 50),
+        s.extrude(true, false, 3, 60),
+    };
+}
+
 TEST_CASE("retour du 26/11 : filament gardé, la purge du MMU ramenée à celle sans MMU") {
-    // Tracés de la ligne du profil CORE One MMU3 : E5 X235, X145 E36, X135 E4, X125 E4 (51 mm avec le désamorçage)
-    float left = short_purge_mm;
-    CHECK(purge_clip(5, left) == 1); // le premier, entier
-    CHECK(purge_clip(36, left) == 12.f / 36); // le long tracé extrude ce qui reste (12 mm), puis finit à vide
-    CHECK(left == 0);
-    CHECK(purge_clip(4, left) == 0); // la suite, à vide
-    CHECK(purge_clip(4, left) == 0);
+    // E5, 12 des 36 mm, puis la suite à vide ; le désamorçage, les rétractions et l'impression ne changent pas
+    CHECK(start_gcode(-52) == std::vector<float> { 17, 2, 5, 12, 0, 0, 0, -0.8f, 0, 0.8f, 3 });
+
     // Profil sans MMU (E5, puis 3 × E4) : déjà la ligne courte, rien n'est coupé
-    left = short_purge_mm;
+    StartPurge s { .owed = 17, .left = short_purge_mm };
     for (const float de : { 5.f, 4.f, 4.f, 4.f }) {
-        CHECK(purge_clip(de, left) == 1);
+        CHECK(s.extrude(true, false, de, -2.5f) == de);
     }
-    CHECK(left == 0);
+    CHECK(s.extrude(true, false, 1, -2.5f) == 0);
+}
+
+TEST_CASE("PURGE-12 : le départ remet ce que le T a reculé, quel que soit extra_loading_move") {
+    for (const float extra : { -64.f, -52.f, -40.f, -69.f, -75.f }) { // G1 E5, E17, E29, E0, E-6
+        CHECK(start_gcode(extra) == start_gcode(-52));
+    }
+
+    // Pas de purge à la suite d'un T qui ne garde pas le filament : rien ne change
+    StartPurge none;
+    CHECK(none.extrude(false, true, 5, -2.5f) == 5);
+    CHECK(none.extrude(true, false, 36, -2.5f) == 36);
+
+    // Z seul, G1 F seul : pas le « load to the nozzle »
+    StartPurge s { .owed = 17, .left = short_purge_mm };
+    CHECK(s.extrude(false, false, 0, -2.5f) == 0);
+    CHECK(s.extrude(false, true, 5, -2.5f) == 17);
+    CHECK(s.extrude(false, true, 5, -2.5f) == 5); // une seule fois
+
+    // Purge ou impression commencée sans lui : un désamorçage plus tard ne pousse pas 17 mm
+    s = { .owed = 17, .left = short_purge_mm };
+    s.extrude(true, false, 5, -2.5f);
+    CHECK(s.extrude(false, true, 0.8f, -2.5f) == 0.8f);
+    s = { .owed = 17, .left = short_purge_mm };
+    s.extrude(true, false, 1, 30);
+    CHECK(s.extrude(false, true, 0.8f, 30) == 0.8f);
 }

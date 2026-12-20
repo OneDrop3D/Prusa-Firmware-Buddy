@@ -48,13 +48,13 @@ void step();
 
 // ---- Filament gardé dans la buse d'une impression à l'autre (retour du 24/11) ----
 // Prusa le déchargeait à la fin et à l'arrêt, parce que le G-code de départ de PrusaSlicer pour la CORE One MMU3 compte
-// que T<n> n'amène le filament qu'aux roues de l'extrudeur : il pousse ensuite start_load_mm (« load to the nozzle »)
+// que T<n> n'amène le filament qu'aux roues de l'extrudeur : il pousse ensuite jusqu'à la buse (« load to the nozzle »)
 // à 15 mm au-dessus du plateau, puis la ligne de purge amorce. Le premier T d'une impression reprend donc le filament
-// gardé : le même est reculé de start_load_mm (il revient au bout de la buse, rien ne sort en l'air), un autre est
-// d'abord déchargé avec sa pointe façonnée (ramming), comme Prusa hors impression.
+// gardé : le même est reculé de start_load_mm, que ce mouvement remet (il revient au bout de la buse, rien ne sort en
+// l'air), un autre est d'abord déchargé avec sa pointe façonnée (ramming), comme Prusa hors impression.
 
-/// parking_pos_retraction 84 + extra_loading_move −52 − 15 du profil PrusaSlicer de la CORE One MMU3
-/// shortcut: valeur du profil de PrusaSlicer ; à lire dans le G-code si un autre trancheur ou profil la change
+/// parking_pos_retraction 84 + extra_loading_move −52 − 15 du profil PrusaSlicer de la CORE One MMU3. Un autre profil pousse
+/// une autre longueur : c'est toujours ce recul qui est remis (StartPurge)
 inline constexpr float start_load_mm = 17.f;
 
 /// Départ d'une impression (marlin_server, PrintInit) : le prochain changement d'outil du MMU est celui du G-code de
@@ -75,11 +75,10 @@ bool take_print_start_tool_change();
 // n'extrudent que short_purge_mm, comme sans MMU ; le reste du trajet se fait sans extruder. Un autre filament : la
 // purge du profil, entière. Longueur : short_purge_mm (filament_memory_math_od3d.hpp).
 
-/// MMU2::tool_change : le premier T garde le filament, la purge qui suit est raccourcie
+/// MMU2::tool_change : le premier T garde le filament et l'a reculé de start_load_mm, la purge qui suit est raccourcie
 void start_short_purge();
 
-/// G0/G1 (fil de Marlin, E relatif) : part du tracé à extruder, 1 hors de la purge raccourcie. xy : le tracé bouge en
-/// X ou Y ; de : son extrusion ; y_to : Y d'arrivée. Le premier tracé qui quitte la bande de purge (y_to ≥ 0) la finit
-float short_purge_part(bool xy, float de, float y_to);
+/// G0/G1 (fil de Marlin, E relatif) : E à extruder [mm], de hors de cette suite du premier T (StartPurge::extrude)
+float start_purge_e(bool xy, bool e_only, float de, float y_to);
 
 } // namespace od3d::filament_memory

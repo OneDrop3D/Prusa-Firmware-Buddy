@@ -8,11 +8,13 @@
 /// ce qu'il ne fait pas avec un filament dedans. On garde donc notre propre enregistrement.
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string_view>
+#include <utility>
 
 namespace od3d::filament_memory {
 
@@ -195,17 +197,34 @@ constexpr StartLoad start_load(uint8_t requested, uint8_t prusa_slot, uint8_t ch
 /// shortcut: valeur du profil de PrusaSlicer ; à lire dans le G-code si un autre trancheur ou profil la change
 inline constexpr float short_purge_mm = 17.f;
 
-/// Purge du départ raccourcie : part d'un tracé qui extrude de mm (> 0) à extruder
-/// encore, sur left qui reste (1 : tout, 0 : rien) ; left diminue d'autant
-constexpr float purge_clip(float de, float &left) {
-    if (de <= left) {
-        left -= de;
-        return 1.f;
+/// Suite du premier T qui garde le filament, devant le plateau (Y < 0) :
+/// - « load to the nozzle » du G-code, premier mouvement de E seul : il remet exactement ce que le T a reculé, quelle que
+///   soit sa longueur dans le fichier (PURGE-12 : parking_pos_retraction + extra_loading_move − 15 du profil : 17 mm avec
+///   −52, 5 avec −64 ; il manquait alors 12 mm à la purge). Jamais plus : rien de plus ne sort en l'air ;
+/// - puis les tracés de la purge, raccourcis à short_purge_mm ; le désamorçage et les rétractions, tels quels.
+struct StartPurge {
+    float owed = 0; ///< recul du T pas encore remis [mm]
+    float left = -1; ///< ce qu'il reste à extruder de la purge raccourcie [mm] ; < 0 : fini, plus rien n'est changé
+
+    /// E à extruder pour un mouvement qui en demande de ; xy : il bouge en X ou Y ; e_only : seulement E, même E0 ; y_to : Y
+    /// d'arrivée. Le premier mouvement qui quitte la bande de purge la finit : l'impression commence
+    constexpr float extrude(bool xy, bool e_only, float de, float y_to) {
+        if (left < 0 || y_to >= 0) {
+            *this = {};
+            return de;
+        }
+        if (e_only && owed > 0) {
+            return std::exchange(owed, 0.f);
+        }
+        if (!xy || de <= 0) {
+            return de;
+        }
+        owed = 0; // la purge commence : plus de « load to the nozzle » à attendre
+        const float part = std::min(de, left);
+        left -= part;
+        return part;
     }
-    const float part = left > 0 ? left / de : 0.f;
-    left = 0;
-    return part;
-}
+};
 
 /// La bobine (matière de l'emplacement) convient à la matière du fichier, comme le contrôle de Prusa
 /// (CompatibilityReport, VirtualToolCheck::filament_type) : même nom, ou matière absente du fichier (vide ou « --- »)

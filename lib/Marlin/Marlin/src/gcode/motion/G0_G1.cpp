@@ -139,12 +139,18 @@ void GcodeSuite::G0_G1(TERN_(HAS_FAST_MOVES, const bool fast_move/*=false*/)) {
   #else
     #if HAS_MMU2()
       // OneDrop3D (F43, retour du 26/11) : filament gardé au départ, la purge du MMU ramenée à celle sans MMU. Le tracé
-      // extrude sa part, puis finit sans extruder, à la vitesse d'un déplacement ; E relatif seulement (M83 de PrusaSlicer)
-      const float part = axis_is_relative(E_AXIS)
-        ? od3d::filament_memory::short_purge_part(destination.x != current_position.x || destination.y != current_position.y,
-            destination.e - current_position.e, destination.y)
-        : 1.f;
-      if (part < 1.f) {
+      // extrude sa part, puis finit sans extruder, à la vitesse d'un déplacement ; avant elle, « load to the nozzle » remet
+      // exactement le recul du T (PURGE-12). E relatif seulement (M83 de PrusaSlicer)
+      const bool xy = destination.x != current_position.x || destination.y != current_position.y;
+      const float asked = destination.e - current_position.e;
+      const float given = axis_is_relative(E_AXIS)
+        ? od3d::filament_memory::start_purge_e(xy, !xy && destination.z == current_position.z && parser.seenval('E'), asked, destination.y)
+        : asked;
+      if (!xy && given != asked) {
+        destination.e = current_position.e + given;
+      }
+      if (xy && given < asked) {
+        const float part = given / asked;
         if (part > 0.f) {
           xyze_pos_t mid = destination;
           mid.x = current_position.x + (destination.x - current_position.x) * part;

@@ -10629,11 +10629,11 @@ msgstr "Archivo"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Playback"
-msgstr "Lectura"
+msgstr "Reproducción"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Play"
-msgstr "Play"
+msgstr "Reproducir"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Starting..."

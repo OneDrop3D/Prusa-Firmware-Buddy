@@ -331,7 +331,9 @@ bool MI_SPOOL_JOIN_TARGET::on_item_selected(const OnItemSelectedArgs &args) {
         od3d_store().od3d_spool_join.set(true); // relais éteint, la règle ne servirait à rien
         // REGL-4 : une autre matière, la règle sera ignorée au départ (MAT-1) ; gardée (la bobine peut changer d'ici là),
         // mais dite, comme « Bobines » pendant l'impression
-        if (!spool_assign::same_material(spool_assign::read_spool(slot), spool_assign::read_spool(uint8_t(index - 1)))) {
+        const auto a = spool_assign::read_spool(slot);
+        const auto b = spool_assign::read_spool(uint8_t(index - 1));
+        if (a.material[0] && b.material[0] && !spool_assign::same_material(a, b)) { // RG1-1 : pas de matière connue, pas d'« autre »
             show_notice(_("Other material:\nnot possible"));
         }
     }

@@ -693,6 +693,34 @@ TEST_CASE("Marlin::MMU2::MMU2 preview unload given up on an error", "[Marlin][MM
     CHECK(MMU2::mmu2.get_current_tool() == 2);
 }
 
+// MMU-3 : « Arrêter l'impression » sur une erreur du déchargement : la file se vide (planner_draining) et le MMU redémarre.
+// Le filament est peut-être encore dans la buse : son emplacement reste noté
+TEST_CASE("Marlin::MMU2::MMU2 print stopped on an unload error keeps the loaded slot", "[Marlin][MMU2]") {
+    InitEnvironment(MMU2::FilamentState::AT_FSENSOR);
+    SimulateCommStart(MMU2::mmu2);
+    MMU2::mmu2.RestoreLoadedTool(2);
+    marlinLogSim.log.clear();
+
+    static constexpr char cmd[] = "U0";
+    IOSimStart({
+        MakeInitialQuery(1),
+
+        MakeCommandAccepted(cmd),
+        MakeQueryResponseProgress(cmd, ProgressCode::UnloadingToFinda),
+        MakeRegistersCommand(1, 1, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
+        MakeQueryResponseError(cmd, ErrorCode::FINDA_DIDNT_SWITCH_OFF),
+        MakeFSensorAccepted(1, []() { SetPlannerDraining(true); }),
+    });
+    MMU2::mmu2.unload();
+    SetPlannerDraining(false);
+    CHECK(CountSent("U0") == 1);
+    CHECK(MMU2::mmu2.get_current_tool() == 2);
+
+    MMU2::mmu2.restart_keep_slot();
+    CHECK(std::ranges::count(mockLog.log, "power_off") == 1);
+    CHECK(MMU2::mmu2.get_current_tool() == 2);
+}
+
 // Préchargement annulé, puis le MMU signale une erreur : pas de nouvel essai, pas d'écran d'erreur
 TEST_CASE("Marlin::MMU2::MMU2 preload cancelled, then an error", "[Marlin][MMU2]") {
     InitEnvironment(MMU2::FilamentState::NOT_PRESENT);

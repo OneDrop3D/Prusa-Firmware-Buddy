@@ -124,6 +124,7 @@ void IncMillis(uint32_t diff = 1);
 void InitEnvironment(MMU2::FilamentState fsensor);
 
 void SetMarlinIsPrinting(bool p);
+void SetPlannerDraining(bool d); ///< OneDrop3D : arrêt de l'impression ou coupure de courant
 
 void SetHotendTargetTemp(uint16_t t);
 void SetHotendCurrentTemp(uint16_t t);

@@ -246,13 +246,13 @@ void MMU2::Reset(ResetForm level) {
 
 // OneDrop3D (19/12) : « Annuler » depuis l'écran d'une erreur : given_up() arrête les boucles qui relançaient la commande
 // interrompue. Le MMU redémarre pour quitter son erreur, mais pas d'ici : l'appui se lit au fond d'un idle(), et le redémarrage
-// attend dans un autre (pile). finish_give_up() le fait depuis manage_response()
+// attend dans un autre (pile). restart_keep_slot() le fait depuis manage_response()
 void MMU2::GiveUp() {
     od3d::load_cancel::instance.give_up();
     ClearPrinterError();
 }
 
-void MMU2::finish_give_up() {
+void MMU2::restart_keep_slot() {
     const uint8_t loaded = extruder; // Start() l'oublie : le chargement suivant pousserait un filament sur celui resté dans la buse
     Reset(CutThePower);
     extruder = loaded;
@@ -354,7 +354,7 @@ void MMU2::mmu_loop() {
     }
     avoidRecursion = true;
     if (od3d::load_cancel::instance.reset_left()) {
-        finish_give_up(); // OneDrop3D (19/12) : abandon lu pendant une chauffe, l'opération a fini sans passer par manage_response()
+        restart_keep_slot(); // OneDrop3D (19/12) : abandon lu pendant une chauffe, l'opération a fini sans passer par manage_response()
     }
     mmu_loop_inner(true);
     avoidRecursion = false;
@@ -928,11 +928,12 @@ void MMU2::UnloadInner(PreUnloadPolicy preUnloadPolicy) {
     for (;;) {
         Disable_E0();
         logic.UnloadFilament();
-        if (manage_response(false, true)) {
-            break;
+        const bool done = manage_response(false, true);
+        if (od3d::load_cancel::given_up() || planner_draining()) {
+            return; // OneDrop3D : abandon, arrêt (MMU-3) ou coupure : on ne sait pas où est le filament, l'emplacement reste noté
         }
-        if (od3d::load_cancel::given_up()) {
-            return; // OneDrop3D : on ne sait pas où est le filament, l'emplacement chargé reste noté
+        if (done) {
+            break;
         }
         IncrementMMUFails();
     }
@@ -1317,7 +1318,7 @@ bool MMU2::manage_response(const bool move_axes, const bool turn_off_nozzle) {
         if (od3d::load_cancel::given_up()) {
             mmu_print_saved = SavedState::None; // OneDrop3D (19/12) : hors impression, rien à reprendre
             if (od3d::load_cancel::instance.take_reset()) {
-                finish_give_up();
+                restart_keep_slot();
             }
             return false;
         }

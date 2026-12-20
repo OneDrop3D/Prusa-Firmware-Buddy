@@ -55,7 +55,7 @@ void CheckErrorScreenUserInput() {
         // idle() passe par l'arrêt avant de revenir au MMU. Le MMU redémarre pour quitter son erreur ; sinon elle revenait
         // aussitôt à l'écran, avec seulement « Réessayer », qui relance le chargement
         marlin_server::print_abort();
-        mmu2.Reset(MMU2::ResetForm::CutThePower);
+        mmu2.restart_keep_slot(); // MMU-3 : Start() oublierait la bobine restée dans la buse
         return;
     }
     if (rsp != Response::_none) {

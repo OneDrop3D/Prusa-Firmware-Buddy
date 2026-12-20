@@ -681,10 +681,9 @@ msgid ""
 "If you forgot to put the steel sheet on the heatbed, place it on and press "
 "Retry."
 msgstr ""
-"Le selftest de l'élément chauffant du plateau a échoué.\n"
+"L'autotest de l'élément chauffant du plateau a échoué.\n"
 "\n"
-"Si vous avez oublié de placer la plaque en acier sur le plaque plateau "
-"chauffant, mettez-la et appuyez sur Réessayer."
+"Si vous avez oublié de placer la plaque en acier sur le plateau chauffant, mettez-la et appuyez sur Réessayer."
 
 #: tmp_error_headers/error_list.hpp:1570
 msgid "Bed leveling failed. Try again?"
@@ -1294,8 +1293,8 @@ msgstr ""
 #: tmp_error_headers/error_list.hpp:457 tmp_error_headers/error_list.hpp:464
 msgid "Check the heatbreak thermistor wiring for possible damage."
 msgstr ""
-"Vérifiez le câblage de la thermistance de la barrière thermique à la "
-"recherche d'éventuels dommages."
+"Vérifiez le câblage de la thermistance du heatbreak à la recherche "
+"d'éventuels dommages."
 
 #: tmp_error_headers/error_list.hpp:366
 msgid "Check the heater and thermistor wiring for potential damage."
@@ -3828,20 +3827,20 @@ msgstr ""
 
 #: src/common/selftest/selftest_fans.hpp:53 src/common/footer_def.cpp:33
 msgid "Heatbreak"
-msgstr "Barrière thermique"
+msgstr "Heatbreak"
 
 #: src/common/footer_def.cpp:23 src/gui/screen_menu_fan_info.cpp:22
 msgid "Heatbreak Fan"
-msgstr "Ventilateur de la Barrière Thermique"
+msgstr "Ventilateur du heatbreak"
 
 #: src/gui/screen/filament/screen_filament_detail.cpp:130
 #: src/gui/MItem_print.cpp:105
 msgid "Heatbreak Temp"
-msgstr "Température de la Barrière Thermique"
+msgstr "Température du heatbreak"
 
 #: src/gui/screen/filament/screen_filament_detail.cpp:130
 msgid "Heatbreak Temperature"
-msgstr "Température de la barrière thermique"
+msgstr "Température du heatbreak"
 
 #: src/gui/screen_menu_sensor_info.hpp:131
 msgid "Heatbreak Temperatures"
@@ -3850,13 +3849,11 @@ msgstr "Températures des barrières thermiques"
 #: src/gui/wizard/screen_heaters_selftest.cpp:70
 #: src/gui/wizard/selftest_frame_temp.cpp:65
 msgid "Heatbreak status"
-msgstr "Statut de la barrière thermique"
+msgstr "Statut du heatbreak"
 
 #: tmp_error_headers/error_list.hpp:1479
 msgid "Heatbreak thermistor is disconnected. Inspect the wiring."
-msgstr ""
-"La thermistance de la barrière thermique est déconnectée. Inspectez le "
-"câblage."
+msgstr "La thermistance du heatbreak est déconnectée. Inspectez le câblage."
 
 #: tmp_error_headers/error_list.hpp:905
 msgid "Heated bed is operating outside of specification."
@@ -4950,15 +4947,15 @@ msgid ""
 "MMU selftest failed on the Idler TMC driver. Check the wiring and "
 "connectors. If the issue persists contact support."
 msgstr ""
-"Le selftest du MMU a échoué sur le driver TMC de l'Idler. Vérifiez le "
-"câblage et les connecteurs. Si le problème persiste, contactez le support."
+"L'autotest du MMU a échoué sur le driver TMC de l'Idler. Vérifiez le câblage"
+" et les connecteurs. Si le problème persiste, contactez le support."
 
 #: tmp_error_headers/error_list_mmu.hpp:221
 msgid ""
 "MMU selftest failed on the Pulley TMC driver. Check the wiring and "
 "connectors. If the issue persists contact support."
 msgstr ""
-"Le selftest du MMU a échoué sur le driver TMC de la Poulie. Vérifiez le "
+"L'autotest du MMU a échoué sur le driver TMC de la Poulie. Vérifiez le "
 "câblage et les connecteurs. Si le problème persiste, contactez le support."
 
 #: tmp_error_headers/error_list_mmu.hpp:228
@@ -4966,7 +4963,7 @@ msgid ""
 "MMU selftest failed on the Selector TMC driver. Check the wiring and "
 "connectors. If the issue persists contact support."
 msgstr ""
-"Le selftest du MMU a échoué sur le driver TMC du Sélecteur. Vérifiez le "
+"L'autotest du MMU a échoué sur le driver TMC du Sélecteur. Vérifiez le "
 "câblage et les connecteurs. Si le problème persiste, contactez le support."
 
 #: tmp_error_headers/error_list.hpp:498 tmp_error_headers/error_list.hpp:505
@@ -7535,7 +7532,7 @@ msgstr ""
 #: src/gui/screen/selftest/screen_selftest_fsensors.cpp:253
 msgid "Selftest FAILED. Enable logging to TXT from the settings for details."
 msgstr ""
-"ÉCHEC du Selftest Activez la journalisation au format TXT à partir des "
+"ÉCHEC de l'autotest. Activez la journalisation au format TXT à partir des "
 "réglages pour plus de détails."
 
 #: tmp_error_headers/error_list.hpp:309
@@ -8701,7 +8698,7 @@ msgid ""
 "the selftest will fail."
 msgstr ""
 "Il y a un problème avec certains capteurs. Vous pouvez calibrer le reste, "
-"mais le selftest échouera."
+"mais l'autotest échouera."
 
 #: src/gui/screen/screen_filament_change.cpp:483
 msgid ""

@@ -2,6 +2,10 @@
 #include "ptfe_od3d.hpp"
 #include "live_od3d.hpp"
 #include "ptfe_math_od3d.hpp"
+#include <option/has_loadcell.h>
+#if HAS_LOADCELL() // séries de l'assistant (measure_session_od3d.cpp : cellule de charge et MMU)
+    #include "measure_session_od3d.hpp"
+#endif
 
 #include <atomic>
 
@@ -85,6 +89,12 @@ Result measure(uint8_t slot) {
     if (const Result r = refusal(slot); r != Result::none) {
         return finish(r);
     }
+#if HAS_LOADCELL()
+    if (session::series_cancelled()) {
+        // CALIB-8 : « Annuler » pendant le déchargement qui le précède : rien ne part (le tube ne s'arrête qu'une fois lancé)
+        return finish(Result::none);
+    }
+#endif
 
     const uint16_t before = MMU2::mmu2.BowdenLength();
     // Tout le trajet au-delà de 341 mm se fait lentement : jamais d'erreur « capteur trop tôt », et la poulie est lue

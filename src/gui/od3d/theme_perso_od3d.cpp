@@ -410,7 +410,7 @@ Error make_theme(const Header &h, th::External &out) {
     p.thumb_back = mix(screen, surface_c, 140);
     p.accent = accent_c;
     p.on_accent = contrast(black, accent_c) >= contrast(white, accent_c) ? black : white;
-    p.accent_focus = mix(accent_c, white, 64);
+    p.accent_focus = mix(accent_c, contrast(white, accent_c) < 1.9f ? black : white, 64); // DES-6 : un accent clair s'assombrit pour se distinguer
     p.choice = mix(screen, accent_c, 36);
     p.grid = add(p.thumb_back, 10, 12, 12);
     p.crosshair = mix(p.thumb_back, accent_c, 115);

@@ -146,7 +146,8 @@ def derive(screen: int, surface: int, tab_bar: int, accent: int, dark_on_accent:
     thumb_back = mix(screen, surface, 140)
     return dict(screen=screen, tab_bar=tab_bar, surface=surface, secondary=add(surface, 10, 11, 12),
                 tile=add(surface, 14, 15, 17), line=add(surface, 20, 21, 23), thumb_back=thumb_back, accent=accent,
-                on_accent=0x000000 if dark_on_accent else 0xFFFFFF, accent_focus=mix(accent, 0xFFFFFF, 64),
+                on_accent=0x000000 if dark_on_accent else 0xFFFFFF, accent_focus=mix(accent, 0x000000 if contrast(0xFFFFFF, accent) < 1.9 else 0xFFFFFF, 64),  # DES-6 : un accent clair s'assombrit pour se distinguer  # DES-6 : un accent clair se distingue en s'assombrissant
+                
                 choice=mix(screen, accent, 36), grid=add(thumb_back, 10, 12, 12), crosshair=mix(thumb_back, accent, 115),
                 veil=mix(0x000000, screen, 115), canvas=key_of(screen), glass=key_of(surface),
                 glass_focus=key_of(lighter(surface)))

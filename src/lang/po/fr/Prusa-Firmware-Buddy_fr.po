@@ -14501,11 +14501,11 @@ msgstr ""
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 #, c-format
 msgid "preset %d°"
-msgstr "préréglé %d°"
+msgstr "préréglage %d°"
 
 #: src/gui/od3d/page_printing_od3d.cpp
 msgid "Preset:"
-msgstr "Préréglé"
+msgstr "Préréglage :"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Filament preset:"

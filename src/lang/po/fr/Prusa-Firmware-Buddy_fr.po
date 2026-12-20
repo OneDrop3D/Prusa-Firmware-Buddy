@@ -1041,7 +1041,7 @@ msgid ""
 "Cannot disable filament sensors, because they are required for spool join."
 msgstr ""
 "Impossible de désactiver les capteurs de filament, car ils sont nécessaires "
-"à la jonction de la bobine."
+"au relais de bobine."
 
 #: lib/Marlin/Marlin/src/feature/phase_stepping/calibration.cpp:1909
 msgid "Cannot find peaks in phase sweep."
@@ -2956,7 +2956,7 @@ msgid ""
 "Filament sensor required to trigger the spool join is either disabled or not "
 "calibrated."
 msgstr ""
-"Le capteur de filament nécessaire pour déclencher la jonction de bobine est "
+"Le capteur de filament nécessaire pour déclencher le relais de bobine est "
 "soit désactivé, soit non calibré."
 
 #: tmp_error_headers/error_list_mmu.hpp:46
@@ -4417,7 +4417,7 @@ msgstr "Élément %i"
 
 #: src/feature/print_status_message/print_status_message_formatter_buddy.cpp:43
 msgid "Joining spool"
-msgstr "Jointement de bobine"
+msgstr "Relais de bobine"
 
 #: src/feature/factory_reset/factory_reset.cpp:132
 #: src/feature/indx_dock_calibration/dialog_dock_select.cpp:45
@@ -7763,7 +7763,7 @@ msgstr "Le mouvement de balayage rapide a échoué."
 
 #: src/feature/compatibility_checks/gcode_compatibility.cpp:218
 msgid "Spool join sensor not ready"
-msgstr "Capteur de jonction de bobine non prêt"
+msgstr "Capteur du relais de bobine non prêt"
 
 #: src/feature/print_status_message/print_status_message_formatter_buddy.cpp:42
 msgid "Spool joined"
@@ -8750,9 +8750,7 @@ msgid ""
 msgstr ""
 "Ce filament G-Code possède déjà un outil de l'imprimante associé.\n"
 "\n"
-"Souhaitez-vous REMPLACER la connexion ou ajouter l'outil à une JONCTION DE "
-"BOBINE, en basculant vers celle-ci une fois que l'outil d'origine sera à "
-"court de matériau ?"
+"Souhaitez-vous REMPLACER la connexion ou ajouter l'outil à un RELAIS DE BOBINE, en basculant vers celui-ci une fois que l'outil d'origine sera à court de matériau ?"
 
 #: tmp_error_headers/error_list.hpp:1339
 msgid "This G-code was set up for another filament type."
@@ -10568,8 +10566,8 @@ msgid "Pull the filament out of input %d at the back of the MMU, remove the spoo
 msgstr "Tirez le filament par l'entrée %d, à l'arrière du MMU, retirez la bobine, puis appuyez."
 
 #: src/gui/od3d/screen_menu_od3d.cpp
-msgid "Automatic join\nSame material and colour, or the rules below"
-msgstr "Relais automatique\nMême matière et couleur, ou les règles dessous"
+msgid "Automatic join\nSame material and color, or rules below"
+msgstr "Relais automatique\nMême matière et couleur, ou voir dessous"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
@@ -10990,8 +10988,8 @@ msgid "The nozzle heats up, then extrudes about 1 g of filament in the air above
 msgstr "La buse chauffe, puis extrude environ 1 g de filament dans le vide au-dessus de l'avant du plateau (2 à 3 min). Dégagez le plateau. Commencer ?"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
-msgid "Printer PA wins\nMeasured slot PA replaces the slicer's M572"
-msgstr "Le PA de l'imprimante prime\nLe PA mesuré remplace le M572 du trancheur"
+msgid "Printer PA wins\nMeasured PA replaces the slicer's M572"
+msgstr "Le PA de l'imprimante prime\nPA mesuré au lieu du M572 du trancheur"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Nozzle temperature\nExpansion, PID or MPC control"
@@ -11217,7 +11215,7 @@ msgstr "La buse chauffe, puis refroidit par paliers en extrudant un peu de filam
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Flow temperature\nHotter before fast moves, MPC only"
-msgstr "Température selon le débit\nPlus chaud avant les passages rapides, MPC"
+msgstr "Température selon le débit\nPlus chaud avant un passage rapide, MPC"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Flow threshold\nThe temperature rises above it"
@@ -11240,8 +11238,8 @@ msgid "Current rise"
 msgstr "Hausse actuelle"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
-msgid "Fan lead\nPart fan speeds up to 1 s early"
-msgstr "Ventilation anticipée\nLe ventilateur accélère jusqu'à 1 s plus tôt"
+msgid "Fan lead\nPrint fan speeds up to 1 s early"
+msgstr "Ventilation anticipée\nVentilateur lancé jusqu'à 1 s plus tôt"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Fan lead"
@@ -12749,7 +12747,7 @@ msgid "The MMU bootloader did not answer. Unplug and replug its micro-USB, press
 msgstr "Le chargeur du MMU ne répond pas. Débranchez et rebranchez son micro-USB, appuyez sur son bouton reset, puis Réessayer."
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
-msgid "Delay\nWithout touch, knob or job, 1 to 240 min"
+msgid "Delay\nNo touch, knob or job, 1 to 240 min"
 msgstr "Délai\nSans toucher ni travail, 1 à 240 min"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
@@ -12766,7 +12764,7 @@ msgstr "Délai des chauffes"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Z motor hold\nLower is quieter; Off: the bed may drop"
-msgstr "Maintien du moteur Z\nPlus bas, moins de bruit ; Off : Z libéré"
+msgstr "Maintien du moteur Z\nBas : calme ; Off : plateau peut tomber"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accel. mount"
@@ -13446,8 +13444,8 @@ msgid "Build plate"
 msgstr "Plateau"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
-msgid "Plate on the bed\nCold plates: lower bed when printing"
-msgstr "Plateau posé\nFroid : lit plus bas à l'impression"
+msgid "Plate on the bed\nCold plates: cooler bed"
+msgstr "Plaque posée\nFroide : plateau moins chaud"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "PLA bed\nLimit, or exact for a Cold file"
@@ -14032,7 +14030,7 @@ msgid ""
 "The new pages and their drawing time"
 msgstr ""
 "Essai de l'affichage\n"
-"Les nouvelles pages et leur temps de dessin"
+"Nouvelles pages et leur temps de dessin"
 
 #: src/gui/od3d/screen_demo_od3d.cpp
 msgid "min/median/max"

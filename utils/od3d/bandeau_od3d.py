@@ -12,7 +12,8 @@ texte à 8 px de lui, marge droite de 12 ; chevron 10 + 8.
   verifier   échoue si une langue passe sous le plancher (PLANCHERS : la mesure du 11/12 après correction), ou si un mot
              d'un bloc de l'écran Impression est coupé (17/12 : 12 caractères par ligne, deux lignes au plus, une seule
              au-dessus d'une valeur), ou un titre d'en-tête (TEST-3, 20/12), ou le nom ou
-             l'étape d'une opération dans la pastille de l'en-tête (GUI-4, 20/12)
+             l'étape d'une opération dans la pastille de l'en-tête (GUI-4, 20/12), ou une ligne de texte d'une
+             ligne de menu (DIV-1, 20/12)
 """
 
 import re
@@ -123,6 +124,81 @@ def pastilles_coupees():
                     yield f'{langue} : « {t} »'
 
 
+# Lignes de menu (DIV-1, 20/12) : ui::row écrit le libellé de x = 56 à la valeur (ligne de 460 px, 9 px par caractère).
+# Un texte « titre\nexplication » ne se recoupe pas aux mots : sa fin passe en « ... ». Interrupteur 36 px, chevron 16 px
+ACCESSOIRE = {'WI_ICON_SWITCH_OFF_ON_t': 36, 'MI_SLEEP_SWITCH': 36, 'IWindowMenuItem': 16}
+# Lignes dont la valeur est un texte : leurs valeurs les plus longues (msgid), traduites comme à l'écran
+VALEURS = {
+    'Speed limits\nMost a file can ask for': ['A bit unlocked', 'No one believes', 'Normal (Prusa)'],
+    'Plate on the bed\nCold plates: cooler bed': ['CryoGrip Glacier', 'Bambu 257 mm', 'Prusa'],
+    'Sensitivity\nThresholds 1000 / 600 / 400 g': ['Low', 'Normal', 'High'],
+    'Action\nOn repeated hits': ['Pause the print', 'Warn only'],
+    'Interface sounds\nStartup, buttons, alerts, print end': ['Muted', 'Low', 'Normal'],
+    'Control\nPID (Prusa) or MPC, experimental': ['PID', 'MPC'],
+    'Automatic PA\nShort test before printing': ['Disabled', 'New spool'],
+    'Reuse bed mesh\nCan be changed before each print': ['Disabled', '%d h max'],
+    'Bar animations\nBelow the display': ['Filament color', 'Like Prusa'],
+    'Accelerometer available\nIts tests are offered': ['Yes', 'No'],
+    'Z motor hold\nLower is quieter; Off: the bed may drop': ['100 %', 'Off'],
+    'Slow cool-down\nTouch to stop it': ['100°C 240 min', 'Off'],
+    'Fan lead\nPrint fan speeds up to 1 s early': ['0.8 s', 'Off'],
+    'Last hit\nPeak above the normal force': ['1234 g'],
+    'PLA bed\nLimit, or exact for a Cold file': ['60 °C'], 'PETG bed\nLimit, or exact for a Cold file': ['60 °C'],
+    'Delay\nNo touch, knob or job, 1 to 240 min': ['240 min'], 'Heaters delay\nAfter falling asleep, 0: immediately': ['240 min'],
+    'Step\nBed drop at each step': ['20 °C'], 'Step length\nMinutes between two steps': ['30 min'],
+    'Down to\nBelow it: bed off, cool-down over': ['60 °C'],
+    'Purge\nSmall, inside the infill': ['10.0 mm'], 'Retraction\nPushed back exactly on return': ['10.0 mm'],
+    'Flow threshold\nThe temperature rises above it': ['30 mm3/s'], 'Maximum rise\n+1 °C per mm3/s above the threshold': ['20 °C'],
+}
+# shortcut: de, cs et pl pas encore raccourcis (audit du 20/12 au soir, passage final des traductions) : à vider ensuite
+EN_ATTENTE = {
+    ('de', '3D prints with pen holder\nOff if it touches on the right at homing'),
+    ('de', 'My filaments\nYour own, order and visibility (Prusa)'),
+    ('de', 'Nozzle expansion\nFixes Z as the hot nozzle grows longer'),
+    ('de', 'Z motor hold\nLower is quieter; Off: the bed may drop'),
+    ('cs', 'Z motor hold\nLower is quieter; Off: the bed may drop'),
+    ('pl', '3D prints with pen holder\nOff if it touches on the right at homing'),
+    ('pl', 'Chamber climate\nMaterial recipes, slow bed cool-down'),
+    ('pl', 'Flow temperature\nHotter before fast moves, MPC only'),
+    ('pl', 'Large PA pattern\nManual: numbered lines, pick by eye'),
+}
+
+
+def lignes_de_menu():
+    # Constructeurs « MI_X::MI_X(...) : BASE(_("…") » et classes « label = N_("…") » de nos écrans et des menus de Prusa
+    for f in [p for d in ('od3d', '') for p in sorted((RACINE / 'src' / 'gui' / d).glob('*.[ch]pp'))]:
+        t = re.sub(r'"\s*\n\s*"', '', f.read_text(encoding='utf-8', errors='replace'))
+        for m in re.finditer(r'(MI_\w+)::\1\([^)]*\)\s*(?://[^\n]*\s*)*:\s*([\w:<>]+)\s*\(((?:[^;{"]|"(?:[^"\\]|\\.)*")*)', t):
+            if s := re.search(r'_\("((?:[^"\\]|\\.)*)"\)', m.group(3)):
+                yield m.group(2), s.group(1)
+        for m in re.finditer(r'class (MI_\w+)[^{;]*?:\s*public\s+([\w:<>]+)[^{]*\{(.{0,400}?)\};', t, re.S):
+            if s := re.search(r'label\s*=\s*N_\("((?:[^"\\]|\\.)*)"\)', m.group(3)):
+                yield m.group(2), s.group(1)
+
+
+def menus_coupes():
+    vus = {}
+    for base, brut in lignes_de_menu():
+        vus[brut.encode().decode('unicode_escape').encode('latin1').decode('utf-8')] = base
+    assert len(vus) > 200, 'lignes de menu introuvables'
+    absents = set(VALEURS) - set(vus)
+    assert not absents, f'VALEURS à mettre à jour (texte changé dans le code) : {absents}'
+    attendus = set(EN_ATTENTE)
+    for langue in LANGUES:
+        _ = traducteur(langue)
+        for k, base in sorted(vus.items()):
+            e = ACCESSOIRE.get(base, 0)
+            places = [(460 - 56 - 8 - 9 * len(_(v))) // 9 for v in VALEURS.get(k, [])] or [(460 - 56 - (e + 8 if e else 0)) // 9]
+            lignes, w = _(k).split('\n'), min(places)
+            if len(lignes) == 1 and len(lignes[0]) > 2 * w or len(lignes) > 1 and any(len(p) > w for p in lignes[:2]):
+                if (langue, k) in attendus:
+                    attendus.discard((langue, k))
+                else:
+                    yield f'{langue} : « {_(k)} » ({w} caractères par ligne)'.replace('\n', '\\n')
+    for langue, k in sorted(attendus):
+        yield f'{langue} : « {k} » tient : à retirer de EN_ATTENTE'.replace('\n', '\\n')
+
+
 def mesure():
     lignes = {}
     for langue in LANGUES:
@@ -152,7 +228,10 @@ def main():
         pastilles = list(pastilles_coupees())
         for t in pastilles:
             print(f"::error::Pastille de l'en-tête coupée : {t}")
-        if sous or coupes or titres or pastilles:
+        menus = list(menus_coupes())
+        for t in menus:
+            print(f"::error::Ligne de menu coupée (raccourcir le texte ou la traduction) : {t}")
+        if sous or coupes or titres or pastilles or menus:
             sys.exit(1)
 
 

@@ -46,7 +46,7 @@ void MI_PLATE_SETTINGS::click(IWindowMenu &) {
 }
 
 MI_PLATE::MI_PLATE()
-    : MenuItemSelectMenu(_("Plate on the bed\nCold plates: lower bed when printing")) {
+    : MenuItemSelectMenu(_("Plate on the bed\nCold plates: cooler bed")) {
     SetIconId(&img::heatbed_16x16);
     set_current_item(int(plate::current()));
 }

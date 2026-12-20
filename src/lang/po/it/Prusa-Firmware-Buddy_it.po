@@ -10088,7 +10088,7 @@ msgstr "stringere"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Spool Join"
-msgstr "Cambio bobina"
+msgstr "Spool Join"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 #, c-format
@@ -10211,7 +10211,7 @@ msgid ""
 "Spool join\n"
 "Empty spool: another one takes over"
 msgstr ""
-"Cambio bobina\n"
+"Spool Join\n"
 "Bobina vuota: ne subentra un'altra"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
@@ -10622,10 +10622,10 @@ msgstr ""
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
 "Automatic join\n"
-"Same material and colour, or the rules below"
+"Same material and color, or rules below"
 msgstr ""
-"Cambio automatico\n"
-"Stesso materiale e colore, o le regole sotto"
+"Spool Join automatico\n"
+"Stesso materiale e colore o regole sotto"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
@@ -11077,10 +11077,10 @@ msgstr ""
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
 "Printer PA wins\n"
-"Measured slot PA replaces the slicer's M572"
+"Measured PA replaces the slicer's M572"
 msgstr ""
 "Vale il PA stampante\n"
-"Il PA misurato sostituisce l'M572 dello slicer"
+"PA misurato, non l'M572 dello slicer"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
@@ -11367,7 +11367,7 @@ msgid ""
 "Hotter before fast moves, MPC only"
 msgstr ""
 "Temperatura da flusso\n"
-"Più caldo prima dei tratti veloci, solo MPC"
+"Più caldo prima dei tratti veloci, MPC"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid ""
@@ -11400,7 +11400,7 @@ msgstr "Aumento attuale"
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
 "Fan lead\n"
-"Part fan speeds up to 1 s early"
+"Print fan speeds up to 1 s early"
 msgstr ""
 "Ventola anticipata\n"
 "La ventola accelera fino a 1 s prima"
@@ -12857,7 +12857,7 @@ msgid ""
 "Can be changed before each print"
 msgstr ""
 "Riusa mesh piano\n"
-"Modificabile prima di ogni stampa"
+"Modificabile prima della stampa"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Bed mesh"
@@ -13222,7 +13222,7 @@ msgstr ""
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid ""
 "Delay\n"
-"Without touch, knob or job, 1 to 240 min"
+"No touch, knob or job, 1 to 240 min"
 msgstr ""
 "Tempo\n"
 "Senza tocco o lavoro, da 1 a 240 min"
@@ -13237,7 +13237,7 @@ msgid ""
 "After falling asleep, 0: immediately"
 msgstr ""
 "Tempo riscaldatori\n"
-"Dopo l'ingresso in stand-by, 0: subito"
+"Dopo lo stand-by, 0: subito"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Heaters delay"
@@ -13249,7 +13249,7 @@ msgid ""
 "Lower is quieter; Off: the bed may drop"
 msgstr ""
 "Tenuta motore Z\n"
-"Più basso, più silenzioso; Off: Z libero"
+"Basso: silenzio; Off: piano può cadere"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accel. mount"
@@ -14089,10 +14089,10 @@ msgstr "Piastra"
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid ""
 "Plate on the bed\n"
-"Cold plates: lower bed when printing"
+"Cold plates: cooler bed"
 msgstr ""
 "Piastra sul piano\n"
-"Fredda: piano più basso in stampa"
+"Fredda: piano meno caldo"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "PLA bed\nLimit, or exact for a Cold file"

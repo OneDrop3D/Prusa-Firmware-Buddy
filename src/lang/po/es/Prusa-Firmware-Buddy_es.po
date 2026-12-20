@@ -1041,7 +1041,7 @@ msgid ""
 "Cannot disable filament sensors, because they are required for spool join."
 msgstr ""
 "No se pueden desactivar los sensores de filamento, ya que son necesarios "
-"para el spool join."
+"para el relevo de bobina."
 
 #: lib/Marlin/Marlin/src/feature/phase_stepping/calibration.cpp:1909
 msgid "Cannot find peaks in phase sweep."
@@ -2946,8 +2946,8 @@ msgid ""
 "Filament sensor required to trigger the spool join is either disabled or not "
 "calibrated."
 msgstr ""
-"El sensor de filamento necesario para iniciar el spool join está desactivado "
-"o no está calibrado."
+"El sensor de filamento necesario para iniciar el relevo de bobina está "
+"desactivado o no está calibrado."
 
 #: tmp_error_headers/error_list_mmu.hpp:46
 msgid ""
@@ -7787,7 +7787,7 @@ msgstr "Velocidad movimiento de barrido fallido."
 
 #: src/feature/compatibility_checks/gcode_compatibility.cpp:218
 msgid "Spool join sensor not ready"
-msgstr "Sensor Spool join no está listo"
+msgstr "Sensor del relevo de bobina no listo"
 
 #: src/feature/print_status_message/print_status_message_formatter_buddy.cpp:42
 msgid "Spool joined"
@@ -10228,7 +10228,7 @@ msgid ""
 "6-digit code to link PrintForge"
 msgstr ""
 "Vincular PrintForge\n"
-"Código de 6 dígitos para vincular PrintForge"
+"Código de 6 dígitos para PrintForge"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
@@ -10236,7 +10236,7 @@ msgid ""
 "Fixes Z as the hot nozzle grows longer"
 msgstr ""
 "Dilatación boquilla\n"
-"Corrige Z: la boquilla caliente se alarga"
+"Corrige Z: la boquilla caliente crece"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Current correction"
@@ -10629,10 +10629,10 @@ msgstr ""
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
 "Automatic join\n"
-"Same material and colour, or the rules below"
+"Same material and color, or rules below"
 msgstr ""
 "Relevo automático\n"
-"Mismo material y color, o las reglas de abajo"
+"Mismo material y color, o reglas debajo"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
@@ -11085,10 +11085,10 @@ msgstr ""
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
 "Printer PA wins\n"
-"Measured slot PA replaces the slicer's M572"
+"Measured PA replaces the slicer's M572"
 msgstr ""
 "Manda el PA de la impresora\n"
-"El PA medido sustituye el M572 del slicer"
+"PA medido en lugar del M572 del slicer"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
@@ -11375,7 +11375,7 @@ msgid ""
 "Hotter before fast moves, MPC only"
 msgstr ""
 "Temperatura según flujo\n"
-"Más caliente antes de movimientos rápidos, solo MPC"
+"Más calor antes de tramos rápidos, MPC"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid ""
@@ -11408,7 +11408,7 @@ msgstr "Subida actual"
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
 "Fan lead\n"
-"Part fan speeds up to 1 s early"
+"Print fan speeds up to 1 s early"
 msgstr ""
 "Ventilación anticipada\n"
 "El ventilador acelera hasta 1 s antes"
@@ -12867,7 +12867,7 @@ msgid ""
 "Can be changed before each print"
 msgstr ""
 "Reutilizar malla\n"
-"Se puede cambiar antes de cada impresión"
+"Ajustable antes de cada impresión"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Bed mesh"
@@ -13231,7 +13231,7 @@ msgstr ""
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid ""
 "Delay\n"
-"Without touch, knob or job, 1 to 240 min"
+"No touch, knob or job, 1 to 240 min"
 msgstr ""
 "Tiempo\n"
 "Sin tocar ni trabajo, 1 a 240 min"
@@ -13258,7 +13258,7 @@ msgid ""
 "Lower is quieter; Off: the bed may drop"
 msgstr ""
 "Retención motor Z\n"
-"Más bajo, más silencio; Off: la base puede caer"
+"Bajo: silencio; Off: la base puede caer"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accel. mount"
@@ -14094,10 +14094,10 @@ msgstr "Placa"
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid ""
 "Plate on the bed\n"
-"Cold plates: lower bed when printing"
+"Cold plates: cooler bed"
 msgstr ""
-"Placa en la cama\n"
-"Fría: cama más baja al imprimir"
+"Placa en la base\n"
+"Fría: base menos caliente"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "PLA bed\nLimit, or exact for a Cold file"

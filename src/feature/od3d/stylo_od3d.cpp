@@ -329,6 +329,7 @@ namespace {
     /// absent : compté ouvert, comme avant. false : arrêt pendant l'attente
     bool attendre_porte(Etape e) {
         const Etape avant = st_etape;
+        const int16_t v0 = st_valeurs[0]; // STYLO-4 : le décompte l'écrit, et le texte de l'étape d'avant en dépend (placer_rond, auto_z)
         uint32_t ouverte = 0; // décompte affiché et porte ouverte depuis, 0 : pas commencé
         bool tenu = false; // départ retenu : rien ne part avant « Reprendre »
         st_vu = 0; // seul compte un décompte affiché pendant cette attente
@@ -364,11 +365,13 @@ namespace {
             }
             idle(true);
             if (arret()) {
+                st_valeurs[0] = v0; // avant l'étape : l'écran lit depuis un autre fil
                 st_etape = avant;
                 return false;
             }
         }
         debrider();
+        st_valeurs[0] = v0;
         st_etape = avant;
         return true;
     }

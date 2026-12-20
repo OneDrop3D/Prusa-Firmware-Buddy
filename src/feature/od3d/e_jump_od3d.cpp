@@ -285,6 +285,10 @@ void calibrate(uint8_t slot) {
         fail(Error::not_loaded);
         return;
     }
+    if (session::series_cancelled()) {
+        fail(Error::stopped);
+        return;
+    }
     const FilamentTypeParameters material = type.parameters();
     const int16_t temperature = std::clamp<int16_t>(material.nozzle_temperature, EXTRUDE_MINTEMP + min_temperature_margin, session::max_temperature);
     st_temperature = temperature;

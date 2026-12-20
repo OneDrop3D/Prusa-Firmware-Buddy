@@ -53,7 +53,7 @@ namespace {
         if (marlin_server::is_printing() || !marlin_server::printer_idle()) {
             return Status::printing;
         }
-        if (stop_requested) {
+        if (stop_requested || session::series_cancelled()) {
             return Status::stopped;
         }
         if (filament_loaded()) {

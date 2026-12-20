@@ -817,7 +817,7 @@ void calibrate(const Request &rq, bool load_tried) {
     }
     // En un clic : la bobine est chargée par le MMU si elle n'est pas dans la buse ; jamais avec un MMU en erreur
     const bool in_nozzle = loaded_slot() == rq.slot;
-    if (stop_requested) {
+    if (stop_requested || session::series_cancelled()) {
         fail(Error::stopped); // annulé en file ou pendant le chargement : rien n'est chargé ni chauffé
         return;
     }

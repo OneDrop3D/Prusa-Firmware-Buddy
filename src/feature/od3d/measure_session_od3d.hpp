@@ -87,10 +87,15 @@ pattern::Rect printable_zone();
 //   directement à sa température. La série coupe tout à sa fin.
 
 /// Début de série ou plateau nettoyé (« Plateau plein » de l'assistant) : place libre partout, rien de palpé
-void series_begin();
+/// cancelled : « Annuler » la série ou « Passer » l'étape en cours (series_cancelled)
+void series_begin(bool (*cancelled)());
 /// Fin de série : retour au fonctionnement d'avant
 void series_end();
 bool in_series();
+
+/// Série : son étape en cours est annulée ou passée. Lu par les mesures de l'étape, dont must_stop() : l'arrêt demandé
+/// pendant le chargement qui les précède vaut aussi, écran fermé (CALIB-6)
+bool series_cancelled();
 
 /// Plateau plein : une place demandée depuis series_begin() n'a pas été trouvée
 bool series_full();

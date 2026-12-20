@@ -770,6 +770,12 @@ namespace {
     }
 } // namespace
 
+#if HAS_LOADCELL() && HAS_MMU2()
+static bool step_cancelled() {
+    return cancel_requested || skip_index == current;
+}
+#endif
+
 void request_cancel() {
     if (!running) {
         return;
@@ -884,7 +890,7 @@ void run(uint32_t mask, uint32_t redo) {
     skip_index = 0xff;
     bed_full = false;
 #if HAS_LOADCELL() && HAS_MMU2()
-    session::series_begin(); // plateau vide et propre confirmé avant (Need::empty_bed)
+    session::series_begin(step_cancelled); // plateau vide et propre confirmé avant (Need::empty_bed)
 #endif
     running = true;
     start(0);
@@ -925,7 +931,7 @@ void clean_done() {
     }
     bed_full = false;
 #if HAS_LOADCELL() && HAS_MMU2()
-    session::series_begin(); // plateau nettoyé : place partout, palpé de nouveau (la plaque a été retirée)
+    session::series_begin(step_cancelled); // plateau nettoyé : place partout, palpé de nouveau (la plaque a été retirée)
 #endif
     start(current);
 }

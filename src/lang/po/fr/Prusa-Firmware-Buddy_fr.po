@@ -14711,8 +14711,8 @@ msgstr "Dilat."
 msgid "Calib."
 msgstr "Calib."
 
-msgid "The printer does not talk to the MMU during its USB update: no filament would be loaded. Reopen that screen from the header, press Finish, then print again."
-msgstr "L'imprimante ne parle pas au MMU pendant sa mise à jour USB : aucun filament ne serait chargé. Rouvrez cet écran depuis l'en-tête, touchez Terminer, puis relancez l'impression."
+msgid "The printer does not talk to the MMU during its USB update: no filament would be loaded. Reopen that screen from the header, press ABORT, then print again."
+msgstr "L'imprimante ne parle pas au MMU pendant sa mise à jour USB : aucun filament ne serait chargé. Rouvrez cet écran depuis l'en-tête, touchez ABANDONNER, puis relancez l'impression."
 
 msgid "Unlock the printer"
 msgstr "Débrider l'imprimante"

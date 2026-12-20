@@ -224,7 +224,7 @@ namespace {
 #endif
         { &img::nozzle_16x16, N_("Hardware"), open_screen<ScreenMenuHardware>, Tile::motion, State::hint, N_("Head, nozzle"), true, true },
         { &img::enclosure_16x16, N_("Chamber"), open_screen<ScreenSetChamber>, Tile::heat, State::hint, N_("Air, lights") },
-        { &img::home_shape_16x16, N_("Display"), open_screen<ScreenSetDisplay>, Tile::neutral, State::theme },
+        { &img::display_16x16, N_("Display"), open_screen<ScreenSetDisplay>, Tile::neutral, State::theme }, // son icône : la maison est l'accueil
         { &img::music_16x16, N_("Sound"), open_screen<ScreenSetSound>, Tile::neutral, State::sound },
         { &img::lan_16x16, N_("Network"), open_screen<ScreenMenuNetwork>, Tile::network, State::network },
         { &img::language_16x16, N_("Language"), open_screen<ScreenMenuLangAndTime>, Tile::network, State::language },

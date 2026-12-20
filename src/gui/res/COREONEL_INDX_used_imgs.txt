@@ -174,3 +174,4 @@ pause_16x16.png
 stop_16x16.png
 moon_16x16.png
 height_16x16.png
+display_16x16.png

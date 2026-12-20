@@ -141,7 +141,8 @@ namespace {
         const bool idle = atelier::can_run();
         const bool free_now = atelier::machine_free(); // MMU-1 : ni l'assistant de calibration, ni un G-code en cours
         // Sans MMU actif, seul le premier emplacement existe : chargement et déchargement de Prusa sans MMU
-        const bool reachable = mmu || ((HAS_TOOLCHANGER() || index == 0) && tool.is_enabled());
+        // BOB-6 : MMU activé mais pas prêt (mise à jour USB du MMU, démarrage) : le chemin sans MMU échouerait
+        const bool reachable = mmu || (!atelier::mmu_enabled() && (HAS_TOOLCHANGER() || index == 0) && tool.is_enabled());
         // Le MMU ne peut ni précharger, ni éjecter, ni couper si un filament va jusqu'à la tête (comme le menu Prusa)
         const bool mmu_free = mmu && free_now && !atelier::filament_in_nozzle();
         // « Insérer » et « Changer » passent par l'assistant, qui décharge d'abord la buse (retour du 16/12)

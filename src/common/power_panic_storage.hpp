@@ -13,6 +13,10 @@
 #if HAS_MMU2()
     #include <feature/od3d/hand_temps_math_od3d.hpp> // OneDrop3D (19/12)
 #endif
+#include <option/has_filament_tracker.h>
+#if HAS_FILAMENT_TRACKER() && HAS_MMU2()
+    #include <feature/od3d/spool_usage_math_od3d.hpp> // OneDrop3D (MMU-9)
+#endif
 
 #if HAS_CHAMBER_API()
     #include <feature/od3d/chamber_climate_math_od3d.hpp> // OneDrop3D (SECU-2)
@@ -209,6 +213,9 @@ struct state_t {
 #endif
 #if HAS_MMU2()
     od3d::hand_temps::State od3d_hand_temps; // OneDrop3D (19/12)
+#endif
+#if HAS_FILAMENT_TRACKER() && HAS_MMU2()
+    od3d::spool_usage::Printed od3d_printed_mm; // OneDrop3D (MMU-9)
 #endif
 #if HAS_CHAMBER_API()
     // The chamber API has it as optional, we map nullopt (disabled) to

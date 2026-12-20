@@ -79,6 +79,19 @@ struct Runout {
     }
 };
 
+/// MMU-9 : longueur extrudée par emplacement depuis le départ de l'impression [mm], gardée par la coupure de courant
+/// (power_panic_storage.hpp)
+using Printed = std::array<uint32_t, 5>;
+
+/// Les compteurs repartent de 0 au redémarrage : le point de départ d'une impression reprise est avant 0, et la
+/// différence non signée redonne le total
+constexpr uint32_t resumed_start(uint32_t now_mm, uint32_t printed_mm) {
+    return now_mm - printed_mm;
+}
+constexpr uint32_t printed_since(uint32_t now_mm, uint32_t start_mm) {
+    return now_mm - start_mm;
+}
+
 /// Consommation de grams : le reste ne descend pas sous 0
 Record consume(const Record &previous, float grams);
 

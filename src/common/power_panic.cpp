@@ -111,6 +111,9 @@
 #if HAS_CHAMBER_API()
     #include <feature/od3d/chamber_climate_od3d.hpp> // OneDrop3D (SECU-2)
 #endif
+#if HAS_FILAMENT_TRACKER() && HAS_MMU2()
+    #include <feature/od3d/spool_usage_od3d.hpp> // OneDrop3D (MMU-9)
+#endif
 #include <option/xbuddy_extension_variant.h>
 
 namespace {
@@ -332,6 +335,9 @@ void resume_print() {
     // OneDrop3D : la reprise saute PrintInit et ses départs ; ici et pas à l'étape Resume, qu'une seconde coupure peut devancer
 #if HAS_CHAMBER_API()
     od3d::chamber_climate::on_power_resume(state_buf.od3d_climate); // SECU-2
+#endif
+#if HAS_FILAMENT_TRACKER() && HAS_MMU2()
+    od3d::spool_usage::on_power_resume(state_buf.od3d_printed_mm); // MMU-9
 #endif
 }
 
@@ -833,6 +839,9 @@ void panic_loop() {
 #endif
 #if HAS_MMU2()
         state_buf.od3d_hand_temps = od3d::hand_temps::save(); // OneDrop3D (19/12)
+#endif
+#if HAS_FILAMENT_TRACKER() && HAS_MMU2()
+        state_buf.od3d_printed_mm = od3d::spool_usage::printed(); // OneDrop3D (MMU-9)
 #endif
 #if HAS_CHAMBER_API()
         state_buf.chamber_target_temp = static_cast<uint16_t>(buddy::chamber().target_temperature().value_or(chamber_temp_off));

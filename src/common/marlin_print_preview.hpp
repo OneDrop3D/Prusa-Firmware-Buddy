@@ -130,12 +130,18 @@ public:
         skip_if_able = set;
     }
 
+    /// OneDrop3D (PAGES-1) : l'écran d'association est voulu, même si le bon filament est déjà dans la buse
+    inline void set_asks_mapping(bool set) {
+        asks_mapping = set;
+    }
+
 private:
     uint32_t last_run = 0;
     uint32_t last_still_valid_check_ms = 0;
     AsyncJob still_valid_check_job;
 
     marlin_server::PreviewSkipIfAble skip_if_able = marlin_server::PreviewSkipIfAble::no; ///< Whether to skip parts of preview when printing is started
+    bool asks_mapping = false; ///< OneDrop3D (PAGES-1)
 
     PrintPreview() = default;
     PrintPreview(const PrintPreview &) = delete;

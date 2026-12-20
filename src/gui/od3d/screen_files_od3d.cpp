@@ -57,6 +57,7 @@
 #include <metric.h>
 #include <new>
 #include <option/has_touch.h>
+#include <print_utils.hpp>
 #include <sound.hpp>
 #include <str_utils.hpp>
 #include <strings.h>
@@ -1844,15 +1845,20 @@ template <size_t... I>
 ScreenPreview::ScreenPreview(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<PreviewModel, draw_preview>, &model, &model.chrome, style::page_area)
     , mesh_offered(mesh_memory::offered())
+    , map_offered(get_num_of_enabled_tools() > 1)
     , header(this, _("Before printing"), true)
     , thumb(this, preview::image(), path.data())
-    , zones { ui::Zone(this, preview::target(I, mesh_offered), I)... } // les options, puis « Imprimer » : la molette les parcourt dans cet ordre
+    , zones { ui::Zone(this, preview::target(I, mesh_offered, map_offered), I)... } // les options, puis « Imprimer » : la molette les parcourt dans cet ordre
     , tabs(this, TabBar::Tab::print) { // style: « Avant l'impression » allume Imprimer, même ouvert depuis l'accueil
     speed_choice = speed_mode::Mode::normal; // pour cette impression seulement : Normal à chaque ouverture
     // Par défaut le réglage (désactivé : nouveau) ; pour cette impression seulement
     mesh_reuse = mesh_offered ? std::optional(mesh_memory::max_age_hours() != 0) : std::nullopt;
     if (!mesh_offered) {
         zones[PreviewModel::tag_mesh].Hide();
+    }
+    model.map_offered = map_offered;
+    if (!map_offered) {
+        zones[PreviewModel::tag_map].Hide();
     }
     const uint32_t start_ms = ticks_ms(), start_us = ticks_us();
     const perf::Usb usb_before = perf::usb;
@@ -2140,7 +2146,7 @@ void ScreenPreview::plate_changed() {
     if (mesh_reuse && !mesh_memory::offered()) {
         mesh_reuse = std::nullopt;
         zones[PreviewModel::tag_mesh].Hide();
-        zones[PreviewModel::tag_print].move(preview::print(false));
+        zones[PreviewModel::tag_print].move(preview::print(false, map_offered));
     }
     fill_alerts(); // l'alerte du lit dépend du plateau
     fill_options();
@@ -2186,7 +2192,7 @@ void ScreenPreview::click(uint8_t tag) {
         return;
     }
     fill_options();
-    mark(preview::target(tag, model.mesh_offered));
+    mark(preview::target(tag, model.mesh_offered, map_offered));
 }
 
 void ScreenPreview::windowEvent(window_t *sender, GUI_event_t event, void *param) {

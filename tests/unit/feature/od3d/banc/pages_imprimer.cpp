@@ -184,6 +184,16 @@ PreviewExample example_preview_no_usb() {
     return p;
 }
 
+/// MMU désactivé : pas d'« Associer les couleurs », « Imprimer » et « Maillage » prennent tout le pied (PAGES-1)
+PreviewExample example_preview_no_mmu() {
+    PreviewExample p = example_preview_no_usb();
+    p.m.can_print = true;
+    p.m.map_offered = false;
+    p.m.mesh_offered = true;
+    p.m.chrome.focus = PreviewModel::tag_print;
+    return p;
+}
+
 /// INDX, 8 têtes : deux colonnes de 4, une alerte
 PreviewExample example_preview_indx() {
     PreviewExample p = example_preview();
@@ -244,6 +254,7 @@ TEST_CASE("od3d banc: print family (T104)") {
     banc::page("imprimer-sans-cle", grid_page, example_empty(false));
     banc::page("avant-impression", preview_page, example_preview());
     banc::page("avant-impression-sans-cle", preview_page, example_preview_no_usb());
+    banc::page("avant-impression-sans-mmu", preview_page, example_preview_no_mmu());
     banc::page("avant-impression-indx", preview_page, example_preview_indx());
     banc::page("objets", objects_page, example_objects(ObjectState::printing, true));
     banc::page("objets-annule", objects_page, example_objects(ObjectState::canceled, true));

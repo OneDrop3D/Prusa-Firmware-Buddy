@@ -318,6 +318,7 @@ private:
     void update_buttons();
 
     const bool mesh_offered; ///< avant les éléments : « Imprimer » se rétrécit pour « Maillage »
+    const bool map_offered; ///< idem : « Imprimer » prend tout le pied sans « Associer les couleurs » (MMU désactivé)
     Header header;
     PreviewThumb thumb;
     ui::Zone zones[PreviewModel::tags]; ///< options de haut en bas, puis les boutons : l'ordre de la molette

@@ -30,8 +30,9 @@ void set(std::array<char, N> &out, const char *s) {
     out[i] = '\0';
 }
 
+/// title : un msgid (traduit, comme l'écran), ou un titre mis en forme en français
 ui::Chrome chrome_of(const char *title, uint8_t tab = 3) {
-    ui::Chrome ch { .title = ui::raw(title), .has_back = true, .nozzle = 24, .bed = 21, .chamber = 22, .network = &img::lan_16x16, .tab = tab };
+    ui::Chrome ch { .title = ui::tr(title), .has_back = true, .nozzle = 24, .bed = 21, .chamber = 22, .network = &img::lan_16x16, .tab = tab };
     set(ch.clock, "19:43");
     return ch;
 }
@@ -105,7 +106,7 @@ void show(const char *name, const Model &m) {
 using FanPage = Page<FanModel, draw_fan>;
 
 FanPage fan(const char *rise, const char *lead, const char *rpm, MeasureFoot f, float done) {
-    FanPage p { .m = { .chrome = chrome_of("R\xC3\xA9ponse du ventilateur"), .rise = ui::raw(rise), .lead = ui::raw(lead), .rpm = ui::raw(rpm), .range = ui::raw("0-8 s"), .foot = f } };
+    FanPage p { .m = { .chrome = chrome_of(N_("Part fan response")), .rise = ui::raw(rise), .lead = ui::raw(lead), .rpm = ui::raw(rpm), .range = ui::raw("0-8 s"), .foot = f } };
     if (done > 0) {
         Rect16 r = fan_curve();
         r = Rect16(r.Left(), r.Top(), uint16_t(r.Width() * done), r.Height());
@@ -194,7 +195,7 @@ void shapers() {
 using ExpansionPage = Page<ExpansionModel, draw_expansion>;
 
 ExpansionPage expansion(const char *title, const char *slope, Tone tone, const char *spread, MeasureFoot f) {
-    ExpansionPage p { .m = { .chrome = chrome_of("Dilatation de la buse"), .foot = f } };
+    ExpansionPage p { .m = { .chrome = chrome_of(N_("Nozzle expansion")), .foot = f } };
     p.m.slope = { .label = ui::raw(title), .value = ui::raw(slope), .sub = ui::raw("Prusa 0.120 um/\xC2\xB0" "C"), .tone = tone, .big = true };
     p.m.at_250 = ui::raw("\xC3\x80 250\xC2\xB0" "C : +2.1 um");
     p.m.spread = ui::raw(spread);
@@ -225,11 +226,11 @@ void expansions() {
 // ---- Accélération du filament ----
 
 EJumpModel e_jump(bool has, uint8_t done, MeasureFoot f) {
-    EJumpModel m { .chrome = chrome_of("Emplacement 2 \xC2\xB7 Acc\xC3\xA9l. fil."), .range = ui::raw("5-40 mm/s"), .bar_count = 8, .foot = f };
+    EJumpModel m { .chrome = chrome_of("Empl. 2 \xC2\xB7 Acc\xC3\xA9l."), .range = ui::raw("5-40 mm/s"), .bar_count = 8, .foot = f };
     m.values = { {
         { .label = ui::tr(N_("Safe jump")), .value = ui::raw(has ? "12.5 mm/s" : "-") },
         { .label = ui::tr(N_("Max filament accel.")), .value = ui::raw("1250 mm/s2") },
-        { .label = ui::tr(N_("Line accel. (estimated)")), .value = ui::raw("6800 mm/s2"), .tone = has ? Tone::accent : Tone::neutral },
+        { .label = ui::tr(N_("Line accel. (est.)")), .value = ui::raw("6800 mm/s2"), .tone = has ? Tone::accent : Tone::neutral },
     } };
     const Tone tones[] = { Tone::ok, Tone::ok, Tone::ok, Tone::ok, Tone::warning, Tone::danger, Tone::danger, Tone::danger };
     for (uint8_t i = 0; i < m.bar_count; ++i) {
@@ -327,11 +328,11 @@ void mpcs() {
 
 HitModel hit(const char *force, const char *hits, const char *time, MeasureFoot f) {
     HitModel m { .chrome = chrome_of("Essai de choc"), .foot = f };
-    m.info = ui::raw(keep("Plateau baiss\xC3\xA9, buse froide : tapez la pointe de la buse vers le haut 3 fois, d'un coup sec, \xC3\xA0 1 s d'intervalle, avec un b\xC3\xA2ton de bois.", hit_info_lines));
+    m.info = ui::raw(keep("Plateau descendu, buse froide : donnez 3 coups secs vers le haut sous la buse, \xC3\xA0 1 s d'\xC3\xA9" "cart, avec un b\xC3\xA2ton en bois.", hit_info_lines));
     m.values = { {
         { .label = ui::tr(N_("Force")), .value = ui::raw(force), .sub = ui::raw("Seuil 400 g"), .big = true },
         { .label = ui::tr(N_("Hits")), .value = ui::raw(hits), .big = true },
-        { .label = ui::tr(N_("Remaining time")), .value = ui::raw(time), .big = true },
+        { .label = ui::tr(N_("Time left")), .value = ui::raw(time), .big = true },
     } };
     return m;
 }
@@ -357,7 +358,7 @@ PaPage pa(const char *k, const char *sub, const char *alert, bool curve, Measure
     PaPage p { .m = { .chrome = chrome_of("Emplacement 2 \xC2\xB7 PA", 2), .foot = f } };
     p.m.value = { .label = ui::tr(N_("Pressure advance")), .value = ui::raw(k), .sub = ui::raw(sub), .big = true };
     p.m.spool = ui::raw("PLA Prusament");
-    p.m.alert = ui::raw(alert);
+    p.m.alert = ui::tr(alert); // un msgid, ou le texte français d'exemple
     p.m.curve = curve;
     p.m.k = { ui::raw("0.020"), ui::raw("0.035"), ui::raw("0.050") };
     p.m.waves = 0b111;
@@ -393,9 +394,9 @@ void pas() {
     MeasureFoot e = foot("Peu s\xC3\xBBr (K = 0.0610) : choisissez la meilleure ligne.", pa_lines, Tone::warning);
     e.buttons = f.buttons;
     e.enabled = 0b111;
-    show("calib-pa-echec", pa("0.0610", "Confiance 31/100", "Peu s\xC3\xBBr : PA du trancheur", true, e));
+    show("calib-pa-echec", pa("0.0610", "Confiance 31/100", N_("Slicer PA used"), true, e));
 
-    PaLinesModel l { .chrome = chrome_of("Emplacement 2 \xC2\xB7 Meilleure ligne", 2), .count = 15, .saved = 6 };
+    PaLinesModel l { .chrome = chrome_of("Empl. 2 \xC2\xB7 Ligne", 2), .count = 15, .saved = 6 };
     l.help = ui::raw(keep("La ligne 1 est \xC3\xA0 l'avant ; comptez les traits \xC3\xA0 droite de chaque ligne (trait long = 5). Choisissez la ligne la plus r\xC3\xA9guli\xC3\xA8re.", pa_help_lines));
     static std::array<std::array<char, 20>, 15> texts;
     for (uint8_t i = 0; i < l.count; ++i) {
@@ -418,16 +419,16 @@ AssistantModel assistant(uint8_t lines, const char *info) {
         bool failed, running;
     };
     const T tiles[] = {
-        { "Input Shaper", true, Tone::ok, false, false }, { "Phase stepping", true, Tone::ok, false, false }, { "Vitesses", true, Tone::accent, false, true },
-        { "Amortissement", true, Tone::accent, false, false }, { "MPC", true, Tone::danger, true, false }, { "PA", true, Tone::warning, false, false },
-        { "D\xC3\xA9" "bit", true, Tone::neutral, false, false }, { "Temp. min", true, Tone::neutral, false, false }, { "\xC3\x89" "querrage XY", true, Tone::warning, false, false },
-        { "PTFE avant", true, Tone::accent, false, false }, { "Ventilateurs", true, Tone::ok, false, false }, { "Dilatation", true, Tone::accent, false, false },
-        { "Acc\xC3\xA9l. fil.", true, Tone::warning, false, false }, { "Vitesse MMU", false, Tone::neutral, false, false }, { "Acc\xC3\xA9l. max", true, Tone::ok, false, false },
-        { "Fixation acc\xC3\xA9l.", true, Tone::ok, false, false }, { "V\xC3\xA9rif. shaper", true, Tone::accent, false, false },
+        { "Input Shaper", true, Tone::ok, false, false }, { N_("Phase step"), true, Tone::ok, false, false }, { N_("Speeds"), true, Tone::accent, false, true },
+        { N_("Damping"), true, Tone::accent, false, false }, { "MPC", true, Tone::danger, true, false }, { "PA", true, Tone::warning, false, false },
+        { "D\xC3\xA9" "bit", true, Tone::neutral, false, false }, { N_("Min temp"), true, Tone::neutral, false, false }, { N_("XY skew"), true, Tone::warning, false, false },
+        { N_("Front PTFE"), true, Tone::accent, false, false }, { N_("Fans"), true, Tone::ok, false, false }, { N_("Expansion"), true, Tone::accent, false, false },
+        { N_("Fil. accel."), true, Tone::warning, false, false }, { N_("MMU speed"), false, Tone::neutral, false, false }, { N_("Max accel."), true, Tone::ok, false, false },
+        { N_("Accel. mount"), true, Tone::ok, false, false }, { N_("Shaper check"), true, Tone::accent, false, false },
     };
     m.tile_count = uint8_t(std::size(tiles));
     for (uint8_t i = 0; i < m.tile_count; ++i) {
-        m.tiles[i] = { ui::raw(tiles[i].name), tiles[i].tone, tiles[i].dot, tiles[i].failed, tiles[i].running, true };
+        m.tiles[i] = { ui::tr(tiles[i].name), tiles[i].tone, tiles[i].dot, tiles[i].failed, tiles[i].running, true };
     }
     return m;
 }
@@ -445,7 +446,7 @@ void assistants() {
     m.foot.buttons = { { { .label = ui::tr(N_("Continue")), .look = ui::Look::primary }, { .label = ui::tr(N_("Skip")) }, { .label = ui::tr(N_("Cancel")), .look = ui::Look::outline } } };
     m.chrome.focus = tag_foot;
     show<AssistantModel, draw_assistant>("calib-assistant-consigne", m);
-    m = assistant(1, "1 \xC3\xA9" "chec, 2 \xC3\xA0 faire \xC3\xA0 la main. Touchez un test : son d\xC3\xA9tail.");
+    m = assistant(1, "Termin\xC3\xA9 : 12 OK, 1 en \xC3\xA9" "chec, 2 pass\xC3\xA9s.");
     m.foot.buttons = { { { .label = ui::tr(N_("Close")), .look = ui::Look::primary }, { .label = ui::tr(N_("Summary")) }, {} } };
     m.chrome.focus = tag_body + 4;
     show<AssistantModel, draw_assistant>("calib-assistant-bilan", m);

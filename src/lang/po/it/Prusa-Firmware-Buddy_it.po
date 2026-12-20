@@ -10148,7 +10148,7 @@ msgstr "Inserisci una USB"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Files · USB drive"
-msgstr "File · chiavetta USB"
+msgstr "File · chiave USB"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Folder"
@@ -10276,7 +10276,7 @@ msgid "Part fan"
 msgstr "Ventola"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "Chamber fans"
+msgid "Chamber fan"
 msgstr "Estrazione"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
@@ -11468,7 +11468,7 @@ msgstr ""
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
 msgid "Slot %d · Best line"
-msgstr "Slot %d · Linea migl."
+msgstr "Slot %d · Linea"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
@@ -11879,7 +11879,7 @@ msgstr "Attiva prima l'MMU (Impostazioni MMU)."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "MMU USB update"
-msgstr "Aggiornamento USB MMU"
+msgstr "Aggiornamento MMU"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid ""
@@ -11964,8 +11964,8 @@ msgid "Tube under 341 mm: unchanged"
 msgstr "Tubo sotto 341 mm: invariato"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Phase stepping"
-msgstr "Phase stepping"
+msgid "Phase step"
+msgstr "Phase step"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "XY skew"
@@ -12167,7 +12167,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "MMU via front USB"
-msgstr "MMU via USB frontale"
+msgstr "MMU: USB frontale"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid ""
@@ -12648,16 +12648,16 @@ msgid "Max filament accel."
 msgstr "Accel. max filamento"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid "Line accel. (estimated)"
+msgid "Line accel. (est.)"
 msgstr "Accel. linea (stimata)"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Jump steps"
-msgstr "Gradini salto"
+msgstr "Gradini"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid "Slot %d · Fil. accel."
-msgstr "Slot %d · Acc. fil."
+msgid "Slot %d · Accel."
+msgstr "Slot %d · Accel."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Extruder jump %s mm/s (%d/%d)"
@@ -12692,8 +12692,8 @@ msgid "Accel"
 msgstr "Accel."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Filament accel."
-msgstr "Acc. filamento"
+msgid "Fil. accel."
+msgstr "Acc. fil."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Max filament accel. per spool, mm/s2 (before):"
@@ -12858,10 +12858,10 @@ msgstr "deriva punta"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
-"Reuse bed mesh by default\n"
+"Reuse bed mesh\n"
 "Can be changed before each print"
 msgstr ""
-"Riusa mesh piano di default\n"
+"Riusa mesh piano\n"
 "Modificabile prima di ogni stampa"
 
 #: src/gui/od3d/screen_files_od3d.cpp
@@ -13458,8 +13458,8 @@ msgid "Slot %d PA unsure (K = %s), slicer PA kept"
 msgstr "PA slot %d incerto (K = %s), resta il PA dello slicer"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Unsure: slicer PA used"
-msgstr "Incerto: usato PA dello slicer"
+msgid "Slicer PA used"
+msgstr "PA dello slicer"
 
 #: src/gui/od3d/screen_pa_od3d.cpp src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Flexible filament: not measured."
@@ -15523,7 +15523,7 @@ msgstr ""
 "punta."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "The filament did not come back to the MMU."
+msgid "Filament did not return to the MMU."
 msgstr "Il filamento non è tornato nell'MMU."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
@@ -15853,3 +15853,27 @@ msgstr "Versione %s\nAttende la stampante libera"
 #, c-format
 msgid "Install version %s\nOnly if you choose to"
 msgstr "Installa la versione %s\nSolo se lo si vuole"
+
+#: src/gui/od3d/page_home_od3d.cpp
+msgid "Axes"
+msgstr "Assi"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Time left"
+msgstr "Tempo residuo"
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Temp"
+msgstr "Temp"
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Fan test"
+msgstr "Ventola"
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Dilation"
+msgstr "Dilataz."
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Calib."
+msgstr "Calib."

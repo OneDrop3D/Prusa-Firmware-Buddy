@@ -49,6 +49,7 @@ void Screens::ScreenEvent([[maybe_unused]] window_t *sender, GUI_event_t event, 
     if (current == nullptr) {
         return;
     }
+    const bool closable = current->ClosedOnTimeout(); // OneDrop3D (PAGES-4) : lu avant, Fichiers y revient en remontant d'un dossier
     // todo shouldn't I use "sender ? sender : current.get()"?
     current->ScreenEvent(current.get(), event, param);
 
@@ -57,7 +58,7 @@ void Screens::ScreenEvent([[maybe_unused]] window_t *sender, GUI_event_t event, 
     // ferme aussi au bout du délai des menus : pas une machine à états, une impression ni une mesure en cours. Jamais
     // sous un dialogue (question, éditeur de valeur), ni pendant le réglage d'une valeur à la molette, ni sur l'accueil.
     if ((event == GUI_event_t::TOUCH_SWIPE_LEFT || event == GUI_event_t::TOUCH_SWIPE_RIGHT) && current && !is_dialog_open
-        && !current->GetFirstDialog() && current->ClosedOnTimeout() && stack_iterator != stack.begin() && !is_change_pending()
+        && !current->GetFirstDialog() && closable && current->ClosedOnTimeout() && stack_iterator != stack.begin() && !is_change_pending()
         && !IWindowMenuItem::edited_item()) {
         sound::play(SoundType::button_echo);
         close_screen();

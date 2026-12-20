@@ -8,7 +8,7 @@
 ///   extension près de la purge (G29 P1 … C). Un palpage à zone donnée (mesures OneDrop3D, G-code tapé) peut reprendre
 ///   le maillage gardé mais ne le remplace pas.
 /// Le maillage d'une impression est toujours gardé. « Avant l'impression » propose « Maillage : repris / nouveau » dès
-/// qu'il peut servir (PrintChoice) ; par défaut le réglage « Réutiliser le maillage par défaut » (désactivé : nouveau).
+/// qu'il peut servir (PrintChoice) ; par défaut le réglage « Garder le maillage » (désactivé : nouveau).
 #pragma once
 
 #include <array>

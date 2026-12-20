@@ -10231,7 +10231,7 @@ msgid "Part fan"
 msgstr "Ventilateur"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "Chamber fans"
+msgid "Chamber fan"
 msgstr "Extraction"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
@@ -10867,7 +10867,7 @@ msgstr "Aucune vitesse ne ressort : pas de vitesse critique."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Pressure advance"
-msgstr "Avance de pression"
+msgstr "Avance pression"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
@@ -11301,7 +11301,7 @@ msgstr "Plaque propre en place, avant du plateau libre ? Le plateau chauffe, son
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
 msgid "Slot %d · Best line"
-msgstr "Empl. %d · Choix ligne"
+msgstr "Empl. %d · Ligne"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Line 1 is at the front; count the ticks right of each line (long tick = 5). Pick the line with the most even width."
@@ -11598,7 +11598,7 @@ msgstr "Activez d'abord le MMU (Réglages du MMU)."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "MMU USB update"
-msgstr "Mise à jour USB du MMU"
+msgstr "Mise à jour du MMU"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "The MMU stays powered and the printer no longer talks to it. Connect the MMU micro-USB to the computer and start the installation in PrintForge or PrusaSlicer."
@@ -11669,7 +11669,7 @@ msgid "Tube under 341 mm: unchanged"
 msgstr "Tube sous 341 mm : inchangé"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Phase stepping"
+msgid "Phase step"
 msgstr "Pas en phase"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -12059,7 +12059,7 @@ msgstr "Régime du ventilateur"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Part fan response"
-msgstr "Réponse du ventilateur"
+msgstr "Réponse ventilateur"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 #, c-format
@@ -12165,7 +12165,7 @@ msgstr "retour"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Nozzle expansion"
-msgstr "Dilatation de la buse"
+msgstr "Dilatation buse"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Bed to 60°C and steady, homing, nozzle cleaning... %d%%"
@@ -12224,16 +12224,16 @@ msgid "Max filament accel."
 msgstr "Accél. max du filament"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid "Line accel. (estimated)"
+msgid "Line accel. (est.)"
 msgstr "Accél. ligne (estimée)"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Jump steps"
-msgstr "Paliers de saut"
+msgstr "Paliers"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid "Slot %d · Fil. accel."
-msgstr "Empl. %d · Accél. fil."
+msgid "Slot %d · Accel."
+msgstr "Empl. %d · Accél."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Extruder jump %s mm/s (%d/%d)"
@@ -12257,10 +12257,10 @@ msgstr "Accélération du filament\nSaut de l'extrudeur, bobine chargée"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Accel"
-msgstr "Accél."
+msgstr "Accél"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Filament accel."
+msgid "Fil. accel."
 msgstr "Accél. fil."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -12281,7 +12281,7 @@ msgstr "lignes"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "Pulley speed"
-msgstr "Vitesse de la poulie"
+msgstr "Vitesse de poulie"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
@@ -12407,8 +12407,12 @@ msgid "tip drift"
 msgstr "dérive de la pointe"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
-msgid "Reuse bed mesh by default\nCan be changed before each print"
-msgstr "Réutiliser le maillage par défaut\nModifiable avant chaque impression"
+msgid ""
+"Reuse bed mesh\n"
+"Can be changed before each print"
+msgstr ""
+"Garder le maillage\n"
+"Modifiable avant chaque impression"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Bed mesh"
@@ -12941,8 +12945,8 @@ msgid "Slot %d PA unsure (K = %s), slicer PA kept"
 msgstr "PA de l'emplacement %d incertain (K = %s), PA du trancheur gardé"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Unsure: slicer PA used"
-msgstr "Incertain : PA du trancheur utilisé"
+msgid "Slicer PA used"
+msgstr "PA du trancheur"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
@@ -13774,7 +13778,7 @@ msgstr "Thème introuvable"
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "Import from USB"
-msgstr "Importer depuis la clé"
+msgstr "Importer de la clé"
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "Theme LEDs"
@@ -14846,7 +14850,7 @@ msgstr ""
 "Si le prochain chargement de cette bobine échoue, coupez 10 cm du bout."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "The filament did not come back to the MMU."
+msgid "Filament did not return to the MMU."
 msgstr "Le filament n'est pas revenu au MMU."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
@@ -15177,3 +15181,27 @@ msgstr "Version %s\nAttend que l'imprimante soit libre"
 #, c-format
 msgid "Install version %s\nOnly if you choose to"
 msgstr "Installer la version %s\nSeulement si vous le voulez"
+
+#: src/gui/od3d/page_home_od3d.cpp
+msgid "Axes"
+msgstr "Axes"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Time left"
+msgstr "Temps restant"
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Temp"
+msgstr "Temp"
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Fan test"
+msgstr "Ventilo"
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Dilation"
+msgstr "Dilat."
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Calib."
+msgstr "Calib."

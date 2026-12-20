@@ -26,6 +26,7 @@
 #include <feature/od3d/mesh_memory_od3d.hpp>
 #include <feature/od3d/plate_od3d.hpp>
 #include <feature/od3d/preset_priority_od3d.hpp>
+#include <feature/od3d/print_start_math_od3d.hpp>
 #include <feature/od3d/heat_soak_od3d.hpp>
 #include <feature/od3d/speed_mode_od3d.hpp>
 #include <feature/od3d/store_od3d.hpp>
@@ -57,6 +58,7 @@
 #include <metric.h>
 #include <new>
 #include <option/has_touch.h>
+#include <print_utils.hpp>
 #include <sound.hpp>
 #include <str_utils.hpp>
 #include <strings.h>
@@ -149,8 +151,11 @@ namespace {
     }
 
     bool can_print() {
-        // Comme le serveur : un nouveau départ est accepté aussi après une impression finie ou arrêtée
-        return marlin_vars().media_inserted && !marlin_client::is_printing();
+        // Comme le serveur : un nouveau départ est accepté aussi après une impression finie ou arrêtée, mais pas pendant une
+        // autre opération (chargement masqué, « Patientez » réduit), où il ne faisait rien, sans le dire (PAGES-8)
+        return marlin_vars().media_inserted && !marlin_client::is_printing() && marlin_vars().peek_fsm_states([](const fsm::States &states) {
+            return print_start::accepted(states.get_top().has_value(), states.is_active(ClientFSM::PrintPreview), states.is_active(ClientFSM::Printing));
+        });
     }
 
     /// Emplacement de chaque outil du fichier : celui que le départ lui donnera (spool_assign::apply, même règle)
@@ -610,6 +615,20 @@ void forget_file_infos() {
     }
 }
 
+namespace {
+
+    /// PAGES-3 : les caches n'ont que le chemin ; un autre montage (autre clé, ou la même modifiée ailleurs) les oublie. Suivi
+    /// ici, pas par dir_cache->mount, qui n'existe que si la fenêtre du dossier a eu sa place au tas
+    void follow_mount() {
+        static uint16_t seen = 0;
+        if (const uint16_t now = usb_mount(); now != seen) {
+            seen = now;
+            forget_file_infos();
+        }
+    }
+
+} // namespace
+
 bool open_gcode(AnyGcodeFormatReader &gcode, const char *path) {
     if (!gcode.open(path)) {
         return false;
@@ -1020,6 +1039,7 @@ void ScreenFiles::load(bool reuse) {
             dir_cache->mount = usb_mount();
         }
         folder_changes = usb_changes();
+        follow_mount(); // après la lecture : elle monte la clé
         perf::note(perf::Step::folder, start_ms, ticks_us() - start_us, perf::usb - usb_before);
         metric_record_custom(&metric_od3d_files, " dir=%ui,n=%ii", unsigned(ticks_diff(ticks_ms(), start_ms)), item_count());
     }
@@ -1783,7 +1803,7 @@ namespace {
                 }
             },
         };
-        if (const auto result = dialog_menu_virtual::execute(config); result && *result > 0) {
+        if (const auto result = dialog_menu_virtual::execute(config); result && *result > 0 && !marlin_client::is_printing()) { // partie par le réseau sous la liste
             plate::set_current(plate::id_of(uint8_t(*result - 1)));
         }
     }
@@ -1844,9 +1864,14 @@ template <size_t... I>
 ScreenPreview::ScreenPreview(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<PreviewModel, draw_preview>, &model, &model.chrome, style::page_area)
     , mesh_offered(mesh_memory::offered())
+#if HAS_MMU2()
+    , map_offered(atelier::mmu_enabled())
+#else
+    , map_offered(get_num_of_enabled_tools() > 1)
+#endif
     , header(this, _("Before printing"), true)
     , thumb(this, preview::image(), path.data())
-    , zones { ui::Zone(this, preview::target(I, mesh_offered), I)... } // les options, puis « Imprimer » : la molette les parcourt dans cet ordre
+    , zones { ui::Zone(this, preview::target(I, mesh_offered, map_offered), I)... } // les options, puis « Imprimer » : la molette les parcourt dans cet ordre
     , tabs(this, TabBar::Tab::print) { // style: « Avant l'impression » allume Imprimer, même ouvert depuis l'accueil
     speed_choice = speed_mode::Mode::normal; // pour cette impression seulement : Normal à chaque ouverture
     // Par défaut le réglage (désactivé : nouveau) ; pour cette impression seulement
@@ -1854,9 +1879,13 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
     if (!mesh_offered) {
         zones[PreviewModel::tag_mesh].Hide();
     }
+    model.map_offered = map_offered;
+    if (!map_offered) {
+        zones[PreviewModel::tag_map].Hide();
+    }
     const uint32_t start_ms = ticks_ms(), start_us = ticks_us();
     const perf::Usb usb_before = perf::usb;
-    info = read_file_info(path.data()); // en général déjà lu par la grille (cache)
+    follow_mount(); // la clé a pu changer sous un écran de Prusa ouvert par-dessus
     // P-05 : le nom affiché, rangé après le chemin par la grille (open_preview) ; sinon (accueil) cherché dans le dossier
     const size_t len = strlen(path.data());
     const char *given = len + 1 < path.size() ? path.data() + len + 1 : "";
@@ -1868,6 +1897,19 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
     }
     short_name(given, true, name, preview::name().Width() / style::char_w(style::font_title));
     model.name = ui::raw(name.data());
+    load_info();
+    perf::note(perf::Step::preview, start_ms, ticks_us() - start_us, perf::usb - usb_before);
+    update_buttons();
+    zones[model.can_print || model.pen ? PreviewModel::tag_print : PreviewModel::tag_speed].SetFocus();
+}
+
+ScreenPreview::~ScreenPreview() {
+    close_caches(); // ouvert depuis la grille : les caches restent pour son retour, sinon ils sont rendus
+}
+
+void ScreenPreview::load_info() {
+    unread = print_uses_usb() && !cached_file_info(path.data());
+    info = read_file_info(path.data()); // en général déjà lu par la grille (cache)
     if (info.seconds) {
         print_info::format_hm(info.seconds, duration.data(), duration.size());
     }
@@ -1892,13 +1934,6 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
         fill_alerts();
     }
     fill_options();
-    perf::note(perf::Step::preview, start_ms, ticks_us() - start_us, perf::usb - usb_before);
-    update_buttons();
-    zones[model.can_print || model.pen ? PreviewModel::tag_print : PreviewModel::tag_speed].SetFocus();
-}
-
-ScreenPreview::~ScreenPreview() {
-    close_caches(); // ouvert depuis la grille : les caches restent pour son retour, sinon ils sont rendus
 }
 
 void ScreenPreview::fill_slots() {
@@ -2131,7 +2166,17 @@ void ScreenPreview::update_buttons() {
     if (const bool active = can_print(); active != model.can_print) {
         model.can_print = active;
         zones[PreviewModel::tag_print].enable(active); // inactif : grisé, la molette passe à côté
+    }
+    // PAGES-1 : le MMU se connecte encore, Prusa n'a rien à associer et lancerait l'impression
+    if (const bool active = model.can_print && get_num_of_enabled_tools() > 1; active != model.can_map) {
+        model.can_map = active;
         zones[PreviewModel::tag_map].enable(active);
+    }
+    // PAGES-6 : le plateau posé change le lit de l'impression en cours, comme dans Réglages › Plateau (pas can_print() : sans
+    // clé, il reste réglable)
+    if (const bool active = !marlin_client::is_printing(); active != model.can_plate) {
+        model.can_plate = active;
+        zones[PreviewModel::tag_plate].enable(active);
     }
 }
 
@@ -2140,7 +2185,7 @@ void ScreenPreview::plate_changed() {
     if (mesh_reuse && !mesh_memory::offered()) {
         mesh_reuse = std::nullopt;
         zones[PreviewModel::tag_mesh].Hide();
-        zones[PreviewModel::tag_print].move(preview::print(false));
+        zones[PreviewModel::tag_print].move(preview::print(false, map_offered));
     }
     fill_alerts(); // l'alerte du lit dépend du plateau
     fill_options();
@@ -2186,14 +2231,32 @@ void ScreenPreview::click(uint8_t tag) {
         return;
     }
     fill_options();
-    mark(preview::target(tag, model.mesh_offered));
+    mark(preview::target(tag, model.mesh_offered, map_offered));
 }
 
 void ScreenPreview::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::MEDIA && MediaState_t(int(param)) == MediaState_t::removed) {
+        usb_removed = true;
+    }
+    if (usb_removed && !GetFirstDialog()) { // sous le choix du plateau : quand il se ferme
+        // PAGES-2 : la clé remise peut avoir un autre contenu sous le même nom ; comme l'aperçu de Prusa
+        Screens::Access()->close_screen();
+        return;
+    }
     if (event == GUI_event_t::LOOP || event == GUI_event_t::MEDIA) {
         update_buttons();
     }
     if (event == GUI_event_t::LOOP && !GetFirstDialog()) {
+        if (unread && !print_uses_usb() && !sleep::screen_off()) {
+            // PAGES-7 : ouvert pendant un envoi ou une impression, la clé est libre maintenant. Une seule fois (load_info) : un
+            // fichier illisible reste vide. Sur place : la vitesse et le maillage choisis restent
+            load_info();
+            if (model.pen) {
+                zones[PreviewModel::tag_print].SetFocus(); // l'option qui l'avait est cachée
+            }
+            mark(preview::upper());
+            mark(layout::footer);
+        }
         thumb.load_step(); // après le premier dessin de l'écran ; rien d'ouvert pendant la veille
     }
     if (event == GUI_event_t::CHILD_CLICK) {

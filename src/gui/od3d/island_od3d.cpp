@@ -247,12 +247,14 @@ namespace {
         return {};
     }
 
+    /// Courts (GUI-4) : avec l'étape (« 100% », « 2/5 », « chauffe »), 13 caractères dans les 7 langues, contrôlé par
+    /// utils/od3d/bandeau_od3d.py ; le nom d'un test de l'assistant a son repli (text())
     string_view_utf8 process_name(Process process) {
         switch (process) {
         case Process::pa:
             return string_view_utf8::MakeCPUFLASH("PA");
         case Process::min_temp:
-            return _("Min temp");
+            return _("Temp");
         case Process::speed_map:
             return _("Speeds");
         case Process::damping:
@@ -268,15 +270,14 @@ namespace {
         case Process::calibration:
             return calibration_assistant_name();
         case Process::fan_response:
-            return _("Part fan");
+            return _("Fan test");
         case Process::nozzle_expansion:
-            return _("Expansion");
+            return _("Dilation");
         case Process::e_jump:
             return _("Accel");
         case Process::mmu_speed:
-            return _("MMU speed");
         case Process::mmu_rub:
-            return string_view_utf8::MakeCPUFLASH("MMU"); // court : « MMU 25/50 » tient dans la pastille (13 caractères)
+            return string_view_utf8::MakeCPUFLASH("MMU"); // « MMU 25/50 »
         }
         return {};
     }
@@ -381,15 +382,19 @@ void wait_end() {
 void text(const Face &f, char *buf, size_t size) {
     char name[24] = "";
     char word[24] = "";
+    char short_name[16] = "";
     if (f.kind == Kind::process) {
         process_name(f.process).copyToRAM(name, sizeof(name));
+        if (f.process == Process::calibration) {
+            _("Calib.").copyToRAM(short_name, sizeof(short_name));
+        }
         if (const char *w = stage_word(f.stage)) {
             _(w).copyToRAM(word, sizeof(word));
         }
     } else if (f.kind == Kind::wait) {
         _("Wait").copyToRAM(name, sizeof(name));
     }
-    format_text(f, buf, size, name, word);
+    format_text(f, buf, size, name, word, short_name);
 }
 
 Face face() {

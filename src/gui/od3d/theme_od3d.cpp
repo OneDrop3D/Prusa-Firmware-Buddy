@@ -188,11 +188,11 @@ namespace {
 
     /// L'illustration du thème en place
     bool open_current_art() {
+        close_art(); // GUI-1 : un thème sans image ne garde pas celle du précédent
         if (current == &perso_theme) {
             return perso.art && open_art(perso.path.data(), perso.art);
         }
         if (!current->art) {
-            close_art();
             return false;
         }
         char path[96];

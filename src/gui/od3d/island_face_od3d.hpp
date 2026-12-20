@@ -130,27 +130,48 @@ constexpr Face choose(const Inputs &in) {
     return {};
 }
 
+/// Caractères que la pastille montre en entier à côté de l'anneau (12 avec l'heure sur 12 h)
+inline constexpr size_t pill_chars = 13;
+
+/// Caractères d'un texte UTF-8
+constexpr size_t chars_of(const char *utf8) {
+    size_t n = 0;
+    for (; *utf8; ++utf8) {
+        n += (uint8_t(*utf8) & 0xC0) != 0x80;
+    }
+    return n;
+}
+
 /// Texte de la pastille, 12 caractères au plus (la place à côté de l'anneau, l'heure sur 12 h) :
 /// « 47% 1h23 », « 47% 25min », « II 47% » (pause), « ! 47% » (erreur), « 185/215° », et pour un processus son nom
 /// puis son étape : « PA 2/5 », « PA chauffe », « Vitesses 45% ». name : nom traduit du processus (ou « Patientez »),
-/// word : mot traduit de son étape (Stage::heating à Stage::priming)
-inline void format_text(const Face &f, char *buf, size_t size, const char *name = "", const char *word = "") {
+/// word : mot traduit de son étape (Stage::heating à Stage::priming), short_name : le nom à mettre quand name ne laisse pas
+/// la place de l'étape (GUI-4 : elle était coupée)
+inline void format_text(const Face &f, char *buf, size_t size, const char *name = "", const char *word = "", const char *short_name = "") {
     constexpr size_t max_chars = 12;
     buf[0] = '\0';
     switch (f.kind) {
     case Kind::none:
         break;
-    case Kind::process:
+    case Kind::process: {
+        char number[12] = "";
         if (f.stage == Stage::step) {
-            snprintf(buf, size, "%s %d/%d", name, f.step, f.steps);
+            snprintf(number, sizeof(number), "%d/%d", f.step, f.steps);
+            word = number;
         } else if (f.stage == Stage::percent) {
-            snprintf(buf, size, "%s %d%%", name, f.percent);
-        } else if (word[0]) {
+            snprintf(number, sizeof(number), "%d%%", f.percent);
+            word = number;
+        }
+        if (word[0] && short_name[0] && chars_of(name) + 1 + chars_of(word) > pill_chars) {
+            name = short_name;
+        }
+        if (word[0]) {
             snprintf(buf, size, "%s %s", name, word);
         } else {
             snprintf(buf, size, "%s", name);
         }
         break;
+    }
     case Kind::wait:
         snprintf(buf, size, "%s", name);
         break;

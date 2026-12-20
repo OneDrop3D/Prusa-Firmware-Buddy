@@ -48,7 +48,10 @@ struct PreviewModel {
     bool bed_soak = true, nozzle_soak = true; ///< absorption du plateau, stabilisation de la buse
     bool mesh_offered = false; ///< « Maillage » à côté d'« Imprimer »
     bool mesh_reuse = false; ///< repris (sinon palpé en entier)
+    bool map_offered = true; ///< « Associer les couleurs » : pas avec un seul emplacement (MMU désactivé), rien à associer
+    bool can_plate = true; ///< pas d'impression en cours : le plateau ne change pas sous elle
     bool can_print = true; ///< clé présente, pas d'impression en cours : sinon « Imprimer » et « Associer » sont inactifs
+    bool can_map = true; ///< et le MMU répond : sinon « Associer » est inactif
 
     /// Fichier stylo (T129) : les stylos à la place des bobines (slots : pastille look.filament, « 1 · Noir »), amounts
     /// « Stylos : 2 », le pictogramme d'un stylo sans image ; à droite « Tracé au stylo », la feuille A5 et le rappel de la
@@ -102,12 +105,16 @@ namespace preview {
     constexpr Rect16 option(uint8_t i) {
         return layout::row(right(), 4, i, style::gap_s);
     }
-    /// « Imprimer » : la colonne de gauche du pied, ou sa moitié gauche quand « Maillage » est proposé
-    constexpr Rect16 print(bool mesh) {
-        return mesh ? layout::column(layout::footer_button(0, 2), 2, 0) : layout::footer_button(0, 2);
+    /// La place d'« Imprimer » et de « Maillage » : la colonne de gauche du pied, ou tout le pied sans « Associer les couleurs »
+    constexpr Rect16 start(bool map) {
+        return map ? layout::footer_button(0, 2) : layout::footer;
     }
-    constexpr Rect16 mesh() {
-        return layout::column(layout::footer_button(0, 2), 2, 1);
+    /// « Imprimer » : toute cette place, ou sa moitié gauche quand « Maillage » est proposé
+    constexpr Rect16 print(bool mesh, bool map) {
+        return mesh ? layout::column(start(map), 2, 0) : start(map);
+    }
+    constexpr Rect16 mesh(bool map) {
+        return layout::column(start(map), 2, 1);
     }
     constexpr Rect16 map() {
         return layout::footer_button(1, 2);
@@ -122,9 +129,9 @@ namespace preview {
         return Rect16(right().Left(), below_sheet, right().Width(), uint16_t(pen_note_lines * style::line_h(style::font_body)));
     }
     /// Corps de la cible tag (Tag)
-    constexpr Rect16 target(uint8_t tag, bool mesh_offered) {
-        return tag < PreviewModel::tag_print ? option(tag) : tag == PreviewModel::tag_print ? print(mesh_offered)
-            : tag == PreviewModel::tag_mesh                                                 ? mesh()
+    constexpr Rect16 target(uint8_t tag, bool mesh_offered, bool map_offered) {
+        return tag < PreviewModel::tag_print ? option(tag) : tag == PreviewModel::tag_print ? print(mesh_offered, map_offered)
+            : tag == PreviewModel::tag_mesh                                                 ? mesh(map_offered)
                                                                                             : map();
     }
 
@@ -132,7 +139,7 @@ namespace preview {
     static_assert(alerts(5).Height() >= 2 * style::line_h(style::font_body), "le pire cas (5 emplacements du MMU, ou 2 colonnes de 4 de l'INDX) laisse encore une alerte de deux lignes");
     static_assert(alerts(0).Height() / style::line_h(style::font_body) <= PreviewModel::max_alert_lines, "toutes les lignes d'alerte qui tiennent ont leur place");
     static_assert(option(0).Height() >= style::h_button && option(3).Height() >= style::h_button && option(3).Top() + option(3).Height() <= upper().Top() + upper().Height());
-    static_assert(print(true).Width() >= 2 * style::pad_s + style::icon + 8 * style::char_w(style::font_body), "« Imprimer » avec son icône à côté de « Maillage »");
+    static_assert(print(true, true).Width() >= 2 * style::pad_s + style::icon + 8 * style::char_w(style::font_body), "« Imprimer » avec son icône à côté de « Maillage »");
 } // namespace preview
 
 /// Le contenu : le fond de la page, la colonne du fichier, les options, le pied (l'en-tête et les onglets sont des

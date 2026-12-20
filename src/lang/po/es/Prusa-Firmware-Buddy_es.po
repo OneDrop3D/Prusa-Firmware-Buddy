@@ -10284,7 +10284,7 @@ msgid "Part fan"
 msgstr "Ventilador"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "Chamber fans"
+msgid "Chamber fan"
 msgstr "Extracción"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
@@ -11475,7 +11475,7 @@ msgstr ""
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
 msgid "Slot %d · Best line"
-msgstr "Ran. %d · Mejor línea"
+msgstr "Ran. %d · Línea"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
@@ -11973,8 +11973,8 @@ msgid "Tube under 341 mm: unchanged"
 msgstr "Tubo bajo 341 mm: sin cambios"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Phase stepping"
-msgstr "Phase stepping"
+msgid "Phase step"
+msgstr "Phase step"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "XY skew"
@@ -12466,7 +12466,7 @@ msgstr "Veloc. ventilador"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Part fan response"
-msgstr "Respuesta ventilador"
+msgstr "Resp. ventilador"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 #, c-format
@@ -12658,16 +12658,16 @@ msgid "Max filament accel."
 msgstr "Acel. máx. filamento"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid "Line accel. (estimated)"
+msgid "Line accel. (est.)"
 msgstr "Acel. línea (estimada)"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Jump steps"
-msgstr "Escalones salto"
+msgstr "Escalones"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid "Slot %d · Fil. accel."
-msgstr "Ran. %d · Acel. fil."
+msgid "Slot %d · Accel."
+msgstr "Ran. %d · Acel."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Extruder jump %s mm/s (%d/%d)"
@@ -12702,7 +12702,7 @@ msgid "Accel"
 msgstr "Acel."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Filament accel."
+msgid "Fil. accel."
 msgstr "Acel. fil."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -12867,10 +12867,10 @@ msgstr "deriva de punta"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
-"Reuse bed mesh by default\n"
+"Reuse bed mesh\n"
 "Can be changed before each print"
 msgstr ""
-"Reutilizar malla base por defecto\n"
+"Reutilizar malla\n"
 "Se puede cambiar antes de cada impresión"
 
 #: src/gui/od3d/screen_files_od3d.cpp
@@ -13464,8 +13464,8 @@ msgid "Slot %d PA unsure (K = %s), slicer PA kept"
 msgstr "PA de ranura %d dudoso (K = %s), se mantiene el del slicer"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Unsure: slicer PA used"
-msgstr "Dudoso: se usa PA del slicer"
+msgid "Slicer PA used"
+msgstr "Usa PA del slicer"
 
 #: src/gui/od3d/screen_pa_od3d.cpp src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Flexible filament: not measured."
@@ -15526,7 +15526,7 @@ msgid "If the next load of this spool fails, cut 10 cm off the end."
 msgstr "Si la próxima carga de esta bobina falla, corta 10 cm de la punta."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "The filament did not come back to the MMU."
+msgid "Filament did not return to the MMU."
 msgstr "El filamento no volvió al MMU."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
@@ -15856,3 +15856,27 @@ msgstr "Versión %s\nEspera la impresora libre"
 #, c-format
 msgid "Install version %s\nOnly if you choose to"
 msgstr "Instalar la versión %s\nSolo si lo decide"
+
+#: src/gui/od3d/page_home_od3d.cpp
+msgid "Axes"
+msgstr "Ejes"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Time left"
+msgstr "Queda"
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Temp"
+msgstr "Temp"
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Fan test"
+msgstr "Ventil."
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Dilation"
+msgstr "Dilatac."
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Calib."
+msgstr "Calib."

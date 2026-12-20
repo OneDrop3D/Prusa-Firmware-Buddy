@@ -10059,8 +10059,8 @@ msgid "Part fan"
 msgstr "Vent. tisku"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "Chamber fans"
-msgstr "Vent. komory"
+msgid "Chamber fan"
+msgstr "Větrání"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "Filtration"
@@ -11358,7 +11358,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Collision guard"
-msgstr "Ochrana před nárazem"
+msgstr "Ochrana při nárazu"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
@@ -11744,8 +11744,8 @@ msgid "Tube under 341 mm: unchanged"
 msgstr "Trubice pod 341 mm: beze změny"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Phase stepping"
-msgstr "Phase stepping"
+msgid "Phase step"
+msgstr "Phase step"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "XY skew"
@@ -12416,7 +12416,7 @@ msgid "Max filament accel."
 msgstr "Max. akcel. fil."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid "Line accel. (estimated)"
+msgid "Line accel. (est.)"
 msgstr "Akcel. čáry (odhad)"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
@@ -12424,8 +12424,8 @@ msgid "Jump steps"
 msgstr "Kroky skoku"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid "Slot %d · Fil. accel."
-msgstr "Slot %d · Akcel. fil."
+msgid "Slot %d · Accel."
+msgstr "Slot %d · Akcel."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Extruder jump %s mm/s (%d/%d)"
@@ -12460,7 +12460,7 @@ msgid "Accel"
 msgstr "Akcel."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Filament accel."
+msgid "Fil. accel."
 msgstr "Akcel. fil."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -12625,10 +12625,10 @@ msgstr "posun špičky"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
-"Reuse bed mesh by default\n"
+"Reuse bed mesh\n"
 "Can be changed before each print"
 msgstr ""
-"Mesh podložky znovu použít\n"
+"Znovu použít mesh\n"
 "Lze změnit před každým tiskem"
 
 #: src/gui/od3d/screen_files_od3d.cpp
@@ -13218,8 +13218,8 @@ msgid "Slot %d PA unsure (K = %s), slicer PA kept"
 msgstr "Slot %d PA nejisté (K = %s), ponecháno PA ze slicéru"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Unsure: slicer PA used"
-msgstr "Nejisté: použito PA ze slicéru"
+msgid "Slicer PA used"
+msgstr "PA ze slicéru"
 
 #: src/gui/od3d/screen_pa_od3d.cpp src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Flexible filament: not measured."
@@ -13548,7 +13548,7 @@ msgid ""
 "Bed heat soak\n"
 "Off: faster, uneven 1st layer"
 msgstr ""
-"Absorpce tepla podložky\n"
+"Prohřátí podložky\n"
 "Vyp.: rychlejší, nerovná 1. vrstva"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
@@ -15270,7 +15270,7 @@ msgid "If the next load of this spool fails, cut 10 cm off the end."
 msgstr "Pokud další zavedení této cívky selže, ustřihněte 10 cm z konce."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "The filament did not come back to the MMU."
+msgid "Filament did not return to the MMU."
 msgstr "Filament se nevrátil do MMU."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
@@ -15600,3 +15600,27 @@ msgstr "Verze %s\nČeká na volnou tiskárnu"
 #, c-format
 msgid "Install version %s\nOnly if you choose to"
 msgstr "Instalovat verzi %s\nJen pokud chcete"
+
+#: src/gui/od3d/page_home_od3d.cpp
+msgid "Axes"
+msgstr "Osy"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Time left"
+msgstr "Zbývající čas"
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Temp"
+msgstr "Tepl."
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Fan test"
+msgstr "Ventil."
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Dilation"
+msgstr "Roztaž."
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Calib."
+msgstr "Kalib."

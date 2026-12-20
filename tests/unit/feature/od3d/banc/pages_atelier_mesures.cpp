@@ -112,7 +112,7 @@ MmuRubModel example_rub(MmuRubModel::View view, bool interrupted = false) {
         m.phases[2] = { .name = ui::tr(N_("Back to the MMU")) };
         set(m.phases[2].range, "5.0 - 5.3 s");
         if (interrupted) {
-            m.verdict = ui::tr(N_("The filament did not come back to the MMU."));
+            m.verdict = ui::tr(N_("Filament did not return to the MMU."));
             m.tone = style::Tone::warning;
             set(m.counts, "Cycles 8/25, erreurs 0, r\xC3\xA9" "essais 0");
             set(m.rubs, "Frottement entendu : 0");
@@ -137,7 +137,7 @@ void rub_page(ui::Canvas &c, const MmuRubModel &m) {
 // ---- Débit et température ----
 
 SpoolCalibModel example_calib(bool curve) {
-    SpoolCalibModel m { .chrome = chrome_of(ui::raw("Emplacement 2 \xC2\xB7 Temp. min.")) };
+    SpoolCalibModel m { .chrome = chrome_of(ui::raw("Empl. 2 \xC2\xB7 Temp. min")) };
     set(m.temperature, curve ? "<=180\xC2\xB0" : "-");
     m.has_temperature = curve;
     set(m.line, "PLA blanc");
@@ -173,7 +173,7 @@ void calib_page(ui::Canvas &c, const SpoolCalibModel &m) {
 // ---- MMU par l'USB ----
 
 MmuUsbModel example_usb(bool front, bool writing) {
-    MmuUsbModel m { .chrome = chrome_of(ui::raw(front ? "MMU par l'USB avant" : "Mise \xC3\xA0 jour USB du MMU"), 3) };
+    MmuUsbModel m { .chrome = chrome_of(ui::tr(front ? N_("MMU via front USB") : N_("MMU USB update")), 3) };
     set_wrapped(m.info,
         front ? "Retirez la cl\xC3\xA9 USB, puis branchez le micro-USB de la carte du MMU sur le port USB avant de l'imprimante. L'imprimante \xC3\xA9" "crit le firmware du MMU qu'elle contient, puis le relit."
               : "Le MMU reste aliment\xC3\xA9 et l'imprimante ne lui parle plus. Reliez le micro-USB du MMU \xC3\xA0 l'ordinateur et lancez l'installation dans PrintForge ou PrusaSlicer.",

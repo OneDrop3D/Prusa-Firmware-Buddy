@@ -177,8 +177,8 @@ std::variant<StatusPage, ThemeUpload> ThemeUpload::start(const handler::RequestP
     if (length < tp::header_size) {
         return refuse(tp::Error::too_small, json);
     }
-    if (length > tp::room()) {
-        return refuse(tp::Error::full_space, json);
+    if (length > tp::disk_room()) {
+        return refuse(tp::Error::no_space, json); // le budget de 2 Mo : install(), qui compte le thème remplacé (GUI-5)
     }
     if (uploading.exchange(true)) {
         return refuse(tp::Error::busy, json);

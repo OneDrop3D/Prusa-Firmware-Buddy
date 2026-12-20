@@ -260,7 +260,8 @@ IPrintPreview::State PrintPreview::stateFromFilamentPresence() const {
             // In such a case we want to avoid toolmapping and start the print right away instead -> set State::done and not checks_done
             // OneDrop3D : G-code multi-matériaux d'un seul outil : ses contrôles et son association (checks_done), puis son
             // T du départ garde le filament (F43, MMU2::tool_change), sans « Décharger le filament maintenant ? »
-            return GCodeInfo::getInstance().is_singletool_gcode() ? State::done : State::checks_done;
+            // OneDrop3D (PAGES-1) : « Associer les couleurs » montre l'association, même ici
+            return GCodeInfo::getInstance().is_singletool_gcode() && !asks_mapping ? State::done : State::checks_done;
         } else {
             // Request removal of the inserted filament, esp. when:
             // - starting a multi-material print

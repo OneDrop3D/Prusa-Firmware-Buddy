@@ -143,6 +143,27 @@ uint32_t used(uint8_t *count = nullptr);
 /// Place que le budget laisse encore (bornée par la place libre de la flash externe)
 uint32_t room();
 
+/// Place de la flash externe où écrire un fichier à côté, sans regarder le budget : install() le juge, lui seul sait
+/// quel fichier est remplacé (GUI-5)
+uint32_t disk_room();
+
+/// Tuiles des catégories personnelles, dans l'ordre des thèmes rangés
+struct Categories {
+    std::array<std::array<char, category_size>, category_tiles> names {}; ///< vide : « Mes thèmes »
+    uint8_t n = 0;
+    bool overflow = false; ///< plus de catégories que de tuiles : les autres vont dans « Mes thèmes »
+
+    /// La tuile où va un thème de catégorie category : la sienne, sinon « Mes thèmes » ; category_tiles : aucune
+    size_t tile_of(const char *category) const;
+    /// La catégorie d'un thème rangé : une tuile de plus si elle n'a pas encore la sienne
+    void add(const std::array<char, category_size> &category);
+    /// Après le dernier add() : s'il en manque, la dernière tuile devient « Mes thèmes », sauf s'il y est déjà
+    void finish();
+
+private:
+    size_t find(const char *category) const; ///< exactement cette catégorie, sinon category_tiles
+};
+
 /// Thème complet de l'emplacement slot, prêt pour theme::apply ; sons et LED si demandés
 bool load(uint8_t slot, theme::External &theme, Sounds *sounds = nullptr, std::optional<Color> *led = nullptr);
 

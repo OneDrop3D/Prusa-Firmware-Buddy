@@ -184,7 +184,7 @@ void ScreenMmuRub::show() {
         // C5 : un test arrêté parce que le filament n'est pas revenu, ou par un refus en route, le dit en alerte ; N5 : un
         // refus après le dernier cycle garde le verdict, il est dans la note
         if (m.result == mr::Result::not_back) {
-            model.verdict = ui::tr(N_("The filament did not come back to the MMU."));
+            model.verdict = ui::tr(N_("Filament did not return to the MMU."));
             model.tone = style::Tone::warning;
         } else if (m.interrupted()) {
             model.verdict = ui::tr(N_("Test interrupted."));

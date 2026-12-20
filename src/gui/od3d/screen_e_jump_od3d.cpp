@@ -43,14 +43,14 @@ namespace {
 ScreenEJump::ScreenEJump(uint8_t slot)
     : ui::PageScreen(true, ui::paint<EJumpModel, draw_e_jump>, &model, &model.chrome, style::page_area)
     , slot(slot)
-    , header(this, _("Slot %d · Fil. accel.").formatted(title_params, slot + 1), true)
+    , header(this, _("Slot %d · Accel.").formatted(title_params, slot + 1), true)
     , action(this, foot_button(0), tag_foot)
     , clear(this, foot_button(1), tag_foot + 1)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
     model.foot.lines = e_jump_lines;
     model.foot.buttons[1] = { .label = ui::tr(N_("Clear")), .look = ui::Look::danger };
-    constexpr const char *labels[] = { N_("Safe jump"), N_("Max filament accel."), N_("Line accel. (estimated)") };
+    constexpr const char *labels[] = { N_("Safe jump"), N_("Max filament accel."), N_("Line accel. (est.)") };
     for (uint8_t i = 0; i < model.values.size(); ++i) {
         model.values[i] = { .label = ui::tr(labels[i]), .value = ui::raw(value_buf[i].data()) };
     }

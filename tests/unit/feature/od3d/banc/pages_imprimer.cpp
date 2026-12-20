@@ -179,8 +179,26 @@ PreviewExample example_preview_no_usb() {
     p.m.speed = ui::raw("Tr\xC3\xA8s rapide");
     p.m.speed_percent = ui::raw("160 %");
     p.m.plate = ui::raw("Prusa");
-    p.m.can_print = false;
+    p.m.can_print = p.m.can_map = false;
     p.m.chrome.focus = PreviewModel::tag_plate;
+    return p;
+}
+
+/// MMU désactivé : pas d'« Associer les couleurs », « Imprimer » et « Maillage » prennent tout le pied (PAGES-1)
+PreviewExample example_preview_no_mmu() {
+    PreviewExample p = example_preview_no_usb();
+    p.m.can_print = true;
+    p.m.map_offered = false;
+    p.m.mesh_offered = true;
+    p.m.chrome.focus = PreviewModel::tag_print;
+    return p;
+}
+
+/// Une impression en cours : ni « Imprimer », ni « Associer les couleurs », ni « Plateau » (PAGES-6)
+PreviewExample example_preview_printing() {
+    PreviewExample p = example_preview();
+    p.m.can_print = p.m.can_map = p.m.can_plate = false;
+    p.m.chrome.focus = PreviewModel::tag_speed;
     return p;
 }
 
@@ -244,6 +262,8 @@ TEST_CASE("od3d banc: print family (T104)") {
     banc::page("imprimer-sans-cle", grid_page, example_empty(false));
     banc::page("avant-impression", preview_page, example_preview());
     banc::page("avant-impression-sans-cle", preview_page, example_preview_no_usb());
+    banc::page("avant-impression-sans-mmu", preview_page, example_preview_no_mmu());
+    banc::page("avant-impression-en-cours", preview_page, example_preview_printing());
     banc::page("avant-impression-indx", preview_page, example_preview_indx());
     banc::page("objets", objects_page, example_objects(ObjectState::printing, true));
     banc::page("objets-annule", objects_page, example_objects(ObjectState::canceled, true));

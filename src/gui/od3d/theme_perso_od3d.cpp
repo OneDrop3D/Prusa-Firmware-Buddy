@@ -587,11 +587,45 @@ uint32_t used(uint8_t *count) {
     return total;
 }
 
+uint32_t disk_room() {
+    const uint32_t space = free_space();
+    return space > free_margin ? space - free_margin : 0;
+}
+
 uint32_t room() {
     const uint32_t taken = used();
-    const uint32_t left = budget > taken ? budget - taken : 0;
-    const uint32_t space = free_space();
-    return std::min(left, space > free_margin ? space - free_margin : 0);
+    return std::min(budget > taken ? budget - taken : 0, disk_room());
+}
+
+size_t Categories::find(const char *category) const {
+    for (size_t i = 0; i < n; ++i) {
+        if (strcmp(names[i].data(), category) == 0) {
+            return i;
+        }
+    }
+    return category_tiles;
+}
+
+size_t Categories::tile_of(const char *category) const {
+    const size_t i = find(category);
+    return i < n ? i : find("");
+}
+
+void Categories::add(const std::array<char, category_size> &category) {
+    if (find(category.data()) < n) { // GUI-2 : pas tile_of(), dont le repli cachait les catégories après « Mes thèmes »
+        return;
+    }
+    if (n < category_tiles) {
+        names[n++] = category;
+    } else {
+        overflow = true;
+    }
+}
+
+void Categories::finish() {
+    if (overflow && find("") == category_tiles) {
+        names[category_tiles - 1] = {};
+    }
 }
 
 Error install(const char *path, uint8_t *slot_out, std::optional<uint8_t> keep) {

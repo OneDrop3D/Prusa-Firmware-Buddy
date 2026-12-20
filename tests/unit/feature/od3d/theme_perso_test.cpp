@@ -5,10 +5,13 @@
 
 #include <gui/od3d/theme_perso_od3d.hpp>
 
+#include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <iterator>
 #include <string>
 #include <unistd.h>
@@ -173,6 +176,13 @@ TEST_CASE("od3d theme perso: rangement, remplacement, budget, retrait", "[od3d][
     }
     CHECK(theme::boot_art(true)); // l'image de démarrage du fichier
     CHECK(theme::boot_art(false)); // de nouveau l'illustration
+    // GUI-1 : un thème sans image de fond ne montre pas celle du thème précédent, même après l'image de démarrage
+    t.art = 0;
+    theme::apply(t);
+    CHECK_FALSE(theme::active());
+    CHECK(theme::under(style::canvas, 470, 10) == style::canvas);
+    CHECK(theme::boot_art(true));
+    CHECK_FALSE(theme::boot_art(false));
     theme::release();
 
     CHECK(tp::remove(1) == tp::Error::ok);
@@ -227,6 +237,67 @@ TEST_CASE("od3d theme perso: nombre et budget atteints", "[od3d][theme_perso]") 
         CHECK(tp::install(dir.file("in.tmp").c_str()) == tp::Error::ok);
     }
     CHECK(tp::room() <= tp::budget);
+}
+
+TEST_CASE("od3d theme perso: budget presque plein, un thème rangé se remplace encore (GUI-5)", "[od3d][theme_perso]") {
+    TempDir dir;
+    const auto aube = load_file(examples + "/aube.od3t"), circuit = load_file(examples + "/circuit.od3t");
+    save_file(dir.file("in.tmp"), aube);
+    REQUIRE(tp::install(dir.file("in.tmp").c_str()) == tp::Error::ok);
+    // Le reste du budget pris par d'autres fichiers, à 1 Ko près
+    uint32_t left = tp::budget - uint32_t(aube.size()) - 1024;
+    for (uint8_t s = 1; left; ++s) {
+        char path[96];
+        tp::slot_path(s, path);
+        const uint32_t n = std::min(left, tp::max_file_size);
+        save_file(path, std::vector<uint8_t>(n));
+        left -= n;
+    }
+    CHECK(tp::room() < aube.size()); // ce qu'un nouveau thème peut prendre
+    CHECK(tp::disk_room() >= aube.size()); // mais le fichier peut être écrit à côté
+    save_file(dir.file("in.tmp"), aube);
+    CHECK(tp::install(dir.file("in.tmp").c_str()) == tp::Error::ok); // l'ancien compté comme libéré
+    save_file(dir.file("in.tmp"), circuit);
+    CHECK(tp::install(dir.file("in.tmp").c_str()) == tp::Error::full_space); // un nouveau : refusé
+}
+
+TEST_CASE("od3d theme perso: les catégories ne dépendent pas de l'ordre d'importation (GUI-2)", "[od3d][theme_perso]") {
+    const auto tiles_of = [](std::initializer_list<const char *> categories) {
+        tp::Categories c;
+        for (const char *name : categories) {
+            std::array<char, tp::category_size> category {};
+            strncpy(category.data(), name, category.size() - 1);
+            c.add(category);
+        }
+        c.finish();
+        return c;
+    };
+    const auto names = [](const tp::Categories &c) {
+        std::vector<std::string> out;
+        for (size_t i = 0; i < c.n; ++i) {
+            out.push_back(c.names[i].data());
+        }
+        return out;
+    };
+    using Names = std::vector<std::string>;
+    CHECK(names(tiles_of({})).empty());
+    // Un thème sans catégorie (« Mes thèmes ») avant les autres ne cache plus leurs catégories
+    CHECK(names(tiles_of({ "", "Paysages", "F1" })) == Names { "", "Paysages", "F1" });
+    CHECK(names(tiles_of({ "Paysages", "", "F1", "Paysages" })) == Names { "Paysages", "", "F1" });
+    const auto c = tiles_of({ "", "Paysages" });
+    CHECK(c.tile_of("Paysages") == 1);
+    CHECK(c.tile_of("") == 0);
+    CHECK(c.tile_of("Inconnue") == 0); // le repli : « Mes thèmes »
+    CHECK(tiles_of({ "Paysages" }).tile_of("Inconnue") == tp::category_tiles); // pas montré : nulle part
+
+    // Plus de catégories que de tuiles : les autres vont dans « Mes thèmes », la dernière s'il manque
+    const auto many = tiles_of({ "A", "B", "C", "D", "E", "F" });
+    CHECK(names(many) == Names { "A", "B", "C", "D", "" });
+    CHECK(many.tile_of("E") == 4);
+    CHECK(many.tile_of("F") == 4);
+    const auto mine = tiles_of({ "A", "", "C", "D", "E", "F" });
+    CHECK(names(mine) == Names { "A", "", "C", "D", "E" });
+    CHECK(mine.tile_of("F") == 1);
 }
 
 TEST_CASE("od3d theme perso: un fichier abîmé ou hostile est refusé, jamais un plantage", "[od3d][theme_perso]") {

@@ -1737,6 +1737,7 @@ void print_start(const char *filename, const GCodeReaderPosition &resume_pos, Pr
     server.print_state = can_print ? State::PrintPreviewInit : State::Idle;
 
     PrintPreview::Instance().set_skip_if_able(skip_preview);
+    PrintPreview::Instance().set_asks_mapping(od3d::print_start::asks_mapping(skip_preview, reset_tool_mapping)); // OneDrop3D (PAGES-1)
 }
 
 #if HAS_SERIAL_PRINT()

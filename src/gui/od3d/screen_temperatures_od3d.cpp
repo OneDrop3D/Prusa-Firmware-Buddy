@@ -109,7 +109,7 @@ namespace {
         NumericInputConfig config = exb.using_filtration_fan_instead_of_cooling_fans() ? numeric_input_config::percent_with_disabled : numeric_input_config::percent_with_auto;
         config.step = 5;
         const float current = exb.fan_target_pwm(XBE::Fan::cooling_fan_1).transform(XBE::FanPWM::to_percent_static).value_or(static_cast<int8_t>(*config.special_value));
-        if (const auto v = ValueEditor::exec(_("Chamber fans"), current, config)) {
+        if (const auto v = ValueEditor::exec(_("Chamber fan"), current, config)) {
             XBE::FanPWMOrAuto target = pwm_auto;
             if (*v != *config.special_value) {
                 target = XBE::FanPWM::from_percent(static_cast<int8_t>(*v));

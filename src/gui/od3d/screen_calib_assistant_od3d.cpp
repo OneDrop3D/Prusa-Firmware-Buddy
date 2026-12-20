@@ -176,7 +176,7 @@ namespace {
         case Test::input_shaper:
             return N_("Input Shaper");
         case Test::phase_stepping:
-            return N_("Phase stepping");
+            return N_("Phase step"); // une tuile de l'assistant : 13 caractères
         case Test::speed_map:
             return N_("Speeds");
         case Test::damping:
@@ -196,7 +196,7 @@ namespace {
         case Test::nozzle_expansion:
             return N_("Expansion");
         case Test::e_jump:
-            return N_("Filament accel.");
+            return N_("Fil. accel.");
         case Test::mmu_speed:
             return N_("MMU speed");
         case Test::accel_limit:

@@ -10956,7 +10956,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid "Clean resume"
-msgstr "Czyste wznów"
+msgstr "Czyste wznowienie"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Min. temperature"

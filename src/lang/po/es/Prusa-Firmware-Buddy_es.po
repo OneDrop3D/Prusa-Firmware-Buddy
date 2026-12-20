@@ -14101,16 +14101,16 @@ msgstr ""
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "PLA bed\nLimit, or exact for a Cold file"
-msgstr "Cama PLA\nLímite, o exacta con archivo Cold"
+msgstr "Base PLA\nLímite, o exacta con archivo Cold"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "PETG bed\nLimit, or exact for a Cold file"
-msgstr "Cama PETG\nLímite, o exacta con archivo Cold"
+msgstr "Base PETG\nLímite, o exacta con archivo Cold"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format
 msgid "Plate: %s, bed %d° instead of %d°"
-msgstr "Placa: %s, cama %d° en vez de %d°"
+msgstr "Placa: %s, base %d° en vez de %d°"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format
@@ -14351,7 +14351,7 @@ msgid ""
 "Bed lowered, nozzle cold: tap the nozzle tip upward %d times, sharply, 1 s "
 "apart, with a wooden stick."
 msgstr ""
-"Cama bajada, boquilla fría: golpee %d veces la punta de la boquilla hacia "
+"Base bajada, boquilla fría: golpea %d veces la punta de la boquilla hacia "
 "arriba, en seco, cada 1 s, con un palito de madera."
 
 #: src/gui/od3d/screen_collision_od3d.cpp
@@ -14819,12 +14819,12 @@ msgstr "Durante: %s"
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
 msgid "Pen %d of %d: %s"
-msgstr "Pluma %d de %d: %s"
+msgstr "Lápiz %d de %d: %s"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
 msgid "Drawing · pen %d of %d"
-msgstr "Trazo · pluma %d de %d"
+msgstr "Trazo · lápiz %d de %d"
 
 #: src/gui/od3d/page_printing_od3d.cpp
 msgid "Pressure -"
@@ -14840,7 +14840,7 @@ msgstr "Presión"
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "Pen drawing"
-msgstr "Dibujo a pluma"
+msgstr "Dibujo a lápiz"
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "A5 sheet"
@@ -14848,7 +14848,7 @@ msgstr "Hoja A5"
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "Door open. Remove the pen before starting."
-msgstr "Puerta abierta. Quite la pluma antes de empezar."
+msgstr "Puerta abierta. Quita el lápiz antes de empezar."
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "Draw"
@@ -14857,7 +14857,7 @@ msgstr "Trazar"
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format
 msgid "Pens: %d"
-msgstr "Plumas: %d"
+msgstr "Lápices: %d"
 
 #: src/gui/od3d/page_screen_od3d.cpp
 msgid ""

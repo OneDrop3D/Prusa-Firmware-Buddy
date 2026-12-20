@@ -1352,8 +1352,9 @@ namespace {
     /// feuille_course sous l'attendu ; puis la pointe remonte. d : le dépassement de la poche, remplacé par celui de la
     /// feuille (papier déduit) s'il est à moins de feuille_ecart_max de l'attendu. A6 : feuille plus haute que cela, rien
     /// senti, ou trop de pression : le calage s'arrête, le dit, et revient à « Stylo i sur n » (jamais la poche en silence :
-    /// la pointe appuierait d'autant plus). Toucher interrompu (« Arrêter », À la main), pression pas atteinte, cellule
-    /// agitée ou muette au zéro : la poche reste (port série), comme pour un fichier sans X Y
+    /// la pointe appuierait d'autant plus). STYLO-2 : « Arrêter » pendant le toucher revient aussi à « Stylo i sur n » (le
+    /// tracé ne part pas pendant la question). Pression pas atteinte, cellule agitée ou muette au zéro : la poche reste (port
+    /// série), comme pour un fichier sans X Y
     Calage caler_sur_feuille(float &d) {
         const Point b = buse_sur_feuille(buse_rond, point_z);
         // aller() monte d'abord si la pointe est plus bas (calage X/Y à la main : 12,5 mm au moins) : le X/Y se fait toujours
@@ -1387,7 +1388,8 @@ namespace {
             st_valeurs[0] = 0;
             st_valeurs[1] = int16_t(std::lround(feuille_course)); // T185 : la borne en clair
             return attendre(Etape::refus_feuille) == Reponse::valider ? Calage::e6 : Calage::arret;
-        case Sonde::main:
+        case Sonde::main: // STYLO-2 : « Arrêter » (pas de « À la main » ici) : jamais la poche, le tracé ne part pas pendant la question
+            return Calage::e6;
         case Sonde::pression:
         case Sonde::agite:
         case Sonde::muet:

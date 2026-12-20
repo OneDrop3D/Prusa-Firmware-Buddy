@@ -13274,7 +13274,7 @@ msgstr "Non attendere"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Pausing"
-msgstr "In pausa"
+msgstr "Pausa in corso"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Resume printing"

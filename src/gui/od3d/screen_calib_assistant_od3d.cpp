@@ -1272,11 +1272,11 @@ namespace {
         case Test::nozzle_expansion:
             return nozzle_expansion::is_running() ? std::optional<uint8_t>(nozzle_expansion::progress_percent()) : std::nullopt;
 #endif
-        case Test::fan_response:
-            if (fan_vibration::is_running()) {
-                return fan_vibration::progress_percent();
+        case Test::fan_response: // CALIB-17 : les deux parties de M2001 V en un seul avancement
+            if (fan_vibration::is_running() || fan_response::is_running()) {
+                return fan_measure_percent(assistant::accelerometer() == Accelerometer::yes);
             }
-            return fan_response::is_running() ? std::optional<uint8_t>(fan_response::progress_percent()) : std::nullopt;
+            return std::nullopt;
         case Test::accel_limit:
             return accel_limit::is_running() ? std::optional<uint8_t>(accel_limit::progress_percent()) : std::nullopt;
         case Test::accel_mount:

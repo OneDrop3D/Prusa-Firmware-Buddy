@@ -11,11 +11,13 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <feature/od3d/calib_assistant_od3d.hpp>
 #include <feature/od3d/lookahead_od3d.hpp>
 #include <i18n.h>
 #include <img_resources.hpp>
 #include <marlin_client.hpp>
 #include <option/has_input_shaper_calibration.h>
+#include <option/has_indx.h>
 #include <option/has_manual_belt_tuning.h>
 #include <window_msgbox.hpp>
 #if HAS_INPUT_SHAPER_CALIBRATION() && HAS_MANUAL_BELT_TUNING()
@@ -46,6 +48,9 @@ namespace {
 #endif
         fan_response::request_stop();
     }
+
+    /// Part du temps de montée dans M2001 V (~8 s sur ~70 s) ; INDX : pas de temps de montée (IC-7)
+    constexpr unsigned rise_share = HAS_INDX() ? 0 : 12;
 
     /// Créneaux d'une mesure complète : l'axe des temps de la courbe
     constexpr size_t plot_bins = (fan_response::baseline_ms + fan_response::high_ms) / 50;
@@ -113,6 +118,16 @@ void FanResponseCurve::unconditionalDraw() {
 }
 // style-fin
 
+uint8_t fan_measure_percent(bool vibrations_follow) {
+#if HAS_INPUT_SHAPER_CALIBRATION() && HAS_MANUAL_BELT_TUNING()
+    if (fan_vibration::is_running()) {
+        return uint8_t(rise_share + std::min<unsigned>(fan_vibration::progress_percent(), 100) * (100 - rise_share) / 100);
+    }
+#endif
+    const unsigned rise = std::min<unsigned>(fan_response::progress_percent(), 100);
+    return uint8_t(vibrations_follow ? rise * rise_share / 100 : rise);
+}
+
 // ---- Écran ----
 
 ScreenFanResponse::ScreenFanResponse()
@@ -153,7 +168,10 @@ void ScreenFanResponse::show_info() {
         return;
     }
     if (shown_running) {
-        show_note(*this, model.foot, note_text, _("Measuring the part fan... %d%%").formatted(params, int(shown_progress)), style::Tone::neutral, true, int8_t(shown_progress));
+        // CALIB-17 : M2001 V mesure ensuite les vibrations de tous les ventilateurs
+        const string_view_utf8 text = vibration_running() ? _("Measuring the fan vibrations... %d%%").formatted(params, int(shown_progress))
+                                                         : _("Measuring the part fan... %d%%").formatted(params, int(shown_progress));
+        show_note(*this, model.foot, note_text, text, style::Tone::neutral, true, int8_t(shown_progress));
         return;
     }
     switch (shown_status) {
@@ -188,7 +206,8 @@ void ScreenFanResponse::update() {
         pending = false;
     }
     const fan_response::Status s = fan_response::status();
-    const uint8_t progress = fan_response::progress_percent();
+    // CALIB-17 : la série lance M2001 V, les vibrations suivent si l'accéléromètre est déclaré ; un seul avancement
+    const uint8_t progress = fan_measure_percent(calibration_series_running() && calib_assistant::accelerometer() == calib_registry::Accelerometer::yes);
     const uint8_t bins = fan_response::bins();
 
     if (bins != shown_bins || s != shown_status || now_running != shown_running) {

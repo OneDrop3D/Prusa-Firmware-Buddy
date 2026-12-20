@@ -72,6 +72,19 @@ inline std::optional<Mode> take_print_choice() {
 inline constexpr float first_layer_z = 0.4f;
 inline int8_t waiting = -1; ///< mode en attente de la fin de la première couche ; -1 : aucun
 
+/// SECU-3 : gardé par la coupure de courant (power_panic_storage.hpp) ; la vitesse elle-même l'est par Prusa
+struct State {
+    bool quiet;
+    int8_t waiting; // sans valeur par défaut : state_buf reste à zéro au démarrage (.bss, .backup_ram)
+};
+inline State save() {
+    return { quiet, waiting };
+}
+inline void restore(const State &state) {
+    quiet = state.quiet;
+    waiting = state.waiting;
+}
+
 /// Départ de l'impression avec le mode m : vitesse à poser tout de suite ; un mode rapide attend (waiting)
 inline uint16_t start(Mode m) {
     const bool fast = percent(m) > 100;

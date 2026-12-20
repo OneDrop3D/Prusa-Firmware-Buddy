@@ -339,6 +339,7 @@ void resume_print() {
 #if HAS_FILAMENT_TRACKER() && HAS_MMU2()
     od3d::spool_usage::on_power_resume(state_buf.od3d_printed_mm); // MMU-9
 #endif
+    od3d::speed_mode::restore(state_buf.od3d_speed_mode); // SECU-3
 }
 
 void resume_continue() {
@@ -852,6 +853,7 @@ void panic_loop() {
             state_buf.heatbreak_temperatures[tool] = Temperature::degTargetHeatbreak(tool);
         }
 #endif
+        state_buf.od3d_speed_mode = od3d::speed_mode::save(); // OneDrop3D (SECU-3)
         state_buf.gcode_stream_restore_info = marlin_server::stream_restore_info();
 #if HAS_TOOLCHANGER() && (HAS_TOOL_CRASH_RECOVERY() || HAS_INDX())
         // Store tool that was last requested and where to return in case toolchange is ongoing

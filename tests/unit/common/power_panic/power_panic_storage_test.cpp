@@ -55,6 +55,11 @@ TEST_CASE("power_panic: state_stored") {
         REQUIRE_FALSE(power_panic::state_stored());
     }
 
+    SECTION("OneDrop3D (SECU-3): record written by another build, whose layout may differ") {
+        flash.sim_flash.byte(W25xFlash::pp_start_address + sizeof(uint32_t)) ^= 0xFF; // commit_hash
+        REQUIRE_FALSE(power_panic::state_stored());
+    }
+
     SECTION("corrupted header magic") {
         flash.sim_flash.byte(W25xFlash::pp_start_address) ^= 0xFF;
         REQUIRE_FALSE(power_panic::state_stored());

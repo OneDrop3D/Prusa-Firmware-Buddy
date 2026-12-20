@@ -21,6 +21,7 @@
 #if HAS_CHAMBER_API()
     #include <feature/od3d/chamber_climate_math_od3d.hpp> // OneDrop3D (SECU-2)
 #endif
+#include <feature/od3d/speed_mode_od3d.hpp> // OneDrop3D (SECU-3)
 
 #if HAS_TOOLCHANGER()
     #include <module/prusa/toolchanger.h>
@@ -227,6 +228,7 @@ struct state_t {
     // we keep old array size instead of PhysicalToolIndex::count because of weak indexing (see definition of PhysicalToolIndex::count)
     StrongIndexArray<uint8_t, HOTENDS, PhysicalToolIndex, PhysicalToolIndex::to_raw_static, strong_index_array::AllowWeakIndexing::yes> heatbreak_temperatures;
 #endif
+    od3d::speed_mode::State od3d_speed_mode; // OneDrop3D (SECU-3)
     GCodeReaderStreamRestoreInfo gcode_stream_restore_info;
 
     static void load();

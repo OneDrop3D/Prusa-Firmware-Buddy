@@ -16,12 +16,14 @@ namespace {
     std::atomic<uint32_t> code_actif { 0 }; ///< 0 : pas d'association en cours
     std::atomic<uint32_t> debut_ms { 0 };
     std::atomic<uint8_t> erreurs { 0 };
+    std::atomic<bool> servi { false }; ///< STY-2 : le dernier code a servi (et non expiré ou refusé 5 fois)
 
 } // namespace
 
 uint32_t start() {
     const uint32_t code = 100000 + rand_u() % 900000;
     erreurs = 0;
+    servi = false;
     debut_ms = ticks_ms();
     code_actif = code;
     return code;
@@ -29,6 +31,10 @@ uint32_t start() {
 
 void stop() {
     code_actif = 0;
+}
+
+bool served() {
+    return servi.load();
 }
 
 bool active() {
@@ -56,7 +62,11 @@ bool check(std::string_view recu) {
         }
         return false;
     }
-    return code_actif.compare_exchange_strong(attendu, 0); // une seule fois, même si deux demandes arrivent ensemble
+    const bool ok = code_actif.compare_exchange_strong(attendu, 0); // une seule fois, même si deux demandes arrivent ensemble
+    if (ok) {
+        servi = true;
+    }
+    return ok;
 }
 
 } // namespace od3d::pairing

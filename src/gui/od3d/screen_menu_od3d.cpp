@@ -79,12 +79,16 @@ void MI_SPOOL_JOIN_SLOTS::click(IWindowMenu &) {
 #endif
 
 MI_PAIR_PRINTFORGE::MI_PAIR_PRINTFORGE()
-    : IWindowMenuItem(_("Pair PrintForge\n6-digit code to link PrintForge"), &img::connect_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Pair PrintForge\n6-digit code to pair PrintForge"), &img::connect_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_PAIR_PRINTFORGE::click(IWindowMenu &) {
     // PrintForge reçoit le mot de passe PrusaLink : sans lui, il n'y a rien à transmettre.
-    if (!config_store().prusalink_enabled.get() || !config_store().prusalink_password.get()[0]) {
+    if (!config_store().prusalink_enabled.get()) {
         MsgBoxWarning(_("Turn on PrusaLink first: Settings > Network > PrusaLink."), Responses_Ok);
+        return;
+    }
+    if (!config_store().prusalink_password.get()[0]) {
+        MsgBoxWarning(_("The PrusaLink password is empty: Settings > Network > PrusaLink."), Responses_Ok);
         return;
     }
     char code[8];
@@ -102,7 +106,14 @@ void MI_PAIR_PRINTFORGE::click(IWindowMenu &) {
         },
     }
         .exec();
+    const bool served = od3d::pairing::served();
+    const bool expired = !od3d::pairing::active(); // STY-2 : la fenêtre s'est fermée seule, sans réussite
     od3d::pairing::stop();
+    if (served) {
+        MsgBoxInfo(_("PrintForge is paired."), Responses_Ok);
+    } else if (expired) {
+        MsgBoxWarning(_("Code expired. Start again."), Responses_Ok);
+    }
 }
 
 MI_UI_MEASURE::MI_UI_MEASURE()

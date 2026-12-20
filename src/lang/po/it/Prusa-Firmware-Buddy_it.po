@@ -10205,10 +10205,10 @@ msgstr ""
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
 "Pair PrintForge\n"
-"6-digit code to link PrintForge"
+"6-digit code to pair PrintForge"
 msgstr ""
 "Associa PrintForge\n"
-"Codice di 6 cifre per collegare PrintForge"
+"Codice di 6 cifre per associare PrintForge"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
@@ -15532,3 +15532,15 @@ msgid ""
 msgstr ""
 "Slot %d: %d g\n"
 "in esaurimento"
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "The PrusaLink password is empty: Settings > Network > PrusaLink."
+msgstr "La password di PrusaLink è vuota: Impostazioni > Rete > PrusaLink."
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "PrintForge is paired."
+msgstr "PrintForge è associato."
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "Code expired. Start again."
+msgstr "Codice scaduto. Riprova."

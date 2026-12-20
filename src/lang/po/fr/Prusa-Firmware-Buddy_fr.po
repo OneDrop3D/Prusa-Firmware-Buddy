@@ -10168,8 +10168,12 @@ msgid "Spool join\nEmpty spool: another one takes over"
 msgstr "Relais de bobine\nBobine vide : une autre prend la suite"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
-msgid "Pair PrintForge\n6-digit code to link PrintForge"
-msgstr "Associer PrintForge\nCode à 6 chiffres pour relier PrintForge"
+msgid ""
+"Pair PrintForge\n"
+"6-digit code to pair PrintForge"
+msgstr ""
+"Associer PrintForge\n"
+"Code à 6 chiffres pour associer PrintForge"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Nozzle expansion\nFixes Z as the hot nozzle grows longer"
@@ -14951,3 +14955,15 @@ msgid ""
 msgstr ""
 "Emplacement %d : %d g\n"
 "presque vide"
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "The PrusaLink password is empty: Settings > Network > PrusaLink."
+msgstr "Le mot de passe PrusaLink est vide : Réglages > Réseau > PrusaLink."
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "PrintForge is paired."
+msgstr "PrintForge est associé."
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "Code expired. Start again."
+msgstr "Code expiré. Recommencez."

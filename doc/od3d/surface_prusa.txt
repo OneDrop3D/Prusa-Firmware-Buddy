@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 218 fichiers, +3286 -447 lignes, 813 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 219 fichiers, +3324 -447 lignes, 819 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
@@ -66,8 +66,8 @@
 44	12	28	src/common/marlin_server.cpp
 11	0	3	src/common/media_prefetch/media_prefetch.cpp
 6	0	2	src/common/media_prefetch/media_prefetch.hpp
-15	2	5	src/common/power_panic.cpp
-7	0	2	src/common/power_panic_storage.hpp
+34	2	8	src/common/power_panic.cpp
+21	0	4	src/common/power_panic_storage.hpp
 11	0	3	src/common/sound.cpp
 7	0	3	src/common/tool/hotend/hotend/base_hotend.cpp
 27	7	4	src/common/tool/hotend/hotend/local_hotend.cpp
@@ -204,6 +204,7 @@
 35	0	1	tests/unit/common/gcode/reader/gcode_info.cpp
 1	1	1	tests/unit/common/gcode/reader/test_files.hpp
 4	0	2	tests/unit/common/gcode/reader/test_total_toolchanges.gcode
+5	0	1	tests/unit/common/power_panic/power_panic_storage_test.cpp
 1	0	1	tests/unit/feature/CMakeLists.txt
 28	0	1	tests/unit/gui/window/tests_window.cpp
 10	0	1	tests/unit/lang/string_view_utf8/tests.cpp

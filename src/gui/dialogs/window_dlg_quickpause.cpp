@@ -18,7 +18,7 @@ DialogQuickPause::DialogQuickPause(fsm::BaseData data)
     , icon(this, GuiDefaults::MessageIconRect, &img::warning_48x48)
     , text(this, GuiDefaults::MessageTextRect, is_multiline::yes, is_closed_on_click_t::yes, _(quick_pause_txt))
     , gcode_name(this, Rect16(GuiDefaults::MsgBoxLayoutRect.Left(), 45, GuiDefaults::MsgBoxLayoutRect.Width(), 21))
-    , radio(this, GuiDefaults::GetButtonRect_AvoidFooter(GuiDefaults::RectScreenBody), PhasesQuickPause::QuickPaused) {
+    , radio(this, GuiDefaults::GetButtonRect_AvoidFooter(GuiDefaults::RectScreenBody), GetEnumFromPhaseIndex<PhasesQuickPause>(data.GetPhase())) {
 
     const char *msg = nullptr;
     memcpy(&msg, (uint32_t *)data.GetData().data(), sizeof(uint32_t));

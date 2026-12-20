@@ -33,8 +33,8 @@ void PrusaGcodeSuite::refuse_od3d(const char *message) {
     {
         fsm::PhaseData data = {};
         memcpy(&data[0], &message, sizeof(uint32_t));
-        marlin_server::FSM_Holder holder { PhasesQuickPause::QuickPaused, data };
-        while (marlin_server::get_response_from_phase(PhasesQuickPause::QuickPaused) == Response::_none && !gcode_exceptions().is_unwinding()
+        marlin_server::FSM_Holder holder { PhasesQuickPause::Refused, data }; // « OK », pas « Reprendre » : l'impression s'arrête ensuite
+        while (marlin_server::get_response_from_phase(PhasesQuickPause::Refused) == Response::_none && !gcode_exceptions().is_unwinding()
             && !marlin_server::aborting_or_aborted()) {
             idle(true);
         }

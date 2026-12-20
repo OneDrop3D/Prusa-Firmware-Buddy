@@ -14026,7 +14026,7 @@ msgstr "Nome o categoria del tema illeggibili"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Text would be hard to read: darken the background or the cards"
-msgstr "Testo poco leggibile: scurire sfondo o schede"
+msgstr "Testo poco leggibile: scurisci sfondo o schede"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Background and cards are too close"
@@ -14046,11 +14046,11 @@ msgstr "Immagine troppo chiara sotto i testi della home"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "32 themes already: delete one first"
-msgstr "Già 32 temi: eliminarne prima uno"
+msgstr "Già 32 temi: eliminane prima uno"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Themes take 2 MB already: delete one first"
-msgstr "I temi occupano già 2 MB: eliminarne prima uno"
+msgstr "I temi occupano già 2 MB: eliminane prima uno"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Printer memory full"
@@ -14062,7 +14062,7 @@ msgstr "Impossibile salvare il tema"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Another theme is being stored, try again"
-msgstr "Salvataggio di un altro tema, riprovare"
+msgstr "Salvataggio di un altro tema, riprova"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Theme not found"
@@ -14083,7 +14083,7 @@ msgstr "I miei temi"
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "Put .od3t theme files in the OD3D_THEMES folder of the USB stick."
 msgstr ""
-"Mettere i file di tema .od3t nella cartella OD3D_THEMES della chiavetta USB."
+"Metti i file di tema .od3t nella cartella OD3D_THEMES della chiavetta USB."
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "Import all"
@@ -14107,8 +14107,8 @@ msgid ""
 "Remove the pen.\n"
 "The printer is about to home."
 msgstr ""
-"Rimuovere la penna.\n"
-"La stampante va all'origine."
+"Rimuovi la penna.\n"
+"La stampante esegue l'homing."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen removed"
@@ -14135,7 +14135,7 @@ msgid ""
 "Base on the two rear pins.\n"
 "A5 sheet against the top bar."
 msgstr ""
-"Posare la base e il foglio.\n"
+"Posa la base e il foglio.\n"
 "Base sui due perni posteriori.\n"
 "Foglio A5 contro la barra superiore."
 
@@ -14148,7 +14148,7 @@ msgid ""
 msgstr ""
 "Penna %d di %d: %s\n"
 "Punta da 15 a 25 mm sotto l'ugello.\n"
-"Stringere la vite."
+"Stringi la vite."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen in place"
@@ -14160,7 +14160,7 @@ msgstr "Prova a vuoto"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Bring the tip to the center of the disc."
-msgstr "Portare la punta al centro del disco."
+msgstr "Porta la punta al centro del disco."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14172,7 +14172,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Redo"
-msgstr "Rifare"
+msgstr "Rifai"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "It touches"
@@ -14184,8 +14184,8 @@ msgid ""
 "Remove pen %d.\n"
 "Put its cap back on."
 msgstr ""
-"Rimuovere la penna %d.\n"
-"Rimettere il cappuccio."
+"Rimuovi la penna %d.\n"
+"Rimetti il cappuccio."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14193,7 +14193,7 @@ msgid ""
 "Remove it before doing anything else."
 msgstr ""
 "Una penna potrebbe essere ancora montata.\n"
-"Rimuoverla prima di tutto."
+"Rimuovila prima di tutto."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
@@ -14207,21 +14207,21 @@ msgstr "Il disegno esce di %d mm dalla portata."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "The disc is not where expected. Check the base, then try again."
-msgstr "Il disco non è al suo posto. Controllare la base, poi riprovare."
+msgstr "Il disco non è al suo posto. Controlla la base, poi riprova."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "The pen does not stick out enough. Pull it out 10 mm, then try again."
-msgstr "La penna non sporge abbastanza. Estrarla di 10 mm, poi riprovare."
+msgstr "La penna non sporge abbastanza. Estraila di 10 mm, poi riprova."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
 msgid "The pen sticks out %d mm. This drawing needs %d. Pull the pen out."
 msgstr ""
-"La penna sporge di %d mm. Questo disegno ne richiede %d. Estrarla di più."
+"La penna sporge di %d mm. Questo disegno ne richiede %d. Estraila di più."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "The pen sticks out too far. Push it back up."
-msgstr "La penna sporge troppo. Spingerla su."
+msgstr "La penna sporge troppo. Spingila su."
 
 #: src/marlin_stubs/M2020_od3d.cpp
 msgid "Pen mode: CORE One only."
@@ -14229,7 +14229,7 @@ msgstr "Modo penna: solo CORE One."
 
 #: src/marlin_stubs/M2020_od3d.cpp
 msgid "File too recent. Update the firmware."
-msgstr "File troppo recente. Aggiornare il firmware."
+msgstr "File troppo recente. Aggiorna il firmware."
 
 #: src/marlin_stubs/M2020_od3d.cpp
 msgid "Pen file not recognised."
@@ -14300,8 +14300,8 @@ msgid ""
 "Open the door.\n"
 "Keep it open for the whole job: the pen holder sticks out in front."
 msgstr ""
-"Aprire lo sportello.\n"
-"Tenerlo aperto per tutto il lavoro: il portapenna sporge davanti."
+"Apri lo sportello.\n"
+"Tienilo aperto per tutto il lavoro: il portapenna sporge davanti."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "It is open"
@@ -14312,7 +14312,7 @@ msgid ""
 "Open the door again.\n"
 "The pen holder would hit it."
 msgstr ""
-"Riaprire lo sportello.\n"
+"Riapri lo sportello.\n"
 "Il portapenna lo toccherebbe."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14334,7 +14334,7 @@ msgid ""
 "settings."
 msgstr ""
 "Arresto di emergenza sportello attivo: la penna richiede lo sportello "
-"aperto. Disattivarlo."
+"aperto. Disattivalo."
 
 #: src/gui/od3d/screen_menu_od3d.hpp
 msgid "Temperature control"
@@ -14416,7 +14416,7 @@ msgstr "Foglio A5"
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "Door open. Remove the pen before starting."
-msgstr "Porta aperta. Togliere la penna prima di avviare."
+msgstr "Sportello aperto. Togli la penna prima di avviare."
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "Draw"
@@ -14550,7 +14550,7 @@ msgid ""
 "Keep it in hand: the head goes over the pocket."
 msgstr ""
 "Penna %d di %d: %s\n"
-"Tenerla in mano: la testina va sopra la tasca."
+"Tienila in mano: la testina va sopra la tasca."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
@@ -14559,14 +14559,14 @@ msgid ""
 "Loosen the screw. Let the pen touch the plate. Tighten."
 msgstr ""
 "Penna %d di %d: %s\n"
-"Allentare la vite. Lasciare che la penna tocchi il piano. Stringere."
+"Allenta la vite. Lascia che la penna tocchi la piastra. Stringi."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
 "Remove the pen from the holder.\n"
 "The head goes over the pocket."
 msgstr ""
-"Togliere la penna dal supporto.\n"
+"Togli la penna dal supporto.\n"
 "La testina va sopra la tasca."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14620,14 +14620,14 @@ msgid ""
 "Remove the pen."
 msgstr ""
 "Sportello chiuso: disegno fermato.\n"
-"Togliere la penna."
+"Togli la penna."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
 "Remove the base and the sheet.\n"
 "The nozzle will touch the bare bed."
 msgstr ""
-"Togliere la base e il foglio.\n"
+"Togli la base e il foglio.\n"
 "L'ugello toccherà il piano nudo."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14640,7 +14640,7 @@ msgid ""
 "Remove the pen."
 msgstr ""
 "Urto rilevato: disegno fermato.\n"
-"Togliere la penna."
+"Togli la penna."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14648,15 +14648,15 @@ msgid ""
 "Remove it, then start again."
 msgstr ""
 "Supporto penna montato: stampa rifiutata.\n"
-"Toglierlo, poi riavviare."
+"Toglilo, poi riavvia."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
 "Raise the bed up to the tip.\n"
 "Stop as soon as it touches."
 msgstr ""
-"Alzare il piano fino alla punta.\n"
-"Fermarsi appena tocca."
+"Alza il piano fino alla punta.\n"
+"Fermati appena tocca."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
@@ -14719,7 +14719,7 @@ msgid ""
 "Remove the pen screw.\n"
 "It would hit the door glass."
 msgstr ""
-"Togliere la vite della penna.\n"
+"Togli la vite della penna.\n"
 "Toccherebbe il vetro."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14733,12 +14733,12 @@ msgid ""
 "Put its cap back on."
 msgstr ""
 "Disegno finito.\n"
-"Rimuovere la penna e la sua vite.\n"
-"Rimettere il cappuccio."
+"Rimuovi la penna e la sua vite.\n"
+"Rimetti il cappuccio."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen screw mounted: open the door, or remove the screw."
-msgstr "Vite della penna montata: aprire lo sportello o svitarla."
+msgstr "Vite della penna montata: apri lo sportello o svitala."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14775,7 +14775,7 @@ msgid ""
 "Hot nozzle.\n"
 "The screw would hit the door glass."
 msgstr ""
-"Togliere la vite della penna.\n"
+"Togli la vite della penna.\n"
 "Ugello caldo.\n"
 "Toccherebbe il vetro."
 
@@ -14795,8 +14795,8 @@ msgid ""
 "Then let go."
 msgstr ""
 "Test del sensore.\n"
-"Spingere in su la punta della penna (non l'ugello): %d g.\n"
-"Poi lasciare."
+"Spingi in su la punta della penna (non l'ugello): %d g.\n"
+"Poi lascia."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14804,7 +14804,7 @@ msgid ""
 "Let go of the tip."
 msgstr ""
 "Test del sensore.\n"
-"Lasciare la punta."
+"Lascia la punta."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14812,7 +14812,7 @@ msgid ""
 "Bring the tip above the disc, then confirm."
 msgstr ""
 "Disco non trovato.\n"
-"Portare la punta sopra il disco, poi confermare."
+"Porta la punta sopra il disco, poi conferma."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14855,7 +14855,7 @@ msgid ""
 "Bring the tip above the disc, then confirm."
 msgstr ""
 "Disco lontano dal posto previsto.\n"
-"Portarvi sopra la punta, poi confermare."
+"Portaci sopra la punta, poi conferma."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -15362,7 +15362,7 @@ msgstr "Cerca ora\nL'ultimo non è riuscito"
 
 #, c-format
 msgid "Version %s\nInsert a USB drive"
-msgstr "Versione %s\nInserire una chiavetta USB"
+msgstr "Versione %s\nInserisci chiavetta USB"
 
 #, c-format
 msgid "Version %s\nDownloading: %d %%"
@@ -15440,4 +15440,4 @@ msgid ""
 "stay close. Continue?"
 msgstr ""
 "Fino a 600 mm/s e 25000 mm/s2. I motori possono perdere passi e spostare il "
-"pezzo: resti vicino. Continuare?"
+"pezzo: resta vicino. Continuare?"

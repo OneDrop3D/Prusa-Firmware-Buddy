@@ -12399,7 +12399,7 @@ msgid ""
 "Faster prints, not finer ones. For a fine part, keep Prusa's value (Clear). "
 "Measure: jumps at the purge spot, ~60 mm, 1 min."
 msgstr ""
-"Más rápido, no más bonito. Para una pieza bonita, mantenga el valor Prusa "
+"Más rápido, no más bonito. Para una pieza bonita, mantén el valor Prusa "
 "(Borrar). Medida: saltos en la zona de purga, ~60 mm, 1 min."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
@@ -13668,7 +13668,7 @@ msgid ""
 "Startup image imported. It appears at the next start; check it now with "
 "View."
 msgstr ""
-"Imagen de inicio importada. Aparecerá en el próximo inicio; compruébela "
+"Imagen de inicio importada. Aparecerá en el próximo inicio; compruébala "
 "ahora con Ver."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
@@ -13676,8 +13676,8 @@ msgid ""
 "No OD3D_IMG.QOI at the root of the USB drive. Make it on the computer with "
 "image-demarrage.html."
 msgstr ""
-"No hay OD3D_IMG.QOI en la raíz del USB. Prepárelo en el ordenador con image-"
-"demarrage.html."
+"No hay OD3D_IMG.QOI en la raíz de la unidad USB. Prepáralo en el ordenador "
+"con image-demarrage.html."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Image too large (640 kB at most). The converter makes a smaller file."
@@ -13687,15 +13687,15 @@ msgstr ""
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "This file is not a QOI image. Make it with the converter."
-msgstr "Este archivo no es una imagen QOI. Prepárelo con el conversor."
+msgstr "Este archivo no es una imagen QOI. Prepáralo con el conversor."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "The image must be 480 x 320 pixels. Make it with the converter."
-msgstr "La imagen debe medir 480 x 320 píxeles. Prepárela con el conversor."
+msgstr "La imagen debe medir 480 x 320 píxeles. Prepárala con el conversor."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "The image file is damaged. Copy it again to the USB drive."
-msgstr "El archivo de imagen está dañado. Cópielo de nuevo al USB."
+msgstr "El archivo de imagen está dañado. Cópialo de nuevo a la unidad USB."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Not enough room in the printer memory for this image."
@@ -13879,8 +13879,8 @@ msgid ""
 "Prepare OD3D_IMG.QOI with the converter,\n"
 "then copy it to the USB drive root."
 msgstr ""
-"Prepare OD3D_IMG.QOI con el convertidor,\n"
-"y cópielo en la raíz de la memoria USB."
+"Prepara OD3D_IMG.QOI con el conversor,\n"
+"y cópialo en la raíz de la unidad USB."
 
 #: src/gui/od3d/screen_settings_od3d.hpp
 msgid ""
@@ -13904,7 +13904,7 @@ msgstr "Como Alto, y un tic en cada paso del mando."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Alerts sound until you respond."
-msgstr "Las alertas suenan hasta que responda."
+msgstr "Las alertas suenan hasta que respondas."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Startup"
@@ -13996,7 +13996,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Tap under the nozzle now."
-msgstr "Golpee ahora bajo la boquilla."
+msgstr "Golpea ahora bajo la boquilla."
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "%d hits seen: the collision guard works."
@@ -14033,7 +14033,7 @@ msgstr "Nombre o categoría del tema ilegible"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Text would be hard to read: darken the background or the cards"
-msgstr "Texto poco legible: oscurezca el fondo o las tarjetas"
+msgstr "Texto poco legible: oscurece el fondo o las tarjetas"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Background and cards are too close"
@@ -14053,11 +14053,11 @@ msgstr "Imagen demasiado clara bajo los textos del inicio"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "32 themes already: delete one first"
-msgstr "Ya hay 32 temas: borre uno primero"
+msgstr "Ya hay 32 temas: borra uno primero"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Themes take 2 MB already: delete one first"
-msgstr "Los temas ocupan ya 2 MB: borre uno primero"
+msgstr "Los temas ocupan ya 2 MB: borra uno primero"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Printer memory full"
@@ -14069,7 +14069,7 @@ msgstr "No se pudo guardar el tema"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Another theme is being stored, try again"
-msgstr "Se guarda otro tema, inténtelo de nuevo"
+msgstr "Se guarda otro tema, inténtalo de nuevo"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Theme not found"
@@ -14090,8 +14090,7 @@ msgstr "Mis temas"
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "Put .od3t theme files in the OD3D_THEMES folder of the USB stick."
 msgstr ""
-"Ponga los archivos de tema .od3t en la carpeta OD3D_THEMES de la memoria "
-"USB."
+"Pon los archivos de tema .od3t en la carpeta OD3D_THEMES de la unidad USB."
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "Import all"
@@ -14115,8 +14114,8 @@ msgid ""
 "Remove the pen.\n"
 "The printer is about to home."
 msgstr ""
-"Retire el lápiz.\n"
-"La impresora irá al origen."
+"Retira el lápiz.\n"
+"La impresora hará el homing."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen removed"
@@ -14143,7 +14142,7 @@ msgid ""
 "Base on the two rear pins.\n"
 "A5 sheet against the top bar."
 msgstr ""
-"Ponga la base y la hoja.\n"
+"Pon la base y la hoja.\n"
 "Base en los dos pernos traseros.\n"
 "Hoja A5 contra la barra superior."
 
@@ -14156,7 +14155,7 @@ msgid ""
 msgstr ""
 "Lápiz %d de %d: %s\n"
 "Punta de 15 a 25 mm bajo la boquilla.\n"
-"Apriete el tornillo."
+"Aprieta el tornillo."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen in place"
@@ -14168,7 +14167,7 @@ msgstr "Prueba en vacío"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Bring the tip to the center of the disc."
-msgstr "Lleve la punta al centro del disco."
+msgstr "Lleva la punta al centro del disco."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14192,8 +14191,8 @@ msgid ""
 "Remove pen %d.\n"
 "Put its cap back on."
 msgstr ""
-"Retire el lápiz %d.\n"
-"Póngale el capuchón."
+"Retira el lápiz %d.\n"
+"Ponle el capuchón."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14201,7 +14200,7 @@ msgid ""
 "Remove it before doing anything else."
 msgstr ""
 "Puede que aún haya un lápiz montado.\n"
-"Retírelo antes de nada."
+"Retíralo antes de nada."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
@@ -14215,21 +14214,20 @@ msgstr "El dibujo sale %d mm del alcance del lápiz."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "The disc is not where expected. Check the base, then try again."
-msgstr "El disco no está en su sitio. Revise la base y vuelva a empezar."
+msgstr "El disco no está en su sitio. Revisa la base y vuelve a empezar."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "The pen does not stick out enough. Pull it out 10 mm, then try again."
-msgstr "El lápiz no sobresale bastante. Sáquelo 10 mm y vuelva a empezar."
+msgstr "El lápiz no sobresale bastante. Sácalo 10 mm y vuelve a empezar."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
 msgid "The pen sticks out %d mm. This drawing needs %d. Pull the pen out."
-msgstr ""
-"El lápiz sobresale %d mm. Este dibujo necesita %d. Saque más el lápiz."
+msgstr "El lápiz sobresale %d mm. Este dibujo necesita %d. Saca más el lápiz."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "The pen sticks out too far. Push it back up."
-msgstr "El lápiz sobresale demasiado. Súbalo."
+msgstr "El lápiz sobresale demasiado. Súbelo."
 
 #: src/marlin_stubs/M2020_od3d.cpp
 msgid "Pen mode: CORE One only."
@@ -14237,7 +14235,7 @@ msgstr "Trazado: solo CORE One."
 
 #: src/marlin_stubs/M2020_od3d.cpp
 msgid "File too recent. Update the firmware."
-msgstr "Archivo demasiado reciente. Actualice el firmware."
+msgstr "Archivo demasiado reciente. Actualiza el firmware."
 
 #: src/marlin_stubs/M2020_od3d.cpp
 msgid "Pen file not recognised."
@@ -14308,8 +14306,8 @@ msgid ""
 "Open the door.\n"
 "Keep it open for the whole job: the pen holder sticks out in front."
 msgstr ""
-"Abra la puerta.\n"
-"Déjela abierta durante todo el trabajo: el portalápiz sobresale delante."
+"Abre la puerta.\n"
+"Déjala abierta durante todo el trabajo: el portalápiz sobresale delante."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "It is open"
@@ -14320,7 +14318,7 @@ msgid ""
 "Open the door again.\n"
 "The pen holder would hit it."
 msgstr ""
-"Vuelva a abrir la puerta.\n"
+"Vuelve a abrir la puerta.\n"
 "El portalápiz la tocaría."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14342,7 +14340,7 @@ msgid ""
 "settings."
 msgstr ""
 "Parada de emergencia de puerta activa: el lápiz necesita la puerta abierta. "
-"Desactívela en ajustes."
+"Desactívala en ajustes."
 
 #: src/gui/od3d/screen_menu_od3d.hpp
 msgid "Temperature control"
@@ -14449,7 +14447,7 @@ msgid ""
 "Try again."
 msgstr ""
 "Impresora ocupada.\n"
-"Reinténtelo."
+"Reinténtalo."
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Can't cancel this step"
@@ -14558,7 +14556,7 @@ msgid ""
 "Keep it in hand: the head goes over the pocket."
 msgstr ""
 "Lápiz %d de %d: %s\n"
-"Téngalo en la mano: el cabezal va sobre la cavidad."
+"Tenlo en la mano: el cabezal va sobre la cavidad."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
@@ -14567,14 +14565,14 @@ msgid ""
 "Loosen the screw. Let the pen touch the plate. Tighten."
 msgstr ""
 "Lápiz %d de %d: %s\n"
-"Afloje el tornillo. Deje que el lápiz toque la placa. Apriete."
+"Afloja el tornillo. Deja que el lápiz toque la placa. Aprieta."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
 "Remove the pen from the holder.\n"
 "The head goes over the pocket."
 msgstr ""
-"Retire el lápiz del soporte.\n"
+"Retira el lápiz del soporte.\n"
 "El cabezal va sobre la cavidad."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14628,14 +14626,14 @@ msgid ""
 "Remove the pen."
 msgstr ""
 "Puerta cerrada: trazado detenido.\n"
-"Retire el lápiz."
+"Retira el lápiz."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
 "Remove the base and the sheet.\n"
 "The nozzle will touch the bare bed."
 msgstr ""
-"Retire la base y la hoja.\n"
+"Retira la base y la hoja.\n"
 "La boquilla tocará la cama vacía."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14648,7 +14646,7 @@ msgid ""
 "Remove the pen."
 msgstr ""
 "Choque detectado: trazado detenido.\n"
-"Retire el lápiz."
+"Retira el lápiz."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14656,15 +14654,15 @@ msgid ""
 "Remove it, then start again."
 msgstr ""
 "Soporte del lápiz montado: impresión rechazada.\n"
-"Quítelo y vuelva a empezar."
+"Quítalo y vuelve a empezar."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
 "Raise the bed up to the tip.\n"
 "Stop as soon as it touches."
 msgstr ""
-"Suba la cama hasta la punta.\n"
-"Pare en cuanto toque."
+"Sube la cama hasta la punta.\n"
+"Para en cuanto toque."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
@@ -14727,7 +14725,7 @@ msgid ""
 "Remove the pen screw.\n"
 "It would hit the door glass."
 msgstr ""
-"Quite el tornillo del lápiz.\n"
+"Quita el tornillo del lápiz.\n"
 "Tocaría el cristal."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14741,12 +14739,12 @@ msgid ""
 "Put its cap back on."
 msgstr ""
 "Trazado terminado.\n"
-"Retire el lápiz y su tornillo.\n"
-"Póngale el capuchón."
+"Retira el lápiz y su tornillo.\n"
+"Ponle el capuchón."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen screw mounted: open the door, or remove the screw."
-msgstr "Tornillo del lápiz montado: abra la puerta o quítelo."
+msgstr "Tornillo del lápiz montado: abre la puerta o quítalo."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14783,7 +14781,7 @@ msgid ""
 "Hot nozzle.\n"
 "The screw would hit the door glass."
 msgstr ""
-"Quite el tornillo del lápiz.\n"
+"Quita el tornillo del lápiz.\n"
 "Boquilla caliente.\n"
 "Tocaría el cristal."
 
@@ -14793,7 +14791,7 @@ msgid ""
 "Do not touch the pen."
 msgstr ""
 "Prueba del sensor.\n"
-"No toque el lápiz."
+"No toques el lápiz."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
@@ -14803,8 +14801,8 @@ msgid ""
 "Then let go."
 msgstr ""
 "Prueba del sensor.\n"
-"Empuje la punta del lápiz hacia arriba (no la boquilla): %d g.\n"
-"Luego suelte."
+"Empuja la punta del lápiz hacia arriba (no la boquilla): %d g.\n"
+"Luego suelta."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14812,7 +14810,7 @@ msgid ""
 "Let go of the tip."
 msgstr ""
 "Prueba del sensor.\n"
-"Suelte la punta."
+"Suelta la punta."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14820,7 +14818,7 @@ msgid ""
 "Bring the tip above the disc, then confirm."
 msgstr ""
 "Disco no encontrado.\n"
-"Lleve la punta encima del disco y confirme."
+"Lleva la punta encima del disco y confirma."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14863,7 +14861,7 @@ msgid ""
 "Bring the tip above the disc, then confirm."
 msgstr ""
 "Disco encontrado lejos de su sitio.\n"
-"Lleve la punta encima del disco y confirme."
+"Lleva la punta encima del disco y confirma."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -15368,7 +15366,7 @@ msgstr "Buscar ahora\nLa última ha fallado"
 
 #, c-format
 msgid "Version %s\nInsert a USB drive"
-msgstr "Versión %s\nInserte una memoria USB"
+msgstr "Versión %s\nInserta una unidad USB"
 
 #, c-format
 msgid "Version %s\nDownloading: %d %%"
@@ -15418,9 +15416,9 @@ msgid ""
 "would be loaded. Reopen that screen from the header, press Finish, then "
 "print again."
 msgstr ""
-"La impresora no habla con la MMU durante su actualización USB: no se "
-"cargaría ningún filamento. Vuelva a abrir esa pantalla desde la cabecera, "
-"pulse Terminar y reinicie la impresión."
+"La impresora no habla con el MMU durante su actualización USB: no se "
+"cargaría ningún filamento. Vuelve a abrir esa pantalla desde la cabecera, "
+"pulsa Terminar y reinicia la impresión."
 
 msgid "Unlock the printer"
 msgstr "Liberar la impresora"
@@ -15446,4 +15444,4 @@ msgid ""
 "stay close. Continue?"
 msgstr ""
 "Hasta 600 mm/s y 25000 mm/s2. Los motores pueden perder pasos y desplazar la"
-" pieza: quédese cerca. ¿Continuar?"
+" pieza: quédate cerca. ¿Continuar?"

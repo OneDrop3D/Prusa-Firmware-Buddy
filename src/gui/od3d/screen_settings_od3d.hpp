@@ -147,7 +147,7 @@ class ScreenSetMMU final : public BasicScreenMenu<MI_SECTION<N_("Operation")>, M
     #if HAS_TOOL_MAPPING()
                                MI_TOOL_MAPPING_PRESET,
     #endif
-                               MI_SECTION<N_("Hardware")>, MI_HW_MMU, MI_MMU_USB, MI_MMU_BOOTLOADER_RESULT> {
+                               MI_SECTION<N_("Hardware")>, MI_HW_MMU, MI_MMU_USB, MI_MMU_USB_FRONT, MI_MMU_BOOTLOADER_RESULT> {
 public:
     ScreenSetMMU();
 

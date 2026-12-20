@@ -156,7 +156,11 @@ void step() {
         quiet_z(z_hold_pct);
     }
 
-    // H05-1 : tenus (stylo monté), la demande attend la fin du maintien au lieu d'être jetée (elle ne revient pas)
+    // H05-1 : tenus (stylo monté), la demande attend la fin du maintien au lieu d'être jetée (elle ne revient pas) ;
+    // réveillé entre-temps, elle ne vaut plus (relecture : sinon le stylo retiré après le réveil couperait les moteurs)
+    if (!asleep_flag) {
+        motors_request = false;
+    }
     const bool motors = motors_request.load() && !held;
     if (motors) {
         motors_request = false;

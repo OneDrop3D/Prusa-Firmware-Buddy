@@ -150,17 +150,8 @@ VALEURS = {
     'Purge\nSmall, inside the infill': ['10.0 mm'], 'Retraction\nPushed back exactly on return': ['10.0 mm'],
     'Flow threshold\nThe temperature rises above it': ['30 mm3/s'], 'Maximum rise\n+1 °C per mm3/s above the threshold': ['20 °C'],
 }
-# shortcut: de, cs et pl pas encore raccourcis (audit du 20/12 au soir, passage final des traductions) : à vider ensuite
-EN_ATTENTE = {
-    ('de', 'My filaments\nYour own, order and visibility (Prusa)'),
-    ('de', 'Nozzle expansion\nFixes Z as the hot nozzle grows longer'),
-    ('de', 'Z motor hold\nLower is quieter; Off: the bed may drop'),
-    ('cs', 'Z motor hold\nLower is quieter; Off: the bed may drop'),
-    ('pl', '3D prints with pen holder\nOff if it touches on the right at homing'),
-    ('pl', 'Chamber climate\nMaterial recipes, slow bed cool-down'),
-    ('pl', 'Flow temperature\nHotter before fast moves, MPC only'),
-    ('pl', 'Large PA pattern\nManual: numbered lines, pick by eye'),
-}
+# (langue, msgid) d'une ligne trop longue laissée à raccourcir : vide depuis le passage final des traductions du 20/12
+EN_ATTENTE = set()
 
 
 def lignes_de_menu():

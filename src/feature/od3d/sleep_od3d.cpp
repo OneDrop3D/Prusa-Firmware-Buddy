@@ -106,6 +106,9 @@ void publish(bool takeover, bool lights_off, bool fans_off, bool asleep) {
     lights_flag = lights_off;
     fans_flag = fans_off;
     z_hold_pct = z_hold();
+    if (!asleep) {
+        motors_request = false; // H05-1 (relecture) : réveillé, une coupure laissée en attente par le stylo ne vaut plus
+    }
     asleep_flag = asleep;
 }
 
@@ -156,11 +159,8 @@ void step() {
         quiet_z(z_hold_pct);
     }
 
-    // H05-1 : tenus (stylo monté), la demande attend la fin du maintien au lieu d'être jetée (elle ne revient pas) ;
-    // réveillé entre-temps, elle ne vaut plus (relecture : sinon le stylo retiré après le réveil couperait les moteurs)
-    if (!asleep_flag) {
-        motors_request = false;
-    }
+    // H05-1 : tenus (stylo monté), la demande attend la fin du maintien au lieu d'être jetée (elle ne revient pas ;
+    // publish() l'oublie au réveil)
     const bool motors = motors_request.load() && !held;
     if (motors) {
         motors_request = false;

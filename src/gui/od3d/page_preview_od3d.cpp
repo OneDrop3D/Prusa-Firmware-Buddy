@@ -120,7 +120,7 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
         ui::value(c, preview::mesh(m.map_offered), { .label = ui::tr(N_("Bed mesh")), .value = ui::tr(m.mesh_reuse ? N_("Reused") : N_("Probed")), .look = ui::Look::raised }, ui::state(m.chrome.focus, P::tag_mesh));
     }
     if (m.map_offered) {
-        ui::button(c, preview::map(), { .label = ui::tr(N_("Map colours")) }, ui::state(m.chrome.focus, P::tag_map, m.can_print));
+        ui::button(c, preview::map(), { .label = ui::tr(N_("Map colours")) }, ui::state(m.chrome.focus, P::tag_map, m.can_map));
     }
 }
 

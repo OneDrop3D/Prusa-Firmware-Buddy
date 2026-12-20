@@ -179,7 +179,7 @@ PreviewExample example_preview_no_usb() {
     p.m.speed = ui::raw("Tr\xC3\xA8s rapide");
     p.m.speed_percent = ui::raw("160 %");
     p.m.plate = ui::raw("Prusa");
-    p.m.can_print = false;
+    p.m.can_print = p.m.can_map = false;
     p.m.chrome.focus = PreviewModel::tag_plate;
     return p;
 }
@@ -197,7 +197,7 @@ PreviewExample example_preview_no_mmu() {
 /// Une impression en cours : ni « Imprimer », ni « Associer les couleurs », ni « Plateau » (PAGES-6)
 PreviewExample example_preview_printing() {
     PreviewExample p = example_preview();
-    p.m.can_print = p.m.can_plate = false;
+    p.m.can_print = p.m.can_map = p.m.can_plate = false;
     p.m.chrome.focus = PreviewModel::tag_speed;
     return p;
 }

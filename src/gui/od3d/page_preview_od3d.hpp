@@ -51,6 +51,7 @@ struct PreviewModel {
     bool map_offered = true; ///< « Associer les couleurs » : pas avec un seul emplacement (MMU désactivé), rien à associer
     bool can_plate = true; ///< pas d'impression en cours : le plateau ne change pas sous elle
     bool can_print = true; ///< clé présente, pas d'impression en cours : sinon « Imprimer » et « Associer » sont inactifs
+    bool can_map = true; ///< et le MMU répond : sinon « Associer » est inactif
 
     /// Fichier stylo (T129) : les stylos à la place des bobines (slots : pastille look.filament, « 1 · Noir »), amounts
     /// « Stylos : 2 », le pictogramme d'un stylo sans image ; à droite « Tracé au stylo », la feuille A5 et le rappel de la

@@ -1864,7 +1864,11 @@ template <size_t... I>
 ScreenPreview::ScreenPreview(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<PreviewModel, draw_preview>, &model, &model.chrome, style::page_area)
     , mesh_offered(mesh_memory::offered())
+#if HAS_MMU2()
+    , map_offered(atelier::mmu_enabled())
+#else
     , map_offered(get_num_of_enabled_tools() > 1)
+#endif
     , header(this, _("Before printing"), true)
     , thumb(this, preview::image(), path.data())
     , zones { ui::Zone(this, preview::target(I, mesh_offered, map_offered), I)... } // les options, puis « Imprimer » : la molette les parcourt dans cet ordre
@@ -2162,6 +2166,10 @@ void ScreenPreview::update_buttons() {
     if (const bool active = can_print(); active != model.can_print) {
         model.can_print = active;
         zones[PreviewModel::tag_print].enable(active); // inactif : grisé, la molette passe à côté
+    }
+    // PAGES-1 : le MMU se connecte encore, Prusa n'a rien à associer et lancerait l'impression
+    if (const bool active = model.can_print && get_num_of_enabled_tools() > 1; active != model.can_map) {
+        model.can_map = active;
         zones[PreviewModel::tag_map].enable(active);
     }
     // PAGES-6 : le plateau posé change le lit de l'impression en cours, comme dans Réglages › Plateau (pas can_print() : sans

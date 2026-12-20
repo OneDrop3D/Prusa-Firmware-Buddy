@@ -14062,7 +14062,7 @@ msgstr "Kreslení perem"
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "A5 sheet"
-msgstr "List A5"
+msgstr "Papír A5"
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "Door open. Remove the pen before starting."
@@ -14253,7 +14253,7 @@ msgid ""
 "Same base, new sheet?\n"
 "No homing, no bed measurement."
 msgstr ""
-"Stejná základna, nový list?\n"
+"Stejná základna, nový papír?\n"
 "Bez homingu a bez měření podložky."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14277,7 +14277,7 @@ msgid ""
 "Remove the base and the sheet.\n"
 "The nozzle will touch the bare bed."
 msgstr ""
-"Odeberte základnu a list.\n"
+"Odeberte základnu a papír.\n"
 "Tryska se dotkne holé podložky."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp

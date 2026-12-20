@@ -14174,7 +14174,7 @@ msgstr "Rysowanie"
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "A5 sheet"
-msgstr "Arkusz A5"
+msgstr "Kartka A5"
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "Door open. Remove the pen before starting."

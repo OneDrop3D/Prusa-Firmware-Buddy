@@ -12954,7 +12954,7 @@ msgid ""
 "Ultra fast\n"
 "250%"
 msgstr ""
-"Ultra rychlý\n"
+"Ultrarychlý\n"
 "250%"
 
 #: src/gui/od3d/screen_objects_od3d.cpp

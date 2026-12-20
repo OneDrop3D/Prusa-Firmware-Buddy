@@ -110,7 +110,7 @@ void draw_temperatures(ui::Canvas &c, const TemperaturesModel &m) {
         ui::value(c, temps::fan(i), { .label = ui::tr(fan_labels[i]), .value = f.value, .icon = fan_icons[i], .accessory = f.accessory, .accessory_on_value = true }, st);
     }
     ui::button(c, temps::action(0), { .label = ui::tr(N_("Preheat...")), .icon = &img::preheat_white_16x16, .look = ui::Look::primary }, ui::state(m.chrome.focus, M::tag_preheat, m.idle));
-    ui::button(c, temps::action(1), { .label = ui::tr(N_("Presets")) }, ui::state(m.chrome.focus, M::tag_presets));
+    ui::button(c, temps::action(1), { .label = ui::tr(N_("Filaments")) }, ui::state(m.chrome.focus, M::tag_presets));
     ui::button(c, temps::action(2), { .label = ui::tr(N_("Cool down")) }, ui::state(m.chrome.focus, M::tag_cooldown, m.idle));
 }
 

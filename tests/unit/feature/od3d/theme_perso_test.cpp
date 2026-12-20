@@ -173,6 +173,13 @@ TEST_CASE("od3d theme perso: rangement, remplacement, budget, retrait", "[od3d][
     }
     CHECK(theme::boot_art(true)); // l'image de démarrage du fichier
     CHECK(theme::boot_art(false)); // de nouveau l'illustration
+    // GUI-1 : un thème sans image de fond ne montre pas celle du thème précédent, même après l'image de démarrage
+    t.art = 0;
+    theme::apply(t);
+    CHECK_FALSE(theme::active());
+    CHECK(theme::under(style::canvas, 470, 10) == style::canvas);
+    CHECK(theme::boot_art(true));
+    CHECK_FALSE(theme::boot_art(false));
     theme::release();
 
     CHECK(tp::remove(1) == tp::Error::ok);

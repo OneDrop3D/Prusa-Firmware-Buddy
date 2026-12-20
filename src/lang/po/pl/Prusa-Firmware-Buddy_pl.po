@@ -14079,7 +14079,7 @@ msgstr "Są otwarte"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "I removed it"
-msgstr "Zdjąłem go"
+msgstr "Zdjęty"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Is the pen holder staying on?"

@@ -13967,7 +13967,7 @@ msgstr "Jsou otevřená"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "I removed it"
-msgstr "Sundal jsem"
+msgstr "Sundáno"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Is the pen holder staying on?"

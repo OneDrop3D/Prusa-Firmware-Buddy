@@ -12839,7 +12839,7 @@ msgstr "Prochain changement dans %s"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Options"
-msgstr "Réglages"
+msgstr "Options"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 #: src/gui/od3d/screen_climate_od3d.cpp

@@ -14949,9 +14949,5 @@ msgstr "Pas chargée"
 
 #: src/gui/od3d/widgets_od3d.cpp
 #, c-format
-msgid ""
-"Slot %d: %d g\n"
-"running low"
-msgstr ""
-"Emplacement %d : %d g\n"
-"presque vide"
+msgid "Slot %d: %d g\nrunning low"
+msgstr "Empl. %d : %d g\npresque vide"

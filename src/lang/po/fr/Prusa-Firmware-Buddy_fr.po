@@ -10867,7 +10867,7 @@ msgstr "Aucune vitesse ne ressort : pas de vitesse critique."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Pressure advance"
-msgstr "Avance de pression"
+msgstr "Avance pression"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
@@ -12941,8 +12941,8 @@ msgid "Slot %d PA unsure (K = %s), slicer PA kept"
 msgstr "PA de l'emplacement %d incertain (K = %s), PA du trancheur gardé"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Unsure: slicer PA used"
-msgstr "Incertain : PA du trancheur utilisé"
+msgid "Slicer PA used"
+msgstr "PA du trancheur"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 #: src/gui/od3d/screen_spool_calib_od3d.cpp

@@ -357,7 +357,7 @@ PaPage pa(const char *k, const char *sub, const char *alert, bool curve, Measure
     PaPage p { .m = { .chrome = chrome_of("Emplacement 2 \xC2\xB7 PA", 2), .foot = f } };
     p.m.value = { .label = ui::tr(N_("Pressure advance")), .value = ui::raw(k), .sub = ui::raw(sub), .big = true };
     p.m.spool = ui::raw("PLA Prusament");
-    p.m.alert = ui::raw(alert);
+    p.m.alert = ui::tr(alert); // un msgid, ou le texte français d'exemple
     p.m.curve = curve;
     p.m.k = { ui::raw("0.020"), ui::raw("0.035"), ui::raw("0.050") };
     p.m.waves = 0b111;
@@ -393,7 +393,7 @@ void pas() {
     MeasureFoot e = foot("Peu s\xC3\xBBr (K = 0.0610) : choisissez la meilleure ligne.", pa_lines, Tone::warning);
     e.buttons = f.buttons;
     e.enabled = 0b111;
-    show("calib-pa-echec", pa("0.0610", "Confiance 31/100", "Peu s\xC3\xBBr : PA du trancheur", true, e));
+    show("calib-pa-echec", pa("0.0610", "Confiance 31/100", N_("Slicer PA used"), true, e));
 
     PaLinesModel l { .chrome = chrome_of("Emplacement 2 \xC2\xB7 Meilleure ligne", 2), .count = 15, .saved = 6 };
     l.help = ui::raw(keep("La ligne 1 est \xC3\xA0 l'avant ; comptez les traits \xC3\xA0 droite de chaque ligne (trait long = 5). Choisissez la ligne la plus r\xC3\xA9guli\xC3\xA8re.", pa_help_lines));

@@ -204,7 +204,7 @@ void ScreenPa::show_values() {
     atelier::spool_name(spool_text, FilamentType::for_tool(VirtualToolIndex::from_raw(slot)));
     alert_text[0] = '\0';
     if (rec.has_k() && !rec.applies()) {
-        _("Unsure: slicer PA used").copyToRAM(alert_text.data(), alert_text.size()); // M-10 : un K trop peu sûr compte comme mesuré, mais celui du trancheur sert
+        _("Slicer PA used").copyToRAM(alert_text.data(), alert_text.size()); // M-10 : un K trop peu sûr compte comme mesuré, mais celui du trancheur sert
     } else if (pa::needs_measure(slot)) {
         _("PA to measure").copyToRAM(alert_text.data(), alert_text.size());
     }

@@ -59,14 +59,14 @@ Cooldown::Step Cooldown::step(const Inputs &in) {
         active_ = false;
         return { Action::finish, 0 };
     }
-    if (static_cast<uint32_t>(in.now_ms - last_step_ms_) < uint32_t(params_.interval_min) * 60 * 1000) {
-        return {};
-    }
     if (in.nozzle_heating) {
         // Une buse chauffe : l'imprimante sert à autre chose. On ne pose plus rien (chaque consigne relance le minuteur
         // de sécurité de Prusa, qui doit garder la main sur une buse chaude) ; le plateau reste à sa consigne
         active_ = false;
         return { Action::abort, in.bed_target };
+    }
+    if (static_cast<uint32_t>(in.now_ms - last_step_ms_) < uint32_t(params_.interval_min) * 60 * 1000) {
+        return {};
     }
     last_step_ms_ = in.now_ms;
     int16_t next = static_cast<int16_t>(target_ - params_.step_c);

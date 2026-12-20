@@ -11380,7 +11380,7 @@ msgstr "Muzyka"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Hit test"
-msgstr "Test ud."
+msgstr "Test uderz."
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "probing"

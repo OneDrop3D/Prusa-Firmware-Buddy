@@ -11272,7 +11272,7 @@ msgstr "Hudba"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Hit test"
-msgstr "Náraz"
+msgstr "Test nárazu"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "probing"

@@ -250,7 +250,8 @@ void spool_ended(uint8_t slot, bool empty, bool relayed) {
 }
 
 void spool_refilled(uint8_t slot) {
-    if (runout.refilled(slot) && MMU2::mmu2.FindaDetectsFilament()) {
+    // MMU-13 : MMU coupé, pas de FINDA : le chargement de Prusa a vu le filament au capteur de l'extrudeur
+    if (runout.refilled(slot) && (!MMU2::mmu2.Enabled() || MMU2::mmu2.FindaDetectsFilament())) {
         modify(slot, [](const Record &r) { return spool_usage::new_spool(r, r.net_g); });
     }
 }

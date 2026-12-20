@@ -92,7 +92,7 @@ void MI_UPDATE_NOW::click(IWindowMenu &) {
     const State state = update::status().state;
     if (state != State::ready && state != State::manual) {
         update::look();
-    } else if (MsgBoxQuestion(_("The printer restarts to install the update, as soon as it is cold. Continue?"), Responses_YesNo) == Response::Yes) {
+    } else if (MsgBoxQuestion(_("The printer restarts to install the update, as soon as it is cold. Continue?"), Responses_YesNo, 1) == Response::Yes) {
         update::install_now();
     }
 }

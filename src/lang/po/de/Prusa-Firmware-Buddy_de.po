@@ -12896,7 +12896,7 @@ msgid ""
 "No touch, knob or job, 1 to 240 min"
 msgstr ""
 "Zeit\n"
-"Ohne Touch oder Job, 1 bis 240 Min."
+"Ohne Touch, Knopf, Druck, 1-240 Min."
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Sleep delay"

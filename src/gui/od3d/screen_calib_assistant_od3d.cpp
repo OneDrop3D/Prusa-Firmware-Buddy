@@ -54,6 +54,7 @@
 #include <option/has_hotend_type_support.h>
 #include <tool_index.hpp>
 #include <time_tools.hpp>
+#include <timing.h>
 #include <ctime>
 #include <i18n.h>
 #include <img_resources.hpp>
@@ -82,6 +83,11 @@ namespace {
     constexpr uint8_t tag_a = tag_foot;
     constexpr uint8_t tag_b = tag_foot + 1;
     constexpr uint8_t tag_c = tag_foot + 2;
+
+    /// NAV-20 : comme le guide du stylo (C5), les boutons du pied ne répondent qu'au bout de ce temps après un changement
+    /// d'étape : « C'est fait » (chaussette retirée) puis « Continuer » au même endroit, un double appui validait les deux
+    constexpr uint32_t foot_guard_ms = 400;
+    uint32_t stage_shown_ms = 0; ///< ticks_ms() du dernier changement des boutons du pied
 
     enum class Stage : uint8_t {
         idle,
@@ -1663,6 +1669,7 @@ void ScreenCalibAssistant::show() {
     ui::Zone *const zones[] = { &button_a, &button_b, &button_c };
     if (const uint8_t stage_key = uint8_t(flow.stage); stage_key != buttons_stage) {
         buttons_stage = stage_key;
+        stage_shown_ms = ticks_ms();
         const char *const labels[] = { s.a, s.b, s.c };
         constexpr ui::Look looks[] = { ui::Look::primary, ui::Look::raised, ui::Look::outline };
         for (uint8_t i = 0; i < std::size(labels); ++i) {
@@ -1691,6 +1698,9 @@ void ScreenCalibAssistant::show() {
 }
 
 void ScreenCalibAssistant::clicked(uint8_t tag) {
+    if (tag < tag_body && ticks_ms() - stage_shown_ms < foot_guard_ms) { // les boutons du pied (tag_foot + colonne)
+        return; // NAV-20 : étape nouvelle depuis moins de 400 ms : un second appui à l'aveugle ne la valide pas
+    }
     if (tag >= tag_body && size_t(tag - tag_body) < tiles_shown) {
         const Entry &e = entries[tile_entry[tag - tag_body]];
         if (!e.automatic) {

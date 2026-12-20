@@ -712,6 +712,9 @@ void init_error_screen() {
 
 #if HAS_GUI()
     init_only_littlefs();
+    // OneDrop3D (BASE-1) : la réinitialisation d'usine passe par ici ; sans nos réglages en mémoire, elle effaçait aussi ceux à
+    // garder, et des réglages repris de l'EEPROM au même démarrage n'étaient jamais écrits
+    od3d::store::init();
 
     displayTaskHandle = create_task("display", gui_error_run, TASK_PRIORITY_DISPLAY_TASK, task_stack.display, task_control_block.display);
 #endif

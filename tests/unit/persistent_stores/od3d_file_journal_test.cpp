@@ -206,6 +206,26 @@ TEST_CASE("od3d::file_journal : réinitialisation d'usine, seuls les éléments 
     }
 }
 
+// BASE-1 : la réinitialisation se fait après un redémarrage (écran d'erreur), dans un magasin tout neuf
+TEST_CASE("od3d::file_journal : réinitialisation après un redémarrage, le fichier relu d'abord garde ce qu'il faut") {
+    fresh_start();
+    {
+        FileStore before {};
+        fj::open(before, file(), false);
+        before.theme.set(4);
+        before.expansion.set(2, 555);
+    }
+    reboot();
+    FileStore s {};
+    fj::open(s, file(), false); // od3d::store::init() de init_error_screen()
+    fj::reset(s, file(), 0);
+    reboot();
+    FileStore r {};
+    fj::open(r, file(), false);
+    CHECK(r.theme.get() == 4);
+    CHECK(r.expansion.get(2) == 555);
+}
+
 // ---- IMP-501 : effacements de la flash par écriture, sur une LittleFS en RAM réglée comme celle de la W25X ----
 // (littlefs_flash_device.hpp : lecture et programmation à l'octet, blocs de 4096, cache de 512, lookahead de 16)
 

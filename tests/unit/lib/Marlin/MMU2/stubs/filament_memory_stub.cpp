@@ -10,5 +10,6 @@ bool take_print_start_tool_change() {
 }
 
 void start_short_purge() {}
+void forget_start_purge() {}
 
 } // namespace od3d::filament_memory

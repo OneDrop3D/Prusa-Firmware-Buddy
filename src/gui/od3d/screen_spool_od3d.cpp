@@ -4,6 +4,7 @@
 #include "menu_od3d.hpp"
 #include "op_status_gui_od3d.hpp"
 #include "page_mmu_speed_od3d.hpp" // measure::note_columns
+#include "print_info_od3d.hpp"
 #include "value_editor_od3d.hpp"
 
 #include <algorithm>
@@ -382,9 +383,9 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
 namespace {
     using UsageTag = SpoolUsageModel::Tag;
 
-    /// Valeur d'une ligne
+    /// Valeur d'une ligne : « 1 kg » comme le poids choisi dans l'assistant (pas « 1000 g »)
     void set_grams(std::array<char, 16> &out, float grams) {
-        snprintf(out.data(), out.size(), "%d g", int(std::lround(grams)));
+        print_info::format_grams(grams, out.data(), out.size());
     }
 } // namespace
 
@@ -423,7 +424,7 @@ void ScreenSpoolUsage::refresh() {
     if (usage) {
         set_grams(model.weight, usage->remaining_g);
         if (usage->g_per_mm > 0) {
-            snprintf(model.detail.data(), model.detail.size(), "~ %d m · %d %%", int(usage->remaining_g / usage->g_per_mm / 1000), usage->fill_percent());
+            snprintf(model.detail.data(), model.detail.size(), "~%d m · %d %%", int(usage->remaining_g / usage->g_per_mm / 1000), usage->fill_percent());
         }
         set_grams(model.values[UsageTag::tag_net], usage->net_g);
         set_grams(model.values[UsageTag::tag_remaining], usage->remaining_g);

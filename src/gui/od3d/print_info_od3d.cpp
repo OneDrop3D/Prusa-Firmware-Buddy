@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <bit>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -163,6 +164,15 @@ void format_hm(uint32_t seconds, char *buf, size_t size) {
         snprintf(buf, size, "%u min", unsigned(seconds / 60)); // pas « 0 h 25 »
     } else {
         snprintf(buf, size, "%u h %02u", unsigned(seconds / 3600), unsigned(seconds / 60 % 60));
+    }
+}
+
+void format_grams(float grams, char *buf, size_t size) {
+    const long g = std::lround(grams);
+    if (g >= 1000 && g % 1000 == 0) {
+        snprintf(buf, size, "%ld kg", g / 1000);
+    } else {
+        snprintf(buf, size, "%ld g", g);
     }
 }
 

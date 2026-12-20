@@ -22,6 +22,18 @@ TEST_CASE("durée du trancheur") {
     CHECK(std::string(buf) == "1 h 00");
 }
 
+TEST_CASE("poids : grammes, kilos ronds") {
+    char buf[16];
+    format_grams(523.4f, buf, sizeof(buf));
+    CHECK(std::string(buf) == "523 g");
+    format_grams(1000.f, buf, sizeof(buf));
+    CHECK(std::string(buf) == "1 kg");
+    format_grams(2000.2f, buf, sizeof(buf));
+    CHECK(std::string(buf) == "2 kg");
+    format_grams(1250.f, buf, sizeof(buf));
+    CHECK(std::string(buf) == "1250 g");
+}
+
 TEST_CASE("métadonnées : grammes, outils utilisés, matières") {
     FileInfo info;
     parse_metadata(info, "filament used [g]", "3.72, 0.00, 1.50, 0.0001");

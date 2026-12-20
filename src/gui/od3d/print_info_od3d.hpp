@@ -72,6 +72,9 @@ uint32_t parse_duration(std::string_view text);
 /// « 2 h 14 » : heures, puis minutes sur deux chiffres (maquette) ; sous une heure, « 25 min »
 void format_hm(uint32_t seconds, char *buf, size_t size);
 
+/// « 523 g » ; un nombre rond de kilos en kilos, comme les poids neufs proposés (« 1 kg », « 2 kg »)
+void format_grams(float grams, char *buf, size_t size);
+
 /// Retrait du bord gauche (et du droit) d'un rectangle arrondi de hauteur h et de rayon r à la ligne y,
 /// même règle que display::draw_rounded_rect (dedans si dx² + dy² < r²)
 int corner_inset(int y, int h, int r);

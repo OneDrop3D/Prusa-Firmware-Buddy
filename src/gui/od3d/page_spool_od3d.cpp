@@ -84,7 +84,7 @@ void draw_spool_usage(ui::Canvas &c, const SpoolUsageModel &m) {
     // La bobine, son reste en grand, la longueur et le remplissage, le nom, « Bientôt vide »
     if (c.touches(u::card)) {
         ui::body(c, u::card, ui::skin(ui::Look::card, {}, c.ground()));
-        const Rect16 in = layout::inset(u::card, style::gap_s); // les textes : toute la largeur (« ~ 650 m · 100 % »)
+        const Rect16 in = layout::inset(u::card, style::gap_s); // les textes : toute la largeur (« ~650 m · 100 % »)
         c.spool(point_i16_t { int16_t(in.Left() + (in.Width() - style::spool_hero) / 2), int16_t(u::card.Top() + style::pad) }, m.look, style::spool_hero);
         const int16_t lh = style::line_h(style::font_body), vh = style::line_h(style::font_value);
         Rect16 line(in.Left(), int16_t(u::card.Top() + style::pad + style::spool_hero + style::gap), in.Width(), vh);

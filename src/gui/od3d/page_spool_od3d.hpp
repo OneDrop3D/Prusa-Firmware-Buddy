@@ -116,7 +116,7 @@ struct SpoolUsageModel {
     ui::Chrome chrome {}; ///< chrome.focus : la cible ciblée (Tag)
     spool::Look look {};
     std::array<char, 16> weight {}; ///< « 523 g », « - »
-    std::array<char, 24> detail {}; ///< « ~ 175 m · 52 % »
+    std::array<char, 24> detail {}; ///< « ~175 m · 52 % »
     std::array<char, 24> name {}; ///< « PLA blanc »
     bool low = false; ///< sous le seuil d'alerte : reste « à faire », « Bientôt vide »
     std::array<std::array<char, 16>, 3> values {}; ///< poids net, reste, alerte

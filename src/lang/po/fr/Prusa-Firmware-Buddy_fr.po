@@ -12423,7 +12423,7 @@ msgstr "Le bootloader du MMU ne répond pas. Débranchez et rebranchez son micro
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Delay\nNo touch, knob or job, 1 to 240 min"
-msgstr "Délai\nSans toucher, molette ni travail, 1 à 240 min"
+msgstr "Délai\nSans usage ni travail, 1 à 240 min"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Sleep delay"

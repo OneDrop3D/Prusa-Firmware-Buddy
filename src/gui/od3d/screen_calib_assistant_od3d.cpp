@@ -1158,8 +1158,11 @@ namespace {
         }
         if (const auto &a = assistant::numbers_after(Test::accel_limit); done(Test::accel_limit) && (a[0] != none || a[1] != none)) {
             next(N_("max accel."));
-            w.add(" X %d, Y %d mm/s2", int(a[0] == none ? assistant::numbers_before(Test::accel_limit)[0] : a[0]),
-                int(a[1] == none ? assistant::numbers_before(Test::accel_limit)[1] : a[1]));
+            for (uint8_t i = 0; i < 2; ++i) { // CALIB-15 : « -- » comme le détail, jamais la limite M201 déjà réglée
+                w.add(i ? ", %c " : " %c ", "XY"[i]);
+                w.scaled(a[i], 1);
+            }
+            w.add(" mm/s2");
         }
         if (const auto &a = assistant::numbers_after(Test::shaper_check); done(Test::shaper_check) && (a[0] != none || a[1] != none)) {
             next(N_("filter removes"));

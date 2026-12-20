@@ -8,9 +8,10 @@
 
 namespace od3d::gesture {
 
-/// Toucher : le doigt a bougé de 5 px au plus sur chaque axe, partout (T169a, retour du 13/12 : « je n'arrive pas à
-/// cliquer sur les blocs »). Chez Prusa : 0 px, 3 px dans les seuls claviers de saisie (LenientClickGuard)
-inline constexpr int16_t click_max = 5;
+/// Toucher : le doigt a bougé de 9 px au plus sur chaque axe, partout (T169a, retour du 13/12 : « je n'arrive pas à
+/// cliquer sur les blocs » ; H17-1 : jusqu'au défilement, sans trou entre les deux). Chez Prusa : 0 px, 3 px dans les
+/// seuls claviers de saisie (LenientClickGuard)
+inline constexpr int16_t click_max = 9;
 /// Défilement vertical d'une liste : comme Prusa, dès 10 px et surtout vertical
 inline constexpr int16_t scroll_min = 10;
 /// Balayage horizontal (retour) : au moins 60 px, surtout horizontal, en moins de 600 ms. Un toucher un peu glissé, un
@@ -61,8 +62,8 @@ inline ScreenEpoch screen_epoch;
 /// baisser pour fermer le menu »)
 namespace pull {
 
-    /// Le doigt saisit la fiche dès 6 px vers le bas, surtout vertical ; avant, c'est encore un toucher ou un balayage
-    inline constexpr int16_t grab_min = 6;
+    /// Le doigt saisit la fiche dès 10 px vers le bas, surtout vertical ; avant, c'est encore un toucher ou un balayage
+    inline constexpr int16_t grab_min = 10;
     static_assert(click_max < grab_min, "un toucher ne saisit jamais la fiche");
     constexpr bool grabs(int16_t dx, int16_t dy) {
         return dy >= grab_min && dy > (dx < 0 ? -dx : dx);

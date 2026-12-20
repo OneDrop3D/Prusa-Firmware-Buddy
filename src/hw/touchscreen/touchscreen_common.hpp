@@ -37,7 +37,7 @@ class Touchscreen_Base {
 
 public:
     /// Guard that allows passing less precise taps as clicks (disabled by default to prevent accidental clickings)
-    /// OneDrop3D (T169a) : sans effet, un toucher est pris à 5 px près partout (od3d::gesture::click_max)
+    /// OneDrop3D (T169a) : sans effet, un toucher est pris à 9 px près partout (od3d::gesture::click_max)
     class LenientClickGuard {
 
     public:

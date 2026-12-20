@@ -124,7 +124,7 @@ void ValueEditor::follow_finger() {
     }
     const int16_t start_x = touchscreen.held_start().x;
     if (!dragged && std::abs(at->x - start_x) <= gesture::click_max) {
-        return; // pas encore un glissement : un toucher reste un toucher (T169a : 5 px près)
+        return; // pas encore un glissement : un toucher reste un toucher (T169a : 9 px près)
     }
     dragged = true;
     const Rect16 bar = value_sheet::bar();

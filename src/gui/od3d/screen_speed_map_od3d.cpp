@@ -119,7 +119,7 @@ void ScreenSpeedMap::show_info() {
         // Au-dessus de reliable_speed(), l'accéléromètre ne voit plus la vibration des pas : une barre haute compte, son
         // absence ne prouve rien
         show_note(*this, model.foot, note_text,
-            (any ? _("Orange bars: speeds to avoid. Above %d mm/s, the accelerometer misses some vibrations.")
+            (any ? _("Colored bars: speeds to avoid. Above %d mm/s, the accelerometer misses some vibrations.")
                  : _("No critical speed up to %d mm/s, the limit of the accelerometer."))
                 .formatted(params, int(speed_map::reliable_speed())),
             style::Tone::ok);

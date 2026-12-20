@@ -33,9 +33,10 @@ struct MmuUsbModel {
 namespace mmu_usb_page {
     inline constexpr Rect16 body = layout::body(MmuUsbModel::note_lines);
     inline constexpr Rect16 bar = layout::bottom(body, style::h_bar);
-    /// Les deux boutons à droite du pied, comme avant (« Installer » n'existe que par le port avant)
-    constexpr Rect16 button(uint8_t tag) {
-        return layout::footer_button(uint8_t(tag + 1));
+    /// L'action principale en bas à gauche (STYLE.md § 6) : « Installer » (port avant seulement), ou sinon « Terminer » ;
+    /// « Terminer » / « Fermer » en dernière colonne quand « Installer » est là
+    constexpr Rect16 button(uint8_t tag, bool install) {
+        return layout::footer_button(tag == MmuUsbModel::tag_install || !install ? 0 : 2);
     }
 } // namespace mmu_usb_page
 

@@ -59,10 +59,12 @@ void ValueEditor::show() {
     const bool special = config.special_value == value;
     model.digits[0] = '\0';
     if (!special) {
+        // Une valeur qui peut être négative montre son signe (« +0.10 » : le sens d'un décalage, comme le bloc qui l'ouvre)
+        const bool signed_value = config.min_value < 0;
         if (config.max_decimal_places == 0) {
-            snprintf(model.digits.data(), model.digits.size(), "%ld", std::lround(value));
+            snprintf(model.digits.data(), model.digits.size(), signed_value ? "%+ld" : "%ld", std::lround(value));
         } else {
-            snprintf(model.digits.data(), model.digits.size(), "%.*f", config.max_decimal_places, static_cast<double>(value));
+            snprintf(model.digits.data(), model.digits.size(), signed_value ? "%+.*f" : "%.*f", config.max_decimal_places, static_cast<double>(value));
         }
     }
     model.unit = special ? ui::of(_(config.special_value_str)) : unit ? ui::raw(unit)

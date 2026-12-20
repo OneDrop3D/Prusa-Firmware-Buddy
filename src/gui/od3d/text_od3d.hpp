@@ -164,9 +164,31 @@ struct Line {
     size_t columns_used = 0;
 };
 
+/// L'espace s[i] tient ce qui l'entoure, comme une espace insécable (les .po n'en ont pas) : avant « : ; ! ? », et entre
+/// un nombre et son unité, un mot de 4 octets au plus qui commence par une lettre, « % » ou « ° » (« 60 g. », « 9 mm »)
+constexpr bool glued_space(std::string_view s, size_t i) {
+    if (i + 1 >= s.size()) {
+        return false;
+    }
+    const char n = s[i + 1];
+    if (n == ':' || n == ';' || n == '!' || n == '?') {
+        return true;
+    }
+    if (i == 0 || s[i - 1] < '0' || s[i - 1] > '9') {
+        return false;
+    }
+    const bool letter = (n >= 'a' && n <= 'z') || (n >= 'A' && n <= 'Z') || n == '%' || static_cast<unsigned char>(n) == 0xC2; // 0xC2 : « ° », « µ »
+    size_t end = i + 1;
+    while (end < s.size() && s[end] != ' ' && s[end] != '\n' && s[end] != '.' && s[end] != ',' && s[end] != ')') {
+        ++end;
+    }
+    return letter && end - (i + 1) <= 4;
+}
+
 /// LA coupure des paragraphes (ui::paragraph, ui::note, ui::sheet, ui::button, wrap) : la ligne de s qui commence à from,
-/// coupée à la dernière espace pour tenir en columns caractères (UTF-8 : les octets de suite ne comptent pas) ; un '\n'
-/// la finit ; un mot plus long qu'une ligne y reste entier (l'appelant le finit par « ... »)
+/// coupée à la dernière espace pour tenir en columns caractères (UTF-8 : les octets de suite ne comptent pas), sauf une
+/// espace qui tient ce qui l'entoure (glued_space) ; un '\n' la finit ; un mot plus long qu'une ligne y reste entier
+/// (l'appelant le finit par « ... »)
 constexpr Line next_line(std::string_view s, size_t from, size_t columns) {
     Line l { from, s.size(), s.size(), 0 };
     size_t chars = 0, space = std::string_view::npos, chars_at_space = 0;
@@ -178,7 +200,7 @@ constexpr Line next_line(std::string_view s, size_t from, size_t columns) {
         if ((static_cast<unsigned char>(c) & 0xC0) == 0x80) {
             continue;
         }
-        if (c == ' ') {
+        if (c == ' ' && !glued_space(s, i)) {
             if (chars >= columns) {
                 return { from, i, i + 1, chars }; // la ligne est pleine juste avant cette espace
             }

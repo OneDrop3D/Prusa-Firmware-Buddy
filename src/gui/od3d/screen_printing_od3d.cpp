@@ -101,8 +101,9 @@ namespace {
     uint32_t end_for = marlin_server::TIME_TO_END_INVALID;
     time_t end_at = 0;
 
-    /// Heure locale de fin, « 21:48 » (ou « 9:48pm » en 12 h) ; un autre jour, son nom devant (« Lun 03:14 »), au-delà de
-    /// 6 jours la date (« 12-24 03:14 »), comme l'écran de Prusa (PAGES-4) ; false si l'heure ou l'estimation manque
+    /// Heure locale de fin, « 21:48 » (ou « 09:48 PM » en 12 h, comme l'heure de l'en-tête, DESIGN-9) ; un autre jour, son
+    /// nom devant (« Lun 03:14 »), au-delà de 6 jours la date (« 12-24 03:14 »), comme l'écran de Prusa (PAGES-4) ; false si
+    /// l'heure ou l'estimation manque
     bool format_end_time(uint32_t time_to_end, std::span<char> out) {
         if (time_to_end == marlin_server::TIME_TO_END_INVALID || time_to_end > 60 * 60 * 24 * 365) {
             return false;
@@ -131,12 +132,8 @@ namespace {
             n += snprintf(out.data() + n, out.size() - n, " ");
             n = std::min(n, out.size() - 1);
         }
-        if (time_tools::get_time_format() == time_tools::TimeFormat::_24h) {
-            snprintf(out.data() + n, out.size() - n, "%02d:%02d", tm.tm_hour, tm.tm_min);
-        } else {
-            snprintf(out.data() + n, out.size() - n, "%d:%02d%s", (tm.tm_hour + 11) % 12 + 1, tm.tm_min, tm.tm_hour < 12 ? "am" : "pm");
-        }
-        return true;
+        const bool h24 = time_tools::get_time_format() == time_tools::TimeFormat::_24h;
+        return strftime(out.data() + n, out.size() - n, h24 ? "%H:%M" : "%I:%M %p", &tm) > 0; // les formats de time_tools.cpp
     }
 
 } // namespace
@@ -492,8 +489,8 @@ void ScreenPrinting::update_pen() {
     if (assign_text(model.pen_line, p.pen.data())) {
         mark(printing_lines(true));
     }
-    char text[8];
-    snprintf(text, sizeof(text), "%+.2f", double(p.pressure));
+    char text[12];
+    snprintf(text, sizeof(text), "%+.2f mm", double(p.pressure)); // le signe (le sens) et l'unité, comme sa feuille
     if (assign_text(model.pressure, text)) {
         mark(printing_button(PrintingModel::tag_adjust));
     }
@@ -510,7 +507,7 @@ void ScreenPrinting::update_buttons() {
     changed |= assign(model.speed_on, tunable); // fichier stylo aussi (essai du 11/12), plafonnée par le mode stylo
 
     // Live Z : comme l'appui long de screen_printing_data_t, en début d'impression seulement (Z ≤ 1 mm)
-    snprintf(value, sizeof(value), "%.3f", double(vars.z_offset.get()));
+    snprintf(value, sizeof(value), "%+.3f mm", double(vars.z_offset.get())); // « -0.125 mm » : le signe et l'unité, comme l'appui
     changed |= assign_text(model.live_z, value);
     changed |= assign(model.live_z_on, !model.pen && state == PrintState::printing && vars.logical_curr_pos[2] <= 1.0f);
 

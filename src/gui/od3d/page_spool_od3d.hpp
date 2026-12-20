@@ -26,13 +26,13 @@ namespace od3d {
 
 struct ChangeSpoolModel {
     static constexpr uint8_t materials = 7, paints = 9, weights = 6; ///< matières : 6 de la liste, puis « Autre » (MMU-4)
-    /// Dans l'ordre de la molette : matières, couleurs, poids, « Annuler », le bouton principal
+    /// Dans l'ordre de la molette : matières, couleurs, poids, le bouton principal (en bas à gauche), « Annuler »
     enum Tag : uint8_t {
         tag_material0 = 0,
         tag_paint0 = tag_material0 + materials,
         tag_weight0 = tag_paint0 + paints,
-        tag_cancel = tag_weight0 + weights,
-        tag_primary,
+        tag_primary = tag_weight0 + weights,
+        tag_cancel,
         tag_count,
     };
 
@@ -99,10 +99,10 @@ namespace change_spool {
             const Rect16 cell = layout::column(paints_row, M::paints, tag - M::tag_paint0);
             return layout::centered(cell, style::h_button, style::h_button); // un bouton rond
         }
-        if (tag < M::tag_cancel) {
+        if (tag < M::tag_primary) {
             return layout::column(weights_row, M::weights, tag - M::tag_weight0);
         }
-        return layout::share(layout::footer, { 1, 3 }, tag - M::tag_cancel);
+        return layout::share(layout::footer, { 3, 1 }, tag - M::tag_primary);
     }
 
 } // namespace change_spool
@@ -117,7 +117,7 @@ struct SpoolUsageModel {
     ui::Chrome chrome {}; ///< chrome.focus : la cible ciblée (Tag)
     spool::Look look {};
     std::array<char, 16> weight {}; ///< « 523 g », « - »
-    std::array<char, 24> detail {}; ///< « ~ 175 m · 52 % »
+    std::array<char, 24> detail {}; ///< « ~175 m · 52 % »
     std::array<char, 24> name {}; ///< « PLA blanc »
     bool low = false; ///< sous le seuil d'alerte : reste « à faire », « Bientôt vide »
     std::array<std::array<char, 16>, 3> values {}; ///< poids net, reste, alerte

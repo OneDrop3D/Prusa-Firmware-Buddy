@@ -50,14 +50,14 @@ namespace {
 } // namespace
 
 MI_SLEEP::MI_SLEEP()
-    : IWindowMenuItem(_("Sleep mode\nScreen, lights, heaters, motors"), &img::settings_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : IWindowMenuItem(_("Sleep mode\nScreen, lights, heaters, motors"), &img::moon_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
 void MI_SLEEP::click(IWindowMenu &) {
     open_screen<ScreenSleep>();
 }
 
 MI_SLEEP_NOW::MI_SLEEP_NOW()
-    : IWindowMenuItem(_("Sleep now"), &img::home_shape_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Sleep now"), &img::moon_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_SLEEP_NOW::click(IWindowMenu &) {
     if (!sl::sleep_now()) {

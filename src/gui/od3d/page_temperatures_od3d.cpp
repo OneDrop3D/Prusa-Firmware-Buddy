@@ -98,18 +98,16 @@ void draw_temperatures(ui::Canvas &c, const TemperaturesModel &m) {
     for (uint8_t i = 0; i < m.heaters.size(); ++i) {
         heater(c, i, m.heaters[i], ui::state(m.chrome.focus, uint8_t(M::tag_nozzle + i), m.heaters[i].enabled));
     }
-    static constexpr const img::Resource *fan_icons[] = { &img::fan_16x16, &img::turbine_16x16, &img::enclosure_16x16 };
+    // La filtration : l'air des ventilateurs de la chambre (comme « Ventilateurs coupés » de la veille), pas l'icône de la
+    // chambre chauffée juste au-dessus
+    static constexpr const img::Resource *fan_icons[] = { &img::fan_16x16, &img::turbine_16x16, &img::turbine_16x16 };
     static constexpr const char *fan_labels[] = { N_("Part fan"), N_("Chamber fan"), N_("Filtration") };
     for (uint8_t i = 0; i < m.fans.size(); ++i) {
         const M::Fan &f = m.fans[i];
-        const Rect16 r = temps::fan(i);
         const ui::State st = ui::state(m.chrome.focus, uint8_t(M::tag_fan + i), f.enabled);
-        ui::value(c, r, { .label = ui::tr(fan_labels[i]), .value = f.value, .icon = fan_icons[i] }, st);
-        if (f.accessory != ui::Accessory::none && c.touches(r)) {
-            // L'interrupteur à la place de la valeur, sous le libellé (à droite, il couperait « Filtration »)
-            const int16_t lh = style::line_h(style::font_body), vh = style::line_h(style::font_title);
-            ui::accessory(c, { int16_t(r.Left() + style::pad), int16_t(r.Top() + (r.Height() - lh - vh) / 2 + lh + vh / 2) }, f.accessory, st);
-        }
+        // L'interrupteur à droite de la ligne de la valeur, le libellé sur toute la largeur (« Filtration » entier) : il
+        // ne touche plus l'icône
+        ui::value(c, temps::fan(i), { .label = ui::tr(fan_labels[i]), .value = f.value, .icon = fan_icons[i], .accessory = f.accessory, .accessory_on_value = true }, st);
     }
     ui::button(c, temps::action(0), { .label = ui::tr(N_("Preheat...")), .icon = &img::preheat_white_16x16, .look = ui::Look::primary }, ui::state(m.chrome.focus, M::tag_preheat, m.idle));
     ui::button(c, temps::action(1), { .label = ui::tr(N_("Presets")) }, ui::state(m.chrome.focus, M::tag_presets));

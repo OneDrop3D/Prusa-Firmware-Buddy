@@ -46,7 +46,7 @@ SettingsModel example_settings() {
         { &img::finda_16x16, &style::tile_filament, ui::raw("MMU"), ui::tr(N_("Enabled")) },
         { &img::nozzle_16x16, &style::tile_motion, ui::tr(N_("Hardware")), ui::tr(N_("Head, nozzle")) },
         { &img::enclosure_16x16, &style::tile_heat, ui::tr(N_("Chamber")), ui::tr(N_("Air, lights")) },
-        { &img::home_shape_16x16, &style::tile, ui::tr(N_("Display")), ui::raw("L\xC3\xA9gende") },
+        { &img::display_16x16, &style::tile, ui::tr(N_("Display")), ui::raw("L\xC3\xA9gende") },
         { &img::music_16x16, &style::tile, ui::tr(N_("Sound")), ui::tr(N_("Silent")) },
         { &img::lan_16x16, &style::tile_network, ui::tr(N_("Network")), ui::raw("Ethernet") },
         { &img::language_16x16, &style::tile_network, ui::tr(N_("Language")), ui::raw("Fran\xC3\xA7" "ais") },

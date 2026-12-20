@@ -98,19 +98,19 @@ MmuRubModel example_rub(MmuRubModel::View view, bool interrupted = false) {
         set(m.note, "Appuyez sur D\xC3\xA9marrer, puis choisissez la bobine.");
         break;
     case V::during:
-        set(m.cycle, "Cycle 7 / 25");
+        set(m.cycle, "Cycle 7/25");
         m.phase = ui::tr(N_("Arriving at the extruder"));
         set(m.heard, "Frottement not\xC3\xA9 : 3");
         set(m.note, "Arr\xC3\xAAt : \xC3\xA0 la fin du cycle.");
         break;
     case V::after:
-        set(m.slot, "Bobine 2");
+        set(m.slot, "Emplacement 2");
         m.phases[0] = { .name = ui::tr(N_("Into the selector")) };
-        set(m.phases[0].range, "2.1 - 2.4 s");
+        set(m.phases[0].range, "2.1-2.4 s");
         m.phases[1] = { .name = ui::tr(N_("Arriving at the extruder")), .irregular = !interrupted };
-        set(m.phases[1].range, interrupted ? "1.1 - 1.3 s" : "1.1 - 2.6 s");
+        set(m.phases[1].range, interrupted ? "1.1-1.3 s" : "1.1-2.6 s");
         m.phases[2] = { .name = ui::tr(N_("Back to the MMU")) };
-        set(m.phases[2].range, "5.0 - 5.3 s");
+        set(m.phases[2].range, "5.0-5.3 s");
         if (interrupted) {
             m.verdict = ui::tr(N_("Filament did not return to the MMU."));
             m.tone = style::Tone::warning;
@@ -138,7 +138,7 @@ void rub_page(ui::Canvas &c, const MmuRubModel &m) {
 
 SpoolCalibModel example_calib(bool curve) {
     SpoolCalibModel m { .chrome = chrome_of(ui::raw("Empl. 2 \xC2\xB7 Temp. min")) };
-    set(m.temperature, curve ? "<=180\xC2\xB0" : "-");
+    set(m.temperature, curve ? "<=180\xC2\xB0" : "--");
     m.has_temperature = curve;
     set(m.line, "PLA blanc");
     if (curve) {

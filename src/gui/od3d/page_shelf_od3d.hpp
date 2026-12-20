@@ -76,6 +76,7 @@ struct ShelfModel {
         const Color *tile = &style::tile; ///< le jeton de la teinte, lu au dessin
         ui::Text title {}, subtitle {};
         bool enabled = true;
+        bool opens = false; ///< ouvre un écran : le chevron à droite (pas de sous-titre)
     };
 
     ui::Chrome chrome {}; ///< chrome.focus : la cible ciblée (Tag)

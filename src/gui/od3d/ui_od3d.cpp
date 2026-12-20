@@ -33,6 +33,16 @@ namespace {
         return style::char_w(f);
     }
 
+    /// L'icône d'un composant selon sa peau. Sur l'accent, toute l'icône prend la couleur du texte (on_accent) : passer
+    /// les seuls gris au noir laissait l'orange d'une bobine ou d'une buse se perdre sur l'accent
+    void skin_icon(Canvas &c, point_i16_t at, const img::Resource &res, const Skin &s) {
+        if (s.icon == IconLook::black) {
+            c.icon(at, res, s.fg);
+        } else {
+            c.icon(at, res, s.icon);
+        }
+    }
+
     /// Les octets des n premiers caractères de s
     size_t bytes_of(std::span<const char> s, size_t n) {
         size_t i = 0;
@@ -325,7 +335,7 @@ void button(Canvas &c, Rect16 r, const ButtonSpec &spec, State st) {
     const int cy = r.Top() + r.Height() / 2;
     const auto lead = [&](int x) {
         if (spec.icon) {
-            c.icon(point_i16_t { int16_t(x), int16_t(cy - spec.icon->h / 2) }, *spec.icon, s.icon);
+            skin_icon(c, point_i16_t { int16_t(x), int16_t(cy - spec.icon->h / 2) }, *spec.icon, s);
         } else if (spec.spool) {
             c.spool(point_i16_t { int16_t(x), int16_t(cy - spec.spool_d / 2) }, *spec.spool, spec.spool_d);
         }
@@ -333,6 +343,20 @@ void button(Canvas &c, Rect16 r, const ButtonSpec &spec, State st) {
     if (spec.dot) {
         label(c, Rect16(r.Left() + style::pad_s, r.Top(), uint16_t(std::max(avail - style::dot - style::gap_s, 0)), r.Height()), spec.label, style::font_body, s.fg);
         dot(c, point_i16_t { int16_t(r.Left() + r.Width() - style::pad_s - style::dot), int16_t(cy - style::dot / 2) }, *spec.dot);
+        return;
+    }
+    if (spec.accessory != Accessory::none) {
+        // Un réglage oui/non : l'interrupteur à droite, comme dans une liste ; le libellé à gauche, sur 2 lignes s'il le faut
+        const int16_t aw = accessory_w(spec.accessory);
+        accessory(c, point_i16_t { int16_t(r.Left() + r.Width() - style::pad_s - aw), int16_t(cy) }, spec.accessory, st);
+        const std::span<const char> text = c.frame().chars(spec.label);
+        const int w = std::max(avail - aw - style::gap_s, 0), lh = style::line_h(spec.font);
+        const Wrapped lines = wrap(text, size_t(w / cw(spec.font)), r.Height() >= style::h_button_s ? 2 : 1);
+        const int y0 = r.Top() + (r.Height() - lh * lines.n) / 2;
+        for (int i = 0; i < lines.n; ++i) {
+            const bool cut = !lines.fits && i == lines.n - 1; // la suite, que put() finit par « ... »
+            put(c, line_at(r.Left() + style::pad_s, y0 + lh * i, w, spec.font), cut ? text.subspan(size_t(lines.line[i].data() - text.data())) : lines.line[i], spec.font, s.fg);
+        }
         return;
     }
     const std::span<const char> text = c.frame().chars(spec.label);
@@ -380,13 +404,25 @@ void tile(Canvas &c, Rect16 r, const TileSpec &spec, State st) {
     }
     const Skin s = skin(spec.look, st, c.ground());
     body(c, r, s);
+    const int16_t aw = accessory_w(spec.accessory);
     if (spec.stacked) {
         const int lh = style::line_h(style::font_body);
         const int ty = r.Top() + r.Height() - style::gap_s - lh;
+        const bool titled = !spec.title.empty();
         if (spec.icon) {
-            c.icon(point_i16_t { int16_t(r.Left() + (r.Width() - spec.icon->w) / 2), int16_t(r.Top() + (ty - r.Top() - spec.icon->h) / 2) }, *spec.icon, s.icon);
+            const int iy = titled ? r.Top() + (ty - r.Top() - spec.icon->h) / 2 : r.Top() + (r.Height() - spec.icon->h) / 2; // sans libellé : au milieu
+            skin_icon(c, point_i16_t { int16_t(r.Left() + (r.Width() - spec.icon->w) / 2), int16_t(iy) }, *spec.icon, s);
         }
-        label(c, line_at(r.Left(), ty, r.Width(), style::font_body), spec.title, style::font_body, s.fg, Align_t::Center());
+        if (!titled) {
+            return;
+        }
+        // Le libellé et son accessoire centrés ensemble (« MMU › »)
+        const int w = std::min<int>(width_of(c.frame().chars(spec.title), style::font_body) + (aw ? style::ring + aw : 0), r.Width() - 2 * style::ring);
+        const int x = r.Left() + (r.Width() - w) / 2;
+        label(c, line_at(x, ty, w - (aw ? style::ring + aw : 0), style::font_body), spec.title, style::font_body, s.fg, aw ? Align_t::LeftCenter() : Align_t::Center());
+        if (aw) {
+            accessory(c, point_i16_t { int16_t(x + w - aw), int16_t(ty + lh / 2) }, spec.accessory, st);
+        }
         return;
     }
     const Rect16 t(r.Left() + style::pad_s, r.Top() + (r.Height() - style::icon_tile) / 2, style::icon_tile, style::icon_tile);
@@ -394,9 +430,13 @@ void tile(Canvas &c, Rect16 r, const TileSpec &spec, State st) {
     if (spec.icon) {
         c.icon(point_i16_t { int16_t(t.Left() + (t.Width() - spec.icon->w) / 2), int16_t(t.Top() + (t.Height() - spec.icon->h) / 2) }, *spec.icon, st.disabled ? IconLook::dimmed : IconLook::plain);
     }
-    // Titre à gap_s de la tuile, jusqu'à ring du bord : « Impression » (10 caractères gras) tient dans un bloc de 149 px
-    const int tx = t.Left() + t.Width() + style::gap_s, tw = r.Left() + r.Width() - style::ring - tx;
-    const style::FontRole f = r.Height() >= style::h_tile ? fit(c, spec.title, uint16_t(tw)) : style::font_body;
+    // Titre à gap_s de la tuile, jusqu'à ring du bord (ou de l'accessoire) : « Impression » (10 caractères gras) tient
+    // dans un bloc de 149 px
+    const int tx = t.Left() + t.Width() + style::gap_s, tw = tile_title_w(r, spec.accessory);
+    if (aw) {
+        accessory(c, point_i16_t { int16_t(r.Left() + r.Width() - tile_accessory_margin(spec.accessory) - aw), int16_t(r.Top() + r.Height() / 2) }, spec.accessory, st);
+    }
+    const style::FontRole f = r.Height() >= style::h_tile && !spec.plain ? fit(c, spec.title, uint16_t(tw)) : style::font_body;
     const int sub_h = spec.subtitle.empty() ? 0 : style::line_h(style::font_body);
     const int y0 = r.Top() + (r.Height() - style::line_h(f) - sub_h) / 2;
     label(c, line_at(tx, y0, tw, f), spec.title, f, st.disabled ? style::text_faint : f == style::font_title ? style::text_strong : s.fg);
@@ -450,7 +490,7 @@ int16_t value_lines(Canvas &c, Rect16 r, const ValueSpec &spec, const Skin &s) {
             c.fill(Rect16(int16_t(x), int16_t(y + (lh - mark_w) / 2), mark_w, mark_w), *spec.mark);
             lx += mark_w + mark_gap;
         } else if (spec.icon) {
-            c.icon(point_i16_t { int16_t(x), int16_t(y + (lh - spec.icon->h) / 2) }, *spec.icon, s.icon);
+            skin_icon(c, point_i16_t { int16_t(x), int16_t(y + (lh - spec.icon->h) / 2) }, *spec.icon, s);
             lx += spec.icon->w + style::gap_s;
         }
         label(c, line_at(lx, y, label_w - (lx - x), style::font_body), spec.label, style::font_body, s.fg_soft);
@@ -788,13 +828,15 @@ void spinner(Canvas &c, Rect16 box, uint8_t step, int8_t percent) {
 // ---- Image de l'impression ----
 
 Color print_point(Color image, Color under, int y, int16_t cut) {
+    // Comme PrintThumb (screen_printing_od3d.cpp) et le gris de ScaledQoiReader (thumbnail_od3d.cpp) : le trait de
+    // l'accent de 1 px sur toute la largeur, au-dessus la moitié de la luminance
+    if (y == cut) {
+        return style::accent;
+    }
     if (image == under || y > cut) {
         return image;
     }
-    if (y > cut - 2) {
-        return style::text_strong;
-    }
-    const int l = (77 * image.r + 150 * image.g + 29 * image.b) * 141 >> 16; // luminance × 0,55
+    const int l = (77 * image.r + 150 * image.g + 29 * image.b) >> 9; // luminance, puis moitié
     return Color::from_rgb(uint8_t(l), uint8_t(l), uint8_t(l));
 }
 

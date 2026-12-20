@@ -202,7 +202,7 @@ void ScreenMusic::scan() {
         shown.label = marlin_vars().media_inserted.get() ? ui::tr(N_("No .mid file")) : ui::tr(N_("Insert a USB drive"));
         shown.muted = true;
     } else {
-        snprintf(count_text.data(), count_text.size(), "%d / %d", index + 1, count);
+        snprintf(count_text.data(), count_text.size(), "%d/%d", index + 1, count);
         shown.label = ui::raw(name.data());
         shown.muted = false;
     }
@@ -262,8 +262,8 @@ void ScreenMusic::edit_tuning(bool pitch) {
 void ScreenMusic::show_after_print() {
     const bool on = od3d_store().od3d_music_at_print_end.get();
     PanelsModel::Cell &after = model.panel[2].cell[target_cell(tag_after_print)];
-    after.look = on ? ui::Look::selected : ui::Look::raised;
-    after.label = on ? ui::tr(N_("After print: on")) : ui::tr(N_("After print: off"));
+    after.label = ui::tr(N_("After print")); // un réglage oui/non : l'interrupteur, comme dans les listes
+    after.accessory = on ? ui::Accessory::toggle_on : ui::Accessory::toggle_off;
     mark(style::with_ring(target_body(tag_after_print)));
 }
 

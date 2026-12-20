@@ -101,7 +101,7 @@ Slot Slot::read(uint8_t index) {
         }
 #endif
     } else {
-        strlcpy(slot.material.data(), "-", slot.material.size()); // « — » n'est pas dans la police
+        strlcpy(slot.material.data(), "--", slot.material.size()); // « — » n'est pas dans la police ; « -- » comme une valeur absente
     }
     return slot;
 }
@@ -583,7 +583,7 @@ void Screen::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         if (const auto slot = spool_usage::take_low_alert()) {
             const auto usage = spool_usage::report(*slot);
             StringViewUtf8Parameters<16> params;
-            show_notice(_("Spool %d: %d g\nrunning low").formatted(params, *slot + 1, usage ? int(std::lround(usage->remaining_g)) : 0)); // MMU-17
+            show_notice(_("Slot %d: %d g\nrunning low").formatted(params, *slot + 1, usage ? int(std::lround(usage->remaining_g)) : 0)); // MMU-17, « Emplacement » partout
         }
 #endif
         // S3 : saleté sur ou sous la tôle ; l'impression continue

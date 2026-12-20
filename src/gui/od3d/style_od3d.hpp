@@ -93,8 +93,6 @@ inline constexpr Color handle = Color::from_raw(0x5B5B5B); ///< poignée de la f
 inline constexpr Color curve_blue = Color::from_raw(0x4FA3F7);
 inline constexpr Color curve_green = Color::from_raw(0x5FBF6A);
 inline constexpr Color curve_grey = Color::from_raw(0x8A8E94);
-inline constexpr Color band_green = Color::from_raw(0x2E5A3A); ///< plage conseillée sur une jauge
-inline constexpr Color band_tint = Color::from_raw(0x2B3A30); ///< plage conseillée sous une courbe
 
 /// Corps d'un élément ciblé par la molette : un ton plus clair, sans anneau blanc (retour de l'utilisateur, 21/11).
 /// Une carte #26282B devient #34373C, la ligne de liste ciblée de SPEC_G.md §1.6 ; l'accent s'éclaircit davantage.

@@ -133,7 +133,7 @@ void draw_shelf(ui::Canvas &c, const ShelfModel &m) {
     }
     for (uint8_t i = 0; i < m.shortcut_count && i < m.shortcuts.size(); ++i) {
         const ShelfModel::Shortcut &s = m.shortcuts[i];
-        ui::tile(c, shelf::shortcut(i), { .icon = s.icon, .tile = *s.tile, .title = s.title, .subtitle = s.subtitle },
+        ui::tile(c, shelf::shortcut(i), { .icon = s.icon, .tile = *s.tile, .title = s.title, .subtitle = s.subtitle, .accessory = s.opens ? ui::Accessory::chevron : ui::Accessory::none },
             ui::state(m.chrome.focus, uint8_t(ShelfModel::tag_shortcut0 + i), s.enabled));
     }
 }

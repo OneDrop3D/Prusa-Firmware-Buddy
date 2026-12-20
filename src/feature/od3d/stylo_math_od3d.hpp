@@ -88,7 +88,6 @@ inline constexpr float e8_buse_z_min = depassement_min; ///< E8 : plus bas, c'es
 
 // ---- Calage à la main : le pas choisi, en un mouvement surveillé (mouvement continu, plus bas) ----
 
-inline constexpr float consigne_max = 25.f; ///< « Pointe 15 à 25 mm sous la buse »
 /// E7, dépassement connu : la pointe part 2 mm au-dessus du plus haut dessus possible du rond, et jamais plus bas que lui
 inline constexpr float e7_au_dessus_du_rond = 2.f;
 inline constexpr float plausible_mm = 12.f; ///< R6 : écart admis à la position nominale, en X et en Y
@@ -304,8 +303,6 @@ float borner_appui(float total, float pas);
 
 inline constexpr uint8_t seuil_defaut_g = 30; ///< force qui compte comme un contact ; Prusa palpe vers 125 g
 inline constexpr uint8_t seuil_min_g = 5;
-inline constexpr uint8_t seuil_max_g = 150;
-inline constexpr uint8_t seuil_pas_g = 5;
 /// Arrêt de sûreté (§5 du plan du 11/12, mine cassée à 2000 g) : force depuis le zéro pris pointe en l'air, jamais
 /// depuis la tare d'un pas ; tout mouvement qui rapproche la pointe s'arrête là, la pointe est relevée de remontee
 inline constexpr float force_max_g = 250.f;

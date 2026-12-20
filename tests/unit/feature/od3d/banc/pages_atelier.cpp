@@ -51,17 +51,17 @@ ShelfModel::Card card(std::optional<Color> color, uint8_t fill, const char *mate
 void mmu_shortcuts(ShelfModel &m) {
     m.shortcuts = { {
         { &img::cycle_16x16, &style::tile_motion, ui::tr(N_("Preload")), ui::tr(N_("All slots")) },
-        { &img::move_16x16, &style::tile_motion, ui::tr(N_("Motors")), ui::tr(N_("Open >")) },
-        { &img::user_filament_16x16, &style::tile_filament, ui::tr(N_("Press. adv.")), ui::tr(N_("Open >")) },
-        { &img::settings_16x16, &style::tile, ui::tr(N_("Options")), ui::tr(N_("Open >")) },
-        { &img::info_16x16, &style::tile, ui::tr(N_("MMU info")), ui::tr(N_("Open >")) },
+        { &img::move_16x16, &style::tile_motion, ui::tr(N_("Motors")), {}, true, true },
+        { &img::user_filament_16x16, &style::tile_filament, ui::tr(N_("Press. adv.")), {}, true, true },
+        { &img::settings_16x16, &style::tile, ui::tr(N_("Options")), {}, true, true },
+        { &img::info_16x16, &style::tile, ui::tr(N_("MMU info")), {}, true, true },
     } };
     m.shortcut_count = 5;
 }
 
 ShelfModel example_shelf() {
     ShelfModel m { .chrome = chrome_of(ui::raw("MMU")), .tools = 5 };
-    m.cards[0] = card(std::nullopt, 100, "-", "Vide");
+    m.cards[0] = card(std::nullopt, 100, "--", "Vide");
     m.cards[1] = card(Color::from_raw(0xEDEDED), 80, "PLA", "Charg\xC3\xA9", Tone::accent); // style: teinte de bobine d'exemple
     m.cards[2] = card(Color::from_raw(0x2F6FD6), 60, "PLA", "~523 g"); // style: teinte de bobine d'exemple
     m.cards[3] = card(Color::from_raw(0x2E9E5B), 35, "PETG", "~309 g"); // style: teinte de bobine d'exemple
@@ -94,13 +94,13 @@ ShelfModel example_shelf_no_mmu() {
 /// INDX à 8 têtes : deux rangées de cartes basses, le seul raccourci Filament
 ShelfModel example_shelf_indx() {
     ShelfModel m { .chrome = chrome_of(ui::tr(N_("Workshop"))), .tools = 8 };
-    const char *materials[] = { "PLA", "PETG", "ASA", "PLA", "-", "TPU", "PLA", "PC" };
+    const char *materials[] = { "PLA", "PETG", "ASA", "PLA", "--", "TPU", "PLA", "PC" };
     const uint32_t colors[] = { 0xEDEDED, 0x2F6FD6, 0x2E9E5B, 0xD7263D, 0, 0xF2C230, 0x8E44AD, 0x7F8C8D };
     for (uint8_t i = 0; i < 8; ++i) {
         m.cards[i] = card(colors[i] ? std::optional<Color>(Color::from_raw(colors[i])) : std::nullopt, 70, materials[i], colors[i] ? "~640 g" : "Vide"); // style: teintes de bobine d'exemple
     }
     m.cards[2] = card(Color::from_raw(0x2E9E5B), 70, "ASA", "Charg\xC3\xA9", Tone::accent); // style: teinte de bobine d'exemple
-    m.shortcuts[0] = { &img::spool_16x16, &style::tile_filament, ui::tr(N_("Filament")), ui::tr(N_("Open >")) };
+    m.shortcuts[0] = { &img::spool_16x16, &style::tile_filament, ui::tr(N_("Filament")), {}, true, true };
     m.shortcut_count = 1;
     m.chrome.focus = ShelfModel::tag_card0 + 5;
     return m;
@@ -179,10 +179,10 @@ SheetOnShelf example_sheet(bool empty, bool alert) {
     a[T::tag_preload] = { .label = ui::tr(N_("Preload")), .look = ui::Look::outline, .enabled = false };
     a[T::tag_eject] = { .label = ui::tr(N_("Eject")), .look = ui::Look::outline, .enabled = false };
     a[T::tag_cut] = { .label = ui::tr(N_("Cut")), .look = ui::Look::outline, .enabled = false };
-    a[T::tag_close] = { .label = ui::tr(N_("Close")) };
+    a[T::tag_close] = { .label = ui::tr(N_("Close")), .look = ui::Look::outline };
     if (empty) {
         s.look = {};
-        set(s.name, "Emplacement 1 \xC2\xB7 -");
+        set(s.name, "Emplacement 1 \xC2\xB7 --");
         set(s.status, "Vide");
         a[T::tag_main] = { .label = ui::tr(N_("Insert a spool")), .icon = &img::spool_16x16, .look = ui::Look::primary };
         for (uint8_t i = T::tag_calibrate; i < T::tag_close; ++i) {
@@ -247,7 +247,7 @@ PanelsModel example_motors(bool cleaning) {
 PanelsModel example_music(bool playing) {
     PanelsModel m { .chrome = chrome_of(ui::tr(N_("Motor music")), 0) };
     PanelsModel::Panel &file = m.panel[0];
-    file = { .title = ui::tr(N_("File")), .note = ui::raw("2 / 5"), .columns = 6, .cells = 3 };
+    file = { .title = ui::tr(N_("File")), .note = ui::raw("2/5"), .columns = 6, .cells = 3 };
     file.cell[0] = { .icon = &img::arrow_left_10x16, .enabled = !playing, .first = 0 };
     file.cell[1] = { .label = ui::raw("La_Marseillaise.mid"), .text = true, .first = 1, .span = 4 };
     file.cell[2] = { .icon = &img::arrow_right_10x16, .enabled = !playing, .first = 5 };
@@ -260,7 +260,7 @@ PanelsModel example_music(bool playing) {
     play = { .title = ui::tr(N_("Playback")), .note = playing ? ui::tr(N_("Playing...")) : ui::Text {}, .columns = 3, .cells = 3 };
     play.cell[0] = { .label = ui::tr(N_("Play")), .icon = &img::print_16x16, .look = ui::Look::primary, .enabled = !playing, .first = 0 };
     play.cell[1] = { .label = ui::tr(N_("Stop")), .icon = &img::cancel_16x16, .look = ui::Look::outline, .enabled = playing, .first = 1 };
-    play.cell[2] = { .label = ui::tr(N_("After print: on")), .look = ui::Look::selected, .first = 2 };
+    play.cell[2] = { .label = ui::tr(N_("After print")), .first = 2, .accessory = ui::Accessory::toggle_on };
     m.chrome.focus = playing ? panels::tag(2, 1) : panels::tag(2, 0);
     return m;
 }

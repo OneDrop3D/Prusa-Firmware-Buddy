@@ -308,7 +308,7 @@ FilesModel demo_files() {
         { ui::raw("Cube_0.2mm_PLA_COREONE.bgcode"), ui::raw("2 h 14 \xC2\xB7 38 g"), Thumb::cube, { white }, 1 },
         { ui::raw("Rehausseur_pied_bureau.bgcode"), ui::raw("5 h 02 \xC2\xB7 112 g"), Thumb::plate, { blue }, 1 },
         { ui::raw("Tour_de_calibration.bgcode"), ui::raw("1 h 40 \xC2\xB7 31 g"), Thumb::tower, { white, green }, 2 },
-        { ui::raw("Clip_cable_0.2mm_PLA.bgcode"), ui::raw("0 h 25 \xC2\xB7 6 g"), Thumb::none, { red }, 1 },
+        { ui::raw("Clip_cable_0.2mm_PLA.bgcode"), ui::raw("25 min \xC2\xB7 6 g"), Thumb::none, { red }, 1 },
     } };
     m.count = 25;
     m.chrome.focus = 0;
@@ -411,7 +411,7 @@ SettingsModel demo_settings() {
         { &img::finda_16x16, &style::tile_filament, ui::raw("MMU"), ui::tr(N_("Enabled")) },
         { &img::nozzle_16x16, &style::tile_motion, ui::tr(N_("Hardware")), ui::tr(N_("Head, nozzle")) },
         { &img::enclosure_16x16, &style::tile_heat, ui::tr(N_("Chamber")), ui::tr(N_("Air, lights")) },
-        { &img::home_shape_16x16, &style::tile, ui::tr(N_("Display")), ui::tr(N_("Classic")) },
+        { &img::display_16x16, &style::tile, ui::tr(N_("Display")), ui::tr(N_("Classic")) },
         { &img::music_16x16, &style::tile, ui::tr(N_("Sound")), ui::tr(N_("Silent")) },
         { &img::lan_16x16, &style::tile_network, ui::tr(N_("Network")), ui::raw("Ethernet") },
         { &img::language_16x16, &style::tile_network, ui::tr(N_("Language")), ui::raw("English") },

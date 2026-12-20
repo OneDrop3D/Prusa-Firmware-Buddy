@@ -68,6 +68,20 @@ def check_colors(colors: dict) -> dict:
     return p
 
 
+def check_made_colors(colors: dict) -> None:
+    """Règles de l'outil en plus de celles de l'imprimante, à la fabrication seulement (audit du 20/12) : l'accent écrit
+    l'onglet actif sur la barre d'onglets et se pose en bas du fond, 3:1 au moins comme dans les zones calmes (accepté,
+    #0078F0 sur des onglets #3C3C3C donnait un onglet actif plus sombre que les autres). L'imprimante garde ses
+    contrôles (THEME_PERSO.md § 3.3) : un thème déjà rangé reste valable. Des cartes peu détachées du fond : un
+    avertissement seulement (nos thèmes veulent des cartes deux fois plus lumineuses que le haut du fond, DESIGN.md § 2.1)"""
+    p = palette(colors)
+    for what, b in (("accent sur tab_bar", p["tab_bar"]), ("accent sur page_bottom", colors["page_bottom"])):
+        if T.contrast(p["accent"], b) < 3.0:
+            raise ThemeError("low_contrast", f"{what} : {T.contrast(p['accent'], b):.2f}:1, 3:1 au moins")
+    if T.lum_raw(p["surface"]) < 2 * T.lum_raw(colors["page_top"]):
+        print(f"attention : cartes peu détachées du fond ({T.contrast(p['surface'], colors['page_top']):.2f}:1 avec page_top)", file=sys.stderr)
+
+
 def check_text(raw: bytes, size: int, may_be_empty: bool, what: str) -> str:
     end = raw.find(b"\0")
     if end < 0 or any(raw[end:]) or (end == 0 and not may_be_empty):
@@ -233,6 +247,7 @@ def make(spec: dict, base_dir: Path) -> bytes:
     category = spec.get("category", "")
     colors = {k: color_of(spec["colors"][k]) for k in COLORS}
     check_colors(colors)
+    check_made_colors(colors)
     sections = {}
     if spec.get("background"):
         art, out, theme = art_of_image(base_dir / spec["background"], colors, name)

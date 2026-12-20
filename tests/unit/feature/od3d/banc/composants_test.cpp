@@ -107,7 +107,7 @@ TEST_CASE("od3d banc: tiles and values") {
         ui::tile(c, r, { .icon = &img::settings_16x16, .title = ui::raw("MMU >"), .stacked = true }, {});
     });
     p.cell("tuile 40 px, trop longue", col_w, style::h_button, [](ui::Canvas &c, Rect16 r) {
-        ui::tile(c, r, { .icon = &img::info_16x16, .title = ui::raw("Informations du MMU"), .subtitle = ui::tr(N_("Open >")) }, {});
+        ui::tile(c, r, { .icon = &img::info_16x16, .title = ui::raw("Informations du MMU"), .accessory = ui::Accessory::chevron }, {});
     });
 }
 

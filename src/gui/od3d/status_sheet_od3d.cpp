@@ -215,7 +215,7 @@ namespace {
                 m.buttons[n] = ui::tr(N_("Cancel"));
                 m.looks[n] = ui::Look::outline;
             } else {
-                m.buttons[n] = ui::tr(get_response_text(r));
+                m.buttons[n] = ui::tr(op_status::response_text(r));
                 m.looks[n] = primary_used ? ui::Look::raised : ui::Look::primary;
                 primary_used = true;
             }

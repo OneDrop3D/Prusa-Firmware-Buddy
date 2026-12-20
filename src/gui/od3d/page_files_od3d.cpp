@@ -17,7 +17,24 @@ namespace {
 
     /// Une carte : le puits (coins du haut), le bas de la carte (coins du bas, plus clair sous la molette), l'icône dans
     /// le puits (la vignette la couvre quand elle arrive), le nom, la durée et les bobines alignées à droite
-    void card(ui::Canvas &c, uint8_t i, const FileGridModel &m, ui::State st) {
+    /// Le texte d'une carte : à pad des bords de son bas
+    Rect16 card_inner(uint8_t i) {
+        const Rect16 text = grid_text(i);
+        return Rect16(text.Left() + style::pad, text.Top(), text.Width() - 2 * style::pad, text.Height());
+    }
+
+    /// La police des noms : gras si tous ceux de la page tiennent en gras, sinon normale pour tous (comme le choix du
+    /// thème) ; un nom court seul en gras décalait sa durée de 3 px par rapport à sa voisine
+    style::FontRole name_font(ui::Canvas &c, const FileGridModel &m) {
+        for (uint8_t i = 0; i < FileGridModel::places; ++i) {
+            if (m.cards[i].kind != Kind::none && ui::fit(c, ui::raw(m.cards[i].name.data()), card_inner(i).Width()) != style::font_title) {
+                return style::font_body;
+            }
+        }
+        return style::font_title;
+    }
+
+    void card(ui::Canvas &c, uint8_t i, const FileGridModel &m, ui::State st, style::FontRole font) {
         const FileGridModel::Card &f = m.cards[i];
         const Rect16 r = grid_card(i);
         if (f.kind == Kind::none || !c.touches(r)) {
@@ -31,9 +48,8 @@ namespace {
         const img::Resource &icon = well_icon(f.kind);
         c.icon(point_i16_t { int16_t(well.Left() + (well.Width() - icon.w) / 2), int16_t(well.Top() + (well.Height() - icon.h) / 2) }, icon);
 
-        const Rect16 inner(text.Left() + style::pad, text.Top(), text.Width() - 2 * style::pad, text.Height());
+        const Rect16 inner = card_inner(i);
         const ui::Text name = ui::raw(f.name.data());
-        const style::FontRole font = ui::fit(c, name, inner.Width());
         ui::label(c, layout::top(inner, style::line_h(font)), name, font, style::text_strong);
         const Rect16 info = layout::top(layout::below(inner, style::line_h(font), 0), style::line_h(style::font_body));
         const ui::Text line = f.kind == Kind::file ? ui::raw(f.info.data()) : f.kind == Kind::folder ? ui::tr(N_("Folder"))
@@ -60,8 +76,9 @@ void draw_file_grid(ui::Canvas &c, const FileGridModel &m) {
         ui::label(c, layout::centered(style::page, style::page.Width(), style::line_h(style::font_body)), empty, style::font_body, style::text_muted, Align_t::Center());
         return;
     }
+    const style::FontRole font = name_font(c, m);
     for (uint8_t i = 0; i < FileGridModel::places; ++i) {
-        card(c, i, m, ui::state(m.chrome.focus, i));
+        card(c, i, m, ui::state(m.chrome.focus, i), font);
     }
     if (m.count > FileGridModel::places) {
         ui::scrollbar(c, grid_track(), FileGridModel::places, m.count, m.first);

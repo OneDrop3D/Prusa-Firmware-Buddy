@@ -34,10 +34,10 @@ namespace {
         return !pa::is_running() && run.slot == slot && run.points > 0;
     }
 
-    /// « 0.0350 » ; « - » sans valeur
+    /// « 0.0350 » ; « -- » sans valeur
     void format_k(char *buf, size_t size, uint16_t k_e4) {
         if (k_e4 == pa::k_none) {
-            strlcpy(buf, "-", size);
+            strlcpy(buf, "--", size);
         } else {
             snprintf(buf, size, "%.4f", double(pa::k_from_e4(k_e4)));
         }
@@ -297,7 +297,7 @@ void ScreenPa::show_values() {
 
 void ScreenPa::show_toggles() {
     const bool on = pa::printer_wins();
-    model.toggles[0] = { .label = on ? ui::tr(N_("Printer PA: on")) : ui::tr(N_("Printer PA: off")), .look = on ? ui::Look::selected : ui::Look::raised };
+    model.toggles[0] = { .label = ui::tr(N_("Printer PA")), .accessory = on ? ui::Accessory::toggle_on : ui::Accessory::toggle_off }; // l'interrupteur, comme dans les listes
     model.toggles[1] = { .label = pa::large_pattern() ? ui::tr(N_("Large")) : ui::tr(N_("Compact")) };
     model.toggles[2] = { .label = ui::tr(N_("Best line")) };
     mark(pa_toggles());

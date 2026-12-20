@@ -18,7 +18,7 @@ void draw_panels(ui::Canvas &c, const PanelsModel &m) {
                 ui::label(c, r, k.label, ui::fit(c, k.label, r.Width()), k.muted ? style::text_muted : style::text_strong, Align_t::Center());
                 continue;
             }
-            ui::button(c, r, { .label = k.label, .icon = k.icon, .spool = k.has_spool ? &k.spool : nullptr, .look = k.look }, ui::state(m.chrome.focus, panels::tag(p, i), k.enabled));
+            ui::button(c, r, { .label = k.label, .icon = k.icon, .spool = k.has_spool ? &k.spool : nullptr, .look = k.look, .accessory = k.accessory }, ui::state(m.chrome.focus, panels::tag(p, i), k.enabled));
         }
     }
 }

@@ -19,7 +19,7 @@ namespace {
         const uint8_t lines = title_lines(c, t.title, font, text.Width(), max_lines);
         const int16_t title_h = lines * style::line_h(font);
         const bool theme = t.kind == Tile::Kind::theme;
-        const int16_t below = theme ? style::gap_s + style::marker_h : style::line_h(style::font_body);
+        const int16_t below = theme ? style::gap_s + style::marker_h : t.subtitle.empty() && !t.icon ? 0 : style::line_h(style::font_body); // LED du thème : le titre seul, au milieu
         const int16_t top = text.Top() + std::max(0, (text.Height() - title_h - below) / 2);
         const Rect16 name(text.Left(), top, text.Width(), title_h);
         ui::paragraph(c, name, t.title, font, t.dimmed ? style::text_faint : skin.fg, lines);
@@ -43,7 +43,13 @@ namespace {
         const ui::Skin skin = ui::skin(t.current ? ui::Look::selected : ui::Look::card, st, c.ground());
         ui::body(c, body, skin);
         if (t.kind == Tile::Kind::tool) {
-            tile_text(c, layout::inset(body, style::pad_s), t, 2, themes_place(body) == ThemesPlace::dense, skin);
+            Rect16 text = layout::inset(body, style::pad_s);
+            if (t.accessory != ui::Accessory::none) { // un réglage oui/non : l'interrupteur à droite, comme dans une liste
+                const int16_t aw = ui::accessory_w(t.accessory);
+                ui::accessory(c, point_i16_t { int16_t(text.Left() + text.Width() - aw), int16_t(text.Top() + text.Height() / 2) }, t.accessory, st);
+                text = layout::before(text, aw, style::gap_s);
+            }
+            tile_text(c, text, t, 2, themes_place(body) == ThemesPlace::dense, skin);
             return;
         }
         // Sous la vignette (fenêtre directe de l'écran) : le puits, le temps qu'elle arrive

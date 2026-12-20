@@ -107,7 +107,7 @@ ScreenMmuUsb::ScreenMmuUsb(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<MmuUsbModel, draw_mmu_usb>, &model, &model.chrome, style::page_area)
     , front(open_front)
     , header(this, front ? _("MMU via front USB") : _("MMU USB update"), true)
-    , zones { ui::Zone(this, mmu_usb_page::button(I), I)... }
+    , zones { ui::Zone(this, mmu_usb_page::button(I, front), I)... }
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant l'installation
     (front ? _("Remove the USB drive, then plug the micro-USB of the MMU board into the front USB port of the printer. The printer writes the MMU firmware it carries, then reads it back.")
@@ -150,7 +150,7 @@ void ScreenMmuUsb::front_state(Text &text, bool busy) {
     const bool retry = st.phase == Phase::failed;
     if (retry != model.retry) {
         model.retry = retry;
-        mark(style::with_ring(mmu_usb_page::button(Tag::tag_install)));
+        mark(style::with_ring(mmu_usb_page::button(Tag::tag_install, front)));
     }
     // Sans MMU vu aussi : mode de secours, l'écriture attend que l'on appuie sur son bouton reset
     enable(Tag::tag_install, !busy && st.phase != Phase::done && !usb_host::is_media_inserted() && version_text[0]);
@@ -242,7 +242,7 @@ void ScreenMmuUsb::update() {
 
     if (waiting != model.waiting || !shown) {
         model.waiting = waiting;
-        mark(style::with_ring(mmu_usb_page::button(Tag::tag_action)));
+        mark(style::with_ring(mmu_usb_page::button(Tag::tag_action, front)));
     }
     shown = true;
     const bool action_on = pending == Pending::none && !busy;

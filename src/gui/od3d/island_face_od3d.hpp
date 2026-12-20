@@ -182,12 +182,13 @@ inline void format_text(const Face &f, char *buf, size_t size, const char *name 
             break;
         }
         char time[12];
+        // Comme print_info::format_hm (« 1 h 23 », « 25 min ») : 12 caractères au plus avec « 100% »
         if (f.minutes >= 6000) {
-            snprintf(time, sizeof(time), " %dh", f.minutes / 60);
+            snprintf(time, sizeof(time), " %d h", f.minutes / 60);
         } else if (f.minutes >= 60) {
-            snprintf(time, sizeof(time), " %dh%02d", f.minutes / 60, f.minutes % 60);
+            snprintf(time, sizeof(time), " %d h %02d", f.minutes / 60, f.minutes % 60);
         } else {
-            snprintf(time, sizeof(time), " %dmin", f.minutes);
+            snprintf(time, sizeof(time), " %d min", f.minutes);
         }
         if (size_t(n) + strlen(time) <= max_chars && size_t(n) + strlen(time) < size) {
             strcat(buf, time);

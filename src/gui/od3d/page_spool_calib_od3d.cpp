@@ -32,7 +32,7 @@ void draw_spool_calib(ui::Canvas &c, const SpoolCalibModel &m) {
         ui::label(c, p::curve, ui::tr(N_("No force curve yet")), style::font_body, style::text_muted, Align_t::Center());
     }
 
-    ui::button(c, p::button(T::tag_csv), { .label = m.csv_on ? ui::tr(N_("USB curves: on")) : ui::tr(N_("USB curves: off")), .look = m.csv_on ? ui::Look::selected : ui::Look::raised },
+    ui::button(c, p::button(T::tag_csv), { .label = ui::tr(N_("USB curves")), .accessory = m.csv_on ? ui::Accessory::toggle_on : ui::Accessory::toggle_off }, // un réglage oui/non
         ui::state(m.chrome.focus, T::tag_csv, m.enabled[T::tag_csv]));
 
     ui::note(c, layout::note(SpoolCalibModel::note_lines), ui::raw(m.note.data()), style::Tone::neutral, SpoolCalibModel::note_lines);

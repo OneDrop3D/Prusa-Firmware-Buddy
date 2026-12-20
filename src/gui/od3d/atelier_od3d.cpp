@@ -200,7 +200,7 @@ namespace atelier {
 
     void spool_name(std::span<char> out, FilamentType type) {
         if (!type) {
-            strlcpy(out.data(), "-", out.size()); // « — » n'est pas dans la police
+            strlcpy(out.data(), "--", out.size()); // « — » n'est pas dans la police ; « -- » comme une valeur absente
             return;
         }
         const FilamentTypeParameters params = type.parameters();

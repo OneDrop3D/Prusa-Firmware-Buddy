@@ -113,6 +113,20 @@ TEST_CASE("paragraphe : coupé aux espaces (une seule coupure pour tous les text
     CHECK(n == 1);
 }
 
+TEST_CASE("paragraphe : pas de coupure entre un nombre et son unité, ni avant « : »") {
+    using od3d::text::next_line;
+    constexpr std::string_view pression = "Trop de pression : 60 g.";
+    // 21 colonnes : « Trop de pression : 60 » tiendrait, « g. » partirait seul ; « 60 g. » passe à la ligne
+    CHECK(pression.substr(0, next_line(pression, 0, 21).end) == "Trop de pression :");
+    constexpr std::string_view feutre = "Un feutre peut le marquer : c'est normal.";
+    // 25 colonnes : « Un feutre peut le marquer » tiendrait, « : » commencerait la ligne suivante
+    CHECK(feutre.substr(0, next_line(feutre, 0, 25).end) == "Un feutre peut le");
+    constexpr std::string_view degre = "Chauffe 215 \xC2\xB0" "C puis attendre";
+    CHECK(degre.substr(0, next_line(degre, 0, 13).end) == "Chauffe");
+    constexpr std::string_view mot = "Il reste 3 bobines vides";
+    CHECK(mot.substr(0, next_line(mot, 0, 11).end) == "Il reste 3"); // « bobines » n'est pas une unité
+}
+
 TEST_CASE("paragraphe : next_line donne les lignes sans toucher au texte") {
     constexpr std::string_view s = "Chargez la bobine puis Continuer";
     using od3d::text::next_line;

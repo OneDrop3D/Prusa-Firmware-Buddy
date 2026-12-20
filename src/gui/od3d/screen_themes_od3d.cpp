@@ -5,6 +5,7 @@
 #include "menu_items_od3d.hpp"
 #include "menu_od3d.hpp"
 #include "screen_files_od3d.hpp"
+#include "spool_draw.hpp" // coins lissés
 #include "thumbnail_od3d.hpp"
 
 #include <ScreenHandler.hpp>
@@ -303,8 +304,9 @@ namespace {
         return ui::raw(info.text.data());
     }
 
-    ui::Text leds_line() {
-        return od3d_store().od3d_theme_leds.get() ? ui::tr(N_("Yes")) : ui::tr(N_("No"));
+    /// « LED du thème » : un réglage oui/non, l'interrupteur (il avait l'air d'un lien, comme « Importer de la clé »)
+    ui::Accessory leds_toggle() {
+        return od3d_store().od3d_theme_leds.get() ? ui::Accessory::toggle_on : ui::Accessory::toggle_off;
     }
 
     /// Le plus long mot d'un nom tel qu'il est montré (traduit)
@@ -332,7 +334,7 @@ namespace {
                 continue;
             }
             if (info.kind == Kind::leds) {
-                t = { .kind = TileKind::tool, .icon = &img::enclosure_16x16, .title = ui::tr(N_("Theme LEDs")), .subtitle = leds_line() };
+                t = { .kind = TileKind::tool, .title = ui::tr(N_("Theme LEDs")), .accessory = leds_toggle() };
                 continue;
             }
             t.kind = list ? TileKind::theme : TileKind::category;
@@ -435,10 +437,11 @@ void follow_theme_changes() {
 
 // ---- Vignette ----
 
-ThemeThumb::ThemeThumb(ui::PageScreen *screen, Rect16 rect, const ThemeTileInfo &info, bool checks)
+ThemeThumb::ThemeThumb(ui::PageScreen *screen, Rect16 rect, const ThemeTileInfo &info, bool checks, const ui::Zone &zone)
     : ui::Direct(screen, rect)
     , info(info)
-    , checks(checks) {}
+    , checks(checks)
+    , zone(zone) {}
 
 void ThemeThumb::unconditionalDraw() {
     // style-debut: vignette d'un thème (fenêtre directe) : lue d'un bloc dans la flash externe, réduite pour couvrir sa case
@@ -450,10 +453,19 @@ void ThemeThumb::unconditionalDraw() {
     theme::Tile tile = info.kind == Kind::perso ? theme::Tile(path, info.tile_at, info.tile_size) : theme::Tile(info.kind == Kind::builtin ? info.id : theme::Id::classic);
     const bool check = checks && info.current;
     const Rect16 badge = themes_check(r);
+    // Coins arrondis comme le puits que la page peint dessous (radius_small), lissés sur la tuile telle qu'elle est peinte
+    const Color tile_fill = ui::skin(info.current ? ui::Look::selected : ui::Look::card, { .focused = zone.IsFocused() }, ui::Ground::page).fill;
+    constexpr int rad = style::radius_small;
+    const int w = r.Width(), h = r.Height();
     draw_pixels(r, [&](int x, int y) {
         const int ax = r.Left() + x, ay = r.Top() + y;
         const ThemesSource s = themes_source(r, ax, ay);
-        const Color image = tile.ok() && s.x >= 0 ? tile.at(s.x, s.y) : themes_mock(r, ax, ay, info.screen, info.surface, info.accent);
+        Color image = tile.ok() && s.x >= 0 ? tile.at(s.x, s.y) : themes_mock(r, ax, ay, info.screen, info.surface, info.accent);
+        const int cx = x < rad ? x : (x >= w - rad ? w - 1 - x : -1);
+        const int cy = y < rad ? y : (y >= h - rad ? h - 1 - y : -1);
+        if (cx >= 0 && cy >= 0) {
+            image = spool::mix_quarters(image, tile_fill, spool::corner_beyond_quarters(cx, cy, rad));
+        }
         if (!check || ax < badge.Left() || ax > badge.Right() || ay < badge.Top() || ay > badge.Bottom()) {
             return image;
         }
@@ -508,7 +520,7 @@ ScreenThemeCategories::ScreenThemeCategories(std::index_sequence<I...>)
     , model(model_of(plan, false))
     , header(this, _("Theme"), true)
     , zones { ui::Zone(this, themes_tile(I, model.count), I)... }
-    , thumbs { ThemeThumb(this, themes_preview(themes_tile(I, model.count), model.word_chars), plan.tiles[I], false)... }
+    , thumbs { ThemeThumb(this, themes_preview(themes_tile(I, model.count), model.word_chars), plan.tiles[I], false, zones[I])... }
     , tabs(this, section_tab()) {
     show_tiles(model, zones, thumbs);
 }
@@ -524,7 +536,7 @@ ScreenThemeList::ScreenThemeList(std::index_sequence<I...>)
     , model(model_of(plan, true))
     , header(this, chosen.kind == Kind::import ? _("Import from USB") : chosen.kind == Kind::builtin ? _(categories[size_t(chosen.category)].name) : chosen.name[0] ? string_view_utf8::MakeRAM(chosen.name.data()) : _("My themes"), true)
     , zones { ui::Zone(this, themes_tile(I, model.count), I)... }
-    , thumbs { ThemeThumb(this, themes_preview(themes_tile(I, model.count), model.word_chars), plan.tiles[I], true)... }
+    , thumbs { ThemeThumb(this, themes_preview(themes_tile(I, model.count), model.word_chars), plan.tiles[I], true, zones[I])... }
     , tabs(this, section_tab()) {
     show_tiles(model, zones, thumbs);
 }
@@ -545,7 +557,7 @@ void ScreenThemeCategories::windowEvent(window_t *sender, GUI_event_t event, voi
     if (info.kind == Kind::leds) {
         auto &item = od3d_store().od3d_theme_leds;
         item.set(!item.get());
-        model.tiles[i].subtitle = leds_line();
+        model.tiles[i].accessory = leds_toggle();
         mark(themes_tile(uint8_t(i), model.count));
         return;
     }

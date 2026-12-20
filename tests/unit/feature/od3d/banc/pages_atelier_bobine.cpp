@@ -80,9 +80,9 @@ void change_page(ui::Canvas &c, const ChangeSpoolModel &m) {
 SpoolUsageModel example_usage(bool low) {
     SpoolUsageModel m { .chrome = chrome_of(ui::raw("Emplacement 3")), .look = { Color::from_raw(0x2F6FD6), uint8_t(low ? 10 : 52) }, .low = low }; // style: teinte de bobine d'exemple
     set(m.weight, low ? "119 g" : "523 g");
-    set(m.detail, low ? "~ 39 m \xC2\xB7 12 %" : "~ 175 m \xC2\xB7 52 %");
+    set(m.detail, low ? "~39 m \xC2\xB7 12 %" : "~175 m \xC2\xB7 52 %");
     set(m.name, "PLA bleu");
-    set(m.values[0], "1000 g");
+    set(m.values[0], "1 kg");
     set(m.values[1], low ? "119 g" : "523 g");
     set(m.values[2], "150 g");
     m.enabled = { true, true, true, true };
@@ -95,7 +95,7 @@ SpoolUsageModel example_usage(bool low) {
 /// Une bobine sans suivi ni étiquette : seul le poids net se règle
 SpoolUsageModel example_usage_untracked() {
     SpoolUsageModel m = example_usage(false);
-    set(m.values[2], "-");
+    set(m.values[2], "--");
     m.enabled = { true, false, false, false };
     set(m.note, "R\xC3\xA9glez le poids net de la bobine pour commencer son suivi.");
     text::wrap(m.note.data(), spool_usage_page::note_chars);

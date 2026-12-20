@@ -4,6 +4,7 @@
 #include "menu_od3d.hpp"
 #include "op_status_gui_od3d.hpp"
 #include "page_mmu_speed_od3d.hpp" // measure::note_columns
+#include "print_info_od3d.hpp"
 #include "value_editor_od3d.hpp"
 
 #include <algorithm>
@@ -258,7 +259,7 @@ void ScreenChangeSpool::layout(bool refocus) {
     }
     const bool choose = wizard.step == 3;
     model.step = wizard.step;
-    for (uint8_t i = Tag::tag_material0; i < Tag::tag_cancel; ++i) {
+    for (uint8_t i = Tag::tag_material0; i < Tag::tag_primary; ++i) {
         zones[i].set_visible(choose);
         zones[i].enable(choose);
     }
@@ -413,7 +414,7 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
             const int8_t paint = tag - Tag::tag_paint0;
             wizard.paint = wizard.paint == paint ? -1 : paint; // un 2e clic revient à la couleur du préréglage
             layout(false);
-        } else if (tag < Tag::tag_cancel) {
+        } else if (tag < Tag::tag_primary) {
             const uint8_t i = tag - Tag::tag_weight0;
             if (i < spool_usage::net_presets.size()) {
                 wizard.net_g = spool_usage::net_presets[i];
@@ -471,9 +472,9 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
 namespace {
     using UsageTag = SpoolUsageModel::Tag;
 
-    /// Valeur d'une ligne
+    /// Valeur d'une ligne : « 1 kg » comme le poids choisi dans l'assistant (pas « 1000 g »)
     void set_grams(std::array<char, 16> &out, float grams) {
-        snprintf(out.data(), out.size(), "%d g", int(std::lround(grams)));
+        print_info::format_grams(grams, out.data(), out.size());
     }
 } // namespace
 
@@ -506,23 +507,23 @@ void ScreenSpoolUsage::refresh() {
 
     // La bobine (remplissage réel : F13 ou étiquette), son reste, sa longueur, son nom
     model.look = Slot::read(slot).look;
-    strlcpy(model.weight.data(), "-", model.weight.size());
+    strlcpy(model.weight.data(), "--", model.weight.size());
     model.detail[0] = '\0';
     model.low = usage && usage->low();
     if (usage) {
         set_grams(model.weight, usage->remaining_g);
         if (usage->g_per_mm > 0) {
-            snprintf(model.detail.data(), model.detail.size(), "~ %d m · %d %%", int(usage->remaining_g / usage->g_per_mm / 1000), usage->fill_percent());
+            snprintf(model.detail.data(), model.detail.size(), "~%d m · %d %%", int(usage->remaining_g / usage->g_per_mm / 1000), usage->fill_percent());
         }
         set_grams(model.values[UsageTag::tag_net], usage->net_g);
         set_grams(model.values[UsageTag::tag_remaining], usage->remaining_g);
     } else {
-        strlcpy(model.values[UsageTag::tag_net].data(), "-", model.values[UsageTag::tag_net].size());
-        strlcpy(model.values[UsageTag::tag_remaining].data(), "-", model.values[UsageTag::tag_remaining].size());
+        strlcpy(model.values[UsageTag::tag_net].data(), "--", model.values[UsageTag::tag_net].size());
+        strlcpy(model.values[UsageTag::tag_remaining].data(), "--", model.values[UsageTag::tag_remaining].size());
     }
     atelier::spool_name(model.name, FilamentType::for_tool(VirtualToolIndex::from_raw(slot)));
     if (tag) {
-        strlcpy(model.values[UsageTag::tag_alert].data(), "-", model.values[UsageTag::tag_alert].size());
+        strlcpy(model.values[UsageTag::tag_alert].data(), "--", model.values[UsageTag::tag_alert].size());
     } else {
         set_grams(model.values[UsageTag::tag_alert], rec.alert_g);
     }

@@ -50,7 +50,7 @@ HomeModel example_mmu() {
     HomeModel m = base();
     m.mmu = m.mmu_label = true;
     m.spool_count = 5;
-    m.spools[0] = spool(std::nullopt, 100, "1 -", "Vide");
+    m.spools[0] = spool(std::nullopt, 100, "1 --", "Vide");
     m.spools[1] = spool(Color::from_raw(0xEDEDED), 80, "2 PLA", "Charg\xC3\xA9", Tone::accent); // style: teinte de bobine d'exemple
     m.spools[2] = spool(Color::from_raw(0x2F6FD6), 60, "3 PLA", "~523 g"); // style: teinte de bobine d'exemple
     m.spools[3] = spool(Color::from_raw(0x2E9E5B), 35, "4 PETG", "~309 g"); // style: teinte de bobine d'exemple

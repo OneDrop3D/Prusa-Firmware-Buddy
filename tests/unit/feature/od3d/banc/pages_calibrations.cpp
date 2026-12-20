@@ -178,7 +178,7 @@ void shapers() {
         { .label = ui::raw("Axe X"), .value = ui::raw("MZV 62.2 Hz"), .sub = ui::raw(""), .big = true },
         { .label = ui::raw("Axe Y"), .value = ui::raw("MZV 46.8 Hz"), .sub = ui::raw(""), .big = true },
     } };
-    p.m.foot.buttons[0] = { .label = ui::tr(N_("Close")), .look = ui::Look::primary };
+    p.m.foot.buttons[2] = { .label = ui::tr(N_("Close")), .look = ui::Look::outline };
     show("calib-input-shaper-mesure", p);
     const auto buttons = p.m.foot.buttons;
     p.m.foot = foot("Vibrations restantes contre avant (estim\xC3\xA9) : X -77 %, Y -84 %", damping_lines, Tone::ok);
@@ -228,7 +228,7 @@ void expansions() {
 EJumpModel e_jump(bool has, uint8_t done, MeasureFoot f) {
     EJumpModel m { .chrome = chrome_of("Empl. 2 \xC2\xB7 Acc\xC3\xA9l."), .range = ui::raw("5-40 mm/s"), .bar_count = 8, .foot = f };
     m.values = { {
-        { .label = ui::tr(N_("Safe jump")), .value = ui::raw(has ? "12.5 mm/s" : "-") },
+        { .label = ui::tr(N_("Safe jump")), .value = ui::raw(has ? "12.5 mm/s" : "--") },
         { .label = ui::tr(N_("Max filament accel.")), .value = ui::raw("1250 mm/s2") },
         { .label = ui::tr(N_("Line accel. (est.)")), .value = ui::raw("6800 mm/s2"), .tone = has ? Tone::accent : Tone::neutral },
     } };
@@ -363,7 +363,7 @@ PaPage pa(const char *k, const char *sub, const char *alert, bool curve, Measure
     p.m.k = { ui::raw("0.020"), ui::raw("0.035"), ui::raw("0.050") };
     p.m.waves = 0b111;
     p.m.toggles = { {
-        { .label = ui::raw("PA imprimante : oui"), .look = ui::Look::selected },
+        { .label = ui::raw("PA imprimante"), .accessory = ui::Accessory::toggle_on },
         { .label = ui::raw("Compact") },
         { .label = ui::tr(N_("Best line")) },
     } };
@@ -381,12 +381,12 @@ void pas() {
     f.buttons = { action_button(false, N_("Measure"), &img::nozzle_16x16), { .label = ui::tr(N_("Clear")), .look = ui::Look::danger },
         { .label = ui::tr(N_("Min. temp.")) } };
     f.enabled = 0b101;
-    show("calib-pa", pa("-", "Non mesur\xC3\xA9", "PA \xC3\xA0 mesurer", false, f));
+    show("calib-pa", pa("--", "Non mesur\xC3\xA9", "PA \xC3\xA0 mesurer", false, f));
     MeasureFoot b = busy("Ligne 3/8 : K = 0.0300", pa_lines, 37);
     b.buttons = f.buttons;
     b.buttons[0] = action_button(true, N_("Measure"), &img::nozzle_16x16);
     b.enabled = 0b101;
-    show("calib-pa-mesure", pa("-", "Non mesur\xC3\xA9", "PA \xC3\xA0 mesurer", false, b));
+    show("calib-pa-mesure", pa("--", "Non mesur\xC3\xA9", "PA \xC3\xA0 mesurer", false, b));
     MeasureFoot d = foot("Mesur\xC3\xA9 : K = 0.0350. Courbes sur la cl\xC3\xA9 USB.", pa_lines, Tone::ok);
     d.buttons = f.buttons;
     d.enabled = 0b111;
@@ -447,7 +447,7 @@ void assistants() {
     m.chrome.focus = tag_foot;
     show<AssistantModel, draw_assistant>("calib-assistant-consigne", m);
     m = assistant(1, "Termin\xC3\xA9 : 12 OK, 1 en \xC3\xA9" "chec, 2 pass\xC3\xA9s.");
-    m.foot.buttons = { { { .label = ui::tr(N_("Close")), .look = ui::Look::primary }, { .label = ui::tr(N_("Summary")) }, {} } };
+    m.foot.buttons = { { {}, { .label = ui::tr(N_("Summary")) }, { .label = ui::tr(N_("Close")), .look = ui::Look::outline } } };
     m.chrome.focus = tag_body + 4;
     show<AssistantModel, draw_assistant>("calib-assistant-bilan", m);
 }

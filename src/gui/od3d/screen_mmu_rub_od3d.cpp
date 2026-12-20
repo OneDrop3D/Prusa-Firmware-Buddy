@@ -164,7 +164,7 @@ void ScreenMmuRub::show() {
 
     switch (model.view) {
     case View::during:
-        put(model.cycle, N_("Cycle %d / %d"), std::min(m.done + 1, int(m.cycles)), int(m.cycles));
+        put(model.cycle, N_("Cycle %d/%d"), std::min(m.done + 1, int(m.cycles)), int(m.cycles));
         model.phase = ui::tr(phase_text(m.phase));
         if (m.marks.presses) {
             put(model.heard, N_("Rubbing noted: %d"), int(m.marks.presses)); // M4 : chaque appui se voit, même au-delà de 32
@@ -180,7 +180,7 @@ void ScreenMmuRub::show() {
     case View::after: {
         const mr::Report &r = m.report;
         put(model.counts, N_("Cycles %d/%d, errors %d, retries %d"), int(m.done), int(m.cycles), int(m.errors), int(m.retries));
-        put(model.slot, N_("Spool %d"), m.slot + 1); // M10
+        put(model.slot, N_("Slot %d"), m.slot + 1); // M10 ; « Emplacement », le mot de la fiche d'une bobine
         // C5 : un test arrêté parce que le filament n'est pas revenu, ou par un refus en route, le dit en alerte ; N5 : un
         // refus après le dernier cycle garde le verdict, il est dans la note
         if (m.result == mr::Result::not_back) {
@@ -199,7 +199,7 @@ void ScreenMmuRub::show() {
             line.name = ui::tr(phase_text(mr::Phase(p)));
             line.irregular = r.measured >= mr::judged_from && s.irregular; // jugée comme le verdict
             if (r.measured) {
-                snprintf(line.range.data(), line.range.size(), "%.1f - %.1f s", s.min / 1000.0, s.max / 1000.0);
+                snprintf(line.range.data(), line.range.size(), "%.1f-%.1f s", s.min / 1000.0, s.max / 1000.0);
             } else {
                 strlcpy(line.range.data(), "--", line.range.size());
             }

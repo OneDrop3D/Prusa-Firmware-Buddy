@@ -46,6 +46,7 @@ struct ThemesModel {
         /// une coche sur l'aperçu d'un thème). Pas de texte de l'accent : il n'atteint pas 4,5:1 sur une tuile ciblée
         bool current = false;
         bool dimmed = false; ///< fichier refusé : nom éteint
+        ui::Accessory accessory = ui::Accessory::none; ///< outil réglage oui/non (LED du thème) : l'interrupteur à droite
     };
 
     ui::Chrome chrome {}; ///< chrome.focus : la tuile ciblée (son numéro)
@@ -161,10 +162,11 @@ constexpr Color themes_mock(Rect16 r, int x, int y, Color screen, Color surface,
     return inside(bar) ? accent : inside(card) ? surface : screen;
 }
 
-/// La coche du thème en place, posée par la vignette dans le coin haut droit de sa case : une pastille de l'accent
+/// La coche du thème en place, posée par la vignette dans le coin bas droit de sa case : une pastille de l'accent (en
+/// haut, elle cachait une étoile du palmarès d'un pilote)
 constexpr Rect16 themes_check(Rect16 preview) {
     const int16_t d = style::icon + 2 * style::ring;
-    return layout::right(layout::top(layout::inset(preview, style::gap_s), d), d);
+    return layout::right(layout::bottom(layout::inset(preview, style::gap_s), d), d);
 }
 
 /// Le contenu : le fond de la page et les tuiles (l'en-tête et les onglets sont des fenêtres de l'écran)

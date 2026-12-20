@@ -155,7 +155,7 @@ PreviewModel pen_preview(uint8_t pens, std::array<std::array<char, 32>, 8> &labe
     PreviewModel m;
     m.chrome = chrome_tab(N_("Before printing"), 1);
     m.name = ui::raw("Carte de voeux");
-    m.duration = ui::raw("0 h 12");
+    m.duration = ui::raw("12 min");
     say_into(amounts, N_("Pens: %d"), int(pens));
     m.amounts = ui::raw(amounts.data());
     constexpr const char *names[] = { "Noir", "Rouge", "Feutre bleu fin", "Vert", "Or", "Violet", "Gris", "Rose" };
@@ -231,20 +231,20 @@ void preview_drawing_page(ui::Canvas &c, const PreviewModel &m) {
 } // namespace
 
 TEST_CASE("od3d banc: pen file on the Printing and Before printing screens (T129)") {
-    banc::page("impression-stylo", printing_page, pen_printing("+0.10", true));
-    PressureSheet sheet { .under = pen_printing("+0.10", true) };
+    banc::page("impression-stylo", printing_page, pen_printing("+0.10 mm", true));
+    PressureSheet sheet { .under = pen_printing("+0.10 mm", true) };
     sheet.value.label = ui::tr(N_("Pressure"));
     sheet.value.unit = ui::raw("mm");
-    std::snprintf(sheet.value.digits.data(), sheet.value.digits.size(), "0.10");
+    std::snprintf(sheet.value.digits.data(), sheet.value.digits.size(), "+0.10"); // le signe, comme le bloc
     sheet.value.permille = 600;
     banc::page("impression-stylo-appui", pressure_sheet, sheet);
-    PrintingModel paused = pen_printing("-0.05", false); // en pause : l'appui attend la reprise
+    PrintingModel paused = pen_printing("-0.05 mm", false); // en pause : l'appui attend la reprise
     put(paused.state, "en pause");
     paused.pause = ui::tr(N_("Resume printing"));
     paused.pause_icon = &img::print_16x16;
     paused.chrome.focus = PrintingModel::tag_pause;
     banc::page("impression-stylo-pause", printing_page, paused);
-    PrintingModel guide = pen_printing("+0.00", false); // le guide du stylo suivant : son étape dans le bandeau
+    PrintingModel guide = pen_printing("+0.00 mm", false); // le guide du stylo suivant : son étape dans le bandeau
     static std::array<char, 48> guide_band;
     say_into(guide_band, N_("Remove pen %d.\nPut its cap back on."), 2);
     *std::strchr(guide_band.data(), '\n') = '\0';
@@ -252,7 +252,7 @@ TEST_CASE("od3d banc: pen file on the Printing and Before printing screens (T129
     guide.pen_colour = std::nullopt; // couleur absente du fichier : pas de pastille
     guide.chrome.focus = PrintingModel::tag_pause;
     banc::page("impression-stylo-guide", printing_page, guide);
-    PrintingModel drawing = pen_printing("+0.10", true);
+    PrintingModel drawing = pen_printing("+0.10 mm", true);
     drawing.image = true; // le fichier a sa vignette (STYLO.md §1.3) : le dessin à la place du stylo couché
     banc::page("impression-stylo-vignette", printing_drawing_page, drawing, { printing_well() });
 

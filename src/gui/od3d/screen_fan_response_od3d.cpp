@@ -228,7 +228,7 @@ void ScreenFanResponse::update() {
         show_info();
     }
     const bool busy = now_running || pending;
-    show_action(*this, model.foot, action, busy, busy || !marlin_client::is_printing(), N_("Start"), &img::print_16x16);
+    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !calibration_assistant_active()), N_("Start"), &img::print_16x16);
     spin_note(*this, model.chrome, model.foot);
 }
 

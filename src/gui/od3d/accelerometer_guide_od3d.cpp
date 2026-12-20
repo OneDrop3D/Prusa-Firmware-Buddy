@@ -1,6 +1,7 @@
 /// @file
 #include "accelerometer_guide_od3d.hpp"
 #include "atelier_od3d.hpp" // try_gcode
+#include "screen_calib_assistant_od3d.hpp" // calibration_assistant_active
 
 #include <common/marlin_vars.hpp>
 #include <i18n.h>
@@ -54,7 +55,7 @@ bool may_start_measure(float max_nozzle_c) {
         MsgBoxWarning(_("Not while printing."), Responses_Ok);
         return false;
     }
-    if (marlin_vars().is_processing.get()) {
+    if (marlin_vars().is_processing.get() || calibration_assistant_active()) { // H18-4 : et pas en parallèle d'une série de l'assistant
         // CALIB-9 : comme l'assistant (ECR-1) : mise en file derrière un G-code long (une autre mesure, un chargement), la
         // mesure partirait seule des minutes plus tard, sans personne devant
         MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);

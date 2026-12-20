@@ -10576,8 +10576,8 @@ msgid "Step"
 msgstr "Pas."
 
 #: src/gui/od3d/screen_move_od3d.cpp
-msgid "tap to go there"
-msgstr "tocca per andarci"
+msgid "tap: go there"
+msgstr "tocca: vai lì"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Home all axes"

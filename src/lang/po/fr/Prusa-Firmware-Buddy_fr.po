@@ -10517,7 +10517,7 @@ msgstr "Extruder"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Retract"
-msgstr "Rétracter"
+msgstr "Retirer"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "E cold"
@@ -10528,8 +10528,8 @@ msgid "Step"
 msgstr "Pas"
 
 #: src/gui/od3d/screen_move_od3d.cpp
-msgid "tap to go there"
-msgstr "toucher : y aller"
+msgid "tap: go there"
+msgstr "touchez ici"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Home all axes"
@@ -10655,11 +10655,11 @@ msgstr "Lire"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "After print: on"
-msgstr "Après impression : oui"
+msgstr "À la fin : oui"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "After print: off"
-msgstr "Après impression : non"
+msgstr "À la fin : non"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Starting..."

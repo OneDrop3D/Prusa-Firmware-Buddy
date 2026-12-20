@@ -10583,7 +10583,7 @@ msgid "Step"
 msgstr "Paso"
 
 #: src/gui/od3d/screen_move_od3d.cpp
-msgid "tap to go there"
+msgid "tap: go there"
 msgstr "toca para ir"
 
 #: src/gui/od3d/screen_move_od3d.cpp

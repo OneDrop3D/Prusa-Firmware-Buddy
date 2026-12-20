@@ -190,7 +190,8 @@ void ScreenNozzleExpansion::show_values() {
     snprintf(prusa_buf.data(), prusa_buf.size(), "Prusa %.3f um/\xC2\xB0""C", static_cast<double>(comp::prusa_slope_mm_per_c * 1000.f));
 
     char format[32];
-    _("250\xC2\xB0""C: %+.1f um").copyToRAM(format, sizeof(format)); // CALIB-22 : 17 caractères dans le panneau
+    // CALIB-22 : 17 caractères dans le panneau
+    _("250\xC2\xB0""C: %+.1f um").copyToRAM(format, sizeof(format));
     snprintf(at_250_buf.data(), at_250_buf.size(), format, static_cast<double>(delta_um(slope)));
 
     spread_buf[0] = '\0';

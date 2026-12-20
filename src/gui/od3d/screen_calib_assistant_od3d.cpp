@@ -772,7 +772,7 @@ namespace {
         return written;
     }
 
-    #if HAS_LOADCELL() && HAS_MMU2()
+#if HAS_LOADCELL() && HAS_MMU2()
     /// CALIB-3 : PA, température minimale, MPC en échec : la raison qu'en donne leur écran (« le test n'est pas allé au
     /// bout » cachait un K trouvé mais peu sûr, à choisir à l'œil) ; par bobine, celle de la dernière mesure, précédée de
     /// son emplacement. before : écrit avant, s'il y a une raison. false sans raison connue
@@ -806,7 +806,7 @@ namespace {
         }
         return false;
     }
-    #endif
+#endif
 
     /// Les tests que la prochaine proposition cochera d'office (pas encore faits dans cette version, ou une bobine sans valeur)
     uint32_t still_to_do() {
@@ -828,11 +828,11 @@ namespace {
             && ((test == Test::accel_mount && mount_reason(w)) || (test == Test::shaper_check && shaper_reason(w)) || (test == Test::fan_response && fan_reason(w)))) {
             return;
         }
-        #if HAS_LOADCELL() && HAS_MMU2()
+#if HAS_LOADCELL() && HAS_MMU2()
         if (assistant::result(test) == Result::failed && !shown && measure_reason(test, w)) {
             return;
         }
-        #endif
+#endif
         if (!shown) {
             w.text(N_("No numbers: the test did not finish."));
             return;
@@ -1193,7 +1193,7 @@ namespace {
                 w.text(N_("not measured"));
             }
         }
-        #if HAS_LOADCELL() && HAS_MMU2()
+#if HAS_LOADCELL() && HAS_MMU2()
         // CALIB-3 : MPC, PA, température minimale : la raison d'un échec, comme leurs écrans
         for (const Test t : { Test::mpc, Test::pa, Test::min_temp }) {
             if ((flow.started & test_bit(t)) && assistant::result(t) == Result::failed) {
@@ -1205,7 +1205,7 @@ namespace {
                 }
             }
         }
-        #endif
+#endif
         if (done(Test::fan_response)
             && std::any_of(fan_vibration::last().fans.begin(), fan_vibration::last().fans.end(), [](const auto &f) { return f.verdict == vibration::Verdict::worse; })) {
             w.add("\n");

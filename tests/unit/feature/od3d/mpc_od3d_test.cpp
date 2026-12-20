@@ -613,7 +613,8 @@ TEST_CASE("mpc : l'avancement ne recule jamais (CALIB-18)") {
             plant.set_temp(plant.t_sensor + 3); // hors de la bande de ±1 °C avant la fin de l'attente
             kicked = true;
         }
-        pwm = c.heater == Heater::off ? 0 : c.heater == Heater::full ? pwm_max : hold.step(c.target - plant.measure());
+        pwm = c.heater == Heater::off ? 0 : c.heater == Heater::full ? pwm_max
+                                                                     : hold.step(c.target - plant.measure());
         plant.step(dt, pwm, c.fan / 255.0f, 0);
         time += dt;
     }

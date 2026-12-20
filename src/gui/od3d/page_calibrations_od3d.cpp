@@ -244,7 +244,9 @@ void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
             const ui::ButtonSpec spec {
                 .label = t.has_dot ? t.name : ui::Text {},
                 .dot = t.has_dot ? std::optional<style::Tone>(t.dot) : std::nullopt,
-                .look = t.failed ? ui::Look::danger : t.running ? ui::Look::raised : t.checked ? ui::Look::selected : ui::Look::card,
+                .look = t.failed ? ui::Look::danger : t.running ? ui::Look::raised
+                    : t.checked                                 ? ui::Look::selected
+                                                                : ui::Look::card,
             };
             const Rect16 r = assistant_tile(i, m.info_lines);
             const ui::State st = ui::state(m.chrome.focus, uint8_t(tag_body + i), t.has_dot); // sans objet : éteinte

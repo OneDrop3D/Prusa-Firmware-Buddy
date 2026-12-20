@@ -15373,11 +15373,27 @@ msgstr ""
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid ""
-"Priority over the file\n"
-"Off: the G-code decides while printing"
+"Nozzle has priority\n"
+"Off: the file decides"
 msgstr ""
-"Přednost před souborem\n"
-"Ne: při tisku rozhoduje G-code"
+"Tryska má přednost\n"
+"Ne: rozhoduje soubor"
+
+#: src/gui/od3d/screen_filament_presets_od3d.cpp
+msgid ""
+"Bed has priority\n"
+"Off: the file decides"
+msgstr ""
+"Podložka má přednost\n"
+"Ne: rozhoduje soubor"
+
+#: src/gui/od3d/screen_filament_presets_od3d.cpp
+msgid ""
+"Chamber has priority\n"
+"Off: the file decides"
+msgstr ""
+"Komora má přednost\n"
+"Ne: rozhoduje soubor"
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 #, c-format

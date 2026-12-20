@@ -44,6 +44,14 @@ namespace {
     };
     static_assert(std::size(field_names) == fp::field_count);
 
+    /// Une case par valeur, qui la nomme (retour du 20/12 : trois cases au même texte semblaient valoir pour tout)
+    constexpr const char *priority_names[] = {
+        N_("Nozzle has priority\nOff: the file decides"),
+        N_("Bed has priority\nOff: the file decides"),
+        N_("Chamber has priority\nOff: the file decides"),
+    };
+    static_assert(std::size(priority_names) == pp::param_count);
+
     fp::Override override_of(PresetFilamentType t) {
         return od3d_store().od3d_preset_overrides.get(std::to_underlying(t));
     }
@@ -224,7 +232,7 @@ void MI_PRESET_FIELD::click(IWindowMenu &menu) {
 }
 
 MI_PRESET_PRIORITY::MI_PRESET_PRIORITY(pp::Param param)
-    : WI_ICON_SWITCH_OFF_ON_t(pp::enabled(param, current), _("Priority over the file\nOff: the G-code decides while printing"), &img::print_16x16)
+    : WI_ICON_SWITCH_OFF_ON_t(pp::enabled(param, current), _(priority_names[param]), &img::print_16x16)
     , param(param) {}
 
 void MI_PRESET_PRIORITY::OnChange(size_t) {

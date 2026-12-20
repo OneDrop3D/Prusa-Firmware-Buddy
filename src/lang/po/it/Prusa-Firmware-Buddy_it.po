@@ -15625,11 +15625,27 @@ msgstr ""
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid ""
-"Priority over the file\n"
-"Off: the G-code decides while printing"
+"Nozzle has priority\n"
+"Off: the file decides"
 msgstr ""
-"Priorità sul file\n"
-"No: in stampa decide il G-code"
+"Ugello prioritario\n"
+"No: decide il file"
+
+#: src/gui/od3d/screen_filament_presets_od3d.cpp
+msgid ""
+"Bed has priority\n"
+"Off: the file decides"
+msgstr ""
+"Piano prioritario\n"
+"No: decide il file"
+
+#: src/gui/od3d/screen_filament_presets_od3d.cpp
+msgid ""
+"Chamber has priority\n"
+"Off: the file decides"
+msgstr ""
+"Camera prioritaria\n"
+"No: decide il file"
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 #, c-format

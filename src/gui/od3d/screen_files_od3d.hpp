@@ -203,7 +203,10 @@ private:
         int first = 0;
         uint8_t tile = 0;
     };
-    void change_dir(Place at = {}); ///< nouveau dossier, à la place at (en descendant : première page, première carte)
+    void change_dir(Place at); ///< nouveau dossier, à la place at
+    /// En descendant : première page, première carte (pas d'argument par défaut « = {} » : GCC refuse les valeurs d'office de
+    /// Place tant que la classe qui la contient n'est pas complète)
+    void change_dir() { change_dir(Place {}); }
     bool in_subfolder() const;
     void update_title();
 

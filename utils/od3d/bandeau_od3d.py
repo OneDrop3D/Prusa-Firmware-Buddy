@@ -146,7 +146,7 @@ VALEURS = {
     'PLA bed\nLimit, or exact for a Cold file': ['60 °C'], 'PETG bed\nLimit, or exact for a Cold file': ['60 °C'],
     'Delay\nNo touch, knob or job, 1 to 240 min': ['240 min'], 'Heaters delay\nAfter falling asleep, 0: immediately': ['240 min'],
     'Step\nBed drop at each step': ['20 °C'], 'Step length\nMinutes between two steps': ['30 min'],
-    'Down to\nBelow it: bed off, cool-down over': ['60 °C'],
+    'Down to\nBelow it or after 3 h: bed off': ['60 °C'],
     'Purge\nSmall, inside the infill': ['10.0 mm'], 'Retraction\nPushed back exactly on return': ['10.0 mm'],
     'Flow threshold\nThe temperature rises above it': ['30 mm3/s'], 'Maximum rise\n+1 °C per mm3/s above the threshold': ['20 °C'],
 }

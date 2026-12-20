@@ -1157,7 +1157,12 @@ namespace {
             next(N_("print fan"));
             w.add(" %.2f s, ", a[0] / 1000.0);
             w.text(N_("lead"));
-            w.add(" %.1f s", a[1] / 10.0);
+            if (a[1] == 0) {
+                w.add(" ");
+                w.text(N_("Off")); // comme le détail et l'écran du ventilateur
+            } else {
+                w.add(" %.1f s", a[1] / 10.0);
+            }
         }
         if (const auto &a = assistant::numbers_after(Test::accel_limit); done(Test::accel_limit) && (a[0] != none || a[1] != none)) {
             next(N_("max accel."));

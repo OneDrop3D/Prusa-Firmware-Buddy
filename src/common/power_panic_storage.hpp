@@ -14,6 +14,10 @@
     #include <feature/od3d/hand_temps_math_od3d.hpp> // OneDrop3D (19/12)
 #endif
 
+#if HAS_CHAMBER_API()
+    #include <feature/od3d/chamber_climate_math_od3d.hpp> // OneDrop3D (SECU-2)
+#endif
+
 #if HAS_TOOLCHANGER()
     #include <module/prusa/toolchanger.h>
 #endif
@@ -210,6 +214,7 @@ struct state_t {
     // The chamber API has it as optional, we map nullopt (disabled) to
     // chamber_temp_off (0xffff), as optional is not guaranteed to be POD.
     uint16_t chamber_target_temp;
+    od3d::chamber_climate::State od3d_climate; // OneDrop3D (SECU-2)
 #endif
 #if HAS_TEMP_HEATBREAK_CONTROL
     // we keep old array size instead of PhysicalToolIndex::count because of weak indexing (see definition of PhysicalToolIndex::count)

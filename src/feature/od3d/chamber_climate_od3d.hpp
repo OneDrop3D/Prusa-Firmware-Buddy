@@ -40,6 +40,10 @@ void step();
 /// Départ d'une impression : arrête une descente en cours (l'impression suivante n'attend jamais)
 void on_print_start();
 
+/// SECU-2 : coupure de courant, puis reprise de l'impression (elle ne repasse pas par son départ)
+State save();
+void on_power_resume(const State &state);
+
 /// Fin d'une impression réussie : lance la descente si une matière de l'impression la demande
 void on_print_finished();
 

@@ -108,6 +108,9 @@
     #include <feature/od3d/hand_temps_od3d.hpp> // OneDrop3D (19/12)
 #endif
 #include <feature/od3d/preset_priority_od3d.hpp> // OneDrop3D : préréglages prioritaires sur le fichier
+#if HAS_CHAMBER_API()
+    #include <feature/od3d/chamber_climate_od3d.hpp> // OneDrop3D (SECU-2)
+#endif
 #include <option/xbuddy_extension_variant.h>
 
 namespace {
@@ -326,6 +329,10 @@ void resume_print() {
         .offset = state_buf.crash.sdpos,
     };
     marlin_server::powerpanic_resume(runtime_state.media_SFN_path, gcode_pos, auto_recover);
+    // OneDrop3D : la reprise saute PrintInit et ses départs ; ici et pas à l'étape Resume, qu'une seconde coupure peut devancer
+#if HAS_CHAMBER_API()
+    od3d::chamber_climate::on_power_resume(state_buf.od3d_climate); // SECU-2
+#endif
 }
 
 void resume_continue() {
@@ -829,6 +836,7 @@ void panic_loop() {
 #endif
 #if HAS_CHAMBER_API()
         state_buf.chamber_target_temp = static_cast<uint16_t>(buddy::chamber().target_temperature().value_or(chamber_temp_off));
+        state_buf.od3d_climate = od3d::chamber_climate::save(); // OneDrop3D (SECU-2)
 #endif
 #if HAS_TEMP_HEATBREAK_CONTROL
         for (auto tool : PhysicalToolIndex::all()) {

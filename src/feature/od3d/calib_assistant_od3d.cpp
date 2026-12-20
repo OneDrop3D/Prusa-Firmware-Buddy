@@ -7,6 +7,7 @@
 #include "fan_response_od3d.hpp"
 #include "lookahead_od3d.hpp"
 #include "live_od3d.hpp"
+#include "shaper_curve_od3d.hpp"
 #include "speed_map_od3d.hpp"
 #include "ui_sounds_od3d.hpp"
 #include "vibration_od3d.hpp"
@@ -412,6 +413,9 @@ namespace {
     bool enqueue(uint8_t i) {
         const Step &s = steps[i];
         live::clear(); // rien de l'étape d'avant à l'écran
+        if (s.test == Test::input_shaper) {
+            shaper_curve::forget(); // CAL-11 : ni ses courbes ni son « 100 % » pendant la préparation de la mesure suivante
+        }
 #if HAS_LOADCELL() && HAS_MMU2()
         if (s.test == Test::mmu_ptfe) {
             ptfe::forget(); // le bilan lit le résultat de cette mesure, jamais celui d'une mesure d'avant

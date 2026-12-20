@@ -2073,7 +2073,7 @@ namespace {
     const char *calib_label(Test test) {
         switch (test) {
         case Test::accel_mount:
-            return N_("Accelerometer check\nFlat and firm, ~%d min");
+            return N_("Accelerometer mount\nFlat and firm, ~%d min");
         case Test::phase_stepping:
             return N_("Motor vibrations\nPhase stepping, ~%d min");
         case Test::input_shaper:

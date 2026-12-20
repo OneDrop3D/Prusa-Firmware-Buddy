@@ -161,7 +161,7 @@ string_view_utf8 mpc_error_text(mpc::Error e) {
     case mpc::Error::none:
         break;
     case mpc::Error::cancelled:
-        return _("Cancelled");
+        return _("Measurement cancelled.");
     case mpc::Error::refused:
         return _("Not while printing.");
     case mpc::Error::interrupted:

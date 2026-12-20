@@ -1674,7 +1674,7 @@ void ScreenCalibAssistant::show() {
     case Stage::accel_run:
     case Stage::cell_run:
         if (flow.cancelled) {
-            text = _("Stopping...");
+            text = _("Cancelling...");
         } else if (!p.running) {
             text = _("Starting...");
         } else {

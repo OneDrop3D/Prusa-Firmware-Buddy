@@ -11150,7 +11150,7 @@ msgid ""
 "Retraction\n"
 "Pushed back exactly on return"
 msgstr ""
-"Retraction\n"
+"Einzug\n"
 "Bei Rückkehr exakt zurückgeschoben"
 
 #: src/gui/od3d/screen_resume_od3d.cpp

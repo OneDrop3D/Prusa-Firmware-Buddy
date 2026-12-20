@@ -15,6 +15,7 @@
 #include <option/has_mmu2.h>
 #include <option/has_toolchanger.h>
 #if HAS_LOADCELL() && HAS_MMU2() // série « Chauffe » (MPC, MMU, cellule de charge) : pas sur l'INDX
+    #include <feature/bedlevel/bedlevel.h>
     #include "e_jump_od3d.hpp"
     #include "filament_memory_od3d.hpp"
     #include "measure_session_od3d.hpp"
@@ -983,7 +984,8 @@ void level_bed([[maybe_unused]] uint8_t slot) {
     if (s.home(probe) == session::Result::ok && s.heat_bed(bed, probe) == session::Result::ok) {
         // Échec : le test palpera lui-même ; arrêté (« Abandonner » le nettoyage, CALIB-1) : toute la série, sinon chaque
         // test redemanderait
-        if (s.level(session::printable_zone(), probe) == session::Result::stopped) {
+        ubl.g29_nozzle_cleaning_aborted = false; // pas celui d'une série d'avant : « Passer » (CALIB-6) n'arrête que son test
+        if (s.level(session::printable_zone(), probe) == session::Result::stopped && ubl.g29_nozzle_cleaning_aborted) {
             cancel_requested = true;
         }
     }

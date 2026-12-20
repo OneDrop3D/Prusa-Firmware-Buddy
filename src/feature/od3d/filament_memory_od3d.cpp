@@ -113,6 +113,10 @@ void start_short_purge() {
     start_purge = { .owed = start_load_mm, .left = short_purge_mm };
 }
 
+void forget_start_purge() {
+    start_purge = {};
+}
+
 float start_purge_e(bool xy, bool e_only, float de, float y_to) {
     return start_purge.extrude(xy, e_only, de, y_to);
 }

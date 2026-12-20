@@ -740,6 +740,7 @@ bool MMU2::tool_change(uint8_t slot) {
     // OneDrop3D (F43) : Prusa saute le T vers l'emplacement qu'il croit chargé ; seulement s'il en est sûr. Après un
     // changement d'outil interrompu, extruder garde l'ancien emplacement : un T vers lui imprimerait le nouveau filament
     if (print_start || slot != fm::certain_slot(get_current_tool(), get_tool_change_tool())) {
+        fm::forget_start_purge();
         if (/*FindaDetectsFilament()*/
             /*!IS_SD_PRINTING && !usb_timer.running()*/
             !marlin_printingIsActive() || start == fm::StartLoad::unload_first) {

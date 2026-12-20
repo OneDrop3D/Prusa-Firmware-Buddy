@@ -2617,7 +2617,7 @@ static void _server_print_loop(void) {
             }
 #endif
 #if HAS_MMU2()
-            if (MMU2::mmu2.Enabled() && GCodeInfo::getInstance().is_singletool_gcode() && MMU2::mmu2.get_current_tool() != tools_mapping::to_physical_tool(0) && !GCodeInfo::getInstance().is_od3d_stylo()) { // OneDrop3D : fichier stylo, sinon M109 S215 ; et une autre bobine restée dans la buse (déchargement annulé) : le T0 la sort
+            if (MMU2::mmu2.Enabled() && GCodeInfo::getInstance().is_singletool_gcode() && od3d::filament_memory::loaded_slot() != tools_mapping::to_physical_tool(0) && !GCodeInfo::getInstance().is_od3d_stylo()) { // OneDrop3D : fichier stylo, sinon M109 S215 ; et une autre bobine restée dans la buse (déchargement annulé) : le T0 la sort ; emplacement confirmé par les capteurs, celui de Prusa reste noté après un arrêt sur erreur (MMU-3)
                 // POC: Handle singletool G-code which doesn't have T commands in it
                 // In case we don't have other filament loaded!
                 // Unfortunately we don't have the nozzle heated, an ugly workaround is to enqueue an M109 :(

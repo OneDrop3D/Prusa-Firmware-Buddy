@@ -81,4 +81,7 @@ void start_short_purge();
 /// G0/G1 (fil de Marlin, E relatif) : E à extruder [mm], de hors de cette suite du premier T (StartPurge::extrude)
 float start_purge_e(bool xy, bool e_only, float de, float y_to);
 
+/// Un autre T : la purge raccourcie de la bobine gardée ne vaut plus
+void forget_start_purge();
+
 } // namespace od3d::filament_memory

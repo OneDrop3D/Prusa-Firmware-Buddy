@@ -199,7 +199,7 @@ void ScreenMusic::scan() {
         shown.label = marlin_vars().media_inserted.get() ? ui::tr(N_("No .mid file")) : ui::tr(N_("Insert a USB drive"));
         shown.muted = true;
     } else {
-        snprintf(count_text.data(), count_text.size(), "%d / %d", index + 1, count);
+        snprintf(count_text.data(), count_text.size(), "%d/%d", index + 1, count);
         shown.label = ui::raw(name.data());
         shown.muted = false;
     }

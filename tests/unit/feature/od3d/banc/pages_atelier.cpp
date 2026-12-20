@@ -247,7 +247,7 @@ PanelsModel example_motors(bool cleaning) {
 PanelsModel example_music(bool playing) {
     PanelsModel m { .chrome = chrome_of(ui::tr(N_("Motor music")), 0) };
     PanelsModel::Panel &file = m.panel[0];
-    file = { .title = ui::tr(N_("File")), .note = ui::raw("2 / 5"), .columns = 6, .cells = 3 };
+    file = { .title = ui::tr(N_("File")), .note = ui::raw("2/5"), .columns = 6, .cells = 3 };
     file.cell[0] = { .icon = &img::arrow_left_10x16, .enabled = !playing, .first = 0 };
     file.cell[1] = { .label = ui::raw("La_Marseillaise.mid"), .text = true, .first = 1, .span = 4 };
     file.cell[2] = { .icon = &img::arrow_right_10x16, .enabled = !playing, .first = 5 };

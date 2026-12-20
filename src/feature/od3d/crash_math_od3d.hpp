@@ -191,13 +191,18 @@ public:
     static constexpr uint32_t alarm_ms = 10'000;
     static constexpr uint32_t reminder_ms = 30'000;
 
+    static constexpr uint32_t crash_ms = 1'900; ///< la mélodie du plantage (ui_sounds::error_crash) : « couper le son » reste affiché jusque-là
+
     constexpr Do start(bool is_thermal, bool silent_mode, uint32_t now) {
-        phase = is_thermal ? Phase::alarm : Phase::off;
+        phase = is_thermal ? Phase::alarm : (silent_mode ? Phase::off : Phase::crash);
         since = now;
         return is_thermal ? Do::alarm : (silent_mode ? Do::nothing : Do::crash);
     }
 
     constexpr Do step(uint32_t now) {
+        if (phase == Phase::crash && now - since >= crash_ms) {
+            phase = Phase::off;
+        }
         if (phase == Phase::alarm && now - since >= alarm_ms) {
             phase = Phase::reminders;
             since = now;
@@ -223,6 +228,7 @@ public:
 private:
     enum class Phase : uint8_t {
         off,
+        crash,
         alarm,
         reminders,
     };

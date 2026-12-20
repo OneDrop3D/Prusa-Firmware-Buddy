@@ -185,8 +185,11 @@ TEST_CASE("crash: the error screen sound over time") {
     CHECK(s.on());
 
     CHECK(s.start(false, false, 0) == Do::crash);
-    CHECK(!s.on()); // s'arrête seul : rien à couper
+    CHECK(s.on()); // la mélodie joue : la molette la coupe
+    CHECK(s.step(1'899) == Do::nothing);
+    CHECK(s.on());
     CHECK(s.step(1'000'000) == Do::nothing); // une fois, puis silence
+    CHECK(!s.on()); // finie : rien à couper
     CHECK(s.start(false, true, 0) == Do::nothing);
     CHECK(s.step(1'000'000) == Do::nothing);
 

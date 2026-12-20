@@ -94,6 +94,7 @@ namespace {
         int first; ///< index de la ligne du haut
         int count; ///< lignes entières
         IWindowMenuItem *next; ///< la ligne coupée en bas, s'il y en a une
+        int selected; ///< MenuListBase::selected
     };
 
     IWindowMenuItem *item_of(const ListView &v, int place) {
@@ -134,6 +135,7 @@ namespace {
             .label = ui::of(item->GetLabel()),
             .value_w = cut ? uint16_t(0) : uint16_t(value_rect(*item, layout::list_row(v.rect, v.pitch, place)).Width()),
             .edited = item->is_edited(),
+            .selected = v.first + place == v.selected,
         };
         out.state = { .focused = item->is_focused(), .disabled = !item->IsEnabled() };
         const bool opens = place == 0 || section_at(*v.menu, v.first + place - 1);
@@ -198,7 +200,7 @@ void MenuListBase::draw() {
     const uint8_t rows = count + (next ? 1 : 0);
     const bool all = IsInvalid() || menu.IsInvalid() || drawn_rows != rows;
 
-    const ListView view { &menu, rect, pitch, first, count, next };
+    const ListView view { &menu, rect, pitch, first, count, next, selected };
     const ui::ListSpec spec { .rect = rect, .pitch = pitch, .places = rows, .count = menu.item_count(), .first = first, .shown = menu.max_items_on_screen_count(), .item = describe, .ctx = &view };
 
     // La liste entière, ou les lignes changées (la molette : la ligne quittée et la ligne atteinte) ; une valeur seule : sa

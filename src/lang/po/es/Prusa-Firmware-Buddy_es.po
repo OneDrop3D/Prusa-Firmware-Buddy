@@ -10438,7 +10438,7 @@ msgstr "Selector"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Idler"
-msgstr "Idler"
+msgstr "Tensor"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Free"
@@ -10455,7 +10455,7 @@ msgstr "posición: %d"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "idler free"
-msgstr "idler libre"
+msgstr "tensor lib."
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
@@ -14921,11 +14921,11 @@ msgstr "Vuelta del selector"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Releasing the idler"
-msgstr "Soltando el idler"
+msgstr "Soltando el tensor"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Clamping the idler"
-msgstr "Apretando el idler"
+msgstr "Apretando el tensor"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Filament unloaded?"
@@ -15418,7 +15418,7 @@ msgstr "Avance por el tubo"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Idler or extruder"
-msgstr "Idler o extrusor"
+msgstr "Tensor o extrusor"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "The MMU had an error."
@@ -15878,7 +15878,7 @@ msgid "Fan test"
 msgstr "Ventil."
 
 #: src/gui/od3d/island_od3d.cpp
-msgid "Dilation"
+msgid "Expans."
 msgstr "Dilatac."
 
 #: src/gui/od3d/island_od3d.cpp

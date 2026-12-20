@@ -10414,7 +10414,7 @@ msgstr "Motori MMU"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Pulley"
-msgstr "Pulegg"
+msgstr "Puleggia"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "soon: MMU firmware"
@@ -10426,7 +10426,7 @@ msgstr "Pulisci"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Selector"
-msgstr "Selector"
+msgstr "Selettore"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Idler"
@@ -15874,7 +15874,7 @@ msgid "Fan test"
 msgstr "Ventola"
 
 #: src/gui/od3d/island_od3d.cpp
-msgid "Dilation"
+msgid "Expans."
 msgstr "Dilataz."
 
 #: src/gui/od3d/island_od3d.cpp

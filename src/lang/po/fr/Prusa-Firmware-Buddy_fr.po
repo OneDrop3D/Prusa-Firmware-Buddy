@@ -10383,7 +10383,7 @@ msgstr "Sélecteur"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Idler"
-msgstr "Galet presseur"
+msgstr "Idler"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Free"
@@ -10400,7 +10400,7 @@ msgstr "position : %d"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "idler free"
-msgstr "galet libre"
+msgstr "idler libre"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
@@ -11668,7 +11668,7 @@ msgstr "Tube sous 341 mm : inchangé"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Phase step"
-msgstr "Pas en phase"
+msgstr "Phase step"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "XY skew"
@@ -11824,7 +11824,7 @@ msgstr "Réessayer"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Starting the MMU bootloader..."
-msgstr "Démarrage du chargeur du MMU..."
+msgstr "Démarrage du bootloader du MMU..."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Writing and reading back:"
@@ -11852,11 +11852,11 @@ msgstr "Appuyez sur le reset du MMU, près de son USB."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "The MMU did not enter its bootloader."
-msgstr "Le MMU n'est pas passé dans son chargeur."
+msgstr "Le MMU n'est pas entré dans son bootloader."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "MMU bootloader not answering:"
-msgstr "Le chargeur du MMU ne répond pas :"
+msgstr "Le bootloader du MMU ne répond pas :"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Command refused by the MMU:"
@@ -12744,7 +12744,7 @@ msgstr "Retirer le plafond d'accélération ? Les impressions retrouvent leur pr
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "The MMU bootloader did not answer. Unplug and replug its micro-USB, press its reset button, then Retry."
-msgstr "Le chargeur du MMU ne répond pas. Débranchez et rebranchez son micro-USB, appuyez sur son bouton reset, puis Réessayer."
+msgstr "Le bootloader du MMU ne répond pas. Débranchez et rebranchez son micro-USB, appuyez sur son bouton reset, puis Réessayer."
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Delay\nNo touch, knob or job, 1 to 240 min"
@@ -14257,11 +14257,11 @@ msgstr "Retour du sélecteur"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Releasing the idler"
-msgstr "Desserrage du galet"
+msgstr "Desserrage de l'idler"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Clamping the idler"
-msgstr "Serrage du galet"
+msgstr "Serrage de l'idler"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Filament unloaded?"
@@ -14754,7 +14754,7 @@ msgstr "Avance dans le tube"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Idler or extruder"
-msgstr "Galet ou extrudeur"
+msgstr "Idler ou extrudeur"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "The MMU had an error."
@@ -15217,7 +15217,7 @@ msgid "Fan test"
 msgstr "Ventilo"
 
 #: src/gui/od3d/island_od3d.cpp
-msgid "Dilation"
+msgid "Expans."
 msgstr "Dilat."
 
 #: src/gui/od3d/island_od3d.cpp

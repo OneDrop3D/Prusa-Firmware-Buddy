@@ -272,7 +272,7 @@ namespace {
         case Process::fan_response:
             return _("Fan test");
         case Process::nozzle_expansion:
-            return _("Dilation");
+            return _("Expans.");
         case Process::e_jump:
             return _("Accel");
         case Process::mmu_speed:

@@ -116,11 +116,13 @@ struct TileSpec {
     Color tile = style::tile; ///< une des teintes style::tile, tile_heat, tile_filament, tile_motion, tile_network
     Text title {}, subtitle {};
     Tone subtitle_tone = Tone::neutral;
-    bool stacked = false; ///< icône au-dessus, libellé dessous (« MMU > »), sans tuile d'icône
+    bool stacked = false; ///< icône au-dessus, libellé dessous (« MMU › »), sans tuile d'icône ; sans libellé, l'icône au milieu
     Look look = Look::card;
+    Accessory accessory = Accessory::none; ///< à droite, au milieu (chevron : ouvre un écran) ; stacked : juste après le libellé
+    bool plain = false; ///< titre toujours en font_body : une grille où l'un des titres ne tient pas en gras (une police pour toutes)
 };
-/// Tuile d'icône de 24 px à pad_s du bord, titre à gap_s d'elle (gras s'il tient et si le corps fait h_tile ou plus),
-/// sous-titre estompé ou de son ton
+/// Tuile d'icône de 24 px à pad_s du bord, titre à gap_s d'elle (gras s'il tient et si le corps fait h_tile ou plus,
+/// sauf plain), sous-titre estompé ou de son ton, accessoire à droite
 void tile(Canvas &c, Rect16 body, const TileSpec &spec, State state);
 
 struct ValueSpec {
@@ -243,6 +245,17 @@ constexpr int16_t accessory_w(Accessory a) {
 }
 /// Accessoire, son bord gauche en at.x, centré sur at.y
 void accessory(Canvas &c, point_i16_t at, Accessory a, State state);
+/// Marge droite de l'accessoire d'une tuile : le chevron (ses bords sont transparents) à ring du bord, un autre à pad_s
+constexpr int16_t tile_accessory_margin(Accessory a) {
+    return a == Accessory::chevron ? style::ring : style::pad_s;
+}
+/// Largeur du titre d'une tuile (pas stacked) de corps r : de gap_s après la tuile d'icône jusqu'à ring du bord, ou de
+/// l'accessoire (11 caractères avec un chevron dans un raccourci de l'Atelier de 149 px : « Avance (PA) »)
+constexpr int16_t tile_title_w(Rect16 r, Accessory a = Accessory::none) {
+    const int16_t lead = style::pad_s + style::icon_tile + style::gap_s;
+    const int16_t aw = accessory_w(a);
+    return int16_t(r.Width() - lead - style::ring - (aw ? aw + tile_accessory_margin(a) : 0));
+}
 /// Pastille d'état de style::dot px, son coin haut gauche en at
 void dot(Canvas &c, point_i16_t at, Tone tone);
 /// Anneau de 16 px au milieu de box : un quart en accent qui tourne (percent < 0, step de spinner::step_at(ticks)), ou

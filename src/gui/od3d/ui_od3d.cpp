@@ -373,13 +373,25 @@ void tile(Canvas &c, Rect16 r, const TileSpec &spec, State st) {
     }
     const Skin s = skin(spec.look, st, c.ground());
     body(c, r, s);
+    const int16_t aw = accessory_w(spec.accessory);
     if (spec.stacked) {
         const int lh = style::line_h(style::font_body);
         const int ty = r.Top() + r.Height() - style::gap_s - lh;
+        const bool titled = !spec.title.empty();
         if (spec.icon) {
-            skin_icon(c, point_i16_t { int16_t(r.Left() + (r.Width() - spec.icon->w) / 2), int16_t(r.Top() + (ty - r.Top() - spec.icon->h) / 2) }, *spec.icon, s);
+            const int iy = titled ? r.Top() + (ty - r.Top() - spec.icon->h) / 2 : r.Top() + (r.Height() - spec.icon->h) / 2; // sans libellé : au milieu
+            skin_icon(c, point_i16_t { int16_t(r.Left() + (r.Width() - spec.icon->w) / 2), int16_t(iy) }, *spec.icon, s);
         }
-        label(c, line_at(r.Left(), ty, r.Width(), style::font_body), spec.title, style::font_body, s.fg, Align_t::Center());
+        if (!titled) {
+            return;
+        }
+        // Le libellé et son accessoire centrés ensemble (« MMU › »)
+        const int w = std::min<int>(width_of(c.frame().chars(spec.title), style::font_body) + (aw ? style::ring + aw : 0), r.Width() - 2 * style::ring);
+        const int x = r.Left() + (r.Width() - w) / 2;
+        label(c, line_at(x, ty, w - (aw ? style::ring + aw : 0), style::font_body), spec.title, style::font_body, s.fg, aw ? Align_t::LeftCenter() : Align_t::Center());
+        if (aw) {
+            accessory(c, point_i16_t { int16_t(x + w - aw), int16_t(ty + lh / 2) }, spec.accessory, st);
+        }
         return;
     }
     const Rect16 t(r.Left() + style::pad_s, r.Top() + (r.Height() - style::icon_tile) / 2, style::icon_tile, style::icon_tile);
@@ -387,9 +399,13 @@ void tile(Canvas &c, Rect16 r, const TileSpec &spec, State st) {
     if (spec.icon) {
         c.icon(point_i16_t { int16_t(t.Left() + (t.Width() - spec.icon->w) / 2), int16_t(t.Top() + (t.Height() - spec.icon->h) / 2) }, *spec.icon, st.disabled ? IconLook::dimmed : IconLook::plain);
     }
-    // Titre à gap_s de la tuile, jusqu'à ring du bord : « Impression » (10 caractères gras) tient dans un bloc de 149 px
-    const int tx = t.Left() + t.Width() + style::gap_s, tw = r.Left() + r.Width() - style::ring - tx;
-    const style::FontRole f = r.Height() >= style::h_tile ? fit(c, spec.title, uint16_t(tw)) : style::font_body;
+    // Titre à gap_s de la tuile, jusqu'à ring du bord (ou de l'accessoire) : « Impression » (10 caractères gras) tient
+    // dans un bloc de 149 px
+    const int tx = t.Left() + t.Width() + style::gap_s, tw = tile_title_w(r, spec.accessory);
+    if (aw) {
+        accessory(c, point_i16_t { int16_t(r.Left() + r.Width() - tile_accessory_margin(spec.accessory) - aw), int16_t(r.Top() + r.Height() / 2) }, spec.accessory, st);
+    }
+    const style::FontRole f = r.Height() >= style::h_tile && !spec.plain ? fit(c, spec.title, uint16_t(tw)) : style::font_body;
     const int sub_h = spec.subtitle.empty() ? 0 : style::line_h(style::font_body);
     const int y0 = r.Top() + (r.Height() - style::line_h(f) - sub_h) / 2;
     label(c, line_at(tx, y0, tw, f), spec.title, f, st.disabled ? style::text_faint : f == style::font_title ? style::text_strong : s.fg);

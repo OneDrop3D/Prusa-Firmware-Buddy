@@ -3,11 +3,13 @@
 #include "error_printer.hpp"
 #include "connect.hpp"
 #include "tasks.hpp"
+#include <feature/od3d/update_od3d.hpp> // OneDrop3D (19/12)
 
 namespace connect_client {
 
 void run() {
     TaskDeps::wait(TaskDeps::Tasks::connect_full);
+    od3d::update::start(); // OneDrop3D (19/12)
     SharedBuffer buffer;
     MarlinPrinter printer;
     Connect client(printer, buffer);

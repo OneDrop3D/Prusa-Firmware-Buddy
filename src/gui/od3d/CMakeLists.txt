@@ -24,6 +24,7 @@ target_sources(
           screen_plate_od3d.cpp
           screen_progress_od3d.cpp
           screen_sleep_od3d.cpp
+          screen_update_od3d.cpp
           screen_speed_map_od3d.cpp
           screen_temperatures_od3d.cpp
           led_bar_od3d.cpp

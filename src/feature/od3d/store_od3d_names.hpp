@@ -15,6 +15,8 @@ namespace od3d::store::names {
 inline constexpr uint16_t ui_sounds = journal::hash("OD3D UI Sounds");
 inline constexpr uint16_t theme_leds = journal::hash("OD3D Theme LEDs");
 inline constexpr uint16_t led_bar = journal::hash("OD3D Bar Colours"); ///< (« OD3D LED Bar » : même empreinte que « User Filament Parameters » de Prusa)
+inline constexpr uint16_t update = journal::hash("OD3D Update");
+inline constexpr uint16_t update_tried = journal::hash("OD3D Update Tried");
 inline constexpr uint16_t plate = journal::hash("OD3D Plate");
 inline constexpr uint16_t plate_temps = journal::hash("OD3D Plate Temps");
 inline constexpr uint16_t preset_priority = journal::hash("OD3D Preset Priority");

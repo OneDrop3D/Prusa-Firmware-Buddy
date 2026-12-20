@@ -15803,3 +15803,56 @@ msgstr ""
 #: src/marlin_stubs/M2030_od3d.cpp
 msgid "Quick start refused: wrong temperatures, or not printed from a file."
 msgstr "Inicio rápido rechazado: temperaturas erróneas o no se imprime un archivo."
+
+msgid "Update"
+msgstr "Actualización"
+
+msgid "Update\nAutomatic, from the internet"
+msgstr "Actualización\nAutomática, por internet"
+
+msgid "Automatic updates\nInstalled when idle and cold"
+msgstr "Actualizaciones automáticas\nEn reposo y en frío"
+
+msgid "Beta versions\nNewer, less tested"
+msgstr "Versiones beta\nNuevas, menos probadas"
+
+msgid "Check now"
+msgstr "Buscar ahora"
+
+msgid "Check now\nNot checked yet"
+msgstr "Buscar ahora\nAún sin buscar"
+
+msgid "Check now\nChecking..."
+msgstr "Buscar ahora\nBuscando..."
+
+msgid "Check now\nUp to date"
+msgstr "Buscar ahora\nAl día"
+
+msgid "Check now\nNo answer from the server"
+msgstr "Buscar ahora\nEl servidor no responde"
+
+msgid "Check now\nThe last update failed"
+msgstr "Buscar ahora\nLa última ha fallado"
+
+#, c-format
+msgid "Version %s\nInsert a USB drive"
+msgstr "Versión %s\nInserte una memoria USB"
+
+#, c-format
+msgid "Version %s\nDownloading: %d %%"
+msgstr "Versión %s\nDescargando: %d %%"
+
+#, c-format
+msgid "Install version %s\nWaits for an idle, cold printer"
+msgstr "Instalar la versión %s\nEspera reposo y frío"
+
+msgid "The printer restarts to install the update, as soon as it is cold. Continue?"
+msgstr "La impresora se reinicia para instalar la actualización en cuanto esté fría. ¿Continuar?"
+
+#, c-format
+msgid "Version %s\nWaits for a free printer"
+msgstr "Versión %s\nEspera la impresora libre"
+
+#, c-format
+msgid "Install version %s\nOnly if you choose to"
+msgstr "Instalar la versión %s\nSolo si lo decide"

@@ -1,0 +1,7 @@
+# Relais des mises à jour automatiques (index.mjs). Sans secret : il ne sert que des fichiers publics de GitHub.
+#   npx wrangler deploy
+name = "od3d-maj"
+main = "index.mjs"
+compatibility_date = "2026-10-01"
+workers_dev = true
+preview_urls = false

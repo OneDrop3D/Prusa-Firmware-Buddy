@@ -6,6 +6,7 @@
 #include "json_out.hpp"
 #include "connection_cache.hpp"
 
+#include <feature/od3d/update_od3d.hpp> // OneDrop3D (19/12)
 #include <http/httpc.hpp>
 #include <http/websocket.hpp>
 
@@ -875,6 +876,7 @@ void Connect::run() {
     CachedFactory conn_factory;
 
     while (true) {
+        od3d::update::network_step(); // OneDrop3D (19/12) : mise à jour automatique du firmware
         auto reg_wanted = registration.load();
         auto reg_running = holds_alternative<Registrator>(guts);
         if (reg_wanted && reg_running) {

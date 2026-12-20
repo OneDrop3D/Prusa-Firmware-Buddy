@@ -133,6 +133,9 @@ public:
 
     bool asleep() const { return asleep_; }
 
+    /// Temps passé sans activité
+    uint32_t quiet_ms(uint32_t now_ms) const { return now_ms - activity_ms; }
+
     /// Coupures dues (chacune une fois par mise en veille)
     Due take_due(uint32_t now_ms, const Settings &s);
 

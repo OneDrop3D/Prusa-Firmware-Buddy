@@ -74,7 +74,7 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     StoreItem<od3d::mesh_memory::Record, od3d::mesh_memory::Record {}, ItemFlag::calibrations, journal::hash("OD3D Bed Mesh")> od3d_mesh;
     StoreItem<uint8_t, 0, ItemFlag::features, journal::hash("OD3D Bed Mesh Reuse Hours")> od3d_mesh_reuse_hours;
     #endif
-    /// OneDrop3D (F5, F6) : débit maximal et température minimale mesurés par emplacement, effacés au changement de bobine.
+    /// OneDrop3D (F6) : température minimale mesurée par emplacement, effacés au changement de bobine.
     StoreItemArray<od3d::calib::Record, AnyDefaultConstructor {}, ItemFlag::calibrations, journal::hash("OD3D Spool Calib"), 8, VirtualToolIndex::count> od3d_spool_calib;
     /// OneDrop3D (M2000) : saut de vitesse de l'extrudeur gardé par emplacement (marge comprise), effacé au changement
     /// de bobine ; accélération max du filament = saut / K
@@ -142,6 +142,10 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     /// OneDrop3D (17/12) : la barre LED montre le filament, la chauffe et l'impression en couleur (od3d::led_bar) ; false :
     /// comme Prusa
     StoreItem<bool, true, ItemFlag::user_interface, names::led_bar> od3d_led_bar;
+    /// OneDrop3D (19/12) : mise à jour automatique (bit 0 : active, bit 1 : versions bêta) ; numéro de la dernière version
+    /// installée ou tentée (od3d::update) : jamais deux fois seule
+    StoreItem<uint8_t, 1, ItemFlag::features, names::update> od3d_update;
+    StoreItem<uint32_t, uint32_t(0), ItemFlag::features, names::update_tried> od3d_update_tried;
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION() // IF-24 : là où l'assistant est compilé (INDX compris : série « Accéléromètre »)
     /// OneDrop3D (assistant de calibration) : par calibration du registre (indice = od3d::calib_registry::Test), dernière
     /// version menée à bien, dernier résultat et sa date ; « Accéléromètre disponible »

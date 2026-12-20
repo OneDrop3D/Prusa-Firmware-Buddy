@@ -132,6 +132,7 @@ void gui_step() {
         }
         const Watch w = watch();
         idle.step(now, s, w);
+        publish_quiet(idle.quiet_ms(now));
         // Retour du 18/12 (« pendant les calibrations l'écran s'éteint ») : Prusa atténue l'écran et la chambre après 2 min
         // sans toucher, sauf en impression (LightDimmer). Ce qui repousse notre veille repousse aussi cette atténuation ;
         // pendant une impression, le réglage de Prusa décide

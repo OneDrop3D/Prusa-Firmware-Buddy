@@ -247,6 +247,19 @@ target_include_directories(
   )
 add_catch_test(heatbreak_regulator_od3d_tests)
 
+add_executable(update_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/update_test.cpp)
+target_include_directories(update_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+add_catch_test(update_od3d_tests)
+
+add_executable(
+  update_signature_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/update_signature_test.cpp
+                              ${CMAKE_SOURCE_DIR}/src/feature/od3d/update_signature_od3d.cpp
+                              ${CMAKE_SOURCE_DIR}/tests/unit/lib/mbedtls/missing_functions.c
+  )
+target_include_directories(update_signature_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(update_signature_od3d_tests mbedTLS)
+add_catch_test(update_signature_od3d_tests)
+
 add_executable(filament_presets_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/filament_presets_test.cpp)
 target_include_directories(filament_presets_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(filament_presets_od3d_tests)

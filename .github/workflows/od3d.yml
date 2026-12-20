@@ -39,6 +39,8 @@ jobs:
         run: |
           python3 utils/od3d/controle_style.py autotest
           python3 utils/od3d/controle_style.py verifier
+      - name: Relais des mises à jour automatiques
+        run: node --test utils/od3d/relais-maj/index.test.mjs
       - name: Pas de fprintf dans notre code (newlib-nano y laisse les décimales vides)
         run: |
           if grep -rnE '\bv?fprintf *\(' src/feature/od3d src/gui/od3d src/marlin_stubs/*od3d*; then
@@ -218,6 +220,12 @@ jobs:
             joindre "$p" || echo "::notice::aucun firmware officiel pour $p"
           done
           ls -l sortie
+      - name: Annonces signées des mises à jour automatiques
+        # Sans le secret OD3D_MAJ_CLE, la version sort sans annonce : les imprimantes ne la proposent pas
+        env:
+          OD3D_MAJ_CLE: ${{ secrets.OD3D_MAJ_CLE }}
+        run: |
+          if [ -n "$OD3D_MAJ_CLE" ]; then python3 utils/od3d/signer_maj.py sortie; else echo "::notice::pas de clé : aucune mise à jour automatique pour cette version"; fi
       - name: Publier
         # Bêta (08/12) : un tag posé sur un commit qui n'est pas dans od3d/main (la pile stable) sort en pré-version ; les
         # applications (PrintForge, OneDrop3D) ne la proposent qu'avec « Autoriser les bêta ». Pour la passer en version normale :
@@ -227,7 +235,7 @@ jobs:
           if [ "$etat" = identical ] || [ "$etat" = behind ]; then beta=""; avis=""; else
             beta="--prerelease"; avis="**Version bêta** : pas encore essayée sur une imprimante ; à installer seulement pour tester. "; fi
           echo "od3d/main…$GITHUB_SHA : $etat ${beta:-(version normale)}"
-          gh release create "$GITHUB_REF_NAME" sortie/*.bbf $beta --title "$GITHUB_REF_NAME${beta:+ (bêta)}" --notes "${avis}Firmware OneDrop3D basé sur Prusa $(cat version.txt). Non officiel et non signé : il ne s'installe qu'après avoir cassé l'appendice de la carte xBuddy.
+          gh release create "$GITHUB_REF_NAME" sortie/*.bbf $(ls sortie/*.maj 2>/dev/null) $beta --title "$GITHUB_REF_NAME${beta:+ (bêta)}" --notes "${avis}Firmware OneDrop3D basé sur Prusa $(cat version.txt). Non officiel et non signé : il ne s'installe qu'après avoir cassé l'appendice de la carte xBuddy.
           Le firmware OneDrop3D à flasher, un par imprimante :
           - \`coreone_release_boot_*-OD3D*.bbf\` : CORE One, CORE One+ et CORE One+ Gen2 ;
           - \`coreonel_release_boot_*_OD3D*.bbf\` : CORE One L ;

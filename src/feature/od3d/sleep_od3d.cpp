@@ -29,6 +29,7 @@ namespace {
     std::atomic<bool> heaters_request = false;
     std::atomic<int8_t> motor_holds = 0;
     std::atomic<bool> asleep_flag = false;
+    std::atomic<uint32_t> quiet = 0;
     std::atomic<uint8_t> z_hold_pct = 100; ///< publié par l'interface (z_hold)
     std::optional<uint8_t> cached_z_hold; ///< fil de l'interface seulement
 
@@ -106,6 +107,18 @@ void publish(bool takeover, bool lights_off, bool fans_off, bool asleep) {
     fans_flag = fans_off;
     z_hold_pct = z_hold();
     asleep_flag = asleep;
+}
+
+void publish_quiet(uint32_t ms) {
+    quiet = ms;
+}
+
+bool asleep() {
+    return asleep_flag;
+}
+
+uint32_t quiet_ms() {
+    return quiet;
 }
 
 void hold_motors(bool hold) {

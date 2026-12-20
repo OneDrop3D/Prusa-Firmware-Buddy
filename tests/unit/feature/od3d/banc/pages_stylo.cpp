@@ -568,7 +568,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         Example m;
         base(m, M::Pic::plate);
         foot(m, N_("Ok"));
-        say(m, N_("First setting by hand.\nThe sensor will use it next time."));
+        say(m, N_("First setting: it takes longer.\nThe tip goes down into the pocket."));
         show("stylo-premier-calage", m);
     }
     { // §4 du plan du 11/12 : pression visée pas atteinte 2 mm sous le contact
@@ -589,7 +589,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         Example e;
         base(e, M::Pic::pen_out, Tone::ok);
         foot(e, N_("Pen removed"), nullptr, false);
-        say(e, N_("Drawing finished.\nRemove the pen.\nPut its cap back on."));
+        say(e, N_("Drawing finished.\nRemove the pen and its screw.\nPut its cap back on."));
         show("stylo-e11-fin", e);
     }
     {
@@ -643,7 +643,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         { "stylo-r7-court", N_("The pen does not stick out enough. Pull it out 10 mm, then try again."), M::Pic::pen, Tone::warning, 0, 0, 0 },
         { "stylo-r8-degagement", N_("The pen sticks out %d mm. This drawing needs %d. Pull the pen out."), M::Pic::pen, Tone::warning, 2, 9, 13 },
         { "stylo-r9-long", N_("The pen sticks out too far. Push it back up."), M::Pic::pen, Tone::warning, 0, 0, 0 },
-        { "stylo-capteur", N_("The sensor does not feel the pen.\nSetting by hand."), M::Pic::pocket, Tone::warning, 0, 0, 0 },
+        { "stylo-capteur", N_("Disc not found.\nSetting by hand."), M::Pic::pocket, Tone::warning, 0, 0, 0 },
         { "stylo-a-refaire", N_("Setting to be redone."), M::Pic::disc, Tone::warning, 0, 0, 0 },
     };
     for (const Refus &r : refus) {

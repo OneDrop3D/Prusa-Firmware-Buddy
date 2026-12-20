@@ -177,6 +177,8 @@ bool fichier();
 bool refuse_origine();
 /// print_resume : true tant que la porte est fermée, en mode stylo ou vis du stylo montée (T179)
 bool refuse_reprise();
+/// STYLO-6 : la même règle pour l'interface (atomiques et capteur brut : le filtre de la porte est au fil de Marlin)
+bool reprise_attend_porte();
 /// apply_motion_limits, avant toute butée logicielle (T172) ; y : le but du mouvement, en Y natif. Porte rouverte : la
 /// butée avant tombe avant ce mouvement. Porte fermée pendant le tracé : un mouvement qui irait dans la zone avant attend
 /// la porte (« Rouvrez la porte », jamais rogné par la butée), puis repart seul ; déjà parti dans la zone : arrêt net
@@ -214,6 +216,7 @@ inline bool fichier() { return false; }
 inline bool attend_utilisateur() { return false; }
 inline bool refuse_origine() { return false; }
 inline bool refuse_reprise() { return false; }
+inline bool reprise_attend_porte() { return false; }
 inline void avant_butees(float) {}
 inline bool arret_sur_choc() { return false; }
 inline bool refuse_palpage() { return false; }

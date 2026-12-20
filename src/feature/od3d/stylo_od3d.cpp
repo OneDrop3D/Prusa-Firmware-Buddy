@@ -77,7 +77,7 @@ namespace {
 
     // ---- Séance (fil de Marlin) ----
 
-    bool actif = false; ///< de M2020 à restaurer()
+    std::atomic<bool> actif = false; ///< de M2020 à restaurer() (lu aussi par l'interface : reprise_attend_porte)
     std::atomic<bool> fichier_stylo = false; ///< de PrintInit à la fin de l'impression (lu aussi par l'interface)
     std::atomic<bool> st_trace = false; ///< le fichier trace : décalages du stylo en cours posés, guide fini (Appui − / +)
     bool blanc = false; ///< essai à blanc
@@ -2185,6 +2185,10 @@ bool refuse_babystep() {
 
 bool refuse_reprise() {
     return (actif || vis_montee()) && porte() == DoorSensor::State::door_closed; // T179 : porte-stylo seul, permise
+}
+
+bool reprise_attend_porte() {
+    return (actif || vis_montee()) && buddy::door_sensor().state() == DoorSensor::State::door_closed;
 }
 
 void avant_butees(float y) {

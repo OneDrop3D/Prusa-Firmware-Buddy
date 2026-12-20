@@ -417,7 +417,7 @@ mode stylo :
   pas, la position est perdue (X/Y sans origine), donc ni nouvelle origine ni parcage ; seule la levée du plateau de
   l'arrêt de Prusa a lieu (la pointe s'écarte de la feuille) ; puis « Porte fermée : tracé arrêté. Retirez le stylo. ».
   Porte fermée pendant une attente (un bouton du guide) : nos trajets attendent (« Rouvrez la porte ») ; en pause, la
-  reprise est refusée tant qu'elle est fermée. **Tout départ automatique** (T175 ; T179 : il n'y en a plus en impression
+  reprise est refusée tant qu'elle est fermée (STYLO-6 : « Reprendre » à l'écran le dit ; à distance, rien). **Tout départ automatique** (T175 ; T179 : il n'y en a plus en impression
   3D) : porte ouverte, « Départ dans 3 s » avec « Annuler » (`porte_decompte_ms`) : la main de l'utilisateur est encore à
   la porte ; refermée pendant le décompte, on recommence (une porte qui rebondit ne relance rien). A2 (relecture du
   13/12) : **le décompte ne compte que s'il est à l'écran** : l'écran du guide le confirme à chaque tour (100 ms) où il

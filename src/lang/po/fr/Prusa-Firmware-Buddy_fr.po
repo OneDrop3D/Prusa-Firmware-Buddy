@@ -12387,7 +12387,7 @@ msgstr "non mesurée, pas d'accéléromètre"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "not measured"
-msgstr "non mesurée"
+msgstr "pas de mesure"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "not picked up from the nozzle"

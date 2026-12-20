@@ -286,7 +286,7 @@ void ScreenPa::show_values() {
     const float ks[] = { run.k_low, run.k_best, run.k_high };
     model.waves = 0;
     for (uint8_t i = 0; i < model.k.size(); ++i) {
-        snprintf(legend_text[i].data(), legend_text[i].size(), "%.3f", double(ks[i]));
+        snprintf(legend_text[i].data(), legend_text[i].size(), "%.4f", double(ks[i])); // DESIGN-36 : comme le K en grand
         model.waves |= waves[i]->step_s > 0 ? uint8_t(1u << i) : 0;
     }
     graph.set_visible(model.curve);
@@ -506,7 +506,7 @@ ScreenPaLines::ScreenPaLines(uint8_t slot, std::index_sequence<I...>)
             zones[i].enable(false);
             continue;
         }
-        snprintf(line_text[i].data(), line_text[i].size(), "%u: K %.3f", unsigned(i + 1), double(run.k[i]));
+        snprintf(line_text[i].data(), line_text[i].size(), "%u: K %.4f", unsigned(i + 1), double(run.k[i])); // DESIGN-36
         model.lines[i] = ui::raw(line_text[i].data());
         const bool saved = rec.has_k() && rec.k_e4 == pa::k_to_e4(run.k[i]);
         if (saved) {

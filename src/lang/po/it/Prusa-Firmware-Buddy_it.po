@@ -12433,7 +12433,7 @@ msgstr "Punta filamento, slot %d"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "No tool change in a print yet"
-msgstr "Ancora nessun cambio strumento in stampa"
+msgstr "Ancora nessun cambio in stampa"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format

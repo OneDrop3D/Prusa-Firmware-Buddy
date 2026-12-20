@@ -10631,7 +10631,7 @@ msgid ""
 "Fixes a frame that is not square"
 msgstr ""
 "XY-Rechtwinkligkeit\n"
-"Korrigiert unrechten Rahmen"
+"Korrigiert schiefen Rahmen"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid "XY squareness"

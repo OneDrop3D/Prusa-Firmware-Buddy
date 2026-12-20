@@ -14947,3 +14947,11 @@ msgid ""
 msgstr ""
 "Emplacement %d : %d g\n"
 "presque vide"
+
+#: src/gui/od3d/screen_damping_od3d.cpp
+msgid "Go back to Prusa's damping? The measured damping is forgotten."
+msgstr "Revenir à l'amortissement de Prusa ? L'amortissement mesuré est oublié."
+
+#: src/gui/od3d/screen_skew_od3d.cpp
+msgid "Reset the XY correction to zero? The test piece must be printed and measured again."
+msgstr "Remettre la correction XY à zéro ? Il faudra réimprimer et mesurer la pièce de mesure."

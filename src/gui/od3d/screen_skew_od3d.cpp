@@ -167,7 +167,10 @@ MI_SKEW_RESET::MI_SKEW_RESET()
     : IWindowMenuItem(_("Reset to zero"), &img::cycle_16x16, enabled_unless_printing(), is_hidden_t::no) {}
 
 void MI_SKEW_RESET::click(IWindowMenu &) {
-    try_gcode("M852 I0");
+    // CAL-5 : la pièce est à réimprimer et à mesurer : la question d'abord, « Non » d'office
+    if (MsgBoxQuestion(_("Reset the XY correction to zero? The test piece must be printed and measured again."), Responses_YesNo, 1) == Response::Yes) {
+        try_gcode("M852 I0");
+    }
 }
 
 void MI_SKEW_RESET::Loop() {

@@ -290,8 +290,13 @@ void ScreenDamping::windowEvent(window_t *sender, GUI_event_t event, void *param
             } else {
                 start();
             }
-        } else if (tag == tag_foot + 1 || tag == tag_foot + 2) {
-            apply(tag == tag_foot + 1);
+        } else if (tag == tag_foot + 1) {
+            apply(true);
+        } else if (tag == tag_foot + 2) {
+            // CAL-5 : la mesure (4 min, accéléromètre à fixer) est perdue : la question d'abord, « Non » d'office
+            if (MsgBoxQuestion(_("Go back to Prusa's damping? The measured damping is forgotten."), Responses_YesNo, 1) == Response::Yes) {
+                apply(false);
+            }
         }
         update();
         return;

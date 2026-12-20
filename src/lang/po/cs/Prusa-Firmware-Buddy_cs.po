@@ -15266,3 +15266,9 @@ msgid ""
 msgstr ""
 "Slot %d: %d g\n"
 "dochází"
+
+msgid "Go back to Prusa's damping? The measured damping is forgotten."
+msgstr "Vrátit se k tlumení Prusa? Změřené tlumení se zapomene."
+
+msgid "Reset the XY correction to zero? The test piece must be printed and measured again."
+msgstr "Vynulovat korekci XY? Zkušební díl bude nutné znovu vytisknout a změřit."

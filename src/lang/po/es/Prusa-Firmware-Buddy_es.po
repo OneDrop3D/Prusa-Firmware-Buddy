@@ -15527,3 +15527,9 @@ msgid ""
 msgstr ""
 "Ranura %d: %d g\n"
 "casi vacía"
+
+msgid "Go back to Prusa's damping? The measured damping is forgotten."
+msgstr "¿Volver al amortiguamiento de Prusa? Se olvida el amortiguamiento medido."
+
+msgid "Reset the XY correction to zero? The test piece must be printed and measured again."
+msgstr "¿Poner a cero la corrección XY? Habrá que volver a imprimir y medir la pieza de prueba."

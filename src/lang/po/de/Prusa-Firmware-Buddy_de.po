@@ -15591,3 +15591,9 @@ msgid ""
 msgstr ""
 "Slot %d: %d g\n"
 "fast leer"
+
+msgid "Go back to Prusa's damping? The measured damping is forgotten."
+msgstr "Zurück zur Prusa-Dämpfung? Die gemessene Dämpfung wird verworfen."
+
+msgid "Reset the XY correction to zero? The test piece must be printed and measured again."
+msgstr "XY-Korrektur auf null setzen? Das Testteil muss neu gedruckt und gemessen werden."

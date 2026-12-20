@@ -1146,7 +1146,8 @@ void ScreenFiles::update_title() {
     _("Files").copyToRAM(title_text);
     title_text.back() = '\0';
     const size_t len = strlen(title_text.data());
-    snprintf(title_text.data() + len, title_text.size() - len, " %d-%d/%d", first + 1, std::min(first + int(tiles_count), count), count);
+    const int up = in_subfolder() ? 1 : 0; // PAGES-9 : la carte « Retour » n'est pas comptée
+    snprintf(title_text.data() + len, title_text.size() - len, " %d-%d/%d", std::max(first + 1 - up, 1), std::min(first + int(tiles_count), count) - up, count - up);
     header.set_title(string_view_utf8::MakeRAM(title_text.data()));
 }
 

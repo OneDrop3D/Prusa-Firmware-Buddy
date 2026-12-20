@@ -24,6 +24,9 @@
 #include <marlin_client.hpp>
 #include <window_msgbox.hpp>
 #include <feature/od3d/store_od3d.hpp>
+#if HAS_MMU2()
+    #include <feature/od3d/spool_assign_od3d.hpp>
+#endif
 
 namespace od3d {
 
@@ -291,7 +294,8 @@ int MI_SPOOL_JOIN_TARGET::item_count() const {
 }
 
 string_view_utf8 MI_SPOOL_JOIN_TARGET::build_item_text(int index, StringViewUtf8ParamBase &params) const {
-    return index == 0 ? _("do nothing") : _("Slot %i").formatted(params, index);
+    // REGL-3 : sans règle, les relais automatiques valent encore (même matière et couleur) : pas « ne rien faire »
+    return index == 0 ? _("Auto") : _("Slot %i").formatted(params, index);
 }
 
 bool MI_SPOOL_JOIN_TARGET::on_item_selected(const OnItemSelectedArgs &args) {
@@ -302,6 +306,11 @@ bool MI_SPOOL_JOIN_TARGET::on_item_selected(const OnItemSelectedArgs &args) {
     od3d_store().od3d_spool_join_target.set(slot, index == 0 ? uint8_t(0xff) : uint8_t(index - 1));
     if (index != 0) {
         od3d_store().od3d_spool_join.set(true); // relais éteint, la règle ne servirait à rien
+        // REGL-4 : une autre matière, la règle sera ignorée au départ (MAT-1) ; gardée (la bobine peut changer d'ici là),
+        // mais dite, comme « Bobines » pendant l'impression
+        if (!spool_assign::same_material(spool_assign::read_spool(slot), spool_assign::read_spool(uint8_t(index - 1)))) {
+            show_notice(_("Other material:\nnot possible"));
+        }
     }
     set_current_item(index);
     return false; // valeur déjà posée

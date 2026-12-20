@@ -1,6 +1,7 @@
 /// @file
 #include "accelerometer_guide_od3d.hpp"
 #include "atelier_od3d.hpp" // try_gcode
+#include <feature/od3d/calib_assistant_od3d.hpp>
 
 #include <common/marlin_vars.hpp>
 #include <i18n.h>
@@ -90,14 +91,24 @@ void enable_button(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, uint8
 
 namespace {
     bool stopping = false; ///< stop_asked(), jusqu'à la fin de la mesure
+    uint8_t stopped_index = 0; ///< l'étape de l'assistant visée : une autre étape (CAL-14) n'est pas « Annulation... »
+    uint16_t stopped_runs = 0;
+
+    bool same_step_as_stop() {
+        const calib_assistant::Progress p = calib_assistant::progress();
+        return p.index == stopped_index && p.runs == stopped_runs;
+    }
 }
 
 void stop_asked() {
+    const calib_assistant::Progress p = calib_assistant::progress();
+    stopped_index = p.index;
+    stopped_runs = p.runs;
     stopping = true;
 }
 
 void show_action(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, bool busy, bool enabled, const char *msgid, const img::Resource *icon) {
-    stopping = stopping && busy;
+    stopping = stopping && busy && same_step_as_stop();
     auto want = action_button(busy, msgid, icon);
     if (stopping) {
         want.label = ui::tr(N_("Cancelling..."));

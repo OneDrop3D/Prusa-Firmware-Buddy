@@ -10317,7 +10317,7 @@ msgstr "docisk na %d"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "MMU settings"
-msgstr "Ustaw. MMU"
+msgstr "Ustawienia MMU"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "1 · Remove"

@@ -12168,7 +12168,7 @@ msgstr "Kroki"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Slot %d · Accel."
-msgstr "Slot %d · Skok"
+msgstr "Slot %d · Przysp."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Extruder jump %s mm/s (%d/%d)"
@@ -15302,7 +15302,7 @@ msgstr "Hist. %.1f um"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Go back to Prusa's model? The measured expansion and the saved bed mesh are forgotten."
-msgstr "Wrócić do modelu Prusa? Zmierzone rozszerzenie i zapisana siatka stołu zostaną zapomniane."
+msgstr "Wrócić do modelu Prusa? Zmierzona rozszerzalność i zapisana siatka stołu zostaną zapomniane."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format

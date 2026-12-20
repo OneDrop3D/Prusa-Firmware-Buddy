@@ -207,7 +207,12 @@ void ScreenFanResponse::update() {
     }
     const fan_response::Status s = fan_response::status();
     // CALIB-17 : la série lance M2001 V, les vibrations suivent si l'accéléromètre est déclaré ; un seul avancement
-    const uint8_t progress = fan_measure_percent(calibration_series_running() && calib_assistant::accelerometer() == calib_registry::Accelerometer::yes);
+#if HAS_INPUT_SHAPER_CALIBRATION() && HAS_MANUAL_BELT_TUNING()
+    const bool follow = calibration_series_running() && calib_assistant::accelerometer() == calib_registry::Accelerometer::yes;
+#else
+    const bool follow = false; // pas d'assistant ni de vibrations
+#endif
+    const uint8_t progress = fan_measure_percent(follow);
     const uint8_t bins = fan_response::bins();
 
     if (bins != shown_bins || s != shown_status || now_running != shown_running) {

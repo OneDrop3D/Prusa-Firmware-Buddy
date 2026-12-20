@@ -102,6 +102,7 @@ Color default_color(std::string_view material) {
         { "FLEX", tint::green },
         { "TPU", tint::green },
         { "PA", tint::black },
+        { "PC", tint::violet },
     };
     for (const Entry &e : table) {
         if (material == e.name) {

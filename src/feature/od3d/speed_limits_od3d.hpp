@@ -5,6 +5,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <utility>
 
@@ -22,7 +23,7 @@ struct Ceiling {
     uint32_t acceleration; ///< [mm/s²]
 };
 
-inline constexpr std::array<Ceiling, size_t(Level::count)> ceilings { { { 350.f, 10000 }, { 450.f, 15000 }, { 600.f, 25000 } } };
+inline constexpr std::array<Ceiling, std::size_t(Level::count)> ceilings { { { 350.f, 10000 }, { 450.f, 15000 }, { 600.f, 25000 } } };
 
 /// Valeur enregistrée → niveau ; une valeur inconnue (version plus récente, fichier abîmé) : le niveau de Prusa
 constexpr Level level_of(uint8_t raw) {

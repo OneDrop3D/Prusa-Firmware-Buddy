@@ -869,10 +869,12 @@ void check() {
     Check c = Check::ok;
     if (marlin_server::is_printing()) {
         c = Check::printing;
+    } else if (axes_need_homing()) {
+        // Avant la buse chaude (CALIB-7) : « hot » refait l'origine par M1989 H, l'accéléromètre encore sur la buse.
+        // L'origine se refait sans lui (Prusa ne palpe jamais avec lui)
+        c = Check::not_homed;
     } else if (!cold()) {
         c = Check::hot;
-    } else if (axes_need_homing()) {
-        c = Check::not_homed; // l'origine se refait sans l'accéléromètre (Prusa ne palpe jamais avec lui)
     } else if (!accel::ready()) {
         c = Check::no_accelerometer;
     }

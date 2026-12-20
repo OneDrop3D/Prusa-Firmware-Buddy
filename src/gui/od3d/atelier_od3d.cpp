@@ -1,5 +1,6 @@
 /// @file
 #include "atelier_od3d.hpp"
+#include "screen_calib_assistant_od3d.hpp"
 
 #include <algorithm>
 #include <utility>
@@ -290,10 +291,12 @@ namespace atelier {
         bool request_valid = false;
         bool served = false;
         uint32_t valid_until_ms = 0;
+        uint32_t sent_ms = 0;
 
         constexpr uint32_t first_wait_ms = 30'000; ///< le G-code peut attendre que la file se vide
         constexpr uint32_t open_ms = 3'600'000; ///< tant que l'écran de progression est ouvert (attente du filament…)
         constexpr uint32_t chain_ms = 3'000; ///< entre deux écrans d'une même opération
+        constexpr uint32_t settle_ms = 1'000; ///< MMU-8 : le temps que Marlin publie le G-code qu'on vient d'envoyer
 
         bool send(const char *gcode, Op op, uint8_t slot) {
             if (!gui_try_gcode_with_msg(gcode)) {
@@ -302,12 +305,28 @@ namespace atelier {
             request = { op, slot };
             request_valid = true;
             served = false;
-            valid_until_ms = ticks_ms() + first_wait_ms;
+            sent_ms = ticks_ms();
+            valid_until_ms = sent_ms + first_wait_ms;
             return true;
         }
     } // namespace
 
+    bool machine_free() {
+        // MMU-8 : demandée, pas encore vue par Marlin (is_processing suit d'un tour) : un 2e toucher l'enverrait deux fois
+        const bool just_sent = request_valid && !served && ticks_diff(ticks_ms(), sent_ms) < int32_t(settle_ms);
+        return can_run() && !calibration_assistant_active() && !marlin_vars().is_processing.get() && !just_sent;
+    }
+
     bool run(Op op, uint8_t slot) {
+        // MMU-1 : la garde de screen_ptfe_od3d.cpp (printer_free) ; en-tête, pas de boîte (RET-22)
+        if (!can_run()) {
+            ui::say_print_lock();
+            return false;
+        }
+        if (!machine_free()) {
+            show_notice(_("Printer busy.\nTry again."));
+            return false;
+        }
         if ((op == Op::load || op == Op::unload) && !cleaner_ready()) {
             return false; // INDX (IF-01) : nettoyeur non calibré, « Ok » : rien
         }

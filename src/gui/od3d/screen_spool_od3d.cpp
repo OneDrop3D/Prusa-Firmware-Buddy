@@ -40,6 +40,7 @@ namespace {
         /// Un filament allait jusqu'à la tête : déchargé d'abord (M702), le préchargement (M704) part à la fin
         bool unload_first = false;
         uint8_t unloaded_slot = 0; ///< l'emplacement du déchargement, tel que l'écran de progression l'a pris
+        bool shown_in_nozzle = false; ///< MMU-9 : l'étape 1 dit « encore dans la buse » (still_in_nozzle)
     };
     Wizard wizard;
 
@@ -90,9 +91,18 @@ namespace {
     /// Le bouton principal : les étapes 1 et 2 passent par le MMU ; aucune pendant une impression (UI-33 : l'étape 3
     /// efface les mesures de la bobine et change sa matière)
     bool primary_allowed() {
-        // Pendant le déchargement qui précède le préchargement : « Précharger » enverrait la même chose une 2e fois
-        const bool unloading = wizard.unload_first && op_status::now().active;
-        return atelier::can_run() && !unloading && (wizard.step == 3 || atelier::mmu_active());
+        if (wizard.step == 3) {
+            return atelier::can_run();
+        }
+        // MMU-8 : rien tant qu'une opération est active ou demandée (un 2e toucher enverrait un 2e M704 ou M702) ; MMU-1 :
+        // ni pendant l'assistant de calibration, ni derrière un G-code
+        return atelier::machine_free() && !op_status::now().active && atelier::mmu_active();
+    }
+
+    /// MMU-9 : étape 1, la bobine à retirer va encore jusqu'à la buse (déchargement annulé ou raté) : on ne peut pas la
+    /// tirer par l'entrée du MMU. Pas pendant le déchargement : la consigne d'après reste lisible
+    bool still_in_nozzle() {
+        return wizard.step == 1 && !op_status::now().active && atelier::filament_in_nozzle() && filament_memory::loaded_slot().value_or(wizard.slot) == wizard.slot;
     }
 
     /// Retour du 16/12 (« il faut désactiver le fait qu'il faille obligatoirement pas de filament dans la buse ») : le MMU
@@ -114,7 +124,7 @@ namespace {
     /// Pas avant : la demande de l'atelier nomme l'opération du bandeau et ce que permet « Annuler ». Un déchargement qui
     /// échoue laisse le filament au capteur : rien ne part, « Précharger » le relance. Rend vrai si l'étape change
     bool continue_after_unload() {
-        if (!wizard.unload_first || !atelier::request_served(Op::unload, wizard.unloaded_slot) || op_status::now().active || atelier::filament_in_nozzle()) {
+        if (!wizard.unload_first || !atelier::request_served(Op::unload, wizard.unloaded_slot) || op_status::now().active || atelier::filament_in_nozzle() || !atelier::machine_free()) {
             return false;
         }
         wizard.unload_first = false;
@@ -223,14 +233,20 @@ void ScreenChangeSpool::layout() {
     }
 
     const bool primary_on = primary_allowed();
+    wizard.shown_in_nozzle = still_in_nozzle(); // toujours relu : la boucle compare (MMU-9)
     StringViewUtf8Parameters<4> params;
     switch (wizard.step) {
     case 1:
         // Étape 1 : la bobine de l'emplacement sort ; étape 2 : une bobine neuve entre
         model.picture = Slot::read(wizard.slot).look;
         _("Remove spool %d").formatted(params, wizard.slot + 1).copyToRAM(model.title);
-        _("Pull the filament out of input %d at the back of the MMU, remove the spool, then press.").formatted(params, wizard.slot + 1).copyToRAM(model.text);
-        model.primary = ui::tr(N_("It's done"));
+        if (wizard.shown_in_nozzle) {
+            _("Spool %d is still in the nozzle: unload it first.").formatted(params, wizard.slot + 1).copyToRAM(model.text);
+            model.primary = ui::tr(N_("Unload"));
+        } else {
+            _("Pull the filament out of input %d at the back of the MMU, remove the spool, then press.").formatted(params, wizard.slot + 1).copyToRAM(model.text);
+            model.primary = ui::tr(N_("It's done"));
+        }
         break;
     case 2:
         model.picture = spool::Look { spool::default_color("PLA"), 100 };
@@ -317,6 +333,8 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
         } else if (inserted()) {
             wizard.step = 3;
             layout();
+        } else if (still_in_nozzle() != wizard.shown_in_nozzle) {
+            layout(); // MMU-9 : le déchargement a fini, ou a échoué
         } else {
             const bool on = primary_allowed(); // le MMU peut redémarrer, une impression partir
             model.primary_enabled = on;
@@ -352,11 +370,22 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
             layout();
             zones[tag].SetFocus();
         } else if (tag == Tag::tag_cancel) {
+            // MMU-5 (STYLE.md §7) : « Annuler » arrête aussi l'opération de l'assistant (le préchargement pousse sans limite)
+            const op_status::Sample &s = op_status::now();
+            const bool ours = (s.action == op_status::Action::preload || s.action == op_status::Action::unload) && (s.slot == wizard.slot || s.slot == wizard.unloaded_slot);
+            if (wizard.step < 3 && s.active && ours) {
+                op_status::cancel();
+            }
+            wizard.unload_first = false; // plus de préchargement lancé seul après le déchargement
             close_screen();
         } else if (tag == Tag::tag_primary) {
             switch (wizard.step) {
             case 1:
-                start_insert();
+                if (still_in_nozzle()) {
+                    atelier::run(Op::unload, wizard.slot); // MMU-9
+                } else {
+                    start_insert();
+                }
                 layout();
                 break;
             case 2:

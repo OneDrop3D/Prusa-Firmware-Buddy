@@ -201,7 +201,7 @@ void ScreenMMU::update() {
     }
     update_cards(*this, model, zones, false);
 #if HAS_MMU2()
-    enable_shortcut(cut_preload_all, atelier::mmu_active() && atelier::can_run() && !atelier::filament_in_nozzle(), !atelier::can_run());
+    enable_shortcut(cut_preload_all, atelier::mmu_active() && atelier::machine_free() && !atelier::filament_in_nozzle(), !atelier::can_run()); // MMU-1
     enable_shortcut(cut_pressure_advance, pa_slot().has_value());
 #else
     // INDX : le menu Filament de Prusa (charger, décharger, changer tout) n'a pas de garde : pas pendant une impression

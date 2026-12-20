@@ -15,6 +15,10 @@ uint32_t start();
 /// Ferme la fenêtre (dialogue refermé sur l'imprimante).
 void stop();
 
+/// STYLO-10 : la fenêtre est ouverte et le code vaut encore (ni servi, ni 5 mauvais codes, ni 5 minutes passées) ;
+/// faux : le dialogue se referme.
+bool active();
+
 /// Code reçu par PrusaLink : vrai une seule fois, pendant la fenêtre ; 5 mauvais codes la ferment.
 bool check(std::string_view code);
 

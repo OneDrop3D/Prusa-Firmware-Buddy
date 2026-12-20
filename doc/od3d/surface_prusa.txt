@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 227 fichiers, +3518 -481 lignes, 858 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 229 fichiers, +3551 -481 lignes, 862 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
@@ -23,8 +23,8 @@
 14	3	3	lib/Marlin/Marlin/src/gcode/calibrate/M958.cpp
 4	0	1	lib/Marlin/Marlin/src/gcode/calibrate/M958.hpp
 11	0	2	lib/Marlin/Marlin/src/gcode/feature/pressure_advance/M572.cpp
-51	0	3	lib/Marlin/Marlin/src/gcode/motion/G0_G1.cpp
-8	0	2	lib/Marlin/Marlin/src/gcode/motion/G2_G3.cpp
+61	0	4	lib/Marlin/Marlin/src/gcode/motion/G0_G1.cpp
+19	0	3	lib/Marlin/Marlin/src/gcode/motion/G2_G3.cpp
 2	0	2	lib/Marlin/Marlin/src/gcode/motion/M290.cpp
 2	0	2	lib/Marlin/Marlin/src/gcode/probe/G30.cpp
 16	0	3	lib/Marlin/Marlin/src/gcode/queue.cpp
@@ -83,6 +83,8 @@
 14	1	4	src/feature/compatibility_checks/gcode_compatibility.cpp
 2	0	2	src/feature/factory_reset/factory_reset.cpp
 8	0	2	src/feature/indx_head_leds/indx_head_leds.cpp
+3	0	1	src/feature/nozzle_cleaner_lite/include/nozzle_cleaner_lite.hpp
+4	0	1	src/feature/nozzle_cleaner_lite/nozzle_cleaner_lite.cpp
 67	2	7	src/feature/nozzle_thermal_compensation/nozzle_thermal_compensation.cpp
 66	4	6	src/feature/nozzle_thermal_compensation/nozzle_thermal_compensation.hpp
 9	1	3	src/feature/xbuddy_extension/xbuddy_extension.cpp
@@ -181,11 +183,11 @@
 29	3	7	src/leds/led_manager.cpp
 4	0	2	src/leds/side_strip_handler.cpp
 57	4	6	src/leds/status_leds_handler.cpp
-35	0	5	src/marlin_stubs/CMakeLists.txt
+39	0	5	src/marlin_stubs/CMakeLists.txt
 41	4	19	src/marlin_stubs/M1959.cpp
 13	2	7	src/marlin_stubs/M1977.cpp
 4	0	1	src/marlin_stubs/M862_6.cpp
-26	0	1	src/marlin_stubs/PrusaGcodeSuite.hpp
+27	0	1	src/marlin_stubs/PrusaGcodeSuite.hpp
 12	3	6	src/marlin_stubs/feature/chamber/M141_M191.cpp
 2	0	2	src/marlin_stubs/feature/chamber/M141_M191.hpp
 6	0	4	src/marlin_stubs/gcode.cpp

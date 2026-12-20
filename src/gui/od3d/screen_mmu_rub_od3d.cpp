@@ -304,8 +304,10 @@ void ScreenMmuRub::windowEvent(window_t *sender, GUI_event_t event, void *param)
         } else if (tag == Tag::tag_action) {
             if (!model.enabled[Tag::tag_action]) {
                 // grisé (arrêt déjà demandé) : rien
-            } else if (mr::is_running() || pending) {
-                mr::request_stop(); // entre deux cycles
+            } else if (model.busy) { // le clic fait ce que dit le libellé affiché : « Arrêter » devenu « Démarrer » ne relance rien
+                if (mr::is_running() || pending) {
+                    mr::request_stop(); // entre deux cycles
+                }
             } else if (marlin_client::is_printing()) {
                 MsgBoxWarning(_("Not while printing."), Responses_Ok);
             } else if (marlin_vars().is_processing.get()) { // CALIB-9 : derrière un G-code long, le test partirait seul plus tard

@@ -338,8 +338,9 @@ void ScreenMpcCalibration::windowEvent(window_t *sender, GUI_event_t event, void
     case GUI_event_t::CHILD_CLICK: {
         const uint8_t tag = static_cast<uint8_t>(reinterpret_cast<uintptr_t>(param));
         if (tag == tag_foot) {
-            if (mpc::tune_status().running || pending) {
-                if (confirm_stop_measure()) { // pendant une série de l'assistant : il passe à la suivante
+            // Le clic fait ce que dit le libellé affiché : « Annuler » devenu « Lancer » sous le doigt à la fin d'une mesure ne relance rien
+            if (model.foot.buttons[0].look == ui::Look::outline) {
+                if ((mpc::tune_status().running || pending) && confirm_stop_measure()) { // pendant une série de l'assistant : il passe à la suivante
                     mpc::request_cancel(); // aussi avant le début : M306 T s'arrêtera aussitôt
                 }
             } else {

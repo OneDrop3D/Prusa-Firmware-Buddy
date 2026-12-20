@@ -11429,7 +11429,7 @@ msgstr "Odmítnuto: filament v selektoru"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Tube under 341 mm: unchanged"
-msgstr "Trubice pod 341 mm: beze změny"
+msgstr "Trubička pod 341 mm: beze změny"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Phase step"
@@ -11835,7 +11835,7 @@ msgstr "Selhalo: senzor nenalezen do 1000 mm"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Tube over 1000 mm (MMU max): unchanged"
-msgstr "Trubice nad 1000 mm (max MMU): beze změny"
+msgstr "Trubička nad 1000 mm (max MMU): beze změny"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Failed: load interrupted (MMU error?)"

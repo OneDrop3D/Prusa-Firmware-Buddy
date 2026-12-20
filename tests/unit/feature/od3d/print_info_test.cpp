@@ -17,7 +17,9 @@ TEST_CASE("durée du trancheur") {
     format_hm(2 * 3600 + 14 * 60 + 59, buf, sizeof(buf));
     CHECK(std::string(buf) == "2 h 14");
     format_hm(32 * 60, buf, sizeof(buf));
-    CHECK(std::string(buf) == "0 h 32");
+    CHECK(std::string(buf) == "32 min");
+    format_hm(3600, buf, sizeof(buf));
+    CHECK(std::string(buf) == "1 h 00");
 }
 
 TEST_CASE("métadonnées : grammes, outils utilisés, matières") {

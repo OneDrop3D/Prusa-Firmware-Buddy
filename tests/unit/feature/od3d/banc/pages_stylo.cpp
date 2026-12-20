@@ -155,7 +155,7 @@ PreviewModel pen_preview(uint8_t pens, std::array<std::array<char, 32>, 8> &labe
     PreviewModel m;
     m.chrome = chrome_tab(N_("Before printing"), 1);
     m.name = ui::raw("Carte de voeux");
-    m.duration = ui::raw("0 h 12");
+    m.duration = ui::raw("12 min");
     say_into(amounts, N_("Pens: %d"), int(pens));
     m.amounts = ui::raw(amounts.data());
     constexpr const char *names[] = { "Noir", "Rouge", "Feutre bleu fin", "Vert", "Or", "Violet", "Gris", "Rose" };

@@ -89,7 +89,7 @@ GridExample example_grid() {
         file("Cube_0.2mm_PLA_COREONE", "2 h 14 \xC2\xB7 38 g", 0b1),
         file("Rehausseur_pied_bureau", "5 h 02 \xC2\xB7 112 g", 0b1000),
         file("Tour", "1 h 40 \xC2\xB7 31 g", 0b11111),
-        file("Clip_cable_0.2mm_PLA", "0 h 25 \xC2\xB7 6 g", 0b100),
+        file("Clip_cable_0.2mm_PLA", "25 min \xC2\xB7 6 g", 0b100),
     } };
     g.images = { Color::from_raw(0xF28A2E), Color::from_raw(0x3D7BE0), Color::from_raw(0x46B98A), std::nullopt };
     g.m.chrome.focus = 0;

@@ -156,12 +156,12 @@ TEST_CASE("island: texte de la pastille") {
     CHECK(text_of({ .kind = Kind::preheat, .current = 185, .target = 215 }) == "185/215\xC2\xB0");
 
     SECTION("impression : avancement et temps restant") {
-        CHECK(text_of({ .kind = Kind::print, .percent = 47, .minutes = 83 }) == "47% 1h23");
-        CHECK(text_of({ .kind = Kind::print, .percent = 47, .minutes = 25 }) == "47% 25min");
-        CHECK(text_of({ .kind = Kind::print, .percent = 3, .minutes = 725 }) == "3% 12h05");
-        CHECK(text_of({ .kind = Kind::print, .percent = 3, .minutes = 6100 }) == "3% 101h");
+        CHECK(text_of({ .kind = Kind::print, .percent = 47, .minutes = 83 }) == "47% 1 h 23");
+        CHECK(text_of({ .kind = Kind::print, .percent = 47, .minutes = 25 }) == "47% 25 min");
+        CHECK(text_of({ .kind = Kind::print, .percent = 3, .minutes = 725 }) == "3% 12 h 05");
+        CHECK(text_of({ .kind = Kind::print, .percent = 3, .minutes = 6100 }) == "3% 101 h");
         CHECK(text_of({ .kind = Kind::print, .percent = 47 }) == "47%"); // temps inconnu
-        CHECK(text_of({ .kind = Kind::print, .percent = 100, .minutes = 59 }) == "100% 59min");
+        CHECK(text_of({ .kind = Kind::print, .percent = 100, .minutes = 59 }) == "100% 59 min");
     }
     SECTION("impression : pause, attente, erreur sans le temps") {
         CHECK(text_of({ .kind = Kind::print, .tone = Tone::paused, .percent = 47, .minutes = 83 }) == "II 47%");

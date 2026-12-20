@@ -308,7 +308,7 @@ FilesModel demo_files() {
         { ui::raw("Cube_0.2mm_PLA_COREONE.bgcode"), ui::raw("2 h 14 \xC2\xB7 38 g"), Thumb::cube, { white }, 1 },
         { ui::raw("Rehausseur_pied_bureau.bgcode"), ui::raw("5 h 02 \xC2\xB7 112 g"), Thumb::plate, { blue }, 1 },
         { ui::raw("Tour_de_calibration.bgcode"), ui::raw("1 h 40 \xC2\xB7 31 g"), Thumb::tower, { white, green }, 2 },
-        { ui::raw("Clip_cable_0.2mm_PLA.bgcode"), ui::raw("0 h 25 \xC2\xB7 6 g"), Thumb::none, { red }, 1 },
+        { ui::raw("Clip_cable_0.2mm_PLA.bgcode"), ui::raw("25 min \xC2\xB7 6 g"), Thumb::none, { red }, 1 },
     } };
     m.count = 25;
     m.chrome.focus = 0;

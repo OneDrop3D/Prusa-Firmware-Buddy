@@ -159,7 +159,11 @@ uint32_t parse_duration(std::string_view text) {
 }
 
 void format_hm(uint32_t seconds, char *buf, size_t size) {
-    snprintf(buf, size, "%u h %02u", unsigned(seconds / 3600), unsigned(seconds / 60 % 60));
+    if (seconds < 3600) {
+        snprintf(buf, size, "%u min", unsigned(seconds / 60)); // pas « 0 h 25 »
+    } else {
+        snprintf(buf, size, "%u h %02u", unsigned(seconds / 3600), unsigned(seconds / 60 % 60));
+    }
 }
 
 int corner_inset(int y, int h, int r) {

@@ -13715,19 +13715,19 @@ msgid ""
 "Build plate\n"
 "Prusa, Bambu 257 mm, CryoGrip"
 msgstr ""
-"Druckplatte\n"
+"Druckblech\n"
 "Prusa, Bambu 257 mm, CryoGrip"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "Build plate"
-msgstr "Druckplatte"
+msgstr "Druckblech"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid ""
 "Plate on the bed\n"
 "Cold plates: cooler bed"
 msgstr ""
-"Platte auf dem Bett\n"
+"Blech auf dem Bett\n"
 "Kalt: kühleres Bett"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
@@ -14533,7 +14533,7 @@ msgid ""
 "Loosen the screw. Let the pen touch the plate. Tighten."
 msgstr ""
 "Stift %d von %d: %s\n"
-"Schraube lösen. Stift die Platte berühren lassen. Anziehen."
+"Schraube lösen. Stift das Blech berühren lassen. Anziehen."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""

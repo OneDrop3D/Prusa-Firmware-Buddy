@@ -104,8 +104,12 @@
 #include <feature/safety_timer/safety_timer.hpp>
 #include <feature/od3d/stylo_od3d.hpp> // OneDrop3D : mode stylo
 #include <option/has_mmu2.h>
+#include <option/has_loadcell.h>
 #if HAS_MMU2()
     #include <feature/od3d/hand_temps_od3d.hpp> // OneDrop3D (19/12)
+#endif
+#if HAS_LOADCELL() && HAS_MMU2()
+    #include <feature/od3d/collision_od3d.hpp> // OneDrop3D (MOU-12)
 #endif
 #include <feature/od3d/preset_priority_od3d.hpp> // OneDrop3D : préréglages prioritaires sur le fichier
 #include <feature/od3d/planner_stats_od3d.hpp> // OneDrop3D (MOUV-10)
@@ -348,6 +352,9 @@ void resume_print() {
 #endif
     od3d::speed_mode::restore(state_buf.od3d_speed_mode); // SECU-3
     od3d::planner_stats::on_print_start(); // MOUV-10 : la ligne de OD3D_PLAN.CSV, pour la partie imprimée après la reprise
+#if HAS_LOADCELL() && HAS_MMU2()
+    od3d::collision::on_print_start(); // MOU-12 : accéléromètre vérifié de nouveau (tête à l'arrêt, comme au départ)
+#endif
 }
 
 void resume_continue() {

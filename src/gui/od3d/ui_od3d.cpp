@@ -33,6 +33,16 @@ namespace {
         return style::char_w(f);
     }
 
+    /// L'icône d'un composant selon sa peau. Sur l'accent, toute l'icône prend la couleur du texte (on_accent) : passer
+    /// les seuls gris au noir laissait l'orange d'une bobine ou d'une buse se perdre sur l'accent
+    void skin_icon(Canvas &c, point_i16_t at, const img::Resource &res, const Skin &s) {
+        if (s.icon == IconLook::black) {
+            c.icon(at, res, s.fg);
+        } else {
+            c.icon(at, res, s.icon);
+        }
+    }
+
     /// Les octets des n premiers caractères de s
     size_t bytes_of(std::span<const char> s, size_t n) {
         size_t i = 0;
@@ -308,7 +318,7 @@ void button(Canvas &c, Rect16 r, const ButtonSpec &spec, State st) {
     const int cy = r.Top() + r.Height() / 2;
     const auto lead = [&](int x) {
         if (spec.icon) {
-            c.icon(point_i16_t { int16_t(x), int16_t(cy - spec.icon->h / 2) }, *spec.icon, s.icon);
+            skin_icon(c, point_i16_t { int16_t(x), int16_t(cy - spec.icon->h / 2) }, *spec.icon, s);
         } else if (spec.spool) {
             c.spool(point_i16_t { int16_t(x), int16_t(cy - spec.spool_d / 2) }, *spec.spool, spec.spool_d);
         }
@@ -367,7 +377,7 @@ void tile(Canvas &c, Rect16 r, const TileSpec &spec, State st) {
         const int lh = style::line_h(style::font_body);
         const int ty = r.Top() + r.Height() - style::gap_s - lh;
         if (spec.icon) {
-            c.icon(point_i16_t { int16_t(r.Left() + (r.Width() - spec.icon->w) / 2), int16_t(r.Top() + (ty - r.Top() - spec.icon->h) / 2) }, *spec.icon, s.icon);
+            skin_icon(c, point_i16_t { int16_t(r.Left() + (r.Width() - spec.icon->w) / 2), int16_t(r.Top() + (ty - r.Top() - spec.icon->h) / 2) }, *spec.icon, s);
         }
         label(c, line_at(r.Left(), ty, r.Width(), style::font_body), spec.title, style::font_body, s.fg, Align_t::Center());
         return;
@@ -433,7 +443,7 @@ int16_t value_lines(Canvas &c, Rect16 r, const ValueSpec &spec, const Skin &s) {
             c.fill(Rect16(int16_t(x), int16_t(y + (lh - mark_w) / 2), mark_w, mark_w), *spec.mark);
             lx += mark_w + mark_gap;
         } else if (spec.icon) {
-            c.icon(point_i16_t { int16_t(x), int16_t(y + (lh - spec.icon->h) / 2) }, *spec.icon, s.icon);
+            skin_icon(c, point_i16_t { int16_t(x), int16_t(y + (lh - spec.icon->h) / 2) }, *spec.icon, s);
             lx += spec.icon->w + style::gap_s;
         }
         label(c, line_at(lx, y, label_w - (lx - x), style::font_body), spec.label, style::font_body, s.fg_soft);

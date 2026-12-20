@@ -47,6 +47,12 @@ namespace {
         return marlin_client::gcode_try("M709 S2") == marlin_client::GcodeTryResult::Submitted;
     }
 
+    /// Écriture du firmware du MMU en cours : rien ne l'interrompt. Pas mmu_flash::busy(), vrai aussi en attente
+    bool writing() {
+        const auto phase = mmu_flash::status().phase;
+        return phase == mmu_flash::Phase::connecting || phase == mmu_flash::Phase::writing;
+    }
+
     using Text = std::array<char, 160>; ///< 122 octets pour le plus long message, en français
 
     void put(Text &text, const string_view_utf8 &label) {
@@ -72,7 +78,7 @@ MI_MMU_USB::MI_MMU_USB()
 
 void MI_MMU_USB::click(IWindowMenu &) {
     if (enter_usb_mode()) {
-        ScreenMmuUsb::open_front = false;
+        ScreenMmuUsb::open_front = writing(); // FLASH-2 : écriture par le port avant en cours : son écran, son avancement
         open_screen<ScreenMmuUsb>();
     }
 }
@@ -123,11 +129,10 @@ void ScreenMmuUsb::enable(uint8_t tag, bool on) {
     zones[tag].enable(on); // repeinte si elle change ; inactive, elle passe le focus
 }
 
-void ScreenMmuUsb::front_state(Text &text, bool &busy) {
+void ScreenMmuUsb::front_state(Text &text, bool busy) {
     using mmu_flash::Error;
     using mmu_flash::Phase;
     const auto st = mmu_flash::status();
-    busy = st.phase == Phase::connecting || st.phase == Phase::writing;
 
     const bool show_bar = busy || st.phase == Phase::done;
     if (show_bar != model.bar || st.percent != model.percent) {
@@ -197,7 +202,7 @@ void ScreenMmuUsb::update() {
     }
 
     const bool waiting = pending == Pending::start || (on && pending != Pending::finish);
-    bool busy = false; ///< écriture par le port avant en cours : rien ne l'interrompt
+    const bool busy = writing(); // FLASH-2 : même si l'écran n'est pas celui du port avant, « Terminer » couperait le MMU
     Text text {};
     if (front && on && pending == Pending::none) {
         front_state(text, busy);

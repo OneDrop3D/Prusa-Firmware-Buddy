@@ -125,6 +125,9 @@ namespace {
             config.max_value = bound(fp::chamber_target, fp::chamber_max, config.max_value);
         } else {
             config.min_value = bound(fp::chamber_target, fp::chamber_min, config.min_value);
+            if (const int16_t prusa = prusa_values()[fp::chamber_max]; prusa != fp::none && prusa > 0) {
+                config.max_value = std::min(config.max_value, float(prusa)); // chamber_limit() garde le plus bas : plus haut, ignoré
+            }
         }
         return config;
     }

@@ -266,6 +266,8 @@ void ScreenMpcCalibration::show_steps() {
     const bool failed = !shown.running && shown.phase == mpc::Phase::failed;
     if (!failed) {
         current_step = step_of(shown.phase); // un échec garde l'étape où il est arrivé
+    } else if (shown.error == mpc::Error::bad_result) {
+        current_step = 3; // le calcul rejette le modèle (CAL-12), pas la mesure d'avant
     }
     for (int8_t i = 0; i < int8_t(model.steps.size()); ++i) {
         model.steps[i].mark = i < current_step ? Mark::done : i == current_step ? (failed ? Mark::failed : Mark::current) : Mark::todo;

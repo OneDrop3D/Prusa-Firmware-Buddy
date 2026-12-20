@@ -13988,7 +13988,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_menu_od3d.hpp
 msgid "Temperature control"
-msgstr "Regulace"
+msgstr "Řízení teploty"
 
 #: src/gui/od3d/screen_menu_od3d.hpp
 msgid "Flow boost"

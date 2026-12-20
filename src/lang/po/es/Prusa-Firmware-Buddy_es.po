@@ -14071,6 +14071,15 @@ msgstr ""
 "Aprieta el tornillo."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Test without pen: leave the holder empty."
+msgstr ""
+"Lápiz %d de %d: %s\n"
+"Prueba en vacío: deja el soporte vacío."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen in place"
 msgstr "Lápiz listo"
 

@@ -13922,6 +13922,15 @@ msgstr ""
 "Dokręć śrubę."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Test without pen: leave the holder empty."
+msgstr ""
+"Pisak %d z %d: %s\n"
+"Test bez pisaka: zostaw uchwyt pusty."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen in place"
 msgstr "Pisak gotowy"
 

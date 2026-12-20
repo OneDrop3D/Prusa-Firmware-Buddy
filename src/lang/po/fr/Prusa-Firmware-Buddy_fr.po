@@ -13502,6 +13502,15 @@ msgstr ""
 "Serrez la vis."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Test without pen: leave the holder empty."
+msgstr ""
+"Stylo %d sur %d : %s\n"
+"Essai sans stylo : laissez la bague vide."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen in place"
 msgstr "Stylo en place"
 

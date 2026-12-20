@@ -14134,6 +14134,15 @@ msgstr ""
 "Schraube anziehen."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Test without pen: leave the holder empty."
+msgstr ""
+"Stift %d von %d: %s\n"
+"Test ohne Stift: Halter leer lassen."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen in place"
 msgstr "Stift sitzt"
 

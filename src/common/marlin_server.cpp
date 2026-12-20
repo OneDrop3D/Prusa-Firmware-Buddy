@@ -1560,6 +1560,10 @@ bool is_printing() {
     }
 }
 
+bool od3d_print_is_serial() {
+    return server.print_is_serial;
+}
+
 bool is_processing() {
     return queue.has_commands_queued()
         || planner.processing()

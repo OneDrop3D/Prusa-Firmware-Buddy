@@ -25,6 +25,7 @@
 #if HAS_HEATED_BED
 
 #include "../gcode.h"
+#include "../queue.h"
 #include "../../module/temperature.h"
 #include "../../module/motion.h"
 #include "../../lcd/ultralcd.h"
@@ -43,9 +44,11 @@
  */
 
 /// OneDrop3D (08/12) : pendant une impression, la consigne du fichier devient celle du préréglage prioritaire, puis celle du
-/// plateau froid posé (jamais plus haute) ; hors impression (console, PrusaLink), rien ne change
+/// plateau froid posé (jamais plus haute). Une commande envoyée à la main (console, Connect) passe telle quelle, même pendant
+/// l'impression (SECU-5) ; imprimé par l'USB, rien ne vient d'un fichier : toutes comptent
 static int16_t bed_target_od3d(int16_t requested) {
-  return marlin_server::is_printing() ? od3d::plate::for_print(od3d::preset_priority::bed_for_print(requested)) : requested;
+  const bool from_print = marlin_server::is_printing() && (queue.od3d_from_file() || marlin_server::od3d_print_is_serial());
+  return from_print ? od3d::plate::for_print(od3d::preset_priority::bed_for_print(requested)) : requested;
 }
 
 /**

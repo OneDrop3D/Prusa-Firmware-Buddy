@@ -98,6 +98,9 @@ void settings_reset();
 // Start serial print (issue when gcodes start comming via serial line)
 void serial_print_start();
 
+/// OneDrop3D (SECU-5) : l'impression en cours est envoyée par l'USB, aucune commande ne vient d'un fichier
+bool od3d_print_is_serial();
+
 /// Finalize serial print (exit print state and clean up)
 /// this is meant to be gracefull print finish, called when print finishes sucessfully.
 void serial_print_finalize();

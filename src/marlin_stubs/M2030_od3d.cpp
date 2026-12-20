@@ -14,6 +14,7 @@
 #include <feature/nozzle_thermal_compensation/nozzle_thermal_compensation.hpp>
 #include <feature/od3d/filament_memory_od3d.hpp>
 #include <feature/od3d/pa_od3d.hpp>
+#include <feature/od3d/plate_od3d.hpp>
 #include <feature/od3d/preset_priority_od3d.hpp>
 #include <feature/od3d/quick_start_od3d.hpp>
 #include <feature/od3d/stylo_od3d.hpp>
@@ -121,11 +122,11 @@ namespace {
 
     void Run::step(Step s) {
         // Les M104, M109, M140 et M190 lancés d'ici ne passent pas pour des commandes du fichier (GCodeQueue::od3d_from_file) :
-        // les préréglages prioritaires s'appliquent donc ici, sur M2030. Plateau froid et maintien de la buse après la mesure
+        // les préréglages prioritaires et le plateau froid s'appliquent donc ici, sur M2030. Maintien de la buse après la mesure
         // du PA : dans ces commandes, comme d'habitude
         switch (s) {
         case Step::heat:
-            run("M140 S", preset_priority::bed_for_print(temps.bed));
+            run("M140 S", plate::for_print(preset_priority::bed_for_print(temps.bed)));
             if (temps.chamber && goes_on()) {
                 PrusaGcodeSuite::M141_no_parser(preset_priority::chamber_for_print({ .target_temp = buddy::Temperature(*temps.chamber) }));
             }
@@ -155,7 +156,7 @@ namespace {
             return;
         case Step::bed:
             lift(); // plateau déjà presque chaud : la buse est encore à 2 mm, là où l'origine l'a laissée
-            run("M190 S", preset_priority::bed_for_print(temps.bed));
+            run("M190 S", plate::for_print(preset_priority::bed_for_print(temps.bed)));
             return;
         case Step::soak:
             run("G29 G");

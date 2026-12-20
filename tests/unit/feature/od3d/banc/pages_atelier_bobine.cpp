@@ -94,7 +94,7 @@ SpoolUsageModel example_usage(bool low) {
 /// Une bobine sans suivi ni étiquette : seul le poids net se règle
 SpoolUsageModel example_usage_untracked() {
     SpoolUsageModel m = example_usage(false);
-    set(m.values[2], "-");
+    set(m.values[2], "--");
     m.enabled = { true, false, false, false };
     set(m.note, "R\xC3\xA9glez le poids net de la bobine pour commencer son suivi.");
     text::wrap(m.note.data(), spool_usage_page::note_chars);

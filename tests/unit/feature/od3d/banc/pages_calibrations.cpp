@@ -228,7 +228,7 @@ void expansions() {
 EJumpModel e_jump(bool has, uint8_t done, MeasureFoot f) {
     EJumpModel m { .chrome = chrome_of("Empl. 2 \xC2\xB7 Acc\xC3\xA9l."), .range = ui::raw("5-40 mm/s"), .bar_count = 8, .foot = f };
     m.values = { {
-        { .label = ui::tr(N_("Safe jump")), .value = ui::raw(has ? "12.5 mm/s" : "-") },
+        { .label = ui::tr(N_("Safe jump")), .value = ui::raw(has ? "12.5 mm/s" : "--") },
         { .label = ui::tr(N_("Max filament accel.")), .value = ui::raw("1250 mm/s2") },
         { .label = ui::tr(N_("Line accel. (est.)")), .value = ui::raw("6800 mm/s2"), .tone = has ? Tone::accent : Tone::neutral },
     } };
@@ -381,12 +381,12 @@ void pas() {
     f.buttons = { action_button(false, N_("Measure"), &img::nozzle_16x16), { .label = ui::tr(N_("Clear")), .look = ui::Look::danger },
         { .label = ui::tr(N_("Min. temp.")) } };
     f.enabled = 0b101;
-    show("calib-pa", pa("-", "Non mesur\xC3\xA9", "PA \xC3\xA0 mesurer", false, f));
+    show("calib-pa", pa("--", "Non mesur\xC3\xA9", "PA \xC3\xA0 mesurer", false, f));
     MeasureFoot b = busy("Ligne 3/8 : K = 0.0300", pa_lines, 37);
     b.buttons = f.buttons;
     b.buttons[0] = action_button(true, N_("Measure"), &img::nozzle_16x16);
     b.enabled = 0b101;
-    show("calib-pa-mesure", pa("-", "Non mesur\xC3\xA9", "PA \xC3\xA0 mesurer", false, b));
+    show("calib-pa-mesure", pa("--", "Non mesur\xC3\xA9", "PA \xC3\xA0 mesurer", false, b));
     MeasureFoot d = foot("Mesur\xC3\xA9 : K = 0.0350. Courbes sur la cl\xC3\xA9 USB.", pa_lines, Tone::ok);
     d.buttons = f.buttons;
     d.enabled = 0b111;

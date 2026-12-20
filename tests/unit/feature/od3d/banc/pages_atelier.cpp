@@ -61,7 +61,7 @@ void mmu_shortcuts(ShelfModel &m) {
 
 ShelfModel example_shelf() {
     ShelfModel m { .chrome = chrome_of(ui::raw("MMU")), .tools = 5 };
-    m.cards[0] = card(std::nullopt, 100, "-", "Vide");
+    m.cards[0] = card(std::nullopt, 100, "--", "Vide");
     m.cards[1] = card(Color::from_raw(0xEDEDED), 80, "PLA", "Charg\xC3\xA9", Tone::accent); // style: teinte de bobine d'exemple
     m.cards[2] = card(Color::from_raw(0x2F6FD6), 60, "PLA", "~523 g"); // style: teinte de bobine d'exemple
     m.cards[3] = card(Color::from_raw(0x2E9E5B), 35, "PETG", "~309 g"); // style: teinte de bobine d'exemple
@@ -94,7 +94,7 @@ ShelfModel example_shelf_no_mmu() {
 /// INDX à 8 têtes : deux rangées de cartes basses, le seul raccourci Filament
 ShelfModel example_shelf_indx() {
     ShelfModel m { .chrome = chrome_of(ui::tr(N_("Workshop"))), .tools = 8 };
-    const char *materials[] = { "PLA", "PETG", "ASA", "PLA", "-", "TPU", "PLA", "PC" };
+    const char *materials[] = { "PLA", "PETG", "ASA", "PLA", "--", "TPU", "PLA", "PC" };
     const uint32_t colors[] = { 0xEDEDED, 0x2F6FD6, 0x2E9E5B, 0xD7263D, 0, 0xF2C230, 0x8E44AD, 0x7F8C8D };
     for (uint8_t i = 0; i < 8; ++i) {
         m.cards[i] = card(colors[i] ? std::optional<Color>(Color::from_raw(colors[i])) : std::nullopt, 70, materials[i], colors[i] ? "~640 g" : "Vide"); // style: teintes de bobine d'exemple

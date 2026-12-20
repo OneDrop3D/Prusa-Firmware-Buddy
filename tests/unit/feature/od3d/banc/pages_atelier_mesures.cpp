@@ -138,7 +138,7 @@ void rub_page(ui::Canvas &c, const MmuRubModel &m) {
 
 SpoolCalibModel example_calib(bool curve) {
     SpoolCalibModel m { .chrome = chrome_of(ui::raw("Empl. 2 \xC2\xB7 Temp. min")) };
-    set(m.temperature, curve ? "<=180\xC2\xB0" : "-");
+    set(m.temperature, curve ? "<=180\xC2\xB0" : "--");
     m.has_temperature = curve;
     set(m.line, "PLA blanc");
     if (curve) {

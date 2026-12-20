@@ -30,7 +30,7 @@ namespace {
     /// « 195° » ; « <=180° » quand le plancher est atteint (on pourrait descendre plus bas)
     void format_temperature(char *buf, size_t size, const calib::Record &r) {
         if (!r.has_min_temperature()) {
-            strlcpy(buf, "-", size);
+            strlcpy(buf, "--", size);
         } else {
             snprintf(buf, size, "%s%d\xC2\xB0", (r.flags & calib::Record::temperature_floor) ? "<=" : "", int(r.min_temperature));
         }

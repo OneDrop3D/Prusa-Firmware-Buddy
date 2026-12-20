@@ -417,7 +417,7 @@ void ScreenSpoolUsage::refresh() {
 
     // La bobine (remplissage réel : F13 ou étiquette), son reste, sa longueur, son nom
     model.look = Slot::read(slot).look;
-    strlcpy(model.weight.data(), "-", model.weight.size());
+    strlcpy(model.weight.data(), "--", model.weight.size());
     model.detail[0] = '\0';
     model.low = usage && usage->low();
     if (usage) {
@@ -428,12 +428,12 @@ void ScreenSpoolUsage::refresh() {
         set_grams(model.values[UsageTag::tag_net], usage->net_g);
         set_grams(model.values[UsageTag::tag_remaining], usage->remaining_g);
     } else {
-        strlcpy(model.values[UsageTag::tag_net].data(), "-", model.values[UsageTag::tag_net].size());
-        strlcpy(model.values[UsageTag::tag_remaining].data(), "-", model.values[UsageTag::tag_remaining].size());
+        strlcpy(model.values[UsageTag::tag_net].data(), "--", model.values[UsageTag::tag_net].size());
+        strlcpy(model.values[UsageTag::tag_remaining].data(), "--", model.values[UsageTag::tag_remaining].size());
     }
     atelier::spool_name(model.name, FilamentType::for_tool(VirtualToolIndex::from_raw(slot)));
     if (tag) {
-        strlcpy(model.values[UsageTag::tag_alert].data(), "-", model.values[UsageTag::tag_alert].size());
+        strlcpy(model.values[UsageTag::tag_alert].data(), "--", model.values[UsageTag::tag_alert].size());
     } else {
         set_grams(model.values[UsageTag::tag_alert], rec.alert_g);
     }

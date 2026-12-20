@@ -73,7 +73,7 @@ void ScreenEJump::show_values() {
     if (has) {
         snprintf(value_buf[0].data(), value_buf[0].size(), "%s%.1f mm/s", (rec.flags & e_jump::Record::lower_bound) ? ">=" : "", double(rec.jump()));
     } else {
-        strlcpy(value_buf[0].data(), "-", value_buf[0].size());
+        strlcpy(value_buf[0].data(), "--", value_buf[0].size());
     }
     // F avec le K de l'emplacement ; sans mesure, celle de Prusa
     const float f = e_jump::filament_accel_for(slot);

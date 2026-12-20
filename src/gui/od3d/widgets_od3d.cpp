@@ -101,7 +101,7 @@ Slot Slot::read(uint8_t index) {
         }
 #endif
     } else {
-        strlcpy(slot.material.data(), "-", slot.material.size()); // « — » n'est pas dans la police
+        strlcpy(slot.material.data(), "--", slot.material.size()); // « — » n'est pas dans la police ; « -- » comme une valeur absente
     }
     return slot;
 }

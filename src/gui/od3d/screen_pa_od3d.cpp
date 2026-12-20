@@ -33,10 +33,10 @@ namespace {
         return !pa::is_running() && run.slot == slot && run.points > 0;
     }
 
-    /// « 0.0350 » ; « - » sans valeur
+    /// « 0.0350 » ; « -- » sans valeur
     void format_k(char *buf, size_t size, uint16_t k_e4) {
         if (k_e4 == pa::k_none) {
-            strlcpy(buf, "-", size);
+            strlcpy(buf, "--", size);
         } else {
             snprintf(buf, size, "%.4f", double(pa::k_from_e4(k_e4)));
         }

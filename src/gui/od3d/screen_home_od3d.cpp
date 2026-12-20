@@ -30,6 +30,7 @@
 #include <tasks.hpp>
 #include <transfers/changed_path.hpp>
 #include <usb_host.h>
+#include <utility>
 
 #if HAS_POWER_PANIC()
     #include <power_panic.hpp>
@@ -196,17 +197,19 @@ bool HomeThumb::load_step() {
     }
     if (!IsInvalid()) {
         // Par bandes de 8 lignes, comme la grille : l'accueil répond pendant la lecture. Pendant une impression, la clé est
-        // à elle : la case vide
-        const bool was_loading = loading;
+        // à elle : la case vide une fois, sans retenir « pas d'image » ni presser la boucle ; lue quand la clé se libère
+        // (PAGES-13 : elle ne revenait qu'en quittant l'accueil)
         if (print_uses_usb()) {
             big_thumb::stop(scaler);
             loading = false;
-        } else {
-            // Sans la garder en RAM : enregistrée le temps de la lecture, puis écrite en flash externe par la tâche de fond
-            loading = loading ? big_thumb::step(scaler, thumb_at()) : big_thumb::start(file_path.data(), thumb_params(), scaler, false);
+            return !std::exchange(usb_busy, true);
         }
+        usb_busy = false;
+        const bool was_loading = loading;
+        // Sans la garder en RAM : enregistrée le temps de la lecture, puis écrite en flash externe par la tâche de fond
+        loading = loading ? big_thumb::step(scaler, thumb_at()) : big_thumb::start(file_path.data(), thumb_params(), scaler, false);
         drawn = !loading;
-        none = missing = drawn && (!was_loading || print_uses_usb());
+        none = missing = drawn && !was_loading;
     }
     if (!drawn) {
         gui_reset_loop_timer(); // la case à peindre d'abord, ou la bande suivante : sans attendre 100 ms
@@ -261,7 +264,8 @@ ScreenHome::ScreenHome(std::index_sequence<I...>, uint8_t tools)
     }
     // Le dernier fichier connu tout de suite ; la clé n'est relue (au LOOP, l'écran affiché) que si elle a changé
     model.file = file_state;
-    print.enable(file_state == HomeModel::File::file);
+    model.printing = print_active();
+    print.enable(model.printing || file_state == HomeModel::File::file);
     if (!usb_inserted || file_state == HomeModel::File::no_usb) {
         refresh_file();
     }
@@ -304,7 +308,7 @@ void ScreenHome::refresh_file() {
         thumb.reset();
         mark(home_file); // la carte entière, case comprise : la vignette s'y repeint ensuite
     }
-    print.enable(found); // inactif sans fichier, montré quand même (sa cible passe le focus à la voisine)
+    print.enable(found || model.printing); // inactif sans fichier, montré quand même (sa cible passe le focus à la voisine)
     show_usb();
 }
 
@@ -374,6 +378,12 @@ void ScreenHome::update_control() {
     if (on != model.control_enabled) {
         model.control_enabled = on;
         control.enable(on, !on); // marque sa place ; éteinte, elle passe le focus
+    }
+    // PAGES-7 : pendant une impression, « Voir » (son écran) à la place d'« Imprimer » le fichier montré
+    if (const bool printing = print_active(); printing != model.printing) {
+        model.printing = printing;
+        print.enable(printing || file_state == HomeModel::File::file);
+        mark(style::with_ring(home_print));
     }
 }
 
@@ -458,9 +468,15 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         if (file_stale()) {
             refresh_file(); // autre clé, ou fichier envoyé ou effacé par le réseau ; sinon le dossier n'est pas relu
         }
-        if (!GetFirstDialog() && !sleep::screen_off() && thumb.load_step()) {
-            model.no_thumb = true; // pas d'image : la case comme sans fichier
-            mark(home_thumb);
+        if (!GetFirstDialog() && !sleep::screen_off()) {
+            const bool waited = thumb.waiting_usb();
+            if (thumb.load_step()) {
+                model.no_thumb = true; // pas d'image : la case comme sans fichier
+                mark(home_thumb);
+            } else if (waited && !thumb.waiting_usb() && model.no_thumb) {
+                model.no_thumb = false; // PAGES-13 : la clé est libre, la vignette se lit sur sa case
+                mark(home_thumb);
+            }
         }
         update_spools();
         update_temps();

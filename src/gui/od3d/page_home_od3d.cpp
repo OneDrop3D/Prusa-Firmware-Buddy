@@ -45,13 +45,13 @@ namespace {
         }
         ui::label(c, home_latest, ui::tr(N_("Latest file")), style::font_body, style::text_muted);
         const ui::Text line = m.file == HomeModel::File::file ? m.name
-            : m.file == HomeModel::File::no_file              ? ui::tr(N_("No printable file"))
+            : m.file == HomeModel::File::no_file              ? ui::tr(N_("No file at the root")) // PAGES-18 : les dossiers ne sont pas lus ici
                                                               : ui::tr(N_("Insert a USB drive"));
         const style::FontRole font = ui::fit(c, line, home_name.Width());
         ui::label(c, home_name, line, font, m.file == HomeModel::File::file ? style::text_strong : style::text_muted);
         // « Print » est déjà traduit « Impression » chez Prusa, d'où une autre clé
-        ui::button(c, home_print, { .label = ui::tr(N_("Print now")), .icon = &img::print_16x16, .look = ui::Look::primary },
-            ui::state(m.chrome.focus, HomeModel::tag_print, m.file == HomeModel::File::file));
+        ui::button(c, home_print, { .label = m.printing ? ui::tr(N_("View print")) : ui::tr(N_("Print now")), .icon = &img::print_16x16, .look = ui::Look::primary },
+            ui::state(m.chrome.focus, HomeModel::tag_print, m.printing || m.file == HomeModel::File::file));
     }
 
     /// Carte « Températures » : le titre, puis buse, plateau et chambre avec leurs icônes (comme l'en-tête)

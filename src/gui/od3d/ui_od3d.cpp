@@ -294,9 +294,26 @@ uint8_t paragraph(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Colo
 
 // ---- Bouton ----
 
+namespace {
+    std::array<Rect16, 4> primaries {}; ///< REGL-1 : corps des actions principales actives peintes (le plus ancien remplacé)
+    uint8_t next_primary = 0;
+} // namespace
+
+bool primary_at(Rect16 zone_rect) {
+    return std::any_of(primaries.begin(), primaries.end(), [&](Rect16 p) { return !p.IsEmpty() && style::with_ring(p) == zone_rect; });
+}
+
 void button(Canvas &c, Rect16 r, const ButtonSpec &spec, State st) {
     if (!c.touches(r)) {
         return;
+    }
+    // REGL-1 : ce corps est-il l'action principale (Zone::windowEvent y joue « Confirmer ») ? Repeint autrement : non
+    if (const auto it = std::find(primaries.begin(), primaries.end(), r); spec.look == Look::primary && !st.disabled) {
+        if (it == primaries.end()) {
+            primaries[next_primary++ % primaries.size()] = r;
+        }
+    } else if (it != primaries.end()) {
+        *it = Rect16();
     }
     const Skin s = skin(spec.look, st, c.ground());
     body(c, r, s, spec.disc);

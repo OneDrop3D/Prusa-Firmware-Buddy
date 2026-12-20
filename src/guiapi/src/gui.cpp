@@ -128,7 +128,11 @@ void gui_handle_touch() {
 
 #include "gui_handle_touch_od3d.inc" // OneDrop3D : toucher de réveil avalé, mesure de latence, dessin tout de suite
     if (touch_event.type == GUI_event_t::TOUCH_CLICK) {
+#if HAS_OD3D_UI() // OneDrop3D (REGL-2) : « Clic au toucher » (Réglages › Son) à la place de l'écho de Prusa, listes comprises
+        od3d::ui_sounds::play(od3d::ui_sounds::Cue::tap);
+#else
         sound::play(SoundType::button_echo);
+#endif
         marlin_client::notify_server_about_knob_click();
     }
 

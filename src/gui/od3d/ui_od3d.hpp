@@ -110,6 +110,9 @@ struct ButtonSpec {
 };
 /// Hauteurs : style::h_chip, h_button_s, h_button, h_button_l, h_key
 void button(Canvas &c, Rect16 body, const ButtonSpec &spec, State state);
+/// REGL-1 : la cible de rect zone_rect (style::with_ring du corps) est une action principale active, telle que button()
+/// l'a peinte en dernier (Look::primary)
+bool primary_at(Rect16 zone_rect);
 
 struct TileSpec {
     const img::Resource *icon = nullptr;

@@ -440,6 +440,9 @@ void apply_stored_theme() {
 }
 
 void follow_theme_changes() {
+    if (chosen.kind == Kind::import && Screens::Access()->IsScreenOpened<ScreenThemeList>()) {
+        return; // GUI-6 : reconstruit, l'écran d'importation perdrait ses coches « ajouté » ; suivi en le quittant
+    }
     static uint32_t seen = 0;
     if (const uint32_t now = tp::changes; now != seen) {
         seen = now;

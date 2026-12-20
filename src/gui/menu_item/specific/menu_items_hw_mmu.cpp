@@ -45,7 +45,7 @@ void MI_MMU_FRONT_PTFE_LENGTH::Loop() {
     const uint32_t refused = w.asked && w.mmu != w.asked ? (uint32_t(w.asked) << 16) | w.mmu : 0;
     if (refused != warned) {
         warned = refused;
-        SetLabel(refused ? _("Front PTFE Length\nNot applied: MMU %u, asked %u").formatted(label_params, unsigned(w.mmu), unsigned(w.asked))
+        SetLabel(refused ? _("Front PTFE Length\nNot applied: MMU %u mm, asked %u").formatted(label_params, unsigned(w.mmu), unsigned(w.asked))
                          : _("Front PTFE Length"));
     }
 }

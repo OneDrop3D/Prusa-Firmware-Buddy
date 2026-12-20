@@ -42,12 +42,15 @@ public:
     /// LOOP : une bande de la vignette, une fois sa case peinte. Rend vrai s'il n'y a pas d'image à montrer (G-code sans
     /// vignette, clé prise par l'impression) : la case doit montrer ce qu'elle montre sans fichier
     bool load_step();
+    /// PAGES-13 : la clé est à l'impression, la lecture attend qu'elle se libère (la case vide en attendant)
+    bool waiting_usb() const { return usb_busy; }
 
 protected:
     void unconditionalDraw() override;
     bool ready() override; ///< l'image est gardée : elle couvre la case d'une passe, sans lire la clé
 
 private:
+    bool usb_busy = false;
     bool drawn = false; ///< l'image est à l'écran, ou il n'y a rien à peindre
     bool loading = false; ///< vignette en cours de lecture sur la clé
     bool missing = false; ///< pas d'image pour ce fichier : la page montre la case vide

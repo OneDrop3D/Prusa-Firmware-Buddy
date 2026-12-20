@@ -290,10 +290,11 @@ void ScreenTemperatures::update(bool first) {
     if (idle != model.idle) {
         model.idle = idle;
     }
+    window_t *const was = get_focused_child_window();
     enable(M::tag_preheat, idle, !idle); // éteints par l'impression : un toucher le dit
     enable(M::tag_cooldown, idle, !idle);
-    if (window_t *focused = get_focused_child_window(); focused && !focused->IsEnabled()) {
-        zones[M::tag_nozzle].SetFocus();
+    if (window_t *focused = get_focused_child_window(); focused && focused != was) {
+        zones[M::tag_nozzle].SetFocus(); // NAV-1 : la cible éteinte avait le focus (Zone::enable l'a passé à sa voisine)
     }
 }
 

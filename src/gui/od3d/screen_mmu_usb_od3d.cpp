@@ -245,7 +245,14 @@ void ScreenMmuUsb::update() {
         mark(style::with_ring(mmu_usb_page::button(Tag::tag_action)));
     }
     shown = true;
-    enable(Tag::tag_action, pending == Pending::none && !busy);
+    const bool action_on = pending == Pending::none && !busy;
+    const bool lit = action_on && !zones[Tag::tag_action].IsEnabled();
+    enable(Tag::tag_action, action_on);
+    // NAV-1, NAV-15 : « Terminer » qui se rallume (écran ouvert avant l'arrêt du MMU, écriture finie) reprend la molette
+    // partie sur l'en-tête ou un onglet ; sur « Installer », elle y reste
+    if (lit && !GetFirstDialog() && !has_zone(get_focused_child_window())) {
+        zones[Tag::tag_action].SetFocus();
+    }
 }
 
 void ScreenMmuUsb::install() {

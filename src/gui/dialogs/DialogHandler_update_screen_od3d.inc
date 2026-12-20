@@ -23,6 +23,13 @@
         marlin_client::print_exit(); // sans effet hors de Finished / Aborted
     } else if (!od3d::print_ended()) {
         end_noticed = false;
+    } else if (FSMPrintDef<ClientFSM::Printing>::shown && !end_noticed && !Screens::Access()->IsScreenOpened<od3d::ScreenPrinting>()) {
+        // PAGES-14 : l'écran Impression est sous Paramètres ou Vitesse : le bandeau le dit aussi, sans fermer l'impression
+        // (son écran de fin attend au retour)
+        if (marlin_vars().print_state != marlin_server::State::Exit) {
+            od3d::show_notice(marlin_vars().print_state == marlin_server::State::Finished ? _("Print\nfinished") : _("Print\nstopped"));
+        }
+        end_noticed = true;
     }
 
     // OneDrop3D : écran de la machine à états fermé par nos onglets alors qu'elle continue (voir reopen_if_lost)

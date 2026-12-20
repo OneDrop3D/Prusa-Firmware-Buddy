@@ -19,6 +19,7 @@
 #include <option/has_mmu2.h>
 #include <option/has_side_fsensor.h>
 #include <utils/string_builder.hpp>
+#include <window_msgbox.hpp>
 #if HAS_MMU2()
     #include <mmu2/mmu2_error_converter.h>
 #endif
@@ -175,7 +176,7 @@ void ScreenLoadUnload::enter_phase() {
         if (r == Response::Stop) {
             // La purge n'a jamais cet écran (une étape) : son « Arrêter » est dans le bandeau (UI-02)
             model.buttons[i] = ui::tr(stops_print(phase) ? N_("Stop the print") : N_("Cancel"));
-            model.looks[i] = ui::Look::outline;
+            model.looks[i] = stops_print(phase) ? ui::Look::danger : ui::Look::outline; // DESIGN-48 : rouge, comme sur l'écran Impression
         } else {
             model.buttons[i] = ui::tr(get_response_text(r));
             model.looks[i] = primary_used ? ui::Look::raised : ui::Look::primary;
@@ -236,6 +237,15 @@ void ScreenLoadUnload::windowEvent(window_t *sender, GUI_event_t event, void *pa
     case GUI_event_t::CHILD_CLICK: {
         const size_t i = reinterpret_cast<uintptr_t>(param);
         if (i < responses.size() && responses[i] != Response::_none) {
+            if (responses[i] == Response::Stop && stops_print(phase)) {
+                // NAV-5 : arrêter l'impression se confirme, « Non » d'office, comme sur l'écran Impression. Pendant la question
+                // la machine continue (op_status la suit) : rien n'est envoyé si ce n'est plus cette erreur
+                const uint16_t asked = std::to_underlying(phase);
+                if (MsgBoxWarning(_("Are you sure to stop this printing?"), Responses_YesNo, 1) != Response::Yes
+                    || !op_status::now().active || op_status::now().phase != asked || !marlin_client::is_printing()) {
+                    return;
+                }
+            }
             op_status::respond(responses[i]); // « Stop » depuis l'erreur : l'échec reste affiché ensuite
         }
         return;

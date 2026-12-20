@@ -199,8 +199,15 @@ public:
     /// back : style::canvas pour un écran illustré (l'accueil), à passer ici pour que ses éléments le voient
     explicit Screen(bool has_back, Color back = style::screen);
 
+    /// La place de la molette, gardée au départ vers un autre écran ou sous un dialogue : son rang, compté à part dans
+    /// l'en-tête et sous lui (NAV-18 : la pastille qui paraît ou part ne la déplace pas) ; sur un onglet, aucune (l'écran
+    /// revient avec son focus de départ), mais c'est un retour (NAV-7)
     screen_init_variant GetCurrentState() const override;
     void InitState(screen_init_variant var) override;
+
+    static constexpr uint16_t place_in_header = 0x8000; ///< rang parmi les cibles de l'en-tête
+    static constexpr uint16_t place_by_tag = 0x4000; ///< tag d'une cible de la page (ui::PageScreen)
+    static constexpr uint16_t place_none = 0xFFFF; ///< retour, focus de départ (la molette était sur un onglet)
 
 protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;

@@ -245,7 +245,7 @@ ScreenChangeSpool::ScreenChangeSpool(std::index_sequence<I...>)
     layout();
 }
 
-void ScreenChangeSpool::layout() {
+void ScreenChangeSpool::layout(bool refocus) {
     static constexpr const char *labels[] = { N_("1 · Remove"), N_("2 · Insert"), N_("3 · Choose") };
     using Mark = ui::StepSpec::Mark;
     for (uint8_t i = 0; i < 3; ++i) {
@@ -325,7 +325,11 @@ void ScreenChangeSpool::layout() {
     zones[Tag::tag_primary].enable(primary_on, !atelier::can_run());
     mark(style::page_area);
 
-    // Focus de départ (SPEC_G.md) : le bouton principal, ou la matière choisie à l'étape 3 (hors de la liste : le bouton)
+    // Focus de départ (SPEC_G.md) : le bouton principal, ou la matière choisie à l'étape 3 (« Autre » compris, MMU-4).
+    // NAV-12 : pas après un choix de l'étape 3 : touché, il ne déplace pas le repère de la molette ; cliqué, il l'a déjà
+    if (!refocus) {
+        return;
+    }
     zones[choose ? Tag::tag_material0 + wizard.material : primary_on ? Tag::tag_primary
                                                                     : Tag::tag_cancel]
         .SetFocus();
@@ -404,12 +408,11 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
                 wizard.other = *type;
                 wizard.material_touched = true;
             }
-            layout();
+            layout(false);
         } else if (tag < Tag::tag_weight0) {
             const int8_t paint = tag - Tag::tag_paint0;
             wizard.paint = wizard.paint == paint ? -1 : paint; // un 2e clic revient à la couleur du préréglage
-            layout();
-            zones[tag].SetFocus();
+            layout(false);
         } else if (tag < Tag::tag_cancel) {
             const uint8_t i = tag - Tag::tag_weight0;
             if (i < spool_usage::net_presets.size()) {
@@ -425,8 +428,7 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
                     wizard.net_g = uint16_t(*v);
                 }
             }
-            layout();
-            zones[tag].SetFocus();
+            layout(false);
         } else if (tag == Tag::tag_cancel) {
             // MMU-5 (STYLE.md §7) : « Annuler » arrête aussi l'opération de l'assistant (le préchargement pousse sans limite)
             const op_status::Sample &s = op_status::now();

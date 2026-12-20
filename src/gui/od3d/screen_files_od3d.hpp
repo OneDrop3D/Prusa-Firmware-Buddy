@@ -198,7 +198,12 @@ private:
     void load(bool reuse = false);
     void fill(); ///< cartes à partir de first (la liste ne se relit pas en entier)
     void scroll_to(int new_first); ///< la carte ciblée garde sa place dans la grille
-    void change_dir(); ///< nouveau dossier : première page, focus sur la première carte
+    /// NAV-8 : en descendant dans un dossier, la place quittée (la rangée du haut, la carte ciblée), rendue en remontant
+    struct Place {
+        int first = 0;
+        uint8_t tile = 0;
+    };
+    void change_dir(Place at = {}); ///< nouveau dossier, à la place at (en descendant : première page, première carte)
     bool in_subfolder() const;
     void update_title();
 
@@ -267,6 +272,8 @@ private:
     // Gardés quand l'écran est recréé (retour d'« Avant l'impression ») ; remis à zéro à chaque ouverture
     static std::array<char, filename_defs::path_buffer_size> dir;
     static int first; ///< rang de la carte en haut à gauche (début de rangée)
+    static std::array<Place, 4> parents; ///< NAV-8 : la place dans chaque dossier parent ; plus bas, le haut du dossier
+    static uint8_t depth; ///< dossiers sous la racine de la clé
 };
 
 /// Vignette d'« Avant l'impression » (fenêtre directe, peinte après le flux de la page, qui a peint sa case et son

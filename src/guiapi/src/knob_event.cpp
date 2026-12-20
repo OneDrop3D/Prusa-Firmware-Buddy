@@ -8,6 +8,7 @@
 #include "sound.hpp"
 #include <gui/event/knob_event.hpp>
 #include <feature/activity_tracker/activity_tracker.hpp>
+#include <gui/od3d/gesture_od3d.hpp>
 
 using namespace gui::knob;
 
@@ -95,18 +96,22 @@ bool gui::knob::EventEncoder(int diff) {
 
 bool gui::knob::EventClick(BtnState_t state) {
     static bool dont_click_on_next_release = false;
+    static uint32_t pressed_epoch = 0; // OneDrop3D (NAV-6) : l'écran que l'on voyait à l'appui
     window_t *capture_ptr = Screens::Access()->Get()->GetCapturedWindow();
 
     buddy::ActivityTracker::instance().activity_ping();
 
     switch (state) {
     case BtnState_t::Pressed:
+        pressed_epoch = od3d::gesture::screen_epoch.at_touch_down();
         Screens::Access()->ScreenEvent(nullptr, GUI_event_t::BTN_DN, 0);
         break;
     case BtnState_t::Released:
         sound::play(SoundType::button_echo);
         Screens::Access()->ScreenEvent(nullptr, GUI_event_t::BTN_UP, 0);
-        if (!dont_click_on_next_release && capture_ptr) {
+        // OneDrop3D (NAV-6) : appuyé avant que l'écran ou le dialogue neuf soit dessiné (double clic qui ouvre une question),
+        // il visait l'ancien : pas de clic, comme pour le toucher (T169b)
+        if (!dont_click_on_next_release && capture_ptr && od3d::gesture::screen_epoch.still(pressed_epoch)) {
             capture_ptr->WindowEvent(capture_ptr, GUI_event_t::CLICK, 0);
         }
         dont_click_on_next_release = false;

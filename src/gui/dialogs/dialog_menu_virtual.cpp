@@ -60,6 +60,7 @@ public:
         , menu_(this, od3d::layout::list_tall, config) //
     {
         SetBackColor(od3d::style::screen); // OneDrop3D (interface G) : en-tête et liste G
+        menu_.selected = config.focused_item - menu_.menu.skip; // OneDrop3D (DESIGN-30) : le choix en place reste marqué
         CaptureNormalWindow(menu_);
     }
 

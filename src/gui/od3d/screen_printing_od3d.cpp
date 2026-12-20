@@ -44,6 +44,7 @@
 #include <marlin_client.hpp>
 #include <marlin_stubs/skippable_gcode.hpp>
 #include <odometer.hpp>
+#include <print_utils.hpp>
 #include <option/buddy_enable_connect.h>
 #include <option/has_indx.h>
 #include <option/has_loadcell.h>
@@ -95,7 +96,13 @@ namespace {
 #endif
     }
 
-    /// Heure locale de fin, « 21:48 » (ou « 9:48pm » en 12 h) ; false si l'heure ou l'estimation manque
+    /// PAGES-21 : la fin calculée pour ce reste ; recalculée seulement quand il change (à chaque M73), sinon elle avançait
+    /// avec l'heure puis reculait. Remise à zéro à chaque ouverture de l'écran
+    uint32_t end_for = marlin_server::TIME_TO_END_INVALID;
+    time_t end_at = 0;
+
+    /// Heure locale de fin, « 21:48 » (ou « 9:48pm » en 12 h) ; un autre jour, son nom devant (« Lun 03:14 »), au-delà de
+    /// 6 jours la date (« 12-24 03:14 »), comme l'écran de Prusa (PAGES-4) ; false si l'heure ou l'estimation manque
     bool format_end_time(uint32_t time_to_end, std::span<char> out) {
         if (time_to_end == marlin_server::TIME_TO_END_INVALID || time_to_end > 60 * 60 * 24 * 365) {
             return false;
@@ -104,13 +111,30 @@ namespace {
         if (now == time_tools::invalid_time) {
             return false;
         }
-        const time_t end = now + time_to_end;
-        struct tm tm;
-        localtime_r(&end, &tm);
+        if (time_to_end != end_for) {
+            end_for = time_to_end;
+            end_at = now + time_to_end;
+        }
+        struct tm tm, today;
+        localtime_r(&end_at, &tm);
+        localtime_r(&now, &today);
+        size_t n = 0;
+        if (tm.tm_yday != today.tm_yday || tm.tm_year != today.tm_year) {
+            // Les jours de Prusa (format_print_will_end.cpp), déjà traduits
+            static constexpr const char *days[] = { N_("Sun"), N_("Mon"), N_("Tue"), N_("Wed"), N_("Thr"), N_("Fri"), N_("Sat") };
+            if (end_at - now < 6 * 24 * 60 * 60) {
+                _(days[tm.tm_wday]).copyToRAM(out.data(), out.size());
+            } else {
+                snprintf(out.data(), out.size(), "%02d-%02d", tm.tm_mon + 1, tm.tm_mday);
+            }
+            n = strlen(out.data());
+            n += snprintf(out.data() + n, out.size() - n, " ");
+            n = std::min(n, out.size() - 1);
+        }
         if (time_tools::get_time_format() == time_tools::TimeFormat::_24h) {
-            snprintf(out.data(), out.size(), "%02d:%02d", tm.tm_hour, tm.tm_min);
+            snprintf(out.data() + n, out.size() - n, "%02d:%02d", tm.tm_hour, tm.tm_min);
         } else {
-            snprintf(out.data(), out.size(), "%d:%02d%s", (tm.tm_hour + 11) % 12 + 1, tm.tm_min, tm.tm_hour < 12 ? "am" : "pm");
+            snprintf(out.data() + n, out.size() - n, "%d:%02d%s", (tm.tm_hour + 11) % 12 + 1, tm.tm_min, tm.tm_hour < 12 ? "am" : "pm");
         }
         return true;
     }
@@ -232,8 +256,10 @@ bool PrintThumb::can_start() const {
     // premières secondes : la chauffe du G-code de départ, ou M2020 d'un fichier stylo qui attend son guide), s'il y a la
     // place de l'enregistrer ; sinon l'icône reste. Plus tard, l'imprimante bouge et la clé est à elle (print_duration :
     // en secondes, malgré son commentaire)
+    // PAGES-22 : ou plus tard tant que rien n'est imprimé (une alerte ouverte pendant les 10 s ne la perd plus) ; pas pour un
+    // fichier stylo, qui n'extrude jamais : son tracé lit la clé
     return !tried && drawn_rows == no_image && GCodeInfo::getInstance().GetGcodeFilepath()[0] && grey_rows == img_h
-        && marlin_vars().print_duration.get() <= 10 && big_thumb::can_record();
+        && (marlin_vars().print_duration.get() <= 10 || (!whole && marlin_vars().max_printed_z.get() <= 0)) && big_thumb::can_record();
 }
 
 bool PrintThumb::reading() const {
@@ -342,6 +368,7 @@ ScreenPrinting::ScreenPrinting()
     ClrMenuTimeoutClose(); // comme screen_printing_data_t : ne se ferme pas tout seul
     EnableLongHoldScreenAction(); // PAGES-5 : pendant l'impression, l'appui long éteint l'écran (guimain.cpp) ; finie, il le ferme
     release_file_caches(); // UI-50 : le tas de la grille revient pour toute l'impression (réseau, dessin)
+    end_for = marlin_server::TIME_TO_END_INVALID; // PAGES-21 : l'heure de fin recalculée à l'ouverture
     header.keep_title(); // le bandeau d'état est dans la page
     if (!GCodeInfo::getInstance().is_loaded()) {
         gcode_info_scan::start_scan(); // comme PrintProgress::init_gcode_info()
@@ -568,8 +595,8 @@ void ScreenPrinting::update_buttons() {
 
     // Un bouton inactif n'est plus ciblable (E3) ; ce qui change est recomposé. UI-53 : sauf « Pause », grisé mais ciblable
     // pendant la mise en pause et la reprise (sinon le focus partait sur l'onglet Accueil, et le clic suivant quittait
-    // l'écran) ; son clic n'agit que s'il est actif
-    const bool on[] = { model.speed_on, model.adjust_on, model.live_z_on, true, true, model.stop_on };
+    // l'écran) ; son clic n'agit que s'il est actif. NAV-1 : « Arrêter l'impression » de même
+    const bool on[] = { model.speed_on, model.adjust_on, model.live_z_on, true, true, true };
     static_assert(std::size(on) == std::extent_v<decltype(buttons)>);
     for (uint8_t i = 0; i < std::size(buttons); ++i) {
         buttons[i].enable(on[i]);
@@ -602,9 +629,9 @@ void ScreenPrinting::update_info() {
     thumb.set_progress(percent, model.pen);
 
     // L'état : l'heure de fin, ou en pause, arrêtée, terminée
-    std::array<char, 12> time;
+    std::array<char, 16> time; // « Lun 03:14 », « 12:59pm » (PAGES-4)
     std::array<char, 24> state_text {};
-    StringViewUtf8Parameters<12> params;
+    StringViewUtf8Parameters<16> params;
     switch (state) {
     case PrintState::pausing:
     case PrintState::paused:
@@ -633,15 +660,15 @@ void ScreenPrinting::update_info() {
         line_sb.append_string_view(_("Printing time %s").formatted(time_params, time.data()));
     } else {
         if (const uint32_t left = vars.time_to_end; left != marlin_server::TIME_TO_END_INVALID) {
-            print_info::format_hm(left, time.data(), time.size());
-            StringViewUtf8Parameters<12> left_params;
+            print_info::format_hm(left + 59, time.data(), time.size()); // PAGES-5 : à la minute du dessus, comme la pastille
+            StringViewUtf8Parameters<16> left_params;
             line_sb.append_string_view(_("%s left").formatted(left_params, time.data()));
             if (!model.pen) {
                 line_sb.append_string(dot);
             }
         }
         if (!model.pen) { // fichier stylo : le Z du fichier (100 + hauteur de la pointe) ne dit rien
-            line_sb.append_printf("Z %.1f mm", double(vars.logical_curr_pos[2]));
+            line_sb.append_printf("Z %.1f mm", double(vars.max_printed_z.get())); // PAGES-21 : la hauteur imprimée, pas la buse levée
         }
     }
     if (assign(model.state, state_text) | assign(model.remaining, remaining)) {
@@ -669,7 +696,11 @@ void ScreenPrinting::update_info() {
         if (const Slot slot = Slot::read(i); slot.loaded && (HAS_MMU2() || VirtualToolIndex::currently_selected_opt() == VirtualToolIndex::from_raw(i))) {
             has_spool = true;
             look = slot.look;
-            snprintf(label.data(), label.size(), "%u%s%s", unsigned(i + 1), dot, slot.material.data());
+            if (get_num_of_enabled_tools() <= 1) {
+                strlcpy(label.data(), slot.material.data(), label.size()); // PAGES-17 : seule bobine, la matière sans numéro (accueil)
+            } else {
+                snprintf(label.data(), label.size(), "%u%s%s", unsigned(i + 1), dot, slot.material.data());
+            }
             break;
         }
     }
@@ -707,10 +738,8 @@ void ScreenPrinting::update_info() {
         sb.append_string_view(_("Bump X%d Y%d:\nclean the sheet").formatted(bump_params, int(bump->x_mm), int(bump->y_mm)));
         std::replace(next.begin(), next.end(), '\n', ' ');
     } else {
-        strlcpy(next.data(), GCodeInfo::getInstance().GetGcodeFilename(), next.size());
-        if (char *ext = strrchr(next.data(), '.'); ext && ext != next.data()) {
-            *ext = '\0';
-        }
+        // PAGES-1, PAGES-2 : sans l'extension du nom entier ; trop long, « ... » (le bandeau tient les 47 octets)
+        text::file_name(GCodeInfo::getInstance().GetGcodeFilename(), true, next.data(), next.size(), next.size() - 1);
     }
     if (next != info) {
         info = next;
@@ -791,7 +820,16 @@ namespace {
                                        MI_SPEED_MODE<speed_mode::Mode::fast>, MI_SPEED_MODE<speed_mode::Mode::faster>, MI_SPEED_MODE<speed_mode::Mode::fastest>, MI_SPEED> {
     public:
         ScreenSpeedModes()
-            : BasicScreenMenu(_("Speed")) {}
+            : BasicScreenMenu(_("Speed")) {
+            // PAGES-16 : ouverte sur le mode en cours, marqué (comme le choix du plateau) ; les modes suivent le « Retour » caché
+            const uint16_t now = marlin_vars().print_speed.get();
+            for (size_t i = 0; i < speed_mode::percents.size(); ++i) {
+                if (speed_mode::percents[i] == now) {
+                    menu.selected = int(i);
+                    menu.menu.move_focus_to_index(int(i));
+                }
+            }
+        }
     };
 
 } // namespace
@@ -909,7 +947,9 @@ void ScreenPrinting::windowEvent(window_t *sender, GUI_event_t event, void *para
             on_sleep();
             break;
         case PrintingModel::tag_stop:
-            on_stop();
+            if (model.stop_on) {
+                on_stop();
+            }
             break;
         default:
             break;

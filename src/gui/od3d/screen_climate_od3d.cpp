@@ -98,7 +98,7 @@ void MI_SOFT_COOLDOWN_STATE::click(IWindowMenu &) {
     if (!cc::status().active) {
         return;
     }
-    if (MsgBoxQuestion(_("Stop the slow cool-down? The bed heater turns off."), Responses_YesNo) == Response::Yes) {
+    if (MsgBoxQuestion(_("Stop the slow cool-down? The bed heater turns off."), Responses_YesNo, 1) == Response::Yes) {
         cc::request_stop();
     }
 }

@@ -32,6 +32,31 @@ inline void ellipsize(char *s, size_t n) {
     }
 }
 
+/// Nom affiché d'un fichier dans out (size octets), coupé à n caractères. strip_extension : l'extension du nom entier est
+/// retirée (PAGES-1 : pas le « . » de « 0.2mm » d'un nom déjà coupé au tampon). Trop long pour out : coupé entre deux
+/// caractères, et « ... » le dit (PAGES-2)
+inline void file_name(const char *name, bool strip_extension, char *out, size_t size, size_t n) {
+    const char *ext = strip_extension ? strrchr(name, '.') : nullptr;
+    size_t len = ext && ext != name ? size_t(ext - name) : strlen(name);
+    const bool cut = len > size - 1;
+    if (cut) {
+        len = size - 1;
+        while (len && (name[len] & 0xC0) == 0x80) {
+            --len; // name[len], le 1er octet laissé, est la suite d'un caractère : celui-ci part en entier
+        }
+    }
+    memcpy(out, name, len);
+    out[len] = '\0';
+    size_t chars = 0;
+    for (const char *p = out; *p; ++p) {
+        chars += (*p & 0xC0) != 0x80;
+    }
+    if (cut && chars && chars - 1 < n) {
+        n = chars - 1; // tout tient, mais le nom continue : « ... » à la place du dernier caractère
+    }
+    ellipsize(out, n < size - 1 ? n : size - 1);
+}
+
 /// Minuscule d'une lettre de Latin-1 ou de Latin étendu-A (é, č, ł…), sur 2 octets comme sa capitale
 constexpr unsigned lower_latin(unsigned c) {
     if (c >= 0xC0 && c <= 0xDE && c != 0xD7) {

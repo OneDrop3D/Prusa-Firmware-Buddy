@@ -296,6 +296,7 @@ void ScreenSpoolCalib::update() {
     const bool printing = marlin_client::is_printing();
     // ECR-2 : pas pendant l'assistant, l'accéléromètre peut être sur la buse
     const bool can_measure = !busy && !printing && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
+    window_t *const was = get_focused_child_window();
     // DESIGN-32 : comme les autres mesures, l'action en colonne 0 devient « Annuler » pendant la mesure (STYLE.md § 7)
     enable(Tag::tag_temp, ours || can_measure);
     if (ours != second_cancels) {
@@ -307,10 +308,10 @@ void ScreenSpoolCalib::update() {
     enable(Tag::tag_second, !busy && rec.has_min_temperature());
     enable(Tag::tag_csv, !busy);
 
-    // Un élément désactivé ne garde pas le focus ; pendant la mesure il va à « Annuler » (le retour de l'en-tête,
-    // premier élément, ferait quitter l'écran au prochain clic)
-    if (window_t *focused = get_focused_child_window(); !focused || !focused->IsEnabled()) {
-        if (window_t *next = ours && zones[Tag::tag_temp].IsEnabled() ? &zones[Tag::tag_temp] : GetFirstEnabledSubWin()) {
+    // Un élément éteint passe son focus à une voisine (Zone::enable) ; NAV-1 : s'il est parti sur l'en-tête ou un onglet (le
+    // prochain clic ferait quitter l'écran), il revient à l'action de la colonne 0 (« Mesurer », « Annuler » pendant la mesure)
+    if (window_t *focused = get_focused_child_window(); !focused || (focused != was && !has_zone(focused))) {
+        if (window_t *next = zones[Tag::tag_temp].IsEnabled() ? &zones[Tag::tag_temp] : focused ? nullptr : GetFirstEnabledSubWin()) {
             next->SetFocus();
         }
     }

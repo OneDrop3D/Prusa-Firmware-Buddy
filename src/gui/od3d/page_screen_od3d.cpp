@@ -164,6 +164,15 @@ void say_print_lock() {
     show_notice(_("Unavailable:\nprint in progress"));
 }
 
+bool Targets::has_zone(const window_t *w) const {
+    for (const Zone *z = zones_; z; z = z->next_zone) {
+        if (z == w) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool Targets::explain_touch(point_ui16_t at) const {
     for (const Zone *z = zones_; z; z = z->next_zone) {
         if (z->print_lock_ && !z->IsEnabled() && z->IsVisible() && z->get_rect_for_touch().Contain(at)) {
@@ -181,7 +190,19 @@ void Zone::enable(bool set, bool print_lock) {
     }
     if (!set && IsFocused()) {
         const window_frame_t &frame = *static_cast<window_frame_t *>(GetParent()); // un PageScreen ou une Sheet
-        window_t *next = frame.GetNextEnabledSubWin(this);
+        // NAV-1 : une cible voisine de la page d'abord (après, puis avant ; pas une cachée, qui refuserait le focus) ;
+        // l'en-tête ou un onglet seulement s'il n'y en a plus
+        const auto takes = [this](window_t *w) { return targets.has_zone(w) && (w->IsVisible() || w->IsHiddenBehindDialog()) ? w : nullptr; };
+        window_t *next = nullptr;
+        for (window_t *w = frame.GetNextEnabledSubWin(this); w && !next; w = frame.GetNextEnabledSubWin(w)) {
+            next = takes(w);
+        }
+        for (window_t *w = frame.GetPrevEnabledSubWin(this); w && !next; w = frame.GetPrevEnabledSubWin(w)) {
+            next = takes(w);
+        }
+        if (!next) {
+            next = frame.GetNextEnabledSubWin(this);
+        }
         if (!next) {
             next = frame.GetPrevEnabledSubWin(this);
         }
@@ -268,6 +289,31 @@ void PageScreen::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         }
     }
     Screen::windowEvent(sender, event, param);
+}
+
+screen_init_variant PageScreen::GetCurrentState() const {
+    for (const Zone *z = zones_; z; z = z->next_zone) {
+        if (z->IsFocused()) {
+            screen_init_variant state;
+            state.SetPosition(uint16_t(place_by_tag | z->tag));
+            return state;
+        }
+    }
+    return Screen::GetCurrentState();
+}
+
+void PageScreen::InitState(screen_init_variant var) {
+    const auto place = var.GetPosition();
+    if (!place || *place == place_none || !(*place & place_by_tag) || (*place & place_in_header)) {
+        Screen::InitState(var);
+        return;
+    }
+    for (Zone *z = zones_; z; z = z->next_zone) {
+        if (z->tag == uint8_t(*place)) {
+            z->SetFocus(); // éteinte : rien, le focus de départ reste
+            return;
+        }
+    }
 }
 
 bool PageScreen::is_current_page() {

@@ -182,7 +182,7 @@ SheetOnShelf example_sheet(bool empty, bool alert) {
     a[T::tag_close] = { .label = ui::tr(N_("Close")), .look = ui::Look::outline };
     if (empty) {
         s.look = {};
-        set(s.name, "Emplacement 1 \xC2\xB7 -");
+        set(s.name, "Emplacement 1 \xC2\xB7 --");
         set(s.status, "Vide");
         a[T::tag_main] = { .label = ui::tr(N_("Insert a spool")), .icon = &img::spool_16x16, .look = ui::Look::primary };
         for (uint8_t i = T::tag_calibrate; i < T::tag_close; ++i) {

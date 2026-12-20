@@ -686,6 +686,61 @@ namespace {
         }
     }
 
+    /// CAL-2 : la raison d'un refus ou d'un échec avant la fin d'une mesure à l'accéléromètre, la même phrase que son écran
+    /// (S : damping::Status, speed_map::Status ou vibration::Status, mêmes noms) ; nullptr : rien de refusé
+    template <class S>
+    const char *accel_refusal_text(S st) {
+        switch (st) {
+        case S::printing:
+            return N_("Not while printing.");
+        case S::hot_nozzle:
+            return N_("Let the nozzle cool below 50°C, then start again.");
+        case S::no_accelerometer:
+            return N_("Accelerometer not responding.");
+        case S::failed:
+            return N_("Measurement failed.");
+        case S::no_dock:
+            return N_("Please calibrate the docks first.");
+        default:
+            break;
+        }
+        if constexpr (requires { S::no_room; }) {
+            if (st == S::no_room) {
+                return N_("No room on this axis");
+            }
+        }
+        return nullptr;
+    }
+
+    /// Le texte ci-dessus pour un test à l'accéléromètre en échec ; false sans raison connue
+    bool accel_refusal(Test test, Writer &w) {
+        const char *text = nullptr;
+        switch (test) {
+        case Test::damping:
+            text = accel_refusal_text(damping::status());
+            break;
+        case Test::speed_map:
+            text = accel_refusal_text(speed_map::status());
+            break;
+        case Test::accel_limit:
+            text = accel_refusal_text(accel_limit::status());
+            break;
+        case Test::accel_mount:
+            text = accel_refusal_text(accel_mount::status());
+            break;
+        case Test::shaper_check:
+            text = accel_refusal_text(shaper_check::status());
+            break;
+        default:
+            break;
+        }
+        if (!text) {
+            return false;
+        }
+        w.text(text);
+        return true;
+    }
+
     /// Pose de l'accéléromètre (M2005) jugée mauvaise : la raison et ce qu'il faut faire ; false sans mesure finie
     bool mount_reason(Writer &w) {
         const accel_mount::Measurement &m = accel_mount::last();
@@ -828,6 +883,9 @@ namespace {
         }
         if (assistant::result(test) == Result::failed
             && ((test == Test::accel_mount && mount_reason(w)) || (test == Test::shaper_check && shaper_reason(w)) || (test == Test::fan_response && fan_reason(w)))) {
+            return;
+        }
+        if (assistant::result(test) == Result::failed && accel_refusal(test, w)) { // CAL-2
             return;
         }
 #if HAS_LOADCELL() && HAS_MMU2()
@@ -1184,13 +1242,13 @@ namespace {
         // Pose de l'accéléromètre, vérification du filtre : la raison d'un échec, jamais un « échec » seul
         if ((flow.started & test_bit(Test::accel_mount)) && assistant::result(Test::accel_mount) == Result::failed) {
             w.label(N_("Accelerometer:"));
-            if (!mount_reason(w)) {
+            if (!mount_reason(w) && !accel_refusal(Test::accel_mount, w)) {
                 w.text(N_("not measured"));
             }
         }
         if ((flow.started & test_bit(Test::shaper_check)) && assistant::result(Test::shaper_check) == Result::failed) {
             w.label(N_("Filter check:"));
-            if (!shaper_reason(w)) {
+            if (!shaper_reason(w) && !accel_refusal(Test::shaper_check, w)) {
                 w.text(N_("not measured"));
             }
         }
@@ -1198,6 +1256,17 @@ namespace {
             w.label(N_("Fans:"));
             if (!fan_reason(w)) {
                 w.text(N_("not measured"));
+            }
+        }
+        // CAL-2 : amortissement, vitesses critiques, accélération max : la raison de leur écran, au lieu d'un « en échec » sans ligne
+        for (const Test t : { Test::damping, Test::speed_map, Test::accel_limit }) {
+            if ((flow.started & test_bit(t)) && assistant::result(t) == Result::failed) {
+                w.add("\n");
+                w.text(name_of(t));
+                w.add(": ");
+                if (!accel_refusal(t, w)) {
+                    w.text(N_("Failed"));
+                }
             }
         }
 #if HAS_LOADCELL() && HAS_MMU2()

@@ -907,9 +907,25 @@ void run(uint32_t mask, uint32_t redo) {
     }
     for (const Entry &e : entries) {
         if (run_mask & test_bit(e.test)) {
-            results[size_t(e.test)] = Result::none;
-            before_numbers[size_t(e.test)] = no_numbers;
-            after_numbers[size_t(e.test)] = no_numbers;
+            const size_t t = size_t(e.test);
+            results[t] = Result::none;
+            before_numbers[t] = no_numbers;
+            after_numbers[t] = no_numbers;
+            if (e.needs & filament) {
+                // CALIB-2 : les bobines déjà mesurées, que la série ne refait pas, gardent leur valeur au bilan (avant et
+                // après : rien n'a changé) ; celles de la série n'ont un « après » que si leur mesure réussit
+                for (uint8_t slot = 0; slot < no_numbers.size(); ++slot) {
+                    if (ctx.spools & (1u << slot)) {
+                        capture(Step { e.test, slot }, before_numbers[t], false);
+                    }
+                }
+                after_numbers[t] = before_numbers[t];
+            }
+        }
+    }
+    for (uint8_t i = 0; i < step_count; ++i) {
+        if (entry(steps[i].test).needs & filament) {
+            after_numbers[size_t(steps[i].test)][steps[i].slot % no_numbers.size()] = no_value;
         }
     }
     cancel_requested = false;

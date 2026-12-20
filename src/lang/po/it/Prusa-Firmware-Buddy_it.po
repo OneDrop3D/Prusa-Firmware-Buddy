@@ -15890,7 +15890,7 @@ msgid ""
 "Most a file can ask for"
 msgstr ""
 "Limiti di velocità\n"
-"Massimo che un file può chiedere"
+"Massimo per i file"
 
 msgid "A bit unlocked"
 msgstr "Poco sbloccata"

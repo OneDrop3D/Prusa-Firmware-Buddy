@@ -15638,7 +15638,7 @@ msgid ""
 "Most a file can ask for"
 msgstr ""
 "Limity rychlosti\n"
-"Maximum, o které soubor požádá"
+"Maximum pro soubory"
 
 msgid "A bit unlocked"
 msgstr "Trochu rychleji"

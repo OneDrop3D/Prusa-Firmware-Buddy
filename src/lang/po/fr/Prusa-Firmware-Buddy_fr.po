@@ -15217,7 +15217,7 @@ msgid "Unlock the printer"
 msgstr "Débrider l'imprimante"
 
 msgid "Speed limits\nMost a file can ask for"
-msgstr "Limites de vitesse\nLe plus qu'un fichier peut demander"
+msgstr "Limites de vitesse\nMaximum pour les fichiers"
 
 msgid "A bit unlocked"
 msgstr "Un peu débridé"

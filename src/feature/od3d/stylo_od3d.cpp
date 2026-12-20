@@ -822,7 +822,8 @@ namespace {
         }
         // T187d (relecture C2) : M203 X Y et M201 X Y aux valeurs d'office de Prusa, pas à celles que le dernier G-code 3D a
         // laissées (PrusaSlicer les écrit en tête) : les essais de PrintForge mesurent la machine. Ces valeurs (350 mm/s et
-        // 10 000 mm/s²) sont sous les limites matérielles ; apply_settings les borne à 160 et 2 500 en mode silencieux
+        // 10 000 mm/s²) sont sous les limites matérielles ; apply_settings les impose pendant un fichier stylo (T227), et
+        // 160 et 2 500 en mode silencieux
         constexpr feedRate_t vitesses_prusa[] = DEFAULT_MAX_FEEDRATE;
         constexpr uint32_t accels_prusa[] = DEFAULT_MAX_ACCELERATION;
         user_planner_settings_t s = planner.user_settings;

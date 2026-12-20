@@ -11406,8 +11406,8 @@ msgid "Last hit\nPeak above the normal force"
 msgstr "Dernier choc\nPic au-dessus de la normale"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid "Test with a cold nozzle\nTap under the nozzle 3 times"
-msgstr "Essai, buse froide\nTapez 3 fois sous la buse"
+msgid "Hit test, cold nozzle\nTap under the nozzle 3 times"
+msgstr "Test choc, buse froide\nTapez 3 fois sous la buse"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Bed lowered, nozzle cold: for 60 s, tap the nozzle tip upward 3 times, sharply, with a wooden stick. \"Last hit\" shows each force; the collision message then appears on the home screen."
@@ -12886,11 +12886,11 @@ msgstr "Aucune force : la buse n'a pas touché le plateau."
 #: src/gui/od3d/widgets_od3d.cpp
 #, c-format
 msgid ""
-"Collision test\n"
-"%d hits seen"
+"Hit test\n"
+"Hits seen: %d"
 msgstr ""
-"Essai collision\n"
-"%d chocs vus"
+"Test choc\n"
+"Chocs vus : %d"
 
 #: src/gui/od3d/widgets_od3d.cpp
 #, c-format
@@ -13390,7 +13390,7 @@ msgstr "Pas de OD3D_IMG.QOI à la racine de la clé. Préparez-le sur l'ordinate
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Image too large (640 kB at most). The converter makes a smaller file."
-msgstr "Image trop lourde (640 ko au plus). Le convertisseur fait un fichier plus petit."
+msgstr "Image trop lourde (640 Ko au plus). Le convertisseur fait un fichier plus petit."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "This file is not a QOI image. Make it with the converter."
@@ -13720,7 +13720,7 @@ msgid "Not a theme file, or made for another firmware version"
 msgstr "Ce n'est pas un fichier de thème, ou il vient d'une autre version"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
-msgid "Theme file too big (400 KB at most)"
+msgid "Theme file too big (400 kB at most)"
 msgstr "Fichier de thème trop gros (400 Ko au plus)"
 
 #: src/gui/od3d/theme_perso_od3d.cpp

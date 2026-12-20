@@ -11613,10 +11613,10 @@ msgstr ""
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
-"Test with a cold nozzle\n"
+"Hit test, cold nozzle\n"
 "Tap under the nozzle 3 times"
 msgstr ""
-"Prova a ugello freddo\n"
+"Test urto, ugello freddo\n"
 "Batti 3 volte sotto l'ugello"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
@@ -13393,11 +13393,11 @@ msgstr "Nessuna forza: l'ugello non ha toccato il piano."
 #: src/gui/od3d/widgets_od3d.cpp
 #, c-format
 msgid ""
-"Collision test\n"
-"%d hits seen"
+"Hit test\n"
+"Hits seen: %d"
 msgstr ""
-"Test collisione\n"
-"%d urti rilevati"
+"Test urto\n"
+"Urti rilevati: %d"
 
 #: src/gui/od3d/widgets_od3d.cpp
 #, c-format
@@ -14375,8 +14375,8 @@ msgid "Not a theme file, or made for another firmware version"
 msgstr "Non è un file di tema, o è di un'altra versione"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
-msgid "Theme file too big (400 KB at most)"
-msgstr "File del tema troppo grande (max 400 KB)"
+msgid "Theme file too big (400 kB at most)"
+msgstr "File del tema troppo grande (max 400 kB)"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Damaged theme file (checksum)"

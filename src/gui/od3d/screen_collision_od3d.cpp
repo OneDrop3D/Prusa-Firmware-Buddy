@@ -106,7 +106,7 @@ MI_COLLISION_LAST::MI_COLLISION_LAST()
 }
 
 MI_COLLISION_TEST::MI_COLLISION_TEST()
-    : IWindowMenuItem(_("Test with a cold nozzle\nTap under the nozzle 3 times"), &img::selftest_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Hit test, cold nozzle\nTap under the nozzle 3 times"), &img::selftest_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 bool start_collision_test() {
     if (!may_start_measure(max_test_nozzle_c)) {

@@ -15751,3 +15751,169 @@ msgstr ""
 "Drukarka nie komunikuje się z MMU podczas jego aktualizacji USB: filament "
 "nie zostałby załadowany. Otwórz ten ekran ponownie z nagłówka, naciśnij "
 "Zakończ i ponów wydruk."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Nozzle wiper\n"
+"Cleans every few layers"
+msgstr ""
+"Wycieraczka dyszy\n"
+"Czyści co kilka warstw"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Nozzle wiper"
+msgstr "Wycieraczka"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Wiper type"
+msgstr "Typ"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Prusa brush"
+msgstr "Prusa"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Silicone pad"
+msgstr "Silikon"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Other brush"
+msgstr "Inna"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Clean every (layers)\n"
+"When the print leaves room"
+msgstr ""
+"Czyść co (warstwy)\n"
+"Gdy wydruk zostawia miejsce"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Clean now\n"
+"Stay near the power switch"
+msgstr ""
+"Wyczyść teraz\n"
+"Zostań przy wyłączniku"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Last cleaning"
+msgstr "Ostatnie"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Wiper position"
+msgstr "Pozycja"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Mounted"
+msgstr "Montaż"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "On the bed"
+msgstr "Na stole"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "On the frame"
+msgstr "Na ramie"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Move axes\n"
+"Bring the nozzle to the wiper"
+msgstr ""
+"Ruch osi\n"
+"Dysza do wycieraczki"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Place by hand\n"
+"Motors off, then measured"
+msgstr ""
+"Ustaw ręcznie\n"
+"Silniki wył., potem pomiar"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"The head is free. Push it gently by hand to the wiper, then take your hand "
+"out. The bed goes down, the printer measures where the head was and brings "
+"it back there. Is the head in place?"
+msgstr ""
+"Głowica jest wolna. Przesuń ją delikatnie ręką do wycieraczki i zabierz "
+"rękę. Stół zjedzie, drukarka zmierzy, gdzie była głowica, i przywróci ją "
+"tam. Czy głowica jest na miejscu?"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Save corner 1\n"
+"Where the nozzle arrives"
+msgstr ""
+"Zapisz róg 1\n"
+"Skąd nadjeżdża dysza"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Save corner 2\n"
+"The opposite corner"
+msgstr ""
+"Zapisz róg 2\n"
+"Przeciwny róg"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Save height\n"
+"Nozzle just touching the top"
+msgstr ""
+"Zapisz wysokość\n"
+"Dysza lekko dotyka wierzchu"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Add a row\n"
+"Nozzle in the middle of it"
+msgstr ""
+"Dodaj rząd\n"
+"Dysza pośrodku"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Clear rows\n"
+"Wipes in zigzag instead"
+msgstr ""
+"Usuń rzędy\n"
+"Czyści zygzakiem"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Wiping"
+msgstr "Czyszcz."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Depth\n"
+"Below the saved height"
+msgstr ""
+"Głębokość\n"
+"Poniżej wysokości"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Passes\n"
+"Back and forth"
+msgstr ""
+"Przejścia\n"
+"Tam i powrót"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "No position"
+msgstr "Brak poz."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Print too tall"
+msgstr "Za wysoki"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Print too close"
+msgstr "Za blisko"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Not homed"
+msgstr "Bez bazy"

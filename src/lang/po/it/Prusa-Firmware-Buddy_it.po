@@ -15886,3 +15886,169 @@ msgstr ""
 "La stampante non parla con la MMU durante l'aggiornamento USB: non verrebbe "
 "caricato alcun filamento. Riapri quella schermata dall'intestazione, premi "
 "Fine e riavvia la stampa."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Nozzle wiper\n"
+"Cleans every few layers"
+msgstr ""
+"Pulisci ugello\n"
+"Pulisce ogni pochi strati"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Nozzle wiper"
+msgstr "Pulisci ugello"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Wiper type"
+msgstr "Tipo"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Prusa brush"
+msgstr "Prusa"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Silicone pad"
+msgstr "Silicone"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Other brush"
+msgstr "Altra"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Clean every (layers)\n"
+"When the print leaves room"
+msgstr ""
+"Pulisci ogni (strati)\n"
+"Se il pezzo lascia spazio"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Clean now\n"
+"Stay near the power switch"
+msgstr ""
+"Pulisci ora\n"
+"Resta vicino all'interruttore"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Last cleaning"
+msgstr "Ultima pulizia"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Wiper position"
+msgstr "Posizione"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Mounted"
+msgstr "Montato"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "On the bed"
+msgstr "Sul piano"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "On the frame"
+msgstr "Sul telaio"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Move axes\n"
+"Bring the nozzle to the wiper"
+msgstr ""
+"Muovi assi\n"
+"Porta l'ugello al pulitore"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Place by hand\n"
+"Motors off, then measured"
+msgstr ""
+"Posiziona a mano\n"
+"Motori spenti, poi misura"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"The head is free. Push it gently by hand to the wiper, then take your hand "
+"out. The bed goes down, the printer measures where the head was and brings "
+"it back there. Is the head in place?"
+msgstr ""
+"La testina è libera. Spingila piano a mano fino al pulitore, poi togli la "
+"mano. Il piano scende, la stampante misura dov'era la testina e la riporta "
+"lì. La testina è a posto?"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Save corner 1\n"
+"Where the nozzle arrives"
+msgstr ""
+"Salva angolo 1\n"
+"Da dove arriva l'ugello"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Save corner 2\n"
+"The opposite corner"
+msgstr ""
+"Salva angolo 2\n"
+"L'angolo opposto"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Save height\n"
+"Nozzle just touching the top"
+msgstr ""
+"Salva altezza\n"
+"Ugello che sfiora la cima"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Add a row\n"
+"Nozzle in the middle of it"
+msgstr ""
+"Aggiungi una fila\n"
+"Ugello al centro"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Clear rows\n"
+"Wipes in zigzag instead"
+msgstr ""
+"Cancella file\n"
+"Pulisce a zigzag"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Wiping"
+msgstr "Pulizia"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Depth\n"
+"Below the saved height"
+msgstr ""
+"Profondità\n"
+"Sotto l'altezza"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Passes\n"
+"Back and forth"
+msgstr ""
+"Passate\n"
+"Avanti e indietro"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "No position"
+msgstr "Nessuna pos."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Print too tall"
+msgstr "Troppo alto"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Print too close"
+msgstr "Troppo vicino"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Not homed"
+msgstr "Non azzer."

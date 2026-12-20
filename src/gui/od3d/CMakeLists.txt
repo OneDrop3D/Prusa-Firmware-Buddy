@@ -41,6 +41,10 @@ target_sources(
           value_editor_od3d.cpp
           widgets_od3d.cpp
   )
+if(HAS_NOZZLE_CLEANER_LITE)
+  # T225 : essuyeur de buse (feature/od3d/wiper_od3d.hpp)
+  target_sources(firmware PRIVATE screen_wiper_od3d.cpp)
+endif()
 if(HAS_CANCEL_OBJECT)
   # Annuler des objets sur le plan du plateau (retour du 26/11), à la place de la liste de Prusa
   target_sources(firmware PRIVATE screen_objects_od3d.cpp)

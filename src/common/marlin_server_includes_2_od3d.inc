@@ -32,3 +32,7 @@
 #include <feature/od3d/preset_priority_od3d.hpp> // OneDrop3D (17/12) : préréglages prioritaires sur le fichier
 #include <feature/od3d/pause_reason_od3d.hpp> // OneDrop3D (17/12) : raison d'une pause
 #include <feature/od3d/stylo_od3d.hpp> // OneDrop3D : mode stylo (doc/od3d/STYLO.md)
+#include <option/has_nozzle_cleaner_lite.h>
+#if HAS_NOZZLE_CLEANER_LITE()
+    #include <feature/od3d/wiper_od3d.hpp> // OneDrop3D (T225) : essuyeur de buse
+#endif

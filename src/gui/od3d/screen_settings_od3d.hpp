@@ -21,6 +21,10 @@
 #include "screen_filament_presets_od3d.hpp"
 #include "screen_menu_od3d.hpp"
 #include "screen_sleep_od3d.hpp"
+#include <option/has_nozzle_cleaner_lite.h>
+#if HAS_NOZZLE_CLEANER_LITE()
+    #include "screen_wiper_od3d.hpp"
+#endif
 #include "widgets_od3d.hpp"
 #include "screen_plate_od3d.hpp"
 
@@ -96,6 +100,9 @@ class ScreenSetPrinting final : public BasicScreenMenu<MI_SECTION<N_("At start")
                                     MI_NOZZLE_TEMPERATURE,
 #endif
                                     MI_FAN_LEAD, MI_CLEAN_RESUME,
+#if HAS_NOZZLE_CLEANER_LITE()
+                                    MI_WIPER,
+#endif
 #if HAS_LOADCELL() && HAS_MMU2()
                                     MI_COLLISION,
 #endif

@@ -93,6 +93,11 @@
             PrusaGcodeSuite::M2030();
             break;
 #endif
+#if HAS_NOZZLE_CLEANER_LITE()
+        case 2031: // OneDrop3D (T225) : essuyeur de buse
+            PrusaGcodeSuite::M2031();
+            break;
+#endif
 #if ENABLED(OD3D_MPCTEMP)
         case 306: // OneDrop3D (F7) : régulation MPC de la buse (absente du Marlin de Prusa)
             PrusaGcodeSuite::M306();

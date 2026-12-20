@@ -35,12 +35,25 @@ Record record(uint8_t slot) {
     if (slot >= VirtualToolIndex::count) {
         return {};
     }
-    return od3d_store().od3d_e_jump.get(slot);
+    Record r = od3d_store().od3d_e_jump.get(slot);
+    if (!r.has_jump() || pa::flexible(slot)) {
+        return {}; // un flexible ne suit pas ces sauts, même mesuré avant CALIB-2
+    }
+    const uint8_t key = pa::key_for_slot(slot);
+    if (pa::adopt(r, key, true)) {
+        od3d_store().od3d_e_jump.set(slot, r); // une seule fois : mesure d'avant la clé, gardée pour cette configuration
+    }
+    return pa::if_key(r, key); // CALIB-2 : autre buse ou autre matière : rien
 }
 
 void set_record(uint8_t slot, const Record &r) {
-    if (slot < VirtualToolIndex::count && od3d_store().od3d_e_jump.get(slot) != r) {
-        od3d_store().od3d_e_jump.set(slot, r);
+    if (slot >= VirtualToolIndex::count) {
+        return;
+    }
+    Record stamped = r;
+    stamped.key = r.has_jump() ? pa::key_for_slot(slot) : 0;
+    if (od3d_store().od3d_e_jump.get(slot) != stamped) {
+        od3d_store().od3d_e_jump.set(slot, stamped);
     }
 }
 
@@ -283,6 +296,10 @@ void calibrate(uint8_t slot) {
     const FilamentType type = FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
     if (!type || filament_memory::loaded_slot() != slot) {
         fail(Error::not_loaded);
+        return;
+    }
+    if (type.parameters().is_flexible) {
+        fail(Error::flexible); // M-09, comme le PA : des sauts jusqu'à 47 mm/s coinceraient un TPU
         return;
     }
     if (session::series_cancelled()) {

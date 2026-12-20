@@ -109,7 +109,7 @@ struct Record {
     };
     uint16_t jump_e1 = 0; ///< saut gardé (marge comprise) [0,1 mm/s] ; 0 : pas de mesure
     uint8_t flags = 0;
-    uint8_t reserved = 0;
+    uint8_t key = 0; ///< CALIB-2 : pa::make_key() de la mesure (ancien octet de réserve) ; 0 : d'avant la clé
 
     bool has_jump() const { return jump_e1 > 0; }
     float jump() const { return float(jump_e1) / 10.f; }

@@ -8,7 +8,7 @@
 ///   arrêtable, réglages remis à la fin (session commune de F4 à F6). Pas de plateau : rien n'est imprimé.
 /// - Mémoire : un saut par emplacement (config_store « OD3D E Jump ») plutôt que par matière : le K du PA est déjà par
 ///   emplacement (F4), le bilan et l'assistant aussi, et deux bobines d'une même matière n'ont pas la même traînée ;
-///   effacé au changement de bobine.
+///   effacé au changement de bobine, et valable pour la buse et la matière de la mesure seulement (pa::key_for_slot).
 /// - Application (refresh()) : accélération max du filament de Prusa (M204 F) posée à F = saut / K, bornée, à chaque
 ///   changement de K (pressure_advance::set_axis_e_config, donc M572 / M900, le PA de l'emplacement, la reprise après
 ///   coupure), d'outil et au départ d'une impression. planner.apply_settings ne vide pas les files (comme M204) : jamais
@@ -61,6 +61,7 @@ enum class Error : uint8_t {
     heating,
     stopped,
     too_low, ///< calage dès le premier palier : rien d'enregistré
+    flexible, ///< M-09 : filament flexible, jamais mesuré
 };
 
 struct Status {

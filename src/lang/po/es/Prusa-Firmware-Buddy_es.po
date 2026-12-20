@@ -13790,12 +13790,8 @@ msgid "Machine"
 msgstr "Máquina"
 
 #: src/gui/od3d/screen_settings_od3d.hpp
-msgid ""
-"Prepare OD3D_IMG.QOI with the converter,\n"
-"then copy it to the USB drive root."
-msgstr ""
-"Prepara OD3D_IMG.QOI con el conversor,\n"
-"y cópialo en la raíz de la unidad USB."
+msgid "Prepare OD3D_IMG.QOI with image-demarrage.html,\nthen copy it to the USB drive root."
+msgstr "Prepara OD3D_IMG.QOI con image-demarrage.html,\ny cópialo en la raíz de la unidad USB."
 
 #: src/gui/od3d/screen_settings_od3d.hpp
 msgid ""

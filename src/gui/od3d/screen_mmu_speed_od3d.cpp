@@ -279,7 +279,7 @@ MI_TIP_SLOT::MI_TIP_SLOT(uint8_t slot)
         put(rest, N_("Drift: %.1f mm, usual %.1f \xC2\xB1 %.1f"), double(tip::mm_of(s.recent)), double(tip::mm_of(s.mean)), double(tip::sigma(s)));
         SetIconId(&img::warning_16x16);
     } else if (s.count == UINT8_MAX) {
-        put(rest, N_("%.1f \xC2\xB1 %.1f mm, 255+ changes"), double(tip::mm_of(s.mean)), double(tip::sigma(s))); // MMU-18 : compteur plafonné
+        put(rest, N_("%.1f \xC2\xB1 %.1f mm, changes: 255+"), double(tip::mm_of(s.mean)), double(tip::sigma(s))); // MMU-18 : compteur plafonné
     } else {
         put(rest, N_("%.1f \xC2\xB1 %.1f mm, changes: %u"), double(tip::mm_of(s.mean)), double(tip::sigma(s)), unsigned(s.count));
     }

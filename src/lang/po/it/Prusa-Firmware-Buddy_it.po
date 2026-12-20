@@ -15419,8 +15419,8 @@ msgstr "%d mm/s superata, ma un livello di margine di sicurezza mantiene la velo
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
-msgid "%.1f ± %.1f mm, 255+ changes"
-msgstr "%.1f ± %.1f mm, 255+ cambi"
+msgid "%.1f ± %.1f mm, changes: 255+"
+msgstr "%.1f ± %.1f mm, cambi: 255+"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid ""

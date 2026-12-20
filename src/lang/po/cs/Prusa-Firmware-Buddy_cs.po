@@ -15161,8 +15161,8 @@ msgstr "%d mm/s prošlo, ale rezerva jednoho stupně ponechává rychlost Prusa.
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
-msgid "%.1f ± %.1f mm, 255+ changes"
-msgstr "%.1f ± %.1f mm, 255+ změn"
+msgid "%.1f ± %.1f mm, changes: 255+"
+msgstr "%.1f ± %.1f mm, změn: 255+"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid ""

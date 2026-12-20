@@ -15486,8 +15486,8 @@ msgstr "%d mm/s bestanden, aber eine Stufe Sicherheitsreserve behält das Prusa-
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
-msgid "%.1f ± %.1f mm, 255+ changes"
-msgstr "%.1f ± %.1f mm, 255+ Wechsel"
+msgid "%.1f ± %.1f mm, changes: 255+"
+msgstr "%.1f ± %.1f mm, Wechsel: 255+"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid ""

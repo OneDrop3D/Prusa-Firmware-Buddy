@@ -15422,8 +15422,8 @@ msgstr "%d mm/s pasó, pero un nivel de margen de seguridad mantiene la velocida
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
-msgid "%.1f ± %.1f mm, 255+ changes"
-msgstr "%.1f ± %.1f mm, 255+ cambios"
+msgid "%.1f ± %.1f mm, changes: 255+"
+msgstr "%.1f ± %.1f mm, cambios: 255+"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid ""

@@ -15877,3 +15877,12 @@ msgstr "Dilataz."
 #: src/gui/od3d/island_od3d.cpp
 msgid "Calib."
 msgstr "Calib."
+
+msgid ""
+"The printer does not talk to the MMU during its USB update: no filament "
+"would be loaded. Reopen that screen from the header, press Finish, then "
+"print again."
+msgstr ""
+"La stampante non parla con la MMU durante l'aggiornamento USB: non verrebbe "
+"caricato alcun filamento. Riapri quella schermata dall'intestazione, premi "
+"Fine e riavvia la stampa."

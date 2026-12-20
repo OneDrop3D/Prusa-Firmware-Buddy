@@ -13,10 +13,11 @@
 #include <cstring>
 #include <feature/od3d/e_jump_od3d.hpp>
 #include <feature/od3d/filament_memory_od3d.hpp>
+#include <feature/od3d/load_cancel_od3d.hpp>
 #include <feature/od3d/pa_od3d.hpp>
 #include <feature/od3d/spool_calib_od3d.hpp>
 #include <feature/od3d/spool_usage_od3d.hpp>
-#include <filament_to_load.hpp>
+#include <filament.hpp>
 #include <i18n.h>
 #include <img_resources.hpp>
 #include <iterator>
@@ -32,8 +33,9 @@ namespace {
         uint8_t slot = 0;
         SpoolChange mode = SpoolChange::change;
         uint8_t step = 1; ///< 1 retirer, 2 insérer, 3 choisir
-        uint8_t material = 0; ///< index dans materials
-        int8_t paint = -1; ///< index dans atelier::paints, -1 = couleur du préréglage
+        FilamentType before {}; ///< la bobine de l'emplacement à l'ouverture
+        uint8_t material = 0; ///< index dans material_names, ou kept_material
+        int8_t paint = -1; ///< index dans atelier::paints, -1 = couleur du préréglage, ou kept_paint
         uint16_t net_g = 1000; ///< poids net de la bobine neuve (F13)
         /// Un filament allait jusqu'à la tête : déchargé d'abord (M702), le préchargement (M704) part à la fin
         bool unload_first = false;
@@ -41,12 +43,14 @@ namespace {
     };
     Wizard wizard;
 
-    // Matières de l'étape 3 (SPEC_G.md §3.6) ; le TPU s'appelle FLEX chez Prusa
-    constexpr PresetFilamentType material_types[] = {
+    using change_spool::kept_material;
+    using change_spool::material_names;
+    constexpr int8_t kept_paint = -2; ///< teinte hors de la liste : gardée, comme kept_material
+
+    constexpr PresetFilamentType material_types[] = { // ceux de material_names
         PresetFilamentType::PLA, PresetFilamentType::PETG, PresetFilamentType::ASA,
         PresetFilamentType::PC, PresetFilamentType::FLEX, PresetFilamentType::PVB
     };
-    constexpr const char *material_names[] = { "PLA", "PETG", "ASA", "PC", "FLEX", "PVB" };
     static_assert(std::size(material_types) == std::size(material_names));
 
     // Poids neuf (F13) : 250 g à 2 kg, puis « Autre » (valeur libre), sur toute la largeur
@@ -68,16 +72,19 @@ namespace {
         return weight_count - 1;
     }
 
-    uint8_t material_index(FilamentType type) {
-        if (type) {
-            const auto name = type.parameters().name;
-            for (size_t i = 0; i < std::size(material_names); ++i) {
-                if (strcmp(name.data(), material_names[i]) == 0) {
-                    return i;
-                }
-            }
-        }
-        return 0; // PLA
+    /// La matière de l'étape 3, sans la teinte choisie (MMU-4 : une matière ou une teinte hors des listes était remplacée
+    /// par du PLA sans couleur)
+    FilamentType chosen_material() {
+        return wizard.material == kept_material ? wizard.before : FilamentType(material_types[wizard.material]);
+    }
+
+    /// Avec la teinte choisie
+    FilamentTypeParameters chosen_params() {
+        FilamentTypeParameters params = chosen_material().parameters();
+        params.color = wizard.paint == kept_paint ? wizard.before.parameters().color
+            : wizard.paint >= 0                   ? OptionalColor(atelier::paints[wizard.paint].color)
+                                                  : OptionalColor(std::nullopt);
+        return params;
     }
 
     /// Le bouton principal : les étapes 1 et 2 passent par le MMU ; aucune pendant une impression (UI-33 : l'étape 3
@@ -115,6 +122,11 @@ namespace {
         return true;
     }
 
+    /// « Précharger » a rentré le filament (MMU-5 : annulé ou raté, l'assistant reste à l'étape 2, « Précharger » recommence)
+    bool inserted() {
+        return wizard.step == 2 && atelier::request_served(Op::preload, wizard.slot) && load_cancel::instance.preloaded();
+    }
+
 } // namespace
 
 void open_change_spool(uint8_t slot, SpoolChange mode) {
@@ -122,7 +134,12 @@ void open_change_spool(uint8_t slot, SpoolChange mode) {
     // Poids proposé : celui de la bobine suivie, sinon 1 kg
     const spool_usage::Record usage = spool_usage::record(slot);
     const uint16_t net_g = spool_usage::is_tracked(usage) ? usage.net_g : 1000;
-    wizard = { .slot = slot, .mode = mode, .step = 3, .material = material_index(type), .paint = int8_t(atelier::paint_index(type)), .net_g = net_g };
+    const FilamentTypeParameters params = type.parameters();
+    int8_t paint = int8_t(atelier::paint_index(type));
+    if (type && params.color.has_value() && paint < 0) {
+        paint = kept_paint;
+    }
+    wizard = { .slot = slot, .mode = mode, .step = 3, .before = type, .material = change_spool::material_index(type ? params.name.data() : ""), .paint = paint, .net_g = net_g };
     open_screen<ScreenChangeSpool>();
     switch (mode) {
     case SpoolChange::change:
@@ -172,7 +189,7 @@ ScreenChangeSpool::ScreenChangeSpool(std::index_sequence<I...>)
     model.slot = wizard.slot;
     continue_after_unload();
     // L'écran de progression a montré le préchargement pendant que l'assistant était fermé : étape 3
-    if (wizard.step == 2 && atelier::request_served(Op::preload, wizard.slot)) {
+    if (inserted()) {
         wizard.step = 3;
     }
     layout();
@@ -223,12 +240,12 @@ void ScreenChangeSpool::layout() {
         break;
     default: {
         char name[24];
-        const FilamentType chosen(material_types[wizard.material]);
+        const FilamentTypeParameters chosen = chosen_params();
         if (wizard.paint >= 0) {
             StringViewUtf8Parameters<filament_name_buffer_size + 2> args;
-            _(atelier::paints[wizard.paint].name).formatted(args, material_names[wizard.material]).copyToRAM(name, sizeof(name));
+            _(atelier::paints[wizard.paint].name).formatted(args, chosen.name.data()).copyToRAM(name, sizeof(name));
         } else {
-            strlcpy(name, chosen.parameters().name.data(), sizeof(name));
+            strlcpy(name, chosen.name.data(), sizeof(name));
         }
         char weight_text[12];
         spool_usage::format_weight(weight_text, sizeof(weight_text), wizard.net_g);
@@ -237,7 +254,7 @@ void ScreenChangeSpool::layout() {
         _("Done · %s").formatted(done_params, done_name.data()).copyToRAM(primary_text);
         model.primary = ui::raw(primary_text.data());
         // La bobine de la couleur choisie (ou de la matière) devant le texte (SPEC_G.md §3.6)
-        model.done = spool::Look { wizard.paint >= 0 ? atelier::paints[wizard.paint].color : spool::default_color(material_names[wizard.material]), 100 };
+        model.done = spool::Look { chosen.color.has_value() ? *chosen.color : spool::default_color(chosen.name.data()), 100 };
         break;
     }
     }
@@ -246,9 +263,9 @@ void ScreenChangeSpool::layout() {
     zones[Tag::tag_primary].enable(primary_on, !atelier::can_run());
     mark(style::page_area);
 
-    // Focus de départ (SPEC_G.md) : le bouton principal, ou la matière choisie à l'étape 3
-    zones[choose ? Tag::tag_material0 + wizard.material : primary_on ? Tag::tag_primary
-                                                                     : Tag::tag_cancel]
+    // Focus de départ (SPEC_G.md) : le bouton principal, ou la matière choisie à l'étape 3 (hors de la liste : le bouton)
+    zones[choose && wizard.material != kept_material ? Tag::tag_material0 + wizard.material : primary_on ? Tag::tag_primary
+                                                                                                         : Tag::tag_cancel]
         .SetFocus();
 }
 
@@ -257,18 +274,22 @@ void ScreenChangeSpool::finish() {
         ui::say_print_lock(); // UI-33 : écran ouvert avant le départ d'une impression ; la bobine en cours garde ses mesures
         return;
     }
-    // Comme le menu Prusa « Changer tous les filaments » : préréglage + couleur = filament ad hoc de l'emplacement
     const VirtualToolIndex tool = VirtualToolIndex::from_raw(wizard.slot);
     // F4, F5, F6, M2000 : PA, débit maximal, température minimale et saut de l'extrudeur appartiennent à la bobine.
     // Bobine neuve : effacés ; « Matière et couleur » seul : effacés si la matière change (la couleur ne les change pas)
-    const FilamentType before = FilamentType::for_tool(tool);
-    if (wizard.mode != SpoolChange::material || !before || strcmp(before.parameters().name.data(), material_names[wizard.material]) != 0) {
+    const FilamentTypeParameters chosen = chosen_params();
+    if (wizard.mode != SpoolChange::material || !wizard.before || strcmp(wizard.before.parameters().name.data(), chosen.name.data()) != 0) {
         pa::clear(wizard.slot);
         calib::clear(wizard.slot);
         e_jump::clear(wizard.slot);
     }
-    const OptionalColor color = wizard.paint >= 0 ? OptionalColor(atelier::paints[wizard.paint].color) : OptionalColor(std::nullopt);
-    config_store().set_filament_type(tool, filament::apply_load_color(FilamentType(material_types[wizard.material]), tool, color));
+    // Comme le menu Prusa « Changer tous les filaments » : préréglage + couleur = filament ad hoc de l'emplacement
+    FilamentType type = chosen_material();
+    if (chosen.color != type.parameters().color) {
+        type = FilamentType::pending_adhoc;
+        type.set_parameters(chosen);
+    }
+    config_store().set_filament_type(tool, type);
     // F13 : bobine neuve = compteur remis à zéro, reste = poids neuf ; « Matière et couleur » seul garde le reste
     // (au plus le nouveau poids net)
     if (wizard.mode == SpoolChange::material) {
@@ -293,7 +314,7 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
     case GUI_event_t::LOOP:
         if (continue_after_unload()) {
             layout();
-        } else if (wizard.step == 2 && atelier::request_served(Op::preload, wizard.slot)) {
+        } else if (inserted()) {
             wizard.step = 3;
             layout();
         } else {

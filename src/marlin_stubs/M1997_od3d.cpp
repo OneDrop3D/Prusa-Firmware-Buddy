@@ -2,6 +2,7 @@
 /// OneDrop3D (F33, « Amortissement des axes ») : M1997, amortissement réel ζ et facteur Q de X et Y par l'accéléromètre.
 #include "PrusaGcodeSuite.hpp"
 
+#include <feature/od3d/calib_assistant_od3d.hpp>
 #include <feature/od3d/damping_od3d.hpp>
 
 /** \addtogroup G-Codes
@@ -25,6 +26,7 @@
  */
 void PrusaGcodeSuite::M1997() {
     od3d::damping::run();
+    od3d::calib_assistant::on_measured(od3d::calib_registry::Test::damping); // CALIB-10
 }
 
 /** @}*/

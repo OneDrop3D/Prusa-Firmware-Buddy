@@ -2,6 +2,7 @@
 /// OneDrop3D : M2000, saut de vitesse de l'extrudeur d'un emplacement, d'où l'accélération max du filament (M204 F).
 #include "PrusaGcodeSuite.hpp"
 
+#include <feature/od3d/calib_assistant_od3d.hpp>
 #include <feature/od3d/e_jump_od3d.hpp>
 #include <feature/od3d/filament_memory_od3d.hpp>
 #include <gcode/parser.h>
@@ -36,6 +37,7 @@ void PrusaGcodeSuite::M2000() {
         slot = *loaded;
     }
     od3d::e_jump::calibrate(slot);
+    od3d::calib_assistant::on_measured(od3d::calib_registry::Test::e_jump, slot); // CALIB-10
 }
 
 /** @}*/

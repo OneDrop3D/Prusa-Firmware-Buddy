@@ -661,6 +661,16 @@ void record_done(Test test) {
     store_record(i, after_run(stored_record(i), entry(test), Result::ok, now()));
 }
 
+void on_measured(Test test, uint8_t slot) {
+    if (running) {
+        return; // en série, finish() enregistre tout à la fin
+    }
+    // Son écran ne mesure que le temps de montée (M2001 sans V), comme la série sans accéléromètre
+    if (test == Test::fan_response ? fan_response::status() == fan_response::Status::done : succeeded({ test, slot })) {
+        record_done(test);
+    }
+}
+
 // ---- Série en cours ----
 
 Progress progress() {
@@ -770,6 +780,12 @@ namespace {
     }
 } // namespace
 
+#if HAS_LOADCELL() && HAS_MMU2()
+static bool step_cancelled() {
+    return cancel_requested || skip_index == current;
+}
+#endif
+
 void request_cancel() {
     if (!running) {
         return;
@@ -862,8 +878,19 @@ void check() {
 }
 
 void run(uint32_t mask, uint32_t redo) {
-    if (running || marlin_server::is_printing()) {
-        return; // IMP-404 : M1989 R tapé à la main ou dans un fichier : rien pendant une impression
+    if (running) {
+        return;
+    }
+    if (marlin_server::is_printing()) {
+        // IMP-404 : M1989 R tapé à la main ou dans un fichier : rien pendant une impression. Compté (CALIB-4) : partie entre
+        // l'appui et ici, l'écran attendrait la fin d'une série qui n'a pas commencé
+        for (const Entry &e : entries) {
+            if (mask & test_bit(e.test)) {
+                results[size_t(e.test)] = Result::skipped;
+            }
+        }
+        ++runs;
+        return;
     }
     const Context ctx = context();
     run_ctx = ctx;
@@ -884,7 +911,7 @@ void run(uint32_t mask, uint32_t redo) {
     skip_index = 0xff;
     bed_full = false;
 #if HAS_LOADCELL() && HAS_MMU2()
-    session::series_begin(); // plateau vide et propre confirmé avant (Need::empty_bed)
+    session::series_begin(step_cancelled); // plateau vide et propre confirmé avant (Need::empty_bed)
 #endif
     running = true;
     start(0);
@@ -925,7 +952,7 @@ void clean_done() {
     }
     bed_full = false;
 #if HAS_LOADCELL() && HAS_MMU2()
-    session::series_begin(); // plateau nettoyé : place partout, palpé de nouveau (la plaque a été retirée)
+    session::series_begin(step_cancelled); // plateau nettoyé : place partout, palpé de nouveau (la plaque a été retirée)
 #endif
     start(current);
 }
@@ -954,7 +981,11 @@ void level_bed([[maybe_unused]] uint8_t slot) {
     session::Session s(cancel_requested);
     thermalManager.setTargetBed(bed); // le plateau chauffe pendant l'origine (comme M140 avant G28 au départ de la CORE One)
     if (s.home(probe) == session::Result::ok && s.heat_bed(bed, probe) == session::Result::ok) {
-        std::ignore = s.level(session::printable_zone(), probe); // échec : le test palpera lui-même
+        // Échec : le test palpera lui-même ; arrêté (« Abandonner » le nettoyage, CALIB-1) : toute la série, sinon chaque
+        // test redemanderait
+        if (s.level(session::printable_zone(), probe) == session::Result::stopped) {
+            cancel_requested = true;
+        }
     }
 #endif
 }

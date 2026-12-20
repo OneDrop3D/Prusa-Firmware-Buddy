@@ -1,6 +1,7 @@
 /// @file
 #include "mmu_speed_od3d.hpp"
 #include "live_od3d.hpp"
+#include "measure_session_od3d.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -93,7 +94,7 @@ namespace {
     }
 
     bool must_stop() {
-        return stop_requested || planner.draining();
+        return stop_requested || session::series_cancelled() || planner.draining();
     }
 
 } // namespace

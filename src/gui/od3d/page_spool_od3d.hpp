@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <img_resources.hpp>
+#include <string_view>
 
 namespace od3d {
 
@@ -47,8 +48,8 @@ struct ChangeSpoolModel {
     std::array<ui::Text, materials> material {};
     std::array<spool::Look, paints> paint {};
     std::array<ui::Text, weights> weight {};
-    uint8_t material_chosen = 0;
-    int8_t paint_chosen = -1; ///< -1 : la couleur du préréglage
+    uint8_t material_chosen = 0; ///< materials : celle de la bobine, hors de la liste (change_spool::material_index)
+    int8_t paint_chosen = -1; ///< -1 : la couleur du préréglage ; -2 : celle de la bobine, hors de la liste
     uint8_t weight_chosen = 0;
     // Pied
     ui::Text primary {};
@@ -57,6 +58,20 @@ struct ChangeSpoolModel {
 };
 
 namespace change_spool {
+
+    // Matières de l'étape 3 (SPEC_G.md §3.6) ; le TPU s'appelle FLEX chez Prusa
+    inline constexpr std::array<const char *, ChangeSpoolModel::materials> material_names { "PLA", "PETG", "ASA", "PC", "FLEX", "PVB" };
+    /// Matière hors de la liste (ABS, PA, filament perso…) : celle de la bobine, gardée tant qu'une autre n'est pas choisie
+    inline constexpr uint8_t kept_material = ChangeSpoolModel::materials;
+
+    /// Matière présélectionnée pour une bobine name ; vide (pas de bobine) : la première
+    constexpr uint8_t material_index(std::string_view name) {
+        uint8_t i = 0;
+        while (!name.empty() && i < material_names.size() && name != material_names[i]) {
+            ++i;
+        }
+        return i;
+    }
 
     inline constexpr Rect16 band = layout::top(style::page, style::h_chip);
     /// Sous le bandeau, jusqu'au pied

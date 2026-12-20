@@ -5,6 +5,7 @@
 #include <option/has_mmu2.h>
 #if HAS_MMU2()
 
+    #include <feature/od3d/calib_assistant_od3d.hpp>
     #include <feature/od3d/mmu_speed_od3d.hpp>
     #include <gcode/parser.h>
     #include <core/serial.h>
@@ -39,6 +40,7 @@ void PrusaGcodeSuite::M2002() {
         ms::reset();
     } else if (parser.seenval('P')) {
         ms::measure(parser.byteval('P'));
+        od3d::calib_assistant::on_measured(od3d::calib_registry::Test::mmu_speed); // CALIB-10
     }
     const ms::Saved s = ms::saved();
     const ms::Measurement &m = ms::last();

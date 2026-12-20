@@ -47,6 +47,7 @@
 #if HAS_MMU2()
     #include <feature/prusa/MMU2/mmu2_mk4.h>
     #include <feature/od3d/filament_memory_od3d.hpp>
+    #include <feature/od3d/mmu_usb_od3d.hpp>
 #endif
 
 #include <option/has_selftest.h>
@@ -935,6 +936,14 @@ IPrintPreview::State PrintPreview::stateFromWastebinCheck() {
 
 IPrintPreview::State PrintPreview::stateFromPrinterCheck() {
     // Determine whether we want to show the incompatibilities screen
+
+#if HAS_MMU2()
+    // OneDrop3D (MMU-2) : mode « mise à jour USB du MMU » : l'imprimante ne lui parle plus, les T seraient ignorés et
+    // l'impression se ferait dans le vide. Le texte est dans screen_print_preview.cpp ; un fichier stylo n'a pas besoin du MMU
+    if (od3d::mmu_usb::active() && config_store().mmu2_enabled.get() && !GCodeInfo::getInstance().is_od3d_stylo()) {
+        return State::file_error_wait_user;
+    }
+#endif
 
 #if HAS_TOOL_MAPPING()
     // Singletool gcode with exactly one enabled tool: auto-remap T0 to that tool

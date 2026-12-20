@@ -19,8 +19,8 @@ void filament_gcodes::mmu_load(uint8_t data) {
     // OneDrop3D (T95) : « Annuler » arrête le préchargement (le MMU recule le filament) ; « Précharger tout » annulé :
     // les emplacements qui restent ne bougent pas
     const od3d::load_cancel::Scope cancel(!marlin_server::is_printing(), od3d::load_cancel::Kind::preload);
-    if (cancel.runs()) {
-        MMU2::mmu2.load_filament(data);
+    if (cancel.runs() && MMU2::mmu2.load_filament(data)) {
+        od3d::load_cancel::instance.preload_finished();
     }
 }
 

@@ -1,5 +1,6 @@
 // OneDrop3D : accélération du filament (M2000). Paliers, classement, F = saut / K borné, estimation de la ligne.
 #include <feature/od3d/e_jump_math_od3d.hpp>
+#include <feature/od3d/pa_math_od3d.hpp>
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -138,6 +139,16 @@ TEST_CASE("e_jump: line acceleration (estimated)") {
     CHECK(std::isnan(line_accel(120.f, 0.05f, 0.4f))); // cordon impossible (plus haut que large)
     CHECK(line_accel(1500.f) == Approx(xy_accel_cap)); // borné à l'XY de la machine
     CHECK(std::isnan(line_accel(NAN)));
+}
+
+TEST_CASE("e_jump: a jump is only valid for the nozzle and material it was measured with (CALIB-2)") {
+    namespace pa = od3d::pa;
+    constexpr uint8_t petg = pa::make_key(400, false, "PETG");
+    Record r { .jump_e1 = 120 }; // mesure d'avant la clé : gardée pour la configuration présente
+    CHECK(pa::adopt(r, petg, r.has_jump()));
+    CHECK(pa::if_key(r, petg).jump_e1 == 120);
+    CHECK_FALSE(pa::if_key(r, pa::make_key(600, false, "PETG")).has_jump());
+    CHECK_FALSE(pa::if_key(r, pa::make_key(400, false, "PLA")).has_jump());
 }
 
 TEST_CASE("e_jump: record") {

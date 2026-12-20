@@ -24,6 +24,9 @@
 #include <algorithm_scale.hpp>
 #include <feature/od3d/store_od3d.hpp> // OneDrop3D
 #include <feature/od3d/spool_assign_math_od3d.hpp> // OneDrop3D
+#if HAS_MMU2()
+    #include <feature/od3d/spool_join_od3d.hpp> // OneDrop3D (MMU-6)
+#endif
 
 namespace screen_tool_mapping {
 
@@ -63,6 +66,9 @@ namespace {
 
         // Remove the tool from the spool join chain
         spool_join.reroute_joins_containing(virtual_tool);
+#if HAS_MMU2()
+        od3d::decline_join(virtual_tool); // OneDrop3D (MMU-6) : le départ ne le remet pas en relais
+#endif
     }
 
 } // namespace
@@ -189,6 +195,9 @@ void ColumnItem::click(IWindowMenu &) {
 
                 case Response::Replace:
                     disconnect_virtual_tool(virtual_tool);
+#if HAS_MMU2()
+                    od3d::decline_joins_of(*gcode_tool_original_virtual_tool); // OneDrop3D (MMU-6)
+#endif
                     spool_join.remove_join_chain_containing(*gcode_tool_original_virtual_tool);
                     tool_mapper.set_mapping(gcode_tool, virtual_tool);
                     break;

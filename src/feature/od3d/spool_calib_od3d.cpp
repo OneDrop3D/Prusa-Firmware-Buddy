@@ -355,6 +355,10 @@ void measure_temperature(const TempRequest &rq) {
     if (!type) {
         return;
     }
+    if (session::series_cancelled()) {
+        fail(Error::stopped);
+        return;
+    }
     // Jamais au-dessus de la température de la matière, jamais sous la température minimale d'extrusion (+10 °C)
     const FilamentTypeParameters material = type.parameters();
     const int16_t nominal = material.nozzle_temperature;

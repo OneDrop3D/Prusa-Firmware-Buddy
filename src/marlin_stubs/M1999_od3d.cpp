@@ -5,6 +5,7 @@
 #include <option/has_mmu2.h>
 #if HAS_MMU2()
 
+    #include <feature/od3d/calib_assistant_od3d.hpp>
     #include <feature/od3d/ptfe_od3d.hpp>
     #include <gcode/parser.h>
     #include <core/serial.h>
@@ -42,6 +43,7 @@ void PrusaGcodeSuite::M1999() {
     }
     if (parser.seenval('B') && parser.value_bool()) {
         pt::measure(parser.byteval('P', 0));
+        od3d::calib_assistant::on_measured(od3d::calib_registry::Test::mmu_ptfe); // CALIB-10
     }
     const pt::Status s = pt::status();
     SERIAL_ECHOLNPAIR("M1999 result:", uint8_t(s.result), " measured mm:", s.measured_mm, " saved mm:", s.saved_mm, " MMU mm:", s.mmu_mm);

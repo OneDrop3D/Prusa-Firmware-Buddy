@@ -15205,3 +15205,6 @@ msgstr "Dilat."
 #: src/gui/od3d/island_od3d.cpp
 msgid "Calib."
 msgstr "Calib."
+
+msgid "The printer does not talk to the MMU during its USB update: no filament would be loaded. Reopen that screen from the header, press Finish, then print again."
+msgstr "L'imprimante ne parle pas au MMU pendant sa mise à jour USB : aucun filament ne serait chargé. Rouvrez cet écran depuis l'en-tête, touchez Terminer, puis relancez l'impression."

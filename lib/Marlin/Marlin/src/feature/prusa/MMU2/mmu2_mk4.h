@@ -89,7 +89,7 @@ public:
 
     /// OneDrop3D (19/12) : arrête l'opération en cours depuis une erreur du MMU (load_cancel_od3d.hpp)
     void GiveUp();
-    void finish_give_up(); ///< le redémarrage du MMU qui suit GiveUp()
+    void restart_keep_slot(); ///< redémarre le MMU pour quitter son erreur, sans oublier l'emplacement chargé
 
     /// Power off the MMU (cut the power)
     void PowerOff();

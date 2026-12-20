@@ -7,6 +7,11 @@ void SetMarlinIsPrinting(bool p) {
     printingIsActive = p;
 }
 
+static bool plannerDraining = false;
+void SetPlannerDraining(bool d) {
+    plannerDraining = d;
+}
+
 static uint16_t hotendTargetTemp = 0;
 static uint16_t hotendTemp = 0;
 static uint16_t extrudeMinTemp = 170;
@@ -62,7 +67,7 @@ uint8_t planner_moves_planned_count() {
 }
 
 bool planner_draining() {
-    return false;
+    return plannerDraining;
 }
 
 void planner_abort_queued_moves() {}

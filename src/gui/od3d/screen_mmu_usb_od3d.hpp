@@ -51,7 +51,7 @@ private:
 
     void update();
     /// Le texte d'état du port avant : branchement, écriture, résultat
-    void front_state(std::array<char, 160> &text, bool &busy);
+    void front_state(std::array<char, 160> &text, bool busy);
     void install();
     void enable(uint8_t tag, bool on);
 

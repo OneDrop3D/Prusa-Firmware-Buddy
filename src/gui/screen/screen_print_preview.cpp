@@ -36,6 +36,7 @@
 #endif
 
 #if HAS_MMU2()
+    #include <feature/od3d/mmu_usb_od3d.hpp> // OneDrop3D (MMU-2)
     #include <feature/prusa/MMU2/mmu2_mk4.h>
 #endif
 
@@ -130,6 +131,19 @@ private:
 };
 #endif
 
+/// OneDrop3D (MMU-2) : le texte générique de Prusa, ou pourquoi l'aperçu refuse (PrintPreview::stateFromPrinterCheck)
+class FrameFileError : FramePrompt {
+public:
+    FrameFileError(window_frame_t *parent)
+        : FramePrompt(parent, Phase::file_error, map_print_preview_phase_to_error_code) {
+#if HAS_MMU2()
+        if (od3d::mmu_usb::active()) {
+            set_texts(_("MMU USB update"), _("The printer does not talk to the MMU during its USB update: no filament would be loaded. Reopen that screen from the header, press Finish, then print again."));
+        }
+#endif
+    }
+};
+
 } // namespace frames
 
 namespace {
@@ -157,7 +171,7 @@ using Frames = FrameDefinitionList<ScreenPrintPreview::FrameStorage,
 #if HAS_WASTEBIN_FILL_TRACKING()
     FrameDefinition<Phase::wastebin_overfill_warning, frames::FrameWastebinOverfill>,
 #endif
-    FrameDefinition<Phase::file_error, FramePrompt, Phase::file_error, map_print_preview_phase_to_error_code>>;
+    FrameDefinition<Phase::file_error, frames::FrameFileError>>;
 
 } // namespace
 

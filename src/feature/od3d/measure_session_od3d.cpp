@@ -46,6 +46,7 @@ namespace {
     /// Série de l'assistant (voir measure_session_od3d.hpp)
     struct Series {
         bool active = false;
+        bool (*cancelled)() = nullptr;
         bool full = false;
         bool mesh = false; ///< plateau entier palpé depuis series_begin()
         bool printed = false; ///< une purge au moins faite depuis series_begin() : plus de palpage du plateau entier
@@ -128,7 +129,7 @@ namespace {
 } // namespace
 
 bool must_stop() {
-    if ((active_stop && active_stop->load()) || planner.draining()) {
+    if ((active_stop && active_stop->load()) || series_cancelled() || planner.draining()) {
         return true;
     }
     if (skip_guard) {
@@ -180,9 +181,10 @@ pattern::Rect printable_zone() {
 
 // ---- Série de l'assistant ----
 
-void series_begin() {
+void series_begin(bool (*cancelled)()) {
     series = {};
     series.active = true;
+    series.cancelled = cancelled;
     // La tête palpe encore ces points pendant la série : origine Z si elle se perd (G28), centre du plateau (dilatation
     // de la buse, M2003, si elle passe à la fin de la série)
     const pattern::Rect keep_out[] {
@@ -198,6 +200,10 @@ void series_end() {
 
 bool in_series() {
     return series.active;
+}
+
+bool series_cancelled() {
+    return series.active && series.cancelled();
 }
 
 bool series_full() {
@@ -426,8 +432,8 @@ Result Session::level(const pattern::Rect &area, int16_t nozzle_probe) {
     GcodeSuite::process_subcommands_now_P("M84 E");
     live::set(N_("Nozzle cleaning on the front strip"));
     GcodeSuite::process_subcommands_now_P("G29 P9 X208 Y-2.5 W32 H4");
-    if (interrupted()) {
-        return Result::stopped;
+    if (interrupted() || ubl.g29_nozzle_cleaning_aborted) {
+        return Result::stopped; // CALIB-1 : « Abandonner » : ni palpage ni motif avec la buse sale ; « Ignorer » continue
     }
     const pattern::Rect bed { 0.f, 0.f, float(X_BED_SIZE), float(Y_BED_SIZE) };
     const pattern::Rect probe = pattern::probe_rect(whole ? printable_zone() : area, MESH_X_DIST * GRID_MAJOR_STEP, MESH_Y_DIST * GRID_MAJOR_STEP, bed);

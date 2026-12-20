@@ -152,6 +152,10 @@ void ScreenEJump::show_note() {
             text = _("Measurement cancelled.");
             tone = style::Tone::neutral;
             break;
+        case e_jump::Error::flexible:
+            text = _("Flexible filament: not measured.");
+            tone = style::Tone::warning;
+            break;
         case e_jump::Error::too_low:
             text = _("Stalled from the first step: nothing saved. Check the extruder.");
             break;

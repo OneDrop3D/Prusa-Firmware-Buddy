@@ -3,6 +3,7 @@
 #include "PrusaGcodeSuite.hpp"
 
 #include <core/serial.h>
+#include <feature/od3d/calib_assistant_od3d.hpp>
 #include <feature/od3d/fan_response_od3d.hpp>
 #include <gcode/parser.h>
 #include <option/has_indx.h>
@@ -43,6 +44,7 @@ void PrusaGcodeSuite::M2001() {
     SERIAL_ERROR_MSG("M2001: part fan rise time not measurable on INDX");
 #else
     od3d::fan_response::run();
+    od3d::calib_assistant::on_measured(od3d::calib_registry::Test::fan_response); // CALIB-10
 #endif
 #if HAS_INPUT_SHAPER_CALIBRATION() && HAS_MANUAL_BELT_TUNING()
     if (parser.seen('V') && od3d::fan_response::status() != od3d::fan_response::Status::stopped) {

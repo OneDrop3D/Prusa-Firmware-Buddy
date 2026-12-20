@@ -3,6 +3,7 @@
 #include "PrusaGcodeSuite.hpp"
 
 #include <common/marlin_server.hpp>
+#include <feature/od3d/calib_assistant_od3d.hpp>
 #include <feature/od3d/mpc_control_od3d.hpp>
 #include <gcode/gcode.h>
 #include <gcode/parser.h>
@@ -40,6 +41,7 @@ void PrusaGcodeSuite::M306() {
 
     if (parser.seen('T')) {
         mpc::run_autotune(parser.seenval('S') ? parser.value_float() : 200.0f);
+        od3d::calib_assistant::on_measured(od3d::calib_registry::Test::mpc); // CALIB-10
         return;
     }
 

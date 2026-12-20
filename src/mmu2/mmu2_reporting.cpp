@@ -40,8 +40,13 @@ void CheckErrorScreenUserInput() {
     }
 
     const Response rsp = marlin_server::get_response_from_phase(PhasesLoadUnload::MMU_ERRWaitingForUser);
-    if (rsp == Response::Stop && !marlin_server::is_printing() && od3d::load_cancel::instance.can_give_up()) {
-        mmu2.GiveUp(); // OneDrop3D (19/12) : « Annuler », hors impression
+    if (rsp == Response::Stop && od3d::load_cancel::instance.can_give_up()) {
+        // OneDrop3D (19/12) : « Annuler », hors impression. Aperçu (MMU-1) : « Arrêter l'impression » abandonne aussi le
+        // déchargement ; print_abort() d'abord, sinon l'impression partirait avec le filament coincé
+        if (marlin_server::is_printing()) {
+            marlin_server::print_abort();
+        }
+        mmu2.GiveUp();
         return;
     }
     if (rsp == Response::Stop) {
@@ -50,7 +55,7 @@ void CheckErrorScreenUserInput() {
         // idle() passe par l'arrêt avant de revenir au MMU. Le MMU redémarre pour quitter son erreur ; sinon elle revenait
         // aussitôt à l'écran, avec seulement « Réessayer », qui relance le chargement
         marlin_server::print_abort();
-        mmu2.Reset(MMU2::ResetForm::CutThePower);
+        mmu2.restart_keep_slot(); // MMU-3 : Start() oublierait la bobine restée dans la buse
         return;
     }
     if (rsp != Response::_none) {

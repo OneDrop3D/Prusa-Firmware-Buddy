@@ -119,6 +119,14 @@ TEST_CASE("od3d banc: spool wizard and usage (T106)") {
     text::wrap(word, 4);
     CHECK(std::strcmp(word, "abcdefgh\nij") == 0);
 
+    // MMU-4 : une matière hors de la liste reste celle de la bobine (ABS devenait PLA) ; aucun bouton n'est alors choisi
+    using namespace change_spool;
+    CHECK(material_index("PETG") == 1);
+    CHECK(material_index("PVB") == 5);
+    CHECK(material_index("") == 0);
+    CHECK(material_index("ABS") == kept_material);
+    CHECK(material_index("PLA+") == kept_material);
+
     banc::page("assistant-bobine-retirer", change_page, example_change(1));
     banc::page("assistant-bobine-choisir", change_page, example_change(3));
     banc::page("utilisation-bobine", usage_page, example_usage(false));

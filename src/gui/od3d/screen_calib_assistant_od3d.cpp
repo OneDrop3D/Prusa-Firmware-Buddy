@@ -387,6 +387,16 @@ namespace {
     /// Lance les tests restants de la série à froid, accéléromètre fixé (accel : la réponse du ventilateur y passe aussi,
     /// avant « Retirez l'accéléromètre »), ou tous les autres
     void run_part(bool accel) {
+        if (marlin_client::is_printing()) {
+            // CALIB-4 : M1989 R serait refusé. L'étape reste (reprise après l'impression) ; la suite automatique d'une série
+            // attend, elle, un appui : jamais un départ tout seul à la fin de l'impression
+            if (flow.stage == Stage::accel_run) {
+                flow.stage = attachable ? Stage::detach : Stage::bed;
+            } else {
+                MsgBoxWarning(_("Not while printing."), Responses_Ok);
+            }
+            return;
+        }
         const uint32_t part = flow.mask & (accel ? cold_tests() : ~accel_tests()) & ~flow.started;
         const uint16_t runs = assistant::progress().runs;
         char gcode[40];

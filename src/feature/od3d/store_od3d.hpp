@@ -101,7 +101,7 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     /// OneDrop3D (17/12) : préréglages prioritaires sur le fichier (preset_priority_math_od3d.hpp : un mot par paramètre, bit n =
     /// PresetFilamentType n). Aucun au départ : une valeur modifiée avant cette version laisse le fichier décider
     StoreItem<od3d::preset_priority::Masks, od3d::preset_priority::Masks {}, ItemFlag::user_presets, names::preset_priority> od3d_preset_priority;
-    /// OneDrop3D (T225) : essuyeur de buse : sorte, place relevée, couches entre deux nettoyages
+    /// OneDrop3D (T226) : essuyeur de buse : sorte, place relevée, couches entre deux nettoyages
     StoreItem<od3d::wiper::Saved, od3d::wiper::Saved {}, ItemFlag::features, names::wiper> od3d_wiper;
     /// OneDrop3D (F30) : reprise sans cicatrice (coupée par défaut) ; petite purge dans le remplissage et rétraction,
     /// en dixièmes de mm (la purge était en mm jusqu'au 25/11 : une ancienne valeur vaut 10 fois moins, toujours sûre)

@@ -1,5 +1,5 @@
 /// @file
-/// OneDrop3D (T225) : essuyeur de buse : nettoyage toutes les N couches pendant l'impression, essuyeur à la place
+/// OneDrop3D (T226) : essuyeur de buse : nettoyage toutes les N couches pendant l'impression, essuyeur à la place
 /// relevée par l'utilisateur. Règles et calculs : wiper_math_od3d.hpp ; code : M2031 ; menu : gui/od3d/screen_wiper_od3d.hpp.
 ///
 /// Toutes les places sont en coordonnées machine : elles valent avec ou sans le nivellement du plateau.

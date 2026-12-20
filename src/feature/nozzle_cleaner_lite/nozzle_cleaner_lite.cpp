@@ -180,7 +180,7 @@ bool is_available() {
     return config_store().nozzle_cleaner_lite_installed.get();
 }
 
-xy_pos_t touchpoint() { // OneDrop3D (T225)
+xy_pos_t touchpoint() { // OneDrop3D (T226)
     return touchpoint_xy;
 }
 

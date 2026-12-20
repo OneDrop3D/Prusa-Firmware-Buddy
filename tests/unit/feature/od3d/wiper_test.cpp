@@ -1,4 +1,4 @@
-// OneDrop3D (T225) : essuyeur de buse : place relevée, droit de nettoyer pendant l'impression, moment du nettoyage
+// OneDrop3D (T226) : essuyeur de buse : place relevée, droit de nettoyer pendant l'impression, moment du nettoyage
 #include <feature/od3d/wiper_math_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>

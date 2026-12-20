@@ -1,5 +1,5 @@
 /// @file
-/// OneDrop3D (T225) : M2031, essuyeur de buse (feature/od3d/wiper_od3d.hpp).
+/// OneDrop3D (T226) : M2031, essuyeur de buse (feature/od3d/wiper_od3d.hpp).
 #include "PrusaGcodeSuite.hpp"
 
 #include <feature/od3d/wiper_od3d.hpp>

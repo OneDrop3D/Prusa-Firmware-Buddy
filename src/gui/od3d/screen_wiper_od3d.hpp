@@ -1,5 +1,5 @@
 /// @file
-/// OneDrop3D (T225) : Réglages › Impression › « Essuyeur de buse » (feature/od3d/wiper_od3d.hpp). Sorte (chacune a ses
+/// OneDrop3D (T226) : Réglages › Impression › « Essuyeur de buse » (feature/od3d/wiper_od3d.hpp). Sorte (chacune a ses
 /// gestes de départ), nettoyage toutes les N couches, place relevée : la tête s'amène avec « Déplacer les axes » ou à la
 /// main, moteurs coupés, puis chaque ligne garde la place de la buse. Menu de Prusa dessiné en style G (menu_od3d).
 #pragma once

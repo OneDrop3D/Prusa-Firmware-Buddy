@@ -1,5 +1,5 @@
 /// @file
-/// OneDrop3D (T225) : essuyeur de buse, partie pure (tests/unit/feature/od3d/wiper_test.cpp) : réglages gardés, droit de
+/// OneDrop3D (T226) : essuyeur de buse, partie pure (tests/unit/feature/od3d/wiper_test.cpp) : réglages gardés, droit de
 /// nettoyer pendant l'impression, moment du nettoyage.
 ///
 /// Sur la CORE One, la buse ne change jamais de hauteur : c'est le plateau qui monte et descend. Un essuyeur fixé au

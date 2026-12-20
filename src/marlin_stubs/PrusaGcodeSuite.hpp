@@ -219,7 +219,7 @@ void M2020(); //< OneDrop3D : entrée en mode stylo (doc/od3d/STYLO.md)
 void M2021(); //< OneDrop3D : mode stylo, stylo i sur n
 void M2022(); //< OneDrop3D : mode stylo, fin du tracé
 void M2030(); //< OneDrop3D (T213) : départ rapide, de la première chauffe à l'attente avant la purge
-void M2031(); //< OneDrop3D (T225) : essuyeur de buse
+void M2031(); //< OneDrop3D (T226) : essuyeur de buse
 void M2004(); //< OneDrop3D : accélération max utile de X et Y (accéléromètre), proposée pour M201
 void M2005(); //< OneDrop3D : pose de l'accéléromètre (inclinaison, axes, fixation)
 void M2006(); //< OneDrop3D : vérification de l'input shaper (vibrations avec et sans filtre)

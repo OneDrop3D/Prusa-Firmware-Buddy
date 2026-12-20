@@ -94,7 +94,7 @@
             break;
 #endif
 #if HAS_NOZZLE_CLEANER_LITE()
-        case 2031: // OneDrop3D (T225) : essuyeur de buse
+        case 2031: // OneDrop3D (T226) : essuyeur de buse
             PrusaGcodeSuite::M2031();
             break;
 #endif

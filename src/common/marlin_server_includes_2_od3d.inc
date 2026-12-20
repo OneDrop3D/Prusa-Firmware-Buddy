@@ -34,5 +34,5 @@
 #include <feature/od3d/stylo_od3d.hpp> // OneDrop3D : mode stylo (doc/od3d/STYLO.md)
 #include <option/has_nozzle_cleaner_lite.h>
 #if HAS_NOZZLE_CLEANER_LITE()
-    #include <feature/od3d/wiper_od3d.hpp> // OneDrop3D (T225) : essuyeur de buse
+    #include <feature/od3d/wiper_od3d.hpp> // OneDrop3D (T226) : essuyeur de buse
 #endif

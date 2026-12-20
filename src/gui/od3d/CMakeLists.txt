@@ -42,7 +42,7 @@ target_sources(
           widgets_od3d.cpp
   )
 if(HAS_NOZZLE_CLEANER_LITE)
-  # T225 : essuyeur de buse (feature/od3d/wiper_od3d.hpp)
+  # T226 : essuyeur de buse (feature/od3d/wiper_od3d.hpp)
   target_sources(firmware PRIVATE screen_wiper_od3d.cpp)
 endif()
 if(HAS_CANCEL_OBJECT)

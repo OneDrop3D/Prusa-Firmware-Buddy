@@ -34,5 +34,5 @@
         od3d::preset_priority::on_print_start(!server.print_is_serial); // OneDrop3D (17/12) : préréglages prioritaires
         od3d::stylo::on_print_start(!server.print_is_serial && GCodeInfo::getInstance().is_od3d_stylo()); // OneDrop3D
 #if HAS_NOZZLE_CLEANER_LITE()
-        od3d::wiper::on_print_start(server.print_is_serial || media_position() == 0); // OneDrop3D (T225) ; après stylo
+        od3d::wiper::on_print_start(server.print_is_serial || media_position() == 0); // OneDrop3D (T226) ; après stylo
 #endif

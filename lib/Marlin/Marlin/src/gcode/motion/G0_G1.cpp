@@ -35,7 +35,7 @@
 
 #include <option/has_nozzle_cleaner_lite.h>
 #if HAS_NOZZLE_CLEANER_LITE()
-  #include <feature/od3d/wiper_od3d.hpp> // OneDrop3D (T225)
+  #include <feature/od3d/wiper_od3d.hpp> // OneDrop3D (T226)
 #endif
 
 #include <option/has_cancel_object.h>
@@ -133,7 +133,7 @@ void GcodeSuite::G0_G1(TERN_(HAS_FAST_MOVES, const bool fast_move/*=false*/)) {
   #endif
 
   #if HAS_NOZZLE_CLEANER_LITE()
-    // OneDrop3D (T225) : couches et place de la pièce, pour nettoyer la buse toutes les N couches
+    // OneDrop3D (T226) : couches et place de la pièce, pour nettoyer la buse toutes les N couches
     od3d::wiper::on_print_move(current_position.x, current_position.y, current_position.e, destination.x, destination.y, destination.z, destination.e);
   #endif
 

@@ -101,8 +101,8 @@ namespace {
         ShelfModel::Card k {
             .look = s.look,
             .material = s.material,
-            .tone = s.loaded ? style::Tone::accent : s.low ? style::Tone::warning
-                                                           : style::Tone::neutral,
+            .tone = s.low ? style::Tone::warning : s.loaded ? style::Tone::accent // DESIGN-39 : bientôt vide d'abord, comme l'accueil
+                                                            : style::Tone::neutral,
             .loaded = s.loaded,
             .enabled = s.enabled && ready,
         };
@@ -155,8 +155,8 @@ ScreenMMU::ScreenMMU()
 template <size_t... I>
 ScreenMMU::ScreenMMU(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<ShelfModel, draw_shelf>, &model, &model.chrome, style::page_area)
-    // Sans MMU, l'étagère de l'onglet Atelier n'a que la bobine de la buse
-    , header(this, atelier::mmu_enabled() ? string_view_utf8::MakeCPUFLASH("MMU") : _("Workshop"), true)
+    // DESIGN-23 : le nom de l'onglet, MMU ou non (Réglages › MMU est une autre page)
+    , header(this, _("Workshop"), true)
     , zones { ui::Zone(this, I < ShelfModel::max_cards ? shelf::slot(false, atelier::visible_tools(), I) : shelf::shortcut(I - ShelfModel::max_cards), I)... }
     , tabs(this, TabBar::Tab::workshop) {
     model.tools = std::clamp<uint8_t>(atelier::visible_tools(), 1, ShelfModel::max_cards);
@@ -905,7 +905,7 @@ ScreenMenuMMUInfo::ScreenMenuMMUInfo()
 // ---- Contrôle › Axes du MMU ----
 
 MI_MMU_AXES::MI_MMU_AXES()
-    : IWindowMenuItem(_("MMU axes"), &img::spool_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : IWindowMenuItem(_("MMU motors"), &img::spool_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {} // MMU-19 : le titre de son écran
 
 void MI_MMU_AXES::click(IWindowMenu &) {
     open_screen<ScreenMMUMotors>();

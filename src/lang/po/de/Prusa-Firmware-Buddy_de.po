@@ -15889,3 +15889,12 @@ msgstr ""
 #: src/marlin_stubs/M2030_od3d.cpp
 msgid "Quick start refused: wrong temperatures, or not printed from a file."
 msgstr "Schnellstart abgelehnt: falsche Temperaturen oder nicht aus Datei gedruckt."
+
+msgid ""
+"The printer does not talk to the MMU during its USB update: no filament "
+"would be loaded. Reopen that screen from the header, press Finish, then "
+"print again."
+msgstr ""
+"Der Drucker spricht während des USB-Updates nicht mit der MMU: Es würde kein"
+" Filament geladen. Öffnen Sie den Bildschirm über die Kopfzeile, drücken Sie"
+" Beenden und starten Sie den Druck neu."

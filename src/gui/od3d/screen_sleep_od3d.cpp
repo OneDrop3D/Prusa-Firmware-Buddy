@@ -81,7 +81,14 @@ MI_SLEEP_ENABLE::MI_SLEEP_ENABLE()
 
 MI_SLEEP_DELAY::MI_SLEEP_DELAY()
     : MI_OD3D_NUMBER(_("Delay\nNo touch, knob or job, 1 to 240 min"), &img::speed_16x16, N_("Sleep delay"), delay_config, "min",
-        get_delay, set_delay) {}
+        get_delay, set_delay) {
+    set_enabled(sl::settings().enabled);
+}
+
+void MI_SLEEP_DELAY::Loop() {
+    MI_OD3D_NUMBER::Loop();
+    set_enabled(sl::settings().enabled);
+}
 
 MI_SLEEP_SCREEN::MI_SLEEP_SCREEN()
     : MI_SLEEP_SWITCH(&sl::Settings::screen, N_("Screen off\nBacklight off, black screen"), &img::info_16x16) {}
@@ -94,7 +101,14 @@ MI_SLEEP_HEATERS::MI_SLEEP_HEATERS()
 
 MI_SLEEP_HEATERS_DELAY::MI_SLEEP_HEATERS_DELAY()
     : MI_OD3D_NUMBER(_("Heaters delay\nAfter falling asleep, 0: immediately"), &img::heatbed_16x16, N_("Heaters delay"), heaters_delay_config, "min",
-        get_heaters_delay, set_heaters_delay) {}
+        get_heaters_delay, set_heaters_delay) {
+    set_enabled(sl::settings().enabled && sl::settings().heaters);
+}
+
+void MI_SLEEP_HEATERS_DELAY::Loop() {
+    MI_OD3D_NUMBER::Loop();
+    set_enabled(sl::settings().enabled && sl::settings().heaters);
+}
 
 MI_SLEEP_MOTORS::MI_SLEEP_MOTORS()
     : MI_SLEEP_SWITCH(&sl::Settings::motors, N_("Motors off\nX, Y and extruder: homing is lost"), &img::move_16x16) {}

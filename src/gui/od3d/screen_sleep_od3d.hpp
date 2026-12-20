@@ -48,6 +48,9 @@ public:
 class MI_SLEEP_DELAY final : public MI_OD3D_NUMBER {
 public:
     MI_SLEEP_DELAY();
+
+protected:
+    void Loop() override; ///< REG-10 : grisé quand la veille automatique est coupée
 };
 
 class MI_SLEEP_SCREEN final : public MI_SLEEP_SWITCH {
@@ -69,6 +72,9 @@ public:
 class MI_SLEEP_HEATERS_DELAY final : public MI_OD3D_NUMBER {
 public:
     MI_SLEEP_HEATERS_DELAY();
+
+protected:
+    void Loop() override; ///< REG-10 : grisé quand les chauffes ne s'éteignent pas (ou la veille est coupée)
 };
 
 class MI_SLEEP_MOTORS final : public MI_SLEEP_SWITCH {

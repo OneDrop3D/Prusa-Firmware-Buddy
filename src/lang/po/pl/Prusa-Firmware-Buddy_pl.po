@@ -11778,7 +11778,7 @@ msgstr "Polecenie odrzucone przez MMU:"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Not an MMU3 board: nothing written."
-msgstr "To nie płyta MMU3: nic nie zapisano."
+msgstr "To nie płytka MMU3: nic nie zapisano."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Read-back differs at"
@@ -11839,7 +11839,7 @@ msgstr "Zdejmij silikonową skarpetę z dyszy."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Firmly attach the accelerometer to the nozzle and plug it into the board, then Continue."
-msgstr "Mocno zamocuj akcelerometr na dyszy i podłącz do płyty, potem Kontynuuj."
+msgstr "Mocno zamocuj akcelerometr na dyszy i podłącz do płyty głównej, potem Kontynuuj."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""

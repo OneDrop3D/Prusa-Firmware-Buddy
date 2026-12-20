@@ -13392,19 +13392,19 @@ msgid ""
 "Build plate\n"
 "Prusa, Bambu 257 mm, CryoGrip"
 msgstr ""
-"Deska\n"
+"Plát\n"
 "Prusa, Bambu 257 mm, CryoGrip"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "Build plate"
-msgstr "Deska"
+msgstr "Plát"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid ""
 "Plate on the bed\n"
 "Cold plates: cooler bed"
 msgstr ""
-"Deska na podložce\n"
+"Plát na podložce\n"
 "Studená: chladnější podložka"
 
 #: src/gui/od3d/screen_plate_od3d.cpp

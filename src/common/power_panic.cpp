@@ -237,6 +237,12 @@ enum class ResumeState : uint8_t {
 
 std::atomic<ResumeState> resume_state = ResumeState::Setup;
 
+/// OneDrop3D (20/12) : la RAM a les valeurs de l'impression. Faux après une coupure tant que l'étape Resume n'a pas tout remis en
+/// place, la hauteur Z la première : une seconde coupure garde alors ce que resume_print() a relu de la flash dans state_buf
+static bool ram_restored() {
+    return !runtime_state.nested_fault || resume_state > ResumeState::Resume;
+}
+
 /// reset PP state during atomic_finish (holds print state)
 static void atomic_reset() {
     // stored state
@@ -815,9 +821,7 @@ void panic_loop() {
         // Z axis is now aligned
         stepperZ.rms_current(POWER_PANIC_Z_CURRENT, 1);
         log_debug(PowerPanic, "Z MSCNT end: %d", stepperZ.MSCNT());
-        // OneDrop3D (20/12) : seconde coupure pendant que l'imprimante attend une réponse (plateau refroidi) : rien n'est encore remis
-        // en place (étape Resume), la hauteur Z la première ; state_buf, relu de la flash par resume_print(), a les bonnes valeurs
-        if (!runtime_state.nested_fault || resume_state != ResumeState::Setup) {
+        if (ram_restored()) { // OneDrop3D (20/12)
             state_buf.planner.z_position = current_position[Z_AXIS];
             state_buf.planner.max_printed_z = planner.max_printed_z;
 
@@ -1154,14 +1158,16 @@ void ac_fault_isr() {
         crash_s.set_state(Crash_s::TRIGGERED_AC_FAULT);
     }
 
-    state_buf.planner.compatibility = gcode.compatibility;
+    if (ram_restored()) { // OneDrop3D (20/12)
+        state_buf.planner.compatibility = gcode.compatibility;
+        state_buf.planner.marlin_debug_flags = marlin_debug_flags;
+    }
 
     static_assert(
         std::is_same_v<
             decltype(state_buf.planner.marlin_debug_flags),
             decltype(marlin_debug_flags)>
         == true);
-    state_buf.planner.marlin_debug_flags = marlin_debug_flags;
 
     // will continue in the main loop
 

@@ -256,9 +256,10 @@ bool PrintThumb::can_start() const {
     // premières secondes : la chauffe du G-code de départ, ou M2020 d'un fichier stylo qui attend son guide), s'il y a la
     // place de l'enregistrer ; sinon l'icône reste. Plus tard, l'imprimante bouge et la clé est à elle (print_duration :
     // en secondes, malgré son commentaire)
-    // PAGES-22 : ou plus tard tant que rien n'est imprimé (une alerte ouverte pendant les 10 s ne la perd plus)
+    // PAGES-22 : ou plus tard tant que rien n'est imprimé (une alerte ouverte pendant les 10 s ne la perd plus) ; pas pour un
+    // fichier stylo, qui n'extrude jamais : son tracé lit la clé
     return !tried && drawn_rows == no_image && GCodeInfo::getInstance().GetGcodeFilepath()[0] && grey_rows == img_h
-        && (marlin_vars().print_duration.get() <= 10 || marlin_vars().max_printed_z.get() <= 0) && big_thumb::can_record();
+        && (marlin_vars().print_duration.get() <= 10 || (!whole && marlin_vars().max_printed_z.get() <= 0)) && big_thumb::can_record();
 }
 
 bool PrintThumb::reading() const {

@@ -15423,7 +15423,7 @@ msgstr "%s: ~%d Min."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Skipped: the previous calibration still applies."
-msgstr "Übersprungen: die bisherige Kalibrierung gilt weiter."
+msgstr "Übersprungen: Die bisherige Kalibrierung gilt weiter."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid ""

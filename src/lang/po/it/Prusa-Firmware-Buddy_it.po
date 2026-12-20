@@ -11042,7 +11042,7 @@ msgstr "limite"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "slow cool"
-msgstr "discesa"
+msgstr "discesa lenta"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "both"

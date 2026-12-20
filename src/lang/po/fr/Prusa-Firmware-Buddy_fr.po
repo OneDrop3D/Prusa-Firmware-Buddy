@@ -10932,7 +10932,7 @@ msgstr "plafond"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "slow cool"
-msgstr "descente"
+msgstr "descente douce"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "both"

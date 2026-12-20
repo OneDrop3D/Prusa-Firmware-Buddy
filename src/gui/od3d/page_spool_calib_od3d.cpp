@@ -38,7 +38,7 @@ void draw_spool_calib(ui::Canvas &c, const SpoolCalibModel &m) {
     ui::note(c, layout::note(SpoolCalibModel::note_lines), ui::raw(m.note.data()), style::Tone::neutral, SpoolCalibModel::note_lines);
 
     // DESIGN-32 : l'action en colonne 0, « Annuler » pendant la mesure ; « Effacer » en danger (STYLE.md § 6 et § 7)
-    ui::button(c, p::button(T::tag_temp), action_button(m.cancels, N_("Min. temp."), nullptr), ui::state(m.chrome.focus, T::tag_temp, m.enabled[T::tag_temp]));
+    ui::button(c, p::button(T::tag_temp), action_button(m.cancels, N_("Start"), nullptr), ui::state(m.chrome.focus, T::tag_temp, m.enabled[T::tag_temp]));
     ui::button(c, p::button(T::tag_second), { .label = ui::tr(N_("Clear")), .look = ui::Look::danger }, ui::state(m.chrome.focus, T::tag_second, m.enabled[T::tag_second]));
 }
 

@@ -132,7 +132,8 @@ void ScreenEJump::show_note() {
         text = _("Not while printing.");
         tone = style::Tone::warning;
     } else if (mine && shown.phase == e_jump::Phase::done) {
-        snprintf(value, sizeof(value), "%.1f", double(shown.jump_e1) / 10.0);
+        // CALIB-21 : « >= » comme la carte quand le dernier palier passe encore
+        snprintf(value, sizeof(value), "%s%.1f", (e_jump::record(slot).flags & e_jump::Record::lower_bound) ? ">=" : "", double(shown.jump_e1) / 10.0);
         text = _("Safe jump saved: %s mm/s. Remove the purged filament.").formatted(params, value);
         tone = style::Tone::ok;
     } else if (mine && shown.phase == e_jump::Phase::failed && shown.error != e_jump::Error::not_loaded) {

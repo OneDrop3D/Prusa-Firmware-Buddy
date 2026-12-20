@@ -255,7 +255,9 @@ void ScreenSpoolCalib::show_note() {
     } else if (marlin_client::is_printing()) {
         text = _("Not while printing.");
     } else if (mine && shown.phase == calib::Phase::done) {
-        text = _("Min. temperature measured: %d°").formatted(params, int(shown.value));
+        char temperature[12]; // CALIB-21 : « <=180° » comme la carte quand le plancher est atteint
+        format_temperature(temperature, sizeof(temperature), calib::record(slot));
+        text = _("Min. temperature measured: %s").formatted(params, temperature);
     } else if (mine && shown.phase == calib::Phase::failed && shown.error != calib::Error::not_loaded) {
         text = spool_calib_error_text(shown.error);
     } else if (!loaded(slot)) {

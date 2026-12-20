@@ -1059,6 +1059,9 @@ namespace {
                 }
                 w.add("\n %d: ", slot + 1);
                 const int div = test == Test::pa ? 10000 : 1;
+                if (test == Test::min_temp && a[slot] != none && (calib::record(slot).flags & calib::Record::temperature_floor)) {
+                    w.add("<="); // CALIB-21 : le plancher atteint, comme la carte de son écran
+                }
                 w.scaled(a[slot], div);
                 w.add(" (");
                 if (test == Test::min_temp) {

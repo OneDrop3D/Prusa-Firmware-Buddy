@@ -10489,12 +10489,8 @@ msgid "pressed on %d (free %d s)"
 msgstr "serré sur %d (libre %d s)"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
-msgid "XY squareness\nFixes a frame that is not square"
+msgid "XY skew\nFixes a frame that is not square"
 msgstr "Équerrage XY\nCorrige un cadre qui n'est pas d'équerre"
-
-#: src/gui/od3d/screen_skew_od3d.cpp
-msgid "XY squareness"
-msgstr "Équerrage XY"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid "Test piece\nPrint a 100 mm square, then measure it"
@@ -12904,7 +12900,7 @@ msgstr "Retirez l'accéléromètre de la buse. Vérifiez ensuite que le plateau 
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
-msgid "Accelerometer check\nFlat and firm, ~%d min"
+msgid "Accelerometer mount\nFlat and firm, ~%d min"
 msgstr "Pose de l'accéléromètre\nÀ plat et bien serré, ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp

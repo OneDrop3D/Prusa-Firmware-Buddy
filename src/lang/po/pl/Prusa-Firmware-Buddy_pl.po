@@ -10431,16 +10431,8 @@ msgid "pressed on %d (free %d s)"
 msgstr "docisk na %d (wolny za %d s)"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
-msgid ""
-"XY squareness\n"
-"Fixes a frame that is not square"
-msgstr ""
-"Prostopadłość XY\n"
-"Koryguje ramę, która nie jest prosta"
-
-#: src/gui/od3d/screen_skew_od3d.cpp
-msgid "XY squareness"
-msgstr "Kąt XY"
+msgid "XY skew\nFixes a frame that is not square"
+msgstr "Skos XY\nKoryguje ramę, która nie jest prosta"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid ""
@@ -13261,7 +13253,7 @@ msgstr ""
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
 msgid ""
-"Accelerometer check\n"
+"Accelerometer mount\n"
 "Flat and firm, ~%d min"
 msgstr ""
 "Montaż akcelerometru\n"

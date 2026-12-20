@@ -57,7 +57,7 @@ namespace {
 // ---- Élément de « Fonctions OneDrop3D » ----
 
 MI_SKEW_XY::MI_SKEW_XY()
-    : IWindowMenuItem(_("XY squareness\nFixes a frame that is not square"), &img::move_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : IWindowMenuItem(_("XY skew\nFixes a frame that is not square"), &img::move_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
 void MI_SKEW_XY::click(IWindowMenu &) {
     open_screen<ScreenSkew>();
@@ -175,6 +175,6 @@ void MI_SKEW_RESET::Loop() {
 }
 
 ScreenSkew::ScreenSkew()
-    : BasicScreenMenu(_("XY squareness")) {}
+    : BasicScreenMenu(_("XY skew")) {}
 
 } // namespace od3d

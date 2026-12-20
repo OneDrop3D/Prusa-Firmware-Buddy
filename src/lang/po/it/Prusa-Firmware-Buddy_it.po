@@ -11158,7 +11158,7 @@ msgstr "Temp. min. misurata: %d°"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Too few steps: nothing saved."
-msgstr "Troppi pochi gradini: nulla salvato."
+msgstr "Troppo pochi gradini: nulla salvato."
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid ""
@@ -11368,7 +11368,7 @@ msgid ""
 "Load cell, during prints only"
 msgstr ""
 "Protezione collisioni\n"
-"Load cell, solo in stampa"
+"Cella di carico, solo in stampa"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Collision guard"
@@ -11726,7 +11726,7 @@ msgstr "Phase step"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "XY skew"
-msgstr "Skew XY"
+msgstr "Squadr. XY"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
@@ -11790,7 +11790,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Yes"
-msgstr "Si"
+msgstr "Sì"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "No"
@@ -12222,7 +12222,7 @@ msgstr "ventola"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "lead"
-msgstr "lead"
+msgstr "anticipo"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid ""
@@ -12284,11 +12284,11 @@ msgstr "Isteresi %.1f um"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "up"
-msgstr "vai"
+msgstr "su"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "back"
-msgstr "torna"
+msgstr "giù"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Nozzle expansion"
@@ -12702,7 +12702,7 @@ msgstr "Carico e scarico MMU %d/%d a %d mm/s"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "MMU pushes slot %d to the head sensor and back"
-msgstr "L'MMU spinge lo slot %d al sensore della testa e torna"
+msgstr "L'MMU spinge lo slot %d al sensore della testina e torna"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Print fan off, then 100%%: spin-up timed"
@@ -12771,7 +12771,7 @@ msgstr "Park"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Head still: accelerometer noise"
-msgstr "Testa ferma: rumore dell'accelerometro"
+msgstr "Testina ferma: rumore dell'accelerometro"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: short moves at %d mm/s2, ringing after the stop"
@@ -13003,7 +13003,7 @@ msgstr "Totale"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Head still: gravity and noise of the accelerometer"
-msgstr "Testa ferma: gravità e rumore dell'accelerometro"
+msgstr "Testina ferma: gravità e rumore dell'accelerometro"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: short moves, which accelerometer axis sees them"
@@ -13152,7 +13152,7 @@ msgstr "PA non misurato: %d colori da calibrare, misurali sulle loro schede"
 #: src/feature/od3d/pa_od3d.cpp
 #, c-format
 msgid "PA not measured: slot %d not on the 1st layer, see its sheet"
-msgstr "PA non misurato: slot %d non nel 1º strato, vedi la sua scheda"
+msgstr "PA non misurato: slot %d non nel 1° strato, vedi la sua scheda"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format
@@ -13458,7 +13458,7 @@ msgid ""
 "Remove the accelerometer and put the silicone sock back on the nozzle. Then "
 "check that the bed is empty and clean: the next tests print on it."
 msgstr ""
-"Rimuovi l'accelerometro e rimetti la calza in silicone sull'ugello. Poi "
+"Rimuovi l'accelerometro e rimetti il calzino in silicone sull'ugello. Poi "
 "controlla che il piano sia vuoto e pulito: i test seguenti stampano sopra."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -14530,7 +14530,7 @@ msgstr "Bobina al lettore NFC"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Push into the MMU"
-msgstr "Spingi nella MMU"
+msgstr "Spingi nell'MMU"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Loading"
@@ -15382,7 +15382,7 @@ msgstr "Versione %s\nAttende la stampante libera"
 
 #, c-format
 msgid "Install version %s\nOnly if you choose to"
-msgstr "Installa la versione %s\nSolo se lo si vuole"
+msgstr "Installa la versione %s\nSolo se lo vuoi"
 
 #: src/gui/od3d/page_home_od3d.cpp
 msgid "Axes"
@@ -15413,7 +15413,7 @@ msgid ""
 "would be loaded. Reopen that screen from the header, press Finish, then "
 "print again."
 msgstr ""
-"La stampante non parla con la MMU durante l'aggiornamento USB: non verrebbe "
+"La stampante non parla con l'MMU durante l'aggiornamento USB: non verrebbe "
 "caricato alcun filamento. Riapri quella schermata dall'intestazione, premi "
 "Fine e riavvia la stampa."
 
@@ -15434,7 +15434,7 @@ msgid "No one believes"
 msgstr "Nessuno ci crede"
 
 msgid "Normal (Prusa)"
-msgstr "Normal (Prusa)"
+msgstr "Normale (Prusa)"
 
 msgid ""
 "Up to 600 mm/s and 25000 mm/s2. The motors may slip and shift the print: "

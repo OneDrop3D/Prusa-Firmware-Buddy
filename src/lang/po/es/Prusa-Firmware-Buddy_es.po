@@ -15385,7 +15385,7 @@ msgstr "Versión %s\nEspera la impresora libre"
 
 #, c-format
 msgid "Install version %s\nOnly if you choose to"
-msgstr "Instalar la versión %s\nSolo si lo decide"
+msgstr "Instalar la versión %s\nSolo si lo decides"
 
 #: src/gui/od3d/page_home_od3d.cpp
 msgid "Axes"

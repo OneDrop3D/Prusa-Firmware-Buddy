@@ -472,7 +472,7 @@ namespace {
             , kind(kind)
             , file(kind == hand_temps::print ? preset_priority::file_nozzle(GcodeToolIndex::from_raw(tool)) : 0) {
             const char *material = GCodeInfo::getInstance().get_extruder_info(GcodeToolIndex::from_raw(tool)).filament_name.data();
-            SetLabel((kind == hand_temps::print ? _("Spool %d, %s\nPrinting") : _("Spool %d, %s\nRamming, before a change")).formatted(label_params, spool_assign::current_order()[tool] + 1, material));
+            SetLabel((kind == hand_temps::print ? _("Slot %d · %s\nPrinting") : _("Slot %d · %s\nRamming, before a change")).formatted(label_params, spool_assign::current_order()[tool] + 1, material)); // « Emplacement 2 · PLA » comme la fiche
             show();
         }
 

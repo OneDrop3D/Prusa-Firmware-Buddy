@@ -104,7 +104,7 @@ MmuRubModel example_rub(MmuRubModel::View view, bool interrupted = false) {
         set(m.note, "Arr\xC3\xAAt : \xC3\xA0 la fin du cycle.");
         break;
     case V::after:
-        set(m.slot, "Bobine 2");
+        set(m.slot, "Emplacement 2");
         m.phases[0] = { .name = ui::tr(N_("Into the selector")) };
         set(m.phases[0].range, "2.1-2.4 s");
         m.phases[1] = { .name = ui::tr(N_("Arriving at the extruder")), .irregular = !interrupted };

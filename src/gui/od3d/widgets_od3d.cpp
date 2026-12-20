@@ -575,7 +575,7 @@ void Screen::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         if (const auto slot = spool_usage::take_low_alert()) {
             const auto usage = spool_usage::report(*slot);
             StringViewUtf8Parameters<16> params;
-            show_notice(_("Spool %d: %d g\nrunning low").formatted(params, *slot + 1, usage ? int(usage->remaining_g) : 0));
+            show_notice(_("Slot %d: %d g\nrunning low").formatted(params, *slot + 1, usage ? int(usage->remaining_g) : 0)); // « Emplacement » partout
         }
 #endif
         // S3 : saleté sur ou sous la tôle ; l'impression continue

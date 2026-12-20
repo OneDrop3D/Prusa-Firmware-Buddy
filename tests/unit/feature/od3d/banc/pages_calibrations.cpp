@@ -230,7 +230,7 @@ EJumpModel e_jump(bool has, uint8_t done, MeasureFoot f) {
     m.values = { {
         { .label = ui::tr(N_("Safe jump")), .value = ui::raw(has ? "12.5 mm/s" : "-") },
         { .label = ui::tr(N_("Max filament accel.")), .value = ui::raw("1250 mm/s2") },
-        { .label = ui::tr(N_("Line accel. (estimated)")), .value = ui::raw("6800 mm/s2"), .tone = has ? Tone::accent : Tone::neutral },
+        { .label = ui::tr(N_("Line accel. (est.)")), .value = ui::raw("6800 mm/s2"), .tone = has ? Tone::accent : Tone::neutral },
     } };
     const Tone tones[] = { Tone::ok, Tone::ok, Tone::ok, Tone::ok, Tone::warning, Tone::danger, Tone::danger, Tone::danger };
     for (uint8_t i = 0; i < m.bar_count; ++i) {
@@ -328,11 +328,11 @@ void mpcs() {
 
 HitModel hit(const char *force, const char *hits, const char *time, MeasureFoot f) {
     HitModel m { .chrome = chrome_of("Essai de choc"), .foot = f };
-    m.info = ui::raw(keep("Plateau baiss\xC3\xA9, buse froide : tapez la pointe de la buse vers le haut 3 fois, d'un coup sec, \xC3\xA0 1 s d'intervalle, avec un b\xC3\xA2ton de bois.", hit_info_lines));
+    m.info = ui::raw(keep("Plateau descendu, buse froide : donnez 3 coups secs vers le haut sous la buse, \xC3\xA0 1 s d'\xC3\xA9" "cart, avec un b\xC3\xA2ton en bois.", hit_info_lines));
     m.values = { {
         { .label = ui::tr(N_("Force")), .value = ui::raw(force), .sub = ui::raw("Seuil 400 g"), .big = true },
         { .label = ui::tr(N_("Hits")), .value = ui::raw(hits), .big = true },
-        { .label = ui::tr(N_("Remaining time")), .value = ui::raw(time), .big = true },
+        { .label = ui::tr(N_("Time left")), .value = ui::raw(time), .big = true },
     } };
     return m;
 }
@@ -419,16 +419,16 @@ AssistantModel assistant(uint8_t lines, const char *info) {
         bool failed, running;
     };
     const T tiles[] = {
-        { "Input Shaper", true, Tone::ok, false, false }, { "Phase stepping", true, Tone::ok, false, false }, { "Vitesses", true, Tone::accent, false, true },
-        { "Amortissement", true, Tone::accent, false, false }, { "MPC", true, Tone::danger, true, false }, { "PA", true, Tone::warning, false, false },
-        { "D\xC3\xA9" "bit", true, Tone::neutral, false, false }, { "Temp. min", true, Tone::neutral, false, false }, { "\xC3\x89" "querrage XY", true, Tone::warning, false, false },
-        { "PTFE avant", true, Tone::accent, false, false }, { "Ventilateurs", true, Tone::ok, false, false }, { "Dilatation", true, Tone::accent, false, false },
-        { "Acc\xC3\xA9l. fil.", true, Tone::warning, false, false }, { "Vitesse MMU", false, Tone::neutral, false, false }, { "Acc\xC3\xA9l. max", true, Tone::ok, false, false },
-        { "Fixation acc\xC3\xA9l.", true, Tone::ok, false, false }, { "V\xC3\xA9rif. shaper", true, Tone::accent, false, false },
+        { "Input Shaper", true, Tone::ok, false, false }, { N_("Phase step"), true, Tone::ok, false, false }, { N_("Speeds"), true, Tone::accent, false, true },
+        { N_("Damping"), true, Tone::accent, false, false }, { "MPC", true, Tone::danger, true, false }, { "PA", true, Tone::warning, false, false },
+        { "D\xC3\xA9" "bit", true, Tone::neutral, false, false }, { N_("Min temp"), true, Tone::neutral, false, false }, { N_("XY skew"), true, Tone::warning, false, false },
+        { N_("Front PTFE"), true, Tone::accent, false, false }, { N_("Fans"), true, Tone::ok, false, false }, { N_("Expansion"), true, Tone::accent, false, false },
+        { N_("Fil. accel."), true, Tone::warning, false, false }, { N_("MMU speed"), false, Tone::neutral, false, false }, { N_("Max accel."), true, Tone::ok, false, false },
+        { N_("Accel. mount"), true, Tone::ok, false, false }, { N_("Shaper check"), true, Tone::accent, false, false },
     };
     m.tile_count = uint8_t(std::size(tiles));
     for (uint8_t i = 0; i < m.tile_count; ++i) {
-        m.tiles[i] = { ui::raw(tiles[i].name), tiles[i].tone, tiles[i].dot, tiles[i].failed, tiles[i].running, true };
+        m.tiles[i] = { ui::tr(tiles[i].name), tiles[i].tone, tiles[i].dot, tiles[i].failed, tiles[i].running, true };
     }
     return m;
 }
@@ -446,7 +446,7 @@ void assistants() {
     m.foot.buttons = { { { .label = ui::tr(N_("Continue")), .look = ui::Look::primary }, { .label = ui::tr(N_("Skip")) }, { .label = ui::tr(N_("Cancel")), .look = ui::Look::outline } } };
     m.chrome.focus = tag_foot;
     show<AssistantModel, draw_assistant>("calib-assistant-consigne", m);
-    m = assistant(1, "1 \xC3\xA9" "chec, 2 \xC3\xA0 faire \xC3\xA0 la main. Touchez un test : son d\xC3\xA9tail.");
+    m = assistant(1, "Termin\xC3\xA9 : 12 OK, 1 en \xC3\xA9" "chec, 2 pass\xC3\xA9s.");
     m.foot.buttons = { { { .label = ui::tr(N_("Close")), .look = ui::Look::primary }, { .label = ui::tr(N_("Summary")) }, {} } };
     m.chrome.focus = tag_body + 4;
     show<AssistantModel, draw_assistant>("calib-assistant-bilan", m);

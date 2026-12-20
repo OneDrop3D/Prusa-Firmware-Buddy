@@ -252,7 +252,8 @@ Choice finish(Choice e, uint8_t focus) {
     e.model.word_chars = 0;
     for (uint8_t i = 0; i < e.model.count; ++i) {
         if (e.model.tiles[i].kind != ThemesModel::Tile::Kind::tool) {
-            e.model.word_chars = std::max(e.model.word_chars, word_chars(e.model.tiles[i].title));
+            const uint8_t least = e.model.tiles[i].kind == ThemesModel::Tile::Kind::category ? ThemesModel::count_chars : uint8_t(0);
+            e.model.word_chars = std::max({ e.model.word_chars, least, word_chars(e.model.tiles[i].title) });
         }
     }
     size_t k = 0;

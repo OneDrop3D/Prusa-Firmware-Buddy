@@ -322,7 +322,7 @@ namespace {
         using TileKind = ThemesModel::Tile::Kind;
         ThemesModel m;
         m.count = uint8_t(std::min(plan.n, plan.tiles.size()));
-        m.word_chars = 0;
+        m.word_chars = list ? 0 : ThemesModel::count_chars;
         for (size_t i = 0; i < m.count; ++i) {
             ThemeTileInfo &info = plan.tiles[i];
             ThemesModel::Tile &t = m.tiles[i];

@@ -10276,7 +10276,7 @@ msgid "Part fan"
 msgstr "Ventola"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "Chamber fans"
+msgid "Chamber fan"
 msgstr "Estrazione"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
@@ -11964,8 +11964,8 @@ msgid "Tube under 341 mm: unchanged"
 msgstr "Tubo sotto 341 mm: invariato"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Phase stepping"
-msgstr "Phase stepping"
+msgid "Phase step"
+msgstr "Phase step"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "XY skew"
@@ -12648,12 +12648,12 @@ msgid "Max filament accel."
 msgstr "Accel. max filamento"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid "Line accel. (estimated)"
+msgid "Line accel. (est.)"
 msgstr "Accel. linea (stimata)"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Jump steps"
-msgstr "Gradini salto"
+msgstr "Gradini"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Slot %d · Accel."
@@ -12692,8 +12692,8 @@ msgid "Accel"
 msgstr "Accel."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Filament accel."
-msgstr "Acc. filamento"
+msgid "Fil. accel."
+msgstr "Acc. fil."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Max filament accel. per spool, mm/s2 (before):"
@@ -15523,7 +15523,7 @@ msgstr ""
 "punta."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "The filament did not come back to the MMU."
+msgid "Filament did not return to the MMU."
 msgstr "Il filamento non è tornato nell'MMU."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
@@ -15804,3 +15804,7 @@ msgstr "Avvio rapido rifiutato: temperature errate o stampa non da un file."
 #: src/gui/od3d/page_home_od3d.cpp
 msgid "Axes"
 msgstr "Assi"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Time left"
+msgstr "Tempo residuo"

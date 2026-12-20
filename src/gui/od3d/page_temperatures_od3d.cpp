@@ -99,7 +99,7 @@ void draw_temperatures(ui::Canvas &c, const TemperaturesModel &m) {
         heater(c, i, m.heaters[i], ui::state(m.chrome.focus, uint8_t(M::tag_nozzle + i), m.heaters[i].enabled));
     }
     static constexpr const img::Resource *fan_icons[] = { &img::fan_16x16, &img::turbine_16x16, &img::enclosure_16x16 };
-    static constexpr const char *fan_labels[] = { N_("Part fan"), N_("Chamber fans"), N_("Filtration") };
+    static constexpr const char *fan_labels[] = { N_("Part fan"), N_("Chamber fan"), N_("Filtration") };
     for (uint8_t i = 0; i < m.fans.size(); ++i) {
         const M::Fan &f = m.fans[i];
         const Rect16 r = temps::fan(i);

@@ -10231,7 +10231,7 @@ msgid "Part fan"
 msgstr "Ventilateur"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "Chamber fans"
+msgid "Chamber fan"
 msgstr "Extraction"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
@@ -11669,7 +11669,7 @@ msgid "Tube under 341 mm: unchanged"
 msgstr "Tube sous 341 mm : inchangé"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Phase stepping"
+msgid "Phase step"
 msgstr "Pas en phase"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -12224,12 +12224,12 @@ msgid "Max filament accel."
 msgstr "Accél. max du filament"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid "Line accel. (estimated)"
+msgid "Line accel. (est.)"
 msgstr "Accél. ligne (estimée)"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Jump steps"
-msgstr "Paliers de saut"
+msgstr "Paliers"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Slot %d · Accel."
@@ -12260,7 +12260,7 @@ msgid "Accel"
 msgstr "Accél."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Filament accel."
+msgid "Fil. accel."
 msgstr "Accél. fil."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -14850,7 +14850,7 @@ msgstr ""
 "Si le prochain chargement de cette bobine échoue, coupez 10 cm du bout."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "The filament did not come back to the MMU."
+msgid "Filament did not return to the MMU."
 msgstr "Le filament n'est pas revenu au MMU."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
@@ -15132,3 +15132,7 @@ msgstr "Départ rapide refusé : températures fausses, ou impression hors d'un 
 #: src/gui/od3d/page_home_od3d.cpp
 msgid "Axes"
 msgstr "Axes"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Time left"
+msgstr "Temps restant"

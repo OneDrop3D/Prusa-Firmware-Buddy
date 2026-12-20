@@ -10362,7 +10362,7 @@ msgid "Part fan"
 msgstr "Lüfter"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "Chamber fans"
+msgid "Chamber fan"
 msgstr "Absaugung"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
@@ -12060,8 +12060,8 @@ msgid "Tube under 341 mm: unchanged"
 msgstr "Tube unter 341 mm: unverändert"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Phase stepping"
-msgstr "Phase Stepping"
+msgid "Phase step"
+msgstr "Phase step"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "XY skew"
@@ -12743,8 +12743,8 @@ msgid "Max filament accel."
 msgstr "Max. Filament-Beschl."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid "Line accel. (estimated)"
-msgstr "Linienbeschl. (geschätzt)"
+msgid "Line accel. (est.)"
+msgstr "Linienbeschl. (ca.)"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Jump steps"
@@ -12787,7 +12787,7 @@ msgid "Accel"
 msgstr "Beschl."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Filament accel."
+msgid "Fil. accel."
 msgstr "Fil.-Beschl."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -12999,7 +12999,7 @@ msgstr "Gemessene Werte dieser Spule vergessen?"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Nothing to calibrate. Touch a test to add it."
-msgstr "Nichts zu kalibrieren. Test antippen zum Hinzufügen."
+msgstr "Nichts zu kalibrieren. Test antippen: hinzufügen."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Skip this test"
@@ -15612,7 +15612,7 @@ msgstr ""
 "Wenn das nächste Laden dieser Spule scheitert, 10 cm vom Ende abschneiden."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "The filament did not come back to the MMU."
+msgid "Filament did not return to the MMU."
 msgstr "Das Filament kam nicht zur MMU zurück."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
@@ -15893,3 +15893,7 @@ msgstr "Schnellstart abgelehnt: falsche Temperaturen oder nicht aus Datei gedruc
 #: src/gui/od3d/page_home_od3d.cpp
 msgid "Axes"
 msgstr "Achsen"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Time left"
+msgstr "Restzeit"

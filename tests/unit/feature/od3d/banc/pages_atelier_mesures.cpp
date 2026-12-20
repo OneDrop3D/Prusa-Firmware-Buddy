@@ -112,7 +112,7 @@ MmuRubModel example_rub(MmuRubModel::View view, bool interrupted = false) {
         m.phases[2] = { .name = ui::tr(N_("Back to the MMU")) };
         set(m.phases[2].range, "5.0 - 5.3 s");
         if (interrupted) {
-            m.verdict = ui::tr(N_("The filament did not come back to the MMU."));
+            m.verdict = ui::tr(N_("Filament did not return to the MMU."));
             m.tone = style::Tone::warning;
             set(m.counts, "Cycles 8/25, erreurs 0, r\xC3\xA9" "essais 0");
             set(m.rubs, "Frottement entendu : 0");

@@ -50,7 +50,7 @@ ScreenEJump::ScreenEJump(uint8_t slot)
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
     model.foot.lines = e_jump_lines;
     model.foot.buttons[1] = { .label = ui::tr(N_("Clear")), .look = ui::Look::danger };
-    constexpr const char *labels[] = { N_("Safe jump"), N_("Max filament accel."), N_("Line accel. (estimated)") };
+    constexpr const char *labels[] = { N_("Safe jump"), N_("Max filament accel."), N_("Line accel. (est.)") };
     for (uint8_t i = 0; i < model.values.size(); ++i) {
         model.values[i] = { .label = ui::tr(labels[i]), .value = ui::raw(value_buf[i].data()) };
     }

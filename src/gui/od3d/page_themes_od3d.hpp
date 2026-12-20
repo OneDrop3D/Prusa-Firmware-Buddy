@@ -54,6 +54,7 @@ struct ThemesModel {
     uint8_t word_chars = max_word_chars; ///< le plus long mot des noms (grille serrée : la place du texte)
 
     static constexpr uint8_t max_word_chars = 10; ///< « Schumacher », « Verstappen »
+    static constexpr uint8_t count_chars = 9; ///< « 12 thèmes » sous le nom d'une catégorie : sa ligne tient en entier (TEST-4)
 };
 
 /// Grille de n tuiles

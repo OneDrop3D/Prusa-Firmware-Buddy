@@ -144,7 +144,7 @@ ScreenCollisionTest::ScreenCollisionTest()
     model.values = { {
         { .label = ui::tr(N_("Force")), .value = ui::raw(force_text.data()), .sub = ui::raw(threshold_text.data()), .big = true },
         { .label = ui::tr(N_("Hits")), .value = ui::raw(hits_text.data()), .big = true },
-        { .label = ui::tr(N_("Remaining time")), .value = ui::raw(time_text.data()), .big = true },
+        { .label = ui::tr(N_("Time left")), .value = ui::raw(time_text.data()), .big = true },
     } };
     // Le seuil d'un choc, sous la force : ce qu'il faut dépasser (sensibilité choisie)
     StringViewUtf8Parameters<8> params;

@@ -10510,7 +10510,7 @@ msgstr "auf %d gepresst"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "MMU settings"
-msgstr "MMU-Einstell."
+msgstr "MMU-Einstellungen"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "1 · Remove"
@@ -10709,7 +10709,7 @@ msgstr "Datei"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Playback"
-msgstr "Wiederg."
+msgstr "Wiedergabe"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Play"
@@ -10863,11 +10863,11 @@ msgstr ""
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "X axis"
-msgstr "X-Ach."
+msgstr "X-Achse"
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "Y axis"
-msgstr "Y-Ach."
+msgstr "Y-Achse"
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed"
@@ -11155,7 +11155,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid "Clean resume"
-msgstr "Sauber fort."
+msgstr "Sauber fortsetzen"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Min. temperature"
@@ -11688,7 +11688,7 @@ msgstr "Die MMU wartet auf den Computer."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Installed:"
-msgstr "Installiert"
+msgstr "Installiert:"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Restarting the MMU..."
@@ -11935,7 +11935,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Install"
-msgstr "Install."
+msgstr "Installieren"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Retry"
@@ -12035,7 +12035,7 @@ msgstr "rechne %d%%"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "%c axis"
-msgstr "Ach. %c"
+msgstr "Achse %c"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Remove the silicone sock from the nozzle."
@@ -12282,7 +12282,7 @@ msgstr "Prusa-Modell"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Saved"
-msgstr "Gespei."
+msgstr "Gespeichert"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Spread %.1f um"
@@ -12358,7 +12358,7 @@ msgstr "Düse bei 250°C"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Safe jump"
-msgstr "Sprung"
+msgstr "Sicherer Sprung"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Max filament accel."
@@ -13327,11 +13327,11 @@ msgstr "Nicht gespeichert: USB-Stick lehnt Datei ab."
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "3 voices"
-msgstr "3 Stimm."
+msgstr "3 Stimmen"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "2 voices"
-msgstr "2 Stimm."
+msgstr "2 Stimmen"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Melody"
@@ -15140,7 +15140,7 @@ msgstr "Voreinst. %d°C"
 
 #: src/gui/od3d/page_printing_od3d.cpp
 msgid "Preset:"
-msgstr "Voreinst."
+msgstr "Voreinst.:"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Filament preset:"

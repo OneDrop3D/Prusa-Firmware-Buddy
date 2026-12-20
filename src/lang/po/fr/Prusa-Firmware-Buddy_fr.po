@@ -12053,12 +12053,12 @@ msgstr "Le MMU charge la bobine de l'emplacement %d jusqu'aux engrenages de l'ex
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
 msgid "Pulley speed\n%d mm/s, measured"
-msgstr "Vitesse de la poulie\n%d mm/s, mesurée"
+msgstr "Vitesse de poulie\n%d mm/s, mesurée"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
 msgid "Pulley speed\n%d mm/s (Prusa), not measured"
-msgstr "Vitesse de la poulie\n%d mm/s (Prusa), pas mesurée"
+msgstr "Vitesse de poulie\n%d mm/s (Prusa), pas mesurée"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
@@ -12085,7 +12085,7 @@ msgstr "Vitesse MMU"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Pulley speed:"
-msgstr "Vitesse de la poulie :"
+msgstr "Vitesse de poulie :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "before"
@@ -14319,7 +14319,7 @@ msgstr ""
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
 msgid "Advice: set %d mm/s (Prusa) again in Pulley speed."
-msgstr "Conseil : remettez %d mm/s (Prusa) dans Vitesse de la poulie."
+msgstr "Conseil : remettez %d mm/s (Prusa) dans Vitesse de poulie."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Stopped. The filament is back in the MMU."

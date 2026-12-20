@@ -365,7 +365,8 @@ namespace atelier {
             // sur l'étagère) : le MMU attendait un filament dans le premier vide, et « Annuler » perdait les suivants
             series_size = 0;
             for (const VirtualToolIndex tool : VirtualToolIndex::all()) {
-                if (tool.is_enabled() && FilamentType::for_tool(tool)) {
+                // BOB-4 : « Réessayer » reprend la série à l'emplacement qui a échoué (0 ou sans emplacement : toute la série)
+                if (tool.is_enabled() && FilamentType::for_tool(tool) && (slot == op_status::no_slot || tool.to_raw() >= slot)) {
                     series_slots[series_size++] = tool.to_raw();
                 }
             }

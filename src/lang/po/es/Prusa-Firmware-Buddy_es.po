@@ -11524,11 +11524,11 @@ msgstr "Bobina sin cargar: nada medido."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Compact"
-msgstr "Comp."
+msgstr "Compacto"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Large"
-msgstr "Gran."
+msgstr "Grande"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
@@ -11563,7 +11563,7 @@ msgid ""
 "Large PA pattern\n"
 "Manual: numbered lines, pick by eye"
 msgstr ""
-"PA patrón grande\n"
+"Patrón PA grande\n"
 "Manual: líneas numeradas, elige a ojo"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp

@@ -11514,11 +11514,11 @@ msgstr "Bobina non caricata: nulla misurato."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Compact"
-msgstr "Corto"
+msgstr "Compatto"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Large"
-msgstr "Lungo"
+msgstr "Grande"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""

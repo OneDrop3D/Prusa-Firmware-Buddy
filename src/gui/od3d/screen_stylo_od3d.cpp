@@ -165,8 +165,7 @@ namespace {
             // Capteur de porte absent : l'utilisateur confirme ; sinon, la porte ouverte suffit
             const bool confirmer = buddy::door_sensor().state() == buddy::DoorSensor::State::sensor_detached;
             const char *const ouverte = N_("It is open"); // N_() n'est pas un const char * : pas dans un « ? : »
-            return { .texte = N_("Open the door.
-Keep it open for the whole job: the pen screw would hit it."), .principal = confirmer ? ouverte : nullptr, .pic = P::door_open };
+            return { .texte = N_("Open the door.\nKeep it open for the whole job: the pen screw would hit it."), .principal = confirmer ? ouverte : nullptr, .pic = P::door_open };
         }
         case Etape::porte_fermee:
             return { .texte = N_("Open the door again.\nThe pen screw would hit it."), .pic = P::door_closed, .tone = Tone::warning };

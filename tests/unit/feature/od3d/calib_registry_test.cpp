@@ -320,13 +320,16 @@ TEST_CASE("calib_registry: results and records") {
     const Record failed = after_run(old, e, Result::failed, 1234);
     CHECK(failed.version == 0); // reste à refaire
     CHECK(failed.result == Result::failed);
-    CHECK(failed.date == 1234);
+    CHECK(failed.date == 0); // CALIB-1 : pas de date pour un échec
     CHECK(outdated(e, failed));
     const Record ok = after_run(failed, e, Result::ok, 5678);
     CHECK(ok.version == e.version);
+    CHECK(ok.date == 5678);
     CHECK_FALSE(outdated(e, ok));
     const Record skipped = after_run(ok, e, Result::skipped, 9999);
     CHECK(skipped.version == e.version); // une série annulée n'efface pas la calibration faite
+    CHECK(skipped.date == 5678); // CALIB-1 : « Fait le » reste celui du succès
+    CHECK(after_run(ok, e, Result::failed, 9999).date == 5678);
 }
 
 TEST_CASE("calib_registry: cold nozzle gate") {

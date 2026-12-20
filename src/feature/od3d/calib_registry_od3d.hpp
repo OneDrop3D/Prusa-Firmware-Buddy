@@ -329,12 +329,13 @@ constexpr Result fold(Result so_far, Result step) {
     return Result::ok;
 }
 
-/// Enregistrement après un essai : la version n'avance que sur un succès (sinon le test reste à refaire)
+/// Enregistrement après un essai : la version et la date n'avancent que sur un succès (sinon le test reste à refaire ;
+/// CALIB-1 : « Fait le » est la date du dernier succès, jamais celle d'un essai raté, passé ou pas commencé)
 constexpr Record after_run(Record r, const Entry &e, Result result, uint32_t date) {
     r.result = result;
-    r.date = date;
     if (result == Result::ok) {
         r.version = e.version;
+        r.date = date;
     }
     return r;
 }

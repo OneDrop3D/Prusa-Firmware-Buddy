@@ -41,6 +41,7 @@ struct FileGridModel {
     uint8_t no_spool = 0; ///< bit s : pas de bobine sur l'emplacement s
     int count = 0; ///< entrées du dossier, « .. » compris : le curseur, et la phrase quand il n'y en a aucune
     int first = 0; ///< rang de la carte en haut à gauche
+    bool subfolder = false; ///< dans un sous-dossier : « .. » compte dans count
     bool usb = true; ///< dossier vide : « Pas de fichier imprimable » ; sans clé : « Insérez une clé USB »
 };
 

@@ -1105,6 +1105,7 @@ void ScreenFiles::fill() {
     model.count = count;
     model.first = first;
     model.usb = marlin_vars().media_inserted;
+    model.subfolder = in_subfolder();
     mark(grid_area()); // la grille entière et son curseur, d'un seul flux
     update_title();
 

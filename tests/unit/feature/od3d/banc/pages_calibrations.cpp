@@ -438,7 +438,7 @@ void assistants() {
     m.foot.buttons = { { { .label = ui::tr(N_("Start")), .look = ui::Look::primary }, {}, { .label = ui::tr(N_("Close")), .look = ui::Look::outline } } };
     m.chrome.focus = tag_foot;
     show<AssistantModel, draw_assistant>("calib-assistant", m);
-    m = assistant(1, "Vitesses : mesure de l'axe X... 54%");
+    m = assistant(assistant_series_lines, "3/8 Vitesses 54% \xC2\xB7 ~12 min restantes\nMesure de l'axe X \xC2\xB7 X 52 mm/s"); // CALIB-10
     m.foot.buttons = { { {}, { .label = ui::tr(N_("Skip this test")) }, { .label = ui::tr(N_("Cancel")), .look = ui::Look::outline } } };
     m.chrome.focus = tag_body + 2;
     show<AssistantModel, draw_assistant>("calib-assistant-serie", m);

@@ -1246,7 +1246,8 @@ namespace {
     /// Pendant la série (retour du 23/11 : « voir plus en détail ce que l'imprimante fait ») : l'étape et son
     /// avancement, ce que fait l'imprimante en clair, puis la valeur mesurée dès qu'elle existe
     void build_running(const assistant::Progress &p, Writer &w) {
-        // Une ligne (retour du 24/11 : les tuiles ont pris la place) : « 3/8 Input Shaper 45 % · ~12 min left · ce qu'il fait · valeur »
+        // Deux lignes (CALIB-10 : une seule coupait la phrase et la valeur) : « 3/8 Input Shaper 45 % · ~12 min left »,
+        // puis « ce qu'il fait · valeur »
         w.add("%d/%d ", p.index + 1, int(p.count));
         w.text(name_of(p.step.test));
         if (calib_registry::entry(p.step.test).needs & (calib_registry::filament | calib_registry::one_spool)) {
@@ -1263,7 +1264,7 @@ namespace {
             w.add(" \xC2\xB7 ");
             w.add(format, int(left));
         }
-        w.add(" \xC2\xB7 ");
+        w.add("\n");
         char wizard[32];
         prusa_live(wizard, sizeof(wizard)); // input shaper, phase stepping : l'assistant de Prusa
         if (wizard[0]) {
@@ -1498,13 +1499,16 @@ void ScreenCalibAssistant::show() {
     const bool wide = !(flow.stage == Stage::idle || flow.stage == Stage::propose || flow.stage == Stage::accel_run || flow.stage == Stage::cell_run
         || flow.stage == Stage::summary);
     const size_t shown = map_tiles(ctx);
-    if (wide != info_wide || shown != tiles_shown) {
+    const bool series = flow.stage == Stage::accel_run || flow.stage == Stage::cell_run; // CALIB-10 : deux lignes
+    const uint8_t lines = wide ? assistant_wide_lines : (series ? assistant_series_lines : 1);
+    if (wide != info_wide || shown != tiles_shown || lines != model.info_lines) {
         info_wide = wide;
         tiles_shown = shown;
-        model.info_lines = wide ? assistant_wide_lines : 1;
+        model.info_lines = lines;
         model.tile_count = uint8_t(shown);
         for (size_t i = 0; i < AssistantModel::max_tiles; ++i) {
             tiles[i].set_visible(!wide && i < shown);
+            tiles[i].move(assistant_tile(uint8_t(i), wide ? 1 : lines));
         }
         mark(style::page); // tout le contenu d'un flux
     }
@@ -1518,7 +1522,7 @@ void ScreenCalibAssistant::show() {
         if (!(tile.name == now.name) || tile.dot != now.dot || tile.has_dot != now.has_dot || tile.failed != now.failed || tile.running != now.running || tile.active != now.active) {
             now = tile;
             tiles[i].enable(v.active);
-            mark(assistant_tile(uint8_t(i)));
+            mark(assistant_tile(uint8_t(i), model.info_lines));
         }
     }
 

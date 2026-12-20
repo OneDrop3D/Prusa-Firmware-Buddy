@@ -223,10 +223,11 @@ void draw_pa_lines(ui::Canvas &c, const PaLinesModel &m) {
 
 void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
     c.background(ui::Ground::page);
-    if (m.info_lines > 1) {
+    if (m.info_lines > assistant_series_lines) {
         ui::note(c, layout::top(style::page, m.info_lines * lh), m.info, style::Tone::neutral, m.info_lines);
     } else {
-        ui::label(c, layout::top(style::page, lh), m.info, style::font_body, style::text_soft); // toute la largeur : 51 caractères
+        // Toute la largeur : 51 caractères par ligne
+        ui::paragraph(c, layout::top(style::page, int16_t(m.info_lines * lh)), m.info, style::font_body, style::text_soft, m.info_lines);
         for (uint8_t i = 0; i < std::min<uint8_t>(m.tile_count, AssistantModel::max_tiles); ++i) {
             const AssistantModel::Tile &t = m.tiles[i];
             const ui::ButtonSpec spec {
@@ -234,7 +235,7 @@ void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
                 .dot = t.has_dot ? std::optional<style::Tone>(t.dot) : std::nullopt,
                 .look = t.failed ? ui::Look::danger : t.running ? ui::Look::raised : ui::Look::card,
             };
-            ui::button(c, assistant_tile(i), spec, ui::state(m.chrome.focus, uint8_t(tag_body + i), t.has_dot)); // sans objet : éteinte
+            ui::button(c, assistant_tile(i, m.info_lines), spec, ui::state(m.chrome.focus, uint8_t(tag_body + i), t.has_dot)); // sans objet : éteinte
         }
     }
     foot_buttons(c, m.foot, m.chrome.focus);

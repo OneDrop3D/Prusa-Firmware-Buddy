@@ -273,15 +273,22 @@ struct AssistantModel {
     };
     ui::Chrome chrome {};
     ui::Text info {};
-    uint8_t info_lines = 1; ///< 1 : une ligne au-dessus des tuiles, sur toute la largeur ; plus : la consigne sur toute la hauteur (note), sans tuiles
+    /// 1 : une ligne au-dessus des tuiles, sur toute la largeur ; assistant_series_lines : deux pendant la série ; plus :
+    /// la consigne sur toute la hauteur (note), sans tuiles
+    uint8_t info_lines = 1;
     std::array<Tile, max_tiles> tiles {};
     uint8_t tile_count = 0;
     MeasureFoot foot {}; ///< ses boutons seulement (la note est info)
 };
 /// Lignes de la consigne sur toute la hauteur
 inline constexpr uint8_t assistant_wide_lines = (style::page.Height() - style::h_button - style::gap) / style::line_h(style::font_body);
-constexpr Rect16 assistant_tile(uint8_t i) {
-    const Rect16 tiles = layout::below(layout::body(0), style::line_h(style::font_body), style::gap_s);
+/// Pendant la série (CALIB-10, choix de l'utilisateur) : l'étape, son avancement et le temps restant, puis ce que fait
+/// l'imprimante et la valeur mesurée (une ligne de 51 caractères coupait les deux dernières)
+inline constexpr uint8_t assistant_series_lines = 2;
+static_assert(assistant_series_lines < assistant_wide_lines);
+/// La tuile i sous info_lines lignes d'information (1 ou assistant_series_lines)
+constexpr Rect16 assistant_tile(uint8_t i, uint8_t info_lines = 1) {
+    const Rect16 tiles = layout::below(layout::body(0), int16_t(info_lines * style::line_h(style::font_body)), style::gap_s);
     return layout::cell(tiles, 3, 6, i, style::gap_s);
 }
 void draw_assistant(ui::Canvas &c, const AssistantModel &m);

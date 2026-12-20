@@ -13663,18 +13663,16 @@ msgstr ""
 "Computer mit image-demarrage.html."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "Image too large (640 kB at most). The converter makes a smaller file."
-msgstr ""
-"Bild zu groß (höchstens 640 kB). Der Konverter erzeugt eine kleinere Datei."
+msgid "Image too large (640 kB at most). image-demarrage.html makes a smaller file."
+msgstr "Bild zu groß (höchstens 640 kB). image-demarrage.html erzeugt eine kleinere Datei."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "This file is not a QOI image. Make it with the converter."
-msgstr "Diese Datei ist kein QOI-Bild. Erstellen Sie es mit dem Konverter."
+msgid "This file is not a QOI image. Make it with image-demarrage.html."
+msgstr "Diese Datei ist kein QOI-Bild. Erstellen Sie es mit image-demarrage.html."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "The image must be 480 x 320 pixels. Make it with the converter."
-msgstr ""
-"Das Bild muss 480 x 320 Pixel groß sein. Erstellen Sie es mit dem Konverter."
+msgid "The image must be 480 x 320 pixels. Make it with image-demarrage.html."
+msgstr "Das Bild muss 480 x 320 Pixel groß sein. Erstellen Sie es mit image-demarrage.html."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "The image file is damaged. Copy it again to the USB drive."
@@ -13697,6 +13695,10 @@ msgstr "Kein eigenes Startbild: Der Drucker zeigt seinen Originalbildschirm."
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Original startup image restored."
 msgstr "Original-Startbild wiederhergestellt."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Could not remove the startup image."
+msgstr "Das Startbild konnte nicht entfernt werden."
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "Prusa (original)"
@@ -13928,12 +13930,8 @@ msgid "Import from USB drive"
 msgstr "Vom USB-Stick importieren"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid ""
-"View\n"
-"Touch the screen to come back"
-msgstr ""
-"Ansehen\n"
-"Zurück: Bildschirm berühren"
+msgid "View\nTouch the screen or press the knob to come back"
+msgstr "Ansehen\nZurück: Bildschirm berühren oder Knopf drücken"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""

@@ -13048,16 +13048,16 @@ msgid "No OD3D_IMG.QOI at the root of the USB drive. Make it on the computer wit
 msgstr "Pas de OD3D_IMG.QOI à la racine de la clé. Préparez-le sur l'ordinateur avec image-demarrage.html."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "Image too large (640 kB at most). The converter makes a smaller file."
-msgstr "Image trop lourde (640 Ko au plus). Le convertisseur fait un fichier plus petit."
+msgid "Image too large (640 kB at most). image-demarrage.html makes a smaller file."
+msgstr "Image trop lourde (640 Ko au plus). image-demarrage.html fait un fichier plus petit."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "This file is not a QOI image. Make it with the converter."
-msgstr "Ce fichier n'est pas une image QOI. Préparez-le avec le convertisseur."
+msgid "This file is not a QOI image. Make it with image-demarrage.html."
+msgstr "Ce fichier n'est pas une image QOI. Préparez-le avec image-demarrage.html."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "The image must be 480 x 320 pixels. Make it with the converter."
-msgstr "L'image doit faire 480 x 320 pixels. Préparez-la avec le convertisseur."
+msgid "The image must be 480 x 320 pixels. Make it with image-demarrage.html."
+msgstr "L'image doit faire 480 x 320 pixels. Préparez-la avec image-demarrage.html."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "The image file is damaged. Copy it again to the USB drive."
@@ -13078,6 +13078,10 @@ msgstr "Pas d'image personnalisée : l'imprimante affiche son écran d'origine."
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Original startup image restored."
 msgstr "Image de démarrage d'origine remise."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Could not remove the startup image."
+msgstr "Impossible de retirer l'image de démarrage."
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "Prusa (original)"
@@ -13301,12 +13305,8 @@ msgid "Import from USB drive"
 msgstr "Importer depuis la clé USB"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid ""
-"View\n"
-"Touch the screen to come back"
-msgstr ""
-"Voir\n"
-"Touchez l'écran pour revenir"
+msgid "View\nTouch the screen or press the knob to come back"
+msgstr "Voir\nTouchez l'écran ou appuyez sur la molette pour revenir"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""

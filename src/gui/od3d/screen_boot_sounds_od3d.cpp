@@ -41,11 +41,11 @@ namespace {
         case bi::Check::missing:
             return _("No OD3D_IMG.QOI at the root of the USB drive. Make it on the computer with image-demarrage.html.");
         case bi::Check::too_big:
-            return _("Image too large (640 kB at most). The converter makes a smaller file.");
+            return _("Image too large (640 kB at most). image-demarrage.html makes a smaller file.");
         case bi::Check::not_qoi:
-            return _("This file is not a QOI image. Make it with the converter.");
+            return _("This file is not a QOI image. Make it with image-demarrage.html.");
         case bi::Check::wrong_size:
-            return _("The image must be 480 x 320 pixels. Make it with the converter.");
+            return _("The image must be 480 x 320 pixels. Make it with image-demarrage.html.");
         case bi::Check::corrupt:
             return _("The image file is damaged. Copy it again to the USB drive.");
         case bi::Check::no_space:
@@ -75,6 +75,10 @@ MI_TOUCH_CLICK::MI_TOUCH_CLICK()
 void MI_TOUCH_CLICK::OnChange(size_t) {
     store_setting(us::with_click(od3d_store().od3d_ui_sounds.get(), value()));
     us::play(us::Cue::tap);
+}
+
+void MI_TOUCH_CLICK::Loop() {
+    set_enabled(us::level(od3d_store().od3d_ui_sounds.get()) != us::Level::off);
 }
 
 // Ce que fait chaque mode, d'après sound.cpp : en Silencieux, seules les erreurs graves sonnent encore (critical_alert,
@@ -150,7 +154,7 @@ void MI_BOOT_IMAGE_IMPORT::Loop() {
 }
 
 MI_BOOT_IMAGE_PREVIEW::MI_BOOT_IMAGE_PREVIEW()
-    : IWindowMenuItem(_("View\nTouch the screen to come back"), &img::info_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("View\nTouch the screen or press the knob to come back"), &img::info_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_BOOT_IMAGE_PREVIEW::click(IWindowMenu &) {
     if (!bi::present()) {
@@ -168,8 +172,16 @@ void MI_BOOT_IMAGE_RESET::click(IWindowMenu &) {
         MsgBoxInfo(_("No custom startup image: the printer shows its original screen."), Responses_Ok);
         return;
     }
-    bi::remove();
+    if (!bi::remove()) {
+        us::play(us::Cue::error);
+        MsgBoxWarning(_("Could not remove the startup image."), Responses_Ok);
+        return;
+    }
     MsgBoxInfo(_("Original startup image restored."), Responses_Ok);
+}
+
+void MI_BOOT_IMAGE_RESET::Loop() {
+    lock_while_printing(*this);
 }
 
 ScreenBootImagePreview::ScreenBootImagePreview()

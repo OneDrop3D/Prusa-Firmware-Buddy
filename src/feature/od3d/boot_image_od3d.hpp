@@ -99,6 +99,6 @@ bool draw();
 Check import_from_usb();
 
 /// Retour à l'écran de Prusa
-void remove();
+bool remove(); ///< false : le fichier n'a pas pu être retiré
 
 } // namespace od3d::boot_image

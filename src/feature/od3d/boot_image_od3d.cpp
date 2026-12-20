@@ -5,6 +5,7 @@
 #include <display.hpp>
 #include <utils/abstract_byte_reader.hpp>
 
+#include <cerrno>
 #include <cstdio>
 #include <sys/stat.h>
 
@@ -127,8 +128,8 @@ Check import_from_usb() {
     return Check::ok;
 }
 
-void remove() {
-    ::remove(path);
+bool remove() {
+    return ::remove(path) == 0 || errno == ENOENT;
 }
 
 } // namespace od3d::boot_image

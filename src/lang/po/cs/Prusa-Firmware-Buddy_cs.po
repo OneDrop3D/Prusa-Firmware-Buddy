@@ -12662,7 +12662,7 @@ msgstr "--: na této ose není filtr, nebo ani bez něj není zvlnění."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Finished: %d OK, %d failed, %d skipped."
-msgstr "Hotovo: %d OK, %d selhalo, %d vynecháno."
+msgstr "Hotovo: %d OK, chyby: %d, vynecháno: %d."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "filter removes"

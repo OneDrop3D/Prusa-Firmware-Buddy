@@ -180,6 +180,10 @@ void forget() {
     }
     comp::set_measured_nm_per_c(comp::current_nozzle_key(), 0);
     mesh_memory::forget(); // palpé avec la pente mesurée
+    // CALIB-6 : le panneau et la note quittent la mesure oubliée (« Mesurée », « Enregistré pour cette buse ») pour le
+    // modèle de Prusa revenu
+    measurement.done = 0;
+    last_status = Status::idle;
     ++revisions;
 }
 

@@ -212,7 +212,9 @@ Frame frame(std::span<const leds::ColorRGBW, 3> prusa) {
     for (uint8_t i = 0; i < shown.size(); ++i) {
         out.bar[i] = to_led(scale(shown[i], level));
     }
-    out.bed = to_led(scale(scene_colour(scene, filament), scene.show == Show::printing ? uint8_t(print_level * level / 255) : level));
+    const Rgb bed = scale(scene_colour(scene, filament), scene.show == Show::printing ? uint8_t(print_level * level / 255) : level);
+    out.bed = to_led(bed);
+    out.bed.w = white_of(bed);
     return out;
 }
 

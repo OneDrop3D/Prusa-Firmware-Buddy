@@ -54,6 +54,21 @@ TEST_CASE("barre LED : toute bobine se voit, aucune ne se confond") {
     CHECK(led_colour(0x000060) == 0x0000FF); // bleu marine : bleu
 }
 
+TEST_CASE("bandeau du plateau : la voie blanche, pour un blanc ou un gris seulement") {
+    for (const Color c : { tint::black, tint::white, tint::grey }) {
+        const Rgb led = scale(led_colour(c.raw), print_level);
+        CHECK(white_of(led) > 0);
+        CHECK(white_of(led) == (led & 0xFF));
+    }
+    for (const Color c : { tint::red, tint::orange, tint::yellow, tint::green, tint::blue, tint::violet }) {
+        CHECK(white_of(scale(led_colour(c.raw), print_level)) == 0);
+    }
+    for (int part = 0; part <= 255; ++part) {
+        CHECK(white_of(scene_colour({ Show::heating, uint8_t(part) }, 0)) == 0); // la chauffe garde ses couleurs
+    }
+    CHECK(white_of(0) == 0);
+}
+
 TEST_CASE("barre LED : changement d'outil du MMU, étape par étape") {
     Path path;
     CHECK(path.feed(Move::hold, 0).show == Show::working); // le galet se serre : rien ne dit encore le sens

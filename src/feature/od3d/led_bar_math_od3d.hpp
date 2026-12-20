@@ -53,6 +53,13 @@ constexpr Rgb led_colour(Rgb c) {
     return vivid(r) << 16 | vivid(g) << 8 | vivid(b);
 }
 
+/// La voie blanche du bandeau sous le plateau, pour un blanc ou un gris seulement (retour du 20/12 : fait de rouge, vert et
+/// bleu, il tire sur le rose). En plus des trois autres : rien ne confirme que le bandeau a des LED blanches
+constexpr uint8_t white_of(Rgb c) {
+    const Rgb v = c & 0xFF;
+    return c == v * 0x010101 ? uint8_t(v) : 0;
+}
+
 enum class Show : uint8_t {
     none, ///< rien de nous : ce que montre Prusa
     heating,

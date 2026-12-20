@@ -232,10 +232,10 @@ LEGEND_HUE = "forest"
 
 CATEGORIES = [
     # (identifiant C++, msgid anglais, icône img::)
-    ("classic", "Classic", "home_shape_16x16"),
+    ("classic", "Classic", "display_16x16"),
     ("moods", "Moods", "wizard_16x16"),
     ("teams", "F1 teams", "speed_16x16"),
-    ("drivers", "F1 drivers", "turbine_16x16"),
+    ("drivers", "F1 drivers", "metrics_16x16"),
     ("france", "Team France", "flag_fr_16x11"),
 ]
 

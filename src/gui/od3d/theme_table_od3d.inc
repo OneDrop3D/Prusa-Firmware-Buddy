@@ -36,10 +36,10 @@ teams,
 drivers,
 france,
 #elif defined(OD3D_THEME_CATEGORY_TABLE)
-{ theme::Category::classic, N_("Classic"), &img::home_shape_16x16 },
+{ theme::Category::classic, N_("Classic"), &img::display_16x16 },
 { theme::Category::moods, N_("Moods"), &img::wizard_16x16 },
 { theme::Category::teams, N_("F1 teams"), &img::speed_16x16 },
-{ theme::Category::drivers, N_("F1 drivers"), &img::turbine_16x16 },
+{ theme::Category::drivers, N_("F1 drivers"), &img::metrics_16x16 },
 { theme::Category::france, N_("Team France"), &img::flag_fr_16x11 },
 #elif defined(OD3D_THEME_ZONES)
 { 8, 4, 225, 37, 0, 0xC9CCD0, 45 },

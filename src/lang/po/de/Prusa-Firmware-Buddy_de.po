@@ -12170,7 +12170,7 @@ msgstr "Noch Filament in der Düse. Die Düse heizt nur zum Entladen, dann läuf
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Not applied: MMU %u mm, asked %u"
-msgstr "Nicht übern.: MMU %u mm, soll %u"
+msgstr "Nicht übernommen: MMU %u mm, soll %u"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Saved %u mm (sensor at %u mm)"
@@ -12182,7 +12182,7 @@ msgid ""
 "Not applied: MMU %u, asked %u"
 msgstr ""
 "Vorderes PTFE-Rohr\n"
-"Nicht übern.: MMU %u, soll %u"
+"Nicht übernommen: MMU %u, soll %u"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Rise time"

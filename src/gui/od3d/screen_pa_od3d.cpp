@@ -91,6 +91,75 @@ void pa_progress(StringBuilder &sb, const pa::Status &s) {
     }
 }
 
+string_view_utf8 pa_error_text(const pa::Status &st, StringViewUtf8Parameters<24> &params, style::Tone &tone) {
+    char k[12];
+    string_view_utf8 text;
+    format_k(k, sizeof(k), st.k_e4);
+    tone = style::Tone::danger;
+    switch (st.error) {
+    case pa::Error::printing:
+        text = _("Not while printing.");
+        tone = style::Tone::warning;
+        break;
+    case pa::Error::homing:
+        text = _("Homing failed.");
+        break;
+    case pa::Error::no_room:
+        text = _("No room for the test.");
+        break;
+    case pa::Error::heating:
+        text = _("The nozzle or the bed did not heat up.");
+        break;
+    case pa::Error::leveling:
+        text = _("Bed probing failed.");
+        break;
+    case pa::Error::stopped:
+        text = _("Measurement cancelled.");
+        tone = style::Tone::neutral;
+        break;
+    case pa::Error::weak_signal:
+        text = _("Weak force: pick the best line by eye.");
+        tone = style::Tone::warning;
+        break;
+    case pa::Error::no_crossing:
+    case pa::Error::too_few_points:
+        text = _("Force does not follow K: pick the best line.");
+        tone = style::Tone::warning;
+        break;
+    case pa::Error::out_of_range:
+        text = _("K out of range (%s): pick the best line.").formatted(params, k);
+        tone = style::Tone::warning;
+        break;
+    case pa::Error::low_confidence:
+        text = _("Unsure (K = %s): pick the best line.").formatted(params, k);
+        tone = style::Tone::warning;
+        break;
+    case pa::Error::mmu:
+        text = _("MMU not ready.");
+        break;
+    case pa::Error::load_failed:
+        text = _("Spool not loaded: nothing measured.");
+        break;
+    case pa::Error::no_force:
+        text = _("No force: the nozzle did not touch the bed.");
+        break;
+    case pa::Error::flexible:
+        text = _("Flexible filament: not measured.");
+        tone = style::Tone::warning;
+        break;
+    case pa::Error::no_memory:
+        text = _("Not enough memory, try again later.");
+        break;
+    case pa::Error::not_loaded: // l'écran dit lui-même de charger la bobine ; le bilan de l'assistant, cette phrase
+        text = _("Spool not loaded: nothing measured.");
+        break;
+    default:
+        text = _("Invalid request.");
+        break;
+    }
+    return text;
+}
+
 bool usb_curves() {
     return csv_on;
 }
@@ -260,66 +329,7 @@ void ScreenPa::show_note() {
         text = shown.csv ? _("Measured: K = %s. Curves on the USB drive.").formatted(params, k) : _("Measured: K = %s").formatted(params, k);
         tone = style::Tone::ok;
     } else if (mine && shown.phase == pa::Phase::failed && shown.error != pa::Error::not_loaded) {
-        format_k(k, sizeof(k), shown.k_e4);
-        tone = style::Tone::danger;
-        switch (shown.error) {
-        case pa::Error::printing:
-            text = _("Not while printing.");
-            tone = style::Tone::warning;
-            break;
-        case pa::Error::homing:
-            text = _("Homing failed.");
-            break;
-        case pa::Error::no_room:
-            text = _("No room for the test.");
-            break;
-        case pa::Error::heating:
-            text = _("The nozzle or the bed did not heat up.");
-            break;
-        case pa::Error::leveling:
-            text = _("Bed probing failed.");
-            break;
-        case pa::Error::stopped:
-            text = _("Measurement cancelled.");
-            tone = style::Tone::neutral;
-            break;
-        case pa::Error::weak_signal:
-            text = _("Weak force: pick the best line by eye.");
-            tone = style::Tone::warning;
-            break;
-        case pa::Error::no_crossing:
-        case pa::Error::too_few_points:
-            text = _("Force does not follow K: pick the best line.");
-            tone = style::Tone::warning;
-            break;
-        case pa::Error::out_of_range:
-            text = _("K out of range (%s): pick the best line.").formatted(params, k);
-            tone = style::Tone::warning;
-            break;
-        case pa::Error::low_confidence:
-            text = _("Unsure (K = %s): pick the best line.").formatted(params, k);
-            tone = style::Tone::warning;
-            break;
-        case pa::Error::mmu:
-            text = _("MMU not ready.");
-            break;
-        case pa::Error::load_failed:
-            text = _("Spool not loaded: nothing measured.");
-            break;
-        case pa::Error::no_force:
-            text = _("No force: the nozzle did not touch the bed.");
-            break;
-        case pa::Error::flexible:
-            text = _("Flexible filament: not measured.");
-            tone = style::Tone::warning;
-            break;
-        case pa::Error::no_memory:
-            text = _("Not enough memory, try again later.");
-            break;
-        default:
-            text = _("Invalid request.");
-            break;
-        }
+        text = pa_error_text(shown, params, tone);
     } else if (!reachable(slot)) {
         text = _("Load this spool into the nozzle to measure it.");
         tone = style::Tone::warning;

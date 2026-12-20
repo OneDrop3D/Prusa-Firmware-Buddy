@@ -604,6 +604,13 @@ namespace {
             }
         }
 
+        /// Texte déjà traduit (et mis en forme), copié dans la place qui reste
+        void view(string_view_utf8 s) {
+            if (n + 1 < out.size()) {
+                n += s.copyToRAM(out.data() + n, out.size() - n);
+            }
+        }
+
         /// Libellé traduit en tête de ligne
         void label(const char *msgid) {
             if (n) {
@@ -765,6 +772,42 @@ namespace {
         return written;
     }
 
+    #if HAS_LOADCELL() && HAS_MMU2()
+    /// CALIB-3 : PA, température minimale, MPC en échec : la raison qu'en donne leur écran (« le test n'est pas allé au
+    /// bout » cachait un K trouvé mais peu sûr, à choisir à l'œil) ; par bobine, celle de la dernière mesure, précédée de
+    /// son emplacement. before : écrit avant, s'il y a une raison. false sans raison connue
+    bool measure_reason(Test test, Writer &w, const char *before = "") {
+        StringViewUtf8Parameters<24> params;
+        style::Tone tone = style::Tone::neutral; // le bilan ne montre que la phrase
+        switch (test) {
+        case Test::pa:
+            if (const pa::Status st = pa::status(); st.phase == pa::Phase::failed) {
+                w.add("%s%d: ", before, st.slot + 1);
+                w.view(pa_error_text(st, params, tone));
+                return true;
+            }
+            break;
+        case Test::min_temp:
+            if (const calib::Status st = calib::status(); st.phase == calib::Phase::failed) {
+                w.add("%s%d: ", before, st.slot + 1);
+                w.view(spool_calib_error_text(st.error));
+                return true;
+            }
+            break;
+        case Test::mpc:
+            if (const mpc::TuneStatus st = mpc::tune_status(); st.phase == mpc::Phase::failed) {
+                w.add("%s", before);
+                w.view(mpc_error_text(st.error));
+                return true;
+            }
+            break;
+        default:
+            break;
+        }
+        return false;
+    }
+    #endif
+
     /// Détail d'un test du bilan : ses chiffres, d'avant et d'après
     void build_details(Test test, Writer &w) {
         const calib_registry::Numbers &a = assistant::numbers_after(test);
@@ -779,6 +822,11 @@ namespace {
             && ((test == Test::accel_mount && mount_reason(w)) || (test == Test::shaper_check && shaper_reason(w)) || (test == Test::fan_response && fan_reason(w)))) {
             return;
         }
+        #if HAS_LOADCELL() && HAS_MMU2()
+        if (assistant::result(test) == Result::failed && !shown && measure_reason(test, w)) {
+            return;
+        }
+        #endif
         if (!shown) {
             w.text(N_("No numbers: the test did not finish."));
             return;
@@ -1014,6 +1062,9 @@ namespace {
                 }
                 w.add(")");
             }
+            if (assistant::result(test) == Result::failed) {
+                measure_reason(test, w, "\n"); // CALIB-3 : celle qui a échoué, et pourquoi
+            }
             break;
         case Test::e_jump: {
             // F avant → après avec le K de chaque emplacement, puis la ligne 0,45 × 0,2 qu'elle permet (calculée)
@@ -1130,6 +1181,19 @@ namespace {
                 w.text(N_("not measured"));
             }
         }
+        #if HAS_LOADCELL() && HAS_MMU2()
+        // CALIB-3 : MPC, PA, température minimale : la raison d'un échec, comme leurs écrans
+        for (const Test t : { Test::mpc, Test::pa, Test::min_temp }) {
+            if ((flow.started & test_bit(t)) && assistant::result(t) == Result::failed) {
+                w.add("\n");
+                w.text(name_of(t));
+                w.add(": ");
+                if (!measure_reason(t, w)) {
+                    w.text(N_("not measured"));
+                }
+            }
+        }
+        #endif
         if (done(Test::fan_response)
             && std::any_of(fan_vibration::last().fans.begin(), fan_vibration::last().fans.end(), [](const auto &f) { return f.verdict == vibration::Verdict::worse; })) {
             w.add("\n");

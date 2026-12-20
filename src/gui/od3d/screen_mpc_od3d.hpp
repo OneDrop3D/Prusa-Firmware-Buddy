@@ -15,6 +15,7 @@
 #include <numeric_input_config.hpp>
 #include <WindowItemFormatableLabel.hpp>
 #include <WindowMenuItems.hpp>
+#include <feature/od3d/mpc_od3d.hpp>
 
 namespace od3d {
 
@@ -35,6 +36,9 @@ private:
 
 /// Écran de la calibration du modèle (la pastille de l'en-tête y ramène pendant M306 T)
 ScreenFactory::Creator mpc_calibration_screen();
+
+/// La raison d'un échec de la calibration (son écran, et le bilan de l'assistant : CALIB-3) ; vide pour none
+string_view_utf8 mpc_error_text(mpc::Error e);
 
 /// « Calibrer le modèle MPC » : ouvre l'écran de la calibration
 class MI_MPC_CALIBRATE final : public IWindowMenuItem {

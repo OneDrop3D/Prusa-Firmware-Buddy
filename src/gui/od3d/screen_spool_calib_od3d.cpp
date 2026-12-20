@@ -51,6 +51,46 @@ void open_spool_calib(uint8_t slot) {
     Screens::Access()->Open(ScreenFactory::ScreenWithArg<ScreenSpoolCalib>(slot));
 }
 
+string_view_utf8 spool_calib_error_text(calib::Error e) {
+    string_view_utf8 text;
+    switch (e) {
+    case calib::Error::printing:
+        text = _("Not while printing.");
+        break;
+    case calib::Error::homing:
+        text = _("Homing failed.");
+        break;
+    case calib::Error::no_room:
+        text = _("No room for the test.");
+        break;
+    case calib::Error::heating:
+        text = _("The nozzle or the bed did not heat up.");
+        break;
+    case calib::Error::leveling:
+        text = _("Bed probing failed.");
+        break;
+    case calib::Error::stopped:
+        text = _("Measurement cancelled.");
+        break;
+    case calib::Error::weak_signal:
+        text = _("Force signal too weak: nothing saved.");
+        break;
+    case calib::Error::too_few_points:
+        text = _("Too few steps: nothing saved.");
+        break;
+    case calib::Error::flexible:
+        text = _("Flexible filament: not measured.");
+        break;
+    case calib::Error::not_loaded: // l'écran dit lui-même de charger la bobine ; le bilan de l'assistant, cette phrase
+        text = _("Spool not loaded: nothing measured.");
+        break;
+    default:
+        text = _("Invalid request.");
+        break;
+    }
+    return text;
+}
+
 // ---- Courbe de force ----
 
 SpoolCalibGraph::SpoolCalibGraph(window_t *parent, Rect16 rect, uint8_t slot)
@@ -217,38 +257,7 @@ void ScreenSpoolCalib::show_note() {
     } else if (mine && shown.phase == calib::Phase::done) {
         text = _("Min. temperature measured: %d°").formatted(params, int(shown.value));
     } else if (mine && shown.phase == calib::Phase::failed && shown.error != calib::Error::not_loaded) {
-        switch (shown.error) {
-        case calib::Error::printing:
-            text = _("Not while printing.");
-            break;
-        case calib::Error::homing:
-            text = _("Homing failed.");
-            break;
-        case calib::Error::no_room:
-            text = _("No room for the test.");
-            break;
-        case calib::Error::heating:
-            text = _("The nozzle or the bed did not heat up.");
-            break;
-        case calib::Error::leveling:
-            text = _("Bed probing failed.");
-            break;
-        case calib::Error::stopped:
-            text = _("Measurement cancelled.");
-            break;
-        case calib::Error::weak_signal:
-            text = _("Force signal too weak: nothing saved.");
-            break;
-        case calib::Error::too_few_points:
-            text = _("Too few steps: nothing saved.");
-            break;
-        case calib::Error::flexible:
-            text = _("Flexible filament: not measured.");
-            break;
-        default:
-            text = _("Invalid request.");
-            break;
-        }
+        text = spool_calib_error_text(shown.error);
     } else if (!loaded(slot)) {
         text = _("Load this spool into the nozzle to measure it.");
     } else {

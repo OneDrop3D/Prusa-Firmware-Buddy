@@ -17,6 +17,7 @@
 #include <array>
 #include <utility>
 #include <feature/od3d/pa_od3d.hpp>
+#include <string_view_utf8.hpp>
 #include <utils/string_builder.hpp>
 
 namespace od3d {
@@ -27,6 +28,10 @@ void open_pa(uint8_t slot, bool start = false);
 
 /// Étape d'une mesure du PA en cours (écran PA, et écran Impression pendant la mesure automatique)
 void pa_progress(StringBuilder &sb, const pa::Status &status);
+
+/// La raison d'un échec de la mesure (st.phase == failed) et son ton : son écran, et le bilan de l'assistant (CALIB-3) ;
+/// params garde le K trouvé de « K hors plage » et « Incertain »
+string_view_utf8 pa_error_text(const pa::Status &st, StringViewUtf8Parameters<24> &params, style::Tone &tone);
 
 /// Courbes des mesures exportées sur la clé (F4, F5, F6) : choix commun, gardé jusqu'au redémarrage
 bool usb_curves();

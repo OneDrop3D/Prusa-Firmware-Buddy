@@ -2200,6 +2200,14 @@ void ScreenPreview::click(uint8_t tag) {
 }
 
 void ScreenPreview::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::MEDIA && MediaState_t(int(param)) == MediaState_t::removed) {
+        usb_removed = true;
+    }
+    if (usb_removed && !GetFirstDialog()) { // sous le choix du plateau : quand il se ferme
+        // PAGES-2 : la clé remise peut avoir un autre contenu sous le même nom ; comme l'aperçu de Prusa
+        Screens::Access()->close_screen();
+        return;
+    }
     if (event == GUI_event_t::LOOP || event == GUI_event_t::MEDIA) {
         update_buttons();
     }

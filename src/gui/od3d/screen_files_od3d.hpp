@@ -327,6 +327,7 @@ private:
     print_info::FileInfo info;
     print_info::Slots slots = print_info::own_slots; ///< emplacement de chaque outil du fichier
     std::array<int32_t, print_info::max_tools> left {}; ///< par emplacement du MMU : reste de la bobine et de ses relais [g], -1 inconnu
+    bool usb_removed = false; ///< clé retirée : l'écran se ferme
     bool alert_sounded = false; ///< son d'alerte joué une fois par ouverture (ui_sounds_od3d.hpp)
     std::array<char, 48> name {}; ///< 20 caractères, accents compris (2 octets), et « ... »
     std::array<char, 16> duration {};

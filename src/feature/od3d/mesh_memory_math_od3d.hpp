@@ -94,7 +94,7 @@ enum class Refusal : uint8_t {
 Refusal compare(const Record &stored, const Record &now, uint32_t max_age_s);
 
 /// compare() avant le départ (« Avant l'impression ») : plateau, chambre et buse ne sont pas encore à leur température
-/// de palpage, ils ne comptent qu'au G29 (avec la zone à palper)
+/// de palpage, et le Live Z de l'impression d'avant sera remis à 0 : ils ne comptent qu'au G29 (avec la zone à palper)
 Refusal compare_before_print(const Record &stored, Record now, uint32_t max_age_s);
 
 /// « Maillage : repris » choisi alors que le réglage est désactivé : âge maximal, le plus long que propose le réglage

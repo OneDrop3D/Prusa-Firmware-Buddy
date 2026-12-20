@@ -4,7 +4,7 @@
 /// Un mode pose la vitesse (comme M220). Silencieux bride aussi le ventilateur de pièce (Temperature::manage_fans) et
 /// le plafond de la régulation des ventilateurs de l'enceinte (XBuddyExtension::step) ; le ventilateur du radiateur de
 /// la buse et les secours de surchauffe de l'enceinte ne changent pas. Le mode vaut pour l'impression en cours : le
-/// bridage s'arrête à sa fin (finalize_print), et Prusa remet la vitesse à 100 % au départ de la suivante.
+/// bridage s'arrête à sa fin (finalize_print), et la vitesse revient à 100 % (MOUV-3 : déplacements à la main, USB).
 #pragma once
 
 #include <algorithm>

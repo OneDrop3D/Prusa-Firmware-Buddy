@@ -4002,6 +4002,7 @@ static void _server_set_var(const Request &request) {
     if (variable_identifier == reinterpret_cast<uintptr_t>(&marlin_vars().print_speed)) {
         marlin_vars().print_speed = request.set_variable.uint32_value;
         feedrate_percentage = (int16_t)marlin_vars().print_speed;
+        server.resume.print_speed = marlin_vars().print_speed; // OneDrop3D (MOUV-1) : une vitesse choisie en pause vaut aussi à la reprise
         od3d::speed_mode::waiting = -1; // OneDrop3D (IMP-202) : une vitesse choisie à l'écran remplace le mode en attente
         return;
     }

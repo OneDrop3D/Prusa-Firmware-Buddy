@@ -73,6 +73,7 @@ Refusal compare_before_print(const Record &stored, Record now, uint32_t max_age_
     now.bed_c10 = stored.bed_c10;
     now.chamber_c10 = stored.chamber_c10;
     now.probe_c = stored.probe_c;
+    now.probe_offset_um = stored.probe_offset_um; // MOUV-2 : le Live Z d'avant revient à 0 au départ (marlin_server.cpp)
     return compare(stored, now, max_age_s);
 }
 

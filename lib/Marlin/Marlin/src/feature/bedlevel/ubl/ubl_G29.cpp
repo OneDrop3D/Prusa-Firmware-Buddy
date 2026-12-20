@@ -772,7 +772,9 @@
 
     int num_of_points_to_probe = 0;
     for_each_grid_point([&](const xy_pos_t& pos, int x, int y) {
-      num_of_points_to_probe++;
+      // OneDrop3D (MOUV-11) : comme ci-dessous, sans les points qui ont déjà une valeur (maillage repris, extension)
+      if (z_values[x][y] == 0 || std::isnan(z_values[x][y]))
+        num_of_points_to_probe++;
     });
 
     bool is_initial_probe = true;

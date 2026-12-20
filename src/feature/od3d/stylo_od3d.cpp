@@ -1823,19 +1823,27 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
             return;
         }
         aller(echange.x, echange.y, z_echange); // retour d'un refus : la pointe se règle à l'échange
+        if (!blanc) {
+            // STYLO-1 : la vis se serre avant « Stylo en place ». Le doute est mémorisé dès l'affichage (une coupure de courant
+            // le laisse, step() le relit au démarrage) ; monte_ attend la réponse : gravité et essai à blanc veulent une bague vide
+            od3d_store().od3d_stylo_monte.set(true);
+        }
         const Reponse r = reprise ? Reponse::valider : attendre(Etape::monter); // E6
         if (r == Reponse::arret) {
+            set_monte(monte_ || !blanc); // peut-être vissé : E12
             return;
         }
         if (blanc || r == Reponse::second) {
             if (!blanc) { // essai à blanc, bague vide confirmée : buse 65 mm au-dessus de la feuille, au calage mémorisé
                 const Reponse vide = attendre(Etape::essai_vide);
                 if (vide == Reponse::arret) {
+                    set_monte(true); // STYLO-1 : bague vide pas confirmée
                     return;
                 }
                 if (vide == Reponse::second) {
                     continue; // retour à « Stylo i sur n »
                 }
+                set_monte(monte_); // bague vide : le doute mémorisé est levé
                 blanc = true;
                 st_blanc = true;
                 buse_rond = memorise_xy();

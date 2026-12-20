@@ -38,7 +38,7 @@ private:
     template <size_t... I>
     explicit ScreenChangeSpool(std::index_sequence<I...>);
 
-    void layout();
+    void layout(bool refocus = true); ///< refocus : le focus de départ de l'étape (NAV-12 : pas après un choix touché)
     void finish();
 
     StringViewUtf8Parameters<4> header_params; ///< avant l'en-tête, qui garde le titre formaté

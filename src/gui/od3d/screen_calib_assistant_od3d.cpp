@@ -1680,8 +1680,11 @@ void ScreenCalibAssistant::show() {
     for (uint8_t i = 0; i < std::size(enabled); ++i) {
         enable_button(*this, model.foot, *zones[i], i, enabled[i], printing);
     }
-    // La molette part du bouton utile de l'étape ; « Continuer » le reprend dès qu'il devient possible
-    if (const uint8_t want = uint8_t(buttons_stage ^ (s.a && s.a_enabled ? 0x40 : 0)); focus_stage != want) {
+    // La molette part du bouton utile de l'étape ; « Continuer » le reprend dès qu'il devient possible. NAV-2 : pas à la
+    // proposition, où « Démarrer » suit les tests cochés : cocher ou décocher laisse la molette sur sa tuile (un bouton
+    // éteint sous elle la passe au suivant, Zone::enable)
+    const bool follow_a = flow.stage != Stage::idle && flow.stage != Stage::propose;
+    if (const uint8_t want = uint8_t(buttons_stage ^ (follow_a && s.a && s.a_enabled ? 0x40 : 0)); focus_stage != want) {
         focus_stage = want;
         (s.a && s.a_enabled ? button_a : (!run && s.b && s.b_enabled && flow.stage == Stage::propose ? button_b : (s.c ? button_c : button_b))).SetFocus();
     }

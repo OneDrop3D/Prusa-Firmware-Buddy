@@ -233,6 +233,9 @@ void objects_page(ui::Canvas &c, const ObjectsExample &o) {
     const ObjectState states[] = { ObjectState::canceled, ObjectState::printing, ObjectState::waiting, ObjectState::waiting };
     for (size_t i = 0; i < std::size(boxes); ++i) {
         c.fill(layout::inset(boxes[i], style::pad), object_fill(states[i]));
+        if (states[i] == ObjectState::canceled) {
+            c.border(layout::inset(boxes[i], style::pad), 0, style::danger, style::line_w); // comme ObjectMap
+        }
     }
     c.border(layout::inset(boxes[1], style::pad), 0, style::text_strong, style::border_w);
     ui::header(c, o.m.chrome);

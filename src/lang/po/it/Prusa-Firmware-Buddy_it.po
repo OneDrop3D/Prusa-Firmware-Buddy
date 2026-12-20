@@ -10148,7 +10148,7 @@ msgstr "Inserisci una chiavetta USB"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Files · USB drive"
-msgstr "File · chiavetta USB"
+msgstr "File · chiavetta"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Folder"

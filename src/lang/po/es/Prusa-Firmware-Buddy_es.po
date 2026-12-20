@@ -12664,7 +12664,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "MMU not answering. Tests postponed, still to do: %d."
-msgstr "MMU mudo. Pruebas aplazadas, por hacer: %d."
+msgstr "El MMU no responde. Pruebas aplazadas, por hacer: %d."
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "Homing without the accelerometer, please wait..."

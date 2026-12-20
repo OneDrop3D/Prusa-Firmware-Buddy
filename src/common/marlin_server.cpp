@@ -1201,7 +1201,9 @@ static bool pre_finalize_print([[maybe_unused]] bool finished) {
 #endif
 
     disable_e_steppers();
-    disable_xy_steppers();
+    if (!od3d::stylo::sans_reprise()) { // OneDrop3D (STYLO-8) : mode stylo ou stylo peut-être monté : la tête reste tenue pendant qu'on le dévisse
+        disable_xy_steppers();
+    }
 
     return true;
 }

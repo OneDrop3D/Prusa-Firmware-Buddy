@@ -404,7 +404,7 @@ void action_text(std::span<char> out, Action action, uint8_t slot) {
         break;
     case Action::unload:
         with_slot = N_("Unloading %d");
-        alone = N_("Unloading filament");
+        alone = N_("Unloading");
         break;
     case Action::change:
         alone = N_("Changing filament");
@@ -479,6 +479,12 @@ const char *text() {
         step = s.phase;
     } else if (f.shown()) {
         // Une erreur en cours (elle vient d'être retenue) ou la dernière action échouée : l'étape d'avant l'erreur
+        if (f.action == Action::none) { // erreur sans opération connue : l'étape seule, pas « Filament failed »
+            if (const char *t = step_text(f.step)) {
+                sb.append_string_view(_(t));
+                return out.data();
+            }
+        }
         action_text(action, f.action, f.slot);
         StringViewUtf8Parameters<32> params;
         sb.append_string_view(_("%s failed").formatted(params, action.data()));

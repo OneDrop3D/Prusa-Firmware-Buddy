@@ -11176,7 +11176,7 @@ msgstr "Kontynuuj w tle"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Collision guard\nRepeated hits at the same spot"
-msgstr "Ochrona przed kolizją\nPowtarzające się uderzenia w tym samym miejscu"
+msgstr "Ochrona przed kolizją\nPowtarzające się uderzenia"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""

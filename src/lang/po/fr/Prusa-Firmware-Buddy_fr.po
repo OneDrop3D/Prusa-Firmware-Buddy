@@ -14950,3 +14950,15 @@ msgstr ""
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Probing the bed..."
 msgstr "Palpage du plateau..."
+
+#: src/gui/screen/screen_menu_lights.hpp
+msgid "Status bar"
+msgstr "Barre d'état"
+
+#: src/gui/screen_menu_network.hpp
+msgid "Connection"
+msgstr "Connexion"
+
+#: src/gui/screen_menu_network.hpp
+msgid "Services"
+msgstr "Services"

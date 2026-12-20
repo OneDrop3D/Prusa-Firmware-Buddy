@@ -15534,3 +15534,19 @@ msgstr ""
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Probing the bed..."
 msgstr "Sondeo de la base..."
+
+#: src/gui/screen/screen_menu_lights.hpp
+msgid "Status bar"
+msgstr "Barra de estado"
+
+#: src/gui/screen_menu_network.hpp
+msgid "Connection"
+msgstr "Conexión"
+
+#: src/gui/screen_menu_network.hpp
+msgid "Services"
+msgstr "Servicios"
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+msgid "Attach the accelerometer to the nozzle, then Start (X and Y, about 2 min)."
+msgstr "Fija el acelerómetro a la boquilla y pulsa Iniciar (X e Y, 2 min aprox.)."

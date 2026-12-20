@@ -12,10 +12,14 @@
 #include <option/has_od3d_ui.h>
 #if HAS_OD3D_UI()
     #include <gui/od3d/menu_items_od3d.hpp>
+    #include <gui/od3d/menu_od3d.hpp> // MI_SECTION
 #endif
 #include <printers.h>
 
 using ScreenMenuNetworkBase = BasicScreenMenu<
+#if HAS_OD3D_UI()
+    od3d::MI_SECTION<N_("Connection")>, // OneDrop3D : REG-6, plus de 6 lignes
+#endif
 #if HAS_ESP()
     MI_NET_INTERFACE_t,
 #endif
@@ -24,6 +28,9 @@ using ScreenMenuNetworkBase = BasicScreenMenu<
     MI_WIFI_SETTINGS,
 #endif
     MI_ETH_SETTINGS,
+#if HAS_OD3D_UI()
+    od3d::MI_SECTION<N_("Services")>,
+#endif
 #if BUDDY_ENABLE_CONNECT()
     MI_PRUSA_CONNECT,
 #endif

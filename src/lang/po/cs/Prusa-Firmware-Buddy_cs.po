@@ -15273,3 +15273,15 @@ msgstr ""
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Probing the bed..."
 msgstr "Sondování podložky..."
+
+#: src/gui/screen/screen_menu_lights.hpp
+msgid "Status bar"
+msgstr "Stavový řádek"
+
+#: src/gui/screen_menu_network.hpp
+msgid "Connection"
+msgstr "Připojení"
+
+#: src/gui/screen_menu_network.hpp
+msgid "Services"
+msgstr "Služby"

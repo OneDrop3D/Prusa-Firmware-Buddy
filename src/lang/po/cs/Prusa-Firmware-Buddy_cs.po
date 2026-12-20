@@ -11067,12 +11067,8 @@ msgid "Continue in background"
 msgstr "Pokračovat na pozadí"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid ""
-"Collision guard\n"
-"Pause when the nozzle hits the part"
-msgstr ""
-"Ochrana před nárazem\n"
-"Pauza při nárazu trysky do dílu"
+msgid "Collision guard\nRepeated hits at the same spot"
+msgstr "Ochrana před nárazem\nOpakované nárazy na stejném místě"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
@@ -11111,12 +11107,8 @@ msgid "Warn only"
 msgstr "Jen varovat"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid ""
-"Last hit\n"
-"Peak above the normal force"
-msgstr ""
-"Poslední náraz\n"
-"Vrchol nad běžnou silou"
+msgid "Last pulse\nPeak above the normal force"
+msgstr "Poslední impuls\nVrchol nad běžnou silou"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""

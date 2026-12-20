@@ -11295,12 +11295,8 @@ msgid "Continue in background"
 msgstr "Seguir en segundo plano"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid ""
-"Collision guard\n"
-"Pause when the nozzle hits the part"
-msgstr ""
-"Protección colisión\n"
-"Pausa si la boquilla golpea la pieza"
+msgid "Collision guard\nRepeated hits at the same spot"
+msgstr "Protección colisión\nGolpes repetidos en el mismo punto"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
@@ -11339,12 +11335,8 @@ msgid "Warn only"
 msgstr "Solo avisar"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid ""
-"Last hit\n"
-"Peak above the normal force"
-msgstr ""
-"Último golpe\n"
-"Pico sobre la fuerza normal"
+msgid "Last pulse\nPeak above the normal force"
+msgstr "Último impulso\nPico sobre la fuerza normal"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""

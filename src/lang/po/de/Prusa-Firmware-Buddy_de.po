@@ -11377,12 +11377,8 @@ msgid "Continue in background"
 msgstr "Im Hintergrund fortsetzen"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid ""
-"Collision guard\n"
-"Pause when the nozzle hits the part"
-msgstr ""
-"Kollisionsschutz\n"
-"Pause, wenn die Düse das Teil trifft"
+msgid "Collision guard\nRepeated hits at the same spot"
+msgstr "Kollisionsschutz\nWiederholte Stöße an derselben Stelle"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
@@ -11421,12 +11417,8 @@ msgid "Warn only"
 msgstr "Nur warnen"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid ""
-"Last hit\n"
-"Peak above the normal force"
-msgstr ""
-"Letzter Stoß\n"
-"Spitze über der Normalkraft"
+msgid "Last pulse\nPeak above the normal force"
+msgstr "Letzter Impuls\nSpitze über der Normalkraft"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""

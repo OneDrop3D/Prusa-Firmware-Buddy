@@ -64,7 +64,7 @@ namespace {
 } // namespace
 
 MI_COLLISION::MI_COLLISION()
-    : IWindowMenuItem(_("Collision guard\nPause when the nozzle hits the part"), &img::nozzle_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : IWindowMenuItem(_("Collision guard\nRepeated hits at the same spot"), &img::nozzle_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
 void MI_COLLISION::click(IWindowMenu &) {
     open_screen<ScreenCollision>();
@@ -99,7 +99,7 @@ bool MI_COLLISION_ACTION::on_item_selected(const OnItemSelectedArgs &args) {
 }
 
 MI_COLLISION_LAST::MI_COLLISION_LAST()
-    : MenuItemAutoUpdatingLabel(_("Last hit\nPeak above the normal force"), "%d g", [](auto *) -> int {
+    : MenuItemAutoUpdatingLabel(_("Last pulse\nPeak above the normal force"), "%d g", [](auto *) -> int {
         return co::last_peak_g();
     }) {
     SetIconId(&img::metrics_16x16);

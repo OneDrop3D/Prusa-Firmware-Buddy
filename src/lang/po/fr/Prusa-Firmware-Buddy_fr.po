@@ -11136,8 +11136,8 @@ msgid "Continue in background"
 msgstr "Continuer en arrière-plan"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid "Collision guard\nPause when the nozzle hits the part"
-msgstr "Sécurité collision\nPause si la buse heurte la pièce"
+msgid "Collision guard\nRepeated hits at the same spot"
+msgstr "Sécurité collision\nChocs répétés au même endroit"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Collision guard\nLoad cell, during prints only"
@@ -11164,8 +11164,8 @@ msgid "Warn only"
 msgstr "Prévenir seulement"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid "Last hit\nPeak above the normal force"
-msgstr "Dernier choc\nPic au-dessus de la normale"
+msgid "Last pulse\nPeak above the normal force"
+msgstr "Dernière impulsion\nPic au-dessus de la normale"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""

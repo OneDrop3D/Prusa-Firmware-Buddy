@@ -57,10 +57,6 @@ void set_record(uint8_t slot, const Record &r) {
     }
 }
 
-void clear(uint8_t slot) {
-    set_record(slot, Record {});
-}
-
 float filament_accel_for(uint8_t slot) {
     const Record r = record(slot);
     const float k = pa::k_for_slot(slot).value_or(pressure_advance::get_axis_e_config().pressure_advance);
@@ -268,6 +264,19 @@ void request_stop() {
 
 const LastRun &last_run() {
     return last;
+}
+
+void clear(uint8_t slot) {
+    set_record(slot, Record {});
+    // CALIB-5, CALIB-6 : la dernière mesure de cet emplacement part avec lui (nouvelle bobine, « Effacer ») : ni sa
+    // courbe, ni sa note
+    if (!running && last.slot == slot) {
+        last.slot = 0xff;
+    }
+    if (!running && st_slot == slot) {
+        st_phase = Phase::idle;
+    }
+    ++revisions;
 }
 
 void calibrate(uint8_t slot) {

@@ -1346,9 +1346,15 @@ bool confirm_stop_measure() {
     if (MsgBoxQuestion(_("Stop this measurement? The assistant goes on with the next one."), Responses_YesNo, 1) != Response::Yes) {
         return false;
     }
-    assistant::request_skip(p.index); // « passée » au bilan, pas un échec
-    stop_asked();
-    return true;
+    // CALIB-4 : la mesure a pu finir pendant la question. L'assistant n'arrête que l'étape vue, et seulement si sa mesure
+    // tourne (stop_current()) ; jamais l'arrêt de l'écran, qui resterait posé et ferait échouer la mesure suivante
+    if (const assistant::Progress now = assistant::progress(); now.running && now.runs == p.runs && now.index == p.index) {
+        flow.skip_index = p.index; // redemandé tant qu'elle n'a pas commencé, comme « Passer ce test »
+        flow.skip_runs = p.runs;
+        assistant::request_skip(p.index); // « passée » au bilan, pas un échec
+        stop_asked();
+    }
+    return false;
 }
 
 string_view_utf8 calibration_assistant_name() {

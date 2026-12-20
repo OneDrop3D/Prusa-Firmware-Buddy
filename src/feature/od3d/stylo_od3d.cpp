@@ -2196,6 +2196,7 @@ bool reprise_attend_porte() {
 }
 
 void avant_butees(float y) {
+    static bool attente = false; // STYLO-1 : la levée et la repose de l'attente ci-dessous repassent par ici
     if (bride && (porte() != DoorSensor::State::door_closed || !(actif || vis_montee()))) {
         // La porte vient de s'ouvrir, ou la vis d'être retirée (T179), et step() ne l'a pas encore vu : la butée avant ne
         // rogne pas ce mouvement
@@ -2203,21 +2204,38 @@ void avant_butees(float y) {
     }
     // T172 : seulement pour un G-code du tracé (en_gcode : idle() y traite l'arrêt) ; jamais pour un trajet de la boucle
     // de Prusa (parcage, reprise), qui ne peut pas attendre : la butée le borne, et step() juge ce qui est parti
-    if (actif && st_trace && !en_code_m && en_gcode() && porte() == DoorSensor::State::door_closed && !arret()) {
+    if (actif && st_trace && !en_code_m && !attente && en_gcode() && porte() == DoorSensor::State::door_closed && !arret()) {
         // y_en_vol() avant que fin_y ne prenne ce mouvement ; son départ est la tête de file
         switch (decider_porte(y_en_vol(), std::min(Planner::position_float.y, y), y_porte)) {
-        case Porte::arreter: // la porte s'est fermée sur un départ déjà dans la zone (step() ne l'avait pas encore vue)
+        case Porte::arreter: { // la porte s'est fermée sur un départ déjà dans la zone (step() ne l'avait pas encore vue)
+            // STYLO-1 : fermée depuis moins de 30 ms (C6 ; R8 : peut-être une lecture parasite), le filtre tranche d'abord, sans
+            // rien bouger de neuf : idle(), où step() arrête net si elle reste fermée (doit_arreter : tête dans la zone)
+            const uint32_t debut = ticks_ms();
+            while (!porte_fermee_stable() && porte() == DoorSensor::State::door_closed && !arret() && ticks_diff(ticks_ms(), debut) < 2 * porte_stable_ms) {
+                idle(true);
+            }
+            if (arret()) {
+                break; // arrêté net pendant l'attente : ce mouvement est refusé par le planificateur (draining)
+            }
+            if (porte() != DoorSensor::State::door_closed) {
+                debrider(); // lecture parasite, porte vue ouverte : ce mouvement part, sans être rogné
+                break;
+            }
             if (porte_fermee_stable()) {
                 arreter_porte(); // ce mouvement est ensuite refusé par le planificateur, qui se vide (draining)
                 break;
             }
-            // C6 : fermée depuis moins de 30 ms : ce mouvement attend comme pour la zone ; si la porte le reste, step() arrête
-            // net pendant l'attente (la file finit dans la zone), sinon il repart après le décompte
+            // C6 : capteur qui hésite encore (ni fermée stable, ni ouverte) : ce mouvement attend comme pour la zone ; si la
+            // porte reste fermée, step() arrête net pendant l'attente (la file finit dans la zone), sinon il repart après le
+            // décompte
             [[fallthrough]];
+        }
         case Porte::attendre: { // la file (hors de la zone) se finit pendant « Rouvrez la porte », puis il part seul
             // R5 : la file finie, la pointe se lève (rien ne reste posé sur le papier pendant l'attente), puis, porte rouverte
-            // et décompte passé, elle se repose au même endroit avant ce mouvement. Ces deux mouvements en Z repassent par
-            // ici (Y de la tête, hors de la zone : rien à attendre) ; la position revient exacte, ce mouvement part d'elle.
+            // et décompte passé, elle se repose au même endroit avant ce mouvement. STYLO-1 : ces deux mouvements en Z
+            // repassent par ici sans rien décider (attente) : venus de « arreter », tête dans la zone, ils y retombaient, un
+            // niveau de pile de plus à chaque fois, file vide, jusqu'aux 30 ms. step() juge pendant eux et pendant l'attente
+            // (arrêt net si la porte reste fermée et la tête dans la zone) ; la position revient exacte, ce mouvement part d'elle.
             // Pile de Marlin (5 440 o) : la file est vidée d'abord, ici (synchronize : 16 o avant idle()) ; sinon, file
             // pleine, le relevé attendrait une place dans idle() au fond de la planification imbriquée (prepare_move_to et
             // buffer_segment une seconde fois : 240 o de plus que l'attente d'un G1, .su de la CI 49124336975)
@@ -2225,6 +2243,7 @@ void avant_butees(float y) {
             const float z = current_position.z;
             // C2 : porte refermée pendant la repose (step() a remis la butée) : on recommence, lever puis « Rouvrez la
             // porte » ; sinon la butée rognait ce trait sans rien dire. Arrêt pendant l'attente : refusé, comme le mouvement
+            attente = true;
             do {
                 do_blocking_move_to_z(z + levee_attente, vitesse_z);
                 if (!attendre_porte(Etape::porte_fermee) || arret()) {
@@ -2232,6 +2251,7 @@ void avant_butees(float y) {
                 }
                 do_blocking_move_to_z(z, vitesse_z);
             } while (porte() == DoorSensor::State::door_closed && !arret());
+            attente = false;
             break;
         }
         case Porte::continuer:

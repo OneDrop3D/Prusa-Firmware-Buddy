@@ -13857,7 +13857,7 @@ msgid ""
 "then copy it to the USB drive root."
 msgstr ""
 "OD3D_IMG.QOI mit dem Konverter erstellen,\n"
-"dann ins Hauptverzeichnis des USB kopieren."
+"dann in den Stammordner des USB-Sticks kopieren."
 
 #: src/gui/od3d/screen_settings_od3d.hpp
 msgid ""
@@ -15406,7 +15406,7 @@ msgstr "Ignorieren"
 
 #: src/gui/od3d/page_home_od3d.cpp
 msgid "No file at the root"
-msgstr "Keine Datei im Hauptordner"
+msgstr "Keine Datei im Stammordner"
 
 #: src/gui/od3d/page_home_od3d.cpp
 msgid "View print"

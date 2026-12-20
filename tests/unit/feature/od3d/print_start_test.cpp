@@ -16,3 +16,10 @@ TEST_CASE("od3d départ : seul « Associer les couleurs » impose l'association 
         CHECK_FALSE(asks_mapping(PreviewSkipIfAble::all, reset)); // PrusaLink, Connect
     }
 }
+
+TEST_CASE("od3d départ : refusé pendant une autre opération, comme print_start() (PAGES-8)", "[od3d][print_start]") {
+    CHECK(accepted(false, false, false)); // rien d'ouvert
+    CHECK_FALSE(accepted(true, false, false)); // chargement masqué, « Patientez » réduit
+    CHECK(accepted(true, true, false)); // aperçu ouvert par le réseau
+    CHECK(accepted(true, false, true)); // impression finie : réimpression, autre fichier
+}

@@ -26,6 +26,7 @@
 #include <feature/od3d/mesh_memory_od3d.hpp>
 #include <feature/od3d/plate_od3d.hpp>
 #include <feature/od3d/preset_priority_od3d.hpp>
+#include <feature/od3d/print_start_math_od3d.hpp>
 #include <feature/od3d/heat_soak_od3d.hpp>
 #include <feature/od3d/speed_mode_od3d.hpp>
 #include <feature/od3d/store_od3d.hpp>
@@ -150,8 +151,11 @@ namespace {
     }
 
     bool can_print() {
-        // Comme le serveur : un nouveau départ est accepté aussi après une impression finie ou arrêtée
-        return marlin_vars().media_inserted && !marlin_client::is_printing();
+        // Comme le serveur : un nouveau départ est accepté aussi après une impression finie ou arrêtée, mais pas pendant une
+        // autre opération (chargement masqué, « Patientez » réduit), où il ne faisait rien, sans le dire (PAGES-8)
+        return marlin_vars().media_inserted && !marlin_client::is_printing() && marlin_vars().peek_fsm_states([](const fsm::States &states) {
+            return print_start::accepted(states.get_top().has_value(), states.is_active(ClientFSM::PrintPreview), states.is_active(ClientFSM::Printing));
+        });
     }
 
     /// Emplacement de chaque outil du fichier : celui que le départ lui donnera (spool_assign::apply, même règle)

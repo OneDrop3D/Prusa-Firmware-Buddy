@@ -12,4 +12,10 @@ constexpr bool asks_mapping(marlin_server::PreviewSkipIfAble skip, marlin_server
     return skip == marlin_server::PreviewSkipIfAble::preview && reset == marlin_server::ResetToolMapping::yes;
 }
 
+/// PAGES-8 : marlin_server::print_start() refuse, sans rien dire, tant qu'une autre machine à états est ouverte ; sauf
+/// l'aperçu d'une impression ou une impression finie
+constexpr bool accepted(bool any_fsm, bool preview, bool printing) {
+    return !any_fsm || preview || printing;
+}
+
 } // namespace od3d::print_start

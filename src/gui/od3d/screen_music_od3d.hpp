@@ -55,6 +55,7 @@ private:
     bool media = false; ///< clé présente au dernier passage
     bool pending = false; ///< M1991 envoyé, pas encore commencé
     uint16_t runs_at_request = 0;
+    uint32_t request_ms = 0; ///< quand M1991 a été envoyé (H04-6 : « Démarrage... » ne reste pas si M1991 a disparu de la file)
     bool shown_playing = false;
     music::Status shown_status = music::Status::idle;
     bool shown_pending = false;

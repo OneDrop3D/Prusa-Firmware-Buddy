@@ -10057,7 +10057,7 @@ msgstr "Przypisz kolory"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Adjust"
-msgstr "Reguluj"
+msgstr "Parametry"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Stop print"
@@ -10235,7 +10235,7 @@ msgstr "Zużycie"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Preload"
-msgstr "Załaduj"
+msgstr "Do MMU"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Eject"
@@ -10247,7 +10247,7 @@ msgstr "Tnij"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Close"
-msgstr "Zamk."
+msgstr "Zamknij"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Insert a spool"
@@ -10267,7 +10267,7 @@ msgstr "Silniki"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Open >"
-msgstr "Otwórz>"
+msgstr "Otwórz >"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Press. adv."
@@ -10283,7 +10283,7 @@ msgstr "Silniki MMU"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Pulley"
-msgstr "Radeł"
+msgstr "Radełko"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "soon: MMU firmware"
@@ -10295,11 +10295,11 @@ msgstr "Czyść"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Selector"
-msgstr "Selector"
+msgstr "Wybierak"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Idler"
-msgstr "Idler"
+msgstr "Docisk"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Free"
@@ -10316,7 +10316,7 @@ msgstr "pozycja: %d"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "idler free"
-msgstr "idler wolny"
+msgstr "docisk wolny"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
@@ -10401,7 +10401,7 @@ msgstr "Krok"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "tap to go there"
-msgstr "dotknij: idź tam"
+msgstr "dotknij celu"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Not while printing."
@@ -10440,7 +10440,7 @@ msgstr ""
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
 msgid "pressed on %d (free %d s)"
-msgstr "docisk na %d (wolny %d s)"
+msgstr "docisk na %d (wolny za %d s)"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid ""
@@ -10762,7 +10762,7 @@ msgstr "Nagrzewanie dyszy do %d°"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Purging..."
-msgstr "Purge..."
+msgstr "Czyszczenie..."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Homing and moving..."
@@ -10865,7 +10865,7 @@ msgstr "Obliczanie modelu"
 #: src/gui/od3d/screen_mpc_od3d.cpp
 #, c-format
 msgid "In progress: %d %%"
-msgstr "W toku: %d %%"
+msgstr "W toku: %d%%"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Model saved: MPC can now be chosen"
@@ -10929,7 +10929,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Stop the slow cool-down? The bed heater turns off."
-msgstr "Zatrzymać wolne chłodzenie? Stół zostanie wyłączony."
+msgstr "Zatrzymać powolne chłodzenie? Stół się wyłączy."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid ""
@@ -10937,7 +10937,7 @@ msgid ""
 "Bed drop at each step"
 msgstr ""
 "Stopień\n"
-"Spadek stołu na każdym stopniu"
+"Spadek temp. stołu na każdym stopniu"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid ""
@@ -10965,7 +10965,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "A nozzle is heating: the slow cool-down only drives a bed left alone."
-msgstr "Dysza się grzeje: powolne chłodzenie steruje tylko samotnym stołem."
+msgstr "Dysza się grzeje: powolne chłodzenie działa tylko, gdy żadna dysza nie grzeje."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "The bed is already below the floor temperature."
@@ -10989,7 +10989,7 @@ msgstr "limit"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "slow cool"
-msgstr "wolne ch."
+msgstr "powolne"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "both"
@@ -11001,7 +11001,7 @@ msgstr ", filtr"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "slow cool-down"
-msgstr "wolne chłodz."
+msgstr "powolne chł."
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid ""
@@ -11009,7 +11009,7 @@ msgid ""
 "Pushed back exactly on return"
 msgstr ""
 "Retrakcja\n"
-"Cofnięta dokładnie przy powrocie"
+"Oddana dokładnie przy powrocie"
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid "Clean resume"
@@ -11143,7 +11143,7 @@ msgstr "Niepewne (K = %s): wybierz linię."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Prints one test line per K at the bed front."
-msgstr "Drukuje linię testową na K z przodu."
+msgstr "Drukuje linię testową dla każdego K z przodu."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
@@ -11262,7 +11262,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Collision guard"
-msgstr "Ochrona kolizji"
+msgstr "Ochrona: kolizje"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
@@ -11270,7 +11270,7 @@ msgid ""
 "Thresholds 1000 / 600 / 400 g"
 msgstr ""
 "Czułość\n"
-"Próg 1000 / 600 / 400 g"
+"Progi 1000 / 600 / 400 g"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
@@ -11278,7 +11278,7 @@ msgid ""
 "On repeated hits"
 msgstr ""
 "Akcja\n"
-"Przy kolejnych"
+"Powtórne uderzenia"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Pause the print"
@@ -11302,7 +11302,7 @@ msgid ""
 "Tap under the nozzle 3 times"
 msgstr ""
 "Test przy zimnej dyszy\n"
-"Uderz 3 razy pod dyszą"
+"Uderz 3 razy w dyszę od dołu"
 
 #: src/feature/od3d/pa_od3d.cpp
 #, c-format
@@ -11462,7 +11462,7 @@ msgstr "ładow."
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "priming"
-msgstr "purge"
+msgstr "czyszcz."
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Wait"
@@ -11603,7 +11603,7 @@ msgstr "Odmowa: filament w ekstruderze"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Refused: filament in the selector"
-msgstr "Odmowa: filament w selektorze"
+msgstr "Odmowa: filament w wybieraku"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Tube under 341 mm: unchanged"
@@ -11698,7 +11698,7 @@ msgstr "PTFE prz."
 
 #: src/gui/od3d/screen_progress_od3d.cpp
 msgid "Stop purging"
-msgstr "Zatrzymaj purge"
+msgstr "Stop czyszczenia"
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid "Nozzle standby"
@@ -11872,7 +11872,8 @@ msgid ""
 "Write MMU firmware %s from the printer? Do not unplug anything until it is "
 "verified."
 msgstr ""
-"Zapisać firmware MMU %s z drukarki? Niczego nie odłączaj do weryfikacji."
+"Zapisać firmware MMU %s z drukarki? Niczego nie odłączaj do końca"
+" weryfikacji."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
@@ -11904,7 +11905,7 @@ msgstr "oś %c"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Remove the silicone sock from the nozzle."
-msgstr "Zdejmij silikonową skarpetkę z dyszy."
+msgstr "Zdejmij silikonową skarpetę z dyszy."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
@@ -11919,8 +11920,8 @@ msgid ""
 "Remove the accelerometer from the nozzle, then put the silicone sock back on"
 " it. The nozzle heats only after that."
 msgstr ""
-"Zdejmij akcelerometr z dyszy i załóż z powrotem silikonową skarpetkę. Dysza "
-"nagrzeje się dopiero potem."
+"Zdejmij akcelerometr z dyszy i załóż z powrotem silikonową skarpetę."
+" Dysza nagrzeje się dopiero potem."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Remove the accelerometer from the nozzle."
@@ -12010,8 +12011,8 @@ msgstr ""
 msgid ""
 "The saved bed mesh is cleared: the next print probes the whole print area."
 msgstr ""
-"Zapisana siatka stołu zostanie usunięta: następny druk zsonduje cały obszar "
-"druku."
+"Zapisana siatka stołu została usunięta: następny druk zsonduje cały"
+" obszar druku."
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Failed: sensor not reached within 1000 mm"
@@ -12092,7 +12093,7 @@ msgid ""
 "Part fan response\n"
 "Measured, sets the fan lead"
 msgstr ""
-"Odpowiedź wentylatora\n"
+"Reakcja wentylatora\n"
 "Zmierzona, ustawia wyprzedzenie"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -12173,11 +12174,11 @@ msgstr "tam"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "back"
-msgstr "wstecz"
+msgstr "z powr."
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Nozzle expansion"
-msgstr "Rozszerzanie dyszy"
+msgstr "Rozszerz. dyszy"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Bed to 60°C and steady, homing, nozzle cleaning... %d%%"
@@ -12273,8 +12274,8 @@ msgid ""
 "Faster prints, not finer ones. For a fine part, keep Prusa's value (Clear). "
 "Measure: jumps at the purge spot, ~60 mm, 1 min."
 msgstr ""
-"Szybciej, nie ładniej. Dla ładnego wydruku zostaw wartość Prusa (Usuń). "
-"Pomiar: skoki w miejscu purge, ~60 mm, 1 min."
+"Szybciej, nie ładniej. Dla ładnego wydruku zostaw wartość Prusa"
+" (Usuń). Pomiar: skoki w miejscu czyszczenia, ~60 mm, 1 min."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid ""
@@ -12286,7 +12287,7 @@ msgstr ""
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Accel"
-msgstr "Skok"
+msgstr "Przysp."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Fil. accel."
@@ -12495,7 +12496,7 @@ msgstr "Pominięto: do zrobienia następnym razem."
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Finished: %d OK, %d failed, %d skipped. Touch a test for its numbers."
 msgstr ""
-"Zakończono: %d OK, %d błędów, %d pominiętych. Dotknij testu po liczby."
+"Zakończono: %d OK, błędy: %d, pominięte: %d. Dotknij testu po liczby."
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Bed heating to %d°C: %d°C"
@@ -12523,7 +12524,7 @@ msgstr "Nagrzewanie dyszy do %d°C: %d°C"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Purge line"
-msgstr "Linia purge"
+msgstr "Linia czyszcząca"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Bed at %d°C, letting it settle"
@@ -12802,7 +12803,7 @@ msgid ""
 "Lower is quieter; Off: the bed may drop"
 msgstr ""
 "Trzymanie silnika Z\n"
-"Niżej = ciszej; Off: stół może opaść"
+"Niżej = ciszej; Wył.: stół może opaść"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accel. mount"
@@ -12858,7 +12859,7 @@ msgstr "--: brak filtra na tej osi lub brak drgań nawet bez niego."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Finished: %d OK, %d failed, %d skipped."
-msgstr "Koniec: %d OK, %d błędów, %d pominiętych."
+msgstr "Koniec: %d OK, błędy: %d, pominięte: %d."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "filter removes"
@@ -13044,7 +13045,7 @@ msgid ""
 "Prime inside the infill first"
 msgstr ""
 "Czyste wznowienie\n"
-"Najpierw zagruntuj w wypełnieniu"
+"Najpierw napełnij dyszę w wypełnieniu"
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid ""
@@ -13059,8 +13060,8 @@ msgid ""
 "Purge\n"
 "Small, inside the infill"
 msgstr ""
-"Purge\n"
-"Mały, w wypełnieniu"
+"Czyszczenie\n"
+"Małe, w wypełnieniu"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
@@ -13223,7 +13224,7 @@ msgstr "Melodia"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid "Enter AC, BD and AD measured on the test piece first."
-msgstr "Najpierw wpisz AC, BD i AD zmierzone na kształtce testowej."
+msgstr "Najpierw wpisz AC, BD i AD zmierzone na próbce."
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Mark ready"
@@ -13531,8 +13532,8 @@ msgid ""
 "Import OD3D_IMG.QOI from the USB drive? It takes a few seconds; the screen "
 "does not move meanwhile."
 msgstr ""
-"Zaimportować OD3D_IMG.QOI z pendrive'a? To potrwa kilka sekund; ekran w tym "
-"czasie się nie zmienia."
+"Zaimportować OD3D_IMG.QOI z pamięci USB? To potrwa kilka sekund;"
+" ekran w tym czasie się nie zmienia."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""
@@ -13547,8 +13548,8 @@ msgid ""
 "No OD3D_IMG.QOI at the root of the USB drive. Make it on the computer with "
 "image-demarrage.html."
 msgstr ""
-"Brak OD3D_IMG.QOI w katalogu głównym pendrive'a. Przygotuj go na komputerze "
-"w image-demarrage.html."
+"Brak OD3D_IMG.QOI w katalogu głównym pamięci USB. Przygotuj go na"
+" komputerze w image-demarrage.html."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Image too large (640 kB at most). The converter makes a smaller file."
@@ -13564,7 +13565,7 @@ msgstr "Obraz musi mieć 480 x 320 pikseli. Przygotuj go konwerterem."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "The image file is damaged. Copy it again to the USB drive."
-msgstr "Plik obrazu jest uszkodzony. Skopiuj go ponownie na pendrive."
+msgstr "Plik obrazu jest uszkodzony. Skopiuj go ponownie do pamięci USB."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Not enough room in the printer memory for this image."
@@ -13588,11 +13589,11 @@ msgstr "Prusa (oryginalna)"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "Bambu smooth PEI"
-msgstr "Bambu gładki"
+msgstr "Bambu gładka"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "Bambu textured PEI"
-msgstr "Bambu teksturowany"
+msgstr "Bambu teksturowana"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid ""
@@ -13612,7 +13613,7 @@ msgid ""
 "Cold plates: lower bed when printing"
 msgstr ""
 "Płyta na stole\n"
-"Zimna: niższy stół przy druku"
+"Zimna: chłodniejszy stół"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "PLA bed\nLimit, or exact for a Cold file"
@@ -13637,7 +13638,7 @@ msgstr "Zespoły F1"
 
 #: src/gui/od3d/theme_table_od3d.inc
 msgid "F1 drivers"
-msgstr "Piloci F1"
+msgstr "Kierowcy F1"
 
 #: src/gui/od3d/theme_table_od3d.inc
 msgid "Team France"
@@ -13654,7 +13655,7 @@ msgstr "Rugby"
 #: src/gui/od3d/screen_themes_od3d.cpp
 #, c-format
 msgid "%d themes"
-msgstr "%d motywy"
+msgstr "motywy: %d"
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "1 theme"
@@ -13862,7 +13863,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Tap under the nozzle now."
-msgstr "Teraz stuknij pod dyszą."
+msgstr "Teraz stuknij w dyszę od dołu."
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "%d hits seen: the collision guard works."
@@ -13954,7 +13955,7 @@ msgstr "Moje motywy"
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "Put .od3t theme files in the OD3D_THEMES folder of the USB stick."
-msgstr "Umieść pliki motywów .od3t w folderze OD3D_THEMES na pendrivie USB."
+msgstr "Umieść pliki motywów .od3t w folderze OD3D_THEMES w pamięci USB."
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "Import all"
@@ -14274,7 +14275,7 @@ msgstr "Rysowanie · pisak %d z %d"
 
 #: src/gui/od3d/page_printing_od3d.cpp
 msgid "Pressure"
-msgstr "Docisk"
+msgstr "Nacisk"
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "Pen drawing"
@@ -14319,7 +14320,7 @@ msgstr "Nie można anulować"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Ending purge..."
-msgstr "Koniec purge..."
+msgstr "Koniec czyszczenia..."
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Finishing G-code"
@@ -14351,19 +14352,19 @@ msgstr "Powrót do radełka"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Selector to rest"
-msgstr "Selektor parkuje"
+msgstr "Wybierak parkuje"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Selector back"
-msgstr "Powrót selektora"
+msgstr "Powrót wybieraka"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Releasing the idler"
-msgstr "Zwalnianie idlera"
+msgstr "Zwalnianie docisku"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Clamping the idler"
-msgstr "Dociskanie idlera"
+msgstr "Uruchamianie docisku"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Filament unloaded?"
@@ -14473,16 +14474,16 @@ msgid ""
 "Same base, new sheet?\n"
 "No homing, no bed measurement."
 msgstr ""
-"Ta sama baza, nowa kartka?\n"
+"Ta sama podstawa, nowa kartka?\n"
 "Bez bazowania i pomiaru stołu."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Same base"
-msgstr "Ta baza"
+msgstr "Ta sama"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Base moved"
-msgstr "Baza ruszona"
+msgstr "Przesunięta"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14497,7 +14498,7 @@ msgid ""
 "Remove the base and the sheet.\n"
 "The nozzle will touch the bare bed."
 msgstr ""
-"Zdejmij bazę i kartkę.\n"
+"Zdejmij podstawę i kartkę.\n"
 "Dysza dotknie pustego stołu."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14792,7 +14793,7 @@ msgstr "%d cykli (~%d min)"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Into the selector"
-msgstr "Wejście do selektora"
+msgstr "Wejście do wybieraka"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Arriving at the extruder"
@@ -14808,7 +14809,7 @@ msgstr "Przesuw w rurce"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Idler or extruder"
-msgstr "Idler lub ekstruder"
+msgstr "Docisk lub ekstruder"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "The MMU had an error."
@@ -14890,11 +14891,11 @@ msgstr "Filament w ekstruderze. Najpierw go wyładuj."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Filament in the selector. Unload it first."
-msgstr "Filament w selektorze. Najpierw go wyładuj."
+msgstr "Filament w wybieraku. Najpierw go wyładuj."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "The 1st cycle places the selector: it is not timed."
-msgstr "1. cykl ustawia selektor: nie jest mierzony."
+msgstr "1. cykl ustawia wybierak: nie jest mierzony."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Stop asked: end of the current cycle."
@@ -14964,7 +14965,7 @@ msgid ""
 "clean the sheet"
 msgstr ""
 "Garb X%d Y%d:\n"
-"oczyść arkusz"
+"oczyść płytę"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format
@@ -15164,7 +15165,7 @@ msgid ""
 "Printing and ramming of each one"
 msgstr ""
 "Temperatury szpul\n"
-"Druk i ramming każdej z nich"
+"Druk i wyciskanie każdej z nich"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
@@ -15182,7 +15183,7 @@ msgid ""
 "Ramming, before a change"
 msgstr ""
 "Szpula %d, %s\n"
-"Ramming, przed zmianą"
+"Wyciskanie, przed zmianą"
 
 #: src/gui/od3d/status_sheet_od3d.cpp
 msgid "Hide"
@@ -15236,7 +15237,7 @@ msgstr "Wersja %s\nWłóż pamięć USB"
 
 #, c-format
 msgid "Version %s\nDownloading: %d %%"
-msgstr "Wersja %s\nPobieranie: %d %%"
+msgstr "Wersja %s\nPobieranie: %d%%"
 
 #, c-format
 msgid "Install version %s\nWaits for an idle, cold printer"
@@ -15287,7 +15288,7 @@ msgstr ""
 "Zakończ i ponów wydruk."
 
 msgid "Unlock the printer"
-msgstr "Odblokuj drukarkę"
+msgstr "Zdejmij ograniczenia"
 
 msgid ""
 "Speed limits\n"

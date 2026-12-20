@@ -7058,7 +7058,7 @@ msgstr "Hebe Bett an"
 
 #: src/gui/screen/screen_filament_change.cpp:29
 msgid "Ramming"
-msgstr "Ramme"
+msgstr "Ramming"
 
 #: src/gui/screen/openprinttag/screen_opt_tag_list.cpp:45
 msgid "Read OpenPrintTag"
@@ -10191,7 +10191,7 @@ msgstr "Temperaturen"
 
 #: src/gui/od3d/screen_home_od3d.cpp
 msgid "Workshop"
-msgstr "Atelier"
+msgstr "Werkstatt"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Turn on PrusaLink first: Settings > Network > PrusaLink."
@@ -10250,7 +10250,7 @@ msgstr "Farben zuordnen"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Adjust"
-msgstr "Ändern"
+msgstr "Anpassen"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Stop print"
@@ -10436,11 +10436,11 @@ msgstr "Auswurf"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Cut"
-msgstr "Kappen"
+msgstr "Schneiden"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Close"
-msgstr "Zu"
+msgstr "Schließen"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Insert a spool"
@@ -10460,7 +10460,7 @@ msgstr "Motoren"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Open >"
-msgstr "Auf >"
+msgstr "Öffnen >"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Press. adv."
@@ -10476,7 +10476,7 @@ msgstr "MMU-Motoren"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Pulley"
-msgstr "Rolle"
+msgstr "Riemenscheibe"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "soon: MMU firmware"
@@ -10500,7 +10500,7 @@ msgstr "Frei"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "parking"
-msgstr "Parken"
+msgstr "in Ruhe"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
@@ -10509,12 +10509,12 @@ msgstr "Position: %d"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "idler free"
-msgstr "Rolle frei"
+msgstr "Spannrolle frei"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
 msgid "pressed on %d"
-msgstr "gepresst %d"
+msgstr "auf %d gepresst"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "MMU settings"
@@ -10522,7 +10522,7 @@ msgstr "MMU-Einstell."
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "1 · Remove"
-msgstr "1 · Weg"
+msgstr "1 · Entnehmen"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "2 · Insert"
@@ -10590,11 +10590,11 @@ msgstr "E kalt"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Step"
-msgstr "Step"
+msgstr "Weg"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "tap to go there"
-msgstr "Tippen: hinfahren"
+msgstr "Ziel antippen"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Not while printing."
@@ -10602,7 +10602,7 @@ msgstr "Nicht während des Drucks."
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Axes not homed. Home them now?"
-msgstr "Achsen nicht gehomt. Jetzt homen?"
+msgstr "Achsen ohne Homing. Jetzt Homing ausführen?"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Nozzle too cold to extrude: heat it first."
@@ -10635,7 +10635,7 @@ msgstr ""
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
 msgid "pressed on %d (free %d s)"
-msgstr "auf %d gepresst (frei %d s)"
+msgstr "auf %d gepresst (frei in %d s)"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid ""
@@ -10773,7 +10773,7 @@ msgstr "Keine .mid-Datei"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Other"
-msgstr "Sonst"
+msgstr "Andere"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "New spool net weight"
@@ -10789,11 +10789,11 @@ msgstr "Nettogew. (neu)"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Low-spool alert"
-msgstr "Warnung Ende"
+msgstr "Warnschwelle"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Full spool (100%)"
-msgstr "Volle Spule (100 %)"
+msgstr "Volle Spule (100%)"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Data from the NFC tag (OpenPrintTag)."
@@ -10830,7 +10830,7 @@ msgstr "Slot unten wählen"
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
 msgid "pulley on slot %d"
-msgstr "Rolle auf Slot %d"
+msgstr "Riemenscheibe auf Slot %d"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Stop cleaning"
@@ -10855,7 +10855,7 @@ msgstr "Start"
 #: src/gui/od3d/screen_belts_od3d.cpp
 #, c-format
 msgid "Calibrating accelerometer... %d%%"
-msgstr "Kalibriere Beschl.sensor... %d%%"
+msgstr "Kalibriere Beschl.-Messer... %d%%"
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 msgid "Let the nozzle cool below 50°C, then start again."
@@ -10863,7 +10863,7 @@ msgstr "Düse unter 50°C abkühlen lassen, dann neu starten."
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 msgid "Accelerometer not responding."
-msgstr "Sensor antwortet nicht."
+msgstr "Beschleunigungsmesser antwortet nicht."
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 msgid "Homing failed."
@@ -10935,7 +10935,7 @@ msgstr "Messen"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Clear"
-msgstr "Leeren"
+msgstr "Löschen"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Printer PA: on"
@@ -11002,7 +11002,7 @@ msgid ""
 "Measured slot PA replaces the slicer's M572"
 msgstr ""
 "Drucker-PA hat Vorrang\n"
-"Gemessener PA ersetzt M572 des Slicers"
+"Gemessenes PA ersetzt M572 des Slicers"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
@@ -11063,7 +11063,7 @@ msgstr "Berechne Modell"
 #: src/gui/od3d/screen_mpc_od3d.cpp
 #, c-format
 msgid "In progress: %d %%"
-msgstr "Läuft: %d %%"
+msgstr "Läuft: %d%%"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Model saved: MPC can now be chosen"
@@ -11075,7 +11075,7 @@ msgstr "Bett freihalten; Lüfter läuft zeitweise"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Cancelled"
-msgstr "Abbruch"
+msgstr "Abgebrochen"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Interrupted: nozzle target changed"
@@ -11135,7 +11135,7 @@ msgid ""
 "Bed drop at each step"
 msgstr ""
 "Stufe\n"
-"Bett-Absenkung je Stufe"
+"Temperatursenkung je Stufe"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid ""
@@ -11164,7 +11164,7 @@ msgstr ""
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "A nozzle is heating: the slow cool-down only drives a bed left alone."
 msgstr ""
-"Eine Düse heizt: Sanftes Abkühlen steuert nur ein allein gelassenes Bett."
+"Eine Düse heizt: Sanftes Abkühlen geht nur, wenn keine Düse heizt."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "The bed is already below the floor temperature."
@@ -11254,20 +11254,20 @@ msgid ""
 "Flow temperature\n"
 "Hotter before fast moves, MPC only"
 msgstr ""
-"Flusstemperatur\n"
-"Heißer vor schnellen Zügen, nur MPC"
+"Temperatur nach Durchfluss\n"
+"Heißer vor schnellen Bewegungen, nur MPC"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid ""
 "Flow threshold\n"
 "The temperature rises above it"
 msgstr ""
-"Flussschwelle\n"
+"Durchflussschwelle\n"
 "Darüber steigt die Temperatur"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Flow threshold"
-msgstr "Flussschwelle"
+msgstr "Durchflussschwelle"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid ""
@@ -11349,9 +11349,9 @@ msgid ""
 "Clean sheet in place, front of the bed free? The bed heats up, its front is "
 "probed, then one test line per K is printed there (6 to 10 min). Start?"
 msgstr ""
-"Saubere Platte eingelegt, Bettfront frei? Das Bett heizt, die Front wird "
-"angetastet, dann wird dort je K eine Testlinie gedruckt (6 bis 10 Min.). "
-"Starten?"
+"Sauberes Blech eingelegt, Bettfront frei? Das Bett heizt, die Front"
+" wird angetastet, dann wird dort je K eine Testlinie gedruckt (6 bis"
+" 10 Min.). Starten?"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
@@ -11386,17 +11386,17 @@ msgid ""
 "probed, then lines are printed there while the nozzle cools down step by "
 "step (8 to 12 min). Start?"
 msgstr ""
-"Saubere Platte eingelegt, Bettfront frei? Das Bett heizt, die Front wird "
-"angetastet, dann werden dort Linien gedruckt, während die Düse stufenweise "
-"abkühlt (8 bis 12 Min.). Starten?"
+"Sauberes Blech eingelegt, Bettfront frei? Das Bett heizt, die Front"
+" wird angetastet, dann werden dort Linien gedruckt, während die Düse"
+" stufenweise abkühlt (8 bis 12 Min.). Starten?"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid ""
 "The accelerometer does not answer. Attach it to the nozzle and plug it in, "
 "then Retry."
 msgstr ""
-"Der Beschleunigungssensor antwortet nicht. An der Düse befestigen und "
-"einstecken, dann Wiederholen."
+"Der Beschleunigungsmesser antwortet nicht. An der Düse befestigen und"
+" einstecken, dann Wiederholen."
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid "Axis damping"
@@ -11414,8 +11414,8 @@ msgstr "Prusa-Wert"
 msgid ""
 "Attach the accelerometer to the nozzle, then Start (X and Y, about 4 min)."
 msgstr ""
-"Beschleunigungssensor an der Düse befestigen, dann Start (X und Y, ca. 4 "
-"Min.)."
+"Beschleunigungsmesser an der Düse befestigen, dann Start (X und Y,"
+" ca. 4 Min.)."
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 #, c-format
@@ -11530,7 +11530,7 @@ msgstr "PA nicht gemessen: kein Platz neben dem Druck"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "MMU not ready."
-msgstr "MMU n. bereit."
+msgstr "MMU nicht bereit."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Loads the spool, then prints test lines in front."
@@ -11542,9 +11542,9 @@ msgid ""
 "nozzle, the bed heats up, its front is probed, then one test line per K is "
 "printed there (8 to 12 min). Start?"
 msgstr ""
-"Saubere Platte eingelegt, Bettfront frei? Diese Spule wird in die Düse "
-"geladen, das Bett heizt, die Front wird angetastet, dann wird dort je K eine"
-" Testlinie gedruckt (8 bis 12 Min.). Starten?"
+"Sauberes Blech eingelegt, Bettfront frei? Diese Spule wird in die"
+" Düse geladen, das Bett heizt, die Front wird angetastet, dann wird"
+" dort je K eine Testlinie gedruckt (8 bis 12 Min.). Starten?"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Calibrate PA"
@@ -11656,7 +11656,7 @@ msgstr "Stoßtest"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "probing"
-msgstr "Tasten"
+msgstr "Antasten"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "loading"
@@ -11688,9 +11688,9 @@ msgid ""
 "its front is probed, then 4 to 8 short test lines are printed there (4 to 6 "
 "min). Start?"
 msgstr ""
-"Saubere Platte eingelegt, Bettfront frei? Das Bett heizt beim Homing, die "
-"Front wird angetastet, dann werden dort 4 bis 8 kurze Testlinien gedruckt (4"
-" bis 6 Min.). Starten?"
+"Sauberes Blech eingelegt, Bettfront frei? Das Bett heizt beim Homing,"
+" die Front wird angetastet, dann werden dort 4 bis 8 kurze Testlinien"
+" gedruckt (4 bis 6 Min.). Starten?"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
@@ -11698,9 +11698,9 @@ msgid ""
 "nozzle while the bed heats up, its front is probed, then 4 to 8 short test "
 "lines are printed there (6 to 8 min). Start?"
 msgstr ""
-"Saubere Platte eingelegt, Bettfront frei? Diese Spule wird in die Düse "
-"geladen, während das Bett heizt, die Front wird angetastet, dann werden dort"
-" 4 bis 8 kurze Testlinien gedruckt (6 bis 8 Min.). Starten?"
+"Sauberes Blech eingelegt, Bettfront frei? Diese Spule wird in die"
+" Düse geladen, während das Bett heizt, die Front wird angetastet,"
+" dann werden dort 4 bis 8 kurze Testlinien gedruckt (6 bis 8 Min.). Starten?"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
@@ -11825,14 +11825,15 @@ msgid ""
 "Do you have the accelerometer (input shaper kit)? It is clipped on the "
 "nozzle only during its tests."
 msgstr ""
-"Haben Sie den Beschleunigungssensor (Input-Shaper-Kit)? Er wird nur während "
-"seiner Tests an der Düse befestigt."
+"Haben Sie den Beschleunigungsmesser (Input-Shaper-Kit)? Er wird nur"
+" während seiner Tests an der Düse befestigt."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
 "Nozzle %d°C: cooling below 40°C before attaching the accelerometer (fan on)."
 msgstr ""
-"Düse %d°C: Abkühlen unter 40°C vor dem Befestigen des Sensors (Lüfter an)."
+"Düse %d°C: Abkühlen unter 40°C vor dem Befestigen des"
+" Beschleunigungsmessers (Lüfter an)."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Nozzle %d°C. Homing, please wait."
@@ -11847,20 +11848,20 @@ msgid ""
 "The accelerometer does not answer. Check it is attached and plugged in, then"
 " Continue."
 msgstr ""
-"Der Beschleunigungssensor antwortet nicht. Befestigung und Anschluss prüfen,"
-" dann Weiter."
+"Der Beschleunigungsmesser antwortet nicht. Befestigung und Anschluss"
+" prüfen, dann Weiter."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Checking the accelerometer..."
-msgstr "Prüfe den Beschleunigungssensor..."
+msgstr "Prüfe den Beschleunigungsmesser..."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
 "Home position lost. Remove the accelerometer, then Continue: the head homes "
 "again."
 msgstr ""
-"Home-Position verloren. Sensor entfernen, dann Weiter: Der Kopf fährt erneut"
-" Home."
+"Home-Position verloren. Beschleunigungsmesser entfernen, dann Weiter:"
+" Der Kopf fährt erneut Home."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Stopping..."
@@ -11877,8 +11878,8 @@ msgid ""
 "The bed is full of test prints. Remove them and put the clean sheet back, "
 "then Continue."
 msgstr ""
-"Das Bett ist voller Testdrucke. Entfernen und saubere Platte einlegen, dann "
-"Weiter."
+"Das Bett ist voller Testdrucke. Entfernen und sauberes Blech"
+" einlegen, dann Weiter."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Yes"
@@ -11893,7 +11894,7 @@ msgid ""
 "Accelerometer available\n"
 "Its tests are offered"
 msgstr ""
-"Beschl.-Sensor vorhanden\n"
+"Beschl.-Messer vorhanden\n"
 "Seine Tests werden angeboten"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -11926,7 +11927,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid "modified"
-msgstr "Geänd."
+msgstr "geänd."
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid ""
@@ -12115,20 +12116,20 @@ msgid ""
 "Firmly attach the accelerometer to the extruder and plug it into the board, "
 "then Continue."
 msgstr ""
-"Beschleunigungssensor fest am Extruder befestigen und an die Platine "
-"anschließen, dann Weiter."
+"Beschleunigungsmesser fest am Extruder befestigen und an die Platine"
+" anschließen, dann Weiter."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
 "Remove the accelerometer from the nozzle, then put the silicone sock back on"
 " it. The nozzle heats only after that."
 msgstr ""
-"Sensor von der Düse entfernen und die Silikonsocke wieder aufsetzen. Die "
-"Düse heizt erst danach."
+"Beschleunigungsmesser von der Düse entfernen und die Silikonsocke"
+" wieder aufsetzen. Die Düse heizt erst danach."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Remove the accelerometer from the nozzle."
-msgstr "Beschleunigungssensor von der Düse entfernen."
+msgstr "Beschleunigungsmesser von der Düse entfernen."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "No numbers: the test did not finish."
@@ -12160,7 +12161,7 @@ msgstr "Dämpfung:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Cycles to damp ringing to 5% (estimated):"
-msgstr "Zyklen bis Ringing auf 5 % (geschätzt):"
+msgstr "Zyklen bis Ringing auf 5% (geschätzt):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Critical speeds:"
@@ -12192,7 +12193,7 @@ msgstr "Vibr."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "(estimated)"
-msgstr "(geschätz)"
+msgstr "(geschätzt)"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "motors"
@@ -12379,7 +12380,7 @@ msgstr "hin"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "back"
-msgstr "Rück"
+msgstr "zurück"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Nozzle expansion"
@@ -12478,8 +12479,8 @@ msgid ""
 "Faster prints, not finer ones. For a fine part, keep Prusa's value (Clear). "
 "Measure: jumps at the purge spot, ~60 mm, 1 min."
 msgstr ""
-"Schneller, nicht schöner. Für ein schönes Teil den Prusa-Wert behalten "
-"(Leeren). Messung: Sprünge an der Spülstelle, ~60 mm, 1 Min."
+"Schneller, nicht schöner. Für ein schönes Teil den Prusa-Wert"
+" behalten (Löschen). Messung: Sprünge an der Spülstelle, ~60 mm, 1 Min."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid ""
@@ -12662,7 +12663,7 @@ msgstr "Bettmesh"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Reused"
-msgstr "Wieder"
+msgstr "Alt"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Probed"
@@ -12678,7 +12679,7 @@ msgstr "In der MMU vorgeladene Spule"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accelerometer"
-msgstr "Beschl.-Sensor"
+msgstr "Beschl.-Messer"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Forget the measured values of this spool?"
@@ -12743,7 +12744,7 @@ msgstr "Gemessen: %+d um bei %d°C vs. %d°C"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Accelerometer calibration"
-msgstr "Sensorkalibrierung"
+msgstr "Beschl.-Messer kalibrieren"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: vibrations measured at each speed"
@@ -12808,7 +12809,7 @@ msgstr "Entlade: Dieser Test braucht eine leere Düse"
 #: src/feature/od3d/live_od3d.hpp
 msgid "You may leave this screen: the pill shows the progress."
 msgstr ""
-"Sie können den Bildschirm verlassen: Die Pastille zeigt den Fortschritt."
+"Sie können den Bildschirm verlassen: Der Fortschritt steht oben."
 
 #: src/feature/od3d/nozzle_expansion_od3d.cpp
 msgid "Nozzle cleaning at %d°C on the front strip"
@@ -12828,15 +12829,15 @@ msgstr "MMU antwortet nicht: %d Tests verschoben, noch offen."
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "Homing without the accelerometer, please wait..."
-msgstr "Homing ohne Beschleunigungssensor, bitte warten..."
+msgstr "Homing ohne Beschleunigungsmesser, bitte warten..."
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid ""
 "Start homes the printer first: accelerometer not on the nozzle yet (remove "
 "it if it is)."
 msgstr ""
-"Start fährt zuerst Home: Sensor noch nicht an der Düse (entfernen, falls "
-"dort)."
+"Start fährt zuerst Home: Beschleunigungsmesser noch nicht an der Düse"
+" (entfernen, falls dort)."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "The calibration assistant is using the MMU. Try again after this test."
@@ -12861,11 +12862,11 @@ msgstr "Ruhe"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Head still: accelerometer noise"
-msgstr "Kopf still: Sensorrauschen"
+msgstr "Kopf still: Rauschen des Beschleunigungsmessers"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: short moves at %d mm/s2, ringing after the stop"
-msgstr "Achse %c: kurze Züge bei %d mm/s2, Ringing nach dem Stopp"
+msgstr "Achse %c: kurze Bewegungen bei %d mm/s2, Ringing nach dem Stopp"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Measured: axis %c up to %d mm/s2"
@@ -12934,7 +12935,7 @@ msgstr "Lüftervibration bei ihrer Drehzahl:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "not measured, no accelerometer"
-msgstr "nicht gemessen, kein Beschl.-Sensor"
+msgstr "nicht gemessen, kein Beschl.-Messer"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "not measured"
@@ -13013,7 +13014,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accel. mount"
-msgstr "Sensorsitz"
+msgstr "Beschl.-Sitz"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Shaper check"
@@ -13024,16 +13025,16 @@ msgid ""
 "The accelerometer is clipped askew (tilt %d deg). Clip it flat on the "
 "nozzle."
 msgstr ""
-"Der Beschleunigungssensor sitzt schief (Neigung %d Grad). Flach an der Düse "
-"festklemmen."
+"Der Beschleunigungsmesser sitzt schief (Neigung %d Grad). Flach an"
+" der Düse festklemmen."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
 "The accelerometer moves on the nozzle: it barely follows the moves. Clip it "
 "firmly."
 msgstr ""
-"Der Beschleunigungssensor wackelt an der Düse: Er folgt den Bewegungen kaum."
-" Fest anklemmen."
+"Der Beschleunigungsmesser wackelt an der Düse: Er folgt den"
+" Bewegungen kaum. Fest anklemmen."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
@@ -13076,7 +13077,7 @@ msgstr "Filter entfernt"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accelerometer:"
-msgstr "Beschl.-Sensor:"
+msgstr "Beschl.-Messer:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Filter check:"
@@ -13092,11 +13093,11 @@ msgstr "Bilanz"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Head still: gravity and noise of the accelerometer"
-msgstr "Kopf still: Schwerkraft und Sensorrauschen"
+msgstr "Kopf still: Schwerkraft und Rauschen des Beschleunigungsmessers"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: short moves, which accelerometer axis sees them"
-msgstr "Achse %c: kurze Züge, welche Sensorachse sie sieht"
+msgstr "Achse %c: kurze Bewegungen, welche Achse des Beschleunigungsmessers sie sieht"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Tilt %d deg, X %d%%, Y %d%%"
@@ -13104,11 +13105,11 @@ msgstr "Neigung %d Grad, X %d%%, Y %d%%"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: short moves with its filter"
-msgstr "Achse %c: kurze Züge mit ihrem Filter"
+msgstr "Achse %c: kurze Bewegungen mit ihrem Filter"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: same moves without its filter"
-msgstr "Achse %c: gleiche Züge ohne ihren Filter"
+msgstr "Achse %c: gleiche Bewegungen ohne ihren Filter"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: the filter removes %d%% of the ringing"
@@ -13139,8 +13140,8 @@ msgid ""
 "Fan vibration: the accelerometer stopped answering or lost samples. Check "
 "its cable, then redo Fans."
 msgstr ""
-"Lüftervibration: Der Beschleunigungssensor antwortet nicht mehr oder verlor "
-"Messwerte. Kabel prüfen, dann Lüfter wiederholen."
+"Lüftervibration: Der Beschleunigungsmesser antwortet nicht mehr oder"
+" verlor Messwerte. Kabel prüfen, dann Lüfter wiederholen."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Fan vibration: stopped before the end."
@@ -13197,12 +13198,12 @@ msgstr ""
 msgid ""
 "Attach the accelerometer to the extruder, then Start (X and Y, about 1 min)."
 msgstr ""
-"Beschleunigungssensor am Extruder befestigen, dann Start (X und Y, ca. 1 "
-"Min.)."
+"Beschleunigungsmesser am Extruder befestigen, dann Start (X und Y,"
+" ca. 1 Min.)."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."
-msgstr "Kein kritisches Tempo bis %d mm/s, der Grenze des Sensors."
+msgstr "Kein kritisches Tempo bis %d mm/s, der Grenze des Beschleunigungsmessers."
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Remeasure PA"
@@ -13238,12 +13239,12 @@ msgstr ""
 #, c-format
 msgid "PA not measured: %d colors to calibrate, measure them on their sheets"
 msgstr ""
-"PA nicht gemessen: %d Farben zu kalibrieren, auf ihren Blättern messen"
+"PA nicht gemessen: %d Farben zu kalibrieren, auf ihren Karten messen"
 
 #: src/feature/od3d/pa_od3d.cpp
 #, c-format
 msgid "PA not measured: slot %d not on the 1st layer, see its sheet"
-msgstr "PA nicht gemessen: Slot %d nicht in der 1. Schicht, siehe sein Blatt"
+msgstr "PA nicht gemessen: Slot %d nicht in der 1. Schicht, siehe seine Karte"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format
@@ -13255,7 +13256,7 @@ msgid ""
 "Clean resume\n"
 "Prime inside the infill first"
 msgstr ""
-"Sauberer Neustart\n"
+"Sauber fortsetzen\n"
 "Zuerst im Infill vorfüllen"
 
 #: src/gui/od3d/screen_resume_od3d.cpp
@@ -13263,7 +13264,7 @@ msgid ""
 "Clean resume\n"
 "After a pause, in the infill"
 msgstr ""
-"Sauberer Neustart\n"
+"Sauber fortsetzen\n"
 "Nach Pause, im Infill"
 
 #: src/gui/od3d/screen_resume_od3d.cpp
@@ -13279,14 +13280,14 @@ msgid ""
 "The accelerometer in the printhead does not answer. Continue to try again, "
 "or Skip its tests."
 msgstr ""
-"Der Beschleunigungssensor im Druckkopf antwortet nicht. Weiter zum "
-"Wiederholen oder Tests überspringen."
+"Der Beschleunigungsmesser im Druckkopf antwortet nicht. Weiter zum"
+" Wiederholen oder Tests überspringen."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
 msgid ""
 "Nozzle %d°C: cooling below 40°C before the accelerometer tests (fan on)."
-msgstr "Düse %d°C: Abkühlen unter 40°C vor den Sensortests (Lüfter an)."
+msgstr "Düse %d°C: Abkühlen unter 40°C vor den Tests des Beschleunigungsmessers (Lüfter an)."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Home position lost. Continue: the head homes again."
@@ -13302,7 +13303,7 @@ msgstr "Start: X und Y, ca. 4 Min."
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "The accelerometer in the printhead does not answer. Retry?"
-msgstr "Der Beschleunigungssensor im Druckkopf antwortet nicht. Nochmal?"
+msgstr "Der Beschleunigungsmesser im Druckkopf antwortet nicht. Nochmal?"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "Homing, please wait..."
@@ -13435,7 +13436,7 @@ msgstr "Melodie"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid "Enter AC, BD and AD measured on the test piece first."
-msgstr "Geben Sie zuerst AC, BD und AD vom Prüfteil ein."
+msgstr "Geben Sie zuerst AC, BD und AD vom Messteil ein."
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Mark ready"
@@ -13455,7 +13456,7 @@ msgstr "Weiter drucken"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Resuming"
-msgstr "Weiter"
+msgstr "Läuft an"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Reheating"
@@ -13549,17 +13550,17 @@ msgid ""
 "Remove the accelerometer and put the silicone sock back on the nozzle. Then "
 "check that the bed is empty and clean: the next tests print on it."
 msgstr ""
-"Beschleunigungssensor entfernen und Silikonsocke wieder auf die Düse setzen."
-" Dann prüfen, ob das Bett leer und sauber ist: die nächsten Tests drucken "
-"darauf."
+"Beschleunigungsmesser entfernen und Silikonsocke wieder auf die Düse"
+" setzen. Dann prüfen, ob das Bett leer und sauber ist: Die nächsten"
+" Tests drucken darauf."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
 "Remove the accelerometer from the nozzle. Then check that the bed is empty "
 "and clean: the next tests print on it."
 msgstr ""
-"Beschleunigungssensor von der Düse entfernen. Dann prüfen, ob das Bett leer "
-"und sauber ist: die nächsten Tests drucken darauf."
+"Beschleunigungsmesser von der Düse entfernen. Dann prüfen, ob das"
+" Bett leer und sauber ist: Die nächsten Tests drucken darauf."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
@@ -13567,7 +13568,7 @@ msgid ""
 "Accelerometer check\n"
 "Flat and firm, ~%d min"
 msgstr ""
-"Sensorsitz prüfen\n"
+"Beschl.-Messer prüfen\n"
 "Flach und fest, ~%d Min."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -13585,7 +13586,7 @@ msgid ""
 "Ringing on prints\n"
 "Input shaper, ~%d min"
 msgstr ""
-"Nachschwingen\n"
+"Ringing im Druck\n"
 "Input Shaper, ~%d Min."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -13660,7 +13661,7 @@ msgstr "Weitere Kalib."
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid "Theme"
-msgstr "Design"
+msgstr "Thema"
 
 #: src/gui/od3d/theme_od3d.cpp
 msgid "Classic"
@@ -13792,7 +13793,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "No custom startup image: the printer shows its original screen."
-msgstr "Kein eigenes Startbild: der Drucker zeigt seinen Originalbildschirm."
+msgstr "Kein eigenes Startbild: Der Drucker zeigt seinen Originalbildschirm."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Original startup image restored."
@@ -14038,7 +14039,7 @@ msgid ""
 "Touch the screen to come back"
 msgstr ""
 "Ansehen\n"
-"Bildschirm berühren zum Zurück"
+"Zurück: Bildschirm berühren"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""
@@ -14054,7 +14055,7 @@ msgstr "Stumm"
 
 #: src/gui/od3d/screen_progress_od3d.cpp
 msgid "Cancelling..."
-msgstr "Abbrechen..."
+msgstr "Bricht ab..."
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Force"
@@ -14082,7 +14083,7 @@ msgstr "Jetzt unter die Düse tippen."
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "%d hits seen: the collision guard works."
-msgstr "%d Stöße erkannt: der Schutz funktioniert."
+msgstr "%d Stöße erkannt: Der Schutz funktioniert."
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "No hit strong enough: strongest %d g, %d g needed. Tap harder."
@@ -14094,7 +14095,7 @@ msgstr "%d von %d Stößen erkannt. Nochmal, 1 s Abstand."
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Theme added"
-msgstr "Thema ergänzt"
+msgstr "Thema hinzugefügt"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Not a theme file, or made for another firmware version"
@@ -14184,7 +14185,7 @@ msgstr "Dieses Thema vom Drucker löschen?"
 #: src/gui/od3d/screen_themes_od3d.cpp
 #, c-format
 msgid "Themes added: %d"
-msgstr "Themen ergänzt: %d"
+msgstr "Themen hinzugefügt: %d"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen mode"
@@ -14196,7 +14197,7 @@ msgid ""
 "The printer is about to home."
 msgstr ""
 "Stift entnehmen.\n"
-"Gleich folgt die Referenzfahrt."
+"Gleich folgt das Homing."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen removed"
@@ -14215,7 +14216,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Homing and measuring the bed..."
-msgstr "Referenzfahrt, Bett vermessen..."
+msgstr "Homing, Bett vermessen..."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14388,7 +14389,7 @@ msgid ""
 "Keep it open during all the work: the pen holder sticks out in front."
 msgstr ""
 "Tür öffnen.\n"
-"Während der ganzen Arbeit offen lassen: der Stifthalter ragt vorne heraus."
+"Während der ganzen Arbeit offen lassen: Der Stifthalter ragt vorne heraus."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "It is open"
@@ -14420,8 +14421,8 @@ msgid ""
 "Door emergency stop is on: pen mode needs the door open. Turn it off in the "
 "settings."
 msgstr ""
-"Tür-Notstopp ist an: der Stiftmodus braucht die offene Tür. In den "
-"Einstellungen ausschalten."
+"Tür-Notstopp ist an: Der Stiftmodus braucht die offene Tür. In den"
+" Einstellungen ausschalten."
 
 #: src/gui/od3d/screen_menu_od3d.hpp
 msgid "Regulation"
@@ -14469,7 +14470,7 @@ msgstr "Auswurf %d"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Cutting %d"
-msgstr "Schnitt %d"
+msgstr "Schneiden %d"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "%s failed"
@@ -14491,7 +14492,7 @@ msgstr "Zeichnen · Stift %d von %d"
 
 #: src/gui/od3d/page_printing_od3d.cpp
 msgid "Pressure"
-msgstr "Druck"
+msgstr "Andruck"
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "Pen drawing"
@@ -14568,11 +14569,11 @@ msgstr "Zurück zur Rolle"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Selector to rest"
-msgstr "Wähler in Ruhe"
+msgstr "Selektor in Ruhe"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Selector back"
-msgstr "Wähler zurück"
+msgstr "Selektor zurück"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Releasing the idler"
@@ -14628,7 +14629,7 @@ msgstr "Neu laden"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Cutting"
-msgstr "Kappen"
+msgstr "Schneiden"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
@@ -14637,7 +14638,7 @@ msgid ""
 "Keep it in hand: the head goes over the pocket."
 msgstr ""
 "Stift %d von %d: %s\n"
-"In der Hand halten: der Kopf fährt über die Tasche."
+"In der Hand halten: Der Kopf fährt über die Tasche."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
@@ -14666,7 +14667,7 @@ msgid ""
 "The holder must be empty: the nozzle runs 65 mm above the sheet."
 msgstr ""
 "Test ohne Stift.\n"
-"Der Halter muss leer sein: die Düse fährt 65 mm über dem Blatt."
+"Der Halter muss leer sein: Die Düse fährt 65 mm über dem Blatt."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "The holder is empty"
@@ -14675,14 +14676,14 @@ msgstr "Halter ist leer"
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
 msgid "Pressure %d g"
-msgstr "Druck %d g"
+msgstr "Andruck %d g"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
 "Pressure not reached 2 mm past the contact.\n"
 "Setting by hand."
 msgstr ""
-"Druck 2 mm nach dem Kontakt nicht erreicht.\n"
+"Andruck 2 mm nach dem Kontakt nicht erreicht.\n"
 "Einstellung von Hand."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14751,7 +14752,7 @@ msgid ""
 "Too much pressure: %d g.\n"
 "The tip was raised."
 msgstr ""
-"Zu viel Druck: %d g.\n"
+"Zu viel Andruck: %d g.\n"
 "Die Spitze wurde angehoben."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14799,7 +14800,7 @@ msgid ""
 "Off if it touches on the right at homing"
 msgstr ""
 "3D-Druck mit Stifthalter\n"
-"Aus, wenn er rechts beim Referenzieren anstößt"
+"Aus, wenn er rechts beim Homing anstößt"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -15110,7 +15111,7 @@ msgstr "Filament im Selektor. Zuerst entladen."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "The 1st cycle places the selector: it is not timed."
-msgstr "Der 1. Zyklus stellt den Selektor: er wird nicht gemessen."
+msgstr "Der 1. Zyklus stellt den Selektor: Er wird nicht gemessen."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Stop asked: end of the current cycle."
@@ -15171,7 +15172,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "Orange bars: speeds to avoid. Above %d mm/s, the accelerometer misses some vibrations."
-msgstr "Orange Balken: zu meidende Tempi. Über %d mm/s entgehen dem Sensor einige Vibrationen."
+msgstr "Orange Balken: zu meidende Tempi. Über %d mm/s entgehen dem Beschleunigungsmesser einige Vibrationen."
 
 #: src/gui/od3d/widgets_od3d.cpp
 #, c-format
@@ -15233,7 +15234,7 @@ msgid ""
 "Off: the file decides"
 msgstr ""
 "Düse hat Vorrang\n"
-"Nein: die Datei entscheidet"
+"Nein: Die Datei entscheidet"
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid ""
@@ -15241,7 +15242,7 @@ msgid ""
 "Off: the file decides"
 msgstr ""
 "Bett hat Vorrang\n"
-"Nein: die Datei entscheidet"
+"Nein: Die Datei entscheidet"
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid ""
@@ -15249,7 +15250,7 @@ msgid ""
 "Off: the file decides"
 msgstr ""
 "Kammer hat Vorrang\n"
-"Nein: die Datei entscheidet"
+"Nein: Die Datei entscheidet"
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 #, c-format
@@ -15263,15 +15264,15 @@ msgstr ""
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 #, c-format
 msgid "preset %d°"
-msgstr "Vorgabe %d°"
+msgstr "Voreinst. %d°"
 
 #: src/gui/od3d/page_printing_od3d.cpp
 msgid "Preset:"
-msgstr "Vorgabe"
+msgstr "Voreinst."
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Filament preset:"
-msgstr "Vorgabe:"
+msgstr "Voreinstellung:"
 
 #: src/feature/od3d/pause_reason_od3d.cpp
 msgid "requested by the file"
@@ -15452,7 +15453,7 @@ msgstr "Version %s\nUSB-Stick einstecken"
 
 #, c-format
 msgid "Version %s\nDownloading: %d %%"
-msgstr "Version %s\nHerunterladen: %d %%"
+msgstr "Version %s\nHerunterladen: %d%%"
 
 #, c-format
 msgid "Install version %s\nWaits for an idle, cold printer"
@@ -15503,7 +15504,7 @@ msgstr ""
 " Beenden und starten Sie den Druck neu."
 
 msgid "Unlock the printer"
-msgstr "Drucker entsperren"
+msgstr "Drucker entdrosseln"
 
 msgid ""
 "Speed limits\n"
@@ -15525,5 +15526,5 @@ msgid ""
 "Up to 600 mm/s and 25000 mm/s2. The motors may slip and shift the print: "
 "stay close. Continue?"
 msgstr ""
-"Bis 600 mm/s und 25000 mm/s2. Die Motoren können Schritte verlieren: Bleiben"
-" Sie beim Drucker. Fortfahren?"
+"Bis 600 mm/s und 25000 mm/s2. Die Motoren können Schritte verlieren"
+" und den Druck verschieben: Beim Drucker bleiben. Fortfahren?"

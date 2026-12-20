@@ -7654,7 +7654,7 @@ msgstr "Stav"
 
 #: src/gui/MItem_mmu.hpp:176 src/gui/MItem_tools.hpp:74
 msgid "Stealth Mode"
-msgstr "Tichý režim"
+msgstr "Režim Stealth"
 
 #: src/gui/screen_menu_steel_sheets.hpp:107
 msgid "Steel Sheets"
@@ -9947,7 +9947,7 @@ msgstr "Mapování barev"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Adjust"
-msgstr "Upravit"
+msgstr "Ladit"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Stop print"
@@ -10137,7 +10137,7 @@ msgstr "Střih"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Close"
-msgstr "Zavř."
+msgstr "Zavřít"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Insert a spool"
@@ -10157,7 +10157,7 @@ msgstr "Motory"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Open >"
-msgstr "Otevř >"
+msgstr "Otevřít >"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Press. adv."
@@ -10185,7 +10185,7 @@ msgstr "Čistit"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Selector"
-msgstr "Selector"
+msgstr "Selektor"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Idler"
@@ -10299,7 +10299,7 @@ msgstr "Ne během tisku."
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Axes not homed. Home them now?"
-msgstr "Osy nejsou najety domů. Najet nyní?"
+msgstr "Osy bez homingu. Provést homing nyní?"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Nozzle too cold to extrude: heat it first."
@@ -10482,7 +10482,7 @@ msgstr "Čistá hm. (nová)"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Low-spool alert"
-msgstr "Upozornění"
+msgstr "Upozornit pod"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Full spool (100%)"
@@ -10560,7 +10560,7 @@ msgstr "Akcelerometr neodpovídá."
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 msgid "Homing failed."
-msgstr "Najetí domů selhalo."
+msgstr "Homing selhal."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "Critical speeds"
@@ -10607,7 +10607,7 @@ msgstr "Jistota %d/100"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Not measured"
-msgstr "neměřeno"
+msgstr "Neměřeno"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "PA to measure"
@@ -10653,11 +10653,11 @@ msgstr "Ohřev trysky na %d°"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Purging..."
-msgstr "Purge..."
+msgstr "Čištění..."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Homing and moving..."
-msgstr "Domů a přesun..."
+msgstr "Homing a přesun..."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
@@ -10756,7 +10756,7 @@ msgstr "Výpočet modelu"
 #: src/gui/od3d/screen_mpc_od3d.cpp
 #, c-format
 msgid "In progress: %d %%"
-msgstr "Probíhá: %d %%"
+msgstr "Probíhá: %d%%"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Model saved: MPC can now be chosen"
@@ -10808,7 +10808,7 @@ msgid ""
 "Chamber ceiling or slow cool-down"
 msgstr ""
 "Recepty materiálů\n"
-"Teplota komory nebo pomalé chlazení"
+"Max. teplota komory nebo pomalé chlazení"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid ""
@@ -10904,7 +10904,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid "Clean resume"
-msgstr "Čistý start"
+msgstr "Čisté pokrač."
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Min. temperature"
@@ -11041,9 +11041,9 @@ msgid ""
 "Clean sheet in place, front of the bed free? The bed heats up, its front is "
 "probed, then one test line per K is printed there (6 to 10 min). Start?"
 msgstr ""
-"Čistá podložka na místě, přední okraj volný? Podložka se zahřeje, její okraj"
-" se prosonduje a vytiskne se tam jedna čára pro každé K (6 až 10 min). "
-"Spustit?"
+"Čistý plát na místě, přední okraj volný? Podložka se zahřeje, její"
+" okraj se prosonduje a vytiskne se tam jedna čára pro každé K (6 až"
+" 10 min). Spustit?"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
@@ -11078,9 +11078,9 @@ msgid ""
 "probed, then lines are printed there while the nozzle cools down step by "
 "step (8 to 12 min). Start?"
 msgstr ""
-"Čistá podložka na místě, přední okraj volný? Podložka se zahřeje, její okraj"
-" se prosonduje a vytisknou se tam čáry, zatímco tryska po krocích chladne (8"
-" až 12 min). Spustit?"
+"Čistý plát na místě, přední okraj volný? Podložka se zahřeje, její"
+" okraj se prosonduje a vytisknou se tam čáry, zatímco tryska po"
+" krocích chladne (8 až 12 min). Spustit?"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid ""
@@ -11150,11 +11150,11 @@ msgid ""
 "Load cell, during prints only"
 msgstr ""
 "Ochrana před nárazem\n"
-"Siloměr, jen při tisku"
+"Loadcell, jen při tisku"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Collision guard"
-msgstr "Ochrana při nárazu"
+msgstr "Ochrana: nárazy"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
@@ -11194,7 +11194,7 @@ msgid ""
 "Tap under the nozzle 3 times"
 msgstr ""
 "Test se studenou tryskou\n"
-"Třikrát klepněte pod tryskou"
+"3krát ťukněte zespodu do trysky"
 
 #: src/feature/od3d/pa_od3d.cpp
 #, c-format
@@ -11220,7 +11220,7 @@ msgstr "PA neměřeno: vedle tisku není místo"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "MMU not ready."
-msgstr "MMU nepřipr."
+msgstr "MMU nepřipravena."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Loads the spool, then prints test lines in front."
@@ -11232,9 +11232,9 @@ msgid ""
 "nozzle, the bed heats up, its front is probed, then one test line per K is "
 "printed there (8 to 12 min). Start?"
 msgstr ""
-"Čistá podložka na místě, přední okraj volný? Cívka se zavede do trysky, "
-"podložka se zahřeje, její okraj se prosonduje a vytiskne se tam jedna čára "
-"pro každé K (8 až 12 min). Spustit?"
+"Čistý plát na místě, přední okraj volný? Cívka se zavede do trysky,"
+" podložka se zahřeje, její okraj se prosonduje a vytiskne se tam"
+" jedna čára pro každé K (8 až 12 min). Spustit?"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Calibrate PA"
@@ -11378,9 +11378,9 @@ msgid ""
 "its front is probed, then 4 to 8 short test lines are printed there (4 to 6 "
 "min). Start?"
 msgstr ""
-"Čistá podložka na místě, přední okraj volný? Podložka se zahřívá při "
-"najíždění, její okraj se prosonduje a vytiskne se tam 4 až 8 krátkých "
-"zkušebních čar (4 až 6 min). Spustit?"
+"Čistý plát na místě, přední okraj volný? Podložka se zahřívá při"
+" homingu, její okraj se prosonduje a vytiskne se tam 4 až 8 krátkých"
+" zkušebních čar (4 až 6 min). Spustit?"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
@@ -11388,9 +11388,9 @@ msgid ""
 "nozzle while the bed heats up, its front is probed, then 4 to 8 short test "
 "lines are printed there (6 to 8 min). Start?"
 msgstr ""
-"Čistá podložka na místě, přední okraj volný? Cívka se zavede do trysky při "
-"zahřívání podložky, její okraj se prosonduje a vytiskne se tam 4 až 8 "
-"krátkých zkušebních čar (6 až 8 min). Spustit?"
+"Čistý plát na místě, přední okraj volný? Cívka se zavede do trysky"
+" při zahřívání podložky, její okraj se prosonduje a vytiskne se tam 4"
+" až 8 krátkých zkušebních čar (6 až 8 min). Spustit?"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
@@ -11483,7 +11483,7 @@ msgstr "Odmítnuto: tisk"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Refused: MMU not ready"
-msgstr "Odmítnuto: MMU nepřipr."
+msgstr "Odmítnuto: MMU nepřipravena"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Refused: extruder sensor inactive"
@@ -11526,7 +11526,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Nozzle %d°C. Homing, please wait."
-msgstr "Tryska %d°C. Najíždím domů, čekejte."
+msgstr "Tryska %d°C. Homing, čekejte."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Nozzle %d°C, below 40°C. Continue."
@@ -11549,7 +11549,8 @@ msgid ""
 "Home position lost. Remove the accelerometer, then Continue: the head homes "
 "again."
 msgstr ""
-"Poloha ztracena. Sejměte akcelerometr a pokračujte: hlava znovu najede domů."
+"Poloha ztracena. Sejměte akcelerometr a pokračujte: hlava znovu"
+" provede homing."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Stopping..."
@@ -11565,8 +11566,8 @@ msgid ""
 "The bed is full of test prints. Remove them and put the clean sheet back, "
 "then Continue."
 msgstr ""
-"Podložka je plná zkušebních výtisků. Odstraňte je, vraťte čistý plech a "
-"pokračujte."
+"Podložka je plná zkušebních výtisků. Odstraňte je, vraťte čistý plát"
+" a pokračujte."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Yes"
@@ -11590,7 +11591,7 @@ msgstr "Př. PTFE"
 
 #: src/gui/od3d/screen_progress_od3d.cpp
 msgid "Stop purging"
-msgstr "Zastavit purge"
+msgstr "Zastavit čištění"
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid "Nozzle standby"
@@ -11794,7 +11795,7 @@ msgstr "osa %c"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Remove the silicone sock from the nozzle."
-msgstr "Sejměte silikonovou ponožku z trysky."
+msgstr "Sejměte silikonový návlek z trysky."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
@@ -11808,8 +11809,8 @@ msgid ""
 "Remove the accelerometer from the nozzle, then put the silicone sock back on"
 " it. The nozzle heats only after that."
 msgstr ""
-"Sejměte akcelerometr z trysky a nasaďte na ni zpět silikonovou ponožku. "
-"Tryska se zahřeje až poté."
+"Sejměte akcelerometr z trysky a nasaďte na ni zpět silikonový návlek."
+" Tryska se zahřeje až poté."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Remove the accelerometer from the nozzle."
@@ -11845,7 +11846,7 @@ msgstr "Tlumení:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Cycles to damp ringing to 5% (estimated):"
-msgstr "Cykly do utlumení ringingu na 5 % (odhad):"
+msgstr "Cykly do utlumení zvlnění na 5% (odhad):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Critical speeds:"
@@ -11892,7 +11893,7 @@ msgid ""
 "Redo bed mesh\n"
 "Full probing at the next print"
 msgstr ""
-"Znovu mesh podložky\n"
+"Nová mapa podložky\n"
 "Plné měření při příštím tisku"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
@@ -11997,7 +11998,7 @@ msgstr "vent. tisku"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "lead"
-msgstr "před"
+msgstr "předstih"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid ""
@@ -12070,7 +12071,7 @@ msgstr "Roztažení trysky"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Bed to 60°C and steady, homing, nozzle cleaning... %d%%"
-msgstr "Podložka na 60°C, najíždění domů, čištění trysky... %d%%"
+msgstr "Podložka na 60°C, homing, čištění trysky... %d%%"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "%d/%d: nozzle to %d°C, waiting until steady... %d%%"
@@ -12161,8 +12162,8 @@ msgid ""
 "Faster prints, not finer ones. For a fine part, keep Prusa's value (Clear). "
 "Measure: jumps at the purge spot, ~60 mm, 1 min."
 msgstr ""
-"Rychlejší tisk, ne hezčí. Pro hezký díl ponechte hodnotu Prusa (Smazat). "
-"Měření: skoky na místě purge, ~60 mm, 1 min."
+"Rychlejší tisk, ne hezčí. Pro hezký díl ponechte hodnotu Prusa"
+" (Smazat). Měření: skoky na místě čištění, ~60 mm, 1 min."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid ""
@@ -12322,7 +12323,7 @@ msgstr "Poslední rychlost bez chyby:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "MMU change"
-msgstr "Výměna MMU"
+msgstr "výměna filamentu"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "MMU speed:"
@@ -12337,20 +12338,20 @@ msgid ""
 "Reuse bed mesh\n"
 "Can be changed before each print"
 msgstr ""
-"Znovu použít mesh\n"
+"Ponechat mapu\n"
 "Lze změnit před každým tiskem"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Bed mesh"
-msgstr "Mesh"
+msgstr "Mapa"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Reused"
-msgstr "znovu"
+msgstr "Uložená"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Probed"
-msgstr "měřen"
+msgstr "Nová"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Which spool?"
@@ -12410,7 +12411,7 @@ msgstr "Ohřev trysky na %d°C: %d°C"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Purge line"
-msgstr "Purge čára"
+msgstr "Čisticí čára"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Bed at %d°C, letting it settle"
@@ -12490,7 +12491,7 @@ msgstr "Vyjímání: test chce prázdnou trysku"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "You may leave this screen: the pill shows the progress."
-msgstr "Obrazovku můžete opustit: pastilka ukazuje průběh."
+msgstr "Obrazovku můžete opustit: průběh je vidět nahoře."
 
 #: src/feature/od3d/nozzle_expansion_od3d.cpp
 msgid "Nozzle cleaning at %d°C on the front strip"
@@ -12510,15 +12511,15 @@ msgstr "MMU neodpovídá: počet odložených testů %d, zbývají."
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "Homing without the accelerometer, please wait..."
-msgstr "Najíždění domů bez akcelerometru, čekejte..."
+msgstr "Homing bez akcelerometru, čekejte..."
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid ""
 "Start homes the printer first: accelerometer not on the nozzle yet (remove "
 "it if it is)."
 msgstr ""
-"Start nejdřív najede domů: akcelerometr ještě nesmí být na trysce (případně "
-"ho sejměte)."
+"Start nejdřív provede homing: akcelerometr ještě nesmí být na trysce"
+" (případně ho sejměte)."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "The calibration assistant is using the MMU. Try again after this test."
@@ -12546,7 +12547,7 @@ msgstr "Hlava v klidu: šum akcelerometru"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: short moves at %d mm/s2, ringing after the stop"
-msgstr "Osa %c: krátké pohyby při %d mm/s2, zvonění po zastavení"
+msgstr "Osa %c: krátké pohyby při %d mm/s2, zvlnění po zastavení"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Measured: axis %c up to %d mm/s2"
@@ -12718,7 +12719,7 @@ msgstr ""
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
 "Axis %c: the filter removes only %d%% of the ringing. Redo the input shaper."
-msgstr "Osa %c: filtr odstraní jen %d%% zvonění. Zopakujte input shaper."
+msgstr "Osa %c: filtr odstraní jen %d%% zvlnění. Zopakujte input shaper."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "No input shaper filter set: do the input shaper first."
@@ -12738,11 +12739,11 @@ msgstr "Šum v klidu:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Ringing removed by the filter:"
-msgstr "Zvonění odstraněné filtrem:"
+msgstr "Zvlnění odstraněné filtrem:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "--: no filter on this axis, or no ringing even without it."
-msgstr "--: na této ose není filtr, nebo ani bez něj nezvoní."
+msgstr "--: na této ose není filtr, nebo ani bez něj není zvlnění."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Finished: %d OK, %d failed, %d skipped."
@@ -12790,7 +12791,7 @@ msgstr "Osa %c: stejné pohyby bez filtru"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: the filter removes %d%% of the ringing"
-msgstr "Osa %c: filtr odstraní %d%% zvonění"
+msgstr "Osa %c: filtr odstraní %d%% zvlnění"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "New in this firmware: %d tests, ~%d min"
@@ -12914,12 +12915,12 @@ msgstr ""
 #: src/feature/od3d/pa_od3d.cpp
 #, c-format
 msgid "PA not measured: %d colors to calibrate, measure them on their sheets"
-msgstr "PA neměřeno: barev ke kalibraci: %d, změřte je na jejich listech"
+msgstr "PA neměřeno: barev ke kalibraci: %d, změřte je na jejich kartách"
 
 #: src/feature/od3d/pa_od3d.cpp
 #, c-format
 msgid "PA not measured: slot %d not on the 1st layer, see its sheet"
-msgstr "PA neměřeno: slot %d není v 1. vrstvě, viz jeho list"
+msgstr "PA neměřeno: slot %d není v 1. vrstvě, viz jeho karta"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format
@@ -12931,15 +12932,15 @@ msgid ""
 "Clean resume\n"
 "Prime inside the infill first"
 msgstr ""
-"Čistý start\n"
-"Nejdřív prime do výplně"
+"Čisté pokračování\n"
+"Nejdřív naplní trysku ve výplni"
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid ""
 "Clean resume\n"
 "After a pause, in the infill"
 msgstr ""
-"Čistý start\n"
+"Čisté pokračování\n"
 "Po pauze, do výplně"
 
 #: src/gui/od3d/screen_resume_od3d.cpp
@@ -12947,8 +12948,8 @@ msgid ""
 "Purge\n"
 "Small, inside the infill"
 msgstr ""
-"Purge\n"
-"Malý, do výplně"
+"Čištění\n"
+"Malé, do výplně"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
@@ -12968,7 +12969,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Home position lost. Continue: the head homes again."
-msgstr "Poloha ztracena. Pokračujte: hlava znovu najede domů."
+msgstr "Poloha ztracena. Pokračujte: hlava znovu provede homing."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "Start: X and Y, about 1 min."
@@ -12984,11 +12985,11 @@ msgstr "Akcelerometr v tiskové hlavě neodpovídá. Zkusit znovu?"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "Homing, please wait..."
-msgstr "Najíždění domů, čekejte..."
+msgstr "Homing, čekejte..."
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "Start homes the printer first."
-msgstr "Start nejdřív najede domů."
+msgstr "Start nejdřív provede homing."
 
 #: src/gui/od3d/screen_belts_od3d.cpp src/gui/od3d/screen_mpc_od3d.cpp
 #: src/gui/od3d/screen_music_od3d.cpp src/gui/od3d/screen_pa_od3d.cpp
@@ -13013,7 +13014,7 @@ msgid ""
 "80%, quieter fans"
 msgstr ""
 "Tichý\n"
-"80 %, tišší ventilátory"
+"80%, tišší ventilátory"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid ""
@@ -13224,8 +13225,8 @@ msgid ""
 "Remove the accelerometer and put the silicone sock back on the nozzle. Then "
 "check that the bed is empty and clean: the next tests print on it."
 msgstr ""
-"Sejměte akcelerometr a nasaďte silikonovou ponožku zpět na trysku. Pak "
-"zkontrolujte, že je podložka prázdná a čistá: další testy na ni tisknou."
+"Sejměte akcelerometr a nasaďte silikonový návlek zpět na trysku. Pak"
+" zkontrolujte, že je podložka prázdná a čistá: další testy na ni tisknou."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
@@ -13475,11 +13476,11 @@ msgstr "Prusa (původní)"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "Bambu smooth PEI"
-msgstr "Bambu hladký"
+msgstr "Bambu hladká"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "Bambu textured PEI"
-msgstr "Bambu texturovaný"
+msgstr "Bambu texturovaná"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid ""
@@ -13498,21 +13499,21 @@ msgid ""
 "Plate on the bed\n"
 "Cold plates: lower bed when printing"
 msgstr ""
-"Deska na loži\n"
-"Studená: nižší teplota lože"
+"Deska na podložce\n"
+"Studená: chladnější podložka"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "PLA bed\nLimit, or exact for a Cold file"
-msgstr "Lože PLA\nStrop, u souboru Cold přesně"
+msgstr "Podložka PLA\nStrop, u souboru Cold přesně"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "PETG bed\nLimit, or exact for a Cold file"
-msgstr "Lože PETG\nStrop, u souboru Cold přesně"
+msgstr "Podložka PETG\nStrop, u souboru Cold přesně"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format
 msgid "Plate: %s, bed %d° instead of %d°"
-msgstr "Deska: %s, lože %d° místo %d°"
+msgstr "Deska: %s, podložka %d° místo %d°"
 
 #: src/gui/od3d/theme_table_od3d.inc
 msgid "Moods"
@@ -13541,7 +13542,7 @@ msgstr "Ragby"
 #: src/gui/od3d/screen_themes_od3d.cpp
 #, c-format
 msgid "%d themes"
-msgstr "%d motivů"
+msgstr "motivy: %d"
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "1 theme"
@@ -13653,7 +13654,7 @@ msgstr "Každá výstraha zazní jen jednou."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Like Loud, plus a tick at each knob step."
-msgstr "Jako Hlasitý, a tik za každý krok knoflíku."
+msgstr "Jako Hlasitý, a tik za každý krok kolečka."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Alerts sound until you respond."
@@ -13744,12 +13745,12 @@ msgid ""
 "Bed lowered, nozzle cold: tap the nozzle tip upward %d times, sharply, 1 s "
 "apart, with a wooden stick."
 msgstr ""
-"Podložka dole, tryska studená: %d krát ostře ťukněte zespodu do hrotu trysky"
-" dřevěnou tyčinkou, po 1 s."
+"Podložka dole, tryska studená: %dkrát ostře ťukněte zespodu do hrotu"
+" trysky dřevěnou tyčinkou, po 1 s."
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Tap under the nozzle now."
-msgstr "Teď ťukněte pod trysku."
+msgstr "Teď ťukněte zespodu do trysky."
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "%d hits seen: the collision guard works."
@@ -13866,7 +13867,7 @@ msgid ""
 "The printer is about to home."
 msgstr ""
 "Vyjměte pero.\n"
-"Tiskárna najede do výchozí polohy."
+"Tiskárna provede homing."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen removed"
@@ -13885,7 +13886,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Homing and measuring the bed..."
-msgstr "Kalibrace a měření podložky..."
+msgstr "Homing a měření podložky..."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14024,7 +14025,7 @@ msgstr "Ručně"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Setting: sensor"
-msgstr "Nast.: čidlo"
+msgstr "Nast.: senzor"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Setting: by hand"
@@ -14127,7 +14128,7 @@ msgstr "Zavádění %d"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Unloading %d"
-msgstr "Vysouvání %d"
+msgstr "Vyjímání %d"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Preloading %d"
@@ -14222,7 +14223,7 @@ msgstr "K FINDA"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "To the drive gear"
-msgstr "Ke kolečku"
+msgstr "Do soukolí"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "To the sensor"
@@ -14234,15 +14235,15 @@ msgstr "Zpět k FINDA"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Back to the pulley"
-msgstr "Zpět k řemenici"
+msgstr "Zpět ke kladce"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Selector to rest"
-msgstr "Volič do klidu"
+msgstr "Selektor do klidu"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Selector back"
-msgstr "Návrat voliče"
+msgstr "Návrat selektoru"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Releasing the idler"
@@ -14274,7 +14275,7 @@ msgstr "Vložte filament"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Filament in gear?"
-msgstr "Filament v kolečku?"
+msgstr "Filament v soukolí?"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Color correct?"
@@ -14361,7 +14362,7 @@ msgid ""
 "No homing, no bed measurement."
 msgstr ""
 "Stejná základna, nový list?\n"
-"Bez home a bez měření podložky."
+"Bez homingu a bez měření podložky."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Same base"
@@ -14430,7 +14431,7 @@ msgid ""
 "Sensor too noisy: setting by hand.\n"
 "Noise %d g for %d g."
 msgstr ""
-"Snímač je neklidný: nastavení ručně.\n"
+"Senzor je neklidný: nastavení ručně.\n"
 "Šum %d g pro %d g."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14439,7 +14440,7 @@ msgid ""
 "Sensor ignored: setting by hand.\n"
 "%d samples in %d ms."
 msgstr ""
-"Snímač vynechán: nastavení ručně.\n"
+"Senzor vynechán: nastavení ručně.\n"
 "%d vzorků za %d ms."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14447,7 +14448,7 @@ msgid ""
 "Sensor ignored: setting by hand.\n"
 "Frozen value."
 msgstr ""
-"Snímač vynechán: nastavení ručně.\n"
+"Senzor vynechán: nastavení ručně.\n"
 "Hodnota zamrzlá."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14541,7 +14542,7 @@ msgid ""
 "Sensor test.\n"
 "Do not touch the pen."
 msgstr ""
-"Test snímače.\n"
+"Test senzoru.\n"
 "Nedotýkejte se pera."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14551,7 +14552,7 @@ msgid ""
 "Push the pen tip up (not the nozzle): %d g.\n"
 "Then let go."
 msgstr ""
-"Test snímače.\n"
+"Test senzoru.\n"
 "Zatlačte hrot pera nahoru (ne trysku): %d g.\n"
 "Pak pusťte."
 
@@ -14560,7 +14561,7 @@ msgid ""
 "Sensor test.\n"
 "Let go of the tip."
 msgstr ""
-"Test snímače.\n"
+"Test senzoru.\n"
 "Pusťte hrot."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14586,7 +14587,7 @@ msgid ""
 "Full search, sensor test first."
 msgstr ""
 "Pero nebylo cítit %d mm pod očekávaným dotykem.\n"
-"Úplné hledání, nejdřív test snímače."
+"Úplné hledání, nejdřív test senzoru."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
@@ -14628,7 +14629,7 @@ msgid ""
 "Full search, sensor test first."
 msgstr ""
 "Pero nebylo cítit, méně než 1 mm pod očekávaným dotykem.\n"
-"Úplné hledání, nejdřív test snímače."
+"Úplné hledání, nejdřív test senzoru."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Rub test"
@@ -14699,7 +14700,7 @@ msgstr "Idler nebo extruder"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "The MMU had an error."
-msgstr "MMU měl chybu."
+msgstr "MMU měla chybu."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "The filament slips on the way in."
@@ -14711,7 +14712,7 @@ msgstr "Filament prokluzuje cestou zpět."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "The MMU had to retry."
-msgstr "MMU musel opakovat."
+msgstr "MMU musela opakovat."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Regular cycles."
@@ -14826,7 +14827,7 @@ msgstr ""
 
 #: src/gui/od3d/error_layout_od3d.hpp
 msgid "Knob: mute the sound"
-msgstr "Tlačítko: ztlumit zvuk"
+msgstr "Kolečko: ztlumit zvuk"
 
 #: src/gui/screen/initial/screen_crash_dump.cpp
 msgid ""
@@ -15121,7 +15122,7 @@ msgstr "Verze %s\nVložte USB disk"
 
 #, c-format
 msgid "Version %s\nDownloading: %d %%"
-msgstr "Verze %s\nStahování: %d %%"
+msgstr "Verze %s\nStahování: %d%%"
 
 #, c-format
 msgid "Install version %s\nWaits for an idle, cold printer"
@@ -15167,12 +15168,12 @@ msgid ""
 "would be loaded. Reopen that screen from the header, press Finish, then "
 "print again."
 msgstr ""
-"Tiskárna s MMU během jeho USB aktualizace nekomunikuje: žádný filament by se"
-" nezavedl. Otevřete tu obrazovku znovu ze záhlaví, stiskněte Konec a spusťte"
-" tisk znovu."
+"Tiskárna s MMU během její USB aktualizace nekomunikuje: žádný"
+" filament by se nezavedl. Otevřete tu obrazovku znovu ze záhlaví,"
+" stiskněte Konec a spusťte tisk znovu."
 
 msgid "Unlock the printer"
-msgstr "Odemknout tiskárnu"
+msgstr "Zrušit omezení"
 
 msgid ""
 "Speed limits\n"

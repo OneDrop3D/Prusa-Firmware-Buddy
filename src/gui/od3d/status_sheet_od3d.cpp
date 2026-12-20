@@ -91,7 +91,7 @@ namespace {
             if (retry) {
                 model.buttons[i] = ui::tr(N_("Retry"));
                 model.looks[i] = ui::Look::primary;
-                model.enabled[i] = atelier::can_run(); // pendant une impression, l'atelier attendrait sa fin
+                model.enabled[i] = atelier::machine_free(); // ni impression (l'atelier attendrait sa fin), ni assistant, ni G-code en cours : l'Atelier refuserait
                 zones[i].enable(model.enabled[i]);
                 ++i;
             }

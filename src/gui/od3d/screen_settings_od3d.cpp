@@ -30,6 +30,10 @@
 #include <sound.hpp>
 #include <translator.hpp>
 #include <version/version.hpp>
+#include <option/has_mmu2.h>
+#if HAS_MMU2()
+    #include <feature/od3d/mmu_flash_od3d.hpp>
+#endif
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
     #include <feature/od3d/calib_assistant_od3d.hpp>
 #endif
@@ -130,6 +134,10 @@ ScreenSetMMU::ScreenSetMMU()
 void ScreenSetMMU::lock() {
     lock_while_printing(Item<MI_MMU_ENABLE>());
     lock_while_printing(Item<MI_HW_MMU>()); // revue de UI-32 : la longueur du tube du MMU (menu de Prusa, sans garde)
+    // RG1-4 : l'écriture du firmware du MMU refuse le coupage (M709) : la ligne se grise au lieu de revenir en place sans rien dire
+    if (const auto phase = mmu_flash::status().phase; phase == mmu_flash::Phase::connecting || phase == mmu_flash::Phase::writing) {
+        Item<MI_MMU_ENABLE>().set_enabled(false);
+    }
 }
 
 void ScreenSetMMU::windowEvent(window_t *sender, GUI_event_t event, void *param) {

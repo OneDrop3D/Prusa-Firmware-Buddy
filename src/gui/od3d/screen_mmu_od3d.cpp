@@ -27,6 +27,7 @@
     #include <gui/screen/screen_menu_virtual.hpp>
     #include <numeric_input_config_common.hpp>
     #include <utils/string_builder.hpp>
+    #include <feature/od3d/mmu_flash_od3d.hpp>
     #include <feature/od3d/mmu_rub_od3d.hpp>
     #include <feature/od3d/mmu_speed_od3d.hpp>
     #include <feature/od3d/ptfe_od3d.hpp>
@@ -891,6 +892,10 @@ ScreenMenuMMUSettings::ScreenMenuMMUSettings()
 void ScreenMenuMMUSettings::lock() {
     lock_while_printing(Item<MI_MMU_ENABLE>());
     lock_while_printing(Item<MI_MMU_FRONT_PTFE_LENGTH>()); // revue de UI-32 : elle sert au prochain changement d'outil
+    // RG1-4 : l'écriture du firmware du MMU refuse le coupage (M709) : la ligne se grise au lieu de revenir en place sans rien dire
+    if (const auto phase = mmu_flash::status().phase; phase == mmu_flash::Phase::connecting || phase == mmu_flash::Phase::writing) {
+        Item<MI_MMU_ENABLE>().set_enabled(false);
+    }
 }
 
 void ScreenMenuMMUSettings::windowEvent(window_t *sender, GUI_event_t event, void *param) {

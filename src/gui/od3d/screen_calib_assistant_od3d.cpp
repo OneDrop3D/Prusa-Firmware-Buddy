@@ -1613,7 +1613,13 @@ void ScreenCalibAssistant::show() {
     case Stage::propose: {
         // Une ligne (retour du 24/11) : les deux séries et leur durée ; les K déjà mesurés sont au détail du PA
         [[maybe_unused]] const uint32_t cold = flow.mask & cold_tests(), heat = flow.mask & heat_tests(); // INDX : pas de « heat »
+        // TRADA-3, CALIB-12 : une ligne du menu ouvre ce test seul : son nom et sa durée, pas « Calibrations essentielles »
+        char alone[24] = "";
+        if (flow.extra && flow.mask == flow.extra) {
+            _(name_of(Test(std::countr_zero(flow.extra)))).copyToRAM(alone, sizeof(alone));
+        }
         text = !flow.mask ? _("Nothing to calibrate. Touch a test to add it.")
+            : alone[0]    ? _("%s: ~%d min").formatted(info_params, alone, int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
             : flow.boot   ? _("New in this firmware: %d tests, ~%d min").formatted(info_params, std::popcount(flow.mask), int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
             : flow.quick  ? _("Essential calibrations: %d tests, ~%d min").formatted(info_params, std::popcount(flow.mask), int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
 #if HAS_LOADCELL() && HAS_MMU2()

@@ -23,6 +23,20 @@ namespace {
 
     uint8_t chosen_slot = 0; ///< dernier choix, mis en avant au retour ; gardé tant que l'imprimante reste allumée
 
+    /// Rien d'autre en cours (sinon, le dit). Le déchargement chauffe : jamais pendant une série, ni avant « Retirez
+    /// l'accéléromètre »
+    bool printer_free() {
+        if (marlin_client::is_printing()) {
+            MsgBoxWarning(_("Not while printing."), Responses_Ok);
+            return false;
+        }
+        if (calibration_assistant_active() || marlin_vars().is_processing.get()) {
+            MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
+            return false;
+        }
+        return true;
+    }
+
     /// Choix d'une bobine : confirmation, puis la mesure ; refusée, le choix reste ouvert pour une autre bobine
     bool start_with(uint8_t slot) {
         chosen_slot = slot;
@@ -32,11 +46,14 @@ namespace {
         if (MsgBoxQuestion(question, Responses_YesNo) != Response::Yes) {
             return false;
         }
-        // La seule chauffe : sortir une bobine restée dans la buse, coupée avant la mesure (retour du 20/12). Pas sortie :
+        // La seule chauffe : sortir une bobine restée dans la buse (retour du 20/12) ; M702 la coupe à la fin. Pas sortie :
         // M1999 refuse et dit pourquoi
-        if (nozzle_expansion::filament_loaded()
-            && (MsgBoxQuestion(_("A spool is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"), Responses_YesNo) != Response::Yes
-                || !try_gcode("M702 W2") || !try_gcode("M104 S0"))) {
+        const bool unload = nozzle_expansion::filament_loaded();
+        if (unload && MsgBoxQuestion(_("A spool is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"), Responses_YesNo) != Response::Yes) {
+            return false;
+        }
+        // De nouveau après les questions : une impression a pu partir du réseau pendant qu'elles attendaient
+        if (!printer_free() || (unload && !try_gcode("M702 W2"))) {
             return false;
         }
         char gcode[16];
@@ -96,13 +113,7 @@ MI_PTFE_START::MI_PTFE_START()
     : IWindowMenuItem(_("Reset and measure\nThe spool is inserted twice"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_PTFE_START::click(IWindowMenu &) {
-    if (marlin_client::is_printing()) {
-        MsgBoxWarning(_("Not while printing."), Responses_Ok);
-        return;
-    }
-    if (calibration_assistant_active() || marlin_vars().is_processing.get()) {
-        // Le déchargement chauffe : jamais pendant une série ni avant « Retirez l'accéléromètre »
-        MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
+    if (!printer_free()) {
         return;
     }
     // Titre court : l'en-tête n'en montre que 16 caractères (heure sur 12 h), 19 sur 24 h

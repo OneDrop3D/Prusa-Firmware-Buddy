@@ -10,6 +10,7 @@
 #include <feature/prusa/MMU2/registers.h>
 #include <i18n.h>
 #include <marlin_server.hpp>
+#include <Marlin/src/module/planner.h>
 
 namespace od3d::ptfe {
 
@@ -104,7 +105,8 @@ Result measure(uint8_t slot) {
         armed = true;
         MMU2::mmu2.loading_test(slot); // Prusa : charge jusqu'aux engrenages puis décharge vers le MMU, erreurs comprises
         armed = false;
-        const Tracker::Outcome again = tracker.outcome(fast);
+        // Coupure de courant : Prusa rend la main comme si c'était fini ; ni second chargement, ni longueur gardée
+        const Tracker::Outcome again = planner.draining() ? Tracker::Outcome { Result::interrupted, 0, 0 } : tracker.outcome(fast);
         o = load ? shortest(o, again) : again;
         if (o.result != Result::saved) {
             break;

@@ -808,6 +808,11 @@ namespace {
     }
     #endif
 
+    /// Les tests que la prochaine proposition cochera d'office (pas encore faits dans cette version, ou une bobine sans valeur)
+    uint32_t still_to_do() {
+        return calib_registry::proposed(assistant::context(), assistant::records());
+    }
+
     /// Détail d'un test du bilan : ses chiffres, d'avant et d'après
     void build_details(Test test, Writer &w) {
         const calib_registry::Numbers &a = assistant::numbers_after(test);
@@ -815,7 +820,8 @@ namespace {
         // Test par bobine : les chiffres des bobines réussies, même si une autre a échoué ou a été passée ; « -- » pour celle-là
         const bool shown = calib_registry::numbers_shown(calib_registry::entry(test), assistant::result(test), a);
         if (!(flow.started & test_bit(test)) || (assistant::result(test) == Result::skipped && !shown)) {
-            w.text(N_("Skipped: still to do next time."));
+            // CALIB-13 : « reste à faire » seulement s'il sera reproposé ; un test déjà réussi passé garde sa calibration
+            w.text(still_to_do() & test_bit(test) ? N_("Skipped: still to do next time.") : N_("Skipped: the previous calibration still applies."));
             return;
         }
         if (assistant::result(test) == Result::failed
@@ -1204,7 +1210,7 @@ namespace {
             w.add(" %+.1f um", a[2] / 10.0);
         }
         // MMU muet pendant la série (flash par l'USB avant...) : ses tests sont reportés, pas en échec
-        if (const int later = std::popcount(assistant::postponed() & flow.started); later > 0) {
+        if (const int later = std::popcount(assistant::postponed() & flow.started & still_to_do()); later > 0) { // CALIB-13
             char line[96];
             _("MMU not answering: %d tests postponed, still to do.").copyToRAM(line, sizeof(line));
             w.add("\n");

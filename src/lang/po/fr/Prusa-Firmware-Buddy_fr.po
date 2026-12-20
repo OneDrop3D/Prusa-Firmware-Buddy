@@ -5884,9 +5884,8 @@ msgid ""
 "Nozzles have to be perfectly clean for good calibration results.\n"
 "Manually pick each tool and clean its nozzle. Press Continue when done."
 msgstr ""
-"Les buses doivent être parfaitement propres pour un bon étalonnage.\n"
-"Prenez manuellement chaque outil et nettoyez sa buse. Appuyez sur Continuer "
-"une fois terminé."
+"Les buses doivent être parfaitement propres pour une bonne calibration.\n"
+"Prenez manuellement chaque outil et nettoyez sa buse. Appuyez sur Continuer une fois terminé."
 
 #: src/gui/footer/footer_item_fsensor.cpp:61
 #: src/gui/footer/footer_item_multitool.cpp:26
@@ -10543,7 +10542,7 @@ msgstr "Mesures incohérentes : vérifiez AC, BD et AD."
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid "Skew over 0.57°: adjust the frame and belts rather than correcting it."
-msgstr "Écart de plus de 0,57° : réglez plutôt le cadre et les courroies."
+msgstr "Écart de plus de 0.57° : réglez plutôt le cadre et les courroies."
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 #, c-format
@@ -11683,7 +11682,7 @@ msgstr "Arrêter cette mesure ? L'assistant passe à la suivante."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "calibrating %d%%"
-msgstr "étalonnage %d %%"
+msgstr "calibration %d %%"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "%c axis, %d Hz"
@@ -12045,7 +12044,7 @@ msgstr "Accél. max du filament par bobine, mm/s2 (avant) :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Line 0.45 x 0.2 mm, mm/s2 (estimated):"
-msgstr "Ligne 0,45 x 0,2 mm, mm/s2 (estimé) :"
+msgstr "Ligne 0.45 x 0.2 mm, mm/s2 (estimé) :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "filament accel."
@@ -12300,7 +12299,7 @@ msgstr "%d °C maintenus, ventilateur à 100 %% : pertes"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Test line %d/%d, K = 0.%03d"
-msgstr "Ligne de test %d/%d, K = 0,%03d"
+msgstr "Ligne de test %d/%d, K = 0.%03d"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Loading slot %d into the nozzle"
@@ -13092,7 +13091,7 @@ msgstr "Hors ligne"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid "Tuning"
-msgstr "Calibrage"
+msgstr "Calibration"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Interface sounds\nStartup, buttons, alerts, print end"

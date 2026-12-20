@@ -10607,7 +10607,7 @@ msgstr "Misure incoerenti: controlla AC, BD e AD."
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid "Skew over 0.57°: adjust the frame and belts rather than correcting it."
-msgstr "Scarto oltre 0,57°: regola telaio e cinghie invece di correggere."
+msgstr "Scarto oltre 0.57°: regola telaio e cinghie invece di correggere."
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 #, c-format
@@ -12412,7 +12412,7 @@ msgstr "Accel. max filamento per bobina, mm/s2 (prima):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Line 0.45 x 0.2 mm, mm/s2 (estimated):"
-msgstr "Linea 0,45 x 0,2 mm, mm/s2 (stimata):"
+msgstr "Linea 0.45 x 0.2 mm, mm/s2 (stimata):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "filament accel."
@@ -13628,7 +13628,7 @@ msgstr "Offline"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid "Tuning"
-msgstr "Taratura"
+msgstr "Calibrazione"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""

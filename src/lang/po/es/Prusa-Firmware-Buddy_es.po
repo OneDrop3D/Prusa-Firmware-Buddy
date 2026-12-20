@@ -10616,7 +10616,7 @@ msgstr "Medidas incoherentes: revisa AC, BD y AD."
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid "Skew over 0.57°: adjust the frame and belts rather than correcting it."
 msgstr ""
-"Desvío de más de 0,57°: ajusta el marco y las correas en vez de corregirlo."
+"Desvío de más de 0.57°: ajusta el marco y las correas en vez de corregirlo."
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 #, c-format
@@ -12424,7 +12424,7 @@ msgstr "Acel. máx. filamento por bobina, mm/s2 (antes):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Line 0.45 x 0.2 mm, mm/s2 (estimated):"
-msgstr "Línea 0,45 x 0,2 mm, mm/s2 (estimado):"
+msgstr "Línea 0.45 x 0.2 mm, mm/s2 (estimado):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "filament accel."
@@ -13637,7 +13637,7 @@ msgstr "Sin red"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid "Tuning"
-msgstr "Calibrado"
+msgstr "Calibración"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""

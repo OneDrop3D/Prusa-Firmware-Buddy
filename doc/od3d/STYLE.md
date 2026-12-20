@@ -327,7 +327,9 @@ ScreenSettings::ScreenSettings(…)
 - **Revenir** : la flèche, le balayage et l'appui long font la même chose (fermer ; dans Fichiers : dossier parent).
   Exceptions gardées : accueil (appui long = Déplacer Z de Prusa), onglet Réglages (appui long = réglages
   expérimentaux de Prusa). « Annuler » dans un pied arrête une opération, ne quitte jamais l'écran ; « Fermer »
-  n'existe que dans une feuille.
+  n'existe que dans une feuille. Exceptions gardées (NAV-16) : la fin d'un résultat ou d'un assistant (« Fermer » de
+  l'input shaper et de l'assistant de calibration, « Terminer » du MMU par l'USB, qui rend le MMU) et « Annuler » de
+  « Nouvelle bobine » (rien n'est encore enregistré) ferment l'écran.
 - **Liste** : toutes les listes G (menus de Prusa et les nôtres) passent par `menu_od3d.cpp` : `ui::list` dans
   `layout::list` (la dernière ligne coupée net au-dessus des onglets), au pas `layout::row_pitch`, tranche par tranche de haut
   en bas, chaque ligne suivie de sa valeur peinte par l'élément de Prusa (T135 ; un seul bloc `style-debut` déclaré) ; plus de 6 lignes : des titres de section

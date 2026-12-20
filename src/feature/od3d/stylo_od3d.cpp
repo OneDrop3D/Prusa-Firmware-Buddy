@@ -756,6 +756,7 @@ namespace {
             cible[axe] = std::clamp(cible[axe], b->min[axe], b->max[axe]);
             if (axe == Z_AXIS) {
                 aller(cible.x, cible.y, cible.z); // le plateau descend : la pointe s'éloigne
+                b->contact = false; // STYLO-4 : en remontant, il s'arrête de nouveau au contact (depuis la tare du pas), pas à la limite
                 continue;
             }
             st_bouge = true;

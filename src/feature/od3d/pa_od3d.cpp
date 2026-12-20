@@ -1255,7 +1255,7 @@ void calibrate_auto() {
     plan.slot = slot;
     plan.block = *block;
     plan.probe = temperatures_for(material, 0, 0).probe;
-    plan.bed = temperatures_for(material, 0, preset_priority::bed_for_print(int16_t(gcode_info.get_bed_preheat_temp().value_or(0)), true)).bed;
+    plan.bed = temperatures_for(material, 0, plate::for_print(preset_priority::bed_for_print(int16_t(gcode_info.get_bed_preheat_temp().value_or(0)), true))).bed;
     plan.nozzle = preset_priority::nozzle_for_print(file_nozzle, true); // 0 (fichier sans température) : celle de la matière
     plan.active = true;
     thermalManager.setTargetBed(plan.bed); // chauffe pendant le palpage et le chargement

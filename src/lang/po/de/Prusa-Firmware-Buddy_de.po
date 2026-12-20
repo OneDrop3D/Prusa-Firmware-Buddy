@@ -10492,7 +10492,7 @@ msgstr "Frei"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "parking"
-msgstr "in Ruhe"
+msgstr "parkt"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
@@ -12768,7 +12768,7 @@ msgstr "Display-Zeiten zu OD3D_UI.CSV auf dem USB-Stick hinzugefügt."
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Park"
-msgstr "Ruhe"
+msgstr "Parken"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Head still: accelerometer noise"

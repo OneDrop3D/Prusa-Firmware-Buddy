@@ -41,6 +41,8 @@ void PrusaGcodeSuite::M1998() {
             }
         } else {
             cc::request_stop();
+            SERIAL_ECHOLNPGM("M1998 stop requested"); // MOU-3 : l'arrêt se fait au tour suivant, l'état lu ici serait encore l'ancien
+            return;
         }
     }
     const cc::Status s = cc::status();

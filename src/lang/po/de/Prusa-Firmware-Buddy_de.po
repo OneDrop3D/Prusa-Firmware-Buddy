@@ -11550,7 +11550,7 @@ msgid ""
 "X, Y and extruder: homing is lost"
 msgstr ""
 "Motoren aus\n"
-"X, Y und Extruder: Home geht verloren"
+"X, Y und Extruder: Homing geht verloren"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid ""
@@ -11790,8 +11790,8 @@ msgid ""
 "Home position lost. Remove the accelerometer, then Continue: the head homes "
 "again."
 msgstr ""
-"Home-Position verloren. Beschleunigungsmesser entfernen, dann Weiter:"
-" Der Kopf fährt erneut Home."
+"Homing verloren. Beschleunigungsmesser entfernen, dann Weiter:"
+" Der Kopf macht erneut Homing."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Stopping..."
@@ -12746,7 +12746,7 @@ msgid ""
 "Start homes the printer first: accelerometer not on the nozzle yet (remove "
 "it if it is)."
 msgstr ""
-"Start fährt zuerst Home: Beschleunigungsmesser noch nicht an der Düse"
+"Start führt zuerst Homing aus: Beschleunigungsmesser noch nicht an der Düse"
 " (entfernen, falls dort)."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
@@ -13194,7 +13194,7 @@ msgstr "Düse %d°C: Abkühlen unter 40°C vor den Tests des Beschleunigungsmess
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Home position lost. Continue: the head homes again."
-msgstr "Home-Position verloren. Weiter: Der Kopf fährt erneut Home."
+msgstr "Homing verloren. Weiter: Der Kopf macht erneut Homing."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "Start: X and Y, about 1 min."
@@ -13214,7 +13214,7 @@ msgstr "Homing, bitte warten..."
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "Start homes the printer first."
-msgstr "Start fährt zuerst Home."
+msgstr "Start führt zuerst Homing aus."
 
 #: src/gui/od3d/screen_belts_od3d.cpp src/gui/od3d/screen_mpc_od3d.cpp
 #: src/gui/od3d/screen_music_od3d.cpp src/gui/od3d/screen_pa_od3d.cpp

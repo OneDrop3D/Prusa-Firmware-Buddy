@@ -524,33 +524,41 @@ Screen::Screen(bool has_back, Color back)
 
 
 
+namespace {
+    /// Une cible de l'en-tête (retour, pastille ou bandeau, températures) : au-dessus de la page
+    bool in_header(const window_t &w) {
+        return w.GetRect().Top() < style::page_area.Top();
+    }
+} // namespace
+
 screen_init_variant Screen::GetCurrentState() const {
     screen_init_variant state;
-    size_t i = 0;
-    for (window_t *w = GetFirstEnabledSubWin(); w; w = GetNextEnabledSubWin(w), ++i) {
+    uint16_t ranks[2] = {}; // sous l'en-tête, dans l'en-tête
+    for (window_t *w = GetFirstEnabledSubWin(); w; w = GetNextEnabledSubWin(w)) {
+        const bool head = in_header(*w);
         if (w->IsFocused()) {
             // Pas un onglet : on quitte l'écran par lui, et au retour son focus restait sur « Réglages » alors qu'on était
             // dans l'Accueil (retour du 22/11) ; l'écran revient alors avec son focus de départ
-            if (!style::inside(style::tab_bar_rect, w->GetRect())) {
-                state.SetPosition(i);
-            }
+            state.SetPosition(style::inside(style::tab_bar_rect, w->GetRect()) ? place_none : uint16_t(ranks[head] | (head ? place_in_header : 0)));
             break;
         }
+        ++ranks[head];
     }
     return state;
 }
 
 void Screen::InitState(screen_init_variant var) {
-    if (!var.GetPosition()) {
+    const auto place = var.GetPosition();
+    if (!place || *place == place_none) {
         return;
     }
-    size_t i = *var.GetPosition();
-    window_t *w = GetFirstEnabledSubWin();
-    while (w && i--) {
-        w = GetNextEnabledSubWin(w);
-    }
-    if (w) {
-        w->SetFocus();
+    const bool head = *place & place_in_header;
+    uint16_t i = uint16_t(*place & ~place_in_header);
+    for (window_t *w = GetFirstEnabledSubWin(); w; w = GetNextEnabledSubWin(w)) {
+        if (in_header(*w) == head && !i--) {
+            w->SetFocus();
+            return;
+        }
     }
 }
 

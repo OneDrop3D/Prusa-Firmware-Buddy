@@ -1004,13 +1004,15 @@ ScreenFiles::~ScreenFiles() {
 }
 
 void ScreenFiles::InitState(screen_init_variant var) {
-    if (!var.GetPosition()) {
-        // Nouvelle ouverture : racine de la clé, première page. Au retour d'« Avant l'impression », la même place.
+    const auto place = var.GetPosition();
+    if (!place) {
+        // Nouvelle ouverture : racine de la clé, première page. Au retour d'« Avant l'impression » ou d'une feuille, la même
+        // place, même si la molette était sur un onglet (NAV-7 : place_none)
         strlcpy(dir.data(), "/usb", dir.size());
         first = 0;
     }
-    load(var.GetPosition().has_value()); // P-05 : au retour, la fenêtre gardée sans relire la clé
-    if (var.GetPosition()) {
+    load(place.has_value()); // P-05 : au retour, la fenêtre gardée sans relire la clé
+    if (place && *place != place_none) {
         Screen::InitState(var);
     } else if (tiles[0].IsEnabled()) {
         tiles[0].SetFocus();

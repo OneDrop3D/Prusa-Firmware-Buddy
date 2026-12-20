@@ -126,6 +126,7 @@ protected:
 private:
     Zone(window_t *parent, Targets &targets, Rect16 body, uint8_t tag);
     friend class Targets;
+    friend class PageScreen; ///< la place gardée par tag (GetCurrentState)
     Targets &targets;
     Zone *next_zone;
     bool print_lock_ = false;
@@ -159,6 +160,11 @@ public:
     /// L'écran courant est un écran migré : une fenêtre fermée sur lui ne doit pas repeindre sa place elle-même
     /// (frost::close() ne connaît que les fenêtres), la page la recompose
     static bool is_current_page();
+
+    /// NAV-18 : une cible de la page est gardée par son tag (au retour, la même, même si une autre s'est allumée ou éteinte
+    /// entre-temps) ; ailleurs (en-tête, onglet, fenêtre qui n'est pas une Zone), comme od3d::Screen
+    screen_init_variant GetCurrentState() const override;
+    void InitState(screen_init_variant var) override;
 
 protected:
     /// page_chrome : le Chrome du modèle, où focus() est écrit avant chaque dessin ; nullptr : le modèle garde le sien.

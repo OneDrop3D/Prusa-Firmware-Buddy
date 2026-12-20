@@ -287,6 +287,31 @@ void PageScreen::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     Screen::windowEvent(sender, event, param);
 }
 
+screen_init_variant PageScreen::GetCurrentState() const {
+    for (const Zone *z = zones_; z; z = z->next_zone) {
+        if (z->IsFocused()) {
+            screen_init_variant state;
+            state.SetPosition(uint16_t(place_by_tag | z->tag));
+            return state;
+        }
+    }
+    return Screen::GetCurrentState();
+}
+
+void PageScreen::InitState(screen_init_variant var) {
+    const auto place = var.GetPosition();
+    if (!place || *place == place_none || !(*place & place_by_tag) || (*place & place_in_header)) {
+        Screen::InitState(var);
+        return;
+    }
+    for (Zone *z = zones_; z; z = z->next_zone) {
+        if (z->tag == uint8_t(*place)) {
+            z->SetFocus(); // éteinte : rien, le focus de départ reste
+            return;
+        }
+    }
+}
+
 bool PageScreen::is_current_page() {
     return current_page && Screens::Access()->Get() == current_page;
 }

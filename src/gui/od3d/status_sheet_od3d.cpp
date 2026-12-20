@@ -237,7 +237,23 @@ OperationSheet::OperationSheet(uint16_t phase, bool on_cancel)
     , serial(op_status::serial())
     , zones { { this, status_sheet_button(0, 1), 0 }, { this, status_sheet_button(1, 2), 1 }, { this, status_sheet_button(2, 3), 2 } } {
     show(asks(phase) ? question_model(phase, responses) : step_model(phase));
-    zones[model.busy && !(on_cancel && model.enabled[0]) ? 1 : 0].SetFocus();
+    zones[default_button(on_cancel)].SetFocus();
+}
+
+uint8_t OperationSheet::default_button(bool on_cancel) const {
+    if (model.busy) {
+        return on_cancel && model.enabled[0] ? 0 : 1;
+    }
+    for (uint8_t i = 0; i < model.count; ++i) {
+        if (responses[i] != Response::Stop) {
+            return i;
+        }
+    }
+    return 0;
+}
+
+void OperationSheet::take_focus() {
+    zones[default_button(false)].SetFocus();
 }
 
 void OperationSheet::show(const StatusSheetModel &next) {
@@ -281,7 +297,7 @@ void OperationSheet::set_phase(uint16_t next) {
     serial = op_status::serial();
     show(asks(phase) ? question_model(phase, responses) : step_model(phase));
     if (!model.busy || !was_step) {
-        zones[model.busy ? 1 : 0].SetFocus(); // une question : sa première réponse
+        zones[default_button(false)].SetFocus(); // une question : sa première réponse qui n'est pas « Stop »
     }
 }
 
@@ -371,6 +387,7 @@ namespace operation {
             screen_t *screen = Screens::Access()->Get();
             sheet_open->SetParent(screen);
             screen->RegisterSubWin(*sheet_open);
+            sheet_open->take_focus();
         }
     }
 

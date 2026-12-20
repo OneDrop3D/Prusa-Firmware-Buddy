@@ -41,6 +41,9 @@ public:
     /// Nouvelle phase : seul ce qui change est repeint
     void set_phase(uint16_t phase);
 
+    /// NAV-17 : rattachée à un nouvel écran, elle reprend le focus (sans lui, window_frame_t ignore ses boutons)
+    void take_focus();
+
     uint16_t phase;
     bool dismissed = false; ///< refermée sans réponse : DialogHandler la détruit au tour suivant, hors de ses événements
 
@@ -51,6 +54,9 @@ protected:
 
 private:
     void show(const StatusSheetModel &next); ///< marque ce qui change, place les boutons
+    /// La cible d'office : une étape, « Masquer » (on_cancel : « Annuler » s'il est actif) ; une question, sa première
+    /// réponse qui n'est pas « Stop » (NAV-19 : un clic réflexe n'annule pas)
+    uint8_t default_button(bool on_cancel) const;
 
     StatusSheetModel model;
     std::array<Response, 3> responses {}; ///< d'une question

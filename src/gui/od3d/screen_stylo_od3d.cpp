@@ -450,6 +450,8 @@ void ScreenStylo::click(uint8_t tag) {
         if (MsgBoxWarning(_("Are you sure to stop this printing?"), Responses_YesNo, 1) == Response::Yes) {
             marlin_client::print_abort();
             stylo::arreter(); // STYLO-3 : retenu, si une mise en pause demandée à distance est en cours
+        } else if (e == Etape::auto_feuille || e == Etape::detecte) {
+            stylo::demander(e, Demande::valider); // STYLO-2, STYLO-5 : Marlin attend la réponse sur place (sans bouton à elles : valider est libre)
         }
     } else if (tag >= M::tag_foot0 && foot_demand[tag - M::tag_foot0] != Demande::aucune) {
         stylo::demander(shown.etape, foot_demand[tag - M::tag_foot0]);

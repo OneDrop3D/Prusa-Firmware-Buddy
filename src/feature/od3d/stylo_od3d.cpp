@@ -1358,6 +1358,31 @@ namespace {
     /// la pointe appuierait d'autant plus). STYLO-2 : « Arrêter » pendant le toucher revient aussi à « Stylo i sur n » (le
     /// tracé ne part pas pendant la question). Pression pas atteinte, cellule agitée ou muette au zéro : la poche reste (port
     /// série), comme pour un fichier sans X Y
+    /// STYLO-2, STYLO-5 : « Arrêter » sur une étape sans bouton à elle (le toucher de la feuille, « Stylo détecté ») : l'écran
+    /// pose « Êtes-vous sûr ? » ; rien ne bouge avant la réponse. « Oui » : l'arrêt de Prusa (false) ; tout autre fin de la
+    /// question (« Non », boîte fermée) : l'écran envoie valider pour l'étape montrée (true). Pendant l'attente, step()
+    /// tourne (idle) ; feuille : la force reste montrée et, au-delà de la limite, la pointe remonte (comme attendre()). La
+    /// porte : rien ne bouge ici, et le mouvement d'après l'attend (aller). Sans réponse en 2 min (écran qui ne répond plus) :
+    /// true, la suite d'avant
+    bool attendre_reponse(bool feuille) {
+        constexpr uint32_t reponse_max_ms = 120'000;
+        const uint32_t debut = ticks_ms();
+        while (uint32_t(ticks_diff(ticks_ms(), debut)) < reponse_max_ms) {
+            idle(true);
+            if (arret()) {
+                return false;
+            }
+            if (Demande(prendre_demande().demande) == Demande::valider) {
+                return true;
+            }
+            if (feuille && contact(force(loadcell.get_raw_value()), limite())) {
+                relever(remontee);
+            }
+        }
+        SERIAL_ECHOLNPGM("pen mode: no answer to the stop question");
+        return true;
+    }
+
     Calage caler_sur_feuille(float &d) {
         const Point b = buse_sur_feuille(buse_rond, point_z);
         // aller() monte d'abord si la pointe est plus bas (calage X/Y à la main : 12,5 mm au moins) : le X/Y se fait toujours
@@ -1391,8 +1416,9 @@ namespace {
             st_valeurs[0] = 0;
             st_valeurs[1] = int16_t(std::lround(feuille_course)); // T185 : la borne en clair
             return attendre(Etape::refus_feuille) == Reponse::valider ? Calage::e6 : Calage::arret;
-        case Sonde::main: // STYLO-2 : « Arrêter » (pas de « À la main » ici) : jamais la poche, le tracé ne part pas pendant la question
-            return Calage::e6;
+        case Sonde::main: // STYLO-2 : « Arrêter » (pas de « À la main » ici) : la descente arrêtée, rien ne bouge avant la réponse ;
+            // « Non » : « Stylo i sur n », jamais la poche en silence
+            return attendre_reponse(true) ? Calage::e6 : Calage::arret;
         case Sonde::pression:
         case Sonde::agite:
         case Sonde::muet:
@@ -1888,8 +1914,11 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
                 if (!patienter(poids_affiche_ms)) {
                     return;
                 }
-                if (Demande(prendre_demande().demande) == Demande::second) {
-                    continue; // STYLO-5 : « Arrêter » : la tête reste à l'échange pendant la question, puis « Stylo i sur n »
+                if (Demande(prendre_demande().demande) == Demande::second) { // STYLO-5 : « Arrêter » : rien ne bouge avant la réponse
+                    if (!attendre_reponse(false)) {
+                        return;
+                    }
+                    continue; // « Non » : « Stylo i sur n » (la tête est déjà à l'échange)
                 }
             }
         }

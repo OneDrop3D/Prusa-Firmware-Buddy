@@ -63,7 +63,7 @@ namespace {
         case Etape::mesure:
             return { .texte = N_("Homing and measuring the bed..."), .pic = P::bed, .attente = true };
         case Etape::base:
-            return { .texte = N_("Put the base and the sheet.\nBase on the two rear pins.\nA5 sheet against the top bar."), .principal = N_("Done"), .pic = P::base };
+            return { .texte = N_("Place the base and the sheet.\nBase on the two rear pins.\nA5 sheet against the top bar."), .principal = N_("Done"), .pic = P::base };
         case Etape::monter: {
             constexpr const char *texte = N_("Pen %d of %d: %s\nTip 15 to 25 mm below the nozzle.\nTighten the screw.");
             if (v.blanc) {
@@ -159,7 +159,7 @@ namespace {
             // Capteur de porte absent : l'utilisateur confirme ; sinon, la porte ouverte suffit
             const bool confirmer = buddy::door_sensor().state() == buddy::DoorSensor::State::sensor_detached;
             const char *const ouverte = N_("It is open"); // N_() n'est pas un const char * : pas dans un « ? : »
-            return { .texte = N_("Open the door.\nKeep it open during all the work: the pen holder sticks out in front."), .principal = confirmer ? ouverte : nullptr, .pic = P::door_open };
+            return { .texte = N_("Open the door.\nKeep it open for the whole job: the pen holder sticks out in front."), .principal = confirmer ? ouverte : nullptr, .pic = P::door_open };
         }
         case Etape::porte_fermee:
             return { .texte = N_("Open the door again.\nThe pen holder would hit it."), .pic = P::door_closed, .tone = Tone::warning };

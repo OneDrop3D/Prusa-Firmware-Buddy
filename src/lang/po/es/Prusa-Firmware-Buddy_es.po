@@ -14139,7 +14139,7 @@ msgstr "Origen y medición de la cama..."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
-"Put the base and the sheet.\n"
+"Place the base and the sheet.\n"
 "Base on the two rear pins.\n"
 "A5 sheet against the top bar."
 msgstr ""
@@ -14306,7 +14306,7 @@ msgstr "%u vent., heap %u kB"
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
 "Open the door.\n"
-"Keep it open during all the work: the pen holder sticks out in front."
+"Keep it open for the whole job: the pen holder sticks out in front."
 msgstr ""
 "Abra la puerta.\n"
 "Déjela abierta durante todo el trabajo: el portalápiz sobresale delante."
@@ -14345,7 +14345,7 @@ msgstr ""
 "Desactívela en ajustes."
 
 #: src/gui/od3d/screen_menu_od3d.hpp
-msgid "Regulation"
+msgid "Temperature control"
 msgstr "Regulación"
 
 #: src/gui/od3d/screen_menu_od3d.hpp

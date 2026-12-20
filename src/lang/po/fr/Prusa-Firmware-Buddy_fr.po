@@ -13554,7 +13554,7 @@ msgstr "Origine et mesure du plateau..."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
-"Put the base and the sheet.\n"
+"Place the base and the sheet.\n"
 "Base on the two rear pins.\n"
 "A5 sheet against the top bar."
 msgstr ""
@@ -13720,7 +13720,7 @@ msgstr "%u fen., tas %u Ko"
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
 "Open the door.\n"
-"Keep it open during all the work: the pen holder sticks out in front."
+"Keep it open for the whole job: the pen holder sticks out in front."
 msgstr ""
 "Ouvrez la porte.\n"
 "Gardez-la ouverte pendant tout le travail : le porte-stylo dépasse devant."
@@ -13755,7 +13755,7 @@ msgid "Door emergency stop is on: pen mode needs the door open. Turn it off in t
 msgstr "Arrêt d'urgence de porte actif : le stylo demande la porte ouverte. Coupez-le dans les réglages."
 
 #: src/gui/od3d/screen_menu_od3d.hpp
-msgid "Regulation"
+msgid "Temperature control"
 msgstr "Régulation"
 
 #: src/gui/od3d/screen_menu_od3d.hpp

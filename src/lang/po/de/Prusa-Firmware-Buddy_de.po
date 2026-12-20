@@ -10289,14 +10289,6 @@ msgstr ""
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
-"Pair PrintForge\n"
-"6-digit code to link PrintForge"
-msgstr ""
-"PrintForge koppeln\n"
-"6-stelliger Code zur Kopplung"
-
-#: src/gui/od3d/screen_menu_od3d.cpp
-msgid ""
 "Nozzle expansion\n"
 "Fixes Z as the hot nozzle grows longer"
 msgstr ""
@@ -10504,7 +10496,7 @@ msgstr "auf %d gepresst"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "MMU settings"
-msgstr "MMU-Einstell."
+msgstr "MMU-Einstellungen"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "1 · Remove"
@@ -10685,7 +10677,7 @@ msgstr "Datei"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Playback"
-msgstr "Wiederg."
+msgstr "Wiedergabe"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Play"
@@ -10839,11 +10831,11 @@ msgstr ""
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "X axis"
-msgstr "X-Ach."
+msgstr "X-Achse"
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "Y axis"
-msgstr "Y-Ach."
+msgstr "Y-Achse"
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed"
@@ -11045,14 +11037,6 @@ msgstr ""
 "Kammerlimit oder sanftes Abkühlen"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
-msgid ""
-"Slow cool-down\n"
-"Touch to stop it"
-msgstr ""
-"Sanftes Abkühlen\n"
-"Tippen zum Stoppen"
-
-#: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Stop the slow cool-down? The bed heater turns off."
 msgstr "Sanftes Abkühlen stoppen? Die Bettheizung geht aus."
 
@@ -11084,10 +11068,6 @@ msgstr ""
 msgid "A nozzle is heating: the slow cool-down only drives a bed left alone."
 msgstr ""
 "Eine Düse heizt: Sanftes Abkühlen geht nur, wenn keine Düse heizt."
-
-#: src/gui/od3d/screen_climate_od3d.cpp
-msgid "The bed is already below the floor temperature."
-msgstr "Das Bett liegt schon unter der Endtemperatur."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Chamber climate"
@@ -11131,7 +11111,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid "Clean resume"
-msgstr "Sauber fort."
+msgstr "Sauber fortsetzen"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Min. temperature"
@@ -11652,7 +11632,7 @@ msgstr "Die MMU wartet auf den Computer."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Installed:"
-msgstr "Installiert"
+msgstr "Installiert:"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Restarting the MMU..."
@@ -11899,7 +11879,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Install"
-msgstr "Install."
+msgstr "Installieren"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Retry"
@@ -11999,7 +11979,7 @@ msgstr "rechne %d%%"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "%c axis"
-msgstr "Ach. %c"
+msgstr "Achse %c"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Remove the silicone sock from the nozzle."
@@ -12140,14 +12120,6 @@ msgstr "Nicht übern.: MMU %u mm, soll %u"
 msgid "Saved %u mm (sensor at %u mm)"
 msgstr "Gespeichert %u mm (Sensor bei %u mm)"
 
-#: src/gui/menu_item/specific/menu_items_hw_mmu.cpp
-msgid ""
-"Front PTFE Length\n"
-"Not applied: MMU %u, asked %u"
-msgstr ""
-"Front-PTFE-Länge\n"
-"Nicht übern.: MMU %u, soll %u"
-
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Rise time"
 msgstr "Anstiegszeit"
@@ -12246,7 +12218,7 @@ msgstr "Prusa-Modell"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Saved"
-msgstr "Gespei."
+msgstr "Gespeichert"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Spread %.1f um"
@@ -12322,7 +12294,7 @@ msgstr "Düse bei 250°C"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Safe jump"
-msgstr "Sprung"
+msgstr "Sicherer Sprung"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Max filament accel."
@@ -13283,11 +13255,11 @@ msgstr "Nicht gespeichert: USB-Stick lehnt Datei ab."
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "3 voices"
-msgstr "3 Stimm."
+msgstr "3 Stimmen"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "2 voices"
-msgstr "2 Stimm."
+msgstr "2 Stimmen"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Melody"
@@ -13385,14 +13357,6 @@ msgid ""
 msgstr ""
 "Wärmeaufnahme Heizbett\n"
 "Aus: schneller, 1. Schicht ungleich"
-
-#: src/gui/od3d/screen_settings_od3d.cpp
-msgid ""
-"Nozzle settle wait\n"
-"Off: no 5 s pause at each heat-up"
-msgstr ""
-"Düse stabilisieren\n"
-"Aus: keine 5-s-Pause pro Aufheizen"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
@@ -15051,14 +15015,9 @@ msgstr ""
 "%s: Kammer höchstens %d°C. Wärmer wird das Filament im Extruder weich und "
 "verstopft ihn."
 
-#: src/gui/od3d/screen_temperatures_od3d.cpp
-#, c-format
-msgid "preset %d°"
-msgstr "Voreinst. %d°"
-
 #: src/gui/od3d/page_printing_od3d.cpp
 msgid "Preset:"
-msgstr "Voreinst."
+msgstr "Voreinst.:"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Filament preset:"
@@ -15609,3 +15568,65 @@ msgstr "Türsensor ist an: Der Stiftmodus braucht die offene Tür. Ausschalten u
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "Prusa speed kept"
 msgstr "Prusa-Geschwindigkeit beibehalten"
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid ""
+"Pair PrintForge\n"
+"6-digit code to pair PrintForge"
+msgstr ""
+"PrintForge koppeln\n"
+"6-stelliger Code zur Kopplung"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+msgid ""
+"Slow cool-down\n"
+"Bed drops in steps"
+msgstr ""
+"Sanftes Abkühlen\n"
+"Fällt in Stufen"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+msgid "The bed is already at or below the end temperature."
+msgstr "Das Bett hat die Endtemperatur schon erreicht oder unterschritten."
+
+#: src/gui/menu_item/specific/menu_items_hw_mmu.cpp
+msgid ""
+"Front PTFE Length\n"
+"Not applied: MMU %u mm, asked %u"
+msgstr ""
+"Front-PTFE-Länge\n"
+"Nicht übern.: MMU %u mm, soll %u"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Nozzle settle wait\n"
+"Off: no pause at each heat-up"
+msgstr ""
+"Düse stabilisieren\n"
+"Aus: keine Pause pro Aufheizen"
+
+#: src/gui/od3d/screen_temperatures_od3d.cpp
+#, c-format
+msgid "preset %d°C"
+msgstr "Voreinst. %d°C"
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "The PrusaLink password is empty: Settings > Network > PrusaLink."
+msgstr "Das PrusaLink-Passwort ist leer: Einstellungen > Netzwerk > PrusaLink."
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "PrintForge is paired."
+msgstr "PrintForge ist gekoppelt."
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "Code expired. Start again."
+msgstr "Code abgelaufen. Neu starten."
+
+#: src/gui/od3d/page_temperatures_od3d.cpp
+msgid "Print filtration"
+msgstr "Druckfiltrierung"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+#, c-format
+msgid "%u°C, %u min"
+msgstr "%u°C, %u Min."

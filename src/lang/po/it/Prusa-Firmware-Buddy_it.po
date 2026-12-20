@@ -10203,14 +10203,6 @@ msgstr ""
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
-"Pair PrintForge\n"
-"6-digit code to link PrintForge"
-msgstr ""
-"Associa PrintForge\n"
-"Codice di 6 cifre per collegare PrintForge"
-
-#: src/gui/od3d/screen_menu_od3d.cpp
-msgid ""
 "Nozzle expansion\n"
 "Fixes Z as the hot nozzle grows longer"
 msgstr ""
@@ -10956,14 +10948,6 @@ msgstr ""
 "Limite camera o discesa lenta"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
-msgid ""
-"Slow cool-down\n"
-"Touch to stop it"
-msgstr ""
-"Discesa lenta\n"
-"Tocca per fermarla"
-
-#: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Stop the slow cool-down? The bed heater turns off."
 msgstr "Fermare la discesa lenta? Il piano si spegne."
 
@@ -10995,10 +10979,6 @@ msgstr ""
 msgid "A nozzle is heating: the slow cool-down only drives a bed left alone."
 msgstr ""
 "Un ugello si scalda: la discesa lenta gestisce solo un piano lasciato solo."
-
-#: src/gui/od3d/screen_climate_od3d.cpp
-msgid "The bed is already below the floor temperature."
-msgstr "Il piano è già sotto la temperatura finale."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Chamber climate"
@@ -12052,14 +12032,6 @@ msgstr "Non applic.: MMU %u mm, chiesto %u"
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Saved %u mm (sensor at %u mm)"
 msgstr "Salvato %u mm (sensore a %u mm)"
-
-#: src/gui/menu_item/specific/menu_items_hw_mmu.cpp
-msgid ""
-"Front PTFE Length\n"
-"Not applied: MMU %u, asked %u"
-msgstr ""
-"Lunghezza PTFE ant.\n"
-"Non applic.: MMU %u, chiesto %u"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Rise time"
@@ -13313,14 +13285,6 @@ msgid ""
 msgstr ""
 "Assorbimento piano\n"
 "No: più veloce, 1° strato irregolare"
-
-#: src/gui/od3d/screen_settings_od3d.cpp
-msgid ""
-"Nozzle settle wait\n"
-"Off: no 5 s pause at each heat-up"
-msgstr ""
-"Stabilizzazione ugello\n"
-"No: nessuna pausa di 5 s"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
@@ -14988,11 +14952,6 @@ msgstr ""
 "%s: camera al massimo a %d°C. Più calda, il filamento si ammorbidisce "
 "nell'estrusore e lo blocca."
 
-#: src/gui/od3d/screen_temperatures_od3d.cpp
-#, c-format
-msgid "preset %d°"
-msgstr "preset %d°"
-
 #: src/gui/od3d/page_printing_od3d.cpp
 msgid "Preset:"
 msgstr "Preset"
@@ -15546,3 +15505,65 @@ msgstr "Sensore sportello attivo: la penna richiede lo sportello aperto. Disatti
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "Prusa speed kept"
 msgstr "Velocità Prusa mantenuta"
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid ""
+"Pair PrintForge\n"
+"6-digit code to pair PrintForge"
+msgstr ""
+"Associa PrintForge\n"
+"Codice di 6 cifre per associare PrintForge"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+msgid ""
+"Slow cool-down\n"
+"Bed drops in steps"
+msgstr ""
+"Discesa lenta\n"
+"Scende a gradini"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+msgid "The bed is already at or below the end temperature."
+msgstr "Il piano è già alla temperatura finale o sotto."
+
+#: src/gui/menu_item/specific/menu_items_hw_mmu.cpp
+msgid ""
+"Front PTFE Length\n"
+"Not applied: MMU %u mm, asked %u"
+msgstr ""
+"Lunghezza PTFE ant.\n"
+"Non applic.: MMU %u mm, chiesto %u"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Nozzle settle wait\n"
+"Off: no pause at each heat-up"
+msgstr ""
+"Stabilizzazione ugello\n"
+"No: nessuna pausa"
+
+#: src/gui/od3d/screen_temperatures_od3d.cpp
+#, c-format
+msgid "preset %d°C"
+msgstr "preset %d°C"
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "The PrusaLink password is empty: Settings > Network > PrusaLink."
+msgstr "La password di PrusaLink è vuota: Impostazioni > Rete > PrusaLink."
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "PrintForge is paired."
+msgstr "PrintForge è associato."
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "Code expired. Start again."
+msgstr "Codice scaduto. Riprova."
+
+#: src/gui/od3d/page_temperatures_od3d.cpp
+msgid "Print filtration"
+msgstr "Filtraz. stampa"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+#, c-format
+msgid "%u°C, %u min"
+msgstr "%u°C, %u min"

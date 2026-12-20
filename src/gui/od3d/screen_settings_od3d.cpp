@@ -30,6 +30,10 @@
 #include <sound.hpp>
 #include <translator.hpp>
 #include <version/version.hpp>
+#include <option/has_mmu2.h>
+#if HAS_MMU2()
+    #include <feature/od3d/mmu_flash_od3d.hpp>
+#endif
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
     #include <feature/od3d/calib_assistant_od3d.hpp>
 #endif
@@ -45,7 +49,7 @@ void MI_HEAT_SOAK_BED::OnChange(size_t) {
 }
 
 MI_HEAT_SOAK_NOZZLE::MI_HEAT_SOAK_NOZZLE()
-    : WI_ICON_SWITCH_OFF_ON_t(!(od3d_store().od3d_heat_soak_off.get() & heat_soak::nozzle_off), _("Nozzle settle wait\nOff: no 5 s pause at each heat-up"), &img::nozzle_16x16) {}
+    : WI_ICON_SWITCH_OFF_ON_t(!(od3d_store().od3d_heat_soak_off.get() & heat_soak::nozzle_off), _("Nozzle settle wait\nOff: no pause at each heat-up"), &img::nozzle_16x16) {}
 
 void MI_HEAT_SOAK_NOZZLE::OnChange(size_t) {
     heat_soak::set_off(heat_soak::with(heat_soak::off(), heat_soak::nozzle_off, !value())); // IMP-303
@@ -130,6 +134,10 @@ ScreenSetMMU::ScreenSetMMU()
 void ScreenSetMMU::lock() {
     lock_while_printing(Item<MI_MMU_ENABLE>());
     lock_while_printing(Item<MI_HW_MMU>()); // revue de UI-32 : la longueur du tube du MMU (menu de Prusa, sans garde)
+    // RG1-4 : l'écriture du firmware du MMU refuse le coupage (M709) : la ligne se grise au lieu de revenir en place sans rien dire
+    if (const auto phase = mmu_flash::status().phase; phase == mmu_flash::Phase::connecting || phase == mmu_flash::Phase::writing) {
+        Item<MI_MMU_ENABLE>().set_enabled(false);
+    }
 }
 
 void ScreenSetMMU::windowEvent(window_t *sender, GUI_event_t event, void *param) {

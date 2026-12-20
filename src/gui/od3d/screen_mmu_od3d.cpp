@@ -27,6 +27,7 @@
     #include <gui/screen/screen_menu_virtual.hpp>
     #include <numeric_input_config_common.hpp>
     #include <utils/string_builder.hpp>
+    #include <feature/od3d/mmu_flash_od3d.hpp>
     #include <feature/od3d/mmu_rub_od3d.hpp>
     #include <feature/od3d/mmu_speed_od3d.hpp>
     #include <feature/od3d/ptfe_od3d.hpp>
@@ -465,15 +466,14 @@ namespace {
         return config;
     }
 
-    /// Une température d'une bobine ; ramming « Fichier » : pas encore vu, ou laissé au trancheur
+    /// Une température d'une bobine ; « Fichier » : pas réglée à la main, ou laissée au trancheur
     class MI_SPOOL_TEMP final : private NumericInputConfigHolder, public WiSpin {
     public:
         MI_SPOOL_TEMP(uint8_t tool, hand_temps::Kind kind)
             : NumericInputConfigHolder { spool_temp_config() }
             , WiSpin(0, NumericInputConfigHolder::owned_config, string_view_utf8 {}, &img::nozzle_16x16)
             , tool(tool)
-            , kind(kind)
-            , file(kind == hand_temps::print ? preset_priority::file_nozzle(GcodeToolIndex::from_raw(tool)) : 0) {
+            , kind(kind) {
             const char *material = GCodeInfo::getInstance().get_extruder_info(GcodeToolIndex::from_raw(tool)).filament_name.data();
             SetLabel((kind == hand_temps::print ? _("Slot %d · %s\nPrinting") : _("Slot %d · %s\nRamming, before a change")).formatted(label_params, spool_assign::current_order()[tool] + 1, material)); // « Emplacement 2 · PLA » comme la fiche
             show();
@@ -496,13 +496,12 @@ namespace {
     private:
         void show() {
             const int16_t now = hand_temps::get(kind, tool);
-            shown = now > 0 ? now : file;
+            shown = now > 0 ? now : 0; // RG1-2 : « Fichier » sur les deux lignes quand rien n'est réglé à la main
             set_value(shown);
         }
 
         const uint8_t tool; ///< outil du fichier
         const hand_temps::Kind kind;
-        const int16_t file; ///< impression : celle du fichier
         int16_t shown = 0; ///< la valeur montrée hors édition (MMU-7)
         StringViewUtf8Parameters<20> label_params;
     };
@@ -804,6 +803,8 @@ void ScreenMMUMotors::show() {
             end[1] = '\0';
         }
         set_note(0, string_view_utf8::MakeRAM(busy.data()));
+    } else if (!active) {
+        set_note(0, _("MMU off")); // BOB-5 : MMU coupé ou pas prêt, pas « bientôt : firmware du MMU »
     } else if (!pulley_supported) {
         set_note(0, _("soon: MMU firmware"));
     } else if (clean_left >= 0) {
@@ -893,6 +894,10 @@ ScreenMenuMMUSettings::ScreenMenuMMUSettings()
 void ScreenMenuMMUSettings::lock() {
     lock_while_printing(Item<MI_MMU_ENABLE>());
     lock_while_printing(Item<MI_MMU_FRONT_PTFE_LENGTH>()); // revue de UI-32 : elle sert au prochain changement d'outil
+    // RG1-4 : l'écriture du firmware du MMU refuse le coupage (M709) : la ligne se grise au lieu de revenir en place sans rien dire
+    if (const auto phase = mmu_flash::status().phase; phase == mmu_flash::Phase::connecting || phase == mmu_flash::Phase::writing) {
+        Item<MI_MMU_ENABLE>().set_enabled(false);
+    }
 }
 
 void ScreenMenuMMUSettings::windowEvent(window_t *sender, GUI_event_t event, void *param) {

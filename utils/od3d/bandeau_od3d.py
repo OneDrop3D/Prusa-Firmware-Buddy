@@ -140,7 +140,7 @@ VALEURS = {
     'Bar animations\nBelow the display': ['Filament color', 'Like Prusa'],
     'Accelerometer available\nIts tests are offered': ['Yes', 'No'],
     'Z motor hold\nLower is quieter; Off: the bed may drop': ['100 %', 'Off'],
-    'Slow cool-down\nTouch to stop it': ['100°C 240 min', 'Off'],
+    'Slow cool-down\nBed drops in steps': ['100°C, 240 min', 'Off'],
     'Fan lead\nPrint fan speeds up to 1 s early': ['0.8 s', 'Off'],
     'Last pulse\nPeak above the normal force': ['1234 g'],
     'PLA bed\nLimit, or exact for a Cold file': ['60 °C'], 'PETG bed\nLimit, or exact for a Cold file': ['60 °C'],

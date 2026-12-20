@@ -267,7 +267,7 @@ void header(Canvas &c, const Chrome &chrome);  // retour, titre (gras s'il tient
 void tab_bar(Canvas &c, const Chrome &chrome); // trait, 4 onglets (icône teintée accent ou estompée), repère de l'actif
 HeaderParts header_parts(has_back, compact, clock_chars); // corps de chaque élément (pour poser les ui::Zone)
 constexpr Rect16 tab_rect(i);
-inline constexpr uint8_t tag_back, tag_temps, tag_island, tag_status, tag_cancel, tag_tab /* + 0 à 3 */, no_tab, no_focus;
+inline constexpr uint8_t tag_back, tag_temps, tag_island, tag_status, tag_tab /* + 0 à 3 */, no_tab, no_focus;
 ```
 Retour {8, 7, 26, 26} ; titre à x 40 (8 sans retour) ; pastille {66, 7, 150, 26} ; températures {226, 7, 173, 26} ;
 réseau à x 405 ; heure calée à x 471 ; trait en y 40 (31 en compact). Onglets : trait en 275, cases de 120, icône à +6,

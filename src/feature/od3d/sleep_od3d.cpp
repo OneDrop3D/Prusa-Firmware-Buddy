@@ -156,7 +156,11 @@ void step() {
         quiet_z(z_hold_pct);
     }
 
-    const bool motors = motors_request.exchange(false) && !held;
+    // H05-1 : tenus (stylo monté), la demande attend la fin du maintien au lieu d'être jetée (elle ne revient pas)
+    const bool motors = motors_request.load() && !held;
+    if (motors) {
+        motors_request = false;
+    }
     bool heaters = false;
     switch (heaters_cut(soft_cooldown(), asleep_flag)) { // IMP-301
     case HeatersCut::serve:

@@ -101,7 +101,7 @@ void draw_temperatures(ui::Canvas &c, const TemperaturesModel &m) {
     // La filtration : l'air des ventilateurs de la chambre (comme « Ventilateurs coupés » de la veille), pas l'icône de la
     // chambre chauffée juste au-dessus
     static constexpr const img::Resource *fan_icons[] = { &img::fan_16x16, &img::turbine_16x16, &img::turbine_16x16 };
-    static constexpr const char *fan_labels[] = { N_("Part fan"), N_("Chamber fan"), N_("Filtration") };
+    static constexpr const char *fan_labels[] = { N_("Part fan"), N_("Chamber fan"), N_("Print filtration") }; // H07-2 : ce réglage ne couvre que la filtration pendant l'impression
     for (uint8_t i = 0; i < m.fans.size(); ++i) {
         const M::Fan &f = m.fans[i];
         const ui::State st = ui::state(m.chrome.focus, uint8_t(M::tag_fan + i), f.enabled);
@@ -110,7 +110,7 @@ void draw_temperatures(ui::Canvas &c, const TemperaturesModel &m) {
         ui::value(c, temps::fan(i), { .label = ui::tr(fan_labels[i]), .value = f.value, .icon = fan_icons[i], .accessory = f.accessory, .accessory_on_value = true }, st);
     }
     ui::button(c, temps::action(0), { .label = ui::tr(N_("Preheat...")), .icon = &img::preheat_white_16x16, .look = ui::Look::primary }, ui::state(m.chrome.focus, M::tag_preheat, m.idle));
-    ui::button(c, temps::action(1), { .label = ui::tr(N_("Presets")) }, ui::state(m.chrome.focus, M::tag_presets));
+    ui::button(c, temps::action(1), { .label = ui::tr(N_("Filaments")) }, ui::state(m.chrome.focus, M::tag_presets));
     ui::button(c, temps::action(2), { .label = ui::tr(N_("Cool down")) }, ui::state(m.chrome.focus, M::tag_cooldown, m.idle));
 }
 

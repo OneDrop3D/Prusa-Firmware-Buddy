@@ -19,6 +19,9 @@ void stop();
 /// faux : le dialogue se referme.
 bool active();
 
+/// STY-2 : le dernier code a été servi ; faux et fenêtre fermée : expiré, ou 5 mauvais codes.
+bool served();
+
 /// Code reçu par PrusaLink : vrai une seule fois, pendant la fenêtre ; 5 mauvais codes la ferment.
 bool check(std::string_view code);
 

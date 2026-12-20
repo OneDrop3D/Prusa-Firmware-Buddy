@@ -79,12 +79,16 @@ void MI_SPOOL_JOIN_SLOTS::click(IWindowMenu &) {
 #endif
 
 MI_PAIR_PRINTFORGE::MI_PAIR_PRINTFORGE()
-    : IWindowMenuItem(_("Pair PrintForge\n6-digit code to link PrintForge"), &img::connect_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Pair PrintForge\n6-digit code to pair PrintForge"), &img::connect_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_PAIR_PRINTFORGE::click(IWindowMenu &) {
     // PrintForge reçoit le mot de passe PrusaLink : sans lui, il n'y a rien à transmettre.
-    if (!config_store().prusalink_enabled.get() || !config_store().prusalink_password.get()[0]) {
+    if (!config_store().prusalink_enabled.get()) {
         MsgBoxWarning(_("Turn on PrusaLink first: Settings > Network > PrusaLink."), Responses_Ok);
+        return;
+    }
+    if (!config_store().prusalink_password.get()[0]) {
+        MsgBoxWarning(_("The PrusaLink password is empty: Settings > Network > PrusaLink."), Responses_Ok);
         return;
     }
     char code[8];
@@ -102,7 +106,14 @@ void MI_PAIR_PRINTFORGE::click(IWindowMenu &) {
         },
     }
         .exec();
+    const bool served = od3d::pairing::served();
+    const bool expired = !od3d::pairing::active(); // STY-2 : la fenêtre s'est fermée seule, sans réussite
     od3d::pairing::stop();
+    if (served) {
+        MsgBoxInfo(_("PrintForge is paired."), Responses_Ok);
+    } else if (expired) {
+        MsgBoxWarning(_("Code expired. Start again."), Responses_Ok);
+    }
 }
 
 MI_UI_MEASURE::MI_UI_MEASURE()
@@ -171,6 +182,9 @@ MI_PA_PRINTER_WINS::MI_PA_PRINTER_WINS()
 
 void MI_PA_PRINTER_WINS::OnChange(size_t) {
     pa::set_printer_wins(value());
+    if (!value()) {
+        pa::set_auto_mode(pa::AutoMode::off); // REG-1 : « Bobine neuve » ne se ferait plus jamais, sans le PA de l'imprimante
+    }
 }
 
 void MI_PA_PRINTER_WINS::Loop() {
@@ -182,6 +196,10 @@ MI_PA_AUTO::MI_PA_AUTO()
     : MenuItemSelectMenu(_("Automatic PA\nShort test before printing")) {
     SetIconId(&img::nozzle_16x16);
     set_current_item(int(pa::auto_mode()));
+}
+
+void MI_PA_AUTO::Loop() {
+    set_current_item(int(pa::auto_mode())); // suit le réglage coupé par « le PA de l'imprimante prime » (REG-1)
 }
 
 int MI_PA_AUTO::item_count() const {
@@ -324,7 +342,9 @@ bool MI_SPOOL_JOIN_TARGET::on_item_selected(const OnItemSelectedArgs &args) {
         od3d_store().od3d_spool_join.set(true); // relais éteint, la règle ne servirait à rien
         // REGL-4 : une autre matière, la règle sera ignorée au départ (MAT-1) ; gardée (la bobine peut changer d'ici là),
         // mais dite, comme « Bobines » pendant l'impression
-        if (!spool_assign::same_material(spool_assign::read_spool(slot), spool_assign::read_spool(uint8_t(index - 1)))) {
+        const auto a = spool_assign::read_spool(slot);
+        const auto b = spool_assign::read_spool(uint8_t(index - 1));
+        if (a.material[0] && b.material[0] && !spool_assign::same_material(a, b)) { // RG1-1 : pas de matière connue, pas d'« autre »
             show_notice(_("Other material:\nnot possible"));
         }
     }

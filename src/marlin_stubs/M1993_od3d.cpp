@@ -2,6 +2,7 @@
 /// OneDrop3D (F22, « Vitesses critiques ») : M1993, carte des vitesses critiques (VFA) par l'accéléromètre.
 #include "PrusaGcodeSuite.hpp"
 
+#include <feature/od3d/calib_assistant_od3d.hpp>
 #include <feature/od3d/speed_map_od3d.hpp>
 
 /** \addtogroup G-Codes
@@ -25,6 +26,7 @@
  */
 void PrusaGcodeSuite::M1993() {
     od3d::speed_map::run();
+    od3d::calib_assistant::on_measured(od3d::calib_registry::Test::speed_map); // CALIB-10
 }
 
 /** @}*/

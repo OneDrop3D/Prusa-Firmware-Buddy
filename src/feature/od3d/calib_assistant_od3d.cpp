@@ -661,6 +661,16 @@ void record_done(Test test) {
     store_record(i, after_run(stored_record(i), entry(test), Result::ok, now()));
 }
 
+void on_measured(Test test, uint8_t slot) {
+    if (running) {
+        return; // en série, finish() enregistre tout à la fin
+    }
+    // Son écran ne mesure que le temps de montée (M2001 sans V), comme la série sans accéléromètre
+    if (test == Test::fan_response ? fan_response::status() == fan_response::Status::done : succeeded({ test, slot })) {
+        record_done(test);
+    }
+}
+
 // ---- Série en cours ----
 
 Progress progress() {

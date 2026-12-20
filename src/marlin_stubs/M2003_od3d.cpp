@@ -4,6 +4,7 @@
 
 #include <core/serial.h>
 #include <feature/nozzle_thermal_compensation/nozzle_thermal_compensation.hpp>
+#include <feature/od3d/calib_assistant_od3d.hpp>
 #include <feature/od3d/nozzle_expansion_od3d.hpp>
 #include <gcode/parser.h>
 
@@ -36,6 +37,7 @@ void PrusaGcodeSuite::M2003() {
         ne::forget();
     } else {
         ne::run();
+        od3d::calib_assistant::on_measured(od3d::calib_registry::Test::nozzle_expansion); // CALIB-10
     }
     SERIAL_ECHOLNPAIR("M2003 result:", uint8_t(ne::status()), " nm/C:", buddy::nozzle_thermal_compensation::measured_nm_per_c(buddy::nozzle_thermal_compensation::current_nozzle_key()));
 }

@@ -31,7 +31,7 @@ namespace {
         }
         c.spool(point_i16_t { row.Left(), int16_t(row.Top() + (row.Height() - style::spool_s) / 2) }, s.look, style::spool_s);
         // Deux colonnes : « 7 PETG » (6 caractères) puis « 120g » (4) dans 112 px
-        const Rect16 grams = layout::right(row, (two_columns ? 4 : 6) * style::char_w(style::font_body));
+        const Rect16 grams = layout::right(row, (two_columns ? 5 : 6) * style::char_w(style::font_body));
         ui::label(c, layout::before(layout::after(row, style::spool_s, style::gap_s), grams.Width(), two_columns ? 0 : style::gap_s), s.label, style::font_body, style::text_strong);
         ui::label(c, grams, s.grams, style::font_body, s.low ? style::tone_text(style::Tone::warning) : style::text_muted, Align_t::RightCenter());
     }

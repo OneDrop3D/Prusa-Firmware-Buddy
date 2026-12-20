@@ -171,6 +171,8 @@ void format_grams(float grams, char *buf, size_t size) {
     const long g = std::lround(grams);
     if (g >= 1000 && g % 1000 == 0) {
         snprintf(buf, size, "%ld kg", g / 1000);
+    } else if (g == 0 && grams > 0.0003f) { // utilisé, mais moins de 0,5 g : pas « 0 g » (H13-4)
+        snprintf(buf, size, "< 1 g");
     } else {
         snprintf(buf, size, "%ld g", g);
     }

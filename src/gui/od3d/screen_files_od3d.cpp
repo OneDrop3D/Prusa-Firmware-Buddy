@@ -144,7 +144,10 @@ namespace {
             len = std::min(len, out.size() - 1);
         };
         if (info.used) {
-            append("%s%.0f g", info.total_grams());
+            char grams[12];
+            print_info::format_grams(info.total_grams(), grams, sizeof grams); // H13-4/H13-6 : comme l'écran de la bobine
+            len += snprintf(out.data() + len, out.size() - len, "%s%s", len ? dot : "", grams);
+            len = std::min(len, out.size() - 1);
         }
         if (with_meters && info.millimeters > 0) {
             append("%s%.1f m", info.millimeters / 1000);
@@ -1943,7 +1946,9 @@ void ScreenPreview::load_info() {
     info = read_file_info(path.data()); // en général déjà lu par la grille (cache)
     int n = 0;
     if (info.used) {
-        n = snprintf(amounts.data(), amounts.size(), "%.0f g", double(info.total_grams()));
+        char grams[12];
+        print_info::format_grams(info.total_grams(), grams, sizeof grams);
+        n = snprintf(amounts.data(), amounts.size(), "%s", grams);
     }
     if (info.millimeters > 0 && n >= 0 && size_t(n) < amounts.size()) {
         snprintf(amounts.data() + n, amounts.size() - n, "%s%.1f m", n ? dot : "", double(info.millimeters / 1000));
@@ -1988,7 +1993,7 @@ void ScreenPreview::fill_slots() {
         } else {
             snprintf(slot_labels[k].data(), slot_labels[k].size(), "%d%s%s", s + 1, dot, slot.material.data());
         }
-        snprintf(slot_grams[k].data(), slot_grams[k].size(), used > model.slot_rows ? "%.0fg" : "%.0f g", double(info.grams[t]));
+        print_info::format_grams(info.grams[t], slot_grams[k].data(), slot_grams[k].size());
         // PAGES-11 : une autre matière que celle du fichier (son alerte ne tient pas toujours)
 #if HAS_MMU2() // F13 : poids des bobines du MMU ; ou une autre couleur que celle du fichier
         const bool low = other_material(info, t, slot) || (slot.look.filament && short_of(t))

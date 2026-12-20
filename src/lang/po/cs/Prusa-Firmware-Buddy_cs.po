@@ -13109,7 +13109,7 @@ msgid ""
 "Off: faster, uneven 1st layer"
 msgstr ""
 "Prohřátí podložky\n"
-"Vyp.: rychlejší, nerovná 1. vrstva"
+"Ne: rychlejší, nerovná 1. vrstva"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid ""
@@ -13117,7 +13117,7 @@ msgid ""
 "Off: no 5 s pause at each heat-up"
 msgstr ""
 "Ustálení trysky\n"
-"Vyp.: bez pauzy 5 s po ohřevu"
+"Ne: bez pauzy 5 s po ohřevu"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
@@ -14362,7 +14362,7 @@ msgid ""
 "Off if it touches on the right at homing"
 msgstr ""
 "3D tisk s držákem pera\n"
-"Vyp., pokud se při homingu dotýká vpravo"
+"Ne, pokud se při homingu dotýká vpravo"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""

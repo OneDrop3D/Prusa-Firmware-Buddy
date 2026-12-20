@@ -13221,7 +13221,7 @@ msgid ""
 "Off: faster, uneven 1st layer"
 msgstr ""
 "Pochłanianie ciepła\n"
-"Wył.: szybciej, nierówna 1. warstwa"
+"Nie: szybciej, nierówna 1. warstwa"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid ""
@@ -13229,7 +13229,7 @@ msgid ""
 "Off: no 5 s pause at each heat-up"
 msgstr ""
 "Stabilizacja dyszy\n"
-"Wył.: bez 5 s pauzy po nagrzaniu"
+"Nie: bez 5 s pauzy po nagrzaniu"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
@@ -14474,7 +14474,7 @@ msgid ""
 "Off if it touches on the right at homing"
 msgstr ""
 "Druk 3D z uchwytem pisaka\n"
-"Wył., gdy dotyka z prawej przy bazowaniu"
+"Nie, gdy dotyka z prawej przy bazowaniu"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""

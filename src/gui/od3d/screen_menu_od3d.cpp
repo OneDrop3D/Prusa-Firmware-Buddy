@@ -158,6 +158,10 @@ void MI_PA_PRINTER_WINS::OnChange(size_t) {
     pa::set_printer_wins(value());
 }
 
+void MI_PA_PRINTER_WINS::Loop() {
+    set_value(pa::printer_wins());
+}
+
 // Vaut dès la prochaine impression (mesure mise en file au départ, avant le G-code de départ du trancheur)
 MI_PA_AUTO::MI_PA_AUTO()
     : MenuItemSelectMenu(_("Automatic PA\nShort test before printing")) {

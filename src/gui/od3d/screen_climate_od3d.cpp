@@ -122,7 +122,7 @@ void MI_COOLDOWN_INTERVAL::OnClick() {
 }
 
 MI_COOLDOWN_FLOOR::MI_COOLDOWN_FLOOR()
-    : WiSpin(cc::params().floor_c, floor_config, _("Down to\nBelow it: bed off, cool-down over"), &img::heatbed_16x16) {}
+    : WiSpin(cc::params().floor_c, floor_config, _("Down to\nBelow it or after 3 h: bed off"), &img::heatbed_16x16) {}
 
 void MI_COOLDOWN_FLOOR::OnClick() {
     cc::CooldownParams p = cc::params();

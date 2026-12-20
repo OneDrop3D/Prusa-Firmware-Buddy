@@ -183,6 +183,9 @@ void ScreenMusic::scan() {
     auto [n, found] = has_saved ? list_midi(-1, saved.data(), name, short_name) : std::pair<int16_t, int16_t> { 0, -1 };
     if (found < 0) {
         std::tie(n, found) = list_midi(0, nullptr, name, short_name);
+        if (found >= 0) {
+            od3d_store().od3d_music_file.set(short_name); // REGL-7 : le morceau montré est celui joué après l'impression
+        }
     }
     count = n;
     index = found;

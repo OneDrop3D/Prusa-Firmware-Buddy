@@ -98,7 +98,7 @@ namespace {
     std::optional<FilamentType> pick_other_material() {
         FilamentList list;
         generate_filament_list(list, { .visible_only = true, .visible_first = true });
-        const auto at = std::ranges::find(list, chosen_material());
+        const auto at = std::find(list.begin(), list.end(), chosen_material());
         const dialog_menu_virtual::Config config {
             .title = _("Filament"),
             .item_count = int(list.size()) + 1, // + Retour

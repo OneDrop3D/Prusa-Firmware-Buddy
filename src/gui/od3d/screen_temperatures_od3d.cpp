@@ -239,7 +239,7 @@ void ScreenTemperatures::update(bool first) {
         strlcpy(h.value.data(), value, h.value.size());
         if (r.target > 0) {
             StringViewUtf8Parameters<8> params;
-            (r.preset ? _("preset %d°") : _("target %d°C")).formatted(params, r.target).copyToRAM(h.target);
+            (r.preset ? _("preset %d°C") : _("target %d°C")).formatted(params, r.target).copyToRAM(h.target);
         } else {
             _("no target").copyToRAM(h.target);
         }

@@ -14504,8 +14504,8 @@ msgstr ""
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 #, c-format
-msgid "preset %d°"
-msgstr "préréglé %d°"
+msgid "preset %d°C"
+msgstr "préréglé %d°C"
 
 #: src/gui/od3d/page_printing_od3d.cpp
 msgid "Preset:"

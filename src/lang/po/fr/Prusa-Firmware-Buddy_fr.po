@@ -1573,7 +1573,7 @@ msgstr "Personnalisé"
 
 #: src/gui/MItem_loadcell.hpp:13
 msgid "Custom Loadcell Scale"
-msgstr "Échelle de la cellule de charge"
+msgstr "Échelle du capteur de force"
 
 #: src/gui/screen/filament/screen_filament_detail.cpp:239
 msgid "Customize"
@@ -11141,7 +11141,7 @@ msgstr "Sécurité collision\nPause si la buse heurte la pièce"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Collision guard\nLoad cell, during prints only"
-msgstr "Sécurité collision\nCellule de charge, en impression"
+msgstr "Sécurité collision\nCapteur de force, en impression"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Collision guard"

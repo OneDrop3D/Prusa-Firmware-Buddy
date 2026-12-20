@@ -185,9 +185,9 @@ TEST_CASE("od3d canvas: a tinted icon takes the tint, within() keeps its clip") 
 TEST_CASE("od3d ui: the print image greys what is not printed yet") {
     const Color under = style::thumb_back, part = Color::from_raw(0xF28A2E);
     CHECK(ui::print_point(part, under, 60, 50) == part); // sous la hauteur atteinte : imprimé
-    CHECK(ui::print_point(part, under, 50, 50) == style::text_strong); // le trait, 2 px
-    CHECK(ui::print_point(part, under, 49, 50) == style::text_strong);
-    const Color grey = ui::print_point(part, under, 48, 50);
+    CHECK(ui::print_point(part, under, 50, 50) == style::accent); // le trait de l'accent, 1 px, comme PrintThumb
+    CHECK(ui::print_point(under, under, 50, 50) == style::accent); // sur toute la largeur
+    const Color grey = ui::print_point(part, under, 49, 50);
     CHECK(grey.r == grey.g);
     CHECK(grey.g == grey.b);
     CHECK(grey.r < part.to_grayscale());

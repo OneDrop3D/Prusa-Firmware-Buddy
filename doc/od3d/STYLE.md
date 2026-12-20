@@ -220,7 +220,7 @@ void label(Canvas &c, Rect16 r, const Text &t, FontRole f, Color fg, Align_t a =
 | Pastille | `dot(c, coin haut gauche, Tone)` | disque de `style::dot` |
 | Anneau | `spinner(c, boîte, step, percent = -1)` | 16 px : un quart qui tourne (`step` = `spinner::step_at(ticks)`, mis dans le modèle) ou l'arc de l'avancement |
 | Icône d'un ton | `tone_icon(c, at, Tone)` | info, coche verte, avertissement jaune, erreur rouge |
-| Image de l'impression | `print_image(c, zone, PixelFn, ctx, cut)` ; `Color print_point(image, dessous, y, cut)` | au-dessus de la ligne `cut` : gris sombre ; sur `cut` : trait blanc de 2 px ; dessous : tel quel ; un point de fond (image == dessous) ne change pas. Pour une fenêtre directe : `print_point` point par point. `cut` : entre la première et la dernière rangée non transparentes de la vignette, selon la hauteur atteinte |
+| Image de l'impression | `print_image(c, zone, PixelFn, ctx, cut)` ; `Color print_point(image, dessous, y, cut)` | au-dessus de la ligne `cut` : gris sombre (moitié de la luminance) ; sur `cut` : trait de l'accent de 1 px sur toute la largeur ; dessous : tel quel ; au-dessus, un point de fond (image == dessous) ne change pas. La règle de `PrintThumb` (écran Impression, qui la peint par `ScaledQoiReader` et `display::fill_rect`) : le banc la reproduit. `cut` : entre la première et la dernière rangée non transparentes de la vignette, selon la hauteur atteinte |
 
 ### Feuille (`SheetSize::small` {0, 168, 480, 152}, `large` {0, 114, 480, 206})
 

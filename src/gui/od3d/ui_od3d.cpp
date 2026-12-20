@@ -797,13 +797,15 @@ void spinner(Canvas &c, Rect16 box, uint8_t step, int8_t percent) {
 // ---- Image de l'impression ----
 
 Color print_point(Color image, Color under, int y, int16_t cut) {
+    // Comme PrintThumb (screen_printing_od3d.cpp) et le gris de ScaledQoiReader (thumbnail_od3d.cpp) : le trait de
+    // l'accent de 1 px sur toute la largeur, au-dessus la moitié de la luminance
+    if (y == cut) {
+        return style::accent;
+    }
     if (image == under || y > cut) {
         return image;
     }
-    if (y > cut - 2) {
-        return style::text_strong;
-    }
-    const int l = (77 * image.r + 150 * image.g + 29 * image.b) * 141 >> 16; // luminance × 0,55
+    const int l = (77 * image.r + 150 * image.g + 29 * image.b) >> 9; // luminance, puis moitié
     return Color::from_rgb(uint8_t(l), uint8_t(l), uint8_t(l));
 }
 

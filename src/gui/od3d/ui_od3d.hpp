@@ -265,8 +265,9 @@ void spinner(Canvas &c, Rect16 box, uint8_t step, int8_t percent = -1);
 void tone_icon(Canvas &c, point_i16_t at, Tone tone);
 
 /// L'image du modèle pendant l'impression : sous la hauteur atteinte (ligne cut de l'écran) telle quelle, au-dessus en
-/// gris sombre, un trait blanc de 2 px sur cut ; un point de fond (image == under) ne change pas. La même règle pour
-/// une fenêtre directe (print_point) et pour une image calculée par la page (print_image, par Canvas::pixels)
+/// gris sombre (la moitié de la luminance), sur cut un trait de l'accent de 1 px sur toute la largeur ; au-dessus, un
+/// point de fond (image == under) ne change pas. La règle de PrintThumb (écran Impression), pour le banc et pour une
+/// image calculée par la page (print_image, par Canvas::pixels)
 Color print_point(Color image, Color under, int y, int16_t cut);
 void print_image(Canvas &c, Rect16 r, Canvas::PixelFn image, const void *ctx, int16_t cut);
 

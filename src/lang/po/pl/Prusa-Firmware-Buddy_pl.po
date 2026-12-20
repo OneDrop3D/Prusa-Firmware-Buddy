@@ -12866,7 +12866,7 @@ msgid ""
 "Hit X%d Y%d\n"
 "print paused"
 msgstr ""
-"Uderz. X%d Y%d\n"
+"Uderzenie X%d Y%d\n"
 "wstrzymano"
 
 #: src/gui/od3d/widgets_od3d.cpp

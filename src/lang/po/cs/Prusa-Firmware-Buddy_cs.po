@@ -10422,7 +10422,7 @@ msgstr "Hotovo"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Stopped"
-msgstr "Zastav."
+msgstr "Zastaveno"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "File not found"
@@ -11966,7 +11966,7 @@ msgstr "Model Prusa"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Saved"
-msgstr "Ulož."
+msgstr "Uloženo"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Spread %.1f um"

@@ -10480,7 +10480,7 @@ msgstr "Hecho · %s"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Remaining"
-msgstr "Resta"
+msgstr "Restante"
 
 #: src/gui/od3d/screen_progress_od3d.cpp
 msgid "Preloading the MMU"

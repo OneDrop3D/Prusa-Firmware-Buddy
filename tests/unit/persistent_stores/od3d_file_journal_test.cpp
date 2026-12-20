@@ -10,6 +10,8 @@
 #include <cstdio>
 #include <cstring>
 #include <new>
+#include <string>
+#include <unistd.h>
 #include <vector>
 
 using namespace journal;
@@ -17,7 +19,12 @@ namespace fj = od3d::file_journal;
 
 namespace {
 
-constexpr const char *test_path = "od3d_file_journal_test.bin";
+// TEST-6 : ctest lance chaque cas dans son processus, au même endroit et en même temps : un fichier chacun
+struct TestFile {
+    std::string name = "od3d_file_journal_test_" + std::to_string(getpid()) + ".bin";
+    ~TestFile() { std::remove(name.c_str()); }
+} const test_file;
+const char *const test_path = test_file.name.c_str();
 constexpr uint16_t file_size = 4096;
 constexpr uint16_t eeprom_size = 2048;
 constexpr ItemFlags flag = 1;

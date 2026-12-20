@@ -12502,11 +12502,11 @@ msgstr "Malla"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Reused"
-msgstr "Usada"
+msgstr "Reutilizada"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Probed"
-msgstr "Sondeo"
+msgstr "Nueva"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Which spool?"

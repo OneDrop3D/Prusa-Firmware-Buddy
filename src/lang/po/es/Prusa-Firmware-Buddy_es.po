@@ -14558,7 +14558,7 @@ msgid ""
 "Pen holder mounted: printing refused.\n"
 "Remove it, then start again."
 msgstr ""
-"Soporte del lápiz montado: impresión rechazada.\n"
+"Portalápiz montado: impresión rechazada.\n"
 "Quítalo y vuelve a empezar."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp

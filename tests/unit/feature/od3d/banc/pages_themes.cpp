@@ -171,13 +171,16 @@ struct Choice {
     std::vector<Preview> previews;
 };
 
-Color preview_point(const void *ctx, int x, int y, Color) {
+Color preview_point(const void *ctx, int x, int y, Color under) {
     const Preview &p = *static_cast<const Preview *>(ctx);
     const ThemesSource s = themes_source(p.rect, x, y);
-    if (!p.px.empty() && s.x >= 0) {
-        return p.px[size_t(s.y) * theme_tile_w + size_t(s.x)];
-    }
-    return themes_mock(p.rect, x, y, p.screen, p.surface, p.accent);
+    const Color image = !p.px.empty() && s.x >= 0 ? p.px[size_t(s.y) * theme_tile_w + size_t(s.x)] : themes_mock(p.rect, x, y, p.screen, p.surface, p.accent);
+    // Coins arrondis comme ThemeThumb (radius_small), lissés sur ce qui est dessous
+    constexpr int rad = style::radius_small;
+    const int lx = x - p.rect.Left(), ly = y - p.rect.Top(), w = p.rect.Width(), h = p.rect.Height();
+    const int cx = lx < rad ? lx : (lx >= w - rad ? w - 1 - lx : -1);
+    const int cy = ly < rad ? ly : (ly >= h - rad ? h - 1 - ly : -1);
+    return cx >= 0 && cy >= 0 ? spool::mix_quarters(image, under, spool::corner_beyond_quarters(cx, cy, rad)) : image;
 }
 
 void choice_page(ui::Canvas &c, const Choice &e) {

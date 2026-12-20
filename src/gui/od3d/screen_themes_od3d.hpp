@@ -65,7 +65,7 @@ struct ThemeTilePlan {
 /// par-dessus (checks). Elle couvre toujours toute sa case : le flux de la page saute sa place
 class ThemeThumb final : public ui::Direct {
 public:
-    ThemeThumb(ui::PageScreen *screen, Rect16 rect, const ThemeTileInfo &info, bool checks);
+    ThemeThumb(ui::PageScreen *screen, Rect16 rect, const ThemeTileInfo &info, bool checks, const ui::Zone &zone);
 
 protected:
     void unconditionalDraw() override;
@@ -74,6 +74,7 @@ protected:
 private:
     const ThemeTileInfo &info;
     bool checks;
+    const ui::Zone &zone; ///< la cible de sa tuile : ses coins arrondis prennent la couleur de la tuile, ciblée ou non
 };
 
 class ScreenThemeCategories final : public ui::PageScreen {

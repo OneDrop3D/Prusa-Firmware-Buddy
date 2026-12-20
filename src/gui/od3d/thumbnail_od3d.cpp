@@ -80,25 +80,31 @@ bool ScaledQoiReader::next() {
     }
 
     if (out_x == out_w) {
-        if (out_y >= band_end || !decode_band()) {
+        if (out_y >= band_end) {
             return false;
+        }
+        if (!failed && !decode_band()) {
+            failed = true; // image abîmée ou coupée : le reste en fond, pas les pixels de l'écran d'avant (H13-1)
         }
         out_x = 0;
     }
 
-    const unsigned n = (first_source(out_x + 1) - first_source(out_x)) * rows_in_line;
-    auto &sum = sums[out_x];
-    Color c = Color::from_rgb((sum[0] + n / 2) / n, (sum[1] + n / 2) / n, (sum[2] + n / 2) / n);
-    sum = {};
-    if (const uint8_t q = corner_quarters(out_x, out_y)) {
-        c = spool::mix_quarters(c, theme::under(params.outside, params.at_x + out_x, params.at_y + out_y), q); // coin lissé, contre le vrai fond
+    Color c = transparent;
+    if (!failed) {
+        const unsigned n = (first_source(out_x + 1) - first_source(out_x)) * rows_in_line;
+        auto &sum = sums[out_x];
+        c = Color::from_rgb((sum[0] + n / 2) / n, (sum[1] + n / 2) / n, (sum[2] + n / 2) / n);
+        sum = {};
+        if (const uint8_t q = corner_quarters(out_x, out_y)) {
+            c = spool::mix_quarters(c, theme::under(params.outside, params.at_x + out_x, params.at_y + out_y), q); // coin lissé, contre le vrai fond
+        }
     }
     pending[0] = std::byte(0xfe); // QOI_OP_RGB : le pixel en clair
     pending[1] = std::byte(c.r);
     pending[2] = std::byte(c.g);
     pending[3] = std::byte(c.b);
     pending_len = 4;
-    if (record) {
+    if (record && !failed) { // incomplète : la copie gardée est refusée
         record->push(c);
     }
 

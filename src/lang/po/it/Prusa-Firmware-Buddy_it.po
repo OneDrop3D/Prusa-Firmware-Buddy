@@ -11018,7 +11018,7 @@ msgstr "limite"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "slow cool"
-msgstr "discesa"
+msgstr "discesa lenta"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "both"
@@ -11216,11 +11216,8 @@ msgstr ""
 "a gradini (8-12 min). Avviare?"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
-msgid ""
-"The accelerometer does not answer. Attach it to the nozzle and plug it in, "
-"then Retry."
-msgstr ""
-"L'accelerometro non risponde. Fissalo all'ugello e collegalo, poi Riprova."
+msgid "The accelerometer does not answer or reads wrongly. Attach it to the nozzle and plug it in, then Retry."
+msgstr "L'accelerometro non risponde o misura male. Fissalo all'ugello e collegalo, poi Riprova."
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid "Axis damping"
@@ -11611,8 +11608,8 @@ msgid "Refused: MMU not ready"
 msgstr "Rifiutata: MMU non pronto"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid "Refused: extruder sensor inactive"
-msgstr "Rifiutata: sensore estrusore inattivo"
+msgid "Refused: toolhead sensor inactive"
+msgstr "Rifiutata: sensore della testina inattivo"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Refused: filament in the extruder"
@@ -14001,6 +13998,15 @@ msgstr ""
 "Stringi la vite."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Test without pen: leave the holder empty."
+msgstr ""
+"Penna %d di %d: %s\n"
+"Prova a vuoto: lascia vuoto il supporto."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen in place"
 msgstr "Penna a posto"
 
@@ -14233,7 +14239,7 @@ msgid "Drawing · pen %d of %d"
 msgstr "Disegno · penna %d di %d"
 
 #: src/gui/od3d/page_printing_od3d.cpp
-msgid "Pressure"
+msgid "Pen depth"
 msgstr "Appoggio"
 
 #: src/gui/od3d/page_preview_od3d.cpp
@@ -14835,8 +14841,8 @@ msgid "Enable the MMU in MMU settings."
 msgstr "Attiva l'MMU in Impostazioni MMU."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "Extruder sensor off or faulty. Check it in the settings."
-msgstr "Sensore estrusore spento o guasto. Controllalo nelle impostazioni."
+msgid "Toolhead sensor off or faulty. Check it in Settings > Filament."
+msgstr "Sensore della testina spento o guasto. Controllalo in Impostazioni > Filamento."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Filament in the extruder. Unload it first."
@@ -15343,8 +15349,8 @@ msgstr "%d mm/s superata, ma un livello di margine di sicurezza mantiene la velo
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
-msgid "%.1f ± %.1f mm, 255+ changes"
-msgstr "%.1f ± %.1f mm, 255+ cambi"
+msgid "%.1f ± %.1f mm, changes: 255+"
+msgstr "%.1f ± %.1f mm, cambi: 255+"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid ""

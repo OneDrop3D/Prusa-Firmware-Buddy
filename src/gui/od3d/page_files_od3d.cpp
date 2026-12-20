@@ -80,6 +80,10 @@ void draw_file_grid(ui::Canvas &c, const FileGridModel &m) {
     for (uint8_t i = 0; i < FileGridModel::places; ++i) {
         card(c, i, m, ui::state(m.chrome.focus, i), font);
     }
+    if (m.subfolder && m.count <= 1) { // dossier sans fichier : « Retour » seul, la phrase dans la moitié basse
+        const Rect16 low = layout::bottom(style::page, style::page.Height() / 2);
+        ui::label(c, layout::centered(low, low.Width(), style::line_h(style::font_body)), ui::tr(N_("No printable file")), style::font_body, style::text_muted, Align_t::Center());
+    }
     if (m.count > FileGridModel::places) {
         ui::scrollbar(c, grid_track(), FileGridModel::places, m.count, m.first);
     }

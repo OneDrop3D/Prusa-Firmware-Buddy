@@ -11224,12 +11224,8 @@ msgstr ""
 " (8 a 12 min). ¿Iniciar?"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
-msgid ""
-"The accelerometer does not answer. Attach it to the nozzle and plug it in, "
-"then Retry."
-msgstr ""
-"El acelerómetro no responde. Fíjalo a la boquilla y conéctalo; luego "
-"Reintentar."
+msgid "The accelerometer does not answer or reads wrongly. Attach it to the nozzle and plug it in, then Retry."
+msgstr "El acelerómetro no responde o mide mal. Fíjalo a la boquilla y conéctalo; luego Reintentar."
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid "Axis damping"
@@ -11621,8 +11617,8 @@ msgid "Refused: MMU not ready"
 msgstr "Rechazada: MMU no listo"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid "Refused: extruder sensor inactive"
-msgstr "Rechazada: sensor extrusor inactivo"
+msgid "Refused: toolhead sensor inactive"
+msgstr "Rechazada: sensor del cabezal inactivo"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Refused: filament in the extruder"
@@ -14008,6 +14004,15 @@ msgstr ""
 "Aprieta el tornillo."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Test without pen: leave the holder empty."
+msgstr ""
+"Lápiz %d de %d: %s\n"
+"Prueba en vacío: deja el soporte vacío."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen in place"
 msgstr "Lápiz listo"
 
@@ -14239,8 +14244,8 @@ msgid "Drawing · pen %d of %d"
 msgstr "Trazo · lápiz %d de %d"
 
 #: src/gui/od3d/page_printing_od3d.cpp
-msgid "Pressure"
-msgstr "Presión"
+msgid "Pen depth"
+msgstr "Apoyo"
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "Pen drawing"
@@ -14841,8 +14846,8 @@ msgid "Enable the MMU in MMU settings."
 msgstr "Activa el MMU en Ajustes MMU."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "Extruder sensor off or faulty. Check it in the settings."
-msgstr "Sensor del extrusor apagado o averiado. Revísalo en los ajustes."
+msgid "Toolhead sensor off or faulty. Check it in Settings > Filament."
+msgstr "Sensor del cabezal apagado o averiado. Revísalo en Ajustes > Filamento."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Filament in the extruder. Unload it first."
@@ -15347,8 +15352,8 @@ msgstr "%d mm/s pasó, pero un nivel de margen de seguridad mantiene la velocida
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
-msgid "%.1f ± %.1f mm, 255+ changes"
-msgstr "%.1f ± %.1f mm, 255+ cambios"
+msgid "%.1f ± %.1f mm, changes: 255+"
+msgstr "%.1f ± %.1f mm, cambios: 255+"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid ""

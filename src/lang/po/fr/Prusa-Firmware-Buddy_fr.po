@@ -10912,7 +10912,7 @@ msgstr "plafond"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "slow cool"
-msgstr "descente"
+msgstr "descente douce"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "both"
@@ -11075,8 +11075,8 @@ msgid "Clean sheet in place, front of the bed free? The bed heats up, its front 
 msgstr "Plaque propre en place, avant du plateau libre ? Le plateau chauffe, son avant est palpé, puis des lignes y sont imprimées pendant que la buse refroidit palier par palier (8 à 12 min). Démarrer ?"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
-msgid "The accelerometer does not answer. Attach it to the nozzle and plug it in, then Retry."
-msgstr "L'accéléromètre ne répond pas. Fixez-le sur la buse et branchez-le, puis Réessayer."
+msgid "The accelerometer does not answer or reads wrongly. Attach it to the nozzle and plug it in, then Retry."
+msgstr "L'accéléromètre ne répond pas ou mesure faux. Fixez-le sur la buse et branchez-le, puis Réessayer."
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid "Axis damping"
@@ -11374,8 +11374,8 @@ msgid "Refused: MMU not ready"
 msgstr "Refusée : MMU pas prêt"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid "Refused: extruder sensor inactive"
-msgstr "Refusée : capteur d'extrudeur inactif"
+msgid "Refused: toolhead sensor inactive"
+msgstr "Refusée : capteur de la tête inactif"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Refused: filament in the extruder"
@@ -13442,6 +13442,15 @@ msgstr ""
 "Serrez la vis."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Pen %d of %d: %s\n"
+"Test without pen: leave the holder empty."
+msgstr ""
+"Stylo %d sur %d : %s\n"
+"Essai sans stylo : laissez la bague vide."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen in place"
 msgstr "Stylo en place"
 
@@ -13673,7 +13682,7 @@ msgid "Drawing · pen %d of %d"
 msgstr "Tracé · stylo %d sur %d"
 
 #: src/gui/od3d/page_printing_od3d.cpp
-msgid "Pressure"
+msgid "Pen depth"
 msgstr "Appui"
 
 #: src/gui/od3d/page_preview_od3d.cpp
@@ -14275,9 +14284,8 @@ msgid "Enable the MMU in MMU settings."
 msgstr "Activez le MMU dans Réglages MMU."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "Extruder sensor off or faulty. Check it in the settings."
-msgstr ""
-"Capteur de l'extrudeur éteint ou en panne. Vérifiez-le dans les réglages."
+msgid "Toolhead sensor off or faulty. Check it in Settings > Filament."
+msgstr "Capteur de la tête éteint ou en panne. Vérifiez-le dans Réglages > Filament."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Filament in the extruder. Unload it first."
@@ -14769,8 +14777,8 @@ msgstr "%d mm/s passée, mais la marge de sécurité d'un palier garde la vitess
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
-msgid "%.1f ± %.1f mm, 255+ changes"
-msgstr "%.1f ± %.1f mm, 255+ changements"
+msgid "%.1f ± %.1f mm, changes: 255+"
+msgstr "%.1f ± %.1f mm, changements : 255+"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid ""

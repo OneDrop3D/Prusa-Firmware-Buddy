@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <dirent.h>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -38,7 +39,17 @@ namespace {
         return n;
     }
 
-    /// Efface un fichier gardé autre que keep (le premier du dossier) ; false : aucun effacé
+    /// Les dernières clés lues ou écrites : leurs fichiers ne sont pas chassés (H13-2 : la vignette qu'on vient de voir)
+    std::array<uint32_t, 8> recent {};
+    uint8_t recent_next = 0;
+
+    void touch(uint32_t key) {
+        if (std::ranges::find(recent, key) == recent.end()) {
+            recent[recent_next++ % recent.size()] = key;
+        }
+    }
+
+    /// Efface un fichier gardé autre que keep et que les dernières clés vues (le premier du dossier) ; false : aucun effacé
     bool drop_one(const char *keep) {
         DIR *d = opendir(dir);
         if (!d) {
@@ -46,7 +57,8 @@ namespace {
         }
         std::array<char, 64> victim {};
         while (const dirent *e = readdir(d)) {
-            if (e->d_name[0] != '.' && strcmp(e->d_name, keep) != 0) {
+            if (e->d_name[0] != '.' && strcmp(e->d_name, keep) != 0
+                && std::ranges::find(recent, uint32_t(strtoul(e->d_name, nullptr, 16))) == recent.end()) {
                 snprintf(victim.data(), victim.size(), "%s/%s", dir, e->d_name);
                 break;
             }
@@ -71,6 +83,7 @@ Entry::Entry(uint32_t key) {
     if (fd < 0) {
         return;
     }
+    touch(key);
     struct stat st;
     if (::fstat(fd, &st) != 0 || ::read(fd, &header, sizeof(header)) != ssize_t(sizeof(header)) || !valid(header, key, size_t(st.st_size))
         || ::read(fd, &file_info, sizeof(file_info)) != ssize_t(sizeof(file_info))) {
@@ -117,6 +130,7 @@ void save(uint32_t key, const print_info::FileInfo &info, AbstractByteReader *im
         files = count_files();
     }
     const Path p = path_of(key);
+    touch(key);
     const bool replacing = exists(key);
     if (!replacing && files >= int(max_files)) {
         drop_one(p.data() + strlen(dir) + 1);

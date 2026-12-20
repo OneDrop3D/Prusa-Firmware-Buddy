@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <common/marlin_vars.hpp>
 #include <cstdio>
 #include <cstring>
 #include <span>
@@ -96,7 +97,7 @@ namespace {
             // Relecture (Textes) : activé mais en reconnexion, il ne faut pas le couper puis le rallumer
             return atelier::mmu_enabled() ? N_("Wait until the MMU is ready.") : N_("Enable the MMU in MMU settings.");
         case mr::Result::refused_sensor:
-            return N_("Extruder sensor off or faulty. Check it in the settings.");
+            return N_("Toolhead sensor off or faulty. Check it in Settings > Filament.");
         case mr::Result::refused_extruder:
             return N_("Filament in the extruder. Unload it first.");
         case mr::Result::refused_selector:
@@ -303,10 +304,14 @@ void ScreenMmuRub::windowEvent(window_t *sender, GUI_event_t event, void *param)
         } else if (tag == Tag::tag_action) {
             if (!model.enabled[Tag::tag_action]) {
                 // grisé (arrêt déjà demandé) : rien
-            } else if (mr::is_running() || pending) {
-                mr::request_stop(); // entre deux cycles
+            } else if (model.busy) { // le clic fait ce que dit le libellé affiché : « Arrêter » devenu « Démarrer » ne relance rien
+                if (mr::is_running() || pending) {
+                    mr::request_stop(); // entre deux cycles
+                }
             } else if (marlin_client::is_printing()) {
                 MsgBoxWarning(_("Not while printing."), Responses_Ok);
+            } else if (marlin_vars().is_processing.get()) { // CALIB-9 : derrière un G-code long, le test partirait seul plus tard
+                MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
             } else {
                 // Titre court : l'en-tête n'en montre que 16 caractères (heure sur 12 h)
                 open_slot_pick(_("Which spool?"), _("Spool preloaded in the MMU"), chosen_slot, start_with);

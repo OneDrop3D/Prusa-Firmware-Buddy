@@ -4,6 +4,7 @@
 #include "screen_mmu_od3d.hpp" // open_slot_pick
 #include "menu_od3d.hpp"
 
+#include <common/marlin_vars.hpp>
 #include <cstdio>
 #include <cstring>
 #include <span>
@@ -59,7 +60,7 @@ const char *mmu_speed_result_text(mmu_speed::Result result) {
     case ms::Result::refused_mmu:
         return N_("Refused: MMU not ready");
     case ms::Result::refused_sensor:
-        return N_("Refused: extruder sensor inactive");
+        return N_("Refused: toolhead sensor inactive");
     case ms::Result::refused_extruder:
         return N_("Refused: filament in the extruder");
     case ms::Result::refused_selector:
@@ -202,6 +203,10 @@ void ScreenMmuSpeed::start() {
         MsgBoxWarning(_("Not while printing."), Responses_Ok);
         return;
     }
+    if (marlin_vars().is_processing.get()) { // CALIB-9 : derrière un G-code long, la mesure partirait seule plus tard
+        MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
+        return;
+    }
     StringViewUtf8Parameters<4> params;
     const string_view_utf8 question = _("The MMU loads the spool of slot %d to the extruder gears and unloads it, up to 7 times, faster each time. Is that spool preloaded?").formatted(params, chosen_slot + 1);
     if (MsgBoxQuestion(question, Responses_YesNo) != Response::Yes) {
@@ -236,7 +241,9 @@ void ScreenMmuSpeed::windowEvent(window_t *sender, GUI_event_t event, void *para
             open_slot_pick(_("Which spool?"), _("Spool preloaded in the MMU"), chosen_slot, pick_slot); // l'écran revient recréé
             return;
         } else if (tag == Tag::tag_prusa) {
-            try_gcode("M2002 R");
+            if (MsgBoxQuestion(_("Forget the measured values of this spool?"), Responses_YesNo, 1) == Response::Yes) { // « Non » d'office
+                try_gcode("M2002 R");
+            }
         }
         update();
         return;
@@ -279,7 +286,7 @@ MI_TIP_SLOT::MI_TIP_SLOT(uint8_t slot)
         put(rest, N_("Drift: %.1f mm, usual %.1f \xC2\xB1 %.1f"), double(tip::mm_of(s.recent)), double(tip::mm_of(s.mean)), double(tip::sigma(s)));
         SetIconId(&img::warning_16x16);
     } else if (s.count == UINT8_MAX) {
-        put(rest, N_("%.1f \xC2\xB1 %.1f mm, 255+ changes"), double(tip::mm_of(s.mean)), double(tip::sigma(s))); // MMU-18 : compteur plafonné
+        put(rest, N_("%.1f \xC2\xB1 %.1f mm, changes: 255+"), double(tip::mm_of(s.mean)), double(tip::sigma(s))); // MMU-18 : compteur plafonné
     } else {
         put(rest, N_("%.1f \xC2\xB1 %.1f mm, changes: %u"), double(tip::mm_of(s.mean)), double(tip::sigma(s)), unsigned(s.count));
     }

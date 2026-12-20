@@ -67,7 +67,8 @@ namespace {
         case Etape::monter: {
             constexpr const char *texte = N_("Pen %d of %d: %s\nTip 15 to 25 mm below the nozzle.\nTighten the screw.");
             if (v.blanc) {
-                return { .texte = texte, .principal = N_("Continue"), .pic = P::pen }; // essai à blanc : rien à monter
+                // STY-1 : essai à blanc : rien à monter, la bague reste vide
+                return { .texte = N_("Pen %d of %d: %s\nTest without pen: leave the holder empty."), .principal = N_("Continue"), .pic = P::pen_out };
             }
             if (stylo::mode() == stylo::Mode::gravite) { // le stylo se monte au-dessus de la poche
                 return { .texte = N_("Pen %d of %d: %s\nKeep it in hand: the head goes over the pocket."), .principal = N_("Continue"), .second = N_("Test without pen"), .pic = P::gravity };
@@ -539,7 +540,7 @@ void open_pressure() {
         .max_decimal_places = 2,
         .unit = Unit::millimeter,
     };
-    ValueEditor::exec(_("Pressure"), stylo::appui_total(), config, [](float total) { stylo::appui_vers(total); });
+    ValueEditor::exec(_("Pen depth"), stylo::appui_total(), config, [](float total) { stylo::appui_vers(total); });
 }
 
 bool band(std::span<char> out) {

@@ -205,7 +205,7 @@ Command Autotune::step(const TuneInput &in) {
             return off;
         }
         const float span = cooling_start_temp_ - 40.0f;
-        progress_ = uint8_t(20 * (span > 5 ? fraction((cooling_start_temp_ - in.temp) / span) : fraction(elapsed / 20.0f)));
+        progress_ = std::max(progress_, uint8_t(20 * (span > 5 ? fraction((cooling_start_temp_ - in.temp) / span) : fraction(elapsed / 20.0f)))); // CALIB-18 : jamais en arrière
         return { Heater::off, 0, 255 };
     }
 
@@ -253,7 +253,7 @@ Command Autotune::step(const TuneInput &in) {
             fail(Error::heating_timeout);
             return off;
         }
-        progress_ = uint8_t(20 + 30 * fraction((in.temp - heating_start_temp_) / std::max(1.0f, tune - heating_start_temp_)));
+        progress_ = std::max(progress_, uint8_t(20 + 30 * fraction((in.temp - heating_start_temp_) / std::max(1.0f, tune - heating_start_temp_))));
         return { Heater::full, tune, 0 };
     }
 
@@ -277,7 +277,7 @@ Command Autotune::step(const TuneInput &in) {
         }
         const float f = measure_start_ < 0 ? 0.33f * fraction(stable_since_ < 0 ? 0 : (in.time_s - stable_since_) / hold_settle_s)
                                             : 0.33f + 0.67f * fraction(hold_time_ / hold_measure_s);
-        progress_ = uint8_t(fan ? 70 + 25 * f : 50 + 20 * f);
+        progress_ = std::max(progress_, uint8_t(fan ? 70 + 25 * f : 50 + 20 * f)); // CALIB-18 : une attente qui repart garde l'avancement montré
         return { Heater::regulate, tune, uint8_t(fan ? 255 : 0) };
     }
 

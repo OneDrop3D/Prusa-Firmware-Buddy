@@ -153,7 +153,7 @@ namespace {
     /// REGL-15 : lignes éteintes par lock_while_printing (adresses, jamais lues) : seules elles disent « impression en cours ».
     /// shortcut: une ligne détruite pendant une impression garde sa place jusqu'à être remplacée ; une autre ligne à la même
     /// adresse, éteinte pour une autre raison, le dirait aussi ; à revoir si cela se voit
-    std::array<const IWindowMenuItem *, 8> print_locked {};
+    std::array<const IWindowMenuItem *, 16> print_locked {};
     uint8_t next_locked = 0;
 
     bool locked_by_print(const IWindowMenuItem &item) {

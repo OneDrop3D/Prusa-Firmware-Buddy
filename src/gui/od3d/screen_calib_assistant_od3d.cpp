@@ -1232,9 +1232,18 @@ namespace {
             // L'emplacement qui gagne le plus : F avant → après, et la ligne 0,45 × 0,2 permise (calculée)
             const auto &a = assistant::numbers_after(Test::e_jump);
             const auto &b = assistant::numbers_before(Test::e_jump);
-            const size_t best = size_t(std::max_element(a.begin(), a.end()) - a.begin());
-            if (a[best] != none) {
-                const int before = b[best] == none ? int(e_jump::prusa_filament_accel) : int(b[best]);
+            // Seuls les emplacements que la série a changés comptent : le plus grand écart, pas la plus grande valeur
+            const auto before_of = [&](size_t i) { return b[i] == none ? int(e_jump::prusa_filament_accel) : int(b[i]); };
+            size_t best = 0;
+            int gain = 0; // un gain nul ne se nomme pas
+            for (size_t i = 0; i < a.size(); ++i) {
+                if (a[i] != none && std::abs(int(a[i]) - before_of(i)) > gain) {
+                    best = i;
+                    gain = std::abs(int(a[i]) - before_of(i));
+                }
+            }
+            if (gain > 0) {
+                const int before = before_of(best);
                 next(N_("filament accel."));
                 w.add(" %d->%d mm/s2, ", before, int(a[best]));
                 w.text(N_("lines"));

@@ -9,6 +9,7 @@
 #include "thumbnail_od3d.hpp"
 
 #include <ScreenHandler.hpp>
+#include <marlin_client.hpp>
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -58,6 +59,11 @@ namespace {
     std::optional<uint8_t> current_slot() {
         const uint8_t v = stored();
         return v >= tp::stored_base && v < tp::stored_base + tp::slots ? std::optional<uint8_t>(v - tp::stored_base) : std::nullopt;
+    }
+
+    /// Pendant une impression, le thème en place ne change pas de fichier (comme le réseau, UI-28)
+    std::optional<uint8_t> kept_slot() {
+        return marlin_client::is_printing() ? current_slot() : std::nullopt;
     }
 
     theme::Id current_builtin() {
@@ -344,6 +350,7 @@ namespace {
             t.current = info.current;
             t.dimmed = info.kind == Kind::file && info.error != tp::Error::ok;
             m.word_chars = std::max(m.word_chars, shown_word_chars(t.title));
+            m.word_chars = std::max(m.word_chars, shown_word_chars(t.subtitle)); // le nom du thème en place sous une catégorie
         }
         m.word_chars = m.word_chars ? m.word_chars : ThemesModel::max_word_chars;
         return m;
@@ -381,7 +388,7 @@ namespace {
             ::unlink(tmp);
             return tp::Error::write;
         }
-        const tp::Error e = tp::install(tmp);
+        const tp::Error e = tp::install(tmp, nullptr, kept_slot());
         if (current_slot()) {
             (void)theme::boot_art(false); // l'illustration rouverte, son fichier vient peut-être d'être remplacé ; pas put_perso(), qui reconstruit l'écran (GUI-6)
         }
@@ -412,8 +419,11 @@ bool apply_perso_theme(uint8_t slot) {
 }
 
 void apply_stored_theme() {
-    if (const auto slot = current_slot(); slot && put_perso(*slot)) {
-        return;
+    if (const auto slot = current_slot()) {
+        if (put_perso(*slot)) {
+            return;
+        }
+        od3d_store().od3d_theme.set(uint8_t(theme::Id::classic)); // le réglage ne garde pas la place d'un thème perdu (comme follow_theme_changes)
     }
     put_builtin(theme::from_stored(stored())); // un thème personnel absent ou abîmé : Classique
 }
@@ -474,7 +484,7 @@ void ThemeThumb::unconditionalDraw() {
         for (int k = 0; k < 4; ++k) {
             const int dx = 4 * (ax - badge.Left()) + 1 + 2 * (k & 1) - 2 * badge.Width();
             const int dy = 4 * (ay - badge.Top()) + 1 + 2 * (k >> 1) - 2 * badge.Height();
-            cover += dx * dx + dy * dy <= 4 * badge.Width() * badge.Width();
+            cover += dx * dx + dy * dy <= (2 * badge.Width() + 3) * (2 * badge.Width() + 3); // un peu plus large que le disque : les coins de la coche (16 px) y tiennent
         }
         return Color::mix(image, style::accent, uint8_t(cover * 255 / 4));
     });
@@ -570,7 +580,7 @@ void ScreenThemeCategories::windowEvent(window_t *sender, GUI_event_t event, voi
             closedir(d);
         }
         if (!d) {
-            MsgBoxInfo(_("Put .od3t theme files in the OD3D_THEMES folder of the USB stick."), Responses_Ok);
+            MsgBoxInfo(_("Put .od3t theme files in the OD3D_THEMES folder of the USB drive."), Responses_Ok);
             return;
         }
     }
@@ -602,12 +612,19 @@ void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *par
             if (!apply_perso_theme(info.slot)) {
                 show_result(tp::Error::read);
             }
+        } else if (info.slot == kept_slot()) {
+            show_result(tp::Error::busy); // comme le réseau : pas le thème en place pendant une impression
         } else if (MsgBoxQuestion(_("Delete this theme from the printer?"), Responses_YesNo, 1) == Response::Yes) {
             // Classique d'abord : le fichier n'est plus lu quand il est retiré. Puis retour aux catégories, reconstruites
             // (dans le nouveau thème) : pas de recreate_current() puis close_screen()
             od3d_store().od3d_theme.set(uint8_t(theme::Id::classic));
             put_builtin(theme::Id::classic);
-            tp::remove(info.slot);
+            if (const tp::Error e = tp::remove(info.slot); e != tp::Error::ok) {
+                od3d_store().od3d_theme.set(uint8_t(tp::stored_base + info.slot)); // pas retiré : il reste en place
+                put_perso(info.slot);
+                show_result(e);
+                break;
+            }
             chrome::forget_all();
             forget_file_infos();
             Screens::Access()->close_screen();

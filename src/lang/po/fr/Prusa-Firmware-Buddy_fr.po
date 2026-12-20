@@ -10239,11 +10239,6 @@ msgstr "%s blanc"
 
 #: src/gui/od3d/atelier_od3d.cpp
 #, c-format
-msgid "grey %s"
-msgstr "%s gris"
-
-#: src/gui/od3d/atelier_od3d.cpp
-#, c-format
 msgid "red %s"
 msgstr "%s rouge"
 
@@ -13025,18 +13020,6 @@ msgid "No OD3D_IMG.QOI at the root of the USB drive. Make it on the computer wit
 msgstr "Pas de OD3D_IMG.QOI à la racine de la clé. Préparez-le sur l'ordinateur avec image-demarrage.html."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "Image too large (640 kB at most). The converter makes a smaller file."
-msgstr "Image trop lourde (640 Ko au plus). Le convertisseur fait un fichier plus petit."
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "This file is not a QOI image. Make it with the converter."
-msgstr "Ce fichier n'est pas une image QOI. Préparez-le avec le convertisseur."
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "The image must be 480 x 320 pixels. Make it with the converter."
-msgstr "L'image doit faire 480 x 320 pixels. Préparez-la avec le convertisseur."
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "The image file is damaged. Copy it again to the USB drive."
 msgstr "Le fichier de l'image est abîmé. Copiez-le de nouveau sur la clé."
 
@@ -13203,14 +13186,6 @@ msgstr "Machine"
 
 #: src/gui/od3d/screen_settings_od3d.hpp
 msgid ""
-"Prepare OD3D_IMG.QOI with the converter,\n"
-"then copy it to the USB drive root."
-msgstr ""
-"Préparez OD3D_IMG.QOI avec le convertisseur,\n"
-"puis copiez-le à la racine de la clé USB."
-
-#: src/gui/od3d/screen_settings_od3d.hpp
-msgid ""
 "Silent mode also mutes\n"
 "the interface sounds."
 msgstr ""
@@ -13276,14 +13251,6 @@ msgstr "Calibration réussie"
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Import from USB drive"
 msgstr "Importer depuis la clé USB"
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid ""
-"View\n"
-"Touch the screen to come back"
-msgstr ""
-"Voir\n"
-"Touchez l'écran pour revenir"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""
@@ -13408,10 +13375,6 @@ msgstr "LED du thème"
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "My themes"
 msgstr "Mes thèmes"
-
-#: src/gui/od3d/screen_themes_od3d.cpp
-msgid "Put .od3t theme files in the OD3D_THEMES folder of the USB stick."
-msgstr "Mettez les fichiers de thème .od3t dans le dossier OD3D_THEMES de la clé USB."
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "Import all"
@@ -13559,10 +13522,6 @@ msgid "File too recent. Update the firmware."
 msgstr "Fichier trop récent. Mettez le firmware à jour."
 
 #: src/marlin_stubs/M2020_od3d.cpp
-msgid "Pen file not recognised."
-msgstr "Fichier stylo non reconnu."
-
-#: src/marlin_stubs/M2020_od3d.cpp
 msgid "The drawing goes off the sheet."
 msgstr "Le dessin sort de la feuille."
 
@@ -13646,10 +13605,6 @@ msgstr "Le porte-stylo reste-t-il monté ?"
 #, c-format
 msgid "Pen detected: %d g."
 msgstr "Stylo détecté : %d g."
-
-#: src/marlin_stubs/M2020_od3d.cpp
-msgid "Door emergency stop is on: pen mode needs the door open. Turn it off in the settings."
-msgstr "Arrêt d'urgence de porte actif : le stylo demande la porte ouverte. Coupez-le dans les réglages."
 
 #: src/gui/od3d/screen_menu_od3d.hpp
 msgid "Temperature control"
@@ -14916,12 +14871,8 @@ msgstr "Pas chargée"
 
 #: src/gui/od3d/widgets_od3d.cpp
 #, c-format
-msgid ""
-"Slot %d: %d g\n"
-"running low"
-msgstr ""
-"Emplacement %d : %d g\n"
-"presque vide"
+msgid "Slot %d: %d g\nrunning low"
+msgstr "Empl. %d : %d g\npresque vide"
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid "Go back to Prusa's damping? The measured damping is forgotten."
@@ -14976,3 +14927,48 @@ msgstr "résultat"
 #: src/gui/od3d/page_calibrations_od3d.cpp
 msgid "line"
 msgstr "droite"
+
+#: src/gui/od3d/atelier_od3d.cpp
+#, c-format
+msgid "gray %s"
+msgstr "%s gris"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Image too large (640 kB at most). image-demarrage.html makes a smaller file."
+msgstr "Image trop lourde (640 Ko au plus). image-demarrage.html fait un fichier plus petit."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "This file is not a QOI image. Make it with image-demarrage.html."
+msgstr "Ce fichier n'est pas une image QOI. Préparez-le avec image-demarrage.html."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "The image must be 480 x 320 pixels. Make it with image-demarrage.html."
+msgstr "L'image doit faire 480 x 320 pixels. Préparez-la avec image-demarrage.html."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Could not remove the startup image."
+msgstr "Impossible de retirer l'image de démarrage."
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Prepare OD3D_IMG.QOI with image-demarrage.html,\nthen copy it to the USB drive root."
+msgstr "Préparez OD3D_IMG.QOI avec image-demarrage.html,\npuis copiez-le à la racine de la clé USB."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "View\nTouch or press the knob to come back"
+msgstr "Voir\nTouchez ou appuyez sur la molette"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "Put .od3t theme files in the OD3D_THEMES folder of the USB drive."
+msgstr "Mettez les fichiers de thème .od3t dans le dossier OD3D_THEMES de la clé USB."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid "Pen file not recognized."
+msgstr "Fichier stylo non reconnu."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid "Door Sensor is on: pen mode needs the door open. Turn it off in Settings > Prusa functions."
+msgstr "Capteur de porte actif : le stylo demande la porte ouverte. Coupez-le dans Réglages > Fonctions de Prusa."
+
+#: src/gui/od3d/screen_mmu_speed_od3d.cpp
+msgid "Prusa speed kept"
+msgstr "Vitesse de Prusa gardée"

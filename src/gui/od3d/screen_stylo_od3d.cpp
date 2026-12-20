@@ -423,8 +423,8 @@ void ScreenStylo::click(uint8_t tag) {
         return; // un pas en cours : les touches sont grisées, rien ne s'ajoute derrière lui
     }
     if (tag <= M::tag_bed_down) { // un pas, fait par le fil de Marlin dans les bornes du calage
-        constexpr Demande axe[] = { Demande::pas_x, Demande::pas_x, Demande::pas_y, Demande::pas_y, Demande::pas_z, Demande::pas_z };
-        constexpr bool plus[] = { false, true, true, false, false, true }; // plateau qui monte : Z machine −
+        constexpr Demande axe[] = { Demande::pas_y, Demande::pas_x, Demande::pas_x, Demande::pas_y, Demande::pas_z, Demande::pas_z };
+        constexpr bool plus[] = { true, false, true, false, false, true }; // plateau qui monte : Z machine −
         const int16_t p = pas_centiemes[pas_index];
         stylo::demander(shown.etape, axe[tag], plus[tag] ? p : int16_t(-p));
     } else if (tag < M::tag_mode) { // un pas choisi : seules l'ancienne et la nouvelle puce changent

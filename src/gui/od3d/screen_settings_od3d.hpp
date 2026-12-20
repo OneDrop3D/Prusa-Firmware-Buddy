@@ -176,13 +176,13 @@ class ScreenSetDisplay final : public BasicScreenMenu<MI_SECTION<N_("Appearance"
                                    MI_LCD_BRIGHTNESS,
 #endif
 #if HAS_LIGHT_DIMMING()
-                                   MI_LCD_DIMMING_ENABLE,
+                                   MI_LCD_DIMMING_ENABLE, MI_LIGHTS_DIMMING_MODE, // REG-7 : la gradation de l'écran dépend de celle des lumières, ici aussi
 #endif
                                    MI_SECTION<N_("Use")>, MI_SLEEP, MI_TIMEOUT,
 #if HAS_TOUCH()
                                    MI_ENABLE_TOUCH,
 #endif
-                                   MI_SECTION<N_("Startup image")>, MI_NOTE<N_("Prepare OD3D_IMG.QOI with the converter,\nthen copy it to the USB drive root.")>,
+                                   MI_SECTION<N_("Startup image")>, MI_NOTE<N_("Prepare OD3D_IMG.QOI with image-demarrage.html,\nthen copy it to the USB drive root.")>,
                                    MI_BOOT_IMAGE_IMPORT, MI_BOOT_IMAGE_PREVIEW, MI_BOOT_IMAGE_RESET> {
 public:
     ScreenSetDisplay();

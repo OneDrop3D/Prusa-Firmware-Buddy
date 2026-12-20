@@ -110,7 +110,7 @@ void ScreenMmuSpeed::show_values() {
     if (s.speed > ms::prusa_speed && s.prusa_ds && s.cycle_ds) {
         put(model.gain, N_("Each change %+.1f s (measured)"), (int(s.cycle_ds) - int(s.prusa_ds)) / 10.0);
     } else {
-        _(!s.prusa_ds ? N_("Not measured: Prusa speed") : margin_kept() ? N_("Prusa speed (margin)") : N_("No faster speed passed")).copyToRAM(model.gain);
+        _(!s.prusa_ds ? N_("Not measured: Prusa speed") : ms::last().result != ms::Result::saved ? N_("Prusa speed kept") : margin_kept() ? N_("Prusa speed (margin)") : N_("No faster speed passed")).copyToRAM(model.gain);
     }
 
     const ms::Measurement &m = ms::last();

@@ -320,7 +320,8 @@ constexpr inline ClientFSM client_fsm_from_phase(PhasesCrashRecovery) { return C
 
 enum class PhasesQuickPause : PhaseUnderlyingType {
     QuickPaused,
-    _last = QuickPaused
+    Refused, ///< OneDrop3D : départ refusé (M2020, M2030), un seul bouton « OK » puis l'impression s'arrête
+    _last = Refused
 };
 constexpr inline ClientFSM client_fsm_from_phase(PhasesQuickPause) { return ClientFSM::QuickPause; }
 
@@ -720,6 +721,7 @@ static_assert(std::size(ClientResponses::CrashRecoveryResponses) == CountPhases<
 
 inline constexpr PhaseResponses QuickPauseResponses[] = {
     { Response::Resume }, // QuickPaused
+    { Response::Ok }, // Refused
 };
 static_assert(std::size(ClientResponses::QuickPauseResponses) == CountPhases<PhasesQuickPause>());
 

@@ -173,7 +173,7 @@ namespace atelier {
     const std::array<Paint, 9> paints { {
         { spool::tint::black, N_("black %s") },
         { spool::tint::white, N_("white %s") },
-        { spool::tint::grey, N_("grey %s") },
+        { spool::tint::grey, N_("gray %s") },
         { spool::tint::red, N_("red %s") },
         { spool::tint::orange, N_("orange %s") },
         { spool::tint::yellow, N_("yellow %s") },

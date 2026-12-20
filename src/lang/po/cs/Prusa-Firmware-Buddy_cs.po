@@ -10065,11 +10065,6 @@ msgstr "%s bílý"
 
 #: src/gui/od3d/atelier_od3d.cpp
 #, c-format
-msgid "grey %s"
-msgstr "%s šedý"
-
-#: src/gui/od3d/atelier_od3d.cpp
-#, c-format
 msgid "red %s"
 msgstr "%s červený"
 
@@ -13316,19 +13311,6 @@ msgstr ""
 "demarrage.html."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "Image too large (640 kB at most). The converter makes a smaller file."
-msgstr ""
-"Obrázek je příliš velký (nejvýše 640 kB). Převodník vytvoří menší soubor."
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "This file is not a QOI image. Make it with the converter."
-msgstr "Tento soubor není obrázek QOI. Připravte ho převodníkem."
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "The image must be 480 x 320 pixels. Make it with the converter."
-msgstr "Obrázek musí mít 480 x 320 pixelů. Připravte ho převodníkem."
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "The image file is damaged. Copy it again to the USB drive."
 msgstr "Soubor obrázku je poškozen. Zkopírujte ho znovu na USB disk."
 
@@ -13503,14 +13485,6 @@ msgstr "Stroj"
 
 #: src/gui/od3d/screen_settings_od3d.hpp
 msgid ""
-"Prepare OD3D_IMG.QOI with the converter,\n"
-"then copy it to the USB drive root."
-msgstr ""
-"Připravte OD3D_IMG.QOI převodníkem,\n"
-"pak ho zkopírujte do kořene USB disku."
-
-#: src/gui/od3d/screen_settings_od3d.hpp
-msgid ""
 "Silent mode also mutes\n"
 "the interface sounds."
 msgstr ""
@@ -13576,14 +13550,6 @@ msgstr "Kalibrace úspěšná"
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Import from USB drive"
 msgstr "Importovat z USB disku"
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid ""
-"View\n"
-"Touch the screen to come back"
-msgstr ""
-"Zobrazit\n"
-"Dotykem obrazovky zpět"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""
@@ -13712,10 +13678,6 @@ msgstr "LED motivu"
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "My themes"
 msgstr "Mé motivy"
-
-#: src/gui/od3d/screen_themes_od3d.cpp
-msgid "Put .od3t theme files in the OD3D_THEMES folder of the USB stick."
-msgstr "Soubory motivů .od3t vložte do složky OD3D_THEMES na USB disku."
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "Import all"
@@ -13863,10 +13825,6 @@ msgid "File too recent. Update the firmware."
 msgstr "Soubor je příliš nový. Aktualizujte firmware."
 
 #: src/marlin_stubs/M2020_od3d.cpp
-msgid "Pen file not recognised."
-msgstr "Soubor nerozpoznán."
-
-#: src/marlin_stubs/M2020_od3d.cpp
 msgid "The drawing goes off the sheet."
 msgstr "Kresba přesahuje papír."
 
@@ -13950,14 +13908,6 @@ msgstr "Zůstane držák pera nasazený?"
 #, c-format
 msgid "Pen detected: %d g."
 msgstr "Pero zjištěno: %d g."
-
-#: src/marlin_stubs/M2020_od3d.cpp
-msgid ""
-"Door emergency stop is on: pen mode needs the door open. Turn it off in the "
-"settings."
-msgstr ""
-"Nouzové zastavení dvířek je zapnuté: pero vyžaduje otevřená dvířka. Vypněte "
-"ho v nastavení."
 
 #: src/gui/od3d/screen_menu_od3d.hpp
 msgid "Temperature control"
@@ -15294,3 +15244,48 @@ msgstr "výsledek"
 #: src/gui/od3d/page_calibrations_od3d.cpp
 msgid "line"
 msgstr "přímka"
+
+#: src/gui/od3d/atelier_od3d.cpp
+#, c-format
+msgid "gray %s"
+msgstr "%s šedý"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Image too large (640 kB at most). image-demarrage.html makes a smaller file."
+msgstr "Obrázek je příliš velký (nejvýše 640 kB). image-demarrage.html vytvoří menší soubor."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "This file is not a QOI image. Make it with image-demarrage.html."
+msgstr "Tento soubor není obrázek QOI. Připravte ho v image-demarrage.html."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "The image must be 480 x 320 pixels. Make it with image-demarrage.html."
+msgstr "Obrázek musí mít 480 x 320 pixelů. Připravte ho v image-demarrage.html."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Could not remove the startup image."
+msgstr "Úvodní obrázek se nepodařilo odebrat."
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Prepare OD3D_IMG.QOI with image-demarrage.html,\nthen copy it to the USB drive root."
+msgstr "Připravte OD3D_IMG.QOI v image-demarrage.html,\npak ho zkopírujte do kořene USB disku."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "View\nTouch or press the knob to come back"
+msgstr "Zobrazit\nDotykem nebo stiskem kolečka zpět"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "Put .od3t theme files in the OD3D_THEMES folder of the USB drive."
+msgstr "Soubory motivů .od3t vložte do složky OD3D_THEMES na USB disku."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid "Pen file not recognized."
+msgstr "Soubor nerozpoznán."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid "Door Sensor is on: pen mode needs the door open. Turn it off in Settings > Prusa functions."
+msgstr "Senzor dvířek je zapnutý: pero vyžaduje otevřená dvířka. Vypněte ho v Nastavení > Funkce Prusa."
+
+#: src/gui/od3d/screen_mmu_speed_od3d.cpp
+msgid "Prusa speed kept"
+msgstr "Rychlost Prusa zachována"

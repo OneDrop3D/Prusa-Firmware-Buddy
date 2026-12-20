@@ -35,9 +35,9 @@ struct StyloModel {
     enum class Marker : uint8_t { none, tone, spinner, pen };
     /// Dans l'ordre de la molette : la croix, Z, les pas, les réglages du calage, puis le pied
     enum Tag : uint8_t {
+        tag_y_plus, ///< dans l'ordre de la croix, du haut vers le bas, pour la molette (H12-1)
         tag_x_minus,
         tag_x_plus,
-        tag_y_plus,
         tag_y_minus,
         tag_bed_up, ///< le plateau monte (Z machine −) : la tôle se rapproche de la pointe
         tag_bed_down,
@@ -129,7 +129,7 @@ namespace stylo_page {
 
     /// Corps de la cible tag
     constexpr Rect16 target(const M &m, uint8_t tag) {
-        constexpr uint8_t cells[] = { 3, 5, 1, 7 }; // X-, X+, Y+, Y- dans la croix de « Déplacer »
+        constexpr uint8_t cells[] = { 1, 3, 5, 7 }; // Y+, X-, X+, Y- dans la croix de « Déplacer »
         return tag < M::tag_bed_up ? move::cross_key(cells[tag])
             : tag < M::tag_step0   ? move::column_key(0, tag - M::tag_bed_up)
             : tag < M::tag_mode    ? step(tag - M::tag_step0)

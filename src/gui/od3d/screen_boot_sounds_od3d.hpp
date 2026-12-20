@@ -26,6 +26,9 @@ class MI_TOUCH_CLICK final : public WI_ICON_SWITCH_OFF_ON_t {
 public:
     MI_TOUCH_CLICK();
     void OnChange(size_t) override;
+
+protected:
+    void Loop() override; ///< REG-5 : grisé quand les sons de l'interface sont Coupés (aucun clic ne sortirait)
 };
 
 /// Sous le mode sonore de Prusa, ce qu'il fait (vérifié dans sound.cpp) ; l'écran Son est refait quand le mode change
@@ -70,6 +73,9 @@ class MI_BOOT_IMAGE_RESET final : public IWindowMenuItem {
 public:
     MI_BOOT_IMAGE_RESET();
     void click(IWindowMenu &) override;
+
+protected:
+    void Loop() override; ///< REGL-28 : grisé pendant une impression
 };
 
 /// L'image de démarrage en plein écran ; un clic ou un toucher ramène au menu

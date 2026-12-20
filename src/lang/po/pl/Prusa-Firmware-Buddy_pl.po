@@ -10911,8 +10911,8 @@ msgid "A nozzle is heating: the slow cool-down only drives a bed left alone."
 msgstr "Dysza się grzeje: powolne chłodzenie działa tylko, gdy żadna dysza nie grzeje."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
-msgid "The bed is already below the floor temperature."
-msgstr "Stół jest już poniżej temperatury końcowej."
+msgid "The bed is already at or below the end temperature."
+msgstr "Stół jest już w temperaturze końcowej lub poniżej."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Chamber climate"

@@ -11110,8 +11110,8 @@ msgstr ""
 "Eine Düse heizt: Sanftes Abkühlen geht nur, wenn keine Düse heizt."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
-msgid "The bed is already below the floor temperature."
-msgstr "Das Bett liegt schon unter der Endtemperatur."
+msgid "The bed is already at or below the end temperature."
+msgstr "Das Bett hat die Endtemperatur schon erreicht oder unterschritten."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Chamber climate"

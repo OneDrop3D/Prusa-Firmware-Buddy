@@ -11030,8 +11030,8 @@ msgstr ""
 "Hay una boquilla calentando: el enfriado lento solo controla una base sola."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
-msgid "The bed is already below the floor temperature."
-msgstr "La base ya está por debajo de la temperatura final."
+msgid "The bed is already at or below the end temperature."
+msgstr "La base ya está a la temperatura final o por debajo."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Chamber climate"

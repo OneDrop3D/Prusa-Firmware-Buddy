@@ -10802,8 +10802,8 @@ msgid "A nozzle is heating: the slow cool-down only drives a bed left alone."
 msgstr "Tryska se ohřívá: pomalé chlazení řídí jen samotnou podložku."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
-msgid "The bed is already below the floor temperature."
-msgstr "Podložka je už pod minimální teplotou."
+msgid "The bed is already at or below the end temperature."
+msgstr "Podložka je už na minimální teplotě nebo pod ní."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Chamber climate"

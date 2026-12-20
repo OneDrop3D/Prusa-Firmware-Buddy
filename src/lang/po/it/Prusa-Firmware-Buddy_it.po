@@ -11021,8 +11021,8 @@ msgstr ""
 "Un ugello si scalda: la discesa lenta gestisce solo un piano lasciato solo."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
-msgid "The bed is already below the floor temperature."
-msgstr "Il piano è già sotto la temperatura finale."
+msgid "The bed is already at or below the end temperature."
+msgstr "Il piano è già alla temperatura finale o sotto."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Chamber climate"

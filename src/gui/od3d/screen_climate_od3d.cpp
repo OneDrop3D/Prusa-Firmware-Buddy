@@ -144,8 +144,8 @@ void MI_COOLDOWN_START::click(IWindowMenu &) {
             return;
         }
     }
-    if (marlin_vars().temp_bed.get() <= cc::params().floor_c + 1) {
-        MsgBoxWarning(_("The bed is already below the floor temperature."), Responses_Ok);
+    if (marlin_vars().temp_bed.get() < cc::params().floor_c + 1) { // H02-2 : le seuil du noyau (floor(mesure) <= fin)
+        MsgBoxWarning(_("The bed is already at or below the end temperature."), Responses_Ok);
         return;
     }
     try_gcode("M1998 S1");

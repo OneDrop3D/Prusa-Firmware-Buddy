@@ -1021,7 +1021,7 @@ void ScreenFiles::InitState(screen_init_variant var) {
     }
     load(place.has_value()); // P-05 : au retour, la fenêtre gardée sans relire la clé
     if (place && *place != place_none) {
-        Screen::InitState(var);
+        ui::PageScreen::InitState(var);
     } else if (tiles[0].IsEnabled()) {
         tiles[0].SetFocus();
     }

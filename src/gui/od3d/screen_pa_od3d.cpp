@@ -70,7 +70,7 @@ void pa_progress(StringBuilder &sb, const pa::Status &s) {
         sb.append_string_view(_("Heating the bed..."));
         break;
     case pa::Phase::leveling:
-        sb.append_string_view(_("Probing bed"));
+        sb.append_string_view(_("Probing the bed..."));
         break;
     case pa::Phase::heating:
         sb.append_string_view(_("Heating the nozzle to %d°").formatted(params, int(s.temperature)));

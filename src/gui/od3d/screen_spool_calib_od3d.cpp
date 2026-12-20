@@ -232,7 +232,7 @@ void ScreenSpoolCalib::show_note() {
             text = _("Heating the bed...");
             break;
         case calib::Phase::leveling:
-            text = _("Probing bed");
+            text = _("Probing the bed...");
             break;
         case calib::Phase::heating:
             text = _("Heating the nozzle to %d°").formatted(params, int(shown.temperature));

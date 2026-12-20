@@ -15594,3 +15594,7 @@ msgid ""
 msgstr ""
 "Slot %d: %d g\n"
 "fast leer"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Probing the bed..."
+msgstr "Bett-Antasten..."

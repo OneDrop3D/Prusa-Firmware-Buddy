@@ -14946,3 +14946,7 @@ msgid ""
 msgstr ""
 "Emplacement %d : %d g\n"
 "presque vide"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Probing the bed..."
+msgstr "Palpage du plateau..."

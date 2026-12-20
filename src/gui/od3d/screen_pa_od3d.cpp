@@ -268,7 +268,7 @@ void ScreenPa::show_values() {
     model.measured = rec.has_k();
     StringViewUtf8Parameters<4> params;
     (rec.has_k() && rec.source == pa::Record::chosen ? _("Chosen by eye")
-            : rec.has_k()                             ? _("Confidence %d/100").formatted(params, int(rec.confidence))
+            : rec.has_k()                             ? _("Confidence %d%%").formatted(params, int(rec.confidence)) // CALIB-22 : 17 caractères
                                                       : _("Not measured"))
         .copyToRAM(sub_text.data(), sub_text.size());
     atelier::spool_name(spool_text, FilamentType::for_tool(VirtualToolIndex::from_raw(slot)));

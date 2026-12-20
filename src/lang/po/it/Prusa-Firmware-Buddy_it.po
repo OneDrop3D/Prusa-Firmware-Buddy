@@ -10516,7 +10516,7 @@ msgstr "Non durante la stampa."
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Axes not homed. Home them now?"
-msgstr "Assi senza home. Eseguire l'home ora?"
+msgstr "Assi senza homing. Eseguire l'homing ora?"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Nozzle too cold to extrude: heat it first."
@@ -10778,7 +10778,7 @@ msgstr "L'accelerometro non risponde."
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 msgid "Homing failed."
-msgstr "Home non riuscito."
+msgstr "Homing non riuscito."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "Critical speeds"
@@ -10875,7 +10875,7 @@ msgstr "Spurgo..."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Homing and moving..."
-msgstr "Home e spostamento..."
+msgstr "Homing e spostamento..."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
@@ -11528,7 +11528,7 @@ msgid ""
 "X, Y and extruder: homing is lost"
 msgstr ""
 "Motori spenti\n"
-"X, Y ed estrusore: home perso"
+"X, Y ed estrusore: homing perso"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid ""
@@ -11597,8 +11597,8 @@ msgid ""
 "min). Start?"
 msgstr ""
 "Piastra pulita montata, fronte del piano libero? Il piano si scalda durante "
-"l'home, il fronte viene sondato, poi vi si stampano da 4 a 8 brevi linee di "
-"test (4-6 min). Avviare?"
+"l'homing, il fronte viene sondato, poi vi si stampano da 4 a 8 brevi linee "
+"di test (4-6 min). Avviare?"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
@@ -11745,7 +11745,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Nozzle %d°C. Homing, please wait."
-msgstr "Ugello a %d°C. Home in corso, attendi."
+msgstr "Ugello a %d°C. Homing in corso, attendi."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Nozzle %d°C, below 40°C. Continue."
@@ -11768,7 +11768,8 @@ msgid ""
 "Home position lost. Remove the accelerometer, then Continue: the head homes "
 "again."
 msgstr ""
-"Home perso. Rimuovi l'accelerometro, poi Continua: la testa rifà l'home."
+"Homing perso. Rimuovi l'accelerometro, poi Continua: la testina rifà "
+"l'homing."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Stopping..."
@@ -12295,7 +12296,7 @@ msgstr "Dilatazione ugello"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Bed to 60°C and steady, homing, nozzle cleaning... %d%%"
-msgstr "Piano a 60°C stabile, home, pulizia ugello... %d%%"
+msgstr "Piano a 60°C stabile, homing, pulizia ugello... %d%%"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "%d/%d: nozzle to %d°C, waiting until steady... %d%%"
@@ -12737,15 +12738,15 @@ msgstr "MMU non risponde. Test rinviati, da fare: %d."
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "Homing without the accelerometer, please wait..."
-msgstr "Home senza accelerometro, attendi..."
+msgstr "Homing senza accelerometro, attendi..."
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid ""
 "Start homes the printer first: accelerometer not on the nozzle yet (remove "
 "it if it is)."
 msgstr ""
-"Avvia prima esegue l'home: accelerometro non ancora sull'ugello (toglilo se "
-"c'è)."
+"Avvia prima esegue l'homing: accelerometro non ancora sull'ugello (toglilo "
+"se c'è)."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "The calibration assistant is using the MMU. Try again after this test."
@@ -13200,7 +13201,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Home position lost. Continue: the head homes again."
-msgstr "Home perso. Continua: la testa rifà l'home."
+msgstr "Homing perso. Continua: la testina rifà l'homing."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "Start: X and Y, about 1 min."
@@ -13216,11 +13217,11 @@ msgstr "L'accelerometro nella testina non risponde. Riprovare?"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "Homing, please wait..."
-msgstr "Home in corso, attendi..."
+msgstr "Homing in corso, attendi..."
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "Start homes the printer first."
-msgstr "Avvia prima esegue l'home."
+msgstr "Avvia prima esegue l'homing."
 
 #: src/gui/od3d/screen_belts_od3d.cpp src/gui/od3d/screen_mpc_od3d.cpp
 #: src/gui/od3d/screen_music_od3d.cpp src/gui/od3d/screen_pa_od3d.cpp
@@ -14127,7 +14128,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Homing and measuring the bed..."
-msgstr "Origine e misura del piano..."
+msgstr "Homing e misura del piano..."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14604,7 +14605,7 @@ msgid ""
 "No homing, no bed measurement."
 msgstr ""
 "Stessa base, nuovo foglio?\n"
-"Niente home né misura del piano."
+"Niente homing né misura del piano."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Same base"

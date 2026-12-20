@@ -12693,7 +12693,7 @@ msgid ""
 "No touch, knob or job, 1 to 240 min"
 msgstr ""
 "Opóźnienie\n"
-"Bez dotyku i zadań, 1-240 min"
+"Bez dotyku/pokrętła/zadań, 1-240 min"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Sleep delay"

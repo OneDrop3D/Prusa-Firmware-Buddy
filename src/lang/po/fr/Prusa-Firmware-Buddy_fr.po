@@ -681,10 +681,9 @@ msgid ""
 "If you forgot to put the steel sheet on the heatbed, place it on and press "
 "Retry."
 msgstr ""
-"Le selftest de l'élément chauffant du plateau a échoué.\n"
+"L'autotest de l'élément chauffant du plateau a échoué.\n"
 "\n"
-"Si vous avez oublié de placer la plaque en acier sur le plaque plateau "
-"chauffant, mettez-la et appuyez sur Réessayer."
+"Si vous avez oublié de placer la plaque en acier sur le plateau chauffant, mettez-la et appuyez sur Réessayer."
 
 #: tmp_error_headers/error_list.hpp:1570
 msgid "Bed leveling failed. Try again?"
@@ -1041,7 +1040,7 @@ msgid ""
 "Cannot disable filament sensors, because they are required for spool join."
 msgstr ""
 "Impossible de désactiver les capteurs de filament, car ils sont nécessaires "
-"à la jonction de la bobine."
+"au relais de bobine."
 
 #: lib/Marlin/Marlin/src/feature/phase_stepping/calibration.cpp:1909
 msgid "Cannot find peaks in phase sweep."
@@ -1294,8 +1293,8 @@ msgstr ""
 #: tmp_error_headers/error_list.hpp:457 tmp_error_headers/error_list.hpp:464
 msgid "Check the heatbreak thermistor wiring for possible damage."
 msgstr ""
-"Vérifiez le câblage de la thermistance de la barrière thermique à la "
-"recherche d'éventuels dommages."
+"Vérifiez le câblage de la thermistance du heatbreak à la recherche "
+"d'éventuels dommages."
 
 #: tmp_error_headers/error_list.hpp:366
 msgid "Check the heater and thermistor wiring for potential damage."
@@ -2956,7 +2955,7 @@ msgid ""
 "Filament sensor required to trigger the spool join is either disabled or not "
 "calibrated."
 msgstr ""
-"Le capteur de filament nécessaire pour déclencher la jonction de bobine est "
+"Le capteur de filament nécessaire pour déclencher le relais de bobine est "
 "soit désactivé, soit non calibré."
 
 #: tmp_error_headers/error_list_mmu.hpp:46
@@ -3828,20 +3827,20 @@ msgstr ""
 
 #: src/common/selftest/selftest_fans.hpp:53 src/common/footer_def.cpp:33
 msgid "Heatbreak"
-msgstr "Barrière thermique"
+msgstr "Heatbreak"
 
 #: src/common/footer_def.cpp:23 src/gui/screen_menu_fan_info.cpp:22
 msgid "Heatbreak Fan"
-msgstr "Ventilateur de la Barrière Thermique"
+msgstr "Ventilateur du heatbreak"
 
 #: src/gui/screen/filament/screen_filament_detail.cpp:130
 #: src/gui/MItem_print.cpp:105
 msgid "Heatbreak Temp"
-msgstr "Température de la Barrière Thermique"
+msgstr "Température du heatbreak"
 
 #: src/gui/screen/filament/screen_filament_detail.cpp:130
 msgid "Heatbreak Temperature"
-msgstr "Température de la barrière thermique"
+msgstr "Température du heatbreak"
 
 #: src/gui/screen_menu_sensor_info.hpp:131
 msgid "Heatbreak Temperatures"
@@ -3850,13 +3849,11 @@ msgstr "Températures des barrières thermiques"
 #: src/gui/wizard/screen_heaters_selftest.cpp:70
 #: src/gui/wizard/selftest_frame_temp.cpp:65
 msgid "Heatbreak status"
-msgstr "Statut de la barrière thermique"
+msgstr "Statut du heatbreak"
 
 #: tmp_error_headers/error_list.hpp:1479
 msgid "Heatbreak thermistor is disconnected. Inspect the wiring."
-msgstr ""
-"La thermistance de la barrière thermique est déconnectée. Inspectez le "
-"câblage."
+msgstr "La thermistance du heatbreak est déconnectée. Inspectez le câblage."
 
 #: tmp_error_headers/error_list.hpp:905
 msgid "Heated bed is operating outside of specification."
@@ -4417,7 +4414,7 @@ msgstr "Élément %i"
 
 #: src/feature/print_status_message/print_status_message_formatter_buddy.cpp:43
 msgid "Joining spool"
-msgstr "Jointement de bobine"
+msgstr "Relais de bobine"
 
 #: src/feature/factory_reset/factory_reset.cpp:132
 #: src/feature/indx_dock_calibration/dialog_dock_select.cpp:45
@@ -4950,15 +4947,15 @@ msgid ""
 "MMU selftest failed on the Idler TMC driver. Check the wiring and "
 "connectors. If the issue persists contact support."
 msgstr ""
-"Le selftest du MMU a échoué sur le driver TMC de l'Idler. Vérifiez le "
-"câblage et les connecteurs. Si le problème persiste, contactez le support."
+"L'autotest du MMU a échoué sur le driver TMC de l'Idler. Vérifiez le câblage"
+" et les connecteurs. Si le problème persiste, contactez le support."
 
 #: tmp_error_headers/error_list_mmu.hpp:221
 msgid ""
 "MMU selftest failed on the Pulley TMC driver. Check the wiring and "
 "connectors. If the issue persists contact support."
 msgstr ""
-"Le selftest du MMU a échoué sur le driver TMC de la Poulie. Vérifiez le "
+"L'autotest du MMU a échoué sur le driver TMC de la Poulie. Vérifiez le "
 "câblage et les connecteurs. Si le problème persiste, contactez le support."
 
 #: tmp_error_headers/error_list_mmu.hpp:228
@@ -4966,7 +4963,7 @@ msgid ""
 "MMU selftest failed on the Selector TMC driver. Check the wiring and "
 "connectors. If the issue persists contact support."
 msgstr ""
-"Le selftest du MMU a échoué sur le driver TMC du Sélecteur. Vérifiez le "
+"L'autotest du MMU a échoué sur le driver TMC du Sélecteur. Vérifiez le "
 "câblage et les connecteurs. Si le problème persiste, contactez le support."
 
 #: tmp_error_headers/error_list.hpp:498 tmp_error_headers/error_list.hpp:505
@@ -5887,9 +5884,8 @@ msgid ""
 "Nozzles have to be perfectly clean for good calibration results.\n"
 "Manually pick each tool and clean its nozzle. Press Continue when done."
 msgstr ""
-"Les buses doivent être parfaitement propres pour un bon étalonnage.\n"
-"Prenez manuellement chaque outil et nettoyez sa buse. Appuyez sur Continuer "
-"une fois terminé."
+"Les buses doivent être parfaitement propres pour une bonne calibration.\n"
+"Prenez manuellement chaque outil et nettoyez sa buse. Appuyez sur Continuer une fois terminé."
 
 #: src/gui/footer/footer_item_fsensor.cpp:61
 #: src/gui/footer/footer_item_multitool.cpp:26
@@ -6987,7 +6983,7 @@ msgstr "Montée du plateau"
 
 #: src/gui/screen/screen_filament_change.cpp:29
 msgid "Ramming"
-msgstr "Expulsion"
+msgstr "Ramming"
 
 #: src/gui/screen/openprinttag/screen_opt_tag_list.cpp:45
 msgid "Read OpenPrintTag"
@@ -7535,7 +7531,7 @@ msgstr ""
 #: src/gui/screen/selftest/screen_selftest_fsensors.cpp:253
 msgid "Selftest FAILED. Enable logging to TXT from the settings for details."
 msgstr ""
-"ÉCHEC du Selftest Activez la journalisation au format TXT à partir des "
+"ÉCHEC de l'autotest. Activez la journalisation au format TXT à partir des "
 "réglages pour plus de détails."
 
 #: tmp_error_headers/error_list.hpp:309
@@ -7763,7 +7759,7 @@ msgstr "Le mouvement de balayage rapide a échoué."
 
 #: src/feature/compatibility_checks/gcode_compatibility.cpp:218
 msgid "Spool join sensor not ready"
-msgstr "Capteur de jonction de bobine non prêt"
+msgstr "Capteur du relais de bobine non prêt"
 
 #: src/feature/print_status_message/print_status_message_formatter_buddy.cpp:42
 msgid "Spool joined"
@@ -7791,7 +7787,7 @@ msgstr "Statut"
 
 #: src/gui/MItem_mmu.hpp:176 src/gui/MItem_tools.hpp:74
 msgid "Stealth Mode"
-msgstr "Mode silencieux"
+msgstr "Mode furtif"
 
 #: src/gui/screen_menu_steel_sheets.hpp:107
 msgid "Steel Sheets"
@@ -8701,7 +8697,7 @@ msgid ""
 "the selftest will fail."
 msgstr ""
 "Il y a un problème avec certains capteurs. Vous pouvez calibrer le reste, "
-"mais le selftest échouera."
+"mais l'autotest échouera."
 
 #: src/gui/screen/screen_filament_change.cpp:483
 msgid ""
@@ -8750,9 +8746,7 @@ msgid ""
 msgstr ""
 "Ce filament G-Code possède déjà un outil de l'imprimante associé.\n"
 "\n"
-"Souhaitez-vous REMPLACER la connexion ou ajouter l'outil à une JONCTION DE "
-"BOBINE, en basculant vers celle-ci une fois que l'outil d'origine sera à "
-"court de matériau ?"
+"Souhaitez-vous REMPLACER la connexion ou ajouter l'outil à un RELAIS DE BOBINE, en basculant vers celui-ci une fois que l'outil d'origine sera à court de matériau ?"
 
 #: tmp_error_headers/error_list.hpp:1339
 msgid "This G-code was set up for another filament type."
@@ -10134,7 +10128,7 @@ msgid "Before printing"
 msgstr "Avant l'impression"
 
 #: src/gui/od3d/screen_files_od3d.cpp
-msgid "Map colours"
+msgid "Map colors"
 msgstr "Associer les couleurs"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
@@ -10169,14 +10163,6 @@ msgstr "fin %s"
 msgid "%s left"
 msgstr "Reste %s"
 
-#: src/gui/od3d/screen_printing_od3d.cpp
-msgid "Now: slot %d"
-msgstr "En cours : emplacement %d"
-
-#: src/gui/od3d/screen_menu_od3d.cpp
-msgid "Nozzle temperature\nCompensates the nozzle growing when hot"
-msgstr "Température de la buse\nCompense l'allongement de la buse chaude"
-
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Spool join\nEmpty spool: another one takes over"
 msgstr "Relais de bobine\nBobine vide : une autre prend la suite"
@@ -10196,10 +10182,6 @@ msgstr "Correction actuelle"
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Nozzle temp."
 msgstr "Temp. de la buse"
-
-#: src/gui/od3d/screen_menu_od3d.cpp
-msgid "Automatic join\nEmpty spool: another one takes over"
-msgstr "Relais automatique\nBobine vide : une autre prend la suite"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 #, c-format
@@ -10308,7 +10290,7 @@ msgid "Change spool"
 msgstr "Changer la bobine"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
-msgid "Material and colour"
+msgid "Material and color"
 msgstr "Matière et couleur"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
@@ -10326,10 +10308,6 @@ msgstr "Éjecter"
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Cut"
 msgstr "Couper"
-
-#: src/gui/od3d/spool_sheet_od3d.cpp
-msgid "PA: soon"
-msgstr "PA bientôt"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Close"
@@ -10385,7 +10363,7 @@ msgstr "Sélecteur"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Idler"
-msgstr "Galet presseur"
+msgstr "Idler"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Free"
@@ -10393,7 +10371,7 @@ msgstr "Libre"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "parking"
-msgstr "parking"
+msgstr "repos"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
@@ -10402,7 +10380,7 @@ msgstr "position : %d"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "idler free"
-msgstr "galet libre"
+msgstr "idler libre"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
@@ -10431,10 +10409,6 @@ msgid "New spool %d"
 msgstr "Nouvelle bobine %d"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
-msgid "Spool weight tracking: soon"
-msgstr "Suivi du poids des bobines : bientôt"
-
-#: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -10442,11 +10416,6 @@ msgstr "Annuler"
 #, c-format
 msgid "Remove spool %d"
 msgstr "Retirez la bobine %d"
-
-#: src/gui/od3d/screen_spool_od3d.cpp
-#, c-format
-msgid "The MMU pulled the filament out of input %d. Remove the spool, then press."
-msgstr "Le MMU a reculé le filament hors de l'entrée %d. Retirez la bobine, puis appuyez."
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "It's done"
@@ -10467,45 +10436,12 @@ msgid "Done · %s"
 msgstr "Terminé · %s"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
-msgid "Nozzle / bed"
-msgstr "Buse / plateau"
-
-#: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Remaining"
 msgstr "Reste"
-
-#: src/gui/od3d/screen_spool_od3d.cpp
-msgid "Remaining weight and print history per spool: soon."
-msgstr "Poids restant et historique par bobine : bientôt."
-
-#: src/gui/od3d/screen_progress_od3d.cpp
-#, c-format
-msgid "Loading slot %d"
-msgstr "Chargement de l'emplacement %d"
-
-#: src/gui/od3d/screen_progress_od3d.cpp
-#, c-format
-msgid "Unloading slot %d"
-msgstr "Déchargement de l'emplacement %d"
-
-#: src/gui/od3d/screen_progress_od3d.cpp
-#, c-format
-msgid "Preloading slot %d"
-msgstr "Préchargement de l'emplacement %d"
 
 #: src/gui/od3d/screen_progress_od3d.cpp
 msgid "Preloading the MMU"
 msgstr "Préchargement du MMU"
-
-#: src/gui/od3d/screen_progress_od3d.cpp
-#, c-format
-msgid "Ejecting slot %d"
-msgstr "Éjection de l'emplacement %d"
-
-#: src/gui/od3d/screen_progress_od3d.cpp
-#, c-format
-msgid "Cutting filament %d"
-msgstr "Coupe du filament %d"
 
 #: src/gui/MItem_menus.hpp src/gui/od3d/screen_move_od3d.cpp
 msgid "Move axes"
@@ -10517,7 +10453,7 @@ msgstr "Extruder"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Retract"
-msgstr "Rétracter"
+msgstr "Retirer"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "E cold"
@@ -10528,16 +10464,8 @@ msgid "Step"
 msgstr "Pas"
 
 #: src/gui/od3d/screen_move_od3d.cpp
-msgid "tap to go there"
-msgstr "toucher : y aller"
-
-#: src/gui/od3d/screen_move_od3d.cpp
-msgid "Home all axes"
-msgstr "Origine des 3 axes"
-
-#: src/gui/od3d/screen_move_od3d.cpp
-msgid "Disable motors"
-msgstr "Désactiver les moteurs"
+msgid "tap: go there"
+msgstr "touchez ici"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Not while printing."
@@ -10552,10 +10480,6 @@ msgid "Nozzle too cold to extrude: heat it first."
 msgstr "Buse trop froide pour extruder : chauffez-la d'abord."
 
 #: src/gui/od3d/screen_move_od3d.cpp
-msgid "Home XYZ"
-msgstr "Origine XYZ"
-
-#: src/gui/od3d/screen_move_od3d.cpp
 msgid "Motors off"
 msgstr "Arrêt moteurs"
 
@@ -10568,8 +10492,8 @@ msgid "Pull the filament out of input %d at the back of the MMU, remove the spoo
 msgstr "Tirez le filament par l'entrée %d, à l'arrière du MMU, retirez la bobine, puis appuyez."
 
 #: src/gui/od3d/screen_menu_od3d.cpp
-msgid "Automatic join\nSame material and colour, or the rules below"
-msgstr "Relais automatique\nMême matière et couleur, ou les règles dessous"
+msgid "Automatic join\nSame material and color, or rules below"
+msgstr "Relais automatique\nMême matière et couleur, ou voir dessous"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
@@ -10618,7 +10542,7 @@ msgstr "Mesures incohérentes : vérifiez AC, BD et AD."
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid "Skew over 0.57°: adjust the frame and belts rather than correcting it."
-msgstr "Écart de plus de 0,57° : réglez plutôt le cadre et les courroies."
+msgstr "Écart de plus de 0.57° : réglez plutôt le cadre et les courroies."
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 #, c-format
@@ -10642,24 +10566,16 @@ msgid "Playback"
 msgstr "Lecture"
 
 #: src/gui/od3d/screen_music_od3d.cpp
-msgid "X and Y"
-msgstr "X et Y"
-
-#: src/gui/od3d/screen_music_od3d.cpp
-msgid "X only"
-msgstr "X seul"
-
-#: src/gui/od3d/screen_music_od3d.cpp
 msgid "Play"
 msgstr "Lire"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "After print: on"
-msgstr "Après impression : oui"
+msgstr "À la fin : oui"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "After print: off"
-msgstr "Après impression : non"
+msgstr "À la fin : non"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Starting..."
@@ -10696,16 +10612,6 @@ msgstr "Pas assez de course"
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "No .mid file"
 msgstr "Aucun fichier .mid"
-
-#: src/gui/od3d/widgets_od3d.cpp
-#, c-format
-msgid "Spool %d is running low: about %d g left."
-msgstr "Bobine %d presque vide : il reste environ %d g."
-
-#: src/gui/od3d/spool_sheet_od3d.cpp
-#, c-format
-msgid "Left %d g"
-msgstr "Reste %d g"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Other"
@@ -10761,7 +10667,7 @@ msgstr "nettoyage (arrêt dans %d s)"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "choose a slot below"
-msgstr "choisir un emplacement"
+msgstr "choisissez ci-dessous"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
@@ -10789,31 +10695,13 @@ msgid "Start"
 msgstr "Démarrer"
 
 #: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Homing and moving to the measuring position..."
-msgstr "Prise d'origine et mise en place..."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
 #, c-format
 msgid "Calibrating accelerometer... %d%%"
-msgstr "Calibration de l'accéléromètre... %d%%"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-#, c-format
-msgid "Measuring belt %c... %d%%"
-msgstr "Mesure de la courroie %c... %d%%"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Attach the accelerometer to the extruder, then Start (about 1.5 min)."
-msgstr "Fixez l'accéléromètre sur l'extrudeur, puis Démarrer (1 min 30 env.)."
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-#, c-format
-msgid "No clear peak on belt %c: attach the accelerometer firmly and try again."
-msgstr "Pas de pic net sur la courroie %c : fixez bien l'accéléromètre et recommencez."
+msgstr "Calibration de l'accéléromètre... %d %%"
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 msgid "Let the nozzle cool below 50°C, then start again."
-msgstr "Laissez la buse refroidir sous 50°C, puis recommencez."
+msgstr "Laissez la buse refroidir sous 50 °C, puis recommencez."
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 msgid "Accelerometer not responding."
@@ -10851,19 +10739,7 @@ msgstr "À éviter : %s mm/s"
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 #, c-format
 msgid "Measuring %c axis... %d%%"
-msgstr "Mesure de l'axe %c... %d%%"
-
-#: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Attach the accelerometer to the extruder, then Start (X and Y, about 3 min)."
-msgstr "Fixez l'accéléromètre sur l'extrudeur, puis Démarrer (X et Y, 3 min env.)."
-
-#: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Orange bars: speeds to avoid (strong vibration)."
-msgstr "Barres orange : vitesses à éviter (fortes vibrations)."
-
-#: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "No speed stands out: no critical speed found."
-msgstr "Aucune vitesse ne ressort : pas de vitesse critique."
+msgstr "Mesure de l'axe %c... %d %%"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Pressure advance"
@@ -10925,11 +10801,6 @@ msgid "Purging..."
 msgstr "Purge..."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
-#, c-format
-msgid "Measuring K = %s (%d/%d)"
-msgstr "Mesure K = %s (%d/%d)"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Homing and moving..."
 msgstr "Origine et placement..."
 
@@ -10948,30 +10819,12 @@ msgid "No room for the test."
 msgstr "Pas la place pour le test."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
-msgid "The nozzle did not heat up."
-msgstr "La buse n'a pas chauffé."
-
-#: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Measurement cancelled."
 msgstr "Mesure annulée."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Force signal too weak: nothing saved."
 msgstr "Signal de force trop faible : rien d'enregistré."
-
-#: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Force does not follow K: nothing saved."
-msgstr "La force ne suit pas K : rien d'enregistré."
-
-#: src/gui/od3d/screen_pa_od3d.cpp
-#, c-format
-msgid "K out of range (%s): nothing saved."
-msgstr "K hors plage (%s) : rien d'enregistré."
-
-#: src/gui/od3d/screen_pa_od3d.cpp
-#, c-format
-msgid "Unsure result (K = %s): nothing saved."
-msgstr "Résultat incertain (K = %s) : rien d'enregistré."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Invalid request."
@@ -10981,17 +10834,9 @@ msgstr "Demande invalide."
 msgid "Load this spool into the nozzle to measure it."
 msgstr "Chargez cette bobine dans la buse pour la mesurer."
 
-#: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Heats, then extrudes ~1 g at the bed front."
-msgstr "Chauffe, puis extrude ~1 g à l'avant du plateau."
-
-#: src/gui/od3d/screen_pa_od3d.cpp
-msgid "The nozzle heats up, then extrudes about 1 g of filament in the air above the front of the bed (2 to 3 min). Clear the bed. Start?"
-msgstr "La buse chauffe, puis extrude environ 1 g de filament dans le vide au-dessus de l'avant du plateau (2 à 3 min). Dégagez le plateau. Commencer ?"
-
 #: src/gui/od3d/screen_menu_od3d.cpp
-msgid "Printer PA wins\nMeasured slot PA replaces the slicer's M572"
-msgstr "Le PA de l'imprimante prime\nLe PA mesuré remplace le M572 du trancheur"
+msgid "Printer PA wins\nMeasured PA replaces the slicer's M572"
+msgstr "Le PA de l'imprimante prime\nPA mesuré au lieu du M572 du trancheur"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Nozzle temperature\nExpansion, PID or MPC control"
@@ -11088,7 +10933,7 @@ msgstr "Recettes par matière\nPlafond de chambre ou descente douce"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Slow cool-down\nTouch to stop it"
-msgstr "Descente douce\nToucher pour l'arrêter"
+msgstr "Descente douce\nTouchez pour l'arrêter"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Stop the slow cool-down? The bed heater turns off."
@@ -11117,10 +10962,6 @@ msgstr "Une buse chauffe : la descente douce ne pilote qu'un plateau laissé seu
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "The bed is already below the floor temperature."
 msgstr "Le plateau est déjà sous la température de fin."
-
-#: src/gui/od3d/screen_climate_od3d.cpp
-msgid "Chamber per filament\nTarget, max, filtration (Prusa)"
-msgstr "Chambre par filament\nCible, maximum, filtration (Prusa)"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Chamber climate"
@@ -11164,7 +11005,7 @@ msgstr "Reprise propre"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Min. temperature"
-msgstr "Température min."
+msgstr "Température min"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Force/temp."
@@ -11181,16 +11022,6 @@ msgstr "Temp. min"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 #, c-format
-msgid "Extruding %s mm3/s (%d/%d)"
-msgstr "Extrusion à %s mm3/s (%d/%d)"
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-#, c-format
-msgid "Extruding at %d° (%d/%d)"
-msgstr "Extrusion à %d° (%d/%d)"
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-#, c-format
 msgid "Nozzle down to %d° (%d/%d)"
 msgstr "Descente de la buse à %d° (%d/%d)"
 
@@ -11201,23 +11032,15 @@ msgstr "Une autre mesure est en cours."
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 #, c-format
 msgid "Min. temperature measured: %d°"
-msgstr "Température min. mesurée : %d°"
+msgstr "Température min mesurée : %d°"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Too few steps: nothing saved."
 msgstr "Trop peu de paliers : rien d'enregistré."
 
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-msgid "The nozzle heats up, then extrudes up to 1 g of filament at increasing flow above the front of the bed (1 to 2 min). Clear the bed. Start?"
-msgstr "La buse chauffe, puis extrude jusqu'à 1 g de filament à débit croissant au-dessus de l'avant du plateau (1 à 2 min). Dégagez le plateau. Commencer ?"
-
-#: src/gui/od3d/screen_spool_calib_od3d.cpp
-msgid "The nozzle heats up, then cools down step by step while extruding a little filament above the front of the bed (3 to 6 min). Clear the bed. Start?"
-msgstr "La buse chauffe, puis refroidit par paliers en extrudant un peu de filament au-dessus de l'avant du plateau (3 à 6 min). Dégagez le plateau. Commencer ?"
-
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Flow temperature\nHotter before fast moves, MPC only"
-msgstr "Température selon le débit\nPlus chaud avant les passages rapides, MPC"
+msgstr "Température selon le débit\nPlus chaud avant un passage rapide, MPC"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Flow threshold\nThe temperature rises above it"
@@ -11240,8 +11063,8 @@ msgid "Current rise"
 msgstr "Hausse actuelle"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
-msgid "Fan lead\nPart fan speeds up to 1 s early"
-msgstr "Ventilation anticipée\nLe ventilateur accélère jusqu'à 1 s plus tôt"
+msgid "Fan lead\nPrint fan speeds up to 1 s early"
+msgstr "Ventilation anticipée\nVentilateur lancé jusqu'à 1 s plus tôt"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Fan lead"
@@ -11358,10 +11181,6 @@ msgstr ""
 "Amortissement des axes\n"
 "Pour l'input shaper, mesuré"
 
-#: src/gui/od3d/screen_belts_od3d.cpp
-msgid "Stopped: leaving this screen stops the measurement."
-msgstr "Arrêté : quitter cet écran arrête la mesure."
-
 #: src/gui/od3d/menu_od3d.cpp
 msgid "Knob: adjust, click: OK"
 msgstr "Molette : régler, clic : OK"
@@ -11411,12 +11230,12 @@ msgid "Last hit\nPeak above the normal force"
 msgstr "Dernier choc\nPic au-dessus de la normale"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid "Test with a cold nozzle\nTap under the nozzle 3 times"
-msgstr "Essai, buse froide\nTapez 3 fois sous la buse"
-
-#: src/gui/od3d/screen_collision_od3d.cpp
-msgid "Bed lowered, nozzle cold: for 60 s, tap the nozzle tip upward 3 times, sharply, with a wooden stick. \"Last hit\" shows each force; the collision message then appears on the home screen."
-msgstr "Plateau descendu, buse froide : pendant 60 s, tapez 3 fois la pointe de la buse vers le haut, d'un coup sec, avec un bâtonnet en bois. \"Dernier choc\" affiche chaque force ; le message de collision apparaît ensuite à l'accueil."
+msgid ""
+"Hit test, cold nozzle\n"
+"Tap under the nozzle a few times"
+msgstr ""
+"Test choc, buse froide\n"
+"Tapez quelques fois sous la buse"
 
 #: src/feature/od3d/pa_od3d.cpp
 #, c-format
@@ -11464,10 +11283,6 @@ msgstr "PA automatique\nCourt test avant d'imprimer"
 msgid "New spool"
 msgstr "Bobine neuve"
 
-#: src/gui/od3d/screen_menu_od3d.cpp
-msgid "Every print"
-msgstr "Chaque impression"
-
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Sleep mode\nScreen, lights, heaters, motors"
 msgstr "Mode veille\nÉcran, lumières, chauffes, moteurs"
@@ -11485,16 +11300,8 @@ msgid "Not while printing or during an operation."
 msgstr "Pas pendant une impression ni une opération en cours."
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
-msgid "Immediately"
-msgstr "Tout de suite"
-
-#: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Automatic sleep\nAfter the delay without use"
 msgstr "Veille automatique\nAprès le délai sans utilisation"
-
-#: src/gui/od3d/screen_sleep_od3d.cpp
-msgid "Delay\nWithout touch, knob or job"
-msgstr "Délai\nSans toucher, molette ni travail"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Screen off\nBacklight off, black screen"
@@ -11507,10 +11314,6 @@ msgstr "Lumières éteintes\nChambre, barre d'état et plateau"
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Heaters off\nNozzle and bed, never while printing"
 msgstr "Chauffes coupées\nBuse et plateau, jamais en impression"
-
-#: src/gui/od3d/screen_sleep_od3d.cpp
-msgid "Heaters delay\nAfter falling asleep"
-msgstr "Délai des chauffes\nAprès la mise en veille"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Motors off\nX, Y and extruder: homing is lost"
@@ -11526,7 +11329,7 @@ msgstr "Débit"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Min temp"
-msgstr "T min"
+msgstr "Temp. min"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Speeds"
@@ -11670,19 +11473,11 @@ msgstr "Tube sous 341 mm : inchangé"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Phase step"
-msgstr "Pas en phase"
+msgstr "Phase step"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "XY skew"
 msgstr "Équerrage XY"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Nothing to calibrate."
-msgstr "Rien à calibrer."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Full calibration: %d tests, about %d min. Once started, the tests run by themselves."
-msgstr "Calibration complète : %d tests, environ %d min. Une fois lancés, les tests s'enchaînent seuls."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Do you have the accelerometer (input shaper kit)? It is clipped on the nozzle only during its tests."
@@ -11690,15 +11485,15 @@ msgstr "Avez-vous un accéléromètre (kit input shaper) ? Il n'est fixé sur la
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Nozzle %d°C: cooling below 40°C before attaching the accelerometer (fan on)."
-msgstr "Buse à %d°C : elle doit descendre sous 40°C avant de fixer l'accéléromètre (ventilateur allumé)."
+msgstr "Buse à %d °C : elle doit descendre sous 40 °C avant de fixer l'accéléromètre (ventilateur allumé)."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Nozzle %d°C. Homing, please wait."
-msgstr "Buse à %d°C. Prise d'origine, patientez."
+msgstr "Buse à %d °C. Prise d'origine, patientez."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Nozzle %d°C, below 40°C. Continue."
-msgstr "Buse à %d°C, sous 40°C. Continuez."
+msgstr "Buse à %d °C, sous 40 °C. Continuez."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "The accelerometer does not answer. Check it is attached and plugged in, then Continue."
@@ -11715,14 +11510,6 @@ msgstr "Origine perdue. Retirez l'accéléromètre, puis Continuer : la tête re
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Stopping..."
 msgstr "Arrêt..."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Step %d/%d: %s, slot %d. You may leave this screen: the pill shows the progress."
-msgstr "Étape %d/%d : %s, emplacement %d. Vous pouvez quitter cet écran : la pastille montre l'avancement."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Step %d/%d: %s. You may leave this screen: the pill shows the progress."
-msgstr "Étape %d/%d : %s. Vous pouvez quitter cet écran : la pastille montre l'avancement."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Is the bed empty and clean? Each test prints in its own place on the bed."
@@ -11802,7 +11589,7 @@ msgstr "Diagnostic"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Chamber per filament\nTarget, min and max in Filaments"
-msgstr "Chambre par filament\nCible, min. et max. dans Filaments"
+msgstr "Chambre par filament\nCible, min et max dans Filaments"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Update the MMU via the front USB\nMMU micro-USB into the front port"
@@ -11826,7 +11613,7 @@ msgstr "Réessayer"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Starting the MMU bootloader..."
-msgstr "Démarrage du chargeur du MMU..."
+msgstr "Démarrage du bootloader du MMU..."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Writing and reading back:"
@@ -11854,11 +11641,11 @@ msgstr "Appuyez sur le reset du MMU, près de son USB."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "The MMU did not enter its bootloader."
-msgstr "Le MMU n'est pas passé dans son chargeur."
+msgstr "Le MMU n'est pas entré dans son bootloader."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "MMU bootloader not answering:"
-msgstr "Le chargeur du MMU ne répond pas :"
+msgstr "Le bootloader du MMU ne répond pas :"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Command refused by the MMU:"
@@ -11899,7 +11686,7 @@ msgstr "Arrêter cette mesure ? L'assistant passe à la suivante."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "calibrating %d%%"
-msgstr "étalonnage %d %%"
+msgstr "calibration %d %%"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "%c axis, %d Hz"
@@ -11918,12 +11705,8 @@ msgid "Remove the silicone sock from the nozzle."
 msgstr "Retirez la chaussette en silicone de la buse."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Firmly attach the accelerometer to the extruder and plug it into the board, then Continue."
-msgstr "Fixez fermement l'accéléromètre à l'extrudeur et branchez-le à la carte, puis Continuer."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Step %d/%d: %s, %s. You may leave this screen: the pill shows the progress."
-msgstr "Étape %d/%d : %s, %s. Vous pouvez quitter cet écran : la pastille montre l'avancement."
+msgid "Firmly attach the accelerometer to the nozzle and plug it into the board, then Continue."
+msgstr "Fixez fermement l'accéléromètre sur la buse et branchez-le à la carte, puis Continuer."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Remove the accelerometer from the nozzle, then put the silicone sock back on it. The nozzle heats only after that."
@@ -11947,11 +11730,11 @@ msgstr "Avant :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Vibrations vs no filter (estimated):"
-msgstr "Vibrations restantes contre sans filtre (estimé) :"
+msgstr "Vibrations avec le filtre (estimé) :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Vibrations vs before (estimated):"
-msgstr "Vibrations restantes contre avant (estimé) :"
+msgstr "Vibrations par rapport à avant (estimé) :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Motor vibrations (measured by Prusa):"
@@ -11990,10 +11773,6 @@ msgid "Min temperature per spool, °C (material):"
 msgstr "Température min par bobine, °C (matière) :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Finished: %d OK, %d failed. Touch a test for its numbers."
-msgstr "Terminé : %d OK, %d en échec. Touchez un test pour ses chiffres."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Vibrations"
 msgstr "Vibrations"
 
@@ -12023,7 +11802,7 @@ msgstr "Échec : capteur pas atteint en 1000 mm"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Tube over 1000 mm (MMU max): unchanged"
-msgstr "Tube > 1000 mm (max. du MMU) : inchangé"
+msgstr "Tube > 1000 mm (max du MMU) : inchangé"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Failed: load interrupted (MMU error?)"
@@ -12038,8 +11817,8 @@ msgid "The MMU inserts the spool of slot %d twice, up to the extruder and back, 
 msgstr "Le MMU introduit 2 fois la bobine de l'emplacement %d jusqu'à l'extrudeur, lentement après 341 mm (normal), puis la ramène. Cette bobine est-elle préchargée ?"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid "A spool is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"
-msgstr "Une bobine est encore dans la buse. La buse chauffe seulement pour la sortir, puis la mesure se fait sans chauffer. Continuer ?"
+msgid "Filament is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"
+msgstr "Il reste du filament dans la buse. La buse chauffe seulement pour le sortir, puis la mesure se fait sans chauffer. Continuer ?"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Not applied: MMU %u mm, asked %u"
@@ -12058,20 +11837,20 @@ msgid "Rise time"
 msgstr "Temps de montée"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid "Part fan speed"
+msgid "Print fan speed"
 msgstr "Régime du ventilateur"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid "Part fan response"
+msgid "Print fan response"
 msgstr "Réponse ventilateur"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 #, c-format
-msgid "Measuring the part fan... %d%%"
-msgstr "Mesure du ventilateur... %d%%"
+msgid "Measuring the print fan... %d%%"
+msgstr "Mesure du ventilateur... %d %%"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid "Part fan started at full speed, no filament or heating (about 8 s). Sets the fan lead."
+msgid "Print fan started at full speed, no filament or heating (about 8 s). Sets the fan lead."
 msgstr "Ventilateur lancé à fond, sans filament ni chauffe (8 s environ). Règle la ventilation anticipée."
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
@@ -12084,11 +11863,11 @@ msgid "No fan speed read: fan lead unchanged."
 msgstr "Régime illisible : ventilation anticipée inchangée."
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid "Part fan response\nMeasured, sets the fan lead"
+msgid "Print fan response\nMeasured, sets the fan lead"
 msgstr "Réponse du ventilateur\nMesurée, règle la ventilation anticipée"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Part fan rise time:"
+msgid "Print fan rise time:"
 msgstr "Montée du ventilateur :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -12096,7 +11875,7 @@ msgid "Fan lead applied:"
 msgstr "Ventilation anticipée appliquée :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "part fan"
+msgid "print fan"
 msgstr "ventilateur"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -12105,7 +11884,7 @@ msgstr "avance"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Saved for this nozzle: Z follows it from now on. The saved bed mesh is cleared."
-msgstr "Gardée pour cette buse : le Z la suit dès maintenant. Maillage gardé effacé."
+msgstr "Enregistrée pour cette buse : le Z la suit dès maintenant. Ancien maillage effacé."
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Unload the filament first: the nozzle must be empty."
@@ -12132,10 +11911,6 @@ msgid "Rejected: implausible slope. Nothing changed."
 msgstr "Refusée : pente impossible. Rien n'a changé."
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
-msgid "Empty nozzle, clear bed. Bed center probed at 170, 215, 260°C and back, about 15 min."
-msgstr "Buse vide, plateau dégagé. Centre palpé à 170, 215, 260°C et retour, 15 min env."
-
-#: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Measured"
 msgstr "Mesurée"
 
@@ -12149,7 +11924,7 @@ msgstr "Gardée"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "At 250°C: %+.1f um"
-msgstr "À 250°C : %+.1f um"
+msgstr "À 250 °C : %+.1f um"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Spread %.1f um"
@@ -12173,23 +11948,23 @@ msgstr "Dilatation buse"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Bed to 60°C and steady, homing, nozzle cleaning... %d%%"
-msgstr "Plateau à 60°C stable, origine, nettoyage de la buse... %d%%"
+msgstr "Plateau à 60 °C stable, origine, nettoyage de la buse... %d %%"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "%d/%d: nozzle to %d°C, waiting until steady... %d%%"
-msgstr "%d/%d : buse à %d°C, attente de stabilité... %d%%"
+msgstr "%d/%d : buse à %d °C, attente de stabilité... %d %%"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "%d/%d: probing at %d°C... %d%%"
-msgstr "%d/%d : palpage à %d°C... %d%%"
+msgstr "%d/%d : palpage à %d °C... %d %%"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Unload the filament and clear the bed: the nozzle probes the bed center up to 260°C. Start?"
-msgstr "Déchargez le filament et dégagez le plateau : la buse palpe le centre du plateau jusqu'à 260°C. Lancer ?"
+msgstr "Déchargez le filament et dégagez le plateau : la buse palpe le centre du plateau jusqu'à 260 °C. Lancer ?"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Measure the expansion\nProbes the bed from 170 to 260°C"
-msgstr "Mesurer la dilatation\nPalpe le plateau de 170 à 260°C"
+msgstr "Mesurer la dilatation\nPalpe le plateau de 170 à 260 °C"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Expansion"
@@ -12209,7 +11984,7 @@ msgstr "Modèle Prusa :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "At 250°C vs Prusa:"
-msgstr "À 250°C, écart avec Prusa :"
+msgstr "À 250 °C, écart avec Prusa :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Hysteresis:"
@@ -12217,7 +11992,7 @@ msgstr "Hystérésis :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "nozzle at 250°C"
-msgstr "buse à 250°C"
+msgstr "buse à 250 °C"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Safe jump"
@@ -12273,7 +12048,7 @@ msgstr "Accél. max du filament par bobine, mm/s2 (avant) :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Line 0.45 x 0.2 mm, mm/s2 (estimated):"
-msgstr "Ligne 0,45 x 0,2 mm, mm/s2 (estimé) :"
+msgstr "Ligne 0.45 x 0.2 mm, mm/s2 (estimé) :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "filament accel."
@@ -12320,10 +12095,6 @@ msgid "Checking %d mm/s..."
 msgstr "Vérification à %d mm/s..."
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
-msgid "Preload the spool, then Start: up to 7 cycles from 95 to 190 mm/s, 80% of the last clean level is kept (~4 min)."
-msgstr "Bobine préchargée, puis Démarrer : jusqu'à 7 cycles de 95 à 190 mm/s, 80 % du dernier palier sans erreur est gardé (~4 min)."
-
-#: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
 msgid "Saved: %d mm/s, sent to the MMU at each start."
 msgstr "Enregistrée : %d mm/s, envoyée au MMU à chaque démarrage."
@@ -12366,7 +12137,7 @@ msgstr "Pointe du filament, emplacement %d"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "No tool change in a print yet"
-msgstr "Pas encore de changement d'outil en impression"
+msgstr "Pas encore de changement en impression"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
@@ -12375,8 +12146,8 @@ msgstr "Dérive : %.1f mm, d'habitude %.1f ± %.1f"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
-msgid "%.1f ± %.1f mm, %u changes"
-msgstr "%.1f ± %.1f mm, %u changements"
+msgid "%.1f ± %.1f mm, changes: %u"
+msgstr "%.1f ± %.1f mm, changements : %u"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "MMU speed"
@@ -12439,16 +12210,8 @@ msgid "Spool preloaded in the MMU"
 msgstr "Bobine préchargée dans le MMU"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Accelerometer series, cold: %d tests, about %d min. Heating series: %d tests, about %d min. Touch a test to add or skip it."
-msgstr "Série Accéléromètre, à froid : %d tests, environ %d min. Série Chauffe : %d tests, environ %d min. Touchez un test pour l'ajouter ou le passer."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accelerometer"
 msgstr "Accéléromètre"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "PA already measured, kept:"
-msgstr "PA déjà mesuré, gardé :"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Forget the measured values of this spool?"
@@ -12460,15 +12223,15 @@ msgstr "Rien à calibrer. Touchez un test pour l'ajouter."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Skip this test"
-msgstr "Passer ce test"
+msgstr "Sauter ce test"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Skipped: still to do next time."
-msgstr "Passé : reste à faire la prochaine fois."
+msgstr "Sauté : à faire la prochaine fois."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Finished: %d OK, %d failed, %d skipped. Touch a test for its numbers."
-msgstr "Terminé : %d OK, %d en échec, %d passés. Touchez un test pour ses chiffres."
+msgstr "Terminé : %d OK, %d en échec, %d sautés. Touchez un test pour ses chiffres."
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Bed heating to %d°C: %d°C"
@@ -12540,7 +12303,7 @@ msgstr "%d °C maintenus, ventilateur à 100 %% : pertes"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Test line %d/%d, K = 0.%03d"
-msgstr "Ligne de test %d/%d, K = 0,%03d"
+msgstr "Ligne de test %d/%d, K = 0.%03d"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Loading slot %d into the nozzle"
@@ -12563,7 +12326,7 @@ msgid "MMU pushes slot %d to the head sensor and back"
 msgstr "Emplacement %d poussé au capteur de la tête, puis ramené"
 
 #: src/feature/od3d/live_od3d.hpp
-msgid "Part fan off, then 100%%: spin-up timed"
+msgid "Print fan off, then 100%%: spin-up timed"
 msgstr "Ventilateur coupé puis à 100 %% : montée chronométrée"
 
 #: src/feature/od3d/live_od3d.hpp
@@ -12575,14 +12338,6 @@ msgid "Unloading: this test needs an empty nozzle"
 msgstr "Déchargement : ce test veut une buse vide"
 
 #: src/feature/od3d/live_od3d.hpp
-msgid "Step %d/%d:"
-msgstr "Étape %d/%d :"
-
-#: src/feature/od3d/live_od3d.hpp
-msgid "slot %d"
-msgstr "emplacement %d"
-
-#: src/feature/od3d/live_od3d.hpp
 msgid "You may leave this screen: the pill shows the progress."
 msgstr "Vous pouvez quitter cet écran : la pastille montre l'avancement."
 
@@ -12592,11 +12347,11 @@ msgstr "Nettoyage de la buse à %d °C sur la bande avant"
 
 #: src/feature/od3d/nozzle_expansion_od3d.cpp
 msgid "Empty nozzle, clear bed. Center probed 170-260°C and back, cleaned on the way up, ~10 min."
-msgstr "Buse vide, plateau dégagé. Centre palpé 170-260°C aller-retour, nettoyée en montant, 10 min env."
+msgstr "Buse vide, plateau dégagé. Centre palpé de 170 à 260 °C et retour, buse nettoyée à la montée, ~10 min."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "MMU not answering: %d tests postponed, still to do."
-msgstr "MMU muet : %d tests reportés, restent à faire."
+msgid "MMU not answering. Tests postponed, still to do: %d."
+msgstr "MMU muet. Tests reportés, encore à faire : %d."
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "Homing without the accelerometer, please wait..."
@@ -12638,11 +12393,11 @@ msgstr "Mesuré : axe %c jusqu'à %d mm/s2"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Print fan alone at %d%%: vibration at its speed"
-msgstr "Ventilateur pièce seul à %d %% : vibration à sa vitesse"
+msgstr "Ventilateur d'impression seul à %d %% : vibration à sa vitesse"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Hotend fan alone at %d%%: vibration at its speed"
-msgstr "Ventilateur de la tête seul à %d %% : vibration à sa vitesse"
+msgstr "Ventilateur de la hotend seul à %d %% : vibration à sa vitesse"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Chamber fan 1 alone at %d%%: vibration at its speed"
@@ -12729,27 +12484,15 @@ msgid "A fan vibrates much more than its reference: imbalance or wear? Touch Fan
 msgstr "Un ventilateur vibre bien plus que sa référence : balourd ou usure ? Touchez Ventilateurs."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Max useful accel. X %d, Y %d mm/s2. Cap M201 there, prints included and after restart? Keep: no cap."
-msgstr "Accél. max utile X %d, Y %d mm/s2. Y plafonner M201, impressions comprises et après redémarrage ? Conserver : sans plafond."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "M201 cap in force, prints included:"
-msgstr "Plafond de M201 en vigueur, impressions comprises :"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "none"
 msgstr "aucun"
 
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Remove the acceleration cap? Prints get their own M201 again."
-msgstr "Retirer le plafond d'accélération ? Les impressions retrouvent leur propre M201."
-
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "The MMU bootloader did not answer. Unplug and replug its micro-USB, press its reset button, then Retry."
-msgstr "Le chargeur du MMU ne répond pas. Débranchez et rebranchez son micro-USB, appuyez sur son bouton reset, puis Réessayer."
+msgstr "Le bootloader du MMU ne répond pas. Débranchez et rebranchez son micro-USB, appuyez sur son bouton reset, puis Réessayer."
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
-msgid "Delay\nWithout touch, knob or job, 1 to 240 min"
+msgid "Delay\nNo touch, knob or job, 1 to 240 min"
 msgstr "Délai\nSans toucher ni travail, 1 à 240 min"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
@@ -12766,7 +12509,7 @@ msgstr "Délai des chauffes"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Z motor hold\nLower is quieter; Off: the bed may drop"
-msgstr "Maintien du moteur Z\nPlus bas, moins de bruit ; Off : Z libéré"
+msgstr "Maintien du moteur Z\nBas : calme ; Off : plateau peut tomber"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accel. mount"
@@ -12814,7 +12557,7 @@ msgstr "-- : pas de filtre sur cet axe, ou pas de vibrations même sans lui."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Finished: %d OK, %d failed, %d skipped."
-msgstr "Terminé : %d OK, %d en échec, %d passés."
+msgstr "Terminé : %d OK, %d en échec, %d sautés."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "filter removes"
@@ -12829,8 +12572,8 @@ msgid "Filter check:"
 msgstr "Vérif. du filtre :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Accel. %d tests ~%d min · Heating %d tests ~%d min"
-msgstr "Accél. %d tests ~%d min · Chauffe %d tests ~%d min"
+msgid "Accel. tests: %d, ~%d min · Heating: %d, ~%d min"
+msgstr "Tests accél. : %d, ~%d min · Chauffe : %d, ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Summary"
@@ -12861,19 +12604,19 @@ msgid "Axis %c: the filter removes %d%% of the ringing"
 msgstr "Axe %c : le filtre retire %d %% des vibrations"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "New in this firmware: %d tests, ~%d min"
-msgstr "Nouveau dans ce firmware : %d tests, ~%d min"
+msgid "New in this firmware. Tests: %d, ~%d min"
+msgstr "Nouveau dans ce firmware. Tests : %d, ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Fans:"
 msgstr "Ventilateurs :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Part fan: no speed read at 100%% (%d RPM). Check that it spins and its cable."
-msgstr "Ventilateur de pièce : aucun régime lu à 100 %% (%d tr/min). Vérifiez qu'il tourne et son câble."
+msgid "Print fan: no speed read at 100%% (%d RPM). Check that it spins and its cable."
+msgstr "Ventilateur d'impression : aucun régime lu à 100 %% (%d RPM). Vérifiez qu'il tourne et son câble."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Part fan rise time: stopped before the end."
+msgid "Print fan rise time: stopped before the end."
 msgstr "Temps de montée du ventilateur : arrêté avant la fin."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -12891,11 +12634,11 @@ msgstr "Aucune force : la buse n'a pas touché le plateau."
 #: src/gui/od3d/widgets_od3d.cpp
 #, c-format
 msgid ""
-"Collision test\n"
-"%d hits seen"
+"Hit test\n"
+"Hits seen: %d"
 msgstr ""
-"Essai collision\n"
-"%d chocs vus"
+"Test choc\n"
+"Chocs vus : %d"
 
 #: src/gui/od3d/widgets_od3d.cpp
 #, c-format
@@ -12932,8 +12675,8 @@ msgstr ""
 "arrêtée"
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Attach the accelerometer to the extruder, then Start (X and Y, about 1 min)."
-msgstr "Fixez l'accéléromètre sur l'extrudeur, puis Démarrer (X et Y, 1 min env.)."
+msgid "Attach the accelerometer to the nozzle, then Start (X and Y, about 1 min)."
+msgstr "Fixez l'accéléromètre sur la buse, puis Démarrer (X et Y, 1 min env.)."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."
@@ -12983,11 +12726,11 @@ msgstr "Emplacement %d : %s dans le fichier, bobine %s"
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid "Clean resume\nPrime inside the infill first"
-msgstr "Reprise sans cicatrice\nAmorce d'abord dans le remplissage"
+msgstr "Reprise propre\nAmorce d'abord dans le remplissage"
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid "Clean resume\nAfter a pause, in the infill"
-msgstr "Reprise sans cicatrice\nAprès une pause, dans le remplissage"
+msgstr "Reprise propre\nAprès une pause, dans le remplissage"
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid "Purge\nSmall, inside the infill"
@@ -12995,12 +12738,12 @@ msgstr "Purge\nPetite, dans le remplissage"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "The accelerometer in the printhead does not answer. Continue to try again, or Skip its tests."
-msgstr "L'accéléromètre de la tête ne répond pas. Continuer pour réessayer, ou Passer ses tests."
+msgstr "L'accéléromètre de la tête ne répond pas. Continuer pour réessayer, ou Sauter ses tests."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
 msgid "Nozzle %d°C: cooling below 40°C before the accelerometer tests (fan on)."
-msgstr "Buse à %d°C : elle doit descendre sous 40°C avant les tests à l'accéléromètre (ventilateur allumé)."
+msgstr "Buse à %d °C : elle doit descendre sous 40 °C avant les tests à l'accéléromètre (ventilateur allumé)."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Home position lost. Continue: the head homes again."
@@ -13157,7 +12900,7 @@ msgstr "Imprimer à nouveau"
 #: src/gui/od3d/screen_printing_od3d.cpp
 #, c-format
 msgid "Printing time %s"
-msgstr "Temps impression %s"
+msgstr "Temps d'impression %s"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 #, c-format
@@ -13172,26 +12915,17 @@ msgstr "Réglages"
 #: src/gui/od3d/screen_climate_od3d.cpp
 #, c-format
 msgid "target %d°C"
-msgstr "cible %d°C"
+msgstr "cible %d °C"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 #, c-format
 msgid ", max %d°C"
-msgstr ", max %d°C"
+msgstr ", max %d °C"
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 #, c-format
 msgid "chamber %d°C"
-msgstr "chambre %d°C"
-
-#: src/gui/od3d/screen_menu_od3d.cpp
-msgid "Printer calibration\nBelts, speeds, chamber climate"
-msgstr "Calibrage de l'imprimante\nCourroies, vitesses, climat chambre"
-
-#: src/gui/od3d/screen_printing_od3d.cpp
-#, c-format
-msgid "Now: head %d"
-msgstr "En cours : tête %d"
+msgstr "chambre %d °C"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 #, c-format
@@ -13203,42 +12937,32 @@ msgstr "Tête %d · %s"
 msgid "Head %d: %s in the file, %s spool"
 msgstr "Tête %d : %s dans le fichier, bobine %s"
 
-#: src/gui/od3d/screen_progress_od3d.cpp
-#, c-format
-msgid "Loading head %d"
-msgstr "Chargement de la tête %d"
-
-#: src/gui/od3d/screen_progress_od3d.cpp
-#, c-format
-msgid "Unloading head %d"
-msgstr "Déchargement de la tête %d"
-
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Calibrate the docks and the tool offsets first: Control > Calibrations & Tests."
 msgstr "Calibrez d'abord les docks et les décalages des outils : Contrôle > Calibrations & Tests."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
-msgid "Accel. %d tests ~%d min"
-msgstr "Accél. %d tests ~%d min"
+msgid "Accel. tests: %d, ~%d min"
+msgstr "Tests accél. : %d, ~%d min"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid "Bed heat soak\nOff: faster, uneven 1st layer"
-msgstr "Absorption du plateau\nCoupée : rapide, 1re couche inégale"
+msgstr "Absorption du plateau\nNon : rapide, 1re couche inégale"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid "Nozzle settle wait\nOff: no 5 s pause at each heat-up"
-msgstr "Stabilisation buse\nCoupée : pas de pause de 5 s"
+msgstr "Stabilisation buse\nNon : pas de pause de 5 s"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
-msgid "Essential calibrations: %d tests, ~%d min"
-msgstr "Calibrations essentielles : %d tests, ~%d min"
+msgid "Essential calibrations. Tests: %d, ~%d min"
+msgstr "Calibrations essentielles. Tests : %d, ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
 msgid "~%d min left"
-msgstr "~%d min restantes"
+msgstr "reste ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Remove the accelerometer and put the silicone sock back on the nozzle. Then check that the bed is empty and clean: the next tests print on it."
@@ -13371,7 +13095,7 @@ msgstr "Hors ligne"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid "Tuning"
-msgstr "Calibrage"
+msgstr "Calibration"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Interface sounds\nStartup, buttons, alerts, print end"
@@ -13386,7 +13110,7 @@ msgid "Import OD3D_IMG.QOI from the USB drive? It takes a few seconds; the scree
 msgstr "Importer OD3D_IMG.QOI depuis la clé ? Cela prend quelques secondes ; l'écran ne bouge pas pendant ce temps."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "Startup image imported. It appears at the next start; check it now with Preview."
+msgid "Startup image imported. It appears at the next start; check it now with View."
 msgstr "Image de démarrage importée. Elle s'affichera au prochain démarrage ; vérifiez-la dès maintenant avec « Voir »."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
@@ -13395,7 +13119,7 @@ msgstr "Pas de OD3D_IMG.QOI à la racine de la clé. Préparez-le sur l'ordinate
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Image too large (640 kB at most). The converter makes a smaller file."
-msgstr "Image trop lourde (640 ko au plus). Le convertisseur fait un fichier plus petit."
+msgstr "Image trop lourde (640 Ko au plus). Le convertisseur fait un fichier plus petit."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "This file is not a QOI image. Make it with the converter."
@@ -13439,37 +13163,28 @@ msgstr "Bambu PEI texturé"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "Build plate\nPrusa, Bambu 257 mm, CryoGrip"
-msgstr "Plateau\nPrusa, Bambu 257 mm, CryoGrip"
+msgstr "Plaque\nPrusa, Bambu 257 mm, CryoGrip"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "Build plate"
-msgstr "Plateau"
+msgstr "Plaque"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
-msgid "Plate on the bed\nCold plates: lower bed when printing"
-msgstr "Plateau posé\nFroid : lit plus bas à l'impression"
+msgid "Plate on the bed\nCold plates: cooler bed"
+msgstr "Plaque posée\nFroide : plateau moins chaud"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "PLA bed\nLimit, or exact for a Cold file"
-msgstr "Lit PLA\nPlafond, ou exact si fichier Cold"
+msgstr "Plateau PLA\nPlafond, ou exact si fichier Cold"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "PETG bed\nLimit, or exact for a Cold file"
-msgstr "Lit PETG\nPlafond, ou exact si fichier Cold"
+msgstr "Plateau PETG\nPlafond, ou exact si fichier Cold"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format
 msgid "Plate: %s, bed %d° instead of %d°"
-msgstr "Plateau : %s, lit %d° au lieu de %d°"
-
-#: src/gui/od3d/screen_files_od3d.cpp
-#, c-format
-msgid "Plate: %s"
-msgstr "Plateau : %s"
-
-#: src/gui/od3d/screen_files_od3d.cpp
-msgid "Heat soak"
-msgstr "Absorption"
+msgstr "Plaque : %s, plateau %d° au lieu de %d°"
 
 #: src/gui/od3d/theme_table_od3d.inc
 msgid "Moods"
@@ -13666,7 +13381,7 @@ msgid ""
 "Touch the screen to come back"
 msgstr ""
 "Voir\n"
-"Toucher l'écran pour revenir"
+"Touchez l'écran pour revenir"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""
@@ -13713,8 +13428,8 @@ msgid "No hit strong enough: strongest %d g, %d g needed. Tap harder."
 msgstr "Aucun choc assez fort : %d g au plus, il faut %d g. Tapez plus fort."
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid "%d of %d hits seen. Retry, with taps 1 s apart."
-msgstr "%d chocs vus sur %d. Réessayez, à 1 s d'écart."
+msgid "Hits seen: %d of %d. Retry, with taps 1 s apart."
+msgstr "Chocs vus : %d sur %d. Réessayez, à 1 s d'écart."
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Theme added"
@@ -13725,7 +13440,7 @@ msgid "Not a theme file, or made for another firmware version"
 msgstr "Ce n'est pas un fichier de thème, ou il vient d'une autre version"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
-msgid "Theme file too big (400 KB at most)"
+msgid "Theme file too big (400 kB at most)"
 msgstr "Fichier de thème trop gros (400 Ko au plus)"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
@@ -13837,24 +13552,12 @@ msgstr ""
 "Plateau : %d °C (il faut %d)."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
-msgid ""
-"Clear the bed.\n"
-"No base, no sheet."
-msgstr ""
-"Videz le plateau.\n"
-"Pas de base, pas de feuille."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-msgid "Bed clear"
-msgstr "Plateau vide"
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Homing and measuring the bed..."
 msgstr "Origine et mesure du plateau..."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
-"Put the base and the sheet.\n"
+"Place the base and the sheet.\n"
 "Base on the two rear pins.\n"
 "A5 sheet against the top bar."
 msgstr ""
@@ -13882,7 +13585,7 @@ msgid "Test without pen"
 msgstr "Essai sans stylo"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
-msgid "Bring the tip to the centre of the disc."
+msgid "Bring the tip to the center of the disc."
 msgstr "Amenez la pointe au centre du rond."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -13898,14 +13601,6 @@ msgid "Redo"
 msgstr "Refaire"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
-msgid ""
-"Lower the tip to the plate.\n"
-"Stop as soon as it touches."
-msgstr ""
-"Descendez la pointe jusqu'à la plaque.\n"
-"Arrêtez dès qu'elle touche."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "It touches"
 msgstr "Elle touche"
 
@@ -13916,16 +13611,6 @@ msgid ""
 "Put its cap back on."
 msgstr ""
 "Retirez le stylo %d.\n"
-"Remettez son capuchon."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-msgid ""
-"Drawing finished.\n"
-"Remove the pen.\n"
-"Put its cap back on."
-msgstr ""
-"Tracé terminé.\n"
-"Retirez le stylo.\n"
 "Remettez son capuchon."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -13998,14 +13683,6 @@ msgstr ""
 "Un feutre peut le marquer : c'est normal."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
-msgid ""
-"The sensor does not feel the pen.\n"
-"Setting by hand."
-msgstr ""
-"Le capteur ne sent pas le stylo.\n"
-"Calage à la main."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Setting to be redone."
 msgstr "Calage à refaire."
 
@@ -14021,18 +13698,13 @@ msgstr "Calage : capteur"
 msgid "Setting: by hand"
 msgstr "Calage : à la main"
 
-#: src/gui/od3d/screen_stylo_od3d.cpp
-#, c-format
-msgid "Force: %d g"
-msgstr "Force : %d g"
-
 #: src/gui/od3d/screen_demo_od3d.cpp
 msgid ""
 "Display engine test\n"
 "The new pages and their drawing time"
 msgstr ""
 "Essai de l'affichage\n"
-"Les nouvelles pages et leur temps de dessin"
+"Nouvelles pages et leur temps de dessin"
 
 #: src/gui/od3d/screen_demo_od3d.cpp
 msgid "min/median/max"
@@ -14051,10 +13723,10 @@ msgstr "%u fen., tas %u Ko"
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
 "Open the door.\n"
-"Keep it open during all the work: the pen holder sticks out in front."
+"Keep it open for the whole job: the pen screw would hit it."
 msgstr ""
 "Ouvrez la porte.\n"
-"Gardez-la ouverte pendant tout le travail : le porte-stylo dépasse devant."
+"Gardez-la ouverte pendant tout le travail : la vis du stylo la toucherait."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "It is open"
@@ -14069,10 +13741,6 @@ msgstr ""
 "Le porte-stylo la toucherait."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
-msgid "Pen holder mounted: open the door, or remove it."
-msgstr "Porte-stylo monté : ouvrez la porte, ou retirez-le."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "I removed it"
 msgstr "Je l'ai retiré"
 
@@ -14085,21 +13753,12 @@ msgstr "Le porte-stylo reste-t-il monté ?"
 msgid "Pen detected: %d g."
 msgstr "Stylo détecté : %d g."
 
-#: src/gui/od3d/screen_stylo_od3d.cpp
-#, c-format
-msgid ""
-"I cannot feel the pen.\n"
-"Weight: %d g (needs %d)."
-msgstr ""
-"Je ne sens pas le stylo.\n"
-"Poids : %d g (il faut %d)."
-
 #: src/marlin_stubs/M2020_od3d.cpp
 msgid "Door emergency stop is on: pen mode needs the door open. Turn it off in the settings."
 msgstr "Arrêt d'urgence de porte actif : le stylo demande la porte ouverte. Coupez-le dans les réglages."
 
 #: src/gui/od3d/screen_menu_od3d.hpp
-msgid "Regulation"
+msgid "Temperature control"
 msgstr "Régulation"
 
 #: src/gui/od3d/screen_menu_od3d.hpp
@@ -14163,14 +13822,6 @@ msgstr "Stylo %d sur %d : %s"
 #, c-format
 msgid "Drawing · pen %d of %d"
 msgstr "Tracé · stylo %d sur %d"
-
-#: src/gui/od3d/page_printing_od3d.cpp
-msgid "Pressure -"
-msgstr "Appui -"
-
-#: src/gui/od3d/page_printing_od3d.cpp
-msgid "Pressure +"
-msgstr "Appui +"
 
 #: src/gui/od3d/page_printing_od3d.cpp
 msgid "Pressure"
@@ -14259,11 +13910,11 @@ msgstr "Retour du sélecteur"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Releasing the idler"
-msgstr "Desserrage du galet"
+msgstr "Desserrage idler"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Clamping the idler"
-msgstr "Serrage du galet"
+msgstr "Serrage idler"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Filament unloaded?"
@@ -14329,7 +13980,7 @@ msgid ""
 "Loosen the screw. Let the pen touch the plate. Tighten."
 msgstr ""
 "Stylo %d sur %d : %s\n"
-"Desserrez la vis. Laissez le stylo toucher le plateau. Resserrez."
+"Desserrez la vis. Laissez le stylo toucher la plaque. Resserrez."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14342,14 +13993,6 @@ msgstr ""
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Setting: gravity"
 msgstr "Calage : gravité"
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-msgid ""
-"Sensor test.\n"
-"Push the tip up with a finger."
-msgstr ""
-"Test du capteur.\n"
-"Poussez la pointe vers le haut avec un doigt."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14437,22 +14080,6 @@ msgstr ""
 "Arrêtez dès qu'elle touche."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
-msgid ""
-"The pen was not felt where expected.\n"
-"Has it moved? Setting by hand."
-msgstr ""
-"Le stylo n'a pas été senti où il était.\n"
-"Il a bougé ? Calage à la main."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-msgid ""
-"First setting by hand.\n"
-"The sensor will use it next time."
-msgstr ""
-"Premier calage à la main.\n"
-"Le capteur s'en servira ensuite."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
 msgid ""
 "Too much pressure: %d g.\n"
@@ -14491,14 +14118,6 @@ msgstr ""
 #, c-format
 msgid "Starting in %d s."
 msgstr "Départ dans %d s."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-msgid ""
-"Door closed: print stopped.\n"
-"The pen holder would hit it."
-msgstr ""
-"Porte fermée : impression arrêtée.\n"
-"Le porte-stylo la toucherait."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -14561,27 +14180,11 @@ msgstr ""
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
-"The tip did not feel the sheet.\n"
-"Has the pen moved?"
-msgstr ""
-"La pointe n'a pas senti la feuille.\n"
-"Le stylo a-t-il bougé ?"
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-msgid ""
 "First setting: it takes longer.\n"
 "The tip goes down into the pocket."
 msgstr ""
 "Premier calage : c'est plus long.\n"
 "La pointe descend dans la poche."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-msgid ""
-"Sensor test.\n"
-"Push the tip up with a finger, then let go."
-msgstr ""
-"Test du capteur.\n"
-"Poussez la pointe vers le haut avec un doigt, puis lâchez."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen and screw removed"
@@ -14756,7 +14359,7 @@ msgstr "Avance dans le tube"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Idler or extruder"
-msgstr "Galet ou extrudeur"
+msgstr "Idler ou extrudeur"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "The MMU had an error."
@@ -14912,7 +14515,7 @@ msgid ""
 "clean the sheet"
 msgstr ""
 "Bosse X%d Y%d :\n"
-"nettoyer la plaque"
+"nettoyez la plaque"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format
@@ -14989,7 +14592,7 @@ msgid ""
 "%s: the chamber stays at %d°C at most. Hotter, the filament softens in the "
 "extruder and jams."
 msgstr ""
-"%s : chambre limitée à %d°C. Plus chaud, le filament ramollit dans "
+"%s : chambre limitée à %d °C. Plus chaud, le filament ramollit dans "
 "l'extrudeur et le bouche."
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
@@ -15070,7 +14673,7 @@ msgid "Spool"
 msgstr "Bobine"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
-msgid "no colour"
+msgid "no color"
 msgstr "pas de couleur"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
@@ -15081,7 +14684,7 @@ msgstr "Outil %d"
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid ""
 "Spools\n"
-"File colours, chosen spools"
+"File colors, chosen spools"
 msgstr ""
 "Bobines\n"
 "Couleurs du fichier, bobines choisies"
@@ -15095,7 +14698,7 @@ msgstr ""
 "Sous l'écran"
 
 #: src/gui/od3d/led_bar_od3d.cpp
-msgid "Filament colour"
+msgid "Filament color"
 msgstr "Couleur du filament"
 
 #: src/gui/od3d/led_bar_od3d.cpp
@@ -15219,7 +14822,7 @@ msgid "Fan test"
 msgstr "Ventilo"
 
 #: src/gui/od3d/island_od3d.cpp
-msgid "Dilation"
+msgid "Expans."
 msgstr "Dilat."
 
 #: src/gui/od3d/island_od3d.cpp

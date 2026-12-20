@@ -49,7 +49,7 @@ namespace {
         // La seule chauffe : sortir une bobine restée dans la buse (retour du 20/12) ; M702 la coupe à la fin. Pas sortie :
         // M1999 refuse et dit pourquoi
         const bool unload = nozzle_expansion::filament_loaded();
-        if (unload && MsgBoxQuestion(_("A spool is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"), Responses_YesNo) != Response::Yes) {
+        if (unload && MsgBoxQuestion(_("Filament is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"), Responses_YesNo) != Response::Yes) {
             return false;
         }
         // De nouveau après les questions : une impression a pu partir du réseau pendant qu'elles attendaient

@@ -80,7 +80,7 @@ MI_SLEEP_ENABLE::MI_SLEEP_ENABLE()
     : MI_SLEEP_SWITCH(&sl::Settings::enabled, N_("Automatic sleep\nAfter the delay without use"), &img::settings_16x16) {}
 
 MI_SLEEP_DELAY::MI_SLEEP_DELAY()
-    : MI_OD3D_NUMBER(_("Delay\nWithout touch, knob or job, 1 to 240 min"), &img::speed_16x16, N_("Sleep delay"), delay_config, "min",
+    : MI_OD3D_NUMBER(_("Delay\nNo touch, knob or job, 1 to 240 min"), &img::speed_16x16, N_("Sleep delay"), delay_config, "min",
         get_delay, set_delay) {}
 
 MI_SLEEP_SCREEN::MI_SLEEP_SCREEN()

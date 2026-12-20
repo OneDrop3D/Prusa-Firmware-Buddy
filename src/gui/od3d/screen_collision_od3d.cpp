@@ -106,7 +106,8 @@ MI_COLLISION_LAST::MI_COLLISION_LAST()
 }
 
 MI_COLLISION_TEST::MI_COLLISION_TEST()
-    : IWindowMenuItem(_("Test with a cold nozzle\nTap under the nozzle a few times"), &img::selftest_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Hit test, cold nozzle
+Tap under the nozzle a few times"), &img::selftest_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 bool start_collision_test() {
     if (!may_start_measure(max_test_nozzle_c)) {
@@ -206,7 +207,7 @@ void ScreenCollisionTest::update() {
         } else if (st.best_g < st.threshold_g) {
             message = _("No hit strong enough: strongest %d g, %d g needed. Tap harder.").formatted(params, int(st.best_g), int(st.threshold_g));
         } else {
-            message = _("%d of %d hits seen. Retry, with taps 1 s apart.").formatted(params, int(st.hits), int(st.needed));
+            message = _("Hits seen: %d of %d. Retry, with taps 1 s apart.").formatted(params, int(st.hits), int(st.needed));
         }
         show_note(*this, model.foot, message_text, message, tone);
     }

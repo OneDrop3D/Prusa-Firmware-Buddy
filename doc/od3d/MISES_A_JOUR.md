@@ -100,7 +100,7 @@ git add src/lang && python utils/od3d/traductions_od3d.py etat && python utils/o
 - **Compiler** : sur GitHub seulement, avec `-DDEVELOPMENT_ITEMS_ENABLED:BOOL=NO` (comme les versions de Prusa).
 - **Version** : le suffixe court du `.bbf` est limité à 5 caractères.
 - **Quota de GitHub** (5 000 requêtes/heure, partagé entre agents) : jamais `gh run watch`, `gh run view` toutes les 5 minutes au plus. Le reste du quota se lit avec `gh api rate_limit`.
-- **Textes** : anglais dans le code, traduits en cs, de, es, fr, it, pl (`traductions_od3d.py ajouter`), au vouvoiement. Polices « latin + accents » : pas de japonais ni d'ukrainien dans nos versions.
+- **Textes** : anglais dans le code, traduits en cs, de, es, fr, it, pl (`traductions_od3d.py ajouter`) : vouvoiement en français, tutoiement en espagnol et en italien (comme Prusa). Polices « latin + accents » : pas de japonais ni d'ukrainien dans nos versions.
 - **Fichiers sur la clé** : pas de `fprintf` dans notre code, car newlib-nano y laisse les décimales vides. Utiliser `snprintf` ou `od3d::force_probe::csv_printf`.
 - **Réglages** :
   - les nôtres vont dans `od3d_store()` (fichier `/system/od3d_reglages.bin`), jamais dans `config_store()` ;

@@ -729,13 +729,13 @@ namespace {
         switch (fan_response::status()) {
         case fan_response::Status::no_signal: {
             char format[160];
-            _("Part fan: no speed read at 100%% (%d RPM). Check that it spins and its cable.").copyToRAM(format, sizeof(format));
+            _("Print fan: no speed read at 100%% (%d RPM). Check that it spins and its cable.").copyToRAM(format, sizeof(format));
             w.add(format, int(std::lround(fan_response::result().rise.rpm)));
             written = true;
             break;
         }
         case fan_response::Status::stopped:
-            line(N_("Part fan rise time: stopped before the end."));
+            line(N_("Print fan rise time: stopped before the end."));
             break;
         case fan_response::Status::hot_nozzle:
             line(N_("Let the nozzle cool below 50°C, then start again."));
@@ -835,7 +835,7 @@ namespace {
                     w.add("%.1f", double(calib_registry::ringing_cycles(a[i] / 1000.f)));
                 }
             }
-            w.add(" (zeta 0.1: %.1f)", double(calib_registry::ringing_cycles(0.1f)));
+            w.add(" (0.1: %.1f)", double(calib_registry::ringing_cycles(0.1f)));
             if (any(b, 0, 2)) {
                 w.label(N_("Before:"));
                 pair(b, "XY", 1000, "");
@@ -887,7 +887,7 @@ namespace {
                     w.scaled(ds, 10, " s");
                 }
             };
-            w.label(N_("Part fan rise time:"));
+            w.label(N_("Print fan rise time:"));
             w.scaled(a[0], 1000, " s");
             w.add(" (%d RPM)", int(std::lround(fan_response::result().rise.rpm)));
             w.label(N_("Fan lead applied:"));
@@ -1085,7 +1085,7 @@ namespace {
             w.add(" X -%d %%, Y -%d %%", int(a[0]), int(a[1] == none ? 0 : a[1]));
         }
         if (const auto &a = assistant::numbers_after(Test::fan_response); done(Test::fan_response) && a[0] != none) {
-            next(N_("part fan"));
+            next(N_("print fan"));
             w.add(" %.2f s, ", a[0] / 1000.0);
             w.text(N_("lead"));
             w.add(" %.1f s", a[1] / 10.0);
@@ -1133,7 +1133,7 @@ namespace {
         // MMU muet pendant la série (flash par l'USB avant...) : ses tests sont reportés, pas en échec
         if (const int later = std::popcount(assistant::postponed() & flow.started); later > 0) {
             char line[96];
-            _("MMU not answering: %d tests postponed, still to do.").copyToRAM(line, sizeof(line));
+            _("MMU not answering. Tests postponed, still to do: %d.").copyToRAM(line, sizeof(line));
             w.add("\n");
             w.add(line, later);
         }
@@ -1518,13 +1518,13 @@ void ScreenCalibAssistant::show() {
         // Une ligne (retour du 24/11) : les deux séries et leur durée ; les K déjà mesurés sont au détail du PA
         [[maybe_unused]] const uint32_t cold = flow.mask & cold_tests(), heat = flow.mask & heat_tests(); // INDX : pas de « heat »
         text = !flow.mask ? _("Nothing to calibrate. Touch a test to add it.")
-            : flow.boot   ? _("New in this firmware: %d tests, ~%d min").formatted(info_params, std::popcount(flow.mask), int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
-            : flow.quick  ? _("Essential calibrations: %d tests, ~%d min").formatted(info_params, std::popcount(flow.mask), int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
+            : flow.boot   ? _("New in this firmware. Tests: %d, ~%d min").formatted(info_params, std::popcount(flow.mask), int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
+            : flow.quick  ? _("Essential calibrations. Tests: %d, ~%d min").formatted(info_params, std::popcount(flow.mask), int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
 #if HAS_LOADCELL() && HAS_MMU2()
-                          : _("Accel. %d tests ~%d min \xC2\xB7 Heating %d tests ~%d min")
+                          : _("Accel. tests: %d, ~%d min \xC2\xB7 Heating: %d, ~%d min")
                                 .formatted(info_params, std::popcount(cold), int(calib_registry::minutes(cold, ctx)), std::popcount(heat), int(calib_registry::minutes(heat, ctx, redo_tests())));
 #else
-                          : _("Accel. %d tests ~%d min").formatted(info_params, std::popcount(cold), int(calib_registry::minutes(cold, ctx))); // INDX : pas de série « Chauffe »
+                          : _("Accel. tests: %d, ~%d min").formatted(info_params, std::popcount(cold), int(calib_registry::minutes(cold, ctx))); // INDX : pas de série « Chauffe »
 #endif
         break;
     }
@@ -1544,7 +1544,7 @@ void ScreenCalibAssistant::show() {
     case Stage::attach:
         text = !attachable       ? _("The accelerometer in the printhead does not answer. Continue to try again, or Skip its tests.")
             : flow.check_failed ? _("The accelerometer does not answer. Check it is attached and plugged in, then Continue.")
-                                 : _("Firmly attach the accelerometer to the extruder and plug it into the board, then Continue.");
+                                 : _("Firmly attach the accelerometer to the nozzle and plug it into the board, then Continue.");
         break;
     case Stage::checking:
         text = _("Checking the accelerometer...");

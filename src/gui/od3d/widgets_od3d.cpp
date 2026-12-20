@@ -589,7 +589,7 @@ void Screen::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         if (const auto hit = collision::take_alert()) {
             StringViewUtf8Parameters<24> params;
             if (hit->test) {
-                show_notice(_("Collision test\n%d hits seen").formatted(params, int(hit->hits)));
+                show_notice(_("Hit test\nHits seen: %d").formatted(params, int(hit->hits)));
             } else {
                 const string_view_utf8 text = hit->paused ? _("Hit X%d Y%d\nprint paused") : _("Hit X%d Y%d\nprint goes on");
                 show_notice(text.formatted(params, int(hit->x_mm), int(hit->y_mm)));

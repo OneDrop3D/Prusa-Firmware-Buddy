@@ -63,7 +63,7 @@ namespace {
         case Etape::mesure:
             return { .texte = N_("Homing and measuring the bed..."), .pic = P::bed, .attente = true };
         case Etape::base:
-            return { .texte = N_("Put the base and the sheet.\nBase on the two rear pins.\nA5 sheet against the top bar."), .principal = N_("Done"), .pic = P::base };
+            return { .texte = N_("Place the base and the sheet.\nBase on the two rear pins.\nA5 sheet against the top bar."), .principal = N_("Done"), .pic = P::base };
         case Etape::monter: {
             constexpr const char *texte = N_("Pen %d of %d: %s\nTip 15 to 25 mm below the nozzle.\nTighten the screw.");
             if (v.blanc) {
@@ -115,7 +115,7 @@ namespace {
         case Etape::vider_bague:
             return { .texte = N_("Remove the pen from the holder.\nThe head goes over the pocket."), .principal = N_("Pen removed"), .pic = P::pen_out };
         case Etape::calage_xy:
-            return { .texte = N_("Bring the tip to the centre of the disc."), .principal = N_("Confirm"), .layout = M::Layout::cross, .force = true };
+            return { .texte = N_("Bring the tip to the center of the disc."), .principal = N_("Confirm"), .layout = M::Layout::cross, .force = true };
         case Etape::placer_rond: { // T182c : à vue, au-dessus du rond ; la recherche par le capteur repart de là. R5 : valeurs[0]
             // = 1, le rond a été trouvé, mais loin de sa place prévue (« introuvable » aurait été faux)
             const char *const absent = N_("Disc not found.\nBring the tip above the disc, then confirm.");
@@ -165,7 +165,8 @@ namespace {
             // Capteur de porte absent : l'utilisateur confirme ; sinon, la porte ouverte suffit
             const bool confirmer = buddy::door_sensor().state() == buddy::DoorSensor::State::sensor_detached;
             const char *const ouverte = N_("It is open"); // N_() n'est pas un const char * : pas dans un « ? : »
-            return { .texte = N_("Open the door.\nKeep it open during all the work: the pen screw would hit it."), .principal = confirmer ? ouverte : nullptr, .pic = P::door_open };
+            return { .texte = N_("Open the door.
+Keep it open for the whole job: the pen screw would hit it."), .principal = confirmer ? ouverte : nullptr, .pic = P::door_open };
         }
         case Etape::porte_fermee:
             return { .texte = N_("Open the door again.\nThe pen screw would hit it."), .pic = P::door_closed, .tone = Tone::warning };

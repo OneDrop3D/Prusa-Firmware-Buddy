@@ -127,7 +127,7 @@ namespace {
             c.fill(Rect16(r.Left(), move::pixel_y(mm, m.bed_y_mm), r.Width(), style::line_w), style::grid);
         }
         // La légende en bas à gauche, entière ou pas du tout (plutôt que coupée au milieu d'un mot)
-        const ui::Text hint = ui::tr(N_("tap to go there"));
+        const ui::Text hint = ui::tr(N_("tap: go there"));
         const Rect16 hint_line = layout::bottom(layout::inset(r, style::gap_s), style::line_h(style::font_body));
         if (ui::glyphs(c.frame().chars(hint)) * style::char_w(style::font_body) <= hint_line.Width()) {
             ui::label(c, hint_line, hint, style::font_body, style::text_muted);

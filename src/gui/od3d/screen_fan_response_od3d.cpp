@@ -117,7 +117,7 @@ void FanResponseCurve::unconditionalDraw() {
 
 ScreenFanResponse::ScreenFanResponse()
     : ui::PageScreen(true, ui::paint<FanModel, draw_fan>, &model, &model.chrome, style::page_area)
-    , header(this, _("Part fan response"), true)
+    , header(this, _("Print fan response"), true)
     , action(this, foot_button(0), tag_foot)
     , curve(this, fan_curve())
     , tabs(this, section_tab()) {
@@ -153,13 +153,13 @@ void ScreenFanResponse::show_info() {
         return;
     }
     if (shown_running) {
-        show_note(*this, model.foot, note_text, _("Measuring the part fan... %d%%").formatted(params, int(shown_progress)), style::Tone::neutral, true, int8_t(shown_progress));
+        show_note(*this, model.foot, note_text, _("Measuring the print fan... %d%%").formatted(params, int(shown_progress)), style::Tone::neutral, true, int8_t(shown_progress));
         return;
     }
     switch (shown_status) {
     case Status::idle:
     case Status::running:
-        show_note(*this, model.foot, note_text, _("Part fan started at full speed, no filament or heating (about 8 s). Sets the fan lead."));
+        show_note(*this, model.foot, note_text, _("Print fan started at full speed, no filament or heating (about 8 s). Sets the fan lead."));
         break;
     case Status::done: {
         char before[12];
@@ -249,7 +249,7 @@ void ScreenFanResponse::windowEvent(window_t *sender, GUI_event_t event, void *p
 // ---- Réglages › Fonctions OneDrop3D ----
 
 MI_FAN_RESPONSE::MI_FAN_RESPONSE()
-    : IWindowMenuItem(_("Part fan response\nMeasured, sets the fan lead"), &img::fan_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : IWindowMenuItem(_("Print fan response\nMeasured, sets the fan lead"), &img::fan_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
 void MI_FAN_RESPONSE::click(IWindowMenu &) {
     open_screen<ScreenFanResponse>();

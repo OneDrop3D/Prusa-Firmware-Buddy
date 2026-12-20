@@ -144,7 +144,7 @@ namespace {
 // Vaut tout de suite, impression comprise (seules les hausses du ventilateur sont avancées)
 MI_FAN_LEAD::MI_FAN_LEAD()
     // Sans icône au constructeur : WI_LAMBDA_LABEL_t réserverait alors à la valeur la place d'une icône
-    : WI_LAMBDA_LABEL_t(_("Fan lead\nPart fan speeds up to 1 s early"), nullptr, is_enabled_t::yes, is_hidden_t::no, [](const std::span<char> &buffer) {
+    : WI_LAMBDA_LABEL_t(_("Fan lead\nPrint fan speeds up to 1 s early"), nullptr, is_enabled_t::yes, is_hidden_t::no, [](const std::span<char> &buffer) {
         const unsigned ds = lookahead::fan_lead_ds();
         if (ds == 0) {
             _("Off").copyToRAM(buffer.data(), buffer.size());
@@ -167,7 +167,7 @@ void MI_FAN_LEAD::click(IWindowMenu &menu) {
 
 // Vaut dès le prochain changement d'outil ou M572 ; la mesure se lance depuis la fiche de la bobine (puce « PA »).
 MI_PA_PRINTER_WINS::MI_PA_PRINTER_WINS()
-    : WI_ICON_SWITCH_OFF_ON_t(pa::printer_wins(), _("Printer PA wins\nMeasured slot PA replaces the slicer's M572"), &img::nozzle_16x16) {}
+    : WI_ICON_SWITCH_OFF_ON_t(pa::printer_wins(), _("Printer PA wins\nMeasured PA replaces the slicer's M572"), &img::nozzle_16x16) {}
 
 void MI_PA_PRINTER_WINS::OnChange(size_t) {
     pa::set_printer_wins(value());
@@ -284,7 +284,7 @@ ScreenNozzleTemperature::ScreenNozzleTemperature()
 
 // Les relais sont lus au départ de chaque impression : un changement vaut pour la suivante.
 MI_SPOOL_JOIN::MI_SPOOL_JOIN()
-    : WI_ICON_SWITCH_OFF_ON_t(od3d_store().od3d_spool_join.get(), _("Automatic join\nSame material and colour, or the rules below"), &img::cycle_16x16) {}
+    : WI_ICON_SWITCH_OFF_ON_t(od3d_store().od3d_spool_join.get(), _("Automatic join\nSame material and color, or rules below"), &img::cycle_16x16) {}
 
 void MI_SPOOL_JOIN::OnChange(size_t) {
     od3d_store().od3d_spool_join.set(value());

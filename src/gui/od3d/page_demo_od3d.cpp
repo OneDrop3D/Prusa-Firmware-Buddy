@@ -281,7 +281,7 @@ HomeModel demo_home() {
 
 HomeModel demo_home_busy() {
     HomeModel m = demo_home();
-    m.chrome.status = status_of(ui::Status::Kind::busy, "Chargement 2 \xC2\xB7 Purge", 45);
+    m.chrome.status = status_of(ui::Status::Kind::busy, "Loading 2 \xC2\xB7 Purge", 45);
     return m;
 }
 
@@ -299,7 +299,7 @@ void draw_files(ui::Canvas &c, const FilesModel &m) {
 }
 
 FilesModel demo_files() {
-    FilesModel m { .chrome = chrome_of(ui::raw("Fichiers 1-4/25"), true, 1) };
+    FilesModel m { .chrome = chrome_of(ui::raw("Files 1-4/25"), true, 1) };
     const spool::Look white { Color::from_raw(0xEDEDED), 80 }; // style: teinte de bobine d'exemple
     const spool::Look blue { Color::from_raw(0x2F6FD6), 60 }; // style: teinte de bobine d'exemple
     const spool::Look green { Color::from_raw(0x2E9E5B), 35 }; // style: teinte de bobine d'exemple
@@ -367,9 +367,9 @@ PrintModel demo_print() {
     m.hero = ui::raw("47 %");
     m.spool = { Color::from_raw(0xEDEDED), 80 }; // style: teinte de bobine d'exemple
     m.spool_label = ui::raw("2 \xC2\xB7 PLA");
-    m.remaining = ui::raw("1 h 23 restant \xC2\xB7 Z 12.4 mm");
-    m.ends = ui::raw("se termine \xC3\xA0 14:32");
-    m.status = status_of(ui::Status::Kind::info, "Prochain changement dans 12 min");
+    m.remaining = ui::raw("1 h 23 left \xC2\xB7 Z 12.4 mm");
+    m.ends = ui::raw("ends at 14:32");
+    m.status = status_of(ui::Status::Kind::info, "Next change in 12 min");
     m.speed = ui::raw("100 %");
     m.live_z = ui::raw("0.000");
     return m;
@@ -377,15 +377,15 @@ PrintModel demo_print() {
 
 PrintModel demo_print_busy() {
     PrintModel m = demo_print();
-    m.status = status_of(ui::Status::Kind::busy, "Changement d'outil \xC2\xB7 Chargement", 60);
+    m.status = status_of(ui::Status::Kind::busy, "Tool change \xC2\xB7 Loading", 60);
     return m;
 }
 
 PrintModel demo_print_failed() {
     PrintModel m = demo_print();
-    m.status = status_of(ui::Status::Kind::failed, "\xC3\x89" "chec : Chargement 3 \xC2\xB7 Insertion");
+    m.status = status_of(ui::Status::Kind::failed, "Loading 3 failed \xC2\xB7 Insertion");
     m.failure_sheet = true;
-    m.sheet = { .tone = Tone::danger, .title = ui::raw("\xC3\x89" "chec : Chargement 3"), .text = ui::raw("Pendant : Insertion\nCode 04101 : le capteur FINDA ne\ns'est pas d\xC3\xA9" "clench\xC3\xA9.") };
+    m.sheet = { .tone = Tone::danger, .title = ui::raw("Loading 3 failed"), .text = ui::raw("During: Insertion\nCode 04101: the FINDA sensor\ndid not trigger.") };
     m.chrome.focus = PrintModel::tag_retry;
     return m;
 }
@@ -405,7 +405,7 @@ void draw_settings(ui::Canvas &c, const SettingsModel &m) {
 SettingsModel demo_settings() {
     SettingsModel m { .chrome = chrome_of(ui::tr(N_("Settings")), true, 3) };
     m.blocks = { {
-        { &img::wizard_16x16, &style::tile_motion, ui::tr(N_("Tuning")), ui::raw("2 \xC3\xA0 faire"), Tone::warning },
+        { &img::wizard_16x16, &style::tile_motion, ui::tr(N_("Tuning")), ui::raw("2 to do"), Tone::warning },
         { &img::print_16x16, &style::tile_heat, ui::tr(N_("Print jobs")), ui::tr(N_("Functions")) },
         { &img::spool_16x16, &style::tile_filament, ui::tr(N_("Filament")), ui::tr(N_("Presets")) },
         { &img::finda_16x16, &style::tile_filament, ui::raw("MMU"), ui::tr(N_("Enabled")) },
@@ -414,7 +414,7 @@ SettingsModel demo_settings() {
         { &img::home_shape_16x16, &style::tile, ui::tr(N_("Display")), ui::tr(N_("Classic")) },
         { &img::music_16x16, &style::tile, ui::tr(N_("Sound")), ui::tr(N_("Silent")) },
         { &img::lan_16x16, &style::tile_network, ui::tr(N_("Network")), ui::raw("Ethernet") },
-        { &img::language_16x16, &style::tile_network, ui::tr(N_("Language")), ui::raw("Fran\xC3\xA7" "ais") },
+        { &img::language_16x16, &style::tile_network, ui::tr(N_("Language")), ui::raw("English") },
         { &img::settings_16x16, &style::tile, ui::tr(N_("System")), ui::tr(N_("Diagnostics")) },
         { &img::info_16x16, &style::tile, ui::tr(N_("Info")), ui::raw("9.1.0") },
     } };
@@ -423,13 +423,13 @@ SettingsModel demo_settings() {
 
 SettingsModel demo_settings_ask() {
     SettingsModel m = demo_settings();
-    m.chrome.status = status_of(ui::Status::Kind::ask, "Chargement 2 \xC2\xB7 Couleur correcte ?");
+    m.chrome.status = status_of(ui::Status::Kind::ask, "Loading 2 \xC2\xB7 Color correct?");
     return m;
 }
 
 SettingsModel demo_settings_failed() {
     SettingsModel m = demo_settings();
-    m.chrome.status = status_of(ui::Status::Kind::failed, "\xC3\x89" "chec : Chargement 3 \xC2\xB7 Insertion");
+    m.chrome.status = status_of(ui::Status::Kind::failed, "Loading 3 failed \xC2\xB7 Insertion");
     return m;
 }
 
@@ -452,11 +452,11 @@ void draw_list(ui::Canvas &c, const ListModel &m) {
 ListModel demo_list() {
     ListModel m { .chrome = chrome_of(ui::tr(N_("Print jobs")), true, 3), .section = ui::tr(N_("At start")) };
     m.rows = { {
-        { .icon = &img::heatbed_16x16, .tile = style::tile_heat, .label = ui::raw("Plateau\nPrusa, Bambu 257 mm, CryoGrip"), .accessory = ui::Accessory::chevron },
-        { .icon = &img::heatbed_16x16, .tile = style::tile_heat, .label = ui::raw("Absorption du plateau\nCoup\xC3\xA9" "e : rapide, 1re couche in\xC3\xA9" "gale"), .accessory = ui::Accessory::toggle_on },
-        { .icon = &img::nozzle_16x16, .tile = style::tile_heat, .label = ui::raw("Stabilisation de la buse\nCoup\xC3\xA9" "e : pas de pause de 5 s"), .accessory = ui::Accessory::toggle_off },
-        { .icon = &img::heatbed_16x16, .tile = style::tile_heat, .label = ui::raw("R\xC3\xA9utiliser le maillage\nModifiable avant chaque impression"), .value = ui::raw("24 h max") },
-        { .icon = &img::heatbed_16x16, .tile = style::tile_heat, .label = ui::raw("Refaire le maillage\nPalpage complet \xC3\xA0 la prochaine impression") },
+        { .icon = &img::heatbed_16x16, .tile = style::tile_heat, .label = ui::raw("Build plate\nPrusa, Bambu 257 mm, CryoGrip"), .accessory = ui::Accessory::chevron },
+        { .icon = &img::heatbed_16x16, .tile = style::tile_heat, .label = ui::raw("Bed heat soak\nOff: faster, uneven 1st layer"), .accessory = ui::Accessory::toggle_on },
+        { .icon = &img::nozzle_16x16, .tile = style::tile_heat, .label = ui::raw("Nozzle settle wait\nOff: no 5 s pause at each heat-up"), .accessory = ui::Accessory::toggle_off },
+        { .icon = &img::heatbed_16x16, .tile = style::tile_heat, .label = ui::raw("Reuse bed mesh\nCan be changed before each print"), .value = ui::raw("24 h max") },
+        { .icon = &img::heatbed_16x16, .tile = style::tile_heat, .label = ui::raw("Redo bed mesh\nFull probing at the next print") },
     } };
     m.count = 13;
     m.chrome.focus = 2;
@@ -491,11 +491,11 @@ void draw_calibration(ui::Canvas &c, const CalibrationModel &m) {
 CalibrationModel demo_calibration() {
     CalibrationModel m { .chrome = chrome_of(ui::tr(N_("Axis damping")), true, 3) };
     m.axes = { {
-        { .label = ui::tr(N_("X-axis")), .value = ui::raw("zeta 0.082"), .sub = ui::raw("Q 6.1 \xC2\xB7 48 Hz"), .mark = style::accent, .big = true },
-        { .label = ui::tr(N_("Y-axis")), .value = ui::raw("zeta 0.095"), .sub = ui::raw("Q 5.3 \xC2\xB7 41 Hz"), .mark = style::curve_blue, .big = true },
+        { .label = ui::tr(N_("X-axis")), .value = ui::raw("0.082"), .sub = ui::raw("48 Hz"), .mark = style::accent, .big = true },
+        { .label = ui::tr(N_("Y-axis")), .value = ui::raw("0.095"), .sub = ui::raw("41 Hz"), .mark = style::curve_blue, .big = true },
     } };
     m.spectrum = ui::tr(N_("Spectrum"));
-    m.note = ui::raw("Mesure de l'axe X... 45 %");
+    m.note = ui::raw("Measuring X axis... 45%");
     m.percent = 45;
     m.measuring = true;
     m.chrome.spin = 2;
@@ -521,7 +521,7 @@ void draw_workshop(ui::Canvas &screen, const WorkshopModel &m) {
         ui::Text title, sub;
     };
     const Cut list[] = {
-        { &img::cycle_16x16, style::tile_motion, ui::tr(N_("Preload")), ui::raw("Tout") },
+        { &img::cycle_16x16, style::tile_motion, ui::tr(N_("Preload")), ui::raw("All") },
         { &img::move_16x16, style::tile_motion, ui::tr(N_("Motors")), ui::tr(N_("Open >")) },
         { &img::user_filament_16x16, style::tile_filament, ui::tr(N_("Press. adv.")), ui::tr(N_("Open >")) },
         { &img::settings_16x16, style::tile, ui::raw("Options"), ui::tr(N_("Open >")) },
@@ -534,7 +534,7 @@ void draw_workshop(ui::Canvas &screen, const WorkshopModel &m) {
     ui::tab_bar(c, m.chrome);
     if (m.ask_sheet) {
         ui::sheet(screen, ui::SheetSize::small, m.sheet);
-        const ui::Text answers[] = { ui::tr(N_("Yes")), ui::raw("Purger plus"), ui::tr(N_("Retry")) }; // les réponses de Prusa, mises en forme par l'écran
+        const ui::Text answers[] = { ui::tr(N_("Yes")), ui::raw("Purge more"), ui::tr(N_("Retry")) }; // les réponses de Prusa, mises en forme par l'écran
         for (uint8_t i = 0; i < std::size(answers); ++i) {
             ui::button(screen, ui::sheet_button(ui::SheetSize::small, i, 3), { .label = answers[i], .look = i ? ui::Look::raised : ui::Look::primary }, ui::state(m.chrome.focus, uint8_t(WorkshopModel::tag_sheet0 + i)));
         }
@@ -548,9 +548,9 @@ WorkshopModel demo_workshop() {
 
 WorkshopModel demo_workshop_ask() {
     WorkshopModel m = demo_workshop();
-    m.chrome.status = status_of(ui::Status::Kind::ask, "Chargement 2 \xC2\xB7 Couleur correcte ?");
+    m.chrome.status = status_of(ui::Status::Kind::ask, "Loading 2 \xC2\xB7 Color correct?");
     m.ask_sheet = true;
-    m.sheet = { .tone = Tone::warning, .title = ui::raw("Chargement 2"), .text = ui::raw("La couleur est-elle correcte ?") };
+    m.sheet = { .tone = Tone::warning, .title = ui::raw("Loading 2"), .text = ui::raw("Is the color correct?") };
     m.chrome.focus = WorkshopModel::tag_sheet0;
     return m;
 }

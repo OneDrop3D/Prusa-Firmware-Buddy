@@ -288,7 +288,7 @@ const char *message(Error e) {
     case Error::layout:
         return N_("Not a theme file, or made for another firmware version");
     case Error::too_big:
-        return N_("Theme file too big (400 KB at most)");
+        return N_("Theme file too big (400 kB at most)");
     case Error::crc:
         return N_("Damaged theme file (checksum)");
     case Error::name:

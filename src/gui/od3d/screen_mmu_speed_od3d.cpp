@@ -281,7 +281,7 @@ MI_TIP_SLOT::MI_TIP_SLOT(uint8_t slot)
     } else if (s.count == UINT8_MAX) {
         put(rest, N_("%.1f \xC2\xB1 %.1f mm, 255+ changes"), double(tip::mm_of(s.mean)), double(tip::sigma(s))); // MMU-18 : compteur plafonné
     } else {
-        put(rest, N_("%.1f \xC2\xB1 %.1f mm, %u changes"), double(tip::mm_of(s.mean)), double(tip::sigma(s)), unsigned(s.count));
+        put(rest, N_("%.1f \xC2\xB1 %.1f mm, changes: %u"), double(tip::mm_of(s.mean)), double(tip::sigma(s)), unsigned(s.count));
     }
     SetLabel(string_view_utf8::MakeRAM(text.data()));
 }

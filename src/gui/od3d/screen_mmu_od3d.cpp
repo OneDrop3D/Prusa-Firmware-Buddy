@@ -339,7 +339,7 @@ namespace {
     /// « orange », ou « pas de couleur » : dit, jamais inventé
     void colour_text(std::span<char> out, spool_assign::Family family) {
         if (family == spool_assign::Family::unknown) {
-            _("no colour").copyToRAM(out.data(), out.size());
+            _("no color").copyToRAM(out.data(), out.size());
         } else {
             atelier::family_name(out, family);
         }
@@ -387,7 +387,7 @@ namespace {
 } // namespace
 
 MI_SPOOL_REMAP::MI_SPOOL_REMAP()
-    : IWindowMenuItem(_("Spools\nFile colours, chosen spools"), &img::spool_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {
+    : IWindowMenuItem(_("Spools\nFile colors, chosen spools"), &img::spool_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {
     std::array<uint8_t, SpoolMapModel::max> tools;
     if (!atelier::mmu_enabled() || GCodeInfo::getInstance().is_od3d_stylo() || file_tools(tools) == 0) {
         hide();

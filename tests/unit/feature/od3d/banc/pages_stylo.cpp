@@ -353,7 +353,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         Example e;
         base(e, M::Pic::base);
         foot(e, N_("Done"));
-        say(e, N_("Put the base and the sheet.\nBase on the two rear pins.\nA5 sheet against the top bar."));
+        say(e, N_("Place the base and the sheet.\nBase on the two rear pins.\nA5 sheet against the top bar."));
         show("stylo-e5-base", e);
         e.m.phase = 3;
         show("stylo-e5-base-fleche", e);
@@ -463,7 +463,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         force(e, 2);
         foot(e, N_("Confirm"));
         e.m.chrome.focus = M::tag_x_plus;
-        say(e, N_("Bring the tip to the centre of the disc."));
+        say(e, N_("Bring the tip to the center of the disc."));
         show("stylo-e7-calage-xy", e);
         // T182c : rond introuvable par le capteur ; la pointe au-dessus du rond, à vue, puis la recherche repart de là
         say(e, N_("Disc not found.\nBring the tip above the disc, then confirm."));
@@ -568,7 +568,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         Example m;
         base(m, M::Pic::plate);
         foot(m, N_("Ok"));
-        say(m, N_("First setting by hand.\nThe sensor will use it next time."));
+        say(m, N_("First setting: it takes longer.\nThe tip goes down into the pocket."));
         show("stylo-premier-calage", m);
     }
     { // §4 du plan du 11/12 : pression visée pas atteinte 2 mm sous le contact
@@ -589,7 +589,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         Example e;
         base(e, M::Pic::pen_out, Tone::ok);
         foot(e, N_("Pen removed"), nullptr, false);
-        say(e, N_("Drawing finished.\nRemove the pen.\nPut its cap back on."));
+        say(e, N_("Drawing finished.\nRemove the pen and its screw.\nPut its cap back on."));
         show("stylo-e11-fin", e);
     }
     {
@@ -610,7 +610,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         Example e;
         base(e, M::Pic::door_open);
         foot(e, N_("It is open"));
-        say(e, N_("Open the door.\nKeep it open during all the work: the pen holder sticks out in front."));
+        say(e, N_("Open the door.\nKeep it open for the whole job: the pen holder sticks out in front."));
         show("stylo-porte-ouvrir", e);
     }
     {
@@ -643,7 +643,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         { "stylo-r7-court", N_("The pen does not stick out enough. Pull it out 10 mm, then try again."), M::Pic::pen, Tone::warning, 0, 0, 0 },
         { "stylo-r8-degagement", N_("The pen sticks out %d mm. This drawing needs %d. Pull the pen out."), M::Pic::pen, Tone::warning, 2, 9, 13 },
         { "stylo-r9-long", N_("The pen sticks out too far. Push it back up."), M::Pic::pen, Tone::warning, 0, 0, 0 },
-        { "stylo-capteur", N_("The sensor does not feel the pen.\nSetting by hand."), M::Pic::pocket, Tone::warning, 0, 0, 0 },
+        { "stylo-capteur", N_("Disc not found.\nSetting by hand."), M::Pic::pocket, Tone::warning, 0, 0, 0 },
         { "stylo-a-refaire", N_("Setting to be redone."), M::Pic::disc, Tone::warning, 0, 0, 0 },
     };
     for (const Refus &r : refus) {

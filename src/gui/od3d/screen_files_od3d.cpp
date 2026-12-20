@@ -1882,7 +1882,6 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
     const uint32_t start_ms = ticks_ms(), start_us = ticks_us();
     const perf::Usb usb_before = perf::usb;
     follow_mount(); // la clé a pu changer sous un écran de Prusa ouvert par-dessus
-    info = read_file_info(path.data()); // en général déjà lu par la grille (cache)
     // P-05 : le nom affiché, rangé après le chemin par la grille (open_preview) ; sinon (accueil) cherché dans le dossier
     const size_t len = strlen(path.data());
     const char *given = len + 1 < path.size() ? path.data() + len + 1 : "";
@@ -1894,6 +1893,19 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
     }
     short_name(given, true, name, preview::name().Width() / style::char_w(style::font_title));
     model.name = ui::raw(name.data());
+    load_info();
+    perf::note(perf::Step::preview, start_ms, ticks_us() - start_us, perf::usb - usb_before);
+    update_buttons();
+    zones[model.can_print || model.pen ? PreviewModel::tag_print : PreviewModel::tag_speed].SetFocus();
+}
+
+ScreenPreview::~ScreenPreview() {
+    close_caches(); // ouvert depuis la grille : les caches restent pour son retour, sinon ils sont rendus
+}
+
+void ScreenPreview::load_info() {
+    unread = print_uses_usb() && !cached_file_info(path.data());
+    info = read_file_info(path.data()); // en général déjà lu par la grille (cache)
     if (info.seconds) {
         print_info::format_hm(info.seconds, duration.data(), duration.size());
     }
@@ -1918,13 +1930,6 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
         fill_alerts();
     }
     fill_options();
-    perf::note(perf::Step::preview, start_ms, ticks_us() - start_us, perf::usb - usb_before);
-    update_buttons();
-    zones[model.can_print || model.pen ? PreviewModel::tag_print : PreviewModel::tag_speed].SetFocus();
-}
-
-ScreenPreview::~ScreenPreview() {
-    close_caches(); // ouvert depuis la grille : les caches restent pour son retour, sinon ils sont rendus
 }
 
 void ScreenPreview::fill_slots() {
@@ -2228,6 +2233,16 @@ void ScreenPreview::windowEvent(window_t *sender, GUI_event_t event, void *param
         update_buttons();
     }
     if (event == GUI_event_t::LOOP && !GetFirstDialog()) {
+        if (unread && !print_uses_usb() && !sleep::screen_off()) {
+            // PAGES-7 : ouvert pendant un envoi ou une impression, la clé est libre maintenant. Une seule fois (load_info) : un
+            // fichier illisible reste vide. Sur place : la vitesse et le maillage choisis restent
+            load_info();
+            if (model.pen) {
+                zones[PreviewModel::tag_print].SetFocus(); // l'option qui l'avait est cachée
+            }
+            mark(preview::upper());
+            mark(layout::footer);
+        }
         thumb.load_step(); // après le premier dessin de l'écran ; rien d'ouvert pendant la veille
     }
     if (event == GUI_event_t::CHILD_CLICK) {

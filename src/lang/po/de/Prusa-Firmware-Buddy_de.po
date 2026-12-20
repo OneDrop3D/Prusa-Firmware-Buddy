@@ -11237,7 +11237,7 @@ msgstr "Lüfter-Vorlauf"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Chosen by eye"
-msgstr "Per Auge"
+msgstr "Nach Augenmaß"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Best line"
@@ -11262,7 +11262,7 @@ msgstr "Bett-Antasten fehlgeschlagen."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Weak force: pick the best line by eye."
-msgstr "Schwache Kraft: beste Linie nach Sicht wählen."
+msgstr "Schwache Kraft: beste Linie nach Augenmaß wählen."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Force does not follow K: pick the best line."
@@ -11646,7 +11646,7 @@ msgid ""
 "Manual: numbered lines, pick by eye"
 msgstr ""
 "Großes PA-Muster\n"
-"Manuell: nummerierte Linien, nach Sicht"
+"Manuell: Nummernlinien, nach Augenmaß"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid ""

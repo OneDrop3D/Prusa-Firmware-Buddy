@@ -13428,7 +13428,7 @@ msgid ""
 "Off: faster, uneven 1st layer"
 msgstr ""
 "Wärmeaufnahme Heizbett\n"
-"Aus: schneller, 1. Schicht ungleich"
+"Nein: schneller, 1. Schicht ungleich"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid ""
@@ -13436,7 +13436,7 @@ msgid ""
 "Off: no 5 s pause at each heat-up"
 msgstr ""
 "Düse stabilisieren\n"
-"Aus: keine 5-s-Pause pro Aufheizen"
+"Nein: keine 5-s-Pause pro Aufheizen"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
@@ -14686,7 +14686,7 @@ msgid ""
 "Off if it touches on the right at homing"
 msgstr ""
 "3D-Druck mit Stifthalter\n"
-"Aus, wenn er rechts beim Homing anstößt"
+"Nein, wenn er rechts beim Homing anstößt"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""

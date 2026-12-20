@@ -51,10 +51,10 @@ ShelfModel::Card card(std::optional<Color> color, uint8_t fill, const char *mate
 void mmu_shortcuts(ShelfModel &m) {
     m.shortcuts = { {
         { &img::cycle_16x16, &style::tile_motion, ui::tr(N_("Preload")), ui::tr(N_("All slots")) },
-        { &img::move_16x16, &style::tile_motion, ui::tr(N_("Motors")), ui::tr(N_("Open >")) },
-        { &img::user_filament_16x16, &style::tile_filament, ui::tr(N_("Press. adv.")), ui::tr(N_("Open >")) },
-        { &img::settings_16x16, &style::tile, ui::tr(N_("Options")), ui::tr(N_("Open >")) },
-        { &img::info_16x16, &style::tile, ui::tr(N_("MMU info")), ui::tr(N_("Open >")) },
+        { &img::move_16x16, &style::tile_motion, ui::tr(N_("Motors")), {}, true, true },
+        { &img::user_filament_16x16, &style::tile_filament, ui::tr(N_("Press. adv.")), {}, true, true },
+        { &img::settings_16x16, &style::tile, ui::tr(N_("Options")), {}, true, true },
+        { &img::info_16x16, &style::tile, ui::tr(N_("MMU info")), {}, true, true },
     } };
     m.shortcut_count = 5;
 }
@@ -100,7 +100,7 @@ ShelfModel example_shelf_indx() {
         m.cards[i] = card(colors[i] ? std::optional<Color>(Color::from_raw(colors[i])) : std::nullopt, 70, materials[i], colors[i] ? "~640 g" : "Vide"); // style: teintes de bobine d'exemple
     }
     m.cards[2] = card(Color::from_raw(0x2E9E5B), 70, "ASA", "Charg\xC3\xA9", Tone::accent); // style: teinte de bobine d'exemple
-    m.shortcuts[0] = { &img::spool_16x16, &style::tile_filament, ui::tr(N_("Filament")), ui::tr(N_("Open >")) };
+    m.shortcuts[0] = { &img::spool_16x16, &style::tile_filament, ui::tr(N_("Filament")), {}, true, true };
     m.shortcut_count = 1;
     m.chrome.focus = ShelfModel::tag_card0 + 5;
     return m;

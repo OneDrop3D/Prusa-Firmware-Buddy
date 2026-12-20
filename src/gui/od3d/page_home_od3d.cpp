@@ -76,7 +76,8 @@ void draw_home(ui::Canvas &c, const HomeModel &m) {
         spool_card(c, home_spool(i, n, m.mmu), m.spools[i], n == 1, ui::state(m.chrome.focus, HomeModel::tag_spool0 + i, m.spools[i].enabled));
     }
     if (m.mmu) {
-        ui::tile(c, home_mmu, { .icon = &img::settings_16x16, .title = m.mmu_label ? ui::raw("MMU >") : ui::Text {}, .stacked = true },
+        // L'icône de l'onglet Atelier, qu'elle ouvre (l'engrenage est celle des Réglages)
+        ui::tile(c, home_mmu, { .icon = &img::user_filament_16x16, .title = m.mmu_label ? ui::raw("MMU") : ui::Text {}, .stacked = true, .accessory = m.mmu_label ? ui::Accessory::chevron : ui::Accessory::none },
             ui::state(m.chrome.focus, HomeModel::tag_mmu, m.mmu_enabled));
     }
     file_card(c, m);

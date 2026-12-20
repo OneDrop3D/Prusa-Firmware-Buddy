@@ -45,7 +45,7 @@ struct HomeModel {
     std::array<Spool, max_spools> spools {};
     uint8_t spool_count = 1; ///< bobines montrées (outils jusqu'au dernier activé)
     bool mmu = false; ///< la case « MMU > » (firmware avec MMU) ; sinon la bande prend toute la largeur
-    bool mmu_label = false; ///< « MMU > » sous l'icône (MMU activé) ; sinon l'icône seule
+    bool mmu_label = false; ///< « MMU › » sous l'icône (MMU activé) ; sinon l'icône seule, au milieu
     bool mmu_enabled = true; ///< le MMU répond
     bool control_enabled = true; ///< « Contrôle » : éteint pendant une impression (UI-49 : origine, moteurs coupés)
     File file = File::no_usb;
@@ -60,7 +60,7 @@ struct HomeModel {
 
 /// La bande des bobines, sous l'en-tête
 inline constexpr Rect16 home_spool_band = layout::top(style::page, style::h_tile_l);
-/// « MMU > » : la 6e colonne de la bande
+/// « MMU › » : la 6e colonne de la bande
 inline constexpr Rect16 home_mmu = layout::column(home_spool_band, 6, 5, style::gap_s);
 
 /// Corps de la bobine i sur tools : avec la case du MMU, les 5 premières colonnes de la bande ; sinon toute la bande (1

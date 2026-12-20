@@ -528,7 +528,7 @@ void row(Canvas &c, Rect16 r, const RowSpec &spec, State st, Edge edge) {
         c.fill(layout::top(r, style::line_w), style::line);
     }
     if (spec.selected) {
-        body(c, r, skin(Look::selected, {}, c.ground()));
+        body(c, r, skin(Look::selected, State { .focused = st.focused }, c.ground())); // le choix éclairci quand la molette y est
     }
     const Rect16 inner = first ? r : layout::below(r, style::line_w, 0);
     const int cy = inner.Top() + inner.Height() / 2;

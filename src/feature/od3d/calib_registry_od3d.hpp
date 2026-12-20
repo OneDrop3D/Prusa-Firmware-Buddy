@@ -112,7 +112,9 @@ inline constexpr std::array entries {
     Entry { Test::mpc, heated, 12, 1, true, true },
     Entry { Test::mmu_ptfe, mmu | one_spool | heated, 3, 1, true, true }, // longueur du tube : chaque chargement du MMU
     Entry { Test::nozzle_expansion, empty_bed | heated, 10, 1, true, false }, // après le tube PTFE : avec le MMU, l'extrudeur est déjà vide
-    Entry { Test::pa, filament | empty_bed | heated, 3, 1, true, false }, // chargement compris ; motif compact, plateau palpé une fois par série
+    // Chargement compris ; motif compact, plateau palpé une fois par série. TRADA-29 : 5 min, comme son écran (4 à 6 min
+    // bobine chargée, 6 à 8 à charger ; 3 annonçait le motif sans la chauffe du plateau)
+    Entry { Test::pa, filament | empty_bed | heated, 5, 1, true, false },
     Entry { Test::min_temp, filament | empty_bed | heated, 7, 1, true, false },
     Entry { Test::skew, empty_bed | heated, 0, 1, false, false },
     Entry { Test::fan_response, 0, 2, 3, true, false }, // à froid, sans besoin : série « Accéléromètre » ; v2 : vibrations ; v3 : période étalonnée (V-08)

@@ -593,11 +593,11 @@ TEST_CASE("calib_registry: quick calibration = the essential tests, in a row (08
         CHECK_FALSE((essential_mask() & test_bit(t)));
     }
 
-    // Durée : 1 + 8 + 6 à froid, 12 + 3 en chauffe = 30 min, quel que soit le nombre de bobines (68 avec tout, 2 bobines)
+    // Durée : 1 + 8 + 6 à froid, 12 + 3 en chauffe = 30 min, quel que soit le nombre de bobines (72 avec tout, 2 bobines)
     const Context ctx = full();
     const uint32_t quick = select(ctx, Records {}, false) & essential_mask();
     CHECK(minutes(quick, ctx, quick) == 30);
-    CHECK(minutes(automatic_mask(), ctx, automatic_mask()) == 68); // 79 avec les courroies
+    CHECK(minutes(automatic_mask(), ctx, automatic_mask()) == 72); // PA à 5 min par bobine (TRADA-29)
     Context five = full();
     five.spools = 0b11111;
     CHECK(minutes(select(five, Records {}, false) & essential_mask(), five, essential_mask()) == 30);

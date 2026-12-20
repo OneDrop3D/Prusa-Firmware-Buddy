@@ -140,7 +140,7 @@ bool MI_NOZZLE_CONTROL::on_item_selected(const OnItemSelectedArgs &args) {
 }
 
 MI_MPC_CALIBRATE::MI_MPC_CALIBRATE()
-    : IWindowMenuItem(_("Calibrate MPC model\nAbout 10 min, nozzle up to 200 °C"), &img::calibrate_white_16x16,
+    : IWindowMenuItem(_("Calibrate MPC model\nAbout 12 min, nozzle up to 200 °C") /* TRADA-29 : comme le registre (calib_registry_od3d.hpp) */, &img::calibrate_white_16x16,
         marlin_client::is_printing() ? is_enabled_t::no : is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
 void MI_MPC_CALIBRATE::Loop() {

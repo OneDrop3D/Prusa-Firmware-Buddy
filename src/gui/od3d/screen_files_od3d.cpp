@@ -615,6 +615,20 @@ void forget_file_infos() {
     }
 }
 
+namespace {
+
+    /// PAGES-3 : les caches n'ont que le chemin ; un autre montage (autre clé, ou la même modifiée ailleurs) les oublie. Suivi
+    /// ici, pas par dir_cache->mount, qui n'existe que si la fenêtre du dossier a eu sa place au tas
+    void follow_mount() {
+        static uint16_t seen = 0;
+        if (const uint16_t now = usb_mount(); now != seen) {
+            seen = now;
+            forget_file_infos();
+        }
+    }
+
+} // namespace
+
 bool open_gcode(AnyGcodeFormatReader &gcode, const char *path) {
     if (!gcode.open(path)) {
         return false;
@@ -1025,6 +1039,7 @@ void ScreenFiles::load(bool reuse) {
             dir_cache->mount = usb_mount();
         }
         folder_changes = usb_changes();
+        follow_mount(); // après la lecture : elle monte la clé
         perf::note(perf::Step::folder, start_ms, ticks_us() - start_us, perf::usb - usb_before);
         metric_record_custom(&metric_od3d_files, " dir=%ui,n=%ii", unsigned(ticks_diff(ticks_ms(), start_ms)), item_count());
     }
@@ -1866,6 +1881,7 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
     }
     const uint32_t start_ms = ticks_ms(), start_us = ticks_us();
     const perf::Usb usb_before = perf::usb;
+    follow_mount(); // la clé a pu changer sous un écran de Prusa ouvert par-dessus
     info = read_file_info(path.data()); // en général déjà lu par la grille (cache)
     // P-05 : le nom affiché, rangé après le chemin par la grille (open_preview) ; sinon (accueil) cherché dans le dossier
     const size_t len = strlen(path.data());

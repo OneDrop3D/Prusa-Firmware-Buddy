@@ -35,7 +35,11 @@ void draw_spool_calib(ui::Canvas &c, const SpoolCalibModel &m) {
     ui::button(c, p::button(T::tag_csv), { .label = ui::tr(N_("USB curves")), .accessory = m.csv_on ? ui::Accessory::toggle_on : ui::Accessory::toggle_off }, // un réglage oui/non
         ui::state(m.chrome.focus, T::tag_csv, m.enabled[T::tag_csv]));
 
-    ui::note(c, layout::note(SpoolCalibModel::note_lines), ui::raw(m.note.data()), style::Tone::neutral, SpoolCalibModel::note_lines);
+    if (m.foot.busy) {
+        ui::progress_note(c, layout::note(SpoolCalibModel::note_lines), m.foot.note, m.foot.percent, m.chrome.spin, SpoolCalibModel::note_lines);
+    } else {
+        ui::note(c, layout::note(SpoolCalibModel::note_lines), m.foot.note, m.foot.tone, SpoolCalibModel::note_lines);
+    }
 
     // DESIGN-32 : l'action en colonne 0, « Annuler » pendant la mesure ; « Effacer » en danger (STYLE.md § 6 et § 7)
     ui::button(c, p::button(T::tag_temp), action_button(m.cancels, N_("Start"), nullptr), ui::state(m.chrome.focus, T::tag_temp, m.enabled[T::tag_temp]));

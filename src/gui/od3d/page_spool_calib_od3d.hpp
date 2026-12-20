@@ -6,6 +6,7 @@
 #pragma once
 
 #include "layout_od3d.hpp"
+#include "page_calibrations_od3d.hpp" // MeasureFoot (CAL-8)
 #include "style_od3d.hpp"
 #include "ui_od3d.hpp"
 
@@ -27,7 +28,8 @@ struct SpoolCalibModel {
     std::array<char, 20> range {}; ///< « 215-180° »
     bool csv_on = false; ///< la bascule
     bool cancels = false; ///< l'action « Temp. min. » est « Annuler » (mesure en cours, DESIGN-32)
-    std::array<char, 96> note {}; ///< coupée en lignes par l'écran (measure::wrap)
+    std::array<char, 96> note {}; ///< tampon de foot.note, coupé en lignes par show_note()
+    MeasureFoot foot {}; ///< CAL-8 : la note avec son ton et son avancement (seuls note, tone, busy, percent servent ; 2 lignes)
     std::array<bool, tag_count> enabled {};
 };
 

@@ -1837,7 +1837,7 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
             start_session(flow.offered, flow.mask, false);
         } else if (tag == tag_a || tag == tag_b) {
             const uint32_t series = tag == tag_a ? cold_tests() : heat_tests();
-            start_session(flow.offered & series, flow.mask & series, true);
+            start_session(flow.offered & series, flow.mask & series, false); // déjà déclaré : pas redemandé
         } else if (tag == tag_c) {
             flow.stage = Stage::idle;
             Screens::Access()->close_screen();

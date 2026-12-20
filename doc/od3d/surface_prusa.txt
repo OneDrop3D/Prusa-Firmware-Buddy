@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 218 fichiers, +3286 -447 lignes, 813 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 219 fichiers, +3295 -447 lignes, 817 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 4	0	1	CMakeLists.txt
@@ -62,8 +62,9 @@
 11	0	5	src/common/gcode/gcode_reader_interface.hpp
 14	0	2	src/common/loadcell.cpp
 2	0	2	src/common/marlin_client.cpp
-31	16	12	src/common/marlin_print_preview.cpp
-44	12	28	src/common/marlin_server.cpp
+32	16	12	src/common/marlin_print_preview.cpp
+6	0	2	src/common/marlin_print_preview.hpp
+45	12	29	src/common/marlin_server.cpp
 11	0	3	src/common/media_prefetch/media_prefetch.cpp
 6	0	2	src/common/media_prefetch/media_prefetch.hpp
 15	2	5	src/common/power_panic.cpp
@@ -84,7 +85,7 @@
 3	0	1	src/gui/CMakeLists.txt
 2	2	2	src/gui/MItem_menus.cpp
 4	1	2	src/gui/MItem_menus.hpp
-42	1	12	src/gui/ScreenHandler.cpp
+43	1	13	src/gui/ScreenHandler.cpp
 11	1	4	src/gui/ScreenHandler.hpp
 1	1	1	src/gui/ScreenSelftest.cpp
 2	1	2	src/gui/ScreenSelftest.hpp

@@ -55,7 +55,7 @@ entiers, des largeurs en caractères (`n * style::char_w(style::font_body)`). Le
 | Sélection | `choice` | choix courant, ligne en réglage |
 | Textes | `text_strong` (titres, valeurs), `text` (libellés), `text_soft` (notes), `text_muted` (étiquettes, sous-titres), `text_faint` (**inactif seulement**) | |
 | États | `ok`/`ok_fill`, `warning`/`warning_fill`, `danger`/`text_danger`/`danger_fill` | coche, à faire, échec |
-| Courbes | `curve_blue`, `curve_green`, `curve_grey`, `band_green`, `band_tint`, `target` | dans un puits seulement |
+| Courbes | `curve_blue`, `curve_green`, `curve_grey`, `target` | dans un puits seulement |
 
 `style::Tone { neutral, accent, ok, warning, danger }` et `tone_color(t)` (pastille, contour), `tone_text(t)` (un
 texte de ce ton), `tone_fill(t)` (fond d'un bandeau).

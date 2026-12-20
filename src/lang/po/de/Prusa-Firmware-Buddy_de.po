@@ -12907,12 +12907,12 @@ msgid ""
 "Heaters delay\n"
 "After falling asleep, 0: immediately"
 msgstr ""
-"Heizungsverzug\n"
+"Heizung nach\n"
 "Nach dem Einschlafen, 0: sofort"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Heaters delay"
-msgstr "Heizungsverzug"
+msgstr "Heizung aus nach"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid ""

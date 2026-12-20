@@ -206,7 +206,7 @@ void ScreenCollisionTest::update() {
         } else if (st.best_g < st.threshold_g) {
             message = _("No hit strong enough: strongest %d g, %d g needed. Tap harder.").formatted(params, int(st.best_g), int(st.threshold_g));
         } else {
-            message = _("%d of %d hits seen. Retry, with taps 1 s apart.").formatted(params, int(st.hits), int(st.needed));
+            message = _("Hits seen: %d of %d. Retry, with taps 1 s apart.").formatted(params, int(st.hits), int(st.needed));
         }
         show_note(*this, model.foot, message_text, message, tone);
     }

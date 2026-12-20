@@ -1133,7 +1133,7 @@ namespace {
         // MMU muet pendant la série (flash par l'USB avant...) : ses tests sont reportés, pas en échec
         if (const int later = std::popcount(assistant::postponed() & flow.started); later > 0) {
             char line[96];
-            _("MMU not answering: %d tests postponed, still to do.").copyToRAM(line, sizeof(line));
+            _("MMU not answering. Tests postponed, still to do: %d.").copyToRAM(line, sizeof(line));
             w.add("\n");
             w.add(line, later);
         }
@@ -1518,13 +1518,13 @@ void ScreenCalibAssistant::show() {
         // Une ligne (retour du 24/11) : les deux séries et leur durée ; les K déjà mesurés sont au détail du PA
         [[maybe_unused]] const uint32_t cold = flow.mask & cold_tests(), heat = flow.mask & heat_tests(); // INDX : pas de « heat »
         text = !flow.mask ? _("Nothing to calibrate. Touch a test to add it.")
-            : flow.boot   ? _("New in this firmware: %d tests, ~%d min").formatted(info_params, std::popcount(flow.mask), int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
-            : flow.quick  ? _("Essential calibrations: %d tests, ~%d min").formatted(info_params, std::popcount(flow.mask), int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
+            : flow.boot   ? _("New in this firmware. Tests: %d, ~%d min").formatted(info_params, std::popcount(flow.mask), int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
+            : flow.quick  ? _("Essential calibrations. Tests: %d, ~%d min").formatted(info_params, std::popcount(flow.mask), int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
 #if HAS_LOADCELL() && HAS_MMU2()
-                          : _("Accel. %d tests ~%d min \xC2\xB7 Heating %d tests ~%d min")
+                          : _("Accel. tests: %d, ~%d min \xC2\xB7 Heating: %d, ~%d min")
                                 .formatted(info_params, std::popcount(cold), int(calib_registry::minutes(cold, ctx)), std::popcount(heat), int(calib_registry::minutes(heat, ctx, redo_tests())));
 #else
-                          : _("Accel. %d tests ~%d min").formatted(info_params, std::popcount(cold), int(calib_registry::minutes(cold, ctx))); // INDX : pas de série « Chauffe »
+                          : _("Accel. tests: %d, ~%d min").formatted(info_params, std::popcount(cold), int(calib_registry::minutes(cold, ctx))); // INDX : pas de série « Chauffe »
 #endif
         break;
     }

@@ -7815,7 +7815,7 @@ msgstr "Estado"
 
 #: src/gui/MItem_mmu.hpp:176 src/gui/MItem_tools.hpp:74
 msgid "Stealth Mode"
-msgstr "Modo Silencioso"
+msgstr "Modo sigiloso"
 
 #: src/gui/screen_menu_steel_sheets.hpp:107
 msgid "Steel Sheets"
@@ -12826,8 +12826,8 @@ msgstr "Deriva: %.1f mm, habitual %.1f ± %.1f"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
-msgid "%.1f ± %.1f mm, %u changes"
-msgstr "%.1f ± %.1f mm, %u cambios"
+msgid "%.1f ± %.1f mm, changes: %u"
+msgstr "%.1f ± %.1f mm, cambios: %u"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "MMU speed"
@@ -12915,16 +12915,16 @@ msgstr "Nada que calibrar. Toca una prueba para añadirla."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Skip this test"
-msgstr "Omitir prueba"
+msgstr "Saltar prueba"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Skipped: still to do next time."
-msgstr "Omitida: queda para la próxima vez."
+msgstr "Saltada: queda para la próxima vez."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Finished: %d OK, %d failed, %d skipped. Touch a test for its numbers."
 msgstr ""
-"Terminado: %d OK, %d fallidas, %d omitidas. Toca una prueba para ver sus "
+"Terminado: %d OK, %d fallidas, %d saltadas. Toca una prueba para ver sus "
 "cifras."
 
 #: src/feature/od3d/live_od3d.hpp
@@ -13056,8 +13056,8 @@ msgstr ""
 " al subir, ~10 min."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "MMU not answering: %d tests postponed, still to do."
-msgstr "MMU mudo: %d pruebas aplazadas, quedan por hacer."
+msgid "MMU not answering. Tests postponed, still to do: %d."
+msgstr "MMU mudo. Pruebas aplazadas, por hacer: %d."
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "Homing without the accelerometer, please wait..."
@@ -13315,7 +13315,7 @@ msgstr "--: sin filtro en este eje, o sin vibración incluso sin él."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Finished: %d OK, %d failed, %d skipped."
-msgstr "Terminado: %d OK, %d fallidas, %d omitidas."
+msgstr "Terminado: %d OK, %d fallidas, %d saltadas."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "filter removes"
@@ -13330,8 +13330,8 @@ msgid "Filter check:"
 msgstr "Comp. del filtro:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Accel. %d tests ~%d min · Heating %d tests ~%d min"
-msgstr "Acel. %d pruebas ~%d min · Calor %d pruebas ~%d min"
+msgid "Accel. tests: %d, ~%d min · Heating: %d, ~%d min"
+msgstr "Pruebas acel.: %d, ~%d min · Calor: %d, ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Summary"
@@ -13362,8 +13362,8 @@ msgid "Axis %c: the filter removes %d%% of the ringing"
 msgstr "Eje %c: el filtro quita el %d%% de la vibración"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "New in this firmware: %d tests, ~%d min"
-msgstr "Nuevo en este firmware: %d pruebas, ~%d min"
+msgid "New in this firmware. Tests: %d, ~%d min"
+msgstr "Nuevo en este firmware. Pruebas: %d, ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Fans:"
@@ -13524,7 +13524,7 @@ msgid ""
 "The accelerometer in the printhead does not answer. Continue to try again, "
 "or Skip its tests."
 msgstr ""
-"El acelerómetro del cabezal no responde. Continuar para reintentar u Omitir "
+"El acelerómetro del cabezal no responde. Continuar para reintentar o Saltar "
 "sus pruebas."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -13783,8 +13783,8 @@ msgstr ""
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
-msgid "Accel. %d tests ~%d min"
-msgstr "Acel. %d pruebas ~%d min"
+msgid "Accel. tests: %d, ~%d min"
+msgstr "Pruebas acel.: %d, ~%d min"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid ""
@@ -13804,13 +13804,13 @@ msgstr ""
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
-msgid "Essential calibrations: %d tests, ~%d min"
-msgstr "Calibraciones esenciales: %d pruebas, ~%d min"
+msgid "Essential calibrations. Tests: %d, ~%d min"
+msgstr "Calibraciones esenciales. Pruebas: %d, ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
 msgid "~%d min left"
-msgstr "quedan ~%d min"
+msgstr "aún ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
@@ -14368,8 +14368,8 @@ msgstr ""
 "Ningún golpe bastante fuerte: máx. %d g, hacen falta %d g. Más fuerte."
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid "%d of %d hits seen. Retry, with taps 1 s apart."
-msgstr "%d de %d golpes detectados. Reintente, cada 1 s."
+msgid "Hits seen: %d of %d. Retry, with taps 1 s apart."
+msgstr "Golpes detectados: %d de %d. Reintenta, cada 1 s."
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Theme added"

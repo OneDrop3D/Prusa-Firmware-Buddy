@@ -7809,7 +7809,7 @@ msgstr "Stato"
 
 #: src/gui/MItem_mmu.hpp:176 src/gui/MItem_tools.hpp:74
 msgid "Stealth Mode"
-msgstr "Modo Silenzioso"
+msgstr "Modo furtivo"
 
 #: src/gui/screen_menu_steel_sheets.hpp:107
 msgid "Steel Sheets"
@@ -12816,8 +12816,8 @@ msgstr "Deriva: %.1f mm, di solito %.1f ± %.1f"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
-msgid "%.1f ± %.1f mm, %u changes"
-msgstr "%.1f ± %.1f mm, %u cambi"
+msgid "%.1f ± %.1f mm, changes: %u"
+msgstr "%.1f ± %.1f mm, cambi: %u"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "MMU speed"
@@ -13045,8 +13045,8 @@ msgstr ""
 "salita, ~10 min."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "MMU not answering: %d tests postponed, still to do."
-msgstr "MMU non risponde: %d test rinviati, da fare."
+msgid "MMU not answering. Tests postponed, still to do: %d."
+msgstr "MMU non risponde. Test rinviati, da fare: %d."
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "Homing without the accelerometer, please wait..."
@@ -13323,8 +13323,8 @@ msgid "Filter check:"
 msgstr "Verifica filtro:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Accel. %d tests ~%d min · Heating %d tests ~%d min"
-msgstr "Accel. %d test ~%d min · Riscaldo %d test ~%d min"
+msgid "Accel. tests: %d, ~%d min · Heating: %d, ~%d min"
+msgstr "Test accel.: %d, ~%d min · Riscaldo: %d, ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Summary"
@@ -13355,8 +13355,8 @@ msgid "Axis %c: the filter removes %d%% of the ringing"
 msgstr "Asse %c: il filtro toglie il %d%% delle vibrazioni"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "New in this firmware: %d tests, ~%d min"
-msgstr "Novità di questo firmware: %d test, ~%d min"
+msgid "New in this firmware. Tests: %d, ~%d min"
+msgstr "Novità di questo firmware. Test: %d, ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Fans:"
@@ -13776,8 +13776,8 @@ msgstr ""
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
-msgid "Accel. %d tests ~%d min"
-msgstr "Accel. %d test ~%d min"
+msgid "Accel. tests: %d, ~%d min"
+msgstr "Test accel.: %d, ~%d min"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid ""
@@ -13797,13 +13797,13 @@ msgstr ""
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
-msgid "Essential calibrations: %d tests, ~%d min"
-msgstr "Calibrazioni essenziali: %d test, ~%d min"
+msgid "Essential calibrations. Tests: %d, ~%d min"
+msgstr "Calibrazioni essenziali. Test: %d, ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
 msgid "~%d min left"
-msgstr "~%d min rimasti"
+msgstr "ancora ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
@@ -14363,8 +14363,8 @@ msgstr ""
 "Nessun urto abbastanza forte: max %d g, servono %d g. Colpisci più forte."
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid "%d of %d hits seen. Retry, with taps 1 s apart."
-msgstr "%d di %d urti visti. Riprova, a 1 s di distanza."
+msgid "Hits seen: %d of %d. Retry, with taps 1 s apart."
+msgstr "Urti visti: %d di %d. Riprova, a 1 s di distanza."
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Theme added"
@@ -15891,7 +15891,7 @@ msgstr ""
 "Fine e riavvia la stampa."
 
 msgid "Unlock the printer"
-msgstr "Sblocca la stampante"
+msgstr "Sbriglia la stampante"
 
 msgid ""
 "Speed limits\n"

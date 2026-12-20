@@ -10873,10 +10873,10 @@ msgstr ""
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid ""
 "Slow cool-down\n"
-"Touch to stop it"
+"Bed drops in steps"
 msgstr ""
 "Powolne chłodzenie\n"
-"Dotknij, aby zatrzymać"
+"Spada stopniami"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Stop the slow cool-down? The bed heater turns off."
@@ -15404,3 +15404,8 @@ msgstr "Kod wygasł. Zacznij ponownie."
 #: src/gui/od3d/page_temperatures_od3d.cpp
 msgid "Print filtration"
 msgstr "Filtracja druku"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+#, c-format
+msgid "%u°C, %u min"
+msgstr "%u°C, %u min"

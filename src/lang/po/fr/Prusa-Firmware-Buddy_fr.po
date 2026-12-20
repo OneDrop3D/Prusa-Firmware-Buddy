@@ -10891,8 +10891,12 @@ msgid "Material recipes\nChamber ceiling or slow cool-down"
 msgstr "Recettes par matière\nPlafond de chambre ou descente douce"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
-msgid "Slow cool-down\nTouch to stop it"
-msgstr "Descente douce\nTouchez pour l'arrêter"
+msgid ""
+"Slow cool-down\n"
+"Bed drops in steps"
+msgstr ""
+"Descente douce\n"
+"Baisse par paliers"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Stop the slow cool-down? The bed heater turns off."
@@ -14975,3 +14979,8 @@ msgstr "Code expiré. Recommencez."
 #: src/gui/od3d/page_temperatures_od3d.cpp
 msgid "Print filtration"
 msgstr "Filtr. impression"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+#, c-format
+msgid "%u°C, %u min"
+msgstr "%u°C, %u min"

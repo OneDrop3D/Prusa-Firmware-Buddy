@@ -72,16 +72,15 @@ void MI_CLIMATE_RECIPES::click(IWindowMenu &) {
 
 MI_SOFT_COOLDOWN_STATE::MI_SOFT_COOLDOWN_STATE()
     : MenuItemAutoUpdatingLabel(
-        _("Slow cool-down\nTouch to stop it"),
+        _("Slow cool-down\nBed drops in steps"),
         [this](const std::span<char> &buffer) {
             const uint32_t v = value();
             if (!(v >> 31)) {
                 _("Off").copyToRAM(buffer.data(), buffer.size());
                 return;
             }
-            snprintf(buffer.data(), buffer.size(), "%u\xC2\xB0"
-                                                   "C %u min",
-                unsigned((v >> 16) & 0x7fff), unsigned(v & 0xffff));
+            StringViewUtf8Parameters<16> params; // H02-3 : l'unité des minutes se traduit
+            _("%u°C, %u min").formatted(params, unsigned((v >> 16) & 0x7fff), unsigned(v & 0xffff)).copyToRAM(buffer.data(), buffer.size());
         },
         [](auto *) -> uint32_t { return packed_status(); }) {
     SetIconId(&img::heatbed_16x16);

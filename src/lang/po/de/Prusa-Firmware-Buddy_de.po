@@ -12016,12 +12016,8 @@ msgstr ""
 "Mit vorgeladener Spule"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid ""
-"Start the measurement\n"
-"About 1 minute, cold nozzle OK"
-msgstr ""
-"Messung starten\n"
-"Ca. 1 Minute, kalte Düse möglich"
+msgid "Reset and measure\nThe spool is inserted twice"
+msgstr "Zurücksetzen und messen\nSpule wird 2x eingeführt"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Last measurement"
@@ -12519,12 +12515,12 @@ msgid "Measured, but not applied by the MMU"
 msgstr "Gemessen, aber von MMU nicht übernommen"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid ""
-"The MMU pushes the spool of slot %d to the extruder, slowly after 341 mm "
-"(normal during the measurement), then unloads it. Is that spool preloaded?"
-msgstr ""
-"Die MMU schiebt die Spule von Slot %d zum Extruder, nach 341 mm langsam "
-"(normal bei der Messung), und entlädt sie dann. Ist diese Spule vorgeladen?"
+msgid "The MMU inserts the spool of slot %d twice, up to the extruder and back, slowly after 341 mm (normal). Is that spool preloaded?"
+msgstr "Die MMU führt die Spule von Slot %d 2x bis zum Extruder und zurück, nach 341 mm langsam (normal). Ist diese Spule vorgeladen?"
+
+#: src/gui/od3d/screen_ptfe_od3d.cpp
+msgid "A spool is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"
+msgstr "Eine Spule ist noch in der Düse. Die Düse heizt nur zum Entladen, dann läuft die Messung ohne Heizen. Fortfahren?"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Not applied: MMU %u mm, asked %u"

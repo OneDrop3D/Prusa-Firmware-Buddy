@@ -1,6 +1,7 @@
 /// @file
-/// OneDrop3D (F41) : Réglages › Matériel › MMU › « Mesurer automatiquement » (feature/od3d/ptfe_od3d.hpp) : longueur
-/// actuelle, « Lancer la mesure » (choix de la bobine, confirmation, M1999 B1 P<n>), résultat de la dernière mesure.
+/// OneDrop3D (F41) : Calibrage de l'imprimante › « Longueur du tube du MMU » et Réglages › Matériel › MMU › « Mesurer
+/// automatiquement » (feature/od3d/ptfe_od3d.hpp) : longueur actuelle, résultat de la dernière mesure, « Réinitialiser
+/// et mesurer » (choix de la bobine, confirmation, M1999 B1 P<n>).
 /// Menu de Prusa dessiné en style G (menu_od3d) : doigt et molette ; aucun windowEvent redéfini.
 #pragma once
 
@@ -38,7 +39,8 @@ public:
     void click(IWindowMenu &) override;
 };
 
-/// « Dernière mesure » et son résultat en 2e ligne, mis à jour à chaque changement
+/// « Dernière mesure » et son résultat en 2e ligne, mis à jour à chaque changement ; après un redémarrage, la dernière
+/// réussie (OD3D Calib Values)
 class MI_PTFE_RESULT final : public IWindowMenuItem {
 public:
     MI_PTFE_RESULT();
@@ -52,7 +54,7 @@ private:
     std::array<char, 112> text {};
 };
 
-class ScreenPtfe final : public BasicScreenMenu<MI_PTFE_LENGTH_NOW, MI_PTFE_START, MI_PTFE_RESULT> {
+class ScreenPtfe final : public BasicScreenMenu<MI_PTFE_LENGTH_NOW, MI_PTFE_RESULT, MI_PTFE_START> {
 public:
     ScreenPtfe();
 };

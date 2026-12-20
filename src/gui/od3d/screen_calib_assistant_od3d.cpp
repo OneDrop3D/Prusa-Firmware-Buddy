@@ -1934,6 +1934,12 @@ void MI_CALIB_TEST::printExtension(Rect16 extension_rect, Color color_text, Colo
 // style-fin
 
 void MI_CALIB_TEST::click(IWindowMenu &) {
+#if HAS_LOADCELL() && HAS_MMU2()
+    if (test == Test::mmu_ptfe && !calibration_assistant_active()) {
+        open_screen<ScreenPtfe>(); // retour du 20/12 : son résultat et un bouton, pas les tuiles des autres calibrations
+        return;
+    }
+#endif
     open_calibration_assistant(true, test_bit(test));
 }
 

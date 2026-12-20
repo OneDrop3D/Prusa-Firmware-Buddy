@@ -11629,8 +11629,8 @@ msgid "Measure automatically\nWith a preloaded spool"
 msgstr "Mesurer automatiquement\nAvec une bobine préchargée"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid "Start the measurement\nAbout 1 minute, cold nozzle OK"
-msgstr "Lancer la mesure\nEnviron 1 minute, buse froide possible"
+msgid "Reset and measure\nThe spool is inserted twice"
+msgstr "Réinitialiser et mesurer\nLa bobine est introduite 2 fois"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Last measurement"
@@ -12034,8 +12034,12 @@ msgid "Measured, but not applied by the MMU"
 msgstr "Mesuré, mais le MMU ne l'a pas pris"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid "The MMU pushes the spool of slot %d to the extruder, slowly after 341 mm (normal during the measurement), then unloads it. Is that spool preloaded?"
-msgstr "Le MMU pousse la bobine de l'emplacement %d jusqu'à l'extrudeur, lentement après 341 mm (normal pendant la mesure), puis la décharge. Cette bobine est-elle préchargée ?"
+msgid "The MMU inserts the spool of slot %d twice, up to the extruder and back, slowly after 341 mm (normal). Is that spool preloaded?"
+msgstr "Le MMU introduit 2 fois la bobine de l'emplacement %d jusqu'à l'extrudeur, lentement après 341 mm (normal), puis la ramène. Cette bobine est-elle préchargée ?"
+
+#: src/gui/od3d/screen_ptfe_od3d.cpp
+msgid "A spool is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"
+msgstr "Une bobine est encore dans la buse. La buse chauffe seulement pour la sortir, puis la mesure se fait sans chauffer. Continuer ?"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Not applied: MMU %u mm, asked %u"

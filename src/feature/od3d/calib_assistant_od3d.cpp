@@ -436,8 +436,10 @@ namespace {
         const auto loaded = VirtualToolIndex::currently_selected_opt();
         const bool prints = s.test == Test::pa || s.test == Test::min_temp;
         const bool needs_load = (prints || s.test == Test::e_jump) && filament_memory::loaded_slot() != s.slot; // F43
+        // Tests du MMU à froid : la buse ne chauffe que si un capteur voit vraiment du filament à sortir (retour du 20/12)
+        const bool filament_seen = nozzle_expansion::filament_loaded() || MMU2::mmu2.FindaDetectsFilament();
         // Matière inconnue : pas de déchargement, M702 la demanderait en pleine série ; le test refuse de lui-même
-        const bool needs_unload = (((s.test == Test::mmu_ptfe || s.test == Test::mmu_speed) && loaded) || (s.test == Test::nozzle_expansion && nozzle_expansion::filament_loaded())) // M2003 : buse vide
+        const bool needs_unload = (((s.test == Test::mmu_ptfe || s.test == Test::mmu_speed) && loaded && filament_seen) || (s.test == Test::nozzle_expansion && nozzle_expansion::filament_loaded())) // M2003 : buse vide
             && filament_memory::slot_to_unload();
         if (needs_load || needs_unload) {
             char filament[16];

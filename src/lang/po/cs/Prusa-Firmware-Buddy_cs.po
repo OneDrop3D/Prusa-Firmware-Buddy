@@ -11700,12 +11700,8 @@ msgstr ""
 "S předzavedenou cívkou"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid ""
-"Start the measurement\n"
-"About 1 minute, cold nozzle OK"
-msgstr ""
-"Spustit měření\n"
-"Asi 1 minuta, studená tryska OK"
+msgid "Reset and measure\nThe spool is inserted twice"
+msgstr "Resetovat a změřit\nCívka se zavede dvakrát"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Last measurement"
@@ -12193,12 +12189,12 @@ msgid "Measured, but not applied by the MMU"
 msgstr "Změřeno, ale MMU nepoužila"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid ""
-"The MMU pushes the spool of slot %d to the extruder, slowly after 341 mm "
-"(normal during the measurement), then unloads it. Is that spool preloaded?"
-msgstr ""
-"MMU zatlačí cívku ze slotu %d k extruderu, po 341 mm pomalu (při měření "
-"normální), a pak ji vyjme. Je ta cívka předzavedená?"
+msgid "The MMU inserts the spool of slot %d twice, up to the extruder and back, slowly after 341 mm (normal). Is that spool preloaded?"
+msgstr "MMU dvakrát zavede cívku ze slotu %d k extruderu a zpět, po 341 mm pomalu (normální). Je ta cívka předzavedená?"
+
+#: src/gui/od3d/screen_ptfe_od3d.cpp
+msgid "A spool is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"
+msgstr "V trysce je ještě filament. Tryska se zahřeje jen kvůli vyjmutí, měření pak běží bez ohřevu. Pokračovat?"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Not applied: MMU %u mm, asked %u"

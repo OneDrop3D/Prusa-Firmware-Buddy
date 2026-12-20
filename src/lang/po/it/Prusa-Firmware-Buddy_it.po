@@ -11920,12 +11920,8 @@ msgstr ""
 "Con una bobina precaricata"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid ""
-"Start the measurement\n"
-"About 1 minute, cold nozzle OK"
-msgstr ""
-"Avvia misura\n"
-"Circa 1 minuto, ugello freddo ok"
+msgid "Reset and measure\nThe spool is inserted twice"
+msgstr "Azzera e misura\nLa bobina viene inserita 2 volte"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Last measurement"
@@ -12423,13 +12419,12 @@ msgid "Measured, but not applied by the MMU"
 msgstr "Misurato, ma non applicato dall'MMU"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid ""
-"The MMU pushes the spool of slot %d to the extruder, slowly after 341 mm "
-"(normal during the measurement), then unloads it. Is that spool preloaded?"
-msgstr ""
-"L'MMU spinge la bobina dello slot %d fino all'estrusore, lentamente dopo 341"
-" mm (normale durante la misura), poi la scarica. Questa bobina è "
-"precaricata?"
+msgid "The MMU inserts the spool of slot %d twice, up to the extruder and back, slowly after 341 mm (normal). Is that spool preloaded?"
+msgstr "L'MMU inserisce 2 volte la bobina dello slot %d fino all'estrusore e la riporta, lentamente dopo 341 mm (normale). Questa bobina è precaricata?"
+
+#: src/gui/od3d/screen_ptfe_od3d.cpp
+msgid "A spool is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"
+msgstr "Una bobina è ancora nell'ugello. L'ugello scalda solo per scaricarla, poi la misura avviene senza scaldare. Continuare?"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Not applied: MMU %u mm, asked %u"

@@ -26,7 +26,7 @@
  *#### Parameters
  *
  * - `B1` - mesure la distance FINDA → capteur de l'extrudeur avec la bobine préchargée de l'emplacement P (0 par
- *          défaut), par le test de chargement de Prusa (buse froide permise), puis écrit la longueur avec sa marge
+ *          défaut), par deux fois le test de chargement de Prusa (buse froide permise), puis écrit la longueur avec sa marge
  *          dans le MMU (registre 0x22). Refusé pendant une impression, MMU pas prêt, capteur de l'extrudeur absent ou
  *          en panne, filament dans l'extrudeur ou dans le sélecteur.
  * - `L` - écrit cette longueur (mm) dans le MMU puis la relit (menu « Tube PTFE avant ») ; affiche les deux valeurs.
@@ -42,7 +42,12 @@ void PrusaGcodeSuite::M1999() {
         return;
     }
     if (parser.seenval('B') && parser.value_bool()) {
-        pt::measure(parser.byteval('P', 0));
+        if (pt::measure(parser.byteval('P', 0)) == pt::Result::saved) {
+            // Relu par l'écran de la mesure après un redémarrage ; mêmes cases que la fin d'une série (capture)
+            const pt::Status s = pt::status();
+            using od3d::calib_registry::no_value;
+            od3d::calib_assistant::store_values(size_t(od3d::calib_registry::Test::mmu_ptfe), { { int16_t(s.saved_mm), int16_t(s.measured_mm), no_value, no_value } });
+        }
         od3d::calib_assistant::on_measured(od3d::calib_registry::Test::mmu_ptfe); // CALIB-10
     }
     const pt::Status s = pt::status();

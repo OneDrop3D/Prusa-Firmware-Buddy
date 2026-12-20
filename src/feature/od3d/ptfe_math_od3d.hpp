@@ -107,4 +107,10 @@ private:
     uint16_t last = 0;
 };
 
+/// Un chargement de plus après un premier réussi : la distance la plus courte des deux (la longueur ne doit jamais
+/// dépasser le capteur) ; s'il échoue, la mesure échoue
+constexpr Tracker::Outcome shortest(const Tracker::Outcome &first, const Tracker::Outcome &again) {
+    return again.result != Result::saved || again.measured_mm < first.measured_mm ? again : first;
+}
+
 } // namespace od3d::ptfe

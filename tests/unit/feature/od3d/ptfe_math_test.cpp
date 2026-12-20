@@ -55,6 +55,14 @@ TEST_CASE("tube PTFE : longueur sous la distance mesurée") {
     CHECK_FALSE(bowden_length(max_mm + 1).has_value());
 }
 
+TEST_CASE("tube PTFE : deux chargements, le plus court compte, un échec l'emporte") {
+    const auto a = load(0, 520), b = load(0, 500);
+    REQUIRE(b.measured_mm < a.measured_mm);
+    CHECK(shortest(a, b).saved_mm == b.saved_mm);
+    CHECK(shortest(b, a).saved_mm == b.saved_mm);
+    CHECK(shortest(a, { Result::no_trigger, 0, 0 }).result == Result::no_trigger);
+}
+
 TEST_CASE("tube PTFE : la position cumulée de la poulie ne compte pas, seul son chemin dans l'avance lente") {
     // Même tube de 520 mm, poulie partie de n'importe où (y compris négative, relue en uint16, qui repasse par 0)
     for (const uint16_t base : { uint16_t(0), uint16_t(1234), uint16_t(65000), uint16_t(65535 - 400) }) {

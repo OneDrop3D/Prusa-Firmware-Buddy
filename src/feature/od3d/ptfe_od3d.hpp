@@ -5,7 +5,8 @@
 /// Prusa (M1704 : jusqu'aux engrenages de l'extrudeur, buse froide permise, puis déchargement vers le MMU) pousse la
 /// bobine préchargée de cet emplacement. Pendant ce temps, step() suit l'avance lente du MMU et la position de la poulie
 /// (registre 0x1a, lue à chaque interrogation) jusqu'à ce que le capteur de l'extrudeur voie le filament ;
-/// ptfe_math_od3d.hpp (Tracker) en tire la distance et la longueur, écrite dans le registre 0x22. En cas d'échec,
+/// ptfe_math_od3d.hpp (Tracker) en tire la distance et la longueur, écrite dans le registre 0x22. Deux chargements à la
+/// suite (demande du 20/12), le plus court compte ; rien ne chauffe. En cas d'échec,
 /// l'ancienne longueur est remise. Pendant la mesure, le filament ralentit donc toujours à 341 mm : c'est voulu.
 /// Pas d'étalonnage de Prusa à réutiliser : le firmware du MMU parle d'« autotuning » dans un commentaire, sans code.
 #pragma once
@@ -15,6 +16,7 @@
 namespace od3d::ptfe {
 
 inline constexpr uint8_t slots = 5; ///< MMU3 : emplacements 0 à 4
+inline constexpr uint8_t loads = 2; ///< chargements d'une mesure
 
 enum class Result : uint8_t {
     none, ///< pas encore mesuré depuis le démarrage

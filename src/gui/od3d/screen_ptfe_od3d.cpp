@@ -1,11 +1,14 @@
 /// @file
 #include "screen_ptfe_od3d.hpp"
 
+#include "screen_calib_assistant_od3d.hpp"
 #include "screen_mmu_od3d.hpp"
 
 #include <common/marlin_vars.hpp>
 #include <cstdio>
 #include <cstring>
+#include <feature/od3d/calib_assistant_od3d.hpp>
+#include <feature/od3d/nozzle_expansion_od3d.hpp>
 #include <feature/od3d/ptfe_od3d.hpp>
 #include <i18n.h>
 #include <img_resources.hpp>
@@ -25,8 +28,15 @@ namespace {
         chosen_slot = slot;
         StringViewUtf8Parameters<4> params;
         // Retour du 22/11 : « ça ralentit toujours au même endroit » pendant la mesure, c'est voulu : on le dit avant
-        const string_view_utf8 question = _("The MMU pushes the spool of slot %d to the extruder, slowly after 341 mm (normal during the measurement), then unloads it. Is that spool preloaded?").formatted(params, slot + 1);
+        const string_view_utf8 question = _("The MMU inserts the spool of slot %d twice, up to the extruder and back, slowly after 341 mm (normal). Is that spool preloaded?").formatted(params, slot + 1);
         if (MsgBoxQuestion(question, Responses_YesNo) != Response::Yes) {
+            return false;
+        }
+        // La seule chauffe : sortir une bobine restée dans la buse, coupée avant la mesure (retour du 20/12). Pas sortie :
+        // M1999 refuse et dit pourquoi
+        if (nozzle_expansion::filament_loaded()
+            && (MsgBoxQuestion(_("A spool is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"), Responses_YesNo) != Response::Yes
+                || !try_gcode("M702 W2") || !try_gcode("M104 S0"))) {
             return false;
         }
         char gcode[16];
@@ -83,11 +93,16 @@ MI_PTFE_LENGTH_NOW::MI_PTFE_LENGTH_NOW()
 }
 
 MI_PTFE_START::MI_PTFE_START()
-    : IWindowMenuItem(_("Start the measurement\nAbout 1 minute, cold nozzle OK"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Reset and measure\nThe spool is inserted twice"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_PTFE_START::click(IWindowMenu &) {
     if (marlin_client::is_printing()) {
         MsgBoxWarning(_("Not while printing."), Responses_Ok);
+        return;
+    }
+    if (calibration_assistant_active() || marlin_vars().is_processing.get()) {
+        // Le déchargement chauffe : jamais pendant une série ni avant « Retirez l'accéléromètre »
+        MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
         return;
     }
     // Titre court : l'en-tête n'en montre que 16 caractères (heure sur 12 h), 19 sur 24 h
@@ -104,7 +119,12 @@ void MI_PTFE_RESULT::Loop() {
 }
 
 void MI_PTFE_RESULT::show() {
-    const pt::Status s = pt::status();
+    pt::Status s = pt::status();
+    if (s.result == pt::Result::none) {
+        if (const auto kept = calib_assistant::stored_values(size_t(calib_registry::Test::mmu_ptfe)).v; kept[0] > 0) {
+            s = { pt::Result::saved, uint16_t(kept[1]), uint16_t(kept[0]), 0 };
+        }
+    }
     const bool not_applied = s.result == pt::Result::not_applied;
     const uint32_t key = (uint32_t(s.result) << 24) | (uint32_t(not_applied ? s.mmu_mm : s.measured_mm) << 12) | s.saved_mm; // mm ≤ 4095 : 12 bits chacun
     if (key == shown_key) {

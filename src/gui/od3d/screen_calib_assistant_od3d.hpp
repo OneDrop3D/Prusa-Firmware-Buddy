@@ -116,7 +116,7 @@ private:
 
 /// Calibrage de l'imprimante › une calibration essentielle (ou, dans les avancées, le PA par bobine) :
 /// son nom simple et sa durée, son état à droite (fait le jj/mm, à faire, échec ; par bobine : combien restent) ; le
-/// toucher la refait seule. Cachée si sans objet ici.
+/// toucher la refait seule (tube PTFE : son écran, ScreenPtfe). Cachée si sans objet ici.
 /// Valeur sur 14 caractères (pas les 22 de WI_LAMBDA_LABEL_t) : le nom garde sa place
 class MI_CALIB_TEST : public IWindowMenuItem {
 public:

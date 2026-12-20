@@ -29,6 +29,24 @@ namespace {
         return FSensors_instance().sensor_state(LogicalFilamentSensor::extruder);
     }
 
+    /// Ce qui empêche un chargement, none sinon
+    Result refusal(uint8_t slot) {
+        if (marlin_server::is_printing()) {
+            return Result::refused_printing;
+        }
+        if (slot >= slots || MMU2::mmu2.State() != MMU2::xState::Active) {
+            return Result::refused_mmu;
+        }
+        switch (extruder_sensor()) {
+        case FilamentSensorState::NoFilament:
+            return MMU2::mmu2.FindaDetectsFilament() ? Result::refused_selector : Result::none;
+        case FilamentSensorState::HasFilament:
+            return Result::refused_extruder;
+        default:
+            return Result::refused_sensor;
+        }
+    }
+
     Result finish(Result result, uint16_t measured = 0, uint16_t saved = 0, uint16_t mmu = 0) {
         last_measured = measured;
         last_saved = saved;
@@ -63,22 +81,8 @@ void forget() {
 }
 
 Result measure(uint8_t slot) {
-    if (marlin_server::is_printing()) {
-        return finish(Result::refused_printing);
-    }
-    if (slot >= slots || MMU2::mmu2.State() != MMU2::xState::Active) {
-        return finish(Result::refused_mmu);
-    }
-    switch (extruder_sensor()) {
-    case FilamentSensorState::NoFilament:
-        break;
-    case FilamentSensorState::HasFilament:
-        return finish(Result::refused_extruder);
-    default:
-        return finish(Result::refused_sensor);
-    }
-    if (MMU2::mmu2.FindaDetectsFilament()) {
-        return finish(Result::refused_selector);
+    if (const Result r = refusal(slot); r != Result::none) {
+        return finish(r);
     }
 
     const uint16_t before = MMU2::mmu2.BowdenLength();
@@ -89,13 +93,23 @@ Result measure(uint8_t slot) {
         return finish(Result::refused_mmu);
     }
     finish(Result::running);
-    tracker = {};
-    armed = true;
     live::set(N_("MMU pushes slot %d to the head sensor and back"), slot + 1);
-    MMU2::mmu2.loading_test(slot); // Prusa : charge jusqu'aux engrenages puis décharge vers le MMU, erreurs comprises
-    armed = false;
-
-    const Tracker::Outcome o = tracker.outcome(fast);
+    Tracker::Outcome o {};
+    for (uint8_t load = 0; load < loads; ++load) {
+        if (const Result r = refusal(slot); r != Result::none) {
+            o = { r, 0, 0 }; // pas revenu au MMU après le premier chargement, ou MMU redémarré
+            break;
+        }
+        tracker = {};
+        armed = true;
+        MMU2::mmu2.loading_test(slot); // Prusa : charge jusqu'aux engrenages puis décharge vers le MMU, erreurs comprises
+        armed = false;
+        const Tracker::Outcome again = tracker.outcome(fast);
+        o = load ? shortest(o, again) : again;
+        if (o.result != Result::saved) {
+            break;
+        }
+    }
     if (o.result != Result::saved) {
         // Échec : l'ancienne longueur revient (le registre est persistant dans le MMU)
         if (valid_length(before)) {

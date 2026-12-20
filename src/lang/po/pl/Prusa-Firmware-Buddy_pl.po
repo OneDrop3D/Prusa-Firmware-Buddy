@@ -11809,12 +11809,8 @@ msgstr ""
 "Z załadowaną wstępnie szpulą"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid ""
-"Start the measurement\n"
-"About 1 minute, cold nozzle OK"
-msgstr ""
-"Rozpocznij pomiar\n"
-"Ok. 1 minuty, zimna dysza OK"
+msgid "Reset and measure\nThe spool is inserted twice"
+msgstr "Zresetuj i zmierz\nSzpula jest wsuwana 2 razy"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Last measurement"
@@ -12307,13 +12303,12 @@ msgid "Measured, but not applied by the MMU"
 msgstr "Zmierzono, ale MMU nie zastosowało"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid ""
-"The MMU pushes the spool of slot %d to the extruder, slowly after 341 mm "
-"(normal during the measurement), then unloads it. Is that spool preloaded?"
-msgstr ""
-"MMU wypycha szpulę ze slotu %d do ekstrudera, powoli po 341 mm (normalne "
-"podczas pomiaru), potem ją rozładowuje. Czy ta szpula jest wstępnie "
-"załadowana?"
+msgid "The MMU inserts the spool of slot %d twice, up to the extruder and back, slowly after 341 mm (normal). Is that spool preloaded?"
+msgstr "MMU 2 razy wsuwa szpulę ze slotu %d do ekstrudera i z powrotem, powoli po 341 mm (normalne). Czy ta szpula jest wstępnie załadowana?"
+
+#: src/gui/od3d/screen_ptfe_od3d.cpp
+msgid "A spool is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"
+msgstr "W dyszy jest jeszcze szpula. Dysza grzeje się tylko do jej wyładowania, potem pomiar trwa bez grzania. Kontynuować?"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Not applied: MMU %u mm, asked %u"

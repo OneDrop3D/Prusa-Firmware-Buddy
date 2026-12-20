@@ -174,7 +174,7 @@ SheetOnShelf example_sheet(bool empty, bool alert) {
     auto &a = s.actions;
     a[T::tag_calibrate] = { .label = ui::raw("PA 0.035") };
     a[T::tag_change] = { .label = ui::tr(N_("Change spool")), .icon = &img::spool_16x16 };
-    a[T::tag_material] = { .label = ui::tr(N_("Material and colour")), .icon = &img::user_filament_16x16 };
+    a[T::tag_material] = { .label = ui::tr(N_("Material and color")), .icon = &img::user_filament_16x16 };
     a[T::tag_usage] = { .label = ui::tr(N_("Spool usage")), .icon = &img::info_16x16, .look = alert ? ui::Look::warning : ui::Look::raised };
     a[T::tag_preload] = { .label = ui::tr(N_("Preload")), .look = ui::Look::outline, .enabled = false };
     a[T::tag_eject] = { .label = ui::tr(N_("Eject")), .look = ui::Look::outline, .enabled = false };

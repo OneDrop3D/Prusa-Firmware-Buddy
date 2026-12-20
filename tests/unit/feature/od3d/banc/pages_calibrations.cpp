@@ -106,7 +106,7 @@ void show(const char *name, const Model &m) {
 using FanPage = Page<FanModel, draw_fan>;
 
 FanPage fan(const char *rise, const char *lead, const char *rpm, MeasureFoot f, float done) {
-    FanPage p { .m = { .chrome = chrome_of(N_("Part fan response")), .rise = ui::raw(rise), .lead = ui::raw(lead), .rpm = ui::raw(rpm), .range = ui::raw("0-8 s"), .foot = f } };
+    FanPage p { .m = { .chrome = chrome_of(N_("Print fan response")), .rise = ui::raw(rise), .lead = ui::raw(lead), .rpm = ui::raw(rpm), .range = ui::raw("0-8 s"), .foot = f } };
     if (done > 0) {
         Rect16 r = fan_curve();
         r = Rect16(r.Left(), r.Top(), uint16_t(r.Width() * done), r.Height());

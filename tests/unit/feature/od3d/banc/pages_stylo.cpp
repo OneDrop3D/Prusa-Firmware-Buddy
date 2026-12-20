@@ -353,7 +353,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         Example e;
         base(e, M::Pic::base);
         foot(e, N_("Done"));
-        say(e, N_("Put the base and the sheet.\nBase on the two rear pins.\nA5 sheet against the top bar."));
+        say(e, N_("Place the base and the sheet.\nBase on the two rear pins.\nA5 sheet against the top bar."));
         show("stylo-e5-base", e);
         e.m.phase = 3;
         show("stylo-e5-base-fleche", e);
@@ -463,7 +463,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         force(e, 2);
         foot(e, N_("Confirm"));
         e.m.chrome.focus = M::tag_x_plus;
-        say(e, N_("Bring the tip to the centre of the disc."));
+        say(e, N_("Bring the tip to the center of the disc."));
         show("stylo-e7-calage-xy", e);
         // T182c : rond introuvable par le capteur ; la pointe au-dessus du rond, à vue, puis la recherche repart de là
         say(e, N_("Disc not found.\nBring the tip above the disc, then confirm."));
@@ -610,7 +610,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         Example e;
         base(e, M::Pic::door_open);
         foot(e, N_("It is open"));
-        say(e, N_("Open the door.\nKeep it open during all the work: the pen holder sticks out in front."));
+        say(e, N_("Open the door.\nKeep it open for the whole job: the pen holder sticks out in front."));
         show("stylo-porte-ouvrir", e);
     }
     {

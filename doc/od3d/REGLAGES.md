@@ -18,7 +18,7 @@ ouvre les réglages expérimentaux de Prusa, comme son menu Réglages.
 | Bloc (fr / msgid) | Valeur d'état | Ouvre |
 |---|---|---|
 | Calibrage / Tuning | « n à faire » ou « À jour » (calibrations essentielles) | `ScreenMenuFeatures` |
-| Impression / Printing | Fonctions | `ScreenSetPrinting` |
+| Impression / Print jobs | Fonctions | `ScreenSetPrinting` |
 | Filament | Préréglages | `ScreenSetFilament` |
 | MMU (avec MMU) | Activé / Désactivé | `ScreenSetMMU` |
 | Matériel / Hardware | Tête, buse | `ScreenMenuHardware` (Prusa) |
@@ -73,7 +73,7 @@ Les titres de section sont entre crochets.
     - [Machine] vitesses critiques, amortissement, ventilateurs, dilatation de la buse, accélération du filament, équerrage ;
     - [Fonctions de Prusa] les menus Input shaper et Phase stepping de Prusa (couper, revenir aux valeurs d'origine).
 - **Impression** :
-  - [Au départ] plateau posé, absorption du plateau, stabilisation de la buse, maillage gardé, refaire le maillage, impressions 3D avec le porte-stylo (CORE One seulement, B1 du 13/12 : Oui au départ ; Non, une impression 3D est refusée tant que le porte-stylo est déclaré monté) ;
+  - [Au départ] plateau posé, absorption du plateau, stabilisation de la buse, maillage gardé, refaire le maillage, porte-stylo monté (grisé pendant une impression), impressions 3D avec le porte-stylo (CORE One seulement, B1 du 13/12 : Oui au départ ; Non, une impression 3D est refusée tant que le porte-stylo est déclaré monté) ;
   - [Pendant l'impression] **température de la buse** ([Régulation] PID ou MPC, calibration du MPC ; [Débit] chauffe selon le débit, seuil, hausse maximale, hausse ; [Dilatation] compensation, correction, mesure de la dilatation), ventilation anticipée, reprise propre, collisions ;
   - [Débrider l'imprimante] **Limites de vitesse** (T228, CORE One seulement), 3 niveaux : Normal (Prusa), 350 mm/s et 10 000 mm/s², au départ ; Un peu débridé, 450 et 15 000 ; Personne n'y croit, 600 et 25 000, après un avertissement. Un niveau est un plafond (`speed_limits_od3d.hpp`) : un fichier qui ne demande pas plus que Prusa n'accélère pas ;
   - [Fonctions de Prusa] **Fonctions de l'imprimante** : mode furtif, chargement automatique, rétraction, filament coincé, interruptions, contrôles et vérification du G-code, ventilateurs, collisions de Prusa.
@@ -83,7 +83,7 @@ Les titres de section sont entre crochets.
   - tête d'impression en premier (diamètre et type de buse, chaussette) ;
   - type et variante d'imprimante, courroies 1.5GT, nettoyeur de buse (INDX) ;
   - le reste de ce que Prusa y met.
-- **Chambre** : [Air] filtration, **climat de la chambre** ([Recettes] recettes par matière, chambre par filament ; [Descente douce] état, palier, durée d'un palier, jusqu'à, démarrer) ; [Lumières et caméra] lumières (avec la luminosité et l'atténuation de l'écran), caméra.
+- **Chambre** : [Air] filtration, **climat de la chambre** ([Recettes] recettes par matière ([Matières], [Mes filaments]), chambre par filament ; [Descente douce] état, palier, durée d'un palier, jusqu'à, démarrer) ; [Lumières et caméra] lumières (avec la luminosité et l'atténuation de l'écran, et les animations de la barre sous l'écran), caméra.
 - **Écran** :
   - [Apparence] thème, luminosité et atténuation de l'écran ;
   - [Utilisation] **mode veille** ([Quand] veille, délai ; [Ce qui s'endort] écran, lumière, chauffes et leur délai, moteurs, maintien de Z, ventilateurs ; [Maintenant] mettre en veille maintenant), fermeture auto des menus, toucher (PAGES-9, 20/12 : « Print Progress Screen » et « Sort Files » de Prusa retirés, nos écrans ne les lisent pas ; leurs valeurs restent enregistrées) ;
@@ -121,7 +121,7 @@ Les titres de section sont entre crochets.
    seconde ligne (« Titre\nExplication ») seulement si elle évite une erreur. La ligne va sous le titre de section de son
    sujet ; un nouveau groupe a son titre (`MI_SECTION`). Les textes sont traduits dans les 7 langues
    (`utils/od3d/traductions_od3d.py`).
-5. **Rien ne disparaît sans l'accord de l'utilisateur.** `utils/od3d/inventaire_reglages.txt` liste les 275 éléments que l'onglet atteint (09/12).
+5. **Rien ne disparaît sans l'accord de l'utilisateur.** `utils/od3d/inventaire_reglages.txt` liste les 280 éléments que l'onglet atteint (20/12).
    - `python3 utils/od3d/inventaire_reglages.py verifier` (bloquant en CI) échoue si l'un d'eux n'est plus atteint.
    - Après un ajout voulu : `python3 utils/od3d/inventaire_reglages.py ecrire` met la liste à jour. Retirer une ligne revient à retirer un réglage.
    - Retraits voulus par l'utilisateur : « Pied de page » de Prusa (`MI_FOOTER_SETTINGS`, Écran › Utilisation), le 09/12 (T95, « pied de page ça sert plus à rien, tu peux l'enlever ») : l'interface G ne l'affiche pas. Il reste seulement dans des écrans de Prusa rares (reprise après collision de Prusa, impression par un hôte USB, premier calque de l'autotest), avec les éléments choisis avant ce retrait.

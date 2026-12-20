@@ -117,16 +117,16 @@ public:
 };
 
 /// REGL-19 : titre des filaments de l'utilisateur, caché s'il n'en a aucun
-class MI_CLIMATE_USER_SECTION final : public MI_SECTION_BASE {
+class MI_SECTION_CLIMATE_USERS final : public MI_SECTION_BASE {
 public:
-    MI_CLIMATE_USER_SECTION();
+    MI_SECTION_CLIMATE_USERS();
 };
 
 class ScreenClimateRecipes final : public BasicScreenMenu<MI_SECTION<N_("Materials")>,
                                        MI_CLIMATE_PRESET<0>, MI_CLIMATE_PRESET<1>, MI_CLIMATE_PRESET<2>, MI_CLIMATE_PRESET<3>, MI_CLIMATE_PRESET<4>,
                                        MI_CLIMATE_PRESET<5>, MI_CLIMATE_PRESET<6>, MI_CLIMATE_PRESET<7>, MI_CLIMATE_PRESET<8>, MI_CLIMATE_PRESET<9>,
                                        MI_CLIMATE_PRESET<10>, MI_CLIMATE_PRESET<11>, MI_CLIMATE_PRESET<12>, MI_CLIMATE_PRESET<13>,
-                                       MI_CLIMATE_USER_SECTION, MI_CLIMATE_USER<0>, MI_CLIMATE_USER<1>, MI_CLIMATE_USER<2>, MI_CLIMATE_USER<3>,
+                                       MI_SECTION_CLIMATE_USERS, MI_CLIMATE_USER<0>, MI_CLIMATE_USER<1>, MI_CLIMATE_USER<2>, MI_CLIMATE_USER<3>,
                                        MI_CLIMATE_USER<4>, MI_CLIMATE_USER<5>, MI_CLIMATE_USER<6>, MI_CLIMATE_USER<7>> {
 public:
     ScreenClimateRecipes();

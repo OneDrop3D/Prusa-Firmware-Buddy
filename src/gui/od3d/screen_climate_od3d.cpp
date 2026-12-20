@@ -227,7 +227,7 @@ bool MI_CLIMATE_RECIPE::on_item_selected(const OnItemSelectedArgs &args) {
     return true;
 }
 
-MI_CLIMATE_USER_SECTION::MI_CLIMATE_USER_SECTION()
+MI_SECTION_CLIMATE_USERS::MI_SECTION_CLIMATE_USERS()
     : MI_SECTION_BASE(_("My filaments")) {
     bool any = false;
     for (uint8_t i = 0; i < user_filament_type_count; ++i) {

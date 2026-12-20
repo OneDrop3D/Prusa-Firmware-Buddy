@@ -11329,12 +11329,8 @@ msgstr ""
 " stufenweise abkühlt (8 bis 12 Min.). Starten?"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
-msgid ""
-"The accelerometer does not answer. Attach it to the nozzle and plug it in, "
-"then Retry."
-msgstr ""
-"Der Beschleunigungsmesser antwortet nicht. An der Düse befestigen und"
-" einstecken, dann Wiederholen."
+msgid "The accelerometer does not answer or reads wrongly. Attach it to the nozzle and plug it in, then Retry."
+msgstr "Der Beschleunigungsmesser antwortet nicht oder misst falsch. An der Düse befestigen und einstecken, dann Wiederholen."
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid "Axis damping"

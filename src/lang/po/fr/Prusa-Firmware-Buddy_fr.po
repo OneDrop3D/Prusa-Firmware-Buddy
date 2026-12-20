@@ -11095,8 +11095,8 @@ msgid "Clean sheet in place, front of the bed free? The bed heats up, its front 
 msgstr "Plaque propre en place, avant du plateau libre ? Le plateau chauffe, son avant est palpé, puis des lignes y sont imprimées pendant que la buse refroidit palier par palier (8 à 12 min). Démarrer ?"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
-msgid "The accelerometer does not answer. Attach it to the nozzle and plug it in, then Retry."
-msgstr "L'accéléromètre ne répond pas. Fixez-le sur la buse et branchez-le, puis Réessayer."
+msgid "The accelerometer does not answer or reads wrongly. Attach it to the nozzle and plug it in, then Retry."
+msgstr "L'accéléromètre ne répond pas ou mesure faux. Fixez-le sur la buse et branchez-le, puis Réessayer."
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid "Axis damping"

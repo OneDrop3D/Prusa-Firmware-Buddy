@@ -11021,11 +11021,8 @@ msgstr ""
 " krocích chladne (8 až 12 min). Spustit?"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
-msgid ""
-"The accelerometer does not answer. Attach it to the nozzle and plug it in, "
-"then Retry."
-msgstr ""
-"Akcelerometr neodpovídá. Připevněte ho na trysku, zapojte a zkuste znovu."
+msgid "The accelerometer does not answer or reads wrongly. Attach it to the nozzle and plug it in, then Retry."
+msgstr "Akcelerometr neodpovídá nebo měří špatně. Připevněte ho na trysku, zapojte a zkuste znovu."
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid "Axis damping"

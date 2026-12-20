@@ -17,7 +17,7 @@ namespace od3d {
 
 bool ask_accelerometer_retry() {
     // CORE One L, INDX : l'accéléromètre est dans la tête, il n'y a rien à fixer
-    return MsgBoxWarning(HAS_ATTACHABLE_ACCELEROMETER() ? _("The accelerometer does not answer. Attach it to the nozzle and plug it in, then Retry.")
+    return MsgBoxWarning(HAS_ATTACHABLE_ACCELEROMETER() ? _("The accelerometer does not answer or reads wrongly. Attach it to the nozzle and plug it in, then Retry.")
                                                         : _("The accelerometer in the printhead does not answer. Retry?"),
                Responses_RetryCancel)
         == Response::Retry;

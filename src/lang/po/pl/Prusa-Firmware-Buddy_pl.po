@@ -11130,11 +11130,8 @@ msgstr ""
 "stopniowo (8-12 min). Zacząć?"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
-msgid ""
-"The accelerometer does not answer. Attach it to the nozzle and plug it in, "
-"then Retry."
-msgstr ""
-"Akcelerometr nie odpowiada. Zamocuj go na dyszy i podłącz, potem Ponów."
+msgid "The accelerometer does not answer or reads wrongly. Attach it to the nozzle and plug it in, then Retry."
+msgstr "Akcelerometr nie odpowiada lub źle mierzy. Zamocuj go na dyszy i podłącz, potem Ponów."
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid "Axis damping"

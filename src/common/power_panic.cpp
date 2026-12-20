@@ -108,6 +108,12 @@
     #include <feature/od3d/hand_temps_od3d.hpp> // OneDrop3D (19/12)
 #endif
 #include <feature/od3d/preset_priority_od3d.hpp> // OneDrop3D : préréglages prioritaires sur le fichier
+#if HAS_CHAMBER_API()
+    #include <feature/od3d/chamber_climate_od3d.hpp> // OneDrop3D (SECU-2)
+#endif
+#if HAS_FILAMENT_TRACKER() && HAS_MMU2()
+    #include <feature/od3d/spool_usage_od3d.hpp> // OneDrop3D (MMU-9)
+#endif
 #include <option/xbuddy_extension_variant.h>
 
 namespace {
@@ -326,6 +332,14 @@ void resume_print() {
         .offset = state_buf.crash.sdpos,
     };
     marlin_server::powerpanic_resume(runtime_state.media_SFN_path, gcode_pos, auto_recover);
+    // OneDrop3D : la reprise saute PrintInit et ses départs ; ici et pas à l'étape Resume, qu'une seconde coupure peut devancer
+#if HAS_CHAMBER_API()
+    od3d::chamber_climate::on_power_resume(state_buf.od3d_climate); // SECU-2
+#endif
+#if HAS_FILAMENT_TRACKER() && HAS_MMU2()
+    od3d::spool_usage::on_power_resume(state_buf.od3d_printed_mm); // MMU-9
+#endif
+    od3d::speed_mode::restore(state_buf.od3d_speed_mode); // SECU-3
 }
 
 void resume_continue() {
@@ -827,14 +841,19 @@ void panic_loop() {
 #if HAS_MMU2()
         state_buf.od3d_hand_temps = od3d::hand_temps::save(); // OneDrop3D (19/12)
 #endif
+#if HAS_FILAMENT_TRACKER() && HAS_MMU2()
+        state_buf.od3d_printed_mm = od3d::spool_usage::printed(); // OneDrop3D (MMU-9)
+#endif
 #if HAS_CHAMBER_API()
         state_buf.chamber_target_temp = static_cast<uint16_t>(buddy::chamber().target_temperature().value_or(chamber_temp_off));
+        state_buf.od3d_climate = od3d::chamber_climate::save(); // OneDrop3D (SECU-2)
 #endif
 #if HAS_TEMP_HEATBREAK_CONTROL
         for (auto tool : PhysicalToolIndex::all()) {
             state_buf.heatbreak_temperatures[tool] = Temperature::degTargetHeatbreak(tool);
         }
 #endif
+        state_buf.od3d_speed_mode = od3d::speed_mode::save(); // OneDrop3D (SECU-3)
         state_buf.gcode_stream_restore_info = marlin_server::stream_restore_info();
 #if HAS_TOOLCHANGER() && (HAS_TOOL_CRASH_RECOVERY() || HAS_INDX())
         // Store tool that was last requested and where to return in case toolchange is ongoing

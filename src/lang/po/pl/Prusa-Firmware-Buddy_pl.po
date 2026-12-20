@@ -15074,7 +15074,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen screw mounted: open the door, or remove the screw."
-msgstr "Śruba pisaka zamontowana: otwórz drzwi albo wyjmij śrubę."
+msgstr "Śruba pisaka założona: otwórz drzwi albo ją wyjmij."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -15222,7 +15222,7 @@ msgid ""
 "Pen not felt, less than 1 mm below the expected contact.\n"
 "Full search, sensor test first."
 msgstr ""
-"Pisak niewyczuty, mniej niż 1 mm pod oczekiwanym kontaktem.\n"
+"Pisak niewyczuty, mniej niż 1 mm pod kontaktem.\n"
 "Pełne szukanie, najpierw test czujnika."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp

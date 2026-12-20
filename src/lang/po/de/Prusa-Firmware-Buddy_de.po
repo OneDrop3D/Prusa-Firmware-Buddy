@@ -15299,7 +15299,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen screw mounted: open the door, or remove the screw."
-msgstr "Stiftschraube montiert: Tür öffnen oder Schraube entfernen."
+msgstr "Tür öffnen oder Stiftschraube entfernen."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -15389,7 +15389,7 @@ msgid ""
 "Bring the tip above the disc, then confirm."
 msgstr ""
 "Scheibe nicht gefunden.\n"
-"Spitze über die Scheibe bringen, dann bestätigen."
+"Spitze darüber bringen, dann bestätigen."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -15431,8 +15431,8 @@ msgid ""
 "Disc found far from its expected place.\n"
 "Bring the tip above the disc, then confirm."
 msgstr ""
-"Scheibe weit weg von ihrem Platz gefunden.\n"
-"Spitze über die Scheibe bringen, dann bestätigen."
+"Scheibe liegt weit von ihrem Platz.\n"
+"Spitze darüber bringen, dann bestätigen."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""

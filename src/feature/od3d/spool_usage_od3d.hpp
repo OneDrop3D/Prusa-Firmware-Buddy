@@ -43,6 +43,11 @@ void step();
 /// Thread de Marlin, au départ d'une impression : point de départ de « dernière impression »
 void on_print_start();
 
+/// Thread de Marlin, MMU-9 : coupure de courant (sans verrou : la tâche qui le tient ne tourne peut-être plus), puis reprise
+/// de l'impression, qui ne repasse pas par son départ
+Printed printed();
+void on_power_resume(const Printed &before);
+
 /// Thread de Marlin, à la fin d'une impression (finie ou arrêtée) : tout est écrit ; appelable plusieurs fois
 void on_print_end();
 

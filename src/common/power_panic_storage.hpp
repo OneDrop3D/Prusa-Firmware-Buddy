@@ -13,6 +13,15 @@
 #if HAS_MMU2()
     #include <feature/od3d/hand_temps_math_od3d.hpp> // OneDrop3D (19/12)
 #endif
+#include <option/has_filament_tracker.h>
+#if HAS_FILAMENT_TRACKER() && HAS_MMU2()
+    #include <feature/od3d/spool_usage_math_od3d.hpp> // OneDrop3D (MMU-9)
+#endif
+
+#if HAS_CHAMBER_API()
+    #include <feature/od3d/chamber_climate_math_od3d.hpp> // OneDrop3D (SECU-2)
+#endif
+#include <feature/od3d/speed_mode_od3d.hpp> // OneDrop3D (SECU-3)
 
 #if HAS_TOOLCHANGER()
     #include <module/prusa/toolchanger.h>
@@ -206,15 +215,20 @@ struct state_t {
 #if HAS_MMU2()
     od3d::hand_temps::State od3d_hand_temps; // OneDrop3D (19/12)
 #endif
+#if HAS_FILAMENT_TRACKER() && HAS_MMU2()
+    od3d::spool_usage::Printed od3d_printed_mm; // OneDrop3D (MMU-9)
+#endif
 #if HAS_CHAMBER_API()
     // The chamber API has it as optional, we map nullopt (disabled) to
     // chamber_temp_off (0xffff), as optional is not guaranteed to be POD.
     uint16_t chamber_target_temp;
+    od3d::chamber_climate::State od3d_climate; // OneDrop3D (SECU-2)
 #endif
 #if HAS_TEMP_HEATBREAK_CONTROL
     // we keep old array size instead of PhysicalToolIndex::count because of weak indexing (see definition of PhysicalToolIndex::count)
     StrongIndexArray<uint8_t, HOTENDS, PhysicalToolIndex, PhysicalToolIndex::to_raw_static, strong_index_array::AllowWeakIndexing::yes> heatbreak_temperatures;
 #endif
+    od3d::speed_mode::State od3d_speed_mode; // OneDrop3D (SECU-3)
     GCodeReaderStreamRestoreInfo gcode_stream_restore_info;
 
     static void load();

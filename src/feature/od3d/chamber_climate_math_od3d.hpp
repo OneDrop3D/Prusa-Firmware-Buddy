@@ -65,6 +65,12 @@ constexpr Word recipe_set(Word word, uint8_t index, Recipe r) {
     return word;
 }
 
+/// SECU-2 : gardé par la coupure de courant (power_panic_storage.hpp)
+struct State {
+    bool ceiling_done = false; ///< plafond déjà posé, ou chambre réglée à la main : ne plus y toucher
+    bool soft_cooldown = false; ///< une matière déjà imprimée demande la descente douce
+};
+
 // ---- Plafond de chambre ----
 
 /// Nouvelle cible de la chambre pendant l'impression, ou nullopt pour ne rien changer.

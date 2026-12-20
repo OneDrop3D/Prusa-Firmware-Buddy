@@ -31,6 +31,7 @@
 #include <feature/od3d/mesh_memory_od3d.hpp>
 #include <feature/od3d/preset_priority_od3d.hpp>
 #include <feature/od3d/speed_mode_od3d.hpp>
+#include <feature/od3d/stylo_od3d.hpp>
 #include <feature/print_status_message/print_status_message_formatter_buddy.hpp>
 #include <feature/print_status_message/print_status_message_mgr.hpp>
 #include <gui/event/gui_event.hpp>
@@ -839,6 +840,10 @@ void ScreenPrinting::on_pause() {
         skippable_gcode().request_skip();
         break;
     case PrintState::paused:
+        if (stylo::reprise_attend_porte()) { // STYLO-6 : Marlin refuserait la reprise sans rien dire
+            MsgBoxWarning(_("Open the door again.\nThe pen holder would hit it."), Responses_Ok);
+            break;
+        }
         marlin_client::print_resume();
         break;
     case PrintState::stopped:

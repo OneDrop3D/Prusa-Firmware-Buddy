@@ -222,6 +222,16 @@ void on_print_start() {
     publish_status(ticks_ms());
 }
 
+State save() {
+    return { print_ceiling_done || preset_priority::chamber_is_by_hand(), print_wants_soft_cooldown };
+}
+
+void on_power_resume(const State &state) {
+    on_print_start(); // les recettes, oubliées par le redémarrage
+    print_ceiling_done = state.ceiling_done;
+    print_wants_soft_cooldown = state.soft_cooldown;
+}
+
 void on_print_finished() {
     const bool wanted = print_wants_soft_cooldown;
     const int16_t bed = print_bed_target;

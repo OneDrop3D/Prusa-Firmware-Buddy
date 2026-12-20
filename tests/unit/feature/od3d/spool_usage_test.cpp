@@ -159,3 +159,14 @@ TEST_CASE("fin de bobine : relais, faux contact, M600 à la main") {
     CHECK_FALSE(r.refilled(3)); // chargé ailleurs : la 3 n'était pas finie
     CHECK_FALSE(r.refilled(2));
 }
+
+TEST_CASE("MMU-9 : « Dernière impression » compte aussi ce qui précède une coupure de courant") {
+    const uint32_t before = printed_since(12'500, 2'500); // 10 m imprimés, puis la coupure
+    CHECK(before == 10'000);
+    // Redémarrage : les compteurs repartent de 0 ; la reprise a déjà poussé 7 mm
+    const uint32_t start = resumed_start(7, before);
+    CHECK(printed_since(7, start) == 10'000);
+    CHECK(printed_since(4'007, start) == 14'000);
+    CHECK(printed_since(4'007, resumed_start(7, printed_since(4'007, start))) == 18'000); // seconde coupure
+    CHECK(printed_since(7, resumed_start(7, 0)) == 0); // emplacement pas utilisé : sa dernière impression ne change pas
+}

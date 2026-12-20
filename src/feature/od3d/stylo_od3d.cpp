@@ -77,7 +77,7 @@ namespace {
 
     // ---- Séance (fil de Marlin) ----
 
-    bool actif = false; ///< de M2020 à restaurer()
+    std::atomic<bool> actif = false; ///< de M2020 à restaurer() (lu aussi par l'interface : reprise_attend_porte)
     std::atomic<bool> fichier_stylo = false; ///< de PrintInit à la fin de l'impression (lu aussi par l'interface)
     std::atomic<bool> st_trace = false; ///< le fichier trace : décalages du stylo en cours posés, guide fini (Appui − / +)
     bool blanc = false; ///< essai à blanc
@@ -329,6 +329,7 @@ namespace {
     /// absent : compté ouvert, comme avant. false : arrêt pendant l'attente
     bool attendre_porte(Etape e) {
         const Etape avant = st_etape;
+        const int16_t v0 = st_valeurs[0]; // STYLO-4 : le décompte l'écrit, et le texte de l'étape d'avant en dépend (placer_rond, auto_z)
         uint32_t ouverte = 0; // décompte affiché et porte ouverte depuis, 0 : pas commencé
         bool tenu = false; // départ retenu : rien ne part avant « Reprendre »
         st_vu = 0; // seul compte un décompte affiché pendant cette attente
@@ -364,11 +365,13 @@ namespace {
             }
             idle(true);
             if (arret()) {
+                st_valeurs[0] = v0; // avant l'étape : l'écran lit depuis un autre fil
                 st_etape = avant;
                 return false;
             }
         }
         debrider();
+        st_valeurs[0] = v0;
         st_etape = avant;
         return true;
     }
@@ -592,8 +595,13 @@ namespace {
     /// - chaque échantillon frais une fois d'après son horodatage ; plus de fraicheur_ms sans échantillon, ou la sûreté de
     ///   la cellule de Prusa déclenchée (armée ici : flux arrêté, échantillons indéfinis) : arrêt net (Fin::muet) ;
     /// - arrêt net à la limite (depuis le zéro en l'air) ou, si seuil > 0, au seuil de contact (depuis la tare du pas,
-    ///   sinon le zéro en l'air). La pointe n'est pas relevée ici (l'appelant sait pourquoi il s'est arrêté)
+    ///   sinon le zéro en l'air). La pointe n'est pas relevée ici (l'appelant sait pourquoi il s'est arrêté) ;
+    /// - STYLO-2 : porte fermée tête immobile, il attend la porte comme aller() et sonder() (parti porte fermée, step()
+    ///   arrêtait le tracé)
     Fin mouvement_surveille(const xyz_pos_t &cible, float v, float seuil, float lim, bool tare_du_pas = false) {
+        if (!porte_ouverte()) {
+            return Fin::arret;
+        }
         Loadcell::HighPrecisionEnabler precision(loadcell);
         const uint32_t pose = ticks_ms() + pose_voie_ms;
         while (ticks_diff(pose, ticks_ms()) > 0) {
@@ -685,6 +693,12 @@ namespace {
                 return Reponse::second;
             }
             if (!b || k < Demande::pas_x || k > Demande::pas_z) {
+                continue;
+            }
+            if (porte() == DoorSensor::State::door_closed) { // STYLO-2 : le pas est abandonné, la main est à la porte
+                if (!attendre_porte(Etape::porte_fermee)) {
+                    return Reponse::arret;
+                }
                 continue;
             }
             const auto axe = AxisEnum(uint8_t(k) - uint8_t(Demande::pas_x));
@@ -1809,19 +1823,27 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
             return;
         }
         aller(echange.x, echange.y, z_echange); // retour d'un refus : la pointe se règle à l'échange
+        if (!blanc) {
+            // STYLO-1 : la vis se serre avant « Stylo en place ». Le doute est mémorisé dès l'affichage (une coupure de courant
+            // le laisse, step() le relit au démarrage) ; monte_ attend la réponse : gravité et essai à blanc veulent une bague vide
+            od3d_store().od3d_stylo_monte.set(true);
+        }
         const Reponse r = reprise ? Reponse::valider : attendre(Etape::monter); // E6
         if (r == Reponse::arret) {
+            set_monte(monte_ || !blanc); // peut-être vissé : E12
             return;
         }
         if (blanc || r == Reponse::second) {
             if (!blanc) { // essai à blanc, bague vide confirmée : buse 65 mm au-dessus de la feuille, au calage mémorisé
                 const Reponse vide = attendre(Etape::essai_vide);
                 if (vide == Reponse::arret) {
+                    set_monte(true); // STYLO-1 : bague vide pas confirmée
                     return;
                 }
                 if (vide == Reponse::second) {
                     continue; // retour à « Stylo i sur n »
                 }
+                set_monte(monte_); // bague vide : le doute mémorisé est levé
                 blanc = true;
                 st_blanc = true;
                 buse_rond = memorise_xy();
@@ -2163,6 +2185,10 @@ bool refuse_babystep() {
 
 bool refuse_reprise() {
     return (actif || vis_montee()) && porte() == DoorSensor::State::door_closed; // T179 : porte-stylo seul, permise
+}
+
+bool reprise_attend_porte() {
+    return (actif || vis_montee()) && buddy::door_sensor().state() == DoorSensor::State::door_closed;
 }
 
 void avant_butees(float y) {

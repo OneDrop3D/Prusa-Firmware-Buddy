@@ -76,8 +76,8 @@ namespace {
         }
         const float g_cm3 = slot_density(slot);
         Record after = consume(before, grams(float(pending), g_cm3));
-        if (end_of_print && now > s.print_start_mm[slot]) {
-            after.last_print_g = grams(float(now - s.print_start_mm[slot]), g_cm3);
+        if (const uint32_t printed = printed_since(now, s.print_start_mm[slot]); end_of_print && printed > 0) {
+            after.last_print_g = grams(float(printed), g_cm3);
         }
         if (after == before) {
             return;
@@ -190,6 +190,24 @@ void on_print_start() {
         s.print_start_mm[slot] = extruded_mm(slot);
     }
     s.printing = true;
+}
+
+Printed printed() {
+    const State &s = state(); // printing et print_start_mm ne sont écrits que par ce thread
+    Printed mm {};
+    for (uint8_t slot = 0; s.printing && slot < slots; ++slot) {
+        mm[slot] = printed_since(extruded_mm(slot), s.print_start_mm[slot]);
+    }
+    return mm;
+}
+
+void on_power_resume(const Printed &before) {
+    on_print_start();
+    State &s = state();
+    std::lock_guard lock(s.mutex);
+    for (uint8_t slot = 0; slot < slots; ++slot) {
+        s.print_start_mm[slot] = resumed_start(s.print_start_mm[slot], before[slot]);
+    }
 }
 
 void on_print_end() {

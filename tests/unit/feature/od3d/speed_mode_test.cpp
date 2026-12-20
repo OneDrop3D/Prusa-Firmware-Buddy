@@ -63,3 +63,30 @@ TEST_CASE("speed modes: IMP-202, a fast mode waits for the end of the first laye
     waiting = -1; // vitesse choisie à l'écran (marlin_server) ou fin de l'impression
     CHECK_FALSE(step_waiting(100, 1.f));
 }
+
+TEST_CASE("speed modes: SECU-3, quiet and a waiting mode survive a power loss") {
+    const auto reboot = [] { // comme au démarrage
+        quiet = false;
+        waiting = -1;
+    };
+    quiet = true;
+    State saved = save();
+    reboot();
+    restore(saved);
+    CHECK(quiet);
+    CHECK_FALSE(step_waiting(80, 1.f));
+
+    reboot();
+    start(Mode::faster); // coupure pendant la première couche
+    saved = save();
+    reboot();
+    restore(saved);
+    CHECK_FALSE(quiet);
+    CHECK_FALSE(step_waiting(100, 0.f)); // avant que la hauteur imprimée ne revienne
+    CHECK(step_waiting(100, 0.4f) == 160);
+
+    reboot();
+    restore(State { .quiet = false, .waiting = 99 }); // octet abîmé : aucun mode
+    CHECK_FALSE(step_waiting(100, 1.f));
+    reboot();
+}

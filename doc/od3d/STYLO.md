@@ -243,7 +243,8 @@ stylo (E1), puis `G28 X Y`, qui les remet à « précise ». Sur la CORE One, ri
 Sûreté (crochets dans le code de Prusa, une ligne chacun) :
 - aucune chauffe : consignes remises à 0 tant que le mode est actif ; les températures sont seulement lues ; pas de
   `M109` du MMU au départ, pas de rétraction automatique à la fin (elle chauffe), pas de mesure du PA ;
-- stylo peut-être monté (de « Stylo en place » à « Stylo retiré », mémorisé) : toute origine est refusée (`G28_no_parser`,
+- stylo peut-être monté (de « Stylo en place » à « Stylo retiré », mémorisé ; STYLO-1 : aussi après un arrêt ou une coupure
+  de courant sur « Stylo i sur n », la vis se serre avant l'appui) : toute origine est refusée (`G28_no_parser`,
   l'impression en cours s'arrête), une coupure de courant n'est jamais reprise, les moteurs X/Y restent alimentés, et
   l'écran « Un stylo est peut-être encore monté » bloque dès que le tracé n'est plus en cours ;
 - reprise après pause : 14 mm au-dessus du point (5 chez Prusa) ; parcage : pointe remontée à 14 mm au moins ;
@@ -416,7 +417,7 @@ mode stylo :
   pas, la position est perdue (X/Y sans origine), donc ni nouvelle origine ni parcage ; seule la levée du plateau de
   l'arrêt de Prusa a lieu (la pointe s'écarte de la feuille) ; puis « Porte fermée : tracé arrêté. Retirez le stylo. ».
   Porte fermée pendant une attente (un bouton du guide) : nos trajets attendent (« Rouvrez la porte ») ; en pause, la
-  reprise est refusée tant qu'elle est fermée. **Tout départ automatique** (T175 ; T179 : il n'y en a plus en impression
+  reprise est refusée tant qu'elle est fermée (STYLO-6 : « Reprendre » à l'écran le dit ; à distance, rien). **Tout départ automatique** (T175 ; T179 : il n'y en a plus en impression
   3D) : porte ouverte, « Départ dans 3 s » avec « Annuler » (`porte_decompte_ms`) : la main de l'utilisateur est encore à
   la porte ; refermée pendant le décompte, on recommence (une porte qui rebondit ne relance rien). A2 (relecture du
   13/12) : **le décompte ne compte que s'il est à l'écran** : l'écran du guide le confirme à chaque tour (100 ms) où il

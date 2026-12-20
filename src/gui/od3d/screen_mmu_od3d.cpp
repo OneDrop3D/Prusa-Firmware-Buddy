@@ -457,13 +457,11 @@ void ScreenSpoolMap::windowEvent(window_t *sender, GUI_event_t event, void *para
 
 namespace {
 
-    NumericInputConfig spool_temp_config(hand_temps::Kind kind) {
+    /// MMU-7 : « Fichier » (0) sur les deux lignes : l'impression aussi rend la main au fichier (hand_temps::set)
+    NumericInputConfig spool_temp_config() {
         NumericInputConfig config = numeric_input_config::nozzle_temperature(PhysicalToolIndex::from_raw(0));
         config.min_value = hand_temps::min_celsius;
         config.special_value_str = N_("File");
-        if (kind == hand_temps::print) {
-            config.special_value = std::nullopt; // toujours connue
-        }
         return config;
     }
 
@@ -471,7 +469,7 @@ namespace {
     class MI_SPOOL_TEMP final : private NumericInputConfigHolder, public WiSpin {
     public:
         MI_SPOOL_TEMP(uint8_t tool, hand_temps::Kind kind)
-            : NumericInputConfigHolder { spool_temp_config(kind) }
+            : NumericInputConfigHolder { spool_temp_config() }
             , WiSpin(0, NumericInputConfigHolder::owned_config, string_view_utf8 {}, &img::nozzle_16x16)
             , tool(tool)
             , kind(kind)
@@ -483,7 +481,10 @@ namespace {
 
     protected:
         void OnClick() override {
-            hand_temps::set(kind, tool, int16_t(value()));
+            // MMU-7 : ouverte puis refermée sans tourner, rien (la valeur montrée hors première couche passait en consigne)
+            if (const int16_t v = int16_t(value()); v != shown) {
+                hand_temps::set(kind, tool, v);
+            }
         }
         void Loop() override {
             WiSpin::Loop();
@@ -495,12 +496,14 @@ namespace {
     private:
         void show() {
             const int16_t now = hand_temps::get(kind, tool);
-            set_value(now > 0 ? now : file);
+            shown = now > 0 ? now : file;
+            set_value(shown);
         }
 
         const uint8_t tool; ///< outil du fichier
         const hand_temps::Kind kind;
         const int16_t file; ///< impression : celle du fichier
+        int16_t shown = 0; ///< la valeur montrée hors édition (MMU-7)
         StringViewUtf8Parameters<20> label_params;
     };
 

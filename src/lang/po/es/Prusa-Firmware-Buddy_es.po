@@ -10447,18 +10447,13 @@ msgid "3 · Choose"
 msgstr "3 · Elegir"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
-#, c-format
-msgid "New spool %d"
-msgstr "Bobina nueva %d"
-
-#: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Cancel"
 msgstr "Cancelar"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 #, c-format
-msgid "Remove spool %d"
-msgstr "Retira la bobina %d"
+msgid "Remove the spool from slot %d"
+msgstr "Retira la bobina de la ranura %d"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "It's done"
@@ -15488,8 +15483,8 @@ msgstr "Temp. mín. medida: %s"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 #, c-format
-msgid "Spool %d is still in the nozzle: unload it first."
-msgstr "La bobina %d sigue en la boquilla: descárgala primero."
+msgid "Filament %d is still in the nozzle: unload it first."
+msgstr "El filamento de la ranura %d sigue en la boquilla: descárgalo primero."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Door closed: drawing stopped."

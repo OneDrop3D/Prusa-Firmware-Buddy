@@ -223,7 +223,7 @@ template <size_t... I>
 ScreenChangeSpool::ScreenChangeSpool(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<ChangeSpoolModel, draw_change_spool>, &model, &model.chrome, style::page_area)
     , header(this,
-          wizard.mode == SpoolChange::material ? _("Slot %i").formatted(header_params, wizard.slot + 1) : _("New spool %d").formatted(header_params, wizard.slot + 1),
+          _("Slot %i").formatted(header_params, wizard.slot + 1),
           true)
     , zones { ui::Zone(this, change_spool::target(I), I)... }
     , tabs(this, section_tab()) { // O1 : l'onglet d'où l'on vient (Atelier, ou Accueil depuis une bobine de l'accueil)
@@ -286,9 +286,9 @@ void ScreenChangeSpool::layout(bool refocus) {
     case 1:
         // Étape 1 : la bobine de l'emplacement sort ; étape 2 : une bobine neuve entre
         model.picture = Slot::read(wizard.slot).look;
-        _("Remove spool %d").formatted(params, wizard.slot + 1).copyToRAM(model.title);
+        _("Remove the spool from slot %d").formatted(params, wizard.slot + 1).copyToRAM(model.title);
         if (wizard.shown_in_nozzle) {
-            _("Spool %d is still in the nozzle: unload it first.").formatted(params, wizard.slot + 1).copyToRAM(model.text);
+            _("Filament %d is still in the nozzle: unload it first.").formatted(params, wizard.slot + 1).copyToRAM(model.text);
             model.primary = ui::tr(N_("Unload"));
         } else {
             _("Pull the filament out of input %d at the back of the MMU, remove the spool, then press.").formatted(params, wizard.slot + 1).copyToRAM(model.text);

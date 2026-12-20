@@ -10525,18 +10525,13 @@ msgid "3 · Choose"
 msgstr "3 · Wählen"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
-#, c-format
-msgid "New spool %d"
-msgstr "Neue Spule %d"
-
-#: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Cancel"
 msgstr "Abbruch"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 #, c-format
-msgid "Remove spool %d"
-msgstr "Spule %d entfernen"
+msgid "Remove the spool from slot %d"
+msgstr "Spule aus Slot %d entfernen"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "It's done"
@@ -15552,8 +15547,8 @@ msgstr "Min.-Temp. gemessen: %s"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 #, c-format
-msgid "Spool %d is still in the nozzle: unload it first."
-msgstr "Spule %d ist noch in der Düse: zuerst entladen."
+msgid "Filament %d is still in the nozzle: unload it first."
+msgstr "Filament aus Slot %d ist noch in der Düse: zuerst entladen."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Door closed: drawing stopped."

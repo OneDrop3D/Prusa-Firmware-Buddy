@@ -17,7 +17,7 @@ ouvre les réglages expérimentaux de Prusa, comme son menu Réglages.
 
 | Bloc (fr / msgid) | Valeur d'état | Ouvre |
 |---|---|---|
-| Calibrage / Tuning | « n à faire » ou « À jour » (calibrations essentielles) | `ScreenMenuFeatures` |
+| Calibration / Tuning | « n à faire » ou « À jour » (calibrations essentielles) | `ScreenMenuFeatures` |
 | Impression / Print jobs | Fonctions | `ScreenSetPrinting` |
 | Filament | Préréglages | `ScreenSetFilament` |
 | MMU (avec MMU) | Activé / Désactivé | `ScreenSetMMU` |
@@ -28,7 +28,7 @@ ouvre les réglages expérimentaux de Prusa, comme son menu Réglages.
 | Réseau / Network | Wi-Fi, Ethernet ou Hors ligne | `ScreenMenuNetwork` (Prusa) |
 | Langue / Language | la langue | `ScreenMenuLangAndTime` (Prusa) |
 | Système / System | Diagnostic | `ScreenMenuSystem` (Prusa) |
-| Info | la version (9.1.0) | `ScreenMenuInfo` (Prusa) |
+| Info | la version (9.2.1) | `ScreenMenuInfo` (Prusa) |
 
 ## Les listes ouvertes par un bloc
 
@@ -64,12 +64,12 @@ Les titres et notes sont du texte : l'inventaire (`inventaire_reglages.py`) les 
 Les titres de section sont entre crochets.
 
 
-- **Calibrage** :
+- **Calibration** :
   - [Essentielles] Calibration rapide ;
   - les calibrations essentielles avec leur état : pose de l'accéléromètre, vibrations des moteurs (phase stepping), ondulations des pièces (input shaper), chauffe de la buse (MPC, en mode MPC), longueur du tube du MMU ;
   - [Avancées] **Calibrations avancées** :
     - [Mesures] l'assistant complet, angles nets (PA) par bobine, accéléromètre disponible ;
-    - [Avance de pression] le PA de l'imprimante prime, PA automatique, grand motif ;
+    - [Avance pression] le PA de l'imprimante prime, PA automatique, grand motif ;
     - [Machine] vitesses critiques, amortissement, ventilateurs, dilatation de la buse, accélération du filament, équerrage ;
     - [Fonctions de Prusa] les menus Input shaper et Phase stepping de Prusa (couper, revenir aux valeurs d'origine).
 - **Impression** :
@@ -83,7 +83,7 @@ Les titres de section sont entre crochets.
   - tête d'impression en premier (diamètre et type de buse, chaussette) ;
   - type et variante d'imprimante, courroies 1.5GT, nettoyeur de buse (INDX) ;
   - le reste de ce que Prusa y met.
-- **Chambre** : [Air] filtration, **climat de la chambre** ([Recettes] recettes par matière ([Matières], [Mes filaments]), chambre par filament ; [Descente douce] état, palier, durée d'un palier, jusqu'à, démarrer) ; [Lumières et caméra] lumières (avec la luminosité et l'atténuation de l'écran, et les animations de la barre sous l'écran), caméra.
+- **Chambre** : [Air] filtration, **climat de la chambre** ([Recettes] recettes par matière ([Matières], [Mes filaments]), chambre par filament ; [Descente douce] état, palier, durée d'un palier, jusqu'à, démarrer) ; [Lumières et caméra] lumières (avec la luminosité et l'gradation de l'écran, et les animations de la barre sous l'écran), caméra.
 - **Écran** :
   - [Apparence] thème, luminosité et atténuation de l'écran ;
   - [Utilisation] **mode veille** ([Quand] veille, délai ; [Ce qui s'endort] écran, lumière, chauffes et leur délai, moteurs, maintien de Z, ventilateurs ; [Maintenant] mettre en veille maintenant), fermeture auto des menus, toucher (PAGES-9, 20/12 : « Print Progress Screen » et « Sort Files » de Prusa retirés, nos écrans ne les lisent pas ; leurs valeurs restent enregistrées) ;
@@ -103,15 +103,16 @@ Les titres de section sont entre crochets.
 - **Langue** (menu de Prusa) : langue, fuseau horaire, heure d'été, format de l'heure.
 - **Système** (menu de Prusa) :
   - **mise à jour** : automatique ou non, versions bêta, chercher ou installer maintenant ;
-  - charger les réglages, chiffrement, réinitialisation d'usine ;
-  - **Diagnostic** : [Journaux et rapports] vidage mémoire, journal, empreinte dans le QR, métriques ; [Écran] vitesse de l'écran, correctif du toucher, mesure de l'écran sur la clé, essai de l'affichage (T101 : les 7 pages du moteur par bandes et leur temps de dessin, retiré par B7).
+  - charger les réglages ;
+  - **Diagnostic** : [Journaux et rapports] vidage mémoire, journal, empreinte dans le QR, métriques ; [Écran] vitesse de l'écran, correctif du toucher, mesure de l'écran sur la clé, essai de l'affichage (T101 : les 7 pages du moteur par bandes et leur temps de dessin).
+  - chiffrement, réinitialisation d'usine.
 - **Info** (menu de Prusa) : version, statistiques, capteurs…
 
 ## Ranger un nouveau réglage
 
 1. Choisissez le bloc par sujet, pas par origine (Prusa ou OneDrop3D) :
    - ce qui agit pendant ou au départ d'une impression → Impression ;
-   - une mesure ou une calibration → Calibrage. Si elle n'est pas essentielle (résultat non appliqué tout seul, ou trop longue), elle va dans Calibrations avancées ;
+   - une mesure ou une calibration → Calibration. Si elle n'est pas essentielle (résultat non appliqué tout seul, ou trop longue), elle va dans Calibrations avancées ;
    - le filament en général → Filament ; ce qui est propre au MMU → MMU ;
    - l'apparence et l'écran → Écran ; les sons → Son ;
    - les outils de support (journaux, mesures pour le débogage) → Système › Diagnostic.

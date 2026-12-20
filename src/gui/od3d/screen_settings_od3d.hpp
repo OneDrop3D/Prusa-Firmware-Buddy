@@ -81,6 +81,19 @@ public:
 };
 #endif
 
+#if HAS_OD3D_STYLO()
+/// Réglages › Impression › « Limites de vitesse » (T228) : 3 niveaux (speed_limits_od3d.hpp)
+class MI_SPEED_LIMITS final : public MenuItemSelectMenu {
+public:
+    MI_SPEED_LIMITS();
+    int item_count() const override;
+    string_view_utf8 build_item_text(int index, StringViewUtf8ParamBase &params) const override;
+
+protected:
+    bool on_item_selected(const OnItemSelectedArgs &args) override;
+};
+#endif
+
 /// Impression : au départ (le plateau posé, l'absorption, le maillage), pendant l'impression (la buse, les réactions),
 /// puis les fonctions de Prusa dans son propre menu (il le suit à chaque version, sans fichier Prusa touché).
 /// Titres de section (MI_SECTION, 08/12 au soir) : même forme pour toutes les listes ouvertes par un bloc.
@@ -98,6 +111,9 @@ class ScreenSetPrinting final : public BasicScreenMenu<MI_SECTION<N_("At start")
                                     MI_FAN_LEAD, MI_CLEAN_RESUME,
 #if HAS_LOADCELL() && HAS_MMU2()
                                     MI_COLLISION,
+#endif
+#if HAS_OD3D_STYLO()
+                                    MI_SECTION<N_("Unlock the printer")>, MI_SPEED_LIMITS,
 #endif
                                     MI_SECTION<N_("Prusa functions")>, MI_PRINTER_FUNCTIONS> {
 public:

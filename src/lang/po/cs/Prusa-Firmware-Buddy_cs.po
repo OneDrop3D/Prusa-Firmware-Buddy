@@ -15629,3 +15629,29 @@ msgstr ""
 "Tiskárna s MMU během jeho USB aktualizace nekomunikuje: žádný filament by se"
 " nezavedl. Otevřete tu obrazovku znovu ze záhlaví, stiskněte Konec a spusťte"
 " tisk znovu."
+
+msgid "Unlock the printer"
+msgstr "Odemknout tiskárnu"
+
+msgid ""
+"Speed limits\n"
+"Most a file can ask for"
+msgstr ""
+"Limity rychlosti\n"
+"Maximum, o které soubor požádá"
+
+msgid "A bit unlocked"
+msgstr "Trochu rychleji"
+
+msgid "No one believes"
+msgstr "Nikdo tomu nevěří"
+
+msgid "Normal (Prusa)"
+msgstr "Norma (Prusa)"
+
+msgid ""
+"Up to 600 mm/s and 25000 mm/s2. The motors may slip and shift the print: "
+"stay close."
+msgstr ""
+"Až 600 mm/s a 25000 mm/s2. Motory mohou ztratit kroky a posunout výtisk: "
+"zůstaňte poblíž."

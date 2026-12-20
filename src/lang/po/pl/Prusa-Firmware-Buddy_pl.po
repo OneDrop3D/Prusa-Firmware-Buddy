@@ -15746,3 +15746,29 @@ msgstr ""
 "Drukarka nie komunikuje się z MMU podczas jego aktualizacji USB: filament "
 "nie zostałby załadowany. Otwórz ten ekran ponownie z nagłówka, naciśnij "
 "Zakończ i ponów wydruk."
+
+msgid "Unlock the printer"
+msgstr "Odblokuj drukarkę"
+
+msgid ""
+"Speed limits\n"
+"Most a file can ask for"
+msgstr ""
+"Limity prędkości\n"
+"Maksimum, o które prosi plik"
+
+msgid "A bit unlocked"
+msgstr "Lekko szybciej"
+
+msgid "No one believes"
+msgstr "Nikt w to nie wierzy"
+
+msgid "Normal (Prusa)"
+msgstr "Norma (Prusa)"
+
+msgid ""
+"Up to 600 mm/s and 25000 mm/s2. The motors may slip and shift the print: "
+"stay close."
+msgstr ""
+"Do 600 mm/s i 25000 mm/s2. Silniki mogą zgubić kroki i przesunąć wydruk: "
+"proszę zostać blisko."

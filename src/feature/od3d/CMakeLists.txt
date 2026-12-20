@@ -94,4 +94,6 @@ endif()
 if(HAS_OD3D_STYLO)
   # Mode stylo (doc/od3d/STYLO.md) : guide, calages, sûreté ; calculs purs testés
   target_sources(firmware PRIVATE stylo_math_od3d.cpp stylo_od3d.cpp)
+  # T228 : limites de vitesse, 3 niveaux (CORE One seulement, comme les plafonds de Configuration_COREONE.h)
+  target_sources(firmware PRIVATE speed_limits_od3d.cpp)
 endif()

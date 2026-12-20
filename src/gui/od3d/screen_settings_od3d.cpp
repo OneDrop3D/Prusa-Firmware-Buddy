@@ -5,6 +5,7 @@
 
 #include <config_store/store_instance.hpp>
 #include <feature/od3d/heat_soak_od3d.hpp>
+#include <feature/od3d/speed_limits_od3d.hpp>
 #include <img_resources.hpp>
 #include "menu_items_od3d.hpp"
 #include "text_od3d.hpp"
@@ -64,6 +65,38 @@ MI_PEN_HOLDER_3D::MI_PEN_HOLDER_3D()
 
 void MI_PEN_HOLDER_3D::OnChange(size_t) {
     od3d_store().od3d_porte_stylo_3d.set(value());
+}
+#endif
+
+#if HAS_OD3D_STYLO()
+MI_SPEED_LIMITS::MI_SPEED_LIMITS()
+    : MenuItemSelectMenu(_("Speed limits\nMost a file can ask for")) {
+    SetIconId(&img::print_16x16);
+    set_current_item(int(speed_limits::level()));
+}
+
+int MI_SPEED_LIMITS::item_count() const {
+    return int(speed_limits::Level::count);
+}
+
+string_view_utf8 MI_SPEED_LIMITS::build_item_text(int index, StringViewUtf8ParamBase &) const {
+    switch (speed_limits::level_of(uint8_t(index))) {
+    case speed_limits::Level::more:
+        return _("A bit unlocked");
+    case speed_limits::Level::full:
+        return _("No one believes");
+    default:
+        return _("Normal (Prusa)");
+    }
+}
+
+bool MI_SPEED_LIMITS::on_item_selected(const OnItemSelectedArgs &args) {
+    const auto level = speed_limits::level_of(uint8_t(args.new_index));
+    if (level == speed_limits::Level::full && MsgBoxWarning(_("Up to 600 mm/s and 25000 mm/s2. The motors may slip and shift the print: stay close."), Responses_OkCancel) != Response::Ok) {
+        return false;
+    }
+    speed_limits::set_level(level);
+    return true;
 }
 #endif
 

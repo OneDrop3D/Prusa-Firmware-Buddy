@@ -366,6 +366,11 @@ add_executable(heat_soak_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/heat_soak_test.c
 target_include_directories(heat_soak_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(heat_soak_od3d_tests)
 
+# T228 : niveaux des limites de vitesse
+add_executable(speed_limits_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/speed_limits_test.cpp)
+target_include_directories(speed_limits_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+add_catch_test(speed_limits_od3d_tests)
+
 add_executable(plate_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/plate_test.cpp)
 target_include_directories(plate_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(plate_od3d_tests)

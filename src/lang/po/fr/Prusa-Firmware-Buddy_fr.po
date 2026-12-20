@@ -15212,3 +15212,21 @@ msgstr "Calib."
 
 msgid "The printer does not talk to the MMU during its USB update: no filament would be loaded. Reopen that screen from the header, press Finish, then print again."
 msgstr "L'imprimante ne parle pas au MMU pendant sa mise à jour USB : aucun filament ne serait chargé. Rouvrez cet écran depuis l'en-tête, touchez Terminer, puis relancez l'impression."
+
+msgid "Unlock the printer"
+msgstr "Débrider l'imprimante"
+
+msgid "Speed limits\nMost a file can ask for"
+msgstr "Limites de vitesse\nLe plus qu'un fichier peut demander"
+
+msgid "A bit unlocked"
+msgstr "Un peu débridé"
+
+msgid "No one believes"
+msgstr "Personne n'y croit"
+
+msgid "Normal (Prusa)"
+msgstr "Normal (Prusa)"
+
+msgid "Up to 600 mm/s and 25000 mm/s2. The motors may slip and shift the print: stay close."
+msgstr "Jusqu'à 600 mm/s et 25000 mm/s2. Les moteurs peuvent sauter et décaler la pièce : restez à côté."

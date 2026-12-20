@@ -506,7 +506,7 @@ static constexpr float EXTRUDER_SERVICE_MOVE_E_FACTOR = static_cast<float>(CALIB
 #define HWLIMIT_NORMAL_MAX_FEEDRATE \
     { 350, 350, 35, 100 }
 #else
-// OneDrop3D (T227): ceiling only. DEFAULT_MAX_FEEDRATE stays at 350, a G-code has to ask for more (M203)
+// OneDrop3D (T228): top level of od3d::speed_limits. Prusa's 350 is its default level
 #define HWLIMIT_NORMAL_MAX_FEEDRATE \
     { 600, 600, 35, 100 }
 #endif
@@ -540,7 +540,7 @@ static constexpr float EXTRUDER_SERVICE_MOVE_E_FACTOR = static_cast<float>(CALIB
 #define HWLIMIT_NORMAL_MAX_ACCELERATION \
     { 10000, 10000, 1000, 6000 }
 #else
-// OneDrop3D (T227): ceiling only. DEFAULT_MAX_ACCELERATION stays at 10000, a G-code has to ask for more (M201)
+// OneDrop3D (T228): top level of od3d::speed_limits. Prusa's 10000 is its default level
 #define HWLIMIT_NORMAL_MAX_ACCELERATION \
     { 25000, 25000, 1000, 6000 }
 #endif

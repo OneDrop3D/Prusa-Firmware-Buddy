@@ -163,6 +163,8 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     StoreItemArray<od3d::tip::Stats, AnyDefaultConstructor {}, ItemFlag::stats, journal::hash("OD3D Tip Stats"), 8, VirtualToolIndex::count> od3d_tip_stats;
 #endif
 #if HAS_OD3D_STYLO()
+    /// OneDrop3D (T228) : limites de vitesse (od3d::speed_limits::Level), 0 = comme Prusa
+    StoreItem<uint8_t, 0, ItemFlag::features, names::speed_limits> od3d_speed_limits;
     /// OneDrop3D : mode stylo (doc/od3d/STYLO.md). Un stylo est peut-être monté : origine refusée, pas de reprise après
     /// une coupure, « Retirez le stylo » au démarrage ; buse du dernier calage X/Y validé [centièmes de mm, {0, 0} :
     /// jamais]

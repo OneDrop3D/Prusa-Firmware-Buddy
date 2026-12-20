@@ -102,7 +102,11 @@
 #if ENABLED(OD3D_FAN_LEAD)
   #include <feature/od3d/lookahead_od3d.hpp> // OneDrop3D (F26)
 #endif
-#include <feature/od3d/stylo_od3d.hpp> // OneDrop3D (T227)
+#include <option/has_od3d_stylo.h>
+#if HAS_OD3D_STYLO() // OneDrop3D (T227, T228) : la CORE One, seule à avoir des limites relevées
+  #include <feature/od3d/speed_limits_od3d.hpp>
+  #include <feature/od3d/stylo_od3d.hpp>
+#endif
 
 #include <option/has_phase_stepping.h>
 #if HAS_PHASE_STEPPING()
@@ -223,14 +227,14 @@ void Planner::apply_settings(const user_planner_settings_t &settings, const bool
     #if HAS_CLASSIC_JERK
     apply_limit(&planner_settings_t::max_jerk);
     #endif
-    if (od3d::stylo::fichier()) { // OneDrop3D (T227) : les distances d'arrêt du stylo sont calculées pour les valeurs d'office, pas pour HWLIMIT
-      static constexpr feedRate_t feedrates[] = DEFAULT_MAX_FEEDRATE;
-      static constexpr uint32_t accelerations[] = DEFAULT_MAX_ACCELERATION;
-      for (const AxisEnum axis : { X_AXIS, Y_AXIS }) {
-        NOMORE(working_settings_.max_feedrate_mm_s[axis], feedrates[axis]);
-        NOMORE(working_settings_.max_acceleration_mm_per_s2[axis], accelerations[axis]);
-      }
+    #if HAS_OD3D_STYLO()
+    // OneDrop3D (T228) : le niveau choisi dans les Réglages. Fichier stylo : celui de Prusa, ses distances d'arrêt en dépendent (T227)
+    const auto &ceiling = od3d::speed_limits::ceiling(od3d::stylo::fichier() ? od3d::speed_limits::Level::prusa : od3d::speed_limits::level());
+    for (const AxisEnum axis : { X_AXIS, Y_AXIS }) {
+      NOMORE(working_settings_.max_feedrate_mm_s[axis], ceiling.feedrate);
+      NOMORE(working_settings_.max_acceleration_mm_per_s2[axis], ceiling.acceleration);
     }
+    #endif
   }
 
   refresh_acceleration_rates();

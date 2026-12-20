@@ -12917,7 +12917,7 @@ msgstr "Test accel.: %d, ~%d min · Riscaldo: %d, ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Summary"
-msgstr "Totale"
+msgstr "Riepilogo"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Head still: gravity and noise of the accelerometer"

@@ -97,7 +97,7 @@ namespace {
             // Relecture (Textes) : activé mais en reconnexion, il ne faut pas le couper puis le rallumer
             return atelier::mmu_enabled() ? N_("Wait until the MMU is ready.") : N_("Enable the MMU in MMU settings.");
         case mr::Result::refused_sensor:
-            return N_("Extruder sensor off or faulty. Check it in the settings.");
+            return N_("Toolhead sensor off or faulty. Check it in Settings > Filament.");
         case mr::Result::refused_extruder:
             return N_("Filament in the extruder. Unload it first.");
         case mr::Result::refused_selector:

@@ -60,7 +60,7 @@ const char *mmu_speed_result_text(mmu_speed::Result result) {
     case ms::Result::refused_mmu:
         return N_("Refused: MMU not ready");
     case ms::Result::refused_sensor:
-        return N_("Refused: extruder sensor inactive");
+        return N_("Refused: toolhead sensor inactive");
     case ms::Result::refused_extruder:
         return N_("Refused: filament in the extruder");
     case ms::Result::refused_selector:

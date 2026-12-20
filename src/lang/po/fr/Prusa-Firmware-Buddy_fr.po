@@ -11394,8 +11394,8 @@ msgid "Refused: MMU not ready"
 msgstr "Refusée : MMU pas prêt"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid "Refused: extruder sensor inactive"
-msgstr "Refusée : capteur d'extrudeur inactif"
+msgid "Refused: toolhead sensor inactive"
+msgstr "Refusée : capteur de la tête inactif"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Refused: filament in the extruder"
@@ -14343,9 +14343,8 @@ msgid "Enable the MMU in MMU settings."
 msgstr "Activez le MMU dans Réglages MMU."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "Extruder sensor off or faulty. Check it in the settings."
-msgstr ""
-"Capteur de l'extrudeur éteint ou en panne. Vérifiez-le dans les réglages."
+msgid "Toolhead sensor off or faulty. Check it in Settings > Filament."
+msgstr "Capteur de la tête éteint ou en panne. Vérifiez-le dans Réglages > Filament."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Filament in the extruder. Unload it first."

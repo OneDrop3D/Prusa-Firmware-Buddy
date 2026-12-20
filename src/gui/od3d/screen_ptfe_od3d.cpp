@@ -76,7 +76,7 @@ const char *ptfe_result_text(ptfe::Result result) {
     case pt::Result::refused_mmu:
         return N_("Refused: MMU not ready");
     case pt::Result::refused_sensor:
-        return N_("Refused: extruder sensor inactive");
+        return N_("Refused: toolhead sensor inactive");
     case pt::Result::refused_extruder:
         return N_("Refused: filament in the extruder");
     case pt::Result::refused_selector:

@@ -38,7 +38,11 @@ bool accelerometer_homed_or_home() {
         return true;
     }
     if (!marlin_vars().is_processing.get()) {
-        try_gcode("M1989 H"); // comme l'assistant : chauffe coupée, ventilateur si chaude, origine, tête au centre
+        // Comme l'assistant : chauffe coupée, ventilateur si chaude, origine, tête au centre ; ces écrans n'attendent pas que
+        // la buse refroidisse : le ventilateur s'arrête après l'origine (CALIB-7 : il restait à 100 %)
+        if (try_gcode("M1989 H")) {
+            (void)try_gcode("M107");
+        }
     }
     return false;
 }

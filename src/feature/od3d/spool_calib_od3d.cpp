@@ -56,10 +56,6 @@ void set_record(uint8_t slot, const Record &r) {
     }
 }
 
-void clear(uint8_t slot) {
-    set_record(slot, Record {});
-}
-
 // ---- Mesures ----
 
 namespace {
@@ -340,6 +336,18 @@ const LastRun &last_run() {
     return last;
 }
 
+void clear(uint8_t slot) {
+    set_record(slot, Record {});
+    // CALIB-5, CALIB-6 : la dernière mesure de cet emplacement part avec lui (nouvelle bobine, « Effacer ») : ni sa
+    // courbe, ni sa note
+    if (!running && last.slot == slot) {
+        last.slot = 0xff;
+    }
+    if (!running && st_slot == slot) {
+        st_phase = Phase::idle;
+    }
+}
+
 // ---- F6 ----
 
 void measure_temperature(const TempRequest &rq) {
@@ -369,7 +377,9 @@ void measure_temperature(const TempRequest &rq) {
     const size_t n = temperature_steps(start, floor, rq.step, temps);
     MinTempThresholds th;
     th.max_ratio = rq.max_ratio;
-    if (n < 2 || rq.step < 2 || rq.step > 20 || !(rq.flow >= 1.f && rq.flow <= 15.f) || !(rq.max_ratio >= 1.05f && rq.max_ratio <= 5.f)
+    // CALIB-27 : paliers coupés avant le plancher (pas de 2 °C sur une matière chaude) : le dernier serait pris pour
+    // la température minimale sans « <= » ; refusé
+    if (n < 2 || temps[n - 1] != floor || rq.step < 2 || rq.step > 20 || !(rq.flow >= 1.f && rq.flow <= 15.f) || !(rq.max_ratio >= 1.05f && rq.max_ratio <= 5.f)
         || !(rq.step_s >= 2.f && rq.step_s <= 6.f) || !(rq.hold_s >= 0.f && rq.hold_s <= 30.f) || !valid_place(rq.place)) {
         fail(Error::bad_request);
         return;

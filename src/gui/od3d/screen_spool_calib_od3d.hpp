@@ -18,6 +18,9 @@ namespace od3d {
 /// Ouvre l'écran des calibrations de la bobine de l'emplacement (0 à 4)
 void open_spool_calib(uint8_t slot);
 
+/// La raison d'un échec de la température minimale : son écran, et le bilan de l'assistant (CALIB-3)
+string_view_utf8 spool_calib_error_text(calib::Error e);
+
 /// Courbe de force de la dernière mesure de l'emplacement : fenêtre directe dans le puits de la page
 /// (spool_calib_page::curve), cachée sans courbe (la page dit « Pas encore de courbe »)
 class SpoolCalibGraph : public window_t {
@@ -62,7 +65,7 @@ private:
     uint16_t runs_at_request = 0;
     bool shown_running = false;
     bool shown_pending = false;
-    bool second_cancels = false; ///< le 3e bouton montre « Annuler »
+    bool second_cancels = false; ///< l'action (« Temp. min. ») montre « Annuler » (DESIGN-32)
     bool shown_pa_running = false; ///< une mesure du PA occupe l'imprimante
     calib::Status shown {};
     uint16_t shown_runs = 0;

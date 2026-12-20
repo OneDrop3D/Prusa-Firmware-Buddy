@@ -112,7 +112,9 @@ inline constexpr std::array entries {
     Entry { Test::mpc, heated, 12, 1, true, true },
     Entry { Test::mmu_ptfe, mmu | one_spool | heated, 3, 1, true, true }, // longueur du tube : chaque chargement du MMU
     Entry { Test::nozzle_expansion, empty_bed | heated, 10, 1, true, false }, // après le tube PTFE : avec le MMU, l'extrudeur est déjà vide
-    Entry { Test::pa, filament | empty_bed | heated, 3, 1, true, false }, // chargement compris ; motif compact, plateau palpé une fois par série
+    // Chargement compris ; motif compact, plateau palpé une fois par série. TRADA-29 : 5 min, comme son écran (4 à 6 min
+    // bobine chargée, 6 à 8 à charger ; 3 annonçait le motif sans la chauffe du plateau)
+    Entry { Test::pa, filament | empty_bed | heated, 5, 1, true, false },
     Entry { Test::min_temp, filament | empty_bed | heated, 7, 1, true, false },
     Entry { Test::skew, empty_bed | heated, 0, 1, false, false },
     Entry { Test::fan_response, 0, 2, 3, true, false }, // à froid, sans besoin : série « Accéléromètre » ; v2 : vibrations ; v3 : période étalonnée (V-08)
@@ -226,6 +228,18 @@ constexpr uint8_t spools_to_measure(Test test, const Context &ctx, bool redo) {
     return redo ? ctx.spools : uint8_t(ctx.spools & ~ctx.measured[size_t(test) % max_tests]);
 }
 
+/// Tests cochés à la main (hand : pas cochés d'office) à refaire sur toutes les bobines : un test par bobine seulement
+/// s'il ne lui reste aucune bobine à mesurer (CALIB-11 : sinon, celles qui restent, comme l'annonce la ligne du menu
+/// « 1 à faire » ; « Réessayer » ne refait pas les bobines réussies)
+constexpr uint32_t hand_redo(uint32_t hand, const Context &ctx) {
+    for (const Entry &e : entries) {
+        if ((e.needs & filament) && spools_to_measure(e.test, ctx, false)) {
+            hand &= ~test_bit(e.test);
+        }
+    }
+    return hand;
+}
+
 /// Tests automatiques cochés d'office dans la proposition (retour du 23/11 : « j'avais déjà calibré le PA de
 /// 2 filaments et il a essayé de refaire le PA de tous les filaments ») : un test machine jamais réussi dans cette
 /// version ; un test par bobine si une bobine n'a pas encore de valeur (seulement elle sera mesurée) ou si sa version a
@@ -243,6 +257,10 @@ uint16_t signature(std::span<const Entry> list = entries);
 
 /// Durée estimée des tests automatiques de mask [min] ; redo : tests par bobine à refaire sur toutes les bobines
 uint16_t minutes(uint32_t mask, const Context &ctx, uint32_t redo = 0);
+
+/// Minutes gagnées par les tests de mask : plateau de la dilatation chauffé et reposé pendant les tests du MMU à froid
+/// (bed_step()). Retirées par minutes() et par le temps restant de la série (CALIB-20 : les deux s'accordent)
+unsigned overlap_minutes(uint32_t mask);
 
 /// Une étape de l'assistant : un G-code mis en file, puis le suivant (jamais imbriqués)
 struct Step {
@@ -329,12 +347,13 @@ constexpr Result fold(Result so_far, Result step) {
     return Result::ok;
 }
 
-/// Enregistrement après un essai : la version n'avance que sur un succès (sinon le test reste à refaire)
+/// Enregistrement après un essai : la version et la date n'avancent que sur un succès (sinon le test reste à refaire ;
+/// CALIB-1 : « Fait le » est la date du dernier succès, jamais celle d'un essai raté, passé ou pas commencé)
 constexpr Record after_run(Record r, const Entry &e, Result result, uint32_t date) {
     r.result = result;
-    r.date = date;
     if (result == Result::ok) {
         r.version = e.version;
+        r.date = date;
     }
     return r;
 }

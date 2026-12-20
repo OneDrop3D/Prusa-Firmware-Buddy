@@ -84,32 +84,6 @@ namespace {
         return -1;
     }
 
-    string_view_utf8 error_text(mpc::Error e) {
-        switch (e) {
-        case mpc::Error::none:
-            break;
-        case mpc::Error::cancelled:
-            return _("Cancelled");
-        case mpc::Error::refused:
-            return _("Not while printing.");
-        case mpc::Error::interrupted:
-            return _("Interrupted: nozzle target changed");
-        case mpc::Error::cooling_timeout:
-            return _("The nozzle does not cool down steadily");
-        case mpc::Error::heating_timeout:
-            return _("Calibration temperature not reached");
-        case mpc::Error::overheat:
-            return _("Nozzle too hot: stopped");
-        case mpc::Error::hold_timeout:
-            return _("The temperature does not settle");
-        case mpc::Error::bad_result:
-            return _("Inconsistent measurements, try again");
-        case mpc::Error::no_memory:
-            return _("Not enough memory, try again later.");
-        }
-        return string_view_utf8::MakeNULLSTR();
-    }
-
     /// Bascule possible maintenant : pas d'impression, pas de calibration en cours
     bool can_change() {
         return !marlin_client::is_printing() && !mpc::tune_status().running;
@@ -165,8 +139,9 @@ bool MI_NOZZLE_CONTROL::on_item_selected(const OnItemSelectedArgs &args) {
     return false; // valeur déjà posée d'après le mode réellement en service
 }
 
+// TRADA-29 : la durée du registre (calib_registry_od3d.hpp, Test::mpc), comme la ligne du menu Calibrage
 MI_MPC_CALIBRATE::MI_MPC_CALIBRATE()
-    : IWindowMenuItem(_("Calibrate MPC model\nAbout 10 min, nozzle up to 200 °C"), &img::calibrate_white_16x16,
+    : IWindowMenuItem(_("Calibrate MPC model\nAbout 12 min, nozzle up to 200 °C"), &img::calibrate_white_16x16,
         marlin_client::is_printing() ? is_enabled_t::no : is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
 void MI_MPC_CALIBRATE::Loop() {
@@ -179,6 +154,32 @@ void MI_MPC_CALIBRATE::click(IWindowMenu &) {
 
 ScreenFactory::Creator mpc_calibration_screen() {
     return ScreenFactory::Screen<ScreenMpcCalibration>;
+}
+
+string_view_utf8 mpc_error_text(mpc::Error e) {
+    switch (e) {
+    case mpc::Error::none:
+        break;
+    case mpc::Error::cancelled:
+        return _("Cancelled");
+    case mpc::Error::refused:
+        return _("Not while printing.");
+    case mpc::Error::interrupted:
+        return _("Interrupted: nozzle target changed");
+    case mpc::Error::cooling_timeout:
+        return _("The nozzle does not cool down steadily");
+    case mpc::Error::heating_timeout:
+        return _("Calibration temperature not reached");
+    case mpc::Error::overheat:
+        return _("Nozzle too hot: stopped");
+    case mpc::Error::hold_timeout:
+        return _("The temperature does not settle");
+    case mpc::Error::bad_result:
+        return _("Inconsistent measurements, try again");
+    case mpc::Error::no_memory:
+        return _("Not enough memory, try again later.");
+    }
+    return string_view_utf8::MakeNULLSTR();
 }
 
 // ---- F8 : température selon le débit ----
@@ -285,7 +286,7 @@ void ScreenMpcCalibration::show_status() {
         const style::Tone tone = shown.error == mpc::Error::cancelled ? style::Tone::neutral
             : shown.error == mpc::Error::refused                      ? style::Tone::warning
                                                                       : style::Tone::danger;
-        show_note(*this, model.foot, status_text, error_text(shown.error), tone);
+        show_note(*this, model.foot, status_text, mpc_error_text(shown.error), tone);
     } else {
         show_note(*this, model.foot, status_text, _("Keep the bed clear; the fan runs at times"));
     }

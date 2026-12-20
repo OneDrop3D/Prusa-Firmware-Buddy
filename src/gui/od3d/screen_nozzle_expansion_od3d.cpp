@@ -56,7 +56,9 @@ const char *nozzle_expansion_result_text(nozzle_expansion::Status status) {
 
 namespace {
 
-    const Color &back_color = style::curve_blue; ///< retour (comme Y dans l'amortissement)
+    /// DESIGN-2 : couleurs fixes, jamais l'accent : aller comme X, retour comme Y dans l'amortissement
+    constexpr Color up_color = style::curve_blue;
+    constexpr Color back_color = style::curve_green;
     constexpr float chart_t0 = expansion_t0, chart_t1 = expansion_t1; ///< axe des températures du graphique [°C]
     constexpr float at_c = 250.f; ///< écart montré à cette température (PETG, ABS)
 
@@ -139,7 +141,7 @@ void ExpansionChart::unconditionalDraw() {
         const int up = h - 1 - y;
         for (uint8_t i = 0; i < p.n; ++i) {
             if (std::abs(x - px[i]) <= 2 && std::abs(up - py[i]) <= 2) {
-                return i < 3 ? style::accent : back_color; // 170, 215, 260 à l'aller, puis le retour
+                return i < 3 ? up_color : back_color; // 170, 215, 260 à l'aller, puis le retour
             }
         }
         for (uint8_t k = 0; k < 2; ++k) {
@@ -188,14 +190,15 @@ void ScreenNozzleExpansion::show_values() {
     snprintf(prusa_buf.data(), prusa_buf.size(), "Prusa %.3f um/\xC2\xB0""C", static_cast<double>(comp::prusa_slope_mm_per_c * 1000.f));
 
     char format[32];
-    _("At 250\xC2\xB0""C: %+.1f um").copyToRAM(format, sizeof(format));
+    // CALIB-22 : 17 caractères dans le panneau
+    _("250\xC2\xB0""C: %+.1f um").copyToRAM(format, sizeof(format));
     snprintf(at_250_buf.data(), at_250_buf.size(), format, static_cast<double>(delta_um(slope)));
 
     spread_buf[0] = '\0';
     if (m.done == ne::stages && std::isfinite(m.outcome.hysteresis_mm)) {
         // Refusée pour la dispersion : celle-ci ; sinon l'écart entre l'aller et le retour
         const bool spread = s == ne::Status::spread;
-        (spread ? _("Spread %.1f um") : _("Hysteresis %.1f um")).copyToRAM(format, sizeof(format));
+        (spread ? _("Spread %.1f um") : _("Hyst. %.1f um")).copyToRAM(format, sizeof(format)); // CALIB-22 : 17 caractères
         snprintf(spread_buf.data(), spread_buf.size(), format, static_cast<double>((spread ? m.outcome.spread_mm : m.outcome.hysteresis_mm) * 1000.f));
     }
     mark(expansion_panel());
@@ -313,7 +316,10 @@ void ScreenNozzleExpansion::windowEvent(window_t *sender, GUI_event_t event, voi
                 start();
             }
         } else if (tag == tag_foot + 1) {
-            gui_try_gcode_with_msg("M2003 R"); // comme « Valeur Prusa » de l'amortissement
+            // CALIB-25 : la mesure (~10 min) et le maillage gardé sont perdus : la question d'abord, « Non » d'office
+            if (MsgBoxQuestion(_("Go back to Prusa's model? The measured expansion and the saved bed mesh are forgotten."), Responses_YesNo, 1) == Response::Yes) {
+                gui_try_gcode_with_msg("M2003 R"); // comme « Valeur Prusa » de l'amortissement
+            }
         }
         update();
         return;

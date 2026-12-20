@@ -595,3 +595,30 @@ TEST_CASE("mpc F8 : la buse simulée suit la hausse sans dépasser la consigne m
     }
     CHECK(highest <= max_target + 1.0f);
 }
+
+TEST_CASE("mpc : l'avancement ne recule jamais (CALIB-18)") {
+    // La température sort de la bande pendant l'attente d'un palier : l'attente repart, l'avancement montré reste
+    Autotune tune;
+    Plant plant;
+    HoldRegulator hold;
+    float time = 0, pwm = 0;
+    uint8_t shown = 0;
+    bool kicked = false, monotonic = true;
+    tune.start(TuneConfig {}, 0);
+    while (!tune.finished() && time < 3000) {
+        const Command c = tune.step({ time, plant.measure(), pwm });
+        monotonic = monotonic && tune.progress() >= shown;
+        shown = std::max(shown, tune.progress());
+        if (!kicked && tune.phase() == Phase::hold && shown > 52 && shown < 56) {
+            plant.set_temp(plant.t_sensor + 3); // hors de la bande de ±1 °C avant la fin de l'attente
+            kicked = true;
+        }
+        pwm = c.heater == Heater::off ? 0 : c.heater == Heater::full ? pwm_max
+                                                                     : hold.step(c.target - plant.measure());
+        plant.step(dt, pwm, c.fan / 255.0f, 0);
+        time += dt;
+    }
+    CHECK(kicked);
+    CHECK(monotonic);
+    CHECK(tune.phase() == Phase::done);
+}

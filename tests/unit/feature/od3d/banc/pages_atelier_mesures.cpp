@@ -160,7 +160,7 @@ Color example_curve(const void *, int x, int y, Color under) {
     if (std::abs(py - f) <= 1) {
         return style::text_soft;
     }
-    return px == knee || px == knee + 1 ? style::accent : style::thumb_back;
+    return px == knee || px == knee + 1 ? style::curve_blue : style::thumb_back; // DESIGN-2 : comme SpoolCalibGraph
 }
 
 void calib_page(ui::Canvas &c, const SpoolCalibModel &m) {

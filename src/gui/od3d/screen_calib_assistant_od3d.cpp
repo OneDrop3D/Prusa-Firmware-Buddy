@@ -54,6 +54,7 @@
 #include <option/has_hotend_type_support.h>
 #include <tool_index.hpp>
 #include <time_tools.hpp>
+#include <timing.h>
 #include <ctime>
 #include <i18n.h>
 #include <img_resources.hpp>
@@ -82,6 +83,11 @@ namespace {
     constexpr uint8_t tag_a = tag_foot;
     constexpr uint8_t tag_b = tag_foot + 1;
     constexpr uint8_t tag_c = tag_foot + 2;
+
+    /// NAV-20 : comme le guide du stylo (C5), les boutons du pied ne répondent qu'au bout de ce temps après un changement
+    /// d'étape : « C'est fait » (chaussette retirée) puis « Continuer » au même endroit, un double appui validait les deux
+    constexpr uint32_t foot_guard_ms = 400;
+    uint32_t stage_shown_ms = 0; ///< ticks_ms() du dernier changement des boutons du pied
 
     enum class Stage : uint8_t {
         idle,
@@ -164,11 +170,11 @@ namespace {
         return n;
     }
 
-    /// Tests par bobine à refaire sur toutes les bobines : cochés à la main alors que tout était fait, ou version
-    /// augmentée ; les autres ne mesurent que les bobines sans valeur
+    /// Tests par bobine à refaire sur toutes les bobines : cochés à la main alors que tout était fait (CALIB-11), ou
+    /// version augmentée ; les autres ne mesurent que les bobines sans valeur
     uint32_t redo_tests() {
         const auto records = assistant::records();
-        return (flow.mask & ~flow.offered) | calib_registry::redo_mask(records);
+        return calib_registry::hand_redo(flow.mask & ~flow.offered, assistant::context()) | calib_registry::redo_mask(records);
     }
 
     const char *name_of(Test test) {
@@ -526,6 +532,7 @@ namespace {
         bool failed = false; ///< aspect danger : échec
         bool running = false; ///< en relief : en cours
         bool active = false; ///< touchable : refaire un test du bilan, ouvrir l'écran d'un test manuel
+        bool checked = false; ///< proposition : coché (aspect selected, DESIGN-1)
     };
 
     TileView tile_view(const Entry &e, const calib_registry::Context &ctx, const calib_registry::Record &record, const assistant::Progress &p) {
@@ -538,9 +545,11 @@ namespace {
         if (!e.automatic) { // à faire à la main : jaune ; fait : vert
             return { calib_registry::outdated(e, record) ? Tone::warning : Tone::ok, false, false, open_stage };
         }
-        if (flow.stage == Stage::propose) { // coché : accent ; décoché : vert si déjà fait, neutre sinon ; le toucher coche ou décoche
+        if (flow.stage == Stage::propose) {
+            // DESIGN-1 : coché, aspect selected (une forme : l'accent se confondait avec le vert, le jaune ou le rouge selon le
+            // thème) ; la pastille garde l'état : vert si déjà fait, neutre sinon ; le toucher coche ou décoche
             const bool done = (e.needs & calib_registry::filament) ? !calib_registry::spools_to_measure(e.test, ctx, false) : !calib_registry::outdated(e, record);
-            return { (flow.mask & b) ? Tone::accent : (done ? Tone::ok : Tone::neutral), false, false, true };
+            return { done ? Tone::ok : Tone::neutral, false, false, true, (flow.mask & b) != 0 };
         }
         if (!(flow.session & b)) { // à faire : accent ; à jour : neutre
             return { calib_registry::outdated(e, record) ? Tone::accent : Tone::neutral };
@@ -592,6 +601,13 @@ namespace {
         void text(const char *msgid) {
             if (n + 1 < out.size()) {
                 n += _(msgid).copyToRAM(out.data() + n, out.size() - n);
+            }
+        }
+
+        /// Texte déjà traduit (et mis en forme), copié dans la place qui reste
+        void view(string_view_utf8 s) {
+            if (n + 1 < out.size()) {
+                n += s.copyToRAM(out.data() + n, out.size() - n);
             }
         }
 
@@ -756,6 +772,47 @@ namespace {
         return written;
     }
 
+#if HAS_LOADCELL() && HAS_MMU2()
+    /// CALIB-3 : PA, température minimale, MPC en échec : la raison qu'en donne leur écran (« le test n'est pas allé au
+    /// bout » cachait un K trouvé mais peu sûr, à choisir à l'œil) ; par bobine, celle de la dernière mesure, précédée de
+    /// son emplacement. before : écrit avant, s'il y a une raison. false sans raison connue
+    bool measure_reason(Test test, Writer &w, const char *before = "") {
+        StringViewUtf8Parameters<24> params;
+        style::Tone tone = style::Tone::neutral; // le bilan ne montre que la phrase
+        switch (test) {
+        case Test::pa:
+            if (const pa::Status st = pa::status(); st.phase == pa::Phase::failed) {
+                w.add("%s%d: ", before, st.slot + 1);
+                w.view(pa_error_text(st, params, tone));
+                return true;
+            }
+            break;
+        case Test::min_temp:
+            if (const calib::Status st = calib::status(); st.phase == calib::Phase::failed) {
+                w.add("%s%d: ", before, st.slot + 1);
+                w.view(spool_calib_error_text(st.error));
+                return true;
+            }
+            break;
+        case Test::mpc:
+            if (const mpc::TuneStatus st = mpc::tune_status(); st.phase == mpc::Phase::failed) {
+                w.add("%s", before);
+                w.view(mpc_error_text(st.error));
+                return true;
+            }
+            break;
+        default:
+            break;
+        }
+        return false;
+    }
+#endif
+
+    /// Les tests que la prochaine proposition cochera d'office (pas encore faits dans cette version, ou une bobine sans valeur)
+    uint32_t still_to_do() {
+        return calib_registry::proposed(assistant::context(), assistant::records());
+    }
+
     /// Détail d'un test du bilan : ses chiffres, d'avant et d'après
     void build_details(Test test, Writer &w) {
         const calib_registry::Numbers &a = assistant::numbers_after(test);
@@ -763,13 +820,19 @@ namespace {
         // Test par bobine : les chiffres des bobines réussies, même si une autre a échoué ou a été passée ; « -- » pour celle-là
         const bool shown = calib_registry::numbers_shown(calib_registry::entry(test), assistant::result(test), a);
         if (!(flow.started & test_bit(test)) || (assistant::result(test) == Result::skipped && !shown)) {
-            w.text(N_("Skipped: still to do next time."));
+            // CALIB-13 : « reste à faire » seulement s'il sera reproposé ; un test déjà réussi passé garde sa calibration
+            w.text(still_to_do() & test_bit(test) ? N_("Skipped: still to do next time.") : N_("Skipped: the previous calibration still applies."));
             return;
         }
         if (assistant::result(test) == Result::failed
             && ((test == Test::accel_mount && mount_reason(w)) || (test == Test::shaper_check && shaper_reason(w)) || (test == Test::fan_response && fan_reason(w)))) {
             return;
         }
+#if HAS_LOADCELL() && HAS_MMU2()
+        if (assistant::result(test) == Result::failed && !shown && measure_reason(test, w)) {
+            return;
+        }
+#endif
         if (!shown) {
             w.text(N_("No numbers: the test did not finish."));
             return;
@@ -996,6 +1059,9 @@ namespace {
                 }
                 w.add("\n %d: ", slot + 1);
                 const int div = test == Test::pa ? 10000 : 1;
+                if (test == Test::min_temp && a[slot] != none && (calib::record(slot).flags & calib::Record::temperature_floor)) {
+                    w.add("<="); // CALIB-21 : le plancher atteint, comme la carte de son écran
+                }
                 w.scaled(a[slot], div);
                 w.add(" (");
                 if (test == Test::min_temp) {
@@ -1004,6 +1070,9 @@ namespace {
                     w.scaled(b[slot], div);
                 }
                 w.add(")");
+            }
+            if (assistant::result(test) == Result::failed) {
+                measure_reason(test, w, "\n"); // CALIB-3 : celle qui a échoué, et pourquoi
             }
             break;
         case Test::e_jump: {
@@ -1092,8 +1161,11 @@ namespace {
         }
         if (const auto &a = assistant::numbers_after(Test::accel_limit); done(Test::accel_limit) && (a[0] != none || a[1] != none)) {
             next(N_("max accel."));
-            w.add(" X %d, Y %d mm/s2", int(a[0] == none ? assistant::numbers_before(Test::accel_limit)[0] : a[0]),
-                int(a[1] == none ? assistant::numbers_before(Test::accel_limit)[1] : a[1]));
+            for (uint8_t i = 0; i < 2; ++i) { // CALIB-15 : « -- » comme le détail, jamais la limite M201 déjà réglée
+                w.add(i ? ", %c " : " %c ", "XY"[i]);
+                w.scaled(a[i], 1);
+            }
+            w.add(" mm/s2");
         }
         if (const auto &a = assistant::numbers_after(Test::shaper_check); done(Test::shaper_check) && (a[0] != none || a[1] != none)) {
             next(N_("filter removes"));
@@ -1121,6 +1193,19 @@ namespace {
                 w.text(N_("not measured"));
             }
         }
+#if HAS_LOADCELL() && HAS_MMU2()
+        // CALIB-3 : MPC, PA, température minimale : la raison d'un échec, comme leurs écrans
+        for (const Test t : { Test::mpc, Test::pa, Test::min_temp }) {
+            if ((flow.started & test_bit(t)) && assistant::result(t) == Result::failed) {
+                w.add("\n");
+                w.text(name_of(t));
+                w.add(": ");
+                if (!measure_reason(t, w)) {
+                    w.text(N_("not measured"));
+                }
+            }
+        }
+#endif
         if (done(Test::fan_response)
             && std::any_of(fan_vibration::last().fans.begin(), fan_vibration::last().fans.end(), [](const auto &f) { return f.verdict == vibration::Verdict::worse; })) {
             w.add("\n");
@@ -1131,7 +1216,7 @@ namespace {
             w.add(" %+.1f um", a[2] / 10.0);
         }
         // MMU muet pendant la série (flash par l'USB avant...) : ses tests sont reportés, pas en échec
-        if (const int later = std::popcount(assistant::postponed() & flow.started); later > 0) {
+        if (const int later = std::popcount(assistant::postponed() & flow.started & still_to_do()); later > 0) { // CALIB-13
             char line[96];
             _("MMU not answering. Tests postponed, still to do: %d.").copyToRAM(line, sizeof(line));
             w.add("\n");
@@ -1190,11 +1275,11 @@ namespace {
         case Test::nozzle_expansion:
             return nozzle_expansion::is_running() ? std::optional<uint8_t>(nozzle_expansion::progress_percent()) : std::nullopt;
 #endif
-        case Test::fan_response:
-            if (fan_vibration::is_running()) {
-                return fan_vibration::progress_percent();
+        case Test::fan_response: // CALIB-17 : les deux parties de M2001 V en un seul avancement
+            if (fan_vibration::is_running() || fan_response::is_running()) {
+                return fan_measure_percent(assistant::accelerometer() == Accelerometer::yes);
             }
-            return fan_response::is_running() ? std::optional<uint8_t>(fan_response::progress_percent()) : std::nullopt;
+            return std::nullopt;
         case Test::accel_limit:
             return accel_limit::is_running() ? std::optional<uint8_t>(accel_limit::progress_percent()) : std::nullopt;
         case Test::accel_mount:
@@ -1240,7 +1325,8 @@ namespace {
     /// Pendant la série (retour du 23/11 : « voir plus en détail ce que l'imprimante fait ») : l'étape et son
     /// avancement, ce que fait l'imprimante en clair, puis la valeur mesurée dès qu'elle existe
     void build_running(const assistant::Progress &p, Writer &w) {
-        // Une ligne (retour du 24/11 : les tuiles ont pris la place) : « 3/8 Input Shaper 45 % · ~12 min left · ce qu'il fait · valeur »
+        // Deux lignes (CALIB-10 : une seule coupait la phrase et la valeur) : « 3/8 Input Shaper 45 % · ~12 min left »,
+        // puis « ce qu'il fait · valeur »
         w.add("%d/%d ", p.index + 1, int(p.count));
         w.text(name_of(p.step.test));
         if (calib_registry::entry(p.step.test).needs & (calib_registry::filament | calib_registry::one_spool)) {
@@ -1257,7 +1343,7 @@ namespace {
             w.add(" \xC2\xB7 ");
             w.add(format, int(left));
         }
-        w.add(" \xC2\xB7 ");
+        w.add("\n");
         char wizard[32];
         prusa_live(wizard, sizeof(wizard)); // input shaper, phase stepping : l'assistant de Prusa
         if (wizard[0]) {
@@ -1278,7 +1364,8 @@ namespace {
         const std::span<char> text = message_text(); // la boîte le lit tant qu'elle est ouverte ; ventilateurs : une ligne chacun
         Writer w(text);
         build_details(test, w);
-        const bool can_retry = assistant::result(test) != Result::ok;
+        // CALIB-14 : un test pas lancé dans cette session est « passé », quoi qu'ait donné une série d'avant
+        const bool can_retry = !(flow.started & test_bit(test)) || assistant::result(test) != Result::ok;
         const PhaseResponses responses = can_retry ? PhaseResponses { Response::Retry, Response::Ok, Response::_none, Response::_none } : Responses_Ok;
         return MsgBoxInfo(string_view_utf8::MakeRAM(text.data()), responses, can_retry ? 1 : 0) == Response::Retry; // « OK » par défaut
     }
@@ -1346,9 +1433,15 @@ bool confirm_stop_measure() {
     if (MsgBoxQuestion(_("Stop this measurement? The assistant goes on with the next one."), Responses_YesNo, 1) != Response::Yes) {
         return false;
     }
-    assistant::request_skip(p.index); // « passée » au bilan, pas un échec
-    stop_asked();
-    return true;
+    // CALIB-4 : la mesure a pu finir pendant la question. L'assistant n'arrête que l'étape vue, et seulement si sa mesure
+    // tourne (stop_current()) ; jamais l'arrêt de l'écran, qui resterait posé et ferait échouer la mesure suivante
+    if (const assistant::Progress now = assistant::progress(); now.running && now.runs == p.runs && now.index == p.index) {
+        flow.skip_index = p.index; // redemandé tant qu'elle n'a pas commencé, comme « Passer ce test »
+        flow.skip_runs = p.runs;
+        assistant::request_skip(p.index); // « passée » au bilan, pas un échec
+        stop_asked();
+    }
+    return false;
 }
 
 string_view_utf8 calibration_assistant_name() {
@@ -1486,13 +1579,16 @@ void ScreenCalibAssistant::show() {
     const bool wide = !(flow.stage == Stage::idle || flow.stage == Stage::propose || flow.stage == Stage::accel_run || flow.stage == Stage::cell_run
         || flow.stage == Stage::summary);
     const size_t shown = map_tiles(ctx);
-    if (wide != info_wide || shown != tiles_shown) {
+    const bool series = flow.stage == Stage::accel_run || flow.stage == Stage::cell_run; // CALIB-10 : deux lignes
+    const uint8_t lines = wide ? assistant_wide_lines : (series ? assistant_series_lines : 1);
+    if (wide != info_wide || shown != tiles_shown || lines != model.info_lines) {
         info_wide = wide;
         tiles_shown = shown;
-        model.info_lines = wide ? assistant_wide_lines : 1;
+        model.info_lines = lines;
         model.tile_count = uint8_t(shown);
         for (size_t i = 0; i < AssistantModel::max_tiles; ++i) {
             tiles[i].set_visible(!wide && i < shown);
+            tiles[i].move(assistant_tile(uint8_t(i), wide ? 1 : lines));
         }
         mark(style::page); // tout le contenu d'un flux
     }
@@ -1501,12 +1597,12 @@ void ScreenCalibAssistant::show() {
     for (size_t i = 0; i < shown; ++i) {
         const Entry &e = entries[tile_entry[i]];
         const TileView v = tile_view(e, ctx, records[size_t(e.test)], p);
-        const AssistantModel::Tile tile { .name = ui::tr(name_of(e.test)), .dot = v.dot.value_or(style::Tone::neutral), .has_dot = v.dot.has_value(), .failed = v.failed, .running = v.running, .active = v.active };
+        const AssistantModel::Tile tile { .name = ui::tr(name_of(e.test)), .dot = v.dot.value_or(style::Tone::neutral), .has_dot = v.dot.has_value(), .failed = v.failed, .running = v.running, .checked = v.checked, .active = v.active };
         AssistantModel::Tile &now = model.tiles[i];
-        if (!(tile.name == now.name) || tile.dot != now.dot || tile.has_dot != now.has_dot || tile.failed != now.failed || tile.running != now.running || tile.active != now.active) {
+        if (!(tile.name == now.name) || tile.dot != now.dot || tile.has_dot != now.has_dot || tile.failed != now.failed || tile.running != now.running || tile.checked != now.checked || tile.active != now.active) {
             now = tile;
             tiles[i].enable(v.active);
-            mark(assistant_tile(uint8_t(i)));
+            mark(assistant_tile(uint8_t(i), model.info_lines));
         }
     }
 
@@ -1517,7 +1613,13 @@ void ScreenCalibAssistant::show() {
     case Stage::propose: {
         // Une ligne (retour du 24/11) : les deux séries et leur durée ; les K déjà mesurés sont au détail du PA
         [[maybe_unused]] const uint32_t cold = flow.mask & cold_tests(), heat = flow.mask & heat_tests(); // INDX : pas de « heat »
+        // TRADA-3, CALIB-12 : une ligne du menu ouvre ce test seul : son nom et sa durée, pas « Calibrations essentielles »
+        char alone[24] = "";
+        if (flow.extra && flow.mask == flow.extra) {
+            _(name_of(Test(std::countr_zero(flow.extra)))).copyToRAM(alone, sizeof(alone));
+        }
         text = !flow.mask ? _("Nothing to calibrate. Touch a test to add it.")
+            : alone[0]    ? _("%s: ~%d min").formatted(info_params, alone, int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
             : flow.boot   ? _("New in this firmware. Tests: %d, ~%d min").formatted(info_params, std::popcount(flow.mask), int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
             : flow.quick  ? _("Essential calibrations. Tests: %d, ~%d min").formatted(info_params, std::popcount(flow.mask), int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
 #if HAS_LOADCELL() && HAS_MMU2()
@@ -1657,6 +1759,7 @@ void ScreenCalibAssistant::show() {
     ui::Zone *const zones[] = { &button_a, &button_b, &button_c };
     if (const uint8_t stage_key = uint8_t(flow.stage); stage_key != buttons_stage) {
         buttons_stage = stage_key;
+        stage_shown_ms = ticks_ms();
         const char *const labels[] = { s.a, s.b, s.c };
         constexpr ui::Look looks[] = { ui::Look::primary, ui::Look::raised, ui::Look::outline };
         for (uint8_t i = 0; i < std::size(labels); ++i) {
@@ -1674,14 +1777,20 @@ void ScreenCalibAssistant::show() {
     for (uint8_t i = 0; i < std::size(enabled); ++i) {
         enable_button(*this, model.foot, *zones[i], i, enabled[i], printing);
     }
-    // La molette part du bouton utile de l'étape ; « Continuer » le reprend dès qu'il devient possible
-    if (const uint8_t want = uint8_t(buttons_stage ^ (s.a && s.a_enabled ? 0x40 : 0)); focus_stage != want) {
+    // La molette part du bouton utile de l'étape ; « Continuer » le reprend dès qu'il devient possible. NAV-2 : pas à la
+    // proposition, où « Démarrer » suit les tests cochés : cocher ou décocher laisse la molette sur sa tuile (un bouton
+    // éteint sous elle la passe au suivant, Zone::enable)
+    const bool follow_a = flow.stage != Stage::idle && flow.stage != Stage::propose;
+    if (const uint8_t want = uint8_t(buttons_stage ^ (follow_a && s.a && s.a_enabled ? 0x40 : 0)); focus_stage != want) {
         focus_stage = want;
         (s.a && s.a_enabled ? button_a : (!run && s.b && s.b_enabled && flow.stage == Stage::propose ? button_b : (s.c ? button_c : button_b))).SetFocus();
     }
 }
 
 void ScreenCalibAssistant::clicked(uint8_t tag) {
+    if (tag < tag_body && ticks_ms() - stage_shown_ms < foot_guard_ms) { // les boutons du pied (tag_foot + colonne)
+        return; // NAV-20 : étape nouvelle depuis moins de 400 ms : un second appui à l'aveugle ne la valide pas
+    }
     if (tag >= tag_body && size_t(tag - tag_body) < tiles_shown) {
         const Entry &e = entries[tile_entry[tag - tag_body]];
         if (!e.automatic) {
@@ -1689,7 +1798,9 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
             // Tests à la main : l'écran de la mesure, lancée par l'utilisateur (accélération du filament N-04, avec la
             // première bobine ; vitesse de la poulie U-03), sinon la pièce imprimée à mesurer (équerrage)
             const uint8_t spools = assistant::context().spools;
-            if (const ScreenFactory::Creator screen = step_screen({ e.test, spools ? uint8_t(std::countr_zero(unsigned(spools))) : uint8_t(0) }); screen.func) {
+            const uint8_t first = spools ? uint8_t(std::countr_zero(unsigned(spools))) : uint8_t(0);
+            // CALIB-16 : la bobine dans la buse d'abord (M2000 l'exige), comme la ligne du menu
+            if (const ScreenFactory::Creator screen = step_screen({ e.test, e.test == Test::e_jump ? e_jump_slot(first) : first }); screen.func) {
                 Screens::Access()->Open(screen);
             } else {
                 open_screen<ScreenSkew>();
@@ -1697,7 +1808,7 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
 #endif
         } else if (flow.stage == Stage::propose) {
             flow.mask ^= test_bit(e.test); // cocher ou décocher (passer avant le lancement)
-        } else if (flow.stage == Stage::summary && e.test == Test::input_shaper && assistant::result(e.test) == Result::ok) {
+        } else if (flow.stage == Stage::summary && e.test == Test::input_shaper && (flow.started & test_bit(e.test)) && assistant::result(e.test) == Result::ok) {
             Screens::Access()->Open(ScreenFactory::Screen<ScreenShaper>); // ses chiffres, avec les courbes
         } else if (flow.stage == Stage::summary && show_details(e.test)) {
             start_session(test_bit(e.test), test_bit(e.test), false); // refaire ce test seul
@@ -1847,7 +1958,8 @@ void ScreenCalibAssistant::windowEvent(window_t *sender, GUI_event_t event, void
 
 void open_calibration_assistant(bool quick, uint32_t only) {
     if (flow.stage == Stage::idle || flow.stage == Stage::propose || flow.stage == Stage::summary) {
-        // Proposition repartie de zéro ; une ligne du menu : ce test seul, coché à la main (refait sur toutes les bobines)
+        // Proposition repartie de zéro ; une ligne du menu : ce test seul, coché à la main (par bobine : celles qui restent,
+        // toutes s'il n'en reste aucune, CALIB-11)
         flow = Flow { .stage = Stage::propose, .quick = quick, .extra = only };
         flow.mask = only ? only : tests_to_offer();
         flow.offered = only ? 0 : flow.mask;

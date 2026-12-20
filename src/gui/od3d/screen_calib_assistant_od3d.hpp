@@ -46,8 +46,8 @@ bool calibration_series_running();
 /// écran à nous et à la fin de la série
 void calibration_follow();
 
-/// Avant d'arrêter une mesure depuis son écran : pendant une série, demande confirmation (l'assistant passe à la
-/// suivante) ; vrai hors série
+/// Avant d'arrêter une mesure depuis son écran : vrai hors série (l'écran l'arrête). Pendant une série, demande
+/// confirmation, puis l'assistant passe l'étape lui-même si elle n'a pas changé (CALIB-4) : faux, l'écran n'arrête rien
 bool confirm_stop_measure();
 #else
 // Pas d'assistant : les écrans de mesure à l'accéléromètre s'arrêtent sans question

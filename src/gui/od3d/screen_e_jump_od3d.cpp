@@ -132,7 +132,8 @@ void ScreenEJump::show_note() {
         text = _("Not while printing.");
         tone = style::Tone::warning;
     } else if (mine && shown.phase == e_jump::Phase::done) {
-        snprintf(value, sizeof(value), "%.1f", double(shown.jump_e1) / 10.0);
+        // CALIB-21 : « >= » comme la carte quand le dernier palier passe encore
+        snprintf(value, sizeof(value), "%s%.1f", (e_jump::record(slot).flags & e_jump::Record::lower_bound) ? ">=" : "", double(shown.jump_e1) / 10.0);
         text = _("Safe jump saved: %s mm/s. Remove the purged filament.").formatted(params, value);
         tone = style::Tone::ok;
     } else if (mine && shown.phase == e_jump::Phase::failed && shown.error != e_jump::Error::not_loaded) {
@@ -245,8 +246,11 @@ void ScreenEJump::windowEvent(window_t *sender, GUI_event_t event, void *param) 
             }
             break;
         case tag_foot + 1:
-            e_jump::clear(slot); // F de Prusa au prochain changement d'outil ou de K
-            show_values();
+            // NAV-21 : l'effacement se confirme, « Non » d'office, comme le PA et la température minimale
+            if (MsgBoxQuestion(_("Forget the measured values of this spool?"), Responses_YesNo, 1) == Response::Yes) {
+                e_jump::clear(slot); // F de Prusa au prochain changement d'outil ou de K
+                show_values();
+            }
             break;
         }
         update();
@@ -264,15 +268,17 @@ void ScreenEJump::windowEvent(window_t *sender, GUI_event_t event, void *param) 
 MI_E_JUMP::MI_E_JUMP()
     : IWindowMenuItem(_("Filament accel.\nExtruder jump, loaded spool"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
-void MI_E_JUMP::click(IWindowMenu &) {
-    uint8_t slot = 0;
+uint8_t e_jump_slot(uint8_t fallback) {
     for (uint8_t i = 0; i < VirtualToolIndex::count; ++i) {
         if (loaded(i)) {
-            slot = i;
-            break;
+            return i;
         }
     }
-    Screens::Access()->Open(ScreenFactory::ScreenWithArg<ScreenEJump>(slot));
+    return fallback;
+}
+
+void MI_E_JUMP::click(IWindowMenu &) {
+    Screens::Access()->Open(ScreenFactory::ScreenWithArg<ScreenEJump>(e_jump_slot()));
 }
 
 } // namespace od3d

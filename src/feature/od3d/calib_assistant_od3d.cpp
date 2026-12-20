@@ -694,9 +694,13 @@ uint16_t remaining_minutes() {
         return 0;
     }
     unsigned total = 0;
+    uint32_t left = 0;
     for (uint8_t i = current; i < step_count; ++i) {
         total += entry(steps[i % max_steps].test).minutes; // une étape par bobine pour les tests par bobine
+        left |= test_bit(steps[i % max_steps].test);
     }
+    // CALIB-20 : la même remise que minutes() tant que la dilatation reste à faire (75 min annoncées contre 73)
+    total -= std::min(total, overlap_minutes(left));
     return uint16_t(total);
 }
 
@@ -869,10 +873,12 @@ void check() {
     Check c = Check::ok;
     if (marlin_server::is_printing()) {
         c = Check::printing;
+    } else if (axes_need_homing()) {
+        // Avant la buse chaude (CALIB-7) : « hot » refait l'origine par M1989 H, l'accéléromètre encore sur la buse.
+        // L'origine se refait sans lui (Prusa ne palpe jamais avec lui)
+        c = Check::not_homed;
     } else if (!cold()) {
         c = Check::hot;
-    } else if (axes_need_homing()) {
-        c = Check::not_homed; // l'origine se refait sans l'accéléromètre (Prusa ne palpe jamais avec lui)
     } else if (!accel::ready()) {
         c = Check::no_accelerometer;
     }
@@ -905,9 +911,25 @@ void run(uint32_t mask, uint32_t redo) {
     }
     for (const Entry &e : entries) {
         if (run_mask & test_bit(e.test)) {
-            results[size_t(e.test)] = Result::none;
-            before_numbers[size_t(e.test)] = no_numbers;
-            after_numbers[size_t(e.test)] = no_numbers;
+            const size_t t = size_t(e.test);
+            results[t] = Result::none;
+            before_numbers[t] = no_numbers;
+            after_numbers[t] = no_numbers;
+            if (e.needs & filament) {
+                // CALIB-2 : les bobines déjà mesurées, que la série ne refait pas, gardent leur valeur au bilan (avant et
+                // après : rien n'a changé) ; celles de la série n'ont un « après » que si leur mesure réussit
+                for (uint8_t slot = 0; slot < no_numbers.size(); ++slot) {
+                    if (ctx.spools & (1u << slot)) {
+                        capture(Step { e.test, slot }, before_numbers[t], false);
+                    }
+                }
+                after_numbers[t] = before_numbers[t];
+            }
+        }
+    }
+    for (uint8_t i = 0; i < step_count; ++i) {
+        if (entry(steps[i].test).needs & filament) {
+            after_numbers[size_t(steps[i].test)][steps[i].slot % no_numbers.size()] = no_value;
         }
     }
     cancel_requested = false;

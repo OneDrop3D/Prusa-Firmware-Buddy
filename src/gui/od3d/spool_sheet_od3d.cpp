@@ -109,7 +109,7 @@ namespace {
         uint32_t painted_ms = 0;
 #endif
         SpoolSheetModel model;
-        std::array<char, 12> pa_text {}; ///< « PA 0.035 » (F4), le libellé du bouton du PA
+        std::array<char, 12> pa_text {}; ///< « PA 0.0350 » (F4), le libellé du bouton du PA
         ui::Zone zones[SpoolSheetModel::tag_count];
         Choice main_choice = Choice::load;
         Choice pa_choice = Choice::calibrate;
@@ -174,7 +174,7 @@ namespace {
         const pa::Record rec = pa::record(index);
         a[Tag::tag_calibrate].look = pa::needs_measure(index) ? ui::Look::warning : ui::Look::raised;
         if (rec.has_k()) {
-            snprintf(pa_text.data(), pa_text.size(), "PA %.3f", double(pa::k_from_e4(rec.k_e4)));
+            snprintf(pa_text.data(), pa_text.size(), "PA %.4f", double(pa::k_from_e4(rec.k_e4))); // DESIGN-36 : la précision de l'écran du PA
             pa_choice = Choice::pa;
             a[Tag::tag_calibrate].label = ui::raw(pa_text.data());
         } else {

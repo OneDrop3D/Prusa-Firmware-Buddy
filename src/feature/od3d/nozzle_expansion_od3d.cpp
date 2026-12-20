@@ -61,6 +61,11 @@ namespace {
         }
 
         session::Session s(stop_requested); // consignes, maillage actif et le reste remis à la fin, buse levée
+        // CALIB-26 : la vitesse d'avant remise à la fin, réussie ou non (Session ne touche pas au ventilateur), comme M2001
+        const uint8_t fan_before = Temperature::get_print_fan_speed();
+        ScopeGuard restore_fan = [fan_before] {
+            Temperature::set_print_fan_speed(fan_before);
+        };
         Temperature::set_print_fan_speed(0); // le même air autour de la buse à chaque palier
         if (const session::Result r = s.heat_bed(bed_temperature, temperatures[0]); r != session::Result::ok) {
             return from(r);
@@ -180,6 +185,10 @@ void forget() {
     }
     comp::set_measured_nm_per_c(comp::current_nozzle_key(), 0);
     mesh_memory::forget(); // palpé avec la pente mesurée
+    // CALIB-6 : le panneau et la note quittent la mesure oubliée (« Mesurée », « Enregistré pour cette buse ») pour le
+    // modèle de Prusa revenu
+    measurement.done = 0;
+    last_status = Status::idle;
     ++revisions;
 }
 

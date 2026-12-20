@@ -41,8 +41,9 @@ struct AccelerometerMotorHold {
 
 // ---- Écrans de mesure ----
 
-/// Les gardes avant de lancer une mesure (8 écrans) : pas pendant une impression (« Pas pendant une impression. ») ; buse
-/// et sa consigne pas au-dessus de max_nozzle_c (« Laissez la buse refroidir sous 50 °C… »). Montre la raison et rend faux
+/// Les gardes avant de lancer une mesure (9 écrans) : pas pendant une impression (« Pas pendant une impression. ») ; pas
+/// derrière un G-code en cours (CALIB-9 : elle partirait seule plus tard) ; buse et sa consigne pas au-dessus de
+/// max_nozzle_c (« Laissez la buse refroidir sous 50 °C… »). Montre la raison et rend faux
 bool may_start_measure(float max_nozzle_c = std::numeric_limits<float>::infinity());
 
 /// La note : text copié dans buffer et coupé en lignes (pendant la mesure, une de moins : la barre), avec son ton ;

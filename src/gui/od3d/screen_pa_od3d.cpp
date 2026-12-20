@@ -19,10 +19,11 @@ namespace od3d {
 
 namespace {
 
-    const Color &color_low = style::curve_blue; ///< K le plus bas : le bleu des autres courbes (amortissement, dilatation)
-    const Color &color_best = style::accent;
-    const Color &color_high = style::danger;
-    const Color &color_command = style::curve_grey;
+    // DESIGN-2 : couleurs fixes et distinctes, jamais l'accent (rouge comme le K haut dans 5 thèmes)
+    constexpr Color color_low = style::curve_blue; ///< K le plus bas : le bleu des autres courbes (amortissement, dilatation)
+    constexpr Color color_best = style::curve_green;
+    constexpr Color color_high = style::danger;
+    constexpr Color color_command = style::curve_grey;
 
     /// Courbes exportées sur la clé : choix gardé jusqu'au redémarrage (réglé sur l'écran Débit/T°)
     bool csv_on = true;
@@ -88,6 +89,75 @@ void pa_progress(StringBuilder &sb, const pa::Status &s) {
         sb.append_string_view(_("Homing and moving..."));
         break;
     }
+}
+
+string_view_utf8 pa_error_text(const pa::Status &st, StringViewUtf8Parameters<24> &params, style::Tone &tone) {
+    char k[12];
+    string_view_utf8 text;
+    format_k(k, sizeof(k), st.k_e4);
+    tone = style::Tone::danger;
+    switch (st.error) {
+    case pa::Error::printing:
+        text = _("Not while printing.");
+        tone = style::Tone::warning;
+        break;
+    case pa::Error::homing:
+        text = _("Homing failed.");
+        break;
+    case pa::Error::no_room:
+        text = _("No room for the test.");
+        break;
+    case pa::Error::heating:
+        text = _("The nozzle or the bed did not heat up.");
+        break;
+    case pa::Error::leveling:
+        text = _("Bed probing failed.");
+        break;
+    case pa::Error::stopped:
+        text = _("Measurement cancelled.");
+        tone = style::Tone::neutral;
+        break;
+    case pa::Error::weak_signal:
+        text = _("Weak force: pick the best line by eye.");
+        tone = style::Tone::warning;
+        break;
+    case pa::Error::no_crossing:
+    case pa::Error::too_few_points:
+        text = _("Force does not follow K: pick the best line.");
+        tone = style::Tone::warning;
+        break;
+    case pa::Error::out_of_range:
+        text = _("K out of range (%s): pick the best line.").formatted(params, k);
+        tone = style::Tone::warning;
+        break;
+    case pa::Error::low_confidence:
+        text = _("Unsure (K = %s): pick the best line.").formatted(params, k);
+        tone = style::Tone::warning;
+        break;
+    case pa::Error::mmu:
+        text = _("MMU not ready.");
+        break;
+    case pa::Error::load_failed:
+        text = _("Spool not loaded: nothing measured.");
+        break;
+    case pa::Error::no_force:
+        text = _("No force: the nozzle did not touch the bed.");
+        break;
+    case pa::Error::flexible:
+        text = _("Flexible filament: not measured.");
+        tone = style::Tone::warning;
+        break;
+    case pa::Error::no_memory:
+        text = _("Not enough memory, try again later.");
+        break;
+    case pa::Error::not_loaded: // l'écran dit lui-même de charger la bobine ; le bilan de l'assistant, cette phrase
+        text = _("Spool not loaded: nothing measured.");
+        break;
+    default:
+        text = _("Invalid request.");
+        break;
+    }
+    return text;
 }
 
 bool usb_curves() {
@@ -198,7 +268,7 @@ void ScreenPa::show_values() {
     model.measured = rec.has_k();
     StringViewUtf8Parameters<4> params;
     (rec.has_k() && rec.source == pa::Record::chosen ? _("Chosen by eye")
-            : rec.has_k()                             ? _("Confidence %d/100").formatted(params, int(rec.confidence))
+            : rec.has_k()                             ? _("Confidence %d%%").formatted(params, int(rec.confidence)) // CALIB-22 : 17 caractères
                                                       : _("Not measured"))
         .copyToRAM(sub_text.data(), sub_text.size());
     atelier::spool_name(spool_text, FilamentType::for_tool(VirtualToolIndex::from_raw(slot)));
@@ -216,7 +286,7 @@ void ScreenPa::show_values() {
     const float ks[] = { run.k_low, run.k_best, run.k_high };
     model.waves = 0;
     for (uint8_t i = 0; i < model.k.size(); ++i) {
-        snprintf(legend_text[i].data(), legend_text[i].size(), "%.3f", double(ks[i]));
+        snprintf(legend_text[i].data(), legend_text[i].size(), "%.4f", double(ks[i])); // DESIGN-36 : comme le K en grand
         model.waves |= waves[i]->step_s > 0 ? uint8_t(1u << i) : 0;
     }
     graph.set_visible(model.curve);
@@ -251,7 +321,9 @@ void ScreenPa::show_note() {
     }
     string_view_utf8 text;
     style::Tone tone = style::Tone::neutral;
-    if (marlin_client::is_printing()) {
+    if (shown_running) {
+        text = _("Another measurement is running."); // CALIB-24 : celle d'un autre emplacement, comme l'accélération du filament
+    } else if (marlin_client::is_printing()) {
         text = _("Not while printing.");
         tone = style::Tone::warning;
     } else if (mine && shown.phase == pa::Phase::done) {
@@ -259,66 +331,7 @@ void ScreenPa::show_note() {
         text = shown.csv ? _("Measured: K = %s. Curves on the USB drive.").formatted(params, k) : _("Measured: K = %s").formatted(params, k);
         tone = style::Tone::ok;
     } else if (mine && shown.phase == pa::Phase::failed && shown.error != pa::Error::not_loaded) {
-        format_k(k, sizeof(k), shown.k_e4);
-        tone = style::Tone::danger;
-        switch (shown.error) {
-        case pa::Error::printing:
-            text = _("Not while printing.");
-            tone = style::Tone::warning;
-            break;
-        case pa::Error::homing:
-            text = _("Homing failed.");
-            break;
-        case pa::Error::no_room:
-            text = _("No room for the test.");
-            break;
-        case pa::Error::heating:
-            text = _("The nozzle or the bed did not heat up.");
-            break;
-        case pa::Error::leveling:
-            text = _("Bed probing failed.");
-            break;
-        case pa::Error::stopped:
-            text = _("Measurement cancelled.");
-            tone = style::Tone::neutral;
-            break;
-        case pa::Error::weak_signal:
-            text = _("Weak force: pick the best line by eye.");
-            tone = style::Tone::warning;
-            break;
-        case pa::Error::no_crossing:
-        case pa::Error::too_few_points:
-            text = _("Force does not follow K: pick the best line.");
-            tone = style::Tone::warning;
-            break;
-        case pa::Error::out_of_range:
-            text = _("K out of range (%s): pick the best line.").formatted(params, k);
-            tone = style::Tone::warning;
-            break;
-        case pa::Error::low_confidence:
-            text = _("Unsure (K = %s): pick the best line.").formatted(params, k);
-            tone = style::Tone::warning;
-            break;
-        case pa::Error::mmu:
-            text = _("MMU not ready.");
-            break;
-        case pa::Error::load_failed:
-            text = _("Spool not loaded: nothing measured.");
-            break;
-        case pa::Error::no_force:
-            text = _("No force: the nozzle did not touch the bed.");
-            break;
-        case pa::Error::flexible:
-            text = _("Flexible filament: not measured.");
-            tone = style::Tone::warning;
-            break;
-        case pa::Error::no_memory:
-            text = _("Not enough memory, try again later.");
-            break;
-        default:
-            text = _("Invalid request.");
-            break;
-        }
+        text = pa_error_text(shown, params, tone);
     } else if (!reachable(slot)) {
         text = _("Load this spool into the nozzle to measure it.");
         tone = style::Tone::warning;
@@ -350,11 +363,12 @@ void ScreenPa::update() {
     }
 
     const bool busy = running || pending;
+    const bool ours = (running && s.slot == slot) || pending; // CALIB-24 : « Annuler » n'arrête que la mesure de cet emplacement
     const bool printing = marlin_client::is_printing();
     // Pas pendant une mesure du débit ou de la température (F5, F6) : elle passerait après ; ni pendant l'assistant
     // (ECR-2 : la buse chaufferait avec l'accéléromètre fixé dessus)
     const bool can_measure = !busy && !calib::is_running() && !printing && !calibration_assistant_active() && reachable(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
-    show_action(*this, model.foot, action, busy, busy || can_measure, N_("Measure"), &img::nozzle_16x16);
+    show_action(*this, model.foot, action, ours, ours || can_measure, N_("Measure"), &img::nozzle_16x16);
     enable_button(*this, model.foot, clear, 1, !busy && pa::record(slot).has_k());
     // Bascules : le motif de la mesure en cours ne change pas ; la meilleure ligne, s'il y a des lignes
     const uint8_t toggles = uint8_t(1u | (busy ? 0u : 2u) | (has_lines(slot) ? 4u : 0u));
@@ -492,7 +506,7 @@ ScreenPaLines::ScreenPaLines(uint8_t slot, std::index_sequence<I...>)
             zones[i].enable(false);
             continue;
         }
-        snprintf(line_text[i].data(), line_text[i].size(), "%u: K %.3f", unsigned(i + 1), double(run.k[i]));
+        snprintf(line_text[i].data(), line_text[i].size(), "%u: K %.4f", unsigned(i + 1), double(run.k[i])); // DESIGN-36
         model.lines[i] = ui::raw(line_text[i].data());
         const bool saved = rec.has_k() && rec.k_e4 == pa::k_to_e4(run.k[i]);
         if (saved) {

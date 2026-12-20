@@ -139,11 +139,13 @@ uint16_t minutes(uint32_t mask, const Context &ctx, uint32_t redo) {
             total += unsigned(e.minutes) * unsigned((e.needs & filament) ? spool_count(spools_to_measure(e.test, ctx, redo & test_bit(e.test))) : 1);
         }
     }
-    // Plateau de la dilatation chauffé et reposé pendant les tests du MMU à froid (bed_step()) : ~2 min de moins
-    if ((mask & test_bit(Test::nozzle_expansion)) && (mask & needs_mask(mmu))) {
-        total -= 2;
-    }
+    total -= std::min(total, overlap_minutes(mask));
     return uint16_t(total);
+}
+
+unsigned overlap_minutes(uint32_t mask) {
+    // Plateau de la dilatation chauffé et reposé pendant les tests du MMU à froid (bed_step()) : ~2 min de moins
+    return (mask & test_bit(Test::nozzle_expansion)) && (mask & needs_mask(mmu)) ? 2 : 0;
 }
 
 size_t build_steps(uint32_t mask, const Context &ctx, std::span<Step> out, uint32_t redo) {

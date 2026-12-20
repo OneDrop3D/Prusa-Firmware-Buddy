@@ -320,13 +320,16 @@ TEST_CASE("calib_registry: results and records") {
     const Record failed = after_run(old, e, Result::failed, 1234);
     CHECK(failed.version == 0); // reste à refaire
     CHECK(failed.result == Result::failed);
-    CHECK(failed.date == 1234);
+    CHECK(failed.date == 0); // CALIB-1 : pas de date pour un échec
     CHECK(outdated(e, failed));
     const Record ok = after_run(failed, e, Result::ok, 5678);
     CHECK(ok.version == e.version);
+    CHECK(ok.date == 5678);
     CHECK_FALSE(outdated(e, ok));
     const Record skipped = after_run(ok, e, Result::skipped, 9999);
     CHECK(skipped.version == e.version); // une série annulée n'efface pas la calibration faite
+    CHECK(skipped.date == 5678); // CALIB-1 : « Fait le » reste celui du succès
+    CHECK(after_run(ok, e, Result::failed, 9999).date == 5678);
 }
 
 TEST_CASE("calib_registry: cold nozzle gate") {
@@ -590,11 +593,11 @@ TEST_CASE("calib_registry: quick calibration = the essential tests, in a row (08
         CHECK_FALSE((essential_mask() & test_bit(t)));
     }
 
-    // Durée : 1 + 8 + 6 à froid, 12 + 3 en chauffe = 30 min, quel que soit le nombre de bobines (68 avec tout, 2 bobines)
+    // Durée : 1 + 8 + 6 à froid, 12 + 3 en chauffe = 30 min, quel que soit le nombre de bobines (72 avec tout, 2 bobines)
     const Context ctx = full();
     const uint32_t quick = select(ctx, Records {}, false) & essential_mask();
     CHECK(minutes(quick, ctx, quick) == 30);
-    CHECK(minutes(automatic_mask(), ctx, automatic_mask()) == 68); // 79 avec les courroies
+    CHECK(minutes(automatic_mask(), ctx, automatic_mask()) == 72); // PA à 5 min par bobine (TRADA-29)
     Context five = full();
     five.spools = 0b11111;
     CHECK(minutes(select(five, Records {}, false) & essential_mask(), five, essential_mask()) == 30);
@@ -626,4 +629,31 @@ TEST_CASE("calib_registry: IMP-201, a failed accelerometer mount stops the serie
     CHECK_FALSE(stops_series(Test::pa, Result::failed));
     // La pose passe avant toute mesure qui se sert de l'accéléromètre
     CHECK(entries[0].test == Test::accel_mount);
+}
+
+TEST_CASE("calib_registry: hand redo (CALIB-11)") {
+    Context ctx;
+    ctx.spools = 0b111;
+    ctx.measured[size_t(Test::pa)] = 0b011; // bobines 1 et 2 mesurées, la 3 neuve
+    ctx.measured[size_t(Test::min_temp)] = 0b111; // toutes mesurées
+    const uint32_t hand = test_bit(Test::pa) | test_bit(Test::min_temp) | test_bit(Test::input_shaper);
+    const uint32_t redo = hand_redo(hand, ctx);
+    CHECK_FALSE(redo & test_bit(Test::pa)); // « 1 à faire » : seulement la bobine 3
+    CHECK(redo & test_bit(Test::min_temp)); // rien à faire : cochée à la main, refaite sur toutes
+    CHECK(spools_to_measure(Test::pa, ctx, redo & test_bit(Test::pa)) == 0b100);
+    CHECK(spools_to_measure(Test::min_temp, ctx, redo & test_bit(Test::min_temp)) == 0b111);
+    // Durée annoncée : une bobine de PA, trois de température minimale
+    CHECK(minutes(test_bit(Test::pa) | test_bit(Test::min_temp), ctx, redo) == entry(Test::pa).minutes + 3 * entry(Test::min_temp).minutes);
+}
+
+TEST_CASE("calib_registry: overlap minutes (CALIB-20)") {
+    const uint32_t mmu_tests = test_bit(Test::mmu_ptfe);
+    CHECK(overlap_minutes(mmu_tests | test_bit(Test::nozzle_expansion)) == 2);
+    CHECK(overlap_minutes(test_bit(Test::nozzle_expansion)) == 0); // sans test du MMU : rien à chevaucher
+    CHECK(overlap_minutes(mmu_tests) == 0); // dilatation faite : plus de remise
+    Context ctx;
+    ctx.mmu = true;
+    ctx.spools = 1;
+    const uint32_t both = mmu_tests | test_bit(Test::nozzle_expansion);
+    CHECK(minutes(both, ctx) == entry(Test::mmu_ptfe).minutes + entry(Test::nozzle_expansion).minutes - 2);
 }

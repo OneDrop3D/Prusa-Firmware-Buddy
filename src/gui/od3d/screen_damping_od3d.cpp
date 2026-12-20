@@ -25,7 +25,8 @@ namespace od3d {
 
 namespace {
 
-    Color curve_colors(size_t i) { return i == 0 ? style::accent : style::curve_blue; }
+    /// DESIGN-2 : des couleurs fixes et distinctes, jamais l'accent (proche du bleu dans 7 thèmes) ; les mêmes que la page
+    Color curve_colors(size_t i) { return i == 0 ? style::curve_blue : style::curve_green; }
 
     constexpr AxisEnum axis_of(uint8_t a) {
         return a == 0 ? X_AXIS : Y_AXIS;

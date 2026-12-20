@@ -106,10 +106,6 @@ void set_record(uint8_t slot, const Record &r) {
     }
 }
 
-void clear(uint8_t slot) {
-    set_record(slot, Record {});
-}
-
 bool stale(uint8_t slot) {
     return slot < VirtualToolIndex::count && !measured(slot) && od3d_store().od3d_pa.get(slot).has_k();
 }
@@ -522,6 +518,18 @@ const LastRun &last_run() {
     return last;
 }
 
+void clear(uint8_t slot) {
+    set_record(slot, Record {});
+    // CALIB-5, CALIB-6 : la dernière mesure de cet emplacement part avec lui (nouvelle bobine, « Effacer ») : ni ses
+    // lignes au choix à l'œil (le K d'une autre matière), ni sa courbe, ni sa note
+    if (!running && last.slot == slot) {
+        last.slot = 0xff;
+    }
+    if (!running && st_slot == slot) {
+        st_phase = Phase::idle;
+    }
+}
+
 bool choose_line(uint8_t slot, uint8_t line) {
     if (running || last.slot != slot || line >= last.points || slot >= VirtualToolIndex::count) {
         return false;
@@ -531,6 +539,9 @@ bool choose_line(uint8_t slot, uint8_t line) {
         return false;
     }
     set_record(slot, { .k_e4 = e4, .confidence = 100, .source = Record::chosen });
+    if (st_slot == slot) {
+        st_phase = Phase::idle; // CALIB-6 : la note ne demande plus de choisir la ligne
+    }
     return true;
 }
 

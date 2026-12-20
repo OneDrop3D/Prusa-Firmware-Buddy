@@ -14,6 +14,11 @@
 
 namespace od3d {
 
+/// CALIB-17 : un seul avancement pour M2001 V (le temps de montée, ~8 s, puis les vibrations des ventilateurs, ~1 min) :
+/// ni retour de 100 à 0 % entre les deux, ni 100 % figé pendant les vibrations. vibrations_follow : les vibrations
+/// suivront le temps de montée (série de l'assistant, accéléromètre déclaré) ; M2001 seul (son écran) : faux
+uint8_t fan_measure_percent(bool vibrations_follow);
+
 /// Régime par créneau, la commande et le seuil de 90 % (trait plein), redessinés d'un bloc
 class FanResponseCurve final : public window_t {
 public:

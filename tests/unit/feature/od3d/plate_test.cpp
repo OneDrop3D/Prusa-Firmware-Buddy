@@ -24,7 +24,7 @@ TEST_CASE("plate: non-cold plates keep the file's bed temperature") {
 TEST_CASE("plate: cold plates use their own temperature per material") {
     CHECK(bed_target(60, Id::cryogrip_glacier, pla, t) == 50);
     CHECK(bed_target(80, Id::cryogrip_glacier, petg, t) == 65);
-    CHECK(bed_target(60, Id::cryogrip_frostbite, pla, t) == 40);
+    CHECK(bed_target(60, Id::cryogrip_frostbite, pla, t) == 50);
     CHECK(bed_target(85, Id::cryogrip_frostbite, petg, t) == 60);
     CHECK(bed_target(85, Id::cryogrip_frostbite, pla_petg, t) == 60); // PLA + PETG : celle du PETG
 }
@@ -37,6 +37,24 @@ TEST_CASE("plate: never above the file, never for other materials or unknown fil
     Temps custom = t;
     custom.frostbite_pla = 30;
     CHECK(bed_target(60, Id::cryogrip_frostbite, pla, custom) == 30);
+}
+
+TEST_CASE("plate: PrusaSlicer 3 cold sheet, the plate's own temperature even above the file") {
+    CHECK(bed_target(30, Id::cryogrip_glacier, pla, t, true) == 50); // PLA de PrusaSlicer sur « Cold » : 30 °C
+    CHECK(bed_target(30, Id::cryogrip_frostbite, pla, t, true) == 50);
+    CHECK(bed_target(70, Id::cryogrip_glacier, pla, t, true) == 50);
+    CHECK(bed_target(0, Id::cryogrip_glacier, pla, t, true) == 0); // M140 S0 de fin
+    CHECK(bed_target(30, Id::prusa, pla, t, true) == 30); // pas de plateau froid déclaré : le fichier
+    CHECK(bed_target(65, Id::cryogrip_glacier, pla_asa, t, true) == 65);
+
+    // Vraies lignes de PrusaSlicer 3.0.0-alpha15, coupées à 80 caractères comme GcodeBuffer
+    constexpr std::string_view cold_line = R"(;       "sheet": {"id": "cold", "name": "Cold", "type": "cold", "features": {"cold": true}},)";
+    constexpr std::string_view satin_line = R"(;       "sheet": {"id": "satin", "name": "Satin", "type": "satin", "features": {"cold": false}},)";
+    CHECK(is_cold_sheet(cold_line.substr(0, 80)));
+    CHECK_FALSE(is_cold_sheet(satin_line.substr(0, 80)));
+    CHECK_FALSE(is_cold_sheet(""));
+    CHECK_FALSE(is_cold_sheet("; "));
+    CHECK_FALSE(is_cold_sheet("; filament_type = PLA"));
 }
 
 TEST_CASE("plate: material names and stored ids") {
@@ -54,7 +72,7 @@ TEST_CASE("plate: material names and stored ids") {
 
 TEST_CASE("plate: IMP-102, our measures heat the bed like a print of their single material") {
     CHECK(measure_target(85, Id::cryogrip_glacier, "PETG", t) == 65); // l'assistant chauffait à 85 °C
-    CHECK(measure_target(60, Id::cryogrip_frostbite, "PLA", t) == 40);
+    CHECK(measure_target(60, Id::cryogrip_frostbite, "PLA", t) == 50);
     CHECK(measure_target(85, Id::cryogrip_frostbite, "petg", t) == 60);
     CHECK(measure_target(85, Id::prusa, "PETG", t) == 85); // plateau d'origine : rien ne change
     CHECK(measure_target(60, Id::bambu_textured, "PLA", t) == 60);

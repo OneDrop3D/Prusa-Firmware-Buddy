@@ -30,6 +30,7 @@ struct FileInfo {
     std::array<preset_priority::FileTemps, max_tools> temps {}; ///< buse et lit par outil, 1re couche et suivantes
     uint8_t used = 0; ///< bit i : l'outil i sert (au moins 0,0003 g, comme GCodeInfo::ExtruderInfo::used)
     uint8_t given = 0; ///< outils listés dans « filament used [g] »
+    bool cold_sheet = false; ///< plaque « Cold » choisie dans PrusaSlicer 3 (plate::is_cold_sheet)
     uint8_t pens = 0; ///< fichier stylo (PrintForge, doc/od3d/STYLO.md §1.3) : « stylos = n » (1 à 8), 0 sinon
 
     float total_grams() const;

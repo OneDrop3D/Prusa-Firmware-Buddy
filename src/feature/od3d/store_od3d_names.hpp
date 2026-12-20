@@ -20,6 +20,7 @@ inline constexpr uint16_t update_tried = journal::hash("OD3D Update Tried");
 inline constexpr uint16_t plate = journal::hash("OD3D Plate");
 inline constexpr uint16_t plate_temps = journal::hash("OD3D Plate Temps");
 inline constexpr uint16_t preset_priority = journal::hash("OD3D Preset Priority");
+inline constexpr uint16_t priority_by_hand = journal::hash("OD3D Priority By Hand"); ///< 20/12
 inline constexpr uint16_t transition = journal::hash("OD3D Transition"); ///< retiré (T135) : DeprecatedStore
 inline constexpr uint16_t speed_limits = journal::hash("OD3D Speed Limits"); ///< T228
 // Mode stylo (doc/od3d/STYLO.md)

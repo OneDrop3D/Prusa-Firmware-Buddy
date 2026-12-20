@@ -315,6 +315,7 @@ namespace {
             if (gcode->stream_get_line(buffer, IGcodeReader::Continuations::Discard) != IGcodeReader::Result_t::RESULT_OK) {
                 return true;
             }
+            info.cold_sheet |= plate::is_cold_sheet({ buffer.line.c_str(), buffer.line.len() });
             const auto [name, value] = buffer.line.parse_metadata();
             if (name.begin != nullptr && value.begin != nullptr) {
                 print_info::parse_metadata(info, std::string_view(&*name.begin, name.len()), std::string_view(&*value.begin, value.len()));
@@ -812,6 +813,12 @@ namespace big_thumb {
                     // L'écran Impression ne garde rien en RAM, même si « Avant l'impression » a laissé son bloc
                     QoiCache *cache = keep || (big_cache && !for_print) ? open_big_cache() : open_recording();
                     if (cache) {
+                        if (recording && cache == &recording->cache) {
+                            // 20/12 : le grain des vignettes de PrusaSlicer 3 ne tenait pas (14 Ko à l'écran Impression, 19 à
+                            // l'accueil), et l'écran Impression gardait son icône. Mesuré sur 4 fichiers : 11 Ko au plus à 8
+                            // près, 7,4 à 16 près
+                            cache->soften(cache->capacity() > 8 * 1024 ? 8 : 16, Color::mix(params.back, params.back, 0));
+                        }
                         cache->start(pending_cache_key, scaler->width(), scaler->height());
                         scaler->record = cache; // gardée en dessinant
                     }
@@ -2087,7 +2094,7 @@ void ScreenPreview::fill_alerts() {
             }
         }
         const int16_t asked = bed ? bed : info.bed();
-        if (const int16_t target = plate::bed_target(asked, pid, std::span(used.data(), n), plate::temps()); target != asked) {
+        if (const int16_t target = plate::bed_target(asked, pid, std::span(used.data(), n), plate::temps(), info.cold_sheet); target != asked) {
             std::array<char, 24> plate_text;
             plate_name(pid).copyToRAM(plate_text.data(), plate_text.size());
             warnings[count++] = _("Plate: %s, bed %d° instead of %d°").formatted(plate_params, plate_text.data(), int(target), int(asked));

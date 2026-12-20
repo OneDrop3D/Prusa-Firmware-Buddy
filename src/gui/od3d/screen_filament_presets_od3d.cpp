@@ -225,7 +225,10 @@ void MI_PRESET_FIELD::click(IWindowMenu &menu) {
     }
     const fp::Override o = fp::with(override_of(current), field, value, prusa_values());
     set_override(current, o);
-    set_priority(field, o.modified(field));
+    // La chambre modifiée passe devant le fichier ; buse et plateau seulement si l'on coche leur case (retour du 20/12)
+    if (field == fp::chamber_target || !o.modified(field)) {
+        set_priority(field, o.modified(field));
+    }
     update_label();
     InValidateLabel(); // même tampon : SetLabel() ne voit pas le changement
     InValidateExtension();

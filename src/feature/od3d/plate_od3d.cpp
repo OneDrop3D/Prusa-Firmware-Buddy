@@ -43,7 +43,7 @@ int16_t for_print(int16_t file_temp) {
             used.list[used.n++] = material_of(info.filament_name.data());
         }
     });
-    return bed_target(file_temp, id, std::span(used.list.data(), used.n), temps());
+    return bed_target(file_temp, id, std::span(used.list.data(), used.n), temps(), GCodeInfo::getInstance().is_od3d_cold_sheet());
 }
 
 int16_t for_measure(int16_t temp, std::string_view material) {

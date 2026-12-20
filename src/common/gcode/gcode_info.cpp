@@ -16,6 +16,7 @@
 #include <version/version.hpp>
 #include "common/printer_model.hpp"
 #include <gcode_reader_plaintext.hpp>
+#include <feature/od3d/plate_od3d.hpp> // OneDrop3D : is_cold_sheet
 
 LOG_COMPONENT_REF(Buddy);
 
@@ -542,6 +543,11 @@ void GCodeInfo::parse_comment(GcodeBuffer::String comment, bool plaintext_gcodes
     // #error dead code found by automatic analyses (see BFW-5461)
     (void)plaintext_gcodes;
 #endif
+
+    if (od3d::plate::is_cold_sheet({ comment.c_str(), comment.len() })) {
+        info_.od3d_cold_sheet_ = true; // OneDrop3D
+        return;
+    }
 
     auto [name, val] = comment.parse_metadata();
     if (name.begin == nullptr || val.begin == nullptr) {

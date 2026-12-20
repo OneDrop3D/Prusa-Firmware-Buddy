@@ -37,6 +37,13 @@ void migrate_from_eeprom(journal::Backend &eeprom) {
 void init() {
     file_journal::open(journal_store(), file(), migrated);
     migrated = false;
+    if (!od3d_store().od3d_priority_by_hand.get()) {
+        using namespace preset_priority;
+        Masks m = od3d_store().od3d_preset_priority.get();
+        m[Param::nozzle] = m[Param::bed] = 0; // la chambre garde la sienne
+        od3d_store().od3d_preset_priority.set(m);
+        od3d_store().od3d_priority_by_hand.set(true);
+    }
 }
 
 void factory_reset(FactoryReset::ItemBitset items_to_keep) {

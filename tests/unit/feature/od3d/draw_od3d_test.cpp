@@ -429,6 +429,51 @@ TEST_CASE("vignette de l'accueil : enregistrée dans son bloc, relue entière pa
     CHECK_FALSE(small.find(42).has_value());
 }
 
+TEST_CASE("vignette de l'écran Impression : le grain de PrusaSlicer 3 tient une fois allégé, le fond intact") {
+    const Color back = Color::from_raw(0x22242A);
+    const Color transparent = Color::mix(back, back, 0);
+    const auto pixel = [&](int x, int y) {
+        if (x < 20) {
+            return transparent;
+        }
+        const int grain = (x * 7919 + y * 104729 + x * y * 31) % 11 - 5; // ±5 autour d'une teinte
+        return Color::from_rgb(uint8_t(60 + x / 2 + grain), uint8_t(90 + y / 2 + grain), uint8_t(120 + grain));
+    };
+    const auto record = [&](QoiCache &into) {
+        into.start(1, 156, 86);
+        for (int y = 0; y < 86; ++y) {
+            for (int x = 0; x < 156; ++x) {
+                into.push(pixel(x, y));
+            }
+        }
+        into.finish();
+        return into.find(1);
+    };
+    std::vector<std::byte> block(12 * 1024);
+    QoiCache exact(block);
+    CHECK_FALSE(record(exact).has_value()); // la cause du 20/12 : trop grande, pas d'image
+
+    std::vector<std::byte> soft_block(12 * 1024);
+    QoiCache soft(soft_block);
+    soft.soften(8, transparent);
+    auto image = record(soft);
+    REQUIRE(image);
+    uint32_t w, h;
+    const auto pixels = decode(*image, w, h);
+    REQUIRE(pixels.size() == 156 * 86);
+    for (int y = 0; y < 86; ++y) {
+        for (int x = 0; x < 156; ++x) {
+            const Color want = pixel(x, y);
+            const qoi::Pixel &got = pixels[y * 156 + x];
+            INFO("x " << x << " y " << y);
+            const int off = want == transparent ? 0 : 8;
+            REQUIRE(std::abs(int(got.r) - want.r) <= off);
+            REQUIRE(std::abs(int(got.g) - want.g) <= off);
+            REQUIRE(std::abs(int(got.b) - want.b) <= off);
+        }
+    }
+}
+
 TEST_CASE("vignette réduite : coins lissés comme les cartes") {
     // Image unie à l'échelle 1, rayon 8 : chaque pixel d'un coin est le mélange en quarts de draw_rounded_rect
     constexpr int w = 30, h = 20, r = 8;

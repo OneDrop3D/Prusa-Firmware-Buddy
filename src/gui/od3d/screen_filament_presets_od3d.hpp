@@ -4,7 +4,7 @@
 /// de valeur ; « Rétablir la valeur de Prusa » par champ ou pour tout le préréglage. Les modifications sont dans
 /// od3d_store (od3d_preset_overrides) et passent par FilamentType::parameters() (feature/od3d/filament_presets_od3d.hpp).
 /// Sous la buse, le plateau et la chambre, une case : le préréglage passe devant le fichier pendant l'impression
-/// (preset_priority). Modifier la valeur coche la case, revenir à celle de Prusa la décoche.
+/// (preset_priority). Modifier la chambre coche sa case ; revenir à la valeur de Prusa décoche celle de la valeur.
 /// Menus de Prusa dessinés en style G (menu_od3d) : doigt et molette ; aucun windowEvent redéfini.
 #pragma once
 

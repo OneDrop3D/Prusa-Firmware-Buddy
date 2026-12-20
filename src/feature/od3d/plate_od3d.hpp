@@ -4,7 +4,8 @@
 /// sans encoches de centrage ; la zone d'impression reste celle de la machine. La cellule de charge palpe le vrai plateau :
 /// aucun décalage Z. Seuls les plateaux froids (CryoGrip Pro de BIQU) changent quelque chose : pendant une impression, la
 /// température du lit demandée par le G-code (M140/M190, préchauffe de l'aperçu) devient celle du plateau pour la matière
-/// du fichier, jamais plus haute que celle du fichier. Une température mise à la main n'est jamais touchée.
+/// du fichier, jamais plus haute que celle du fichier ; un fichier tranché pour la plaque « Cold » de PrusaSlicer 3 (PLA à
+/// 30 °C) prend celle du plateau, même plus haute (20/12). Une température mise à la main n'est jamais touchée.
 /// Pur (testé dans tests/unit/feature/od3d) ; le réglage et la lecture du fichier sont dans plate_od3d.cpp.
 #pragma once
 
@@ -37,7 +38,7 @@ enum class Material : uint8_t {
 struct Temps {
     uint8_t glacier_pla = 50;
     uint8_t glacier_petg = 65;
-    uint8_t frostbite_pla = 40;
+    uint8_t frostbite_pla = 50; ///< 40 jusqu'au 20/12 ; BIQU : 50 au plus
     uint8_t frostbite_petg = 60;
 
     constexpr bool operator==(const Temps &) const = default;
@@ -84,8 +85,9 @@ constexpr std::optional<int16_t> plate_temp(Id id, Material m, const Temps &t) {
 
 /// Température du lit pour une consigne du fichier pendant une impression. Matières du fichier : une seule autre que
 /// PLA/PETG, ou aucune connue (impression par le port série), et c'est celle du fichier ; sinon la plus haute du
-/// plateau pour ces matières (PLA + PETG : celle du PETG). Jamais plus haute que celle du fichier (M140 S0 reste 0).
-constexpr int16_t bed_target(int16_t file_temp, Id id, std::span<const Material> used, const Temps &t) {
+/// plateau pour ces matières (PLA + PETG : celle du PETG). Jamais plus haute que celle du fichier (M140 S0 reste 0), sauf
+/// cold_file : le fichier est fait pour une plaque froide (is_cold_sheet), celle du plateau posé est la bonne.
+constexpr int16_t bed_target(int16_t file_temp, Id id, std::span<const Material> used, const Temps &t, bool cold_file = false) {
     if (!cold(id) || used.empty() || file_temp <= 0) {
         return file_temp;
     }
@@ -97,7 +99,14 @@ constexpr int16_t bed_target(int16_t file_temp, Id id, std::span<const Material>
         }
         plate = std::max(plate, *pt);
     }
-    return std::min(file_temp, plate);
+    return cold_file ? plate : std::min(file_temp, plate);
+}
+
+/// Ligne du bloc JSON de fin où PrusaSlicer 3 note la plaque choisie : « ;  "sheet": {"id": "cold", "name": "Cold", "type":
+/// "cold", … ». GcodeBuffer n'en garde que 80 caractères : « "features": {"cold": true} » est coupé, pas le type
+constexpr bool is_cold_sheet(std::string_view line) {
+    const size_t at = line.find_first_not_of("; ");
+    return at != line.npos && line.substr(at).starts_with("\"sheet\": {") && line.find("\"type\": \"cold\"") != line.npos;
 }
 
 /// IMP-102 : consigne du lit d'une de nos mesures (PA, débit, température minimale, assistant) pour la matière de

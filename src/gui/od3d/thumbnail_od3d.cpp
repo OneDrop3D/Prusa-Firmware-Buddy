@@ -199,6 +199,10 @@ void QoiCache::push(Color c) {
         return;
     }
     ++pixels;
+    const auto near = [&](uint8_t a, uint8_t b) { return a - b <= tolerance && b - a <= tolerance; };
+    if (tolerance && c != exact && near(c.r, prev.r) && near(c.g, prev.g) && near(c.b, prev.b)) {
+        c = prev;
+    }
     // Encodeur QOI de référence (qoi.h), pixels opaques seulement : série, index, petite différence, luma, RGB
     if (c == prev) {
         if (++run == 62) {

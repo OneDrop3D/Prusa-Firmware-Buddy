@@ -151,6 +151,7 @@ private:
 #endif
         bool has_preview_thumbnail_ = false; ///< True if gcode has preview thumbnail
         bool od3d_stylo_ = false; ///< OneDrop3D : M862.6 P"OD3D Stylo", lu par tous nos firmwares (jamais de chauffe au départ)
+        bool od3d_cold_sheet_ = false; ///< OneDrop3D : plaque « Cold » choisie dans PrusaSlicer 3
         bool has_progress_thumbnail_ = false; ///< True if gcode has progress thumbnail
         bool filament_described = false; ///< Filament info was found in gcode's comments
         bool new_firmware_available = false;
@@ -213,6 +214,7 @@ public:
     bool has_progress_thumbnail() const { return info_.has_progress_thumbnail_; } ///< Check if file has progress thumbnail
     bool has_filament_described() const { return info_.filament_described; } ///< Check if file has filament described
     bool is_od3d_stylo() const { return info_.od3d_stylo_; } ///< OneDrop3D : fichier du mode stylo
+    bool is_od3d_cold_sheet() const { return info_.od3d_cold_sheet_; } ///< OneDrop3D : tranché pour une plaque froide
     const GCodePerExtruderInfo &get_per_extruder_info() const { return per_extruder_info; } ///< Get info about G-code for each extruder
     const std::optional<uint16_t> &get_bed_preheat_temp() const { return info_.bed_preheat_temp; } ///< Get info about bed preheat temperature
     const std::optional<PrintArea::rect_t> &get_bed_preheat_area() const { return info_.bed_preheat_area; } ///< Get info about G-preheat area

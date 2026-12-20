@@ -100,6 +100,12 @@ public:
 
     /// Commence l'image key de w × h pixels (une autre en cours est abandonnée, l'ancienne image key oubliée)
     void start(uint32_t key, uint16_t w, uint16_t h);
+    /// Image allégée pour tenir dans le tampon : un pixel à tolerance près (par composante) de celui d'avant le répète.
+    /// exact (le fond, reconnu par ScaledQoiReader quand il grise) n'est jamais remplacé
+    void soften(uint8_t by, Color keep) {
+        tolerance = by;
+        exact = keep;
+    }
     void push(Color c); ///< pixel suivant de l'image en cours (rien sans image en cours)
     void finish(); ///< l'image en cours est gardée, si elle est complète et a tenu dans le tampon
     void cancel();
@@ -144,6 +150,8 @@ private:
     Entry rec {};
     uint32_t pixels = 0;
     Color prev;
+    Color exact;
+    uint8_t tolerance = 0;
     uint8_t run = 0;
     std::array<uint32_t, 64> index {}; ///< couleurs déjà vues (RGB + alpha 255, 0 : vide), comme le décodeur
 };

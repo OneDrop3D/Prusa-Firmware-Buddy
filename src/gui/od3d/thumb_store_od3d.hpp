@@ -43,7 +43,7 @@ constexpr uint32_t key(const char *path, uint64_t time, uint32_t back) {
 
 /// Début de chaque fichier, suivi des métadonnées (FileInfo tel quel), puis de l'image QOI (en-tête compris) s'il y en a
 struct Header {
-    std::array<char, 4> magic { 'O', 'D', 'V', '2' }; ///< 2 (17/12) : couleurs exactes et températures par outil
+    std::array<char, 4> magic { 'O', 'D', 'V', '3' }; ///< 3 (20/12) : plaque froide (même taille de FileInfo)
     uint32_t key = 0;
     uint16_t info_size = sizeof(print_info::FileInfo); ///< une autre taille (FileInfo changé) : fichier ignoré
     uint16_t reserved = 0;

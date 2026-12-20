@@ -100,6 +100,8 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     /// OneDrop3D (17/12) : préréglages prioritaires sur le fichier (preset_priority_math_od3d.hpp : un mot par paramètre, bit n =
     /// PresetFilamentType n). Aucun au départ : une valeur modifiée avant cette version laisse le fichier décider
     StoreItem<od3d::preset_priority::Masks, od3d::preset_priority::Masks {}, ItemFlag::user_presets, names::preset_priority> od3d_preset_priority;
+    /// 20/12 : les cases de la buse et du plateau, cochées d'office avec la valeur jusque-là, ont été décochées une fois
+    StoreItem<bool, false, ItemFlag::user_presets, names::priority_by_hand> od3d_priority_by_hand;
     /// OneDrop3D (F30) : reprise sans cicatrice (coupée par défaut) ; petite purge dans le remplissage et rétraction,
     /// en dixièmes de mm (la purge était en mm jusqu'au 25/11 : une ancienne valeur vaut 10 fois moins, toujours sûre)
     StoreItem<bool, false, ItemFlag::features, journal::hash("OD3D Clean Resume Enabled")> od3d_clean_resume;

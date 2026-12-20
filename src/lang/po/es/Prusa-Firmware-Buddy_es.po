@@ -9442,7 +9442,7 @@ msgstr "Descargando"
 #: src/gui/screen/screen_filament_change.cpp:163
 #: src/mmu2/mmu2_progress_converter.cpp:23
 msgid "Unloading filament"
-msgstr "Descargando fil."
+msgstr "Descargando filamento"
 
 #. //MSG_PROGRESS_DISENGAGE_IDLER c=20
 #: src/gui/screen/screen_filament_change.cpp:60

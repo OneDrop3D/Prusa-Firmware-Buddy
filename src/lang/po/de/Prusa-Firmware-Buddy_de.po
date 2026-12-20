@@ -2169,7 +2169,7 @@ msgstr "Auswerfen"
 #: src/gui/screen/screen_filament_change.cpp:173
 #: src/mmu2/mmu2_progress_converter.cpp:31
 msgid "Ejecting filament"
-msgstr "Fil. auswerfend"
+msgstr "Filament auswerfen"
 
 #: tmp_error_headers/error_list.hpp:982
 msgid "Emergency stop invoked by G-code (M112)."

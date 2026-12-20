@@ -651,7 +651,7 @@ void ScreenPrinting::update_info() {
     // « Reste 1 h 12 · Z 12.4 mm » ; à la fin, la durée de l'impression
     std::array<char, 40> remaining {};
     StringBuilder line_sb(remaining);
-    if (ended) {
+    if (ended || state == PrintState::aborting) { // ACC-5 : pendant l'arrêt, plus de temps restant
         print_info::format_hm(vars.print_duration, time.data(), time.size());
         StringViewUtf8Parameters<12> time_params;
         line_sb.append_string_view(_("Printing time %s").formatted(time_params, time.data()));
@@ -818,7 +818,8 @@ namespace {
         ScreenSpeedModes()
             : BasicScreenMenu(_("Speed")) {
             // PAGES-16 : ouverte sur le mode en cours, marqué (comme le choix du plateau) ; les modes suivent le « Retour » caché
-            const uint16_t now = marlin_vars().print_speed.get();
+            const int waiting = speed_mode::waiting; // MOU-7 : un mode choisi avant l'impression, pas encore appliqué, est le mode marqué
+            const uint16_t now = waiting >= 0 ? speed_mode::percent(speed_mode::Mode(waiting)) : marlin_vars().print_speed.get();
             for (size_t i = 0; i < speed_mode::percents.size(); ++i) {
                 if (speed_mode::percents[i] == now) {
                     menu.selected = int(i);

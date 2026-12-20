@@ -51,8 +51,8 @@ namespace {
             return atelier::Op::unload;
         case Action::preload:
             return atelier::Op::preload;
-        case Action::preload_all:
-            return atelier::Op::preload_all;
+        case Action::preload_all: // BOB-4 : l'emplacement qui a échoué est connu : le refaire lui, pas la série depuis le 1
+            return f.slot == op_status::no_slot ? atelier::Op::preload_all : atelier::Op::preload;
         case Action::eject:
             return atelier::Op::eject;
         case Action::cut:

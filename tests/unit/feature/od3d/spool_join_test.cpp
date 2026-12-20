@@ -73,6 +73,16 @@ TEST_CASE("relais : les règles « Quand n est vide », avant les automatiques")
     CHECK(planned({ none, none, none, 0, none }, 0b01000, rules, 0, any_material, same("nrbgv")) == Links { 1, none, none, 0, none });
 }
 
+TEST_CASE("relais : des règles en chaîne à rebours gardent tous leurs maillons") {
+    // 5 → 1, 1 → 2 : la règle de 1 ne compte qu'une fois 1 devenu le relais de 5
+    CHECK(planned(no_links, 0b10000, { 1, none, none, none, 0 }, 0, any_material, same(".....")) == Links { 1, none, none, none, 0 });
+    // Le pire ordre, 5 → 4 → 3 → 2 → 1 ; puis une boucle 5 → 1 → 5 : le départ ne se relaie pas lui-même
+    CHECK(planned(no_links, 0b10000, { none, 0, 1, 2, 3 }, 0, any_material, same(".....")) == Links { none, 0, 1, 2, 3 });
+    CHECK(planned(no_links, 0b10000, { 4, none, none, none, 0 }, 0, any_material, same(".....")) == Links { none, none, none, none, 0 });
+    // Un maillon au bout passe toujours avant les relais automatiques
+    CHECK(planned(no_links, 0b10000, { 1, none, none, none, 0 }, 0, any_material, same("nrnbn")) == Links { 1, 2, none, none, 0 });
+}
+
 TEST_CASE("relais : une boucle ne bloque pas") {
     const Links loop { 1, 2, 0, none, none };
     CHECK(in_chains(loop, 0b00001) == 0b00111);

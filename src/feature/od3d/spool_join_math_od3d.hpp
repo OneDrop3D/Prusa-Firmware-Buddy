@@ -62,8 +62,9 @@ constexpr Links planned(Links next, uint8_t used, const Links &rules, uint8_t un
             taken |= uint8_t(1 << s | 1 << next[s]);
         }
     }
-    // shortcut: un seul tour dans l'ordre des emplacements ; une chaîne réglée à rebours (5 → 1, 1 → 2) perd son 2e maillon, faire deux tours si on le voit
-    for (uint8_t s = 0; s < slots; ++s) {
+    // Un tour par maillon possible : réglée à rebours (5 → 1, 1 → 2), la règle de 1 ne vaut qu'une fois 1 relais de 5
+    for (uint8_t i = 0; i < slots * slots; ++i) {
+        const uint8_t s = i % slots;
         const uint8_t to = rules[s];
         if (to < slots && next[s] >= slots && (in_chains(next, used) & (1 << s)) && !(taken & (1 << to)) && same_material(s, to)) {
             next[s] = to;

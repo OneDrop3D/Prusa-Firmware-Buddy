@@ -14,6 +14,9 @@
 #include <config_store/store_definition.hpp>
 #include <config_store/store_journal.hpp>
 #include <feature/od3d/store_od3d.hpp>
+#include <feature/od3d/boot_image_od3d.hpp>
+#include <gui/od3d/theme_perso_od3d.hpp>
+#include <gui/od3d/thumb_store_od3d.hpp>
 #include <option/bootloader.h>
 #include <gui.hpp>
 #include <display_helper.h>
@@ -223,6 +226,13 @@ static FactoryReset::ItemBitset decode_items_to_keep(uint16_t encoded_params) {
 
         // Configurations that are out of config store should be wiped here
         od3d::store::factory_reset(items_to_keep); // OneDrop3D : nos réglages, dans un fichier de /system
+        if (!items_to_keep.test(std::to_underlying(Item::user_interface))) { // OneDrop3D (REGL-6) : nos fichiers de /system
+            od3d::boot_image::remove(); // image de démarrage
+            for (uint8_t slot = 0; slot < od3d::theme_perso::slots; ++slot) {
+                od3d::theme_perso::remove(slot); // thèmes personnels (emplacement vide : not_found)
+            }
+            od3d::thumb_store::forget_all(); // vignettes des fichiers de la clé
+        }
     }
     indicate_progress(FactoryResetStep::wipe_specific_xflash_files, 1.f);
 

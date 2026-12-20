@@ -38,11 +38,11 @@ namespace {
         return n;
     }
 
-    /// Efface un fichier gardé autre que keep (le premier du dossier)
-    void drop_one(const char *keep) {
+    /// Efface un fichier gardé autre que keep (le premier du dossier) ; false : aucun effacé
+    bool drop_one(const char *keep) {
         DIR *d = opendir(dir);
         if (!d) {
-            return;
+            return false;
         }
         std::array<char, 64> victim {};
         while (const dirent *e = readdir(d)) {
@@ -54,7 +54,9 @@ namespace {
         closedir(d);
         if (victim[0] && unlink(victim.data()) == 0) {
             --files;
+            return true;
         }
+        return false;
     }
 
     bool write_all(int fd, const void *data, size_t size) {
@@ -144,6 +146,12 @@ void save(uint32_t key, const print_info::FileInfo &info, AbstractByteReader *im
         return;
     }
     files += replacing ? 0 : 1;
+}
+
+void forget_all() {
+    while (drop_one("")) {
+    }
+    files = -1; // recompté à la prochaine écriture
 }
 
 } // namespace od3d::thumb_store

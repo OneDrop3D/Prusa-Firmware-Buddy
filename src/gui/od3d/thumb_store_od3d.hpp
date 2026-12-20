@@ -103,6 +103,9 @@ bool exists(uint32_t key);
 /// rien n'est gardé jusqu'au redémarrage.
 void save(uint32_t key, const print_info::FileInfo &info, AbstractByteReader *image);
 
+/// REGL-6 : efface toutes les vignettes gardées (réinitialisation d'usine sans « Réglages de l'interface »)
+void forget_all();
+
 #endif
 
 } // namespace od3d::thumb_store

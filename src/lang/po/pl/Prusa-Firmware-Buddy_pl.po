@@ -11986,7 +11986,7 @@ msgstr "Czas narastania"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan speed"
-msgstr "Obroty wentylatora"
+msgstr "Obroty went. wydruku"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan response"
@@ -11995,11 +11995,11 @@ msgstr "Reakcja wentylatora"
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 #, c-format
 msgid "Measuring the print fan... %d%%"
-msgstr "Pomiar wentylatora... %d%%"
+msgstr "Pomiar went. wydruku... %d%%"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan started at full speed, no filament or heating (about 8 s). Sets the fan lead."
-msgstr "Wentylator uruchomiony na pełną moc, bez filamentu i grzania (ok. 8 s). Ustawia wyprzedzenie wentylatora."
+msgstr "Wentylator wydruku uruchomiony na pełną moc, bez filamentu i grzania (ok. 8 s). Ustawia wyprzedzenie wentylatora wydruku."
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 #, c-format
@@ -12015,12 +12015,12 @@ msgid ""
 "Print fan response\n"
 "Measured, sets the fan lead"
 msgstr ""
-"Reakcja wentylatora\n"
+"Reakcja went. wydruku\n"
 "Zmierzona, ustawia wyprzedzenie"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Print fan rise time:"
-msgstr "Narastanie wentylatora:"
+msgstr "Narastanie went. wydruku:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Fan lead applied:"
@@ -12028,7 +12028,7 @@ msgstr "Zastosowane wyprzedzenie:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "print fan"
-msgstr "wentylator"
+msgstr "wentylator wydruku"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "lead"
@@ -12506,7 +12506,7 @@ msgstr "Slot %d wypchnięty do czujnika głowicy i z powrotem"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Print fan off, then 100%%: spin-up timed"
-msgstr "Wentylator wył., potem 100%%: pomiar rozruchu"
+msgstr "Went. wydruku wył., potem 100%%: pomiar rozruchu"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Measured: rise time %d ms"
@@ -12833,7 +12833,7 @@ msgstr "Wentylator wydruku: brak odczytu obrotów przy 100%% (%d RPM). Sprawdź,
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Print fan rise time: stopped before the end."
-msgstr "Narastanie wentylatora: zatrzymano przed końcem."
+msgstr "Narastanie went. wydruku: zatrzymano przed końcem."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""

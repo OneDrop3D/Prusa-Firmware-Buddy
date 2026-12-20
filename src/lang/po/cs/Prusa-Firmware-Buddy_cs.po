@@ -10402,11 +10402,11 @@ msgstr "Soubor"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Playback"
-msgstr "Hraní"
+msgstr "Přehrávání"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Play"
-msgstr "Play"
+msgstr "Přehrát"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Starting..."

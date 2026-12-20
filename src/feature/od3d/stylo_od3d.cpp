@@ -72,6 +72,7 @@ namespace {
     std::atomic<bool> refus_porte = false; ///< origine refusée porte fermée, vis du stylo montée : le dire (hors impression)
     std::atomic<bool> arret_porte = false; ///< STY-03 : tracé arrêté net, porte fermée ; le dire (hors impression)
     std::atomic<bool> arret_choc = false; ///< STY-06 : tracé arrêté par un choc ; le dire (hors impression)
+    std::atomic<bool> arret_voulu = false; ///< STYLO-3 : arrêt demandé en mode stylo (écran du guide, Garde) ; refait par step()
     std::atomic<bool> arret_vis = false; ///< T179 : impression 3D arrêtée, vis du stylo pas retirée en 10 min ; le dire (hors impression)
     std::atomic<bool> refus_impression = false; ///< STY-10, B1 : impression 3D refusée, porte-stylo monté ; le dire (hors impression)
 
@@ -1236,6 +1237,7 @@ namespace {
         ~Garde() {
             if (!fait && !marlin_server::aborting_or_aborted()) {
                 marlin_server::print_abort();
+                arret_voulu = true; // STYLO-3 : sans effet pendant une mise en pause : step() le refait
             }
         }
     };
@@ -1666,6 +1668,10 @@ void decompte_vu() {
     st_vu = ticks_ms() | 1;
 }
 
+void arreter() {
+    arret_voulu = true;
+}
+
 // ---- Codes M ----
 
 void m2020(const Entree &e) {
@@ -1680,6 +1686,7 @@ void m2020(const Entree &e) {
     set_porte_stylo(true); // le porte-stylo est là ; la vis aussi dès le premier stylo (T179 : règle de la porte hors du mode)
     blanc = xy_cale = z_cale = false;
     arret_porte = arret_choc = false; // le message d'un arrêt précédent : E1 fait retirer le stylo
+    arret_voulu = false;
     st_blanc = false;
     st_stylo = 0;
     st_stylos = e.stylos;
@@ -1980,8 +1987,16 @@ void step() {
     // A3 : l'arrêt de Prusa ne prend pas pendant une pause ou une reprise en cours (print_abort, marlin_server.cpp) : refait à
     // chaque tour jusqu'à ce qu'il prenne, même porte rouverte entre-temps ; sinon le planificateur reste bloqué par le
     // quick_stop (seuls Aborting_WaitIdle et STOPPED le relancent) et tout mouvement suivant est refusé
-    if (actif && imprime && arret_porte) {
+    if (actif && imprime && (arret_porte || arret_voulu)) {
         marlin_server::print_abort();
+        // STYLO-3 : « Arrêter » du guide, ou un M2021 raté (Garde), pendant une mise en pause demandée à distance (le guide
+        // annonce Printing) : print_abort() n'y prend pas. Arrêt net comme pour la porte : le guide rend la main tout de suite
+        // (arret()), aucune ligne du fichier ne bouge sans les décalages, et la pause prend entre deux G-codes, puis l'arrêt.
+        // Jamais pendant une origine (Prusa l'attend aussi, Aborting_Begin) : au tour suivant
+        if (arret_voulu && !marlin_server::aborting_or_aborted() && !planner.draining() && marlin_vars().gcode_command.get() != marlin_server::Cmd::G28) {
+            SERIAL_ECHOLNPGM("pen mode: stop requested while pausing, quick stop");
+            planner.quick_stop();
+        }
     }
     // STY-13 : une impression normale ne part pas, stylo monté, porte ouverte ou non (le G-code de départ chauffe la buse
     // avant son origine) ; arrêtée au premier tour, E12 dit pourquoi. Porte-stylo seul (sans stylo) : elle part si

@@ -10795,12 +10795,12 @@ msgstr "Prise d'origine et mise en place..."
 #: src/gui/od3d/screen_belts_od3d.cpp
 #, c-format
 msgid "Calibrating accelerometer... %d%%"
-msgstr "Calibration de l'accéléromètre... %d%%"
+msgstr "Calibration de l'accéléromètre... %d %%"
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 #, c-format
 msgid "Measuring belt %c... %d%%"
-msgstr "Mesure de la courroie %c... %d%%"
+msgstr "Mesure de la courroie %c... %d %%"
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 msgid "Attach the accelerometer to the extruder, then Start (about 1.5 min)."
@@ -10813,7 +10813,7 @@ msgstr "Pas de pic net sur la courroie %c : fixez bien l'accéléromètre et rec
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 msgid "Let the nozzle cool below 50°C, then start again."
-msgstr "Laissez la buse refroidir sous 50°C, puis recommencez."
+msgstr "Laissez la buse refroidir sous 50 °C, puis recommencez."
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 msgid "Accelerometer not responding."
@@ -10851,7 +10851,7 @@ msgstr "À éviter : %s mm/s"
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 #, c-format
 msgid "Measuring %c axis... %d%%"
-msgstr "Mesure de l'axe %c... %d%%"
+msgstr "Mesure de l'axe %c... %d %%"
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "Attach the accelerometer to the extruder, then Start (X and Y, about 3 min)."
@@ -11690,15 +11690,15 @@ msgstr "Avez-vous un accéléromètre (kit input shaper) ? Il n'est fixé sur la
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Nozzle %d°C: cooling below 40°C before attaching the accelerometer (fan on)."
-msgstr "Buse à %d°C : elle doit descendre sous 40°C avant de fixer l'accéléromètre (ventilateur allumé)."
+msgstr "Buse à %d °C : elle doit descendre sous 40 °C avant de fixer l'accéléromètre (ventilateur allumé)."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Nozzle %d°C. Homing, please wait."
-msgstr "Buse à %d°C. Prise d'origine, patientez."
+msgstr "Buse à %d °C. Prise d'origine, patientez."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Nozzle %d°C, below 40°C. Continue."
-msgstr "Buse à %d°C, sous 40°C. Continuez."
+msgstr "Buse à %d °C, sous 40 °C. Continuez."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "The accelerometer does not answer. Check it is attached and plugged in, then Continue."
@@ -12068,7 +12068,7 @@ msgstr "Réponse ventilateur"
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 #, c-format
 msgid "Measuring the part fan... %d%%"
-msgstr "Mesure du ventilateur... %d%%"
+msgstr "Mesure du ventilateur... %d %%"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Part fan started at full speed, no filament or heating (about 8 s). Sets the fan lead."
@@ -12133,7 +12133,7 @@ msgstr "Refusée : pente impossible. Rien n'a changé."
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Empty nozzle, clear bed. Bed center probed at 170, 215, 260°C and back, about 15 min."
-msgstr "Buse vide, plateau dégagé. Centre palpé à 170, 215, 260°C et retour, 15 min env."
+msgstr "Buse vide, plateau dégagé. Centre palpé à 170, 215, 260 °C et retour, 15 min env."
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Measured"
@@ -12149,7 +12149,7 @@ msgstr "Gardée"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "At 250°C: %+.1f um"
-msgstr "À 250°C : %+.1f um"
+msgstr "À 250 °C : %+.1f um"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Spread %.1f um"
@@ -12173,23 +12173,23 @@ msgstr "Dilatation buse"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Bed to 60°C and steady, homing, nozzle cleaning... %d%%"
-msgstr "Plateau à 60°C stable, origine, nettoyage de la buse... %d%%"
+msgstr "Plateau à 60 °C stable, origine, nettoyage de la buse... %d %%"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "%d/%d: nozzle to %d°C, waiting until steady... %d%%"
-msgstr "%d/%d : buse à %d°C, attente de stabilité... %d%%"
+msgstr "%d/%d : buse à %d °C, attente de stabilité... %d %%"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "%d/%d: probing at %d°C... %d%%"
-msgstr "%d/%d : palpage à %d°C... %d%%"
+msgstr "%d/%d : palpage à %d °C... %d %%"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Unload the filament and clear the bed: the nozzle probes the bed center up to 260°C. Start?"
-msgstr "Déchargez le filament et dégagez le plateau : la buse palpe le centre du plateau jusqu'à 260°C. Lancer ?"
+msgstr "Déchargez le filament et dégagez le plateau : la buse palpe le centre du plateau jusqu'à 260 °C. Lancer ?"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Measure the expansion\nProbes the bed from 170 to 260°C"
-msgstr "Mesurer la dilatation\nPalpe le plateau de 170 à 260°C"
+msgstr "Mesurer la dilatation\nPalpe le plateau de 170 à 260 °C"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Expansion"
@@ -12209,7 +12209,7 @@ msgstr "Modèle Prusa :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "At 250°C vs Prusa:"
-msgstr "À 250°C, écart avec Prusa :"
+msgstr "À 250 °C, écart avec Prusa :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Hysteresis:"
@@ -12217,7 +12217,7 @@ msgstr "Hystérésis :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "nozzle at 250°C"
-msgstr "buse à 250°C"
+msgstr "buse à 250 °C"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Safe jump"
@@ -12592,7 +12592,7 @@ msgstr "Nettoyage de la buse à %d °C sur la bande avant"
 
 #: src/feature/od3d/nozzle_expansion_od3d.cpp
 msgid "Empty nozzle, clear bed. Center probed 170-260°C and back, cleaned on the way up, ~10 min."
-msgstr "Buse vide, plateau dégagé. Centre palpé 170-260°C aller-retour, nettoyée en montant, 10 min env."
+msgstr "Buse vide, plateau dégagé. Centre palpé 170-260 °C aller-retour, nettoyée en montant, 10 min env."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "MMU not answering: %d tests postponed, still to do."
@@ -13000,7 +13000,7 @@ msgstr "L'accéléromètre de la tête ne répond pas. Continuer pour réessayer
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
 msgid "Nozzle %d°C: cooling below 40°C before the accelerometer tests (fan on)."
-msgstr "Buse à %d°C : elle doit descendre sous 40°C avant les tests à l'accéléromètre (ventilateur allumé)."
+msgstr "Buse à %d °C : elle doit descendre sous 40 °C avant les tests à l'accéléromètre (ventilateur allumé)."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Home position lost. Continue: the head homes again."
@@ -13172,17 +13172,17 @@ msgstr "Réglages"
 #: src/gui/od3d/screen_climate_od3d.cpp
 #, c-format
 msgid "target %d°C"
-msgstr "cible %d°C"
+msgstr "cible %d °C"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 #, c-format
 msgid ", max %d°C"
-msgstr ", max %d°C"
+msgstr ", max %d °C"
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 #, c-format
 msgid "chamber %d°C"
-msgstr "chambre %d°C"
+msgstr "chambre %d °C"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Printer calibration\nBelts, speeds, chamber climate"
@@ -14989,7 +14989,7 @@ msgid ""
 "%s: the chamber stays at %d°C at most. Hotter, the filament softens in the "
 "extruder and jams."
 msgstr ""
-"%s : chambre limitée à %d°C. Plus chaud, le filament ramollit dans "
+"%s : chambre limitée à %d °C. Plus chaud, le filament ramollit dans "
 "l'extrudeur et le bouche."
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp

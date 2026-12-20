@@ -502,8 +502,14 @@ static constexpr float EXTRUDER_SERVICE_MOVE_E_FACTOR = static_cast<float>(CALIB
     { 350, 350, 30, 50 }
 
 /// HW limits of feed rate
+#if HAS_INDX()
 #define HWLIMIT_NORMAL_MAX_FEEDRATE \
     { 350, 350, 35, 100 }
+#else
+// OneDrop3D (T226): ceiling only. DEFAULT_MAX_FEEDRATE stays at 350, a G-code has to ask for more (M203)
+#define HWLIMIT_NORMAL_MAX_FEEDRATE \
+    { 600, 600, 35, 100 }
+#endif
 #if HAS_INDX()
 #define HWLIMIT_STEALTH_MAX_FEEDRATE \
     { 140, 140, 12, 100 }
@@ -530,8 +536,14 @@ static constexpr float EXTRUDER_SERVICE_MOVE_E_FACTOR = static_cast<float>(CALIB
     { 10000, 10000, 1000, 1500 }
 
 /// HW limits of max acceleration
+#if HAS_INDX()
 #define HWLIMIT_NORMAL_MAX_ACCELERATION \
     { 10000, 10000, 1000, 6000 }
+#else
+// OneDrop3D (T226): ceiling only. DEFAULT_MAX_ACCELERATION stays at 10000, a G-code has to ask for more (M201)
+#define HWLIMIT_NORMAL_MAX_ACCELERATION \
+    { 25000, 25000, 1000, 6000 }
+#endif
 #define HWLIMIT_STEALTH_MAX_ACCELERATION \
     { 2500, 2500, 200, 2500 }
 

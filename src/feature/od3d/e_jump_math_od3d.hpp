@@ -34,7 +34,7 @@ inline constexpr float margin = 0.7f;
 inline constexpr float prusa_filament_accel = 120.f;
 inline constexpr float max_filament_accel = 300.f;
 
-/// Cordon de référence du bilan (buse 0,4 de la CORE One) et accélération XY maximale (HWLIMIT_NORMAL_MAX_ACCELERATION)
+/// Cordon de référence du bilan (buse 0,4 de la CORE One) et accélération XY maximale d'office (DEFAULT_MAX_ACCELERATION)
 inline constexpr float ref_width = 0.45f;
 inline constexpr float ref_height = 0.2f;
 inline constexpr float xy_accel_cap = 10000.f;

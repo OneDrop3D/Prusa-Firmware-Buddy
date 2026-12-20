@@ -127,7 +127,7 @@ namespace {
         a[Tag::tag_preload] = { .label = ui::tr(N_("Preload")), .look = ui::Look::outline };
         a[Tag::tag_eject] = { .label = ui::tr(N_("Eject")), .look = ui::Look::outline };
         a[Tag::tag_cut] = { .label = ui::tr(N_("Cut")), .look = ui::Look::outline };
-        a[Tag::tag_close] = { .label = ui::tr(N_("Close")) };
+        a[Tag::tag_close] = { .label = ui::tr(N_("Close")), .look = ui::Look::outline };
 
         const VirtualToolIndex tool = VirtualToolIndex::from_raw(index);
         const FilamentType type = FilamentType::for_tool(tool);

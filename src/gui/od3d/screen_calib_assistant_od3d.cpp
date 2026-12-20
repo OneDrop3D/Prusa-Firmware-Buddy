@@ -1650,7 +1650,7 @@ void ScreenCalibAssistant::show() {
         s = { N_("It's done") };
         break;
     case Stage::summary:
-        s = { N_("Close"), N_("Summary") };
+        s = { nullptr, N_("Summary"), N_("Close") }; // « Fermer » : un repli, en dernière colonne comme avant la série
         break;
     }
     // Libellés posés au changement d'étape seulement ; un bouton sans libellé est caché

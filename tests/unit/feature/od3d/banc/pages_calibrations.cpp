@@ -178,7 +178,7 @@ void shapers() {
         { .label = ui::raw("Axe X"), .value = ui::raw("MZV 62.2 Hz"), .sub = ui::raw(""), .big = true },
         { .label = ui::raw("Axe Y"), .value = ui::raw("MZV 46.8 Hz"), .sub = ui::raw(""), .big = true },
     } };
-    p.m.foot.buttons[0] = { .label = ui::tr(N_("Close")), .look = ui::Look::primary };
+    p.m.foot.buttons[2] = { .label = ui::tr(N_("Close")), .look = ui::Look::outline };
     show("calib-input-shaper-mesure", p);
     const auto buttons = p.m.foot.buttons;
     p.m.foot = foot("Vibrations restantes contre avant (estim\xC3\xA9) : X -77 %, Y -84 %", damping_lines, Tone::ok);
@@ -447,7 +447,7 @@ void assistants() {
     m.chrome.focus = tag_foot;
     show<AssistantModel, draw_assistant>("calib-assistant-consigne", m);
     m = assistant(1, "Termin\xC3\xA9 : 12 OK, 1 en \xC3\xA9" "chec, 2 pass\xC3\xA9s.");
-    m.foot.buttons = { { { .label = ui::tr(N_("Close")), .look = ui::Look::primary }, { .label = ui::tr(N_("Summary")) }, {} } };
+    m.foot.buttons = { { {}, { .label = ui::tr(N_("Summary")) }, { .label = ui::tr(N_("Close")), .look = ui::Look::outline } } };
     m.chrome.focus = tag_body + 4;
     show<AssistantModel, draw_assistant>("calib-assistant-bilan", m);
 }

@@ -179,7 +179,7 @@ SheetOnShelf example_sheet(bool empty, bool alert) {
     a[T::tag_preload] = { .label = ui::tr(N_("Preload")), .look = ui::Look::outline, .enabled = false };
     a[T::tag_eject] = { .label = ui::tr(N_("Eject")), .look = ui::Look::outline, .enabled = false };
     a[T::tag_cut] = { .label = ui::tr(N_("Cut")), .look = ui::Look::outline, .enabled = false };
-    a[T::tag_close] = { .label = ui::tr(N_("Close")) };
+    a[T::tag_close] = { .label = ui::tr(N_("Close")), .look = ui::Look::outline };
     if (empty) {
         s.look = {};
         set(s.name, "Emplacement 1 \xC2\xB7 -");

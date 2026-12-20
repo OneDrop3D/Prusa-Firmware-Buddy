@@ -34,12 +34,12 @@ namespace {
 ScreenShaper::ScreenShaper()
     : ui::PageScreen(true, ui::paint<DampingModel, draw_damping>, &model, &model.chrome, style::page_area)
     , header(this, _("Input Shaper"), true)
-    , close(this, foot_button(0), tag_foot)
+    , close(this, foot_button(2), tag_foot + 2)
     , curves(this, damping_curves(), curve_of)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // reste ouvert pendant la mesure
     model.foot.lines = damping_lines;
-    model.foot.buttons[0] = { .label = ui::tr(N_("Close")), .look = ui::Look::primary };
+    model.foot.buttons[2] = { .label = ui::tr(N_("Close")), .look = ui::Look::outline }; // « Fermer » : un repli, en dernière colonne
     for (uint8_t a = 0; a < 2; ++a) {
         model.axes[a] = { .label = ui::tr(a == 0 ? N_("X axis") : N_("Y axis")), .value = ui::raw(value_buf[a].data()), .sub = ui::raw(sub_buf[a].data()), .big = true };
     }
@@ -94,7 +94,7 @@ void ScreenShaper::update() {
 void ScreenShaper::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     if (event == GUI_event_t::LOOP) {
         update();
-    } else if (event == GUI_event_t::CHILD_CLICK && reinterpret_cast<uintptr_t>(param) == tag_foot) {
+    } else if (event == GUI_event_t::CHILD_CLICK && reinterpret_cast<uintptr_t>(param) == tag_foot + 2) {
         Screens::Access()->close_screen();
         return;
     }

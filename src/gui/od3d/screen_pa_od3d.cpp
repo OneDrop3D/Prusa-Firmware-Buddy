@@ -321,7 +321,9 @@ void ScreenPa::show_note() {
     }
     string_view_utf8 text;
     style::Tone tone = style::Tone::neutral;
-    if (marlin_client::is_printing()) {
+    if (shown_running) {
+        text = _("Another measurement is running."); // CALIB-24 : celle d'un autre emplacement, comme l'accélération du filament
+    } else if (marlin_client::is_printing()) {
         text = _("Not while printing.");
         tone = style::Tone::warning;
     } else if (mine && shown.phase == pa::Phase::done) {
@@ -361,11 +363,12 @@ void ScreenPa::update() {
     }
 
     const bool busy = running || pending;
+    const bool ours = (running && s.slot == slot) || pending; // CALIB-24 : « Annuler » n'arrête que la mesure de cet emplacement
     const bool printing = marlin_client::is_printing();
     // Pas pendant une mesure du débit ou de la température (F5, F6) : elle passerait après ; ni pendant l'assistant
     // (ECR-2 : la buse chaufferait avec l'accéléromètre fixé dessus)
     const bool can_measure = !busy && !calib::is_running() && !printing && !calibration_assistant_active() && reachable(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
-    show_action(*this, model.foot, action, busy, busy || can_measure, N_("Measure"), &img::nozzle_16x16);
+    show_action(*this, model.foot, action, ours, ours || can_measure, N_("Measure"), &img::nozzle_16x16);
     enable_button(*this, model.foot, clear, 1, !busy && pa::record(slot).has_k());
     // Bascules : le motif de la mesure en cours ne change pas ; la meilleure ligne, s'il y a des lignes
     const uint8_t toggles = uint8_t(1u | (busy ? 0u : 2u) | (has_lines(slot) ? 4u : 0u));

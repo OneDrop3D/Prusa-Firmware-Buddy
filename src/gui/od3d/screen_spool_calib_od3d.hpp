@@ -65,7 +65,7 @@ private:
     uint16_t runs_at_request = 0;
     bool shown_running = false;
     bool shown_pending = false;
-    bool second_cancels = false; ///< le 3e bouton montre « Annuler »
+    bool second_cancels = false; ///< l'action (« Temp. min. ») montre « Annuler » (DESIGN-32)
     bool shown_pa_running = false; ///< une mesure du PA occupe l'imprimante
     calib::Status shown {};
     uint16_t shown_runs = 0;

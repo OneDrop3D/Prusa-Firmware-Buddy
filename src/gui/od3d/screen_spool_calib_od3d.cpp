@@ -250,7 +250,7 @@ void ScreenSpoolCalib::show_note() {
             text = _("Homing and moving...");
             break;
         }
-    } else if (shown_pa_running) {
+    } else if (shown_pa_running || shown_running) { // CALIB-24 : aussi celle d'un autre emplacement
         text = _("Another measurement is running.");
     } else if (marlin_client::is_printing()) {
         text = _("Not while printing.");
@@ -291,33 +291,33 @@ void ScreenSpoolCalib::update() {
         }
     }
 
-    const bool ours = running || pending;
-    const bool busy = ours || pa_running;
+    const bool ours = (running && s.slot == slot) || pending; // CALIB-24 : « Annuler » n'arrête que la mesure de cet emplacement
+    const bool busy = running || pending || pa_running;
     const bool printing = marlin_client::is_printing();
     // ECR-2 : pas pendant l'assistant, l'accéléromètre peut être sur la buse
     const bool can_measure = !busy && !printing && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
-    enable(Tag::tag_temp, can_measure);
+    // DESIGN-32 : comme les autres mesures, l'action en colonne 0 devient « Annuler » pendant la mesure (STYLE.md § 7)
+    enable(Tag::tag_temp, ours || can_measure);
     if (ours != second_cancels) {
         second_cancels = ours; // libellé changé seulement quand il le faut : pas de redessin à chaque passage
         model.cancels = ours;
-        mark(style::with_ring(spool_calib_page::button(Tag::tag_second)));
+        mark(style::with_ring(spool_calib_page::button(Tag::tag_temp)));
     }
     const calib::Record rec = calib::record(slot);
-    enable(Tag::tag_second, ours || (!busy && rec.has_min_temperature()));
+    enable(Tag::tag_second, !busy && rec.has_min_temperature());
     enable(Tag::tag_csv, !busy);
 
     // Un élément désactivé ne garde pas le focus ; pendant la mesure il va à « Annuler » (le retour de l'en-tête,
     // premier élément, ferait quitter l'écran au prochain clic)
     if (window_t *focused = get_focused_child_window(); !focused || !focused->IsEnabled()) {
-        if (window_t *next = ours && zones[Tag::tag_second].IsEnabled() ? &zones[Tag::tag_second] : GetFirstEnabledSubWin()) {
+        if (window_t *next = ours && zones[Tag::tag_temp].IsEnabled() ? &zones[Tag::tag_temp] : GetFirstEnabledSubWin()) {
             next->SetFocus();
         }
     }
 }
 
 void ScreenSpoolCalib::measure() {
-    if (marlin_client::is_printing()) {
-        MsgBoxWarning(_("Not while printing."), Responses_Ok);
+    if (!may_start_measure()) { // CALIB-9 : aussi pas derrière un autre G-code long (il partirait seul, plus tard)
         return;
     }
     if (!loaded(slot)) {
@@ -353,15 +353,18 @@ void ScreenSpoolCalib::windowEvent(window_t *sender, GUI_event_t event, void *pa
             show_toggles();
             break;
         case Tag::tag_temp:
-            measure();
-            break;
-        case Tag::tag_second:
-            // Comme l'écran du PA : le clic suit le libellé affiché, l'effacement se confirme
+            // Comme l'écran du PA : le clic suit le libellé affiché (DESIGN-32 : « Annuler » à la place de l'action)
             if (second_cancels) {
                 if ((calib::is_running() || pending) && confirm_stop_measure()) { // série de l'assistant : il passe à la suivante
                     calib::request_stop();
                 }
-            } else if (MsgBoxQuestion(_("Forget the measured values of this spool?"), Responses_YesNo, 1) == Response::Yes) {
+            } else {
+                measure();
+            }
+            break;
+        case Tag::tag_second:
+            // L'effacement se confirme
+            if (MsgBoxQuestion(_("Forget the measured values of this spool?"), Responses_YesNo, 1) == Response::Yes) {
                 calib::clear(slot);
                 show_values();
             }

@@ -26,7 +26,7 @@ struct SpoolCalibModel {
     ui::Text curve_title {}; ///< « Force/temp. » ; vide : pas de courbe
     std::array<char, 20> range {}; ///< « 215-180° »
     bool csv_on = false; ///< la bascule
-    bool cancels = false; ///< le dernier bouton est « Annuler » (mesure en cours), sinon « Effacer »
+    bool cancels = false; ///< l'action « Temp. min. » est « Annuler » (mesure en cours, DESIGN-32)
     std::array<char, 96> note {}; ///< coupée en lignes par l'écran (measure::wrap)
     std::array<bool, tag_count> enabled {};
 };

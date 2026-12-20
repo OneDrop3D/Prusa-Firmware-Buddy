@@ -11917,7 +11917,7 @@ msgstr "Retira la unidad USB del puerto frontal."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "MMU not seen? Tap Install, then its reset button."
-msgstr "¿MMU no visto? Instalar y su botón reset."
+msgstr "¿No se ve el MMU? Toca Instalar y su reset."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 #, c-format

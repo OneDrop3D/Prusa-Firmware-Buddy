@@ -27,8 +27,8 @@ Le **firmware OneDrop3D** est le firmware de Prusa pour la famille CORE One, ave
 
 | | Stable | Bêta |
 |---|---|---|
-| **Version** | [od3d-9.1.0.53](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/tag/od3d-9.1.0.53) | [od3d-9.2.1.55](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/tag/od3d-9.2.1.55) |
-| **Base** | Prusa 9.1.0 | Prusa 9.2.1-alpha |
+| **Version** | [od3d-9.2.1.55](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/tag/od3d-9.2.1.55) | [od3d-9.2.1.57](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/tag/od3d-9.2.1.57) |
+| **Base** | Prusa 9.2.1-alpha | Prusa 9.2.1-alpha |
 | **À choisir** | pour commencer | seulement pour tester |
 | **Langues** | français, anglais, allemand, espagnol, italien, polonais, tchèque | les mêmes |
 
@@ -36,7 +36,7 @@ Une bêta est publiée **avant** d'avoir été essayée sur une imprimante. Rest
 
 ## Les écrans
 
-Ce sont les écrans de la version **stable**. Le vrai code du firmware les a dessinés, sur un ordinateur, avec des données d'exemple. Ce ne sont pas des photos. La bêta change les boutons de l'écran Impression.
+Le vrai code du firmware a dessiné ces écrans, sur un ordinateur, avec des données d'exemple. Ce ne sont pas des photos. Depuis, les boutons de l'écran Impression ont changé : une icône et un mot sur chacun, et un bouton Veille.
 
 ### Accueil et fichiers
 
@@ -174,7 +174,7 @@ Tout ce qui suit est dans les deux versions, sauf la dernière liste.
   <img src="doc/od3d/fr/printforge-pen.webp" width="760" alt="Onglet Stylo de PrintForge : une étoile bleue et deux vagues rouges dans un cadre noir sur une feuille A5, trois stylos, environ 4 minutes 30.">
 </p>
 
-### Seulement dans la bêta
+### Depuis la version 9.2
 
 - **Basée sur Prusa 9.2.1-alpha** : origine X et Y plus fiable, et plusieurs plantages corrigés. La calibration de l'input shaper est plus précise et n'échoue plus sur une bonne mesure.
 - **Vos préréglages de filament passent devant** : cochez une case à côté de la buse, du plateau ou de la chambre, et votre valeur remplace celle du fichier. Pour le PLA, la chambre s'arrête à 38 °C.
@@ -184,16 +184,25 @@ Tout ce qui suit est dans les deux versions, sauf la dernière liste.
 - **Bobines** : la couleur demandée par le trancheur à côté de la bobine utilisée.
 - **Barre LED** : elle se remplit de la couleur du filament pendant le chargement. Le menu Lumières permet de revenir aux lumières de Prusa.
 
+### Seulement dans la bêta
+
+- **Vitesse** (CORE One) : plafonds X/Y plus hauts, jusqu'à 600 mm/s et 25 000 mm/s², seulement pour un fichier qui les demande. Pas encore essayé sur une imprimante.
+- **Bobines** : températures d'impression et de ramming de chaque bobine, réglables pendant l'impression.
+- **MMU3** : la longueur du tube a son écran et se mesure à froid ; « Annuler » sort d'un filament bloqué.
+- **Veille** : la veille automatique marche de nouveau.
+- **Mises à jour automatiques** : cette version sait chercher les suivantes toute seule (Réglages, Système, Mise à jour).
+- **Corrections** : 45 défauts trouvés par notre audit du 20 décembre, l'écran bleu du mode stylo, et les courbes de l'input shaper, en direct et au bilan.
+
 ## Compatibilité
 
 Chaque imprimante a son fichier. Prenez celui qui a exactement ce nom.
 
 | Imprimante | Fichier à télécharger | État |
 |---|---|---|
-| **CORE One**, One+, One+ Gen2, avec ou sans MMU3 | Stable : `coreone_release_boot_9.1.0-OD3D.53.bbf`<br>Bêta : `coreone_release_boot_9.2.1-OD3D.55.bbf` | l'imprimante du projet est une CORE One avec MMU3 |
-| **CORE One L**, avec ou sans MMU3 | Stable : `coreonel_release_boot_9.1.0_OD3D.53.bbf`<br>Bêta : `coreonel_release_boot_9.2.1_OD3D.55.bbf` | pas encore essayé sur une imprimante |
-| **CORE One INDX** | Stable : `coreone_indx_release_boot_9.1.0_OD3D.53.bbf`<br>Bêta : `coreone_indx_release_boot_9.2.1_OD3D.55.bbf` | pas encore essayé sur une imprimante |
-| **CORE One L INDX** | Stable : `coreonel_indx_release_boot_9.1.0_OD3D.53.bbf`<br>Bêta : `coreonel_indx_release_boot_9.2.1_OD3D.55.bbf` | pas encore essayé sur une imprimante |
+| **CORE One**, One+, One+ Gen2, avec ou sans MMU3 | Stable : `coreone_release_boot_9.2.1-OD3D.55.bbf`<br>Bêta : `coreone_release_boot_9.2.1-OD3D.57.bbf` | l'imprimante du projet est une CORE One avec MMU3 |
+| **CORE One L**, avec ou sans MMU3 | Stable : `coreonel_release_boot_9.2.1_OD3D.55.bbf`<br>Bêta : `coreonel_release_boot_9.2.1_OD3D.57.bbf` | pas encore essayé sur une imprimante |
+| **CORE One INDX** | Stable : `coreone_indx_release_boot_9.2.1_OD3D.55.bbf`<br>Bêta : `coreone_indx_release_boot_9.2.1_OD3D.57.bbf` | pas encore essayé sur une imprimante |
+| **CORE One L INDX** | Stable : `coreonel_indx_release_boot_9.2.1_OD3D.55.bbf`<br>Bêta : `coreonel_indx_release_boot_9.2.1_OD3D.57.bbf` | pas encore essayé sur une imprimante |
 | MK4, MK3.5, MK3.9, XL, MINI | aucun | non prises en charge |
 
 - GitHub compile les quatre fichiers à chaque version et lance les tests automatiques. Cela ne remplace pas un essai sur une vraie imprimante.
@@ -218,12 +227,12 @@ Chaque imprimante a son fichier. Prenez celui qui a exactement ce nom.
 
 ### À la main
 
-1. Téléchargez le fichier de votre imprimante : [stable](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/tag/od3d-9.1.0.53) ou [bêta](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/tag/od3d-9.2.1.55). Les noms sont dans [Compatibilité](#compatibilité).
+1. Téléchargez le fichier de votre imprimante : [stable](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/tag/od3d-9.2.1.55) ou [bêta](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/tag/od3d-9.2.1.57). Les noms sont dans [Compatibilité](#compatibilité).
 2. Copiez-le sur une clé USB en FAT32 (schéma MBR). Ce doit être le **seul** fichier `.bbf`, et pas dans un dossier.
 3. La première fois seulement : éteignez l'imprimante, débranchez-la et cassez l'appendice.
 4. Branchez la clé et allumez l'imprimante. Choisissez **FLASH**.
 5. Même version ou version plus ancienne : appuyez sur reset, puis une fois sur la molette dès que le logo apparaît. Choisissez **FLASH**.
-6. Vérifiez la version : Réglages, puis Info. Elle finit par `OD3D.53` pour la version stable, `OD3D.55` pour la bêta.
+6. Vérifiez la version : Réglages, puis Info. Elle finit par `OD3D.55` pour la version stable, `OD3D.57` pour la bêta.
 
 ## Revenir au firmware officiel
 
@@ -252,10 +261,10 @@ python utils/build.py --preset coreone --build-type release --bootloader yes \
   -DDEVELOPMENT_ITEMS_ENABLED:BOOL=NO -DTRANSLATIONS_LIST:STRING='cs;de;es;fr;it;pl'
 ```
 
-- La branche `od3d/main` est la version stable. Pour la bêta, prenez son tag, `od3d-9.2.1.55`.
+- La branche `od3d/main` est la version stable. Pour la bêta, prenez son tag, `od3d-9.2.1.57`.
 - GitHub Actions compile et teste les versions publiées ([od3d.yml](.github/workflows/od3d.yml)).
 - Les guides de Prusa n'ont pas changé : [doc/](doc/) et [tests/unit/README.md](tests/unit/README.md).
-- Nos notes : [mode stylo](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/blob/od3d-9.2.1.55/doc/od3d/STYLO.md), [thèmes personnels](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/blob/od3d-9.2.1.55/doc/od3d/THEME_PERSO.md), [erreurs](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/blob/od3d-9.2.1.55/doc/od3d/ERREURS.md).
+- Nos notes : [mode stylo](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/blob/od3d-9.2.1.57/doc/od3d/STYLO.md), [thèmes personnels](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/blob/od3d-9.2.1.57/doc/od3d/THEME_PERSO.md), [erreurs](https://github.com/OneDrop3D/Prusa-Firmware-Buddy/blob/od3d-9.2.1.57/doc/od3d/ERREURS.md).
 
 ## Crédits et licence
 

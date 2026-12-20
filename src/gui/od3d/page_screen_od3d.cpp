@@ -317,6 +317,9 @@ screen_init_variant PageScreen::GetCurrentState() const {
 
 void PageScreen::InitState(screen_init_variant var) {
     const auto place = var.GetPosition();
+    if (place && *place != place_none && (*place & place_in_header)) {
+        focus_checked_ = true; // NAV-3 (relecture) : un focus rendu à l'en-tête au retour y reste, ce n'est pas un départ sans cible
+    }
     if (!place || *place == place_none || !(*place & place_by_tag) || (*place & place_in_header)) {
         Screen::InitState(var);
         return;

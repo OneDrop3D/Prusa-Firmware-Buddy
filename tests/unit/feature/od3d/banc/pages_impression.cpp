@@ -165,7 +165,7 @@ PrintExample example_print_ask() {
     e.s.tone = Tone::warning;
     set(e.s.title, "Changement d'outil");
     set(e.s.text, "La couleur est-elle correcte ?");
-    e.s.buttons = { ui::tr(N_("YES")), ui::tr(N_("PURGE MORE")), ui::tr(N_("RETRY")) };
+    e.s.buttons = { ui::tr(N_("Yes")), ui::tr(N_("Purge more")), ui::tr(N_("Retry")) };
     e.s.looks = { ui::Look::primary, ui::Look::raised, ui::Look::raised };
     e.s.count = 3;
     e.s.focus = 0;
@@ -248,7 +248,7 @@ LoadErrorModel example_error() {
                 "peut avancer et que le capteur fonctionne.");
     set(m.during, "Pendant : Chargement 3 \xC2\xB7 Avance vers le FINDA");
     set(m.link, "prusa.io/04101");
-    m.buttons = { ui::tr(N_("RETRY")), ui::tr(N_("SLOWLY")), ui::tr(N_("Stop the print")) };
+    m.buttons = { ui::tr(N_("Retry")), ui::tr(N_("Slowly")), ui::tr(N_("Stop the print")) };
     m.looks = { ui::Look::primary, ui::Look::raised, ui::Look::outline };
     m.count = 3;
     m.focus = 0;

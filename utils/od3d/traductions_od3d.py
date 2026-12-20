@@ -8,7 +8,7 @@ s'y affichent en anglais. Ce script :
                                      contrôle des traductions [{"id": n, "msgstr": "..."}]
   ajouter <langue> <traductions.json> <manquants.json>
                                      contrôle puis ajoute les traductions à la fin du .po de la langue
-  etat                               nombre de textes manquants par langue (code de sortie 0)
+  etat                               nombre de textes manquants par langue ; échoue si un texte du code manque au .po fr
   controle                           formats printf et caractères de toutes les entrées des 6 .po (CI) : échoue
                                      sur nos entrées (celles du .po fr absentes du .pot), signale celles de Prusa
 
@@ -22,7 +22,10 @@ boutons, pastille, colonnes). Une traduction relue à la main sur l'écran peut 
 
 import json
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import polib
@@ -74,6 +77,19 @@ def manquants(langue):
             })
             sortie[-1]['max_octets'] = place(sortie[-1])
     return sortie
+
+
+def code_sans_fr():
+    """LON-4 : textes `_()` / `N_()` de nos dossiers absents du .po français (None : xgettext absent)."""
+    if not shutil.which('xgettext'):
+        return None
+    fichiers = sorted(str(f) for d in ('src/gui/od3d', 'src/feature/od3d', 'src/marlin_stubs') for f in (RACINE / d).rglob('*od3d*.[ch]pp'))
+    with tempfile.TemporaryDirectory() as tmp:
+        pot = Path(tmp) / 'code.pot'
+        subprocess.run(['xgettext', '--from-code=UTF-8', '--language=C++', '--keyword=_', '--keyword=N_', '-o', str(pot), *fichiers],
+                       cwd=RACINE, capture_output=True, text=True, check=True)
+        fr = {e.msgid for e in charger('fr')}
+        return sorted(e.msgid for e in polib.pofile(str(pot)) if e.msgid and e.msgid not in fr)
 
 
 def verifier(langue, traductions, entrees):
@@ -156,6 +172,15 @@ def main():
     if cmd == 'etat':
         for langue in LANGUES:
             print(f'{langue} : {len(manquants(langue))} textes OneDrop3D sans traduction')
+        absents = code_sans_fr()
+        if absents is None:
+            print('xgettext absent : textes du code non comparés au .po français')
+        else:
+            print(f'fr : {len(absents)} textes du code absents du .po français')
+            for m in absents:
+                print(f'  {m!r}')
+            if absents:
+                sys.exit(1)
         return
     if cmd == 'controle':
         return controle()

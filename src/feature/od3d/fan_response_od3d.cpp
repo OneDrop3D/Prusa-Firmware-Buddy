@@ -74,7 +74,7 @@ namespace {
             Temperature::set_print_fan_speed(saved);
         };
         Temperature::set_print_fan_speed(0);
-        live::set(N_("Part fan off, then 100%%: spin-up timed"));
+        live::set(N_("Print fan off, then 100%%: spin-up timed"));
         if (!wait(spin_down_ms, 0)) {
             return Status::stopped;
         }

@@ -76,7 +76,7 @@ void draw_fan(ui::Canvas &c, const FanModel &m) {
     ui::value(c, layout::column(values, 2, 0), { .label = ui::tr(N_("Rise time")), .value = m.rise, .big = true }, {});
     ui::value(c, layout::column(values, 2, 1), { .label = ui::tr(N_("Fan lead")), .value = m.lead, .sub = m.rpm }, {});
     const ui::Legend threshold[] = { { style::warning, ui::raw("90 %") } };
-    well(c, fan_well(), ui::tr(N_("Part fan speed")), m.range, threshold);
+    well(c, fan_well(), ui::tr(N_("Print fan speed")), m.range, threshold);
     draw_foot(c, m.foot, m.chrome);
 }
 

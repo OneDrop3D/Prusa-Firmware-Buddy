@@ -12447,22 +12447,22 @@ msgid "Rise time"
 msgstr "Tempo di salita"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid "Part fan speed"
+msgid "Print fan speed"
 msgstr "Velocità ventola"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid "Part fan response"
+msgid "Print fan response"
 msgstr "Risposta ventola"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 #, c-format
-msgid "Measuring the part fan... %d%%"
+msgid "Measuring the print fan... %d%%"
 msgstr "Misura ventola... %d%%"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid ""
-"Part fan started at full speed, no filament or heating (about 8 s). Sets the"
-" fan lead."
+"Print fan started at full speed, no filament or heating (about 8 s). Sets "
+"the fan lead."
 msgstr ""
 "Ventola al massimo, senza filamento né riscaldo (circa 8 s). Regola "
 "l'anticipo ventola."
@@ -12478,14 +12478,14 @@ msgstr "Velocità ventola non letta: anticipo invariato."
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid ""
-"Part fan response\n"
+"Print fan response\n"
 "Measured, sets the fan lead"
 msgstr ""
 "Risposta ventola\n"
 "Misurata, regola l'anticipo ventola"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Part fan rise time:"
+msgid "Print fan rise time:"
 msgstr "Salita ventola:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -12493,7 +12493,7 @@ msgid "Fan lead applied:"
 msgstr "Anticipo ventola applicato:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "part fan"
+msgid "print fan"
 msgstr "ventola"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -13009,7 +13009,7 @@ msgid "MMU pushes slot %d to the head sensor and back"
 msgstr "L'MMU spinge lo slot %d al sensore della testa e torna"
 
 #: src/feature/od3d/live_od3d.hpp
-msgid "Part fan off, then 100%%: spin-up timed"
+msgid "Print fan off, then 100%%: spin-up timed"
 msgstr "Ventola off, poi 100%%: avviamento cronometrato"
 
 #: src/feature/od3d/live_od3d.hpp
@@ -13364,14 +13364,14 @@ msgstr "Ventole:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
-"Part fan: no speed read at 100%% (%d RPM). Check that it spins and its "
+"Print fan: no speed read at 100%% (%d RPM). Check that it spins and its "
 "cable."
 msgstr ""
 "Ventola di stampa: nessun giro letto al 100%% (%d RPM). Controlla che giri e"
 " il cavo."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Part fan rise time: stopped before the end."
+msgid "Print fan rise time: stopped before the end."
 msgstr "Tempo di salita ventola: fermato prima della fine."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp

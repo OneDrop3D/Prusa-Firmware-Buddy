@@ -729,13 +729,13 @@ namespace {
         switch (fan_response::status()) {
         case fan_response::Status::no_signal: {
             char format[160];
-            _("Part fan: no speed read at 100%% (%d RPM). Check that it spins and its cable.").copyToRAM(format, sizeof(format));
+            _("Print fan: no speed read at 100%% (%d RPM). Check that it spins and its cable.").copyToRAM(format, sizeof(format));
             w.add(format, int(std::lround(fan_response::result().rise.rpm)));
             written = true;
             break;
         }
         case fan_response::Status::stopped:
-            line(N_("Part fan rise time: stopped before the end."));
+            line(N_("Print fan rise time: stopped before the end."));
             break;
         case fan_response::Status::hot_nozzle:
             line(N_("Let the nozzle cool below 50°C, then start again."));
@@ -887,7 +887,7 @@ namespace {
                     w.scaled(ds, 10, " s");
                 }
             };
-            w.label(N_("Part fan rise time:"));
+            w.label(N_("Print fan rise time:"));
             w.scaled(a[0], 1000, " s");
             w.add(" (%d RPM)", int(std::lround(fan_response::result().rise.rpm)));
             w.label(N_("Fan lead applied:"));
@@ -1085,7 +1085,7 @@ namespace {
             w.add(" X -%d %%, Y -%d %%", int(a[0]), int(a[1] == none ? 0 : a[1]));
         }
         if (const auto &a = assistant::numbers_after(Test::fan_response); done(Test::fan_response) && a[0] != none) {
-            next(N_("part fan"));
+            next(N_("print fan"));
             w.add(" %.2f s, ", a[0] / 1000.0);
             w.text(N_("lead"));
             w.add(" %.1f s", a[1] / 10.0);

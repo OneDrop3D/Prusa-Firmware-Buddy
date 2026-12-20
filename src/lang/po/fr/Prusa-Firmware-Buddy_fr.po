@@ -12056,20 +12056,20 @@ msgid "Rise time"
 msgstr "Temps de montée"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid "Part fan speed"
+msgid "Print fan speed"
 msgstr "Régime du ventilateur"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid "Part fan response"
+msgid "Print fan response"
 msgstr "Réponse ventilateur"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 #, c-format
-msgid "Measuring the part fan... %d%%"
+msgid "Measuring the print fan... %d%%"
 msgstr "Mesure du ventilateur... %d %%"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid "Part fan started at full speed, no filament or heating (about 8 s). Sets the fan lead."
+msgid "Print fan started at full speed, no filament or heating (about 8 s). Sets the fan lead."
 msgstr "Ventilateur lancé à fond, sans filament ni chauffe (8 s environ). Règle la ventilation anticipée."
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
@@ -12082,11 +12082,11 @@ msgid "No fan speed read: fan lead unchanged."
 msgstr "Régime illisible : ventilation anticipée inchangée."
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid "Part fan response\nMeasured, sets the fan lead"
+msgid "Print fan response\nMeasured, sets the fan lead"
 msgstr "Réponse du ventilateur\nMesurée, règle la ventilation anticipée"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Part fan rise time:"
+msgid "Print fan rise time:"
 msgstr "Montée du ventilateur :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -12094,7 +12094,7 @@ msgid "Fan lead applied:"
 msgstr "Ventilation anticipée appliquée :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "part fan"
+msgid "print fan"
 msgstr "ventilateur"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -12561,7 +12561,7 @@ msgid "MMU pushes slot %d to the head sensor and back"
 msgstr "Emplacement %d poussé au capteur de la tête, puis ramené"
 
 #: src/feature/od3d/live_od3d.hpp
-msgid "Part fan off, then 100%%: spin-up timed"
+msgid "Print fan off, then 100%%: spin-up timed"
 msgstr "Ventilateur coupé puis à 100 %% : montée chronométrée"
 
 #: src/feature/od3d/live_od3d.hpp
@@ -12636,11 +12636,11 @@ msgstr "Mesuré : axe %c jusqu'à %d mm/s2"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Print fan alone at %d%%: vibration at its speed"
-msgstr "Ventilateur pièce seul à %d %% : vibration à sa vitesse"
+msgstr "Ventilateur d'impression seul à %d %% : vibration à sa vitesse"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Hotend fan alone at %d%%: vibration at its speed"
-msgstr "Ventilateur de la tête seul à %d %% : vibration à sa vitesse"
+msgstr "Ventilateur de la hotend seul à %d %% : vibration à sa vitesse"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Chamber fan 1 alone at %d%%: vibration at its speed"
@@ -12867,11 +12867,11 @@ msgid "Fans:"
 msgstr "Ventilateurs :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Part fan: no speed read at 100%% (%d RPM). Check that it spins and its cable."
-msgstr "Ventilateur de pièce : aucun régime lu à 100 %% (%d tr/min). Vérifiez qu'il tourne et son câble."
+msgid "Print fan: no speed read at 100%% (%d RPM). Check that it spins and its cable."
+msgstr "Ventilateur d'impression : aucun régime lu à 100 %% (%d RPM). Vérifiez qu'il tourne et son câble."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Part fan rise time: stopped before the end."
+msgid "Print fan rise time: stopped before the end."
 msgstr "Temps de montée du ventilateur : arrêté avant la fin."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp

@@ -52,9 +52,12 @@ static bool load_unload(Pause::LoadType load_type, pause::Settings &rSettings) {
     }
 
     // OneDrop3D (T95) : « Annuler » à toutes les étapes d'un chargement ou (pendant la chauffe) d'un déchargement par le
-    // MMU, hors impression ; le MMU l'applique aux étapes sûres (load_cancel_od3d.hpp)
+    // MMU, hors impression ; le MMU l'applique aux étapes sûres (load_cancel_od3d.hpp). Aperçu (MMU-1) : seulement depuis
+    // une erreur, avec l'arrêt de l'impression (mmu2_reporting.cpp) ; annulé autrement, elle partirait sans le déchargement
+    const bool printing = marlin_server::is_printing();
     const od3d::load_cancel::Scope cancel((load_type == Pause::LoadType::load || load_type == Pause::LoadType::unload)
-        && FSensors_instance().HasMMU() && !marlin_server::is_printing());
+            && FSensors_instance().HasMMU() && (!printing || marlin_server::print_preview()),
+        printing ? od3d::load_cancel::Kind::error_only : od3d::load_cancel::Kind::load);
 
     // Load/Unload filament
     const bool res = Pause::Instance().perform(load_type, rSettings);

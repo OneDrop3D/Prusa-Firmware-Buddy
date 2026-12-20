@@ -707,10 +707,8 @@ void ScreenPrinting::update_info() {
         sb.append_string_view(_("Bump X%d Y%d:\nclean the sheet").formatted(bump_params, int(bump->x_mm), int(bump->y_mm)));
         std::replace(next.begin(), next.end(), '\n', ' ');
     } else {
-        strlcpy(next.data(), GCodeInfo::getInstance().GetGcodeFilename(), next.size());
-        if (char *ext = strrchr(next.data(), '.'); ext && ext != next.data()) {
-            *ext = '\0';
-        }
+        // PAGES-1, PAGES-2 : sans l'extension du nom entier ; trop long, « ... » (le bandeau tient les 47 octets)
+        text::file_name(GCodeInfo::getInstance().GetGcodeFilename(), true, next.data(), next.size(), next.size() - 1);
     }
     if (next != info) {
         info = next;

@@ -123,11 +123,7 @@ namespace {
 
     /// Nom affiché d'un fichier : sans extension, coupé à n caractères
     void short_name(const char *name, bool strip_extension, std::span<char> out, size_t n) {
-        strlcpy(out.data(), name, out.size());
-        if (char *ext = strrchr(out.data(), '.'); strip_extension && ext && ext != out.data()) {
-            *ext = '\0';
-        }
-        text::ellipsize(out.data(), std::min(n, out.size() - 1));
+        text::file_name(name, strip_extension, out.data(), out.size(), n);
     }
 
     /// « 2 h 14 · 38 g », plus « · 12.6 m » si with_meters

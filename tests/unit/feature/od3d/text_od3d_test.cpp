@@ -125,3 +125,24 @@ TEST_CASE("paragraphe : next_line donne les lignes sans toucher au texte") {
     CHECK(w.end == 22);
     CHECK(w.columns_used == 22); // plus que la ligne : l'appelant finit par « ... »
 }
+
+TEST_CASE("nom de fichier : l'extension du nom entier, coupé entre deux caractères") {
+    const auto named = [](const char *name, bool strip, size_t size, size_t n) {
+        char buf[64];
+        od3d::text::file_name(name, strip, buf, size, n);
+        return std::string(buf);
+    };
+    // PAGES-1 : coupé au tampon, le « . » de « 0.2mm » n'est pas pris pour l'extension
+    CHECK(named("MonProjet_0.2mm_PLA_COREONEMMU3_2h14m.bgcode", true, 32, 22) == "MonProjet_0.2mm_PLA...");
+    CHECK(named("MonProjet_0.15mm_PLA_COREONEMMU3_3h02m.bgcode", true, 32, 22) == "MonProjet_0.15mm_PL...");
+    CHECK(named("Vase.gcode", true, 32, 22) == "Vase");
+    CHECK(named("Dossier.v2", false, 32, 22) == "Dossier.v2");
+    CHECK(named(".gcode", true, 32, 22) == ".gcode");
+    // PAGES-2 : tout tient à l'écran mais pas au tampon : « ... » à la fin, jamais un demi-« ô »
+    CHECK(named("Etagere_pour_le_garage_grande_largeur_80cm_PETG_COREONE.gcode", true, 48, 47) == "Etagere_pour_le_garage_grande_largeur_80cm_...");
+    const std::string accents = named("Boîte à outils pour l'établi numéro 2 à côté de l'entrée.gcode", true, 48, 47);
+    CHECK(accents.size() <= 47);
+    CHECK(accents.ends_with("..."));
+    CHECK((accents[accents.size() - 4] & 0xC0) != 0xC0); // pas d'octet de tête sans sa suite avant « ... »
+    CHECK(named("court.gcode", true, 48, 47) == "court");
+}

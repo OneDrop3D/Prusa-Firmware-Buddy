@@ -12426,7 +12426,7 @@ msgstr "Linien"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "Pulley speed"
-msgstr "Rollentempo"
+msgstr "Riemens.-Tempo"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
@@ -12496,7 +12496,7 @@ msgid ""
 "Pulley speed\n"
 "%d mm/s, measured"
 msgstr ""
-"Rollentempo\n"
+"Riemenscheiben-Tempo\n"
 "%d mm/s, gemessen"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
@@ -12505,7 +12505,7 @@ msgid ""
 "Pulley speed\n"
 "%d mm/s (Prusa), not measured"
 msgstr ""
-"Rollentempo\n"
+"Riemenscheiben-Tempo\n"
 "%d mm/s (Prusa), nicht gemessen"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
@@ -12533,7 +12533,7 @@ msgstr "MMU-Tempo"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Pulley speed:"
-msgstr "Rollentempo:"
+msgstr "Riemens.-Tempo:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "before"
@@ -14451,7 +14451,7 @@ msgstr "Zurück zur FINDA"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Back to the pulley"
-msgstr "Zurück zur Rolle"
+msgstr "Zur Riemenscheibe"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Selector to rest"
@@ -14955,7 +14955,7 @@ msgstr ""
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
 msgid "Advice: set %d mm/s (Prusa) again in Pulley speed."
-msgstr "Tipp: %d mm/s (Prusa) wieder unter Rollentempo einstellen."
+msgstr "Tipp: %d mm/s (Prusa) wieder unter Riemenscheiben-Tempo einstellen."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Stopped. The filament is back in the MMU."

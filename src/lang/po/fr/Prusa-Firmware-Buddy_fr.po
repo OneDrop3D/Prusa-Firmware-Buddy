@@ -10445,7 +10445,7 @@ msgstr "Extruder"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Retract"
-msgstr "Retirer"
+msgstr "Rétracter"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "E cold"

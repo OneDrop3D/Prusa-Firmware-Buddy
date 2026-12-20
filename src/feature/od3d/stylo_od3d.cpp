@@ -595,8 +595,13 @@ namespace {
     /// - chaque échantillon frais une fois d'après son horodatage ; plus de fraicheur_ms sans échantillon, ou la sûreté de
     ///   la cellule de Prusa déclenchée (armée ici : flux arrêté, échantillons indéfinis) : arrêt net (Fin::muet) ;
     /// - arrêt net à la limite (depuis le zéro en l'air) ou, si seuil > 0, au seuil de contact (depuis la tare du pas,
-    ///   sinon le zéro en l'air). La pointe n'est pas relevée ici (l'appelant sait pourquoi il s'est arrêté)
+    ///   sinon le zéro en l'air). La pointe n'est pas relevée ici (l'appelant sait pourquoi il s'est arrêté) ;
+    /// - STYLO-2 : porte fermée tête immobile, il attend la porte comme aller() et sonder() (parti porte fermée, step()
+    ///   arrêtait le tracé)
     Fin mouvement_surveille(const xyz_pos_t &cible, float v, float seuil, float lim, bool tare_du_pas = false) {
+        if (!porte_ouverte()) {
+            return Fin::arret;
+        }
         Loadcell::HighPrecisionEnabler precision(loadcell);
         const uint32_t pose = ticks_ms() + pose_voie_ms;
         while (ticks_diff(pose, ticks_ms()) > 0) {
@@ -688,6 +693,12 @@ namespace {
                 return Reponse::second;
             }
             if (!b || k < Demande::pas_x || k > Demande::pas_z) {
+                continue;
+            }
+            if (porte() == DoorSensor::State::door_closed) { // STYLO-2 : le pas est abandonné, la main est à la porte
+                if (!attendre_porte(Etape::porte_fermee)) {
+                    return Reponse::arret;
+                }
                 continue;
             }
             const auto axe = AxisEnum(uint8_t(k) - uint8_t(Demande::pas_x));

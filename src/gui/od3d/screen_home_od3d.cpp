@@ -443,7 +443,9 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
             refresh_file();
             if (!usb_was_already_inserted) {
                 usb_was_already_inserted = true;
-                print.SetFocus(); // première clé depuis le démarrage : « Imprimer » ciblé
+                if (!GetFirstDialog()) { // NAV-4 : pas derrière une feuille ouverte, ses boutons ne répondraient plus
+                    print.SetFocus(); // première clé depuis le démarrage : « Imprimer » ciblé
+                }
             }
         } else if (media_event == MediaState_t::removed && usb_inserted) {
             usb_inserted = false;

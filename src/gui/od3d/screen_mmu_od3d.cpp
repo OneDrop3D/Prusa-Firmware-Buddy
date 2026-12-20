@@ -803,7 +803,7 @@ void ScreenMMUMotors::show() {
             end[1] = '\0';
         }
         set_note(0, string_view_utf8::MakeRAM(busy.data()));
-    } else if (!active) {
+    } else if (!atelier::mmu_active()) {
         set_note(0, _("MMU off")); // BOB-5 : MMU coupé ou pas prêt, pas « bientôt : firmware du MMU »
     } else if (!pulley_supported) {
         set_note(0, _("soon: MMU firmware"));

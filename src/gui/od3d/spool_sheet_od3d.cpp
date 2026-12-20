@@ -14,6 +14,7 @@
 #include <option/has_toolchanger.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <display.hpp>
@@ -246,7 +247,7 @@ namespace {
 #if HAS_MMU2()
         if (const auto usage = spool_usage::report(index); usage && type && !tip_drift) {
             const size_t len = strlen(status.data());
-            snprintf(status.data() + len, status.size() - len, " · ~%d g", int(usage->remaining_g));
+            snprintf(status.data() + len, status.size() - len, " · ~%d g", int(std::lround(usage->remaining_g))); // MMU-17
         }
 #endif
         model.warning = tip_drift;

@@ -3,6 +3,7 @@
 #include "screen_calib_assistant_od3d.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 #include <common/marlin_vars.hpp>
 #include <config_store/store_instance.hpp>
@@ -268,7 +269,7 @@ namespace atelier {
 #if HAS_MMU2()
         if (const auto usage = spool_usage::report(index)) {
             // Reste (F13 ou étiquette OpenPrintTag), en jaune sous le seuil d'alerte
-            snprintf(buf.data(), buf.size(), "~%d g", int(usage->remaining_g));
+            snprintf(buf.data(), buf.size(), "~%d g", int(std::lround(usage->remaining_g))); // MMU-17 : arrondi, comme « Utilisation »
             if (usage->low()) {
                 color = style::warning;
             }

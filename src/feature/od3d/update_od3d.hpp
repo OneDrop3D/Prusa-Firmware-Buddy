@@ -19,7 +19,9 @@ enum class State : uint8_t {
     no_usb, ///< version trouvée, pas de clé où la mettre
     downloading,
     ready, ///< sur la clé, attend une imprimante froide et libre
-    failed, ///< annonce ou fichier refusé
+    failed, ///< fichier refusé (téléchargement ou relecture)
+    refused, ///< REGL-23 : annonce refusée (signature, format) : aucune mise à jour tentée
+    usb_error, ///< REGL-23 : la clé refuse l'écriture (pleine, protégée)
 };
 
 struct Status {

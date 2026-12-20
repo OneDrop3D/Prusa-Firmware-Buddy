@@ -49,6 +49,7 @@ struct PreviewModel {
     bool mesh_offered = false; ///< « Maillage » à côté d'« Imprimer »
     bool mesh_reuse = false; ///< repris (sinon palpé en entier)
     bool map_offered = true; ///< « Associer les couleurs » : pas avec un seul emplacement (MMU désactivé), rien à associer
+    bool can_plate = true; ///< pas d'impression en cours : le plateau ne change pas sous elle
     bool can_print = true; ///< clé présente, pas d'impression en cours : sinon « Imprimer » et « Associer » sont inactifs
 
     /// Fichier stylo (T129) : les stylos à la place des bobines (slots : pastille look.filament, « 1 · Noir »), amounts

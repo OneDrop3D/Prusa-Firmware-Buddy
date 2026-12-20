@@ -109,7 +109,7 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
     const ui::Accessory bed = m.bed_soak ? ui::Accessory::toggle_on : ui::Accessory::toggle_off;
     const ui::Accessory nozzle = m.nozzle_soak ? ui::Accessory::toggle_on : ui::Accessory::toggle_off;
     option(c, preview::option(0), { .label = ui::tr(N_("Speed")), .value = m.speed, .icon = &img::speed_16x16 }, ui::state(m.chrome.focus, P::tag_speed), ui::Accessory::none, m.speed_percent);
-    ui::value(c, preview::option(1), { .label = ui::tr(N_("Build plate")), .value = m.plate, .accessory = ui::Accessory::chevron }, ui::state(m.chrome.focus, P::tag_plate));
+    ui::value(c, preview::option(1), { .label = ui::tr(N_("Build plate")), .value = m.plate, .accessory = ui::Accessory::chevron }, ui::state(m.chrome.focus, P::tag_plate, m.can_plate));
     // Les titres des mêmes réglages dans Réglages › Impression : seule leur 1re ligne s'affiche
     option(c, preview::option(2), { .label = ui::tr(N_("Bed heat soak\nOff: faster, uneven 1st layer")), .value = ui::tr(m.bed_soak ? N_("Yes") : N_("No")) }, ui::state(m.chrome.focus, P::tag_bed), bed);
     option(c, preview::option(3), { .label = ui::tr(N_("Nozzle settle wait\nOff: no 5 s pause at each heat-up")), .value = ui::tr(m.nozzle_soak ? N_("Yes") : N_("No")) }, ui::state(m.chrome.focus, P::tag_nozzle), nozzle);

@@ -1803,7 +1803,7 @@ namespace {
                 }
             },
         };
-        if (const auto result = dialog_menu_virtual::execute(config); result && *result > 0) {
+        if (const auto result = dialog_menu_virtual::execute(config); result && *result > 0 && !marlin_client::is_printing()) { // partie par le réseau sous la liste
             plate::set_current(plate::id_of(uint8_t(*result - 1)));
         }
     }
@@ -2163,6 +2163,12 @@ void ScreenPreview::update_buttons() {
         model.can_print = active;
         zones[PreviewModel::tag_print].enable(active); // inactif : grisé, la molette passe à côté
         zones[PreviewModel::tag_map].enable(active);
+    }
+    // PAGES-6 : le plateau posé change le lit de l'impression en cours, comme dans Réglages › Plateau (pas can_print() : sans
+    // clé, il reste réglable)
+    if (const bool active = !marlin_client::is_printing(); active != model.can_plate) {
+        model.can_plate = active;
+        zones[PreviewModel::tag_plate].enable(active);
     }
 }
 

@@ -11159,7 +11159,7 @@ msgstr "Reprise propre"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Min. temperature"
-msgstr "Température min."
+msgstr "Température min"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Force/temp."
@@ -11196,7 +11196,7 @@ msgstr "Une autre mesure est en cours."
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 #, c-format
 msgid "Min. temperature measured: %d°"
-msgstr "Température min. mesurée : %d°"
+msgstr "Température min mesurée : %d°"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Too few steps: nothing saved."
@@ -11521,7 +11521,7 @@ msgstr "Débit"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Min temp"
-msgstr "T min"
+msgstr "Temp. min"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Speeds"
@@ -11797,7 +11797,7 @@ msgstr "Diagnostic"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Chamber per filament\nTarget, min and max in Filaments"
-msgstr "Chambre par filament\nCible, min. et max. dans Filaments"
+msgstr "Chambre par filament\nCible, min et max dans Filaments"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Update the MMU via the front USB\nMMU micro-USB into the front port"
@@ -11913,8 +11913,8 @@ msgid "Remove the silicone sock from the nozzle."
 msgstr "Retirez la chaussette en silicone de la buse."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Firmly attach the accelerometer to the extruder and plug it into the board, then Continue."
-msgstr "Fixez fermement l'accéléromètre à l'extrudeur et branchez-le à la carte, puis Continuer."
+msgid "Firmly attach the accelerometer to the nozzle and plug it into the board, then Continue."
+msgstr "Fixez fermement l'accéléromètre sur la buse et branchez-le à la carte, puis Continuer."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Step %d/%d: %s, %s. You may leave this screen: the pill shows the progress."
@@ -12018,7 +12018,7 @@ msgstr "Échec : capteur pas atteint en 1000 mm"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Tube over 1000 mm (MMU max): unchanged"
-msgstr "Tube > 1000 mm (max. du MMU) : inchangé"
+msgstr "Tube > 1000 mm (max du MMU) : inchangé"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Failed: load interrupted (MMU error?)"
@@ -12033,8 +12033,8 @@ msgid "The MMU inserts the spool of slot %d twice, up to the extruder and back, 
 msgstr "Le MMU introduit 2 fois la bobine de l'emplacement %d jusqu'à l'extrudeur, lentement après 341 mm (normal), puis la ramène. Cette bobine est-elle préchargée ?"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid "A spool is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"
-msgstr "Une bobine est encore dans la buse. La buse chauffe seulement pour la sortir, puis la mesure se fait sans chauffer. Continuer ?"
+msgid "Filament is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"
+msgstr "Il reste du filament dans la buse. La buse chauffe seulement pour le sortir, puis la mesure se fait sans chauffer. Continuer ?"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Not applied: MMU %u mm, asked %u"
@@ -12927,8 +12927,8 @@ msgstr ""
 "arrêtée"
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Attach the accelerometer to the extruder, then Start (X and Y, about 1 min)."
-msgstr "Fixez l'accéléromètre sur l'extrudeur, puis Démarrer (X et Y, 1 min env.)."
+msgid "Attach the accelerometer to the nozzle, then Start (X and Y, about 1 min)."
+msgstr "Fixez l'accéléromètre sur la buse, puis Démarrer (X et Y, 1 min env.)."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."

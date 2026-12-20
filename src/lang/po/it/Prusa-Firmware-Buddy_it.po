@@ -11783,7 +11783,7 @@ msgstr "Flusso"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Min temp"
-msgstr "T min"
+msgstr "Temp. min"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Speeds"
@@ -12286,10 +12286,10 @@ msgstr "Rimuovi il calzino in silicone dall'ugello."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
-"Firmly attach the accelerometer to the extruder and plug it into the board, "
+"Firmly attach the accelerometer to the nozzle and plug it into the board, "
 "then Continue."
 msgstr ""
-"Fissa saldamente l'accelerometro all'estrusore e collegalo alla scheda, poi "
+"Fissa saldamente l'accelerometro all'ugello e collegalo alla scheda, poi "
 "Continua."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -12423,8 +12423,8 @@ msgid "The MMU inserts the spool of slot %d twice, up to the extruder and back, 
 msgstr "L'MMU inserisce 2 volte la bobina dello slot %d fino all'estrusore e la riporta, lentamente dopo 341 mm (normale). Questa bobina è precaricata?"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid "A spool is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"
-msgstr "Una bobina è ancora nell'ugello. L'ugello scalda solo per scaricarla, poi la misura avviene senza scaldare. Continuare?"
+msgid "Filament is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"
+msgstr "C'è ancora filamento nell'ugello. L'ugello scalda solo per scaricarlo, poi la misura avviene senza scaldare. Continuare?"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Not applied: MMU %u mm, asked %u"
@@ -13435,8 +13435,8 @@ msgstr ""
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid ""
-"Attach the accelerometer to the extruder, then Start (X and Y, about 1 min)."
-msgstr "Fissa l'accelerometro all'estrusore, poi Avvia (X e Y, circa 1 min)."
+"Attach the accelerometer to the nozzle, then Start (X and Y, about 1 min)."
+msgstr "Fissa l'accelerometro all'ugello, poi Avvia (X e Y, circa 1 min)."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."

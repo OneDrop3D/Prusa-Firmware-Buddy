@@ -1544,7 +1544,7 @@ void ScreenCalibAssistant::show() {
     case Stage::attach:
         text = !attachable       ? _("The accelerometer in the printhead does not answer. Continue to try again, or Skip its tests.")
             : flow.check_failed ? _("The accelerometer does not answer. Check it is attached and plugged in, then Continue.")
-                                 : _("Firmly attach the accelerometer to the extruder and plug it into the board, then Continue.");
+                                 : _("Firmly attach the accelerometer to the nozzle and plug it into the board, then Continue.");
         break;
     case Stage::checking:
         text = _("Checking the accelerometer...");

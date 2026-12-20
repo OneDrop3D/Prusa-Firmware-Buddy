@@ -11902,8 +11902,8 @@ msgid "Min temperature per spool, °C (material):"
 msgstr "Min. temp. na szpulę, °C (materiał):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Vibrations"
-msgstr "Drgania"
+msgid "Vibrations vs no filter"
+msgstr "Drgania wzgl. braku filtra"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "(estimated)"

@@ -11707,8 +11707,8 @@ msgid "Min temperature per spool, °C (material):"
 msgstr "Température min par bobine, °C (matière) :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Vibrations"
-msgstr "Vibrations"
+msgid "Vibrations vs no filter"
+msgstr "Vibrations avec filtre"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "(estimated)"

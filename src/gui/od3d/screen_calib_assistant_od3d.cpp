@@ -1147,7 +1147,7 @@ namespace {
             return (flow.started & test_bit(t)) && assistant::result(t) == Result::ok;
         };
         if (const auto &a = assistant::numbers_after(Test::input_shaper); done(Test::input_shaper) && a[4] != none && a[5] != none) {
-            next(N_("Vibrations"));
+            next(N_("Vibrations vs no filter"));
             w.add(" X %+d %%, Y %+d %% ", -int(a[4]), -int(a[5]));
             w.text(N_("(estimated)"));
         }

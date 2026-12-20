@@ -12287,7 +12287,7 @@ msgstr ""
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Accel"
-msgstr "Przysp."
+msgstr "Skok"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Fil. accel."

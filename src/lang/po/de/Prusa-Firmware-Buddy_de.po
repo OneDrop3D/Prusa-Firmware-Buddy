@@ -12862,7 +12862,7 @@ msgstr "Ruhe"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Head still: accelerometer noise"
-msgstr "Kopf still: Rauschen des Beschleunigungsmessers"
+msgstr "Kopf still: Rauschen des Beschl.-Messers"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: short moves at %d mm/s2, ringing after the stop"
@@ -13093,11 +13093,11 @@ msgstr "Bilanz"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Head still: gravity and noise of the accelerometer"
-msgstr "Kopf still: Schwerkraft und Rauschen des Beschleunigungsmessers"
+msgstr "Kopf still: Schwerkraft und Rauschen des Beschl.-Messers"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: short moves, which accelerometer axis sees them"
-msgstr "Achse %c: kurze Bewegungen, welche Achse des Beschleunigungsmessers sie sieht"
+msgstr "Achse %c: kurze Bewegungen, welche Achse des Beschl.-Messers sie sieht"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Tilt %d deg, X %d%%, Y %d%%"
@@ -13244,7 +13244,7 @@ msgstr ""
 #: src/feature/od3d/pa_od3d.cpp
 #, c-format
 msgid "PA not measured: slot %d not on the 1st layer, see its sheet"
-msgstr "PA nicht gemessen: Slot %d nicht in der 1. Schicht, siehe seine Karte"
+msgstr "PA nicht gemessen: Slot %d nicht in der 1. Schicht, siehe Karte"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format

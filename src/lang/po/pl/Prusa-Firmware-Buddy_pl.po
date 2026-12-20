@@ -13108,7 +13108,7 @@ msgstr "Prędk. %d%%"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Pitch %+d"
-msgstr "Ton %+d"
+msgstr "Wysokość %+d"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Pitch (semitones)"

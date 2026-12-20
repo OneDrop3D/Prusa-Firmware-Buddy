@@ -54,6 +54,12 @@ bool may_start_measure(float max_nozzle_c) {
         MsgBoxWarning(_("Not while printing."), Responses_Ok);
         return false;
     }
+    if (marlin_vars().is_processing.get()) {
+        // CALIB-9 : comme l'assistant (ECR-1) : mise en file derrière un G-code long (une autre mesure, un chargement), la
+        // mesure partirait seule des minutes plus tard, sans personne devant
+        MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
+        return false;
+    }
     auto &hotend = marlin_vars().active_hotend();
     if (hotend.temp_nozzle.get() > max_nozzle_c || hotend.target_nozzle.get() > max_nozzle_c) {
         MsgBoxWarning(_("Let the nozzle cool below 50°C, then start again."), Responses_Ok);

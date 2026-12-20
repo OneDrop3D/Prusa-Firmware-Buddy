@@ -55,6 +55,9 @@ class MI_BOOT_IMAGE_IMPORT final : public IWindowMenuItem {
 public:
     MI_BOOT_IMAGE_IMPORT();
     void click(IWindowMenu &) override;
+
+protected:
+    void Loop() override; ///< REGL-28 : grisé pendant une impression (l'écran se fige quelques secondes)
 };
 
 class MI_BOOT_IMAGE_PREVIEW final : public IWindowMenuItem {

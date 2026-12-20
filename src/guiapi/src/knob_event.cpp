@@ -124,7 +124,7 @@ bool gui::knob::EventClick(BtnState_t state) {
         // want to send only to current screen and not send it to all subwindows
         if (gui::knob::HeldRightAction()) {
             sound::play(SoundType::button_echo);
-        } else {
+        } else if (gui::knob::GetHeldRightAction()) { // OneDrop3D (REGL-29) : sans action enregistrée, rien ne sonne
             sound::play(SoundType::standard_alert);
         }
         break;
@@ -133,7 +133,7 @@ bool gui::knob::EventClick(BtnState_t state) {
         // want to send only to current screen and not send it to all subwindows
         if (gui::knob::HeldLeftAction()) {
             sound::play(SoundType::button_echo);
-        } else {
+        } else if (gui::knob::GetHeldLeftAction()) { // OneDrop3D (REGL-29) : sans action enregistrée, rien ne sonne
             sound::play(SoundType::standard_alert);
         }
         break;

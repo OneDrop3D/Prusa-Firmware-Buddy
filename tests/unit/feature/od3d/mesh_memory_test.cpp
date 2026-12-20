@@ -188,8 +188,9 @@ TEST_CASE("maillage gardé : proposé avant l'impression") {
     n.sheet = 1; // autre plaque
     CHECK(compare_before_print(s, n, 24 * hour) == Refusal::nozzle);
     n = now_record();
-    n.probe_offset_um = 20;
-    CHECK(compare_before_print(s, n, 24 * hour) == Refusal::z_offset);
+    n.probe_offset_um = 20; // MOUV-2 : Live Z de l'impression d'avant, remis à 0 au départ : vérifié au G29 seulement
+    CHECK(compare_before_print(s, n, 24 * hour) == Refusal::none);
+    CHECK(compare(s, n, 24 * hour) == Refusal::z_offset);
 }
 
 TEST_CASE("maillage gardé : le choix vaut pour l'impression demandée juste après") {

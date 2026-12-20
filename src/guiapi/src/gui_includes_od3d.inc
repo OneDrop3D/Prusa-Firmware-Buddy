@@ -6,6 +6,7 @@
     #include <gui/od3d/sleep_gui_od3d.hpp> // OneDrop3D (F39) : mode veille
     #include <gui/od3d/knob_marker_od3d.hpp> // OneDrop3D (19/12)
     #include <gui/od3d/op_status_gui_od3d.hpp> // OneDrop3D (T113) : état des opérations sur le filament
+    #include <feature/od3d/ui_sounds_od3d.hpp> // OneDrop3D (REGL-2) : tic au toucher
     #define OD3D_SLEEP() 1
 #else
     #define OD3D_SLEEP() 0

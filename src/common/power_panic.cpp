@@ -108,6 +108,7 @@
     #include <feature/od3d/hand_temps_od3d.hpp> // OneDrop3D (19/12)
 #endif
 #include <feature/od3d/preset_priority_od3d.hpp> // OneDrop3D : préréglages prioritaires sur le fichier
+#include <feature/od3d/planner_stats_od3d.hpp> // OneDrop3D (MOUV-10)
 #if HAS_CHAMBER_API()
     #include <feature/od3d/chamber_climate_od3d.hpp> // OneDrop3D (SECU-2)
 #endif
@@ -346,6 +347,7 @@ void resume_print() {
     od3d::spool_usage::on_power_resume(state_buf.od3d_printed_mm); // MMU-9
 #endif
     od3d::speed_mode::restore(state_buf.od3d_speed_mode); // SECU-3
+    od3d::planner_stats::on_print_start(); // MOUV-10 : la ligne de OD3D_PLAN.CSV, pour la partie imprimée après la reprise
 }
 
 void resume_continue() {

@@ -1172,7 +1172,8 @@ namespace {
 void calibrate_auto() {
     plan = {};
     const AutoMode mode = auto_mode();
-    if (mode == AutoMode::off || running || !marlin_server::is_printing()) {
+    // REGL-11 : « PA de l'imprimante prime » sur Non, le résultat ne serait jamais appliqué : pas de mesure pour rien
+    if (mode == AutoMode::off || !printer_wins() || running || !marlin_server::is_printing()) {
         return;
     }
 

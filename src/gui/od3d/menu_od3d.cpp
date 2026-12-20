@@ -8,6 +8,7 @@
 #include "text_od3d.hpp"
 
 #include <algorithm>
+#include <array>
 #include <iterator>
 #include <optional>
 #include <i_window_menu_item.hpp>
@@ -147,6 +148,16 @@ namespace {
         ui::list(c, *static_cast<const ui::ListSpec *>(spec));
     }
 
+    /// REGL-15 : lignes éteintes par lock_while_printing (adresses, jamais lues) : seules elles disent « impression en cours ».
+    /// shortcut: une ligne détruite pendant une impression garde sa place jusqu'à être remplacée ; une autre ligne à la même
+    /// adresse, éteinte pour une autre raison, le dirait aussi ; à revoir si cela se voit
+    std::array<const IWindowMenuItem *, 8> print_locked {};
+    uint8_t next_locked = 0;
+
+    bool locked_by_print(const IWindowMenuItem &item) {
+        return std::find(print_locked.begin(), print_locked.end(), &item) != print_locked.end();
+    }
+
 } // namespace
 
 // ---- En-tête ----
@@ -267,7 +278,7 @@ void MenuListBase::windowEvent(window_t *sender, GUI_event_t event, void *param)
         }
         // UI-49 : une ligne éteinte pendant une impression dit pourquoi (elle ne prend pas le toucher)
         if (const auto slot = list->slot_at_point(at); slot && marlin_client::is_printing()) {
-            if (const IWindowMenuItem *item = list->item_at(*slot + list->scroll_offset()); item && !item->IsEnabled() && !MI_SECTION_BASE::is_section(*item)) {
+            if (const IWindowMenuItem *item = list->item_at(*slot + list->scroll_offset()); item && !item->IsEnabled() && !MI_SECTION_BASE::is_section(*item) && locked_by_print(*item)) {
                 ui::say_print_lock();
                 return;
             }
@@ -296,7 +307,15 @@ void MenuWithSections::BindContainer(IWinMenuContainer &cont) {
 }
 
 void lock_while_printing(IWindowMenuItem &item) {
-    item.set_enabled(!marlin_client::is_printing());
+    const bool printing = marlin_client::is_printing();
+    item.set_enabled(!printing);
+    const auto it = std::find(print_locked.begin(), print_locked.end(), &item);
+    if (printing && it == print_locked.end()) {
+        const auto free = std::find(print_locked.begin(), print_locked.end(), nullptr);
+        *(free != print_locked.end() ? free : print_locked.begin() + next_locked++ % print_locked.size()) = &item;
+    } else if (!printing && it != print_locked.end()) {
+        *it = nullptr;
+    }
 }
 
 bool MenuWithSections::is_item_focusable(int index) const {

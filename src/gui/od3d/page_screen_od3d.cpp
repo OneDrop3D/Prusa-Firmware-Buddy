@@ -213,9 +213,11 @@ void Zone::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     switch (event) {
     case GUI_event_t::CLICK:
     case GUI_event_t::TOUCH_CLICK:
-        // Toujours consommé, comme Card : window_t le renverrait au parent, qui le renverrait à la cible
-        if (event == GUI_event_t::TOUCH_CLICK) {
-            ui_sounds::play(ui_sounds::Cue::tap);
+        // Toujours consommé, comme Card : window_t le renverrait au parent, qui le renverrait à la cible.
+        // REGL-1 : l'action principale joue « Confirmer » (toucher ou molette), comme Card::click_sound ; le tic d'un
+        // toucher est joué par gui_handle_touch (REGL-2)
+        if (ui::primary_at(GetRect())) {
+            ui_sounds::play(ui_sounds::Cue::confirm);
         }
         GetParent()->WindowEvent(this, GUI_event_t::CHILD_CLICK, reinterpret_cast<void *>(uintptr_t(tag)));
         return;

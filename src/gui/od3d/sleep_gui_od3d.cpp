@@ -45,7 +45,8 @@ namespace {
     /// et l'écran d'impression (fin d'impression comprise) laissent venir la veille. Les écrans de Prusa reviennent seuls
     /// à l'accueil au bout de 30 s (MENU_TIMEOUT_MS) ; les nôtres qui restent ouverts (assistant de bobine, Déplacer
     /// les axes, mesures…) ont coupé ce retour parce qu'ils attendent quelqu'un. Une boîte bloquante (question,
-    /// avertissement) aussi.
+    /// avertissement) aussi. REGL-5 : un menu qui se ferme au délai n'attend personne, même « Fermeture auto. des menus »
+    /// sur Non (sinon ni veille, ni coupure des moteurs, ni mise à jour automatique)
     bool screen_waits_for_user() {
         if (gui_get_nesting() > 1) { // 1 : gui_loop() elle-même, d'où gui_step() est appelé (19/12 : avec 0, plus jamais de veille)
             return true;
@@ -54,7 +55,8 @@ namespace {
         if (!screens || !screens->Get()) {
             return false;
         }
-        return !screens->IsScreenOpened<ScreenHome>() && !screens->IsScreenOpened<ScreenFiles>() && !screens->IsScreenOpened<ScreenPrinting>();
+        return !screens->Get()->ClosedOnTimeout() && !screens->IsScreenOpened<ScreenHome>() && !screens->IsScreenOpened<ScreenFiles>()
+            && !screens->IsScreenOpened<ScreenPrinting>();
     }
 
     /// Retour du 16/12 (« quand il fait le test de PA, je ne veux pas que l'écran s'éteigne ») : une mesure à la cellule de

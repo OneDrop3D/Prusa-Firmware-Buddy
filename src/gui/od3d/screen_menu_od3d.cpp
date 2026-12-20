@@ -158,6 +158,10 @@ void MI_PA_PRINTER_WINS::OnChange(size_t) {
     pa::set_printer_wins(value());
 }
 
+void MI_PA_PRINTER_WINS::Loop() {
+    set_value(pa::printer_wins());
+}
+
 // Vaut dès la prochaine impression (mesure mise en file au départ, avant le G-code de départ du trancheur)
 MI_PA_AUTO::MI_PA_AUTO()
     : MenuItemSelectMenu(_("Automatic PA\nShort test before printing")) {
@@ -244,7 +248,7 @@ void MI_NOZZLE_THERMAL_COMPENSATION::OnChange(size_t) {
 }
 
 void MI_NOZZLE_THERMAL_COMPENSATION::Loop() {
-    set_enabled(!marlin_client::is_printing()); // construit pendant une impression, il restait grisé ensuite
+    lock_while_printing(*this); // construit pendant une impression, il restait grisé ensuite ; REGL-15 : son toucher le dit
 }
 
 // Même calcul que le firmware, d'après la cible de la buse (lue côté interface, pas le terme du serveur Marlin)

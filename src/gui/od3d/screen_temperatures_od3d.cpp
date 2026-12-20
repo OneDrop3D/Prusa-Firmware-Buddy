@@ -3,6 +3,7 @@
 #include "atelier_od3d.hpp" // try_gcode
 
 #include "menu_od3d.hpp"
+#include "screen_filament_presets_od3d.hpp"
 #include "thumbnail_od3d.hpp"
 #include "value_editor_od3d.hpp"
 
@@ -29,7 +30,6 @@
 #if HAS_TOOLCHANGER()
     #include <screen_menu_temperature_and_fans.hpp>
 #endif
-#include <screen/filament/screen_filament_management_list.hpp>
 #include <timing.h>
 #include <tool_index.hpp>
 
@@ -60,16 +60,14 @@ namespace {
 #endif
             return; // pas d'outil actif : comme le menu Prusa, rien à régler ici
         }
-        NumericInputConfig config = numeric_input_config::nozzle_temperature(*tool);
-        config.step = 5;
+        const NumericInputConfig config = numeric_input_config::nozzle_temperature(*tool); // REGL-18 : au degré, comme ailleurs
         if (const auto v = ValueEditor::exec(_("Nozzle"), marlin_vars().hotend(*tool).target_nozzle.get(), config)) {
             marlin_client::set_target_nozzle(static_cast<int16_t>(*v), *tool);
         }
     }
 
     void edit_bed() {
-        NumericInputConfig config = numeric_input_config::bed_temperature;
-        config.step = 5;
+        const NumericInputConfig &config = numeric_input_config::bed_temperature; // REGL-18 : au degré, comme ailleurs
         if (const auto v = ValueEditor::exec(_("Bed"), marlin_vars().target_bed.get(), config)) {
             marlin_client::set_target_bed(static_cast<int16_t>(*v));
         }
@@ -136,7 +134,7 @@ namespace {
     }
 
     void open_presets() {
-        open_screen<ScreenFilamentManagementList>(); // filaments de Prusa : buse, plateau, chambre, filtration...
+        open_screen<ScreenFilamentPresets>(); // REGL-10 : la page qui les modifie (Réglages › Filament › Filaments)
     }
 
     void cooldown() {

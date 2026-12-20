@@ -93,6 +93,9 @@ class MI_PA_PRINTER_WINS final : public WI_ICON_SWITCH_OFF_ON_t {
 public:
     MI_PA_PRINTER_WINS();
     void OnChange(size_t) override;
+
+protected:
+    void Loop() override; ///< REGL-12 : suit le réglage, qu'un « PA automatique » choisi dessous rallume
 };
 
 /// F4 : « PA automatique » : mesure courte avant l'impression, à côté de la pièce (désactivé, bobine neuve : à la 1re

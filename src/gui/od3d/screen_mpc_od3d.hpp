@@ -83,12 +83,18 @@ protected:
 class MI_FLOW_TEMP_THRESHOLD final : public MI_OD3D_NUMBER {
 public:
     MI_FLOW_TEMP_THRESHOLD();
+
+protected:
+    void Loop() override; ///< REGL-17 : grisé hors MPC, comme MI_FLOW_TEMP
 };
 
 /// F8 : hausse maximale [°C]
 class MI_FLOW_TEMP_MAX_BOOST final : public MI_OD3D_NUMBER {
 public:
     MI_FLOW_TEMP_MAX_BOOST();
+
+protected:
+    void Loop() override; ///< REGL-17 : grisé hors MPC, comme MI_FLOW_TEMP
 };
 
 /// F8 : hausse appliquée maintenant, en lecture seule

@@ -122,7 +122,7 @@ void MI_COOLDOWN_INTERVAL::OnClick() {
 }
 
 MI_COOLDOWN_FLOOR::MI_COOLDOWN_FLOOR()
-    : WiSpin(cc::params().floor_c, floor_config, _("Down to\nBelow it: bed off, cool-down over"), &img::heatbed_16x16) {}
+    : WiSpin(cc::params().floor_c, floor_config, _("Down to\nBelow it or after 3 h: bed off"), &img::heatbed_16x16) {}
 
 void MI_COOLDOWN_FLOOR::OnClick() {
     cc::CooldownParams p = cc::params();
@@ -225,6 +225,15 @@ bool MI_CLIMATE_RECIPE::on_item_selected(const OnItemSelectedArgs &args) {
         cc::set_preset_recipe(index, r);
     }
     return true;
+}
+
+MI_SECTION_CLIMATE_USERS::MI_SECTION_CLIMATE_USERS()
+    : MI_SECTION_BASE(_("My filaments")) {
+    bool any = false;
+    for (uint8_t i = 0; i < user_filament_type_count; ++i) {
+        any = any || FilamentType(UserFilamentType { i }).is_visible(); // comme MI_CLIMATE_RECIPE
+    }
+    set_is_hidden(!any);
 }
 
 ScreenClimateRecipes::ScreenClimateRecipes()

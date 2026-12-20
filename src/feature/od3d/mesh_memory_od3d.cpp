@@ -12,6 +12,7 @@
 #if OD3D_MESH_MEMORY() // l'INDX n'a pas la compensation de dilatation
     #include <feature/nozzle_thermal_compensation/nozzle_thermal_compensation.hpp>
 #endif
+#include <common/marlin_server.hpp>
 #include <metric.h>
 #include <module/motion.h>
 #include <module/probe.h>
@@ -207,7 +208,8 @@ Highest highest_point() {
 
 uint64_t restore(const PrintArea::rect_t &probe_area) {
     restored = 0;
-    const uint32_t age_s = max_age_s(max_age_hours(), choice.current());
+    // MOUV-9 : le choix ne vaut que pendant l'impression demandée, pas pour une mesure faite après elle
+    const uint32_t age_s = max_age_s(max_age_hours(), marlin_server::is_printing() ? choice.current() : std::nullopt);
     if (age_s == 0) {
         return 0; // réglage désactivé sans choix, ou « Maillage : nouveau »
     }

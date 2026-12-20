@@ -882,12 +882,16 @@ def art_aurora(art: Art, p):
     art.vgrad([(0, 0x040A1C), (150, 0x081A2C), (230, 0x07121C), (320, 0x03060B)])
     bokeh(art, [0xFFFFFF, 0xCFE8FF], seed=21, count=140, y0=0, y1=200, rmin=0.3, rmax=0.9, opacity=1.0)
     # Rideaux d'aurore : ondulent sur toute la largeur, plus vifs au-dessus de la fenêtre
+    # À droite de la fenêtre (x 180 à 220), ils baissent à 10 % : les zones calmes y couvrent presque tout (bobines,
+    # textes de la carte du fichier, en-tête) ; vifs, le voile s'y voyait en rectangles et une colonne vive restait au
+    # bord de l'écran (audit du 20/12)
+    fade = 1 - 0.9 * np.clip((art.x - 180) / 40.0, 0, 1)
     for col, amp, ph, y0, k in ((0x3DDC97, 14, 0.0, 128, 0.9), (0x8C5CFF, 10, 1.7, 112, 0.6), (0x2AD4B0, 10, 3.1, 146, 0.7)):
         # Au-dessus de la fenêtre à gauche, puis les rideaux montent vers la droite : rien de vif sous les textes de la
         # carte du fichier (zone calme)
         cy = y0 - 0.32 * np.clip(art.x - 150, 0, None) + amp * np.sin(art.x / 40.0 + ph) + 7 * np.sin(art.x / 15.0 + ph * 2)
         dy = art.y - cy
-        w = np.where(dy < 0, np.exp(-(dy / 9) ** 2), np.exp(-(dy / 55) ** 2)) * (0.5 + 0.5 * np.sin(art.x / 6.0 + ph) ** 2)
+        w = np.where(dy < 0, np.exp(-(dy / 9) ** 2), np.exp(-(dy / 55) ** 2)) * (0.5 + 0.5 * np.sin(art.x / 6.0 + ph) ** 2) * fade
         art.a += w[..., None] * np.array(art.c(col), dtype=np.float32) * k
     # Montagnes enneigées et lac
     im, d = art.layer()

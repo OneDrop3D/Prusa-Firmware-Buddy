@@ -70,6 +70,7 @@ private:
     Pending pending = Pending::none;
     uint32_t pending_ms = 0;
     std::array<char, 16> version_text {}; ///< firmware contenu dans l'imprimante, « 3.0.4+940 »
+    bool finished = false; ///< M709 X2 exécutée depuis l'ouverture de l'écran
     bool shown = false; ///< premier update() : texte et bouton posés
 };
 

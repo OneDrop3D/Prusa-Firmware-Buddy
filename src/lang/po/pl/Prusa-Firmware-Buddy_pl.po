@@ -11769,12 +11769,12 @@ msgid "The MMU did not enter its bootloader."
 msgstr "MMU nie weszło w bootloader."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
-msgid "MMU bootloader not answering:"
-msgstr "Bootloader MMU nie odpowiada:"
+msgid "The MMU did not answer the bootloader. Unplug and replug its micro-USB, then Retry."
+msgstr "MMU nie odpowiedziało bootloaderowi. Odłącz i podłącz ponownie jego micro-USB, potem Ponów."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
-msgid "Command refused by the MMU:"
-msgstr "Polecenie odrzucone przez MMU:"
+msgid "The MMU refused the bootloader command. Retry."
+msgstr "MMU odrzuciło polecenie bootloadera. Ponów."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Not an MMU3 board: nothing written."

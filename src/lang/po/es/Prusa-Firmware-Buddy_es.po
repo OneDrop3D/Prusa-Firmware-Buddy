@@ -10456,7 +10456,7 @@ msgstr "Hecho · %s"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Remaining"
-msgstr "Resta"
+msgstr "Restante"
 
 #: src/gui/od3d/screen_progress_od3d.cpp
 msgid "Preloading the MMU"
@@ -10597,11 +10597,11 @@ msgstr "Archivo"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Playback"
-msgstr "Lectura"
+msgstr "Reproducción"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Play"
-msgstr "Play"
+msgstr "Reproducir"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Starting..."
@@ -11468,11 +11468,11 @@ msgstr "Bobina sin cargar: nada medido."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Compact"
-msgstr "Comp."
+msgstr "Compacto"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Large"
-msgstr "Gran."
+msgstr "Grande"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
@@ -11507,7 +11507,7 @@ msgid ""
 "Large PA pattern\n"
 "Manual: numbered lines, pick by eye"
 msgstr ""
-"PA patrón grande\n"
+"Patrón PA grande\n"
 "Manual: líneas numeradas, elige a ojo"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
@@ -11861,7 +11861,7 @@ msgstr "Retira la unidad USB del puerto frontal."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "MMU not seen? Tap Install, then its reset button."
-msgstr "¿MMU no visto? Instalar y su botón reset."
+msgstr "¿No se ve el MMU? Toca Instalar y su reset."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 #, c-format
@@ -12438,11 +12438,11 @@ msgstr "Malla"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Reused"
-msgstr "Usada"
+msgstr "Reutilizada"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Probed"
-msgstr "Sondeo"
+msgstr "Nueva"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Which spool?"
@@ -12600,7 +12600,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "MMU not answering. Tests postponed, still to do: %d."
-msgstr "MMU mudo. Pruebas aplazadas, por hacer: %d."
+msgstr "El MMU no responde. Pruebas aplazadas, por hacer: %d."
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "Homing without the accelerometer, please wait..."
@@ -14197,7 +14197,7 @@ msgstr "Lápiz %d de %d: %s"
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
 msgid "Drawing · pen %d of %d"
-msgstr "Trazo · lápiz %d de %d"
+msgstr "Trazado · lápiz %d de %d"
 
 #: src/gui/od3d/page_printing_od3d.cpp
 msgid "Pen depth"
@@ -14258,7 +14258,7 @@ msgstr "A la boquilla"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "To the FINDA"
-msgstr "A la FINDA"
+msgstr "Al FINDA"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "To the drive gear"
@@ -14270,7 +14270,7 @@ msgstr "Al sensor"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Back to the FINDA"
-msgstr "Vuelta a la FINDA"
+msgstr "Vuelta al FINDA"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Back to the pulley"
@@ -14302,7 +14302,7 @@ msgstr "Vacía el sensor"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Unload by hand"
-msgstr "Retirar a mano"
+msgstr "Descarga a mano"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Push the filament"
@@ -14444,7 +14444,7 @@ msgid ""
 "Pen holder mounted: printing refused.\n"
 "Remove it, then start again."
 msgstr ""
-"Soporte del lápiz montado: impresión rechazada.\n"
+"Portalápiz montado: impresión rechazada.\n"
 "Quítalo y vuelve a empezar."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp

@@ -1573,7 +1573,7 @@ msgstr "Personnalisé"
 
 #: src/gui/MItem_loadcell.hpp:13
 msgid "Custom Loadcell Scale"
-msgstr "Échelle de la cellule de charge"
+msgstr "Échelle du capteur de force"
 
 #: src/gui/screen/filament/screen_filament_detail.cpp:239
 msgid "Customize"
@@ -10425,7 +10425,7 @@ msgstr "Extruder"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Retract"
-msgstr "Retirer"
+msgstr "Rétracter"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "E cold"
@@ -10437,7 +10437,7 @@ msgstr "Pas"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "tap: go there"
-msgstr "touchez ici"
+msgstr "touchez : y aller"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Not while printing."
@@ -11109,7 +11109,7 @@ msgstr "Sécurité collision\nChocs répétés au même endroit"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Collision guard\nLoad cell, during prints only"
-msgstr "Sécurité collision\nCellule de charge, en impression"
+msgstr "Sécurité collision\nCapteur de force, en impression"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Collision guard"
@@ -11782,7 +11782,7 @@ msgstr "ventilateur"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "lead"
-msgstr "avance"
+msgstr "anticipation"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Saved for this nozzle: Z follows it from now on. The saved bed mesh is cleared."
@@ -12017,12 +12017,12 @@ msgstr "Le MMU charge la bobine de l'emplacement %d jusqu'aux engrenages de l'ex
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
 msgid "Pulley speed\n%d mm/s, measured"
-msgstr "Vitesse de la poulie\n%d mm/s, mesurée"
+msgstr "Vitesse de poulie\n%d mm/s, mesurée"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
 msgid "Pulley speed\n%d mm/s (Prusa), not measured"
-msgstr "Vitesse de la poulie\n%d mm/s (Prusa), pas mesurée"
+msgstr "Vitesse de poulie\n%d mm/s (Prusa), pas mesurée"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
@@ -12049,7 +12049,7 @@ msgstr "Vitesse MMU"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Pulley speed:"
-msgstr "Vitesse de la poulie :"
+msgstr "Vitesse de poulie :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "before"
@@ -12351,7 +12351,7 @@ msgstr "non mesurée, pas d'accéléromètre"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "not measured"
-msgstr "non mesurée"
+msgstr "pas de mesure"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "not picked up from the nozzle"
@@ -12387,7 +12387,7 @@ msgstr "Le bootloader du MMU ne répond pas. Débranchez et rebranchez son micro
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Delay\nNo touch, knob or job, 1 to 240 min"
-msgstr "Délai\nSans toucher ni travail, 1 à 240 min"
+msgstr "Délai\nSans usage ni travail, 1 à 240 min"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Sleep delay"
@@ -12403,7 +12403,7 @@ msgstr "Délai des chauffes"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Z motor hold\nLower is quieter; Off: the bed may drop"
-msgstr "Maintien du moteur Z\nBas : calme ; Off : plateau peut tomber"
+msgstr "Maintien du moteur Z\nPlus bas = calme ; Off : plateau tombe"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accel. mount"
@@ -12795,7 +12795,7 @@ msgstr "Prochain changement dans %s"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Options"
-msgstr "Réglages"
+msgstr "Options"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 #: src/gui/od3d/screen_climate_od3d.cpp
@@ -14240,7 +14240,7 @@ msgstr ""
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
 msgid "Advice: set %d mm/s (Prusa) again in Pulley speed."
-msgstr "Conseil : remettez %d mm/s (Prusa) dans Vitesse de la poulie."
+msgstr "Conseil : remettez %d mm/s (Prusa) dans Vitesse de poulie."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Stopped. The filament is back in the MMU."
@@ -14420,7 +14420,7 @@ msgstr ""
 
 #: src/gui/od3d/page_printing_od3d.cpp
 msgid "Preset:"
-msgstr "Préréglé"
+msgstr "Préréglage :"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Filament preset:"

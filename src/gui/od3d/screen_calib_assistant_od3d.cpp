@@ -170,11 +170,11 @@ namespace {
         return n;
     }
 
-    /// Tests par bobine à refaire sur toutes les bobines : cochés à la main alors que tout était fait, ou version
-    /// augmentée ; les autres ne mesurent que les bobines sans valeur
+    /// Tests par bobine à refaire sur toutes les bobines : cochés à la main alors que tout était fait (CALIB-11), ou
+    /// version augmentée ; les autres ne mesurent que les bobines sans valeur
     uint32_t redo_tests() {
         const auto records = assistant::records();
-        return (flow.mask & ~flow.offered) | calib_registry::redo_mask(records);
+        return calib_registry::hand_redo(flow.mask & ~flow.offered, assistant::context()) | calib_registry::redo_mask(records);
     }
 
     const char *name_of(Test test) {
@@ -1937,7 +1937,8 @@ void ScreenCalibAssistant::windowEvent(window_t *sender, GUI_event_t event, void
 
 void open_calibration_assistant(bool quick, uint32_t only) {
     if (flow.stage == Stage::idle || flow.stage == Stage::propose || flow.stage == Stage::summary) {
-        // Proposition repartie de zéro ; une ligne du menu : ce test seul, coché à la main (refait sur toutes les bobines)
+        // Proposition repartie de zéro ; une ligne du menu : ce test seul, coché à la main (par bobine : celles qui restent,
+        // toutes s'il n'en reste aucune, CALIB-11)
         flow = Flow { .stage = Stage::propose, .quick = quick, .extra = only };
         flow.mask = only ? only : tests_to_offer();
         flow.offered = only ? 0 : flow.mask;

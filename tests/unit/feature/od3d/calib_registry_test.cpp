@@ -630,3 +630,18 @@ TEST_CASE("calib_registry: IMP-201, a failed accelerometer mount stops the serie
     // La pose passe avant toute mesure qui se sert de l'accéléromètre
     CHECK(entries[0].test == Test::accel_mount);
 }
+
+TEST_CASE("calib_registry: hand redo (CALIB-11)") {
+    Context ctx;
+    ctx.spools = 0b111;
+    ctx.measured[size_t(Test::pa)] = 0b011; // bobines 1 et 2 mesurées, la 3 neuve
+    ctx.measured[size_t(Test::min_temp)] = 0b111; // toutes mesurées
+    const uint32_t hand = test_bit(Test::pa) | test_bit(Test::min_temp) | test_bit(Test::input_shaper);
+    const uint32_t redo = hand_redo(hand, ctx);
+    CHECK_FALSE(redo & test_bit(Test::pa)); // « 1 à faire » : seulement la bobine 3
+    CHECK(redo & test_bit(Test::min_temp)); // rien à faire : cochée à la main, refaite sur toutes
+    CHECK(spools_to_measure(Test::pa, ctx, redo & test_bit(Test::pa)) == 0b100);
+    CHECK(spools_to_measure(Test::min_temp, ctx, redo & test_bit(Test::min_temp)) == 0b111);
+    // Durée annoncée : une bobine de PA, trois de température minimale
+    CHECK(minutes(test_bit(Test::pa) | test_bit(Test::min_temp), ctx, redo) == entry(Test::pa).minutes + 3 * entry(Test::min_temp).minutes);
+}

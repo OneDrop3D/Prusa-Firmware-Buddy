@@ -226,6 +226,18 @@ constexpr uint8_t spools_to_measure(Test test, const Context &ctx, bool redo) {
     return redo ? ctx.spools : uint8_t(ctx.spools & ~ctx.measured[size_t(test) % max_tests]);
 }
 
+/// Tests cochés à la main (hand : pas cochés d'office) à refaire sur toutes les bobines : un test par bobine seulement
+/// s'il ne lui reste aucune bobine à mesurer (CALIB-11 : sinon, celles qui restent, comme l'annonce la ligne du menu
+/// « 1 à faire » ; « Réessayer » ne refait pas les bobines réussies)
+constexpr uint32_t hand_redo(uint32_t hand, const Context &ctx) {
+    for (const Entry &e : entries) {
+        if ((e.needs & filament) && spools_to_measure(e.test, ctx, false)) {
+            hand &= ~test_bit(e.test);
+        }
+    }
+    return hand;
+}
+
 /// Tests automatiques cochés d'office dans la proposition (retour du 23/11 : « j'avais déjà calibré le PA de
 /// 2 filaments et il a essayé de refaire le PA de tous les filaments ») : un test machine jamais réussi dans cette
 /// version ; un test par bobine si une bobine n'a pas encore de valeur (seulement elle sera mesurée) ou si sa version a

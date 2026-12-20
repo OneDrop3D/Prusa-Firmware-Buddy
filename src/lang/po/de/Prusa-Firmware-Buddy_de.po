@@ -14569,7 +14569,7 @@ msgstr "Zurück zur Rolle"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Selector to rest"
-msgstr "Selektor in Ruhe"
+msgstr "Selektor parkt"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Selector back"

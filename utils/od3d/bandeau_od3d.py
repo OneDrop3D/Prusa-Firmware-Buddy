@@ -152,7 +152,6 @@ VALEURS = {
 }
 # shortcut: de, cs et pl pas encore raccourcis (audit du 20/12 au soir, passage final des traductions) : à vider ensuite
 EN_ATTENTE = {
-    ('de', '3D prints with pen holder\nOff if it touches on the right at homing'),
     ('de', 'My filaments\nYour own, order and visibility (Prusa)'),
     ('de', 'Nozzle expansion\nFixes Z as the hot nozzle grows longer'),
     ('de', 'Z motor hold\nLower is quieter; Off: the bed may drop'),

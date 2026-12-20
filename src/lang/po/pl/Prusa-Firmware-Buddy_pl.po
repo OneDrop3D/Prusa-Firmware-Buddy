@@ -14364,7 +14364,7 @@ msgstr "Zwalnianie docisku"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Clamping the idler"
-msgstr "Uruchamianie docisku"
+msgstr "Urucham. docisku"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Filament unloaded?"

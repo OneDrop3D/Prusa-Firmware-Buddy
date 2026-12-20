@@ -13125,8 +13125,8 @@ msgid "Home position lost. Continue: the head homes again."
 msgstr "Homing perdido. Continuar: el cabezal repite el homing."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Start: X and Y, about 1 min."
-msgstr "Iniciar: X e Y, 1 min aprox."
+msgid "Start: X and Y, about 2 min."
+msgstr "Iniciar: X e Y, 2 min aprox."
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid "Start: X and Y, about 4 min."

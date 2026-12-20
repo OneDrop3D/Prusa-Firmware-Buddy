@@ -12779,8 +12779,8 @@ msgstr ""
 "zastaven"
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Attach the accelerometer to the nozzle, then Start (X and Y, about 1 min)."
-msgstr "Připevněte akcelerometr na trysku a stiskněte Start (X a Y, asi 1 min)."
+msgid "Attach the accelerometer to the nozzle, then Start (X and Y, about 2 min)."
+msgstr "Připevněte akcelerometr na trysku a stiskněte Start (X a Y, asi 2 min)."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."
@@ -12876,8 +12876,8 @@ msgid "Home position lost. Continue: the head homes again."
 msgstr "Poloha ztracena. Pokračujte: hlava znovu provede homing."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Start: X and Y, about 1 min."
-msgstr "Start: X a Y, asi 1 min."
+msgid "Start: X and Y, about 2 min."
+msgstr "Start: X a Y, asi 2 min."
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid "Start: X and Y, about 4 min."

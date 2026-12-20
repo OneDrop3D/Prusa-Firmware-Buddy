@@ -12890,8 +12890,8 @@ msgstr ""
 "zatrzymany"
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Attach the accelerometer to the nozzle, then Start (X and Y, about 1 min)."
-msgstr "Zamocuj akcelerometr na dyszy i naciśnij Start (X i Y, ok. 1 min)."
+msgid "Attach the accelerometer to the nozzle, then Start (X and Y, about 2 min)."
+msgstr "Zamocuj akcelerometr na dyszy i naciśnij Start (X i Y, ok. 2 min)."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "No critical speed up to %d mm/s, the limit of the accelerometer."
@@ -12987,8 +12987,8 @@ msgid "Home position lost. Continue: the head homes again."
 msgstr "Utracono bazę. Kontynuuj: głowica bazuje ponownie."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Start: X and Y, about 1 min."
-msgstr "Start: X i Y, ok. 1 min."
+msgid "Start: X and Y, about 2 min."
+msgstr "Start: X i Y, ok. 2 min."
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid "Start: X and Y, about 4 min."

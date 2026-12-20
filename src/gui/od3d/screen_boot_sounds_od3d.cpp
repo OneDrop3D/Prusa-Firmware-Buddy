@@ -36,7 +36,7 @@ namespace {
     string_view_utf8 import_message(bi::Check c) {
         switch (c) {
         case bi::Check::ok:
-            return _("Startup image imported. It appears at the next start; check it now with Preview.");
+            return _("Startup image imported. It appears at the next start; check it now with View.");
         case bi::Check::missing:
             return _("No OD3D_IMG.QOI at the root of the USB drive. Make it on the computer with image-demarrage.html.");
         case bi::Check::too_big:

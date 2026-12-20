@@ -10167,7 +10167,7 @@ msgid "Before printing"
 msgstr "Antes de imprimir"
 
 #: src/gui/od3d/screen_files_od3d.cpp
-msgid "Map colours"
+msgid "Map colors"
 msgstr "Asignar colores"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
@@ -10341,7 +10341,7 @@ msgid "Change spool"
 msgstr "Cambiar bobina"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
-msgid "Material and colour"
+msgid "Material and color"
 msgstr "Material y color"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
@@ -13666,7 +13666,7 @@ msgstr ""
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""
 "Startup image imported. It appears at the next start; check it now with "
-"Preview."
+"View."
 msgstr ""
 "Imagen de inicio importada. Aparecerá en el próximo inicio; compruébela "
 "ahora con Ver."
@@ -14167,7 +14167,7 @@ msgid "Test without pen"
 msgstr "Prueba en vacío"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
-msgid "Bring the tip to the centre of the disc."
+msgid "Bring the tip to the center of the disc."
 msgstr "Lleve la punta al centro del disco."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -15258,7 +15258,7 @@ msgid "Spool"
 msgstr "Bobina"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
-msgid "no colour"
+msgid "no color"
 msgstr "sin color"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
@@ -15269,7 +15269,7 @@ msgstr "Extrusor %d"
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid ""
 "Spools\n"
-"File colours, chosen spools"
+"File colors, chosen spools"
 msgstr ""
 "Bobinas\n"
 "Colores del archivo, bobinas elegidas"
@@ -15283,7 +15283,7 @@ msgstr ""
 "Bajo la pantalla"
 
 #: src/gui/od3d/led_bar_od3d.cpp
-msgid "Filament colour"
+msgid "Filament color"
 msgstr "Color del filamento"
 
 #: src/gui/od3d/led_bar_od3d.cpp

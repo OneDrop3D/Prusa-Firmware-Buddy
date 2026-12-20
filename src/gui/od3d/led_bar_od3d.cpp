@@ -224,7 +224,7 @@ Frame frame(std::span<const leds::ColorRGBW, 3> prusa) {
 namespace od3d {
 
 namespace {
-    constexpr const char *led_bar_items[] = { N_("Filament colour"), N_("Like Prusa") };
+    constexpr const char *led_bar_items[] = { N_("Filament color"), N_("Like Prusa") };
 }
 
 MI_LED_BAR::MI_LED_BAR()

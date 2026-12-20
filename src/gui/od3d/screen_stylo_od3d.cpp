@@ -109,7 +109,7 @@ namespace {
         case Etape::vider_bague:
             return { .texte = N_("Remove the pen from the holder.\nThe head goes over the pocket."), .principal = N_("Pen removed"), .pic = P::pen_out };
         case Etape::calage_xy:
-            return { .texte = N_("Bring the tip to the centre of the disc."), .principal = N_("Confirm"), .layout = M::Layout::cross, .force = true };
+            return { .texte = N_("Bring the tip to the center of the disc."), .principal = N_("Confirm"), .layout = M::Layout::cross, .force = true };
         case Etape::placer_rond: { // T182c : à vue, au-dessus du rond ; la recherche par le capteur repart de là. R5 : valeurs[0]
             // = 1, le rond a été trouvé, mais loin de sa place prévue (« introuvable » aurait été faux)
             const char *const absent = N_("Disc not found.\nBring the tip above the disc, then confirm.");

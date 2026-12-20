@@ -10129,7 +10129,7 @@ msgid "Before printing"
 msgstr "Avant l'impression"
 
 #: src/gui/od3d/screen_files_od3d.cpp
-msgid "Map colours"
+msgid "Map colors"
 msgstr "Associer les couleurs"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
@@ -10291,7 +10291,7 @@ msgid "Change spool"
 msgstr "Changer la bobine"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
-msgid "Material and colour"
+msgid "Material and color"
 msgstr "Matière et couleur"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
@@ -13107,7 +13107,7 @@ msgid "Import OD3D_IMG.QOI from the USB drive? It takes a few seconds; the scree
 msgstr "Importer OD3D_IMG.QOI depuis la clé ? Cela prend quelques secondes ; l'écran ne bouge pas pendant ce temps."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "Startup image imported. It appears at the next start; check it now with Preview."
+msgid "Startup image imported. It appears at the next start; check it now with View."
 msgstr "Image de démarrage importée. Elle s'affichera au prochain démarrage ; vérifiez-la dès maintenant avec « Voir »."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
@@ -13582,7 +13582,7 @@ msgid "Test without pen"
 msgstr "Essai sans stylo"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
-msgid "Bring the tip to the centre of the disc."
+msgid "Bring the tip to the center of the disc."
 msgstr "Amenez la pointe au centre du rond."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14670,7 +14670,7 @@ msgid "Spool"
 msgstr "Bobine"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
-msgid "no colour"
+msgid "no color"
 msgstr "pas de couleur"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
@@ -14681,7 +14681,7 @@ msgstr "Outil %d"
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid ""
 "Spools\n"
-"File colours, chosen spools"
+"File colors, chosen spools"
 msgstr ""
 "Bobines\n"
 "Couleurs du fichier, bobines choisies"
@@ -14695,7 +14695,7 @@ msgstr ""
 "Sous l'écran"
 
 #: src/gui/od3d/led_bar_od3d.cpp
-msgid "Filament colour"
+msgid "Filament color"
 msgstr "Couleur du filament"
 
 #: src/gui/od3d/led_bar_od3d.cpp

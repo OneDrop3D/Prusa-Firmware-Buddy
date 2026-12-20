@@ -7,7 +7,11 @@ namespace {
 
     /// Une ligne de la légende : le carré de la couleur, puis le texte
     void key(ui::Canvas &c, Rect16 line, ObjectState s, const ui::Text &text, Color fg) {
-        c.fill(layout::centered(layout::left(line, style::dot), style::dot, style::dot), object_fill(s));
+        const Rect16 square = layout::centered(layout::left(line, style::dot), style::dot, style::dot);
+        c.fill(square, object_fill(s));
+        if (s == ObjectState::canceled) {
+            c.border(square, 0, style::danger, style::line_w); // comme sur le plan
+        }
         ui::label(c, layout::after(line, style::dot, style::gap), text, style::font_body, fg);
     }
 

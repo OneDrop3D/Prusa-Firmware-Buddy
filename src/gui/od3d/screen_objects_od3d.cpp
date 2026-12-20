@@ -174,8 +174,9 @@ void ObjectMap::unconditionalDraw() {
             const bool chosen = i == view.selected;
             if (const int layer = int(it.state) + (chosen ? 4 : 0); layer > top) {
                 top = layer;
-                const bool ring = chosen && std::min({ px - it.rect.x, it.rect.x + it.rect.w - 1 - px, py - it.rect.y, it.rect.y + it.rect.h - 1 - py }) < 2;
-                c = ring ? selected_ring : object_fill(it.state);
+                const int edge = std::min({ px - it.rect.x, it.rect.x + it.rect.w - 1 - px, py - it.rect.y, it.rect.y + it.rect.h - 1 - py });
+                // L'annulé : son brun sombre se perd sur le plan, un contour danger de 1 px le montre (comme la légende)
+                c = chosen && edge < 2 ? selected_ring : it.state == ObjectState::canceled && edge < 1 ? style::danger : object_fill(it.state);
             }
         }
         // Coins arrondis, lissés sur le fond de l'écran

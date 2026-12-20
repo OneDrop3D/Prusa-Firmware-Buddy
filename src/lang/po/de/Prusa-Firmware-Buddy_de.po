@@ -11939,7 +11939,7 @@ msgstr "Install."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Retry"
-msgstr "Nochmal"
+msgstr "Wiederholen"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Starting the MMU bootloader..."
@@ -11963,7 +11963,7 @@ msgstr "MMU getrennt."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "No MMU seen: check the data cable, then Retry."
-msgstr "Keine MMU erkannt: Datenkabel prüfen, dann Nochmal."
+msgstr "Keine MMU erkannt: Datenkabel prüfen, dann Wiederholen."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Press the MMU reset button, next to its USB."
@@ -12888,7 +12888,7 @@ msgid ""
 "its reset button, then Retry."
 msgstr ""
 "Der MMU-Bootloader antwortete nicht. Micro-USB abziehen und neu einstecken, "
-"Reset-Taste drücken, dann Nochmal."
+"Reset-Taste drücken, dann Wiederholen."
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid ""
@@ -13985,7 +13985,7 @@ msgstr "Kein Stoß stark genug: stärkster %d g, nötig %d g. Fester tippen."
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Hits seen: %d of %d. Retry, with taps 1 s apart."
-msgstr "Erkannte Stöße: %d von %d. Nochmal, 1 s Abstand."
+msgstr "Erkannte Stöße: %d von %d. Wiederholen, 1 s Abstand."
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Theme added"

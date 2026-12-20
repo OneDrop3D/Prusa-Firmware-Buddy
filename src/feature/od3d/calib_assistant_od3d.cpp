@@ -868,8 +868,19 @@ void check() {
 }
 
 void run(uint32_t mask, uint32_t redo) {
-    if (running || marlin_server::is_printing()) {
-        return; // IMP-404 : M1989 R tapé à la main ou dans un fichier : rien pendant une impression
+    if (running) {
+        return;
+    }
+    if (marlin_server::is_printing()) {
+        // IMP-404 : M1989 R tapé à la main ou dans un fichier : rien pendant une impression. Compté (CALIB-4) : partie entre
+        // l'appui et ici, l'écran attendrait la fin d'une série qui n'a pas commencé
+        for (const Entry &e : entries) {
+            if (mask & test_bit(e.test)) {
+                results[size_t(e.test)] = Result::skipped;
+            }
+        }
+        ++runs;
+        return;
     }
     const Context ctx = context();
     run_ctx = ctx;

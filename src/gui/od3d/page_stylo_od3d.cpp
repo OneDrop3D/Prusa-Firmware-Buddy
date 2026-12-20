@@ -285,8 +285,8 @@ namespace {
         }
         ui::body(c, p::square, ui::skin(ui::Look::card, {}, c.ground()));
         using move::Arrow;
-        constexpr Arrow arrows[] = { Arrow::left, Arrow::right, Arrow::up, Arrow::down };
-        constexpr const char *labels[] = { "X-", "X+", "Y+", "Y-" };
+        constexpr Arrow arrows[] = { Arrow::up, Arrow::left, Arrow::right, Arrow::down };
+        constexpr const char *labels[] = { "Y+", "X-", "X+", "Y-" };
         for (uint8_t tag = M::tag_x_minus; tag <= M::tag_y_minus; ++tag) {
             move::arrow_key(c, p::target(m, tag), arrows[tag], ui::raw(labels[tag]), tag == M::tag_y_minus, ui::state(m.chrome.focus, tag, !m.moving));
         }

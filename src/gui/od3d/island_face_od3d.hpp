@@ -143,8 +143,8 @@ constexpr size_t chars_of(const char *utf8) {
 }
 
 /// Texte de la pastille, 12 caractères au plus (la place à côté de l'anneau, l'heure sur 12 h) :
-/// « 47% 1h23 », « 47% 25min », « II 47% » (pause), « ! 47% » (erreur), « 185/215° », et pour un processus son nom
-/// puis son étape : « PA 2/5 », « PA chauffe », « Vitesses 45% ». name : nom traduit du processus (ou « Patientez »),
+/// « 47 % 1h23 », « 47 % 25min », « II 47 % » (pause), « ! 47 % » (erreur), « 185/215° », et pour un processus son nom
+/// puis son étape : « PA 2/5 », « PA chauffe », « Vitesses 45 % ». name : nom traduit du processus (ou « Patientez »),
 /// word : mot traduit de son étape (Stage::heating à Stage::priming), short_name : le nom à mettre quand name ne laisse pas
 /// la place de l'étape (GUI-4 : elle était coupée)
 inline void format_text(const Face &f, char *buf, size_t size, const char *name = "", const char *word = "", const char *short_name = "") {
@@ -159,7 +159,7 @@ inline void format_text(const Face &f, char *buf, size_t size, const char *name 
             snprintf(number, sizeof(number), "%d/%d", f.step, f.steps);
             word = number;
         } else if (f.stage == Stage::percent) {
-            snprintf(number, sizeof(number), "%d%%", f.percent);
+            snprintf(number, sizeof(number), "%d %%", f.percent);
             word = number;
         }
         if (word[0] && short_name[0] && chars_of(name) + 1 + chars_of(word) > pill_chars) {
@@ -177,12 +177,12 @@ inline void format_text(const Face &f, char *buf, size_t size, const char *name 
         break;
     case Kind::print: {
         const char *prefix = f.tone == Tone::paused ? "II " : (f.tone == Tone::error ? "! " : "");
-        const int n = snprintf(buf, size, "%s%d%%", prefix, f.percent);
+        const int n = snprintf(buf, size, "%s%d %%", prefix, f.percent);
         if (f.tone != Tone::normal || f.minutes == no_time || n < 0 || size_t(n) >= size) {
             break;
         }
         char time[12];
-        // Comme print_info::format_hm (« 1 h 23 », « 25 min ») : 12 caractères au plus avec « 100% »
+        // Comme print_info::format_hm (« 1 h 23 », « 25 min ») : 12 caractères au plus avec « 100 % »
         if (f.minutes >= 6000) {
             snprintf(time, sizeof(time), " %d h", f.minutes / 60);
         } else if (f.minutes >= 60) {

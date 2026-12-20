@@ -246,8 +246,11 @@ void ScreenEJump::windowEvent(window_t *sender, GUI_event_t event, void *param) 
             }
             break;
         case tag_foot + 1:
-            e_jump::clear(slot); // F de Prusa au prochain changement d'outil ou de K
-            show_values();
+            // NAV-21 : l'effacement se confirme, « Non » d'office, comme le PA et la température minimale
+            if (MsgBoxQuestion(_("Forget the measured values of this spool?"), Responses_YesNo, 1) == Response::Yes) {
+                e_jump::clear(slot); // F de Prusa au prochain changement d'outil ou de K
+                show_values();
+            }
             break;
         }
         update();

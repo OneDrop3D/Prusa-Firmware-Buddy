@@ -315,7 +315,10 @@ void ScreenNozzleExpansion::windowEvent(window_t *sender, GUI_event_t event, voi
                 start();
             }
         } else if (tag == tag_foot + 1) {
-            gui_try_gcode_with_msg("M2003 R"); // comme « Valeur Prusa » de l'amortissement
+            // CALIB-25 : la mesure (~10 min) et le maillage gardé sont perdus : la question d'abord, « Non » d'office
+            if (MsgBoxQuestion(_("Go back to Prusa's model? The measured expansion and the saved bed mesh are forgotten."), Responses_YesNo, 1) == Response::Yes) {
+                gui_try_gcode_with_msg("M2003 R"); // comme « Valeur Prusa » de l'amortissement
+            }
         }
         update();
         return;

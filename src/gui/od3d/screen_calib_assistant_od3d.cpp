@@ -543,7 +543,9 @@ namespace {
             return {};
         }
         if (!e.automatic) { // à faire à la main : jaune ; fait : vert
-            return { calib_registry::outdated(e, record) ? Tone::warning : Tone::ok, false, false, open_stage };
+            // Par bobine (accélération du filament) : vert seulement si chacune a sa mesure, pas dès la première fois
+            const bool todo = (e.needs & calib_registry::filament) ? calib_registry::spools_to_measure(e.test, ctx, false) != 0 : calib_registry::outdated(e, record);
+            return { todo ? Tone::warning : Tone::ok, false, false, open_stage };
         }
         if (flow.stage == Stage::propose) {
             // DESIGN-1 : coché, aspect selected (une forme : l'accent se confondait avec le vert, le jaune ou le rouge selon le

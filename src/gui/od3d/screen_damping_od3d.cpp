@@ -125,10 +125,10 @@ void ScreenDamping::show_values() {
         if (res.found) {
             const size_t n = strlen(label_buf[a].data());
             snprintf(label_buf[a].data() + n, label_buf[a].size() - n, " \xC2\xB7 %.1f Hz", static_cast<double>(res.frequency));
-            snprintf(value_buf[a].data(), value_buf[a].size(), "zeta %.3f", static_cast<double>(res.zeta));
-            snprintf(sub_buf[a].data(), sub_buf[a].size(), "Q %.1f  -3 dB %.1f Hz", static_cast<double>(res.q), static_cast<double>(res.width));
+            // TRADA-30 : la valeur seule, le titre dit « Amortissement » (ni zeta, ni Q, ni -3 dB à l'écran)
+            snprintf(value_buf[a].data(), value_buf[a].size(), "%.3f", static_cast<double>(res.zeta));
         } else {
-            strlcpy(value_buf[a].data(), "zeta --", value_buf[a].size());
+            strlcpy(value_buf[a].data(), "--", value_buf[a].size());
             if (m.points[a] == damping::sweep_points) {
                 _("weak peak").copyToRAM(sub_buf[a].data(), sub_buf[a].size());
             }

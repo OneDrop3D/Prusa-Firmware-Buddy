@@ -835,7 +835,7 @@ namespace {
                     w.add("%.1f", double(calib_registry::ringing_cycles(a[i] / 1000.f)));
                 }
             }
-            w.add(" (zeta 0.1: %.1f)", double(calib_registry::ringing_cycles(0.1f)));
+            w.add(" (0.1: %.1f)", double(calib_registry::ringing_cycles(0.1f)));
             if (any(b, 0, 2)) {
                 w.label(N_("Before:"));
                 pair(b, "XY", 1000, "");

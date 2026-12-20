@@ -24,6 +24,14 @@ namespace od3d {
 /// emplacement.
 void apply_persistent_spool_joins();
 
+/// Écran d'association (fil de l'interface) : emplacement détaché à la main, ou relais d'un emplacement remplacé. Le départ
+/// de cette impression (et « Réimprimer », qui garde l'association) ne les remet pas (MMU-6)
+void decline_join(VirtualToolIndex slot);
+void decline_joins_of(VirtualToolIndex slot);
+
+/// SpoolJoin::reset() (nouvelle association, autre impression) : tous les relais de nouveau permis
+void forget_declined_joins();
+
 /// Fil de Marlin, juste après l'échange des outils des emplacements a et b (spool_remap) : les relais choisis à la main ou
 /// par Connect suivent leur outil, ceux des réglages sont refaits
 void move_spool_joins(uint8_t a, uint8_t b);

@@ -18,7 +18,7 @@ constexpr auto any_material = [](uint8_t, uint8_t) { return true; };
 
 /// Relais automatiques seuls
 Links automatic(const Links &next, uint8_t used, uint8_t unusable, const char *spools) {
-    return planned(next, used, no_links, unusable, any_material, same(spools));
+    return planned(next, used, 0, no_links, unusable, any_material, same(spools));
 }
 
 /// Garder un relais entre deux bobines différentes (choisi), ou encore pareilles : la règle de move_spool_joins
@@ -65,22 +65,31 @@ TEST_CASE("relais : ceux déjà choisis restent, une bobine finie ou coupée ne 
 
 TEST_CASE("relais : les règles « Quand n est vide », avant les automatiques") {
     const Links rules { 1, none, none, none, 2 }; // 1 → 2, 5 → 3
-    CHECK(planned(no_links, 0b00001, rules, 0, any_material, same("nrbnv")) == Links { 1, 3, none, none, none }); // la 5 ne sert pas
+    CHECK(planned(no_links, 0b00001, 0, rules, 0, any_material, same("nrbnv")) == Links { 1, 3, none, none, none }); // la 5 ne sert pas
     // Vers un emplacement employé : non ; vers une autre matière : jamais
-    CHECK(planned(no_links, 0b00011, rules, 0, any_material, same("nrbgv")) == no_links);
-    CHECK(planned(no_links, 0b00001, rules, 0, same("nrbgv"), same("nrbgv")) == no_links);
+    CHECK(planned(no_links, 0b00011, 0, rules, 0, any_material, same("nrbgv")) == no_links);
+    CHECK(planned(no_links, 0b00001, 0, rules, 0, same("nrbgv"), same("nrbgv")) == no_links);
     // Derrière un relais déjà là, à la suite
-    CHECK(planned({ none, none, none, 0, none }, 0b01000, rules, 0, any_material, same("nrbgv")) == Links { 1, none, none, 0, none });
+    CHECK(planned({ none, none, none, 0, none }, 0b01000, 0, rules, 0, any_material, same("nrbgv")) == Links { 1, none, none, 0, none });
 }
 
 TEST_CASE("relais : des règles en chaîne à rebours gardent tous leurs maillons") {
     // 5 → 1, 1 → 2 : la règle de 1 ne compte qu'une fois 1 devenu le relais de 5
-    CHECK(planned(no_links, 0b10000, { 1, none, none, none, 0 }, 0, any_material, same(".....")) == Links { 1, none, none, none, 0 });
+    CHECK(planned(no_links, 0b10000, 0, { 1, none, none, none, 0 }, 0, any_material, same(".....")) == Links { 1, none, none, none, 0 });
     // Le pire ordre, 5 → 4 → 3 → 2 → 1 ; puis une boucle 5 → 1 → 5 : le départ ne se relaie pas lui-même
-    CHECK(planned(no_links, 0b10000, { none, 0, 1, 2, 3 }, 0, any_material, same(".....")) == Links { none, 0, 1, 2, 3 });
-    CHECK(planned(no_links, 0b10000, { 4, none, none, none, 0 }, 0, any_material, same(".....")) == Links { none, none, none, none, 0 });
+    CHECK(planned(no_links, 0b10000, 0, { none, 0, 1, 2, 3 }, 0, any_material, same(".....")) == Links { none, 0, 1, 2, 3 });
+    CHECK(planned(no_links, 0b10000, 0, { 4, none, none, none, 0 }, 0, any_material, same(".....")) == Links { none, none, none, none, 0 });
     // Un maillon au bout passe toujours avant les relais automatiques
-    CHECK(planned(no_links, 0b10000, { 1, none, none, none, 0 }, 0, any_material, same("nrnbn")) == Links { 1, 2, none, none, 0 });
+    CHECK(planned(no_links, 0b10000, 0, { 1, none, none, none, 0 }, 0, any_material, same("nrnbn")) == Links { 1, 2, none, none, 0 });
+}
+
+TEST_CASE("relais : retiré à l'écran d'association, il n'est pas remis au départ (MMU-6)") {
+    // Bobines pareilles en 1 et 4 : la 4 retirée ne relaie plus la 1 ; une autre pareille le peut encore
+    CHECK(planned(no_links, 0b00001, 0b01000, no_links, 0, any_material, same("nrbnv")) == no_links);
+    CHECK(planned(no_links, 0b00001, 0b01000, no_links, 0, any_material, same("nrbnn")) == Links { 4, none, none, none, none });
+    // Ni par une règle des réglages ; choisie de nouveau à la main, elle reste
+    CHECK(planned(no_links, 0b00001, 0b01000, { 3, none, none, none, none }, 0, any_material, same("nrbnv")) == no_links);
+    CHECK(planned({ 3, none, none, none, none }, 0b00001, 0b01000, no_links, 0, any_material, same("nrbnv")) == Links { 3, none, none, none, none });
 }
 
 TEST_CASE("relais : une boucle ne bloque pas") {
@@ -89,7 +98,7 @@ TEST_CASE("relais : une boucle ne bloque pas") {
     int seen = 0;
     for_chain(loop, 0, [&](uint8_t) { ++seen; });
     CHECK(seen == slots);
-    (void)planned(loop, 0b00001, in_order, 0, any_material, same("nnnnn")); // finit
+    (void)planned(loop, 0b00001, 0, in_order, 0, any_material, same("nnnnn")); // finit
     CHECK(chain_left(loop, 0, [](uint8_t) { return 1; }) == slots);
 }
 

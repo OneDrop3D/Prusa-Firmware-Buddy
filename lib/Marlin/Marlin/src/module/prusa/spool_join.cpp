@@ -67,6 +67,11 @@ SpoolJoin &SpoolJoin::operator=(const SpoolJoin &other) {
 }
 
 void SpoolJoin::reset() {
+#if HAS_MMU2()
+    if (this == &spool_join) { // pas les relais à l'essai de l'écran d'association
+        od3d::forget_declined_joins(); // OneDrop3D (MMU-6)
+    }
+#endif
     std::unique_lock lock(mutex);
     num_joins = 0;
     for (auto &join : joins) {

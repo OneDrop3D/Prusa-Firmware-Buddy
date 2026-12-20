@@ -5,6 +5,7 @@
 #include "spool_remap_od3d.hpp"
 #include "spool_usage_od3d.hpp"
 
+#include <atomic>
 #include <feature/filament_sensor/filament_sensors_handler.hpp>
 #include <feature/od3d/store_od3d.hpp>
 #include <gcode_info.hpp>
@@ -16,6 +17,8 @@ namespace {
 
     using namespace spool_join_math;
     static_assert(slots == VirtualToolIndex::count && slots == GcodeToolIndex::count);
+
+    std::atomic<uint8_t> declined = 0; ///< emplacements retirés à l'écran d'association, un bit chacun (MMU-6)
 
     /// Emplacements employés par le fichier de l'impression, un bit chacun
     uint8_t used_by_print() {
@@ -45,7 +48,7 @@ namespace {
     }
 
     /// Relais du départ, ajoutés à next : les règles des réglages, puis les automatiques (spool_join_math::planned)
-    Links with_persistent(const Links &next, uint8_t used, const spool_assign::Spools &spools) {
+    Links with_persistent(const Links &next, uint8_t used, uint8_t declined, const spool_assign::Spools &spools) {
         if (!od3d_store().od3d_spool_join.get()) {
             return next;
         }
@@ -56,7 +59,7 @@ namespace {
             empty |= uint8_t((spools[s].left_g == 0) << s); // bobine finie
         }
         return planned(
-            next, used, rules, empty,
+            next, used, declined, rules, empty,
             // MAT-1 : une autre matière finirait la pièce à la température de la première (règle posée quand les deux bobines
             // étaient pareilles, l'emplacement a changé depuis)
             [&](uint8_t a, uint8_t b) { return spool_assign::same_material(spools[a], spools[b]); },
@@ -67,7 +70,21 @@ namespace {
 
 void apply_persistent_spool_joins() {
     const Links before = current_joins();
-    add_joins(before, with_persistent(before, used_by_print(), spool_assign::read_spools()));
+    add_joins(before, with_persistent(before, used_by_print(), declined, spool_assign::read_spools()));
+}
+
+void decline_join(VirtualToolIndex slot) {
+    declined |= uint8_t(1 << slot.to_raw());
+}
+
+void decline_joins_of(VirtualToolIndex slot) {
+    for (auto next = spool_join.get_spool_2(slot); next; next = spool_join.get_spool_2(*next)) {
+        decline_join(*next);
+    }
+}
+
+void forget_declined_joins() {
+    declined = 0;
 }
 
 [[gnu::noinline]] void move_spool_joins(uint8_t a, uint8_t b) {
@@ -82,14 +99,16 @@ void apply_persistent_spool_joins() {
         // automatique et un relais choisi à la main ne se distinguent plus)
         return !spool_assign::same_spool(spools[s], spools[to]) || spool_assign::same_spool(spools[new_s], spools[new_to]);
     });
+    const uint8_t still_declined = declined; // même impression : les retraits restent (MMU-6)
     spool_join.reset();
+    declined = still_declined;
     add_joins(no_links, kept);
     apply_persistent_spool_joins();
 }
 
 std::array<int32_t, slots> left_with_joins(const spool_assign::Order &order, uint8_t used_tools) {
     const spool_assign::Spools spools = spool_assign::read_spools();
-    const Links next = with_persistent(no_links, used_slots(order, used_tools), spools);
+    const Links next = with_persistent(no_links, used_slots(order, used_tools), 0, spools);
     std::array<int32_t, slots> left;
     for (uint8_t s = 0; s < slots; ++s) {
         left[s] = chain_left(next, s, [&](uint8_t i) { return spools[i].left_g; });

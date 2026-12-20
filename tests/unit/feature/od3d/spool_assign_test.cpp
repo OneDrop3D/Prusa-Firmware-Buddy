@@ -54,7 +54,7 @@ TEST_CASE("bobines : aucune ne suffit, la plus grosse d'abord, l'autre la relaie
     CHECK(order[0] == 3);
     using namespace od3d::spool_join_math;
     const auto same = [&](uint8_t a, uint8_t b) { return same_spool(spools[a], spools[b]); };
-    CHECK(planned(no_links, used_slots(order, 0b00001), no_links, 0, same, same)[3] == 0);
+    CHECK(planned(no_links, used_slots(order, 0b00001), 0, no_links, 0, same, same)[3] == 0);
 }
 
 TEST_CASE("bobines : fichier sans couleur") {

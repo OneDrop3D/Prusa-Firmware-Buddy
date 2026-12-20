@@ -53,10 +53,10 @@ constexpr uint8_t in_chains(const Links &next, uint8_t used) {
 ///   matière (same_material) ;
 /// - puis les automatiques : chaque emplacement employé (used) est relayé, en chaîne, par les emplacements où
 ///   same_spool(employé, libre) ; unusable : emplacement coupé, bobine finie.
-/// Un relais va toujours vers un emplacement libre : ni employé, ni déjà dans un relais
+/// Un relais va toujours vers un emplacement libre : ni employé, ni déjà dans un relais, ni retiré à la main (declined)
 template <class SameMaterial, class SameSpool>
-constexpr Links planned(Links next, uint8_t used, const Links &rules, uint8_t unusable, SameMaterial &&same_material, SameSpool &&same_spool) {
-    uint8_t taken = used;
+constexpr Links planned(Links next, uint8_t used, uint8_t declined, const Links &rules, uint8_t unusable, SameMaterial &&same_material, SameSpool &&same_spool) {
+    uint8_t taken = used | declined;
     for (uint8_t s = 0; s < slots; ++s) {
         if (next[s] < slots) {
             taken |= uint8_t(1 << s | 1 << next[s]);

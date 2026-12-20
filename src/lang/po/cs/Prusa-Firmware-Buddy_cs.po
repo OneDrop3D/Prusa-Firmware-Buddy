@@ -12298,7 +12298,7 @@ msgstr "Vynecháno: příště zbývá."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Finished: %d OK, %d failed, %d skipped. Touch a test for its numbers."
-msgstr "Hotovo: %d OK, %d selhalo, %d vynecháno. Klepněte na test pro čísla."
+msgstr "Hotovo: %d OK, chyby: %d, vynecháno: %d. Klepněte na test pro čísla."
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Bed heating to %d°C: %d°C"

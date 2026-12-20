@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <common/marlin_vars.hpp>
 #include <cstdio>
 #include <cstring>
 #include <span>
@@ -307,6 +308,8 @@ void ScreenMmuRub::windowEvent(window_t *sender, GUI_event_t event, void *param)
                 mr::request_stop(); // entre deux cycles
             } else if (marlin_client::is_printing()) {
                 MsgBoxWarning(_("Not while printing."), Responses_Ok);
+            } else if (marlin_vars().is_processing.get()) { // CALIB-9 : derrière un G-code long, le test partirait seul plus tard
+                MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
             } else {
                 // Titre court : l'en-tête n'en montre que 16 caractères (heure sur 12 h)
                 open_slot_pick(_("Which spool?"), _("Spool preloaded in the MMU"), chosen_slot, start_with);

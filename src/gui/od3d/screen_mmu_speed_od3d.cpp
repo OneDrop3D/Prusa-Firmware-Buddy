@@ -4,6 +4,7 @@
 #include "screen_mmu_od3d.hpp" // open_slot_pick
 #include "menu_od3d.hpp"
 
+#include <common/marlin_vars.hpp>
 #include <cstdio>
 #include <cstring>
 #include <span>
@@ -200,6 +201,10 @@ void ScreenMmuSpeed::update() {
 void ScreenMmuSpeed::start() {
     if (marlin_client::is_printing()) {
         MsgBoxWarning(_("Not while printing."), Responses_Ok);
+        return;
+    }
+    if (marlin_vars().is_processing.get()) { // CALIB-9 : derrière un G-code long, la mesure partirait seule plus tard
+        MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
         return;
     }
     StringViewUtf8Parameters<4> params;

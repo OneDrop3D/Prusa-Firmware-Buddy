@@ -15209,7 +15209,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Pen screw mounted: open the door, or remove the screw."
-msgstr "Vite della penna montata: aprire lo sportello o togliere la vite."
+msgstr "Vite della penna montata: aprire lo sportello o svitarla."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -15341,8 +15341,8 @@ msgid ""
 "Disc found far from its expected place.\n"
 "Bring the tip above the disc, then confirm."
 msgstr ""
-"Disco trovato lontano dal suo posto.\n"
-"Portare la punta sopra il disco, poi confermare."
+"Disco lontano dal posto previsto.\n"
+"Portarvi sopra la punta, poi confermare."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""

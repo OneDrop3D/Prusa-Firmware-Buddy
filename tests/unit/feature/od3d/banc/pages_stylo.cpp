@@ -556,6 +556,8 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         foot(c, N_("Ok"));
         say(c, N_("Pen not felt %d mm below the expected contact.\nFull search, sensor test first."), 3); // T185
         show("stylo-refus-course", c);
+        say(c, N_("Pen not felt, less than 1 mm below the expected contact.\nFull search, sensor test first.")); // R6
+        show("stylo-refus-course-moins", c);
         say(c, N_("Nothing felt down to Z %d.\nSetting by hand."), 7); // T185 : premier calage, la borne Z 7
         show("stylo-refus-z7", c);
         Example f;
@@ -622,8 +624,8 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
     {
         Example e;
         base(e, M::Pic::door_closed, Tone::warning);
-        foot(e, N_("Ok"), N_("I removed it"), false);
-        say(e, N_("Pen holder mounted: open the door, or remove it."));
+        foot(e, N_("Ok"), N_("It's done"), false);
+        say(e, N_("Pen screw mounted: open the door, or remove the screw."));
         show("stylo-porte-stylo-monte", e);
     }
     // Refus R5 à R9, capteur

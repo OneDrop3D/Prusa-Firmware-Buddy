@@ -190,13 +190,15 @@ void Zone::enable(bool set, bool print_lock) {
     }
     if (!set && IsFocused()) {
         const window_frame_t &frame = *static_cast<window_frame_t *>(GetParent()); // un PageScreen ou une Sheet
-        // NAV-1 : une cible voisine de la page d'abord (après, puis avant) ; l'en-tête ou un onglet seulement s'il n'y en a plus
+        // NAV-1 : une cible voisine de la page d'abord (après, puis avant ; pas une cachée, qui refuserait le focus) ;
+        // l'en-tête ou un onglet seulement s'il n'y en a plus
+        const auto takes = [this](window_t *w) { return targets.has_zone(w) && (w->IsVisible() || w->IsHiddenBehindDialog()) ? w : nullptr; };
         window_t *next = nullptr;
         for (window_t *w = frame.GetNextEnabledSubWin(this); w && !next; w = frame.GetNextEnabledSubWin(w)) {
-            next = targets.has_zone(w) ? w : nullptr;
+            next = takes(w);
         }
         for (window_t *w = frame.GetPrevEnabledSubWin(this); w && !next; w = frame.GetPrevEnabledSubWin(w)) {
-            next = targets.has_zone(w) ? w : nullptr;
+            next = takes(w);
         }
         if (!next) {
             next = frame.GetNextEnabledSubWin(this);

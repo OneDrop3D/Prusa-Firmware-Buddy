@@ -1771,7 +1771,7 @@ void ScreenCalibAssistant::show() {
     const bool run = flow.stage == Stage::accel_run || flow.stage == Stage::cell_run;
     const bool enabled[] = {
         s.a && s.a_enabled,
-        run ? (!flow.cancelled && p.running && assistant::can_skip() && flow.skip_index != p.index) : (s.b && s.b_enabled),
+        run ? (!flow.cancelled && p.running && assistant::can_skip() && (flow.skip_index != p.index || flow.skip_runs != p.runs)) : (s.b && s.b_enabled),
         !(flow.cancelled && run),
     };
     for (uint8_t i = 0; i < std::size(enabled); ++i) {

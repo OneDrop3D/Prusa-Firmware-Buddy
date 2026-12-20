@@ -391,6 +391,7 @@ void action_text(std::span<char> out, Action action, uint8_t slot) {
         alone = N_("Preloading the MMU");
         break;
     case Action::preload_all:
+        with_slot = N_("Preloading %d"); // MMU-6 : l'emplacement en cours de la série
         alone = N_("Preloading the MMU");
         break;
     case Action::eject:

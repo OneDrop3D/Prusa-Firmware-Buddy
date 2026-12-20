@@ -12,6 +12,7 @@
 #include <display_helper.h>
 #include <feature/filament_sensor/filament_sensors_handler.hpp>
 #include <feature/od3d/load_cancel_od3d.hpp>
+#include <feature/od3d/op_status_od3d.hpp>
 #include <option/has_mmu2.h>
 #if HAS_MMU2()
     #include <feature/od3d/spool_usage_od3d.hpp>
@@ -292,6 +293,8 @@ namespace atelier {
         bool served = false;
         uint32_t valid_until_ms = 0;
         uint32_t sent_ms = 0;
+        std::array<uint8_t, VirtualToolIndex::count> series_slots {}; ///< MMU-6 : « Précharger tout », dans l'ordre d'envoi
+        uint8_t series_size = 0;
 
         constexpr uint32_t first_wait_ms = 30'000; ///< le G-code peut attendre que la file se vide
         constexpr uint32_t open_ms = 3'600'000; ///< tant que l'écran de progression est ouvert (attente du filament…)
@@ -357,25 +360,25 @@ namespace atelier {
             break;
         case Op::preload_all: {
             // Une commande par emplacement, comme MI_MMU_PRELOAD_ALL, sans changer leur matière. « Annuler » arrête aussi
-            // celles qui restent (T95) : la tâche Marlin compte la série
-            uint8_t count = 0;
+            // celles qui restent (T95) : la tâche Marlin compte la série. MMU-6 : seulement ceux qui ont une matière (« Vide »
+            // sur l'étagère) : le MMU attendait un filament dans le premier vide, et « Annuler » perdait les suivants
+            series_size = 0;
             for (const VirtualToolIndex tool : VirtualToolIndex::all()) {
-                count += tool.is_enabled();
-            }
-            load_cancel::instance.series(count);
-            uint8_t sent = 0;
-            for (const VirtualToolIndex tool : VirtualToolIndex::all()) {
-                if (tool.is_enabled()) {
-                    char line[16];
-                    snprintf(line, sizeof(line), "M704 P%i", tool.to_raw());
-                    if (!send(line, op, slot)) {
-                        load_cancel::instance.series(0); // série incomplète : celles envoyées restent seules
-                        return sent > 0;
-                    }
-                    ++sent;
+                if (tool.is_enabled() && FilamentType::for_tool(tool)) {
+                    series_slots[series_size++] = tool.to_raw();
                 }
             }
-            return sent > 0;
+            load_cancel::instance.series(series_size);
+            for (uint8_t i = 0; i < series_size; ++i) {
+                char line[16];
+                snprintf(line, sizeof(line), "M704 P%i", series_slots[i]);
+                if (!send(line, op, slot)) {
+                    load_cancel::instance.series(0); // série incomplète : celles envoyées restent seules
+                    series_size = 0; // et sans numéro (plus de compte)
+                    return i > 0;
+                }
+            }
+            return series_size > 0;
         }
         case Op::eject:
             gcode.append_printf("M705 P%i", slot);
@@ -401,7 +404,13 @@ namespace atelier {
         if (!request_valid || ticks_diff(valid_until_ms, ticks_ms()) < 0) {
             return std::nullopt;
         }
-        return request;
+        Request r = request;
+        if (r.op == Op::preload_all) {
+            // MMU-6 : l'emplacement en cours de la série (la tâche Marlin compte celles qui restent), pour « Préchargement 3 »
+            const uint8_t left = load_cancel::instance.left_in_series();
+            r.slot = left < series_size ? series_slots[series_size - left - 1] : op_status::no_slot;
+        }
+        return r;
     }
 
     void release_request() {

@@ -111,6 +111,9 @@ public:
     /// « Annuler » a été demandé pour l'opération en cours (« Annulation… » à l'écran)
     bool cancelling() const { return cancel && (active || left); }
 
+    /// Opérations de la série pas encore commencées (MMU-6 : l'emplacement en cours de « Précharger tout »)
+    uint8_t left_in_series() const { return left; }
+
     // ---- Tâche Marlin ----
 
     /// Début d'une opération que l'utilisateur peut annuler (allowed : hors impression, MMU actif). Faux : elle fait

@@ -201,7 +201,12 @@ void ScreenMMU::update() {
     }
     update_cards(*this, model, zones, false);
 #if HAS_MMU2()
-    enable_shortcut(cut_preload_all, atelier::mmu_active() && atelier::machine_free() && !atelier::filament_in_nozzle(), !atelier::can_run()); // MMU-1
+    // MMU-6 : seulement les emplacements qui ont une matière (atelier::run) : aucun, rien à précharger
+    bool any_spool = false;
+    for (const VirtualToolIndex t : VirtualToolIndex::all()) {
+        any_spool = any_spool || (t.is_enabled() && FilamentType::for_tool(t));
+    }
+    enable_shortcut(cut_preload_all, any_spool && atelier::mmu_active() && atelier::machine_free() && !atelier::filament_in_nozzle(), !atelier::can_run()); // MMU-1
     enable_shortcut(cut_pressure_advance, pa_slot().has_value());
 #else
     // INDX : le menu Filament de Prusa (charger, décharger, changer tout) n'a pas de garde : pas pendant une impression

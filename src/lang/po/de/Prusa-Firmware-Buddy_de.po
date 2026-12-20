@@ -10893,7 +10893,7 @@ msgstr "Ungemessen"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "PA to measure"
-msgstr "PA messen"
+msgstr "PA noch messen"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "No force curve yet"
@@ -13351,7 +13351,7 @@ msgstr "Nicht warten"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Pausing"
-msgstr "Pausieren"
+msgstr "Pausiert..."
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Resume printing"
@@ -13363,7 +13363,7 @@ msgstr "Läuft an"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Reheating"
-msgstr "Aufheizen"
+msgstr "Heizt auf..."
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Print again"

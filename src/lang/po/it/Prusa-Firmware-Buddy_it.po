@@ -15298,7 +15298,7 @@ msgstr ""
 "Massimo per i file"
 
 msgid "A bit unlocked"
-msgstr "Poco sbloccata"
+msgstr "Un po' sbrigliata"
 
 msgid "No one believes"
 msgstr "Nessuno ci crede"

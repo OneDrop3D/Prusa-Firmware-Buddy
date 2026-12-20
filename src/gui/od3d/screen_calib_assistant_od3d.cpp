@@ -543,7 +543,9 @@ namespace {
             return {};
         }
         if (!e.automatic) { // à faire à la main : jaune ; fait : vert
-            return { calib_registry::outdated(e, record) ? Tone::warning : Tone::ok, false, false, open_stage };
+            // Par bobine (accélération du filament) : vert seulement si chacune a sa mesure, pas dès la première fois
+            const bool todo = (e.needs & calib_registry::filament) ? calib_registry::spools_to_measure(e.test, ctx, false) != 0 : calib_registry::outdated(e, record);
+            return { todo ? Tone::warning : Tone::ok, false, false, open_stage };
         }
         if (flow.stage == Stage::propose) {
             // DESIGN-1 : coché, aspect selected (une forme : l'accent se confondait avec le vert, le jaune ou le rouge selon le
@@ -682,6 +684,61 @@ namespace {
                 break;
             }
         }
+    }
+
+    /// CAL-2 : la raison d'un refus ou d'un échec avant la fin d'une mesure à l'accéléromètre, la même phrase que son écran
+    /// (S : damping::Status, speed_map::Status ou vibration::Status, mêmes noms) ; nullptr : rien de refusé
+    template <class S>
+    const char *accel_refusal_text(S st) {
+        switch (st) {
+        case S::printing:
+            return N_("Not while printing.");
+        case S::hot_nozzle:
+            return N_("Let the nozzle cool below 50°C, then start again.");
+        case S::no_accelerometer:
+            return N_("Accelerometer not responding.");
+        case S::failed:
+            return N_("Measurement failed.");
+        case S::no_dock:
+            return N_("Please calibrate the docks first.");
+        default:
+            break;
+        }
+        if constexpr (requires { S::no_room; }) {
+            if (st == S::no_room) {
+                return N_("No room on this axis");
+            }
+        }
+        return nullptr;
+    }
+
+    /// Le texte ci-dessus pour un test à l'accéléromètre en échec ; false sans raison connue
+    bool accel_refusal(Test test, Writer &w) {
+        const char *text = nullptr;
+        switch (test) {
+        case Test::damping:
+            text = accel_refusal_text(damping::status());
+            break;
+        case Test::speed_map:
+            text = accel_refusal_text(speed_map::status());
+            break;
+        case Test::accel_limit:
+            text = accel_refusal_text(accel_limit::status());
+            break;
+        case Test::accel_mount:
+            text = accel_refusal_text(accel_mount::status());
+            break;
+        case Test::shaper_check:
+            text = accel_refusal_text(shaper_check::status());
+            break;
+        default:
+            break;
+        }
+        if (!text) {
+            return false;
+        }
+        w.text(text);
+        return true;
     }
 
     /// Pose de l'accéléromètre (M2005) jugée mauvaise : la raison et ce qu'il faut faire ; false sans mesure finie
@@ -826,6 +883,9 @@ namespace {
         }
         if (assistant::result(test) == Result::failed
             && ((test == Test::accel_mount && mount_reason(w)) || (test == Test::shaper_check && shaper_reason(w)) || (test == Test::fan_response && fan_reason(w)))) {
+            return;
+        }
+        if (assistant::result(test) == Result::failed && accel_refusal(test, w)) { // CAL-2
             return;
         }
 #if HAS_LOADCELL() && HAS_MMU2()
@@ -1145,7 +1205,7 @@ namespace {
             return (flow.started & test_bit(t)) && assistant::result(t) == Result::ok;
         };
         if (const auto &a = assistant::numbers_after(Test::input_shaper); done(Test::input_shaper) && a[4] != none && a[5] != none) {
-            next(N_("Vibrations"));
+            next(N_("Vibrations vs no filter"));
             w.add(" X %+d %%, Y %+d %% ", -int(a[4]), -int(a[5]));
             w.text(N_("(estimated)"));
         }
@@ -1157,7 +1217,12 @@ namespace {
             next(N_("print fan"));
             w.add(" %.2f s, ", a[0] / 1000.0);
             w.text(N_("lead"));
-            w.add(" %.1f s", a[1] / 10.0);
+            if (a[1] == 0) {
+                w.add(" ");
+                w.text(N_("Off")); // comme le détail et l'écran du ventilateur
+            } else {
+                w.add(" %.1f s", a[1] / 10.0);
+            }
         }
         if (const auto &a = assistant::numbers_after(Test::accel_limit); done(Test::accel_limit) && (a[0] != none || a[1] != none)) {
             next(N_("max accel."));
@@ -1177,13 +1242,13 @@ namespace {
         // Pose de l'accéléromètre, vérification du filtre : la raison d'un échec, jamais un « échec » seul
         if ((flow.started & test_bit(Test::accel_mount)) && assistant::result(Test::accel_mount) == Result::failed) {
             w.label(N_("Accelerometer:"));
-            if (!mount_reason(w)) {
+            if (!mount_reason(w) && !accel_refusal(Test::accel_mount, w)) {
                 w.text(N_("not measured"));
             }
         }
         if ((flow.started & test_bit(Test::shaper_check)) && assistant::result(Test::shaper_check) == Result::failed) {
             w.label(N_("Filter check:"));
-            if (!shaper_reason(w)) {
+            if (!shaper_reason(w) && !accel_refusal(Test::shaper_check, w)) {
                 w.text(N_("not measured"));
             }
         }
@@ -1191,6 +1256,17 @@ namespace {
             w.label(N_("Fans:"));
             if (!fan_reason(w)) {
                 w.text(N_("not measured"));
+            }
+        }
+        // CAL-2 : amortissement, vitesses critiques, accélération max : la raison de leur écran, au lieu d'un « en échec » sans ligne
+        for (const Test t : { Test::damping, Test::speed_map, Test::accel_limit }) {
+            if ((flow.started & test_bit(t)) && assistant::result(t) == Result::failed) {
+                w.add("\n");
+                w.text(name_of(t));
+                w.add(": ");
+                if (!accel_refusal(t, w)) {
+                    w.text(N_("Failed"));
+                }
             }
         }
 #if HAS_LOADCELL() && HAS_MMU2()
@@ -1201,7 +1277,7 @@ namespace {
                 w.text(name_of(t));
                 w.add(": ");
                 if (!measure_reason(t, w)) {
-                    w.text(N_("not measured"));
+                    w.text(N_("Failed")); // la bobine en échec n'est plus celle de la dernière mesure : pas de raison à donner
                 }
             }
         }
@@ -1232,9 +1308,18 @@ namespace {
             // L'emplacement qui gagne le plus : F avant → après, et la ligne 0,45 × 0,2 permise (calculée)
             const auto &a = assistant::numbers_after(Test::e_jump);
             const auto &b = assistant::numbers_before(Test::e_jump);
-            const size_t best = size_t(std::max_element(a.begin(), a.end()) - a.begin());
-            if (a[best] != none) {
-                const int before = b[best] == none ? int(e_jump::prusa_filament_accel) : int(b[best]);
+            // Seuls les emplacements que la série a changés comptent : le plus grand écart, pas la plus grande valeur
+            const auto before_of = [&](size_t i) { return b[i] == none ? int(e_jump::prusa_filament_accel) : int(b[i]); };
+            size_t best = 0;
+            int gain = 0; // un gain nul ne se nomme pas
+            for (size_t i = 0; i < a.size(); ++i) {
+                if (a[i] != none && std::abs(int(a[i]) - before_of(i)) > gain) {
+                    best = i;
+                    gain = std::abs(int(a[i]) - before_of(i));
+                }
+            }
+            if (gain > 0) {
+                const int before = before_of(best);
                 next(N_("filament accel."));
                 w.add(" %d->%d mm/s2, ", before, int(a[best]));
                 w.text(N_("lines"));
@@ -1442,6 +1527,13 @@ bool confirm_stop_measure() {
         stop_asked();
     }
     return false;
+}
+
+void keep_wizard_aborted() {
+    const assistant::Progress p = assistant::progress();
+    if (p.running && flow.skip_index == p.index && flow.skip_runs == p.runs) {
+        abort_prusa_wizard(); // comme update() de l'assistant pour une étape passée
+    }
 }
 
 string_view_utf8 calibration_assistant_name() {
@@ -1658,7 +1750,7 @@ void ScreenCalibAssistant::show() {
     case Stage::accel_run:
     case Stage::cell_run:
         if (flow.cancelled) {
-            text = _("Stopping...");
+            text = _("Cancelling...");
         } else if (!p.running) {
             text = _("Starting...");
         } else {
@@ -1771,7 +1863,7 @@ void ScreenCalibAssistant::show() {
     const bool run = flow.stage == Stage::accel_run || flow.stage == Stage::cell_run;
     const bool enabled[] = {
         s.a && s.a_enabled,
-        run ? (!flow.cancelled && p.running && assistant::can_skip() && flow.skip_index != p.index) : (s.b && s.b_enabled),
+        run ? (!flow.cancelled && p.running && assistant::can_skip() && (flow.skip_index != p.index || flow.skip_runs != p.runs)) : (s.b && s.b_enabled),
         !(flow.cancelled && run),
     };
     for (uint8_t i = 0; i < std::size(enabled); ++i) {
@@ -1828,7 +1920,7 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
             start_session(flow.offered, flow.mask, false);
         } else if (tag == tag_a || tag == tag_b) {
             const uint32_t series = tag == tag_a ? cold_tests() : heat_tests();
-            start_session(flow.offered & series, flow.mask & series, true);
+            start_session(flow.offered & series, flow.mask & series, false); // déjà déclaré : pas redemandé
         } else if (tag == tag_c) {
             flow.stage = Stage::idle;
             Screens::Access()->close_screen();
@@ -2062,18 +2154,11 @@ void MI_CALIB_ALL::click(IWindowMenu &) {
     open_calibration_assistant(false);
 }
 
-namespace {
-    constexpr const char *yes_no_items[] = { N_("No"), N_("Yes") };
-}
-
 MI_ACCELEROMETER::MI_ACCELEROMETER()
-    : MenuItemSwitch(_("Accelerometer available\nIts tests are offered"), yes_no_items, assistant::accelerometer() == Accelerometer::yes ? 1 : 0) {
-    SetIconId(&img::wizard_16x16);
-}
+    : WI_ICON_SWITCH_OFF_ON_t(assistant::accelerometer() == Accelerometer::yes, _("Accelerometer available\nIts tests are offered"), &img::wizard_16x16) {}
 
-bool MI_ACCELEROMETER::on_item_selected(const OnItemSelectedArgs &args) {
-    assistant::set_accelerometer(args.new_index == 1 ? Accelerometer::yes : Accelerometer::no);
-    return true;
+void MI_ACCELEROMETER::OnChange(size_t) {
+    assistant::set_accelerometer(value() ? Accelerometer::yes : Accelerometer::no);
 }
 
 } // namespace od3d

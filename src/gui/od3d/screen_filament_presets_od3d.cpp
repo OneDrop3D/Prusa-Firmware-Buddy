@@ -92,6 +92,16 @@ namespace {
         }
     }
 
+    /// Une case de priorité allumée (buse, plateau ou chambre) : « modifié » aussi, et à rétablir (H06-3)
+    bool any_priority(PresetFilamentType t) {
+        for (uint8_t p = 0; p < pp::param_count; ++p) {
+            if (pp::enabled(pp::Param(p), t)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// Éditeur de f : limites de Prusa ; pour la chambre (0 = « Aucun »), bornes qui gardent min <= cible <= max (la cible
     /// peut dépasser le maximum de la matière : click() la ramène et dit pourquoi)
     NumericInputConfig field_config(fp::Field f, const fp::Values &now) {
@@ -115,6 +125,9 @@ namespace {
             config.max_value = bound(fp::chamber_target, fp::chamber_max, config.max_value);
         } else {
             config.min_value = bound(fp::chamber_target, fp::chamber_min, config.min_value);
+            if (const int16_t prusa = prusa_values()[fp::chamber_max]; prusa != fp::none && prusa > 0) {
+                config.max_value = std::min(config.max_value, float(prusa)); // chamber_limit() garde le plus bas : plus haut, ignoré
+            }
         }
         return config;
     }
@@ -141,7 +154,7 @@ MI_PRESET::MI_PRESET(uint8_t list_index)
     const PresetFilamentType t = preset_filament_types[list_index];
     const FilamentTypeParameters p = FilamentType(t).parameters();
     char changed[24] = "";
-    if (override_of(t).any()) {
+    if (override_of(t).any() || any_priority(t)) {
         strcpy(changed, " \xC2\xB7 ");
         _("modified").copyToRAM(changed + strlen(changed), sizeof(changed) - strlen(changed));
     }
@@ -225,8 +238,9 @@ void MI_PRESET_FIELD::click(IWindowMenu &menu) {
     }
     const fp::Override o = fp::with(override_of(current), field, value, prusa_values());
     set_override(current, o);
-    // La chambre modifiée passe devant le fichier ; buse et plateau seulement si l'on coche leur case (retour du 20/12)
-    if (field == fp::chamber_target || !o.modified(field)) {
+    // La chambre modifiée passe devant le fichier ; buse et plateau seulement si l'on coche leur case (retour du 20/12) :
+    // une case cochée à la main n'est pas décochée par une valeur remise à celle de Prusa
+    if (field == fp::chamber_target) {
         set_priority(field, o.modified(field));
     }
     update_label();
@@ -247,7 +261,17 @@ void MI_PRESET_PRIORITY::Loop() {
 }
 
 MI_PRESET_RESTORE::MI_PRESET_RESTORE()
-    : IWindowMenuItem(_("Restore Prusa value\nOne value or the whole preset"), &img::arrow_left_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : IWindowMenuItem(_("Restore Prusa value\nOne value or the whole preset"), &img::arrow_left_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {
+    set_enabled(modified());
+}
+
+bool MI_PRESET_RESTORE::modified() const {
+    return override_of(current).any() || any_priority(current);
+}
+
+void MI_PRESET_RESTORE::Loop() {
+    set_enabled(modified()); // grisé tant que rien n'est à rétablir (valeur ou case) : l'écran ne montrerait que du gris
+}
 
 void MI_PRESET_RESTORE::click(IWindowMenu &) {
     open_screen<ScreenPresetRestore>();
@@ -275,7 +299,11 @@ MI_PRESET_RESET::MI_PRESET_RESET(uint8_t field)
 
 bool MI_PRESET_RESET::modified() const {
     const fp::Override o = override_of(current);
-    return field == fp::field_count ? o.any() : o.modified(fp::Field(field));
+    if (field == fp::field_count) {
+        return o.any() || any_priority(current);
+    }
+    const pp::Param p = param_of(fp::Field(field));
+    return o.modified(fp::Field(field)) || (p != pp::param_count && pp::enabled(p, current));
 }
 
 void MI_PRESET_RESET::Loop() {

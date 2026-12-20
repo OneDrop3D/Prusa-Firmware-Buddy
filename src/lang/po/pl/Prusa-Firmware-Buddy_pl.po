@@ -10431,16 +10431,8 @@ msgid "pressed on %d (free %d s)"
 msgstr "docisk na %d (wolny za %d s)"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
-msgid ""
-"XY squareness\n"
-"Fixes a frame that is not square"
-msgstr ""
-"Prostopadłość XY\n"
-"Koryguje ramę, która nie jest prosta"
-
-#: src/gui/od3d/screen_skew_od3d.cpp
-msgid "XY squareness"
-msgstr "Kąt XY"
+msgid "XY skew\nFixes a frame that is not square"
+msgstr "Skos XY\nKoryguje ramę, która nie jest prosta"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid ""
@@ -11910,8 +11902,8 @@ msgid "Min temperature per spool, °C (material):"
 msgstr "Min. temp. na szpulę, °C (materiał):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Vibrations"
-msgstr "Drgania"
+msgid "Vibrations vs no filter"
+msgstr "Drgania wzgl. braku filtra"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "(estimated)"
@@ -13261,7 +13253,7 @@ msgstr ""
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
 msgid ""
-"Accelerometer check\n"
+"Accelerometer mount\n"
 "Flat and firm, ~%d min"
 msgstr ""
 "Montaż akcelerometru\n"
@@ -15136,12 +15128,12 @@ msgstr "Kalib."
 
 msgid ""
 "The printer does not talk to the MMU during its USB update: no filament "
-"would be loaded. Reopen that screen from the header, press Finish, then "
+"would be loaded. Reopen that screen from the header, press ABORT, then "
 "print again."
 msgstr ""
 "Drukarka nie komunikuje się z MMU podczas jego aktualizacji USB: filament "
 "nie zostałby załadowany. Otwórz ten ekran ponownie z nagłówka, naciśnij "
-"Zakończ i ponów wydruk."
+"PRZERWIJ i ponów wydruk."
 
 msgid "Unlock the printer"
 msgstr "Zdejmij ograniczenia"
@@ -15388,3 +15380,9 @@ msgid ""
 msgstr ""
 "Slot %d: %d g\n"
 "kończy się"
+
+msgid "Go back to Prusa's damping? The measured damping is forgotten."
+msgstr "Wrócić do tłumienia Prusa? Zmierzone tłumienie zostanie zapomniane."
+
+msgid "Reset the XY correction to zero? The test piece must be printed and measured again."
+msgstr "Wyzerować korekcję XY? Element testowy trzeba wydrukować i zmierzyć ponownie."

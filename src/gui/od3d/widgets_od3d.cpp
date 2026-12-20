@@ -539,7 +539,9 @@ screen_init_variant Screen::GetCurrentState() const {
         if (w->IsFocused()) {
             // Pas un onglet : on quitte l'écran par lui, et au retour son focus restait sur « Réglages » alors qu'on était
             // dans l'Accueil (retour du 22/11) ; l'écran revient alors avec son focus de départ
-            state.SetPosition(style::inside(style::tab_bar_rect, w->GetRect()) ? place_none : uint16_t(ranks[head] | (head ? place_in_header : 0)));
+            // Sous un dialogue (déjà inscrit à l'écran, NAV-2) : l'onglet garde son rang, sinon rien n'a le focus à la fermeture
+            const bool leaving = style::inside(style::tab_bar_rect, w->GetRect()) && !GetFirstDialog();
+            state.SetPosition(leaving ? place_none : uint16_t(ranks[head] | (head ? place_in_header : 0)));
             break;
         }
         ++ranks[head];

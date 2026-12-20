@@ -10626,16 +10626,8 @@ msgid "pressed on %d (free %d s)"
 msgstr "auf %d gepresst (frei in %d s)"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
-msgid ""
-"XY squareness\n"
-"Fixes a frame that is not square"
-msgstr ""
-"XY-Rechtwinkligkeit\n"
-"Korrigiert unrechten Rahmen"
-
-#: src/gui/od3d/screen_skew_od3d.cpp
-msgid "XY squareness"
-msgstr "XY-Winkel"
+msgid "XY skew\nFixes a frame that is not square"
+msgstr "XY-Winkel\nKorrigiert unrechten Rahmen"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid ""
@@ -12114,8 +12106,8 @@ msgid "Min temperature per spool, °C (material):"
 msgstr "Min.-Temp. je Spule, °C (Material):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Vibrations"
-msgstr "Vibr."
+msgid "Vibrations vs no filter"
+msgstr "Vibr. vs. ohne Filter"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "(estimated)"
@@ -13468,7 +13460,7 @@ msgstr ""
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
 msgid ""
-"Accelerometer check\n"
+"Accelerometer mount\n"
 "Flat and firm, ~%d min"
 msgstr ""
 "Beschl.-Messer prüfen\n"
@@ -15347,12 +15339,12 @@ msgstr "Kalib."
 
 msgid ""
 "The printer does not talk to the MMU during its USB update: no filament "
-"would be loaded. Reopen that screen from the header, press Finish, then "
+"would be loaded. Reopen that screen from the header, press ABORT, then "
 "print again."
 msgstr ""
 "Der Drucker spricht während des USB-Updates nicht mit der MMU: Es würde kein"
 " Filament geladen. Öffnen Sie den Bildschirm über die Kopfzeile, drücken Sie"
-" Beenden und starten Sie den Druck neu."
+" ABBRUCH und starten Sie den Druck neu."
 
 msgid "Unlock the printer"
 msgstr "Drucker entdrosseln"
@@ -15599,3 +15591,9 @@ msgid ""
 msgstr ""
 "Slot %d: %d g\n"
 "fast leer"
+
+msgid "Go back to Prusa's damping? The measured damping is forgotten."
+msgstr "Zurück zur Prusa-Dämpfung? Die gemessene Dämpfung wird verworfen."
+
+msgid "Reset the XY correction to zero? The test piece must be printed and measured again."
+msgstr "XY-Korrektur auf null setzen? Das Testteil muss neu gedruckt und gemessen werden."

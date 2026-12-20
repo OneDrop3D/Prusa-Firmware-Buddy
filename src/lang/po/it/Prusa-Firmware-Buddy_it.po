@@ -10540,16 +10540,8 @@ msgid "pressed on %d (free %d s)"
 msgstr "premuto su %d (libero %d s)"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
-msgid ""
-"XY squareness\n"
-"Fixes a frame that is not square"
-msgstr ""
-"Squadratura XY\n"
-"Corregge un telaio non squadrato"
-
-#: src/gui/od3d/screen_skew_od3d.cpp
-msgid "XY squareness"
-msgstr "Squadr. XY"
+msgid "XY skew\nFixes a frame that is not square"
+msgstr "Squadr. XY\nCorregge un telaio non squadrato"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid ""
@@ -12026,8 +12018,8 @@ msgid "Min temperature per spool, °C (material):"
 msgstr "Temp. minima per bobina, °C (materiale):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Vibrations"
-msgstr "Vibrazioni"
+msgid "Vibrations vs no filter"
+msgstr "Vibrazioni vs senza filtro"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "(estimated)"
@@ -13390,7 +13382,7 @@ msgstr ""
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
 msgid ""
-"Accelerometer check\n"
+"Accelerometer mount\n"
 "Flat and firm, ~%d min"
 msgstr ""
 "Montaggio accelerometro\n"
@@ -15280,12 +15272,12 @@ msgstr "Calib."
 
 msgid ""
 "The printer does not talk to the MMU during its USB update: no filament "
-"would be loaded. Reopen that screen from the header, press Finish, then "
+"would be loaded. Reopen that screen from the header, press ABORT, then "
 "print again."
 msgstr ""
 "La stampante non parla con l'MMU durante l'aggiornamento USB: non verrebbe "
 "caricato alcun filamento. Riapri quella schermata dall'intestazione, premi "
-"Fine e riavvia la stampa."
+"INTERROMPI e riavvia la stampa."
 
 msgid "Unlock the printer"
 msgstr "Sbriglia la stampante"
@@ -15532,3 +15524,9 @@ msgid ""
 msgstr ""
 "Slot %d: %d g\n"
 "in esaurimento"
+
+msgid "Go back to Prusa's damping? The measured damping is forgotten."
+msgstr "Tornare allo smorzamento Prusa? Lo smorzamento misurato viene dimenticato."
+
+msgid "Reset the XY correction to zero? The test piece must be printed and measured again."
+msgstr "Azzerare la correzione XY? Il pezzo di prova va stampato e misurato di nuovo."

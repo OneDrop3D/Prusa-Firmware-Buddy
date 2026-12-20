@@ -186,7 +186,7 @@ void ScreenFanResponse::show_info() {
         break;
     }
     case Status::stopped:
-        show_note(*this, model.foot, note_text, _("Stopped"));
+        show_note(*this, model.foot, note_text, _("Measurement cancelled."));
         break;
     case Status::printing:
         show_note(*this, model.foot, note_text, _("Not while printing."), style::Tone::warning);
@@ -228,7 +228,7 @@ void ScreenFanResponse::update() {
         show_info();
     }
     const bool busy = now_running || pending;
-    show_action(*this, model.foot, action, busy, busy || !marlin_client::is_printing(), N_("Start"), &img::print_16x16);
+    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !calibration_assistant_active()), N_("Start"), &img::print_16x16);
     spin_note(*this, model.chrome, model.foot);
 }
 

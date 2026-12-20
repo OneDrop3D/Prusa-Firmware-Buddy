@@ -20,6 +20,12 @@ struct Axis {
 };
 inline std::array<Axis, 2> axes; ///< X, Y
 
+/// Au départ d'une mesure : les courbes de la précédente ne s'affichent plus (CAL-11)
+inline void forget() {
+    axes[0].count = 0;
+    axes[1].count = 0;
+}
+
 /// Fil de Marlin, à chaque fréquence ; le premier point de X commence une nouvelle mesure
 inline void add(uint8_t axis, size_t i, float gain2) {
     if (i == 0 && axis == 0) {

@@ -138,7 +138,7 @@ public:
         : FramePrompt(parent, Phase::file_error, map_print_preview_phase_to_error_code) {
 #if HAS_MMU2()
         if (od3d::mmu_usb::active()) {
-            set_texts(_("MMU USB update"), _("The printer does not talk to the MMU during its USB update: no filament would be loaded. Reopen that screen from the header, press Finish, then print again."));
+            set_texts(_("MMU USB update"), _("The printer does not talk to the MMU during its USB update: no filament would be loaded. Reopen that screen from the header, press ABORT, then print again."));
         }
 #endif
     }

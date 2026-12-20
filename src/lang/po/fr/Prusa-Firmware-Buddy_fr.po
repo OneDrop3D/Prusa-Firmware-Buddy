@@ -10489,12 +10489,8 @@ msgid "pressed on %d (free %d s)"
 msgstr "serré sur %d (libre %d s)"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
-msgid "XY squareness\nFixes a frame that is not square"
+msgid "XY skew\nFixes a frame that is not square"
 msgstr "Équerrage XY\nCorrige un cadre qui n'est pas d'équerre"
-
-#: src/gui/od3d/screen_skew_od3d.cpp
-msgid "XY squareness"
-msgstr "Équerrage XY"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid "Test piece\nPrint a 100 mm square, then measure it"
@@ -11711,8 +11707,8 @@ msgid "Min temperature per spool, °C (material):"
 msgstr "Température min par bobine, °C (matière) :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Vibrations"
-msgstr "Vibrations"
+msgid "Vibrations vs no filter"
+msgstr "Vibrations avec filtre"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "(estimated)"
@@ -12855,7 +12851,7 @@ msgstr ", max %d °C"
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 #, c-format
 msgid "chamber %d°C"
-msgstr "chambre %d °C"
+msgstr "chambre %d°C"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 #, c-format
@@ -12904,7 +12900,7 @@ msgstr "Retirez l'accéléromètre de la buse. Vérifiez ensuite que le plateau 
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
-msgid "Accelerometer check\nFlat and firm, ~%d min"
+msgid "Accelerometer mount\nFlat and firm, ~%d min"
 msgstr "Pose de l'accéléromètre\nÀ plat et bien serré, ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -14711,8 +14707,8 @@ msgstr "Dilat."
 msgid "Calib."
 msgstr "Calib."
 
-msgid "The printer does not talk to the MMU during its USB update: no filament would be loaded. Reopen that screen from the header, press Finish, then print again."
-msgstr "L'imprimante ne parle pas au MMU pendant sa mise à jour USB : aucun filament ne serait chargé. Rouvrez cet écran depuis l'en-tête, touchez Terminer, puis relancez l'impression."
+msgid "The printer does not talk to the MMU during its USB update: no filament would be loaded. Reopen that screen from the header, press ABORT, then print again."
+msgstr "L'imprimante ne parle pas au MMU pendant sa mise à jour USB : aucun filament ne serait chargé. Rouvrez cet écran depuis l'en-tête, touchez ABANDONNER, puis relancez l'impression."
 
 msgid "Unlock the printer"
 msgstr "Débrider l'imprimante"
@@ -14951,3 +14947,11 @@ msgid ""
 msgstr ""
 "Emplacement %d : %d g\n"
 "presque vide"
+
+#: src/gui/od3d/screen_damping_od3d.cpp
+msgid "Go back to Prusa's damping? The measured damping is forgotten."
+msgstr "Revenir à l'amortissement de Prusa ? L'amortissement mesuré est oublié."
+
+#: src/gui/od3d/screen_skew_od3d.cpp
+msgid "Reset the XY correction to zero? The test piece must be printed and measured again."
+msgstr "Remettre la correction XY à zéro ? Il faudra réimprimer et mesurer la pièce de mesure."

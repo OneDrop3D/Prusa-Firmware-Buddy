@@ -33,7 +33,7 @@ const char *nozzle_expansion_result_text(nozzle_expansion::Status status) {
     case Status::saved:
         return N_("Saved for this nozzle: Z follows it from now on. The saved bed mesh is cleared.");
     case Status::stopped:
-        return N_("Stopped");
+        return N_("Measurement cancelled.");
     case Status::printing:
         return N_("Not while printing.");
     case Status::filament:

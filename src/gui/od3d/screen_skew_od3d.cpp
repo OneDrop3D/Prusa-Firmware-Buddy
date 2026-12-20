@@ -57,7 +57,7 @@ namespace {
 // ---- Élément de « Fonctions OneDrop3D » ----
 
 MI_SKEW_XY::MI_SKEW_XY()
-    : IWindowMenuItem(_("XY squareness\nFixes a frame that is not square"), &img::move_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : IWindowMenuItem(_("XY skew\nFixes a frame that is not square"), &img::move_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
 void MI_SKEW_XY::click(IWindowMenu &) {
     open_screen<ScreenSkew>();
@@ -167,7 +167,10 @@ MI_SKEW_RESET::MI_SKEW_RESET()
     : IWindowMenuItem(_("Reset to zero"), &img::cycle_16x16, enabled_unless_printing(), is_hidden_t::no) {}
 
 void MI_SKEW_RESET::click(IWindowMenu &) {
-    try_gcode("M852 I0");
+    // CAL-5 : la pièce est à réimprimer et à mesurer : la question d'abord, « Non » d'office
+    if (MsgBoxQuestion(_("Reset the XY correction to zero? The test piece must be printed and measured again."), Responses_YesNo, 1) == Response::Yes) {
+        try_gcode("M852 I0");
+    }
 }
 
 void MI_SKEW_RESET::Loop() {
@@ -175,6 +178,6 @@ void MI_SKEW_RESET::Loop() {
 }
 
 ScreenSkew::ScreenSkew()
-    : BasicScreenMenu(_("XY squareness")) {}
+    : BasicScreenMenu(_("XY skew")) {}
 
 } // namespace od3d

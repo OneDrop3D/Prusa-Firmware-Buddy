@@ -528,7 +528,7 @@ void row(Canvas &c, Rect16 r, const RowSpec &spec, State st, Edge edge) {
         c.fill(layout::top(r, style::line_w), style::line);
     }
     if (spec.selected) {
-        body(c, r, skin(Look::selected, {}, c.ground()));
+        body(c, r, skin(Look::selected, State { .focused = st.focused }, c.ground())); // le choix éclairci quand la molette y est
     }
     const Rect16 inner = first ? r : layout::below(r, style::line_w, 0);
     const int cy = inner.Top() + inner.Height() / 2;
@@ -989,7 +989,7 @@ namespace {
         const island::Face &f = ch.island;
         if (f.kind == Kind::preheat) {
             c.icon(point_i16_t { mark.Left(), mark.Top() }, img::nozzle_16x16);
-        } else if (island::spins(f.kind)) {
+        } else if (island::spins(f.kind) && f.tone != island::Tone::waiting) { // en attente (plateau à nettoyer) : anneau fixe, gris
             spinner(c, mark, ch.spin);
         } else {
             Color arc = style::accent;

@@ -10322,16 +10322,8 @@ msgid "pressed on %d (free %d s)"
 msgstr "přit. na %d (volno za %d s)"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
-msgid ""
-"XY squareness\n"
-"Fixes a frame that is not square"
-msgstr ""
-"Kolmost XY\n"
-"Opravuje nekolmý rám"
-
-#: src/gui/od3d/screen_skew_od3d.cpp
-msgid "XY squareness"
-msgstr "Kolmost XY"
+msgid "XY skew\nFixes a frame that is not square"
+msgstr "Zkosení XY\nOpravuje nekolmý rám"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid ""
@@ -11800,8 +11792,8 @@ msgid "Min temperature per spool, °C (material):"
 msgstr "Min. teplota na cívku, °C (materiál):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Vibrations"
-msgstr "Vibrace"
+msgid "Vibrations vs no filter"
+msgstr "Vibrace vs bez filtru"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "(estimated)"
@@ -13148,7 +13140,7 @@ msgstr ""
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
 msgid ""
-"Accelerometer check\n"
+"Accelerometer mount\n"
 "Flat and firm, ~%d min"
 msgstr ""
 "Uchycení akcelerometru\n"
@@ -15022,12 +15014,12 @@ msgstr "Kalib."
 
 msgid ""
 "The printer does not talk to the MMU during its USB update: no filament "
-"would be loaded. Reopen that screen from the header, press Finish, then "
+"would be loaded. Reopen that screen from the header, press ABORT, then "
 "print again."
 msgstr ""
 "Tiskárna s MMU během její USB aktualizace nekomunikuje: žádný"
 " filament by se nezavedl. Otevřete tu obrazovku znovu ze záhlaví,"
-" stiskněte Konec a spusťte tisk znovu."
+" stiskněte ZRUŠIT a spusťte tisk znovu."
 
 msgid "Unlock the printer"
 msgstr "Zrušit omezení"
@@ -15274,3 +15266,9 @@ msgid ""
 msgstr ""
 "Slot %d: %d g\n"
 "dochází"
+
+msgid "Go back to Prusa's damping? The measured damping is forgotten."
+msgstr "Vrátit se k tlumení Prusa? Změřené tlumení se zapomene."
+
+msgid "Reset the XY correction to zero? The test piece must be printed and measured again."
+msgstr "Vynulovat korekci XY? Zkušební díl bude nutné znovu vytisknout a změřit."

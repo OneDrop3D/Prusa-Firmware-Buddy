@@ -41,7 +41,7 @@ namespace {
         const bool empty = m.file != HomeModel::File::file || m.no_thumb;
         c.round(home_thumb, style::radius_small, empty && m.scene ? style::canvas : style::thumb_back);
         if (empty && !m.scene) {
-            c.icon(point_i16_t { int16_t(home_thumb.Left() + (home_thumb.Width() - style::icon) / 2), int16_t(home_thumb.Top() + (home_thumb.Height() - style::icon) / 2) }, img::folder_full_16x16);
+            c.icon(point_i16_t { int16_t(home_thumb.Left() + (home_thumb.Width() - style::icon) / 2), int16_t(home_thumb.Top() + (home_thumb.Height() - style::icon) / 2) }, m.file == HomeModel::File::file ? img::print_16x16 : img::folder_full_16x16);
         }
         ui::label(c, home_latest, ui::tr(N_("Latest file")), style::font_body, style::text_muted);
         const ui::Text line = m.file == HomeModel::File::file ? m.name

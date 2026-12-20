@@ -10548,16 +10548,8 @@ msgid "pressed on %d (free %d s)"
 msgstr "apretado en %d (libre %d s)"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
-msgid ""
-"XY squareness\n"
-"Fixes a frame that is not square"
-msgstr ""
-"Escuadra XY\n"
-"Corrige un marco que no está a escuadra"
-
-#: src/gui/od3d/screen_skew_od3d.cpp
-msgid "XY squareness"
-msgstr "Escuadra XY"
+msgid "XY skew\nFixes a frame that is not square"
+msgstr "Escuadra XY\nCorrige un marco que no está a escuadra"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid ""
@@ -12037,8 +12029,8 @@ msgid "Min temperature per spool, °C (material):"
 msgstr "Temp. mín. por bobina, °C (material):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Vibrations"
-msgstr "Vibración"
+msgid "Vibrations vs no filter"
+msgstr "Vibración frente a sin filtro"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "(estimated)"
@@ -13399,7 +13391,7 @@ msgstr ""
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
 msgid ""
-"Accelerometer check\n"
+"Accelerometer mount\n"
 "Flat and firm, ~%d min"
 msgstr ""
 "Montaje acelerómetro\n"
@@ -15283,12 +15275,12 @@ msgstr "Calib."
 
 msgid ""
 "The printer does not talk to the MMU during its USB update: no filament "
-"would be loaded. Reopen that screen from the header, press Finish, then "
+"would be loaded. Reopen that screen from the header, press ABORT, then "
 "print again."
 msgstr ""
 "La impresora no habla con el MMU durante su actualización USB: no se "
 "cargaría ningún filamento. Vuelve a abrir esa pantalla desde la cabecera, "
-"pulsa Terminar y reinicia la impresión."
+"pulsa ABORTAR y reinicia la impresión."
 
 msgid "Unlock the printer"
 msgstr "Liberar la impresora"
@@ -15535,3 +15527,9 @@ msgid ""
 msgstr ""
 "Ranura %d: %d g\n"
 "casi vacía"
+
+msgid "Go back to Prusa's damping? The measured damping is forgotten."
+msgstr "¿Volver al amortiguamiento de Prusa? Se olvida el amortiguamiento medido."
+
+msgid "Reset the XY correction to zero? The test piece must be printed and measured again."
+msgstr "¿Poner a cero la corrección XY? Habrá que volver a imprimir y medir la pieza de prueba."

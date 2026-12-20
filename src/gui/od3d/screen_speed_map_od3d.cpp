@@ -126,7 +126,7 @@ void ScreenSpeedMap::show_info() {
         break;
     }
     case Status::stopped:
-        show_note(*this, model.foot, note_text, _("Stopped"));
+        show_note(*this, model.foot, note_text, _("Measurement cancelled."));
         break;
     case Status::printing:
         show_note(*this, model.foot, note_text, _("Not while printing."), style::Tone::warning);

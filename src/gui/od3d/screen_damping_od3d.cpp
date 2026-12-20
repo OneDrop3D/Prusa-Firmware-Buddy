@@ -172,7 +172,7 @@ void ScreenDamping::show_info() {
         break;
     }
     case Status::stopped:
-        show_note(*this, model.foot, note_text, _("Stopped"));
+        show_note(*this, model.foot, note_text, _("Measurement cancelled."));
         break;
     case Status::printing:
         show_note(*this, model.foot, note_text, _("Not while printing."), style::Tone::warning);
@@ -229,7 +229,7 @@ void ScreenDamping::update() {
         can_apply |= damping::applicable(res) && differs(res.zeta, current_zeta(a));
         can_restore |= differs(current_zeta(a), prusa_zeta(a));
     }
-    show_action(*this, model.foot, action, busy, busy || !marlin_client::is_printing(), N_("Start"), &img::print_16x16);
+    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !calibration_assistant_active()), N_("Start"), &img::print_16x16);
     enable_button(*this, model.foot, apply_button, 1, can_edit && can_apply);
     enable_button(*this, model.foot, prusa_button, 2, can_edit && can_restore);
     spin_note(*this, model.chrome, model.foot);
@@ -290,8 +290,13 @@ void ScreenDamping::windowEvent(window_t *sender, GUI_event_t event, void *param
             } else {
                 start();
             }
-        } else if (tag == tag_foot + 1 || tag == tag_foot + 2) {
-            apply(tag == tag_foot + 1);
+        } else if (tag == tag_foot + 1) {
+            apply(true);
+        } else if (tag == tag_foot + 2) {
+            // CAL-5 : la mesure (4 min, accéléromètre à fixer) est perdue : la question d'abord, « Non » d'office
+            if (MsgBoxQuestion(_("Go back to Prusa's damping? The measured damping is forgotten."), Responses_YesNo, 1) == Response::Yes) {
+                apply(false);
+            }
         }
         update();
         return;

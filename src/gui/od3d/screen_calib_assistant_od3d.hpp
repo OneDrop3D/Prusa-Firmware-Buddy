@@ -17,6 +17,7 @@
 #include <optional>
 #include <utility>
 #include <feature/od3d/calib_registry_od3d.hpp>
+#include <WindowMenuItems.hpp>
 #include <i_window_menu_item.hpp>
 #include <option/has_input_shaper_calibration.h>
 #include <option/has_manual_belt_tuning.h>
@@ -49,6 +50,10 @@ void calibration_follow();
 /// Avant d'arrêter une mesure depuis son écran : vrai hors série (l'écran l'arrête). Pendant une série, demande
 /// confirmation, puis l'assistant passe l'étape lui-même si elle n'a pas changé (CALIB-4) : faux, l'écran n'arrête rien
 bool confirm_stop_measure();
+
+/// Pendant que les courbes de l'input shaper sont à l'écran, `update()` de l'assistant ne tourne pas : le « Abandonner » de
+/// l'assistant de Prusa, demandé par « Annuler », s'y poursuit d'ici, à chaque tour (CAL-10)
+void keep_wizard_aborted();
 #else
 // Pas d'assistant : les écrans de mesure à l'accéléromètre s'arrêtent sans question
 inline bool calibration_prompt_at_boot() { return false; }
@@ -57,6 +62,7 @@ inline string_view_utf8 calibration_assistant_name() { return string_view_utf8::
 inline bool calibration_series_running() { return false; }
 inline void calibration_follow() {}
 inline bool confirm_stop_measure() { return true; }
+inline void keep_wizard_aborted() {}
 #endif
 
 /// L'assistant (T107 : page draw_assistant). Une tuile par test du registre : nom à gauche, pastille d'état à droite
@@ -145,13 +151,13 @@ public:
     void click(IWindowMenu &) override;
 };
 
-/// Réglages › Fonctions OneDrop3D › « Accéléromètre disponible » : Non / Oui (jamais répondu : Non, l'assistant demande)
-class MI_ACCELEROMETER final : public MenuItemSwitch {
+/// Réglages › Fonctions OneDrop3D › « Accéléromètre disponible » : interrupteur (jamais répondu : Non, l'assistant demande)
+class MI_ACCELEROMETER final : public WI_ICON_SWITCH_OFF_ON_t {
 public:
     MI_ACCELEROMETER();
 
 protected:
-    bool on_item_selected(const OnItemSelectedArgs &args) override;
+    void OnChange(size_t old_index) override;
 };
 
 } // namespace od3d

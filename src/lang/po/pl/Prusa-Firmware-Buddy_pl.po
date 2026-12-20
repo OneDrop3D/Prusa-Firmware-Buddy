@@ -10303,7 +10303,7 @@ msgstr "docisk na %d"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "MMU settings"
-msgstr "Ustaw. MMU"
+msgstr "Ustawienia MMU"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "1 · Remove"
@@ -10771,7 +10771,7 @@ msgstr "Chłodzenie"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Free heating"
-msgstr "Wolne grzanie"
+msgstr "Swobodne grzanie"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Measuring losses (fan)"
@@ -10847,16 +10847,16 @@ msgid ""
 "Step\n"
 "Bed drop at each step"
 msgstr ""
-"Stopień\n"
-"Spadek temp. stołu na każdym stopniu"
+"Krok\n"
+"Spadek temp. stołu na każdym kroku"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid ""
 "Step length\n"
 "Minutes between two steps"
 msgstr ""
-"Czas stopnia\n"
-"Minuty między stopniami"
+"Czas kroku\n"
+"Minuty między krokami"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid ""
@@ -10912,7 +10912,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid "Clean resume"
-msgstr "Czyste wznów"
+msgstr "Czyste wznowienie"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Min. temperature"
@@ -10942,7 +10942,7 @@ msgstr "Trwa inny pomiar."
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Too few steps: nothing saved."
-msgstr "Za mało stopni: nic nie zapisano."
+msgstr "Za mało kroków: nic nie zapisano."
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid ""
@@ -11325,7 +11325,7 @@ msgstr "Muzyka"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Hit test"
-msgstr "Test ud."
+msgstr "Test uderz."
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "probing"
@@ -11581,7 +11581,7 @@ msgstr "Postój dyszy"
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid "Chamber minimum"
-msgstr "Komora minimalna"
+msgstr "Komora min."
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid "Chamber maximum"
@@ -11723,7 +11723,7 @@ msgstr "MMU odrzuciło polecenie bootloadera. Ponów."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Not an MMU3 board: nothing written."
-msgstr "To nie płyta MMU3: nic nie zapisano."
+msgstr "To nie płytka MMU3: nic nie zapisano."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Read-back differs at"
@@ -11784,7 +11784,7 @@ msgstr "Zdejmij silikonową skarpetę z dyszy."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Firmly attach the accelerometer to the nozzle and plug it into the board, then Continue."
-msgstr "Mocno zamocuj akcelerometr na dyszy i podłącz do płyty, potem Kontynuuj."
+msgstr "Mocno zamocuj akcelerometr na dyszy i podłącz do płyty głównej, potem Kontynuuj."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
@@ -11812,11 +11812,11 @@ msgstr "Przed:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Vibrations vs no filter (estimated):"
-msgstr "Drgania względem braku filtra (szac.):"
+msgstr "Falowanie względem braku filtra (szac.):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Vibrations vs before (estimated):"
-msgstr "Drgania względem stanu przed (szac.):"
+msgstr "Falowanie względem stanu przed (szac.):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Motor vibrations (measured by Prusa):"
@@ -11828,7 +11828,7 @@ msgstr "Tłumienie:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Cycles to damp ringing to 5% (estimated):"
-msgstr "Cykle do stłumienia drgań do 5% (szac.):"
+msgstr "Cykle do stłumienia falowania do 5% (szac.):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Critical speeds:"
@@ -11923,7 +11923,7 @@ msgstr "Czas narastania"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan speed"
-msgstr "Obroty wentylatora"
+msgstr "Obroty went. wydruku"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan response"
@@ -11932,11 +11932,11 @@ msgstr "Reakcja wentylatora"
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 #, c-format
 msgid "Measuring the print fan... %d%%"
-msgstr "Pomiar wentylatora... %d%%"
+msgstr "Pomiar went. wydruku... %d%%"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan started at full speed, no filament or heating (about 8 s). Sets the fan lead."
-msgstr "Wentylator uruchomiony na pełną moc, bez filamentu i grzania (ok. 8 s). Ustawia wyprzedzenie wentylatora."
+msgstr "Wentylator wydruku uruchomiony na pełną moc, bez filamentu i grzania (ok. 8 s). Ustawia wyprzedzenie wentylatora wydruku."
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 #, c-format
@@ -11952,12 +11952,12 @@ msgid ""
 "Print fan response\n"
 "Measured, sets the fan lead"
 msgstr ""
-"Reakcja wentylatora\n"
+"Reakcja went. wydruku\n"
 "Zmierzona, ustawia wyprzedzenie"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Print fan rise time:"
-msgstr "Narastanie wentylatora:"
+msgstr "Narastanie went. wydruku:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Fan lead applied:"
@@ -11965,7 +11965,7 @@ msgstr "Zastosowane wyprzedzenie:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "print fan"
-msgstr "wentylator"
+msgstr "wentylator wydruku"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "lead"
@@ -11997,7 +11997,7 @@ msgstr "Odrzucono: sondowania zbyt rozrzucone. Wyczyść końcówkę dyszy i st�
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Rejected: steps off the line. Retry with the printer warm."
-msgstr "Odrzucono: stopnie poza prostą. Spróbuj z ciepłą drukarką."
+msgstr "Odrzucono: kroki poza prostą. Spróbuj z ciepłą drukarką."
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Rejected: implausible slope. Nothing changed."
@@ -12101,11 +12101,11 @@ msgstr "Przysp. linii (szac.)"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Jump steps"
-msgstr "Stopnie"
+msgstr "Kroki"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Slot %d · Accel."
-msgstr "Slot %d · Skok"
+msgstr "Slot %d · Przysp."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Extruder jump %s mm/s (%d/%d)"
@@ -12118,7 +12118,7 @@ msgstr "Zapisano bezpieczny skok: %s mm/s. Usuń wypchnięty filament."
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Stalled from the first step: nothing saved. Check the extruder."
 msgstr ""
-"Zatrzymanie od pierwszego stopnia: nic nie zapisano. Sprawdź ekstruder."
+"Zatrzymanie od pierwszego kroku: nic nie zapisano. Sprawdź ekstruder."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid ""
@@ -12443,7 +12443,7 @@ msgstr "Slot %d wypchnięty do czujnika głowicy i z powrotem"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Print fan off, then 100%%: spin-up timed"
-msgstr "Wentylator wył., potem 100%%: pomiar rozruchu"
+msgstr "Went. wydruku wył., potem 100%%: pomiar rozruchu"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Measured: rise time %d ms"
@@ -12511,7 +12511,7 @@ msgstr "Głowica nieruchoma: szum akcelerometru"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: short moves at %d mm/s2, ringing after the stop"
-msgstr "Oś %c: krótkie ruchy przy %d mm/s2, drgania po zatrzymaniu"
+msgstr "Oś %c: krótkie ruchy przy %d mm/s2, falowanie po zatrzymaniu"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Measured: axis %c up to %d mm/s2"
@@ -12630,7 +12630,7 @@ msgid ""
 "No touch, knob or job, 1 to 240 min"
 msgstr ""
 "Opóźnienie\n"
-"Bez dotyku i zadań, 1-240 min"
+"Bez dotyku/pokrętła/zadań, 1-240 min"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Sleep delay"
@@ -12702,11 +12702,11 @@ msgstr "Szum spoczynku:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Ringing removed by the filter:"
-msgstr "Drgania usunięte przez filtr:"
+msgstr "Falowanie usunięte przez filtr:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "--: no filter on this axis, or no ringing even without it."
-msgstr "--: brak filtra na tej osi lub brak drgań nawet bez niego."
+msgstr "--: brak filtra na tej osi lub brak falowania nawet bez niego."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Finished: %d OK, %d failed, %d skipped."
@@ -12754,7 +12754,7 @@ msgstr "Oś %c: te same ruchy bez filtra"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: the filter removes %d%% of the ringing"
-msgstr "Oś %c: filtr usuwa %d%% drgań"
+msgstr "Oś %c: filtr usuwa %d%% falowania"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "New in this firmware. Tests: %d, ~%d min"
@@ -12770,7 +12770,7 @@ msgstr "Wentylator wydruku: brak odczytu obrotów przy 100%% (%d RPM). Sprawdź,
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Print fan rise time: stopped before the end."
-msgstr "Narastanie wentylatora: zatrzymano przed końcem."
+msgstr "Narastanie went. wydruku: zatrzymano przed końcem."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
@@ -12803,7 +12803,7 @@ msgid ""
 "Hit X%d Y%d\n"
 "print paused"
 msgstr ""
-"Uderz. X%d Y%d\n"
+"Uderzenie X%d Y%d\n"
 "wstrzymano"
 
 #: src/gui/od3d/widgets_od3d.cpp
@@ -12886,7 +12886,7 @@ msgid ""
 "Prime inside the infill first"
 msgstr ""
 "Czyste wznowienie\n"
-"Najpierw napełnij dyszę w wypełnieniu"
+"Najpierw napełnia dyszę w wypełnieniu"
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid ""
@@ -13037,7 +13037,7 @@ msgstr "Prędk. %d%%"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Pitch %+d"
-msgstr "Ton %+d"
+msgstr "Wysokość %+d"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Pitch (semitones)"
@@ -13150,7 +13150,7 @@ msgid ""
 "Off: faster, uneven 1st layer"
 msgstr ""
 "Pochłanianie ciepła\n"
-"Wył.: szybciej, nierówna 1. warstwa"
+"Nie: szybciej, nierówna 1. warstwa"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
@@ -13667,7 +13667,7 @@ msgstr "Żadne uderzenie dość silne: max %d g, potrzeba %d g. Stuknij mocniej.
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Hits seen: %d of %d. Retry, with taps 1 s apart."
-msgstr "Wykryte uderzenia: %d z %d. Ponów, co 1 s."
+msgstr "Wykryte uderzenia: %d z %d. Ponów, uderzaj co 1 s."
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Theme added"
@@ -13923,7 +13923,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Setting to be redone."
-msgstr "Ustaw ponownie."
+msgstr "Ustawienie zostanie powtórzone."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "By hand"
@@ -13973,7 +13973,7 @@ msgstr "Są otwarte"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "I removed it"
-msgstr "Zdjąłem go"
+msgstr "Zdjęty"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Is the pen holder staying on?"
@@ -14018,7 +14018,7 @@ msgstr "Ładowanie %d"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Unloading %d"
-msgstr "Rozładunek %d"
+msgstr "Rozładowanie %d"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Preloading %d"
@@ -14060,7 +14060,7 @@ msgstr "Rysowanie"
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "A5 sheet"
-msgstr "Arkusz A5"
+msgstr "Kartka A5"
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "Door open. Remove the pen before starting."
@@ -14360,7 +14360,7 @@ msgid ""
 "Off if it touches on the right at homing"
 msgstr ""
 "Druk 3D z uchwytem pisaka\n"
-"Wył., gdy dotyka z prawej przy bazowaniu"
+"Nie, gdy dotyka z prawej przy bazowaniu"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -15182,7 +15182,7 @@ msgstr "Hist. %.1f um"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Go back to Prusa's model? The measured expansion and the saved bed mesh are forgotten."
-msgstr "Wrócić do modelu Prusa? Zmierzone rozszerzenie i zapisana siatka stołu zostaną zapomniane."
+msgstr "Wrócić do modelu Prusa? Zmierzona rozszerzalność i zapisana siatka stołu zostaną zapomniane."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format

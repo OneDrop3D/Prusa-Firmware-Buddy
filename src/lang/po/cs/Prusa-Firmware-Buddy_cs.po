@@ -10193,7 +10193,7 @@ msgstr "přit. na %d"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "MMU settings"
-msgstr "Nast. MMU"
+msgstr "Nastavení MMU"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "1 · Remove"
@@ -10259,7 +10259,7 @@ msgstr "Krok"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "tap: go there"
-msgstr "klepněte"
+msgstr "klepnutím: přejet"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Not while printing."
@@ -10370,11 +10370,11 @@ msgstr "Soubor"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Playback"
-msgstr "Hraní"
+msgstr "Přehrávání"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Play"
-msgstr "Play"
+msgstr "Přehrát"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Starting..."
@@ -10390,7 +10390,7 @@ msgstr "Hotovo"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Stopped"
-msgstr "Zastav."
+msgstr "Zastaveno"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "File not found"
@@ -11217,7 +11217,7 @@ msgstr "Hudba"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Hit test"
-msgstr "Náraz"
+msgstr "Test nárazu"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "probing"
@@ -11374,7 +11374,7 @@ msgstr "Odmítnuto: filament v selektoru"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Tube under 341 mm: unchanged"
-msgstr "Trubice pod 341 mm: beze změny"
+msgstr "Trubička pod 341 mm: beze změny"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Phase step"
@@ -11780,7 +11780,7 @@ msgstr "Selhalo: senzor nenalezen do 1000 mm"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Tube over 1000 mm (MMU max): unchanged"
-msgstr "Trubice nad 1000 mm (max MMU): beze změny"
+msgstr "Trubička nad 1000 mm (max MMU): beze změny"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Failed: load interrupted (MMU error?)"
@@ -11903,7 +11903,7 @@ msgstr "Model Prusa"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Saved"
-msgstr "Ulož."
+msgstr "Uloženo"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Spread %.1f um"
@@ -12235,7 +12235,7 @@ msgstr "Vynecháno: příště zbývá."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Finished: %d OK, %d failed, %d skipped. Touch a test for its numbers."
-msgstr "Hotovo: %d OK, %d selhalo, %d vynecháno. Klepněte na test pro čísla."
+msgstr "Hotovo: %d OK, chyby: %d, vynecháno: %d. Klepněte na test pro čísla."
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Bed heating to %d°C: %d°C"
@@ -12599,7 +12599,7 @@ msgstr "--: na této ose není filtr, nebo ani bez něj není zvlnění."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Finished: %d OK, %d failed, %d skipped."
-msgstr "Hotovo: %d OK, %d selhalo, %d vynecháno."
+msgstr "Hotovo: %d OK, chyby: %d, vynecháno: %d."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "filter removes"
@@ -12883,7 +12883,7 @@ msgid ""
 "Ultra fast\n"
 "250%"
 msgstr ""
-"Ultra rychlý\n"
+"Ultrarychlý\n"
 "250%"
 
 #: src/gui/od3d/screen_objects_od3d.cpp
@@ -13038,7 +13038,7 @@ msgid ""
 "Off: faster, uneven 1st layer"
 msgstr ""
 "Prohřátí podložky\n"
-"Vyp.: rychlejší, nerovná 1. vrstva"
+"Ne: rychlejší, nerovná 1. vrstva"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
@@ -13300,19 +13300,19 @@ msgid ""
 "Build plate\n"
 "Prusa, Bambu 257 mm, CryoGrip"
 msgstr ""
-"Deska\n"
+"Plát\n"
 "Prusa, Bambu 257 mm, CryoGrip"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "Build plate"
-msgstr "Deska"
+msgstr "Plát"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid ""
 "Plate on the bed\n"
 "Cold plates: cooler bed"
 msgstr ""
-"Deska na podložce\n"
+"Plát na podložce\n"
 "Studená: chladnější podložka"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
@@ -13554,7 +13554,7 @@ msgstr "Žádný náraz dost silný: max %d g, třeba %d g. Ťukněte silněji."
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Hits seen: %d of %d. Retry, with taps 1 s apart."
-msgstr "Zachycené nárazy: %d z %d. Zkuste znovu, po 1 s."
+msgstr "Zachycené nárazy: %d z %d. Zkuste znovu, ťukejte po 1 s."
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Theme added"
@@ -13860,7 +13860,7 @@ msgstr "Jsou otevřená"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "I removed it"
-msgstr "Sundal jsem"
+msgstr "Sundáno"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "Is the pen holder staying on?"
@@ -13873,7 +13873,7 @@ msgstr "Pero zjištěno: %d g."
 
 #: src/gui/od3d/screen_menu_od3d.hpp
 msgid "Temperature control"
-msgstr "Regulace"
+msgstr "Řízení teploty"
 
 #: src/gui/od3d/screen_menu_od3d.hpp
 msgid "Flow boost"
@@ -13947,7 +13947,7 @@ msgstr "Kreslení perem"
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "A5 sheet"
-msgstr "List A5"
+msgstr "Papír A5"
 
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "Door open. Remove the pen before starting."
@@ -14113,7 +14113,7 @@ msgid ""
 "Test without pen.\n"
 "The holder must be empty: the nozzle runs 65 mm above the sheet."
 msgstr ""
-"Zkouška bez pera.\n"
+"Test bez pera.\n"
 "Držák musí být prázdný: tryska jede 65 mm nad papírem."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14138,7 +14138,7 @@ msgid ""
 "Same base, new sheet?\n"
 "No homing, no bed measurement."
 msgstr ""
-"Stejná základna, nový list?\n"
+"Stejná základna, nový papír?\n"
 "Bez homingu a bez měření podložky."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14162,7 +14162,7 @@ msgid ""
 "Remove the base and the sheet.\n"
 "The nozzle will touch the bare bed."
 msgstr ""
-"Odeberte základnu a list.\n"
+"Odeberte základnu a papír.\n"
 "Tryska se dotkne holé podložky."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
@@ -14247,7 +14247,7 @@ msgid ""
 "Off if it touches on the right at homing"
 msgstr ""
 "3D tisk s držákem pera\n"
-"Vyp., pokud se při homingu dotýká vpravo"
+"Ne, pokud se při homingu dotýká vpravo"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""

@@ -159,6 +159,30 @@ TEST_CASE("load_cancel : après une erreur du MMU, « Annuler » arrête encore 
     }
 }
 
+TEST_CASE("load_cancel : préchargement allé au bout, pour l'assistant « Nouvelle bobine » (MMU-5)", "[od3d][load_cancel]") {
+    State s;
+    CHECK_FALSE(s.preloaded());
+    REQUIRE(s.begin(true, Kind::preload));
+    CHECK_FALSE(s.preloaded()); // en cours
+    s.preload_finished();
+    s.end();
+    CHECK(s.preloaded());
+
+    // Le suivant est annulé : le MMU finit quand même sa commande, filament reculé
+    REQUIRE(s.begin(true, Kind::preload));
+    CHECK_FALSE(s.preloaded());
+    s.request();
+    s.preload_finished();
+    s.end();
+    CHECK_FALSE(s.preloaded());
+
+    // Raté ou abandonné : preload_finished() n'est pas appelé
+    REQUIRE(s.begin(true, Kind::preload));
+    s.give_up();
+    s.end();
+    CHECK_FALSE(s.preloaded());
+}
+
 TEST_CASE("load_cancel : abandon depuis l'écran d'une erreur du MMU", "[od3d][load_cancel]") {
     State s;
     s.give_up(); // rien en cours

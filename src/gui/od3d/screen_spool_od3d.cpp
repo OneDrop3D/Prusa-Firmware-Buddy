@@ -13,6 +13,7 @@
 #include <cstring>
 #include <feature/od3d/e_jump_od3d.hpp>
 #include <feature/od3d/filament_memory_od3d.hpp>
+#include <feature/od3d/load_cancel_od3d.hpp>
 #include <feature/od3d/pa_od3d.hpp>
 #include <feature/od3d/spool_calib_od3d.hpp>
 #include <feature/od3d/spool_usage_od3d.hpp>
@@ -121,6 +122,11 @@ namespace {
         return true;
     }
 
+    /// « Précharger » a rentré le filament (MMU-5 : annulé ou raté, l'assistant reste à l'étape 2, « Précharger » recommence)
+    bool inserted() {
+        return wizard.step == 2 && atelier::request_served(Op::preload, wizard.slot) && load_cancel::instance.preloaded();
+    }
+
 } // namespace
 
 void open_change_spool(uint8_t slot, SpoolChange mode) {
@@ -183,7 +189,7 @@ ScreenChangeSpool::ScreenChangeSpool(std::index_sequence<I...>)
     model.slot = wizard.slot;
     continue_after_unload();
     // L'écran de progression a montré le préchargement pendant que l'assistant était fermé : étape 3
-    if (wizard.step == 2 && atelier::request_served(Op::preload, wizard.slot)) {
+    if (inserted()) {
         wizard.step = 3;
     }
     layout();
@@ -308,7 +314,7 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
     case GUI_event_t::LOOP:
         if (continue_after_unload()) {
             layout();
-        } else if (wizard.step == 2 && atelier::request_served(Op::preload, wizard.slot)) {
+        } else if (inserted()) {
             wizard.step = 3;
             layout();
         } else {

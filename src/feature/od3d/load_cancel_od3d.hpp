@@ -104,6 +104,10 @@ public:
     /// L'écran d'une erreur du MMU peut proposer « Annuler »
     bool can_give_up() const { return active; }
 
+    /// La dernière opération commencée est un préchargement qui est allé au bout : ni en cours, ni annulé, ni abandonné
+    /// (MMU-5 : l'assistant « Nouvelle bobine » n'avance que là)
+    bool preloaded() const { return preload_done; }
+
     /// « Annuler » a été demandé pour l'opération en cours (« Annulation… » à l'écran)
     bool cancelling() const { return cancel && (active || left); }
 
@@ -123,6 +127,7 @@ public:
             }
         }
         cancel = false;
+        preload_done = false;
         kind = k;
         gave_up = false;
         stop = {};
@@ -132,6 +137,9 @@ public:
 
     /// Fin de l'opération
     void end() { active = false; }
+
+    /// Préchargement fini sans erreur ; pas s'il a été annulé : le MMU finit aussi sa commande, filament reculé
+    void preload_finished() { preload_done = !cancel; }
 
     /// L'utilisateur a demandé l'annulation de l'opération en cours
     bool requested() const { return active && cancel; }
@@ -164,6 +172,7 @@ private:
     std::atomic<bool> cancel { false };
     std::atomic<uint8_t> left { 0 };
     std::atomic<Kind> kind { Kind::load };
+    std::atomic<bool> preload_done { false };
     // Tâche Marlin seulement
     bool gave_up = false;
     bool reset_due = false;

@@ -15399,3 +15399,15 @@ msgstr "Połączenie"
 #: src/gui/screen_menu_network.hpp
 msgid "Services"
 msgstr "Usługi"
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "limit"
+msgstr "próg"
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "result"
+msgstr "wynik"
+
+#: src/gui/od3d/page_calibrations_od3d.cpp
+msgid "line"
+msgstr "prosta"

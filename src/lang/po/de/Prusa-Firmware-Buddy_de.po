@@ -15610,3 +15610,15 @@ msgstr "Verbindung"
 #: src/gui/screen_menu_network.hpp
 msgid "Services"
 msgstr "Dienste"
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "limit"
+msgstr "Schwelle"
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "result"
+msgstr "Ergebnis"
+
+#: src/gui/od3d/page_calibrations_od3d.cpp
+msgid "line"
+msgstr "Gerade"

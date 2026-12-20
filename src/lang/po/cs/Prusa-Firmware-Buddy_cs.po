@@ -15285,3 +15285,15 @@ msgstr "Připojení"
 #: src/gui/screen_menu_network.hpp
 msgid "Services"
 msgstr "Služby"
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "limit"
+msgstr "práh"
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "result"
+msgstr "výsledek"
+
+#: src/gui/od3d/page_calibrations_od3d.cpp
+msgid "line"
+msgstr "přímka"

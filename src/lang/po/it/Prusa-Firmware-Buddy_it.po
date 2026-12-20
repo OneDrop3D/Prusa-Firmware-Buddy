@@ -15547,3 +15547,15 @@ msgstr "Servizi"
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "Attach the accelerometer to the nozzle, then Start (X and Y, about 2 min)."
 msgstr "Fissa l'accelerometro all'ugello, poi Avvia (X e Y, circa 2 min)."
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "limit"
+msgstr "soglia"
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "result"
+msgstr "risultato"
+
+#: src/gui/od3d/page_calibrations_od3d.cpp
+msgid "line"
+msgstr "retta"

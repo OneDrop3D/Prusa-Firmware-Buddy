@@ -14962,3 +14962,15 @@ msgstr "Connexion"
 #: src/gui/screen_menu_network.hpp
 msgid "Services"
 msgstr "Services"
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "limit"
+msgstr "seuil"
+
+#: src/gui/od3d/page_spool_calib_od3d.cpp
+msgid "result"
+msgstr "résultat"
+
+#: src/gui/od3d/page_calibrations_od3d.cpp
+msgid "line"
+msgstr "droite"

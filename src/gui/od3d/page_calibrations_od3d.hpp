@@ -42,6 +42,9 @@ struct MeasureFoot {
 /// L'action d'un écran de mesure, en colonne 0 : primary, qui devient « Annuler » (outline) pendant la mesure
 ui::ButtonSpec action_button(bool busy, const char *msgid, const img::Resource *icon);
 
+/// Un puits : corps, plage calée à droite, titre, puis les légendes avant la plage
+void well(ui::Canvas &c, Rect16 r, const ui::Text &title, const ui::Text &range, std::span<const ui::Legend> legend = {});
+
 /// La note et le pied
 void draw_foot(ui::Canvas &c, const MeasureFoot &f, const ui::Chrome &chrome);
 

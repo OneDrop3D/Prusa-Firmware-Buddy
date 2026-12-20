@@ -289,14 +289,16 @@ void ScreenHome::refresh_file() {
     if (usb_inserted && print_uses_usb()) {
         return; // la clé est à l'impression : relue après (file_stale)
     }
-    if (usb_inserted && usb_mount() != scanned_mount) {
-        forget_file_infos(); // peut-être une autre clé : métadonnées et vignettes gardées oubliées
+    // Peut-être une autre clé, ou un fichier renvoyé sous le même nom (PrusaSlicer) : ni ses métadonnées ni sa vignette d'avant
+    const bool changed = usb_inserted && (usb_mount() != scanned_mount || usb_changes() != scanned_changes);
+    if (changed) {
+        forget_file_infos();
     }
     std::array<char, filename_defs::path_buffer_size> latest;
     const bool found = usb_inserted && screen_home_data_t::find_latest_gcode(latest.data(), latest.size());
     scanned_mount = usb_mount(); // après la lecture : elle monte la clé
     scanned_changes = usb_changes();
-    if (set_file(usb_inserted, found ? latest.data() : nullptr)) {
+    if (set_file(usb_inserted, found ? latest.data() : nullptr) || changed) {
         model.file = file_state;
         model.no_thumb = false;
         thumb.reset();

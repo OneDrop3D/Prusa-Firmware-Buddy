@@ -154,7 +154,7 @@ void MI_BOOT_IMAGE_IMPORT::Loop() {
 }
 
 MI_BOOT_IMAGE_PREVIEW::MI_BOOT_IMAGE_PREVIEW()
-    : IWindowMenuItem(_("View\nTouch the screen or press the knob to come back"), &img::info_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("View\nTouch or press the knob to come back"), &img::info_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_BOOT_IMAGE_PREVIEW::click(IWindowMenu &) {
     if (!bi::present()) {

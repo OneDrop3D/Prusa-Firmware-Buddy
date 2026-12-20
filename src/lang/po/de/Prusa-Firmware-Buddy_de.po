@@ -13926,8 +13926,8 @@ msgid "Import from USB drive"
 msgstr "Vom USB-Stick importieren"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "View\nTouch the screen or press the knob to come back"
-msgstr "Ansehen\nZurück: Bildschirm berühren oder Knopf drücken"
+msgid "View\nTouch or press the knob to come back"
+msgstr "Ansehen\nZurück: Bildschirm oder Knopf"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""

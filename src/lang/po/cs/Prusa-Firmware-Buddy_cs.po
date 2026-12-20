@@ -13604,8 +13604,8 @@ msgid "Import from USB drive"
 msgstr "Importovat z USB disku"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "View\nTouch the screen or press the knob to come back"
-msgstr "Zobrazit\nDotykem obrazovky nebo stiskem kolečka zpět"
+msgid "View\nTouch or press the knob to come back"
+msgstr "Zobrazit\nDotykem nebo stiskem kolečka zpět"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""

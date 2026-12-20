@@ -12885,8 +12885,12 @@ msgid "Bed heat soak\nOff: faster, uneven 1st layer"
 msgstr "Absorption du plateau\nNon : rapide, 1re couche inégale"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
-msgid "Nozzle settle wait\nOff: no 5 s pause at each heat-up"
-msgstr "Stabilisation buse\nNon : pas de pause de 5 s"
+msgid ""
+"Nozzle settle wait\n"
+"Off: no pause at each heat-up"
+msgstr ""
+"Stabilisation buse\n"
+"Non : pas de pause"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format

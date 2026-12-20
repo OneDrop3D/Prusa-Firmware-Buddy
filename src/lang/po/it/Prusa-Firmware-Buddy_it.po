@@ -13356,10 +13356,10 @@ msgstr ""
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid ""
 "Nozzle settle wait\n"
-"Off: no 5 s pause at each heat-up"
+"Off: no pause at each heat-up"
 msgstr ""
 "Stabilizzazione ugello\n"
-"No: nessuna pausa di 5 s"
+"No: nessuna pausa"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format

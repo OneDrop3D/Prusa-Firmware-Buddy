@@ -49,7 +49,7 @@ void MI_HEAT_SOAK_BED::OnChange(size_t) {
 }
 
 MI_HEAT_SOAK_NOZZLE::MI_HEAT_SOAK_NOZZLE()
-    : WI_ICON_SWITCH_OFF_ON_t(!(od3d_store().od3d_heat_soak_off.get() & heat_soak::nozzle_off), _("Nozzle settle wait\nOff: no 5 s pause at each heat-up"), &img::nozzle_16x16) {}
+    : WI_ICON_SWITCH_OFF_ON_t(!(od3d_store().od3d_heat_soak_off.get() & heat_soak::nozzle_off), _("Nozzle settle wait\nOff: no pause at each heat-up"), &img::nozzle_16x16) {}
 
 void MI_HEAT_SOAK_NOZZLE::OnChange(size_t) {
     heat_soak::set_off(heat_soak::with(heat_soak::off(), heat_soak::nozzle_off, !value())); // IMP-303

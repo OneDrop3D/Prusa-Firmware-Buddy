@@ -1201,7 +1201,7 @@ namespace {
                 w.text(name_of(t));
                 w.add(": ");
                 if (!measure_reason(t, w)) {
-                    w.text(N_("not measured"));
+                    w.text(N_("Failed")); // la bobine en échec n'est plus celle de la dernière mesure : pas de raison à donner
                 }
             }
         }

@@ -10144,11 +10144,11 @@ msgstr "Nessun file stampabile"
 
 #: src/gui/od3d/screen_home_od3d.cpp
 msgid "Insert a USB drive"
-msgstr "Inserisci una USB"
+msgstr "Inserisci una chiavetta USB"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Files · USB drive"
-msgstr "File · chiave USB"
+msgstr "File · chiavetta USB"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Folder"
@@ -10839,7 +10839,7 @@ msgstr "Homing e spostamento..."
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
 msgid "Measured: K = %s. Curves on the USB drive."
-msgstr "Misurato: K = %s. Curve sulla USB."
+msgstr "Misurato: K = %s. Curve sulla chiavetta."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
@@ -15518,7 +15518,7 @@ msgid ""
 "Cannot write to the USB drive"
 msgstr ""
 "Cerca ora\n"
-"Impossibile scrivere sulla USB"
+"Impossibile scrivere sulla chiavetta"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Not loaded"

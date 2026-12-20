@@ -800,6 +800,13 @@ void Pause::purge_process([[maybe_unused]] Response response) {
     // Warning: purge_process can get called multiple times during a load thanks to PURGE MORE
     // mark_filament_as_loaded must be idempotent
     mark_filament_as_loaded();
+#if HAS_MMU2()
+    // OneDrop3D (MMU-13) : MMU coupé, la bobine neuve d'une fin de bobine reprend son poids neuf (avec le MMU :
+    // mmu_load_process) ; une fois par M600 (spool_refilled oublie l'attente), même avec « Purger plus »
+    if (!MMU2::mmu2.Enabled()) {
+        od3d::spool_usage::spool_refilled(settings.virtual_tool().to_raw());
+    }
+#endif
 
 #if HAS_NOZZLE_CLEANER()
     const bool purge_ok = nozzle_cleaner_purge_sequence();

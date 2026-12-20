@@ -17,10 +17,15 @@
 #include <feature/od3d/pa_od3d.hpp>
 #include <feature/od3d/spool_calib_od3d.hpp>
 #include <feature/od3d/spool_usage_od3d.hpp>
+#include <feature/od3d/tip_od3d.hpp>
 #include <filament.hpp>
+#include <filament_list.hpp>
+#include <gui/dialogs/dialog_menu_virtual.hpp>
 #include <i18n.h>
 #include <img_resources.hpp>
 #include <iterator>
+#include <optional>
+#include <WindowMenuItems.hpp>
 
 namespace od3d {
 
@@ -35,11 +40,14 @@ namespace {
         uint8_t step = 1; ///< 1 retirer, 2 insérer, 3 choisir
         FilamentType before {}; ///< la bobine de l'emplacement à l'ouverture
         uint8_t material = 0; ///< index dans material_names, ou kept_material
+        FilamentType other {}; ///< MMU-4 : la matière de la case « Autre » (liste de Prusa), celle de la bobine à l'ouverture
+        bool material_touched = false; ///< MMU-23 : une case de matière a été touchée ; avant, la bobine garde la sienne
         int8_t paint = -1; ///< index dans atelier::paints, -1 = couleur du préréglage, ou kept_paint
         uint16_t net_g = 1000; ///< poids net de la bobine neuve (F13)
         /// Un filament allait jusqu'à la tête : déchargé d'abord (M702), le préchargement (M704) part à la fin
         bool unload_first = false;
         uint8_t unloaded_slot = 0; ///< l'emplacement du déchargement, tel que l'écran de progression l'a pris
+        bool shown_in_nozzle = false; ///< MMU-9 : l'étape 1 dit « encore dans la buse » (still_in_nozzle)
     };
     Wizard wizard;
 
@@ -57,7 +65,7 @@ namespace {
     constexpr uint8_t weight_count = spool_usage::net_presets.size() + 1;
     constexpr const char *weight_labels[] = { "250 g", "500 g", "750 g", "1 kg", "2 kg" };
     static_assert(std::size(weight_labels) == spool_usage::net_presets.size());
-    static_assert(std::size(material_names) == ChangeSpoolModel::materials && weight_count == ChangeSpoolModel::weights);
+    static_assert(kept_material + 1 == ChangeSpoolModel::materials && weight_count == ChangeSpoolModel::weights);
     static_assert(atelier::paints.size() == ChangeSpoolModel::paints);
 
     using Tag = ChangeSpoolModel::Tag;
@@ -73,9 +81,41 @@ namespace {
     }
 
     /// La matière de l'étape 3, sans la teinte choisie (MMU-4 : une matière ou une teinte hors des listes était remplacée
-    /// par du PLA sans couleur)
+    /// par du PLA sans couleur). MMU-23 : tant qu'aucune matière n'est touchée, celle de la bobine, même nommée comme une
+    /// de la liste (un filament reçu par M865 garde ses températures)
     FilamentType chosen_material() {
-        return wizard.material == kept_material ? wizard.before : FilamentType(material_types[wizard.material]);
+        if (!wizard.material_touched && wizard.before) {
+            return wizard.before;
+        }
+        if (wizard.material == kept_material) {
+            return wizard.other ? wizard.other : FilamentType(material_types[0]);
+        }
+        return FilamentType(material_types[wizard.material]);
+    }
+
+    /// MMU-4 : la case « Autre » : la liste des filaments de Prusa (visibles, comme « Précharger tout »), « Mes filaments »
+    /// compris ; rien si on en sort sans choisir
+    std::optional<FilamentType> pick_other_material() {
+        FilamentList list;
+        generate_filament_list(list, { .visible_only = true, .visible_first = true });
+        const auto at = std::find(list.begin(), list.end(), chosen_material());
+        const dialog_menu_virtual::Config config {
+            .title = _("Filament"),
+            .item_count = int(list.size()) + 1, // + Retour
+            .focused_item = at != list.end() ? int(at - list.begin()) + 1 : -1,
+            .setup_f = [&list](int index, dialog_menu_virtual::ItemVariant &variant) {
+                if (index == 0) {
+                    variant.emplace<MI_RETURN>();
+                    return;
+                }
+                auto &item = variant.emplace<dialog_menu_virtual::MenuItem>();
+                item.SetLabel(string_view_utf8::MakeCPUFLASH("%s").formatted(item.params, list[index - 1].parameters().name.data()));
+            },
+        };
+        if (const auto result = dialog_menu_virtual::execute(config); result && *result > 0) {
+            return list[*result - 1];
+        }
+        return std::nullopt;
     }
 
     /// Avec la teinte choisie
@@ -90,9 +130,18 @@ namespace {
     /// Le bouton principal : les étapes 1 et 2 passent par le MMU ; aucune pendant une impression (UI-33 : l'étape 3
     /// efface les mesures de la bobine et change sa matière)
     bool primary_allowed() {
-        // Pendant le déchargement qui précède le préchargement : « Précharger » enverrait la même chose une 2e fois
-        const bool unloading = wizard.unload_first && op_status::now().active;
-        return atelier::can_run() && !unloading && (wizard.step == 3 || atelier::mmu_active());
+        if (wizard.step == 3) {
+            return atelier::can_run();
+        }
+        // MMU-8 : rien tant qu'une opération est active ou demandée (un 2e toucher enverrait un 2e M704 ou M702) ; MMU-1 :
+        // ni pendant l'assistant de calibration, ni derrière un G-code
+        return atelier::machine_free() && !op_status::now().active && atelier::mmu_active();
+    }
+
+    /// MMU-9 : étape 1, la bobine à retirer va encore jusqu'à la buse (déchargement annulé ou raté) : on ne peut pas la
+    /// tirer par l'entrée du MMU. Pas pendant le déchargement : la consigne d'après reste lisible
+    bool still_in_nozzle() {
+        return wizard.step == 1 && !op_status::now().active && atelier::filament_in_nozzle() && filament_memory::loaded_slot().value_or(wizard.slot) == wizard.slot;
     }
 
     /// Retour du 16/12 (« il faut désactiver le fait qu'il faille obligatoirement pas de filament dans la buse ») : le MMU
@@ -114,7 +163,7 @@ namespace {
     /// Pas avant : la demande de l'atelier nomme l'opération du bandeau et ce que permet « Annuler ». Un déchargement qui
     /// échoue laisse le filament au capteur : rien ne part, « Précharger » le relance. Rend vrai si l'étape change
     bool continue_after_unload() {
-        if (!wizard.unload_first || !atelier::request_served(Op::unload, wizard.unloaded_slot) || op_status::now().active || atelier::filament_in_nozzle()) {
+        if (!wizard.unload_first || !atelier::request_served(Op::unload, wizard.unloaded_slot) || op_status::now().active || atelier::filament_in_nozzle() || !atelier::machine_free()) {
             return false;
         }
         wizard.unload_first = false;
@@ -139,7 +188,8 @@ void open_change_spool(uint8_t slot, SpoolChange mode) {
     if (type && params.color.has_value() && paint < 0) {
         paint = kept_paint;
     }
-    wizard = { .slot = slot, .mode = mode, .step = 3, .before = type, .material = change_spool::material_index(type ? params.name.data() : ""), .paint = paint, .net_g = net_g };
+    const uint8_t material = change_spool::material_index(type ? params.name.data() : "");
+    wizard = { .slot = slot, .mode = mode, .step = 3, .before = type, .material = material, .other = material == kept_material ? type : FilamentType {}, .paint = paint, .net_g = net_g };
     open_screen<ScreenChangeSpool>();
     switch (mode) {
     case SpoolChange::change:
@@ -177,7 +227,7 @@ ScreenChangeSpool::ScreenChangeSpool(std::index_sequence<I...>)
     , zones { ui::Zone(this, change_spool::target(I), I)... }
     , tabs(this, section_tab()) { // O1 : l'onglet d'où l'on vient (Atelier, ou Accueil depuis une bobine de l'accueil)
     ClrMenuTimeoutClose(); // l'assistant attend l'utilisateur, pas un délai
-    for (uint8_t i = 0; i < ChangeSpoolModel::materials; ++i) {
+    for (uint8_t i = 0; i < kept_material; ++i) {
         model.material[i] = ui::raw(material_names[i]);
     }
     for (uint8_t i = 0; i < ChangeSpoolModel::paints; ++i) {
@@ -212,8 +262,14 @@ void ScreenChangeSpool::layout() {
         zones[i].set_visible(choose);
         zones[i].enable(choose);
     }
-    // Étape 3 : les choix courants ; « Autre » montre la valeur libre choisie
+    // Étape 3 : les choix courants ; « Autre » montre la valeur libre choisie (MMU-4 : la matière hors de la liste)
     model.material_chosen = wizard.material;
+    if (wizard.material == kept_material && wizard.other) {
+        strlcpy(other_material.data(), wizard.other.parameters().name.data(), other_material.size());
+    } else {
+        _("Other").copyToRAM(other_material.data(), other_material.size());
+    }
+    model.material[kept_material] = ui::raw(other_material.data());
     model.paint_chosen = wizard.paint;
     model.weight_chosen = weight_index(wizard.net_g);
     if (model.weight_chosen == weight_count - 1) {
@@ -223,14 +279,20 @@ void ScreenChangeSpool::layout() {
     }
 
     const bool primary_on = primary_allowed();
+    wizard.shown_in_nozzle = still_in_nozzle(); // toujours relu : la boucle compare (MMU-9)
     StringViewUtf8Parameters<4> params;
     switch (wizard.step) {
     case 1:
         // Étape 1 : la bobine de l'emplacement sort ; étape 2 : une bobine neuve entre
         model.picture = Slot::read(wizard.slot).look;
         _("Remove spool %d").formatted(params, wizard.slot + 1).copyToRAM(model.title);
-        _("Pull the filament out of input %d at the back of the MMU, remove the spool, then press.").formatted(params, wizard.slot + 1).copyToRAM(model.text);
-        model.primary = ui::tr(N_("It's done"));
+        if (wizard.shown_in_nozzle) {
+            _("Spool %d is still in the nozzle: unload it first.").formatted(params, wizard.slot + 1).copyToRAM(model.text);
+            model.primary = ui::tr(N_("Unload"));
+        } else {
+            _("Pull the filament out of input %d at the back of the MMU, remove the spool, then press.").formatted(params, wizard.slot + 1).copyToRAM(model.text);
+            model.primary = ui::tr(N_("It's done"));
+        }
         break;
     case 2:
         model.picture = spool::Look { spool::default_color("PLA"), 100 };
@@ -264,8 +326,8 @@ void ScreenChangeSpool::layout() {
     mark(style::page_area);
 
     // Focus de départ (SPEC_G.md) : le bouton principal, ou la matière choisie à l'étape 3 (hors de la liste : le bouton)
-    zones[choose && wizard.material != kept_material ? Tag::tag_material0 + wizard.material : primary_on ? Tag::tag_primary
-                                                                                                         : Tag::tag_cancel]
+    zones[choose ? Tag::tag_material0 + wizard.material : primary_on ? Tag::tag_primary
+                                                                    : Tag::tag_cancel]
         .SetFocus();
 }
 
@@ -282,6 +344,7 @@ void ScreenChangeSpool::finish() {
         pa::clear(wizard.slot);
         calib::clear(wizard.slot);
         e_jump::clear(wizard.slot);
+        tip::clear(wizard.slot); // MMU-10
     }
     // Comme le menu Prusa « Changer tous les filaments » : préréglage + couleur = filament ad hoc de l'emplacement
     FilamentType type = chosen_material();
@@ -292,12 +355,16 @@ void ScreenChangeSpool::finish() {
     config_store().set_filament_type(tool, type);
     // F13 : bobine neuve = compteur remis à zéro, reste = poids neuf ; « Matière et couleur » seul garde le reste
     // (au plus le nouveau poids net)
+    const bool was_tracked = spool_usage::is_tracked(spool_usage::record(wizard.slot));
     if (wizard.mode == SpoolChange::material) {
         spool_usage::set_net(wizard.slot, wizard.net_g);
     } else {
         spool_usage::new_spool(wizard.slot, wizard.net_g);
-        // 17/12 : une bobine posée n'est pas toujours pleine, et la règle des bobines compte sur son reste. Prérempli au
-        // poids neuf : un appui pour une bobine pleine ; fermé sans OK, elle l'est aussi
+    }
+    // 17/12 : une bobine posée n'est pas toujours pleine, et la règle des bobines compte sur son reste. Prérempli au
+    // poids neuf : un appui pour une bobine pleine ; fermé sans OK, elle l'est aussi. MMU-12 : de même quand le suivi
+    // commence par « Matière et couleur » (une bobine jamais pesée passait pleine)
+    if (wizard.mode != SpoolChange::material || !was_tracked) {
         const NumericInputConfig config = {
             .max_value = float(wizard.net_g),
             .step = 10,
@@ -317,6 +384,8 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
         } else if (inserted()) {
             wizard.step = 3;
             layout();
+        } else if (still_in_nozzle() != wizard.shown_in_nozzle) {
+            layout(); // MMU-9 : le déchargement a fini, ou a échoué
         } else {
             const bool on = primary_allowed(); // le MMU peut redémarrer, une impression partir
             model.primary_enabled = on;
@@ -327,7 +396,14 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
     case GUI_event_t::CHILD_CLICK: {
         const uint8_t tag = static_cast<uint8_t>(reinterpret_cast<uintptr_t>(param));
         if (tag < Tag::tag_paint0) {
-            wizard.material = tag - Tag::tag_material0;
+            if (const uint8_t i = tag - Tag::tag_material0; i < kept_material) {
+                wizard.material = i;
+                wizard.material_touched = true;
+            } else if (const auto type = pick_other_material()) {
+                wizard.material = kept_material;
+                wizard.other = *type;
+                wizard.material_touched = true;
+            }
             layout();
         } else if (tag < Tag::tag_weight0) {
             const int8_t paint = tag - Tag::tag_paint0;
@@ -352,11 +428,22 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
             layout();
             zones[tag].SetFocus();
         } else if (tag == Tag::tag_cancel) {
+            // MMU-5 (STYLE.md §7) : « Annuler » arrête aussi l'opération de l'assistant (le préchargement pousse sans limite)
+            const op_status::Sample &s = op_status::now();
+            const bool ours = (s.action == op_status::Action::preload || s.action == op_status::Action::unload) && (s.slot == wizard.slot || s.slot == wizard.unloaded_slot);
+            if (wizard.step < 3 && s.active && ours) {
+                op_status::cancel();
+            }
+            wizard.unload_first = false; // plus de préchargement lancé seul après le déchargement
             close_screen();
         } else if (tag == Tag::tag_primary) {
             switch (wizard.step) {
             case 1:
-                start_insert();
+                if (still_in_nozzle()) {
+                    atelier::run(Op::unload, wizard.slot); // MMU-9
+                } else {
+                    start_insert();
+                }
                 layout();
                 break;
             case 2:

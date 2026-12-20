@@ -2,6 +2,7 @@
 #include "Marlin/src/gcode/gcode.h"
 #include "Marlin/src/feature/prusa/MMU2/mmu2_mk4.h"
 #include "M70X.hpp"
+#include <feature/od3d/mmu_flash_od3d.hpp>
 #include <feature/od3d/mmu_usb_od3d.hpp>
 
 /** \addtogroup G-Codes
@@ -78,7 +79,8 @@ void PrusaGcodeSuite::M708() {
  *   - `0`- turn off MMU's power supply
  *   - `1` - power up the MMU after being turned off
  *   - `2` - OneDrop3D: keep the MMU powered, stop all communication (MMU firmware update over its USB);
- *           refused while printing or with the MMU disabled. Any other M709 with S or X ends this mode.
+ *           refused while printing or with the MMU disabled. Any other M709 with S or X ends this mode,
+ *           and is refused while the printer writes the MMU firmware.
  *
  *  without any parameter returns 0 or 1 for current state
  *
@@ -94,6 +96,13 @@ void PrusaGcodeSuite::M709() {
         return;
     }
     if (parser.seen('S') || parser.seen('X')) {
+        // OneDrop3D (MMU-2) : couper ou redémarrer le MMU pendant l'écriture de son firmware l'interromprait (FLASH-2 ne
+        // grisait que « Terminer ») ; l'interrupteur « MMU » des réglages revient seul (config inchangée)
+        using od3d::mmu_flash::Phase;
+        if (const Phase phase = od3d::mmu_flash::status().phase; phase == Phase::connecting || phase == Phase::writing) {
+            SERIAL_ECHOLNPGM("M709: refused (MMU firmware being written)");
+            return;
+        }
         od3d::mmu_usb::end();
     }
 

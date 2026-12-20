@@ -1,6 +1,7 @@
 /// @file
 #include "screen_mmu_speed_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
+#include "screen_mmu_od3d.hpp" // open_slot_pick
 #include "menu_od3d.hpp"
 
 #include <cstdio>
@@ -23,12 +24,24 @@ namespace {
 
     uint8_t chosen_slot = 0; ///< gardé tant que l'imprimante reste allumée
 
+    /// MMU-16 : les cartes « Quelle bobine ? », comme le frottement et le tube (le défilement appui par appui, abandonné)
+    bool pick_slot(uint8_t slot) {
+        chosen_slot = slot;
+        return true;
+    }
+
     /// Texte traduit au format printf, écrit dans out
     template <class... Args>
     void put(std::span<char> out, const char *msgid, Args... args) {
         char fmt[96];
         _(msgid).copyToRAM(fmt, sizeof(fmt));
         snprintf(out.data(), out.size(), fmt, args...);
+    }
+
+    /// MMU-11 : le palier d'après celui de Prusa est passé, mais la marge d'un palier garde celui de Prusa (ms::choose)
+    bool margin_kept() {
+        const ms::Measurement &m = ms::last();
+        return m.result == ms::Result::saved && m.speed <= ms::prusa_speed && m.passed[1];
     }
 
 } // namespace
@@ -97,7 +110,7 @@ void ScreenMmuSpeed::show_values() {
     if (s.speed > ms::prusa_speed && s.prusa_ds && s.cycle_ds) {
         put(model.gain, N_("Each change %+.1f s (measured)"), (int(s.cycle_ds) - int(s.prusa_ds)) / 10.0);
     } else {
-        _(s.prusa_ds ? N_("No faster speed passed") : N_("Not measured: Prusa speed")).copyToRAM(model.gain);
+        _(!s.prusa_ds ? N_("Not measured: Prusa speed") : margin_kept() ? N_("Prusa speed (margin)") : N_("No faster speed passed")).copyToRAM(model.gain);
     }
 
     const ms::Measurement &m = ms::last();
@@ -149,6 +162,8 @@ void ScreenMmuSpeed::show_info() {
             text(N_("Preload the spool, then Start: up to 7 cycles from 95 to 120 mm/s, the level before the last clean one is kept (~4 min)."));
         } else if (m.speed > ms::prusa_speed) {
             put(info_text, N_("Saved: %d mm/s, sent to the MMU at each start."), int(m.speed));
+        } else if (margin_kept()) {
+            put(info_text, N_("%d mm/s passed, but one level of safety margin keeps the Prusa speed."), int(ms::levels[1]));
         } else {
             text(N_("No faster speed passed without error: Prusa speed kept."));
         }
@@ -218,8 +233,8 @@ void ScreenMmuSpeed::windowEvent(window_t *sender, GUI_event_t event, void *para
                 start();
             }
         } else if (tag == Tag::tag_slot) {
-            chosen_slot = uint8_t((chosen_slot + 1) % ms::slots);
-            show_slot();
+            open_slot_pick(_("Which spool?"), _("Spool preloaded in the MMU"), chosen_slot, pick_slot); // l'écran revient recréé
+            return;
         } else if (tag == Tag::tag_prusa) {
             try_gcode("M2002 R");
         }
@@ -263,6 +278,8 @@ MI_TIP_SLOT::MI_TIP_SLOT(uint8_t slot)
     } else if (tip::drifting(s)) {
         put(rest, N_("Drift: %.1f mm, usual %.1f \xC2\xB1 %.1f"), double(tip::mm_of(s.recent)), double(tip::mm_of(s.mean)), double(tip::sigma(s)));
         SetIconId(&img::warning_16x16);
+    } else if (s.count == UINT8_MAX) {
+        put(rest, N_("%.1f \xC2\xB1 %.1f mm, 255+ changes"), double(tip::mm_of(s.mean)), double(tip::sigma(s))); // MMU-18 : compteur plafonné
     } else {
         put(rest, N_("%.1f \xC2\xB1 %.1f mm, %u changes"), double(tip::mm_of(s.mean)), double(tip::sigma(s)), unsigned(s.count));
     }

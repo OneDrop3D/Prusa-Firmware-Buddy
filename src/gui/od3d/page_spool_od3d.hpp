@@ -2,7 +2,7 @@
 /// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.10, fiche T106) : l'assistant « Changer la bobine » et
 /// l'utilisation d'une bobine en pages.
 /// - Assistant : le bandeau des 3 étapes ; aux étapes 1 et 2, le panneau de l'image (la bobine, des flèches, la case
-///   « MMU n »), un titre et deux lignes ; à l'étape 3, les 6 matières, les 8 couleurs (boutons ronds), les 6 poids ;
+///   « MMU n »), un titre et deux lignes ; à l'étape 3, les 6 matières et « Autre », les 9 couleurs (boutons ronds), les 6 poids ;
 ///   le pied : « Annuler » et le bouton principal.
 /// - Utilisation : le panneau de la bobine à gauche, trois lignes réglables (chevron) à droite, une note de trois
 ///   lignes, « Bobine pleine ».
@@ -25,7 +25,7 @@ namespace od3d {
 // ---- Assistant « Changer la bobine » ----
 
 struct ChangeSpoolModel {
-    static constexpr uint8_t materials = 6, paints = 9, weights = 6;
+    static constexpr uint8_t materials = 7, paints = 9, weights = 6; ///< matières : 6 de la liste, puis « Autre » (MMU-4)
     /// Dans l'ordre de la molette : matières, couleurs, poids, « Annuler », le bouton principal
     enum Tag : uint8_t {
         tag_material0 = 0,
@@ -48,7 +48,7 @@ struct ChangeSpoolModel {
     std::array<ui::Text, materials> material {};
     std::array<spool::Look, paints> paint {};
     std::array<ui::Text, weights> weight {};
-    uint8_t material_chosen = 0; ///< materials : celle de la bobine, hors de la liste (change_spool::material_index)
+    uint8_t material_chosen = 0; ///< change_spool::kept_material : « Autre », la matière hors de la liste
     int8_t paint_chosen = -1; ///< -1 : la couleur du préréglage ; -2 : celle de la bobine, hors de la liste
     uint8_t weight_chosen = 0;
     // Pied
@@ -60,9 +60,10 @@ struct ChangeSpoolModel {
 namespace change_spool {
 
     // Matières de l'étape 3 (SPEC_G.md §3.6) ; le TPU s'appelle FLEX chez Prusa
-    inline constexpr std::array<const char *, ChangeSpoolModel::materials> material_names { "PLA", "PETG", "ASA", "PC", "FLEX", "PVB" };
-    /// Matière hors de la liste (ABS, PA, filament perso…) : celle de la bobine, gardée tant qu'une autre n'est pas choisie
-    inline constexpr uint8_t kept_material = ChangeSpoolModel::materials;
+    inline constexpr std::array<const char *, ChangeSpoolModel::materials - 1> material_names { "PLA", "PETG", "ASA", "PC", "FLEX", "PVB" };
+    /// Matière hors de la liste (ABS, PA, filament perso…) : la 7e case, « Autre » (MMU-4 : la liste des filaments de
+    /// Prusa), qui montre son nom ; celle de la bobine à l'ouverture
+    inline constexpr uint8_t kept_material = material_names.size();
 
     /// Matière présélectionnée pour une bobine name ; vide (pas de bobine) : la première
     constexpr uint8_t material_index(std::string_view name) {

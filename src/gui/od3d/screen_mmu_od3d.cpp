@@ -101,8 +101,8 @@ namespace {
         ShelfModel::Card k {
             .look = s.look,
             .material = s.material,
-            .tone = s.loaded ? style::Tone::accent : s.low ? style::Tone::warning
-                                                           : style::Tone::neutral,
+            .tone = s.low ? style::Tone::warning : s.loaded ? style::Tone::accent // DESIGN-39 : bientôt vide d'abord, comme l'accueil
+                                                            : style::Tone::neutral,
             .loaded = s.loaded,
             .enabled = s.enabled && ready,
         };
@@ -155,8 +155,8 @@ ScreenMMU::ScreenMMU()
 template <size_t... I>
 ScreenMMU::ScreenMMU(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<ShelfModel, draw_shelf>, &model, &model.chrome, style::page_area)
-    // Sans MMU, l'étagère de l'onglet Atelier n'a que la bobine de la buse
-    , header(this, atelier::mmu_enabled() ? string_view_utf8::MakeCPUFLASH("MMU") : _("Workshop"), true)
+    // DESIGN-23 : le nom de l'onglet, MMU ou non (Réglages › MMU est une autre page)
+    , header(this, _("Workshop"), true)
     , zones { ui::Zone(this, I < ShelfModel::max_cards ? shelf::slot(false, atelier::visible_tools(), I) : shelf::shortcut(I - ShelfModel::max_cards), I)... }
     , tabs(this, TabBar::Tab::workshop) {
     model.tools = std::clamp<uint8_t>(atelier::visible_tools(), 1, ShelfModel::max_cards);
@@ -201,7 +201,12 @@ void ScreenMMU::update() {
     }
     update_cards(*this, model, zones, false);
 #if HAS_MMU2()
-    enable_shortcut(cut_preload_all, atelier::mmu_active() && atelier::can_run() && !atelier::filament_in_nozzle(), !atelier::can_run());
+    // MMU-6 : seulement les emplacements qui ont une matière (atelier::run) : aucun, rien à précharger
+    bool any_spool = false;
+    for (const VirtualToolIndex t : VirtualToolIndex::all()) {
+        any_spool = any_spool || (t.is_enabled() && FilamentType::for_tool(t));
+    }
+    enable_shortcut(cut_preload_all, any_spool && atelier::mmu_active() && atelier::machine_free() && !atelier::filament_in_nozzle(), !atelier::can_run()); // MMU-1
     enable_shortcut(cut_pressure_advance, pa_slot().has_value());
 #else
     // INDX : le menu Filament de Prusa (charger, décharger, changer tout) n'a pas de garde : pas pendant une impression
@@ -452,13 +457,11 @@ void ScreenSpoolMap::windowEvent(window_t *sender, GUI_event_t event, void *para
 
 namespace {
 
-    NumericInputConfig spool_temp_config(hand_temps::Kind kind) {
+    /// MMU-7 : « Fichier » (0) sur les deux lignes : l'impression aussi rend la main au fichier (hand_temps::set)
+    NumericInputConfig spool_temp_config() {
         NumericInputConfig config = numeric_input_config::nozzle_temperature(PhysicalToolIndex::from_raw(0));
         config.min_value = hand_temps::min_celsius;
         config.special_value_str = N_("File");
-        if (kind == hand_temps::print) {
-            config.special_value = std::nullopt; // toujours connue
-        }
         return config;
     }
 
@@ -466,7 +469,7 @@ namespace {
     class MI_SPOOL_TEMP final : private NumericInputConfigHolder, public WiSpin {
     public:
         MI_SPOOL_TEMP(uint8_t tool, hand_temps::Kind kind)
-            : NumericInputConfigHolder { spool_temp_config(kind) }
+            : NumericInputConfigHolder { spool_temp_config() }
             , WiSpin(0, NumericInputConfigHolder::owned_config, string_view_utf8 {}, &img::nozzle_16x16)
             , tool(tool)
             , kind(kind)
@@ -478,7 +481,10 @@ namespace {
 
     protected:
         void OnClick() override {
-            hand_temps::set(kind, tool, int16_t(value()));
+            // MMU-7 : ouverte puis refermée sans tourner, rien (la valeur montrée hors première couche passait en consigne)
+            if (const int16_t v = int16_t(value()); v != shown) {
+                hand_temps::set(kind, tool, v);
+            }
         }
         void Loop() override {
             WiSpin::Loop();
@@ -490,12 +496,14 @@ namespace {
     private:
         void show() {
             const int16_t now = hand_temps::get(kind, tool);
-            set_value(now > 0 ? now : file);
+            shown = now > 0 ? now : file;
+            set_value(shown);
         }
 
         const uint8_t tool; ///< outil du fichier
         const hand_temps::Kind kind;
         const int16_t file; ///< impression : celle du fichier
+        int16_t shown = 0; ///< la valeur montrée hors édition (MMU-7)
         StringViewUtf8Parameters<20> label_params;
     };
 
@@ -900,7 +908,7 @@ ScreenMenuMMUInfo::ScreenMenuMMUInfo()
 // ---- Contrôle › Axes du MMU ----
 
 MI_MMU_AXES::MI_MMU_AXES()
-    : IWindowMenuItem(_("MMU axes"), &img::spool_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : IWindowMenuItem(_("MMU motors"), &img::spool_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {} // MMU-19 : le titre de son écran
 
 void MI_MMU_AXES::click(IWindowMenu &) {
     open_screen<ScreenMMUMotors>();

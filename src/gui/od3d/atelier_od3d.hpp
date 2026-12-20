@@ -107,6 +107,11 @@ namespace atelier {
     /// Aucune impression en cours : les commandes de bobine attendraient la fin de l'impression
     bool can_run();
 
+    /// MMU-1 : can_run(), et rien d'autre ne tient la machine : ni l'assistant de calibration (l'accéléromètre peut être
+    /// sur la tête : « Charger » la chaufferait), ni un G-code en cours ou en file (test du MMU, mesure : l'opération
+    /// attendrait derrière lui, puis partirait seule), ni une opération qu'on vient d'envoyer. run() le vérifie aussi
+    bool machine_free();
+
     enum class Op : uint8_t {
         load, ///< M701 S"…" W2 P<i> : jusqu'à la buse
         unload, ///< M702 W2

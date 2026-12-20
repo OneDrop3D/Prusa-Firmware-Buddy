@@ -14,6 +14,7 @@
 #include <option/has_toolchanger.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <display.hpp>
@@ -138,12 +139,13 @@ namespace {
 #endif
         const bool mmu = atelier::mmu_active();
         const bool idle = atelier::can_run();
+        const bool free_now = atelier::machine_free(); // MMU-1 : ni l'assistant de calibration, ni un G-code en cours
         // Sans MMU actif, seul le premier emplacement existe : chargement et déchargement de Prusa sans MMU
         const bool reachable = mmu || ((HAS_TOOLCHANGER() || index == 0) && tool.is_enabled());
         // Le MMU ne peut ni précharger, ni éjecter, ni couper si un filament va jusqu'à la tête (comme le menu Prusa)
-        const bool mmu_free = mmu && idle && !atelier::filament_in_nozzle();
+        const bool mmu_free = mmu && free_now && !atelier::filament_in_nozzle();
         // « Insérer » et « Changer » passent par l'assistant, qui décharge d'abord la buse (retour du 16/12)
-        const bool mmu_ready = mmu && idle;
+        const bool mmu_ready = mmu && free_now;
 
         SpoolSheetModel::Action &main = a[Tag::tag_main];
         if (!type && atelier::mmu_enabled()) {
@@ -152,10 +154,10 @@ namespace {
         } else if (loaded && type) {
             // Sans MMU, l'outil 0 est toujours choisi : sans matière, c'est un chargement (Prusa demande la matière)
             main_choice = Choice::unload;
-            main = { .label = ui::tr(N_("Unload")), .icon = &img::arrow_left_16x16, .look = ui::Look::primary, .enabled = idle && reachable };
+            main = { .label = ui::tr(N_("Unload")), .icon = &img::arrow_left_16x16, .look = ui::Look::primary, .enabled = free_now && reachable };
         } else {
             main_choice = Choice::load;
-            main = { .label = ui::tr(N_("Load to nozzle")), .icon = &img::nozzle_16x16, .look = ui::Look::primary, .enabled = idle && reachable };
+            main = { .label = ui::tr(N_("Load to nozzle")), .icon = &img::nozzle_16x16, .look = ui::Look::primary, .enabled = free_now && reachable };
         }
 
         a[Tag::tag_change].enabled = mmu_ready;
@@ -225,7 +227,8 @@ namespace {
         // État, l'alerte de la pointe (F10, à faire ; détail dans Atelier › Infos du MMU), la température de la matière,
         // puis le reste (F13 ou étiquette OpenPrintTag)
         std::array<char, 72> &status = model.status;
-        const char *state = slot.loaded ? N_("In the nozzle") : (type ? N_("In the MMU") : N_("Empty"));
+        // MMU-14 : rien d'enregistré ne dit si une bobine pas chargée est encore dans le MMU (éjectée, tirée à la main)
+        const char *state = slot.loaded ? N_("In the nozzle") : (type ? N_("Not loaded") : N_("Empty"));
         _(state).copyToRAM(status);
 #if HAS_MMU2()
         const bool tip_drift = index < tip::slots && tip::drifting(tip::stats(index));
@@ -245,7 +248,7 @@ namespace {
 #if HAS_MMU2()
         if (const auto usage = spool_usage::report(index); usage && type && !tip_drift) {
             const size_t len = strlen(status.data());
-            snprintf(status.data() + len, status.size() - len, " · ~%d g", int(usage->remaining_g));
+            snprintf(status.data() + len, status.size() - len, " · ~%d g", int(std::lround(usage->remaining_g))); // MMU-17
         }
 #endif
         model.warning = tip_drift;

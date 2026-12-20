@@ -2,6 +2,7 @@
 #include "tip_od3d.hpp"
 
 #include <array>
+#include <atomic>
 #include <cmath>
 
 #include <config_store/store_instance.hpp>
@@ -28,10 +29,20 @@ namespace {
     uint8_t tool_seen = 0xff; ///< emplacement dans la buse au tour d'avant : celui qui est déchargé au changement suivant
     uint32_t last_step_ms = 0;
 
+    std::atomic<uint8_t> cleared = 0; ///< emplacements effacés par clear() (bit par emplacement), repris par step()
+
 } // namespace
 
 Stats stats(uint8_t slot) {
     return slot < slots ? od3d_store().od3d_tip_stats.get(slot) : Stats {};
+}
+
+void clear(uint8_t slot) {
+    if (slot >= slots) {
+        return;
+    }
+    od3d_store().od3d_tip_stats.set(slot, Stats {});
+    cleared.fetch_or(uint8_t(1u << slot)); // step() oublie aussi sa copie, sinon la fin d'impression la réécrirait
 }
 
 void step() {
@@ -58,6 +69,14 @@ void step() {
             live[tool_seen] = add(live[tool_seen], mm, last[tool_seen]);
             last[tool_seen] = valid(mm) ? mm : last[tool_seen];
             dirty = true;
+        }
+    }
+    if (const uint8_t mask = cleared.exchange(0)) {
+        for (uint8_t i = 0; i < slots; ++i) {
+            if (mask & (1u << i)) {
+                live[i] = {};
+                last[i] = NAN;
+            }
         }
     }
     changes_seen = changes;

@@ -11818,7 +11818,7 @@ msgstr "ventilateur"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "lead"
-msgstr "avance"
+msgstr "anticipation"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Saved for this nozzle: Z follows it from now on. The saved bed mesh is cleared."

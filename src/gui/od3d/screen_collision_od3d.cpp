@@ -211,9 +211,13 @@ void ScreenCollisionTest::update() {
         show_note(*this, model.foot, message_text, message, tone);
     }
 
-    // « Réessayer » : inactif pendant l'essai (rien ne l'arrête) ; la molette le prend dès qu'il redevient possible
+    // « Réessayer » : grisé pendant l'essai (rien ne l'arrête) mais il garde la molette (éteint, elle partait sur l'onglet
+    // Accueil) ; son clic n'agit pas. Elle le reprend dès qu'il redevient possible
     const bool was = model.foot.enabled & 1u;
-    enable_button(*this, model.foot, again, 0, !st.running);
+    if (was == st.running) {
+        model.foot.enabled = st.running ? uint8_t(model.foot.enabled & ~1u) : uint8_t(model.foot.enabled | 1u);
+        mark(foot_button(0));
+    }
     if (!st.running && !was) {
         again.SetFocus();
     }
@@ -226,7 +230,7 @@ void ScreenCollisionTest::windowEvent(window_t *sender, GUI_event_t event, void 
         break;
     case GUI_event_t::CHILD_CLICK:
         if (reinterpret_cast<uintptr_t>(param) == tag_foot) {
-            if (start_collision_test()) {
+            if (!co::test_status().running && start_collision_test()) {
                 update();
             }
             return;

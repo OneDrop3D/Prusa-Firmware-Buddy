@@ -2032,6 +2032,7 @@ void step() {
     }
     if (st_etape != voulue) {
         st_demande = 0;
+        st_valeurs[0] = monte_; // STYLO-6 : arrêt sur la porte ou un choc sans stylo monté (origine, essai sans stylo) : rien à retirer
         st_etape = voulue;
         return;
     }

@@ -76,9 +76,15 @@ namespace {
         }
         case Etape::gravite:
             return { .texte = N_("Pen %d of %d: %s\nLoosen the screw. Let the pen touch the plate. Tighten."), .principal = N_("Pen in place"), .pic = P::gravity };
-        case Etape::arret_porte:
+        case Etape::arret_porte: // STYLO-6 : valeurs[0] = 0, aucun stylo monté (origine et mesure, essai sans stylo) : rien à retirer
+            if (!v.valeurs[0]) {
+                return { .texte = N_("Door closed: drawing stopped."), .principal = N_("Ok"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
+            }
             return { .texte = N_("Door closed: drawing stopped.\nRemove the pen."), .principal = N_("Pen removed"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
         case Etape::arret_choc:
+            if (!v.valeurs[0]) {
+                return { .texte = N_("Crash detected: drawing stopped."), .principal = N_("Ok"), .tone = Tone::danger, .arret = false };
+            }
             return { .texte = N_("Crash detected: drawing stopped.\nRemove the pen."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
         case Etape::decompte: // T175 : la main est encore à la porte ; « Annuler » arrête le départ
             return { .texte = N_("Starting in %d s."), .principal = N_("Cancel"), .pic = P::door_open, .arret = false, .attente = true };

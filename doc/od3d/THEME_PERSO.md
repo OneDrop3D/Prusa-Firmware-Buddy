@@ -152,7 +152,7 @@ Réponse `200`, `application/json` :
 
 ### 4.4 Par la clé USB
 
-Copier les fichiers `.od3t` dans le dossier **`OD3D_THEMES`** à la racine de la clé. Sur l'imprimante : Réglages › Écran › Thème › **Importer depuis la clé** : chaque fichier apparaît en tuile (nom, couleurs ; grisé s'il est refusé, avec la raison au toucher), un toucher l'importe, « Tout importer » les prend tous. 11 fichiers au plus sont montrés. Le nom du fichier sur la clé ne compte pas : c'est le nom écrit dans l'en-tête.
+Copier les fichiers `.od3t` dans le dossier **`OD3D_THEMES`** à la racine de la clé. Sur l'imprimante : Réglages › Écran › Thème › **Importer de la clé** : chaque fichier apparaît en tuile (nom, couleurs ; grisé s'il est refusé, avec la raison au toucher), un toucher l'importe, « Tout importer » les prend tous. 11 fichiers au plus sont montrés. Le nom du fichier sur la clé ne compte pas : c'est le nom écrit dans l'en-tête.
 
 ## 5. Erreurs
 

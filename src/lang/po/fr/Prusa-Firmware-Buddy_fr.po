@@ -11301,7 +11301,7 @@ msgstr "Plaque propre en place, avant du plateau libre ? Le plateau chauffe, son
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
 msgid "Slot %d · Best line"
-msgstr "Empl. %d · Choix ligne"
+msgstr "Empl. %d · Ligne"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Line 1 is at the front; count the ticks right of each line (long tick = 5). Pick the line with the most even width."
@@ -11598,7 +11598,7 @@ msgstr "Activez d'abord le MMU (Réglages du MMU)."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "MMU USB update"
-msgstr "Mise à jour USB du MMU"
+msgstr "Mise à jour du MMU"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "The MMU stays powered and the printer no longer talks to it. Connect the MMU micro-USB to the computer and start the installation in PrintForge or PrusaSlicer."
@@ -12059,7 +12059,7 @@ msgstr "Régime du ventilateur"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Part fan response"
-msgstr "Réponse du ventilateur"
+msgstr "Réponse ventilateur"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 #, c-format
@@ -12165,7 +12165,7 @@ msgstr "retour"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Nozzle expansion"
-msgstr "Dilatation de la buse"
+msgstr "Dilatation buse"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Bed to 60°C and steady, homing, nozzle cleaning... %d%%"
@@ -12232,8 +12232,8 @@ msgid "Jump steps"
 msgstr "Paliers de saut"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid "Slot %d · Fil. accel."
-msgstr "Empl. %d · Accél. fil."
+msgid "Slot %d · Accel."
+msgstr "Empl. %d · Accél."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Extruder jump %s mm/s (%d/%d)"
@@ -12281,7 +12281,7 @@ msgstr "lignes"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "Pulley speed"
-msgstr "Vitesse de la poulie"
+msgstr "Vitesse de poulie"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
@@ -12407,8 +12407,12 @@ msgid "tip drift"
 msgstr "dérive de la pointe"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
-msgid "Reuse bed mesh by default\nCan be changed before each print"
-msgstr "Réutiliser le maillage par défaut\nModifiable avant chaque impression"
+msgid ""
+"Reuse bed mesh\n"
+"Can be changed before each print"
+msgstr ""
+"Garder le maillage\n"
+"Modifiable avant chaque impression"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Bed mesh"
@@ -13774,7 +13778,7 @@ msgstr "Thème introuvable"
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "Import from USB"
-msgstr "Importer depuis la clé"
+msgstr "Importer de la clé"
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "Theme LEDs"

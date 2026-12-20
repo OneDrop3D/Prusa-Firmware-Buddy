@@ -11475,7 +11475,7 @@ msgstr ""
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
 msgid "Slot %d · Best line"
-msgstr "Ran. %d · Mejor línea"
+msgstr "Ran. %d · Línea"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
@@ -12466,7 +12466,7 @@ msgstr "Veloc. ventilador"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Part fan response"
-msgstr "Respuesta ventilador"
+msgstr "Resp. ventilador"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 #, c-format
@@ -12666,8 +12666,8 @@ msgid "Jump steps"
 msgstr "Escalones salto"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid "Slot %d · Fil. accel."
-msgstr "Ran. %d · Acel. fil."
+msgid "Slot %d · Accel."
+msgstr "Ran. %d · Acel."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Extruder jump %s mm/s (%d/%d)"
@@ -12867,10 +12867,10 @@ msgstr "deriva de punta"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
-"Reuse bed mesh by default\n"
+"Reuse bed mesh\n"
 "Can be changed before each print"
 msgstr ""
-"Reutilizar malla base por defecto\n"
+"Reutilizar malla\n"
 "Se puede cambiar antes de cada impresión"
 
 #: src/gui/od3d/screen_files_od3d.cpp

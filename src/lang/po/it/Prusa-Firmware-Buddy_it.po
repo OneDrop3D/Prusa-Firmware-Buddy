@@ -10148,7 +10148,7 @@ msgstr "Inserisci una USB"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Files · USB drive"
-msgstr "File · chiavetta USB"
+msgstr "File · chiave USB"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Folder"
@@ -11468,7 +11468,7 @@ msgstr ""
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
 msgid "Slot %d · Best line"
-msgstr "Slot %d · Linea migl."
+msgstr "Slot %d · Linea"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
@@ -11879,7 +11879,7 @@ msgstr "Attiva prima l'MMU (Impostazioni MMU)."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "MMU USB update"
-msgstr "Aggiornamento USB MMU"
+msgstr "Aggiornamento MMU"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid ""
@@ -12167,7 +12167,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "MMU via front USB"
-msgstr "MMU via USB frontale"
+msgstr "MMU: USB frontale"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid ""
@@ -12656,8 +12656,8 @@ msgid "Jump steps"
 msgstr "Gradini salto"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid "Slot %d · Fil. accel."
-msgstr "Slot %d · Acc. fil."
+msgid "Slot %d · Accel."
+msgstr "Slot %d · Accel."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Extruder jump %s mm/s (%d/%d)"
@@ -12858,10 +12858,10 @@ msgstr "deriva punta"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
-"Reuse bed mesh by default\n"
+"Reuse bed mesh\n"
 "Can be changed before each print"
 msgstr ""
-"Riusa mesh piano di default\n"
+"Riusa mesh piano\n"
 "Modificabile prima di ogni stampa"
 
 #: src/gui/od3d/screen_files_od3d.cpp

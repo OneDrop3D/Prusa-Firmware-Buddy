@@ -11358,7 +11358,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Collision guard"
-msgstr "Ochrana před nárazem"
+msgstr "Ochrana při nárazu"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
@@ -12424,8 +12424,8 @@ msgid "Jump steps"
 msgstr "Kroky skoku"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid "Slot %d · Fil. accel."
-msgstr "Slot %d · Akcel. fil."
+msgid "Slot %d · Accel."
+msgstr "Slot %d · Akcel."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Extruder jump %s mm/s (%d/%d)"
@@ -12625,10 +12625,10 @@ msgstr "posun špičky"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
-"Reuse bed mesh by default\n"
+"Reuse bed mesh\n"
 "Can be changed before each print"
 msgstr ""
-"Mesh podložky znovu použít\n"
+"Znovu použít mesh\n"
 "Lze změnit před každým tiskem"
 
 #: src/gui/od3d/screen_files_od3d.cpp

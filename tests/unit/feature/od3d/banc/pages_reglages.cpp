@@ -227,7 +227,7 @@ ExampleList example_sound() {
 /// Une ligne à choix (Réutiliser le maillage) : en-tête avec la flèche, pas d'onglets, pas de ligne « Retour », la liste
 /// jusqu'en bas
 ExampleList example_choice() {
-    ExampleList l { .chrome = chrome_of(ui::raw("R\xC3\xA9utiliser le maillage"), ui::no_tab), .rect = layout::list_tall };
+    ExampleList l { .chrome = chrome_of(ui::tr(N_("Reuse bed mesh\nCan be changed before each print")), ui::no_tab), .rect = layout::list_tall };
     const char *const choices[] = { "Jamais", "1 h max", "4 h max", "24 h max", "Toujours" };
     for (const char *ch : choices) {
         ui::ListItem it = line(&img::settings_16x16, style::tile, ch);

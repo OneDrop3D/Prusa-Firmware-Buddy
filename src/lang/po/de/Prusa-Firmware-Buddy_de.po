@@ -11561,7 +11561,7 @@ msgstr ""
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
 msgid "Slot %d · Best line"
-msgstr "Slot %d · Beste Linie"
+msgstr "Slot %d · Linie"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
@@ -12751,8 +12751,8 @@ msgid "Jump steps"
 msgstr "Sprungstufen"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid "Slot %d · Fil. accel."
-msgstr "Slot %d · Fil.-Beschl."
+msgid "Slot %d · Accel."
+msgstr "Slot %d · Beschl."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Extruder jump %s mm/s (%d/%d)"
@@ -12951,10 +12951,10 @@ msgstr "Spitzendrift"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
-"Reuse bed mesh by default\n"
+"Reuse bed mesh\n"
 "Can be changed before each print"
 msgstr ""
-"Bettmesh standardmäßig wiederverwenden\n"
+"Bettmesh behalten\n"
 "Vor jedem Druck änderbar"
 
 #: src/gui/od3d/screen_files_od3d.cpp
@@ -14536,7 +14536,7 @@ msgstr "Thema nicht gefunden"
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "Import from USB"
-msgstr "Vom USB-Stick importieren"
+msgstr "Von USB importieren"
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "Theme LEDs"

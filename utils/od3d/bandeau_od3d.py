@@ -11,7 +11,7 @@ texte à 8 px de lui, marge droite de 12 ; chevron 10 + 8.
   mesure     le tableau, par langue
   verifier   échoue si une langue passe sous le plancher (PLANCHERS : la mesure du 11/12 après correction), ou si un mot
              d'un bloc de l'écran Impression est coupé (17/12 : 12 caractères par ligne, deux lignes au plus, une seule
-             au-dessus d'une valeur)
+             au-dessus d'une valeur), ou un titre d'en-tête (TEST-3, 20/12)
 """
 
 import re
@@ -77,6 +77,28 @@ def blocs_coupes():
                 yield f'{langue} : « {_(m)} »'
 
 
+# Titre d'en-tête à côté des trois températures (header_parts, heure sur 24 h : 178 px, 9 px par caractère)
+TITRE = 19
+
+
+def titres_coupes():
+    chaine = r'N?_\("((?:[^"\\]|\\.)*)"\)'
+    vus = set()
+    for f in sorted((RACINE / 'src' / 'gui' / 'od3d').glob('*_od3d.[ch]pp')):
+        source = f.read_text(encoding='utf-8')
+        # Nos menus, le titre de leurs listes de choix, puis chaque texte d'un header(…) ou d'un set_title(…)
+        vus.update(re.findall(r'(?:BasicScreenMenu|MenuItemSelectMenu)\(' + chaine, source))
+        for bloc in re.findall(r'header\(this,[^;{]*?, true\)|set_title\([^;]*;', source):
+            vus.update(re.findall(chaine, bloc))
+    assert len(vus) > 40, 'titres introuvables'
+    for langue in LANGUES:
+        _ = traducteur(langue)
+        for m in sorted(vus):
+            titre = re.sub(r'%[di]', '2', _(m.replace('\\n', '\n').replace('\\xC2\\xB7', '·')).split('\n')[0])
+            if len(titre) > TITRE:
+                yield f'{langue} : « {titre} » ({len(titre)} caractères, {TITRE} au plus)'
+
+
 def mesure():
     lignes = {}
     for langue in LANGUES:
@@ -100,7 +122,10 @@ def main():
         coupes = list(blocs_coupes())
         for b in coupes:
             print(f"::error::Bloc de l'écran Impression coupé : {b}")
-        if sous or coupes:
+        titres = list(titres_coupes())
+        for t in titres:
+            print(f"::error::Titre d'en-tête coupé : {t}")
+        if sous or coupes or titres:
             sys.exit(1)
 
 

@@ -30,8 +30,9 @@ void set(std::array<char, N> &out, const char *s) {
     out[i] = '\0';
 }
 
+/// title : un msgid (traduit, comme l'écran), ou un titre mis en forme en français
 ui::Chrome chrome_of(const char *title, uint8_t tab = 3) {
-    ui::Chrome ch { .title = ui::raw(title), .has_back = true, .nozzle = 24, .bed = 21, .chamber = 22, .network = &img::lan_16x16, .tab = tab };
+    ui::Chrome ch { .title = ui::tr(title), .has_back = true, .nozzle = 24, .bed = 21, .chamber = 22, .network = &img::lan_16x16, .tab = tab };
     set(ch.clock, "19:43");
     return ch;
 }
@@ -105,7 +106,7 @@ void show(const char *name, const Model &m) {
 using FanPage = Page<FanModel, draw_fan>;
 
 FanPage fan(const char *rise, const char *lead, const char *rpm, MeasureFoot f, float done) {
-    FanPage p { .m = { .chrome = chrome_of("R\xC3\xA9ponse du ventilateur"), .rise = ui::raw(rise), .lead = ui::raw(lead), .rpm = ui::raw(rpm), .range = ui::raw("0-8 s"), .foot = f } };
+    FanPage p { .m = { .chrome = chrome_of(N_("Part fan response")), .rise = ui::raw(rise), .lead = ui::raw(lead), .rpm = ui::raw(rpm), .range = ui::raw("0-8 s"), .foot = f } };
     if (done > 0) {
         Rect16 r = fan_curve();
         r = Rect16(r.Left(), r.Top(), uint16_t(r.Width() * done), r.Height());
@@ -194,7 +195,7 @@ void shapers() {
 using ExpansionPage = Page<ExpansionModel, draw_expansion>;
 
 ExpansionPage expansion(const char *title, const char *slope, Tone tone, const char *spread, MeasureFoot f) {
-    ExpansionPage p { .m = { .chrome = chrome_of("Dilatation de la buse"), .foot = f } };
+    ExpansionPage p { .m = { .chrome = chrome_of(N_("Nozzle expansion")), .foot = f } };
     p.m.slope = { .label = ui::raw(title), .value = ui::raw(slope), .sub = ui::raw("Prusa 0.120 um/\xC2\xB0" "C"), .tone = tone, .big = true };
     p.m.at_250 = ui::raw("\xC3\x80 250\xC2\xB0" "C : +2.1 um");
     p.m.spread = ui::raw(spread);
@@ -225,7 +226,7 @@ void expansions() {
 // ---- Accélération du filament ----
 
 EJumpModel e_jump(bool has, uint8_t done, MeasureFoot f) {
-    EJumpModel m { .chrome = chrome_of("Emplacement 2 \xC2\xB7 Acc\xC3\xA9l. fil."), .range = ui::raw("5-40 mm/s"), .bar_count = 8, .foot = f };
+    EJumpModel m { .chrome = chrome_of("Empl. 2 \xC2\xB7 Acc\xC3\xA9l."), .range = ui::raw("5-40 mm/s"), .bar_count = 8, .foot = f };
     m.values = { {
         { .label = ui::tr(N_("Safe jump")), .value = ui::raw(has ? "12.5 mm/s" : "-") },
         { .label = ui::tr(N_("Max filament accel.")), .value = ui::raw("1250 mm/s2") },
@@ -395,7 +396,7 @@ void pas() {
     e.enabled = 0b111;
     show("calib-pa-echec", pa("0.0610", "Confiance 31/100", N_("Slicer PA used"), true, e));
 
-    PaLinesModel l { .chrome = chrome_of("Emplacement 2 \xC2\xB7 Meilleure ligne", 2), .count = 15, .saved = 6 };
+    PaLinesModel l { .chrome = chrome_of("Empl. 2 \xC2\xB7 Ligne", 2), .count = 15, .saved = 6 };
     l.help = ui::raw(keep("La ligne 1 est \xC3\xA0 l'avant ; comptez les traits \xC3\xA0 droite de chaque ligne (trait long = 5). Choisissez la ligne la plus r\xC3\xA9guli\xC3\xA8re.", pa_help_lines));
     static std::array<std::array<char, 20>, 15> texts;
     for (uint8_t i = 0; i < l.count; ++i) {

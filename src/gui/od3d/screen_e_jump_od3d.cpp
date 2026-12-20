@@ -43,7 +43,7 @@ namespace {
 ScreenEJump::ScreenEJump(uint8_t slot)
     : ui::PageScreen(true, ui::paint<EJumpModel, draw_e_jump>, &model, &model.chrome, style::page_area)
     , slot(slot)
-    , header(this, _("Slot %d · Fil. accel.").formatted(title_params, slot + 1), true)
+    , header(this, _("Slot %d · Accel.").formatted(title_params, slot + 1), true)
     , action(this, foot_button(0), tag_foot)
     , clear(this, foot_button(1), tag_foot + 1)
     , tabs(this, section_tab()) {

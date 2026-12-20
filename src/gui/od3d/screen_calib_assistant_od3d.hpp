@@ -17,6 +17,7 @@
 #include <optional>
 #include <utility>
 #include <feature/od3d/calib_registry_od3d.hpp>
+#include <WindowMenuItems.hpp>
 #include <i_window_menu_item.hpp>
 #include <option/has_input_shaper_calibration.h>
 #include <option/has_manual_belt_tuning.h>
@@ -145,13 +146,13 @@ public:
     void click(IWindowMenu &) override;
 };
 
-/// Réglages › Fonctions OneDrop3D › « Accéléromètre disponible » : Non / Oui (jamais répondu : Non, l'assistant demande)
-class MI_ACCELEROMETER final : public MenuItemSwitch {
+/// Réglages › Fonctions OneDrop3D › « Accéléromètre disponible » : interrupteur (jamais répondu : Non, l'assistant demande)
+class MI_ACCELEROMETER final : public WI_ICON_SWITCH_OFF_ON_t {
 public:
     MI_ACCELEROMETER();
 
 protected:
-    bool on_item_selected(const OnItemSelectedArgs &args) override;
+    void OnChange(size_t old_index) override;
 };
 
 } // namespace od3d

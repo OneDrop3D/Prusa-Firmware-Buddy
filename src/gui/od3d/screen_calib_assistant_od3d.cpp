@@ -2078,18 +2078,11 @@ void MI_CALIB_ALL::click(IWindowMenu &) {
     open_calibration_assistant(false);
 }
 
-namespace {
-    constexpr const char *yes_no_items[] = { N_("No"), N_("Yes") };
-}
-
 MI_ACCELEROMETER::MI_ACCELEROMETER()
-    : MenuItemSwitch(_("Accelerometer available\nIts tests are offered"), yes_no_items, assistant::accelerometer() == Accelerometer::yes ? 1 : 0) {
-    SetIconId(&img::wizard_16x16);
-}
+    : WI_ICON_SWITCH_OFF_ON_t(assistant::accelerometer() == Accelerometer::yes, _("Accelerometer available\nIts tests are offered"), &img::wizard_16x16) {}
 
-bool MI_ACCELEROMETER::on_item_selected(const OnItemSelectedArgs &args) {
-    assistant::set_accelerometer(args.new_index == 1 ? Accelerometer::yes : Accelerometer::no);
-    return true;
+void MI_ACCELEROMETER::OnChange(size_t) {
+    assistant::set_accelerometer(value() ? Accelerometer::yes : Accelerometer::no);
 }
 
 } // namespace od3d

@@ -164,6 +164,15 @@ void say_print_lock() {
     show_notice(_("Unavailable:\nprint in progress"));
 }
 
+bool Targets::has_zone(const window_t *w) const {
+    for (const Zone *z = zones_; z; z = z->next_zone) {
+        if (z == w) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool Targets::explain_touch(point_ui16_t at) const {
     for (const Zone *z = zones_; z; z = z->next_zone) {
         if (z->print_lock_ && !z->IsEnabled() && z->IsVisible() && z->get_rect_for_touch().Contain(at)) {
@@ -181,7 +190,17 @@ void Zone::enable(bool set, bool print_lock) {
     }
     if (!set && IsFocused()) {
         const window_frame_t &frame = *static_cast<window_frame_t *>(GetParent()); // un PageScreen ou une Sheet
-        window_t *next = frame.GetNextEnabledSubWin(this);
+        // NAV-1 : une cible voisine de la page d'abord (après, puis avant) ; l'en-tête ou un onglet seulement s'il n'y en a plus
+        window_t *next = nullptr;
+        for (window_t *w = frame.GetNextEnabledSubWin(this); w && !next; w = frame.GetNextEnabledSubWin(w)) {
+            next = targets.has_zone(w) ? w : nullptr;
+        }
+        for (window_t *w = frame.GetPrevEnabledSubWin(this); w && !next; w = frame.GetPrevEnabledSubWin(w)) {
+            next = targets.has_zone(w) ? w : nullptr;
+        }
+        if (!next) {
+            next = frame.GetNextEnabledSubWin(this);
+        }
         if (!next) {
             next = frame.GetPrevEnabledSubWin(this);
         }

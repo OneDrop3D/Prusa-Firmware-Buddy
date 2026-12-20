@@ -291,6 +291,7 @@ void ScreenMusic::update() {
 
     const bool busy = now_playing || pending;
     const bool printing = marlin_client::is_printing();
+    window_t *const was = get_focused_child_window();
     enable(tag_previous, !busy && count > 1);
     enable(tag_next, !busy && count > 1);
     enable(tag_voices, !busy);
@@ -300,11 +301,14 @@ void ScreenMusic::update() {
     enable(tag_play, !busy && !printing && index >= 0);
     enable(tag_stop, busy);
 
-    // Un élément désactivé ne garde pas le focus : il va à « Arrêter » au lancement, à « Jouer » à la fin, pas au
-    // retour de l'en-tête
-    if (window_t *focused = get_focused_child_window(); !focused || !focused->IsEnabled()) {
-        if (window_t *to = busy ? &zones[tag_stop] : zones[tag_play].IsEnabled() ? &zones[tag_play]
-                                                                                  : GetFirstEnabledSubWin()) {
+    // Un élément éteint passe son focus à une voisine (Zone::enable) ; NAV-1 : il va à « Arrêter » au lancement, à « Jouer »
+    // à la fin, pas au retour de l'en-tête
+    if (window_t *focused = get_focused_child_window(); !focused || focused != was) {
+        window_t *const to = busy      ? &zones[tag_stop]
+            : zones[tag_play].IsEnabled() ? &zones[tag_play]
+            : focused                     ? nullptr // la voisine choisie par Zone::enable
+                                          : GetFirstEnabledSubWin();
+        if (to) {
             to->SetFocus();
         }
     }

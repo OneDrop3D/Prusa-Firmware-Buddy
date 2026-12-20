@@ -568,8 +568,8 @@ void ScreenPrinting::update_buttons() {
 
     // Un bouton inactif n'est plus ciblable (E3) ; ce qui change est recomposé. UI-53 : sauf « Pause », grisé mais ciblable
     // pendant la mise en pause et la reprise (sinon le focus partait sur l'onglet Accueil, et le clic suivant quittait
-    // l'écran) ; son clic n'agit que s'il est actif
-    const bool on[] = { model.speed_on, model.adjust_on, model.live_z_on, true, true, model.stop_on };
+    // l'écran) ; son clic n'agit que s'il est actif. NAV-1 : « Arrêter l'impression » de même
+    const bool on[] = { model.speed_on, model.adjust_on, model.live_z_on, true, true, true };
     static_assert(std::size(on) == std::extent_v<decltype(buttons)>);
     for (uint8_t i = 0; i < std::size(buttons); ++i) {
         buttons[i].enable(on[i]);
@@ -909,7 +909,9 @@ void ScreenPrinting::windowEvent(window_t *sender, GUI_event_t event, void *para
             on_sleep();
             break;
         case PrintingModel::tag_stop:
-            on_stop();
+            if (model.stop_on) {
+                on_stop();
+            }
             break;
         default:
             break;

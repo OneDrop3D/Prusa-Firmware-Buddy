@@ -46,6 +46,8 @@ public:
 
     /// UI-49 : un toucher sur une cible éteinte par l'impression (Zone::enable) le dit ; vrai si c'en était une
     bool explain_touch(point_ui16_t at) const;
+    /// w est une cible (Zone) de la page ou de la feuille : pas l'en-tête, pas un onglet
+    bool has_zone(const window_t *w) const;
 
 protected:
     /// Recompose et envoie chaque rectangle marqué qui ne coupe pas keep_out (les autres attendent), puis dessine les

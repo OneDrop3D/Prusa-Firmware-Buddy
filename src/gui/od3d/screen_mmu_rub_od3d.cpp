@@ -273,7 +273,14 @@ void ScreenMmuRub::update() {
     }
     const bool printing = marlin_client::is_printing();
     enable(Tag::tag_rub, running);
-    enable(Tag::tag_action, busy ? !stopping : !printing); // C7 : un arrêt demandé ne se renvoie pas
+    // C7 : un arrêt demandé ne se renvoie pas. NAV-1 : « Arrêter » est alors grisé mais garde la molette (son clic n'agit
+    // pas) ; éteint, il passait le focus à « J'entends frotter », dont le clic noterait un frottement
+    const bool action_on = busy ? !stopping : !printing;
+    if (model.enabled[Tag::tag_action] != action_on) {
+        model.enabled[Tag::tag_action] = action_on;
+        mark(style::with_ring(mmu_rub_page::target(Tag::tag_action)));
+    }
+    zones[Tag::tag_action].enable(busy || action_on);
     enable(Tag::tag_cycles, !busy && !printing);
     if (running && !shown_running) {
         zones[Tag::tag_rub].SetFocus(); // le gros bouton sous la molette : un clic, un frottement noté
@@ -294,7 +301,9 @@ void ScreenMmuRub::windowEvent(window_t *sender, GUI_event_t event, void *param)
         if (tag == Tag::tag_rub) {
             mr::mark();
         } else if (tag == Tag::tag_action) {
-            if (mr::is_running() || pending) {
+            if (!model.enabled[Tag::tag_action]) {
+                // grisé (arrêt déjà demandé) : rien
+            } else if (mr::is_running() || pending) {
                 mr::request_stop(); // entre deux cycles
             } else if (marlin_client::is_printing()) {
                 MsgBoxWarning(_("Not while printing."), Responses_Ok);

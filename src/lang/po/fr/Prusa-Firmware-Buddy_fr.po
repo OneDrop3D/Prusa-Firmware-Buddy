@@ -14832,6 +14832,10 @@ msgid "Prusa speed (margin)"
 msgstr "Vitesse de Prusa (marge)"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
+msgid "Prusa speed kept"
+msgstr "Vitesse de Prusa gardée"
+
+#: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
 msgid "%d mm/s passed, but one level of safety margin keeps the Prusa speed."
 msgstr "%d mm/s passée, mais la marge de sécurité d'un palier garde la vitesse de Prusa."

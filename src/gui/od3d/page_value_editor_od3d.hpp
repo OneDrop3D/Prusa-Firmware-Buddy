@@ -50,10 +50,11 @@ namespace value_sheet {
     constexpr Rect16 bar() {
         return layout::centered(track(), track().Width(), style::h_bar);
     }
-    constexpr Rect16 cancel() {
+    /// L'action principale en bas à gauche (STYLE.md § 6) : « OK », puis « Annuler »
+    constexpr Rect16 ok() {
         return ui::sheet_button(size, 0, 2);
     }
-    constexpr Rect16 ok() {
+    constexpr Rect16 cancel() {
         return ui::sheet_button(size, 1, 2);
     }
 } // namespace value_sheet

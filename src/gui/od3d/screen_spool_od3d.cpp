@@ -208,7 +208,7 @@ void ScreenChangeSpool::layout() {
     }
     const bool choose = wizard.step == 3;
     model.step = wizard.step;
-    for (uint8_t i = Tag::tag_material0; i < Tag::tag_cancel; ++i) {
+    for (uint8_t i = Tag::tag_material0; i < Tag::tag_primary; ++i) {
         zones[i].set_visible(choose);
         zones[i].enable(choose);
     }
@@ -334,7 +334,7 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
             wizard.paint = wizard.paint == paint ? -1 : paint; // un 2e clic revient à la couleur du préréglage
             layout();
             zones[tag].SetFocus();
-        } else if (tag < Tag::tag_cancel) {
+        } else if (tag < Tag::tag_primary) {
             const uint8_t i = tag - Tag::tag_weight0;
             if (i < spool_usage::net_presets.size()) {
                 wizard.net_g = spool_usage::net_presets[i];

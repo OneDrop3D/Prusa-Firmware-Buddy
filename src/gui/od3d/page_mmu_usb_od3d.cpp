@@ -25,10 +25,11 @@ void draw_mmu_usb(ui::Canvas &c, const MmuUsbModel &m) {
     ui::note(c, layout::note(MmuUsbModel::note_lines), ui::raw(m.state.data()), style::Tone::neutral, MmuUsbModel::note_lines);
 
     if (m.install) {
-        ui::button(c, p::button(T::tag_install), { .label = m.retry ? ui::tr(N_("Retry")) : ui::tr(N_("Install")), .look = ui::Look::primary },
+        ui::button(c, p::button(T::tag_install, true), { .label = m.retry ? ui::tr(N_("Retry")) : ui::tr(N_("Install")), .look = ui::Look::primary },
             ui::state(m.chrome.focus, T::tag_install, m.enabled[T::tag_install]));
     }
-    ui::button(c, p::button(T::tag_action), { .label = m.waiting ? ui::tr(N_("Finish")) : ui::tr(N_("Close")), .look = m.waiting ? ui::Look::primary : ui::Look::outline },
+    // Une seule action principale : à côté d'« Installer », « Terminer » (qui abandonne) est un repli
+    ui::button(c, p::button(T::tag_action, m.install), { .label = m.waiting ? ui::tr(N_("Finish")) : ui::tr(N_("Close")), .look = m.waiting && !m.install ? ui::Look::primary : ui::Look::outline },
         ui::state(m.chrome.focus, T::tag_action, m.enabled[T::tag_action]));
 }
 

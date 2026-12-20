@@ -898,6 +898,8 @@ namespace big_thumb {
 
 std::array<char, filename_defs::path_buffer_size> ScreenFiles::dir { '/', 'u', 's', 'b' };
 int ScreenFiles::first = 0;
+std::array<ScreenFiles::Place, 4> ScreenFiles::parents {};
+uint8_t ScreenFiles::depth = 0;
 ScreenFiles *ScreenFiles::instance = nullptr;
 
 FileTile::FileTile(ScreenFiles &screen, uint8_t index)
@@ -1010,6 +1012,7 @@ void ScreenFiles::InitState(screen_init_variant var) {
         // place, même si la molette était sur un onglet (NAV-7 : place_none)
         strlcpy(dir.data(), "/usb", dir.size());
         first = 0;
+        depth = 0;
     }
     load(place.has_value()); // P-05 : au retour, la fenêtre gardée sans relire la clé
     if (place && *place != place_none) {
@@ -1118,11 +1121,12 @@ void ScreenFiles::scroll_to(int new_first) {
     }
 }
 
-void ScreenFiles::change_dir() {
-    first = 0;
-    load();
-    if (tiles[0].IsEnabled()) {
-        tiles[0].SetFocus();
+void ScreenFiles::change_dir(Place at) {
+    first = at.first;
+    load(); // first ramené dans le dossier relu
+    FileTile &t = tiles[at.tile < tiles_count && tiles[at.tile].IsEnabled() ? at.tile : 0];
+    if (t.IsEnabled()) {
+        t.SetFocus();
     }
 }
 
@@ -1192,6 +1196,10 @@ void ScreenFiles::open(const FileTile &t) {
         break;
     case FileTile::Kind::folder:
         if (entry_path(t, path)) {
+            if (depth < parents.size()) {
+                parents[depth] = { first, t.index };
+            }
+            ++depth;
             dir = path;
             change_dir();
         }
@@ -1212,7 +1220,11 @@ void ScreenFiles::back() {
     if (char *slash = strrchr(dir.data(), '/')) {
         *slash = '\0';
     }
-    instance->change_dir();
+    Place at {}; // NAV-8 : sur le dossier quitté, pas en haut de la liste
+    if (depth && --depth < parents.size()) {
+        at = parents[depth];
+    }
+    instance->change_dir(at);
 }
 
 bool ScreenFiles::knob(const FileTile &tile, int step) {
@@ -1690,6 +1702,7 @@ void ScreenFiles::windowEvent(window_t *sender, GUI_event_t event, void *param) 
         if (const auto state = MediaState_t(int(param)); state == MediaState_t::inserted || state == MediaState_t::removed) {
             forget_file_infos();
             strlcpy(dir.data(), "/usb", dir.size());
+            depth = 0;
             change_dir();
         }
         break;

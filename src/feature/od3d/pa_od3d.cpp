@@ -1213,8 +1213,13 @@ void calibrate_auto() {
         log_slot(slot, e);
         tell(message);
     };
-    if (!mmu_ready()) {
+    const bool mmu = config_store().mmu2_enabled.get();
+    if (mmu && !mmu_ready()) {
         skip(Error::mmu, N_("PA not measured: MMU not ready"));
+        return;
+    }
+    if (!mmu && loaded_slot() != slot) { // CALIB-8 : sans MMU, jamais la demande de chargement de Prusa au départ (lancé à distance)
+        report_slot(slot, Error::not_loaded);
         return;
     }
     const auto area = GCodeInfo::getInstance().get_bed_preheat_area(); // M555 du fichier, lu avant l'impression

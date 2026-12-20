@@ -10283,7 +10283,7 @@ msgstr "Krok"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "tap: go there"
-msgstr "klepněte"
+msgstr "klepnutím: přejet"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Not while printing."

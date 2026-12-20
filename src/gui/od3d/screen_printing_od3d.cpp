@@ -44,6 +44,7 @@
 #include <marlin_client.hpp>
 #include <marlin_stubs/skippable_gcode.hpp>
 #include <odometer.hpp>
+#include <print_utils.hpp>
 #include <option/buddy_enable_connect.h>
 #include <option/has_indx.h>
 #include <option/has_loadcell.h>
@@ -669,7 +670,11 @@ void ScreenPrinting::update_info() {
         if (const Slot slot = Slot::read(i); slot.loaded && (HAS_MMU2() || VirtualToolIndex::currently_selected_opt() == VirtualToolIndex::from_raw(i))) {
             has_spool = true;
             look = slot.look;
-            snprintf(label.data(), label.size(), "%u%s%s", unsigned(i + 1), dot, slot.material.data());
+            if (get_num_of_enabled_tools() <= 1) {
+                strlcpy(label.data(), slot.material.data(), label.size()); // PAGES-17 : seule bobine, la matière sans numéro (accueil)
+            } else {
+                snprintf(label.data(), label.size(), "%u%s%s", unsigned(i + 1), dot, slot.material.data());
+            }
             break;
         }
     }

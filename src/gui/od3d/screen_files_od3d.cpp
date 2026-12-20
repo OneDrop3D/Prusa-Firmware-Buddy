@@ -126,6 +126,11 @@ namespace {
         text::file_name(name, strip_extension, out.data(), out.size(), n);
     }
 
+    /// La matière du fichier n'est pas celle de la bobine posée sur l'emplacement (Prusa le vérifie aussi au départ)
+    bool other_material(const FileInfo &info, uint8_t tool, const Slot &slot) {
+        return info.types[tool][0] && slot.look.filament && strcasecmp(info.types[tool].data(), slot.material.data()) != 0;
+    }
+
     /// « 2 h 14 · 38 g », plus « · 12.6 m » si with_meters
     void summary(const FileInfo &info, bool with_meters, std::span<char> out) {
         size_t len = 0;
@@ -1935,10 +1940,6 @@ ScreenPreview::~ScreenPreview() {
 void ScreenPreview::load_info() {
     unread = print_uses_usb() && !cached_file_info(path.data());
     info = read_file_info(path.data()); // en général déjà lu par la grille (cache)
-    if (info.seconds) {
-        print_info::format_hm(info.seconds, duration.data(), duration.size());
-    }
-    model.duration = ui::raw(duration.data());
     int n = 0;
     if (info.used) {
         n = snprintf(amounts.data(), amounts.size(), "%.0f g", double(info.total_grams()));
@@ -1979,17 +1980,20 @@ void ScreenPreview::fill_slots() {
         const uint8_t k = model.slot_count++;
         const uint8_t s = slots[t];
         const Slot slot = Slot::read(s);
-        if (used > model.slot_rows) {
+        if (get_num_of_enabled_tools() <= 1) {
+            strlcpy(slot_labels[k].data(), slot.material.data(), slot_labels[k].size()); // PAGES-17 : seule bobine, comme l'accueil
+        } else if (used > model.slot_rows) {
             snprintf(slot_labels[k].data(), slot_labels[k].size(), "%d %s", s + 1, slot.material.data()); // deux colonnes : « 7 PLA »
         } else {
             snprintf(slot_labels[k].data(), slot_labels[k].size(), "%d%s%s", s + 1, dot, slot.material.data());
         }
         snprintf(slot_grams[k].data(), slot_grams[k].size(), used > model.slot_rows ? "%.0fg" : "%.0f g", double(info.grams[t]));
-#if HAS_MMU2() // F13 : poids des bobines du MMU ; ou une autre couleur que celle du fichier (son alerte ne tient pas toujours)
-        const bool low = (slot.look.filament && short_of(t))
+        // PAGES-11 : une autre matière que celle du fichier (son alerte ne tient pas toujours)
+#if HAS_MMU2() // F13 : poids des bobines du MMU ; ou une autre couleur que celle du fichier
+        const bool low = other_material(info, t, slot) || (slot.look.filament && short_of(t))
             || spool_assign::wrong_colour(info.tool(t), spool_assign::read_spool(s));
 #else
-        constexpr bool low = false;
+        const bool low = other_material(info, t, slot);
 #endif
         model.slots[k] = { .look = slot.look, .file = info.colours[t], .label = ui::raw(slot_labels[k].data()), .grams = ui::raw(slot_grams[k].data()), .low = low };
     }
@@ -2058,7 +2062,7 @@ void ScreenPreview::fill_alerts() {
             wrong_colour = t;
         }
 #endif
-        if (mismatch < 0 && info.types[t][0] && slot.look.filament && strcasecmp(info.types[t].data(), slot.material.data()) != 0) {
+        if (mismatch < 0 && other_material(info, t, slot)) {
             mismatch = t;
             mismatch_slot = slot;
         }
@@ -2115,13 +2119,11 @@ void ScreenPreview::fill_alerts() {
         if (const int16_t target = plate::bed_target(asked, pid, std::span(used.data(), n), plate::temps(), !bed && info.cold_sheet); target != asked) {
             std::array<char, 24> plate_text;
             plate_name(pid).copyToRAM(plate_text.data(), plate_text.size());
-            warnings[count++] = _("Plate: %s, bed %d° instead of %d°").formatted(plate_params, plate_text.data(), int(target), int(asked));
+            warnings[count++] = _("%s: bed %d° instead of %d°").formatted(plate_params, plate_text.data(), int(target), int(asked)); // PAGES-12 : 2 lignes
             bed = 0;
         }
     }
-    if (count > 0 && !std::exchange(alert_sounded, true)) {
-        ui_sounds::play(ui_sounds::Cue::alert);
-    }
+    const int alerts = count; // les vraies alertes ; le préréglage, après elles, n'en est pas une
     // Pas une alerte (pas de son) : ce que les préréglages prioritaires remplacent dans le fichier,
     // « Préréglage : Buse 215°, Plateau 55°, Chambre 30° »
     std::array<char, 88> preset_text {};
@@ -2159,6 +2161,9 @@ void ScreenPreview::fill_alerts() {
         }
     }
     const uint8_t shown = print_info::fit_alerts(std::span(lines.data(), written), uint8_t(area.Height() / style::line_h(style::font_body)));
+    if ((shown & ((1u << alerts) - 1)) && !std::exchange(alert_sounded, true)) {
+        ui_sounds::play(ui_sounds::Cue::alert); // PAGES-12 : une alerte à l'écran, pas une qui ne tient pas
+    }
     model.alert_lines = 0;
     model.alert_starts = 0;
     for (int i = 0; i < written; ++i) {
@@ -2175,6 +2180,11 @@ void ScreenPreview::fill_alerts() {
 }
 
 void ScreenPreview::fill_options() {
+    if (info.seconds) {
+        // PAGES-6 : la durée suit la vitesse choisie, comme le temps restant de l'écran Impression (divisé par la vitesse)
+        print_info::format_hm(uint32_t(uint64_t(info.seconds) * 100 / speed_mode::percent(speed_choice)), duration.data(), duration.size());
+    }
+    model.duration = ui::raw(duration.data());
     first_line(_(speed_labels[std::to_underlying(speed_choice)]), speed);
     snprintf(speed_percent.data(), speed_percent.size(), "%u %%", unsigned(speed_mode::percent(speed_choice)));
     model.speed = ui::raw(speed.data());
@@ -2188,21 +2198,16 @@ void ScreenPreview::fill_options() {
 }
 
 void ScreenPreview::update_buttons() {
-    if (const bool active = can_print(); active != model.can_print) {
-        model.can_print = active;
-        zones[PreviewModel::tag_print].enable(active); // inactif : grisé, la molette passe à côté
-    }
+    const bool printing = marlin_client::is_printing(); // NAV-14 : éteint par l'impression, un toucher le dit
+    model.can_print = can_print();
+    zones[PreviewModel::tag_print].enable(model.can_print, printing); // inactif : grisé, la molette passe à côté
     // PAGES-1 : le MMU se connecte encore, Prusa n'a rien à associer et lancerait l'impression
-    if (const bool active = model.can_print && get_num_of_enabled_tools() > 1; active != model.can_map) {
-        model.can_map = active;
-        zones[PreviewModel::tag_map].enable(active);
-    }
+    model.can_map = model.can_print && get_num_of_enabled_tools() > 1;
+    zones[PreviewModel::tag_map].enable(model.can_map, printing);
     // PAGES-6 : le plateau posé change le lit de l'impression en cours, comme dans Réglages › Plateau (pas can_print() : sans
     // clé, il reste réglable)
-    if (const bool active = !marlin_client::is_printing(); active != model.can_plate) {
-        model.can_plate = active;
-        zones[PreviewModel::tag_plate].enable(active);
-    }
+    model.can_plate = !printing;
+    zones[PreviewModel::tag_plate].enable(model.can_plate, printing);
 }
 
 void ScreenPreview::plate_changed() {
@@ -2257,6 +2262,9 @@ void ScreenPreview::click(uint8_t tag) {
     }
     fill_options();
     mark(preview::target(tag, model.mesh_offered, map_offered));
+    if (tag == PreviewModel::tag_speed) {
+        mark(preview::summary()); // PAGES-6 : la durée
+    }
 }
 
 void ScreenPreview::windowEvent(window_t *sender, GUI_event_t event, void *param) {

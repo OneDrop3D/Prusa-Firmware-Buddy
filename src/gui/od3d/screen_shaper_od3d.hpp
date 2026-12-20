@@ -23,6 +23,7 @@ private:
     // Ordre de construction = ordre de la molette
     Header header;
     DampingModel model;
+    ui::Zone action; ///< « Annuler » pendant la mesure de la série (CAL-10)
     ui::Zone close;
     DampingCurves curves;
     TabBar tabs;
@@ -30,6 +31,7 @@ private:
     std::array<std::array<char, 24>, 2> value_buf {}, sub_buf {};
     std::array<char, 16> range_buf {};
     std::array<char, 176> note_text {};
+    bool cancel_shown = true; ///< à la construction : le premier update() éteint la colonne 0 si rien ne tourne
     uint16_t shown = 0xffff; ///< points des deux axes et série en cours affichés
 };
 

@@ -50,6 +50,10 @@ void calibration_follow();
 /// Avant d'arrêter une mesure depuis son écran : vrai hors série (l'écran l'arrête). Pendant une série, demande
 /// confirmation, puis l'assistant passe l'étape lui-même si elle n'a pas changé (CALIB-4) : faux, l'écran n'arrête rien
 bool confirm_stop_measure();
+
+/// Pendant que les courbes de l'input shaper sont à l'écran, `update()` de l'assistant ne tourne pas : le « Abandonner » de
+/// l'assistant de Prusa, demandé par « Annuler », s'y poursuit d'ici, à chaque tour (CAL-10)
+void keep_wizard_aborted();
 #else
 // Pas d'assistant : les écrans de mesure à l'accéléromètre s'arrêtent sans question
 inline bool calibration_prompt_at_boot() { return false; }
@@ -58,6 +62,7 @@ inline string_view_utf8 calibration_assistant_name() { return string_view_utf8::
 inline bool calibration_series_running() { return false; }
 inline void calibration_follow() {}
 inline bool confirm_stop_measure() { return true; }
+inline void keep_wizard_aborted() {}
 #endif
 
 /// L'assistant (T107 : page draw_assistant). Une tuile par test du registre : nom à gauche, pastille d'état à droite

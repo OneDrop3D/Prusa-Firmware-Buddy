@@ -1529,6 +1529,13 @@ bool confirm_stop_measure() {
     return false;
 }
 
+void keep_wizard_aborted() {
+    const assistant::Progress p = assistant::progress();
+    if (p.running && flow.skip_index == p.index && flow.skip_runs == p.runs) {
+        abort_prusa_wizard(); // comme update() de l'assistant pour une étape passée
+    }
+}
+
 string_view_utf8 calibration_assistant_name() {
     const assistant::Progress p = assistant::progress();
     return p.running ? _(name_of(p.step.test)) : _("Calibration");

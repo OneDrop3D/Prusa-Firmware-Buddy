@@ -2,6 +2,7 @@
 #include "screen_shaper_od3d.hpp"
 #include "accelerometer_guide_od3d.hpp" // show_note
 #include "menu_od3d.hpp" // section_tab
+#include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
 
 #include <cstdio>
 #include <cstring>
@@ -9,6 +10,7 @@
 #include <feature/od3d/calib_assistant_od3d.hpp>
 #include <feature/od3d/shaper_curve_od3d.hpp>
 #include <i18n.h>
+#include <img_resources.hpp>
 #include <Marlin/src/feature/input_shaper/input_shaper_config.hpp>
 #include <ScreenHandler.hpp>
 
@@ -34,6 +36,7 @@ namespace {
 ScreenShaper::ScreenShaper()
     : ui::PageScreen(true, ui::paint<DampingModel, draw_damping>, &model, &model.chrome, style::page_area)
     , header(this, _("Input Shaper"), true)
+    , action(this, foot_button(0), tag_foot)
     , close(this, foot_button(2), tag_foot + 2)
     , curves(this, damping_curves(), curve_of)
     , tabs(this, section_tab()) {
@@ -52,6 +55,16 @@ ScreenShaper::ScreenShaper()
 void ScreenShaper::update() {
     const uint8_t x = shaper_curve::axes[0].count, y = shaper_curve::axes[1].count;
     const bool running = measuring();
+    if (running) {
+        show_action(*this, model.foot, action, true, true, N_("Start"), &img::print_16x16); // occupé : « Annuler »
+        keep_wizard_aborted();
+        cancel_shown = true;
+    } else if (cancel_shown) {
+        cancel_shown = false;
+        model.foot.buttons[0] = {};
+        enable_button(*this, model.foot, action, 0, false);
+        mark(foot_button(0));
+    }
     const uint16_t now = uint16_t(x | y << 7 | running << 14);
     if (now == shown) {
         return;
@@ -94,6 +107,12 @@ void ScreenShaper::update() {
 void ScreenShaper::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     if (event == GUI_event_t::LOOP) {
         update();
+    } else if (event == GUI_event_t::CHILD_CLICK && reinterpret_cast<uintptr_t>(param) == tag_foot) {
+        if (measuring()) {
+            (void)confirm_stop_measure(); // l'assistant passe à la suivante ; le reste est dans update()
+        }
+        update();
+        return;
     } else if (event == GUI_event_t::CHILD_CLICK && reinterpret_cast<uintptr_t>(param) == tag_foot + 2) {
         Screens::Access()->close_screen();
         return;

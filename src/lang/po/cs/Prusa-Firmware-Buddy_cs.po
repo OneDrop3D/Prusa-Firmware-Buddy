@@ -13662,7 +13662,7 @@ msgstr "Žádný náraz dost silný: max %d g, třeba %d g. Ťukněte silněji."
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Hits seen: %d of %d. Retry, with taps 1 s apart."
-msgstr "Zachycené nárazy: %d z %d. Zkuste znovu, po 1 s."
+msgstr "Zachycené nárazy: %d z %d. Zkuste znovu, ťukejte po 1 s."
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Theme added"

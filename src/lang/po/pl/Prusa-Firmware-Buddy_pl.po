@@ -13774,7 +13774,7 @@ msgstr "Żadne uderzenie dość silne: max %d g, potrzeba %d g. Stuknij mocniej.
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Hits seen: %d of %d. Retry, with taps 1 s apart."
-msgstr "Wykryte uderzenia: %d z %d. Ponów, co 1 s."
+msgstr "Wykryte uderzenia: %d z %d. Ponów, uderzaj co 1 s."
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Theme added"

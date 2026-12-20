@@ -405,8 +405,11 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
                 wizard.material = i;
                 wizard.material_touched = true;
             } else if (const auto type = pick_other_material()) {
-                wizard.material = kept_material;
-                wizard.other = *type;
+                // RG1-10 : une matière de la liste, aux paramètres du préréglage, s'affiche dans sa propre case
+                const uint8_t index = change_spool::material_index(type->parameters().name.data());
+                const bool preset = index < kept_material && *type == FilamentType(material_types[index]);
+                wizard.material = preset ? index : kept_material;
+                wizard.other = preset ? FilamentType {} : *type;
                 wizard.material_touched = true;
             }
             layout(false);

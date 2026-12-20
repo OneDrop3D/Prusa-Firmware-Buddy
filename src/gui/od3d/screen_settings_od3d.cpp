@@ -101,10 +101,21 @@ bool MI_SPEED_LIMITS::on_item_selected(const OnItemSelectedArgs &args) {
 #endif
 
 ScreenSetPrinting::ScreenSetPrinting()
-    : BasicScreenMenu(_("Printing")) {
+    : BasicScreenMenu(_("Print jobs")) { // REGL-22 : pas « Printing », qui est aussi l'impression en cours
+    lock();
+}
+
+void ScreenSetPrinting::lock() {
 #if HAS_OD3D_STYLO()
     lock_while_printing(Item<MI_PEN_HOLDER>());
 #endif
+}
+
+void ScreenSetPrinting::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::LOOP) {
+        lock(); // REGL-21 : la ligne se rallume à la fin de l'impression, comme dans ScreenSetMMU
+    }
+    BasicScreenMenu::windowEvent(sender, event, param);
 }
 
 ScreenSetFilament::ScreenSetFilament()
@@ -217,7 +228,7 @@ namespace {
     // Dans l'ordre de la grille, 3 par rangée (utils/od3d/inventaire_reglages.py lit cette table)
     constexpr Block block_defs[] = {
         { &img::wizard_16x16, N_("Tuning"), open_screen<ScreenMenuFeatures>, Tile::motion, State::calibration },
-        { &img::print_16x16, N_("Printing"), open_screen<ScreenSetPrinting>, Tile::heat, State::hint, N_("Functions") },
+        { &img::print_16x16, N_("Print jobs"), open_screen<ScreenSetPrinting>, Tile::heat, State::hint, N_("Functions") },
         { &img::spool_16x16, N_("Filament"), open_screen<ScreenSetFilament>, Tile::filament, State::hint, N_("Presets") },
 #if HAS_MMU2()
         { &img::finda_16x16, "MMU", open_screen<ScreenSetMMU>, Tile::filament, State::mmu, nullptr, false },
@@ -275,6 +286,10 @@ namespace {
 #endif
             break;
         case State::theme: {
+            if (theme::external()) { // REGL-13 : un thème personnel, son nom (from_stored rendrait Classique)
+                label = string_view_utf8::MakeRAM(theme::now().name);
+                break;
+            }
             const theme::Theme &t = theme::get(theme::from_stored(od3d_store().od3d_theme.get()));
             label = t.translated ? _(t.name) : string_view_utf8::MakeCPUFLASH(t.name);
             break;
@@ -349,6 +364,20 @@ void ScreenSettings::lock() {
     }
 }
 
+void ScreenSettings::refresh_network() {
+    for (size_t i = 0; i < block_count(); ++i) {
+        if (block_defs[i].state != State::network) {
+            continue;
+        }
+        std::array<char, 24> now {};
+        fill_state(block_defs[i], now);
+        if (strcmp(now.data(), states[i].data()) != 0) {
+            states[i] = now; // model.blocks[i].state la montre
+            zones[i].Invalidate(); // marque sa place
+        }
+    }
+}
+
 void ScreenSettings::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     // Appui long : les réglages expérimentaux de Prusa (pas, courants, sens des moteurs), comme son menu Réglages (au lieu
     // de fermer l'écran) ; pas pendant une impression (revue de UI-32)
@@ -362,6 +391,7 @@ void ScreenSettings::windowEvent(window_t *sender, GUI_event_t event, void *para
     }
     if (event == GUI_event_t::LOOP) {
         lock();
+        refresh_network();
     }
     // Un bloc touché ou cliqué : sa liste
     if (event == GUI_event_t::CHILD_CLICK) {

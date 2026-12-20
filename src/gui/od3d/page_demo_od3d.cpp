@@ -406,7 +406,7 @@ SettingsModel demo_settings() {
     SettingsModel m { .chrome = chrome_of(ui::tr(N_("Settings")), true, 3) };
     m.blocks = { {
         { &img::wizard_16x16, &style::tile_motion, ui::tr(N_("Tuning")), ui::raw("2 \xC3\xA0 faire"), Tone::warning },
-        { &img::print_16x16, &style::tile_heat, ui::tr(N_("Printing")), ui::tr(N_("Functions")) },
+        { &img::print_16x16, &style::tile_heat, ui::tr(N_("Print jobs")), ui::tr(N_("Functions")) },
         { &img::spool_16x16, &style::tile_filament, ui::tr(N_("Filament")), ui::tr(N_("Presets")) },
         { &img::finda_16x16, &style::tile_filament, ui::raw("MMU"), ui::tr(N_("Enabled")) },
         { &img::nozzle_16x16, &style::tile_motion, ui::tr(N_("Hardware")), ui::tr(N_("Head, nozzle")) },
@@ -450,7 +450,7 @@ void draw_list(ui::Canvas &c, const ListModel &m) {
 }
 
 ListModel demo_list() {
-    ListModel m { .chrome = chrome_of(ui::tr(N_("Printing")), true, 3), .section = ui::tr(N_("At start")) };
+    ListModel m { .chrome = chrome_of(ui::tr(N_("Print jobs")), true, 3), .section = ui::tr(N_("At start")) };
     m.rows = { {
         { .icon = &img::heatbed_16x16, .tile = style::tile_heat, .label = ui::raw("Plateau\nPrusa, Bambu 257 mm, CryoGrip"), .accessory = ui::Accessory::chevron },
         { .icon = &img::heatbed_16x16, .tile = style::tile_heat, .label = ui::raw("Absorption du plateau\nCoup\xC3\xA9" "e : rapide, 1re couche in\xC3\xA9" "gale"), .accessory = ui::Accessory::toggle_on },

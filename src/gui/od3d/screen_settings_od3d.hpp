@@ -118,6 +118,13 @@ class ScreenSetPrinting final : public BasicScreenMenu<MI_SECTION<N_("At start")
                                     MI_SECTION<N_("Prusa functions")>, MI_PRINTER_FUNCTIONS> {
 public:
     ScreenSetPrinting();
+
+protected:
+    /// REGL-21 : « Porte-stylo monté » éteint pendant une impression, rallumé à sa fin
+    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
+
+private:
+    void lock();
 };
 
 /// Filament : les matières (préréglages, OpenPrintTag), puis le chargement (capteurs, préchauffage, couleur demandée)
@@ -236,6 +243,7 @@ private:
     explicit ScreenSettings(std::index_sequence<I...>);
 
     void lock(); ///< revue de UI-32 : Matériel et Système éteints pendant une impression
+    void refresh_network(); ///< REGL-14 : le bloc Réseau suit la connexion
 
     Header header;
     SettingsModel model;

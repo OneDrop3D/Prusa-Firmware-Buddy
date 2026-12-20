@@ -45,7 +45,15 @@ void WiSpin::set_value(std::optional<float> val) {
     }
 }
 
-void WiSpin::click(IWindowMenu & /*window_menu*/) {
+void WiSpin::click([[maybe_unused]] IWindowMenu &window_menu) {
+#if HAS_TOUCH() && HAS_OD3D_UI()
+    // OneDrop3D (REGL-30) : la molette ouvre la même feuille que le doigt (comme MI_OD3D_NUMBER), avec Annuler
+    if (const auto r = NumericEditor::exec(GetLabel(), value(), config_, nullptr, nullptr, NumericEditor::row(window_menu, *this))) {
+        set_value(*r);
+        OnClick();
+    }
+    return;
+#endif
     if (is_edited()) {
         OnClick();
     }

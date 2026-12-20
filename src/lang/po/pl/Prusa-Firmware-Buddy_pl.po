@@ -14132,7 +14132,7 @@ msgstr "Ładowanie %d"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Unloading %d"
-msgstr "Rozładunek %d"
+msgstr "Rozładowanie %d"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Preloading %d"

@@ -11990,7 +11990,7 @@ msgstr "lignes"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "Pulley speed"
-msgstr "Vitesse de la poulie"
+msgstr "Vitesse de poulie"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format

@@ -12367,11 +12367,11 @@ msgstr "+ : pas de remontée jusqu'au dernier palier. -- : dans le bruit, rien �
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "part"
-msgstr "pièce"
+msgstr "impression"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "hotend"
-msgstr "tête"
+msgstr "hotend"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "chamber 1"
@@ -14967,3 +14967,7 @@ msgstr "PrintForge est associé."
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Code expired. Start again."
 msgstr "Code expiré. Recommencez."
+
+#: src/gui/od3d/page_temperatures_od3d.cpp
+msgid "Print filtration"
+msgstr "Filtr. impression"

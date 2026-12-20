@@ -15547,3 +15547,7 @@ msgstr "PrintForge está vinculado."
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Code expired. Start again."
 msgstr "Código caducado. Empieza de nuevo."
+
+#: src/gui/od3d/page_temperatures_od3d.cpp
+msgid "Print filtration"
+msgstr "Filtración impr."

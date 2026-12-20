@@ -15400,3 +15400,7 @@ msgstr "PrintForge jest sparowany."
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Code expired. Start again."
 msgstr "Kod wygasł. Zacznij ponownie."
+
+#: src/gui/od3d/page_temperatures_od3d.cpp
+msgid "Print filtration"
+msgstr "Filtracja druku"

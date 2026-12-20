@@ -112,7 +112,7 @@ namespace {
         _("Cancel object %s? It will not be printed any more. This cannot be undone.").copyToRAM(fmt, sizeof(fmt));
         const std::span<char> text = message_text(); // la boîte le lit tant qu'elle est ouverte
         snprintf(text.data(), text.size(), fmt, label.data());
-        if (MsgBoxQuestion(string_view_utf8::MakeRAM(text.data()), Responses_YesNo) == Response::Yes) {
+        if (MsgBoxQuestion(string_view_utf8::MakeRAM(text.data()), Responses_YesNo, 1) == Response::Yes) {
             marlin_client::set_object_cancelled(selected, true);
         }
         refresh = true;

@@ -92,7 +92,7 @@ string_view_utf8 MI_SPEED_LIMITS::build_item_text(int index, StringViewUtf8Param
 
 bool MI_SPEED_LIMITS::on_item_selected(const OnItemSelectedArgs &args) {
     const auto level = speed_limits::level_of(uint8_t(args.new_index));
-    if (level == speed_limits::Level::full && MsgBoxWarning(_("Up to 600 mm/s and 25000 mm/s2. The motors may slip and shift the print: stay close. Continue?"), Responses_YesNo) != Response::Yes) {
+    if (level == speed_limits::Level::full && MsgBoxWarning(_("Up to 600 mm/s and 25000 mm/s2. The motors may slip and shift the print: stay close. Continue?"), Responses_YesNo, 1) != Response::Yes) {
         return false;
     }
     speed_limits::set_level(level);

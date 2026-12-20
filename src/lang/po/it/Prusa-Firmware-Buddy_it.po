@@ -10283,7 +10283,7 @@ msgstr "%s bianco"
 
 #: src/gui/od3d/atelier_od3d.cpp
 #, c-format
-msgid "grey %s"
+msgid "gray %s"
 msgstr "%s grigio"
 
 #: src/gui/od3d/atelier_od3d.cpp
@@ -13992,9 +13992,8 @@ msgid "My themes"
 msgstr "I miei temi"
 
 #: src/gui/od3d/screen_themes_od3d.cpp
-msgid "Put .od3t theme files in the OD3D_THEMES folder of the USB stick."
-msgstr ""
-"Metti i file di tema .od3t nella cartella OD3D_THEMES della chiavetta USB."
+msgid "Put .od3t theme files in the OD3D_THEMES folder of the USB drive."
+msgstr "Metti i file di tema .od3t nella cartella OD3D_THEMES della chiavetta USB."
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "Import all"
@@ -14143,7 +14142,7 @@ msgid "File too recent. Update the firmware."
 msgstr "File troppo recente. Aggiorna il firmware."
 
 #: src/marlin_stubs/M2020_od3d.cpp
-msgid "Pen file not recognised."
+msgid "Pen file not recognized."
 msgstr "File penna non valido."
 
 #: src/marlin_stubs/M2020_od3d.cpp
@@ -14232,12 +14231,8 @@ msgid "Pen detected: %d g."
 msgstr "Penna rilevata: %d g."
 
 #: src/marlin_stubs/M2020_od3d.cpp
-msgid ""
-"Door emergency stop is on: pen mode needs the door open. Turn it off in the "
-"settings."
-msgstr ""
-"Arresto di emergenza sportello attivo: la penna richiede lo sportello "
-"aperto. Disattivalo."
+msgid "Door Sensor is on: pen mode needs the door open. Turn it off in Settings > Prusa functions."
+msgstr "Sensore sportello attivo: la penna richiede lo sportello aperto. Disattivalo in Impostazioni > Funzioni Prusa."
 
 #: src/gui/od3d/screen_menu_od3d.hpp
 msgid "Temperature control"

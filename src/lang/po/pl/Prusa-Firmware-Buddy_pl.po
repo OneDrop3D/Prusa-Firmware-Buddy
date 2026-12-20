@@ -10176,7 +10176,7 @@ msgstr "%s biały"
 
 #: src/gui/od3d/atelier_od3d.cpp
 #, c-format
-msgid "grey %s"
+msgid "gray %s"
 msgstr "%s szary"
 
 #: src/gui/od3d/atelier_od3d.cpp
@@ -13853,7 +13853,7 @@ msgid "My themes"
 msgstr "Moje motywy"
 
 #: src/gui/od3d/screen_themes_od3d.cpp
-msgid "Put .od3t theme files in the OD3D_THEMES folder of the USB stick."
+msgid "Put .od3t theme files in the OD3D_THEMES folder of the USB drive."
 msgstr "Umieść pliki motywów .od3t w folderze OD3D_THEMES w pamięci USB."
 
 #: src/gui/od3d/screen_themes_od3d.cpp
@@ -14002,7 +14002,7 @@ msgid "File too recent. Update the firmware."
 msgstr "Plik jest zbyt nowy. Zaktualizuj firmware."
 
 #: src/marlin_stubs/M2020_od3d.cpp
-msgid "Pen file not recognised."
+msgid "Pen file not recognized."
 msgstr "Nieznany plik pisaka."
 
 #: src/marlin_stubs/M2020_od3d.cpp
@@ -14091,12 +14091,8 @@ msgid "Pen detected: %d g."
 msgstr "Wykryto pisak: %d g."
 
 #: src/marlin_stubs/M2020_od3d.cpp
-msgid ""
-"Door emergency stop is on: pen mode needs the door open. Turn it off in the "
-"settings."
-msgstr ""
-"Zatrzymanie awaryjne drzwi włączone: pisak wymaga otwartych drzwi. Wyłącz je"
-" w ustawieniach."
+msgid "Door Sensor is on: pen mode needs the door open. Turn it off in Settings > Prusa functions."
+msgstr "Czujnik drzwi włączony: pisak wymaga otwartych drzwi. Wyłącz go w Ustawienia > Funkcje Prusa."
 
 #: src/gui/od3d/screen_menu_od3d.hpp
 msgid "Temperature control"

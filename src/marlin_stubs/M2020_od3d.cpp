@@ -86,13 +86,13 @@ void PrusaGcodeSuite::M2020() {
     }
     if (!od3d::stylo::fichier()) {
         // Sans M862.6 P"OD3D Stylo", le départ n'a pas été fait pour un stylo (chauffe du MMU, sécurité collision)
-        refuse_od3d(N_("Pen file not recognised.")); // R3
+        refuse_od3d(N_("Pen file not recognized.")); // R3
         return;
     }
 #if HAS_EMERGENCY_STOP()
     if (config_store().emergency_stop_enable.get()) {
         // Porte ouverte, l'arrêt d'urgence de Prusa bloquerait tout mouvement (R11)
-        refuse_od3d(N_("Door emergency stop is on: pen mode needs the door open. Turn it off in the settings."));
+        refuse_od3d(N_("Door Sensor is on: pen mode needs the door open. Turn it off in Settings > Prusa functions."));
         return;
     }
 #endif
@@ -109,7 +109,7 @@ void PrusaGcodeSuite::M2020() {
         refuse_od3d(N_("File too recent. Update the firmware.")); // R2
         return;
     case od3d::stylo_math::Lecture::non_reconnu:
-        refuse_od3d(N_("Pen file not recognised.")); // R3
+        refuse_od3d(N_("Pen file not recognized.")); // R3
         return;
     case od3d::stylo_math::Lecture::hors_feuille:
         refuse_od3d(N_("The drawing goes off the sheet.")); // R4

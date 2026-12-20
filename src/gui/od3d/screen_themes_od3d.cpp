@@ -580,7 +580,7 @@ void ScreenThemeCategories::windowEvent(window_t *sender, GUI_event_t event, voi
             closedir(d);
         }
         if (!d) {
-            MsgBoxInfo(_("Put .od3t theme files in the OD3D_THEMES folder of the USB stick."), Responses_Ok);
+            MsgBoxInfo(_("Put .od3t theme files in the OD3D_THEMES folder of the USB drive."), Responses_Ok);
             return;
         }
     }

@@ -15320,3 +15320,7 @@ msgstr "Trop proche"
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid "Not homed"
 msgstr "Sans origine"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Any print left on the bed would hit the head. Is the bed empty?"
+msgstr "Une pièce restée sur le plateau heurterait la tête. Le plateau est-il vide ?"

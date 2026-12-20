@@ -16141,3 +16141,7 @@ msgstr "Zu nah"
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid "Not homed"
 msgstr "Nicht ref."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Any print left on the bed would hit the head. Is the bed empty?"
+msgstr "Ein Druck auf dem Bett würde den Kopf treffen. Ist das Bett leer?"

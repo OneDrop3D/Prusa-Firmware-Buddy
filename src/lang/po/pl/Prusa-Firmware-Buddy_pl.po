@@ -15917,3 +15917,7 @@ msgstr "Za blisko"
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid "Not homed"
 msgstr "Bez bazy"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Any print left on the bed would hit the head. Is the bed empty?"
+msgstr "Wydruk na stole uderzyłby w głowicę. Czy stół jest pusty?"

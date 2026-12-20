@@ -33,7 +33,7 @@ namespace {
 
     constexpr float above_print_mm = 5.f; ///< au-dessus de la pièce pour tout trajet en X et Y
     constexpr float above_wiper_mm = 10.f;
-    constexpr float frame_drop_mm = 2.f; ///< essuyeur du châssis : le plateau s'écarte d'autant
+    constexpr float above_contact_mm = 2.f;
     constexpr float probe_from_mm = 15.f; ///< brosse de Prusa : elle est palpée depuis cette hauteur
     constexpr float retract_mm = 1.f; ///< en plus de la rétraction du fichier
     constexpr feedRate_t retract_mm_s = 35.f;
@@ -119,7 +119,7 @@ namespace {
         if (!go_xy(x ? near : across, x ? across : near)) {
             return false;
         }
-        if (s.mount == Mount::bed && !(go_z(mm(s.z) + frame_drop_mm) && go_z(mm(s.z) - s.depth / 10.f))) {
+        if (s.mount == Mount::bed && !(go_z(mm(s.z) + above_contact_mm) && go_z(mm(s.z) - s.depth / 10.f))) {
             return false;
         }
         rub(s, r, x, near, far);
@@ -128,11 +128,11 @@ namespace {
 
     /// La brosse de Prusa : sa place, son palpage et ses gestes. Amenée d'abord à probe_from_mm : pas de palpage sur
     /// toute la hauteur de la pièce
-    bool wipe_prusa() {
+    bool wipe_prusa(PhysicalToolIndex tool) {
         const xy_pos_t p = nozzle_cleaner_lite::touchpoint();
         return go_xy(p.x, p.y) && go_z(probe_from_mm)
             && nozzle_cleaner_lite::clean({
-                .cleaning_temp = thermalManager.degTargetHotend(active_extruder),
+                .cleaning_temp = thermalManager.degTargetHotend(tool),
                 .probe_temp = std::nullopt,
                 .cooldown = false,
                 .keep_target = false,
@@ -140,16 +140,19 @@ namespace {
             && !planner.draining();
     }
 
-    Result clean() {
+    /// bed_empty : à la demande, l'utilisateur a confirmé que le plateau est vide (après un redémarrage, l'imprimante ne sait
+    /// plus ce qui est dessus)
+    Result clean(bool bed_empty) {
         const Saved s = settings();
         if (!placed(s) || (s.kind == Kind::prusa && !nozzle_cleaner_lite::is_available())) {
             return Result::not_placed;
         }
         planner.synchronize();
-        if (planner.draining()) {
+        const auto tool = PhysicalToolIndex::currently_selected_opt();
+        if (planner.draining() || !tool) {
             return Result::failed;
         }
-        const float top = std::max(planner.max_printed_z, trigger.layer() ? current_position.z : 0.f);
+        const float top = bed_empty ? 0.f : std::max(planner.max_printed_z, current_position.z);
         const xy_pos_t touch = nozzle_cleaner_lite::touchpoint();
         const Rect r = rect(s);
         // Brosse de Prusa : 3 mm de large, de 1,5 mm devant à 3 mm derrière son point de palpage
@@ -161,6 +164,13 @@ namespace {
                                                                                                   : Result::not_placed;
         }
 
+        // Au-dessus de toute la pièce avant tout trajet, aussi pour un essuyeur du châssis : objets imprimés l'un après l'autre
+        const float back_z = current_machine_position().z;
+        const float travel_z = std::max(top, back_z) + above_print_mm;
+        if (travel_z > Z_MAX_POS) {
+            return Result::ceiling;
+        }
+
         PrintStatusMessageGuard status;
         status.update<PrintStatusMessage::nozzle_cleaner_lite>({});
         BlockEStallDetection no_stall; // ni filament coincé, ni choc : c'est l'essuyeur
@@ -168,16 +178,14 @@ namespace {
 
         const xyze_pos_t back = current_position;
         const feedRate_t saved_feedrate = feedrate_mm_s;
-        const bool hot = !thermalManager.tooColdToExtrude(active_extruder);
+        const bool hot = !thermalManager.tooColdToExtrude(*tool);
         if (hot) {
             mapi::extruder_move(-retract_mm, retract_mm_s);
         }
-        const float back_z = current_machine_position().z;
-        const float travel_z = s.mount == Mount::frame ? back_z + frame_drop_mm : std::max(top, back_z) + above_print_mm;
-        bool ok = go_z(std::min<float>(travel_z, Z_MAX_POS)) && (prusa ? wipe_prusa() : wipe_at(s));
+        const bool ok = go_z(travel_z) && (prusa ? wipe_prusa(*tool) : wipe_at(s));
 
         // Le retour se fait aussi après un palpage manqué : la pièce redescend avant tout trajet en X et Y
-        if (planner.draining() || !go_z(std::min<float>(travel_z, Z_MAX_POS))) {
+        if (planner.draining() || !go_z(travel_z)) {
             return Result::failed;
         }
         do_blocking_move_to_xy(back.x, back.y, travel_mm_s);
@@ -199,7 +207,8 @@ namespace {
     }
 
     /// Moteurs coupés, la tête a été posée à la main : les moteurs n'ont pas de codeur, sa place se mesure par la
-    /// distance jusqu'aux deux butées ; l'origine est refaite et la tête y revient, plateau plus bas
+    /// distance jusqu'aux deux butées ; l'origine est refaite et la tête y revient, plateau plus bas.
+    /// shortcut: butées vues à la vitesse rapide, sans le second passage lent de G28 ; l'utilisateur ajuste avec les flèches
     Result measure() {
         if (axes_need_homing(_BV(Z_AXIS))) {
             return Result::not_homed;
@@ -293,15 +302,19 @@ void on_print_move(float x0, float y0, float e0, float x1, float y1, float z1, f
 
 void run(Action action, bool periodic) {
     const bool printing = marlin_vars().print_state.get() == marlin_server::State::Printing;
-    if (stylo::fichier() || (periodic && !printing) || (!periodic && marlin_server::is_printing())) {
-        return; // pause ou arrêt demandé entre-temps ; à la main : hors impression seulement
+    if (periodic && !printing) {
+        trigger.retry(); // pause demandée entre-temps : au premier trajet sûr après la reprise
+        return;
+    }
+    if (stylo::fichier() || (!periodic && marlin_server::is_printing())) {
+        return; // à la main : hors impression seulement
     }
     switch (action) {
     case Action::clean:
         if (axes_need_homing()) {
             return finish(Result::not_homed);
         }
-        return finish(clean());
+        return finish(clean(!periodic));
     case Action::clear_rows: {
         Saved s = settings();
         s.rows = 0;

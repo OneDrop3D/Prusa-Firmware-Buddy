@@ -255,7 +255,9 @@ MI_WIPER_TEST::MI_WIPER_TEST()
     : IWindowMenuItem(_("Clean now\nStay near the power switch"), &img::ok_color_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_WIPER_TEST::click(IWindowMenu &) {
-    (void)send(Action::clean);
+    if (not_printing() && MsgBoxQuestion(_("Any print left on the bed would hit the head. Is the bed empty?"), Responses_YesNo) == Response::Yes) {
+        (void)send(Action::clean);
+    }
 }
 
 ScreenWiper::ScreenWiper()

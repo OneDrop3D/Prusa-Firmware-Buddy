@@ -15799,3 +15799,7 @@ msgstr "Moc blízko"
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid "Not homed"
 msgstr "Bez polohy"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Any print left on the bed would hit the head. Is the bed empty?"
+msgstr "Výtisk na podložce by narazil do hlavy. Je podložka prázdná?"

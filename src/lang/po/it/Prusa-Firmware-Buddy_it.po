@@ -16052,3 +16052,7 @@ msgstr "Troppo vicino"
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid "Not homed"
 msgstr "Non azzer."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Any print left on the bed would hit the head. Is the bed empty?"
+msgstr "Un pezzo sul piano urterebbe la testina. Il piano è vuoto?"

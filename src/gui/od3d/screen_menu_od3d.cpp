@@ -171,6 +171,9 @@ MI_PA_PRINTER_WINS::MI_PA_PRINTER_WINS()
 
 void MI_PA_PRINTER_WINS::OnChange(size_t) {
     pa::set_printer_wins(value());
+    if (!value()) {
+        pa::set_auto_mode(pa::AutoMode::off); // REG-1 : « Bobine neuve » ne se ferait plus jamais, sans le PA de l'imprimante
+    }
 }
 
 void MI_PA_PRINTER_WINS::Loop() {
@@ -182,6 +185,10 @@ MI_PA_AUTO::MI_PA_AUTO()
     : MenuItemSelectMenu(_("Automatic PA\nShort test before printing")) {
     SetIconId(&img::nozzle_16x16);
     set_current_item(int(pa::auto_mode()));
+}
+
+void MI_PA_AUTO::Loop() {
+    set_current_item(int(pa::auto_mode())); // suit le réglage coupé par « le PA de l'imprimante prime » (REG-1)
 }
 
 int MI_PA_AUTO::item_count() const {

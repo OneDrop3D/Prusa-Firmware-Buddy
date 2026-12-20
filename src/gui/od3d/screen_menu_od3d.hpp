@@ -108,6 +108,7 @@ public:
 
 protected:
     bool on_item_selected(const OnItemSelectedArgs &args) override;
+    void Loop() override;
 };
 
 /// F4-b : « Grand motif PA » : la mesure en un clic imprime le grand motif à repères (mode manuel, choix à l'œil) au

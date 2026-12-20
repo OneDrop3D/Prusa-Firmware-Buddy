@@ -248,7 +248,7 @@ void MI_NOZZLE_THERMAL_COMPENSATION::OnChange(size_t) {
 }
 
 void MI_NOZZLE_THERMAL_COMPENSATION::Loop() {
-    set_enabled(!marlin_client::is_printing()); // construit pendant une impression, il restait grisé ensuite
+    lock_while_printing(*this); // construit pendant une impression, il restait grisé ensuite ; REGL-15 : son toucher le dit
 }
 
 // Même calcul que le firmware, d'après la cible de la buse (lue côté interface, pas le terme du serveur Marlin)

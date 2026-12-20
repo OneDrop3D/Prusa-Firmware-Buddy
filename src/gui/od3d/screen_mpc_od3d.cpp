@@ -139,8 +139,8 @@ void MI_NOZZLE_CONTROL::refresh() {
     if (current_item() != (mpc_on ? 1 : 0)) {
         set_current_item(mpc_on ? 1 : 0);
     }
-    // Sans calibration valable, le MPC est grisé (on peut toujours revenir au PID s'il était choisi)
-    set_enabled(can_change() && (mpc_on || mpc::has_valid_calibration()));
+    // REGL-16 : actif même sans calibration valable ; choisir le MPC le dit (on_item_selected, « Calibrez d'abord »)
+    set_enabled(can_change());
 }
 
 void MI_NOZZLE_CONTROL::Loop() {
@@ -170,7 +170,7 @@ MI_MPC_CALIBRATE::MI_MPC_CALIBRATE()
         marlin_client::is_printing() ? is_enabled_t::no : is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
 void MI_MPC_CALIBRATE::Loop() {
-    set_enabled(!marlin_client::is_printing());
+    lock_while_printing(*this); // REGL-15 : son toucher dit « impression en cours »
 }
 
 void MI_MPC_CALIBRATE::click(IWindowMenu &) {
@@ -212,11 +212,25 @@ void MI_FLOW_TEMP::Loop() {
 
 MI_FLOW_TEMP_THRESHOLD::MI_FLOW_TEMP_THRESHOLD()
     : MI_OD3D_NUMBER(_("Flow threshold\nThe temperature rises above it"), &img::nozzle_16x16, N_("Flow threshold"), flow_threshold_config, "mm3/s",
-        mpc::flow_temp_threshold, mpc::set_flow_temp_threshold) {}
+        mpc::flow_temp_threshold, mpc::set_flow_temp_threshold) {
+    set_enabled(mpc::is_mpc_selected());
+}
+
+void MI_FLOW_TEMP_THRESHOLD::Loop() {
+    MI_OD3D_NUMBER::Loop();
+    set_enabled(mpc::is_mpc_selected());
+}
 
 MI_FLOW_TEMP_MAX_BOOST::MI_FLOW_TEMP_MAX_BOOST()
     : MI_OD3D_NUMBER(_("Maximum rise\n+1 °C per mm3/s above the threshold"), &img::temperature_16x16, N_("Maximum rise"), flow_max_boost_config, "\xC2\xB0" "C",
-        mpc::flow_temp_max_boost, mpc::set_flow_temp_max_boost) {}
+        mpc::flow_temp_max_boost, mpc::set_flow_temp_max_boost) {
+    set_enabled(mpc::is_mpc_selected());
+}
+
+void MI_FLOW_TEMP_MAX_BOOST::Loop() {
+    MI_OD3D_NUMBER::Loop();
+    set_enabled(mpc::is_mpc_selected());
+}
 
 MI_FLOW_TEMP_BOOST::MI_FLOW_TEMP_BOOST()
     : MenuItemAutoUpdatingLabel(_("Current rise"), "+%d \xC2\xB0" "C", [](auto *) -> int {

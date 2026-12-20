@@ -10436,11 +10436,11 @@ msgid ""
 "Fixes a frame that is not square"
 msgstr ""
 "Prostopadłość XY\n"
-"Koryguje ramę, która nie jest prosta"
+"Koryguje ramę bez kąta prostego"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid "XY squareness"
-msgstr "Kąt XY"
+msgstr "Prostopadłość XY"
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid ""

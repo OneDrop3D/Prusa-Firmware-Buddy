@@ -381,7 +381,7 @@ namespace {
         }
         const tp::Error e = tp::install(tmp);
         if (current_slot()) {
-            (void)put_perso(*current_slot()); // l'illustration rouverte : son fichier vient peut-être d'être remplacé
+            (void)theme::boot_art(false); // l'illustration rouverte, son fichier vient peut-être d'être remplacé ; pas put_perso(), qui reconstruit l'écran (GUI-6)
         }
         return e;
     }

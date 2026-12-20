@@ -445,6 +445,10 @@ TEST_CASE("Marlin::MMU2::MMU2 eject", "[Marlin][MMU2]") {
     CHECK(mockLog.MatchesExpected());
 }
 
+namespace od3d::filament_memory {
+extern int forgotten_start_purges; // filament_memory_stub.cpp
+}
+
 TEST_CASE("Marlin::MMU2::MMU2 toolchange", "[Marlin][MMU2]") {
     InitEnvironment(MMU2::FilamentState::NOT_PRESENT);
     SimulateCommStart(MMU2::mmu2);
@@ -480,7 +484,9 @@ TEST_CASE("Marlin::MMU2::MMU2 toolchange", "[Marlin][MMU2]") {
         MakeRegistersCommand(1, 1, 0, 0, 0, 0, 360, MMU2::heartBeatPeriod_ms + 1),
     });
 
+    const int forgotten = od3d::filament_memory::forgotten_start_purges;
     MMU2::mmu2.tool_change(0);
+    CHECK(od3d::filament_memory::forgotten_start_purges == forgotten + 1); // PURGE-12 : la purge raccourcie de la bobine d'avant
 
     // The toolchange call finishes before the MMU actually accomplished the task
     // - we need to wait for it here to pick up all the relevant procedure steps

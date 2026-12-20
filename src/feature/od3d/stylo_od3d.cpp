@@ -599,7 +599,7 @@ namespace {
     /// - STYLO-2 : porte fermée tête immobile, il attend la porte comme aller() et sonder() (parti porte fermée, step()
     ///   arrêtait le tracé)
     Fin mouvement_surveille(const xyz_pos_t &cible, float v, float seuil, float lim, bool tare_du_pas = false) {
-        if (porte() == DoorSensor::State::door_closed) {
+        while (porte() == DoorSensor::State::door_closed) { // refermée pendant ce zéro : de nouveau
             // Pointe en l'air (seuil depuis le zéro en l'air) : le zéro a pu dériver pendant l'attente, il est repris
             if (!attendre_porte(Etape::porte_fermee) || (seuil > 0 && !tare_du_pas && !zero_en_l_air())) {
                 return Fin::arret;

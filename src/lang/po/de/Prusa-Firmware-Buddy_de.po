@@ -15897,3 +15897,19 @@ msgstr "Achsen"
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Time left"
 msgstr "Restzeit"
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Temp"
+msgstr "Temp"
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Fan test"
+msgstr "Lüfter"
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Dilation"
+msgstr "Dehnung"
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Calib."
+msgstr "Kalib."

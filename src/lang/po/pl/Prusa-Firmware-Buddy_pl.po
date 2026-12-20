@@ -12572,7 +12572,7 @@ msgstr ""
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Accel"
-msgstr "Przysp."
+msgstr "Skok"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Fil. accel."
@@ -15673,3 +15673,19 @@ msgstr "Osie"
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Time left"
 msgstr "Pozostały czas"
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Temp"
+msgstr "Temp"
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Fan test"
+msgstr "Went."
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Dilation"
+msgstr "Rozsz."
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Calib."
+msgstr "Kalib."

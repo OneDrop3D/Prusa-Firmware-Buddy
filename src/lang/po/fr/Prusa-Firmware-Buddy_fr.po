@@ -12257,7 +12257,7 @@ msgstr "Accélération du filament\nSaut de l'extrudeur, bobine chargée"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Accel"
-msgstr "Accél."
+msgstr "Accél"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Fil. accel."
@@ -15136,3 +15136,19 @@ msgstr "Axes"
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Time left"
 msgstr "Temps restant"
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Temp"
+msgstr "Temp"
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Fan test"
+msgstr "Ventilo"
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Dilation"
+msgstr "Dilat."
+
+#: src/gui/od3d/island_od3d.cpp
+msgid "Calib."
+msgstr "Calib."

@@ -144,9 +144,9 @@ TEST_CASE("island: hystérésis du préchauffage") {
 }
 
 namespace {
-std::string text_of(const Face &f, const char *name = "", const char *word = "") {
+std::string text_of(const Face &f, const char *name = "", const char *word = "", const char *short_name = "") {
     char buf[32];
-    format_text(f, buf, sizeof(buf), name, word);
+    format_text(f, buf, sizeof(buf), name, word, short_name);
     return buf;
 }
 } // namespace
@@ -182,6 +182,18 @@ TEST_CASE("island: texte de la pastille") {
         CHECK(text_of({ .kind = Kind::process, .percent = 45, .stage = Stage::percent }, "Vitesses") == "Vitesses 45%");
         CHECK(text_of({ .kind = Kind::process, .stage = Stage::busy }, "Musique") == "Musique");
         CHECK(text_of({ .kind = Kind::process, .stage = Stage::busy }, "PA", "") == "PA");
+    }
+    SECTION("test de l'assistant : son nom s'il laisse la place de l'étape, sinon le nom court (GUI-4)") {
+        const Face step { .kind = Kind::process, .process = Process::calibration, .stage = Stage::step, .step = 3, .steps = 9 };
+        CHECK(text_of(step, "PA", "", "Calib.") == "PA 3/9");
+        CHECK(text_of(step, "Vitesses", "", "Calib.") == "Vitesses 3/9");
+        CHECK(text_of(step, "Amortissement", "", "Calib.") == "Calib. 3/9");
+        CHECK(text_of(step, "Input Shaper", "", "Calib.") == "Calib. 3/9");
+        const Face two { .kind = Kind::process, .process = Process::calibration, .stage = Stage::step, .step = 12, .steps = 15 };
+        CHECK(text_of(two, "Input Shaper", "", "Calib.") == "Calib. 12/15");
+        // Comptés en caractères, pas en octets : 13 tiennent
+        CHECK(text_of(step, "\xC3\x89qu\xC3\xA9rrage", "", "Calib.") == "\xC3\x89qu\xC3\xA9rrage 3/9");
+        CHECK(text_of({ .kind = Kind::process, .process = Process::calibration }, "Calibration", "", "Calib.") == "Calibration"); // pas d'étape
     }
     SECTION("« Patientez » réduit") {
         CHECK(text_of({ .kind = Kind::wait }, "Patientez") == "Patientez");

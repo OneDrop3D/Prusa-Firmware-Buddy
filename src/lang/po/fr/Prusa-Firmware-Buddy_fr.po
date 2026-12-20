@@ -12134,7 +12134,7 @@ msgstr "Pointe du filament, emplacement %d"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "No tool change in a print yet"
-msgstr "Pas encore de changement d'outil en impression"
+msgstr "Pas encore de changement en impression"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format

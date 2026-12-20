@@ -10245,7 +10245,7 @@ msgstr "no hacer nada"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "no target"
-msgstr "sin meta"
+msgstr "sin objetivo"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "stable"
@@ -10277,7 +10277,7 @@ msgstr "Precalentar..."
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "Presets"
-msgstr "Ajustes"
+msgstr "Preajustes"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "Cool down"
@@ -10889,7 +10889,7 @@ msgstr "Homing y colocación..."
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
 msgid "Measured: K = %s. Curves on the USB drive."
-msgstr "Medido: K = %s. Curvas en el USB."
+msgstr "Medido: K = %s. Curvas en la unidad USB."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
@@ -11350,7 +11350,7 @@ msgstr ""
 
 #: src/gui/od3d/menu_od3d.cpp
 msgid "Knob: adjust, click: OK"
-msgstr "Rueda: ajustar, clic: OK"
+msgstr "Dial: ajustar, clic: OK"
 
 #: src/gui/od3d/widgets_od3d.cpp
 msgid ""
@@ -12020,7 +12020,7 @@ msgstr "eje %c, %d Hz"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "computing %d%%"
-msgstr "calculo %d%%"
+msgstr "cálculo %d%%"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "%c axis"
@@ -12344,7 +12344,7 @@ msgstr "Dilatación:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Measured slope:"
-msgstr "Pendiente medida"
+msgstr "Pendiente medida:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Prusa model:"
@@ -12432,7 +12432,7 @@ msgstr "acel. filamento"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "lines"
-msgstr "rayas"
+msgstr "líneas"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "Pulley speed"
@@ -12526,7 +12526,7 @@ msgstr "Punta del filamento, ranura %d"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "No tool change in a print yet"
-msgstr "Aún sin cambio de cabezal en impresión"
+msgstr "Aún sin cambio de filamento"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
@@ -12774,7 +12774,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Screen timings added to OD3D_UI.CSV on the USB drive."
-msgstr "Tiempos de pantalla añadidos a OD3D_UI.CSV en el USB."
+msgstr "Tiempos de pantalla añadidos a OD3D_UI.CSV en la unidad USB."
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Park"
@@ -13336,7 +13336,7 @@ msgstr "Tono (semitonos)"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Not saved: the USB drive refused the file."
-msgstr "No guardado: el USB rechazó el archivo."
+msgstr "No guardado: la unidad USB rechazó el archivo."
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "3 voices"
@@ -13372,11 +13372,11 @@ msgstr "Reanudar"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Resuming"
-msgstr "Reanudar"
+msgstr "Reanudando"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Reheating"
-msgstr "Calentar"
+msgstr "Calentando"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Print again"
@@ -13400,7 +13400,7 @@ msgstr "Opciones"
 #: src/gui/od3d/screen_climate_od3d.cpp
 #, c-format
 msgid "target %d°C"
-msgstr "meta %d°C"
+msgstr "objetivo %d°C"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 #, c-format
@@ -13521,7 +13521,7 @@ msgid ""
 "Front PTFE, ~%d min"
 msgstr ""
 "Longitud tubo MMU\n"
-"PTFE delantero, ~%d min"
+"PTFE frontal, ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
@@ -13609,7 +13609,7 @@ msgstr "Forja"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid "Display"
-msgstr "Visor"
+msgstr "Pantalla"
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid "Sound"
@@ -13660,8 +13660,8 @@ msgid ""
 "Import OD3D_IMG.QOI from the USB drive? It takes a few seconds; the screen "
 "does not move meanwhile."
 msgstr ""
-"¿Importar OD3D_IMG.QOI desde el USB? Tarda unos segundos; la pantalla no se "
-"mueve mientras tanto."
+"¿Importar OD3D_IMG.QOI desde la unidad USB? Tarda unos segundos; la pantalla"
+" no se mueve mientras tanto."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""
@@ -13900,7 +13900,7 @@ msgstr "Cada alerta suena una sola vez."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Like Loud, plus a tick at each knob step."
-msgstr "Como Alto, y un tic en cada paso del mando."
+msgstr "Como Alto, y un tic en cada paso del dial."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Alerts sound until you respond."

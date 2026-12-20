@@ -83,7 +83,7 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
 #if ENABLED(OD3D_MPCTEMP) // IF-24 : pas sur l'INDX (modèle thermique de Prusa)
     /// OneDrop3D (F7) : régulation de la buse, false = PID de Prusa (par défaut), true = MPC (seulement avec une
     /// calibration valable) ; paramètres du modèle MPC (M306 T ou M306 P C R A F H), non valables tant que non calibrés
-    StoreItem<bool, false, ItemFlag::features, journal::hash("OD3D MPC Enabled")> od3d_mpc_enabled;
+    StoreItem<bool, false, ItemFlag::features | ItemFlag::common_misconfigurations, journal::hash("OD3D MPC Enabled")> od3d_mpc_enabled; // REGL-25 : expérimental
     StoreItem<od3d::mpc::Params, od3d::mpc::Params {}, ItemFlag::calibrations, journal::hash("OD3D MPC Model")> od3d_mpc_params;
 #endif
     /// OneDrop3D (F29) : recettes du climat de la chambre par matière (chamber_climate_math_od3d.hpp : bit n plafond,
@@ -166,7 +166,7 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
 #endif
 #if HAS_OD3D_STYLO()
     /// OneDrop3D (T228) : limites de vitesse (od3d::speed_limits::Level), 0 = comme Prusa
-    StoreItem<uint8_t, 0, ItemFlag::features, names::speed_limits> od3d_speed_limits;
+    StoreItem<uint8_t, 0, ItemFlag::features | ItemFlag::common_misconfigurations, names::speed_limits> od3d_speed_limits; // REGL-25
     /// OneDrop3D : mode stylo (doc/od3d/STYLO.md). Un stylo est peut-être monté : origine refusée, pas de reprise après
     /// une coupure, « Retirez le stylo » au démarrage ; buse du dernier calage X/Y validé [centièmes de mm, {0, 0} :
     /// jamais]

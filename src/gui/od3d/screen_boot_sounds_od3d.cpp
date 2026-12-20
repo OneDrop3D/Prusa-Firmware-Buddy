@@ -1,6 +1,7 @@
 /// @file
 #include "screen_boot_sounds_od3d.hpp"
 
+#include "menu_od3d.hpp"
 #include "widgets_od3d.hpp"
 
 #include <display.hpp>
@@ -142,6 +143,10 @@ void MI_BOOT_IMAGE_IMPORT::click(IWindowMenu &) {
         us::play(us::Cue::error);
         MsgBoxWarning(import_message(c), Responses_Ok);
     }
+}
+
+void MI_BOOT_IMAGE_IMPORT::Loop() {
+    lock_while_printing(*this);
 }
 
 MI_BOOT_IMAGE_PREVIEW::MI_BOOT_IMAGE_PREVIEW()

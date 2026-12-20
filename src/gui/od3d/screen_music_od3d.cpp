@@ -172,9 +172,9 @@ ScreenMusic::ScreenMusic(std::index_sequence<I...>)
     }
 }
 
-void ScreenMusic::enable(uint8_t k, bool on) {
+void ScreenMusic::enable(uint8_t k, bool on, bool print_lock) {
     model.panel[target_panel(k)].cell[target_cell(k)].enabled = on;
-    zones[k].enable(on); // repeinte si elle change ; inactive, elle passe le focus
+    zones[k].enable(on, print_lock); // repeinte si elle change ; inactive, elle passe le focus
 }
 
 void ScreenMusic::scan() {
@@ -294,13 +294,14 @@ void ScreenMusic::update() {
 
     const bool busy = now_playing || pending;
     const bool printing = marlin_client::is_printing();
-    enable(tag_previous, !busy && count > 1);
-    enable(tag_next, !busy && count > 1);
+    // REGL-28 : rien ne lit ni n'écrit la clé pendant une impression (le fichier imprimé y est)
+    enable(tag_previous, !busy && !printing && count > 1, printing);
+    enable(tag_next, !busy && !printing && count > 1, printing);
     enable(tag_voices, !busy);
     // Vitesse et hauteur restent réglables pendant l'écoute
-    enable(tag_tempo, index >= 0);
-    enable(tag_pitch, index >= 0);
-    enable(tag_play, !busy && !printing && index >= 0);
+    enable(tag_tempo, index >= 0 && !printing, printing);
+    enable(tag_pitch, index >= 0 && !printing, printing);
+    enable(tag_play, !busy && !printing && index >= 0, printing);
     enable(tag_stop, busy);
 
     // Un élément désactivé ne garde pas le focus : il va à « Arrêter » au lancement, à « Jouer » à la fin, pas au

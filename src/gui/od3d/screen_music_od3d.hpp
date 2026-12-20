@@ -36,7 +36,7 @@ private:
     void edit_tuning(bool pitch); ///< vitesse (ou hauteur) dans l'éditeur, appliquée en direct et retenue sur la clé
     void show_after_print();
     void play();
-    void enable(uint8_t k, bool on); ///< la cible k (0 à targets - 1) et son bouton
+    void enable(uint8_t k, bool on, bool print_lock = false); ///< la cible k (0 à targets - 1) et son bouton
 
     // Ordre de construction = ordre de la molette
     Header header;

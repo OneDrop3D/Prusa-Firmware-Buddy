@@ -15568,7 +15568,7 @@ msgid ""
 "clean the sheet"
 msgstr ""
 "Rilievo X%d Y%d:\n"
-"pulire la piastra"
+"pulisci la piastra"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format

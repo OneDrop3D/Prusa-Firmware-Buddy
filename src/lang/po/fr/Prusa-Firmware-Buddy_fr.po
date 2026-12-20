@@ -10759,7 +10759,7 @@ msgstr "nettoyage (arrêt dans %d s)"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "choose a slot below"
-msgstr "choisir un emplacement"
+msgstr "choisissez ci-dessous"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
@@ -11086,7 +11086,7 @@ msgstr "Recettes par matière\nPlafond de chambre ou descente douce"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Slow cool-down\nTouch to stop it"
-msgstr "Descente douce\nToucher pour l'arrêter"
+msgstr "Descente douce\nTouchez pour l'arrêter"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Stop the slow cool-down? The bed heater turns off."
@@ -12103,7 +12103,7 @@ msgstr "avance"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Saved for this nozzle: Z follows it from now on. The saved bed mesh is cleared."
-msgstr "Gardée pour cette buse : le Z la suit dès maintenant. Maillage gardé effacé."
+msgstr "Enregistrée pour cette buse : le Z la suit dès maintenant. Ancien maillage effacé."
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Unload the filament first: the nozzle must be empty."
@@ -12590,7 +12590,7 @@ msgstr "Nettoyage de la buse à %d °C sur la bande avant"
 
 #: src/feature/od3d/nozzle_expansion_od3d.cpp
 msgid "Empty nozzle, clear bed. Center probed 170-260°C and back, cleaned on the way up, ~10 min."
-msgstr "Buse vide, plateau dégagé. Centre palpé 170-260 °C aller-retour, nettoyée en montant, 10 min env."
+msgstr "Buse vide, plateau dégagé. Centre palpé de 170 à 260 °C et retour, buse nettoyée à la montée, ~10 min."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "MMU not answering. Tests postponed, still to do: %d."
@@ -12981,11 +12981,11 @@ msgstr "Emplacement %d : %s dans le fichier, bobine %s"
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid "Clean resume\nPrime inside the infill first"
-msgstr "Reprise sans cicatrice\nAmorce d'abord dans le remplissage"
+msgstr "Reprise propre\nAmorce d'abord dans le remplissage"
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid "Clean resume\nAfter a pause, in the infill"
-msgstr "Reprise sans cicatrice\nAprès une pause, dans le remplissage"
+msgstr "Reprise propre\nAprès une pause, dans le remplissage"
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid "Purge\nSmall, inside the infill"
@@ -13155,7 +13155,7 @@ msgstr "Imprimer à nouveau"
 #: src/gui/od3d/screen_printing_od3d.cpp
 #, c-format
 msgid "Printing time %s"
-msgstr "Temps impression %s"
+msgstr "Temps d'impression %s"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 #, c-format
@@ -13664,7 +13664,7 @@ msgid ""
 "Touch the screen to come back"
 msgstr ""
 "Voir\n"
-"Toucher l'écran pour revenir"
+"Touchez l'écran pour revenir"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""
@@ -14910,7 +14910,7 @@ msgid ""
 "clean the sheet"
 msgstr ""
 "Bosse X%d Y%d :\n"
-"nettoyer la plaque"
+"nettoyez la plaque"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format

@@ -14316,7 +14316,7 @@ msgid ""
 "Touch the screen to come back"
 msgstr ""
 "Ver\n"
-"Toque la pantalla para volver"
+"Toca la pantalla para volver"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""

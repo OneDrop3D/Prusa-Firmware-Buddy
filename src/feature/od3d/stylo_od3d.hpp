@@ -124,6 +124,9 @@ void demander(Etape montree, Demande d, int16_t centiemes = 0);
 /// A2 : l'écran montre le décompte (Etape::decompte), dessiné, sans dialogue par-dessus, écran allumé ; appelé à chaque
 /// tour de l'interface tant que c'est vrai. Marlin ne compte les 3 s que pendant ce temps
 void decompte_vu();
+/// STYLO-3 : « Arrêter » confirmé à l'écran du guide, après marlin_client::print_abort() : celui-ci ne prend pas pendant une
+/// mise en pause demandée à distance ; Marlin le refait à chaque tour, après un arrêt net, jusqu'à ce qu'il prenne
+void arreter();
 
 /// Contenu de M2020 contrôlé (M2020_od3d.cpp) : chauffes coupées, guide jusqu'à la mesure du plateau
 void m2020(const stylo_math::Entree &e);

@@ -31,6 +31,10 @@ void stop() {
     code_actif = 0;
 }
 
+bool active() {
+    return code_actif.load() != 0 && ticks_ms() - debut_ms.load() <= duree_ms;
+}
+
 bool check(std::string_view recu) {
     uint32_t attendu = code_actif.load();
     if (attendu == 0) {

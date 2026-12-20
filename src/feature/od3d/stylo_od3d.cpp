@@ -72,6 +72,7 @@ namespace {
     std::atomic<bool> refus_porte = false; ///< origine refusée porte fermée, vis du stylo montée : le dire (hors impression)
     std::atomic<bool> arret_porte = false; ///< STY-03 : tracé arrêté net, porte fermée ; le dire (hors impression)
     std::atomic<bool> arret_choc = false; ///< STY-06 : tracé arrêté par un choc ; le dire (hors impression)
+    std::atomic<bool> arret_voulu = false; ///< STYLO-3 : arrêt demandé en mode stylo (écran du guide, Garde) ; refait par step()
     std::atomic<bool> arret_vis = false; ///< T179 : impression 3D arrêtée, vis du stylo pas retirée en 10 min ; le dire (hors impression)
     std::atomic<bool> refus_impression = false; ///< STY-10, B1 : impression 3D refusée, porte-stylo monté ; le dire (hors impression)
 
@@ -755,6 +756,7 @@ namespace {
             cible[axe] = std::clamp(cible[axe], b->min[axe], b->max[axe]);
             if (axe == Z_AXIS) {
                 aller(cible.x, cible.y, cible.z); // le plateau descend : la pointe s'éloigne
+                b->contact = false; // STYLO-4 : en remontant, il s'arrête de nouveau au contact (depuis la tare du pas), pas à la limite
                 continue;
             }
             st_bouge = true;
@@ -1236,6 +1238,7 @@ namespace {
         ~Garde() {
             if (!fait && !marlin_server::aborting_or_aborted()) {
                 marlin_server::print_abort();
+                arret_voulu = true; // STYLO-3 : sans effet pendant une mise en pause : step() le refait
             }
         }
     };
@@ -1352,8 +1355,34 @@ namespace {
     /// feuille_course sous l'attendu ; puis la pointe remonte. d : le dépassement de la poche, remplacé par celui de la
     /// feuille (papier déduit) s'il est à moins de feuille_ecart_max de l'attendu. A6 : feuille plus haute que cela, rien
     /// senti, ou trop de pression : le calage s'arrête, le dit, et revient à « Stylo i sur n » (jamais la poche en silence :
-    /// la pointe appuierait d'autant plus). Toucher interrompu (« Arrêter », À la main), pression pas atteinte, cellule
-    /// agitée ou muette au zéro : la poche reste (port série), comme pour un fichier sans X Y
+    /// la pointe appuierait d'autant plus). STYLO-2 : « Arrêter » pendant le toucher revient aussi à « Stylo i sur n » (le
+    /// tracé ne part pas pendant la question). Pression pas atteinte, cellule agitée ou muette au zéro : la poche reste (port
+    /// série), comme pour un fichier sans X Y
+    /// STYLO-2, STYLO-5 : « Arrêter » sur une étape sans bouton à elle (le toucher de la feuille, « Stylo détecté ») : l'écran
+    /// pose « Êtes-vous sûr ? » ; rien ne bouge avant la réponse. « Oui » : l'arrêt de Prusa (false) ; tout autre fin de la
+    /// question (« Non », boîte fermée) : l'écran envoie valider pour l'étape montrée (true). Pendant l'attente, step()
+    /// tourne (idle) ; feuille : la force reste montrée et, au-delà de la limite, la pointe remonte (comme attendre()). La
+    /// porte : rien ne bouge ici, et le mouvement d'après l'attend (aller). Sans réponse en 2 min (écran qui ne répond plus) :
+    /// true, la suite d'avant
+    bool attendre_reponse(bool feuille) {
+        constexpr uint32_t reponse_max_ms = 120'000;
+        const uint32_t debut = ticks_ms();
+        while (uint32_t(ticks_diff(ticks_ms(), debut)) < reponse_max_ms) {
+            idle(true);
+            if (arret()) {
+                return false;
+            }
+            if (Demande(prendre_demande().demande) == Demande::valider) {
+                return true;
+            }
+            if (feuille && contact(force(loadcell.get_raw_value()), limite())) {
+                relever(remontee);
+            }
+        }
+        SERIAL_ECHOLNPGM("pen mode: no answer to the stop question");
+        return true;
+    }
+
     Calage caler_sur_feuille(float &d) {
         const Point b = buse_sur_feuille(buse_rond, point_z);
         // aller() monte d'abord si la pointe est plus bas (calage X/Y à la main : 12,5 mm au moins) : le X/Y se fait toujours
@@ -1387,7 +1416,9 @@ namespace {
             st_valeurs[0] = 0;
             st_valeurs[1] = int16_t(std::lround(feuille_course)); // T185 : la borne en clair
             return attendre(Etape::refus_feuille) == Reponse::valider ? Calage::e6 : Calage::arret;
-        case Sonde::main:
+        case Sonde::main: // STYLO-2 : « Arrêter » (pas de « À la main » ici) : la descente arrêtée, rien ne bouge avant la réponse ;
+            // « Non » : « Stylo i sur n », jamais la poche en silence
+            return attendre_reponse(true) ? Calage::e6 : Calage::arret;
         case Sonde::pression:
         case Sonde::agite:
         case Sonde::muet:
@@ -1664,6 +1695,10 @@ void decompte_vu() {
     st_vu = ticks_ms() | 1;
 }
 
+void arreter() {
+    arret_voulu = true;
+}
+
 // ---- Codes M ----
 
 void m2020(const Entree &e) {
@@ -1678,6 +1713,7 @@ void m2020(const Entree &e) {
     set_porte_stylo(true); // le porte-stylo est là ; la vis aussi dès le premier stylo (T179 : règle de la porte hors du mode)
     blanc = xy_cale = z_cale = false;
     arret_porte = arret_choc = false; // le message d'un arrêt précédent : E1 fait retirer le stylo
+    arret_voulu = false;
     st_blanc = false;
     st_stylo = 0;
     st_stylos = e.stylos;
@@ -1878,6 +1914,12 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
                 if (!patienter(poids_affiche_ms)) {
                     return;
                 }
+                if (Demande(prendre_demande().demande) == Demande::second) { // STYLO-5 : « Arrêter » : rien ne bouge avant la réponse
+                    if (!attendre_reponse(false)) {
+                        return;
+                    }
+                    continue; // « Non » : « Stylo i sur n » (la tête est déjà à l'échange)
+                }
             }
         }
         // Stylo monté ; mémorisé, et refait à chaque premier calage (C1 : la pièce a peut-être changé, et ce calage n'a que
@@ -1978,8 +2020,16 @@ void step() {
     // A3 : l'arrêt de Prusa ne prend pas pendant une pause ou une reprise en cours (print_abort, marlin_server.cpp) : refait à
     // chaque tour jusqu'à ce qu'il prenne, même porte rouverte entre-temps ; sinon le planificateur reste bloqué par le
     // quick_stop (seuls Aborting_WaitIdle et STOPPED le relancent) et tout mouvement suivant est refusé
-    if (actif && imprime && arret_porte) {
+    if (actif && imprime && (arret_porte || arret_voulu)) {
         marlin_server::print_abort();
+        // STYLO-3 : « Arrêter » du guide, ou un M2021 raté (Garde), pendant une mise en pause demandée à distance (le guide
+        // annonce Printing) : print_abort() n'y prend pas. Arrêt net comme pour la porte : le guide rend la main tout de suite
+        // (arret()), aucune ligne du fichier ne bouge sans les décalages, et la pause prend entre deux G-codes, puis l'arrêt.
+        // Jamais pendant une origine (Prusa l'attend aussi, Aborting_Begin) : au tour suivant
+        if (arret_voulu && !marlin_server::aborting_or_aborted() && !planner.draining() && marlin_vars().gcode_command.get() != marlin_server::Cmd::G28) {
+            SERIAL_ECHOLNPGM("pen mode: stop requested while pausing, quick stop");
+            planner.quick_stop();
+        }
     }
     // STY-13 : une impression normale ne part pas, stylo monté, porte ouverte ou non (le G-code de départ chauffe la buse
     // avant son origine) ; arrêtée au premier tour, E12 dit pourquoi. Porte-stylo seul (sans stylo) : elle part si
@@ -2011,6 +2061,7 @@ void step() {
     }
     if (st_etape != voulue) {
         st_demande = 0;
+        st_valeurs[0] = int16_t(monte_.load()); // STYLO-6 : arrêt sur la porte ou un choc sans stylo monté (origine, essai sans stylo) : rien à retirer
         st_etape = voulue;
         return;
     }
@@ -2196,6 +2247,7 @@ bool reprise_attend_porte() {
 }
 
 void avant_butees(float y) {
+    static bool attente = false; // STYLO-1 : la levée et la repose de l'attente ci-dessous repassent par ici
     if (bride && (porte() != DoorSensor::State::door_closed || !(actif || vis_montee()))) {
         // La porte vient de s'ouvrir, ou la vis d'être retirée (T179), et step() ne l'a pas encore vu : la butée avant ne
         // rogne pas ce mouvement
@@ -2203,21 +2255,38 @@ void avant_butees(float y) {
     }
     // T172 : seulement pour un G-code du tracé (en_gcode : idle() y traite l'arrêt) ; jamais pour un trajet de la boucle
     // de Prusa (parcage, reprise), qui ne peut pas attendre : la butée le borne, et step() juge ce qui est parti
-    if (actif && st_trace && !en_code_m && en_gcode() && porte() == DoorSensor::State::door_closed && !arret()) {
+    if (actif && st_trace && !en_code_m && !attente && en_gcode() && porte() == DoorSensor::State::door_closed && !arret()) {
         // y_en_vol() avant que fin_y ne prenne ce mouvement ; son départ est la tête de file
         switch (decider_porte(y_en_vol(), std::min(Planner::position_float.y, y), y_porte)) {
-        case Porte::arreter: // la porte s'est fermée sur un départ déjà dans la zone (step() ne l'avait pas encore vue)
+        case Porte::arreter: { // la porte s'est fermée sur un départ déjà dans la zone (step() ne l'avait pas encore vue)
+            // STYLO-1 : fermée depuis moins de 30 ms (C6 ; R8 : peut-être une lecture parasite), le filtre tranche d'abord, sans
+            // rien bouger de neuf : idle(), où step() arrête net si elle reste fermée (doit_arreter : tête dans la zone)
+            const uint32_t debut = ticks_ms();
+            while (!porte_fermee_stable() && porte() == DoorSensor::State::door_closed && !arret() && ticks_diff(ticks_ms(), debut) < 2 * porte_stable_ms) {
+                idle(true);
+            }
+            if (arret()) {
+                break; // arrêté net pendant l'attente : ce mouvement est refusé par le planificateur (draining)
+            }
+            if (porte() != DoorSensor::State::door_closed) {
+                debrider(); // lecture parasite, porte vue ouverte : ce mouvement part, sans être rogné
+                break;
+            }
             if (porte_fermee_stable()) {
                 arreter_porte(); // ce mouvement est ensuite refusé par le planificateur, qui se vide (draining)
                 break;
             }
-            // C6 : fermée depuis moins de 30 ms : ce mouvement attend comme pour la zone ; si la porte le reste, step() arrête
-            // net pendant l'attente (la file finit dans la zone), sinon il repart après le décompte
+            // C6 : capteur qui hésite encore (ni fermée stable, ni ouverte) : ce mouvement attend comme pour la zone ; si la
+            // porte reste fermée, step() arrête net pendant l'attente (la file finit dans la zone), sinon il repart après le
+            // décompte
             [[fallthrough]];
+        }
         case Porte::attendre: { // la file (hors de la zone) se finit pendant « Rouvrez la porte », puis il part seul
             // R5 : la file finie, la pointe se lève (rien ne reste posé sur le papier pendant l'attente), puis, porte rouverte
-            // et décompte passé, elle se repose au même endroit avant ce mouvement. Ces deux mouvements en Z repassent par
-            // ici (Y de la tête, hors de la zone : rien à attendre) ; la position revient exacte, ce mouvement part d'elle.
+            // et décompte passé, elle se repose au même endroit avant ce mouvement. STYLO-1 : ces deux mouvements en Z
+            // repassent par ici sans rien décider (attente) : venus de « arreter », tête dans la zone, ils y retombaient, un
+            // niveau de pile de plus à chaque fois, file vide, jusqu'aux 30 ms. step() juge pendant eux et pendant l'attente
+            // (arrêt net si la porte reste fermée et la tête dans la zone) ; la position revient exacte, ce mouvement part d'elle.
             // Pile de Marlin (5 440 o) : la file est vidée d'abord, ici (synchronize : 16 o avant idle()) ; sinon, file
             // pleine, le relevé attendrait une place dans idle() au fond de la planification imbriquée (prepare_move_to et
             // buffer_segment une seconde fois : 240 o de plus que l'attente d'un G1, .su de la CI 49124336975)
@@ -2225,6 +2294,7 @@ void avant_butees(float y) {
             const float z = current_position.z;
             // C2 : porte refermée pendant la repose (step() a remis la butée) : on recommence, lever puis « Rouvrez la
             // porte » ; sinon la butée rognait ce trait sans rien dire. Arrêt pendant l'attente : refusé, comme le mouvement
+            attente = true;
             do {
                 do_blocking_move_to_z(z + levee_attente, vitesse_z);
                 if (!attendre_porte(Etape::porte_fermee) || arret()) {
@@ -2232,6 +2302,7 @@ void avant_butees(float y) {
                 }
                 do_blocking_move_to_z(z, vitesse_z);
             } while (porte() == DoorSensor::State::door_closed && !arret());
+            attente = false;
             break;
         }
         case Porte::continuer:

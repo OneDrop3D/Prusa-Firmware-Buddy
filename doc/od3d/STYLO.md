@@ -370,8 +370,9 @@ aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un
   (carton, pile, pas à plat) : « La feuille est N mm plus haute que prévu. Est-elle à plat ? » ; rien senti 1 mm sous
   l'attendu (stylo remonté dans la bague, feuille absente) : « La pointe n'a pas senti la feuille. Le stylo a-t-il
   bougé ? » ; trop de pression : « Trop de pression » ; dans les trois cas, « Ok » revient à « Stylo i sur n » et le
-  calage de ce stylo est refait (à la main, on peut tracer sur un carton). Toucher interrompu (« Arrêter », qui arrête
-  d'abord la descente), pression pas atteinte, cellule agitée ou muette au zéro : celui de la poche reste (port série :
+  calage de ce stylo est refait (à la main, on peut tracer sur un carton). « Arrêter » pendant le toucher arrête d'abord
+  la descente, puis revient aussi à « Stylo i sur n » (STYLO-2 : le tracé ne part pas pendant la question « Êtes-vous
+  sûr ? »). Pression pas atteinte, cellule agitée ou muette au zéro : celui de la poche reste (port série :
   `pen paper touch …`), comme pour un fichier sans X Y. R4 : l'atteinte (R5) et le dégagement (R8) sont vérifiés avant
   le toucher (un stylo trop court y amènerait le carénage contre le cadre), puis R7 à R9 de nouveau avec le dépassement
   de la feuille. Le petit point du toucher est recouvert par le premier trait. Seulement par le capteur (pas à la main

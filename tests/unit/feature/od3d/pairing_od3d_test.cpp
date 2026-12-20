@@ -61,3 +61,25 @@ TEST_CASE("association : refuse ce qui n'est pas 6 chiffres") {
     CHECK_FALSE(check(texte(code) + "0"));
     stop();
 }
+
+TEST_CASE("association : active() suit la fenêtre (STYLO-10, le dialogue se referme)") {
+    maintenant_ms = 0;
+    uint32_t code = start();
+    CHECK(active());
+    CHECK(check(texte(code)));
+    CHECK_FALSE(active()); // servi
+    code = start();
+    maintenant_ms += 5 * 60 * 1000 + 1;
+    CHECK_FALSE(active()); // expiré, même sans demande reçue
+    maintenant_ms = 0;
+    code = start();
+    const std::string faux = texte(code == 999999 ? 100000 : code + 1);
+    for (int i = 0; i < 5; ++i) {
+        CHECK(active());
+        CHECK_FALSE(check(faux));
+    }
+    CHECK_FALSE(active()); // 5 mauvais codes
+    start();
+    stop();
+    CHECK_FALSE(active());
+}

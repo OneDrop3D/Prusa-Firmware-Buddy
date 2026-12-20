@@ -22,6 +22,7 @@
 #endif
 #include <img_resources.hpp>
 #include <marlin_client.hpp>
+#include <ScreenHandler.hpp>
 #include <window_msgbox.hpp>
 #include <feature/od3d/store_od3d.hpp>
 #if HAS_MMU2()
@@ -89,7 +90,18 @@ void MI_PAIR_PRINTFORGE::click(IWindowMenu &) {
     char code[8];
     snprintf(code, sizeof(code), "%06lu", static_cast<unsigned long>(od3d::pairing::start()));
     StringViewUtf8Parameters<8> params;
-    MsgBoxInfo(_("Type this code in PrintForge:\n\n%s\n\nValid for 5 minutes.").formatted(params, code), Responses_Ok);
+    // STYLO-10 : se referme quand le code ne vaut plus (servi, 5 mauvais codes, 5 minutes passées) : il ne reste pas affiché
+    MsgBoxBuilder {
+        .type = MsgBoxType::info,
+        .text = _("Type this code in PrintForge:\n\n%s\n\nValid for 5 minutes.").formatted(params, code),
+        .responses = Responses_Ok,
+        .loop_callback = [] {
+            if (!od3d::pairing::active()) {
+                Screens::Access()->close_dialog();
+            }
+        },
+    }
+        .exec();
     od3d::pairing::stop();
 }
 

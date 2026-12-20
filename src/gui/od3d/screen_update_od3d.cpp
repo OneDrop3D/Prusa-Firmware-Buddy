@@ -13,7 +13,7 @@ namespace od3d {
 using update::State;
 
 MI_UPDATE::MI_UPDATE()
-    : IWindowMenuItem(_("Update\nAutomatic, from the internet"), &img::info_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : IWindowMenuItem(_("Update\nChecked over the internet"), &img::info_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
 void MI_UPDATE::click(IWindowMenu &) {
     open_screen<ScreenUpdate>();
@@ -61,6 +61,12 @@ void MI_UPDATE_NOW::Loop() {
         break;
     case State::failed:
         label = _("Check now\nThe last update failed");
+        break;
+    case State::refused: // REGL-23 : rien n'a été tenté
+        label = _("Check now\nServer answer refused");
+        break;
+    case State::usb_error:
+        label = _("Check now\nCannot write to the USB drive");
         break;
     case State::found:
         label = _("Version %s\nWaits for a free printer").formatted(params, s.version.data());

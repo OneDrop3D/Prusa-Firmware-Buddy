@@ -76,15 +76,21 @@ namespace {
         }
         case Etape::gravite:
             return { .texte = N_("Pen %d of %d: %s\nLoosen the screw. Let the pen touch the plate. Tighten."), .principal = N_("Pen in place"), .pic = P::gravity };
-        case Etape::arret_porte:
+        case Etape::arret_porte: // STYLO-6 : valeurs[0] = 0, aucun stylo monté (origine et mesure, essai sans stylo) : rien à retirer
+            if (!v.valeurs[0]) {
+                return { .texte = N_("Door closed: drawing stopped."), .principal = N_("Ok"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
+            }
             return { .texte = N_("Door closed: drawing stopped.\nRemove the pen."), .principal = N_("Pen removed"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
         case Etape::arret_choc:
+            if (!v.valeurs[0]) {
+                return { .texte = N_("Crash detected: drawing stopped."), .principal = N_("Ok"), .tone = Tone::danger, .arret = false };
+            }
             return { .texte = N_("Crash detected: drawing stopped.\nRemove the pen."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
         case Etape::decompte: // T175 : la main est encore à la porte ; « Annuler » arrête le départ
             return { .texte = N_("Starting in %d s."), .principal = N_("Cancel"), .pic = P::door_open, .arret = false, .attente = true };
         case Etape::retenu: // T175 : départ annulé ; R7 : la porte est ouverte, le texte le dit (« Ouvrez la porte » avant)
             return { .texte = N_("Door open.\nResume?"), .principal = N_("Resume print"), .pic = P::door_open };
-        case Etape::auto_feuille: // T176 : « Arrêter » arrête d'abord la descente (relecture R7), la poche reste
+        case Etape::auto_feuille: // T176 : « Arrêter » arrête d'abord la descente (relecture R7), puis « Stylo i sur n » (STYLO-2)
             return { .texte = N_("Automatic setting.\nThe tip touches the sheet."), .pic = P::sheet, .force = true, .attente = true };
         case Etape::retirer_vis: { // T179 : impression 3D ; la porte peut rester fermée ensuite
             // R-b : au départ, avant toute chauffe (M2020 S4) ; valeurs[0] = 1 : dans G28, en repli, après la chauffe du
@@ -159,10 +165,10 @@ namespace {
             // Capteur de porte absent : l'utilisateur confirme ; sinon, la porte ouverte suffit
             const bool confirmer = buddy::door_sensor().state() == buddy::DoorSensor::State::sensor_detached;
             const char *const ouverte = N_("It is open"); // N_() n'est pas un const char * : pas dans un « ? : »
-            return { .texte = N_("Open the door.\nKeep it open during all the work: the pen holder sticks out in front."), .principal = confirmer ? ouverte : nullptr, .pic = P::door_open };
+            return { .texte = N_("Open the door.\nKeep it open during all the work: the pen screw would hit it."), .principal = confirmer ? ouverte : nullptr, .pic = P::door_open };
         }
         case Etape::porte_fermee:
-            return { .texte = N_("Open the door again.\nThe pen holder would hit it."), .pic = P::door_closed, .tone = Tone::warning };
+            return { .texte = N_("Open the door again.\nThe pen screw would hit it."), .pic = P::door_closed, .tone = Tone::warning };
         case Etape::porte_stylo:
             return { .texte = N_("Pen screw mounted: open the door, or remove the screw."), .principal = N_("Ok"), .second = N_("It's done"), .pic = P::door_closed, .tone = Tone::warning, .arret = false };
         case Etape::garder_porte_stylo:
@@ -435,13 +441,17 @@ void ScreenStylo::click(uint8_t tag) {
         mark(stylo_page::threshold);
     } else if (tag == M::tag_foot0 + 2) {
         const Etape e = shown.etape;
-        if (e == Etape::auto_z || e == Etape::auto_xy || e == Etape::auto_feuille || e == Etape::porte_ouvrir || e == Etape::porte_fermee || e == Etape::retenu) {
+        if (e == Etape::auto_z || e == Etape::auto_xy || e == Etape::auto_feuille || e == Etape::porte_ouvrir || e == Etape::porte_fermee || e == Etape::retenu || e == Etape::detecte) {
             // relecture R7 : la descente s'arrête pendant la question ; A2 : une porte qui s'ouvre pendant la question ne
-            // fait rien partir (départ retenu, puis « Reprendre » si on n'arrête pas)
+            // fait rien partir (départ retenu, puis « Reprendre » si on n'arrête pas) ; STYLO-5 : « Stylo détecté » ne part
+            // pas vers la poche (retour à « Stylo i sur n »). Le test du doigt n'en a pas besoin : rien ne part sans la poussée
             stylo::demander(e, Demande::second);
         }
         if (MsgBoxWarning(_("Are you sure to stop this printing?"), Responses_YesNo, 1) == Response::Yes) {
             marlin_client::print_abort();
+            stylo::arreter(); // STYLO-3 : retenu, si une mise en pause demandée à distance est en cours
+        } else if (e == Etape::auto_feuille || e == Etape::detecte) {
+            stylo::demander(e, Demande::valider); // STYLO-2, STYLO-5 : Marlin attend la réponse sur place (sans bouton à elles : valider est libre)
         }
     } else if (tag >= M::tag_foot0 && foot_demand[tag - M::tag_foot0] != Demande::aucune) {
         stylo::demander(shown.etape, foot_demand[tag - M::tag_foot0]);

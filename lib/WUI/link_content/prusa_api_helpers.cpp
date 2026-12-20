@@ -15,6 +15,7 @@
 #include <lfn.h>
 #include <marlin_client.hpp>
 #include <state/printer_state.hpp>
+#include <transfers/monitor.hpp>
 
 namespace nhttp::link_content {
 
@@ -152,7 +153,9 @@ StatusPage print_file(std::span<char> filename, const RequestParser &parser) {
             s_digit |= (c[0] == 'S' && isdigit(static_cast<unsigned char>(c[1])));
         }
         const bool in_root = strncmp(filename.data(), "/usb/", 5) == 0 && !strchr(filename.data() + 5, '/'); // M997 ne garde que 12 caractères
-        if (s_digit || !in_root || !printer_state::remote_print_ready(false) || marlin_client::gcode_try(gcode) != marlin_client::GcodeTryResult::Submitted) {
+        // STYLO-11 : ni pendant un autre envoi (PrusaSlicer, Connect) : M997 le couperait en pleine écriture sur la clé
+        const bool transfer = transfers::Monitor::instance.id().has_value();
+        if (s_digit || !in_root || transfer || !printer_state::remote_print_ready(false) || marlin_client::gcode_try(gcode) != marlin_client::GcodeTryResult::Submitted) {
             return StatusPage(Status::Conflict, StatusPage::CloseHandling::ErrorClose, parser.accepts_json);
         }
         return StatusPage(Status::NoContent, StatusPage::CloseHandling::ErrorClose, parser.accepts_json);

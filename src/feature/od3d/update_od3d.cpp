@@ -157,7 +157,7 @@ namespace {
         const auto m = parse({ reinterpret_cast<const char *>(text.data()), std::get<size_t>(size) }, model);
         if (!m || !signature_ok(m->signed_text, m->signature, public_key)) {
             log_error(Od3dUpdate, "manifest refused");
-            st_state = State::failed;
+            st_state = State::refused;
             return false;
         }
         if (!newer(*m, own_release(), uint32_t(version::project_build_number))) {
@@ -196,6 +196,7 @@ namespace {
         {
             const int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0666);
             if (fd < 0) {
+                st_state = State::usb_error; // REGL-23
                 return false;
             }
             ScopeGuard close_file = [&] { close(fd); };
@@ -203,7 +204,11 @@ namespace {
             for (uint32_t done = 0; done < m.size;) {
                 const auto n = response->read_body(buffer, block);
                 const size_t *size = std::get_if<size_t>(&n);
-                if (!size || *size == 0 || ticks_ms() - start_ms > download_timeout_ms || !may_go_on() || write(fd, buffer, *size) != ssize_t(*size)) {
+                if (!size || *size == 0 || ticks_ms() - start_ms > download_timeout_ms || !may_go_on()) {
+                    return false;
+                }
+                if (write(fd, buffer, *size) != ssize_t(*size)) {
+                    st_state = State::usb_error; // REGL-23 : clé pleine ou protégée
                     return false;
                 }
                 done += uint32_t(*size);
@@ -295,6 +300,7 @@ void network_step() {
 
     if (channel_changed.exchange(false)) {
         found = {}; // une bêta prête ne s'installe pas après avoir coupé les bêta
+        unlink(path); // REGL-9 : ni proposée par le bootloader au démarrage suivant
         on_usb_release = 0;
         wanted = installing = false;
         st_state = State::none;
@@ -335,17 +341,19 @@ void network_step() {
         }
         if (download(found)) {
             on_usb_release = found.release;
-            st_state = alone ? State::ready : State::manual;
+            st_state = alone || installing ? State::ready : State::manual; // STYLO-9 : « Installer » confirmé, elle attend
         } else if (may_go_on()) { // sinon interrompu parce qu'on se sert de l'imprimante : repris quand elle est libre
             unlink(path);
-            st_state = State::failed;
+            if (st_state != State::usb_error) { // REGL-23 : la cause reste dite
+                st_state = State::failed;
+            }
             found = {};
         } else {
             st_state = State::found;
         }
         return; // un tour de Connect avant d'installer : un ordre a pu arriver
     }
-    st_state = alone ? State::ready : State::manual;
+    st_state = alone || installing ? State::ready : State::manual;
     if (installing ? p.ready && is_cold(p) : alone && may_install(p, found.release, own_release(), tried)) {
         if (!install(found)) {
             on_usb_release = 0; // le fichier n'est plus le bon

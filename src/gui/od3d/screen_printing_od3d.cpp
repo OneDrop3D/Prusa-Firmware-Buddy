@@ -842,7 +842,7 @@ void ScreenPrinting::on_pause() {
         break;
     case PrintState::paused:
         if (stylo::reprise_attend_porte()) { // STYLO-6 : Marlin refuserait la reprise sans rien dire
-            MsgBoxWarning(_("Open the door again.\nThe pen holder would hit it."), Responses_Ok);
+            MsgBoxWarning(_("Open the door again.\nThe pen screw would hit it."), Responses_Ok);
             break;
         }
         marlin_client::print_resume();

@@ -269,6 +269,7 @@ struct AssistantModel {
         bool has_dot = false; ///< faux : test sans objet ici (éteint)
         bool failed = false; ///< aspect danger
         bool running = false; ///< aspect raised
+        bool checked = false; ///< proposition : cochée (aspect selected, DESIGN-1)
         bool active = false; ///< touchable
     };
     ui::Chrome chrome {};

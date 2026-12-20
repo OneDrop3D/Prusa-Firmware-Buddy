@@ -428,7 +428,7 @@ AssistantModel assistant(uint8_t lines, const char *info) {
     };
     m.tile_count = uint8_t(std::size(tiles));
     for (uint8_t i = 0; i < m.tile_count; ++i) {
-        m.tiles[i] = { ui::tr(tiles[i].name), tiles[i].tone, tiles[i].dot, tiles[i].failed, tiles[i].running, true };
+        m.tiles[i] = { ui::tr(tiles[i].name), tiles[i].tone, tiles[i].dot, tiles[i].failed, tiles[i].running, tiles[i].tone == Tone::accent, true }; // DESIGN-1 : cochée
     }
     return m;
 }

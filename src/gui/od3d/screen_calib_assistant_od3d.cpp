@@ -532,6 +532,7 @@ namespace {
         bool failed = false; ///< aspect danger : échec
         bool running = false; ///< en relief : en cours
         bool active = false; ///< touchable : refaire un test du bilan, ouvrir l'écran d'un test manuel
+        bool checked = false; ///< proposition : coché (aspect selected, DESIGN-1)
     };
 
     TileView tile_view(const Entry &e, const calib_registry::Context &ctx, const calib_registry::Record &record, const assistant::Progress &p) {
@@ -544,9 +545,11 @@ namespace {
         if (!e.automatic) { // à faire à la main : jaune ; fait : vert
             return { calib_registry::outdated(e, record) ? Tone::warning : Tone::ok, false, false, open_stage };
         }
-        if (flow.stage == Stage::propose) { // coché : accent ; décoché : vert si déjà fait, neutre sinon ; le toucher coche ou décoche
+        if (flow.stage == Stage::propose) {
+            // DESIGN-1 : coché, aspect selected (une forme : l'accent se confondait avec le vert, le jaune ou le rouge selon le
+            // thème) ; la pastille garde l'état : vert si déjà fait, neutre sinon ; le toucher coche ou décoche
             const bool done = (e.needs & calib_registry::filament) ? !calib_registry::spools_to_measure(e.test, ctx, false) : !calib_registry::outdated(e, record);
-            return { (flow.mask & b) ? Tone::accent : (done ? Tone::ok : Tone::neutral), false, false, true };
+            return { done ? Tone::ok : Tone::neutral, false, false, true, (flow.mask & b) != 0 };
         }
         if (!(flow.session & b)) { // à faire : accent ; à jour : neutre
             return { calib_registry::outdated(e, record) ? Tone::accent : Tone::neutral };
@@ -1517,9 +1520,9 @@ void ScreenCalibAssistant::show() {
     for (size_t i = 0; i < shown; ++i) {
         const Entry &e = entries[tile_entry[i]];
         const TileView v = tile_view(e, ctx, records[size_t(e.test)], p);
-        const AssistantModel::Tile tile { .name = ui::tr(name_of(e.test)), .dot = v.dot.value_or(style::Tone::neutral), .has_dot = v.dot.has_value(), .failed = v.failed, .running = v.running, .active = v.active };
+        const AssistantModel::Tile tile { .name = ui::tr(name_of(e.test)), .dot = v.dot.value_or(style::Tone::neutral), .has_dot = v.dot.has_value(), .failed = v.failed, .running = v.running, .checked = v.checked, .active = v.active };
         AssistantModel::Tile &now = model.tiles[i];
-        if (!(tile.name == now.name) || tile.dot != now.dot || tile.has_dot != now.has_dot || tile.failed != now.failed || tile.running != now.running || tile.active != now.active) {
+        if (!(tile.name == now.name) || tile.dot != now.dot || tile.has_dot != now.has_dot || tile.failed != now.failed || tile.running != now.running || tile.checked != now.checked || tile.active != now.active) {
             now = tile;
             tiles[i].enable(v.active);
             mark(assistant_tile(uint8_t(i), model.info_lines));

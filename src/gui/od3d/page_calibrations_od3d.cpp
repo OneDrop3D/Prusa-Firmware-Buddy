@@ -26,7 +26,14 @@ namespace {
             return;
         }
         const size_t n = range.empty() ? 0 : ui::glyphs(c.frame().chars(range));
-        ui::legend(c, layout::before(head, int16_t(n * style::char_w(style::font_body)), n ? style::gap : 0), legend);
+        const int16_t range_w = int16_t(n * style::char_w(style::font_body));
+        // DESIGN-14 : « · » entre les légendes et la plage (8 px, moins qu'un caractère : « Y 5-150 Hz » se lisait d'un bloc)
+        const int16_t dot_w = n ? int16_t(3 * style::char_w(style::font_body)) : 0;
+        if (n) {
+            ui::label(c, Rect16(int16_t(head.Left() + head.Width() - range_w - dot_w), head.Top(), uint16_t(dot_w), head.Height()), ui::raw("\xC2\xB7"), style::font_body,
+                style::text_muted, Align_t::Center());
+        }
+        ui::legend(c, layout::before(head, int16_t(range_w + dot_w), 0), legend);
     }
 
     /// Barres en colonnes égales sur une ligne de base ; une barre neutre (pas encore mesurée) prend normal
@@ -73,8 +80,10 @@ void draw_foot(ui::Canvas &c, const MeasureFoot &f, const ui::Chrome &chrome) {
 void draw_fan(ui::Canvas &c, const FanModel &m) {
     c.background(ui::Ground::page);
     const Rect16 values = fan_values();
-    ui::value(c, layout::column(values, 2, 0), { .label = ui::tr(N_("Rise time")), .value = m.rise, .big = true }, {});
-    ui::value(c, layout::column(values, 2, 1), { .label = ui::tr(N_("Fan lead")), .value = m.lead, .sub = m.rpm }, {});
+    // DESIGN-13 : les deux cartes ont les mêmes lignes (étiquette, grande valeur, ligne du dessous), alignées ; le régime à
+    // 100 % est celui de la montée mesurée, sous elle
+    ui::value(c, layout::column(values, 2, 0), { .label = ui::tr(N_("Rise time")), .value = m.rise, .sub = m.rpm, .big = true }, {});
+    ui::value(c, layout::column(values, 2, 1), { .label = ui::tr(N_("Fan lead")), .value = m.lead, .sub = ui::raw(""), .big = true }, {});
     const ui::Legend threshold[] = { { style::warning, ui::raw("90 %") } };
     well(c, fan_well(), ui::tr(N_("Part fan speed")), m.range, threshold);
     draw_foot(c, m.foot, m.chrome);
@@ -230,12 +239,21 @@ void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
         ui::paragraph(c, layout::top(style::page, int16_t(m.info_lines * lh)), m.info, style::font_body, style::text_soft, m.info_lines);
         for (uint8_t i = 0; i < std::min<uint8_t>(m.tile_count, AssistantModel::max_tiles); ++i) {
             const AssistantModel::Tile &t = m.tiles[i];
+            // DESIGN-1 : cochée, la tuile prend l'aspect selected (une forme, pas seulement la couleur de la pastille, qui
+            // garde l'état)
             const ui::ButtonSpec spec {
-                .label = t.name,
+                .label = t.has_dot ? t.name : ui::Text {},
                 .dot = t.has_dot ? std::optional<style::Tone>(t.dot) : std::nullopt,
-                .look = t.failed ? ui::Look::danger : t.running ? ui::Look::raised : ui::Look::card,
+                .look = t.failed ? ui::Look::danger : t.running ? ui::Look::raised : t.checked ? ui::Look::selected : ui::Look::card,
             };
-            ui::button(c, assistant_tile(i, m.info_lines), spec, ui::state(m.chrome.focus, uint8_t(tag_body + i), t.has_dot)); // sans objet : éteinte
+            const Rect16 r = assistant_tile(i, m.info_lines);
+            const ui::State st = ui::state(m.chrome.focus, uint8_t(tag_body + i), t.has_dot); // sans objet : éteinte
+            ui::button(c, r, spec, st);
+            if (!t.has_dot && c.touches(r)) {
+                // DESIGN-15 : sans pastille, le nom reste à gauche comme les autres (ui::button le centrerait)
+                ui::label(c, Rect16(int16_t(r.Left() + style::pad_s), r.Top(), uint16_t(std::max(r.Width() - 2 * style::pad_s - style::dot - style::gap_s, 0)), r.Height()), t.name,
+                    style::font_body, ui::skin(spec.look, st, c.ground()).fg);
+            }
         }
     }
     foot_buttons(c, m.foot, m.chrome.focus);

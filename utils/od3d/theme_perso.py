@@ -78,6 +78,10 @@ def check_made_colors(colors: dict) -> None:
     for what, b in (("accent sur tab_bar", p["tab_bar"]), ("accent sur page_bottom", colors["page_bottom"])):
         if T.contrast(p["accent"], b) < 3.0:
             raise ThemeError("low_contrast", f"{what} : {T.contrast(p['accent'], b):.2f}:1, 3:1 au moins")
+    for what, ink in (("texte estompé", T.TEXT_MUTED), ("texte rouge", T.TEXT_DANGER)): # DES-7 : la carte ciblée et le relief
+        for back_name, back in (("carte ciblée", T.lighter(p["surface"])), ("relief", p["secondary"])):
+            if T.contrast(ink, back) < 4.5:
+                raise ThemeError("low_contrast", f"{what} sur {back_name} : {T.contrast(ink, back):.2f}:1, 4,5:1 au moins (éclaircissez moins la carte)")
     if T.lum_raw(p["surface"]) < 2 * T.lum_raw(colors["page_top"]):
         print(f"attention : cartes peu détachées du fond ({T.contrast(p['surface'], colors['page_top']):.2f}:1 avec page_top)", file=sys.stderr)
 

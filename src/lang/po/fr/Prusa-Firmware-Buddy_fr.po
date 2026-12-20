@@ -12439,7 +12439,7 @@ msgstr "Délai des chauffes"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Z motor hold\nLower is quieter; Off: the bed may drop"
-msgstr "Maintien du moteur Z\nBas : calme ; Off : plateau peut tomber"
+msgstr "Maintien du moteur Z\nPlus bas : plus calme ; Off : le plateau peut tomber"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accel. mount"

@@ -350,6 +350,7 @@ namespace {
             t.current = info.current;
             t.dimmed = info.kind == Kind::file && info.error != tp::Error::ok;
             m.word_chars = std::max(m.word_chars, shown_word_chars(t.title));
+            m.word_chars = std::max(m.word_chars, shown_word_chars(t.subtitle)); // le nom du thème en place sous une catégorie
         }
         m.word_chars = m.word_chars ? m.word_chars : ThemesModel::max_word_chars;
         return m;
@@ -483,7 +484,7 @@ void ThemeThumb::unconditionalDraw() {
         for (int k = 0; k < 4; ++k) {
             const int dx = 4 * (ax - badge.Left()) + 1 + 2 * (k & 1) - 2 * badge.Width();
             const int dy = 4 * (ay - badge.Top()) + 1 + 2 * (k >> 1) - 2 * badge.Height();
-            cover += dx * dx + dy * dy <= 4 * badge.Width() * badge.Width();
+            cover += dx * dx + dy * dy <= (2 * badge.Width() + 3) * (2 * badge.Width() + 3); // un peu plus large que le disque : les coins de la coche (16 px) y tiennent
         }
         return Color::mix(image, style::accent, uint8_t(cover * 255 / 4));
     });

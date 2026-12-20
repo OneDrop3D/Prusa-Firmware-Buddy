@@ -15803,3 +15803,7 @@ msgstr ""
 #: src/marlin_stubs/M2030_od3d.cpp
 msgid "Quick start refused: wrong temperatures, or not printed from a file."
 msgstr "Inicio rápido rechazado: temperaturas erróneas o no se imprime un archivo."
+
+#: src/gui/od3d/page_home_od3d.cpp
+msgid "Axes"
+msgstr "Ejes"

@@ -11636,7 +11636,7 @@ msgstr "Postój dyszy"
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid "Chamber minimum"
-msgstr "Komora minimalna"
+msgstr "Komora min."
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid "Chamber maximum"

@@ -256,6 +256,10 @@ uint16_t signature(std::span<const Entry> list = entries);
 /// Durée estimée des tests automatiques de mask [min] ; redo : tests par bobine à refaire sur toutes les bobines
 uint16_t minutes(uint32_t mask, const Context &ctx, uint32_t redo = 0);
 
+/// Minutes gagnées par les tests de mask : plateau de la dilatation chauffé et reposé pendant les tests du MMU à froid
+/// (bed_step()). Retirées par minutes() et par le temps restant de la série (CALIB-20 : les deux s'accordent)
+unsigned overlap_minutes(uint32_t mask);
+
 /// Une étape de l'assistant : un G-code mis en file, puis le suivant (jamais imbriqués)
 struct Step {
     Test test;

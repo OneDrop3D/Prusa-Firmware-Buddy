@@ -645,3 +645,15 @@ TEST_CASE("calib_registry: hand redo (CALIB-11)") {
     // Durée annoncée : une bobine de PA, trois de température minimale
     CHECK(minutes(test_bit(Test::pa) | test_bit(Test::min_temp), ctx, redo) == entry(Test::pa).minutes + 3 * entry(Test::min_temp).minutes);
 }
+
+TEST_CASE("calib_registry: overlap minutes (CALIB-20)") {
+    const uint32_t mmu_tests = test_bit(Test::mmu_ptfe);
+    CHECK(overlap_minutes(mmu_tests | test_bit(Test::nozzle_expansion)) == 2);
+    CHECK(overlap_minutes(test_bit(Test::nozzle_expansion)) == 0); // sans test du MMU : rien à chevaucher
+    CHECK(overlap_minutes(mmu_tests) == 0); // dilatation faite : plus de remise
+    Context ctx;
+    ctx.mmu = true;
+    ctx.spools = 1;
+    const uint32_t both = mmu_tests | test_bit(Test::nozzle_expansion);
+    CHECK(minutes(both, ctx) == entry(Test::mmu_ptfe).minutes + entry(Test::nozzle_expansion).minutes - 2);
+}

@@ -694,9 +694,13 @@ uint16_t remaining_minutes() {
         return 0;
     }
     unsigned total = 0;
+    uint32_t left = 0;
     for (uint8_t i = current; i < step_count; ++i) {
         total += entry(steps[i % max_steps].test).minutes; // une étape par bobine pour les tests par bobine
+        left |= test_bit(steps[i % max_steps].test);
     }
+    // CALIB-20 : la même remise que minutes() tant que la dilatation reste à faire (75 min annoncées contre 73)
+    total -= std::min(total, overlap_minutes(left));
     return uint16_t(total);
 }
 

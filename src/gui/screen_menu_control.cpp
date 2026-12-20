@@ -1,5 +1,4 @@
 #include "screen_menu_control.hpp"
-#include "screen_move_z.hpp"
 #include "img_resources.hpp"
 #include <device/board.h>
 #if XL_ENCLOSURE_SUPPORT()
@@ -12,10 +11,7 @@ ScreenMenuControl::ScreenMenuControl()
 }
 
 void ScreenMenuControl::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    if (event == GUI_event_t::HELD_RELEASED) {
-        open_move_z_screen();
-        return;
-    }
+    // OneDrop3D (NAV-9) : l'appui long revient, comme partout (STYLE.md § 7) ; « Déplacer Z » de Prusa reste dans la liste
 #if XL_ENCLOSURE_SUPPORT()
     if (event == GUI_event_t::LOOP) {
         if (xl_enclosure.is_active() && Item<MI_ENCLOSURE>().IsHidden()) {

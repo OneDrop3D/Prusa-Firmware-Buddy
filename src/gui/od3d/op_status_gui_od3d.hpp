@@ -54,6 +54,10 @@ const char *step_text(uint16_t phase);
 /// La consigne entière d'une question de Prusa (feuille, écran) ; ailleurs le nom de l'étape
 const char *instruction_text(uint16_t phase);
 
+/// Le libellé d'une réponse de Prusa dans nos feuilles et notre écran d'erreur, msgid à traduire : les nôtres, en
+/// minuscules comme nos boutons (ceux de Prusa sont en capitales : « OUI », « RÉESSAYER ») ; une réponse rare garde le sien
+const char *response_text(Response response);
+
 /// Nom court et traduit d'une action : « Chargement 2 », « Changement d'outil »… (INDX : le numéro de la tête)
 void action_text(std::span<char> out, Action action, uint8_t slot);
 

@@ -6,6 +6,7 @@
 #include <iterator>
 #include <optional>
 #include <utility>
+#include <client_response_texts.hpp>
 #include <common/fsm_base_types.hpp>
 #include <common/marlin_vars.hpp>
 #include <error_codes.hpp>
@@ -166,6 +167,37 @@ bool calls_user(uint16_t phase) {
         return true;
     default:
         return false;
+    }
+}
+
+const char *response_text(Response response) {
+    switch (response) {
+    case Response::Yes:
+        return N_("Yes");
+    case Response::No:
+        return N_("No");
+    case Response::Retry:
+        return N_("Retry");
+    case Response::Continue:
+        return N_("Continue");
+    case Response::Unload:
+        return N_("Unload");
+    case Response::Purge_more:
+        return N_("Purge more");
+    case Response::Restart:
+        return N_("Restart");
+    case Response::Slowly:
+        return N_("Slowly");
+    case Response::MMU_disable:
+        return N_("Disable MMU");
+    case Response::Disable:
+        return N_("Disable");
+    case Response::Ignore:
+        return N_("Ignore");
+    case Response::Help:
+        return N_("Help");
+    default:
+        return get_response_text(response);
     }
 }
 

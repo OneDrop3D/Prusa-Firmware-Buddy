@@ -177,7 +177,7 @@ void ScreenLoadUnload::enter_phase() {
             model.buttons[i] = ui::tr(stops_print(phase) ? N_("Stop the print") : N_("Cancel"));
             model.looks[i] = ui::Look::outline;
         } else {
-            model.buttons[i] = ui::tr(get_response_text(r));
+            model.buttons[i] = ui::tr(op_status::response_text(r));
             model.looks[i] = primary_used ? ui::Look::raised : ui::Look::primary;
             primary_used = true;
         }

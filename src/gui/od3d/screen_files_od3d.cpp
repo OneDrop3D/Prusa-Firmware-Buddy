@@ -1032,6 +1032,12 @@ int ScreenFiles::item_count() const {
 
 void ScreenFiles::load(bool reuse) {
     loaded = true;
+    if (!marlin_vars().media_inserted && in_subfolder()) {
+        // PAGES-10 : clé retirée sous « Avant l'impression » : la racine (« Insérez une clé USB »), pas un dossier vide
+        strlcpy(dir.data(), "/usb", dir.size());
+        first = 0;
+        depth = 0;
+    }
     // P-05 : la fenêtre gardée montre encore ce dossier si la clé est la même et que le réseau n'y a rien changé
     const bool kept = reuse && dir_cache && view == &dir_cache->view && dir_cache->mount != 0 && dir_cache->mount == usb_mount()
         && folder_changes == usb_changes();

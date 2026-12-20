@@ -11148,12 +11148,8 @@ msgid "Continue in background"
 msgstr "Kontynuuj w tle"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid ""
-"Collision guard\n"
-"Pause when the nozzle hits the part"
-msgstr ""
-"Ochrona przed kolizją\n"
-"Pauza, gdy dysza uderzy w model"
+msgid "Collision guard\nRepeated hits at the same spot"
+msgstr "Ochrona przed kolizją\nPowtarzające się uderzenia"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
@@ -11192,12 +11188,8 @@ msgid "Warn only"
 msgstr "Tylko ostrzeż"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid ""
-"Last hit\n"
-"Peak above the normal force"
-msgstr ""
-"Ostatnie uderzenie\n"
-"Szczyt ponad normą"
+msgid "Last pulse\nPeak above the normal force"
+msgstr "Ostatni impuls\nSzczyt ponad normą"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
@@ -11742,12 +11734,12 @@ msgid "The MMU did not enter its bootloader."
 msgstr "MMU nie weszło w bootloader."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
-msgid "MMU bootloader not answering:"
-msgstr "Bootloader MMU nie odpowiada:"
+msgid "The MMU did not answer the bootloader. Unplug and replug its micro-USB, then Retry."
+msgstr "MMU nie odpowiedziało bootloaderowi. Odłącz i podłącz ponownie jego micro-USB, potem Ponów."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
-msgid "Command refused by the MMU:"
-msgstr "Polecenie odrzucone przez MMU:"
+msgid "The MMU refused the bootloader command. Retry."
+msgstr "MMU odrzuciło polecenie bootloadera. Ponów."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Not an MMU3 board: nothing written."

@@ -132,7 +132,6 @@ namespace {
     /// @return l'annonce a été lue (qu'il y ait une version ou non)
     bool check(Manifest &found) {
         st_state = State::checking;
-        found = {};
         http::SocketConnectionFactory factory(host, 80, timeout_s);
         http::HttpClient client(factory);
         std::array<char, 40> url;
@@ -142,6 +141,7 @@ namespace {
         auto *response = std::get_if<http::Response>(&answer);
         if (response && response->status == http::Status::NotFound) {
             st_state = State::up_to_date; // dernière version sortie sans annonce : rien à proposer
+            found = {};
             return true;
         }
         if (!response || response->status != http::Status::Ok) {
@@ -162,6 +162,7 @@ namespace {
         }
         if (!newer(*m, own_release(), uint32_t(version::project_build_number))) {
             st_state = State::up_to_date;
+            found = {};
             return true;
         }
         log_info(Od3dUpdate, "version %s found", m->version.data());
@@ -281,7 +282,6 @@ void network_step() {
     static Schedule schedule;
     static Manifest found;
     static uint32_t on_usb_release = 0;
-    static bool wanted = false; ///< cherchée à la main : téléchargée même sans la mise à jour automatique
     static bool installing = false; ///< « Installer » confirmé à l'écran
     static bool restarted = true;
 
@@ -302,11 +302,10 @@ void network_step() {
         found = {}; // une bêta prête ne s'installe pas après avoir coupé les bêta
         unlink(path); // REGL-9 : ni proposée par le bootloader au démarrage suivant
         on_usb_release = 0;
-        wanted = installing = false;
+        installing = false;
         st_state = State::none;
     }
     const bool look_now = look_asked.exchange(false);
-    wanted |= look_now;
     // Rien pendant une impression : un relais injoignable bloquerait Connect
     if (!marlin_client::is_printing() && (look_now || (!installing && automatic() && schedule.due(ticks_ms(), sleep::asleep())))) {
         if (check(found)) {
@@ -316,7 +315,7 @@ void network_step() {
         }
     }
     if (!found.build) {
-        wanted = installing = false;
+        installing = false;
         return;
     }
 
@@ -325,7 +324,7 @@ void network_step() {
     const Printer p = printer();
     // FLASH-3 : gardée pendant une chauffe (la question promet « dès qu'elle est froide ») ; une impression l'annule
     installing = (installing || install_asked.exchange(false)) && !marlin_client::is_printing();
-    if (!alone && !wanted && !installing) {
+    if (!alone && !installing) { // STY-8 : « Chercher maintenant » annonce, le téléchargement attend « Installer »
         st_state = State::manual;
         return;
     }

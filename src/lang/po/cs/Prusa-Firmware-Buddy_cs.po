@@ -11040,12 +11040,8 @@ msgid "Continue in background"
 msgstr "Pokračovat na pozadí"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid ""
-"Collision guard\n"
-"Pause when the nozzle hits the part"
-msgstr ""
-"Ochrana před nárazem\n"
-"Pauza při nárazu trysky do dílu"
+msgid "Collision guard\nRepeated hits at the same spot"
+msgstr "Ochrana před nárazem\nOpakované nárazy na stejném místě"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
@@ -11084,12 +11080,8 @@ msgid "Warn only"
 msgstr "Jen varovat"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid ""
-"Last hit\n"
-"Peak above the normal force"
-msgstr ""
-"Poslední náraz\n"
-"Vrchol nad běžnou silou"
+msgid "Last pulse\nPeak above the normal force"
+msgstr "Poslední impuls\nVrchol nad běžnou silou"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
@@ -11635,12 +11627,12 @@ msgid "The MMU did not enter its bootloader."
 msgstr "MMU nepřešla do bootloaderu."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
-msgid "MMU bootloader not answering:"
-msgstr "Bootloader MMU neodpovídá:"
+msgid "The MMU did not answer the bootloader. Unplug and replug its micro-USB, then Retry."
+msgstr "MMU neodpověděla bootloaderu. Odpojte a znovu zapojte její micro-USB a zkuste znovu."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
-msgid "Command refused by the MMU:"
-msgstr "MMU příkaz odmítla:"
+msgid "The MMU refused the bootloader command. Retry."
+msgstr "MMU odmítla příkaz bootloaderu. Zkuste znovu."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Not an MMU3 board: nothing written."

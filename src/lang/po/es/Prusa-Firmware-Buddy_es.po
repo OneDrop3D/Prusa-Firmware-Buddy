@@ -11267,12 +11267,8 @@ msgid "Continue in background"
 msgstr "Seguir en segundo plano"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid ""
-"Collision guard\n"
-"Pause when the nozzle hits the part"
-msgstr ""
-"Protección colisión\n"
-"Pausa si la boquilla golpea la pieza"
+msgid "Collision guard\nRepeated hits at the same spot"
+msgstr "Protección colisión\nGolpes repetidos en el mismo punto"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
@@ -11311,12 +11307,8 @@ msgid "Warn only"
 msgstr "Solo avisar"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
-msgid ""
-"Last hit\n"
-"Peak above the normal force"
-msgstr ""
-"Último golpe\n"
-"Pico sobre la fuerza normal"
+msgid "Last pulse\nPeak above the normal force"
+msgstr "Último impulso\nPico sobre la fuerza normal"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
@@ -11864,12 +11856,12 @@ msgid "The MMU did not enter its bootloader."
 msgstr "El MMU no entró en su bootloader."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
-msgid "MMU bootloader not answering:"
-msgstr "El bootloader del MMU no responde:"
+msgid "The MMU did not answer the bootloader. Unplug and replug its micro-USB, then Retry."
+msgstr "El MMU no respondió al bootloader. Desconecta y reconecta su micro-USB y Reintentar."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
-msgid "Command refused by the MMU:"
-msgstr "Comando rechazado por el MMU:"
+msgid "The MMU refused the bootloader command. Retry."
+msgstr "El MMU rechazó el comando del bootloader. Reintentar."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Not an MMU3 board: nothing written."

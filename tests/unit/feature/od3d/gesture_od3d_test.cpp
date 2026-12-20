@@ -8,10 +8,10 @@ using E = GUI_event_t;
 TEST_CASE("od3d gesture: a tap stays a tap, even when the finger rolls a little (T169a)") {
     CHECK(classify(0, 0, 80) == E::TOUCH_CLICK);
     CHECK(classify(4, 0, 80) == E::TOUCH_CLICK); // le doigt roule sur un grand bloc : toujours un toucher
-    CHECK(classify(-5, 5, 80) == E::TOUCH_CLICK); // 5 px sur chaque axe au plus
-    CHECK(classify(0, 5, 2000) == E::TOUCH_CLICK); // appui lent : la durée ne compte pas
-    CHECK(classify(7, 0, 80) == E::_count); // plus loin : rien, surtout pas un retour
-    CHECK(classify(0, 6, 80) == E::_count); // la fiche de bobine est déjà saisie (pull::grab_min)
+    CHECK(classify(-9, 9, 80) == E::TOUCH_CLICK); // 9 px sur chaque axe au plus (H17-1 : pas de trou avant le défilement)
+    CHECK(classify(0, 9, 2000) == E::TOUCH_CLICK); // appui lent : la durée ne compte pas
+    CHECK(classify(12, 0, 80) == E::_count); // plus loin : rien, surtout pas un retour
+    CHECK(classify(0, 10, 80) == E::TOUCH_SWIPE_DOWN); // défilement dès 10 px, la fiche de bobine aussi (pull::grab_min)
     CHECK(classify(0, 12, 300) == E::TOUCH_SWIPE_DOWN); // défilement inchangé (10 px)
     static_assert(od3d::gesture::click_max < od3d::gesture::pull::grab_min);
 }
@@ -33,10 +33,10 @@ TEST_CASE("od3d gesture: back swipe needs 60 px, mostly horizontal, under 600 ms
 
 TEST_CASE("od3d gesture: the spool sheet is grabbed only by a downward drag") {
     using namespace od3d::gesture::pull;
-    CHECK_FALSE(grabs(0, 5)); // encore un toucher (ou un bouton)
-    CHECK(grabs(0, 6));
-    CHECK(grabs(-5, 6));
-    CHECK_FALSE(grabs(6, 6)); // en diagonale : peut-être un balayage de retour
+    CHECK_FALSE(grabs(0, 9)); // encore un toucher (ou un bouton)
+    CHECK(grabs(0, 10));
+    CHECK(grabs(-5, 10));
+    CHECK_FALSE(grabs(10, 10)); // en diagonale : peut-être un balayage de retour
     CHECK_FALSE(grabs(40, 20)); // balayage de côté : il ferme la fiche par lui-même
     CHECK_FALSE(grabs(0, -30)); // vers le haut : rien
 }

@@ -148,11 +148,10 @@ TEST_CASE("climat : une autre consigne arrête la descente sans rien toucher", "
         CHECK(c.step({ .now_ms = 6 * minute, .bed_current = 99, .bed_target = 0, .nozzle_heating = false }).action == Cooldown::Action::none);
     }
 
-    SECTION("une buse chauffe au moment du palier") {
+    SECTION("une buse chauffe : la descente s'arrête tout de suite, sans attendre le palier") {
         Cooldown c;
         REQUIRE(c.start(p, 100, 100, 0).has_value());
-        CHECK(c.step({ .now_ms = minute, .bed_current = 100, .bed_target = 100, .nozzle_heating = true }).action == Cooldown::Action::none);
-        CHECK(c.step({ .now_ms = 5 * minute, .bed_current = 100, .bed_target = 100, .nozzle_heating = true }).action == Cooldown::Action::abort);
+        CHECK(c.step({ .now_ms = minute, .bed_current = 100, .bed_target = 100, .nozzle_heating = true }).action == Cooldown::Action::abort);
         CHECK_FALSE(c.active());
     }
 

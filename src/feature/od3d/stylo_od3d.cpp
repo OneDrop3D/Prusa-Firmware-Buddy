@@ -473,6 +473,7 @@ namespace {
     /// false : capteur muet (cellule_vivante) ; la cellule en haute précision comme pendant les palpages de Prusa
     Vie vie = Vie::vivante; ///< le dernier zéro : la cellule, et pourquoi elle a été écartée (montré, et sur le port série)
     uint32_t vie_n = 0; ///< échantillons lus au dernier zéro
+    uint32_t vie_ms = 0; ///< durée de ce zéro [ms]
 
     bool zero_en_l_air(uint32_t ms = zero_ms) {
         Loadcell::HighPrecisionEnabler precision(loadcell);
@@ -499,6 +500,7 @@ namespace {
         st_force = 0;
         vie = vie_cellule(s.n, s.ecart_type(), t - t0, ms);
         vie_n = s.n;
+        vie_ms = ms;
         if (vie != Vie::vivante) {
             SERIAL_ECHOLNPAIR("pen sensor refused: ", vie == Vie::figee ? "frozen value" : "few samples", ", samples ", s.n, " in ms ", ms, ", span us ", t - t0, ", sigma raw ", s.ecart_type());
         }
@@ -973,7 +975,7 @@ namespace {
         }
         st_valeurs[0] = int16_t(vie);
         st_valeurs[1] = int16_t(std::min<uint32_t>(vie_n, 9999));
-        st_valeurs[2] = int16_t(zero_ms);
+        st_valeurs[2] = int16_t(vie_ms);
         return attendre(Etape::cellule_ecartee) == Reponse::valider ? Auto::main : Auto::arret;
     }
 
@@ -1399,6 +1401,10 @@ namespace {
         case Sonde::arret:
             return Calage::arret;
         case Sonde::contact: {
+            if (voir_demande() == Demande::second) { // STY-6 : « Arrêter » touché pendant la descente, vu seulement après
+                st_demande = 0;
+                return attendre_reponse(true) ? Calage::e6 : Calage::arret;
+            }
             const float df = depassement_feuille(d, z);
             SERIAL_ECHOLNPAIR("pen paper touch: depth ", df, ", pocket ", d, ", contact ", z);
             if (std::isnan(df)) { // A6 : la feuille est plus haute que prévu (carton, pile, pas à plat)
@@ -1425,6 +1431,10 @@ namespace {
             break;
         }
         SERIAL_ECHOLNPAIR("pen paper touch failed: ", int(s), ", pocket kept ", d);
+        if (voir_demande() == Demande::second) { // STY-6 : « Arrêter » touché pendant la descente, vu seulement après
+            st_demande = 0;
+            return attendre_reponse(true) ? Calage::e6 : Calage::arret;
+        }
         return Calage::ok;
     }
 

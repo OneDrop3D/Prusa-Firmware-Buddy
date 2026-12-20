@@ -142,7 +142,7 @@ VALEURS = {
     'Z motor hold\nLower is quieter; Off: the bed may drop': ['100 %', 'Off'],
     'Slow cool-down\nTouch to stop it': ['100°C 240 min', 'Off'],
     'Fan lead\nPrint fan speeds up to 1 s early': ['0.8 s', 'Off'],
-    'Last hit\nPeak above the normal force': ['1234 g'],
+    'Last pulse\nPeak above the normal force': ['1234 g'],
     'PLA bed\nLimit, or exact for a Cold file': ['60 °C'], 'PETG bed\nLimit, or exact for a Cold file': ['60 °C'],
     'Delay\nNo touch, knob or job, 1 to 240 min': ['240 min'], 'Heaters delay\nAfter falling asleep, 0: immediately': ['240 min'],
     'Step\nBed drop at each step': ['20 °C'], 'Step length\nMinutes between two steps': ['30 min'],

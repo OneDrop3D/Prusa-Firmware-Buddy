@@ -73,10 +73,14 @@ namespace {
 #undef OD3D_DIAG_FREE
 #undef OD3D_DIAG
 
-    /// Rien pendant une impression : la liste de Prusa n'avance pas non plus tant que Marlin travaille
+    /// Rien pendant une impression ni un G-code : la liste de Prusa n'avance pas non plus tant que Marlin travaille
     bool not_printing() {
         if (marlin_client::is_printing()) {
             MsgBoxWarning(_("Not while printing."), Responses_Ok);
+            return false;
+        }
+        if (marlin_vars().is_processing.get()) { // MOU-1 : sinon les touches pressées pendant un G-code long sont rejouées après lui
+            MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
             return false;
         }
         return true;

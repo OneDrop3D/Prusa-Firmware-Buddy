@@ -64,7 +64,7 @@ namespace {
 } // namespace
 
 MI_COLLISION::MI_COLLISION()
-    : IWindowMenuItem(_("Collision guard\nPause when the nozzle hits the part"), &img::nozzle_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : IWindowMenuItem(_("Collision guard\nRepeated hits at the same spot"), &img::nozzle_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
 void MI_COLLISION::click(IWindowMenu &) {
     open_screen<ScreenCollision>();
@@ -99,7 +99,7 @@ bool MI_COLLISION_ACTION::on_item_selected(const OnItemSelectedArgs &args) {
 }
 
 MI_COLLISION_LAST::MI_COLLISION_LAST()
-    : MenuItemAutoUpdatingLabel(_("Last hit\nPeak above the normal force"), "%d g", [](auto *) -> int {
+    : MenuItemAutoUpdatingLabel(_("Last pulse\nPeak above the normal force"), "%d g", [](auto *) -> int {
         return co::last_peak_g();
     }) {
     SetIconId(&img::metrics_16x16);
@@ -211,9 +211,13 @@ void ScreenCollisionTest::update() {
         show_note(*this, model.foot, message_text, message, tone);
     }
 
-    // « Réessayer » : inactif pendant l'essai (rien ne l'arrête) ; la molette le prend dès qu'il redevient possible
+    // « Réessayer » : grisé pendant l'essai (rien ne l'arrête) mais il garde la molette (éteint, elle partait sur l'onglet
+    // Accueil) ; son clic n'agit pas. Elle le reprend dès qu'il redevient possible
     const bool was = model.foot.enabled & 1u;
-    enable_button(*this, model.foot, again, 0, !st.running);
+    if (was == st.running) {
+        model.foot.enabled = st.running ? uint8_t(model.foot.enabled & ~1u) : uint8_t(model.foot.enabled | 1u);
+        mark(foot_button(0));
+    }
     if (!st.running && !was) {
         again.SetFocus();
     }
@@ -226,7 +230,7 @@ void ScreenCollisionTest::windowEvent(window_t *sender, GUI_event_t event, void 
         break;
     case GUI_event_t::CHILD_CLICK:
         if (reinterpret_cast<uintptr_t>(param) == tag_foot) {
-            if (start_collision_test()) {
+            if (!co::test_status().running && start_collision_test()) {
                 update();
             }
             return;

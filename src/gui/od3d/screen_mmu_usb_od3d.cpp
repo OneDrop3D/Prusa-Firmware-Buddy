@@ -1,6 +1,7 @@
 /// @file
 #include "screen_mmu_usb_od3d.hpp"
 #include "menu_od3d.hpp"
+#include "atelier_od3d.hpp" // try_gcode
 #include "page_mmu_speed_od3d.hpp" // measure::note_columns
 
 #include <common/marlin_vars.hpp>
@@ -50,7 +51,7 @@ namespace {
             MsgBoxWarning(_("Turn the MMU on first (MMU settings)."), Responses_Ok);
             return false;
         }
-        return marlin_client::gcode_try("M709 S2") == marlin_client::GcodeTryResult::Submitted;
+        return try_gcode("M709 S2");
     }
 
     /// Écriture du firmware du MMU en cours : rien ne l'interrompt. Pas mmu_flash::busy(), vrai aussi en attente
@@ -177,9 +178,9 @@ void ScreenMmuUsb::front_state(Text &text, bool busy) {
                 // Pas de réponse au premier échange : la lettre seule (« : S ») ne disait rien (photo du 24/11)
                 return put(text, _("The MMU bootloader did not answer. Unplug and replug its micro-USB, press its reset button, then Retry."));
             }
-            return compose(text, _("MMU bootloader not answering:"), "%c", st.command);
+            return put(text, _("The MMU did not answer the bootloader. Unplug and replug its micro-USB, then Retry."));
         case Error::refused:
-            return compose(text, _("Command refused by the MMU:"), "%c", st.command);
+            return put(text, _("The MMU refused the bootloader command. Retry."));
         case Error::wrong_chip:
             return put(text, _("Not an MMU3 board: nothing written."));
         case Error::verify:
@@ -191,10 +192,12 @@ void ScreenMmuUsb::front_state(Text &text, bool busy) {
     case Phase::idle:
         break;
     }
-    if (mmu_flash::device() != mmu_flash::Device::none) {
-        compose(text, _("MMU connected, firmware to install:"), "%s", version_text.data());
+    if (!version_text[0]) {
+        put(text, _("MMU firmware missing in the printer."));
     } else if (usb_host::is_media_inserted()) {
         put(text, _("Remove the USB drive from the front port."));
+    } else if (mmu_flash::device() != mmu_flash::Device::none) {
+        compose(text, _("MMU connected, firmware to install:"), "%s", version_text.data());
     } else {
         put(text, _("MMU not seen? Tap Install, then its reset button."));
     }
@@ -203,6 +206,9 @@ void ScreenMmuUsb::front_state(Text &text, bool busy) {
 void ScreenMmuUsb::update() {
     const bool on = mmu_usb::active();
     const auto mmu = MMU2::xState(marlin_vars().mmu2_state.get());
+    if (pending == Pending::finish && !on) {
+        finished = true; // M709 X2 exécutée : seule la fin du cycle autorise « Installed: »
+    }
     if (pending != Pending::none && ((pending == Pending::start) == on || ticks_diff(ticks_ms(), pending_ms) > int32_t(pending_timeout_ms))) {
         pending = Pending::none;
     }
@@ -216,7 +222,7 @@ void ScreenMmuUsb::update() {
         put(text, _("Stopping the communication..."));
     } else if (waiting) {
         put(text, _("The MMU waits for the computer."));
-    } else if (mmu == MMU2::xState::Active) {
+    } else if (mmu == MMU2::xState::Active && finished) {
         // Après « Terminer » : la version relue par la poignée de main, build compris
         const auto v = MMU2::mmu2.GetMMUFWVersion();
         char prefix[32];
@@ -261,7 +267,7 @@ void ScreenMmuUsb::install() {
         return;
     }
     StringViewUtf8Parameters<16> params;
-    if (MsgBoxQuestion(_("Write MMU firmware %s from the printer? Do not unplug anything until it is verified.").formatted(params, version_text.data()), Responses_YesNo) == Response::Yes) {
+    if (MsgBoxQuestion(_("Write MMU firmware %s from the printer? Do not unplug anything until it is verified.").formatted(params, version_text.data()), Responses_YesNo, 1) == Response::Yes) {
         mmu_flash::start();
     }
 }
@@ -279,7 +285,7 @@ void ScreenMmuUsb::windowEvent(window_t *sender, GUI_event_t event, void *param)
         } else if (tag == Tag::tag_action) {
             if (mmu_usb::active()) {
                 // Coupure de l'alimentation, puis reprise du protocole : le MMU démarre sur son nouveau firmware
-                if (marlin_client::gcode_try("M709 X2") == marlin_client::GcodeTryResult::Submitted) {
+                if (try_gcode("M709 X2")) {
                     pending = Pending::finish;
                     pending_ms = ticks_ms();
                 }

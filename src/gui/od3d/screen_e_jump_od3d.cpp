@@ -265,15 +265,17 @@ void ScreenEJump::windowEvent(window_t *sender, GUI_event_t event, void *param) 
 MI_E_JUMP::MI_E_JUMP()
     : IWindowMenuItem(_("Filament accel.\nExtruder jump, loaded spool"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
-void MI_E_JUMP::click(IWindowMenu &) {
-    uint8_t slot = 0;
+uint8_t e_jump_slot(uint8_t fallback) {
     for (uint8_t i = 0; i < VirtualToolIndex::count; ++i) {
         if (loaded(i)) {
-            slot = i;
-            break;
+            return i;
         }
     }
-    Screens::Access()->Open(ScreenFactory::ScreenWithArg<ScreenEJump>(slot));
+    return fallback;
+}
+
+void MI_E_JUMP::click(IWindowMenu &) {
+    Screens::Access()->Open(ScreenFactory::ScreenWithArg<ScreenEJump>(e_jump_slot()));
 }
 
 } // namespace od3d

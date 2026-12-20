@@ -1792,7 +1792,9 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
             // Tests à la main : l'écran de la mesure, lancée par l'utilisateur (accélération du filament N-04, avec la
             // première bobine ; vitesse de la poulie U-03), sinon la pièce imprimée à mesurer (équerrage)
             const uint8_t spools = assistant::context().spools;
-            if (const ScreenFactory::Creator screen = step_screen({ e.test, spools ? uint8_t(std::countr_zero(unsigned(spools))) : uint8_t(0) }); screen.func) {
+            const uint8_t first = spools ? uint8_t(std::countr_zero(unsigned(spools))) : uint8_t(0);
+            // CALIB-16 : la bobine dans la buse d'abord (M2000 l'exige), comme la ligne du menu
+            if (const ScreenFactory::Creator screen = step_screen({ e.test, e.test == Test::e_jump ? e_jump_slot(first) : first }); screen.func) {
                 Screens::Access()->Open(screen);
             } else {
                 open_screen<ScreenSkew>();

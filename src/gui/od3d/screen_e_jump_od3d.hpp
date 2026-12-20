@@ -14,6 +14,10 @@
 
 namespace od3d {
 
+/// L'emplacement que l'accélération du filament ouvre : celui de la bobine dans la buse (M2000 l'exige), sinon fallback
+/// (CALIB-16 : le menu et la tuile de l'assistant ouvrent le même)
+uint8_t e_jump_slot(uint8_t fallback = 0);
+
 class ScreenEJump final : public ui::PageScreen {
 public:
     explicit ScreenEJump(uint8_t slot);

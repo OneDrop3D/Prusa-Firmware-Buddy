@@ -119,6 +119,7 @@ class unified_bed_leveling {
 
     bool g29_probing_failed = false;
     bool g29_nozzle_cleaning_failed = false;
+    bool g29_nozzle_cleaning_aborted = false; // OneDrop3D (CALIB-1) : « Abandonner », pas « Ignorer »
 
     unified_bed_leveling();
 

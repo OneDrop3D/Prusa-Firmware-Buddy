@@ -287,6 +287,7 @@ void GcodeSuite::G29() {
     while (true) {
         ubl.g29_min_max_measured_z = std::nullopt;
         ubl.g29_nozzle_cleaning_failed = false;
+        ubl.g29_nozzle_cleaning_aborted = false; // OneDrop3D
         ubl.g29_probing_failed = false;
         ubl.G29();
 
@@ -355,6 +356,7 @@ void GcodeSuite::G29() {
 
             switch (result) {
             case Result::abort:
+                ubl.g29_nozzle_cleaning_aborted = true; // OneDrop3D : hors impression, print_abort() ne fait rien
                 return;
             case Result::ignore:
                 // Continue without retrying

@@ -426,8 +426,8 @@ Result Session::level(const pattern::Rect &area, int16_t nozzle_probe) {
     GcodeSuite::process_subcommands_now_P("M84 E");
     live::set(N_("Nozzle cleaning on the front strip"));
     GcodeSuite::process_subcommands_now_P("G29 P9 X208 Y-2.5 W32 H4");
-    if (interrupted()) {
-        return Result::stopped;
+    if (interrupted() || ubl.g29_nozzle_cleaning_aborted) {
+        return Result::stopped; // CALIB-1 : « Abandonner » : ni palpage ni motif avec la buse sale ; « Ignorer » continue
     }
     const pattern::Rect bed { 0.f, 0.f, float(X_BED_SIZE), float(Y_BED_SIZE) };
     const pattern::Rect probe = pattern::probe_rect(whole ? printable_zone() : area, MESH_X_DIST * GRID_MAJOR_STEP, MESH_Y_DIST * GRID_MAJOR_STEP, bed);

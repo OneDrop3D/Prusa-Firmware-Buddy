@@ -954,7 +954,11 @@ void level_bed([[maybe_unused]] uint8_t slot) {
     session::Session s(cancel_requested);
     thermalManager.setTargetBed(bed); // le plateau chauffe pendant l'origine (comme M140 avant G28 au départ de la CORE One)
     if (s.home(probe) == session::Result::ok && s.heat_bed(bed, probe) == session::Result::ok) {
-        std::ignore = s.level(session::printable_zone(), probe); // échec : le test palpera lui-même
+        // Échec : le test palpera lui-même ; arrêté (« Abandonner » le nettoyage, CALIB-1) : toute la série, sinon chaque
+        // test redemanderait
+        if (s.level(session::printable_zone(), probe) == session::Result::stopped) {
+            cancel_requested = true;
+        }
     }
 #endif
 }

@@ -77,7 +77,7 @@ private:
     std::array<std::byte, qoi::Decoder::HEADER_SIZE> header; ///< celui de la source
     std::array<std::byte, qoi::Decoder::HEADER_SIZE> pending; ///< en-tête, puis un pixel QOI_OP_RGB à la fois
     uint8_t pending_pos = 0, pending_len = 0;
-    bool opened = false, readable = false, header_sent = false;
+    bool opened = false, readable = false, header_sent = false, failed = false;
     uint8_t rows_in_line = 0; ///< lignes de la source moyennées dans la ligne out_y
     uint16_t src_w = 0, src_x = 0, src_y = 0;
     uint16_t col = 0, col_next = 0; ///< colonne réduite de src_x, et première colonne de la source de la suivante

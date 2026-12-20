@@ -199,12 +199,16 @@ namespace {
         return {};
     }
 
-    /// Le texte de l'étape v, traduit, avec ses nombres (formatted() les lit dans l'ordre des % du texte traduit, autant
-    /// qu'il y en a)
+    /// Le texte de l'étape v, traduit, avec ses nombres (formatted() les lit dans l'ordre des % du texte traduit : jamais
+    /// plus de nombres que de %)
     void format(const stylo::Vue &v, std::span<char> full) {
         StringViewUtf8Parameters<48> params;
         const Contenu c = contenu(v);
         const string_view_utf8 t = *c.texte ? _(c.texte) : string_view_utf8::MakeNULLSTR(); // gettext("") : l'en-tête du .mo
+        if (!strchr(c.texte, '%')) { // formatted() arrête le firmware (std::terminate) sur un paramètre de trop
+            t.copyToRAM(full.data(), full.size());
+            return;
+        }
         const int16_t *n = v.valeurs;
         switch (v.etape) {
         case Etape::refroidir:
@@ -222,7 +226,7 @@ namespace {
         case Etape::detecte:
         case Etape::trop_fort:
         case Etape::decompte:
-        case Etape::doigt: // T181 : seul le texte « Poussez… » a un %d ; formatted() n'en lit pas dans les deux autres
+        case Etape::doigt: // T181 : seul le texte « Poussez… » a un %d
         case Etape::refus_course: // T185
         case Etape::refus_capteur: // T185 : « Rond introuvable » n'a pas de %d
             t.formatted(params, int(n[0])).copyToRAM(full.data(), full.size());

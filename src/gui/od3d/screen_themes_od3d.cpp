@@ -379,7 +379,11 @@ namespace {
             ::unlink(tmp);
             return tp::Error::write;
         }
-        return tp::install(tmp);
+        const tp::Error e = tp::install(tmp);
+        if (current_slot()) {
+            (void)put_perso(*current_slot()); // l'illustration rouverte : son fichier vient peut-être d'être remplacé
+        }
+        return e;
     }
 
     void show_result(tp::Error e) {

@@ -31,6 +31,7 @@ export async function repondre(requete, aller = fetch) {
   const fichier = bbf ? `${modele}_release_boot_${v.version}${MODELES[modele]}OD3D.${v.n}.bbf` : `${modele}.maj`;
   const r = await aller(`${DEPOT}/releases/download/od3d-${v.version}.${v.n}/${fichier}`, { cf: { cacheTtlByStatus: { '200-299': 86400, '400-599': 0 }, cacheEverything: true } });
   const taille = Number(r.headers.get('content-length'));
+  if (r.status === 404) return new Response('aucune annonce', { status: 404 }); // version sortie sans .maj
   if (!r.ok || !taille) return new Response('indisponible', { status: 503 });
   // L'imprimante ne sait pas lire un corps en morceaux : longueur annoncée
   const tuyau = new FixedLengthStream(taille);

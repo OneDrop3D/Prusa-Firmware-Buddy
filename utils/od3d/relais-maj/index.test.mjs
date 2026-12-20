@@ -39,3 +39,7 @@ test('GitHub en panne : 503', async () => {
   const r = await repondre(new Request('http://relais/v1/coreone/beta'), async () => new Response('', { status: 500 }));
   assert.equal(r.status, 503);
 });
+test("version sortie sans annonce : 404, l'imprimante se dit à jour", async () => {
+  const sans = async (url) => (url.endsWith('.atom') ? new Response(atom) : new Response('Not Found', { status: 404 }));
+  assert.equal((await repondre(new Request('http://relais/v1/coreone/beta'), sans)).status, 404);
+});

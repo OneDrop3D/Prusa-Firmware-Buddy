@@ -140,6 +140,10 @@ namespace {
         http::GetRequest request(url.data());
         auto answer = client.send(request);
         auto *response = std::get_if<http::Response>(&answer);
+        if (response && response->status == http::Status::NotFound) {
+            st_state = State::up_to_date; // dernière version sortie sans annonce : rien à proposer
+            return true;
+        }
         if (!response || response->status != http::Status::Ok) {
             st_state = State::offline;
             return false;
@@ -298,7 +302,7 @@ void network_step() {
     const bool look_now = look_asked.exchange(false);
     wanted |= look_now;
     // Rien pendant une impression : un relais injoignable bloquerait Connect
-    if (!marlin_client::is_printing() && (look_now || (automatic() && schedule.due(ticks_ms(), sleep::asleep())))) {
+    if (!marlin_client::is_printing() && (look_now || (!installing && automatic() && schedule.due(ticks_ms(), sleep::asleep())))) {
         if (check(found)) {
             schedule.succeeded();
         } else {

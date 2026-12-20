@@ -1358,7 +1358,8 @@ namespace {
         const std::span<char> text = message_text(); // la boîte le lit tant qu'elle est ouverte ; ventilateurs : une ligne chacun
         Writer w(text);
         build_details(test, w);
-        const bool can_retry = assistant::result(test) != Result::ok;
+        // CALIB-14 : un test pas lancé dans cette session est « passé », quoi qu'ait donné une série d'avant
+        const bool can_retry = !(flow.started & test_bit(test)) || assistant::result(test) != Result::ok;
         const PhaseResponses responses = can_retry ? PhaseResponses { Response::Retry, Response::Ok, Response::_none, Response::_none } : Responses_Ok;
         return MsgBoxInfo(string_view_utf8::MakeRAM(text.data()), responses, can_retry ? 1 : 0) == Response::Retry; // « OK » par défaut
     }
@@ -1793,7 +1794,7 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
 #endif
         } else if (flow.stage == Stage::propose) {
             flow.mask ^= test_bit(e.test); // cocher ou décocher (passer avant le lancement)
-        } else if (flow.stage == Stage::summary && e.test == Test::input_shaper && assistant::result(e.test) == Result::ok) {
+        } else if (flow.stage == Stage::summary && e.test == Test::input_shaper && (flow.started & test_bit(e.test)) && assistant::result(e.test) == Result::ok) {
             Screens::Access()->Open(ScreenFactory::Screen<ScreenShaper>); // ses chiffres, avec les courbes
         } else if (flow.stage == Stage::summary && show_details(e.test)) {
             start_session(test_bit(e.test), test_bit(e.test), false); // refaire ce test seul

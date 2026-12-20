@@ -14257,11 +14257,11 @@ msgstr "Retour du sélecteur"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Releasing the idler"
-msgstr "Desserrage de l'idler"
+msgstr "Desserrage idler"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Clamping the idler"
-msgstr "Serrage de l'idler"
+msgstr "Serrage idler"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Filament unloaded?"

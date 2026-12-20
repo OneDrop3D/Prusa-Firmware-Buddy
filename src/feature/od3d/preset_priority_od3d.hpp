@@ -78,7 +78,7 @@ bool chamber_is_by_hand();
 void on_print_start(bool from_usb);
 
 /// Reprise après une coupure de courant, tête garée : vrai tant que les métadonnées du fichier, relues par l'écran
-/// d'impression, manquent à un préréglage prioritaire. Sans elles, le prochain changement d'outil remettrait la température
+/// d'impression, manquent à un préréglage prioritaire ou au plateau froid. Sans elles, le prochain changement d'outil remettrait la température
 /// du fichier en cours de pièce. 20 s au plus, jamais si le fichier ne se lit pas
 bool awaits_file();
 

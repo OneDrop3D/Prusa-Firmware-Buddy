@@ -88,12 +88,12 @@ void MI_PLATE_TEMP::OnClick() {
     plate::set_temps(t);
 }
 
-// La valeur du fichier reste un plafond : le lit n'est jamais plus chaud que ce que demande le fichier
+// Le lit n'est jamais plus chaud que ce que demande le fichier, sauf tranché pour la plaque « Cold » : c'est cette valeur
 MI_PLATE_PLA::MI_PLATE_PLA()
-    : MI_PLATE_TEMP(plate::Material::pla, _("PLA bed\nNever above the file's value")) {}
+    : MI_PLATE_TEMP(plate::Material::pla, _("PLA bed\nLimit, or exact for a Cold file")) {}
 
 MI_PLATE_PETG::MI_PLATE_PETG()
-    : MI_PLATE_TEMP(plate::Material::petg, _("PETG bed\nNever above the file's value")) {}
+    : MI_PLATE_TEMP(plate::Material::petg, _("PETG bed\nLimit, or exact for a Cold file")) {}
 
 ScreenPlate::ScreenPlate()
     : BasicScreenMenu(_("Build plate"))

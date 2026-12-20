@@ -86,7 +86,8 @@ constexpr std::optional<int16_t> plate_temp(Id id, Material m, const Temps &t) {
 /// Température du lit pour une consigne du fichier pendant une impression. Matières du fichier : une seule autre que
 /// PLA/PETG, ou aucune connue (impression par le port série), et c'est celle du fichier ; sinon la plus haute du
 /// plateau pour ces matières (PLA + PETG : celle du PETG). Jamais plus haute que celle du fichier (M140 S0 reste 0), sauf
-/// cold_file : le fichier est fait pour une plaque froide (is_cold_sheet), celle du plateau posé est la bonne.
+/// cold_file : file_temp est la température d'impression d'un fichier fait pour une plaque froide (is_cold_sheet), celle du
+/// plateau posé est la bonne.
 constexpr int16_t bed_target(int16_t file_temp, Id id, std::span<const Material> used, const Temps &t, bool cold_file = false) {
     if (!cold(id) || used.empty() || file_temp <= 0) {
         return file_temp;

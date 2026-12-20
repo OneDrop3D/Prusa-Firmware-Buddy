@@ -13450,12 +13450,12 @@ msgid "Plate on the bed\nCold plates: lower bed when printing"
 msgstr "Plateau posé\nFroid : lit plus bas à l'impression"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
-msgid "PLA bed\nNever above the file's value"
-msgstr "Lit PLA\nJamais au-dessus du fichier"
+msgid "PLA bed\nLimit, or exact for a Cold file"
+msgstr "Lit PLA\nPlafond, ou exact si fichier Cold"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
-msgid "PETG bed\nNever above the file's value"
-msgstr "Lit PETG\nJamais au-dessus du fichier"
+msgid "PETG bed\nLimit, or exact for a Cold file"
+msgstr "Lit PETG\nPlafond, ou exact si fichier Cold"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format

@@ -13963,20 +13963,12 @@ msgstr ""
 "Zimna: niższy stół przy druku"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
-msgid ""
-"PLA bed\n"
-"Never above the file's value"
-msgstr ""
-"Stół PLA\n"
-"Nigdy ponad wartość pliku"
+msgid "PLA bed\nLimit, or exact for a Cold file"
+msgstr "Stół PLA\nLimit, a dla pliku Cold dokładnie"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
-msgid ""
-"PETG bed\n"
-"Never above the file's value"
-msgstr ""
-"Stół PETG\n"
-"Nigdy ponad wartość pliku"
+msgid "PETG bed\nLimit, or exact for a Cold file"
+msgstr "Stół PETG\nLimit, a dla pliku Cold dokładnie"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format

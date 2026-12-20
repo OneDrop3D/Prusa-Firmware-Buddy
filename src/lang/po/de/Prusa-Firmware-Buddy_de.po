@@ -14188,20 +14188,12 @@ msgstr ""
 "Kalt: Bett beim Druck kühler"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
-msgid ""
-"PLA bed\n"
-"Never above the file's value"
-msgstr ""
-"Bett PLA\n"
-"Nie über dem Dateiwert"
+msgid "PLA bed\nLimit, or exact for a Cold file"
+msgstr "Bett PLA\nObergrenze, bei Cold-Datei exakt"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
-msgid ""
-"PETG bed\n"
-"Never above the file's value"
-msgstr ""
-"Bett PETG\n"
-"Nie über dem Dateiwert"
+msgid "PETG bed\nLimit, or exact for a Cold file"
+msgstr "Bett PETG\nObergrenze, bei Cold-Datei exakt"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format

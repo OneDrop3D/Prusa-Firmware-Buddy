@@ -14100,20 +14100,12 @@ msgstr ""
 "Fría: cama más baja al imprimir"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
-msgid ""
-"PLA bed\n"
-"Never above the file's value"
-msgstr ""
-"Cama PLA\n"
-"Nunca por encima del archivo"
+msgid "PLA bed\nLimit, or exact for a Cold file"
+msgstr "Cama PLA\nLímite, o exacta con archivo Cold"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
-msgid ""
-"PETG bed\n"
-"Never above the file's value"
-msgstr ""
-"Cama PETG\n"
-"Nunca por encima del archivo"
+msgid "PETG bed\nLimit, or exact for a Cold file"
+msgstr "Cama PETG\nLímite, o exacta con archivo Cold"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format

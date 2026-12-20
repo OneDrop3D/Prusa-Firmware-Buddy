@@ -36,17 +36,20 @@ int16_t for_print(int16_t file_temp) {
         return file_temp;
     }
     struct {
+        int16_t asked;
+        bool print_temp = false; ///< une température d'impression du fichier, pas un refroidissement de fin (M190 R27)
         std::array<Material, VirtualToolIndex::count> list {};
         size_t n = 0;
-    } used; // une seule capture : la place de l'inplace_function est comptée
+    } used { .asked = file_temp }; // une seule capture : la place de l'inplace_function est comptée
     GCodeInfo::getInstance().for_each_used_extruder([&used](GcodeToolIndex, VirtualToolIndex, const GCodeInfo::ExtruderInfo &info) {
+        used.print_temp |= used.asked == info.od3d_temps.first_bed || used.asked == info.od3d_temps.bed;
         if (used.n < used.list.size()) {
             used.list[used.n++] = material_of(info.filament_name.data());
         }
     });
     return bed_target(file_temp, id, std::span(used.list.data(), used.n), temps(),
         // Par le port série, GCodeInfo est celui du dernier fichier ouvert : jamais plus chaud que demandé
-        !marlin_server::od3d_print_is_serial() && GCodeInfo::getInstance().is_od3d_cold_sheet());
+        used.print_temp && !marlin_server::od3d_print_is_serial() && GCodeInfo::getInstance().is_od3d_cold_sheet());
 }
 
 int16_t for_measure(int16_t temp, std::string_view material) {

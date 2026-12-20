@@ -13848,20 +13848,12 @@ msgstr ""
 "Studená: nižší teplota lože"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
-msgid ""
-"PLA bed\n"
-"Never above the file's value"
-msgstr ""
-"Lože PLA\n"
-"Nikdy nad hodnotu souboru"
+msgid "PLA bed\nLimit, or exact for a Cold file"
+msgstr "Lože PLA\nStrop, u souboru Cold přesně"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
-msgid ""
-"PETG bed\n"
-"Never above the file's value"
-msgstr ""
-"Lože PETG\n"
-"Nikdy nad hodnotu souboru"
+msgid "PETG bed\nLimit, or exact for a Cold file"
+msgstr "Lože PETG\nStrop, u souboru Cold přesně"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format

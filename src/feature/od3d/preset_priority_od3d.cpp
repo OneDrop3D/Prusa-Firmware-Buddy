@@ -10,6 +10,7 @@
 #include <timing.h>
 #include <utility>
 #include <feature/od3d/store_od3d.hpp>
+#include <feature/od3d/plate_od3d.hpp>
 #if HAS_CHAMBER_API()
     #include <feature/chamber/chamber.hpp>
 #endif
@@ -262,7 +263,7 @@ void on_print_start([[maybe_unused]] bool from_usb) {
 bool awaits_file() {
     static uint32_t since = 0; ///< une seule reprise par démarrage
     const GCodeInfo &info = GCodeInfo::getInstance();
-    if (info.is_loaded() || info.has_error() || od3d_store().od3d_preset_priority.get() == Masks {}) {
+    if (info.is_loaded() || info.has_error() || (od3d_store().od3d_preset_priority.get() == Masks {} && !plate::cold(plate::current()))) {
         return false;
     }
     since = since ? since : ticks_ms() | 1;

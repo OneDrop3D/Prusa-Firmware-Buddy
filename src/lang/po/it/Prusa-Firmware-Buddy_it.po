@@ -14095,20 +14095,12 @@ msgstr ""
 "Fredda: piano più basso in stampa"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
-msgid ""
-"PLA bed\n"
-"Never above the file's value"
-msgstr ""
-"Piano PLA\n"
-"Mai sopra il valore del file"
+msgid "PLA bed\nLimit, or exact for a Cold file"
+msgstr "Piano PLA\nLimite, o esatta con file Cold"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
-msgid ""
-"PETG bed\n"
-"Never above the file's value"
-msgstr ""
-"Piano PETG\n"
-"Mai sopra il valore del file"
+msgid "PETG bed\nLimit, or exact for a Cold file"
+msgstr "Piano PETG\nLimite, o esatta con file Cold"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format

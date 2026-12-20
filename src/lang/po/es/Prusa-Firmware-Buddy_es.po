@@ -14372,7 +14372,7 @@ msgstr "A la boquilla"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "To the FINDA"
-msgstr "A la FINDA"
+msgstr "Al FINDA"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "To the drive gear"
@@ -14384,7 +14384,7 @@ msgstr "Al sensor"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Back to the FINDA"
-msgstr "Vuelta a la FINDA"
+msgstr "Vuelta al FINDA"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Back to the pulley"

@@ -59,9 +59,10 @@ public:
     void click(IWindowMenu &) override;
 };
 
-class ScreenFilamentPresets final : public BasicScreenMenu<MI_PRESET_N<0>, MI_PRESET_N<1>, MI_PRESET_N<2>, MI_PRESET_N<3>, MI_PRESET_N<4>,
+// REGL-19 : jusqu'à 15 lignes, deux sections
+class ScreenFilamentPresets final : public BasicScreenMenu<MI_SECTION<N_("Materials")>, MI_PRESET_N<0>, MI_PRESET_N<1>, MI_PRESET_N<2>, MI_PRESET_N<3>, MI_PRESET_N<4>,
                                         MI_PRESET_N<5>, MI_PRESET_N<6>, MI_PRESET_N<7>, MI_PRESET_N<8>, MI_PRESET_N<9>, MI_PRESET_N<10>,
-                                        MI_PRESET_N<11>, MI_PRESET_N<12>, MI_PRESET_N<13>, MI_USER_FILAMENTS> {
+                                        MI_PRESET_N<11>, MI_PRESET_N<12>, MI_PRESET_N<13>, MI_SECTION<N_("My filaments")>, MI_USER_FILAMENTS> {
 public:
     ScreenFilamentPresets();
 };
@@ -117,7 +118,7 @@ class ScreenFilamentPreset final : public BasicScreenMenu<
                                        MI_SECTION<N_("Nozzle")>, MI_PRESET_FIELD_N<fp::nozzle>, MI_PRESET_PRIORITY_N<pp::nozzle>, MI_PRESET_FIELD_N<fp::nozzle_preheat>,
                                        MI_SECTION<N_("Bed")>, MI_PRESET_FIELD_N<fp::bed>, MI_PRESET_PRIORITY_N<pp::bed>,
                                        MI_SECTION<N_("Chamber")>, MI_PRESET_FIELD_N<fp::chamber_target>, MI_PRESET_PRIORITY_N<pp::chamber>, MI_PRESET_FIELD_N<fp::chamber_min>,
-                                       MI_PRESET_FIELD_N<fp::chamber_max>, MI_PRESET_RESTORE> {
+                                       MI_PRESET_FIELD_N<fp::chamber_max>, MI_SECTION<N_("Prusa values")>, MI_PRESET_RESTORE> { // REGL-26
 public:
     ScreenFilamentPreset();
 };
@@ -145,9 +146,10 @@ public:
         : MI_PRESET_RESET(f) {}
 };
 
-class ScreenPresetRestore final : public BasicScreenMenu<MI_PRESET_RESET_N<fp::field_count>, MI_PRESET_RESET_N<fp::nozzle>, MI_PRESET_RESET_N<fp::nozzle_preheat>,
-                                      MI_PRESET_RESET_N<fp::bed>, MI_PRESET_RESET_N<fp::chamber_target>, MI_PRESET_RESET_N<fp::chamber_min>,
-                                      MI_PRESET_RESET_N<fp::chamber_max>> {
+// REGL-19 : 7 lignes ; tout le préréglage, puis une section par groupe, comme le préréglage
+class ScreenPresetRestore final : public BasicScreenMenu<MI_PRESET_RESET_N<fp::field_count>, MI_SECTION<N_("Nozzle")>, MI_PRESET_RESET_N<fp::nozzle>,
+                                      MI_PRESET_RESET_N<fp::nozzle_preheat>, MI_SECTION<N_("Bed")>, MI_PRESET_RESET_N<fp::bed>, MI_SECTION<N_("Chamber")>,
+                                      MI_PRESET_RESET_N<fp::chamber_target>, MI_PRESET_RESET_N<fp::chamber_min>, MI_PRESET_RESET_N<fp::chamber_max>> {
 public:
     ScreenPresetRestore();
 };

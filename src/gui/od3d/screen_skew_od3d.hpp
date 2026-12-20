@@ -82,8 +82,9 @@ protected:
     void Loop() override; ///< grisé pendant une impression seulement
 };
 
-class ScreenSkew final : public BasicScreenMenu<MI_SKEW_HOWTO, MI_SKEW_LENGTH_N<0>, MI_SKEW_LENGTH_N<1>, MI_SKEW_LENGTH_N<2>,
-                             MI_SKEW_MEASURED, MI_SKEW_APPLY, MI_SKEW_CURRENT, MI_SKEW_RESET> {
+// REGL-19 : 8 lignes, deux sections (REGLAGES.md : plus de 6 lignes)
+class ScreenSkew final : public BasicScreenMenu<MI_SECTION<N_("Measures")>, MI_SKEW_HOWTO, MI_SKEW_LENGTH_N<0>, MI_SKEW_LENGTH_N<1>, MI_SKEW_LENGTH_N<2>,
+                             MI_SKEW_MEASURED, MI_SECTION<N_("Correction")>, MI_SKEW_APPLY, MI_SKEW_CURRENT, MI_SKEW_RESET> {
 public:
     ScreenSkew();
 };

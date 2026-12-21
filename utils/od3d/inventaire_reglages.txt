@@ -159,6 +159,7 @@ MI_MMU_BOOTLOADER_RESULT
 MI_MMU_CUTTER
 MI_MMU_ENABLE
 MI_NET_INTERFACE_t
+MI_NOZZLE_CLEANER_LITE
 MI_NOZZLE_CONTROL
 MI_NOZZLE_THERMAL_COMPENSATION
 MI_NOZZLE_THERMAL_CORRECTION
@@ -244,6 +245,18 @@ MI_WIFI_SETUP
 MI_WIFI_SIGNAL_t
 MI_WIFI_SSID
 MI_WIFI_STATUS_t
+MI_WIPER_DEPTH
+MI_WIPER_EVERY
+MI_WIPER_HAND
+MI_WIPER_MOUNT
+MI_WIPER_PASSES
+MI_WIPER_ROWS_CLEAR
+MI_WIPER_TEST
+MI_WIPER_VALUE_N<0>
+MI_WIPER_VALUE_N<1>
+MI_WIPER_VALUE_N<2>
+MI_WIPER_VALUE_N<3>
+MI_WIPER_VALUE_N<4>
 MenuItemVirtualSubmenu<N_("Heatbreak Temperatures"), MI_INFO_HEATBREAK_TEMP, PhysicalToolIndexcount, PhysicalToolIndexfrom_raw>
 MenuItemVirtualSubmenu<N_("Nozzle Temperatures"), MI_INFO_NOZZLE_TEMP, PhysicalToolIndexcount, PhysicalToolIndexfrom_raw>
 ScreenBootImagePreview
@@ -261,6 +274,7 @@ ScreenMenuLanguages
 ScreenMenuNetworkStatus
 ScreenMenuVersionInfo
 ScreenMmuUsb
+ScreenMove
 ScreenMpcCalibration
 ScreenNozzleExpansion
 ScreenPrusaLinkQRCode

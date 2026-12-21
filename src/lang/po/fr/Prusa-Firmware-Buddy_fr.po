@@ -15285,3 +15285,122 @@ msgstr ""
 msgid "Reset the whole preset to the Prusa values? Your values are lost."
 msgstr ""
 "Remettre tout le préréglage aux valeurs de Prusa ? Vos valeurs sont perdues."
+
+msgid "The printer does not talk to the MMU during its USB update: no filament would be loaded. Reopen that screen from the header, press Finish, then print again."
+msgstr "L'imprimante ne parle pas au MMU pendant sa mise à jour USB : aucun filament ne serait chargé. Rouvrez cet écran depuis l'en-tête, touchez Terminer, puis relancez l'impression."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Nozzle wiper\nCleans every few layers"
+msgstr "Essuyeur de buse\nNettoie toutes les N couches"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Nozzle wiper"
+msgstr "Essuyeur de buse"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Wiper type"
+msgstr "Type d'essuyeur"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Prusa brush"
+msgstr "Brosse Prusa"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Silicone pad"
+msgstr "Silicone"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Other brush"
+msgstr "Autre brosse"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Clean every (layers)\nWhen the print leaves room"
+msgstr "Nettoyer toutes les (couches)\nSi la pièce laisse la place"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Clean now\nStay near the power switch"
+msgstr "Nettoyer maintenant\nRestez près de l'interrupteur"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Last cleaning"
+msgstr "Dernier nettoyage"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Wiper position"
+msgstr "Place de l'essuyeur"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Mounted"
+msgstr "Fixé"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "On the bed"
+msgstr "Au plateau"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "On the frame"
+msgstr "Au châssis"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Move axes\nBring the nozzle to the wiper"
+msgstr "Déplacer les axes\nAmener la buse à l'essuyeur"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Place by hand\nMotors off, then measured"
+msgstr "Placer à la main\nMoteurs coupés, puis mesure"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "The head is free. Push it gently by hand to the wiper, then take your hand out. The bed goes down, the printer measures where the head was and brings it back there. Is the head in place?"
+msgstr "La tête est libre. Poussez-la doucement à la main jusqu'à l'essuyeur, puis retirez la main. Le plateau descend, l'imprimante mesure où était la tête et l'y ramène. La tête est-elle en place ?"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Save corner 1\nWhere the nozzle arrives"
+msgstr "Garder le coin 1\nPar où la buse arrive"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Save corner 2\nThe opposite corner"
+msgstr "Garder le coin 2\nLe coin opposé"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Save height\nNozzle just touching the top"
+msgstr "Garder la hauteur\nBuse posée juste sur le dessus"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Add a row\nNozzle in the middle of it"
+msgstr "Ajouter une rangée\nBuse au milieu"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Clear rows\nWipes in zigzag instead"
+msgstr "Oublier les rangées\nEssuie en zigzag"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Wiping"
+msgstr "Essuyage"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Depth\nBelow the saved height"
+msgstr "Enfoncement\nSous la hauteur gardée"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Passes\nBack and forth"
+msgstr "Passages\nAllers-retours"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "No position"
+msgstr "Pas de place"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Print too tall"
+msgstr "Trop haute"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Print too close"
+msgstr "Trop proche"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Not homed"
+msgstr "Sans origine"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Any print left on the bed would hit the head. Is the bed empty?"
+msgstr "Une pièce restée sur le plateau heurterait la tête. Le plateau est-il vide ?"

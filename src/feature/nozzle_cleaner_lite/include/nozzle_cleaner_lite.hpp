@@ -18,6 +18,9 @@ namespace nozzle_cleaner_lite {
 /// True when the running unit actually has a nozzle cleaner lite version enabled.
 bool is_available();
 
+/// OneDrop3D (T226) : place du point de palpage, en coordonnées machine
+xy_pos_t touchpoint();
+
 /// Touchpoint cool-down temperature sits this much below the cleaning
 /// temperature: no active ooze, yet as hot as possible so the nozzle
 /// thermal expansion stays close to printing conditions. The probing tool

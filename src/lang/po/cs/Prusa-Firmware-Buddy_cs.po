@@ -15575,3 +15575,177 @@ msgstr ""
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid "Reset the whole preset to the Prusa values? Your values are lost."
 msgstr "Vrátit celou předvolbu na hodnoty Prusa? Vaše hodnoty se ztratí."
+
+"Tiskárna s MMU během jeho USB aktualizace nekomunikuje: žádný filament by se"
+" nezavedl. Otevřete tu obrazovku znovu ze záhlaví, stiskněte Konec a spusťte"
+" tisk znovu."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Nozzle wiper\n"
+"Cleans every few layers"
+msgstr ""
+"Stírač trysky\n"
+"Čistí po několika vrstvách"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Nozzle wiper"
+msgstr "Stírač trysky"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Wiper type"
+msgstr "Typ stírače"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Prusa brush"
+msgstr "Prusa"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Silicone pad"
+msgstr "Silikon"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Other brush"
+msgstr "Jiný"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Clean every (layers)\n"
+"When the print leaves room"
+msgstr ""
+"Čistit po (vrstvách)\n"
+"Když výtisk nechá místo"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Clean now\n"
+"Stay near the power switch"
+msgstr ""
+"Vyčistit nyní\n"
+"Zůstaňte u vypínače"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Last cleaning"
+msgstr "Naposledy"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Wiper position"
+msgstr "Poloha stírače"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Mounted"
+msgstr "Na"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "On the bed"
+msgstr "Podložka"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "On the frame"
+msgstr "Rám"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Move axes\n"
+"Bring the nozzle to the wiper"
+msgstr ""
+"Pohyb os\n"
+"Trysku ke stírači"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Place by hand\n"
+"Motors off, then measured"
+msgstr ""
+"Umístit ručně\n"
+"Motory vypnuté, pak měření"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"The head is free. Push it gently by hand to the wiper, then take your hand "
+"out. The bed goes down, the printer measures where the head was and brings "
+"it back there. Is the head in place?"
+msgstr ""
+"Hlava je volná. Jemně ji rukou posuňte ke stírači a ruku vytáhněte. Podložka"
+" sjede dolů, tiskárna změří, kde hlava byla, a vrátí ji tam. Je hlava na "
+"místě?"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Save corner 1\n"
+"Where the nozzle arrives"
+msgstr ""
+"Uložit roh 1\n"
+"Odkud tryska přijíždí"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Save corner 2\n"
+"The opposite corner"
+msgstr ""
+"Uložit roh 2\n"
+"Protější roh"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Save height\n"
+"Nozzle just touching the top"
+msgstr ""
+"Uložit výšku\n"
+"Tryska se právě dotýká vršku"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Add a row\n"
+"Nozzle in the middle of it"
+msgstr ""
+"Přidat řadu\n"
+"Tryska uprostřed"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Clear rows\n"
+"Wipes in zigzag instead"
+msgstr ""
+"Smazat řady\n"
+"Stírá cikcak"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Wiping"
+msgstr "Stírat"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Depth\n"
+"Below the saved height"
+msgstr ""
+"Hloubka\n"
+"Pod uloženou výškou"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Passes\n"
+"Back and forth"
+msgstr ""
+"Průchody\n"
+"Tam a zpět"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "No position"
+msgstr "Bez polohy"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Print too tall"
+msgstr "Moc vysoký"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Print too close"
+msgstr "Moc blízko"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Not homed"
+msgstr "Bez polohy"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Any print left on the bed would hit the head. Is the bed empty?"
+msgstr "Výtisk na podložce by narazil do hlavy. Je podložka prázdná?"

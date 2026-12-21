@@ -33,6 +33,11 @@
   #include <feature/prusa/crash_recovery.hpp>
 #endif
 
+#include <option/has_nozzle_cleaner_lite.h>
+#if HAS_NOZZLE_CLEANER_LITE()
+  #include <feature/od3d/wiper_od3d.hpp> // OneDrop3D (T226)
+#endif
+
 #include <option/has_cancel_object.h>
 #if HAS_CANCEL_OBJECT()
   #include <feature/cancel_object/cancel_object.hpp>
@@ -125,6 +130,11 @@ void GcodeSuite::G0_G1(TERN_(HAS_FAST_MOVES, const bool fast_move/*=false*/)) {
     // OneDrop3D (F30) : tracés de remplissage gardés pour la reprise sans cicatrice (rien si l'option est coupée)
     od3d::clean_resume::on_print_move(current_position.x, current_position.y, current_position.z, current_position.e,
       destination.x, destination.y, destination.z, destination.e);
+  #endif
+
+  #if HAS_NOZZLE_CLEANER_LITE()
+    // OneDrop3D (T226) : couches et place de la pièce, pour nettoyer la buse toutes les N couches
+    od3d::wiper::on_print_move(current_position.x, current_position.y, current_position.e, destination.x, destination.y, destination.z, destination.e);
   #endif
 
   #if HAS_CANCEL_OBJECT()

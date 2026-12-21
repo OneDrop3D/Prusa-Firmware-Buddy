@@ -31,6 +31,11 @@
 #include "../../module/temperature.h"
 #include "feature/precise_stepping/internal.hpp"
 
+#include <option/has_nozzle_cleaner_lite.h>
+#if HAS_NOZZLE_CLEANER_LITE()
+  #include <feature/od3d/wiper_od3d.hpp> // OneDrop3D (T226)
+#endif
+
 #include <option/has_cancel_object.h>
 #if HAS_CANCEL_OBJECT()
   #include <feature/cancel_object/cancel_object.hpp>
@@ -464,6 +469,12 @@ void GcodeSuite::G2_G3(const bool clockwise) {
         SERIAL_ERROR_MSG(STR_ERR_ARC_ARGS);
     #else
       constexpr uint8_t circles_to_do = 0;
+    #endif
+
+    #if HAS_NOZZLE_CLEANER_LITE()
+      // OneDrop3D (T226) : un arc reste à moins de son diamètre de ses deux bouts
+      od3d::wiper::on_print_move(current_position.x, current_position.y, current_position.e, destination.x, destination.y, destination.z,
+        destination.e, 2 * arc_offset.magnitude());
     #endif
 
     #if HAS_CANCEL_OBJECT()

@@ -22,6 +22,7 @@
 #include <option/has_od3d_stylo.h>
 #include <feature/od3d/stylo_math_od3d.hpp>
 #include <feature/od3d/pen_holder_math_od3d.hpp>
+#include <feature/od3d/wiper_math_od3d.hpp>
 
 namespace od3d::store {
 
@@ -102,6 +103,8 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     StoreItem<od3d::preset_priority::Masks, od3d::preset_priority::Masks {}, ItemFlag::user_presets, names::preset_priority> od3d_preset_priority;
     /// 20/12 : les cases de la buse et du plateau, cochées d'office avec la valeur jusque-là, ont été décochées une fois
     StoreItem<bool, false, ItemFlag::user_presets, names::priority_by_hand> od3d_priority_by_hand;
+    /// OneDrop3D (T226) : essuyeur de buse : sorte, place relevée, couches entre deux nettoyages
+    StoreItem<od3d::wiper::Saved, od3d::wiper::Saved {}, ItemFlag::features, names::wiper> od3d_wiper;
     /// OneDrop3D (F30) : reprise sans cicatrice (coupée par défaut) ; petite purge dans le remplissage et rétraction,
     /// en dixièmes de mm (la purge était en mm jusqu'au 25/11 : une ancienne valeur vaut 10 fois moins, toujours sûre)
     StoreItem<bool, false, ItemFlag::features, journal::hash("OD3D Clean Resume Enabled")> od3d_clean_resume;

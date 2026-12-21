@@ -15839,3 +15839,177 @@ msgid "Reset the whole preset to the Prusa values? Your values are lost."
 msgstr ""
 "¿Restablecer todo el preajuste a los valores de Prusa? Se perderán tus "
 "valores."
+
+"La impresora no habla con la MMU durante su actualización USB: no se "
+"cargaría ningún filamento. Vuelva a abrir esa pantalla desde la cabecera, "
+"pulse Terminar y reinicie la impresión."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Nozzle wiper\n"
+"Cleans every few layers"
+msgstr ""
+"Limpiador de boquilla\n"
+"Limpia cada pocas capas"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Nozzle wiper"
+msgstr "Limpiaboquillas"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Wiper type"
+msgstr "Tipo"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Prusa brush"
+msgstr "Prusa"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Silicone pad"
+msgstr "Silicona"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Other brush"
+msgstr "Otro cepillo"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Clean every (layers)\n"
+"When the print leaves room"
+msgstr ""
+"Limpiar cada (capas)\n"
+"Si la pieza deja espacio"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Clean now\n"
+"Stay near the power switch"
+msgstr ""
+"Limpiar ahora\n"
+"Quédese junto al interruptor"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Last cleaning"
+msgstr "Última limpieza"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Wiper position"
+msgstr "Posición"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Mounted"
+msgstr "Montado"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "On the bed"
+msgstr "En la base"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "On the frame"
+msgstr "En el marco"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Move axes\n"
+"Bring the nozzle to the wiper"
+msgstr ""
+"Mover ejes\n"
+"Lleve la boquilla al limpiador"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Place by hand\n"
+"Motors off, then measured"
+msgstr ""
+"Colocar a mano\n"
+"Motores apagados, luego mide"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"The head is free. Push it gently by hand to the wiper, then take your hand "
+"out. The bed goes down, the printer measures where the head was and brings "
+"it back there. Is the head in place?"
+msgstr ""
+"El cabezal está libre. Empújelo con cuidado hasta el limpiador y retire la "
+"mano. La base baja, la impresora mide dónde estaba el cabezal y lo devuelve "
+"allí. ¿Está el cabezal en su sitio?"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Save corner 1\n"
+"Where the nozzle arrives"
+msgstr ""
+"Guardar esquina 1\n"
+"Por donde llega"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Save corner 2\n"
+"The opposite corner"
+msgstr ""
+"Guardar esquina 2\n"
+"La esquina opuesta"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Save height\n"
+"Nozzle just touching the top"
+msgstr ""
+"Guardar altura\n"
+"Boquilla rozando la parte alta"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Add a row\n"
+"Nozzle in the middle of it"
+msgstr ""
+"Añadir una fila\n"
+"Boquilla en el centro"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Clear rows\n"
+"Wipes in zigzag instead"
+msgstr ""
+"Borrar filas\n"
+"Limpia en zigzag"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Wiping"
+msgstr "Limpieza"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Depth\n"
+"Below the saved height"
+msgstr ""
+"Profundidad\n"
+"Bajo la altura"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Passes\n"
+"Back and forth"
+msgstr ""
+"Pasadas\n"
+"Ida y vuelta"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "No position"
+msgstr "Sin lugar"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Print too tall"
+msgstr "Muy alta"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Print too close"
+msgstr "Muy cerca"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Not homed"
+msgstr "Sin origen"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Any print left on the bed would hit the head. Is the bed empty?"
+msgstr "Una pieza en la base chocaría con el cabezal. ¿Está la base vacía?"

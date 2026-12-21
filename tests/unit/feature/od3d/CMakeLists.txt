@@ -218,6 +218,10 @@ add_executable(speed_mode_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/speed_mode_test
 target_include_directories(speed_mode_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(speed_mode_od3d_tests)
 
+add_executable(origin_check_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/origin_check_test.cpp)
+target_include_directories(origin_check_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+add_catch_test(origin_check_od3d_tests)
+
 add_executable(tip_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/tip_test.cpp)
 target_include_directories(tip_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(tip_od3d_tests)

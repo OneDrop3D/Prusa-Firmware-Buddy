@@ -16071,3 +16071,7 @@ msgstr "Nicht ref."
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid "Any print left on the bed would hit the head. Is the bed empty?"
 msgstr "Ein Druck auf dem Bett würde den Kopf treffen. Ist das Bett leer?"
+
+#: src/gui/od3d/screen_printing_od3d.cpp
+msgid "Careful\n100%, cleaner walls"
+msgstr "Sorgfältig\n100%, sauberere Wände"

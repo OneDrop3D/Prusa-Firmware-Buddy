@@ -5,16 +5,34 @@
 
 using namespace od3d::speed_mode;
 
-TEST_CASE("speed_mode: the user's speeds, increasing, within the manual range") {
+TEST_CASE("speed_mode: the user's speeds, never decreasing, within the manual range") {
     CHECK(percent(Mode::quiet) == 80);
+    CHECK(percent(Mode::careful) == 100);
     CHECK(percent(Mode::normal) == 100);
     CHECK(percent(Mode::fast) == 130);
     CHECK(percent(Mode::faster) == 160);
     CHECK(percent(Mode::fastest) == 250);
     for (size_t i = 1; i < percents.size(); ++i) {
-        CHECK(percents[i] > percents[i - 1]);
+        CHECK(percents[i] >= percents[i - 1]);
     }
     CHECK(percents.back() <= 300); // MI_SPEED, le réglage à la main, va jusqu'à 300 %
+}
+
+TEST_CASE("speed_mode: T233, a fast mode raises the acceleration, never above Prusa's limit") {
+    CHECK(boosted_acceleration(4000, 100) == 4000);
+    CHECK(boosted_acceleration(4000, 80) == 4000); // Silencieux : la vitesse seule baisse
+    CHECK(boosted_acceleration(4000, 130) == 5200);
+    CHECK(boosted_acceleration(7000, 160) == boost_ceiling);
+    CHECK(boosted_acceleration(14000, 250) == 14000); // le fichier demande déjà plus : sa valeur
+}
+
+TEST_CASE("speed_mode: T234, Careful and Normal share a speed, the screen tells them apart") {
+    CHECK(current(100) == Mode::normal);
+    careful = true;
+    CHECK(current(100) == Mode::careful);
+    CHECK(current(130) == Mode::fast);
+    CHECK_FALSE(current(110)); // à la main
+    careful = false;
 }
 
 TEST_CASE("speed_mode: quiet caps the part fan, never raises it") {
@@ -33,6 +51,7 @@ TEST_CASE("speed_mode: quiet lowers the chamber fans limit, keeps a lower one") 
 TEST_CASE("speed modes: « Avant l'impression » sets the mode of the next print only (08/12)") {
     CHECK(next(Mode::normal) == Mode::fast);
     CHECK(next(Mode::fastest) == Mode::quiet); // Ultra → Silencieux
+    CHECK(next(Mode::quiet) == Mode::careful);
     on_print_request(); // une demande sans choix (Connect, réimpression)
     CHECK_FALSE(take_print_choice());
     choose_for_next_print(Mode::faster);
@@ -68,6 +87,7 @@ TEST_CASE("speed modes: SECU-3, quiet and a waiting mode survive a power loss") 
     const auto reboot = [] { // comme au démarrage
         quiet = false;
         waiting = -1;
+        careful = false;
     };
     quiet = true;
     State saved = save();
@@ -75,6 +95,14 @@ TEST_CASE("speed modes: SECU-3, quiet and a waiting mode survive a power loss") 
     restore(saved);
     CHECK(quiet);
     CHECK_FALSE(step_waiting(80, 1.f));
+
+    reboot();
+    careful = true;
+    saved = save();
+    reboot();
+    restore(saved);
+    CHECK(careful);
+    CHECK_FALSE(quiet);
 
     reboot();
     start(Mode::faster); // coupure pendant la première couche
@@ -86,7 +114,7 @@ TEST_CASE("speed modes: SECU-3, quiet and a waiting mode survive a power loss") 
     CHECK(step_waiting(100, 0.4f) == 160);
 
     reboot();
-    restore(State { .quiet = false, .waiting = 99 }); // octet abîmé : aucun mode
+    restore(State { .quiet = false, .waiting = 99, .careful = false }); // octet abîmé : aucun mode
     CHECK_FALSE(step_waiting(100, 1.f));
     reboot();
 }

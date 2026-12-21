@@ -22,18 +22,18 @@ namespace {
     using wiper::Action;
     using wiper::Saved;
 
-    constexpr std::array kinds { N_("None"), N_("Prusa brush"), N_("Silicone pad"), N_("Other brush") };
+    constexpr auto kinds = std::to_array<const char *>({ N_("None"), N_("Prusa brush"), N_("Silicone pad"), N_("Other brush") });
     static_assert(kinds.size() == size_t(wiper::Kind::count));
-    constexpr std::array mounts { N_("On the bed"), N_("On the frame") };
+    constexpr auto mounts = std::to_array<const char *>({ N_("On the bed"), N_("On the frame") });
     static_assert(mounts.size() == size_t(wiper::Mount::count));
 
-    constexpr std::array value_labels {
+    constexpr auto value_labels = std::to_array<const char *>({
         N_("Save corner 1\nWhere the nozzle arrives"),
         N_("Save corner 2\nThe opposite corner"),
         N_("Save height\nNozzle just touching the top"),
         N_("Add a row\nNozzle in the middle of it"),
         N_("Last cleaning"),
-    };
+    });
     constexpr uint8_t last_cleaning = value_labels.size() - 1;
 
     constexpr NumericInputConfig every_config = {

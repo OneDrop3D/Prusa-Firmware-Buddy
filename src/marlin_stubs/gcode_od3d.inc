@@ -97,6 +97,9 @@
         case 2031: // OneDrop3D (T226) : essuyeur de buse
             PrusaGcodeSuite::M2031();
             break;
+        case 2032: // OneDrop3D (T234) : origine X/Y vérifiée, mode Soigné
+            PrusaGcodeSuite::M2032();
+            break;
 #endif
 #if ENABLED(OD3D_MPCTEMP)
         case 306: // OneDrop3D (F7) : régulation MPC de la buse (absente du Marlin de Prusa)

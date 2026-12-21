@@ -794,6 +794,7 @@ namespace {
     /// Libellés des modes de vitesse (speed_mode_od3d.hpp), dans l'ordre de speed_mode::Mode
     constexpr std::array<const char *, speed_mode::percents.size()> mode_labels {
         N_("Quiet\n80%, quieter fans"),
+        N_("Careful\n100%, cleaner walls"),
         N_("Normal\n100%"),
         N_("Fast\n130%"),
         N_("Very fast\n160%"),
@@ -808,25 +809,24 @@ namespace {
             : IWindowMenuItem(_(mode_labels[std::to_underlying(M)])) {}
 
         void click(IWindowMenu &) override {
+            speed_mode::careful_request = (M == speed_mode::Mode::careful); // T234 : même vitesse que Normal
             marlin_client::set_print_speed(speed_mode::percent(M));
             Screens::Access()->close_screen();
         }
     };
 
     /// « Vitesse » : les modes, puis le réglage à la main de Prusa (MI_SPEED, 10 à 300 % ; le nôtre s'arrêtait à 200)
-    class ScreenSpeedModes final : public BasicScreenMenu<MI_SPEED_MODE<speed_mode::Mode::quiet>, MI_SPEED_MODE<speed_mode::Mode::normal>,
+    class ScreenSpeedModes final : public BasicScreenMenu<MI_SPEED_MODE<speed_mode::Mode::quiet>, MI_SPEED_MODE<speed_mode::Mode::careful>, MI_SPEED_MODE<speed_mode::Mode::normal>,
                                        MI_SPEED_MODE<speed_mode::Mode::fast>, MI_SPEED_MODE<speed_mode::Mode::faster>, MI_SPEED_MODE<speed_mode::Mode::fastest>, MI_SPEED> {
     public:
         ScreenSpeedModes()
             : BasicScreenMenu(_("Speed")) {
             // PAGES-16 : ouverte sur le mode en cours, marqué (comme le choix du plateau) ; les modes suivent le « Retour » caché
             const int waiting = speed_mode::waiting; // MOU-7 : un mode choisi avant l'impression, pas encore appliqué, est le mode marqué
-            const uint16_t now = waiting >= 0 ? speed_mode::percent(speed_mode::Mode(waiting)) : marlin_vars().print_speed.get();
-            for (size_t i = 0; i < speed_mode::percents.size(); ++i) {
-                if (speed_mode::percents[i] == now) {
-                    menu.selected = int(i);
-                    menu.menu.move_focus_to_index(int(i));
-                }
+            const auto now = waiting >= 0 ? std::optional(speed_mode::Mode(waiting)) : speed_mode::current(marlin_vars().print_speed.get());
+            if (now) {
+                menu.selected = std::to_underlying(*now);
+                menu.menu.move_focus_to_index(std::to_underlying(*now));
             }
         }
     };

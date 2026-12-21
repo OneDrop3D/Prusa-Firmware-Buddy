@@ -15749,3 +15749,7 @@ msgstr "Bez polohy"
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid "Any print left on the bed would hit the head. Is the bed empty?"
 msgstr "Výtisk na podložce by narazil do hlavy. Je podložka prázdná?"
+
+#: src/gui/od3d/screen_printing_od3d.cpp
+msgid "Careful\n100%, cleaner walls"
+msgstr "Pečlivý\n100%, čistší stěny"

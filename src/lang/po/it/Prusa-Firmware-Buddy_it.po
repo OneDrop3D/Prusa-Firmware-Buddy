@@ -16007,3 +16007,7 @@ msgstr "Non azzer."
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid "Any print left on the bed would hit the head. Is the bed empty?"
 msgstr "Un pezzo sul piano urterebbe la testina. Il piano è vuoto?"
+
+#: src/gui/od3d/screen_printing_od3d.cpp
+msgid "Careful\n100%, cleaner walls"
+msgstr "Accurato\n100%, pareti più pulite"

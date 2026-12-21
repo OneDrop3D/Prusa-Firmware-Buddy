@@ -9,6 +9,7 @@
 #include <common/marlin_server.hpp>
 #include <common/marlin_vars.hpp>
 #include <config_store/store_instance.hpp>
+#include <feature/od3d/origin_check_od3d.hpp>
 #include <feature/od3d/store_od3d.hpp>
 #include <feature/od3d/stylo_od3d.hpp>
 #include <feature/print_status_message/print_status_message_guard.hpp>
@@ -16,9 +17,11 @@
 #include <feature/prusa/e-stall_detector.h>
 #include <gcode/gcode.h>
 #include <mapi/motion.hpp>
+#include <mapi/parking.hpp>
 #include <Marlin.h>
 #include <module/motion.h>
 #include <module/planner.h>
+#include <module/stepper.h>
 #include <module/temperature.h>
 #include <nozzle_cleaner_lite.hpp>
 #include <printers.h>
@@ -167,7 +170,7 @@ namespace {
         // Au-dessus de toute la pièce avant tout trajet, aussi pour un essuyeur du châssis : objets imprimés l'un après l'autre
         const float back_z = current_machine_position().z;
         const float travel_z = std::max(top, back_z) + above_print_mm;
-        if (travel_z > Z_MAX_POS) {
+        if (travel_z > mapi::max_park_z(back_z)) { // la fin de la course perd des pas : la buse reviendrait trop bas
             return Result::ceiling;
         }
 
@@ -214,7 +217,7 @@ namespace {
             return Result::not_homed;
         }
         const float back_z = current_machine_position().z;
-        if (!go_z(std::min<float>(back_z + release_height_mm, Z_MAX_POS))) {
+        if (!go_z(std::min(back_z + release_height_mm, mapi::max_park_z(back_z)))) {
             return Result::failed;
         }
         const float dx = to_stop(X_AXIS), dy = to_stop(Y_AXIS);
@@ -285,6 +288,7 @@ uint8_t revision() {
 }
 
 void on_print_start(bool from_start) {
+    origin_check::on_print_start();
     trigger.reset();
     if (!from_start) {
         trigger.forget_printed();
@@ -294,6 +298,7 @@ void on_print_start(bool from_start) {
 }
 
 void on_print_move(float x0, float y0, float e0, float x1, float y1, float z1, float e1, float bulge) {
+    origin_check::on_print_move(x0, y0, e0, x1, y1, z1, e1); // T234 : mêmes mouvements, même attente d'un trajet sûr
     if (trigger.move(x0, y0, e0, x1, y1, z1, e1, every.load(std::memory_order_relaxed), bulge)
         && !marlin_server::inject(GCodeLiteral { "M2031 P" })) { // après ce trajet, avant la ligne suivante du fichier
         trigger.retry();

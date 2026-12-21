@@ -182,8 +182,8 @@ if(HAS_CRASH_DETECTION)
 endif()
 
 if(HAS_NOZZLE_CLEANER_LITE)
-  # OneDrop3D (T226) : essuyeur de buse
-  target_sources(firmware PRIVATE M2031_od3d.cpp)
+  # OneDrop3D (T226) : essuyeur de buse ; T234 : origine X/Y vérifiée
+  target_sources(firmware PRIVATE M2031_od3d.cpp M2032_od3d.cpp)
 endif()
 # OneDrop3D : mode stylo (M2020 à M2022) ; hors de la CORE One, M2020 refuse le fichier
 target_sources(firmware PRIVATE M2020_od3d.cpp)

@@ -3,10 +3,12 @@
 ///
 /// Les « ;TYPE:… » sont dans le fichier, texte comme .bgcode (PrusaSlicer encode le .bgcode en MeatPack avec
 /// commentaires : lib/libbgcode/tests/data/mini_cube_ps2.8.1_ref.gcode en contient), mais Prusa jette tout commentaire
-/// à la lecture (media_prefetch.cpp) : rien plus loin ne les voit. Quand la reprise sans cicatrice est active, chaque
-/// ligne « ;TYPE:… » y devient « M2011 S<n> », à la place exacte du commentaire (mêmes positions de reprise).
-/// Fonction coupée : la lecture du fichier est celle de Prusa. Sans dépendance : compilé aussi dans ses tests.
+/// à la lecture (media_prefetch.cpp) : rien plus loin ne les voit. Quand la reprise sans cicatrice ou le mode Soigné
+/// (T234) est actif, chaque ligne « ;TYPE:… » y devient « M2011 S<n> », à la place exacte du commentaire (mêmes
+/// positions de reprise). Fonctions coupées : la lecture du fichier est celle de Prusa. Sans dépendance : compilé aussi dans ses tests.
 #pragma once
+
+#include "speed_mode_od3d.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -16,20 +18,40 @@
 
 namespace od3d::feature_marks {
 
-/// Écrit par la tâche de Marlin (départ d'impression, réglage), lu par la lecture du fichier
+/// Reprise sans cicatrice : écrit par la tâche de Marlin (départ d'impression, réglage), lu par la lecture du fichier
 inline std::atomic<bool> enabled = false;
+
+/// La lecture du fichier rend les marques
+inline bool wanted() {
+    return enabled.load(std::memory_order_relaxed) || speed_mode::careful.load(std::memory_order_relaxed);
+}
 
 /// S de M2011
 enum Feature : uint8_t {
     other = 0,
     infill = 1, ///< remplissage intérieur : PrusaSlicer « Internal infill », Orca « Sparse infill », Cura « FILL »
+    external_wall = 2, ///< paroi visible : PrusaSlicer « External perimeter », Orca « Outer wall », Cura « WALL-OUTER »
 };
+
+/// Tracé en cours (M2011) ; fil de Marlin
+inline uint8_t current = other;
+
+/// T234 : mode Soigné, fil de Marlin ; une marque d'avant ne vaut plus
+inline void set_careful(bool on) {
+    speed_mode::careful = on;
+    current = other;
+}
+
+/// Paroi visible à tracer lentement ; fil de Marlin
+inline bool careful_wall() {
+    return current == external_wall && speed_mode::careful.load(std::memory_order_relaxed);
+}
 
 /// Une ligne de commentaire lue caractère par caractère, après son ';' (sans le '\n'). Remise à zéro avec la ligne.
 struct LineParser {
     static constexpr char prefix[] = "TYPE:";
     static constexpr uint8_t prefix_len = sizeof(prefix) - 1;
-    static constexpr uint8_t name_max = 16; ///< plus long : un autre tracé
+    static constexpr uint8_t name_max = 18; ///< « External perimeter » ; plus long : un autre tracé
 
     uint8_t matched = 0; ///< caractères de prefix reconnus
     uint8_t name_len = 0;
@@ -72,7 +94,10 @@ struct LineParser {
             --len;
         }
         const std::string_view type(name, len);
-        return (type == "Internal infill" || type == "Sparse infill" || type == "FILL") ? infill : other;
+        if (type == "Internal infill" || type == "Sparse infill" || type == "FILL") {
+            return infill;
+        }
+        return (type == "External perimeter" || type == "Outer wall" || type == "WALL-OUTER") ? external_wall : other;
     }
 };
 
@@ -83,7 +108,7 @@ inline size_t write_command(int feature, char *out, size_t size) {
         return 0;
     }
     char command[] = "M2011 S0";
-    command[sizeof(command) - 2] = char('0' + (feature == infill ? infill : other));
+    command[sizeof(command) - 2] = char('0' + (feature <= external_wall ? feature : other));
     if (size < sizeof(command)) {
         return 0;
     }

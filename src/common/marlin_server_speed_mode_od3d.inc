@@ -4,4 +4,5 @@
             if (const auto mode = od3d::speed_mode::take_print_choice()) {
                 feedrate_percentage = od3d::speed_mode::start(*mode); // IMP-202 : un mode rapide attend la 2e couche
                 od3d::speed_mode::quiet = (*mode == od3d::speed_mode::Mode::quiet);
+                od3d::feature_marks::set_careful(*mode == od3d::speed_mode::Mode::careful); // T234
             }

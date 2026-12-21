@@ -102,10 +102,11 @@
 #if ENABLED(OD3D_FAN_LEAD)
   #include <feature/od3d/lookahead_od3d.hpp> // OneDrop3D (F26)
 #endif
+#include <feature/od3d/feature_marks_od3d.hpp> // OneDrop3D (T233, T234) : accélération des modes rapides, mode Soigné
+#include <feature/od3d/stylo_od3d.hpp>
 #include <option/has_od3d_stylo.h>
 #if HAS_OD3D_STYLO() // OneDrop3D (T227, T228) : la CORE One, seule à avoir des limites relevées
   #include <feature/od3d/speed_limits_od3d.hpp>
-  #include <feature/od3d/stylo_od3d.hpp>
 #endif
 
 #include <option/has_phase_stepping.h>
@@ -1560,6 +1561,12 @@ bool Planner::_populate_block(block_t * const block,
       }
     #endif // XY_FREQUENCY_LIMIT
 
+    // OneDrop3D (T234) : la paroi visible, plus lente en Soigné
+    const bool careful_wall = hints.move.is_printing_move && de > 0 && od3d::feature_marks::careful_wall();
+    if (careful_wall) {
+      NOMORE(speed_factor, od3d::speed_mode::careful_wall_mm_s / block->nominal_speed);
+    }
+
     // Correct the speed
     if (speed_factor < 1.0f) {
       current_speed *= speed_factor;
@@ -1598,7 +1605,15 @@ bool Planner::_populate_block(block_t * const block,
       }while(0)
 
       // Start with print or travel acceleration
-      accel = CEIL((e_msteps ? settings.acceleration : settings.travel_acceleration) * msteps_per_mm);
+      float move_acceleration = e_msteps ? settings.acceleration : settings.travel_acceleration;
+      // OneDrop3D (T233) : un mode rapide monte aussi l'accélération des tracés du fichier ; les limites par axe suivent
+      if (hints.move.is_printing_move && !od3d::stylo::fichier()) {
+        move_acceleration = od3d::speed_mode::boosted_acceleration(move_acceleration, feedrate_percentage);
+      }
+      if (careful_wall) {
+        NOMORE(move_acceleration, od3d::speed_mode::careful_wall_acceleration);
+      }
+      accel = CEIL(move_acceleration * msteps_per_mm);
 
       #if ENABLED(DISTINCT_E_FACTORS)
         // #error dead code found by automatic analyses (see BFW-5461)

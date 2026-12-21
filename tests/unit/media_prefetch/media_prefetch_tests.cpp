@@ -751,6 +751,21 @@ TEST_CASE("media_prefetch::od3d_feature_marks") {
         CHECK(read_gcode(mp) == "G1X3");
     }
 
+    SECTION("careful mode alone (T234)") {
+        od3d::feature_marks::enabled = false;
+        od3d::feature_marks::set_careful(true);
+        p.add_gcode(";TYPE:External perimeter");
+        mp.start(p.filename(), {});
+        mp.issue_fetch();
+        CHECK(read_gcode(mp) == "G1X1");
+        CHECK(read_gcode(mp) == "M2011 S1");
+        CHECK(read_gcode(mp) == "G1X2E1");
+        CHECK(read_gcode(mp) == "M2011 S0");
+        CHECK(read_gcode(mp) == "G1X3");
+        CHECK(read_gcode(mp) == "M2011 S2");
+        od3d::feature_marks::set_careful(false);
+    }
+
     od3d::feature_marks::enabled = false;
     CHECK(mp.read_command(c).status == S::end_of_file);
 }

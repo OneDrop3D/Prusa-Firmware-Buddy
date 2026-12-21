@@ -5,6 +5,9 @@
 /// le plafond de la régulation des ventilateurs de l'enceinte (XBuddyExtension::step) ; le ventilateur du radiateur de
 /// la buse et les secours de surchauffe de l'enceinte ne changent pas. Le mode vaut pour l'impression en cours : le
 /// bridage s'arrête à sa fin (finalize_print), et la vitesse revient à 100 % (MOUV-3 : déplacements à la main, USB).
+/// T233 : au-delà de 100 %, l'accélération du fichier monte avec la vitesse (boosted_acceleration).
+/// T234 : Soigné garde 100 %, mais trace la paroi visible plus lentement (feature_marks_od3d.hpp, Planner) et vérifie
+/// l'origine X/Y toutes les 20 couches (origin_check_od3d.hpp).
 #pragma once
 
 #include <algorithm>
@@ -18,6 +21,7 @@ namespace od3d::speed_mode {
 
 enum class Mode : uint8_t {
     quiet, ///< Silencieux
+    careful, ///< Soigné
     normal,
     fast, ///< Rapide
     faster, ///< Très rapide
@@ -25,7 +29,7 @@ enum class Mode : uint8_t {
 };
 
 /// Vitesse de chaque mode [%], dans l'ordre de Mode (propositions de l'utilisateur ; Silencieux : 80)
-inline constexpr std::array<uint16_t, 5> percents { 80, 100, 130, 160, 250 };
+inline constexpr std::array<uint16_t, 6> percents { 80, 100, 100, 130, 160, 250 };
 
 constexpr uint16_t percent(Mode m) {
     return percents[std::to_underlying(m)];
@@ -36,6 +40,35 @@ inline constexpr uint8_t quiet_chamber_fans_pwm = 102; ///< régulation de l'enc
 
 /// Silencieux choisi : ventilateurs bridés jusqu'à la fin de l'impression
 inline std::atomic<bool> quiet = false;
+
+/// Soigné choisi, jusqu'à la fin de l'impression ; écrit par le fil de Marlin (feature_marks::set_careful)
+inline std::atomic<bool> careful = false;
+/// Interface, juste avant marlin_client::set_print_speed : Soigné et Normal ont la même vitesse
+inline std::atomic<bool> careful_request = false;
+
+inline constexpr float careful_wall_mm_s = 150.f; ///< paroi visible en Soigné, au plus
+inline constexpr float careful_wall_acceleration = 4000.f; ///< idem [mm/s²]
+
+/// T233 : jamais au-delà des 10 000 mm/s² que Prusa donne à la CORE One ; un fichier qui demande plus garde sa valeur
+inline constexpr float boost_ceiling = 10000.f;
+
+/// Accélération d'un tracé du fichier à la vitesse choisie [%]
+constexpr float boosted_acceleration(float file, int16_t speed_percent) {
+    return speed_percent <= 100 ? file : std::max(file, std::min(file * speed_percent / 100.f, boost_ceiling));
+}
+
+/// Mode en cours d'après la vitesse ; rien : vitesse réglée à la main
+inline std::optional<Mode> current(uint16_t speed_percent) {
+    if (speed_percent == percent(Mode::normal)) {
+        return careful ? Mode::careful : Mode::normal;
+    }
+    for (size_t i = 0; i < percents.size(); ++i) {
+        if (percents[i] == speed_percent) {
+            return Mode(i);
+        }
+    }
+    return std::nullopt;
+}
 
 /// Mode suivant, dans l'ordre de Mode (« Avant l'impression » : un toucher sur « Vitesse »), Ultra → Silencieux
 constexpr Mode next(Mode m) {
@@ -76,13 +109,15 @@ inline int8_t waiting = -1; ///< mode en attente de la fin de la première couch
 struct State {
     bool quiet;
     int8_t waiting; // sans valeur par défaut : state_buf reste à zéro au démarrage (.bss, .backup_ram)
+    bool careful;
 };
 inline State save() {
-    return { quiet, waiting };
+    return { quiet, waiting, careful };
 }
 inline void restore(const State &state) {
     quiet = state.quiet;
     waiting = state.waiting;
+    careful = state.careful;
 }
 
 /// Départ de l'impression avec le mode m : vitesse à poser tout de suite ; un mode rapide attend (waiting)

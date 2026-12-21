@@ -603,8 +603,8 @@ bool MediaPrefetchManager::fetch_command(AsyncJobExecutionControl &control) {
     } else if (buf_pos == 0 && ch == ';') {
         // If the line starts with a comment, skip it
         s.command_buffer.skip_rest_of_line = true;
-        // OneDrop3D (F30) : reprise sans cicatrice active, on y cherche « TYPE: » (feature_marks_od3d.hpp)
-        s.command_buffer.od3d_mark_active = od3d::feature_marks::enabled.load(std::memory_order_relaxed);
+        // OneDrop3D (F30) : reprise sans cicatrice ou mode Soigné, on y cherche « TYPE: » (feature_marks_od3d.hpp)
+        s.command_buffer.od3d_mark_active = od3d::feature_marks::wanted();
 
     } else if (buf_pos == 0 && isspace(ch)) {
         // Skip whitespaces at the beginning of the line

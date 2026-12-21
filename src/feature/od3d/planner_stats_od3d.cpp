@@ -4,11 +4,13 @@
 #include <feature/od3d/e_skips_od3d.hpp>
 #include <feature/od3d/force_probe_od3d.hpp>
 #include <feature/od3d/mesh_memory_od3d.hpp>
+#include <feature/od3d/origin_check_od3d.hpp>
 #include <feature/precise_stepping/precise_stepping.hpp>
 #include <feature/print_status_message/print_status_message_mgr.hpp>
 #include <common/marlin_vars.hpp>
 #include <module/printcounter.h>
 #include <option/has_mmu2.h>
+#include <option/has_nozzle_cleaner_lite.h>
 #include <timing.h>
 #include <version/version.hpp>
 
@@ -147,7 +149,7 @@ void on_print_end(bool finished) {
     if (fresh) {
         force_probe::csv_printf(f, "firmware,finished,minutes,blocks,unoptimized,unoptimized_permille,stalls,file,");
         force_probe::csv_printf(f, "start_s,heat_s,soak_s,home_s,probe_s,clean_s,other_s,later_s,toolchanges,toolchange_s,");
-        force_probe::csv_printf(f, "bed_bump_um,bed_bump_kept,e_skips,e_front_max\n");
+        force_probe::csv_printf(f, "bed_bump_um,bed_bump_kept,e_skips,e_front_max,origin_checks,origin_failed,origin_fixed,origin_um\n");
     }
     force_probe::csv_printf(f, "%s,%d,%lu,%lu,%lu,%lu,%lu,\"%s\",", version::project_version_full, finished ? 1 : 0,
         static_cast<unsigned long>(print_job_timer.duration() / 60), static_cast<unsigned long>(c.blocks),
@@ -161,8 +163,14 @@ void on_print_end(bool finished) {
         static_cast<unsigned long>((t.later_ms + 500) / 1000), unsigned(uint16_t(toolchange_count() - toolchanges_at_start)),
         static_cast<unsigned long>((t.toolchange_ms + 500) / 1000));
     const mesh_memory::Highest bed = mesh_memory::highest_point();
-    force_probe::csv_printf(f, "%d,%d,%lu,%ld\n", int(bed.um), bed.kept ? 1 : 0, static_cast<unsigned long>(e_skips::journal.count()),
+    force_probe::csv_printf(f, "%d,%d,%lu,%ld,", int(bed.um), bed.kept ? 1 : 0, static_cast<unsigned long>(e_skips::journal.count()),
         std::lround(e_skips::journal.highest_front()));
+#if HAS_NOZZLE_CLEANER_LITE()
+    const origin_check::Report o = origin_check::report();
+#else
+    const origin_check::Report o;
+#endif
+    force_probe::csv_printf(f, "%u,%u,%u,%ld\n", unsigned(o.checks), unsigned(o.failed), unsigned(o.fixed), std::lround(o.largest_mm * 1000));
     fclose(f);
 }
 

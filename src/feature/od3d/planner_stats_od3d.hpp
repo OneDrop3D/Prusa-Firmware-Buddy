@@ -14,6 +14,8 @@
 /// (mesh_memory_math_od3d.hpp, find_bump ; bed_bump_kept : 1 comparé au maillage gardé) : de quoi régler les seuils.
 /// S2 (17/12) : e_skips, les sauts de l'extrudeur vus par le détecteur de Prusa pendant qu'il pousse, et e_front_max, le
 /// plus fort front de la force, dans l'unité de son seuil (e_skips_od3d.hpp).
+/// T234 (21/12) : origin_checks, origin_failed, origin_fixed et origin_um, l'origine X/Y vérifiée en mode Soigné : arrêts
+/// faits, sans mesure sûre, décalages corrigés, et le plus grand (origin_check_od3d.hpp).
 /// Partie pure (différence, pour mille, Timeline) testée seule.
 #pragma once
 

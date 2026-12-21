@@ -4007,6 +4007,7 @@ static void _server_set_var(const Request &request) {
         server.resume.print_speed = marlin_vars().print_speed; // OneDrop3D (MOUV-1) : une vitesse choisie en pause vaut aussi à la reprise
         od3d::speed_mode::waiting = -1; // OneDrop3D (IMP-202) : une vitesse choisie à l'écran remplace le mode en attente
         od3d::speed_mode::quiet = request.set_variable.uint32_value == od3d::speed_mode::percent(od3d::speed_mode::Mode::quiet); // ACC-1 : Silencieux seulement à son 80 %, décidé ici (pas de course avec l'écran)
+        od3d::feature_marks::set_careful(od3d::speed_mode::careful_request.exchange(false)); // OneDrop3D (T234) : Soigné, demandé juste avant par l'écran
         return;
     }
     if (variable_identifier == reinterpret_cast<uintptr_t>(&marlin_vars().fan_check_enabled)) {

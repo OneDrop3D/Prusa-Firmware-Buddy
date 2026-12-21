@@ -56,6 +56,24 @@ TEST_CASE("reprise : réglages", "[od3d][resume]") {
     CHECK(wild.clamped().retract_tenths == Settings::retract_max);
 }
 
+TEST_CASE("mode Soigné : la paroi visible seulement, et plus de marque d'avant", "[od3d][resume]") {
+    using namespace od3d::feature_marks;
+    CHECK_FALSE(wanted());
+    set_careful(true);
+    CHECK(wanted());
+    CHECK_FALSE(careful_wall());
+    current = external_wall;
+    CHECK(careful_wall());
+    current = infill;
+    CHECK_FALSE(careful_wall());
+    current = external_wall;
+    set_careful(false);
+    CHECK_FALSE(careful_wall());
+    set_careful(true); // rallumé plus tard : la marque d'avant ne vaut plus
+    CHECK_FALSE(careful_wall());
+    set_careful(false);
+}
+
 TEST_CASE("reprise : marqueurs « ;TYPE: » du trancheur", "[od3d][resume]") {
     CHECK(parse("TYPE:Internal infill") == od3d::feature_marks::infill);
     CHECK(parse("TYPE:Internal infill\r") == od3d::feature_marks::infill);
@@ -64,6 +82,10 @@ TEST_CASE("reprise : marqueurs « ;TYPE: » du trancheur", "[od3d][resume]") {
     CHECK(parse("TYPE:Solid infill") == od3d::feature_marks::other);
     CHECK(parse("TYPE:Top solid infill") == od3d::feature_marks::other);
     CHECK(parse("TYPE:Perimeter") == od3d::feature_marks::other);
+    CHECK(parse("TYPE:External perimeter") == od3d::feature_marks::external_wall);
+    CHECK(parse("TYPE:Outer wall") == od3d::feature_marks::external_wall); // Orca
+    CHECK(parse("TYPE:WALL-OUTER") == od3d::feature_marks::external_wall); // Cura
+    CHECK(parse("TYPE:External perimeters") == od3d::feature_marks::other); // un caractère de trop
     CHECK(parse("TYPE:Support material interface") == od3d::feature_marks::other); // nom long : un autre tracé
     CHECK(parse("TYPE:") == od3d::feature_marks::other);
     CHECK(parse("LAYER_CHANGE") == -1); // commentaire ordinaire : sauté comme chez Prusa
@@ -75,6 +97,8 @@ TEST_CASE("reprise : marqueurs « ;TYPE: » du trancheur", "[od3d][resume]") {
     CHECK(std::string(out) == "M2011 S1");
     REQUIRE(od3d::feature_marks::write_command(od3d::feature_marks::other, out, sizeof(out)) == 8);
     CHECK(std::string(out) == "M2011 S0");
+    REQUIRE(od3d::feature_marks::write_command(od3d::feature_marks::external_wall, out, sizeof(out)) == 8);
+    CHECK(std::string(out) == "M2011 S2");
     CHECK(od3d::feature_marks::write_command(-1, out, sizeof(out)) == 0);
     char small[4];
     CHECK(od3d::feature_marks::write_command(od3d::feature_marks::infill, small, sizeof(small)) == 0);

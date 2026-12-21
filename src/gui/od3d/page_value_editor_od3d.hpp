@@ -20,6 +20,7 @@ struct ValueModel {
     std::array<char, 12> digits {}; ///< « 215 », « 0.40 » ; vide : valeur spéciale
     uint16_t permille = 0; ///< position sur la barre, de 0 à 1000
     bool can_lower = true, can_raise = true; ///< « - » et « + » : inactifs en butée
+    uint8_t pressed = ui::no_focus; ///< la touche sous le doigt (value_sheet::key), éclairée
 };
 
 namespace value_sheet {
@@ -56,6 +57,16 @@ namespace value_sheet {
     }
     constexpr Rect16 cancel() {
         return ui::sheet_button(size, 1, 2);
+    }
+    enum Key : uint8_t { key_minus,
+        key_plus,
+        key_ok,
+        key_cancel,
+        key_count };
+    constexpr Rect16 key(uint8_t i) {
+        return i == key_minus ? minus() : i == key_plus ? plus()
+            : i == key_ok                               ? ok()
+                                                        : cancel();
     }
 } // namespace value_sheet
 

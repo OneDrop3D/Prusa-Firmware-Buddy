@@ -123,7 +123,7 @@ namespace {
                 continue;
             }
             m.cards[i] = k;
-            zones[i].enable(k.enabled);
+            zones[i].enable(k.enabled, ready ? ui::why::other : ui::why::mmu);
             screen.mark(style::with_ring(shelf::slot(pick, m.tools, i)));
         }
     }
@@ -168,7 +168,7 @@ ScreenMMU::ScreenMMU(std::index_sequence<I...>)
             continue;
         }
         model.cards[i] = read_card(i, ready);
-        zones[i].enable(model.cards[i].enabled);
+        zones[i].enable(model.cards[i].enabled, ready ? ui::why::other : ui::why::mmu);
     }
 #if HAS_MMU2()
     model.shortcuts[cut_preload_all] = { &img::cycle_16x16, &style::tile_motion, ui::tr(N_("Preload")), ui::tr(N_("All slots")) };
@@ -185,15 +185,15 @@ ScreenMMU::ScreenMMU(std::index_sequence<I...>)
         zones[ShelfModel::tag_shortcut0 + i].Hide();
     }
 #if HAS_MMU2()
-    enable_shortcut(cut_pressure_advance, pa_slot().has_value()); // F4 : l'écran du PA (« Mesurer » charge la bobine)
+    enable_shortcut(cut_pressure_advance, pa_slot().has_value(), ui::why::choose_filament); // F4 : l'écran du PA (« Mesurer » charge la bobine)
 #endif
     update();
     first_focus(*this, model, zones, ShelfModel::max_cards);
 }
 
-void ScreenMMU::enable_shortcut(uint8_t i, bool on, bool print_lock) {
+void ScreenMMU::enable_shortcut(uint8_t i, bool on, const char *reason) {
     model.shortcuts[i].enabled = on;
-    zones[ShelfModel::tag_shortcut0 + i].enable(on, print_lock); // repeinte si elle change
+    zones[ShelfModel::tag_shortcut0 + i].enable(on, reason); // repeinte si elle change
 }
 
 void ScreenMMU::update() {
@@ -207,11 +207,15 @@ void ScreenMMU::update() {
     for (const VirtualToolIndex t : VirtualToolIndex::all()) {
         any_spool = any_spool || (t.is_enabled() && FilamentType::for_tool(t));
     }
-    enable_shortcut(cut_preload_all, any_spool && atelier::mmu_active() && atelier::machine_free() && !atelier::filament_in_nozzle(), !atelier::can_run()); // MMU-1
-    enable_shortcut(cut_pressure_advance, pa_slot().has_value());
+    enable_shortcut(cut_preload_all, any_spool && atelier::mmu_active() && atelier::machine_free() && !atelier::filament_in_nozzle(), // MMU-1
+        !atelier::can_run() ? ui::why::printing : !atelier::mmu_active() ? ui::why::mmu
+            : atelier::filament_in_nozzle()                              ? ui::why::in_nozzle
+            : any_spool                                                  ? ui::why::busy
+                                                                         : ui::why::choose_filament);
+    enable_shortcut(cut_pressure_advance, pa_slot().has_value(), ui::why::choose_filament);
 #else
     // INDX : le menu Filament de Prusa (charger, décharger, changer tout) n'a pas de garde : pas pendant une impression
-    enable_shortcut(cut_filament, atelier::can_run(), !atelier::can_run());
+    enable_shortcut(cut_filament, atelier::can_run(), ui::why::printing);
 #endif
     keep_focus(*this);
 }
@@ -296,7 +300,7 @@ ScreenSlotPick::ScreenSlotPick(std::index_sequence<I...>)
             continue;
         }
         model.cards[i] = read_card(i, ready);
-        zones[i].enable(model.cards[i].enabled);
+        zones[i].enable(model.cards[i].enabled, ready ? ui::why::other : ui::why::mmu);
     }
     // La carte demandée (le dernier choix), sinon la première utilisable
     first_focus(*this, model, zones, pick_request.focus);
@@ -688,7 +692,14 @@ void ScreenMMUMotors::enable(uint8_t k, bool on, bool busy) {
         drawn = on && !busy;
         mark(style::with_ring(motor_body(k)));
     }
-    zones[k].enable(on, !atelier::can_run()); // repeinte si elle change ; inactive, elle passe le focus
+    const bool pulley = k == cell_back || k == cell_forward || k == cell_clean;
+    const bool selector = k >= cell_selector && k < cell_selector + 6;
+    zones[k].enable(on, !atelier::can_run()                          ? ui::why::printing // repeinte si elle change ; inactive, elle passe le focus
+            : !atelier::mmu_active()                                 ? ui::why::mmu
+            : pulley && !pulley_supported                            ? ui::why::mmu_firmware
+            : cleaning                                               ? ui::why::cleaning
+            : (pulley || selector) && marlin_vars().mmu2_finda.get() ? ui::why::in_selector
+                                                                     : ui::why::other);
 }
 
 void ScreenMMUMotors::restyle(uint8_t k, ui::Look look, ui::Text label) {
@@ -845,7 +856,8 @@ void ScreenMMUMotors::windowEvent(window_t *sender, GUI_event_t event, void *par
         const uint8_t tag = static_cast<uint8_t>(reinterpret_cast<uintptr_t>(param));
         const uint8_t p = tag / PanelsModel::max_cells, i = tag % PanelsModel::max_cells;
         if (p >= PanelsModel::count || !model.panel[p].cell[i].enabled) {
-            return; // N1 : grisée (imprimante occupée), elle garde sa cible mais ne fait rien
+            show_notice(_(ui::why::busy), true); // N1 : grisée (imprimante occupée), elle garde sa cible mais ne fait rien
+            return;
         }
         if (p == 0 && (i == cell_back || i == cell_forward)) {
             // Pas de 10 mm : le MMU serre le galet, tourne, puis le relâche lui-même

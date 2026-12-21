@@ -13,6 +13,7 @@
 #include "text_od3d.hpp"
 #include "ui_od3d.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -265,7 +266,9 @@ void draw_pa_lines(ui::Canvas &c, const PaLinesModel &m);
 // ---- Assistant de calibration ----
 
 struct AssistantModel {
-    static constexpr uint8_t max_tiles = 18;
+    /// Cases d'une page : 3 colonnes de 4, de 37 px (5,7 mm ; 18 cases de 23 px, 3,5 mm, étaient trop petites pour le
+    /// doigt). Plus de tests : la dernière case tourne la page
+    static constexpr uint8_t cells = 12;
     struct Tile {
         ui::Text name {};
         style::Tone dot = style::Tone::neutral;
@@ -280,8 +283,9 @@ struct AssistantModel {
     /// 1 : une ligne au-dessus des tuiles, sur toute la largeur ; assistant_series_lines : deux pendant la série ; plus :
     /// la consigne sur toute la hauteur (note), sans tuiles
     uint8_t info_lines = 1;
-    std::array<Tile, max_tiles> tiles {};
+    std::array<Tile, cells> tiles {}; ///< les tests de la page
     uint8_t tile_count = 0;
+    uint8_t page = 0, pages = 1;
     MeasureFoot foot {}; ///< ses boutons seulement (la note est info)
 };
 /// Lignes de la consigne sur toute la hauteur
@@ -290,11 +294,21 @@ inline constexpr uint8_t assistant_wide_lines = (style::page.Height() - style::h
 /// l'imprimante et la valeur mesurée (une ligne de 51 caractères coupait les deux dernières)
 inline constexpr uint8_t assistant_series_lines = 2;
 static_assert(assistant_series_lines < assistant_wide_lines);
-/// La tuile i sous info_lines lignes d'information (1 ou assistant_series_lines)
+/// La case i sous info_lines lignes d'information (1 ou assistant_series_lines)
 constexpr Rect16 assistant_tile(uint8_t i, uint8_t info_lines = 1) {
     const Rect16 tiles = layout::below(layout::body(0), int16_t(info_lines * style::line_h(style::font_body)), style::gap_s);
-    return layout::cell(tiles, 3, 6, i, style::gap_s);
+    return layout::cell(tiles, 3, AssistantModel::cells / 3, i, style::gap_s);
 }
+static_assert(assistant_tile(0, assistant_series_lines).Height() >= 32, "une case se touche au doigt, même pendant la série");
+/// Tests montrés par page pour count tests, et le nombre de pages
+constexpr uint8_t assistant_per_page(size_t count) {
+    return count <= AssistantModel::cells ? AssistantModel::cells : AssistantModel::cells - 1;
+}
+constexpr uint8_t assistant_pages(size_t count) {
+    return uint8_t(std::max<size_t>(1, (count + assistant_per_page(count) - 1) / assistant_per_page(count)));
+}
+/// La case qui tourne la page (la dernière, s'il y a plusieurs pages) : elle porte tag_body + assistant_turn
+inline constexpr uint8_t assistant_turn = AssistantModel::cells - 1;
 void draw_assistant(ui::Canvas &c, const AssistantModel &m);
 
 } // namespace od3d

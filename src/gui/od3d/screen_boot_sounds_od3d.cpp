@@ -1,5 +1,6 @@
 /// @file
 #include "screen_boot_sounds_od3d.hpp"
+#include "confirm_od3d.hpp"
 
 #include "menu_od3d.hpp"
 #include "widgets_od3d.hpp"
@@ -137,7 +138,7 @@ MI_BOOT_IMAGE_IMPORT::MI_BOOT_IMAGE_IMPORT()
     : IWindowMenuItem(_("Import from USB drive"), &img::folder_full_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_BOOT_IMAGE_IMPORT::click(IWindowMenu &) {
-    if (MsgBoxQuestion(_("Import OD3D_IMG.QOI from the USB drive? It takes a few seconds; the screen does not move meanwhile."), Responses_YesNo) != Response::Yes) {
+    if (!confirm(_("Import OD3D_IMG.QOI from the USB drive? It takes a few seconds; the screen does not move meanwhile."))) {
         return;
     }
     const bi::Check c = bi::import_from_usb(); // tâche de l'interface, quelques secondes (comme une capture d'écran)
@@ -170,6 +171,9 @@ MI_BOOT_IMAGE_RESET::MI_BOOT_IMAGE_RESET()
 void MI_BOOT_IMAGE_RESET::click(IWindowMenu &) {
     if (!bi::present()) {
         MsgBoxInfo(_("No custom startup image: the printer shows its original screen."), Responses_Ok);
+        return;
+    }
+    if (!confirm(_("Remove your startup image? The printer shows its original screen again."), style::Tone::danger)) {
         return;
     }
     if (!bi::remove()) {

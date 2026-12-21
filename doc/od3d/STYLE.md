@@ -65,7 +65,7 @@ texte de ce ton), `tone_fill(t)` (fond d'un bandeau).
 | Jeton | px | | Jeton | px |
 |---|---|---|---|---|
 | `margin` | 8 | bords de la page | `h_chrome` | 26 : retour, températures, pastille, bandeau d'état |
-| `gap` | 8 | entre deux corps | `h_chip` | 24 : puce (pas de déplacement, tuile de l'assistant) |
+| `gap` | 8 | entre deux corps | `h_chip` | 24 : puce (pas de déplacement) |
 | `gap_s` | 4 | rangée serrée | `h_button_s` | 34 : bouton d'une rangée serrée |
 | `pad` | 12 | intérieur d'une carte, d'une ligne | `h_button` | 40 : **le** bouton (pied, feuille) |
 | `pad_s` | 8 | intérieur d'un bouton, d'une tuile | `h_button_l` | 48 : action principale isolée |
@@ -106,13 +106,17 @@ variantes écartées, pour comparer : planches `choix-retenus`, `choix-ecartes`,
 |---|---|---|
 | Repos | les couleurs de l'aspect | `ui::skin()` |
 | Ciblé (molette) | le corps un ton plus clair (`style::focused`), sans anneau ; le verre reste du verre ; la 2e ligne passe en `text_soft` | `ui::skin()` |
-| Appuyé | n'existe pas : le clic agit tout de suite | |
-| Inactif | textes `text_faint`, icône atténuée ; `primary` → corps `secondary` ; contour de ton → `line`. **Jamais caché** | `ui::skin()`, `ui::state(focus, tag, false)` |
+| Sous le doigt | comme ciblé, tant que le doigt reste posé sans glisser (l'action part au lever) ; une ligne de liste au bout de 100 ms : un défilement commence comme un toucher | `ui::Zone`, `od3d::finger_on`, `Targets::focus()` |
+| Inactif | textes `text_faint`, icône atténuée ; `primary` → corps `secondary` ; contour de ton → `line`. **Jamais caché**, et un toucher dit pourquoi dans l'en-tête : `zone.enable(faux, ui::why::…)`, deux lignes de 19 caractères (`why_od3d.hpp`) | `ui::skin()`, `ui::state(focus, tag, false)` |
 | Sélectionné | fond `choice` + contour accent 2 px (ou encoche, choix B) | `Look::selected`, `RowSpec::selected` |
 | En réglage | fond `choice` + 2e ligne « Molette : régler, clic : OK » en accent | `RowSpec::edited` |
 | Attention / danger | contour 2 px `warning` / `danger`, texte du ton, icône si la place existe | `Look::warning`, `Look::danger` |
 | Réussi, échoué, à faire | coche `ok`, disque `danger`, anneau éteint | `ui::steps`, `ui::dot`, `ui::tone_icon` |
 | Occupé | anneau qui tourne (un quart accent sur `line`) | `ui::spinner` |
+
+Au doigt : un toucher à 6 px (1 mm) d'une cible active la prend (`Targets::touched`), sauf sur une cible éteinte. Une
+action qui efface, arrête ou coûte cher demande d'abord `od3d::confirm(question, ton)` (`confirm_od3d.hpp`) : une petite
+feuille, « Oui » en `danger` quand elle efface ou arrête, la molette sur « Non ».
 
 Toujours une **forme** en plus de la couleur. `ui::state(focus, tag, enabled)` rend l'état du composant de numéro
 `tag` (`m.chrome.focus` est le tag de la cible qui a le focus, `ui::no_focus` sinon).
@@ -222,7 +226,7 @@ void label(Canvas &c, Rect16 r, const Text &t, FontRole f, Color fg, Align_t a =
 | Icône d'un ton | `tone_icon(c, at, Tone)` | info, coche verte, avertissement jaune, erreur rouge |
 | Image de l'impression | `print_image(c, zone, PixelFn, ctx, cut)` ; `Color print_point(image, dessous, y, cut)` | au-dessus de la ligne `cut` : gris sombre (moitié de la luminance) ; sur `cut` : trait de l'accent de 1 px sur toute la largeur ; dessous : tel quel ; au-dessus, un point de fond (image == dessous) ne change pas. La règle de `PrintThumb` (écran Impression, qui la peint par `ScaledQoiReader` et `display::fill_rect`) : le banc la reproduit. `cut` : entre la première et la dernière rangée non transparentes de la vignette, selon la hauteur atteinte |
 
-### Feuille (`SheetSize::small` {0, 168, 480, 152}, `large` {0, 114, 480, 206})
+### Feuille (`SheetSize::small` {0, 158, 480, 162}, `large` {0, 114, 480, 206})
 
 ```cpp
 constexpr Rect16 sheet_rect(s), sheet_inner(s), sheet_title(s), sheet_text(s), sheet_button(s, i, n), sheet_above(s);

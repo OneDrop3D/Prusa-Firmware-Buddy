@@ -51,13 +51,16 @@ bool may_start_measure(float max_nozzle_c = std::numeric_limits<float>::infinity
 void show_note(ui::Targets &screen, MeasureFoot &foot, std::span<char> buffer, const string_view_utf8 &text, style::Tone tone = style::Tone::neutral,
     bool busy = false, int8_t percent = -1);
 
-/// Le bouton i du pied actif ou non (sa cible aussi) ; marque le bouton s'il change. print_lock : éteint par une
-/// impression, un toucher le dit (ui::Zone::enable)
-void enable_button(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, uint8_t i, bool enabled, bool print_lock = false);
+/// Pourquoi une mesure est éteinte : une impression, une autre mesure (busy) ou l'assistant en cours, sinon reason
+const char *why_off(bool busy, const char *reason = nullptr);
+
+/// Le bouton i du pied actif ou non (sa cible aussi) ; marque le bouton s'il change. reason : pourquoi il est éteint, dit à
+/// son toucher (ui::Zone::enable)
+void enable_button(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, uint8_t i, bool enabled, const char *reason = nullptr);
 
 /// L'action, en colonne 0 : msgid et son icône (primary), « Annuler » (outline) pendant la mesure (busy) ; actif ou non ;
-/// marque le bouton s'il change
-void show_action(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, bool busy, bool enabled, const char *msgid, const img::Resource *icon);
+/// marque le bouton s'il change ; reason : pourquoi il est éteint (d'office : une impression ou une autre mesure)
+void show_action(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, bool busy, bool enabled, const char *msgid, const img::Resource *icon, const char *reason = nullptr);
 
 /// « Annuler » vient d'être confirmé (confirm_stop_measure) : le bouton dit « Annulation... » jusqu'à la fin de la mesure (19/12 :
 /// rien ne montrait que l'arrêt était pris, il ne vaut qu'à la fin de l'étape)

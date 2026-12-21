@@ -1,5 +1,6 @@
 /// @file
 #include "screen_e_jump_od3d.hpp"
+#include "confirm_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
 #include "atelier_od3d.hpp" // Slot
 #include "menu_items_od3d.hpp"
@@ -199,8 +200,8 @@ void ScreenEJump::update() {
     const bool ours = (running && s.slot == slot) || pending;
     const bool printing = marlin_client::is_printing();
     // ECR-2 : pas pendant l'assistant, l'accéléromètre peut être sur la buse
-    show_action(*this, model.foot, action, ours, ours || (!running && !printing && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot))), N_("Start"), &img::print_16x16);
-    enable_button(*this, model.foot, clear, 1, !running && !pending && e_jump::record(slot).has_jump());
+    show_action(*this, model.foot, action, ours, ours || (!running && !printing && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot))), N_("Start"), &img::print_16x16, why_off(running, ui::why::load_first));
+    enable_button(*this, model.foot, clear, 1, !running && !pending && e_jump::record(slot).has_jump(), running || pending ? ui::why::measuring : ui::why::not_measured);
     spin_note(*this, model.chrome, model.foot);
 
     // Un élément désactivé ne garde pas le focus (le retour de l'en-tête, premier élément, ferait quitter l'écran)
@@ -248,7 +249,7 @@ void ScreenEJump::windowEvent(window_t *sender, GUI_event_t event, void *param) 
             break;
         case tag_foot + 1:
             // NAV-21 : l'effacement se confirme, « Non » d'office, comme le PA et la température minimale
-            if (MsgBoxQuestion(_("Forget the measured values of this spool?"), Responses_YesNo, 1) == Response::Yes) {
+            if (confirm(_("Forget the measured values of this spool?"), style::Tone::danger)) {
                 e_jump::clear(slot); // F de Prusa au prochain changement d'outil ou de K
                 show_values();
             }

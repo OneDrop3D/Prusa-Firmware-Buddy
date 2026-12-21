@@ -4,6 +4,7 @@
 #include "knob_marker_od3d.hpp"
 #include "perf_od3d.hpp"
 
+#include <algorithm>
 #include <display.hpp>
 #include <feature/od3d/ui_sounds_od3d.hpp>
 #include <gui_invalidate.hpp>
@@ -161,7 +162,7 @@ Zone::Zone(window_t *parent, Targets &targets, Rect16 body, uint8_t tag)
 }
 
 void say_print_lock() {
-    show_notice(_("Unavailable:\nprint in progress"));
+    show_notice(_(why::printing), true);
 }
 
 bool Targets::has_zone(const window_t *w) const {
@@ -175,16 +176,53 @@ bool Targets::has_zone(const window_t *w) const {
 
 bool Targets::explain_touch(point_ui16_t at) const {
     for (const Zone *z = zones_; z; z = z->next_zone) {
-        if (z->print_lock_ && !z->IsEnabled() && z->IsVisible() && z->get_rect_for_touch().Contain(at)) {
-            say_print_lock();
+        if (!z->IsEnabled() && z->IsVisible() && z->reason_ && z->get_rect_for_touch().Contain(at)) {
+            show_notice(_(z->reason_), true);
             return true;
         }
     }
     return false;
 }
 
-void Zone::enable(bool set, bool print_lock) {
-    print_lock_ = !set && print_lock;
+window_t *Targets::touched(window_frame_t &frame, point_ui16_t at) const {
+    if (window_t *const child = frame.get_child_by_touch_point(at); child && child->IsVisible()) { // cachée, elle est rendue aussi
+        return child;
+    }
+    constexpr int touch_slop = 6; // 1 mm : entre deux cibles de 5 mm, le doigt ne tombe plus dans un vide
+    Zone *near = nullptr;
+    int best = touch_slop + 1;
+    for (Zone *z = zones_; z; z = z->next_zone) {
+        if (!z->IsVisible()) {
+            continue;
+        }
+        const Rect16 r = z->get_rect_for_touch();
+        const int d = std::max({ r.Left() - at.x, at.x - r.Right(), r.Top() - at.y, at.y - r.Bottom(), 0 });
+        if (!z->IsEnabled()) {
+            if (d == 0) {
+                return nullptr; // une cible éteinte : elle dit pourquoi, sa voisine n'agit pas
+            }
+        } else if (d < best) {
+            best = d;
+            near = z;
+        }
+    }
+    return near;
+}
+
+void Targets::press(const Zone &zone, bool on) {
+    if (on == (pressed_ == zone.tag)) {
+        return;
+    }
+    for (const Zone *z = zones_; z; z = z->next_zone) {
+        if (z == &zone || z->tag == pressed_ || z->tag == focus_) { // celle de la molette s'éteint le temps du toucher
+            mark(z->GetRect());
+        }
+    }
+    pressed_ = on ? zone.tag : no_focus;
+}
+
+void Zone::enable(bool set, const char *reason) {
+    reason_ = set ? nullptr : reason;
     if (IsEnabled() == set) {
         return;
     }
@@ -250,6 +288,11 @@ void Zone::windowEvent(window_t *sender, GUI_event_t event, void *param) {
             targets.focus_ = no_focus;
         }
         break;
+    case GUI_event_t::LOOP: {
+        const auto finger = finger_on(GetParent());
+        targets.press(*this, finger && targets.touched(*static_cast<window_frame_t *>(GetParent()), *finger) == this);
+        break;
+    }
     default:
         break;
     }
@@ -293,7 +336,7 @@ void PageScreen::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     }
     if (event == GUI_event_t::TOUCH_CLICK && !GetFirstDialog()) {
         const point_ui16_t at = event_conversion_union { .pvoid = param }.point;
-        window_t *const child = get_child_by_touch_point(at);
+        window_t *const child = touched(*this, at);
         if (child ? child->IsVisible() : explain_touch(at)) {
             if (child) {
                 child->WindowEvent(this, event, param); // sans SetFocus, que window_frame_t ferait
@@ -506,7 +549,12 @@ void Sheet::windowEvent(window_t *sender, GUI_event_t event, void *param) {
             on_dismiss(); // au-dessus de la feuille
             return;
         }
-        if (!get_child_by_touch_point(at) && explain_touch(at)) {
+        if (window_t *const child = touched(*this, at)) {
+            child->SetFocus();
+            child->WindowEvent(this, event, param);
+            return;
+        }
+        if (explain_touch(at)) {
             return;
         }
         break;

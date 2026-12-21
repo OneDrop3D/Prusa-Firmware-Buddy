@@ -1,5 +1,6 @@
 /// @file
 #include "screen_printing_od3d.hpp"
+#include "confirm_od3d.hpp"
 
 #include "atelier_od3d.hpp"
 
@@ -596,7 +597,8 @@ void ScreenPrinting::update_buttons() {
     const bool on[] = { model.speed_on, model.adjust_on, model.live_z_on, true, true, true };
     static_assert(std::size(on) == std::extent_v<decltype(buttons)>);
     for (uint8_t i = 0; i < std::size(buttons); ++i) {
-        buttons[i].enable(on[i]);
+        const bool layers = i + PrintingModel::tag_speed == PrintingModel::tag_live_z && !model.pen && state == PrintState::printing;
+        buttons[i].enable(on[i], layers ? ui::why::first_layers : ui::why::while_printing);
     }
     if (changed) {
         mark(printing_actions());
@@ -910,7 +912,7 @@ void ScreenPrinting::on_stop() {
     case PrintState::resuming:
         return;
     default:
-        if (MsgBoxWarning(_("Are you sure to stop this printing?"), Responses_YesNo, 1) == Response::Yes) {
+        if (confirm(_("Are you sure to stop this printing?"), style::Tone::danger)) {
             stop_pressed = true;
             waiting_for_abort = true;
             marlin_client::print_abort();
@@ -938,6 +940,8 @@ void ScreenPrinting::windowEvent(window_t *sender, GUI_event_t event, void *para
         case PrintingModel::tag_pause:
             if (model.pause_on) {
                 on_pause();
+            } else {
+                show_notice(_(state == PrintState::paused ? ui::why::insert_usb : ui::why::busy));
             }
             break;
         case PrintingModel::tag_sleep:
@@ -946,6 +950,8 @@ void ScreenPrinting::windowEvent(window_t *sender, GUI_event_t event, void *para
         case PrintingModel::tag_stop:
             if (model.stop_on) {
                 on_stop();
+            } else {
+                show_notice(_(ui::why::busy));
             }
             break;
         default:

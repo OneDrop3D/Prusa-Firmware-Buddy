@@ -77,8 +77,8 @@ namespace {
     }
 
     /// La valeur, sur le fond de sa ligne tel que ui::row l'a peint (réglée : choice ; ciblée : éclaircie)
-    void print_value(const IWindowMenuItem &item, Rect16 rect) {
-        const Color bg = item.is_edited() ? style::choice : ui::skin(ui::Look::card, ui::State { .focused = item.is_focused() }, ui::Ground::page).fill;
+    void print_value(const IWindowMenuItem &item, Rect16 rect, bool pressed) {
+        const Color bg = item.is_edited() ? style::choice : ui::skin(ui::Look::card, ui::State { .focused = item.is_focused() || pressed }, ui::Ground::page).fill;
         // Les valeurs Prusa prennent leur couleur « ciblée » (gris foncé) pour un fond blanc : sur nos lignes sombres, on
         // les dessine comme non ciblées (la valeur en cours d'édition garde la sienne)
         AutoRestore unfocus(window_menu_item_private::focused_menu_item, static_cast<IWindowMenuItem *>(nullptr), !item.is_edited());
@@ -96,6 +96,7 @@ namespace {
         int count; ///< lignes entières
         IWindowMenuItem *next; ///< la ligne coupée en bas, s'il y en a une
         int selected; ///< MenuListBase::selected
+        int pressed; ///< ligne sous le doigt, éclairée ; -1 : aucune
     };
 
     IWindowMenuItem *item_of(const ListView &v, int place) {
@@ -138,7 +139,7 @@ namespace {
             .edited = item->is_edited(),
             .selected = v.first + place == v.selected,
         };
-        out.state = { .focused = item->is_focused(), .disabled = !item->IsEnabled() };
+        out.state = { .focused = item->is_focused() || place == v.pressed, .disabled = !item->IsEnabled() };
         const bool opens = place == 0 || section_at(*v.menu, v.first + place - 1);
         const bool closes = (place == v.count - 1 && !v.next) || section_at(*v.menu, v.first + place + 1);
         out.edge = ui::Edge(uint8_t(opens ? ui::Edge::first : ui::Edge::middle) | uint8_t(closes ? ui::Edge::last : ui::Edge::middle));
@@ -211,7 +212,7 @@ void MenuListBase::draw() {
     const uint8_t rows = count + (next ? 1 : 0);
     const bool all = IsInvalid() || menu.IsInvalid() || drawn_rows != rows;
 
-    const ListView view { &menu, rect, pitch, first, count, next, selected };
+    const ListView view { &menu, rect, pitch, first, count, next, selected, pressed };
     const ui::ListSpec spec { .rect = rect, .pitch = pitch, .places = rows, .count = menu.item_count(), .first = first, .shown = menu.max_items_on_screen_count(), .item = describe, .ctx = &view };
 
     // La liste entière, ou les lignes changées (la molette : la ligne quittée et la ligne atteinte) ; une valeur seule : sa
@@ -245,7 +246,7 @@ void MenuListBase::draw() {
             ui::render(value, paint_list, &spec, ui::screen_sink); // sa valeur seule : sa place d'abord
         }
         if ((item->IsInvalid() || redrawn.HasIntersection(row)) && !MI_SECTION_BASE::is_section(*item) && !value.IsEmpty()) {
-            print_value(*item, value);
+            print_value(*item, value, place == pressed);
         }
         item->Validate();
     }
@@ -255,7 +256,28 @@ void MenuListBase::draw() {
     menu.Validate();
 }
 
+void MenuListBase::press(int slot) {
+    for (const int s : { int(pressed), slot }) { // celle qui s'éteint, celle qui s'éclaire
+        if (s >= 0 && s < list->current_items_on_screen_count()) {
+            if (IWindowMenuItem *item = list->item_at(list->scroll_offset() + s)) {
+                item->Invalidate();
+            }
+        }
+    }
+    pressed = int8_t(slot);
+}
+
 void MenuListBase::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::LOOP && list) {
+        // Éclairée au 2e LOOP (100 ms) : un défilement commence comme un toucher, sa première ligne clignoterait
+        const auto finger = finger_on(GetParent());
+        const int slot = finger && GetRect().Contain(*finger) ? list->slot_at_point(*finger).value_or(-1) : -1;
+        const IWindowMenuItem *item = slot >= 0 && slot == finger_slot ? list->item_at(list->scroll_offset() + slot) : nullptr;
+        finger_slot = int8_t(slot);
+        if (const int lit = item && item->IsEnabled() && !MI_SECTION_BASE::is_section(*item) ? slot : -1; lit != pressed) {
+            press(lit);
+        }
+    }
     // Comme WindowExtendedMenu : le cadre a le focus, le menu reçoit la molette et le clic ; au bout de la liste,
     // le pas refusé fait passer le focus à l'élément suivant de l'écran (en-tête, onglets)
     if ((event == GUI_event_t::KNOB || event == GUI_event_t::CLICK) && list) {
@@ -278,10 +300,10 @@ void MenuListBase::windowEvent(window_t *sender, GUI_event_t event, void *param)
             list->move_focus_to_index(list->scroll_offset() + shown, gui_event::FocusInEvent::Reason::forward_focus_chain);
             return;
         }
-        // UI-49 : une ligne éteinte pendant une impression dit pourquoi (elle ne prend pas le toucher)
-        if (const auto slot = list->slot_at_point(at); slot && marlin_client::is_printing()) {
-            if (const IWindowMenuItem *item = list->item_at(*slot + list->scroll_offset()); item && !item->IsEnabled() && !MI_SECTION_BASE::is_section(*item) && locked_by_print(*item)) {
-                ui::say_print_lock();
+        // UI-49 : une ligne éteinte dit pourquoi (elle ne prend pas le toucher)
+        if (const auto slot = list->slot_at_point(at)) {
+            if (const IWindowMenuItem *item = list->item_at(*slot + list->scroll_offset()); item && !item->IsEnabled() && !MI_SECTION_BASE::is_section(*item)) {
+                show_notice(_(marlin_client::is_printing() && locked_by_print(*item) ? ui::why::printing : ui::why::other), true);
                 return;
             }
         }

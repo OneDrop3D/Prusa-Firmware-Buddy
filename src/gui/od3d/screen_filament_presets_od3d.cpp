@@ -1,5 +1,6 @@
 /// @file
 #include "screen_filament_presets_od3d.hpp"
+#include "confirm_od3d.hpp"
 
 #include "value_editor_od3d.hpp"
 #include "widgets_od3d.hpp"
@@ -311,6 +312,9 @@ void MI_PRESET_RESET::Loop() {
 }
 
 void MI_PRESET_RESET::click(IWindowMenu &) {
+    if (field == fp::field_count && !confirm(_("Reset the whole preset to the Prusa values? Your values are lost."), style::Tone::danger)) {
+        return;
+    }
     set_override(current, field == fp::field_count ? fp::Override {} : fp::without(override_of(current), fp::Field(field)));
     for (uint8_t f = 0; f < fp::field_count; ++f) {
         if (field == fp::field_count || f == field) {

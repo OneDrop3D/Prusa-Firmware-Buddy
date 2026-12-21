@@ -285,6 +285,9 @@ TEST_CASE("od3d banc: settings family (T102)") {
     banc::page("liste-choix", list_page, example_choice());
     banc::page("feuille-valeur", sheet_page, example_value(false));
     banc::page("feuille-valeur-butee", sheet_page, example_value(true));
+    SheetExample pressed = example_value(false);
+    pressed.value.pressed = value_sheet::key_plus;
+    banc::page("feuille-valeur-doigt", sheet_page, pressed);
     banc::page("feuille-valeur-speciale", sheet_page, example_value_special());
 }
 

@@ -31,7 +31,7 @@ private:
     void update();
     void show(); ///< le modèle d'après le dernier état du test
     void show_cycles();
-    void enable(uint8_t tag, bool on);
+    void enable(uint8_t tag, bool on, const char *reason = nullptr); ///< reason : pourquoi elle est éteinte (ui::Zone::enable)
 
     // Ordre de construction = ordre de la molette
     Header header;

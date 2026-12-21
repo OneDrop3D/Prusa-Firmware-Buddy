@@ -1,5 +1,6 @@
 /// @file
 #include "screen_stylo_od3d.hpp"
+#include "confirm_od3d.hpp"
 #include "gesture_od3d.hpp"
 #include "screen_printing_od3d.hpp"
 #include "sleep_gui_od3d.hpp"
@@ -17,7 +18,6 @@
 #include <marlin_client.hpp>
 #include <ScreenHandler.hpp>
 #include <timing.h>
-#include <window_msgbox.hpp>
 
 namespace od3d {
 
@@ -448,7 +448,7 @@ void ScreenStylo::click(uint8_t tag) {
             // pas vers la poche (retour à « Stylo i sur n »). Le test du doigt n'en a pas besoin : rien ne part sans la poussée
             stylo::demander(e, Demande::second);
         }
-        if (MsgBoxWarning(_("Are you sure to stop this printing?"), Responses_YesNo, 1) == Response::Yes) {
+        if (confirm(_("Are you sure to stop this printing?"), style::Tone::danger)) {
             marlin_client::print_abort();
             stylo::arreter(); // STYLO-3 : retenu, si une mise en pause demandée à distance est en cours
         } else if (e == Etape::auto_feuille || e == Etape::detecte) {

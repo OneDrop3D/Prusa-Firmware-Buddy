@@ -1,5 +1,6 @@
 /// @file
 #include "screen_spool_calib_od3d.hpp"
+#include "confirm_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
 #include "screen_pa_od3d.hpp"
 #include "menu_od3d.hpp"
@@ -189,9 +190,9 @@ ScreenSpoolCalib::ScreenSpoolCalib(uint8_t slot, std::index_sequence<I...>)
     }
 }
 
-void ScreenSpoolCalib::enable(uint8_t tag, bool on) {
+void ScreenSpoolCalib::enable(uint8_t tag, bool on, const char *reason) {
     model.enabled[tag] = on;
-    zones[tag].enable(on); // repeinte si elle change ; inactive, elle passe le focus
+    zones[tag].enable(on, reason); // repeinte si elle change ; inactive, elle passe le focus
 }
 
 void ScreenSpoolCalib::show_values() {
@@ -306,7 +307,7 @@ void ScreenSpoolCalib::update() {
     const bool can_measure = !busy && !printing && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
     window_t *const was = get_focused_child_window();
     // DESIGN-32 : comme les autres mesures, l'action en colonne 0 devient « Annuler » pendant la mesure (STYLE.md § 7)
-    enable(Tag::tag_temp, ours || can_measure);
+    enable(Tag::tag_temp, ours || can_measure, why_off(busy, ui::why::load_first));
     if (ours != second_cancels) {
         second_cancels = ours; // libellé changé seulement quand il le faut : pas de redessin à chaque passage
         model.cancels = ours;
@@ -314,8 +315,8 @@ void ScreenSpoolCalib::update() {
     }
     spin_note(*this, model.chrome, model.foot);
     const calib::Record rec = calib::record(slot);
-    enable(Tag::tag_second, !busy && rec.has_min_temperature());
-    enable(Tag::tag_csv, !busy);
+    enable(Tag::tag_second, !busy && rec.has_min_temperature(), busy ? ui::why::measuring : ui::why::not_measured);
+    enable(Tag::tag_csv, !busy, ui::why::measuring);
 
     // Un élément éteint passe son focus à une voisine (Zone::enable) ; NAV-1 : s'il est parti sur l'en-tête ou un onglet (le
     // prochain clic ferait quitter l'écran), il revient à l'action de la colonne 0 (« Mesurer », « Annuler » pendant la mesure)
@@ -335,7 +336,7 @@ void ScreenSpoolCalib::measure() {
         return;
     }
     const string_view_utf8 question = _("Clean sheet in place, front of the bed free? The bed heats up, its front is probed, then lines are printed there while the nozzle cools down step by step (8 to 12 min). Start?");
-    if (MsgBoxQuestion(question, Responses_YesNo) != Response::Yes) {
+    if (!confirm(question)) {
         return;
     }
     if (any_running()) {
@@ -374,7 +375,7 @@ void ScreenSpoolCalib::windowEvent(window_t *sender, GUI_event_t event, void *pa
             break;
         case Tag::tag_second:
             // L'effacement se confirme
-            if (MsgBoxQuestion(_("Forget the measured values of this spool?"), Responses_YesNo, 1) == Response::Yes) {
+            if (confirm(_("Forget the measured values of this spool?"), style::Tone::danger)) {
                 calib::clear(slot);
                 show_values();
             }

@@ -409,7 +409,7 @@ void pas() {
 
 // ---- Assistant ----
 
-AssistantModel assistant(uint8_t lines, const char *info) {
+AssistantModel assistant(uint8_t lines, const char *info, uint8_t page = 0) {
     AssistantModel m { .chrome = chrome_of("Calibration"), .info_lines = lines };
     m.info = ui::raw(keep(info, lines));
     struct T {
@@ -426,9 +426,13 @@ AssistantModel assistant(uint8_t lines, const char *info) {
         { N_("Fil. accel."), true, Tone::warning, false, false }, { N_("MMU speed"), false, Tone::neutral, false, false }, { N_("Max accel."), true, Tone::ok, false, false },
         { N_("Accel. mount"), true, Tone::ok, false, false }, { N_("Shaper check"), true, Tone::accent, false, false },
     };
-    m.tile_count = uint8_t(std::size(tiles));
+    const size_t first = page * assistant_per_page(std::size(tiles));
+    m.page = page;
+    m.pages = assistant_pages(std::size(tiles));
+    m.tile_count = uint8_t(std::min<size_t>(std::size(tiles) - first, assistant_per_page(std::size(tiles))));
     for (uint8_t i = 0; i < m.tile_count; ++i) {
-        m.tiles[i] = { ui::tr(tiles[i].name), tiles[i].tone, tiles[i].dot, tiles[i].failed, tiles[i].running, tiles[i].tone == Tone::accent, true }; // DESIGN-1 : cochée
+        const T &t = tiles[first + i];
+        m.tiles[i] = { ui::tr(t.name), t.tone, t.dot, t.failed, t.running, t.tone == Tone::accent, true }; // DESIGN-1 : cochée
     }
     return m;
 }
@@ -438,6 +442,12 @@ void assistants() {
     m.foot.buttons = { { { .label = ui::tr(N_("Start")), .look = ui::Look::primary }, {}, { .label = ui::tr(N_("Close")), .look = ui::Look::outline } } };
     m.chrome.focus = tag_foot;
     show<AssistantModel, draw_assistant>("calib-assistant", m);
+    m.chrome.focus = tag_body + 4; // sous le doigt : comme sous la molette
+    show<AssistantModel, draw_assistant>("calib-assistant-doigt", m);
+    m = assistant(1, "Calibrations essentielles : 9 tests, ~48 min", 1);
+    m.foot.buttons = { { { .label = ui::tr(N_("Start")), .look = ui::Look::primary }, {}, { .label = ui::tr(N_("Close")), .look = ui::Look::outline } } };
+    m.chrome.focus = tag_body + assistant_turn;
+    show<AssistantModel, draw_assistant>("calib-assistant-page-2", m);
     m = assistant(assistant_series_lines, "3/8 Vitesses 54% \xC2\xB7 ~12 min restantes\nMesure de l'axe X \xC2\xB7 X 52 mm/s"); // CALIB-10
     m.foot.buttons = { { {}, { .label = ui::tr(N_("Skip this test")) }, { .label = ui::tr(N_("Cancel")), .look = ui::Look::outline } } };
     m.chrome.focus = tag_body + 2;
@@ -453,6 +463,20 @@ void assistants() {
 }
 
 } // namespace
+
+TEST_CASE("od3d calibrations: assistant pages") {
+    CHECK(assistant_pages(0) == 1);
+    CHECK(assistant_pages(12) == 1); // une page pleine : toutes ses cases sont des tests
+    CHECK(assistant_per_page(12) == 12);
+    CHECK(assistant_pages(13) == 2);
+    CHECK(assistant_per_page(13) == 11); // la dernière case tourne la page
+    CHECK(assistant_pages(18) == 2);
+    CHECK(assistant_pages(22) == 2);
+    CHECK(assistant_pages(23) == 3);
+    // Au doigt : 5 mm au moins, et la dernière case au-dessus du pied
+    CHECK(assistant_tile(0).Height() >= 36);
+    CHECK(assistant_tile(assistant_turn, assistant_series_lines).Bottom() < foot_button(0).Top());
+}
 
 TEST_CASE("od3d calibrations: wrap") {
     char a[] = "un deux trois quatre";

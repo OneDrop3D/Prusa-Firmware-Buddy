@@ -10,7 +10,8 @@ s'y affichent en anglais. Ce script :
                                      contrôle puis ajoute les traductions à la fin du .po de la langue
   etat                               nombre de textes manquants par langue ; échoue si un texte du code manque au .po fr
   controle                           formats printf et caractères de toutes les entrées des 6 .po (CI) : échoue
-                                     sur nos entrées (celles du .po fr absentes du .pot), signale celles de Prusa
+                                     sur nos entrées (celles du .po fr absentes du .pot), signale celles de Prusa ;
+                                     les alertes de why_od3d.hpp tiennent dans l'en-tête (2 lignes de 19 caractères)
 
 Contrôles : mêmes formats printf (%d, %s, %.1f…) dans le même ordre que l'anglais, que des caractères
 déjà dessinés par la police « latin + accents » (font.py la construit à partir des .po de ces langues :
@@ -135,11 +136,19 @@ def ajouter(langue, traductions, entrees):
     po.write_text(texte, encoding='utf-8')
 
 
+def alertes():
+    # Les raisons d'un bouton grisé (show_notice) : une ligne trop longue, et l'en-tête garde son titre sans rien dire
+    texte = (RACINE / 'src' / 'gui' / 'od3d' / 'why_od3d.hpp').read_text(encoding='utf-8')
+    colonnes = int(re.search(r'notice_columns = (\d+)', texte).group(1))
+    return colonnes, {json.loads(m) for m in re.findall(r'N_\(("(?:[^"\\]|\\.)*")\)', texte)}
+
+
 def controle():
     # Un format déplacé fait lire un entier comme une adresse (écran bleu) ; un caractère sans image casse la compilation
     pot = {e.msgid for e in polib.pofile(str(PO / 'Prusa-Firmware-Buddy.pot'))}
     nos = {e.msgid for e in charger('fr')} - pot
     permis = caracteres_permis()
+    colonnes, raisons = alertes()
     erreurs = avis = 0
     for langue in ['cs', 'de', 'es', 'fr', 'it', 'pl']:
         for e in charger(langue):
@@ -152,6 +161,9 @@ def controle():
             hors = sorted(set(e.msgstr) - permis)
             if hors:
                 pb.append(f'caractères absents de la police {hors}')
+            lignes = e.msgstr.split('\n') + e.msgid.split('\n')
+            if e.msgid in raisons and (len(lignes) != 4 or max(map(len, lignes)) > colonnes or len(e.msgstr.encode()) > 47):
+                pb.append(f'alerte de plus de 2 lignes de {colonnes} caractères, ou de 47 octets')
             ligne = '« ' + e.msgid.replace('\n', '\\n') + ' » → « ' + e.msgstr.replace('\n', '\\n') + ' »'
             for p in pb:
                 if e.msgid in nos:

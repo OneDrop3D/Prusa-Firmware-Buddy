@@ -1,5 +1,6 @@
 /// @file
 #include "screen_mmu_speed_od3d.hpp"
+#include "confirm_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
 #include "screen_mmu_od3d.hpp" // open_slot_pick
 #include "menu_od3d.hpp"
@@ -91,9 +92,9 @@ ScreenMmuSpeed::ScreenMmuSpeed(std::index_sequence<I...>)
     zones[Tag::tag_action].SetFocus();
 }
 
-void ScreenMmuSpeed::enable(uint8_t tag, bool on) {
+void ScreenMmuSpeed::enable(uint8_t tag, bool on, const char *reason) {
     model.enabled[tag] = on;
-    zones[tag].enable(on); // repeinte si elle change ; inactive, elle passe le focus
+    zones[tag].enable(on, reason); // repeinte si elle change ; inactive, elle passe le focus
 }
 
 void ScreenMmuSpeed::show_slot() {
@@ -193,9 +194,9 @@ void ScreenMmuSpeed::update() {
         }
     }
     const bool can_edit = !busy && !marlin_client::is_printing();
-    enable(Tag::tag_action, busy || !marlin_client::is_printing());
-    enable(Tag::tag_slot, can_edit);
-    enable(Tag::tag_prusa, can_edit && s.speed && s.speed != ms::prusa_speed);
+    enable(Tag::tag_action, busy || !marlin_client::is_printing(), ui::why::printing);
+    enable(Tag::tag_slot, can_edit, why_off(busy));
+    enable(Tag::tag_prusa, can_edit && s.speed && s.speed != ms::prusa_speed, why_off(busy, ui::why::prusa_already));
 }
 
 void ScreenMmuSpeed::start() {
@@ -209,7 +210,7 @@ void ScreenMmuSpeed::start() {
     }
     StringViewUtf8Parameters<4> params;
     const string_view_utf8 question = _("The MMU loads the spool of slot %d to the extruder gears and unloads it, up to 7 times, faster each time. Is that spool preloaded?").formatted(params, chosen_slot + 1);
-    if (MsgBoxQuestion(question, Responses_YesNo) != Response::Yes) {
+    if (!confirm(question)) {
         return;
     }
     char gcode[16];
@@ -241,7 +242,7 @@ void ScreenMmuSpeed::windowEvent(window_t *sender, GUI_event_t event, void *para
             open_slot_pick(_("Which spool?"), _("Spool preloaded in the MMU"), chosen_slot, pick_slot); // l'écran revient recréé
             return;
         } else if (tag == Tag::tag_prusa) {
-            if (MsgBoxQuestion(_("Forget the measured values of this spool?"), Responses_YesNo, 1) == Response::Yes) { // « Non » d'office
+            if (confirm(_("Forget the measured values of this spool?"), style::Tone::danger)) { // « Non » d'office
                 try_gcode("M2002 R");
             }
         }

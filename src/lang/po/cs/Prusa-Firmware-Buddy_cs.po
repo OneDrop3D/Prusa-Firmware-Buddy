@@ -10790,8 +10790,8 @@ msgid ", filter"
 msgstr ", filtr"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "slow cool-down"
-msgstr "pomalé chlaz."
+msgid "slow cooling"
+msgstr "pomalé chl."
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid ""
@@ -14695,7 +14695,7 @@ msgstr ""
 
 #: src/gui/od3d/page_printing_od3d.cpp
 msgid "Preset:"
-msgstr "Předvolba"
+msgstr "Předv."
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Filament preset:"
@@ -15286,7 +15286,7 @@ msgstr ""
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 #, c-format
 msgid "preset %d°C"
-msgstr "předvolba %d°C"
+msgstr "předv. %d°C"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "The PrusaLink password is empty: Settings > Network > PrusaLink."
@@ -15301,10 +15301,277 @@ msgid "Code expired. Start again."
 msgstr "Kód vypršel. Začněte znovu."
 
 #: src/gui/od3d/page_temperatures_od3d.cpp
-msgid "Print filtration"
-msgstr "Filtrace tisku"
+msgid "Print filter"
+msgstr "Filtr tisku"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 #, c-format
 msgid "%u°C, %u min"
 msgstr "%u°C, %u min"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Not available\n"
+"right now"
+msgstr ""
+"Teď není\n"
+"k dispozici"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Only while\n"
+"printing"
+msgstr ""
+"Pouze během\n"
+"tisku"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Unavailable:\n"
+"measuring"
+msgstr ""
+"Nedostupné:\n"
+"probíhá měření"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Nothing measured\n"
+"yet"
+msgstr ""
+"Zatím nic\n"
+"nezměřeno"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Load this spool\n"
+"first"
+msgstr ""
+"Nejdřív zaveďte\n"
+"tuto cívku"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Already the\n"
+"Prusa value"
+msgstr ""
+"Už je nastavena\n"
+"hodnota Prusa"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Nothing new\n"
+"to apply"
+msgstr ""
+"Není co\n"
+"použít"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Start the test\n"
+"first"
+msgstr ""
+"Nejdřív spusťte\n"
+"test"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Check a test\n"
+"first"
+msgstr ""
+"Nejdřív vyberte\n"
+"test"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Not needed on\n"
+"this printer"
+msgstr ""
+"Na této tiskárně\n"
+"není potřeba"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Details at the end\n"
+"of the series"
+msgstr ""
+"Podrobnosti\n"
+"na konci série"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Nozzle still hot:\n"
+"please wait"
+msgstr ""
+"Tryska je horká:\n"
+"počkejte"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"MMU not ready:\n"
+"wait a moment"
+msgstr ""
+"MMU se připojuje:\n"
+"počkejte chvíli"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Newer MMU\n"
+"firmware needed"
+msgstr ""
+"Nutný novější\n"
+"firmware MMU"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Filament in the\n"
+"MMU selector"
+msgstr ""
+"Filament je v\n"
+"selektoru MMU"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Stop the cleaning\n"
+"first"
+msgstr ""
+"Nejdřív zastavte\n"
+"čištění"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Unload the nozzle\n"
+"first"
+msgstr ""
+"Nejdřív vyjměte\n"
+"filament z trysky"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Choose a filament\n"
+"first"
+msgstr ""
+"Nejdřív vyberte\n"
+"filament"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Set by the\n"
+"NFC tag"
+msgstr ""
+"Určeno\n"
+"štítkem NFC"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Enter the net\n"
+"weight first"
+msgstr ""
+"Nejdřív zadejte\n"
+"čistou hmotnost"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Live Z: only in\n"
+"the first mm"
+msgstr ""
+"Live Z: jen první\n"
+"milimetr"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Only one object\n"
+"on the bed"
+msgstr ""
+"Na podložce je\n"
+"jen jeden objekt"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Object already\n"
+"cancelled"
+msgstr ""
+"Objekt je už\n"
+"zrušený"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Choose an object\n"
+"first"
+msgstr ""
+"Nejdřív vyberte\n"
+"objekt"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Insert the\n"
+"USB drive"
+msgstr ""
+"Vložte\n"
+"USB disk"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Remove the\n"
+"USB drive first"
+msgstr ""
+"Nejdřív vyjměte\n"
+"USB disk"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"No file to print\n"
+"on the USB drive"
+msgstr ""
+"Na USB není soubor\n"
+"k tisku"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"No music file\n"
+"on the USB drive"
+msgstr ""
+"Na USB není\n"
+"žádná hudba"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"No other\n"
+"music file"
+msgstr ""
+"Žádná další\n"
+"hudba"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Stop the music\n"
+"first"
+msgstr ""
+"Nejdřív zastavte\n"
+"hudbu"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"No music\n"
+"playing"
+msgstr ""
+"Žádná hudba\n"
+"nehraje"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Chamber fans are\n"
+"set by hand"
+msgstr ""
+"Ventilátory komory\n"
+"řízené ručně"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Remove your startup image? The printer shows its original screen again."
+msgstr ""
+"Odstranit vlastní úvodní obrázek? Tiskárna bude opět zobrazovat původní "
+"obrazovku."
+
+#: src/gui/od3d/screen_filament_presets_od3d.cpp
+msgid "Reset the whole preset to the Prusa values? Your values are lost."
+msgstr "Vrátit celou předvolbu na hodnoty Prusa? Vaše hodnoty se ztratí."

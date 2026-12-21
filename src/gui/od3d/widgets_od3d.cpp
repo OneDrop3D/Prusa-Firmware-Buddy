@@ -7,6 +7,7 @@
 #include "screen_printing_od3d.hpp"
 #include "screen_themes_od3d.hpp"
 #include "screen_temperatures_od3d.hpp"
+#include "gesture_od3d.hpp"
 #include "island_od3d.hpp"
 #include "knob_marker_od3d.hpp"
 #include "op_status_gui_od3d.hpp"
@@ -29,6 +30,10 @@
 #include <feature/od3d/ui_sounds_od3d.hpp>
 #include <display_helper.h>
 #include <feature/prusa/MMU2/mmu2_state.h>
+#include <option/has_touch.h>
+#if HAS_TOUCH()
+    #include <hw/touchscreen/touchscreen.hpp>
+#endif
 #include <option/has_loadcell.h>
 #include <option/has_mmu2.h>
 #include <option/has_toolchanger.h>
@@ -826,11 +831,16 @@ namespace {
     constexpr uint32_t notice_ms = 8000;
     std::array<char, 48> notice_text {}; ///< deux lignes séparées par '\n' ; vide : pas d'alerte
     std::optional<uint32_t> notice_since; ///< premier affichage en entier
+    bool notice_reason = false; ///< pourquoi un bouton est éteint : ne vaut que tout de suite
 
 } // namespace
 
-void show_notice(const string_view_utf8 &text) {
+void show_notice(const string_view_utf8 &text, bool reason) {
+    if (reason && notice_text[0] && !notice_reason && !notice_since) {
+        return; // une alerte de bobine attend la fin du bandeau, et elle n'est dite qu'une fois : la raison lui cède la place
+    }
     text.copyToRAM(notice_text.data(), notice_text.size());
+    notice_reason = reason;
     notice_since.reset();
 }
 
@@ -853,6 +863,19 @@ namespace {
         return s.active && (s.need != op_status::Need::none || op_status::calls_user(s.phase)) ? std::optional(s.phase) : std::nullopt;
     }
 } // namespace
+
+std::optional<point_ui16_t> finger_on([[maybe_unused]] const window_t *parent) {
+#if HAS_TOUCH()
+    screen_t *const screen = Screens::Access()->Get(); // nul pendant la construction d'un écran (Screens::InnerLoop)
+    if (const auto at = touchscreen.held_point(); at && screen && screen->GetCapturedWindow() == parent) {
+        const point_ui16_t start = touchscreen.held_start(); // le point qu'aura le toucher
+        if (gesture::classify(int16_t(at->x - start.x), int16_t(at->y - start.y), 0) == GUI_event_t::TOUCH_CLICK) {
+            return start;
+        }
+    }
+#endif
+    return std::nullopt;
+}
 
 void loop_until_closed_or_fsm() {
     const auto opened_over = fsm_top_type();
@@ -1231,6 +1254,9 @@ void Header::refresh(bool all) {
         notice_text[0] = '\0'; // montrée assez longtemps : une seule fois
         notice_since.reset();
     }
+    if (band && notice_reason) {
+        notice_text[0] = '\0'; // le bandeau dit déjà ce qui occupe l'imprimante ; plus tard, la raison serait fausse
+    }
     const bool notice = notice_text[0] && !band && notice_fits(p.title);
     if (notice && !notice_since) {
         notice_since = now;
@@ -1262,8 +1288,12 @@ void Header::place_targets() {
     }
     // Une cible qui change de rôle garde le focus : il suit son tag
     uint8_t focus = ui::no_focus;
+    const auto finger = finger_on(back.GetParent());
     for (const Target *t : { &back, &first, &second }) {
-        if (t->IsFocused() && !marker_off()) {
+        if (t->IsFocused() && !marker_off() && focus == ui::no_focus) {
+            focus = t->tag;
+        }
+        if (finger && t->IsEnabled() && t->get_rect_for_touch().Contain(*finger)) {
             focus = t->tag;
         }
     }
@@ -1357,14 +1387,18 @@ void TabBar::Button::windowEvent(window_t *sender, GUI_event_t event, void *para
         }
         return;
     case GUI_event_t::FOCUS_IN:
-    case GUI_event_t::FOCUS_OUT: {
+    case GUI_event_t::FOCUS_OUT:
+    case GUI_event_t::LOOP: {
         const uint8_t tag = uint8_t(ui::tag_tab + uint8_t(tab));
-        if (event == GUI_event_t::FOCUS_IN) {
-            view.focus = marker_off() ? ui::no_focus : tag;
-        } else if (view.focus == tag) {
-            view.focus = ui::no_focus;
+        const auto finger = event == GUI_event_t::LOOP ? finger_on(GetParent()) : std::nullopt;
+        const bool lit = finger ? GetRect().Contain(*finger) : !marker_off() && (event == GUI_event_t::LOOP ? IsFocused() : event == GUI_event_t::FOCUS_IN);
+        if (lit != (view.focus == tag)) {
+            if (view.focus != ui::no_focus) {
+                view.mark(ui::tab_rect(view.focus - ui::tag_tab)); // l'onglet éclairé jusque-là
+            }
+            view.focus = lit ? tag : ui::no_focus;
+            view.mark(GetRect());
         }
-        view.mark(GetRect());
         break;
     }
     default:

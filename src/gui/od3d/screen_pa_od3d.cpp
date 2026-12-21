@@ -1,5 +1,6 @@
 /// @file
 #include "screen_pa_od3d.hpp"
+#include "confirm_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
 #include "screen_spool_calib_od3d.hpp"
 #include "menu_od3d.hpp" // section_tab
@@ -370,14 +371,14 @@ void ScreenPa::update() {
     // Pas pendant une mesure du débit ou de la température (F5, F6) : elle passerait après ; ni pendant l'assistant
     // (ECR-2 : la buse chaufferait avec l'accéléromètre fixé dessus)
     const bool can_measure = !busy && !calib_running && !printing && !calibration_assistant_active() && reachable(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
-    show_action(*this, model.foot, action, ours, ours || can_measure, N_("Start"), &img::nozzle_16x16);
-    enable_button(*this, model.foot, clear, 1, !busy && pa::record(slot).has_k());
+    show_action(*this, model.foot, action, ours, ours || can_measure, N_("Start"), &img::nozzle_16x16, why_off(busy || calib_running, ui::why::load_first));
+    enable_button(*this, model.foot, clear, 1, !busy && pa::record(slot).has_k(), busy ? ui::why::measuring : ui::why::not_measured);
     // Bascules : le motif de la mesure en cours ne change pas ; la meilleure ligne, s'il y a des lignes
     const uint8_t toggles = uint8_t(1u | (busy ? 0u : 2u) | (has_lines(slot) ? 4u : 0u));
     if (toggles != model.toggles_enabled) {
         model.toggles_enabled = toggles;
-        pattern.enable(toggles & 2u);
-        lines.enable(toggles & 4u);
+        pattern.enable(toggles & 2u, ui::why::measuring);
+        lines.enable(toggles & 4u, ui::why::not_measured);
         mark(pa_toggles());
     }
     spin_note(*this, model.chrome, model.foot);
@@ -404,7 +405,7 @@ void ScreenPa::measure() {
                  : _("Clean sheet in place, front of the bed free? The bed heats up while homing, its front is probed, then 4 to 8 short test lines are printed there (4 to 6 min). Start?"))
         : (large ? _("Clean sheet in place, front of the bed free? This spool is loaded into the nozzle, the bed heats up, its front is probed, then one test line per K is printed there (8 to 12 min). Start?")
                  : _("Clean sheet in place, front of the bed free? This spool is loaded into the nozzle while the bed heats up, its front is probed, then 4 to 8 short test lines are printed there (6 to 8 min). Start?"));
-    if (MsgBoxQuestion(question, Responses_YesNo) != Response::Yes) {
+    if (!confirm(question)) {
         return;
     }
     char gcode[24];
@@ -459,7 +460,7 @@ void ScreenPa::windowEvent(window_t *sender, GUI_event_t event, void *param) {
             break;
         case tag_foot + 1:
             // L'effacement se confirme (retour du 23/11 : un K mesuré perdu)
-            if (MsgBoxQuestion(_("Forget the measured values of this spool?"), Responses_YesNo, 1) == Response::Yes) {
+            if (confirm(_("Forget the measured values of this spool?"), style::Tone::danger)) {
                 pa::clear(slot);
                 show_values();
             }
@@ -531,7 +532,7 @@ void ScreenPaLines::choose(uint8_t index) {
     char k[12];
     format_k(k, sizeof(k), pa::k_to_e4(run.k[index]));
     StringViewUtf8Parameters<16> params;
-    if (MsgBoxQuestion(_("Save K = %s (line %d) for this spool?").formatted(params, k, int(index + 1)), Responses_YesNo) != Response::Yes) {
+    if (!confirm(_("Save K = %s (line %d) for this spool?").formatted(params, k, int(index + 1)))) {
         return;
     }
     if (pa::choose_line(slot, index)) {

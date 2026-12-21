@@ -37,7 +37,7 @@ private:
     explicit ScreenMMU(std::index_sequence<I...>);
 
     void update();
-    void enable_shortcut(uint8_t i, bool on, bool print_lock = false);
+    void enable_shortcut(uint8_t i, bool on, const char *reason); ///< reason : pourquoi il est éteint (ui::Zone::enable)
 
     Header header;
     ShelfModel model;

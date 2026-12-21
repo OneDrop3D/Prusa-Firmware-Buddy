@@ -7,4 +7,11 @@
 #if HAS_OD3D_UI()
     od3d::op_status::gui_step(); // OneDrop3D (T113) : action en cours et dernière action échouée
 #endif
+#if HAS_OD3D_UI() && HAS_TOUCH()
+    // OneDrop3D : la cible sous le doigt s'éclaire (od3d::finger_on, lue au LOOP) : tout de suite à la pose et au lever
+    if (static bool finger = false; touchscreen.held_point().has_value() != finger) {
+        finger = !finger;
+        gui_reset_loop_timer();
+    }
+#endif
     od3d::stylo_gui::step(); // OneDrop3D : mode stylo, l'écran du guide s'ouvre et se ferme seul

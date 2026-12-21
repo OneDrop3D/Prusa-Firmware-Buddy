@@ -141,9 +141,9 @@ ScreenMmuRub::ScreenMmuRub(std::index_sequence<I...>)
     }
 }
 
-void ScreenMmuRub::enable(uint8_t tag, bool on) {
+void ScreenMmuRub::enable(uint8_t tag, bool on, const char *reason) {
     model.enabled[tag] = on;
-    zones[tag].enable(on); // repeinte si elle change ; inactive, elle passe le focus
+    zones[tag].enable(on, reason); // repeinte si elle change ; inactive, elle passe le focus
 }
 
 void ScreenMmuRub::show_cycles() {
@@ -273,7 +273,7 @@ void ScreenMmuRub::update() {
         shown_stopping = stopping;
     }
     const bool printing = marlin_client::is_printing();
-    enable(Tag::tag_rub, running);
+    enable(Tag::tag_rub, running, ui::why::test_first);
     // C7 : un arrêt demandé ne se renvoie pas. NAV-1 : « Arrêter » est alors grisé mais garde la molette (son clic n'agit
     // pas) ; éteint, il passait le focus à « J'entends frotter », dont le clic noterait un frottement
     const bool action_on = busy ? !stopping : !printing;
@@ -281,8 +281,8 @@ void ScreenMmuRub::update() {
         model.enabled[Tag::tag_action] = action_on;
         mark(style::with_ring(mmu_rub_page::target(Tag::tag_action)));
     }
-    zones[Tag::tag_action].enable(busy || action_on);
-    enable(Tag::tag_cycles, !busy && !printing);
+    zones[Tag::tag_action].enable(busy || action_on, ui::why::printing);
+    enable(Tag::tag_cycles, !busy && !printing, busy ? ui::why::measuring : ui::why::printing);
     if (running && !shown_running) {
         zones[Tag::tag_rub].SetFocus(); // le gros bouton sous la molette : un clic, un frottement noté
     } else if (!running && shown_running && model.enabled[Tag::tag_cycles]) {

@@ -50,7 +50,7 @@ private:
     void show_toggles();
     void show_note();
     void show_values(); ///< la carte et le titre de la courbe
-    void enable(uint8_t tag, bool on);
+    void enable(uint8_t tag, bool on, const char *reason = nullptr); ///< reason : pourquoi elle est éteinte (ui::Zone::enable)
     void measure();
 
     uint8_t slot;

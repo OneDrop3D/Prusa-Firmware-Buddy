@@ -163,7 +163,7 @@ bool try_gcode(const char *gcode) {
     if (marlin_client::gcode_try(gcode) == marlin_client::GcodeTryResult::Submitted) {
         return true;
     }
-    show_notice(_("Printer busy.\nTry again."));
+    show_notice(_("Printer busy.\nTry again."), true);
     return false;
 }
 
@@ -328,7 +328,7 @@ namespace atelier {
             return false;
         }
         if (!machine_free()) {
-            show_notice(_("Printer busy.\nTry again."));
+            show_notice(_("Printer busy.\nTry again."), true);
             return false;
         }
         if ((op == Op::load || op == Op::unload) && !cleaner_ready()) {

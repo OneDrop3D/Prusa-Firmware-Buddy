@@ -1,5 +1,6 @@
 /// @file
 #include "screen_ptfe_od3d.hpp"
+#include "confirm_od3d.hpp"
 
 #include "screen_calib_assistant_od3d.hpp"
 #include "screen_mmu_od3d.hpp"
@@ -43,13 +44,13 @@ namespace {
         StringViewUtf8Parameters<4> params;
         // Retour du 22/11 : « ça ralentit toujours au même endroit » pendant la mesure, c'est voulu : on le dit avant
         const string_view_utf8 question = _("The MMU inserts the spool of slot %d twice, up to the extruder and back, slowly after 341 mm (normal). Is that spool preloaded?").formatted(params, slot + 1);
-        if (MsgBoxQuestion(question, Responses_YesNo) != Response::Yes) {
+        if (!confirm(question)) {
             return false;
         }
         // La seule chauffe : sortir une bobine restée dans la buse (retour du 20/12) ; M702 la coupe à la fin. Pas sortie :
         // M1999 refuse et dit pourquoi
         const bool unload = nozzle_expansion::filament_loaded();
-        if (unload && MsgBoxQuestion(_("Filament is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"), Responses_YesNo) != Response::Yes) {
+        if (unload && !confirm(_("Filament is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"))) {
             return false;
         }
         // De nouveau après les questions : une impression a pu partir du réseau pendant qu'elles attendaient

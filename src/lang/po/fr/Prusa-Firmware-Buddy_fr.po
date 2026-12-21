@@ -10911,8 +10911,8 @@ msgid ", filter"
 msgstr ", filtre"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "slow cool-down"
-msgstr "descente douce"
+msgid "slow cooling"
+msgstr "baisse douce"
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid "Retraction\nPushed back exactly on return"
@@ -14420,7 +14420,7 @@ msgstr ""
 
 #: src/gui/od3d/page_printing_od3d.cpp
 msgid "Preset:"
-msgstr "Préréglage :"
+msgstr "Préréglé"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Filament preset:"
@@ -14995,7 +14995,7 @@ msgstr ""
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 #, c-format
 msgid "preset %d°C"
-msgstr "préréglé %d°C"
+msgstr "préréglé %d°"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "The PrusaLink password is empty: Settings > Network > PrusaLink."
@@ -15010,10 +15010,278 @@ msgid "Code expired. Start again."
 msgstr "Code expiré. Recommencez."
 
 #: src/gui/od3d/page_temperatures_od3d.cpp
-msgid "Print filtration"
-msgstr "Filtr. impression"
+msgid "Print filter"
+msgstr "Filtre impr."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 #, c-format
 msgid "%u°C, %u min"
 msgstr "%u°C, %u min"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Not available\n"
+"right now"
+msgstr ""
+"Indisponible\n"
+"pour l'instant"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Only while\n"
+"printing"
+msgstr ""
+"Seulement pendant\n"
+"l'impression"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Unavailable:\n"
+"measuring"
+msgstr ""
+"Indisponible :\n"
+"mesure en cours"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Nothing measured\n"
+"yet"
+msgstr ""
+"Rien de mesuré\n"
+"pour l'instant"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Load this spool\n"
+"first"
+msgstr ""
+"Chargez d'abord\n"
+"cette bobine"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Already the\n"
+"Prusa value"
+msgstr ""
+"C'est déjà la\n"
+"valeur de Prusa"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Nothing new\n"
+"to apply"
+msgstr ""
+"Rien de nouveau\n"
+"à appliquer"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Start the test\n"
+"first"
+msgstr ""
+"Lancez d'abord\n"
+"le test"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Check a test\n"
+"first"
+msgstr ""
+"Cochez d'abord\n"
+"un test"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Not needed on\n"
+"this printer"
+msgstr ""
+"Inutile sur\n"
+"cette imprimante"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Details at the end\n"
+"of the series"
+msgstr ""
+"Détails à la fin\n"
+"de la série"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Nozzle still hot:\n"
+"please wait"
+msgstr ""
+"Buse trop chaude :\n"
+"attendez"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"MMU not ready:\n"
+"wait a moment"
+msgstr ""
+"MMU pas prêt :\n"
+"patientez"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Newer MMU\n"
+"firmware needed"
+msgstr ""
+"Firmware du MMU\n"
+"plus récent requis"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Filament in the\n"
+"MMU selector"
+msgstr ""
+"Filament dans le\n"
+"sélecteur du MMU"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Stop the cleaning\n"
+"first"
+msgstr ""
+"Arrêtez d'abord\n"
+"le nettoyage"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Unload the nozzle\n"
+"first"
+msgstr ""
+"Déchargez d'abord\n"
+"la buse"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Choose a filament\n"
+"first"
+msgstr ""
+"Choisissez d'abord\n"
+"un filament"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Set by the\n"
+"NFC tag"
+msgstr ""
+"Donné par\n"
+"l'étiquette NFC"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Enter the net\n"
+"weight first"
+msgstr ""
+"Saisissez d'abord\n"
+"le poids net"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Live Z: only in\n"
+"the first mm"
+msgstr ""
+"Live Z : pendant\n"
+"le 1er millimètre"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Only one object\n"
+"on the bed"
+msgstr ""
+"Un seul objet\n"
+"sur le plateau"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Object already\n"
+"cancelled"
+msgstr ""
+"Objet déjà\n"
+"annulé"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Choose an object\n"
+"first"
+msgstr ""
+"Choisissez d'abord\n"
+"un objet"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Insert the\n"
+"USB drive"
+msgstr ""
+"Insérez\n"
+"la clé USB"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Remove the\n"
+"USB drive first"
+msgstr ""
+"Retirez d'abord\n"
+"la clé USB"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"No file to print\n"
+"on the USB drive"
+msgstr ""
+"Aucun fichier à\n"
+"imprimer sur la clé"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"No music file\n"
+"on the USB drive"
+msgstr ""
+"Aucune musique\n"
+"sur la clé USB"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"No other\n"
+"music file"
+msgstr ""
+"Pas d'autre\n"
+"musique"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Stop the music\n"
+"first"
+msgstr ""
+"Arrêtez d'abord\n"
+"la musique"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"No music\n"
+"playing"
+msgstr ""
+"Aucune musique\n"
+"en cours"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Chamber fans are\n"
+"set by hand"
+msgstr ""
+"Ventilateurs de la\n"
+"chambre en manuel"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Remove your startup image? The printer shows its original screen again."
+msgstr ""
+"Supprimer votre image de démarrage ? L'imprimante montrera à nouveau son "
+"écran d'origine."
+
+#: src/gui/od3d/screen_filament_presets_od3d.cpp
+msgid "Reset the whole preset to the Prusa values? Your values are lost."
+msgstr ""
+"Remettre tout le préréglage aux valeurs de Prusa ? Vos valeurs sont perdues."

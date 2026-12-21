@@ -183,14 +183,14 @@ ScreenTemperatures::ScreenTemperatures(std::index_sequence<I...>)
     zones[TemperaturesModel::tag_nozzle].SetFocus();
 }
 
-void ScreenTemperatures::enable(uint8_t tag, bool on, bool print_lock) {
+void ScreenTemperatures::enable(uint8_t tag, bool on, const char *reason) {
     using M = TemperaturesModel;
     if (tag < M::tag_fan) {
         model.heaters[tag].enabled = on;
     } else if (tag < M::tag_preheat) {
         model.fans[tag - M::tag_fan].enabled = on;
     }
-    zones[tag].enable(on, print_lock); // repeinte si elle change ; inactive, elle passe le focus
+    zones[tag].enable(on, reason); // repeinte si elle change ; inactive, elle passe le focus
 }
 
 void ScreenTemperatures::update(bool first) {
@@ -225,7 +225,7 @@ void ScreenTemperatures::update(bool first) {
             mark(temps::graph(i));
         }
         if (i == M::tag_chamber) {
-            enable(i, chamber_settable()); // grisée quand sa cible n'agit pas (son toucher ne faisait rien)
+            enable(i, chamber_settable(), ui::why::chamber_manual); // grisée quand sa cible n'agit pas (son toucher ne faisait rien)
         }
         static_assert(int(M::tag_nozzle) == preset_priority::nozzle && int(M::tag_bed) == preset_priority::bed && int(M::tag_chamber) == preset_priority::chamber);
         r.preset = preset_priority::shown(preset_priority::Param(i), r.target);
@@ -257,7 +257,7 @@ void ScreenTemperatures::update(bool first) {
             h.state = ui::tr(N_("cooling")); // chauffe arrêtée, encore chaud
         }
         if (r.slow) {
-            h.state = ui::tr(N_("slow cool-down")); // F29 : paliers de la descente douce (Refroidir l'arrête)
+            h.state = ui::tr(N_("slow cooling")); // F29 : paliers de la descente douce (Refroidir l'arrête) ; 12 car. au plus
             h.state_tone = style::Tone::accent;
         }
         mark(style::with_ring(temps::heater(i)));
@@ -266,7 +266,7 @@ void ScreenTemperatures::update(bool first) {
     for (uint8_t i = 0; i < model.fans.size(); ++i) {
         M::Fan &f = model.fans[i];
         if (i == 1) {
-            enable(M::tag_chamber_fans, chamber_fans_settable());
+            enable(M::tag_chamber_fans, chamber_fans_settable(), ui::why::other);
         }
         const int16_t v = read_fan(i);
         if (!first && v == fan_values[i]) {
@@ -291,8 +291,8 @@ void ScreenTemperatures::update(bool first) {
         model.idle = idle;
     }
     window_t *const was = get_focused_child_window();
-    enable(M::tag_preheat, idle, !idle); // éteints par l'impression : un toucher le dit
-    enable(M::tag_cooldown, idle, !idle);
+    enable(M::tag_preheat, idle, ui::why::printing); // éteints par l'impression : un toucher le dit
+    enable(M::tag_cooldown, idle, ui::why::printing);
     if (window_t *focused = get_focused_child_window(); focused && focused != was) {
         zones[M::tag_nozzle].SetFocus(); // NAV-1 : la cible éteinte avait le focus (Zone::enable l'a passé à sa voisine)
     }

@@ -62,7 +62,7 @@ void ScreenShaper::update() {
     } else if (cancel_shown) {
         cancel_shown = false;
         model.foot.buttons[0] = {};
-        enable_button(*this, model.foot, action, 0, false);
+        enable_button(*this, model.foot, action, 0, false); // plus de bouton : rien à expliquer
         mark(foot_button(0));
     }
     const uint16_t now = uint16_t(x | y << 7 | running << 14);

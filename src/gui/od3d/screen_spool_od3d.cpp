@@ -139,6 +139,11 @@ namespace {
         return atelier::machine_free() && !op_status::now().active && atelier::mmu_active();
     }
 
+    const char *primary_why() {
+        return !atelier::can_run() ? ui::why::printing : atelier::mmu_active() ? ui::why::busy
+                                                                               : ui::why::mmu;
+    }
+
     /// MMU-9 : étape 1, la bobine à retirer va encore jusqu'à la buse (déchargement annulé ou raté) : on ne peut pas la
     /// tirer par l'entrée du MMU. Pas pendant le déchargement : la consigne d'après reste lisible
     bool still_in_nozzle() {
@@ -323,7 +328,7 @@ void ScreenChangeSpool::layout(bool refocus) {
     }
     text::wrap(model.text.data(), change_spool::text_chars);
     model.primary_enabled = primary_on;
-    zones[Tag::tag_primary].enable(primary_on, !atelier::can_run());
+    zones[Tag::tag_primary].enable(primary_on, primary_why());
     mark(style::page_area);
 
     // Focus de départ (SPEC_G.md) : le bouton principal, ou la matière choisie à l'étape 3 (« Autre » compris, MMU-4).
@@ -394,7 +399,7 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
         } else {
             const bool on = primary_allowed(); // le MMU peut redémarrer, une impression partir
             model.primary_enabled = on;
-            zones[Tag::tag_primary].enable(on, !atelier::can_run()); // repeinte si elle change
+            zones[Tag::tag_primary].enable(on, primary_why()); // repeinte si elle change
         }
         break;
 
@@ -535,7 +540,7 @@ void ScreenSpoolUsage::refresh() {
     const bool enabled[] = { !tag, tracked, tracked, tracked }; // poids net, reste, alerte, bobine pleine
     for (uint8_t i = 0; i < SpoolUsageModel::tag_count; ++i) {
         model.enabled[i] = enabled[i];
-        zones[i].enable(enabled[i]);
+        zones[i].enable(enabled[i], tag ? ui::why::from_tag : ui::why::net_first);
     }
 
     // Consommations, ou pourquoi il n'y en a pas

@@ -80,8 +80,13 @@ void show_note(ui::Targets &screen, MeasureFoot &foot, std::span<char> buffer, c
     screen.mark(layout::note(foot.lines));
 }
 
-void enable_button(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, uint8_t i, bool enabled, bool print_lock) {
-    zone.enable(enabled, print_lock); // marque sa place si elle change ; la raison suit même sans changement
+const char *why_off(bool busy, const char *reason) {
+    return marlin_client::is_printing() ? ui::why::printing : busy || calibration_assistant_active() ? ui::why::measuring
+                                                                                                     : reason;
+}
+
+void enable_button(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, uint8_t i, bool enabled, const char *reason) {
+    zone.enable(enabled, reason); // marque sa place si elle change ; la raison suit même sans changement
     const uint8_t bit = uint8_t(1u << i);
     if (bool(foot.enabled & bit) == enabled) {
         return;
@@ -108,7 +113,7 @@ void stop_asked() {
     stopping = true;
 }
 
-void show_action(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, bool busy, bool enabled, const char *msgid, const img::Resource *icon) {
+void show_action(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, bool busy, bool enabled, const char *msgid, const img::Resource *icon, const char *reason) {
     stopping = stopping && busy && same_step_as_stop();
     auto want = action_button(busy, msgid, icon);
     if (stopping) {
@@ -118,7 +123,7 @@ void show_action(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, bool bu
         foot.buttons[0] = want;
         screen.mark(foot_button(0));
     }
-    enable_button(screen, foot, zone, 0, enabled, marlin_client::is_printing()); // aucune mesure pendant une impression
+    enable_button(screen, foot, zone, 0, enabled, reason ? reason : why_off(true)); // aucune mesure pendant une impression
 }
 
 void spin_note(ui::Targets &screen, ui::Chrome &chrome, const MeasureFoot &foot) {

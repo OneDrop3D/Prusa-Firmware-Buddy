@@ -14,7 +14,9 @@
 #include <ScreenHandler.hpp>
 #include <option/has_touch.h>
 #include <sound.hpp>
+#include <utility>
 #if HAS_TOUCH()
+    #include <gui.hpp> // gui_reset_loop_timer
     #include <hw/touchscreen/touchscreen.hpp>
 #endif
 
@@ -23,6 +25,14 @@ namespace od3d {
 // Ouvert au bout d'une longue chaîne d'événements (toucher d'une ligne WiSpin, pile de l'interface : 6 Ko) : il ne doit
 // pas prendre plus de pile que le clavier numérique de Prusa qu'il remplace (UI-15)
 static_assert(sizeof(ValueEditor) <= sizeof(DialogNumericInput));
+
+namespace {
+    /// Toute la largeur de l'écran à la hauteur de la barre : un doigt posé au bord (x < 16) la règle aussi, et son
+    /// balayage ne vaut jamais « Annuler »
+    constexpr Rect16 drag_band() {
+        return Rect16(0, value_sheet::track().Top(), style::screen_w, value_sheet::track().Height());
+    }
+} // namespace
 
 Rect16 ValueEditor::row(const IWindowMenu &menu, const IWindowMenuItem &item) {
     return menu.slot_rect(menu.index_to_slot(menu.item_index(&item)).value_or(-1));
@@ -77,9 +87,20 @@ void ValueEditor::show() {
 
 void ValueEditor::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     switch (event) {
-    case GUI_event_t::LOOP:
+    case GUI_event_t::LOOP: {
+        const auto finger = finger_on(this);
+        uint8_t pressed = ui::no_focus;
+        for (uint8_t i = 0; finger && i < value_sheet::key_count; ++i) {
+            pressed = value_sheet::key(i).Contain(*finger) ? i : pressed;
+        }
+        if (const uint8_t was = std::exchange(model.pressed, pressed); was != pressed) {
+            for (const uint8_t i : { was, pressed }) {
+                mark(i < value_sheet::key_count ? value_sheet::key(i) : Rect16()); // vide : rien
+            }
+        }
         follow_finger();
         break;
+    }
     case GUI_event_t::KNOB: {
         auto &ctx = *static_cast<GuiEventContext *>(param);
         step(ctx.event.value<gui_event::KnobEvent>().diff);
@@ -119,9 +140,14 @@ void ValueEditor::windowEvent(window_t *sender, GUI_event_t event, void *param) 
 void ValueEditor::follow_finger() {
 #if HAS_TOUCH()
     const auto at = touchscreen.held_point();
-    if (!at || !value_sheet::track().Contain(touchscreen.held_start())) {
+    if (!at) {
+        dragged = false; // levé, le balayage de ce geste est traité : le suivant (« Annuler ») n'est pas avalé
         return;
     }
+    if (!drag_band().Contain(touchscreen.held_start())) {
+        return;
+    }
+    gui_reset_loop_timer(); // le doigt est suivi à chaque tour de l'interface, pas toutes les 100 ms (comme la grille)
     const int16_t start_x = touchscreen.held_start().x;
     if (!dragged && std::abs(at->x - start_x) <= gesture::click_max) {
         return; // pas encore un glissement : un toucher reste un toucher (T169a : 9 px près)
@@ -141,6 +167,12 @@ void ValueEditor::screenEvent(window_t *sender, GUI_event_t event, void *param) 
         sound::play(SoundType::encoder_move);
         return;
     }
+#if HAS_TOUCH()
+    // Un coup rapide parti de la barre finit avant que le doigt soit suivi : un réglage manqué, jamais « Annuler »
+    if (swipe && drag_band().Contain(event_conversion_union { .pvoid = param }.point)) {
+        return;
+    }
+#endif
     ui::Sheet::screenEvent(sender, event, param); // balayage à gauche ou à droite : Annuler (ui::Sheet)
 }
 

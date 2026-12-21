@@ -92,7 +92,7 @@ namespace {
                 model.buttons[i] = ui::tr(N_("Retry"));
                 model.looks[i] = ui::Look::primary;
                 model.enabled[i] = atelier::machine_free(); // ni impression (l'atelier attendrait sa fin), ni assistant, ni G-code en cours : l'Atelier refuserait
-                zones[i].enable(model.enabled[i]);
+                zones[i].enable(model.enabled[i], ui::why::busy);
                 ++i;
             }
             close_tag = i;

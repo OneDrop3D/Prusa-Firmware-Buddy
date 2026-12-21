@@ -1,5 +1,6 @@
 /// @file
 #include "screen_progress_od3d.hpp"
+#include "confirm_od3d.hpp"
 
 #include "op_status_gui_od3d.hpp"
 
@@ -19,7 +20,6 @@
 #include <option/has_mmu2.h>
 #include <option/has_side_fsensor.h>
 #include <utils/string_builder.hpp>
-#include <window_msgbox.hpp>
 #if HAS_MMU2()
     #include <mmu2/mmu2_error_converter.h>
 #endif
@@ -241,7 +241,7 @@ void ScreenLoadUnload::windowEvent(window_t *sender, GUI_event_t event, void *pa
                 // NAV-5 : arrêter l'impression se confirme, « Non » d'office, comme sur l'écran Impression. Pendant la question
                 // la machine continue (op_status la suit) : rien n'est envoyé si ce n'est plus cette erreur
                 const uint16_t asked = std::to_underlying(phase);
-                if (MsgBoxWarning(_("Are you sure to stop this printing?"), Responses_YesNo, 1) != Response::Yes
+                if (!confirm(_("Are you sure to stop this printing?"), style::Tone::danger)
                     || !op_status::now().active || op_status::now().phase != asked || !marlin_client::is_printing()) {
                     return;
                 }

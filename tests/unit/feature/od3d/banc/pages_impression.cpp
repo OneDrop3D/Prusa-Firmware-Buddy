@@ -218,6 +218,27 @@ void print_page(ui::Canvas &c, const PrintExample &e) {
     }
 }
 
+// ---- Les questions « Oui » ou « Non » (confirm_od3d.hpp) ----
+
+struct ConfirmExample {
+    PrintExample under;
+    ConfirmModel m;
+};
+
+ConfirmExample example_confirm(const char *question, Tone tone, uint8_t focus) {
+    ConfirmExample e { .under = example_print() };
+    ui::translate(question).copyToRAM(e.m.text);
+    e.m.tone = tone;
+    e.m.focus = focus;
+    return e;
+}
+
+void confirm_page(ui::Canvas &c, const ConfirmExample &e) {
+    ui::Canvas above = c.within(ui::sheet_above(ui::SheetSize::small));
+    print_page(above, e.under);
+    draw_confirm(c, e.m);
+}
+
 // ---- L'en-tête et son bandeau, sur l'onglet Réglages ----
 
 SettingsModel example_settings(ui::Status status, uint8_t focus) {
@@ -277,6 +298,9 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("feuille-etape-avancement", print_page, example_step("Attente de la temp\xC3\xA9rature", 45, true), thumb);
     banc::page("feuille-etape-annulation", print_page, example_step("Annulation...", -1, false), thumb);
     banc::page("impression-echec", print_page, example_print_failed(), thumb);
+    banc::page("question-arreter", confirm_page, example_confirm("Are you sure to stop this printing?", Tone::danger, 1), thumb);
+    banc::page("question-lancer", confirm_page, example_confirm("Clean sheet in place, front of the bed free? The bed heats up, its front is probed, then lines are printed there while the nozzle cools down step by step (8 to 12 min). Start?", Tone::neutral, 0), thumb);
+    banc::page("question-risque", confirm_page, example_confirm("The printer restarts to install the update, as soon as it is cold. Continue?", Tone::warning, 1), thumb);
     banc::page("en-tete-repos", settings_page, example_settings({}, ui::tag_temps));
     banc::page("en-tete-occupe", settings_page, example_settings(status_of(Kind::busy, "Chargement 2 \xC2\xB7 Purge", 45), ui::tag_status));
     banc::page("en-tete-question", settings_page, example_settings(status_of(Kind::ask, "Chargement 2 \xC2\xB7 Poussez le filament"), 0));

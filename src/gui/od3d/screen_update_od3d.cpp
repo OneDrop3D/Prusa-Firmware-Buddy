@@ -1,12 +1,12 @@
 /// @file
 #include "screen_update_od3d.hpp"
+#include "confirm_od3d.hpp"
 
 #include "menu_items_od3d.hpp"
 #include "widgets_od3d.hpp"
 
 #include <i18n.h>
 #include <img_resources.hpp>
-#include <window_msgbox.hpp>
 
 namespace od3d {
 
@@ -95,7 +95,7 @@ void MI_UPDATE_NOW::click(IWindowMenu &) {
     }
     if (state != State::ready && state != State::manual) {
         update::look();
-    } else if (MsgBoxQuestion(_("The printer restarts to install the update, as soon as it is cold. Continue?"), Responses_YesNo, 1) == Response::Yes) {
+    } else if (confirm(_("The printer restarts to install the update, as soon as it is cold. Continue?"), style::Tone::warning)) {
         update::install_now();
     }
 }

@@ -265,7 +265,7 @@ ScreenHome::ScreenHome(std::index_sequence<I...>, uint8_t tools)
     // Le dernier fichier connu tout de suite ; la clé n'est relue (au LOOP, l'écran affiché) que si elle a changé
     model.file = file_state;
     model.printing = print_active();
-    print.enable(model.printing || file_state == HomeModel::File::file);
+    print.enable(model.printing || file_state == HomeModel::File::file, usb_inserted ? ui::why::no_file : ui::why::insert_usb);
     if (!usb_inserted || file_state == HomeModel::File::no_usb) {
         refresh_file();
     }
@@ -308,7 +308,7 @@ void ScreenHome::refresh_file() {
         thumb.reset();
         mark(home_file); // la carte entière, case comprise : la vignette s'y repeint ensuite
     }
-    print.enable(found || model.printing); // inactif sans fichier, montré quand même (sa cible passe le focus à la voisine)
+    print.enable(found || model.printing, usb_inserted ? ui::why::no_file : ui::why::insert_usb); // inactif sans fichier, montré quand même (sa cible passe le focus à la voisine)
     show_usb();
 }
 
@@ -344,12 +344,12 @@ void ScreenHome::update_spools(bool all) {
         Color color;
         atelier::slot_state(s, i, buf, color).copyToRAM(shown.state.data(), shown.state.size());
         shown.tone = color == style::accent ? style::Tone::accent : (color == style::warning ? style::Tone::warning : style::Tone::neutral);
-        spools[i].enable(enabled); // un élément inactif ne garde pas le focus (comme le bouton Filament de l'accueil Prusa)
+        spools[i].enable(enabled, mmu_ready ? ui::why::other : ui::why::mmu); // un élément inactif ne garde pas le focus (comme le bouton Filament de l'accueil Prusa)
         mark(home_spool(i, model.spool_count, model.mmu));
     }
 #if HAS_MMU2()
     model.mmu_enabled = mmu_ready;
-    mmu.enable(mmu_ready); // sa cible marque sa place quand il change
+    mmu.enable(mmu_ready, ui::why::mmu); // sa cible marque sa place quand il change
 #endif
 }
 
@@ -382,7 +382,7 @@ void ScreenHome::update_control() {
     // PAGES-7 : pendant une impression, « Voir » (son écran) à la place d'« Imprimer » le fichier montré
     if (const bool printing = print_active(); printing != model.printing) {
         model.printing = printing;
-        print.enable(printing || file_state == HomeModel::File::file);
+        print.enable(printing || file_state == HomeModel::File::file, usb_inserted ? ui::why::no_file : ui::why::insert_usb);
         mark(style::with_ring(home_print));
     }
 }

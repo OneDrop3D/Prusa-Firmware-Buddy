@@ -1994,6 +1994,9 @@ void ScreenPreview::fill_slots() {
             snprintf(slot_labels[k].data(), slot_labels[k].size(), "%d%s%s", s + 1, dot, slot.material.data());
         }
         print_info::format_grams(info.grams[t], slot_grams[k].data(), slot_grams[k].size());
+        if (char *space = strchr(slot_grams[k].data(), ' '); space && used > model.slot_rows) {
+            memmove(space, space + 1, strlen(space)); // deux colonnes : « 120g », la matière garde la place de l'espace
+        }
         // PAGES-11 : une autre matière que celle du fichier (son alerte ne tient pas toujours)
 #if HAS_MMU2() // F13 : poids des bobines du MMU ; ou une autre couleur que celle du fichier
         const bool low = other_material(info, t, slot) || (slot.look.filament && short_of(t))
@@ -2206,10 +2209,12 @@ void ScreenPreview::fill_options() {
 void ScreenPreview::update_buttons() {
     const bool printing = marlin_client::is_printing(); // NAV-14 : éteint par l'impression, un toucher le dit
     model.can_print = can_print();
-    zones[PreviewModel::tag_print].enable(model.can_print, printing); // inactif : grisé, la molette passe à côté
+    const char *const usb = printing ? ui::why::printing : !marlin_vars().media_inserted ? ui::why::insert_usb
+                                                                                         : ui::why::busy;
+    zones[PreviewModel::tag_print].enable(model.can_print, usb); // inactif : grisé, la molette passe à côté
     // PAGES-1 : le MMU se connecte encore, Prusa n'a rien à associer et lancerait l'impression
     model.can_map = model.can_print && get_num_of_enabled_tools() > 1;
-    zones[PreviewModel::tag_map].enable(model.can_map, printing);
+    zones[PreviewModel::tag_map].enable(model.can_map, model.can_print ? ui::why::mmu : usb);
     // PAGES-6 : le plateau posé change le lit de l'impression en cours, comme dans Réglages › Plateau (pas can_print() : sans
     // clé, il reste réglable)
     model.can_plate = !printing;

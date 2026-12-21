@@ -173,9 +173,9 @@ ScreenMusic::ScreenMusic(std::index_sequence<I...>)
     }
 }
 
-void ScreenMusic::enable(uint8_t k, bool on, bool print_lock) {
+void ScreenMusic::enable(uint8_t k, bool on, const char *reason) {
     model.panel[target_panel(k)].cell[target_cell(k)].enabled = on;
-    zones[k].enable(on, print_lock); // repeinte si elle change ; inactive, elle passe le focus
+    zones[k].enable(on, reason); // repeinte si elle change ; inactive, elle passe le focus
 }
 
 void ScreenMusic::scan() {
@@ -303,14 +303,17 @@ void ScreenMusic::update() {
     const bool printing = marlin_client::is_printing();
     window_t *const was = get_focused_child_window();
     // REGL-28 : rien ne lit ni n'écrit la clé pendant une impression (le fichier imprimé y est)
-    enable(tag_previous, !busy && !printing && count > 1, printing);
-    enable(tag_next, !busy && !printing && count > 1, printing);
-    enable(tag_voices, !busy);
+    const auto why = [&](const char *reason) { return printing ? ui::why::printing : busy ? ui::why::music_playing
+                                                                                          : reason; };
+    enable(tag_previous, !busy && !printing && count > 1, why(count ? ui::why::other_music : ui::why::no_music));
+    enable(tag_next, !busy && !printing && count > 1, why(count ? ui::why::other_music : ui::why::no_music));
+    enable(tag_voices, !busy, ui::why::music_playing);
     // Vitesse et hauteur restent réglables pendant l'écoute
-    enable(tag_tempo, index >= 0 && !printing, printing);
-    enable(tag_pitch, index >= 0 && !printing, printing);
-    enable(tag_play, !busy && !printing && index >= 0, printing);
-    enable(tag_stop, busy);
+    const char *const no_file = printing ? ui::why::printing : ui::why::no_music;
+    enable(tag_tempo, index >= 0 && !printing, no_file);
+    enable(tag_pitch, index >= 0 && !printing, no_file);
+    enable(tag_play, !busy && !printing && index >= 0, why(ui::why::no_music));
+    enable(tag_stop, busy, ui::why::music_silent);
 
     // Un élément éteint passe son focus à une voisine (Zone::enable) ; NAV-1 : il va à « Arrêter » au lancement, à « Jouer »
     // à la fin, pas au retour de l'en-tête

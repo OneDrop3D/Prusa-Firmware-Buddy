@@ -82,12 +82,13 @@ private:
 
     void update(); ///< passe d'une étape à l'autre, puis redessine ce qui a changé
     void show(); ///< texte, tuiles et boutons de l'étape
+    void turn_page(int by); ///< les tests suivants ou précédents
     void clicked(uint8_t tag);
 
     // Ordre de construction = ordre de la molette
     Header header;
     AssistantModel model;
-    ui::Zone tiles[AssistantModel::max_tiles];
+    ui::Zone tiles[AssistantModel::cells];
     ui::Zone button_a;
     ui::Zone button_b;
     ui::Zone button_c;
@@ -102,7 +103,10 @@ private:
     /// Texte sur toute la hauteur, tuiles masquées : les consignes (fixer l'accéléromètre, refroidir, plateau…) ; sinon
     /// une ligne au-dessus des tuiles (proposition, série en cours, bilan)
     bool info_wide = false;
-    size_t tiles_shown = size_t(-1); ///< tuiles montrées : calibration rapide, les essentielles seulement (premier show() : à poser)
+    size_t tests_shown = size_t(-1); ///< tests montrés, toutes pages : calibration rapide, les essentiels seulement (premier show() : à poser)
+    uint8_t page = 0;
+    uint8_t shown_page = 0xff;
+    uint16_t followed = 0xffff; ///< étape de la série dont la page a été montrée
 };
 
 /// Ouvre l'assistant (proposition) : quick, la « Calibration rapide » (essentielles, à la suite) ; sinon toutes les

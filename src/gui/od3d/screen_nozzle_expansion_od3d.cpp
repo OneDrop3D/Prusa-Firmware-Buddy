@@ -1,5 +1,6 @@
 /// @file
 #include "screen_nozzle_expansion_od3d.hpp"
+#include "confirm_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
 #include "menu_items_od3d.hpp"
 #include "menu_od3d.hpp"
@@ -17,7 +18,6 @@
 #include <img_resources.hpp>
 #include <marlin_client.hpp>
 #include <MItem_tools.hpp> // gui_try_gcode_with_msg
-#include <window_msgbox.hpp>
 
 namespace od3d {
 
@@ -281,7 +281,7 @@ void ScreenNozzleExpansion::update() {
     const bool busy = now_running || pending;
     const bool idle = !now_running && !pending && !marlin_client::is_printing();
     show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !calibration_assistant_active()), N_("Start"), &img::print_16x16); // ECR-2 : accéléromètre peut-être sur la buse
-    enable_button(*this, model.foot, prusa_button, 1, idle && slope != comp::prusa_slope_mm_per_c);
+    enable_button(*this, model.foot, prusa_button, 1, idle && slope != comp::prusa_slope_mm_per_c, why_off(busy, ui::why::prusa_already));
     spin_note(*this, model.chrome, model.foot);
 }
 
@@ -289,7 +289,7 @@ void ScreenNozzleExpansion::start() {
     if (!may_start_measure()) {
         return;
     }
-    if (MsgBoxQuestion(_("Unload the filament and clear the bed: the nozzle probes the bed center up to 260°C. Start?"), Responses_YesNo) != Response::Yes) {
+    if (!confirm(_("Unload the filament and clear the bed: the nozzle probes the bed center up to 260°C. Start?"))) {
         return;
     }
     const uint16_t before = ne::run_count();
@@ -318,7 +318,7 @@ void ScreenNozzleExpansion::windowEvent(window_t *sender, GUI_event_t event, voi
             }
         } else if (tag == tag_foot + 1) {
             // CALIB-25 : la mesure (~10 min) et le maillage gardé sont perdus : la question d'abord, « Non » d'office
-            if (MsgBoxQuestion(_("Go back to Prusa's model? The measured expansion and the saved bed mesh are forgotten."), Responses_YesNo, 1) == Response::Yes) {
+            if (confirm(_("Go back to Prusa's model? The measured expansion and the saved bed mesh are forgotten."), style::Tone::danger)) {
                 gui_try_gcode_with_msg("M2003 R"); // comme « Valeur Prusa » de l'amortissement
             }
         }

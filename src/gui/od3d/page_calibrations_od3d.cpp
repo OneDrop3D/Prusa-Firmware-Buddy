@@ -40,7 +40,8 @@ namespace {
 
 } // namespace
 
-/// Un puits : corps, plage calée à droite, titre (« ... » s'il touche la plage), puis les légendes avant la plage
+/// Un puits : corps, plage calée à droite, titre (« ... » s'il touche la plage), puis les légendes entre le titre et la
+/// plage ; sans place, une légende s'efface plutôt que d'écrire sur le titre
 void well(ui::Canvas &c, Rect16 r, const ui::Text &title, const ui::Text &range, std::span<const ui::Legend> legend) {
     ui::panel(c, r, { .title = title, .note = range, .look = ui::Look::well });
     const Rect16 head = ui::panel_head(r);
@@ -55,7 +56,8 @@ void well(ui::Canvas &c, Rect16 r, const ui::Text &title, const ui::Text &range,
         ui::label(c, Rect16(int16_t(head.Left() + head.Width() - range_w - dot_w), head.Top(), uint16_t(dot_w), head.Height()), ui::raw("\xC2\xB7"), style::font_body,
             style::text_muted, Align_t::Center());
     }
-    ui::legend(c, layout::before(head, int16_t(range_w + dot_w), 0), legend);
+    const int16_t title_w = title.empty() ? 0 : int16_t(ui::glyphs(c.frame().chars(title)) * style::char_w(style::font_body));
+    ui::legend(c, layout::before(layout::after(head, title_w, title_w ? style::gap : 0), int16_t(range_w + dot_w), 0), legend);
 }
 
 // ---- Commun ----
@@ -237,7 +239,11 @@ void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
     } else {
         // Toute la largeur : 51 caractères par ligne
         ui::paragraph(c, layout::top(style::page, int16_t(m.info_lines * lh)), m.info, style::font_body, style::text_soft, m.info_lines);
-        for (uint8_t i = 0; i < std::min<uint8_t>(m.tile_count, AssistantModel::max_tiles); ++i) {
+        if (m.pages > 1) {
+            ui::button(c, assistant_tile(assistant_turn, m.info_lines), { .label = ui::raw(m.page ? "2/2" : "1/2"), .icon = m.page ? &img::arrow_left_16x16 : &img::arrow_right_10x16, .look = ui::Look::raised },
+                ui::state(m.chrome.focus, tag_body + assistant_turn));
+        }
+        for (uint8_t i = 0; i < std::min<uint8_t>(m.tile_count, AssistantModel::cells); ++i) {
             const AssistantModel::Tile &t = m.tiles[i];
             // DESIGN-1 : cochée, la tuile prend l'aspect selected (une forme, pas seulement la couleur de la pastille, qui
             // garde l'état)

@@ -12,8 +12,8 @@ static_assert(value_sheet::digits().Width() >= 10 * style::char_w(style::font_he
 void draw_value_editor(ui::Canvas &c, const ValueModel &m) {
     using value_sheet::size;
     ui::sheet(c, size, { .tone = style::Tone::neutral, .title = m.label });
-    ui::button(c, value_sheet::minus(), { .label = ui::raw("-"), .look = ui::Look::raised, .disc = true, .font = style::font_value }, ui::State { .disabled = !m.can_lower });
-    ui::button(c, value_sheet::plus(), { .label = ui::raw("+"), .look = ui::Look::raised, .disc = true, .font = style::font_value }, ui::State { .disabled = !m.can_raise });
+    ui::button(c, value_sheet::minus(), { .label = ui::raw("-"), .look = ui::Look::raised, .disc = true, .font = style::font_value }, ui::state(m.pressed, value_sheet::key_minus, m.can_lower));
+    ui::button(c, value_sheet::plus(), { .label = ui::raw("+"), .look = ui::Look::raised, .disc = true, .font = style::font_value }, ui::state(m.pressed, value_sheet::key_plus, m.can_raise));
 
     // Chiffres en grand, l'unité calée sur leur haut ; trop long pour le grand : tout en font_value. Valeur spéciale :
     // son texte seul, au milieu
@@ -38,8 +38,8 @@ void draw_value_editor(ui::Canvas &c, const ValueModel &m) {
     }
 
     ui::bar(c, value_sheet::bar(), uint8_t(std::min<int>(m.permille, 1000) / 10));
-    ui::button(c, value_sheet::cancel(), { .label = ui::tr(N_("Cancel")), .look = ui::Look::outline }, {});
-    ui::button(c, value_sheet::ok(), { .label = ui::tr(N_("OK")), .look = ui::Look::primary }, {});
+    ui::button(c, value_sheet::cancel(), { .label = ui::tr(N_("Cancel")), .look = ui::Look::outline }, ui::state(m.pressed, value_sheet::key_cancel));
+    ui::button(c, value_sheet::ok(), { .label = ui::tr(N_("OK")), .look = ui::Look::primary }, ui::state(m.pressed, value_sheet::key_ok));
 }
 
 } // namespace od3d

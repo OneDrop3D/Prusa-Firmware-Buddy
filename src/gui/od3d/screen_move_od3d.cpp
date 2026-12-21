@@ -1,5 +1,6 @@
 /// @file
 #include "screen_move_od3d.hpp"
+#include "confirm_od3d.hpp"
 #include "atelier_od3d.hpp" // try_gcode
 
 #include "menu_od3d.hpp"
@@ -121,7 +122,7 @@ namespace {
         if (known(axes)) {
             return true;
         }
-        if (!marlin_vars().is_processing.get() && MsgBoxQuestion(_("Axes not homed. Home them now?"), Responses_YesNo) == Response::Yes) {
+        if (!marlin_vars().is_processing.get() && confirm(_("Axes not homed. Home them now?"))) {
             (axes & _BV(Z_AXIS)) ? home_all() : home_xy(); // Z se prend au milieu du plateau : il faut X et Y
         }
         return false;

@@ -1,5 +1,6 @@
 /// @file
 #include "screen_skew_od3d.hpp"
+#include "confirm_od3d.hpp"
 #include "atelier_od3d.hpp" // try_gcode
 
 #include "value_editor_od3d.hpp"
@@ -168,7 +169,7 @@ MI_SKEW_RESET::MI_SKEW_RESET()
 
 void MI_SKEW_RESET::click(IWindowMenu &) {
     // CAL-5 : la pièce est à réimprimer et à mesurer : la question d'abord, « Non » d'office
-    if (MsgBoxQuestion(_("Reset the XY correction to zero? The test piece must be printed and measured again."), Responses_YesNo, 1) == Response::Yes) {
+    if (confirm(_("Reset the XY correction to zero? The test piece must be printed and measured again."), style::Tone::danger)) {
         try_gcode("M852 I0");
     }
 }

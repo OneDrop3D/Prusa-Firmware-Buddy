@@ -1,5 +1,6 @@
 /// @file
 #include "screen_themes_od3d.hpp"
+#include "confirm_od3d.hpp"
 
 #include "layout_od3d.hpp"
 #include "menu_items_od3d.hpp"
@@ -614,7 +615,7 @@ void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *par
             }
         } else if (info.slot == kept_slot()) {
             show_result(tp::Error::busy); // comme le réseau : pas le thème en place pendant une impression
-        } else if (MsgBoxQuestion(_("Delete this theme from the printer?"), Responses_YesNo, 1) == Response::Yes) {
+        } else if (confirm(_("Delete this theme from the printer?"), style::Tone::danger)) {
             // Classique d'abord : le fichier n'est plus lu quand il est retiré. Puis retour aux catégories, reconstruites
             // (dans le nouveau thème) : pas de recreate_current() puis close_screen()
             od3d_store().od3d_theme.set(uint8_t(theme::Id::classic));

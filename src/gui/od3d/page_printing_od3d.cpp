@@ -25,7 +25,8 @@ namespace {
         ui::paragraph(c, Rect16(right.Left(), layout::centered(r, w, two ? 2 * lh : lh).Top(), w, 2 * lh), label, style::font_body, ui::skin(look, st, c.ground()).fg, 2);
     }
 
-    /// « Préréglé », puis l'icône et la valeur de chaque consigne d'un préréglage prioritaire sur le fichier ; rien sinon
+    /// « Préréglé », puis l'icône et la valeur de chaque consigne d'un préréglage prioritaire sur le fichier ; rien sinon.
+    /// Le libellé traduit : 8 caractères au plus, sinon la 3e valeur ne tient plus (plateau à 100°)
     void preset_line(ui::Canvas &c, Rect16 line, const PrintingModel &m) {
         static constexpr const img::Resource *icons[] = { &img::nozzle_16x16, &img::heatbed_16x16, &img::enclosure_16x16 };
         const auto write = [&](const ui::Text &t, Color fg) {

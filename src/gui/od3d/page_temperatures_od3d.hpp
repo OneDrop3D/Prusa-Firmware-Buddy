@@ -48,11 +48,16 @@ namespace temps {
     inline constexpr Rect16 fans = layout::bottom(layout::above(style::page, style::h_button_l), style::h_button);
     inline constexpr Rect16 heaters = layout::above(layout::above(style::page, style::h_button_l), style::h_button);
 
+    /// Les 3 colonnes des cartes, alignées : 2 et 3 un peu plus larges (« Kammerlüfter », « Filtre impr. » entiers à
+    /// côté de leur icône)
+    constexpr Rect16 column3(Rect16 r, uint8_t i) {
+        return layout::share(r, { 48, 51, 51 }, i);
+    }
     constexpr Rect16 heater(uint8_t i) {
-        return layout::column(heaters, 3, i);
+        return column3(heaters, i);
     }
     constexpr Rect16 fan(uint8_t i) {
-        return layout::column(fans, 3, i);
+        return column3(fans, i);
     }
     /// Préchauffer (l'action principale, plus large), Préréglages, Refroidir
     constexpr Rect16 action(uint8_t i) {

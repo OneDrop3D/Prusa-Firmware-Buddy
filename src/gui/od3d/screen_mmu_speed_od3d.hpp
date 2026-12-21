@@ -42,7 +42,7 @@ private:
     void show_values(); ///< la vitesse et les paliers
     void show_info();
     void show_slot();
-    void enable(uint8_t tag, bool on);
+    void enable(uint8_t tag, bool on, const char *reason = nullptr); ///< reason : pourquoi elle est éteinte (ui::Zone::enable)
     void start();
 
     // Ordre de construction = ordre de la molette

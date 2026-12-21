@@ -112,8 +112,12 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
+    void press(int slot); ///< la ligne sous le doigt s'éclaire (-1 : aucune)
+
     IWindowMenu *list = nullptr;
     uint8_t drawn_rows = 0;
+    int8_t pressed = -1; ///< ligne éclairée sous le doigt
+    int8_t finger_slot = -1; ///< ligne sous le doigt au LOOP d'avant
 };
 
 /// Remplace WindowExtendedMenu<Menu> : même membre « menu », la molette passe à l'en-tête et aux onglets aux bouts de la liste.

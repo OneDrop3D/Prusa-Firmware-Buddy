@@ -300,8 +300,12 @@ struct Temps {
 /// Alerte non bloquante (RET-22 : une boîte de message ouverte pendant l'impression retardait les dialogues de Prusa) :
 /// deux lignes courtes (« Bobine 2 : 48 g », « presque vide ») à la place du titre de l'en-tête, pendant 8 s à partir
 /// du premier en-tête qui peut l'écrire en entier (la pastille et le bandeau d'état la retardent). Une nouvelle alerte
-/// remplace l'ancienne.
-void show_notice(const string_view_utf8 &text);
+/// remplace l'ancienne. reason : la raison d'un bouton éteint, qui ne vaut que tout de suite (jetée sous le bandeau).
+void show_notice(const string_view_utf8 &text, bool reason = false);
+
+/// Le doigt posé sans glisser (son lever sera un toucher), si parent reçoit les touchers : ce qu'il touche s'éclaire, comme
+/// sous la molette. À lire au LOOP, qui vient tout de suite à la pose et au lever (gui_loop_od3d.inc)
+std::optional<point_ui16_t> finger_on(const window_t *parent);
 
 /// Boucle d'une fenêtre bloquante G (fiche de bobine, éditeur de valeur). DialogHandler::Loop n'y tourne pas : une
 /// machine à états de Prusa qui passe au-dessus (M600, fin de bobine, avertissement, erreur du MMU) n'avait pas d'écran
@@ -380,12 +384,12 @@ private:
         Target(window_t *parent, Header &owner, uint8_t tag, Rect16 body);
         void enable(bool set); ///< inactive : plus ciblable ; son focus passe à la voisine
         void move(Rect16 body);
+        Rect16 get_rect_for_touch() const override; ///< le retour : style::back_touch (46 × 44) ; les autres : toute la hauteur de l'en-tête (UI-09)
         uint8_t tag;
 
     protected:
         void draw() override {}
         void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-        Rect16 get_rect_for_touch() const override; ///< le retour : style::back_touch (46 × 44) ; les autres : toute la hauteur de l'en-tête (UI-09)
 
     private:
         Header &owner;

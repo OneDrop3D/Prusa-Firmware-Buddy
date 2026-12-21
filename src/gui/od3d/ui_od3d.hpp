@@ -278,9 +278,10 @@ void print_image(Canvas &c, Rect16 r, Canvas::PixelFn image, const void *ctx, in
 // ---- Feuille (§3.6) ----
 
 enum class SheetSize : uint8_t { small, large };
-/// small : {0, 168, 480, 152} (question, échec, fiche de bobine) ; large : {0, 114, 480, 206} (éditeur de valeur)
+/// small : {0, 158, 480, 162} (question, échec ; couvre tout le bandeau d'état de l'écran Impression, à 158 px) ;
+/// large : {0, 114, 480, 206} (éditeur de valeur, fiche de bobine)
 constexpr Rect16 sheet_rect(SheetSize s) {
-    return layout::bottom(style::screen_rect, s == SheetSize::small ? 152 : 206);
+    return layout::bottom(style::screen_rect, s == SheetSize::small ? 162 : 206);
 }
 /// Moins pad_l à gauche et à droite, pad en haut et en bas
 constexpr Rect16 sheet_inner(SheetSize s) {

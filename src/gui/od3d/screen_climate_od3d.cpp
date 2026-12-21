@@ -1,5 +1,6 @@
 /// @file
 #include "screen_climate_od3d.hpp"
+#include "confirm_od3d.hpp"
 #include "atelier_od3d.hpp" // try_gcode
 #include "screen_filament_presets_od3d.hpp"
 
@@ -97,7 +98,7 @@ void MI_SOFT_COOLDOWN_STATE::click(IWindowMenu &) {
     if (!cc::status().active) {
         return;
     }
-    if (MsgBoxQuestion(_("Stop the slow cool-down? The bed heater turns off."), Responses_YesNo, 1) == Response::Yes) {
+    if (confirm(_("Stop the slow cool-down? The bed heater turns off."), style::Tone::danger)) {
         cc::request_stop();
     }
 }

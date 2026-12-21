@@ -230,7 +230,7 @@ inline constexpr int16_t gap_chrome = 6; ///< entre les éléments de l'en-tête
 
 // Hauteurs des corps (px). Les conteneurs (panneau, puits, carte de valeur) n'en ont pas : la disposition la donne
 inline constexpr int16_t h_chrome = 26; ///< retour, températures, pastille, bandeau d'état
-inline constexpr int16_t h_chip = 24; ///< puce : tuile de l'assistant, pas de déplacement, ligne du PA
+inline constexpr int16_t h_chip = 24; ///< puce : pas de déplacement, ligne du PA
 inline constexpr int16_t h_button_s = 34; ///< bouton d'une rangée serrée, bascule
 inline constexpr int16_t h_button = 40; ///< LE bouton : pied de page, feuille, question
 inline constexpr int16_t h_button_l = 48; ///< action principale isolée

@@ -13,6 +13,7 @@
 
 #include "canvas_od3d.hpp"
 #include "ui_od3d.hpp"
+#include "why_od3d.hpp"
 #include "widgets_od3d.hpp"
 
 #include <array>
@@ -40,12 +41,16 @@ public:
     /// À recomposer au prochain dessin (8 rectangles ; au-delà : leur enveloppe ; deux qui se coupent : leur enveloppe).
     /// Ignoré pendant un dessin : ce qu'un dessin invalide, il le repeint lui-même
     void mark(Rect16 r);
-    uint8_t focus() const { return focus_; }
+    /// La cible éclairée : celle sous le doigt, sinon celle de la molette
+    uint8_t focus() const { return pressed_ != no_focus ? pressed_ : focus_; }
     /// Octets du Frame du dernier flux (0 : pas de place au tas, chemins lents)
     size_t last_frame() const { return last_frame_; }
 
-    /// UI-49 : un toucher sur une cible éteinte par l'impression (Zone::enable) le dit ; vrai si c'en était une
+    /// UI-49 : un toucher sur une cible éteinte dit pourquoi (Zone::enable) ; vrai si c'en était une
     bool explain_touch(point_ui16_t at) const;
+    /// Ce que prend un toucher en at dans frame (la page ou la feuille) : ce qu'il touche, sinon la cible active la plus
+    /// proche à touch_slop près ; nullptr : rien, ou une cible éteinte
+    window_t *touched(window_frame_t &frame, point_ui16_t at) const;
     /// w est une cible (Zone) de la page ou de la feuille : pas l'en-tête, pas un onglet
     bool has_zone(const window_t *w) const;
 
@@ -59,12 +64,14 @@ protected:
     /// La fenêtre a été peinte dans un trou par ce dessin : rien à repeindre après le flux
     bool painted_in_hole(const window_t *w) const;
     void forget_holes(); ///< début ou fin d'un dessin
+    void press(const Zone &zone, bool on); ///< le doigt est sur elle, ou l'a quittée
 
     friend class Zone;
     friend class Direct;
     std::array<Rect16, 8> marks_ {};
     uint8_t marked_ = 0;
-    uint8_t focus_ = no_focus;
+    uint8_t focus_ = no_focus; ///< celle de la molette
+    uint8_t pressed_ = no_focus; ///< celle sous le doigt
     bool drawing_ = false;
     bool marker_hides_ = false; ///< une page : le repère de la molette s'y éteint (knob_marker_od3d.hpp)
     size_t last_frame_ = 0;
@@ -111,9 +118,10 @@ public:
     Zone(Owner *owner, Rect16 body, uint8_t tag)
         : Zone(owner, *owner, body, tag) {}
 
-    /// Inactive : plus ciblable ; si elle avait le focus, il passe à la voisine. print_lock : éteinte par l'impression,
-    /// un toucher sur elle le dit (say_print_lock)
-    void enable(bool set, bool print_lock = false);
+    /// Inactive : plus ciblable ; si elle avait le focus, il passe à la voisine. reason : pourquoi, dit à son toucher
+    /// (why_od3d.hpp) ; print_lock : éteinte par l'impression
+    void enable(bool set, const char *reason = nullptr);
+    void enable(bool set, bool print_lock) { enable(set, print_lock ? why::printing : nullptr); }
     void move(Rect16 body);
 
     const uint8_t tag;
@@ -129,7 +137,7 @@ private:
     friend class PageScreen; ///< la place gardée par tag (GetCurrentState)
     Targets &targets;
     Zone *next_zone;
-    bool print_lock_ = false;
+    const char *reason_ = nullptr;
 };
 
 /// Une cible dont le toucher prend plus que son corps (le focus de la molette reste sur le corps) : « Imprimer » de
@@ -177,8 +185,7 @@ protected:
     /// 1) render() de chaque rectangle marqué (tout l'écran s'il est à repeindre en entier ; un rectangle qui coupe un
     /// dialogue ouvert attend sa fermeture) 2) les fenêtres directes qu'ils coupent 3) les dialogues
     void draw() override;
-    /// Un toucher va à sa cible sans déplacer le repère de la molette (19/12) ; hors de toute cible active, sur une cible éteinte
-    /// par l'impression : la phrase (explain_touch)
+    /// Un toucher va à sa cible (touched) sans déplacer le repère de la molette (19/12) ; sur une cible éteinte : la raison
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
     Paint paint;

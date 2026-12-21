@@ -11018,8 +11018,8 @@ msgid ", filter"
 msgstr ", filtro"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "slow cool-down"
-msgstr "enfriado lento"
+msgid "slow cooling"
+msgstr "bajada lenta"
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid ""
@@ -12438,7 +12438,7 @@ msgstr "Malla"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Reused"
-msgstr "Reutilizada"
+msgstr "Previa"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Probed"
@@ -13250,7 +13250,7 @@ msgstr "Opciones"
 #: src/gui/od3d/screen_climate_od3d.cpp
 #, c-format
 msgid "target %d°C"
-msgstr "objetivo %d°C"
+msgstr "obj. %d°C"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 #, c-format
@@ -14957,7 +14957,7 @@ msgstr ""
 
 #: src/gui/od3d/page_printing_od3d.cpp
 msgid "Preset:"
-msgstr "Preajuste"
+msgstr "Preaj."
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Filament preset:"
@@ -15548,7 +15548,7 @@ msgstr ""
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 #, c-format
 msgid "preset %d°C"
-msgstr "preajuste %d°C"
+msgstr "preaj. %d°C"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "The PrusaLink password is empty: Settings > Network > PrusaLink."
@@ -15563,10 +15563,279 @@ msgid "Code expired. Start again."
 msgstr "Código caducado. Empieza de nuevo."
 
 #: src/gui/od3d/page_temperatures_od3d.cpp
-msgid "Print filtration"
-msgstr "Filtración impr."
+msgid "Print filter"
+msgstr "Filtro impr."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 #, c-format
 msgid "%u°C, %u min"
 msgstr "%u°C, %u min"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Not available\n"
+"right now"
+msgstr ""
+"No disponible\n"
+"por ahora"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Only while\n"
+"printing"
+msgstr ""
+"Solo durante\n"
+"la impresión"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Unavailable:\n"
+"measuring"
+msgstr ""
+"No disponible:\n"
+"midiendo"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Nothing measured\n"
+"yet"
+msgstr ""
+"Aún no hay\n"
+"medidas"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Load this spool\n"
+"first"
+msgstr ""
+"Carga antes\n"
+"esta bobina"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Already the\n"
+"Prusa value"
+msgstr ""
+"Ya es el valor\n"
+"de Prusa"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Nothing new\n"
+"to apply"
+msgstr ""
+"Nada nuevo\n"
+"que aplicar"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Start the test\n"
+"first"
+msgstr ""
+"Inicia antes\n"
+"la prueba"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Check a test\n"
+"first"
+msgstr ""
+"Marca antes\n"
+"una prueba"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Not needed on\n"
+"this printer"
+msgstr ""
+"No hace falta en\n"
+"esta impresora"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Details at the end\n"
+"of the series"
+msgstr ""
+"Detalles al final\n"
+"de la serie"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Nozzle still hot:\n"
+"please wait"
+msgstr ""
+"Boquilla caliente:\n"
+"espera"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"MMU not ready:\n"
+"wait a moment"
+msgstr ""
+"MMU no lista:\n"
+"espera un poco"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Newer MMU\n"
+"firmware needed"
+msgstr ""
+"Hace falta un MMU\n"
+"con firmware nuevo"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Filament in the\n"
+"MMU selector"
+msgstr ""
+"Filamento en el\n"
+"selector del MMU"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Stop the cleaning\n"
+"first"
+msgstr ""
+"Detén antes\n"
+"la limpieza"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Unload the nozzle\n"
+"first"
+msgstr ""
+"Descarga antes\n"
+"la boquilla"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Choose a filament\n"
+"first"
+msgstr ""
+"Elige antes\n"
+"un filamento"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Set by the\n"
+"NFC tag"
+msgstr ""
+"Fijado por la\n"
+"etiqueta NFC"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Enter the net\n"
+"weight first"
+msgstr ""
+"Indica antes\n"
+"el peso neto"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Live Z: only in\n"
+"the first mm"
+msgstr ""
+"Live Z: solo el\n"
+"primer milímetro"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Only one object\n"
+"on the bed"
+msgstr ""
+"Solo hay un\n"
+"objeto en la base"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Object already\n"
+"cancelled"
+msgstr ""
+"Objeto ya\n"
+"cancelado"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Choose an object\n"
+"first"
+msgstr ""
+"Elige antes\n"
+"un objeto"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Insert the\n"
+"USB drive"
+msgstr ""
+"Inserta la\n"
+"unidad USB"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Remove the\n"
+"USB drive first"
+msgstr ""
+"Retira antes\n"
+"la unidad USB"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"No file to print\n"
+"on the USB drive"
+msgstr ""
+"No hay archivo que\n"
+"imprimir en el USB"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"No music file\n"
+"on the USB drive"
+msgstr ""
+"No hay música\n"
+"en el USB"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"No other\n"
+"music file"
+msgstr ""
+"No hay más\n"
+"música"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Stop the music\n"
+"first"
+msgstr ""
+"Detén antes\n"
+"la música"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"No music\n"
+"playing"
+msgstr ""
+"No suena\n"
+"ninguna música"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Chamber fans are\n"
+"set by hand"
+msgstr ""
+"Ventiladores de la\n"
+"cámara en manual"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Remove your startup image? The printer shows its original screen again."
+msgstr ""
+"¿Quitar tu imagen de inicio? La impresora volverá a mostrar su pantalla "
+"original."
+
+#: src/gui/od3d/screen_filament_presets_od3d.cpp
+msgid "Reset the whole preset to the Prusa values? Your values are lost."
+msgstr ""
+"¿Restablecer todo el preajuste a los valores de Prusa? Se perderán tus "
+"valores."

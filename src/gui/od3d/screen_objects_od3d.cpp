@@ -1,5 +1,6 @@
 /// @file
 #include "screen_objects_od3d.hpp"
+#include "confirm_od3d.hpp"
 
 #include "menu_od3d.hpp" // section_tab
 
@@ -16,7 +17,6 @@
 #include <img_resources.hpp>
 #include <marlin_client.hpp>
 #include <timing.h>
-#include <window_msgbox.hpp>
 
 // Marlin en dernier : ses macros ne doivent pas toucher les en-têtes de l'interface
 #include <inc/MarlinConfig.h>
@@ -112,7 +112,7 @@ namespace {
         _("Cancel object %s? It will not be printed any more. This cannot be undone.").copyToRAM(fmt, sizeof(fmt));
         const std::span<char> text = message_text(); // la boîte le lit tant qu'elle est ouverte
         snprintf(text.data(), text.size(), fmt, label.data());
-        if (MsgBoxQuestion(string_view_utf8::MakeRAM(text.data()), Responses_YesNo, 1) == Response::Yes) {
+        if (confirm(string_view_utf8::MakeRAM(text.data()), style::Tone::danger)) {
             marlin_client::set_object_cancelled(selected, true);
         }
         refresh = true;
@@ -272,9 +272,9 @@ void ScreenObjects::update() {
     }
     model.can_step = count > 1;
     model.can_cancel = chosen && state != ObjectState::canceled;
-    zones[ObjectsModel::tag_previous].enable(model.can_step);
-    zones[ObjectsModel::tag_next].enable(model.can_step);
-    zones[ObjectsModel::tag_cancel].enable(model.can_cancel);
+    zones[ObjectsModel::tag_previous].enable(model.can_step, ui::why::one_object);
+    zones[ObjectsModel::tag_next].enable(model.can_step, ui::why::one_object);
+    zones[ObjectsModel::tag_cancel].enable(model.can_cancel, chosen ? ui::why::object_cancelled : ui::why::choose_object);
 }
 
 void ScreenObjects::windowEvent(window_t *sender, GUI_event_t event, void *param) {

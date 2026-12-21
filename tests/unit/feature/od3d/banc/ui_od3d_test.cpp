@@ -134,7 +134,7 @@ TEST_CASE("od3d ui: header, tabs, sheet and band rectangles") {
     CHECK(compact.line.Top() == 31);
     CHECK(ui::tab_rect(3) == Rect16(360, 276, 120, 44));
 
-    CHECK(ui::sheet_rect(ui::SheetSize::small) == Rect16(0, 168, 480, 152));
+    CHECK(ui::sheet_rect(ui::SheetSize::small) == Rect16(0, 158, 480, 162)); // couvre le bandeau d'état de l'écran Impression
     CHECK(ui::sheet_rect(ui::SheetSize::large) == Rect16(0, 114, 480, 206));
     for (const ui::SheetSize s : { ui::SheetSize::small, ui::SheetSize::large }) {
         const Rect16 inner = ui::sheet_inner(s);

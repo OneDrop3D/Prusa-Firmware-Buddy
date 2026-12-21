@@ -1,5 +1,6 @@
 /// @file
 #include "screen_damping_od3d.hpp"
+#include "confirm_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
 #include "accelerometer_guide_od3d.hpp"
 #include <option/has_attachable_accelerometer.h>
@@ -19,7 +20,6 @@
 #include <marlin_client.hpp>
 #include <Marlin/src/feature/input_shaper/input_shaper_config.hpp>
 #include <MItem_tools.hpp> // gui_try_gcode_with_msg
-#include <window_msgbox.hpp>
 
 namespace od3d {
 
@@ -230,8 +230,8 @@ void ScreenDamping::update() {
         can_restore |= differs(current_zeta(a), prusa_zeta(a));
     }
     show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !calibration_assistant_active()), N_("Start"), &img::print_16x16);
-    enable_button(*this, model.foot, apply_button, 1, can_edit && can_apply);
-    enable_button(*this, model.foot, prusa_button, 2, can_edit && can_restore);
+    enable_button(*this, model.foot, apply_button, 1, can_edit && can_apply, why_off(busy, ui::why::nothing_new));
+    enable_button(*this, model.foot, prusa_button, 2, can_edit && can_restore, why_off(busy, ui::why::prusa_already));
     spin_note(*this, model.chrome, model.foot);
 
     // ACC-1 (une fois par mesure) : refusée sans bouger, l'accéléromètre ne répond pas
@@ -295,7 +295,7 @@ void ScreenDamping::windowEvent(window_t *sender, GUI_event_t event, void *param
             apply(true);
         } else if (tag == tag_foot + 2) {
             // CAL-5 : la mesure (4 min, accéléromètre à fixer) est perdue : la question d'abord, « Non » d'office
-            if (MsgBoxQuestion(_("Go back to Prusa's damping? The measured damping is forgotten."), Responses_YesNo, 1) == Response::Yes) {
+            if (confirm(_("Go back to Prusa's damping? The measured damping is forgotten."), style::Tone::danger)) {
                 apply(false);
             }
         }

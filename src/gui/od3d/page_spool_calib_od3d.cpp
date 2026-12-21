@@ -24,11 +24,15 @@ void draw_spool_calib(ui::Canvas &c, const SpoolCalibModel &m) {
         line(ui::tr(N_("Min. temperature")), style::font_body, style::text_muted);
         line(ui::raw(m.temperature.data()), style::font_title, m.has_temperature ? style::text_strong : style::text_faint);
         line(ui::raw(m.line.data()), style::font_body, style::text_muted);
+        if (!m.curve_title.empty()) {
+            // RG2-7 : le seuil de force et le résultat. Dans la carte : la ligne du puits est prise par son titre et sa plage
+            const ui::Legend legend[] = { { style::danger, ui::tr(N_("limit")) }, { style::curve_blue, ui::tr(N_("result")) } };
+            ui::legend(c, layout::bottom(layout::inset(p::card, style::pad_s), lh), legend);
+        }
     }
 
     // Puits de la courbe : son titre et l'étendue des paliers ; la courbe est une fenêtre directe de l'écran
-    const ui::Legend legend[] = { { style::danger, ui::tr(N_("limit")) }, { style::curve_blue, ui::tr(N_("result")) } }; // RG2-7 : le seuil de force et le résultat
-    well(c, p::well, m.curve_title, m.curve_title.empty() ? ui::Text {} : ui::raw(m.range.data()), m.curve_title.empty() ? std::span<const ui::Legend> {} : std::span<const ui::Legend>(legend));
+    well(c, p::well, m.curve_title, m.curve_title.empty() ? ui::Text {} : ui::raw(m.range.data()));
     if (m.curve_title.empty()) {
         ui::label(c, p::curve, ui::tr(N_("No force curve yet")), style::font_body, style::text_muted, Align_t::Center());
     }

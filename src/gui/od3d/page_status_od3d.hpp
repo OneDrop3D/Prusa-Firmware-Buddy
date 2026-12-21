@@ -43,6 +43,22 @@ constexpr Rect16 status_sheet_button(uint8_t i, uint8_t n) {
     return ui::sheet_button(ui::SheetSize::small, i, n);
 }
 
+/// Une question « Oui » ou « Non » (confirm, confirm_od3d.hpp) : une icône, la question en entier, les deux boutons
+struct ConfirmModel {
+    static constexpr uint8_t lines = 5;
+    std::array<char, 256> text {}; ///< la question, traduite (210 octets au plus dans les 7 langues, valeurs comprises)
+    style::Tone tone = style::Tone::neutral; ///< danger : « Oui » en rouge ; neutral : « Oui » est l'action principale
+    uint8_t focus = ui::no_focus; ///< 0 : « Oui », 1 : « Non »
+};
+void draw_confirm(ui::Canvas &c, const ConfirmModel &m);
+
+/// La question : du titre jusqu'aux boutons
+constexpr Rect16 confirm_text() {
+    const Rect16 title = ui::sheet_title(ui::SheetSize::small);
+    return Rect16::fromLTRB(title.Left(), title.Top(), title.Left() + title.Width(), status_sheet_button(0, 2).Top() - style::gap);
+}
+static_assert(confirm_text().Height() >= ConfirmModel::lines * style::line_h(style::font_body));
+
 /// La barre d'avancement d'une étape, au bas du texte
 constexpr Rect16 status_sheet_bar() {
     return layout::bottom(ui::sheet_text(ui::SheetSize::small), style::h_track);

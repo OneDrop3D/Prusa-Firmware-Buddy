@@ -202,9 +202,15 @@ namespace {
         for (uint8_t i = 0; i < SpoolSheetModel::tag_count; ++i) {
             if (i != Tag::tag_main && i != Tag::tag_close && main_alone) {
                 a[i].shown = false; // emplacement vide : seul le bouton principal (SPEC_G.md §3.3)
+                zones[i].enable(false); // cachée seulement, elle garderait la molette et le toucher
                 zones[i].Hide();
             } else {
-                zones[i].enable(a[i].enabled, !idle); // éteint par l'impression : un toucher le dit
+                const bool in_mmu = i == Tag::tag_preload || i == Tag::tag_eject || i == Tag::tag_cut;
+                zones[i].enable(a[i].enabled, !idle                                   ? ui::why::printing // un toucher dit pourquoi
+                        : atelier::mmu_enabled() && !mmu                              ? ui::why::mmu
+                        : (in_mmu || i == Tag::tag_change) && !atelier::mmu_enabled() ? ui::why::other
+                        : in_mmu && atelier::filament_in_nozzle()                     ? ui::why::in_nozzle
+                                                                                      : ui::why::busy);
             }
         }
 

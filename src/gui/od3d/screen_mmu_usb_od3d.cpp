@@ -1,5 +1,6 @@
 /// @file
 #include "screen_mmu_usb_od3d.hpp"
+#include "confirm_od3d.hpp"
 #include "menu_od3d.hpp"
 #include "atelier_od3d.hpp" // try_gcode
 #include "page_mmu_speed_od3d.hpp" // measure::note_columns
@@ -131,9 +132,9 @@ ScreenMmuUsb::ScreenMmuUsb(std::index_sequence<I...>)
     zones[Tag::tag_action].SetFocus();
 }
 
-void ScreenMmuUsb::enable(uint8_t tag, bool on) {
+void ScreenMmuUsb::enable(uint8_t tag, bool on, const char *reason) {
     model.enabled[tag] = on;
-    zones[tag].enable(on); // repeinte si elle change ; inactive, elle passe le focus
+    zones[tag].enable(on, reason); // repeinte si elle change ; inactive, elle passe le focus
 }
 
 void ScreenMmuUsb::front_state(Text &text, bool busy) {
@@ -154,7 +155,8 @@ void ScreenMmuUsb::front_state(Text &text, bool busy) {
         mark(style::with_ring(mmu_usb_page::button(Tag::tag_install, front)));
     }
     // Sans MMU vu aussi : mode de secours, l'écriture attend que l'on appuie sur son bouton reset
-    enable(Tag::tag_install, !busy && st.phase != Phase::done && !usb_host::is_media_inserted() && version_text[0]);
+    enable(Tag::tag_install, !busy && st.phase != Phase::done && !usb_host::is_media_inserted() && version_text[0], busy ? ui::why::busy : usb_host::is_media_inserted() ? ui::why::remove_usb
+                                                                                                                                                                         : ui::why::other);
 
     switch (st.phase) {
     case Phase::connecting:
@@ -238,7 +240,7 @@ void ScreenMmuUsb::update() {
             model.bar = false;
             mark(mmu_usb_page::bar);
         }
-        enable(Tag::tag_install, false);
+        enable(Tag::tag_install, false, ui::why::busy);
     }
     text::wrap(text.data(), measure::note_columns);
     if (text != model.state || !shown) { // le texte ne change que quelques fois : pas de dessin à chaque tour
@@ -253,7 +255,7 @@ void ScreenMmuUsb::update() {
     shown = true;
     const bool action_on = pending == Pending::none && !busy;
     const bool lit = action_on && !zones[Tag::tag_action].IsEnabled();
-    enable(Tag::tag_action, action_on);
+    enable(Tag::tag_action, action_on, ui::why::busy);
     // NAV-1, NAV-15 : « Terminer » qui se rallume (écran ouvert avant l'arrêt du MMU, écriture finie) reprend la molette
     // partie sur l'en-tête ou un onglet ; sur « Installer », elle y reste
     if (lit && !GetFirstDialog() && !has_zone(get_focused_child_window())) {
@@ -267,7 +269,7 @@ void ScreenMmuUsb::install() {
         return;
     }
     StringViewUtf8Parameters<16> params;
-    if (MsgBoxQuestion(_("Write MMU firmware %s from the printer? Do not unplug anything until it is verified.").formatted(params, version_text.data()), Responses_YesNo, 1) == Response::Yes) {
+    if (confirm(_("Write MMU firmware %s from the printer? Do not unplug anything until it is verified.").formatted(params, version_text.data()), style::Tone::warning)) {
         mmu_flash::start();
     }
 }

@@ -88,11 +88,10 @@ git add src/lang && python utils/od3d/traductions_od3d.py etat && python utils/o
    Le build doit être plus récent que celui de la version officielle de Prusa, sinon l'imprimante refuse le fichier sans l'appui sur la molette.
 3. Copier le `.bbf` dans `~/Desktop/Prusa Firmware/builds-<nom>/` : la CORE One à la racine, les autres imprimantes dans `autres-imprimantes/`.
 4. Écrire la fiche de test dans `ETAPES.md` (ce que ça fait, où, étapes, résultat attendu, retour arrière). Rien n'est « validé » sans l'essai de l'utilisateur sur sa machine.
-5. **Publier, seulement quand l'utilisateur dit « publie »** :
-   - faire avancer `od3d/main` jusqu'à `od3d/integ-N`, sans forcer : `od3d/integ-N` doit descendre de `od3d/main` ;
-   - poser le tag `od3d-<version>.N` ;
-   - la CI de release joint nos 4 `.bbf`, plus, pour chaque modèle, le dernier firmware officiel de Prusa qui ne dépasse pas notre version (pour revenir en arrière) ;
-   - vérifier les empreintes des fichiers de la release.
+5. **Publier, seulement quand l'utilisateur dit « publie »**. Pour une version normale, faire d'abord avancer `od3d/main` jusqu'à `od3d/integ-N`, sans forcer (`od3d/integ-N` doit descendre de `od3d/main`) ; un commit hors d'`od3d/main` sort en bêta. Puis, au choix :
+   - **poser l'étiquette** `od3d-<version>.N` et la pousser : les quatre imprimantes ;
+   - **lancer la chaîne à la main** sur la branche : `gh workflow run od3d.yml --ref <branche> -f version=od3d-<version>.N -f 'imprimantes=["coreone","coreonel"]'`. L'étiquette est créée à la publication, sur le commit compilé. Sans `imprimantes` : les quatre ; sans `version` : compiler seulement. Une imprimante non compilée ne reçoit rien de cette version, et le relais ne lui annonce plus aucune mise à jour jusqu'à la suivante qui la contient.
+   Dans les deux cas, la CI de release joint nos `.bbf`, plus, pour chaque modèle compilé, le dernier firmware officiel de Prusa qui ne dépasse pas notre version (pour revenir en arrière). Vérifier les empreintes des fichiers de la release.
    Si un essai échoue sur un délai réseau de `bootstrap.py` : `gh run rerun <id> --failed`.
 
 ## 5. Règles et pièges

@@ -1,12 +1,28 @@
 # Chaîne OneDrop3D : compile le firmware des CORE One, CORE One L et de leurs variantes INDX avec le suffixe -OD3D, lance
-# les tests unitaires de Prusa et, sur un tag od3d-*, publie une release avec nos .bbf et les derniers .bbf officiels de chaque modèle.
+# les tests unitaires de Prusa et, sur un tag od3d-* ou avec l'entrée « version » d'un lancement à la main, publie une release avec
+# nos .bbf et les derniers .bbf officiels de chaque modèle compilé.
 name: od3d
+# OneDrop3D reconnaît à ce titre une publication en cours, et n'en lance pas une deuxième qui prendrait le même numéro
+run-name: ${{ inputs.version && format('Publication de {0}', inputs.version) || '' }}
 
 on:
   push:
     branches: ['od3d/**']
     tags: ['od3d-*']
   workflow_dispatch:
+    inputs:
+      imprimantes:
+        description: 'Imprimantes, en tableau JSON : ["coreone","coreonel"] (vide : les quatre)'
+        required: false
+        type: string
+      version:
+        description: "Étiquette à publier, comme od3d-9.2.1.59 (vide : compiler seulement)"
+        required: false
+        type: string
+      commit:
+        description: "Commit attendu en tête de la branche (vide : pas de contrôle)"
+        required: false
+        type: string
 
 jobs:
   controles:
@@ -15,6 +31,25 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Imprimantes et version demandées (lancement à la main)
+        # Un refus ici bloque la publication (needs du job release), sans retarder les compilations. Les entrées passent par l'environnement, jamais recopiées dans le script
+        env:
+          IMPRIMANTES: ${{ inputs.imprimantes }}
+          VERSION: ${{ inputs.version }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          # la branche a pu avancer entre l'affichage et le lancement : ne jamais publier autre chose que ce qui a été montré
+          [ -z "$COMMIT" ] || [ "$COMMIT" = "$GITHUB_SHA" ] || { echo "::error::la branche est à $GITHUB_SHA, et non à $COMMIT : relancez"; exit 1; }
+          if [ -n "$IMPRIMANTES" ]; then
+            jq -e 'type == "array" and length > 0 and length == (unique | length) and all(.[]; IN("coreone", "coreonel", "coreone_indx", "coreonel_indx"))' <<<"$IMPRIMANTES" >/dev/null \
+              || { echo "::error::imprimantes : tableau JSON attendu, parmi coreone, coreonel, coreone_indx et coreonel_indx, sans doublon"; exit 1; }
+          fi
+          [ -n "$VERSION" ] || exit 0
+          [[ $VERSION =~ ^od3d-[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version : od3d-X.Y.Z.N attendu"; exit 1; }
+          v=${VERSION#od3d-}
+          [ "${v%.*}" = "$(cat version.txt)" ] || { echo "::error::$VERSION ne suit pas version.txt ($(cat version.txt))"; exit 1; }
+          code=0; git ls-remote --exit-code origin "refs/tags/$VERSION" >/dev/null || code=$?  # 2 : étiquette absente
+          [ $code = 2 ] || { echo "::error::l'étiquette $VERSION existe déjà, ou les étiquettes sont illisibles (git ls-remote : $code)"; exit 1; }
       - name: Écrans de menus Prusa et relais des événements
         run: python3 utils/od3d/check_window_events.py
       - name: Tous les réglages restent accessibles depuis l'onglet Réglages (inventaire du 08/12)
@@ -63,11 +98,12 @@ jobs:
           fi
 
   firmware:
-    # Une compilation par imprimante : CORE One (One+, One+ Gen2), CORE One L, et leurs variantes INDX
+    # Une compilation par imprimante demandée : CORE One (One+, One+ Gen2), CORE One L, et leurs variantes INDX. Les quatre par
+    # défaut (envoi de code et étiquette compris)
     strategy:
       fail-fast: false
       matrix:
-        preset: [coreone, coreonel, coreone_indx, coreonel_indx]
+        preset: ${{ fromJSON(inputs.imprimantes || '["coreone","coreonel","coreone_indx","coreonel_indx"]') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -80,9 +116,11 @@ jobs:
         with:
           path: .dependencies
           key: deps-${{ hashFiles('utils/bootstrap.py') }}
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         # ccache (cmake/CCache.cmake le prend s'il est installé) : seuls les fichiers changés sont recompilés. Une branche lit le
-        # cache de sa dernière CI, sinon celui d'od3d/main (règle de GitHub) : ne plus annuler la CI d'od3d/main
+        # cache de sa dernière CI, sinon celui d'od3d/main (règle de GitHub) : ne plus annuler la CI d'od3d/main.
+        # Restauration et enregistrement séparés : voir l'enregistrement, après la compilation
+        id: ccache
         with:
           path: .ccache
           key: ccache-${{ matrix.preset }}-${{ github.sha }}
@@ -93,25 +131,35 @@ jobs:
         env:
           CCACHE_DIR: ${{ github.workspace }}/.ccache
           CCACHE_MAXSIZE: 400M
+          VERSION: ${{ inputs.version }}  # vide : l'étiquette poussée, ou une compilation simple
+          PRESET: ${{ matrix.preset }}  # vient de l'entrée « imprimantes » : jamais recopié dans le script
         # Comme les versions publiées de Prusa (utils/holly/build-pr.jenkins, branches RELEASE-*) : sans les menus de développement.
         # Anglais, tchèque, allemand, espagnol, français, italien et polonais : les langues de la police « latin + accents » (sans
-        # le japonais ni l'ukrainien, qui demanderaient 53 Ko de polices en plus) ; les .mo vont en flash externe. Le tag od3d-<version.txt>.N (od3d-9.1.0.45) donne la version « 9.1.0+<build>.OD3D.N », la forme des builds locaux de
+        # le japonais ni l'ukrainien, qui demanderaient 53 Ko de polices en plus) ; les .mo vont en flash externe. L'étiquette (poussée ou demandée) od3d-<version.txt>.N (od3d-9.1.0.45) donne la version « 9.1.0+<build>.OD3D.N », la forme des builds locaux de
         # Prusa (« +1035.LOCAL ») : envoyée à Prusa Connect (INFO, User-Agent-Version), elle se lit comme une version semver ET
         # PEP 440. « 8.0.3-OD3D.37 », sans numéro de build et avec une étiquette inconnue, faisait refuser les envois de PrusaSlicer
         # par Connect (retour du 24/11 : « The  does not support files transfer »). L'en-tête du .bbf garde « OD3D » (5 caractères).
         run: |
           build=$(git rev-list --count HEAD)  # le BUILD_NUMBER de cmake/ProjectVersion.cmake
-          case "$GITHUB_REF_NAME" in od3d-*.*.*.*) n=".${GITHUB_REF_NAME##*.}" ;; *) n="" ;; esac
-          python utils/build.py --preset ${{ matrix.preset }} --build-type release --bootloader yes --version-suffix="+$build.OD3D$n" --version-suffix-short="-OD3D+$build" --no-store-output -DDEVELOPMENT_ITEMS_ENABLED:BOOL=NO -DTRANSLATIONS_LIST:STRING='cs;de;es;fr;it;pl'
+          etiquette=${VERSION:-$GITHUB_REF_NAME}
+          case "$etiquette" in od3d-*.*.*.*) n=".${etiquette##*.}" ;; *) n="" ;; esac
+          python utils/build.py --preset "$PRESET" --build-type release --bootloader yes --version-suffix="+$build.OD3D$n" --version-suffix-short="-OD3D+$build" --no-store-output -DDEVELOPMENT_ITEMS_ENABLED:BOOL=NO -DTRANSLATIONS_LIST:STRING='cs;de;es;fr;it;pl'
           # Celui de la CORE One garde son nom, « coreone_release_boot_9.1.0-OD3D.N.bbf ». Les autres ont « _OD3D » et pas
           # « -OD3D » : les versions publiées de OneDrop3D et PrintForge prennent le premier .bbf qui contient « -OD3D » et
           # ne doivent jamais proposer à une CORE One le firmware d'une CORE One L ou d'une INDX
           bbf=(build/products/*.bbf)
           [ ${#bbf[@]} -eq 1 ] || { echo "::error::un seul .bbf attendu : ${bbf[*]}"; exit 1; }
-          sep=$([ "${{ matrix.preset }}" = coreone ] && echo "-" || echo "_")
-          mv "${bbf[0]}" "build/products/${{ matrix.preset }}_release_boot_$(cat version.txt)${sep}OD3D$n.bbf"
+          sep=$([ "$PRESET" = coreone ] && echo "-" || echo "_")
+          mv "${bbf[0]}" "build/products/${PRESET}_release_boot_$(cat version.txt)${sep}OD3D$n.bbf"
           ls -l build/products/*.bbf
           ccache --print-stats | grep -vP '\t0$' | grep -iE 'hit|miss|uncacheable|unsupported|called_for|could_not|preprocessor|compiler_produced' || true
+      - uses: actions/cache/save@v4
+        # Sur une branche seulement : le cache d'une étiquette ne serait lisible par aucune autre compilation et chasserait les
+        # caches utiles (limite de 10 Go pour le dépôt)
+        if: github.ref_type == 'branch' && steps.ccache.outputs.cache-hit != 'true'
+        with:
+          path: .ccache
+          key: ${{ steps.ccache.outputs.cache-primary-key }}
       - name: Toutes les erreurs de compilation
         # ninja s'arrête à la 1re erreur : on reprend sans s'arrêter pour les voir toutes en une fois
         if: failure()
@@ -152,7 +200,8 @@ jobs:
         with:
           path: .dependencies
           key: deps-${{ hashFiles('utils/bootstrap.py') }}
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: ccache
         with:
           path: .ccache
           key: ccache-tests-${{ github.sha }}
@@ -169,6 +218,13 @@ jobs:
         run: |
           python utils/build_tests.py --run -- -j4
           ccache --print-stats | grep -vP '\t0$' | grep -iE 'hit|miss|uncacheable|unsupported|called_for|could_not|preprocessor|compiler_produced' || true
+      - uses: actions/cache/save@v4
+        # Sur une branche seulement : le cache d'une étiquette ne serait lisible par aucune autre compilation et chasserait les
+        # caches utiles (limite de 10 Go pour le dépôt)
+        if: github.ref_type == 'branch' && steps.ccache.outputs.cache-hit != 'true'
+        with:
+          path: .ccache
+          key: ${{ steps.ccache.outputs.cache-primary-key }}
       - name: Banc d'images - planches des composants et des pages
         # Ne fait rien tant que le banc (od3d/moteur) n'est pas fusionné
         if: always()
@@ -182,7 +238,8 @@ jobs:
           if-no-files-found: warn
 
   release:
-    if: startsWith(github.ref, 'refs/tags/od3d-')
+    # Étiquette od3d-* poussée, ou entrée « version » d'un lancement à la main (l'étiquette est alors créée à la publication)
+    if: startsWith(github.ref, 'refs/tags/od3d-') || inputs.version
     needs: [controles, firmware, tests]
     runs-on: ubuntu-24.04
     permissions:
@@ -199,7 +256,7 @@ jobs:
       - name: Joindre les firmwares officiels (retour arrière)
         # Pour chaque modèle, le plus récent firmware officiel de Prusa dont la version ne dépasse pas la nôtre (une bêta ou
         # une RC compte pour sa version). 9.1.0 (03/12) : Prusa ne l'a publiée que pour les INDX ; la CORE One et la CORE One L
-        # reçoivent donc leur 8.0.3. Celui de la CORE One est obligatoire.
+        # reçoivent donc leur 8.0.3. Seulement pour les imprimantes compilées ; celui de la CORE One est alors obligatoire.
         run: |
           ver=$(cat version.txt)
           # Rangées par version décroissante, la finale avant sa bêta (gh les rend dans l'ordre de création, pas de version)
@@ -215,9 +272,13 @@ jobs:
             done
             return 1
           }
-          joindre 'COREONE_COREONE+GEN2_firmware_*.bbf' || { echo "::error::aucun firmware officiel de la CORE One"; exit 1; }
-          for p in 'COREONE_COREONE+GEN2_INDX_firmware_*.bbf' 'COREONEL_COREONEL+_firmware_*.bbf' 'COREONEL*INDX*firmware_*.bbf'; do
-            joindre "$p" || echo "::notice::aucun firmware officiel pour $p"
+          compilee() { compgen -G "sortie/$1_release_boot_*.bbf" >/dev/null; }  # d'après nos .bbf présents
+          if compilee coreone; then
+            joindre 'COREONE_COREONE+GEN2_firmware_*.bbf' || { echo "::error::aucun firmware officiel de la CORE One"; exit 1; }
+          fi
+          for p in 'coreone_indx COREONE_COREONE+GEN2_INDX_firmware_*.bbf' 'coreonel COREONEL_COREONEL+_firmware_*.bbf' 'coreonel_indx COREONEL*INDX*firmware_*.bbf'; do
+            compilee "${p%% *}" || continue
+            joindre "${p#* }" || echo "::notice::aucun firmware officiel pour ${p#* }"
           done
           ls -l sortie
       - name: Annonces signées des mises à jour automatiques
@@ -227,6 +288,8 @@ jobs:
         run: |
           if [ -n "$OD3D_MAJ_CLE" ]; then python3 utils/od3d/signer_maj.py sortie; else echo "::notice::pas de clé : aucune mise à jour automatique pour cette version"; fi
       - name: Publier
+        env:
+          VERSION: ${{ inputs.version }}  # vide : l'étiquette poussée
         # Bêta (08/12) : un tag posé sur un commit qui n'est pas dans od3d/main (la pile stable) sort en pré-version ; les
         # applications (PrintForge, OneDrop3D) ne la proposent qu'avec « Autoriser les bêta ». Pour la passer en version normale :
         # avancer od3d/main jusqu'au tag sans forcer, puis gh release edit <tag> --prerelease=false --latest.
@@ -235,11 +298,17 @@ jobs:
           if [ "$etat" = identical ] || [ "$etat" = behind ]; then beta=""; avis=""; else
             beta="--prerelease"; avis="**Version bêta** : pas encore essayée sur une imprimante ; à installer seulement pour tester. "; fi
           echo "od3d/main…$GITHUB_SHA : $etat ${beta:-(version normale)}"
-          gh release create "$GITHUB_REF_NAME" sortie/*.bbf $(ls sortie/*.maj 2>/dev/null) $beta --title "$GITHUB_REF_NAME${beta:+ (bêta)}" --notes "${avis}Firmware OneDrop3D basé sur Prusa $(cat version.txt). Non officiel et non signé : il ne s'installe qu'après avoir cassé l'appendice de la carte xBuddy.
-          Le firmware OneDrop3D à flasher, un par imprimante :
-          - \`coreone_release_boot_*-OD3D*.bbf\` : CORE One, CORE One+ et CORE One+ Gen2 ;
-          - \`coreonel_release_boot_*_OD3D*.bbf\` : CORE One L ;
-          - \`coreone_indx_release_boot_*_OD3D*.bbf\` : CORE One avec INDX ;
-          - \`coreonel_indx_release_boot_*_OD3D*.bbf\` : CORE One L avec INDX.
+          tag=${VERSION:-$GITHUB_REF_NAME}
+          # posée pendant la compilation, l'étiquette serait réutilisée sur un autre commit que le nôtre
+          if [ -n "$VERSION" ] && git ls-remote --exit-code origin "refs/tags/$VERSION" >/dev/null; then echo "::error::l'étiquette $VERSION a été posée entre-temps"; exit 1; fi
+          liste=""  # les imprimantes compilées seulement
+          ligne() { if compgen -G "sortie/$1_release_boot_*.bbf" >/dev/null; then liste+=$'\n'"- \`$1_release_boot_*$2OD3D*.bbf\` : $3 ;"; fi; }
+          ligne coreone - "CORE One, CORE One+ et CORE One+ Gen2"
+          ligne coreonel _ "CORE One L"
+          ligne coreone_indx _ "CORE One avec INDX"
+          ligne coreonel_indx _ "CORE One L avec INDX"
+          # Version demandée à la main : --target crée l'étiquette sur le commit compilé
+          gh release create "$tag" sortie/*.bbf $(ls sortie/*.maj 2>/dev/null) $beta ${VERSION:+--target $GITHUB_SHA} --title "$tag${beta:+ (bêta)}" --notes "${avis}Firmware OneDrop3D basé sur Prusa $(cat version.txt). Non officiel et non signé : il ne s'installe qu'après avoir cassé l'appendice de la carte xBuddy.
+          Le firmware OneDrop3D à flasher, un par imprimante :${liste% ;}.
           Les fichiers en majuscules (\`COREONE_…\`, \`COREONEL_…\`) sont, pour chaque modèle, le dernier firmware officiel Prusa de la même version ou d'une plus ancienne (Prusa n'a pas toujours publié la même version pour tous les modèles), pour revenir en arrière.
           Sources : commit $GITHUB_SHA (branche od3d/main pour les versions normales), licence GPLv3 (graphismes Prusa : CC BY-NC-SA 4.0). Ce n'est pas un produit Prusa Research."

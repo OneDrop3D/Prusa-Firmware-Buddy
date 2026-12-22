@@ -683,6 +683,11 @@ void on_measured(Test test, uint8_t slot) {
     }
 }
 
+void on_restored(Test test) {
+    const size_t i = size_t(test);
+    store_record(i, Record { .reserved = stored_record(i).reserved }); // reserved : l'état d'autres tests
+}
+
 // ---- Série en cours ----
 
 Progress progress() {

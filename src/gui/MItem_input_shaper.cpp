@@ -4,6 +4,7 @@
 #include <MItem_tools.hpp>
 #include <window_msgbox.hpp>
 #include <common/utils/algorithm_extensions.hpp>
+#include <feature/od3d/calib_assistant_od3d.hpp>
 #include <guiconfig/guiconfig.h>
 #include <img_resources.hpp>
 
@@ -138,6 +139,7 @@ void MI_IS_RESTORE_DEFAULTS::click([[maybe_unused]] IWindowMenu &window_menu) {
         store.input_shaper_axis_y_enabled.set_to_default();
         store.input_shaper_weight_adjust_y_enabled.set_to_default();
     }
+    od3d::calib_assistant::on_restored(od3d::calib_registry::Test::input_shaper); // OneDrop3D (audit du 22/12, n° 35) : de nouveau « à faire »
 
     // Make the input shaper reload config from config_store
     gui_try_gcode_with_msg("M9200");

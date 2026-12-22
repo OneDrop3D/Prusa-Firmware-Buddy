@@ -67,6 +67,11 @@ namespace {
         cut_count,
     };
 
+    /// MMU inactif : coupé dans les réglages (attendre n'y change rien) ou pas encore prêt (audit du 22/12, n° 91)
+    const char *mmu_why() {
+        return atelier::mmu_enabled() ? ui::why::mmu : ui::why::mmu_off;
+    }
+
     bool mmu_ready() {
         const auto state = MMU2::xState(marlin_vars().mmu2_state.get());
         return state != MMU2::xState::Connecting && state != MMU2::xState::Bootloader;
@@ -209,7 +214,7 @@ void ScreenMMU::update() {
         any_spool = any_spool || (t.is_enabled() && FilamentType::for_tool(t));
     }
     enable_shortcut(cut_preload_all, any_spool && atelier::mmu_active() && atelier::machine_free() && !atelier::filament_in_nozzle(), // MMU-1
-        !atelier::can_run() ? ui::why::printing : !atelier::mmu_active() ? ui::why::mmu
+        !atelier::can_run() ? ui::why::printing : !atelier::mmu_active() ? mmu_why()
             : atelier::filament_in_nozzle()                              ? ui::why::in_nozzle
             : any_spool                                                  ? ui::why::busy
                                                                          : ui::why::choose_filament);
@@ -697,7 +702,7 @@ void ScreenMMUMotors::enable(uint8_t k, bool on, bool busy) {
     const bool pulley = k == cell_back || k == cell_forward || k == cell_clean;
     const bool selector = k >= cell_selector && k < cell_selector + 6;
     zones[k].enable(on, !atelier::can_run()                          ? ui::why::printing // repeinte si elle change ; inactive, elle passe le focus
-            : !atelier::mmu_active()                                 ? ui::why::mmu
+            : !atelier::mmu_active()                                 ? mmu_why()
             : pulley && !pulley_supported                            ? ui::why::mmu_firmware
             : cleaning                                               ? ui::why::cleaning
             : (pulley || selector) && marlin_vars().mmu2_finda.get() ? ui::why::in_selector
@@ -817,7 +822,8 @@ void ScreenMMUMotors::show() {
         }
         set_note(0, string_view_utf8::MakeRAM(busy.data()));
     } else if (!atelier::mmu_active()) {
-        set_note(0, _("MMU off")); // BOB-5 : MMU coupé ou pas prêt, pas « bientôt : firmware du MMU »
+        // BOB-5 : MMU coupé ou pas prêt, pas « bientôt : firmware du MMU »
+        set_note(0, atelier::mmu_enabled() ? _("MMU not ready.") : _("MMU off"));
     } else if (!pulley_supported) {
         set_note(0, _("soon: MMU firmware"));
     } else if (clean_left >= 0) {

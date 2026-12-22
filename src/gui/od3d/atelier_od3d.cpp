@@ -24,6 +24,7 @@
 #include <marlin_client.hpp>
 #include <MItem_tools.hpp>
 #include <timing.h>
+#include <utils/color555.hpp>
 #include <utils/string_builder.hpp>
 
 namespace od3d {
@@ -171,7 +172,7 @@ bool try_gcode(const char *gcode) {
 namespace atelier {
 
     // Les teintes de spool::tint (une seule table) ; le nom se place selon la langue
-    const std::array<Paint, 9> paints { {
+    constexpr std::array<Paint, 9> paints { {
         { spool::tint::black, N_("black %s") },
         { spool::tint::white, N_("white %s") },
         { spool::tint::grey, N_("gray %s") },
@@ -183,6 +184,18 @@ namespace atelier {
         { spool::tint::violet, N_("violet %s") },
     } };
 
+    // La couleur enregistrée d'une matière n'a que 15 bits (Color555) : elle se compare ainsi (audit du 22/12, n° 19)
+    static_assert([] {
+        for (size_t i = 0; i < paints.size(); ++i) {
+            for (size_t j = i + 1; j < paints.size(); ++j) {
+                if (Color555::from_color(paints[i].color) == Color555::from_color(paints[j].color)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }(), "deux teintes se confondraient à la relecture");
+
     int paint_index(FilamentType type) {
         if (!type) {
             return -1;
@@ -192,7 +205,7 @@ namespace atelier {
             return -1;
         }
         for (size_t i = 0; i < paints.size(); ++i) {
-            if (paints[i].color == *params.color) {
+            if (Color555::from_color(paints[i].color) == Color555::from_color(*params.color)) {
                 return int(i);
             }
         }

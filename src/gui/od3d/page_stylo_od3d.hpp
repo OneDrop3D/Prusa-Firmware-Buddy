@@ -16,7 +16,6 @@
 
 #include <array>
 #include <cstdint>
-#include <feature/od3d/stylo_od3d.hpp>
 #include <optional>
 #include <span>
 
@@ -76,31 +75,6 @@ struct StyloModel {
 namespace stylo_page {
 
     using M = StyloModel;
-
-    /// Ce que montre une étape : texte (msgid), boutons (msgid, nullptr : pas de bouton), schéma, ton
-    struct Contenu {
-        const char *texte = "";
-        const char *principal = nullptr;
-        const char *second = nullptr; ///< sans principal (calage automatique) : à sa place, en contour
-        M::Pic pic = M::Pic::none;
-        style::Tone tone = style::Tone::neutral; ///< icône devant le titre, et ce que le schéma montre en défaut
-        M::Layout layout = M::Layout::guide;
-        bool arret = true; ///< « Arrêter » (l'impression)
-        bool force = false; ///< force sur la pointe, en direct (calages)
-        bool attente = false; ///< l'anneau tourne
-    };
-
-    /// L'étape v ; porte_inconnue : pas de capteur de porte, l'utilisateur confirme qu'elle est ouverte
-    Contenu contenu(const stylo::Vue &v, stylo::Mode mode, bool porte_inconnue);
-    /// Le texte de l'étape v, traduit, avec ses nombres (formatted() les lit dans l'ordre des % du texte traduit : jamais
-    /// plus de nombres que de %)
-    void format(const Contenu &c, const stylo::Vue &v, const char *nom, std::span<char> full);
-    /// L'étape v dans le modèle : disposition, schéma, marqueur, bandeau, boutons (pas ses textes) ; trace : le fichier trace
-    void fill(M &m, const Contenu &c, const stylo::Vue &v, bool trace);
-    /// La carte « Pression » : « 23 g », et « 23 / 40 g » quand il faut pousser jusque-là (test du capteur)
-    void pressure(const stylo::Vue &v, std::span<char> out);
-    /// Le titre de l'en-tête, m rempli : « Stylo 2 sur 4 » dès qu'il y en a plusieurs, sinon « Mode stylo »
-    void head(const M &m, const stylo::Vue &v, std::span<char> out);
 
     /// Pas d'onglets : le pied, plus haut (mains prises), et sous lui le bandeau « Plateau, Stylo, Réglage, Tracé »
     inline constexpr Rect16 area = Rect16::fromLTRB(0, style::page_area.Top(), style::screen_w, style::screen_h);

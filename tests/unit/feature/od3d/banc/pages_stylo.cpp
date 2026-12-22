@@ -1,14 +1,14 @@
 /// @file
 /// OneDrop3D (mode stylo, PLAN_2026-12-10_stylo.md §2 et §6, fiche T129) : le guide du mode stylo dans le banc d'images,
-/// avec la vraie page et les vrais contenus (page_stylo_od3d : contenu, format, split, comme sur l'imprimante) : chaque étape E1 à E12, chaque refus, les calages à la main et par le
+/// avec la vraie page et les vrais contenus (stylo_steps_od3d : contenu, format, split, comme sur l'imprimante) : chaque étape E1 à E12, chaque refus, les calages à la main et par le
 /// capteur, le changement de stylo, la porte et la fin. Sur l'imprimante l'en-tête est une fenêtre : ui::header en
 /// tient lieu ici (pas d'onglets : on ne quitte pas le guide).
 #include "banc.hpp"
 
 #include <gui/od3d/page_preview_od3d.hpp>
 #include <gui/od3d/page_printing_od3d.hpp>
-#include <gui/od3d/page_stylo_od3d.hpp>
 #include <gui/od3d/page_value_editor_od3d.hpp>
+#include <gui/od3d/stylo_steps_od3d.hpp>
 #include <gui/od3d/text_od3d.hpp>
 
 #include <algorithm>
@@ -110,6 +110,43 @@ void show(const Step &s) {
     INFO(s.name << " : " << title << " + " << text << " lignes");
     CHECK(title <= stylo_page::title_lines);
     CHECK(title * style::line_h(style::font_title) + (text ? style::gap_s : 0) + text * style::line_h(style::font_body) <= zone.Height());
+}
+
+// ---- « Essuyeur de buse » et « Climat de la chambre » : leurs lignes (des menus de Prusa, dessinés par ui::list) ----
+
+struct Lines {
+    ui::Chrome chrome {};
+    std::vector<ui::ListItem> items {};
+};
+
+ui::ListItem row_of(const img::Resource &icon, const char *label, const char *value, bool enabled = true, ui::Accessory accessory = ui::Accessory::none) {
+    ui::ListItem it;
+    it.kind = ui::ListItem::Kind::row;
+    it.row = { .icon = &icon, .tile = style::tile_motion, .label = ui::tr(label), .value = value ? ui::tr(value) : ui::Text {}, .accessory = accessory };
+    it.state.disabled = !enabled;
+    return it;
+}
+
+ui::ListItem section_of(const char *label) {
+    ui::ListItem it;
+    it.kind = ui::ListItem::Kind::section;
+    it.row.label = ui::tr(label);
+    return it;
+}
+
+void lines_page(ui::Canvas &c, const Lines &l) {
+    c.background(ui::Ground::page);
+    const uint8_t n = uint8_t(l.items.size());
+    // Une carte par section : seuls ses bouts sont arrondis
+    const auto item = [](const void *ctx, uint8_t i, ui::ListItem &out) {
+        const auto &items = static_cast<const Lines *>(ctx)->items;
+        const auto edge = [&](size_t k) { return k >= items.size() || items[k].kind == ui::ListItem::Kind::section; };
+        out = items[i];
+        out.edge = edge(size_t(i) - 1) ? (edge(i + 1u) ? ui::Edge::single : ui::Edge::first) : edge(i + 1u) ? ui::Edge::last : ui::Edge::middle;
+    };
+    ui::list(c, { .rect = layout::list, .pitch = layout::row_pitch(n, layout::list.Height()), .places = n, .count = n, .shown = n, .item = item, .ctx = &l });
+    ui::header(c, l.chrome);
+    ui::tab_bar(c, l.chrome);
 }
 
 // ---- Partie 2 : l'écran Impression et « Avant l'impression » d'un fichier stylo ----
@@ -292,6 +329,38 @@ TEST_CASE("od3d banc: pen file on the Printing and Before printing screens (T129
     busy.can_print = false; // une impression en cours, ou pas de clé
     busy.chrome.focus = ui::no_focus;
     banc::page("avant-stylo-inactif", preview_page, busy);
+}
+
+TEST_CASE("od3d banc: pen, nozzle wiper and chamber climate lists") {
+    using A = ui::Accessory;
+    Lines l { .chrome = chrome_tab(N_("Nozzle wiper"), 3) };
+    l.items = {
+        row_of(img::nozzle_16x16, N_("Wiper type"), N_("Silicone pad")),
+        row_of(img::print_16x16, N_("While printing\nEvery N layers, if there is room"), "20"),
+        row_of(img::ok_color_16x16, N_("Clean now\nStay near the power switch"), nullptr, false),
+        row_of(img::info_16x16, N_("Last cleaning"), N_("In progress...")),
+        section_of(N_("Wiper position")),
+    };
+    banc::page("essuyeur", lines_page, l);
+    l.items = {
+        row_of(img::move_16x16, N_("Place by hand\nMotors off, then measured"), nullptr),
+        row_of(img::move_16x16, N_("Save corner 1\nWhere the nozzle arrives"), "124.5 208.0"),
+        row_of(img::move_16x16, N_("Save corner 2\nThe opposite corner"), N_("To do")),
+        row_of(img::move_16x16, N_("Save height\nNozzle just touching the top"), N_("To do")),
+        row_of(img::nozzle_16x16, N_("Depth\nBelow the saved height"), "0.5 mm"),
+    };
+    banc::page("essuyeur-place", lines_page, l);
+    l.chrome = chrome_tab(N_("Chamber climate"), 3);
+    l.items = {
+        row_of(img::spool_16x16, N_("Material recipes\nChamber ceiling or slow cool-down"), nullptr, true, A::chevron),
+        section_of(N_("Slow cool-down")),
+        row_of(img::heatbed_16x16, N_("Slow cool-down\nBed drops in steps"), N_("Not running"), false),
+        row_of(img::heatbed_16x16, N_("Start now\nFrom the current bed temperature"), nullptr),
+        row_of(img::heatbed_16x16, N_("Step length\nMinutes between two steps"), "10 min"),
+    };
+    banc::page("climat", lines_page, l);
+    l.items[2] = row_of(img::heatbed_16x16, N_("Slow cool-down\nTouch to stop it"), "80\xC2\xB0""C, 3 min");
+    banc::page("climat-en-cours", lines_page, l);
 }
 
 TEST_CASE("od3d banc: pen mode guide (T129)") {

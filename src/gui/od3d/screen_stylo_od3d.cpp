@@ -5,6 +5,7 @@
 #include "screen_printing_od3d.hpp"
 #include "sleep_gui_od3d.hpp"
 #include "spinner_od3d.hpp"
+#include "stylo_steps_od3d.hpp"
 #include "value_editor_od3d.hpp"
 
 #include <algorithm>

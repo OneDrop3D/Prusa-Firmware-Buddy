@@ -67,17 +67,17 @@ namespace {
         cut_count,
     };
 
-    /// MMU inactif : coupé dans les réglages (attendre n'y change rien) ou pas encore prêt (audit du 22/12, n° 91)
-    const char *mmu_why() {
-        return atelier::mmu_enabled() ? ui::why::mmu : ui::why::mmu_off;
-    }
-
     bool mmu_ready() {
         const auto state = MMU2::xState(marlin_vars().mmu2_state.get());
         return state != MMU2::xState::Connecting && state != MMU2::xState::Bootloader;
     }
 
 #if HAS_MMU2()
+    /// MMU inactif : coupé dans les réglages (attendre n'y change rien) ou pas encore prêt (audit du 22/12, n° 91)
+    const char *mmu_why() {
+        return atelier::mmu_enabled() ? ui::why::mmu : ui::why::mmu_off;
+    }
+
     /// Emplacement de la tuile « Press. adv. » (F4) : celui de la buse, sinon le premier qui a une matière
     std::optional<uint8_t> pa_slot() {
         if (const auto tool = VirtualToolIndex::currently_selected_opt()) {

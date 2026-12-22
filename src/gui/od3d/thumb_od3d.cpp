@@ -11,7 +11,6 @@
 
 #include <sys/stat.h>
 #include <timing.h>
-#include <transfers/changed_path.hpp>
 
 namespace od3d {
 
@@ -47,9 +46,9 @@ State Thumb::Prep::state(print_info::FileInfo *info) const {
     return thumb_store::state(key, time, size, info);
 }
 
-void Thumb::show(const char *path, uint32_t time, print_info::FileInfo *info) {
-    at.prep.key = thumb_store::key(path, time);
-    at.prep.time = time;
+void Thumb::show(const char *path, FileStamp stamp, print_info::FileInfo *info) {
+    at.prep.key = thumb_store::key(path, stamp.time, stamp.bytes);
+    at.prep.time = stamp.time;
     at.look(info);
     Invalidate();
 }
@@ -98,36 +97,34 @@ void Thumb::unconditionalDraw() {
 }
 
 namespace {
-    uint32_t known_key = 0, known_time = 0; ///< dernier fichier dont un écran a donné la date (thumb_store::key(chemin, 0))
-    uint32_t known_changes = 0; ///< ce que le réseau avait changé sur la clé : un envoi de plus, la date n'est plus sûre
-
-    uint32_t usb_changes() {
-        return transfers::ChangedPath::instance.change_chain_hash("/usb");
-    }
+    uint32_t known_path = 0; ///< dernier fichier dont un écran a donné la date (thumb_store::key(chemin, 0, 0))
+    FileStamp known;
+    uint32_t known_changes = 0; ///< file_list::usb_changes() d'alors : un envoi de plus, elle n'est plus sûre
 } // namespace
 
-void remember_time(const char *path, uint32_t time) {
-    known_key = time ? thumb_store::key(path, 0) : 0;
-    known_time = time;
-    known_changes = usb_changes();
+void remember_stamp(const char *path, FileStamp stamp) {
+    known_path = thumb_store::key(path, 0, 0);
+    known = stamp;
+    known_changes = file_list::usb_changes();
 }
 
-uint32_t remembered_time(const char *path) {
-    return known_key && known_key == thumb_store::key(path, 0) && known_changes == usb_changes() ? known_time : 0;
+FileStamp remembered_stamp(const char *path) {
+    return known_path == thumb_store::key(path, 0, 0) && known_changes == file_list::usb_changes() ? known : FileStamp {};
 }
 
-uint32_t file_time(const char *path) {
-    if (const uint32_t known = remembered_time(path)) {
-        return known;
+FileStamp file_stamp(const char *path) {
+    if (const FileStamp stamp = remembered_stamp(path)) {
+        return stamp;
     }
-    const auto item = file_list::find(path);
-    const uint32_t listed = item ? item->time : 0;
-    return listed || print_uses_usb() ? listed : read_time(path);
+    if (const auto item = file_list::find(path)) {
+        return { item->time, item->size };
+    }
+    return print_uses_usb() ? FileStamp {} : read_stamp(path);
 }
 
-uint32_t read_time(const char *path) {
+FileStamp read_stamp(const char *path) {
     struct stat st;
-    return ::stat(path, &st) == 0 ? uint32_t(st.st_mtime) : 0;
+    return ::stat(path, &st) == 0 ? FileStamp { uint32_t(st.st_mtime), uint32_t(st.st_size) } : FileStamp {};
 }
 
 } // namespace od3d

@@ -20,7 +20,8 @@ constexpr Turn turn(int i, int n) {
                                                : Turn { uint8_t(i - n), true };
 }
 
-/// ~2,6 Ko, dans un bloc du tas : l'interface le remplit et lit result entre deux tranches, la tâche de fond l'a pendant
+/// Dans un bloc du tas, suivi des sommes du réducteur (cells) : l'interface le remplit et lit result entre deux tranches, la
+/// tâche de fond l'a pendant
 template <class Source>
 struct Work {
     enum class Result : uint8_t {
@@ -30,8 +31,13 @@ struct Work {
         refused, ///< la flash externe n'en veut pas
     };
 
-    explicit Work(size_t read_buffer)
-        : source(read_buffer) {}
+    Work(size_t read_buffer, std::span<thumb::Cell> cells)
+        : source(read_buffer, cells) {}
+
+    /// Octets des sommes : la plus large image du fichier préparé
+    static constexpr size_t cells_bytes(bool big) {
+        return thumb::width(big ? ThumbSize::home : ThumbSize::grid) * sizeof(thumb::Cell);
+    }
 
     std::array<char, filename_defs::path_buffer_size> path {};
     uint32_t key = 0, time = 0;

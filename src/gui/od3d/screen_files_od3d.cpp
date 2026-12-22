@@ -177,8 +177,8 @@ namespace {
 
 } // namespace
 
-void open_preview(const char *path, const char *name, uint32_t time) {
-    remember_time(path, time);
+void open_preview(const char *path, const char *name, FileStamp stamp) {
+    remember_stamp(path, stamp);
     auto &buffer = ScreenPreview::path;
     const size_t len = strlcpy(buffer.data(), path, buffer.size());
     // P-05 : le nom affiché rangé après le chemin, dans le même tampon (0 octet de plus) ; vide s'il n'y tient pas en
@@ -227,9 +227,9 @@ void release_file_caches() {
 }
 
 std::optional<FileInfo> cached_file_info(const char *path) {
-    const uint32_t time = file_time(path);
+    const FileStamp stamp = file_stamp(path);
     FileInfo info;
-    if (time && thumb_store::state(thumb_store::key(path, time), time, ThumbSize::grid, &info) != thumb_store::State::absent) {
+    if (stamp && thumb_store::state(thumb_store::key(path, stamp.time, stamp.bytes), stamp.time, ThumbSize::grid, &info) != thumb_store::State::absent) {
         return info;
     }
     return std::nullopt;
@@ -492,7 +492,7 @@ void ScreenFiles::load(bool reuse) {
 }
 
 void ScreenFiles::fill() {
-    wanted = ready_logged = false;
+    images_wanted = ready_logged = false;
     shown_ms = ticks_ms();
 
     const int count = item_count();
@@ -584,6 +584,10 @@ bool ScreenFiles::entry_path(const FileTile &t, std::span<char> out) const {
     return path_at(t.view_index, out);
 }
 
+FileStamp ScreenFiles::stamp_at(uint8_t index_in_view) const {
+    return { uint32_t(folder.page().time_at(index_in_view)), folder.page().size_at(index_in_view) };
+}
+
 const char *ScreenFiles::display_name(const FileTile &t) const {
     return folder.page().display_name_at(t.view_index).first;
 }
@@ -618,7 +622,7 @@ void ScreenFiles::open(const FileTile &t) {
     switch (t.kind) {
     case FileTile::Kind::file:
         if (entry_path(t, path)) {
-            open_preview(path.data(), display_name(t), uint32_t(folder.page().time_at(t.view_index))); // P-05 : le nom long connu, pas relu sur la clé
+            open_preview(path.data(), display_name(t), stamp_at(t.view_index)); // P-05 : le nom long connu, pas relu sur la clé
         }
         break;
     case FileTile::Kind::folder:
@@ -664,7 +668,7 @@ bool ScreenFiles::knob(const FileTile &tile, int step) {
     fling = 0;
     scroll_to(view_after->first);
     tiles[view_after->focus - view_after->first].SetFocus();
-    wanted = false; // la carte ciblée d'abord
+    images_wanted = false; // la carte ciblée d'abord
     sound::play(SoundType::encoder_move);
     return true;
 }
@@ -674,7 +678,7 @@ void ScreenFiles::show_file(const FileTile &t) {
     std::array<char, filename_defs::path_buffer_size> path;
     FileInfo info;
     if (t.kind == FileTile::Kind::file && entry_path(t, path)) {
-        thumbs[t.index].show(path.data(), uint32_t(folder.page().time_at(t.view_index)), &info);
+        thumbs[t.index].show(path.data(), stamp_at(t.view_index), &info);
     } else {
         thumbs[t.index].hide();
     }
@@ -692,7 +696,7 @@ void ScreenFiles::want_images() {
         if (!e || e->type != FileSort::EntryType::FILE || size_t(snprintf(room.data(), room.size(), "%s/%s", dir.data(), e->canonical)) >= room.size()) {
             return;
         }
-        wants[n++] = { room.data(), uint32_t(e->time), ThumbSize::grid };
+        wants[n++] = { room.data(), uint32_t(e->time), e->size, ThumbSize::grid };
         used += strlen(room.data()) + 1;
     };
     const window_t *const focused = get_focused_child_window();
@@ -713,8 +717,8 @@ void ScreenFiles::want_images() {
 }
 
 void ScreenFiles::refresh_images() {
-    if (!wanted) {
-        wanted = true;
+    if (!images_wanted) {
+        images_wanted = true;
         want_images();
     }
     for (const FileTile &t : tiles) {
@@ -1016,16 +1020,16 @@ ScreenPreview::~ScreenPreview() {
 }
 
 void ScreenPreview::load_info() {
-    const uint32_t time = file_time(path.data());
+    const FileStamp stamp = file_stamp(path.data());
     info = {};
-    thumb.show(path.data(), time, &info); // image et métadonnées préparées d'avance, sans lire la clé
+    thumb.show(path.data(), stamp, &info); // image et métadonnées préparées d'avance, sans lire la clé
     model.waiting = thumb.waiting();
     unread = thumb.absent() && print_uses_usb();
     if (thumb.absent()) {
         info = read_file_info(path.data());
     }
     // Celle d'ici si elle manque, et celle de l'écran Impression : elle est prête quand il s'ouvre
-    thumb_prep::want(std::array<thumb_prep::Want, 2> { { { path.data(), time, ThumbSize::grid }, { path.data(), time, ThumbSize::printing } } });
+    thumb_prep::want(std::array<thumb_prep::Want, 2> { { { path.data(), stamp.time, stamp.bytes, ThumbSize::grid }, { path.data(), stamp.time, stamp.bytes, ThumbSize::printing } } });
     read_mount = usb_mount(); // après la lecture : elle monte la clé
     read_changes = usb_changes();
     // Rien de lu : un fichier sans métadonnées, ou qui ne s'ouvre pas (abîmé, effacé) ?
@@ -1428,7 +1432,7 @@ void ScreenPreview::windowEvent(window_t *sender, GUI_event_t event, void *param
         if (!print_uses_usb() && !sleep::screen_off() && (unread || usb_mount() != read_mount || usb_changes() != read_changes)) {
             // PAGES-7 : ouvert pendant un envoi ou une impression, la clé est libre maintenant. Une seule fois (load_info) : un
             // fichier illisible reste vide. Sur place : la vitesse et le maillage choisis restent
-            remember_time(path.data(), read_time(path.data())); // la liste peut dater d'avant l'envoi
+            remember_stamp(path.data(), read_stamp(path.data())); // la liste peut dater d'avant l'envoi
             load_info();
             if (model.pen) {
                 zones[PreviewModel::tag_print].SetFocus(); // l'option qui l'avait est cachée

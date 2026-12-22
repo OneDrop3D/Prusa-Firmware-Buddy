@@ -141,6 +141,7 @@ namespace {
     constexpr size_t name_columns = home_name.Width() / style::char_w(style::font_body);
     decltype(HomeModel::facts) file_facts {}; ///< sa durée et son poids
     bool facts_read = false;
+    bool print_file = false; ///< file_path est le fichier de l'impression, pas le dernier de la clé
 
     /// @param latest chemin du dernier fichier, nullptr s'il n'y en a pas ; @return il a changé
     bool set_file(bool usb, const char *latest) {
@@ -166,12 +167,13 @@ namespace {
     }
 
     /// La carte montre l'impression en cours : son fichier à la place du dernier de la clé, qui sera recherché après elle
-    /// (file_state remis à no_usb). Nom et chemin déjà connus de Prusa : la clé, prise par l'impression, n'est pas lue.
+    /// (print_file). Nom et chemin déjà connus de Prusa : la clé, prise par l'impression, n'est pas lue.
     /// @return le fichier a changé
     bool set_print_file() {
         const char *path = GCodeInfo::getInstance().GetGcodeFilepath();
         text::file_name(GCodeInfo::getInstance().GetGcodeFilename(), true, file_name.data(), file_name.size(), file_name.size() - 1);
         file_state = HomeModel::File::file;
+        print_file = true;
         if (strcmp(path, file_path.data()) == 0) {
             return false;
         }
@@ -366,7 +368,7 @@ bool ScreenHome::file_stale() const {
     if (!usb_inserted) {
         return file_state != HomeModel::File::no_usb; // retirée pendant une impression : oubliée après elle
     }
-    return file_state == HomeModel::File::no_usb || usb_mount() != scanned_mount || usb_changes() != scanned_changes;
+    return print_file || file_state == HomeModel::File::no_usb || usb_mount() != scanned_mount || usb_changes() != scanned_changes;
 }
 
 void ScreenHome::refresh_file() {
@@ -383,6 +385,9 @@ void ScreenHome::refresh_file() {
     }
     std::array<char, filename_defs::path_buffer_size> latest;
     const bool found = usb_inserted && screen_home_data_t::find_latest_gcode(latest.data(), latest.size());
+    if (std::exchange(print_file, false)) {
+        file_path[0] = '\0'; // même si c'est le même fichier : son nom se recoupe sur deux lignes
+    }
     scanned_mount = usb_mount(); // après la lecture : elle monte la clé
     scanned_changes = usb_changes();
     if (set_file(usb_inserted, found ? latest.data() : nullptr) || changed) {
@@ -496,9 +501,8 @@ void ScreenHome::follow_print() {
     if (const bool printing = print_active(); printing != model.printing) {
         model.printing = printing;
         if (!printing) {
-            file_state = HomeModel::File::no_usb; // le dernier fichier de la clé est recherché au prochain tour (file_stale)
-            file_path[0] = file_name[0] = '\0';
-            file_facts = model.facts = {};
+            file_facts = model.facts = {}; // le fichier imprimé reste sur la carte jusqu'à la recherche du dernier (file_stale)
+            facts_read = false;
         } else if (set_print_file()) {
             model.no_thumb = false;
             thumb.reset();

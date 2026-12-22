@@ -38,6 +38,8 @@
 #include <option/has_mmu2.h>
 #include <option/has_toolchanger.h>
 #include <option/has_indx.h>
+#include <option/has_input_shaper_calibration.h>
+#include <option/has_phase_stepping_calibration.h>
 #if HAS_INDX()
     #include <config_store/store_instance.hpp>
     #include <selftest_result.hpp>
@@ -845,12 +847,29 @@ void show_notice(const string_view_utf8 &text, bool reason) {
 }
 
 namespace {
-    /// La machine à états de Prusa du dessus. UI-05 : Load_unload compte pour ce qu'elle couvre (l'impression, ou rien) :
-    /// une étape du filament n'ouvre plus rien (bandeau d'état), seules ses questions et ses erreurs ouvrent une feuille
+    /// Cette machine à états prend-elle l'écran ? Non pour Load_unload (UI-05 : une étape du filament n'ouvre plus rien, seules
+    /// ses questions et ses erreurs ouvrent une feuille) ; ni pour une origine ou un palpage, qui n'attend jamais l'utilisateur
+    /// et dont la fin fermait la question ouverte ; ni pour un assistant de Prusa que la série de calibration cache
+    /// (FSMAssistantDef::hidden) (audit du 22/12, n° 56)
+    bool takes_screen(ClientFSM fsm) {
+#if HAS_PHASE_STEPPING_CALIBRATION()
+        if (fsm == ClientFSM::PhaseSteppingCalibration) {
+            return !calibration_series_running();
+        }
+#endif
+#if HAS_INPUT_SHAPER_CALIBRATION()
+        if (fsm == ClientFSM::InputShaperCalibration) {
+            return !calibration_series_running();
+        }
+#endif
+        return fsm != ClientFSM::Load_unload && fsm != ClientFSM::Wait;
+    }
+
+    /// La machine à états de Prusa du dessus ; celle qui ne prend pas l'écran compte pour ce qu'elle couvre (l'impression, ou rien)
     std::optional<ClientFSM> fsm_top_type() {
         return marlin_vars().peek_fsm_states([](const auto &states) -> std::optional<ClientFSM> {
             const auto top = states.get_top();
-            if (top && top->fsm_type == ClientFSM::Load_unload) {
+            if (top && !takes_screen(top->fsm_type)) {
                 return states.is_active(ClientFSM::Printing) ? std::optional(ClientFSM::Printing) : std::nullopt;
             }
             return top ? std::optional(top->fsm_type) : std::nullopt;
@@ -878,15 +897,15 @@ std::optional<point_ui16_t> finger_on([[maybe_unused]] const window_t *parent) {
 }
 
 void loop_until_closed_or_fsm() {
-    const auto opened_over = fsm_top_type();
-    const auto waiting_at_open = waiting_phase(); // une question refermée avant d'ouvrir la feuille ne la ferme pas
-    Screens::Access()->gui_loop_until_dialog_closed([opened_over, waiting_at_open] {
+    // asked : une question refermée avant d'ouvrir la feuille ne la ferme pas ; la même, posée de nouveau, si
+    Screens::Access()->gui_loop_until_dialog_closed([opened_over = fsm_top_type(), asked = waiting_phase()]() mutable {
         // UI-05 : fermée par une autre machine à états, ou par une question ou une erreur de Prusa qui arrive (sous une
         // feuille, DialogHandler ne tourne pas) ; plus par un changement d'outil, qui fermait l'éditeur de valeur
         const auto waiting = waiting_phase();
-        if (fsm_top_type() != opened_over || (waiting && waiting != waiting_at_open)) {
+        if (fsm_top_type() != opened_over || (waiting && waiting != asked)) {
             Screens::Access()->close_dialog(); // DialogHandler::Loop ouvre l'écran de Prusa ou la feuille au tour suivant
         }
+        asked = waiting;
     });
 }
 

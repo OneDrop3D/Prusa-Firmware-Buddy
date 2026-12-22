@@ -65,7 +65,7 @@ HomeModel example_single() {
     HomeModel m = base();
     m.mmu = true;
     m.spool_count = 1;
-    m.spools[0] = spool(Color::from_raw(0xD7263D), 70, "PETG", "Charg\xC3\xA9", Tone::accent); // style: teinte de bobine d'exemple
+    m.spools[0] = spool(Color::from_raw(0xD7263D), 70, "PETG", "Charg\xC3\xA9 \xC2\xB7 ~640 g", Tone::accent); // style: teinte de bobine d'exemple
     m.file = HomeModel::File::no_file;
     m.facts = {};
     m.chrome.focus = HomeModel::tag_spool0;

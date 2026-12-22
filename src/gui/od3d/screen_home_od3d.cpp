@@ -155,10 +155,8 @@ namespace {
             strlcpy(file_path.data(), latest, file_path.size());
             std::array<char, filename_defs::filename_buffer_size> lfn;
             get_LFN(lfn.data(), lfn.size(), file_path.data());
-            if (char *dot = strrchr(lfn.data(), '.'); dot && dot != lfn.data()) {
-                *dot = '\0'; // sans « .bgcode »
-            }
-            text::file_name(lfn.data(), false, file_name.data(), file_name.size() - 1, file_name.size() - 1);
+            // Le même nom court que dans la grille ; une place de moins pour la coupure de split_name()
+            print_info::part_name(lfn.data(), false, false, std::span(file_name).first(file_name.size() - 1), 2 * name_columns);
             split_name(file_name, name_columns);
         }
         file_facts = {};
@@ -171,7 +169,7 @@ namespace {
     /// @return le fichier a changé
     bool set_print_file() {
         const char *path = GCodeInfo::getInstance().GetGcodeFilepath();
-        text::file_name(GCodeInfo::getInstance().GetGcodeFilename(), true, file_name.data(), file_name.size(), file_name.size() - 1);
+        print_info::part_name(GCodeInfo::getInstance().GetGcodeFilename(), false, false, file_name, name_columns);
         file_state = HomeModel::File::file;
         print_file = true;
         if (strcmp(path, file_path.data()) == 0) {

@@ -17653,3 +17653,36 @@ msgstr "Garder la mesure"
 #, c-format
 msgid "Slot %d · PA value"
 msgstr "Empl. %d · Avance PA"
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "Reading the USB drive..."
+msgstr "Lecture de la clé USB..."
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "USB drive unreadable"
+msgstr "Clé USB illisible"
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "Trying again. If it lasts, unplug the drive and plug it back in."
+msgstr "Nouvel essai. Si ça dure, débranchez puis rebranchez la clé."
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "A file is arriving"
+msgstr "Un fichier arrive"
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "The list comes back when the upload ends."
+msgstr "La liste revient à la fin de l'envoi."
+
+#: src/gui/od3d/screen_spool_calib_od3d.cpp
+msgid "Measured: this spool prints well even at the lowest temperature."
+msgstr ""
+"Mesuré : cette bobine s'imprime bien même à la température la plus basse."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Impossible place:\n"
+"corners or height"
+msgstr ""
+"Place impossible :\n"
+"coins ou hauteur"

@@ -14371,10 +14371,6 @@ msgstr ""
 msgid "Reset the whole preset to the Prusa values? Your values are lost."
 msgstr "Vrátit celou předvolbu na hodnoty Prusa? Vaše hodnoty se ztratí."
 
-"Tiskárna s MMU během jeho USB aktualizace nekomunikuje: žádný filament by se"
-" nezavedl. Otevřete tu obrazovku znovu ze záhlaví, stiskněte Konec a spusťte"
-" tisk znovu."
-
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid ""
 "Nozzle wiper\n"
@@ -17767,3 +17763,35 @@ msgstr "Nechat měření"
 #, c-format
 msgid "Slot %d · PA value"
 msgstr "Pozice %d · PA"
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "Reading the USB drive..."
+msgstr "Čtení USB disku..."
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "USB drive unreadable"
+msgstr "USB disk nelze číst"
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "Trying again. If it lasts, unplug the drive and plug it back in."
+msgstr "Zkouší se znovu. Pokud to trvá, disk odpojte a připojte."
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "A file is arriving"
+msgstr "Přichází soubor"
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "The list comes back when the upload ends."
+msgstr "Seznam se vrátí po nahrání."
+
+#: src/gui/od3d/screen_spool_calib_od3d.cpp
+msgid "Measured: this spool prints well even at the lowest temperature."
+msgstr "Změřeno: cívka tiskne dobře i při nejnižší teplotě."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Impossible place:\n"
+"corners or height"
+msgstr ""
+"Nemožné místo:\n"
+"rohy nebo výška"

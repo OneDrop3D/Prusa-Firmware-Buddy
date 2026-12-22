@@ -14627,10 +14627,6 @@ msgstr ""
 "¿Restablecer todo el preajuste a los valores de Prusa? Se perderán tus "
 "valores."
 
-"La impresora no habla con la MMU durante su actualización USB: no se "
-"cargaría ningún filamento. Vuelva a abrir esa pantalla desde la cabecera, "
-"pulse Terminar y reinicie la impresión."
-
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid ""
 "Nozzle wiper\n"
@@ -18035,3 +18031,35 @@ msgstr "Mantener la medida"
 #, c-format
 msgid "Slot %d · PA value"
 msgstr "Ranura %d · PA"
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "Reading the USB drive..."
+msgstr "Leyendo el USB..."
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "USB drive unreadable"
+msgstr "USB ilegible"
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "Trying again. If it lasts, unplug the drive and plug it back in."
+msgstr "Nuevo intento. Si sigue, desconecta el USB y vuelve a conectarlo."
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "A file is arriving"
+msgstr "Llega un archivo"
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "The list comes back when the upload ends."
+msgstr "La lista vuelve al terminar el envío."
+
+#: src/gui/od3d/screen_spool_calib_od3d.cpp
+msgid "Measured: this spool prints well even at the lowest temperature."
+msgstr "Medido: esta bobina imprime bien incluso a la temperatura mínima."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Impossible place:\n"
+"corners or height"
+msgstr ""
+"Lugar imposible:\n"
+"esquinas o altura"

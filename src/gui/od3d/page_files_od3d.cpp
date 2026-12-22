@@ -96,9 +96,15 @@ namespace {
     }
 
     ui::Text wait_text(FileGridModel::Wait wait) {
-        return wait == FileGridModel::Wait::upload    ? ui::tr(N_("USB drive busy: upload in progress"))
-            : wait == FileGridModel::Wait::unreadable ? ui::tr(N_("USB drive unreadable, retrying"))
-                                                      : ui::tr(N_("Loading"));
+        return wait == FileGridModel::Wait::upload    ? ui::tr(N_("A file is arriving"))
+            : wait == FileGridModel::Wait::unreadable ? ui::tr(N_("USB drive unreadable"))
+                                                      : ui::tr(N_("Reading the USB drive..."));
+    }
+
+    ui::Text wait_help(FileGridModel::Wait wait) {
+        return wait == FileGridModel::Wait::upload    ? ui::tr(N_("The list comes back when the upload ends."))
+            : wait == FileGridModel::Wait::unreadable ? ui::tr(N_("Trying again. If it lasts, unplug the drive and plug it back in."))
+                                                      : ui::Text {};
     }
 
 } // namespace
@@ -106,8 +112,12 @@ namespace {
 void draw_file_grid(ui::Canvas &c, const FileGridModel &m) {
     c.background(ui::Ground::page);
     if (m.usb && m.wait != FileGridModel::Wait::none) { // dans un sous-dossier, « Retour » au-dessus
-        const Rect16 free = m.count ? layout::bottom(style::page, style::page.Height() / 2) : style::page;
-        ui::label(c, layout::centered(free, free.Width(), style::line_h(style::font_title)), wait_text(m.wait), ui::fit(c, wait_text(m.wait), free.Width()), style::text_soft, Align_t::Center());
+        if (m.count) {
+            const Rect16 free = layout::bottom(style::page, style::page.Height() / 2);
+            ui::label(c, layout::centered(free, free.Width(), style::line_h(style::font_title)), wait_text(m.wait), ui::fit(c, wait_text(m.wait), free.Width()), style::text_soft, Align_t::Center());
+        } else {
+            empty_state(c, img::usb_20x16, wait_text(m.wait), wait_help(m.wait));
+        }
     } else if (m.count == 0) {
         if (m.usb) {
             empty_state(c, img::print_16x16, ui::tr(N_("No printable file")), ui::tr(N_("Copy a .bgcode file to the USB drive, or send it over the network.")));

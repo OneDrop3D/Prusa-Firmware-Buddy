@@ -73,10 +73,11 @@ namespace {
             if (i) {
                 c.fill(layout::top(r, style::line_w), style::line);
             }
-            const style::Tone tone = a.info ? style::Tone::neutral : style::Tone::warning;
-            ui::tone_icon(c, { int16_t(r.Left() + style::gap_s), int16_t(r.Top() + (r.Height() - style::icon) / 2) }, tone);
-            const Rect16 text = preview::alert_text(r, a.opens);
-            ui::paragraph(c, layout::centered(text, text.Width(), a.lines * style::line_h(style::font_body)), a.text, style::font_body, a.info ? style::text_soft : style::tone_text(tone), a.lines);
+            if (!a.info) {
+                ui::tone_icon(c, { int16_t(r.Left() + style::gap_s), int16_t(r.Top() + (r.Height() - style::icon) / 2) }, style::Tone::warning);
+            }
+            const Rect16 text = preview::alert_text(r, a.opens, a.info);
+            ui::paragraph(c, layout::centered(text, text.Width(), a.lines * style::line_h(style::font_body)), a.text, style::font_body, a.info ? style::text_soft : style::tone_text(style::Tone::warning), a.lines);
         }
     }
 

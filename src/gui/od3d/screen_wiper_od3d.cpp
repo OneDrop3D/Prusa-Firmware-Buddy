@@ -60,7 +60,7 @@ namespace {
     // Pourquoi une ligne est éteinte : deux lignes de ui::why::notice_columns caractères
     constexpr const char *type_first = N_("Choose a wiper\ntype first");
     constexpr const char *place_first = N_("Save the wiper\nposition first");
-    constexpr const char *place_wrong = N_("Impossible place:\ncheck the corners");
+    constexpr const char *place_wrong = N_("Impossible place:\ncorners or height");
     constexpr const char *not_for_prusa = N_("Not needed with\nthe Prusa brush");
     constexpr const char *bed_only = N_("Only for a wiper\non the bed");
     constexpr const char *no_rows = N_("No row\nsaved");

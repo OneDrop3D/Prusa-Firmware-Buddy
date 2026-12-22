@@ -140,13 +140,16 @@ namespace preview {
         }
         return Rect16(left().Left(), y, left().Width(), alert_h(m.alerts[i].lines));
     }
-    /// Son texte, entre le triangle et le chevron
-    constexpr Rect16 alert_text(Rect16 alert, bool opens) {
+    /// Son texte, entre le triangle et le chevron ; une information n'a ni l'un ni l'autre
+    constexpr Rect16 alert_text(Rect16 alert, bool opens, bool info) {
+        if (info) {
+            return alert;
+        }
         const Rect16 text = layout::after(alert, style::gap_s + style::icon, style::gap_s);
         return opens ? layout::before(text, style::gap_s + ui::accessory_w(ui::Accessory::chevron), style::gap_s) : text;
     }
-    inline constexpr size_t alert_columns(bool opens) {
-        return alert_text(left(), opens).Width() / style::char_w(style::font_body);
+    inline constexpr size_t alert_columns(bool opens, bool info) {
+        return alert_text(left(), opens, info).Width() / style::char_w(style::font_body);
     }
     /// Option i de la colonne de droite : Vitesse, Plateau, Absorption, Stabilisation
     constexpr Rect16 option(uint8_t i) {
@@ -187,7 +190,7 @@ namespace preview {
 
     static_assert(summary().Width() >= 13 * style::char_w(style::font_body), "« 38 g · 12.6 m » à droite de la vignette");
     static_assert(alerts(5).Height() >= alert_h(2), "le pire cas (5 emplacements du MMU, ou 2 colonnes de 4 de l'INDX) laisse encore une alerte de deux lignes");
-    static_assert(alerts(1).Height() >= PreviewModel::max_alerts * alert_h(2) && alert_columns(true) >= 20, "trois alertes de deux lignes sous une seule bobine");
+    static_assert(alerts(1).Height() >= PreviewModel::max_alerts * alert_h(2) && alert_columns(true, false) >= 20, "trois alertes de deux lignes sous une seule bobine");
     static_assert(option(0).Height() >= style::h_button && option(3).Height() >= style::h_button && option(3).Top() + option(3).Height() <= upper().Top() + upper().Height());
     static_assert(print(true, true).Width() >= 2 * style::pad_s + style::icon + 8 * style::char_w(style::font_body), "« Imprimer » avec son icône");
 } // namespace preview

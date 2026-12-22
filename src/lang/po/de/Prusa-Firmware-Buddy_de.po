@@ -14695,8 +14695,6 @@ msgstr ""
 "Die ganze Vorgabe auf die Prusa-Werte zurücksetzen? Eigene Werte gehen "
 "verloren."
 
-" Beenden und starten Sie den Druck neu."
-
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid ""
 "Nozzle wiper\n"
@@ -18103,3 +18101,35 @@ msgstr "Messung behalten"
 #, c-format
 msgid "Slot %d · PA value"
 msgstr "Slot %d · PA-Wert"
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "Reading the USB drive..."
+msgstr "USB-Stick wird gelesen..."
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "USB drive unreadable"
+msgstr "USB-Stick unlesbar"
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "Trying again. If it lasts, unplug the drive and plug it back in."
+msgstr "Neuer Versuch. Falls es anhält: Stick abziehen, neu einstecken."
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "A file is arriving"
+msgstr "Datei kommt an"
+
+#: src/gui/od3d/page_files_od3d.cpp
+msgid "The list comes back when the upload ends."
+msgstr "Die Liste kommt nach dem Senden zurück."
+
+#: src/gui/od3d/screen_spool_calib_od3d.cpp
+msgid "Measured: this spool prints well even at the lowest temperature."
+msgstr "Gemessen: Die Spule druckt auch bei der tiefsten Temperatur gut."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Impossible place:\n"
+"corners or height"
+msgstr ""
+"Ort unmöglich:\n"
+"Ecken oder Höhe"

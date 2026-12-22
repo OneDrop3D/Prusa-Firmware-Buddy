@@ -46,6 +46,7 @@ struct MoveModel {
     std::array<char, 24> position {}; ///< « X125.0 Y110.0 »
     uint8_t step = 2; ///< pas choisi (0.1, 1, 10, 50 mm)
     bool head_known = false; ///< X et Y ont leur origine : réticule et point
+    bool busy = false; ///< un G-code tourne, l'origine sans doute : le plan ne se touche pas
     point_i16_t head {}; ///< centre du point, en pixels (move::pixel_x, pixel_y)
     int16_t bed_x_mm = 250, bed_y_mm = 220; ///< plateau (X_BED_SIZE, Y_BED_SIZE) : la grille
 };

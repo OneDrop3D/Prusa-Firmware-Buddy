@@ -109,7 +109,7 @@ HomeModel example_mmu_starting() {
     }
     m.mmu_enabled = false;
     set(m.temps_sub, "Plateau 100/110\xC2\xB0");
-    m.file = HomeModel::File::no_file;
+    m.file = HomeModel::File::reading; // à l'allumage, la clé déjà là
     m.facts = {};
     m.scene = false;
     m.chrome.focus = HomeModel::tag_control;

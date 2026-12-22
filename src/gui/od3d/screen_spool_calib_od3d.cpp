@@ -227,6 +227,9 @@ void ScreenSpoolCalib::show_note() {
     bool busy = false;
     int8_t percent = -1; // CAL-8 : comme l'écran du PA, un ton et l'avancement
     const bool mine = shown.slot == slot;
+    // « 180° ou moins » : below_min_temperature() n'avertit jamais, la note ne le promet pas
+    const bool at_floor = calib::record(slot).flags & calib::Record::temperature_floor;
+    constexpr const char *floor_text = N_("Measured: this spool prints well even at the lowest temperature.");
     if (shown_pending) {
         text = _("Starting...");
         busy = true;
@@ -262,7 +265,7 @@ void ScreenSpoolCalib::show_note() {
         text = _("Not while printing.");
         tone = style::Tone::warning;
     } else if (mine && shown.phase == calib::Phase::done) {
-        text = _("Measured and saved. You will be warned if a file prints this spool colder.");
+        text = at_floor ? _(floor_text) : _("Measured and saved. You will be warned if a file prints this spool colder.");
         tone = style::Tone::ok;
     } else if (mine && shown.phase == calib::Phase::failed && shown.error != calib::Error::not_loaded) {
         text = spool_calib_error_text(shown.error);
@@ -276,7 +279,7 @@ void ScreenSpoolCalib::show_note() {
         text = _("Load this spool into the nozzle to measure it.");
         tone = style::Tone::warning;
     } else if (calib::record(slot).has_min_temperature()) {
-        text = _("You will be warned if a file prints this spool colder.");
+        text = at_floor ? _(floor_text) : _("You will be warned if a file prints this spool colder.");
     } else {
         text = _("Finds the lowest temperature that still prints this spool well (8 to 12 min).");
     }

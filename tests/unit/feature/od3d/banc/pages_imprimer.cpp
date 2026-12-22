@@ -198,7 +198,7 @@ PreviewExample example_preview_no_usb() {
     p.m.slot_rows = 1;
     alert(p, "Bobine PLA au lieu\nde PETG", 2);
     alert(p, "CryoGrip Glacier :\n50\xC2\xB0 au lieu de 60\xC2\xB0", 2);
-    alert(p, "Pr\xC3\xA9r\xC3\xA9glage : Buse\n215\xC2\xB0", 2, false);
+    alert(p, "Pr\xC3\xA9r\xC3\xA9glage : Buse 215\xC2\xB0", 1, false);
     p.m.speed = ui::raw("Tr\xC3\xA8s rapide");
     p.m.speed_percent = ui::raw("160 %");
     p.m.plate = ui::raw("Prusa");
@@ -233,6 +233,7 @@ PreviewExample example_preview_printing() {
     PreviewExample p = example_preview();
     p.m.can_print = p.m.can_map = p.m.can_plate = false;
     p.m.why_not = ui::tr(N_("Print in progress"));
+    p.m.alerts[0].text = ui::raw("Bobine 2 : orange au\nlieu de noir"); // deux lignes : ce que laissent 5 bobines
     p.m.chrome.focus = PreviewModel::tag_speed;
     return p;
 }

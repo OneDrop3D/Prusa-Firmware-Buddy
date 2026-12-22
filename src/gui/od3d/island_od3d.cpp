@@ -17,6 +17,7 @@
 #include "screen_printing_od3d.hpp"
 #include "screen_speed_map_od3d.hpp"
 #include "screen_spool_calib_od3d.hpp"
+#include "screen_stylo_od3d.hpp"
 #include "screen_temperatures_od3d.hpp"
 #include "widgets_od3d.hpp"
 
@@ -441,7 +442,7 @@ Face face() {
                 break;
             }
         }
-        in.on_print_screen = Screens::Access()->IsScreenOpened<ScreenPrinting>();
+        in.on_print_screen = Screens::Access()->IsScreenOpened<ScreenPrinting>() || Screens::Access()->IsScreenOpened<ScreenStylo>(); // le guide a « Stylo 2 sur 4 » en titre
         in.print_percent = std::min<uint8_t>(vars.sd_percent_done, 100);
         if (const uint32_t left = vars.time_to_end; left != marlin_server::TIME_TO_END_INVALID) {
             in.print_minutes = static_cast<uint16_t>(std::min<uint32_t>((left + 59) / 60, no_time - 1));

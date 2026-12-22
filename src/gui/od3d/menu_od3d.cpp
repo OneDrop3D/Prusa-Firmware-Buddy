@@ -380,7 +380,10 @@ void enable_or_say(IWindowMenuItem &item, bool enabled, const char *why) {
     if (lock == locked.end()) {
         lock = locked.begin() + next_locked++ % locked.size();
     }
-    *lock = { &item, why };
+    if (lock->item != &item || lock->why != why) {
+        *lock = { &item, why };
+        item.InValidateLabel(); // elle est écrite sur la ligne
+    }
 }
 
 void lock_while_printing(IWindowMenuItem &item) {

@@ -311,9 +311,13 @@ void ScreenHome::refresh_file() {
     }
     // Peut-être une autre clé, ou un fichier renvoyé sous le même nom (PrusaSlicer) : une autre date, une autre image
     if (usb_inserted && !file_stale()) {
+        if (file_state == HomeModel::File::no_usb && model.file != HomeModel::File::reading) {
+            model.file = HomeModel::File::reading;
+            mark(home_file);
+        }
         return;
     }
-    const bool changed = usb_inserted;
+    const bool changed = usb_inserted || model.file == HomeModel::File::reading; // retirée avant d'être lue
     std::array<char, filename_defs::path_buffer_size> latest;
     std::array<char, filename_defs::filename_buffer_size> lfn;
     const bool found = usb_inserted && file_list::latest(latest, lfn);
@@ -434,7 +438,14 @@ void ScreenHome::update_temps() {
     }
     decltype(model.temps_sub) text {};
     StringBuilder sb(text);
-    if (heating) {
+    using Kind = ui::Status::Kind;
+    if (const Kind k = model.chrome.status.kind; k == Kind::busy || k == Kind::ask || k == Kind::failed) {
+        // Le bandeau d'état a pris la place des températures dans l'en-tête
+        sb.append_printf("%d\xC2\xB0 %d\xC2\xB0", t.nozzle, t.bed);
+        if (t.chamber >= 0) {
+            sb.append_printf(" %d\xC2\xB0", t.chamber);
+        }
+    } else if (heating) {
         sb.append_string_view(_(heating->name));
         sb.append_printf(" %d/%d\xC2\xB0", heating->current, heating->target);
     } else {

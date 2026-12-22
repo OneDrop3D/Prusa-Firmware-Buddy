@@ -126,7 +126,7 @@ namespace {
         const Rect16 inner = layout::inset(r, style::gap_s);
         if (!m.head_known) {
             constexpr uint8_t lines = 5;
-            ui::paragraph(c, layout::centered(inner, inner.Width(), lines * style::line_h(style::font_body)), ui::tr(N_("Position unknown: touch here to home")), style::font_body, style::text_soft, lines, Align_t::Center());
+            ui::paragraph(c, layout::centered(inner, inner.Width(), lines * style::line_h(style::font_body)), m.busy ? ui::tr(N_("Homing, please wait...")) : ui::tr(N_("Position unknown: touch here to home")), style::font_body, style::text_soft, lines, Align_t::Center());
             return;
         }
         constexpr int16_t grid_x_mm = 50, grid_y_mm = 55;

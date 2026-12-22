@@ -1272,10 +1272,10 @@ void ScreenPreview::fill_alerts() {
 #if HAS_MMU2()
     else if (wrong_colour >= 0) {
         const int s = slots[wrong_colour];
-        std::array<char, 16> colour;
-        std::array<char, 24> spool_text;
+        // Les couleurs seules : la matière est juste au-dessus, sur sa ligne ; avec elle, l'alerte prenait 3 lignes et ne tenait pas sous 5 bobines
+        std::array<char, 16> colour, spool_text;
         atelier::family_name(colour, info.tool(wrong_colour).family);
-        atelier::spool_name(spool_text, FilamentType::for_tool(VirtualToolIndex::from_raw(s)));
+        atelier::family_name(spool_text, spool_assign::read_spool(s).family);
         warn(single ? _("%s spool instead of %s").formatted(mismatch_params, spool_text.data(), colour.data())
                     : _("Spool %d: %s instead of %s").formatted(mismatch_params, s + 1, spool_text.data(), colour.data()),
             s);
@@ -1339,7 +1339,7 @@ void ScreenPreview::fill_alerts() {
         char *text = alert_text.data() + end;
         at[written] = uint16_t(end);
         warnings[written].copyToRAM(text, alert_text.size() - end);
-        lines[written] = text::wrap(text, preview::alert_columns(fixes[written] != fix_none));
+        lines[written] = text::wrap(text, preview::alert_columns(fixes[written] != fix_none, written >= alerts && !no_info));
         heights[written] = preview::alert_h(lines[written]);
         end += strlen(text) + 1;
         if (end == alert_text.size()) {

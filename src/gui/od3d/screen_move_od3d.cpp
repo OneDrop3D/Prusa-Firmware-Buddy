@@ -296,6 +296,10 @@ void ScreenMove::update() {
         mark(style::with_ring(move::key(MoveModel::tag_retract)));
     }
 
+    if (const bool busy = !xy_known && marlin_vars().is_processing.get(); busy != model.busy) {
+        model.busy = busy;
+        mark(move::map);
+    }
     const point_i16_t head { move::pixel_x(x, bed_x), move::pixel_y(y, bed_y) };
     if (xy_known != model.head_known || (xy_known && (head.x != model.head.x || head.y != model.head.y))) {
         if (xy_known != model.head_known) {

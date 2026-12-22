@@ -147,6 +147,11 @@ namespace {
                                                                                                    : ui::why::mmu;
     }
 
+    /// Étape 2 : le MMU attend le filament (pas pendant le déchargement d'abord : la consigne le dit)
+    bool waiting() {
+        return wizard.step == 2 && !wizard.unload_first && op_status::now().active;
+    }
+
     /// MMU-9 : étape 1, la bobine à retirer va encore jusqu'à la buse (déchargement annulé ou raté) : on ne peut pas la
     /// tirer par l'entrée du MMU. Pas pendant le déchargement : la consigne d'après reste lisible
     bool still_in_nozzle() {
@@ -269,8 +274,8 @@ void ScreenChangeSpool::layout(bool refocus) {
         const uint8_t step = i + 1;
         const bool skipped = (wizard.mode == SpoolChange::material && step < 3) || (wizard.mode == SpoolChange::insert && step == 1);
         model.steps[i] = { ui::tr(labels[i]), step == wizard.step ? Mark::current : skipped ? Mark::skipped
-                                                     : step < wizard.step                    ? Mark::done
-                                                                                             : Mark::todo };
+                : step < wizard.step                                                        ? Mark::done
+                                                                                            : Mark::todo };
     }
     const bool choose = wizard.step == 3;
     model.step = wizard.step;
@@ -308,7 +313,7 @@ void ScreenChangeSpool::layout(bool refocus) {
     zones[Tag::tag_cancel].move(change_spool::target(Tag::tag_cancel, model.partial));
 
     const bool primary_on = primary_allowed();
-    model.waiting = wizard.step == 2 && !wizard.unload_first && op_status::now().active;
+    model.waiting = waiting();
     wizard.shown_in_nozzle = still_in_nozzle(); // toujours relu : la boucle compare (MMU-9)
     StringViewUtf8Parameters<4> params;
     switch (wizard.step) {
@@ -345,13 +350,11 @@ void ScreenChangeSpool::layout(bool refocus) {
         } else {
             strlcpy(name, chosen.name.data(), sizeof(name));
         }
-        if (model.partial) {
-            strlcpy(done_name.data(), name, done_name.size()); // le poids choisi est écrit juste au-dessus
-        } else {
-            char weight_text[12];
+        char weight_text[12] = "";
+        if (!model.partial) { // sinon le bouton est plus étroit ; le poids choisi est écrit juste au-dessus
             spool_usage::format_weight(weight_text, sizeof(weight_text), wizard.net_g);
-            snprintf(done_name.data(), done_name.size(), "%s · %s", name, weight_text);
         }
+        snprintf(done_name.data(), done_name.size(), "%s%s%s", name, weight_text[0] ? " · " : "", weight_text);
         StringViewUtf8Parameters<36> done_params;
         _("Done · %s").formatted(done_params, done_name.data()).copyToRAM(primary_text);
         model.primary = ui::raw(primary_text.data());
@@ -362,8 +365,7 @@ void ScreenChangeSpool::layout(bool refocus) {
     }
     text::wrap(model.text.data(), change_spool::text_chars);
     model.primary_enabled = primary_on;
-    zones[Tag::tag_primary].enable(primary_on, primary_why());
-    zones[Tag::tag_partial].enable(model.partial && primary_on, primary_why());
+    enable_primary();
     mark(style::page_area);
 
     // Focus de départ (SPEC_G.md) : le bouton principal, ou la matière choisie à l'étape 3 (« Autre » compris, MMU-4).
@@ -372,8 +374,14 @@ void ScreenChangeSpool::layout(bool refocus) {
         return;
     }
     zones[choose ? Tag::tag_material0 + wizard.material : primary_on ? Tag::tag_primary
-                                                                    : Tag::tag_cancel]
+                                                                     : Tag::tag_cancel]
         .SetFocus();
+}
+
+void ScreenChangeSpool::enable_primary() {
+    const char *why = primary_why();
+    zones[Tag::tag_primary].enable(model.primary_enabled, why);
+    zones[Tag::tag_partial].enable(model.partial && model.primary_enabled, why);
 }
 
 void ScreenChangeSpool::finish(bool partial) {
@@ -437,12 +445,10 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
             layout(); // MMU-9 : le déchargement a fini, ou a échoué
         } else {
             // Le MMU peut redémarrer, une impression partir, l'attente du filament commencer ou finir
-            const bool waiting = wizard.step == 2 && !wizard.unload_first && op_status::now().active;
-            if (primary_allowed() != model.primary_enabled || waiting != model.waiting) {
+            if (primary_allowed() != model.primary_enabled || waiting() != model.waiting) {
                 layout(false);
             }
-            zones[Tag::tag_primary].enable(model.primary_enabled, primary_why()); // la raison peut changer sans que l'état change
-            zones[Tag::tag_partial].enable(model.partial && model.primary_enabled, primary_why());
+            enable_primary(); // la raison peut changer sans que l'état change
         }
         break;
 
@@ -650,14 +656,9 @@ void ScreenSpoolUsage::edit(uint8_t tag) {
         break;
     }
     case UsageTag::tag_full:
-        if (usage && usage->remaining_g < usage->net_g) {
-            // Un toucher à côté perdait le poids suivi, sans retour
-            std::array<char, 12> net;
-            print_info::format_grams(usage->net_g, net.data(), net.size());
-            StringViewUtf8Parameters<12> params;
-            if (confirm(_("Set the remaining weight to %s?\nThe weight counted so far is lost.").formatted(params, net.data()), style::Tone::danger)) {
-                spool_usage::set_remaining(slot, usage->net_g);
-            }
+        // Un toucher à côté perdait le poids suivi, sans retour
+        if (usage && usage->remaining_g < usage->net_g && confirm(_("Set back to 100%?\nThe weight counted so far is lost."), style::Tone::danger)) {
+            spool_usage::set_remaining(slot, usage->net_g);
         }
         break;
     default:

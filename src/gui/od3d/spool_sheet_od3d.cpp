@@ -118,7 +118,8 @@ namespace {
         SpoolSheetModel model;
         std::array<char, 32> pa_text {}; ///< « Avance PA 0.0350 » (F4), le libellé du bouton du PA
         std::array<char, 56> locked_text {}; ///< « Décharger · après l'impression »
-        SpoolSheetModel::Action main_ready {}; ///< l'action principale quand rien ne s'imprime
+        const char *main_label = nullptr; ///< l'action principale quand rien ne s'imprime (msgid), et son icône
+        const img::Resource *main_icon = nullptr;
         ui::Zone zones[SpoolSheetModel::tag_count];
         Choice main_choice = Choice::load;
         Choice pa_choice = Choice::calibrate;
@@ -156,7 +157,7 @@ namespace {
         }
 #if HAS_LOADCELL() && HAS_MMU2()
         // F4 : K mesuré de l'emplacement : « Avance PA 0.0350 », qui ouvre l'écran du PA, toujours (on y regarde la valeur et la
-        // courbe même pendant une impression). Sans mesure : « Calibrer le PA » (à faire si le PA de l'imprimante prime),
+        // courbe même pendant une impression). Sans mesure : « Calibrer l'avance PA » (à faire si le PA de l'imprimante prime),
         // la mesure en un clic, qui charge elle-même la bobine (MMU actif) ; pas pendant une autre mesure
         // K valable pour la buse et la matière (pa::measured), même peu sûr : l'écran du PA dit s'il sert
         const pa::Record rec = pa::record(index);
@@ -182,11 +183,12 @@ namespace {
         }
 #endif
 
-        main_ready = main;
+        main_label = main.label.chars;
+        main_icon = main.icon;
         {
             StringViewUtf8Parameters<40> params;
             std::array<char, 40> action;
-            _(main.label.chars).copyToRAM(action);
+            _(main_label).copyToRAM(action);
             _("%s · after the print").formatted(params, action.data()).copyToRAM(locked_text);
         }
 
@@ -233,10 +235,10 @@ namespace {
         const bool mmu_ready = mmu && free_now;
         a[Tag::tag_main].enabled = main_choice == Choice::insert ? mmu_ready : free_now && reachable;
         // Pendant une impression, le grand bouton dit lui-même quand il servira (sans attendre qu'on le touche)
-        if (const ui::Text label = idle ? main_ready.label : ui::raw(locked_text.data()); !(label == a[Tag::tag_main].label)) {
+        if (const ui::Text label = idle ? ui::tr(main_label) : ui::raw(locked_text.data()); !(label == a[Tag::tag_main].label)) {
             a[Tag::tag_main].label = label;
-            a[Tag::tag_main].icon = idle ? main_ready.icon : nullptr;
-            a[Tag::tag_main].look = idle ? main_ready.look : ui::Look::well;
+            a[Tag::tag_main].icon = idle ? main_icon : nullptr;
+            a[Tag::tag_main].look = idle ? ui::Look::primary : ui::Look::well;
             mark(style::with_ring(model.main_alone ? spool_sheet::main_alone : spool_sheet::action(Tag::tag_main)));
         }
         a[Tag::tag_change].enabled = mmu_ready;
@@ -287,29 +289,28 @@ namespace {
 #else
         constexpr bool tip_drift = false; // F10 : pointes des emplacements du MMU
 #endif
-        if (tip_drift) {
-            strlcat(status.data(), " · ", status.size());
-            const size_t len = strlen(status.data());
-            _("tip drift").copyToRAM(status.data() + len, status.size() - len);
-        }
+        /// Ajoute sep, puis rend la place qui reste
+        const auto after = [&status](const char *sep) {
+            strlcat(status.data(), sep, status.size());
+            return std::span<char>(status).subspan(strlen(status.data()));
+        };
         bool low = false;
+        if (tip_drift) { // une alerte prend la place des températures, celle de la pointe aussi celle du reste (33 caractères)
+            _("tip drift").copyToRAM(after(" · "));
+        } else if (type) {
 #if HAS_MMU2()
-        if (const auto usage = spool_usage::report(index); usage && type && !tip_drift) {
-            strlcat(status.data(), " · ", status.size());
-            const size_t len = strlen(status.data());
-            atelier::remaining_text(std::span(status).subspan(len), usage->remaining_g);
-            low = usage->low();
-            if (low) {
-                strlcat(status.data(), ", ", status.size());
-                const size_t end = strlen(status.data());
-                _("running low").copyToRAM(status.data() + end, status.size() - end);
+            if (const auto usage = spool_usage::report(index)) {
+                atelier::remaining_text(after(" · "), usage->remaining_g);
+                low = usage->low();
             }
-        }
 #endif
-        if (type && !tip_drift && !low) { // une alerte prend la place des températures (33 caractères)
-            const FilamentTypeParameters p = type.parameters();
-            const size_t len = strlen(status.data());
-            snprintf(status.data() + len, status.size() - len, " · %d/%d\xC2\xB0", p.nozzle_temperature, p.heatbed_temperature);
+            if (low) {
+                _("running low").copyToRAM(after(", "));
+            } else {
+                const FilamentTypeParameters p = type.parameters();
+                const std::span<char> out = after(" · ");
+                snprintf(out.data(), out.size(), "%d/%d\xC2\xB0", p.nozzle_temperature, p.heatbed_temperature);
+            }
         }
         model.warning = tip_drift || low;
     }

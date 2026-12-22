@@ -123,7 +123,7 @@ namespace {
 
     /// Choix pour un outil du fichier (« Bobines ») : seules les bobines de la même matière que la sienne ; les autres
     /// sont éteintes d'emblée (remap_to le vérifie encore)
-    bool pick_fits(uint8_t index) {
+    bool pick_fits([[maybe_unused]] uint8_t index) {
 #if HAS_MMU2()
         const uint8_t from = pick_request.focus;
         return !pick_request.pair || index == from

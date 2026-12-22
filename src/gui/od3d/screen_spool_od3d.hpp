@@ -39,6 +39,7 @@ private:
     explicit ScreenChangeSpool(std::index_sequence<I...>);
 
     void layout(bool refocus = true); ///< refocus : le focus de départ de l'étape (NAV-12 : pas après un choix touché)
+    void enable_primary(); ///< « Terminé » et « Bobine entamée », avec la raison s'ils sont éteints
     void finish(bool partial); ///< partial : une bobine déjà entamée, son reste est demandé d'abord
 
     StringViewUtf8Parameters<4> header_params; ///< avant l'en-tête, qui garde le titre formaté

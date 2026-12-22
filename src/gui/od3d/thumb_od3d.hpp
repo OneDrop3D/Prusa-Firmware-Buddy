@@ -35,6 +35,9 @@ protected:
     bool ready() override;
     void unconditionalDraw() override;
 
+    /// L'image dans at, d'une passe ; false : rien dessiné, elle sera regardée de nouveau au LOOP suivant
+    bool paint(Rect16 at, uint16_t grey_rows = 0, uint16_t first = 0, uint16_t rows = 0);
+
 private:
     void look(print_info::FileInfo *info);
 
@@ -46,9 +49,15 @@ private:
     const bool rounded;
 };
 
-/// Date d'un G-code, pour la clé de son image : celle que la grille ou l'accueil a donnée (remember_time), sinon la liste
-/// de la clé, sinon un stat si l'interface peut lire la clé. 0 : inconnue
+/// Date d'un G-code, pour la clé de son image : celle qu'un écran vient de donner (remember_time), sinon celle de la liste de
+/// la clé, sinon read_time(). 0 : inconnue
 uint32_t file_time(const char *path);
 void remember_time(const char *path, uint32_t time);
+
+/// Celle qu'un écran a donnée, si le réseau n'a rien changé sur la clé depuis ; 0 sinon
+uint32_t remembered_time(const char *path);
+
+/// Sa date lue sur la clé (une recherche dans le dossier, 12 à 40 ms pour 40 fichiers) ; 0 : illisible
+uint32_t read_time(const char *path);
 
 } // namespace od3d

@@ -103,7 +103,6 @@ namespace {
 
     void rebuild_screen() {
         chrome::forget_all(); // ce qui est à l'écran est dans l'ancien thème
-        forget_file_infos(); // vignettes gardées en mémoire : avec le fond de l'ancien thème
         // L'écran ouvert se reconstruit à sa place : Close + Open du même écran écrasait l'écran d'en dessous dans la pile
         // (« Screen stack underflow », 08/12)
         Screens::Access()->recreate_current();
@@ -666,7 +665,6 @@ void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *par
                 break;
             }
             chrome::forget_all();
-            forget_file_infos();
             Screens::Access()->close_screen();
         }
         break;

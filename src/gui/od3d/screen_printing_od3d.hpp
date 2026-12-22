@@ -8,7 +8,7 @@
 
 #include "page_printing_od3d.hpp"
 #include "page_screen_od3d.hpp"
-#include "thumbnail_od3d.hpp"
+#include "thumb_od3d.hpp"
 #include "widgets_od3d.hpp"
 
 #include <array>
@@ -29,12 +29,9 @@ void open_print_tab();
 class ScreenPrinting;
 
 /// Aperçu de l'impression : vignette grisée au-dessus de la hauteur imprimée, trait orange à la limite (un fichier stylo :
-/// le dessin entier, sans gris ni trait). L'image (156 × 86)
-/// est lue sur la clé une fois, au tout début (0 %, pendant la chauffe), écrite en flash externe par la tâche de fond,
-/// puis relue de là à chaque dessin : rien en RAM, plus aucune lecture de la clé ensuite (T114). Sinon l'icône reste.
-/// Fenêtre directe de la page (T105). Gardée en flash externe, elle est prête : le flux saute le puits et elle s'y peint à
-/// son tour (case, image, trait), sans puits vide ni icône avant elle ; sinon peinte après le flux, sur le puits.
-class PrintThumb : public ui::Direct {
+/// le dessin entier, sans gris ni trait). L'image (156 × 86) est préparée d'avance (« Avant l'impression ») et dessinée avec la
+/// page. Impression lancée à distance : préparée au tout début, tant que rien n'est imprimé ; sinon l'icône reste
+class PrintThumb : public Thumb {
 public:
     PrintThumb(ScreenPrinting &screen, Rect16 rect);
     ~PrintThumb();
@@ -42,29 +39,28 @@ public:
     /// pen : fichier stylo, le dessin entier, sans gris ni trait (un tracé n'avance pas de bas en haut)
     void set_progress(uint8_t percent, bool pen);
 
-    /// LOOP : la lecture unique du début, par bandes
-    void load_step();
+    /// LOOP : l'image qui vient d'être préparée, ou une autre impression
+    void step();
 
-    /// L'image est à l'écran (sinon l'icône)
+    /// L'image est à l'écran
     bool has_image() const;
 
-    /// La lecture unique du début est en cours, ou encore possible (au LOOP qui suit le premier dessin)
+    /// Elle se prépare : le puits vide, sans icône
     bool reading() const;
 
 protected:
     void unconditionalDraw() override;
-    bool ready() override; ///< l'image est gardée : case, image et trait couvrent le puits d'une passe
 
 private:
-    bool can_start() const; ///< la lecture du début peut commencer (sauf le premier dessin, attendu par load_step)
+    void find(); ///< l'image de l'impression en cours
+    bool another_print() const; ///< que celle de find()
+    bool early() const; ///< rien d'imprimé : la clé peut encore se lire (la chauffe, ou M2020 d'un fichier stylo)
 
-    ScreenPrinting &screen;
     uint16_t grey_rows;
-    uint16_t drawn_rows; ///< lignes grises à l'écran ; no_image : la case et son icône
-    bool whole = false; ///< fichier stylo : jamais de gris (grey_rows suit tout de même l'avancement, pour can_start)
-    bool loading = false;
-    bool tried = false; ///< une lecture au plus par ouverture de l'écran
-    uint32_t store_wait_ms = 0; ///< lecture finie, image donnée à la tâche de fond : dessinée quand elle est écrite ; 0 sans
+    uint16_t drawn_rows; ///< lignes grises à l'écran ; no_image : la case vide ou son icône
+    bool whole = false; ///< fichier stylo : jamais de gris (grey_rows suit tout de même l'avancement, pour early)
+    bool tried = false; ///< demandée une fois par impression
+    uint32_t asked_ms = 0; ///< image demandée à la tâche de fond ; 0 sans
 };
 
 /// L'écran Impression (T105) : la page de page_printing_od3d.hpp, une cible par élément actif, l'image du modèle en
@@ -72,8 +68,6 @@ private:
 class ScreenPrinting final : public ui::PageScreen {
 public:
     ScreenPrinting();
-
-    std::optional<ScaledQoiReader> scaler; ///< dans l'écran plutôt que sur la pile de l'interface (6 Ko)
 
     /// Fichier stylo : le guide (stylo_gui::step) s'ouvre après la lecture de la vignette du début, sinon il la couperait
     bool thumb_reading() const { return thumb.reading(); }

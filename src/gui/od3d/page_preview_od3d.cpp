@@ -81,9 +81,11 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
     const Rect16 image = preview::image();
     if (c.touches(image)) {
         c.round(image, style::radius_for(image.Height()), style::thumb_back);
-        if (m.pen) {
+        if (m.waiting) {
+            // l'image la couvre, ou arrive
+        } else if (m.pen) {
             stylo_page::picto(c, image, std::nullopt); // un fichier stylo sans vignette : un stylo
-        } else if (!m.waiting) {
+        } else {
             c.icon(point_i16_t { int16_t(image.Left() + (image.Width() - style::icon) / 2), int16_t(image.Top() + (image.Height() - style::icon) / 2) }, img::print_16x16);
         }
     }

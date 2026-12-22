@@ -45,6 +45,7 @@ namespace {
         }
         ui::label(c, home_latest, ui::tr(N_("Latest file")), style::font_body, style::text_muted);
         const ui::Text line = m.file == HomeModel::File::file ? m.name
+            : m.printing                                     ? ui::tr(N_("Printing")) // clé pas lue avant l'impression : pas « Insérez une clé USB »
             : m.file == HomeModel::File::no_file              ? ui::tr(N_("No file at the root")) // PAGES-18 : les dossiers ne sont pas lus ici
                                                               : ui::tr(N_("Insert a USB drive"));
         const style::FontRole font = ui::fit(c, line, home_name.Width());

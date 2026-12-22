@@ -389,7 +389,7 @@ void ScreenHome::update_control() {
     if (const bool printing = print_active(); printing != model.printing) {
         model.printing = printing;
         print.enable(printing || file_state == HomeModel::File::file, usb_inserted ? ui::why::no_file : ui::why::insert_usb);
-        mark(style::with_ring(home_print));
+        mark(file_state == HomeModel::File::file ? style::with_ring(home_print) : style::with_ring(home_file)); // sans fichier, sa ligne change aussi
     }
 }
 

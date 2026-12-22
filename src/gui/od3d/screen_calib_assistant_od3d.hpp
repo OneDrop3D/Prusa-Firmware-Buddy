@@ -66,10 +66,9 @@ inline bool confirm_stop_measure() { return true; }
 inline void keep_wizard_aborted() {}
 #endif
 
-/// L'assistant (T107 : page draw_assistant). Une tuile par test du registre : nom à gauche, pastille d'état à droite
-/// (accent à faire, vert réussi ou fait à la main, aspect danger et pastille rouge en échec, jaune passé ou à faire à la
-/// main, neutre à jour, anneau à venir dans la série ; éteinte : sans objet) ; le détail (mot et chiffres) s'ouvre au
-/// toucher dans le bilan
+/// L'assistant (T107 : page draw_assistant). Une tuile par test du registre : son nom en clair, dessous le terme de Prusa ou où
+/// il en est, à droite le repère de son état (coche, anneau, disque, tiret, erreur ; chevron : à la main, ouvre son écran ;
+/// éteinte : sans objet) ; ses chiffres s'ouvrent au toucher dans le bilan
 class ScreenCalibAssistant final : public ui::PageScreen {
 public:
     ScreenCalibAssistant();
@@ -96,15 +95,12 @@ private:
     ui::Zone button_c;
     TabBar tabs;
 
-    std::array<char, 240> info_text {}; ///< la ligne au-dessus des tuiles, ou la consigne
+    std::array<char, 240> info_text {}; ///< les lignes au-dessus des tuiles, ou la consigne (son titre, puis le reste)
     StringViewUtf8Parameters<64> info_params; ///< les textes mis en forme, copiés dans info_text
     uint32_t shown_key = 0xffffffff; ///< ce qui est affiché (étape, températures, avancement) : redessiné s'il change
     uint8_t buttons_stage = 0xff; ///< étape dont les boutons portent les libellés
     uint8_t focus_stage = 0xff; ///< étape dont le focus a été posé
     bool motors_held = false; ///< od3d::sleep::hold_motors : de la buse qui refroidit à la fin des tests à l'accéléromètre
-    /// Texte sur toute la hauteur, tuiles masquées : les consignes (fixer l'accéléromètre, refroidir, plateau…) ; sinon
-    /// une ligne au-dessus des tuiles (proposition, série en cours, bilan)
-    bool info_wide = false;
     size_t tests_shown = size_t(-1); ///< tests montrés, toutes pages : calibration rapide, les essentiels seulement (premier show() : à poser)
     uint8_t shown_page = 0xff;
     uint16_t followed = 0xffff; ///< étape de la série dont la page a été montrée

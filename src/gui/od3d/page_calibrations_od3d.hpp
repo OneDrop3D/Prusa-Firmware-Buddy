@@ -276,41 +276,53 @@ void draw_pa_lines(ui::Canvas &c, const PaLinesModel &m);
 // ---- Assistant de calibration ----
 
 struct AssistantModel {
-    /// Cases d'une page : 3 colonnes de 4, de 37 px (5,7 mm ; 18 cases de 23 px, 3,5 mm, étaient trop petites pour le
-    /// doigt). Plus de tests : la dernière case tourne la page
-    static constexpr uint8_t cells = 12;
+    /// Cases d'une page : 2 colonnes de 4, assez larges pour un nom en clair (assistant_name_chars), à quoi il sert ou où il
+    /// en est dessous, et le repère de son état. Plus de tests : la dernière case tourne la page
+    static constexpr uint8_t cells = 8;
+    /// Une forme par état : la couleur seule ne disait rien (22/12). none : test sans objet ici ; manual : ouvre son écran
+    enum class Mark : uint8_t { todo, running, done, failed, skipped, manual, none }; ///< les cinq premiers : ui::StepSpec::Mark
     struct Tile {
-        ui::Text name {};
-        style::Tone dot = style::Tone::neutral;
-        bool has_dot = false; ///< faux : test sans objet ici (éteint)
-        bool failed = false; ///< aspect danger
-        bool running = false; ///< aspect raised
-        bool checked = false; ///< proposition : cochée (aspect selected, DESIGN-1)
-        bool active = false; ///< touchable
-        bool pending = false; ///< à venir dans la série : un anneau au lieu du disque
+        ui::Text name {}, sub {}; ///< sub : sur une case assez haute (assistant_two_lines)
+        Mark mark = Mark::none;
+        bool checked = false; ///< proposition : sera fait (aspect selected, DESIGN-1)
+        bool operator==(const Tile &) const = default;
     };
     ui::Chrome chrome {};
-    ui::Text info {};
-    /// 1 : une ligne au-dessus des tuiles, sur toute la largeur ; assistant_series_lines : deux pendant la série ; plus :
-    /// la consigne sur toute la hauteur (note), sans tuiles
-    uint8_t info_lines = 1;
+    ui::Text title {}; ///< consigne : le geste, en gras
+    ui::Text info {}; ///< les lignes au-dessus des tuiles, ou le reste de la consigne
+    style::Tone tone = style::Tone::neutral; ///< consigne : warning si quelque chose n'a pas marché
+    bool wide = false; ///< la consigne sur toute la hauteur, sans tuiles
+    uint8_t title_lines = 1; ///< consigne
+    uint8_t info_lines = 1; ///< au-dessus des tuiles
     std::array<Tile, cells> tiles {}; ///< les tests de la page
     uint8_t tile_count = 0;
+    uint8_t rows = cells / 2; ///< assistant_rows()
     uint8_t page = 0, pages = 1;
     MeasureFoot foot {}; ///< ses boutons seulement (la note est info)
 };
-/// Lignes de la consigne sur toute la hauteur
-inline constexpr uint8_t assistant_wide_lines = (style::page.Height() - style::h_button - style::gap) / style::line_h(style::font_body);
-/// Pendant la série (CALIB-10, choix de l'utilisateur) : l'étape, son avancement et le temps restant, puis ce que fait
-/// l'imprimante ou la valeur mesurée (51 caractères par ligne)
-inline constexpr uint8_t assistant_series_lines = 2;
-static_assert(assistant_series_lines < assistant_wide_lines);
-/// La case i sous info_lines lignes d'information (1 ou assistant_series_lines)
-constexpr Rect16 assistant_tile(uint8_t i, uint8_t info_lines = 1) {
-    const Rect16 tiles = layout::below(layout::body(0), int16_t(info_lines * style::line_h(style::font_body)), style::gap_s);
-    return layout::cell(tiles, 3, AssistantModel::cells / 3, i, style::gap_s);
+/// Consigne : lignes de son titre au plus, et caractères d'une ligne du titre
+inline constexpr uint8_t assistant_title_lines = 2;
+inline constexpr size_t assistant_title_chars = note_chars * style::char_w(style::font_body) / style::char_w(style::font_title);
+/// Rangées de cases : trois, plus hautes, quand les tests tiennent dedans (la calibration rapide)
+constexpr uint8_t assistant_rows(size_t count) {
+    return count <= AssistantModel::cells - 2 ? AssistantModel::cells / 2 - 1 : AssistantModel::cells / 2;
 }
-static_assert(assistant_tile(0, assistant_series_lines).Height() >= 32, "une case se touche au doigt, même pendant la série");
+/// Lignes au-dessus des cases : l'étape, son avancement et le temps restant, puis ce que fait l'imprimante (CALIB-10), puis ce
+/// qu'elle attend de vous s'il reste la place
+constexpr uint8_t assistant_info_lines(uint8_t rows, bool series) {
+    return uint8_t((rows < AssistantModel::cells / 2 ? 2 : 1) + series);
+}
+/// La case i sous info_lines lignes
+constexpr Rect16 assistant_tile(uint8_t i, uint8_t info_lines = 1, uint8_t rows = AssistantModel::cells / 2) {
+    const Rect16 tiles = layout::below(layout::body(0), int16_t(info_lines * style::line_h(style::font_body)), style::gap_s);
+    return layout::cell(tiles, 2, rows, i, style::gap_s);
+}
+static_assert(assistant_tile(0, assistant_info_lines(4, true), 4).Height() >= 32, "une case se touche au doigt, même pendant la série");
+/// Un nom et sa 2e ligne tiennent dans une case de cette hauteur
+constexpr bool assistant_two_lines(Rect16 tile) {
+    return tile.Height() >= 2 * style::line_h(style::font_body) + style::gap_s;
+}
+inline constexpr size_t assistant_name_chars = (assistant_tile(0).Width() - 2 * style::pad_s - style::icon - style::gap_s) / style::char_w(style::font_body);
 /// Tests montrés par page pour count tests, et le nombre de pages
 constexpr uint8_t assistant_per_page(size_t count) {
     return count <= AssistantModel::cells ? AssistantModel::cells : AssistantModel::cells - 1;

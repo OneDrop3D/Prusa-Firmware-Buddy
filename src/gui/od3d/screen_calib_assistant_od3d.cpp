@@ -76,10 +76,8 @@ using calib_registry::entries;
 
 namespace {
 
-    // Tuiles (retour du 24/11 : « pas pratique à cliquer au doigt » ; audit du 21/12) : 3 colonnes de 4 cases alignées sur
-    // les 3 boutons du pied, en pages ; la ligne d'information au-dessus tient sur la largeur de la page (le bilan complet
-    // passe par « Bilan »)
-    static_assert(assistant_pages(calib_registry::max_tests) == 2, "draw_assistant écrit « 1/2 » et « 2/2 »");
+    static_assert(assistant_pages(entries.size()) == 3, "draw_assistant écrit « 1/3 », « 2/3 » et « 3/3 »");
+    using Mark = AssistantModel::Mark;
 
     constexpr uint8_t tag_a = tag_foot;
     constexpr uint8_t tag_b = tag_foot + 1;
@@ -181,12 +179,13 @@ namespace {
         return calib_registry::hand_redo(flow.mask & ~flow.offered, assistant::context()) | calib_registry::redo_mask(records);
     }
 
+    /// Nom court : la pastille de l'en-tête (13 caractères)
     const char *name_of(Test test) {
         switch (test) {
         case Test::input_shaper:
             return N_("Input Shaper");
         case Test::phase_stepping:
-            return N_("Phase step"); // une tuile de l'assistant : 13 caractères
+            return N_("Phase step");
         case Test::speed_map:
             return N_("Speeds");
         case Test::damping:
@@ -221,6 +220,54 @@ namespace {
             break;
         }
         return "";
+    }
+
+    /// Le nom en clair d'une tuile (les mêmes mots que le menu), et dessous le terme de Prusa ou à quoi il sert :
+    /// assistant_name_chars caractères chacun, dans toutes les langues
+    struct Naming {
+        const char *title;
+        const char *sub;
+    };
+    Naming naming(Test test) {
+        switch (test) {
+        case Test::accel_mount:
+            return { N_("Accelerometer"), N_("Flat and firm") };
+        case Test::phase_stepping:
+            return { N_("Motor vibration"), "Phase stepping" };
+        case Test::input_shaper:
+            return { N_("Ringing on prints"), "Input shaper" };
+        case Test::damping:
+            return { N_("Axis damping"), N_("How fast it stops") };
+        case Test::speed_map:
+            return { N_("Critical speeds"), N_("Those that vibrate") };
+        case Test::accel_limit:
+            return { N_("Max acceleration"), N_("Useful in X and Y") };
+        case Test::shaper_check:
+            return { N_("Filter check"), N_("After input shaper") };
+        case Test::mpc:
+            return { N_("Nozzle heating"), N_("MPC model") };
+        case Test::mmu_ptfe:
+            return { N_("MMU tube length"), N_("Front PTFE") };
+        case Test::nozzle_expansion:
+            return { N_("Nozzle expansion"), N_("Exact height when hot") };
+        case Test::pa:
+            return { N_("Sharp corners"), N_("PA, per spool") };
+        case Test::min_temp:
+            return { N_("Min temperature"), N_("Per spool") };
+        case Test::skew:
+            return { N_("Squareness"), N_("To do by hand") };
+        case Test::fan_response:
+            return { N_("Fans"), N_("Start and vibration") };
+        case Test::e_jump:
+            return { N_("Filament acceleration"), N_("To do by hand") };
+        case Test::mmu_speed:
+            return { N_("MMU speed"), N_("To do by hand") };
+        case Test::belts_retired:
+        case Test::max_flow_retired:
+        case Test::count:
+            break;
+        }
+        return { "", "" };
     }
 
     int16_t nozzle() {
@@ -544,55 +591,49 @@ namespace {
         }
     }
 
-    /// Ce que montre une tuile (la pastille d'état : le mot est au détail, au toucher)
+    /// Ce que montre une tuile : le repère de son état, et ce qu'elle a sous son nom
     struct TileView {
-        std::optional<style::Tone> dot; ///< pas de pastille : test sans objet ici
-        bool failed = false; ///< aspect danger : échec
-        bool running = false; ///< en relief : en cours
-        bool active = false; ///< touchable : refaire un test du bilan, ouvrir l'écran d'un test manuel
+        Mark mark = Mark::none; ///< none : test sans objet ici
+        const char *sub = nullptr; ///< où il en est ; nullptr : le terme ou l'usage du test (naming())
+        bool active = false; ///< touchable : cocher, voir ou refaire un test du bilan, ouvrir l'écran d'un test manuel
         bool checked = false; ///< proposition : coché (aspect selected, DESIGN-1)
-        bool pending = false; ///< à venir dans la série : un anneau (audit du 22/12, n° 95)
     };
 
     TileView tile_view(const Entry &e, const calib_registry::Context &ctx, const calib_registry::Record &record, const assistant::Progress &p) {
-        using style::Tone;
         const uint32_t b = test_bit(e.test);
         const bool open_stage = flow.stage == Stage::propose || flow.stage == Stage::summary;
         if (!calib_registry::applicable(e, ctx)) {
-            return {};
+            return { Mark::none, N_("Not needed here") };
         }
-        if (!e.automatic) { // à faire à la main : jaune ; fait : vert
-            // Par bobine (accélération du filament) : vert seulement si chacune a sa mesure, pas dès la première fois
-            const bool todo = (e.needs & calib_registry::filament) ? calib_registry::spools_to_measure(e.test, ctx, false) != 0 : calib_registry::outdated(e, record);
-            return { todo ? Tone::warning : Tone::ok, false, false, open_stage };
+        // Par bobine : fait seulement si chacune a sa mesure, pas dès la première fois
+        const bool done = (e.needs & calib_registry::filament) ? !calib_registry::spools_to_measure(e.test, ctx, false) : !calib_registry::outdated(e, record);
+        if (!e.automatic) {
+            return { Mark::manual, done ? static_cast<const char *>(N_("Already done")) : nullptr, open_stage };
         }
         if (flow.stage == Stage::propose) {
-            // DESIGN-1 : coché, aspect selected (une forme : l'accent se confondait avec le vert, le jaune ou le rouge selon le
-            // thème) ; la pastille garde l'état : vert si déjà fait, neutre sinon ; le toucher coche ou décoche
-            const bool done = (e.needs & calib_registry::filament) ? !calib_registry::spools_to_measure(e.test, ctx, false) : !calib_registry::outdated(e, record);
-            return { done ? Tone::ok : Tone::neutral, false, false, true, (flow.mask & b) != 0 };
+            return { done ? Mark::done : Mark::todo, nullptr, true, (flow.mask & b) != 0 }; // le toucher coche ou décoche
         }
-        if (!(flow.session & b)) { // à faire : accent ; à jour : neutre
-            return { calib_registry::outdated(e, record) ? Tone::accent : Tone::neutral };
+        if (!(flow.session & b)) { // pas dans cette session
+            return done ? TileView { Mark::done, N_("Already done") } : TileView { Mark::skipped, N_("Later") };
         }
         const bool summary = flow.stage == Stage::summary;
         if (flow.started & b) {
             switch (assistant::result(e.test)) {
             case Result::ok: // bilan : ses chiffres
-                return { Tone::ok, false, false, summary };
+                return { Mark::done, N_("Passed"), summary };
             case Result::failed:
-                return { Tone::danger, true, false, summary };
+                return { Mark::failed, summary ? N_("Failed: see why") : N_("Failed"), summary };
             case Result::skipped:
-                return { Tone::warning, false, false, summary };
+                return { Mark::skipped, N_("Skipped"), summary };
             case Result::none:
                 if (p.running && p.step.test == e.test) {
-                    return { Tone::accent, false, true, step_screen(p.step).func != nullptr }; // ses courbes
+                    return { Mark::running, N_("In progress"), step_screen(p.step).func != nullptr }; // ses courbes
                 }
                 break;
             }
         }
         // À venir ; sinon passé : décoché, ou laissé par la série d'avant (« Réessayer » un autre test, n° 32)
-        return !summary && (flow.mask & b) ? TileView { .dot = Tone::accent, .pending = true } : TileView { Tone::warning, false, false, summary };
+        return !summary && (flow.mask & b) ? TileView { Mark::todo, N_("Coming next") } : TileView { Mark::skipped, N_("Skipped"), summary };
     }
 
     // ---- Chiffres du bilan (seulement mesurés ou calculés ; prédictions marquées « estimé ») ----
@@ -635,7 +676,7 @@ namespace {
 
         /// Libellé traduit en tête de ligne
         void label(const char *msgid) {
-            if (n) {
+            if (n && out[n - 1] != '\n') {
                 add("\n");
             }
             text(msgid);
@@ -1194,8 +1235,8 @@ namespace {
         }
     }
 
-    /// Bilan : réussites, échecs, puis les gains principaux en une ligne. brief : la seule ligne de compte, pour la
-    /// ligne de texte de l'écran ; le bilan complet s'ouvre par « Bilan »
+    /// Bilan : réussites, échecs, puis les gains principaux en une ligne. brief : le compte, pour les lignes de l'écran ; le
+    /// bilan complet s'ouvre par « Voir le bilan »
     void build_summary(Writer &w, bool brief = false) {
         int ok = 0, failed = 0, skipped = 0;
         for (const Entry &e : entries) {
@@ -1209,8 +1250,20 @@ namespace {
         }
         char format[96];
         if (brief) {
-            _("Finished: %d OK, %d failed, %d skipped.").copyToRAM(format, sizeof(format));
-            w.add(format, ok, failed, skipped);
+            w.text(N_("Finished."));
+            bool ok_written = false;
+            const auto count = [&](const char *msgid, int n) { // seulement ce qui est arrivé
+                if (n) {
+                    _(msgid).copyToRAM(format, sizeof(format));
+                    w.add(std::exchange(ok_written, true) ? " \xC2\xB7 " : " ");
+                    w.add(format, n);
+                }
+            };
+            count(N_("Passed: %d"), ok);
+            count(N_("Failed: %d"), failed);
+            count(N_("Skipped: %d"), skipped);
+            w.add("\n");
+            w.text(N_("Touch a test to see its numbers."));
             return;
         }
         _("Finished: %d OK, %d failed, %d skipped. Touch a test for its numbers.").copyToRAM(format, sizeof(format));
@@ -1283,7 +1336,7 @@ namespace {
         for (const Test t : { Test::phase_stepping, Test::input_shaper, Test::damping, Test::speed_map, Test::accel_limit }) {
             if ((flow.started & test_bit(t)) && assistant::result(t) == Result::failed) {
                 w.add("\n");
-                w.text(name_of(t));
+                w.text(naming(t).title);
                 w.add(": ");
                 if (!accel_refusal(t, w)) {
                     w.text(N_("Failed"));
@@ -1295,7 +1348,7 @@ namespace {
         for (const Test t : { Test::mpc, Test::pa, Test::min_temp }) {
             if ((flow.started & test_bit(t)) && assistant::result(t) == Result::failed) {
                 w.add("\n");
-                w.text(name_of(t));
+                w.text(naming(t).title);
                 w.add(": ");
                 if (!measure_reason(t, w)) {
                     w.text(N_("Failed")); // la bobine en échec n'est plus celle de la dernière mesure : pas de raison à donner
@@ -1431,20 +1484,22 @@ namespace {
     /// Pendant la série (retour du 23/11 : « voir plus en détail ce que l'imprimante fait ») : l'étape et son
     /// avancement, puis ce que fait l'imprimante en clair, remplacé par la valeur mesurée dès qu'elle existe
     void build_running(const assistant::Progress &p, Writer &w) {
-        // Deux lignes (CALIB-10 : une seule coupait la phrase et la valeur) : « 3/8 Input Shaper 45 % · ~12 min left »,
-        // puis la phrase ou la valeur : les deux dépassaient la ligne, la valeur ne se voyait jamais (audit du 22/12, n° 97)
-        w.add("%d/%d ", p.index + 1, int(p.count));
-        w.text(name_of(p.step.test));
+        // « Test 3 sur 8, bobine 2 · 54 % · reste ~12 min » (le nom est sur sa tuile), puis la phrase ou la valeur, puis ce
+        // qu'on attend de vous s'il y a la place (CALIB-10, audit du 22/12, n° 97)
+        char format[48];
+        _("Test %d of %d").copyToRAM(format, sizeof(format));
+        w.add(format, p.index + 1, int(p.count));
         if (calib_registry::entry(p.step.test).needs & (calib_registry::filament | calib_registry::one_spool)) {
-            w.add(" %d", p.step.slot + 1); // l'emplacement
+            _("spool %d").copyToRAM(format, sizeof(format));
+            w.add(", ");
+            w.add(format, p.step.slot + 1);
         }
         if (const auto percent = step_percent(p.step)) {
-            w.add(" %d%%", int(*percent));
+            w.add(" \xC2\xB7 %d %%", int(*percent));
         }
         // Temps restant : les étapes de cette série, puis les tests pas encore lancés (série « Chauffe » après l'accéléromètre)
         const unsigned left = assistant::remaining_minutes() + calib_registry::minutes(flow.mask & ~flow.started, assistant::context(), redo_tests());
         if (left > 0) {
-            char format[32];
             _("~%d min left").copyToRAM(format, sizeof(format));
             w.add(" \xC2\xB7 ");
             w.add(format, int(left));
@@ -1452,15 +1507,19 @@ namespace {
         w.add("\n");
         char wizard[32];
         prusa_live(wizard, sizeof(wizard)); // input shaper, phase stepping : l'assistant de Prusa
-        if (wizard[0]) {
+        if (flow.skip_index == p.index && flow.skip_runs == p.runs) {
+            w.text(N_("Stopping this test, then the next one..."));
+        } else if (wizard[0]) {
             w.add("%s", wizard);
         } else if (const live::Line v = live::value(); v.msgid) {
             add_line(w, v);
         } else if (const live::Line l = live::now(); l.msgid) {
             add_line(w, l);
         } else {
-            w.text(N_("You may leave: the pill shows the progress."));
+            w.text(N_("You may leave: the progress stays at the top."));
         }
+        w.add("\n");
+        w.text(attachable && flow.stage == Stage::accel_run ? N_("Stay close: the accelerometer comes off after this.") : N_("Nothing for you to do for now."));
     }
 
     /// Le détail d'un test du bilan ; vrai pour le refaire
@@ -1584,7 +1643,6 @@ ScreenCalibAssistant::ScreenCalibAssistant(std::index_sequence<I...>)
         flow = Flow { .stage = Stage::propose }; // calibration rapide
         flow.mask = flow.offered = tests_to_offer(); // ce qui n'est pas encore fait
     }
-    model.info = ui::raw(info_text.data());
     update();
 }
 
@@ -1699,8 +1757,8 @@ void ScreenCalibAssistant::show() {
     const bool wide = !(flow.stage == Stage::idle || flow.stage == Stage::propose || flow.stage == Stage::accel_run || flow.stage == Stage::cell_run
         || flow.stage == Stage::summary);
     const size_t shown = map_tiles(ctx);
-    const bool series = flow.stage == Stage::accel_run || flow.stage == Stage::cell_run; // CALIB-10 : deux lignes
-    const uint8_t lines = wide ? assistant_wide_lines : (series ? assistant_series_lines : 1);
+    const bool series = flow.stage == Stage::accel_run || flow.stage == Stage::cell_run;
+    const uint8_t rows = assistant_rows(shown), lines = wide ? model.info_lines : assistant_info_lines(rows, series);
     const uint8_t per_page = assistant_per_page(shown), pages = assistant_pages(shown);
     if (const uint16_t step = uint16_t(p.runs << 8 | p.index); series && p.running && step != followed) {
         followed = step; // une étape commence : sa page, une fois (on peut en regarder une autre ensuite)
@@ -1720,8 +1778,9 @@ void ScreenCalibAssistant::show() {
     }
     flow.page = std::min<uint8_t>(flow.page, pages - 1);
     const size_t first = size_t(flow.page) * per_page;
-    if (wide != info_wide || shown != tests_shown || lines != model.info_lines || flow.page != shown_page) {
-        info_wide = wide;
+    if (wide != model.wide || shown != tests_shown || lines != model.info_lines || flow.page != shown_page) {
+        model.wide = wide;
+        model.rows = rows;
         tests_shown = shown;
         shown_page = flow.page;
         model.info_lines = lines;
@@ -1731,7 +1790,7 @@ void ScreenCalibAssistant::show() {
         for (uint8_t i = 0; i < AssistantModel::cells; ++i) {
             const bool turn = pages > 1 && i == assistant_turn;
             tiles[i].set_visible(!wide && (turn || i < model.tile_count));
-            tiles[i].move(assistant_tile(i, wide ? 1 : lines));
+            tiles[i].move(assistant_tile(i, wide ? 1 : lines, rows));
             if (turn) {
                 tiles[i].enable(true);
             }
@@ -1746,11 +1805,11 @@ void ScreenCalibAssistant::show() {
     for (size_t i = 0; i < model.tile_count; ++i) {
         const Entry &e = entries[tile_entry[first + i]];
         const TileView v = tile_view(e, ctx, records[size_t(e.test)], p);
-        const AssistantModel::Tile tile { .name = ui::tr(name_of(e.test)), .dot = v.dot.value_or(style::Tone::neutral), .has_dot = v.dot.has_value(), .failed = v.failed, .running = v.running, .checked = v.checked, .active = v.active, .pending = v.pending };
-        AssistantModel::Tile &now = model.tiles[i];
-        if (!(tile.name == now.name) || tile.dot != now.dot || tile.has_dot != now.has_dot || tile.failed != now.failed || tile.running != now.running || tile.checked != now.checked || tile.active != now.active || tile.pending != now.pending) {
-            now = tile;
-            mark(assistant_tile(uint8_t(i), model.info_lines));
+        const Naming n = naming(e.test);
+        const AssistantModel::Tile tile { .name = ui::tr(n.title), .sub = ui::tr(v.sub ? v.sub : n.sub), .mark = v.mark, .checked = v.checked };
+        if (!(tile == model.tiles[i])) {
+            model.tiles[i] = tile;
+            mark(assistant_tile(uint8_t(i), model.info_lines, rows));
         }
         tiles[i].enable(v.active, !calib_registry::applicable(e, ctx) ? ui::why::not_needed : flow.stage == Stage::summary ? ui::why::other
                                                                                                                            : ui::why::details_later);
@@ -1761,57 +1820,68 @@ void ScreenCalibAssistant::show() {
     switch (flow.stage) {
     case Stage::idle:
     case Stage::propose: {
-        // Une ligne (retour du 24/11) : les deux séries et leur durée ; les K déjà mesurés sont au détail du PA
+        // Ce qui sera lancé et sa durée ; dessous (calibration rapide), ce qui vous est demandé
         [[maybe_unused]] const uint32_t cold = flow.mask & cold_tests(), heat = flow.mask & heat_tests(); // INDX : pas de « heat »
-        // TRADA-3, CALIB-12 : une ligne du menu ouvre ce test seul : son nom et sa durée, pas « Calibrations essentielles »
-        char alone[24] = "";
+        // TRADA-3, CALIB-12 : une ligne du menu ouvre ce test seul : son nom et sa durée
+        char alone[40] = "";
         if (flow.extra && flow.mask == flow.extra) {
-            _(name_of(Test(std::countr_zero(flow.extra)))).copyToRAM(alone, sizeof(alone));
+            _(naming(Test(std::countr_zero(flow.extra))).title).copyToRAM(alone, sizeof(alone));
         }
-        text = !flow.mask ? _("Nothing to calibrate. Touch a test to add it.")
-            : alone[0]    ? _("%s: ~%d min").formatted(info_params, alone, int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
-            : flow.boot   ? _("New in this firmware. Tests: %d, ~%d min").formatted(info_params, std::popcount(flow.mask), int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
-            : flow.quick  ? _("Essential calibrations. Tests: %d, ~%d min").formatted(info_params, std::popcount(flow.mask), int(calib_registry::minutes(flow.mask, ctx, redo_tests())))
+        const int minutes = calib_registry::minutes(flow.mask, ctx, redo_tests());
+        text = !flow.mask ? (flow.offered || flow.extra ? _("Nothing chosen. Touch a test to add it.") : _("Everything is done. Touch a test to redo it."))
+            : alone[0]    ? _("%s: about %d min").formatted(info_params, alone, minutes)
+            : flow.boot   ? _("New in this firmware. Tests: %d, about %d min").formatted(info_params, std::popcount(flow.mask), minutes)
+            : flow.quick  ? _("Tests to do: %d, about %d min").formatted(info_params, std::popcount(flow.mask), minutes)
 #if HAS_LOADCELL() && HAS_MMU2()
-                          : _("Accel. tests: %d, ~%d min \xC2\xB7 Heating: %d, ~%d min")
+                          : _("Cold: %d, ~%d min \xC2\xB7 Hot: %d, ~%d min")
                                 .formatted(info_params, std::popcount(cold), int(calib_registry::minutes(cold, ctx)), std::popcount(heat), int(calib_registry::minutes(heat, ctx, redo_tests())));
 #else
                           : _("Accel. tests: %d, ~%d min").formatted(info_params, std::popcount(cold), int(calib_registry::minutes(cold, ctx))); // INDX : pas de série « Chauffe »
 #endif
+        Writer w(info_text);
+        w.view(text);
+        if (flow.mask) {
+            w.add("\n");
+            w.text(attachable && (flow.mask & accel_tests()) ? N_("You will clip the accelerometer on, then remove it.") : N_("Touch a test to add or remove it."));
+        }
+        in_place = true;
         break;
     }
+    // Les consignes : le geste, puis ses étapes, une par ligne (« Titre\n1. … »)
     case Stage::ask_accel:
-        text = _("Do you have the accelerometer (input shaper kit)? It is clipped on the nozzle only during its tests.");
+        text = _("Do you have the accelerometer?\nIt is the sensor of the input shaper kit.\nIt is clipped on the nozzle only during its tests.\nWithout it, its tests are not done.");
         break;
     case Stage::cooling:
-        text = !cold() ? (attachable ? _("Nozzle %d\xC2\xB0""C: cooling below 40\xC2\xB0""C before attaching the accelerometer (fan on).")
-                                     : _("Nozzle %d\xC2\xB0""C: cooling below 40\xC2\xB0""C before the accelerometer tests (fan on)."))
-                             .formatted(info_params, int(nozzle()))
-            : marlin_vars().is_processing.get() ? _("Nozzle %d\xC2\xB0""C. Homing, please wait.").formatted(info_params, int(nozzle()))
-                                                : _("Nozzle %d\xC2\xB0""C, below 40\xC2\xB0""C. Continue.").formatted(info_params, int(nozzle()));
+        text = (!cold() ? (attachable ? _("The nozzle is cooling: %d\xC2\xB0""C\nWait until it is below 40\xC2\xB0""C.\nThe fan helps it.\nYou attach the accelerometer after that.")
+                                      : _("The nozzle is cooling: %d\xC2\xB0""C\nWait until it is below 40\xC2\xB0""C.\nThe fan helps it.\nThe accelerometer tests start after that."))
+                   : marlin_vars().is_processing.get() ? _("The nozzle is cold: %d\xC2\xB0""C\nThe head is finding its position. Please wait.")
+                                                       : _("The nozzle is cold: %d\xC2\xB0""C\nYou can touch it. Continue."))
+                   .formatted(info_params, int(nozzle()));
         break;
     case Stage::sock_off:
-        text = _("Remove the silicone sock from the nozzle.");
+        text = _("Remove the silicone sock\nPull it off the nozzle.\nKeep it: it goes back on afterwards.");
         break;
     case Stage::attach:
         if (flow.mount_failed) {
             Writer w(info_text);
+            w.text(N_("Attach the accelerometer again"));
+            w.add("\n");
             if (!mount_reason(w) && !accel_refusal(Test::accel_mount, w)) {
                 w.text(N_("Measurement failed."));
             }
             in_place = true;
             break;
         }
-        text = !attachable       ? _("The accelerometer in the printhead does not answer. Continue to try again, or Skip its tests.")
-            : flow.check_failed ? _("The accelerometer does not answer. Check it is attached and plugged in, then Continue.")
-                                 : _("Firmly attach the accelerometer to the nozzle and plug it into the board, then Continue.");
+        text = !attachable       ? _("The accelerometer does not answer\nIt is inside the printhead.\nTry again, or skip its tests.")
+            : flow.check_failed ? _("The accelerometer does not answer\n1. Check that it is clipped on the nozzle.\n2. Check that its cable is plugged in.")
+                                 : _("Attach the accelerometer\n1. Clip it on the nozzle, flat and firm.\n2. Plug its cable into the board.");
         break;
     case Stage::checking:
-        text = _("Checking the accelerometer...");
+        text = _("Checking the accelerometer\nThis takes a few seconds.");
         break;
     case Stage::rehome:
-        text = attachable ? _("Home position lost. Remove the accelerometer, then Continue: the head homes again.")
-                          : _("Home position lost. Continue: the head homes again.");
+        text = attachable ? _("The head lost its position\n1. Remove the accelerometer from the nozzle.\n2. The head finds its position again.\n3. You attach the accelerometer again.")
+                          : _("The head lost its position\nContinue: it finds it again.");
         break;
     case Stage::accel_run:
     case Stage::cell_run:
@@ -1826,21 +1896,39 @@ void ScreenCalibAssistant::show() {
         }
         break;
     case Stage::detach:
+    {
         // La buse est encore froide : le bon moment ; rien ne chauffe avant « C'est fait ». Plateau vide demandé en même
         // temps quand la suite imprime (une question de moins)
-        if (!flow.cancelled && (rest_after_accel() & bed_tests())) {
-            text = has_sock() ? _("Remove the accelerometer and put the silicone sock back on the nozzle. Then check that the bed is empty and clean: the next tests print on it.")
-                              : _("Remove the accelerometer from the nozzle. Then check that the bed is empty and clean: the next tests print on it.");
-        } else {
-            text = has_sock() ? _("Remove the accelerometer from the nozzle, then put the silicone sock back on it. The nozzle heats only after that.")
-                              : _("Remove the accelerometer from the nozzle.");
+        const uint32_t rest = flow.cancelled ? 0u : rest_after_accel();
+        const char *steps[3] = { N_("Take it off the nozzle.") };
+        int count = 1;
+        if (has_sock()) {
+            steps[count++] = N_("Put the silicone sock back on the nozzle.");
         }
+        if (rest & bed_tests()) {
+            steps[count++] = N_("Empty and clean the bed.");
+        }
+        Writer w(info_text);
+        w.text(N_("Remove the accelerometer"));
+        for (int i = 0; i < count; ++i) {
+            w.add("\n");
+            if (count > 1) {
+                w.add("%d. ", i + 1);
+            }
+            w.text(steps[i]);
+        }
+        if (rest || has_sock()) {
+            w.add("\n");
+            w.text(N_("The nozzle heats only after that."));
+        }
+        in_place = true;
         break;
+    }
     case Stage::bed:
-        text = _("Is the bed empty and clean? Each test prints in its own place on the bed.");
+        text = _("Empty the bed\n1. Remove everything from it.\n2. Check that it is clean.\nEach test prints in its own place on it.");
         break;
     case Stage::bed_full:
-        text = _("The bed is full of test prints. Careful: the nozzle and the bed are hot. Remove the prints and put the clean sheet back, then Continue.");
+        text = _("The bed is full\nCareful: the nozzle and the bed are hot.\n1. Remove the test prints.\n2. Put the clean sheet back.");
         break;
     case Stage::summary: {
         Writer w(info_text); // le bilan complet : « Bilan »
@@ -1852,10 +1940,24 @@ void ScreenCalibAssistant::show() {
     if (!in_place) {
         text.copyToRAM(info_text.data(), info_text.size());
     }
-    if (wide) {
-        text::wrap(info_text.data(), note_chars, assistant_wide_lines);
+    if (char *const body = wide ? std::strchr(info_text.data(), '\n') : nullptr) {
+        *body = '\0'; // le titre et le reste : deux textes dans le même tampon
+        model.title = ui::raw(info_text.data());
+        model.title_lines = uint8_t(text::wrap(info_text.data(), assistant_title_chars, assistant_title_lines));
+        model.info = ui::raw(body + 1);
+        model.tone = flow.stage == Stage::bed_full || (flow.stage == Stage::attach && (flow.mount_failed || flow.check_failed || !attachable)) ? style::Tone::warning : style::Tone::neutral;
+        mark(layout::body(0));
+    } else {
+        char *end = info_text.data(); // les lignes de trop (quatre rangées de cases) : retirées, pas « ... »
+        for (uint8_t line = 0; end && line < model.info_lines; ++line) {
+            end = std::strchr(end + (line ? 1 : 0), '\n');
+        }
+        if (end) {
+            *end = '\0';
+        }
+        model.info = ui::raw(info_text.data());
+        mark(layout::top(style::page, model.info_lines * style::line_h(style::font_body)));
     }
-    mark(layout::top(style::page, model.info_lines * style::line_h(style::font_body)));
 
     // Boutons (nullptr : caché)
     struct Buttons {
@@ -1877,40 +1979,44 @@ void ScreenCalibAssistant::show() {
         }
         // Deux séries lancées chacune par son bouton, avec ses tests cochés
 #if HAS_LOADCELL() && HAS_MMU2()
-        s = { N_("Accelerometer"), N_("Heating"), N_("Close"), (flow.mask & cold_tests()) != 0 && !printing, (flow.mask & heat_tests()) != 0 && !printing };
+        s = { N_("Run cold tests"), N_("Run hot tests"), N_("Close"), (flow.mask & cold_tests()) != 0 && !printing, (flow.mask & heat_tests()) != 0 && !printing };
 #else
-        s = { N_("Accelerometer"), nullptr, N_("Close"), (flow.mask & cold_tests()) != 0 && !printing }; // INDX : pas de série « Chauffe »
+        s = { N_("Start"), nullptr, N_("Close"), (flow.mask & cold_tests()) != 0 && !printing }; // INDX : pas de série « Chauffe »
 #endif
         break;
     case Stage::ask_accel:
-        s = { N_("Yes"), N_("No"), N_("Cancel") };
+        s = { N_("I have it"), N_("I don't have it"), N_("Cancel") };
         break;
     case Stage::cooling:
         s = { N_("Continue"), nullptr, N_("Cancel"), cold() && !marlin_vars().is_processing.get() };
         break;
     case Stage::sock_off:
-        s = { N_("It's done"), nullptr, N_("Cancel") };
+        s = { N_("It's removed"), nullptr, N_("Cancel") };
         break;
     case Stage::attach:
-        s = { flow.mount_failed ? N_("Retry") : N_("Continue"), N_("Skip"), N_("Cancel") };
+        s = { attachable ? N_("It's attached") : N_("Retry"), N_("Skip its tests"), N_("Cancel") };
         break;
     case Stage::checking:
-        s = { N_("Continue"), nullptr, N_("Cancel"), false };
+        s = { nullptr, nullptr, N_("Cancel") };
         break;
     case Stage::rehome:
+        s = { attachable ? N_("It's removed") : N_("Continue"), nullptr, N_("Cancel") };
+        break;
     case Stage::bed:
+        s = { N_("It's done"), nullptr, N_("Cancel") };
+        break;
     case Stage::bed_full:
-        s = { N_("Continue"), nullptr, N_("Cancel") };
+        s = { N_("It's done"), nullptr, N_("Stop everything") };
         break;
     case Stage::accel_run:
     case Stage::cell_run:
-        s = { nullptr, N_("Skip this test"), N_("Cancel") };
+        s = { nullptr, N_("Skip this test"), N_("Stop everything") };
         break;
     case Stage::detach:
         s = { N_("It's done") };
         break;
     case Stage::summary:
-        s = { nullptr, N_("Summary"), N_("Close") }; // « Fermer » : un repli, en dernière colonne comme avant la série
+        s = { nullptr, N_("See the summary"), N_("Close") }; // « Fermer » : un repli, en dernière colonne comme avant la série
         break;
     }
     // Libellés posés au changement d'étape seulement ; un bouton sans libellé est caché
@@ -1939,19 +2045,19 @@ void ScreenCalibAssistant::show() {
     for (uint8_t i = 0; i < std::size(enabled); ++i) {
         enable_button(*this, model.foot, *zones[i], i, enabled[i], why);
     }
-    // La molette part du bouton utile de l'étape ; « Continuer » le reprend dès qu'il devient possible. NAV-2 : pas à la
+    // La molette part du bouton utile de l'étape (au bilan, « Fermer » : « Refaire les échecs » fait bouger la machine) ; « Continuer » le reprend dès qu'il devient possible. NAV-2 : pas à la
     // proposition, où « Démarrer » suit les tests cochés : cocher ou décocher laisse la molette sur sa tuile (un bouton
     // éteint sous elle la passe au suivant, Zone::enable)
-    const bool follow_a = flow.stage != Stage::idle && flow.stage != Stage::propose;
+    const bool follow_a = flow.stage != Stage::idle && flow.stage != Stage::propose && flow.stage != Stage::summary;
     if (const uint8_t want = uint8_t(buttons_stage ^ (follow_a && s.a && s.a_enabled ? 0x40 : 0)); focus_stage != want) {
         focus_stage = want;
-        (s.a && s.a_enabled ? button_a : (!run && s.b && s.b_enabled && flow.stage == Stage::propose ? button_b : (s.c ? button_c : button_b))).SetFocus();
+        (s.a && s.a_enabled && flow.stage != Stage::summary ? button_a : (!run && s.b && s.b_enabled && flow.stage == Stage::propose ? button_b : (s.c ? button_c : button_b))).SetFocus();
     }
 }
 
 void ScreenCalibAssistant::turn_page(int by) {
     const uint8_t pages = assistant_pages(tests_shown);
-    if (!info_wide && pages > 1) {
+    if (!model.wide && pages > 1) {
         flow.page = uint8_t((flow.page + pages + by) % pages);
         show();
     }

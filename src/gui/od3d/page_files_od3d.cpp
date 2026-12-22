@@ -8,6 +8,18 @@ namespace od3d {
 
 namespace {
 
+    /// Rien à montrer : ce qui manque, puis quoi faire
+    void empty_state(ui::Canvas &c, const img::Resource &icon, const ui::Text &title, const ui::Text &help) {
+        const uint16_t title_h = style::line_h(style::font_title), help_h = 2 * style::line_h(style::font_body);
+        const Rect16 block = layout::centered(style::page, style::page.Width() - 2 * style::h_tile, style::h_tile + style::gap + title_h + style::gap_s + help_h);
+        const Rect16 disc = layout::centered(layout::top(block, style::h_tile), style::h_tile, style::h_tile);
+        c.round(disc, style::pill(disc.Height()), style::tile);
+        c.icon(point_i16_t { int16_t(disc.Left() + (disc.Width() - icon.w) / 2), int16_t(disc.Top() + (disc.Height() - icon.h) / 2) }, icon);
+        const Rect16 text = layout::below(block, style::h_tile);
+        ui::label(c, layout::top(text, title_h), title, ui::fit(c, title, text.Width()), style::text_strong, Align_t::Center());
+        ui::paragraph(c, layout::bottom(text, help_h), help, style::font_body, style::text_soft, 2, Align_t::Center());
+    }
+
     using Kind = FileGridModel::Card::Kind;
 
     const img::Resource &well_icon(Kind kind) {
@@ -55,6 +67,10 @@ namespace {
         const Rect16 well = grid_well(i), text = grid_text(i);
         c.round(well, rad, style::thumb_back, UINT8_MAX, MIC_TOP_LEFT | MIC_TOP_RIGHT);
         c.round(text, rad, s.fill, s.fill_alpha, MIC_BOT_LEFT | MIC_BOT_RIGHT);
+        if (f.kind != Kind::file) { // un dossier ne ressemble pas à un fichier sans image
+            const Rect16 disc = layout::centered(well, style::h_tile, style::h_tile);
+            c.round(disc, style::pill(disc.Height()), style::tile);
+        }
         const img::Resource &icon = well_icon(f.kind);
         c.icon(point_i16_t { int16_t(well.Left() + (well.Width() - icon.w) / 2), int16_t(well.Top() + (well.Height() - icon.h) / 2) }, icon);
 
@@ -83,8 +99,11 @@ namespace {
 void draw_file_grid(ui::Canvas &c, const FileGridModel &m) {
     c.background(ui::Ground::page);
     if (m.count == 0) {
-        const ui::Text empty = m.usb ? ui::tr(N_("No printable file")) : ui::tr(N_("Insert a USB drive"));
-        ui::label(c, layout::centered(style::page, style::page.Width(), style::line_h(style::font_body)), empty, style::font_body, style::text_muted, Align_t::Center());
+        if (m.usb) {
+            empty_state(c, img::print_16x16, ui::tr(N_("No printable file")), ui::tr(N_("Copy a .bgcode file to the USB drive, or send it over the network.")));
+        } else {
+            empty_state(c, img::usb_20x16, ui::tr(N_("Insert a USB drive")), ui::tr(N_("The files to print will appear here.")));
+        }
         return;
     }
     const style::FontRole font = name_font(c, m);

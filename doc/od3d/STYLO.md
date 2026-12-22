@@ -159,8 +159,19 @@ Modèles mesurés le 11/12 au soir (dossier `core one Ecriture` de l'utilisateur
 | Cotes et calculs purs (testés) | `src/feature/od3d/stylo_math_od3d.{hpp,cpp}`, `tests/unit/feature/od3d/stylo_math_test.cpp` |
 | Guide, calages, sûreté (fil de Marlin) | `src/feature/od3d/stylo_od3d.{hpp,cpp}` |
 | Codes `M2020` à `M2022` | `src/marlin_stubs/M2020_od3d.cpp` |
-| Écran du guide (E1 à E12, refus, calages), en page | `src/gui/od3d/screen_stylo_od3d.{hpp,cpp}`, `page_stylo_od3d.{hpp,cpp}` ; images : `tests/unit/feature/od3d/banc/pages_stylo.cpp` |
+| Écran du guide (E1 à E12, refus, calages), en page | `src/gui/od3d/screen_stylo_od3d.{hpp,cpp}`, `page_stylo_od3d.{hpp,cpp}` ; ce que montre chaque étape (textes, boutons, schéma) : `stylo_steps_od3d.hpp` ; images : `tests/unit/feature/od3d/banc/pages_stylo.cpp` |
 | Réglages mémorisés | `OD3D Stylo Present`, `OD3D Stylo XY`, `OD3D Porte Stylo`, `OD3D Stylo Vis` (T179), `OD3D Porte Stylo 3D` (B1, Réglages › Impression), `OD3D Stylo Depasse`, `OD3D Stylo Pression`, `OD3D Stylo Doigt 2`, `OD3D Stylo Point Poche` (T183) (`store_od3d.hpp`) |
+
+**L'écran du guide depuis le 22/12.** Mêmes étapes, mêmes gardes, mêmes mouvements ; les mots et le dessin ont changé, et la
+suite de ce document cite souvent les anciens :
+- en bas, le bandeau « Plateau, Stylo, Réglage, Tracé » ; dans l'en-tête, « Stylo 2 sur 4 » ; boutons de 48 px ;
+- « Stylo i sur n : nom » (E6) → « Montez le stylo : nom » ; par gravité « Prenez le stylo : nom » (« Stylo en main »), puis
+  « Glissez le stylo : nom » ; essai à blanc « Essai sans stylo : nom » ;
+- « Calage automatique » → « Réglage de hauteur » (poche, feuille) et « Centrage du stylo » (rond) ; « Calage : capteur » →
+  « Réglage : capteur » ; « À la main » → « Régler à la main » ; « Force » → « Pression » (« 23 / 40 g » au test du capteur) ;
+- « Ok » d'un refus → ce qu'il fait : « Recommencer » (retour à E6, à la mesure ou à la recherche) ou « Régler à la main » ;
+- « Fini », « Confirmer », « C'est fait », « Oui », « Non » → « Base et feuille en place », « Stylo retiré », « La pointe est au
+  centre », « La pointe est au-dessus », « Vis retirée », « Il reste monté », « Je l'ai retiré ».
 
 Déroulé : `M2020` contrôle le fichier, coupe les chauffes, fait retirer le stylo, attend le refroidissement (buse
 ≤ 50 °C, plateau ≤ 40 °C), fait vider le plateau (STY-05 : « Retirez la base et la feuille. La buse va toucher le plateau nu. », schéma de la base qui sort par l'avant, « Le plateau est vide »), puis met en file d'injection `G28`, `G29 I-1` (maillage vidé) et

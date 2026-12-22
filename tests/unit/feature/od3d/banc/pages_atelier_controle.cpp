@@ -40,7 +40,7 @@ void whole(ui::Canvas &c, const Model &m, void (*draw)(ui::Canvas &, const Model
 MoveModel example_move(bool cold) {
     MoveModel m { .chrome = chrome_of(ui::tr(N_("Move axes"))) };
     set(m.z_text, "Z 12.4");
-    set(m.e_text, cold ? "E froide" : "E 5.0");
+    set(m.e_text, cold ? "froide" : "5.0 mm");
     m.cold = cold;
     set(m.position, "X125.0 Y110.0");
     m.head_known = true;

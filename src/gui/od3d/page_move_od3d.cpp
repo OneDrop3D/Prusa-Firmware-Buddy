@@ -37,7 +37,8 @@ namespace move {
         }
         ui::button(c, r, {}, st);
         const ui::Skin s = ui::skin(ui::Look::raised, st, c.ground());
-        const Color arrow_color = st.disabled ? style::text_faint : accent ? style::accent : s.fg;
+        const Color arrow_color = st.disabled ? style::text_faint : accent ? style::accent
+                                                                           : s.fg;
         const int16_t cx = int16_t(r.Left() + r.Width() / 2);
         if (label.empty()) {
             chevron(c, { cx, int16_t(r.Top() + r.Height() / 2) }, a, arrow_color);
@@ -100,7 +101,8 @@ namespace {
         const Key &k = keys[tag];
         if (k.arrow == Arrow::none) {
             if (c.touches(r)) {
-                ui::button(c, r, { .icon = &img::home_full_16x16 }, st);
+                // « XY » : la maison seule est aussi celle de l'onglet Accueil
+                ui::tile(c, r, { .icon = &img::home_full_16x16, .title = ui::raw("XY"), .stacked = true, .look = ui::Look::raised }, st);
             }
             return;
         }
@@ -108,17 +110,25 @@ namespace {
             move::bed_key(c, r, tag == M::tag_z_plus, st);
             return;
         }
-        const ui::Text label = !k.label ? ui::Text {} : k.translated ? ui::tr(k.label) : ui::raw(k.label);
+        const ui::Text label = !k.label ? ui::Text {} : k.translated ? ui::tr(k.label)
+                                                                     : ui::raw(k.label);
         move::arrow_key(c, r, k.arrow, label, k.label_above, st, tag == M::tag_extrude);
     }
 
-    /// Le plan du plateau : puits, grille tous les 50 mm en X et 55 mm en Y, légende si elle tient, réticule et point
+    /// Le plan du plateau : puits, grille tous les 50 mm en X et 55 mm en Y, réticule, légende si elle tient, point. Sans
+    /// origine : pas de grille, la phrase qui dit quoi faire
     void bed_map(ui::Canvas &c, const MoveModel &m) {
         const Rect16 r = move::map;
         if (!c.touches(r)) {
             return;
         }
         ui::body(c, r, ui::skin(ui::Look::well, {}, c.ground()));
+        const Rect16 inner = layout::inset(r, style::gap_s);
+        if (!m.head_known) {
+            constexpr uint8_t lines = 5;
+            ui::paragraph(c, layout::centered(inner, inner.Width(), lines * style::line_h(style::font_body)), ui::tr(N_("Position unknown: touch here to home")), style::font_body, style::text_soft, lines, Align_t::Center());
+            return;
+        }
         constexpr int16_t grid_x_mm = 50, grid_y_mm = 55;
         for (int16_t mm = grid_x_mm; mm < m.bed_x_mm; mm += grid_x_mm) {
             c.fill(Rect16(move::pixel_x(mm, m.bed_x_mm), r.Top(), style::line_w, r.Height()), style::grid);
@@ -126,20 +136,20 @@ namespace {
         for (int16_t mm = grid_y_mm; mm < m.bed_y_mm; mm += grid_y_mm) {
             c.fill(Rect16(r.Left(), move::pixel_y(mm, m.bed_y_mm), r.Width(), style::line_w), style::grid);
         }
-        // La légende en bas à gauche, entière ou pas du tout (plutôt que coupée au milieu d'un mot)
-        const ui::Text hint = ui::tr(N_("tap: go there"));
-        const Rect16 hint_line = layout::bottom(layout::inset(r, style::gap_s), style::line_h(style::font_body));
-        if (ui::glyphs(c.frame().chars(hint)) * style::char_w(style::font_body) <= hint_line.Width()) {
-            ui::label(c, hint_line, hint, style::font_body, style::text_muted);
+        c.fill(move::crosshair_column(m.head), style::crosshair);
+        c.fill(move::crosshair_row(m.head), style::crosshair);
+        // La légende en bas à gauche, entière ou pas du tout (plutôt que coupée au milieu d'un mot) ; aucun trait ne la barre
+        const ui::Text hint = ui::tr(N_("where to?"));
+        const int16_t hint_w = ui::glyphs(c.frame().chars(hint)) * style::char_w(style::font_body);
+        if (const Rect16 hint_line = layout::bottom(inner, style::line_h(style::font_body)); hint_w <= hint_line.Width()) {
+            const Rect16 hint_rect = layout::left(hint_line, hint_w);
+            c.fill(hint_rect, style::thumb_back);
+            ui::label(c, hint_rect, hint, style::font_body, style::text_muted);
         }
-        if (m.head_known) {
-            c.fill(move::crosshair_column(m.head), style::crosshair);
-            c.fill(move::crosshair_row(m.head), style::crosshair);
-            const Rect16 dot = move::dot(m.head);
-            c.round(dot, style::pill(dot.Height()), style::text_strong);
-            const Rect16 inner = layout::inset(dot, style::ring);
-            c.round(inner, style::pill(inner.Height()), style::accent);
-        }
+        const Rect16 dot = move::dot(m.head);
+        c.round(dot, style::pill(dot.Height()), style::text_strong);
+        const Rect16 core = layout::inset(dot, style::ring);
+        c.round(core, style::pill(core.Height()), style::accent);
     }
 
 } // namespace
@@ -155,7 +165,7 @@ void draw_move(ui::Canvas &c, const MoveModel &m) {
     ui::label(c, move::value_line(1), ui::raw(m.e_text.data()), style::font_body, m.cold ? style::tone_text(style::Tone::warning) : style::text_muted, Align_t::Center());
     bed_map(c, m);
     ui::label(c, move::position, ui::raw(m.position.data()), style::font_body, style::text_soft);
-    ui::button(c, move::motors, { .label = ui::tr(N_("Motors off")) }, ui::state(m.chrome.focus, M::tag_motors));
+    ui::button(c, move::motors, { .label = ui::tr(N_("Turn motors off")) }, ui::state(m.chrome.focus, M::tag_motors));
 
     static constexpr const char *step_labels[] = { "0.1 mm", "1 mm", "10 mm", "50 mm" };
     ui::label(c, move::step_title, ui::tr(N_("Step")), style::font_body, style::text_muted);

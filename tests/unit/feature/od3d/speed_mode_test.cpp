@@ -127,3 +127,26 @@ TEST_CASE("od3d speed mode: shown duration is never shorter than the file's in a
     CHECK(shown_seconds(4'000'000, 10) == 40'000'000);
     CHECK(shown_seconds(60, 0) == 60);
 }
+
+TEST_CASE("od3d speed mode: a speed asked during the first layer waits, and survives a filament change (audit 22/12, 14 and 15)") {
+    careful = false;
+    CHECK(ask(250, 0.2f) == 100); // Ultra touché pendant la chauffe : il attend, comme avant l'impression
+    CHECK(shown(100) == Mode::fastest); // l'écran le nomme
+    CHECK(step_waiting(100, 0.4f) == 250);
+    CHECK(shown(250) == Mode::fastest);
+
+    CHECK(ask(120, 0.2f) == 120); // réglée à la main : tout de suite
+    CHECK(ask(80, 0.f) == 80);
+    CHECK_FALSE(step_waiting(80, 1.f));
+    CHECK(ask(160, 5.f) == 160); // plus haut : tout de suite
+
+    const SavedSpeed before { 160 }; // M600, G28
+    CHECK(before.restored() == 160);
+    CHECK(ask(80, 5.f) == 80);
+    CHECK(before.restored() == 80); // choisie pendant : gardée
+    CHECK(SavedSpeed { 70 }.restored() == 70);
+
+    waiting = 99; // octet abîmé : pas de mode hors de la table
+    CHECK(shown(100) == Mode::normal);
+    waiting = -1;
+}

@@ -1814,7 +1814,7 @@ void Pause::filament_change(const pause::Settings &settings_, bool is_filament_s
 
     // Save print speed - M600 bypasses the pause state machine (pause_print/resume),
     // so feedrate_percentage must be saved and restored here explicitly.
-    const int16_t saved_feedrate_percentage = feedrate_percentage;
+    const od3d::speed_mode::SavedSpeed saved_speed { feedrate_percentage }; // OneDrop3D (audit du 22/12, n° 14) : une vitesse choisie entre-temps est gardée
 
     // Wait for buffered blocks to complete
     planner.synchronize();
@@ -1838,7 +1838,7 @@ void Pause::filament_change(const pause::Settings &settings_, bool is_filament_s
     sync_e_position_to(settings.resume_pos.e);
     destination.e = settings.resume_pos.e;
 
-    feedrate_percentage = saved_feedrate_percentage;
+    feedrate_percentage = saved_speed.restored();
 
     --did_pause_print;
 

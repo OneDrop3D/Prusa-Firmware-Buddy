@@ -366,6 +366,10 @@ namespace {
         /// This flag stores that we have a resume pending and we should start executing it when we can.
         bool resume_pending : 1 = false;
 
+        /// OneDrop3D (audit du 22/12, n° 13) : arrêt demandé pendant une mise en pause ou une reprise, fait dès qu'elle finit ;
+        /// avant, il était perdu sans un mot
+        bool abort_pending : 1 = false;
+
         /// Denotes whether a single gcode should be skipped
         /// Some pauses should cause (partial) gcode replay on resume - crash, power panic, ..., some shouldn't.
         /// This does that
@@ -764,6 +768,10 @@ static bool is_cycle_running = false;
 // forward declarations of private functions
 
 static void _server_print_loop(void);
+/// OneDrop3D : hauteur imprimée pour les modes de vitesse ; un tracé au stylo n'extrude rien : pas de première couche à attendre
+static float speed_mode_height() {
+    return od3d::stylo::fichier() ? od3d::speed_mode::first_layer_z : planner.max_printed_z;
+}
 static void _server_update_vars();
 static bool _process_server_request(const Request &);
 static void _server_set_var(const Request &);
@@ -1793,6 +1801,16 @@ void print_abort(void) {
         server.print_state = State::Aborting_Preview;
         break;
 
+    case State::Pausing_Begin: // OneDrop3D (audit du 22/12, n° 13)
+    case State::Pausing_WaitIdle:
+    case State::Pausing_ParkHead:
+    case State::Resuming_Begin:
+    case State::Resuming_ExecutingGCodeInterrupt:
+    case State::Resuming_UnparkHead_XY:
+    case State::Resuming_UnparkHead_ZE:
+        print_state.abort_pending = true;
+        break;
+
     default:
         break;
     }
@@ -2654,6 +2672,11 @@ static void _server_print_loop(void) {
 
     case State::Printing:
         print_state.resume_pending = false;
+        if (print_state.abort_pending) { // OneDrop3D (audit du 22/12, n° 13)
+            print_state.abort_pending = false;
+            print_abort();
+            break;
+        }
 
 #if HAS_SERIAL_PRINT()
         if (server.print_is_serial) {
@@ -2701,7 +2724,10 @@ static void _server_print_loop(void) {
         // resume queuing serial commands (to be able to resume)
         GCodeQueue::pause_serial_commands = false;
 
-        if (print_state.resume_pending) {
+        if (print_state.abort_pending) { // OneDrop3D (audit du 22/12, n° 13) : avant une reprise demandée elle aussi
+            print_state.abort_pending = false;
+            print_abort();
+        } else if (print_state.resume_pending) {
             print_state.resume_pending = false;
             print_resume();
         } else if (print_state.recover_media_error_at.has_value() && ticks_diff(*print_state.recover_media_error_at, ticks_s()) <= 0) {
@@ -3997,12 +4023,18 @@ static void _server_set_var(const Request &request) {
         return;
     }
     if (variable_identifier == reinterpret_cast<uintptr_t>(&marlin_vars().print_speed)) {
-        marlin_vars().print_speed = request.set_variable.uint32_value;
-        feedrate_percentage = (int16_t)marlin_vars().print_speed;
-        server.resume.print_speed = marlin_vars().print_speed; // OneDrop3D (MOUV-1) : une vitesse choisie en pause vaut aussi à la reprise
-        od3d::speed_mode::waiting = -1; // OneDrop3D (IMP-202) : une vitesse choisie à l'écran remplace le mode en attente
-        od3d::speed_mode::quiet = request.set_variable.uint32_value == od3d::speed_mode::percent(od3d::speed_mode::Mode::quiet); // ACC-1 : Silencieux seulement à son 80 %, décidé ici (pas de course avec l'écran)
-        od3d::feature_marks::set_careful(od3d::speed_mode::careful_request.exchange(false)); // OneDrop3D (T234) : Soigné, demandé juste avant par l'écran
+        const bool careful = od3d::speed_mode::careful_request.exchange(false); // OneDrop3D (T234) : Soigné, demandé juste avant par l'écran
+        if (!is_printing()) {
+            return; // OneDrop3D (audit du 22/12, n° 70) : « Vitesse » restée ouverte après la fin ; elle valait pour l'impression d'après et les déplacements à la main
+        }
+        // OneDrop3D : elle remplace le mode en attente (IMP-202) ; un mode rapide choisi pendant la chauffe ou la première couche attend
+        // la 2e, comme celui d'« Avant l'impression » (audit du 22/12, n° 15)
+        const uint16_t percent = od3d::speed_mode::ask(static_cast<uint16_t>(request.set_variable.uint32_value), speed_mode_height());
+        marlin_vars().print_speed = percent;
+        feedrate_percentage = static_cast<int16_t>(percent);
+        server.resume.print_speed = percent; // OneDrop3D (MOUV-1) : une vitesse choisie en pause vaut aussi à la reprise
+        od3d::speed_mode::quiet = percent == od3d::speed_mode::percent(od3d::speed_mode::Mode::quiet); // ACC-1 : Silencieux seulement à son 80 %, décidé ici (pas de course avec l'écran)
+        od3d::feature_marks::set_careful(careful);
         return;
     }
     if (variable_identifier == reinterpret_cast<uintptr_t>(&marlin_vars().fan_check_enabled)) {
@@ -4019,6 +4051,11 @@ static void _server_set_var(const Request &request) {
 #if HAS_MMU2()
             od3d::hand_temps::by_hand(physical_tool_data.target_nozzle); // OneDrop3D (19/12) : gardée après un changement de bobine
 #endif
+            // OneDrop3D (audit du 22/12, n° 17) : réglée en pause, elle vaut aussi à la reprise, comme la vitesse et le plateau ; éteinte, la
+            // reprise rallume celle d'avant
+            if (is_extended_paused_state(server.print_state) && physical_tool_data.target_nozzle > 0) {
+                server.resume.nozzle_temp[tool] = physical_tool_data.target_nozzle;
+            }
             return;
         }
     }

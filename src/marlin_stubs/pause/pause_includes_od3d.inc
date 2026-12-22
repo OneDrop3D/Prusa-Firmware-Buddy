@@ -7,6 +7,7 @@
     #include <feature/od3d/filament_memory_math_od3d.hpp>
     #include <feature/od3d/spool_usage_od3d.hpp> // OneDrop3D (F13)
 #endif
+#include <feature/od3d/speed_mode_od3d.hpp> // OneDrop3D (audit du 22/12, n° 14)
 #include <option/has_loadcell.h>
 #if HAS_LOADCELL() && HAS_MMU2()
     #include <feature/od3d/measure_session_od3d.hpp> // OneDrop3D : série de l'assistant de calibration

@@ -72,6 +72,7 @@
 #endif
 
 #include <config_store/store_c_api.h>  // for has_inverted_axis
+#include <feature/od3d/speed_mode_od3d.hpp> // OneDrop3D (audit du 22/12, n° 14)
 
 #if !(BOARD_IS_DWARF())
 #include "configuration.hpp"
@@ -403,10 +404,10 @@ void do_blocking_move_to_xy(const xy_pos_t &raw, const feedRate_t &fr_mm_s/*=0.0
 //  - Save / restore current feedrate and multiplier
 //
 static float saved_feedrate_mm_s;
-static int16_t saved_feedrate_percentage;
+static od3d::speed_mode::SavedSpeed saved_speed; // OneDrop3D (audit du 22/12, n° 14) : une vitesse choisie pendant G28 est gardée
 void remember_feedrate_and_scaling() {
   saved_feedrate_mm_s = feedrate_mm_s;
-  saved_feedrate_percentage = feedrate_percentage;
+  saved_speed = od3d::speed_mode::SavedSpeed(feedrate_percentage);
 }
 void remember_feedrate_scaling_off() {
   remember_feedrate_and_scaling();
@@ -414,7 +415,7 @@ void remember_feedrate_scaling_off() {
 }
 void restore_feedrate_and_scaling() {
   feedrate_mm_s = saved_feedrate_mm_s;
-  feedrate_percentage = saved_feedrate_percentage;
+  feedrate_percentage = saved_speed.restored();
 }
 
 #if HAS_SOFTWARE_ENDSTOPS

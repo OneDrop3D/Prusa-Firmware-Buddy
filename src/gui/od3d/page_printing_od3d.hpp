@@ -35,7 +35,8 @@ struct PrintingModel {
     /// Consignes d'un préréglage prioritaire sur le fichier (buse, plateau, chambre) : « 215° » ; vide : le fichier ou la main
     std::array<std::array<char, 6>, 3> preset {};
     ui::Status status {}; ///< une opération du filament, sinon Kind::info
-    std::array<char, 12> speed {}, live_z {}; ///< « 100 % », « -0.125 mm »
+    std::array<char, 20> speed {}; ///< « 100 % », « Soigné »
+    std::array<char, 12> live_z {}; ///< « -0.125 mm »
     ui::Text adjust {}, pause {}, stop {}; ///< libellés qui changent avec l'état, et leurs icônes
     const img::Resource *adjust_icon = nullptr, *pause_icon = nullptr, *stop_icon = nullptr;
     bool speed_on = true, live_z_on = true, adjust_on = true, pause_on = true, stop_on = true;

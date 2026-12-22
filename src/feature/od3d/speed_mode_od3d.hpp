@@ -64,6 +64,13 @@ constexpr uint32_t shown_seconds(uint32_t file, uint32_t speed_percent) {
     return speed_percent == 0 || speed_percent >= 100 ? file : uint32_t(uint64_t(file) * 100 / speed_percent);
 }
 
+/// IMP-202 : un mode plus rapide que Normal choisi avant l'impression attend que la tête imprime à first_layer_z ou
+/// plus haut : la purge et la première couche restent à 100 % (décollement, manque de matière). Fil de Marlin.
+/// shortcut: une première couche de 0,4 mm ou plus (buse de 0,6 ou plus) prend le mode dès cette couche ; à revoir
+/// si d'autres buses servent (IMP-104)
+inline constexpr float first_layer_z = 0.4f;
+inline int8_t waiting = -1; ///< mode en attente de la fin de la première couche ; -1 : aucun
+
 /// Mode en cours d'après la vitesse ; rien : vitesse réglée à la main
 inline std::optional<Mode> current(uint16_t speed_percent) {
     if (speed_percent == percent(Mode::normal)) {
@@ -75,6 +82,12 @@ inline std::optional<Mode> current(uint16_t speed_percent) {
         }
     }
     return std::nullopt;
+}
+
+/// Mode à montrer : celui qui attend la 2e couche, sinon celui de la vitesse en cours (audit du 22/12, n° 71)
+inline std::optional<Mode> shown(uint16_t speed_percent) {
+    const int8_t w = waiting;
+    return w >= 0 && size_t(w) < percents.size() ? std::optional(Mode(w)) : current(speed_percent);
 }
 
 /// Mode suivant, dans l'ordre de Mode (« Avant l'impression » : un toucher sur « Vitesse »), Ultra → Silencieux
@@ -105,13 +118,6 @@ inline std::optional<Mode> take_print_choice() {
     return c < 0 || size_t(c) >= percents.size() ? std::nullopt : std::optional<Mode>(Mode(c));
 }
 
-/// IMP-202 : un mode plus rapide que Normal choisi avant l'impression attend que la tête imprime à first_layer_z ou
-/// plus haut : la purge et la première couche restent à 100 % (décollement, manque de matière). Fil de Marlin.
-/// shortcut: une première couche de 0,4 mm ou plus (buse de 0,6 ou plus) prend le mode dès cette couche ; à revoir
-/// si d'autres buses servent (IMP-104)
-inline constexpr float first_layer_z = 0.4f;
-inline int8_t waiting = -1; ///< mode en attente de la fin de la première couche ; -1 : aucun
-
 /// SECU-3 : gardé par la coupure de courant (power_panic_storage.hpp) ; la vitesse elle-même l'est par Prusa
 struct State {
     bool quiet;
@@ -132,6 +138,34 @@ inline uint16_t start(Mode m) {
     const bool fast = percent(m) > 100;
     waiting = fast ? int8_t(std::to_underlying(m)) : -1;
     return fast ? 100 : percent(m);
+}
+
+/// Vitesse demandée à l'écran pendant l'impression [%], et combien de fois : M600, la prise d'origine et le palpage rendent à la
+/// fin la vitesse d'avant eux ; une demande faite entre-temps est gardée (audit du 22/12, n° 14). Fil de Marlin
+inline uint8_t asked_count = 0;
+inline uint16_t asked_percent = 100;
+
+/// La vitesse en cours, à rendre plus tard
+class SavedSpeed {
+public:
+    constexpr SavedSpeed() = default;
+    explicit SavedSpeed(int16_t now)
+        : percent(now)
+        , count(asked_count) {}
+    int16_t restored() const { return count == asked_count ? percent : int16_t(asked_percent); }
+
+private:
+    int16_t percent = 100;
+    uint8_t count = 0;
+};
+
+/// L'écran demande percent. Rend la vitesse à poser tout de suite : un mode rapide attend la 2e couche (start)
+inline uint16_t ask(uint16_t percent, float max_printed_z) {
+    waiting = -1;
+    const auto mode = max_printed_z < first_layer_z ? current(percent) : std::nullopt;
+    asked_percent = mode ? start(*mode) : percent;
+    ++asked_count;
+    return asked_percent;
 }
 
 /// À chaque tour du serveur : vitesse du mode en attente à poser maintenant, une seule fois (feedrate_percent : la

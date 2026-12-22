@@ -97,6 +97,30 @@ namespace {
 #endif
     }
 
+    /// Libellés des modes de vitesse (speed_mode_od3d.hpp), dans l'ordre de speed_mode::Mode
+    constexpr std::array<const char *, speed_mode::percents.size()> mode_labels {
+        N_("Quiet\n80%, quieter fans"),
+        N_("Careful\n100%, cleaner walls"),
+        N_("Normal\n100%"),
+        N_("Fast\n130%"),
+        N_("Very fast\n160%"),
+        N_("Ultra fast\n250%"),
+    };
+
+    /// Le bloc « Vitesse » : « 130 % », ou le nom du mode quand la vitesse ne le dit pas : Soigné, ou un mode rapide qui attend la
+    /// 2e couche (audit du 22/12, n° 71)
+    void speed_text(uint16_t percent, std::span<char> out) {
+        const auto mode = speed_mode::shown(percent);
+        if (!mode || (speed_mode::percent(*mode) == percent && *mode != speed_mode::Mode::careful)) {
+            snprintf(out.data(), out.size(), "%u %%", unsigned(percent));
+            return;
+        }
+        std::array<char, 64> label;
+        _(mode_labels[std::to_underlying(*mode)]).copyToRAM(label);
+        label[strcspn(label.data(), "\n")] = '\0';
+        strlcpy(out.data(), label.data(), out.size());
+    }
+
     /// PAGES-21 : la fin calculée pour ce reste ; recalculée seulement quand il change (à chaque M73), sinon elle avançait
     /// avec l'heure puis reculait. Remise à zéro à chaque ouverture de l'écran
     uint32_t end_for = marlin_server::TIME_TO_END_INVALID;
@@ -502,8 +526,8 @@ void ScreenPrinting::update_buttons() {
     auto &vars = marlin_vars();
     bool changed = false; // les blocs sont recomposés si l'un change
 
-    char value[12];
-    snprintf(value, sizeof(value), "%u %%", unsigned(vars.print_speed.get()));
+    char value[20];
+    speed_text(vars.print_speed, value);
     changed |= assign_text(model.speed, value);
     changed |= assign(model.speed_on, tunable); // fichier stylo aussi (essai du 11/12), plafonnée par le mode stylo
 
@@ -629,6 +653,14 @@ void ScreenPrinting::update_info() {
 
     // L'état : l'heure de fin, ou en pause, arrêtée, terminée
     std::array<char, 16> time; // « Lun 03:14 », « 12:59pm » (PAGES-4)
+    // En mode rapide, la durée est celle du fichier, un maximum : « ~ » devant (audit du 22/12, n° 16)
+    const auto after_mark = [&time, mark = size_t(vars.print_speed > 100 ? 1 : 0)] {
+        time[0] = '~';
+        return std::span(time).subspan(mark);
+    };
+    if (state != PrintState::printing && state != PrintState::skippable) {
+        end_for = marlin_server::TIME_TO_END_INVALID; // le reste ne bouge pas pendant une pause : l'heure de fin, si (audit du 22/12, n° 147)
+    }
     std::array<char, 24> state_text {};
     StringViewUtf8Parameters<16> params;
     switch (state) {
@@ -644,7 +676,7 @@ void ScreenPrinting::update_info() {
         _("finished").copyToRAM(state_text);
         break;
     default:
-        if (format_end_time(vars.time_to_end, time)) {
+        if (format_end_time(vars.time_to_end, after_mark())) {
             _("ends %s").formatted(params, time.data()).copyToRAM(state_text);
         }
         break;
@@ -659,7 +691,8 @@ void ScreenPrinting::update_info() {
         line_sb.append_string_view(_("Printing time %s").formatted(time_params, time.data()));
     } else {
         if (const uint32_t left = vars.time_to_end; left != marlin_server::TIME_TO_END_INVALID) {
-            print_info::format_hm(left + 59, time.data(), time.size()); // PAGES-5 : à la minute du dessus, comme la pastille
+            const auto out = after_mark();
+            print_info::format_hm(left + 59, out.data(), out.size()); // PAGES-5 : à la minute du dessus, comme la pastille
             StringViewUtf8Parameters<16> left_params;
             line_sb.append_string_view(_("%s left").formatted(left_params, time.data()));
             if (!model.pen) {
@@ -726,7 +759,8 @@ void ScreenPrinting::update_info() {
         StringBuilder sb(next);
         PrintStatusMessageFormatterBuddy::format(sb, msg.message);
     } else if (const uint32_t change = vars.time_to_pause; change != marlin_server::TIME_TO_END_INVALID && !ended) {
-        print_info::format_hm(change, time.data(), time.size());
+        const auto out = after_mark();
+        print_info::format_hm(change + 59, out.data(), out.size()); // comme « Reste » (audit du 22/12, n° 73)
         StringBuilder sb(next);
         StringViewUtf8Parameters<12> time_params;
         sb.append_string_view(_("Next change in %s").formatted(time_params, time.data()));
@@ -791,22 +825,13 @@ void ScreenPrinting::reprint() {
 
 namespace {
 
-    /// Libellés des modes de vitesse (speed_mode_od3d.hpp), dans l'ordre de speed_mode::Mode
-    constexpr std::array<const char *, speed_mode::percents.size()> mode_labels {
-        N_("Quiet\n80%, quieter fans"),
-        N_("Careful\n100%, cleaner walls"),
-        N_("Normal\n100%"),
-        N_("Fast\n130%"),
-        N_("Very fast\n160%"),
-        N_("Ultra fast\n250%"),
-    };
-
     /// Un mode : sa vitesse tout de suite, et les ventilateurs bridés pour Silencieux seulement
     template <speed_mode::Mode M>
     class MI_SPEED_MODE final : public IWindowMenuItem {
     public:
+        // Soigné ralentit la paroi visible d'une impression : rien dans un tracé au stylo (audit du 22/12, n° 125)
         MI_SPEED_MODE()
-            : IWindowMenuItem(_(mode_labels[std::to_underlying(M)])) {}
+            : IWindowMenuItem(_(mode_labels[std::to_underlying(M)]), nullptr, is_enabled_t::yes, M == speed_mode::Mode::careful && stylo::fichier() ? is_hidden_t::yes : is_hidden_t::no) {}
 
         void click(IWindowMenu &) override {
             speed_mode::careful_request = (M == speed_mode::Mode::careful); // T234 : même vitesse que Normal
@@ -822,11 +847,11 @@ namespace {
         ScreenSpeedModes()
             : BasicScreenMenu(_("Speed")) {
             // PAGES-16 : ouverte sur le mode en cours, marqué (comme le choix du plateau) ; les modes suivent le « Retour » caché
-            const int waiting = speed_mode::waiting; // MOU-7 : un mode choisi avant l'impression, pas encore appliqué, est le mode marqué
-            const auto now = waiting >= 0 ? std::optional(speed_mode::Mode(waiting)) : speed_mode::current(marlin_vars().print_speed.get());
-            if (now) {
-                menu.selected = std::to_underlying(*now);
-                menu.menu.move_focus_to_index(std::to_underlying(*now));
+            // MOU-7 : un mode choisi avant l'impression, pas encore appliqué, est le mode marqué
+            if (const auto now = speed_mode::shown(marlin_vars().print_speed)) {
+                const int place = std::to_underlying(*now) - (stylo::fichier() && *now > speed_mode::Mode::careful ? 1 : 0); // Soigné caché
+                menu.selected = place;
+                menu.menu.move_focus_to_index(place);
             }
         }
     };

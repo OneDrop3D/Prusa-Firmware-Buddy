@@ -675,7 +675,7 @@ void ScreenFiles::load(bool reuse) {
 }
 
 void ScreenFiles::fill() {
-    wanted = ready_logged = false;
+    images_wanted = ready_logged = false;
     shown_ms = ticks_ms();
 
     const int count = item_count();
@@ -851,7 +851,7 @@ bool ScreenFiles::knob(const FileTile &tile, int step) {
     fling = 0;
     scroll_to(view_after->first);
     tiles[view_after->focus - view_after->first].SetFocus();
-    wanted = false; // la carte ciblée d'abord
+    images_wanted = false; // la carte ciblée d'abord
     sound::play(SoundType::encoder_move);
     return true;
 }
@@ -900,8 +900,8 @@ void ScreenFiles::want_images() {
 }
 
 void ScreenFiles::refresh_images() {
-    if (!wanted) {
-        wanted = true;
+    if (!images_wanted) {
+        images_wanted = true;
         want_images();
     }
     for (const FileTile &t : tiles) {

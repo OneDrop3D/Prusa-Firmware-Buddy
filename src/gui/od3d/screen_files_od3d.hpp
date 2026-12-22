@@ -165,7 +165,7 @@ private:
     uint32_t list_seen = 0; ///< file_list::version() montrée
     bool list_wanted = false; ///< la liste se lit pour cet écran
     bool loaded = false;
-    bool wanted = false; ///< want_images() faite pour cette page et cette carte
+    bool images_wanted = false; ///< want_images() faite pour cette page et cette carte
     bool ready_logged = false; ///< metric « ready » envoyée pour cette page
     uint32_t step_ms = 0; ///< cran de molette pas encore à l'écran (metric « step »), 0 sans
     uint32_t last_input_ms = 0; ///< dernière molette, clic ou toucher

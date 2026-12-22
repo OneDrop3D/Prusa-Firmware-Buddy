@@ -19,6 +19,7 @@
 #include <option/has_mmu2.h>
 #if HAS_MMU2() // INDX (IG-03) : l'étagère seule, sans les écrans du MMU
     #include "screen_pa_od3d.hpp"
+    #include <feature/od3d/filament_memory_math_od3d.hpp>
     #include <feature/od3d/hand_temps_od3d.hpp>
     #include <feature/od3d/preset_priority_od3d.hpp>
     #include <feature/od3d/spool_assign_od3d.hpp>
@@ -72,6 +73,11 @@ namespace {
     }
 
 #if HAS_MMU2()
+    /// MMU inactif : coupé dans les réglages (attendre n'y change rien) ou pas encore prêt (audit du 22/12, n° 91)
+    const char *mmu_why() {
+        return atelier::mmu_enabled() ? ui::why::mmu : ui::why::mmu_off;
+    }
+
     /// Emplacement de la tuile « Press. adv. » (F4) : celui de la buse, sinon le premier qui a une matière
     std::optional<uint8_t> pa_slot() {
         if (const auto tool = VirtualToolIndex::currently_selected_opt()) {
@@ -208,7 +214,7 @@ void ScreenMMU::update() {
         any_spool = any_spool || (t.is_enabled() && FilamentType::for_tool(t));
     }
     enable_shortcut(cut_preload_all, any_spool && atelier::mmu_active() && atelier::machine_free() && !atelier::filament_in_nozzle(), // MMU-1
-        !atelier::can_run() ? ui::why::printing : !atelier::mmu_active() ? ui::why::mmu
+        !atelier::can_run() ? ui::why::printing : !atelier::mmu_active() ? mmu_why()
             : atelier::filament_in_nozzle()                              ? ui::why::in_nozzle
             : any_spool                                                  ? ui::why::busy
                                                                          : ui::why::choose_filament);
@@ -371,7 +377,8 @@ namespace {
             if (slot.look.filament) {
                 colour_text(p.name, spool.family);
             }
-            p.warn = spool_assign::wrong_colour(asked, spool);
+            // Une autre matière, ou une autre couleur, comme « Avant l'impression » (audit du 22/12, n° 79)
+            p.warn = slot.look.filament && (!filament_memory::material_fits(asked.material, spool.material.data()) || spool_assign::wrong_colour(asked, spool));
         }
         return p;
     }
@@ -695,7 +702,7 @@ void ScreenMMUMotors::enable(uint8_t k, bool on, bool busy) {
     const bool pulley = k == cell_back || k == cell_forward || k == cell_clean;
     const bool selector = k >= cell_selector && k < cell_selector + 6;
     zones[k].enable(on, !atelier::can_run()                          ? ui::why::printing // repeinte si elle change ; inactive, elle passe le focus
-            : !atelier::mmu_active()                                 ? ui::why::mmu
+            : !atelier::mmu_active()                                 ? mmu_why()
             : pulley && !pulley_supported                            ? ui::why::mmu_firmware
             : cleaning                                               ? ui::why::cleaning
             : (pulley || selector) && marlin_vars().mmu2_finda.get() ? ui::why::in_selector
@@ -815,7 +822,8 @@ void ScreenMMUMotors::show() {
         }
         set_note(0, string_view_utf8::MakeRAM(busy.data()));
     } else if (!atelier::mmu_active()) {
-        set_note(0, _("MMU off")); // BOB-5 : MMU coupé ou pas prêt, pas « bientôt : firmware du MMU »
+        // BOB-5 : MMU coupé ou pas prêt, pas « bientôt : firmware du MMU »
+        set_note(0, atelier::mmu_enabled() ? _("MMU not ready.") : _("MMU off"));
     } else if (!pulley_supported) {
         set_note(0, _("soon: MMU firmware"));
     } else if (clean_left >= 0) {

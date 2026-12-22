@@ -56,6 +56,13 @@ void filament_gcodes::mmu_reset(uint8_t level) {
     MMU2::mmu2.Reset(MMU2::MMU2::ResetForm(level));
 }
 
+// OneDrop3D (audit du 22/12, n° 21) : la matière de l'emplacement 1 effacée par mmu_off, rendue par mmu_on. En mémoire
+// seulement : après un redémarrage, l'emplacement reste vide
+namespace {
+FilamentType cleared_type;
+FilamentTypeParameters cleared_parameters;
+} // namespace
+
 /**
  * @brief turn mmu on
  *
@@ -72,6 +79,15 @@ void filament_gcodes::mmu_on() {
     }
 #endif
 
+    // Seulement si rien n'a été chargé ni déclaré depuis : la matière « d'avant » de Prusa est encore celle-là, nom et
+    // couleur compris (un filament ad hoc garde le même type quand sa couleur change)
+    const VirtualToolIndex first = VirtualToolIndex::from_raw(0);
+    if (const FilamentType previous = config_store().get_previous_filament_type(first); previous && previous == cleared_type
+        && previous.parameters().name == cleared_parameters.name && previous.parameters().color == cleared_parameters.color) {
+        config_store().set_filament_type(first, previous);
+    }
+    cleared_type = {};
+
     MMU2::mmu2.Start();
 
     // To ensure SideFS (MMU's FS) is properly set up in FS handler
@@ -84,6 +100,7 @@ void filament_gcodes::mmu_on() {
  *
  */
 void filament_gcodes::mmu_off() {
+    const bool was_on = config_store().mmu2_enabled.get();
     config_store().mmu2_enabled.set(false);
 
     // MMU uses config_store.filament_type to store what's preloaded in the MMU
@@ -91,7 +108,12 @@ void filament_gcodes::mmu_off() {
     // If there is nothing in the nozzle, clear the setting.
     // BFW-5199
     if (!FSensors_instance().has_filament_surely(LogicalFilamentSensor::extruder)) {
-        config_store().set_filament_type(VirtualToolIndex::from_raw(0), {});
+        const VirtualToolIndex first = VirtualToolIndex::from_raw(0);
+        if (const FilamentType type = config_store().get_filament_type(first); was_on && type) {
+            cleared_type = type;
+            cleared_parameters = type.parameters();
+        }
+        config_store().set_filament_type(first, {});
     }
 
     MMU2::mmu2.Stop();

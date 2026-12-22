@@ -1,6 +1,7 @@
 /// @file
 #include "atelier_od3d.hpp"
 #include "accelerometer_guide_od3d.hpp" // accelerometer_off_nozzle
+#include "print_info_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp"
 
 #include <algorithm>
@@ -24,6 +25,7 @@
 #include <marlin_client.hpp>
 #include <MItem_tools.hpp>
 #include <timing.h>
+#include <utils/color555.hpp>
 #include <utils/string_builder.hpp>
 
 namespace od3d {
@@ -171,7 +173,7 @@ bool try_gcode(const char *gcode) {
 namespace atelier {
 
     // Les teintes de spool::tint (une seule table) ; le nom se place selon la langue
-    const std::array<Paint, 9> paints { {
+    constexpr std::array<Paint, 9> paints { {
         { spool::tint::black, N_("black %s") },
         { spool::tint::white, N_("white %s") },
         { spool::tint::grey, N_("gray %s") },
@@ -183,6 +185,20 @@ namespace atelier {
         { spool::tint::violet, N_("violet %s") },
     } };
 
+    // La couleur enregistrée d'une matière n'a que 15 bits (Color555) : elle se compare ainsi (audit du 22/12, n° 19)
+    static_assert([] {
+        // Par raw : en expression constante, Color::from_raw ne se relit pas par r, g, b
+        const auto saved = [](Color c) { return Color555::from_rgb(uint8_t(c.raw >> 16), uint8_t(c.raw >> 8), uint8_t(c.raw)); };
+        for (size_t i = 0; i < paints.size(); ++i) {
+            for (size_t j = i + 1; j < paints.size(); ++j) {
+                if (saved(paints[i].color) == saved(paints[j].color)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }(), "deux teintes se confondraient à la relecture");
+
     int paint_index(FilamentType type) {
         if (!type) {
             return -1;
@@ -192,7 +208,7 @@ namespace atelier {
             return -1;
         }
         for (size_t i = 0; i < paints.size(); ++i) {
-            if (paints[i].color == *params.color) {
+            if (Color555::from_color(paints[i].color) == Color555::from_color(*params.color)) {
                 return int(i);
             }
         }
@@ -258,6 +274,12 @@ namespace atelier {
         return std::clamp<uint8_t>(VirtualToolIndex::enabled_range_size(), 1, VirtualToolIndex::count);
     }
 
+    void remaining_text(std::span<char> out, float grams) {
+        std::array<char, 12> text;
+        print_info::format_grams(grams, text.data(), text.size());
+        snprintf(out.data(), out.size(), "%s%s", text[0] == '<' ? "" : "~", text.data()); // pas « ~< 1 g »
+    }
+
     string_view_utf8 slot_state(const Slot &slot, uint8_t index, std::span<char> buf, Color &color) {
         color = style::text_muted;
         if (slot.loaded) {
@@ -270,7 +292,7 @@ namespace atelier {
 #if HAS_MMU2()
         if (const auto usage = spool_usage::report(index)) {
             // Reste (F13 ou étiquette OpenPrintTag), en jaune sous le seuil d'alerte
-            snprintf(buf.data(), buf.size(), "~%d g", int(std::lround(usage->remaining_g))); // MMU-17 : arrondi, comme « Utilisation »
+            remaining_text(buf, usage->remaining_g);
             if (usage->low()) {
                 color = style::warning;
             }

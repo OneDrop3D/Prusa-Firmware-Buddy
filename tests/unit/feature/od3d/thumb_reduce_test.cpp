@@ -11,7 +11,7 @@ using namespace od3d;
 namespace {
 
 using Pixels = std::vector<qoi::Pixel>;
-constexpr int W = thumb::source_w, H = thumb::source_h;
+constexpr int W = thumb::source_columns, H = thumb::source_lines;
 
 struct Collected final : Sink {
     std::vector<std::byte> data;
@@ -116,7 +116,8 @@ Pixels scene(bool transparent, int grain) {
 std::vector<std::byte> reduce(const std::vector<std::byte> &source, ThumbSize size) {
     Source in(source);
     Collected out;
-    ThumbReducer reducer(in, size, out);
+    std::vector<thumb::Cell> cells(thumb::width(size));
+    ThumbReducer reducer(in, size, out, cells);
     ThumbReducer::Step step;
     while ((step = reducer.step()) == ThumbReducer::Step::more) {
     }
@@ -161,7 +162,8 @@ TEST_CASE("images gardées : coupée, pas un QOI, d'une autre taille, refusée")
         Source in(std::move(data));
         Collected out;
         out.limit = limit;
-        ThumbReducer reducer(in, ThumbSize::home, out);
+        std::vector<thumb::Cell> cells(thumb::width(ThumbSize::home));
+        ThumbReducer reducer(in, ThumbSize::home, out, cells);
         Step step;
         while ((step = reducer.step()) == Step::more) {
         }

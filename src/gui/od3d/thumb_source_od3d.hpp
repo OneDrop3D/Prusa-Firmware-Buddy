@@ -12,14 +12,16 @@
 
 namespace od3d {
 
-/// ~2,3 Ko : à poser dans le bloc de la tâche de fond, pas sur sa pile
+/// À poser dans le bloc de la tâche de fond, pas sur sa pile (~1 Ko, et cells)
 class ThumbSource {
 public:
     using Step = ThumbReducer::Step; ///< more : rappeler ; done ; no_image : pas de vignette ; unreadable : clé retirée, fichier abîmé
 
-    /// read_buffer : octets lus d'un coup sur la clé, pris au tas pendant qu'un fichier est ouvert (4096, sinon 1024)
-    explicit ThumbSource(size_t read_buffer)
-        : read_buffer(read_buffer) {}
+    /// read_buffer : octets lus d'un coup sur la clé, pris au tas pendant qu'un fichier est ouvert (4096, sinon 1024).
+    /// cells : thumb::width() cases de la plus large image demandée (grid 832 octets, home 1408)
+    ThumbSource(size_t read_buffer, std::span<thumb::Cell> cells)
+        : cells(cells)
+        , read_buffer(read_buffer) {}
 
     /// Ouvre le G-code : une recherche dans le dossier, qui ne se coupe pas en tranches
     bool begin(const char *path);
@@ -39,6 +41,7 @@ private:
         image };
 
     AnyGcodeFormatReader gcode;
+    std::span<thumb::Cell> cells;
     std::optional<ThumbReducer> reducer; ///< après gcode : il lit sa vignette
     uint16_t read_buffer;
     Reading reading = Reading::nothing;

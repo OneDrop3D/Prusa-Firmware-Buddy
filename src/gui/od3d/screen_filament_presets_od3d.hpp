@@ -30,7 +30,7 @@ public:
     void click(IWindowMenu &) override;
 };
 
-/// Un préréglage : « PLA » (« PLA · modifié »), puis « 215/60 °C · chambre 20 °C » en gris ; ouvre ses champs
+/// Un préréglage : « PLA » (« PLA · modifié »), puis « Buse 215° · plateau 60° · chambre 20° » en gris ; ouvre ses champs
 class MI_PRESET : public IWindowMenuItem {
 public:
     void click(IWindowMenu &) override;
@@ -40,7 +40,7 @@ protected:
 
 private:
     uint8_t list_index;
-    std::array<char, 64> label; ///< UTF-8 : « PLA · modifié\n215/60°C · chambre 20°C » fait jusqu'à 52 octets
+    std::array<char, 88> label; ///< UTF-8 : « PLA · modifié\nBuse 215° · plateau 60° · chambre 20° » fait 62 octets en français
 };
 
 template <uint8_t i>

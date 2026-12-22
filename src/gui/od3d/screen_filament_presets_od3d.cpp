@@ -154,7 +154,7 @@ MI_PRESET::MI_PRESET(uint8_t list_index)
     if (list_index >= preset_filament_type_count) {
         return; // ligne en trop : préréglage absent de cette imprimante
     }
-    // « PLA · modifié », puis « 215/60 °C · chambre 20 °C » (valeurs appliquées)
+    // « PLA · modifié », puis « Buse 215° · plateau 60° · chambre 20° » (valeurs appliquées)
     const PresetFilamentType t = preset_filament_types[list_index];
     const FilamentTypeParameters p = FilamentType(t).parameters();
     char changed[24] = "";
@@ -166,11 +166,12 @@ MI_PRESET::MI_PRESET(uint8_t list_index)
     if (p.chamber_target_temperature.has_value()) {
         StringViewUtf8Parameters<8> params;
         strcpy(chamber, " \xC2\xB7 ");
-        _("chamber %d°C").formatted(params, int(*p.chamber_target_temperature)).copyToRAM(chamber + strlen(chamber), sizeof(chamber) - strlen(chamber));
+        _("chamber %d°").formatted(params, int(*p.chamber_target_temperature)).copyToRAM(chamber + strlen(chamber), sizeof(chamber) - strlen(chamber));
     }
-    snprintf(label.data(), label.size(), "%s%s\n%d/%d\xC2\xB0"
-                                         "C%s",
-        p.name.data(), changed, int(p.nozzle_temperature), int(p.heatbed_temperature), chamber);
+    char heat[40];
+    StringViewUtf8Parameters<12> params;
+    _("Nozzle %d° · bed %d°").formatted(params, int(p.nozzle_temperature), int(p.heatbed_temperature)).copyToRAM(heat);
+    snprintf(label.data(), label.size(), "%s%s\n%s%s", p.name.data(), changed, heat, chamber);
     SetLabel(string_view_utf8::MakeRAM(label.data()));
 }
 
@@ -329,7 +330,7 @@ void MI_PRESET_RESET::Loop() {
 }
 
 void MI_PRESET_RESET::click(IWindowMenu &) {
-    if (field == fp::field_count && !confirm(_("Reset the whole preset to the Prusa values? Your values are lost."), style::Tone::danger)) {
+    if (field == fp::field_count && !confirm(_("Reset the whole preset to the Prusa values? Your values are lost."), style::Tone::danger, ui::tr(N_("Reset all")), ui::tr(N_("Keep mine")))) {
         return;
     }
     set_override(current, field == fp::field_count ? fp::Override {} : fp::without(override_of(current), fp::Field(field)));

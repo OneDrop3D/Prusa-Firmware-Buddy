@@ -1618,8 +1618,8 @@ void ScreenCalibAssistant::update() {
                 flow.stage = Stage::rehome;
                 break;
             case assistant::Check::hot:
-                // Sans la question d'enter_cooling() : l'origine est faite (vérifiée avant la buse), rien ne palpe. Et update() tourne
-                // sous les questions : elle s'y rouvrirait à chaque tour, jusqu'à l'écran bleu (audit du 22/12, suite du n° 3)
+                // Pas enter_cooling() : update() tourne aussi sous sa question, qui s'y rouvrirait sans fin (audit du 22/12, n° 3) ;
+                // et l'origine est faite (vérifiée avant la buse), rien ne palpe
                 if (try_gcode("M1989 H")) {
                     flow.stage = Stage::cooling;
                 }

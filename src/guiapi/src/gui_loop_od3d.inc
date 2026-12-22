@@ -15,6 +15,7 @@
     }
 #endif
 #if HAS_OD3D_UI()
+    od3d::thumb_prep::gui_step(); // OneDrop3D (22/12) : liste de la clé et images des fichiers, préparées d'avance
     od3d::accelerometer_step(); // OneDrop3D (audit du 22/12, n° 3) : une demande du réseau refusée à cause de l'accéléromètre
 #endif
     od3d::stylo_gui::step(); // OneDrop3D : mode stylo, l'écran du guide s'ouvre et se ferme seul

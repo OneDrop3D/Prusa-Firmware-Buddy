@@ -31,6 +31,7 @@ extern "C" {
 		char	d_name[NAME_MAX+1];
 		char   * lfn;
 		time_t  time;
+		unsigned long size; // OneDrop3D : octets du fichier, sur la clé ; 0 si le système de fichiers ne le dit pas
 	};
 
 	typedef struct {

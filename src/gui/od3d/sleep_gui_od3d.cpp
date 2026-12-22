@@ -1,6 +1,7 @@
 /// @file
 #include "sleep_gui_od3d.hpp"
 #include "knob_marker_od3d.hpp"
+#include "thumb_prep_od3d.hpp"
 #include "op_status_gui_od3d.hpp"
 #include "screen_files_od3d.hpp"
 #include "screen_home_od3d.hpp"
@@ -150,6 +151,7 @@ void gui_step() {
 
 void filter_knob(int32_t &encoder_diff, bool &is_btn, BtnState_t btn) {
     const uint32_t now = ticks_ms();
+    thumb_prep::pause(); // un geste : plus de lecture d'avance pendant un instant, sur tous les écrans
     if (dark && (encoder_diff != 0 || is_btn)) {
         knob_marker::light();
     }

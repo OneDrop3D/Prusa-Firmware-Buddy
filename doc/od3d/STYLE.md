@@ -304,9 +304,12 @@ ScreenSettings::ScreenSettings(…)
   le rectangle. Quand un flux passe sur elle et qu'elle est prête, **le flux saute son rectangle** (`ui::render` avec des
   trous : bandes coupées à ses bords, morceaux de gauche à droite) et elle s'y peint à son tour, de haut en bas : rien
   n'est envoyé dessous avant son image (ni l'aplat du puits, ni l'icône d'attente). Pas prête : la page peint dessous et
-  elle vient ensuite (lecture par bandes). Gardée mais illisible à l'instant (`covered` faux) : la page est peinte dans
-  le trou juste après. Exemples : `HomeThumb` (accueil), `FileThumb` (grille), `PrintThumb` (Impression), `ThemeThumb` (choix du
+  elle vient ensuite. Gardée mais illisible à l'instant (`covered` faux) : la page est peinte dans
+  le trou juste après. Exemples : `Thumb` (grille, accueil, « Avant l'impression »), `PrintThumb` (Impression), `ThemeThumb` (choix du
   thème). 12 trous au plus par rectangle recomposé (`ui::max_holes`, la grille du thème).
+- **Image d'un G-code : `Thumb` (`thumb_od3d.hpp`)**, préparée d'avance en mémoire externe (`thumb_prep`), dessinée dans le
+  flux de la page. `show(chemin, date)`, puis `refresh()` à chaque LOOP : vrai, la page fait `mark()` de la carte entière.
+  La page peint le puits **vide** tant que `waiting()` ; l'icône est un état final (pas de vignette, fichier illisible).
 - `ui::Zone(this, corps, tag)` : ne peint rien ; prend le focus et le toucher ; un clic ou un toucher arrive à l'écran en
   `CHILD_CLICK` avec `param` = le tag. Son état change (focus, `enable`, `move`) : elle marque son rectangle. `Hide()`
   la retire (bloc absent). La page lit `ui::state(m.chrome.focus, tag, actif)`. `ui::WideZone(this, corps, tag,

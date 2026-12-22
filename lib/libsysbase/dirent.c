@@ -146,6 +146,7 @@ struct dirent* readdir (DIR *dirp) {
 		return NULL;
 	}
 
+	st.st_size = 0; // rempli par FatFS seulement
 	res = __dirnext (dirp->dirData, filename, &st);
 
 	if (res < 0) {
@@ -177,6 +178,7 @@ struct dirent* readdir (DIR *dirp) {
 	dirp->fileData.d_ino = st.st_ino;
 	dirp->fileData.d_type = S_ISDIR(st.st_mode)?DT_DIR:DT_REG;
 	dirp->fileData.time = st.st_mtime;
+	dirp->fileData.size = st.st_size;
 
 	return &(dirp->fileData);
 }

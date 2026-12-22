@@ -45,8 +45,9 @@ namespace {
         const Rect16 well = grid_well(i), text = grid_text(i);
         c.round(well, rad, style::thumb_back, UINT8_MAX, MIC_TOP_LEFT | MIC_TOP_RIGHT);
         c.round(text, rad, s.fill, s.fill_alpha, MIC_BOT_LEFT | MIC_BOT_RIGHT);
-        const img::Resource &icon = well_icon(f.kind);
-        c.icon(point_i16_t { int16_t(well.Left() + (well.Width() - icon.w) / 2), int16_t(well.Top() + (well.Height() - icon.h) / 2) }, icon);
+        if (const img::Resource &icon = well_icon(f.kind); !f.waiting) {
+            c.icon(point_i16_t { int16_t(well.Left() + (well.Width() - icon.w) / 2), int16_t(well.Top() + (well.Height() - icon.h) / 2) }, icon);
+        }
 
         const Rect16 inner = card_inner(i);
         const ui::Text name = ui::raw(f.name.data());

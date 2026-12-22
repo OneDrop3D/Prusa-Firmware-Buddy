@@ -68,6 +68,7 @@ public:
 
     public:
         uint64_t time = 0;
+        uint32_t size = 0; ///< OneDrop3D : octets, 0 si le dossier ne le dit pas (dirent::size)
         EntryType type = EntryType::INVALID;
         Filename name;
     };
@@ -89,6 +90,7 @@ public:
         StringViewLight display = nullptr;
         const char *canonical = nullptr;
         EntryType type = EntryType::INVALID;
+        uint32_t size = 0;
     };
 
 public:

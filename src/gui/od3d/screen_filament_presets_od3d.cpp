@@ -130,6 +130,9 @@ namespace {
                 config.max_value = std::min(config.max_value, float(prusa)); // chamber_limit() garde le plus bas : plus haut, ignoré
             }
         }
+        // Prusa vise 60 à 75 °C là où la chambre s'arrête à 55 : l'éditeur s'ouvre quand même sur la valeur présente, et
+        // les bornes restent dans l'ordre (audit du 22/12, n° 20)
+        config.max_value = std::max({ config.max_value, config.min_value, float(now[f]) });
         return config;
     }
 

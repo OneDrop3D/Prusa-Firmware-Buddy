@@ -13,7 +13,12 @@ namespace {
     void foot_buttons(ui::Canvas &c, const MeasureFoot &f, uint8_t focus) {
         for (uint8_t i = 0; i < f.buttons.size(); ++i) {
             if (!f.buttons[i].label.empty()) {
-                ui::button(c, foot_button(i), f.buttons[i], ui::state(focus, uint8_t(tag_foot + i), f.enabled & (1u << i)));
+                ui::ButtonSpec spec = f.buttons[i];
+                // Une seule action principale : la suite logique (« Appliquer ») la prend à « Démarrer »
+                if (f.next && (f.enabled & (1u << f.next)) && (i == f.next || spec.look == ui::Look::primary)) {
+                    spec.look = i == f.next ? ui::Look::primary : ui::Look::raised;
+                }
+                ui::button(c, foot_button(i), spec, ui::state(focus, uint8_t(tag_foot + i), f.enabled & (1u << i)));
             }
         }
     }
@@ -31,6 +36,12 @@ namespace {
             const int16_t h = int16_t(room.Height() * list[i].percent / 100);
             c.fill(layout::bottom(slot, h), list[i].tone == style::Tone::neutral ? normal : style::tone_color(list[i].tone));
         }
+    }
+
+    /// Un puits encore vide : à quoi sert la mesure
+    void purpose(ui::Canvas &c, Rect16 r, const char *msgid) {
+        const Rect16 room = layout::centered(r, r.Width(), std::min<int16_t>(int16_t(r.Height()), 4 * lh));
+        ui::paragraph(c, room, ui::tr(msgid), style::font_body, style::text_soft, UINT8_MAX, Align_t::Center());
     }
 
     /// Les lignes de texte sous une valeur dans un panneau (corps r, valeur haute de used px)
@@ -70,7 +81,12 @@ ui::ButtonSpec action_button(bool busy, const char *msgid, const img::Resource *
 void draw_foot(ui::Canvas &c, const MeasureFoot &f, const ui::Chrome &chrome) {
     const Rect16 r = layout::note(f.lines);
     if (!f.busy) {
-        ui::note(c, r, f.note, f.tone, f.lines);
+        ui::note(c, r, {}, f.tone, f.lines); // l'icône
+        const bool toned = f.tone != style::Tone::neutral;
+        const std::optional<Color> soft = toned ? std::optional<Color>(style::text_soft) : std::nullopt;
+        const Rect16 words(int16_t(r.Left() + 2 * style::pad + style::icon_tile), r.Top(), uint16_t(note_chars * style::char_w(style::font_body)), r.Height());
+        ui::paragraph(c, words, f.note, style::font_body,
+            toned ? style::tone_text(f.tone) : style::text_soft, f.lines, Align_t::LeftTop(), soft);
     } else {
         ui::progress_note(c, r, f.note, f.percent, chrome.spin, std::max<uint8_t>(f.lines, 2));
     }
@@ -86,8 +102,11 @@ void draw_fan(ui::Canvas &c, const FanModel &m) {
     // 100 % est celui de la montée mesurée, sous elle
     ui::value(c, layout::column(values, 2, 0), { .label = ui::tr(N_("Rise time")), .value = m.rise, .sub = m.rpm, .big = true }, {});
     ui::value(c, layout::column(values, 2, 1), { .label = ui::tr(N_("Fan lead")), .value = m.lead, .sub = ui::raw(""), .big = true }, {});
-    const ui::Legend threshold[] = { { style::warning, ui::raw("90 %") } };
+    const ui::Legend threshold[] = { { style::warning, ui::tr(N_("90% reached")) } };
     well(c, fan_well(), ui::tr(N_("Print fan speed")), m.range, threshold);
+    if (!m.curve) {
+        purpose(c, fan_curve(), N_("Starts the fan in time for bridges."));
+    }
     draw_foot(c, m.foot, m.chrome);
 }
 
@@ -102,7 +121,10 @@ void draw_damping(ui::Canvas &c, const DampingModel &m) {
         ui::value(c, layout::column(values, 2, i), axis, ui::State { .disabled = !m.measured[i] });
     }
     const ui::Legend legend[] = { { style::curve_blue, ui::raw("X") }, { style::curve_green, ui::raw("Y") } };
-    well(c, damping_well(), ui::tr(N_("Spectrum")), m.range, legend);
+    well(c, damping_well(), ui::tr(N_("Vibrations")), m.range, legend);
+    if (!m.curve) {
+        purpose(c, damping_curves(), N_("For sharper corners, with fewer ripples."));
+    }
     draw_foot(c, m.foot, m.chrome);
 }
 
@@ -118,13 +140,19 @@ void draw_expansion(ui::Canvas &c, const ExpansionModel &m) {
         ui::label(c, line_under(left, used, 0), m.at_250, style::font_body, style::text);
         ui::label(c, line_under(left, used, 1), m.spread, style::font_body, style::text_muted);
     }
+    if (!m.curve) {
+        ui::panel(c, expansion_well(), { .look = ui::Look::well });
+        purpose(c, layout::inset(expansion_well(), style::pad), N_("Keeps the first layer at the right height when the nozzle is hot."));
+        draw_foot(c, m.foot, m.chrome);
+        return;
+    }
     // La droite ajustée (trait blanc) se comprend seule : quatre légendes ne tiennent pas, « aller » disparaissait (n° 109)
     const ui::Legend legend[] = { { style::curve_blue, ui::tr(N_("up")) }, { style::curve_green, ui::tr(N_("back")) }, { style::text_faint, ui::raw("Prusa") } };
     well(c, expansion_well(), {}, {}, legend);
     // Les paliers sous l'axe des températures
     const Rect16 chart = expansion_chart();
     constexpr float ticks[] = { 170.f, 215.f, 260.f };
-    constexpr const char *tick_text[] = { "170", "215", "260" };
+    constexpr const char *tick_text[] = { "170\xC2\xB0", "215\xC2\xB0", "260\xC2\xB0" };
     for (size_t i = 0; i < std::size(ticks); ++i) {
         const int16_t x = int16_t(chart.Left() + (ticks[i] - expansion_t0) / (expansion_t1 - expansion_t0) * float(chart.Width() - 1));
         const Rect16 r(int16_t(x - 2 * style::char_w(style::font_body)), int16_t(chart.Top() + chart.Height()), uint16_t(4 * style::char_w(style::font_body)), lh);
@@ -149,13 +177,13 @@ void draw_e_jump(ui::Canvas &c, const EJumpModel &m) {
     well(c, e_jump_well(), ui::tr(N_("Jump steps")), m.range);
     const Rect16 chart = low_chart_area(e_jump_well());
     bars(c, chart, std::span(m.bars.data(), std::min<size_t>(m.bar_count, m.bars.size())), style::secondary);
-    if (m.saved >= 0) {
-        const ui::Legend kept[] = { { style::accent, ui::tr(N_("kept")) } };
-        ui::legend(c, second_head(e_jump_well()), kept);
+    if (m.stepped) {
+        const ui::Legend states[] = { { style::ok, ui::tr(N_("passes")) }, { style::danger, ui::tr(N_("stalls")) }, { style::text_strong, ui::tr(N_("kept")) } }; // « gardé » en blanc : l'accent se confondait avec le rouge
+        ui::legend(c, second_head(e_jump_well()), std::span(states).first(m.saved >= 0 ? 3 : 2));
     }
     if (m.saved >= 0 && c.touches(chart)) { // le saut gardé, marge comprise
         const int16_t up = int16_t((chart.Height() - style::line_w) * m.saved / 100);
-        c.fill(Rect16(chart.Left(), int16_t(chart.Top() + chart.Height() - style::line_w - up - style::border_w / 2), chart.Width(), style::border_w), style::accent);
+        c.fill(Rect16(chart.Left(), int16_t(chart.Top() + chart.Height() - style::line_w - up - style::border_w / 2), chart.Width(), style::border_w), style::text_strong);
     }
     draw_foot(c, m.foot, m.chrome);
 }
@@ -169,6 +197,9 @@ void draw_speed(ui::Canvas &c, const SpeedModel &m) {
         const Rect16 r = speed_well(a);
         ui::panel(c, r, { .title = axis.title, .note = axis.note, .note_tone = axis.note_tone, .look = ui::Look::well });
         bars(c, chart_area(r), std::span(axis.bars.data(), std::min<size_t>(m.bar_count, axis.bars.size())), style::text_faint);
+    }
+    if (!m.curve) {
+        purpose(c, chart_area(speed_well(0)), N_("Finds the speeds that make the printer vibrate."));
     }
     draw_foot(c, m.foot, m.chrome);
 }
@@ -212,16 +243,16 @@ void draw_pa(ui::Canvas &c, const PaModel &m) {
     }
     ui::panel(c, pa_well(), { .look = ui::Look::well });
     if (m.curve) {
-        const Color marks[] = { style::curve_blue, style::curve_green, style::danger }; // les couleurs des courbes : bas, meilleur, haut (DESIGN-2 : jamais l'accent)
-        std::array<ui::Legend, 3> legend;
-        for (uint8_t i = 0; i < legend.size(); ++i) {
-            legend[i] = { (m.waves & (1u << i)) ? marks[i] : style::text_faint, m.k[i] };
-        }
-        ui::legend(c, ui::panel_head(pa_well()), legend);
-        const ui::Legend asked[] = { { style::curve_grey, ui::tr(N_("requested")) } }; // la vitesse demandée à l'extrudeur
-        ui::legend(c, second_head(pa_well()), asked);
+        // Le K retenu d'abord, avec son mot ; dessous les essais de part et d'autre et la vitesse demandée à l'extrudeur. Les
+        // couleurs des courbes : jamais l'accent (DESIGN-2) ; éteinte : cette courbe manque
+        const auto mark = [&](uint8_t i, Color color) { return ui::Legend { (m.waves & (1u << i)) ? color : style::text_faint, m.k[i] }; };
+        const ui::Legend best[] = { mark(1, style::curve_green) };
+        const ui::Legend others[] = { mark(0, style::curve_blue), mark(2, style::danger), { style::curve_grey, ui::tr(N_("requested")) } };
+        ui::label(c, ui::panel_head(pa_well()), ui::tr(N_("Force")), style::font_body, style::text_muted);
+        ui::legend(c, ui::panel_head(pa_well()), best);
+        ui::legend(c, second_head(pa_well()), others);
     } else {
-        ui::label(c, pa_curve(), ui::tr(N_("No force curve yet")), style::font_body, style::text_muted, Align_t::Center());
+        purpose(c, layout::inset(pa_well(), style::pad), N_("For clean corners: the filament stops and starts at the right moment."));
     }
     for (uint8_t i = 0; i < m.toggles.size(); ++i) {
         ui::button(c, pa_toggle(i), m.toggles[i], ui::state(m.chrome.focus, uint8_t(PaModel::tag_wins + i), m.toggles_enabled & (1u << i)));

@@ -148,7 +148,7 @@ ScreenCollisionTest::ScreenCollisionTest()
     text::wrap(info_text.data(), note_chars, hit_info_lines);
     model.info = ui::raw(info_text.data());
     model.foot.lines = hit_lines;
-    model.foot.buttons[0] = { .label = ui::tr(N_("Retry")), .look = ui::Look::primary };
+    model.foot.buttons[0] = action_button(false, N_("Start"), &img::print_16x16); // le mot des autres mesures
     model.values = { {
         { .label = ui::tr(N_("Force")), .value = ui::raw(force_text.data()), .sub = ui::raw(threshold_text.data()), .big = true },
         { .label = ui::tr(N_("Hits")), .value = ui::raw(hits_text.data()), .big = true },
@@ -156,10 +156,10 @@ ScreenCollisionTest::ScreenCollisionTest()
     } };
     // Le seuil d'un choc, sous la force : ce qu'il faut dépasser (sensibilité choisie)
     StringViewUtf8Parameters<8> params;
-    _("Threshold %d g").formatted(params, int(co::test_status().threshold_g)).copyToRAM(threshold_text.data(), threshold_text.size());
+    _("needs %d g").formatted(params, int(co::test_status().threshold_g)).copyToRAM(threshold_text.data(), threshold_text.size());
     update();
     if (again.IsEnabled()) {
-        again.SetFocus(); // essai déjà fini (rouvert par la pastille) : « Réessayer » sous la molette
+        again.SetFocus(); // essai déjà fini (rouvert par la pastille) : « Démarrer » sous la molette
     }
 }
 
@@ -209,17 +209,17 @@ void ScreenCollisionTest::update() {
             message = _("Tap under the nozzle now.");
             tone = style::Tone::neutral;
         } else if (verdict == Verdict::passed) {
-            message = _("%d hits seen: the collision guard works.").formatted(params, int(st.hits));
+            message = _("Good: the collision guard works.\nHits seen: %d.").formatted(params, int(st.hits));
             tone = style::Tone::ok;
         } else if (st.best_g < st.threshold_g) {
-            message = _("No hit strong enough: strongest %d g, %d g needed. Tap harder.").formatted(params, int(st.best_g), int(st.threshold_g));
+            message = _("No hit strong enough.\nStrongest %d g, %d g needed: start again, tap harder.").formatted(params, int(st.best_g), int(st.threshold_g));
         } else {
-            message = _("Hits seen: %d of %d. Retry, with taps 1 s apart.").formatted(params, int(st.hits), int(st.needed));
+            message = _("Not enough hits: %d of %d.\nStart again, tapping 1 s apart.").formatted(params, int(st.hits), int(st.needed));
         }
         show_note(*this, model.foot, message_text, message, tone);
     }
 
-    // « Réessayer » : grisé pendant l'essai (rien ne l'arrête) mais il garde la molette (éteint, elle partait sur l'onglet
+    // « Démarrer » : grisé pendant l'essai (rien ne l'arrête) mais il garde la molette (éteint, elle partait sur l'onglet
     // Accueil) ; son clic n'agit pas. Elle le reprend dès qu'il redevient possible. Impression, autre mesure ou assistant
     // (essai fini) : éteint, son toucher dit pourquoi (audit du 22/12, n° 111)
     const bool blocked = marlin_client::is_printing() || measure_running() || calibration_assistant_active();

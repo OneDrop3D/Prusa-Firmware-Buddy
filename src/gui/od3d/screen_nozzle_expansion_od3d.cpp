@@ -32,26 +32,26 @@ const char *nozzle_expansion_result_text(nozzle_expansion::Status status) {
         break;
     case Status::saved:
         // audit du 22/12, n° 37 : réglage coupé, le Z ne suit rien
-        return comp::is_enabled() ? N_("Saved for this nozzle: Z follows it from now on. The saved bed mesh is cleared.")
-                                  : N_("Saved, but Z will not follow it: \"Nozzle expansion\" is off. The saved bed mesh is cleared.");
+        return comp::is_enabled() ? N_("Good: already applied.\nZ now follows this nozzle. The saved bed mesh is cleared.")
+                                  : N_("Saved, but not used.\nTurn on \"Nozzle expansion\" in Settings. The saved bed mesh is cleared.");
     case Status::stopped:
         return N_("Measurement cancelled.");
     case Status::printing:
         return N_("Not while printing.");
     case Status::filament:
-        return N_("Unload the filament first: the nozzle must be empty.");
+        return N_("The nozzle must be empty.\nUnload the filament, then start again.");
     case Status::heating:
-        return N_("Heating failed.");
+        return N_("The nozzle or the bed did not heat up.\nNothing was changed. Start again.");
     case Status::homing:
-        return N_("Homing failed.");
+        return N_("Homing failed.\nFree the head and the bed, then start again.");
     case Status::probing:
-        return N_("Probing failed.");
+        return N_("Bed probing failed.\nClean the nozzle and the bed, start again.");
     case Status::spread:
-        return N_("Rejected: probes too far apart. Clean the nozzle tip and the bed.");
+        return N_("Not reliable: measure again.\nProbes too far apart: clean the nozzle tip and the bed first.");
     case Status::residual:
-        return N_("Rejected: steps off the line. Retry with the printer warm.");
+        return N_("Not reliable: measure again.\nUneven steps: start with the printer already warm.");
     case Status::slope:
-        return N_("Rejected: implausible slope. Nothing changed.");
+        return N_("Not reliable: measure again.\nImpossible result: nothing was changed.");
     }
     return N_("Empty nozzle, clear bed. Center probed 170-260\xC2\xB0""C and back, cleaned on the way up, ~10 min.");
 }
@@ -179,16 +179,17 @@ ScreenNozzleExpansion::ScreenNozzleExpansion()
     : ui::PageScreen(true, ui::paint<ExpansionModel, draw_expansion>, &model, &model.chrome, style::page_area)
     , header(this, _("Nozzle expansion"), true)
     , action(this, foot_button(0), tag_foot)
-    , prusa_button(this, foot_button(1), tag_foot + 1)
+    , prusa_button(this, foot_button(2), tag_foot + 2)
     , chart(this, expansion_chart())
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
     reread_slope();
     model.foot.lines = expansion_lines;
-    model.foot.buttons[1] = { .label = ui::tr(N_("Prusa value")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline };
+    model.foot.buttons[2] = { .label = ui::tr(N_("Prusa value")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline };
     model.slope = { .label = ui::raw(title_buf.data()), .value = ui::raw(slope_buf.data()), .sub = ui::raw(prusa_buf.data()), .big = true };
     model.at_250 = ui::raw(at_250_buf.data());
     model.spread = ui::raw(spread_buf.data());
+    chart.set_visible(false); // jusqu'au premier palier : le puits dit à quoi sert la mesure
     update();
     action.SetFocus();
 }
@@ -216,10 +217,15 @@ void ScreenNozzleExpansion::show_values() {
     if (p.n == ne::stages && std::isfinite(m.outcome.hysteresis_mm)) {
         // Refusée pour la dispersion : celle-ci ; sinon l'écart entre l'aller et le retour
         const bool spread = s == ne::Status::spread;
-        (spread ? _("Spread %.1f um") : _("Hyst. %.1f um")).copyToRAM(format, sizeof(format)); // CALIB-22 : 17 caractères
+        (spread ? _("Spread %.1f um") : _("Up/back %.1f um")).copyToRAM(format, sizeof(format)); // CALIB-22 : 17 caractères
         snprintf(spread_buf.data(), spread_buf.size(), format, static_cast<double>((spread ? m.outcome.spread_mm : m.outcome.hysteresis_mm) * 1000.f));
     }
     mark(expansion_panel());
+    if (const bool curve = p.n > 0; curve != model.curve) {
+        model.curve = curve;
+        chart.set_visible(curve);
+        mark(expansion_well());
+    }
 }
 
 void ScreenNozzleExpansion::show_info() {
@@ -231,16 +237,23 @@ void ScreenNozzleExpansion::show_info() {
     if (shown_running) {
         const uint8_t i = ne::current_stage();
         const int t = ne::temperatures[i % ne::stages];
+        const int left = minutes_to_go(calib_registry::entry(calib_registry::Test::nozzle_expansion).minutes, shown_progress);
         string_view_utf8 text;
         switch (ne::phase()) {
         case ne::Phase::bed:
-            text = _("Bed to 60\xC2\xB0""C and steady, homing, nozzle cleaning... %d%%").formatted(params, int(shown_progress));
+            text = _("Bed to 60\xC2\xB0"
+                     "C, homing, nozzle cleaning\n%d%%, about %d min left")
+                       .formatted(params, int(shown_progress), left);
             break;
         case ne::Phase::heating:
-            text = _("%d/%d: nozzle to %d\xC2\xB0""C, waiting until steady... %d%%").formatted(params, i + 1, int(ne::stages), t, int(shown_progress));
+            text = _("%d/%d: nozzle to %d\xC2\xB0"
+                     "C, waiting until steady\n%d%%, about %d min left")
+                       .formatted(params, i + 1, int(ne::stages), t, int(shown_progress), left);
             break;
         case ne::Phase::probing:
-            text = _("%d/%d: probing at %d\xC2\xB0""C... %d%%").formatted(params, i + 1, int(ne::stages), t, int(shown_progress));
+            text = _("%d/%d: probing at %d\xC2\xB0"
+                     "C\n%d%%, about %d min left")
+                       .formatted(params, i + 1, int(ne::stages), t, int(shown_progress), left);
             break;
         }
         show_note(*this, model.foot, note_text, text, style::Tone::neutral, true, int8_t(shown_progress));
@@ -256,7 +269,7 @@ void ScreenNozzleExpansion::show_info() {
     style::Tone tone = style::Tone::neutral;
     switch (status) {
     case Status::saved:
-        tone = style::Tone::ok;
+        tone = comp::is_enabled() ? style::Tone::ok : style::Tone::warning; // réglage coupé : un geste reste à faire
         break;
     case Status::printing:
     case Status::filament:
@@ -313,7 +326,7 @@ void ScreenNozzleExpansion::update() {
     const bool busy = now_running || pending;
     const bool idle = !now_running && !pending && !marlin_client::is_printing();
     show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !calibration_assistant_active() && !other), N_("Start"), &img::print_16x16); // ECR-2 : accéléromètre peut-être sur la buse
-    enable_button(*this, model.foot, prusa_button, 1, idle && slope != comp::prusa_slope_mm_per_c, why_off(busy, ui::why::prusa_already));
+    enable_button(*this, model.foot, prusa_button, 2, idle && slope != comp::prusa_slope_mm_per_c, why_off(busy, ui::why::prusa_already));
     spin_note(*this, model.chrome, model.foot);
 }
 
@@ -349,7 +362,7 @@ void ScreenNozzleExpansion::windowEvent(window_t *sender, GUI_event_t event, voi
             } else {
                 start();
             }
-        } else if (tag == tag_foot + 1) {
+        } else if (tag == tag_foot + 2) {
             // CALIB-25 : la mesure (~10 min) et le maillage gardé sont perdus : la question d'abord, « Non » d'office
             if (confirm(_("Go back to Prusa's value? The measured expansion and the saved bed mesh are forgotten."), style::Tone::danger)) {
                 gui_try_gcode_with_msg("M2003 R");

@@ -31,14 +31,22 @@ inline constexpr uint8_t tag_body = 3;
 
 /// Le bas d'un écran de mesure : la note et le pied
 struct MeasureFoot {
-    ui::Text note {}; ///< lignes séparées par '\n' (wrap())
+    /// Lignes séparées par '\n' (wrap()). Avec un ton : le verdict seul sur la 1re ligne, le chiffre et le geste dessous
+    ui::Text note {};
     style::Tone tone = style::Tone::neutral; ///< ok : réussi ; warning : refusé, à refaire ; danger : échec
     bool busy = false; ///< une mesure tourne : l'anneau et la barre d'avancement à la place de l'icône du ton
     int8_t percent = -1; ///< avancement ; -1 : inconnu, l'anneau tourne
     uint8_t lines = 2; ///< lignes de la note (1 à 3) : fixées par l'écran
     std::array<ui::ButtonSpec, 3> buttons {}; ///< colonnes du pied ; un libellé vide : pas de bouton
     uint8_t enabled = 0b111; ///< bit i : le bouton i est actif
+    uint8_t next = 0; ///< bouton de la suite logique : actif, il devient l'action principale à la place du bouton 0
 };
+
+/// Minutes qui restent d'une mesure de total minutes (calib_registry), arrondies vers le haut
+constexpr int minutes_to_go(uint8_t total, uint8_t percent) {
+    const int todo = percent < 100 ? 100 - percent : 1;
+    return (total * todo + 99) / 100;
+}
 
 /// L'action d'un écran de mesure, en colonne 0 : primary, qui devient « Annuler » (outline) pendant la mesure
 ui::ButtonSpec action_button(bool busy, const char *msgid, const img::Resource *icon);
@@ -91,6 +99,7 @@ struct BarSpec {
 struct FanModel {
     ui::Chrome chrome {};
     ui::Text rise {}, lead {}, rpm {}, range {};
+    bool curve = false; ///< une courbe : sinon le puits dit à quoi sert la mesure (de même plus bas)
     MeasureFoot foot {};
 };
 inline constexpr uint8_t fan_lines = 3;
@@ -113,6 +122,7 @@ struct DampingModel {
     std::array<ui::ValueSpec, 2> axes {}; ///< X, Y (le carré de légende : la couleur de la courbe)
     std::array<bool, 2> measured {}; ///< faux : rien de mesuré sur cet axe (éteint)
     ui::Text range {};
+    bool curve = false;
     MeasureFoot foot {};
 };
 inline constexpr uint8_t damping_lines = 3;
@@ -133,6 +143,7 @@ struct ExpansionModel {
     ui::Chrome chrome {};
     ui::ValueSpec slope {}; ///< titre (mesurée, modèle de Prusa, gardée), pente, celle de Prusa dessous
     ui::Text at_250 {}, spread {}; ///< écart à 250 °C ; hystérésis ou dispersion
+    bool curve = false;
     MeasureFoot foot {};
 };
 inline constexpr uint8_t expansion_lines = 3;
@@ -160,6 +171,7 @@ struct EJumpModel {
     ui::Text range {};
     std::array<BarSpec, max_bars> bars {};
     uint8_t bar_count = 0;
+    bool stepped = false; ///< au moins un palier fait : la légende des couleurs
     int8_t saved = -1; ///< saut gardé, en % de la hauteur (0 à 100) ; -1 : aucun
     MeasureFoot foot {};
 };
@@ -184,6 +196,7 @@ struct SpeedModel {
     };
     std::array<Axis, 2> axes {};
     uint8_t bar_count = 0;
+    bool curve = false;
     MeasureFoot foot {};
 };
 inline constexpr uint8_t speed_lines = 3;
@@ -200,7 +213,7 @@ struct MpcModel {
     std::array<ui::StepSpec, 4> steps {};
     MeasureFoot foot {};
 };
-inline constexpr uint8_t mpc_lines = 2;
+inline constexpr uint8_t mpc_lines = 3;
 constexpr Rect16 mpc_panel() {
     return layout::body(mpc_lines);
 }
@@ -231,7 +244,7 @@ struct PaModel {
     ui::Text spool {}, alert {};
     std::array<ui::Text, 3> k {}; ///< les trois K de la courbe, dans l'ordre de lecture : bas, meilleur, haut
     uint8_t waves = 0; ///< bit i : la courbe du K i existe (sinon son carré est éteint)
-    bool curve = false; ///< une courbe de force : sinon « Pas encore de courbe »
+    bool curve = false; ///< une courbe de force
     std::array<ui::ButtonSpec, 3> toggles {}; ///< PA de l'imprimante, motif, meilleure ligne
     uint8_t toggles_enabled = 0b111;
     MeasureFoot foot {};

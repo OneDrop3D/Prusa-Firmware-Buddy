@@ -84,7 +84,10 @@ void ScreenShaper::update() {
         model.measured[a] = shaper_curve::axes[a].count > 0;
     }
     mark(damping_values());
+    model.curve = x || y;
+    curves.set_visible(model.curve);
     curves.Invalidate();
+    mark(damping_well());
 
     if (running) {
         const bool on_y = x == shaper_curve::points;
@@ -95,13 +98,16 @@ void ScreenShaper::update() {
     }
     // Vibrations restantes contre le filtre d'avant : les mêmes chiffres que le détail du bilan
     const calib_registry::Numbers &after = calib_assistant::numbers_after(Test::input_shaper);
-    char text[128] = "";
-    if (after[6] != no_value && after[7] != no_value) {
-        _("Vibrations vs before (estimated):").copyToRAM(text, sizeof(text));
-        const size_t n = strlen(text);
-        snprintf(text + n, sizeof(text) - n, " X %+d %%, Y %+d %%", -int(after[6]), -int(after[7]));
+    if (after[6] == no_value || after[7] == no_value) {
+        show_note(*this, model.foot, note_text, string_view_utf8::MakeNULLSTR());
+        return;
     }
-    show_note(*this, model.foot, note_text, string_view_utf8::MakeRAM(text), text[0] ? style::Tone::ok : style::Tone::neutral);
+    StringViewUtf8Parameters<16> params;
+    const bool better = after[6] >= 0 && after[7] >= 0;
+    show_note(*this, model.foot, note_text,
+        (better ? _("Good: already applied.\nVibrations vs before (estimated):\nX %+d%%, Y %+d%%") : _("Applied, but more vibrations than before.\nEstimated: X %+d%%, Y %+d%%. Measure again."))
+            .formatted(params, -int(after[6]), -int(after[7])),
+        better ? style::Tone::ok : style::Tone::warning);
 }
 
 void ScreenShaper::windowEvent(window_t *sender, GUI_event_t event, void *param) {

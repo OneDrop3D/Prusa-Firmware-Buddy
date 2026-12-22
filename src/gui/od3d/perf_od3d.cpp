@@ -10,12 +10,20 @@
 #include <FreeRTOS.h>
 #include <freertos/critical_section.hpp>
 #include <heap.h>
+#include <malloc.h>
 #include <option/has_touch.h>
 #include <timing.h>
 #include <version/version.hpp>
 #if HAS_TOUCH()
     #include <hw/touchscreen/touchscreen.hpp>
 #endif
+
+/// newlib nano : blocs libres, dans l'ordre des adresses
+struct FreeChunk {
+    long size;
+    FreeChunk *next;
+};
+extern "C" FreeChunk *__malloc_free_list;
 
 namespace od3d::perf {
 
@@ -52,8 +60,27 @@ namespace {
     uint32_t longest_touch_gap_ms = 0; ///< depuis le dernier vidage
     uint32_t touch_ghosts = 0; ///< depuis le démarrage
 
+    // Images d'une page (note_images) : ce que valaient l'heure et les compteurs de la clé à la dernière entrée
+    uint32_t asked_ms = 0;
+    Usb usb_when_asked;
+    uint32_t gap_since_asked_us = 0;
+    uint32_t gap_since_dump_us = 0; ///< toutes pages comprises
+    std::array<uint16_t, size_t(Prep::_count)> preps {};
+
     uint16_t sat16(uint32_t v) {
         return uint16_t(std::min<uint32_t>(v, UINT16_MAX));
+    }
+
+    /// Plus grand bloc que malloc peut donner sans repli : le tas libre peut être morcelé. Lit la liste des blocs libres de
+    /// newlib nano (nano-mallocr.c) sous son verrou, sans rien prendre
+    uint32_t largest_free_block() {
+        uint32_t largest = heap_bytes_remaining();
+        __malloc_lock(_REENT);
+        for (const FreeChunk *c = __malloc_free_list; c; c = c->next) {
+            largest = std::max<uint32_t>(largest, c->size);
+        }
+        __malloc_unlock(_REENT);
+        return largest;
     }
 
 } // namespace
@@ -69,7 +96,10 @@ uint32_t inputs() {
 void loop_tick() {
     const uint32_t now = ticks_us();
     if (last_tick_us) {
-        longest_gap_us = std::max(longest_gap_us, now - last_tick_us);
+        const uint32_t gap = now - last_tick_us;
+        longest_gap_us = std::max(longest_gap_us, gap);
+        gap_since_asked_us = std::max(gap_since_asked_us, gap);
+        gap_since_dump_us = std::max(gap_since_dump_us, gap);
     }
     last_tick_us = now;
 }
@@ -94,6 +124,9 @@ void touch_ghost() {
 
 void input(Cause cause) {
     ++input_count;
+    asked_ms = ticks_ms();
+    usb_when_asked = usb;
+    gap_since_asked_us = 0;
     if (input_cause == Cause::none) { // la première entrée pas encore dessinée : la latence part d'elle
         input_cause = cause;
         input_us = ticks_us();
@@ -168,13 +201,47 @@ void note(Step step, uint32_t start_ms, uint32_t us, const Usb &delta) {
         return;
     }
     // Les dessins de la carte (ligne « durée · grammes ») s'intercalent entre ses tranches : sa ligne est cherchée parmi
-    // les dernières
-    for (uint32_t back = 1; back <= std::min<uint32_t>(written, 4); ++back) {
+    // les dernières ; la lecture d'avance, dans tout l'anneau
+    for (uint32_t back = 1; back <= std::min<uint32_t>(written, step == Step::ahead ? ring_rows : 4); ++back) {
         if (merge_step(rows[(written - back) % ring_rows], piece)) {
             return;
         }
     }
     rows[written++ % ring_rows] = piece;
+}
+
+void note_images(Step page, uint32_t shown_ms) {
+    // Une page venue sans geste (démarrage, délai des menus) : depuis son affichage
+    const uint32_t since_input = shown_ms - asked_ms;
+    const bool asked = asked_ms && since_input < 2000;
+    const uint32_t start_ms = asked ? asked_ms : shown_ms;
+    Row row {
+        .t_ms = start_ms,
+        .screen = uint32_t(page),
+        .draw_us = (shown_ms - start_ms) * 1000,
+        .bytes = 0,
+        .dma_wait_us = 0,
+        .windows = 0,
+        .span_ms = sat16(ticks_ms() - start_ms),
+        .input_10us = sat16(gap_since_asked_us / 10),
+        .draws = 1,
+        .cause = Cause::usb,
+    };
+    if (asked) {
+        const Usb read = usb - usb_when_asked;
+        row.bytes = read.sectors * 512;
+        row.dma_wait_us = read.us;
+        row.windows = sat16(read.commands);
+    }
+    freertos::CriticalSection lock;
+    if (!dumping) {
+        rows[written++ % ring_rows] = row;
+    }
+}
+
+void note_prep(Prep what) {
+    uint16_t &n = preps[size_t(what)];
+    n += n < UINT16_MAX;
 }
 
 void note_bench(const Bench &b) {
@@ -246,10 +313,21 @@ bool dump(const char *path) {
               static_cast<unsigned long>(xPortGetFreeHeapSize()), static_cast<unsigned long>(heap_free_min),
               static_cast<unsigned long>(heap_bytes_remaining()), static_cast<unsigned long>(heap_total_size()))
         > 0;
+    ok &= force_probe::csv_printf(f, "# heap: largest free block %lu B; loop: longest gap %lu ms since the last dump\n",
+              static_cast<unsigned long>(largest_free_block()), static_cast<unsigned long>(gap_since_dump_us / 1000))
+        > 0;
+    gap_since_dump_us = 0;
+    ok &= force_probe::csv_printf(f, "# thumbs since start: %u kept, %u no picture, %u no heap, %u flash refused, %u unreadable, %u stopped\n",
+              unsigned(preps[0]), unsigned(preps[1]), unsigned(preps[2]), unsigned(preps[3]), unsigned(preps[4]), unsigned(preps[5]))
+        > 0;
     // Onglet Imprimer (AUDIT_PERF_IMPRIMER.md) : lignes « u » et « h », colonnes réutilisées. Trois lignes : csv_printf
     // coupe à 255 caractères, et la ligne d'avant (404) perdait sa fin et son retour à la ligne (09/12)
     ok &= force_probe::csv_printf(f, "# u: screen=step (1 folder 2 card 3 page 4 preview 5 preview image 6 stored 7 store write "
                                      "8 read ahead 9 tab shown 10 stall)+256*split reads\n")
+        > 0;
+    // Du geste aux images (22/12) : le résultat attendu tient dans ces lignes
+    ok &= force_probe::csv_printf(f, "# u: 3 files 11 home 12 before print 13 printing: span_ms=touch to all pictures, draw_us=touch to page start, "
+                                     "input_ms=longest loop gap, bytes/windows=USB since touch\n")
         > 0;
     ok &= force_probe::csv_printf(f, "# u: draw_us=work, input_ms=longest slice, draws=slices, bytes=read, windows=USB reads, "
                                      "dma_wait_us=USB wait; steps 3 and 10: input_ms=longest wait between two UI loops\n")

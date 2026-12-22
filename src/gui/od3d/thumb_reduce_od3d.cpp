@@ -12,6 +12,10 @@ namespace thumb {
 
         constexpr std::array<std::byte, 4> magic { std::byte('q'), std::byte('o'), std::byte('i'), std::byte('f') };
 
+        bool same(const qoi::Pixel &a, const qoi::Pixel &b) {
+            return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+        }
+
         /// Couleur moyenne d'une case de n points de la source
         qoi::Pixel average(const Cell &c, uint32_t n) {
             const uint8_t a = (c.a + n / 2) / n;
@@ -101,15 +105,19 @@ namespace thumb {
         put(0);
     }
 
-    void Encoder::push(qoi::Pixel p) {
-        const auto same = [](const qoi::Pixel &a, const qoi::Pixel &b) { return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a; };
-        const auto near = [&](uint8_t a, uint8_t b) { return a - b <= tolerance && b - a <= tolerance; };
-        if (same(p, prev) || (p.a == prev.a && near(p.r, prev.r) && near(p.g, prev.g) && near(p.b, prev.b))) {
+    void Encoder::push(qoi::Pixel p, uint16_t n) {
+        if (!same(p, prev)) {
+            encode(p);
+            --n;
+        }
+        for (; n; --n) {
             if (++run == 62) {
                 flush_run();
             }
-            return;
         }
+    }
+
+    void Encoder::encode(qoi::Pixel p) {
         flush_run();
         const uint8_t h = (p.r * 3 + p.g * 5 + p.b * 7 + p.a * 11) & 0x3f;
         if (same(index[h], p)) {
@@ -181,8 +189,27 @@ ThumbReducer::Step ThumbReducer::step() {
     if (!rows.next()) {
         return Step::unreadable;
     }
-    for (uint16_t x = 0; x < thumb::width(size); ++x) {
-        encoder.push(thumb::average(cells[x], rows.count(x)));
+    // Le grain des vignettes de PrusaSlicer 3 triple la taille : au-delà du budget à cette hauteur (un cinquième d'avance, un
+    // objet n'est pas étalé), les points voisins presque pareils prennent leur milieu ; une image sans grain reste exacte
+    const uint16_t w = thumb::width(size);
+    const uint32_t h = thumb::height(size), allowed = thumb::budget(size) * (4 * y + h) / (5 * h);
+    if (encoder.size() > allowed && spread < thumb::max_spread) {
+        spread += thumb::spread_step;
+    }
+    for (uint16_t x = 0; x < w;) {
+        qoi::Pixel low = thumb::average(cells[x], rows.count(x)), high = low;
+        const uint16_t start = x++;
+        for (; x < w; ++x) {
+            const qoi::Pixel p = thumb::average(cells[x], rows.count(x));
+            const qoi::Pixel l { std::min(low.r, p.r), std::min(low.g, p.g), std::min(low.b, p.b), low.a };
+            const qoi::Pixel u { std::max(high.r, p.r), std::max(high.g, p.g), std::max(high.b, p.b), low.a };
+            if (p.a != low.a || u.r - l.r > spread || u.g - l.g > spread || u.b - l.b > spread) {
+                break;
+            }
+            low = l;
+            high = u;
+        }
+        encoder.push({ uint8_t((low.r + high.r) / 2), uint8_t((low.g + high.g) / 2), uint8_t((low.b + high.b) / 2), low.a }, x - start);
     }
     ++y;
     if (y == thumb::height(size)) {

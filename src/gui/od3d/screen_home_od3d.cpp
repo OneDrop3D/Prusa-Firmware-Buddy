@@ -501,13 +501,14 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         }
 
 #if HAS_SELFTEST()
-        // Impression en un clic : le dernier fichier de la clé qu'on vient d'insérer
+        // Impression en un clic : le dernier fichier de la clé qu'on vient d'insérer ; remise pendant une impression, elle sert à
+        // la reprendre (audit du 22/12, n° 59)
         if (!DialogHandler::Access().IsOpen()) {
             if (HAS_HUMAN_INTERACTIONS() &&
     #if HAS_POWER_PANIC()
                 TaskDeps::check(TaskDeps::Dependency::autostart_done) && !power_panic::is_power_panic_resuming() &&
     #endif
-                GuiMediaEventsHandler::ConsumeOneClickPrinting() && !usbh_power_cycle::block_one_click_print()) {
+                GuiMediaEventsHandler::ConsumeOneClickPrinting() && !usbh_power_cycle::block_one_click_print() && !print_active() && !print_uses_usb()) {
                 std::array<char, filename_defs::path_buffer_size> filepath;
                 if (screen_home_data_t::find_latest_gcode(filepath.data(), filepath.size())) {
                     open_preview(filepath.data()); // comme l'aperçu Prusa : rien ne part sans « Imprimer »

@@ -311,7 +311,7 @@ struct FakeUsb {
 
 struct FakeSource {
     enum class Step : uint8_t { more, done, no_image, unreadable };
-    explicit FakeSource(size_t) {}
+    FakeSource(size_t, std::span<thumb::Cell>) {}
     int calls = 0;
     bool begin(const char *) { return usb.opens; }
     Step infos(uint32_t, print_info::FileInfo &out) {
@@ -340,7 +340,7 @@ std::vector<uint8_t> whole(ThumbSize size) {
     return all;
 }
 TestWork::Result prepare(uint32_t key, bool big, bool give_up = false, int stop_after = 1000) {
-    TestWork w(1024);
+    TestWork w(1024, {});
     w.key = key;
     w.time = 10;
     w.big = big;

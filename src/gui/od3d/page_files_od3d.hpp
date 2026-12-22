@@ -43,8 +43,14 @@ struct FileGridModel {
     int count = 0; ///< entrées du dossier, « .. » compris : le curseur, et la phrase quand il n'y en a aucune
     int first = 0; ///< rang de la carte en haut à gauche
     bool subfolder = false; ///< dans un sous-dossier : « .. » compte dans count
-    bool reading = false; ///< dossier pas encore lu : ne pas dire « aucun fichier »
-    bool unreadable = false; ///< la clé ne se lit pas ; nouvel essai chaque seconde
+    /// Pourquoi le dossier n'est pas encore montré : ne pas dire « aucun fichier »
+    enum class Wait : uint8_t {
+        none,
+        reading,
+        upload, ///< la clé et le tas sont à un envoi
+        unreadable, ///< nouvel essai chaque seconde
+    };
+    Wait wait = Wait::none;
     bool usb = true; ///< dossier vide : « Pas de fichier imprimable » ; sans clé : « Insérez une clé USB »
 };
 

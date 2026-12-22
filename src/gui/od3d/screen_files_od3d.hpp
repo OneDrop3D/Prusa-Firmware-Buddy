@@ -131,9 +131,9 @@ private:
 
     int cards_of(int entries) const;
     bool page_at(int new_first); ///< la page qui commence à new_first ; false : le dossier se lit, la page montrée reste
-    void show_aim(); ///< le dossier est lu : la place voulue
-    bool follow_folder(); ///< LOOP : une tranche de lecture du dossier ; true : rien d'autre à faire
-    int aimed() const { return aim.first >= 0 && !model.reading && !model.unreadable ? aim.first : first; } ///< où en est le geste
+    bool show_aim(); ///< la place voulue (aim) si le dossier est lu ; sinon la page dit ce qu'elle attend
+    bool follow_folder(); ///< LOOP : le dossier que la tâche de fond lit ; true : la page n'est pas encore celle voulue
+    int aimed() const { return aim.first >= 0 && model.wait == FileGridModel::Wait::none ? aim.first : first; } ///< où en est le geste
     void update_title();
     FileStamp stamp_at(uint8_t index_in_view) const;
 
@@ -155,7 +155,6 @@ private:
     FolderPage folder; ///< les entrées montrées, et d'où elles viennent
     Place aim { -1, 0 }; ///< first : place voulue pendant que le dossier se lit (-1 : aucune) ; tile : carte ciblée ensuite
     uint32_t list_seen = 0; ///< file_list::version() montrée
-    bool list_wanted = false; ///< la liste se lit pour cet écran
     bool loaded = false;
     bool images_wanted = false; ///< want_images() faite pour cette page et cette carte
     bool ready_logged = false; ///< metric « ready » envoyée pour cette page

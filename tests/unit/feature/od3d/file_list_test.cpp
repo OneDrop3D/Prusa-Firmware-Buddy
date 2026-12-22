@@ -8,7 +8,6 @@
 #include <file_list_od3d.hpp>
 #include <folder_page_od3d.hpp>
 #include <perf_od3d.hpp>
-#include <screen_home.hpp>
 
 #include <algorithm>
 #include <array>
@@ -21,14 +20,8 @@ namespace fl = od3d::file_list;
 
 Etat etat;
 FATFS USBHFatFS;
-int searched = 0; // recherches directes du dernier fichier sur la clé
 
 void *malloc_fallible(size_t size) { return etat.tas >= size ? malloc(size) : nullptr; }
-void get_LFN(char *lfn, size_t size, char *) { snprintf(lfn, size, "Nom long.bgcode"); }
-bool screen_home_data_t::find_latest_gcode(char *path, int size) {
-    ++searched;
-    return snprintf(path, size, "/usb/LOIN.BGC") > 0;
-}
 namespace od3d::perf {
 Usb usb;
 void note(Step, uint32_t, uint32_t, const Usb &) {}
@@ -52,22 +45,32 @@ void files(int n, int folders = 0) {
     }
 }
 
-/// Comme la boucle de l'interface ; rend le nombre de tranches
-int run(bool shown = false) {
+/// Un tour de thumb_prep::gui_step(), et la tranche de sa tâche de fond ; false : rien à lire
+bool turn() {
+    etat.ms += 10;
+    fl::collect();
+    if (!fl::next(etat.imprime)) {
+        return false;
+    }
+    fl::slice();
+    return true;
+}
+
+/// Tout ce qu'il y a à lire ; rend le nombre de tranches
+int run() {
     int n = 0;
-    while (fl::step(shown)) {
-        REQUIRE(++n < 1000);
-        etat.ms += 10;
+    while (turn()) {
+        REQUIRE(++n < 10000);
     }
     return n;
 }
 
 void fresh() {
     etat = {};
+    fl::page.drop();
     etat.cle = false;
-    fl::step();
+    run();
     mount(USBHFatFS.id + 1);
-    searched = 0;
 }
 
 } // namespace
@@ -78,7 +81,7 @@ TEST_CASE("Liste de la clé : lue par tranches, puis servie sans la clé", "[fil
     CHECK(fl::state() == fl::State::reading);
     CHECK(fl::kept() == 0);
     const uint32_t before = fl::version();
-    CHECK(run() == 43); // l'ouverture, puis une entrée à la fois ; l'appel de la fin rend false
+    CHECK(run() == 43); // une entrée à la fois, et la fin du dossier
     REQUIRE(fl::state() == fl::State::ready);
     CHECK(fl::version() != before);
     CHECK(fl::total() == 42);
@@ -104,7 +107,6 @@ TEST_CASE("Liste de la clé : lue par tranches, puis servie sans la clé", "[fil
 
     testReadError = 0; // la clé n'est plus lue du tout
     CHECK(run() == 0);
-    CHECK(run(true) == 0);
     CHECK(fl::kept() == 24);
 }
 
@@ -117,7 +119,6 @@ TEST_CASE("Liste de la clé : vide n'est pas « pas lue »", "[file_list]") {
     CHECK(fl::total() == 0);
     std::array<char, 64> path, name;
     CHECK(!fl::latest(path, name));
-    CHECK(searched == 0);
 }
 
 TEST_CASE("Liste de la clé : une erreur, puis un nouvel essai une seconde après", "[file_list]") {
@@ -158,7 +159,7 @@ TEST_CASE("Liste de la clé : retirée, rebranchée, une autre", "[file_list]") 
     files(10);
     ++etat.change;
     for (int i = 0; i < 5; ++i) {
-        fl::step();
+        CHECK(turn());
     }
     mount(USBHFatFS.id + 1);
     files(4);
@@ -180,8 +181,8 @@ TEST_CASE("Liste de la clé : fichier reçu ou effacé", "[file_list]") {
     CHECK(fl::total() == 10); // l'ancienne reste montrée
     etat.envoi.reset();
     const uint32_t version = fl::version();
-    fl::step();
-    fl::step();
+    turn();
+    turn();
     files(12);
     ++etat.change; // un autre pendant la lecture : recommencée
     run();
@@ -195,20 +196,22 @@ TEST_CASE("Liste de la clé : pendant une impression, seulement si un écran l'a
     etat.imprime = true;
     CHECK(run() == 0);
     CHECK(fl::state() == fl::State::reading);
-    int slices = 0;
-    while (fl::step(true)) { // l'onglet et la boucle de l'interface l'appellent chacun leur tour
-        fl::step();
-        etat.ms += 10;
-        REQUIRE(++slices < 100);
+    int slices = 0, pauses = 0;
+    while (fl::state() == fl::State::reading) {
+        fl::want();
+        turn() ? ++slices : ++pauses;
+        REQUIRE(slices + pauses < 200);
     }
     CHECK(fl::total() == 10);
+    CHECK(pauses >= slices); // la même tâche lit le G-code d'avance
 
-    // Onglet fermé au milieu : la fenêtre est rendue au tas
+    // Onglet fermé au milieu : la fenêtre est rendue, la lecture s'arrête
     ++etat.change;
-    fl::step(true);
-    fl::step(true);
+    fl::want();
+    etat.ms += 100;
+    CHECK(turn());
     etat.ms += 1000;
-    fl::step();
+    CHECK(run() == 0);
     etat.imprime = false;
     run();
     CHECK(fl::total() == 10);
@@ -216,34 +219,78 @@ TEST_CASE("Liste de la clé : pendant une impression, seulement si un écran l'a
 
 TEST_CASE("Liste de la clé : tas serré", "[file_list]") {
     std::array<char, 64> path, name;
-    fresh();
-    files(40);
-    etat.tas = 23 * 1024; // la fenêtre de 24 entrées, puis la place d'une liste de 8 seulement
-    run();
-    CHECK(fl::kept() == 8);
-    CHECK(fl::total() == 40);
-    CHECK(fl::latest(path, name));
-    CHECK(searched == 0);
+    for (const int kb : { 26, 20, 15, 11 }) {
+        CAPTURE(kb);
+        fresh();
+        files(40);
+        etat.tas = kb * 1024;
+        run();
+        CHECK(fl::kept() == 8);
+        CHECK(fl::total() == 40);
+        CHECK(fl::latest(path, name));
+        CHECK(std::string(name.data()) == "Support_moteur_numero_39.gcode");
+
+        fresh();
+        files(3, 12); // plus de dossiers que d'entrées gardées : le dernier fichier l'est aussi
+        etat.tas = kb * 1024;
+        run();
+        CHECK(fl::kept() == 8);
+        CHECK(fl::at(7)->folder);
+        CHECK(!fl::at(8));
+        CHECK(fl::latest(path, name));
+        CHECK(std::string(name.data()) == "Support_moteur_numero_2.gcode");
+        CHECK(fl::find(path.data())->time == 1002);
+    }
 
     fresh();
-    files(3, 12); // plus de dossiers que d'entrées gardées
-    etat.tas = 23 * 1024;
-    run();
-    CHECK(fl::kept() == 8);
-    CHECK(fl::latest(path, name));
-    CHECK(searched == 1);
-
-    fresh();
     files(40);
-    etat.tas = 12 * 1024; // rien : pas de lecture sans fin, l'écran lit lui-même
+    etat.tas = 9 * 1024; // rien : pas de lecture sans fin
     CHECK(run() == 0);
     CHECK(fl::state() == fl::State::reading);
-    CHECK(fl::latest(path, name));
-    CHECK(searched == 1);
+    CHECK(!fl::latest(path, name));
     etat.tas = 60 * 1024;
     etat.ms += 1000;
     run();
     CHECK(fl::kept() == 24);
+}
+
+TEST_CASE("Liste de la clé : la fenêtre donnée à la tâche de fond n'est plus à l'interface", "[file_list]") {
+    fresh();
+    files(10);
+    run();
+    od3d::FolderPage p;
+    p.open("/usb/DOSSIER", false);
+    CHECK(p.state() == od3d::FolderPage::State::reading);
+    REQUIRE(fl::page.busy());
+    CHECK(!fl::page.window());
+    fl::collect();
+    REQUIRE(fl::next(false)); // à la tâche de fond
+    od3d::FolderPage::release(); // l'écran se ferme pendant la tranche : la fenêtre attend sa fin
+    CHECK(fl::page.busy());
+    p.open("/usb/AUTRE", false);
+    CHECK(p.state() == od3d::FolderPage::State::reading);
+    fl::slice();
+    fl::collect();
+    CHECK(!fl::page.busy());
+    CHECK(p.state() == od3d::FolderPage::State::reading); // l'autre dossier commence
+    run();
+    CHECK(p.state() == od3d::FolderPage::State::ready);
+    CHECK(p.total() == 11);
+
+    // Un envoi, un départ d'impression : la lecture s'arrête, la fenêtre est rendue
+    p.open("/usb/DOSSIER", false);
+    p.state();
+    turn();
+    etat.envoi = 1;
+    CHECK(!turn());
+    CHECK(!fl::page.busy());
+    CHECK(p.state() == od3d::FolderPage::State::reading);
+    CHECK(!fl::page.busy()); // rien n'est pris au tas pendant l'envoi
+    etat.envoi.reset();
+    CHECK(p.state() == od3d::FolderPage::State::reading);
+    run();
+    CHECK(p.state() == od3d::FolderPage::State::ready);
+    od3d::FolderPage::release();
 }
 
 // ---- La page de la grille (folder_page_od3d.cpp) : à chaque place, les mêmes entrées que le dossier trié en entier ----
@@ -268,13 +315,10 @@ int go(FolderPage &p, int wanted, const std::vector<std::string> &all) {
     const std::string before = p.page().display_name_at(0).first;
     int slices = 0;
     while (!p.show(wanted)) {
-        REQUIRE(p.busy());
         CHECK(p.page().display_name_at(0).first == before); // la page montrée ne change pas
-        FolderPage::Step step;
-        while ((step = p.read()) == FolderPage::Step::more) {
-            REQUIRE(++slices < 10000);
-        }
-        REQUIRE(step == FolderPage::Step::done);
+        REQUIRE(fl::page.busy());
+        turn();
+        REQUIRE(++slices < 10000);
     }
     REQUIRE(p.total() == int(all.size()));
     const int start = p.page().window_offset();
@@ -289,12 +333,22 @@ int go(FolderPage &p, int wanted, const std::vector<std::string> &all) {
     return slices;
 }
 
+FolderPage::State opened(FolderPage &p, const char *dir, bool reuse = false) {
+    p.open(dir, reuse);
+    FolderPage::State state;
+    for (int i = 0; (state = p.state()) == FolderPage::State::reading; ++i) {
+        REQUIRE(i < 1000);
+        turn();
+    }
+    return state;
+}
+
 } // namespace
 
 TEST_CASE("Page de la grille : partout dans le dossier, avec et sans tas", "[file_list]") {
     std::srand(7);
     for (const char *dir : { "/usb", "/usb/DOSSIER" }) {
-        for (const size_t heap : { 60, 27, 23, 12 }) { // fenêtre de 24, liste de 8 et fenêtre de 8, liste de 8 seule, rien
+        for (const size_t heap : { 60, 36, 15, 11 }) { // fenêtre et liste de 24, fenêtre de 8 et liste de 24, liste et fenêtre de 8
             for (const int n : { 0, 1, 3, 4, 5, 9, 24, 25, 40, 200 }) {
                 CAPTURE(dir, heap, n);
                 fresh();
@@ -303,13 +357,7 @@ TEST_CASE("Page de la grille : partout dans le dossier, avec et sans tas", "[fil
                 run();
                 const auto all = sorted();
                 FolderPage p;
-                auto state = p.open(dir, false);
-                while (state == FolderPage::State::reading && p.busy()) {
-                    if (p.read() == FolderPage::Step::done) {
-                        state = FolderPage::State::ready;
-                    }
-                }
-                REQUIRE(state == FolderPage::State::ready);
+                REQUIRE(opened(p, dir) == FolderPage::State::ready);
                 const int last = std::max(int(all.size()) - 2, -1);
                 int at = std::string(dir) == "/usb" && n ? 0 : -1;
                 go(p, at, all);
@@ -330,22 +378,24 @@ TEST_CASE("Page de la grille : ce qui ne lit pas la clé", "[file_list]") {
     const auto all = sorted();
     FolderPage p;
     testReadError = 0; // toute lecture échouerait
-    REQUIRE(p.open("/usb", false) == FolderPage::State::ready);
+    p.open("/usb", false);
+    REQUIRE(p.state() == FolderPage::State::ready);
     for (int at = 0; at <= 20; at += 2) {
         CHECK(go(p, at, all) == 0);
     }
     CHECK(!p.show(22)); // au-delà : la suite se lit, et rate ici
-    CHECK(p.read() == FolderPage::Step::error);
-    CHECK(!p.busy());
+    run();
+    CHECK(p.failed());
     CHECK(p.page().display_name_at(0).first == all.at(21)); // la page reste
     testReadError.reset();
-    CHECK(go(p, 22, all) == 40); // une lecture du dossier, pas deux
+    CHECK(go(p, 22, all) == 42); // une lecture du dossier, pas deux
     CHECK(go(p, 38, all) == 0);
     CHECK(go(p, 16, all) == 0);
 
-    // Retour d'« Avant l'impression » : la fenêtre sert encore ; après un envoi, non
+    // Retour d'« Avant l'impression » : la fenêtre sert encore
     testReadError = 0;
-    CHECK(p.open("/usb", true) == FolderPage::State::ready);
+    p.open("/usb", true);
+    CHECK(p.state() == FolderPage::State::ready);
     CHECK(go(p, 30, all) == 0);
     testReadError.reset();
     FolderPage::release();
@@ -356,20 +406,18 @@ TEST_CASE("Page de la grille : sous-dossier, erreurs et clé retirée", "[file_l
     files(10);
     FolderPage p;
     testReadError = 4;
-    CHECK(p.open("/usb/DOSSIER", false) == FolderPage::State::unreadable);
-    CHECK(p.open("/usb", false) == FolderPage::State::unreadable);
-    etat.tas = 12 * 1024;
-    CHECK(p.open("/usb/DOSSIER", false) == FolderPage::State::unreadable);
-    etat.tas = 60 * 1024;
+    CHECK(opened(p, "/usb/DOSSIER", false) == FolderPage::State::unreadable);
+    CHECK(opened(p, "/usb", false) == FolderPage::State::unreadable);
     testReadError.reset();
-    REQUIRE(p.open("/usb/DOSSIER", false) == FolderPage::State::ready);
+    etat.ms += 1000;
+    REQUIRE(opened(p, "/usb/DOSSIER", false) == FolderPage::State::ready);
     CHECK(p.total() == 11);
     mount(USBHFatFS.id + 1);
     files(3);
-    REQUIRE(p.open("/usb/DOSSIER", true) == FolderPage::State::ready); // une autre clé : relu
+    REQUIRE(opened(p, "/usb/DOSSIER", true) == FolderPage::State::ready); // une autre clé : relu
     CHECK(p.total() == 4);
     etat.cle = false;
-    CHECK(p.open("/usb", false) == FolderPage::State::ready);
+    CHECK(opened(p, "/usb", false) == FolderPage::State::ready);
     CHECK(p.total() == 1);
     FolderPage::release();
 }

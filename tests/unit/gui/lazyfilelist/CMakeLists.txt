@@ -17,6 +17,7 @@ target_include_directories(
   PUBLIC .
          ${CMAKE_SOURCE_DIR}/tests/unit/gui/mock
          ${CMAKE_SOURCE_DIR}/tests/stubs/posix
+         ${CMAKE_SOURCE_DIR}/lib/SG14
          ${CMAKE_SOURCE_DIR}/src/gui
          ${CMAKE_SOURCE_DIR}/src/guiapi/include
          ${CMAKE_SOURCE_DIR}/src/common

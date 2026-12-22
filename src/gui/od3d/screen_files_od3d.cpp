@@ -353,7 +353,7 @@ ScreenFiles::~ScreenFiles() {
     thumb_prep::want({});
     // Mesure : la plus longue attente de l'interface depuis la page complète (défilements, lecture d'avance)
     perf::note(perf::Step::stall, shown_ms, perf::take_longest_gap_us(), {});
-    if (folder.busy()) {
+    if (file_list::page.busy()) {
         FolderPage::release();
     }
     close_caches();
@@ -395,63 +395,54 @@ bool ScreenFiles::page_at(int new_first) {
     return folder.show(new_first - (in_subfolder() ? 1 : 0)); // à la racine, « .. » ne s'affiche pas
 }
 
-void ScreenFiles::show_aim() {
-    const bool waited = model.reading;
-    const int new_first = grid::clamp_first(cards_of(folder.total()), cols, rows, aim.first >= 0 ? aim.first : first);
-    aim.first = new_first;
-    if (!page_at(new_first)) {
-        return; // la suite du dossier se lit
-    }
-    const bool touched = ticks_diff(last_input_ms, shown_ms) >= 0; // pendant l'attente
-    first = new_first;
-    aim.first = -1;
-    model.reading = false;
-    fill();
-    if (waited && !touched && tiles[aim.tile].IsEnabled()) {
-        tiles[aim.tile].SetFocus();
-    }
-}
-
-bool ScreenFiles::follow_folder() {
-    if (folder.busy()) {
-        switch (folder.read()) {
-        case FolderPage::Step::more:
-            break;
-        case FolderPage::Step::done:
-            if (model.reading || aim.first >= 0) {
-                show_aim();
+bool ScreenFiles::show_aim() {
+    using Wait = FileGridModel::Wait;
+    const FolderPage::State state = folder.state();
+    if (state == FolderPage::State::ready) {
+        aim.first = grid::clamp_first(cards_of(folder.total()), cols, rows, aim.first);
+        if (page_at(aim.first)) {
+            const bool focus = model.wait != Wait::none && ticks_diff(last_input_ms, shown_ms) < 0; // sans geste pendant l'attente
+            first = std::exchange(aim.first, -1);
+            model.wait = Wait::none;
+            fill();
+            if (focus && tiles[aim.tile].IsEnabled()) {
+                tiles[aim.tile].SetFocus();
             }
-            break;
-        case FolderPage::Step::error:
-            aim.first = -1; // la page montrée reste
-            if (model.reading) {
-                model.reading = false;
-                model.unreadable = true;
-                fill();
-            }
-            break;
-        }
-        gui_reset_loop_timer();
-        return true;
-    }
-    if (!in_subfolder()) {
-        const bool more = file_list::step(list_wanted || model.unreadable);
-        if (more && list_wanted) {
-            gui_reset_loop_timer();
-        }
-        list_wanted = list_wanted && more;
-        const bool waiting = model.reading || model.unreadable;
-        const bool rested = !touching && fling == 0 && ticks_diff(ticks_ms(), last_input_ms) >= list_pause_ms;
-        if ((file_list::version() != list_seen && (waiting || rested)) || (model.reading && !more && file_list::state() != file_list::State::error)) {
-            load(); // un fichier envoyé ou effacé, une autre clé, ou la liste attendue
             return true;
         }
     }
-    if (model.unreadable && ticks_diff(ticks_ms(), shown_ms) >= 1000 && (in_subfolder() || file_list::state() != file_list::State::error)) {
-        load();
-        return true;
+    const Wait wait = transfers::Monitor::instance.id().has_value() ? Wait::upload : state == FolderPage::State::unreadable ? Wait::unreadable
+                                                                                                                            : Wait::reading;
+    if (model.wait != Wait::none && model.wait != wait) {
+        model.wait = wait;
+        mark(grid_area());
+    }
+    if (wait == Wait::reading) {
+        gui_reset_loop_timer(); // la tranche suivante, puis la page, sans attendre 100 ms
     }
     return false;
+}
+
+bool ScreenFiles::follow_folder() {
+    if (!in_subfolder()) {
+        file_list::want(); // relue même pendant une impression, doucement
+    }
+    const bool rested = !touching && fling == 0 && ticks_diff(ticks_ms(), last_input_ms) >= list_pause_ms;
+    if (file_list::version() != list_seen && !in_subfolder() && (aim.first >= 0 || rested)) {
+        load(); // un fichier envoyé ou effacé, une autre clé, ou la liste attendue
+        return true;
+    }
+    if (aim.first < 0) {
+        return false;
+    }
+    if (model.wait == FileGridModel::Wait::unreadable && in_subfolder() && ticks_diff(ticks_ms(), shown_ms) >= 1000) {
+        load(); // nouvel essai
+    } else if (model.wait == FileGridModel::Wait::none && folder.failed()) {
+        aim.first = -1; // la suite du dossier ne se lit pas : la page montrée reste
+    } else {
+        show_aim();
+    }
+    return true;
 }
 
 void ScreenFiles::load(bool reuse) {
@@ -463,26 +454,19 @@ void ScreenFiles::load(bool reuse) {
         depth = 0;
     }
     folder_changes = usb_changes();
-    const FolderPage::State state = folder.open(dir.data(), reuse);
-    list_wanted = state == FolderPage::State::reading || folder.listed();
+    folder.open(dir.data(), reuse);
     list_seen = file_list::version();
-    model.reading = state == FolderPage::State::reading;
-    model.unreadable = state == FolderPage::State::unreadable;
-    aim = { first, 0 };
-    if (state == FolderPage::State::ready) {
-        aim.first = grid::clamp_first(cards_of(folder.total()), cols, rows, first);
-        if (page_at(aim.first)) {
-            first = aim.first;
-            aim.first = -1;
-        } else {
-            model.reading = true;
+    if (aim.first < 0) {
+        aim = { first, 0 };
+    }
+    if (!show_aim()) {
+        // Pas encore lu : « Retour » seul dans un sous-dossier, et ce qui se passe
+        if (model.wait == FileGridModel::Wait::none) {
+            model.wait = FileGridModel::Wait::reading;
         }
-    }
-    if (model.reading || model.unreadable) {
-        folder.show_none(); // « Retour » seul, et ce qui se passe
         first = 0;
+        fill();
     }
-    fill();
     // Dans un sous-dossier, le retour (et le balayage) remonte d'un dossier : Prusa ne doit pas fermer l'écran à sa place
     // (balayage sans preneur, délai des menus) ; à la racine, il ferme l'écran
     if (in_subfolder()) {
@@ -553,6 +537,7 @@ void ScreenFiles::scroll_to(int new_first) {
 
 void ScreenFiles::change_dir(Place at) {
     first = at.first;
+    aim.first = -1;
     load(); // first ramené dans le dossier relu
     aim.tile = at.tile < tiles_count ? at.tile : 0;
     FileTile &t = tiles[at.tile < tiles_count && tiles[at.tile].IsEnabled() ? at.tile : 0];
@@ -1002,6 +987,9 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
     const size_t len = strlen(path.data());
     const char *given = len + 1 < path.size() ? path.data() + len + 1 : "";
     std::array<char, filename_defs::filename_buffer_size> lfn;
+    if (const auto item = given[0] ? std::nullopt : file_list::find(path.data())) {
+        given = strcpy(lfn.data(), item->display);
+    }
     if (!given[0]) {
         std::array<char, filename_defs::path_buffer_size> sfn = path; // get_LFN veut un chemin modifiable
         get_LFN(lfn.data(), lfn.size(), sfn.data());

@@ -68,13 +68,19 @@ namespace {
         }
     }
 
+    ui::Text wait_text(FileGridModel::Wait wait) {
+        return wait == FileGridModel::Wait::upload    ? ui::tr(N_("USB drive busy: upload in progress"))
+            : wait == FileGridModel::Wait::unreadable ? ui::tr(N_("USB drive unreadable, retrying"))
+                                                      : ui::tr(N_("Loading"));
+    }
+
 } // namespace
 
 void draw_file_grid(ui::Canvas &c, const FileGridModel &m) {
     c.background(ui::Ground::page);
-    if (m.usb && (m.reading || m.unreadable)) { // dans un sous-dossier, « Retour » au-dessus
+    if (m.usb && m.wait != FileGridModel::Wait::none) { // dans un sous-dossier, « Retour » au-dessus
         const Rect16 free = m.count ? layout::bottom(style::page, style::page.Height() / 2) : style::page;
-        ui::label(c, layout::centered(free, free.Width(), style::line_h(style::font_body)), m.reading ? ui::tr(N_("Loading")) : ui::tr(N_("USB drive unreadable, retrying")), style::font_body, style::text_muted, Align_t::Center());
+        ui::label(c, layout::centered(free, free.Width(), style::line_h(style::font_body)), wait_text(m.wait), style::font_body, style::text_muted, Align_t::Center());
     } else if (m.count == 0) {
         const ui::Text empty = m.usb ? ui::tr(N_("No printable file")) : ui::tr(N_("Insert a USB drive"));
         ui::label(c, layout::centered(style::page, style::page.Width(), style::line_h(style::font_body)), empty, style::font_body, style::text_muted, Align_t::Center());
@@ -84,7 +90,7 @@ void draw_file_grid(ui::Canvas &c, const FileGridModel &m) {
     for (uint8_t i = 0; i < FileGridModel::places; ++i) {
         card(c, i, m, ui::state(m.chrome.focus, i), font);
     }
-    if (m.subfolder && m.count <= 1 && !m.reading && !m.unreadable) { // dossier sans fichier : « Retour » seul, la phrase dans la moitié basse
+    if (m.subfolder && m.count <= 1 && m.wait == FileGridModel::Wait::none) { // dossier sans fichier : « Retour » seul, la phrase dans la moitié basse
         const Rect16 low = layout::bottom(style::page, style::page.Height() / 2);
         ui::label(c, layout::centered(low, low.Width(), style::line_h(style::font_body)), ui::tr(N_("No printable file")), style::font_body, style::text_muted, Align_t::Center());
     }

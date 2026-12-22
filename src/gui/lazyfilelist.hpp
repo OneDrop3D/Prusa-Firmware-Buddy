@@ -3,6 +3,7 @@
 #include "mutable_path.hpp"
 #include <bsod/bsod.h>
 #include <buddy/filename_defs.hpp>
+#include <inplace_function.hpp>
 
 class LazyDirViewBase : public FileSort {
 
@@ -61,9 +62,11 @@ public:
         done,
         error, ///< le dossier ne se lit pas (jusqu'au bout) : ce n'est pas un dossier vide
     };
+    // begin() (sans firstDirEntry) et begin_move() ne lisent rien : le dossier s'ouvre au premier step(), sur sa tâche.
     void begin(const char *p, SortPolicy sp, const char *firstDirEntry = nullptr);
     void begin_move(int amount); ///< vers amount, d'au plus une fenêtre moins une entrée
-    Step step();
+    /// each : appelé avec l'entrée lue, valable le temps de l'appel
+    Step step(const stdext::inplace_function<void(const EntryRef &)> &each = nullptr);
 
     /// Fenêtre remplie sans lire le dossier (start : rang de sa première entrée, -1 : « .. », posé ici) ; ensuite put()
     void restore(const char *p, SortPolicy sp, int total, int start);
@@ -113,6 +116,7 @@ private:
     };
     Scan scan = Scan::none;
     bool has_first_dir_entry = false;
+    bool opened = false; ///< dir was opened for this scan (it may have failed)
     Directory dir; ///< open during a scan
     // Range of indices_data the scan inserts into, sorted, [begin, end) filled so far
     Index *insert_range_begin = nullptr;

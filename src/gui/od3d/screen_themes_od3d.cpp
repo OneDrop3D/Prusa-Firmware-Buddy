@@ -594,11 +594,9 @@ void ScreenThemeCategories::windowEvent(window_t *sender, GUI_event_t event, voi
     memcpy(chosen.name.data(), info.name.data(), tp::category_size);
     chosen.name.back() = '\0';
     if (info.kind == Kind::import) {
-        DIR *d = opendir(tp::usb_dir);
-        if (d) {
-            closedir(d);
-        }
-        if (!d) {
+        ThemeTilePlan files;
+        plan_files(files);
+        if (!files.n) { // pas de dossier, ou aucun .od3t dedans (audit du 22/12, n° 150)
             MsgBoxInfo(_("Put .od3t theme files in the OD3D_THEMES folder of the USB drive."), Responses_Ok);
             return;
         }

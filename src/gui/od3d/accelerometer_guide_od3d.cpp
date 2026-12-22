@@ -58,7 +58,8 @@ void accelerometer_removed() {
 }
 
 bool accelerometer_off_nozzle() {
-    if (accel::maybe_on_nozzle() && confirm(_("Is the accelerometer removed from the nozzle? It must not heat, print or touch the bed with it."), style::Tone::warning)) {
+    if (accel::maybe_on_nozzle() && confirm(_("Is the accelerometer removed from the nozzle? It must not heat, print or touch the bed with it."), style::Tone::warning,
+            ui::tr(N_("Yes, it's removed")), ui::tr(N_("No, still there")))) {
         accelerometer_removed();
     }
     return !accel::maybe_on_nozzle();
@@ -89,7 +90,7 @@ const char *accelerometer_homing_text() {
         return marlin_vars().is_processing.get() ? N_("Homing, please wait...") : N_("Start homes the printer first.");
     }
     return marlin_vars().is_processing.get() ? N_("Homing without the accelerometer, please wait...")
-                                             : N_("Start homes the printer first: accelerometer not on the nozzle yet (remove it if it is).");
+                                             : N_("Keep the accelerometer off the nozzle for now. Start homes the printer first.");
 }
 
 bool accelerometer_homed_or_home() {

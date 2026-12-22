@@ -239,41 +239,81 @@ void draw_pa_lines(ui::Canvas &c, const PaLinesModel &m) {
 
 // ---- Assistant ----
 
+namespace {
+    void assistant_mark(ui::Canvas &c, Rect16 r, AssistantModel::Mark mark, ui::State st) {
+        using Mark = AssistantModel::Mark;
+        static_assert(uint8_t(Mark::running) == uint8_t(ui::StepSpec::Mark::current) && uint8_t(Mark::skipped) == uint8_t(ui::StepSpec::Mark::skipped));
+        if (mark == Mark::failed) { // une icône, pas le disque de ui::steps : la couleur seule le distinguait de « en cours »
+            ui::tone_icon(c, r.TopLeft(), style::Tone::danger);
+        } else if (mark == Mark::manual) {
+            ui::accessory(c, point_i16_t { int16_t(r.Left() + r.Width() - ui::accessory_w(ui::Accessory::chevron)), int16_t(r.Top() + r.Height() / 2) }, ui::Accessory::chevron, st);
+        } else if (mark != Mark::none) {
+            const ui::StepSpec spec { .mark = ui::StepSpec::Mark(mark) };
+            ui::steps(c, r, std::span(&spec, 1));
+        }
+    }
+
+    /// Les étapes d'une consigne depuis y : une phrase par étape, un peu d'air entre deux (rien entre les lignes d'une même
+    /// phrase) ; rend leur hauteur, sans rien peindre si paint est faux
+    int16_t assistant_steps(ui::Canvas &c, int16_t x, int16_t y, const ui::Text &t, bool paint) {
+        const std::span<const char> s = c.frame().chars(t);
+        const std::string_view all(s.data(), s.size());
+        int16_t h = 0;
+        for (size_t at = 0; at < all.size();) {
+            const text::Line l = text::next_line(all, at, note_chars);
+            if (paint) {
+                c.text(Rect16(x, int16_t(y + h), uint16_t(note_chars * style::char_w(style::font_body)), lh), s.subspan(l.begin, l.end - l.begin), style::font_body, style::text, Align_t::LeftCenter());
+            }
+            h += lh + (l.end < all.size() && all[l.end] == '\n' ? style::gap_s + style::ring : 0);
+            at = l.next;
+        }
+        return h;
+    }
+
+    void assistant_case(ui::Canvas &c, Rect16 r, const AssistantModel::Tile &t, ui::State st) {
+        if (!c.touches(r)) {
+            return;
+        }
+        using Mark = AssistantModel::Mark;
+        const ui::Skin skin = ui::skin(t.mark == Mark::failed ? ui::Look::danger : t.checked || t.mark == Mark::running ? ui::Look::selected
+                                                                                                                        : ui::Look::card,
+            st, c.ground());
+        ui::body(c, r, skin);
+        const Rect16 inner(int16_t(r.Left() + style::pad_s), r.Top(), uint16_t(r.Width() - 2 * style::pad_s), r.Height());
+        assistant_mark(c, layout::centered(layout::right(inner, style::icon), style::icon, style::icon), t.mark, st);
+        const bool two = assistant_two_lines(r) && !t.sub.empty();
+        const Rect16 text = layout::centered(layout::before(inner, style::icon, style::gap_s), int16_t(assistant_name_chars * style::char_w(style::font_body)), int16_t(two ? 2 * lh : lh));
+        ui::label(c, layout::top(text, lh), t.name, style::font_body, skin.fg);
+        if (two) {
+            ui::label(c, layout::bottom(text, lh), t.sub, style::font_body, t.checked && !st.disabled ? style::text_soft : skin.fg_soft);
+        }
+    }
+} // namespace
+
 void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
     c.background(ui::Ground::page);
-    if (m.info_lines > assistant_series_lines) {
-        ui::note(c, layout::top(style::page, m.info_lines * lh), m.info, style::Tone::neutral, m.info_lines);
+    if (m.wide) {
+        // La consigne au milieu de sa carte : le geste en gras, puis ses étapes, une par ligne
+        const Rect16 card = layout::body(0);
+        ui::body(c, card, ui::skin(ui::Look::card, {}, c.ground()));
+        const int16_t title_h = int16_t(m.title_lines * style::line_h(style::font_title));
+        const Rect16 block = layout::centered(card, card.Width(), int16_t(title_h + style::gap + assistant_steps(c, 0, 0, m.info, false)));
+        const int16_t indent = int16_t(2 * style::pad + style::icon_tile);
+        const Rect16 text(int16_t(block.Left() + indent), block.Top(), uint16_t(block.Width() - indent - style::pad), block.Height());
+        ui::tone_icon(c, point_i16_t { int16_t(block.Left() + style::pad + (style::icon_tile - style::icon) / 2), int16_t(block.Top() + style::line_w) }, m.tone);
+        ui::paragraph(c, layout::top(text, title_h), m.title, style::font_title, m.tone == style::Tone::neutral ? style::text_strong : style::tone_text(m.tone), m.title_lines);
+        assistant_steps(c, text.Left(), int16_t(text.Top() + title_h + style::gap), m.info, true);
     } else {
         // Toute la largeur : 51 caractères par ligne
-        ui::paragraph(c, layout::top(style::page, int16_t(m.info_lines * lh)), m.info, style::font_body, style::text_soft, m.info_lines);
+        ui::paragraph(c, layout::top(style::page, int16_t(m.info_lines * lh)), m.info, style::font_body, style::text_strong, m.info_lines, Align_t::LeftCenter(), style::text_soft);
         if (m.pages > 1) {
-            ui::button(c, assistant_tile(assistant_turn, m.info_lines), { .label = ui::raw(m.page ? "2/2" : "1/2"), .icon = m.page ? &img::arrow_left_16x16 : &img::arrow_right_10x16, .look = ui::Look::raised },
+            static constexpr const char *turn[] = { "1/3", "2/3", "3/3" }; // le nombre de pages : static_assert de l'écran
+            ui::button(c, assistant_tile(assistant_turn, m.info_lines, m.rows),
+                { .label = ui::raw(turn[std::min<size_t>(m.page, std::size(turn) - 1)]), .icon = m.page + 1 == m.pages ? &img::arrow_left_16x16 : &img::arrow_right_10x16, .look = ui::Look::raised },
                 ui::state(m.chrome.focus, tag_body + assistant_turn));
         }
         for (uint8_t i = 0; i < std::min<uint8_t>(m.tile_count, AssistantModel::cells); ++i) {
-            const AssistantModel::Tile &t = m.tiles[i];
-            const bool disc = t.has_dot && !t.pending;
-            // DESIGN-1 : cochée, la tuile prend l'aspect selected (une forme, pas seulement la couleur de la pastille, qui
-            // garde l'état)
-            const ui::ButtonSpec spec {
-                .label = disc ? t.name : ui::Text {},
-                .dot = disc ? std::optional<style::Tone>(t.dot) : std::nullopt,
-                .look = t.failed ? ui::Look::danger : t.running ? ui::Look::raised
-                    : t.checked                                 ? ui::Look::selected
-                                                                : ui::Look::card,
-            };
-            const Rect16 r = assistant_tile(i, m.info_lines);
-            const ui::State st = ui::state(m.chrome.focus, uint8_t(tag_body + i), t.has_dot); // sans objet : éteinte
-            ui::button(c, r, spec, st);
-            if (!disc && c.touches(r)) {
-                // DESIGN-15 : sans pastille, le nom reste à gauche comme les autres (ui::button le centrerait)
-                const Rect16 inner(int16_t(r.Left() + style::pad_s), r.Top(), uint16_t(std::max(r.Width() - 2 * style::pad_s, 0)), r.Height());
-                ui::label(c, layout::before(inner, style::dot, style::gap_s), t.name, style::font_body, ui::skin(spec.look, st, c.ground()).fg);
-                if (t.pending) { // l'anneau éteint de ui::steps : en Légende, un point se confondait avec « sauté » (audit du 22/12, n° 95)
-                    const Rect16 ring = layout::centered(layout::right(inner, style::dot), style::dot + style::ring, style::dot + style::ring);
-                    c.border(ring, style::pill(ring.Height()), style::text_faint, style::border_w);
-                }
-            }
+            assistant_case(c, assistant_tile(i, m.info_lines, m.rows), m.tiles[i], ui::state(m.chrome.focus, uint8_t(tag_body + i), m.tiles[i].mark != AssistantModel::Mark::none));
         }
     }
     foot_buttons(c, m.foot, m.chrome.focus);

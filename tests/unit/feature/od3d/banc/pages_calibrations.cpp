@@ -38,11 +38,11 @@ ui::Chrome chrome_of(const char *title, uint8_t tab = 3) {
 }
 
 /// Les textes d'exemple vivent ici le temps du banc (ui::raw garde l'adresse)
-const char *keep(std::string s, uint8_t lines = 3) {
+const char *keep(std::string s, uint8_t lines = 3, size_t columns = note_chars) {
     static std::vector<std::unique_ptr<std::string>> kept;
     kept.push_back(std::make_unique<std::string>(std::move(s)));
     std::string &t = *kept.back();
-    text::wrap(t.data(), note_chars, lines);
+    text::wrap(t.data(), columns, lines);
     return t.c_str();
 }
 
@@ -409,78 +409,161 @@ void pas() {
 
 // ---- Assistant ----
 
-AssistantModel assistant(uint8_t lines, const char *info, uint8_t page = 0) {
-    AssistantModel m { .chrome = chrome_of("Calibration"), .info_lines = lines };
-    m.info = ui::raw(keep(info, lines));
+using Mark = AssistantModel::Mark;
+
+/// Un texte du code mis en forme comme l'écran, dans la langue du banc
+template <class... Args>
+std::string say(const char *msgid, Args... args) {
+    char format[240], out[240];
+    ui::translate(msgid).copyToRAM(format, sizeof(format));
+    std::snprintf(out, sizeof(out), format, args...);
+    return out;
+}
+
+/// Les tests de l'écran, dans son ordre ; quick : la calibration rapide (les cinq essentielles). marks : une lettre par test
+/// (- sans objet, o à faire, O coché, r en cours, k fait, K fait et coché, x échoué, s sauté, m à la main) ; result : la 2e ligne
+/// dit où il en est
+AssistantModel assistant(bool quick, const char *marks, std::string info, bool series = false, bool result = false, uint8_t page = 0) {
     struct T {
-        const char *name;
-        bool dot;
-        Tone tone;
-        bool failed, running;
+        const char *name, *sub;
+        bool essential;
     };
-    const T tiles[] = {
-        { "Input Shaper", true, Tone::ok, false, false }, { N_("Phase step"), true, Tone::ok, false, false }, { N_("Speeds"), true, Tone::accent, false, true },
-        { N_("Damping"), true, Tone::accent, false, false }, { "MPC", true, Tone::danger, true, false }, { "PA", true, Tone::warning, false, false },
-        { "D\xC3\xA9" "bit", true, Tone::neutral, false, false }, { N_("Min temp"), true, Tone::neutral, false, false }, { N_("XY skew"), true, Tone::warning, false, false },
-        { N_("Front PTFE"), true, Tone::accent, false, false }, { N_("Fans"), true, Tone::ok, false, false }, { N_("Expansion"), true, Tone::accent, false, false },
-        { N_("Fil. accel."), true, Tone::warning, false, false }, { N_("MMU speed"), false, Tone::neutral, false, false }, { N_("Max accel."), true, Tone::ok, false, false },
-        { N_("Accel. mount"), true, Tone::ok, false, false }, { N_("Shaper check"), true, Tone::accent, false, false },
+    static constexpr T tests[] = {
+        { N_("Accelerometer"), N_("Flat and firm"), true }, { N_("Motor vibration"), "Phase stepping", true }, { N_("Ringing on prints"), "Input shaper", true },
+        { N_("Axis damping"), N_("How fast it stops"), false }, { N_("Critical speeds"), N_("Those that vibrate"), false }, { N_("Max acceleration"), N_("Useful in X and Y"), false },
+        { N_("Filter check"), N_("After input shaper"), false }, { N_("Nozzle heating"), N_("MPC model"), true }, { N_("MMU tube length"), N_("Front PTFE"), true },
+        { N_("Nozzle expansion"), N_("Exact height when hot"), false }, { N_("Sharp corners"), N_("PA, per spool"), false }, { N_("Min temperature"), N_("Per spool"), false },
+        { N_("Squareness"), N_("To do by hand"), false }, { N_("Fans"), N_("Start and vibration"), false }, { N_("Filament acceleration"), N_("To do by hand"), false }, { N_("MMU speed"), N_("To do by hand"), false },
     };
-    const size_t first = page * assistant_per_page(std::size(tiles));
-    m.page = page;
-    m.pages = assistant_pages(std::size(tiles));
-    m.tile_count = uint8_t(std::min<size_t>(std::size(tiles) - first, assistant_per_page(std::size(tiles))));
-    for (uint8_t i = 0; i < m.tile_count; ++i) {
-        const T &t = tiles[first + i];
-        m.tiles[i] = { ui::tr(t.name), t.tone, t.dot, t.failed, t.running, t.tone == Tone::accent, true }; // DESIGN-1 : cochée
+    AssistantModel m { .chrome = chrome_of("Calibration") };
+    std::vector<AssistantModel::Tile> all;
+    for (const T &t : tests) {
+        if (quick && !t.essential) {
+            continue;
+        }
+        const char k = marks[all.size()];
+        const Mark mark = k == 'o' || k == 'O' ? Mark::todo : k == 'r' ? Mark::running : k == 'k' || k == 'K' ? Mark::done : k == 'x' ? Mark::failed : k == 's' ? Mark::skipped : k == 'm' ? Mark::manual : Mark::none;
+        const char *const state = k == 'o' ? N_("Coming next") : k == 'r' ? N_("In progress") : k == 'k' ? N_("Passed") : k == 'x' ? N_("Failed: see why") : k == 's' ? N_("Skipped") : t.sub;
+        all.push_back({ ui::tr(t.name), ui::tr(k == '-' ? N_("Not needed here") : result ? state : t.sub), mark, k == 'O' || k == 'K' });
     }
+    m.rows = assistant_rows(all.size());
+    m.info_lines = assistant_info_lines(m.rows, series);
+    m.info = ui::raw(keep(info, m.info_lines, style::page.Width() / style::char_w(style::font_body)));
+    m.page = page;
+    m.pages = assistant_pages(all.size());
+    const size_t first = page * assistant_per_page(all.size());
+    m.tile_count = uint8_t(std::min<size_t>(all.size() - first, assistant_per_page(all.size())));
+    std::copy_n(all.begin() + first, m.tile_count, m.tiles.begin());
     return m;
 }
 
-void assistants() {
-    AssistantModel m = assistant(1, "Calibrations essentielles : 9 tests, ~48 min");
-    m.foot.buttons = { { { .label = ui::tr(N_("Start")), .look = ui::Look::primary }, {}, { .label = ui::tr(N_("Close")), .look = ui::Look::outline } } };
+/// Une consigne « Titre\n1. Geste… » de l'écran
+AssistantModel guide_text(style::Tone tone, const std::string &words) {
+    static std::array<std::array<char, 240>, 8> texts;
+    static size_t next = 0;
+    std::span<char> text = texts[next++ % texts.size()];
+    AssistantModel m { .chrome = chrome_of("Calibration"), .tone = tone, .wide = true };
+    std::snprintf(text.data(), text.size(), "%s", words.c_str());
+    char *const body = std::strchr(text.data(), '\n');
+    REQUIRE(body);
+    *body = '\0';
+    m.title_lines = uint8_t(text::wrap(text.data(), assistant_title_chars, assistant_title_lines));
+    m.title = ui::raw(text.data());
+    m.info = ui::raw(body + 1);
     m.chrome.focus = tag_foot;
-    show<AssistantModel, draw_assistant>("calib-assistant", m);
-    m.chrome.focus = tag_body + 4; // sous le doigt : comme sous la molette
-    show<AssistantModel, draw_assistant>("calib-assistant-doigt", m);
-    m = assistant(1, "Calibrations essentielles : 9 tests, ~48 min", 1);
-    m.foot.buttons = { { { .label = ui::tr(N_("Start")), .look = ui::Look::primary }, {}, { .label = ui::tr(N_("Close")), .look = ui::Look::outline } } };
-    m.chrome.focus = tag_body + assistant_turn;
-    show<AssistantModel, draw_assistant>("calib-assistant-page-2", m);
-    m = assistant(assistant_series_lines, "3/8 Vitesses 54% \xC2\xB7 ~12 min restantes\nAxe X : vibrations mesur\xC3\xA9"
-                                          "es \xC3\xA0 chaque vitesse"); // CALIB-10
-    for (auto &t : m.tiles) { // pendant la série : rien de coché, un anneau pour ce qui vient (audit du 22/12, n° 95)
-        t.pending = t.dot == Tone::accent && !t.running;
-        t.checked = false;
+    return m;
+}
+
+template <class... Args>
+AssistantModel guide(style::Tone tone, const char *msgid, Args... args) {
+    return guide_text(tone, say(msgid, args...));
+}
+
+void foot(AssistantModel &m, const char *a, const char *b, const char *c) {
+    const char *const labels[] = { a, b, c };
+    constexpr ui::Look looks[] = { ui::Look::primary, ui::Look::raised, ui::Look::outline };
+    for (uint8_t i = 0; i < 3; ++i) {
+        m.foot.buttons[i] = labels[i] ? ui::ButtonSpec { .label = ui::tr(labels[i]), .look = looks[i] } : ui::ButtonSpec {};
     }
-    m.foot.buttons = { { {}, { .label = ui::tr(N_("Skip this test")) }, { .label = ui::tr(N_("Cancel")), .look = ui::Look::outline } } };
-    m.chrome.focus = tag_body + 2;
-    show<AssistantModel, draw_assistant>("calib-assistant-serie", m);
-    m = assistant(assistant_wide_lines, "Fixez fermement l'acc\xC3\xA9l\xC3\xA9rom\xC3\xA8tre sur l'extrudeur et branchez-le sur la carte, puis Continuer.");
-    m.foot.buttons = { { { .label = ui::tr(N_("Continue")), .look = ui::Look::primary }, { .label = ui::tr(N_("Skip")) }, { .label = ui::tr(N_("Cancel")), .look = ui::Look::outline } } };
+}
+
+void assistants() {
+    const auto draw = show<AssistantModel, draw_assistant>;
+    const std::string dot = " \xC2\xB7 ";
+    // Calibration rapide
+    AssistantModel m = assistant(true, "OkOOO", say(N_("Tests to do: %d, about %d min"), 4, 22) + "\n" + say(N_("You will clip the accelerometer on, then remove it.")));
+    foot(m, N_("Start"), nullptr, N_("Close"));
     m.chrome.focus = tag_foot;
-    show<AssistantModel, draw_assistant>("calib-assistant-consigne", m);
-    m = assistant(1, "Termin\xC3\xA9 : 12 OK, 1 en \xC3\xA9" "chec, 2 pass\xC3\xA9s.");
-    m.foot.buttons = { { {}, { .label = ui::tr(N_("Summary")) }, { .label = ui::tr(N_("Close")), .look = ui::Look::outline } } };
-    m.chrome.focus = tag_body + 4;
-    show<AssistantModel, draw_assistant>("calib-assistant-bilan", m);
+    draw("calib-assistant", m);
+    m.chrome.focus = tag_body + 1; // sous le doigt : comme sous la molette
+    draw("calib-assistant-doigt", m);
+    m = assistant(true, "kkkkk", say(N_("Everything is done. Touch a test to redo it.")));
+    foot(m, N_("Start"), nullptr, N_("Close"));
+    m.foot.enabled = 0b110;
+    draw("calib-assistant-tout-fait", m);
+    m = assistant(true, "kkroo", say(N_("Test %d of %d"), 3, 5) + dot + "54 %" + dot + say(N_("~%d min left"), 18) + "\n" + say(N_("Axis %c: sweep around the resonance"), 'X') + "\n" + say(N_("Stay close: the accelerometer comes off after this.")), true, true);
+    foot(m, nullptr, N_("Skip this test"), N_("Stop everything"));
+    m.chrome.focus = tag_foot + 2;
+    draw("calib-assistant-serie", m);
+    m = assistant(true, "kkkxs", say(N_("Finished.")) + " " + say(N_("Passed: %d"), 3) + dot + say(N_("Failed: %d"), 1) + dot + say(N_("Skipped: %d"), 1) + "\n" + say(N_("Touch a test to see its numbers.")), false, true);
+    foot(m, N_("Redo the failed ones"), N_("See the summary"), N_("Close"));
+    m.chrome.focus = tag_foot + 2;
+    draw("calib-assistant-bilan", m);
+    // Toutes les calibrations, par série
+    for (uint8_t page = 0; page < 3; ++page) {
+        m = assistant(false, "kkkOOkOkkOOKmkm-", say(N_("Cold: %d, ~%d min \xC2\xB7 Hot: %d, ~%d min"), 3, 7, 3, 40), false, false, page);
+        foot(m, N_("Run cold tests"), N_("Run hot tests"), N_("Close"));
+        m.chrome.focus = page ? tag_body + assistant_turn : tag_foot;
+        const std::string name = "calib-assistant-page-" + std::to_string(page + 1);
+        draw(name.c_str(), m);
+    }
+    m = assistant(false, "kkkrook--------m", say(N_("Test %d of %d"), 4, 7) + dot + "54 %" + dot + say(N_("~%d min left"), 8) + "\n" + say(N_("Axis %c: short moves with its filter"), 'X'), true, true);
+    foot(m, nullptr, N_("Skip this test"), N_("Stop everything"));
+    m.chrome.focus = tag_body + 3;
+    draw("calib-assistant-serie-toutes", m);
+    // Les consignes, dans l'ordre des gestes
+    m = guide(Tone::neutral, N_("Do you have the accelerometer?\nIt is the sensor of the input shaper kit.\nIt is clipped on the nozzle only during its tests.\nWithout it, its tests are not done."));
+    foot(m, N_("I have it"), N_("I don't have it"), N_("Cancel"));
+    draw("calib-assistant-consigne-1-capteur", m);
+    m = guide(Tone::neutral, N_("The nozzle is cooling: %d\xC2\xB0""C\nWait until it is below 40\xC2\xB0""C.\nThe fan helps it.\nYou attach the accelerometer after that."), 128);
+    foot(m, N_("Continue"), nullptr, N_("Cancel"));
+    m.foot.enabled = 0b110;
+    m.chrome.focus = tag_foot + 2;
+    draw("calib-assistant-consigne-2-refroidir", m);
+    m = guide(Tone::neutral, N_("Attach the accelerometer\n1. Clip it on the nozzle, flat and firm.\n2. Plug its cable into the board."));
+    foot(m, N_("It's attached"), N_("Skip its tests"), N_("Cancel"));
+    draw("calib-assistant-consigne-3-fixer", m);
+    m = guide(Tone::warning, N_("The accelerometer does not answer\n1. Check that it is clipped on the nozzle.\n2. Check that its cable is plugged in."));
+    foot(m, N_("It's attached"), N_("Skip its tests"), N_("Cancel"));
+    draw("calib-assistant-consigne-4-muet", m);
+    m = guide_text(Tone::neutral, say(N_("Remove the accelerometer")) + "\n1. " + say(N_("Take it off the nozzle.")) + "\n2. " + say(N_("Put the silicone sock back on the nozzle.")) + "\n3. " + say(N_("Empty and clean the bed.")) + "\n" + say(N_("The nozzle heats only after that.")));
+    foot(m, N_("It's done"), nullptr, nullptr);
+    draw("calib-assistant-consigne-7-retirer", m);
+    m = guide(Tone::warning, N_("The bed is full\nCareful: the nozzle and the bed are hot.\n1. Remove the test prints.\n2. Put the clean sheet back."));
+    foot(m, N_("It's done"), nullptr, N_("Stop everything"));
+    draw("calib-assistant-consigne-6-plein", m);
+    m = guide(Tone::neutral, N_("Empty the bed\n1. Remove everything from it.\n2. Check that it is clean.\nEach test prints in its own place on it."));
+    foot(m, N_("It's done"), nullptr, N_("Cancel"));
+    draw("calib-assistant-consigne-5-plateau", m);
 }
 
 } // namespace
 
 TEST_CASE("od3d calibrations: assistant pages") {
     CHECK(assistant_pages(0) == 1);
-    CHECK(assistant_pages(12) == 1); // une page pleine : toutes ses cases sont des tests
-    CHECK(assistant_per_page(12) == 12);
-    CHECK(assistant_pages(13) == 2);
-    CHECK(assistant_per_page(13) == 11); // la dernière case tourne la page
-    CHECK(assistant_pages(18) == 2);
-    CHECK(assistant_pages(22) == 2);
-    CHECK(assistant_pages(23) == 3);
+    CHECK(assistant_pages(8) == 1); // une page pleine : toutes ses cases sont des tests
+    CHECK(assistant_per_page(8) == 8);
+    CHECK(assistant_pages(9) == 2);
+    CHECK(assistant_per_page(9) == 7); // la dernière case tourne la page
+    CHECK(assistant_pages(16) == 3);
+    CHECK(assistant_rows(6) == 3);
+    CHECK(assistant_rows(7) == 4);
     // Au doigt : 5 mm au moins, et la dernière case au-dessus du pied
     CHECK(assistant_tile(0).Height() >= 36);
-    CHECK(assistant_tile(assistant_turn, assistant_series_lines).Bottom() < foot_button(0).Top());
+    CHECK(assistant_tile(assistant_turn, assistant_info_lines(4, true), 4).Bottom() < foot_button(0).Top());
+    CHECK(assistant_tile(5, assistant_info_lines(3, true), 3).Bottom() < foot_button(0).Top());
+    CHECK(assistant_two_lines(assistant_tile(0, assistant_info_lines(4, false), 4)));
+    CHECK(assistant_two_lines(assistant_tile(0, assistant_info_lines(3, true), 3)));
 }
 
 TEST_CASE("od3d calibrations: wrap") {

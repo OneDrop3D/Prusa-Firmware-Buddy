@@ -277,13 +277,16 @@ void OperationSheet::show(const StatusSheetModel &next) {
     const uint8_t spin = model.spin;
     model = next;
     model.spin = spin;
+    // Pourquoi « Annuler » est éteint (audit du 22/12, n° 144) ; une fois l'annulation partie, le texte de la feuille le dit
+    const op_status::Sample &s = op_status::now();
+    const char *const why = s.cancelling || s.ending_purge ? nullptr : ui::why::no_cancel;
     for (uint8_t i = 0; i < std::size(zones); ++i) {
         const bool used = i < model.count;
         if (used) {
             zones[i].Show();
             zones[i].move(status_sheet_button(i, model.count));
         }
-        zones[i].enable(used && model.enabled[i]); // éteinte, elle passe le focus à l'autre
+        zones[i].enable(used && model.enabled[i], why); // éteinte, elle passe le focus à l'autre
         if (!used) {
             zones[i].Hide();
         }

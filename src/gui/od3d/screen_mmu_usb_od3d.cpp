@@ -28,6 +28,7 @@ namespace {
 
     using Tag = MmuUsbModel::Tag;
     constexpr uint32_t pending_timeout_ms = 3'000; ///< file des G-codes pleine ou commande refusée : on cesse d'attendre
+    constexpr uint32_t restart_timeout_ms = 30'000; ///< après « Terminer », le MMU n'est pas revenu
 
     /// M709 S2 si le mode n'est pas déjà actif ; faux s'il est refusé
     bool enter_usb_mode() {
@@ -237,6 +238,10 @@ void ScreenMmuUsb::update() {
         tone = style::Tone::ok;
     } else if (!config_store().mmu2_enabled.get()) {
         put(text, _("MMU off"));
+    } else if (finished && mmu != MMU2::xState::Active && ticks_diff(ticks_ms(), pending_ms) > int32_t(restart_timeout_ms)) {
+        // Resté dans son chargeur après une écriture ratée : il ne reviendra pas seul (audit du 22/12, n° 90)
+        put(text, _("The MMU does not respond. Close, then do the installation again."));
+        tone = style::Tone::danger;
     } else {
         put(text, _("Restarting the MMU..."));
     }

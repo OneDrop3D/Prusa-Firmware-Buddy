@@ -503,7 +503,8 @@ namespace {
     void start(uint8_t i) {
         while (i < step_count) {
             current = i;
-            if (cancel_requested || marlin_server::is_printing()) {
+            // Un aperçu ouvert aussi : chaque mesure y refuserait, après un chargement pour rien (audit du 22/12, n° 31)
+            if (cancel_requested || marlin_server::is_printing() || !marlin_server::printer_idle()) {
                 for (; i < step_count; ++i) {
                     add_result(steps[i].test, Result::skipped);
                 }

@@ -590,8 +590,12 @@ namespace {
             return *k;
         }
         const FilamentType type = FilamentType::for_tool_heuristic(VirtualToolIndex::from_raw(slot));
-        for (uint8_t other = 0; other < VirtualToolIndex::count; ++other) {
-            if (other != slot && FilamentType::for_tool(VirtualToolIndex::from_raw(other)) == type) {
+        // Par le nom de la matière, comme key_for_slot() : un filament à couleur (ad hoc) porte le numéro de son
+        // emplacement, deux ne sont jamais égaux (audit du 22/12, n° 86)
+        const auto name = type.parameters().name;
+        for (uint8_t other = 0; type && other < VirtualToolIndex::count; ++other) {
+            if (other != slot
+                && std::string_view(FilamentType::for_tool_heuristic(VirtualToolIndex::from_raw(other)).parameters().name) == std::string_view(name)) {
                 if (const auto k = k_for_slot(other)) {
                     return *k;
                 }

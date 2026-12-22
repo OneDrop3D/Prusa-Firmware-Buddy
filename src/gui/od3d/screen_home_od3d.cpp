@@ -259,9 +259,9 @@ void ScreenHome::refresh_file() {
 }
 
 void ScreenHome::show_image() {
-    if (file_state != HomeModel::File::file) {
+    model.no_thumb = false;
+    if (file_state != HomeModel::File::file || !latest_stamp) { // sans date : un envoi vient de finir, la liste se relit, puis la carte
         thumb.hide();
-        model.no_thumb = false;
         thumb_prep::want({});
         return;
     }

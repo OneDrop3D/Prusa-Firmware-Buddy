@@ -1,5 +1,6 @@
 /// @file
 #include "screen_mpc_od3d.hpp"
+#include "confirm_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
 #include "accelerometer_guide_od3d.hpp"
 #include "menu_od3d.hpp"
@@ -319,7 +320,9 @@ void ScreenMpcCalibration::update() {
 }
 
 void ScreenMpcCalibration::start() {
-    if (!may_start_measure()) {
+    // La même question courte que les autres mesures (audit du 22/12, n° 112) ; gardes revues après elle, une impression
+    // ayant pu partir du réseau pendant qu'elle attendait
+    if (!may_start_measure() || !confirm(_("The nozzle heats up to 200 °C for about 12 min. Is the bed clear?")) || !may_start_measure()) {
         return;
     }
     const uint16_t before = mpc::tune_status().runs;

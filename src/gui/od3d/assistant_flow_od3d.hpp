@@ -3,16 +3,13 @@
 /// (tests/unit/feature/od3d/assistant_flow_test.cpp) ; l'écran : screen_calib_assistant_od3d.cpp
 #pragma once
 
+#include <feature/od3d/accelerometer_od3d.hpp>
+
 #include <cstdint>
 
 namespace od3d::assistant_flow {
 
-/// Ce que l'assistant sait de l'accéléromètre à fixer sur la buse (et de la chaussette retirée avant lui)
-enum class Accel : uint8_t {
-    unknown, ///< rien demandé ni confirmé depuis le démarrage : une coupure a pu arriver pendant ses tests
-    asked, ///< une étape a demandé de retirer la chaussette ou de le fixer, qu'elle ait été faite ou passée
-    removed, ///< « C'est fait » de l'étape « Retirez l'accéléromètre »
-};
+using Accel = accel::Mounted;
 
 enum class Next : uint8_t {
     detach, ///< « Retirez l'accéléromètre » (et remettez la chaussette) : rien ne chauffe avant « C'est fait »

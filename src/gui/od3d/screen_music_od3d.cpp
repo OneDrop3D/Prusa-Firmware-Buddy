@@ -1,5 +1,6 @@
 /// @file
 #include "screen_music_od3d.hpp"
+#include "accelerometer_guide_od3d.hpp" // accelerometer_off_nozzle
 #include "menu_items_od3d.hpp"
 #include "menu_od3d.hpp"
 #include "value_editor_od3d.hpp"
@@ -333,7 +334,7 @@ void ScreenMusic::play() {
         MsgBoxWarning(_("Not while printing."), Responses_Ok);
         return;
     }
-    if (index < 0) {
+    if (index < 0 || !accelerometer_off_nozzle()) { // les moteurs jouent : origine, puis la tête bouge
         return;
     }
     od3d_store().od3d_music_file.set(short_name);

@@ -1,5 +1,6 @@
 /// @file
 #include "atelier_od3d.hpp"
+#include "accelerometer_guide_od3d.hpp" // accelerometer_off_nozzle
 #include "screen_calib_assistant_od3d.hpp"
 
 #include <algorithm>
@@ -331,8 +332,8 @@ namespace atelier {
             show_notice(_("Printer busy.\nTry again."), true);
             return false;
         }
-        if ((op == Op::load || op == Op::unload) && !cleaner_ready()) {
-            return false; // INDX (IF-01) : nettoyeur non calibré, « Ok » : rien
+        if ((op == Op::load || op == Op::unload) && (!accelerometer_off_nozzle() || !cleaner_ready())) {
+            return false; // la buse chaufferait ; INDX (IF-01) : nettoyeur non calibré, « Ok » : rien
         }
         ArrayStringBuilder<MAX_CMD_SIZE> gcode;
         // P : emplacement du MMU. INDX : M701 et M702 ignorent P et prennent la tête active ; T désigne la tête

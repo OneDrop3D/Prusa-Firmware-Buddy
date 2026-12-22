@@ -28,9 +28,15 @@ inline constexpr const char *choose_test = N_("Check a test\nfirst");
 inline constexpr const char *not_needed = N_("Not needed on\nthis printer");
 inline constexpr const char *details_later = N_("Details at the end\nof the series");
 inline constexpr const char *nozzle_hot = N_("Nozzle still hot:\nplease wait");
+inline constexpr const char *measure_again = N_("Run the\nmeasurement again");
+inline constexpr const char *damping_range = N_("Outside the limits\n0.05 to 0.15");
+inline constexpr const char *flexible = N_("Flexible filament:\nnot measured");
+inline constexpr const char *mpc_only = N_("Only with the MPC\nregulation");
 
 // MMU et bobines
 inline constexpr const char *mmu = N_("MMU not ready:\nwait a moment");
+inline constexpr const char *mmu_off = N_("MMU turned off\nin Settings");
+inline constexpr const char *no_cancel = N_("This step cannot\nbe cancelled");
 inline constexpr const char *mmu_firmware = N_("Newer MMU\nfirmware needed");
 inline constexpr const char *in_selector = N_("Filament in the\nMMU selector");
 inline constexpr const char *cleaning = N_("Stop the cleaning\nfirst");
@@ -51,6 +57,6 @@ inline constexpr const char *no_music = N_("No music file\non the USB drive");
 inline constexpr const char *other_music = N_("No other\nmusic file");
 inline constexpr const char *music_playing = N_("Stop the music\nfirst");
 inline constexpr const char *music_silent = N_("No music\nplaying");
-inline constexpr const char *chamber_manual = N_("Chamber fans are\nset by hand");
+inline constexpr const char *chamber_manual = N_("Extraction by hand:\nset it to Auto");
 
 } // namespace od3d::ui::why

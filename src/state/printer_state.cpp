@@ -55,6 +55,11 @@
 #include <fsm/print_preview_mapper.hpp>
 #include <bsod/bsod.h>
 #include <feature/od3d/stylo_od3d.hpp> // OneDrop3D (T177) : nos attentes de l'utilisateur, pour Prusa Connect
+#include <feature/od3d/accelerometer_od3d.hpp> // OneDrop3D (audit du 22/12)
+#include <option/has_manual_belt_tuning.h>
+#if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
+    #include <feature/od3d/calib_assistant_od3d.hpp>
+#endif
 
 #if HAS_LOADCELL()
     #include <fsm/nozzle_cleaning_failed_phases.hpp>
@@ -604,6 +609,16 @@ StateWithDialog get_state_with_dialog(bool ready) {
 }
 
 bool remote_print_ready(bool preview_only) {
+    // OneDrop3D (audit du 22/12) : pas d'impression accéléromètre sur la buse (n° 3) ; pas d'aperçu d'office pendant une série
+    // de l'assistant, il ferait refuser toutes les mesures qui restent (n° 31). Une impression demandée arrête la série
+    if (od3d::accel::maybe_on_nozzle()
+#if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
+        || (preview_only && od3d::calib_assistant::progress().running)
+#endif
+    ) {
+        return false;
+    }
+
     auto &print_state = marlin_vars().print_state;
     if (print_state == State::PrintPreviewInit || print_state == State::PrintPreviewImage) {
         return !preview_only;

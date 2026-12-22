@@ -28,6 +28,7 @@
 #if HAS_PAUSE()
     #include <feature/od3d/clean_resume_od3d.hpp> // OneDrop3D (F30)
 #endif
+#include <feature/od3d/accelerometer_od3d.hpp>
 #include <feature/od3d/print_start_math_od3d.hpp>
 #include <feature/od3d/preset_priority_od3d.hpp> // OneDrop3D (17/12) : préréglages prioritaires sur le fichier
 #include <feature/od3d/pause_reason_od3d.hpp> // OneDrop3D (17/12) : raison d'une pause

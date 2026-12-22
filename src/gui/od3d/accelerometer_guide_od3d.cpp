@@ -1,8 +1,30 @@
 /// @file
 #include "accelerometer_guide_od3d.hpp"
 #include "atelier_od3d.hpp" // try_gcode
+#include "confirm_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // calibration_assistant_active
+#include <feature/od3d/accelerometer_od3d.hpp>
 #include <feature/od3d/calib_assistant_od3d.hpp>
+#include <feature/od3d/fan_response_od3d.hpp>
+#include <feature/od3d/mpc_control_od3d.hpp>
+#include <option/has_input_shaper_calibration.h>
+#include <option/has_loadcell.h>
+#include <option/has_manual_belt_tuning.h>
+#include <option/has_mmu2.h>
+#if HAS_LOADCELL() && HAS_MMU2()
+    #include <feature/od3d/e_jump_od3d.hpp>
+    #include <feature/od3d/nozzle_expansion_od3d.hpp>
+    #include <feature/od3d/pa_od3d.hpp>
+    #include <feature/od3d/spool_calib_od3d.hpp>
+#endif
+#if HAS_MMU2()
+    #include <feature/od3d/mmu_rub_od3d.hpp>
+    #include <feature/od3d/mmu_speed_od3d.hpp>
+#endif
+#if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
+    #include <feature/od3d/damping_od3d.hpp>
+    #include <feature/od3d/speed_map_od3d.hpp>
+#endif
 
 #include <common/marlin_vars.hpp>
 #include <i18n.h>
@@ -24,6 +46,23 @@ bool ask_accelerometer_retry() {
         == Response::Retry;
 }
 
+void accelerometer_asked() {
+    if (HAS_ATTACHABLE_ACCELEROMETER()) {
+        accel::mounted = accel::Mounted::asked;
+    }
+}
+
+void accelerometer_removed() {
+    accel::mounted = accel::Mounted::removed;
+}
+
+bool accelerometer_off_nozzle() {
+    if (accel::maybe_on_nozzle() && confirm(_("Is the accelerometer removed from the nozzle? It must not heat, print or touch the bed with it."), style::Tone::warning)) {
+        accelerometer_removed();
+    }
+    return !accel::maybe_on_nozzle();
+}
+
 const char *accelerometer_homing_text() {
     if (!axes_need_homing()) { // lu dans les octets de Marlin (autre tâche), comme l'écran Déplacer les axes
         return nullptr;
@@ -39,7 +78,7 @@ bool accelerometer_homed_or_home() {
     if (!axes_need_homing()) {
         return true;
     }
-    if (!marlin_vars().is_processing.get()) {
+    if (!marlin_vars().is_processing.get() && accelerometer_off_nozzle()) {
         // Comme l'assistant : chauffe coupée, ventilateur si chaude, origine, tête au centre ; ces écrans n'attendent pas que
         // la buse refroidisse : le ventilateur s'arrête après l'origine (CALIB-7 : il restait à 100 %)
         if (try_gcode("M1989 H")) {
@@ -67,7 +106,21 @@ bool may_start_measure(float max_nozzle_c) {
         MsgBoxWarning(_("Let the nozzle cool below 50°C, then start again."), Responses_Ok);
         return false;
     }
-    return true;
+    return max_nozzle_c != std::numeric_limits<float>::infinity() || accelerometer_off_nozzle();
+}
+
+bool measure_running() {
+    return calibration_series_running() || fan_response::is_running() || mpc::tune_status().running
+#if HAS_LOADCELL() && HAS_MMU2()
+        || pa::is_running() || calib::is_running() || e_jump::is_running() || nozzle_expansion::is_running()
+#endif
+#if HAS_MMU2()
+        || mmu_speed::is_running() || mmu_rub::is_running()
+#endif
+#if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
+        || damping::is_running() || speed_map::is_running()
+#endif
+        ;
 }
 
 void show_note(ui::Targets &screen, MeasureFoot &foot, std::span<char> buffer, const string_view_utf8 &text, style::Tone tone, bool busy, int8_t percent) {

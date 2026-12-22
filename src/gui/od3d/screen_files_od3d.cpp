@@ -1,5 +1,6 @@
 /// @file
 #include "screen_files_od3d.hpp"
+#include "accelerometer_guide_od3d.hpp" // accelerometer_off_nozzle
 #include "screen_printing_od3d.hpp"
 #include "layout_od3d.hpp"
 #include "perf_od3d.hpp"
@@ -185,7 +186,7 @@ namespace {
     speed_mode::Mode speed_choice = speed_mode::Mode::normal;
 
     void start_print(marlin_client::PreviewSkipIfAble skip) {
-        if (can_print()) {
+        if (can_print() && accelerometer_off_nozzle()) {
             if (mesh_reuse) {
                 mesh_memory::choose_for_next_print(*mesh_reuse); // pour la demande qui suit seulement
             }
@@ -2191,8 +2192,11 @@ void ScreenPreview::fill_alerts() {
 
 void ScreenPreview::fill_options() {
     if (info.seconds) {
-        // PAGES-6 : la durée suit la vitesse choisie, comme le temps restant de l'écran Impression (divisé par la vitesse)
-        print_info::format_hm(uint32_t(uint64_t(info.seconds) * 100 / speed_mode::percent(speed_choice)), duration.data(), duration.size());
+        // PAGES-6 : la durée suit la vitesse choisie, comme le temps restant de l'écran Impression ; « ~ » en mode rapide (n° 16)
+        const uint16_t percent = speed_mode::percent(speed_choice);
+        duration[0] = '~';
+        const size_t mark = percent > 100;
+        print_info::format_hm(speed_mode::shown_seconds(info.seconds, percent), duration.data() + mark, duration.size() - mark);
     }
     model.duration = ui::raw(duration.data());
     first_line(_(speed_labels[std::to_underlying(speed_choice)]), speed);

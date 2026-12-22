@@ -11,7 +11,23 @@
 ///   shaper de Prusa).
 #pragma once
 
+#include <atomic>
+#include <cstdint>
+
 namespace od3d::accel {
+
+/// Ce qu'on sait de l'accéléromètre à clipser sur la buse (et de la chaussette retirée avant lui) ; oublié au redémarrage.
+/// Audit du 22/12 (n° 3) : un seul état pour toute l'imprimante, il n'était connu que de l'assistant. Écrit par l'interface
+/// (accelerometer_asked(), accelerometer_removed()), lu aussi par le réseau et Marlin
+enum class Mounted : uint8_t {
+    unknown, ///< rien demandé ni confirmé depuis le démarrage : une coupure a pu arriver pendant ses tests
+    asked, ///< un écran a demandé de retirer la chaussette ou de le fixer, qu'on l'ait fait ou non
+    removed, ///< retrait confirmé
+};
+inline std::atomic<Mounted> mounted = Mounted::unknown;
+
+/// Il est peut-être sur la buse : rien ne chauffe, ne prend l'origine ni n'imprime. Toujours faux s'il est dans la tête (CORE One L, INDX)
+inline bool maybe_on_nozzle() { return mounted == Mounted::asked; }
 
 /// Moyenne des échantillons, tête à l'arrêt (m/s²) : la pesanteur si la puce répond vraiment (entre 0,5 et 1,5 g).
 /// Une puce débranchée après avoir été vue laisse le bus SPI en l'air : octets tous à 0 ou tous à 1, soit presque 0 g.

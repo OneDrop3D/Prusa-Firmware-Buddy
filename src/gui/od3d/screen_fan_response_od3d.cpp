@@ -233,7 +233,7 @@ void ScreenFanResponse::update() {
 }
 
 void ScreenFanResponse::start() {
-    if (!may_start_measure()) {
+    if (!may_start_measure(fan_response::max_nozzle_temperature)) {
         return;
     }
     const uint16_t before = fan_response::run_count();

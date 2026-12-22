@@ -57,6 +57,13 @@ constexpr float boosted_acceleration(float file, int16_t speed_percent) {
     return speed_percent <= 100 ? file : std::max(file, std::min(file * speed_percent / 100.f, boost_ceiling));
 }
 
+/// Audit du 22/12 (n° 16) : durée à montrer à la vitesse speed_percent, d'après celle du fichier. Plus lent : allongée, comme
+/// chez Prusa. Plus rapide : celle du fichier, un maximum que l'écran fait précéder de « ~ » ; l'accélération bride, T233
+/// calcule 6 à 12 % de gain là où la division par la vitesse en annonçait 23 à 60 %
+constexpr uint32_t shown_seconds(uint32_t file, uint32_t speed_percent) {
+    return speed_percent == 0 || speed_percent >= 100 ? file : uint32_t(uint64_t(file) * 100 / speed_percent);
+}
+
 /// Mode en cours d'après la vitesse ; rien : vitesse réglée à la main
 inline std::optional<Mode> current(uint16_t speed_percent) {
     if (speed_percent == percent(Mode::normal)) {

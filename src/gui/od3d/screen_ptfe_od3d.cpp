@@ -1,5 +1,6 @@
 /// @file
 #include "screen_ptfe_od3d.hpp"
+#include "accelerometer_guide_od3d.hpp" // accelerometer_off_nozzle
 #include "confirm_od3d.hpp"
 
 #include "screen_calib_assistant_od3d.hpp"
@@ -35,7 +36,7 @@ namespace {
             MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
             return false;
         }
-        return true;
+        return accelerometer_off_nozzle();
     }
 
     /// Choix d'une bobine : confirmation, puis la mesure ; refusée, le choix reste ouvert pour une autre bobine

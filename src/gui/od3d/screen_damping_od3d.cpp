@@ -253,6 +253,7 @@ void ScreenDamping::start() {
     // ACC-1 : M1997 vérifie l'accéléromètre avant tout mouvement ; s'il ne répond pas, update() guide l'utilisateur
     const uint16_t before = damping::run_count();
     if (marlin_client::gcode_try("M1997") == marlin_client::GcodeTryResult::Submitted) {
+        accelerometer_asked(); // n° 30 : son retrait est demandé avant toute chauffe, même hors de l'assistant
         runs_at_request = before;
         pending = true;
         warned_accelerometer = false;

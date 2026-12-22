@@ -1627,7 +1627,7 @@ void print_start(const char *filename, const GCodeReaderPosition &resume_pos, Pr
         return;
     }
 #endif
-    if (filename == nullptr) {
+    if (filename == nullptr || od3d::accel::maybe_on_nozzle()) { // OneDrop3D (audit du 22/12, n° 3) : l'écran l'a demandé avant ; ici, les autres chemins
         return;
     }
 
@@ -3786,12 +3786,7 @@ static void _server_update_vars() {
             v = progress_data_value.mGetValue();
         }
 
-        if (print_speed == 100 || v == TIME_TO_END_INVALID) {
-            marlin_var = v;
-        } else {
-            // multiply by 100 is safe, it limits time_to_end to ~21mil. seconds (248 days)
-            marlin_var = (v * 100) / print_speed;
-        }
+        marlin_var = v == TIME_TO_END_INVALID ? v : od3d::speed_mode::shown_seconds(v, print_speed); // OneDrop3D (audit du 22/12, n° 16) : Prusa divise aussi au-delà de 100 %
     };
     update_time_to(progress_data.time_to_end, marlin_vars().time_to_end);
     update_time_to(progress_data.time_to_pause, marlin_vars().time_to_pause);

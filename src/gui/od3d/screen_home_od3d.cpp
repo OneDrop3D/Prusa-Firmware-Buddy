@@ -1,5 +1,6 @@
 /// @file
 #include "screen_home_od3d.hpp"
+#include "accelerometer_guide_od3d.hpp" // accelerometer_off_nozzle
 #include "theme_od3d.hpp"
 #include "atelier_od3d.hpp"
 #include "layout_od3d.hpp"
@@ -433,7 +434,7 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         case HomeModel::tag_control:
             if (marlin_client::is_printing()) {
                 ui::say_print_lock(); // l'impression vient de partir : la cible s'éteint au prochain tour
-            } else {
+            } else if (accelerometer_off_nozzle()) { // le menu de Prusa chauffe et prend l'origine sans garde
                 open_screen<ScreenMenuControl>();
             }
             return;

@@ -1,5 +1,6 @@
 /// @file
 #include "screen_temperatures_od3d.hpp"
+#include "accelerometer_guide_od3d.hpp" // accelerometer_off_nozzle
 #include "atelier_od3d.hpp" // try_gcode
 
 #include "menu_od3d.hpp"
@@ -61,7 +62,7 @@ namespace {
             return; // pas d'outil actif : comme le menu Prusa, rien à régler ici
         }
         const NumericInputConfig config = numeric_input_config::nozzle_temperature(*tool); // REGL-18 : au degré, comme ailleurs
-        if (const auto v = ValueEditor::exec(_("Nozzle"), marlin_vars().hotend(*tool).target_nozzle.get(), config)) {
+        if (const auto v = ValueEditor::exec(_("Nozzle"), marlin_vars().hotend(*tool).target_nozzle.get(), config); v && (*v <= 0 || accelerometer_off_nozzle())) {
             marlin_client::set_target_nozzle(static_cast<int16_t>(*v), *tool);
         }
     }
@@ -130,6 +131,9 @@ namespace {
     }
 
     void preheat() {
+        if (!accelerometer_off_nozzle()) {
+            return;
+        }
         try_gcode("M1700 T-1"); // le préchauffage de Prusa (liste des filaments), comme son accueil
     }
 

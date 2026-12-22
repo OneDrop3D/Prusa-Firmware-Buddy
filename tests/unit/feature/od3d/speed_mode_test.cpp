@@ -118,3 +118,12 @@ TEST_CASE("speed modes: SECU-3, quiet and a waiting mode survive a power loss") 
     CHECK_FALSE(step_waiting(100, 1.f));
     reboot();
 }
+
+TEST_CASE("od3d speed mode: shown duration is never shorter than the file's in a fast mode (audit 22/12, 16)") {
+    CHECK(shown_seconds(3840, 100) == 3840);
+    CHECK(shown_seconds(3840, 130) == 3840); // la division annonçait 49 min pour 64
+    CHECK(shown_seconds(3840, 250) == 3840);
+    CHECK(shown_seconds(3840, 80) == 4800); // Silencieux : plus long, comme chez Prusa
+    CHECK(shown_seconds(4'000'000, 10) == 40'000'000);
+    CHECK(shown_seconds(60, 0) == 60);
+}

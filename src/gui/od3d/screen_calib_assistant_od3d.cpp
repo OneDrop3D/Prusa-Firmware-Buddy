@@ -368,7 +368,7 @@ namespace {
     // (ou le tour suivant, pour ce que update() enchaîne) le relance
 
     void enter_cooling() {
-        if (try_gcode("M1989 H")) { // chauffe coupée, ventilateur, origine (sans l'accéléromètre), buse au centre
+        if (accelerometer_off_nozzle() && try_gcode("M1989 H")) { // chauffe coupée, ventilateur, origine (sans l'accéléromètre), buse au centre
             flow.stage = Stage::cooling;
         }
     }
@@ -377,6 +377,7 @@ namespace {
     void start_check() {
         const uint16_t checks = assistant::check_count();
         if (try_gcode("M1989 A")) {
+            accelerometer_asked(); // il y est, même si une question d'un autre écran l'avait dit retiré entre-temps
             flow.checks_at_request = checks;
             flow.stage = Stage::checking;
         }
@@ -385,10 +386,6 @@ namespace {
     /// Accéléromètre à fixer le temps des tests (CORE One) : chaussette, pose, retrait. Celui de la CORE One L est dans
     /// la tête : ni question, ni étape de pose ou de retrait
     constexpr bool attachable = HAS_ATTACHABLE_ACCELEROMETER();
-
-    /// UI-42 : demandé (chaussette ou pose, faite ou passée) jusqu'au « C'est fait » du retrait ; hors de Flow, qu'une
-    /// nouvelle proposition remet à zéro. Inconnu au démarrage
-    assistant_flow::Accel accel_state = assistant_flow::Accel::unknown;
 
     /// Lance les tests restants de la série à froid, accéléromètre fixé (accel : la réponse du ventilateur y passe aussi,
     /// avant « Retirez l'accéléromètre »), ou tous les autres
@@ -440,7 +437,7 @@ namespace {
     void next_after_accel(bool bed_checked) {
         using assistant_flow::Next;
         const uint32_t rest = rest_after_accel();
-        switch (assistant_flow::after_accel(attachable ? accel_state : assistant_flow::Accel::removed, assistant::accelerometer() == Accelerometer::yes,
+        switch (assistant_flow::after_accel(attachable ? accel::mounted.load() : assistant_flow::Accel::removed, assistant::accelerometer() == Accelerometer::yes,
             flow.cancelled, rest != 0, (rest & bed_tests()) != 0, bed_checked)) {
         case Next::detach:
             flow.stage = Stage::detach;
@@ -1981,7 +1978,7 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
             if (!attachable) {
                 start_check();
             } else {
-                accel_state = assistant_flow::Accel::asked; // UI-42 : son retrait sera confirmé avant toute chauffe
+                accelerometer_asked(); // UI-42 : son retrait sera confirmé avant toute chauffe
                 flow.stage = has_sock() ? Stage::sock_off : Stage::attach;
             }
         } else if (tag == tag_c) {
@@ -2007,13 +2004,14 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
         break;
     case Stage::rehome:
         if (tag == tag_a) {
+            accelerometer_removed(); // demandé par le texte de l'étape
             enter_cooling();
         } else {
             cancel();
         }
         break;
     case Stage::detach:
-        accel_state = assistant_flow::Accel::removed;
+        accelerometer_removed();
         next_after_accel(true); // le plateau vide était demandé avec le retrait (texte de l'étape)
         break;
     case Stage::bed:

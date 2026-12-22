@@ -23,6 +23,14 @@ namespace od3d {
 /// mesure, qui revérifie l'accéléromètre avant tout mouvement) ; faux pour « Annuler ».
 bool ask_accelerometer_retry();
 
+/// Un écran demande de fixer l'accéléromètre sur la buse ; il en est retiré (accel::mounted)
+void accelerometer_asked();
+void accelerometer_removed();
+
+/// Avant de chauffer, de prendre l'origine ou d'imprimer : vrai si l'accéléromètre n'est pas sur la buse. Sinon le demande
+/// (« Non » d'office) ; « Oui » vaut le « C'est fait » de l'assistant
+[[nodiscard]] bool accelerometer_off_nozzle();
+
 /// Ce que dit l'écran tant que l'origine manque (msgid) : « Démarrer prend d'abord l'origine », ou « origine en cours » ;
 /// nullptr si elle est faite (l'écran demande alors de fixer l'accéléromètre)
 const char *accelerometer_homing_text();
@@ -43,8 +51,12 @@ struct AccelerometerMotorHold {
 
 /// Les gardes avant de lancer une mesure (9 écrans) : pas pendant une impression (« Pas pendant une impression. ») ; pas
 /// derrière un G-code en cours (CALIB-9 : elle partirait seule plus tard) ; buse et sa consigne pas au-dessus de
-/// max_nozzle_c (« Laissez la buse refroidir sous 50 °C… »). Montre la raison et rend faux
+/// max_nozzle_c (« Laissez la buse refroidir sous 50 °C… ») ; sans max_nozzle_c, la mesure chauffe : accéléromètre retiré.
+/// Montre la raison et rend faux
 bool may_start_measure(float max_nozzle_c = std::numeric_limits<float>::infinity());
+
+/// Une mesure tourne, la nôtre ou une autre (série de l'assistant comprise) : « Démarrer » s'éteint partout (n° 111)
+bool measure_running();
 
 /// La note : text copié dans buffer et coupé en lignes (pendant la mesure, une de moins : la barre), avec son ton ;
 /// marque la note

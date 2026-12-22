@@ -1,5 +1,6 @@
 /// @file
 #include "screen_move_od3d.hpp"
+#include "accelerometer_guide_od3d.hpp" // accelerometer_off_nozzle
 #include "confirm_od3d.hpp"
 #include "atelier_od3d.hpp" // try_gcode
 
@@ -90,13 +91,13 @@ namespace {
     }
 
     void home_all() {
-        if (not_printing()) {
+        if (not_printing() && accelerometer_off_nozzle()) {
             try_gcode("G28 P I"); // comme « Prise d'origine Auto » de Prusa hors impression
         }
     }
 
     void home_xy() {
-        if (not_printing()) {
+        if (not_printing() && accelerometer_off_nozzle()) {
             try_gcode("G28 X Y I");
         }
     }

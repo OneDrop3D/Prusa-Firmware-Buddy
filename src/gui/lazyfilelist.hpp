@@ -53,6 +53,22 @@ public:
     ///                      A value of nullptr means put ".." first
     void ChangeDirectory(const char *p, SortPolicy sp = SortPolicy::BY_NAME, const char *firstDirEntry = nullptr);
 
+    // OneDrop3D (22/12, onglet de la clé très lent) : les mêmes lectures, une entrée du dossier à la fois ; ChangeDirectory,
+    // MoveUp et MoveDown les enchaînent. Entre begin() ou begin_move() et la fin, la fenêtre ne se lit pas.
+    enum class Step : uint8_t {
+        more,
+        done,
+        error, ///< le dossier ne se lit pas (jusqu'au bout) : ce n'est pas un dossier vide
+    };
+    void begin(const char *p, SortPolicy sp, const char *firstDirEntry = nullptr);
+    void begin_move(int amount); ///< vers amount, d'au plus une fenêtre moins une entrée
+    Step step();
+
+    /// Fenêtre remplie sans lire le dossier (start : rang de sa première entrée, -1 : « .. », posé ici) ; ensuite put()
+    void restore(const char *p, SortPolicy sp, int total, int start);
+    void put(size_t windowIndex, const EntryRef &entry) { files_data[indices_data[windowIndex]].CopyFrom(entry); }
+    EntryRef entry_at(size_t windowIndex) const { return files_data[indices_data[windowIndex]]; }
+
     /// Sets window offset to the specified position (clamped to the valid range).
     /// \returns the actual offset set
     int set_window_offset(int target);
@@ -88,6 +104,25 @@ protected:
     SortPolicy sortPolicy; ///< sort policy set in ChangeDirectory
 
 private:
+    enum class Scan : uint8_t {
+        none, ///< nothing to read
+        open,
+        up,
+        down,
+    };
+    Scan scan = Scan::none;
+    bool has_first_dir_entry = false;
+    Directory dir; ///< open during a scan
+    // Range of indices_data the scan inserts into, sorted, [begin, end) filled so far
+    Index *insert_range_begin = nullptr;
+    Index *insert_range_end = nullptr;
+    Index *full_insert_range_end = nullptr;
+
+    void begin_up(int amount);
+    void begin_down(int amount);
+    void insert_open(const EntryRef &curr);
+    void insert_up(const EntryRef &curr);
+
     // Largest amount accepted by MoveUp() from the current position
     int max_move_up_step() const;
     // Largest amount accepted by MoveDown() from the current position

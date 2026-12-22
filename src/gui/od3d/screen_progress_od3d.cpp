@@ -178,7 +178,7 @@ void ScreenLoadUnload::enter_phase() {
             model.buttons[i] = ui::tr(stops_print(phase) ? N_("Stop the print") : N_("Cancel"));
             model.looks[i] = stops_print(phase) ? ui::Look::danger : ui::Look::outline; // DESIGN-48 : rouge, comme sur l'écran Impression
         } else {
-            model.buttons[i] = ui::tr(op_status::response_text(r));
+            model.buttons[i] = ui::tr(op_status::response_text(r, std::to_underlying(phase)));
             model.looks[i] = primary_used ? ui::Look::raised : ui::Look::primary;
             primary_used = true;
         }

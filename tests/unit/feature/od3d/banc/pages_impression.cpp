@@ -137,7 +137,7 @@ PrintExample example_print_fast() {
 
 PrintExample example_print_busy() {
     PrintExample e = example_print();
-    e.m.status = status_of(Kind::busy, "Changement d'outil \xC2\xB7 Vers la buse", 60);
+    e.m.status = status_of(Kind::busy, "Changement de bobine \xC2\xB7 Vers la buse", 60);
     return e;
 }
 
@@ -188,12 +188,12 @@ PrintExample example_print_done() {
 /// La question de Prusa pendant un changement d'outil, sa feuille ouverte
 PrintExample example_print_ask() {
     PrintExample e = example_print();
-    e.m.status = status_of(Kind::ask, "Changement d'outil \xC2\xB7 Bonne couleur ?");
+    e.m.status = status_of(Kind::ask, "Changement de bobine \xC2\xB7 Bonne couleur ?");
     e.sheet = true;
     e.s.tone = Tone::warning;
-    set(e.s.title, "Changement d'outil");
-    set(e.s.text, "La couleur est-elle correcte ?");
-    e.s.buttons = { ui::tr(N_("Yes")), ui::tr(N_("Purge more")), ui::tr(N_("Retry")) };
+    set(e.s.title, "Changement de bobine");
+    ui::translate("The nozzle has just pushed out filament.\nIs it only the new color?").copyToRAM(e.s.text);
+    e.s.buttons = { ui::tr(N_("Yes, continue")), ui::tr(N_("Purge again")), ui::tr(N_("Load again")) };
     e.s.looks = { ui::Look::primary, ui::Look::raised, ui::Look::raised };
     e.s.count = 3;
     e.s.focus = 0;
@@ -203,7 +203,7 @@ PrintExample example_print_ask() {
 /// 19/12 : la feuille de l'étape en cours, « Annuler » sous la molette ; l'avancement connu ou non
 PrintExample example_step(const char *step, int8_t percent, bool can_cancel) {
     PrintExample e = example_print();
-    e.m.status = status_of(Kind::busy, "Pr\xC3\xA9" "chargement 3 \xC2\xB7 Vers le FINDA", percent);
+    e.m.status = status_of(Kind::busy, "Pr\xC3\xA9" "chargement 3 \xC2\xB7 Avance dans le MMU", percent);
     e.sheet = true;
     e.s.busy = true;
     e.s.spin = 7;
@@ -221,11 +221,11 @@ PrintExample example_step(const char *step, int8_t percent, bool can_cancel) {
 /// Une action échouée, la feuille de l'échec ouverte
 PrintExample example_print_failed() {
     PrintExample e = example_print();
-    e.m.status = status_of(Kind::failed, "\xC3\x89" "chec : Chargement 3 \xC2\xB7 Vers la FINDA");
+    e.m.status = status_of(Kind::failed, "\xC3\x89" "chec : Chargement 3 \xC2\xB7 Avance dans le MMU");
     e.sheet = true;
     e.s.tone = Tone::danger;
     set(e.s.title, "\xC3\x89" "chec : Chargement 3");
-    set(e.s.text, "Pendant : Avance vers le FINDA\nprusa.io/04101");
+    set(e.s.text, "Pendant : Avance dans le MMU\nprusa.io/04101");
     e.s.buttons = { ui::tr(N_("Retry")), ui::tr(N_("Close")) };
     e.s.looks = { ui::Look::primary, ui::Look::outline };
     e.s.enabled = { false, true, true }; // pendant une impression, l'atelier attendrait sa fin
@@ -294,14 +294,13 @@ void settings_page(ui::Canvas &c, const SettingsModel &m) {
 LoadErrorModel example_error() {
     LoadErrorModel m;
     m.tone = Tone::danger;
-    m.title = ui::raw("FINDA ne s'est pas d\xC3\xA9" "clench\xC3\xA9");
-    set(m.text, "Le capteur FINDA ne s'est pas d\xC3\xA9" "clench\xC3\xA9 pendant le chargement du filament. V\xC3\xA9rifiez que le filament "
-                "peut avancer et que le capteur fonctionne.");
-    set(m.during, "Pendant : Chargement 3 \xC2\xB7 Avance vers le FINDA");
+    m.title = ui::tr("FINDA DIDNT TRIGGER");
+    ui::translate("FINDA didn't trigger while loading the filament. Ensure the filament can move and FINDA works.").copyToRAM(m.text);
+    set(m.during, "Pendant : Chargement 3 \xC2\xB7 Avance dans le MMU");
     set(m.link, "prusa.io/04101");
-    m.buttons = { ui::tr(N_("Retry")), ui::tr(N_("Slowly")), ui::tr(N_("Stop the print")) };
-    m.looks = { ui::Look::primary, ui::Look::raised, ui::Look::outline };
-    m.count = 3;
+    m.buttons = { ui::tr(N_("Retry")), ui::tr(N_("Stop the print")) }; // ceux de l'erreur, puis le nôtre
+    m.looks = { ui::Look::primary, ui::Look::danger };
+    m.count = 2;
     m.focus = 0;
     return m;
 }
@@ -325,8 +324,8 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("impression-mise-en-pause", print_page, example_print_pausing(), thumb);
     banc::page("impression-fin", print_page, example_print_done(), thumb);
     banc::page("impression-question", print_page, example_print_ask(), thumb);
-    banc::page("feuille-etape", print_page, example_step("Vers le FINDA", -1, true), thumb);
-    banc::page("feuille-etape-avancement", print_page, example_step("Attente de la temp\xC3\xA9rature", 45, true), thumb);
+    banc::page("feuille-etape", print_page, example_step("Avance dans le MMU", -1, true), thumb);
+    banc::page("feuille-etape-avancement", print_page, example_step("Mise en temp\xC3\xA9rature", 45, true), thumb);
     banc::page("feuille-etape-annulation", print_page, example_step("Annulation...", -1, false), thumb);
     banc::page("impression-echec", print_page, example_print_failed(), thumb);
     banc::page("question-arreter", confirm_page, example_confirm("Stop the print?\nIt cannot be resumed.", Tone::danger, 1, ui::tr(N_("Stop the print")), ui::tr(N_("Keep printing"))), thumb);

@@ -155,7 +155,11 @@ inline Contenu contenu(const stylo::Vue &v, stylo::Mode mode, bool porte_inconnu
         const char *const rond = N_("Disc not found.\nThe rest is done by hand.");
         const char *const loin = N_("Disc far from its usual place.\nThe rest is done by hand.");
         const char *const capteur = N_("The sensor does not feel the pen.\nThe bed went up as far as it can (Z %d).");
-        return { .texte = v.valeurs[0] ? capteur : v.valeurs[1] ? loin : rond, .principal = N_("Set by hand"), .pic = v.valeurs[0] ? P::pocket : P::disc, .tone = Tone::warning };
+        return { .texte = v.valeurs[0] ? capteur : v.valeurs[1] ? loin
+                                                                : rond,
+            .principal = N_("Set by hand"),
+            .pic = v.valeurs[0] ? P::pocket : P::disc,
+            .tone = Tone::warning };
     }
     case Etape::refus_refaire:
         return { .texte = N_("Disc badly measured.\nThe printer measures it again."), .principal = N_("Try again"), .pic = P::disc, .tone = Tone::warning };
@@ -180,7 +184,11 @@ inline Contenu contenu(const stylo::Vue &v, stylo::Mode mode, bool porte_inconnu
         const char *const zero = N_("Do not touch the pen.\nSensor test: first the pen alone.");
         const char *const pousser = N_("Push the pen tip up.\nSensor test: up to %d g, then let go. The tip, not the nozzle.");
         const char *const lacher = N_("Let go of the tip.\nSensor test: the push was felt.");
-        return { .texte = !v.valeurs[0] ? zero : v.valeurs[1] ? lacher : pousser, .second = N_("Set by hand"), .pic = v.valeurs[0] && !v.valeurs[1] ? P::push : P::tip, .force = true };
+        return { .texte = !v.valeurs[0] ? zero : v.valeurs[1] ? lacher
+                                                              : pousser,
+            .second = N_("Set by hand"),
+            .pic = v.valeurs[0] && !v.valeurs[1] ? P::push : P::tip,
+            .force = true };
     }
     case Etape::trop_fort: { // valeurs[1] : le calage à la main suit, le bouton le dit ; un schéma sans stylo qui sort (audit du 22/12, n° 120)
         const char *const continuer = N_("Continue");
@@ -280,7 +288,9 @@ inline M::Stage stage(const stylo::Vue &v, M::Stage before, bool trace) {
     case Etape::decompte:
     case Etape::retenu:
     case Etape::trajet:
-        return before != S::none ? before : trace ? S::drawing : v.stylo ? S::pen : S::bed;
+        return before != S::none ? before : trace ? S::drawing
+            : v.stylo                             ? S::pen
+                                                  : S::bed;
     case Etape::fin:
     case Etape::garder_porte_stylo:
         return S::done;
@@ -330,7 +340,9 @@ inline void fill(M &m, const Contenu &c, const stylo::Vue &v, bool trace) {
     m.tone = c.tone;
     m.phase = 0;
     const bool pastille = v.etape == stylo::Etape::monter && v.couleur != stylo::sans_couleur;
-    m.marker = c.attente ? M::Marker::spinner : c.tone != Tone::neutral ? M::Marker::tone : pastille ? M::Marker::pen : M::Marker::none;
+    m.marker = c.attente ? M::Marker::spinner : c.tone != Tone::neutral ? M::Marker::tone
+        : pastille                                                      ? M::Marker::pen
+                                                                        : M::Marker::none;
     m.pen = Color::from_raw(v.couleur); // style: couleur du stylo, donnée par le fichier (M2021 C"RRGGBB")
     m.settings = v.etape == stylo::Etape::monter && !v.blanc;
     m.buttons = {};

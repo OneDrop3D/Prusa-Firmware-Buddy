@@ -142,7 +142,8 @@ void lines_page(ui::Canvas &c, const Lines &l) {
         const auto &items = static_cast<const Lines *>(ctx)->items;
         const auto edge = [&](size_t k) { return k >= items.size() || items[k].kind == ui::ListItem::Kind::section; };
         out = items[i];
-        out.edge = edge(size_t(i) - 1) ? (edge(i + 1u) ? ui::Edge::single : ui::Edge::first) : edge(i + 1u) ? ui::Edge::last : ui::Edge::middle;
+        out.edge = edge(size_t(i) - 1) ? (edge(i + 1u) ? ui::Edge::single : ui::Edge::first) : edge(i + 1u) ? ui::Edge::last
+                                                                                                            : ui::Edge::middle;
     };
     ui::list(c, { .rect = layout::list, .pitch = layout::row_pitch(n, layout::list.Height()), .places = n, .count = n, .shown = n, .item = item, .ctx = &l });
     ui::header(c, l.chrome);
@@ -359,7 +360,8 @@ TEST_CASE("od3d banc: pen, nozzle wiper and chamber climate lists") {
         row_of(img::heatbed_16x16, N_("Step length\nMinutes between two steps"), "10 min"),
     };
     banc::page("climat", lines_page, l);
-    l.items[2] = row_of(img::heatbed_16x16, N_("Slow cool-down\nTouch to stop it"), "80\xC2\xB0""C, 3 min");
+    l.items[2] = row_of(img::heatbed_16x16, N_("Slow cool-down\nTouch to stop it"), "80\xC2\xB0"
+                                                                                    "C, 3 min");
     banc::page("climat-en-cours", lines_page, l);
 }
 

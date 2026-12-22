@@ -27,8 +27,8 @@ namespace {
     using stylo::Demande;
     using stylo::Etape;
     using M = StyloModel;
-    using stylo_page::Contenu;
     using style::Tone;
+    using stylo_page::Contenu;
 
     constexpr int16_t pas_centiemes[] = { 500, 100, 10 }; ///< les puces de la page : 5, 1, 0.1 mm
     uint8_t pas_index = 1; ///< 1 mm, gardé d'une ouverture à l'autre
@@ -93,7 +93,8 @@ void ScreenStylo::show(const stylo::Vue &v, bool nouvelle) {
             show_settings();
         }
         // Un second bouton sans principal (calage automatique) est à la place du principal
-        foot_demand = { c.principal ? Demande::valider : c.second ? Demande::second : Demande::aucune,
+        foot_demand = { c.principal ? Demande::valider : c.second ? Demande::second
+                                                                  : Demande::aucune,
             c.principal && c.second ? Demande::second : Demande::aucune };
     }
 

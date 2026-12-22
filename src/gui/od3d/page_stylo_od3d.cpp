@@ -322,7 +322,8 @@ namespace {
         std::array<ui::StepSpec, 4> steps { { { ui::tr(N_("Bed")) }, { ui::tr(N_("Pen")) }, { ui::tr(N_("Setting")) }, { ui::tr(N_("Drawing")) } } };
         const uint8_t now = uint8_t(uint8_t(m.stage) - uint8_t(M::Stage::bed));
         for (uint8_t i = 0; i < steps.size(); ++i) {
-            steps[i].mark = i < now ? Mark::done : i == now ? Mark::current : Mark::todo;
+            steps[i].mark = i < now ? Mark::done : i == now ? Mark::current
+                                                            : Mark::todo;
         }
         ui::step_band(c, p::path, steps);
     }

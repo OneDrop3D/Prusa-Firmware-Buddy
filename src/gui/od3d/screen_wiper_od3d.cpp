@@ -371,7 +371,8 @@ void ScreenWiper::enable_lines() {
     const char *const no_own = chosen() ? not_for_prusa : type_first;
     const char *const no_bed = own ? bed_only : no_own;
     when_idle(Item<MI_WIPER_KIND>(), true);
-    when_idle(Item<MI_WIPER_TEST>(), wiper::placed(s), !chosen() ? type_first : (s.known & need) == need ? place_wrong : place_first);
+    when_idle(Item<MI_WIPER_TEST>(), wiper::placed(s), !chosen() ? type_first : (s.known & need) == need ? place_wrong
+                                                                                                         : place_first);
     when_idle(Item<MI_WIPER_MOUNT>(), own, no_own);
     when_idle(Item<MI_WIPER_MOVE>(), own, no_own);
     when_idle(Item<MI_WIPER_HAND>(), own, no_own);

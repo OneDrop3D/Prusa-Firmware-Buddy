@@ -75,7 +75,7 @@ using MI_BOARD_INFO
     = MI_SCREEN<N_("Board Info"), class ScreenMenuBoardInfo>;
 
 using MI_VERSION_INFO
-    = MI_SCREEN<N_("Version Info"), class ScreenMenuVersionInfo, &img::cpu_16x16>;
+    = MI_SCREEN<N_("Version Info"), class ScreenMenuVersionInfo, &img::info_16x16>;
 
 using MI_SENSOR_INFO
     = MI_SCREEN<N_("Sensor Info"), class ScreenMenuSensorInfo, &img::temperature_16x16>;

@@ -102,12 +102,12 @@ MI_SLEEP_HEATERS::MI_SLEEP_HEATERS()
 MI_SLEEP_HEATERS_DELAY::MI_SLEEP_HEATERS_DELAY()
     : MI_OD3D_NUMBER(_("Heaters delay\nAfter falling asleep, 0: immediately"), &img::heatbed_16x16, N_("Heaters delay"), heaters_delay_config, "min",
         get_heaters_delay, set_heaters_delay) {
-    set_enabled(sl::settings().enabled && sl::settings().heaters);
+    set_enabled(sl::settings().heaters);
 }
 
 void MI_SLEEP_HEATERS_DELAY::Loop() {
     MI_OD3D_NUMBER::Loop();
-    set_enabled(sl::settings().enabled && sl::settings().heaters);
+    set_enabled(sl::settings().heaters); // « Mettre en veille maintenant » s'en sert aussi, veille automatique coupée (n° 128)
 }
 
 MI_SLEEP_MOTORS::MI_SLEEP_MOTORS()

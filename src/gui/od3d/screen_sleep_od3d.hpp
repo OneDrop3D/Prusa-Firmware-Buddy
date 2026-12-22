@@ -74,7 +74,7 @@ public:
     MI_SLEEP_HEATERS_DELAY();
 
 protected:
-    void Loop() override; ///< REG-10 : grisé quand les chauffes ne s'éteignent pas (ou la veille est coupée)
+    void Loop() override; ///< REG-10 : grisé quand les chauffes ne s'éteignent pas
 };
 
 class MI_SLEEP_MOTORS final : public MI_SLEEP_SWITCH {

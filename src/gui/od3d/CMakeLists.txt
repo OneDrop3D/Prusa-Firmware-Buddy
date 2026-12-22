@@ -41,6 +41,7 @@ target_sources(
           thumb_draw_od3d.cpp
           thumb_reduce_od3d.cpp
           thumb_source_od3d.cpp
+          thumb_prep_od3d.cpp
           thumb_store_od3d.cpp
           value_editor_od3d.cpp
           widgets_od3d.cpp

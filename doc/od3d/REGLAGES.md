@@ -9,7 +9,8 @@ L'onglet Réglages (`od3d::ScreenSettings`, `src/gui/od3d/screen_settings_od3d.*
 par le moteur par bandes d'un seul flux (page `page_settings_od3d.*`, T102 ; une cible `ui::Zone` par bloc) :
 - chaque bloc mesure 149 × 50 ou 51 px (la carte Fichiers de l'accueil fait 128 × 48) ;
 - 3 blocs par rangée, 4 rangées, sans défilement (`layout::cell(style::page, 3, 4, i)`, testé dans `layout_od3d_test.cpp`) ;
-- sans MMU, 11 blocs : ceux qui suivent MMU remontent d'une case.
+- sans MMU, 11 blocs : ceux qui suivent MMU remontent d'une case ;
+- pendant une impression, Matériel et Système sont éteints et leur valeur d'état dit « Plus tard » (22/12).
 
 Un bloc contient une icône, un titre court (10 caractères tiennent en gras, sinon le titre passe en petit) et une valeur
 d'état de 12 caractères au plus. La molette passe d'un bloc à l'autre, puis à l'en-tête et aux onglets. L'appui long
@@ -18,8 +19,8 @@ ouvre les réglages expérimentaux de Prusa, comme son menu Réglages.
 | Bloc (fr / msgid) | Valeur d'état | Ouvre |
 |---|---|---|
 | Calibration / Tuning | « n à faire » ou « À jour » (calibrations essentielles) | `ScreenMenuFeatures` |
-| Impression / Print jobs | Fonctions | `ScreenSetPrinting` |
-| Filament | Préréglages | `ScreenSetFilament` |
+| Impression / Print jobs | Plaque, buse | `ScreenSetPrinting` |
+| Filament | Matières | `ScreenSetFilament` |
 | MMU (avec MMU) | Activé / Désactivé | `ScreenSetMMU` |
 | Matériel / Hardware | Tête, buse | `ScreenMenuHardware` (Prusa) |
 | Chambre / Chamber | Air, lumière | `ScreenSetChamber` |
@@ -27,8 +28,8 @@ ouvre les réglages expérimentaux de Prusa, comme son menu Réglages.
 | Son / Sound | le mode sonore | `ScreenSetSound` |
 | Réseau / Network | Wi-Fi, Ethernet ou Hors ligne | `ScreenMenuNetwork` (Prusa) |
 | Langue / Language | la langue | `ScreenMenuLangAndTime` (Prusa) |
-| Système / System | Diagnostic | `ScreenMenuSystem` (Prusa) |
-| Info | la version (9.2.1) | `ScreenMenuInfo` (Prusa) |
+| Système / System | « À installer » (une version trouvée) ou Mise à jour | `ScreenMenuSystem` (Prusa) |
+| Info | la version (9.2.1.58) | `ScreenMenuInfo` (Prusa) |
 
 ## Les listes ouvertes par un bloc
 
@@ -43,7 +44,12 @@ Prusa peint sa valeur à droite de sa ligne. La molette ne recompose que la lign
 - **Une carte par groupe** : coins arrondis en haut et en bas de chaque groupe, traits de séparation entre les lignes.
 - **Notes** (`MI_NOTE<N_("…")>`) : une phrase d'aide ou un avertissement (icône jaune), sur une ou deux lignes de
   44 caractères au plus, pas sélectionnable.
-- **Lignes** : titre court à gauche, valeur à droite ; la 2e ligne d'explication reste là où elle évite une erreur.
+- **Lignes** : titre court à gauche, valeur à droite ; la 2e ligne d'explication reste là où elle évite une erreur. Pour un
+  interrupteur, elle dit à quoi il sert, pas ce qui se passe quand il est coupé (22/12).
+- **Ligne éteinte** : sa raison remplace l'explication, sans qu'on la touche (`enable_or_say`, `lock_while_printing` ;
+  `turn_on_above` quand elle dépend d'un interrupteur placé au-dessus dans la même liste).
+- **Icônes** : une icône à elle, qui distingue la ligne. Une liste dont plus de la moitié des lignes n'en ont pas est
+  dessinée sans tuiles : le même engrenage partout n'aide pas (`menu_od3d.cpp`).
 - **Pages courtes** : une liste qui tient entière au pas de 38 px ou plus ne défile pas et remplit l'écran
   (`layout::row_pitch` : 6 lignes à 38 px, 5 à 45, 4 à 57, 3 et moins à 60 ; sinon 40 px et la liste défile). La règle
   vaut pour toutes les listes, celles de Prusa comprises.
@@ -67,16 +73,16 @@ Les titres de section sont entre crochets.
 - **Calibration** :
   - [Essentielles] Calibration rapide ;
   - les calibrations essentielles avec leur état : pose de l'accéléromètre, vibrations des moteurs (phase stepping), ondulations des pièces (input shaper), chauffe de la buse (MPC, en mode MPC), longueur du tube du MMU ;
-  - [Avancées] **Calibrations avancées** :
+  - [Avancées] **Autres calibrations** :
     - [Mesures] l'assistant complet, angles nets (PA) par bobine, accéléromètre disponible ;
-    - [Avance pression] le PA de l'imprimante prime, PA automatique, grand motif ;
+    - [Angles nets (PA)] utiliser le PA mesuré ici, le mesurer tout seul, grand motif ;
     - [Machine] vitesses critiques, amortissement, ventilateurs, dilatation de la buse, accélération du filament, équerrage ;
-    - [Fonctions de Prusa] les menus Input shaper et Phase stepping de Prusa (couper, revenir aux valeurs d'origine).
+    - [Fonctions de Prusa] ondulations des pièces (menu Input shaper de Prusa), vibrations des moteurs (son menu Phase stepping) : couper, revenir aux valeurs d'origine.
 - **Impression** :
-  - [Au départ] plateau posé, absorption du plateau, stabilisation de la buse, maillage gardé, refaire le maillage, porte-stylo monté (grisé pendant une impression), impressions 3D avec le porte-stylo (CORE One seulement, B1 du 13/12 : Oui au départ ; Non, une impression 3D est refusée tant que le porte-stylo est déclaré monté) ;
+  - [Au départ] plaque posée, attente du plateau, attente de la buse, mesure du plateau gardée (maillage), la refaire, porte-stylo monté (grisé pendant une impression), impressions 3D avec le porte-stylo (CORE One seulement, B1 du 13/12 : Oui au départ ; Non, une impression 3D est refusée tant que le porte-stylo est déclaré monté) ;
   - [Pendant l'impression] **température de la buse** ([Régulation] PID ou MPC, calibration du MPC ; [Débit] chauffe selon le débit, seuil, hausse maximale, hausse ; [Dilatation] compensation, correction, mesure de la dilatation), ventilation anticipée, reprise propre, essuyeur de buse (T226 : toutes les N couches, position, essuyage), collisions ;
   - [Débrider l'imprimante] **Limites de vitesse** (T228, CORE One seulement), 3 niveaux : Normal (Prusa), 350 mm/s et 10 000 mm/s², au départ ; Un peu débridé, 450 et 15 000 ; Personne n'y croit, 600 et 25 000, après un avertissement. Un niveau est un plafond (`speed_limits_od3d.hpp`) : un fichier qui ne demande pas plus que Prusa n'accélère pas ;
-  - [Fonctions de Prusa] **Fonctions de l'imprimante** : mode furtif, chargement automatique, rétraction, filament coincé, interruptions, contrôles et vérification du G-code, ventilateurs, collisions de Prusa ; titres [Machine], [Filament], [Alertes de l'imprimante], [Détection de Crash].
+  - [Fonctions de Prusa] **Fonctions de l'imprimante** : mode furtif, chargement automatique, rétraction, filament coincé, interruptions, contrôles et vérification du G-code, ventilateurs, collisions de Prusa ; titres [Machine], [Filament], [Alertes de l'imprimante], [Détection des chocs].
 - **Filament** : [Matières] préréglages ([Buse], [Plateau], [Chambre] : chaque valeur et sa case « Prioritaire sur le fichier » — règles dans `preset_priority_math_od3d.hpp` ; rétablir la valeur de Prusa), OpenPrintTag ; [Chargement et capteurs] capteurs de filament, préchauffer tout au changement, demander la couleur au chargement.
 - **MMU** : [Fonctionnement] MMU activé, coupe-filament, relais de bobine, répartition des outils ; [Matériel] matériel du MMU, MMU par l'USB avant, résultat du chargeur de démarrage.
 - **Matériel** (menu de Prusa) :
@@ -93,25 +99,25 @@ Les titres de section sont entre crochets.
     - Silencieux : aucun bip, sauf les erreurs graves (`critical_alert` est forcé) ;
     - Une fois : chaque alerte sonne une seule fois ;
     - Fort : les alertes sonnent jusqu'à la réponse (`waiting_beep` toutes les 2 s) ;
-    - Aider (« Assist ») : comme Fort, et un tic à chaque cran de la molette ;
+    - Fort + tics (« Assist ») : comme Fort, et un tic à chaque cran de la molette ;
   - [Interface] sons de l'interface (Coupés, Faible, Normal), clic au toucher ;
   - [Écouter les sons] une ligne par son, qui le joue : démarrage, confirmation, retour, erreur, alerte, impression terminée, calibration réussie (`ui_sounds::preview` : même coupés ou en Silencieux, au niveau Faible s'ils sont coupés).
 
   L'écran est refait quand le mode sonore change, pour la phrase et le bandeau.
-- **Réseau** (menu de Prusa) : interface, état, Wi-Fi, Ethernet, Prusa Connect, PrusaLink, et l'association de PrintForge.
+- **Réseau** (menu de Prusa) : connexion utilisée, état (l'adresse affichée), Wi-Fi, Ethernet, Prusa Connect, PrusaLink, et l'association de PrintForge.
 - **Langue** (menu de Prusa) : langue, fuseau horaire, heure d'été, format de l'heure.
 - **Système** (menu de Prusa) :
-  - **mise à jour** : automatique ou non, versions bêta, chercher ou installer maintenant ;
+  - **mise à jour** : chercher ou installer maintenant (et la version installée), automatique ou non, versions bêta ;
   - charger les réglages ;
   - **Diagnostic** : [Journaux et rapports] vidage mémoire, journal, empreinte dans le QR, métriques ; [Écran] vitesse de l'écran, correctif du toucher, mesure de l'écran sur la clé, essai de l'affichage (T101 : les 7 pages du moteur par bandes et leur temps de dessin).
-  - chiffrement, réinitialisation d'usine.
+  - chiffrement, remise à zéro (usine).
 - **Info** (menu de Prusa) : version, statistiques, capteurs…
 
 ## Ranger un nouveau réglage
 
 1. Choisissez le bloc par sujet, pas par origine (Prusa ou OneDrop3D) :
    - ce qui agit pendant ou au départ d'une impression → Impression ;
-   - une mesure ou une calibration → Calibration. Si elle n'est pas essentielle (résultat non appliqué tout seul, ou trop longue), elle va dans Calibrations avancées ;
+   - une mesure ou une calibration → Calibration. Si elle n'est pas essentielle (résultat non appliqué tout seul, ou trop longue), elle va dans Autres calibrations ;
    - le filament en général → Filament ; ce qui est propre au MMU → MMU ;
    - l'apparence et l'écran → Écran ; les sons → Son ;
    - les outils de support (journaux, mesures pour le débogage) → Système › Diagnostic.

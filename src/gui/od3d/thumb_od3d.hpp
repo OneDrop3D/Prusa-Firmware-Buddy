@@ -10,6 +10,13 @@
 
 namespace od3d {
 
+/// Ce qui distingue un fichier de celui d'avant sous le même nom : la clé de son image, avec son chemin
+struct FileStamp {
+    uint32_t time = 0; ///< st_mtime ; 0 : inconnue
+    uint32_t bytes = 0;
+    explicit operator bool() const { return time != 0; }
+};
+
 class Thumb : public ui::Direct {
 public:
     /// rounded : ses coins sont ceux de sa case (« Avant l'impression » : l'image la remplit)
@@ -19,8 +26,8 @@ public:
         , at { { .size = size } }
         , rounded(rounded) {}
 
-    /// Montre l'image du fichier path daté time. info : ses métadonnées, remplies si elles sont gardées
-    void show(const char *path, uint32_t time, print_info::FileInfo *info = nullptr);
+    /// Montre l'image du fichier path. info : ses métadonnées, remplies si elles sont gardées
+    void show(const char *path, FileStamp stamp, print_info::FileInfo *info = nullptr);
     void hide() { at.prep.key = 0; }
 
     /// LOOP : vrai si l'on sait maintenant ce que devient l'image attendue (là, ou pas de vignette) : la page recompose sa
@@ -53,15 +60,14 @@ private:
     const bool rounded;
 };
 
-/// Date d'un G-code, pour la clé de son image : celle qu'un écran vient de donner (remember_time), sinon celle de la liste de
-/// la clé, sinon read_time(). 0 : inconnue
-uint32_t file_time(const char *path);
-void remember_time(const char *path, uint32_t time);
+/// Celle qu'un écran vient de donner (remember_stamp), sinon celle de la liste de la clé, sinon read_stamp()
+FileStamp file_stamp(const char *path);
+void remember_stamp(const char *path, FileStamp stamp);
 
-/// Celle qu'un écran a donnée, si le réseau n'a rien changé sur la clé depuis ; 0 sinon
-uint32_t remembered_time(const char *path);
+/// Celle qu'un écran a donnée, si le réseau n'a rien changé sur la clé depuis ; vide sinon
+FileStamp remembered_stamp(const char *path);
 
-/// Sa date lue sur la clé (une recherche dans le dossier, 12 à 40 ms pour 40 fichiers) ; 0 : illisible
-uint32_t read_time(const char *path);
+/// Lue sur la clé (une recherche dans le dossier, 12 à 40 ms pour 40 fichiers)
+FileStamp read_stamp(const char *path);
 
 } // namespace od3d

@@ -16,7 +16,6 @@
 struct FileEntry {
     std::string lfn;
     uint64_t time;
-    unsigned long size = 0;
     bool dir;
     // Explicit short name, overriding the one MakeLFNSFN would derive from
     // lfn. Needed to test short names that are not a shortened form of the

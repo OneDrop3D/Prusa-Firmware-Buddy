@@ -121,17 +121,34 @@ namespace {
         return k;
     }
 
+    /// Choix pour un outil du fichier (« Bobines ») : seules les bobines de la même matière que la sienne ; les autres
+    /// sont éteintes d'emblée (remap_to le vérifie encore)
+    bool pick_fits(uint8_t index) {
+#if HAS_MMU2()
+        const uint8_t from = pick_request.focus;
+        return !pick_request.pair || index == from
+            || (from < spool_assign::slots && spool_assign::same_material(spool_assign::read_spool(from), spool_assign::read_spool(index)));
+#else
+        return true;
+#endif
+    }
+
+    const char *card_why(bool ready, bool fits) {
+        return !ready ? ui::why::mmu : fits ? ui::why::other : N_("Not the same\nmaterial");
+    }
+
     /// Relit les cartes : celle qui change est repeinte, sa cible suit (inactive : elle passe le focus)
     template <size_t N>
     void update_cards(ui::PageScreen &screen, ShelfModel &m, ui::Zone (&zones)[N], bool pick) {
         const bool ready = mmu_ready();
         for (uint8_t i = 0; i < m.tools; ++i) {
-            const ShelfModel::Card k = read_card(i, ready);
+            const bool fits = !pick || pick_fits(i);
+            const ShelfModel::Card k = read_card(i, ready && fits);
             if (k == m.cards[i]) {
                 continue;
             }
             m.cards[i] = k;
-            zones[i].enable(k.enabled, ready ? ui::why::other : ui::why::mmu);
+            zones[i].enable(k.enabled, card_why(ready, fits));
             screen.mark(style::with_ring(shelf::slot(pick, m.tools, i)));
         }
     }
@@ -307,8 +324,9 @@ ScreenSlotPick::ScreenSlotPick(std::index_sequence<I...>)
             zones[i].Hide();
             continue;
         }
-        model.cards[i] = read_card(i, ready);
-        zones[i].enable(model.cards[i].enabled, ready ? ui::why::other : ui::why::mmu);
+        const bool fits = pick_fits(i);
+        model.cards[i] = read_card(i, ready && fits);
+        zones[i].enable(model.cards[i].enabled, card_why(ready, fits));
     }
     // La carte demandée (le dernier choix), sinon la première utilisable
     first_focus(*this, model, zones, pick_request.focus);
@@ -429,7 +447,12 @@ ScreenSpoolMap::ScreenSpoolMap(std::index_sequence<I...>)
     }
     update();
     if (count) {
-        zones[0].SetFocus();
+        // La molette sur la première ligne qui ne va pas : un clic pour la corriger
+        uint8_t first = 0;
+        for (uint8_t i = count; i-- > 0;) {
+            first = model.pairs[i].warn ? i : first;
+        }
+        zones[first].SetFocus();
     }
 }
 
@@ -454,7 +477,7 @@ void ScreenSpoolMap::windowEvent(window_t *sender, GUI_event_t event, void *para
             const uint8_t slot = spool_assign::current_order()[remap_tool];
             if (model.open) {
                 remap_pair = model.pairs[i];
-                open_slot_pick(_("Which spool?"), _("Of the same material"), slot, remap_to, &remap_pair);
+                open_slot_pick(_("Which spool?"), _("Choose a spool of the same material"), slot, remap_to, &remap_pair);
             } else {
                 spool_remap::request(remap_tool, slot); // fenêtre fermée : Marlin refuse et dit pourquoi
             }

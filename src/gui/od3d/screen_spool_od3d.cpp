@@ -1,6 +1,7 @@
 /// @file
 #include "screen_spool_od3d.hpp"
 
+#include "confirm_od3d.hpp"
 #include "menu_od3d.hpp"
 #include "op_status_gui_od3d.hpp"
 #include "page_mmu_speed_od3d.hpp" // measure::note_columns
@@ -649,8 +650,14 @@ void ScreenSpoolUsage::edit(uint8_t tag) {
         break;
     }
     case UsageTag::tag_full:
-        if (usage) {
-            spool_usage::set_remaining(slot, usage->net_g);
+        if (usage && usage->remaining_g < usage->net_g) {
+            // Un toucher à côté perdait le poids suivi, sans retour
+            std::array<char, 12> net;
+            print_info::format_grams(usage->net_g, net.data(), net.size());
+            StringViewUtf8Parameters<12> params;
+            if (confirm(_("Set the remaining weight to %s?\nThe weight counted so far is lost.").formatted(params, net.data()), style::Tone::danger)) {
+                spool_usage::set_remaining(slot, usage->net_g);
+            }
         }
         break;
     default:

@@ -100,9 +100,16 @@ namespace {
             ui::label(c, layout::row(lines, 2, 1, 0), ui::raw(i == 0 ? p.asked.data() : p.name.data()), style::font_body,
                 i == 1 && p.warn ? style::tone_text(style::Tone::warning) : style::text_soft);
         }
+        int16_t right = r.Left() + r.Width() - style::pad_s;
         if (chevron) {
-            const int16_t w = ui::accessory_w(ui::Accessory::chevron);
-            ui::accessory(c, { int16_t(r.Left() + r.Width() - style::pad_s - w), int16_t(r.Top() + r.Height() / 2) }, ui::Accessory::chevron, st);
+            right -= ui::accessory_w(ui::Accessory::chevron);
+            ui::accessory(c, { right, int16_t(r.Top() + r.Height() / 2) }, ui::Accessory::chevron, st);
+            right -= style::pad_s;
+        }
+        if (p.warn) {
+            // La ligne qui ne va pas : un contour et un triangle, pas seulement un mot jaune
+            c.border(r, style::radius_for(r.Height()), style::warning, style::border_w);
+            ui::tone_icon(c, { int16_t(right - style::icon), int16_t(r.Top() + (r.Height() - style::icon) / 2) }, style::Tone::warning);
         }
     }
 

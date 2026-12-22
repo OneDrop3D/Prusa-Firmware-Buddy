@@ -104,7 +104,7 @@ void draw_spool_usage(ui::Canvas &c, const SpoolUsageModel &m) {
         Rect16 line(in.Left(), int16_t(u::card.Top() + style::pad + style::spool_hero + style::gap), in.Width(), vh);
         ui::label(c, line, ui::raw(m.weight.data()), style::font_value, m.low ? style::tone_text(style::Tone::warning) : style::text_strong, Align_t::Center());
         line = Rect16(line.Left(), int16_t(line.Top() + vh), line.Width(), lh);
-        ui::label(c, line, ui::raw(m.detail.data()), style::font_body, style::text_muted, Align_t::Center());
+        ui::label(c, line, ui::raw(m.detail.data()), style::font_body, style::text_soft, Align_t::Center());
         line = Rect16(line.Left(), int16_t(line.Top() + lh + style::gap_s), line.Width(), lh);
         ui::label(c, line, ui::raw(m.name.data()), style::font_body, style::text_soft, Align_t::Center());
         if (m.low) {
@@ -128,7 +128,7 @@ void draw_spool_usage(ui::Canvas &c, const SpoolUsageModel &m) {
     for (uint8_t i = 0; i < 3 && *text; ++i, text = second_line(text)) {
         ui::label(c, Rect16(int16_t(u::note.Left() + style::pad), int16_t(u::note.Top() + i * lh), uint16_t(u::note.Width() - 2 * style::pad), lh), ui::raw(text), style::font_body, style::text_soft);
     }
-    ui::button(c, u::full, { .label = ui::tr(N_("Full spool (100%)")), .look = ui::Look::outline }, ui::state(m.chrome.focus, M::tag_full, m.enabled[M::tag_full]));
+    ui::button(c, u::full, { .label = ui::tr(N_("Set back to 100%")), .look = ui::Look::outline }, ui::state(m.chrome.focus, M::tag_full, m.enabled[M::tag_full]));
 }
 
 } // namespace od3d

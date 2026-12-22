@@ -164,7 +164,8 @@ ShelfModel example_tool_pick() {
     static const SpoolPair pair = example_pair(1);
     ShelfModel m = example_slot_pick();
     m.chrome.title = ui::tr(N_("Which spool?"));
-    m.help = ui::tr(N_("Of the same material"));
+    m.help = ui::tr(N_("Choose a spool of the same material"));
+    m.cards[0].enabled = m.cards[3].enabled = false; // vide, PETG
     m.pair = &pair;
     return m;
 }

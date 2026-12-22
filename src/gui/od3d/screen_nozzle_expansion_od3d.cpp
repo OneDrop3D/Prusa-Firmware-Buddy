@@ -31,7 +31,9 @@ const char *nozzle_expansion_result_text(nozzle_expansion::Status status) {
     case Status::running:
         break;
     case Status::saved:
-        return N_("Saved for this nozzle: Z follows it from now on. The saved bed mesh is cleared.");
+        // audit du 22/12, n° 37 : réglage coupé, le Z ne suit rien
+        return comp::is_enabled() ? N_("Saved for this nozzle: Z follows it from now on. The saved bed mesh is cleared.")
+                                  : N_("Saved for this nozzle, but Z will not follow it: \"Nozzle expansion\" is off in Settings. The saved bed mesh is cleared.");
     case Status::stopped:
         return N_("Measurement cancelled.");
     case Status::printing:
@@ -289,7 +291,8 @@ void ScreenNozzleExpansion::start() {
     if (!may_start_measure()) {
         return;
     }
-    if (!confirm(_("Unload the filament and clear the bed: the nozzle probes the bed center up to 260°C. Start?"))) {
+    if (!confirm(comp::is_enabled() ? _("Unload the filament and clear the bed: the nozzle probes the bed center up to 260°C. Start?")
+                                    : _("\"Nozzle expansion\" is off in Settings: Z will not follow the result. Unload the filament and clear the bed: the nozzle probes the bed center up to 260°C. Start?"))) {
         return;
     }
     const uint16_t before = ne::run_count();

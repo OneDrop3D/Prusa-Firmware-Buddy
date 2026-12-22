@@ -31,6 +31,7 @@ using calib_registry::Test;
 // ---- Mémoire et réglages (lisibles depuis tous les fils) ----
 
 Context context();
+/// L'enregistrement d'un test tel qu'il vaut ici : la dilatation d'une buse d'un autre type est « à faire »
 Record record(Test test);
 std::array<Record, calib_registry::max_tests> records();
 

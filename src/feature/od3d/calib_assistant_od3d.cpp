@@ -641,13 +641,20 @@ void store_values(size_t i, const Values &v) {
 }
 
 Record record(Test test) {
-    return stored_record(size_t(test));
+    Record r = stored_record(size_t(test));
+#if HAS_LOADCELL() && HAS_MMU2()
+    namespace comp = buddy::nozzle_thermal_compensation;
+    if (test == Test::nozzle_expansion && !comp::measured_nm_per_c(comp::current_nozzle_key())) {
+        r.version = 0; // une pente par type de buse : celle qui est montée n'en a pas, à faire (audit du 22/12, n° 101)
+    }
+#endif
+    return r;
 }
 
 std::array<Record, max_tests> records() {
     std::array<Record, max_tests> out;
     for (size_t i = 0; i < max_tests; ++i) {
-        out[i] = stored_record(i);
+        out[i] = record(Test(i));
     }
     return out;
 }

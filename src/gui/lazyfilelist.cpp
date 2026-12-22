@@ -70,17 +70,24 @@ void LazyDirViewBase::restore(const char *p, SortPolicy sp, int total, int start
     }
 }
 
-LazyDirViewBase::Step LazyDirViewBase::step() {
+LazyDirViewBase::Step LazyDirViewBase::step(const stdext::inplace_function<void(const EntryRef &)> &each) {
     if (scan == Scan::none) {
         return Step::done;
     }
 
+    if (!opened) {
+        opened = true;
+        dir = Directory { canonical_path };
+    }
     errno = 0; // readdir() leaves it alone at the end of the directory
     if (dirent *entry = dir ? FileSort::find_next(dir) : nullptr) {
         const EntryRef curr(*entry, canonical_path);
 
         // Check if the entry isn't a link or something we don't support
         if (curr.is_valid()) {
+            if (each) {
+                each(curr);
+            }
             const auto less = sort_policy_less[std::to_underlying(sortPolicy)];
             switch (scan) {
             case Scan::open:
@@ -167,7 +174,8 @@ void LazyDirViewBase::begin(const char *p, SortPolicy sp, const char *firstDirEn
     // We use indices_data + 1 because the 0th item has already been filled
     insert_range_begin = insert_range_end = indices_data + 1;
     full_insert_range_end = indices_data + window_size;
-    dir = Directory { canonical_path };
+    dir = {};
+    opened = false;
     scan = Scan::open;
 }
 
@@ -249,6 +257,7 @@ bool LazyDirViewBase::MoveDown(int amount) {
 void LazyDirViewBase::begin_move(int amount) {
     scan = Scan::none;
     dir = {};
+    opened = false;
     if (const int down = std::min(amount, max_move_down_step()); down > 0) {
         begin_down(down);
     } else if (const int up = std::min(-amount, max_move_up_step()); up > 0) {
@@ -279,7 +288,6 @@ void LazyDirViewBase::begin_up(int amount) {
         insert_range_end++;
     }
 
-    dir = Directory { canonical_path };
     scan = Scan::up;
 }
 
@@ -330,7 +338,6 @@ void LazyDirViewBase::begin_down(int amount) {
     // Shift the existing items
     rotate_left(indices_data, full_insert_range_end, amount);
 
-    dir = Directory { canonical_path };
     scan = Scan::down;
 }
 

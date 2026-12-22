@@ -139,7 +139,6 @@ namespace {
         return true;
     }
 
-    using file_list::usb_changes;
     using file_list::usb_mount;
 
     /// Un écran du firmware avec MMU (le même firmware suit le matériel : MMU activé ou non)
@@ -153,8 +152,6 @@ namespace {
 
 bool ScreenHome::usb_was_already_inserted = false;
 bool ScreenHome::need_check_wifi_credentials = true;
-uint16_t ScreenHome::scanned_mount = 0;
-uint32_t ScreenHome::scanned_changes = 0;
 uint32_t ScreenHome::scanned_list = 0;
 
 ScreenHome::ScreenHome()
@@ -200,7 +197,7 @@ ScreenHome::ScreenHome(std::index_sequence<I...>, uint8_t tools)
     model.printing = print_active();
     print.enable(model.printing || file_state == HomeModel::File::file, usb_inserted ? ui::why::no_file : ui::why::insert_usb);
     if (!usb_inserted || file_state == HomeModel::File::no_usb) {
-        refresh_file(file_list::first_draw_ms);
+        refresh_file();
     }
     show_image();
     show_usb();
@@ -224,10 +221,12 @@ bool ScreenHome::file_stale() const {
     if (!usb_inserted) {
         return file_state != HomeModel::File::no_usb; // retirée pendant une impression : oubliée après elle
     }
-    return file_state == HomeModel::File::no_usb || usb_mount() != scanned_mount || usb_changes() != scanned_changes || file_list::version() != scanned_list;
+    // La tâche de fond lit la liste (thumb_prep) : la carte ne change qu'une fois lue
+    const file_list::State list = file_list::state();
+    return (list == file_list::State::ready || list == file_list::State::error) && (file_state == HomeModel::File::no_usb || file_list::version() != scanned_list);
 }
 
-void ScreenHome::refresh_file(int32_t ms) {
+void ScreenHome::refresh_file() {
     show_usb();
     // La clé est à l'impression : relue après (file_stale). Retirée un moment pendant une impression, son dernier fichier reste
     // sur la carte (audit du 22/12, n° 146)
@@ -235,22 +234,18 @@ void ScreenHome::refresh_file(int32_t ms) {
         return;
     }
     // Peut-être une autre clé, ou un fichier renvoyé sous le même nom (PrusaSlicer) : une autre date, une autre image
-    if (usb_inserted && file_list::read_for(ms)) {
-        gui_reset_loop_timer(); // la liste se lit par tranches : la carte ne change qu'une fois lue
+    if (usb_inserted && !file_stale()) {
         return;
     }
-    const bool changed = usb_inserted && file_stale();
+    const bool changed = usb_inserted;
     std::array<char, filename_defs::path_buffer_size> latest;
     std::array<char, filename_defs::filename_buffer_size> lfn;
     const bool found = usb_inserted && file_list::latest(latest, lfn);
-    scanned_mount = usb_mount(); // après la lecture : elle monte la clé
-    scanned_changes = usb_changes();
     scanned_list = file_list::version();
     if (set_file(usb_inserted, found ? latest.data() : nullptr, lfn.data()) || changed) {
         model.file = file_state;
         const auto item = file_list::find(file_path.data());
-        latest_stamp = item ? FileStamp { item->time, item->size } : found ? read_stamp(file_path.data())
-                                                                           : FileStamp {};
+        latest_stamp = item ? FileStamp { item->time, item->size } : FileStamp {};
         show_image();
         mark(home_file); // la carte entière, l'image dedans
     }
@@ -264,9 +259,9 @@ void ScreenHome::refresh_file(int32_t ms) {
 }
 
 void ScreenHome::show_image() {
-    if (file_state != HomeModel::File::file) {
+    model.no_thumb = false;
+    if (file_state != HomeModel::File::file || !latest_stamp) { // sans date : un envoi vient de finir, la liste se relit, puis la carte
         thumb.hide();
-        model.no_thumb = false;
         thumb_prep::want({});
         return;
     }
@@ -414,17 +409,17 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     if (media_event != MediaState_t::unknown) {
         if (media_event == MediaState_t::inserted && !usb_inserted) {
             usb_inserted = true;
-            refresh_file(file_list::first_draw_ms);
+            refresh_file();
         } else if (media_event == MediaState_t::removed && usb_inserted) {
             usb_inserted = false;
-            refresh_file(file_list::first_draw_ms);
+            refresh_file();
         }
         media_event = MediaState_t::unknown;
     }
 
     if (event == GUI_event_t::LOOP) {
         if (file_stale()) {
-            refresh_file(0); // autre clé, ou fichier envoyé ou effacé par le réseau ; sinon le dossier n'est pas relu
+            refresh_file(); // autre clé, ou fichier envoyé ou effacé par le réseau ; sinon le dossier n'est pas relu
         }
         if (!GetFirstDialog() && !sleep::screen_off()) {
             if (thumb.refresh()) {
@@ -461,9 +456,10 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     #if HAS_POWER_PANIC()
                 TaskDeps::check(TaskDeps::Dependency::autostart_done) && !power_panic::is_power_panic_resuming() &&
     #endif
-                GuiMediaEventsHandler::ConsumeOneClickPrinting() && !usbh_power_cycle::block_one_click_print() && !print_active() && !print_uses_usb()) {
+                file_list::state() != file_list::State::reading && GuiMediaEventsHandler::ConsumeOneClickPrinting() && !usbh_power_cycle::block_one_click_print() && !print_active() && !print_uses_usb()) {
                 std::array<char, filename_defs::path_buffer_size> filepath;
-                if (screen_home_data_t::find_latest_gcode(filepath.data(), filepath.size())) {
+                std::array<char, filename_defs::filename_buffer_size> lfn;
+                if (file_list::latest(filepath, lfn)) {
                     open_preview(filepath.data()); // comme l'aperçu Prusa : rien ne part sans « Imprimer »
                 }
             }

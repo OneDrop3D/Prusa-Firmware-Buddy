@@ -127,10 +127,9 @@ GridExample example_empty(bool usb) {
 }
 
 /// Le dossier se lit, ou ne se lit pas : jamais « aucun fichier » (dans un sous-dossier, « Retour » reste)
-GridExample example_reading(bool subfolder, bool unreadable) {
+GridExample example_reading(bool subfolder, FileGridModel::Wait wait) {
     GridExample g = example_empty(true);
-    g.m.reading = !unreadable;
-    g.m.unreadable = unreadable;
+    g.m.wait = wait;
     if (subfolder) {
         g.m.subfolder = true;
         g.m.count = 1;
@@ -287,9 +286,10 @@ TEST_CASE("od3d banc: print family (T104)") {
     banc::page("imprimer-images-en-attente", grid_page, example_waiting(), thumbs);
     banc::page("imprimer-dossier-vide", grid_page, example_empty(true));
     banc::page("imprimer-sans-cle", grid_page, example_empty(false));
-    banc::page("imprimer-lecture", grid_page, example_reading(false, false));
-    banc::page("imprimer-lecture-sous-dossier", grid_page, example_reading(true, false));
-    banc::page("imprimer-cle-illisible", grid_page, example_reading(false, true));
+    banc::page("imprimer-lecture", grid_page, example_reading(false, FileGridModel::Wait::reading));
+    banc::page("imprimer-lecture-sous-dossier", grid_page, example_reading(true, FileGridModel::Wait::reading));
+    banc::page("imprimer-cle-illisible", grid_page, example_reading(false, FileGridModel::Wait::unreadable));
+    banc::page("imprimer-envoi-en-cours", grid_page, example_reading(true, FileGridModel::Wait::upload));
     banc::page("avant-impression", preview_page, example_preview());
     PreviewExample waiting = example_preview();
     waiting.image = std::nullopt;

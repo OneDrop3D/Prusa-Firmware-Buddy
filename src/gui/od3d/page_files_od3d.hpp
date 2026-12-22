@@ -43,6 +43,8 @@ struct FileGridModel {
     int count = 0; ///< entrées du dossier, « .. » compris : le curseur, et la phrase quand il n'y en a aucune
     int first = 0; ///< rang de la carte en haut à gauche
     bool subfolder = false; ///< dans un sous-dossier : « .. » compte dans count
+    bool reading = false; ///< dossier pas encore lu : ne pas dire « aucun fichier »
+    bool unreadable = false; ///< la clé ne se lit pas ; nouvel essai chaque seconde
     bool usb = true; ///< dossier vide : « Pas de fichier imprimable » ; sans clé : « Insérez une clé USB »
 };
 

@@ -35,8 +35,13 @@ uint32_t version(); ///< change quand la liste change (relue, clé retirée)
 /// Une tranche de lecture (~8 ms) si la liste manque ou a changé ; true : encore du travail. shown : quelqu'un l'attend à
 /// l'écran, lue même pendant une impression (comme avant)
 bool step(bool shown = false);
+/// Pour un écran qui s'ouvre : lue tout de suite si elle tient en ms (sinon une tranche) ; true : encore du travail
+bool read_for(int32_t ms);
+/// Lecture avant un premier dessin (~40 fichiers, estimé) : au-delà, l'écran dit qu'il attend
+inline constexpr int32_t first_draw_ms = 30;
 
 std::optional<Item> at(int i); ///< dossiers d'abord, puis du plus récent au plus ancien ; valable jusqu'au prochain step()
+FileSort::EntryRef entry(const Item &item); ///< pour une LazyDirView
 int kept(); ///< entrées gardées (0 à max_kept)
 int total(); ///< entrées du dossier
 

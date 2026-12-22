@@ -54,7 +54,7 @@ namespace {
         ui::label(c, layout::top(inner, style::line_h(font)), name, font, style::text_strong);
         const Rect16 info = layout::top(layout::below(inner, style::line_h(font), 0), style::line_h(style::font_body));
         const ui::Text line = f.kind == Kind::file ? ui::raw(f.info.data()) : f.kind == Kind::folder ? ui::tr(N_("Folder"))
-                                                                                                    : ui::tr(N_("Back"));
+                                                                                                     : ui::tr(N_("Back"));
         const int n = std::popcount(f.spools);
         const int16_t step = style::spool_xs + style::gap_s;
         ui::label(c, layout::before(info, n * step, 0), line, style::font_body, s.fg_soft);
@@ -72,7 +72,10 @@ namespace {
 
 void draw_file_grid(ui::Canvas &c, const FileGridModel &m) {
     c.background(ui::Ground::page);
-    if (m.count == 0) {
+    if (m.usb && (m.reading || m.unreadable)) { // dans un sous-dossier, « Retour » au-dessus
+        const Rect16 free = m.count ? layout::bottom(style::page, style::page.Height() / 2) : style::page;
+        ui::label(c, layout::centered(free, free.Width(), style::line_h(style::font_body)), m.reading ? ui::tr(N_("Loading")) : ui::tr(N_("USB drive unreadable, retrying")), style::font_body, style::text_muted, Align_t::Center());
+    } else if (m.count == 0) {
         const ui::Text empty = m.usb ? ui::tr(N_("No printable file")) : ui::tr(N_("Insert a USB drive"));
         ui::label(c, layout::centered(style::page, style::page.Width(), style::line_h(style::font_body)), empty, style::font_body, style::text_muted, Align_t::Center());
         return;
@@ -81,7 +84,7 @@ void draw_file_grid(ui::Canvas &c, const FileGridModel &m) {
     for (uint8_t i = 0; i < FileGridModel::places; ++i) {
         card(c, i, m, ui::state(m.chrome.focus, i), font);
     }
-    if (m.subfolder && m.count <= 1) { // dossier sans fichier : « Retour » seul, la phrase dans la moitié basse
+    if (m.subfolder && m.count <= 1 && !m.reading && !m.unreadable) { // dossier sans fichier : « Retour » seul, la phrase dans la moitié basse
         const Rect16 low = layout::bottom(style::page, style::page.Height() / 2);
         ui::label(c, layout::centered(low, low.Width(), style::line_h(style::font_body)), ui::tr(N_("No printable file")), style::font_body, style::text_muted, Align_t::Center());
     }

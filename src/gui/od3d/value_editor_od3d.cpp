@@ -15,6 +15,7 @@
 #include <ScreenHandler.hpp>
 #include <option/has_touch.h>
 #include <sound.hpp>
+#include <timing.h>
 #include <utility>
 #if HAS_TOUCH()
     #include <gui.hpp> // gui_reset_loop_timer
@@ -92,6 +93,18 @@ void ValueEditor::windowEvent(window_t *sender, GUI_event_t event, void *param) 
         const auto finger = finger_on(this);
         const uint8_t key = finger ? value_sheet::key_at(*finger) : uint8_t(value_sheet::key_count);
         const uint8_t pressed = key < value_sheet::key_count ? key : ui::no_focus;
+        if (const uint32_t now = ticks_ms(); pressed == value_sheet::key_minus || pressed == value_sheet::key_plus) {
+            if (pressed != model.pressed) {
+                next_ms = now + 500;
+                repeats = 0;
+            } else if (ticks_diff(now, next_ms) >= 0) {
+                next_ms = now + 100;
+                repeats = uint8_t(std::min(repeats + 1, 20));
+                step((pressed == value_sheet::key_plus ? 1 : -1) * (repeats == 20 ? 5 : 1), true); // sans son : en butée, il sonnerait sans fin
+            }
+        } else if (!finger && model.pressed == ui::no_focus) {
+            repeats = 0; // le doigt est levé depuis un tour : son toucher est déjà passé
+        }
         if (const uint8_t was = std::exchange(model.pressed, pressed); was != pressed) {
             for (const uint8_t i : { was, pressed }) {
                 mark(i < value_sheet::key_count ? value_sheet::key(i) : Rect16()); // vide : rien
@@ -111,6 +124,9 @@ void ValueEditor::windowEvent(window_t *sender, GUI_event_t event, void *param) 
         close_dialog();
         return;
     case GUI_event_t::TOUCH_CLICK: {
+        if (std::exchange(repeats, uint8_t(0))) {
+            return; // le doigt levé après un défilement : pas un pas de plus
+        }
         const point_ui16_t at = event_conversion_union { .pvoid = param }.point;
         const uint8_t key = value_sheet::key_at(at);
         if (key == value_sheet::key_minus) {
@@ -176,9 +192,9 @@ void ValueEditor::screenEvent(window_t *sender, GUI_event_t event, void *param) 
     ui::Sheet::screenEvent(sender, event, param); // balayage à gauche ou à droite : Annuler (ui::Sheet)
 }
 
-void ValueEditor::step(int steps) {
+void ValueEditor::step(int steps, bool quiet) {
     // Comme WiSpin::change() : pas, puis limites de Prusa (et valeur spéciale « Arrêt »/« Auto » au-delà du minimum)
-    set(config.clamp(std::round(value / config.step + float(steps)) * config.step, float(steps)));
+    set(config.clamp(std::round(value / config.step + float(steps)) * config.step, float(steps)), quiet);
 }
 
 void ValueEditor::set(float set, bool quiet) {

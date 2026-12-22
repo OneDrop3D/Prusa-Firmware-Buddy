@@ -125,6 +125,7 @@ namespace {
         uint8_t skip_index = 0xff; ///< étape passée (« Passer »), redemandé tant qu'elle n'a pas commencé
         uint16_t skip_runs = 0; ///< série de cette étape
         uint8_t page = 0; ///< page des tuiles : gardée au retour de l'écran d'un test (audit du 22/12, n° 99)
+        bool summary_seen = false; ///< bilan montré : une nouvelle proposition peut le remplacer (n° 29)
     };
     Flow flow;
 
@@ -1491,6 +1492,11 @@ namespace {
 } // namespace
 
 void calibration_follow() {
+    // Série finie pendant qu'on est ailleurs : l'imprimante n'est plus « occupée », le bilan attend (audit du 22/12, n° 29). Pas
+    // celle à l'accéléromètre : il est encore à retirer
+    if ((flow.stage == Stage::cell_run || flow.stage == Stage::bed_full) && run_finished()) {
+        flow.stage = Stage::summary;
+    }
     // L'assistant montre lui-même chaque étape en clair (retour du 23/11) ; l'écran d'une mesure, ouvert depuis sa
     // tuile pour ses courbes, revient à l'assistant quand l'étape change ou que la série finit
     static uint32_t followed_step = 0; ///< (séries << 8 | étape) + 1 de l'étape en cours ; 0 : pas de série
@@ -1799,6 +1805,7 @@ void ScreenCalibAssistant::show() {
         text = _("The bed is full of test prints. Remove them and put the clean sheet back, then Continue.");
         break;
     case Stage::summary: {
+        flow.summary_seen = true;
         Writer w(info_text); // le bilan complet : « Bilan »
         build_summary(w, true);
         in_place = true;
@@ -2094,7 +2101,7 @@ void ScreenCalibAssistant::windowEvent(window_t *sender, GUI_event_t event, void
 // ---- Calibrage de l'imprimante ----
 
 void open_calibration_assistant(bool quick, uint32_t only) {
-    if (flow.stage == Stage::idle || flow.stage == Stage::propose || flow.stage == Stage::summary) {
+    if (flow.stage == Stage::idle || flow.stage == Stage::propose || (flow.stage == Stage::summary && flow.summary_seen)) {
         // Proposition repartie de zéro ; une ligne du menu : ce test seul, coché à la main (par bobine : celles qui restent,
         // toutes s'il n'en reste aucune, CALIB-11)
         flow = Flow { .stage = Stage::propose, .quick = quick, .extra = only };

@@ -44,7 +44,7 @@ bool calibration_series_running();
 
 /// À chaque tour de nos écrans : si l'utilisateur suit la série (l'assistant, ou l'écran de l'étape d'avant, est à
 /// l'écran), l'écran de la mesure qui commence s'ouvre (courbes en direct) ; retour à l'assistant pour les étapes sans
-/// écran à nous et à la fin de la série
+/// écran à nous et à la fin de la série. Série « Chauffe » finie pendant qu'on est ailleurs : l'assistant passe au bilan
 void calibration_follow();
 
 /// Avant d'arrêter une mesure depuis son écran : vrai hors série (l'écran l'arrête). Pendant une série, demande
@@ -110,7 +110,7 @@ private:
 
 /// Ouvre l'assistant (proposition) : quick, la « Calibration rapide » (essentielles, à la suite) ; sinon toutes les
 /// calibrations, par série. only : ce test seul, refait en entier (ligne d'une calibration du menu). Une session en
-/// cours est seulement montrée
+/// cours, ou un bilan pas encore vu, est seulement montré
 void open_calibration_assistant(bool quick, uint32_t only = 0);
 
 /// Calibrage de l'imprimante › « Calibration rapide » : les essentielles à la suite, durée totale annoncée

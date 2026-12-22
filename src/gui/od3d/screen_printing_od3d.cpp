@@ -302,7 +302,7 @@ bool PrintThumb::early() const {
 }
 
 bool PrintThumb::reading() const {
-    return asked_ms && ticks_diff(ticks_ms(), asked_ms) < 5000; // ouverture, lecture, écriture : ~1 s ; au-delà, l'icône
+    return expected() && ticks_diff(ticks_ms(), asked_ms) < 5000; // ouverture, lecture, écriture : ~1 s
 }
 
 void PrintThumb::step() {
@@ -1000,7 +1000,7 @@ void ScreenPrinting::windowEvent(window_t *sender, GUI_event_t event, void *para
     if (event == GUI_event_t::LOOP && !GetFirstDialog() && !sleep::screen_off()) {
         thumb.step();
     }
-    if (const bool image = thumb.has_image() || thumb.reading(); event == GUI_event_t::LOOP && model.image != image) {
+    if (const bool image = thumb.has_image() || thumb.expected(); event == GUI_event_t::LOOP && model.image != image) {
         model.image = image; // l'image arrive : le puits sans son icône ; elle ne viendra pas : l'icône
         if (!thumb.has_image()) {
             mark(printing_well());

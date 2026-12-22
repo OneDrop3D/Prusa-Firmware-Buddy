@@ -97,7 +97,7 @@ PrintExample example_print() {
     set(m.spool_label, "2 \xC2\xB7 PLA");
     set(m.height, "Z 12.4 mm");
     set(m.state, "Fin 14:32");
-    m.status = status_of(Kind::info, "Prochain changement dans 12 min");
+    m.status = status_of(Kind::info, "Prochaine intervention dans 12 min");
     set(m.speed, "100 %");
     set(m.live_z, "+0.000 mm");
     m.adjust = ui::tr(N_("Adjust"));
@@ -131,7 +131,18 @@ PrintExample example_print_fast() {
     set_hero(e.m, "~", "12", "h", "23");
     set(e.m.height, "Z 112.4 mm");
     set(e.m.state, "Fin ~lun 09:48 PM");
-    e.m.status = status_of(Kind::info, "Prochain changement dans ~12 min");
+    e.m.status = status_of(Kind::info, "Prochaine intervention dans ~12 min");
+    return e;
+}
+
+/// Un fichier sans estimation de durée : l'avancement en grand
+PrintExample example_print_no_time() {
+    PrintExample e = example_print();
+    e.m.head = ui::tr(N_("Printed"));
+    set_hero(e.m, "", "47", "%", "");
+    set(e.m.share, "");
+    set(e.m.state, "");
+    e.m.status = status_of(Kind::info, "Cube_0.2mm_PLA_COREONE");
     return e;
 }
 
@@ -156,6 +167,7 @@ PrintExample example_print_paused() {
 /// UI-53 : « Mise en pause » grisée garde le focus (la molette ne part pas sur l'onglet Accueil)
 PrintExample example_print_pausing() {
     PrintExample e = example_print();
+    set(e.m.state, "En pause");
     e.m.pause = ui::tr(N_("Pausing"));
     e.m.pause_on = false;
     e.m.stop_on = false;
@@ -319,6 +331,7 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("impression", print_page, example_print(), thumb);
     banc::page("impression-preregle", print_page, example_print_preset(), thumb);
     banc::page("impression-rapide", print_page, example_print_fast(), thumb);
+    banc::page("impression-sans-duree", print_page, example_print_no_time(), thumb);
     banc::page("impression-occupe", print_page, example_print_busy(), thumb);
     banc::page("impression-pause", print_page, example_print_paused(), thumb);
     banc::page("impression-mise-en-pause", print_page, example_print_pausing(), thumb);

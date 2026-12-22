@@ -3,8 +3,6 @@
 #include "page_shelf_od3d.hpp" // file_dot
 #include "page_stylo_od3d.hpp" // stylo_page::picto
 
-#include <bit>
-
 namespace od3d {
 
 namespace {
@@ -53,20 +51,29 @@ namespace {
         ui::label(c, Rect16::fromLTRB(r.Left() + style::pad, label_top, right, label_top + style::line_h(style::font_body)), aside, style::font_body, s.fg_soft, Align_t::RightCenter());
     }
 
-    /// Les lignes des alertes, un petit écart entre deux alertes s'il tient
+    /// Les alertes, un trait entre deux ; celle qui s'ouvre est une carte avec un chevron
     void alerts(ui::Canvas &c, const PreviewModel &m) {
-        const Rect16 area = preview::alerts(m.slot_rows);
-        if (!m.alert_lines || !c.touches(area)) {
-            return;
-        }
-        const int16_t lh = style::line_h(style::font_body);
-        const int gaps = std::popcount(uint8_t(m.alert_starts & ~1u));
-        const int16_t gap = m.alert_lines * lh + gaps * style::gap_s <= area.Height() ? style::gap_s : 0;
-        int16_t y = area.Top();
-        for (uint8_t k = 0; k < m.alert_lines && k < m.alerts.size(); ++k) {
-            y += k && (m.alert_starts >> k & 1) ? gap : 0;
-            ui::label(c, Rect16(area.Left(), y, area.Width(), lh), m.alerts[k], style::font_body, style::tone_text(style::Tone::warning));
-            y += lh;
+        for (uint8_t i = 0; i < m.alert_count; ++i) {
+            const PreviewModel::Alert &a = m.alerts[i];
+            const Rect16 r = preview::alert(m, i);
+            if (!c.touches(r)) {
+                continue;
+            }
+            const ui::State st = ui::state(m.chrome.focus, uint8_t(PreviewModel::tag_alert + i));
+            if (a.opens) {
+                // Une seule carte pour toutes : arrondie en haut de la première et en bas de la dernière
+                const ui::Skin s = ui::skin(ui::Look::card, st, c.ground());
+                const bool last = i + 1 == m.alert_count || !m.alerts[i + 1].opens;
+                c.round(r, style::radius_small, s.fill, s.fill_alpha, (i ? 0 : MIC_TOP_LEFT | MIC_TOP_RIGHT) | (last ? MIC_BOT_LEFT | MIC_BOT_RIGHT : 0));
+                ui::accessory(c, { int16_t(r.Left() + r.Width() - style::gap_s - ui::accessory_w(ui::Accessory::chevron)), int16_t(r.Top() + r.Height() / 2) }, ui::Accessory::chevron, st);
+            }
+            if (i) {
+                c.fill(layout::top(r, style::line_w), style::line);
+            }
+            const style::Tone tone = a.info ? style::Tone::neutral : style::Tone::warning;
+            ui::tone_icon(c, { int16_t(r.Left() + style::gap_s), int16_t(r.Top() + (r.Height() - style::icon) / 2) }, tone);
+            const Rect16 text = preview::alert_text(r, a.opens);
+            ui::paragraph(c, layout::centered(text, text.Width(), a.lines * style::line_h(style::font_body)), a.text, style::font_body, a.info ? style::text_soft : style::tone_text(tone), a.lines);
         }
     }
 

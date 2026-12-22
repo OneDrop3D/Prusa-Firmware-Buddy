@@ -2,7 +2,8 @@
 /// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.8, fiche T104) : « Avant l'impression » en page, même disposition
 /// qu'avant (demande du 08/12 la nuit : « les deux boutons restent à plat », les options à droite). À gauche : le nom, la
 /// vignette 62 × 34 (fenêtre directe de l'écran, PreviewThumb ; sans image, son icône), la durée et « grammes · mètres »
-/// à sa droite, une ligne par emplacement employé : la couleur du fichier, la bobine (deux colonnes de 4 au-delà de 5, INDX), puis les alertes en jaune. À
+/// à sa droite, une ligne par emplacement employé : la couleur du fichier, la bobine (deux colonnes de 4 au-delà de 5, INDX), puis
+/// les alertes : un toucher ouvre ce qui la règle (la fiche de la bobine, le choix de la plaque). À
 /// droite : Vitesse, Plateau, Absorption du plateau, Stabilisation de la buse. En bas : « Imprimer » (partagé avec
 /// « Maillage » quand il est proposé) et « Associer les couleurs ». L'écran (ScreenPreview, screen_files_od3d.hpp)
 /// remplit le modèle et pose une cible (ui::Zone) sur chaque option et chaque bouton.
@@ -20,9 +21,9 @@
 namespace od3d {
 
 struct PreviewModel {
-    /// Les cibles, dans l'ordre de la molette : les options de haut en bas, puis les boutons
-    enum Tag : uint8_t { tag_speed, tag_plate, tag_bed, tag_nozzle, tag_print, tag_mesh, tag_map, tags };
-    static constexpr uint8_t max_alert_lines = 8;
+    static constexpr uint8_t max_alerts = 3; ///< ce qui tient sous une seule bobine
+    /// Les cibles, dans l'ordre de la molette : les alertes, les options de haut en bas, puis les boutons
+    enum Tag : uint8_t { tag_alert, tag_speed = tag_alert + max_alerts, tag_plate, tag_bed, tag_nozzle, tag_print, tag_mesh, tag_map, tags };
     static constexpr uint8_t max_slots = 8; ///< outils d'un fichier : 8 têtes de l'INDX au plus (print_info::max_tools)
 
     struct Slot {
@@ -33,6 +34,13 @@ struct PreviewModel {
         bool low = false; ///< la bobine n'a pas assez de filament pour le fichier, ou pas sa couleur : en jaune
     };
 
+    struct Alert {
+        ui::Text text {}; ///< ses lignes, coupées par l'écran ('\n')
+        uint8_t lines = 0;
+        bool opens = false; ///< un toucher ouvre ce qui la règle : carte et chevron
+        bool info = false; ///< dit une chose, sans rien demander : ni jaune, ni triangle
+    };
+
     ui::Chrome chrome {}; ///< chrome.focus : la cible qui a le focus (Tag)
     ui::Text name {}; ///< nom de la pièce (print_info::part_name)
     ui::Text layer {}; ///< hauteur de couche écrite dans le nom du fichier : « 0.2 mm », à droite de la durée
@@ -40,9 +48,8 @@ struct PreviewModel {
     std::array<Slot, max_slots> slots {};
     uint8_t slot_count = 0;
     uint8_t slot_rows = 0; ///< lignes de la liste (print_info::list_rows) : au-delà, une 2e colonne
-    std::array<ui::Text, max_alert_lines> alerts {}; ///< les lignes des alertes qui tiennent en entier (coupées par l'écran)
-    uint8_t alert_lines = 0;
-    uint8_t alert_starts = 0; ///< bit k : la ligne k commence une alerte (un petit écart au-dessus, s'il tient)
+    std::array<Alert, max_alerts> alerts {}; ///< celles qui tiennent en entier
+    uint8_t alert_count = 0;
     ui::Text speed {}; ///< mode de vitesse de cette impression : « Normal »
     ui::Text speed_percent {}; ///< « 100 % »
     ui::Text plate {}; ///< nom du plateau posé
@@ -102,6 +109,25 @@ namespace preview {
         const int16_t y = slots_top() + rows * slot_pitch + tight;
         return Rect16::fromLTRB(left().Left(), y, left().Left() + left().Width(), left().Top() + left().Height());
     }
+    constexpr uint8_t alert_h(uint8_t lines) {
+        return uint8_t(lines * style::line_h(style::font_body) + style::ring);
+    }
+    /// L'alerte i, sous les autres : elles se touchent, un trait entre deux
+    constexpr Rect16 alert(const PreviewModel &m, uint8_t i) {
+        int16_t y = alerts(m.slot_rows).Top();
+        for (uint8_t k = 0; k < i; ++k) {
+            y += alert_h(m.alerts[k].lines);
+        }
+        return Rect16(left().Left(), y, left().Width(), alert_h(m.alerts[i].lines));
+    }
+    /// Son texte, entre le triangle et le chevron
+    constexpr Rect16 alert_text(Rect16 alert, bool opens) {
+        const Rect16 text = layout::after(alert, style::gap_s + style::icon, style::gap_s);
+        return opens ? layout::before(text, style::gap_s + ui::accessory_w(ui::Accessory::chevron), style::gap_s) : text;
+    }
+    inline constexpr size_t alert_columns(bool opens) {
+        return alert_text(left(), opens).Width() / style::char_w(style::font_body);
+    }
     /// Option i de la colonne de droite : Vitesse, Plateau, Absorption, Stabilisation
     constexpr Rect16 option(uint8_t i) {
         return layout::row(right(), 4, i, style::gap_s);
@@ -131,14 +157,15 @@ namespace preview {
     }
     /// Corps de la cible tag (Tag)
     constexpr Rect16 target(uint8_t tag, bool mesh_offered, bool map_offered) {
-        return tag < PreviewModel::tag_print ? option(tag) : tag == PreviewModel::tag_print ? print(mesh_offered, map_offered)
+        return tag < PreviewModel::tag_speed ? layout::top(left(), alert_h(1)) // posée par fill_alerts
+            : tag < PreviewModel::tag_print ? option(uint8_t(tag - PreviewModel::tag_speed)) : tag == PreviewModel::tag_print ? print(mesh_offered, map_offered)
             : tag == PreviewModel::tag_mesh                                                 ? mesh(map_offered)
                                                                                             : map();
     }
 
     static_assert(summary().Width() >= 13 * style::char_w(style::font_body), "« 38 g · 12.6 m » à droite de la vignette");
-    static_assert(alerts(5).Height() >= 2 * style::line_h(style::font_body), "le pire cas (5 emplacements du MMU, ou 2 colonnes de 4 de l'INDX) laisse encore une alerte de deux lignes");
-    static_assert(alerts(0).Height() / style::line_h(style::font_body) <= PreviewModel::max_alert_lines, "toutes les lignes d'alerte qui tiennent ont leur place");
+    static_assert(alerts(5).Height() >= alert_h(2), "le pire cas (5 emplacements du MMU, ou 2 colonnes de 4 de l'INDX) laisse encore une alerte de deux lignes");
+    static_assert(alerts(1).Height() >= PreviewModel::max_alerts * alert_h(2) && alert_columns(true) >= 20, "trois alertes de deux lignes sous une seule bobine");
     static_assert(option(0).Height() >= style::h_button && option(3).Height() >= style::h_button && option(3).Top() + option(3).Height() <= upper().Top() + upper().Height());
     static_assert(print(true, true).Width() >= 2 * style::pad_s + style::icon + 8 * style::char_w(style::font_body), "« Imprimer » avec son icône à côté de « Maillage »");
 } // namespace preview

@@ -324,7 +324,8 @@ private:
     void fill_slots(); ///< une ligne par emplacement utilisé
     void fill_pens(); ///< fichier stylo (T129) : une ligne par stylo, lus dans l'en-tête du fichier
     bool short_of(uint8_t tool) const; ///< la bobine de l'outil et ses relais n'ont pas assez de filament (F13 ; restes connus)
-    void fill_alerts(); ///< les alertes qui tiennent en entier sous les emplacements, coupées en lignes
+    void fill_alerts(); ///< les alertes qui tiennent en entier sous les emplacements, coupées en lignes, et leurs cibles
+    void fix_alert(uint8_t i); ///< ouvre ce qui règle l'alerte i : la fiche de la bobine, ou le choix de la plaque
     void fill_options(); ///< vitesse, plateau, absorption, stabilisation, maillage
     void click(uint8_t tag); ///< une option ou un bouton
     void plate_changed(); ///< un autre plateau a été choisi sur la ligne « Plateau »
@@ -347,13 +348,15 @@ private:
     uint16_t read_mount = 0; ///< montage de la clé à la lecture : un autre, le fichier est relu
     uint32_t read_changes = 0; ///< envois et effacements du réseau à la lecture : idem
     bool alert_sounded = false; ///< son d'alerte joué une fois par ouverture (ui_sounds_od3d.hpp)
-    std::array<char, 64> name {}; ///< 25 caractères (police normale), accents compris (2 octets), et « ... »
+    std::array<char, 52> name {}; ///< 25 caractères (police normale), accents compris (2 octets)
     std::array<char, 8> layer {};
     std::array<char, 16> duration {};
     std::array<char, 24> amounts {};
     std::array<std::array<char, 16>, PreviewModel::max_slots> slot_labels {};
     std::array<std::array<char, 8>, PreviewModel::max_slots> slot_grams {};
-    std::array<char, 256> alert_text {}; ///< les lignes des alertes montrées, chacune terminée par '\0' ; fichier stylo (sans alerte) : les libellés des stylos, 32 octets chacun
+    static constexpr int8_t fix_plate = -1, fix_none = -2; ///< sinon l'emplacement de la bobine
+    std::array<int8_t, PreviewModel::max_alerts> alert_fix {};
+    std::array<char, 224> alert_text {}; ///< les alertes, chacune terminée par '\0' ; fichier stylo (sans alerte) : les libellés des stylos, 28 octets chacun
     std::array<char, 24> speed {}, plate {};
     std::array<char, 8> speed_percent {};
 };

@@ -134,11 +134,8 @@ void preview_page(ui::Canvas &c, const PreviewExample &p) {
     ui::tab_bar(c, p.m.chrome);
 }
 
-void alert(PreviewExample &p, std::initializer_list<const char *> lines) {
-    p.m.alert_starts |= uint8_t(1 << p.m.alert_lines);
-    for (const char *l : lines) {
-        p.m.alerts[p.m.alert_lines++] = ui::raw(l); // des littéraux : le modèle se copie sans tampon
-    }
+void alert(PreviewExample &p, const char *text, uint8_t lines, bool opens = true) {
+    p.m.alerts[p.m.alert_count++] = { .text = ui::raw(text), .lines = lines, .opens = opens, .info = !opens }; // des littéraux : le modèle se copie sans tampon
 }
 
 /// MMU, 5 emplacements, une bobine trop courte, le maillage proposé
@@ -157,7 +154,7 @@ PreviewExample example_preview() {
     }
     p.m.slot_count = 5;
     p.m.slot_rows = 5;
-    alert(p, { "Emplacement 2 : PLA dans", "le fichier, bobine PETG" });
+    alert(p, "Bobine 2 : PETG\nau lieu de PLA", 2);
     p.m.speed = ui::raw("Normal");
     p.m.speed_percent = ui::raw("100 %");
     p.m.plate = ui::raw("CryoGrip");
@@ -177,8 +174,9 @@ PreviewExample example_preview_no_usb() {
     p.m.slots[0] = { .look = white, .label = ui::raw("1 \xC2\xB7 PLA"), .grams = ui::raw("38 g") };
     p.m.slot_count = 1;
     p.m.slot_rows = 1;
-    alert(p, { "Emplacement 1 : PETG dans", "le fichier, bobine PLA" });
-    alert(p, { "Plateau : CryoGrip, lit", "45\xC2\xB0 au lieu de 60\xC2\xB0" });
+    alert(p, "Bobine PLA au lieu\nde PETG", 2);
+    alert(p, "CryoGrip Glacier :\n50\xC2\xB0 au lieu de 60\xC2\xB0", 2);
+    alert(p, "Pr\xC3\xA9r\xC3\xA9glage : Buse\n215\xC2\xB0", 2, false);
     p.m.speed = ui::raw("Tr\xC3\xA8s rapide");
     p.m.speed_percent = ui::raw("160 %");
     p.m.plate = ui::raw("Prusa");

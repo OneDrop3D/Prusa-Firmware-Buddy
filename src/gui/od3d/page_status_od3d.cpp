@@ -19,6 +19,7 @@ void draw_status_sheet(ui::Canvas &c, const StatusSheetModel &m) {
         m.tone == style::Tone::danger ? style::text_soft : style::text); // une question garde sa dernière phrase en clair
     if (m.busy && m.percent >= 0) {
         ui::bar(c, status_sheet_bar(), uint8_t(m.percent));
+        ui::percent(c, ui::sheet_title(s), m.percent);
     }
     for (uint8_t i = 0; i < m.count && i < m.buttons.size(); ++i) {
         ui::button(c, status_sheet_button(i, m.count), { .label = m.buttons[i], .look = m.looks[i] }, ui::state(m.focus, i, m.enabled[i]));

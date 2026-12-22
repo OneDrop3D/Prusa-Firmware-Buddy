@@ -251,6 +251,8 @@ constexpr int16_t accessory_w(Accessory a) {
         : a == Accessory::check                                ? style::icon
                                                                : style::toggle_w;
 }
+/// « 45 % » calé à droite de la ligne r (haute d'une ligne de font_body) ; rend sa largeur
+int16_t percent(Canvas &c, Rect16 r, int value);
 /// Accessoire, son bord gauche en at.x, centré sur at.y
 void accessory(Canvas &c, point_i16_t at, Accessory a, State state);
 /// Marge droite de l'accessoire d'une tuile : le chevron (ses bords sont transparents) à ring du bord, un autre à pad_s

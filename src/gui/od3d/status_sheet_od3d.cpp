@@ -310,7 +310,7 @@ void OperationSheet::show(const StatusSheetModel &next) {
     if (next.busy != model.busy || next.count != model.count) {
         mark(GetRect()); // une question après une étape, ou l'inverse
     } else {
-        if (next.title != model.title) {
+        if (next.title != model.title || next.percent != model.percent) {
             mark(ui::sheet_title(size));
         }
         if (next.text != model.text || next.percent != model.percent) {

@@ -836,6 +836,15 @@ void accessory(Canvas &c, point_i16_t at, Accessory a, State st) {
     }
 }
 
+int16_t percent(Canvas &c, Rect16 r, int value) {
+    std::array<char, 8> p {};
+    const size_t n = decimal(p.data(), value);
+    memcpy(p.data() + n, " %", 2);
+    const std::span<const char> s(p.data(), n + 2);
+    c.text(r, s, style::font_body, style::text_strong, Align_t::RightCenter());
+    return width_of(s, style::font_body);
+}
+
 void dot(Canvas &c, point_i16_t at, Tone tone) {
     disc_at(c, Rect16(at, style::dot, style::dot), style::tone_color(tone));
 }
@@ -929,13 +938,7 @@ void status_band(Canvas &c, Rect16 r, const Status &st, State state) {
         right -= style::pad_s;
     }
     if (st.kind == K::busy && st.percent >= 0) {
-        std::array<char, 8> p {};
-        const size_t n = decimal(p.data(), st.percent);
-        memcpy(p.data() + n, " %", 2);
-        const int w = width_of(std::span<const char>(p.data(), n + 2), style::font_body);
-        right -= w;
-        c.text(line_at(right, cy, w, style::font_body), std::span<const char>(p.data(), n + 2), style::font_body, style::text_strong);
-        right -= style::gap;
+        right -= percent(c, line_at(x, cy, right - x, style::font_body), st.percent) + style::gap;
     }
     // Lu après les autres textes (le tampon de repli de Frame::chars ne vaut que jusqu'au suivant)
     const std::span<const char> text = c.frame().chars(raw(st.text));

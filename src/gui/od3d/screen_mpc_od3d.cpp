@@ -283,7 +283,9 @@ void ScreenMpcCalibration::show_status() {
         show_note(*this, model.foot, status_text, _("In progress: %d %%").formatted(params, int(shown.progress)), style::Tone::neutral, true,
             int8_t(std::min<uint8_t>(shown.progress, 100)));
     } else if (shown.phase == mpc::Phase::done) {
-        show_note(*this, model.foot, status_text, _("Model saved: MPC can now be chosen"), style::Tone::ok);
+        // MPC déjà choisi : le nouveau modèle sert tout de suite (audit du 22/12, n° 116)
+        show_note(*this, model.foot, status_text,
+            mpc::is_mpc_selected() ? _("Model saved and in use") : _("Model saved: MPC can now be chosen"), style::Tone::ok);
     } else if (shown.phase == mpc::Phase::failed) {
         const style::Tone tone = shown.error == mpc::Error::cancelled ? style::Tone::neutral
             : shown.error == mpc::Error::refused                      ? style::Tone::warning

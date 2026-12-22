@@ -28,6 +28,7 @@ namespace {
 
     using Tag = MmuUsbModel::Tag;
     constexpr uint32_t pending_timeout_ms = 3'000; ///< file des G-codes pleine ou commande refusée : on cesse d'attendre
+    constexpr uint32_t restart_timeout_ms = 30'000; ///< après « Terminer », le MMU n'est pas revenu
 
     /// M709 S2 si le mode n'est pas déjà actif ; faux s'il est refusé
     bool enter_usb_mode() {
@@ -218,8 +219,12 @@ void ScreenMmuUsb::update() {
     const bool waiting = pending == Pending::start || (on && pending != Pending::finish);
     const bool busy = writing(); // FLASH-2 : même si l'écran n'est pas celui du port avant, « Terminer » couperait le MMU
     Text text {};
+    style::Tone tone = style::Tone::neutral;
     if (front && on && pending == Pending::none) {
         front_state(text, busy);
+        const auto phase = mmu_flash::status().phase;
+        tone = phase == mmu_flash::Phase::failed ? style::Tone::danger : phase == mmu_flash::Phase::done ? style::Tone::ok
+                                                                                                     : style::Tone::neutral;
     } else if (pending == Pending::start) {
         put(text, _("Stopping the communication..."));
     } else if (waiting) {
@@ -230,8 +235,13 @@ void ScreenMmuUsb::update() {
         char prefix[32];
         _("Installed:").copyToRAM(prefix, sizeof(prefix));
         snprintf(text.data(), text.size(), "%s MMU %d.%d.%d+%u", prefix, v.major, v.minor, v.build, unsigned(MMU2::mmu2.GetMMUFWVersionBuild()));
+        tone = style::Tone::ok;
     } else if (!config_store().mmu2_enabled.get()) {
         put(text, _("MMU off"));
+    } else if (finished && mmu != MMU2::xState::Active && ticks_diff(ticks_ms(), pending_ms) > int32_t(restart_timeout_ms)) {
+        // Resté dans son chargeur après une écriture ratée : il ne reviendra pas seul (audit du 22/12, n° 90)
+        put(text, _("The MMU does not respond. Close, then do the installation again."));
+        tone = style::Tone::danger;
     } else {
         put(text, _("Restarting the MMU..."));
     }
@@ -243,8 +253,9 @@ void ScreenMmuUsb::update() {
         enable(Tag::tag_install, false, ui::why::busy);
     }
     text::wrap(text.data(), measure::note_columns);
-    if (text != model.state || !shown) { // le texte ne change que quelques fois : pas de dessin à chaque tour
+    if (text != model.state || tone != model.tone || !shown) { // le texte ne change que quelques fois : pas de dessin à chaque tour
         model.state = text;
+        model.tone = tone;
         mark(layout::note(MmuUsbModel::note_lines));
     }
 

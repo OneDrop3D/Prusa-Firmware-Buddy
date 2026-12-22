@@ -161,8 +161,9 @@ namespace {
             f.process = Process::mmu_speed;
             f.slot = m.slot;
             f.stage = Stage::step;
-            f.step = uint8_t(m.step + 1);
-            f.steps = mmu_speed::cycles;
+            // Comme l'écran et le suivi : n/6 paliers, la vérification reste à 6/6 (audit du 22/12, n° 93)
+            f.step = uint8_t(std::min<size_t>(m.step + 1, mmu_speed::levels.size()));
+            f.steps = uint8_t(mmu_speed::levels.size());
             return f;
         }
         if (mmu_rub::is_running()) {

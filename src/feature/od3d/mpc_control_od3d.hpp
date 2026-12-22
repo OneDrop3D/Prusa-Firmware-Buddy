@@ -137,6 +137,7 @@ void request_cancel();
 struct TuneStatus {
     Phase phase; ///< Phase::idle : jamais lancée depuis le démarrage
     Error error;
+    Phase reached; ///< dernière phase hors échec : après un échec, l'étape où il est arrivé (idle : avant toute étape)
     uint8_t progress; ///< 0 à 100
     bool running;
     uint16_t runs; ///< nombre de M306 T traités (l'écran sait quand sa demande a répondu)

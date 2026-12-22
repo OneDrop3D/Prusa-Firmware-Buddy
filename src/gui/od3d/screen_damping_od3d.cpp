@@ -44,6 +44,15 @@ namespace {
         return std::fabs(a - b) > 0.0005f; // l'écran montre 3 décimales
     }
 
+    /// Un axe au pic net ; un axe dont la valeur mesurée peut être appliquée
+    bool any_found() {
+        return std::ranges::any_of(damping::last().results, &damping::Resonance::found);
+    }
+
+    bool any_applicable() {
+        return std::ranges::any_of(damping::last().results, damping::applicable);
+    }
+
     /// Hauteur de chaque courbe par colonne, calculée une fois par dessin dans le tampon partagé
     using CurveHeights = std::array<std::array<int8_t, damping_curves().Width() + 1>, damping::axis_count>;
     static_assert(damping_curves().Height() <= INT8_MAX);
@@ -164,6 +173,14 @@ void ScreenDamping::show_info() {
         show_note(*this, model.foot, note_text, start_text);
         break;
     case Status::done: {
+        // Rien d'applicable : la note dit pourquoi, en jaune (audit du 22/12, n° 44)
+        if (!any_applicable()) {
+            show_note(*this, model.foot, note_text,
+                any_found() ? _("Outside 0.05 to 0.15: nothing to apply. Check the accelerometer, then measure again.")
+                            : _("No clear peak: nothing to apply. Check the accelerometer, then measure again."),
+                style::Tone::warning);
+            break;
+        }
         char x[8], y[8], prusa[8]; // recopiés dans params
         snprintf(x, sizeof(x), "%.3f", static_cast<double>(current_zeta(0)));
         snprintf(y, sizeof(y), "%.3f", static_cast<double>(current_zeta(1)));
@@ -229,8 +246,9 @@ void ScreenDamping::update() {
         can_apply |= damping::applicable(res) && differs(res.zeta, current_zeta(a));
         can_restore |= differs(current_zeta(a), prusa_zeta(a));
     }
-    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !calibration_assistant_active()), N_("Start"), &img::print_16x16);
-    enable_button(*this, model.foot, apply_button, 1, can_edit && can_apply, why_off(busy, ui::why::nothing_new));
+    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !measure_running() && !calibration_assistant_active()), N_("Start"), &img::print_16x16);
+    const char *no_apply = !any_found() ? ui::why::not_measured : !any_applicable() ? ui::why::damping_range : ui::why::nothing_new;
+    enable_button(*this, model.foot, apply_button, 1, can_edit && can_apply, why_off(busy, no_apply));
     enable_button(*this, model.foot, prusa_button, 2, can_edit && can_restore, why_off(busy, ui::why::prusa_already));
     spin_note(*this, model.chrome, model.foot);
 
@@ -295,8 +313,9 @@ void ScreenDamping::windowEvent(window_t *sender, GUI_event_t event, void *param
         } else if (tag == tag_foot + 1) {
             apply(true);
         } else if (tag == tag_foot + 2) {
-            // CAL-5 : la mesure (4 min, accéléromètre à fixer) est perdue : la question d'abord, « Non » d'office
-            if (confirm(_("Go back to Prusa's damping? The measured damping is forgotten."), style::Tone::danger)) {
+            // CAL-5 : la mesure (4 min, accéléromètre à fixer) peut être perdue : la question d'abord, « Non » d'office.
+            // Elle reste en mémoire jusqu'à l'arrêt : « ne sert plus », pas « oubliée » (audit du 22/12, n° 115)
+            if (confirm(_("Go back to Prusa's damping? The measured damping is no longer used."), style::Tone::danger)) {
                 apply(false);
             }
         }

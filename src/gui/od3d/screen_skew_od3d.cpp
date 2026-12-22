@@ -2,6 +2,7 @@
 #include "screen_skew_od3d.hpp"
 #include "confirm_od3d.hpp"
 #include "atelier_od3d.hpp" // try_gcode
+#include "menu_od3d.hpp" // lock_while_printing
 
 #include "value_editor_od3d.hpp"
 #include "widgets_od3d.hpp"
@@ -48,11 +49,6 @@ namespace {
         return marlin_client::is_printing() ? is_enabled_t::no : is_enabled_t::yes;
     }
 
-    /// Loop() des éléments grisés pendant une impression : construits pendant elle, ils restaient grisés ensuite
-    void follow_printing(IWindowMenuItem &item) {
-        item.set_enabled(enabled_unless_printing() == is_enabled_t::yes);
-    }
-
 } // namespace
 
 // ---- Élément de « Fonctions OneDrop3D » ----
@@ -97,7 +93,8 @@ void MI_SKEW_LENGTH::click(IWindowMenu &menu) {
 MI_SKEW_MEASURED::MI_SKEW_MEASURED()
     : WI_LAMBDA_LABEL_t(_("Measured skew"), [](const std::span<char> &buffer) {
         const skew::Result result = measured();
-        if (result.status == skew::Status::ok) {
+        // Rien avant les trois saisies : le carré de départ donnait +0,000° (audit du 22/12, n° 118)
+        if (entered == 0b111 && result.status == skew::Status::ok) {
             format_degrees(result.factor, buffer.data(), buffer.size());
         } else {
             snprintf(buffer.data(), buffer.size(), "--"); // incohérent ou trop grand : « Appliquer » dit pourquoi
@@ -154,7 +151,7 @@ void MI_SKEW_APPLY::click(IWindowMenu &) {
 }
 
 void MI_SKEW_APPLY::Loop() {
-    follow_printing(*this);
+    lock_while_printing(*this); // son toucher dit « impression en cours » (audit du 22/12, n° 129)
 }
 
 MI_SKEW_CURRENT::MI_SKEW_CURRENT()
@@ -175,7 +172,7 @@ void MI_SKEW_RESET::click(IWindowMenu &) {
 }
 
 void MI_SKEW_RESET::Loop() {
-    follow_printing(*this);
+    lock_while_printing(*this); // son toucher dit « impression en cours » (audit du 22/12, n° 129)
 }
 
 ScreenSkew::ScreenSkew()

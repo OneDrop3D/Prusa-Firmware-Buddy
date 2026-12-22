@@ -41,7 +41,7 @@ void draw_mmu_speed(ui::Canvas &c, const MmuSpeedModel &m) {
         ui::label(c, layout::column(times, m.cycles, i, 0), ui::raw(m.time[i].data()), style::font_title, cycle_color(m.cycle[i]), Align_t::Center());
     }
 
-    ui::note(c, layout::note(MmuSpeedModel::note_lines), ui::raw(m.note.data()), style::Tone::neutral, MmuSpeedModel::note_lines);
+    ui::note(c, layout::note(MmuSpeedModel::note_lines), ui::raw(m.note.data()), m.tone, MmuSpeedModel::note_lines);
 
     using T = MmuSpeedModel::Tag;
     const ui::ButtonSpec action = m.busy ? ui::ButtonSpec { .label = ui::tr(N_("Cancel")), .icon = &img::cancel_16x16, .look = ui::Look::outline }

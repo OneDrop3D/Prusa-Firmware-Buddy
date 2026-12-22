@@ -44,6 +44,7 @@ public:
 
 protected:
     bool on_item_selected(const OnItemSelectedArgs &args) override;
+    void Loop() override;
 };
 
 /// Pic de la dernière impulsion relevée [g], mis à jour en direct (réglage des seuils, essai)

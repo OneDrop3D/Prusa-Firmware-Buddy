@@ -1,7 +1,9 @@
 /// @file
 #include "screen_collision_od3d.hpp"
 
+#include "accelerometer_guide_od3d.hpp" // measure_running, why_off
 #include "menu_od3d.hpp"
+#include "screen_calib_assistant_od3d.hpp" // calibration_assistant_active
 #include "widgets_od3d.hpp"
 
 #include <common/marlin_vars.hpp>
@@ -91,6 +93,12 @@ bool MI_COLLISION_SENSITIVITY::on_item_selected(const OnItemSelectedArgs &args) 
 MI_COLLISION_ACTION::MI_COLLISION_ACTION()
     : MenuItemSwitch(_("Action\nOn repeated hits"), action_items, size_t(co::settings().action)) {
     SetIconId(&img::warning_16x16);
+    Loop();
+}
+
+// Sécurité coupée : l'action ne sert à rien. La sensibilité reste réglable, l'essai la lit (audit du 22/12, n° 130)
+void MI_COLLISION_ACTION::Loop() {
+    set_enabled(co::settings().enabled);
 }
 
 bool MI_COLLISION_ACTION::on_item_selected(const OnItemSelectedArgs &args) {
@@ -212,13 +220,17 @@ void ScreenCollisionTest::update() {
     }
 
     // « Réessayer » : grisé pendant l'essai (rien ne l'arrête) mais il garde la molette (éteint, elle partait sur l'onglet
-    // Accueil) ; son clic n'agit pas. Elle le reprend dès qu'il redevient possible
+    // Accueil) ; son clic n'agit pas. Elle le reprend dès qu'il redevient possible. Impression, autre mesure ou assistant
+    // (essai fini) : éteint, son toucher dit pourquoi (audit du 22/12, n° 111)
+    const bool blocked = marlin_client::is_printing() || measure_running() || calibration_assistant_active();
+    again.enable(st.running || !blocked, why_off(measure_running()));
+    const bool on = !st.running && !blocked;
     const bool was = model.foot.enabled & 1u;
-    if (was == st.running) {
-        model.foot.enabled = st.running ? uint8_t(model.foot.enabled & ~1u) : uint8_t(model.foot.enabled | 1u);
+    if (was != on) {
+        model.foot.enabled = on ? uint8_t(model.foot.enabled | 1u) : uint8_t(model.foot.enabled & ~1u);
         mark(foot_button(0));
     }
-    if (!st.running && !was) {
+    if (on && !was) {
         again.SetFocus();
     }
 }

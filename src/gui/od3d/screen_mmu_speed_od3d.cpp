@@ -1,5 +1,7 @@
 /// @file
 #include "screen_mmu_speed_od3d.hpp"
+#include "accelerometer_guide_od3d.hpp" // measure_running
+#include "atelier_od3d.hpp" // mmu_enabled
 #include "confirm_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
 #include "screen_mmu_od3d.hpp" // open_slot_pick
@@ -58,14 +60,15 @@ const char *mmu_speed_result_text(mmu_speed::Result result) {
         return N_("Stopped: speed unchanged.");
     case ms::Result::refused_printing:
         return N_("Not while printing.");
+    // Les refus du test de frottement, avec ce qu'il faut faire (audit du 22/12, n° 94)
     case ms::Result::refused_mmu:
-        return N_("Refused: MMU not ready");
+        return atelier::mmu_enabled() ? N_("Wait until the MMU is ready.") : N_("Enable the MMU in MMU settings.");
     case ms::Result::refused_sensor:
-        return N_("Refused: toolhead sensor inactive");
+        return N_("Toolhead sensor off or faulty. Check it in Settings > Filament.");
     case ms::Result::refused_extruder:
-        return N_("Refused: filament in the extruder");
+        return N_("Filament in the extruder. Unload it first.");
     case ms::Result::refused_selector:
-        return N_("Refused: filament in the selector");
+        return N_("Filament in the selector. Unload it first.");
     case ms::Result::failed:
         return N_("Error at Prusa speed: speed unchanged. Is the spool preloaded?");
     case ms::Result::failed_check:
@@ -125,7 +128,7 @@ void ScreenMmuSpeed::show_values() {
         } else if (m.speed) { // vérification à la vitesse gardée
             snprintf(level.data(), level.size(), "%d", int(m.speed));
         } else {
-            strlcpy(level.data(), "-5", level.size()); // le palier d'avant le dernier passé (paliers de 5 mm/s)
+            strlcpy(level.data(), "--", level.size()); // pas encore choisie (audit du 22/12, n° 92)
         }
         std::array<char, 8> &time = model.time[i];
         if (m.ds[i]) {
@@ -149,6 +152,29 @@ void ScreenMmuSpeed::show_info() {
     const auto text = [&](const char *msgid) {
         _(msgid).copyToRAM(info_text.data(), info_text.size());
     };
+    model.tone = style::Tone::neutral;
+    if (!pending && !ms::is_running()) {
+        switch (m.result) {
+        case ms::Result::saved:
+            model.tone = style::Tone::ok;
+            break;
+        case ms::Result::failed:
+        case ms::Result::failed_check:
+            model.tone = style::Tone::danger;
+            break;
+        case ms::Result::refused_printing:
+        case ms::Result::refused_mmu:
+        case ms::Result::refused_sensor:
+        case ms::Result::refused_extruder:
+        case ms::Result::refused_selector:
+            model.tone = style::Tone::warning;
+            break;
+        case ms::Result::none:
+        case ms::Result::running:
+        case ms::Result::stopped:
+            break;
+        }
+    }
     if (pending) {
         text(N_("Starting..."));
     } else if (ms::is_running()) {
@@ -194,7 +220,9 @@ void ScreenMmuSpeed::update() {
         }
     }
     const bool can_edit = !busy && !marlin_client::is_printing();
-    enable(Tag::tag_action, busy || !marlin_client::is_printing(), ui::why::printing);
+    // Pas derrière une autre mesure ni l'assistant qui attend : M2002 partirait et sa série attendrait (audit du 22/12, n° 3)
+    const bool taken = measure_running() || calibration_assistant_active();
+    enable(Tag::tag_action, busy || (!marlin_client::is_printing() && !taken), marlin_client::is_printing() ? ui::why::printing : ui::why::busy);
     enable(Tag::tag_slot, can_edit, why_off(busy));
     enable(Tag::tag_prusa, can_edit && s.speed && s.speed != ms::prusa_speed, why_off(busy, ui::why::prusa_already));
 }
@@ -204,7 +232,7 @@ void ScreenMmuSpeed::start() {
         MsgBoxWarning(_("Not while printing."), Responses_Ok);
         return;
     }
-    if (marlin_vars().is_processing.get()) { // CALIB-9 : derrière un G-code long, la mesure partirait seule plus tard
+    if (marlin_vars().is_processing.get() || calibration_assistant_active()) { // CALIB-9 : derrière un G-code long, la mesure partirait seule plus tard
         MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
         return;
     }
@@ -242,7 +270,8 @@ void ScreenMmuSpeed::windowEvent(window_t *sender, GUI_event_t event, void *para
             open_slot_pick(_("Which spool?"), _("Spool preloaded in the MMU"), chosen_slot, pick_slot); // l'écran revient recréé
             return;
         } else if (tag == Tag::tag_prusa) {
-            if (confirm(_("Forget the measured values of this spool?"), style::Tone::danger)) { // « Non » d'office
+            // La vitesse vaut pour tout le MMU, pas pour la bobine choisie (audit du 22/12, n° 42)
+            if (confirm(_("Go back to Prusa's speed? The measured speed is forgotten."), style::Tone::danger)) { // « Non » d'office
                 try_gcode("M2002 R");
             }
         }

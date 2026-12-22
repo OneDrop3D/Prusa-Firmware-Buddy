@@ -1,5 +1,6 @@
 /// @file
 #include "screen_mpc_od3d.hpp"
+#include "confirm_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
 #include "accelerometer_guide_od3d.hpp"
 #include "menu_od3d.hpp"
@@ -51,7 +52,6 @@ private:
     mpc::TuneStatus shown {};
     bool shown_pending = false;
     int16_t shown_temp = INT16_MIN;
-    int8_t current_step = -1; ///< étape en cours, -1 : aucune ; 4 : toutes faites (gardée après un échec)
 };
 
 namespace {
@@ -84,11 +84,6 @@ namespace {
         return -1;
     }
 
-    /// Bascule possible maintenant : pas d'impression, pas de calibration en cours
-    bool can_change() {
-        return !marlin_client::is_printing() && !mpc::tune_status().running;
-    }
-
 } // namespace
 
 // ---- Régulation : PID / MPC ----
@@ -114,7 +109,11 @@ void MI_NOZZLE_CONTROL::refresh() {
         set_current_item(mpc_on ? 1 : 0);
     }
     // REGL-16 : actif même sans calibration valable ; choisir le MPC le dit (on_item_selected, « Calibrez d'abord »)
-    set_enabled(can_change());
+    if (mpc::tune_status().running) {
+        set_enabled(false);
+    } else {
+        lock_while_printing(*this); // son toucher dit « impression en cours » (audit du 22/12, n° 129)
+    }
 }
 
 void MI_NOZZLE_CONTROL::Loop() {
@@ -254,7 +253,6 @@ ScreenMpcCalibration::ScreenMpcCalibration()
         model.steps[i].text = ui::tr(step_texts[i]);
     }
     shown = mpc::tune_status();
-    current_step = step_of(shown.phase);
     show_steps();
     show_status();
     update();
@@ -264,11 +262,9 @@ ScreenMpcCalibration::ScreenMpcCalibration()
 void ScreenMpcCalibration::show_steps() {
     using Mark = ui::StepSpec::Mark;
     const bool failed = !shown.running && shown.phase == mpc::Phase::failed;
-    if (!failed) {
-        current_step = step_of(shown.phase); // un échec garde l'étape où il est arrivé
-    } else if (shown.error == mpc::Error::bad_result) {
-        current_step = 3; // le calcul rejette le modèle (CAL-12), pas la mesure d'avant
-    }
+    // Étape en cours, -1 : aucune ; 4 : toutes faites. Après un échec, celle où il est arrivé (audit du 22/12, n° 117), sauf
+    // si le calcul rejette le modèle (CAL-12) : c'est lui, pas la mesure d'avant
+    const int8_t current_step = !failed ? step_of(shown.phase) : shown.error == mpc::Error::bad_result ? int8_t(3) : step_of(shown.reached);
     for (int8_t i = 0; i < int8_t(model.steps.size()); ++i) {
         model.steps[i].mark = i < current_step ? Mark::done : i == current_step ? (failed ? Mark::failed : Mark::current) : Mark::todo;
     }
@@ -283,7 +279,9 @@ void ScreenMpcCalibration::show_status() {
         show_note(*this, model.foot, status_text, _("In progress: %d %%").formatted(params, int(shown.progress)), style::Tone::neutral, true,
             int8_t(std::min<uint8_t>(shown.progress, 100)));
     } else if (shown.phase == mpc::Phase::done) {
-        show_note(*this, model.foot, status_text, _("Model saved: MPC can now be chosen"), style::Tone::ok);
+        // MPC déjà choisi : le nouveau modèle sert tout de suite (audit du 22/12, n° 116)
+        show_note(*this, model.foot, status_text,
+            mpc::is_mpc_selected() ? _("Model saved and in use") : _("Model saved: MPC can now be chosen"), style::Tone::ok);
     } else if (shown.phase == mpc::Phase::failed) {
         const style::Tone tone = shown.error == mpc::Error::cancelled ? style::Tone::neutral
             : shown.error == mpc::Error::refused                      ? style::Tone::warning
@@ -316,12 +314,14 @@ void ScreenMpcCalibration::update() {
     const bool busy = st.running || pending;
     // Un seul bouton : « Calibrer », « Annuler » pendant la calibration ; ECR-2 : pas pendant l'assistant, l'accéléromètre
     // est peut-être sur la buse
-    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !calibration_assistant_active()), N_("Start"), &img::calibrate_white_16x16);
+    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !measure_running() && !calibration_assistant_active()), N_("Start"), &img::calibrate_white_16x16);
     spin_note(*this, model.chrome, model.foot);
 }
 
 void ScreenMpcCalibration::start() {
-    if (!may_start_measure()) {
+    // La même question courte que les autres mesures (audit du 22/12, n° 112) ; gardes revues après elle, une impression
+    // ayant pu partir du réseau pendant qu'elle attendait
+    if (!may_start_measure() || !confirm(_("The nozzle heats up to 200 °C for about 12 min. Is the bed clear?")) || !may_start_measure()) {
         return;
     }
     const uint16_t before = mpc::tune_status().runs;

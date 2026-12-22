@@ -508,6 +508,9 @@ static PhasesInputShaperCalibration results(Context &context) {
     }
     switch (od3d_unattended ? Response::Yes : wait_for_response(result_phase)) {
     case Response::Yes:
+        // L'amortissement enregistré (écran « Amortissement ») est gardé : le calcul rend celui de Prusa (audit du 22/12, n° 43)
+        context.axis_config_x.damping_ratio = config_store().input_shaper_axis_x_config.get().damping_ratio;
+        context.axis_config_y.damping_ratio = config_store().input_shaper_axis_y_config.get().damping_ratio;
         od3d_note_results(context); // avant d'écrire les nouveaux filtres : l'ancien réglage sert de comparaison
         config_store().input_shaper_axis_x_config.set(context.axis_config_x);
         input_shaper::set_axis_config(X_AXIS, context.axis_config_x);

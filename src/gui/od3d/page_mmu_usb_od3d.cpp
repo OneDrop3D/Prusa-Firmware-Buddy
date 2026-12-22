@@ -22,7 +22,7 @@ void draw_mmu_usb(ui::Canvas &c, const MmuUsbModel &m) {
     if (m.bar) {
         ui::bar(c, p::bar, m.percent);
     }
-    ui::note(c, layout::note(MmuUsbModel::note_lines), ui::raw(m.state.data()), style::Tone::neutral, MmuUsbModel::note_lines);
+    ui::note(c, layout::note(MmuUsbModel::note_lines), ui::raw(m.state.data()), m.tone, MmuUsbModel::note_lines);
 
     if (m.install) {
         ui::button(c, p::button(T::tag_install, true), { .label = m.retry ? ui::tr(N_("Retry")) : ui::tr(N_("Install")), .look = ui::Look::primary },

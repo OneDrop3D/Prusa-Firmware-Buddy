@@ -140,6 +140,13 @@ public:
 /// Onglet de la section ouverte (SPEC_G.md §1.4) : Réglages si l'écran des réglages est dans la pile, etc.
 TabBar::Tab section_tab();
 
+/// Largeur de la valeur text d'un élément WI_LAMBDA_LABEL_t à nous (police des valeurs, marges de Prusa), à poser dans son
+/// extension_width : Prusa lui en réserve 22 caractères, qui coupaient la 2e ligne d'explication (audit du 22/12, n° 52)
+inline uint16_t value_width(const char *text) {
+    return uint16_t(string_view_utf8::MakeRAM(text).computeNumUtf8Chars() * width(GuiDefaults::FontMenuSpecial)
+        + GuiDefaults::MenuPaddingItems.left + GuiDefaults::MenuPaddingItems.right);
+}
+
 /// UI-32 : une ligne d'un élément de Prusa éteinte pendant une impression (Prusa n'ouvre pas ces menus pendant une
 /// impression : ses éléments n'ont pas de garde). À la construction de la liste et à chacun de ses LOOP
 void lock_while_printing(IWindowMenuItem &item);

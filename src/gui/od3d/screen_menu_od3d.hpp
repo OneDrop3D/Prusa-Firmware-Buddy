@@ -63,6 +63,9 @@ class MI_FAN_LEAD final : public WI_LAMBDA_LABEL_t {
 public:
     MI_FAN_LEAD();
     void click(IWindowMenu &) override;
+
+private:
+    void fit(); ///< la place de la valeur : celle de son texte
 };
 
 /// Ouvre « Relais de bobine »

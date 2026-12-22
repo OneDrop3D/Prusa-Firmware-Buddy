@@ -3,6 +3,7 @@
 
 #include "frost_od3d.hpp"
 #include "gesture_od3d.hpp"
+#include "menu_od3d.hpp" // value_width
 #include "screen_mpc_od3d.hpp" // MI_OD3D_NUMBER
 
 #include <algorithm>
@@ -221,8 +222,9 @@ MI_OD3D_NUMBER::MI_OD3D_NUMBER(const string_view_utf8 &label, const img::Resourc
     , unit(unit)
     , get(get)
     , set(set)
-    , shown(get()) {
+    , shown(uint8_t(~get())) { // différente exprès : Loop() la lit et mesure sa largeur
     SetIconId(icon);
+    MI_OD3D_NUMBER::Loop();
 }
 
 void MI_OD3D_NUMBER::click(IWindowMenu &menu) {
@@ -235,7 +237,10 @@ void MI_OD3D_NUMBER::click(IWindowMenu &menu) {
 void MI_OD3D_NUMBER::Loop() {
     if (const uint8_t now = get(); now != shown) {
         shown = now;
-        InValidateExtension();
+        std::array<char, GuiDefaults::infoDefaultLen> text;
+        printAs(text);
+        extension_width = value_width(text.data()); // audit du 22/12, n° 52
+        Invalidate(); // toute la ligne : la 2e ligne suit la place de la valeur
     }
 }
 

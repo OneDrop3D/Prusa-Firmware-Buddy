@@ -164,12 +164,20 @@ MI_FAN_LEAD::MI_FAN_LEAD()
         }
     }) {
     SetIconId(&img::fan_16x16);
+    fit();
+}
+
+void MI_FAN_LEAD::fit() {
+    std::array<char, GuiDefaults::infoDefaultLen> text;
+    printAs(text);
+    extension_width = value_width(text.data()); // audit du 22/12, n° 52
+    Invalidate(); // toute la ligne : la 2e ligne suit la place de la valeur
 }
 
 void MI_FAN_LEAD::click(IWindowMenu &menu) {
     if (const auto v = ValueEditor::exec(_("Fan lead"), lookahead::fan_lead_ds() / 10.0f, fan_lead_config, nullptr, nullptr, ValueEditor::row(menu, *this))) {
         lookahead::set_fan_lead_ds(static_cast<uint8_t>(std::lround(*v * 10)));
-        InValidateExtension();
+        fit();
     }
 }
 

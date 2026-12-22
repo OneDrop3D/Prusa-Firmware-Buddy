@@ -64,16 +64,27 @@ namespace {
     constexpr float chart_t0 = expansion_t0, chart_t1 = expansion_t1; ///< axe des températures du graphique [°C]
     constexpr float at_c = 250.f; ///< écart montré à cette température (PETG, ABS)
 
+    bool rejected(ne::Status s) {
+        return s == ne::Status::spread || s == ne::Status::residual || s == ne::Status::slope;
+    }
+
     /// Paliers mesurés et leur droite (au moins deux températures)
     struct Points {
         std::array<float, ne::stages> t {}, z {};
         uint8_t n = 0;
         ne::Line line;
     };
+    /// La dernière mesure a-t-elle encore un sens ? En cours, refusée (on en voit la raison) ou enregistrée pour la buse
+    /// montée ; annulée, ratée ou d'une autre buse : le panneau dit la pente en service (audit du 22/12, n° 40)
+    bool relevant() {
+        const ne::Status s = ne::status();
+        return ne::is_running() || rejected(s) || (s == ne::Status::saved && ne::last().key == comp::current_nozzle_key());
+    }
+
     Points points() {
         Points p;
         const ne::Measurement &m = ne::last();
-        p.n = std::min<uint8_t>(m.done, ne::stages);
+        p.n = relevant() ? std::min<uint8_t>(m.done, ne::stages) : 0;
         for (uint8_t i = 0; i < p.n; ++i) {
             p.t[i] = float(ne::temperatures[i]);
             p.z[i] = m.stage[i].z_mm;
@@ -85,10 +96,6 @@ namespace {
     /// Écart avec Prusa à 250 °C, buse palpée à la référence (170 °C) [µm]
     float delta_um(float slope_mm_per_c) {
         return (slope_mm_per_c - comp::prusa_slope_mm_per_c) * (at_c - comp::reference_temperature_c) * 1000.f;
-    }
-
-    bool rejected(ne::Status s) {
-        return s == ne::Status::spread || s == ne::Status::residual || s == ne::Status::slope;
     }
 
     /// Hauteur des droites par colonne (calculée une fois par dessin, dans le tampon partagé) ; -1 : hors du graphique
@@ -197,7 +204,7 @@ void ScreenNozzleExpansion::show_values() {
     snprintf(at_250_buf.data(), at_250_buf.size(), format, static_cast<double>(delta_um(slope)));
 
     spread_buf[0] = '\0';
-    if (m.done == ne::stages && std::isfinite(m.outcome.hysteresis_mm)) {
+    if (p.n == ne::stages && std::isfinite(m.outcome.hysteresis_mm)) {
         // Refusée pour la dispersion : celle-ci ; sinon l'écart entre l'aller et le retour
         const bool spread = s == ne::Status::spread;
         (spread ? _("Spread %.1f um") : _("Hyst. %.1f um")).copyToRAM(format, sizeof(format)); // CALIB-22 : 17 caractères
@@ -231,8 +238,10 @@ void ScreenNozzleExpansion::show_info() {
         return;
     }
     using ne::Status;
+    // « Enregistrée pour cette buse » : pas pour une autre, montée depuis (audit du 22/12, n° 40)
+    const Status status = shown_status == Status::saved && !relevant() ? Status::idle : shown_status;
     style::Tone tone = style::Tone::neutral;
-    switch (shown_status) {
+    switch (status) {
     case Status::saved:
         tone = style::Tone::ok;
         break;
@@ -251,7 +260,7 @@ void ScreenNozzleExpansion::show_info() {
     default:
         break;
     }
-    show_note(*this, model.foot, note_text, _(nozzle_expansion_result_text(shown_status)), tone);
+    show_note(*this, model.foot, note_text, _(nozzle_expansion_result_text(status)), tone);
 }
 
 void ScreenNozzleExpansion::update() {
@@ -268,6 +277,12 @@ void ScreenNozzleExpansion::update() {
     if (new_revision || slope != shown_slope) {
         shown_revision = revision;
         shown_slope = slope;
+        show_values();
+        chart.Invalidate();
+    }
+
+    // La fin d'une mesure change ce qui a un sens (n° 40) sans changer la révision ni la pente
+    if (now_running != shown_running) {
         show_values();
         chart.Invalidate();
     }

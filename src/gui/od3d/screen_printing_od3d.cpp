@@ -304,7 +304,7 @@ bool PrintThumb::early() const {
 }
 
 bool PrintThumb::expected() const {
-    return asked_ms || (!tried && !has_image() && marlin_vars().print_duration.get() == 0); // elle se demande une fois l'impression partie
+    return asked_ms || (!tried && !has_image() && (marlin_vars().print_duration.get() == 0 || early())); // elle se demande une fois l'impression partie
 }
 
 bool PrintThumb::reading() const {
@@ -404,7 +404,7 @@ ScreenPrinting::ScreenPrinting()
     , tabs(this, TabBar::Tab::print) {
     ClrMenuTimeoutClose(); // comme screen_printing_data_t : ne se ferme pas tout seul
     EnableLongHoldScreenAction(); // PAGES-5 : pendant l'impression, l'appui long éteint l'écran (guimain.cpp) ; finie, il le ferme
-    model.image = thumb.waiting() || thumb.expected();
+    model.image = (thumb.waiting() && !thumb.absent()) || thumb.expected();
     release_file_caches(); // UI-50 : le tas de la grille revient pour toute l'impression (réseau, dessin)
     end_for = marlin_server::TIME_TO_END_INVALID; // PAGES-21 : l'heure de fin recalculée à l'ouverture
     header.keep_title(); // le bandeau d'état est dans la page

@@ -156,7 +156,7 @@ namespace {
         if (say && !(told_far & (1u << slot))) {
             told_far = uint8_t(told_far | (1u << slot));
             char text[12];
-            snprintf(text, sizeof(text), "%.3f", double(*k));
+            snprintf(text, sizeof(text), "%.4f", double(*k)); // audit du 22/12, n° 114 : 4 décimales partout
             tell(N_("Slot %d PA unsure (K = %s), slicer PA kept"), int(slot + 1), text);
         }
         return std::nullopt;
@@ -626,7 +626,7 @@ namespace {
         const auto run_line = [&](float k) -> bool {
             st_step = uint8_t(n + 1);
             st_k = k_to_e4(k);
-            live::set(N_("Test line %d/%d, K = 0.%03d"), int(n + 1), int(lines.count), int(std::clamp<long>(std::lround(k * 1000.f), 0, 999)));
+            live::set(N_("Test line %d/%d, K = 0.%04d"), int(n + 1), int(lines.count), int(std::clamp<long>(std::lround(k * 10000.f), 0, 9999)));
             BlockResult r;
             if (!measure_line(session, k, smooth_time, rq.params, lines, uint8_t(n), &wave, r, csv)) {
                 return false;
@@ -1024,7 +1024,7 @@ namespace {
         log_slot(slot, e);
         if (e == Error::none) {
             char k[12];
-            snprintf(k, sizeof(k), "%.3f", double(k_from_e4(record(slot).k_e4)));
+            snprintf(k, sizeof(k), "%.4f", double(k_from_e4(record(slot).k_e4)));
             tell(k_for_slot(slot) ? N_("Slot %d PA measured: K = %s") : N_("Slot %d PA unsure (K = %s), slicer PA kept"), int(slot + 1), k); // M-10
         } else {
             tell(N_("Slot %d PA not measured, slicer PA kept"), int(slot + 1));

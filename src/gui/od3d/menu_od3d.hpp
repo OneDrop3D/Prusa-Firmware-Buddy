@@ -8,6 +8,7 @@
 #include "widgets_od3d.hpp"
 
 #include <array>
+#include <climits>
 #include <utility>
 #include <i_window_menu.hpp>
 #include <i_window_menu_container.hpp>
@@ -100,8 +101,9 @@ private:
 /// défiler d'une ligne et la cible, sans l'activer : on ne lance pas ce qu'on ne voit qu'à moitié, près des onglets.
 class MenuListBase : public window_frame_t {
 public:
-    /// DESIGN-30 : index (dans le menu) du choix en place d'un dialogue de choix, d'aspect selected ; -1 : aucun
-    int selected = -1;
+    /// DESIGN-30 : index (dans le menu) du choix en place d'un dialogue de choix, d'aspect selected ; négatif : aucun
+    static constexpr int no_choice = INT_MIN; ///< une liste ordinaire
+    int selected = no_choice;
 
 protected:
     MenuListBase(window_t *parent, Rect16 rect);

@@ -543,11 +543,19 @@ void row(Canvas &c, Rect16 r, const RowSpec &spec, State st, Edge edge) {
     }
     const Rect16 inner = first ? r : layout::below(r, style::line_w, 0);
     const int cy = inner.Top() + inner.Height() / 2;
-    const Rect16 t(r.Left() + style::pad, cy - style::icon_tile / 2, style::icon_tile, style::icon_tile);
-    c.round(t, style::radius_small, spec.tile);
-    const img::Resource &icon = spec.icon ? *spec.icon : img::settings_16x16;
-    c.icon(point_i16_t { int16_t(t.Left() + (t.Width() - icon.w) / 2), int16_t(t.Top() + (t.Height() - icon.h) / 2) }, icon, st.disabled ? IconLook::dimmed : IconLook::plain);
+    int lx = r.Left() + style::pad;
+    if (spec.icon) {
+        const Rect16 t(int16_t(lx), cy - style::icon_tile / 2, style::icon_tile, style::icon_tile);
+        c.round(t, style::radius_small, spec.tile);
+        c.icon(point_i16_t { int16_t(t.Left() + (t.Width() - spec.icon->w) / 2), int16_t(t.Top() + (t.Height() - spec.icon->h) / 2) }, *spec.icon, st.disabled ? IconLook::dimmed : IconLook::plain);
+        lx += style::icon_tile + style::pad;
+    }
     int right = r.Left() + r.Width() - style::pad;
+    if (spec.selected) {
+        right -= style::icon;
+        c.icon(point_i16_t { int16_t(right), int16_t(cy - style::icon / 2) }, img::ok_16x16, style::accent);
+        right -= style::pad_s;
+    }
     if (spec.accessory != Accessory::none) {
         right -= accessory_w(spec.accessory);
         accessory(c, point_i16_t { int16_t(right), int16_t(cy) }, spec.accessory, st);
@@ -557,12 +565,12 @@ void row(Canvas &c, Rect16 r, const RowSpec &spec, State st, Edge edge) {
         right -= spec.value_w + style::gap;
     }
     if (const std::span<const char> v = c.frame().chars(spec.value); !v.empty()) {
-        const int w = std::min<int>(width_of(v, style::font_body), right - t.Left() - t.Width() - style::pad);
+        const int w = std::min<int>(width_of(v, style::font_body), right - lx);
         put(c, line_at(right - w, cy - style::line_h(style::font_body) / 2, w, style::font_body), v, style::font_body,
             st.disabled ? style::text_faint : spec.tone != Tone::neutral ? style::tone_text(spec.tone) : style::text_muted, Align_t::RightCenter());
         right -= w + style::gap;
     }
-    const int lx = t.Left() + t.Width() + style::pad, lw = right - lx, lh = style::line_h(style::font_body);
+    const int lw = right - lx, lh = style::line_h(style::font_body);
     const std::span<const char> full = c.frame().chars(spec.label);
     std::span<const char> head = line_of(full, 0), rest;
     int n = std::min(2, std::max(lines_in(full), spec.edited ? 2 : 1));

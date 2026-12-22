@@ -583,3 +583,30 @@ target_include_directories(
                               ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/FatFs/src ${CMAKE_SOURCE_DIR}/include ${CMAKE_BINARY_DIR}/include
   )
 add_catch_test(usb_ahead_od3d_tests)
+
+add_executable(
+  file_list_od3d_tests
+  ${CMAKE_CURRENT_SOURCE_DIR}/file_list_test.cpp
+  ${CMAKE_SOURCE_DIR}/src/gui/od3d/file_list_od3d.cpp
+  ${CMAKE_SOURCE_DIR}/src/gui/lazyfilelist.cpp
+  ${CMAKE_SOURCE_DIR}/src/gui/file_sort.cpp
+  ${CMAKE_SOURCE_DIR}/src/common/directory.cpp
+  ${CMAKE_SOURCE_DIR}/src/common/filename_type.cpp
+  ${CMAKE_SOURCE_DIR}/tests/stubs/strlcpy.c
+  ${CMAKE_SOURCE_DIR}/tests/stubs/posix/ourPosix.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/gui/mock/missing_functions.cpp
+  )
+target_include_directories(
+  file_list_od3d_tests
+  PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/file_list_stubs
+         ${CMAKE_SOURCE_DIR}/tests/unit/gui/mock
+         ${CMAKE_SOURCE_DIR}/tests/stubs/posix
+         ${CMAKE_SOURCE_DIR}/src/gui/od3d
+         ${CMAKE_SOURCE_DIR}/src/gui
+         ${CMAKE_SOURCE_DIR}/src/guiapi/include
+         ${CMAKE_SOURCE_DIR}/src/common
+         ${CMAKE_SOURCE_DIR}/src
+         ${CMAKE_SOURCE_DIR}/include
+  )
+target_compile_definitions(file_list_od3d_tests PUBLIC LAZYFILELIST_UNITTEST)
+add_catch_test(file_list_od3d_tests)

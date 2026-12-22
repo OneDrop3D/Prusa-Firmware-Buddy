@@ -3,6 +3,7 @@
 #include "accelerometer_guide_od3d.hpp" // accelerometer_off_nozzle
 #include "theme_od3d.hpp"
 #include "atelier_od3d.hpp"
+#include "file_list_od3d.hpp"
 #include "layout_od3d.hpp"
 #include "screen_files_od3d.hpp"
 #include "screen_mmu_od3d.hpp"
@@ -36,11 +37,6 @@
 #if HAS_POWER_PANIC()
     #include <power_panic.hpp>
 #endif
-
-// FatFS et dirent.h (lazyfilelist) déclarent chacun un DIR : celui de FatFS est renommé, seul le montage est lu ici
-#define DIR FATFS_DIR
-#include <buddy/fatfs.h>
-#undef DIR
 
 namespace od3d {
 
@@ -125,8 +121,8 @@ namespace {
 
     uint32_t file_date = 0; ///< du dernier fichier (clé de son image)
 
-    /// @param latest chemin du dernier fichier, nullptr s'il n'y en a pas ; @return il a changé
-    bool set_file(bool usb, const char *latest) {
+    /// @param latest chemin du dernier fichier, nullptr s'il n'y en a pas ; lfn : son nom affiché, coupé ici ; @return il a changé
+    bool set_file(bool usb, const char *latest, char *lfn) {
         const HomeModel::File s = !usb ? HomeModel::File::no_usb : (latest ? HomeModel::File::file : HomeModel::File::no_file);
         if (s == file_state && (!latest || strcmp(latest, file_path.data()) == 0)) {
             return false;
@@ -135,26 +131,16 @@ namespace {
         file_path[0] = file_name[0] = '\0';
         if (latest) {
             strlcpy(file_path.data(), latest, file_path.size());
-            std::array<char, filename_defs::filename_buffer_size> lfn;
-            get_LFN(lfn.data(), lfn.size(), file_path.data());
-            if (char *dot = strrchr(lfn.data(), '.'); dot && dot != lfn.data()) {
+            if (char *dot = strrchr(lfn, '.'); dot && dot != lfn) {
                 *dot = '\0'; // sans « .bgcode »
             }
-            strlcpy(file_name.data(), lfn.data(), file_name.size()); // trop long : la page le finit par « ... »
+            strlcpy(file_name.data(), lfn, file_name.size()); // trop long : la page le finit par « ... »
         }
         return true;
     }
 
-    /// Montage de la clé : FatFS numérote ses montages (0 : pas encore montée). Un autre numéro : une autre clé, ou la même
-    /// rebranchée.
-    uint16_t usb_mount() {
-        return USBHFatFS.fs_type ? USBHFatFS.id : 0;
-    }
-
-    /// Change à chaque fichier envoyé ou effacé par PrusaLink ou Connect
-    uint32_t usb_changes() {
-        return transfers::ChangedPath::instance.change_chain_hash("/usb");
-    }
+    using file_list::usb_changes;
+    using file_list::usb_mount;
 
     /// Un écran du firmware avec MMU (le même firmware suit le matériel : MMU activé ou non)
     constexpr bool with_mmu = HAS_MMU2();
@@ -169,6 +155,7 @@ bool ScreenHome::usb_was_already_inserted = false;
 bool ScreenHome::need_check_wifi_credentials = true;
 uint16_t ScreenHome::scanned_mount = 0;
 uint32_t ScreenHome::scanned_changes = 0;
+uint32_t ScreenHome::scanned_list = 0;
 
 ScreenHome::ScreenHome()
     : ScreenHome(std::make_index_sequence<VirtualToolIndex::count>(), atelier::visible_tools()) {}
@@ -213,7 +200,7 @@ ScreenHome::ScreenHome(std::index_sequence<I...>, uint8_t tools)
     model.printing = print_active();
     print.enable(model.printing || file_state == HomeModel::File::file, usb_inserted ? ui::why::no_file : ui::why::insert_usb);
     if (!usb_inserted || file_state == HomeModel::File::no_usb) {
-        refresh_file();
+        refresh_file(file_list::first_draw_ms);
     }
     show_image();
     show_usb();
@@ -237,10 +224,10 @@ bool ScreenHome::file_stale() const {
     if (!usb_inserted) {
         return file_state != HomeModel::File::no_usb; // retirée pendant une impression : oubliée après elle
     }
-    return file_state == HomeModel::File::no_usb || usb_mount() != scanned_mount || usb_changes() != scanned_changes;
+    return file_state == HomeModel::File::no_usb || usb_mount() != scanned_mount || usb_changes() != scanned_changes || file_list::version() != scanned_list;
 }
 
-void ScreenHome::refresh_file() {
+void ScreenHome::refresh_file(int32_t ms) {
     show_usb();
     // La clé est à l'impression : relue après (file_stale). Retirée un moment pendant une impression, son dernier fichier reste
     // sur la carte (audit du 22/12, n° 146)
@@ -248,18 +235,32 @@ void ScreenHome::refresh_file() {
         return;
     }
     // Peut-être une autre clé, ou un fichier renvoyé sous le même nom (PrusaSlicer) : une autre date, une autre image
-    const bool changed = usb_inserted && (usb_mount() != scanned_mount || usb_changes() != scanned_changes);
+    if (usb_inserted && file_list::read_for(ms)) {
+        gui_reset_loop_timer(); // la liste se lit par tranches : la carte ne change qu'une fois lue
+        return;
+    }
+    const bool changed = usb_inserted && file_stale();
     std::array<char, filename_defs::path_buffer_size> latest;
-    const bool found = usb_inserted && screen_home_data_t::find_latest_gcode(latest.data(), latest.size());
+    std::array<char, filename_defs::filename_buffer_size> lfn;
+    const bool found = usb_inserted && file_list::latest(latest, lfn);
     scanned_mount = usb_mount(); // après la lecture : elle monte la clé
     scanned_changes = usb_changes();
-    if (set_file(usb_inserted, found ? latest.data() : nullptr) || changed) {
+    scanned_list = file_list::version();
+    if (set_file(usb_inserted, found ? latest.data() : nullptr, lfn.data()) || changed) {
         model.file = file_state;
-        file_date = file_state == HomeModel::File::file ? read_time(file_path.data()) : 0;
+        const auto item = file_list::find(file_path.data());
+        file_date = item ? item->time : found ? read_time(file_path.data())
+                                              : 0;
         show_image();
         mark(home_file); // la carte entière, l'image dedans
     }
     print.enable(found || model.printing, usb_inserted ? ui::why::no_file : ui::why::insert_usb); // inactif sans fichier, montré quand même (sa cible passe le focus à la voisine)
+    if (found && !usb_was_already_inserted) { // première clé depuis le démarrage : « Imprimer » ciblé
+        usb_was_already_inserted = true;
+        if (!GetFirstDialog()) { // NAV-4 : pas derrière une feuille ouverte, ses boutons ne répondraient plus
+            print.SetFocus();
+        }
+    }
 }
 
 void ScreenHome::show_image() {
@@ -413,23 +414,17 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     if (media_event != MediaState_t::unknown) {
         if (media_event == MediaState_t::inserted && !usb_inserted) {
             usb_inserted = true;
-            refresh_file();
-            if (!usb_was_already_inserted) {
-                usb_was_already_inserted = true;
-                if (!GetFirstDialog()) { // NAV-4 : pas derrière une feuille ouverte, ses boutons ne répondraient plus
-                    print.SetFocus(); // première clé depuis le démarrage : « Imprimer » ciblé
-                }
-            }
+            refresh_file(file_list::first_draw_ms);
         } else if (media_event == MediaState_t::removed && usb_inserted) {
             usb_inserted = false;
-            refresh_file();
+            refresh_file(file_list::first_draw_ms);
         }
         media_event = MediaState_t::unknown;
     }
 
     if (event == GUI_event_t::LOOP) {
         if (file_stale()) {
-            refresh_file(); // autre clé, ou fichier envoyé ou effacé par le réseau ; sinon le dossier n'est pas relu
+            refresh_file(0); // autre clé, ou fichier envoyé ou effacé par le réseau ; sinon le dossier n'est pas relu
         }
         if (!GetFirstDialog() && !sleep::screen_off()) {
             if (thumb.refresh()) {

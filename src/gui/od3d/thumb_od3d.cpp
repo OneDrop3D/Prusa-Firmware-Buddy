@@ -120,7 +120,8 @@ uint32_t file_time(const char *path) {
     if (const uint32_t known = remembered_time(path)) {
         return known;
     }
-    const uint32_t listed = file_list::time_of(path);
+    const auto item = file_list::find(path);
+    const uint32_t listed = item ? item->time : 0;
     return listed || print_uses_usb() ? listed : read_time(path);
 }
 

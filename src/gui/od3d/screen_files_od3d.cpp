@@ -127,9 +127,10 @@ namespace {
         text::file_name(name, strip_extension, out.data(), out.size(), n);
     }
 
-    /// La matière du fichier n'est pas celle de la bobine posée sur l'emplacement (Prusa le vérifie aussi au départ)
-    bool other_material(const FileInfo &info, uint8_t tool, const Slot &slot) {
-        return info.types[tool][0] && slot.look.filament && strcasecmp(info.types[tool].data(), slot.material.data()) != 0;
+    /// La matière du fichier n'est pas celle de la bobine posée sur l'emplacement, ou il n'y en a aucune (Prusa le
+    /// vérifie aussi au départ ; audit du 22/12, n° 74). Pendant que le MMU se connecte, les emplacements semblent vides
+    bool other_material(const FileInfo &info, uint8_t tool, const Slot &slot, bool mmu_connecting) {
+        return info.types[tool][0] && (slot.look.filament ? strcasecmp(info.types[tool].data(), slot.material.data()) != 0 : !mmu_connecting);
     }
 
     /// « 2 h 14 · 38 g », plus « · 12.6 m » si with_meters
@@ -1984,6 +1985,7 @@ void ScreenPreview::fill_slots() {
     // présenté au début de chaque impression »). INDX, plus de 5 têtes (IF-02) : deux colonnes de 4 lignes
     const uint8_t used = uint8_t(std::popcount(info.used));
     slots = slots_of(info);
+    const bool connecting = map_offered && get_num_of_enabled_tools() <= 1;
 #if HAS_MMU2()
     left = left_with_joins(slots, info.used); // les relais comptent : le contrôle de Prusa, au départ, les additionne aussi
 #endif
@@ -2009,10 +2011,10 @@ void ScreenPreview::fill_slots() {
         }
         // PAGES-11 : une autre matière que celle du fichier (son alerte ne tient pas toujours)
 #if HAS_MMU2() // F13 : poids des bobines du MMU ; ou une autre couleur que celle du fichier
-        const bool low = other_material(info, t, slot) || (slot.look.filament && short_of(t))
+        const bool low = other_material(info, t, slot, connecting) || (slot.look.filament && short_of(t))
             || spool_assign::wrong_colour(info.tool(t), spool_assign::read_spool(s));
 #else
-        const bool low = other_material(info, t, slot);
+        const bool low = other_material(info, t, slot, connecting);
 #endif
         model.slots[k] = { .look = slot.look, .file = info.colours[t], .label = ui::raw(slot_labels[k].data()), .grams = ui::raw(slot_grams[k].data()), .low = low };
     }
@@ -2065,6 +2067,8 @@ void ScreenPreview::fill_alerts() {
     int wrong_colour = -1; ///< la bonne matière, pas la couleur du fichier : l'impression part quand même
 #endif
     Slot mismatch_slot;
+    const bool single = get_num_of_enabled_tools() <= 1; // une seule bobine : pas de numéro (audit du 22/12, n° 78)
+    const bool connecting = map_offered && single;
     const PresetValues preset = preset_values(info, slots);
     for (uint8_t t = 0; t < print_info::max_tools; ++t) {
         if (!info.is_used(t)) {
@@ -2081,7 +2085,7 @@ void ScreenPreview::fill_alerts() {
             wrong_colour = t;
         }
 #endif
-        if (mismatch < 0 && other_material(info, t, slot)) {
+        if (mismatch < 0 && other_material(info, t, slot, connecting)) {
             mismatch = t;
             mismatch_slot = slot;
         }
@@ -2102,12 +2106,22 @@ void ScreenPreview::fill_alerts() {
     string_view_utf8 warnings[5];
     int count = 0;
     if (shortage >= 0) {
-        warnings[count++] = _("Slot %d: %d g needed, about %d g left").formatted(shortage_params, slots[shortage] + 1, int(std::lround(info.grams[shortage])), int(left[slots[shortage]]));
+        const int needed = int(std::lround(info.grams[shortage])), remaining = int(left[slots[shortage]]);
+        warnings[count++] = single ? _("%d g needed, about %d g left").formatted(shortage_params, needed, remaining)
+                                   : _("Slot %d: %d g needed, about %d g left").formatted(shortage_params, slots[shortage] + 1, needed, remaining);
     }
     if (mismatch >= 0) {
         // La matière de la bobine posée sur l'emplacement, pas ce qui est dans la buse (« chargé » se lisait ainsi, 25/11)
-        warnings[count++] = (HAS_TOOLCHANGER() ? _("Head %d: %s in the file, %s spool") : _("Slot %d: %s in the file, %s spool")) // INDX : têtes (IF-05)
-                                .formatted(mismatch_params, slots[mismatch] + 1, info.types[mismatch].data(), mismatch_slot.material.data());
+        const int number = slots[mismatch] + 1;
+        const char *const asked = info.types[mismatch].data();
+        const char *const spool = mismatch_slot.material.data();
+        if (!mismatch_slot.look.filament) {
+            warnings[count++] = single ? _("%s in the file, no spool").formatted(mismatch_params, asked)
+                                       : (HAS_TOOLCHANGER() ? _("Head %d: %s in the file, no spool") : _("Slot %d: %s in the file, no spool")).formatted(mismatch_params, number, asked);
+        } else {
+            warnings[count++] = single ? _("%s in the file, %s spool").formatted(mismatch_params, asked, spool)
+                                       : (HAS_TOOLCHANGER() ? _("Head %d: %s in the file, %s spool") : _("Slot %d: %s in the file, %s spool")).formatted(mismatch_params, number, asked, spool); // INDX : têtes (IF-05)
+        }
     }
 #if HAS_MMU2()
     else if (wrong_colour >= 0) {
@@ -2115,12 +2129,15 @@ void ScreenPreview::fill_alerts() {
         std::array<char, 24> spool_text;
         atelier::family_name(colour, info.tool(wrong_colour).family);
         atelier::spool_name(spool_text, FilamentType::for_tool(VirtualToolIndex::from_raw(slots[wrong_colour])));
-        warnings[count++] = _("Slot %d: %s requested, %s spool").formatted(mismatch_params, slots[wrong_colour] + 1, colour.data(), spool_text.data());
+        warnings[count++] = single ? _("%s requested, %s spool").formatted(mismatch_params, colour.data(), spool_text.data())
+                                   : _("Slot %d: %s requested, %s spool").formatted(mismatch_params, slots[wrong_colour] + 1, colour.data(), spool_text.data());
     }
 #endif
 #if HAS_LOADCELL() && HAS_MMU2()
     if (too_cold >= 0) {
-        warnings[count++] = _("Slot %d: %d° requested, measured minimum %d°").formatted(cold_params, slots[too_cold] + 1, int(preset.nozzle[too_cold]), int(calib::record(slots[too_cold]).min_temperature));
+        const int nozzle = int(preset.nozzle[too_cold]), minimum = int(calib::record(slots[too_cold]).min_temperature);
+        warnings[count++] = single ? _("%d° requested, measured minimum %d°").formatted(cold_params, nozzle, minimum)
+                                   : _("Slot %d: %d° requested, measured minimum %d°").formatted(cold_params, slots[too_cold] + 1, nozzle, minimum);
     }
 #endif
     // OneDrop3D (08/12) : le lit qu'un plateau froid impose, autre que celui du fichier (en dernier). Le plateau posé

@@ -333,19 +333,19 @@ stylo_page::Contenu stylo_page::contenu(const stylo::Vue &v, stylo::Mode mode, b
         return { .texte = N_("Drop the pen in: %s\nLoosen the screw, let the tip rest on the plate, tighten."), .principal = N_("Pen in place"), .pic = P::gravity };
     case Etape::arret_porte: // STYLO-6 : valeurs[0] = 0, aucun stylo monté (origine et mesure, essai sans stylo) : rien à retirer
         if (!v.valeurs[0]) {
-            return { .texte = N_("Door closed: drawing stopped."), .principal = N_("Ok"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
+            return { .texte = N_("Door closed: drawing stopped.\nStart the file again to redo it."), .principal = N_("Ok"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
         }
-        return { .texte = N_("Door closed: drawing stopped.\nRemove the pen."), .principal = N_("Pen removed"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
+        return { .texte = N_("Door closed: drawing stopped.\nRemove the pen, then start the file again."), .principal = N_("Pen removed"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
     case Etape::arret_choc:
         if (!v.valeurs[0]) {
-            return { .texte = N_("Crash detected: drawing stopped."), .principal = N_("Ok"), .tone = Tone::danger, .arret = false };
+            return { .texte = N_("Crash detected: drawing stopped.\nCheck that nothing blocks the head, then start the file again."), .principal = N_("Ok"), .tone = Tone::danger, .arret = false };
         }
-        return { .texte = N_("Crash detected: drawing stopped.\nRemove the pen."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
+        return { .texte = N_("Crash detected: drawing stopped.\nRemove the pen. Check that nothing blocks the head, then start the file again."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
     case Etape::arret_capteur: // audit du 22/12, n° 50
         if (!v.valeurs[0]) {
-            return { .texte = N_("Force sensor silent: drawing stopped."), .principal = N_("Ok"), .tone = Tone::danger, .arret = false };
+            return { .texte = N_("The sensor no longer answers: drawing stopped.\nStart the file again to redo it."), .principal = N_("Ok"), .tone = Tone::danger, .arret = false };
         }
-        return { .texte = N_("Force sensor silent: drawing stopped.\nRemove the pen."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
+        return { .texte = N_("The sensor no longer answers: drawing stopped.\nRemove the pen, then start the file again."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
     case Etape::trajet: // audit du 22/12, n° 47
         return { .texte = N_("The head is moving.\nKeep your hands away."), .attente = true };
     case Etape::decompte: // T175 : la main est encore à la porte ; « Annuler » arrête le départ
@@ -362,11 +362,11 @@ stylo_page::Contenu stylo_page::contenu(const stylo::Vue &v, stylo::Mode mode, b
         return { .texte = v.valeurs[0] ? chaude : froide, .principal = N_("Screw removed"), .pic = P::door_closed, .tone = Tone::warning };
     }
     case Etape::arret_vis:
-        return { .texte = N_("Pen screw not removed: print stopped."), .principal = N_("Ok"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
+        return { .texte = N_("Pen screw not removed: print stopped.\nRemove it, then start again."), .principal = N_("Ok"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
     case Etape::refus_feuille: { // A6 : le calage revient à « Stylo i sur n » ; T185 : « rien senti » dit sa borne (valeurs[1])
-        const char *const haute = N_("The sheet is %d mm higher than expected.\nIs it flat?");
-        const char *const rien = N_("Sheet not felt %d mm below the expected height.\nHas the pen moved?");
-        return { .texte = v.valeurs[0] > 0 ? haute : rien, .principal = N_("Ok"), .pic = P::sheet, .tone = Tone::warning };
+        const char *const haute = N_("The sheet is %d mm higher than expected.\nIs it flat? Check it, then try again.");
+        const char *const rien = N_("Sheet not felt %d mm below the expected height.\nCheck that the pen has not moved, then try again.");
+        return { .texte = v.valeurs[0] > 0 ? haute : rien, .principal = N_("Try again"), .pic = P::sheet, .tone = Tone::warning };
     }
     case Etape::refus_impression: // B1 : le texte de STY-10, d'avant T175
         return { .texte = N_("Pen holder mounted: printing refused.\nRemove it, then start again."), .principal = N_("Ok"), .second = N_("I removed it"), .pic = P::door_open, .tone = Tone::warning, .arret = false };
@@ -403,17 +403,17 @@ stylo_page::Contenu stylo_page::contenu(const stylo::Vue &v, stylo::Mode mode, b
         return { .texte = N_("A pen may still be mounted.\nRemove it before doing anything else."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::warning, .arret = false };
     case Etape::refus_haut:
         // Le bouton dit ce qu'il fait : « Ok » arrêtait l'impression sans prévenir (audit du 22/12, n° 126)
-        return { .texte = N_("The drawing is %d mm too high for the pen.\nMove it in the slicer, then start again."), .principal = N_("Stop print"), .pic = P::sheet, .tone = Tone::danger, .arret = false };
+        return { .texte = N_("The drawing is %d mm too high for the pen.\nMove it on the computer, then start again."), .principal = N_("Stop print"), .pic = P::sheet, .tone = Tone::danger, .arret = false };
     case Etape::refus_atteinte:
-        return { .texte = N_("The drawing is %d mm out of the pen's reach.\nMove it in the slicer, then start again."), .principal = N_("Stop print"), .pic = P::sheet, .tone = Tone::danger, .arret = false };
+        return { .texte = N_("The drawing is %d mm out of the pen's reach.\nMove it on the computer, then start again."), .principal = N_("Stop print"), .pic = P::sheet, .tone = Tone::danger, .arret = false };
     case Etape::refus_rond:
-        return { .texte = N_("The disc is not where expected. Check the base, then try again."), .principal = N_("Ok"), .pic = P::disc, .tone = Tone::warning };
+        return { .texte = N_("The disc is not where expected. Check the base, then try again."), .principal = N_("Try again"), .pic = P::disc, .tone = Tone::warning };
     case Etape::refus_court:
-        return { .texte = N_("The pen does not stick out enough. Pull it out 10 mm, then try again."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
+        return { .texte = N_("The pen does not stick out enough. Pull it out 10 mm, then try again."), .principal = N_("Try again"), .pic = P::pen, .tone = Tone::warning };
     case Etape::refus_degagement:
-        return { .texte = N_("The pen sticks out %d mm. This drawing needs %d. Pull it out further."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
+        return { .texte = N_("The pen sticks out %d mm. This drawing needs %d. Pull it out further."), .principal = N_("Try again"), .pic = P::pen, .tone = Tone::warning };
     case Etape::refus_long:
-        return { .texte = N_("The pen sticks out too far. Push it back up."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
+        return { .texte = N_("The pen sticks out too far. Push it back up."), .principal = N_("Try again"), .pic = P::pen, .tone = Tone::warning };
     case Etape::auto_z: { // T178 : valeurs[0] = 1, premier calage, sans dépassement connu (la descente part de haut)
         const char *const premier = N_("Setting the height.\nThe tip goes down into the pocket.\nFirst time: it takes longer.\nKeep your hands away.");
         const char *const connu = N_("Setting the height.\nThe tip goes down into the pocket.\nKeep your hands away.");
@@ -423,13 +423,13 @@ stylo_page::Contenu stylo_page::contenu(const stylo::Vue &v, stylo::Mode mode, b
         return { .texte = N_("Centering the tip.\nIt touches the disc for about one minute.\nA felt tip may mark it: that is normal.\nKeep your hands away."), .second = N_("Set by hand"), .pic = P::disc, .force = true, .attente = true };
     case Etape::refus_capteur: { // T182c : valeurs[0] = 0 : le rond reste introuvable (R5 : valeurs[1], trouvé trop loin) ;
         // sinon (T185) la borne Z atteinte
-        const char *const rond = N_("Disc not found.\nSetting by hand.");
-        const char *const loin = N_("Disc found far from its expected place.\nSetting by hand.");
-        const char *const capteur = N_("Nothing felt down to Z %d.\nSetting by hand.");
-        return { .texte = v.valeurs[0] ? capteur : v.valeurs[1] ? loin : rond, .principal = N_("Ok"), .pic = v.valeurs[0] ? P::pocket : P::disc, .tone = Tone::warning };
+        const char *const rond = N_("Disc not found.\nThe rest is done by hand.");
+        const char *const loin = N_("Disc far from its usual place.\nThe rest is done by hand.");
+        const char *const capteur = N_("The sensor does not feel the pen.\nThe bed went up as far as it can (Z %d).");
+        return { .texte = v.valeurs[0] ? capteur : v.valeurs[1] ? loin : rond, .principal = N_("Set by hand"), .pic = v.valeurs[0] ? P::pocket : P::disc, .tone = Tone::warning };
     }
     case Etape::refus_refaire:
-        return { .texte = N_("Disc badly measured.\nOk tries again."), .principal = N_("Ok"), .pic = P::disc, .tone = Tone::warning };
+        return { .texte = N_("Disc badly measured.\nThe printer measures it again."), .principal = N_("Try again"), .pic = P::disc, .tone = Tone::warning };
     case Etape::porte_ouvrir: {
         // Capteur de porte absent : l'utilisateur confirme ; sinon, la porte ouverte suffit
         const char *const ouverte = N_("It is open"); // N_() n'est pas un const char * : pas dans un « ? : »
@@ -439,7 +439,7 @@ stylo_page::Contenu stylo_page::contenu(const stylo::Vue &v, stylo::Mode mode, b
         return { .texte = N_("Open the door again.\nThe pen screw would hit it.\nThe rest then follows by itself."), .pic = P::door_closed, .tone = Tone::warning };
     case Etape::porte_stylo:
         // Le bouton nomme ce qu'il déclare : porte ouverte puis « C'est fait » notait la vis retirée (audit du 22/12, n° 45)
-        return { .texte = N_("Pen screw mounted: open the door, or remove the screw."), .principal = N_("Ok"), .second = N_("Screw removed"), .pic = P::door_closed, .tone = Tone::warning, .arret = false };
+        return { .texte = N_("Refused: the pen screw would hit the door.\nOpen the door or remove the screw, then start again."), .principal = N_("Ok"), .second = N_("Screw removed"), .pic = P::door_closed, .tone = Tone::warning, .arret = false };
     case Etape::garder_porte_stylo:
         return { .texte = N_("Is the pen holder staying on?"), .principal = N_("It stays"), .second = N_("I removed it"), .pic = P::door_open, .arret = false };
     case Etape::detecte:
@@ -448,31 +448,31 @@ stylo_page::Contenu stylo_page::contenu(const stylo::Vue &v, stylo::Mode mode, b
         // T181 : valeurs[0] = 0 pendant le zéro (la main loin du stylo), sinon la poussée à atteindre [g] ; valeurs[1] :
         // poussée vue, il faut lâcher (C1 : rien ne part avant). La cellule ne distingue pas une poussée sur la buse
         // d'une poussée sur la pointe (même force, même sens) : le texte le dit
-        const char *const zero = N_("Sensor test.\nDo not touch the pen.");
-        const char *const pousser = N_("Sensor test.\nPush the pen tip up (not the nozzle): %d g.\nThen let go.");
-        const char *const lacher = N_("Sensor test.\nLet go of the tip.");
+        const char *const zero = N_("Do not touch the pen.\nSensor test: first the pen alone.");
+        const char *const pousser = N_("Push the pen tip up.\nSensor test: up to %d g, then let go. The tip, not the nozzle.");
+        const char *const lacher = N_("Let go of the tip.\nSensor test: the push was felt.");
         return { .texte = !v.valeurs[0] ? zero : v.valeurs[1] ? lacher : pousser, .second = N_("Set by hand"), .pic = P::pen, .force = true };
     }
-    case Etape::trop_fort: { // valeurs[1] : le calage à la main suit ; un schéma sans stylo qui sort (audit du 22/12, n° 120)
-        const char *const relevee = N_("Too much pressure: %d g.\nThe tip was raised.");
-        const char *const a_la_main = N_("Too much pressure: %d g.\nThe tip was raised.\nSetting by hand.");
-        return { .texte = v.valeurs[1] ? a_la_main : relevee, .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::danger };
+    case Etape::trop_fort: { // valeurs[1] : le calage à la main suit, le bouton le dit ; un schéma sans stylo qui sort (audit du 22/12, n° 120)
+        const char *const continuer = N_("Continue");
+        const char *const a_la_main = N_("Set by hand");
+        return { .texte = N_("Too much pressure: %d g.\nThe tip was raised."), .principal = v.valeurs[1] ? a_la_main : continuer, .pic = P::pocket, .tone = Tone::danger };
     }
     case Etape::trop_agite:
-        return { .texte = N_("Sensor too noisy: setting by hand.\nNoise %d g for %d g."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
+        return { .texte = N_("The sensor is not steady.\nIt varies by %d g, for a pressure of %d g."), .principal = N_("Set by hand"), .pic = P::pen, .tone = Tone::warning };
     case Etape::cellule_ecartee: {
-        const char *const peu = N_("Sensor ignored: setting by hand.\n%d samples in %d ms.");
-        const char *const figee = N_("Sensor ignored: setting by hand.\nFrozen value.");
-        return { .texte = v.valeurs[0] == 2 ? figee : peu, .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
+        const char *const peu = N_("The sensor answers badly.\n%d readings in %d ms.");
+        const char *const figee = N_("The sensor answers badly.\nIts value no longer changes.");
+        return { .texte = v.valeurs[0] == 2 ? figee : peu, .principal = N_("Set by hand"), .pic = P::pen, .tone = Tone::warning };
     }
     case Etape::refus_course: { // T185 : la borne atteinte (valeurs[0] : mm sous le contact attendu ; R6 : 0, moins d'1 mm),
         // puis la recherche complète
-        const char *const mm = N_("Pen not felt %d mm below the expected contact.\nFull search, sensor test first.");
-        const char *const moins = N_("Pen not felt, less than 1 mm below the expected contact.\nFull search, sensor test first.");
-        return { .texte = v.valeurs[0] ? mm : moins, .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::warning };
+        const char *const mm = N_("Pen not felt %d mm below the expected contact.\nIt may have moved. The sensor test and the search start again.");
+        const char *const moins = N_("Pen not felt, less than 1 mm below the expected contact.\nIt may have moved. The sensor test and the search start again.");
+        return { .texte = v.valeurs[0] ? mm : moins, .principal = N_("Try again"), .pic = P::pocket, .tone = Tone::warning };
     }
     case Etape::refus_pression:
-        return { .texte = N_("Pressure not reached 2 mm past the contact.\nSetting by hand."), .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::warning };
+        return { .texte = N_("Pressure not reached.\nEven 2 mm past the contact: is the pen screw tight?"), .principal = N_("Set by hand"), .pic = P::pocket, .tone = Tone::warning };
     }
     return {};
 }

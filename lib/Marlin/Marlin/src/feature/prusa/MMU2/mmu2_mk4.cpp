@@ -1535,8 +1535,10 @@ void MMU2::ReportError(ErrorCode ec, ErrorSource res) {
     // - may be some combination of MMUAvailable + UseMMU flags and decide based on their state
     // Right now the filtering of MMU_NOT_RESPONDING is done in ReportErrorHook() as it is not a problem if mmu2.cpp
 
-    if (od3d::load_cancel::instance.mmu_error()) {
-        GiveUp(); // OneDrop3D (19/12) : préchargement déjà annulé, « Réessayer » le recommencerait
+    // OneDrop3D (19/12) : préchargement déjà annulé, « Réessayer » le recommencerait ; ou MMU muet et « Annuler » demandé : rien
+    // d'autre n'arrête l'attente (audit du 22/12, n° 24)
+    if (od3d::load_cancel::instance.mmu_error() || (ec == ErrorCode::MMU_NOT_RESPONDING && od3d::load_cancel::requested())) {
+        GiveUp();
         return;
     }
 

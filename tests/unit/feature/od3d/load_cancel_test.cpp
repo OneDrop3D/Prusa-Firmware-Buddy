@@ -227,3 +227,20 @@ TEST_CASE("load_cancel : abandon depuis l'écran d'une erreur du MMU", "[od3d][l
     CHECK_FALSE(s.given_up());
     s.end();
 }
+
+TEST_CASE("load_cancel : filament dans la buse, plus d'annulation mais l'erreur s'abandonne encore (audit du 22/12, n° 26)", "[od3d][load_cancel]") {
+    State s;
+    REQUIRE(s.begin(true, Kind::load));
+    CHECK(s.available());
+    s.loaded();
+    CHECK_FALSE(s.available()); // rétraction de fin : pas de bouton
+    CHECK(s.can_give_up()); // « Non » à la couleur : le filament repart au MMU, qui peut se bloquer
+    s.end();
+
+    REQUIRE(s.begin(true, Kind::load));
+    CHECK(s.request()); // touché juste à la fin du chargement
+    s.loaded();
+    CHECK_FALSE(s.cancelling());
+    CHECK_FALSE(s.requested());
+    s.end();
+}

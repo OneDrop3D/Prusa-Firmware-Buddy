@@ -2,6 +2,11 @@
 
 #include <selftest/fsensor/selftest_fsensors.hpp>
 
+#include <option/has_mmu2.h>
+#if HAS_MMU2()
+    #include <feature/od3d/mmu_usb_od3d.hpp> // OneDrop3D
+#endif
+
 #include <option/has_toolchanger.h>
 #if HAS_TOOLCHANGER()
     #include <module/prusa/toolchanger.h>
@@ -25,6 +30,13 @@ namespace PrusaGcodeSuite {
  *
  */
 void M1981() {
+#if HAS_MMU2()
+    // OneDrop3D (audit du 22/12, n° 23) : ce test coupe le courant du MMU, son firmware peut être en cours d'écriture ; l'écran
+    // le dit avant (fsensor_calibration_allowed)
+    if (od3d::mmu_usb::active()) {
+        return;
+    }
+#endif
     GCodeParser2 parser;
     if (!parser.parse_marlin_command()) {
         return;

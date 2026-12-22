@@ -164,6 +164,8 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     /// OneDrop3D (N4) : vitesse de la poulie du MMU mesurée par M2002 et durée d'un cycle avant / après
     /// (od3d::mmu_speed::Saved), renvoyée au MMU à chaque démarrage
     StoreItem<od3d::mmu_speed::Saved, od3d::mmu_speed::Saved {}, ItemFlag::calibrations, journal::hash("OD3D MMU Speeds")> od3d_mmu_speeds;
+    /// Longueur du tube du MMU avant sa mesure en cours [mm], 0 : aucune à remettre (ptfe_od3d.cpp ; audit du 22/12, n° 89)
+    StoreItem<uint16_t, 0, ItemFlag::calibrations, names::ptfe_before> od3d_ptfe_before;
     /// OneDrop3D (F10) : pointe du filament par emplacement (od3d::tip::Stats), écrite à la fin de chaque impression
     StoreItemArray<od3d::tip::Stats, AnyDefaultConstructor {}, ItemFlag::stats, journal::hash("OD3D Tip Stats"), 8, VirtualToolIndex::count> od3d_tip_stats;
 #endif

@@ -75,8 +75,10 @@ namespace {
 
     /// Ce que fait « Annuler » dans cette phase, pour cette action (même règle que ScreenLoadUnload pour la nôtre)
     CancelBy cancel_by_of(Phase phase, Need need, bool can_stop, Action action) {
+        // MMU muet : rien ne finit seul, « Annuler » vaut à toute étape et pour toute opération (audit du 22/12, n° 24)
+        const bool mmu_silent = lc::instance.can_give_up() && !atelier::mmu_active();
         // F43 : pendant la purge, « Stop » ne finit que la purge (INDX : Purging_unstoppable, sans « Stop »)
-        return cancel_by(need, can_stop, phase == Phase::Purging_stoppable, own_cancel_allowed(need, can_stop, lc::instance.available(), action == Action::unload, waiting_temp(phase)));
+        return cancel_by(need, can_stop, phase == Phase::Purging_stoppable, own_cancel_allowed(need, can_stop, lc::instance.available() || mmu_silent, action == Action::unload && !mmu_silent, waiting_temp(phase)));
     }
 
     /// La demande de nos écrans si elle existe, sinon le mode de Prusa (absent : début d'une commande du MMU, erreur du MMU)

@@ -15,7 +15,8 @@
 ///
 /// Erreur du MMU (19/12, filament bloqué au préchargement : « Réessayer » seulement, puis la même erreur sans fin, imprimante
 /// éteinte) : hors impression, son écran propose aussi « Annuler » (give_up). Le MMU redémarre, seul moyen de quitter son
-/// erreur, et l'opération s'arrête là : sa commande interrompue n'est pas relancée.
+/// erreur, et l'opération s'arrête là : sa commande interrompue n'est pas relancée. MMU muet (câble, carte) : Prusa n'ouvre
+/// aucun écran et attend sans fin ; « Annuler » du bandeau abandonne de même (audit du 22/12, n° 24).
 ///
 /// L'interface demande (request) ; la tâche Marlin décide, aux étapes sûres (requested). Jamais pendant une impression.
 #pragma once
@@ -136,6 +137,12 @@ public:
         stop = {};
         active = allowed;
         return true;
+    }
+
+    /// Le filament est dans la buse : plus rien à annuler, seulement l'abandon depuis une erreur (audit du 22/12, n° 26)
+    void loaded() {
+        kind = Kind::error_only;
+        cancel = false; // demandé trop tard : « Annulation... » restait écrit jusqu'à la fin, filament chargé quand même
     }
 
     /// Fin de l'opération

@@ -980,6 +980,7 @@ void Pause::mmu_load_start_process([[maybe_unused]] Response response) {
             return;
         }
         mark_filament_as_loaded();
+        od3d::load_cancel::instance.loaded(); // OneDrop3D (audit du 22/12, n° 26)
 
         set(LoadState::color_correct_ask);
     } else if (load_type == LoadType::filament_change) {

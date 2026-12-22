@@ -97,6 +97,12 @@ namespace {
         return stop_requested || session::series_cancelled() || planner.draining();
     }
 
+    /// Arrêt demandé, ou « Annuler » sur une erreur du MMU, qui le redémarre : les cycles faits ne disent rien de la vitesse
+    /// (audit du 22/12, n° 25)
+    bool interrupted() {
+        return must_stop() || MMU2::mmu2.State() != MMU2::xState::Active;
+    }
+
 } // namespace
 
 const Measurement &last() {
@@ -176,9 +182,10 @@ Result measure(uint8_t slot) {
         }
     }
     const Choice choice = choose(std::span(done.data(), n));
-    if (must_stop() || !choice.speed) {
+    if (interrupted() || !choice.speed) {
+        const Result result = interrupted() ? Result::stopped : Result::failed;
         set_speed(before); // arrêt, ou erreur à la vitesse de Prusa : rien ne change
-        return finish(must_stop() ? Result::stopped : Result::failed);
+        return finish(result);
     }
 
     // Vérification à la vitesse gardée (celle de Prusa est déjà mesurée)
@@ -189,6 +196,10 @@ Result measure(uint8_t slot) {
         measurement.speed = choice.speed; // vitesse vérifiée, montrée pendant le cycle
         publish();
         const Cycle check = set_speed(choice.speed) ? cycle(slot) : Cycle { .error = true };
+        if (interrupted()) {
+            set_speed(before); // la vitesse enregistrée reste
+            return finish(Result::stopped);
+        }
         const bool ok = passed(check, &done[0], nullptr);
         show_cycle(levels.size(), check, ok);
         if (!ok) {

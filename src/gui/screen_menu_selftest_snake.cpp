@@ -28,6 +28,11 @@
     #include <feature/filament_sensor/filament_sensors_handler_remap.hpp>
 #endif
 
+#include <option/has_mmu2.h>
+#if HAS_MMU2()
+    #include <gui/od3d/screen_mmu_usb_od3d.hpp> // OneDrop3D
+#endif
+
 #include <option/has_tool_offset_sensor.h>
 #if HAS_TOOL_OFFSET_SENSOR()
     #include <feature/tool_offset_calibration/tool_offset_calibration.hpp>
@@ -114,6 +119,12 @@ static bool bypass_dependencies { false };
 namespace {
 
 void do_snake(Action action, PhysicalToolIndex tool) {
+#if HAS_MMU2()
+    if (action == Action::FilamentSensorCalibration && !od3d::fsensor_calibration_allowed()) { // OneDrop3D (audit du 22/12, n° 23)
+        snake_config.reset();
+        return;
+    }
+#endif
     // Reset invocation state so continue_snake sees aborts only from THIS test, not a previous one.
     selftest_invocation::begin();
 

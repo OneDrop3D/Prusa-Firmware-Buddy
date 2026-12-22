@@ -82,6 +82,14 @@ namespace {
 
 } // namespace
 
+bool fsensor_calibration_allowed() {
+    if (mmu_usb::active()) {
+        MsgBoxWarning(_("MMU USB update in progress: this test would cut the MMU power. Finish the update first."), Responses_Ok);
+        return false;
+    }
+    return true;
+}
+
 MI_MMU_USB::MI_MMU_USB()
     : IWindowMenuItem(_("Prepare MMU USB update\nPrinter stops talking to the MMU"), &img::spool_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 

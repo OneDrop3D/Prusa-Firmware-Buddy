@@ -2,6 +2,7 @@
 #include "ptfe_od3d.hpp"
 #include "live_od3d.hpp"
 #include "ptfe_math_od3d.hpp"
+#include "store_od3d.hpp"
 #include <option/has_loadcell.h>
 #if HAS_LOADCELL() // séries de l'assistant (measure_session_od3d.cpp : cellule de charge et MMU)
     #include "measure_session_od3d.hpp"
@@ -28,6 +29,7 @@ namespace {
 
     // Fil de Marlin seulement (measure() et step())
     bool armed = false;
+    bool restore_due = true; ///< une longueur gardée par une mesure coupée est peut-être à remettre (step)
     Tracker tracker;
 
     FilamentSensorState extruder_sensor() {
@@ -60,6 +62,18 @@ namespace {
         return result;
     }
 
+    /// Écrit le registre 0x22 et le relit ; jamais vers un MMU muet, l'attente serait sans fin
+    uint16_t write_register(uint16_t mm) {
+        constexpr uint8_t reg = uint8_t(MMU2::Register::Bowden_Length);
+        MMU2::MMU2 &m = MMU2::mmu2;
+        uint16_t mmu = m.BowdenLength();
+        if (valid_length(mm) && m.State() == MMU2::xState::Active && m.WriteRegister(reg, mm)) {
+            mmu = m.ReadRegister(reg) ? m.GetLastReadRegisterValue() : 0;
+        }
+        last_write_packed = (uint32_t(mm) << 16) | mmu;
+        return mmu;
+    }
+
 } // namespace
 
 Status status() {
@@ -72,12 +86,10 @@ Write last_write() {
 }
 
 uint16_t write_length(uint16_t mm) {
-    constexpr uint8_t reg = uint8_t(MMU2::Register::Bowden_Length);
-    uint16_t mmu = MMU2::mmu2.BowdenLength();
-    if (valid_length(mm) && MMU2::mmu2.WriteRegister(reg, mm)) {
-        mmu = MMU2::mmu2.ReadRegister(reg) ? MMU2::mmu2.GetLastReadRegisterValue() : 0;
+    const uint16_t mmu = write_register(mm);
+    if (mmu == mm) {
+        od3d_store().od3d_ptfe_before.set(0); // plus rien à remettre
     }
-    last_write_packed = (uint32_t(mm) << 16) | mmu;
     return mmu;
 }
 
@@ -96,11 +108,19 @@ Result measure(uint8_t slot) {
     }
 #endif
 
-    const uint16_t before = MMU2::mmu2.BowdenLength();
+    // La longueur d'avant, gardée jusqu'à la fin : coupé ou redémarré en route, le MMU en resterait à 341 mm, le registre est
+    // persistant (audit du 22/12, n° 89)
+    auto &kept = od3d_store().od3d_ptfe_before;
+    if (const uint16_t now = MMU2::mmu2.BowdenLength(); !kept.get() && valid_length(now) && now != min_mm) {
+        kept.set(now);
+    }
+    const uint16_t before = kept.get();
+    restore_due = false;
     // Tout le trajet au-delà de 341 mm se fait lentement : jamais d'erreur « capteur trop tôt », et la poulie est lue
     // pendant l'avance lente. L'avance rapide est celle relue : si le MMU n'a pas pris 341, la distance reste juste.
-    const uint16_t fast = write_length(min_mm);
+    const uint16_t fast = write_register(min_mm);
     if (!valid_length(fast)) {
+        restore_due = true;
         return finish(Result::refused_mmu);
     }
     finish(Result::running);
@@ -123,10 +143,8 @@ Result measure(uint8_t slot) {
         }
     }
     if (o.result != Result::saved) {
-        // Échec : l'ancienne longueur revient (le registre est persistant dans le MMU)
-        if (valid_length(before)) {
-            write_length(before);
-        }
+        // Échec : l'ancienne longueur revient ; MMU qui redémarre (« Annuler » sur son erreur) : dès qu'il répond (step)
+        restore_due = before && write_length(before) != before;
         return finish(o.result, o.measured_mm);
     }
     const uint16_t mmu = write_length(o.saved_mm);
@@ -136,6 +154,11 @@ Result measure(uint8_t slot) {
 void step() {
     if (armed) {
         tracker.sample(MMU2::mmu2.Progress() == ::ProgressCode::FeedingToFSensor, MMU2::mmu2.PulleyPosition(), extruder_sensor() == FilamentSensorState::HasFilament);
+    } else if (restore_due && MMU2::mmu2.State() == MMU2::xState::Active && marlin_server::printer_idle() && !marlin_server::is_processing()) {
+        restore_due = false; // une fois : refusée par le MMU, elle attend le prochain démarrage
+        if (const uint16_t before = od3d_store().od3d_ptfe_before.get()) {
+            marlin_server::enqueue_gcode_printf("M1999 L%u", unsigned(before));
+        }
     }
 }
 

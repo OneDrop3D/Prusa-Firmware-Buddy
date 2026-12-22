@@ -20,6 +20,10 @@
 
 namespace od3d {
 
+/// Faux, avec un message, pendant la mise à jour du MMU par l'USB : la calibration du capteur de filament couperait son
+/// courant en pleine écriture (audit du 22/12, n° 23)
+bool fsensor_calibration_allowed();
+
 /// « Préparer la mise à jour USB du MMU » : refusé pendant une impression ou MMU désactivé
 class MI_MMU_USB final : public IWindowMenuItem {
 public:

@@ -13,6 +13,10 @@
 #include <option/has_toolchanger.h>
 #include <option/has_tool_offset_sensor.h>
 #include <option/has_ht_hotend.h>
+#include <option/has_mmu2.h>
+#if HAS_MMU2()
+    #include <gui/od3d/screen_mmu_usb_od3d.hpp> // OneDrop3D
+#endif
 
 #include "screen_toolhead_settings_fs.hpp"
 #include "screen_toolhead_settings_dock.hpp"
@@ -269,6 +273,11 @@ void MI_CALIBRATE_FILAMENT_SENSORS::update() {
 }
 
 void MI_CALIBRATE_FILAMENT_SENSORS::click(IWindowMenu &) {
+    #if HAS_MMU2()
+    if (!od3d::fsensor_calibration_allowed()) { // OneDrop3D (audit du 22/12, n° 23)
+        return;
+    }
+    #endif
     if (MsgBoxQuestion(_("Perform filament sensors calibration? This discards previous filament sensors calibration."), Responses_YesNo) == Response::No) {
         return;
     }

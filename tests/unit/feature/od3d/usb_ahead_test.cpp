@@ -37,11 +37,13 @@ std::mutex volume; // le verrou de FatFs
 DWORD now = 0; // horloge de FatFs
 size_t heap = 40 * 1024;
 unsigned requests = 0;
+uint32_t clock_us = 0; // 1 ms par demande et 0,5 ms par secteur
 DWORD furthest = 0;
 std::function<void()> during_read; // une autre tâche, pendant la prochaine lecture de plusieurs secteurs
 
 int raw_read(uint8_t *buff, uint32_t sector, uint32_t count) {
     ++requests;
+    clock_us += 1000 + 500 * count;
     furthest = std::max(furthest, sector + count);
     if (!plugged || sector + count > sectors) {
         return RES_ERROR;
@@ -124,6 +126,8 @@ unsigned count(const std::function<void()> &f) {
 namespace marlin_client {
 bool is_printing() { return printing; }
 } // namespace marlin_client
+
+uint32_t ticks_us() { return clock_us; }
 
 extern "C" {
 DSTATUS disk_initialize(BYTE) { return 0; }
@@ -365,4 +369,53 @@ TEST_CASE("Clé par paquets : deux tâches en même temps, une troisième écrit
     b.join();
     c.join();
     CHECK(wrong == 0);
+}
+
+TEST_CASE("Clé où l'on a beaucoup effacé : readdir s'arrête et reprend", "[usb_ahead]") {
+    format(700, 32768);
+    for (int i = 0; i < 700; ++i) {
+        if (i % 100 != 40 && i != 699) { // de longues suites effacées, un fichier de loin en loin
+            f_unlink(name(i).c_str());
+        }
+    }
+    const auto before = list();
+    REQUIRE(before.size() == 8);
+    for (const uint32_t us : { 0u, 1000u, 5000u, 20000u }) {
+        CAPTURE(us);
+        Scope ahead;
+        DIR dir;
+        FILINFO info;
+        std::vector<Entry> after;
+        REQUIRE(f_opendir(&dir, "/") == FR_OK);
+        USBHFatFS.winsect = DWORD(-1);
+        uint32_t longest = 0;
+        int pauses = 0;
+        for (;;) {
+            const uint32_t start = clock_us;
+            FRESULT res;
+            {
+                const od3d::usb_ahead::Slice slice(us + 1);
+                res = f_readdir(&dir, &info);
+            }
+            longest = std::max(longest, clock_us - start);
+            if (res == FR_LOCKED) {
+                REQUIRE(++pauses < 1000);
+                f_stat("/absent.gcode", nullptr); // une autre lecture entre deux
+                continue;
+            }
+            REQUIRE(res == FR_OK);
+            if (!info.fname[0]) {
+                break;
+            }
+            after.push_back({ info.fname, info.fsize, info.fdate, info.ftime });
+        }
+        CHECK(after == before);
+        CHECK(pauses > 0);
+        CHECK(longest <= us + 1 + 3 * 3000); // au plus : un nom long à cheval sur deux paquets, la FAT
+    }
+    // Une autre tâche n'est jamais arrêtée
+    const od3d::usb_ahead::Slice slice(0);
+    task = 2;
+    CHECK(list() == before);
+    task = 1;
 }

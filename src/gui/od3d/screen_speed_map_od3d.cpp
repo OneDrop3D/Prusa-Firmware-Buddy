@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <cmath>
 #include <common/marlin_vars.hpp>
+#include <cstdio>
+#include <feature/od3d/calib_registry_od3d.hpp> // durée de la mesure
 #include <i18n.h>
 #include <img_resources.hpp>
 #include <marlin_client.hpp>
@@ -64,7 +66,8 @@ void ScreenSpeedMap::show_values() {
     const float scale = common_scale(m);
     for (uint8_t a = 0; a < axis_count; ++a) {
         SpeedModel::Axis &axis = model.axes[a];
-        axis_notes[a][0] = '\0';
+        // Jusqu'au résultat : de quelle vitesse à quelle vitesse vont les barres
+        snprintf(axis_notes[a].data(), axis_notes[a].size(), "%d-%d mm/s", int(speed_map::speed_start), int(speed_map::speed_end));
         axis.note_tone = style::Tone::neutral;
         std::array<bool, speed_count> critical {};
         if (finished()) {
@@ -94,13 +97,14 @@ void ScreenSpeedMap::show_values() {
 
 void ScreenSpeedMap::show_info() {
     using speed_map::Status;
-    StringViewUtf8Parameters<12> params;
+    StringViewUtf8Parameters<16> params;
     if (shown_pending) {
         show_note(*this, model.foot, note_text, _("Starting..."), style::Tone::neutral, true);
         return;
     }
     if (shown_running) {
-        show_note(*this, model.foot, note_text, _("Measuring %c axis... %d%%").formatted(params, shown_axis == 0 ? 'X' : 'Y', int(shown_progress)), style::Tone::neutral, true,
+        show_note(*this, model.foot, note_text,
+            _("Measuring %c axis\n%d%%, about %d min left").formatted(params, shown_axis == 0 ? 'X' : 'Y', int(shown_progress), minutes_to_go(calib_registry::entry(calib_registry::Test::speed_map).minutes, shown_progress)), style::Tone::neutral, true,
             int8_t(shown_progress));
         return;
     }
@@ -122,8 +126,8 @@ void ScreenSpeedMap::show_info() {
         // Au-dessus de reliable_speed(), l'accéléromètre ne voit plus la vibration des pas : une barre haute compte, son
         // absence ne prouve rien
         show_note(*this, model.foot, note_text,
-            (any ? _("Colored bars: speeds to avoid. Above %d mm/s, the accelerometer misses some vibrations.")
-                 : _("No critical speed up to %d mm/s, the limit of the accelerometer."))
+            (any ? _("Colored bars: speeds to avoid.\nDo not choose them in the slicer. Above %d mm/s, the measurement is less sure.")
+                 : _("Good: no critical speed.\nChecked up to %d mm/s, the limit of the accelerometer."))
                 .formatted(params, int(speed_map::reliable_speed())),
             style::Tone::ok);
         break;
@@ -135,13 +139,13 @@ void ScreenSpeedMap::show_info() {
         show_note(*this, model.foot, note_text, _("Not while printing."), style::Tone::warning);
         break;
     case Status::hot_nozzle:
-        show_note(*this, model.foot, note_text, _("Let the nozzle cool below 50°C, then start again."), style::Tone::warning);
+        show_note(*this, model.foot, note_text, _("Nozzle too hot.\nWait until it is below 50°C, then start again."), style::Tone::warning);
         break;
     case Status::no_accelerometer:
-        show_note(*this, model.foot, note_text, _("Accelerometer not responding."), style::Tone::danger);
+        show_note(*this, model.foot, note_text, _("Accelerometer not responding.\nCheck its cable and its mount, then start again."), style::Tone::danger);
         break;
     case Status::failed:
-        show_note(*this, model.foot, note_text, _("Measurement failed."), style::Tone::danger);
+        show_note(*this, model.foot, note_text, _("Measurement failed.\nCheck the accelerometer, then start again."), style::Tone::danger);
         break;
     case Status::no_room:
         show_note(*this, model.foot, note_text, _("No room on this axis"), style::Tone::danger);
@@ -164,6 +168,7 @@ void ScreenSpeedMap::update() {
 
     if (revision != shown_revision) {
         shown_revision = revision;
+        model.curve = std::ranges::any_of(speed_map::last().points, [](auto n) { return n > 0; });
         show_values();
     }
 

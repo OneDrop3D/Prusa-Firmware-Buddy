@@ -44,9 +44,7 @@ HomeModel home_base() {
     HomeModel m {};
     m.chrome = { .title = ui::tr(N_("Home")), .nozzle = 215, .bed = 60, .chamber = 35, .network = &img::lan_16x16, .tab = 0 };
     set(m.chrome.clock, "19:43");
-    set(m.temps[0], "215\xC2\xB0");
-    set(m.temps[1], "60\xC2\xB0");
-    set(m.temps[2], "35\xC2\xB0");
+    set(m.temps_sub, "\xC3\x80 temp\xC3\xA9rature");
     m.files_sub = ui::raw("USB");
     m.file = HomeModel::File::no_file; // la case montre la scène du thème
     m.scene = true;
@@ -129,9 +127,13 @@ ExampleList display_list() {
     l.items = {
         title(N_("Appearance")),
         line(&img::home_shape_16x16, "Th\xC3\xA8me", "Ferrari", ui::Accessory::chevron),
-        line(&img::preheat_white_16x16, "Luminosit\xC3\xA9 de l'\xC3\xA9" "cran", "80 %"),
+        line(&img::preheat_white_16x16, "Luminosit\xC3\xA9 de l'\xC3\xA9"
+                                        "cran",
+            "80 %"),
         title(N_("Use")),
-        line(&img::info_16x16, "Veille\nL'\xC3\xA9" "cran s'\xC3\xA9teint au bout de 10 min", nullptr, ui::Accessory::toggle_on),
+        line(&img::info_16x16, "Veille\nL'\xC3\xA9"
+                               "cran s'\xC3\xA9teint au bout de 10 min",
+            nullptr, ui::Accessory::toggle_on),
         line(&img::speed_16x16, "Changement de page", "Rapide"),
     };
     l.items[5].row.edited = true;

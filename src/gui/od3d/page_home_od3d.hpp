@@ -65,7 +65,7 @@ struct HomeModel {
     bool no_thumb = false; ///< le fichier n'a pas de vignette à montrer (ou la clé est à l'impression) : la case comme sans fichier
     bool scene = false; ///< sans vignette, la case montre l'illustration du thème ; Classique : l'aplat et l'icône du dossier
     ui::Text files_sub {}; ///< « Clé USB » ou « Sans clé »
-    std::array<std::array<char, 8>, 3> temps {}; ///< « 215° » de la buse, du plateau, de la chambre (« --° »)
+    std::array<char, 24> temps_sub {}; ///< « Buse 45/230° » (chauffe), « À température », « Encore chaud », « Chauffe éteinte »
 };
 
 // ---- Géométrie : la même pour le dessin et pour les cibles ----

@@ -96,7 +96,6 @@ private:
     TabBar tabs;
 
     std::array<Slot, VirtualToolIndex::count> slots {}; ///< ce que montrent les bobines
-    Temps shown_temps;
     bool usb_inserted;
     bool event_in_progress = false;
     uint32_t facts_ms = 0; ///< dernière recherche de la durée et du poids

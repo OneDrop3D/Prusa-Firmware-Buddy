@@ -103,20 +103,6 @@ namespace {
                                       .look = ui::Look::primary },
             ui::state(m.chrome.focus, HomeModel::tag_print, m.printing || m.file != HomeModel::File::no_usb));
     }
-
-    /// Carte « Températures » : le titre, puis buse, plateau et chambre avec leurs icônes (comme l'en-tête)
-    void temps_card(ui::Canvas &c, Rect16 r, const HomeModel &m, ui::State st) {
-        if (!c.touches(r)) {
-            return;
-        }
-        ui::body(c, r, ui::skin(ui::Look::card, st, c.ground()));
-        const Rect16 lines = layout::centered(r, r.Width() - 2 * style::pad, style::line_h(style::font_title) + style::line_h(style::font_body));
-        const ui::Text title = ui::tr(N_("Temperatures"));
-        ui::label(c, layout::top(lines, style::line_h(style::font_title)), title, ui::fit(c, title, lines.Width()), style::text_strong);
-        const ui::IconValue items[] = { { &img::nozzle_16x16, ui::raw(m.temps[0].data()) }, { &img::heatbed_16x16, ui::raw(m.temps[1].data()) },
-            { &img::enclosure_16x16, ui::raw(m.temps[2].data()) } };
-        ui::icon_values(c, layout::bottom(lines, style::line_h(style::font_body)), items, style::text_soft);
-    }
 } // namespace
 
 void draw_home(ui::Canvas &c, const HomeModel &m) {
@@ -132,7 +118,9 @@ void draw_home(ui::Canvas &c, const HomeModel &m) {
     }
     file_card(c, m);
     ui::tile(c, home_bottom(0), { .icon = &img::folder_full_16x16, .title = ui::tr(N_("Files")), .subtitle = m.files_sub }, ui::state(m.chrome.focus, HomeModel::tag_files));
-    temps_card(c, home_bottom(1), m, ui::state(m.chrome.focus, HomeModel::tag_temps));
+    // Les valeurs sont dans l'en-tête, juste au-dessus : ici, ce qui se passe
+    ui::tile(c, home_bottom(1), { .icon = &img::temperature_16x16, .tile = style::tile_heat, .title = ui::tr(N_("Temperatures")), .subtitle = ui::raw(m.temps_sub.data()) },
+        ui::state(m.chrome.focus, HomeModel::tag_temps));
     ui::tile(c, home_bottom(2), { .icon = &img::calibrate_white_16x16, .tile = style::tile_motion, .title = ui::tr(N_("Control")), .subtitle = ui::tr(N_("Axes")) },
         ui::state(m.chrome.focus, HomeModel::tag_control, m.control_enabled));
 }

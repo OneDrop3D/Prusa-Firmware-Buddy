@@ -17,9 +17,11 @@
 #include <common/marlin_server_shared.h>
 #include <common/marlin_vars.hpp>
 #include <common/thumbnail_sizes.hpp>
+#include <cmath>
 #include <cstring>
 #include <ctime>
 #include <DialogHandler.hpp>
+#include <feature/chamber/chamber.hpp>
 #include <feature/od3d/crash_od3d.hpp>
 #include <feature/prusa/MMU2/mmu2_state.h>
 #include <gui.hpp>
@@ -100,7 +102,7 @@ namespace {
         && calm(layout::spool_parts(home_spool(4, 5, true), style::radius_for(home_spool(4, 5, true).Height()), false).label));
     static_assert(calm(layout::bottom(home_mmu, style::gap_s + style::line_h(style::font_body))));
     static_assert(calm(home_text) && calm(home_long_name), "textes de la carte du fichier");
-    static_assert(calm(tile_text(home_bottom(0))) && calm(tile_text(home_bottom(2))) && calm(layout::centered(home_bottom(1), home_bottom(1).Width() - 2 * style::pad, style::line_h(style::font_title) + style::line_h(style::font_body))), "cartes du bas");
+    static_assert(calm(tile_text(home_bottom(0))) && calm(tile_text(home_bottom(1))) && calm(tile_text(home_bottom(2))), "cartes du bas");
 
     // Disposition : les corps dans la page, leurs anneaux sans se toucher
     static_assert(home_mmu.Right() == style::page.Right() && home_spool(4, 5, true) == layout::column(home_spool_band, 6, 4, style::gap_s), "5 bobines et « MMU > » : 6 colonnes égales");
@@ -445,20 +447,38 @@ void ScreenHome::update_spools(bool all) {
 
 void ScreenHome::update_temps() {
     const Temps t = Temps::read();
-    if (t == shown_temps && model.temps[0][0]) {
-        return;
-    }
-    shown_temps = t;
-    const int16_t values[] = { t.nozzle, t.bed, t.chamber };
-    for (size_t i = 0; i < model.temps.size(); ++i) {
-        // Négatif : pas encore mesuré (Marlin démarre à -1) ou chambre sans capteur
-        if (values[i] < 0) {
-            strlcpy(model.temps[i].data(), "--\xC2\xB0", model.temps[i].size());
-        } else {
-            snprintf(model.temps[i].data(), model.temps[i].size(), "%d\xC2\xB0", std::min<int>(values[i], 999));
+    struct Heater {
+        const char *name;
+        int current, target;
+    };
+    const Heater heaters[] = {
+        { N_("Nozzle"), t.nozzle, nozzle_shown().target },
+        { N_("Bed"), t.bed, int(marlin_vars().target_bed.get()) },
+        { N_("Chamber"), t.chamber, int(std::lround(static_cast<float>(buddy::chamber().effective_target_temperature().value_or(0)))) },
+    };
+    // Ce qui chauffe et en est le plus loin ; la régulation à 2 °C près n'est pas une chauffe
+    const Heater *heating = nullptr;
+    bool on = false, hot = false;
+    for (const Heater &h : heaters) {
+        on |= h.target > 0;
+        hot |= h.current > 45 && h.current - h.target > 5 && &h != &heaters[2]; // 45 °C : le seuil de l'écran Températures
+        if (h.current >= 0 && h.target - h.current > 2 && (!heating || h.target - h.current > heating->target - heating->current)) {
+            heating = &h;
         }
     }
-    mark(home_bottom(1));
+    decltype(model.temps_sub) text {};
+    StringBuilder sb(text);
+    if (heating) {
+        sb.append_string_view(_(heating->name));
+        sb.append_printf(" %d/%d\xC2\xB0", heating->current, heating->target);
+    } else {
+        sb.append_string_view(hot ? _("Still hot") : on ? _("At temperature")
+                                                        : _("Heating off"));
+    }
+    if (text != model.temps_sub) {
+        model.temps_sub = text;
+        mark(home_bottom(1));
+    }
 }
 
 void ScreenHome::update_control() {

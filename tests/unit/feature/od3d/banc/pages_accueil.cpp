@@ -36,9 +36,7 @@ HomeModel base() {
     HomeModel m {};
     m.chrome = { .title = ui::tr(N_("Home")), .nozzle = 215, .bed = 60, .chamber = 35, .network = &img::lan_16x16, .tab = 0 };
     set(m.chrome.clock, "19:43");
-    set(m.temps[0], "215\xC2\xB0");
-    set(m.temps[1], "60\xC2\xB0");
-    set(m.temps[2], "35\xC2\xB0");
+    set(m.temps_sub, "\xC3\x80 temp\xC3\xA9rature");
     m.files_sub = ui::tr(N_("USB drive"));
     m.file = HomeModel::File::file;
     m.name = ui::raw("Cube_0.2mm_PLA_COREONE_2h14m");
@@ -86,8 +84,7 @@ HomeModel example_indx() {
     m.file = HomeModel::File::no_usb;
     m.facts = {};
     m.files_sub = ui::tr(N_("No USB drive"));
-    m.temps[2] = {};
-    set(m.temps[2], "--\xC2\xB0");
+    set(m.temps_sub, "Encore chaud");
     m.chrome.focus = HomeModel::tag_temps;
     return m;
 }
@@ -111,6 +108,7 @@ HomeModel example_mmu_starting() {
         s.enabled = false;
     }
     m.mmu_enabled = false;
+    set(m.temps_sub, "Plateau 100/110\xC2\xB0");
     m.file = HomeModel::File::no_file;
     m.facts = {};
     m.scene = false;

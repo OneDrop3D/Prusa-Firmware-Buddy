@@ -64,6 +64,14 @@ namespace {
     constexpr float chart_t0 = expansion_t0, chart_t1 = expansion_t1; ///< axe des températures du graphique [°C]
     constexpr float at_c = 250.f; ///< écart montré à cette température (PETG, ABS)
 
+    /// La pente en cache est celle de la buse montée au dernier palpage : relue à l'ouverture de l'écran et de la page des
+    /// réglages (audit du 22/12, n° 107) ; pas pendant une impression, le Z changerait d'un coup
+    void reread_slope() {
+        if (!marlin_client::is_printing()) {
+            comp::reload();
+        }
+    }
+
     bool rejected(ne::Status s) {
         return s == ne::Status::spread || s == ne::Status::residual || s == ne::Status::slope;
     }
@@ -175,6 +183,7 @@ ScreenNozzleExpansion::ScreenNozzleExpansion()
     , chart(this, expansion_chart())
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
+    reread_slope();
     model.foot.lines = expansion_lines;
     model.foot.buttons[1] = { .label = ui::tr(N_("Prusa model")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline };
     model.slope = { .label = ui::raw(title_buf.data()), .value = ui::raw(slope_buf.data()), .sub = ui::raw(prusa_buf.data()), .big = true };
@@ -353,7 +362,9 @@ void ScreenNozzleExpansion::windowEvent(window_t *sender, GUI_event_t event, voi
 // ---- Réglages › Fonctions OneDrop3D › Température de la buse ----
 
 MI_NOZZLE_EXPANSION::MI_NOZZLE_EXPANSION()
-    : IWindowMenuItem(_("Measure the expansion\nProbes the bed from 170 to 260°C"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : IWindowMenuItem(_("Measure the expansion\nProbes the bed from 170 to 260°C"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {
+    reread_slope(); // cette ligne est construite à l'ouverture de la page « Température de la buse »
+}
 
 void MI_NOZZLE_EXPANSION::click(IWindowMenu &) {
     open_screen<ScreenNozzleExpansion>();

@@ -236,8 +236,9 @@ coupés depuis : `HOME_AFTER_DEACTIVATE`), maillage de la séance stylo encore d
 depuis) et zone du nouveau dessin dans la zone mesurée : une seule question, « Même base, nouvelle feuille ? Ni origine
 ni mesure du plateau. » ; « Même base » : pas d'origine ni de mesure, on commence à « Posez la base » ; « Base
 déplacée » : tout est refait. Le calage du stylo, lui, se refait toujours (Z, et X/Y par le capteur). L'origine X/Y
-n'est sautée que si X et Y sont à « origine précise » (`AxisHomeLevel::full`) : après un arrêt (Prusa les marque sans
-origine) ou un `M2022 H1` (T187f, relecture S2 : X et Y passent à « origine imprécise »), « Même base » fait retirer le
+n'est sautée que si X et Y sont à « origine précise » (`AxisHomeLevel::full`) ; depuis le 22/12, leurs moteurs restent tenus
+à la fin d'un tracé (Prusa les coupait, et l'origine était refaite à chaque dessin malgré la question) jusqu'à la veille.
+Après un arrêt (Prusa les marque sans origine), une coupure des moteurs ou un `M2022 H1` (T187f, relecture S2 : X et Y passent à « origine imprécise »), la question dit « Origine X et Y refaite, pas de mesure du plateau. », et « Même base » fait retirer le
 stylo (E1), puis `G28 X Y`, qui les remet à « précise ». Sur la CORE One, rien d'autre ne demande « précise ».
 
 Sûreté (crochets dans le code de Prusa, une ligne chacun) :
@@ -395,13 +396,14 @@ règle de la porte suit donc la vis :
 - **la vis** (`OD3D Stylo Vis`, mémorisé comme le porte-stylo, Oui au départ : le sens sûr) passe à Oui dès qu'un stylo
   est monté (« Stylo en place », sa vis serrée ; par gravité, quand la tête va au-dessus de la poche) et à Non seulement
   quand l'utilisateur confirme l'avoir retirée : à la fin d'un dessin (« Retirez le stylo et sa vis. », un seul bouton,
-  « Stylo et vis retirés », C3), avant une impression 3D (« Retirez la vis du stylo. », « C'est fait »), ou en déclarant
+  « Stylo et vis retirés », C3 ; après un essai sans stylo, « Retirez la vis du stylo. », « Vis retirée »), avant une impression 3D (« Retirez la vis du stylo. », « C'est fait »), ou en déclarant
   le porte-stylo retiré (« Je l'ai retiré », « Non » à « Le porte-stylo reste-t-il monté ? » ; le test du doigt est alors
-  oublié aussi, C1). Retirer un stylo seul (E1, E10, E12) ne la retire pas ;
+  oublié aussi, C1). Retirer un stylo seul (E1, E10, E12) ne la retire pas ; déclarer le porte-stylo monté la remet à Oui
+  (il revient peut-être avec elle, 22/12) ;
 - **en mode stylo** (vis montée) : la zone avant (`zone_avant_porte`, 138 mm) et les règles de T171 et T172 ci-dessous
   restent ;
 - **hors du mode stylo, vis montée** (porte-stylo déclaré monté) : butée avant porte fermée, origine refusée porte fermée
-  hors d'une impression (« Vis du stylo montée : ouvrez la porte, ou retirez la vis. », « Ok », « C'est fait »), reprise
+  hors d'une impression (« Vis du stylo montée : ouvrez la porte, ou retirez la vis. », « Ok », « Vis retirée »), reprise
   refusée porte fermée ;
 - **vis retirée** : plus aucune règle de porte hors du mode stylo, ni butée, ni attente, ni pause : l'origine se fait porte
   fermée.
@@ -606,6 +608,14 @@ de la tare d'un appui ; au-dessus de la limite, le bouton qui monte le plateau n
 appui : arrêt, remontée de 1 mm, « Trop de pression ». Le palpage automatique approche aussi en un mouvement
 surveillé jusqu'à 2 mm au-dessus du contact attendu, et chaque toucher du rond est un mouvement ; seule la passe fine
 (0,01 mm, §5 bis) reste par pas.
+
+**Audit du 22/12.** Entre deux étapes, l'écran dit « La tête se déplace. Gardez les mains à distance. » (`Etape::trajet`) au
+lieu de garder l'étape finie et ses boutons ; le calage automatique s'affiche avant son trajet, et une demande faite pendant
+lui compte. Cellule qui se tait pendant un mouvement surveillé, ou morte quand on demande un pas : arrêt comme avant, mais
+dit (« Capteur de force muet : tracé arrêté. », `Etape::arret_capteur`). « Trop de pression » dit quand la suite est à la main ;
+trois contacts impossibles de suite sur le rond aussi (« Rond introuvable. Calage à la main. »). « Elle touche » et
+« Confirmer » attendent la fin d'un pas ; une touche au bout de sa course est grisée. La force s'affiche sans signe. La vitesse
+choisie à l'écran tient jusqu'à la fin du dessin (elle revenait à 100 % à chaque stylo).
 
 **Essai à blanc (STY-04).** « Essai sans stylo » demande d'abord « Essai sans stylo. La bague doit être vide : la buse
 passe à 65 mm de la feuille. » (« La bague est vide » ou « Retour »). L'essai se joue comme un stylo qui dépasse de

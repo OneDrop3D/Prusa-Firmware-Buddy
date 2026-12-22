@@ -375,7 +375,10 @@ void ScreenMusic::windowEvent(window_t *sender, GUI_event_t event, void *param) 
         } else if (tag == tag_play) {
             play();
         } else if (tag == tag_stop) {
-            music::request_stop();
+            // Morceau déjà fini, « Stop » pas encore éteint : la demande arrêterait le suivant (audit du 22/12, n° 159)
+            if (music::is_playing() || (pending && music::run_count() == runs_at_request)) {
+                music::request_stop();
+            }
         } else if (tag == tag_after_print) {
             const bool on = !od3d_store().od3d_music_at_print_end.get();
             od3d_store().od3d_music_at_print_end.set(on);

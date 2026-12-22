@@ -93,12 +93,17 @@ namespace {
         perf::note(perf::Step::ahead, work_start_ms, work_us, {});
         bool next = result == Result::done;
         if (result == Result::unreadable) {
+            perf::note_prep(perf::Prep::unreadable);
             next = ++unreadable >= 2 && work->big; // le petit : gardé sans image au prochain essai (give_up)
             retry(retry_ms);
         } else if (result == Result::refused) {
+            perf::note_prep(perf::Prep::refused);
             retry(std::clamp(wait_ms * 2, retry_ms, retry_max_ms));
         } else {
             wait_ms = 0;
+            if (work->written) {
+                perf::note_prep(work->pictured ? perf::Prep::kept : perf::Prep::no_image);
+            }
         }
         if (next) {
             unreadable = 0;
@@ -144,6 +149,7 @@ namespace {
         const size_t read_buffer = fits(big, 4096, reserve) ? 4096 : 1024;
         void *block = fits(big, read_buffer, file && !printing ? reserve_wanted : reserve) ? malloc_fallible(block_bytes(big)) : nullptr;
         if (!block) {
+            perf::note_prep(perf::Prep::no_heap);
             retry(retry_ms);
             return false;
         }
@@ -207,6 +213,9 @@ void gui_step() {
         stop = true; // peut-être un fichier remplacé ou une autre clé : repris au tour suivant
     }
     if (stop) {
+        if (work) {
+            perf::note_prep(perf::Prep::stopped);
+        }
         release();
         unreadable = 0;
         return;

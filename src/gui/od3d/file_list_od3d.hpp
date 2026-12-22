@@ -35,8 +35,13 @@ uint32_t version(); ///< change quand la liste change (relue, clé retirée)
 /// Une tranche de lecture (~8 ms) si la liste manque ou a changé ; true : encore du travail. shown : quelqu'un l'attend à
 /// l'écran, lue même pendant une impression (comme avant)
 bool step(bool shown = false);
+/// Pour un écran qui s'ouvre : lue tout de suite si elle tient en ms (sinon une tranche) ; true : encore du travail
+bool read_for(int32_t ms);
+/// Lecture avant un premier dessin (~40 fichiers, estimé) : au-delà, l'écran dit qu'il attend
+inline constexpr int32_t first_draw_ms = 30;
 
 std::optional<Item> at(int i); ///< dossiers d'abord, puis du plus récent au plus ancien ; valable jusqu'au prochain step()
+FileSort::EntryRef entry(const Item &item); ///< pour une LazyDirView
 int kept(); ///< entrées gardées (0 à max_kept)
 int total(); ///< entrées du dossier
 
@@ -49,6 +54,14 @@ bool latest(std::span<char> path, std::span<char> name);
 uint16_t usb_mount();
 /// Change à chaque fichier envoyé ou effacé par le réseau ou par un G-code
 uint32_t usb_changes();
+
+/// Écran bleu « Out of heap memory » du 25/11, juste après un envoi de PrusaSlicer : les caches de l'interface ne
+/// prennent le tas ni pendant un transfert réseau (TLS de Connect, PrusaLink, fichier qui s'écrit), ni s'il n'en
+/// resterait pas heap_reserve. Prusa dimensionne son réseau pour son tas d'origine (~76 Ko libres) ; le TLS de Connect
+/// (poignée de main, certificats) et un transfert en prennent une vingtaine de Ko, plus les fichiers ouverts (~1 Ko
+/// chacun, pris sans repli) : 32 Ko leur restent toujours.
+inline constexpr size_t heap_reserve = 32 * 1024;
+inline constexpr size_t few_reserve = 24 * 1024; ///< pour les blocs de moins de 2 Ko
 
 /// Fenêtre de dossier prise au tas : pour la liste, et pour la grille au-delà des entrées gardées ou dans un sous-dossier
 class Window final : public LazyDirViewBase {

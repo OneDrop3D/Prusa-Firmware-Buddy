@@ -57,7 +57,9 @@ namespace {
         return n;
     }
 
-    enum class Dropped : uint8_t { yes, newer, none };
+    enum class Dropped : uint8_t { yes,
+        newer,
+        none };
 
     /// Efface le plus ancien fichier gardé hors de keep, s'il n'est pas plus récent que limit
     Dropped drop_oldest(bool big, std::span<const uint32_t> keep, uint32_t limit) {

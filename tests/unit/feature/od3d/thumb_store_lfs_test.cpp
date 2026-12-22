@@ -310,7 +310,10 @@ struct FakeUsb {
 } usb;
 
 struct FakeSource {
-    enum class Step : uint8_t { more, done, no_image, unreadable };
+    enum class Step : uint8_t { more,
+        done,
+        no_image,
+        unreadable };
     FakeSource(size_t, std::span<thumb::Cell>) {}
     int calls = 0;
     bool begin(const char *) { return usb.opens; }

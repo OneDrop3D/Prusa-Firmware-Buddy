@@ -126,6 +126,8 @@ namespace {
             return N_("No room on this axis");
         case music::Status::no_memory:
             return N_("Not enough memory, try again later.");
+        case music::Status::no_home:
+            return N_("Homing impossible");
         }
         return nullptr;
     }

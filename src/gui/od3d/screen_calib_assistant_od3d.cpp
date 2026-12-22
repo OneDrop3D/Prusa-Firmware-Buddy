@@ -124,6 +124,7 @@ namespace {
         uint16_t checks_at_request = 0;
         uint8_t skip_index = 0xff; ///< étape passée (« Passer »), redemandé tant qu'elle n'a pas commencé
         uint16_t skip_runs = 0; ///< série de cette étape
+        uint8_t page = 0; ///< page des tuiles : gardée au retour de l'écran d'un test (audit du 22/12, n° 99)
     };
     Flow flow;
 
@@ -1678,18 +1679,18 @@ void ScreenCalibAssistant::show() {
     if (const uint16_t step = uint16_t(p.runs << 8 | p.index); series && p.running && step != followed) {
         followed = step; // une étape commence : sa page, une fois (on peut en regarder une autre ensuite)
         for (size_t i = 0; i < shown; ++i) {
-            page = entries[tile_entry[i]].test == p.step.test ? uint8_t(i / per_page) : page;
+            flow.page = entries[tile_entry[i]].test == p.step.test ? uint8_t(i / per_page) : flow.page;
         }
     }
-    page = std::min<uint8_t>(page, pages - 1);
-    const size_t first = size_t(page) * per_page;
-    if (wide != info_wide || shown != tests_shown || lines != model.info_lines || page != shown_page) {
+    flow.page = std::min<uint8_t>(flow.page, pages - 1);
+    const size_t first = size_t(flow.page) * per_page;
+    if (wide != info_wide || shown != tests_shown || lines != model.info_lines || flow.page != shown_page) {
         info_wide = wide;
         tests_shown = shown;
-        shown_page = page;
+        shown_page = flow.page;
         model.info_lines = lines;
         model.tile_count = uint8_t(std::min<size_t>(shown - first, per_page));
-        model.page = page;
+        model.page = flow.page;
         model.pages = pages;
         for (uint8_t i = 0; i < AssistantModel::cells; ++i) {
             const bool turn = pages > 1 && i == assistant_turn;
@@ -1907,7 +1908,7 @@ void ScreenCalibAssistant::show() {
 void ScreenCalibAssistant::turn_page(int by) {
     const uint8_t pages = assistant_pages(tests_shown);
     if (!info_wide && pages > 1) {
-        page = uint8_t((page + pages + by) % pages);
+        flow.page = uint8_t((flow.page + pages + by) % pages);
         show();
     }
 }
@@ -1921,7 +1922,7 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
         return;
     }
     if (tag >= tag_body && tag - tag_body < model.tile_count) {
-        const Entry &e = entries[tile_entry[size_t(page) * assistant_per_page(tests_shown) + (tag - tag_body)]];
+        const Entry &e = entries[tile_entry[size_t(flow.page) * assistant_per_page(tests_shown) + (tag - tag_body)]];
         if (!e.automatic) {
 #if HAS_LOADCELL() && HAS_MMU2() // INDX : aucun test à la main (tous de la série « Chauffe »)
             // Tests à la main : l'écran de la mesure, lancée par l'utilisateur (accélération du filament N-04, avec la

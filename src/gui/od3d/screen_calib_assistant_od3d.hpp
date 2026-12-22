@@ -104,7 +104,6 @@ private:
     /// une ligne au-dessus des tuiles (proposition, série en cours, bilan)
     bool info_wide = false;
     size_t tests_shown = size_t(-1); ///< tests montrés, toutes pages : calibration rapide, les essentiels seulement (premier show() : à poser)
-    uint8_t page = 0;
     uint8_t shown_page = 0xff;
     uint16_t followed = 0xffff; ///< étape de la série dont la page a été montrée
 };

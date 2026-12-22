@@ -1235,6 +1235,17 @@ namespace {
         }
     }
 
+    /// « Refaire les échecs » : chacun comme son « Réessayer » (retry_mask) ; 0 : aucun échec dans cette session
+    uint32_t failed_mask() {
+        uint32_t mask = 0;
+        for (const Entry &e : entries) {
+            if ((flow.session & flow.started & test_bit(e.test)) && e.automatic && assistant::result(e.test) == Result::failed) {
+                mask |= calib_registry::retry_mask(e.test, flow.started, assistant::result);
+            }
+        }
+        return mask;
+    }
+
     /// Bilan : réussites, échecs, puis les gains principaux en une ligne. brief : le compte, pour les lignes de l'écran ; le
     /// bilan complet s'ouvre par « Voir le bilan »
     void build_summary(Writer &w, bool brief = false) {
@@ -2018,7 +2029,7 @@ void ScreenCalibAssistant::show() {
         s = { N_("It's done") };
         break;
     case Stage::summary:
-        s = { nullptr, N_("See the summary"), N_("Close") }; // « Fermer » : un repli, en dernière colonne comme avant la série
+        s = { failed_mask() ? static_cast<const char *>(N_("Redo the failed ones")) : nullptr, N_("See the summary"), N_("Close"), !printing }; // « Fermer » : un repli, en dernière colonne comme avant la série
         break;
     }
     // Libellés posés au changement d'étape seulement ; un bouton sans libellé est caché
@@ -2202,7 +2213,11 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
         }
         break;
     case Stage::summary:
-        if (tag == tag_b) {
+        if (tag == tag_a) {
+            if (const uint32_t mask = failed_mask()) {
+                start_session(flow.session, mask, false);
+            }
+        } else if (tag == tag_b) {
             // Le bilan complet : gains, raisons des échecs, alertes (la ligne de l'écran n'en montre que le compte)
             const std::span<char> summary = message_text(); // + la raison d'un échec du tube PTFE et de la dilatation de la buse, l'alerte des ventilateurs
             Writer w(summary);

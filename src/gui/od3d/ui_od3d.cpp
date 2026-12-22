@@ -1047,8 +1047,12 @@ void header(Canvas &c, const Chrome &ch) {
         } else if (ch.island.kind != island::Kind::none) {
             island_pill(c, p.island, ch, state(ch.focus, tag_island));
         } else {
-            // Gras s'il tient, sinon la petite police, puis « ... » (HeaderTitle)
-            label(c, p.title, ch.title, fit(c, ch.title, p.title.Width()), style::text);
+            // Trop long pour la grande police : la petite, doublée d'un point (grasse aussi), puis « ... »
+            const style::FontRole f = fit(c, ch.title, p.title.Width());
+            label(c, p.title, ch.title, f, style::text);
+            if (f != style::font_title) {
+                label(c, Rect16(int16_t(p.title.Left() + 1), p.title.Top(), p.title.Width(), p.title.Height()), ch.title, f, style::text);
+            }
         }
         const Skin t = skin(Look::card, state(ch.focus, tag_temps), c.ground());
         body(c, p.temps, t);

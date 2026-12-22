@@ -192,36 +192,39 @@ bool jusqua(Page *page, double max_ms, const F &fini) {
 
 bool liste_prete() { return file_list::state() == file_list::State::ready; }
 
-/// ScreenFiles : la vraie FolderPage, menée comme load(), fill(), follow_folder(), scroll_to() et show_aim()
+/// ScreenFiles : la vraie FolderPage, menée comme load(), fill(), show_aim(), follow_folder() et scroll_to()
 struct Grille : Page {
     FolderPage folder;
     int first = 0, vise = -1;
-    bool lecture = false, illisible = false, attend_liste = false;
+    bool attente = false; ///< « Chargement » à l'écran
     uint32_t liste_vue = 0;
     double noms_ms = 0; ///< premier dessin avec les noms
 
-    bool complete() const override { return !lecture && !illisible && vise < 0 && regardees(); }
+    bool complete() const override { return !attente && vise < 0 && regardees(); }
 
     void load(bool retour) {
-        const FolderPage::State etat = folder.open("/usb", retour);
-        attend_liste = etat == FolderPage::State::reading || folder.listed();
+        folder.open("/usb", retour);
         liste_vue = file_list::version();
-        lecture = etat == FolderPage::State::reading;
-        illisible = etat == FolderPage::State::unreadable;
-        if (etat == FolderPage::State::ready) {
-            vise = grid::clamp_first(folder.total() - 1, 2, 2, first);
+        vise = vise < 0 ? first : vise;
+        if (!montre_vise()) {
+            attente = true;
+            first = 0;
+            fill();
+        }
+    }
+
+    bool montre_vise() {
+        if (folder.state() == FolderPage::State::ready) {
+            vise = grid::clamp_first(folder.total() - 1, 2, 2, vise);
             if (folder.show(vise)) {
-                first = vise;
-                vise = -1;
-            } else {
-                lecture = true;
+                first = std::exchange(vise, -1);
+                attente = false;
+                fill();
+                return true;
             }
         }
-        if (lecture || illisible) {
-            folder.show_none();
-            first = 0;
-        }
-        fill();
+        gui_reset_loop_timer();
+        return false;
     }
 
     void fill() {
@@ -240,7 +243,7 @@ struct Grille : Page {
             }
         }
         montre();
-        if (!lecture && !illisible && !noms_ms) {
+        if (!attente && !noms_ms) {
             noms_ms = ms();
         }
         fige_ms_hors_page();
@@ -259,32 +262,16 @@ struct Grille : Page {
     }
 
     void loop() override {
-        if (folder.busy()) {
-            const auto pas = folder.read();
-            if (pas == FolderPage::Step::done && (lecture || vise >= 0)) {
-                vise = grid::clamp_first(folder.total() - 1, 2, 2, vise >= 0 ? vise : first);
-                if (folder.show(vise)) {
-                    first = vise;
-                    vise = -1;
-                    lecture = false;
-                    fill();
-                }
-            } else if (pas == FolderPage::Step::error) {
-                rate("dossier illisible");
-            }
-            gui_reset_loop_timer();
-            return;
-        }
-        const bool encore = file_list::step(attend_liste || illisible);
-        if (encore && attend_liste) {
-            gui_reset_loop_timer();
-        }
-        attend_liste = attend_liste && encore;
-        if (file_list::version() != liste_vue || (lecture && !encore && file_list::state() != file_list::State::error)) {
+        file_list::want();
+        if (file_list::version() != liste_vue) {
             load(false);
-            return;
+        } else if (vise < 0) {
+            Page::loop();
+        } else if (!attente && folder.failed()) {
+            rate("dossier illisible");
+        } else {
+            montre_vise();
         }
-        Page::loop();
     }
 
     static Fichier de(const FileSort::EntryRef &e) {
@@ -412,8 +399,8 @@ int main(int argc, char **argv) {
         return 0;
     }
     const auto cherche_dernier = [&] { // ScreenHome::refresh_file
-        while (file_list::read_for(0)) {
-            tour(nullptr);
+        if (!jusqua(nullptr, 20'000, liste_prete)) {
+            rate("liste jamais prête");
         }
         std::array<char, 256> path, nom;
         const double debut = ms();

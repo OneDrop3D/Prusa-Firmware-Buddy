@@ -41,7 +41,8 @@ namespace {
     /// À côté du bloc : le fichier de la clé (FILE, FIL), celui de la flash externe (lfs_file_t et ses 512 octets d'écriture)
     constexpr size_t files_bytes = 1400;
     /// Laissé au réseau : mbedTLS prend ses tampons avec repli, un manque de tas fait échouer une connexion, pas un écran
-    /// bleu ; rien n'est pris pendant un envoi. Moins quand l'écran attend une image : bloc rendu en moins d'une seconde
+    /// bleu ; rien n'est pris pendant un envoi. Moins pour ce que l'écran attend et les 8 premiers fichiers : bloc de 5 Ko au plus,
+    /// rendu en moins d'une seconde
     constexpr size_t reserve = 16 * 1024, reserve_wanted = 6 * 1024;
 
     using FileWork = Work<ThumbSource>;
@@ -131,6 +132,7 @@ namespace {
         const Wants::File *file = wants ? wants->current() : nullptr;
         std::optional<file_list::Item> item;
         bool big = false;
+        bool soon = file && !printing; // la réserve du mode serré
         if (file) {
             big = file->size != ThumbSize::grid;
         } else {
@@ -145,9 +147,10 @@ namespace {
             const Turn t = turn(list_at, kept - folders);
             item = file_list::at(folders + t.file);
             big = t.big;
+            soon = t.file < 8 && (!big || t.file == 0); // l'accueil, la première page et deux rangées : prêtes même tas serré
         }
         const size_t read_buffer = fits(big, 4096, reserve) ? 4096 : 1024;
-        void *block = fits(big, read_buffer, file && !printing ? reserve_wanted : reserve) ? malloc_fallible(block_bytes(big)) : nullptr;
+        void *block = fits(big, read_buffer, soon ? reserve_wanted : reserve) ? malloc_fallible(block_bytes(big)) : nullptr;
         if (!block) {
             perf::note_prep(perf::Prep::no_heap);
             retry(retry_ms);
@@ -187,10 +190,10 @@ void gui_step() {
     using marlin_server::State;
     const State state = marlin_vars().print_state;
     const bool printing = state != State::Idle && state != State::Finished && state != State::Aborted;
-    const bool reading_list = !printing && now - gesture_ms >= rest_wanted_ms && file_list::step(); // l'onglet ouvert la lit lui-même
     if (job.is_active()) {
         return; // jamais attendue
     }
+    file_list::collect();
     if (work) {
         collect();
         wanted = wants ? wants->current() : nullptr;
@@ -212,15 +215,30 @@ void gui_step() {
         list_at = 0;
         stop = true; // peut-être un fichier remplacé ou une autre clé : repris au tour suivant
     }
+    // Un dossier d'abord, même sous un geste : l'interface n'attend pas. Pendant une impression, seulement si un écran l'attend
+    bool folders = !printing || state == State::Printing || state == State::Paused;
+#if HAS_MMU2()
+    folders = folders && !mmu_flash::busy();
+#endif
+    if (!folders) {
+        file_list::suspend();
+    }
+    const bool read_folder = folders && file_list::next(printing);
     if (stop) {
         if (work) {
             perf::note_prep(perf::Prep::stopped);
         }
         release();
         unreadable = 0;
+    }
+    if (read_folder) {
+        job.issue([](AsyncJobExecutionControl &) { file_list::slice(); });
         return;
     }
-    if (!rested || reading_list || now - wait_from_ms < wait_ms || (!work && !start(printing))) {
+    if (stop) {
+        return;
+    }
+    if (!rested || now - wait_from_ms < wait_ms || (!work && !start(printing))) {
         return;
     }
     job.issue([](AsyncJobExecutionControl &) {

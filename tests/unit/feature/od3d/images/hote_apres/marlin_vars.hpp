@@ -1,7 +1,7 @@
 #pragma once
 #include "hote.hpp"
 namespace marlin_server {
-enum class State { Idle, PrintPreviewInit, Printing, Finished, Aborted };
+enum class State { Idle, PrintPreviewInit, Paused, Printing, Finished, Aborted };
 }
 struct MarlinVars {
     bool media_inserted = true;

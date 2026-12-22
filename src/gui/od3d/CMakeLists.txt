@@ -37,6 +37,7 @@ target_sources(
           theme_od3d.cpp
           theme_perso_od3d.cpp
           screen_themes_od3d.cpp
+          thumb_od3d.cpp
           thumbnail_od3d.cpp
           thumb_draw_od3d.cpp
           thumb_reduce_od3d.cpp

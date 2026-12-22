@@ -47,11 +47,11 @@ ScreenEJump::ScreenEJump(uint8_t slot)
     , slot(slot)
     , header(this, _("Slot %d · Accel.").formatted(title_params, slot + 1), true)
     , action(this, foot_button(0), tag_foot)
-    , clear(this, foot_button(1), tag_foot + 1)
+    , clear(this, foot_button(2), tag_foot + 2)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
     model.foot.lines = e_jump_lines;
-    model.foot.buttons[1] = { .label = ui::tr(N_("Prusa value")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline }; // audit du 22/12, n° 108
+    model.foot.buttons[2] = { .label = ui::tr(N_("Prusa value")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline }; // audit du 22/12, n° 108
     constexpr const char *labels[] = { N_("Safe jump"), N_("Max filament accel."), N_("Line accel. (est.)") };
     for (uint8_t i = 0; i < model.values.size(); ++i) {
         model.values[i] = { .label = ui::tr(labels[i]), .value = ui::raw(value_buf[i].data()) };
@@ -76,7 +76,7 @@ void ScreenEJump::show_values() {
     if (has) {
         snprintf(value_buf[0].data(), value_buf[0].size(), "%s%.1f mm/s", (rec.flags & e_jump::Record::lower_bound) ? ">=" : "", double(rec.jump()));
     } else {
-        strlcpy(value_buf[0].data(), "--", value_buf[0].size());
+        _("Not measured").copyToRAM(value_buf[0].data(), value_buf[0].size());
     }
     // F avec le K de l'emplacement ; sans mesure, celle de Prusa ; K seulement dans le fichier : pas de chiffre
     const float f = e_jump::filament_accel_for(slot);
@@ -87,7 +87,6 @@ void ScreenEJump::show_values() {
         _("set by the file").copyToRAM(value_buf[1].data(), value_buf[1].size()); // audit du 22/12, n° 39
         strlcpy(value_buf[2].data(), "--", value_buf[2].size());
     }
-    model.values[2].tone = has ? style::Tone::accent : style::Tone::neutral;
     model.measured = has;
 
     // Une barre par palier, hauteur selon le saut ; neutre : pas encore fait (ou pas de mesure de cet emplacement)
@@ -101,7 +100,8 @@ void ScreenEJump::show_values() {
     for (size_t i = 0; i < model.bar_count; ++i) {
         model.bars[i] = { percent(jumps[i]), i < done ? step_tone(run.step[i]) : style::Tone::neutral };
     }
-    model.saved = has ? int8_t(percent(rec.jump())) : int8_t(-1); // saut gardé (marge comprise) : trait de l'accent
+    model.stepped = done > 0;
+    model.saved = has ? int8_t(percent(rec.jump())) : int8_t(-1); // saut gardé (marge comprise) : trait blanc
     mark(layout::body(e_jump_lines));
 }
 
@@ -142,7 +142,7 @@ void ScreenEJump::show_note() {
     } else if (mine && shown.phase == e_jump::Phase::done) {
         // CALIB-21 : « >= » comme la carte quand le dernier palier passe encore
         snprintf(value, sizeof(value), "%s%.1f", (e_jump::record(slot).flags & e_jump::Record::lower_bound) ? ">=" : "", double(shown.jump_e1) / 10.0);
-        text = _("Safe jump saved: %s mm/s. Remove the purged filament.").formatted(params, value);
+        text = _("Good: used for the next prints.\nSafe jump %s mm/s. Remove the purged filament.").formatted(params, value);
         tone = style::Tone::ok;
     } else if (mine && shown.phase == e_jump::Phase::failed && shown.error != e_jump::Error::not_loaded) {
         tone = style::Tone::danger;
@@ -152,10 +152,10 @@ void ScreenEJump::show_note() {
             tone = style::Tone::warning;
             break;
         case e_jump::Error::homing:
-            text = _("Homing failed.");
+            text = _("Homing failed.\nFree the head and the bed, then start again.");
             break;
         case e_jump::Error::heating:
-            text = _("The nozzle or the bed did not heat up.");
+            text = _("The nozzle or the bed did not heat up.\nNothing was changed. Start again.");
             break;
         case e_jump::Error::stopped:
             text = _("Measurement cancelled.");
@@ -166,7 +166,7 @@ void ScreenEJump::show_note() {
             tone = style::Tone::warning;
             break;
         case e_jump::Error::too_low:
-            text = _("Stalled from the first step: nothing saved. Check the extruder.");
+            text = _("Nothing saved: stalls from the first step.\nCheck the extruder, then start again.");
             break;
         default:
             text = _("Invalid request.");
@@ -176,7 +176,7 @@ void ScreenEJump::show_note() {
         text = _("Flexible filament: not measured.");
         tone = style::Tone::warning;
     } else if (!loaded(slot)) {
-        text = _("Load this spool into the nozzle to measure it.");
+        text = _("This spool is not in the nozzle.\nLoad it to measure it.");
         tone = style::Tone::warning;
     } else {
         text = _("Faster prints, not finer ones. For a fine part, stay on the Prusa value. Measure: jumps at the purge spot, ~60 mm, 1 min."); // Q-3
@@ -214,7 +214,7 @@ void ScreenEJump::update() {
     // ECR-2 : pas pendant l'assistant, l'accéléromètre peut être sur la buse
     const bool flexible = pa::flexible(slot); // audit du 22/12, n° 106 : « Démarrer » éteint, avec la raison
     show_action(*this, model.foot, action, ours, ours || (!other && !printing && !flexible && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot))), N_("Start"), &img::print_16x16, why_off(other, flexible ? ui::why::flexible : ui::why::load_first));
-    enable_button(*this, model.foot, clear, 1, !running && !pending && e_jump::record(slot).has_jump(), running || pending ? ui::why::measuring : ui::why::prusa_already);
+    enable_button(*this, model.foot, clear, 2, !running && !pending && e_jump::record(slot).has_jump(), running || pending ? ui::why::measuring : ui::why::prusa_already);
     spin_note(*this, model.chrome, model.foot);
 
     // Un élément désactivé ne garde pas le focus (le retour de l'en-tête, premier élément, ferait quitter l'écran)
@@ -264,7 +264,7 @@ void ScreenEJump::windowEvent(window_t *sender, GUI_event_t event, void *param) 
                 start();
             }
             break;
-        case tag_foot + 1:
+        case tag_foot + 2:
             // NAV-21 : l'effacement se confirme, « Non » d'office, comme le PA et la température minimale
             if (confirm(_("Go back to Prusa's value? The measured acceleration of this spool is forgotten."), style::Tone::danger)) { // n° 42
                 e_jump::clear(slot); // F de Prusa au prochain changement d'outil ou de K

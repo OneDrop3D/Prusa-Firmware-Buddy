@@ -14,8 +14,8 @@
 #include <gui/od3d/thumb_source_od3d.hpp>
 #include <gui/od3d/thumb_store_od3d.hpp>
 #include <marlin_vars.hpp>
-#include <screen_home.hpp>
 #include <task.h>
+#include <unistd.h>
 #include <transfers/changed_path.hpp>
 
 using namespace od3d;
@@ -70,18 +70,6 @@ bool od3d::draw_thumb(AbstractByteReader &kept, Rect16 at, uint16_t grey_rows, u
     }
     passe(double(at.Width()) * at.Height() * modele.pixel_ecran_us);
     return true;
-}
-
-bool screen_home_data_t::find_latest_gcode(char *path, int len) { // screen_home.cpp : tas serré, tout le dossier d'un bloc
-    Directory dir { "/usb/" };
-    FileSort::Entry entry;
-    while (dirent *fno = FileSort::find_next(dir)) {
-        const FileSort::EntryRef curr(*fno, "/usb/");
-        if (curr.type == FileSort::EntryType::FILE && (!entry.is_valid() || FileSort::less_by_time(curr, entry))) {
-            entry.CopyFrom(curr);
-        }
-    }
-    return entry.is_valid() && snprintf(path, len, "/usb/%s", entry.name.canonical()) < len;
 }
 
 namespace {
@@ -195,36 +183,42 @@ bool jusqua(Page *page, double max_ms, const F &fini) {
 
 bool liste_prete() { return file_list::state() == file_list::State::ready; }
 
-/// ScreenFiles : la vraie FolderPage, menée comme load(), fill(), follow_folder(), scroll_to() et show_aim()
+/// ScreenFiles : la vraie FolderPage, menée comme load(), show_aim(), fill(), follow_folder() et scroll_to()
 struct Grille : Page {
     FolderPage folder;
     int first = 0, vise = -1;
-    bool lecture = false, illisible = false, attend_liste = false;
+    bool lecture = false;
     uint32_t liste_vue = 0;
     double noms_ms = 0; ///< premier dessin avec les noms
 
-    bool complete() const override { return !lecture && !illisible && vise < 0 && regardees(); }
+    bool complete() const override { return !lecture && vise < 0 && regardees(); }
 
     void load(bool retour) {
-        const FolderPage::State etat = folder.open("/usb", retour);
-        attend_liste = etat == FolderPage::State::reading || folder.listed();
+        folder.open("/usb", retour);
         liste_vue = file_list::version();
-        lecture = etat == FolderPage::State::reading;
-        illisible = etat == FolderPage::State::unreadable;
+        vise = vise < 0 ? first : vise;
+        if (!montre_visee()) {
+            lecture = true;
+            first = 0;
+            fill();
+        }
+    }
+
+    bool montre_visee() { // show_aim()
+        const auto etat = folder.state();
         if (etat == FolderPage::State::ready) {
-            vise = grid::clamp_first(folder.total() - 1, 2, 2, first);
+            vise = grid::clamp_first(folder.total() - 1, 2, 2, vise);
             if (folder.show(vise)) {
-                first = vise;
-                vise = -1;
-            } else {
-                lecture = true;
+                first = std::exchange(vise, -1);
+                lecture = false;
+                fill();
+                return true;
             }
         }
-        if (lecture || illisible) {
-            folder.show_none();
-            first = 0;
+        if (etat != FolderPage::State::unreadable) {
+            gui_reset_loop_timer();
         }
-        fill();
+        return false;
     }
 
     void fill() {
@@ -243,7 +237,7 @@ struct Grille : Page {
             }
         }
         montre();
-        if (!lecture && !illisible && !noms_ms) {
+        if (!lecture && !noms_ms) {
             noms_ms = ms();
         }
         fige_ms_hors_page();
@@ -261,33 +255,15 @@ struct Grille : Page {
         fill();
     }
 
-    void loop() override {
-        if (folder.busy()) {
-            const auto pas = folder.read();
-            if (pas == FolderPage::Step::done && (lecture || vise >= 0)) {
-                vise = grid::clamp_first(folder.total() - 1, 2, 2, vise >= 0 ? vise : first);
-                if (folder.show(vise)) {
-                    first = vise;
-                    vise = -1;
-                    lecture = false;
-                    fill();
-                }
-            } else if (pas == FolderPage::Step::error) {
-                rate("dossier illisible");
-            }
-            gui_reset_loop_timer();
-            return;
-        }
-        const bool encore = file_list::step(attend_liste || illisible);
-        if (encore && attend_liste) {
-            gui_reset_loop_timer();
-        }
-        attend_liste = attend_liste && encore;
-        if (file_list::version() != liste_vue || (lecture && !encore && file_list::state() != file_list::State::error)) {
+    void loop() override { // follow_folder(), puis refresh_images()
+        file_list::want();
+        if (file_list::version() != liste_vue) {
             load(false);
-            return;
+        } else if (vise >= 0) {
+            montre_visee();
+        } else {
+            Page::loop();
         }
-        Page::loop();
     }
 
     static Fichier de(const FileSort::EntryRef &e) {
@@ -297,7 +273,14 @@ struct Grille : Page {
 };
 
 int pretes(int n, bool grandes) { ///< fichiers dont les images sont gardées, parmi les n premiers
-    int prets = 0;
+    static uint32_t vus[2] = { ~0u, ~0u }; // regardés seulement quand un fichier de plus est fini
+    static int demandes[2], comptes_prets[2];
+    if (vus[grandes] == thumb_prep::changes() && demandes[grandes] == n) {
+        return comptes_prets[grandes];
+    }
+    vus[grandes] = thumb_prep::changes();
+    demandes[grandes] = n;
+    int &prets = comptes_prets[grandes] = 0;
     for (int i = 0; i < n; ++i) {
         if (const auto item = file_list::at(i)) {
             const Comptes c = comptes;
@@ -349,6 +332,7 @@ int main(int argc, char **argv) {
             *valeur = atof(v);
         }
     }
+    alarm(60); // une boucle sans fin se voit
     lit_modeles(argv[1]);
     const int n = atoi(argv[2]), tas = atoi(argv[4]) * 1024;
     fabrique(n, atoi(argv[3]) != 0);
@@ -416,8 +400,8 @@ int main(int argc, char **argv) {
         return 0;
     }
     const auto cherche_dernier = [&] { // ScreenHome::refresh_file
-        while (file_list::read_for(0)) {
-            tour(nullptr);
+        if (!jusqua(nullptr, 20'000, liste_prete)) {
+            rate("liste jamais prête");
         }
         std::array<char, 256> path, nom;
         const double debut = ms();

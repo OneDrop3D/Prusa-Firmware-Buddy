@@ -12,7 +12,7 @@ import concurrent.futures as cf, glob, os, re, struct, subprocess, sys
 W = os.path.expanduser("~/.cache/od3d-fw-22-12")
 ICI = os.path.dirname(os.path.abspath(__file__))
 WT = os.path.abspath(sys.argv[1]) if os.path.isdir(sys.argv[1]) else f"{W}/{sys.argv[1]}"  # wt-I1 tout court aussi
-SORTIE = f"{W}/obj-cle-{os.path.basename(WT)}"
+SORTIE = f"{W}/obj-cle-{os.path.basename(WT)}" + ("" if ICI.startswith(WT + "/") else "-banc-" + os.path.basename(ICI.split("/tests/unit")[0]))  # deux bancs en même temps ne se gênent pas
 OPTIONS = f"{W}/build-tests"  # options générées et mbedTLS déjà compilée (configurer.sh, tous-les-tests.sh)
 FATFS, LFS = "lib/Middlewares/Third_Party/FatFs/src", "lib/Middlewares/Third_Party/littlefs"
 
@@ -155,7 +155,8 @@ def controle(exe, dossier, tailles, tas):
         env = dict(os.environ, BANC_STRICT="1", **{v: "1" for v in modes[c[0]]})
         r = subprocess.run([exe, dossier, c[1], c[2], c[3]], capture_output=True, text=True, env=env)
         lignes = [l.split("|") for l in r.stdout.splitlines() if "|" in l]
-        manque = [l[0] for l in lignes if l[2] == "0"]
+        # sous 24 Ko libres, rien n'est préparé avant qu'un écran le demande : c'est voulu (réserve de 16 Ko)
+        manque = [l[0] for l in lignes if l[2] == "0" and (int(c[3]) >= 24 or "prêt" not in l[0])]
         fige = max([int(l[3]) for l in lignes] + [int(x) for x in re.findall(r"figée (\d+)", r.stdout)] + [0])
         return "" if r.returncode == 0 and not manque else (r.stdout.splitlines() or ["?"])[-1] if r.returncode else f"images jamais là : {manque}", fige
     with cf.ThreadPoolExecutor(4) as ex:

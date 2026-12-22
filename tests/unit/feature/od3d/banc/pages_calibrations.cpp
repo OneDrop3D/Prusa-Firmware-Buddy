@@ -360,7 +360,7 @@ PaPage pa(const char *k, const char *sub, const char *alert, bool curve, Measure
     p.m.spool = ui::raw("PLA Prusament");
     p.m.alert = ui::tr(alert); // un msgid, ou le texte français d'exemple
     p.m.curve = curve;
-    p.m.k = { ui::raw("0.020"), ui::raw("0.035"), ui::raw("0.050") };
+    p.m.k = { ui::raw("K 0.0200"), ui::raw("0.0350"), ui::raw("0.0500") };
     p.m.waves = 0b111;
     p.m.toggles = { {
         { .label = ui::raw("PA imprimante"), .accessory = ui::Accessory::toggle_on },

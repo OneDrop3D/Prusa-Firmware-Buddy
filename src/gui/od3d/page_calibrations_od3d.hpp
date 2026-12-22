@@ -70,6 +70,16 @@ constexpr Rect16 chart_area(Rect16 well) {
     return Rect16::fromLTRB(head.Left(), head.Top() + head.Height() + style::gap_s, head.Left() + head.Width(), well.Top() + well.Height() - style::gap_s);
 }
 
+/// La 2e ligne d'un puits, sous son titre : des légendes que la 1re ne peut pas porter (audit du 22/12, n° 110)
+constexpr Rect16 second_head(Rect16 well) {
+    const Rect16 head = ui::panel_head(well);
+    return Rect16(head.Left(), head.Top() + head.Height(), head.Width(), head.Height());
+}
+/// La courbe ou les barres sous cette 2e ligne
+constexpr Rect16 low_chart_area(Rect16 well) {
+    return layout::below(chart_area(well), second_head(well).Height(), 0);
+}
+
 /// Barres d'un puits, dessinées par la page : hauteur en % de chart, ton (neutral : pas encore mesurée)
 struct BarSpec {
     uint8_t percent = 0; ///< 0 à 100 (l'écran le borne)
@@ -242,7 +252,7 @@ constexpr Rect16 pa_well() {
     return layout::share(layout::above(layout::body(pa_lines), style::h_button_s), { 2, 3 }, 1);
 }
 constexpr Rect16 pa_curve() {
-    return chart_area(pa_well());
+    return low_chart_area(pa_well());
 }
 void draw_pa(ui::Canvas &c, const PaModel &m);
 

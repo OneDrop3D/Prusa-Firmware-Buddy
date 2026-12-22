@@ -287,7 +287,8 @@ void ScreenPa::show_values() {
     const float ks[] = { run.k_low, run.k_best, run.k_high };
     model.waves = 0;
     for (uint8_t i = 0; i < model.k.size(); ++i) {
-        snprintf(legend_text[i].data(), legend_text[i].size(), "%.4f", double(ks[i])); // DESIGN-36 : comme le K en grand
+        // DESIGN-36 : comme le K en grand ; « K » devant le premier seulement (les trois ne tiendraient pas, n° 110)
+        snprintf(legend_text[i].data(), legend_text[i].size(), "%s%.4f", i == 0 ? "K " : "", double(ks[i]));
         model.waves |= waves[i]->step_s > 0 ? uint8_t(1u << i) : 0;
     }
     graph.set_visible(model.curve);

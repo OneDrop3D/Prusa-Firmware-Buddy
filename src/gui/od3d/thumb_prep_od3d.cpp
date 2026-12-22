@@ -9,6 +9,7 @@
 #include <FreeRTOS.h>
 #include <algorithm>
 #include <common/async_job/async_job.hpp>
+#include <common/data_exchange.hpp>
 #include <common/marlin_vars.hpp>
 #include <cstdio>
 #include <cstdlib>
@@ -129,6 +130,9 @@ namespace {
 
     /// Le prochain fichier ; false : rien à faire, ou pas de place au tas
     bool start(bool printing) {
+        if (off()) {
+            return false;
+        }
         const Wants::File *file = wants ? wants->current() : nullptr;
         std::optional<file_list::Item> item;
         bool big = false;
@@ -243,7 +247,9 @@ void gui_step() {
     }
     job.issue([](AsyncJobExecutionControl &) {
         const uint32_t from = ticks_us();
+        data_exchange::set_thumb_guard(true);
         work->slice(slice_us);
+        data_exchange::set_thumb_guard(false);
         work_us += ticks_us() - from;
     });
     if (wanted) {
@@ -288,6 +294,15 @@ uint32_t changes() {
 
 bool busy() {
     return thumb_store::writing();
+}
+
+bool off() {
+    static const bool crashed = [] {
+        const bool was_set = data_exchange::is_thumb_guard_set();
+        data_exchange::set_thumb_guard(false);
+        return was_set;
+    }();
+    return crashed;
 }
 
 } // namespace od3d::thumb_prep

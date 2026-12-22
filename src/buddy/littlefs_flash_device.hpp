@@ -138,6 +138,11 @@ public:
         return cached_free_bytes;
     }
 
+    /// OneDrop3D: see od3d::thumb_store::startup(); nothing else may use the filesystem meanwhile
+    void set_metadata_max(uint32_t bytes) {
+        config.metadata_max = bytes;
+    }
+
     /// Hint that a bulk transfer is streaming onto this device. While set,
     /// get_free_space() serves the cached value without recomputing (see get_free_space()).
     void set_transfer_active(bool active) {
@@ -169,7 +174,9 @@ private:
     // Pre-biased so the first query recomputes right away (unsigned wrap)
     uint32_t last_free_compute_ms = 0 - free_recompute_interval_ms;
 
-    static constexpr lfs_size_t lookahead_size = 16;
+    // OneDrop3D: the whole NOR (up to 2048 blocks) at once. With 16 bytes, a write on a nearly full flash walked the filesystem again
+    // for every 128 blocks, up to ~2 s with the lfs lock held
+    static constexpr lfs_size_t lookahead_size = Storage::prog_size == 1 && !PRINTER_IS_PRUSA_MINI() ? 256 : 16;
 #if PRINTER_IS_PRUSA_MINI()
     // need to save RAM on MINI, also PNG draw is faster due smaller and more efficient display
     // MINI doesn't have /internal storage, so this only affects /system

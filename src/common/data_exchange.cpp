@@ -28,7 +28,7 @@ struct __attribute__((packed)) DataExchange {
     uint8_t bootloader_valid; //< Initialized by preboot to false; bootloader sets it to true
     char bbf_sfn[13];
     uint8_t heat_pulse_guard; // see set_heat_pulse_guard(); the bootloader leaves it alone
-    uint8_t reserved__[2]; // aligned to N*4B (20B), set to 0 - so value is defined, in case we need ot gor versioning etc.
+    uint16_t thumb_guard; // OneDrop3D, see set_thumb_guard(); was reserved, aligned to N*4B (20B)
     OtpStatus xlcd_status; // 8B
     XlcdEeprom xlcd_eeprom; // 32B
     OtpStatus loveboard_status; // 8B
@@ -180,6 +180,18 @@ bool is_bootloader_valid() {
 void set_reflash_bbf_sfn(const char *sfn) {
     ram_data_exchange.fw_update_flag = FwAutoUpdate::specified;
     strlcpy((char *)ram_data_exchange.bbf_sfn, sfn, sizeof(DataExchange::bbf_sfn));
+}
+
+namespace {
+    constexpr uint16_t thumb_guard_magic = 0x0D3D; // a cold power-up leaves garbage
+} // namespace
+
+bool is_thumb_guard_set() {
+    return ram_data_exchange.thumb_guard == thumb_guard_magic;
+}
+
+void set_thumb_guard(bool on) {
+    ram_data_exchange.thumb_guard = on ? thumb_guard_magic : 0;
 }
 
 #if HAS_HT_HOTEND()

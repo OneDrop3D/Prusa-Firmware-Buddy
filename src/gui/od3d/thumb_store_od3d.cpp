@@ -41,7 +41,6 @@ namespace {
         ~Writing() { is_writing = false; }
     };
 
-    bool tidied = false; ///< ménage fait depuis le démarrage
     std::array<int16_t, 2> kept_count { -1, -1 }; ///< fichiers de p/ et g/, comptés à la première écriture
 
     int count(bool big) {
@@ -230,12 +229,9 @@ void Writer::cancel(bool full) {
     }
 }
 
-bool tidy() {
-    if (tidied) {
-        return false;
-    }
-    const Writing guard;
-    if (DIR *d = opendir(dir)) {
+void startup(void (*metadata_max)(uint32_t bytes)) {
+    bool cleaning = false;
+    while (DIR *d = opendir(dir)) {
         std::array<char, 64> old {};
         while (const dirent *e = readdir(d)) {
             if (e->d_name[0] != '.' && !(e->d_type & DT_DIR)) {
@@ -244,16 +240,19 @@ bool tidy() {
             }
         }
         closedir(d);
-        if (old[0] && unlink(old.data()) == 0) {
-            return true;
+        if (old[0] && !std::exchange(cleaning, true)) {
+            metadata_max(4096);
         }
-    } else {
-        mkdir(dir, 0777);
+        if (!old[0] || unlink(old.data()) != 0) {
+            break;
+        }
     }
+    if (cleaning) {
+        metadata_max(1024);
+    }
+    mkdir(dir, 0777);
     mkdir(folder(false).data(), 0777);
     mkdir(folder(true).data(), 0777);
-    tidied = true;
-    return false;
 }
 
 void forget_all() {

@@ -29,7 +29,11 @@ std::unique_ptr<LfsSim> sim;
 std::array<lfs_file_t, 4> files;
 std::array<bool, 4> used {};
 
+long worst_call = 0; ///< lectures du pire appel : le verrou de la LittleFS est tenu d'un bout à l'autre
 int result(int r) {
+    static long before = 0;
+    worst_call = std::max(worst_call, sim->reads - before);
+    before = sim->reads;
     errno = r == LFS_ERR_NOSPC ? ENOSPC : r < 0 ? EIO
                                                 : errno;
     return r < 0 ? -1 : r;
@@ -168,25 +172,79 @@ void fresh() {
     forget_all(); // compte remis à zéro
 }
 
+/// La mémoire externe d'une imprimante sous la .58 : les fichiers du firmware (3,7 Mo), et 64 images dans un seul dossier, dont
+/// le journal porte les écritures d'avant
+void like_58(int written) {
+    sim = std::make_unique<LfsSim>(4096);
+    used = {};
+    const auto file = [](const char *path, size_t size) {
+        const std::vector<uint8_t> bytes(size, 0x5a);
+        lfs_file_t f;
+        REQUIRE(lfs_file_open(&sim->lfs, &f, path, LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC) == 0);
+        REQUIRE(lfs_file_write(&sim->lfs, &f, bytes.data(), size) == lfs_ssize_t(size));
+        REQUIRE(lfs_file_close(&sim->lfs, &f) == 0);
+    };
+    lfs_mkdir(&sim->lfs, "/res");
+    for (int i = 0; i < 47; ++i) {
+        file(("/res/" + std::to_string(i)).c_str(), 78'000);
+    }
+    lfs_mkdir(&sim->lfs, "/od3d_vign");
+    std::set<std::string> kept;
+    uint32_t key = 777;
+    for (int i = 0; i < written; ++i) {
+        if (kept.size() == 64) {
+            lfs_remove(&sim->lfs, ("/od3d_vign/" + *kept.begin()).c_str());
+            kept.erase(kept.begin());
+        }
+        std::array<char, 12> name;
+        snprintf(name.data(), name.size(), "%08x", unsigned(key = key * 1103515245u + 12345u));
+        file((std::string("/od3d_vign/") + name.data()).c_str(), 2500 + key % 3000);
+        kept.insert(name.data());
+    }
+}
+void set_metadata_max(uint32_t bytes) { sim->config.metadata_max = bytes; }
+
 } // namespace
 
-TEST_CASE("thumb_store : ménage de l'ancien format, une seule fois") {
-    tidied = false; // redémarrage
-    sim = std::make_unique<LfsSim>();
-    lfs_mkdir(&sim->lfs, "/od3d_vign");
-    for (const char *old : { "/od3d_vign/0123abcd", "/od3d_vign/89abcdef" }) {
-        lfs_file_t f;
-        lfs_file_open(&sim->lfs, &f, old, LFS_O_WRONLY | LFS_O_CREAT);
-        lfs_file_close(&sim->lfs, &f);
+TEST_CASE("thumb_store : mise à jour depuis la .58, le chien de garde n'attend jamais la mémoire externe") {
+    // Une lecture : 15 à 30 µs, le verrou de la LittleFS tenu pendant tout un appel ; le chien de garde coupe à 4 s. La .59
+    // effaçait en fond, à 1024 : 280 000 à 594 000 lectures d'un coup
+    for (const int written : { 30, 64, 150, 300, 400 }) {
+        CAPTURE(written);
+        like_58(written);
+        REQUIRE(sim->remount(1024) == 0); // la nouvelle version
+        sim->reads = 0;
+        startup(set_metadata_max);
+        CHECK(sim->reads < 250'000); // une fois, avant le chien de garde
+        CHECK(sim->config.metadata_max == 1024);
+        lfs_dir_t d;
+        lfs_info info;
+        int files = 0;
+        REQUIRE(lfs_dir_open(&sim->lfs, &d, "/od3d_vign") == 0);
+        while (lfs_dir_read(&sim->lfs, &d, &info) > 0) {
+            files += info.type == LFS_TYPE_REG;
+        }
+        lfs_dir_close(&sim->lfs, &d);
+        CHECK(files == 0);
+        sim->reads = 0;
+        startup(set_metadata_max); // les démarrages suivants
+        CHECK(sim->reads < 2'000);
+
+        kept_count = { -1, -1 };
+        worst_call = 0;
+        for (uint32_t i = 0; i < 250; ++i) { // jusqu'à une mémoire pleine
+            keep_small(1000 + i * 7919, 5000 + i, 7000);
+            Writer w;
+            if (w.open(1000 + i * 7919, 5000 + i, nullptr, {}) == Writer::Open::ok && put(w, image(i, 18'000))) {
+                w.next_image();
+                if (put(w, image(i + 1, 18'000))) {
+                    w.commit();
+                }
+            }
+        }
+        CHECK(worst_call < 30'000);
+        CHECK(state(1000 + 249 * 7919, 5249, ThumbSize::grid) == State::ready);
     }
-    CHECK(tidy());
-    CHECK(tidy());
-    CHECK_FALSE(tidy());
-    kept_count = { -1, -1 };
-    CHECK(keep_small(1, 1) == Writer::Open::ok); // les dossiers sont là
-    CHECK(state(1, 1, ThumbSize::grid) == State::ready);
-    lfs_info info;
-    CHECK(lfs_stat(&sim->lfs, "/od3d_vign/0123abcd", &info) == LFS_ERR_NOENT);
 }
 
 TEST_CASE("thumb_store : ce qui est gardé se relit, à chaque taille") {

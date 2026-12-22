@@ -99,8 +99,10 @@ private:
     uint8_t image = 0;
 };
 
-/// Ménage d'un ancien firmware, un fichier par appel : images d'un autre format ; crée les dossiers. true : encore à faire
-bool tidy();
+/// Au démarrage, avant les autres tâches et le chien de garde : crée les dossiers, efface les images des firmwares jusqu'à la .58
+/// (64 dans un seul dossier). metadata_max : 4096 le temps d'effacer. À 1024, le premier effacement découpe ce dossier : 4 à 18 s
+/// la mémoire externe prise, et la .59, qui le faisait en fond, redémarrait sans fin
+void startup(void (*metadata_max)(uint32_t bytes));
 
 /// REGL-6 : efface toutes les vignettes gardées (réinitialisation d'usine sans « Réglages de l'interface »)
 void forget_all();

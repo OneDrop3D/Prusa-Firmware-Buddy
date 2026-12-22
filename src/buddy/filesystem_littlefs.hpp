@@ -8,6 +8,9 @@
 /// Initialize all persistent littlefs filesystems (NOR system, NAND internal).
 void filesystem_littlefs_init();
 
+/// OneDrop3D: metadata_max of the NOR filesystem, only at startup (od3d::thumb_store::startup())
+void filesystem_littlefs_set_system_metadata_max(uint32_t bytes);
+
 /// True if `device` (a libsysbase device index) is a mounted littlefs device.
 bool filesystem_littlefs_is_device(int device);
 

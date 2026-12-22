@@ -53,9 +53,6 @@ struct Work {
         using Step = typename Source::Step;
         switch (stage) {
         case Stage::check:
-            if (thumb_store::tidy()) {
-                return;
-            }
             if (thumb_store::state(key, time, big ? ThumbSize::printing : ThumbSize::grid) != thumb_store::State::absent) {
                 result = Result::done;
             } else if (source.begin(path.data())) {

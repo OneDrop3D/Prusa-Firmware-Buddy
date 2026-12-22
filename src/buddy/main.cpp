@@ -88,6 +88,10 @@
 #include <sensor_data.hpp>
 #include <feature/od3d/store_od3d.hpp>
 #include <feature/od3d/crash_od3d.hpp>
+#if HAS_GUI()
+    #include <buddy/filesystem_littlefs.hpp>
+    #include <gui/od3d/thumb_store_od3d.hpp>
+#endif
 
 #include <option/rtt_metrics_enabled.h>
 #if RTT_METRICS_ENABLED()
@@ -558,6 +562,9 @@ extern "C" void main_cpp(void) {
     filesystem_init();
     od3d::store::init(); // OneDrop3D : nos réglages, dans un fichier de /system (avant les tâches qui les lisent)
     od3d::crash::init(); // OneDrop3D : erreur à écrire sur la clé et à donner à PrintForge
+#if HAS_GUI()
+    od3d::thumb_store::startup(filesystem_littlefs_set_system_metadata_max); // OneDrop3D : avant toute autre tâche
+#endif
 
 #if HAS_GUI()
     displayTaskHandle = create_task("display", gui_run, TASK_PRIORITY_DISPLAY_TASK, task_stack.display, task_control_block.display);

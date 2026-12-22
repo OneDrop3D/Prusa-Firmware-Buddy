@@ -354,9 +354,8 @@ int main(int argc, char **argv) {
         return p;
     };
 
+    thumb_store::startup([](uint32_t) {}); // comme main.cpp, avant les tâches
     if (getenv("BANC_PLEIN")) { // 96 autres fichiers déjà gardés, plus anciens
-        while (thumb_store::tidy()) {
-        }
         const FileInfo info {};
         std::vector<std::byte> image(3500, std::byte { 1 });
         for (uint32_t i = 0; i < 96; ++i) {

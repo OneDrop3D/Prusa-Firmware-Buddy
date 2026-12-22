@@ -38,4 +38,8 @@ uint32_t changes(); ///< +1 par fichier fini : ce que l'écran attend est peut-�
 
 bool busy(); ///< une tranche écrit : ne pas lire /system
 
+/// L'imprimante s'est arrêtée en pleine préparation d'une image (chien de garde, plantage) : plus aucune jusqu'au prochain
+/// démarrage, elle reste utilisable. Tâche de l'interface
+bool off();
+
 } // namespace od3d::thumb_prep

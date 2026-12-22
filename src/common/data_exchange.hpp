@@ -40,6 +40,11 @@ bool is_bootloader_valid();
 
 void set_reflash_bbf_sfn(const char *sfn);
 
+/// OneDrop3D: set while the background task prepares an image (od3d::thumb_prep). Still set at boot: the previous one ended there.
+/// Survives a warm reset, not a power cycle (same memory as the heat pulse guard below)
+bool is_thumb_guard_set();
+void set_thumb_guard(bool on);
+
 #if HAS_HT_HOTEND()
 /// Boot-loop guard of the hotend-detection heat pulse.
 ///

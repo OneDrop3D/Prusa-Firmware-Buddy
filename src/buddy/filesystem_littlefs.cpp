@@ -72,6 +72,10 @@ void filesystem_littlefs_init() {
 #endif
 }
 
+void filesystem_littlefs_set_system_metadata_max(uint32_t bytes) {
+    system_device_instance().set_metadata_max(bytes);
+}
+
 bool filesystem_littlefs_is_device(int device) {
     if (device != -1 && device == system_ns::ctx.device) {
         return true;

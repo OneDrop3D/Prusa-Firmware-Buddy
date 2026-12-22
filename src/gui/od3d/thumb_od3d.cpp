@@ -45,7 +45,8 @@ uint32_t Thumb::Prep::changes() const {
 
 State Thumb::Prep::state(print_info::FileInfo *info) const {
     const Timed timed;
-    return thumb_store::state(key, time, size, info);
+    const State s = thumb_store::state(key, time, size, info);
+    return s == State::absent && thumb_prep::off() ? State::no_image : s; // rien ne viendra : l'icône
 }
 
 void Thumb::show(const char *path, FileStamp stamp, print_info::FileInfo *info) {

@@ -49,7 +49,7 @@ struct LfsSim {
         config.block_count = blocks;
         config.block_cycles = 500;
         config.cache_size = 512;
-        config.lookahead_size = 16;
+        config.lookahead_size = 256;
         config.metadata_max = metadata_max;
         lfs_format(&lfs, &config);
         lfs_mount(&lfs, &config);

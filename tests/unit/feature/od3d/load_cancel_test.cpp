@@ -235,6 +235,14 @@ TEST_CASE("load_cancel : filament dans la buse, plus d'annulation mais l'erreur 
     s.loaded();
     CHECK_FALSE(s.available()); // rétraction de fin : pas de bouton
     CHECK(s.can_give_up()); // « Non » à la couleur : le filament repart au MMU, qui peut se bloquer
+    s.loading(); // « Réessayer » à la couleur : le même chargement recommence, il s'annule de nouveau
+    CHECK(s.available());
+    s.end();
+
+    REQUIRE(s.begin(true, Kind::error_only)); // déchargement de l'aperçu : jamais plus qu'à son début
+    s.loaded();
+    s.loading();
+    CHECK_FALSE(s.available());
     s.end();
 
     REQUIRE(s.begin(true, Kind::load));

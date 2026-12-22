@@ -22,6 +22,7 @@
 #include <wui_api.h>
 #include <wui.h>
 #include <feature/filament_sensor/filament_sensors_handler.hpp>
+#include <feature/od3d/accelerometer_od3d.hpp> // OneDrop3D
 #include <feature/filament_sensor/filament_sensor_states.hpp>
 #include <state/printer_state.hpp>
 #include <transfers/transfer_file_check.hpp>
@@ -579,6 +580,9 @@ bool MarlinPrinter::is_valid_file_or_transfer(const char *path) const {
 }
 
 Printer::StartPrintResult MarlinPrinter::start_print(const char *path, [[maybe_unused]] const std::optional<ToolMapping> &tools_mapping) {
+    if (od3d::accel::refuse_remote()) { // OneDrop3D (audit du 22/12, n° 3) : l'écran de l'imprimante pose la question
+        return std::unexpected(od3d::accel::refusal);
+    }
     if (!printer_state::remote_print_ready(false)) {
         return std::unexpected("Can't print now");
     }

@@ -2312,7 +2312,7 @@ void ScreenPreview::click(uint8_t tag) {
         break;
     case PreviewModel::tag_print:
         if (model.pen) {
-            if (can_print()) { // le départ de Prusa, sans déchargement, maillage ni vitesse choisis : le mode stylo s'en charge
+            if (can_print() && accelerometer_off_nozzle()) { // le départ de Prusa, sans déchargement, maillage ni vitesse choisis : le mode stylo s'en charge
                 marlin_client::print_start(path.data(), marlin_client::PreviewSkipIfAble::tool_mapping);
             }
         } else {

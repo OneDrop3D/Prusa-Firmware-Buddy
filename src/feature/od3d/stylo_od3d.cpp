@@ -892,6 +892,7 @@ namespace {
         // de nouvelle origine avec un stylo monté
         set_z_fade_height(0, false);
         set_bed_leveling_enabled(true);
+        montrer(Etape::trajet);
         do_blocking_move_to_z(z_echange, vitesse_z);
         attendre(Etape::base); // la suite est M2021, qui montre l'étape suivante
     }
@@ -1372,6 +1373,9 @@ namespace {
     /// Échantillons bruts de la cellule pendant ms, tête immobile
     Serie peser(uint32_t ms) {
         Serie serie;
+        if (!cellule_repond()) {
+            return serie; // morte : WaitBarrier() ne rendrait jamais la main ; le zéro qui suit l'écarte et le dit
+        }
         const uint32_t fin = ticks_ms() + ms;
         while (ticks_diff(fin, ticks_ms()) > 0 && !arret()) {
             loadcell.WaitBarrier();
@@ -1540,6 +1544,12 @@ namespace {
             aller(q.x, q.y, z0);
             const float dc = depassement_connu();
             do_blocking_move_to_z(z_libre(dc), vitesse_z); // aucun stylo plausible n'y touche
+            if (voir_demande() == Demande::second) { // « Arrêter » pendant le trajet : rien ne descend avant la réponse (n° 47)
+                st_demande = 0;
+                if (!attendre_reponse(false)) {
+                    return Calage::arret;
+                }
+            }
             // Seconde relecture (R4) : cellule muette ou figée, pas d'approche toute seule : chaque pas est fait par l'utilisateur
             if (zero_en_l_air() && z_depart_z(dc) < current_position.z) {
                 st_demande = 0;
@@ -1823,6 +1833,7 @@ void m2020(const Entree &e) {
         return;
     }
     if (raccourci) {
+        montrer(Etape::trajet);
         do_blocking_move_to_z(z_echange, vitesse_z); // base et feuille restent : plateau baissé avant l'origine X/Y
     } else if (attendre(Etape::vider) != Reponse::valider) { // E3 : Z se palpe en (240 ; 10)
         return;

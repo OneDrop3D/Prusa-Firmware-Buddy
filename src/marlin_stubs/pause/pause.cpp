@@ -967,6 +967,7 @@ void Pause::mmu_load_start_process([[maybe_unused]] Response response) {
             set(LoadState::_finished);
             return;
         }
+        od3d::load_cancel::instance.loading(); // OneDrop3D (audit du 22/12, n° 26)
         if (!MMU2::mmu2.load_filament_to_nozzle(settings.virtual_tool().to_raw())) {
             // OneDrop3D (T95) : « Annuler » : le filament est revenu au MMU (ou n'en est pas sorti), rien n'est chargé
             if (od3d::load_cancel::requested()) {

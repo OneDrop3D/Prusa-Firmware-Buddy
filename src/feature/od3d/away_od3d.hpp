@@ -21,6 +21,8 @@ namespace od3d {
 /// retour à ce point. Le premier compte : l'essuyeur appelé par la vérification de l'origine garde le sien
 class AwayFromPrint {
 public:
+    static constexpr float max_retracted_mm = 2.f; ///< 1 mm à chacun des deux arrêts, l'un dans l'autre
+
     struct State {
         xyze_pos_t position; ///< native, filament compris
         MachinePosXYZE machine_position; ///< la même, nivellement compris

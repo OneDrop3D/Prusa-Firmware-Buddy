@@ -1810,6 +1810,15 @@ void print_abort(void) {
     case State::Resuming_ExecutingGCodeInterrupt:
     case State::Resuming_UnparkHead_XY:
     case State::Resuming_UnparkHead_ZE:
+    case State::CrashRecovery_Begin: // demandé par le réseau : l'écran n'a pas « Arrêter » à ce moment
+    case State::CrashRecovery_Retracting:
+    case State::CrashRecovery_Lifting:
+    case State::CrashRecovery_ToolchangePowerPanic:
+    case State::CrashRecovery_XY_Measure:
+    case State::CrashRecovery_XY_HOME:
+    case State::CrashRecovery_HOMEFAIL:
+    case State::CrashRecovery_Axis_NOK:
+    case State::CrashRecovery_Repeated_Crash:
         print_state.abort_pending = true;
         break;
 
@@ -2259,6 +2268,7 @@ void powerpanic_finish_pause() {
     // restore leveling state and planner position (mind the order!)
     planner.leveling_active = crash_s.leveling_active;
     current_position = crash_s.start_current_position;
+    current_position.x = to_native_pos(current_position.xyz().to_tag<MachinePosTag>()).x; // OneDrop3D (F15) : ramenée là équerrage coupé
     planner.set_position_mm(current_position);
     server.print_state = State::Paused;
 }
@@ -3305,7 +3315,10 @@ static void _server_print_loop(void) {
             print_resume();
             break;
         case Response::_none:
-            break;
+            if (!print_state.abort_pending) {
+                break;
+            }
+            [[fallthrough]]; // OneDrop3D (audit du 22/12, n° 13) : arrêt demandé par le réseau, « Paused » le fait
         default:
             server.print_state = State::Paused;
             fsm_destroy(ClientFSM::CrashRecovery);
@@ -3322,7 +3335,10 @@ static void _server_print_loop(void) {
             print_resume();
             break;
         case Response::_none:
-            break;
+            if (!print_state.abort_pending) {
+                break;
+            }
+            [[fallthrough]]; // OneDrop3D (audit du 22/12, n° 13) : arrêt demandé par le réseau, « Paused » le fait
         default:
             server.print_state = State::Paused;
             fsm_destroy(ClientFSM::CrashRecovery);
@@ -4022,6 +4038,9 @@ static void _server_set_var(const Request &request) {
     if (variable_identifier == reinterpret_cast<uintptr_t>(&marlin_vars().print_fan_speed)) {
         marlin_vars().print_fan_speed = request.set_variable.uint32_value;
         thermalManager.set_print_fan_speed(marlin_vars().print_fan_speed);
+        if (is_extended_paused_state(server.print_state) && marlin_vars().print_fan_speed > 0) {
+            server.resume.fan_speed = marlin_vars().print_fan_speed; // OneDrop3D (audit du 22/12, n° 17) : comme la buse, plus bas
+        }
         return;
     }
     if (variable_identifier == reinterpret_cast<uintptr_t>(&marlin_vars().print_speed)) {
@@ -4035,6 +4054,11 @@ static void _server_set_var(const Request &request) {
         marlin_vars().print_speed = percent;
         feedrate_percentage = static_cast<int16_t>(percent);
         server.resume.print_speed = percent; // OneDrop3D (MOUV-1) : une vitesse choisie en pause vaut aussi à la reprise
+#if HAS_POWER_PANIC()
+        if (server.print_state == State::PowerPanic_AwaitingResume) {
+            power_panic::state_buf.planner.print_speed = percent; // choisie pendant la question d'après une coupure
+        }
+#endif
         od3d::speed_mode::quiet = percent == od3d::speed_mode::percent(od3d::speed_mode::Mode::quiet); // ACC-1 : Silencieux seulement à son 80 %, décidé ici (pas de course avec l'écran)
         od3d::feature_marks::set_careful(careful);
         return;

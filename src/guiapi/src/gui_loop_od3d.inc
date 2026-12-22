@@ -14,4 +14,7 @@
         gui_reset_loop_timer();
     }
 #endif
+#if HAS_OD3D_UI()
+    od3d::accelerometer_step(); // OneDrop3D (audit du 22/12, n° 3) : une demande du réseau refusée à cause de l'accéléromètre
+#endif
     od3d::stylo_gui::step(); // OneDrop3D : mode stylo, l'écran du guide s'ouvre et se ferme seul

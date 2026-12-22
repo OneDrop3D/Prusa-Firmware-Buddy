@@ -76,6 +76,7 @@
 #include "odometer.hpp"
 #include <common/marlin_vars.hpp>
 #include <mapi/motion.hpp>
+#include <mapi/parking.hpp> // OneDrop3D
 #include <mapi/feedrates/standard_feedrates.hpp>
 #include <feature/filament_sensor/filament_sensors_handler.hpp>
 
@@ -498,6 +499,11 @@ void resume_loop() {
             if (state_buf.crash.axes_home_level.is_homed(X_AXIS, AxisHomeLevel::imprecise) || state_buf.crash.axes_home_level.is_homed(Y_AXIS, AxisHomeLevel::imprecise)) {
                 float z_dist = current_position[Z_AXIS] - state_buf.crash.crash_native_position[Z_AXIS];
                 float z_lift = z_dist < Z_HOMING_HEIGHT ? Z_HOMING_HEIGHT - z_dist : 0;
+                // OneDrop3D (audit du 22/12, n° 2) : R est une hauteur, pas une montée. Coupé plus bas que la pièce (tête à l'essuyeur, objets
+                // l'un après l'autre) : au-dessus d'elle avant de traverser le plateau
+                if (const float top = std::max(planner.max_printed_z, state_buf.crash.crash_native_position[Z_AXIS]); current_position[Z_AXIS] < top) {
+                    z_lift = std::min<float>(top + Z_HOMING_HEIGHT, mapi::max_park_z(top));
+                }
                 char cmd_buf[24];
                 snprintf(cmd_buf, sizeof(cmd_buf), "G28 X Y D R%f", (double)z_lift);
                 marlin_server::enqueue_gcode(cmd_buf);
@@ -1172,9 +1178,14 @@ void ac_fault_isr() {
         // OneDrop3D (audit du 22/12, n° 2 et 5) : partie nettoyer la buse ou vérifier l'origine, la tête n'est ni à sa place ni à ses
         // réglages. Ceux du point d'impression : la reprise monte d'abord au-dessus de lui (G28 X Y), puis y revient
         if (const auto *away = od3d::AwayFromPrint::current(); away && !state_buf.planner.was_paused && !state_buf.planner.was_crashed) {
+            // Le retour se fait nivellement coupé, Z compté depuis l'endroit de la coupure et son maillage : la place de la machine, dans ce
+            // repère. E : celui de la coupure, ce que l'arrêt a rétracté ressort avec le premier mouvement
+            const float z_shift = crash_s.crash_machine_position.z - crash_s.crash_native_position.z;
             state_buf.crash.start_current_position = away->position;
             state_buf.crash.crash_native_position = away->position;
+            state_buf.crash.crash_native_position.set(away->machine_position.x, away->machine_position.y, away->machine_position.z - z_shift);
             state_buf.crash.crash_machine_position = away->machine_position;
+            state_buf.crash.crash_machine_position.e = std::clamp(crash_s.crash_machine_position.e, away->position.e - od3d::AwayFromPrint::max_retracted_mm, away->position.e);
             state_buf.crash.segments_finished = 0;
             state_buf.crash.recover_flags = Crash_s::RECOVER_DEFAULT_FLAGS;
             state_buf.crash.fr_mm_s = away->feedrate_mm_s;

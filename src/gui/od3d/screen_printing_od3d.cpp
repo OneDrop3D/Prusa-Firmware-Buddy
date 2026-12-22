@@ -819,6 +819,9 @@ void ScreenPrinting::update() {
 }
 
 void ScreenPrinting::reprint() {
+    if (!accelerometer_off_nozzle()) {
+        return;
+    }
     // Comme screen_printing_reprint() : aperçu sauté, association des outils gardée
     marlin_client::print_start(GCodeInfo::getInstance().GetGcodeFilepath(), marlin_client::PreviewSkipIfAble::preview, marlin_client::ResetToolMapping::no);
 }

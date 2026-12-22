@@ -101,7 +101,7 @@ void on_tool_change(VirtualToolIndex slot) {
 }
 
 void by_hand(int16_t celsius) {
-    if (follower.file > 0 && follower.tool < max_tools && !follower.changing && celsius >= min_celsius && printing_now()) {
+    if (follower.file > 0 && follower.tool < max_tools && !follower.changing && celsius >= min_celsius && (printing_now() || marlin_server::printer_paused_extended())) {
         hand[print][follower.tool] = celsius;
     }
 }

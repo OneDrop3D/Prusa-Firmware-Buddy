@@ -646,6 +646,9 @@ void cancel() {
         marlin_client::FSM_response(FSMAndPhase(phase), Response::Stop);
         break;
     case CancelPress::Send::own:
+        if (marlin_client::is_printing()) {
+            marlin_client::print_abort(); // MMU muet pendant le déchargement de l'aperçu : sans lui, l'impression partirait, filament dans la buse
+        }
         if (!lc::instance.request()) {
             press.refuse(now_ms);
         }

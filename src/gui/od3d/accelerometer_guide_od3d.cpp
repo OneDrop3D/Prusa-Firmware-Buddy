@@ -27,6 +27,7 @@
 #endif
 
 #include <common/marlin_vars.hpp>
+#include <gui.hpp>
 #include <i18n.h>
 #include <inc/MarlinConfig.h>
 #include <marlin_client.hpp>
@@ -61,6 +62,15 @@ bool accelerometer_off_nozzle() {
         accelerometer_removed();
     }
     return !accel::maybe_on_nozzle();
+}
+
+void accelerometer_step() {
+    if (gui_get_nesting() != 1 || !accel::remote_refused.exchange(false)) {
+        return; // sous une boîte de message : plus tard
+    }
+    if (!marlin_vars().is_processing.get() && !calibration_assistant_active()) { // pendant une mesure, il y est pour de bon
+        (void)accelerometer_off_nozzle();
+    }
 }
 
 void accelerometer_reminder() {

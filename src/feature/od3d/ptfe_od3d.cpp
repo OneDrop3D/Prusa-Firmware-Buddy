@@ -148,6 +148,7 @@ Result measure(uint8_t slot) {
         return finish(o.result, o.measured_mm);
     }
     const uint16_t mmu = write_length(o.saved_mm);
+    restore_due = mmu != o.saved_mm; // pas prise : l'ancienne plutôt que 341 mm
     return finish(mmu == o.saved_mm ? Result::saved : Result::not_applied, o.measured_mm, o.saved_mm, mmu);
 }
 

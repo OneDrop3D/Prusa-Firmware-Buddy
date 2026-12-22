@@ -101,6 +101,7 @@ void Crash_s::stop_and_save() {
 
     #if HAS_LEVELING
     planner.unapply_leveling(crash_native_position);
+    crash_native_position.x = crash_machine_position.x; // OneDrop3D (F15) : la tête y revient équerrage coupé ; sinon le reste s'imprimait décalé en X
     #endif
 }
 

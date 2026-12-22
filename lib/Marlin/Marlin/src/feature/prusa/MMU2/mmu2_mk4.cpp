@@ -1537,7 +1537,7 @@ void MMU2::ReportError(ErrorCode ec, ErrorSource res) {
 
     // OneDrop3D (19/12) : préchargement déjà annulé, « Réessayer » le recommencerait ; ou MMU muet et « Annuler » demandé : rien
     // d'autre n'arrête l'attente (audit du 22/12, n° 24)
-    if (od3d::load_cancel::instance.mmu_error() || (ec == ErrorCode::MMU_NOT_RESPONDING && od3d::load_cancel::requested())) {
+    if (od3d::load_cancel::instance.mmu_error() || (ec == ErrorCode::MMU_NOT_RESPONDING && od3d::load_cancel::requested() && !od3d::load_cancel::given_up())) {
         GiveUp();
         return;
     }

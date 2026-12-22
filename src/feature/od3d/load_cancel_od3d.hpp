@@ -132,12 +132,15 @@ public:
         }
         cancel = false;
         preload_done = false;
-        kind = k;
+        kind = begun = k;
         gave_up = false;
         stop = {};
         active = allowed;
         return true;
     }
+
+    /// Le MMU va pousser le filament ; aussi une 2e fois, après « Réessayer » à la question de la couleur
+    void loading() { kind = begun; }
 
     /// Le filament est dans la buse : plus rien à annuler, seulement l'abandon depuis une erreur (audit du 22/12, n° 26)
     void loaded() {
@@ -184,6 +187,7 @@ private:
     std::atomic<Kind> kind { Kind::load };
     std::atomic<bool> preload_done { false };
     // Tâche Marlin seulement
+    Kind begun = Kind::load; ///< celle de begin(), loaded() en change
     bool gave_up = false;
     bool reset_due = false;
     PreloadStop stop;

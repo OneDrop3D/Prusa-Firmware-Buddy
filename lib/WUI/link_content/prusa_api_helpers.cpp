@@ -11,6 +11,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <feature/od3d/accelerometer_od3d.hpp> // OneDrop3D
 #include <option/buddy_enable_connect.h>
 #if BUDDY_ENABLE_CONNECT()
     #include <feature/od3d/update_od3d.hpp> // OneDrop3D
@@ -159,6 +160,9 @@ StatusPage print_file(std::span<char> filename, const RequestParser &parser) {
         const bool in_root = strncmp(filename.data(), "/usb/", 5) == 0 && !strchr(filename.data() + 5, '/'); // M997 ne garde que 12 caractères
         // STYLO-11 : ni pendant un autre envoi (PrusaSlicer, Connect) : M997 le couperait en pleine écriture sur la clé
         const bool transfer = transfers::Monitor::instance.id().has_value();
+        if (od3d::accel::refuse_remote()) {
+            return StatusPage(Status::Conflict, StatusPage::CloseHandling::ErrorClose, parser.accepts_json, std::nullopt, od3d::accel::refusal);
+        }
         // Ni buse chaude, ventilateurs arrêtés pendant l'écriture, ni derrière un G-code (audit du 22/12, n° 161) : comme la mise à
         // jour automatique
 #if BUDDY_ENABLE_CONNECT()
@@ -180,7 +184,7 @@ StatusPage print_file(std::span<char> filename, const RequestParser &parser) {
         // starting a print does not happen very often.
         return StatusPage(Status::NoContent, StatusPage::CloseHandling::ErrorClose, parser.accepts_json);
     } else {
-        return StatusPage(Status::Conflict, StatusPage::CloseHandling::ErrorClose, parser.accepts_json);
+        return StatusPage(Status::Conflict, StatusPage::CloseHandling::ErrorClose, parser.accepts_json, std::nullopt, od3d::accel::maybe_on_nozzle() ? od3d::accel::refusal : "");
     }
 }
 

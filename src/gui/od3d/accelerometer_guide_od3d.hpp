@@ -30,6 +30,8 @@ void accelerometer_removed();
 /// Avant de chauffer, de prendre l'origine ou d'imprimer : vrai si l'accéléromètre n'est pas sur la buse. Sinon le demande
 /// (« Non » d'office) ; « Oui » vaut le « C'est fait » de l'assistant
 [[nodiscard]] bool accelerometer_off_nozzle();
+/// Boucle de l'interface : pose la même question quand une demande du réseau vient d'être refusée à cause de lui
+void accelerometer_step();
 /// Fin d'une mesure lancée depuis son écran : une note rappelle de le retirer ; jusque-là, l'imprimante refuse aussi les
 /// impressions à distance, qui n'ont pas d'écran pour poser la question (audit du 22/12, n° 30)
 void accelerometer_reminder();

@@ -1,5 +1,6 @@
 /// @file
 #include "screen_update_od3d.hpp"
+#include "accelerometer_guide_od3d.hpp"
 #include "confirm_od3d.hpp"
 
 #include "menu_items_od3d.hpp"
@@ -75,7 +76,7 @@ void MI_UPDATE_NOW::Loop() {
         label = _("Install version %s\nOnly if you choose to").formatted(params, s.version.data());
         break;
     case State::no_usb:
-        label = _("Version %s\nInsert a USB drive").formatted(params, s.version.data());
+        label = (s.asked ? _("Version %s\nInsert a USB drive; tap: cancel") : _("Version %s\nInsert a USB drive")).formatted(params, s.version.data());
         break;
     case State::downloading:
         label = _("Version %s\nDownloading: %d %%").formatted(params, s.version.data(), int(s.percent));
@@ -95,14 +96,14 @@ void MI_UPDATE_NOW::click(IWindowMenu &) {
     if (state == State::checking || state == State::downloading) {
         return; // l'étiquette dit déjà qu'une recherche ou un téléchargement est en cours
     }
-    if (now.asked && (state == State::found || state == State::ready)) {
+    if (now.asked && (state == State::found || state == State::no_usb || state == State::ready)) {
         update::forget_install();
         show_notice(_("Installation\ncancelled"));
         return;
     }
     if (state != State::ready && state != State::manual) {
         update::look();
-    } else if (confirm(_("The printer restarts to install the update, as soon as it is cold. Continue?"), style::Tone::warning)) {
+    } else if (confirm(_("The printer restarts to install the update, as soon as it is cold. Continue?"), style::Tone::warning) && accelerometer_off_nozzle()) {
         update::install_now();
     }
 }

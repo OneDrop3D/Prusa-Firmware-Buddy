@@ -464,7 +464,7 @@ void ScreenStylo::click(uint8_t tag) {
         mark(stylo_page::threshold);
     } else if (tag == M::tag_foot0 + 2) {
         const Etape e = shown.etape;
-        if (e == Etape::auto_z || e == Etape::auto_xy || e == Etape::auto_feuille || e == Etape::porte_ouvrir || e == Etape::porte_fermee || e == Etape::retenu || e == Etape::detecte) {
+        if (e == Etape::auto_z || e == Etape::auto_xy || e == Etape::auto_feuille || e == Etape::porte_ouvrir || e == Etape::porte_fermee || e == Etape::retenu || e == Etape::detecte || e == Etape::trajet) {
             // relecture R7 : la descente s'arrête pendant la question ; A2 : une porte qui s'ouvre pendant la question ne
             // fait rien partir (départ retenu, puis « Reprendre » si on n'arrête pas) ; STYLO-5 : « Stylo détecté » ne part
             // pas vers la poche (retour à « Stylo i sur n »). Le test du doigt n'en a pas besoin : rien ne part sans la poussée
@@ -473,7 +473,7 @@ void ScreenStylo::click(uint8_t tag) {
         if (confirm(_("Are you sure to stop this printing?"), style::Tone::danger)) {
             marlin_client::print_abort();
             stylo::arreter(); // STYLO-3 : retenu, si une mise en pause demandée à distance est en cours
-        } else if (e == Etape::auto_feuille || e == Etape::detecte) {
+        } else if (e == Etape::auto_feuille || e == Etape::detecte || e == Etape::trajet) {
             stylo::demander(e, Demande::valider); // STYLO-2, STYLO-5 : Marlin attend la réponse sur place (sans bouton à elles : valider est libre)
         }
     } else if (tag >= M::tag_foot0 && foot_demand[tag - M::tag_foot0] != Demande::aucune) {

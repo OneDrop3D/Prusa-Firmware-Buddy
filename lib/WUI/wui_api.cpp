@@ -15,6 +15,7 @@
 #include "print_utils.hpp"
 #include "marlin_client.hpp"
 #include <common/marlin_vars.hpp>
+#include <feature/od3d/accelerometer_od3d.hpp> // OneDrop3D
 
 #include <lfn.h>
 #include <buddy/filename_defs.hpp>
@@ -282,6 +283,9 @@ void add_time_to_timestamp(int32_t secs_to_add, struct tm *timestamp) {
 StartPrintResult wui_start_print(std::span<char> filename, bool autostart_if_able) {
 
     const bool printer_can_print = printer_state::remote_print_ready(!autostart_if_able);
+    if (autostart_if_able && od3d::accel::refuse_remote()) { // OneDrop3D (audit du 22/12, n° 3) : l'écran de l'imprimante pose la question
+        return StartPrintResult::Failed;
+    }
 
     // Turn it into the short name, to improve buffer length, avoid strange
     // chars like spaces in it, etc.

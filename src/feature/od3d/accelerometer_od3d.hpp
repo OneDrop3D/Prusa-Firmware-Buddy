@@ -30,6 +30,16 @@ inline std::atomic<Mounted> mounted = Mounted::unknown;
 /// Il est peut-être sur la buse : rien ne chauffe, ne prend l'origine ni n'imprime. Toujours faux s'il est dans la tête (CORE One L, INDX)
 inline bool maybe_on_nozzle() { return mounted == Mounted::asked; }
 
+/// Une impression ou une installation demandée par le réseau vient d'être refusée à cause de lui : l'interface pose la question
+/// (accelerometer_step), le refus ne se voyait nulle part
+inline std::atomic<bool> remote_refused = false;
+inline bool refuse_remote() {
+    const bool refuse = maybe_on_nozzle();
+    remote_refused = remote_refused || refuse;
+    return refuse;
+}
+inline constexpr const char *refusal = "Accelerometer still on the nozzle? Answer on the printer screen"; ///< pour l'appareil qui demande
+
 /// Moyenne des échantillons, tête à l'arrêt (m/s²) : la pesanteur si la puce répond vraiment (entre 0,5 et 1,5 g).
 /// Une puce débranchée après avoir été vue laisse le bus SPI en l'air : octets tous à 0 ou tous à 1, soit presque 0 g.
 constexpr bool gravity_plausible(float mean_x, float mean_y, float mean_z) {

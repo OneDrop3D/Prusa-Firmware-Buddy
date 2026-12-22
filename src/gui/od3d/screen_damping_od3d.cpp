@@ -170,6 +170,9 @@ void ScreenDamping::show_info() {
     case Status::idle:
     case Status::running:
     case Status::not_homed: // perdue depuis : jamais refaite accéléromètre fixé
+        if (!shown_homing) {
+            accelerometer_asked(); // la note demande de le fixer : il y est peut-être avant « Démarrer »
+        }
         show_note(*this, model.foot, note_text, start_text);
         break;
     case Status::done: {

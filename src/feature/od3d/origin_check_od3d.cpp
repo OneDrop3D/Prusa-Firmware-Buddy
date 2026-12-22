@@ -72,6 +72,7 @@ namespace {
         const Shift seen { counted.x - (before.x + moved.x), counted.y - (before.y + moved.y) };
         counted.x = before.x + moved.x;
         counted.y = before.y + moved.y;
+        counted.e = before.e; // la mesure l'a relu sur les pas, débit compris : l'écart sortait d'un coup au mouvement suivant
         place(counted);
         return ok ? std::optional(seen) : std::nullopt;
     }

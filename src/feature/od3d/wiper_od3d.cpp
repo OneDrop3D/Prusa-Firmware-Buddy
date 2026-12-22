@@ -139,6 +139,7 @@ namespace {
     bool wipe_prusa(PhysicalToolIndex tool) {
         const xy_pos_t p = nozzle_cleaner_lite::touchpoint();
         return go_xy(p.x, p.y) && go_z(probe_from_mm)
+            && nozzle_cleaner_lite::is_available() // changée d'essuyeur pendant le trajet : clean() arrêterait l'imprimante
             && nozzle_cleaner_lite::clean({
                 .cleaning_temp = thermalManager.degTargetHotend(tool),
                 .probe_temp = std::nullopt,
@@ -232,11 +233,11 @@ namespace {
         }
         // Y d'abord, puis assez loin du levier des aérations avant X, comme G28 (audit du 22/12, n° 68)
         const float dy = to_stop(Y_AXIS);
-        if (std::isnan(dy) || !GcodeSuite::G28_no_parser(false, true, false, { .precise = false })) {
+        if (std::isnan(dy)) {
             return Result::failed;
         }
 #ifdef HOMING_PREEMPTIVE_MOVE_Y
-        do_blocking_move_to_y(HOMING_PREEMPTIVE_MOVE_Y);
+        do_homing_move(Y_AXIS, HOMING_PREEMPTIVE_MOVE_Y - base_home_pos(Y_AXIS)); // depuis la butée ; G28 Y prendrait aussi l'origine de X
 #endif
         const float dx = to_stop(X_AXIS);
         if (std::isnan(dx) || !GcodeSuite::G28_no_parser(true, true, false)) {
@@ -346,6 +347,9 @@ void run(Action action, bool periodic) {
     }
     switch (action) {
     case Action::clean:
+        if (periodic && trigger.just_cleaned()) {
+            return; // déjà fait à l'arrêt du mode Soigné (audit du 22/12, n° 9)
+        }
         cleaning = axes_need_homing() ? Result::not_homed : clean(!periodic);
         if (cleaning == Result::done) {
             trigger.cleaned();

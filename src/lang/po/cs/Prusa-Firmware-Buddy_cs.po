@@ -16117,3 +16117,12 @@ msgid ""
 msgstr ""
 "Sundejte\n"
 "akcelerometr"
+
+#: src/gui/od3d/screen_update_od3d.cpp
+#, c-format
+msgid ""
+"Version %s\n"
+"Insert a USB drive; tap: cancel"
+msgstr ""
+"Verze %s\n"
+"Vložte USB disk; klepnutí: zrušit"

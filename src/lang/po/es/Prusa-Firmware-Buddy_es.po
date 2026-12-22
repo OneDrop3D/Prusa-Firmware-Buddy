@@ -16390,3 +16390,12 @@ msgid ""
 msgstr ""
 "Quita el\n"
 "acelerómetro"
+
+#: src/gui/od3d/screen_update_od3d.cpp
+#, c-format
+msgid ""
+"Version %s\n"
+"Insert a USB drive; tap: cancel"
+msgstr ""
+"Versión %s\n"
+"Inserta un USB; tocar: cancelar"

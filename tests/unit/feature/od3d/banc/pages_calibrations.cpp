@@ -359,10 +359,10 @@ void hits() {
 using PaPage = Page<PaModel, draw_pa>;
 
 PaPage pa(const char *k, const char *sub, const char *alert, bool curve, bool sure, MeasureFoot f) {
-    PaPage p { .m = { .chrome = chrome_of(say(N_("Slot %d \xC2\xB7 PA"), 2), 2), .foot = f } };
+    PaPage p { .m = { .chrome = chrome_of(say(N_("Slot %d \xC2\xB7 PA value"), 2), 2), .foot = f } };
     const bool has = k[0] != '-';
     p.m.measured = has;
-    p.m.value = { .label = ui::tr(N_("Pressure advance")), .value = ui::raw(k), .sub = ui::raw(sub), .big = true };
+    p.m.value = { .label = ui::tr(N_("Press. adv.")), .value = ui::raw(k), .sub = ui::raw(sub), .big = true };
     p.m.spool = ui::raw("PLA Prusament");
     p.m.alert = ui::tr(alert);
     p.m.curve = curve;
@@ -411,7 +411,7 @@ using Mark = AssistantModel::Mark;
 
 /// Un texte du code mis en forme comme l'écran, dans la langue du banc
 template <class... Args>
-std::string say(const char *msgid, Args... args) {
+std::string said(const char *msgid, Args... args) {
     char format[240], out[240];
     ui::translate(msgid).copyToRAM(format, sizeof(format));
     std::snprintf(out, sizeof(out), format, args...);
@@ -430,7 +430,7 @@ AssistantModel assistant(bool quick, const char *marks, std::string info, bool s
         { N_("Accelerometer"), N_("Flat and firm"), true }, { N_("Motor vibration"), "Phase stepping", true }, { N_("Ringing on prints"), "Input shaper", true },
         { N_("Axis damping"), N_("How fast it stops"), false }, { N_("Critical speeds"), N_("Those that vibrate"), false }, { N_("Max acceleration"), N_("Useful in X and Y"), false },
         { N_("Filter check"), N_("After input shaper"), false }, { N_("Nozzle heating"), N_("MPC model"), true }, { N_("MMU tube length"), N_("Front PTFE"), true },
-        { N_("Nozzle expansion"), N_("Exact height when hot"), false }, { N_("Sharp corners"), N_("PA, per spool"), false }, { N_("Min temperature"), N_("Per spool"), false },
+        { N_("Nozzle expansion"), N_("Exact height when hot"), false }, { N_("PA, per spool"), N_("Sharp corners"), false }, { N_("Min temperature"), N_("Per spool"), false },
         { N_("Squareness"), N_("To do by hand"), false }, { N_("Fans"), N_("Start and vibration"), false }, { N_("Filament acceleration"), N_("To do by hand"), false }, { N_("MMU speed"), N_("To do by hand"), false },
     };
     AssistantModel m { .chrome = chrome_of("Calibration") };
@@ -474,7 +474,7 @@ AssistantModel guide_text(style::Tone tone, const std::string &words) {
 
 template <class... Args>
 AssistantModel guide(style::Tone tone, const char *msgid, Args... args) {
-    return guide_text(tone, say(msgid, args...));
+    return guide_text(tone, said(msgid, args...));
 }
 
 void foot(AssistantModel &m, const char *a, const char *b, const char *c) {
@@ -489,33 +489,33 @@ void assistants() {
     const auto draw = show<AssistantModel, draw_assistant>;
     const std::string dot = " \xC2\xB7 ";
     // Calibration rapide
-    AssistantModel m = assistant(true, "OkOOO", say(N_("Tests to do: %d, about %d min"), 4, 22) + "\n" + say(N_("You will clip the accelerometer on, then remove it.")));
+    AssistantModel m = assistant(true, "OkOOO", said(N_("Tests to do: %d, about %d min"), 4, 22) + "\n" + said(N_("You will clip the accelerometer on, then remove it.")));
     foot(m, N_("Start"), nullptr, N_("Close"));
     m.chrome.focus = tag_foot;
     draw("calib-assistant", m);
     m.chrome.focus = tag_body + 1; // sous le doigt : comme sous la molette
     draw("calib-assistant-doigt", m);
-    m = assistant(true, "kkkkk", say(N_("Everything is done. Touch a test to redo it.")));
+    m = assistant(true, "kkkkk", said(N_("Everything is done. Touch a test to redo it.")));
     foot(m, N_("Start"), nullptr, N_("Close"));
     m.foot.enabled = 0b110;
     draw("calib-assistant-tout-fait", m);
-    m = assistant(true, "kkroo", say(N_("Test %d of %d"), 3, 5) + dot + "54 %" + dot + say(N_("~%d min left"), 18) + "\n" + say(N_("Axis %c: sweep around the resonance"), 'X') + "\n" + say(N_("Stay close: the accelerometer comes off after this.")), true, true);
+    m = assistant(true, "kkroo", said(N_("Test %d of %d"), 3, 5) + dot + "54 %" + dot + said(N_("~%d min left"), 18) + "\n" + said(N_("Axis %c: sweep around the resonance"), 'X') + "\n" + said(N_("Stay close: the accelerometer comes off after this.")), true, true);
     foot(m, nullptr, N_("Skip this test"), N_("Stop everything"));
     m.chrome.focus = tag_foot + 2;
     draw("calib-assistant-serie", m);
-    m = assistant(true, "kkkxs", say(N_("Finished.")) + " " + say(N_("Passed: %d"), 3) + dot + say(N_("Failed: %d"), 1) + dot + say(N_("Skipped: %d"), 1) + "\n" + say(N_("Touch a test to see its numbers.")), false, true);
+    m = assistant(true, "kkkxs", said(N_("Finished.")) + " " + said(N_("Passed: %d"), 3) + dot + said(N_("Failed: %d"), 1) + dot + said(N_("Skipped: %d"), 1) + "\n" + said(N_("Touch a test to see its numbers.")), false, true);
     foot(m, N_("Redo the failed ones"), N_("See the summary"), N_("Close"));
     m.chrome.focus = tag_foot + 2;
     draw("calib-assistant-bilan", m);
     // Toutes les calibrations, par série
     for (uint8_t page = 0; page < 3; ++page) {
-        m = assistant(false, "kkkOOkOkkOOKmkm-", say(N_("Cold: %d, ~%d min \xC2\xB7 Hot: %d, ~%d min"), 3, 7, 3, 40), false, false, page);
+        m = assistant(false, "kkkOOkOkkOOKmkm-", said(N_("Cold: %d, ~%d min \xC2\xB7 Hot: %d, ~%d min"), 3, 7, 3, 40), false, false, page);
         foot(m, N_("Run cold tests"), N_("Run hot tests"), N_("Close"));
         m.chrome.focus = page ? tag_body + assistant_turn : tag_foot;
         const std::string name = "calib-assistant-page-" + std::to_string(page + 1);
         draw(name.c_str(), m);
     }
-    m = assistant(false, "kkkrook--------m", say(N_("Test %d of %d"), 4, 7) + dot + "54 %" + dot + say(N_("~%d min left"), 8) + "\n" + say(N_("Axis %c: short moves with its filter"), 'X'), true, true);
+    m = assistant(false, "kkkrook--------m", said(N_("Test %d of %d"), 4, 7) + dot + "54 %" + dot + said(N_("~%d min left"), 8) + "\n" + said(N_("Axis %c: short moves with its filter"), 'X'), true, true);
     foot(m, nullptr, N_("Skip this test"), N_("Stop everything"));
     m.chrome.focus = tag_body + 3;
     draw("calib-assistant-serie-toutes", m);
@@ -534,7 +534,7 @@ void assistants() {
     m = guide(Tone::warning, N_("The accelerometer does not answer\n1. Check that it is clipped on the nozzle.\n2. Check that its cable is plugged in."));
     foot(m, N_("It's attached"), N_("Skip its tests"), N_("Cancel"));
     draw("calib-assistant-consigne-4-muet", m);
-    m = guide_text(Tone::neutral, say(N_("Remove the accelerometer")) + "\n1. " + say(N_("Take it off the nozzle.")) + "\n2. " + say(N_("Put the silicone sock back on the nozzle.")) + "\n3. " + say(N_("Empty and clean the bed.")) + "\n" + say(N_("The nozzle heats only after that.")));
+    m = guide_text(Tone::neutral, said(N_("Remove the accelerometer")) + "\n1. " + said(N_("Take it off the nozzle.")) + "\n2. " + said(N_("Put the silicone sock back on the nozzle.")) + "\n3. " + said(N_("Empty and clean the bed.")) + "\n" + said(N_("The nozzle heats only after that.")));
     foot(m, N_("It's done"), nullptr, nullptr);
     draw("calib-assistant-consigne-7-retirer", m);
     m = guide(Tone::warning, N_("The bed is full\nCareful: the nozzle and the bed are hot.\n1. Remove the test prints.\n2. Put the clean sheet back."));

@@ -36,6 +36,10 @@
 #include <option/bootloader.h>
 #include <option/filament_sensor.h>
 #include <option/has_indx.h>
+#include <option/has_od3d_ui.h>
+#if HAS_OD3D_UI()
+    #include <gui/od3d/menu_od3d.hpp>
+#endif
 #include <option/has_power_panic.h>
 #include <option/has_side_leds.h>
 #include <option/has_coldpull.h>
@@ -796,7 +800,7 @@ void MI_FILAMENT_CHANGE_PREHEAT_ALL::OnChange(size_t old_index) {
 static constexpr EnumArray<ToolMappingPreset, const char *, ToolMappingPreset::_cnt, enum_array::AllowWeakIndexing::no> tool_mapping_preset_names {
     { ToolMappingPreset::smart_without_colors, N_("Smart") },
     { ToolMappingPreset::direct, N_("Direct") },
-    { ToolMappingPreset::empty, N_("Empty") },
+    { ToolMappingPreset::empty, N_("To choose") },
     { ToolMappingPreset::smart_with_colors, N_("Smart+Color") },
 };
 
@@ -869,7 +873,7 @@ void MI_DEVHASH_IN_QR::OnChange(size_t old_index) {
 // MI_LOAD_SETTINGS
 
 MI_LOAD_SETTINGS::MI_LOAD_SETTINGS()
-    : IWindowMenuItem(_(label), nullptr, is_enabled_t::yes, is_hidden_t::no) {
+    : IWindowMenuItem(_(label), &img::folder_full_16x16, is_enabled_t::yes, is_hidden_t::no) {
 }
 
 void MI_LOAD_SETTINGS::click(IWindowMenu & /*window_menu*/) {
@@ -960,7 +964,11 @@ void MI_LIGHTS_DIMMED_BRIGHTNESS::OnClick() {
 }
 
 void MI_LIGHTS_DIMMED_BRIGHTNESS::Loop() {
+#if HAS_OD3D_UI()
+    od3d::enable_or_say(*this, buddy::LightDimmer::instance().get_mode() != buddy::DimmingMode::never, od3d::turn_on_above); // OneDrop3D : la ligne dit pourquoi
+#else
     set_enabled(buddy::LightDimmer::instance().get_mode() != buddy::DimmingMode::never);
+#endif
 }
 
 /**********************************************************************************************/
@@ -975,7 +983,11 @@ void MI_LCD_DIMMING_ENABLE::OnChange([[maybe_unused]] size_t old_index) {
 }
 
 void MI_LCD_DIMMING_ENABLE::Loop() {
+#if HAS_OD3D_UI()
+    od3d::enable_or_say(*this, buddy::LightDimmer::instance().get_mode() != buddy::DimmingMode::never, od3d::turn_on_above); // OneDrop3D : la ligne dit pourquoi
+#else
     set_enabled(buddy::LightDimmer::instance().get_mode() != buddy::DimmingMode::never);
+#endif
 }
 
 /**********************************************************************************************/

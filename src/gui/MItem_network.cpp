@@ -12,6 +12,9 @@
 #include <window_msgbox.hpp>
 #include <marlin_client.hpp>
 #include <bsod/bsod.h>
+#if HAS_OD3D_UI()
+    #include <gui/od3d/menu_od3d.hpp>
+#endif
 
 #if HAS_ESP()
     #include <espif.h>
@@ -132,12 +135,18 @@ MI_WIFI_SETUP::MI_WIFI_SETUP()
     set_enabled(!marlin_client::is_printing());
 }
 
+#if HAS_OD3D_UI()
+void MI_WIFI_SETUP::Loop() {
+    od3d::lock_while_printing(*this); // OneDrop3D : la ligne dit pourquoi, et se rallume à la fin
+}
+#endif
+
 void MI_WIFI_SETUP::click(IWindowMenu &) {
     gui_try_gcode_with_msg("M1703");
 }
 
 static constexpr const char *interface_items[] = {
-    "Eth",
+    "Ethernet",
     "Wi-Fi",
 };
 
@@ -199,15 +208,14 @@ void MI_HOSTNAME::click(IWindowMenu &) {
 }
 
 static constexpr const char *net_ip_values[] = {
-    "DHCP",
-    "static",
+    N_("Automatic"), // OneDrop3D : « DHCP » et « static » de Prusa
+    N_("Fixed"),
 };
 
 MI_NET_IP::MI_NET_IP(NetDeviceID device_id)
-    : MenuItemSwitch(string_view_utf8::MakeCPUFLASH("LAN"), net_ip_values, 0)
+    : MenuItemSwitch(_("Address choice"), net_ip_values, 0)
     , device_id(device_id) //
 {
-    set_translate_items(false);
     this->set_current_item(netdev_get_ip_obtained_type(this->device_id()));
 }
 

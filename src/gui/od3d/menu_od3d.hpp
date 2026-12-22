@@ -152,6 +152,9 @@ inline uint16_t value_width(const char *text) {
 /// Allume ou éteint une ligne ; éteinte, un toucher dit why (ui::why). À la construction de la liste et à chacun de ses LOOP
 void enable_or_say(IWindowMenuItem &item, bool enabled, const char *why);
 
+/// Une ligne qui dépend d'un interrupteur placé plus haut dans la même liste, encore coupé
+inline constexpr const char *turn_on_above = N_("Turn on the\nsetting above");
+
 /// UI-32 : une ligne d'un élément de Prusa éteinte pendant une impression (Prusa n'ouvre pas ces menus pendant une
 /// impression : ses éléments n'ont pas de garde). À la construction de la liste et à chacun de ses LOOP
 void lock_while_printing(IWindowMenuItem &item);

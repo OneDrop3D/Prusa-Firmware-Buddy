@@ -3,6 +3,10 @@
 #include <feature/filament_sensor/filament_sensors_handler.hpp>
 #include <window_msgbox.hpp>
 
+#include <option/has_od3d_ui.h>
+#if HAS_OD3D_UI()
+    #include <gui/od3d/menu_od3d.hpp>
+#endif
 #include <option/has_toolchanger.h>
 #if HAS_TOOLCHANGER()
     #include <Marlin/src/module/prusa/toolchanger.h>
@@ -42,7 +46,11 @@ IMI_AnySensor::IMI_AnySensor(uint8_t sensor_index, bool is_side)
 
 void IMI_AnySensor::update() {
     // Disable the item if the global filament enable is off
+#if HAS_OD3D_UI()
+    od3d::enable_or_say(*this, config_store().fsensor_enabled.get(), od3d::turn_on_above); // OneDrop3D : la ligne dit pourquoi
+#else
     set_enabled(config_store().fsensor_enabled.get());
+#endif
 
     const uint8_t bit_mask = (1 << sensor_index);
 

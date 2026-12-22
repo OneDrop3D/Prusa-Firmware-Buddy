@@ -770,6 +770,11 @@ static bool is_cycle_running = false;
 static void _server_print_loop(void);
 /// OneDrop3D : hauteur imprimée pour les modes de vitesse ; un tracé au stylo n'extrude rien : pas de première couche à attendre
 static float speed_mode_height() {
+#if HAS_POWER_PANIC()
+    if (server.print_state == State::PowerPanic_AwaitingResume) {
+        return power_panic::state_buf.planner.max_printed_z; // question d'après une coupure : pas encore rendue au planificateur
+    }
+#endif
     return od3d::stylo::fichier() ? od3d::speed_mode::first_layer_z : planner.max_printed_z;
 }
 static void _server_update_vars();
@@ -2422,6 +2427,19 @@ static void resuming_reheating() {
     server.print_state = State::Resuming_ExecutingGCodeInterrupt;
 }
 
+#if HAS_CRASH_DETECTION()
+/// OneDrop3D (audit du 22/12, n° 13) : arrêt demandé par le réseau pendant une reprise après choc : « Paused » le fait tout de suite,
+/// sans attendre une réponse sur l'imprimante ni ramener la tête sur la pièce
+static bool abort_crash_recovery() {
+    if (!print_state.abort_pending) {
+        return false;
+    }
+    fsm_destroy(ClientFSM::CrashRecovery);
+    server.print_state = State::Paused;
+    return true;
+}
+#endif
+
 static void _server_print_loop(void) {
     static bool did_not_start_print = true, abort_resuming = false;
     switch (server.print_state) {
@@ -3240,7 +3258,7 @@ static void _server_print_loop(void) {
     }
     #endif
     case State::CrashRecovery_XY_HOME: {
-        if (is_processing()) {
+        if (is_processing() || abort_crash_recovery()) {
             break;
         }
 
@@ -3264,6 +3282,9 @@ static void _server_print_loop(void) {
             }
         }
 
+        if (abort_crash_recovery()) { // demandé pendant l'origine
+            break;
+        }
         if (!crash_s.is_repeated_crash()) {
             fsm_destroy(ClientFSM::CrashRecovery);
 
@@ -3288,6 +3309,9 @@ static void _server_print_loop(void) {
         break;
     }
     case State::CrashRecovery_HOMEFAIL: {
+        if (abort_crash_recovery()) {
+            break;
+        }
         switch (marlin_server::get_response_from_phase(PhasesCrashRecovery::home_fail)) {
         case Response::Retry: {
             Crash_recovery_fsm cr_fsm(SelftestSubtestState_t::running, SelftestSubtestState_t::undef);
@@ -3301,6 +3325,9 @@ static void _server_print_loop(void) {
         break;
     }
     case State::CrashRecovery_Axis_NOK: {
+        if (abort_crash_recovery()) {
+            break;
+        }
         switch (marlin_server::get_response_from_phase(PhasesCrashRecovery::axis_NOK)) {
         case Response::Retry:
             measure_axes_and_home();
@@ -3315,10 +3342,7 @@ static void _server_print_loop(void) {
             print_resume();
             break;
         case Response::_none:
-            if (!print_state.abort_pending) {
-                break;
-            }
-            [[fallthrough]]; // OneDrop3D (audit du 22/12, n° 13) : arrêt demandé par le réseau, « Paused » le fait
+            break;
         default:
             server.print_state = State::Paused;
             fsm_destroy(ClientFSM::CrashRecovery);
@@ -3326,6 +3350,9 @@ static void _server_print_loop(void) {
         break;
     }
     case State::CrashRecovery_Repeated_Crash: {
+        if (abort_crash_recovery()) {
+            break;
+        }
         switch (marlin_server::get_response_from_phase(PhasesCrashRecovery::repeated_crash)) {
         case Response::Resume:
             fsm_destroy(ClientFSM::CrashRecovery);
@@ -3335,10 +3362,7 @@ static void _server_print_loop(void) {
             print_resume();
             break;
         case Response::_none:
-            if (!print_state.abort_pending) {
-                break;
-            }
-            [[fallthrough]]; // OneDrop3D (audit du 22/12, n° 13) : arrêt demandé par le réseau, « Paused » le fait
+            break;
         default:
             server.print_state = State::Paused;
             fsm_destroy(ClientFSM::CrashRecovery);

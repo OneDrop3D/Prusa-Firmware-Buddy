@@ -24,8 +24,8 @@ void draw_confirm(ui::Canvas &c, const ConfirmModel &m) {
     ui::paragraph(c, confirm_text(), ui::raw(m.text.data()), style::font_body, style::text_strong, ConfirmModel::lines);
     const ui::Look yes = m.tone == style::Tone::danger ? ui::Look::danger : m.tone == style::Tone::warning ? ui::Look::raised
                                                                                                            : ui::Look::primary;
-    ui::button(c, status_sheet_button(0, 2), { .label = ui::tr(N_("Yes")), .look = yes }, ui::state(m.focus, 0));
-    ui::button(c, status_sheet_button(1, 2), { .label = ui::tr(N_("No")), .look = ui::Look::outline }, ui::state(m.focus, 1));
+    ui::button(c, status_sheet_button(0, 2), { .label = m.yes, .look = yes }, ui::state(m.focus, 0));
+    ui::button(c, status_sheet_button(1, 2), { .label = m.no, .look = ui::Look::outline }, ui::state(m.focus, 1));
 }
 
 void draw_load_error(ui::Canvas &c, const LoadErrorModel &m) {

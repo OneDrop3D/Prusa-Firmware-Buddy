@@ -53,7 +53,7 @@ void draw_value_editor(ui::Canvas &c, const ValueModel &m) {
     ui::label(c, value_sheet::limits(), ui::raw(m.low.data()), style::font_body, style::text_muted);
     ui::label(c, value_sheet::limits(), ui::raw(m.high.data()), style::font_body, style::text_muted, Align_t::RightCenter());
     ui::button(c, value_sheet::cancel(), { .label = ui::tr(N_("Cancel")), .look = ui::Look::outline }, ui::state(m.pressed, value_sheet::key_cancel));
-    ui::button(c, value_sheet::ok(), { .label = ui::tr(N_("OK")), .look = ui::Look::primary }, ui::state(m.pressed, value_sheet::key_ok));
+    ui::button(c, value_sheet::ok(), { .label = ui::tr(N_("Apply")), .look = ui::Look::primary }, ui::state(m.pressed, value_sheet::key_ok));
 }
 
 } // namespace od3d

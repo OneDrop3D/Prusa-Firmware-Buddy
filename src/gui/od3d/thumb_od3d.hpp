@@ -58,6 +58,7 @@ private:
     };
     ThumbLook<Prep> at;
     const bool rounded;
+    uint32_t shown_ms = 0; ///< show(), jusqu'à son image à l'écran (mesure)
 };
 
 /// Celle qu'un écran vient de donner (remember_stamp), sinon celle de la liste de la clé, sinon read_stamp()

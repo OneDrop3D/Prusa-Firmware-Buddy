@@ -717,7 +717,8 @@ void ScreenFiles::refresh_images() {
     if (!ready_logged && std::ranges::none_of(thumbs, &Thumb::absent)) {
         ready_logged = true;
         metric_record_custom(&metric_od3d_files, " ready=%ui", unsigned(ticks_diff(ticks_ms(), shown_ms)));
-        perf::note(perf::Step::page, shown_ms, perf::take_longest_gap_us(), {}); // la plus longue attente pendant ce temps
+        perf::take_longest_gap_us(); // Step::stall repart de la page complète
+        perf::note_images(perf::Step::page, shown_ms);
     }
 }
 

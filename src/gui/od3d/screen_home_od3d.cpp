@@ -571,6 +571,60 @@ void ScreenHome::update_nfc_state() {
 }
 #endif
 
+/// À part, jamais dans windowEvent : ses tampons (~0,8 Ko) resteraient sur la pile sous la fiche d'une bobine et ses questions
+[[gnu::noinline]] void ScreenHome::loop() {
+    if (file_stale()) {
+        refresh_file(); // autre clé, ou fichier envoyé ou effacé par le réseau ; sinon le dossier n'est pas relu
+    }
+    if (!GetFirstDialog() && !sleep::screen_off()) {
+        if (thumb.refresh()) {
+            model.no_thumb = !thumb.waiting(); // pas d'image : la case comme sans fichier
+            mark(model.no_thumb ? home_thumb : home_image);
+        }
+    }
+    update_spools();
+    update_temps();
+    update_control();
+    if (!GetFirstDialog() && !sleep::screen_off()) {
+        update_facts();
+    }
+
+#if HAS_POWER_PANIC()
+    if (TaskDeps::check(TaskDeps::Dependency::autostart_done) && !power_panic::is_power_panic_resuming())
+#endif
+    { // à chaque clé insérée, on cherche les identifiants Wi-Fi (.ini)
+        if (usb_inserted) {
+            if (!print_uses_usb()) {
+                crash::usb_step(usb_mount()); // l'erreur d'avant ce démarrage, dans OD3D_ERR.TXT
+            }
+            if (need_check_wifi_credentials) {
+                need_check_wifi_credentials = false;
+                screen_home_data_t::handle_wifi_credentials();
+            }
+        } else {
+            need_check_wifi_credentials = true;
+        }
+    }
+
+#if HAS_SELFTEST()
+    // Impression en un clic : le dernier fichier de la clé qu'on vient d'insérer ; remise pendant une impression, elle sert à
+    // la reprendre (audit du 22/12, n° 59)
+    if (!DialogHandler::Access().IsOpen()) {
+        if (HAS_HUMAN_INTERACTIONS() &&
+#if HAS_POWER_PANIC()
+            TaskDeps::check(TaskDeps::Dependency::autostart_done) && !power_panic::is_power_panic_resuming() &&
+#endif
+            file_list::state() != file_list::State::reading && GuiMediaEventsHandler::ConsumeOneClickPrinting() && !usbh_power_cycle::block_one_click_print() && !print_active() && !print_uses_usb()) {
+            std::array<char, filename_defs::path_buffer_size> filepath;
+            std::array<char, filename_defs::filename_buffer_size> lfn;
+            if (file_list::latest(filepath, lfn)) {
+                open_preview(filepath.data()); // comme l'aperçu Prusa : rien ne part sans « Imprimer »
+            }
+        }
+    }
+#endif
+}
+
 void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     // Reprise de screen_home_data_t::windowEvent
     if (event == GUI_event_t::MEDIA) { // gardé aussi pendant la récursion
@@ -634,56 +688,7 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     }
 
     if (event == GUI_event_t::LOOP) {
-        if (file_stale()) {
-            refresh_file(); // autre clé, ou fichier envoyé ou effacé par le réseau ; sinon le dossier n'est pas relu
-        }
-        if (!GetFirstDialog() && !sleep::screen_off()) {
-            if (thumb.refresh()) {
-                model.no_thumb = !thumb.waiting(); // pas d'image : la case comme sans fichier
-                mark(model.no_thumb ? home_thumb : home_image);
-            }
-        }
-        update_spools();
-        update_temps();
-        update_control();
-        if (!GetFirstDialog() && !sleep::screen_off()) {
-            update_facts();
-        }
-
-#if HAS_POWER_PANIC()
-        if (TaskDeps::check(TaskDeps::Dependency::autostart_done) && !power_panic::is_power_panic_resuming())
-#endif
-        { // à chaque clé insérée, on cherche les identifiants Wi-Fi (.ini)
-            if (usb_inserted) {
-                if (!print_uses_usb()) {
-                    crash::usb_step(usb_mount()); // l'erreur d'avant ce démarrage, dans OD3D_ERR.TXT
-                }
-                if (need_check_wifi_credentials) {
-                    need_check_wifi_credentials = false;
-                    screen_home_data_t::handle_wifi_credentials();
-                }
-            } else {
-                need_check_wifi_credentials = true;
-            }
-        }
-
-#if HAS_SELFTEST()
-        // Impression en un clic : le dernier fichier de la clé qu'on vient d'insérer ; remise pendant une impression, elle sert à
-        // la reprendre (audit du 22/12, n° 59)
-        if (!DialogHandler::Access().IsOpen()) {
-            if (HAS_HUMAN_INTERACTIONS() &&
-    #if HAS_POWER_PANIC()
-                TaskDeps::check(TaskDeps::Dependency::autostart_done) && !power_panic::is_power_panic_resuming() &&
-    #endif
-                file_list::state() != file_list::State::reading && GuiMediaEventsHandler::ConsumeOneClickPrinting() && !usbh_power_cycle::block_one_click_print() && !print_active() && !print_uses_usb()) {
-                std::array<char, filename_defs::path_buffer_size> filepath;
-                std::array<char, filename_defs::filename_buffer_size> lfn;
-                if (file_list::latest(filepath, lfn)) {
-                    open_preview(filepath.data()); // comme l'aperçu Prusa : rien ne part sans « Imprimer »
-                }
-            }
-        }
-#endif
+        loop();
     }
 
     ui::PageScreen::windowEvent(sender, event, param);

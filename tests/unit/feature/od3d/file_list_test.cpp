@@ -66,7 +66,9 @@ int run() {
 }
 
 void fresh() {
+    const uint32_t ms = etat.ms;
     etat = {};
+    etat.ms = ms + 1000; // l'heure ne recule jamais (ordre des essais au hasard), et plus aucun écran n'attend
     fl::page.drop();
     etat.cle = false;
     run();

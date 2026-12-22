@@ -45,6 +45,7 @@ private:
     void update_temps();
     void update_control(); ///< UI-49 : « Contrôle » éteint pendant une impression
     void follow_print(); ///< PAGES-7 : la carte du fichier montre l'impression en cours
+    void loop();
     void update_facts(); ///< durée et poids du dernier fichier
     void show_usb();
     void update_print(); ///< « Imprimer », « Parcourir » ou « Voir » : actif ou non

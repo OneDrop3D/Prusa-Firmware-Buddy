@@ -357,7 +357,7 @@ bool MI_SPOOL_JOIN_TARGET::on_item_selected(const OnItemSelectedArgs &args) {
         const auto a = spool_assign::read_spool(slot);
         const auto b = spool_assign::read_spool(uint8_t(index - 1));
         if (a.material[0] && b.material[0] && !spool_assign::same_material(a, b)) { // RG1-1 : pas de matière connue, pas d'« autre »
-            show_notice(_("Other material:\nnot possible"));
+            show_notice(_("Other material:\nnot possible"), true);
         }
     }
     set_current_item(index);

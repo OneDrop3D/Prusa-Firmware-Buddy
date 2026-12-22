@@ -922,7 +922,7 @@ void ScreenPrinting::on_pause() {
 void ScreenPrinting::on_sleep() {
     // Comme l'appui long de la molette pendant l'impression ; après elle, « Mettre en veille maintenant »
     if (!sleep::dim_now(false) && !sleep::sleep_now()) {
-        show_notice(_("Printer busy.\nTry again."));
+        show_notice(_("Printer busy.\nTry again."), true);
     }
 }
 
@@ -966,7 +966,7 @@ void ScreenPrinting::windowEvent(window_t *sender, GUI_event_t event, void *para
             if (model.pause_on) {
                 on_pause();
             } else {
-                show_notice(_(state == PrintState::paused ? ui::why::insert_usb : ui::why::busy));
+                show_notice(_(state == PrintState::paused ? ui::why::insert_usb : ui::why::busy), true);
             }
             break;
         case PrintingModel::tag_sleep:
@@ -976,7 +976,7 @@ void ScreenPrinting::windowEvent(window_t *sender, GUI_event_t event, void *para
             if (model.stop_on) {
                 on_stop();
             } else {
-                show_notice(_(ui::why::busy));
+                show_notice(_(ui::why::busy), true);
             }
             break;
         default:

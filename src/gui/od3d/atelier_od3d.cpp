@@ -354,6 +354,11 @@ namespace atelier {
             show_notice(_("Printer busy.\nTry again."), true);
             return false;
         }
+        // Il redémarre : M701 oublierait l'emplacement et chaufferait pour un chargement à la main (audit du 22/12, n° 58)
+        if (mmu_enabled() && !mmu_active()) {
+            show_notice(_(ui::why::mmu), true);
+            return false;
+        }
         if ((op == Op::load || op == Op::unload) && (!accelerometer_off_nozzle() || !cleaner_ready())) {
             return false; // la buse chaufferait ; INDX (IF-01) : nettoyeur non calibré, « Ok » : rien
         }

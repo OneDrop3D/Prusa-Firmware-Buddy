@@ -85,7 +85,13 @@ namespace {
         template <size_t... I>
         SpoolSheet(uint8_t index, ui::Paint under, const void *under_model, std::index_sequence<I...>);
 
-        void fill_head(uint8_t index);
+        void fill_head();
+        bool in_nozzle() const;
+        void enable_actions();
+
+        const uint8_t index;
+        const FilamentType type; ///< à l'ouverture, comme loaded : changées depuis, la fiche se ferme
+        const bool loaded;
 
 #if HAS_TOUCH()
         /// Fiche tirée vers le bas par sa poignée, toucher au-dessus : suivis à chaque tour de l'interface
@@ -119,8 +125,11 @@ namespace {
     template <size_t... I>
     SpoolSheet::SpoolSheet(uint8_t index, ui::Paint under, const void *under_model, std::index_sequence<I...>)
         : ui::Sheet(spool_sheet::size, ui::paint<SpoolSheetModel, draw_spool_sheet>, &model, under, under_model)
+        , index(index)
+        , type(FilamentType::for_tool(VirtualToolIndex::from_raw(index)))
+        , loaded(in_nozzle())
         , zones { ui::Zone(this, spool_sheet::action(I), I)... } {
-        fill_head(index);
+        fill_head();
         auto &a = model.actions;
         a[Tag::tag_calibrate] = { .label = ui::tr(N_("Calibrate PA")) };
         a[Tag::tag_change] = { .label = ui::tr(N_("Change spool")), .icon = &img::spool_16x16 };
@@ -131,45 +140,18 @@ namespace {
         a[Tag::tag_cut] = { .label = ui::tr(N_("Cut")), .look = ui::Look::outline };
         a[Tag::tag_close] = { .label = ui::tr(N_("Close")), .look = ui::Look::outline };
 
-        const VirtualToolIndex tool = VirtualToolIndex::from_raw(index);
-        const FilamentType type = FilamentType::for_tool(tool);
-#if HAS_MMU2()
-        const bool loaded = filament_memory::loaded_slot() == index; // F43 : seulement s'il est sûr (« Décharger »)
-#else
-        const bool loaded = bool(type); // INDX : chaque tête a son filament (matière connue : chargée), M701 T (atelier::run)
-#endif
-        const bool mmu = atelier::mmu_active();
-        const bool idle = atelier::can_run();
-        const bool free_now = atelier::machine_free(); // MMU-1 : ni l'assistant de calibration, ni un G-code en cours
-        // Sans MMU actif, seul le premier emplacement existe : chargement et déchargement de Prusa sans MMU
-        // BOB-6 : MMU activé mais pas prêt (mise à jour USB du MMU, démarrage) : le chemin sans MMU échouerait
-        const bool reachable = mmu || (!atelier::mmu_enabled() && (HAS_TOOLCHANGER() || index == 0) && tool.is_enabled());
-        // Le MMU ne peut ni précharger, ni éjecter, ni couper si un filament va jusqu'à la tête (comme le menu Prusa)
-        const bool mmu_free = mmu && free_now && !atelier::filament_in_nozzle();
-        // « Insérer » et « Changer » passent par l'assistant, qui décharge d'abord la buse (retour du 16/12)
-        const bool mmu_ready = mmu && free_now;
-
         SpoolSheetModel::Action &main = a[Tag::tag_main];
         if (!type && atelier::mmu_enabled()) {
             main_choice = Choice::insert;
-            main = { .label = ui::tr(N_("Insert a spool")), .icon = &img::spool_16x16, .look = ui::Look::primary, .enabled = mmu_ready };
+            main = { .label = ui::tr(N_("Insert a spool")), .icon = &img::spool_16x16, .look = ui::Look::primary };
         } else if (loaded && type) {
             // Sans MMU, l'outil 0 est toujours choisi : sans matière, c'est un chargement (Prusa demande la matière)
             main_choice = Choice::unload;
-            main = { .label = ui::tr(N_("Unload")), .icon = &img::arrow_left_16x16, .look = ui::Look::primary, .enabled = free_now && reachable };
+            main = { .label = ui::tr(N_("Unload")), .icon = &img::arrow_left_16x16, .look = ui::Look::primary };
         } else {
             main_choice = Choice::load;
-            main = { .label = ui::tr(N_("Load to nozzle")), .icon = &img::nozzle_16x16, .look = ui::Look::primary, .enabled = free_now && reachable };
+            main = { .label = ui::tr(N_("Load to nozzle")), .icon = &img::nozzle_16x16, .look = ui::Look::primary };
         }
-
-        a[Tag::tag_change].enabled = mmu_ready;
-        for (const Tag t : { Tag::tag_preload, Tag::tag_eject, Tag::tag_cut }) {
-            a[t].enabled = mmu_free;
-        }
-        // UI-33 : changer la matière efface le PA, le débit et le saut de la bobine, et change sa matière en pleine pièce ;
-        // ni pendant une opération : la fin d'un chargement réécrit l'ancienne matière (audit du 22/12, n° 22)
-        const bool operating = op_status::now().active;
-        a[Tag::tag_material].enabled = idle && !operating;
 #if HAS_LOADCELL() && HAS_MMU2()
         // F4 : K mesuré de l'emplacement : « PA 0.035 », qui ouvre l'écran du PA, toujours (on y regarde la valeur et la
         // courbe même pendant une impression). Sans mesure : « Calibrer le PA » (à faire si le PA de l'imprimante prime),
@@ -182,7 +164,7 @@ namespace {
             pa_choice = Choice::pa;
             a[Tag::tag_calibrate].label = ui::raw(pa_text.data());
         } else {
-            const bool can_measure = idle && (loaded || mmu) && !pa::is_running();
+            const bool can_measure = atelier::can_run() && (loaded || atelier::mmu_active()) && !pa::is_running();
             pa_choice = can_measure ? Choice::calibrate : Choice::pa;
             // M-02 : un K mesuré avec une autre buse ou une autre matière ne sert pas
             a[Tag::tag_calibrate].label = pa::stale(index) ? ui::tr(N_("Remeasure PA")) : ui::tr(N_("Calibrate PA"));
@@ -207,24 +189,59 @@ namespace {
                 a[i].shown = false; // emplacement vide : seul le bouton principal (SPEC_G.md §3.3)
                 zones[i].enable(false); // cachée seulement, elle garderait la molette et le toucher
                 zones[i].Hide();
-            } else {
-                const bool in_mmu = i == Tag::tag_preload || i == Tag::tag_eject || i == Tag::tag_cut;
-                zones[i].enable(a[i].enabled, !idle                                   ? ui::why::printing // un toucher dit pourquoi
-                        : i == Tag::tag_material                                      ? ui::why::busy
-                        : atelier::mmu_enabled() && !mmu                              ? ui::why::mmu
-                        : (in_mmu || i == Tag::tag_change) && !atelier::mmu_enabled() ? ui::why::other
-                        : in_mmu && atelier::filament_in_nozzle()                     ? ui::why::in_nozzle
-                                                                                      : ui::why::busy);
             }
         }
+        enable_actions();
 
         // Il faut toujours un élément ciblé (sinon le cadre ignore les touchers) : « Fermer » à défaut
         zones[a[Tag::tag_main].enabled ? Tag::tag_main : Tag::tag_close].SetFocus();
     }
 
-    void SpoolSheet::fill_head(uint8_t index) {
-        const VirtualToolIndex tool = VirtualToolIndex::from_raw(index);
-        const FilamentType type = FilamentType::for_tool(tool);
+    /// Le filament de cette bobine est dans la buse
+    bool SpoolSheet::in_nozzle() const {
+#if HAS_MMU2()
+        return filament_memory::loaded_slot() == index; // F43 : seulement s'il est sûr (« Décharger »)
+#else
+        return bool(FilamentType::for_tool(VirtualToolIndex::from_raw(index))); // INDX : chaque tête a son filament (matière connue : chargée), M701 T (atelier::run)
+#endif
+    }
+
+    /// Les boutons éteints, et pourquoi : à l'ouverture, puis à chaque tour, car la fiche reste ouverte pendant une origine ou une
+    /// étape du filament (audit du 22/12, n° 56)
+    void SpoolSheet::enable_actions() {
+        auto &a = model.actions;
+        const bool mmu = atelier::mmu_active();
+        const bool idle = atelier::can_run();
+        const bool free_now = atelier::machine_free(); // MMU-1 : ni l'assistant de calibration, ni un G-code en cours
+        // Sans MMU actif, seul le premier emplacement existe : chargement et déchargement de Prusa sans MMU
+        // BOB-6 : MMU activé mais pas prêt (mise à jour USB du MMU, démarrage) : le chemin sans MMU échouerait
+        const bool reachable = mmu || (!atelier::mmu_enabled() && (HAS_TOOLCHANGER() || index == 0) && VirtualToolIndex::from_raw(index).is_enabled());
+        // « Insérer » et « Changer » passent par l'assistant, qui décharge d'abord la buse (retour du 16/12)
+        const bool mmu_ready = mmu && free_now;
+        a[Tag::tag_main].enabled = main_choice == Choice::insert ? mmu_ready : free_now && reachable;
+        a[Tag::tag_change].enabled = mmu_ready;
+        // Le MMU ne peut ni précharger, ni éjecter, ni couper si un filament va jusqu'à la tête (comme le menu Prusa)
+        const bool nozzle_used = atelier::filament_in_nozzle();
+        for (const Tag t : { Tag::tag_preload, Tag::tag_eject, Tag::tag_cut }) {
+            a[t].enabled = mmu_ready && !nozzle_used;
+        }
+        // UI-33 : changer la matière efface le PA, le débit et le saut de la bobine, et change sa matière en pleine pièce ;
+        // ni pendant une opération : la fin d'un chargement réécrit l'ancienne matière (audit du 22/12, n° 22)
+        a[Tag::tag_material].enabled = idle && !op_status::now().active;
+        for (uint8_t i = 0; i < SpoolSheetModel::tag_count; ++i) {
+            if (a[i].shown) {
+                const bool in_mmu = i == Tag::tag_preload || i == Tag::tag_eject || i == Tag::tag_cut;
+                zones[i].enable(a[i].enabled, !idle                                   ? ui::why::printing // un toucher dit pourquoi
+                        : i == Tag::tag_material                                      ? ui::why::busy
+                        : atelier::mmu_enabled() && !mmu                              ? ui::why::mmu
+                        : (in_mmu || i == Tag::tag_change) && !atelier::mmu_enabled() ? ui::why::other
+                        : in_mmu && nozzle_used                                       ? ui::why::in_nozzle
+                                                                                      : ui::why::busy);
+            }
+        }
+    }
+
+    void SpoolSheet::fill_head() {
         const Slot slot = Slot::read(index);
         model.look = slot.look;
         model.loaded = slot.loaded;
@@ -355,6 +372,11 @@ namespace {
 #endif
         switch (event) {
         case GUI_event_t::LOOP:
+            if (in_nozzle() != loaded || FilamentType::for_tool(VirtualToolIndex::from_raw(index)) != type) {
+                close_dialog(); // chargée, déchargée ou d'une autre matière depuis : la fiche et son bouton ne disent plus vrai
+                return;
+            }
+            enable_actions();
 #if HAS_TOUCH()
             follow_finger();
 #endif

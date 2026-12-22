@@ -640,7 +640,9 @@ void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *par
                 show_result(tp::Error::read);
             }
         } else if (info.slot == kept_slot()) {
-            show_result(tp::Error::busy); // comme le réseau : pas le thème en place pendant une impression
+            // Comme le réseau : pas le thème en place pendant une impression ; la raison, pas « un autre thème
+            // s'enregistre » (audit du 22/12, n° 63). L'importation, elle, est éteinte (n° 61)
+            MsgBoxInfo(_("Not while printing."), Responses_Ok);
         } else if (confirm(_("Delete this theme from the printer?"), style::Tone::danger)) {
             // Classique d'abord : le fichier n'est plus lu quand il est retiré. Puis retour aux catégories, reconstruites
             // (dans le nouveau thème) : pas de recreate_current() puis close_screen()

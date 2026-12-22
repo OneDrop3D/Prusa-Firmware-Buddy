@@ -74,6 +74,8 @@ private:
     void update_spools(bool all = false);
     void update_temps();
     void update_control(); ///< UI-49 : « Contrôle » éteint pendant une impression
+    void follow_print(); ///< PAGES-7 : la carte du fichier montre l'impression en cours
+    void update_facts(); ///< durée et poids du dernier fichier
     void show_usb();
 #if HAS_NFC()
     void update_nfc_state();
@@ -96,6 +98,7 @@ private:
     Temps shown_temps;
     bool usb_inserted;
     bool event_in_progress = false;
+    uint32_t facts_ms = 0; ///< dernière recherche de la durée et du poids
     MediaState_t media_event = MediaState_t::unknown;
     static bool usb_was_already_inserted; ///< une clé a déjà été vue depuis le démarrage
     static bool need_check_wifi_credentials;

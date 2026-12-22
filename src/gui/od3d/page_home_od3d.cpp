@@ -1,6 +1,8 @@
 /// @file
 #include "page_home_od3d.hpp"
 
+#include <algorithm>
+
 namespace od3d {
 
 namespace {
@@ -18,17 +20,40 @@ namespace {
         const layout::SpoolParts p = layout::spool_parts(r, style::radius_for(r.Height()), single);
         c.spool(p.spool, s.look, p.d, s.loaded ? std::optional<Color>(style::accent) : std::nullopt);
         const Color fg = !s.enabled ? style::text_faint : s.low ? style::warning
-            : s.loaded                                         ? style::text_strong
-                                                               : style::text_soft;
+            : s.loaded                                          ? style::text_strong
+                                                                : style::text_soft;
         if (p.state.IsEmpty()) {
             ui::label(c, p.label, ui::raw(s.label.data()), style::font_body, fg, r.Height() < style::h_button ? Align_t::LeftCenter() : Align_t::Center());
             return;
         }
         ui::label(c, p.label, ui::raw(s.label.data()), single ? style::font_title : style::font_body, fg);
-        ui::label(c, p.state, ui::raw(s.state.data()), style::font_body, !s.enabled ? style::text_faint : s.tone == Tone::neutral ? style::text_muted : s.tone == Tone::accent ? style::text_strong : style::tone_text(s.tone));
+        ui::label(c, p.state, ui::raw(s.state.data()), style::font_body, !s.enabled ? style::text_faint : s.tone == Tone::neutral ? style::text_muted
+                : s.tone == Tone::accent                                                                                          ? style::text_strong
+                                                                                                                                  : style::tone_text(s.tone));
     }
 
-    /// Carte du dernier fichier : verre, case de la vignette, « Dernier fichier », nom, « Imprimer » (inactif sans fichier).
+    /// Durée et poids du dernier fichier, ou avancement de l'impression. Dans un puits, opaque : sous la zone calme des
+    /// textes, l'illustration d'un thème passe derrière la carte
+    void facts(ui::Canvas &c, const HomeModel &m) {
+        const bool pair = m.facts[1][0];
+        if (!m.printing && !m.facts[0][0] && !pair) {
+            return;
+        }
+        ui::body(c, home_facts, ui::skin(ui::Look::well, {}, c.ground()));
+        const Rect16 in = layout::inset(home_facts, style::gap_s);
+        if (m.printing) {
+            ui::label(c, layout::above(in, style::h_bar, style::ring), ui::raw(m.print_percent.data()), style::font_value, style::text_strong, Align_t::Center());
+            ui::bar(c, layout::centered(layout::bottom(in, style::h_bar), in.Width() - 2 * style::gap_s, style::h_bar), m.percent);
+            return;
+        }
+        for (uint8_t i = 0; i < m.facts.size(); ++i) {
+            const Rect16 line = m.facts[0][0] && pair ? layout::row(in, 2, i, 0) : in;
+            ui::label(c, line, ui::raw(m.facts[i].data()), style::font_body, i ? style::text_soft : style::text_strong, Align_t::Center());
+        }
+    }
+
+    /// Carte du dernier fichier : verre, case de la vignette, les textes, « Imprimer » (inactif sans fichier) ; pendant
+    /// une impression, la sienne et « Voir ».
     /// La case : l'aplat des vignettes quand il y a une vignette à venir (elle s'y peint par-dessus, fenêtre directe de
     /// l'écran : elle arrive sur un fond qui ne change pas, T97) ; sans elle, l'illustration du thème (la scène, dessinée
     /// pour cette case), ou en Classique l'aplat et l'icône du dossier. Ses coins sont ceux de la vignette (radius_small,
@@ -43,13 +68,23 @@ namespace {
         if (empty && !m.scene) {
             c.icon(point_i16_t { int16_t(home_thumb.Left() + (home_thumb.Width() - style::icon) / 2), int16_t(home_thumb.Top() + (home_thumb.Height() - style::icon) / 2) }, m.file == HomeModel::File::file ? img::print_16x16 : img::folder_full_16x16);
         }
-        ui::label(c, home_latest, ui::tr(N_("Latest file")), style::font_body, style::text_muted);
-        const ui::Text line = m.file == HomeModel::File::file ? m.name
-            : m.printing                                     ? ui::tr(N_("Printing")) // clé pas lue avant l'impression : pas « Insérez une clé USB »
-            : m.file == HomeModel::File::no_file              ? ui::tr(N_("No file at the root")) // PAGES-18 : les dossiers ne sont pas lus ici
-                                                              : ui::tr(N_("Insert a USB drive"));
-        const style::FontRole font = ui::fit(c, line, home_name.Width());
-        ui::label(c, home_name, line, font, m.file == HomeModel::File::file ? style::text_strong : style::text_muted);
+        if (m.printing) {
+            ui::label(c, home_latest, ui::raw(m.print_line.data()), style::font_body, style::text_strong);
+            ui::label(c, home_name, m.name, style::font_body, style::text_soft);
+        } else {
+            const ui::Text line = m.file == HomeModel::File::file ? m.name
+                : m.file == HomeModel::File::no_file              ? ui::tr(N_("No file at the root")) // PAGES-18 : les dossiers ne sont pas lus ici
+                                                                  : ui::tr(N_("Insert a USB drive"));
+            const Color fg = m.file == HomeModel::File::file ? style::text_strong : style::text_muted;
+            const std::span<const char> s = c.frame().chars(line);
+            if (std::find(s.begin(), s.end(), '\n') == s.end() && ui::glyphs(s) * style::char_w(style::font_body) <= home_name.Width()) {
+                ui::label(c, home_latest, ui::tr(N_("Latest file")), style::font_body, style::text_muted);
+                ui::label(c, home_name, line, ui::fit(c, line, home_name.Width()), fg);
+            } else {
+                ui::paragraph(c, home_long_name, line, style::font_body, fg, 2);
+            }
+        }
+        facts(c, m);
         // « Print » est déjà traduit « Impression » chez Prusa, d'où une autre clé
         ui::button(c, home_print, { .label = m.printing ? ui::tr(N_("View print")) : ui::tr(N_("Print now")), .icon = &img::print_16x16, .look = ui::Look::primary },
             ui::state(m.chrome.focus, HomeModel::tag_print, m.printing || m.file == HomeModel::File::file));

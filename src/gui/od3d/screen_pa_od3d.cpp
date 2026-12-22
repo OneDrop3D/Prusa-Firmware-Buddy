@@ -241,7 +241,7 @@ void PaGraph::unconditionalDraw() {
 ScreenPa::ScreenPa(uint8_t slot)
     : ui::PageScreen(true, ui::paint<PaModel, draw_pa>, &model, &model.chrome, style::page_area)
     , slot(slot)
-    , header(this, _("Slot %d · PA").formatted(title_params, slot + 1), true)
+    , header(this, _("Slot %d · PA value").formatted(title_params, slot + 1), true)
     , wins(this, pa_toggle(0), PaModel::tag_wins)
     , pattern(this, pa_toggle(1), PaModel::tag_pattern)
     , lines(this, pa_toggle(2), PaModel::tag_lines)
@@ -252,7 +252,7 @@ ScreenPa::ScreenPa(uint8_t slot)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
     model.foot.lines = pa_lines;
-    model.value = { .label = ui::tr(N_("Pressure advance")), .value = ui::raw(k_text.data()), .sub = ui::raw(sub_text.data()), .big = true };
+    model.value = { .label = ui::tr(N_("Press. adv.")), .value = ui::raw(k_text.data()), .sub = ui::raw(sub_text.data()), .big = true };
     model.spool = ui::raw(spool_text.data());
     model.alert = ui::raw(alert_text.data());
     for (uint8_t i = 0; i < model.k.size(); ++i) {

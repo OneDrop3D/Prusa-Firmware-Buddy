@@ -251,7 +251,7 @@ namespace {
         case Test::nozzle_expansion:
             return { N_("Nozzle expansion"), N_("Exact height when hot") };
         case Test::pa:
-            return { N_("Sharp corners"), N_("PA, per spool") };
+            return { N_("PA, per spool"), N_("Sharp corners") };
         case Test::min_temp:
             return { N_("Min temperature"), N_("Per spool") };
         case Test::skew:

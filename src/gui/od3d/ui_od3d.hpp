@@ -156,7 +156,7 @@ void value(Canvas &c, Rect16 body, const ValueSpec &spec, State state);
 int16_t value_lines(Canvas &c, Rect16 area, const ValueSpec &spec, const Skin &skin);
 
 struct RowSpec {
-    const img::Resource *icon = nullptr; ///< nullptr : img::settings_16x16
+    const img::Resource *icon = nullptr; ///< nullptr : pas de tuile, le libellé au bord (une ligne d'un choix)
     Color tile = style::tile;
     Text label {}; ///< « Titre » ou « Titre\nExplication »
     Text value {}; ///< à droite, estompée ou de son ton
@@ -164,7 +164,7 @@ struct RowSpec {
     Tone tone = Tone::neutral;
     uint16_t value_w = 0; ///< largeur laissée vide à droite pour une valeur dessinée par Prusa
     bool edited = false; ///< en cours de réglage à la molette : fond choice, 2e ligne « Molette : régler, clic : OK »
-    bool selected = false; ///< choix courant (dialogue de choix) : aspect selected
+    bool selected = false; ///< choix courant (dialogue de choix) : aspect selected et coche à droite
 };
 /// Ligne de liste, pas style::h_row : trait du haut (sauf la première), tuile d'icône à pad, libellé sur 1 ou 2 lignes,
 /// valeur et accessoire calés à pad du bord droit. Une ligne coupée en bas d'une liste est simplement coupée par clip()

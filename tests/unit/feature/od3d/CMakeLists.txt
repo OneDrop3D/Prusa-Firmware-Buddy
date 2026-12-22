@@ -443,7 +443,7 @@ add_catch_test(littlefs_od3d_tests)
 add_executable(thumb_store_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/thumb_store_test.cpp)
 target_include_directories(
   thumb_store_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/common
-                                ${CMAKE_CURRENT_SOURCE_DIR}/indx_option
+                                ${CMAKE_SOURCE_DIR}/src/guiapi/include ${CMAKE_CURRENT_SOURCE_DIR}/indx_option
   )
 target_link_libraries(thumb_store_od3d_tests buddy_utils)
 add_catch_test(thumb_store_od3d_tests)
@@ -456,7 +456,8 @@ add_executable(
 target_include_directories(
   thumb_store_lfs_od3d_tests
   PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/common ${CMAKE_SOURCE_DIR}/src/gui
-         ${CMAKE_SOURCE_DIR}/src/guiapi/include ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/littlefs
+         ${CMAKE_SOURCE_DIR}/src/guiapi/include ${CMAKE_SOURCE_DIR}/include
+         ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/littlefs
          ${CMAKE_CURRENT_SOURCE_DIR}/indx_option
   )
 target_compile_definitions(thumb_store_lfs_od3d_tests PUBLIC LFS_NO_DEBUG LFS_NO_WARN LFS_NO_ERROR)

@@ -46,6 +46,7 @@ struct Work {
     std::array<uint32_t, 8> keep {}; ///< ce que l'écran attend (Writer::open)
 
     Result result = Result::more;
+    bool written = false, pictured = false; ///< un fichier vient d'être gardé, avec une image (mesure)
 
     /// Une tranche : une ouverture, ~us µs de lecture, ou une écriture
     void slice(uint32_t us) {
@@ -98,12 +99,14 @@ struct Work {
                 writer.next_image();
                 size = ThumbSize::home;
             } else if (step != Step::more) {
+                pictured = step == Step::done;
                 stage = Stage::commit;
             }
             return;
         }
         case Stage::commit:
-            result = writer.commit() ? Result::done : Result::refused;
+            written = writer.commit();
+            result = written ? Result::done : Result::refused;
             return;
         }
     }

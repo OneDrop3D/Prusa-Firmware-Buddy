@@ -219,6 +219,10 @@ void open_preview(const char *path, const char *name) {
             after[0] = '\0';
         }
     }
+    // Normal et « Maillage » par défaut à chaque fichier ouvert, pas au retour d'une question de Prusa, qui reconstruit
+    // l'écran (audit du 22/12, n° 77)
+    speed_choice = speed_mode::Mode::normal;
+    mesh_reuse = std::nullopt;
     open_screen<ScreenPreview>();
 }
 
@@ -1909,9 +1913,8 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
     , thumb(this, preview::image(), path.data())
     , zones { ui::Zone(this, preview::target(I, mesh_offered, map_offered), I)... } // les options, puis « Imprimer » : la molette les parcourt dans cet ordre
     , tabs(this, TabBar::Tab::print) { // style: « Avant l'impression » allume Imprimer, même ouvert depuis l'accueil
-    speed_choice = speed_mode::Mode::normal; // pour cette impression seulement : Normal à chaque ouverture
-    // Par défaut le réglage (désactivé : nouveau) ; pour cette impression seulement
-    mesh_reuse = mesh_offered ? std::optional(mesh_memory::max_age_hours() != 0) : std::nullopt;
+    // Par défaut le réglage (désactivé : nouveau) ; le choix déjà fait pour ce fichier reste (open_preview l'oublie)
+    mesh_reuse = mesh_offered ? std::optional(mesh_reuse.value_or(mesh_memory::max_age_hours() != 0)) : std::nullopt;
     if (!mesh_offered) {
         zones[PreviewModel::tag_mesh].Hide();
     }

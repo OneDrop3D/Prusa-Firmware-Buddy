@@ -80,6 +80,14 @@ TouchscreenEvent Touchscreen_Base::get_last_event() const {
     return last_event_;
 }
 
+std::optional<point_ui16_t> Touchscreen_Base::held_point() const {
+    if (gesture_recognition_state_ != GestureRecognitionState::active || last_touch_state_.multitouch_point_count != 1
+        || !od3d::gesture::screen_epoch.still(gesture_epoch_)) { // audit du 22/12, n° 142 : jeté par get_event(), il n'éclaire rien
+        return std::nullopt;
+    }
+    return last_touch_state_.multitouch_points[0].position;
+}
+
 void Touchscreen_Base::update_during_draw() {
     const uint32_t now = ticks_ms();
     if (now - draw_poll_ms_ < 10 || !is_enabled()) { // désactivé : jamais relevé, comme gui_handle_touch (pas de geste en réserve)

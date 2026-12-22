@@ -38,6 +38,7 @@ namespace {
         N_("Add a row\nNozzle in the middle of it"),
         N_("Last cleaning"),
     });
+    constexpr const char *cleaning_text = N_("In progress...");
     constexpr uint8_t last_cleaning = value_labels.size() - 1;
 
     constexpr NumericInputConfig every_config = {
@@ -55,6 +56,14 @@ namespace {
         .min_value = 1,
         .max_value = 20,
     };
+
+    // Pourquoi une ligne est éteinte : deux lignes de ui::why::notice_columns caractères
+    constexpr const char *type_first = N_("Choose a wiper\ntype first");
+    constexpr const char *place_first = N_("Save the wiper\nposition first");
+    constexpr const char *place_wrong = N_("Impossible place:\ncheck the corners");
+    constexpr const char *not_for_prusa = N_("Not needed with\nthe Prusa brush");
+    constexpr const char *bed_only = N_("Only for a wiper\non the bed");
+    constexpr const char *no_rows = N_("No row\nsaved");
 
     template <typename F>
     void modify(F &&f) {
@@ -91,6 +100,16 @@ namespace {
         return true;
     }
 
+    /// Un nettoyage demandé ici n'a pas encore fini : « Dernier nettoyage » le dit
+    bool cleaning_now() {
+        return asked.pending && asked.action == Action::clean;
+    }
+
+    /// Change avec tout ce que montrent les valeurs, le nettoyage en cours compris
+    uint8_t shown_revision() {
+        return uint8_t(wiper::revision() << 1 | cleaning_now());
+    }
+
     /// Une sorte à la place relevée par l'utilisateur ; la brosse de Prusa a sa place, son palpage et ses gestes à elle
     bool own_place() {
         const wiper::Kind kind = wiper::settings().kind;
@@ -119,9 +138,15 @@ namespace {
         case R::not_placed:
             MsgBoxWarning(_("Save the wiper position first."), Responses_Ok);
             return;
-        case R::ceiling:
+        case R::ceiling: // à la demande, le plateau est vide : seule la course en bas manque
         case R::print_near:
         case R::failed:
+            if (asked.action == Action::clean) {
+                MsgBoxWarning(wiper::last_result() == R::failed ? _("The cleaning did not finish. Check that nothing blocks the head, then try again.")
+                                                                : _("The bed is too low. Raise it a little with Move axes, then try again."),
+                    Responses_Ok);
+                return;
+            }
             MsgBoxWarning(asked.action == Action::add_row ? _("Save both corners first, then put the nozzle between them. Four rows at most.")
                     : asked.action == Action::measure     ? _("The printer did not find the head. Place it again.")
                                                           : _("The action did not finish. Try again."),
@@ -157,7 +182,7 @@ namespace {
             if (known) {
                 snprintf(out.data(), out.size(), "%.1f %.1f", double(wiper::mm(x)), double(wiper::mm(y)));
             } else {
-                snprintf(out.data(), out.size(), "--");
+                _("To do").copyToRAM(out.data(), out.size());
             }
         };
         switch (which) {
@@ -169,14 +194,14 @@ namespace {
             if (s.known & Saved::height) {
                 snprintf(out.data(), out.size(), "%.2f mm", double(wiper::mm(s.z)));
             } else {
-                snprintf(out.data(), out.size(), "--");
+                _("To do").copyToRAM(out.data(), out.size());
             }
             return;
         case 3:
             snprintf(out.data(), out.size(), "%u/%u", unsigned(s.rows), unsigned(wiper::max_rows));
             return;
         default:
-            _(result_text()).copyToRAM(out.data(), out.size());
+            _(cleaning_now() ? cleaning_text : result_text()).copyToRAM(out.data(), out.size());
         }
     }
 
@@ -221,7 +246,7 @@ bool MI_WIPER_KIND::on_item_selected(const OnItemSelectedArgs &args) {
 }
 
 MI_WIPER_EVERY::MI_WIPER_EVERY()
-    : WiSpin(wiper::settings().every, every_config, _("Clean every (layers)\nWhen the print leaves room"), &img::print_16x16) {}
+    : WiSpin(wiper::settings().every, every_config, _("While printing\nEvery N layers, if there is room"), &img::print_16x16) {}
 
 void MI_WIPER_EVERY::OnClick() {
     modify([this](Saved &s) { s.every = uint16_t(std::lround(value())); });
@@ -269,7 +294,7 @@ void MI_WIPER_HAND::click(IWindowMenu &) {
 MI_WIPER_VALUE::MI_WIPER_VALUE(uint8_t which)
     : WI_LAMBDA_LABEL_t(_(value_labels[which]), [which](const std::span<char> &buffer) { print_value(which, buffer); })
     , which(which)
-    , revision(wiper::revision()) {
+    , revision(shown_revision()) {
     SetIconId(which == last_cleaning ? &img::info_16x16 : &img::move_16x16);
 }
 
@@ -286,8 +311,8 @@ void MI_WIPER_VALUE::click(IWindowMenu &) {
 }
 
 void MI_WIPER_VALUE::Loop() {
-    if (revision != wiper::revision()) {
-        revision = wiper::revision();
+    if (const uint8_t now = shown_revision(); revision != now) {
+        revision = now;
         InValidateExtension();
     }
 }
@@ -336,25 +361,30 @@ ScreenWiper::ScreenWiper()
 /// impression, celles qui bougent la tête ou changent sa place, et leur toucher le dit (audit du 22/12, n° 129)
 void ScreenWiper::enable_lines() {
     const bool printing = marlin_client::is_printing();
-    const auto when_idle = [printing](IWindowMenuItem &item, bool useful) {
-        enable_or_say(item, useful && !printing, useful ? ui::why::printing : ui::why::other);
+    const auto when_idle = [printing](IWindowMenuItem &item, bool useful, const char *why = nullptr) {
+        enable_or_say(item, useful && !printing, useful ? ui::why::printing : why);
     };
-    const bool own = own_place(), bed = own && wiper::settings().mount == wiper::Mount::bed;
+    const Saved s = wiper::settings();
+    const bool own = own_place(), bed = own && s.mount == wiper::Mount::bed;
+    constexpr uint8_t corners = Saved::corner_a | Saved::corner_b;
+    const uint8_t need = s.mount == wiper::Mount::bed ? corners | Saved::height : corners;
+    const char *const no_own = chosen() ? not_for_prusa : type_first;
+    const char *const no_bed = own ? bed_only : no_own;
     when_idle(Item<MI_WIPER_KIND>(), true);
-    when_idle(Item<MI_WIPER_TEST>(), chosen());
-    when_idle(Item<MI_WIPER_MOUNT>(), own);
-    when_idle(Item<MI_WIPER_MOVE>(), own);
-    when_idle(Item<MI_WIPER_HAND>(), own);
-    when_idle(Item<MI_WIPER_VALUE_N<0>>(), own);
-    when_idle(Item<MI_WIPER_VALUE_N<1>>(), own);
-    when_idle(Item<MI_WIPER_VALUE_N<2>>(), bed);
-    when_idle(Item<MI_WIPER_VALUE_N<3>>(), own);
-    when_idle(Item<MI_WIPER_ROWS_CLEAR>(), own && wiper::settings().rows);
+    when_idle(Item<MI_WIPER_TEST>(), wiper::placed(s), !chosen() ? type_first : (s.known & need) == need ? place_wrong : place_first);
+    when_idle(Item<MI_WIPER_MOUNT>(), own, no_own);
+    when_idle(Item<MI_WIPER_MOVE>(), own, no_own);
+    when_idle(Item<MI_WIPER_HAND>(), own, no_own);
+    when_idle(Item<MI_WIPER_VALUE_N<0>>(), own, no_own);
+    when_idle(Item<MI_WIPER_VALUE_N<1>>(), own, no_own);
+    when_idle(Item<MI_WIPER_VALUE_N<2>>(), bed, no_bed);
+    when_idle(Item<MI_WIPER_VALUE_N<3>>(), own, no_own);
+    when_idle(Item<MI_WIPER_ROWS_CLEAR>(), own && s.rows, own ? no_rows : no_own);
     // Ceux-ci valent aussi pour l'impression en cours
-    Item<MI_WIPER_EVERY>().set_enabled(chosen());
-    Item<MI_WIPER_VALUE_N<last_cleaning>>().set_enabled(chosen());
-    Item<MI_WIPER_DEPTH>().set_enabled(bed);
-    Item<MI_WIPER_PASSES>().set_enabled(own);
+    enable_or_say(Item<MI_WIPER_EVERY>(), chosen(), type_first);
+    enable_or_say(Item<MI_WIPER_VALUE_N<last_cleaning>>(), chosen(), type_first);
+    enable_or_say(Item<MI_WIPER_DEPTH>(), bed, no_bed);
+    enable_or_say(Item<MI_WIPER_PASSES>(), own, no_own);
 }
 
 void ScreenWiper::windowEvent(window_t *sender, GUI_event_t event, void *param) {

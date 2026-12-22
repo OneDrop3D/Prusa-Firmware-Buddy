@@ -289,6 +289,9 @@ void ScreenMusic::update() {
     }
 
     const bool now_playing = music::is_playing();
+    if (marlin_vars().is_processing.get()) {
+        request_ms = ticks_ms(); // M1991 peut encore attendre en file : les 30 s ne comptent que Marlin au repos (audit du 22/12, n° 154)
+    }
     if (pending && (now_playing || music::run_count() != runs_at_request || ticks_ms() - request_ms > 30000)) {
         pending = false;
     }

@@ -121,7 +121,7 @@ TEST_CASE("od3d: the drawing of a PrintForge pen file, read like the printer", "
         const std::span<const std::byte, qoi::Decoder::HEADER_SIZE> header(bytes.data(), qoi::Decoder::HEADER_SIZE);
         REQUIRE(qoi::Decoder::get_image_width(header) == w);
         REQUIRE(qoi::Decoder::get_image_height(header) == h);
-        // Comme ScaledQoiReader::decode_band : des octets jusqu'au pixel suivant
+        // Comme thumb::Runs : des octets jusqu'au pixel suivant
         qoi::Decoder decoder;
         std::vector<qoi::Pixel> pixels;
         size_t at = qoi::Decoder::HEADER_SIZE;

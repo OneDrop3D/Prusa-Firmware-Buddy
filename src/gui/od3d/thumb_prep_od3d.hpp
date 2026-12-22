@@ -19,7 +19,7 @@ namespace od3d::thumb_prep {
 
 struct Want {
     const char *path; ///< dans /usb, noms courts
-    uint32_t time; ///< date du fichier (file_list, st_mtime)
+    uint32_t time, bytes; ///< date et taille du fichier (file_list, st_mtime, st_size), comme dans thumb_store::key
     ThumbSize size; ///< printing et home se préparent ensemble
 };
 
@@ -27,8 +27,8 @@ struct Want {
 void gui_step();
 
 /// Ce que l'écran montre, le premier d'abord (8 au plus, copiés), avant tout le reste ; vide : plus rien. Remplace l'appel
-/// d'avant ; sans effet s'il demande la même chose. Pendant une impression, seulement une image printing, tant que rien
-/// n'est imprimé : à l'écran Impression de ne la demander qu'au début
+/// d'avant ; sans effet s'il demande la même chose. Dès qu'un départ est demandé, plus rien, sauf une image printing une fois
+/// l'impression partie et tant que rien n'est imprimé : à l'écran Impression de ne la demander qu'au début
 void want(std::span<const Want> visible);
 
 /// Un geste (doigt posé, cran de molette) : plus de nouvelle tranche pendant un instant

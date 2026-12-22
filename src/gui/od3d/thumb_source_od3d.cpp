@@ -1,6 +1,7 @@
 /// @file
 #include "thumb_source_od3d.hpp"
 
+#include <buddy/usb_ahead_od3d.hpp>
 #include <feature/od3d/plate_od3d.hpp>
 #include <filename_type.hpp>
 #include <gcode_buffer.hpp>
@@ -39,8 +40,11 @@ bool read_info_lines(AnyGcodeFormatReader &gcode, print_info::FileInfo &info, ui
 
 bool ThumbSource::begin(const char *path) {
     close();
-    if (!gcode.open(path)) {
-        return false;
+    {
+        const usb_ahead::Scope ahead; // la recherche dans le dossier seulement
+        if (!gcode.open(path)) {
+            return false;
+        }
     }
     binary = filename_is_bgcode(path);
     common(gcode).set_read_buffer(binary ? seek_buffer : read_buffer); // un .gcode se lit d'un trait
@@ -80,7 +84,7 @@ ThumbSource::Step ThumbSource::image(ThumbSize size, uint32_t us, Sink &out) {
         if (binary) {
             common(gcode).set_read_buffer(seek_buffer);
         }
-        AbstractByteReader *qoi = gcode->stream_thumbnail_start(thumb::source_w, thumb::source_h, IGcodeReader::ImgType::QOI);
+        AbstractByteReader *qoi = gcode->stream_thumbnail_start(thumb::source_columns, thumb::source_lines, IGcodeReader::ImgType::QOI);
         if (!qoi) {
             // Le lecteur ne distingue pas une vignette absente d'une clé retirée : le début du fichier se relit-il ?
             reading = Reading::nothing;
@@ -89,7 +93,7 @@ ThumbSource::Step ThumbSource::image(ThumbSize size, uint32_t us, Sink &out) {
         if (binary) {
             common(gcode).set_stream_buffer(read_buffer); // sinon secteur par secteur : plus lent, même image
         }
-        reducer.emplace(*qoi, size, out);
+        reducer.emplace(*qoi, size, out, cells);
         reading = Reading::image;
     }
     Step step;

@@ -84,6 +84,28 @@ target_include_directories(
 target_link_libraries(gcode_info_test gcode_reader_test_base version uuid)
 add_catch_test(gcode_info_test)
 
+# OneDrop3D : images et métadonnées tirées d'un G-code pour la mémoire externe
+add_executable(
+  thumb_source_od3d_tests
+  od3d_thumb_source_test.cpp
+  ${CMAKE_SOURCE_DIR}/src/gui/od3d/thumb_source_od3d.cpp
+  ${CMAKE_SOURCE_DIR}/src/gui/od3d/thumb_reduce_od3d.cpp
+  ${CMAKE_SOURCE_DIR}/src/gui/od3d/print_info_od3d.cpp
+  ${CMAKE_SOURCE_DIR}/src/gui/qoi_decoder.cpp
+  ${CMAKE_SOURCE_DIR}/src/feature/od3d/spool_assign_math_od3d.cpp
+  ${CMAKE_SOURCE_DIR}/src/common/str_utils.cpp
+  ${CMAKE_SOURCE_DIR}/src/common/utils/color.cpp
+  )
+target_include_directories(
+  thumb_source_od3d_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/lang ${CMAKE_SOURCE_DIR}/src/guiapi/include
+  )
+target_compile_definitions(
+  thumb_source_od3d_tests
+  PRIVATE OD3D_BGCODE="${CMAKE_SOURCE_DIR}/lib/libbgcode/tests/data/mini_cube_ps2.8.1.bgcode"
+  )
+target_link_libraries(thumb_source_od3d_tests gcode_reader_test_base)
+add_catch_test(thumb_source_od3d_tests)
+
 file(
   COPY ${CMAKE_CURRENT_SOURCE_DIR}/test_plain.gcode
        ${CMAKE_CURRENT_SOURCE_DIR}/test_total_toolchanges.gcode

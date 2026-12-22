@@ -92,7 +92,7 @@ MmuRubModel example_rub(MmuRubModel::View view, bool interrupted = false) {
     m.view = view;
     m.busy = view == V::during;
     set(m.cycles, "25 cycles (~13 min)");
-    m.enabled = { view == V::during, true, view != V::during };
+    m.enabled = { view == V::during, true, view != V::during, true };
     m.chrome.focus = view == V::during ? MmuRubModel::tag_rub : MmuRubModel::tag_cycles;
     switch (view) {
     case V::before:
@@ -102,7 +102,8 @@ MmuRubModel example_rub(MmuRubModel::View view, bool interrupted = false) {
         set(m.cycle, "Cycle 7/25");
         m.phase = ui::tr(N_("Arriving at the extruder"));
         set(m.heard, "Frottement not\xC3\xA9 : 3");
-        set(m.note, "Arr\xC3\xAAt : \xC3\xA0 la fin du cycle.");
+        set(m.left, "reste ~10 min");
+        set(m.note, "\xC2\xAB Annuler \xC2\xBB arr\xC3\xAAte \xC3\xA0 la fin de ce cycle.");
         break;
     case V::after:
         set(m.slot, "Emplacement 2");
@@ -123,7 +124,8 @@ MmuRubModel example_rub(MmuRubModel::View view, bool interrupted = false) {
             m.tone = style::Tone::warning;
             set(m.counts, "Cycles 25/25, erreurs 0, r\xC3\xA9" "essais 1");
             set(m.rubs, "Frottement entendu : 4\nSurtout : Avance dans le tube");
-            set(m.note, "Conseil : remettez 95 mm/s (Prusa) dans Vitesse de la poulie.");
+            set(m.note, "Conseil : remettez 95 mm/s (Prusa) dans Vitesse MMU.");
+            m.speed = true;
         }
         m.note_tone = style::Tone::warning;
         break;

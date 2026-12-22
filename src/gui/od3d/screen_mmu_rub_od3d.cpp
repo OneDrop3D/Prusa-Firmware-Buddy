@@ -3,6 +3,7 @@
 #include "accelerometer_guide_od3d.hpp" // measure_running
 #include "screen_calib_assistant_od3d.hpp" // calibration_assistant_active
 #include "screen_mmu_od3d.hpp" // open_slot_pick
+#include "screen_mmu_speed_od3d.hpp"
 #include "menu_od3d.hpp"
 
 #include <algorithm>
@@ -56,7 +57,7 @@ namespace {
         case mr::Phase::other:
             break;
         }
-        return N_("Idler or extruder"); // relecture M7 : galet, recul, poussée de l'extrudeur, attente
+        return N_("Pressure roller or extruder"); // relecture M7 : galet, recul, poussée de l'extrudeur, attente
     }
 
     const char *verdict_text(mr::Verdict verdict) {
@@ -137,6 +138,7 @@ ScreenMmuRub::ScreenMmuRub(std::index_sequence<I...>)
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant le test
     model.enabled.fill(true);
     show_cycles();
+    show_speed();
     update();
     if (!shown_running) {
         zones[Tag::tag_action].SetFocus();
@@ -159,6 +161,8 @@ void ScreenMmuRub::show() {
     const bool running = mr::is_running();
     model.view = running ? View::during : (m.done && !pending ? View::after : View::before);
     model.note_tone = style::Tone::neutral;
+    const bool speed = model.speed;
+    model.speed = false;
     const auto note = [&](const char *msgid, style::Tone tone = style::Tone::neutral) {
         _(msgid).copyToRAM(model.note.data(), model.note.size());
         model.note_tone = tone;
@@ -169,6 +173,7 @@ void ScreenMmuRub::show() {
     case View::during:
         put(model.cycle, N_("Cycle %d/%d"), std::min(m.done + 1, int(m.cycles)), int(m.cycles));
         model.phase = ui::tr(phase_text(m.phase));
+        put(model.left, N_("~%d min left"), int(mr::minutes(uint8_t(std::max(1, int(m.cycles) - int(m.done))), mmu_speed::saved())));
         if (m.marks.presses) {
             put(model.heard, N_("Rubbing noted: %d"), int(m.marks.presses)); // M4 : chaque appui se voit, même au-delà de 32
         } else {
@@ -177,7 +182,7 @@ void ScreenMmuRub::show() {
         // C7 : l'appui sur « Annuler » se voit tout de suite ; B1 : le 1er cycle n'est pas chronométré
         note(mr::stopping() ? N_("Stop asked: end of the current cycle.")
                 : m.done == 0 ? N_("The 1st cycle places the selector: it is not timed.")
-                              : N_("Stop: at the end of the cycle."));
+                              : N_("Cancel stops at the end of this cycle."));
         break;
 
     case View::after: {
@@ -223,6 +228,7 @@ void ScreenMmuRub::show() {
         } else if (r.advise_prusa_speed) {
             put(model.note, N_("Advice: set %d mm/s (Prusa) again in Pulley speed."), int(mmu_speed::prusa_speed));
             model.note_tone = style::Tone::warning;
+            model.speed = true;
         } else if (m.done >= 25) {
             // C6 : le même bout de filament est passé à chaque cycle dans les engrenages et sous la poulie
             note(N_("If the next load of this spool fails, cut 10 cm off the end."));
@@ -246,6 +252,22 @@ void ScreenMmuRub::show() {
         }
         break;
     }
+    if (model.speed != speed) {
+        show_speed();
+    }
+}
+
+void ScreenMmuRub::show_speed() {
+    ui::Zone &zone = zones[Tag::tag_speed];
+    if (model.speed) {
+        zone.Show();
+    } else {
+        if (zone.IsFocused()) {
+            zones[Tag::tag_action].SetFocus();
+        }
+        zone.Hide();
+    }
+    mark(style::with_ring(mmu_rub_page::target(Tag::tag_speed)));
 }
 
 void ScreenMmuRub::update() {
@@ -320,6 +342,9 @@ void ScreenMmuRub::windowEvent(window_t *sender, GUI_event_t event, void *param)
                 // Titre court : l'en-tête n'en montre que 16 caractères (heure sur 12 h)
                 open_slot_pick(_("Which spool?"), _("Spool preloaded in the MMU"), chosen_slot, start_with);
             }
+        } else if (tag == Tag::tag_speed) {
+            open_screen<ScreenMmuSpeed>();
+            return;
         } else if (tag == Tag::tag_cycles) {
             const size_t i = size_t(std::ranges::find(cycle_choices, chosen_cycles) - cycle_choices.begin());
             chosen_cycles = cycle_choices[(i + 1) % cycle_choices.size()];
@@ -338,7 +363,7 @@ void ScreenMmuRub::windowEvent(window_t *sender, GUI_event_t event, void *param)
 // ---- Atelier › Réglages du MMU ----
 
 MI_MMU_RUB::MI_MMU_RUB()
-    : IWindowMenuItem(_("Rub test"), &img::selftest_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : IWindowMenuItem(_("Rub test\nFinds where the filament rubs"), &img::selftest_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
 void MI_MMU_RUB::click(IWindowMenu &) {
     open_screen<ScreenMmuRub>();

@@ -40,7 +40,10 @@ public:
     void click(IWindowMenu &) override;
 
 protected:
-    void Loop() override; ///< grisé (« Désactivé ») quand il n'y a rien à arrêter : le toucher ne faisait rien
+    void Loop() override; ///< grisé (« À l'arrêt ») quand il n'y a rien à arrêter : le toucher ne faisait rien
+
+private:
+    void show_active(bool active); ///< en cours, la 2e ligne dit que le toucher arrête
 };
 
 class MI_COOLDOWN_STEP final : public WiSpin {
@@ -111,10 +114,11 @@ public:
 
 static_assert(preset_filament_type_count <= 14 && user_filament_type_count <= 8, "Une ligne par matière");
 
-/// Deux sections (T102) : les recettes (par matière, par filament), puis la descente douce du plateau. « Chambre par
+/// Deux sections (T102) : les recettes (par matière, par filament), puis la descente douce du plateau : son état et « Démarrer »
+/// ensemble, ses réglages ensuite. « Chambre par
 /// filament » remonte sous les recettes de matière, dans la même section
 class ScreenChamberClimate final : public BasicScreenMenu<MI_SECTION<N_("Recipes")>, MI_CLIMATE_RECIPES, MI_CLIMATE_FILAMENTS,
-                                       MI_SECTION<N_("Slow cool-down")>, MI_SOFT_COOLDOWN_STATE, MI_COOLDOWN_STEP, MI_COOLDOWN_INTERVAL, MI_COOLDOWN_FLOOR, MI_COOLDOWN_START> {
+                                       MI_SECTION<N_("Slow cool-down")>, MI_SOFT_COOLDOWN_STATE, MI_COOLDOWN_START, MI_COOLDOWN_STEP, MI_COOLDOWN_INTERVAL, MI_COOLDOWN_FLOOR> {
 public:
     ScreenChamberClimate();
 };

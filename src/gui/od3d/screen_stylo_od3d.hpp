@@ -62,8 +62,9 @@ private:
     StyloModel model;
     ui::Zone zones[StyloModel::tag_count];
 
+    std::array<char, 32> head {}; ///< titre de l'en-tête
     std::array<char, 160> title {}, text {};
-    std::array<char, 12> force {}, z {};
+    std::array<char, 16> force {}, z {};
     std::array<char, 24> threshold {};
     std::array<stylo::Demande, 2> foot_demand {}; ///< principal, second (le 3e bouton arrête l'impression)
     stylo::Vue shown {};

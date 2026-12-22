@@ -123,6 +123,9 @@ public:
     constexpr void cancel_lost() { cancel_seen = false; }
 
 private:
+    /// « Précharger » et « Précharger tout » : le même geste, le même texte au bandeau (audit du 22/12, n° 83)
+    static constexpr Action deed(Action a) { return a == Action::preload_all ? Action::preload : a; }
+
     /// Fin de l'opération cur (règle 4). Une annulation n'est pas un échec.
     constexpr void finish() {
         if (errored) {
@@ -131,7 +134,7 @@ private:
             if (!stop_seen && (cancel_seen || cur.need != Need::fix)) {
                 fail = {};
             }
-        } else if (!cancel_seen && cur.action != Action::none && fail.action == cur.action && fail.slot == cur.slot) {
+        } else if (!cancel_seen && cur.action != Action::none && deed(fail.action) == deed(cur.action) && fail.slot == cur.slot) {
             fail = {}; // la même action, au même emplacement, a réussi
         }
     }

@@ -146,6 +146,17 @@ TEST_CASE("op_status : la même action réussit plus tard : échec effacé", "[o
     CHECK_FALSE(t.failure().shown());
 }
 
+TEST_CASE("op_status : « Précharger » réussit après « Précharger tout » raté : échec effacé", "[od3d][op_status]") {
+    Tracker t;
+    t.feed(step(Action::preload_all, feeding, 2), 0);
+    t.feed(mmu_err(4101), 100);
+    t.feed(ended, 200);
+    REQUIRE(t.failure().action == Action::preload_all);
+    t.feed(step(Action::preload, feeding, 2), 1000);
+    t.feed(ended, 1100);
+    CHECK_FALSE(t.failure().shown());
+}
+
 TEST_CASE("op_status : une autre action réussit : échec gardé", "[od3d][op_status]") {
     Tracker t;
     failed_load(t, 0);

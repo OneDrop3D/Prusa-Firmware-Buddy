@@ -1,12 +1,12 @@
 /// OneDrop3D (images du 22/12) : ThumbSource, un G-code ouvert une fois pour ses métadonnées et ses trois images, par
 /// tranches, dans n'importe quel ordre
+#include <catch2/catch_test_macros.hpp>
+#include <filesystem> // avant nos en-têtes : les macros d'i18n.h cassent le libintl.h de Linux
+#include <vector>
+
 #include <buddy/usb_ahead_od3d.hpp>
 #include <gui/od3d/thumb_source_od3d.hpp>
 #include <timing.h>
-
-#include <catch2/catch_test_macros.hpp>
-#include <filesystem>
-#include <vector>
 
 namespace {
 uint32_t now_us = 0;

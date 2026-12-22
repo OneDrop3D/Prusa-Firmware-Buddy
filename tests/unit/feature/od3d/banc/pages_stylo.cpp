@@ -3,6 +3,12 @@
 /// avec la vraie page et les vrais contenus (stylo_steps_od3d : contenu, format, split, comme sur l'imprimante) : chaque étape E1 à E12, chaque refus, les calages à la main et par le
 /// capteur, le changement de stylo, la porte et la fin. Sur l'imprimante l'en-tête est une fenêtre : ui::header en
 /// tient lieu ici (pas d'onglets : on ne quitte pas le guide).
+#include <algorithm>
+#include <catch2/catch_test_macros.hpp> // avant nos en-têtes : les macros d'i18n.h cassent le libintl.h de Linux
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+
 #include "banc.hpp"
 
 #include <gui/od3d/page_preview_od3d.hpp>
@@ -10,12 +16,6 @@
 #include <gui/od3d/page_value_editor_od3d.hpp>
 #include <gui/od3d/stylo_steps_od3d.hpp>
 #include <gui/od3d/text_od3d.hpp>
-
-#include <algorithm>
-#include <catch2/catch_test_macros.hpp>
-#include <cmath>
-#include <cstdio>
-#include <cstring>
 #include <string_view_utf8.hpp>
 
 using namespace od3d;

@@ -305,12 +305,12 @@ TEST_CASE("Clé par paquets : dans un tampon prêté, sans rien prendre au tas",
     alignas(4) std::array<uint8_t, 4096 + 4> buffer;
     buffer.fill(0xEE);
     std::vector<Entry> after;
-    CHECK(count([&] { Scope ahead(std::span(buffer).first(4096)); after = list(); }) < four);
+    CHECK(count([&] { Scope ahead { std::span(buffer).first(4096) }; after = list(); }) < four);
     CHECK(after == before);
-    CHECK(count([&] { Scope ahead(std::span(buffer).first(1024)); after = list(); }) < alone);
+    CHECK(count([&] { Scope ahead { std::span(buffer).first(1024) }; after = list(); }) < alone);
     CHECK(after == before);
-    CHECK(count([&] { Scope ahead(std::span(buffer).first(1023)); after = list(); }) == alone);
-    CHECK(count([&] { Scope ahead(std::span(buffer).first(3 * 1024)); after = list(); }) == four); // 6 secteurs : 4
+    CHECK(count([&] { Scope ahead { std::span(buffer).first(1023) }; after = list(); }) == alone);
+    CHECK(count([&] { Scope ahead { std::span(buffer).first(3 * 1024) }; after = list(); }) == four); // 6 secteurs : 4
     CHECK(after == before);
     CHECK(buffer[4096] == 0xEE);
 }

@@ -1,0 +1,192 @@
+/// @file
+/// OneDrop3D (images du 22/12) : vignettes gardées en mémoire externe, sans les couleurs du thème : un QOI transparent réduit
+/// (ThumbReducer), puis dessiné sur le fond du thème (ThumbPainter). Pur, sans affichage, fichier ni tas : testé dans
+/// tests/unit/feature/od3d/thumb_reduce_test.cpp.
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <gui/qoi_decoder.hpp>
+#include <optional>
+#include <span>
+#include <utils/abstract_byte_reader.hpp>
+#include <utils/color.hpp>
+
+namespace od3d {
+
+/// Images gardées, une par endroit de l'interface. « Avant l'impression » (62 × 34) se réduit au dessin depuis grid
+enum class ThumbSize : uint8_t {
+    grid, ///< 104 × 57
+    printing, ///< 156 × 86
+    home, ///< 176 × 97
+};
+
+/// Reçoit le flux QOI d'une image réduite, morceau par morceau ; false : arrêt
+struct Sink {
+    virtual bool write(std::span<const std::byte> bytes) = 0;
+};
+
+namespace thumb {
+
+    /// La vignette lue dans les G-codes : celle de l'aperçu de Prusa
+    inline constexpr uint16_t source_w = 313, source_h = 173;
+
+    /// Réduction num / den
+    struct Scale {
+        uint8_t num, den;
+        constexpr uint16_t of(uint16_t source) const { return uint32_t(source) * num / den; }
+        /// Premier point de la source du point réduit i : ceil(i × den / num)
+        constexpr uint16_t first(uint16_t i) const { return (uint32_t(i) * den + num - 1) / num; }
+        constexpr bool operator==(const Scale &) const = default;
+    };
+
+    constexpr Scale scale(ThumbSize size) {
+        return size == ThumbSize::grid ? Scale { 1, 3 } : size == ThumbSize::printing ? Scale { 1, 2 }
+                                                                                      : Scale { 9, 16 };
+    }
+    inline constexpr Scale preview_scale { 3, 5 }; ///< de grid à « Avant l'impression »
+
+    constexpr uint16_t width(ThumbSize size) { return scale(size).of(source_w); }
+    constexpr uint16_t height(ThumbSize size) { return scale(size).of(source_h); }
+    inline constexpr uint16_t max_width = width(ThumbSize::home);
+
+    /// Un flux QOI, série par série : 90 à 94 % des points d'une vignette de PrusaSlicer répètent leur voisin
+    class Runs {
+    public:
+        explicit Runs(AbstractByteReader &source)
+            : source(source) {}
+
+        /// Lit l'en-tête ; false si ce n'est pas un QOI
+        bool open(uint16_t &w, uint16_t &h);
+
+        /// Couleur des points suivants, n au plus (n devient leur nombre) ; false si la source s'arrête ou est abîmée
+        bool next(qoi::Pixel &pixel, uint16_t &n);
+
+    private:
+        AbstractByteReader &source;
+        qoi::Decoder decoder;
+        std::array<std::byte, 64> input;
+        uint8_t pos = 0, len = 0;
+    };
+
+    /// Somme des points d'une case, couleurs multipliées par leur opacité : un bord transparent ne tire pas vers le noir
+    struct Cell {
+        uint16_t r = 0, g = 0, b = 0, a = 0;
+    };
+
+    /// Points d'un QOI de source_w, réduits ligne par ligne dans cells (une case par point réduit)
+    class Rows {
+    public:
+        Rows(Runs &runs, Scale scale, uint16_t source_w, std::span<Cell> cells)
+            : runs(runs)
+            , cells(cells)
+            , source_w(source_w)
+            , scale(scale) {}
+
+        /// Remplit cells avec la ligne réduite suivante ; false si la source s'arrête avant
+        bool next();
+
+        /// Points de la source dans la case x de la dernière ligne
+        uint16_t count(uint16_t x) const { return (scale.first(x + 1) - scale.first(x)) * lines; }
+
+    private:
+        Runs &runs;
+        std::span<Cell> cells;
+        uint16_t source_w;
+        uint16_t y = 0; ///< prochaine ligne réduite
+        Scale scale;
+        uint8_t lines = 0; ///< lignes de la source dans la dernière ligne réduite
+    };
+
+    /// Encodeur QOI avec transparence, vers un Sink
+    class Encoder {
+    public:
+        explicit Encoder(Sink &sink)
+            : sink(sink) {}
+
+        void header(uint16_t w, uint16_t h);
+        void push(qoi::Pixel p);
+        /// Termine le flux ; false si le Sink a refusé un morceau
+        bool finish();
+
+        /// Un point à tolerance près (par composante, même opacité) de celui d'avant le répète
+        uint8_t tolerance = 0;
+        uint32_t size() const { return written + used; } ///< octets du flux jusqu'ici
+        bool ok() const { return !refused; }
+
+    private:
+        void put(uint8_t byte);
+        void flush();
+        void flush_run();
+
+        Sink &sink;
+        uint32_t written = 0;
+        qoi::Pixel prev { 0, 0, 0, 255 };
+        std::array<qoi::Pixel, 64> index {};
+        std::array<std::byte, 64> output;
+        uint8_t used = 0;
+        uint8_t run = 0;
+        bool refused = false;
+    };
+
+} // namespace thumb
+
+/// Réduit la vignette d'un G-code (QOI de 313 × 173) à une taille gardée et l'écrit en QOI transparent, ligne par ligne.
+/// ~2 Ko : à poser dans le bloc de la tâche de fond, pas sur sa pile
+class ThumbReducer {
+public:
+    enum class Step : uint8_t { more,
+        done,
+        no_image,
+        unreadable };
+
+    ThumbReducer(AbstractByteReader &source, ThumbSize size, Sink &sink)
+        : runs(source)
+        , rows(runs, thumb::scale(size), thumb::source_w, std::span(cells).first(thumb::width(size)))
+        , encoder(sink)
+        , size(size) {}
+
+    /// Une ligne de l'image réduite. no_image : pas un QOI de 313 × 173 ; unreadable : coupée, ou refusée par le Sink
+    Step step();
+
+private:
+    std::array<thumb::Cell, thumb::max_width> cells;
+    thumb::Runs runs;
+    thumb::Rows rows;
+    thumb::Encoder encoder;
+    ThumbSize size;
+    uint8_t y = 0;
+    bool opened = false;
+};
+
+/// Pose une image gardée sur un fond, ligne par ligne, en octets de l'afficheur (bleu, vert, rouge)
+class ThumbPainter {
+public:
+    /// grey_rows : lignes du haut en gris à 50 % (écran Impression : pas encore imprimé), le fond intact
+    ThumbPainter(AbstractByteReader &kept, Color back, uint16_t grey_rows)
+        : runs(kept)
+        , back(back)
+        , grey_rows(grey_rows) {}
+
+    /// Lit l'en-tête ; false si l'image n'est ni de w × h, ni à réduire de 3/5 pour y tenir
+    bool open(uint16_t w, uint16_t h);
+
+    /// Ligne suivante, dans out (3 × w octets) ; false si l'image s'arrête avant : la ligne est du fond
+    bool row(uint8_t *out);
+
+private:
+    static constexpr uint16_t reduced_w = thumb::preview_scale.of(thumb::width(ThumbSize::grid));
+
+    void put(uint8_t *&out, qoi::Pixel p, uint16_t n) const;
+
+    thumb::Runs runs;
+    std::array<thumb::Cell, reduced_w> cells;
+    std::optional<thumb::Rows> reduced; ///< vide : image à sa taille
+    Color back;
+    uint16_t grey_rows;
+    uint16_t w = 0, y = 0;
+    bool failed = false;
+};
+
+} // namespace od3d

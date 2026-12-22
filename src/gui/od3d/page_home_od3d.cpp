@@ -52,7 +52,8 @@ namespace {
         }
     }
 
-    /// Carte du dernier fichier : verre, case de la vignette, les textes, « Imprimer » (inactif sans fichier) ; pendant
+    /// Carte du dernier fichier : verre, case de la vignette, les textes, « Imprimer » (inactif sans clé ; sans fichier, « Parcourir » les
+    /// dossiers) ; pendant
     /// une impression, la sienne et « Voir ».
     /// La case : l'aplat des vignettes quand il y a une vignette à venir (elle s'y peint par-dessus, fenêtre directe de
     /// l'écran : elle arrive sur un fond qui ne change pas, T97) ; sans elle, l'illustration du thème (la scène, dessinée
@@ -73,7 +74,7 @@ namespace {
             ui::label(c, home_name, m.name, style::font_body, style::text_soft);
         } else {
             const ui::Text line = m.file == HomeModel::File::file ? m.name
-                : m.file == HomeModel::File::no_file              ? ui::tr(N_("No file at the root")) // PAGES-18 : les dossiers ne sont pas lus ici
+                : m.file == HomeModel::File::no_file              ? ui::tr(N_("No file here: look in the folders")) // PAGES-18 : les dossiers ne sont pas lus ici
                                                                   : ui::tr(N_("Insert a USB drive"));
             const Color fg = m.file == HomeModel::File::file ? style::text_strong : style::text_muted;
             const std::span<const char> s = c.frame().chars(line);
@@ -86,8 +87,12 @@ namespace {
         }
         facts(c, m);
         // « Print » est déjà traduit « Impression » chez Prusa, d'où une autre clé
-        ui::button(c, home_print, { .label = m.printing ? ui::tr(N_("View print")) : ui::tr(N_("Print now")), .icon = &img::print_16x16, .look = ui::Look::primary },
-            ui::state(m.chrome.focus, HomeModel::tag_print, m.printing || m.file == HomeModel::File::file));
+        const bool browse = !m.printing && m.file == HomeModel::File::no_file;
+        ui::button(c, home_print, { .label = m.printing ? ui::tr(N_("View print")) : browse ? ui::tr(N_("Browse"))
+                                                                                            : ui::tr(N_("Print now")),
+                                      .icon = browse ? &img::folder_full_16x16 : &img::print_16x16,
+                                      .look = ui::Look::primary },
+            ui::state(m.chrome.focus, HomeModel::tag_print, m.printing || m.file != HomeModel::File::no_usb));
     }
 
     /// Carte « Températures » : le titre, puis buse, plateau et chambre avec leurs icônes (comme l'en-tête)

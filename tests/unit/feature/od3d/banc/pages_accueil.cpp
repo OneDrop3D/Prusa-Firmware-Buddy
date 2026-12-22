@@ -39,7 +39,7 @@ HomeModel base() {
     set(m.temps[0], "215\xC2\xB0");
     set(m.temps[1], "60\xC2\xB0");
     set(m.temps[2], "35\xC2\xB0");
-    m.files_sub = ui::raw("USB");
+    m.files_sub = ui::tr(N_("USB drive"));
     m.file = HomeModel::File::file;
     m.name = ui::raw("Cube_0.2mm_PLA_COREONE_2h14m");
     set(m.facts[0], "2 h 14");
@@ -83,7 +83,7 @@ HomeModel example_indx() {
         m.spools[i] = spool(tints[i] ? std::optional<Color>(Color::from_raw(tints[i])) : std::nullopt, 90, names[i], "", i == 2 ? Tone::accent : Tone::neutral); // style: teinte de bobine d'exemple
     }
     m.file = HomeModel::File::no_usb;
-    m.files_sub = ui::tr(N_("No USB"));
+    m.files_sub = ui::tr(N_("No USB drive"));
     m.temps[2] = {};
     set(m.temps[2], "--\xC2\xB0");
     m.chrome.focus = HomeModel::tag_temps;

@@ -340,7 +340,7 @@ ScreenHome::ScreenHome(std::index_sequence<I...>, uint8_t tools)
     model.file = file_state;
     model.facts = file_facts;
     follow_print();
-    print.enable(model.printing || file_state == HomeModel::File::file, usb_inserted ? ui::why::no_file : ui::why::insert_usb);
+    update_print();
     if (!usb_inserted || file_state == HomeModel::File::no_usb) {
         refresh_file();
     }
@@ -390,11 +390,15 @@ void ScreenHome::refresh_file() {
         thumb.reset();
         mark(home_file); // la carte entière, case comprise : la vignette s'y repeint ensuite
     }
-    print.enable(found || model.printing, usb_inserted ? ui::why::no_file : ui::why::insert_usb); // inactif sans fichier, montré quand même (sa cible passe le focus à la voisine)
+    update_print();
+}
+
+void ScreenHome::update_print() {
+    print.enable(model.printing || file_state != HomeModel::File::no_usb, ui::why::insert_usb); // inactif sans clé, montré quand même (sa cible passe le focus à la voisine)
 }
 
 void ScreenHome::show_usb() {
-    const ui::Text sub = usb_inserted ? ui::raw("USB") : ui::tr(N_("No USB"));
+    const ui::Text sub = ui::tr(usb_inserted ? N_("USB drive") : N_("No USB drive"));
     if (!(sub == model.files_sub)) {
         model.files_sub = sub;
         mark(home_bottom(0));
@@ -475,7 +479,7 @@ void ScreenHome::follow_print() {
             thumb.reset();
         }
         model.file = file_state;
-        print.enable(printing || file_state == HomeModel::File::file, usb_inserted ? ui::why::no_file : ui::why::insert_usb);
+        update_print();
         mark(style::with_ring(home_file));
     }
     if (!model.printing) {
@@ -578,6 +582,8 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
                 open_screen<ScreenPrinting>(); // « Voir » : l'impression en cours
             } else if (file_state == HomeModel::File::file) {
                 open_preview(file_path.data()); // « Avant l'impression » ; « Imprimer » y passe par print_start de Prusa
+            } else if (file_state == HomeModel::File::no_file) {
+                open_files(); // « Parcourir »
             }
             return;
         case HomeModel::tag_files:

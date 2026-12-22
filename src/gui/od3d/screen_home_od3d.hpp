@@ -77,6 +77,7 @@ private:
     void follow_print(); ///< PAGES-7 : la carte du fichier montre l'impression en cours
     void update_facts(); ///< durée et poids du dernier fichier
     void show_usb();
+    void update_print(); ///< « Imprimer », « Parcourir » ou « Voir » : actif ou non
 #if HAS_NFC()
     void update_nfc_state();
 #endif

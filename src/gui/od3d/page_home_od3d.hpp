@@ -44,7 +44,7 @@ struct HomeModel {
     /// Ce que montre la carte du fichier
     enum class File : uint8_t {
         no_usb, ///< « Insérez une clé USB »
-        no_file, ///< « Aucun fichier à la racine » (PAGES-18)
+        no_file, ///< « Aucun fichier ici : voyez dans les dossiers » (PAGES-18)
         file, ///< le nom ; la vignette se peint sur la case
     };
 
@@ -64,7 +64,7 @@ struct HomeModel {
     uint8_t percent = 0; ///< la barre
     bool no_thumb = false; ///< le fichier n'a pas de vignette à montrer (ou la clé est à l'impression) : la case comme sans fichier
     bool scene = false; ///< sans vignette, la case montre l'illustration du thème ; Classique : l'aplat et l'icône du dossier
-    ui::Text files_sub {}; ///< « USB » ou « Pas d'USB »
+    ui::Text files_sub {}; ///< « Clé USB » ou « Pas de clé »
     std::array<std::array<char, 8>, 3> temps {}; ///< « 215° » de la buse, du plateau, de la chambre (« --° »)
 };
 

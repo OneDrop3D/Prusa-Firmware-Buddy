@@ -2113,9 +2113,14 @@ void ScreenPreview::fill_alerts() {
     string_view_utf8 warnings[5];
     int count = 0;
     // Une page sans durée ni bobines dit pourquoi (audit du 22/12, n° 76)
-    const char *const no_info = unread ? (transfers::Monitor::instance.id() ? N_("USB drive busy: upload in progress") : N_("USB drive busy: print in progress"))
-        : unreadable                   ? N_("This file cannot be read")
-                                       : nullptr;
+    const char *no_info = nullptr;
+    if (unread && transfers::Monitor::instance.id()) {
+        no_info = N_("USB drive busy: upload in progress");
+    } else if (unread) {
+        no_info = N_("USB drive busy: print in progress");
+    } else if (unreadable) {
+        no_info = N_("This file cannot be read");
+    }
     if (no_info) {
         warnings[count++] = _(no_info);
     }

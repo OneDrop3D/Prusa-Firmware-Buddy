@@ -212,7 +212,8 @@ PrintExample example_print_failed() {
     e.sheet = true;
     e.s.tone = Tone::danger;
     set(e.s.title, "\xC3\x89" "chec : Chargement 3");
-    set(e.s.text, "Pendant : Avance vers le FINDA\nprusa.io/04101");
+    set(e.s.text, "Le filament n'est pas arriv\xC3\xA9 dans le MMU. V\xC3\xA9rifiez qu'il avance librement et que son bout est droit.\nPendant : Avance dans le MMU\nprusa.io/04101\nIndisponible : impression en cours");
+    e.s.fit();
     e.s.buttons = { ui::tr(N_("Retry")), ui::tr(N_("Close")) };
     e.s.looks = { ui::Look::primary, ui::Look::outline };
     e.s.enabled = { false, true, true }; // pendant une impression, l'atelier attendrait sa fin
@@ -223,7 +224,7 @@ PrintExample example_print_failed() {
 
 /// La page entière : sur l'imprimante l'en-tête, les onglets et l'image du modèle sont des fenêtres de l'écran
 void print_page(ui::Canvas &c, const PrintExample &e) {
-    ui::Canvas under = e.sheet ? c.within(ui::sheet_above(ui::SheetSize::small)) : c;
+    ui::Canvas under = e.sheet ? c.within(ui::sheet_above(e.s.size)) : c;
     draw_printing(under, e.m);
     print_thumb(under, e.m.percent);
     ui::header(under, e.m.chrome);
@@ -245,11 +246,12 @@ ConfirmExample example_confirm(const char *question, Tone tone, uint8_t focus) {
     ui::translate(question).copyToRAM(e.m.text);
     e.m.tone = tone;
     e.m.focus = focus;
+    e.m.fit();
     return e;
 }
 
 void confirm_page(ui::Canvas &c, const ConfirmExample &e) {
-    ui::Canvas above = c.within(ui::sheet_above(ui::SheetSize::small));
+    ui::Canvas above = c.within(ui::sheet_above(e.m.size));
     print_page(above, e.under);
     draw_confirm(c, e.m);
 }
@@ -316,6 +318,7 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("impression-echec", print_page, example_print_failed(), thumb);
     banc::page("question-arreter", confirm_page, example_confirm("Are you sure to stop this printing?", Tone::danger, 1), thumb);
     banc::page("question-lancer", confirm_page, example_confirm("Clean sheet in place, front of the bed free? The bed heats up, its front is probed, then lines are printed there while the nozzle cools down step by step (8 to 12 min). Start?", Tone::neutral, 0), thumb);
+    banc::page("question-expliquee", confirm_page, example_confirm("Arr\xC3\xAAter le refroidissement lent ?\nLe plateau ne chauffe plus : la pi\xC3\xA8" "ce peut se d\xC3\xA9" "coller ou se fendre.", Tone::danger, 1), thumb);
     banc::page("question-risque", confirm_page, example_confirm("The printer restarts to install the update, as soon as it is cold. Continue?", Tone::warning, 1), thumb);
     banc::page("en-tete-repos", settings_page, example_settings({}, ui::tag_temps));
     banc::page("en-tete-occupe", settings_page, example_settings(status_of(Kind::busy, "Chargement 2 \xC2\xB7 Purge", 45), ui::tag_status));

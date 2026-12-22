@@ -15,6 +15,7 @@
 #include <ScreenHandler.hpp>
 #include <option/has_touch.h>
 #include <sound.hpp>
+#include <timing.h>
 #include <utility>
 #if HAS_TOUCH()
     #include <gui.hpp> // gui_reset_loop_timer
@@ -63,20 +64,26 @@ ValueEditor::ValueEditor(const string_view_utf8 &label, float value, const Numer
     // Le nom seul : les libellés des listes G ont souvent une 2e ligne d'explication (« Pas\nBaisse à chaque palier ») ;
     // la feuille n'en montre que la 1re ligne
     model.label = ui::of(label);
+    print(model.low, config.min_value);
+    print(model.high, config.max_value);
     show();
+}
+
+void ValueEditor::print(std::span<char> out, float v) const {
+    // Une valeur qui peut être négative montre son signe (« +0.10 » : le sens d'un décalage, comme le bloc qui l'ouvre)
+    const bool signed_value = config.min_value < 0;
+    if (config.max_decimal_places == 0) {
+        snprintf(out.data(), out.size(), signed_value ? "%+ld" : "%ld", std::lround(v));
+    } else {
+        snprintf(out.data(), out.size(), signed_value ? "%+.*f" : "%.*f", config.max_decimal_places, static_cast<double>(v));
+    }
 }
 
 void ValueEditor::show() {
     const bool special = config.special_value == value;
     model.digits[0] = '\0';
     if (!special) {
-        // Une valeur qui peut être négative montre son signe (« +0.10 » : le sens d'un décalage, comme le bloc qui l'ouvre)
-        const bool signed_value = config.min_value < 0;
-        if (config.max_decimal_places == 0) {
-            snprintf(model.digits.data(), model.digits.size(), signed_value ? "%+ld" : "%ld", std::lround(value));
-        } else {
-            snprintf(model.digits.data(), model.digits.size(), signed_value ? "%+.*f" : "%.*f", config.max_decimal_places, static_cast<double>(value));
-        }
+        print(model.digits, value);
     }
     model.unit = special ? ui::of(_(config.special_value_str)) : unit ? ui::raw(unit)
                                                                        : ui::of(config.unit_str());
@@ -92,6 +99,18 @@ void ValueEditor::windowEvent(window_t *sender, GUI_event_t event, void *param) 
         const auto finger = finger_on(this);
         const uint8_t key = finger ? value_sheet::key_at(*finger) : uint8_t(value_sheet::key_count);
         const uint8_t pressed = key < value_sheet::key_count ? key : ui::no_focus;
+        if (const uint32_t now = ticks_ms(); pressed == value_sheet::key_minus || pressed == value_sheet::key_plus) {
+            if (pressed != model.pressed) {
+                next_ms = now + 500;
+                repeats = 0;
+            } else if (!apply && ticks_diff(now, next_ms) >= 0) { // appliquée à chaque pas (le stylo descend) : un toucher, un pas
+                next_ms = now + 100;
+                repeats = uint8_t(std::min(repeats + 1, 20));
+                step((pressed == value_sheet::key_plus ? 1 : -1) * (repeats == 20 ? 5 : 1), true); // sans son : en butée, il sonnerait sans fin
+            }
+        } else if (!finger && model.pressed == ui::no_focus) {
+            repeats = 0; // le doigt est levé depuis un tour : son toucher est déjà passé
+        }
         if (const uint8_t was = std::exchange(model.pressed, pressed); was != pressed) {
             for (const uint8_t i : { was, pressed }) {
                 mark(i < value_sheet::key_count ? value_sheet::key(i) : Rect16()); // vide : rien
@@ -111,6 +130,9 @@ void ValueEditor::windowEvent(window_t *sender, GUI_event_t event, void *param) 
         close_dialog();
         return;
     case GUI_event_t::TOUCH_CLICK: {
+        if (std::exchange(repeats, uint8_t(0))) {
+            return; // le doigt levé après un défilement : pas un pas de plus
+        }
         const point_ui16_t at = event_conversion_union { .pvoid = param }.point;
         const uint8_t key = value_sheet::key_at(at);
         if (key == value_sheet::key_minus) {
@@ -176,9 +198,9 @@ void ValueEditor::screenEvent(window_t *sender, GUI_event_t event, void *param) 
     ui::Sheet::screenEvent(sender, event, param); // balayage à gauche ou à droite : Annuler (ui::Sheet)
 }
 
-void ValueEditor::step(int steps) {
+void ValueEditor::step(int steps, bool quiet) {
     // Comme WiSpin::change() : pas, puis limites de Prusa (et valeur spéciale « Arrêt »/« Auto » au-delà du minimum)
-    set(config.clamp(std::round(value / config.step + float(steps)) * config.step, float(steps)));
+    set(config.clamp(std::round(value / config.step + float(steps)) * config.step, float(steps)), quiet);
 }
 
 void ValueEditor::set(float set, bool quiet) {

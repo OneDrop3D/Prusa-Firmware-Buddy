@@ -8,9 +8,8 @@
 #include "widgets_od3d.hpp"
 
 #include <algorithm>
+#include <cstring>
 #include <client_response_texts.hpp>
-#include <common/error_code_mangle.hpp>
-#include <error_codes.hpp>
 #include <gui.hpp>
 #include <i18n.h>
 #include <marlin_client.hpp>
@@ -18,10 +17,10 @@
 #include <option/has_mmu2.h>
 #include <option/has_toolchanger.h>
 #include <optional>
+#include <span>
 #include <ScreenHandler.hpp>
 #include <timing.h>
 #include <tool_index.hpp>
-#include <utils/string_builder.hpp>
 
 namespace od3d {
 
@@ -85,31 +84,27 @@ namespace {
         return atelier::machine_free() ? nullptr : ui::why::busy; // un assistant ou un G-code en cours : l'Atelier refuserait
     }
 
+    /// Le texte de la feuille ; à la fin, pourquoi « Réessayer » est éteint (off, why_od3d.hpp)
+    void write_failure(std::span<char> out, const char *off) {
+        op_status::failure_text(out);
+        const std::span<char> rest = out.subspan(strlen(out.data()));
+        if (off && rest.size() > 2) {
+            _(off).copyToRAM(rest.data() + 1, rest.size() - 1);
+            std::ranges::replace(rest.subspan(1), '\n', ' '); // deux lignes dans l'en-tête, une ici
+            rest[0] = '\n';
+        }
+    }
+
     /// La feuille de la dernière action échouée : « Échec : action », « Pendant : étape », le lien d'aide ;
     /// « Réessayer » (une opération de l'atelier), « Fermer » (l'échec est oublié). Bloquante, ouverte depuis le bandeau
     class FailureSheet final : public ui::Sheet {
     public:
-        FailureSheet()
-            : ui::Sheet(ui::SheetSize::small, ui::paint<StatusSheetModel, draw_status_sheet>, &model)
-            , retry(retry_op(op_status::failure()))
-            , slot(op_status::failure().slot)
+        FailureSheet(StatusSheetModel &model, std::optional<atelier::Op> retry, uint8_t slot)
+            : ui::Sheet(model.size, ui::paint<StatusSheetModel, draw_status_sheet>, &model)
+            , model(model)
+            , retry(retry)
+            , slot(slot)
             , zones { { this, status_sheet_button(0, 2), 0 }, { this, status_sheet_button(1, 2), 1 } } {
-            const op_status::Failure &f = op_status::failure();
-            model.tone = style::Tone::danger;
-            std::array<char, 32> action;
-            op_status::action_text(action, f.action, f.slot);
-            StringViewUtf8Parameters<32> title_params;
-            _("%s failed").formatted(title_params, action.data()).copyToRAM(model.title);
-            StringBuilder sb(model.text);
-            if (const char *t = op_status::step_text(f.step)) {
-                std::array<char, 48> step;
-                _(t).copyToRAM(step);
-                StringViewUtf8Parameters<48> step_params;
-                sb.append_string_view(_("During: %s").formatted(step_params, step.data()));
-            }
-            if (f.error) {
-                sb.append_printf("\nprusa.io/%05u", unsigned(map_error_code(ErrCode(f.error)))); // le lien de Prusa (sans le QR)
-            }
             const uint8_t n = retry ? 2 : 1;
             uint8_t i = 0;
             if (retry) {
@@ -160,14 +155,20 @@ namespace {
         /// « Réessayer » suit l'imprimante : le MMU qui a redémarré après l'échec répond quelques secondes plus tard
         void update_retry() {
             const char *const off = retry_off(*retry, slot);
+            if (off != why) {
+                why = off;
+                write_failure(model.text, off);
+                mark(ui::sheet_text(model.size));
+            }
             model.enabled[0] = !off;
             zones[0].enable(!off, off); // repeinte si elle change
         }
 
-        StatusSheetModel model;
+        StatusSheetModel &model;
         std::optional<atelier::Op> retry;
         uint8_t slot;
         uint8_t close_tag = 0;
+        const char *why = nullptr; ///< la raison écrite dans la feuille
         ui::Zone zones[2];
     };
 
@@ -203,7 +204,18 @@ void status_touched() {
         steps = by_user = true; // de même
         hid = false;
     } else if (st.kind == Kind::failed && !op_status::now().active) {
-        FailureSheet sheet;
+        const op_status::Failure &f = op_status::failure();
+        const auto retry = retry_op(f);
+        StatusSheetModel model;
+        model.tone = style::Tone::danger;
+        std::array<char, 32> action;
+        op_status::action_text(action, f.action, f.slot);
+        StringViewUtf8Parameters<32> params;
+        _("%s failed").formatted(params, action.data()).copyToRAM(model.title);
+        const char *const off = retry ? retry_off(*retry, f.slot) : nullptr;
+        write_failure(model.text, off);
+        model.fit();
+        FailureSheet sheet(model, retry, f.slot);
         loop_until_closed_or_fsm(); // fermée aussi si une machine à états de Prusa passe au-dessus
     }
 }
@@ -252,7 +264,7 @@ namespace {
                 m.buttons[n] = ui::tr(N_("Cancel"));
                 m.looks[n] = ui::Look::outline;
             } else {
-                m.buttons[n] = ui::tr(op_status::response_text(r));
+                m.buttons[n] = ui::tr(op_status::response_text(r, phase));
                 m.looks[n] = primary_used ? ui::Look::raised : ui::Look::primary;
                 primary_used = true;
             }
@@ -298,7 +310,7 @@ void OperationSheet::show(const StatusSheetModel &next) {
     if (next.busy != model.busy || next.count != model.count) {
         mark(GetRect()); // une question après une étape, ou l'inverse
     } else {
-        if (next.title != model.title) {
+        if (next.title != model.title || next.percent != model.percent) {
             mark(ui::sheet_title(size));
         }
         if (next.text != model.text || next.percent != model.percent) {

@@ -4,12 +4,14 @@
 /// l'utilisateur, puis les variantes écartées.
 #include "banc.hpp"
 
+#include <gui/od3d/page_status_od3d.hpp>
 #include <gui/od3d/spool_draw.hpp>
 #include <gui/od3d/ui_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
 #include <cstdio>
+#include <string>
 
 using namespace od3d;
 
@@ -310,4 +312,33 @@ TEST_CASE("od3d banc: socle-2 components") {
     p.cell("note d'avancement, 3 lignes", 300, 3 * style::line_h(style::font_body), [](ui::Canvas &c, Rect16 r) {
         ui::progress_note(c, r, ui::raw("Cycle 4 sur 6 a 110 mm/s : arret apres ce cycle si une erreur revient."), 45, 0, 3);
     });
+}
+
+TEST_CASE("od3d banc: a question fits its sheet") {
+    const auto fit = [](const char *text) {
+        ConfirmModel m;
+        snprintf(m.text.data(), m.text.size(), "%s", text);
+        m.fit();
+        return m;
+    };
+    const std::string word(30, 'a'); // une ligne par mot
+    const auto lines = [&word](int n) {
+        std::string s = word;
+        for (int i = 1; i < n; ++i) {
+            s += " " + word;
+        }
+        return s;
+    };
+    CHECK(fit("Stop?").body == 5); // un titre seul : rien après
+    CHECK(fit("Stop?\nIt is lost.").body == 6);
+    CHECK(fit(lines(2).c_str()).body == 0); // trop long pour un titre : un paragraphe
+    CHECK(fit("Stop?").size < fit("Stop?\nIt is lost.").size);
+    CHECK(fit(lines(3).c_str()).size < ui::SheetSize::small);
+    CHECK(fit(lines(5).c_str()).size == ui::SheetSize::small);
+    for (const std::string &s : { lines(1), lines(2), lines(3), lines(5), "Stop?\n" + lines(1), "Stop?\n" + lines(2), "Stop?\n" + lines(4) }) {
+        const ConfirmModel m = fit(s.c_str());
+        const int body = ui::line_count(m.text.data() + m.body, confirm_text().Width()) * style::line_h(style::font_body);
+        CHECK(confirm_text(m.size).Height() >= body + (m.body ? style::line_h(style::font_title) + (body ? style::gap_s : 0) : 0));
+        CHECK((m.size == ui::SheetSize::small || ui::sheet_rect(m.size).Top() >= 184)); // jamais le bandeau d'état coupé en deux
+    }
 }

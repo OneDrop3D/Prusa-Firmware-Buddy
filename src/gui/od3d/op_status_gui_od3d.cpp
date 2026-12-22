@@ -9,7 +9,9 @@
 #include <client_response_texts.hpp>
 #include <common/fsm_base_types.hpp>
 #include <common/marlin_vars.hpp>
+#include <common/error_code_mangle.hpp>
 #include <error_codes.hpp>
+#include <find_error.hpp>
 #include <feature/od3d/load_cancel_od3d.hpp>
 #include <feature/od3d/pause_reason_od3d.hpp>
 #include <feature/print_status_message/print_status_message_formatter_buddy.hpp>
@@ -55,6 +57,7 @@ namespace {
     bool sounding = false; ///< cette phase a sonné : son son s'arrête avec elle
     pause_reason::Reason pause = pause_reason::Reason::none; ///< relue avec la machine : le texte et son numéro vont ensemble
     uint8_t pause_count = 0;
+    const char *error_text = nullptr; ///< ce que Prusa dit de la dernière erreur : ce qui est arrivé, quoi faire
 
     constexpr const char *dot = " \xC2\xB7 ";
 
@@ -172,7 +175,26 @@ bool calls_user(uint16_t phase) {
     }
 }
 
-const char *response_text(Response response) {
+const char *response_text(Response response, uint16_t phase) {
+    switch (Phase(phase)) {
+    case Phase::IsFilamentUnloaded:
+        return response == Response::Yes ? N_("It is out") : N_("It is stuck");
+    case Phase::IsFilamentInGear:
+        return response == Response::Yes ? N_("It is held") : N_("It slides");
+    case Phase::IsColor:
+    case Phase::IsColorPurge:
+        return response == Response::Yes ? N_("Yes, continue") : response == Response::Purge_more ? N_("Purge again")
+                                                                                                  : N_("Load again");
+#if HAS_LOADCELL() && HAS_EXTRUDER_FSENSOR()
+    case Phase::FilamentStuck:
+        if (response == Response::Disable) {
+            return N_("Turn off the detection");
+        }
+        break;
+#endif
+    default:
+        break;
+    }
     switch (response) {
     case Response::Yes:
         return N_("Yes");
@@ -187,7 +209,7 @@ const char *response_text(Response response) {
     case Response::Purge_more:
         return N_("Purge more");
     case Response::Restart:
-        return N_("Restart");
+        return N_("Restart the MMU"); // seule une erreur du MMU le propose
     case Response::Slowly:
         return N_("Slowly");
     case Response::MMU_disable:
@@ -206,25 +228,25 @@ const char *response_text(Response response) {
 const char *instruction_text(uint16_t phase) {
     switch (Phase(phase)) {
     case Phase::IsFilamentUnloaded:
-        return N_("Was filament unload successful?");
+        return N_("Pull gently on the filament: is it out of the extruder?");
     case Phase::FilamentNotInFS:
-        return N_("Please remove filament from filament sensor.");
+        return N_("Remove all the filament from the extruder.");
     case Phase::ManualUnload_continuable:
     case Phase::ManualUnload_uncontinuable:
-        return N_("Please open idler and remove filament manually");
+        return N_("Open the extruder lever and pull the filament out by hand.");
     case Phase::UserPush_stoppable:
     case Phase::UserPush_unstoppable:
-        return N_("Push the filament into the extruder and then, while still pushing, press CONTINUE.");
+        return N_("Push the filament into the extruder and, while still pushing, touch Continue.");
     case Phase::MakeSureInserted_stoppable:
     case Phase::MakeSureInserted_unstoppable:
     case Phase::AwaitingFilament_stoppable:
     case Phase::AwaitingFilament_unstoppable:
         return N_("Make sure the filament is inserted through the sensor.");
     case Phase::IsFilamentInGear:
-        return N_("Is filament in extruder gear?");
+        return N_("Pull gently on the filament: does the extruder hold it?");
     case Phase::IsColor:
     case Phase::IsColorPurge:
-        return N_("Is color correct?");
+        return N_("The nozzle has just pushed out filament.\nIs it only the new color?");
 #if HAS_ANFC()
     case Phase::OPT_UncommitedUsage:
         return N_("There is filament usage to be written to the OpenPrintTag. Make sure the spool is close to the NFC reader.");
@@ -235,7 +257,7 @@ const char *instruction_text(uint16_t phase) {
 #endif
 #if HAS_MMU2()
     case Phase::LoadFilamentIntoMMU:
-        return N_("Press CONTINUE and push filament into MMU.");
+        return N_("Touch Continue, then push the filament into the MMU.");
 #endif
     default:
         return step_text(phase);
@@ -243,22 +265,22 @@ const char *instruction_text(uint16_t phase) {
 }
 
 const char *step_text(uint16_t phase) {
-    // UI-03 : des noms courts, pour que « action · étape » tienne sur la ligne du bandeau ; la consigne entière est dans
+    // 22/12 : des mots courants (« Avance dans le MMU », pas « Vers la FINDA ») ; UI-03 : des noms courts, pour que « action · étape » tienne sur la ligne du bandeau ; la consigne entière est dans
     // instruction_text (la feuille de la question)
     switch (Phase(phase)) {
     case Phase::initial:
-        return N_("Finishing G-code");
+        return N_("Getting ready");
     case Phase::ChangingTool:
         return N_("Changing tool");
     case Phase::Parking_stoppable:
     case Phase::Parking_unstoppable:
-        return N_("Parking");
+        return N_("Moving aside");
     case Phase::WaitingTemp_stoppable:
     case Phase::WaitingTemp_unstoppable:
-        return N_("Waiting for temperature");
+        return N_("Reaching temperature");
     case Phase::Ramming_stoppable:
     case Phase::Ramming_unstoppable:
-        return N_("Ramming");
+        return N_("Shaping the tip");
     case Phase::Unloading_stoppable:
     case Phase::Unloading_unstoppable:
         return N_("Unloading");
@@ -320,30 +342,30 @@ const char *step_text(uint16_t phase) {
         return N_("Push into the MMU");
     case Phase::MMU_EngagingIdler:
     case Phase::MMU_ERREngagingIdler:
-        return N_("Clamping the idler");
+        return N_("Gripping the filament");
     case Phase::MMU_DisengagingIdler:
     case Phase::MMU_ERRDisengagingIdler:
-        return N_("Releasing the idler");
+        return N_("Filament released");
     case Phase::MMU_UnloadingToFinda:
-        return N_("Back to the FINDA");
+        return N_("Back to the MMU");
     case Phase::MMU_UnloadingToPulley:
-        return N_("Back to the pulley");
+        return N_("Back inside the MMU");
     case Phase::MMU_FeedingToFinda:
-        return N_("To the FINDA");
+        return N_("Into the MMU");
     case Phase::MMU_FeedingToBondtech:
-        return N_("To the drive gear");
+        return N_("Up to the extruder");
     case Phase::MMU_FeedingToNozzle:
         return N_("To the nozzle");
     case Phase::MMU_AvoidingGrind:
-        return N_("Avoiding grind");
+        return N_("Sparing the filament");
     case Phase::MMU_FinishingMoves:
         return N_("Finishing moves");
     case Phase::MMU_ERRInternal:
-        return N_("ERR Internal");
+        return N_("MMU error");
     case Phase::MMU_ERRHelpingFilament:
-        return N_("ERR Helping filament");
+        return N_("Helping the filament");
     case Phase::MMU_ERRTMCFailed:
-        return N_("ERR TMC failed");
+        return N_("Motor error");
     case Phase::MMU_UnloadingFilament:
         return N_("Unloading filament");
     case Phase::MMU_LoadingFilament:
@@ -363,7 +385,7 @@ const char *step_text(uint16_t phase) {
     case Phase::MMU_EjectingFilament:
         return N_("Ejecting filament");
     case Phase::MMU_RetractingFromFinda:
-        return N_("Retracting from FINDA");
+        return N_("Back inside the MMU");
     case Phase::MMU_Homing:
         return N_("Homing");
     case Phase::MMU_MovingSelector:
@@ -385,7 +407,7 @@ const char *step_text(uint16_t phase) {
     case Phase::MMU_HWTestDisplay:
         return N_("HW test display");
     case Phase::MMU_ErrHwTestFailed:
-        return N_("ERR HW test failed");
+        return N_("MMU test failed");
 #endif
     default:
         return nullptr; // début d'une opération du MMU, ou erreur (son titre est sur son écran)
@@ -437,7 +459,7 @@ void action_text(std::span<char> out, Action action, uint8_t slot) {
         alone = N_("Cutting");
         break;
     case Action::tool_change:
-        alone = N_("Changing tool"); // shortcut: l'outil visé n'est pas publié par Prusa, sans numéro tant qu'il ne l'est pas
+        alone = N_("Changing spool"); // shortcut: la bobine visée n'est pas publiée par Prusa, sans numéro tant qu'elle ne l'est pas
         break;
     }
     if (with_slot && slot != no_slot) {
@@ -551,7 +573,11 @@ void gui_step() {
 #if HAS_MMU2()
     case Phase::MMU_ERRWaitingForUser:
         // Un pointeur vers l'erreur, pas FSMLoadUnloadData (comme island::take) ; ses boutons ne sont pas ceux de la phase
-        s.error = std::to_underlying(fsm::deserialize_data<const MMU2::MMUErrDesc *>(state->GetData())->err_code);
+        {
+            const auto *desc = fsm::deserialize_data<const MMU2::MMUErrDesc *>(state->GetData());
+            s.error = std::to_underlying(desc->err_code);
+            error_text = desc->err_text;
+        }
         break;
     case Phase::MMUDummyStartNoAttention:
         break; // données vides (mode lu : Change) : le MMU publie son mode à son premier état
@@ -566,11 +592,13 @@ void gui_step() {
 #if HAS_LOADCELL() && HAS_EXTRUDER_FSENSOR()
     if (phase == Phase::FilamentStuck) {
         s.error = std::to_underlying(ErrCode::ERR_MECHANICAL_STUCK_FILAMENT_DETECTED);
+        error_text = find_error(ErrCode::ERR_MECHANICAL_STUCK_FILAMENT_DETECTED).err_text;
     }
 #endif
 #if HAS_SIDE_FSENSOR() && HAS_EXTRUDER_FSENSOR()
     if (phase == Phase::LoadingObstruction_stoppable || phase == Phase::LoadingObstruction_unstoppable) {
         s.error = std::to_underlying(ErrCode::ERR_MECHANICAL_LOADING_OBSTRUCTION);
+        error_text = find_error(ErrCode::ERR_MECHANICAL_LOADING_OBSTRUCTION).err_text;
     }
 #endif
 
@@ -611,6 +639,25 @@ bool shows_pause() {
 
 uint8_t serial() {
     return tracker.serial() + pause_count;
+}
+
+void failure_text(std::span<char> out) {
+    const Failure &f = tracker.failure();
+    out[0] = '\0';
+    StringBuilder sb(out);
+    if (f.error && error_text) {
+        sb.append_string_view(_(error_text));
+        sb.append_char('\n');
+    }
+    if (const char *t = step_text(f.step)) {
+        std::array<char, 48> step;
+        _(t).copyToRAM(step);
+        StringViewUtf8Parameters<48> params;
+        sb.append_string_view(_("During: %s").formatted(params, step.data()));
+    }
+    if (f.error) {
+        sb.append_printf("\nprusa.io/%05u", unsigned(map_error_code(ErrCode(f.error)))); // le lien de Prusa (sans le QR)
+    }
 }
 
 void dismiss_failure() {

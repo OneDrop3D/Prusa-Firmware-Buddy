@@ -230,10 +230,10 @@ ExampleList example_choice() {
     ExampleList l { .chrome = chrome_of(ui::tr(N_("Reuse bed mesh\nCan be changed before each print")), ui::no_tab), .rect = layout::list_tall };
     const char *const choices[] = { "Jamais", "1 h max", "4 h max", "24 h max", "Toujours" };
     for (const char *ch : choices) {
-        ui::ListItem it = line(&img::settings_16x16, style::tile, ch);
-        l.items.push_back(it);
+        l.items.push_back(line(nullptr, style::tile, ch));
     }
-    l.focus = 3;
+    l.items[3].row.selected = true;
+    l.focus = 1; // la molette est ailleurs que sur le choix en place
     return l;
 }
 
@@ -249,6 +249,8 @@ SheetExample example_value(bool at_min) {
     s.value.label = ui::raw("D\xC3\xA9lai");
     s.value.unit = ui::raw("min");
     set(s.value.digits, at_min ? "1" : "30");
+    set(s.value.low, "1");
+    set(s.value.high, "120");
     s.value.permille = at_min ? 0 : 250;
     s.value.can_lower = !at_min;
     return s;
@@ -258,6 +260,8 @@ SheetExample example_value_special() {
     SheetExample s { .under = example_sleep() };
     s.value.label = ui::raw("Temp\xC3\xA9rature de la buse");
     s.value.unit = ui::raw("Arr\xC3\xAAt");
+    set(s.value.low, "30");
+    set(s.value.high, "290");
     s.value.can_lower = false;
     return s;
 }

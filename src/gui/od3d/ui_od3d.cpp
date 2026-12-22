@@ -232,12 +232,12 @@ Skin skin(Look look, State st, Ground ground) {
         s.fg = style::text_muted;
         break;
     }
-    if (st.focused && look != Look::well) {
+    if (st.focused && look == Look::primary) {
+        s.frame = true; // l'accent reste plein : éclairci, le bouton ciblé avait l'air éteint
+    } else if (st.focused && look != Look::well) {
         s.fill = s.fill_alpha ? style::focused(s.fill) : style::secondary; // un aspect sans corps prend le corps secondary
         s.fill_alpha = 255;
-        if (look != Look::primary) {
-            s.fg_soft = style::text_soft; // text_muted sur le relief éclairci : moins de 4,5:1
-        }
+        s.fg_soft = style::text_soft; // text_muted sur le relief éclairci : moins de 4,5:1
     }
     if (st.disabled) {
         s.fg = s.fg_soft = style::text_faint;
@@ -266,6 +266,9 @@ void body(Canvas &c, Rect16 r, const Skin &s, bool disc) {
     if (s.border_w) {
         c.border(r, rad, s.border, s.border_w);
     }
+    if (s.frame) {
+        c.border(layout::inset(r, style::ring), uint8_t(rad - style::ring), s.fg, style::border_w);
+    }
 }
 
 style::FontRole fit(Canvas &c, const Text &t, uint16_t width) {
@@ -277,6 +280,14 @@ void label(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Color fg, A
         return;
     }
     put(c, r, c.frame().chars(t), font, fg, align);
+}
+
+uint8_t line_count(std::string_view t, uint16_t width) {
+    uint8_t n = 0;
+    for (size_t at = 0; at < t.size(); ++n) {
+        at = text::next_line(t, at, width / cw(style::font_body)).next;
+    }
+    return n;
 }
 
 uint8_t paragraph(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Color fg, uint8_t lines, Align_t align, std::optional<Color> soft) {
@@ -532,12 +543,19 @@ void row(Canvas &c, Rect16 r, const RowSpec &spec, State st, Edge edge) {
     }
     const Rect16 inner = first ? r : layout::below(r, style::line_w, 0);
     const int cy = inner.Top() + inner.Height() / 2;
-    const Rect16 t(r.Left() + style::pad, cy - style::icon_tile / 2, style::icon_tile, style::icon_tile);
-    c.round(t, style::radius_small, spec.tile);
-    const img::Resource &icon = spec.icon ? *spec.icon : img::settings_16x16;
-    c.icon(point_i16_t { int16_t(t.Left() + (t.Width() - icon.w) / 2), int16_t(t.Top() + (t.Height() - icon.h) / 2) }, icon, st.disabled ? IconLook::dimmed : IconLook::plain);
+    int lx = r.Left() + style::pad;
+    if (spec.icon) {
+        const Rect16 t(int16_t(lx), cy - style::icon_tile / 2, style::icon_tile, style::icon_tile);
+        c.round(t, style::radius_small, spec.tile);
+        c.icon(point_i16_t { int16_t(t.Left() + (t.Width() - spec.icon->w) / 2), int16_t(t.Top() + (t.Height() - spec.icon->h) / 2) }, *spec.icon, st.disabled ? IconLook::dimmed : IconLook::plain);
+        lx += style::icon_tile + style::pad;
+    }
     int right = r.Left() + r.Width() - style::pad;
-    if (spec.accessory != Accessory::none) {
+    if (spec.selected) { // sa coche, de la couleur de son contour ; elle prend la place de l'accessoire
+        right -= style::icon;
+        c.icon(point_i16_t { int16_t(right), int16_t(cy - style::icon / 2) }, img::ok_16x16, style::accent);
+        right -= style::pad_s;
+    } else if (spec.accessory != Accessory::none) {
         right -= accessory_w(spec.accessory);
         accessory(c, point_i16_t { int16_t(right), int16_t(cy) }, spec.accessory, st);
         right -= style::pad_s;
@@ -546,12 +564,12 @@ void row(Canvas &c, Rect16 r, const RowSpec &spec, State st, Edge edge) {
         right -= spec.value_w + style::gap;
     }
     if (const std::span<const char> v = c.frame().chars(spec.value); !v.empty()) {
-        const int w = std::min<int>(width_of(v, style::font_body), right - t.Left() - t.Width() - style::pad);
+        const int w = std::min<int>(width_of(v, style::font_body), right - lx);
         put(c, line_at(right - w, cy - style::line_h(style::font_body) / 2, w, style::font_body), v, style::font_body,
             st.disabled ? style::text_faint : spec.tone != Tone::neutral ? style::tone_text(spec.tone) : style::text_muted, Align_t::RightCenter());
         right -= w + style::gap;
     }
-    const int lx = t.Left() + t.Width() + style::pad, lw = right - lx, lh = style::line_h(style::font_body);
+    const int lw = right - lx, lh = style::line_h(style::font_body);
     const std::span<const char> full = c.frame().chars(spec.label);
     std::span<const char> head = line_of(full, 0), rest;
     int n = std::min(2, std::max(lines_in(full), spec.edited ? 2 : 1));
@@ -721,7 +739,7 @@ namespace {
             c.border(dot10, style::pill(dot10.Height()), style::text_faint, style::border_w);
             break;
         case StepSpec::Mark::failed:
-            disc_at(c, dot10, style::danger);
+            tone_icon(c, point_i16_t { int16_t(x), int16_t(y) }, Tone::danger); // pas un disque : rouge, il se confondait avec l'étape en cours
             break;
         case StepSpec::Mark::skipped:
             c.fill(Rect16(int16_t(x + style::gap_s), int16_t(y + style::icon / 2 - 1), uint16_t(style::icon - 2 * style::gap_s), 2), style::text_muted);
@@ -801,15 +819,30 @@ void accessory(Canvas &c, point_i16_t at, Accessory a, State st) {
     case Accessory::check:
         c.icon(point_i16_t { at.x, int16_t(at.y - img::ok_16x16.h / 2) }, img::ok_16x16, st.disabled ? style::text_faint : style::ok);
         return;
-    case Accessory::toggle_off:
+    case Accessory::toggle_off: {
+        // Creux et gris : l'image de Prusa, pleine et presque aussi claire qu'allumée, ne se distinguait que par le bouton
+        const Color fg = st.disabled ? style::text_faint : style::text_muted;
+        const Rect16 r(at.x, int16_t(at.y - style::toggle_h / 2), style::toggle_w, style::toggle_h);
+        c.border(r, style::pill(style::toggle_h), fg, style::border_w);
+        disc_at(c, layout::inset(layout::left(r, style::toggle_h), style::gap_s), fg);
+        return;
+    }
     case Accessory::toggle_on:
     case Accessory::toggle_mid: {
-        const img::Resource &res = a == Accessory::toggle_on ? img::switch_on_36x18 : a == Accessory::toggle_off ? img::switch_off_36x18
-                                                                                                                  : img::switch_mid_36x18;
+        const img::Resource &res = a == Accessory::toggle_on ? img::switch_on_36x18 : img::switch_mid_36x18;
         c.icon(point_i16_t { at.x, int16_t(at.y - res.h / 2) }, res, look);
         return;
     }
     }
+}
+
+int16_t percent(Canvas &c, Rect16 r, int value) {
+    std::array<char, 8> p {};
+    const size_t n = decimal(p.data(), value);
+    memcpy(p.data() + n, " %", 2);
+    const std::span<const char> s(p.data(), n + 2);
+    c.text(r, s, style::font_body, style::text_strong, Align_t::RightCenter());
+    return width_of(s, style::font_body);
 }
 
 void dot(Canvas &c, point_i16_t at, Tone tone) {
@@ -862,8 +895,9 @@ void sheet(Canvas &c, SheetSize size, const SheetSpec &spec) {
     c.round(r, style::radius, style::surface, 255, MIC_TOP_LEFT | MIC_TOP_RIGHT);
     const Rect16 handle(r.Left() + (r.Width() - handle_w) / 2, r.Top() + handle_dy, handle_w, handle_h);
     c.round(handle, style::pill(handle.Height()), style::handle);
-    const Rect16 title = sheet_title(size);
-    if (!spec.title.empty()) { // sans titre (fiche d'une bobine, qui a sa tête) : pas de repère
+    const bool marked = spec.busy || spec.tone != Tone::neutral;
+    const Rect16 title = marked ? sheet_title(size) : layout::top(sheet_inner(size), style::line_h(style::font_title));
+    if (!spec.title.empty() && marked) { // sans titre (fiche d'une bobine, qui a sa tête) : pas de repère
         const Rect16 mark = sheet_mark(size);
         if (spec.busy) {
             spinner(c, mark, spec.spin, spec.percent);
@@ -904,13 +938,7 @@ void status_band(Canvas &c, Rect16 r, const Status &st, State state) {
         right -= style::pad_s;
     }
     if (st.kind == K::busy && st.percent >= 0) {
-        std::array<char, 8> p {};
-        const size_t n = decimal(p.data(), st.percent);
-        memcpy(p.data() + n, " %", 2);
-        const int w = width_of(std::span<const char>(p.data(), n + 2), style::font_body);
-        right -= w;
-        c.text(line_at(right, cy, w, style::font_body), std::span<const char>(p.data(), n + 2), style::font_body, style::text_strong);
-        right -= style::gap;
+        right -= percent(c, line_at(x, cy, right - x, style::font_body), st.percent) + style::gap;
     }
     // Lu après les autres textes (le tampon de repli de Frame::chars ne vaut que jusqu'au suivant)
     const std::span<const char> text = c.frame().chars(raw(st.text));
@@ -1044,8 +1072,12 @@ void header(Canvas &c, const Chrome &ch) {
         } else if (ch.island.kind != island::Kind::none) {
             island_pill(c, p.island, ch, state(ch.focus, tag_island));
         } else {
-            // Gras s'il tient, sinon la petite police, puis « ... » (HeaderTitle)
-            label(c, p.title, ch.title, fit(c, ch.title, p.title.Width()), style::text);
+            // Trop long pour la grande police : la petite, doublée d'un point (grasse aussi), puis « ... »
+            const style::FontRole f = fit(c, ch.title, p.title.Width());
+            label(c, p.title, ch.title, f, style::text);
+            if (f != style::font_title) {
+                label(c, Rect16(int16_t(p.title.Left() + 1), p.title.Top(), p.title.Width(), p.title.Height()), ch.title, f, style::text);
+            }
         }
         const Skin t = skin(Look::card, state(ch.focus, tag_temps), c.ground());
         body(c, p.temps, t);

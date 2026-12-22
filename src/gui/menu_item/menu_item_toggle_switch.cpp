@@ -1,6 +1,10 @@
 #include "menu_item_toggle_switch.hpp"
 
+#include <option/has_od3d_ui.h>
 #include <utils/enum_array.hpp>
+#if HAS_OD3D_UI()
+    #include <gui/od3d/widgets_od3d.hpp>
+#endif
 
 MenuItemToggleSwitch::MenuItemToggleSwitch(Tristate value, const string_view_utf8 &label)
     : IWindowMenuItem(label, 36)
@@ -27,6 +31,12 @@ void MenuItemToggleSwitch::click(IWindowMenu &) {
 }
 
 void MenuItemToggleSwitch::printExtension(Rect16 extension_rect, [[maybe_unused]] Color color_text, Color color_back, ropfn raster_op) const {
+#if HAS_OD3D_UI() // OneDrop3D : éteint, il se distingue d'allumé (creux et gris)
+    if (value_ == Tristate::no) {
+        od3d::draw_switch_off(extension_rect, color_text, color_back);
+        return;
+    }
+#endif
     static constexpr EnumArray<Tristate::Value, const img::Resource *, 3> icon {
         { Tristate::no, &img::switch_off_36x18 },
         { Tristate::yes, &img::switch_on_36x18 },

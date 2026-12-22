@@ -883,6 +883,22 @@ namespace {
     }
 } // namespace
 
+void draw_switch_off(Rect16 rect, Color text, Color back) {
+    struct Off {
+        Rect16 rect;
+        Color back;
+        bool disabled;
+    } const off { rect, back, text == style::text_faint };
+    ui::render(
+        rect, [](ui::Canvas &c, const void *p) {
+            const Off &o = *static_cast<const Off *>(p);
+            c.fill(o.rect, o.back);
+            const Rect16 r = layout::centered(o.rect, style::toggle_w, style::toggle_h);
+            ui::accessory(c, point_i16_t { r.Left(), int16_t(r.Top() + r.Height() / 2) }, ui::Accessory::toggle_off, { .disabled = o.disabled });
+        },
+        &off, ui::screen_sink);
+}
+
 std::optional<point_ui16_t> finger_on([[maybe_unused]] const window_t *parent) {
 #if HAS_TOUCH()
     screen_t *const screen = Screens::Access()->Get(); // nul pendant la construction d'un écran (Screens::InnerLoop)

@@ -20,6 +20,7 @@
 #include <img_resources.hpp>
 #include <optional>
 #include <span>
+#include <string_view>
 
 // N_() : une page écrit ui::tr(N_("Files")). Le banc d'images (UNITTESTS) n'inclut pas i18n.h : ses macros
 // textdomain() et sa déclaration de gettext() se heurtent à <libintl.h>, que libstdc++ inclut avec <locale> (Catch2)
@@ -74,6 +75,7 @@ struct Skin {
     Color fg_soft; ///< 2e ligne, étiquette
     IconLook icon; ///< noire sur l'accent, atténuée si inactif
     bool notch = false; ///< encoche accent de 3 px à gauche (sélection, choix B)
+    bool frame = false; ///< l'action principale ciblée : un filet de la couleur du texte, à ring du bord
 };
 Skin skin(Look look, State state, Ground ground);
 
@@ -83,6 +85,8 @@ void body(Canvas &c, Rect16 r, const Skin &skin, bool disc = false);
 style::FontRole fit(Canvas &c, const Text &t, uint16_t width);
 /// Une ligne de texte dans r, qui finit par « ... » si elle ne tient pas (jamais coupée net)
 void label(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Color fg, Align_t align = Align_t::LeftCenter());
+/// Lignes que prend t en font_body dans width px (coupé comme paragraph)
+uint8_t line_count(std::string_view t, uint16_t width);
 /// Un paragraphe : le texte coupé aux espaces et aux '\n' (text::next_line) pour tenir dans la largeur de r, au plus
 /// lines lignes et ce que r tient ; s'il reste du texte, la dernière ligne finit par « ... » (un mot plus long qu'une
 /// ligne aussi). soft : la couleur des lignes après le premier '\n'. Rend les lignes peintes (comptées même hors de la
@@ -156,7 +160,7 @@ void value(Canvas &c, Rect16 body, const ValueSpec &spec, State state);
 int16_t value_lines(Canvas &c, Rect16 area, const ValueSpec &spec, const Skin &skin);
 
 struct RowSpec {
-    const img::Resource *icon = nullptr; ///< nullptr : img::settings_16x16
+    const img::Resource *icon = nullptr; ///< nullptr : pas de tuile, le libellé au bord (une ligne d'un choix)
     Color tile = style::tile;
     Text label {}; ///< « Titre » ou « Titre\nExplication »
     Text value {}; ///< à droite, estompée ou de son ton
@@ -164,7 +168,7 @@ struct RowSpec {
     Tone tone = Tone::neutral;
     uint16_t value_w = 0; ///< largeur laissée vide à droite pour une valeur dessinée par Prusa
     bool edited = false; ///< en cours de réglage à la molette : fond choice, 2e ligne « Molette : régler, clic : OK »
-    bool selected = false; ///< choix courant (dialogue de choix) : aspect selected
+    bool selected = false; ///< choix courant (dialogue de choix) : aspect selected et coche à droite
 };
 /// Ligne de liste, pas style::h_row : trait du haut (sauf la première), tuile d'icône à pad, libellé sur 1 ou 2 lignes,
 /// valeur et accessoire calés à pad du bord droit. Une ligne coupée en bas d'une liste est simplement coupée par clip()
@@ -247,6 +251,8 @@ constexpr int16_t accessory_w(Accessory a) {
         : a == Accessory::check                                ? style::icon
                                                                : style::toggle_w;
 }
+/// « 45 % » calé à droite de la ligne r (haute d'une ligne de font_body) ; rend sa largeur
+int16_t percent(Canvas &c, Rect16 r, int value);
 /// Accessoire, son bord gauche en at.x, centré sur at.y
 void accessory(Canvas &c, point_i16_t at, Accessory a, State state);
 /// Marge droite de l'accessoire d'une tuile : le chevron (ses bords sont transparents) à ring du bord, un autre à pad_s
@@ -277,11 +283,17 @@ void print_image(Canvas &c, Rect16 r, Canvas::PixelFn image, const void *ctx, in
 
 // ---- Feuille (§3.6) ----
 
-enum class SheetSize : uint8_t { small, large };
-/// small : {0, 158, 480, 162} (question, échec ; couvre tout le bandeau d'état de l'écran Impression, à 158 px) ;
-/// large : {0, 114, 480, 206} (éditeur de valeur, fiche de bobine)
+/// La hauteur de la feuille, en px. small : {0, 158, 480, 162} (question, échec ; couvre tout le bandeau d'état de l'écran
+/// Impression, à 158 px) ; large : {0, 114, 480, 206} (éditeur de valeur, fiche de bobine) ; sheet_fit() : celle d'un texte court
+enum class SheetSize : uint8_t { small = 162, large = 206 };
 constexpr Rect16 sheet_rect(SheetSize s) {
-    return layout::bottom(style::screen_rect, s == SheetSize::small ? 162 : 206);
+    return layout::bottom(style::screen_rect, uint8_t(s));
+}
+/// La feuille d'un texte haut de text_h px : pas de vide entre lui et les boutons. Sous le bandeau d'état de l'écran Impression
+/// (y 184), small, ou large : jamais un bandeau coupé en deux
+constexpr SheetSize sheet_fit(int text_h) {
+    const int h = text_h + 3 * style::pad + style::h_button;
+    return h <= style::screen_h - 184 ? SheetSize(h) : h <= int(SheetSize::small) + style::gap ? SheetSize::small : SheetSize::large;
 }
 /// Moins pad_l à gauche et à droite, pad en haut et en bas
 constexpr Rect16 sheet_inner(SheetSize s) {
@@ -308,7 +320,7 @@ constexpr Rect16 sheet_above(SheetSize s) {
 }
 
 struct SheetSpec {
-    Tone tone = Tone::neutral; ///< le repère du titre : warning (question), danger (échec), ok, neutral (information)
+    Tone tone = Tone::neutral; ///< le repère du titre : warning (question), danger (échec), ok ; neutral : pas de repère, titre au bord
     Text title {};
     Text text {}; ///< lignes séparées par '\n' : la 1re en texte, les suivantes en texte doux
     bool busy = false; ///< une opération en cours : l'anneau à la place du repère

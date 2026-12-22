@@ -11,13 +11,14 @@
 #include <array>
 #include <numeric_input_config.hpp>
 #include <optional>
+#include <span>
 
 class IWindowMenu;
 class IWindowMenuItem;
 
 namespace od3d {
 
-/// Molette : un pas par cran, clic = OK, appui long = Annuler. Toucher : -, +, la barre (valeur sous le doigt, qui peut
+/// Molette : un pas par cran, clic = OK, appui long = Annuler. Toucher : -, + (gardés appuyés : la valeur défile, sauf si apply l'applique à chaque pas), la barre (valeur sous le doigt, qui peut
 /// glisser), Annuler, OK ; au-dessus de la feuille ou glisser hors de la barre = Annuler. La valeur reste toujours dans
 /// les limites : OK est toujours possible (le clavier numérique de Prusa, qu'il remplace pour toutes les valeurs WiSpin,
 /// bloquait, BUG-6). Quand la valeur change, seules la rangée des chiffres et la barre sont recomposées.
@@ -42,17 +43,20 @@ private:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
     void screenEvent(window_t *sender, GUI_event_t event, void *param) override;
 
-    void step(int steps);
+    void step(int steps, bool quiet = false);
     void set(float set, bool quiet = false); ///< quiet : sans le son de pas (glissement sur la barre)
     void follow_finger(); ///< LOOP : la valeur suit le doigt posé sur la barre
     float fraction() const; ///< position sur la barre, 0 à 1
     void show(); ///< la valeur dans le modèle de la feuille
+    void print(std::span<char> out, float v) const; ///< ses chiffres, avec leur signe s'il peut être négatif
 
     const NumericInputConfig &config;
     float value;
     Apply apply;
     const char *unit;
     bool accepted = false;
+    uint32_t next_ms = 0; ///< doigt gardé sur « - » ou « + » : le prochain pas
+    uint8_t repeats = 0; ///< pas faits par ce doigt (20 : de 5 en 5)
     bool dragged = false; ///< le doigt a glissé sur la barre : le balayage qui suit n'annule pas
     ValueModel model;
 };

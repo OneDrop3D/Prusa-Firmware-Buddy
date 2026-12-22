@@ -8,6 +8,11 @@
 #include "ScreenHandler.hpp"
 #include "img_resources.hpp"
 
+#include <option/has_od3d_ui.h>
+#if HAS_OD3D_UI()
+    #include <gui/od3d/widgets_od3d.hpp>
+#endif
+
 MI_RETURN::MI_RETURN()
     : IWindowMenuItem(_(label), &img::folder_up_16x16, is_enabled_t::yes, is_hidden_t::no) {
     has_return_behavior_ = true;
@@ -55,5 +60,11 @@ void WI_ICON_SWITCH_OFF_ON_t::click(IWindowMenu &) {
 }
 
 void WI_ICON_SWITCH_OFF_ON_t::printExtension(Rect16 extension_rect, [[maybe_unused]] Color color_text, Color color_back, ropfn raster_op) const {
+#if HAS_OD3D_UI() // OneDrop3D : éteint, il se distingue d'allumé (creux et gris)
+    if (value_ == invert_value_) {
+        od3d::draw_switch_off(extension_rect, color_text, color_back);
+        return;
+    }
+#endif
     render_icon_align(extension_rect, (value_ ^ invert_value_) ? &img::switch_on_36x18 : &img::switch_off_36x18, color_back, Align_t::Center(), raster_op);
 }

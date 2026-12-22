@@ -9,6 +9,7 @@
 #include <feature/od3d/speed_limits_od3d.hpp>
 #include <img_resources.hpp>
 #include "menu_items_od3d.hpp"
+#include "screen_update_od3d.hpp"
 #include "text_od3d.hpp"
 #include "theme_od3d.hpp"
 
@@ -18,6 +19,7 @@
 #include <cstring>
 #include <feature/od3d/store_od3d.hpp>
 #include <feature/od3d/stylo_od3d.hpp>
+#include <feature/od3d/update_od3d.hpp>
 #include <language_eeprom.hpp>
 #include <marlin_client.hpp>
 #include <netdev.h>
@@ -30,7 +32,6 @@
 #include <screen_menu_system.hpp>
 #include <sound.hpp>
 #include <translator.hpp>
-#include <version/version.hpp>
 #include <option/has_mmu2.h>
 #if HAS_MMU2()
     #include <feature/od3d/mmu_flash_od3d.hpp>
@@ -58,7 +59,7 @@ void MI_HEAT_SOAK_NOZZLE::OnChange(size_t) {
 
 #if HAS_OD3D_STYLO()
 MI_PEN_HOLDER::MI_PEN_HOLDER()
-    : WI_ICON_SWITCH_OFF_ON_t(od3d_store().od3d_porte_stylo.get(), _("Pen holder mounted\nIts weight has its own input shaper"), &img::calibrate_white_16x16) {}
+    : WI_ICON_SWITCH_OFF_ON_t(od3d_store().od3d_porte_stylo.get(), _("Pen holder mounted\nThe printer allows for its weight"), &img::calibrate_white_16x16) {}
 
 void MI_PEN_HOLDER::OnChange(size_t) {
     stylo::declarer_porte_stylo(value());
@@ -66,7 +67,7 @@ void MI_PEN_HOLDER::OnChange(size_t) {
 
 // Lu au départ de chaque impression (stylo::on_print_start) : changé pendant une impression, il vaut pour la suivante
 MI_PEN_HOLDER_3D::MI_PEN_HOLDER_3D()
-    : WI_ICON_SWITCH_OFF_ON_t(od3d_store().od3d_porte_stylo_3d.get(), _("3D prints with pen holder\nOff if it touches on the right at homing"), &img::print_16x16) {}
+    : WI_ICON_SWITCH_OFF_ON_t(od3d_store().od3d_porte_stylo_3d.get(), _("3D prints with pen holder\nTurn off if it touches on the right"), &img::print_16x16) {}
 
 void MI_PEN_HOLDER_3D::OnChange(size_t) {
     od3d_store().od3d_porte_stylo_3d.set(value());
@@ -75,7 +76,7 @@ void MI_PEN_HOLDER_3D::OnChange(size_t) {
 
 #if HAS_OD3D_STYLO()
 MI_SPEED_LIMITS::MI_SPEED_LIMITS()
-    : MenuItemSelectMenu(_("Speed limits\nMost a file can ask for")) {
+    : MenuItemSelectMenu(_("Speed limits\nTop speed allowed")) {
     SetIconId(&img::print_16x16);
     set_current_item(int(speed_limits::level()));
 }
@@ -97,7 +98,7 @@ string_view_utf8 MI_SPEED_LIMITS::build_item_text(int index, StringViewUtf8Param
 
 bool MI_SPEED_LIMITS::on_item_selected(const OnItemSelectedArgs &args) {
     const auto level = speed_limits::level_of(uint8_t(args.new_index));
-    if (level == speed_limits::Level::full && !confirm(_("Up to 600 mm/s and 25000 mm/s2. The motors may slip and shift the print: stay close. Continue?"), style::Tone::warning)) {
+    if (level == speed_limits::Level::full && !confirm(_("Unlock the speed?\nUp to 600 mm/s and 25000 mm/s2: the motors may slip and shift the print. Stay close."), style::Tone::warning, ui::tr(N_("Unlock speed")), ui::tr(N_("Keep the limit")))) {
         return false;
     }
     speed_limits::set_level(level);
@@ -110,6 +111,7 @@ bool MI_SPEED_LIMITS::on_item_selected(const OnItemSelectedArgs &args) {
 
 ScreenSetPrinting::ScreenSetPrinting()
     : BasicScreenMenu(_("Print jobs")) { // REGL-22 : pas « Printing », qui est aussi l'impression en cours
+    Item<MI_PRINTER_FUNCTIONS>().SetLabel(_("Printer functions\nStealth mode, sensors, alerts, crashes"));
     lock();
 }
 
@@ -127,11 +129,18 @@ void ScreenSetPrinting::windowEvent(window_t *sender, GUI_event_t event, void *p
 }
 
 ScreenSetFilament::ScreenSetFilament()
-    : BasicScreenMenu(_("Filament")) {}
+    : BasicScreenMenu(_("Filament")) {
+    Item<MI_FILAMENT_CHANGE_PREHEAT_ALL>().SetIconId(&img::temperature_16x16);
+    Item<MI_ASK_COLOR_ON_LOAD>().SetIconId(&img::user_filament_16x16);
+}
 
 #if HAS_MMU2()
 ScreenSetMMU::ScreenSetMMU()
     : BasicScreenMenu(string_view_utf8::MakeCPUFLASH("MMU")) {
+    Item<MI_MMU_ENABLE>().SetIconId(&img::finda_16x16);
+    #if HAS_TOOL_MAPPING()
+    Item<MI_TOOL_MAPPING_PRESET>().SetIconId(&img::transfer_icon_16x16);
+    #endif
     lock();
 }
 
@@ -222,6 +231,7 @@ namespace {
         network, ///< interface active et connectée
         language, ///< langue de l'interface
         version, ///< version du firmware
+        update, ///< une version à installer, sinon ce qu'on y trouve d'abord
     };
 
     struct Block {
@@ -240,8 +250,8 @@ namespace {
     // Dans l'ordre de la grille, 3 par rangée (utils/od3d/inventaire_reglages.py lit cette table)
     constexpr Block block_defs[] = {
         { &img::wizard_16x16, N_("Tuning"), open_screen<ScreenMenuFeatures>, Tile::motion, State::calibration },
-        { &img::print_16x16, N_("Print jobs"), open_screen<ScreenSetPrinting>, Tile::heat, State::hint, N_("Functions") },
-        { &img::spool_16x16, N_("Filament"), open_screen<ScreenSetFilament>, Tile::filament, State::hint, N_("Presets") },
+        { &img::print_16x16, N_("Print jobs"), open_screen<ScreenSetPrinting>, Tile::heat, State::hint, N_("Plate, speed") },
+        { &img::spool_16x16, N_("Filament"), open_screen<ScreenSetFilament>, Tile::filament, State::hint, N_("Materials") },
 #if HAS_MMU2()
         { &img::finda_16x16, "MMU", open_screen<ScreenSetMMU>, Tile::filament, State::mmu, nullptr, false },
 #endif
@@ -251,7 +261,7 @@ namespace {
         { &img::music_16x16, N_("Sound"), open_screen<ScreenSetSound>, Tile::neutral, State::sound },
         { &img::lan_16x16, N_("Network"), open_screen<ScreenMenuNetwork>, Tile::network, State::network },
         { &img::language_16x16, N_("Language"), open_screen<ScreenMenuLangAndTime>, Tile::network, State::language },
-        { &img::settings_16x16, N_("System"), open_screen<ScreenMenuSystem>, Tile::neutral, State::hint, N_("Diagnostics"), true, true },
+        { &img::settings_16x16, N_("System"), open_screen<ScreenMenuSystem>, Tile::neutral, State::update, nullptr, true, true },
         { &img::info_16x16, N_("Info"), open_screen<ScreenMenuInfo>, Tile::neutral, State::version },
     };
     static_assert(std::size(block_defs) <= SettingsModel::max_blocks, "12 blocs au plus : la grille ne défile pas");
@@ -325,8 +335,17 @@ namespace {
             label = language_name();
             break;
         case State::version:
-            snprintf(buffer.data(), buffer.size(), "%d.%d.%d", int(version::project_version_major), int(version::project_version_minor), int(version::project_version_patch));
+            own_version(buffer);
             return style::Tone::neutral;
+        case State::update: {
+            if (to_install(update::status().state)) {
+                _("To install").copyToRAM(buffer.data(), buffer.size());
+                text::ellipsize(buffer.data(), 12);
+                return style::Tone::warning;
+            }
+            label = _("Updates");
+            break;
+        }
         }
         label.copyToRAM(buffer.data(), buffer.size());
         text::ellipsize(buffer.data(), 12);
@@ -371,6 +390,7 @@ void ScreenSettings::lock() {
     for (size_t i = 0; i < block_count(); ++i) {
         if (block_defs[i].print_lock && model.blocks[i].enabled == printing) {
             model.blocks[i].enabled = !printing;
+            model.blocks[i].state = printing ? ui::tr(N_("Later")) : ui::raw(states[i].data()); // dit sans qu'on le touche
             zones[i].enable(!printing, printing); // marque sa place ; éteint, il passe le focus
         }
     }

@@ -183,7 +183,7 @@ class ScreenSetDisplay final : public BasicScreenMenu<MI_SECTION<N_("Appearance"
                                    MI_LCD_BRIGHTNESS,
 #endif
 #if HAS_LIGHT_DIMMING()
-                                   MI_LCD_DIMMING_ENABLE, MI_LIGHTS_DIMMING_MODE, // REG-7 : la gradation de l'écran dépend de celle des lumières, ici aussi
+                                   MI_LIGHTS_DIMMING_MODE, MI_LCD_DIMMING_ENABLE, // REG-7 : la gradation de l'écran dépend de celle des lumières, donc sous elle
 #endif
                                    MI_SECTION<N_("Use")>, MI_SLEEP, MI_TIMEOUT,
 #if HAS_TOUCH()

@@ -76,6 +76,8 @@ constexpr Rect16 home_spool(uint8_t i, uint8_t tools, bool mmu) {
 inline constexpr Rect16 home_file = layout::top(layout::below(style::page, style::h_tile_l, style::ring + style::gap_s), style::thumb_l_h + 2 * style::gap_s);
 /// La case de la vignette (187 × 103) : la fenêtre de la scène des thèmes (theme::scene, vérifié par l'écran)
 inline constexpr Rect16 home_thumb = layout::left(layout::inset(home_file, style::gap_s), style::thumb_l_w);
+/// L'image dedans (176 × 97, 9/16 de la vignette) : ses coins carrés restent sous l'arrondi de la case
+inline constexpr Rect16 home_image = layout::centered(home_thumb, style::thumb_home_w, style::thumb_home_h);
 /// Les textes de la carte, à droite de la case
 inline constexpr Rect16 home_info = layout::after(layout::inset(home_file, style::gap_s), style::thumb_l_w, style::pad);
 inline constexpr Rect16 home_latest = layout::top(home_info, style::line_h(style::font_body)); ///< « Dernier fichier »

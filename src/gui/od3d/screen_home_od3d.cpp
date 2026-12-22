@@ -9,10 +9,10 @@
 #include "screen_printing_od3d.hpp"
 #include "sleep_gui_od3d.hpp"
 #include "spool_sheet_od3d.hpp"
+#include "thumb_prep_od3d.hpp"
 
 #include <buddy/filename_defs.hpp>
 #include <common/marlin_vars.hpp>
-#include <common/thumbnail_sizes.hpp>
 #include <cstring>
 #include <DialogHandler.hpp>
 #include <feature/od3d/crash_od3d.hpp>
@@ -46,15 +46,10 @@ namespace od3d {
 
 namespace {
 
-    // 313 × 173 de l'aperçu Prusa aux 3/5 : 187 × 103
-    constexpr uint8_t thumb_num = 3, thumb_den = 5;
-    static_assert(home_thumb.Width() == thumbnail_sizes::preview_thumbnail_width * thumb_num / thumb_den
-        && home_thumb.Height() == thumbnail_sizes::preview_thumbnail_height * thumb_num / thumb_den && home_thumb.Width() <= ScaledQoiReader::max_width);
+    static_assert(home_image.Width() == thumb::width(ThumbSize::home) && home_image.Height() == thumb::height(ThumbSize::home));
     // Les illustrations des thèmes sont composées pour cette case (utils/od3d/themes_od3d.py, WIN) : la déplacer = refaire
     // les illustrations et leurs zones calmes (doc/od3d/DESIGN.md)
     static_assert(home_thumb == theme::scene, "case d'aperçu = fenêtre de la scène des thèmes");
-    ScaledQoiReader::Params thumb_params() { return { .factor = thumb_den, .back = style::thumb_back, .radius = style::radius_small, .outside = style::glass, .num = thumb_num, .at_x = home_thumb.Left(), .at_y = home_thumb.Top() }; } // lu au dessin : couleurs du thème
-    point_ui16_t thumb_at() { return point_ui16(home_thumb.Left(), home_thumb.Top()); }
 
     // ---- Géométrie vérifiée à la compilation ----
 
@@ -128,6 +123,8 @@ namespace {
     std::array<char, filename_defs::path_buffer_size> file_path {};
     std::array<char, 64> file_name {}; ///< nom affiché, sans extension
 
+    uint32_t file_date = 0; ///< du dernier fichier (clé de son image)
+
     /// @param latest chemin du dernier fichier, nullptr s'il n'y en a pas ; @return il a changé
     bool set_file(bool usb, const char *latest) {
         const HomeModel::File s = !usb ? HomeModel::File::no_usb : (latest ? HomeModel::File::file : HomeModel::File::no_file);
@@ -166,58 +163,6 @@ namespace {
 
 // ---- Vignette ----
 
-HomeThumb::HomeThumb(ui::PageScreen *screen)
-    : ui::Direct(screen, home_thumb) {}
-
-HomeThumb::~HomeThumb() {
-    big_thumb::stop(scaler); // rend aussi un enregistrement pas fini
-    big_thumb::release(); // l'accueil relit sa vignette en flash externe au retour plutôt que de garder le tas
-}
-
-void HomeThumb::reset() {
-    missing = false;
-    Invalidate(); // relue quand la page aura repeint sa case
-}
-
-bool HomeThumb::ready() {
-    return file_state == HomeModel::File::file && !missing && big_thumb::cached(file_path.data(), thumb_params());
-}
-
-void HomeThumb::unconditionalDraw() {
-    big_thumb::stop(scaler); // une lecture commencée reprend du début
-    loading = false;
-    // Gardée (retour à l'accueil) : sur la case, sans lire la clé ; sinon lue aux LOOP suivants, par bandes
-    covered = file_state == HomeModel::File::file && !missing && big_thumb::draw_cached(file_path.data(), thumb_params(), thumb_at(), scaler);
-    drawn = file_state != HomeModel::File::file || missing || covered;
-}
-
-bool HomeThumb::load_step() {
-    bool none = false;
-    if (drawn || !IsVisible()) {
-        return none;
-    }
-    if (!IsInvalid()) {
-        // Par bandes de 8 lignes, comme la grille : l'accueil répond pendant la lecture. Pendant une impression, la clé est
-        // à elle : la case vide une fois, sans retenir « pas d'image » ni presser la boucle ; lue quand la clé se libère
-        // (PAGES-13 : elle ne revenait qu'en quittant l'accueil)
-        if (print_uses_usb()) {
-            big_thumb::stop(scaler);
-            loading = false;
-            return !std::exchange(usb_busy, true);
-        }
-        usb_busy = false;
-        const bool was_loading = loading;
-        // Sans la garder en RAM : enregistrée le temps de la lecture, puis écrite en flash externe par la tâche de fond
-        loading = loading ? big_thumb::step(scaler, thumb_at()) : big_thumb::start(file_path.data(), thumb_params(), scaler, false);
-        drawn = !loading;
-        none = missing = drawn && !was_loading;
-    }
-    if (!drawn) {
-        gui_reset_loop_timer(); // la case à peindre d'abord, ou la bande suivante : sans attendre 100 ms
-    }
-    return none;
-}
-
 // ---- Écran ----
 
 bool ScreenHome::usb_was_already_inserted = false;
@@ -240,7 +185,7 @@ ScreenHome::ScreenHome(std::index_sequence<I...>, uint8_t tools)
     , files(this, home_bottom(0), HomeModel::tag_files)
     , temps(this, home_bottom(1), HomeModel::tag_temps)
     , control(this, home_bottom(2), HomeModel::tag_control)
-    , thumb(this)
+    , thumb(this, home_image, ThumbSize::home)
     , tabs(this, TabBar::Tab::home)
     , usb_inserted(marlin_vars().media_inserted) {
     static_assert(VirtualToolIndex::count <= HomeModel::max_spools);
@@ -270,6 +215,7 @@ ScreenHome::ScreenHome(std::index_sequence<I...>, uint8_t tools)
     if (!usb_inserted || file_state == HomeModel::File::no_usb) {
         refresh_file();
     }
+    show_image();
     show_usb();
     update_spools(true);
     update_temps();
@@ -283,6 +229,7 @@ ScreenHome::ScreenHome(std::index_sequence<I...>, uint8_t tools)
 }
 
 ScreenHome::~ScreenHome() {
+    thumb_prep::want({});
     GuiMediaEventsHandler::ConsumeOneClickPrinting();
 }
 
@@ -300,22 +247,32 @@ void ScreenHome::refresh_file() {
     if (usb_inserted ? print_uses_usb() : marlin_client::is_printing()) {
         return;
     }
-    // Peut-être une autre clé, ou un fichier renvoyé sous le même nom (PrusaSlicer) : ni ses métadonnées ni sa vignette d'avant
+    // Peut-être une autre clé, ou un fichier renvoyé sous le même nom (PrusaSlicer) : une autre date, une autre image
     const bool changed = usb_inserted && (usb_mount() != scanned_mount || usb_changes() != scanned_changes);
-    if (changed) {
-        forget_file_infos();
-    }
     std::array<char, filename_defs::path_buffer_size> latest;
     const bool found = usb_inserted && screen_home_data_t::find_latest_gcode(latest.data(), latest.size());
     scanned_mount = usb_mount(); // après la lecture : elle monte la clé
     scanned_changes = usb_changes();
     if (set_file(usb_inserted, found ? latest.data() : nullptr) || changed) {
         model.file = file_state;
-        model.no_thumb = false;
-        thumb.reset();
-        mark(home_file); // la carte entière, case comprise : la vignette s'y repeint ensuite
+        file_date = file_state == HomeModel::File::file ? read_time(file_path.data()) : 0;
+        show_image();
+        mark(home_file); // la carte entière, l'image dedans
     }
     print.enable(found || model.printing, usb_inserted ? ui::why::no_file : ui::why::insert_usb); // inactif sans fichier, montré quand même (sa cible passe le focus à la voisine)
+}
+
+void ScreenHome::show_image() {
+    if (file_state != HomeModel::File::file) {
+        thumb.hide();
+        model.no_thumb = false;
+        thumb_prep::want({});
+        return;
+    }
+    remember_time(file_path.data(), file_date);
+    thumb.show(file_path.data(), file_date);
+    model.no_thumb = !thumb.waiting();
+    thumb_prep::want(std::array<thumb_prep::Want, 1> { { { file_path.data(), file_date, ThumbSize::home } } });
 }
 
 void ScreenHome::show_usb() {
@@ -427,7 +384,7 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
             if (print_active()) {
                 open_screen<ScreenPrinting>(); // « Voir » : l'impression en cours
             } else if (file_state == HomeModel::File::file) {
-                open_preview(file_path.data()); // « Avant l'impression » ; « Imprimer » y passe par print_start de Prusa
+                open_preview(file_path.data(), nullptr, file_date); // « Avant l'impression » ; « Imprimer » y passe par print_start de Prusa
             }
             return;
         case HomeModel::tag_files:
@@ -475,13 +432,9 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
             refresh_file(); // autre clé, ou fichier envoyé ou effacé par le réseau ; sinon le dossier n'est pas relu
         }
         if (!GetFirstDialog() && !sleep::screen_off()) {
-            const bool waited = thumb.waiting_usb();
-            if (thumb.load_step()) {
-                model.no_thumb = true; // pas d'image : la case comme sans fichier
-                mark(home_thumb);
-            } else if (waited && !thumb.waiting_usb() && model.no_thumb) {
-                model.no_thumb = false; // PAGES-13 : la clé est libre, la vignette se lit sur sa case
-                mark(home_thumb);
+            if (thumb.refresh()) {
+                model.no_thumb = !thumb.waiting(); // pas d'image : la case comme sans fichier
+                mark(model.no_thumb ? home_thumb : home_image);
             }
         }
         update_spools();

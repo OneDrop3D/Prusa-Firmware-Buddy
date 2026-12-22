@@ -649,14 +649,15 @@ void failure_text(std::span<char> out) {
         sb.append_string_view(_(error_text));
         sb.append_char('\n');
     }
-    if (const char *t = step_text(f.step)) {
+    const char *t = step_text(f.step);
+    if (t) {
         std::array<char, 48> step;
         _(t).copyToRAM(step);
         StringViewUtf8Parameters<48> params;
         sb.append_string_view(_("During: %s").formatted(params, step.data()));
     }
     if (f.error) {
-        sb.append_string(dot);
+        sb.append_string(t ? dot : "");
         sb.append_printf("prusa.io/%05u", unsigned(map_error_code(ErrCode(f.error)))); // le lien de Prusa (sans le QR)
     }
 }

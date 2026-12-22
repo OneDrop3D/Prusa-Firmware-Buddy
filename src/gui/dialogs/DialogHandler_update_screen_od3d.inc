@@ -24,8 +24,8 @@
     } else if (!od3d::print_ended()) {
         end_noticed = false;
         if (marlin_client::is_printing()) {
-            // Audit du 22/12, n° 59 : une clé remise pendant une impression, sur un autre écran que l'accueil : à la fin, il
-            // n'ouvre pas tout seul « Avant l'impression »
+            // Audit du 22/12, n° 59 : une clé remise pendant une impression, d'un autre écran que l'accueil : sans cela, il
+            // ouvrait « Avant l'impression » tout seul une fois l'impression finie
             GuiMediaEventsHandler::ConsumeOneClickPrinting();
         }
     } else if (FSMPrintDef<ClientFSM::Printing>::shown && !end_noticed && !Screens::Access()->IsScreenOpened<od3d::ScreenPrinting>()) {

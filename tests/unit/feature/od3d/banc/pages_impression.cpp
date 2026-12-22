@@ -79,25 +79,32 @@ struct PrintExample {
     StatusSheetModel s {};
 };
 
+void set_hero(PrintingModel &m, const char *a, const char *b, const char *c, const char *d) {
+    set(m.hero[0], a), set(m.hero[1], b), set(m.hero[2], c), set(m.hero[3], d);
+}
+
 PrintExample example_print() {
     PrintExample e;
     PrintingModel &m = e.m;
     m.chrome = chrome_of(ui::tr(N_("Printing")), 1);
     m.percent = 47;
     m.image = true;
-    set(m.hero, "47 %");
+    m.head = ui::tr(N_("Remaining"));
+    set_hero(m, "", "1", "h", "23");
+    set(m.share, "47 %");
     m.has_spool = true;
     m.spool = { Color::from_raw(0xEDEDED), 80 }; // style: teinte de bobine d'exemple
     set(m.spool_label, "2 \xC2\xB7 PLA");
-    set(m.remaining, "Reste 1 h 23 \xC2\xB7 Z 12.4 mm");
-    set(m.state, "fin 14:32");
-    m.status = status_of(Kind::info, "Prochain changement dans 12 min");
+    set(m.height, "Z 12.4 mm");
+    set(m.state, "Fin 14:32");
+    m.status = status_of(Kind::info, "Prochaine intervention dans 12 min");
     set(m.speed, "100 %");
     set(m.live_z, "+0.000 mm");
     m.adjust = ui::tr(N_("Adjust"));
     m.adjust_icon = &img::settings_16x16;
     m.pause = ui::tr(N_("Pause"));
     m.pause_icon = &img::pause_16x16;
+    m.sleep = ui::tr(N_("Turn off the screen"));
     m.stop = ui::tr(N_("Stop print"));
     m.stop_icon = &img::stop_16x16;
     m.live_z_on = false; // au-dessus d'1 mm
@@ -121,22 +128,35 @@ PrintExample example_print_fast() {
     ui::translate(N_("Ultra fast\n250%")).copyToRAM(label.data(), label.size());
     label[std::strcspn(label.data(), "\n")] = '\0'; // comme speed_text() de l'écran
     set(e.m.speed, label.data());
-    set(e.m.remaining, "Reste ~12 h 23 \xC2\xB7 Z 112.4 mm");
-    set(e.m.state, "fin ~Lun 09:48 PM");
-    e.m.status = status_of(Kind::info, "Prochain changement dans ~12 min");
+    set_hero(e.m, "~", "12", "h", "23");
+    set(e.m.height, "Z 112.4 mm");
+    set(e.m.state, "Fin ~lun 09:48 PM");
+    e.m.status = status_of(Kind::info, "Prochaine intervention dans ~12 min");
+    return e;
+}
+
+/// Un fichier sans estimation de durée : l'avancement en grand
+PrintExample example_print_no_time() {
+    PrintExample e = example_print();
+    e.m.head = ui::tr(N_("Printed"));
+    set_hero(e.m, "", "47", "%", "");
+    set(e.m.share, "");
+    set(e.m.state, "");
+    e.m.status = status_of(Kind::info, "Cube_0.2mm_PLA_COREONE");
     return e;
 }
 
 PrintExample example_print_busy() {
     PrintExample e = example_print();
-    e.m.status = status_of(Kind::busy, "Changement d'outil \xC2\xB7 Vers la buse", 60);
+    e.m.status = status_of(Kind::busy, "Changement de bobine \xC2\xB7 Vers la buse", 60);
     return e;
 }
 
 PrintExample example_print_paused() {
     PrintExample e = example_print();
-    set(e.m.state, "en pause");
+    set(e.m.state, "En pause");
     e.m.pause = ui::tr(N_("Resume printing"));
+    e.m.resume = true;
     e.m.pause_icon = &img::print_16x16;
     e.m.status = status_of(Kind::ask, "Pause \xC2\xB7 \xC3\xA0 distance (Connect, PrusaLink)"); // sa raison (17/12)
     e.m.status.opens = false;
@@ -147,6 +167,7 @@ PrintExample example_print_paused() {
 /// UI-53 : « Mise en pause » grisée garde le focus (la molette ne part pas sur l'onglet Accueil)
 PrintExample example_print_pausing() {
     PrintExample e = example_print();
+    set(e.m.state, "En pause");
     e.m.pause = ui::tr(N_("Pausing"));
     e.m.pause_on = false;
     e.m.stop_on = false;
@@ -157,14 +178,18 @@ PrintExample example_print_pausing() {
 PrintExample example_print_done() {
     PrintExample e = example_print();
     e.m.percent = 100;
-    set(e.m.hero, "100 %");
-    set(e.m.remaining, "Temps impression 2 h 14");
-    set(e.m.state, "termin\xC3\xA9" "e");
+    e.m.head = ui::tr(N_("Duration"));
+    set_hero(e.m, "", "2", "h", "14");
+    set(e.m.share, "100 %");
+    set(e.m.height, "38 g");
+    set(e.m.state, "Termin\xC3\xA9");
+    set(e.m.last_line, "Retirez la pi\xC3\xA8" "ce");
     e.m.status = status_of(Kind::info, "Cube_0.2mm_PLA_COREONE_2h14m");
     e.m.speed_on = e.m.live_z_on = false;
     e.m.adjust_on = false;
     e.m.pause = ui::tr(N_("Print again"));
     e.m.pause_icon = &img::print_16x16;
+    e.m.sleep = ui::tr(N_("Sleep"));
     e.m.stop = ui::tr(N_("Home"));
     e.m.stop_icon = &img::home_shape_16x16;
     e.m.stop_danger = false;
@@ -175,12 +200,12 @@ PrintExample example_print_done() {
 /// La question de Prusa pendant un changement d'outil, sa feuille ouverte
 PrintExample example_print_ask() {
     PrintExample e = example_print();
-    e.m.status = status_of(Kind::ask, "Changement d'outil \xC2\xB7 Bonne couleur ?");
+    e.m.status = status_of(Kind::ask, "Changement de bobine \xC2\xB7 Bonne couleur ?");
     e.sheet = true;
     e.s.tone = Tone::warning;
-    set(e.s.title, "Changement d'outil");
-    set(e.s.text, "La couleur est-elle correcte ?");
-    e.s.buttons = { ui::tr(N_("Yes")), ui::tr(N_("Purge more")), ui::tr(N_("Retry")) };
+    set(e.s.title, "Changement de bobine");
+    ui::translate("The nozzle has just pushed out filament.\nIs it only the new color?").copyToRAM(e.s.text);
+    e.s.buttons = { ui::tr(N_("Yes, continue")), ui::tr(N_("Purge again")), ui::tr(N_("Load again")) };
     e.s.looks = { ui::Look::primary, ui::Look::raised, ui::Look::raised };
     e.s.count = 3;
     e.s.focus = 0;
@@ -190,7 +215,7 @@ PrintExample example_print_ask() {
 /// 19/12 : la feuille de l'étape en cours, « Annuler » sous la molette ; l'avancement connu ou non
 PrintExample example_step(const char *step, int8_t percent, bool can_cancel) {
     PrintExample e = example_print();
-    e.m.status = status_of(Kind::busy, "Pr\xC3\xA9" "chargement 3 \xC2\xB7 Vers le FINDA", percent);
+    e.m.status = status_of(Kind::busy, "Pr\xC3\xA9" "chargement 3 \xC2\xB7 Avance dans le MMU", percent);
     e.sheet = true;
     e.s.busy = true;
     e.s.spin = 7;
@@ -208,11 +233,12 @@ PrintExample example_step(const char *step, int8_t percent, bool can_cancel) {
 /// Une action échouée, la feuille de l'échec ouverte
 PrintExample example_print_failed() {
     PrintExample e = example_print();
-    e.m.status = status_of(Kind::failed, "\xC3\x89" "chec : Chargement 3 \xC2\xB7 Vers la FINDA");
+    e.m.status = status_of(Kind::failed, "\xC3\x89" "chec : Chargement 3 \xC2\xB7 Avance dans le MMU");
     e.sheet = true;
     e.s.tone = Tone::danger;
     set(e.s.title, "\xC3\x89" "chec : Chargement 3");
-    set(e.s.text, "Le filament n'est pas arriv\xC3\xA9 dans le MMU. V\xC3\xA9rifiez qu'il avance librement et que son bout est droit.\nPendant : Avance dans le MMU\nprusa.io/04101\nIndisponible : impression en cours");
+    ui::translate("FINDA didn't trigger while loading the filament. Ensure the filament can move and FINDA works.").copyToRAM(e.s.text);
+    std::strcat(e.s.text.data(), "\nPendant : Avance dans le MMU \xC2\xB7 prusa.io/04101\nIndisponible : impression en cours");
     e.s.fit();
     e.s.buttons = { ui::tr(N_("Retry")), ui::tr(N_("Close")) };
     e.s.looks = { ui::Look::primary, ui::Look::outline };
@@ -241,11 +267,13 @@ struct ConfirmExample {
     ConfirmModel m;
 };
 
-ConfirmExample example_confirm(const char *question, Tone tone, uint8_t focus) {
+ConfirmExample example_confirm(const char *question, Tone tone, uint8_t focus, ui::Text yes = ui::tr(N_("Yes")), ui::Text no = ui::tr(N_("No"))) {
     ConfirmExample e { .under = example_print() };
     ui::translate(question).copyToRAM(e.m.text);
     e.m.tone = tone;
     e.m.focus = focus;
+    e.m.yes = yes;
+    e.m.no = no;
     e.m.fit();
     return e;
 }
@@ -281,14 +309,13 @@ void settings_page(ui::Canvas &c, const SettingsModel &m) {
 LoadErrorModel example_error() {
     LoadErrorModel m;
     m.tone = Tone::danger;
-    m.title = ui::raw("FINDA ne s'est pas d\xC3\xA9" "clench\xC3\xA9");
-    set(m.text, "Le capteur FINDA ne s'est pas d\xC3\xA9" "clench\xC3\xA9 pendant le chargement du filament. V\xC3\xA9rifiez que le filament "
-                "peut avancer et que le capteur fonctionne.");
-    set(m.during, "Pendant : Chargement 3 \xC2\xB7 Avance vers le FINDA");
+    m.title = ui::tr("FINDA DIDNT TRIGGER");
+    ui::translate("FINDA didn't trigger while loading the filament. Ensure the filament can move and FINDA works.").copyToRAM(m.text);
+    set(m.during, "Pendant : Chargement 3 \xC2\xB7 Avance dans le MMU");
     set(m.link, "prusa.io/04101");
-    m.buttons = { ui::tr(N_("Retry")), ui::tr(N_("Slowly")), ui::tr(N_("Stop the print")) };
-    m.looks = { ui::Look::primary, ui::Look::raised, ui::Look::outline };
-    m.count = 3;
+    m.buttons = { ui::tr(N_("Retry")), ui::tr(N_("Stop the print")) }; // ceux de l'erreur, puis le nôtre
+    m.looks = { ui::Look::primary, ui::Look::danger };
+    m.count = 2;
     m.focus = 0;
     return m;
 }
@@ -307,16 +334,17 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("impression", print_page, example_print(), thumb);
     banc::page("impression-preregle", print_page, example_print_preset(), thumb);
     banc::page("impression-rapide", print_page, example_print_fast(), thumb);
+    banc::page("impression-sans-duree", print_page, example_print_no_time(), thumb);
     banc::page("impression-occupe", print_page, example_print_busy(), thumb);
     banc::page("impression-pause", print_page, example_print_paused(), thumb);
     banc::page("impression-mise-en-pause", print_page, example_print_pausing(), thumb);
     banc::page("impression-fin", print_page, example_print_done(), thumb);
     banc::page("impression-question", print_page, example_print_ask(), thumb);
-    banc::page("feuille-etape", print_page, example_step("Vers le FINDA", -1, true), thumb);
-    banc::page("feuille-etape-avancement", print_page, example_step("Attente de la temp\xC3\xA9rature", 45, true), thumb);
+    banc::page("feuille-etape", print_page, example_step("Avance dans le MMU", -1, true), thumb);
+    banc::page("feuille-etape-avancement", print_page, example_step("Mise en temp\xC3\xA9rature", 45, true), thumb);
     banc::page("feuille-etape-annulation", print_page, example_step("Annulation...", -1, false), thumb);
     banc::page("impression-echec", print_page, example_print_failed(), thumb);
-    banc::page("question-arreter", confirm_page, example_confirm("Are you sure to stop this printing?", Tone::danger, 1), thumb);
+    banc::page("question-arreter", confirm_page, example_confirm("Stop the print?\nIt cannot be resumed.", Tone::danger, 1, ui::tr(N_("Stop the print")), ui::tr(N_("Keep printing"))), thumb);
     banc::page("question-lancer", confirm_page, example_confirm("Clean sheet in place, front of the bed free? The bed heats up, its front is probed, then lines are printed there while the nozzle cools down step by step (8 to 12 min). Start?", Tone::neutral, 0), thumb);
     banc::page("question-expliquee", confirm_page, example_confirm("Arr\xC3\xAAter le refroidissement lent ?\nLe plateau ne chauffe plus : la pi\xC3\xA8" "ce peut se d\xC3\xA9" "coller ou se fendre.", Tone::danger, 1), thumb);
     banc::page("question-risque", confirm_page, example_confirm("The printer restarts to install the update, as soon as it is cold. Continue?", Tone::warning, 1), thumb);

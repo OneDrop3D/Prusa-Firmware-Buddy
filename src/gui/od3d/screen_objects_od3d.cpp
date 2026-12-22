@@ -65,6 +65,14 @@ namespace {
         return false;
     }
 
+    /// Les deux diagonales d'un objet, 2 px
+    constexpr bool crossed(const om::Px &o, int px, int py) {
+        const int w = o.w - 1, h = o.h - 1, most = std::max(w, h);
+        const int down = (px - o.x) * h - (py - o.y) * w, up = (o.x + w - px) * h - (py - o.y) * w;
+        return (down >= 0 && down <= most) || (up >= 0 && up <= most);
+    }
+    static_assert(crossed({ 10, 10, 21, 11 }, 10, 10) && crossed({ 10, 10, 21, 11 }, 30, 10) && crossed({ 10, 10, 21, 11 }, 20, 15) && !crossed({ 10, 10, 21, 11 }, 20, 11));
+
     // ---- Choix ----
 
     int16_t selected = -1; ///< objet choisi ; un seul écran à la fois
@@ -112,7 +120,7 @@ namespace {
         _("Cancel object %s? It will not be printed any more. This cannot be undone.").copyToRAM(fmt, sizeof(fmt));
         const std::span<char> text = message_text(); // la boîte le lit tant qu'elle est ouverte
         snprintf(text.data(), text.size(), fmt, label.data());
-        if (confirm(string_view_utf8::MakeRAM(text.data()), style::Tone::danger)) {
+        if (confirm(string_view_utf8::MakeRAM(text.data()), style::Tone::danger, ui::tr(N_("Cancel this object")), ui::tr(N_("Keep it")))) {
             marlin_client::set_object_cancelled(selected, true);
         }
         refresh = true;
@@ -175,8 +183,8 @@ void ObjectMap::unconditionalDraw() {
             if (const int layer = int(it.state) + (chosen ? 4 : 0); layer > top) {
                 top = layer;
                 const int edge = std::min({ px - it.rect.x, it.rect.x + it.rect.w - 1 - px, py - it.rect.y, it.rect.y + it.rect.h - 1 - py });
-                // L'annulé : son brun sombre se perd sur le plan, un contour danger de 1 px le montre (comme la légende)
-                c = chosen && edge < 2 ? selected_ring : it.state == ObjectState::canceled && edge < 1 ? style::danger : object_fill(it.state);
+                // L'annulé : son brun sombre se perd sur le plan ; un contour et une croix le montrent (comme la légende)
+                c = chosen && edge < 2 ? selected_ring : it.state == ObjectState::canceled && (edge < 1 || crossed(it.rect, px, py)) ? style::danger : object_fill(it.state);
             }
         }
         // Coins arrondis, lissés sur le fond de l'écran

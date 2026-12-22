@@ -31,8 +31,8 @@ bool shows_pause();
 /// Change à chaque changement de now(), de failure() ou de la raison de la pause
 uint8_t serial();
 
-/// La feuille de l'échec : ce qui est arrivé et quoi faire (le texte de l'erreur), « Pendant : étape », le lien d'aide ;
-/// 280 octets au plus, 6 lignes de 47 caractères
+/// La feuille de l'échec : ce qui est arrivé et quoi faire (le texte de l'erreur), « Pendant : étape · lien d'aide » ;
+/// 280 octets au plus
 void failure_text(std::span<char> out);
 
 /// L'utilisateur a refermé l'échec

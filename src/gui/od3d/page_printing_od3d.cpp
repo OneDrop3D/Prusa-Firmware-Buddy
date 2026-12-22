@@ -47,6 +47,23 @@ namespace {
             write(ui::raw(m.preset[i].data()), style::text_strong);
         }
     }
+    /// Le grand nombre : les chiffres en font_hero, « h », « min », « ~ » plus petits, posés sur la même ligne. Rend la place à
+    /// sa droite, à la hauteur de ces lettres
+    Rect16 big_number(ui::Canvas &c, Rect16 line, const PrintingModel &m) {
+        const int16_t letters = int16_t(line.Top() + line.Height() - style::gap_chrome - style::line_h(style::font_value)); // les deux lignes de base se suivent
+        int16_t x = line.Left();
+        for (uint8_t i = 0; i < m.hero.size(); ++i) {
+            const ui::Text t = ui::raw(m.hero[i].data());
+            if (!m.hero[i][0]) {
+                continue;
+            }
+            const style::FontRole font = i % 2 ? style::font_hero : style::font_value;
+            const Rect16 r(x, i % 2 ? int16_t(line.Top()) : letters, int16_t(ui::glyphs(c.frame().chars(t)) * style::char_w(font)), style::line_h(font));
+            c.text(r, t, font, style::text_strong);
+            x = int16_t(x + r.Width() + style::ring);
+        }
+        return Rect16::fromLTRB(x, letters, int16_t(line.Left() + line.Width()), int16_t(letters + style::line_h(style::font_value)));
+    }
 } // namespace
 
 void draw_printing(ui::Canvas &c, const PrintingModel &m) {
@@ -62,29 +79,36 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
         c.icon(point_i16_t { int16_t(well.Left() + (well.Width() - style::icon) / 2), int16_t(well.Top() + (well.Height() - style::icon) / 2) }, img::print_16x16, ui::IconLook::dimmed);
     }
 
-    // La colonne : « 47 % », la bobine en cours et « 2 · PLA », le temps qui reste et la hauteur, l'heure de fin ou l'état
+    // La colonne : « Reste » et la bobine en cours, le temps en grand et la hauteur, l'heure de fin et « 47 % »
     const Rect16 col = printing_column();
     ui::body(c, col, ui::skin(ui::Look::card, {}, c.ground()));
-    const Rect16 hero = printing_hero();
-    c.text(hero, ui::raw(m.hero.data()), style::font_hero, style::text_strong);
-    ui::label(c, printing_line(0), ui::raw(m.remaining.data()), style::font_body, style::text_soft);
-    ui::label(c, printing_line(1), ui::raw(m.state.data()), style::font_body, style::text_muted);
-    if (!m.pen) {
-        preset_line(c, printing_line(2), m);
-    }
-    if (m.pen) { // la pastille du stylo à la place de la bobine, « Stylo 1 sur 2 : Noir » sous l'état
-        ui::label(c, printing_line(2), ui::raw(m.pen_line.data()), style::font_body, style::text_soft);
-        const Rect16 dot(int16_t(col.Left() + col.Width() - style::pad - style::spool_m), int16_t(col.Top() + style::gap_s), style::spool_m, style::spool_m);
-        if (m.pen_colour && c.touches(dot)) {
-            c.round(dot, style::pill(dot.Height()), *m.pen_colour);
-            c.border(dot, style::pill(dot.Height()), style::text_muted, style::line_w); // un stylo noir se voit sur la carte
+    const Rect16 head = printing_head(), at = printing_spool();
+    ui::label(c, head, m.head, style::font_body, style::text_muted);
+    if (m.pen) { // la pastille du stylo à la place de la bobine
+        if (m.pen_colour && c.touches(at)) {
+            c.round(at, style::pill(at.Height()), *m.pen_colour);
+            c.border(at, style::pill(at.Height()), style::text_muted, style::line_w); // un stylo noir se voit sur la carte
         }
+    } else if (m.has_spool) {
+        c.spool({ at.Left(), at.Top() }, m.spool, at.Width());
+        ui::label(c, layout::after(head, int16_t(ui::glyphs(c.frame().chars(m.head)) * style::char_w(style::font_body)), style::gap), ui::raw(m.spool_label.data()), style::font_body, style::text_soft, Align_t::RightCenter());
     }
-    if (m.has_spool) {
-        const point_i16_t at { int16_t(col.Left() + col.Width() - style::pad - style::spool_m), int16_t(col.Top() + style::gap_s) };
-        c.spool(at, m.spool, style::spool_m);
-        ui::label(c, Rect16(col.Left(), int16_t(at.y + style::spool_m), uint16_t(col.Width() - style::pad), style::line_h(style::font_body)),
-            ui::raw(m.spool_label.data()), style::font_body, style::text_soft, Align_t::RightCenter());
+    const Rect16 height = big_number(c, printing_hero(), m);
+    ui::label(c, height, ui::raw(m.height.data()), style::font_body, style::text_soft, Align_t::RightCenter());
+
+    const bool last = m.last_line[0] || m.preset[0][0] || m.preset[1][0] || m.preset[2][0];
+    const Rect16 state_line = printing_state(last);
+    const int16_t share_w = int16_t(ui::glyphs(c.frame().chars(ui::raw(m.share.data()))) * style::char_w(style::font_value));
+    ui::label(c, state_line, ui::raw(m.share.data()), style::font_value, style::text_strong, Align_t::RightCenter());
+    const Rect16 end = layout::before(state_line, share_w, style::gap);
+    const ui::Text state_text = ui::raw(m.state.data());
+    const bool wide = ui::glyphs(c.frame().chars(state_text)) * style::char_w(style::font_value) > end.Width();
+    ui::label(c, end, state_text, wide ? style::font_body : style::font_value, style::text_strong);
+
+    if (m.last_line[0]) {
+        ui::label(c, printing_last_line(), ui::raw(m.last_line.data()), style::font_body, style::text_soft);
+    } else {
+        preset_line(c, printing_last_line(), m);
     }
 
     // La frise : piste de h_track, faite en accent, curseur blanc
@@ -106,8 +130,8 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
         action(c, Tag::tag_live_z, &img::height_16x16, ui::tr(N_("Live Z")), ui::raw(m.live_z.data()), state(Tag::tag_live_z, m.live_z_on));
     }
     // UI-53 : « Pause » garde le focus pendant la mise en pause et la reprise (grisée, sans effet) : il se voit
-    action(c, Tag::tag_pause, m.pause_icon, m.pause, {}, { .focused = m.chrome.focus == Tag::tag_pause, .disabled = !m.pause_on });
-    action(c, Tag::tag_sleep, &img::moon_16x16, ui::tr(N_("Sleep")), {}, state(Tag::tag_sleep, true));
+    action(c, Tag::tag_pause, m.pause_icon, m.pause, {}, { .focused = m.chrome.focus == Tag::tag_pause, .disabled = !m.pause_on }, m.resume ? ui::Look::primary : ui::Look::card);
+    action(c, Tag::tag_sleep, &img::moon_16x16, m.sleep, {}, state(Tag::tag_sleep, true));
     action(c, Tag::tag_stop, m.stop_icon, m.stop, {}, { .focused = m.chrome.focus == Tag::tag_stop, .disabled = !m.stop_on }, m.stop_danger ? ui::Look::danger : ui::Look::card); // NAV-1 : comme « Pause »
 }
 

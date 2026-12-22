@@ -7,12 +7,14 @@ namespace {
 
     /// Une ligne de la légende : le carré de la couleur, puis le texte
     void key(ui::Canvas &c, Rect16 line, ObjectState s, const ui::Text &text, Color fg) {
-        const Rect16 square = layout::centered(layout::left(line, style::dot), style::dot, style::dot);
+        const Rect16 square = layout::centered(layout::left(line, style::pad), style::pad, style::pad);
         c.fill(square, object_fill(s));
-        if (s == ObjectState::canceled) {
-            c.border(square, 0, style::danger, style::line_w); // comme sur le plan
+        if (s == ObjectState::canceled) { // comme sur le plan : contour et croix
+            c.border(square, 0, style::danger, style::line_w);
+            c.line({ square.Left(), square.Top() }, { int16_t(square.Right()), int16_t(square.Bottom()) }, style::line_w, style::danger);
+            c.line({ int16_t(square.Right()), square.Top() }, { square.Left(), int16_t(square.Bottom()) }, style::line_w, style::danger);
         }
-        ui::label(c, layout::after(line, style::dot, style::gap), text, style::font_body, fg);
+        ui::label(c, layout::after(line, style::pad, style::gap), text, style::font_body, fg);
     }
 
     ui::Text state_text(ObjectState s) {
@@ -43,7 +45,7 @@ void draw_objects(ui::Canvas &c, const ObjectsModel &m) {
         const style::FontRole font = ui::fit(c, m.label, info.Width());
         ui::label(c, layout::top(info, style::line_h(font)), m.label, font, style::text_strong);
         y += style::line_h(font) + style::gap_s;
-        key(c, line(y), m.state, state_text(m.state), style::text_soft);
+        ui::label(c, line(y), state_text(m.state), style::font_body, style::text); // un mot : son carré est dans la légende
         y += lh;
         if (!m.placed && m.state != ObjectState::canceled) {
             ui::label(c, line(y), ui::tr(N_("Place not known yet")), style::font_body, style::text_muted);
@@ -52,8 +54,9 @@ void draw_objects(ui::Canvas &c, const ObjectsModel &m) {
     }
     ui::label(c, line(y), ui::tr(N_("Tap an object")), style::font_body, style::text_muted);
 
-    // La légende, en bas de la colonne
+    // La légende du plan, en bas de la colonne, sous un trait
     const Rect16 legend = layout::bottom(info, 3 * lh);
+    c.fill(Rect16(legend.Left(), int16_t(legend.Top() - style::gap_s), legend.Width(), style::line_w), style::line);
     key(c, layout::row(legend, 3, 0, 0), ObjectState::printing, ui::tr(N_("Printing now")), style::text_muted);
     key(c, layout::row(legend, 3, 1, 0), ObjectState::canceled, ui::tr(N_("Canceled")), style::text_muted);
     key(c, layout::row(legend, 3, 2, 0), ObjectState::waiting, ui::tr(N_("Still to print")), style::text_muted);

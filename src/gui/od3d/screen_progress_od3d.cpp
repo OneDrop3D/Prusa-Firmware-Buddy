@@ -175,10 +175,10 @@ void ScreenLoadUnload::enter_phase() {
         const Response r = responses[i];
         if (r == Response::Stop) {
             // La purge n'a jamais cet écran (une étape) : son « Arrêter » est dans le bandeau (UI-02)
-            model.buttons[i] = ui::tr(stops_print(phase) ? N_("Stop print") : N_("Cancel"));
+            model.buttons[i] = ui::tr(stops_print(phase) ? N_("Stop the print") : N_("Cancel"));
             model.looks[i] = stops_print(phase) ? ui::Look::danger : ui::Look::outline; // DESIGN-48 : rouge, comme sur l'écran Impression
         } else {
-            model.buttons[i] = ui::tr(op_status::response_text(r));
+            model.buttons[i] = ui::tr(op_status::response_text(r, std::to_underlying(phase)));
             model.looks[i] = primary_used ? ui::Look::raised : ui::Look::primary;
             primary_used = true;
         }
@@ -241,7 +241,7 @@ void ScreenLoadUnload::windowEvent(window_t *sender, GUI_event_t event, void *pa
                 // NAV-5 : arrêter l'impression se confirme, « Non » d'office, comme sur l'écran Impression. Pendant la question
                 // la machine continue (op_status la suit) : rien n'est envoyé si ce n'est plus cette erreur
                 const uint16_t asked = std::to_underlying(phase);
-                if (!confirm(_("Are you sure to stop this printing?"), style::Tone::danger)
+                if (!confirm(_("Stop the print?\nIt cannot be resumed."), style::Tone::danger, ui::tr(N_("Stop the print")), ui::tr(N_("Back")))
                     || !op_status::now().active || op_status::now().phase != asked || !marlin_client::is_printing()) {
                     return;
                 }

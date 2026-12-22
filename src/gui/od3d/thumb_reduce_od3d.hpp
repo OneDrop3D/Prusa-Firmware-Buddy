@@ -51,6 +51,13 @@ namespace thumb {
     constexpr uint16_t height(ThumbSize size) { return scale(size).of(source_h); }
     inline constexpr uint16_t max_width = width(ThumbSize::home);
 
+    /// Octets visés : grid et les métadonnées dans un bloc de 4 Ko de la mémoire externe, printing et home ensemble dans trois
+    constexpr uint32_t budget(ThumbSize size) {
+        return size == ThumbSize::grid ? 3700 : size == ThumbSize::printing ? 5200
+                                                                            : 6300;
+    }
+    inline constexpr uint8_t spread_step = 4, max_spread = 24;
+
     /// Un flux QOI, série par série : 90 à 94 % des points d'une vignette de PrusaSlicer répètent leur voisin
     class Runs {
     public:
@@ -106,16 +113,15 @@ namespace thumb {
             : sink(sink) {}
 
         void header(uint16_t w, uint16_t h);
-        void push(qoi::Pixel p);
+        void push(qoi::Pixel p, uint16_t n = 1);
         /// Termine le flux ; false si le Sink a refusé un morceau
         bool finish();
 
-        /// Un point à tolerance près (par composante, même opacité) de celui d'avant le répète
-        uint8_t tolerance = 0;
         uint32_t size() const { return written + used; } ///< octets du flux jusqu'ici
         bool ok() const { return !refused; }
 
     private:
+        void encode(qoi::Pixel p); ///< différent de prev
         void put(uint8_t byte);
         void flush();
         void flush_run();
@@ -157,6 +163,7 @@ private:
     thumb::Encoder encoder;
     ThumbSize size;
     uint8_t y = 0;
+    uint8_t spread = 0; ///< écart entre les points remplacés par leur milieu (par composante), 0 : image exacte
     bool opened = false;
 };
 

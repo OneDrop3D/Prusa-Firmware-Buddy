@@ -163,7 +163,7 @@ TEST_CASE("od3d banc: home long file name") {
     std::array<char, 64> name {};
     set(name, "Support ecran de bureau avec passe cable gauche");
     split_name(name, 28);
-    CHECK(std::string(name.data()) == "Support ecran de bureau \navec passe cable gauche");
+    CHECK(std::string(name.data()) == "Support ecran de bureau\navec passe cable gauche");
     m.name = ui::raw(name.data());
     set(m.facts[0], "12 h 40");
     set(m.facts[1], "1.2 kg");

@@ -37,6 +37,7 @@
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
+#include <cstring>
 #include <span>
 #include <utility>
 #include <client_response.hpp>
@@ -2205,15 +2206,17 @@ void MI_CALIB_TEST::printExtension(Rect16 extension_rect, Color color_text, Colo
     const bool done = per_spool ? left == 0 : !calib_registry::outdated(e, r);
     char text[24];
     char format[24];
-    if (done && r.date) {
-        const time_t now_local = time_tools::get_local_time();
-        const time_t local = time_t(r.date) + (now_local != time_tools::invalid_time ? now_local - time(nullptr) : 0); // date gardée en UTC
-        struct tm tm;
-        localtime_r(&local, &tm);
+    if (done) {
         _("Done %02d/%02d").copyToRAM(format, sizeof(format));
-        snprintf(text, sizeof(text), format, tm.tm_mday, tm.tm_mon + 1);
-    } else if (done) {
-        _("Done").copyToRAM(text, sizeof(text));
+        if (r.date && !per_spool) { // par bobine : la date gardée peut être celle d'une autre bobine (audit du 22/12, n° 102)
+            const time_t now_local = time_tools::get_local_time();
+            const time_t local = time_t(r.date) + (now_local != time_tools::invalid_time ? now_local - time(nullptr) : 0); // date gardée en UTC
+            struct tm tm;
+            localtime_r(&local, &tm);
+            snprintf(text, sizeof(text), format, tm.tm_mday, tm.tm_mon + 1);
+        } else { // sans date, le même mot que ses voisines, le premier de la traduction : « Done » de Prusa se dit « Fini » (n° 137)
+            snprintf(text, sizeof(text), "%.*s", int(strcspn(format, " ")), format);
+        }
     } else if (per_spool) {
         _("%d to do").copyToRAM(format, sizeof(format));
         snprintf(text, sizeof(text), format, left);

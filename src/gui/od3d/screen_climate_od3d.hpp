@@ -40,7 +40,7 @@ public:
     void click(IWindowMenu &) override;
 
 protected:
-    void Loop() override; ///< grisé (« Arrêt ») quand il n'y a rien à arrêter : le toucher ne faisait rien
+    void Loop() override; ///< grisé (« Désactivé ») quand il n'y a rien à arrêter : le toucher ne faisait rien
 };
 
 class MI_COOLDOWN_STEP final : public WiSpin {

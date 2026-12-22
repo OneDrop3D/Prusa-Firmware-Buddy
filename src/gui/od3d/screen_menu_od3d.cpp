@@ -151,7 +151,8 @@ namespace {
         .min_value = 0,
         .max_value = 1,
         .step = 0.1f,
-        .special_value = 0, ///< « Arrêt » : comme Prusa
+        .special_value = 0, ///< « Désactivé » : comme Prusa
+        .special_value_str = N_("Disabled"), // le mot des lignes voisines (audit du 22/12, n° 135)
         .max_decimal_places = 1,
         .unit = Unit::second,
     };
@@ -164,7 +165,7 @@ MI_FAN_LEAD::MI_FAN_LEAD()
     : WI_LAMBDA_LABEL_t(_("Fan lead\nPrint fan speeds up to 1 s early"), nullptr, is_enabled_t::yes, is_hidden_t::no, [](const std::span<char> &buffer) {
         const unsigned ds = lookahead::fan_lead_ds();
         if (ds == 0) {
-            _("Off").copyToRAM(buffer.data(), buffer.size());
+            _("Disabled").copyToRAM(buffer.data(), buffer.size());
         } else {
             snprintf(buffer.data(), buffer.size(), "%u.%u s", ds / 10, ds % 10);
         }

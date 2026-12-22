@@ -58,7 +58,7 @@ public:
 };
 
 /// F26 : « Ventilation anticipée » : une hausse du ventilateur pièce (M106) est appliquée jusqu'à 1 s plus tôt ;
-/// « Arrêt » (par défaut) : comme Prusa. Un clic ouvre l'éditeur de valeur.
+/// « Désactivé » (par défaut) : comme Prusa. Un clic ouvre l'éditeur de valeur.
 class MI_FAN_LEAD final : public WI_LAMBDA_LABEL_t {
 public:
     MI_FAN_LEAD();

@@ -78,7 +78,7 @@ MI_SOFT_COOLDOWN_STATE::MI_SOFT_COOLDOWN_STATE()
         [this](const std::span<char> &buffer) {
             const uint32_t v = value();
             if (!(v >> 31)) {
-                _("Off").copyToRAM(buffer.data(), buffer.size());
+                _("Disabled").copyToRAM(buffer.data(), buffer.size()); // audit du 22/12, n° 135
                 return;
             }
             StringViewUtf8Parameters<16> params; // H02-3 : l'unité des minutes se traduit
@@ -86,7 +86,7 @@ MI_SOFT_COOLDOWN_STATE::MI_SOFT_COOLDOWN_STATE()
         },
         [](auto *) -> uint32_t { return packed_status(); }) {
     SetIconId(&img::heatbed_16x16);
-    set_show_disabled_extension(true); // « Arrêt » reste lisible, grisé
+    set_show_disabled_extension(true); // « Désactivé » reste lisible, grisé
     set_enabled(cc::status().active);
 }
 

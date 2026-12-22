@@ -3,6 +3,7 @@
 
 #include "frost_od3d.hpp"
 #include "gesture_od3d.hpp"
+#include "menu_od3d.hpp" // value_width
 #include "screen_mpc_od3d.hpp" // MI_OD3D_NUMBER
 
 #include <algorithm>
@@ -89,10 +90,8 @@ void ValueEditor::windowEvent(window_t *sender, GUI_event_t event, void *param) 
     switch (event) {
     case GUI_event_t::LOOP: {
         const auto finger = finger_on(this);
-        uint8_t pressed = ui::no_focus;
-        for (uint8_t i = 0; finger && i < value_sheet::key_count; ++i) {
-            pressed = value_sheet::key(i).Contain(*finger) ? i : pressed;
-        }
+        const uint8_t key = finger ? value_sheet::key_at(*finger) : uint8_t(value_sheet::key_count);
+        const uint8_t pressed = key < value_sheet::key_count ? key : ui::no_focus;
         if (const uint8_t was = std::exchange(model.pressed, pressed); was != pressed) {
             for (const uint8_t i : { was, pressed }) {
                 mark(i < value_sheet::key_count ? value_sheet::key(i) : Rect16()); // vide : rien
@@ -113,18 +112,19 @@ void ValueEditor::windowEvent(window_t *sender, GUI_event_t event, void *param) 
         return;
     case GUI_event_t::TOUCH_CLICK: {
         const point_ui16_t at = event_conversion_union { .pvoid = param }.point;
-        if (value_sheet::minus().Contain(at)) {
+        const uint8_t key = value_sheet::key_at(at);
+        if (key == value_sheet::key_minus) {
             step(-1);
-        } else if (value_sheet::plus().Contain(at)) {
+        } else if (key == value_sheet::key_plus) {
             step(1);
         } else if (value_sheet::track().Contain(at)) {
             const Rect16 bar = value_sheet::bar();
             const float f = std::clamp((at.x - bar.Left()) / float(bar.Width()), 0.0f, 1.0f);
             set(config.min_value + f * (config.max_value - config.min_value));
-        } else if (value_sheet::ok().Contain(at)) {
+        } else if (key == value_sheet::key_ok) {
             accepted = true;
             close_dialog();
-        } else if (value_sheet::cancel().Contain(at)) {
+        } else if (key == value_sheet::key_cancel) {
             close_dialog();
         } else {
             break; // au-dessus de la feuille : Annuler (ui::Sheet)
@@ -183,7 +183,8 @@ void ValueEditor::step(int steps) {
 
 void ValueEditor::set(float set, bool quiet) {
     const float previous = value;
-    value = config.clamp(std::round(set / config.step) * config.step);
+    // audit du 22/12, n° 51 : « Auto » (-1) ne s'arrondit pas au pas, il devenait 0
+    value = config.clamp(set == config.special_value ? set : std::round(set / config.step) * config.step);
     if (value == previous) {
         if (!quiet) {
             // Butée : audible aussi hors du mode « Assistance », le seul où blind_alert sonne
@@ -221,8 +222,9 @@ MI_OD3D_NUMBER::MI_OD3D_NUMBER(const string_view_utf8 &label, const img::Resourc
     , unit(unit)
     , get(get)
     , set(set)
-    , shown(get()) {
+    , shown(uint8_t(~get())) { // différente exprès : Loop() la lit et mesure sa largeur
     SetIconId(icon);
+    MI_OD3D_NUMBER::Loop();
 }
 
 void MI_OD3D_NUMBER::click(IWindowMenu &menu) {
@@ -235,7 +237,10 @@ void MI_OD3D_NUMBER::click(IWindowMenu &menu) {
 void MI_OD3D_NUMBER::Loop() {
     if (const uint8_t now = get(); now != shown) {
         shown = now;
-        InValidateExtension();
+        std::array<char, GuiDefaults::infoDefaultLen> text;
+        printAs(text);
+        extension_width = value_width(text.data()); // audit du 22/12, n° 52
+        Invalidate(); // toute la ligne : la 2e ligne suit la place de la valeur
     }
 }
 

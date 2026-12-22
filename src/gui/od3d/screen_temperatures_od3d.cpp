@@ -19,6 +19,7 @@
 #include <feature/chamber/chamber.hpp>
 #include <feature/od3d/chamber_climate_od3d.hpp>
 #include <feature/od3d/preset_priority_od3d.hpp>
+#include <feature/od3d/speed_mode_od3d.hpp>
 #include <feature/xbuddy_extension/xbuddy_extension.hpp>
 #include <i18n.h>
 #include <img_resources.hpp>
@@ -158,8 +159,8 @@ namespace {
     /// Ventilateur et ventilateurs de la chambre en %, -1 : auto ; filtration : 0 ou 1
     int16_t read_fan(uint8_t fan) {
         switch (fan) {
-        case 0:
-            return val_mapping(false, marlin_vars().print_fan_speed, 255, 100);
+        case 0: // ce qui tourne : bridé en Silencieux ; l'éditeur, lui, montre la consigne (audit du 22/12, n° 72)
+            return val_mapping(false, speed_mode::print_fan_pwm(marlin_vars().print_fan_speed, speed_mode::quiet.load()), 255, 100);
         case 1: {
             auto &exb = buddy::xbuddy_extension();
             return exb.fan_target_pwm(buddy::XBuddyExtension::Fan::cooling_fan_1).transform(buddy::XBuddyExtension::FanPWM::to_percent_static).value_or(int8_t(-1));

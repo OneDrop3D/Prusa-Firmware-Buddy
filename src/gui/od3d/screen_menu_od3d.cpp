@@ -117,7 +117,13 @@ void MI_PAIR_PRINTFORGE::click(IWindowMenu &) {
 }
 
 MI_UI_MEASURE::MI_UI_MEASURE()
-    : IWindowMenuItem(_("Screen timing to USB\nDrawing times in OD3D_UI.CSV"), &img::speed_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Screen timing to USB\nDrawing times in OD3D_UI.CSV"), &img::speed_16x16, is_enabled_t::yes, is_hidden_t::no) {
+    lock_while_printing(*this);
+}
+
+void MI_UI_MEASURE::Loop() {
+    lock_while_printing(*this);
+}
 
 void MI_UI_MEASURE::click(IWindowMenu &) {
     if (marlin_client::is_printing()) {
@@ -145,7 +151,8 @@ namespace {
         .min_value = 0,
         .max_value = 1,
         .step = 0.1f,
-        .special_value = 0, ///< « Arrêt » : comme Prusa
+        .special_value = 0, ///< « Désactivé » : comme Prusa
+        .special_value_str = N_("Disabled"), // le mot des lignes voisines (audit du 22/12, n° 135)
         .max_decimal_places = 1,
         .unit = Unit::second,
     };
@@ -158,18 +165,26 @@ MI_FAN_LEAD::MI_FAN_LEAD()
     : WI_LAMBDA_LABEL_t(_("Fan lead\nPrint fan speeds up to 1 s early"), nullptr, is_enabled_t::yes, is_hidden_t::no, [](const std::span<char> &buffer) {
         const unsigned ds = lookahead::fan_lead_ds();
         if (ds == 0) {
-            _("Off").copyToRAM(buffer.data(), buffer.size());
+            _("Disabled").copyToRAM(buffer.data(), buffer.size());
         } else {
             snprintf(buffer.data(), buffer.size(), "%u.%u s", ds / 10, ds % 10);
         }
     }) {
     SetIconId(&img::fan_16x16);
+    fit();
+}
+
+void MI_FAN_LEAD::fit() {
+    std::array<char, GuiDefaults::infoDefaultLen> text;
+    printAs(text);
+    extension_width = value_width(text.data()); // audit du 22/12, n° 52
+    Invalidate(); // toute la ligne : la 2e ligne suit la place de la valeur
 }
 
 void MI_FAN_LEAD::click(IWindowMenu &menu) {
     if (const auto v = ValueEditor::exec(_("Fan lead"), lookahead::fan_lead_ds() / 10.0f, fan_lead_config, nullptr, nullptr, ValueEditor::row(menu, *this))) {
         lookahead::set_fan_lead_ds(static_cast<uint8_t>(std::lround(*v * 10)));
-        InValidateExtension();
+        fit();
     }
 }
 

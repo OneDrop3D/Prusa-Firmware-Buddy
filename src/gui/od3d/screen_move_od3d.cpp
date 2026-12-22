@@ -76,7 +76,7 @@ namespace {
 #undef OD3D_DIAG
 
     /// Rien pendant une impression ni un G-code : la liste de Prusa n'avance pas non plus tant que Marlin travaille
-    /// busy : refuser aussi derrière un G-code. Pas pour un pas des flèches : nos propres pas comptent comme occupés
+    /// busy : refuser aussi derrière un G-code. Pas pour un pas, une diagonale ou le plan : nos propres mouvements comptent comme occupés
     /// (planner.processing()), deux appuis rapides ouvriraient « occupée » (relecture de MOU-1)
     bool not_printing(bool busy = true) {
         if (marlin_client::is_printing()) {
@@ -169,7 +169,7 @@ namespace {
     /// X et Y ensemble ; un seul des deux sans origine : l'un après l'autre
     template <uint8_t direction>
     void step_diagonal() {
-        if (!not_printing()) {
+        if (!not_printing(false)) { // comme un pas : deux appuis rapides ouvraient « occupée » (audit du 22/12, n° 55)
             return;
         }
         if (HAS_INDX() && !homed(_BV(X_AXIS) | _BV(Y_AXIS))) {
@@ -188,7 +188,7 @@ namespace {
     /// Va au point touché comme la liste de Prusa (G123 : vitesse manuelle, arrêté par l'ordre suivant) ;
     /// la carte ne couvre que le plateau, à l'intérieur des butées
     void go_to(float x, float y) {
-        if (!not_printing() || !homed(_BV(X_AXIS) | _BV(Y_AXIS))) {
+        if (!not_printing(false) || !homed(_BV(X_AXIS) | _BV(Y_AXIS))) { // n° 55 : toucher un 2e point en route
             return;
         }
         ArrayStringBuilder<32> gcode;

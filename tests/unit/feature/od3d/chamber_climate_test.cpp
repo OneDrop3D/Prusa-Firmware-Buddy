@@ -193,3 +193,14 @@ TEST_CASE("climat : temps avant le palier suivant", "[od3d][climate]") {
     CHECK(c.ms_to_next_step(1000 + 2 * minute) == 3 * minute);
     CHECK(c.ms_to_next_step(1000 + 6 * minute) == 0);
 }
+
+TEST_CASE("climat : des réglages changés valent pour la descente en cours", "[od3d][climate]") {
+    Cooldown c;
+    REQUIRE(c.start({ .step_c = 5, .interval_min = 5, .floor_c = 50 }, 90, 90, 0).has_value());
+    c.set_params({ .step_c = 10, .interval_min = 5, .floor_c = 70 });
+    const auto s = c.step({ .now_ms = 5 * minute, .bed_current = 90, .bed_target = 90, .nozzle_heating = false });
+    REQUIRE(s.action == Cooldown::Action::set_target);
+    CHECK(s.target == 80);
+    c.confirm(s.target);
+    CHECK(c.step({ .now_ms = 10 * minute, .bed_current = 80, .bed_target = 80, .nozzle_heating = false }).action == Cooldown::Action::finish);
+}

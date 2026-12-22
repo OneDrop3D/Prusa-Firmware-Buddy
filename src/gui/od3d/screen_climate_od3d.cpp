@@ -1,5 +1,6 @@
 /// @file
 #include "screen_climate_od3d.hpp"
+#include "menu_od3d.hpp" // lock_while_printing
 #include "confirm_od3d.hpp"
 #include "atelier_od3d.hpp" // try_gcode
 #include "screen_filament_presets_od3d.hpp"
@@ -77,7 +78,7 @@ MI_SOFT_COOLDOWN_STATE::MI_SOFT_COOLDOWN_STATE()
         [this](const std::span<char> &buffer) {
             const uint32_t v = value();
             if (!(v >> 31)) {
-                _("Off").copyToRAM(buffer.data(), buffer.size());
+                _("Disabled").copyToRAM(buffer.data(), buffer.size()); // audit du 22/12, n° 135
                 return;
             }
             StringViewUtf8Parameters<16> params; // H02-3 : l'unité des minutes se traduit
@@ -85,7 +86,7 @@ MI_SOFT_COOLDOWN_STATE::MI_SOFT_COOLDOWN_STATE()
         },
         [](auto *) -> uint32_t { return packed_status(); }) {
     SetIconId(&img::heatbed_16x16);
-    set_show_disabled_extension(true); // « Arrêt » reste lisible, grisé
+    set_show_disabled_extension(true); // « Désactivé » reste lisible, grisé
     set_enabled(cc::status().active);
 }
 
@@ -131,7 +132,13 @@ void MI_COOLDOWN_FLOOR::OnClick() {
 }
 
 MI_COOLDOWN_START::MI_COOLDOWN_START()
-    : IWindowMenuItem(_("Start now\nFrom the current bed temperature"), &img::heatbed_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Start now\nFrom the current bed temperature"), &img::heatbed_16x16, is_enabled_t::yes, is_hidden_t::no) {
+    lock_while_printing(*this);
+}
+
+void MI_COOLDOWN_START::Loop() {
+    lock_while_printing(*this);
+}
 
 void MI_COOLDOWN_START::click(IWindowMenu &) {
     if (marlin_client::is_printing()) {

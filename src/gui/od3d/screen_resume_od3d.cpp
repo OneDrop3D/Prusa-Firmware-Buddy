@@ -53,14 +53,26 @@ void MI_CLEAN_RESUME_ENABLE::OnChange(size_t) {
 }
 
 MI_CLEAN_RESUME_PURGE::MI_CLEAN_RESUME_PURGE()
-    : WiSpin(cr::settings().purge_tenths / 10.0f, purge_config, _("Purge\nSmall, inside the infill"), &img::spool_16x16) {}
+    : WiSpin(cr::settings().purge_tenths / 10.0f, purge_config, _("Purge\nSmall, inside the infill"), &img::spool_16x16) {
+    set_enabled(cr::settings().enabled);
+}
+
+void MI_CLEAN_RESUME_PURGE::Loop() {
+    set_enabled(cr::settings().enabled);
+}
 
 void MI_CLEAN_RESUME_PURGE::OnClick() {
     modify([this](cr::Settings &s) { s.purge_tenths = static_cast<uint8_t>(std::lround(value() * 10)); });
 }
 
 MI_CLEAN_RESUME_RETRACT::MI_CLEAN_RESUME_RETRACT()
-    : WiSpin(cr::settings().retract_tenths / 10.0f, retract_config, _("Retraction\nPushed back exactly on return"), &img::spool_16x16) {}
+    : WiSpin(cr::settings().retract_tenths / 10.0f, retract_config, _("Retraction\nPushed back exactly on return"), &img::spool_16x16) {
+    set_enabled(cr::settings().enabled);
+}
+
+void MI_CLEAN_RESUME_RETRACT::Loop() {
+    set_enabled(cr::settings().enabled);
+}
 
 void MI_CLEAN_RESUME_RETRACT::OnClick() {
     modify([this](cr::Settings &s) { s.retract_tenths = static_cast<uint8_t>(std::lround(value() * 10)); });

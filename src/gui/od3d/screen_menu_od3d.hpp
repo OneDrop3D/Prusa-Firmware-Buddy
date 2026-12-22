@@ -58,11 +58,14 @@ public:
 };
 
 /// F26 : « Ventilation anticipée » : une hausse du ventilateur pièce (M106) est appliquée jusqu'à 1 s plus tôt ;
-/// « Arrêt » (par défaut) : comme Prusa. Un clic ouvre l'éditeur de valeur.
+/// « Désactivé » (par défaut) : comme Prusa. Un clic ouvre l'éditeur de valeur.
 class MI_FAN_LEAD final : public WI_LAMBDA_LABEL_t {
 public:
     MI_FAN_LEAD();
     void click(IWindowMenu &) override;
+
+private:
+    void fit(); ///< la place de la valeur : celle de son texte
 };
 
 /// Ouvre « Relais de bobine »
@@ -176,6 +179,9 @@ class MI_UI_MEASURE final : public IWindowMenuItem {
 public:
     MI_UI_MEASURE();
     void click(IWindowMenu &) override;
+
+protected:
+    void Loop() override; ///< grisée pendant une impression, comme partout (audit du 22/12, n° 129)
 };
 
 // Selon l'imprimante : l'INDX n'a ni MMU (mesures par emplacement, relais, MMU par l'USB) ni régulation MPC,

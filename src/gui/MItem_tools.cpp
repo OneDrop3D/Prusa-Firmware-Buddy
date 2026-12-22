@@ -218,7 +218,8 @@ MI_AUTO_HOME::MI_AUTO_HOME()
 
 void MI_AUTO_HOME::click(IWindowMenu & /*window_menu*/) {
     // Only issue if there are no gcodes in the queue yet
-    if (marlin_vars().gqueue != 0) {
+    // OneDrop3D (audit du 22/12, n° 140) : ni hors impression derrière un G-code en cours (une mesure), comme « Déplacer »
+    if (marlin_vars().gqueue != 0 || (!marlin_client::is_printing() && marlin_vars().is_processing.get())) {
         MsgBoxWarning(_(printer_busy_text), Responses_Ok);
         return;
     }
@@ -355,6 +356,11 @@ MI_DISABLE_MOTORS::MI_DISABLE_MOTORS()
     } {}
 
 void MI_DISABLE_MOTORS::click(IWindowMenu & /*window_menu*/) {
+    // OneDrop3D (audit du 22/12, n° 140) : les moteurs se coupaient à la fin de la mesure en cours, l'origine perdue
+    if (marlin_vars().is_processing.get()) {
+        MsgBoxWarning(_(printer_busy_text), Responses_Ok);
+        return;
+    }
 #if (PRINTER_IS_PRUSA_MK4() || PRINTER_IS_PRUSA_XL() || PRINTER_IS_PRUSA_MK3_5())
     marlin_client::gcode("M18 X Y E");
 #else

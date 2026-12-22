@@ -27,6 +27,9 @@ class MI_SLEEP_NOW final : public IWindowMenuItem {
 public:
     MI_SLEEP_NOW();
     void click(IWindowMenu &) override;
+
+protected:
+    void Loop() override; ///< grisée pendant une impression, comme partout (audit du 22/12, n° 129)
 };
 
 /// Interrupteur d'un réglage du mode veille
@@ -74,7 +77,7 @@ public:
     MI_SLEEP_HEATERS_DELAY();
 
 protected:
-    void Loop() override; ///< REG-10 : grisé quand les chauffes ne s'éteignent pas (ou la veille est coupée)
+    void Loop() override; ///< REG-10 : grisé quand les chauffes ne s'éteignent pas
 };
 
 class MI_SLEEP_MOTORS final : public MI_SLEEP_SWITCH {

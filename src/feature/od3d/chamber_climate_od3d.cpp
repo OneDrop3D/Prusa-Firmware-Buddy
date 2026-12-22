@@ -37,6 +37,7 @@ namespace {
 
     // Lus par l'interface
     std::atomic<bool> stop_requested { false };
+    std::atomic<bool> params_changed { false }; ///< réglages de la descente douce, à passer à celle en cours
     std::atomic<bool> status_active { false };
     std::atomic<int16_t> status_target { 0 };
     std::atomic<uint16_t> status_next_s { 0 };
@@ -47,6 +48,7 @@ namespace {
     /// seconde d'impression, le fil de Marlin les lit ici sans prendre le verrou des réglages
     std::atomic<uint32_t> print_preset_recipes { 0 };
     std::atomic<uint16_t> print_user_recipes { 0 };
+    std::atomic<bool> recipes_changed { false }; ///< par les réglages, à relire par le fil de Marlin
 
     /// Recette de la matière pendant l'impression (copie des réglages en RAM)
     Recipe recipe_for(const FilamentType &type, bool follow_name = true) {
@@ -62,6 +64,24 @@ namespace {
             return recipe_for(FilamentType::from_name(std::string_view(p.name)), false);
         }
         return Recipe::none;
+    }
+
+    /// Une « descente douce » retirée en cours d'impression ne part plus (audit du 22/12, n° 54) : on oublie la demande,
+    /// puis chaque matière de l'impression la redit
+    void reread_recipes() {
+        if (!recipes_changed.exchange(false)) {
+            return;
+        }
+        print_wants_soft_cooldown = false;
+        const auto ask = [](const FilamentType &type) {
+            if (type) {
+                print_wants_soft_cooldown |= has_soft_cooldown(recipe_for(type));
+            }
+        };
+        ask(FilamentType::for_current_tool_heuristic());
+        GCodeInfo::getInstance().for_each_used_extruder([&](GcodeToolIndex, VirtualToolIndex tool, const GCodeInfo::ExtruderInfo &) {
+            ask(FilamentType::for_tool_heuristic(tool));
+        });
     }
 
     bool any_nozzle_heating() {
@@ -89,6 +109,7 @@ namespace {
     /// Pendant l'impression : matières utilisées, consigne du plateau, plafond de la chambre
     void step_printing() {
         print_bed_target = std::max<int16_t>(print_bed_target, thermalManager.degTargetBed());
+        reread_recipes();
         if (print_preset_recipes == 0 && print_user_recipes == 0) {
             return; // aucune recette (par défaut) : rien à faire
         }
@@ -135,6 +156,7 @@ Recipe preset_recipe(uint8_t preset) {
 void set_preset_recipe(uint8_t preset, Recipe r) {
     od3d_store().od3d_climate_preset_recipes.set(recipe_set<uint32_t>(od3d_store().od3d_climate_preset_recipes.get(), preset, r));
     print_preset_recipes = od3d_store().od3d_climate_preset_recipes.get();
+    recipes_changed = true;
 }
 
 Recipe user_recipe(uint8_t index) {
@@ -144,6 +166,7 @@ Recipe user_recipe(uint8_t index) {
 void set_user_recipe(uint8_t index, Recipe r) {
     od3d_store().od3d_climate_user_recipes.set(recipe_set<uint16_t>(od3d_store().od3d_climate_user_recipes.get(), index, r));
     print_user_recipes = od3d_store().od3d_climate_user_recipes.get();
+    recipes_changed = true;
 }
 
 CooldownParams params() {
@@ -160,6 +183,7 @@ void set_params(const CooldownParams &p) {
     od3d_store().od3d_cooldown_step.set(c.step_c);
     od3d_store().od3d_cooldown_interval.set(c.interval_min);
     od3d_store().od3d_cooldown_floor.set(c.floor_c);
+    params_changed = true;
 }
 
 // ---- Thread de Marlin ----
@@ -191,6 +215,10 @@ void step() {
         thermalManager.setTargetBed(0); // arrêt demandé : refroidissement normal
     }
 
+    if (params_changed.exchange(false)) {
+        cooldown.set_params(params());
+    }
+
     const Cooldown::Step s = cooldown.step({
         .now_ms = now,
         .bed_current = thermalManager.degBed(),
@@ -217,6 +245,7 @@ void on_print_start() {
     cooldown.stop(); // la consigne en place reste : l'impression pose la sienne, sans attendre
     stop_requested = false;
     print_wants_soft_cooldown = false;
+    recipes_changed = false;
     print_bed_target = 0;
     print_ceiling_done = false;
     publish_status(ticks_ms());
@@ -233,6 +262,7 @@ void on_power_resume(const State &state) {
 }
 
 void on_print_finished() {
+    reread_recipes(); // retirée dans la dernière seconde
     const bool wanted = print_wants_soft_cooldown;
     const int16_t bed = print_bed_target;
     print_wants_soft_cooldown = false;

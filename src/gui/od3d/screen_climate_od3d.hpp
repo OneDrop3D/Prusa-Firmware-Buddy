@@ -40,7 +40,7 @@ public:
     void click(IWindowMenu &) override;
 
 protected:
-    void Loop() override; ///< grisé (« Arrêt ») quand il n'y a rien à arrêter : le toucher ne faisait rien
+    void Loop() override; ///< grisé (« Désactivé ») quand il n'y a rien à arrêter : le toucher ne faisait rien
 };
 
 class MI_COOLDOWN_STEP final : public WiSpin {
@@ -66,6 +66,9 @@ class MI_COOLDOWN_START final : public IWindowMenuItem {
 public:
     MI_COOLDOWN_START();
     void click(IWindowMenu &) override;
+
+protected:
+    void Loop() override; ///< grisée pendant une impression, comme partout (audit du 22/12, n° 129)
 };
 
 /// Les filaments de Prusa (cible, minimum, maximum de chambre, filtration) : on ne les refait pas

@@ -130,6 +130,11 @@ public:
     /// À appeler régulièrement ; la consigne posée par set_target doit être confirmée par confirm()
     Step step(const Inputs &in);
 
+    /// Réglages changés pendant la descente : ils valent dès maintenant (audit du 22/12, n° 132)
+    void set_params(const CooldownParams &params) {
+        params_ = params.clamped();
+    }
+
     /// La consigne demandée a été posée (setTargetBed peut la rogner : on retient celle qui est vraiment en place)
     void confirm(int16_t target_set) {
         target_ = target_set;

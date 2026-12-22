@@ -27,12 +27,18 @@ class MI_CLEAN_RESUME_PURGE final : public WiSpin {
 public:
     MI_CLEAN_RESUME_PURGE();
     void OnClick() override;
+
+protected:
+    void Loop() override; ///< grisée quand « Reprise propre » est coupée (audit du 22/12, n° 130)
 };
 
 class MI_CLEAN_RESUME_RETRACT final : public WiSpin {
 public:
     MI_CLEAN_RESUME_RETRACT();
     void OnClick() override;
+
+protected:
+    void Loop() override; ///< grisée quand « Reprise propre » est coupée (audit du 22/12, n° 130)
 };
 
 class ScreenCleanResume final : public BasicScreenMenu<MI_CLEAN_RESUME_ENABLE, MI_CLEAN_RESUME_PURGE, MI_CLEAN_RESUME_RETRACT> {

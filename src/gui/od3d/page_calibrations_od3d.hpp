@@ -277,7 +277,7 @@ struct AssistantModel {
         bool running = false; ///< aspect raised
         bool checked = false; ///< proposition : cochée (aspect selected, DESIGN-1)
         bool active = false; ///< touchable
-        bool pending = false; ///< à venir dans la série : un anneau éteint, comme ui::steps, pas un disque (audit du 22/12, n° 95)
+        bool pending = false; ///< à venir dans la série : un anneau au lieu du disque
     };
     ui::Chrome chrome {};
     ui::Text info {};

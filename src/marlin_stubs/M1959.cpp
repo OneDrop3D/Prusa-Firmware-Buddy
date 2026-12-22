@@ -514,7 +514,7 @@ static PhasesInputShaperCalibration results(Context &context) {
         config_store().input_shaper_axis_y_config.set(context.axis_config_y);
         input_shaper::set_axis_config(Y_AXIS, context.axis_config_y);
         set_test_result(TestResult::passed);
-        od3d::calib_assistant::on_measured(od3d::calib_registry::Test::input_shaper); // OneDrop3D : « fait » aussi depuis le menu de Prusa (audit du 22/12, n° 35)
+        od3d::calib_assistant::on_measured(od3d::calib_registry::Test::input_shaper); // OneDrop3D (audit du 22/12, n° 35) : « fait » aussi depuis le menu de Prusa
         return PhasesInputShaperCalibration::finish;
     case Response::No:
         set_test_result(TestResult::skipped);

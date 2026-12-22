@@ -245,9 +245,9 @@ void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
         }
         for (uint8_t i = 0; i < std::min<uint8_t>(m.tile_count, AssistantModel::cells); ++i) {
             const AssistantModel::Tile &t = m.tiles[i];
+            const bool disc = t.has_dot && !t.pending;
             // DESIGN-1 : cochée, la tuile prend l'aspect selected (une forme, pas seulement la couleur de la pastille, qui
             // garde l'état)
-            const bool disc = t.has_dot && !t.pending;
             const ui::ButtonSpec spec {
                 .label = disc ? t.name : ui::Text {},
                 .dot = disc ? std::optional<style::Tone>(t.dot) : std::nullopt,
@@ -262,7 +262,7 @@ void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
                 // DESIGN-15 : sans pastille, le nom reste à gauche comme les autres (ui::button le centrerait)
                 const Rect16 inner(int16_t(r.Left() + style::pad_s), r.Top(), uint16_t(std::max(r.Width() - 2 * style::pad_s, 0)), r.Height());
                 ui::label(c, layout::before(inner, style::dot, style::gap_s), t.name, style::font_body, ui::skin(spec.look, st, c.ground()).fg);
-                if (t.pending) { // à venir : l'anneau éteint de ui::steps, une forme ; en Légende, sa couleur se confondait avec « sauté » (n° 95)
+                if (t.pending) { // l'anneau éteint de ui::steps : en Légende, un point se confondait avec « sauté » (audit du 22/12, n° 95)
                     const Rect16 ring = layout::centered(layout::right(inner, style::dot), style::dot + style::ring, style::dot + style::ring);
                     c.border(ring, style::pill(ring.Height()), style::text_faint, style::border_w);
                 }

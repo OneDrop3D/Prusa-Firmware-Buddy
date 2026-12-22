@@ -15,6 +15,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
+#include <cstring>
+#include <string_view_utf8.hpp>
 
 using namespace od3d;
 
@@ -109,6 +111,19 @@ PrintExample example_print_preset() {
     set(e.m.preset[0], "215\xC2\xB0");
     set(e.m.preset[1], "55\xC2\xB0");
     set(e.m.preset[2], "30\xC2\xB0");
+    return e;
+}
+
+/// Mode rapide choisi, qui attend la 2e couche : son nom au lieu de « 100 % » (n° 71) ; durées du fichier, « ~ » (n° 16), au plus long
+PrintExample example_print_fast() {
+    PrintExample e = example_print();
+    std::array<char, 64> label {};
+    ui::translate(N_("Ultra fast\n250%")).copyToRAM(label.data(), label.size());
+    label[std::strcspn(label.data(), "\n")] = '\0'; // comme speed_text() de l'écran
+    set(e.m.speed, label.data());
+    set(e.m.remaining, "Reste ~12 h 23 \xC2\xB7 Z 112.4 mm");
+    set(e.m.state, "fin ~Lun 09:48 PM");
+    e.m.status = status_of(Kind::info, "Prochain changement dans ~12 min");
     return e;
 }
 
@@ -289,6 +304,7 @@ TEST_CASE("od3d banc: printing family (T105)") {
     const std::vector<Rect16> thumb { printing_well() }; // PrintThumb, prête : un trou du flux (vérification 8)
     banc::page("impression", print_page, example_print(), thumb);
     banc::page("impression-preregle", print_page, example_print_preset(), thumb);
+    banc::page("impression-rapide", print_page, example_print_fast(), thumb);
     banc::page("impression-occupe", print_page, example_print_busy(), thumb);
     banc::page("impression-pause", print_page, example_print_paused(), thumb);
     banc::page("impression-mise-en-pause", print_page, example_print_pausing(), thumb);

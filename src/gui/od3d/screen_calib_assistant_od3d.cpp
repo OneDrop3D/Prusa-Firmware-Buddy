@@ -1425,10 +1425,10 @@ namespace {
     }
 
     /// Pendant la série (retour du 23/11 : « voir plus en détail ce que l'imprimante fait ») : l'étape et son
-    /// avancement, ce que fait l'imprimante en clair, puis la valeur mesurée dès qu'elle existe
+    /// avancement, puis ce que fait l'imprimante en clair, remplacé par la valeur mesurée dès qu'elle existe
     void build_running(const assistant::Progress &p, Writer &w) {
         // Deux lignes (CALIB-10 : une seule coupait la phrase et la valeur) : « 3/8 Input Shaper 45 % · ~12 min left »,
-        // puis « ce qu'il fait · valeur »
+        // puis la phrase ou la valeur : les deux dépassaient la ligne, la valeur ne se voyait jamais (audit du 22/12, n° 97)
         w.add("%d/%d ", p.index + 1, int(p.count));
         w.text(name_of(p.step.test));
         if (calib_registry::entry(p.step.test).needs & (calib_registry::filament | calib_registry::one_spool)) {
@@ -1450,14 +1450,12 @@ namespace {
         prusa_live(wizard, sizeof(wizard)); // input shaper, phase stepping : l'assistant de Prusa
         if (wizard[0]) {
             w.add("%s", wizard);
+        } else if (const live::Line v = live::value(); v.msgid) {
+            add_line(w, v);
         } else if (const live::Line l = live::now(); l.msgid) {
             add_line(w, l);
         } else {
-            w.text(N_("You may leave this screen: the pill shows the progress."));
-        }
-        if (const live::Line v = live::value(); v.msgid) {
-            w.add(" \xC2\xB7 ");
-            add_line(w, v);
+            w.text(N_("You may leave: the pill shows the progress."));
         }
     }
 

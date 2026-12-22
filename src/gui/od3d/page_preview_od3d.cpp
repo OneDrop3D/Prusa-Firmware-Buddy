@@ -80,6 +80,12 @@ namespace {
         }
     }
 
+    /// L'action de la page ; éteinte, elle dit pourquoi
+    void main_button(ui::Canvas &c, Rect16 r, const ui::Text &label, const PreviewModel &m) {
+        const bool off = !m.can_print && !m.why_not.empty();
+        ui::button(c, r, { .label = off ? m.why_not : label, .icon = off ? nullptr : &img::print_16x16, .look = ui::Look::primary }, ui::state(m.chrome.focus, PreviewModel::tag_print, m.can_print));
+    }
+
 } // namespace
 
 void draw_preview(ui::Canvas &c, const PreviewModel &m) {
@@ -112,7 +118,7 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
         const Rect16 inner = ui::panel(c, preview::right(), { .title = ui::tr(N_("Pen drawing")) });
         ui::label(c, layout::top(inner, style::line_h(style::font_title)), ui::tr(N_("A5 sheet")), style::font_title, style::text_strong);
         ui::note(c, preview::pen_note(), ui::tr(N_("Door open. Remove the pen before starting.")), style::Tone::warning, preview::pen_note_lines);
-        ui::button(c, preview::draw, { .label = ui::tr(N_("Draw")), .icon = &img::print_16x16, .look = ui::Look::primary }, ui::state(m.chrome.focus, P::tag_print, m.can_print));
+        main_button(c, preview::draw, ui::tr(N_("Draw")), m);
         return;
     }
 
@@ -128,7 +134,7 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
     option(c, preview::option(3), { .label = ui::tr(N_("Nozzle settle wait\nOff: no pause at each heat-up")) }, ui::state(m.chrome.focus, P::tag_nozzle), nozzle);
 
     // Le pied
-    ui::button(c, preview::print(m.mesh_offered, m.map_offered), { .label = ui::tr(N_("Print now")), .icon = &img::print_16x16, .look = ui::Look::primary }, ui::state(m.chrome.focus, P::tag_print, m.can_print));
+    main_button(c, preview::print(m.mesh_offered, m.map_offered), ui::tr(N_("Print now")), m);
     if (m.mesh_offered) {
         ui::value(c, preview::mesh(m.map_offered), { .label = ui::tr(N_("Bed")), .value = ui::tr(m.mesh_reuse ? N_("Already measured") : N_("To be measured")), .look = ui::Look::raised }, ui::state(m.chrome.focus, P::tag_mesh));
     }

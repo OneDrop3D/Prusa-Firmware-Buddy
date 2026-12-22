@@ -210,6 +210,7 @@ PreviewExample example_preview_ready() {
 PreviewExample example_preview_printing() {
     PreviewExample p = example_preview();
     p.m.can_print = p.m.can_map = p.m.can_plate = false;
+    p.m.why_not = ui::tr(N_("Print in progress"));
     p.m.chrome.focus = PreviewModel::tag_speed;
     return p;
 }

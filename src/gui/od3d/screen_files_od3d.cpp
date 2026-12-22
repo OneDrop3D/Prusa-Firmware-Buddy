@@ -2344,6 +2344,12 @@ void ScreenPreview::update_buttons() {
     const char *const usb = printing ? ui::why::printing : !marlin_vars().media_inserted ? ui::why::insert_usb
                                                                                          : ui::why::busy;
     zones[PreviewModel::tag_print].enable(model.can_print, usb); // inactif : grisé, la molette passe à côté
+    const ui::Text why_not = model.can_print || !marlin_vars().media_inserted ? ui::Text {} // sans clé, l'écran se ferme
+                                                                              : ui::tr(printing ? N_("Print in progress") : N_("Printer busy"));
+    if (!(why_not == model.why_not)) {
+        model.why_not = why_not;
+        mark(zones[PreviewModel::tag_print].GetRect());
+    }
     // PAGES-1 : le MMU se connecte encore, Prusa n'a rien à associer et lancerait l'impression
     model.can_map = model.can_print && get_num_of_enabled_tools() > 1;
     zones[PreviewModel::tag_map].enable(model.can_map, model.can_print ? ui::why::mmu : usb);

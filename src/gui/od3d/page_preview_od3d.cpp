@@ -77,7 +77,7 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
     c.background(ui::Ground::page);
 
     // Le fichier
-    ui::label(c, preview::name(), m.name, style::font_title, style::text_strong);
+    ui::label(c, preview::name(), m.name, ui::fit(c, m.name, preview::name().Width()), style::text_strong); // gras s'il tient
     const Rect16 image = preview::image();
     if (c.touches(image)) {
         c.round(image, style::radius_for(image.Height()), style::thumb_back);

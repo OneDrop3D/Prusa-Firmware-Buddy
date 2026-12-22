@@ -159,7 +159,7 @@ MI_BOOT_IMAGE_PREVIEW::MI_BOOT_IMAGE_PREVIEW()
 
 void MI_BOOT_IMAGE_PREVIEW::click(IWindowMenu &) {
     if (!bi::present()) {
-        MsgBoxInfo(_("No custom startup image: the printer shows its original screen."), Responses_Ok);
+        MsgBoxInfo(_("No custom startup image: the printer shows the theme image, or the Prusa screen with the Classic theme."), Responses_Ok);
         return;
     }
     open_screen<ScreenBootImagePreview>();
@@ -170,10 +170,10 @@ MI_BOOT_IMAGE_RESET::MI_BOOT_IMAGE_RESET()
 
 void MI_BOOT_IMAGE_RESET::click(IWindowMenu &) {
     if (!bi::present()) {
-        MsgBoxInfo(_("No custom startup image: the printer shows its original screen."), Responses_Ok);
+        MsgBoxInfo(_("No custom startup image: the printer shows the theme image, or the Prusa screen with the Classic theme."), Responses_Ok);
         return;
     }
-    if (!confirm(_("Remove your startup image? The printer shows its original screen again."), style::Tone::danger)) {
+    if (!confirm(_("Remove your startup image? The printer shows the theme image again, or the Prusa screen with the Classic theme."), style::Tone::danger)) {
         return;
     }
     if (!bi::remove()) {
@@ -181,7 +181,7 @@ void MI_BOOT_IMAGE_RESET::click(IWindowMenu &) {
         MsgBoxWarning(_("Could not remove the startup image."), Responses_Ok);
         return;
     }
-    MsgBoxInfo(_("Original startup image restored."), Responses_Ok);
+    MsgBoxInfo(_("Custom startup image removed."), Responses_Ok);
 }
 
 void MI_BOOT_IMAGE_RESET::Loop() {

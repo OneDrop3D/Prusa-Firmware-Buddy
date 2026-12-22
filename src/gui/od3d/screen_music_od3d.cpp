@@ -126,6 +126,8 @@ namespace {
             return N_("No room on this axis");
         case music::Status::no_memory:
             return N_("Not enough memory, try again later.");
+        case music::Status::no_home:
+            return N_("Homing impossible");
         }
         return nullptr;
     }
@@ -289,6 +291,9 @@ void ScreenMusic::update() {
     }
 
     const bool now_playing = music::is_playing();
+    if (marlin_vars().is_processing.get()) {
+        request_ms = ticks_ms(); // M1991 peut encore attendre en file : les 30 s ne comptent que Marlin au repos (audit du 22/12, n° 154)
+    }
     if (pending && (now_playing || music::run_count() != runs_at_request || ticks_ms() - request_ms > 30000)) {
         pending = false;
     }
@@ -372,7 +377,10 @@ void ScreenMusic::windowEvent(window_t *sender, GUI_event_t event, void *param) 
         } else if (tag == tag_play) {
             play();
         } else if (tag == tag_stop) {
-            music::request_stop();
+            // Morceau déjà fini, « Stop » pas encore éteint : la demande arrêterait le suivant (audit du 22/12, n° 159)
+            if (music::is_playing() || (pending && music::run_count() == runs_at_request)) {
+                music::request_stop();
+            }
         } else if (tag == tag_after_print) {
             const bool on = !od3d_store().od3d_music_at_print_end.get();
             od3d_store().od3d_music_at_print_end.set(on);

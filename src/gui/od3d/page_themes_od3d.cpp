@@ -63,7 +63,7 @@ void draw_themes(ui::Canvas &c, const ThemesModel &m) {
     c.background(ui::Ground::page);
     const uint8_t n = std::min<uint8_t>(m.count, ThemesModel::max_tiles);
     for (uint8_t i = 0; i < n; ++i) {
-        theme_tile(c, themes_tile(i, n), m.tiles[i], m.word_chars, ui::state(m.chrome.focus, i));
+        theme_tile(c, themes_tile(i, n), m.tiles[i], m.word_chars, ui::state(m.chrome.focus, i, !m.tiles[i].off));
     }
 }
 

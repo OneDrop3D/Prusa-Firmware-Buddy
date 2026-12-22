@@ -313,8 +313,9 @@ const char *message(Error e) {
     case Error::no_space:
         return N_("Printer memory full");
     case Error::write:
-    case Error::read:
         return N_("Could not store the theme");
+    case Error::read:
+        return N_("File unreadable: is the USB drive plugged in?");
     case Error::busy:
         return N_("Another theme is being stored, try again");
     case Error::not_found:

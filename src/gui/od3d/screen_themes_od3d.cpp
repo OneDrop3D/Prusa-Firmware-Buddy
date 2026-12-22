@@ -8,6 +8,7 @@
 #include "screen_files_od3d.hpp"
 #include "spool_draw.hpp" // coins lissés
 #include "thumbnail_od3d.hpp"
+#include "why_od3d.hpp"
 
 #include <ScreenHandler.hpp>
 #include <marlin_client.hpp>
@@ -216,15 +217,21 @@ namespace {
         return n > 5 && strcasecmp(name + n - 5, ".od3t") == 0;
     }
 
-    /// Fichiers *.od3t du dossier OD3D_THEMES de la clé, en-tête lu (11 au plus, puis « Tout importer »)
-    void plan_files(ThemeTilePlan &p) {
+    /// Fichiers *.od3t du dossier OD3D_THEMES de la clé, en-tête lu (11 au plus, puis « Tout importer ») ; rend le nombre
+    /// de ceux qui restent au-delà
+    size_t plan_files(ThemeTilePlan &p) {
+        size_t left = 0;
         DIR *d = opendir(tp::usb_dir);
         if (!d) {
-            return;
+            return left;
         }
         while (dirent *e = readdir(d)) {
             const char *shown = e->lfn ? e->lfn : e->d_name;
-            if (p.n + 1 >= p.tiles.size() || !ends_with_od3t(shown) || strlen(e->d_name) >= ThemeTileInfo {}.text.size()) {
+            if (!ends_with_od3t(shown) || strlen(e->d_name) >= ThemeTileInfo {}.text.size()) {
+                continue;
+            }
+            if (p.n + 1 >= p.tiles.size()) {
+                ++left;
                 continue;
             }
             ThemeTileInfo &t = p.tiles[p.n++];
@@ -257,6 +264,7 @@ namespace {
         if (p.n) {
             p.tiles[p.n++] = ThemeTileInfo { .kind = Kind::import }; // « Tout importer »
         }
+        return left;
     }
 
     ThemeTilePlan plan_list() {
@@ -357,6 +365,11 @@ namespace {
         return m;
     }
 
+    /// L'importation se fait dans la tâche de l'interface : l'écran le dit avant de se figer (audit du 22/12, n° 151)
+    bool import_wanted() {
+        return confirm(_("Import? This can take a minute. Please wait: the screen does not move meanwhile."));
+    }
+
     /// Copie le fichier de la clé dans la flash externe, puis le range ; rend l'erreur
     tp::Error import_file(const ThemeTileInfo &info) {
         char from[96];
@@ -396,8 +409,14 @@ namespace {
         return e;
     }
 
+    /// Un échec a son son et sa boîte d'avertissement, comme l'image de démarrage (audit du 22/12, n° 157)
     void show_result(tp::Error e) {
-        MsgBoxInfo(_(tp::message(e)), Responses_Ok);
+        if (e == tp::Error::ok) {
+            MsgBoxInfo(_(tp::message(e)), Responses_Ok);
+        } else {
+            ui_sounds::play(ui_sounds::Cue::error);
+            MsgBoxWarning(_(tp::message(e)), Responses_Ok);
+        }
     }
 
 } // namespace
@@ -518,6 +537,18 @@ namespace {
             zones[focus].SetFocus();
         }
     }
+
+    /// Pas d'importation pendant une impression : la clé est à elle, l'écran se figerait (audit du 22/12, n° 61)
+    template <class Zones>
+    void lock_import(ThemesModel &model, const ThemeTilePlan &plan, Zones &zones) {
+        const bool printing = marlin_client::is_printing();
+        for (size_t i = 0; i < model.count; ++i) {
+            if (plan.tiles[i].kind == Kind::import || plan.tiles[i].kind == Kind::file) {
+                model.tiles[i].off = printing;
+                zones[i].enable(!printing, ui::why::printing);
+            }
+        }
+    }
 } // namespace
 
 ScreenThemeCategories::ScreenThemeCategories()
@@ -534,6 +565,7 @@ ScreenThemeCategories::ScreenThemeCategories(std::index_sequence<I...>)
     , thumbs { ThemeThumb(this, themes_preview(themes_tile(I, model.count), model.word_chars), plan.tiles[I], false, zones[I])... }
     , tabs(this, section_tab()) {
     show_tiles(model, zones, thumbs);
+    lock_import(model, plan, zones);
 }
 
 ScreenThemeList::ScreenThemeList()
@@ -550,6 +582,7 @@ ScreenThemeList::ScreenThemeList(std::index_sequence<I...>)
     , thumbs { ThemeThumb(this, themes_preview(themes_tile(I, model.count), model.word_chars), plan.tiles[I], true, zones[I])... }
     , tabs(this, section_tab()) {
     show_tiles(model, zones, thumbs);
+    lock_import(model, plan, zones);
 }
 
 void ScreenThemeCategories::windowEvent(window_t *sender, GUI_event_t event, void *param) {
@@ -557,6 +590,9 @@ void ScreenThemeCategories::windowEvent(window_t *sender, GUI_event_t event, voi
         changes = tp::changes;
         Screens::Access()->recreate_current(); // un thème rangé ou retiré par le réseau
         return;
+    }
+    if (event == GUI_event_t::LOOP) {
+        lock_import(model, plan, zones);
     }
     const size_t i = reinterpret_cast<uintptr_t>(param);
     if (event != GUI_event_t::CHILD_CLICK || i >= model.count) {
@@ -576,11 +612,9 @@ void ScreenThemeCategories::windowEvent(window_t *sender, GUI_event_t event, voi
     memcpy(chosen.name.data(), info.name.data(), tp::category_size);
     chosen.name.back() = '\0';
     if (info.kind == Kind::import) {
-        DIR *d = opendir(tp::usb_dir);
-        if (d) {
-            closedir(d);
-        }
-        if (!d) {
+        ThemeTilePlan files;
+        plan_files(files);
+        if (!files.n) { // pas de dossier, ou aucun .od3t dedans (audit du 22/12, n° 150)
             MsgBoxInfo(_("Put .od3t theme files in the OD3D_THEMES folder of the USB drive."), Responses_Ok);
             return;
         }
@@ -594,6 +628,9 @@ void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *par
         changes = tp::changes;
         Screens::Access()->recreate_current();
         return;
+    }
+    if (event == GUI_event_t::LOOP) {
+        lock_import(model, plan, zones);
     }
     const size_t i = reinterpret_cast<uintptr_t>(param);
     if (event != GUI_event_t::CHILD_CLICK || i >= model.count) {
@@ -611,10 +648,12 @@ void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *par
     case Kind::perso:
         if (!info.current) {
             if (!apply_perso_theme(info.slot)) {
-                show_result(tp::Error::read);
+                show_result(tp::Error::not_found); // le thème rangé ne se relit pas : rien à voir avec la clé
             }
         } else if (info.slot == kept_slot()) {
-            show_result(tp::Error::busy); // comme le réseau : pas le thème en place pendant une impression
+            // Comme le réseau : pas le thème en place pendant une impression ; la raison, pas « un autre thème
+            // s'enregistre » (audit du 22/12, n° 63). L'importation, elle, est éteinte (n° 61)
+            MsgBoxInfo(_("Not while printing."), Responses_Ok);
         } else if (confirm(_("Delete this theme from the printer?"), style::Tone::danger)) {
             // Classique d'abord : le fichier n'est plus lu quand il est retiré. Puis retour aux catégories, reconstruites
             // (dans le nouveau thème) : pas de recreate_current() puis close_screen()
@@ -632,6 +671,9 @@ void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *par
         }
         break;
     case Kind::file: {
+        if (info.error == tp::Error::ok && !import_wanted()) {
+            break;
+        }
         const tp::Error e = info.error != tp::Error::ok ? info.error : import_file(info);
         info.current = model.tiles[i].current = e == tp::Error::ok; // la coche « ajouté » sur sa vignette
         show_result(e);
@@ -639,19 +681,39 @@ void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *par
         break;
     }
     case Kind::import: {
-        // Tout importer : chaque fichier valable, puis un bilan (la 1re erreur, s'il y en a)
+        // Tout importer : chaque fichier valable, puis un bilan : combien sont ajoutés, la 1re erreur, combien restent
+        // (audit du 22/12, n° 62 et 155)
+        if (!import_wanted()) {
+            break;
+        }
         size_t added = 0;
         tp::Error first = tp::Error::ok;
         ThemeTilePlan files;
-        plan_files(files);
+        const size_t left = plan_files(files);
         for (size_t k = 0; k + 1 < files.n; ++k) {
             const ThemeTileInfo &t = files.tiles[k];
             const tp::Error e = t.error != tp::Error::ok ? t.error : import_file(t);
             added += e == tp::Error::ok;
             first = first == tp::Error::ok ? e : first;
         }
-        StringViewUtf8Parameters<8> params;
-        MsgBoxInfo(first == tp::Error::ok ? _("Themes added: %d").formatted(params, int(added)) : _(tp::message(first)), Responses_Ok);
+        std::array<char, 256> report;
+        StringBuilder sb(report);
+        StringViewUtf8Parameters<8> params, left_params;
+        sb.append_string_view(_("Themes added: %d").formatted(params, int(added)));
+        if (first != tp::Error::ok) {
+            sb.append_string("\n");
+            sb.append_string_view(_(tp::message(first)));
+        }
+        if (left) {
+            sb.append_string("\n");
+            sb.append_string_view(_("Not imported: %d. Remove the added files from the folder.").formatted(left_params, int(left)));
+        }
+        if (first == tp::Error::ok) {
+            MsgBoxInfo(string_view_utf8::MakeRAM(report.data()), Responses_Ok);
+        } else {
+            ui_sounds::play(ui_sounds::Cue::error);
+            MsgBoxWarning(string_view_utf8::MakeRAM(report.data()), Responses_Ok);
+        }
         Screens::Access()->close_screen();
         break;
     }

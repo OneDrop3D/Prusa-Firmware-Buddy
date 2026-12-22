@@ -7,6 +7,7 @@
 #include "display.hpp"
 #include "marlin_client.hpp"
 #include "knob_event.hpp"
+#include <gui/od3d/style_od3d.hpp> // OneDrop3D
 
 bool window_t::IsVisible() const { return flags.visible && !flags.hidden_behind_dialog; }
 bool window_t::HasVisibleFlag() const { return flags.visible; };
@@ -194,6 +195,7 @@ void window_t::SetBackColor(const color_scheme &clr) {
 window_t::window_t(window_t *parent, Rect16 rect, win_type_t type, is_closed_on_click_t close)
     : rect(rect)
     , parent(parent) {
+    color_back = od3d::style::screen; // OneDrop3D : fond du thème en place (Classique : GuiDefaults::ColorBack) aussi sur les écrans et boîtes de Prusa (audit du 22/12, n° 152)
     flags.type = type;
     flags.close_on_click = close;
     flags.enabled = (close == is_closed_on_click_t::yes);

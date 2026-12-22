@@ -127,9 +127,10 @@ namespace {
         text::file_name(name, strip_extension, out.data(), out.size(), n);
     }
 
-    /// La matière du fichier n'est pas celle de la bobine posée sur l'emplacement (Prusa le vérifie aussi au départ)
-    bool other_material(const FileInfo &info, uint8_t tool, const Slot &slot) {
-        return info.types[tool][0] && slot.look.filament && strcasecmp(info.types[tool].data(), slot.material.data()) != 0;
+    /// La matière du fichier n'est pas celle de la bobine posée sur l'emplacement, ou il n'y en a aucune (Prusa le
+    /// vérifie aussi au départ ; audit du 22/12, n° 74). Pendant que le MMU se connecte, les emplacements semblent vides
+    bool other_material(const FileInfo &info, uint8_t tool, const Slot &slot, bool mmu_connecting) {
+        return info.types[tool][0] && (slot.look.filament ? strcasecmp(info.types[tool].data(), slot.material.data()) != 0 : !mmu_connecting);
     }
 
     /// « 2 h 14 · 38 g », plus « · 12.6 m » si with_meters
@@ -219,6 +220,10 @@ void open_preview(const char *path, const char *name) {
             after[0] = '\0';
         }
     }
+    // Normal et « Maillage » par défaut à chaque fichier ouvert, pas au retour d'une question de Prusa, qui reconstruit
+    // l'écran (audit du 22/12, n° 77)
+    speed_choice = speed_mode::Mode::normal;
+    mesh_reuse = std::nullopt;
     open_screen<ScreenPreview>();
 }
 
@@ -624,11 +629,16 @@ void forget_file_infos() {
 namespace {
 
     /// PAGES-3 : les caches n'ont que le chemin ; un autre montage (autre clé, ou la même modifiée ailleurs) les oublie. Suivi
-    /// ici, pas par dir_cache->mount, qui n'existe que si la fenêtre du dossier a eu sa place au tas
-    void follow_mount() {
-        static uint16_t seen = 0;
-        if (const uint16_t now = usb_mount(); now != seen) {
-            seen = now;
+    /// ici, pas par dir_cache->mount, qui n'existe que si la fenêtre du dossier a eu sa place au tas. De même un fichier
+    /// envoyé ou effacé par le réseau, une fois la clé libre (audit du 22/12, n° 18)
+    void follow_key() {
+        static uint16_t seen_mount = 0;
+        static uint32_t seen_changes = 0;
+        const uint16_t mount = usb_mount();
+        const uint32_t changes = usb_changes();
+        if (mount != seen_mount || (changes != seen_changes && !print_uses_usb())) {
+            seen_mount = mount;
+            seen_changes = changes;
             forget_file_infos();
         }
     }
@@ -1062,7 +1072,7 @@ void ScreenFiles::load(bool reuse) {
             dir_cache->mount = usb_mount();
         }
         folder_changes = usb_changes();
-        follow_mount(); // après la lecture : elle monte la clé
+        follow_key(); // après la lecture : elle monte la clé
         perf::note(perf::Step::folder, start_ms, ticks_us() - start_us, perf::usb - usb_before);
         metric_record_custom(&metric_od3d_files, " dir=%ui,n=%ii", unsigned(ticks_diff(ticks_ms(), start_ms)), item_count());
     }
@@ -1909,19 +1919,13 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
     , thumb(this, preview::image(), path.data())
     , zones { ui::Zone(this, preview::target(I, mesh_offered, map_offered), I)... } // les options, puis « Imprimer » : la molette les parcourt dans cet ordre
     , tabs(this, TabBar::Tab::print) { // style: « Avant l'impression » allume Imprimer, même ouvert depuis l'accueil
-    speed_choice = speed_mode::Mode::normal; // pour cette impression seulement : Normal à chaque ouverture
-    // Par défaut le réglage (désactivé : nouveau) ; pour cette impression seulement
-    mesh_reuse = mesh_offered ? std::optional(mesh_memory::max_age_hours() != 0) : std::nullopt;
-    if (!mesh_offered) {
-        zones[PreviewModel::tag_mesh].Hide();
-    }
+    // Par défaut le réglage (désactivé : nouveau) ; le choix déjà fait pour ce fichier reste (open_preview l'oublie)
+    mesh_reuse = mesh_offered ? std::optional(mesh_reuse.value_or(mesh_memory::max_age_hours() != 0)) : std::nullopt;
     model.map_offered = map_offered;
-    if (!map_offered) {
-        zones[PreviewModel::tag_map].Hide();
-    }
     const uint32_t start_ms = ticks_ms(), start_us = ticks_us();
     const perf::Usb usb_before = perf::usb;
-    follow_mount(); // la clé a pu changer sous un écran de Prusa ouvert par-dessus
+    follow_key(); // la clé a pu changer sous un écran de Prusa ouvert par-dessus
+    usb_removed = !marlin_vars().media_inserted; // retirée sous lui : l'écran se ferme (audit du 22/12, n° 18)
     // P-05 : le nom affiché, rangé après le chemin par la grille (open_preview) ; sinon (accueil) cherché dans le dossier
     const size_t len = strlen(path.data());
     const char *given = len + 1 < path.size() ? path.data() + len + 1 : "";
@@ -1931,7 +1935,7 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
         get_LFN(lfn.data(), lfn.size(), sfn.data());
         given = lfn.data();
     }
-    short_name(given, true, name, preview::name().Width() / style::char_w(style::font_title));
+    short_name(given, true, name, preview::name().Width() / style::char_w(style::font_body)); // audit du 22/12, n° 81 : en entier en police normale
     model.name = ui::raw(name.data());
     load_info();
     perf::note(perf::Step::preview, start_ms, ticks_us() - start_us, perf::usb - usb_before);
@@ -1946,6 +1950,15 @@ ScreenPreview::~ScreenPreview() {
 void ScreenPreview::load_info() {
     unread = print_uses_usb() && !cached_file_info(path.data());
     info = read_file_info(path.data()); // en général déjà lu par la grille (cache)
+    read_mount = usb_mount(); // après la lecture : elle monte la clé
+    read_changes = usb_changes();
+    // Rien de lu : un fichier sans métadonnées, ou qui ne s'ouvre pas (abîmé, effacé) ? Seul un fichier lu est en cache
+    unreadable = false;
+    if (!unread && !info.used && !info.seconds && !info.pens && !cached_file_info(path.data())) {
+        AnyGcodeFormatReader gcode;
+        unreadable = !open_gcode(gcode, path.data()) || !gcode->stream_metadata_start();
+    }
+    amounts[0] = '\0';
     int n = 0;
     if (info.used) {
         char grams[12];
@@ -1957,12 +1970,14 @@ void ScreenPreview::load_info() {
     }
     model.amounts = ui::raw(amounts.data());
     model.pen = HAS_OD3D_STYLO() && info.pens > 0; // ailleurs, M2020 refuse le fichier au départ : un G-code comme un autre
+    // Fichier stylo : ni vitesse, ni plateau, ni absorption, ni maillage, ni association des couleurs. Les deux sens : le
+    // fichier relu a pu changer (audit du 22/12, n° 18)
+    for (const uint8_t tag : { PreviewModel::tag_speed, PreviewModel::tag_plate, PreviewModel::tag_bed, PreviewModel::tag_nozzle, PreviewModel::tag_mesh, PreviewModel::tag_map }) {
+        zones[tag].set_visible(!model.pen && (tag != PreviewModel::tag_mesh || mesh_reuse.has_value()) && (tag != PreviewModel::tag_map || map_offered));
+    }
+    zones[PreviewModel::tag_print].move(model.pen ? preview::draw : preview::print(mesh_reuse.has_value(), map_offered)); // stylo : « Tracer » sur tout le pied
     if (model.pen) {
         fill_pens();
-        for (const uint8_t tag : { PreviewModel::tag_speed, PreviewModel::tag_plate, PreviewModel::tag_bed, PreviewModel::tag_nozzle, PreviewModel::tag_mesh, PreviewModel::tag_map }) {
-            zones[tag].Hide(); // ni vitesse, ni plateau, ni absorption, ni maillage, ni association des couleurs
-        }
-        zones[PreviewModel::tag_print].move(preview::draw); // « Tracer » sur tout le pied
     } else {
         fill_slots();
         fill_alerts();
@@ -1976,6 +1991,8 @@ void ScreenPreview::fill_slots() {
     // présenté au début de chaque impression »). INDX, plus de 5 têtes (IF-02) : deux colonnes de 4 lignes
     const uint8_t used = uint8_t(std::popcount(info.used));
     slots = slots_of(info);
+    tools_seen = get_num_of_enabled_tools();
+    const bool connecting = map_offered && tools_seen <= 1;
 #if HAS_MMU2()
     left = left_with_joins(slots, info.used); // les relais comptent : le contrôle de Prusa, au départ, les additionne aussi
 #endif
@@ -1988,7 +2005,7 @@ void ScreenPreview::fill_slots() {
         const uint8_t k = model.slot_count++;
         const uint8_t s = slots[t];
         const Slot slot = Slot::read(s);
-        if (get_num_of_enabled_tools() <= 1) {
+        if (tools_seen <= 1) {
             strlcpy(slot_labels[k].data(), slot.material.data(), slot_labels[k].size()); // PAGES-17 : seule bobine, comme l'accueil
         } else if (used > model.slot_rows) {
             snprintf(slot_labels[k].data(), slot_labels[k].size(), "%d %s", s + 1, slot.material.data()); // deux colonnes : « 7 PLA »
@@ -2001,10 +2018,10 @@ void ScreenPreview::fill_slots() {
         }
         // PAGES-11 : une autre matière que celle du fichier (son alerte ne tient pas toujours)
 #if HAS_MMU2() // F13 : poids des bobines du MMU ; ou une autre couleur que celle du fichier
-        const bool low = other_material(info, t, slot) || (slot.look.filament && short_of(t))
+        const bool low = other_material(info, t, slot, connecting) || (slot.look.filament && short_of(t))
             || spool_assign::wrong_colour(info.tool(t), spool_assign::read_spool(s));
 #else
-        const bool low = other_material(info, t, slot);
+        const bool low = other_material(info, t, slot, connecting);
 #endif
         model.slots[k] = { .look = slot.look, .file = info.colours[t], .label = ui::raw(slot_labels[k].data()), .grams = ui::raw(slot_grams[k].data()), .low = low };
     }
@@ -2057,6 +2074,8 @@ void ScreenPreview::fill_alerts() {
     int wrong_colour = -1; ///< la bonne matière, pas la couleur du fichier : l'impression part quand même
 #endif
     Slot mismatch_slot;
+    const bool single = get_num_of_enabled_tools() <= 1; // une seule bobine : pas de numéro (audit du 22/12, n° 78)
+    const bool connecting = map_offered && single;
     const PresetValues preset = preset_values(info, slots);
     for (uint8_t t = 0; t < print_info::max_tools; ++t) {
         if (!info.is_used(t)) {
@@ -2073,7 +2092,7 @@ void ScreenPreview::fill_alerts() {
             wrong_colour = t;
         }
 #endif
-        if (mismatch < 0 && other_material(info, t, slot)) {
+        if (mismatch < 0 && other_material(info, t, slot, connecting)) {
             mismatch = t;
             mismatch_slot = slot;
         }
@@ -2093,13 +2112,35 @@ void ScreenPreview::fill_alerts() {
     StringViewUtf8Parameters<32> plate_params;
     string_view_utf8 warnings[5];
     int count = 0;
+    // Une page sans durée ni bobines dit pourquoi (audit du 22/12, n° 76)
+    const char *no_info = nullptr;
+    if (unread && transfers::Monitor::instance.id()) {
+        no_info = N_("USB drive busy: upload in progress");
+    } else if (unread) {
+        no_info = N_("USB drive busy: print in progress");
+    } else if (unreadable) {
+        no_info = N_("This file cannot be read");
+    }
+    if (no_info) {
+        warnings[count++] = _(no_info);
+    }
     if (shortage >= 0) {
-        warnings[count++] = _("Slot %d: %d g needed, about %d g left").formatted(shortage_params, slots[shortage] + 1, int(std::lround(info.grams[shortage])), int(left[slots[shortage]]));
+        const int needed = int(std::lround(info.grams[shortage])), remaining = int(left[slots[shortage]]);
+        warnings[count++] = single ? _("%d g needed, about %d g left").formatted(shortage_params, needed, remaining)
+                                   : _("Slot %d: %d g needed, about %d g left").formatted(shortage_params, slots[shortage] + 1, needed, remaining);
     }
     if (mismatch >= 0) {
         // La matière de la bobine posée sur l'emplacement, pas ce qui est dans la buse (« chargé » se lisait ainsi, 25/11)
-        warnings[count++] = (HAS_TOOLCHANGER() ? _("Head %d: %s in the file, %s spool") : _("Slot %d: %s in the file, %s spool")) // INDX : têtes (IF-05)
-                                .formatted(mismatch_params, slots[mismatch] + 1, info.types[mismatch].data(), mismatch_slot.material.data());
+        const int number = slots[mismatch] + 1;
+        const char *const asked = info.types[mismatch].data();
+        const char *const spool = mismatch_slot.material.data();
+        if (!mismatch_slot.look.filament) {
+            warnings[count++] = single ? _("%s in the file, no spool").formatted(mismatch_params, asked)
+                                       : (HAS_TOOLCHANGER() ? _("Head %d: %s in the file, no spool") : _("Slot %d: %s in the file, no spool")).formatted(mismatch_params, number, asked);
+        } else {
+            warnings[count++] = single ? _("%s in the file, %s spool").formatted(mismatch_params, asked, spool)
+                                       : (HAS_TOOLCHANGER() ? _("Head %d: %s in the file, %s spool") : _("Slot %d: %s in the file, %s spool")).formatted(mismatch_params, number, asked, spool); // INDX : têtes (IF-05)
+        }
     }
 #if HAS_MMU2()
     else if (wrong_colour >= 0) {
@@ -2107,18 +2148,21 @@ void ScreenPreview::fill_alerts() {
         std::array<char, 24> spool_text;
         atelier::family_name(colour, info.tool(wrong_colour).family);
         atelier::spool_name(spool_text, FilamentType::for_tool(VirtualToolIndex::from_raw(slots[wrong_colour])));
-        warnings[count++] = _("Slot %d: %s requested, %s spool").formatted(mismatch_params, slots[wrong_colour] + 1, colour.data(), spool_text.data());
+        warnings[count++] = single ? _("%s requested, %s spool").formatted(mismatch_params, colour.data(), spool_text.data())
+                                   : _("Slot %d: %s requested, %s spool").formatted(mismatch_params, slots[wrong_colour] + 1, colour.data(), spool_text.data());
     }
 #endif
 #if HAS_LOADCELL() && HAS_MMU2()
     if (too_cold >= 0) {
-        warnings[count++] = _("Slot %d: %d° requested, measured minimum %d°").formatted(cold_params, slots[too_cold] + 1, int(preset.nozzle[too_cold]), int(calib::record(slots[too_cold]).min_temperature));
+        const int nozzle = int(preset.nozzle[too_cold]), minimum = int(calib::record(slots[too_cold]).min_temperature);
+        warnings[count++] = single ? _("%d° requested, measured minimum %d°").formatted(cold_params, nozzle, minimum)
+                                   : _("Slot %d: %d° requested, measured minimum %d°").formatted(cold_params, slots[too_cold] + 1, nozzle, minimum);
     }
 #endif
     // OneDrop3D (08/12) : le lit qu'un plateau froid impose, autre que celui du fichier (en dernier). Le plateau posé
     // lui-même est sur la ligne « Plateau » (08/12 la nuit) : plus d'alerte pour lui seul
     int16_t bed = preset.bed; ///< celle du préréglage, si le plateau ne la baisse pas
-    if (const plate::Id pid = plate::current(); pid != plate::Id::prusa) {
+    if (const plate::Id pid = plate::current(); pid != plate::Id::prusa && !no_info) {
         std::array<plate::Material, print_info::max_tools> used {};
         size_t n = 0;
         for (uint8_t t = 0; t < print_info::max_tools; ++t) {
@@ -2134,7 +2178,7 @@ void ScreenPreview::fill_alerts() {
             bed = 0;
         }
     }
-    const int alerts = count; // les vraies alertes ; le préréglage, après elles, n'en est pas une
+    const int alerts = no_info ? 0 : count; // les vraies alertes (avec son) ; « illisible » et le préréglage n'en sont pas
     // Pas une alerte (pas de son) : ce que les préréglages prioritaires remplacent dans le fichier,
     // « Préréglage : Buse 215°, Plateau 55°, Chambre 30° »
     std::array<char, 88> preset_text {};
@@ -2191,6 +2235,7 @@ void ScreenPreview::fill_alerts() {
 }
 
 void ScreenPreview::fill_options() {
+    duration[0] = '\0';
     if (info.seconds) {
         // PAGES-6 : la durée suit la vitesse choisie, comme le temps restant de l'écran Impression ; « ~ » en mode rapide (n° 16)
         const uint16_t percent = speed_mode::percent(speed_choice);
@@ -2212,6 +2257,13 @@ void ScreenPreview::fill_options() {
 }
 
 void ScreenPreview::update_buttons() {
+    // Le MMU a répondu (ou s'est tu) depuis que les bobines sont montrées : les emplacements du départ changent (audit du
+    // 22/12, n° 75)
+    if (!model.pen && get_num_of_enabled_tools() != tools_seen) {
+        fill_slots();
+        fill_alerts();
+        mark(preview::upper());
+    }
     const bool printing = marlin_client::is_printing(); // NAV-14 : éteint par l'impression, un toucher le dit
     model.can_print = can_print();
     const char *const usb = printing ? ui::why::printing : !marlin_vars().media_inserted ? ui::why::insert_usb
@@ -2296,9 +2348,11 @@ void ScreenPreview::windowEvent(window_t *sender, GUI_event_t event, void *param
         update_buttons();
     }
     if (event == GUI_event_t::LOOP && !GetFirstDialog()) {
-        if (unread && !print_uses_usb() && !sleep::screen_off()) {
+        // Clé changée : un fichier renvoyé sous le même nom ou effacé par le réseau, ou la clé remise (audit du 22/12, n° 18)
+        if (!print_uses_usb() && !sleep::screen_off() && (unread || usb_mount() != read_mount || usb_changes() != read_changes)) {
             // PAGES-7 : ouvert pendant un envoi ou une impression, la clé est libre maintenant. Une seule fois (load_info) : un
             // fichier illisible reste vide. Sur place : la vitesse et le maillage choisis restent
+            follow_key();
             load_info();
             if (model.pen) {
                 zones[PreviewModel::tag_print].SetFocus(); // l'option qui l'avait est cachée

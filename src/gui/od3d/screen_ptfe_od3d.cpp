@@ -166,6 +166,8 @@ void MI_PTFE_RESULT::show() {
 }
 
 ScreenPtfe::ScreenPtfe()
-    : BasicScreenMenu(_("Front PTFE Length")) {}
+    : BasicScreenMenu(_("Front PTFE Length")) {
+    ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure (audit du 22/12, n° 28)
+}
 
 } // namespace od3d

@@ -10259,7 +10259,7 @@ msgstr "Krok"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "tap: go there"
-msgstr "klepnutím: přejet"
+msgstr "klepni: přejet"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "Not while printing."
@@ -11437,14 +11437,6 @@ msgid ""
 msgstr "Je podložka prázdná a čistá? Každý test tiskne na vlastním místě."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid ""
-"The bed is full of test prints. Remove them and put the clean sheet back, "
-"then Continue."
-msgstr ""
-"Podložka je plná zkušebních výtisků. Odstraňte je, vraťte čistý plát"
-" a pokračujte."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Yes"
 msgstr "Ano"
 
@@ -11898,10 +11890,6 @@ msgid "Measured"
 msgstr "Měřeno"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
-msgid "Prusa model"
-msgstr "Model Prusa"
-
-#: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Saved"
 msgstr "Uloženo"
 
@@ -11962,10 +11950,6 @@ msgid "Measured slope:"
 msgstr "Sklon měřený:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Prusa model:"
-msgstr "Model Prusa:"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "At 250°C vs Prusa:"
 msgstr "Při 250°C vs Prusa:"
 
@@ -12008,14 +11992,6 @@ msgstr "Skok uložen: %s mm/s. Odstraňte vytlačený filament."
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Stalled from the first step: nothing saved. Check the extruder."
 msgstr "Zasekl se od prvního kroku: nic uloženo. Zkontrolujte extruder."
-
-#: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid ""
-"Faster prints, not finer ones. For a fine part, keep Prusa's value (Clear). "
-"Measure: jumps at the purge spot, ~60 mm, 1 min."
-msgstr ""
-"Rychlejší tisk, ne hezčí. Pro hezký díl ponechte hodnotu Prusa"
-" (Smazat). Měření: skoky na místě čištění, ~60 mm, 1 min."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid ""
@@ -12217,10 +12193,6 @@ msgstr "Cívka předzavedená v MMU"
 msgid "Accelerometer"
 msgstr "Akcelerometr"
 
-#: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Forget the measured values of this spool?"
-msgstr "Zapomenout změřené hodnoty této cívky?"
-
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Nothing to calibrate. Touch a test to add it."
 msgstr "Není co kalibrovat. Klepnutím přidejte test."
@@ -12306,10 +12278,6 @@ msgid "Holding %d°C, fan at 100%%: fan losses"
 msgstr "Držím %d°C, vent. 100%%: ztráty ventilátorem"
 
 #: src/feature/od3d/live_od3d.hpp
-msgid "Test line %d/%d, K = 0.%03d"
-msgstr "Zkušební čára %d/%d, K = 0.%03d"
-
-#: src/feature/od3d/live_od3d.hpp
 msgid "Loading slot %d into the nozzle"
 msgstr "Zavádění slotu %d do trysky"
 
@@ -12340,10 +12308,6 @@ msgstr "Změřeno: doba náběhu %d ms"
 #: src/feature/od3d/live_od3d.hpp
 msgid "Unloading: this test needs an empty nozzle"
 msgstr "Vyjímání: test chce prázdnou trysku"
-
-#: src/feature/od3d/live_od3d.hpp
-msgid "You may leave this screen: the pill shows the progress."
-msgstr "Obrazovku můžete opustit: průběh je vidět nahoře."
 
 #: src/feature/od3d/nozzle_expansion_od3d.cpp
 msgid "Nozzle cleaning at %d°C on the front strip"
@@ -12399,7 +12363,7 @@ msgstr "Hlava v klidu: šum akcelerometru"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: short moves at %d mm/s2, ringing after the stop"
-msgstr "Osa %c: krátké pohyby při %d mm/s2, zvlnění po zastavení"
+msgstr "Osa %c při %d mm/s2: kmitání po zastavení"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Measured: axis %c up to %d mm/s2"
@@ -12407,19 +12371,19 @@ msgstr "Změřeno: osa %c až %d mm/s2"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Print fan alone at %d%%: vibration at its speed"
-msgstr "Ventilátor tisku sám na %d%%: vibrace při jeho otáčkách"
+msgstr "Jen ventilátor tisku na %d%%: vibrace"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Hotend fan alone at %d%%: vibration at its speed"
-msgstr "Ventilátor hotendu sám na %d%%: vibrace při jeho otáčkách"
+msgstr "Jen ventilátor hotendu na %d%%: vibrace"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Chamber fan 1 alone at %d%%: vibration at its speed"
-msgstr "Ventilátor komory 1 sám na %d%%: vibrace při jeho otáčkách"
+msgstr "Jen ventilátor komory 1 na %d%%: vibrace"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Chamber fan 2 alone at %d%%: vibration at its speed"
-msgstr "Ventilátor komory 2 sám na %d%%: vibrace při jeho otáčkách"
+msgstr "Jen ventilátor komory 2 na %d%%: vibrace"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "All fans off, waiting for them to stop"
@@ -12627,7 +12591,7 @@ msgstr "Hlava v klidu: gravitace a šum akcelerometru"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: short moves, which accelerometer axis sees them"
-msgstr "Osa %c: krátké pohyby, kterou osou je akcelerometr vidí"
+msgstr "Osa %c: krátké pohyby, kterou osu vidí senzor"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Tilt %d deg, X %d%%, Y %d%%"
@@ -13275,14 +13239,6 @@ msgstr "V paměti tiskárny není pro tento obrázek dost místa."
 msgid "Writing to the printer memory failed. The previous image is kept."
 msgstr "Zápis do paměti tiskárny selhal. Předchozí obrázek zůstává."
 
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "No custom startup image: the printer shows its original screen."
-msgstr "Žádný vlastní úvodní obrázek: tiskárna ukazuje původní obrazovku."
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "Original startup image restored."
-msgstr "Původní úvodní obrázek obnoven."
-
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "Prusa (original)"
 msgstr "Prusa (původní)"
@@ -13752,27 +13708,12 @@ msgstr ""
 "Nejdříve ho vyjměte."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
-#, c-format
-msgid "The drawing is %d mm too high. The pen cannot reach it."
-msgstr "Kresba je o %d mm příliš vysoko. Pero tam nedosáhne."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-#, c-format
-msgid "The drawing is %d mm out of the pen's reach."
-msgstr "Kresba je %d mm mimo dosah pera."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "The disc is not where expected. Check the base, then try again."
 msgstr "Kotouč není na svém místě. Zkontrolujte základnu a opakujte."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "The pen does not stick out enough. Pull it out 10 mm, then try again."
 msgstr "Pero nevyčnívá dost. Povytáhněte ho o 10 mm a opakujte."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-#, c-format
-msgid "The pen sticks out %d mm. This drawing needs %d. Pull the pen out."
-msgstr "Pero vyčnívá %d mm. Tato kresba potřebuje %d. Povytáhněte pero."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "The pen sticks out too far. Push it back up."
@@ -13807,10 +13748,6 @@ msgstr ""
 "Automatické nastavení.\n"
 "Hrot ťuká na kotouč, asi minutu.\n"
 "Fix ho může označit: to je normální."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-msgid "Setting to be redone."
-msgstr "Nastavení znovu."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "By hand"
@@ -14437,10 +14374,6 @@ msgstr "Tření zapsáno: %d"
 msgid "I hear rubbing"
 msgstr "Slyším tření"
 
-#: src/gui/od3d/page_mmu_rub_od3d.cpp
-msgid "Stop the test"
-msgstr "Zastavit"
-
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Stop: at the end of the cycle."
 msgstr "Stop: na konci cyklu."
@@ -14900,15 +14833,6 @@ msgstr "Roztaž."
 msgid "Calib."
 msgstr "Kalib."
 
-msgid ""
-"The printer does not talk to the MMU during its USB update: no filament "
-"would be loaded. Reopen that screen from the header, press ABORT, then "
-"print again."
-msgstr ""
-"Tiskárna s MMU během její USB aktualizace nekomunikuje: žádný"
-" filament by se nezavedl. Otevřete tu obrazovku znovu ze záhlaví,"
-" stiskněte ZRUŠIT a spusťte tisk znovu."
-
 msgid "Unlock the printer"
 msgstr "Zrušit omezení"
 
@@ -15066,10 +14990,6 @@ msgstr "250°C: %+.1f um"
 msgid "Hyst. %.1f um"
 msgstr "Hyst. %.1f um"
 
-#: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
-msgid "Go back to Prusa's model? The measured expansion and the saved bed mesh are forgotten."
-msgstr "Vrátit se k modelu Prusa? Změřené roztažení a uložená mapa podložky se zapomenou."
-
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
 msgid "Confidence %d%%"
@@ -15150,9 +15070,6 @@ msgstr ""
 "Slot %d: %d g\n"
 "dochází"
 
-msgid "Go back to Prusa's damping? The measured damping is forgotten."
-msgstr "Vrátit se k tlumení Prusa? Změřené tlumení se zapomene."
-
 msgid "Reset the XY correction to zero? The test piece must be printed and measured again."
 msgstr "Vynulovat korekci XY? Zkušební díl bude nutné znovu vytisknout a změřit."
 
@@ -15198,10 +15115,6 @@ msgstr "práh"
 msgid "result"
 msgstr "výsledek"
 
-#: src/gui/od3d/page_calibrations_od3d.cpp
-msgid "line"
-msgstr "přímka"
-
 #: src/gui/od3d/atelier_od3d.cpp
 #, c-format
 msgid "gray %s"
@@ -15238,10 +15151,6 @@ msgstr "Soubory motivů .od3t vložte do složky OD3D_THEMES na USB disku."
 #: src/marlin_stubs/M2020_od3d.cpp
 msgid "Pen file not recognized."
 msgstr "Soubor nerozpoznán."
-
-#: src/marlin_stubs/M2020_od3d.cpp
-msgid "Door Sensor is on: pen mode needs the door open. Turn it off in Settings > Prusa functions."
-msgstr "Senzor dvířek je zapnutý: pero vyžaduje otevřená dvířka. Vypněte ho v Nastavení > Funkce Prusa."
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "Prusa speed kept"
@@ -15565,13 +15474,6 @@ msgstr ""
 "Ventilátory komory\n"
 "řízené ručně"
 
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid ""
-"Remove your startup image? The printer shows its original screen again."
-msgstr ""
-"Odstranit vlastní úvodní obrázek? Tiskárna bude opět zobrazovat původní "
-"obrazovku."
-
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid "Reset the whole preset to the Prusa values? Your values are lost."
 msgstr "Vrátit celou předvolbu na hodnoty Prusa? Vaše hodnoty se ztratí."
@@ -15662,16 +15564,6 @@ msgstr ""
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid ""
-"The head is free. Push it gently by hand to the wiper, then take your hand "
-"out. The bed goes down, the printer measures where the head was and brings "
-"it back there. Is the head in place?"
-msgstr ""
-"Hlava je volná. Jemně ji rukou posuňte ke stírači a ruku vytáhněte. Podložka"
-" sjede dolů, tiskárna změří, kde hlava byla, a vrátí ji tam. Je hlava na "
-"místě?"
-
-#: src/gui/od3d/screen_wiper_od3d.cpp
-msgid ""
 "Save corner 1\n"
 "Where the nozzle arrives"
 msgstr ""
@@ -15736,11 +15628,11 @@ msgstr "Bez polohy"
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid "Print too tall"
-msgstr "Moc vysoký"
+msgstr "Díl je vysoký"
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid "Print too close"
-msgstr "Moc blízko"
+msgstr "Díl je blízko"
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid "Not homed"
@@ -15753,3 +15645,473 @@ msgstr "Výtisk na podložce by narazil do hlavy. Je podložka prázdná?"
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Careful\n100%, cleaner walls"
 msgstr "Pečlivý\n100%, čistší stěny"
+
+#: src/gui/od3d/screen_spool_od3d.cpp
+#, c-format
+msgid "Spool %d is unloaded first. Then push the filament into input %d."
+msgstr "Nejprve se vyloží cívka %d. Pak zasuňte filament do vstupu %d."
+
+#: src/gui/screen/screen_print_preview.cpp
+msgid ""
+"The printer does not talk to the MMU during its USB update. Press ABORT, "
+"reopen that screen from the header, press Finish, then print again."
+msgstr ""
+"Tiskárna s MMU během její USB aktualizace nekomunikuje. Stiskněte ZRUŠIT, "
+"otevřete tu obrazovku znovu ze záhlaví, stiskněte Konec a spusťte tisk "
+"znovu."
+
+#: src/gui/od3d/screen_damping_od3d.cpp
+msgid ""
+"Outside 0.05 to 0.15: nothing to apply. Check the accelerometer, then "
+"measure again."
+msgstr ""
+"Mimo 0,05 až 0,15: nelze použít. Zkontrolujte akcelerometr a změřte znovu."
+
+#: src/gui/od3d/screen_damping_od3d.cpp
+msgid ""
+"No clear peak: nothing to apply. Check the accelerometer, then measure "
+"again."
+msgstr ""
+"Žádná zřetelná špička: nelze použít. Zkontrolujte akcelerometr a změřte "
+"znovu."
+
+#: src/gui/od3d/screen_damping_od3d.cpp
+msgid "Go back to Prusa's damping? The measured damping is no longer used."
+msgstr "Vrátit se k tlumení Prusa? Změřené tlumení se už nepoužije."
+
+#: src/gui/od3d/screen_mmu_usb_od3d.cpp
+msgid "The MMU does not respond. Close, then do the installation again."
+msgstr "MMU neodpovídá. Zavřete a spusťte instalaci znovu."
+
+#: src/gui/od3d/screen_mmu_speed_od3d.cpp
+msgid "Go back to Prusa's speed? The measured speed is forgotten."
+msgstr "Vrátit se k rychlosti Prusa? Změřená rychlost se zapomene."
+
+#: src/gui/od3d/screen_mpc_od3d.cpp
+msgid "Model saved and in use"
+msgstr "Model uložen a používán"
+
+#: src/gui/od3d/screen_mpc_od3d.cpp
+msgid "The nozzle heats up to 200 °C for about 12 min. Is the bed clear?"
+msgstr "Tryska se zahřeje na 200 °C, asi 12 min. Je podložka volná?"
+
+#: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
+msgid ""
+"Saved, but Z will not follow it: \"Nozzle expansion\" is off. The saved bed "
+"mesh is cleared."
+msgstr ""
+"Uloženo, ale Z se tím neřídí: \"Roztažení trysky\" je vypnuté. Uložená mapa "
+"podložky je smazána."
+
+#: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
+msgid ""
+"\"Nozzle expansion\" is off: Z will not follow the result. Unload the "
+"filament, clear the bed. Probes up to 260°C. Start?"
+msgstr ""
+"\"Roztažení trysky\" je vypnuté: Z se výsledkem nebude řídit. Vyjměte "
+"filament, uvolněte podložku. Měří až do 260°C. Spustit?"
+
+#: src/gui/od3d/screen_e_jump_od3d.cpp
+msgid "set by the file"
+msgstr "dle souboru"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Forget the measured PA of this spool?"
+msgstr "Zapomenout změřené PA této cívky?"
+
+#: src/gui/od3d/screen_spool_calib_od3d.cpp
+msgid "Forget the measured min. temperature of this spool?"
+msgstr "Zapomenout změřenou min. teplotu této cívky?"
+
+#: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
+msgid ""
+"Go back to Prusa's value? The measured expansion and the saved bed mesh are "
+"forgotten."
+msgstr ""
+"Vrátit se k hodnotě Prusa? Změřené roztažení a uložená mapa podložky se "
+"zapomenou."
+
+#: src/gui/od3d/screen_e_jump_od3d.cpp
+msgid ""
+"Go back to Prusa's value? The measured acceleration of this spool is "
+"forgotten."
+msgstr "Vrátit se k hodnotě Prusa? Změřené zrychlení této cívky se zapomene."
+
+#: src/gui/od3d/screen_e_jump_od3d.cpp
+msgid ""
+"Faster prints, not finer ones. For a fine part, stay on the Prusa value. "
+"Measure: jumps at the purge spot, ~60 mm, 1 min."
+msgstr ""
+"Rychlejší tisk, ne hezčí. Pro hezký díl ponechte hodnotu Prusa. Měření: "
+"skoky na místě čištění, ~60 mm, 1 min."
+
+#: src/gui/od3d/page_calibrations_od3d.cpp
+msgid "requested"
+msgstr "žádáno"
+
+#: src/gui/od3d/page_calibrations_od3d.cpp
+msgid "kept"
+msgstr "drží"
+
+#: src/gui/od3d/screen_e_jump_od3d.cpp
+msgid ""
+"Clear bed? The nozzle heats up, the printer homes if needed and purges about"
+" 60 mm of filament (1 min). Start?"
+msgstr ""
+"Podložka volná? Tryska se zahřeje, případně proběhne homing a vytlačí se asi"
+" 60 mm filamentu (1 min). Spustit?"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Other nozzle/type"
+msgstr "Jiná tryska/typ"
+
+#: src/feature/od3d/pa_od3d.cpp
+#, c-format
+msgid "Test line %d/%d, K = 0.%04d"
+msgstr "Zkušební čára %d/%d, K = 0.%04d"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "%d g needed, about %d g left"
+msgstr "Potřeba %d g, zbývá asi %d g"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "%s in the file, no spool"
+msgstr "%s v souboru, žádná cívka"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Slot %d: %s in the file, no spool"
+msgstr "Slot %d: %s v souboru, žádná cívka"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Head %d: %s in the file, no spool"
+msgstr "Nástroj %d: %s v souboru, žádná cívka"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "%s in the file, %s spool"
+msgstr "%s v souboru, cívka %s"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "%s requested, %s spool"
+msgstr "Žádáno %s, vloženo %s"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "%d° requested, measured minimum %d°"
+msgstr "Žádáno %d°, změřené minimum %d°"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "USB drive busy: upload in progress"
+msgstr "USB disk pracuje: nahrávání"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "USB drive busy: print in progress"
+msgstr "USB disk pracuje: tisk"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "This file cannot be read"
+msgstr "Soubor nelze přečíst"
+
+#: src/gui/od3d/screen_music_od3d.cpp
+msgid "Homing impossible"
+msgstr "Homing nelze"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+#, c-format
+msgid "Not imported: %d. Remove the added files from the folder."
+msgstr "Neimportováno: %d. Odstraňte ze složky už přidané soubory."
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "File unreadable: is the USB drive plugged in?"
+msgstr "Soubor nelze číst: je USB disk připojen?"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid ""
+"Import? This can take a minute. Please wait: the screen does not move "
+"meanwhile."
+msgstr ""
+"Importovat? Může to trvat minutu. Čekejte prosím, obrazovka mezitím stojí."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"No custom startup image: the printer shows the theme image, or the Prusa "
+"screen with the Classic theme."
+msgstr ""
+"Žádný vlastní úvodní obrázek: tiskárna ukazuje obrázek motivu, v motivu "
+"Klasický obrazovku Prusa."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Remove your startup image? The printer shows the theme image again, or the "
+"Prusa screen with the Classic theme."
+msgstr ""
+"Odstranit vlastní úvodní obrázek? Vrátí se obrázek motivu, v motivu Klasický"
+" obrazovka Prusa."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Custom startup image removed."
+msgstr "Vlastní obrázek odstraněn."
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Stealth mode keeps\n"
+"its own limits"
+msgstr ""
+"Režim Stealth má\n"
+"vlastní limity"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Extraction by hand:\n"
+"set it to Auto"
+msgstr ""
+"Ruční odtah:\n"
+"nastavte Auto"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid ""
+"The bed is full of test prints. Careful: the nozzle and the bed are hot. "
+"Remove the prints and put the clean sheet back, then Continue."
+msgstr ""
+"Podložka je plná zkušebních výtisků. Pozor: tryska a podložka jsou horké. "
+"Odstraňte výtisky, vraťte čistý plát, pak Pokračovat."
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid "You may leave: the pill shows the progress."
+msgstr "Můžete odejít: průběh je vidět nahoře."
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Run the\n"
+"measurement again"
+msgstr ""
+"Spusťte měření\n"
+"znovu"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Outside the limits\n"
+"0.05 to 0.15"
+msgstr ""
+"Mimo meze:\n"
+"0,05 až 0,15"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Flexible filament:\n"
+"not measured"
+msgstr ""
+"Pružný filament:\n"
+"neměří se"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Only with the MPC\n"
+"regulation"
+msgstr ""
+"Jen s regulací\n"
+"MPC"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"MMU turned off\n"
+"in Settings"
+msgstr ""
+"MMU vypnuta\n"
+"v Nastavení"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"This step cannot\n"
+"be cancelled"
+msgstr ""
+"Tento krok nelze\n"
+"zrušit"
+
+#: src/gui/od3d/accelerometer_guide_od3d.cpp
+msgid ""
+"Is the accelerometer removed from the nozzle? It must not heat, print or "
+"touch the bed with it."
+msgstr ""
+"Je akcelerometr sundán z trysky? S ním nesmí hřát, tisknout ani se dotknout "
+"podložky."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"The motors are off. Push the head gently to the wiper, then take your hand "
+"out. Is it in place?"
+msgstr ""
+"Motory jsou vypnuté. Jemně posuňte hlavu ke stírači, pak dejte ruku pryč. Je"
+" na místě?"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Save the wiper position first."
+msgstr "Nejprve uložte polohu stírače."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Save both corners first, then put the nozzle between them. Four rows at "
+"most."
+msgstr ""
+"Nejprve uložte oba rohy, pak dejte trysku mezi ně. Nejvýše čtyři řady."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "The printer did not find the head. Place it again."
+msgstr "Tiskárna nenašla hlavu. Umístěte ji znovu."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "The action did not finish. Try again."
+msgstr "Akce se nedokončila. Zkuste to znovu."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Is the Prusa brush removed? If not, answer No: Prusa still uses it at the "
+"start of each print."
+msgstr ""
+"Je kartáč Prusa odstraněn? Pokud ne, odpovězte Ne: Prusa ho stále používá na"
+" začátku každého tisku."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Saving a corner forgets the saved rows. Continue?"
+msgstr "Uložením rohu se zapomenou uložené řady. Pokračovat?"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Forget the saved rows?"
+msgstr "Zapomenout uložené řady?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc badly measured.\n"
+"Ok tries again."
+msgstr ""
+"Kotouč špatně změřen.\n"
+"Ok: nový pokus."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Drawing finished.\n"
+"Remove the pen screw."
+msgstr ""
+"Kreslení hotovo.\n"
+"Vyjměte šroub pera."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Force sensor silent: drawing stopped."
+msgstr "Senzor síly mlčí: kreslení zastaveno."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Force sensor silent: drawing stopped.\n"
+"Remove the pen."
+msgstr ""
+"Senzor síly mlčí: kreslení zastaveno.\n"
+"Vyjměte pero."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Same base, new sheet?\n"
+"X and Y home again, no bed measurement."
+msgstr ""
+"Stejná základna, nový papír?\n"
+"Homing X a Y znovu, bez měření podložky."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Screw removed"
+msgstr "Šroub vyjmut"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"The drawing is %d mm out of the pen's reach.\n"
+"Move it in the slicer, then start again."
+msgstr ""
+"Kresba je %d mm mimo dosah pera.\n"
+"Posuňte ji ve sliceru a spusťte znovu."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"The drawing is %d mm too high for the pen.\n"
+"Move it in the slicer, then start again."
+msgstr ""
+"Kresba je o %d mm moc vysoko pro pero.\n"
+"Posuňte ji ve sliceru a spusťte znovu."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The head is moving.\n"
+"Keep your hands away."
+msgstr ""
+"Hlava se pohybuje.\n"
+"Nesahejte do tiskárny."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "The pen sticks out %d mm. This drawing needs %d. Pull it out further."
+msgstr "Pero vyčnívá %d mm. Tato kresba potřebuje %d. Povytáhněte ho víc."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Too much pressure: %d g.\n"
+"The tip was raised.\n"
+"Setting by hand."
+msgstr ""
+"Příliš velký tlak: %d g.\n"
+"Hrot byl zvednut.\n"
+"Nastavení ručně."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid ""
+"Door Sensor is on: pen mode needs the door open. Turn it off in Settings > "
+"Print jobs > Printer Functions."
+msgstr ""
+"Senzor dvířek je zapnutý: pero vyžaduje otevřená dvířka. Vypněte ho v "
+"Nastavení > Tisk > Funkce tiskárny."
+
+#: src/gui/od3d/screen_mmu_usb_od3d.cpp
+msgid ""
+"MMU USB update in progress: this test would cut the MMU power. Finish the "
+"update first."
+msgstr ""
+"Probíhá USB aktualizace MMU: test by jí vypnul napájení. Nejprve ji "
+"dokončete."
+
+#: src/gui/od3d/screen_update_od3d.cpp
+msgid ""
+"Installation\n"
+"cancelled"
+msgstr ""
+"Instalace\n"
+"zrušena"
+
+#: src/gui/od3d/screen_update_od3d.cpp
+#, c-format
+msgid ""
+"Version %s\n"
+"Waits for a free printer; tap: cancel"
+msgstr ""
+"Verze %s\n"
+"Čeká na tiskárnu; klepnutí: zrušit"
+
+#: src/gui/od3d/screen_update_od3d.cpp
+#, c-format
+msgid ""
+"Version %s\n"
+"Waits until it is cold; tap: cancel"
+msgstr ""
+"Verze %s\n"
+"Čeká na vychladnutí; klepnutí: zrušit"
+
+#: src/gui/od3d/accelerometer_guide_od3d.cpp
+msgid ""
+"Remove the\n"
+"accelerometer"
+msgstr ""
+"Sundejte\n"
+"akcelerometr"

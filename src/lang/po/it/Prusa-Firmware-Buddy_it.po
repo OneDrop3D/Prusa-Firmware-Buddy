@@ -4970,7 +4970,7 @@ msgstr "La MMU non risponde. Controlla il cablaggio e i connettori."
 
 #: src/gui/MItem_mmu.cpp:292
 msgid "MMU off"
-msgstr "MMU off"
+msgstr "MMU disattivato"
 
 #: tmp_error_headers/error_list_mmu.hpp:235
 msgid ""
@@ -11656,14 +11656,6 @@ msgid ""
 msgstr "Piano vuoto e pulito? Ogni test stampa nel suo posto sul piano."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid ""
-"The bed is full of test prints. Remove them and put the clean sheet back, "
-"then Continue."
-msgstr ""
-"Il piano è pieno di stampe di test. Rimuovile e rimetti la piastra pulita, "
-"poi Continua."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Yes"
 msgstr "Sì"
 
@@ -12130,10 +12122,6 @@ msgid "Measured"
 msgstr "Misurata"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
-msgid "Prusa model"
-msgstr "Modello Prusa"
-
-#: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Saved"
 msgstr "Salvata"
 
@@ -12194,10 +12182,6 @@ msgid "Measured slope:"
 msgstr "Pendenza misur.:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Prusa model:"
-msgstr "Modello Prusa:"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "At 250°C vs Prusa:"
 msgstr "A 250°C vs Prusa:"
 
@@ -12240,10 +12224,6 @@ msgstr "Salto sicuro salvato: %s mm/s. Rimuovi il filamento spurgato."
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Stalled from the first step: nothing saved. Check the extruder."
 msgstr "Bloccato dal primo gradino: nulla salvato. Controlla l'estrusore."
-
-#: src/gui/od3d/screen_e_jump_od3d.cpp
-msgid "Faster prints, not finer ones. For a fine part, keep Prusa's value (Clear). Measure: jumps at the purge spot, ~60 mm, 1 min."
-msgstr "Più veloce, non più bello. Per un pezzo bello, tieni il valore Prusa (Elimina). Misura: salti allo spurgo, ~60 mm, 1 min."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid ""
@@ -12446,10 +12426,6 @@ msgstr "Bobina precaricata nell'MMU"
 msgid "Accelerometer"
 msgstr "Accelerometro"
 
-#: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Forget the measured values of this spool?"
-msgstr "Dimenticare i valori misurati di questa bobina?"
-
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Nothing to calibrate. Touch a test to add it."
 msgstr "Niente da calibrare. Tocca un test per aggiungerlo."
@@ -12536,10 +12512,6 @@ msgid "Holding %d°C, fan at 100%%: fan losses"
 msgstr "Mantengo %d°C, ventola al 100%%: perdite ventola"
 
 #: src/feature/od3d/live_od3d.hpp
-msgid "Test line %d/%d, K = 0.%03d"
-msgstr "Linea di test %d/%d, K = 0.%03d"
-
-#: src/feature/od3d/live_od3d.hpp
 msgid "Loading slot %d into the nozzle"
 msgstr "Caricamento slot %d nell'ugello"
 
@@ -12557,7 +12529,7 @@ msgstr "Carico e scarico MMU %d/%d a %d mm/s"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "MMU pushes slot %d to the head sensor and back"
-msgstr "L'MMU spinge lo slot %d al sensore della testina e torna"
+msgstr "Slot %d: filamento alla testina e ritorno"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Print fan off, then 100%%: spin-up timed"
@@ -12570,10 +12542,6 @@ msgstr "Misurato: tempo di salita %d ms"
 #: src/feature/od3d/live_od3d.hpp
 msgid "Unloading: this test needs an empty nozzle"
 msgstr "Scarico: questo test richiede l'ugello vuoto"
-
-#: src/feature/od3d/live_od3d.hpp
-msgid "You may leave this screen: the pill shows the progress."
-msgstr "Puoi lasciare questa schermata: la pillola mostra l'avanzamento."
 
 #: src/feature/od3d/nozzle_expansion_od3d.cpp
 msgid "Nozzle cleaning at %d°C on the front strip"
@@ -12630,7 +12598,7 @@ msgstr "Testina ferma: rumore dell'accelerometro"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: short moves at %d mm/s2, ringing after the stop"
-msgstr "Asse %c: brevi movimenti a %d mm/s2, vibrazioni dopo l'arresto"
+msgstr "Asse %c a %d mm/s2: vibrazioni dopo l'arresto"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Measured: axis %c up to %d mm/s2"
@@ -12638,19 +12606,19 @@ msgstr "Misurato: asse %c fino a %d mm/s2"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Print fan alone at %d%%: vibration at its speed"
-msgstr "Ventola di stampa sola al %d%%: vibrazione alla sua velocità"
+msgstr "Solo ventola di stampa al %d%%: vibrazione"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Hotend fan alone at %d%%: vibration at its speed"
-msgstr "Ventola hotend sola al %d%%: vibrazione alla sua velocità"
+msgstr "Solo ventola dell'hotend al %d%%: vibrazione"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Chamber fan 1 alone at %d%%: vibration at its speed"
-msgstr "Ventola camera 1 sola al %d%%: vibrazione alla sua velocità"
+msgstr "Solo ventola camera 1 al %d%%: vibrazione"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Chamber fan 2 alone at %d%%: vibration at its speed"
-msgstr "Ventola camera 2 sola al %d%%: vibrazione alla sua velocità"
+msgstr "Solo ventola camera 2 al %d%%: vibrazione"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "All fans off, waiting for them to stop"
@@ -12862,7 +12830,7 @@ msgstr "Testina ferma: gravità e rumore dell'accelerometro"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: short moves, which accelerometer axis sees them"
-msgstr "Asse %c: brevi movimenti, quale asse dell'accelerometro li vede"
+msgstr "Asse %c: brevi movimenti, asse visto dal sensore"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Tilt %d deg, X %d%%, Y %d%%"
@@ -13528,16 +13496,6 @@ msgstr ""
 "Scrittura nella memoria della stampante non riuscita. Resta l'immagine "
 "precedente."
 
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "No custom startup image: the printer shows its original screen."
-msgstr ""
-"Nessuna immagine di avvio propria: la stampante mostra la schermata "
-"originale."
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "Original startup image restored."
-msgstr "Immagine di avvio originale ripristinata."
-
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "Prusa (original)"
 msgstr "Prusa (originale)"
@@ -14008,28 +13966,12 @@ msgstr ""
 "Rimuovila prima di tutto."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
-#, c-format
-msgid "The drawing is %d mm too high. The pen cannot reach it."
-msgstr "Il disegno è troppo alto di %d mm. La penna non ci arriva."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-#, c-format
-msgid "The drawing is %d mm out of the pen's reach."
-msgstr "Il disegno esce di %d mm dalla portata."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "The disc is not where expected. Check the base, then try again."
 msgstr "Il disco non è al suo posto. Controlla la base, poi riprova."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "The pen does not stick out enough. Pull it out 10 mm, then try again."
 msgstr "La penna non sporge abbastanza. Estraila di 10 mm, poi riprova."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-#, c-format
-msgid "The pen sticks out %d mm. This drawing needs %d. Pull the pen out."
-msgstr ""
-"La penna sporge di %d mm. Questo disegno ne richiede %d. Estraila di più."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "The pen sticks out too far. Push it back up."
@@ -14064,10 +14006,6 @@ msgstr ""
 "Regolazione automatica.\n"
 "La punta tocca il disco, circa un minuto.\n"
 "Un pennarello può segnarlo: è normale."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-msgid "Setting to be redone."
-msgstr "Regolazione da rifare."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid "By hand"
@@ -14694,10 +14632,6 @@ msgstr "Sfregamento notato: %d"
 msgid "I hear rubbing"
 msgstr "Sento sfregare"
 
-#: src/gui/od3d/page_mmu_rub_od3d.cpp
-msgid "Stop the test"
-msgstr "Ferma"
-
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Stop: at the end of the cycle."
 msgstr "Stop: alla fine del ciclo."
@@ -15159,15 +15093,6 @@ msgstr "Dilataz."
 msgid "Calib."
 msgstr "Calib."
 
-msgid ""
-"The printer does not talk to the MMU during its USB update: no filament "
-"would be loaded. Reopen that screen from the header, press ABORT, then "
-"print again."
-msgstr ""
-"La stampante non parla con l'MMU durante l'aggiornamento USB: non verrebbe "
-"caricato alcun filamento. Riapri quella schermata dall'intestazione, premi "
-"INTERROMPI e riavvia la stampa."
-
 msgid "Unlock the printer"
 msgstr "Sbriglia la stampante"
 
@@ -15325,10 +15250,6 @@ msgstr "250°C: %+.1f um"
 msgid "Hyst. %.1f um"
 msgstr "Ister. %.1f um"
 
-#: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
-msgid "Go back to Prusa's model? The measured expansion and the saved bed mesh are forgotten."
-msgstr "Tornare al modello Prusa? La dilatazione misurata e la mesh salvata vengono dimenticate."
-
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
 msgid "Confidence %d%%"
@@ -15409,9 +15330,6 @@ msgstr ""
 "Slot %d: %d g\n"
 "in esaurimento"
 
-msgid "Go back to Prusa's damping? The measured damping is forgotten."
-msgstr "Tornare allo smorzamento Prusa? Lo smorzamento misurato viene dimenticato."
-
 msgid "Reset the XY correction to zero? The test piece must be printed and measured again."
 msgstr "Azzerare la correzione XY? Il pezzo di prova va stampato e misurato di nuovo."
 
@@ -15457,10 +15375,6 @@ msgstr "soglia"
 msgid "result"
 msgstr "risultato"
 
-#: src/gui/od3d/page_calibrations_od3d.cpp
-msgid "line"
-msgstr "retta"
-
 #: src/gui/od3d/atelier_od3d.cpp
 #, c-format
 msgid "gray %s"
@@ -15497,10 +15411,6 @@ msgstr "Metti i file di tema .od3t nella cartella OD3D_THEMES della chiavetta US
 #: src/marlin_stubs/M2020_od3d.cpp
 msgid "Pen file not recognized."
 msgstr "File penna non valido."
-
-#: src/marlin_stubs/M2020_od3d.cpp
-msgid "Door Sensor is on: pen mode needs the door open. Turn it off in Settings > Prusa functions."
-msgstr "Sensore sportello attivo: la penna richiede lo sportello aperto. Disattivalo in Impostazioni > Funzioni Prusa."
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "Prusa speed kept"
@@ -15824,13 +15734,6 @@ msgstr ""
 "Ventole camera\n"
 "in manuale"
 
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid ""
-"Remove your startup image? The printer shows its original screen again."
-msgstr ""
-"Rimuovere la tua immagine di avvio? La stampante mostrerà di nuovo la "
-"schermata originale."
-
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid "Reset the whole preset to the Prusa values? Your values are lost."
 msgstr ""
@@ -15920,16 +15823,6 @@ msgstr ""
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid ""
-"The head is free. Push it gently by hand to the wiper, then take your hand "
-"out. The bed goes down, the printer measures where the head was and brings "
-"it back there. Is the head in place?"
-msgstr ""
-"La testina è libera. Spingila piano a mano fino al pulitore, poi togli la "
-"mano. Il piano scende, la stampante misura dov'era la testina e la riporta "
-"lì. La testina è a posto?"
-
-#: src/gui/od3d/screen_wiper_od3d.cpp
-msgid ""
 "Save corner 1\n"
 "Where the nozzle arrives"
 msgstr ""
@@ -15994,11 +15887,11 @@ msgstr "Nessuna pos."
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid "Print too tall"
-msgstr "Troppo alto"
+msgstr "Pezzo alto"
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid "Print too close"
-msgstr "Troppo vicino"
+msgstr "Pezzo vicino"
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid "Not homed"
@@ -16011,3 +15904,480 @@ msgstr "Un pezzo sul piano urterebbe la testina. Il piano è vuoto?"
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Careful\n100%, cleaner walls"
 msgstr "Accurato\n100%, pareti più pulite"
+
+#: src/gui/od3d/screen_spool_od3d.cpp
+#, c-format
+msgid "Spool %d is unloaded first. Then push the filament into input %d."
+msgstr ""
+"Prima si scarica la bobina %d. Poi spingi il filamento nell'ingresso %d."
+
+#: src/gui/screen/screen_print_preview.cpp
+msgid ""
+"The printer does not talk to the MMU during its USB update. Press ABORT, "
+"reopen that screen from the header, press Finish, then print again."
+msgstr ""
+"La stampante non parla con l'MMU durante l'aggiornamento USB. Premi "
+"INTERROMPI, riapri quella schermata dall'intestazione, premi Fine e riavvia "
+"la stampa."
+
+#: src/gui/od3d/screen_damping_od3d.cpp
+msgid ""
+"Outside 0.05 to 0.15: nothing to apply. Check the accelerometer, then "
+"measure again."
+msgstr ""
+"Fuori da 0,05 a 0,15: niente da applicare. Controlla l'accelerometro e "
+"rimisura."
+
+#: src/gui/od3d/screen_damping_od3d.cpp
+msgid ""
+"No clear peak: nothing to apply. Check the accelerometer, then measure "
+"again."
+msgstr ""
+"Nessun picco chiaro: niente da applicare. Controlla l'accelerometro e "
+"rimisura."
+
+#: src/gui/od3d/screen_damping_od3d.cpp
+msgid "Go back to Prusa's damping? The measured damping is no longer used."
+msgstr ""
+"Tornare allo smorzamento Prusa? Lo smorzamento misurato non si usa più."
+
+#: src/gui/od3d/screen_mmu_usb_od3d.cpp
+msgid "The MMU does not respond. Close, then do the installation again."
+msgstr "L'MMU non risponde. Chiudi e ripeti l'installazione."
+
+#: src/gui/od3d/screen_mmu_speed_od3d.cpp
+msgid "Go back to Prusa's speed? The measured speed is forgotten."
+msgstr "Tornare alla velocità Prusa? La velocità misurata viene dimenticata."
+
+#: src/gui/od3d/screen_mpc_od3d.cpp
+msgid "Model saved and in use"
+msgstr "Modello salvato e in uso"
+
+#: src/gui/od3d/screen_mpc_od3d.cpp
+msgid "The nozzle heats up to 200 °C for about 12 min. Is the bed clear?"
+msgstr "L'ugello scalda fino a 200 °C, circa 12 min. Il piano è libero?"
+
+#: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
+msgid ""
+"Saved, but Z will not follow it: \"Nozzle expansion\" is off. The saved bed "
+"mesh is cleared."
+msgstr ""
+"Salvata, ma Z non la segue: \"Dilatazione ugello\" è disattivata. La mesh "
+"salvata viene cancellata."
+
+#: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
+msgid ""
+"\"Nozzle expansion\" is off: Z will not follow the result. Unload the "
+"filament, clear the bed. Probes up to 260°C. Start?"
+msgstr ""
+"\"Dilatazione ugello\" è disattivata: Z non seguirà il risultato. Scarica il"
+" filamento, libera il piano. Sonda fino a 260°C. Avviare?"
+
+#: src/gui/od3d/screen_e_jump_od3d.cpp
+msgid "set by the file"
+msgstr "secondo il file"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Forget the measured PA of this spool?"
+msgstr "Dimenticare il PA misurato di questa bobina?"
+
+#: src/gui/od3d/screen_spool_calib_od3d.cpp
+msgid "Forget the measured min. temperature of this spool?"
+msgstr "Dimenticare la temperatura minima misurata di questa bobina?"
+
+#: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
+msgid ""
+"Go back to Prusa's value? The measured expansion and the saved bed mesh are "
+"forgotten."
+msgstr ""
+"Tornare al valore Prusa? La dilatazione misurata e la mesh salvata vengono "
+"dimenticate."
+
+#: src/gui/od3d/screen_e_jump_od3d.cpp
+msgid ""
+"Go back to Prusa's value? The measured acceleration of this spool is "
+"forgotten."
+msgstr ""
+"Tornare al valore Prusa? L'accelerazione misurata di questa bobina viene "
+"dimenticata."
+
+#: src/gui/od3d/screen_e_jump_od3d.cpp
+msgid ""
+"Faster prints, not finer ones. For a fine part, stay on the Prusa value. "
+"Measure: jumps at the purge spot, ~60 mm, 1 min."
+msgstr ""
+"Più veloce, non più bello. Per un pezzo bello, tieni il valore Prusa. "
+"Misura: salti allo spurgo, ~60 mm, 1 min."
+
+#: src/gui/od3d/page_calibrations_od3d.cpp
+msgid "requested"
+msgstr "richiesto"
+
+#: src/gui/od3d/page_calibrations_od3d.cpp
+msgid "kept"
+msgstr "resta"
+
+#: src/gui/od3d/screen_e_jump_od3d.cpp
+msgid ""
+"Clear bed? The nozzle heats up, the printer homes if needed and purges about"
+" 60 mm of filament (1 min). Start?"
+msgstr ""
+"Piano libero? L'ugello si scalda, homing se serve e spurgo di circa 60 mm di"
+" filamento (1 min). Avviare?"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Other nozzle/type"
+msgstr "Altro ugello/tipo"
+
+#: src/feature/od3d/pa_od3d.cpp
+#, c-format
+msgid "Test line %d/%d, K = 0.%04d"
+msgstr "Linea di test %d/%d, K = 0.%04d"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "%d g needed, about %d g left"
+msgstr "Servono %d g, restano ~%d g"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "%s in the file, no spool"
+msgstr "%s nel file, nessuna bobina"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Slot %d: %s in the file, no spool"
+msgstr "Slot %d: %s nel file, nessuna bobina"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Head %d: %s in the file, no spool"
+msgstr "Strumento %d: %s nel file, nessuna bobina"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "%s in the file, %s spool"
+msgstr "%s nel file, bobina %s"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "%s requested, %s spool"
+msgstr "%s richiesto, %s inserito"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "%d° requested, measured minimum %d°"
+msgstr "%d° richiesti, minimo misurato %d°"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "USB drive busy: upload in progress"
+msgstr "USB occupata: invio in corso"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "USB drive busy: print in progress"
+msgstr "USB occupata: stampa in corso"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "This file cannot be read"
+msgstr "File illeggibile"
+
+#: src/gui/od3d/screen_music_od3d.cpp
+msgid "Homing impossible"
+msgstr "Homing impossibile"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+#, c-format
+msgid "Not imported: %d. Remove the added files from the folder."
+msgstr "Non importati: %d. Togli dalla cartella quelli già aggiunti."
+
+#: src/gui/od3d/theme_perso_od3d.cpp
+msgid "File unreadable: is the USB drive plugged in?"
+msgstr "File illeggibile: la chiavetta è inserita?"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid ""
+"Import? This can take a minute. Please wait: the screen does not move "
+"meanwhile."
+msgstr ""
+"Importare? Può durare un minuto. Attendi: lo schermo intanto resta fermo."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"No custom startup image: the printer shows the theme image, or the Prusa "
+"screen with the Classic theme."
+msgstr ""
+"Nessuna immagine di avvio propria: la stampante mostra quella del tema, o la"
+" schermata Prusa con il tema Classico."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid ""
+"Remove your startup image? The printer shows the theme image again, or the "
+"Prusa screen with the Classic theme."
+msgstr ""
+"Rimuovere la tua immagine di avvio? Torna quella del tema, o la schermata "
+"Prusa con il tema Classico."
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "Custom startup image removed."
+msgstr "Immagine di avvio propria rimossa."
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Stealth mode keeps\n"
+"its own limits"
+msgstr ""
+"Il modo furtivo\n"
+"ha i suoi limiti"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Extraction by hand:\n"
+"set it to Auto"
+msgstr ""
+"Estraz. manuale:\n"
+"mettila su Auto"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid ""
+"The bed is full of test prints. Careful: the nozzle and the bed are hot. "
+"Remove the prints and put the clean sheet back, then Continue."
+msgstr ""
+"Il piano è pieno di stampe di test. Attenzione: ugello e piano sono caldi. "
+"Rimuovile e rimetti la piastra pulita, poi Continua."
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid "You may leave: the pill shows the progress."
+msgstr "Puoi uscire: la pillola mostra l'avanzamento."
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Run the\n"
+"measurement again"
+msgstr ""
+"Ripeti\n"
+"la misura"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Outside the limits\n"
+"0.05 to 0.15"
+msgstr ""
+"Fuori dai limiti:\n"
+"0,05 a 0,15"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Flexible filament:\n"
+"not measured"
+msgstr ""
+"Filam. flessibile:\n"
+"non misurato"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Only with the MPC\n"
+"regulation"
+msgstr ""
+"Solo con la\n"
+"regolazione MPC"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"MMU turned off\n"
+"in Settings"
+msgstr ""
+"MMU disattivato\n"
+"in Impostazioni"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"This step cannot\n"
+"be cancelled"
+msgstr ""
+"Questo passo non\n"
+"si può annullare"
+
+#: src/gui/od3d/accelerometer_guide_od3d.cpp
+msgid ""
+"Is the accelerometer removed from the nozzle? It must not heat, print or "
+"touch the bed with it."
+msgstr ""
+"L'accelerometro è stato tolto dall'ugello? Con esso non deve scaldare, "
+"stampare né toccare il piano."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"The motors are off. Push the head gently to the wiper, then take your hand "
+"out. Is it in place?"
+msgstr ""
+"I motori sono spenti. Spingi piano la testina fino al pulisci ugello, poi "
+"togli la mano. È al suo posto?"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Save the wiper position first."
+msgstr "Salva prima la posizione del pulisci ugello."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Save both corners first, then put the nozzle between them. Four rows at "
+"most."
+msgstr ""
+"Salva prima i due angoli, poi metti l'ugello in mezzo. Al massimo quattro "
+"file."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "The printer did not find the head. Place it again."
+msgstr "La stampante non ha trovato la testina. Riposizionala."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "The action did not finish. Try again."
+msgstr "L'azione non è terminata. Riprova."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Is the Prusa brush removed? If not, answer No: Prusa still uses it at the "
+"start of each print."
+msgstr ""
+"La spazzola Prusa è stata tolta? Se no, rispondi No: Prusa la usa ancora "
+"all'inizio di ogni stampa."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Saving a corner forgets the saved rows. Continue?"
+msgstr "Salvare un angolo dimentica le file salvate. Continuare?"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid "Forget the saved rows?"
+msgstr "Dimenticare le file salvate?"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Disc badly measured.\n"
+"Ok tries again."
+msgstr ""
+"Disco misurato male.\n"
+"Ok: nuovo tentativo."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Drawing finished.\n"
+"Remove the pen screw."
+msgstr ""
+"Disegno finito.\n"
+"Rimuovi la vite della penna."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Force sensor silent: drawing stopped."
+msgstr "Sensore di forza muto: disegno fermato."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Force sensor silent: drawing stopped.\n"
+"Remove the pen."
+msgstr ""
+"Sensore di forza muto: disegno fermato.\n"
+"Togli la penna."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"Same base, new sheet?\n"
+"X and Y home again, no bed measurement."
+msgstr ""
+"Stessa base, nuovo foglio?\n"
+"Homing X e Y di nuovo, piano non misurato."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid "Screw removed"
+msgstr "Vite tolta"
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"The drawing is %d mm out of the pen's reach.\n"
+"Move it in the slicer, then start again."
+msgstr ""
+"Il disegno esce di %d mm dalla portata.\n"
+"Spostalo nello slicer, poi riavvia."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"The drawing is %d mm too high for the pen.\n"
+"Move it in the slicer, then start again."
+msgstr ""
+"Il disegno è troppo alto di %d mm per la penna.\n"
+"Spostalo nello slicer, poi riavvia."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+msgid ""
+"The head is moving.\n"
+"Keep your hands away."
+msgstr ""
+"La testina si muove.\n"
+"Tieni lontane le mani."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid "The pen sticks out %d mm. This drawing needs %d. Pull it out further."
+msgstr ""
+"La penna sporge di %d mm. Questo disegno ne richiede %d. Estraila di più."
+
+#: src/gui/od3d/screen_stylo_od3d.cpp
+#, c-format
+msgid ""
+"Too much pressure: %d g.\n"
+"The tip was raised.\n"
+"Setting by hand."
+msgstr ""
+"Troppa pressione: %d g.\n"
+"La punta è stata sollevata.\n"
+"Regolazione a mano."
+
+#: src/marlin_stubs/M2020_od3d.cpp
+msgid ""
+"Door Sensor is on: pen mode needs the door open. Turn it off in Settings > "
+"Print jobs > Printer Functions."
+msgstr ""
+"Sensore sportello attivo: la penna richiede lo sportello aperto. Disattivalo"
+" in Impostazioni > Stampa > Funzioni Stampante."
+
+#: src/gui/od3d/screen_mmu_usb_od3d.cpp
+msgid ""
+"MMU USB update in progress: this test would cut the MMU power. Finish the "
+"update first."
+msgstr ""
+"Aggiornamento USB dell'MMU in corso: questo test le toglierebbe corrente. "
+"Prima concludilo."
+
+#: src/gui/od3d/screen_update_od3d.cpp
+msgid ""
+"Installation\n"
+"cancelled"
+msgstr ""
+"Installazione\n"
+"annullata"
+
+#: src/gui/od3d/screen_update_od3d.cpp
+#, c-format
+msgid ""
+"Version %s\n"
+"Waits for a free printer; tap: cancel"
+msgstr ""
+"Versione %s\n"
+"Attende il turno; tocca: annulla"
+
+#: src/gui/od3d/screen_update_od3d.cpp
+#, c-format
+msgid ""
+"Version %s\n"
+"Waits until it is cold; tap: cancel"
+msgstr ""
+"Versione %s\n"
+"Attende il freddo; tocca: annulla"
+
+#: src/gui/od3d/accelerometer_guide_od3d.cpp
+msgid ""
+"Remove the\n"
+"accelerometer"
+msgstr ""
+"Togli\n"
+"l'accelerometro"

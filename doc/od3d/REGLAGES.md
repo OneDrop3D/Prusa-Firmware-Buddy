@@ -121,7 +121,7 @@ Les titres de section sont entre crochets.
    seconde ligne (« Titre\nExplication ») seulement si elle évite une erreur. La ligne va sous le titre de section de son
    sujet ; un nouveau groupe a son titre (`MI_SECTION`). Les textes sont traduits dans les 7 langues
    (`utils/od3d/traductions_od3d.py`).
-5. **Rien ne disparaît sans l'accord de l'utilisateur.** `utils/od3d/inventaire_reglages.txt` liste les 296 éléments que l'onglet atteint (22/12).
+5. **Rien ne disparaît sans l'accord de l'utilisateur.** `utils/od3d/inventaire_reglages.txt` liste les 297 éléments que l'onglet atteint (22/12).
    - `python3 utils/od3d/inventaire_reglages.py verifier` (bloquant en CI) échoue si l'un d'eux n'est plus atteint.
    - Après un ajout voulu : `python3 utils/od3d/inventaire_reglages.py ecrire` met la liste à jour. Retirer une ligne revient à retirer un réglage.
    - Retraits voulus par l'utilisateur : « Pied de page » de Prusa (`MI_FOOTER_SETTINGS`, Écran › Utilisation), le 09/12 (T95, « pied de page ça sert plus à rien, tu peux l'enlever ») : l'interface G ne l'affiche pas. Il reste seulement dans des écrans de Prusa rares (reprise après collision de Prusa, impression par un hôte USB, premier calque de l'autotest), avec les éléments choisis avant ce retrait.

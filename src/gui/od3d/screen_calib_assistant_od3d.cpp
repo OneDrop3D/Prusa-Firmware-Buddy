@@ -125,7 +125,7 @@ namespace {
         uint8_t skip_index = 0xff; ///< étape passée (« Passer »), redemandé tant qu'elle n'a pas commencé
         uint16_t skip_runs = 0; ///< série de cette étape
         uint8_t page = 0; ///< page des tuiles : gardée au retour de l'écran d'un test (audit du 22/12, n° 99)
-        bool summary_seen = false; ///< bilan montré : une nouvelle proposition peut le remplacer (n° 29)
+        bool summary_seen = false; ///< bilan montré : sa page est choisie (n° 98), une nouvelle proposition peut le remplacer (n° 29)
     };
     Flow flow;
 
@@ -1688,6 +1688,16 @@ void ScreenCalibAssistant::show() {
             flow.page = entries[tile_entry[i]].test == p.step.test ? uint8_t(i / per_page) : flow.page;
         }
     }
+    if (flow.stage == Stage::summary && !flow.summary_seen) {
+        flow.summary_seen = true;
+        flow.page = 0; // la page du premier échec, sinon la première : celle de la dernière étape le cachait (n° 98)
+        for (size_t i = 0; i < shown; ++i) {
+            if (const Test test = entries[tile_entry[i]].test; (flow.started & test_bit(test)) && assistant::result(test) == Result::failed) {
+                flow.page = uint8_t(i / per_page);
+                break;
+            }
+        }
+    }
     flow.page = std::min<uint8_t>(flow.page, pages - 1);
     const size_t first = size_t(flow.page) * per_page;
     if (wide != info_wide || shown != tests_shown || lines != model.info_lines || flow.page != shown_page) {
@@ -1805,7 +1815,6 @@ void ScreenCalibAssistant::show() {
         text = _("The bed is full of test prints. Remove them and put the clean sheet back, then Continue.");
         break;
     case Stage::summary: {
-        flow.summary_seen = true;
         Writer w(info_text); // le bilan complet : « Bilan »
         build_summary(w, true);
         in_place = true;

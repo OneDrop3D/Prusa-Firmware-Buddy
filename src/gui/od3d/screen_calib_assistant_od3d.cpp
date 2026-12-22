@@ -37,6 +37,7 @@
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
+#include <cstring>
 #include <span>
 #include <utility>
 #include <client_response.hpp>
@@ -95,7 +96,7 @@ namespace {
         ask_accel, ///< « Avez-vous un accéléromètre ? »
         cooling, ///< buse sous 40 °C (ventilateur), origine, buse au centre (M1989 H)
         sock_off, ///< « Retirez la chaussette en silicone » (buse avec chaussette seulement)
-        attach, ///< « Fixez l'accéléromètre » ; Continuer le vérifie (M1989 A)
+        attach, ///< « Fixez l'accéléromètre » ; Continuer le vérifie (M1989 A). Ou sa pose est mauvaise (mount_failed) : Réessayer
         checking,
         rehome, ///< origine perdue en attendant : retirer l'accéléromètre, la refaire
         accel_run, ///< série des tests à l'accéléromètre
@@ -116,6 +117,7 @@ namespace {
         uint32_t extra = 0; ///< calibration rapide ouverte pour un test avancé (ligne du menu) : sa tuile en plus
         bool cancelled = false;
         bool check_failed = false; ///< l'accéléromètre n'a pas répondu à la dernière vérification
+        bool mount_failed = false; ///< sa pose (M2005) vient d'échouer, il est encore sur la buse (audit du 22/12, n° 33)
         uint32_t session = 0; ///< tests de cette session (affichés au bilan ; décochés : « passé »)
         uint32_t mask = 0; ///< tests encore à lancer ; dans la proposition : les tests cochés
         uint32_t offered = 0; ///< proposition : les tests cochés d'office
@@ -124,6 +126,8 @@ namespace {
         uint16_t checks_at_request = 0;
         uint8_t skip_index = 0xff; ///< étape passée (« Passer »), redemandé tant qu'elle n'a pas commencé
         uint16_t skip_runs = 0; ///< série de cette étape
+        uint8_t page = 0; ///< page des tuiles : gardée au retour de l'écran d'un test (audit du 22/12, n° 99)
+        bool summary_seen = false; ///< bilan montré : sa page est choisie (n° 98), une nouvelle proposition peut le remplacer (n° 29)
     };
     Flow flow;
 
@@ -378,6 +382,9 @@ namespace {
         const uint16_t checks = assistant::check_count();
         if (try_gcode("M1989 A")) {
             accelerometer_asked(); // il y est, même si une question d'un autre écran l'avait dit retiré entre-temps
+            if (std::exchange(flow.mount_failed, false)) { // « Réessayer » : la pose et les tests qu'elle a fait passer repartent
+                flow.started &= ~calib_registry::retry_mask(Test::accel_mount, flow.started, assistant::result);
+            }
             flow.checks_at_request = checks;
             flow.stage = Stage::checking;
         }
@@ -419,6 +426,10 @@ namespace {
     void after_accel_part() {
         if (!flow.cancelled && (flow.mask & cold_tests() & ~flow.started)) {
             run_part(true);
+        } else if (attachable && !flow.cancelled && (flow.mask & test_bit(Test::accel_mount)) && assistant::result(Test::accel_mount) == Result::failed
+            && !marlin_client::is_printing()) {
+            flow.mount_failed = true; // dit tout de suite, l'accéléromètre encore sur la buse, pas après la série qui chauffe (n° 33)
+            flow.stage = Stage::attach;
         } else if (attachable) {
             flow.stage = Stage::detach; // aussi après « Annuler » : l'accéléromètre est encore sur la buse
         } else {
@@ -454,7 +465,8 @@ namespace {
         }
     }
 
-    /// session : tests montrés au bilan (cochés d'office et décochés compris) ; mask : ceux à lancer
+    /// session : tests montrés au bilan (cochés d'office et décochés compris, ou ceux du bilan pour « Réessayer ») ; mask : ceux à
+    /// lancer
     void start_session(uint32_t session, uint32_t mask, bool ask) {
         if (marlin_client::is_printing()) {
             MsgBoxWarning(_("Not while printing."), Responses_Ok);
@@ -473,22 +485,30 @@ namespace {
             return;
         }
 #endif
+        const Flow before = flow;
         flow.session = session | mask;
         flow.mask = mask;
         flow.skip_index = 0xff;
-        flow.started = 0;
-        flow.cancelled = flow.check_failed = false;
-        if (!(mask & accel_tests())) {
+        flow.started &= ~mask; // « Réessayer » : les autres tests gardent leur résultat au bilan (audit du 22/12, n° 32)
+        flow.cancelled = flow.check_failed = flow.mount_failed = false;
+        // « Ventilateurs » seul mesure aussi leurs vibrations, buse froide : comme les autres, si l'accéléromètre est là (audit du 22/12, n° 34)
+        const bool fan_vibrations = (mask & test_bit(Test::fan_response)) && assistant::accelerometer() == Accelerometer::yes;
+        if (!(mask & accel_tests()) && !fan_vibrations) {
             next_after_accel();
         } else if (attachable && (ask || assistant::accelerometer() != Accelerometer::yes)) {
             flow.stage = Stage::ask_accel;
         } else {
             enter_cooling();
         }
+        if (flow.stage == before.stage) {
+            flow = before; // rien n'est parti (file pleine, accéléromètre pas retiré) : la proposition ou le bilan reste tel quel
+        } else {
+            flow.summary_seen = false; // un nouveau bilan viendra
+        }
     }
 
     void cancel() {
-        if ((flow.stage == Stage::accel_run || flow.stage == Stage::cell_run)
+        if ((flow.stage == Stage::accel_run || flow.stage == Stage::cell_run || flow.stage == Stage::bed_full)
             && !confirm(_("Stop the calibration series? The current measurement stops and the next ones are not done."), style::Tone::danger)) {
             return;
         }
@@ -530,6 +550,7 @@ namespace {
         bool running = false; ///< en relief : en cours
         bool active = false; ///< touchable : refaire un test du bilan, ouvrir l'écran d'un test manuel
         bool checked = false; ///< proposition : coché (aspect selected, DESIGN-1)
+        bool pending = false; ///< à venir dans la série : un anneau (audit du 22/12, n° 95)
     };
 
     TileView tile_view(const Entry &e, const calib_registry::Context &ctx, const calib_registry::Record &record, const assistant::Progress &p) {
@@ -569,7 +590,8 @@ namespace {
                 break;
             }
         }
-        return summary ? TileView { Tone::warning, false, false, true } : TileView { Tone::accent };
+        // À venir ; sinon passé : décoché, ou laissé par la série d'avant (« Réessayer » un autre test, n° 32)
+        return !summary && (flow.mask & b) ? TileView { .dot = Tone::accent, .pending = true } : TileView { Tone::warning, false, false, summary };
     }
 
     // ---- Chiffres du bilan (seulement mesurés ou calculés ; prédictions marquées « estimé ») ----
@@ -1255,8 +1277,9 @@ namespace {
                 w.text(N_("not measured"));
             }
         }
-        // CAL-2 : amortissement, vitesses critiques, accélération max : la raison de leur écran, au lieu d'un « en échec » sans ligne
-        for (const Test t : { Test::damping, Test::speed_map, Test::accel_limit }) {
+        // CAL-2 : amortissement, vitesses critiques, accélération max : la raison de leur écran, au lieu d'un « en échec » sans ligne ;
+        // les deux assistants de Prusa n'en gardent pas, ils sont au moins nommés (audit du 22/12, n° 100)
+        for (const Test t : { Test::phase_stepping, Test::input_shaper, Test::damping, Test::speed_map, Test::accel_limit }) {
             if ((flow.started & test_bit(t)) && assistant::result(t) == Result::failed) {
                 w.add("\n");
                 w.text(name_of(t));
@@ -1405,10 +1428,10 @@ namespace {
     }
 
     /// Pendant la série (retour du 23/11 : « voir plus en détail ce que l'imprimante fait ») : l'étape et son
-    /// avancement, ce que fait l'imprimante en clair, puis la valeur mesurée dès qu'elle existe
+    /// avancement, puis ce que fait l'imprimante en clair, remplacé par la valeur mesurée dès qu'elle existe
     void build_running(const assistant::Progress &p, Writer &w) {
         // Deux lignes (CALIB-10 : une seule coupait la phrase et la valeur) : « 3/8 Input Shaper 45 % · ~12 min left »,
-        // puis « ce qu'il fait · valeur »
+        // puis la phrase ou la valeur : les deux dépassaient la ligne, la valeur ne se voyait jamais (audit du 22/12, n° 97)
         w.add("%d/%d ", p.index + 1, int(p.count));
         w.text(name_of(p.step.test));
         if (calib_registry::entry(p.step.test).needs & (calib_registry::filament | calib_registry::one_spool)) {
@@ -1430,14 +1453,12 @@ namespace {
         prusa_live(wizard, sizeof(wizard)); // input shaper, phase stepping : l'assistant de Prusa
         if (wizard[0]) {
             w.add("%s", wizard);
+        } else if (const live::Line v = live::value(); v.msgid) {
+            add_line(w, v);
         } else if (const live::Line l = live::now(); l.msgid) {
             add_line(w, l);
         } else {
-            w.text(N_("You may leave this screen: the pill shows the progress."));
-        }
-        if (const live::Line v = live::value(); v.msgid) {
-            w.add(" \xC2\xB7 ");
-            add_line(w, v);
+            w.text(N_("You may leave: the pill shows the progress."));
         }
     }
 
@@ -1490,6 +1511,11 @@ namespace {
 } // namespace
 
 void calibration_follow() {
+    // Série finie pendant qu'on est ailleurs : l'imprimante n'est plus « occupée », le bilan attend (audit du 22/12, n° 29). Pas
+    // celle à l'accéléromètre : il est encore à retirer
+    if ((flow.stage == Stage::cell_run || flow.stage == Stage::bed_full) && run_finished()) {
+        flow.stage = Stage::summary;
+    }
     // L'assistant montre lui-même chaque étape en clair (retour du 23/11) ; l'écran d'une mesure, ouvert depuis sa
     // tuile pour ses courbes, revient à l'assistant quand l'étape change ou que la série finit
     static uint32_t followed_step = 0; ///< (séries << 8 | étape) + 1 de l'étape en cours ; 0 : pas de série
@@ -1592,7 +1618,11 @@ void ScreenCalibAssistant::update() {
                 flow.stage = Stage::rehome;
                 break;
             case assistant::Check::hot:
-                enter_cooling();
+                // Pas enter_cooling() : update() tourne aussi sous sa question, qui s'y rouvrirait sans fin (audit du 22/12, n° 3) ;
+                // et l'origine est faite (vérifiée avant la buse), rien ne palpe
+                if (try_gcode("M1989 H")) {
+                    flow.stage = Stage::cooling;
+                }
                 break;
             default:
                 flow.cancelled = true; // impression partie : fin de la session, le retrait d'abord (UI-42)
@@ -1674,18 +1704,28 @@ void ScreenCalibAssistant::show() {
     if (const uint16_t step = uint16_t(p.runs << 8 | p.index); series && p.running && step != followed) {
         followed = step; // une étape commence : sa page, une fois (on peut en regarder une autre ensuite)
         for (size_t i = 0; i < shown; ++i) {
-            page = entries[tile_entry[i]].test == p.step.test ? uint8_t(i / per_page) : page;
+            flow.page = entries[tile_entry[i]].test == p.step.test ? uint8_t(i / per_page) : flow.page;
         }
     }
-    page = std::min<uint8_t>(page, pages - 1);
-    const size_t first = size_t(page) * per_page;
-    if (wide != info_wide || shown != tests_shown || lines != model.info_lines || page != shown_page) {
+    if (flow.stage == Stage::summary && !flow.summary_seen) {
+        flow.summary_seen = true;
+        flow.page = 0; // la page du premier échec, sinon la première : celle de la dernière étape le cachait (n° 98)
+        for (size_t i = 0; i < shown; ++i) {
+            if (const Test test = entries[tile_entry[i]].test; (flow.started & test_bit(test)) && assistant::result(test) == Result::failed) {
+                flow.page = uint8_t(i / per_page);
+                break;
+            }
+        }
+    }
+    flow.page = std::min<uint8_t>(flow.page, pages - 1);
+    const size_t first = size_t(flow.page) * per_page;
+    if (wide != info_wide || shown != tests_shown || lines != model.info_lines || flow.page != shown_page) {
         info_wide = wide;
         tests_shown = shown;
-        shown_page = page;
+        shown_page = flow.page;
         model.info_lines = lines;
         model.tile_count = uint8_t(std::min<size_t>(shown - first, per_page));
-        model.page = page;
+        model.page = flow.page;
         model.pages = pages;
         for (uint8_t i = 0; i < AssistantModel::cells; ++i) {
             const bool turn = pages > 1 && i == assistant_turn;
@@ -1705,9 +1745,9 @@ void ScreenCalibAssistant::show() {
     for (size_t i = 0; i < model.tile_count; ++i) {
         const Entry &e = entries[tile_entry[first + i]];
         const TileView v = tile_view(e, ctx, records[size_t(e.test)], p);
-        const AssistantModel::Tile tile { .name = ui::tr(name_of(e.test)), .dot = v.dot.value_or(style::Tone::neutral), .has_dot = v.dot.has_value(), .failed = v.failed, .running = v.running, .checked = v.checked, .active = v.active };
+        const AssistantModel::Tile tile { .name = ui::tr(name_of(e.test)), .dot = v.dot.value_or(style::Tone::neutral), .has_dot = v.dot.has_value(), .failed = v.failed, .running = v.running, .checked = v.checked, .active = v.active, .pending = v.pending };
         AssistantModel::Tile &now = model.tiles[i];
-        if (!(tile.name == now.name) || tile.dot != now.dot || tile.has_dot != now.has_dot || tile.failed != now.failed || tile.running != now.running || tile.checked != now.checked || tile.active != now.active) {
+        if (!(tile.name == now.name) || tile.dot != now.dot || tile.has_dot != now.has_dot || tile.failed != now.failed || tile.running != now.running || tile.checked != now.checked || tile.active != now.active || tile.pending != now.pending) {
             now = tile;
             mark(assistant_tile(uint8_t(i), model.info_lines));
         }
@@ -1753,6 +1793,14 @@ void ScreenCalibAssistant::show() {
         text = _("Remove the silicone sock from the nozzle.");
         break;
     case Stage::attach:
+        if (flow.mount_failed) {
+            Writer w(info_text);
+            if (!mount_reason(w) && !accel_refusal(Test::accel_mount, w)) {
+                w.text(N_("Measurement failed."));
+            }
+            in_place = true;
+            break;
+        }
         text = !attachable       ? _("The accelerometer in the printhead does not answer. Continue to try again, or Skip its tests.")
             : flow.check_failed ? _("The accelerometer does not answer. Check it is attached and plugged in, then Continue.")
                                  : _("Firmly attach the accelerometer to the nozzle and plug it into the board, then Continue.");
@@ -1791,7 +1839,7 @@ void ScreenCalibAssistant::show() {
         text = _("Is the bed empty and clean? Each test prints in its own place on the bed.");
         break;
     case Stage::bed_full:
-        text = _("The bed is full of test prints. Remove them and put the clean sheet back, then Continue.");
+        text = _("The bed is full of test prints. Careful: the nozzle and the bed are hot. Remove the prints and put the clean sheet back, then Continue.");
         break;
     case Stage::summary: {
         Writer w(info_text); // le bilan complet : « Bilan »
@@ -1843,7 +1891,7 @@ void ScreenCalibAssistant::show() {
         s = { N_("It's done"), nullptr, N_("Cancel") };
         break;
     case Stage::attach:
-        s = { N_("Continue"), N_("Skip"), N_("Cancel") };
+        s = { flow.mount_failed ? N_("Retry") : N_("Continue"), N_("Skip"), N_("Cancel") };
         break;
     case Stage::checking:
         s = { N_("Continue"), nullptr, N_("Cancel"), false };
@@ -1903,7 +1951,7 @@ void ScreenCalibAssistant::show() {
 void ScreenCalibAssistant::turn_page(int by) {
     const uint8_t pages = assistant_pages(tests_shown);
     if (!info_wide && pages > 1) {
-        page = uint8_t((page + pages + by) % pages);
+        flow.page = uint8_t((flow.page + pages + by) % pages);
         show();
     }
 }
@@ -1917,7 +1965,7 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
         return;
     }
     if (tag >= tag_body && tag - tag_body < model.tile_count) {
-        const Entry &e = entries[tile_entry[size_t(page) * assistant_per_page(tests_shown) + (tag - tag_body)]];
+        const Entry &e = entries[tile_entry[size_t(flow.page) * assistant_per_page(tests_shown) + (tag - tag_body)]];
         if (!e.automatic) {
 #if HAS_LOADCELL() && HAS_MMU2() // INDX : aucun test à la main (tous de la série « Chauffe »)
             // Tests à la main : l'écran de la mesure, lancée par l'utilisateur (accélération du filament N-04, avec la
@@ -1936,7 +1984,7 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
         } else if (flow.stage == Stage::summary && e.test == Test::input_shaper && (flow.started & test_bit(e.test)) && assistant::result(e.test) == Result::ok) {
             Screens::Access()->Open(ScreenFactory::Screen<ScreenShaper>); // ses chiffres, avec les courbes
         } else if (flow.stage == Stage::summary && show_details(e.test)) {
-            start_session(test_bit(e.test), test_bit(e.test), false); // refaire ce test seul
+            start_session(flow.session, calib_registry::retry_mask(e.test, flow.started, assistant::result), false);
         } else if (const assistant::Progress p = assistant::progress(); p.running && p.step.test == e.test) {
             curves_opened = step_screen(p.step); // l'écran de la mesure en cours, avec ses courbes
             if (curves_opened.func) {
@@ -2089,7 +2137,7 @@ void ScreenCalibAssistant::windowEvent(window_t *sender, GUI_event_t event, void
 // ---- Calibrage de l'imprimante ----
 
 void open_calibration_assistant(bool quick, uint32_t only) {
-    if (flow.stage == Stage::idle || flow.stage == Stage::propose || flow.stage == Stage::summary) {
+    if (flow.stage == Stage::idle || flow.stage == Stage::propose || (flow.stage == Stage::summary && flow.summary_seen)) {
         // Proposition repartie de zéro ; une ligne du menu : ce test seul, coché à la main (par bobine : celles qui restent,
         // toutes s'il n'en reste aucune, CALIB-11)
         flow = Flow { .stage = Stage::propose, .quick = quick, .extra = only };
@@ -2158,15 +2206,17 @@ void MI_CALIB_TEST::printExtension(Rect16 extension_rect, Color color_text, Colo
     const bool done = per_spool ? left == 0 : !calib_registry::outdated(e, r);
     char text[24];
     char format[24];
-    if (done && r.date) {
-        const time_t now_local = time_tools::get_local_time();
-        const time_t local = time_t(r.date) + (now_local != time_tools::invalid_time ? now_local - time(nullptr) : 0); // date gardée en UTC
-        struct tm tm;
-        localtime_r(&local, &tm);
+    if (done) {
         _("Done %02d/%02d").copyToRAM(format, sizeof(format));
-        snprintf(text, sizeof(text), format, tm.tm_mday, tm.tm_mon + 1);
-    } else if (done) {
-        _("Done").copyToRAM(text, sizeof(text));
+        if (r.date && !per_spool) { // par bobine : la date gardée peut être celle d'une autre bobine (audit du 22/12, n° 102)
+            const time_t now_local = time_tools::get_local_time();
+            const time_t local = time_t(r.date) + (now_local != time_tools::invalid_time ? now_local - time(nullptr) : 0); // date gardée en UTC
+            struct tm tm;
+            localtime_r(&local, &tm);
+            snprintf(text, sizeof(text), format, tm.tm_mday, tm.tm_mon + 1);
+        } else { // sans date, le même mot que ses voisines, le premier de la traduction : « Done » de Prusa se dit « Fini » (n° 137)
+            snprintf(text, sizeof(text), "%.*s", int(strcspn(format, " ")), format);
+        }
     } else if (per_spool) {
         _("%d to do").copyToRAM(format, sizeof(format));
         snprintf(text, sizeof(text), format, left);

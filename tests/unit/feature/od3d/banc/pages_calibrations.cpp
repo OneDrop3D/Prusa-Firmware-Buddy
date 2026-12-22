@@ -448,7 +448,12 @@ void assistants() {
     m.foot.buttons = { { { .label = ui::tr(N_("Start")), .look = ui::Look::primary }, {}, { .label = ui::tr(N_("Close")), .look = ui::Look::outline } } };
     m.chrome.focus = tag_body + assistant_turn;
     show<AssistantModel, draw_assistant>("calib-assistant-page-2", m);
-    m = assistant(assistant_series_lines, "3/8 Vitesses 54% \xC2\xB7 ~12 min restantes\nMesure de l'axe X \xC2\xB7 X 52 mm/s"); // CALIB-10
+    m = assistant(assistant_series_lines, "3/8 Vitesses 54% \xC2\xB7 ~12 min restantes\nAxe X : vibrations mesur\xC3\xA9"
+                                          "es \xC3\xA0 chaque vitesse"); // CALIB-10
+    for (auto &t : m.tiles) { // pendant la série : rien de coché, un anneau pour ce qui vient (audit du 22/12, n° 95)
+        t.pending = t.dot == Tone::accent && !t.running;
+        t.checked = false;
+    }
     m.foot.buttons = { { {}, { .label = ui::tr(N_("Skip this test")) }, { .label = ui::tr(N_("Cancel")), .look = ui::Look::outline } } };
     m.chrome.focus = tag_body + 2;
     show<AssistantModel, draw_assistant>("calib-assistant-serie", m);

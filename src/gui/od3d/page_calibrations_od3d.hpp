@@ -287,6 +287,7 @@ struct AssistantModel {
         bool running = false; ///< aspect raised
         bool checked = false; ///< proposition : cochée (aspect selected, DESIGN-1)
         bool active = false; ///< touchable
+        bool pending = false; ///< à venir dans la série : un anneau au lieu du disque
     };
     ui::Chrome chrome {};
     ui::Text info {};
@@ -301,7 +302,7 @@ struct AssistantModel {
 /// Lignes de la consigne sur toute la hauteur
 inline constexpr uint8_t assistant_wide_lines = (style::page.Height() - style::h_button - style::gap) / style::line_h(style::font_body);
 /// Pendant la série (CALIB-10, choix de l'utilisateur) : l'étape, son avancement et le temps restant, puis ce que fait
-/// l'imprimante et la valeur mesurée (une ligne de 51 caractères coupait les deux dernières)
+/// l'imprimante ou la valeur mesurée (51 caractères par ligne)
 inline constexpr uint8_t assistant_series_lines = 2;
 static_assert(assistant_series_lines < assistant_wide_lines);
 /// La case i sous info_lines lignes d'information (1 ou assistant_series_lines)

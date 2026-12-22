@@ -252,11 +252,12 @@ void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
         }
         for (uint8_t i = 0; i < std::min<uint8_t>(m.tile_count, AssistantModel::cells); ++i) {
             const AssistantModel::Tile &t = m.tiles[i];
+            const bool disc = t.has_dot && !t.pending;
             // DESIGN-1 : cochée, la tuile prend l'aspect selected (une forme, pas seulement la couleur de la pastille, qui
             // garde l'état)
             const ui::ButtonSpec spec {
-                .label = t.has_dot ? t.name : ui::Text {},
-                .dot = t.has_dot ? std::optional<style::Tone>(t.dot) : std::nullopt,
+                .label = disc ? t.name : ui::Text {},
+                .dot = disc ? std::optional<style::Tone>(t.dot) : std::nullopt,
                 .look = t.failed ? ui::Look::danger : t.running ? ui::Look::raised
                     : t.checked                                 ? ui::Look::selected
                                                                 : ui::Look::card,
@@ -264,10 +265,14 @@ void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
             const Rect16 r = assistant_tile(i, m.info_lines);
             const ui::State st = ui::state(m.chrome.focus, uint8_t(tag_body + i), t.has_dot); // sans objet : éteinte
             ui::button(c, r, spec, st);
-            if (!t.has_dot && c.touches(r)) {
+            if (!disc && c.touches(r)) {
                 // DESIGN-15 : sans pastille, le nom reste à gauche comme les autres (ui::button le centrerait)
-                ui::label(c, Rect16(int16_t(r.Left() + style::pad_s), r.Top(), uint16_t(std::max(r.Width() - 2 * style::pad_s - style::dot - style::gap_s, 0)), r.Height()), t.name,
-                    style::font_body, ui::skin(spec.look, st, c.ground()).fg);
+                const Rect16 inner(int16_t(r.Left() + style::pad_s), r.Top(), uint16_t(std::max(r.Width() - 2 * style::pad_s, 0)), r.Height());
+                ui::label(c, layout::before(inner, style::dot, style::gap_s), t.name, style::font_body, ui::skin(spec.look, st, c.ground()).fg);
+                if (t.pending) { // l'anneau éteint de ui::steps : en Légende, un point se confondait avec « sauté » (audit du 22/12, n° 95)
+                    const Rect16 ring = layout::centered(layout::right(inner, style::dot), style::dot + style::ring, style::dot + style::ring);
+                    c.border(ring, style::pill(ring.Height()), style::text_faint, style::border_w);
+                }
             }
         }
     }

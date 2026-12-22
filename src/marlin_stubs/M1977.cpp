@@ -227,6 +227,7 @@ namespace state {
         Planner::synchronize();
         restore_axis_defaults(X_AXIS);
         restore_axis_defaults(Y_AXIS);
+        od3d::calib_assistant::on_restored(od3d::calib_registry::Test::phase_stepping); // OneDrop3D (audit du 22/12, n° 35) : de nouveau « à faire »
         switch (get_dialog_response(context, PhasesPhaseStepping::restore_defaults, Response::Ok)) {
         case Response::Ok:
             return PhasesPhaseStepping::finish;
@@ -405,6 +406,7 @@ namespace state {
         phase_stepping::enable(Y_AXIS, true);
         config_store().set_phase_stepping_enabled(Y_AXIS, true);
         config_store().selftest_result_phase_stepping.set(TestResult::passed);
+        od3d::calib_assistant::on_measured(od3d::calib_registry::Test::phase_stepping); // OneDrop3D (n° 35) : « fait » aussi depuis le menu de Prusa
         log_info(Marlin, "M1977: calibration passed, reduction X %u%% Y %u%%", context.reduction_x, context.reduction_y);
         // OneDrop3D : bilan de l'assistant de calibration (baisse des vibrations des moteurs mesurée ici)
         od3d::calib_assistant::set_number(od3d::calib_registry::Test::phase_stepping, true, 0, context.reduction_x);

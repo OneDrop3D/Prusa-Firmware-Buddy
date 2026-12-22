@@ -3,10 +3,11 @@
 /// une seule fois au démarrage d'un firmware aux calibrations nouvelles ou changées (calibration_prompt_at_boot()).
 /// Un seul écran dont le contenu suit les étapes :
 /// proposition (calibrations à faire, durée) → « Avez-vous un accéléromètre ? » → buse sous 40 °C (température en
-/// direct, ventilateur) → « Fixez l'accéléromètre » (vérifié) → tests à l'accéléromètre en série → « Retirez
-/// l'accéléromètre » → « Plateau vide et propre ? » → MPC et mesures par bobine en série → bilan (toucher un échec le
-/// refait). Les séries tournent dans Marlin (M1989, calib_assistant_od3d.hpp) : l'écran peut être quitté, la pastille
-/// de l'en-tête les montre et y ramène. L'état de l'assistant survit à l'écran.
+/// direct, ventilateur) → « Fixez l'accéléromètre » (vérifié ; une pose mauvaise y revient, avec sa raison) → tests à
+/// l'accéléromètre en série → « Retirez l'accéléromètre » → « Plateau vide et propre ? » → MPC et mesures par bobine en
+/// série → bilan (toucher un échec le refait, les autres résultats restent). Les séries tournent dans Marlin (M1989,
+/// calib_assistant_od3d.hpp) : l'écran peut être quitté, la pastille de l'en-tête les montre et y ramène. L'état de
+/// l'assistant survit à l'écran.
 #pragma once
 
 #include "atelier_od3d.hpp"
@@ -44,7 +45,7 @@ bool calibration_series_running();
 
 /// À chaque tour de nos écrans : si l'utilisateur suit la série (l'assistant, ou l'écran de l'étape d'avant, est à
 /// l'écran), l'écran de la mesure qui commence s'ouvre (courbes en direct) ; retour à l'assistant pour les étapes sans
-/// écran à nous et à la fin de la série
+/// écran à nous et à la fin de la série. Série « Chauffe » finie pendant qu'on est ailleurs : l'assistant passe au bilan
 void calibration_follow();
 
 /// Avant d'arrêter une mesure depuis son écran : vrai hors série (l'écran l'arrête). Pendant une série, demande
@@ -67,7 +68,8 @@ inline void keep_wizard_aborted() {}
 
 /// L'assistant (T107 : page draw_assistant). Une tuile par test du registre : nom à gauche, pastille d'état à droite
 /// (accent à faire, vert réussi ou fait à la main, aspect danger et pastille rouge en échec, jaune passé ou à faire à la
-/// main, neutre à jour ; éteinte : sans objet) ; le détail (mot et chiffres) s'ouvre au toucher dans le bilan
+/// main, neutre à jour, anneau à venir dans la série ; éteinte : sans objet) ; le détail (mot et chiffres) s'ouvre au
+/// toucher dans le bilan
 class ScreenCalibAssistant final : public ui::PageScreen {
 public:
     ScreenCalibAssistant();
@@ -104,14 +106,13 @@ private:
     /// une ligne au-dessus des tuiles (proposition, série en cours, bilan)
     bool info_wide = false;
     size_t tests_shown = size_t(-1); ///< tests montrés, toutes pages : calibration rapide, les essentiels seulement (premier show() : à poser)
-    uint8_t page = 0;
     uint8_t shown_page = 0xff;
     uint16_t followed = 0xffff; ///< étape de la série dont la page a été montrée
 };
 
 /// Ouvre l'assistant (proposition) : quick, la « Calibration rapide » (essentielles, à la suite) ; sinon toutes les
 /// calibrations, par série. only : ce test seul, refait en entier (ligne d'une calibration du menu). Une session en
-/// cours est seulement montrée
+/// cours, ou un bilan pas encore vu, est seulement montré
 void open_calibration_assistant(bool quick, uint32_t only = 0);
 
 /// Calibrage de l'imprimante › « Calibration rapide » : les essentielles à la suite, durée totale annoncée

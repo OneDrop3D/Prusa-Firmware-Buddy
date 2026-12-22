@@ -332,6 +332,22 @@ TEST_CASE("calib_registry: results and records") {
     CHECK(after_run(ok, e, Result::failed, 9999).date == 5678);
 }
 
+TEST_CASE("calib_registry: a machine test is stored at the end of its only step (audit 22/12, n° 103)") {
+    CHECK(stored_at_step_end(entry(Test::input_shaper), Result::ok));
+    CHECK(stored_at_step_end(entry(Test::mmu_ptfe), Result::ok)); // avec une bobine, mais un seul résultat
+    CHECK_FALSE(stored_at_step_end(entry(Test::pa), Result::ok)); // d'autres bobines peuvent suivre
+    CHECK_FALSE(stored_at_step_end(entry(Test::mpc), Result::failed));
+    CHECK_FALSE(stored_at_step_end(entry(Test::mpc), Result::skipped));
+    // Ce qui le permet : jamais deux étapes pour un test machine
+    std::array<Step, 32> steps;
+    const size_t n = build_steps(automatic_mask(), full(), steps, automatic_mask());
+    for (const Entry &e : entries) {
+        if (stored_at_step_end(e, Result::ok)) {
+            CHECK(std::count_if(steps.begin(), steps.begin() + n, [&](const Step &s) { return s.test == e.test; }) <= 1);
+        }
+    }
+}
+
 TEST_CASE("calib_registry: cold nozzle gate") {
     CHECK(nozzle_cold(25.f, 0.f));
     CHECK(nozzle_cold(39.9f, 0.f));
@@ -629,6 +645,24 @@ TEST_CASE("calib_registry: IMP-201, a failed accelerometer mount stops the serie
     CHECK_FALSE(stops_series(Test::pa, Result::failed));
     // La pose passe avant toute mesure qui se sert de l'accéléromètre
     CHECK(entries[0].test == Test::accel_mount);
+}
+
+TEST_CASE("calib_registry: retrying the mount also runs what its failure skipped (audit 22/12, n° 32)") {
+    std::array<Result, max_tests> results {}; // none : pas envoyé
+    results[size_t(Test::accel_mount)] = Result::failed;
+    results[size_t(Test::phase_stepping)] = results[size_t(Test::input_shaper)] = results[size_t(Test::mpc)] = Result::skipped;
+    results[size_t(Test::mmu_ptfe)] = Result::failed;
+    const auto result = [&](Test t) { return results[size_t(t)]; };
+    const uint32_t mount = test_bit(Test::accel_mount), cold = test_bit(Test::phase_stepping) | test_bit(Test::input_shaper);
+    const uint32_t started = mount | cold | test_bit(Test::mpc) | test_bit(Test::mmu_ptfe);
+
+    CHECK(retry_mask(Test::accel_mount, started, result) == (mount | cold)); // pas le MPC, passé à la main dans la série « Chauffe »
+    CHECK(retry_mask(Test::accel_mount, started & ~test_bit(Test::input_shaper), result) == (mount | test_bit(Test::phase_stepping))); // décoché : reste passé
+    CHECK(retry_mask(Test::mmu_ptfe, started, result) == test_bit(Test::mmu_ptfe)); // les autres échecs n'arrêtent rien
+    CHECK(retry_mask(Test::input_shaper, started, result) == test_bit(Test::input_shaper));
+    CHECK(retry_mask(Test::accel_mount, started & ~mount, result) == mount); // l'échec d'une session d'avant
+    results[size_t(Test::accel_mount)] = Result::skipped;
+    CHECK(retry_mask(Test::accel_mount, started, result) == mount); // « Sauter » la pose, puis d'autres : chacun le sien
 }
 
 TEST_CASE("calib_registry: hand redo (CALIB-11)") {

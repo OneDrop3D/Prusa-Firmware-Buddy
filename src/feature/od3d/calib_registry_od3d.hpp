@@ -153,6 +153,21 @@ constexpr bool stops_series(Test test, Result r) {
     return test == Test::accel_mount && r == Result::failed;
 }
 
+/// « Réessayer » un test (audit du 22/12, n° 32) : lui seul, ou, s'il a arrêté la série (stops_series()), avec les tests à froid
+/// que son échec a fait passer. started : tests envoyés dans la session ; result(Test) : leur résultat
+template <class ResultOf>
+uint32_t retry_mask(Test test, uint32_t started, const ResultOf &result) {
+    uint32_t mask = test_bit(test);
+    if ((started & mask) && stops_series(test, result(test))) {
+        for (const Entry &e : entries) {
+            if ((started & test_bit(e.test)) && !(e.needs & heated) && result(e.test) == Result::skipped) {
+                mask |= test_bit(e.test);
+            }
+        }
+    }
+    return mask;
+}
+
 /// Ce qui est gardé par calibration (config_store « OD3D Calib Done », indice = Test). Taille fixe : pour la changer,
 /// créer un nouvel élément sous un autre nom.
 struct Record {
@@ -356,6 +371,12 @@ constexpr Record after_run(Record r, const Entry &e, Result result, uint32_t dat
         r.date = date;
     }
     return r;
+}
+
+/// Enregistré dès la fin de son étape (audit du 22/12, n° 103) : un test machine réussi, qui n'a qu'une étape. Le reste (par
+/// bobine, échoué, passé) attend la fin de la série, en une seule écriture (IMP-501)
+constexpr bool stored_at_step_end(const Entry &e, Result result) {
+    return result == Result::ok && !(e.needs & filament);
 }
 
 // ---- Chiffres du bilan (demande du 22/11 : « vitesse améliorée de x %, vibrations réduites de x % ») ----

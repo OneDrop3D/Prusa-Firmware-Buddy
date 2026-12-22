@@ -29,6 +29,7 @@
     #include "plate_od3d.hpp"
     #include "ptfe_od3d.hpp"
     #include "spool_calib_od3d.hpp"
+    #include <common/mapi/parking.hpp>
     #include <feature/nozzle_thermal_compensation/nozzle_thermal_compensation.hpp>
     #include <feature/prusa/MMU2/mmu2_mk4.h>
 #endif
@@ -389,11 +390,8 @@ namespace {
                     const size_t i = size_t(e.test);
                     any_ok |= results[i].load() == Result::ok;
                     any_failed |= results[i].load() == Result::failed;
-                    store_record(i, after_run(stored_record(i), e, results[i].load(), date));
-                    if (results[i].load() == Result::ok && !(e.needs & filament)) {
-                        Values kept;
-                        std::copy_n(after_numbers[i].begin(), kept.v.size(), kept.v.begin());
-                        store_values(i, kept); // le « avant » de la fois suivante
+                    if (!stored_at_step_end(e, results[i].load())) {
+                        store_record(i, after_run(stored_record(i), e, results[i].load(), date));
                     }
                 }
             }
@@ -497,13 +495,31 @@ namespace {
     bool mmu_available() {
         return MMU2::mmu2.Enabled() && !mmu_usb::active();
     }
+
+    bool step_cancelled() {
+        return cancel_requested || skip_index == current;
+    }
+
+    /// Plus de place sur le plateau : série en pause, l'utilisateur va y mettre les mains. La tête était restée 10 mm au-dessus du
+    /// dernier motif : avant, le garage de la fin d'une impression de Prusa (lift_head(), park_head()) : plateau descendu, puis
+    /// tête au fond ; les chauffes restent (audit du 22/12, n° 36). false : annulée ou passée pendant ce trajet, pas de pause
+    bool pause_bed_full() {
+        if (!axes_need_homing()) {
+            mapi::ParkingPosition away = mapi::get_parking_position(mapi::ParkPosition::print_end);
+            away.z = mapi::ParkingPosition::AtLeast { .above_print = Z_NOZZLE_PARK_RISE, .absolute = Z_NOZZLE_PARK_POINT_MIN };
+            mapi::park(away);
+        }
+        bed_full = !step_cancelled();
+        return bed_full;
+    }
 #endif
 
     /// Lance l'étape i, ou la suivante qui peut partir ; sinon fin de la série
     void start(uint8_t i) {
         while (i < step_count) {
             current = i;
-            if (cancel_requested || marlin_server::is_printing()) {
+            // Un aperçu ouvert aussi : chaque mesure y refuserait, après un chargement pour rien (audit du 22/12, n° 31)
+            if (cancel_requested || marlin_server::is_printing() || !marlin_server::printer_idle()) {
                 for (; i < step_count; ++i) {
                     add_result(steps[i].test, Result::skipped);
                 }
@@ -533,12 +549,11 @@ namespace {
                 return;
             }
 #if HAS_LOADCELL() && HAS_MMU2()
-            if (session::series_full() && !cancel_requested) {
-                bed_full = true; // pas de place pour la purge de son chargement : M1989 C la relance, plateau nettoyé
-                return;
+            if (session::series_full() && !cancel_requested && pause_bed_full()) {
+                return; // pas de place pour la purge de son chargement : M1989 C la relance, plateau nettoyé
             }
 #endif
-            add_result(steps[i].test, Result::failed);
+            add_result(steps[i].test, cancel_requested || skip_index == i ? Result::skipped : Result::failed);
             ++i;
         }
         finish();
@@ -643,13 +658,20 @@ void store_values(size_t i, const Values &v) {
 }
 
 Record record(Test test) {
-    return stored_record(size_t(test));
+    Record r = stored_record(size_t(test));
+#if HAS_LOADCELL() && HAS_MMU2()
+    namespace comp = buddy::nozzle_thermal_compensation;
+    if (test == Test::nozzle_expansion && !comp::measured_nm_per_c(comp::current_nozzle_key())) {
+        r.version = 0; // une pente par type de buse : celle qui est montée n'en a pas, à faire (audit du 22/12, n° 101)
+    }
+#endif
+    return r;
 }
 
 std::array<Record, max_tests> records() {
     std::array<Record, max_tests> out;
     for (size_t i = 0; i < max_tests; ++i) {
-        out[i] = stored_record(i);
+        out[i] = record(Test(i));
     }
     return out;
 }
@@ -670,12 +692,17 @@ void record_done(Test test) {
 
 void on_measured(Test test, uint8_t slot) {
     if (running) {
-        return; // en série, finish() enregistre tout à la fin
+        return; // en série : step_end(), puis finish()
     }
     // Son écran ne mesure que le temps de montée (M2001 sans V), comme la série sans accéléromètre
     if (test == Test::fan_response ? fan_response::status() == fan_response::Status::done : succeeded({ test, slot })) {
         record_done(test);
     }
+}
+
+void on_restored(Test test) {
+    const size_t i = size_t(test);
+    store_record(i, Record { .reserved = stored_record(i).reserved }); // reserved : l'état d'autres tests
 }
 
 // ---- Série en cours ----
@@ -790,12 +817,6 @@ namespace {
         }
     }
 } // namespace
-
-#if HAS_LOADCELL() && HAS_MMU2()
-static bool step_cancelled() {
-    return cancel_requested || skip_index == current;
-}
-#endif
 
 void request_cancel() {
     if (!running) {
@@ -954,8 +975,7 @@ void step_end(uint8_t index) {
     const bool ok = succeeded(s);
 #if HAS_LOADCELL() && HAS_MMU2()
     // Pas de place sur le plateau pour son motif : l'utilisateur nettoie, M1989 C relance cette étape
-    if (!ok && session::series_full() && !cancel_requested && skip_index != index) {
-        bed_full = true;
+    if (!ok && session::series_full() && !step_cancelled() && pause_bed_full()) {
         return;
     }
 #endif
@@ -964,6 +984,14 @@ void step_end(uint8_t index) {
     }
     const Result r = ok ? Result::ok : (cancel_requested || skip_index == index ? Result::skipped : Result::failed);
     add_result(s.test, r);
+    if (stored_at_step_end(entry(s.test), r)) {
+        // Une coupure plus loin dans la série ne le redemande pas (audit du 22/12, n° 103) ; une écriture en flash par test (IMP-501)
+        auto transaction = od3d_store().get_backend().transaction_guard();
+        record_done(s.test);
+        Values kept;
+        std::copy_n(after_numbers[size_t(s.test)].begin(), kept.v.size(), kept.v.begin());
+        store_values(size_t(s.test), kept); // le « avant » de la fois suivante
+    }
     if (stops_series(s.test, r)) {
         // IMP-201 : accéléromètre mal posé, la série s'arrête ; le bilan dit pourquoi, rien d'autre n'est mesuré
         for (uint8_t i = uint8_t(index + 1); i < step_count; ++i) {

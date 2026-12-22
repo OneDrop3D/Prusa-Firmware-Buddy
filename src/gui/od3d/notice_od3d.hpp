@@ -2,8 +2,8 @@
 /// OneDrop3D : ce que l'en-tête dit à la place de son titre (show_notice, widgets_od3d.hpp). Partie pure, testée seule
 /// (tests/unit/feature/od3d/notice_test.cpp). La règle (audit du 22/12, n° 57, 60, 143, 144 et 149) :
 /// - une alerte (bobine presque vide, choc, fin d'impression) n'est dite qu'une fois : elle reste 8 s à l'écran, comptées
-///   seulement quand on peut la voir. Un bandeau d'état, un titre trop étroit ou l'écran éteint la retardent. La suivante la
-///   remplace ; la fin d'une impression s'oublie quand une autre part ;
+///   seulement quand on peut la voir. Un bandeau d'état, une raison déjà là, un titre trop étroit ou l'écran éteint la
+///   retardent. La suivante la remplace ; la fin d'une impression s'oublie quand une autre part ;
 /// - une raison (pourquoi un bouton est éteint) répond à un toucher : tout de suite ou jamais, plus tard elle serait fausse.
 ///   Elle ne remplace jamais une alerte à l'écran. Elle passe par-dessus un bandeau d'échec ou de question ; celui d'une étape
 ///   en cours la jette (il dit déjà ce qui occupe l'imprimante), sauf quand la feuille de l'opération est ouverte et le répète.

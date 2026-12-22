@@ -136,6 +136,17 @@ TEST_CASE("notice: a reason never replaces an alert") {
     }
 }
 
+TEST_CASE("notice: an alert waits for the end of the reason on the screen") {
+    Header h;
+    h.say("printer busy", true);
+    CHECK(h.after(1'000) == "printer busy");
+    h.say("low");
+    CHECK(h.after(6'000) == "printer busy");
+    CHECK(h.after(2'000) == "low");
+    CHECK(h.after(6'000) == "low");
+    CHECK(h.after(2'000).empty());
+}
+
 TEST_CASE("notice: the end of a print is forgotten when another one starts") {
     Header h;
     h.now.band = Band::waiting; // l'échec qui l'a arrêtée cache l'alerte

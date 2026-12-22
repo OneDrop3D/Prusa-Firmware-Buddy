@@ -38,16 +38,17 @@ namespace {
     constexpr uint32_t rest_ms = 1000, rest_wanted_ms = 120; ///< sans geste, avant de lire ; l'écran attend une image
     constexpr uint32_t retry_ms = 2000, retry_max_ms = 64'000;
 
-    /// À côté du bloc : fichier de la clé (FILE, FIL), fichier et dossier de la flash externe (~0,7 Ko chacun)
-    constexpr size_t files_bytes = 1536;
-    /// Réserve laissée au réseau (transient_reserve de screen_files_od3d.cpp) ; moins si l'écran attend une image
-    constexpr size_t reserve = 16 * 1024, reserve_wanted = 8 * 1024;
+    /// À côté du bloc : le fichier de la clé (FILE, FIL), celui de la flash externe (lfs_file_t et ses 512 octets d'écriture)
+    constexpr size_t files_bytes = 1400;
+    /// Laissé au réseau : mbedTLS prend ses tampons avec repli, un manque de tas fait échouer une connexion, pas un écran
+    /// bleu ; rien n'est pris pendant un envoi. Moins quand l'écran attend une image : bloc rendu en moins d'une seconde
+    constexpr size_t reserve = 16 * 1024, reserve_wanted = 6 * 1024;
 
     using FileWork = Work<ThumbSource>;
 
     struct Wants {
         struct File {
-            uint32_t key, time;
+            uint32_t key, time, bytes;
             uint16_t path; ///< place dans le texte qui suit le bloc
             ThumbSize size;
         };
@@ -60,6 +61,7 @@ namespace {
     AsyncJob job;
     FileWork *work = nullptr; ///< à la tâche de fond tant que job.is_active()
     bool work_wanted = false;
+    uint16_t work_mount = 0; ///< la clé où il lit
     uint32_t work_start_ms = 0, work_us = 0;
     Wants *wants = nullptr;
     uint32_t list_version = 0;
@@ -110,8 +112,13 @@ namespace {
         release();
     }
 
-    bool fits(size_t read_buffer, size_t left) {
-        return xPortGetFreeHeapSize() >= sizeof(FileWork) + files_bytes + read_buffer + left;
+    constexpr size_t block_bytes(bool big) {
+        return sizeof(FileWork) + FileWork::cells_bytes(big);
+    }
+    static_assert(alignof(FileWork) <= 8 && block_bytes(true) + files_bytes + 1024 <= 5 * 1024, "le mode serré tient dans 5 Ko");
+
+    bool fits(bool big, size_t read_buffer, size_t left) {
+        return xPortGetFreeHeapSize() >= block_bytes(big) + files_bytes + read_buffer + left;
     }
 
     /// Le prochain fichier ; false : rien à faire, ou pas de place au tas
@@ -134,26 +141,27 @@ namespace {
             item = file_list::at(folders + t.file);
             big = t.big;
         }
-        const size_t read_buffer = fits(4096, reserve) ? 4096 : 1024;
-        void *block = fits(read_buffer, file && !printing ? reserve_wanted : reserve) ? malloc_fallible(sizeof(FileWork)) : nullptr;
+        const size_t read_buffer = fits(big, 4096, reserve) ? 4096 : 1024;
+        void *block = fits(big, read_buffer, file && !printing ? reserve_wanted : reserve) ? malloc_fallible(block_bytes(big)) : nullptr;
         if (!block) {
             retry(retry_ms);
             return false;
         }
-        work = new (block) FileWork(read_buffer);
+        work = new (block) FileWork(read_buffer, std::span(reinterpret_cast<thumb::Cell *>(static_cast<std::byte *>(block) + sizeof(FileWork)), FileWork::cells_bytes(big) / sizeof(thumb::Cell)));
         if (file) {
             strlcpy(work->path.data(), wants->text() + file->path, work->path.size());
         } else {
             snprintf(work->path.data(), work->path.size(), "/usb/%s", item->canonical);
         }
         work->time = file ? file->time : item->time;
-        work->key = thumb_store::key(work->path.data(), work->time);
+        work->key = thumb_store::key(work->path.data(), work->time, file ? file->bytes : item->size);
         work->big = big;
         work->give_up = unreadable >= 2 && !big;
         for (uint8_t i = 0; wants && i < wants->count; ++i) {
             work->keep[i] = wants->files[i].key;
         }
         work_wanted = file;
+        work_mount = file_list::usb_mount();
         work_start_ms = ticks_ms();
         work_us = 0;
         return true;
@@ -178,11 +186,18 @@ void gui_step() {
         collect();
         wanted = wants ? wants->current() : nullptr;
     }
-    // La clé est à une impression, sauf l'image de l'écran Impression tant que rien n'est imprimé ; à un envoi ; la tâche de
-    // fond au MMU
-    const bool printing = marlin_client::is_printing();
-    bool stop = !marlin_vars().media_inserted || transfers::Monitor::instance.id().has_value()
-        || (printing && (!wanted || wanted->size != ThumbSize::printing || marlin_vars().max_printed_z.get() > 0 || (work && work->key != wanted->key)));
+    // Dès qu'un départ est demandé (PrintPreviewInit), la clé et la tâche de fond sont à lui ; l'image de l'écran Impression
+    // attend que l'impression soit partie (Printing : sa lecture d'avance est pleine), et rien n'est lu une fois qu'elle
+    // imprime. De même pendant un envoi, une écriture du MMU, et si la clé n'est plus celle où le fichier est lu : regardé
+    // avant chaque tranche, donc avant de garder
+    using marlin_server::State;
+    const State state = marlin_vars().print_state;
+    const bool printing = state != State::Idle && state != State::Finished && state != State::Aborted;
+    const bool printing_image = wanted && wanted->size == ThumbSize::printing && (!work || work->key == wanted->key)
+        && state == State::Printing && marlin_vars().max_printed_z.get() <= 0;
+    bool stop = !marlin_vars().media_inserted || transfers::Monitor::instance.id().has_value() || (printing && !printing_image)
+        || (work && work_mount != file_list::usb_mount())
+        || (work && !rested && now - work_start_ms > 5000); // un fichier ouvert ne s'efface pas par le réseau
 #if HAS_MMU2()
     stop = stop || mmu_flash::busy();
 #endif
@@ -216,7 +231,7 @@ void want(std::span<const Want> visible) {
     bool same = count == (wants ? wants->count : 0);
     for (uint8_t i = 0; i < count; ++i) {
         const Want &w = visible[i];
-        files[i] = { thumb_store::key(w.path, w.time), w.time, text, w.size };
+        files[i] = { thumb_store::key(w.path, w.time, w.bytes), w.time, w.bytes, text, w.size };
         text += strlen(w.path) + 1;
         same = same && files[i].key == wants->files[i].key && files[i].size == wants->files[i].size;
     }

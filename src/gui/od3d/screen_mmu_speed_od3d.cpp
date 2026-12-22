@@ -125,7 +125,7 @@ void ScreenMmuSpeed::show_values() {
         } else if (m.speed) { // vérification à la vitesse gardée
             snprintf(level.data(), level.size(), "%d", int(m.speed));
         } else {
-            strlcpy(level.data(), "-5", level.size()); // le palier d'avant le dernier passé (paliers de 5 mm/s)
+            strlcpy(level.data(), "--", level.size()); // pas encore choisie (audit du 22/12, n° 92)
         }
         std::array<char, 8> &time = model.time[i];
         if (m.ds[i]) {

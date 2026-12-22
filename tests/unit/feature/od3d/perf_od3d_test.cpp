@@ -99,6 +99,16 @@ TEST_CASE("od3d perf: the slices of one card add up on its row (Imprimer tab)") 
     CHECK_FALSE(merge(card, anim(5050), 5051)); // et une ligne « u » n'est pas une animation
 }
 
+TEST_CASE("od3d perf: read-ahead of several files shares one row, so it does not flush the ring") {
+    Row ahead = usb_piece(5000, Step::ahead, 40000, 20, 20, 0, 300);
+    REQUIRE(merge_step(ahead, usb_piece(6000, Step::ahead, 50000, 10, 10, 0, 400)));
+    CHECK(ahead.t_ms == 5000);
+    CHECK(ahead.span_ms == 1400); // du premier fichier à la fin du dernier
+    CHECK(ahead.draws == 2);
+    CHECK(ahead.input_10us == 5000); // la plus longue tranche
+    CHECK_FALSE(merge_step(ahead, usb_piece(5000 + merge_max_ms, Step::ahead, 1000, 1, 1, 0, 1))); // la minute d'après
+}
+
 TEST_CASE("od3d perf: USB counters subtract") {
     const Usb before { .commands = 10, .sectors = 40, .us = 1000, .split = 3 };
     const Usb after { .commands = 25, .sectors = 72, .us = 9000, .split = 10 };

@@ -11,7 +11,7 @@
 
 #include "page_home_od3d.hpp"
 #include "page_screen_od3d.hpp"
-#include "thumbnail_od3d.hpp"
+#include "thumb_od3d.hpp"
 #include "widgets_od3d.hpp"
 
 #include <array>
@@ -26,36 +26,6 @@
 #endif
 
 namespace od3d {
-
-/// La vignette du dernier fichier : fenêtre directe posée sur la case de la carte (home_thumb). Gardée (en RAM ou en
-/// flash externe), elle est prête : le flux de la page saute sa case et elle s'y peint d'une passe, à son tour (rien
-/// n'est envoyé dessous avant elle). Sinon elle est lue sur la clé par bandes aux LOOP qui suivent, sur la case en aplat
-/// que la page vient de peindre (jamais pendant une impression).
-class HomeThumb : public ui::Direct {
-public:
-    explicit HomeThumb(ui::PageScreen *screen);
-    ~HomeThumb();
-
-    /// Le fichier de la carte a changé : la vignette sera relue
-    void reset();
-
-    /// LOOP : une bande de la vignette, une fois sa case peinte. Rend vrai s'il n'y a pas d'image à montrer (G-code sans
-    /// vignette, clé prise par l'impression) : la case doit montrer ce qu'elle montre sans fichier
-    bool load_step();
-    /// PAGES-13 : la clé est à l'impression, la lecture attend qu'elle se libère (la case vide en attendant)
-    bool waiting_usb() const { return usb_busy; }
-
-protected:
-    void unconditionalDraw() override;
-    bool ready() override; ///< l'image est gardée : elle couvre la case d'une passe, sans lire la clé
-
-private:
-    bool usb_busy = false;
-    bool drawn = false; ///< l'image est à l'écran, ou il n'y a rien à peindre
-    bool loading = false; ///< vignette en cours de lecture sur la clé
-    bool missing = false; ///< pas d'image pour ce fichier : la page montre la case vide
-    std::optional<ScaledQoiReader> scaler; ///< dans l'écran plutôt que sur la pile de l'interface (6 Ko)
-};
 
 class ScreenHome final : public ui::PageScreen {
 public:
@@ -78,6 +48,7 @@ private:
     void update_facts(); ///< durée et poids du dernier fichier
     void show_usb();
     void update_print(); ///< « Imprimer », « Parcourir » ou « Voir » : actif ou non
+    void show_image(); ///< celle du dernier fichier, ou à préparer
 #if HAS_NFC()
     void update_nfc_state();
 #endif
@@ -92,19 +63,17 @@ private:
     ui::Zone files;
     ui::Zone temps;
     ui::Zone control;
-    HomeThumb thumb;
+    Thumb thumb; ///< l'image du dernier fichier, dans sa case (home_image)
     TabBar tabs;
 
     std::array<Slot, VirtualToolIndex::count> slots {}; ///< ce que montrent les bobines
     bool usb_inserted;
     bool event_in_progress = false;
-    uint32_t facts_ms = 0; ///< dernière recherche de la durée et du poids
     MediaState_t media_event = MediaState_t::unknown;
     static bool usb_was_already_inserted; ///< une clé a déjà été vue depuis le démarrage
     static bool need_check_wifi_credentials;
     // La clé à sa dernière lecture : le dossier n'est relu que s'ils changent
-    static uint16_t scanned_mount;
-    static uint32_t scanned_changes;
+    static uint32_t scanned_list; ///< file_list::version() montrée
 
 #if HAS_NFC()
     std::optional<nfc::SharedEnabler> nfc_enable { std::in_place };

@@ -667,6 +667,7 @@ static int dirnext_r(struct _reent *r, DIR_ITER *dirState, char *filename, struc
 
     filestat->st_mode = fno.fattrib & AM_DIR ? S_IFDIR : S_IFREG;
     filestat->st_mtime = get_posix_time(fno.fdate, fno.ftime);
+    filestat->st_size = fno.fsize;
 
     return 0;
 }

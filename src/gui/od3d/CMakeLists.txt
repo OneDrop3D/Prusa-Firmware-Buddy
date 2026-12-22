@@ -3,6 +3,8 @@ target_sources(
   PRIVATE accelerometer_guide_od3d.cpp
           atelier_od3d.cpp
           dialog_wait_od3d.cpp
+          file_list_od3d.cpp
+          folder_page_od3d.cpp
           island_od3d.cpp
           menu_od3d.cpp
           perf_od3d.cpp
@@ -36,7 +38,12 @@ target_sources(
           theme_od3d.cpp
           theme_perso_od3d.cpp
           screen_themes_od3d.cpp
+          thumb_od3d.cpp
           thumbnail_od3d.cpp
+          thumb_draw_od3d.cpp
+          thumb_reduce_od3d.cpp
+          thumb_source_od3d.cpp
+          thumb_prep_od3d.cpp
           thumb_store_od3d.cpp
           value_editor_od3d.cpp
           widgets_od3d.cpp

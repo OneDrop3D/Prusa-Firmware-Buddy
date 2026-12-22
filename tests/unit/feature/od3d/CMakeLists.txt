@@ -206,6 +206,11 @@ target_include_directories(
 target_link_libraries(layout_od3d_tests buddy_utils byte_utils)
 add_catch_test(layout_od3d_tests)
 
+# Images des G-code : la case qui attend la sienne (22/12)
+add_executable(thumb_look_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/thumb_look_test.cpp)
+target_include_directories(thumb_look_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+add_catch_test(thumb_look_od3d_tests)
+
 add_executable(ptfe_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/ptfe_math_test.cpp)
 target_include_directories(ptfe_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(ptfe_od3d_tests)
@@ -414,13 +419,50 @@ target_compile_definitions(
 target_link_libraries(theme_perso_od3d_tests buddy_utils byte_utils)
 add_catch_test(theme_perso_od3d_tests)
 
+add_executable(
+  thumb_reduce_od3d_tests
+  ${CMAKE_CURRENT_SOURCE_DIR}/thumb_reduce_test.cpp ${CMAKE_SOURCE_DIR}/src/gui/od3d/thumb_reduce_od3d.cpp
+  ${CMAKE_SOURCE_DIR}/src/gui/qoi_decoder.cpp
+  )
+target_include_directories(
+  thumb_reduce_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/common
+                                 ${CMAKE_SOURCE_DIR}/src/guiapi/include ${CMAKE_SOURCE_DIR}/include
+  )
+target_link_libraries(thumb_reduce_od3d_tests buddy_utils byte_utils)
+add_catch_test(thumb_reduce_od3d_tests)
+
+add_executable(
+  littlefs_od3d_tests
+  ${CMAKE_CURRENT_SOURCE_DIR}/littlefs_od3d_test.cpp ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/littlefs/lfs.c
+  ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/littlefs/lfs_util.c
+  )
+target_include_directories(littlefs_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/littlefs)
+target_compile_definitions(littlefs_od3d_tests PUBLIC LFS_NO_DEBUG LFS_NO_WARN LFS_NO_ERROR)
+add_catch_test(littlefs_od3d_tests)
+
 add_executable(thumb_store_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/thumb_store_test.cpp)
 target_include_directories(
   thumb_store_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/common
-                                ${CMAKE_CURRENT_SOURCE_DIR}/indx_option
+                                ${CMAKE_SOURCE_DIR}/src/guiapi/include ${CMAKE_CURRENT_SOURCE_DIR}/indx_option
   )
 target_link_libraries(thumb_store_od3d_tests buddy_utils)
 add_catch_test(thumb_store_od3d_tests)
+
+add_executable(
+  thumb_store_lfs_od3d_tests
+  ${CMAKE_CURRENT_SOURCE_DIR}/thumb_store_lfs_test.cpp ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/littlefs/lfs.c
+  ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/littlefs/lfs_util.c
+  )
+target_include_directories(
+  thumb_store_lfs_od3d_tests
+  PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/common ${CMAKE_SOURCE_DIR}/src/gui
+         ${CMAKE_SOURCE_DIR}/src/guiapi/include ${CMAKE_SOURCE_DIR}/include
+         ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/littlefs
+         ${CMAKE_CURRENT_SOURCE_DIR}/indx_option
+  )
+target_compile_definitions(thumb_store_lfs_od3d_tests PUBLIC LFS_NO_DEBUG LFS_NO_WARN LFS_NO_ERROR)
+target_link_libraries(thumb_store_lfs_od3d_tests buddy_utils)
+add_catch_test(thumb_store_lfs_od3d_tests)
 
 add_executable(
   ui_sounds_boot_image_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/ui_sounds_boot_image_test.cpp
@@ -543,3 +585,45 @@ target_include_directories(
   )
 target_link_libraries(crash_report_od3d_tests buddy_utils)
 add_catch_test(crash_report_od3d_tests)
+
+add_executable(
+  usb_ahead_od3d_tests
+  ${CMAKE_CURRENT_SOURCE_DIR}/usb_ahead_test.cpp ${CMAKE_SOURCE_DIR}/src/buddy/usb_ahead_od3d.cpp
+  ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/FatFs/src/ff.c ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/FatFs/src/ffunicode.c
+  )
+target_include_directories(
+  usb_ahead_od3d_tests PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/usb_ahead_stubs ${CMAKE_SOURCE_DIR}/src/buddy
+                              ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/FatFs/src ${CMAKE_SOURCE_DIR}/include ${CMAKE_BINARY_DIR}/include
+  )
+add_catch_test(usb_ahead_od3d_tests)
+
+add_executable(
+  file_list_od3d_tests
+  ${CMAKE_CURRENT_SOURCE_DIR}/file_list_test.cpp
+  ${CMAKE_SOURCE_DIR}/src/gui/od3d/file_list_od3d.cpp
+  ${CMAKE_SOURCE_DIR}/src/gui/od3d/folder_page_od3d.cpp
+  ${CMAKE_SOURCE_DIR}/src/gui/lazyfilelist.cpp
+  ${CMAKE_SOURCE_DIR}/src/gui/file_sort.cpp
+  ${CMAKE_SOURCE_DIR}/src/common/directory.cpp
+  ${CMAKE_SOURCE_DIR}/src/common/filename_type.cpp
+  ${CMAKE_SOURCE_DIR}/tests/stubs/strlcpy.c
+  ${CMAKE_SOURCE_DIR}/tests/stubs/posix/ourPosix.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/gui/mock/missing_functions.cpp
+  )
+target_include_directories(
+  file_list_od3d_tests
+  PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/file_list_stubs
+         ${CMAKE_SOURCE_DIR}/tests/unit/gui/mock
+         ${CMAKE_SOURCE_DIR}/tests/stubs/posix
+         ${CMAKE_SOURCE_DIR}/src/gui/od3d
+         ${CMAKE_SOURCE_DIR}/src/gui
+         ${CMAKE_SOURCE_DIR}/src/guiapi/include
+         ${CMAKE_SOURCE_DIR}/lib/SG14
+         ${CMAKE_SOURCE_DIR}/src/lang
+         ${CMAKE_SOURCE_DIR}/src/common
+         ${CMAKE_SOURCE_DIR}/src
+         ${CMAKE_SOURCE_DIR}/include
+  )
+target_compile_definitions(file_list_od3d_tests PUBLIC LAZYFILELIST_UNITTEST)
+target_link_libraries(file_list_od3d_tests buddy_utils byte_utils)
+add_catch_test(file_list_od3d_tests)

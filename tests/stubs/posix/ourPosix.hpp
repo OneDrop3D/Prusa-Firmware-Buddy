@@ -24,6 +24,7 @@ struct FileEntry {
 };
 
 extern std::vector<FileEntry> testFiles0;
+extern std::optional<size_t> testReadError; ///< readdir() fails (EIO) at this entry
 
         #define DT_UNKNOWN 0
         #define DT_FIFO    1
@@ -44,6 +45,7 @@ struct dirent {
     char d_name[NAME_MAX + 1];
     char *lfn;
     uint64_t time;
+    unsigned long size = 0;
 };
 
 struct DIR {

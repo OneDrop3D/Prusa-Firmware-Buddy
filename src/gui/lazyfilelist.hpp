@@ -3,6 +3,7 @@
 #include "mutable_path.hpp"
 #include <bsod/bsod.h>
 #include <buddy/filename_defs.hpp>
+#include <inplace_function.hpp>
 
 class LazyDirViewBase : public FileSort {
 
@@ -28,6 +29,7 @@ public:
 
     /// OneDrop3D : date de l'entrée (celle de la clé), clé du cache des vignettes en flash externe
     uint64_t time_at(size_t windowIndex) const { return files_data[indices_data[windowIndex]].time; }
+    uint32_t size_at(size_t windowIndex) const { return files_data[indices_data[windowIndex]].size; } ///< OneDrop3D : octets
 
     /// @return total number of files/entries in a directory
     int TotalFilesCount() const { return totalFiles; }
@@ -52,6 +54,24 @@ public:
     /// @param firstDirEntry filename to be placed at the 0th index of the window - the rest is computed accordingly - useful for restoring the view's content.
     ///                      A value of nullptr means put ".." first
     void ChangeDirectory(const char *p, SortPolicy sp = SortPolicy::BY_NAME, const char *firstDirEntry = nullptr);
+
+    // OneDrop3D (22/12, onglet de la clé très lent) : les mêmes lectures, une entrée du dossier à la fois ; ChangeDirectory,
+    // MoveUp et MoveDown les enchaînent. Entre begin() ou begin_move() et la fin, la fenêtre ne se lit pas.
+    enum class Step : uint8_t {
+        more,
+        done,
+        error, ///< le dossier ne se lit pas (jusqu'au bout) : ce n'est pas un dossier vide
+    };
+    // begin() (sans firstDirEntry) et begin_move() ne lisent rien : le dossier s'ouvre au premier step(), sur sa tâche.
+    void begin(const char *p, SortPolicy sp, const char *firstDirEntry = nullptr);
+    void begin_move(int amount); ///< vers amount, d'au plus une fenêtre moins une entrée
+    /// each : appelé avec l'entrée lue, valable le temps de l'appel
+    Step step(const stdext::inplace_function<void(const EntryRef &)> &each = nullptr);
+
+    /// Fenêtre remplie sans lire le dossier (start : rang de sa première entrée, -1 : « .. », posé ici) ; ensuite put()
+    void restore(const char *p, SortPolicy sp, int total, int start);
+    void put(size_t windowIndex, const EntryRef &entry) { files_data[indices_data[windowIndex]].CopyFrom(entry); }
+    EntryRef entry_at(size_t windowIndex) const { return files_data[indices_data[windowIndex]]; }
 
     /// Sets window offset to the specified position (clamped to the valid range).
     /// \returns the actual offset set
@@ -88,6 +108,26 @@ protected:
     SortPolicy sortPolicy; ///< sort policy set in ChangeDirectory
 
 private:
+    enum class Scan : uint8_t {
+        none, ///< nothing to read
+        open,
+        up,
+        down,
+    };
+    Scan scan = Scan::none;
+    bool has_first_dir_entry = false;
+    bool opened = false; ///< dir was opened for this scan (it may have failed)
+    Directory dir; ///< open during a scan
+    // Range of indices_data the scan inserts into, sorted, [begin, end) filled so far
+    Index *insert_range_begin = nullptr;
+    Index *insert_range_end = nullptr;
+    Index *full_insert_range_end = nullptr;
+
+    void begin_up(int amount);
+    void begin_down(int amount);
+    void insert_open(const EntryRef &curr);
+    void insert_up(const EntryRef &curr);
+
     // Largest amount accepted by MoveUp() from the current position
     int max_move_up_step() const;
     // Largest amount accepted by MoveDown() from the current position

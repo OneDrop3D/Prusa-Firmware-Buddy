@@ -34,6 +34,7 @@ struct FileGridModel {
         std::array<char, 32> name {}; ///< nom de la pièce (print_info::part_name), coupé par l'écran
         std::array<char, 8> layer {}; ///< « 0.2 mm », à droite du nom ; vide : inconnue, ou pas la place
         std::array<char, 24> info {}; ///< fichier : « 2 h 14 · 38 g »
+        bool waiting = false; ///< son image la couvre, ou arrive : le puits sans icône
     };
 
     ui::Chrome chrome {}; ///< chrome.focus : la carte ciblée (son numéro)
@@ -43,6 +44,14 @@ struct FileGridModel {
     int count = 0; ///< entrées du dossier, « .. » compris : le curseur, et la phrase quand il n'y en a aucune
     int first = 0; ///< rang de la carte en haut à gauche
     bool subfolder = false; ///< dans un sous-dossier : « .. » compte dans count
+    /// Pourquoi le dossier n'est pas encore montré : ne pas dire « aucun fichier »
+    enum class Wait : uint8_t {
+        none,
+        reading,
+        upload, ///< la clé et le tas sont à un envoi
+        unreadable, ///< nouvel essai chaque seconde
+    };
+    Wait wait = Wait::none;
     bool usb = true; ///< dossier vide : « Pas de fichier imprimable » ; sans clé : « Insérez une clé USB »
 };
 

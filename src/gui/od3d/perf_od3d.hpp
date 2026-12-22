@@ -58,15 +58,29 @@ inline Usb operator-(const Usb &a, const Usb &b) {
 enum class Step : uint8_t {
     heap = 0, ///< ligne « h » : tas libre à l'ouverture de la grille
     folder = 1, ///< lecture du dossier
-    card = 2, ///< une carte : ouverture, métadonnées, recherche et bandes de sa vignette
+    card = 2, ///< plus écrite (22/12) : une carte lue par l'interface
     page = 3, ///< page complète : de son affichage à sa dernière vignette
     preview = 4, ///< « Avant l'impression » : métadonnées et nom, avant son premier dessin
-    preview_image = 5, ///< image d'« Avant l'impression »
-    stored = 6, ///< vignettes de la page relues de la flash externe (thumb_store_od3d.hpp), une ligne par page
+    preview_image = 5, ///< plus écrite (22/12)
+    stored = 6, ///< images de la page cherchées et dessinées depuis la flash externe (Thumb), une ligne par page
     store_write = 7, ///< vignette écrite en flash externe, sur la tâche de fond (n'arrête pas l'interface)
-    ahead = 8, ///< lecture d'avance d'un fichier hors de la page (toutes ses tranches, après une seconde de repos)
+    ahead = 8, ///< images d'un fichier préparées par la tâche de fond (thumb_prep, toutes ses tranches)
     shown = 9, ///< onglet ouvert : de la création de la grille à la fin de son premier dessin (noms à l'écran)
     stall = 10, ///< en quittant la grille : la plus longue attente entre deux tours de la boucle depuis la page complète
+    home_images = 11, ///< note_images : l'accueil
+    preview_images = 12, ///< « Avant l'impression »
+    print_images = 13, ///< écran Impression
+};
+
+/// Ce que devient l'image d'un fichier préparée d'avance (note_prep), compté depuis le démarrage : pourquoi une image manque
+enum class Prep : uint8_t {
+    kept, ///< gardée en flash externe
+    no_image, ///< le G-code n'a pas de vignette
+    no_heap, ///< pas de place au tas : nouvel essai plus tard
+    refused, ///< la flash externe n'en veut pas (pleine, erreur d'écriture)
+    unreadable, ///< fichier illisible, clé retirée
+    stopped, ///< arrêtée en route (impression, envoi, liste changée)
+    _count
 };
 
 /// Tour de la boucle de l'interface (gui_loop) : retient la plus longue attente entre deux tours (l'interface ne
@@ -125,12 +139,16 @@ inline bool merge(Row &last, const Row &next, uint32_t end_ms) {
     return true;
 }
 
-/// Ajoute la tranche piece à row si c'est la même étape commencée au même moment (une carte lue en plusieurs tranches) :
+/// Ajoute la tranche piece à row si c'est la même étape commencée au même moment (une carte lue en plusieurs tranches), ou une
+/// autre lecture d'avance de la même minute (elles chassaient toutes les autres lignes de l'anneau) :
 /// travail, octets, demandes et attente s'additionnent ; la plus longue tranche (input_10us) et la fin (span_ms) sont
 /// gardées. false si row est une autre ligne
 inline bool merge_step(Row &row, const Row &piece) {
-    if (row.cause != Cause::usb || piece.cause != Cause::usb || row.t_ms != piece.t_ms || (row.screen & 0xff) != (piece.screen & 0xff)
-        || row.draws == UINT8_MAX) {
+    if (row.cause != Cause::usb || piece.cause != Cause::usb || (row.screen & 0xff) != (piece.screen & 0xff) || row.draws == UINT8_MAX) {
+        return false;
+    }
+    const uint32_t span_ms = piece.t_ms + piece.span_ms - row.t_ms; // de sa première tranche à la fin de celle-ci
+    if (row.t_ms != piece.t_ms && ((piece.screen & 0xff) != uint32_t(Step::ahead) || span_ms > merge_max_ms)) {
         return false;
     }
     row.screen = (row.screen & 0xff) | (((row.screen >> 8) + (piece.screen >> 8)) << 8);
@@ -138,7 +156,7 @@ inline bool merge_step(Row &row, const Row &piece) {
     row.bytes += piece.bytes;
     row.dma_wait_us += piece.dma_wait_us;
     row.windows = uint16_t(std::min<uint32_t>(uint32_t(row.windows) + piece.windows, UINT16_MAX));
-    row.span_ms = std::max(row.span_ms, piece.span_ms);
+    row.span_ms = std::max(row.span_ms, uint16_t(span_ms));
     row.input_10us = std::max(row.input_10us, piece.input_10us);
     ++row.draws;
     return true;
@@ -147,6 +165,16 @@ inline bool merge_step(Row &row, const Row &piece) {
 /// Une tranche de l'étape step commencée à start_ms : us de travail (l'écran ne répondait pas), delta lu sur la clé.
 /// Ajoutée à la ligne de son étape si elle est parmi les dernières de l'anneau, sinon une ligne « u » de plus
 void note(Step step, uint32_t start_ms, uint32_t us, const Usb &delta);
+
+/// Page complète, noms et images à l'écran : une ligne « u » par affichage, à appeler une fois par l'écran quand plus aucune
+/// image n'est attendue. page : Step::page (grille), home_images, preview_images ou print_images ; shown_ms : ticks_ms() quand
+/// l'écran a commencé cette page (sa création, ou la rangée tournée). La ligne part de l'entrée qui l'a demandée (molette,
+/// toucher) : span_ms = du geste aux images, draw_us = du geste à shown_ms, input_ms = la plus longue attente entre deux
+/// tours de la boucle depuis le geste, demandes et octets = lus sur la clé depuis le geste, toutes tâches confondues
+void note_images(Step page, uint32_t shown_ms);
+
+/// Compte ce que devient une image préparée (fil de l'interface) ; écrit par dump()
+void note_prep(Prep what);
 
 /// Ligne « h » : tas libre à l'ouverture de la grille, avant et après ses blocs ; caches : bits 1 fenêtre du dossier,
 /// 2 métadonnées, 4 vignettes (thumbs_kb Ko de place)

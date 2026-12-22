@@ -113,8 +113,30 @@ GridExample example_folder() {
     return g;
 }
 
+/// Les images arrivent : prête, en attente (puits vide), pas de vignette (l'icône), en attente et métadonnées à lire
+GridExample example_waiting() {
+    GridExample g = example_grid();
+    g.images = { Color::from_raw(0xF28A2E), std::nullopt, std::nullopt, std::nullopt };
+    g.m.cards[0].waiting = g.m.cards[1].waiting = g.m.cards[3].waiting = true;
+    g.m.cards[3].info = {};
+    g.m.cards[3].spools = 0;
+    return g;
+}
+
 GridExample example_empty(bool usb) {
     GridExample g { .m = { .chrome = chrome_of(ui::tr(N_("Files \xC2\xB7 USB drive"))), .usb = usb } };
+    return g;
+}
+
+/// Le dossier se lit, ou ne se lit pas : jamais « aucun fichier » (dans un sous-dossier, « Retour » reste)
+GridExample example_reading(bool subfolder, FileGridModel::Wait wait) {
+    GridExample g = example_empty(true);
+    g.m.wait = wait;
+    if (subfolder) {
+        g.m.subfolder = true;
+        g.m.count = 1;
+        g.m.cards[0] = { .kind = FileGridModel::Card::Kind::up, .name = { ".." } };
+    }
     return g;
 }
 
@@ -270,13 +292,23 @@ ObjectsExample example_objects(ObjectState state, bool placed) {
 } // namespace
 
 TEST_CASE("od3d banc: print family (T104)") {
-    // Les vignettes de la grille (FileThumb), prêtes : des trous du flux (vérification 8)
+    // Les vignettes de la grille (Thumb), prêtes : des trous du flux (vérification 8)
     const std::vector<Rect16> thumbs { grid_image(0), grid_image(1), grid_image(2), grid_image(3) };
     banc::page("imprimer-grille", grid_page, example_grid(), thumbs);
     banc::page("imprimer-sous-dossier", grid_page, example_folder(), thumbs);
+    banc::page("imprimer-images-en-attente", grid_page, example_waiting(), thumbs);
     banc::page("imprimer-dossier-vide", grid_page, example_empty(true));
     banc::page("imprimer-sans-cle", grid_page, example_empty(false));
+    banc::page("imprimer-lecture", grid_page, example_reading(false, FileGridModel::Wait::reading));
+    banc::page("imprimer-lecture-sous-dossier", grid_page, example_reading(true, FileGridModel::Wait::reading));
+    banc::page("imprimer-cle-illisible", grid_page, example_reading(false, FileGridModel::Wait::unreadable));
+    banc::page("imprimer-envoi-en-cours", grid_page, example_reading(true, FileGridModel::Wait::upload));
     banc::page("avant-impression", preview_page, example_preview());
+    PreviewExample waiting = example_preview();
+    waiting.image = std::nullopt;
+    banc::page("avant-impression-sans-image", preview_page, waiting); // pas de vignette : l'icône
+    waiting.m.waiting = true;
+    banc::page("avant-impression-image-en-attente", preview_page, waiting);
     banc::page("avant-impression-sans-cle", preview_page, example_preview_no_usb());
     banc::page("avant-impression-sans-mmu", preview_page, example_preview_no_mmu());
     banc::page("avant-impression-en-cours", preview_page, example_preview_printing());

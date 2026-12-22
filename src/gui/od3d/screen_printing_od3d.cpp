@@ -1,6 +1,7 @@
 /// @file
 #include "screen_printing_od3d.hpp"
 #include "confirm_od3d.hpp"
+#include "file_list_od3d.hpp"
 
 #include "atelier_od3d.hpp"
 
@@ -14,6 +15,7 @@
 #include "sleep_gui_od3d.hpp"
 #include "menu_items_od3d.hpp"
 #include "text_od3d.hpp"
+#include "thumb_prep_od3d.hpp"
 
 #include <algorithm>
 #include <array>
@@ -22,7 +24,6 @@
 #include <common/gcode/gcode_info_scan.hpp>
 #include <common/marlin_server_shared.h>
 #include <common/marlin_vars.hpp>
-#include <common/thumbnail_sizes.hpp>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
@@ -70,21 +71,15 @@ namespace od3d {
 
 namespace {
 
-    // style-debut: la vignette de l'impression, fenêtre directe (big_thumb : image en flash externe, un pas par ligne)
+    // style-debut: la vignette de l'impression, fenêtre directe (un pas par ligne)
     constexpr Rect16 thumb_rect = printing_well(); ///< la case : le puits de la page (T105)
-    constexpr uint8_t thumb_factor = 2;
-    constexpr uint16_t img_w = thumbnail_sizes::preview_thumbnail_width / thumb_factor;
-    constexpr uint16_t img_h = thumbnail_sizes::preview_thumbnail_height / thumb_factor;
-    static_assert(img_w == style::thumb_m_w && img_h == style::thumb_m_h, "l'image garde sa taille : elle est la clé des caches");
-    /// L'image dans sa case, centrée ; à elle (« Avant l'impression » montre la sienne au cinquième), gardée en flash externe
+    constexpr uint16_t img_w = thumb::width(ThumbSize::printing), img_h = thumb::height(ThumbSize::printing);
+    static_assert(img_w == style::thumb_m_w && img_h == style::thumb_m_h);
     constexpr Rect16 img_rect = printing_image();
     static_assert(img_rect.Left() - thumb_rect.Left() >= style::radius, "les coins de la case tiennent à côté de l'image");
     constexpr uint16_t no_image = img_h + 1;
     // Un pas d'1 % fait passer au plus une ligne à la couleur : la ligne et le trait sur toute la case, ~1,2 Ko
     static_assert(img_h <= 100 && 2 * thumb_rect.Width() * 3 + 1024 < 3 * 1024);
-    ScaledQoiReader::Params thumb_params(uint16_t grey_rows) {
-        return { .factor = thumb_factor, .back = style::thumb_back, .radius = 0, .outside = style::thumb_back, .grey_rows = grey_rows };
-    }
     // style-fin
 
     constexpr const char *dot = " \xC2\xB7 ";
@@ -183,18 +178,54 @@ void open_print_tab() {
 
 // ---- Aperçu ----
 
-// style-debut: la vignette de l'impression, fenêtre directe (big_thumb : image en flash externe, un pas par ligne)
+// style-debut: la vignette de l'impression, fenêtre directe (un pas par ligne)
 PrintThumb::PrintThumb(ScreenPrinting &screen, Rect16 rect)
-    : ui::Direct(&screen, rect)
-    , screen(screen)
+    : Thumb(&screen, rect, ThumbSize::printing)
     , grey_rows(img_h)
-    , drawn_rows(no_image) {}
+    , drawn_rows(no_image) {
+    find();
+}
 
 PrintThumb::~PrintThumb() {
-    if (loading) {
-        big_thumb::stop(screen.scaler);
+    thumb_prep::want({});
+}
+
+namespace {
+    /// La case (fond des vignettes, coins arrondis) autour de l'image img, sans passer dessous : une image qui revient ne
+    /// clignote pas
+    void draw_box(Rect16 box, Rect16 img) {
+        display::draw_rounded_rect(Rect16::fromLTRB(box.Left(), box.Top(), img.Left(), box.Bottom() + 1), style::screen, style::thumb_back, style::radius, MIC_TOP_LEFT | MIC_BOT_LEFT);
+        display::draw_rounded_rect(Rect16::fromLTRB(img.Right() + 1, box.Top(), box.Right() + 1, box.Bottom() + 1), style::screen, style::thumb_back, style::radius, MIC_TOP_RIGHT | MIC_BOT_RIGHT);
+        display::fill_rect(Rect16::fromLTRB(img.Left(), box.Top(), img.Right() + 1, img.Top()), style::thumb_back);
+        display::fill_rect(Rect16::fromLTRB(img.Left(), img.Bottom() + 1, img.Right() + 1, box.Bottom() + 1), style::thumb_back);
     }
-    big_thumb::release();
+
+    // Gardés quand l'écran est recréé : la clé ne se lit plus une fois l'impression commencée
+    uint16_t image_job = 0;
+    uint32_t image_file = 0; ///< thumb_store::key(chemin, 0, 0)
+    FileStamp image_stamp; ///< du fichier de cette impression ; vide : inconnue
+} // namespace
+
+bool PrintThumb::another_print() const {
+    return marlin_vars().job_id.get() != image_job || thumb_store::key(GCodeInfo::getInstance().GetGcodeFilepath(), 0, 0) != image_file;
+}
+
+void PrintThumb::find() {
+    const char *path = GCodeInfo::getInstance().GetGcodeFilepath();
+    if (another_print()) {
+        image_job = marlin_vars().job_id.get();
+        image_file = thumb_store::key(path, 0, 0);
+        image_stamp = remembered_stamp(path); // lancée d'ici : la date de la grille ou de l'accueil
+        tried = false;
+        if (const auto item = image_stamp ? std::nullopt : file_list::find(path)) {
+            image_stamp = { item->time, item->size }; // à distance : la liste la sait, sauf si le fichier vient d'arriver
+        }
+    }
+    if (image_stamp) {
+        show(path, image_stamp);
+    } else {
+        hide();
+    }
 }
 
 void PrintThumb::set_progress(uint8_t percent, bool pen) {
@@ -217,8 +248,6 @@ void PrintThumb::set_progress(uint8_t percent, bool pen) {
 void PrintThumb::unconditionalDraw() {
     const uint16_t grey = whole ? 0 : grey_rows; // fichier stylo : le dessin entier, sans gris ni trait
     const Rect16 box = GetRect();
-    const char *path = GCodeInfo::getInstance().GetGcodeFilepath();
-    const point_ui16_t at = point_ui16(img_rect.Left(), img_rect.Top());
     const auto draw_line = [&](uint16_t rows, Color color) {
         if (rows > 0 && rows < img_h) { // dans l'image : les marges seulement, l'image est repeinte à part
             display::fill_rect(Rect16::fromLTRB(box.Left(), img_rect.Top() + rows, img_rect.Left(), img_rect.Top() + rows + 1), color);
@@ -228,14 +257,14 @@ void PrintThumb::unconditionalDraw() {
         }
     };
 
-    if (HasValidBackground() && drawn_rows != no_image && grey <= drawn_rows && big_thumb::cached(path, thumb_params(0))) {
+    if (HasValidBackground() && drawn_rows != no_image && grey <= drawn_rows && ready()) {
         // Un pas (~1,2 Ko au lieu de ~40 Ko et d'une lecture de la clé) : les lignes passées du gris à la couleur, depuis
         // la mémoire ; l'ancien trait effacé, le nouveau
         if (grey < drawn_rows) {
             const uint16_t first = grey ? grey + 1 : 0; // la ligne grey est sous le trait
             const uint16_t end = std::min<uint16_t>(drawn_rows + 1, img_h);
             if (first < end) {
-                big_thumb::draw_cached(path, thumb_params(grey), at, screen.scaler, first, end - first);
+                paint(img_rect, grey, first, end - first);
             }
             draw_line(drawn_rows, style::thumb_back);
             if (grey > 0) {
@@ -246,14 +275,10 @@ void PrintThumb::unconditionalDraw() {
         return;
     }
 
-    if (loading) {
-        big_thumb::stop(screen.scaler);
-        loading = false;
-    }
-    if (big_thumb::cached(path, thumb_params(0))) {
+    if (ready()) {
         // La case autour de l'image, l'image grisée en haut, le trait orange à la hauteur imprimée (§3.12)
-        big_thumb::draw_box(box, img_rect, MIC_ALL_CORNERS);
-        covered = big_thumb::draw_cached(path, thumb_params(grey), at, screen.scaler, 0, img_h);
+        draw_box(box, img_rect);
+        covered = paint(img_rect, grey);
         if (covered) {
             if (grey > 0) {
                 display::fill_rect(Rect16(box.Left(), img_rect.Top() + grey, box.Width(), 1), style::accent);
@@ -262,62 +287,52 @@ void PrintThumb::unconditionalDraw() {
             return;
         }
     }
-    drawn_rows = no_image; // pas d'image : le puits de la page et son icône
-}
-
-bool PrintThumb::ready() {
-    return big_thumb::cached(GCodeInfo::getInstance().GetGcodeFilepath(), thumb_params(0));
+    drawn_rows = no_image; // pas d'image : le puits de la page
 }
 
 bool PrintThumb::has_image() const {
     return drawn_rows != no_image;
 }
 
-bool PrintThumb::can_start() const {
-    // Pas encore en flash externe : une lecture, au tout début de l'impression seulement (rien d'imprimé, dans les 10
-    // premières secondes : la chauffe du G-code de départ, ou M2020 d'un fichier stylo qui attend son guide), s'il y a la
-    // place de l'enregistrer ; sinon l'icône reste. Plus tard, l'imprimante bouge et la clé est à elle (print_duration :
-    // en secondes, malgré son commentaire)
-    // PAGES-22 : ou plus tard tant que rien n'est imprimé (une alerte ouverte pendant les 10 s ne la perd plus) ; pas pour un
-    // fichier stylo, qui n'extrude jamais : son tracé lit la clé
-    return !tried && drawn_rows == no_image && GCodeInfo::getInstance().GetGcodeFilepath()[0] && grey_rows == img_h
-        && (marlin_vars().print_duration.get() <= 10 || (!whole && marlin_vars().max_printed_z.get() <= 0)) && big_thumb::can_record();
+bool PrintThumb::early() const {
+    // Rien d'imprimé, dans les 10 premières secondes : la chauffe du G-code de départ, ou M2020 d'un fichier stylo qui attend
+    // son guide (print_duration : en secondes, malgré son commentaire). PAGES-22 : ou plus tard tant que rien n'est imprimé
+    // (une alerte ouverte pendant les 10 s ne la perd plus) ; pas pour un fichier stylo, qui n'extrude jamais : son tracé lit
+    // la clé
+    // Pas avant l'état Printing : pendant le départ, la clé est à Marlin
+    return marlin_vars().print_state == marlin_server::State::Printing && grey_rows == img_h && (marlin_vars().print_duration.get() <= 10 || (!whole && marlin_vars().max_printed_z.get() <= 0));
+}
+
+bool PrintThumb::expected() const {
+    return asked_ms || (!tried && !has_image() && (marlin_vars().print_duration.get() == 0 || early())); // elle se demande une fois l'impression partie
 }
 
 bool PrintThumb::reading() const {
-    return loading || can_start();
+    return asked_ms && ticks_diff(ticks_ms(), asked_ms) < 5000; // ouverture, lecture, écriture : ~1 s
 }
 
-void PrintThumb::load_step() {
-    if (loading) {
-        // Enregistrée sans être dessinée (le gris n'est pas gardé), puis dessinée d'une passe depuis la flash externe
-        loading = big_thumb::step(screen.scaler, {}, false);
-        if (loading) {
-            gui_reset_loop_timer();
-        } else {
-            store_wait_ms = ticks_ms() | 1; // donnée à la tâche de fond : rien à dessiner avant son écriture
+void PrintThumb::step() {
+    if (another_print()) {
+        drawn_rows = no_image; // « Réimprimer », ou le chemin du fichier n'était pas encore connu
+        find();
+    } else if (refresh()) {
+        Invalidate();
+    }
+    if (!has_image() && !tried && !IsInvalid() && early()) {
+        tried = true;
+        const char *path = GCodeInfo::getInstance().GetGcodeFilepath();
+        if (!image_stamp) {
+            image_stamp = read_stamp(path);
+            find();
         }
-        return;
-    }
-    const char *path = GCodeInfo::getInstance().GetGcodeFilepath();
-    if (store_wait_ms) {
-        // Écriture en flash externe (50 à 400 ms) : dessinée dès qu'elle y est. Pas gardée (tâche de fond occupée, image
-        // trop grande, pas de vignette) : l'icône reste, sans attendre plus de 3 s
-        if (drawn_rows == no_image && big_thumb::cached(path, thumb_params(0))) {
-            Invalidate();
-        } else if (drawn_rows == no_image && ticks_diff(ticks_ms(), store_wait_ms) < 3000) {
-            return;
+        if (absent()) {
+            asked_ms = ticks_ms() | 1;
+            thumb_prep::want(std::array<thumb_prep::Want, 1> { { { path, image_stamp.time, image_stamp.bytes, ThumbSize::printing } } });
         }
-        store_wait_ms = 0;
-        return;
     }
-    if (IsInvalid() || !can_start()) {
-        return;
-    }
-    tried = true;
-    loading = big_thumb::start(path, thumb_params(0), screen.scaler, false, true);
-    if (loading) {
-        gui_reset_loop_timer();
+    if (asked_ms && (!absent() || !early())) {
+        asked_ms = 0;
+        thumb_prep::want({});
     }
 }
 
@@ -394,6 +409,7 @@ ScreenPrinting::ScreenPrinting()
     , tabs(this, TabBar::Tab::print) {
     ClrMenuTimeoutClose(); // comme screen_printing_data_t : ne se ferme pas tout seul
     EnableLongHoldScreenAction(); // PAGES-5 : pendant l'impression, l'appui long éteint l'écran (guimain.cpp) ; finie, il le ferme
+    model.image = (thumb.waiting() && !thumb.absent()) || thumb.expected();
     release_file_caches(); // UI-50 : le tas de la grille revient pour toute l'impression (réseau, dessin)
     end_for = marlin_server::TIME_TO_END_INVALID; // PAGES-21 : l'heure de fin recalculée à l'ouverture
     header.keep_title(); // le bandeau d'état est dans la page
@@ -1004,10 +1020,13 @@ void ScreenPrinting::windowEvent(window_t *sender, GUI_event_t event, void *para
         return;
     }
     if (event == GUI_event_t::LOOP && !GetFirstDialog() && !sleep::screen_off()) {
-        thumb.load_step();
+        thumb.step();
     }
-    if (event == GUI_event_t::LOOP && model.image != thumb.has_image()) {
-        model.image = thumb.has_image(); // l'image est arrivée : le puits sans son icône (la vignette le couvre)
+    if (const bool image = thumb.has_image() || thumb.expected(); event == GUI_event_t::LOOP && model.image != image) {
+        model.image = image; // l'image arrive : le puits sans son icône ; elle ne viendra pas : l'icône
+        if (!thumb.has_image()) {
+            mark(printing_well());
+        }
     }
     if (event == GUI_event_t::LOOP) {
         // Arrêt demandé pendant le palpage : renvoyé quand il se termine (screen_printing_data_t)

@@ -76,6 +76,7 @@ struct PreviewModel {
     /// porte et du stylo à la place des options ; « Tracer » sur tout le pied. Ni filament, ni association des couleurs,
     /// ni maillage, ni vitesse, ni absorption
     bool pen = false;
+    bool waiting = false; ///< son image couvre la case, ou arrive : la case sans icône
 };
 
 namespace preview {

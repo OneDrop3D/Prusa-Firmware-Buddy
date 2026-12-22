@@ -71,8 +71,9 @@ namespace {
             const Rect16 disc = layout::centered(well, style::h_tile, style::h_tile);
             c.round(disc, style::pill(disc.Height()), style::tile);
         }
-        const img::Resource &icon = well_icon(f.kind);
-        c.icon(point_i16_t { int16_t(well.Left() + (well.Width() - icon.w) / 2), int16_t(well.Top() + (well.Height() - icon.h) / 2) }, icon);
+        if (const img::Resource &icon = well_icon(f.kind); !f.waiting) {
+            c.icon(point_i16_t { int16_t(well.Left() + (well.Width() - icon.w) / 2), int16_t(well.Top() + (well.Height() - icon.h) / 2) }, icon);
+        }
 
         const Rect16 inner = card_inner(i);
         const Rect16 head = layout::top(inner, style::line_h(font));
@@ -94,11 +95,20 @@ namespace {
         }
     }
 
+    ui::Text wait_text(FileGridModel::Wait wait) {
+        return wait == FileGridModel::Wait::upload    ? ui::tr(N_("USB drive busy: upload in progress"))
+            : wait == FileGridModel::Wait::unreadable ? ui::tr(N_("USB drive unreadable, retrying"))
+                                                      : ui::tr(N_("Loading"));
+    }
+
 } // namespace
 
 void draw_file_grid(ui::Canvas &c, const FileGridModel &m) {
     c.background(ui::Ground::page);
-    if (m.count == 0) {
+    if (m.usb && m.wait != FileGridModel::Wait::none) { // dans un sous-dossier, « Retour » au-dessus
+        const Rect16 free = m.count ? layout::bottom(style::page, style::page.Height() / 2) : style::page;
+        ui::label(c, layout::centered(free, free.Width(), style::line_h(style::font_title)), wait_text(m.wait), ui::fit(c, wait_text(m.wait), free.Width()), style::text_soft, Align_t::Center());
+    } else if (m.count == 0) {
         if (m.usb) {
             empty_state(c, img::print_16x16, ui::tr(N_("No printable file")), ui::tr(N_("Copy a .bgcode file to the USB drive, or send it over the network.")));
         } else {
@@ -110,7 +120,7 @@ void draw_file_grid(ui::Canvas &c, const FileGridModel &m) {
     for (uint8_t i = 0; i < FileGridModel::places; ++i) {
         card(c, i, m, ui::state(m.chrome.focus, i), font);
     }
-    if (m.subfolder && m.count <= 1) { // dossier sans fichier : « Retour » seul, la phrase dans la moitié basse
+    if (m.subfolder && m.count <= 1 && m.wait == FileGridModel::Wait::none) { // dossier sans fichier : « Retour » seul, la phrase dans la moitié basse
         const Rect16 low = layout::bottom(style::page, style::page.Height() / 2);
         ui::label(c, layout::centered(low, low.Width(), style::line_h(style::font_body)), ui::tr(N_("No printable file")), style::font_body, style::text_muted, Align_t::Center());
     }

@@ -123,10 +123,21 @@ void home_page(ui::Canvas &c, const HomeModel &m) {
     ui::tab_bar(c, m.chrome);
 }
 
+/// L'image du dernier fichier est là (Thumb, un trou du flux) : un objet opaque sur le fond des vignettes, coins carrés
+void home_page_image(ui::Canvas &c, const HomeModel &m) {
+    home_page(c, m);
+    c.fill(home_image, style::thumb_back);
+    c.round(layout::centered(home_image, home_image.Width() / 3, home_image.Height() / 2), style::radius_small, m.spools[4].look.filament.value_or(style::accent));
+}
+
 } // namespace
 
 TEST_CASE("od3d banc: home family (T103)") {
-    const std::vector<Rect16> thumb { home_thumb }; // HomeThumb, prête : un trou du flux (vérification 8)
+    const std::vector<Rect16> thumb { home_image }; // Thumb, prête : un trou du flux (vérification 8)
+    banc::page("accueil-image", home_page_image, example_mmu(), thumb);
+    HomeModel no_image = example_mmu();
+    no_image.no_thumb = true;
+    banc::page("accueil-sans-vignette", home_page, no_image, thumb);
     banc::page("accueil-mmu", home_page, example_mmu(), thumb);
     banc::page("accueil-sans-mmu", home_page, example_single(), thumb);
     banc::page("accueil-indx-8", home_page, example_indx(), thumb);

@@ -1,5 +1,6 @@
 /// @file
 #include "screen_mmu_speed_od3d.hpp"
+#include "accelerometer_guide_od3d.hpp" // measure_running
 #include "atelier_od3d.hpp" // mmu_enabled
 #include "confirm_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
@@ -219,7 +220,9 @@ void ScreenMmuSpeed::update() {
         }
     }
     const bool can_edit = !busy && !marlin_client::is_printing();
-    enable(Tag::tag_action, busy || !marlin_client::is_printing(), ui::why::printing);
+    // Pas derrière une autre mesure ni l'assistant qui attend : M2002 partirait et sa série attendrait (audit du 22/12, n° 3)
+    const bool taken = measure_running() || calibration_assistant_active();
+    enable(Tag::tag_action, busy || (!marlin_client::is_printing() && !taken), marlin_client::is_printing() ? ui::why::printing : ui::why::busy);
     enable(Tag::tag_slot, can_edit, why_off(busy));
     enable(Tag::tag_prusa, can_edit && s.speed && s.speed != ms::prusa_speed, why_off(busy, ui::why::prusa_already));
 }
@@ -229,7 +232,7 @@ void ScreenMmuSpeed::start() {
         MsgBoxWarning(_("Not while printing."), Responses_Ok);
         return;
     }
-    if (marlin_vars().is_processing.get()) { // CALIB-9 : derrière un G-code long, la mesure partirait seule plus tard
+    if (marlin_vars().is_processing.get() || calibration_assistant_active()) { // CALIB-9 : derrière un G-code long, la mesure partirait seule plus tard
         MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
         return;
     }

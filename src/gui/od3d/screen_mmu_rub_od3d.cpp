@@ -1,5 +1,7 @@
 /// @file
 #include "screen_mmu_rub_od3d.hpp"
+#include "accelerometer_guide_od3d.hpp" // measure_running
+#include "screen_calib_assistant_od3d.hpp" // calibration_assistant_active
 #include "screen_mmu_od3d.hpp" // open_slot_pick
 #include "menu_od3d.hpp"
 
@@ -276,12 +278,14 @@ void ScreenMmuRub::update() {
     enable(Tag::tag_rub, running, ui::why::test_first);
     // C7 : un arrêt demandé ne se renvoie pas. NAV-1 : « Annuler » est alors grisé mais garde la molette (son clic n'agit
     // pas) ; éteint, il passait le focus à « J'entends frotter », dont le clic noterait un frottement
-    const bool action_on = busy ? !stopping : !printing;
+    // Ni derrière une autre mesure, ni pendant que l'assistant attend (audit du 22/12, n° 3)
+    const bool taken = measure_running() || calibration_assistant_active();
+    const bool action_on = busy ? !stopping : !printing && !taken;
     if (model.enabled[Tag::tag_action] != action_on) {
         model.enabled[Tag::tag_action] = action_on;
         mark(style::with_ring(mmu_rub_page::target(Tag::tag_action)));
     }
-    zones[Tag::tag_action].enable(busy || action_on, ui::why::printing);
+    zones[Tag::tag_action].enable(busy || action_on, printing ? ui::why::printing : ui::why::busy);
     enable(Tag::tag_cycles, !busy && !printing, busy ? ui::why::measuring : ui::why::printing);
     if (running && !shown_running) {
         zones[Tag::tag_rub].SetFocus(); // le gros bouton sous la molette : un clic, un frottement noté
@@ -310,7 +314,7 @@ void ScreenMmuRub::windowEvent(window_t *sender, GUI_event_t event, void *param)
                 }
             } else if (marlin_client::is_printing()) {
                 MsgBoxWarning(_("Not while printing."), Responses_Ok);
-            } else if (marlin_vars().is_processing.get()) { // CALIB-9 : derrière un G-code long, le test partirait seul plus tard
+            } else if (marlin_vars().is_processing.get() || calibration_assistant_active()) { // CALIB-9 : derrière un G-code long, le test partirait seul plus tard
                 MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
             } else {
                 // Titre court : l'en-tête n'en montre que 16 caractères (heure sur 12 h)

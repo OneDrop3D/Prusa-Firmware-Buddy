@@ -73,7 +73,8 @@ namespace value_sheet {
     /// La barre passe avant : un toucher sur elle reste le sien (audit du 22/12, n° 145)
     constexpr uint8_t key_at(point_ui16_t at) {
         uint8_t found = key_count;
-        for (int i = 0, best = 7; i < key_count && !track().Contain(at); ++i) {
+        constexpr int touch_slop = 6; // style: 1 mm, comme Targets::touched
+        for (int i = 0, best = touch_slop + 1; i < key_count && !track().Contain(at); ++i) {
             const Rect16 r = key(uint8_t(i));
             const int d = std::max({ r.Left() - at.x, at.x - r.Right(), r.Top() - at.y, at.y - r.Bottom(), 0 });
             if (d < best) {

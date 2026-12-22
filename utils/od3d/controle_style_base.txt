@@ -11,6 +11,7 @@ src/gui/od3d/page_move_od3d.cpp exception-bloc 1
 src/gui/od3d/page_stylo_od3d.cpp exception-bloc 1
 src/gui/od3d/page_temperatures_od3d.cpp exception-bloc 1
 src/gui/od3d/page_themes_od3d.hpp exception-ligne 1
+src/gui/od3d/page_value_editor_od3d.hpp exception-ligne 1
 src/gui/od3d/screen_boot_sounds_od3d.cpp exception-ligne 1
 src/gui/od3d/screen_calib_assistant_od3d.cpp exception-bloc 1
 src/gui/od3d/screen_calib_assistant_od3d.cpp exception-ligne 1

@@ -293,6 +293,14 @@ TEST_CASE("Liste de la clé : la fenêtre donnée à la tâche de fond n'est plu
     REQUIRE(fl::page.window());
     CHECK(fl::page.window()->WindowSize() == 8); // la petite fenêtre : le tas est au réseau
     CHECK(fl::version() == version);
+    // La liste d'avant l'envoi : ses dates ne sont plus sûres, ses noms si
+    const auto old = fl::at(0);
+    REQUIRE(old);
+    const std::string old_path = std::string("/usb/") + old->canonical;
+    CHECK(!fl::fresh());
+    CHECK(!fl::find(old_path.c_str()));
+    REQUIRE(fl::find(old_path.c_str(), true));
+    CHECK(std::string(fl::find(old_path.c_str(), true)->display) == old->display);
     // Moins de 16 Ko laissés : rien n'est pris
     od3d::FolderPage::release();
     etat.tas = 17 * 1024;
@@ -306,6 +314,8 @@ TEST_CASE("Liste de la clé : la fenêtre donnée à la tâche de fond n'est plu
     run();
     CHECK(p.state() == od3d::FolderPage::State::ready);
     CHECK(fl::version() != version); // relue
+    CHECK(fl::fresh());
+    CHECK(!fl::busy());
     od3d::FolderPage::release();
 }
 

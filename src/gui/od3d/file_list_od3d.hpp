@@ -32,13 +32,17 @@ inline constexpr int max_kept = 24;
 
 State state();
 uint32_t version(); ///< change quand la liste change (relue, clé retirée)
+bool fresh(); ///< rien n'a changé sur la clé depuis sa lecture
+bool busy(); ///< un dossier se lit
 
 std::optional<Item> at(int i); ///< dossiers d'abord, puis du plus récent au plus ancien ; valable jusqu'à la version suivante
 FileSort::EntryRef entry(const Item &item); ///< pour une LazyDirView
 int kept(); ///< entrées gardées (0 à max_kept)
 int total(); ///< entrées du dossier
 
-std::optional<Item> find(const char *path); ///< un fichier de la racine (date, taille), sans stat ; nullopt : pas dans la liste, ou un envoi l'a peut-être changé
+/// Un fichier de la racine (date, taille), sans stat ; nullopt : pas dans la liste, ou un envoi l'a peut-être changé (sauf maybe_old :
+/// pour son nom)
+std::optional<Item> find(const char *path, bool maybe_old = false);
 
 /// Le dernier fichier imprimable : son chemin et son nom affiché (avec extension)
 bool latest(std::span<char> path, std::span<char> name);

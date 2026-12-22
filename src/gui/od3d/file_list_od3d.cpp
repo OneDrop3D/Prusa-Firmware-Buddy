@@ -191,7 +191,7 @@ namespace {
 
     /// Prépare la lecture de la racine si la liste manque ou a changé
     void start_list() {
-        if ((packed && packed_changes == usb_changes()) || (retry_ms && ticks_diff(ticks_ms(), retry_ms) < 0)) {
+        if ((packed && fresh()) || (retry_ms && ticks_diff(ticks_ms(), retry_ms) < 0)) {
             return;
         }
         if (!list.put(Window::take(max_kept + 1, work_reserve, few_kept + 1, few_reserve))) { // « .. » en tête de la fenêtre
@@ -229,6 +229,14 @@ uint32_t version() {
     return list_version;
 }
 
+bool fresh() {
+    return packed_changes == usb_changes();
+}
+
+bool busy() {
+    return page.busy() || list.busy();
+}
+
 std::optional<Item> at(int i) {
     return i < packed_count ? item_at(i) : std::nullopt;
 }
@@ -251,9 +259,9 @@ int total() {
     return state() == State::ready ? packed_total : 0;
 }
 
-std::optional<Item> find(const char *path) {
+std::optional<Item> find(const char *path, bool maybe_old) {
     const size_t len = strlen(root);
-    if (strncmp(path, root, len) != 0 || path[len] != '/' || packed_changes != usb_changes()) { // un envoi depuis : peut-être ce fichier
+    if (strncmp(path, root, len) != 0 || path[len] != '/' || (!maybe_old && !fresh())) {
         return std::nullopt;
     }
     for (int i = 0; const auto item = item_at(i); ++i) {

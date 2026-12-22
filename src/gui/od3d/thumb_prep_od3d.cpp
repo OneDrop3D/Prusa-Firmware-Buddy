@@ -92,10 +92,10 @@ namespace {
             return;
         }
         perf::note(perf::Step::ahead, work_start_ms, work_us, {});
-        bool next = result == Result::done;
+        const bool next = result == Result::done;
         if (result == Result::unreadable) {
             perf::note_prep(perf::Prep::unreadable);
-            next = ++unreadable >= 2 && work->big; // le petit : gardé sans image au prochain essai (give_up)
+            ++unreadable; // au 3e essai, gardé sans image (give_up)
             retry(retry_ms);
         } else if (result == Result::refused) {
             perf::note_prep(perf::Prep::refused);
@@ -165,7 +165,7 @@ namespace {
         work->time = file ? file->time : item->time;
         work->key = thumb_store::key(work->path.data(), work->time, file ? file->bytes : item->size);
         work->big = big;
-        work->give_up = unreadable >= 2 && !big;
+        work->give_up = unreadable >= 2;
         for (uint8_t i = 0; wants && i < wants->count; ++i) {
             work->keep[i] = wants->files[i].key;
         }

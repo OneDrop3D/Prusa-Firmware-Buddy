@@ -223,8 +223,7 @@ void release_file_caches() {
     FolderPage::release();
 }
 
-std::optional<FileInfo> cached_file_info(const char *path) {
-    const FileStamp stamp = file_stamp(path);
+std::optional<FileInfo> cached_file_info(const char *path, FileStamp stamp) {
     FileInfo info;
     if (stamp && thumb_store::state(thumb_store::key(path, stamp.time, stamp.bytes), stamp.time, ThumbSize::grid, &info) != thumb_store::State::absent) {
         return info;
@@ -244,8 +243,8 @@ bool open_gcode(AnyGcodeFormatReader &gcode, const char *path) {
     return true;
 }
 
-FileInfo read_file_info(const char *path) {
-    if (const auto hit = cached_file_info(path)) {
+FileInfo read_file_info(const char *path, FileStamp stamp) {
+    if (const auto hit = cached_file_info(path, stamp)) {
         return *hit;
     }
     if (print_uses_usb()) {
@@ -371,6 +370,9 @@ void ScreenFiles::InitState(screen_init_variant var) {
     }
     load(place.has_value()); // P-05 : au retour, la fenêtre gardée sans relire la clé
     if (place && *place != place_none) {
+        if (const uint8_t tag = uint8_t(*place); aim.first >= 0 && !(*place & place_in_header) && tag < tiles_count) {
+            aim.tile = tag; // ciblée quand le dossier sera lu
+        }
         ui::PageScreen::InitState(var);
     } else if (tiles[0].IsEnabled()) {
         tiles[0].SetFocus();
@@ -417,7 +419,7 @@ bool ScreenFiles::show_aim() {
         model.wait = wait;
         mark(grid_area());
     }
-    if (wait == Wait::reading) {
+    if (wait == Wait::reading && file_list::busy()) { // tas trop serré, départ d'impression : au rythme normal
         gui_reset_loop_timer(); // la tranche suivante, puis la page, sans attendre 100 ms
     }
     return false;
@@ -458,6 +460,11 @@ void ScreenFiles::load(bool reuse) {
     list_seen = file_list::version();
     if (aim.first < 0) {
         aim = { first, 0 };
+        for (const FileTile &t : tiles) {
+            if (&t == get_focused_child_window()) {
+                aim.tile = t.index;
+            }
+        }
     }
     if (!show_aim()) {
         // Pas encore lu : « Retour » seul dans un sous-dossier, et ce qui se passe
@@ -646,7 +653,9 @@ void ScreenFiles::open(const FileTile &t) {
     switch (t.kind) {
     case FileTile::Kind::file:
         if (entry_path(t, path)) {
-            open_preview(path.data(), display_name(t), stamp_at(t.view_index)); // P-05 : le nom long connu, pas relu sur la clé
+            // Un envoi depuis la lecture de la page, peut-être ce fichier : sa date se relit (file_stamp)
+            const bool sure = folder_changes == usb_changes() && (in_subfolder() || file_list::fresh());
+            open_preview(path.data(), display_name(t), sure ? stamp_at(t.view_index) : FileStamp {}); // P-05 : le nom long connu, pas relu sur la clé
         }
         break;
     case FileTile::Kind::folder:
@@ -681,10 +690,8 @@ void ScreenFiles::back() {
     if (depth && --depth < parents.size()) {
         at = parents[depth];
         folder_name = parent_names[depth];
-    } else if (instance->in_subfolder()) { // plus de 4 dossiers l'un dans l'autre
-        std::array<char, filename_defs::filename_buffer_size> name;
-        get_LFN(name.data(), name.size(), dir.data());
-        print_info::part_name(name.data(), true, false, folder_name, ui::why::notice_columns);
+    } else { // plus de 4 dossiers l'un dans l'autre : le nom court, sans relire la clé
+        strlcpy(folder_name.data(), strrchr(dir.data(), '/') + 1, folder_name.size());
     }
     instance->change_dir(at);
 }
@@ -733,7 +740,7 @@ void ScreenFiles::want_images() {
     const window_t *const focused = get_focused_child_window();
     for (const bool first_pass : { true, false }) {
         for (const FileTile &t : tiles) {
-            if (thumbs[t.index].absent() && (&t == focused) == first_pass) {
+            if (t.kind == FileTile::Kind::file && (&t == focused) == first_pass) { // prêtes ou non : la page suivante ne les chasse pas
                 want(folder.page().window_offset() + t.view_index);
             }
         }
@@ -1033,7 +1040,7 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
     const size_t len = strlen(path.data());
     const char *given = len + 1 < path.size() ? path.data() + len + 1 : "";
     std::array<char, filename_defs::filename_buffer_size> lfn;
-    if (const auto item = given[0] ? std::nullopt : file_list::find(path.data())) {
+    if (const auto item = given[0] ? std::nullopt : file_list::find(path.data(), true)) {
         given = strcpy(lfn.data(), item->display);
     }
     if (!given[0]) {
@@ -1058,15 +1065,22 @@ ScreenPreview::~ScreenPreview() {
 
 void ScreenPreview::load_info() {
     const FileStamp stamp = file_stamp(path.data());
+    remember_stamp(path.data(), stamp); // l'écran Impression et l'accueil la reprennent
     info = {};
-    thumb.show(path.data(), stamp, &info); // image et métadonnées préparées d'avance, sans lire la clé
-    model.waiting = thumb.waiting();
-    unread = thumb.absent() && print_uses_usb();
-    if (thumb.absent()) {
-        info = read_file_info(path.data());
+    if (stamp) {
+        thumb.show(path.data(), stamp, &info); // image et métadonnées préparées d'avance, sans lire la clé
+        // Celle d'ici si elle manque, et celle de l'écran Impression : elle est prête quand il s'ouvre
+        thumb_prep::want(std::array<thumb_prep::Want, 2> { { { path.data(), stamp.time, stamp.bytes, ThumbSize::grid }, { path.data(), stamp.time, stamp.bytes, ThumbSize::printing } } });
+    } else { // effacé, ou la clé est à l'impression ou à un envoi
+        thumb.hide();
+        thumb_prep::want({});
     }
-    // Celle d'ici si elle manque, et celle de l'écran Impression : elle est prête quand il s'ouvre
-    thumb_prep::want(std::array<thumb_prep::Want, 2> { { { path.data(), stamp.time, stamp.bytes, ThumbSize::grid }, { path.data(), stamp.time, stamp.bytes, ThumbSize::printing } } });
+    model.waiting = thumb.waiting();
+    const bool absent = !stamp || thumb.absent();
+    unread = absent && print_uses_usb();
+    if (absent) {
+        info = read_file_info(path.data(), stamp);
+    }
     read_mount = usb_mount(); // après la lecture : elle monte la clé
     read_changes = usb_changes();
     // Rien de lu : un fichier sans métadonnées, ou qui ne s'ouvre pas (abîmé, effacé) ?

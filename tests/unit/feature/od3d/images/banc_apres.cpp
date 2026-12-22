@@ -129,7 +129,7 @@ struct Page { // ScreenFiles, ScreenHome, ScreenPreview : les images d'un écran
             std::vector<thumb_prep::Want> wants;
             for (const auto *liste : { &images, &suite }) {
                 for (const Fichier &f : *liste) {
-                    if (wants.size() < 8 && (liste == &suite || f.etat == thumb_store::State::absent)) {
+                    if (wants.size() < 8) {
                         wants.push_back(WANT(f));
                     }
                 }

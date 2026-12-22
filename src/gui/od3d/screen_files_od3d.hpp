@@ -33,10 +33,10 @@ bool open_gcode(AnyGcodeFormatReader &gcode, const char *path);
 
 /// Métadonnées d'un G-code (temps, filament, matières) : celles gardées en mémoire externe avec son image, sinon lues sur la
 /// clé ; vide s'il ne s'ouvre pas
-print_info::FileInfo read_file_info(const char *path);
+print_info::FileInfo read_file_info(const char *path, FileStamp stamp);
 
-/// Celles gardées en mémoire externe, sans lire le fichier
-std::optional<print_info::FileInfo> cached_file_info(const char *path);
+/// Celles gardées en mémoire externe, sans lire la clé
+std::optional<print_info::FileInfo> cached_file_info(const char *path, FileStamp stamp);
 
 /// UI-50 : rend au tas la fenêtre du dossier de la grille (~5 Ko). L'écran Impression l'appelle à sa construction : la pile
 /// des écrans est vidée d'un coup au départ d'une impression, sans destructeur de la grille

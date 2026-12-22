@@ -165,6 +165,11 @@ namespace {
         return true;
     }
 
+    /// Ce que dit la carte : une clé qui ne se lit pas n'est pas une clé sans fichier
+    HomeModel::File shown_file() {
+        return file_state == HomeModel::File::no_file && file_list::state() == file_list::State::error ? HomeModel::File::unreadable : file_state;
+    }
+
     /// La carte montre l'impression en cours : son fichier à la place du dernier de la clé, qui sera recherché après elle
     /// (print_file). Nom et chemin déjà connus de Prusa : la clé, prise par l'impression, n'est pas lue.
     /// @return le fichier a changé
@@ -183,12 +188,13 @@ namespace {
         }
         strlcpy(file_path.data(), path, file_path.size());
         latest_stamp = stamp;
+        forget_facts();
         return true;
     }
 
     /// Durée et poids du dernier fichier, gardés avec sa vignette par la préparation en fond ; la clé n'est jamais lue ici
     bool find_facts() {
-        const auto info = cached_file_info(file_path.data());
+        const auto info = cached_file_info(file_path.data(), latest_stamp);
         if (!info) {
             return false;
         }
@@ -279,7 +285,7 @@ ScreenHome::ScreenHome(std::index_sequence<I...>, uint8_t tools)
         usb_was_already_inserted = true;
     }
     // Le dernier fichier connu tout de suite ; la clé n'est relue (au LOOP, l'écran affiché) que si elle a changé
-    model.file = file_state;
+    model.file = shown_file();
     model.facts = file_facts;
     follow_print();
     update_print();
@@ -341,7 +347,7 @@ void ScreenHome::refresh_file() {
             latest_stamp = stamp;
             forget_facts(); // renvoyé sous le même nom : une autre durée
         }
-        model.file = file_state;
+        model.file = shown_file();
         model.facts = file_facts;
         show_image();
         mark(home_file); // la carte entière, l'image dedans
@@ -367,7 +373,6 @@ void ScreenHome::show_image() {
         thumb_prep::want({});
         return;
     }
-    remember_stamp(file_path.data(), latest_stamp);
     thumb.show(file_path.data(), latest_stamp);
     model.no_thumb = !thumb.waiting();
     // Son petit fichier aussi : il porte la durée et le poids (find_facts)
@@ -492,7 +497,7 @@ void ScreenHome::follow_print() {
         } else if (set_print_file()) {
             show_image();
         }
-        model.file = file_state;
+        model.file = shown_file();
         update_print();
         mark(style::with_ring(home_file));
     }
@@ -614,7 +619,7 @@ void ScreenHome::update_nfc_state() {
 #if HAS_POWER_PANIC()
             TaskDeps::check(TaskDeps::Dependency::autostart_done) && !power_panic::is_power_panic_resuming() &&
 #endif
-            file_list::state() != file_list::State::reading && GuiMediaEventsHandler::ConsumeOneClickPrinting() && !usbh_power_cycle::block_one_click_print() && !print_active() && !print_uses_usb()) {
+            file_list::state() == file_list::State::ready && GuiMediaEventsHandler::ConsumeOneClickPrinting() && !usbh_power_cycle::block_one_click_print() && !print_active() && !print_uses_usb()) {
             std::array<char, filename_defs::path_buffer_size> filepath;
             std::array<char, filename_defs::filename_buffer_size> lfn;
             if (file_list::latest(filepath, lfn)) {
@@ -648,7 +653,7 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
             if (print_active()) {
                 open_screen<ScreenPrinting>(); // « Voir » : l'impression en cours
             } else if (file_state == HomeModel::File::file) {
-                open_preview(file_path.data(), nullptr, latest_stamp); // « Avant l'impression » ; « Imprimer » y passe par print_start de Prusa
+                open_preview(file_path.data(), nullptr, listed_stamp(file_path.data())); // « Avant l'impression » ; « Imprimer » y passe par print_start de Prusa
             } else if (file_state == HomeModel::File::no_file) {
                 open_files(); // « Parcourir »
             }

@@ -85,6 +85,7 @@ namespace {
             const ui::Text line = m.file == HomeModel::File::file ? m.name
                 : m.file == HomeModel::File::no_file              ? ui::tr(N_("No file here: look in the folders")) // PAGES-18 : les dossiers ne sont pas lus ici
                 : m.file == HomeModel::File::reading              ? ui::tr(N_("Reading the USB drive..."))
+                : m.file == HomeModel::File::unreadable           ? ui::tr(N_("USB drive unreadable"))
                                                                   : ui::tr(N_("Insert a USB drive"));
             const Color fg = m.file == HomeModel::File::file ? style::text_strong : style::text_muted;
             const std::span<const char> s = c.frame().chars(line);
@@ -97,12 +98,12 @@ namespace {
         }
         facts(c, m);
         // « Print » est déjà traduit « Impression » chez Prusa, d'où une autre clé
-        const bool browse = !m.printing && m.file == HomeModel::File::no_file;
+        const bool browse = !m.printing && (m.file == HomeModel::File::no_file || m.file == HomeModel::File::unreadable);
         ui::button(c, home_print, { .label = m.printing ? ui::tr(N_("View print")) : browse ? ui::tr(N_("Browse"))
                                                                                             : ui::tr(N_("Print now")),
                                       .icon = browse ? &img::folder_full_16x16 : &img::print_16x16,
                                       .look = ui::Look::primary },
-            ui::state(m.chrome.focus, HomeModel::tag_print, m.printing || m.file == HomeModel::File::file || m.file == HomeModel::File::no_file));
+            ui::state(m.chrome.focus, HomeModel::tag_print, m.printing || browse || m.file == HomeModel::File::file));
     }
 } // namespace
 

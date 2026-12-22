@@ -47,6 +47,7 @@ struct HomeModel {
         no_file, ///< « Aucun fichier ici : voyez dans les dossiers » (PAGES-18)
         file, ///< le nom ; la vignette se peint sur la case
         reading, ///< clé branchée, sa liste pas encore lue (moins d'une seconde)
+        unreadable, ///< la clé ne se lit pas ; nouvel essai chaque seconde
     };
 
     ui::Chrome chrome {}; ///< chrome.focus : la cible ciblée (Tag)

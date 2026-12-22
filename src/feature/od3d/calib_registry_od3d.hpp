@@ -153,6 +153,21 @@ constexpr bool stops_series(Test test, Result r) {
     return test == Test::accel_mount && r == Result::failed;
 }
 
+/// « Réessayer » un test (audit du 22/12, n° 32) : lui seul, ou, s'il a arrêté la série (stops_series()), avec les tests à froid
+/// que son échec a fait passer. started : tests envoyés dans la session ; result(Test) : leur résultat
+template <class ResultOf>
+uint32_t retry_mask(Test test, uint32_t started, const ResultOf &result) {
+    uint32_t mask = test_bit(test);
+    if ((started & mask) && stops_series(test, result(test))) {
+        for (const Entry &e : entries) {
+            if ((started & test_bit(e.test)) && !(e.needs & heated) && result(e.test) == Result::skipped) {
+                mask |= test_bit(e.test);
+            }
+        }
+    }
+    return mask;
+}
+
 /// Ce qui est gardé par calibration (config_store « OD3D Calib Done », indice = Test). Taille fixe : pour la changer,
 /// créer un nouvel élément sous un autre nom.
 struct Record {

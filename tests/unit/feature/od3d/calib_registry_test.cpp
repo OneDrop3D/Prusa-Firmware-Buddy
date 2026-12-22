@@ -647,6 +647,24 @@ TEST_CASE("calib_registry: IMP-201, a failed accelerometer mount stops the serie
     CHECK(entries[0].test == Test::accel_mount);
 }
 
+TEST_CASE("calib_registry: retrying the mount also runs what its failure skipped (audit 22/12, n° 32)") {
+    std::array<Result, max_tests> results {}; // none : pas envoyé
+    results[size_t(Test::accel_mount)] = Result::failed;
+    results[size_t(Test::phase_stepping)] = results[size_t(Test::input_shaper)] = results[size_t(Test::mpc)] = Result::skipped;
+    results[size_t(Test::mmu_ptfe)] = Result::failed;
+    const auto result = [&](Test t) { return results[size_t(t)]; };
+    const uint32_t mount = test_bit(Test::accel_mount), cold = test_bit(Test::phase_stepping) | test_bit(Test::input_shaper);
+    const uint32_t started = mount | cold | test_bit(Test::mpc) | test_bit(Test::mmu_ptfe);
+
+    CHECK(retry_mask(Test::accel_mount, started, result) == (mount | cold)); // pas le MPC, passé à la main dans la série « Chauffe »
+    CHECK(retry_mask(Test::accel_mount, started & ~test_bit(Test::input_shaper), result) == (mount | test_bit(Test::phase_stepping))); // décoché : reste passé
+    CHECK(retry_mask(Test::mmu_ptfe, started, result) == test_bit(Test::mmu_ptfe)); // les autres échecs n'arrêtent rien
+    CHECK(retry_mask(Test::input_shaper, started, result) == test_bit(Test::input_shaper));
+    CHECK(retry_mask(Test::accel_mount, started & ~mount, result) == mount); // l'échec d'une session d'avant
+    results[size_t(Test::accel_mount)] = Result::skipped;
+    CHECK(retry_mask(Test::accel_mount, started, result) == mount); // « Sauter » la pose, puis d'autres : chacun le sien
+}
+
 TEST_CASE("calib_registry: hand redo (CALIB-11)") {
     Context ctx;
     ctx.spools = 0b111;

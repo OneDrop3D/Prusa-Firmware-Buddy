@@ -456,7 +456,8 @@ namespace {
         }
     }
 
-    /// session : tests montrés au bilan (cochés d'office et décochés compris) ; mask : ceux à lancer
+    /// session : tests montrés au bilan (cochés d'office et décochés compris, ou ceux du bilan pour « Réessayer ») ; mask : ceux à
+    /// lancer
     void start_session(uint32_t session, uint32_t mask, bool ask) {
         if (marlin_client::is_printing()) {
             MsgBoxWarning(_("Not while printing."), Responses_Ok);
@@ -475,10 +476,11 @@ namespace {
             return;
         }
 #endif
+        const Flow before = flow;
         flow.session = session | mask;
         flow.mask = mask;
         flow.skip_index = 0xff;
-        flow.started = 0;
+        flow.started &= ~mask; // « Réessayer » : les autres tests gardent leur résultat au bilan (audit du 22/12, n° 32)
         flow.cancelled = flow.check_failed = false;
         // « Ventilateurs » seul mesure aussi leurs vibrations, buse froide : comme les autres, si l'accéléromètre est là (audit du 22/12, n° 34)
         const bool fan_vibrations = (mask & test_bit(Test::fan_response)) && assistant::accelerometer() == Accelerometer::yes;
@@ -488,6 +490,11 @@ namespace {
             flow.stage = Stage::ask_accel;
         } else {
             enter_cooling();
+        }
+        if (flow.stage == before.stage) {
+            flow = before; // rien n'est parti (file pleine, accéléromètre pas retiré) : la proposition ou le bilan reste tel quel
+        } else {
+            flow.summary_seen = false; // un nouveau bilan viendra
         }
     }
 
@@ -573,7 +580,8 @@ namespace {
                 break;
             }
         }
-        return summary ? TileView { Tone::warning, false, false, true } : TileView { Tone::accent };
+        // À venir ; sinon passé : décoché, ou laissé par la série d'avant (« Réessayer » un autre test, n° 32)
+        return !summary && (flow.mask & b) ? TileView { Tone::accent } : TileView { Tone::warning, false, false, summary };
     }
 
     // ---- Chiffres du bilan (seulement mesurés ou calculés ; prédictions marquées « estimé ») ----
@@ -1959,7 +1967,7 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
         } else if (flow.stage == Stage::summary && e.test == Test::input_shaper && (flow.started & test_bit(e.test)) && assistant::result(e.test) == Result::ok) {
             Screens::Access()->Open(ScreenFactory::Screen<ScreenShaper>); // ses chiffres, avec les courbes
         } else if (flow.stage == Stage::summary && show_details(e.test)) {
-            start_session(test_bit(e.test), test_bit(e.test), false); // refaire ce test seul
+            start_session(flow.session, calib_registry::retry_mask(e.test, flow.started, assistant::result), false);
         } else if (const assistant::Progress p = assistant::progress(); p.running && p.step.test == e.test) {
             curves_opened = step_screen(p.step); // l'écran de la mesure en cours, avec ses courbes
             if (curves_opened.func) {

@@ -656,7 +656,8 @@ void failure_text(std::span<char> out) {
         sb.append_string_view(_("During: %s").formatted(params, step.data()));
     }
     if (f.error) {
-        sb.append_printf("\nprusa.io/%05u", unsigned(map_error_code(ErrCode(f.error)))); // le lien de Prusa (sans le QR)
+        sb.append_string(dot);
+        sb.append_printf("prusa.io/%05u", unsigned(map_error_code(ErrCode(f.error)))); // le lien de Prusa (sans le QR)
     }
 }
 

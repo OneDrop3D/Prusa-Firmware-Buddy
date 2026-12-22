@@ -724,7 +724,7 @@ namespace {
             c.border(dot10, style::pill(dot10.Height()), style::text_faint, style::border_w);
             break;
         case StepSpec::Mark::failed:
-            disc_at(c, dot10, style::danger);
+            tone_icon(c, point_i16_t { int16_t(x), int16_t(y) }, Tone::danger); // pas un disque : rouge, il se confondait avec l'étape en cours
             break;
         case StepSpec::Mark::skipped:
             c.fill(Rect16(int16_t(x + style::gap_s), int16_t(y + style::icon / 2 - 1), uint16_t(style::icon - 2 * style::gap_s), 2), style::text_muted);

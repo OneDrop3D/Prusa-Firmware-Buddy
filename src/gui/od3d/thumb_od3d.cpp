@@ -9,6 +9,7 @@
 #include "thumb_prep_od3d.hpp"
 #include "thumbnail_od3d.hpp"
 
+#include <buddy/usb_ahead_od3d.hpp>
 #include <sys/stat.h>
 #include <timing.h>
 
@@ -123,6 +124,7 @@ FileStamp file_stamp(const char *path) {
 }
 
 FileStamp read_stamp(const char *path) {
+    const usb_ahead::Scope ahead;
     struct stat st;
     return ::stat(path, &st) == 0 ? FileStamp { uint32_t(st.st_mtime), uint32_t(st.st_size) } : FileStamp {};
 }

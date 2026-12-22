@@ -31,8 +31,8 @@ namespace {
     /// Carte du dernier fichier : verre, case de la vignette, « Dernier fichier », nom, « Imprimer » (inactif sans fichier).
     /// La case : l'aplat des vignettes quand il y a une vignette à venir (elle s'y peint par-dessus, fenêtre directe de
     /// l'écran : elle arrive sur un fond qui ne change pas, T97) ; sans elle, l'illustration du thème (la scène, dessinée
-    /// pour cette case), ou en Classique l'aplat et l'icône du dossier. Ses coins sont ceux de la vignette (radius_small,
-    /// ScaledQoiReader::Params de l'écran) : l'image posée dessus ne change pas leur forme.
+    /// pour cette case), ou en Classique l'aplat et l'icône du dossier. L'image (home_image, Thumb) reste
+    /// sous ses coins arrondis.
     void file_card(ui::Canvas &c, const HomeModel &m) {
         if (!c.touches(home_file)) {
             return;

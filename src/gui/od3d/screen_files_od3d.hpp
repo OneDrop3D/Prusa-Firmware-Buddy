@@ -338,6 +338,7 @@ private:
     print_info::FileInfo info;
     print_info::Slots slots = print_info::own_slots; ///< emplacement de chaque outil du fichier
     std::array<int32_t, print_info::max_tools> left {}; ///< par emplacement du MMU : reste de la bobine et de ses relais [g], -1 inconnu
+    uint8_t tools_seen = 0; ///< emplacements actifs quand les bobines ont été lues (MMU qui se connecte)
     bool unread = false; ///< la clé était à un envoi ou à une impression : métadonnées à lire quand elle est libre
     bool usb_removed = false; ///< clé retirée : l'écran se ferme
     uint16_t read_mount = 0; ///< montage de la clé à la lecture : un autre, le fichier est relu

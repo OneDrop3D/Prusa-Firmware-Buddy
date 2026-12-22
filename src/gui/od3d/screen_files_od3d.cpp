@@ -1985,7 +1985,8 @@ void ScreenPreview::fill_slots() {
     // présenté au début de chaque impression »). INDX, plus de 5 têtes (IF-02) : deux colonnes de 4 lignes
     const uint8_t used = uint8_t(std::popcount(info.used));
     slots = slots_of(info);
-    const bool connecting = map_offered && get_num_of_enabled_tools() <= 1;
+    tools_seen = get_num_of_enabled_tools();
+    const bool connecting = map_offered && tools_seen <= 1;
 #if HAS_MMU2()
     left = left_with_joins(slots, info.used); // les relais comptent : le contrôle de Prusa, au départ, les additionne aussi
 #endif
@@ -1998,7 +1999,7 @@ void ScreenPreview::fill_slots() {
         const uint8_t k = model.slot_count++;
         const uint8_t s = slots[t];
         const Slot slot = Slot::read(s);
-        if (get_num_of_enabled_tools() <= 1) {
+        if (tools_seen <= 1) {
             strlcpy(slot_labels[k].data(), slot.material.data(), slot_labels[k].size()); // PAGES-17 : seule bobine, comme l'accueil
         } else if (used > model.slot_rows) {
             snprintf(slot_labels[k].data(), slot_labels[k].size(), "%d %s", s + 1, slot.material.data()); // deux colonnes : « 7 PLA »
@@ -2238,6 +2239,13 @@ void ScreenPreview::fill_options() {
 }
 
 void ScreenPreview::update_buttons() {
+    // Le MMU a répondu (ou s'est tu) depuis que les bobines sont montrées : les emplacements du départ changent (audit du
+    // 22/12, n° 75)
+    if (!model.pen && get_num_of_enabled_tools() != tools_seen) {
+        fill_slots();
+        fill_alerts();
+        mark(preview::upper());
+    }
     const bool printing = marlin_client::is_printing(); // NAV-14 : éteint par l'impression, un toucher le dit
     model.can_print = can_print();
     const char *const usb = printing ? ui::why::printing : !marlin_vars().media_inserted ? ui::why::insert_usb

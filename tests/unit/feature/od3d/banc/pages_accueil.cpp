@@ -39,7 +39,7 @@ HomeModel base() {
     set(m.temps_sub, "\xC3\x80 temp\xC3\xA9rature");
     m.files_sub = ui::tr(N_("USB drive"));
     m.file = HomeModel::File::file;
-    m.name = ui::raw("Cube_0.2mm_PLA_COREONE_2h14m");
+    m.name = ui::raw("Cube");
     set(m.facts[0], "2 h 14");
     set(m.facts[1], "35 g");
     m.scene = true;
@@ -152,7 +152,7 @@ TEST_CASE("od3d banc: home while printing (UI-49)") {
     banc::page("accueil-impression", home_page, touched);
     HomeModel paused = example_printing();
     paused.scene = false; // Classique : l'aplat et l'icône
-    paused.name = ui::raw("Support_ecran_v3_0.2mm_PETG_COREONE_12h40m");
+    paused.name = ui::raw("Support ecran v3");
     set(paused.print_line, "Reste 1 h 23 \xC2\xB7 en pause");
     banc::page("accueil-impression-pause", home_page, paused);
     banc::only_changes(home_page, example_mmu(), example_printing(), { style::with_ring(home_file), style::with_ring(home_bottom(2)) });
@@ -161,9 +161,9 @@ TEST_CASE("od3d banc: home while printing (UI-49)") {
 TEST_CASE("od3d banc: home long file name") {
     HomeModel m = example_mmu();
     std::array<char, 64> name {};
-    set(name, "Support_ecran_v3_0.2mm_PETG_COREONE_12h40m");
+    set(name, "Support ecran de bureau avec passe cable gauche");
     split_name(name, 28);
-    CHECK(std::string(name.data()) == "Support_ecran_v3_0.2mm_PETG_\nCOREONE_12h40m");
+    CHECK(std::string(name.data()) == "Support ecran de bureau \navec passe cable gauche");
     m.name = ui::raw(name.data());
     set(m.facts[0], "12 h 40");
     set(m.facts[1], "1.2 kg");

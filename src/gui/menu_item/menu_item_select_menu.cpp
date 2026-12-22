@@ -76,26 +76,17 @@ void MenuItemSelectMenu::printExtension(Rect16 extension_rect, Color color_text,
     // extension_rect = Rect16::fromLTWH(extension_rect.Left(), extension_rect.Top(), extension_rect.Width(), extension_rect.Height() - 4);
 
     if constexpr (GuiDefaults::MenuSwitchHasBrackets) {
-        const auto bracket_color = (IsFocused() && IsEnabled()) ? COLOR_DARK_GRAY : od3d::style::text_muted; // OneDrop3D (T102) : comme la valeur
-
-        // Use different brackets for different behaviors
-        // This is so that the user knows what pressing the item will do before they press it
-        static constexpr EnumArray<Behavior, std::array<const char *, 2>, static_cast<int>(Behavior::_last) + 1> behavior_brackes {
-            { Behavior::submenu, { "[", "]" } },
-            { Behavior::quick_cycle, { "<", ">" } },
-            { Behavior::select_only, { "", "" } }, // Dead path
-        };
-
-        const auto rct1 = Rect16::fromLTWH(extension_rect.Left(), extension_rect.Top(), font_w, extension_rect.Height());
-        render_text_align(rct1, string_view_utf8::MakeCPUFLASH(behavior_brackes[behavior_][0]), value_font, color_back, bracket_color, {}, Align_t::Center(), false);
-
-        const auto rct2 = Rect16::fromLTWH(extension_rect.Right() - font_w, extension_rect.Top(), font_w, extension_rect.Height());
-        render_text_align(rct2, string_view_utf8::MakeCPUFLASH(behavior_brackes[behavior_][1]), value_font, color_back, bracket_color, {}, Align_t::Center(), false);
-
-        extension_rect = Rect16::fromLTRB(extension_rect.Left() + font_w, extension_rect.Top(), extension_rect.EndPoint().x - font_w, extension_rect.EndPoint().y);
+        // OneDrop3D (22/12) : « 24 h max > » ouvre une liste, une valeur seule change au toucher ; les crochets de Prusa ([…] et <…>)
+        // disaient la même chose, mais gênaient la lecture
+        if (behavior_ == Behavior::submenu) {
+            const auto mark_color = (IsFocused() && IsEnabled()) ? COLOR_DARK_GRAY : od3d::style::text_muted; // OneDrop3D (T102) : comme la valeur
+            const auto mark = Rect16::fromLTWH(extension_rect.EndPoint().x - font_w, extension_rect.Top(), font_w, extension_rect.Height());
+            render_text_align(mark, string_view_utf8::MakeCPUFLASH(">"), value_font, color_back, mark_color, {}, Align_t::Center(), false);
+            extension_rect = Rect16::fromLTRB(extension_rect.Left(), extension_rect.Top(), extension_rect.EndPoint().x - 2 * font_w, extension_rect.EndPoint().y);
+        }
     }
 
-    render_text_align(extension_rect, value_, value_font, color_back, resolved_value_text_color(color_text), {}, Align_t::Center(), false);
+    render_text_align(extension_rect, value_, value_font, color_back, resolved_value_text_color(color_text), {}, Align_t::RightCenter(), false);
 }
 
 void MenuItemSelectMenu::click(IWindowMenu &menu) {

@@ -142,7 +142,7 @@ PrintExample example_print_no_time() {
     set_hero(e.m, "", "47", "%", "");
     set(e.m.share, "");
     set(e.m.state, "");
-    e.m.status = status_of(Kind::info, "Cube_0.2mm_PLA_COREONE");
+    e.m.status = status_of(Kind::info, "Cube");
     return e;
 }
 
@@ -184,7 +184,7 @@ PrintExample example_print_done() {
     set(e.m.height, "38 g");
     set(e.m.state, "Termin\xC3\xA9");
     set(e.m.last_line, "Retirez la pi\xC3\xA8" "ce");
-    e.m.status = status_of(Kind::info, "Cube_0.2mm_PLA_COREONE_2h14m");
+    e.m.status = status_of(Kind::info, "Cube");
     e.m.speed_on = e.m.live_z_on = false;
     e.m.adjust_on = false;
     e.m.pause = ui::tr(N_("Print again"));
@@ -347,7 +347,7 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("question-arreter", confirm_page, example_confirm("Stop the print?\nIt cannot be resumed.", Tone::danger, 1, ui::tr(N_("Stop the print")), ui::tr(N_("Keep printing"))), thumb);
     banc::page("question-lancer", confirm_page, example_confirm("Start the measurement?\nThe sheet must be clean and the front of the bed free. The bed heats up, its front is measured, then lines are printed while the nozzle cools down step by step (8 to 12 min).", Tone::neutral, 0, ui::tr(N_("Start")), ui::tr(N_("Not now"))), thumb);
     banc::page("question-expliquee", confirm_page, example_confirm("Arr\xC3\xAAter le refroidissement lent ?\nLe plateau ne chauffe plus : la pi\xC3\xA8" "ce peut se d\xC3\xA9" "coller ou se fendre.", Tone::danger, 1), thumb);
-    banc::page("question-risque", confirm_page, example_confirm("The printer restarts to install the update, as soon as it is cold. Continue?", Tone::warning, 1), thumb);
+    banc::page("question-risque", confirm_page, example_confirm("Install the update?\nThe printer restarts as soon as it is cold.", Tone::warning, 1, ui::tr(N_("Install")), ui::tr(N_("Not now"))), thumb);
     banc::page("en-tete-repos", settings_page, example_settings({}, ui::tag_temps));
     banc::page("en-tete-occupe", settings_page, example_settings(status_of(Kind::busy, "Chargement 2 \xC2\xB7 Purge", 45), ui::tag_status));
     banc::page("en-tete-question", settings_page, example_settings(status_of(Kind::ask, "Chargement 2 \xC2\xB7 Poussez le filament"), 0));

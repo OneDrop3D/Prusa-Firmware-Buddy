@@ -1931,7 +1931,7 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
         get_LFN(lfn.data(), lfn.size(), sfn.data());
         given = lfn.data();
     }
-    short_name(given, true, name, preview::name().Width() / style::char_w(style::font_title));
+    short_name(given, true, name, preview::name().Width() / style::char_w(style::font_body)); // audit du 22/12, n° 81 : en entier en police normale
     model.name = ui::raw(name.data());
     load_info();
     perf::note(perf::Step::preview, start_ms, ticks_us() - start_us, perf::usb - usb_before);

@@ -389,11 +389,8 @@ namespace {
                     const size_t i = size_t(e.test);
                     any_ok |= results[i].load() == Result::ok;
                     any_failed |= results[i].load() == Result::failed;
-                    store_record(i, after_run(stored_record(i), e, results[i].load(), date));
-                    if (results[i].load() == Result::ok && !(e.needs & filament)) {
-                        Values kept;
-                        std::copy_n(after_numbers[i].begin(), kept.v.size(), kept.v.begin());
-                        store_values(i, kept); // le « avant » de la fois suivante
+                    if (!stored_at_step_end(e, results[i].load())) {
+                        store_record(i, after_run(stored_record(i), e, results[i].load(), date));
                     }
                 }
             }
@@ -671,7 +668,7 @@ void record_done(Test test) {
 
 void on_measured(Test test, uint8_t slot) {
     if (running) {
-        return; // en série, finish() enregistre tout à la fin
+        return; // en série : step_end(), puis finish()
     }
     // Son écran ne mesure que le temps de montée (M2001 sans V), comme la série sans accéléromètre
     if (test == Test::fan_response ? fan_response::status() == fan_response::Status::done : succeeded({ test, slot })) {
@@ -965,6 +962,14 @@ void step_end(uint8_t index) {
     }
     const Result r = ok ? Result::ok : (cancel_requested || skip_index == index ? Result::skipped : Result::failed);
     add_result(s.test, r);
+    if (stored_at_step_end(entry(s.test), r)) {
+        // Une coupure plus loin dans la série ne le redemande pas (audit du 22/12, n° 103) ; une écriture en flash par test (IMP-501)
+        auto transaction = od3d_store().get_backend().transaction_guard();
+        record_done(s.test);
+        Values kept;
+        std::copy_n(after_numbers[size_t(s.test)].begin(), kept.v.size(), kept.v.begin());
+        store_values(size_t(s.test), kept); // le « avant » de la fois suivante
+    }
     if (stops_series(s.test, r)) {
         // IMP-201 : accéléromètre mal posé, la série s'arrête ; le bilan dit pourquoi, rien d'autre n'est mesuré
         for (uint8_t i = uint8_t(index + 1); i < step_count; ++i) {

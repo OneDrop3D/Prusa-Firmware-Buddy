@@ -332,6 +332,22 @@ TEST_CASE("calib_registry: results and records") {
     CHECK(after_run(ok, e, Result::failed, 9999).date == 5678);
 }
 
+TEST_CASE("calib_registry: a machine test is stored at the end of its only step (audit 22/12, n° 103)") {
+    CHECK(stored_at_step_end(entry(Test::input_shaper), Result::ok));
+    CHECK(stored_at_step_end(entry(Test::mmu_ptfe), Result::ok)); // avec une bobine, mais un seul résultat
+    CHECK_FALSE(stored_at_step_end(entry(Test::pa), Result::ok)); // d'autres bobines peuvent suivre
+    CHECK_FALSE(stored_at_step_end(entry(Test::mpc), Result::failed));
+    CHECK_FALSE(stored_at_step_end(entry(Test::mpc), Result::skipped));
+    // Ce qui le permet : jamais deux étapes pour un test machine
+    std::array<Step, 32> steps;
+    const size_t n = build_steps(automatic_mask(), full(), steps, automatic_mask());
+    for (const Entry &e : entries) {
+        if (stored_at_step_end(e, Result::ok)) {
+            CHECK(std::count_if(steps.begin(), steps.begin() + n, [&](const Step &s) { return s.test == e.test; }) <= 1);
+        }
+    }
+}
+
 TEST_CASE("calib_registry: cold nozzle gate") {
     CHECK(nozzle_cold(25.f, 0.f));
     CHECK(nozzle_cold(39.9f, 0.f));

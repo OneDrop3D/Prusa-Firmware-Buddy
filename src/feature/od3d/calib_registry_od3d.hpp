@@ -358,6 +358,12 @@ constexpr Record after_run(Record r, const Entry &e, Result result, uint32_t dat
     return r;
 }
 
+/// Enregistré dès la fin de son étape (audit du 22/12, n° 103) : un test machine réussi, qui n'a qu'une étape. Le reste (par
+/// bobine, échoué, passé) attend la fin de la série, en une seule écriture (IMP-501)
+constexpr bool stored_at_step_end(const Entry &e, Result result) {
+    return result == Result::ok && !(e.needs & filament);
+}
+
 // ---- Chiffres du bilan (demande du 22/11 : « vitesse améliorée de x %, vibrations réduites de x % ») ----
 // Seulement des valeurs mesurées ou calculées par les tests ; une prédiction est affichée « estimé ».
 

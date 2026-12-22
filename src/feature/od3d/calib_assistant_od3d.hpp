@@ -6,7 +6,8 @@
 /// mise en file seule, suivie de « M1989 N<i> ». Quand Marlin arrive à ce repère, l'étape i est finie (ses suites mises
 /// en file d'injection par elle-même, comme le chargement de M1994, passent avant) : son résultat est lu, puis l'étape
 /// suivante est mise en file. Rien n'est imbriqué (pile de Marlin de 5 440 o) ; la série continue même si l'écran est
-/// fermé, la pastille de l'en-tête la montre. Les résultats sont enregistrés à la fin de la série.
+/// fermé, la pastille de l'en-tête la montre. Un test machine réussi est enregistré à la fin de son étape, le reste à la fin
+/// de la série (calib_registry::stored_at_step_end()).
 #pragma once
 
 #include "calib_registry_od3d.hpp"

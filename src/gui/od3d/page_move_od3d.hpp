@@ -41,7 +41,7 @@ struct MoveModel {
 
     ui::Chrome chrome {}; ///< chrome.focus : la touche ciblée (Tag)
     std::array<char, 12> z_text {}; ///< « Z 12.3 », « Z -- »
-    std::array<char, 12> e_text {}; ///< « E 0.0 », « E froide »
+    std::array<char, 12> e_text {}; ///< « 5.0 mm » poussés, « froide »
     bool cold = false; ///< buse froide : E en avertissement, Extruder et Rétracter grisées (elles disent pourquoi)
     std::array<char, 24> position {}; ///< « X125.0 Y110.0 »
     uint8_t step = 2; ///< pas choisi (0.1, 1, 10, 50 mm)
@@ -61,11 +61,11 @@ namespace move {
         return layout::cell(layout::inset(cross, style::gap_s), 3, 3, cell, style::gap_s);
     }
     inline constexpr Rect16 columns = layout::after(body, cross_w);
-    /// 0 : Z, 1 : E, 2 : le plan, la position et « Couper moteurs »
+    /// 0 : Z, 1 : E, 2 : le plan, la position et « Couper les moteurs »
     constexpr Rect16 column(uint8_t i) {
         return layout::share(columns, { 7, 11, 18 }, i); // « Rétracter » et « Arrêt moteurs » entiers
     }
-    /// « Z 270.0 » ou « E -12.5 » en haut de la colonne i (0 ou 1), centré : il déborde dans les écarts voisins
+    /// « Z 270.0 » ou « -12.5 mm » en haut de la colonne i (0 ou 1), centré : il déborde dans les écarts voisins
     constexpr Rect16 value_line(uint8_t i) {
         const Rect16 r = layout::top(column(i), style::line_h(style::font_body));
         return Rect16(int16_t(r.Left() - style::gap), r.Top(), uint16_t(r.Width() + 2 * style::gap), r.Height());
@@ -86,7 +86,7 @@ namespace move {
         return layout::column(layout::after(layout::footer, step_title_w), 4, i);
     }
 
-    /// Corps de la touche tag (les pas et « Couper moteurs » compris)
+    /// Corps de la touche tag (les pas et « Couper les moteurs » compris)
     constexpr Rect16 key(uint8_t tag) {
         using M = MoveModel;
         constexpr uint8_t cells[] = { 3, 5, 1, 7, 4, 0, 2, 6, 8 }; // X-, X+, Y+, Y-, origine, diagonales
@@ -122,7 +122,15 @@ namespace move {
         return layout::centered(Rect16(head.x, head.y, style::line_w, style::line_w), style::icon - 2, style::icon - 2);
     }
 
-    enum class Arrow : uint8_t { none, up, down, left, right, up_left, up_right, down_left, down_right };
+    enum class Arrow : uint8_t { none,
+        up,
+        down,
+        left,
+        right,
+        up_left,
+        up_right,
+        down_left,
+        down_right };
     /// Chevron tracé au trait (13 × 7 px, trait de 2 px ; d'angle : 9 px), centré sur at
     void chevron(ui::Canvas &c, point_i16_t at, Arrow a, Color color);
     /// Touche à chevron (croix, colonnes Z et E ; calage du mode stylo) : le chevron et son libellé centrés ensemble, ou

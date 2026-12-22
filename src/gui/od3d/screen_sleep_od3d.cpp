@@ -40,7 +40,7 @@ namespace {
     }
 
     // Les pourcentages s'écrivent pareil en français
-    constexpr const char *z_hold_items[] = { "100 %", "50 %", "25 %", N_("Off") };
+    constexpr const char *z_hold_items[] = { "100 %", "50 %", "25 %", N_("Released") };
     static_assert(std::size(z_hold_items) == std::size(sl::z_hold_levels));
 
     size_t z_hold_index() {
@@ -98,7 +98,7 @@ void MI_SLEEP_DELAY::Loop() {
 }
 
 MI_SLEEP_SCREEN::MI_SLEEP_SCREEN()
-    : MI_SLEEP_SWITCH(&sl::Settings::screen, N_("Screen off\nBacklight off, black screen"), &img::info_16x16) {}
+    : MI_SLEEP_SWITCH(&sl::Settings::screen, N_("Screen off\nA touch turns it back on"), &img::info_16x16) {}
 
 MI_SLEEP_LIGHT::MI_SLEEP_LIGHT()
     : MI_SLEEP_SWITCH(&sl::Settings::light, N_("Lights off\nChamber, status bar and bed"), &img::enclosure_16x16) {}
@@ -121,7 +121,7 @@ MI_SLEEP_MOTORS::MI_SLEEP_MOTORS()
     : MI_SLEEP_SWITCH(&sl::Settings::motors, N_("Motors off\nX, Y and extruder: homing is lost"), &img::move_16x16) {}
 
 MI_SLEEP_Z_HOLD::MI_SLEEP_Z_HOLD()
-    : MenuItemSwitch(_("Z motor hold\nLower is quieter; Off: the bed may drop"), z_hold_items, z_hold_index()) {
+    : MenuItemSwitch(_("Bed hold (Z motor)\nLower: quieter. Released: it drops"), z_hold_items, z_hold_index()) {
     SetIconId(&img::move_16x16);
 }
 

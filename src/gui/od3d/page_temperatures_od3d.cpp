@@ -87,7 +87,8 @@ namespace {
             ui::dot(c, { line.Left(), int16_t(line.Top() + (line.Height() - style::dot) / 2) }, h.state_tone);
             line = layout::after(line, style::dot, style::gap_s);
         }
-        ui::label(c, line, h.state, style::font_body, st.disabled ? style::text_faint : marked ? style::text : style::text_muted);
+        ui::label(c, line, h.state, style::font_body, st.disabled ? style::text_faint : marked ? style::text
+                                                                                               : style::text_muted);
         curve(c, temps::graph(i), h);
     }
 
@@ -101,7 +102,7 @@ void draw_temperatures(ui::Canvas &c, const TemperaturesModel &m) {
     // La filtration : l'air des ventilateurs de la chambre (comme « Ventilateurs coupés » de la veille), pas l'icône de la
     // chambre chauffée juste au-dessus
     static constexpr const img::Resource *fan_icons[] = { &img::fan_16x16, &img::turbine_16x16, &img::turbine_16x16 };
-    static constexpr const char *fan_labels[] = { N_("Part fan"), N_("Chamber fan"), N_("Print filter") }; // H07-2 : ce réglage ne couvre que la filtration pendant l'impression
+    static constexpr const char *fan_labels[] = { N_("Part fan"), N_("Chamber fan"), N_("Filtration") };
     for (uint8_t i = 0; i < m.fans.size(); ++i) {
         const M::Fan &f = m.fans[i];
         const ui::State st = ui::state(m.chrome.focus, uint8_t(M::tag_fan + i), f.enabled);

@@ -8,6 +8,7 @@
 #include <gui/od3d/page_home_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
+#include <string>
 
 using namespace od3d;
 
@@ -35,12 +36,12 @@ HomeModel base() {
     HomeModel m {};
     m.chrome = { .title = ui::tr(N_("Home")), .nozzle = 215, .bed = 60, .chamber = 35, .network = &img::lan_16x16, .tab = 0 };
     set(m.chrome.clock, "19:43");
-    set(m.temps[0], "215\xC2\xB0");
-    set(m.temps[1], "60\xC2\xB0");
-    set(m.temps[2], "35\xC2\xB0");
-    m.files_sub = ui::raw("USB");
+    set(m.temps_sub, "\xC3\x80 temp\xC3\xA9rature");
+    m.files_sub = ui::tr(N_("USB drive"));
     m.file = HomeModel::File::file;
     m.name = ui::raw("Cube_0.2mm_PLA_COREONE_2h14m");
+    set(m.facts[0], "2 h 14");
+    set(m.facts[1], "35 g");
     m.scene = true;
     return m;
 }
@@ -50,7 +51,7 @@ HomeModel example_mmu() {
     HomeModel m = base();
     m.mmu = m.mmu_label = true;
     m.spool_count = 5;
-    m.spools[0] = spool(std::nullopt, 100, "1 --", "Vide");
+    m.spools[0] = spool(std::nullopt, 100, "1 Vide", "Vide");
     m.spools[1] = spool(Color::from_raw(0xEDEDED), 80, "2 PLA", "Charg\xC3\xA9", Tone::accent); // style: teinte de bobine d'exemple
     m.spools[2] = spool(Color::from_raw(0x2F6FD6), 60, "3 PLA", "~523 g"); // style: teinte de bobine d'exemple
     m.spools[3] = spool(Color::from_raw(0x2E9E5B), 35, "4 PETG", "~309 g"); // style: teinte de bobine d'exemple
@@ -66,6 +67,7 @@ HomeModel example_single() {
     m.spool_count = 1;
     m.spools[0] = spool(Color::from_raw(0xD7263D), 70, "PETG", "Charg\xC3\xA9", Tone::accent); // style: teinte de bobine d'exemple
     m.file = HomeModel::File::no_file;
+    m.facts = {};
     m.chrome.focus = HomeModel::tag_spool0;
     return m;
 }
@@ -80,9 +82,9 @@ HomeModel example_indx() {
         m.spools[i] = spool(tints[i] ? std::optional<Color>(Color::from_raw(tints[i])) : std::nullopt, 90, names[i], "", i == 2 ? Tone::accent : Tone::neutral); // style: teinte de bobine d'exemple
     }
     m.file = HomeModel::File::no_usb;
-    m.files_sub = ui::tr(N_("No USB"));
-    m.temps[2] = {};
-    set(m.temps[2], "--\xC2\xB0");
+    m.facts = {};
+    m.files_sub = ui::tr(N_("No USB drive"));
+    set(m.temps_sub, "Encore chaud");
     m.chrome.focus = HomeModel::tag_temps;
     return m;
 }
@@ -106,7 +108,9 @@ HomeModel example_mmu_starting() {
         s.enabled = false;
     }
     m.mmu_enabled = false;
+    set(m.temps_sub, "Plateau 100/110\xC2\xB0");
     m.file = HomeModel::File::no_file;
+    m.facts = {};
     m.scene = false;
     m.chrome.focus = HomeModel::tag_control;
     return m;
@@ -130,13 +134,56 @@ TEST_CASE("od3d banc: home family (T103)") {
     banc::page("accueil-mmu-demarre", home_page, example_mmu_starting(), thumb);
 }
 
+/// Impression en cours : la carte du fichier la montre, « Contrôle » éteint (origine, moteurs coupés)
+HomeModel example_printing() {
+    HomeModel m = example_mmu();
+    m.printing = true;
+    m.no_thumb = true; // la clé est à l'impression
+    m.control_enabled = false;
+    set(m.print_line, "Reste 1 h 23 \xC2\xB7 fin 14:32");
+    set(m.print_percent, "47 %");
+    m.percent = 47;
+    return m;
+}
+
 TEST_CASE("od3d banc: home while printing (UI-49)") {
-    // Impression en cours : « Contrôle » éteint (origine, moteurs coupés), le reste tel quel
-    const HomeModel idle = example_mmu();
-    HomeModel printing = idle;
-    printing.control_enabled = false;
-    HomeModel touched = printing; // Contrôle touché : la phrase dans l'en-tête, 8 s
+    HomeModel touched = example_printing(); // Contrôle touché : la phrase dans l'en-tête, 8 s
     set(touched.chrome.notice, "Indisponible :\nimpression en cours");
     banc::page("accueil-impression", home_page, touched);
-    banc::only_changes(home_page, idle, printing, { style::with_ring(home_bottom(2)) });
+    HomeModel paused = example_printing();
+    paused.scene = false; // Classique : l'aplat et l'icône
+    paused.name = ui::raw("Support_ecran_v3_0.2mm_PETG_COREONE_12h40m");
+    set(paused.print_line, "Reste 1 h 23 \xC2\xB7 en pause");
+    banc::page("accueil-impression-pause", home_page, paused);
+    banc::only_changes(home_page, example_mmu(), example_printing(), { style::with_ring(home_file), style::with_ring(home_bottom(2)) });
+}
+
+TEST_CASE("od3d banc: home long file name") {
+    HomeModel m = example_mmu();
+    std::array<char, 64> name {};
+    set(name, "Support_ecran_v3_0.2mm_PETG_COREONE_12h40m");
+    split_name(name, 28);
+    CHECK(std::string(name.data()) == "Support_ecran_v3_0.2mm_PETG_\nCOREONE_12h40m");
+    m.name = ui::raw(name.data());
+    set(m.facts[0], "12 h 40");
+    set(m.facts[1], "1.2 kg");
+    banc::page("accueil-nom-long", home_page, m);
+
+    set(name, "court");
+    split_name(name, 28);
+    CHECK(std::string(name.data()) == "court");
+    set(name, "un nom avec des espaces partout ici");
+    split_name(name, 28);
+    CHECK(std::string(name.data()) == "un nom avec des espaces\npartout ici");
+    set(name, "a-bcdefghijklmnopqrstuvwxyz0123456"); // pas de coupure possible dans la 2e moitié
+    split_name(name, 28);
+    CHECK(std::string(name.data()) == "a-bcdefghijklmnopqrstuvwxyz0\n123456");
+    std::fill(name.begin(), name.end() - 2, '\xC3'); // « é » × 31 : jamais coupé au milieu, le tampon tient
+    for (size_t i = 1; i < 62; i += 2) {
+        name[i] = '\xA9';
+    }
+    name[62] = '\0';
+    split_name(name, 28);
+    CHECK(name[56] == '\n');
+    CHECK(name[63] == '\0');
 }

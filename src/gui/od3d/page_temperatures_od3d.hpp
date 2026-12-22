@@ -17,12 +17,21 @@ namespace od3d {
 
 struct TemperaturesModel {
     /// Dans l'ordre de la molette
-    enum Tag : uint8_t { tag_nozzle, tag_bed, tag_chamber, tag_fan, tag_chamber_fans, tag_filtration, tag_preheat, tag_presets, tag_cooldown, tag_count };
+    enum Tag : uint8_t { tag_nozzle,
+        tag_bed,
+        tag_chamber,
+        tag_fan,
+        tag_chamber_fans,
+        tag_filtration,
+        tag_preheat,
+        tag_presets,
+        tag_cooldown,
+        tag_count };
     static constexpr uint8_t samples = 30; ///< une mesure toutes les 2 s : la dernière minute
 
     struct Heater {
         std::array<char, 8> value {}; ///< « 230° », « --° »
-        std::array<char, 32> target {}; ///< « cible 230°C », « sans cible »
+        std::array<char, 32> target {}; ///< « cible 230°C », « à l'arrêt », « sans cible »
         ui::Text state {}; ///< « stable », « chauffe », « refroidit », « refroidissement lent » ; vide : rien
         style::Tone state_tone = style::Tone::neutral; ///< accent : chauffe ou refroidit
         int16_t target_c = 0; ///< la ligne de cible de la courbe ; 0 : sans
@@ -30,7 +39,7 @@ struct TemperaturesModel {
         bool enabled = true; ///< chambre : grisée quand sa cible n'agit pas
     };
     struct Fan {
-        ui::Text value {}; ///< « 50 % » (tampon percent) ou « Auto » ; filtration : vide, l'interrupteur
+        ui::Text value {}; ///< « 50 % » (tampon percent) ou « Auto » ; filtration : « Auto » ou « Non », et l'interrupteur
         std::array<char, 8> percent {};
         ui::Accessory accessory = ui::Accessory::none;
         bool enabled = true;

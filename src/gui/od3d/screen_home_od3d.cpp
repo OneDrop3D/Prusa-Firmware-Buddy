@@ -4,22 +4,30 @@
 #include "theme_od3d.hpp"
 #include "atelier_od3d.hpp"
 #include "layout_od3d.hpp"
+#include "print_info_od3d.hpp"
 #include "screen_files_od3d.hpp"
 #include "screen_mmu_od3d.hpp"
 #include "screen_printing_od3d.hpp"
 #include "sleep_gui_od3d.hpp"
 #include "spool_sheet_od3d.hpp"
+#include "text_od3d.hpp"
 
 #include <buddy/filename_defs.hpp>
+#include <common/gcode/gcode_info.hpp>
+#include <common/marlin_server_shared.h>
 #include <common/marlin_vars.hpp>
 #include <common/thumbnail_sizes.hpp>
+#include <cmath>
 #include <cstring>
+#include <ctime>
 #include <DialogHandler.hpp>
+#include <feature/chamber/chamber.hpp>
 #include <feature/od3d/crash_od3d.hpp>
 #include <feature/prusa/MMU2/mmu2_state.h>
 #include <gui.hpp>
 #include <gui_media_events.hpp>
 #include <i18n.h>
+#include <lang/format_print_will_end.hpp>
 #include <lfn.h>
 #include <marlin_client.hpp>
 #include <option/has_human_interactions.h>
@@ -29,8 +37,11 @@
 #include <screen_home.hpp>
 #include <screen_menu_control.hpp>
 #include <tasks.hpp>
+#include <time_tools.hpp>
+#include <timing.h>
 #include <transfers/changed_path.hpp>
 #include <usb_host.h>
+#include <utils/string_builder.hpp>
 #include <utility>
 
 #if HAS_POWER_PANIC()
@@ -90,13 +101,13 @@ namespace {
     static_assert(calm(layout::spool_parts(home_spool(0, 5, true), style::radius_for(home_spool(0, 5, true).Height()), false).label)
         && calm(layout::spool_parts(home_spool(4, 5, true), style::radius_for(home_spool(4, 5, true).Height()), false).label));
     static_assert(calm(layout::bottom(home_mmu, style::gap_s + style::line_h(style::font_body))));
-    static_assert(calm(home_latest) && calm(home_name), "textes de la carte du fichier");
-    static_assert(calm(tile_text(home_bottom(0))) && calm(tile_text(home_bottom(2))) && calm(layout::centered(home_bottom(1), home_bottom(1).Width() - 2 * style::pad, style::line_h(style::font_title) + style::line_h(style::font_body))), "cartes du bas");
+    static_assert(calm(home_text) && calm(home_long_name), "textes de la carte du fichier");
+    static_assert(calm(tile_text(home_bottom(0))) && calm(tile_text(home_bottom(1))) && calm(tile_text(home_bottom(2))), "cartes du bas");
 
     // Disposition : les corps dans la page, leurs anneaux sans se toucher
     static_assert(home_mmu.Right() == style::page.Right() && home_spool(4, 5, true) == layout::column(home_spool_band, 6, 4, style::gap_s), "5 bobines et « MMU > » : 6 colonnes égales");
     static_assert(style::with_ring(home_spool_band).Bottom() < home_file.Top() && home_file.Bottom() < style::with_ring(home_bottom(0)).Top());
-    static_assert(style::inside(home_file, style::with_ring(home_print)) && home_name.Bottom() < style::with_ring(home_print).Top() && home_info.Right() <= home_file.Right());
+    static_assert(style::inside(home_file, style::with_ring(home_print)) && home_text.Bottom() < style::with_ring(home_print).Top() && home_info.Right() <= home_file.Right());
     static_assert(style::inside(style::content, style::with_ring(home_bottom(0))) && style::inside(style::content, style::with_ring(home_bottom(2))));
     static_assert(layout::small_h == style::line_h(style::font_body) && layout::normal_h == style::line_h(style::font_title)); // polices : canvas_fw_od3d.cpp
 
@@ -126,7 +137,11 @@ namespace {
 
     HomeModel::File file_state = HomeModel::File::no_usb;
     std::array<char, filename_defs::path_buffer_size> file_path {};
-    std::array<char, 64> file_name {}; ///< nom affiché, sans extension
+    std::array<char, 64> file_name {}; ///< nom affiché, sans extension, sur deux lignes s'il est long
+    constexpr size_t name_columns = home_name.Width() / style::char_w(style::font_body);
+    decltype(HomeModel::facts) file_facts {}; ///< sa durée et son poids
+    bool facts_read = false;
+    bool print_file = false; ///< file_path est le fichier de l'impression, pas le dernier de la clé
 
     /// @param latest chemin du dernier fichier, nullptr s'il n'y en a pas ; @return il a changé
     bool set_file(bool usb, const char *latest) {
@@ -143,7 +158,69 @@ namespace {
             if (char *dot = strrchr(lfn.data(), '.'); dot && dot != lfn.data()) {
                 *dot = '\0'; // sans « .bgcode »
             }
-            strlcpy(file_name.data(), lfn.data(), file_name.size()); // trop long : la page le finit par « ... »
+            text::file_name(lfn.data(), false, file_name.data(), file_name.size() - 1, file_name.size() - 1);
+            split_name(file_name, name_columns);
+        }
+        file_facts = {};
+        facts_read = false;
+        return true;
+    }
+
+    /// La carte montre l'impression en cours : son fichier à la place du dernier de la clé, qui sera recherché après elle
+    /// (print_file). Nom et chemin déjà connus de Prusa : la clé, prise par l'impression, n'est pas lue.
+    /// @return le fichier a changé
+    bool set_print_file() {
+        const char *path = GCodeInfo::getInstance().GetGcodeFilepath();
+        text::file_name(GCodeInfo::getInstance().GetGcodeFilename(), true, file_name.data(), file_name.size(), file_name.size() - 1);
+        file_state = HomeModel::File::file;
+        print_file = true;
+        if (strcmp(path, file_path.data()) == 0) {
+            return false;
+        }
+        strlcpy(file_path.data(), path, file_path.size());
+        return true;
+    }
+
+    /// Durée et poids du dernier fichier : déjà lus par la grille, ou lus une fois sur la clé (read)
+    bool find_facts(bool read) {
+        auto info = cached_file_info(file_path.data());
+        if (!info && read && !print_uses_usb()) {
+            info = read_file_info(file_path.data());
+        }
+        if (!info) {
+            return false;
+        }
+        facts_read = true;
+        if (info->seconds) {
+            print_info::format_hm(info->seconds, file_facts[0].data(), file_facts[0].size());
+        }
+        if (const float grams = info->total_grams(); grams > 0) {
+            print_info::format_grams(grams, file_facts[1].data(), file_facts[1].size());
+        }
+        return true;
+    }
+
+    /// Fin de l'impression, « 14:32 », un autre jour « Lun 03:14 » ; recalculée seulement quand le reste change (à chaque
+    /// M73), sinon elle avancerait avec l'heure
+    bool end_time(uint32_t left, std::span<char> out) {
+        static uint32_t end_for = marlin_server::TIME_TO_END_INVALID;
+        static time_t end_at = 0;
+        const time_t now = time_tools::get_local_time();
+        if (left == marlin_server::TIME_TO_END_INVALID || now == time_tools::invalid_time) {
+            return false;
+        }
+        if (left != end_for || end_at < now) {
+            end_for = left;
+            end_at = now + left;
+        }
+        struct tm end, today;
+        localtime_r(&end_at, &end);
+        localtime_r(&now, &today);
+        const bool h24 = time_tools::get_time_format() == time_tools::TimeFormat::_24h;
+        if (end.tm_yday != today.tm_yday) {
+            FormatMsgPrintWillEnd::DayOfWeek(out.data(), out.size(), &end, h24);
+        } else {
+            strftime(out.data(), out.size(), h24 ? "%H:%M" : "%I:%M %p", &end);
         }
         return true;
     }
@@ -265,8 +342,9 @@ ScreenHome::ScreenHome(std::index_sequence<I...>, uint8_t tools)
     }
     // Le dernier fichier connu tout de suite ; la clé n'est relue (au LOOP, l'écran affiché) que si elle a changé
     model.file = file_state;
-    model.printing = print_active();
-    print.enable(model.printing || file_state == HomeModel::File::file, usb_inserted ? ui::why::no_file : ui::why::insert_usb);
+    model.facts = file_facts;
+    follow_print();
+    update_print();
     if (!usb_inserted || file_state == HomeModel::File::no_usb) {
         refresh_file();
     }
@@ -276,7 +354,7 @@ ScreenHome::ScreenHome(std::index_sequence<I...>, uint8_t tools)
     update_control();
 
     // Sans élément ciblé, le cadre ignore les touchers : il en faut toujours un
-    spools[0].SetFocus();
+    (model.printing ? static_cast<window_t &>(print) : spools[0]).SetFocus(); // pendant une impression, un clic l'ouvre
     if (!get_focused_child_window()) {
         temps.SetFocus();
     }
@@ -290,14 +368,14 @@ bool ScreenHome::file_stale() const {
     if (!usb_inserted) {
         return file_state != HomeModel::File::no_usb; // retirée pendant une impression : oubliée après elle
     }
-    return file_state == HomeModel::File::no_usb || usb_mount() != scanned_mount || usb_changes() != scanned_changes;
+    return print_file || file_state == HomeModel::File::no_usb || usb_mount() != scanned_mount || usb_changes() != scanned_changes;
 }
 
 void ScreenHome::refresh_file() {
     show_usb();
     // La clé est à l'impression : relue après (file_stale). Retirée un moment pendant une impression, son dernier fichier reste
     // sur la carte (audit du 22/12, n° 146)
-    if (usb_inserted ? print_uses_usb() : marlin_client::is_printing()) {
+    if (model.printing || (usb_inserted ? print_uses_usb() : marlin_client::is_printing())) {
         return;
     }
     // Peut-être une autre clé, ou un fichier renvoyé sous le même nom (PrusaSlicer) : ni ses métadonnées ni sa vignette d'avant
@@ -307,19 +385,27 @@ void ScreenHome::refresh_file() {
     }
     std::array<char, filename_defs::path_buffer_size> latest;
     const bool found = usb_inserted && screen_home_data_t::find_latest_gcode(latest.data(), latest.size());
+    if (std::exchange(print_file, false)) {
+        file_path[0] = '\0'; // même si c'est le même fichier : son nom se recoupe sur deux lignes
+    }
     scanned_mount = usb_mount(); // après la lecture : elle monte la clé
     scanned_changes = usb_changes();
     if (set_file(usb_inserted, found ? latest.data() : nullptr) || changed) {
         model.file = file_state;
+        model.facts = file_facts;
         model.no_thumb = false;
         thumb.reset();
         mark(home_file); // la carte entière, case comprise : la vignette s'y repeint ensuite
     }
-    print.enable(found || model.printing, usb_inserted ? ui::why::no_file : ui::why::insert_usb); // inactif sans fichier, montré quand même (sa cible passe le focus à la voisine)
+    update_print();
+}
+
+void ScreenHome::update_print() {
+    print.enable(model.printing || file_state != HomeModel::File::no_usb, ui::why::insert_usb); // inactif sans clé, montré quand même (sa cible passe le focus à la voisine)
 }
 
 void ScreenHome::show_usb() {
-    const ui::Text sub = usb_inserted ? ui::raw("USB") : ui::tr(N_("No USB"));
+    const ui::Text sub = ui::tr(usb_inserted ? N_("USB drive") : N_("No USB drive"));
     if (!(sub == model.files_sub)) {
         model.files_sub = sub;
         mark(home_bottom(0));
@@ -344,7 +430,12 @@ void ScreenHome::update_spools(bool all) {
         if (model.spool_count == 1) {
             strlcpy(shown.label.data(), s.material.data(), shown.label.size()); // seule bobine : la matière sans numéro
         } else {
-            snprintf(shown.label.data(), shown.label.size(), "%d %s", i + 1, s.material.data());
+            // Vide : le mot s'il tient sur la carte étroite (la large l'écrit dessous), sinon « -- »
+            std::array<char, 12> empty {};
+            if (model.mmu && s.enabled && !s.look.filament) {
+                _("Empty").copyToRAM(empty);
+            }
+            snprintf(shown.label.data(), shown.label.size(), "%d %s", i + 1, empty[0] && ui::glyphs(empty) <= 6 ? empty.data() : s.material.data());
         }
         std::array<char, 16> buf;
         Color color;
@@ -361,20 +452,38 @@ void ScreenHome::update_spools(bool all) {
 
 void ScreenHome::update_temps() {
     const Temps t = Temps::read();
-    if (t == shown_temps && model.temps[0][0]) {
-        return;
-    }
-    shown_temps = t;
-    const int16_t values[] = { t.nozzle, t.bed, t.chamber };
-    for (size_t i = 0; i < model.temps.size(); ++i) {
-        // Négatif : pas encore mesuré (Marlin démarre à -1) ou chambre sans capteur
-        if (values[i] < 0) {
-            strlcpy(model.temps[i].data(), "--\xC2\xB0", model.temps[i].size());
-        } else {
-            snprintf(model.temps[i].data(), model.temps[i].size(), "%d\xC2\xB0", std::min<int>(values[i], 999));
+    struct Heater {
+        const char *name;
+        int current, target;
+    };
+    const Heater heaters[] = {
+        { N_("Nozzle"), t.nozzle, nozzle_shown().target },
+        { N_("Bed"), t.bed, int(marlin_vars().target_bed.get()) },
+        { N_("Chamber"), t.chamber, int(std::lround(static_cast<float>(buddy::chamber().effective_target_temperature().value_or(0)))) },
+    };
+    // Ce qui chauffe et en est le plus loin ; la régulation à 2 °C près n'est pas une chauffe
+    const Heater *heating = nullptr;
+    bool on = false, hot = false;
+    for (const Heater &h : heaters) {
+        on |= h.target > 0;
+        hot |= h.current > 45 && h.current - h.target > 5 && &h != &heaters[2]; // 45 °C : le seuil de l'écran Températures
+        if (h.current >= 0 && h.target - h.current > 2 && (!heating || h.target - h.current > heating->target - heating->current)) {
+            heating = &h;
         }
     }
-    mark(home_bottom(1));
+    decltype(model.temps_sub) text {};
+    StringBuilder sb(text);
+    if (heating) {
+        sb.append_string_view(_(heating->name));
+        sb.append_printf(" %d/%d\xC2\xB0", heating->current, heating->target);
+    } else {
+        sb.append_string_view(hot ? _("Still hot") : on ? _("At temperature")
+                                                        : _("Heating off"));
+    }
+    if (text != model.temps_sub) {
+        model.temps_sub = text;
+        mark(home_bottom(1));
+    }
 }
 
 void ScreenHome::update_control() {
@@ -385,11 +494,85 @@ void ScreenHome::update_control() {
         model.control_enabled = on;
         control.enable(on, !on); // marque sa place ; éteinte, elle passe le focus
     }
-    // PAGES-7 : pendant une impression, « Voir » (son écran) à la place d'« Imprimer » le fichier montré
+    follow_print();
+}
+
+void ScreenHome::follow_print() {
     if (const bool printing = print_active(); printing != model.printing) {
         model.printing = printing;
-        print.enable(printing || file_state == HomeModel::File::file, usb_inserted ? ui::why::no_file : ui::why::insert_usb);
-        mark(file_state == HomeModel::File::file ? style::with_ring(home_print) : style::with_ring(home_file)); // sans fichier, sa ligne change aussi
+        if (!printing) {
+            file_facts = model.facts = {}; // le fichier imprimé reste sur la carte jusqu'à la recherche du dernier (file_stale)
+            facts_read = false;
+        } else if (set_print_file()) {
+            model.no_thumb = false;
+            thumb.reset();
+        }
+        model.file = file_state;
+        update_print();
+        mark(style::with_ring(home_file));
+    }
+    if (!model.printing) {
+        return;
+    }
+    using State = marlin_server::State;
+    auto &vars = marlin_vars();
+    const State state = vars.print_state.get();
+    const bool ended = print_ended() || marlin_server::is_abort_state(state);
+    const bool paused = state == State::Paused || marlin_server::is_pausing_state(state);
+    const uint8_t percent = state == State::Finished ? 100 : std::min<uint8_t>(vars.sd_percent_done, 100);
+    // En mode rapide, la durée est celle du fichier, un maximum : « ~ » devant, comme l'écran Impression
+    std::array<char, 16> time { '~' };
+    const auto after_mark = std::span(time).subspan(vars.print_speed > 100 ? 1 : 0);
+    StringViewUtf8Parameters<16> params;
+
+    std::array<char, 24> left_text {}, state_text {};
+    if (ended) {
+        print_info::format_hm(vars.print_duration, time.data(), time.size());
+        _("Took %s").formatted(params, time.data()).copyToRAM(left_text);
+    } else if (const uint32_t left = vars.time_to_end; left != marlin_server::TIME_TO_END_INVALID) {
+        print_info::format_hm(left + 59, after_mark.data(), after_mark.size()); // à la minute du dessus, comme la pastille
+        _("%s left").formatted(params, time.data()).copyToRAM(left_text);
+    }
+    if (ended || paused) {
+        (paused ? _("paused") : marlin_server::is_abort_state(state) ? _("stopped")
+                                                                     : _("finished"))
+            .copyToRAM(state_text);
+    } else {
+        time[0] = '~';
+        if (end_time(vars.time_to_end, after_mark)) {
+            _("ends %s").formatted(params, time.data()).copyToRAM(state_text);
+        }
+    }
+    // Pas la place des deux (fin un autre jour) : la fin, le reste est dans la pastille de l'en-tête
+    decltype(model.print_line) line {};
+    StringBuilder sb(line);
+    const bool both = left_text[0] && state_text[0];
+    if (!both || ui::glyphs(left_text) + ui::glyphs(state_text) + 3 <= name_columns) {
+        sb.append_string(left_text.data());
+        sb.append_string(both ? " \xC2\xB7 " : "");
+    }
+    sb.append_string(state_text.data());
+    if (line != model.print_line) {
+        model.print_line = line;
+        mark(home_text);
+    }
+    if (percent != model.percent || !model.print_percent[0]) {
+        model.percent = percent;
+        snprintf(model.print_percent.data(), model.print_percent.size(), "%u %%", percent);
+        mark(home_facts);
+    }
+}
+
+void ScreenHome::update_facts() {
+    // Après la vignette, qui a la clé en premier : elle est gardée ou absente. Une fois par seconde : la chercher lit la
+    // flash externe
+    if (facts_read || model.printing || file_state != HomeModel::File::file || ticks_diff(ticks_ms(), facts_ms) < 1000) {
+        return;
+    }
+    facts_ms = ticks_ms();
+    if (find_facts(model.no_thumb || big_thumb::cached(file_path.data(), thumb_params()))) {
+        model.facts = file_facts;
+        mark(home_facts);
     }
 }
 
@@ -428,6 +611,8 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
                 open_screen<ScreenPrinting>(); // « Voir » : l'impression en cours
             } else if (file_state == HomeModel::File::file) {
                 open_preview(file_path.data()); // « Avant l'impression » ; « Imprimer » y passe par print_start de Prusa
+            } else if (file_state == HomeModel::File::no_file) {
+                open_files(); // « Parcourir »
             }
             return;
         case HomeModel::tag_files:
@@ -487,6 +672,9 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         update_spools();
         update_temps();
         update_control();
+        if (!GetFirstDialog() && !sleep::screen_off()) {
+            update_facts();
+        }
 
 #if HAS_POWER_PANIC()
         if (TaskDeps::check(TaskDeps::Dependency::autostart_done) && !power_panic::is_power_panic_resuming())

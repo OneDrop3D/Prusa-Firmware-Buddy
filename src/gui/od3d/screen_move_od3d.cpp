@@ -62,9 +62,12 @@ namespace {
 
     // Diagonales : un G1 X et Y d'une ligne (même distance sur les deux axes), une chaîne par pas et par sens, car un
     // GCodeLiteral n'a qu'un paramètre. Sens : 0 haut-gauche (X- Y+), 1 haut-droite, 2 bas-gauche, 3 bas-droite.
-#define OD3D_DIAG(sx, sy, d) GCodeLiteral { "G91\nG1 X" sx d " Y" sy d " F3000\nG90" }
-#define OD3D_DIAG_FREE(sx, sy, d) GCodeLiteral { "M1990 X" sx d " Y" sy d }
-#define OD3D_DIAG_STEPS(M, sx, sy) { M(sx, sy, "0.1"), M(sx, sy, "1"), M(sx, sy, "10"), M(sx, sy, "50") }
+#define OD3D_DIAG(sx, sy, d) \
+    GCodeLiteral { "G91\nG1 X" sx d " Y" sy d " F3000\nG90" }
+#define OD3D_DIAG_FREE(sx, sy, d) \
+    GCodeLiteral { "M1990 X" sx d " Y" sy d }
+#define OD3D_DIAG_STEPS(M, sx, sy) \
+    { M(sx, sy, "0.1"), M(sx, sy, "1"), M(sx, sy, "10"), M(sx, sy, "50") }
     constexpr GCodeLiteral diag_gcodes[4][4] = {
         OD3D_DIAG_STEPS(OD3D_DIAG, "-", ""), OD3D_DIAG_STEPS(OD3D_DIAG, "", ""), OD3D_DIAG_STEPS(OD3D_DIAG, "-", "-"), OD3D_DIAG_STEPS(OD3D_DIAG, "", "-")
     };
@@ -123,7 +126,7 @@ namespace {
         if (known(axes)) {
             return true;
         }
-        if (!marlin_vars().is_processing.get() && confirm(_("Axes not homed. Home them now?"))) {
+        if (!marlin_vars().is_processing.get() && confirm(_("The printer does not know where the head and the bed are.\nHome now? They will move."), style::Tone::neutral, ui::tr(N_("Home the axes")), ui::tr(N_("Not now")))) {
             (axes & _BV(Z_AXIS)) ? home_all() : home_xy(); // Z se prend au milieu du plateau : il faut X et Y
         }
         return false;
@@ -137,8 +140,11 @@ namespace {
         GCodeLiteral gcode = step_gcodes[axis];
         if (axis == E_AXIS) {
             if (!hot_enough()) {
-                // shortcut: boîte de dialogue au lieu du toast de la maquette, à remplacer par le toast commun (UI-2)
-                MsgBoxWarning(_("Nozzle too cold to extrude: heat it first."), Responses_Ok);
+                // Le préchauffage de Prusa (liste des filaments), avec les gardes de « Préchauffer » de l'écran Températures
+                if (confirm(_("The nozzle is too cold to push filament.\nPreheat it?"), style::Tone::neutral, ui::tr(N_("Preheat...")), ui::tr(N_("Not now")))
+                    && not_printing() && accelerometer_off_nozzle()) {
+                    try_gcode("M1700 T-1");
+                }
                 return;
             }
         } else if (axis == Z_AXIS) {
@@ -277,9 +283,9 @@ void ScreenMove::update() {
 
     const bool cold = !hot_enough();
     if (cold) {
-        _("E cold").copyToRAM(text, sizeof(text));
+        _("too cold").copyToRAM(text, sizeof(text));
     } else {
-        snprintf(text, sizeof(text), "E %.1f", static_cast<double>(e_moved));
+        snprintf(text, sizeof(text), "%.1f mm", static_cast<double>(e_moved)); // au-dessus d'« Extruder » : le filament poussé
     }
     if (set_text(model.e_text, text) || cold != model.cold) {
         mark(move::value_line(1));
@@ -292,6 +298,9 @@ void ScreenMove::update() {
 
     const point_i16_t head { move::pixel_x(x, bed_x), move::pixel_y(y, bed_y) };
     if (xy_known != model.head_known || (xy_known && (head.x != model.head.x || head.y != model.head.y))) {
+        if (xy_known != model.head_known) {
+            mark(move::map); // la grille, ou la phrase qui propose la prise d'origine
+        }
         mark_head(); // l'ancienne place
         model.head_known = xy_known;
         model.head = head;

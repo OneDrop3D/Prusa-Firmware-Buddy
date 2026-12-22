@@ -2,6 +2,7 @@
 /// OneDrop3D (F1, interface G) : éléments de menu à nous placés dans des menus de Prusa (en-tête léger, sans écran).
 #pragma once
 
+#include <array>
 #include <i_window_menu_item.hpp>
 #include <gui/menu_item/menu_item_select_menu.hpp>
 #include <WindowMenuSwitch.hpp>
@@ -20,6 +21,9 @@ class MI_UPDATE final : public IWindowMenuItem {
 public:
     MI_UPDATE();
     void click(IWindowMenu &) override;
+
+private:
+    std::array<char, 64> text {};
 };
 
 /// Réglages › Lumières › « Animations de la barre » (17/12) : la barre LED aux couleurs du filament, ou comme Prusa

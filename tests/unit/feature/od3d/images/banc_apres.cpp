@@ -11,6 +11,7 @@
 #include <gui/od3d/thumb_prep_od3d.hpp>
 #include <gui/od3d/thumb_source_od3d.hpp>
 #include <gui/od3d/thumb_store_od3d.hpp>
+#include <marlin_vars.hpp>
 #include <screen_home.hpp>
 #include <task.h>
 
@@ -83,11 +84,12 @@ struct Fichier {
     bool dossier = false;
     thumb_store::State etat = thumb_store::State::absent;
     FileInfo info;
+    bool avant = false; ///< « Avant l'impression » : 62 × 34, réduite au dessin
 
     uint32_t key() const { return CLE(path.c_str(), time, size); }
     void regarde() { etat = thumb_store::state(key(), time, taille, &info); } // Thumb::look
     void dessine() { // Thumb::paint
-        const uint16_t w = larges[int(taille)], h = hauts[int(taille)];
+        const uint16_t w = avant ? 62 : larges[int(taille)], h = avant ? 34 : hauts[int(taille)];
         if (etat == thumb_store::State::ready && !thumb_store::draw(key(), time, taille, Rect16(0, 0, w, h))) {
             rate("image gardée illisible");
         }
@@ -236,18 +238,60 @@ int main(int argc, char **argv) {
     banc::tas_total = banc::tas_pris + tas;
     banc::tas_pris_max = banc::tas_pris;
     const size_t tas_avant = banc::tas_pris;
-    const int gardes = std::min(n, 24);
     Page page;
+    const auto apercu = [](int i) {
+        Page p;
+        p.images.push_back(fichier(*file_list::at(i), ThumbSize::grid));
+        p.images[0].avant = true;
+        return p;
+    };
     const auto accueil = [] {
         Page p;
         p.images.push_back(fichier(*file_list::at(0), ThumbSize::home));
         return p;
     };
 
+    if (getenv("BANC_PLEIN")) { // 96 autres fichiers déjà gardés, plus anciens
+        while (thumb_store::tidy()) {
+        }
+        const FileInfo info {};
+        std::vector<std::byte> image(3500, std::byte { 1 });
+        for (uint32_t i = 0; i < 96; ++i) {
+            for (const FileInfo *p : { &info, static_cast<const FileInfo *>(nullptr) }) {
+                thumb_store::Writer w;
+                const bool ok = w.open(i + 1, i + 1, p, {}) == thumb_store::Writer::Open::ok && w.write(image) && (p || w.write(image)) && w.commit();
+                if (!ok) {
+                    printf("fichier %u, errno %d\n", i, errno);
+                    rate("mémoire externe : remplissage");
+                }
+            }
+        }
+    }
+    if (getenv("BANC_ARRET")) { // un départ d'impression demandé à n'importe quel moment de la préparation
+        double pire = 0, pire_ouverture = 0;
+        for (int essai = 0; essai < 60; ++essai) {
+            marlin_vars().print_state = marlin_server::State::Idle;
+            if (!jusqua(nullptr, 20'000, liste_prete)) {
+                rate("liste");
+            }
+            for (int i = 0; i < 7 + essai * 3; ++i) {
+                tour(nullptr);
+            }
+            marlin_vars().print_state = marlin_server::State::PrintPreviewInit;
+            pire_ouverture = std::max(pire_ouverture, (std::max(fond_fini_us, banc::fond_cle_us) - banc::horloge_us) / 1000); // Marlin attend la tranche
+            fige_ms = 0;
+            for (int i = 0; i < 1000; ++i) {
+                tour(nullptr);
+            }
+            pire = std::max(pire, fige_ms);
+        }
+        printf("arrêt : interface figée %.0f ms au pire, un départ attend la tâche de fond ou la clé %.0f ms au pire\n", pire, pire_ouverture);
+        return 0;
+    }
     if (getenv("BANC_IMPATIENT")) { // la clé vient d'être branchée, l'onglet est ouvert aussitôt
         ouvre("onglet ouvert dès la clé branchée", [] { return grille(0); }, page);
         ouvre("puis une rangée plus bas, aussitôt", [] { return grille(2); }, page);
-        ouvre("puis « Avant l'impression »", [] { return Page { .images = { fichier(*file_list::at(2), ThumbSize::grid) } }; }, page);
+        ouvre("puis « Avant l'impression »", [&] { return apercu(2); }, page);
     } else {
         { // clé branchée, accueil affiché
             Geste g { "clé branchée → liste, puis image de l'accueil" };
@@ -266,7 +310,8 @@ int main(int argc, char **argv) {
             const bool page_ok = jusqua(&page, 120'000, [&] { return pretes(4, false) >= std::min(n, 4); });
             p.fige = fige_ms;
             p.fin(page_ok);
-            Geste t { "clé branchée → 24 fichiers prêts", g.debut, 0, 0, g.avant, 0 };
+            const int gardes = file_list::kept(); // 24, ou 8 si le tas est serré
+            Geste t { "clé branchée → tous les fichiers de la liste prêts", g.debut, 0, 0, g.avant, 0 };
             const bool tout_ok = jusqua(&page, 300'000, [&] { return pretes(gardes, false) == gardes && pretes(gardes, true) == gardes; });
             t.fige = fige_ms;
             gardees = pretes(gardes, false) + pretes(gardes, true);
@@ -274,7 +319,7 @@ int main(int argc, char **argv) {
         }
         ouvre("onglet", [] { return grille(0); }, page);
         ouvre("défiler d'une rangée", [] { return grille(2); }, page);
-        ouvre("Avant l'impression", [] { return Page { .images = { fichier(*file_list::at(0), ThumbSize::grid) } }; }, page);
+        ouvre("Avant l'impression", [&] { return apercu(0); }, page);
         ouvre("retour à l'onglet", [] { return grille(0); }, page);
         ouvre("accueil, de retour", accueil, page);
         ouvre("onglet, 2e fois", [] { return grille(0); }, page);

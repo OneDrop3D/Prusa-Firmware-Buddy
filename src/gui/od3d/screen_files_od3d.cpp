@@ -628,11 +628,16 @@ void forget_file_infos() {
 namespace {
 
     /// PAGES-3 : les caches n'ont que le chemin ; un autre montage (autre clé, ou la même modifiée ailleurs) les oublie. Suivi
-    /// ici, pas par dir_cache->mount, qui n'existe que si la fenêtre du dossier a eu sa place au tas
-    void follow_mount() {
-        static uint16_t seen = 0;
-        if (const uint16_t now = usb_mount(); now != seen) {
-            seen = now;
+    /// ici, pas par dir_cache->mount, qui n'existe que si la fenêtre du dossier a eu sa place au tas. De même un fichier
+    /// envoyé ou effacé par le réseau, une fois la clé libre (audit du 22/12, n° 18)
+    void follow_key() {
+        static uint16_t seen_mount = 0;
+        static uint32_t seen_changes = 0;
+        const uint16_t mount = usb_mount();
+        const uint32_t changes = usb_changes();
+        if (mount != seen_mount || (changes != seen_changes && !print_uses_usb())) {
+            seen_mount = mount;
+            seen_changes = changes;
             forget_file_infos();
         }
     }
@@ -1066,7 +1071,7 @@ void ScreenFiles::load(bool reuse) {
             dir_cache->mount = usb_mount();
         }
         folder_changes = usb_changes();
-        follow_mount(); // après la lecture : elle monte la clé
+        follow_key(); // après la lecture : elle monte la clé
         perf::note(perf::Step::folder, start_ms, ticks_us() - start_us, perf::usb - usb_before);
         metric_record_custom(&metric_od3d_files, " dir=%ui,n=%ii", unsigned(ticks_diff(ticks_ms(), start_ms)), item_count());
     }
@@ -1915,16 +1920,11 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
     , tabs(this, TabBar::Tab::print) { // style: « Avant l'impression » allume Imprimer, même ouvert depuis l'accueil
     // Par défaut le réglage (désactivé : nouveau) ; le choix déjà fait pour ce fichier reste (open_preview l'oublie)
     mesh_reuse = mesh_offered ? std::optional(mesh_reuse.value_or(mesh_memory::max_age_hours() != 0)) : std::nullopt;
-    if (!mesh_offered) {
-        zones[PreviewModel::tag_mesh].Hide();
-    }
     model.map_offered = map_offered;
-    if (!map_offered) {
-        zones[PreviewModel::tag_map].Hide();
-    }
     const uint32_t start_ms = ticks_ms(), start_us = ticks_us();
     const perf::Usb usb_before = perf::usb;
-    follow_mount(); // la clé a pu changer sous un écran de Prusa ouvert par-dessus
+    follow_key(); // la clé a pu changer sous un écran de Prusa ouvert par-dessus
+    usb_removed = !marlin_vars().media_inserted; // retirée sous lui : l'écran se ferme (audit du 22/12, n° 18)
     // P-05 : le nom affiché, rangé après le chemin par la grille (open_preview) ; sinon (accueil) cherché dans le dossier
     const size_t len = strlen(path.data());
     const char *given = len + 1 < path.size() ? path.data() + len + 1 : "";
@@ -1949,6 +1949,9 @@ ScreenPreview::~ScreenPreview() {
 void ScreenPreview::load_info() {
     unread = print_uses_usb() && !cached_file_info(path.data());
     info = read_file_info(path.data()); // en général déjà lu par la grille (cache)
+    read_mount = usb_mount(); // après la lecture : elle monte la clé
+    read_changes = usb_changes();
+    amounts[0] = '\0';
     int n = 0;
     if (info.used) {
         char grams[12];
@@ -1960,12 +1963,14 @@ void ScreenPreview::load_info() {
     }
     model.amounts = ui::raw(amounts.data());
     model.pen = HAS_OD3D_STYLO() && info.pens > 0; // ailleurs, M2020 refuse le fichier au départ : un G-code comme un autre
+    // Fichier stylo : ni vitesse, ni plateau, ni absorption, ni maillage, ni association des couleurs. Les deux sens : le
+    // fichier relu a pu changer (audit du 22/12, n° 18)
+    for (const uint8_t tag : { PreviewModel::tag_speed, PreviewModel::tag_plate, PreviewModel::tag_bed, PreviewModel::tag_nozzle, PreviewModel::tag_mesh, PreviewModel::tag_map }) {
+        zones[tag].set_visible(!model.pen && (tag != PreviewModel::tag_mesh || mesh_reuse.has_value()) && (tag != PreviewModel::tag_map || map_offered));
+    }
+    zones[PreviewModel::tag_print].move(model.pen ? preview::draw : preview::print(mesh_reuse.has_value(), map_offered)); // stylo : « Tracer » sur tout le pied
     if (model.pen) {
         fill_pens();
-        for (const uint8_t tag : { PreviewModel::tag_speed, PreviewModel::tag_plate, PreviewModel::tag_bed, PreviewModel::tag_nozzle, PreviewModel::tag_mesh, PreviewModel::tag_map }) {
-            zones[tag].Hide(); // ni vitesse, ni plateau, ni absorption, ni maillage, ni association des couleurs
-        }
-        zones[PreviewModel::tag_print].move(preview::draw); // « Tracer » sur tout le pied
     } else {
         fill_slots();
         fill_alerts();
@@ -2194,6 +2199,7 @@ void ScreenPreview::fill_alerts() {
 }
 
 void ScreenPreview::fill_options() {
+    duration[0] = '\0';
     if (info.seconds) {
         // PAGES-6 : la durée suit la vitesse choisie, comme le temps restant de l'écran Impression ; « ~ » en mode rapide (n° 16)
         const uint16_t percent = speed_mode::percent(speed_choice);
@@ -2299,9 +2305,11 @@ void ScreenPreview::windowEvent(window_t *sender, GUI_event_t event, void *param
         update_buttons();
     }
     if (event == GUI_event_t::LOOP && !GetFirstDialog()) {
-        if (unread && !print_uses_usb() && !sleep::screen_off()) {
+        // Clé changée : un fichier renvoyé sous le même nom ou effacé par le réseau, ou la clé remise (audit du 22/12, n° 18)
+        if (!print_uses_usb() && !sleep::screen_off() && (unread || usb_mount() != read_mount || usb_changes() != read_changes)) {
             // PAGES-7 : ouvert pendant un envoi ou une impression, la clé est libre maintenant. Une seule fois (load_info) : un
             // fichier illisible reste vide. Sur place : la vitesse et le maillage choisis restent
+            follow_key();
             load_info();
             if (model.pen) {
                 zones[PreviewModel::tag_print].SetFocus(); // l'option qui l'avait est cachée

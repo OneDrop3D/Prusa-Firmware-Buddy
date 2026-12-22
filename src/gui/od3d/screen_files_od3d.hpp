@@ -340,6 +340,8 @@ private:
     std::array<int32_t, print_info::max_tools> left {}; ///< par emplacement du MMU : reste de la bobine et de ses relais [g], -1 inconnu
     bool unread = false; ///< la clé était à un envoi ou à une impression : métadonnées à lire quand elle est libre
     bool usb_removed = false; ///< clé retirée : l'écran se ferme
+    uint16_t read_mount = 0; ///< montage de la clé à la lecture : un autre, le fichier est relu
+    uint32_t read_changes = 0; ///< envois et effacements du réseau à la lecture : idem
     bool alert_sounded = false; ///< son d'alerte joué une fois par ouverture (ui_sounds_od3d.hpp)
     std::array<char, 64> name {}; ///< 25 caractères (police normale), accents compris (2 octets), et « ... »
     std::array<char, 16> duration {};

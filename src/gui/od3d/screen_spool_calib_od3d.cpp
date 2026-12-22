@@ -28,12 +28,13 @@ namespace {
     constexpr Color color_result = style::curve_blue; ///< DESIGN-2 : fixe, jamais l'accent (proche du rouge du seuil dans 5 thèmes)
     constexpr Color color_threshold = style::danger;
 
-    /// « 195° » ; « <=180° » quand le plancher est atteint (on pourrait descendre plus bas)
+    /// « 195° » ; « 180° ou moins » quand le plancher est atteint (on pourrait descendre plus bas)
     void format_temperature(char *buf, size_t size, const calib::Record &r) {
         if (!r.has_min_temperature()) {
-            strlcpy(buf, "--", size);
+            _("Not measured yet").copyToRAM(buf, size);
         } else {
-            snprintf(buf, size, "%s%d\xC2\xB0", (r.flags & calib::Record::temperature_floor) ? "<=" : "", int(r.min_temperature));
+            StringViewUtf8Parameters<4> params;
+            ((r.flags & calib::Record::temperature_floor) ? _("%d° or less") : string_view_utf8::MakeCPUFLASH("%d\xC2\xB0")).formatted(params, int(r.min_temperature)).copyToRAM(buf, size);
         }
     }
 
@@ -164,7 +165,7 @@ template <size_t... I>
 ScreenSpoolCalib::ScreenSpoolCalib(uint8_t slot, std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<SpoolCalibModel, draw_spool_calib>, &model, &model.chrome, style::page_area)
     , slot(slot)
-    , header(this, _("Slot %d · Min. temp.").formatted(title_params, slot + 1), true)
+    , header(this, _("Min. temperature"), true)
     , zones { ui::Zone(this, spool_calib_page::button(I), I)... }
     , graph(this, spool_calib_page::curve, slot)
     , tabs(this, section_tab()) { // O1 : l'onglet d'où l'on vient (l'écran du PA, la pastille, l'assistant)
@@ -197,13 +198,16 @@ void ScreenSpoolCalib::show_values() {
     char name[24];
     atelier::spool_name(name, FilamentType::for_tool(VirtualToolIndex::from_raw(slot)));
     strlcpy(model.line.data(), name, model.line.size());
+    StringViewUtf8Parameters<4> params;
+    _("Slot %i").formatted(params, slot + 1).copyToRAM(model.slot);
 
     const calib::LastRun &run = calib::last_run();
     const bool has = !calib::is_running() && run.slot == slot && run.points >= 2;
-    model.curve_title = has ? ui::tr(N_("Force/temp.")) : ui::Text {};
+    model.curve_title = has ? ui::tr(N_("Force")) : ui::Text {};
     if (has) {
         const float x_first = run.point[0].x, x_last = run.point[run.points - 1].x;
-        snprintf(model.range.data(), model.range.size(), "%.0f-%.0f\xC2\xB0", double(x_first), double(x_last));
+        StringViewUtf8Parameters<8> range;
+        _("%d to %d°").formatted(range, int(std::lround(x_first)), int(std::lround(x_last))).copyToRAM(model.range);
     }
     graph.set_visible(has);
     graph.Invalidate();
@@ -258,9 +262,7 @@ void ScreenSpoolCalib::show_note() {
         text = _("Not while printing.");
         tone = style::Tone::warning;
     } else if (mine && shown.phase == calib::Phase::done) {
-        char temperature[12]; // CALIB-21 : « <=180° » comme la carte quand le plancher est atteint
-        format_temperature(temperature, sizeof(temperature), calib::record(slot));
-        text = _("Min. temperature measured: %s").formatted(params, temperature);
+        text = _("Measured and saved. You will be warned if a file prints this spool colder.");
         tone = style::Tone::ok;
     } else if (mine && shown.phase == calib::Phase::failed && shown.error != calib::Error::not_loaded) {
         text = spool_calib_error_text(shown.error);
@@ -273,8 +275,10 @@ void ScreenSpoolCalib::show_note() {
     } else if (!loaded(slot)) {
         text = _("Load this spool into the nozzle to measure it.");
         tone = style::Tone::warning;
+    } else if (calib::record(slot).has_min_temperature()) {
+        text = _("You will be warned if a file prints this spool colder.");
     } else {
-        text = _("Prints test lines at the bed front.");
+        text = _("Finds the lowest temperature that still prints this spool well (8 to 12 min).");
     }
     ::od3d::show_note(*this, model.foot, model.note, text, tone, busy, percent);
 }
@@ -337,7 +341,7 @@ void ScreenSpoolCalib::measure() {
         return;
     }
     const string_view_utf8 question = _("Clean sheet in place, front of the bed free? The bed heats up, its front is probed, then lines are printed there while the nozzle cools down step by step (8 to 12 min). Start?");
-    if (!confirm(question)) {
+    if (!confirm(question, style::Tone::neutral, ui::tr(N_("Start measuring")), ui::tr(N_("Cancel")))) {
         return;
     }
     if (measure_running()) {
@@ -376,7 +380,7 @@ void ScreenSpoolCalib::windowEvent(window_t *sender, GUI_event_t event, void *pa
             break;
         case Tag::tag_second:
             // L'effacement se confirme
-            if (confirm(_("Forget the measured min. temperature of this spool?"), style::Tone::danger)) {
+            if (confirm(_("Forget the measured min. temperature of this spool?"), style::Tone::danger, ui::tr(N_("Forget")), ui::tr(N_("Keep")))) {
                 calib::clear(slot);
                 show_values();
             }

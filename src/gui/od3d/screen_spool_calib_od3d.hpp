@@ -54,7 +54,6 @@ private:
     void measure();
 
     uint8_t slot;
-    StringViewUtf8Parameters<4> title_params; ///< avant l'en-tête, qui garde le titre formaté
     Header header;
     SpoolCalibModel model;
     ui::Zone zones[SpoolCalibModel::tag_count];

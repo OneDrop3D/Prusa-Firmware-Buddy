@@ -55,6 +55,8 @@ private:
 
     void update();
     /// Le texte d'état du port avant : branchement, écriture, résultat
+    ui::Zone &first_zone(); ///< l'action principale : « Installer » si elle est possible, sinon « Terminer »
+    void show_steps(); ///< les repères des gestes, repeints s'ils changent
     void front_state(std::array<char, 160> &text, bool busy);
     void install();
     void enable(uint8_t tag, bool on, const char *reason = nullptr); ///< reason : pourquoi elle est éteinte (ui::Zone::enable)

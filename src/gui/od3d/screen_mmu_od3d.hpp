@@ -134,8 +134,7 @@ private:
     uint32_t engaged_ms = 0; ///< moment de la dernière commande « serrer »
     int16_t seconds_left = -1; ///< compte à rebours affiché, -1 sans
     bool pulley_supported = false; ///< le firmware du MMU connecté a le registre 0x24 (F12)
-    bool mmu_testing = false; ///< un test du MMU tourne : tout est grisé (T188, relecture B3)
-    bool printer_busy = false; ///< occupée depuis plus d'1 s, hors test du MMU : la note le dit (N1)
+    const char *blocked = nullptr; ///< pourquoi les moteurs sont gris et quoi faire (N_, dans la note de la poulie)
     uint32_t free_ms = 0; ///< dernier moment où l'imprimante était libre, ou en test du MMU (N1)
     bool cleaning = false; ///< « Nettoyer » envoyé par cet écran, pas encore arrêté
     uint32_t cleaning_ms = 0; ///< moment du lancement du nettoyage
@@ -145,7 +144,9 @@ private:
 /// Réglages du MMU (éléments Prusa, liste G) : MMU, coupe, mode furtif, longueur du tube et sa mesure automatique (F41,
 /// même écran que Réglages › Matériel › MMU), vitesse de la poulie (N4), test de frottement (T188), relais de bobine,
 /// mises à jour du MMU (par un ordinateur, par l'USB avant)
-using ScreenMenuMMUSettingsBase = BasicScreenMenu<MI_MMU_ENABLE, MI_MMU_CUTTER, MI_MMU_STEALTH_MODE, MI_MMU_FRONT_PTFE_LENGTH, MI_PTFE_AUTO, MI_MMU_SPEED, MI_MMU_RUB, MI_SPOOL_JOIN_SLOTS, MI_MMU_USB, MI_MMU_USB_FRONT>;
+using ScreenMenuMMUSettingsBase = BasicScreenMenu<MI_SECTION<N_("Operation")>, MI_MMU_ENABLE, MI_MMU_CUTTER, MI_SPOOL_JOIN_SLOTS, MI_MMU_STEALTH_MODE,
+    MI_SECTION<N_("Tube and speed")>, MI_MMU_FRONT_PTFE_LENGTH, MI_PTFE_AUTO, MI_MMU_SPEED, MI_MMU_RUB,
+    MI_SECTION<N_("Update")>, MI_MMU_USB_FRONT, MI_MMU_USB>;
 
 class ScreenMenuMMUSettings final : public ScreenMenuMMUSettingsBase {
 public:
@@ -161,8 +162,8 @@ private:
 
 /// Infos du MMU (éléments Prusa, liste G) : FINDA et échecs de chargement, puis la pointe du filament de chaque
 /// emplacement (F10)
-using ScreenMenuMMUInfoBase = BasicScreenMenu<MI_INFO_FINDA, MI_MMU_LOAD_FAILS, MI_MMU_TOTAL_LOAD_FAILS, MI_MMU_GENERAL_FAILS, MI_MMU_TOTAL_GENERAL_FAILS,
-    MI_TIP<0>, MI_TIP<1>, MI_TIP<2>, MI_TIP<3>, MI_TIP<4>>;
+using ScreenMenuMMUInfoBase = BasicScreenMenu<MI_SECTION<N_("Sensor and failures")>, MI_INFO_FINDA, MI_MMU_LOAD_FAILS, MI_MMU_TOTAL_LOAD_FAILS, MI_MMU_GENERAL_FAILS, MI_MMU_TOTAL_GENERAL_FAILS,
+    MI_SECTION<N_("Filament tips")>, MI_TIP<0>, MI_TIP<1>, MI_TIP<2>, MI_TIP<3>, MI_TIP<4>>;
 
 class ScreenMenuMMUInfo final : public ScreenMenuMMUInfoBase {
 public:

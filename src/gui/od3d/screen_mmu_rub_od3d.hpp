@@ -31,12 +31,13 @@ private:
     void update();
     void show(); ///< le modèle d'après le dernier état du test
     void show_cycles();
+    void show_speed(); ///< « Vitesse MMU » : là seulement quand la note conseille d'y aller
     void enable(uint8_t tag, bool on, const char *reason = nullptr); ///< reason : pourquoi elle est éteinte (ui::Zone::enable)
 
     // Ordre de construction = ordre de la molette
     Header header;
     MmuRubModel model;
-    ui::Zone zones[MmuRubModel::tag_count]; ///< J'entends frotter, Démarrer / Annuler, cycles
+    ui::Zone zones[MmuRubModel::tag_count]; ///< J'entends frotter, Démarrer / Annuler, cycles, vitesse
     TabBar tabs;
 
     uint16_t shown_revision = 0xffff;

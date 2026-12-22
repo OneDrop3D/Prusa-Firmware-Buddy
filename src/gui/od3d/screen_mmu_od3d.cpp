@@ -618,6 +618,9 @@ namespace {
 
     constexpr const char *slot_numbers[] = { "1", "2", "3", "4", "5" };
 
+    /// Titre de la poulie : à quoi elle sert ; court (« Poulie ») quand la note, plus longue, dit pourquoi tout est gris
+    constexpr const char *pulley_title = N_("Pulley (pushes the filament)");
+
     /// T188 (relecture B3) : un test du MMU tourne (frottement, vitesse de la poulie, tube PTFE) : la note le dit
     bool mmu_test_running() {
         return mmu_rub::is_running() || mmu_speed::is_running() || ptfe::status().result == ptfe::Result::running;
@@ -634,12 +637,12 @@ ScreenMMUMotors::ScreenMMUMotors(std::index_sequence<I...>)
     , header(this, _("MMU motors"), true)
     , zones { ui::Zone(this, motor_body(I), motor_tag(I))... }
     , tabs(this, section_tab()) { // O1 : depuis Contrôle › Axes du MMU, l'onglet Accueil reste allumé
-    model.panel[0] = { .title = ui::tr(N_("Pulley")), .columns = 3, .cells = 3 };
-    model.panel[0].cell[cell_back] = { .label = ui::raw("10 mm"), .icon = &img::arrow_left_10x16, .first = 0 };
-    model.panel[0].cell[cell_forward] = { .label = ui::raw("10 mm"), .icon = &img::arrow_right_10x16, .first = 1 };
+    model.panel[0] = { .title = ui::tr(pulley_title), .columns = 3, .cells = 3 };
+    model.panel[0].cell[cell_back] = { .label = ui::tr(N_("Back 10 mm")), .first = 0 };
+    model.panel[0].cell[cell_forward] = { .label = ui::tr(N_("Forward 10 mm")), .first = 1 };
     model.panel[0].cell[cell_clean] = { .label = ui::tr(N_("Clean")), .first = 2 };
-    model.panel[1] = { .title = ui::tr(N_("Selector")), .columns = 6, .cells = 6 };
-    model.panel[2] = { .title = ui::tr(N_("Idler")), .columns = 6, .cells = 6 };
+    model.panel[1] = { .title = ui::tr(N_("Selector (picks the spool)")), .columns = 6, .cells = 6 };
+    model.panel[2] = { .title = ui::tr(N_("Pressure roller (idler)")), .columns = 6, .cells = 6 };
     for (uint8_t i = 0; i < 6; ++i) {
         PanelsModel::Cell &sel = model.panel[1].cell[i];
         sel.first = i;
@@ -773,21 +776,28 @@ void ScreenMMUMotors::update() {
             clean = int16_t((remaining + 999) / 1000);
         }
     }
-    if (sel != selector_at || idl != idler_at || left != seconds_left || supported != pulley_supported || clean != clean_left || testing != mmu_testing
-        || waiting != printer_busy) {
+    // Le MMU refuse de bouger le sélecteur quand le FINDA voit un filament (selector.cpp) : bouton inactif.
+    // Il refuse aussi la poulie (registre 0x24) dès qu'un filament est dans le sélecteur.
+    const bool finda = marlin_vars().mmu2_finda.get();
+    // Pourquoi tout ou presque est gris, et quoi faire (B3, N1, BOB-5)
+    const char *const reason = testing ? N_("MMU test running")
+        : !atelier::can_run()         ? N_("not while printing")
+        : waiting                     ? N_("printer busy, wait a moment")
+        : !atelier::mmu_enabled()     ? N_("MMU off: turn it on in MMU settings")
+        : !active                     ? N_("MMU not ready: wait, or restart it")
+        : !supported                  ? N_("MMU firmware to update")
+        : finda && clean < 0          ? N_("filament inside: unload it first")
+                                      : static_cast<const char *>(nullptr);
+    if (sel != selector_at || idl != idler_at || left != seconds_left || supported != pulley_supported || clean != clean_left || reason != blocked) {
         selector_at = sel;
         idler_at = idl;
         seconds_left = left;
         pulley_supported = supported;
         clean_left = clean;
-        mmu_testing = testing;
-        printer_busy = waiting;
+        blocked = reason;
         show();
     }
 
-    // Le MMU refuse de bouger le sélecteur quand le FINDA voit un filament (selector.cpp) : bouton inactif.
-    // Il refuse aussi la poulie (registre 0x24) dès qu'un filament est dans le sélecteur.
-    const bool finda = marlin_vars().mmu2_finda.get();
     const bool selector_ok = ok && !finda && !cleaning;
     for (uint8_t i = 0; i < 6; ++i) {
         enable(cell_selector + i, selector_ok, busy);
@@ -811,27 +821,17 @@ void ScreenMMUMotors::show() {
     }
     const int8_t slot = pulley_slot();
     StringViewUtf8Parameters<8> params;
-    if (mmu_testing) {
-        set_note(0, _("MMU test running")); // B3 : pourquoi tout est grisé
-    } else if (printer_busy) {
-        // N1 : le texte de Prusa (MItem_tools.cpp), sa 1re phrase : la suite ne tient pas dans la ligne du titre
-        std::array<char, 48> busy {};
-        _("Printer is busy. Please try repeating the action later.").copyToRAM(busy);
-        if (char *end = strstr(busy.data(), ". ")) {
-            end[1] = '\0';
-        }
-        set_note(0, string_view_utf8::MakeRAM(busy.data()));
-    } else if (!atelier::mmu_active()) {
-        // BOB-5 : MMU coupé ou pas prêt, pas « bientôt : firmware du MMU »
-        set_note(0, atelier::mmu_enabled() ? _("MMU not ready.") : _("MMU off"));
-    } else if (!pulley_supported) {
-        set_note(0, _("soon: MMU firmware"));
+    const bool usual = !blocked && clean_left < 0; // la note d'un pas de 10 mm est courte : le titre dit à quoi sert la poulie
+    model.panel[0].title = ui::tr(usual ? pulley_title : N_("Pulley"));
+    mark(ui::panel_head(panels::panel(0)));
+    if (blocked) {
+        set_note(0, _(blocked));
     } else if (clean_left >= 0) {
-        set_note(0, _("cleaning (stops in %d s)").formatted(params, clean_left));
+        set_note(0, _("turns: brush it (stops in %d s)").formatted(params, clean_left));
     } else if (slot < 0) {
-        set_note(0, _("choose a slot below"));
+        set_note(0, _("choose a slot"));
     } else {
-        set_note(0, _("pulley on slot %d").formatted(params, slot + 1));
+        set_note(0, _("on slot %d").formatted(params, slot + 1));
     }
     // E4 : « Nettoyer » en bouton ordinaire au repos, « Arrêter le nettoyage » en danger
     restyle(cell_clean, clean_left >= 0 ? ui::Look::danger : ui::Look::raised, clean_left >= 0 ? ui::tr(N_("Stop cleaning")) : ui::tr(N_("Clean")));
@@ -846,9 +846,9 @@ void ScreenMMUMotors::show() {
     if (idler_at < 0) {
         set_note(2, string_view_utf8::MakeNULLSTR());
     } else if (idler_at == park) {
-        set_note(2, _("idler free"));
+        set_note(2, _("free"));
     } else if (seconds_left >= 0) {
-        set_note(2, _("pressed on %d (free %d s)").formatted(params, idler_at + 1, seconds_left));
+        set_note(2, _("on %d, free in %d s").formatted(params, idler_at + 1, seconds_left));
     } else {
         set_note(2, _("pressed on %d").formatted(params, idler_at + 1));
     }

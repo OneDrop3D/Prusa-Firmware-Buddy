@@ -45,13 +45,13 @@ namespace {
         StringViewUtf8Parameters<4> params;
         // Retour du 22/11 : « ça ralentit toujours au même endroit » pendant la mesure, c'est voulu : on le dit avant
         const string_view_utf8 question = _("The MMU inserts the spool of slot %d twice, up to the extruder and back, slowly after 341 mm (normal). Is that spool preloaded?").formatted(params, slot + 1);
-        if (!confirm(question)) {
+        if (!confirm(question, style::Tone::neutral, ui::tr(N_("Start measuring")), ui::tr(N_("Cancel")))) {
             return false;
         }
         // La seule chauffe : sortir une bobine restée dans la buse (retour du 20/12) ; M702 la coupe à la fin. Pas sortie :
         // M1999 refuse et dit pourquoi
         const bool unload = nozzle_expansion::filament_loaded();
-        if (unload && !confirm(_("Filament is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"))) {
+        if (unload && !confirm(_("Filament is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"), style::Tone::neutral, ui::tr(N_("Unload, then measure")), ui::tr(N_("Cancel")))) {
             return false;
         }
         // De nouveau après les questions : une impression a pu partir du réseau pendant qu'elles attendaient
@@ -74,25 +74,25 @@ const char *ptfe_result_text(ptfe::Result result) {
     case pt::Result::saved:
         return nullptr; // chiffres : show()
     case pt::Result::refused_printing:
-        return N_("Refused: printing");
+        return N_("Not while printing");
     case pt::Result::refused_mmu:
-        return N_("Refused: MMU not ready");
+        return N_("MMU not ready: wait, then try again");
     case pt::Result::refused_sensor:
-        return N_("Refused: toolhead sensor inactive");
+        return N_("Toolhead sensor off: turn it on first");
     case pt::Result::refused_extruder:
-        return N_("Refused: filament in the extruder");
+        return N_("Filament in the extruder: unload it first");
     case pt::Result::refused_selector:
-        return N_("Refused: filament in the selector");
+        return N_("Filament in the selector: unload it first");
     case pt::Result::no_trigger:
-        return N_("Failed: sensor not reached within 1000 mm");
+        return N_("Nothing seen within 1000 mm: check the tube");
     case pt::Result::too_short:
         return N_("Tube under 341 mm: unchanged");
     case pt::Result::too_long:
         return N_("Tube over 1000 mm (MMU max): unchanged");
     case pt::Result::interrupted:
-        return N_("Failed: load interrupted (MMU error?)");
+        return N_("Load interrupted: check the MMU, try again");
     case pt::Result::not_applied:
-        return N_("Measured, but not applied by the MMU");
+        return N_("Measured, but the MMU refused it: try again");
     }
     return nullptr;
 }
@@ -112,7 +112,7 @@ MI_PTFE_LENGTH_NOW::MI_PTFE_LENGTH_NOW()
 }
 
 MI_PTFE_START::MI_PTFE_START()
-    : IWindowMenuItem(_("Reset and measure\nThe spool is inserted twice"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Measure the tube\nThe MMU loads the spool twice"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_PTFE_START::click(IWindowMenu &) {
     if (!printer_free()) {
@@ -162,11 +162,13 @@ void MI_PTFE_RESULT::show() {
         _("Saved %u mm (sensor at %u mm)").copyToRAM(format, sizeof(format));
         snprintf(text.data() + n, text.size() - n, format, unsigned(s.saved_mm), unsigned(s.measured_mm));
     }
+    const bool failed = s.result != pt::Result::none && s.result != pt::Result::running && s.result != pt::Result::saved;
+    SetIconId(failed ? &img::warning_16x16 : &img::info_16x16);
     SetLabel(string_view_utf8::MakeRAM(text.data()));
 }
 
 ScreenPtfe::ScreenPtfe()
-    : BasicScreenMenu(_("Front PTFE Length")) {
+    : BasicScreenMenu(_("MMU tube")) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure (audit du 22/12, n° 28)
 }
 

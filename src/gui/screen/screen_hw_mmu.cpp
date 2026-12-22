@@ -1,4 +1,6 @@
 #include "screen_hw_mmu.hpp"
 
+#include <i18n.h>
+
 ScreenMenuHwMmu::ScreenMenuHwMmu()
-    : ScreenMenu(string_view_utf8::MakeCPUFLASH("MMU")) {}
+    : ScreenMenu(_("MMU tube")) {}

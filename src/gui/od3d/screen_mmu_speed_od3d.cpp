@@ -112,7 +112,9 @@ void ScreenMmuSpeed::show_values() {
     snprintf(model.speed.data(), model.speed.size(), "%d mm/s", int(ms::speed_of(s)));
     model.faster = s.speed > ms::prusa_speed;
     // Gain mesuré : durée d'un cycle chargement + déchargement à la vitesse de Prusa, puis à la vitesse gardée
-    if (s.speed > ms::prusa_speed && s.prusa_ds && s.cycle_ds) {
+    if (s.speed > ms::prusa_speed && s.cycle_ds && s.cycle_ds < s.prusa_ds) {
+        put(model.gain, N_("Measured gain: %.1f s per change"), (int(s.prusa_ds) - int(s.cycle_ds)) / 10.0);
+    } else if (s.speed > ms::prusa_speed && s.prusa_ds && s.cycle_ds) {
         put(model.gain, N_("Each change %+.1f s (measured)"), (int(s.cycle_ds) - int(s.prusa_ds)) / 10.0);
     } else {
         _(!s.prusa_ds ? N_("Not measured: Prusa speed") : ms::last().result != ms::Result::saved ? N_("Prusa speed kept") : margin_kept() ? N_("Prusa speed (margin)") : N_("No faster speed passed")).copyToRAM(model.gain);
@@ -179,7 +181,7 @@ void ScreenMmuSpeed::show_info() {
         text(N_("Starting..."));
     } else if (ms::is_running()) {
         if (m.step < ms::levels.size()) {
-            put(info_text, N_("Cycle %d/%d at %d mm/s. Stop: after this cycle."), m.step + 1, int(ms::levels.size()), int(ms::levels[m.step]));
+            put(info_text, N_("Test %d of %d, at %d mm/s. Cancel stops after this one."), m.step + 1, int(ms::levels.size()), int(ms::levels[m.step]));
         } else {
             put(info_text, N_("Checking %d mm/s..."), int(m.speed));
         }
@@ -187,7 +189,7 @@ void ScreenMmuSpeed::show_info() {
         if (const char *why = mmu_speed_result_text(m.result)) {
             text(why);
         } else if (m.result != ms::Result::saved) {
-            text(N_("Preload the spool, then Start: up to 7 cycles from 95 to 120 mm/s, the level before the last clean one is kept (~4 min)."));
+            text(N_("Preload the spool first. The MMU speeds up, then keeps the fastest speed without error, minus one step (~4 min)."));
         } else if (m.speed > ms::prusa_speed) {
             put(info_text, N_("Saved: %d mm/s, sent to the MMU at each start."), int(m.speed));
         } else if (margin_kept()) {
@@ -238,7 +240,7 @@ void ScreenMmuSpeed::start() {
     }
     StringViewUtf8Parameters<4> params;
     const string_view_utf8 question = _("The MMU loads the spool of slot %d to the extruder gears and unloads it, up to 7 times, faster each time. Is that spool preloaded?").formatted(params, chosen_slot + 1);
-    if (!confirm(question)) {
+    if (!confirm(question, style::Tone::neutral, ui::tr(N_("Start measuring")), ui::tr(N_("Cancel")))) {
         return;
     }
     char gcode[16];
@@ -271,7 +273,7 @@ void ScreenMmuSpeed::windowEvent(window_t *sender, GUI_event_t event, void *para
             return;
         } else if (tag == Tag::tag_prusa) {
             // La vitesse vaut pour tout le MMU, pas pour la bobine choisie (audit du 22/12, n° 42)
-            if (confirm(_("Go back to Prusa's speed? The measured speed is forgotten."), style::Tone::danger)) { // « Non » d'office
+            if (confirm(_("Go back to Prusa's speed? The measured speed is forgotten."), style::Tone::danger, ui::tr(N_("Prusa speed")), ui::tr(N_("Keep mine")))) { // la molette sur « Garder »
                 try_gcode("M2002 R");
             }
         }
@@ -313,12 +315,12 @@ MI_TIP_SLOT::MI_TIP_SLOT(uint8_t slot)
     if (!s.count) {
         _("No tool change in a print yet").copyToRAM(rest.data(), rest.size());
     } else if (tip::drifting(s)) {
-        put(rest, N_("Drift: %.1f mm, usual %.1f \xC2\xB1 %.1f"), double(tip::mm_of(s.recent)), double(tip::mm_of(s.mean)), double(tip::sigma(s)));
+        put(rest, N_("Unusual: %.1f mm (often %.1f \xC2\xB1 %.1f)"), double(tip::mm_of(s.recent)), double(tip::mm_of(s.mean)), double(tip::sigma(s)));
         SetIconId(&img::warning_16x16);
     } else if (s.count == UINT8_MAX) {
-        put(rest, N_("%.1f \xC2\xB1 %.1f mm, changes: 255+"), double(tip::mm_of(s.mean)), double(tip::sigma(s))); // MMU-18 : compteur plafonné
+        put(rest, N_("Measured %.1f \xC2\xB1 %.1f mm, 255+ changes"), double(tip::mm_of(s.mean)), double(tip::sigma(s))); // MMU-18 : compteur plafonné
     } else {
-        put(rest, N_("%.1f \xC2\xB1 %.1f mm, changes: %u"), double(tip::mm_of(s.mean)), double(tip::sigma(s)), unsigned(s.count));
+        put(rest, N_("Measured %.1f \xC2\xB1 %.1f mm, %u changes"), double(tip::mm_of(s.mean)), double(tip::sigma(s)), unsigned(s.count));
     }
     SetLabel(string_view_utf8::MakeRAM(text.data()));
 }

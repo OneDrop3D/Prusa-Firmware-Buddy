@@ -18,7 +18,7 @@ namespace od3d {
 
 struct MmuRubModel {
     /// Dans l'ordre de la molette : le gros bouton (pendant le test), puis le pied
-    enum Tag : uint8_t { tag_rub, tag_action, tag_cycles, tag_count };
+    enum Tag : uint8_t { tag_rub, tag_action, tag_cycles, tag_speed, tag_count };
     enum class View : uint8_t { before, during, after };
     static constexpr uint8_t note_lines = 2;
 
@@ -34,6 +34,7 @@ struct MmuRubModel {
     // Pendant
     std::array<char, 24> cycle {}; ///< « Cycle 7 / 25 »
     ui::Text phase {}; ///< la phase du MMU en ce moment
+    std::array<char, 24> left {}; ///< « reste ~9 min »
     std::array<char, 32> heard {}; ///< « Frottement noté : 3 » ; vide avant le premier appui
     // Après
     ui::Text verdict {};
@@ -47,6 +48,7 @@ struct MmuRubModel {
     style::Tone note_tone = style::Tone::neutral;
     bool busy = false; ///< « Annuler » à la place de « Démarrer »
     std::array<char, 32> cycles {}; ///< « 25 cycles (~13 min) »
+    bool speed = false; ///< la note conseille la vitesse de Prusa : un bouton ouvre son écran
     std::array<bool, tag_count> enabled {};
 };
 

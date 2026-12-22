@@ -1,5 +1,5 @@
 /// @file
-/// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.10, fiche T106) : « Emplacement n · Temp. min. » en page, au
+/// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.10, fiche T106) : « Température mini » d'une bobine en page, au
 /// gabarit « écran de mesure » (doc/od3d/STYLE.md §7) : la carte (température minimale, matière) et le
 /// puits de la courbe de force, la bascule des courbes sur la clé, la note, le pied « Temp. min. », « Effacer » (« Annuler » pendant la mesure). La courbe est une fenêtre
 /// directe de l'écran (screen_spool_calib_od3d.hpp), posée dans le puits (spool_calib_page::curve).
@@ -21,11 +21,12 @@ struct SpoolCalibModel {
     static constexpr uint8_t note_lines = 2;
 
     ui::Chrome chrome {}; ///< chrome.focus : le bouton ciblé (Tag)
-    std::array<char, 20> temperature {}; ///< « <=180° », « - »
+    std::array<char, 28> temperature {}; ///< « 180° ou moins », « Pas encore mesuré »
     bool has_temperature = false; ///< sinon la valeur est éteinte
+    std::array<char, 24> slot {}; ///< « Emplacement 2 »
     std::array<char, 32> line {}; ///< le nom de la bobine
-    ui::Text curve_title {}; ///< « Force/temp. » ; vide : pas de courbe
-    std::array<char, 20> range {}; ///< « 215-180° »
+    ui::Text curve_title {}; ///< « Force » ; vide : pas de courbe
+    std::array<char, 20> range {}; ///< « 215 à 180° »
     bool csv_on = false; ///< la bascule
     bool cancels = false; ///< l'action « Temp. min. » est « Annuler » (mesure en cours, DESIGN-32)
     std::array<char, 96> note {}; ///< tampon de foot.note, coupé en lignes par show_note()

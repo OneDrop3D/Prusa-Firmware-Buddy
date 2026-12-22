@@ -1,6 +1,6 @@
 /// @file
-/// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.10, fiche T106) : la mise à jour du MMU par l'USB en page : le
-/// mode d'emploi en texte courant (D2 : plus en gras), la barre de l'écriture par le port avant, l'état en note, le
+/// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.10, fiche T106) : la mise à jour du MMU par l'USB en page : ce
+/// qui se passe, les gestes en liste d'étapes, la barre de l'écriture par le port avant, l'état en note, le
 /// pied à deux boutons (« Installer » / « Réessayer » par le port avant, « Terminer » / « Fermer »). L'écran
 /// (screen_mmu_usb_od3d.hpp) remplit le modèle et pose les cibles.
 #pragma once
@@ -20,7 +20,9 @@ struct MmuUsbModel {
     static constexpr uint8_t note_lines = 3;
 
     ui::Chrome chrome {}; ///< chrome.focus : le bouton ciblé (Tag)
-    std::array<char, 320> info {}; ///< le mode d'emploi, coupé en lignes par l'écran (measure::wrap)
+    ui::Text info {}; ///< ce qui se passe, deux lignes
+    std::array<ui::StepSpec, 4> steps {}; ///< les gestes, dans l'ordre ; par le port avant, leur repère suit ce que l'on voit
+    uint8_t step_count = 0;
     std::array<char, 160> state {}; ///< l'état, coupé en lignes par l'écran
     style::Tone tone = style::Tone::neutral; ///< de l'état : échec, réussite (audit du 22/12, n° 88)
     bool bar = false; ///< écriture par le port avant : la barre
@@ -28,12 +30,15 @@ struct MmuUsbModel {
     bool install = false; ///< par le port avant : « Installer »
     bool retry = false; ///< « Réessayer » à la place d'« Installer »
     bool waiting = true; ///< « Terminer » (le MMU attend), sinon « Fermer »
+    bool verified = false; ///< par le port avant : écrit et relu ; avant, « Terminer » abandonne : « Annuler »
     std::array<bool, tag_count> enabled {};
 };
 
 namespace mmu_usb_page {
     inline constexpr Rect16 body = layout::body(MmuUsbModel::note_lines);
     inline constexpr Rect16 bar = layout::bottom(body, style::h_bar);
+    inline constexpr Rect16 info = layout::top(body, 2 * style::line_h(style::font_body));
+    inline constexpr Rect16 steps = layout::above(layout::below(body, info.Height()), style::h_bar, 0);
     /// L'action principale en bas à gauche (STYLE.md § 6) : « Installer » (port avant seulement), ou sinon « Terminer » ;
     /// « Terminer » / « Fermer » en dernière colonne quand « Installer » est là
     constexpr Rect16 button(uint8_t tag, bool install) {

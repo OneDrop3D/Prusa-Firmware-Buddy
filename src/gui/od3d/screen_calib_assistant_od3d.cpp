@@ -95,7 +95,7 @@ namespace {
         ask_accel, ///< « Avez-vous un accéléromètre ? »
         cooling, ///< buse sous 40 °C (ventilateur), origine, buse au centre (M1989 H)
         sock_off, ///< « Retirez la chaussette en silicone » (buse avec chaussette seulement)
-        attach, ///< « Fixez l'accéléromètre » ; Continuer le vérifie (M1989 A)
+        attach, ///< « Fixez l'accéléromètre » ; Continuer le vérifie (M1989 A). Ou sa pose est mauvaise (mount_failed) : Réessayer
         checking,
         rehome, ///< origine perdue en attendant : retirer l'accéléromètre, la refaire
         accel_run, ///< série des tests à l'accéléromètre
@@ -116,6 +116,7 @@ namespace {
         uint32_t extra = 0; ///< calibration rapide ouverte pour un test avancé (ligne du menu) : sa tuile en plus
         bool cancelled = false;
         bool check_failed = false; ///< l'accéléromètre n'a pas répondu à la dernière vérification
+        bool mount_failed = false; ///< sa pose (M2005) vient d'échouer, il est encore sur la buse (audit du 22/12, n° 33)
         uint32_t session = 0; ///< tests de cette session (affichés au bilan ; décochés : « passé »)
         uint32_t mask = 0; ///< tests encore à lancer ; dans la proposition : les tests cochés
         uint32_t offered = 0; ///< proposition : les tests cochés d'office
@@ -380,6 +381,9 @@ namespace {
         const uint16_t checks = assistant::check_count();
         if (try_gcode("M1989 A")) {
             accelerometer_asked(); // il y est, même si une question d'un autre écran l'avait dit retiré entre-temps
+            if (std::exchange(flow.mount_failed, false)) { // « Réessayer » : la pose et les tests qu'elle a fait passer repartent
+                flow.started &= ~calib_registry::retry_mask(Test::accel_mount, flow.started, assistant::result);
+            }
             flow.checks_at_request = checks;
             flow.stage = Stage::checking;
         }
@@ -421,6 +425,10 @@ namespace {
     void after_accel_part() {
         if (!flow.cancelled && (flow.mask & cold_tests() & ~flow.started)) {
             run_part(true);
+        } else if (attachable && !flow.cancelled && (flow.mask & test_bit(Test::accel_mount)) && assistant::result(Test::accel_mount) == Result::failed
+            && !marlin_client::is_printing()) {
+            flow.mount_failed = true; // dit tout de suite, l'accéléromètre encore sur la buse, pas après la série qui chauffe (n° 33)
+            flow.stage = Stage::attach;
         } else if (attachable) {
             flow.stage = Stage::detach; // aussi après « Annuler » : l'accéléromètre est encore sur la buse
         } else {
@@ -481,7 +489,7 @@ namespace {
         flow.mask = mask;
         flow.skip_index = 0xff;
         flow.started &= ~mask; // « Réessayer » : les autres tests gardent leur résultat au bilan (audit du 22/12, n° 32)
-        flow.cancelled = flow.check_failed = false;
+        flow.cancelled = flow.check_failed = flow.mount_failed = false;
         // « Ventilateurs » seul mesure aussi leurs vibrations, buse froide : comme les autres, si l'accéléromètre est là (audit du 22/12, n° 34)
         const bool fan_vibrations = (mask & test_bit(Test::fan_response)) && assistant::accelerometer() == Accelerometer::yes;
         if (!(mask & accel_tests()) && !fan_vibrations) {
@@ -1784,6 +1792,14 @@ void ScreenCalibAssistant::show() {
         text = _("Remove the silicone sock from the nozzle.");
         break;
     case Stage::attach:
+        if (flow.mount_failed) {
+            Writer w(info_text);
+            if (!mount_reason(w) && !accel_refusal(Test::accel_mount, w)) {
+                w.text(N_("Measurement failed."));
+            }
+            in_place = true;
+            break;
+        }
         text = !attachable       ? _("The accelerometer in the printhead does not answer. Continue to try again, or Skip its tests.")
             : flow.check_failed ? _("The accelerometer does not answer. Check it is attached and plugged in, then Continue.")
                                  : _("Firmly attach the accelerometer to the nozzle and plug it into the board, then Continue.");
@@ -1874,7 +1890,7 @@ void ScreenCalibAssistant::show() {
         s = { N_("It's done"), nullptr, N_("Cancel") };
         break;
     case Stage::attach:
-        s = { N_("Continue"), N_("Skip"), N_("Cancel") };
+        s = { flow.mount_failed ? N_("Retry") : N_("Continue"), N_("Skip"), N_("Cancel") };
         break;
     case Stage::checking:
         s = { N_("Continue"), nullptr, N_("Cancel"), false };

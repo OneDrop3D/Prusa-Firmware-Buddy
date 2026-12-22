@@ -3,8 +3,8 @@
 /// une seule fois au démarrage d'un firmware aux calibrations nouvelles ou changées (calibration_prompt_at_boot()).
 /// Un seul écran dont le contenu suit les étapes :
 /// proposition (calibrations à faire, durée) → « Avez-vous un accéléromètre ? » → buse sous 40 °C (température en
-/// direct, ventilateur) → « Fixez l'accéléromètre » (vérifié) → tests à l'accéléromètre en série → « Retirez
-/// l'accéléromètre » → « Plateau vide et propre ? » → MPC et mesures par bobine en série → bilan (toucher un échec le
+/// direct, ventilateur) → « Fixez l'accéléromètre » (vérifié ; une pose mauvaise y revient, avec sa raison) → tests à
+/// l'accéléromètre en série → « Retirez l'accéléromètre » → « Plateau vide et propre ? » → MPC et mesures par bobine en série → bilan (toucher un échec le
 /// refait). Les séries tournent dans Marlin (M1989, calib_assistant_od3d.hpp) : l'écran peut être quitté, la pastille
 /// de l'en-tête les montre et y ramène. L'état de l'assistant survit à l'écran.
 #pragma once

@@ -46,7 +46,7 @@ private:
     TabBar tabs;
 
     std::array<char, 16> temp_text {};
-    std::array<char, 112> status_text {};
+    std::array<char, 176> status_text {};
     bool pending = false; ///< M306 T envoyé, pas encore commencé
     uint16_t runs_at_request = 0;
     mpc::TuneStatus shown {};
@@ -164,17 +164,17 @@ string_view_utf8 mpc_error_text(mpc::Error e) {
     case mpc::Error::refused:
         return _("Not while printing.");
     case mpc::Error::interrupted:
-        return _("Interrupted: nozzle target changed");
+        return _("Interrupted.\nNozzle temperature changed meanwhile: start again.");
     case mpc::Error::cooling_timeout:
-        return _("The nozzle does not cool down steadily");
+        return _("The nozzle does not cool down steadily.\nKeep drafts away, then start again.");
     case mpc::Error::heating_timeout:
-        return _("Calibration temperature not reached");
+        return _("The nozzle did not get hot enough.\nNothing was changed. Start again.");
     case mpc::Error::overheat:
-        return _("Nozzle too hot: stopped");
+        return _("Nozzle too hot: stopped.\nLet it cool down, then start again.");
     case mpc::Error::hold_timeout:
-        return _("The temperature does not settle");
+        return _("The temperature does not settle.\nKeep drafts away, then start again.");
     case mpc::Error::bad_result:
-        return _("Inconsistent measurements, try again");
+        return _("Not reliable: measure again.\nNothing was changed.");
     case mpc::Error::no_memory:
         return _("Not enough memory, try again later.");
     }
@@ -276,19 +276,19 @@ void ScreenMpcCalibration::show_status() {
         show_note(*this, model.foot, status_text, _("Starting..."), style::Tone::neutral, true);
     } else if (shown.running) {
         StringViewUtf8Parameters<8> params;
-        show_note(*this, model.foot, status_text, _("In progress: %d %%").formatted(params, int(shown.progress)), style::Tone::neutral, true,
+        show_note(*this, model.foot, status_text, _("Keep the bed clear\n%d%%, about %d min left").formatted(params, int(shown.progress), minutes_to_go(calib_registry::entry(calib_registry::Test::mpc).minutes, shown.progress)), style::Tone::neutral, true,
             int8_t(std::min<uint8_t>(shown.progress, 100)));
     } else if (shown.phase == mpc::Phase::done) {
         // MPC déjà choisi : le nouveau modèle sert tout de suite (audit du 22/12, n° 116)
         show_note(*this, model.foot, status_text,
-            mpc::is_mpc_selected() ? _("Model saved and in use") : _("Model saved: MPC can now be chosen"), style::Tone::ok);
+            mpc::is_mpc_selected() ? _("Good: already applied.\nThe MPC regulation uses the new model.") : _("Good: model saved.\nTo use it, choose MPC under \"Control\"."), style::Tone::ok);
     } else if (shown.phase == mpc::Phase::failed) {
         const style::Tone tone = shown.error == mpc::Error::cancelled ? style::Tone::neutral
             : shown.error == mpc::Error::refused                      ? style::Tone::warning
                                                                       : style::Tone::danger;
         show_note(*this, model.foot, status_text, mpc_error_text(shown.error), tone);
     } else {
-        show_note(*this, model.foot, status_text, _("Keep the bed clear; the fan runs at times"));
+        show_note(*this, model.foot, status_text, _("Makes the nozzle temperature steadier. Keep the bed clear; the fan runs at times. About 12 min."));
     }
 }
 
@@ -314,7 +314,7 @@ void ScreenMpcCalibration::update() {
     const bool busy = st.running || pending;
     // Un seul bouton : « Calibrer », « Annuler » pendant la calibration ; ECR-2 : pas pendant l'assistant, l'accéléromètre
     // est peut-être sur la buse
-    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !measure_running() && !calibration_assistant_active()), N_("Start"), &img::calibrate_white_16x16);
+    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !measure_running() && !calibration_assistant_active()), N_("Start"), &img::print_16x16);
     spin_note(*this, model.chrome, model.foot);
 }
 

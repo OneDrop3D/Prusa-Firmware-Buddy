@@ -31,8 +31,8 @@ void set_record(uint8_t slot, const Record &r);
 /// Efface la mesure (bobine changée) ; F suit au prochain changement d'outil ou de K
 void clear(uint8_t slot);
 
-/// F pour l'emplacement [mm/s²] : son saut gardé et son K (le K mesuré de l'emplacement, sinon celui en vigueur) ;
-/// 120 comme Prusa sans mesure ou sans PA
+/// F pour l'emplacement [mm/s²] : son saut gardé et son K (le K mesuré de l'emplacement si le PA de l'imprimante prime,
+/// sinon celui en vigueur) ; 120 comme Prusa sans mesure ; NAN avec une mesure mais sans K connu (celui du fichier)
 float filament_accel_for(uint8_t slot);
 
 // ---- Application (fil de Marlin) ----

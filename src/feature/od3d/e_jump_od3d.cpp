@@ -59,9 +59,13 @@ void set_record(uint8_t slot, const Record &r) {
 
 float filament_accel_for(uint8_t slot) {
     const Record r = record(slot);
-    const float k = pa::k_for_slot(slot).value_or(pressure_advance::get_axis_e_config().pressure_advance);
-    const float f = r.has_jump() ? filament_accel(r.jump(), k) : NAN;
-    return std::isfinite(f) ? f : prusa_filament_accel;
+    if (!r.has_jump()) {
+        return prusa_filament_accel;
+    }
+    // Audit du 22/12, n° 39 : le K mesuré ne sert que si le PA de l'imprimante prime ; sans K connu (celui du fichier,
+    // au repos), rien : 120 serait faux
+    const float current = pressure_advance::get_axis_e_config().pressure_advance;
+    return filament_accel(r.jump(), pa::printer_wins() ? pa::k_for_slot(slot).value_or(current) : current);
 }
 
 // ---- Application ----

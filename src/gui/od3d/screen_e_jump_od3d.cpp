@@ -76,10 +76,15 @@ void ScreenEJump::show_values() {
     } else {
         strlcpy(value_buf[0].data(), "--", value_buf[0].size());
     }
-    // F avec le K de l'emplacement ; sans mesure, celle de Prusa
+    // F avec le K de l'emplacement ; sans mesure, celle de Prusa ; K seulement dans le fichier : pas de chiffre
     const float f = e_jump::filament_accel_for(slot);
-    snprintf(value_buf[1].data(), value_buf[1].size(), "%ld mm/s2", std::lround(f));
-    snprintf(value_buf[2].data(), value_buf[2].size(), "%ld mm/s2", std::lround(e_jump::line_accel(f)));
+    if (std::isfinite(f)) {
+        snprintf(value_buf[1].data(), value_buf[1].size(), "%ld mm/s2", std::lround(f));
+        snprintf(value_buf[2].data(), value_buf[2].size(), "%ld mm/s2", std::lround(e_jump::line_accel(f)));
+    } else {
+        _("set by the file").copyToRAM(value_buf[1].data(), value_buf[1].size()); // audit du 22/12, n° 39
+        strlcpy(value_buf[2].data(), "--", value_buf[2].size());
+    }
     model.values[2].tone = has ? style::Tone::accent : style::Tone::neutral;
     model.measured = has;
 

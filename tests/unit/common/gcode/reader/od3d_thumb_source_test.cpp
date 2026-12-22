@@ -17,7 +17,7 @@ extern "C" uint32_t ticks_us() {
     return now_us += slice_step_us;
 }
 
-od3d::usb_ahead::Scope::Scope() {}
+od3d::usb_ahead::Scope::Scope(std::span<uint8_t>) {}
 od3d::usb_ahead::Scope::~Scope() {}
 
 using namespace od3d;

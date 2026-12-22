@@ -1100,7 +1100,7 @@ namespace {
             constexpr const char *unit = " um/\xC2\xB0""C";
             w.label(N_("Measured slope:"));
             w.scaled(a[0], 1000, unit);
-            w.label(N_("Prusa model:"));
+            w.label("Prusa:"); // le même mot partout : « Valeur Prusa » (audit du 22/12, n° 108)
             w.scaled(a[1], 1000, unit);
             w.label(N_("At 250\xC2\xB0""C vs Prusa:"));
             w.add("%+.1f um", a[2] == none ? 0.0 : a[2] / 10.0);
@@ -1108,7 +1108,7 @@ namespace {
             w.scaled(a[3], 10, " um");
             w.label(N_("Before:"));
             if (b[0] == none) {
-                w.text(N_("Prusa model"));
+                w.text(N_("Prusa value"));
             } else {
                 w.scaled(b[0], 1000, unit);
             }
@@ -1329,17 +1329,17 @@ namespace {
             const auto &a = assistant::numbers_after(Test::e_jump);
             const auto &b = assistant::numbers_before(Test::e_jump);
             // Seuls les emplacements que la série a changés comptent : le plus grand écart, pas la plus grande valeur
-            const auto before_of = [&](size_t i) { return b[i] == none ? int(e_jump::prusa_filament_accel) : int(b[i]); };
             size_t best = 0;
             int gain = 0; // un gain nul ne se nomme pas
             for (size_t i = 0; i < a.size(); ++i) {
-                if (a[i] != none && std::abs(int(a[i]) - before_of(i)) > gain) {
+                // Avant inconnu (il dépendait du PA du fichier) : pas de gain à annoncer (audit du 22/12, n° 39)
+                if (a[i] != none && b[i] != none && std::abs(int(a[i]) - int(b[i])) > gain) {
                     best = i;
-                    gain = std::abs(int(a[i]) - before_of(i));
+                    gain = std::abs(int(a[i]) - int(b[i]));
                 }
             }
             if (gain > 0) {
-                const int before = before_of(best);
+                const int before = b[best];
                 next(N_("filament accel."));
                 w.add(" %d->%d mm/s2, ", before, int(a[best]));
                 w.text(N_("lines"));

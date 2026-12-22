@@ -196,10 +196,7 @@ MI_PA_PRINTER_WINS::MI_PA_PRINTER_WINS()
     : WI_ICON_SWITCH_OFF_ON_t(pa::printer_wins(), _("Printer PA wins\nMeasured PA replaces the slicer's M572"), &img::nozzle_16x16) {}
 
 void MI_PA_PRINTER_WINS::OnChange(size_t) {
-    pa::set_printer_wins(value());
-    if (!value()) {
-        pa::set_auto_mode(pa::AutoMode::off); // REG-1 : « Bobine neuve » ne se ferait plus jamais, sans le PA de l'imprimante
-    }
+    pa::set_printer_wins(value()); // coupe aussi « PA automatique »
 }
 
 void MI_PA_PRINTER_WINS::Loop() {

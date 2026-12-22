@@ -147,12 +147,13 @@ namespace {
 
     /// IMP-101 : le K mesuré de slot, s'il peut remplacer celui du trancheur (slicer ; NAN : pas encore demandé). Trop
     /// loin, l'un des deux est faux : rien (le K du trancheur reste), et la ligne d'état le dit une fois par impression
-    std::optional<float> measured_instead_of(uint8_t slot, float slicer) {
+    /// (say faux : au changement d'outil, où slicer est encore celui de l'ancienne bobine — audit du 22/12, n° 105)
+    std::optional<float> measured_instead_of(uint8_t slot, float slicer, bool say = true) {
         const auto k = k_for_slot(slot);
         if (!k || near_slicer(*k, slicer)) {
             return k;
         }
-        if (!(told_far & (1u << slot))) {
+        if (say && !(told_far & (1u << slot))) {
             told_far = uint8_t(told_far | (1u << slot));
             char text[12];
             snprintf(text, sizeof(text), "%.3f", double(*k));
@@ -189,7 +190,7 @@ void on_tool_change() {
     if (!slot) {
         return;
     }
-    if (const auto k = measured_instead_of(*slot, marlin_server::is_printing() ? slicer_requested : NAN)) {
+    if (const auto k = measured_instead_of(*slot, marlin_server::is_printing() ? slicer_requested : NAN, false)) {
         apply(*k);
     } else if (marlin_server::is_printing() && std::isfinite(slicer_requested)) {
         apply(slicer_requested); // emplacement sans K : la valeur du trancheur, pas celle de l'emplacement précédent

@@ -72,14 +72,14 @@ Les titres de section sont entre crochets.
 
 - **Calibration** :
   - [Essentielles] Calibration rapide ;
-  - les calibrations essentielles avec leur état : pose de l'accéléromètre, vibrations des moteurs (phase stepping), ondulations des pièces (input shaper), chauffe de la buse (MPC, en mode MPC), longueur du tube du MMU ;
+  - les calibrations essentielles avec leur état : pose de l'accéléromètre, vibration des moteurs (phase stepping), ondulation des pièces (input shaper), chauffe de la buse (MPC, en mode MPC), longueur du tube du MMU ;
   - [Avancées] **Autres calibrations** :
-    - [Mesures] l'assistant complet, angles nets (PA) par bobine, accéléromètre disponible ;
-    - [Angles nets (PA)] utiliser le PA mesuré ici, le mesurer tout seul, grand motif ;
+    - [Mesures] l'assistant complet, avance PA par bobine, accéléromètre disponible ;
+    - [Avance PA (angles nets)] utiliser l'avance PA mesurée, avance PA automatique, grand motif ;
     - [Machine] vitesses critiques, amortissement, ventilateurs, dilatation de la buse, accélération du filament, équerrage ;
-    - [Fonctions de Prusa] ondulations des pièces (menu Input shaper de Prusa), vibrations des moteurs (son menu Phase stepping) : couper, revenir aux valeurs d'origine.
+    - [Fonctions de Prusa] ondulation des pièces (menu Input shaper de Prusa), vibration des moteurs (son menu Phase stepping) : couper, revenir aux valeurs d'origine.
 - **Impression** :
-  - [Au départ] plaque posée, attente du plateau, attente de la buse, mesure du plateau gardée (maillage), la refaire, porte-stylo monté (grisé pendant une impression), impressions 3D avec le porte-stylo (CORE One seulement, B1 du 13/12 : Oui au départ ; Non, une impression 3D est refusée tant que le porte-stylo est déclaré monté) ;
+  - [Au départ] plaque posée, attente du plateau, attente de la buse, mesure du plateau gardée, la refaire, porte-stylo monté (grisé pendant une impression), impressions 3D avec le porte-stylo (CORE One seulement, B1 du 13/12 : Oui au départ ; Non, une impression 3D est refusée tant que le porte-stylo est déclaré monté) ;
   - [Pendant l'impression] **température de la buse** ([Régulation] PID ou MPC, calibration du MPC ; [Débit] chauffe selon le débit, seuil, hausse maximale, hausse ; [Dilatation] compensation, correction, mesure de la dilatation), ventilation anticipée, reprise propre, essuyeur de buse (T226 : toutes les N couches, position, essuyage), collisions ;
   - [Débrider l'imprimante] **Limites de vitesse** (T228, CORE One seulement), 3 niveaux : Normal (Prusa), 350 mm/s et 10 000 mm/s², au départ ; Un peu débridé, 450 et 15 000 ; Personne n'y croit, 600 et 25 000, après un avertissement. Un niveau est un plafond (`speed_limits_od3d.hpp`) : un fichier qui ne demande pas plus que Prusa n'accélère pas ;
   - [Fonctions de Prusa] **Fonctions de l'imprimante** : mode furtif, chargement automatique, rétraction, filament coincé, interruptions, contrôles et vérification du G-code, ventilateurs, collisions de Prusa ; titres [Machine], [Filament], [Alertes de l'imprimante], [Détection des chocs].
@@ -88,7 +88,7 @@ Les titres de section sont entre crochets.
 - **Matériel** (menu de Prusa) :
   - [Machine] tête d'impression en premier (diamètre et type de buse, chaussette), type et variante d'imprimante, courroies 1.5GT, joints de dilatation ;
   - [Options] matériel du MMU, mécanisme des volets, calibration précise de la prise d'origine, nettoyeur de buse, et le reste de ce que Prusa y met.
-- **Chambre** : [Air] filtration, **climat de la chambre** ([Recettes] recettes par matière ([Matières], [Mes filaments]), chambre par filament ; [Descente douce] état, palier, durée d'un palier, jusqu'à, démarrer) ; [Lumières et caméra] lumières (avec la luminosité et l'gradation de l'écran, et les animations de la barre sous l'écran), caméra.
+- **Chambre** : [Air] filtration, **climat de la chambre** ([Recettes] recettes par matière ([Matières], [Mes filaments]), chambre par filament ; [Descente douce] état, palier, durée d'un palier, jusqu'à, démarrer) ; [Lumières et caméra] lumières (avec la luminosité et l'assombrissement de l'écran, et les animations de la barre sous l'écran), caméra.
 - **Écran** :
   - [Apparence] thème, luminosité et atténuation de l'écran ;
   - [Utilisation] **mode veille** ([Quand] veille, délai ; [Ce qui s'endort] écran, lumière, chauffes et leur délai, moteurs, maintien de Z, ventilateurs ; [Maintenant] mettre en veille maintenant), fermeture auto des menus, toucher (PAGES-9, 20/12 : « Print Progress Screen » et « Sort Files » de Prusa retirés, nos écrans ne les lisent pas ; leurs valeurs restent enregistrées) ;
@@ -109,7 +109,7 @@ Les titres de section sont entre crochets.
 - **Système** (menu de Prusa) :
   - **mise à jour** : chercher ou installer maintenant (et la version installée), automatique ou non, versions bêta ;
   - charger les réglages ;
-  - **Diagnostic** : [Journaux et rapports] vidage mémoire, journal, empreinte dans le QR, métriques ; [Écran] vitesse de l'écran, correctif du toucher, mesure de l'écran sur la clé, essai de l'affichage (T101 : les 7 pages du moteur par bandes et leur temps de dessin).
+  - **Diagnostic** : [Journaux et rapports] rapport de plantage, journal, empreinte dans le QR, métriques ; [Écran] vitesse de l'écran, correctif du toucher, mesure de l'écran sur la clé, essai de l'affichage (T101 : les 7 pages du moteur par bandes et leur temps de dessin).
   - chiffrement, remise à zéro (usine).
 - **Info** (menu de Prusa) : version, statistiques, capteurs…
 

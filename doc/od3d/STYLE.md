@@ -82,7 +82,7 @@ Vignettes du modèle (tailles fixes) : `thumb_xs_w/h` 62 × 34 (« Avant l'impre
 (fichiers), `thumb_m_w/h` 156 × 86 (impression), `thumb_l_w/h` 187 × 103 (accueil).
 
 Polices (`style::FontRole`) : `font_body` 9 × 16 (libellés, boutons, notes), `font_title` gras 11 × 19 (titres, noms),
-`font_value` gras 13 × 22 (valeur clé), `font_hero` 30 × 53 (chiffres seuls : « 47 % »). `char_w(f)`, `line_h(f)`.
+`font_value` gras 13 × 22 (valeur clé), `font_hero` 30 × 53 (chiffres seuls : le temps qui reste de l'écran Impression). `char_w(f)`, `line_h(f)`.
 Jamais `Font::small` ni `width(Font…)` dans une page.
 
 Zone de page : `style::page` = {8, 46, 464, 226} (y 46 à 271, x 8 à 471), où sont tous les corps. `style::page_area` =
@@ -105,18 +105,21 @@ variantes écartées, pour comparer : planches `choix-retenus`, `choix-ecartes`,
 | État | Rendu | Qui |
 |---|---|---|
 | Repos | les couleurs de l'aspect | `ui::skin()` |
-| Ciblé (molette) | le corps un ton plus clair (`style::focused`), sans anneau ; le verre reste du verre ; la 2e ligne passe en `text_soft` | `ui::skin()` |
+| Ciblé (molette) | le corps un ton plus clair (`style::focused`), sans anneau ; le verre reste du verre ; la 2e ligne passe en `text_soft`. `primary` garde tout son `accent` et prend un filet de `border_w`, de la couleur de son texte, à `ring` du bord (`Skin::frame`) : plus pâle, il avait l'air éteint | `ui::skin()`, `ui::body()` |
 | Sous le doigt | comme ciblé, tant que le doigt reste posé sans glisser (l'action part au lever) ; une ligne de liste au bout de 100 ms : un défilement commence comme un toucher | `ui::Zone`, `od3d::finger_on`, `Targets::focus()` |
-| Inactif | textes `text_faint`, icône atténuée ; `primary` → corps `secondary` ; contour de ton → `line`. **Jamais caché**, et un toucher dit pourquoi dans l'en-tête : `zone.enable(faux, ui::why::…)`, deux lignes de 19 caractères (`why_od3d.hpp`) | `ui::skin()`, `ui::state(focus, tag, false)` |
-| Sélectionné | fond `choice` + contour accent 2 px (ou encoche, choix B) | `Look::selected`, `RowSpec::selected` |
+| Inactif | textes `text_faint`, icône atténuée ; `primary` → corps `secondary` ; contour de ton → `line`. **Jamais caché**, et un toucher dit pourquoi dans l'en-tête : `zone.enable(faux, ui::why::…)`, deux lignes de 19 caractères (`why_od3d.hpp`). Dans une liste, `enable_or_say(ligne, actif, raison)` à la construction et dans `Loop()` : la raison remplace l'explication de la ligne, sans la toucher (`turn_on_above` : l'interrupteur du dessus est coupé) | `ui::skin()`, `ui::state(focus, tag, false)` |
+| Sélectionné | fond `choice` + contour accent 2 px (ou encoche, choix B) ; dans une liste, une coche à droite en plus | `Look::selected`, `RowSpec::selected` |
 | En réglage | fond `choice` + 2e ligne « Molette : régler, clic : OK » en accent | `RowSpec::edited` |
 | Attention / danger | contour 2 px `warning` / `danger`, texte du ton, icône si la place existe | `Look::warning`, `Look::danger` |
-| Réussi, échoué, à faire | coche `ok`, disque `danger`, anneau éteint | `ui::steps`, `ui::dot`, `ui::tone_icon` |
+| Réussi, échoué, à faire | coche `ok`, icône d'erreur, anneau éteint | `ui::steps`, `ui::dot`, `ui::tone_icon` |
 | Occupé | anneau qui tourne (un quart accent sur `line`) | `ui::spinner` |
 
 Au doigt : un toucher à 6 px (1 mm) d'une cible active la prend (`Targets::touched`), sauf sur une cible éteinte. Une
-action qui efface, arrête ou coûte cher demande d'abord `od3d::confirm(question, ton)` (`confirm_od3d.hpp`) : une petite
-feuille, « Oui » en `danger` quand elle efface ou arrête, la molette sur « Non ».
+action qui efface, arrête ou coûte cher demande d'abord `od3d::confirm(question, ton, oui, non)` (`confirm_od3d.hpp`) : une
+feuille à la hauteur de son texte, le bouton qui agit en `danger` quand il efface ou arrête, la molette alors sur l'autre.
+La question s'écrit `"Question ?\nExplication."` : 38 caractères au plus en titre, puis 4 lignes de 47 (240 octets en tout,
+valeurs comprises, dans les 7 langues). Les deux boutons disent toujours ce qu'ils font : « Démarrer » / « Pas maintenant »,
+« Oublier » / « Garder », « Valeur Prusa » / « Garder la mesure » ; jamais « Oui » / « Non » dans nos écrans.
 
 Toujours une **forme** en plus de la couleur. `ui::state(focus, tag, enabled)` rend l'état du composant de numéro
 `tag` (`m.chrome.focus` est le tag de la cible qui a le focus, `ui::no_focus` sinon).
@@ -208,7 +211,7 @@ void label(Canvas &c, Rect16 r, const Text &t, FontRole f, Color fg, Align_t a =
 | Valeurs à icônes | `icon_values(c, ligne, std::span<const IconValue{icon, text}>, fg, align = LeftTop)` | « [buse] 215°  [plateau] 60°  [chambre] 35° » : icône, 2 px, valeur, `gap_chrome` entre deux ; à gauche ou centrée (`Center…`) ; l'en-tête et la carte Températures de l'accueil |
 | Paragraphe | `uint8_t paragraph(c, zone, Text, police, fg, lines = 255, align = LeftCenter, soft = {})` | le texte coupé aux espaces et aux `'\n'` (`text::next_line`) pour tenir dans la largeur, au plus `lines` lignes et ce que la zone tient ; reste du texte : la dernière ligne finit par « ... » (un mot plus long qu'une ligne aussi) ; `soft` : la couleur des lignes après le premier `'\n'`. Rend les lignes peintes, même hors de la bande |
 | Lignes d'une valeur | `int16_t value_lines(c, zone, ValueSpec, skin)` | le contenu seul (même placement), rend la hauteur prise |
-| Ligne de liste | `row(c, ligne, RowSpec{icon, tile, label, value, accessory, tone, value_w, edited, selected}, state, Edge)` | pas `h_row` ; trait du haut sauf `Edge::first` ; coins selon `Edge` (`first`, `middle`, `last`, `single`) ; tuile 24 à `pad` ; libellé « Titre\nExplication » (2e ligne estompée) ; valeur (estompée ou de son ton) et accessoire calés à `pad` du bord droit ; `value_w` : place laissée à la valeur de Prusa |
+| Ligne de liste | `row(c, ligne, RowSpec{icon, tile, label, value, accessory, tone, value_w, edited, selected}, state, Edge)` | pas `h_row` ; trait du haut sauf `Edge::first` ; coins selon `Edge` (`first`, `middle`, `last`, `single`) ; tuile 24 à `pad` (`icon = nullptr` : pas de tuile, le libellé à `pad` ; une liste s'en passe quand plus de la moitié de ses lignes n'ont pas d'icône à elles) ; `selected` : contour et coche ; libellé « Titre\nExplication » (2e ligne estompée) ; valeur (estompée ou de son ton) et accessoire calés à `pad` du bord droit ; `value_w` : place laissée à la valeur de Prusa |
 | Titre de section | `section(c, ligne, Text)` | gras, `text_soft`, à `pad`, collé au bas de sa ligne (`gap_s` au-dessus de la carte qu'il annonce), sans filet (choix retenu) |
 | Liste | `list(c, ListSpec{rect, pitch, places, count, first, shown, item, ctx})` | place par place : `item(ctx, i, ListItem&)` décrit la place i au dessin (`ListItem{kind = row / section / note, row = RowSpec, state, edge}`) ; rien n'est gardé ni copié (une liste de 40 lignes ne coûte qu'une place sur la pile) ; la dernière place est coupée net ; le curseur si `count > shown`. Le fond est déjà peint |
 | Note | `note(c, zone, Text, Tone = neutral, lines = 2)` | icône du ton à la place de la tuile, la phrase en paragraphe de `lines` lignes, en texte doux (ou du ton) |
@@ -220,7 +223,7 @@ void label(Canvas &c, Rect16 r, const Text &t, FontRole f, Color fg, Align_t a =
 | Étapes | `steps(c, zone, std::span<const StepSpec{text, mark}>)` | repère 16 px + texte, pas de 19 px : fait (coche `ok`, texte estompé), en cours (disque accent), à venir (anneau éteint), échoué (disque `danger`, texte rouge), sauté (tiret) |
 | Bandeau d'étapes | `step_band(c, zone h_chip, steps)` | une puce par étape, en colonnes, l'étape en cours entourée d'accent, une étape sautée éteinte (`text_faint`) |
 | Barre | `bar(c, zone h_bar, percent, Tone = accent)` | piste `line`, remplissage du ton, bouts en pastille |
-| Accessoire | `accessory(c, {x gauche, y milieu}, Accessory, state)` ; `accessory_w(a)` | interrupteurs 36 × 18 de Prusa (`toggle_on/off/mid`), chevron 10 × 16, coche verte |
+| Accessoire | `accessory(c, {x gauche, y milieu}, Accessory, state)` ; `accessory_w(a)` | interrupteurs 36 × 18 de Prusa (`toggle_on/off/mid`), chevron 10 × 16, coche verte ; interrupteur allumé : plein et blanc, éteint : creux et gris |
 | Pastille | `dot(c, coin haut gauche, Tone)` | disque de `style::dot` |
 | Anneau | `spinner(c, boîte, step, percent = -1)` | 16 px : un quart qui tourne (`step` = `spinner::step_at(ticks)`, mis dans le modèle) ou l'arc de l'avancement |
 | Icône d'un ton | `tone_icon(c, at, Tone)` | info, coche verte, avertissement jaune, erreur rouge |
@@ -232,7 +235,8 @@ void label(Canvas &c, Rect16 r, const Text &t, FontRole f, Color fg, Align_t a =
 constexpr Rect16 sheet_rect(s), sheet_inner(s), sheet_title(s), sheet_text(s), sheet_button(s, i, n), sheet_above(s);
 void sheet(Canvas &c, SheetSize s, const SheetSpec &spec); // SheetSpec{tone, title, text} : corps, poignée, repère, titre, texte
 ```
-Sans titre, pas de repère (la fiche d'une bobine a sa tête à la place : `ui::sheet(c, s, {})`). Le texte est un paragraphe
+`SheetSize` est une hauteur : `sheet_fit(hauteur du texte)` donne la feuille juste assez haute, entre une ligne et `large`.
+Ton `neutral` : le titre au bord, sans repère. Sans titre, pas de repère (la fiche d'une bobine a sa tête à la place : `ui::sheet(c, s, {})`). Le texte est un paragraphe
 coupé aux espaces : la 1re phrase en texte, celles après un `'\n'` en texte doux.
 La page dessine d'abord ce qui est dessous **par `c.within(ui::sheet_above(s))`** (le reste est caché ; les coins de la
 feuille laissent voir la vraie page), puis `ui::sheet(c, s, spec)`, puis ses boutons par `ui::button(c,
@@ -341,8 +345,12 @@ ScreenSettings::ScreenSettings(…)
   l'en-tête (elle le ferme), pas de ligne « Retour », appui long = fermer, `layout::list_tall` (pas d'onglets).
 - **Écran de mesure** : corps `layout::body(n)` (panneaux de valeurs et puits de courbe par `share_rows`, `column`),
   note `layout::note(n)` (`note` ou `progress_note`), pied `layout::footer_button(i)` : colonne 0 = l'action
-  (`primary`, qui devient « Annuler » `outline` pendant la mesure), colonnes 1 et 2 = les autres (`raised` pour une
-  action, `outline` pour un repli). Exemple : `draw_calibration`.
+  (`primary`, qui devient « Annuler » `outline` pendant la mesure), colonne 1 = une autre action (`raised`),
+  colonne 2 = le repli (`outline` : « Valeur Prusa », « Oublier », « Fermer »), toujours là même si la colonne 1 est vide.
+  `foot.next` : la suite logique (« Appliquer ») ; active, elle prend `primary` et « Démarrer » passe en `raised`.
+  Une note à ton : le verdict seul sur la 1re ligne (44 caractères, en couleur), puis `'\n'`, le chiffre et le geste en
+  texte doux. Un puits vide dit à quoi sert la mesure. Une mesure longue : « 45 %, reste ~6 min » (`minutes_to_go()`,
+  durée de `calib_registry`). Exemples : `draw_foot`, `draw_damping`.
 - **Trois panneaux** (moteurs du MMU, musique) : `layout::row(style::page, 3, i)`, une rangée de boutons `h_button_s`.
 - **Grille** (Réglages, catégories, thèmes) : `layout::cell(style::page, cols, rows, i)`.
 - **Pied à actions** (avant l'impression, températures) : `layout::footer` ou `bottom(page, h_button_l)`,

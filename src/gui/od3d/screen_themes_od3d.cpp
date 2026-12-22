@@ -217,15 +217,21 @@ namespace {
         return n > 5 && strcasecmp(name + n - 5, ".od3t") == 0;
     }
 
-    /// Fichiers *.od3t du dossier OD3D_THEMES de la clé, en-tête lu (11 au plus, puis « Tout importer »)
-    void plan_files(ThemeTilePlan &p) {
+    /// Fichiers *.od3t du dossier OD3D_THEMES de la clé, en-tête lu (11 au plus, puis « Tout importer ») ; rend le nombre
+    /// de ceux qui restent au-delà
+    size_t plan_files(ThemeTilePlan &p) {
+        size_t left = 0;
         DIR *d = opendir(tp::usb_dir);
         if (!d) {
-            return;
+            return left;
         }
         while (dirent *e = readdir(d)) {
             const char *shown = e->lfn ? e->lfn : e->d_name;
-            if (p.n + 1 >= p.tiles.size() || !ends_with_od3t(shown) || strlen(e->d_name) >= ThemeTileInfo {}.text.size()) {
+            if (!ends_with_od3t(shown) || strlen(e->d_name) >= ThemeTileInfo {}.text.size()) {
+                continue;
+            }
+            if (p.n + 1 >= p.tiles.size()) {
+                ++left;
                 continue;
             }
             ThemeTileInfo &t = p.tiles[p.n++];
@@ -258,6 +264,7 @@ namespace {
         if (p.n) {
             p.tiles[p.n++] = ThemeTileInfo { .kind = Kind::import }; // « Tout importer »
         }
+        return left;
     }
 
     ThemeTilePlan plan_list() {
@@ -658,19 +665,31 @@ void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *par
         break;
     }
     case Kind::import: {
-        // Tout importer : chaque fichier valable, puis un bilan (la 1re erreur, s'il y en a)
+        // Tout importer : chaque fichier valable, puis un bilan : combien sont ajoutés, la 1re erreur, combien restent
+        // (audit du 22/12, n° 62 et 155)
         size_t added = 0;
         tp::Error first = tp::Error::ok;
         ThemeTilePlan files;
-        plan_files(files);
+        const size_t left = plan_files(files);
         for (size_t k = 0; k + 1 < files.n; ++k) {
             const ThemeTileInfo &t = files.tiles[k];
             const tp::Error e = t.error != tp::Error::ok ? t.error : import_file(t);
             added += e == tp::Error::ok;
             first = first == tp::Error::ok ? e : first;
         }
-        StringViewUtf8Parameters<8> params;
-        MsgBoxInfo(first == tp::Error::ok ? _("Themes added: %d").formatted(params, int(added)) : _(tp::message(first)), Responses_Ok);
+        std::array<char, 256> report;
+        StringBuilder sb(report);
+        StringViewUtf8Parameters<8> params, left_params;
+        sb.append_string_view(_("Themes added: %d").formatted(params, int(added)));
+        if (first != tp::Error::ok) {
+            sb.append_string("\n");
+            sb.append_string_view(_(tp::message(first)));
+        }
+        if (left) {
+            sb.append_string("\n");
+            sb.append_string_view(_("Not imported: %d. Remove the added files from the folder.").formatted(left_params, int(left)));
+        }
+        MsgBoxInfo(string_view_utf8::MakeRAM(report.data()), Responses_Ok);
         Screens::Access()->close_screen();
         break;
     }

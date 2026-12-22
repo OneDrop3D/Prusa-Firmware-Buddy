@@ -270,7 +270,8 @@ void ScreenMmuSpeed::windowEvent(window_t *sender, GUI_event_t event, void *para
             open_slot_pick(_("Which spool?"), _("Spool preloaded in the MMU"), chosen_slot, pick_slot); // l'écran revient recréé
             return;
         } else if (tag == Tag::tag_prusa) {
-            if (confirm(_("Forget the measured values of this spool?"), style::Tone::danger)) { // « Non » d'office
+            // La vitesse vaut pour tout le MMU, pas pour la bobine choisie (audit du 22/12, n° 42)
+            if (confirm(_("Go back to Prusa's speed? The measured speed is forgotten."), style::Tone::danger)) { // « Non » d'office
                 try_gcode("M2002 R");
             }
         }

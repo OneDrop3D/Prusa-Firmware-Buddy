@@ -304,7 +304,13 @@ void ScreenChangeSpool::layout(bool refocus) {
     case 2:
         model.picture = spool::Look { spool::default_color("PLA"), 100 };
         _("Insert the new spool").copyToRAM(model.title);
-        _("Push the filament into input %d: the MMU grabs it by itself.").formatted(params, wizard.slot + 1).copyToRAM(model.text);
+        if (wizard.unload_first) {
+            // Rien n'attrape le filament tant que la buse se vide (audit du 22/12, n° 82)
+            StringViewUtf8Parameters<8> both;
+            _("Spool %d is unloaded first. Then push the filament into input %d.").formatted(both, wizard.unloaded_slot + 1, wizard.slot + 1).copyToRAM(model.text);
+        } else {
+            _("Push the filament into input %d: the MMU grabs it by itself.").formatted(params, wizard.slot + 1).copyToRAM(model.text);
+        }
         model.primary = ui::tr(N_("Preload"));
         break;
     default: {

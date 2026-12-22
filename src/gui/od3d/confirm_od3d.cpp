@@ -14,15 +14,12 @@ namespace {
 
     class ConfirmSheet final : public ui::Sheet {
     public:
-        ConfirmSheet(const string_view_utf8 &question, style::Tone tone, ui::Text yes_text, ui::Text no_text)
-            : ui::Sheet(ui::SheetSize::small, ui::paint<ConfirmModel, draw_confirm>, &model)
+        explicit ConfirmSheet(ConfirmModel &model)
+            : ui::Sheet(model.size, ui::paint<ConfirmModel, draw_confirm>, &model)
+            , model(model)
             , yes(this, status_sheet_button(0, 2), 0)
             , no(this, status_sheet_button(1, 2), 1) {
-            question.copyToRAM(model.text);
-            model.tone = tone;
-            model.yes = yes_text;
-            model.no = no_text;
-            (tone == style::Tone::neutral ? yes : no).SetFocus();
+            (model.tone == style::Tone::neutral ? yes : no).SetFocus();
         }
 
         bool accepted = false;
@@ -46,7 +43,7 @@ namespace {
         }
 
     private:
-        ConfirmModel model;
+        ConfirmModel &model;
         ui::Zone yes, no;
     };
 
@@ -58,7 +55,10 @@ bool confirm(const string_view_utf8 &question, style::Tone tone, ui::Text yes, u
         // L'appui long d'un écran (« Déplacer Z », la veille pendant l'impression) : ici, il ferme la feuille
         const auto old_long_press = gui::knob::GetLongPressScreenAction();
         gui::knob::RegisterLongPressScreenAction([] { Screens::Access()->close_dialog(); });
-        ConfirmSheet sheet(question, tone, yes, no);
+        ConfirmModel model { .tone = tone, .yes = yes, .no = no };
+        question.copyToRAM(model.text);
+        model.fit();
+        ConfirmSheet sheet(model);
         loop_until_closed_or_fsm();
         gui::knob::RegisterLongPressScreenAction(old_long_press);
         accepted = sheet.accepted;

@@ -20,6 +20,7 @@
 #include <img_resources.hpp>
 #include <optional>
 #include <span>
+#include <string_view>
 
 // N_() : une page écrit ui::tr(N_("Files")). Le banc d'images (UNITTESTS) n'inclut pas i18n.h : ses macros
 // textdomain() et sa déclaration de gettext() se heurtent à <libintl.h>, que libstdc++ inclut avec <locale> (Catch2)
@@ -84,6 +85,8 @@ void body(Canvas &c, Rect16 r, const Skin &skin, bool disc = false);
 style::FontRole fit(Canvas &c, const Text &t, uint16_t width);
 /// Une ligne de texte dans r, qui finit par « ... » si elle ne tient pas (jamais coupée net)
 void label(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Color fg, Align_t align = Align_t::LeftCenter());
+/// Lignes que prend t en font_body dans width px (coupé comme paragraph)
+uint8_t line_count(std::string_view t, uint16_t width);
 /// Un paragraphe : le texte coupé aux espaces et aux '\n' (text::next_line) pour tenir dans la largeur de r, au plus
 /// lines lignes et ce que r tient ; s'il reste du texte, la dernière ligne finit par « ... » (un mot plus long qu'une
 /// ligne aussi). soft : la couleur des lignes après le premier '\n'. Rend les lignes peintes (comptées même hors de la
@@ -278,11 +281,17 @@ void print_image(Canvas &c, Rect16 r, Canvas::PixelFn image, const void *ctx, in
 
 // ---- Feuille (§3.6) ----
 
-enum class SheetSize : uint8_t { small, large };
-/// small : {0, 158, 480, 162} (question, échec ; couvre tout le bandeau d'état de l'écran Impression, à 158 px) ;
-/// large : {0, 114, 480, 206} (éditeur de valeur, fiche de bobine)
+/// La hauteur de la feuille, en px. small : {0, 158, 480, 162} (question, échec ; couvre tout le bandeau d'état de l'écran
+/// Impression, à 158 px) ; large : {0, 114, 480, 206} (éditeur de valeur, fiche de bobine) ; sheet_fit() : celle d'un texte court
+enum class SheetSize : uint8_t { small = 162, large = 206 };
 constexpr Rect16 sheet_rect(SheetSize s) {
-    return layout::bottom(style::screen_rect, s == SheetSize::small ? 162 : 206);
+    return layout::bottom(style::screen_rect, uint8_t(s));
+}
+/// La feuille d'un texte haut de text_h px : pas de vide entre lui et les boutons. Sous le bandeau d'état de l'écran Impression
+/// (y 184), ou small : jamais un bandeau coupé en deux
+constexpr SheetSize sheet_fit(int text_h) {
+    const int h = text_h + 3 * style::pad + style::h_button;
+    return h <= style::screen_h - 184 ? SheetSize(h) : SheetSize::small;
 }
 /// Moins pad_l à gauche et à droite, pad en haut et en bas
 constexpr Rect16 sheet_inner(SheetSize s) {

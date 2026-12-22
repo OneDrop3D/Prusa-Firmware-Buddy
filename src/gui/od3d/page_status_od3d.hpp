@@ -43,19 +43,23 @@ constexpr Rect16 status_sheet_button(uint8_t i, uint8_t n) {
     return ui::sheet_button(ui::SheetSize::small, i, n);
 }
 
-/// Une question à deux boutons (confirm, confirm_od3d.hpp) : une icône, la question en entier, les deux boutons
+/// Une question à deux boutons (confirm, confirm_od3d.hpp) : une icône, la question en entier, les deux boutons. Une
+/// question d'une ligne, ou sa 1re ligne avant '\n' : en titre ; le reste, l'explication, dessous. fit() après le texte
 struct ConfirmModel {
     static constexpr uint8_t lines = 5;
+    void fit();
     std::array<char, 256> text {}; ///< la question, traduite (210 octets au plus dans les 7 langues, valeurs comprises)
     style::Tone tone = style::Tone::neutral; ///< danger : « Oui » en rouge ; neutral : « Oui » est l'action principale
     ui::Text yes = ui::tr(N_("Yes")), no = ui::tr(N_("No")); ///< les mots des boutons
     uint8_t focus = ui::no_focus; ///< 0 : « Oui », 1 : « Non »
+    uint8_t body = 0; ///< fit() : où commence l'explication dans text, après le titre et son '\0' ; 0 : pas de titre
+    ui::SheetSize size = ui::SheetSize::small; ///< fit() : à la hauteur du texte
 };
 void draw_confirm(ui::Canvas &c, const ConfirmModel &m);
 
 /// La question : du titre jusqu'aux boutons
-constexpr Rect16 confirm_text() {
-    const Rect16 title = ui::sheet_title(ui::SheetSize::small);
+constexpr Rect16 confirm_text(ui::SheetSize s = ui::SheetSize::small) {
+    const Rect16 title = ui::sheet_title(s);
     return Rect16::fromLTRB(title.Left(), title.Top(), title.Left() + title.Width(), status_sheet_button(0, 2).Top() - style::gap);
 }
 static_assert(confirm_text().Height() >= ConfirmModel::lines * style::line_h(style::font_body));

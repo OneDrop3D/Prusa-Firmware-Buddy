@@ -245,11 +245,12 @@ ConfirmExample example_confirm(const char *question, Tone tone, uint8_t focus) {
     ui::translate(question).copyToRAM(e.m.text);
     e.m.tone = tone;
     e.m.focus = focus;
+    e.m.fit();
     return e;
 }
 
 void confirm_page(ui::Canvas &c, const ConfirmExample &e) {
-    ui::Canvas above = c.within(ui::sheet_above(ui::SheetSize::small));
+    ui::Canvas above = c.within(ui::sheet_above(e.m.size));
     print_page(above, e.under);
     draw_confirm(c, e.m);
 }
@@ -316,6 +317,7 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("impression-echec", print_page, example_print_failed(), thumb);
     banc::page("question-arreter", confirm_page, example_confirm("Are you sure to stop this printing?", Tone::danger, 1), thumb);
     banc::page("question-lancer", confirm_page, example_confirm("Clean sheet in place, front of the bed free? The bed heats up, its front is probed, then lines are printed there while the nozzle cools down step by step (8 to 12 min). Start?", Tone::neutral, 0), thumb);
+    banc::page("question-expliquee", confirm_page, example_confirm("Arr\xC3\xAAter le refroidissement lent ?\nLe plateau ne chauffe plus : la pi\xC3\xA8" "ce peut se d\xC3\xA9" "coller ou se fendre.", Tone::danger, 1), thumb);
     banc::page("question-risque", confirm_page, example_confirm("The printer restarts to install the update, as soon as it is cold. Continue?", Tone::warning, 1), thumb);
     banc::page("en-tete-repos", settings_page, example_settings({}, ui::tag_temps));
     banc::page("en-tete-occupe", settings_page, example_settings(status_of(Kind::busy, "Chargement 2 \xC2\xB7 Purge", 45), ui::tag_status));

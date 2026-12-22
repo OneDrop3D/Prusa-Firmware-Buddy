@@ -282,6 +282,14 @@ void label(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Color fg, A
     put(c, r, c.frame().chars(t), font, fg, align);
 }
 
+uint8_t line_count(std::string_view t, uint16_t width) {
+    uint8_t n = 0;
+    for (size_t at = 0; at < t.size(); ++n) {
+        at = text::next_line(t, at, width / cw(style::font_body)).next;
+    }
+    return n;
+}
+
 uint8_t paragraph(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Color fg, uint8_t lines, Align_t align, std::optional<Color> soft) {
     if (t.empty()) {
         return 0;

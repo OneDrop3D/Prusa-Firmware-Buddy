@@ -279,6 +279,21 @@ TEST_CASE("Liste de la clé : la fenêtre donnée à la tâche de fond n'est plu
     CHECK(p.state() == od3d::FolderPage::State::ready);
     CHECK(p.total() == 11);
 
+    // Un départ, une pause : rien n'est pris tant que la clé est à l'impression, puis le dossier se lit
+    fl::suspend();
+    p.open("/usb/DOSSIER", false);
+    CHECK(p.state() == od3d::FolderPage::State::reading);
+    CHECK(!fl::busy());
+    fl::suspend();
+    CHECK(p.state() == od3d::FolderPage::State::reading);
+    CHECK(!fl::busy());
+    turn();
+    CHECK(p.state() == od3d::FolderPage::State::reading);
+    CHECK(fl::busy());
+    run();
+    CHECK(p.state() == od3d::FolderPage::State::ready);
+    od3d::FolderPage::release();
+
     // Un envoi : le dossier que l'on ouvre se lit quand même ; la racine attend la fin
     etat.envoi = 1;
     ++etat.change; // le fichier qui arrive

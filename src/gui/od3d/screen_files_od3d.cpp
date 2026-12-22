@@ -441,10 +441,10 @@ bool ScreenFiles::follow_folder() {
         load(); // nouvel essai
     } else if (model.wait == FileGridModel::Wait::none && folder.failed()) {
         aim.first = -1; // la suite du dossier ne se lit pas : la page montrée reste
-    } else {
-        show_aim();
+    } else if (show_aim()) {
+        return true;
     }
-    return true;
+    return model.wait != FileGridModel::Wait::none; // la page montrée reçoit ses images pendant que la suite se lit
 }
 
 void ScreenFiles::load(bool reuse) {

@@ -110,7 +110,7 @@ void want();
 // ---- Pour thumb_prep::gui_step(), quand sa tâche de fond ne fait rien
 
 void collect(); ///< la tranche finie : une liste entière est publiée
-void suspend(); ///< départ d'une impression, clé retirée : rend les fenêtres
+void suspend(); ///< départ, pause, arrêt d'une impression : rend les fenêtres, et n'en donne plus jusqu'à next()
 bool next(bool printing); ///< y a-t-il une tranche à lire ?
 void slice(); ///< tâche de fond, seulement après next()
 

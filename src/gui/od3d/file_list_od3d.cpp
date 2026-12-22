@@ -61,6 +61,7 @@ namespace {
     Reading list; ///< la racine
     Reading *running = nullptr; ///< donné à la tâche de fond par next(), repris par collect()
     bool running_gently = false; ///< impression ou envoi en cours
+    bool suspended = false; ///< de suspend() au prochain next() : pas de fenêtre à prendre pour la rendre aussitôt
 
     size_t window_bytes(int entries) {
         return sizeof(Window) + entries * (sizeof(FileSort::Entry) + sizeof(LazyDirViewBase::Index));
@@ -312,16 +313,24 @@ void collect() {
     }
 }
 
-void suspend() {
-    list.drop();
-    if (page.busy()) {
-        page.drop();
+namespace {
+    void give_back() {
+        list.drop();
+        if (page.busy()) {
+            page.drop();
+        }
     }
+} // namespace
+
+void suspend() {
+    suspended = true;
+    give_back();
 }
 
 bool next(bool printing) {
+    suspended = false;
     if (!marlin_vars().media_inserted) {
-        suspend();
+        give_back();
         forget_list();
         failed = false;
         retry_ms = 0;
@@ -334,7 +343,7 @@ bool next(bool printing) {
     const bool upload = sending();
     if (printing || upload) {
         if (!want_ms || ticks_diff(ticks_ms(), want_ms) > wanted_ms) {
-            suspend(); // l'écran qui attendait est fermé
+            give_back(); // l'écran qui attendait est fermé
             return false;
         }
         if (ticks_diff(ticks_ms(), slice_ms) < printing_pause_ms) {
@@ -414,6 +423,9 @@ Window::Step Window::read(uint32_t us) {
 
 Window::Ptr Window::take(int entries, size_t reserve, int fewer, size_t fewer_reserve) {
     static_assert(sizeof(Window) % alignof(Entry) == 0);
+    if (suspended) {
+        return nullptr;
+    }
     if (sending()) { // la petite seulement (~2 Ko), et plus de tas laissé au réseau
         entries = fewer;
         reserve = fewer_reserve = work_reserve;

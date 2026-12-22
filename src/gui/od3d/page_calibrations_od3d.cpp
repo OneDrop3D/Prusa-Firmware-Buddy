@@ -118,7 +118,8 @@ void draw_expansion(ui::Canvas &c, const ExpansionModel &m) {
         ui::label(c, line_under(left, used, 0), m.at_250, style::font_body, style::text);
         ui::label(c, line_under(left, used, 1), m.spread, style::font_body, style::text_muted);
     }
-    const ui::Legend legend[] = { { style::curve_blue, ui::tr(N_("up")) }, { style::curve_green, ui::tr(N_("back")) }, { style::text_faint, ui::raw("Prusa") }, { style::text_strong, ui::tr(N_("line")) } };
+    // La droite ajustée (trait blanc) se comprend seule : quatre légendes ne tiennent pas, « aller » disparaissait (n° 109)
+    const ui::Legend legend[] = { { style::curve_blue, ui::tr(N_("up")) }, { style::curve_green, ui::tr(N_("back")) }, { style::text_faint, ui::raw("Prusa") } };
     well(c, expansion_well(), {}, {}, legend);
     // Les paliers sous l'axe des températures
     const Rect16 chart = expansion_chart();

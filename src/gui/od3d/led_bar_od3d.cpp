@@ -9,6 +9,7 @@
 #include <common/gcode/gcode_info.hpp>
 #include <common/marlin_vars.hpp>
 #include <feature/od3d/led_bar_math_od3d.hpp>
+#include <feature/od3d/pause_reason_od3d.hpp>
 #include <feature/od3d/store_od3d.hpp>
 #include <filament.hpp>
 #include <i18n.h>
@@ -157,6 +158,11 @@ namespace {
 
 bool shows(PhasesLoadUnload phase) {
     return enabled() && op_status::need_of(phase) == op_status::Need::none;
+}
+
+bool waits(std::optional<PhasesLoadUnload> phase) {
+    const bool asks = phase && op_status::need_of(*phase) != op_status::Need::none;
+    return (asks || pause_reason::shown() == pause_reason::Reason::mmu_silent) && enabled();
 }
 
 Frame frame(std::span<const leds::ColorRGBW, 3> prusa) {

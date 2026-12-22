@@ -11,6 +11,7 @@
 #include <option/has_od3d_ui.h>
 #if HAS_OD3D_UI()
     #include <array>
+    #include <optional>
     #include <feature/od3d/store_od3d.hpp>
     #include <feature/od3d/theme_leds_od3d.hpp>
     #include <option/has_light_dimming.h>
@@ -37,6 +38,12 @@ static StateAnimation marlin_to_anim_state() {
     if (is_warning) {
         return StateAnimation::Warning;
     }
+#if HAS_OD3D_UI()
+    // OneDrop3D (audit du 22/12, n° 148) : hors impression, l'animation de la barre s'éteignait à la question ou à l'erreur
+    if (od3d::led_bar::waits(load_unload_state ? std::optional(static_cast<PhasesLoadUnload>(load_unload_state->GetPhase())) : std::nullopt)) {
+        return StateAnimation::Warning;
+    }
+#endif
 
 #if PRINTER_IS_PRUSA_iX()
     /*

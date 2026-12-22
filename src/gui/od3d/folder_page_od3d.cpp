@@ -129,6 +129,7 @@ FolderPage::State FolderPage::open(const char *new_dir, bool reuse) {
 
 FolderPage::Step FolderPage::read() {
     const uint32_t start_us = ticks_us();
+    const usb_ahead::Slice slice(slice_us);
     Step step;
     do {
         step = window->step();

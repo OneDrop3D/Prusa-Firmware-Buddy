@@ -2274,6 +2274,12 @@ static void create_xdir (
 #define DIR_READ_FILE(dp) dir_read(dp, 0)
 #define DIR_READ_LABEL(dp) dir_read(dp, 1)
 
+/* OneDrop3D: hundreds of deleted entries in a row are read by one f_readdir() (~0.25 s). When this returns non-zero, it
+/  returns FR_LOCKED instead (never FR_TIMEOUT: unlock_fs() would keep the volume locked), and the next f_readdir() goes on
+/  from there. Overridden in src/buddy/usb_ahead_od3d.cpp. */
+__attribute__((weak)) int ff_dir_pause (void) { return 0; }
+
+
 static FRESULT dir_read (
 	DIR* dp,		/* Pointer to the directory object */
 	int vol			/* Filtered by 0:file/directory or 1:volume label */
@@ -2338,6 +2344,7 @@ static FRESULT dir_read (
 		}
 		res = dir_next(dp, 0);		/* Next entry */
 		if (res != FR_OK) break;
+		if (b == DDEM && dp->dptr % SS(fs) == 0 && ff_dir_pause()) return FR_LOCKED;	/* OneDrop3D: after a deleted entry, no LFN sequence is pending */
 	}
 
 	if (res != FR_OK) dp->sect = 0;		/* Terminate the read operation on error or EOT */

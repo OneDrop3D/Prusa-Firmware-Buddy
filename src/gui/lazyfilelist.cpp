@@ -101,6 +101,9 @@ LazyDirViewBase::Step LazyDirViewBase::step() {
         }
         return Step::more;
     }
+    if (dir && errno == EAGAIN) {
+        return Step::more; // OneDrop3D : arrêté au milieu d'une suite de fichiers effacés (usb_ahead::Slice)
+    }
 
     const bool ok = dir && errno == 0;
     dir = {};

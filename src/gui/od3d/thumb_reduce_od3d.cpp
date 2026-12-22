@@ -180,7 +180,7 @@ namespace thumb {
 ThumbReducer::Step ThumbReducer::step() {
     if (!opened) {
         uint16_t w = 0, h = 0;
-        if (!runs.open(w, h) || w != thumb::source_w || h != thumb::source_h) {
+        if (!runs.open(w, h) || w != thumb::source_columns || h != thumb::source_lines) {
             return Step::no_image;
         }
         opened = true;

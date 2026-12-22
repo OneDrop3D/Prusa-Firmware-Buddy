@@ -84,7 +84,7 @@ ThumbSource::Step ThumbSource::image(ThumbSize size, uint32_t us, Sink &out) {
         if (binary) {
             common(gcode).set_read_buffer(seek_buffer);
         }
-        AbstractByteReader *qoi = gcode->stream_thumbnail_start(thumb::source_w, thumb::source_h, IGcodeReader::ImgType::QOI);
+        AbstractByteReader *qoi = gcode->stream_thumbnail_start(thumb::source_columns, thumb::source_lines, IGcodeReader::ImgType::QOI);
         if (!qoi) {
             // Le lecteur ne distingue pas une vignette absente d'une clé retirée : le début du fichier se relit-il ?
             reading = Reading::nothing;

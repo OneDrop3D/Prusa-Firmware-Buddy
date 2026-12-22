@@ -1,6 +1,8 @@
 /// @file
 #pragma once
 
+#include <array>
+
 #include <gui/basic_screen_menu.hpp>
 #include <gui/MItem_menus.hpp>
 #include <gui/MItem_network.hpp>
@@ -47,4 +49,14 @@ using ScreenMenuNetworkBase = BasicScreenMenu<
 class ScreenMenuNetwork final : public ScreenMenuNetworkBase {
 public:
     ScreenMenuNetwork();
+
+#if HAS_OD3D_UI()
+protected:
+    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
+
+private:
+    void show_state(); ///< OneDrop3D : l'adresse, PrusaLink et Connect activés ou non, sans ouvrir
+
+    std::array<char, 64> address {};
+#endif
 };

@@ -79,7 +79,7 @@ void MI_TOUCH_CLICK::OnChange(size_t) {
 }
 
 void MI_TOUCH_CLICK::Loop() {
-    set_enabled(us::level(od3d_store().od3d_ui_sounds.get()) != us::Level::off);
+    enable_or_say(*this, us::level(od3d_store().od3d_ui_sounds.get()) != us::Level::off, turn_on_above);
 }
 
 // Ce que fait chaque mode, d'après sound.cpp : en Silencieux, seules les erreurs graves sonnent encore (critical_alert,
@@ -138,7 +138,7 @@ MI_BOOT_IMAGE_IMPORT::MI_BOOT_IMAGE_IMPORT()
     : IWindowMenuItem(_("Import from USB drive"), &img::folder_full_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_BOOT_IMAGE_IMPORT::click(IWindowMenu &) {
-    if (!confirm(_("Import OD3D_IMG.QOI from the USB drive? It takes a few seconds; the screen does not move meanwhile."))) {
+    if (!confirm(_("Import the startup image?\nOD3D_IMG.QOI takes a few seconds; the screen does not move meanwhile."), style::Tone::neutral, ui::tr(N_("Import")), ui::tr(N_("Not now")))) {
         return;
     }
     const bi::Check c = bi::import_from_usb(); // tâche de l'interface, quelques secondes (comme une capture d'écran)
@@ -173,7 +173,7 @@ void MI_BOOT_IMAGE_RESET::click(IWindowMenu &) {
         MsgBoxInfo(_("No custom startup image: the printer shows the theme image, or the Prusa screen with the Classic theme."), Responses_Ok);
         return;
     }
-    if (!confirm(_("Remove your startup image? The printer shows the theme image again, or the Prusa screen with the Classic theme."), style::Tone::danger)) {
+    if (!confirm(_("Remove your startup image?\nThe theme image comes back, or the Prusa screen with the Classic theme."), style::Tone::danger, ui::tr(N_("Remove the image")), ui::tr(N_("Keep the image")))) {
         return;
     }
     if (!bi::remove()) {

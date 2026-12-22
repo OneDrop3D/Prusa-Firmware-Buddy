@@ -183,7 +183,7 @@ class ScreenSetDisplay final : public BasicScreenMenu<MI_SECTION<N_("Appearance"
                                    MI_LCD_BRIGHTNESS,
 #endif
 #if HAS_LIGHT_DIMMING()
-                                   MI_LCD_DIMMING_ENABLE, MI_LIGHTS_DIMMING_MODE, // REG-7 : la gradation de l'écran dépend de celle des lumières, ici aussi
+                                   MI_LIGHTS_DIMMING_MODE, MI_LCD_DIMMING_ENABLE, // REG-7 : la gradation de l'écran dépend de celle des lumières, donc sous elle
 #endif
                                    MI_SECTION<N_("Use")>, MI_SLEEP, MI_TIMEOUT,
 #if HAS_TOUCH()
@@ -250,7 +250,7 @@ private:
     explicit ScreenSettings(std::index_sequence<I...>);
 
     void lock(); ///< revue de UI-32 : Matériel et Système éteints pendant une impression
-    void refresh_network(); ///< REGL-14 : le bloc Réseau suit la connexion
+    void refresh_states(); ///< REGL-14 : les blocs Réseau et Système suivent la connexion et la recherche de mise à jour
 
     Header header;
     SettingsModel model;

@@ -75,10 +75,10 @@ using MI_BOARD_INFO
     = MI_SCREEN<N_("Board Info"), class ScreenMenuBoardInfo>;
 
 using MI_VERSION_INFO
-    = MI_SCREEN<N_("Version Info"), class ScreenMenuVersionInfo>;
+    = MI_SCREEN<N_("Version Info"), class ScreenMenuVersionInfo, &img::cpu_16x16>;
 
 using MI_SENSOR_INFO
-    = MI_SCREEN<N_("Sensor Info"), class ScreenMenuSensorInfo>;
+    = MI_SCREEN<N_("Sensor Info"), class ScreenMenuSensorInfo, &img::temperature_16x16>;
 
 using MI_FAIL_STAT
     = MI_SCREEN<N_("Fail Stats"), class ScreenMenuFailStat>;
@@ -110,7 +110,7 @@ using MI_PRUSA_CONNECT
     = MI_SCREEN<N_("Prusa Connect"), class ScreenMenuConnect, &img::connect_16x16>;
 
 using MI_PRUSALINK
-    = MI_SCREEN<N_("PrusaLink"), class ScreenMenuPrusaLink>;
+    = MI_SCREEN<N_("PrusaLink"), class ScreenMenuPrusaLink, &img::display_16x16>;
 
 using MI_USER_INTERFACE
     = MI_SCREEN<N_("User Interface"), class ScreenMenuUserInterface>;
@@ -122,7 +122,7 @@ using MI_NETWORK
     = MI_SCREEN<N_("Network"), class ScreenMenuNetwork>;
 
 using MI_NETWORK_STATUS
-    = MI_SCREEN<N_("Network Status"), class ScreenMenuNetworkStatus>;
+    = MI_SCREEN<N_("Network Status"), class ScreenMenuNetworkStatus, &img::info_16x16>;
 
 using MI_HARDWARE
     = MI_SCREEN<N_("Hardware"), class ScreenMenuHardware>;
@@ -147,7 +147,7 @@ using MI_INFO
     = MI_SCREEN<N_("Info"), class ScreenMenuInfo>;
 
 using MI_OPEN_FACTORY_RESET
-    = MI_SCREEN<N_("Factory Reset"), class ScreenFactoryReset>;
+    = MI_SCREEN<N_("Factory Reset"), class ScreenFactoryReset, &img::warning_16x16>;
 
 using MI_INPUT_SHAPER
     = MI_SCREEN<N_("Input Shaper"), class ScreenMenuInputShaper>;
@@ -207,7 +207,7 @@ using MI_PHASE_STEPPING_SCREEN
 #if HAS_FILAMENT_SENSORS_MENU()
 
 using MI_FILAMENT_SENSORS
-    = MI_SCREEN<N_("Filament Sensors"), class ScreenMenuFilamentSensors>;
+    = MI_SCREEN<N_("Filament Sensors"), class ScreenMenuFilamentSensors, &img::filament_sensor_17x16>;
 #endif
 
 #if HAS_SELFTEST()
@@ -243,7 +243,7 @@ public:
 };
 
 #if HAS_CHAMBER_FILTRATION_API()
-using MI_CHAMBER_FILTRATION = MI_SCREEN<N_("Chamber Filtration"), class ScreenChamberFiltration>;
+using MI_CHAMBER_FILTRATION = MI_SCREEN<N_("Chamber Filtration"), class ScreenChamberFiltration, &img::fan_16x16>;
 #endif
 
 #if HAS_MMU2()

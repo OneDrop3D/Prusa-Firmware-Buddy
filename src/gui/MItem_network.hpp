@@ -5,6 +5,7 @@
 #include <i18n.h>
 #include <wui_api.h>
 #include <option/has_esp.h>
+#include <option/has_od3d_ui.h>
 
 struct NetDeviceID {
 
@@ -60,6 +61,9 @@ public:
     MI_WIFI_SETUP();
 
 protected:
+    #if HAS_OD3D_UI()
+    void Loop() override;
+    #endif
     void click(IWindowMenu &window_menu) override;
 };
 

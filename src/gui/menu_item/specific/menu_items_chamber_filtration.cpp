@@ -7,6 +7,10 @@
 
 #include <screen_change_filter.hpp>
 #include <ScreenHandler.hpp>
+#include <option/has_od3d_ui.h>
+#if HAS_OD3D_UI()
+    #include <gui/od3d/menu_od3d.hpp>
+#endif
 #include <option/xl_enclosure_support.h>
 
 using namespace buddy;
@@ -60,7 +64,11 @@ void MI_CHAMBER_PRINT_FILTRATION_POWER::OnClick() {
 }
 
 void MI_CHAMBER_PRINT_FILTRATION_POWER::Loop() {
+#if HAS_OD3D_UI()
+    od3d::enable_or_say(*this, config_store().chamber_print_filtration_enable.get(), od3d::turn_on_above); // OneDrop3D : la ligne dit pourquoi
+#else
     set_enabled(config_store().chamber_print_filtration_enable.get());
+#endif
 }
 
 // MI_CHAMBER_POST_PRINT_FILTRATION
@@ -89,7 +97,11 @@ void MI_CHAMBER_POST_PRINT_FILTRATION_POWER::OnClick() {
 }
 
 void MI_CHAMBER_POST_PRINT_FILTRATION_POWER::Loop() {
+#if HAS_OD3D_UI()
+    od3d::enable_or_say(*this, config_store().chamber_post_print_filtration_enable.get(), od3d::turn_on_above);
+#else
     set_enabled(config_store().chamber_post_print_filtration_enable.get());
+#endif
 }
 
 // MI_CHAMBER_POST_PRINT_FILTRATION_DURATION
@@ -108,7 +120,11 @@ void MI_CHAMBER_POST_PRINT_FILTRATION_DURATION::OnClick() {
 }
 
 void MI_CHAMBER_POST_PRINT_FILTRATION_DURATION::Loop() {
+#if HAS_OD3D_UI()
+    od3d::enable_or_say(*this, config_store().chamber_post_print_filtration_enable.get(), od3d::turn_on_above);
+#else
     set_enabled(config_store().chamber_post_print_filtration_enable.get());
+#endif
 }
 
 // MI_CHAMBER_ALWAYS_FILTER

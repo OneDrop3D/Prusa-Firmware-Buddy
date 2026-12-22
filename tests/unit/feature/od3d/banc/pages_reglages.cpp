@@ -41,17 +41,18 @@ SettingsModel example_settings() {
     SettingsModel m { .chrome = chrome_of(ui::tr(N_("Settings"))), .count = 12 };
     m.blocks = { {
         { &img::wizard_16x16, &style::tile_motion, ui::tr(N_("Tuning")), ui::raw("2 \xC3\xA0 faire"), Tone::warning },
-        { &img::print_16x16, &style::tile_heat, ui::tr(N_("Printing")), ui::tr(N_("Functions")) },
-        { &img::spool_16x16, &style::tile_filament, ui::tr(N_("Filament")), ui::tr(N_("Presets")) },
+        { &img::print_16x16, &style::tile_heat, ui::tr(N_("Printing")), ui::tr(N_("Plate, speed")) },
+        { &img::spool_16x16, &style::tile_filament, ui::tr(N_("Filament")), ui::tr(N_("Materials")) },
         { &img::finda_16x16, &style::tile_filament, ui::raw("MMU"), ui::tr(N_("Enabled")) },
         { &img::nozzle_16x16, &style::tile_motion, ui::tr(N_("Hardware")), ui::tr(N_("Head, nozzle")) },
         { &img::enclosure_16x16, &style::tile_heat, ui::tr(N_("Chamber")), ui::tr(N_("Air, lights")) },
         { &img::display_16x16, &style::tile, ui::tr(N_("Display")), ui::raw("L\xC3\xA9gende") },
         { &img::music_16x16, &style::tile, ui::tr(N_("Sound")), ui::tr(N_("Silent")) },
         { &img::lan_16x16, &style::tile_network, ui::tr(N_("Network")), ui::raw("Ethernet") },
-        { &img::language_16x16, &style::tile_network, ui::tr(N_("Language")), ui::raw("Fran\xC3\xA7" "ais") },
-        { &img::settings_16x16, &style::tile, ui::tr(N_("System")), ui::tr(N_("Diagnostics")) },
-        { &img::info_16x16, &style::tile, ui::tr(N_("Info")), ui::raw("9.1.0") },
+        { &img::language_16x16, &style::tile_network, ui::tr(N_("Language")), ui::raw("Fran\xC3\xA7"
+                                                                                      "ais") },
+        { &img::settings_16x16, &style::tile, ui::tr(N_("System")), ui::tr(N_("To install")), Tone::warning },
+        { &img::info_16x16, &style::tile, ui::tr(N_("Info")), ui::raw("9.2.1.58") },
     } };
     m.chrome.focus = 1;
     return m;
@@ -106,6 +107,15 @@ ui::ListItem line(const img::Resource *icon, Color tile, const char *label, cons
     return { .kind = Kind::row, .row = { .icon = icon, .tile = tile, .label = ui::raw(label), .value = value ? ui::raw(value) : ui::Text {}, .accessory = acc } };
 }
 
+/// La même avec le vrai texte (msgid) ; no_icon : une liste sans tuiles, comme menu_od3d.cpp la décrit quand moins de la moitié de
+/// ses lignes ont une icône à elles
+ui::ListItem real(const img::Resource *icon, Color tile, const char *msgid, const char *value = nullptr, ui::Accessory acc = ui::Accessory::none) {
+    ui::ListItem it = line(icon, tile, "", value, acc);
+    it.row.label = ui::tr(msgid);
+    return it;
+}
+constexpr const img::Resource *no_icon = nullptr;
+
 void list_page(ui::Canvas &c, const ExampleList &l) {
     c.background(ui::Ground::page);
     const ui::ListSpec spec = l.spec();
@@ -114,33 +124,162 @@ void list_page(ui::Canvas &c, const ExampleList &l) {
     ui::tab_bar(c, l.chrome); // rien sans onglets (dialogue de choix)
 }
 
-/// Réglages › Impression : trois sections, 13 places, défile
+/// Réglages › Impression : quatre sections, 18 places, défile
 ExampleList example_printing() {
-    ExampleList l { .chrome = chrome_of(ui::tr(N_("Printing"))) };
+    using A = ui::Accessory;
+    ExampleList l { .chrome = chrome_of(ui::tr(N_("Print jobs"))) };
     const Color heat = style::tile_heat;
     l.items = {
         title(ui::tr(N_("At start"))),
-        line(&img::heatbed_16x16, heat, "Plateau\nPrusa, Bambu 257 mm, CryoGrip", nullptr, ui::Accessory::chevron),
-        line(&img::heatbed_16x16, heat, "Absorption du plateau\nCoup\xC3\xA9" "e : rapide, 1re couche in\xC3\xA9" "gale", nullptr, ui::Accessory::toggle_on),
-        line(&img::nozzle_16x16, heat, "Stabilisation de la buse\nCoup\xC3\xA9" "e : pas de pause de 5 s", nullptr, ui::Accessory::toggle_off),
-        line(&img::heatbed_16x16, heat, "R\xC3\xA9utiliser le maillage\nModifiable avant chaque impression", "24 h max"),
-        line(&img::heatbed_16x16, heat, "Refaire le maillage\nPalpage complet \xC3\xA0 la prochaine impression"),
+        real(&img::heatbed_16x16, heat, N_("Build plate\nPrusa, Bambu 257 mm, CryoGrip"), nullptr, A::chevron),
+        real(&img::heatbed_16x16, heat, N_("Bed heat soak\nOff: faster, uneven 1st layer"), nullptr, A::toggle_on),
+        real(&img::nozzle_16x16, heat, N_("Nozzle settle wait\nOff: no pause at each heat-up"), nullptr, A::toggle_off),
+        real(&img::heatbed_16x16, heat, N_("Reuse bed mesh\nCan be changed before each print"), "[24 h max]"),
+        real(&img::heatbed_16x16, heat, N_("Redo bed mesh\nFull probing at the next print")),
+        real(&img::calibrate_white_16x16, style::tile_motion, N_("Pen holder mounted\nThe printer allows for its weight"), nullptr, A::toggle_off),
+        real(&img::print_16x16, style::tile, N_("3D prints with pen holder\nTurn off if it touches on the right"), nullptr, A::toggle_on),
         title(ui::tr(N_("While printing"))),
-        line(&img::nozzle_16x16, heat, "Temp\xC3\xA9rature de la buse", nullptr, ui::Accessory::chevron),
-        line(&img::fan_16x16, heat, "Avance du ventilateur", "0.4 s"),
-        line(&img::print_16x16, style::tile, "Reprise propre", nullptr, ui::Accessory::chevron),
+        real(&img::temperature_16x16, heat, N_("Nozzle temperature\nExpansion, PID or MPC control"), nullptr, A::chevron),
+        real(&img::fan_16x16, heat, N_("Fan lead\nPrint fan speeds up to 1 s early"), "0.4 s"),
+        real(&img::print_16x16, style::tile, N_("Clean resume\nPrime inside the infill first"), nullptr, A::chevron),
+        title(ui::tr(N_("Unlock the printer"))),
+        real(&img::print_16x16, style::tile, N_("Speed limits\nTop speed allowed"), "[Normal (Prusa)]"),
         title(ui::tr(N_("Prusa functions"))),
-        line(&img::settings_16x16, style::tile, "Fonctions de l'imprimante", nullptr, ui::Accessory::chevron),
+        real(&img::settings_16x16, style::tile, N_("Printer functions\nStealth mode, sensors, alerts, crashes"), nullptr, A::chevron),
     };
     l.focus = 3;
     return l;
 }
 
-/// La même, défilée jusqu'en bas : le titre « Pendant l'impression » en haut, la dernière carte entière
+/// La même, défilée jusqu'en bas
 ExampleList example_printing_end() {
     ExampleList l = example_printing();
-    l.first = 6;
-    l.focus = 9;
+    l.first = 11;
+    l.focus = 13;
+    return l;
+}
+
+/// La même pendant une impression, au milieu : la ligne éteinte montre sa raison à la place de l'explication
+ExampleList example_printing_locked() {
+    ExampleList l = example_printing();
+    l.first = 5;
+    l.focus = 7;
+    l.items[6] = line(&img::calibrate_white_16x16, style::tile_motion, "Porte-stylo mont\xC3\xA9\nIndisponible : impression en cours", nullptr, ui::Accessory::toggle_off);
+    l.items[6].state.disabled = true;
+    return l;
+}
+
+/// Réglages › Réseau : l'adresse, PrusaLink et Connect sans les ouvrir
+ExampleList example_network() {
+    using A = ui::Accessory;
+    ExampleList l { .chrome = chrome_of(ui::tr(N_("Network"))) };
+    const Color net = style::tile_network;
+    l.items = {
+        title(ui::tr(N_("Connection"))),
+        real(&img::transfer_icon_16x16, style::tile, N_("Active Interface"), "<Ethernet>"),
+        line(&img::info_16x16, style::tile, "\xC3\x89tat du r\xC3\xA9seau\nAdresse 192.168.1.20", nullptr, A::chevron),
+        real(&img::wifi_16x16, net, N_("Wi-Fi"), nullptr, A::chevron),
+        real(&img::lan_16x16, net, N_("Ethernet"), nullptr, A::chevron),
+        title(ui::tr(N_("Services"))),
+        real(&img::connect_16x16, net, N_("Prusa Connect\nOff: follow it over the internet"), nullptr, A::chevron),
+        real(&img::display_16x16, style::tile, N_("PrusaLink\nOn: web page on your network"), nullptr, A::chevron),
+        real(&img::connect_16x16, net, N_("Pair PrintForge\n6-digit code to pair PrintForge")),
+    };
+    l.focus = 2;
+    return l;
+}
+
+ExampleList example_network_end() {
+    ExampleList l = example_network();
+    l.first = 4;
+    l.focus = 7;
+    return l;
+}
+
+/// Réglages › Système
+ExampleList example_system() {
+    using A = ui::Accessory;
+    ExampleList l { .chrome = chrome_of(ui::tr(N_("System"))) };
+    l.items = {
+        line(&img::cycle_16x16, style::tile_motion, "Mise \xC3\xA0 jour\nVersion 9.2.1.60 \xC3\xA0 installer", nullptr, A::chevron),
+        real(&img::folder_full_16x16, style::tile, N_("Load Settings From File")),
+        real(&img::selftest_16x16, style::tile_motion, N_("Diagnostics\nLogs, crash dump, metrics (support)"), nullptr, A::chevron),
+        real(&img::padlock_16x16, style::tile, N_("Encryption"), nullptr, A::chevron),
+        real(&img::warning_16x16, style::tile, N_("Factory Reset"), nullptr, A::chevron),
+    };
+    l.focus = 0;
+    return l;
+}
+
+/// Réglages › Système › Mise à jour : ce qu'on vient faire d'abord
+ExampleList example_update() {
+    using A = ui::Accessory;
+    ExampleList l { .chrome = chrome_of(ui::tr(N_("Update"))) };
+    l.items = {
+        line(&img::lan_16x16, style::tile_network, "Chercher maintenant\n\xC3\x80 jour : version 9.2.1.58"),
+        real(&img::cycle_16x16, style::tile_motion, N_("Automatic updates\nInstalled when idle and cold"), nullptr, A::toggle_on),
+        real(&img::warning_16x16, style::tile, N_("Beta versions\nNewer, less tested"), nullptr, A::toggle_off),
+    };
+    l.focus = 0;
+    return l;
+}
+
+/// Réglages › Info
+ExampleList example_info() {
+    using A = ui::Accessory;
+    ExampleList l { .chrome = chrome_of(ui::tr(N_("Info"))) };
+    l.items = {
+        real(&img::metrics_16x16, style::tile, N_("Print Statistics"), nullptr, A::chevron),
+        real(&img::info_16x16, style::tile, N_("Network Status"), nullptr, A::chevron),
+        real(&img::temperature_16x16, style::tile_heat, N_("Sensor Info"), nullptr, A::chevron),
+        real(&img::settings_16x16 /* cpu_16x16 sur l.imprimante, pas dans le banc */, style::tile, N_("Version Info"), nullptr, A::chevron),
+        real(&img::question_16x16, style::tile, N_("Firmware Update"), nullptr, A::chevron),
+    };
+    l.focus = 0;
+    return l;
+}
+
+/// Impression › Fonctions de l'imprimante : aucune icône à elles, donc pas de tuiles
+ExampleList example_functions(int first) {
+    using A = ui::Accessory;
+    ExampleList l { .chrome = chrome_of(ui::raw("Fonctions Prusa")) };
+    const Color t = style::tile;
+    l.items = {
+        title(ui::tr(N_("Machine"))),
+        real(no_icon, t, N_("Stealth Mode"), nullptr, A::toggle_off),
+        title(ui::tr(N_("Filament"))),
+        real(no_icon, t, N_("Filament Autoloading"), nullptr, A::toggle_on),
+        real(no_icon, t, N_("Nozzle Cleaning Retraction"), nullptr, A::toggle_on),
+        real(no_icon, t, N_("Stuck Filament Detection"), nullptr, A::toggle_on),
+        title(ui::tr(N_("Printer alerts"))),
+        real(no_icon, t, N_("Runout Reaction"), "<Tout de suite>"),
+        real(no_icon, t, N_("G-Code Checks"), nullptr, A::chevron),
+        real(no_icon, t, N_("Verify GCode"), nullptr, A::toggle_on),
+        real(no_icon, t, N_("Fan Check"), nullptr, A::toggle_on),
+    };
+    l.first = first;
+    l.focus = first + 1;
+    return l;
+}
+
+/// Réglages › Écran
+ExampleList example_display() {
+    using A = ui::Accessory;
+    ExampleList l { .chrome = chrome_of(ui::tr(N_("Display"))) };
+    const Color t = style::tile;
+    l.items = {
+        title(ui::tr(N_("Appearance"))),
+        real(no_icon, t, N_("Theme"), nullptr, A::chevron),
+        real(no_icon, t, N_("Display Brightness"), "100 %"),
+        real(no_icon, t, N_("Lights Dimming"), "<Jamais>"),
+        real(no_icon, t, N_("Display Dimming"), nullptr, A::toggle_off),
+        title(ui::tr(N_("Use"))),
+        real(no_icon, t, N_("Sleep mode\nScreen, lights, heaters, motors"), nullptr, A::chevron),
+    };
+    l.items[4].row.label = ui::raw("Assombrir aussi l'\xC3\xA9"
+                                   "cran\nActivez d'abord le r\xC3\xA9glage au-dessus");
+    l.items[4].state.disabled = true;
+    l.focus = 1;
     return l;
 }
 
@@ -282,6 +421,15 @@ TEST_CASE("od3d banc: settings family (T102)") {
     banc::page("reglages-sans-mmu", settings_page, no_mmu);
     banc::page("liste-sections", list_page, example_printing());
     banc::page("liste-sections-bas", list_page, example_printing_end());
+    banc::page("liste-grisee", list_page, example_printing_locked());
+    banc::page("liste-reseau", list_page, example_network());
+    banc::page("liste-reseau-bas", list_page, example_network_end());
+    banc::page("liste-systeme", list_page, example_system());
+    banc::page("liste-mise-a-jour", list_page, example_update());
+    banc::page("liste-info", list_page, example_info());
+    banc::page("liste-fonctions", list_page, example_functions(0));
+    banc::page("liste-fonctions-bas", list_page, example_functions(5));
+    banc::page("liste-ecran", list_page, example_display());
     banc::page("liste-veille", list_page, example_sleep());
     banc::page("liste-courte", list_page, example_plate());
     banc::page("liste-6-lignes", list_page, example_chamber());
@@ -309,7 +457,10 @@ TEST_CASE("od3d banc: settings while printing (UI-32, revue)") {
     const SettingsModel idle = example_settings();
     SettingsModel printing = idle;
     constexpr uint8_t hardware = 4, system = 10;
-    printing.blocks[hardware].enabled = printing.blocks[system].enabled = false;
+    for (const uint8_t b : { hardware, system }) {
+        printing.blocks[b].enabled = false;
+        printing.blocks[b].state = ui::tr(N_("Later"));
+    }
     banc::page("reglages-impression", settings_page, printing);
     banc::only_changes(settings_page, idle, printing, { style::with_ring(settings_block(hardware)), style::with_ring(settings_block(system)) });
 }

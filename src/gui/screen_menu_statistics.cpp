@@ -198,5 +198,5 @@ static constexpr screen_menu_virtual::Configuration statistics_configuration {
 } // namespace
 
 MI_STATISTICS::MI_STATISTICS()
-    : MI_SCREEN_BASE(ScreenFactory::ScreenWithArg<ScreenMenuVirtual>(&statistics_configuration), N_("Print Statistics")) {
+    : MI_SCREEN_BASE(ScreenFactory::ScreenWithArg<ScreenMenuVirtual>(&statistics_configuration), N_("Print Statistics"), &img::metrics_16x16) {
 }

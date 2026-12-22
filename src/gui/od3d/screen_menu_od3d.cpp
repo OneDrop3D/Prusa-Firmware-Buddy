@@ -46,7 +46,10 @@ void MI_ADVANCED_CALIB::click(IWindowMenu &) {
 
 ScreenMenuAdvancedCalib::ScreenMenuAdvancedCalib()
     : BasicScreenMenu(_("Advanced calib.")) {
+    // Les menus de Prusa par ce qu'ils règlent, avec les mots des calibrations essentielles
+    Item<MI_INPUT_SHAPER>().SetLabel(_("Ringing on prints\nInput shaper filters, on or off"));
 #if HAS_PHASE_STEPPING()
+    Item<MI_PHASE_STEPPING_SCREEN>().SetLabel(_("Motor vibrations\nPhase stepping: back to Prusa"));
     lock_while_printing(Item<MI_PHASE_STEPPING_SCREEN>());
 #endif
 }
@@ -314,7 +317,7 @@ ScreenNozzleTemperature::ScreenNozzleTemperature()
 
 // Les relais sont lus au départ de chaque impression : un changement vaut pour la suivante.
 MI_SPOOL_JOIN::MI_SPOOL_JOIN()
-    : WI_ICON_SWITCH_OFF_ON_t(od3d_store().od3d_spool_join.get(), _("Automatic join\nSame material and color, or rules below"), &img::cycle_16x16) {}
+    : WI_ICON_SWITCH_OFF_ON_t(od3d_store().od3d_spool_join.get(), _("Automatic join\nSame material and same color"), &img::cycle_16x16) {}
 
 void MI_SPOOL_JOIN::OnChange(size_t) {
     od3d_store().od3d_spool_join.set(value());

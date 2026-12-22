@@ -9,8 +9,10 @@
 
 #include <algorithm>
 #include <array>
+#include <cstring>
 #include <iterator>
 #include <optional>
+#include <span>
 #include <i_window_menu_item.hpp>
 #include <img_resources.hpp>
 #include <language_eeprom.hpp>
@@ -97,6 +99,8 @@ namespace {
         IWindowMenuItem *next; ///< la ligne coupée en bas, s'il y en a une
         int selected; ///< MenuListBase::selected
         int pressed; ///< ligne sous le doigt, éclairée ; -1 : aucune
+        bool icons; ///< au moins la moitié des lignes ont leur icône ; sinon aucune tuile (le même engrenage partout n'aide pas)
+        std::span<char> text; ///< le libellé d'une ligne éteinte avec sa raison, refait à chaque place
     };
 
     IWindowMenuItem *item_of(const ListView &v, int place) {
@@ -106,6 +110,34 @@ namespace {
     bool section_at(IWindowMenu &menu, int index) {
         const IWindowMenuItem *i = index >= 0 && index < menu.item_count() ? menu.item_at(index) : nullptr;
         return i && MI_SECTION_BASE::is_section(*i);
+    }
+
+    /// REGL-15 : lignes éteintes par enable_or_say (adresses, jamais lues) et leur raison ; les autres disent ui::why::other.
+    /// Oubliées à chaque nouvelle liste (BindContainer) : une ligne détruite ne prête pas sa raison à une autre à la même
+    /// adresse ; celles de la liste reviennent à leur LOOP
+    struct Locked {
+        const IWindowMenuItem *item = nullptr;
+        const char *why = nullptr;
+    };
+    std::array<Locked, 16> locked {};
+    uint8_t next_locked = 0;
+
+    /// Une ligne éteinte montre sa raison à la place de l'explication, sans attendre qu'on la touche ; faux sans raison donnée
+    bool label_with_reason(const IWindowMenuItem &item, std::span<char> out) {
+        const auto lock = std::ranges::find(locked, &item, &Locked::item);
+        if (item.IsEnabled() || lock == locked.end()) {
+            return false;
+        }
+        item.GetLabel().copyToRAM(out.data(), out.size());
+        const size_t title = strcspn(out.data(), "\n");
+        if (title + 2 >= out.size()) {
+            return false;
+        }
+        out[title] = '\n';
+        char *const reason = &out[title + 1];
+        _(lock->why).copyToRAM(reason, out.size() - title - 1);
+        std::replace(reason, reason + strlen(reason), '\n', ' '); // écrite sur deux lignes pour l'en-tête
+        return true;
     }
 
     /// La place place telle que ui::list la dessine : titre de section, note, ou ligne (une carte par groupe de lignes :
@@ -125,16 +157,19 @@ namespace {
             return;
         }
         if (!icon) {
-            icon = &img::settings_16x16;
+            icon = v.selected == MenuListBase::no_choice ? &img::settings_16x16 : nullptr; // un choix : le même engrenage à chaque ligne ne disait rien
         } else if (icon == &img::folder_up_16x16) {
             icon = &img::arrow_left_16x16; // « ‹ Retour » : la flèche de l'en-tête
+        }
+        if (icon == &img::settings_16x16 && !v.icons) {
+            icon = nullptr;
         }
         const bool cut = place >= v.count; // sa valeur n'est pas peinte
         out.kind = ListKind::row;
         out.row = {
             .icon = icon,
             .tile = tile_color(icon),
-            .label = ui::of(item->GetLabel()),
+            .label = label_with_reason(*item, v.text) ? ui::raw(v.text.data()) : ui::of(item->GetLabel()),
             .value_w = cut ? uint16_t(0) : uint16_t(value_rect(*item, layout::list_row(v.rect, v.pitch, place)).Width()),
             .edited = item->is_edited(),
             .selected = v.first + place == v.selected,
@@ -150,16 +185,6 @@ namespace {
         c.background(ui::Ground::page);
         ui::list(c, *static_cast<const ui::ListSpec *>(spec));
     }
-
-    /// REGL-15 : lignes éteintes par enable_or_say (adresses, jamais lues) et leur raison ; les autres disent ui::why::other.
-    /// Oubliées à chaque nouvelle liste (BindContainer) : une ligne détruite ne prête pas sa raison à une autre à la même
-    /// adresse ; celles de la liste reviennent à leur LOOP
-    struct Locked {
-        const IWindowMenuItem *item = nullptr;
-        const char *why = nullptr;
-    };
-    std::array<Locked, 16> locked {};
-    uint8_t next_locked = 0;
 
 } // namespace
 
@@ -212,7 +237,15 @@ void MenuListBase::draw() {
     const uint8_t rows = count + (next ? 1 : 0);
     const bool all = IsInvalid() || menu.IsInvalid() || drawn_rows != rows;
 
-    const ListView view { &menu, rect, pitch, first, count, next, selected, pressed };
+    int own_icons = 0; // moins les lignes sans icône
+    for (int i = 0; i < menu.item_count(); ++i) {
+        const IWindowMenuItem *item = menu.item_at(i); // nul hors de l'écran dans une liste virtuelle
+        if (item && !MI_SECTION_BASE::is_section(*item)) {
+            own_icons += ItemAccess::icon(*item) ? 1 : -1;
+        }
+    }
+    std::array<char, 96> text; // un titre et une raison
+    const ListView view { &menu, rect, pitch, first, count, next, selected, pressed, own_icons >= 0, text };
     const ui::ListSpec spec { .rect = rect, .pitch = pitch, .places = rows, .count = menu.item_count(), .first = first, .shown = menu.max_items_on_screen_count(), .item = describe, .ctx = &view };
 
     // La liste entière, ou les lignes changées (la molette : la ligne quittée et la ligne atteinte) ; une valeur seule : sa

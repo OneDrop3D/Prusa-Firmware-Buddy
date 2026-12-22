@@ -350,6 +350,9 @@ namespace {
             }
             if (info.kind == Kind::leds) {
                 t = { .kind = TileKind::tool, .title = ui::tr(N_("Theme LEDs")), .accessory = leds_toggle() };
+                if (themes_place(themes_tile(uint8_t(i), m.count)) == ThemesPlace::row) {
+                    t.subtitle = ui::tr(N_("The bar below the screen takes its colors")); // la place n'existe que sur toute la largeur
+                }
                 continue;
             }
             t.kind = list ? TileKind::theme : TileKind::category;
@@ -367,7 +370,7 @@ namespace {
 
     /// L'importation se fait dans la tâche de l'interface : l'écran le dit avant de se figer (audit du 22/12, n° 151)
     bool import_wanted() {
-        return confirm(_("Import? This can take a minute. Please wait: the screen does not move meanwhile."));
+        return confirm(_("Import from the USB drive?\nThis can take a minute: the screen does not move meanwhile."), style::Tone::neutral, ui::tr(N_("Import")), ui::tr(N_("Not now")));
     }
 
     /// Copie le fichier de la clé dans la flash externe, puis le range ; rend l'erreur
@@ -654,7 +657,7 @@ void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *par
             // Comme le réseau : pas le thème en place pendant une impression ; la raison, pas « un autre thème
             // s'enregistre » (audit du 22/12, n° 63). L'importation, elle, est éteinte (n° 61)
             MsgBoxInfo(_("Not while printing."), Responses_Ok);
-        } else if (confirm(_("Delete this theme from the printer?"), style::Tone::danger)) {
+        } else if (confirm(_("Delete this theme from the printer?"), style::Tone::danger, ui::tr(N_("Delete the theme")), ui::tr(N_("Keep the theme")))) {
             // Classique d'abord : le fichier n'est plus lu quand il est retiré. Puis retour aux catégories, reconstruites
             // (dans le nouveau thème) : pas de recreate_current() puis close_screen()
             od3d_store().od3d_theme.set(uint8_t(theme::Id::classic));

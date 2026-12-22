@@ -7,6 +7,7 @@
 
 #include <array>
 #include <optional>
+#include <span>
 
 #include <basic_screen_menu.hpp>
 #include <feature/od3d/update_od3d.hpp>
@@ -14,6 +15,14 @@
 #include <WindowMenuSwitch.hpp>
 
 namespace od3d {
+
+/// La version de ce firmware comme la donnent les mises à jour : « 9.2.1.58 » (sans son numéro sur une version d'essai)
+void own_version(std::span<char> out);
+
+/// Une version trouvée, pas encore installée
+constexpr bool to_install(update::State s) {
+    return s == update::State::found || s == update::State::manual || s == update::State::no_usb || s == update::State::ready;
+}
 
 class MI_UPDATE_AUTO final : public WI_ICON_SWITCH_OFF_ON_t {
 public:
@@ -41,7 +50,7 @@ private:
     std::array<char, 96> text {};
 };
 
-class ScreenUpdate final : public BasicScreenMenu<MI_UPDATE_AUTO, MI_UPDATE_BETA, MI_SECTION<N_("Now")>, MI_UPDATE_NOW> {
+class ScreenUpdate final : public BasicScreenMenu<MI_UPDATE_NOW, MI_UPDATE_AUTO, MI_UPDATE_BETA> {
 public:
     ScreenUpdate();
 };

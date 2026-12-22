@@ -74,6 +74,8 @@ namespace {
         }
         case M::Pic::pen_out: // le stylo sort par le haut
             return Shaft { at_x(in, 910), at_y(in, 760), at_y(in, 360) };
+        case M::Pic::push: // le doigt pousse la pointe vers le haut
+            return Shaft { at_x(in, 810), at_y(in, 940), at_y(in, 740) };
         case M::Pic::gravity: // le stylo glisse dans la bague jusqu'à la tôle
             return Shaft { at_x(in, 910), at_y(in, 300), at_y(in, 700) };
         case M::Pic::plate: // la plaque monte jusqu'à la pointe (sur la CORE One, c'est le plateau qui bouge)
@@ -141,12 +143,17 @@ namespace {
     void pen_view(ui::Canvas &c, Rect16 r, const M &m) {
         c.fill(part(r, 0, 950, 1000, 1000), style::secondary); // la tôle
         c.round(part(r, 60, 0, 480, 230), style::radius_small, style::text_faint); // la tête
-        c.fill(part(r, 225, 230, 315, 320), style::text_muted); // la buse
-        c.fill(part(r, 250, 320, 290, 370), style::text_muted);
+        const bool bare = m.pic == M::Pic::nozzle; // pas de stylo : la buse seule compte
+        c.fill(part(r, 225, 230, 315, 320), bare ? highlight(m) : style::text_muted); // la buse
+        c.fill(part(r, 250, 320, 290, 370), bare ? highlight(m) : style::text_muted);
         c.border(part(r, 560, 110, 790, 300), style::radius_small, style::text_muted, style::border_w); // la bague
-        c.fill(part(r, 790, 180, 880, 230), style::accent); // la vis qui serre le stylo
+        if (bare) {
+            return;
+        }
+        const bool tip_only = m.pic == M::Pic::tip || m.pic == M::Pic::push;
+        c.fill(part(r, 790, 180, 880, 230), tip_only ? style::text_muted : style::accent); // la vis qui serre le stylo
         c.round(part(r, 615, 20, 735, 770), style::radius_small, style::text_soft); // le stylo
-        c.fill(part(r, 650, 770, 700, 840), style::text_strong); // sa pointe
+        c.fill(part(r, 650, 770, 700, 840), tip_only ? highlight(m) : style::text_strong); // sa pointe
         if (m.pic != M::Pic::pen) {
             return;
         }
@@ -194,7 +201,13 @@ namespace {
     void door_view(ui::Canvas &c, Rect16 r, const M &m) {
         c.border(part(r, 120, 40, 880, 760), style::radius_small, style::text_muted, style::border_w);
         c.fill(part(r, 410, 320, 590, 470), style::text_faint); // la tête
-        c.fill(part(r, 470, 470, 530, 840), highlight(m)); // le porte-stylo
+        const bool moving = m.pic == M::Pic::moving;
+        c.fill(part(r, 470, 470, 530, 840), moving ? style::text_muted : highlight(m)); // le porte-stylo
+        if (moving) { // la tête va et vient
+            const int16_t y = at_y(r, 395);
+            move::chevron(c, { at_x(r, 330), y }, move::Arrow::left, style::accent);
+            move::chevron(c, { at_x(r, 670), y }, move::Arrow::right, style::accent);
+        }
         if (m.pic == M::Pic::door_closed) {
             c.fill(part(r, 120, 760, 880, 810), m.tone == style::Tone::neutral ? style::text_muted : style::tone_color(m.tone));
         } else { // ouverte : en biais depuis le coin avant gauche
@@ -237,6 +250,9 @@ namespace {
             break;
         case M::Pic::pen:
         case M::Pic::pen_out:
+        case M::Pic::tip:
+        case M::Pic::push:
+        case M::Pic::nozzle:
             pen_view(c, in, m);
             break;
         case M::Pic::plate:
@@ -247,6 +263,7 @@ namespace {
             break;
         case M::Pic::door_open:
         case M::Pic::door_closed:
+        case M::Pic::moving:
             door_view(c, in, m);
             break;
         }
@@ -295,6 +312,20 @@ namespace {
         c.border(ring, style::pill(ring.Height()), style::accent, style::border_w);
         const Rect16 disc = layout::centered(middle, style::icon, style::icon);
         c.round(disc, style::pill(disc.Height()), style::accent);
+    }
+
+    void path_band(ui::Canvas &c, const M &m) {
+        if (m.stage == M::Stage::none || !c.touches(p::path)) {
+            return;
+        }
+        using Mark = ui::StepSpec::Mark;
+        std::array<ui::StepSpec, 4> steps { { { ui::tr(N_("Bed")) }, { ui::tr(N_("Pen")) }, { ui::tr(N_("Setting")) }, { ui::tr(N_("Drawing")) } } };
+        const uint8_t now = uint8_t(uint8_t(m.stage) - uint8_t(M::Stage::bed));
+        for (uint8_t i = 0; i < steps.size(); ++i) {
+            steps[i].mark = i < now ? Mark::done : i == now ? Mark::current
+                                                            : Mark::todo;
+        }
+        ui::step_band(c, p::path, steps);
     }
 
 } // namespace
@@ -361,14 +392,15 @@ void draw_stylo(ui::Canvas &c, const StyloModel &m) {
         }
     }
     if (!m.force.empty()) {
-        ui::value(c, p::force(m), { .label = ui::tr(N_("Force")), .value = m.force }, {});
+        ui::value(c, p::force(m), { .label = ui::tr(N_("Pressure")), .value = m.force }, {});
     }
 
     marker(c, m);
     const Rect16 zone = p::lines_zone(m);
     const uint8_t used = ui::paragraph(c, zone, ui::raw(m.title), style::font_title, style::text_strong, p::title_lines);
-    ui::paragraph(c, layout::below(zone, int16_t(used * style::line_h(style::font_title)), style::gap_s), ui::raw(m.text), style::font_body, style::text_soft);
+    ui::paragraph(c, layout::below(zone, int16_t(used * style::line_h(style::font_title)), style::gap_s), ui::raw(m.text), style::font_body, style::text);
 
+    path_band(c, m);
     for (uint8_t i = 0; i < m.buttons.size(); ++i) {
         if (!m.buttons[i].label.empty()) {
             ui::button(c, p::foot(m, i), m.buttons[i], st(uint8_t(M::tag_foot0 + i)));

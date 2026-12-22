@@ -1,15 +1,15 @@
 /// @file
 /// OneDrop3D (mode stylo, PLAN_2026-12-10_stylo.md §2 et §6, fiche T129) : le guide du mode stylo dans le banc d'images,
-/// avec la vraie page (page_stylo_od3d) et les vrais textes (msgid traduits par le .po français, coupés par
-/// stylo_page::split comme sur l'imprimante) : chaque étape E1 à E12, chaque refus, les calages à la main et par le
+/// avec la vraie page et les vrais contenus (stylo_steps_od3d : contenu, format, split, comme sur l'imprimante) : chaque étape E1 à E12, chaque refus, les calages à la main et par le
 /// capteur, le changement de stylo, la porte et la fin. Sur l'imprimante l'en-tête est une fenêtre : ui::header en
 /// tient lieu ici (pas d'onglets : on ne quitte pas le guide).
 #include "banc.hpp"
 
 #include <gui/od3d/page_preview_od3d.hpp>
 #include <gui/od3d/page_printing_od3d.hpp>
-#include <gui/od3d/page_stylo_od3d.hpp>
 #include <gui/od3d/page_value_editor_od3d.hpp>
+#include <gui/od3d/stylo_steps_od3d.hpp>
+#include <gui/od3d/text_od3d.hpp>
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
@@ -23,66 +23,131 @@ using namespace od3d;
 namespace {
 
 using M = StyloModel;
-using style::Tone;
+using stylo::Etape;
+
+/// Une étape comme sur l'imprimante : ce que Marlin montre (Vue) et l'état de l'écran ; tout le reste vient de la page
+struct Step {
+    const char *name;
+    Etape etape;
+    std::array<int16_t, 4> valeurs {};
+    int16_t force = 0;
+    uint8_t stylo = 1, stylos = 2;
+    const char *nom = "Noir";
+    uint32_t couleur = 0x000000;
+    stylo::Mode mode = stylo::Mode::capteur;
+    bool blanc = false;
+    bool trace = false; ///< porte refermée pendant le tracé
+    bool porte_inconnue = false; ///< capteur de porte absent
+    uint8_t phase = 0; ///< de la flèche
+    uint8_t focus = M::tag_foot0;
+    uint8_t pas = 1;
+    const char *z = "Z 51.0";
+    bool moving = false;
+    uint8_t blocked = 0;
+};
 
 /// Le modèle et les tampons qu'il montre (ui::raw garde l'adresse : ne pas le copier)
 struct Example {
     M m {};
+    std::array<char, 32> head {};
     std::array<char, 160> title {}, text {};
     std::array<char, 16> force {};
     std::array<char, 24> threshold {};
-    Example() = default;
+
+    explicit Example(const Step &s) {
+        const stylo::Vue v { s.etape, s.stylo, s.stylos, s.blanc, { s.valeurs[0], s.valeurs[1], s.valeurs[2], s.valeurs[3] }, s.force, s.couleur, s.moving, s.blocked };
+        const stylo_page::Contenu c = stylo_page::contenu(v, s.mode, s.porte_inconnue);
+        stylo_page::fill(m, c, v, s.trace);
+        stylo_page::head(m, v, head);
+        std::array<char, 192> full {};
+        stylo_page::format(c, v, s.nom, full);
+        stylo_page::split(full.data(), title, text);
+        CHECK(std::strlen(full.data()) + 1 < full.size()); // les tampons de l'écran ont la même taille
+        CHECK(std::strlen(text.data()) + 1 < text.size());
+        m.title = title.data();
+        m.text = text.data();
+        if (c.force) {
+            stylo_page::pressure(v, force);
+            m.force = ui::raw(force.data());
+        }
+        m.sensor = s.mode == stylo::Mode::capteur;
+        constexpr const char *modes[] = { N_("Setting: sensor"), N_("Setting: by hand"), N_("Setting: gravity") };
+        m.mode = ui::tr(modes[uint8_t(s.mode)]);
+        StringViewUtf8Parameters<8> params;
+        ui::translate(N_("Pressure %d g")).formatted(params, 80).copyToRAM(threshold.data(), threshold.size());
+        m.threshold = ui::raw(threshold.data());
+        m.z = s.z;
+        m.step = s.pas;
+        m.phase = s.phase;
+        m.moving = s.moving;
+        m.blocked = s.blocked;
+        m.chrome = { .title = ui::raw(head.data()), .has_back = false, .nozzle = 24, .bed = 21, .chamber = 22, .network = &img::lan_16x16, .tab = ui::no_tab };
+        std::strcpy(m.chrome.clock.data(), "19:43");
+        m.chrome.spin = 3;
+        m.chrome.focus = s.focus;
+        while (m.chrome.focus >= M::tag_foot0 && m.buttons[m.chrome.focus - M::tag_foot0].label.empty() && m.chrome.focus < M::tag_count - 1) {
+            ++m.chrome.focus; // comme l'écran : le premier bouton du pied
+        }
+    }
     Example(const Example &) = delete;
 };
-
-/// L'écran : le texte traduit et mis en forme, puis coupé à la place que lui laisse la page
-template <class... A>
-void say(Example &e, const char *msgid, A... a) {
-    std::array<char, 192> full {};
-    StringViewUtf8Parameters<48> params;
-    ui::translate(msgid).formatted(params, a...).copyToRAM(full.data(), full.size());
-    stylo_page::split(full.data(), e.title, e.text);
-    e.m.title = e.title.data();
-    e.m.text = e.text.data();
-}
-
-void base(Example &e, M::Pic pic, Tone tone = Tone::neutral) {
-    e.m.chrome = { .title = ui::tr(N_("Pen mode")), .has_back = false, .nozzle = 24, .bed = 21, .chamber = 22, .network = &img::lan_16x16, .tab = ui::no_tab };
-    std::strcpy(e.m.chrome.clock.data(), "19:43");
-    e.m.pic = pic;
-    e.m.tone = tone;
-    e.m.marker = tone == Tone::neutral ? M::Marker::none : M::Marker::tone;
-}
-
-/// Le pied : principal, second, « Arrêter »
-void foot(Example &e, const char *principal, const char *second = nullptr, bool stop = true, bool hand = false) {
-    if (principal) {
-        e.m.buttons[0] = { .label = ui::tr(principal), .look = ui::Look::primary };
-    } else if (hand) { // calage automatique : « À la main » à la place de l'action
-        e.m.buttons[0] = { .label = ui::tr(second), .look = ui::Look::outline };
-        second = nullptr;
-    }
-    if (second) {
-        e.m.buttons[1] = { .label = ui::tr(second) };
-    }
-    if (stop) {
-        e.m.buttons[2] = { .label = ui::tr(N_("Stop print")), .look = ui::Look::danger };
-    }
-    e.m.chrome.focus = M::tag_foot0;
-}
-
-void force(Example &e, int g) {
-    snprintf(e.force.data(), e.force.size(), "%d g", g);
-    e.m.force = ui::raw(e.force.data());
-}
 
 void stylo_page_draw(ui::Canvas &c, const M &m) {
     draw_stylo(c, m);
     ui::header(c, m.chrome);
 }
 
-void show(const char *name, const Example &e) {
-    banc::page(name, stylo_page_draw, e.m);
+void show(const Step &s) {
+    const Example e(s);
+    banc::page(s.name, stylo_page_draw, e.m);
+    // Aucune consigne coupée par « ... » : la dernière ligne est souvent « Éloignez les mains »
+    const Rect16 zone = stylo_page::lines_zone(e.m);
+    const auto lines = [&](const auto &t, style::FontRole f) {
+        auto copy = t;
+        return *t.data() ? int(text::wrap(copy.data(), size_t(zone.Width() / style::char_w(f)))) : 0;
+    };
+    const int title = lines(e.title, style::font_title), text = lines(e.text, style::font_body);
+    INFO(s.name << " : " << title << " + " << text << " lignes");
+    CHECK(title <= stylo_page::title_lines);
+    CHECK(title * style::line_h(style::font_title) + (text ? style::gap_s : 0) + text * style::line_h(style::font_body) <= zone.Height());
+}
+
+// ---- « Essuyeur de buse » et « Climat de la chambre » : leurs lignes (des menus de Prusa, dessinés par ui::list) ----
+
+struct Lines {
+    ui::Chrome chrome {};
+    std::vector<ui::ListItem> items {};
+};
+
+ui::ListItem row_of(const img::Resource &icon, const char *label, const char *value, bool enabled = true, ui::Accessory accessory = ui::Accessory::none) {
+    ui::ListItem it;
+    it.kind = ui::ListItem::Kind::row;
+    it.row = { .icon = &icon, .tile = style::tile_motion, .label = ui::tr(label), .value = value ? ui::tr(value) : ui::Text {}, .accessory = accessory };
+    it.state.disabled = !enabled;
+    return it;
+}
+
+ui::ListItem section_of(const char *label) {
+    ui::ListItem it;
+    it.kind = ui::ListItem::Kind::section;
+    it.row.label = ui::tr(label);
+    return it;
+}
+
+void lines_page(ui::Canvas &c, const Lines &l) {
+    c.background(ui::Ground::page);
+    const uint8_t n = uint8_t(l.items.size());
+    // Une carte par section : seuls ses bouts sont arrondis
+    const auto item = [](const void *ctx, uint8_t i, ui::ListItem &out) {
+        const auto &items = static_cast<const Lines *>(ctx)->items;
+        const auto edge = [&](size_t k) { return k >= items.size() || items[k].kind == ui::ListItem::Kind::section; };
+        out = items[i];
+        out.edge = edge(size_t(i) - 1) ? (edge(i + 1u) ? ui::Edge::single : ui::Edge::first) : edge(i + 1u) ? ui::Edge::last
+                                                                                                            : ui::Edge::middle;
+    };
+    ui::list(c, { .rect = layout::list, .pitch = layout::row_pitch(n, layout::list.Height()), .places = n, .count = n, .shown = n, .item = item, .ctx = &l });
+    ui::header(c, l.chrome);
+    ui::tab_bar(c, l.chrome);
 }
 
 // ---- Partie 2 : l'écran Impression et « Avant l'impression » d'un fichier stylo ----
@@ -270,11 +335,43 @@ TEST_CASE("od3d banc: pen file on the Printing and Before printing screens (T129
     banc::page("avant-stylo-inactif", preview_page, busy);
 }
 
+TEST_CASE("od3d banc: pen, nozzle wiper and chamber climate lists") {
+    using A = ui::Accessory;
+    Lines l { .chrome = chrome_tab(N_("Nozzle wiper"), 3) };
+    l.items = {
+        row_of(img::nozzle_16x16, N_("Wiper type"), N_("Silicone pad")),
+        row_of(img::print_16x16, N_("While printing\nEvery N layers, if there is room"), "20"),
+        row_of(img::ok_color_16x16, N_("Clean now\nStay near the power switch"), nullptr, false),
+        row_of(img::info_16x16, N_("Last cleaning"), N_("In progress...")),
+        section_of(N_("Wiper position")),
+    };
+    banc::page("essuyeur", lines_page, l);
+    l.items = {
+        row_of(img::move_16x16, N_("Place by hand\nMotors off, then measured"), nullptr),
+        row_of(img::move_16x16, N_("Save corner 1\nWhere the nozzle arrives"), "124.5 208.0"),
+        row_of(img::move_16x16, N_("Save corner 2\nThe opposite corner"), N_("To do")),
+        row_of(img::move_16x16, N_("Save height\nNozzle just touching the top"), N_("To do")),
+        row_of(img::nozzle_16x16, N_("Depth\nBelow the saved height"), "0.5 mm"),
+    };
+    banc::page("essuyeur-place", lines_page, l);
+    l.chrome = chrome_tab(N_("Chamber climate"), 3);
+    l.items = {
+        row_of(img::spool_16x16, N_("Material recipes\nChamber ceiling or slow cool-down"), nullptr, true, A::chevron),
+        section_of(N_("Slow cool-down")),
+        row_of(img::heatbed_16x16, N_("Slow cool-down\nBed drops in steps"), N_("Not running"), false),
+        row_of(img::heatbed_16x16, N_("Start now\nFrom the current bed temperature"), nullptr),
+        row_of(img::heatbed_16x16, N_("Step length\nMinutes between two steps"), "10 min"),
+    };
+    banc::page("climat", lines_page, l);
+    l.items[2] = row_of(img::heatbed_16x16, N_("Slow cool-down\nTouch to stop it"), "80\xC2\xB0"
+                                                                                    "C, 3 min");
+    banc::page("climat-en-cours", lines_page, l);
+}
+
 TEST_CASE("od3d banc: pen mode guide (T129)") {
     // Le titre s'arrête au premier '\n', sinon à la fin de la première phrase
     {
-        Example e;
-        base(e, M::Pic::pen, Tone::warning);
+        Example e({ .etape = Etape::refus_long });
         stylo_page::split("Un. Deux trois.", e.title, e.text);
         CHECK(std::strcmp(e.title.data(), "Un.") == 0);
         CHECK(std::strcmp(e.text.data(), "Deux trois.") == 0);
@@ -287,10 +384,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
     }
     // Les cibles ne se chevauchent pas, et le pied prend deux colonnes quand le second bouton manque
     {
-        Example e;
-        base(e, M::Pic::pen);
-        e.m.layout = M::Layout::cross;
-        foot(e, N_("Confirm"));
+        Example e({ .etape = Etape::calage_xy });
         for (uint8_t a = 0; a < M::tag_mode; ++a) {
             for (uint8_t b = uint8_t(a + 1); b < M::tag_count; ++b) {
                 if (b < M::tag_mode || b == M::tag_foot0 || b == M::tag_foot0 + 2) { // ni réglages de E6 ni second bouton ici
@@ -300,10 +394,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         }
         CHECK(stylo_page::foot(e.m, 0).Width() > stylo_page::foot(e.m, 2).Width());
         // E6 : le schéma, les réglages du calage et le pied de 3 boutons
-        Example g;
-        base(g, M::Pic::pen);
-        g.m.settings = true;
-        foot(g, N_("Pen in place"), N_("Test without pen"));
+        Example g({ .etape = Etape::monter });
         const uint8_t tags[] = { M::tag_mode, M::tag_less, M::tag_more, M::tag_foot0, M::tag_foot0 + 1, M::tag_foot0 + 2 };
         for (const uint8_t a : tags) {
             CHECK_FALSE(style::with_ring(stylo_page::target(g.m, a)).HasIntersection(style::with_ring(stylo_page::pic)));
@@ -316,386 +407,105 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         CHECK(stylo_page::text_zone(g.m).Bottom() < style::with_ring(stylo_page::mode(g.m)).Top());
     }
 
-    { // E1
-        Example e;
-        base(e, M::Pic::pen_out);
-        foot(e, N_("Pen removed"));
-        say(e, N_("Remove the pen.\nThe printer is about to home."));
-        show("stylo-e1-retirer", e);
-    }
-    { // E2 : rien à faire, l'anneau tourne
-        Example e;
-        base(e, M::Pic::none);
-        e.m.marker = M::Marker::spinner;
-        e.m.chrome.spin = 3;
-        foot(e, nullptr);
-        e.m.chrome.focus = M::tag_foot0 + 2;
-        say(e, N_("Cooling down.\nNozzle: %d °C (needs %d).\nBed: %d °C (needs %d)."), 182, 50, 61, 40);
-        show("stylo-e2-refroidir", e);
-    }
-    { // E3
-        Example e;
-        base(e, M::Pic::bed_out, Tone::warning);
-        foot(e, N_("The bed is empty"));
-        say(e, N_("Remove the base and the sheet.\nThe nozzle will touch the bare bed."));
-        show("stylo-e3-vider", e);
-        e.m.phase = 3;
-        show("stylo-e3-vider-fleche", e);
-    }
-    { // E4
-        Example e;
-        base(e, M::Pic::bed);
-        e.m.marker = M::Marker::spinner;
-        e.m.chrome.spin = 5;
-        foot(e, nullptr);
-        e.m.chrome.focus = M::tag_foot0 + 2;
-        say(e, N_("Homing and measuring the bed..."));
-        show("stylo-e4-mesure", e);
-    }
-    { // E5 : la flèche de la feuille, en deux positions
-        Example e;
-        base(e, M::Pic::base);
-        foot(e, N_("Done"));
-        say(e, N_("Place the base and the sheet.\nBase on the two rear pins.\nA5 sheet against the top bar."));
-        show("stylo-e5-base", e);
-        e.m.phase = 3;
-        show("stylo-e5-base-fleche", e);
-    }
-    { // E6 : pastille, réglages du calage
-        Example e;
-        base(e, M::Pic::pen);
-        e.m.marker = M::Marker::pen;
-        e.m.pen = Color::from_raw(0x000000); // style: couleur d'un stylo d'exemple (M2021 C"000000")
-        e.m.settings = true;
-        e.m.mode = ui::tr(N_("Setting: sensor"));
-        StringViewUtf8Parameters<8> params;
-        ui::translate(N_("Pressure %d g")).formatted(params, 80).copyToRAM(e.threshold.data(), e.threshold.size());
-        e.m.threshold = ui::raw(e.threshold.data());
-        foot(e, N_("Pen in place"), N_("Test without pen"));
-        say(e, N_("Pen %d of %d: %s\nTip 15 to 25 mm below the nozzle.\nTighten the screw."), 1, 2, "Noir");
-        show("stylo-e6-monter", e);
-    }
-    { // E6, second stylo, nom long, calage à la main (pas de seuil)
-        Example e;
-        base(e, M::Pic::pen);
-        e.m.marker = M::Marker::pen;
-        e.m.pen = Color::from_raw(0xE53935); // style: couleur d'un stylo d'exemple
-        e.m.settings = true;
-        e.m.sensor = false;
-        e.m.mode = ui::tr(N_("Setting: by hand"));
-        foot(e, N_("Pen in place"), N_("Test without pen"));
-        e.m.chrome.focus = M::tag_mode;
-        say(e, N_("Pen %d of %d: %s\nTip 15 to 25 mm below the nozzle.\nTighten the screw."), 2, 2, "Feutre rouge tr\xC3\xA8s fin");
-        show("stylo-e6-monter-main", e);
-    }
-    { // A1 : E6 en calage par gravité (le défaut) : le stylo reste en main, la tête va au-dessus de la poche
-        Example e;
-        base(e, M::Pic::gravity);
-        e.m.marker = M::Marker::pen;
-        e.m.pen = Color::from_raw(0x1E5BD6); // style: couleur d'un stylo d'exemple
-        e.m.settings = true;
-        e.m.sensor = false;
-        e.m.mode = ui::tr(N_("Setting: gravity"));
-        foot(e, N_("Continue"), N_("Test without pen"));
-        say(e, N_("Pen %d of %d: %s\nKeep it in hand: the head goes over the pocket."), 1, 2, "Bleu");
-        show("stylo-e6-gravite", e);
-    }
-    { // A1 : au-dessus de la poche, la flèche du stylo qui glisse, en deux positions
-        Example e;
-        base(e, M::Pic::gravity);
-        foot(e, N_("Pen in place"));
-        say(e, N_("Pen %d of %d: %s\nLoosen the screw. Let the pen touch the plate. Tighten."), 1, 2, "Bleu");
-        show("stylo-gravite", e);
-        e.m.phase = 3;
-        show("stylo-gravite-fleche", e);
-    }
-    { // A1 : un stylo resté dans la bague avant le calage par gravité
-        Example e;
-        base(e, M::Pic::pen_out);
-        foot(e, N_("Pen removed"));
-        say(e, N_("Remove the pen from the holder.\nThe head goes over the pocket."));
-        show("stylo-vider-bague", e);
-    }
-    { // STY-03 : porte fermée pendant un mouvement, arrêt net
-        Example e;
-        base(e, M::Pic::door_closed, Tone::danger);
-        foot(e, N_("Pen removed"), nullptr, false);
-        say(e, N_("Door closed: drawing stopped.\nRemove the pen."));
-        show("stylo-arret-porte", e);
-    }
-    { // STY-10 : impression normale refusée, porte-stylo monté
-        Example e;
-        base(e, M::Pic::door_open, Tone::warning);
-        foot(e, N_("Ok"), N_("I removed it"), false);
-        say(e, N_("Pen holder mounted: printing refused.\nRemove it, then start again."));
-        show("stylo-refus-impression", e);
-    }
-    { // STY-06 : un choc arrête le tracé
-        Example e;
-        base(e, M::Pic::pen_out, Tone::danger);
-        foot(e, N_("Pen removed"), nullptr, false);
-        say(e, N_("Crash detected: drawing stopped.\nRemove the pen."));
-        show("stylo-arret-choc", e);
-        say(e, N_("Force sensor silent: drawing stopped.\nRemove the pen."));
-        show("stylo-arret-capteur", e);
-    }
-    { // La tête va d'une étape à l'autre
-        Example e;
-        base(e, M::Pic::none);
-        e.m.marker = M::Marker::spinner;
-        foot(e, nullptr);
-        e.m.chrome.focus = M::tag_foot0 + 2;
-        say(e, N_("The head is moving.\nKeep your hands away."));
-        show("stylo-trajet", e);
-    }
-    { // §4 du plan du 11/12 : dessins enchaînés, une seule question
-        Example e;
-        base(e, M::Pic::sheet);
-        foot(e, N_("Same base"), N_("Base moved"));
-        say(e, N_("Same base, new sheet?\nNo homing, no bed measurement."));
-        show("stylo-meme-base", e);
-        say(e, N_("Same base, new sheet?\nX and Y home again, no bed measurement.")); // moteurs coupés entre les deux dessins
-        show("stylo-meme-base-origine", e);
-    }
-    { // STY-04 : l'essai à blanc, bague vide confirmée
-        Example e;
-        base(e, M::Pic::pen_out, Tone::warning);
-        foot(e, N_("The holder is empty"), N_("Back"));
-        say(e, N_("Test without pen.\nThe holder must be empty: the nozzle runs 65 mm above the sheet."));
-        show("stylo-essai-vide", e);
-    }
-    { // E6, essai à blanc : « Continuer » seul
-        Example e;
-        base(e, M::Pic::pen);
-        foot(e, N_("Continue"));
-        say(e, N_("Pen %d of %d: %s\nTip 15 to 25 mm below the nozzle.\nTighten the screw."), 2, 2, "Rouge");
-        show("stylo-e6-essai", e);
-    }
-    { // E7 : la croix
-        Example e;
-        base(e, M::Pic::none);
-        e.m.layout = M::Layout::cross;
-        e.m.z = "Z 51.0";
-        force(e, 2);
-        foot(e, N_("Confirm"));
-        e.m.chrome.focus = M::tag_x_plus;
-        say(e, N_("Bring the tip to the center of the disc."));
-        show("stylo-e7-calage-xy", e);
-        // T182c : rond introuvable par le capteur ; la pointe au-dessus du rond, à vue, puis la recherche repart de là
-        say(e, N_("Disc not found.\nBring the tip above the disc, then confirm."));
-        show("stylo-placer-rond", e);
-        // R5 : le rond a été trouvé, mais loin de sa place prévue
-        say(e, N_("Disc found far from its expected place.\nBring the tip above the disc, then confirm."));
-        show("stylo-placer-rond-loin", e);
-        e.m.blocked = 1u << M::tag_bed_up; // plateau au plus haut permis ici : sa touche est grisée, les autres non
-        show("stylo-placer-rond-butee", e);
-        CHECK_FALSE(stylo_page::lit(e.m, M::tag_bed_up));
-        CHECK(stylo_page::lit(e.m, M::tag_bed_down));
-        CHECK(stylo_page::lit(e.m, M::tag_foot0));
-    }
-    { // E7b
-        Example e;
-        base(e, M::Pic::disc);
-        foot(e, N_("Keep"), N_("Redo"));
-        say(e, N_("Keep the X/Y setting?\nYes if the pen is the same model."));
-        show("stylo-e7b-garder", e);
-    }
-    { // E8 : la poche
-        Example e;
-        base(e, M::Pic::plate);
-        e.m.layout = M::Layout::depth;
-        e.m.z = "Z 18.4";
-        e.m.step = 2;
-        e.m.phase = 1;
-        force(e, 41);
-        foot(e, N_("It touches"));
-        e.m.chrome.focus = M::tag_bed_up;
-        say(e, N_("Raise the bed up to the tip.\nStop as soon as it touches."));
-        show("stylo-e8-calage-z", e);
-        e.m.moving = true; // un pas en cours : les touches du plateau et « Elle touche » attendent, grisées
-        show("stylo-e8-pas-en-cours", e);
+    { // Les touches grisées pendant un pas, ou au bout de leur course ; « Arrêter » répond toujours
+        const Example e({ .etape = Etape::calage_z, .moving = true });
         CHECK_FALSE(stylo_page::lit(e.m, M::tag_bed_up));
         CHECK_FALSE(stylo_page::lit(e.m, M::tag_foot0));
-        CHECK(stylo_page::lit(e.m, M::tag_foot0 + 2)); // « Arrêter » répond toujours
+        CHECK(stylo_page::lit(e.m, M::tag_foot0 + 2));
+        const Example b({ .etape = Etape::placer_rond, .blocked = 1u << M::tag_bed_up });
+        CHECK_FALSE(stylo_page::lit(b.m, M::tag_bed_up));
+        CHECK(stylo_page::lit(b.m, M::tag_bed_down));
+        CHECK(stylo_page::lit(b.m, M::tag_foot0));
     }
-    { // Calage par le capteur : Z dans la poche, puis X/Y sur le rond ; « À la main » toujours là
-        Example e;
-        base(e, M::Pic::pocket);
-        e.m.marker = M::Marker::spinner;
-        force(e, 12);
-        foot(e, nullptr, N_("By hand"), true, true);
-        say(e, N_("Automatic setting.\nThe tip goes down into the pocket."));
-        show("stylo-auto-z", e);
-    }
-    {
-        Example e;
-        base(e, M::Pic::disc);
-        e.m.marker = M::Marker::spinner;
-        e.m.chrome.spin = 7;
-        force(e, 34);
-        foot(e, nullptr, N_("By hand"), true, true);
-        say(e, N_("Automatic setting.\nThe tip touches the disc, about one minute.\nA felt tip may mark it: that is normal."));
-        show("stylo-auto-xy", e);
-    }
-    { // Poids du stylo
-        Example e;
-        base(e, M::Pic::pen, Tone::ok);
-        foot(e, nullptr);
-        say(e, N_("Pen detected: %d g."), 14);
-        show("stylo-poids-detecte", e);
-    }
-    { // STY-01, C1, T181 : le test du doigt avant tout premier calage ; la force à atteindre dans le texte, la force en
-        // direct dans la carte ; avant, « Ne touchez pas le stylo » pendant le zéro ; après la poussée, « Lâchez »
-        Example e;
-        base(e, M::Pic::pen);
-        force(e, 23);
-        foot(e, nullptr, N_("By hand"), true, true);
-        say(e, N_("Sensor test.\nPush the pen tip up (not the nozzle): %d g.\nThen let go."), 40);
-        show("stylo-doigt", e);
-        force(e, 0);
-        say(e, N_("Sensor test.\nDo not touch the pen."));
-        show("stylo-doigt-zero", e);
-        force(e, 61);
-        say(e, N_("Sensor test.\nLet go of the tip."));
-        show("stylo-doigt-lacher", e);
-    }
-    { // §5 du plan du 11/12 : arrêt de sûreté, rien senti où on l'attendait, premier calage à la main
-        Example e;
-        base(e, M::Pic::pocket, Tone::danger);
-        foot(e, N_("Ok"));
-        say(e, N_("Too much pressure: %d g.\nThe tip was raised."), 60);
-        show("stylo-trop-fort", e);
-        say(e, N_("Too much pressure: %d g.\nThe tip was raised.\nSetting by hand."), 240);
-        show("stylo-trop-fort-main", e);
-        Example a;
-        base(a, M::Pic::pen, Tone::warning);
-        foot(a, N_("Ok"));
-        say(a, N_("Sensor too noisy: setting by hand.\nNoise %d g for %d g."), 9, 20);
-        show("stylo-trop-agite", a);
-        Example q;
-        base(q, M::Pic::pen, Tone::warning);
-        foot(q, N_("Ok"));
-        say(q, N_("Sensor ignored: setting by hand.\n%d samples in %d ms."), 12, 500);
-        show("stylo-capteur-ecarte", q);
-        Example c;
-        base(c, M::Pic::pocket, Tone::warning);
-        foot(c, N_("Ok"));
-        say(c, N_("Pen not felt %d mm below the expected contact.\nFull search, sensor test first."), 3); // T185
-        show("stylo-refus-course", c);
-        say(c, N_("Pen not felt, less than 1 mm below the expected contact.\nFull search, sensor test first.")); // R6
-        show("stylo-refus-course-moins", c);
-        say(c, N_("Nothing felt down to Z %d.\nSetting by hand."), 7); // T185 : premier calage, la borne Z 7
-        show("stylo-refus-z7", c);
-        Example f;
-        base(f, M::Pic::sheet, Tone::warning);
-        foot(f, N_("Ok"));
-        say(f, N_("Sheet not felt %d mm below the expected height.\nHas the pen moved?"), 1); // T185 : la borne de la feuille
-        show("stylo-refus-feuille-rien", f);
-        Example m;
-        base(m, M::Pic::plate);
-        foot(m, N_("Ok"));
-        say(m, N_("First setting: it takes longer.\nThe tip goes down into the pocket."));
-        show("stylo-premier-calage", m);
-    }
-    { // §4 du plan du 11/12 : pression visée pas atteinte 2 mm sous le contact
-        Example e;
-        base(e, M::Pic::pocket, Tone::warning);
-        foot(e, N_("Ok"));
-        say(e, N_("Pressure not reached 2 mm past the contact.\nSetting by hand."));
-        show("stylo-pression-refus", e);
-    }
-    { // E10 : changement de stylo
-        Example e;
-        base(e, M::Pic::pen_out);
-        foot(e, N_("Done"));
-        say(e, N_("Remove pen %d.\nPut its cap back on."), 1);
-        show("stylo-e10-retirer-precedent", e);
-    }
-    { // E11, puis la question de fin
-        Example e;
-        base(e, M::Pic::pen_out, Tone::ok);
-        foot(e, N_("Pen and screw removed"), nullptr, false);
-        say(e, N_("Drawing finished.\nRemove the pen and its screw.\nPut its cap back on."));
-        show("stylo-e11-fin", e);
-        Example v; // essai sans stylo : la vis seule
-        base(v, M::Pic::door_closed, Tone::ok);
-        foot(v, N_("Screw removed"), nullptr, false);
-        say(v, N_("Drawing finished.\nRemove the pen screw."));
-        show("stylo-e11-fin-vis", v);
-    }
-    {
-        Example e;
-        base(e, M::Pic::door_open);
-        foot(e, N_("Yes"), N_("No"), false);
-        say(e, N_("Is the pen holder staying on?"));
-        show("stylo-fin-porte-stylo", e);
-    }
-    { // E12
-        Example e;
-        base(e, M::Pic::pen_out, Tone::warning);
-        foot(e, N_("Pen removed"), nullptr, false);
-        say(e, N_("A pen may still be mounted.\nRemove it before doing anything else."));
-        show("stylo-e12-monte", e);
-    }
-    { // Porte
-        Example e;
-        base(e, M::Pic::door_open);
-        foot(e, N_("It is open"));
-        say(e, N_("Open the door.\nKeep it open for the whole job: the pen screw would hit it."));
-        show("stylo-porte-ouvrir", e);
-    }
-    {
-        Example e;
-        base(e, M::Pic::door_closed, Tone::warning);
-        foot(e, nullptr);
-        e.m.chrome.focus = M::tag_foot0 + 2;
-        say(e, N_("Open the door again.\nThe pen screw would hit it."));
-        show("stylo-porte-rouvrir", e);
-    }
-    {
-        Example e;
-        base(e, M::Pic::door_closed, Tone::warning);
-        foot(e, N_("Ok"), N_("Screw removed"), false);
-        say(e, N_("Pen screw mounted: open the door, or remove the screw."));
-        show("stylo-porte-stylo-monte", e);
-    }
-    { // T179 : impression 3D, la vis d'abord
-        Example e;
-        base(e, M::Pic::door_closed, Tone::warning);
-        foot(e, N_("It's done"));
-        say(e, N_("Remove the pen screw.\nIt would hit the door glass."));
-        show("stylo-retirer-vis", e);
-    }
-    { // R5 : hors de portée ; la seule suite est l'arrêt, le bouton le dit
-        Example e;
-        base(e, M::Pic::sheet, Tone::danger);
-        foot(e, N_("Stop print"), nullptr, false);
-        say(e, N_("The drawing is %d mm too high for the pen.\nMove it in the slicer, then start again."), 12);
-        show("stylo-r5-trop-haut", e);
-        say(e, N_("The drawing is %d mm out of the pen's reach.\nMove it in the slicer, then start again."), 4);
-        show("stylo-r5-hors-atteinte", e);
-    }
-    // Refus R6 à R9, capteur
-    struct Refus {
-        const char *name, *msgid;
-        M::Pic pic;
-        Tone tone;
-        uint8_t n; ///< nombres du texte (formatted : exactement autant que de %d)
-        int a, b;
+
+    using stylo::Mode;
+    const Step steps[] = {
+        // Préparation
+        { .name = "stylo-meme-base", .etape = Etape::meme_base, .valeurs = { 1 }, .stylo = 0 },
+        { .name = "stylo-meme-base-origine", .etape = Etape::meme_base, .stylo = 0 },
+        { .name = "stylo-e1-retirer", .etape = Etape::retirer, .stylo = 0 },
+        { .name = "stylo-porte-ouvrir", .etape = Etape::porte_ouvrir, .stylo = 0 },
+        { .name = "stylo-porte-ouvrir-sans-capteur", .etape = Etape::porte_ouvrir, .stylo = 0, .porte_inconnue = true },
+        { .name = "stylo-decompte", .etape = Etape::decompte, .valeurs = { 3 }, .stylo = 0 },
+        { .name = "stylo-retenu", .etape = Etape::retenu, .stylo = 0 },
+        { .name = "stylo-e2-refroidir", .etape = Etape::refroidir, .valeurs = { 182, 50, 61, 40 }, .stylo = 0 },
+        { .name = "stylo-e3-vider", .etape = Etape::vider, .stylo = 0 },
+        { .name = "stylo-e3-vider-fleche", .etape = Etape::vider, .stylo = 0, .phase = 3 },
+        { .name = "stylo-e4-mesure", .etape = Etape::mesure, .stylo = 0 },
+        { .name = "stylo-trajet", .etape = Etape::trajet, .stylo = 0 },
+        { .name = "stylo-e5-base", .etape = Etape::base, .stylo = 0 },
+        { .name = "stylo-e5-base-fleche", .etape = Etape::base, .stylo = 0, .phase = 3 },
+        // Stylo
+        { .name = "stylo-e10-retirer-precedent", .etape = Etape::retirer_n, .stylo = 2 },
+        { .name = "stylo-e6-monter", .etape = Etape::monter },
+        { .name = "stylo-e6-monter-main", .etape = Etape::monter, .stylo = 2, .nom = "Feutre rouge tr\xC3\xA8s fin", .couleur = 0xE53935, .mode = Mode::main, .focus = M::tag_mode }, // style: couleur d'un stylo d'exemple
+        { .name = "stylo-e6-gravite", .etape = Etape::monter, .nom = "Bleu", .couleur = 0x1E5BD6, .mode = Mode::gravite }, // style: couleur d'un stylo d'exemple
+        { .name = "stylo-e6-essai", .etape = Etape::monter, .stylo = 2, .nom = "Rouge", .couleur = 0xE53935, .blanc = true }, // style: couleur d'un stylo d'exemple
+        { .name = "stylo-essai-vide", .etape = Etape::essai_vide },
+        { .name = "stylo-vider-bague", .etape = Etape::vider_bague },
+        { .name = "stylo-poids-detecte", .etape = Etape::detecte, .valeurs = { 14 } },
+        { .name = "stylo-r7-court", .etape = Etape::refus_court },
+        { .name = "stylo-r8-degagement", .etape = Etape::refus_degagement, .valeurs = { 9, 13 } },
+        { .name = "stylo-r9-long", .etape = Etape::refus_long },
+        // Test du capteur
+        { .name = "stylo-doigt-zero", .etape = Etape::doigt },
+        { .name = "stylo-doigt", .etape = Etape::doigt, .valeurs = { 40 }, .force = 23 },
+        { .name = "stylo-doigt-lacher", .etape = Etape::doigt, .valeurs = { 40, 1 }, .force = 61 },
+        // Calage
+        { .name = "stylo-auto-z", .etape = Etape::auto_z, .force = 12 },
+        { .name = "stylo-premier-calage", .etape = Etape::auto_z, .valeurs = { 1 }, .force = 12 },
+        { .name = "stylo-auto-xy", .etape = Etape::auto_xy, .force = 34 },
+        { .name = "stylo-auto-feuille", .etape = Etape::auto_feuille, .force = 8 },
+        { .name = "stylo-gravite", .etape = Etape::gravite, .nom = "Bleu" },
+        { .name = "stylo-gravite-fleche", .etape = Etape::gravite, .nom = "Bleu", .phase = 3 },
+        { .name = "stylo-e7-calage-xy", .etape = Etape::calage_xy, .force = 2, .focus = M::tag_x_plus },
+        { .name = "stylo-placer-rond", .etape = Etape::placer_rond, .force = 2, .focus = M::tag_x_plus },
+        { .name = "stylo-placer-rond-loin", .etape = Etape::placer_rond, .valeurs = { 1 }, .force = 2, .focus = M::tag_x_plus },
+        { .name = "stylo-placer-rond-butee", .etape = Etape::placer_rond, .valeurs = { 1 }, .force = 2, .focus = M::tag_x_plus, .blocked = 1u << M::tag_bed_up },
+        { .name = "stylo-e7b-garder", .etape = Etape::garder_xy },
+        { .name = "stylo-e8-calage-z", .etape = Etape::calage_z, .force = 41, .phase = 1, .focus = M::tag_bed_up, .pas = 2, .z = "Z 18.4" },
+        { .name = "stylo-e8-pas-en-cours", .etape = Etape::calage_z, .force = 41, .phase = 1, .focus = M::tag_bed_up, .pas = 2, .z = "Z 18.4", .moving = true },
+        { .name = "stylo-r6-rond", .etape = Etape::refus_rond },
+        { .name = "stylo-capteur", .etape = Etape::refus_capteur },
+        { .name = "stylo-capteur-loin", .etape = Etape::refus_capteur, .valeurs = { 0, 1 } },
+        { .name = "stylo-refus-z7", .etape = Etape::refus_capteur, .valeurs = { 7 } },
+        { .name = "stylo-a-refaire", .etape = Etape::refus_refaire },
+        { .name = "stylo-refus-course", .etape = Etape::refus_course, .valeurs = { 3 } },
+        { .name = "stylo-refus-course-moins", .etape = Etape::refus_course },
+        { .name = "stylo-refus-feuille-haute", .etape = Etape::refus_feuille, .valeurs = { 2 } },
+        { .name = "stylo-refus-feuille-rien", .etape = Etape::refus_feuille, .valeurs = { 0, 1 } },
+        { .name = "stylo-pression-refus", .etape = Etape::refus_pression },
+        { .name = "stylo-trop-fort", .etape = Etape::trop_fort, .valeurs = { 60 } },
+        { .name = "stylo-trop-fort-main", .etape = Etape::trop_fort, .valeurs = { 240, 1 } },
+        { .name = "stylo-trop-agite", .etape = Etape::trop_agite, .valeurs = { 9, 20 } },
+        { .name = "stylo-capteur-ecarte", .etape = Etape::cellule_ecartee, .valeurs = { 1, 12, 500 } },
+        { .name = "stylo-capteur-fige", .etape = Etape::cellule_ecartee, .valeurs = { 2 } },
+        // Porte pendant le travail, dessin hors de portée
+        { .name = "stylo-porte-rouvrir", .etape = Etape::porte_fermee, .stylo = 2, .trace = true },
+        { .name = "stylo-r5-trop-haut", .etape = Etape::refus_haut, .valeurs = { 12 } },
+        { .name = "stylo-r5-hors-atteinte", .etape = Etape::refus_atteinte, .valeurs = { 4 } },
+        // Fin
+        { .name = "stylo-e11-fin", .etape = Etape::fin, .valeurs = { 1 }, .stylo = 2 },
+        { .name = "stylo-e11-fin-vis", .etape = Etape::fin, .stylo = 2 },
+        { .name = "stylo-fin-porte-stylo", .etape = Etape::garder_porte_stylo, .stylo = 2 },
+        // Hors du travail : arrêts, et ce qui reste monté
+        { .name = "stylo-arret-porte", .etape = Etape::arret_porte, .valeurs = { 1 } },
+        { .name = "stylo-arret-porte-vide", .etape = Etape::arret_porte },
+        { .name = "stylo-arret-choc", .etape = Etape::arret_choc, .valeurs = { 1 } },
+        { .name = "stylo-arret-choc-vide", .etape = Etape::arret_choc },
+        { .name = "stylo-arret-capteur", .etape = Etape::arret_capteur, .valeurs = { 1 } },
+        { .name = "stylo-arret-capteur-vide", .etape = Etape::arret_capteur },
+        { .name = "stylo-e12-monte", .etape = Etape::monte },
+        { .name = "stylo-porte-stylo-monte", .etape = Etape::porte_stylo },
+        { .name = "stylo-refus-impression", .etape = Etape::refus_impression },
+        { .name = "stylo-retirer-vis", .etape = Etape::retirer_vis },
+        { .name = "stylo-retirer-vis-chaude", .etape = Etape::retirer_vis, .valeurs = { 1 } },
+        { .name = "stylo-arret-vis", .etape = Etape::arret_vis },
     };
-    const Refus refus[] = {
-        { "stylo-r6-rond", N_("The disc is not where expected. Check the base, then try again."), M::Pic::disc, Tone::warning, 0, 0, 0 },
-        { "stylo-r7-court", N_("The pen does not stick out enough. Pull it out 10 mm, then try again."), M::Pic::pen, Tone::warning, 0, 0, 0 },
-        { "stylo-r8-degagement", N_("The pen sticks out %d mm. This drawing needs %d. Pull it out further."), M::Pic::pen, Tone::warning, 2, 9, 13 },
-        { "stylo-r9-long", N_("The pen sticks out too far. Push it back up."), M::Pic::pen, Tone::warning, 0, 0, 0 },
-        { "stylo-capteur", N_("Disc not found.\nSetting by hand."), M::Pic::pocket, Tone::warning, 0, 0, 0 },
-        { "stylo-a-refaire", N_("Disc badly measured.\nOk tries again."), M::Pic::disc, Tone::warning, 0, 0, 0 },
-    };
-    for (const Refus &r : refus) {
-        Example e;
-        base(e, r.pic, r.tone);
-        foot(e, N_("Ok"));
-        r.n == 0 ? say(e, r.msgid) : r.n == 1 ? say(e, r.msgid, r.a) : say(e, r.msgid, r.a, r.b);
-        show(r.name, e);
+    uint64_t seen = 0;
+    for (const Step &s : steps) {
+        seen |= uint64_t(1) << uint8_t(s.etape);
+        show(s);
     }
+    CHECK(seen == ((uint64_t(1) << (uint8_t(Etape::arret_capteur) + 1)) - 2)); // chaque étape a son image (« aucune » : pas d'écran)
 }

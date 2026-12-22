@@ -819,11 +819,17 @@ void accessory(Canvas &c, point_i16_t at, Accessory a, State st) {
     case Accessory::check:
         c.icon(point_i16_t { at.x, int16_t(at.y - img::ok_16x16.h / 2) }, img::ok_16x16, st.disabled ? style::text_faint : style::ok);
         return;
-    case Accessory::toggle_off:
+    case Accessory::toggle_off: {
+        // Creux et gris : l'image de Prusa, pleine et presque aussi claire qu'allumée, ne se distinguait que par le bouton
+        const Color fg = st.disabled ? style::text_faint : style::text_muted;
+        const Rect16 r(at.x, int16_t(at.y - style::toggle_h / 2), style::toggle_w, style::toggle_h);
+        c.border(r, style::pill(style::toggle_h), fg, style::border_w);
+        disc_at(c, layout::inset(layout::left(r, style::toggle_h), style::gap_s), fg);
+        return;
+    }
     case Accessory::toggle_on:
     case Accessory::toggle_mid: {
-        const img::Resource &res = a == Accessory::toggle_on ? img::switch_on_36x18 : a == Accessory::toggle_off ? img::switch_off_36x18
-                                                                                                                  : img::switch_mid_36x18;
+        const img::Resource &res = a == Accessory::toggle_on ? img::switch_on_36x18 : img::switch_mid_36x18;
         c.icon(point_i16_t { at.x, int16_t(at.y - res.h / 2) }, res, look);
         return;
     }

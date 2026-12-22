@@ -93,7 +93,8 @@ namespace change_spool {
     constexpr Rect16 target(uint8_t tag) {
         using M = ChangeSpoolModel;
         if (tag < M::tag_paint0) {
-            return layout::column(materials_row, M::materials, tag - M::tag_material0);
+            // « Autre », la 7e, plus large : un filament personnel a 7 lettres (audit du 22/12, n° 87)
+            return layout::share(materials_row, { 5, 5, 5, 5, 5, 5, 6 }, tag - M::tag_material0);
         }
         if (tag < M::tag_weight0) {
             const Rect16 cell = layout::column(paints_row, M::paints, tag - M::tag_paint0);
@@ -104,6 +105,9 @@ namespace change_spool {
         }
         return layout::share(layout::footer, { 3, 1 }, tag - M::tag_primary);
     }
+
+    static_assert(target(ChangeSpoolModel::tag_material0 + kept_material).Width() - 2 * style::ring >= 7 * style::char_w(style::font_body), "7 lettres dans « Autre »");
+    static_assert(target(ChangeSpoolModel::tag_material0).Width() - 2 * style::ring >= 4 * style::char_w(style::font_body), "PETG, FLEX dans les autres");
 
 } // namespace change_spool
 

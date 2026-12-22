@@ -10,14 +10,14 @@ namespace {
 
     /// Rien à montrer : ce qui manque, puis quoi faire
     void empty_state(ui::Canvas &c, const img::Resource &icon, const ui::Text &title, const ui::Text &help) {
-        const uint16_t title_h = style::line_h(style::font_title), help_h = 2 * style::line_h(style::font_body);
-        const Rect16 block = layout::centered(style::page, style::page.Width() - 2 * style::h_tile, style::h_tile + style::gap + title_h + style::gap_s + help_h);
-        const Rect16 disc = layout::centered(layout::top(block, style::h_tile), style::h_tile, style::h_tile);
+        constexpr uint16_t title_h = style::line_h(style::font_title), help_h = 2 * style::line_h(style::font_body);
+        constexpr Rect16 block = layout::centered(style::page, style::page.Width() - 2 * style::h_tile, style::h_tile + style::gap + title_h + style::gap_s + help_h);
+        constexpr Rect16 disc = layout::centered(layout::top(block, style::h_tile), style::h_tile, style::h_tile);
+        constexpr Rect16 text = layout::below(block, style::h_tile), title_at = layout::top(text, title_h), help_at = layout::bottom(text, help_h);
         c.round(disc, style::pill(disc.Height()), style::tile);
         c.icon(point_i16_t { int16_t(disc.Left() + (disc.Width() - icon.w) / 2), int16_t(disc.Top() + (disc.Height() - icon.h) / 2) }, icon);
-        const Rect16 text = layout::below(block, style::h_tile);
-        ui::label(c, layout::top(text, title_h), title, ui::fit(c, title, text.Width()), style::text_strong, Align_t::Center());
-        ui::paragraph(c, layout::bottom(text, help_h), help, style::font_body, style::text_soft, 2, Align_t::Center());
+        ui::label(c, title_at, title, ui::fit(c, title, text.Width()), style::text_strong, Align_t::Center());
+        ui::paragraph(c, help_at, help, style::font_body, style::text_soft, 2, Align_t::Center());
     }
 
     using Kind = FileGridModel::Card::Kind;

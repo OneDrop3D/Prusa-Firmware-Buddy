@@ -199,11 +199,16 @@ namespace {
 
     /// « 0.2mm » (unit "mm"), « 0.4n » (unit "n") : sous 1 mm, pour ne pas prendre « Cube_20mm »
     bool is_size(std::string_view text, std::string_view unit) {
-        if (!text.starts_with("0.") || !text.ends_with(unit) || text.size() > 4 + unit.size() || text.size() < 3 + unit.size()) {
+        if (!text.starts_with("0.") || !text.ends_with(unit)) {
             return false;
         }
-        text = text.substr(2, text.size() - 2 - unit.size());
-        return std::all_of(text.begin(), text.end(), [](char c) { return c >= '0' && c <= '9'; });
+        const size_t end = text.size() - unit.size();
+        for (size_t i = 2; i < end; ++i) {
+            if (text[i] < '0' || text[i] > '9') {
+                return false;
+            }
+        }
+        return end == 3 || end == 4;
     }
 
     /// « PLA », « petg », « PLA-CF », « PA11 », « PLA,PETG » ; pas « PLAQUE »

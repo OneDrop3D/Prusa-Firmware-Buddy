@@ -90,7 +90,7 @@ const char *accelerometer_homing_text() {
         return marlin_vars().is_processing.get() ? N_("Homing, please wait...") : N_("Start homes the printer first.");
     }
     return marlin_vars().is_processing.get() ? N_("Homing without the accelerometer, please wait...")
-                                             : N_("Start homes the printer first: accelerometer not on the nozzle yet (remove it if it is).");
+                                             : N_("Keep the accelerometer off the nozzle for now. Start homes the printer first.");
 }
 
 bool accelerometer_homed_or_home() {

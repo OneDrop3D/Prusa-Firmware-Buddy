@@ -91,7 +91,8 @@ def aligned(row, width):
 # Onglet Imprimer (AUDIT_PERF_IMPRIMER.md) : lignes « u » (lecture de la clé) et « h » (tas), screen = étape
 STEPS = {0: 'tas', 1: 'dossier', 2: 'carte', 3: 'page', 4: 'aperçu', 5: "image de l'aperçu",
          6: 'vignettes de la page (flash externe)', 7: 'vignette écrite (tâche de fond)', 8: "lecture d'avance",
-         9: 'onglet ouvert (noms à l\'écran)', 10: 'plus longue attente (en quittant)'}
+         9: 'onglet ouvert (noms à l\'écran)', 10: 'plus longue attente (en quittant)',
+         11: 'accueil : du geste à l\'image', 12: "Avant l'impression : du geste à l'image", 13: "Impression : du geste à l'image"}
 
 
 def is_step(row):

@@ -49,7 +49,6 @@ namespace thumb {
 
     constexpr uint16_t width(ThumbSize size) { return scale(size).of(source_w); }
     constexpr uint16_t height(ThumbSize size) { return scale(size).of(source_h); }
-    inline constexpr uint16_t max_width = width(ThumbSize::home);
 
     /// Octets visés : grid et les métadonnées dans un bloc de 4 Ko de la mémoire externe, printing et home ensemble dans trois
     constexpr uint32_t budget(ThumbSize size) {
@@ -139,7 +138,7 @@ namespace thumb {
 } // namespace thumb
 
 /// Réduit la vignette d'un G-code (QOI de 313 × 173) à une taille gardée et l'écrit en QOI transparent, ligne par ligne.
-/// ~2 Ko : à poser dans le bloc de la tâche de fond, pas sur sa pile
+/// À poser dans le bloc de la tâche de fond, pas sur sa pile (~0,7 Ko, et cells)
 class ThumbReducer {
 public:
     enum class Step : uint8_t { more,
@@ -147,9 +146,11 @@ public:
         no_image,
         unreadable };
 
-    ThumbReducer(AbstractByteReader &source, ThumbSize size, Sink &sink)
-        : runs(source)
-        , rows(runs, thumb::scale(size), thumb::source_w, std::span(cells).first(thumb::width(size)))
+    /// cells : au moins thumb::width(size) cases, à nous jusqu'à la fin
+    ThumbReducer(AbstractByteReader &source, ThumbSize size, Sink &sink, std::span<thumb::Cell> cells)
+        : cells(cells.first(thumb::width(size)))
+        , runs(source)
+        , rows(runs, thumb::scale(size), thumb::source_w, this->cells)
         , encoder(sink)
         , size(size) {}
 
@@ -157,7 +158,7 @@ public:
     Step step();
 
 private:
-    std::array<thumb::Cell, thumb::max_width> cells;
+    std::span<thumb::Cell> cells;
     thumb::Runs runs;
     thumb::Rows rows;
     thumb::Encoder encoder;

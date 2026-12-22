@@ -301,6 +301,7 @@ int ScreenFiles::first = 0;
 std::array<ScreenFiles::Place, 4> ScreenFiles::parents {};
 uint8_t ScreenFiles::depth = 0;
 std::array<char, 40> ScreenFiles::folder_name {};
+std::array<std::array<char, 40>, 4> ScreenFiles::parent_names {};
 ScreenFiles *ScreenFiles::instance = nullptr;
 
 FileTile::FileTile(ScreenFiles &screen, uint8_t index)
@@ -652,6 +653,7 @@ void ScreenFiles::open(const FileTile &t) {
         if (entry_path(t, path)) {
             if (depth < parents.size()) {
                 parents[depth] = { first, t.index };
+                parent_names[depth] = folder_name;
             }
             ++depth;
             print_info::part_name(display_name(t), true, false, folder_name, ui::why::notice_columns);
@@ -678,8 +680,8 @@ void ScreenFiles::back() {
     Place at {}; // NAV-8 : sur le dossier quitté, pas en haut de la liste
     if (depth && --depth < parents.size()) {
         at = parents[depth];
-    }
-    if (instance->in_subfolder()) { // le dossier au-dessus en est un aussi : son nom long
+        folder_name = parent_names[depth];
+    } else if (instance->in_subfolder()) { // plus de 4 dossiers l'un dans l'autre
         std::array<char, filename_defs::filename_buffer_size> name;
         get_LFN(name.data(), name.size(), dir.data());
         print_info::part_name(name.data(), true, false, folder_name, ui::why::notice_columns);

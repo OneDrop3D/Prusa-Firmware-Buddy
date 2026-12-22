@@ -181,6 +181,7 @@ private:
     static std::array<Place, 4> parents; ///< NAV-8 : la place dans chaque dossier parent ; plus bas, le haut du dossier
     static uint8_t depth; ///< dossiers sous la racine de la clé
     static std::array<char, 40> folder_name; ///< nom du sous-dossier ouvert, pour le titre
+    static std::array<decltype(folder_name), 4> parent_names; ///< ceux des dossiers au-dessus : pas relus sur la clé en remontant
 };
 
 /// « Avant l'impression » (page_preview_od3d.hpp) : à gauche la vignette, le nom, la durée, « grammes · mètres », une

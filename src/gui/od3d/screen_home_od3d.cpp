@@ -287,12 +287,18 @@ ScreenHome::~ScreenHome() {
 }
 
 bool ScreenHome::file_stale() const {
-    return usb_inserted && (file_state == HomeModel::File::no_usb || usb_mount() != scanned_mount || usb_changes() != scanned_changes);
+    if (!usb_inserted) {
+        return file_state != HomeModel::File::no_usb; // retirée pendant une impression : oubliée après elle
+    }
+    return file_state == HomeModel::File::no_usb || usb_mount() != scanned_mount || usb_changes() != scanned_changes;
 }
 
 void ScreenHome::refresh_file() {
-    if (usb_inserted && print_uses_usb()) {
-        return; // la clé est à l'impression : relue après (file_stale)
+    show_usb();
+    // La clé est à l'impression : relue après (file_stale). Retirée un moment pendant une impression, son dernier fichier reste
+    // sur la carte (audit du 22/12, n° 146)
+    if (usb_inserted ? print_uses_usb() : marlin_client::is_printing()) {
+        return;
     }
     // Peut-être une autre clé, ou un fichier renvoyé sous le même nom (PrusaSlicer) : ni ses métadonnées ni sa vignette d'avant
     const bool changed = usb_inserted && (usb_mount() != scanned_mount || usb_changes() != scanned_changes);
@@ -310,7 +316,6 @@ void ScreenHome::refresh_file() {
         mark(home_file); // la carte entière, case comprise : la vignette s'y repeint ensuite
     }
     print.enable(found || model.printing, usb_inserted ? ui::why::no_file : ui::why::insert_usb); // inactif sans fichier, montré quand même (sa cible passe le focus à la voisine)
-    show_usb();
 }
 
 void ScreenHome::show_usb() {

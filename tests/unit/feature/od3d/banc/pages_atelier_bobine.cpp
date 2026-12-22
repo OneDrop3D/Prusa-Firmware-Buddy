@@ -64,8 +64,30 @@ ChangeSpoolModel example_change(uint8_t step) {
     m.paint_chosen = 5;
     m.weight_chosen = 3;
     m.done = { Color::from_raw(0x2E9E5B), 100 }; // style: teinte de bobine d'exemple
-    m.primary = step == 3 ? ui::raw("Termin\xC3\xA9 \xC2\xB7 PETG vert \xC2\xB7 1 kg") : ui::tr(N_("It's done"));
-    m.chrome.focus = step == 3 ? M::tag_paint0 + 2 : M::tag_primary;
+    m.paint_name = ui::raw("vert");
+    m.partial = step == 3;
+    m.waiting = step == 2;
+    m.primary_enabled = !m.waiting;
+    m.primary = step == 3 ? ui::raw("Termin\xC3\xA9 \xC2\xB7 PETG vert") : ui::tr(step == 2 ? N_("Waiting for the filament") : N_("It's done"));
+    if (step == 2) {
+        m.picture = { spool::tint::white, 100 };
+        set(m.title, "Ins\xC3\xA9rez la nouvelle bobine");
+        set(m.text, "Poussez le filament dans l'entr\xC3\xA9" "e 2 : le MMU l'attrape tout seul.");
+        text::wrap(m.text.data(), change_spool::text_chars);
+    }
+    m.chrome.focus = step == 3 ? M::tag_paint0 + 2 : step == 2 ? M::tag_cancel : M::tag_primary;
+    return m;
+}
+
+/// « Matière et couleur » d'une bobine suivie : pas de reste à demander ; aucune couleur de la liste
+ChangeSpoolModel example_material_only() {
+    ChangeSpoolModel m = example_change(3);
+    m.steps[0].mark = m.steps[1].mark = Mark::skipped;
+    m.paint_chosen = -1;
+    m.paint_name = ui::tr(N_("No color chosen"));
+    m.partial = false;
+    m.primary = ui::raw("Termin\xC3\xA9 \xC2\xB7 PETG \xC2\xB7 1 kg");
+    m.chrome.focus = ChangeSpoolModel::tag_primary;
     return m;
 }
 
@@ -130,7 +152,9 @@ TEST_CASE("od3d banc: spool wizard and usage (T106)") {
     CHECK(kept_material + 1 == ChangeSpoolModel::materials); // la dernière case
 
     banc::page("assistant-bobine-retirer", change_page, example_change(1));
+    banc::page("assistant-bobine-inserer", change_page, example_change(2));
     banc::page("assistant-bobine-choisir", change_page, example_change(3));
+    banc::page("assistant-bobine-matiere", change_page, example_material_only());
     banc::page("utilisation-bobine", usage_page, example_usage(false));
     banc::page("utilisation-bobine-basse", usage_page, example_usage(true));
     banc::page("utilisation-bobine-sans-suivi", usage_page, example_usage_untracked());

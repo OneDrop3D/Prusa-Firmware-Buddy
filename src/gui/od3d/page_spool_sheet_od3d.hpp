@@ -1,6 +1,6 @@
 /// @file
 /// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.10, fiche T106) : la fiche d'une bobine en page, une feuille
-/// (ui::Sheet) haute : « Fermer » et la tête (bobine, nom, état), l'action principale et le PA, trois actions, trois
+/// (ui::Sheet) haute : la tête (bobine, nom, état) et « Fermer », l'action principale et le PA, trois actions, trois
 /// puces. La fiche (spool_sheet_od3d.cpp) remplit le modèle et pose une cible (ui::Zone) par bouton ; la poignée tirée
 /// au doigt reste un dessin direct de la fiche.
 #pragma once
@@ -32,8 +32,8 @@ struct SpoolSheetModel {
     spool::Look look {};
     bool loaded = false; ///< anneau accent autour de la bobine
     std::array<char, 40> name {}; ///< « Emplacement 2 · PLA blanc »
-    std::array<char, 72> status {}; ///< « Dans le MMU · 215/60° · ~523 g »
-    bool warning = false; ///< l'état est une alerte (pointe du filament qui dérive)
+    std::array<char, 72> status {}; ///< « Pas chargé · ~523 g · 215/60° »
+    bool warning = false; ///< l'état est une alerte (bientôt vide, pointe du filament qui dérive)
     bool main_alone = false; ///< emplacement vide, INDX : l'action principale seule, en grand (spool_sheet::main_alone)
     std::array<Action, tag_count> actions {};
 };
@@ -42,7 +42,7 @@ namespace spool_sheet {
 
     inline constexpr ui::SheetSize size = ui::SheetSize::large;
     inline constexpr Rect16 inner = ui::sheet_inner(size);
-    /// La tête : « Fermer » à gauche (comme le retour de nos écrans), la bobine, le nom et l'état à droite
+    /// La tête : la bobine, le nom et l'état, puis « Fermer » en dernière colonne, comme dans nos autres feuilles
     inline constexpr Rect16 head = layout::top(inner, style::spool_xl);
     inline constexpr int16_t close_w = 8 * style::char_w(style::font_body) + 2 * style::pad_s;
     inline constexpr Rect16 under_head = layout::below(inner, head.Height());
@@ -68,11 +68,11 @@ namespace spool_sheet {
         case M::tag_cut:
             return layout::column(chips_row, 3, tag - M::tag_preload);
         default:
-            return layout::centered(layout::left(head, close_w), close_w, style::h_button_s);
+            return layout::centered(layout::right(head, close_w), close_w, style::h_button_s);
         }
     }
-    /// Bobine, nom et état : à droite de « Fermer »
-    inline constexpr Rect16 identity = layout::after(head, close_w);
+    /// Bobine, nom et état : à gauche de « Fermer »
+    inline constexpr Rect16 identity = layout::before(head, close_w);
     /// L'action principale quand elle est seule : toute la largeur, de la rangée principale à celle des trois actions
     inline constexpr Rect16 main_alone = layout::top(under_head, int16_t(actions_row.Top() - under_head.Top() + actions_row.Height()));
 

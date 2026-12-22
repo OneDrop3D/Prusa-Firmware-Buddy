@@ -61,13 +61,22 @@ void mmu_shortcuts(ShelfModel &m) {
 
 ShelfModel example_shelf() {
     ShelfModel m { .chrome = chrome_of(ui::raw("MMU")), .tools = 5 };
-    m.cards[0] = card(std::nullopt, 100, "--", "Vide");
-    m.cards[1] = card(Color::from_raw(0xEDEDED), 80, "PLA", "Charg\xC3\xA9", Tone::accent); // style: teinte de bobine d'exemple
+    m.cards[0] = card(std::nullopt, 100, "--", "");
+    m.cards[1] = card(Color::from_raw(0xEDEDED), 80, "PLA", "~640 g", Tone::accent); // style: teinte de bobine d'exemple
     m.cards[2] = card(Color::from_raw(0x2F6FD6), 60, "PLA", "~523 g"); // style: teinte de bobine d'exemple
     m.cards[3] = card(Color::from_raw(0x2E9E5B), 35, "PETG", "~309 g"); // style: teinte de bobine d'exemple
     m.cards[4] = card(Color::from_raw(0xD7263D), 10, "PLA", "~119 g", Tone::warning); // style: teinte de bobine d'exemple
     mmu_shortcuts(m);
     m.chrome.focus = ShelfModel::tag_card0 + 2;
+    return m;
+}
+
+/// La bobine de la buse est presque vide : le triangle, le reste et « Chargé »
+ShelfModel example_shelf_low() {
+    ShelfModel m = example_shelf();
+    m.cards[1] = card(spool::tint::white, 8, "PLA", "~96 g", Tone::warning);
+    m.cards[1].loaded = true;
+    m.chrome.focus = ShelfModel::tag_card0 + 1;
     return m;
 }
 
@@ -85,7 +94,7 @@ ShelfModel example_shelf_starting() {
 /// Sans MMU (désactivé) : la bobine de la buse seule, les raccourcis du MMU restent
 ShelfModel example_shelf_no_mmu() {
     ShelfModel m { .chrome = chrome_of(ui::tr(N_("Workshop"))), .tools = 1 };
-    m.cards[0] = card(Color::from_raw(0x2F6FD6), 60, "PETG", "Charg\xC3\xA9", Tone::accent); // style: teinte de bobine d'exemple
+    m.cards[0] = card(Color::from_raw(0x2F6FD6), 60, "PETG", "~480 g", Tone::accent); // style: teinte de bobine d'exemple
     mmu_shortcuts(m);
     m.chrome.focus = ShelfModel::tag_card0;
     return m;
@@ -97,9 +106,9 @@ ShelfModel example_shelf_indx() {
     const char *materials[] = { "PLA", "PETG", "ASA", "PLA", "--", "TPU", "PLA", "PC" };
     const uint32_t colors[] = { 0xEDEDED, 0x2F6FD6, 0x2E9E5B, 0xD7263D, 0, 0xF2C230, 0x8E44AD, 0x7F8C8D };
     for (uint8_t i = 0; i < 8; ++i) {
-        m.cards[i] = card(colors[i] ? std::optional<Color>(Color::from_raw(colors[i])) : std::nullopt, 70, materials[i], colors[i] ? "~640 g" : "Vide"); // style: teintes de bobine d'exemple
+        m.cards[i] = card(colors[i] ? std::optional<Color>(Color::from_raw(colors[i])) : std::nullopt, 70, materials[i], colors[i] ? "~640 g" : ""); // style: teintes de bobine d'exemple
     }
-    m.cards[2] = card(Color::from_raw(0x2E9E5B), 70, "ASA", "Charg\xC3\xA9", Tone::accent); // style: teinte de bobine d'exemple
+    m.cards[2] = card(Color::from_raw(0x2E9E5B), 70, "ASA", "vert", Tone::accent); // style: teinte de bobine d'exemple
     m.shortcuts[0] = { &img::spool_16x16, &style::tile_filament, ui::tr(N_("Filament")), {}, true, true };
     m.shortcut_count = 1;
     m.chrome.focus = ShelfModel::tag_card0 + 5;
@@ -155,7 +164,8 @@ ShelfModel example_tool_pick() {
     static const SpoolPair pair = example_pair(1);
     ShelfModel m = example_slot_pick();
     m.chrome.title = ui::tr(N_("Which spool?"));
-    m.help = ui::tr(N_("Of the same material"));
+    m.help = ui::tr(N_("Choose a spool of the same material"));
+    m.cards[0].enabled = m.cards[3].enabled = false; // vide, PETG
     m.pair = &pair;
     return m;
 }
@@ -172,18 +182,19 @@ SheetOnShelf example_sheet(bool empty, bool alert) {
     SpoolSheetModel &s = m.sheet;
     using T = SpoolSheetModel::Tag;
     auto &a = s.actions;
-    a[T::tag_calibrate] = { .label = ui::raw("PA 0.035") };
+    a[T::tag_calibrate] = { .label = ui::raw("Avance PA 0.0350") };
     a[T::tag_change] = { .label = ui::tr(N_("Change spool")), .icon = &img::spool_16x16 };
     a[T::tag_material] = { .label = ui::tr(N_("Material and color")), .icon = &img::user_filament_16x16 };
-    a[T::tag_usage] = { .label = ui::tr(N_("Spool usage")), .icon = &img::info_16x16, .look = alert ? ui::Look::warning : ui::Look::raised };
+    a[T::tag_usage] = { .label = ui::tr(N_("Spool usage")), .icon = alert ? &img::warning_16x16 : &img::info_16x16, .look = alert ? ui::Look::warning : ui::Look::raised };
     a[T::tag_preload] = { .label = ui::tr(N_("Preload")), .look = ui::Look::outline, .enabled = false };
     a[T::tag_eject] = { .label = ui::tr(N_("Eject")), .look = ui::Look::outline, .enabled = false };
     a[T::tag_cut] = { .label = ui::tr(N_("Cut")), .look = ui::Look::outline, .enabled = false };
     a[T::tag_close] = { .label = ui::tr(N_("Close")), .look = ui::Look::outline };
     if (empty) {
         s.look = {};
-        set(s.name, "Emplacement 1 \xC2\xB7 --");
+        set(s.name, "Emplacement 1");
         set(s.status, "Vide");
+        s.main_alone = true;
         a[T::tag_main] = { .label = ui::tr(N_("Insert a spool")), .icon = &img::spool_16x16, .look = ui::Look::primary };
         for (uint8_t i = T::tag_calibrate; i < T::tag_close; ++i) {
             a[i].shown = false;
@@ -195,13 +206,13 @@ SheetOnShelf example_sheet(bool empty, bool alert) {
     s.loaded = !alert;
     if (alert) {
         set(s.name, "Emplacement 5 \xC2\xB7 PLA rouge");
-        set(s.status, "Dans le MMU \xC2\xB7 la pointe d\xC3\xA9rive");
+        set(s.status, "Pas charg\xC3\xA9 \xC2\xB7 ~119 g, bient\xC3\xB4t vide");
         s.warning = true;
         a[T::tag_main] = { .label = ui::tr(N_("Load to nozzle")), .icon = &img::nozzle_16x16, .look = ui::Look::primary };
         a[T::tag_calibrate] = { .label = ui::tr(N_("Calibrate PA")), .look = ui::Look::warning };
     } else {
         set(s.name, "Emplacement 2 \xC2\xB7 PLA blanc");
-        set(s.status, "Dans la buse \xC2\xB7 215/60\xC2\xB0 \xC2\xB7 ~640 g");
+        set(s.status, "Charg\xC3\xA9 \xC2\xB7 ~640 g \xC2\xB7 215/60\xC2\xB0");
         a[T::tag_main] = { .label = ui::tr(N_("Unload")), .icon = &img::arrow_left_16x16, .look = ui::Look::primary };
     }
     s.focus = alert ? T::tag_usage : T::tag_main;
@@ -273,6 +284,7 @@ void panels_page(ui::Canvas &c, const PanelsModel &m) {
 
 TEST_CASE("od3d banc: workshop family (T106)") {
     banc::page("atelier", shelf_page, example_shelf());
+    banc::page("atelier-chargee-basse", shelf_page, example_shelf_low());
     banc::page("atelier-demarrage", shelf_page, example_shelf_starting());
     banc::page("atelier-sans-mmu", shelf_page, example_shelf_no_mmu());
     banc::page("atelier-indx", shelf_page, example_shelf_indx());
@@ -299,6 +311,9 @@ TEST_CASE("od3d banc: spool sheet while printing (UI-33)") {
     for (const T t : { T::tag_main, T::tag_change, T::tag_material }) {
         printing.sheet.actions[t].enabled = false;
     }
+    printing.sheet.actions[T::tag_main].label = ui::raw("D\xC3\xA9" "charger \xC2\xB7 apr\xC3\xA8s l'impression");
+    printing.sheet.actions[T::tag_main].icon = nullptr;
+    printing.sheet.actions[T::tag_main].look = ui::Look::well;
     banc::page("fiche-bobine-impression", sheet_page, printing);
     banc::only_changes(sheet_page, idle, printing,
         { style::with_ring(spool_sheet::action(T::tag_main)), style::with_ring(spool_sheet::action(T::tag_change)), style::with_ring(spool_sheet::action(T::tag_material)) });

@@ -39,11 +39,13 @@ private:
     explicit ScreenChangeSpool(std::index_sequence<I...>);
 
     void layout(bool refocus = true); ///< refocus : le focus de départ de l'étape (NAV-12 : pas après un choix touché)
-    void finish();
+    void enable_primary(); ///< « Terminé » et « Bobine entamée », avec la raison s'ils sont éteints
+    void finish(bool partial); ///< partial : une bobine déjà entamée, son reste est demandé d'abord
 
     StringViewUtf8Parameters<4> header_params; ///< avant l'en-tête, qui garde le titre formaté
-    std::array<char, 36> done_name {}; ///< « PETG vert · 1 kg »
-    std::array<char, 48> primary_text {}; ///< « Terminé · PETG vert · 1 kg »
+    std::array<char, 36> done_name {}; ///< « PETG vert », « PETG vert · 1 kg »
+    std::array<char, 16> paint_text {}; ///< « vert »
+    std::array<char, 48> primary_text {}; ///< « Terminé · PETG vert »
     std::array<char, 12> other_weight {}; ///< « Autre » ou la valeur libre choisie (« 1250 g »)
     std::array<char, 12> other_material {}; ///< MMU-4 : « Autre » ou la matière hors de la liste (« ABS »)
 

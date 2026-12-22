@@ -1,7 +1,7 @@
 /// @file
 /// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.10, fiche T106) : l'étagère de l'onglet Atelier en page (§6.3,
 /// page 7). Une carte par outil lu à l'exécution (MMU3 : 5, sans MMU : 1, INDX : ses têtes, deux rangées au-delà de 5) :
-/// numéro, bobine, matière, état ; la chargée en relief, remontée et soulignée. Puis les raccourcis (tuiles). Le choix
+/// numéro, bobine, matière, reste ; la chargée en relief, remontée, et « Chargé » dessous. Puis les raccourcis (tuiles). Le choix
 /// d'une bobine (ScreenSlotPick) est la même page, l'aide d'une ligne au-dessus et sans raccourcis. Les écrans
 /// (screen_mmu_od3d.hpp) remplissent le modèle et posent une cible (ui::Zone) par carte et par raccourci.
 #pragma once
@@ -64,7 +64,7 @@ struct ShelfModel {
     struct Card {
         spool::Look look {}; ///< sans couleur : emplacement vide
         std::array<char, 8> material {}; ///< « PLA », « - » sans bobine
-        std::array<char, 16> state {}; ///< « Chargé », « Vide », « ~523 g », « blanc »
+        std::array<char, 16> state {}; ///< le reste « ~523 g », ou la couleur « blanc » (« Chargé » et « Vide » : la page)
         style::Tone tone = style::Tone::neutral; ///< accent : chargée ; warning : bientôt vide
         bool loaded = false;
         bool enabled = false; ///< utilisable : sinon éteinte (MMU qui démarre, emplacement inutilisable)

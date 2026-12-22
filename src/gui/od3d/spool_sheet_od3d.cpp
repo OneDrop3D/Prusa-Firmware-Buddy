@@ -6,6 +6,7 @@
 #include "page_spool_sheet_od3d.hpp"
 #include "frost_od3d.hpp"
 #include "gesture_od3d.hpp"
+#include "op_status_gui_od3d.hpp"
 #include "screen_pa_od3d.hpp"
 #include "screen_spool_od3d.hpp"
 
@@ -165,8 +166,10 @@ namespace {
         for (const Tag t : { Tag::tag_preload, Tag::tag_eject, Tag::tag_cut }) {
             a[t].enabled = mmu_free;
         }
-        // UI-33 : changer la matière efface le PA, le débit et le saut de la bobine, et change sa matière en pleine pièce
-        a[Tag::tag_material].enabled = idle;
+        // UI-33 : changer la matière efface le PA, le débit et le saut de la bobine, et change sa matière en pleine pièce ;
+        // ni pendant une opération : la fin d'un chargement réécrit l'ancienne matière (audit du 22/12, n° 22)
+        const bool operating = op_status::now().active;
+        a[Tag::tag_material].enabled = idle && !operating;
 #if HAS_LOADCELL() && HAS_MMU2()
         // F4 : K mesuré de l'emplacement : « PA 0.035 », qui ouvre l'écran du PA, toujours (on y regarde la valeur et la
         // courbe même pendant une impression). Sans mesure : « Calibrer le PA » (à faire si le PA de l'imprimante prime),
@@ -207,6 +210,7 @@ namespace {
             } else {
                 const bool in_mmu = i == Tag::tag_preload || i == Tag::tag_eject || i == Tag::tag_cut;
                 zones[i].enable(a[i].enabled, !idle                                   ? ui::why::printing // un toucher dit pourquoi
+                        : i == Tag::tag_material                                      ? ui::why::busy
                         : atelier::mmu_enabled() && !mmu                              ? ui::why::mmu
                         : (in_mmu || i == Tag::tag_change) && !atelier::mmu_enabled() ? ui::why::other
                         : in_mmu && atelier::filament_in_nozzle()                     ? ui::why::in_nozzle

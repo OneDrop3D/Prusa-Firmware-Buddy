@@ -132,7 +132,8 @@ namespace {
     /// efface les mesures de la bobine et change sa matière)
     bool primary_allowed() {
         if (wizard.step == 3) {
-            return atelier::can_run();
+            // Ni pendant une opération : la fin d'un chargement réécrit l'ancienne matière (audit du 22/12, n° 22)
+            return atelier::can_run() && !op_status::now().active;
         }
         // MMU-8 : rien tant qu'une opération est active ou demandée (un 2e toucher enverrait un 2e M704 ou M702) ; MMU-1 :
         // ni pendant l'assistant de calibration, ni derrière un G-code
@@ -140,8 +141,8 @@ namespace {
     }
 
     const char *primary_why() {
-        return !atelier::can_run() ? ui::why::printing : atelier::mmu_active() ? ui::why::busy
-                                                                               : ui::why::mmu;
+        return !atelier::can_run() ? ui::why::printing : wizard.step == 3 || atelier::mmu_active() ? ui::why::busy
+                                                                                                   : ui::why::mmu;
     }
 
     /// MMU-9 : étape 1, la bobine à retirer va encore jusqu'à la buse (déchargement annulé ou raté) : on ne peut pas la

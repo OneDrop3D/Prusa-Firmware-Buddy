@@ -2,7 +2,7 @@
 /// OneDrop3D (T188) : le test de frottement du MMU en page, au gabarit « écran de mesure » (doc/od3d/STYLE.md §7), sur la
 /// forme de page_mmu_speed_od3d. Trois vues : avant (ce que fait le test), pendant (le cycle, la phase du MMU, le gros
 /// bouton « J'entends frotter »), après (les nombres et la bobine en titre, le verdict, les trois phases, les frottements
-/// entendus). La note, puis le pied « Démarrer » (« Arrêter » pendant le test) et le nombre de cycles avec la durée.
+/// entendus). La note, puis le pied « Démarrer » (« Annuler » pendant le test) et le nombre de cycles avec la durée.
 /// L'écran (screen_mmu_rub_od3d.hpp) remplit le modèle et pose les cibles.
 #pragma once
 
@@ -45,7 +45,7 @@ struct MmuRubModel {
     // Toujours
     std::array<char, 160> note {}; ///< refus et ce qu'il faut faire, conseil, consigne
     style::Tone note_tone = style::Tone::neutral;
-    bool busy = false; ///< « Arrêter » à la place de « Démarrer »
+    bool busy = false; ///< « Annuler » à la place de « Démarrer »
     std::array<char, 32> cycles {}; ///< « 25 cycles (~13 min) »
     std::array<bool, tag_count> enabled {};
 };

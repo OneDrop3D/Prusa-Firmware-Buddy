@@ -172,7 +172,7 @@ void ScreenMmuRub::show() {
         } else {
             model.heard[0] = '\0';
         }
-        // C7 : l'appui sur « Arrêter » se voit tout de suite ; B1 : le 1er cycle n'est pas chronométré
+        // C7 : l'appui sur « Annuler » se voit tout de suite ; B1 : le 1er cycle n'est pas chronométré
         note(mr::stopping() ? N_("Stop asked: end of the current cycle.")
                 : m.done == 0 ? N_("The 1st cycle places the selector: it is not timed.")
                               : N_("Stop: at the end of the cycle."));
@@ -267,14 +267,14 @@ void ScreenMmuRub::update() {
         }
         if (busy != shown_busy) {
             shown_busy = busy;
-            model.busy = busy; // « Arrêter » pendant le test, « Démarrer » sinon
+            model.busy = busy; // « Annuler » pendant le test, « Démarrer » sinon
             mark(style::with_ring(mmu_rub_page::target(Tag::tag_action)));
         }
         shown_stopping = stopping;
     }
     const bool printing = marlin_client::is_printing();
     enable(Tag::tag_rub, running, ui::why::test_first);
-    // C7 : un arrêt demandé ne se renvoie pas. NAV-1 : « Arrêter » est alors grisé mais garde la molette (son clic n'agit
+    // C7 : un arrêt demandé ne se renvoie pas. NAV-1 : « Annuler » est alors grisé mais garde la molette (son clic n'agit
     // pas) ; éteint, il passait le focus à « J'entends frotter », dont le clic noterait un frottement
     const bool action_on = busy ? !stopping : !printing;
     if (model.enabled[Tag::tag_action] != action_on) {
@@ -304,7 +304,7 @@ void ScreenMmuRub::windowEvent(window_t *sender, GUI_event_t event, void *param)
         } else if (tag == Tag::tag_action) {
             if (!model.enabled[Tag::tag_action]) {
                 // grisé (arrêt déjà demandé) : rien
-            } else if (model.busy) { // le clic fait ce que dit le libellé affiché : « Arrêter » devenu « Démarrer » ne relance rien
+            } else if (model.busy) { // le clic fait ce que dit le libellé affiché : « Annuler » devenu « Démarrer » ne relance rien
                 if (mr::is_running() || pending) {
                     mr::request_stop(); // entre deux cycles
                 }

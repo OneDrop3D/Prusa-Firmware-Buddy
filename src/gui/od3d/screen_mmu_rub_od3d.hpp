@@ -2,7 +2,7 @@
 /// OneDrop3D (T188) : écran « Test de frottement », ouvert depuis Atelier › Réglages du MMU (page_mmu_rub_od3d.hpp).
 /// Avant : ce que fait le test, le nombre de cycles (10, 25, 50) et sa durée, « Démarrer » (choix de la bobine, puis
 /// M2007 P<n> N<cycles>). Pendant : le cycle, la phase du MMU, le gros bouton « J'entends frotter » (sous la molette) et
-/// « Arrêter ». Après : le verdict et ses détails. Quitter l'écran laisse le test continuer : la pastille le montre et y
+/// « Annuler ». Après : le verdict et ses détails. Quitter l'écran laisse le test continuer : la pastille le montre et y
 /// ramène.
 #pragma once
 
@@ -36,7 +36,7 @@ private:
     // Ordre de construction = ordre de la molette
     Header header;
     MmuRubModel model;
-    ui::Zone zones[MmuRubModel::tag_count]; ///< J'entends frotter, Démarrer / Arrêter, cycles
+    ui::Zone zones[MmuRubModel::tag_count]; ///< J'entends frotter, Démarrer / Annuler, cycles
     TabBar tabs;
 
     uint16_t shown_revision = 0xffff;

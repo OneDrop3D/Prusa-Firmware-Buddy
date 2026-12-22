@@ -1,5 +1,6 @@
 /// @file
 #include "screen_mmu_speed_od3d.hpp"
+#include "atelier_od3d.hpp" // mmu_enabled
 #include "confirm_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
 #include "screen_mmu_od3d.hpp" // open_slot_pick
@@ -58,14 +59,15 @@ const char *mmu_speed_result_text(mmu_speed::Result result) {
         return N_("Stopped: speed unchanged.");
     case ms::Result::refused_printing:
         return N_("Not while printing.");
+    // Les refus du test de frottement, avec ce qu'il faut faire (audit du 22/12, n° 94)
     case ms::Result::refused_mmu:
-        return N_("Refused: MMU not ready");
+        return atelier::mmu_enabled() ? N_("Wait until the MMU is ready.") : N_("Enable the MMU in MMU settings.");
     case ms::Result::refused_sensor:
-        return N_("Refused: toolhead sensor inactive");
+        return N_("Toolhead sensor off or faulty. Check it in Settings > Filament.");
     case ms::Result::refused_extruder:
-        return N_("Refused: filament in the extruder");
+        return N_("Filament in the extruder. Unload it first.");
     case ms::Result::refused_selector:
-        return N_("Refused: filament in the selector");
+        return N_("Filament in the selector. Unload it first.");
     case ms::Result::failed:
         return N_("Error at Prusa speed: speed unchanged. Is the spool preloaded?");
     case ms::Result::failed_check:

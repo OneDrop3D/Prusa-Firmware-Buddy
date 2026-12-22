@@ -195,6 +195,17 @@ PreviewExample example_preview_no_mmu() {
     return p;
 }
 
+/// Tout va bien : trois bobines, pas d'alerte, un nom long qui garde son dernier mot, le palpage gardé refusé
+PreviewExample example_preview_ready() {
+    PreviewExample p = example_preview();
+    p.m.name = ui::raw("Support de bobi... gauche");
+    p.m.slots[1].low = false;
+    p.m.slot_count = p.m.slot_rows = 3;
+    p.m.alert_count = 0;
+    p.m.mesh_reuse = false;
+    return p;
+}
+
 /// Une impression en cours : ni « Imprimer », ni « Associer les couleurs », ni « Plateau » (PAGES-6)
 PreviewExample example_preview_printing() {
     PreviewExample p = example_preview();
@@ -268,6 +279,7 @@ TEST_CASE("od3d banc: print family (T104)") {
     banc::page("avant-impression-sans-cle", preview_page, example_preview_no_usb());
     banc::page("avant-impression-sans-mmu", preview_page, example_preview_no_mmu());
     banc::page("avant-impression-en-cours", preview_page, example_preview_printing());
+    banc::page("avant-impression-prete", preview_page, example_preview_ready());
     banc::page("avant-impression-indx", preview_page, example_preview_indx());
     banc::page("objets", objects_page, example_objects(ObjectState::printing, true));
     banc::page("objets-annule", objects_page, example_objects(ObjectState::canceled, true));

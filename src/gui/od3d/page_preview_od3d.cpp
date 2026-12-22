@@ -30,7 +30,10 @@ namespace {
         c.spool(point_i16_t { row.Left(), int16_t(row.Top() + (row.Height() - style::spool_s) / 2) }, s.look, style::spool_s);
         // Deux colonnes : « 7 PETG » (6 caractères) puis « 120g » (4) dans 114 px, les grammes à leur largeur seulement
         const Rect16 grams = layout::right(row, int16_t((two_columns ? ui::glyphs(c.frame().chars(s.grams)) : 6) * style::char_w(style::font_body)));
-        ui::label(c, layout::before(layout::after(row, style::spool_s, style::gap_s), grams.Width(), two_columns ? 0 : style::gap_s), s.label, style::font_body, style::text_strong);
+        ui::label(c, layout::before(layout::after(row, style::spool_s, style::gap_s), int16_t(grams.Width() + (s.low && !two_columns ? style::icon : 0)), two_columns ? 0 : style::gap_s), s.label, style::font_body, style::text_strong);
+        if (s.low && !two_columns) { // deux colonnes : pas la place, les grammes en jaune seulement
+            ui::tone_icon(c, { int16_t(grams.Left() - style::icon), row.Top() }, style::Tone::warning);
+        }
         ui::label(c, grams, s.grams, style::font_body, s.low ? style::tone_text(style::Tone::warning) : style::text_muted, Align_t::RightCenter());
     }
 
@@ -101,7 +104,7 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
     ui::label(c, layout::bottom(summary, lh), m.amounts, style::font_body, style::text_muted);
     const bool two_columns = m.slot_rows < m.slot_count;
     for (uint8_t k = 0; k < m.slot_count && k < m.slots.size(); ++k) {
-        slot_row(c, preview::slot(k, m.slot_rows, two_columns), m.slots[k], two_columns, m.pen);
+        slot_row(c, preview::slot(m, k), m.slots[k], two_columns, m.pen);
     }
     alerts(c, m);
 

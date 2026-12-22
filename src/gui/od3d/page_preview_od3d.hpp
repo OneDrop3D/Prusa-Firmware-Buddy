@@ -14,6 +14,7 @@
 #include "style_od3d.hpp"
 #include "ui_od3d.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <optional>
@@ -31,7 +32,7 @@ struct PreviewModel {
         std::optional<Color> file {}; ///< couleur demandée par le fichier, à gauche de la bobine ; nullopt : « ? »
         ui::Text label {}; ///< « 3 · PLA » (« 7 PETG » en deux colonnes)
         ui::Text grams {}; ///< « 38 g »
-        bool low = false; ///< la bobine n'a pas assez de filament pour le fichier, ou pas sa couleur : en jaune
+        bool low = false; ///< la bobine n'a pas assez de filament pour le fichier, ou pas sa matière ou sa couleur : en jaune, avec un triangle
     };
 
     struct Alert {
@@ -71,7 +72,7 @@ struct PreviewModel {
 namespace preview {
     inline constexpr int16_t image_w = style::thumb_xs_w, image_h = style::thumb_xs_h; ///< dans la clé des caches : ne pas changer
     inline constexpr int16_t tight = style::gap_s / 2; ///< écarts de la colonne de gauche : 5 emplacements et 2 lignes d'alerte tiennent
-    inline constexpr int16_t slot_pitch = style::line_h(style::font_body) + 1; ///< d'une ligne d'emplacement à la suivante
+    inline constexpr int16_t slot_pitch = style::line_h(style::font_body) + 1; ///< d'une ligne d'emplacement à la suivante, au plus serré
 
     constexpr Rect16 upper() {
         return layout::above(style::page, style::h_button);
@@ -98,13 +99,7 @@ namespace preview {
     constexpr int16_t slots_top() {
         return image().Top() + image().Height() + tight;
     }
-    /// Ligne de l'emplacement k, colonne par colonne de rows lignes (print_info::row_place : deux colonnes de 4 au-delà
-    /// de 5 emplacements, INDX)
-    constexpr Rect16 slot(uint8_t k, uint8_t rows, bool two_columns) {
-        const Rect16 col = layout::column(left(), two_columns ? 2 : 1, rows ? k / rows : 0, style::gap_s);
-        return Rect16(col.Left(), int16_t(slots_top() + (rows ? k % rows : 0) * slot_pitch), col.Width(), style::line_h(style::font_body));
-    }
-    /// Les alertes : sous la dernière des rows lignes d'emplacement, jusqu'en bas de la colonne
+    /// La place des alertes au plus serré : sous la dernière des rows lignes d'emplacement, jusqu'en bas de la colonne
     constexpr Rect16 alerts(uint8_t rows) {
         const int16_t y = slots_top() + rows * slot_pitch + tight;
         return Rect16::fromLTRB(left().Left(), y, left().Left() + left().Width(), left().Top() + left().Height());
@@ -112,9 +107,24 @@ namespace preview {
     constexpr uint8_t alert_h(uint8_t lines) {
         return uint8_t(lines * style::line_h(style::font_body) + style::ring);
     }
+    /// D'un emplacement au suivant : les lignes s'écartent dans la place que laissent les alertes
+    constexpr int16_t pitch(const PreviewModel &m) {
+        int16_t room = left().Top() + left().Height() - slots_top();
+        for (uint8_t k = 0; k < m.alert_count; ++k) {
+            room -= alert_h(m.alerts[k].lines) + (k ? 0 : tight);
+        }
+        return m.slot_rows ? std::clamp<int16_t>(room / m.slot_rows, slot_pitch, style::spool_m) : slot_pitch;
+    }
+    /// Ligne de l'emplacement k, colonne par colonne (print_info::row_place : deux colonnes de 4 au-delà de 5 emplacements, INDX)
+    constexpr Rect16 slot(const PreviewModel &m, uint8_t k) {
+        const uint8_t rows = m.slot_rows ? m.slot_rows : 1;
+        const int16_t p = pitch(m);
+        const Rect16 col = layout::column(left(), rows < m.slot_count ? 2 : 1, k / rows, style::gap_s);
+        return Rect16(col.Left(), int16_t(slots_top() + k % rows * p + (p - slot_pitch) / 2), col.Width(), style::line_h(style::font_body));
+    }
     /// L'alerte i, sous les autres : elles se touchent, un trait entre deux
     constexpr Rect16 alert(const PreviewModel &m, uint8_t i) {
-        int16_t y = alerts(m.slot_rows).Top();
+        int16_t y = slots_top() + m.slot_rows * pitch(m) + tight;
         for (uint8_t k = 0; k < i; ++k) {
             y += alert_h(m.alerts[k].lines);
         }

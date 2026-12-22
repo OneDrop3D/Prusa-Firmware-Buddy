@@ -233,6 +233,10 @@ void ScreenEJump::start() {
         MsgBoxWarning(_("Load this spool into the nozzle to measure it."), Responses_Ok);
         return;
     }
+    // Audit du 22/12, n° 112 : comme les autres mesures, la question avant de chauffer ; une autre a pu démarrer entre-temps
+    if (!confirm(_("Clear bed? The nozzle heats up, the printer homes if needed and purges about 60 mm of filament (1 min). Start?")) || measure_running()) {
+        return;
+    }
     char gcode[16];
     snprintf(gcode, sizeof(gcode), "M2000 S%u", unsigned(slot));
     const uint16_t before = e_jump::run_count();

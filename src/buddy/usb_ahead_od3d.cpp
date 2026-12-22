@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <cstdlib>
 #include <cstring>
 
@@ -18,8 +19,8 @@ namespace od3d::usb_ahead {
 
 namespace {
 
-    constexpr uint32_t packet = 4; ///< 8 secteurs : deux fois plus de tas pour presque le même gain, et plus lent sur un petit dossier
-    constexpr size_t bytes = packet * FF_MAX_SS;
+    constexpr size_t bytes = 4 * FF_MAX_SS; ///< 8 secteurs : deux fois plus de tas pour ~15 % de mieux (estimé)
+    constexpr uint32_t most = 8;
     constexpr size_t reserve = 8 * 1024; ///< bloc rendu en quelques dizaines de ms, jamais pris pendant un envoi
 
     std::atomic<TaskHandle_t> owner { nullptr };
@@ -27,6 +28,7 @@ namespace {
 
     // Le reste n'est lu et écrit que par owner
     uint8_t *data = nullptr;
+    uint32_t packet = 0; ///< secteurs dans data : une puissance de deux
     uint32_t first = 0;
     uint32_t held = 0; ///< secteurs lus dans data, à partir de first
     uint32_t held_changes = 0; ///< changes avant leur lecture
@@ -40,15 +42,17 @@ namespace {
 
 } // namespace
 
-Scope::Scope() {
-    if (marlin_client::is_printing() || transfers::Monitor::instance.id().has_value() || xPortGetFreeHeapSize() < bytes + reserve) {
+Scope::Scope(std::span<uint8_t> buffer) {
+    own = buffer.size() < 2 * FF_MAX_SS;
+    if (marlin_client::is_printing() || transfers::Monitor::instance.id().has_value() || (own && xPortGetFreeHeapSize() < bytes + reserve)) {
         return;
     }
     TaskHandle_t nobody = nullptr;
     if (!owner.compare_exchange_strong(nobody, xTaskGetCurrentTaskHandle())) {
         return;
     }
-    data = static_cast<uint8_t *>(malloc_fallible(bytes));
+    data = own ? static_cast<uint8_t *>(malloc_fallible(bytes)) : buffer.data();
+    packet = std::bit_floor(std::min<uint32_t>(most, (own ? bytes : buffer.size()) / FF_MAX_SS));
     held = 0;
     last = 0;
     active = data != nullptr;
@@ -59,7 +63,9 @@ Scope::Scope() {
 
 Scope::~Scope() {
     if (active) {
-        free(data);
+        if (own) {
+            free(data);
+        }
         data = nullptr;
         owner = nullptr; // en dernier : une autre tâche peut prendre la place aussitôt
     }

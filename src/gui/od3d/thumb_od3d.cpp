@@ -34,46 +34,41 @@ namespace {
     };
 } // namespace
 
-void Thumb::show(const char *path, uint32_t t, print_info::FileInfo *info) {
-    key = thumb_store::key(path, t);
-    time = t;
-    look(info);
+bool Thumb::Prep::busy() const {
+    return thumb_prep::busy();
+}
+
+uint32_t Thumb::Prep::changes() const {
+    return thumb_prep::changes();
+}
+
+State Thumb::Prep::state(print_info::FileInfo *info) const {
+    const Timed timed;
+    return thumb_store::state(key, time, size, info);
+}
+
+void Thumb::show(const char *path, uint32_t time, print_info::FileInfo *info) {
+    at.prep.key = thumb_store::key(path, time);
+    at.prep.time = time;
+    at.look(info);
     Invalidate();
 }
 
-void Thumb::look(print_info::FileInfo *info) {
-    if (thumb_prep::busy()) {
-        state = State::absent; // la lire attendrait la fin d'un effacement (~50 ms, 400 au pire) : regardée au LOOP suivant
-        seen = thumb_prep::changes() - 1;
-        return;
-    }
-    const Timed timed;
-    seen = thumb_prep::changes();
-    state = thumb_store::state(key, time, size, info);
-}
-
 bool Thumb::refresh(print_info::FileInfo *info) {
-    if (!absent() || seen == thumb_prep::changes() || thumb_prep::busy()) {
-        return false;
-    }
-    look(info);
-    return state != State::absent;
+    return at.prep.key && at.refresh(info);
 }
 
 bool Thumb::ready() {
-    return key && state == State::ready && !thumb_prep::busy();
+    return at.prep.key && at.ready();
 }
 
-bool Thumb::paint(Rect16 at, uint16_t grey_rows, uint16_t first, uint16_t rows) {
+bool Thumb::paint(Rect16 rect, uint16_t grey_rows, uint16_t first, uint16_t rows) {
     const Timed timed;
-    if (ready() && thumb_store::draw(key, time, size, at, grey_rows, first, rows)) {
-        return true;
+    const bool done = ready() && thumb_store::draw(at.prep.key, at.prep.time, at.prep.size, rect, grey_rows, first, rows);
+    if (!done) {
+        at.failed();
     }
-    if (key && state == State::ready) {
-        state = State::absent; // une écriture commence, ou l'image est abîmée : le puits, puis un autre regard
-        seen = thumb_prep::changes() - 1;
-    }
-    return false;
+    return done;
 }
 
 void Thumb::unconditionalDraw() {

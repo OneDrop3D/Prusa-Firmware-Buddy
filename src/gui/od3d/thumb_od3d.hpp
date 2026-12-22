@@ -5,6 +5,7 @@
 #pragma once
 
 #include "page_screen_od3d.hpp"
+#include "thumb_look_od3d.hpp"
 #include "thumb_store_od3d.hpp"
 
 namespace od3d {
@@ -15,37 +16,40 @@ public:
     template <class Owner>
     Thumb(Owner *owner, Rect16 rect, ThumbSize size, bool rounded = false)
         : ui::Direct(owner, rect)
-        , size(size)
+        , at { { .size = size } }
         , rounded(rounded) {}
 
     /// Montre l'image du fichier path daté time. info : ses métadonnées, remplies si elles sont gardées
     void show(const char *path, uint32_t time, print_info::FileInfo *info = nullptr);
-    void hide() { key = 0; }
+    void hide() { at.prep.key = 0; }
 
     /// LOOP : vrai si l'on sait maintenant ce que devient l'image attendue (là, ou pas de vignette) : la page recompose sa
     /// carte, l'image dedans
     bool refresh(print_info::FileInfo *info = nullptr);
 
     /// Pas d'icône : l'image couvre la case, ou arrive
-    bool waiting() const { return key && state != thumb_store::State::no_image; }
+    bool waiting() const { return at.prep.key && at.state != thumb_store::State::no_image; }
     /// Elle reste à préparer (thumb_prep::want)
-    bool absent() const { return key && state == thumb_store::State::absent; }
+    bool absent() const { return at.prep.key && at.state == thumb_store::State::absent; }
 
 protected:
     bool ready() override;
     void unconditionalDraw() override;
 
-    /// L'image dans at, d'une passe ; false : rien dessiné, elle sera regardée de nouveau au LOOP suivant
-    bool paint(Rect16 at, uint16_t grey_rows = 0, uint16_t first = 0, uint16_t rows = 0);
+    /// L'image dans rect, d'une passe ; false : rien dessiné, elle sera regardée de nouveau au LOOP suivant
+    bool paint(Rect16 rect, uint16_t grey_rows = 0, uint16_t first = 0, uint16_t rows = 0);
 
 private:
-    void look(print_info::FileInfo *info);
-
-    uint32_t key = 0; ///< 0 : pas d'image ici
-    uint32_t time = 0;
-    uint32_t seen = 0; ///< thumb_prep::changes() au dernier regard
-    thumb_store::State state = thumb_store::State::absent;
-    const ThumbSize size;
+    struct Prep {
+        using State = thumb_store::State;
+        uint32_t key = 0; ///< 0 : pas d'image ici
+        uint32_t time = 0;
+        ThumbSize size;
+        bool busy() const;
+        uint32_t changes() const;
+        State state(print_info::FileInfo *info) const;
+    };
+    ThumbLook<Prep> at;
     const bool rounded;
 };
 

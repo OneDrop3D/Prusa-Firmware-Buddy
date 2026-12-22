@@ -414,6 +414,15 @@ target_compile_definitions(
 target_link_libraries(theme_perso_od3d_tests buddy_utils byte_utils)
 add_catch_test(theme_perso_od3d_tests)
 
+add_executable(
+  littlefs_od3d_tests
+  ${CMAKE_CURRENT_SOURCE_DIR}/littlefs_od3d_test.cpp ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/littlefs/lfs.c
+  ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/littlefs/lfs_util.c
+  )
+target_include_directories(littlefs_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/littlefs)
+target_compile_definitions(littlefs_od3d_tests PUBLIC LFS_NO_DEBUG LFS_NO_WARN LFS_NO_ERROR)
+add_catch_test(littlefs_od3d_tests)
+
 add_executable(thumb_store_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/thumb_store_test.cpp)
 target_include_directories(
   thumb_store_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/common

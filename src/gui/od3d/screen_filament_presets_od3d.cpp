@@ -205,11 +205,25 @@ MI_PRESET_FIELD::MI_PRESET_FIELD(fp::Field field)
     update_label();
 }
 
+// Une cible remontée par son minimum n'est plus la valeur de Prusa, sans être modifiée (audit du 22/12, n° 84)
+bool MI_PRESET_FIELD::differs() const {
+    return override_of(current).modified(field) || current_values()[field] != prusa_values()[field];
+}
+
+void MI_PRESET_FIELD::Loop() {
+    if (differs() != noted) { // une autre ligne l'a changée
+        update_label();
+        InValidateLabel();
+        InValidateExtension();
+    }
+}
+
 // Nom, puis « Valeur Prusa », ou « modifié · Prusa 20 °C »
 void MI_PRESET_FIELD::update_label() {
     char name[24], note[32];
     _(field_names[field]).copyToRAM(name, sizeof(name));
-    if (override_of(current).modified(field)) {
+    noted = differs();
+    if (noted) {
         char changed[16], prusa[12];
         _("modified").copyToRAM(changed, sizeof(changed));
         format_value(prusa, prusa_values()[field]);

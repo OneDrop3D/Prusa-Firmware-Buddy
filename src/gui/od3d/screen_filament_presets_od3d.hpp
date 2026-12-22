@@ -74,11 +74,14 @@ public:
 
 protected:
     explicit MI_PRESET_FIELD(fp::Field field);
+    void Loop() override;
 
 private:
+    bool differs() const; ///< la valeur appliquée n'est pas celle de Prusa, ou elle est modifiée
     void update_label();
 
     fp::Field field;
+    bool noted = false; ///< ce que dit la note
     std::array<char, 48> label;
 };
 

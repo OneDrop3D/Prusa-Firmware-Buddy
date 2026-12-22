@@ -375,10 +375,13 @@ void ScreenPa::update() {
     enable_button(*this, model.foot, clear, 1, !busy && pa::record(slot).has_k(), busy ? ui::why::measuring : ui::why::not_measured);
     // Bascules : le motif de la mesure en cours ne change pas ; la meilleure ligne, s'il y a des lignes
     const uint8_t toggles = uint8_t(1u | (busy ? 0u : 2u) | (has_lines(slot) ? 4u : 0u));
+    // À chaque passage : la raison change sans que l'état change (Zone::enable ne redessine qu'au changement)
+    pattern.enable(toggles & 2u, ui::why::measuring);
+    // Audit du 22/12, n° 104 : un PA mesuré mais plus ses lignes (redémarrage, autre bobine) : pas « rien de mesuré »
+    lines.enable(toggles & 4u, busy ? ui::why::measuring : pa::record(slot).has_k() ? ui::why::measure_again
+                                                                                   : ui::why::not_measured);
     if (toggles != model.toggles_enabled) {
         model.toggles_enabled = toggles;
-        pattern.enable(toggles & 2u, ui::why::measuring);
-        lines.enable(toggles & 4u, ui::why::not_measured);
         mark(pa_toggles());
     }
     spin_note(*this, model.chrome, model.foot);

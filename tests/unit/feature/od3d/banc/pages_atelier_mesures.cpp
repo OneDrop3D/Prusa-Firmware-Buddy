@@ -54,7 +54,7 @@ MmuSpeedModel example_speed(bool running) {
     set(m.speed, running ? "95 mm/s" : "115 mm/s");
     m.faster = !running;
     set(m.prusa, "Prusa 95 mm/s");
-    set(m.gain, running ? "Non mesur\xC3\xA9" "e : vitesse de Prusa" : "Chaque changement -2.4 s (mesur\xC3\xA9)");
+    set(m.gain, running ? "Non mesur\xC3\xA9" "e : vitesse de Prusa" : "Gain mesur\xC3\xA9 : 2.4 s par changement");
     m.cycles = 7;
     const char *levels[] = { "95", "100", "105", "110", "115", "120", running ? "-5" : "115" };
     const char *times[] = { "31.2", "30.4", "29.8", "29.1", "28.7", "--", "--" };
@@ -68,13 +68,13 @@ MmuSpeedModel example_speed(bool running) {
         m.cycle[3] = MmuSpeedModel::Cycle::running;
         m.cycle[4] = MmuSpeedModel::Cycle::none;
         set(m.time[4], "--");
-        set_wrapped(m.note, "Cycle 4/6 \xC3\xA0 110 mm/s. Arr\xC3\xAAt : apr\xC3\xA8s ce cycle.", measure::note_columns);
+        set_wrapped(m.note, "Essai 4 sur 6, \xC3\xA0 110 mm/s. \xC2\xAB Annuler \xC2\xBB arr\xC3\xAAte apr\xC3\xA8s celui-ci.", measure::note_columns);
     } else {
         set(m.time[5], "31.9");
         m.cycle[5] = MmuSpeedModel::Cycle::failed;
         set(m.time[6], "28.8");
         m.cycle[6] = MmuSpeedModel::Cycle::passed;
-        set_wrapped(m.note, "Bobine pr\xC3\xA9" "charg\xC3\xA9" "e, puis D\xC3\xA9marrer : jusqu'\xC3\xA0 7 cycles de 95 \xC3\xA0 120 mm/s, le palier avant le dernier sans erreur est gard\xC3\xA9 (~4 min).", measure::note_columns);
+        set_wrapped(m.note, "Pr\xC3\xA9" "chargez d'abord la bobine. Le MMU acc\xC3\xA9l\xC3\xA8re, puis garde la vitesse la plus rapide sans erreur, moins un cran (~4 min).", measure::note_columns);
     }
     m.busy = running;
     set(m.slot, "Emplacement 2");

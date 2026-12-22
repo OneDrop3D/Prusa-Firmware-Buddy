@@ -43,6 +43,10 @@ add_executable(knob_marker_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/knob_marker_te
 target_include_directories(knob_marker_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(knob_marker_od3d_tests)
 
+add_executable(notice_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/notice_test.cpp)
+target_include_directories(notice_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+add_catch_test(notice_od3d_tests)
+
 add_executable(text_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/text_od3d_test.cpp)
 target_include_directories(text_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(text_od3d_tests)

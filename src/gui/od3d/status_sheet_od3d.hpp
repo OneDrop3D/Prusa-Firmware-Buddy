@@ -82,6 +82,9 @@ namespace operation {
         follow(place.data(), phase);
     }
 
+    /// La feuille est ouverte : elle répète ce que dit le bandeau
+    bool shown();
+
     /// Plus de feuille : une erreur, ou la machine passe sous une autre
     void close();
 

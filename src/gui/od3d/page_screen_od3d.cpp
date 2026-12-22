@@ -326,12 +326,7 @@ void PageScreen::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         // NAV-3 : la cible de départ était éteinte (mesure pendant une impression) : le focus reste sur l'en-tête (au-dessus de la page), et le
         // premier clic fermerait l'écran. Repli : la première cible active de la page
         if (const window_t *focused = get_focused_child_window(); (!focused || focused->GetRect().Top() < bounds_.Top()) && !GetFirstDialog()) {
-            for (window_t *w = GetFirstEnabledSubWin(); w; w = GetNextEnabledSubWin(w)) {
-                if (has_zone(w)) {
-                    w->SetFocus();
-                    break;
-                }
-            }
+            focus_first_zone();
         }
     }
     if (event == GUI_event_t::TOUCH_CLICK && !GetFirstDialog()) {
@@ -365,11 +360,25 @@ void PageScreen::InitState(screen_init_variant var) {
     }
     if (!place || *place == place_none || !(*place & place_by_tag) || (*place & place_in_header)) {
         Screen::InitState(var);
-        return;
+    } else {
+        for (Zone *z = zones_; z; z = z->next_zone) {
+            if (z->tag == uint8_t(*place)) {
+                z->SetFocus(); // éteinte : rien, le focus de départ reste
+                break;
+            }
+        }
     }
-    for (Zone *z = zones_; z; z = z->next_zone) {
-        if (z->tag == uint8_t(*place)) {
-            z->SetFocus(); // éteinte : rien, le focus de départ reste
+    // Audit du 22/12, n° 141 : cible éteinte pendant une feuille qui se referme (le dernier dialogue) : plus rien n'avait le
+    // focus, et le clic suivant allait à la flèche de retour
+    if (!get_focused_child_window() && GetFirstDialog() == GetLastDialog()) {
+        focus_first_zone();
+    }
+}
+
+void PageScreen::focus_first_zone() {
+    for (window_t *w = GetFirstEnabledSubWin(); w; w = GetNextEnabledSubWin(w)) {
+        if (has_zone(w) && w->HasVisibleFlag()) { // cachée, elle refuserait le focus
+            w->SetFocus();
             return;
         }
     }

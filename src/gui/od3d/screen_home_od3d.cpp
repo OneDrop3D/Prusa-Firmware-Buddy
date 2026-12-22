@@ -287,12 +287,18 @@ ScreenHome::~ScreenHome() {
 }
 
 bool ScreenHome::file_stale() const {
-    return usb_inserted && (file_state == HomeModel::File::no_usb || usb_mount() != scanned_mount || usb_changes() != scanned_changes);
+    if (!usb_inserted) {
+        return file_state != HomeModel::File::no_usb; // retirée pendant une impression : oubliée après elle
+    }
+    return file_state == HomeModel::File::no_usb || usb_mount() != scanned_mount || usb_changes() != scanned_changes;
 }
 
 void ScreenHome::refresh_file() {
-    if (usb_inserted && print_uses_usb()) {
-        return; // la clé est à l'impression : relue après (file_stale)
+    show_usb();
+    // La clé est à l'impression : relue après (file_stale). Retirée un moment pendant une impression, son dernier fichier reste
+    // sur la carte (audit du 22/12, n° 146)
+    if (usb_inserted ? print_uses_usb() : marlin_client::is_printing()) {
+        return;
     }
     // Peut-être une autre clé, ou un fichier renvoyé sous le même nom (PrusaSlicer) : ni ses métadonnées ni sa vignette d'avant
     const bool changed = usb_inserted && (usb_mount() != scanned_mount || usb_changes() != scanned_changes);
@@ -310,7 +316,6 @@ void ScreenHome::refresh_file() {
         mark(home_file); // la carte entière, case comprise : la vignette s'y repeint ensuite
     }
     print.enable(found || model.printing, usb_inserted ? ui::why::no_file : ui::why::insert_usb); // inactif sans fichier, montré quand même (sa cible passe le focus à la voisine)
-    show_usb();
 }
 
 void ScreenHome::show_usb() {
@@ -501,13 +506,14 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         }
 
 #if HAS_SELFTEST()
-        // Impression en un clic : le dernier fichier de la clé qu'on vient d'insérer
+        // Impression en un clic : le dernier fichier de la clé qu'on vient d'insérer ; remise pendant une impression, elle sert à
+        // la reprendre (audit du 22/12, n° 59)
         if (!DialogHandler::Access().IsOpen()) {
             if (HAS_HUMAN_INTERACTIONS() &&
     #if HAS_POWER_PANIC()
                 TaskDeps::check(TaskDeps::Dependency::autostart_done) && !power_panic::is_power_panic_resuming() &&
     #endif
-                GuiMediaEventsHandler::ConsumeOneClickPrinting() && !usbh_power_cycle::block_one_click_print()) {
+                GuiMediaEventsHandler::ConsumeOneClickPrinting() && !usbh_power_cycle::block_one_click_print() && !print_active() && !print_uses_usb()) {
                 std::array<char, filename_defs::path_buffer_size> filepath;
                 if (screen_home_data_t::find_latest_gcode(filepath.data(), filepath.size())) {
                     open_preview(filepath.data()); // comme l'aperçu Prusa : rien ne part sans « Imprimer »

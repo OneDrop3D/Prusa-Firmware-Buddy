@@ -70,7 +70,7 @@ private:
     ScreenHome(std::index_sequence<I...>, uint8_t tools);
 
     void refresh_file();
-    bool file_stale() const; ///< la clé a changé depuis sa dernière lecture (autre clé, fichier envoyé ou effacé)
+    bool file_stale() const; ///< la clé a changé depuis sa dernière lecture (autre clé, retirée, fichier envoyé ou effacé)
     void update_spools(bool all = false);
     void update_temps();
     void update_control(); ///< UI-49 : « Contrôle » éteint pendant une impression

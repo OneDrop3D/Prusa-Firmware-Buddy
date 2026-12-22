@@ -5,6 +5,7 @@
 #include <option/has_od3d_ui.h>
 #if HAS_OD3D_UI()
     #include <gui/od3d/screen_printing_od3d.hpp> // OneDrop3D : interface G
+    #include <gui_media_events.hpp>
     #include <marlin_client.hpp>
     #include <gui/od3d/screen_progress_od3d.hpp>
     #include <gui/od3d/island_od3d.hpp>

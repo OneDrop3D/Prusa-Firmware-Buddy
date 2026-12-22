@@ -194,6 +194,7 @@ protected:
 
 private:
     bool focus_checked_ = false; ///< NAV-3 : le repli du focus de départ n'a lieu qu'au premier LOOP
+    void focus_first_zone(); ///< la molette sur la première cible active de la page ; aucune : rien ne change
     void draw_whole_page(); ///< dessin entier d'un écran dont la page n'est pas tout l'écran
     /// dirty ne monte pas au-dessus de la page, et ce qui en sort est couvert par ses fenêtres (les onglets) : elles se
     /// repeignent elles-mêmes, rien à peindre entre elles. Pas en ligne : ses rectangles quittent la pile avant le flux

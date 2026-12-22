@@ -8,6 +8,7 @@
 #include <array>
 #include <atomic>
 #include <fsm/filament_change_phases.hpp>
+#include <optional>
 #include <span>
 #include <utils/led_color.hpp>
 
@@ -26,5 +27,9 @@ inline std::atomic<bool> from_gcode = false;
 
 /// Cette étape d'une opération du filament n'attend personne et la barre la montre : pas d'orange pour un changement d'outil
 bool shows(PhasesLoadUnload phase);
+
+/// L'imprimante attend quelqu'un : une question ou une erreur d'une opération du filament (phase, sans opération : nullopt),
+/// ou le MMU qui ne répond pas, comme le bandeau d'état jaune ou rouge. Clignote aussi hors impression, où Prusa n'allume rien
+bool waits(std::optional<PhasesLoadUnload> phase);
 
 } // namespace od3d::led_bar

@@ -1,14 +1,14 @@
 /// @file
 /// OneDrop3D (F4) : écran « Emplacement n · PA », ouvert par la puce « PA » de la fiche d'une bobine. Valeur mesurée
 /// (ou choisie) et confiance, courbe de force de la dernière mesure (forme moyenne d'un créneau au K le plus bas, au
-/// meilleur K et au K le plus haut, avec la commande), « Mesurer » (M1994, en un clic : la bobine est chargée si elle
-/// n'est pas dans la buse, puis motif imprimé à l'avant du plateau, feature/od3d/pa_od3d.hpp) et « Annuler », « Effacer », réglage général « le PA de l'imprimante prime » et
-/// « Meilleure ligne » : repli visuel, l'utilisateur choisit lui-même la ligne la plus régulière du motif (écran
-/// ScreenPaLines). « Compact » / « Grand » : motif de la mesure en un clic (F4-b, réglage commun avec Fonctions
-/// OneDrop3D). « Débit, temp. » ouvre l'écran frère des autres calibrations de la bobine (F5, F6 :
+/// meilleur K et au K le plus haut, avec la commande), « Démarrer » (M1994, en un clic : la bobine est chargée si elle
+/// n'est pas dans la buse, puis motif imprimé à l'avant du plateau, feature/od3d/pa_od3d.hpp) et « Annuler », « Oublier ce PA », réglage général « le PA de l'imprimante prime » et
+/// « Choisir la ligne » : repli visuel, l'utilisateur choisit lui-même la ligne la plus régulière du motif (écran
+/// ScreenPaLines). « Essai court » / « Essai long » : motif de la mesure en un clic (F4-b, réglage commun avec Fonctions
+/// OneDrop3D). « Température min » ouvre l'écran frère des autres calibrations de la bobine (F5, F6 :
 /// screen_spool_calib_od3d.hpp), où se règle aussi l'export des courbes sur la clé (commun).
 /// Dessinés en page (T107, page_calibrations_od3d.hpp : draw_pa, draw_pa_lines) ; la courbe est une fenêtre directe.
-/// « Mesurer » devient « Annuler » pendant la mesure (« Annuler » était à la place d'« Effacer »).
+/// « Démarrer » devient « Annuler » pendant la mesure.
 #pragma once
 
 #include "accelerometer_guide_od3d.hpp"
@@ -31,7 +31,7 @@ void pa_progress(StringBuilder &sb, const pa::Status &status);
 
 /// La raison d'un échec de la mesure (st.phase == failed) et son ton : son écran, et le bilan de l'assistant (CALIB-3) ;
 /// params garde le K trouvé de « K hors plage » et « Incertain »
-string_view_utf8 pa_error_text(const pa::Status &st, StringViewUtf8Parameters<24> &params, style::Tone &tone);
+string_view_utf8 pa_error_text(const pa::Status &st, StringViewUtf8ParamBase &params, style::Tone &tone);
 
 /// Courbes des mesures exportées sur la clé (F4, F5, F6) : choix commun, gardé jusqu'au redémarrage
 bool usb_curves();
@@ -68,19 +68,19 @@ private:
     Header header;
     PaModel model;
     ui::Zone wins; ///< « PA de l'imprimante » : le réglage général
-    ui::Zone pattern; ///< « Compact » / « Grand » : motif de la mesure en un clic
-    ui::Zone lines; ///< « Meilleure ligne » : choix à l'œil sur le dernier motif imprimé
-    ui::Zone action; ///< « Mesurer », « Annuler » pendant la mesure
-    ui::Zone clear; ///< « Effacer »
-    ui::Zone calib; ///< « Débit, temp. » : écran des autres calibrations de la bobine (F5, F6)
+    ui::Zone pattern; ///< « Essai court » / « Essai long » : motif de la mesure en un clic
+    ui::Zone lines; ///< « Choisir la ligne » : choix à l'œil sur le dernier motif imprimé
+    ui::Zone action; ///< « Démarrer », « Annuler » pendant la mesure
+    ui::Zone calib; ///< « Température min » : écran des autres calibrations de la bobine (F5, F6)
+    ui::Zone clear; ///< « Oublier ce PA » : le repli, en dernière colonne comme « Valeur Prusa »
     PaGraph graph;
     TabBar tabs;
 
     std::array<char, 12> k_text {};
     std::array<char, 24> sub_text {}, spool_text {};
     std::array<char, 32> alert_text {}; ///< TEST-1 : 17 caractères au plus (le panneau), accents compris
-    std::array<std::array<char, 12>, 3> legend_text {};
-    std::array<char, 112> note_text {};
+    std::array<std::array<char, 24>, 3> legend_text {};
+    std::array<char, 144> note_text {};
     bool pending = false; ///< M1994 envoyé, pas encore commencé
     uint16_t runs_at_request = 0;
     bool shown_running = false;
@@ -90,7 +90,7 @@ private:
     uint16_t shown_runs = 0;
 };
 
-/// « Meilleure ligne » : les lignes du dernier motif de l'emplacement dans leur ordre sur le plateau (1 à l'avant), avec
+/// « Choisir la ligne » : les lignes du dernier motif de l'emplacement dans leur ordre sur le plateau (1 à l'avant), avec
 /// leur K ; toucher (ou cliquer) une ligne enregistre son K pour l'emplacement après confirmation, comme le test PA
 /// d'Orca. La ligne du K enregistré est en surbrillance.
 class ScreenPaLines final : public ui::PageScreen {

@@ -36,6 +36,16 @@ namespace {
         return !pa::is_running() && run.slot == slot && run.points > 0;
     }
 
+    /// La mesure n'a pas tranché, et l'une de ses lignes vient d'être choisie à l'œil : « choisissez la ligne » est fait
+    bool picked(uint8_t slot) {
+        const pa::LastRun &run = pa::last_run();
+        const pa::Record rec = pa::record(slot);
+        if (pa::status().error == pa::Error::stopped || !has_lines(slot) || !rec.has_k() || rec.source != pa::Record::chosen) {
+            return false;
+        }
+        return std::any_of(run.k.begin(), run.k.begin() + run.points, [&](float k) { return pa::k_to_e4(k) == rec.k_e4; });
+    }
+
     /// « 0.0350 » ; « -- » sans valeur
     void format_k(char *buf, size_t size, uint16_t k_e4) {
         if (k_e4 == pa::k_none) {
@@ -93,7 +103,7 @@ void pa_progress(StringBuilder &sb, const pa::Status &s) {
     }
 }
 
-string_view_utf8 pa_error_text(const pa::Status &st, StringViewUtf8Parameters<24> &params, style::Tone &tone) {
+string_view_utf8 pa_error_text(const pa::Status &st, StringViewUtf8ParamBase &params, style::Tone &tone) {
     char k[12];
     string_view_utf8 text;
     format_k(k, sizeof(k), st.k_e4);
@@ -104,46 +114,46 @@ string_view_utf8 pa_error_text(const pa::Status &st, StringViewUtf8Parameters<24
         tone = style::Tone::warning;
         break;
     case pa::Error::homing:
-        text = _("Homing failed.");
+        text = _("Homing failed.\nFree the head and the bed, then start again.");
         break;
     case pa::Error::no_room:
-        text = _("No room for the test.");
+        text = _("No room for the test.\nNothing was changed.");
         break;
     case pa::Error::heating:
-        text = _("The nozzle or the bed did not heat up.");
+        text = _("The nozzle or the bed did not heat up.\nNothing was changed. Start again.");
         break;
     case pa::Error::leveling:
-        text = _("Bed probing failed.");
+        text = _("Bed probing failed.\nClean the nozzle and the bed, start again.");
         break;
     case pa::Error::stopped:
         text = _("Measurement cancelled.");
         tone = style::Tone::neutral;
         break;
     case pa::Error::weak_signal:
-        text = _("Weak force: pick the best line by eye.");
+        text = _("Force too weak to decide.\nPick the best line by eye.");
         tone = style::Tone::warning;
         break;
     case pa::Error::no_crossing:
     case pa::Error::too_few_points:
-        text = _("Force does not follow K: pick the best line.");
+        text = _("No clear best line.\nPick it by eye.");
         tone = style::Tone::warning;
         break;
     case pa::Error::out_of_range:
-        text = _("K out of range (%s): pick the best line.").formatted(params, k);
+        text = _("Unusual result (K = %s).\nPick the best line by eye.").formatted(params, k);
         tone = style::Tone::warning;
         break;
     case pa::Error::low_confidence:
-        text = _("Unsure (K = %s): pick the best line.").formatted(params, k);
+        text = _("Unsure result (K = %s).\nPick the best line by eye.").formatted(params, k);
         tone = style::Tone::warning;
         break;
     case pa::Error::mmu:
-        text = _("MMU not ready.");
+        text = _("MMU not ready.\nWait a moment, then start again.");
         break;
     case pa::Error::load_failed:
         text = _("Spool not loaded: nothing measured.");
         break;
     case pa::Error::no_force:
-        text = _("No force: the nozzle did not touch the bed.");
+        text = _("The nozzle did not touch the bed.\nClean the nozzle and the bed, start again.");
         break;
     case pa::Error::flexible:
         text = _("Flexible filament: not measured.");
@@ -236,8 +246,8 @@ ScreenPa::ScreenPa(uint8_t slot)
     , pattern(this, pa_toggle(1), PaModel::tag_pattern)
     , lines(this, pa_toggle(2), PaModel::tag_lines)
     , action(this, foot_button(0), tag_foot)
-    , clear(this, foot_button(1), tag_foot + 1)
-    , calib(this, foot_button(2), tag_foot + 2)
+    , calib(this, foot_button(1), tag_foot + 1)
+    , clear(this, foot_button(2), tag_foot + 2)
     , graph(this, pa_curve(), slot)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
@@ -248,8 +258,8 @@ ScreenPa::ScreenPa(uint8_t slot)
     for (uint8_t i = 0; i < model.k.size(); ++i) {
         model.k[i] = ui::raw(legend_text[i].data());
     }
-    model.foot.buttons[1] = { .label = ui::tr(N_("Clear")), .look = ui::Look::danger };
-    model.foot.buttons[2] = { .label = ui::tr(N_("Min. temp.")) }; // toujours actif : on y regarde les valeurs même pendant une mesure ou une impression
+    model.foot.buttons[2] = { .label = ui::tr(N_("Forget this PA")), .look = ui::Look::outline }; // la question qui suit est en rouge
+    model.foot.buttons[1] = { .label = ui::tr(N_("Min. temperature")) }; // toujours actif : on y regarde les valeurs même pendant une mesure ou une impression
     shown = pa::status();
     shown_running = pa::is_running();
     shown_runs = pa::run_count();
@@ -270,9 +280,9 @@ void ScreenPa::show_values() {
     model.measured = rec.has_k();
     StringViewUtf8Parameters<4> params;
     (rec.has_k() && rec.source == pa::Record::chosen ? _("Chosen by eye")
-            : rec.has_k()                             ? _("Confidence %d%%").formatted(params, int(rec.confidence)) // CALIB-22 : 17 caractères
-            : pa::stale(slot)                         ? _("Other nozzle/type") // audit du 22/12, n° 113 : mesuré, pour une autre
-                                                      : _("Not measured"))
+            : rec.has_k()                            ? (rec.applies() ? _("Reliable: %d%%") : _("Unsure: %d%%")).formatted(params, int(rec.confidence)) // CALIB-22 : 17 caractères
+            : pa::stale(slot)                        ? _("Other nozzle/type") // audit du 22/12, n° 113 : mesuré, pour une autre
+                                                     : _("Not measured"))
         .copyToRAM(sub_text.data(), sub_text.size());
     atelier::spool_name(spool_text, FilamentType::for_tool(VirtualToolIndex::from_raw(slot)));
     alert_text[0] = '\0';
@@ -289,10 +299,13 @@ void ScreenPa::show_values() {
     const float ks[] = { run.k_low, run.k_best, run.k_high };
     model.waves = 0;
     for (uint8_t i = 0; i < model.k.size(); ++i) {
-        // DESIGN-36 : comme le K en grand ; « K » devant le premier seulement (les trois ne tiendraient pas, n° 110)
-        snprintf(legend_text[i].data(), legend_text[i].size(), "%s%.4f", i == 0 ? "K " : "", double(ks[i]));
+        // DESIGN-36 : comme le K en grand ; « K » et son mot devant celui du milieu, le retenu, seul sur sa ligne (n° 110)
+        snprintf(legend_text[i].data(), legend_text[i].size(), "%s%.4f", i == 1 ? "K " : "", double(ks[i]));
         model.waves |= waves[i]->step_s > 0 ? uint8_t(1u << i) : 0;
     }
+    const size_t n = strlen(legend_text[1].data());
+    legend_text[1][n] = ' ';
+    _("best value").copyToRAM(legend_text[1].data() + n + 1, legend_text[1].size() - n - 1);
     graph.set_visible(model.curve);
     graph.Invalidate();
     mark(pa_panel());
@@ -302,13 +315,14 @@ void ScreenPa::show_values() {
 void ScreenPa::show_toggles() {
     const bool on = pa::printer_wins();
     model.toggles[0] = { .label = ui::tr(N_("Printer PA")), .accessory = on ? ui::Accessory::toggle_on : ui::Accessory::toggle_off }; // l'interrupteur, comme dans les listes
-    model.toggles[1] = { .label = pa::large_pattern() ? ui::tr(N_("Large")) : ui::tr(N_("Compact")) };
-    model.toggles[2] = { .label = ui::tr(N_("Best line")) };
+    model.toggles[1] = { .label = pa::large_pattern() ? ui::tr(N_("Longer tests")) : ui::tr(N_("Shorter tests")) };
+    // Des lignes imprimées, mais pas de K sûr : la suite est ici, « à faire »
+    model.toggles[2] = { .label = ui::tr(N_("Pick a line")), .look = has_lines(slot) && !pa::record(slot).applies() ? ui::Look::warning : ui::Look::raised };
     mark(pa_toggles());
 }
 
 void ScreenPa::show_note() {
-    StringViewUtf8Parameters<24> params;
+    StringViewUtf8Parameters<80> params;
     char k[12];
     const bool mine = shown.slot == slot;
     if (shown_pending) {
@@ -330,17 +344,26 @@ void ScreenPa::show_note() {
     } else if (marlin_client::is_printing()) {
         text = _("Not while printing.");
         tone = style::Tone::warning;
-    } else if (mine && shown.phase == pa::Phase::done) {
-        format_k(k, sizeof(k), shown.k_e4);
-        text = shown.csv ? _("Measured: K = %s. Curves on the USB drive.").formatted(params, k) : _("Measured: K = %s").formatted(params, k);
-        tone = style::Tone::ok;
+    } else if (mine && (shown.phase == pa::Phase::done || picked(slot)) && pa::record(slot).has_k()) { // oublié depuis : la note de repos
+        format_k(k, sizeof(k), pa::record(slot).k_e4);
+        // Mesuré n'est pas utilisé (M-10) : l'un des trois, puis le K
+        const bool sure = pa::record(slot).applies();
+        std::array<char, 64> verdict;
+        (!sure ? _("Unsure: not used. Pick a line.") : !pa::printer_wins() ? _("Good, but not used: Printer PA is off.")
+                                                                           : _("Good: used for the next prints."))
+            .copyToRAM(verdict.data(), verdict.size());
+        tone = sure && pa::printer_wins() ? style::Tone::ok : style::Tone::warning;
+        text = (shown.csv ? _("%s\nK = %s. Curves on the USB drive.") : string_view_utf8::MakeCPUFLASH("%s\nK = %s")).formatted(params, verdict.data(), k);
     } else if (mine && shown.phase == pa::Phase::failed && shown.error != pa::Error::not_loaded) {
         text = pa_error_text(shown, params, tone);
     } else if (pa::flexible(slot)) {
         text = _("Flexible filament: not measured.");
         tone = style::Tone::warning;
     } else if (!reachable(slot)) {
-        text = _("Load this spool into the nozzle to measure it.");
+        text = _("This spool is not in the nozzle.\nLoad it to measure it.");
+        tone = style::Tone::warning;
+    } else if (pa::stale(slot)) {
+        text = _("Nozzle or filament changed: measure again."); // la carte n'a la place que de le demander
         tone = style::Tone::warning;
     } else if (!loaded(slot)) {
         text = _("Loads the spool, then prints test lines in front.");
@@ -368,6 +391,7 @@ void ScreenPa::update() {
         show_note();
         if (finished) {
             show_values();
+            show_toggles();
         }
     }
 
@@ -378,8 +402,8 @@ void ScreenPa::update() {
     // (ECR-2 : la buse chaufferait avec l'accéléromètre fixé dessus)
     const bool flexible = pa::flexible(slot); // audit du 22/12, n° 106 : refusé avant la question, pas après
     const bool can_measure = !busy && !other && !printing && !flexible && !calibration_assistant_active() && reachable(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
-    show_action(*this, model.foot, action, ours, ours || can_measure, N_("Start"), &img::nozzle_16x16, why_off(busy || other, flexible ? ui::why::flexible : ui::why::load_first));
-    enable_button(*this, model.foot, clear, 1, !busy && pa::record(slot).has_k(), busy ? ui::why::measuring : ui::why::not_measured);
+    show_action(*this, model.foot, action, ours, ours || can_measure, N_("Start"), &img::print_16x16, why_off(busy || other, flexible ? ui::why::flexible : ui::why::load_first));
+    enable_button(*this, model.foot, clear, 2, !busy && pa::record(slot).has_k(), busy ? ui::why::measuring : ui::why::not_measured);
     // Bascules : le motif de la mesure en cours ne change pas ; la meilleure ligne, s'il y a des lignes
     const uint8_t toggles = uint8_t(1u | (busy ? 0u : 2u) | (has_lines(slot) ? 4u : 0u));
     // À chaque passage : la raison change sans que l'état change (Zone::enable ne redessine qu'au changement)
@@ -446,6 +470,7 @@ void ScreenPa::windowEvent(window_t *sender, GUI_event_t event, void *param) {
             pa::set_printer_wins(!pa::printer_wins());
             show_toggles();
             show_values(); // « PA à mesurer » suit le réglage
+            show_note(); // « Bon, mais inutilisé » aussi
             break;
         case PaModel::tag_pattern:
             pa::set_large_pattern(!pa::large_pattern());
@@ -458,7 +483,7 @@ void ScreenPa::windowEvent(window_t *sender, GUI_event_t event, void *param) {
             }
             break;
         case tag_foot:
-            // Le clic fait ce que dit le libellé affiché : « Annuler » devenu « Mesurer » sous le doigt à la fin d'une mesure
+            // Le clic fait ce que dit le libellé affiché : « Annuler » devenu « Démarrer » sous le doigt à la fin d'une mesure
             // ne relance rien
             if (model.foot.buttons[0].look == ui::Look::outline) {
                 if ((pa::is_running() || pending) && confirm_stop_measure()) { // série de l'assistant : il passe à la suivante
@@ -468,14 +493,16 @@ void ScreenPa::windowEvent(window_t *sender, GUI_event_t event, void *param) {
                 measure();
             }
             break;
-        case tag_foot + 1:
+        case tag_foot + 2:
             // L'effacement se confirme (retour du 23/11 : un K mesuré perdu)
             if (confirm(_("Forget the measured PA of this spool?"), style::Tone::danger)) {
                 pa::clear(slot);
                 show_values();
+                show_toggles();
+                show_note();
             }
             break;
-        case tag_foot + 2:
+        case tag_foot + 1:
             open_spool_calib(slot);
             return;
         }

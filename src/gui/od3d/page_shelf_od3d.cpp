@@ -9,9 +9,9 @@ namespace od3d {
 namespace {
 
     /// Texte d'un état sur la carte : la chargée le dit par l'anneau et le repère, son état en texte fort (l'accent sur
-    /// le relief n'atteint pas 4,5:1) ; bientôt vide dans son ton ; le reste estompé
+    /// le relief n'atteint pas 4,5:1) ; bientôt vide dans son ton ; le reste en texte doux
     Color state_color(const ShelfModel::Card &k) {
-        return k.tone == style::Tone::accent ? style::text_strong : k.tone == style::Tone::neutral ? style::text_muted
+        return k.tone == style::Tone::accent ? style::text_strong : k.tone == style::Tone::neutral ? style::text_soft
                                                                                                     : style::tone_text(k.tone);
     }
 
@@ -28,8 +28,10 @@ namespace {
         const Color state = on ? state_color(k) : style::text_faint;
         const Color number = on ? (k.loaded ? style::text : style::text_muted) : style::text_faint;
         const std::optional<Color> ring = k.loaded ? std::optional<Color>(style::accent) : std::nullopt;
-        const ui::Text material = ui::raw(k.material.data());
-        const ui::Text state_text = ui::raw(k.state.data());
+        const bool empty = !k.look.filament;
+        const ui::Text material = empty ? ui::tr(N_("Empty")) : ui::raw(k.material.data());
+        const ui::Text state_text = empty ? ui::Text {} : ui::raw(k.state.data());
+        const ui::Text loaded_text = ui::tr(N_("Loaded"));
         const ui::Text number_text = ui::raw(numbers[n % std::size(numbers)]);
 
         if (two_rows) {
@@ -42,17 +44,28 @@ namespace {
             const int16_t num_w = 2 * style::char_w(style::font_body);
             ui::label(c, layout::left(first, num_w), number_text, style::font_body, number);
             ui::label(c, layout::after(first, num_w, 0), material, style::font_body, strong);
-            ui::label(c, Rect16(first.Left(), int16_t(first.Top() + lh), first.Width(), lh), state_text, style::font_body, state);
+            ui::label(c, Rect16(first.Left(), int16_t(first.Top() + lh), first.Width(), lh), k.loaded ? loaded_text : state_text, style::font_body, state);
         } else {
             ui::label(c, layout::text_line(r, 0, style::font_body, style::gap_s), number_text, style::font_body, number);
-            const point_i16_t at { int16_t(r.Left() + (r.Width() - style::spool_xxl) / 2), int16_t(r.Top() + style::pad_s) };
+            const point_i16_t at { int16_t(r.Left() + (r.Width() - style::spool_xxl) / 2), int16_t(r.Top() + style::gap_chrome) };
             c.spool(at, k.look, style::spool_xxl, ring);
-            const Rect16 mat(r.Left(), int16_t(at.y + style::spool_xxl + style::gap_s), r.Width(), style::line_h(style::font_title));
+            const Rect16 mat(r.Left(), int16_t(at.y + style::spool_xxl + style::ring), r.Width(), style::line_h(style::font_title));
             ui::label(c, mat, material, style::font_title, strong, Align_t::Center());
             const Rect16 below(r.Left(), int16_t(mat.Top() + mat.Height()), r.Width(), style::line_h(style::font_body));
-            ui::label(c, below, state_text, style::font_body, state, Align_t::Center());
+            if (k.tone == style::Tone::warning && on) {
+                // Bientôt vide : le triangle devant le reste, jamais la couleur seule
+                const int16_t text_w = int16_t(c.frame().chars(state_text).size()) * style::char_w(style::font_body);
+                const Rect16 low = layout::centered(below, std::min<int16_t>(style::icon + style::ring + text_w, below.Width()), below.Height());
+                ui::tone_icon(c, { low.Left(), low.Top() }, k.tone);
+                ui::label(c, layout::after(low, style::icon, style::ring), state_text, style::font_body, state);
+            } else {
+                ui::label(c, below, state_text, style::font_body, state, Align_t::Center());
+            }
+            if (k.loaded) {
+                ui::label(c, Rect16(r.Left(), int16_t(below.Top() + below.Height()), r.Width(), below.Height()), loaded_text, style::font_body, on ? style::text_strong : style::text_faint, Align_t::Center());
+            }
         }
-        if (k.loaded) {
+        if (k.loaded && two_rows) {
             c.fill(layout::centered(layout::bottom(layout::inset(r, style::pad_s), style::marker_h), style::marker_w, style::marker_h), style::accent);
         }
     }

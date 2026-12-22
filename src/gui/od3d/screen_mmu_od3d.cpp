@@ -101,8 +101,8 @@ namespace {
         }
     }
 
-    /// La carte de l'emplacement index telle qu'elle est : numéro, bobine, matière, état (« Chargé », « Vide », le reste
-    /// « ~800 g », jaune s'il est bas, ou le nom de la couleur)
+    /// La carte de l'emplacement index telle qu'elle est : bobine, matière, et le reste (« ~800 g ») ou le nom de la
+    /// couleur, chargée aussi : c'est elle qu'on regarde pour savoir s'il en reste assez
     ShelfModel::Card read_card(uint8_t index, bool ready) {
         const Slot s = Slot::read(index);
         ShelfModel::Card k {
@@ -115,7 +115,9 @@ namespace {
         };
         std::array<char, 16> buf;
         Color color;
-        atelier::slot_state(s, index, buf, color).copyToRAM(k.state);
+        Slot unloaded = s; // sinon « Chargé », que la page écrit elle-même
+        unloaded.loaded = false;
+        atelier::slot_state(unloaded, index, buf, color).copyToRAM(k.state);
         return k;
     }
 

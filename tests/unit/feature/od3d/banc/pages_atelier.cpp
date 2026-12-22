@@ -61,13 +61,22 @@ void mmu_shortcuts(ShelfModel &m) {
 
 ShelfModel example_shelf() {
     ShelfModel m { .chrome = chrome_of(ui::raw("MMU")), .tools = 5 };
-    m.cards[0] = card(std::nullopt, 100, "--", "Vide");
-    m.cards[1] = card(Color::from_raw(0xEDEDED), 80, "PLA", "Charg\xC3\xA9", Tone::accent); // style: teinte de bobine d'exemple
+    m.cards[0] = card(std::nullopt, 100, "--", "");
+    m.cards[1] = card(Color::from_raw(0xEDEDED), 80, "PLA", "~640 g", Tone::accent); // style: teinte de bobine d'exemple
     m.cards[2] = card(Color::from_raw(0x2F6FD6), 60, "PLA", "~523 g"); // style: teinte de bobine d'exemple
     m.cards[3] = card(Color::from_raw(0x2E9E5B), 35, "PETG", "~309 g"); // style: teinte de bobine d'exemple
     m.cards[4] = card(Color::from_raw(0xD7263D), 10, "PLA", "~119 g", Tone::warning); // style: teinte de bobine d'exemple
     mmu_shortcuts(m);
     m.chrome.focus = ShelfModel::tag_card0 + 2;
+    return m;
+}
+
+/// La bobine de la buse est presque vide : le triangle, le reste et « Chargé »
+ShelfModel example_shelf_low() {
+    ShelfModel m = example_shelf();
+    m.cards[1] = card(spool::tint::white, 8, "PLA", "~96 g", Tone::warning);
+    m.cards[1].loaded = true;
+    m.chrome.focus = ShelfModel::tag_card0 + 1;
     return m;
 }
 
@@ -85,7 +94,7 @@ ShelfModel example_shelf_starting() {
 /// Sans MMU (désactivé) : la bobine de la buse seule, les raccourcis du MMU restent
 ShelfModel example_shelf_no_mmu() {
     ShelfModel m { .chrome = chrome_of(ui::tr(N_("Workshop"))), .tools = 1 };
-    m.cards[0] = card(Color::from_raw(0x2F6FD6), 60, "PETG", "Charg\xC3\xA9", Tone::accent); // style: teinte de bobine d'exemple
+    m.cards[0] = card(Color::from_raw(0x2F6FD6), 60, "PETG", "~480 g", Tone::accent); // style: teinte de bobine d'exemple
     mmu_shortcuts(m);
     m.chrome.focus = ShelfModel::tag_card0;
     return m;
@@ -97,9 +106,9 @@ ShelfModel example_shelf_indx() {
     const char *materials[] = { "PLA", "PETG", "ASA", "PLA", "--", "TPU", "PLA", "PC" };
     const uint32_t colors[] = { 0xEDEDED, 0x2F6FD6, 0x2E9E5B, 0xD7263D, 0, 0xF2C230, 0x8E44AD, 0x7F8C8D };
     for (uint8_t i = 0; i < 8; ++i) {
-        m.cards[i] = card(colors[i] ? std::optional<Color>(Color::from_raw(colors[i])) : std::nullopt, 70, materials[i], colors[i] ? "~640 g" : "Vide"); // style: teintes de bobine d'exemple
+        m.cards[i] = card(colors[i] ? std::optional<Color>(Color::from_raw(colors[i])) : std::nullopt, 70, materials[i], colors[i] ? "bleu" : ""); // style: teintes de bobine d'exemple
     }
-    m.cards[2] = card(Color::from_raw(0x2E9E5B), 70, "ASA", "Charg\xC3\xA9", Tone::accent); // style: teinte de bobine d'exemple
+    m.cards[2] = card(Color::from_raw(0x2E9E5B), 70, "ASA", "vert", Tone::accent); // style: teinte de bobine d'exemple
     m.shortcuts[0] = { &img::spool_16x16, &style::tile_filament, ui::tr(N_("Filament")), {}, true, true };
     m.shortcut_count = 1;
     m.chrome.focus = ShelfModel::tag_card0 + 5;
@@ -273,6 +282,7 @@ void panels_page(ui::Canvas &c, const PanelsModel &m) {
 
 TEST_CASE("od3d banc: workshop family (T106)") {
     banc::page("atelier", shelf_page, example_shelf());
+    banc::page("atelier-chargee-basse", shelf_page, example_shelf_low());
     banc::page("atelier-demarrage", shelf_page, example_shelf_starting());
     banc::page("atelier-sans-mmu", shelf_page, example_shelf_no_mmu());
     banc::page("atelier-indx", shelf_page, example_shelf_indx());

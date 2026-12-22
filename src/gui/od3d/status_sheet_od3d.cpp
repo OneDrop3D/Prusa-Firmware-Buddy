@@ -10,8 +10,6 @@
 #include <algorithm>
 #include <cstring>
 #include <client_response_texts.hpp>
-#include <common/error_code_mangle.hpp>
-#include <error_codes.hpp>
 #include <gui.hpp>
 #include <i18n.h>
 #include <marlin_client.hpp>
@@ -23,7 +21,6 @@
 #include <ScreenHandler.hpp>
 #include <timing.h>
 #include <tool_index.hpp>
-#include <utils/string_builder.hpp>
 
 namespace od3d {
 
@@ -87,25 +84,9 @@ namespace {
         return atelier::machine_free() ? nullptr : ui::why::busy; // un assistant ou un G-code en cours : l'Atelier refuserait
     }
 
-    /// « Pendant : étape », le lien d'aide
-    void failure_text(std::span<char> out) {
-        const op_status::Failure &f = op_status::failure();
-        out[0] = '\0';
-        StringBuilder sb(out);
-        if (const char *t = op_status::step_text(f.step)) {
-            std::array<char, 48> step;
-            _(t).copyToRAM(step);
-            StringViewUtf8Parameters<48> step_params;
-            sb.append_string_view(_("During: %s").formatted(step_params, step.data()));
-        }
-        if (f.error) {
-            sb.append_printf("\nprusa.io/%05u", unsigned(map_error_code(ErrCode(f.error)))); // le lien de Prusa (sans le QR)
-        }
-    }
-
     /// Le texte de la feuille ; à la fin, pourquoi « Réessayer » est éteint (off, why_od3d.hpp)
     void write_failure(std::span<char> out, const char *off) {
-        failure_text(out);
+        op_status::failure_text(out);
         const std::span<char> rest = out.subspan(strlen(out.data()));
         if (off && rest.size() > 2) {
             _(off).copyToRAM(rest.data() + 1, rest.size() - 1);
@@ -283,7 +264,7 @@ namespace {
                 m.buttons[n] = ui::tr(N_("Cancel"));
                 m.looks[n] = ui::Look::outline;
             } else {
-                m.buttons[n] = ui::tr(op_status::response_text(r));
+                m.buttons[n] = ui::tr(op_status::response_text(r, phase));
                 m.looks[n] = primary_used ? ui::Look::raised : ui::Look::primary;
                 primary_used = true;
             }

@@ -31,6 +31,10 @@ bool shows_pause();
 /// Change à chaque changement de now(), de failure() ou de la raison de la pause
 uint8_t serial();
 
+/// La feuille de l'échec : ce qui est arrivé et quoi faire (le texte de l'erreur), « Pendant : étape », le lien d'aide ;
+/// 280 octets au plus, 6 lignes de 47 caractères
+void failure_text(std::span<char> out);
+
 /// L'utilisateur a refermé l'échec
 void dismiss_failure();
 
@@ -55,8 +59,9 @@ const char *step_text(uint16_t phase);
 const char *instruction_text(uint16_t phase);
 
 /// Le libellé d'une réponse de Prusa dans nos feuilles et notre écran d'erreur, msgid à traduire : les nôtres, en
-/// minuscules comme nos boutons (ceux de Prusa sont en capitales : « OUI », « RÉESSAYER ») ; une réponse rare garde le sien
-const char *response_text(Response response);
+/// minuscules comme nos boutons (ceux de Prusa sont en capitales : « OUI », « RÉESSAYER ») ; une réponse rare garde le sien.
+/// phase : la question posée, pour qu'un bouton dise ce qu'il fait (« Il est sorti », pas « Oui »)
+const char *response_text(Response response, uint16_t phase = 0);
 
 /// Nom court et traduit d'une action : « Chargement 2 », « Changement d'outil »… (INDX : le numéro de la tête)
 void action_text(std::span<char> out, Action action, uint8_t slot);

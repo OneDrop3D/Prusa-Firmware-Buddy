@@ -93,6 +93,12 @@ bool MI_COLLISION_SENSITIVITY::on_item_selected(const OnItemSelectedArgs &args) 
 MI_COLLISION_ACTION::MI_COLLISION_ACTION()
     : MenuItemSwitch(_("Action\nOn repeated hits"), action_items, size_t(co::settings().action)) {
     SetIconId(&img::warning_16x16);
+    Loop();
+}
+
+// Sécurité coupée : l'action ne sert à rien. La sensibilité reste réglable, l'essai la lit (audit du 22/12, n° 130)
+void MI_COLLISION_ACTION::Loop() {
+    set_enabled(co::settings().enabled);
 }
 
 bool MI_COLLISION_ACTION::on_item_selected(const OnItemSelectedArgs &args) {

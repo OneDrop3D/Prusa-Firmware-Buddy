@@ -521,6 +521,7 @@ void M1977() {
     do {
         phase = get_next_phase(context, phase);
     } while (phase != PhasesPhaseStepping::finish);
+    od3d::accel::ask_soon(); // OneDrop3D (audit du 22/12, n° 3) : comme M1959
 }
 
 /** @}*/

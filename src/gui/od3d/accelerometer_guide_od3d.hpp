@@ -12,6 +12,7 @@
 #include "page_calibrations_od3d.hpp"
 #include "page_screen_od3d.hpp"
 
+#include <feature/od3d/accelerometer_od3d.hpp>
 #include <feature/od3d/sleep_od3d.hpp>
 #include <limits>
 #include <span>
@@ -30,7 +31,7 @@ void accelerometer_removed();
 /// Avant de chauffer, de prendre l'origine ou d'imprimer : vrai si l'accéléromètre n'est pas sur la buse. Sinon le demande
 /// (« Non » d'office) ; « Oui » vaut le « C'est fait » de l'assistant
 [[nodiscard]] bool accelerometer_off_nozzle();
-/// Boucle de l'interface : pose la même question quand une demande du réseau vient d'être refusée à cause de lui
+/// Boucle de l'interface : pose la même question quand elle est due (accel::question_due)
 void accelerometer_step();
 /// Fin d'une mesure lancée depuis son écran : une note rappelle de le retirer ; jusque-là, l'imprimante refuse aussi les
 /// impressions à distance, qui n'ont pas d'écran pour poser la question (audit du 22/12, n° 30)
@@ -44,10 +45,14 @@ const char *accelerometer_homing_text();
 /// origine, tête au centre), accéléromètre pas encore fixé, et rend faux
 bool accelerometer_homed_or_home();
 
-/// Membre des écrans à l'accéléromètre : moteurs tenus tant que l'écran est ouvert (od3d::sleep::hold_motors)
+/// Membre des écrans à l'accéléromètre : moteurs tenus tant que l'écran est ouvert (od3d::sleep::hold_motors) ; quitté, il demande
+/// si l'accéléromètre est retiré, sinon la prochaine impression à distance serait refusée
 struct AccelerometerMotorHold {
     AccelerometerMotorHold() { sleep::hold_motors(true); }
-    ~AccelerometerMotorHold() { sleep::hold_motors(false); }
+    ~AccelerometerMotorHold() {
+        sleep::hold_motors(false);
+        accel::ask_soon();
+    }
     AccelerometerMotorHold(const AccelerometerMotorHold &) = delete;
     AccelerometerMotorHold &operator=(const AccelerometerMotorHold &) = delete;
 };

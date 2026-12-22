@@ -620,6 +620,7 @@ void M1959() {
     do {
         phase = get_next_phase(context, phase);
     } while (phase != PhasesInputShaperCalibration::finish);
+    od3d::accel::ask_soon(); // OneDrop3D (audit du 22/12, n° 3) : fini ou abandonné, l'écran demande s'il est retiré
 }
 
 /** @}*/

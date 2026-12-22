@@ -30,13 +30,15 @@ inline std::atomic<Mounted> mounted = Mounted::unknown;
 /// Il est peut-être sur la buse : rien ne chauffe, ne prend l'origine ni n'imprime. Toujours faux s'il est dans la tête (CORE One L, INDX)
 inline bool maybe_on_nozzle() { return mounted == Mounted::asked; }
 
-/// Une impression ou une installation demandée par le réseau vient d'être refusée à cause de lui : l'interface pose la question
-/// (accelerometer_step), le refus ne se voyait nulle part
-inline std::atomic<bool> remote_refused = false;
+/// L'interface pose la question dès qu'elle peut (accelerometer_step) : l'utilisateur quitte un écran ou un assistant qui l'a fait
+/// fixer, ou une demande du réseau vient d'être refusée à cause de lui (le refus ne se voyait nulle part)
+inline std::atomic<bool> question_due = false;
+inline void ask_soon() { question_due = maybe_on_nozzle(); }
+
+/// Avant une impression ou une installation demandée par le réseau ; vrai : la refuser
 inline bool refuse_remote() {
-    const bool refuse = maybe_on_nozzle();
-    remote_refused = remote_refused || refuse;
-    return refuse;
+    ask_soon();
+    return maybe_on_nozzle();
 }
 inline constexpr const char *refusal = "Accelerometer still on the nozzle? Answer on the printer screen"; ///< pour l'appareil qui demande
 

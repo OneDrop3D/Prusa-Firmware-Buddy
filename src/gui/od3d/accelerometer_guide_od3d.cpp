@@ -65,10 +65,12 @@ bool accelerometer_off_nozzle() {
 }
 
 void accelerometer_step() {
-    if (gui_get_nesting() != 1 || !accel::remote_refused.exchange(false)) {
-        return; // sous une boîte de message : plus tard
-    }
-    if (!marlin_vars().is_processing.get() && !calibration_assistant_active()) { // pendant une mesure, il y est pour de bon
+    static uint32_t since = 0;
+    if (!accel::question_due) {
+        since = ticks_ms();
+    } else if (gui_get_nesting() == 1 && !marlin_vars().is_processing.get() && !calibration_assistant_active() // il y est pour de bon
+        && ticks_diff(ticks_ms(), since) >= 500) { // la page suivante est dessinée
+        accel::question_due = false;
         (void)accelerometer_off_nozzle();
     }
 }

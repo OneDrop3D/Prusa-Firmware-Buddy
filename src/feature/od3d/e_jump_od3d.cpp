@@ -334,6 +334,10 @@ void calibrate(uint8_t slot) {
         session::Session session(stop_requested); // PA, réglages, consignes et détecteur remis à la fin
         e = measure(session, material, temperature);
     }
+    // Sans filament, pas de calage : le dernier palier serait gardé (audit du 22/12, n° 41)
+    if (e == Error::none && filament_memory::loaded_slot() != slot) {
+        e = Error::not_loaded;
+    }
     if (e == Error::none) {
         Record r;
         r.jump_e1 = jump_to_e1(last.verdict.kept_jump());

@@ -449,8 +449,9 @@ void measure_temperature(const TempRequest &rq) {
             overload = true;
             break;
         }
-        if (find_min_temperature(std::span(pts.data(), m), float(floor), th).fit == MinTempFit::found) {
-            break; // force au-delà du seuil : pas plus bas
+        const MinTempFit so_far = find_min_temperature(std::span(pts.data(), m), float(floor), th).fit;
+        if (so_far == MinTempFit::found || so_far == MinTempFit::weak_signal) {
+            break; // force au-delà du seuil, ou plus de force du tout : pas plus bas
         }
     }
     MinTemp mt = find_min_temperature(std::span(pts.data(), m), float(floor), th);
@@ -469,6 +470,10 @@ void measure_temperature(const TempRequest &rq) {
     }
     if (mt.fit == MinTempFit::too_few_points) {
         fail(Error::too_few_points);
+        return;
+    }
+    if (filament_memory::loaded_slot() != rq.slot) { // bobine finie pendant la mesure (n° 41)
+        fail(Error::not_loaded);
         return;
     }
     Record rec = record(rq.slot);

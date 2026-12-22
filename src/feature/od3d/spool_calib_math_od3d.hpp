@@ -29,6 +29,7 @@ struct MinTempThresholds {
     float max_ratio = 1.5f; ///< force acceptable jusqu'à max_ratio × la force à la température nominale
     float max_noise = 0.25f; ///< écart type relatif au-delà duquel le palier n'est pas acceptable
     float min_force_g = 3.f; ///< force à la température nominale en dessous : signal trop faible
+    float min_ratio = 0.5f; ///< plus froid, la force monte : sous min_ratio × la référence, le filament ne pousse plus
 };
 
 enum class MinTempFit : uint8_t {
@@ -36,7 +37,7 @@ enum class MinTempFit : uint8_t {
     floor_reached, ///< tous acceptables jusqu'au plancher : temperature est le plancher (on pourrait descendre plus)
     not_reached, ///< série interrompue avant le plancher, sans dépassement
     too_few_points, ///< moins de 2 paliers
-    weak_signal, ///< force trop faible à la température nominale
+    weak_signal, ///< force trop faible à la température nominale, ou tombée en cours de série
 };
 
 struct MinTemp {

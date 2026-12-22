@@ -116,6 +116,9 @@ bool printer_wins() {
 
 void set_printer_wins(bool set) {
     od3d_store().od3d_pa_printer_wins.set(set);
+    if (!set) {
+        set_auto_mode(AutoMode::off); // REG-1, audit du 22/12, n° 38 : « Bobine neuve » ne se ferait plus jamais, des deux écrans
+    }
 }
 
 bool flexible(uint8_t slot) {

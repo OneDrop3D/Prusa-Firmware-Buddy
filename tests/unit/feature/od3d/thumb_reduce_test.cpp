@@ -11,7 +11,7 @@ using namespace od3d;
 namespace {
 
 using Pixels = std::vector<qoi::Pixel>;
-constexpr int W = thumb::source_w, H = thumb::source_h;
+constexpr int W = thumb::source_columns, H = thumb::source_lines;
 
 struct Collected final : Sink {
     std::vector<std::byte> data;

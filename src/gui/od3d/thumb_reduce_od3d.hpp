@@ -30,7 +30,7 @@ struct Sink {
 namespace thumb {
 
     /// La vignette lue dans les G-codes : celle de l'aperçu de Prusa
-    inline constexpr uint16_t source_w = 313, source_h = 173;
+    inline constexpr uint16_t source_columns = 313, source_lines = 173;
 
     /// Réduction num / den
     struct Scale {
@@ -47,8 +47,8 @@ namespace thumb {
     }
     inline constexpr Scale preview_scale { 3, 5 }; ///< de grid à « Avant l'impression »
 
-    constexpr uint16_t width(ThumbSize size) { return scale(size).of(source_w); }
-    constexpr uint16_t height(ThumbSize size) { return scale(size).of(source_h); }
+    constexpr uint16_t width(ThumbSize size) { return scale(size).of(source_columns); }
+    constexpr uint16_t height(ThumbSize size) { return scale(size).of(source_lines); }
 
     /// Octets visés : grid et les métadonnées dans un bloc de 4 Ko de la mémoire externe, printing et home ensemble dans trois
     constexpr uint32_t budget(ThumbSize size) {
@@ -150,7 +150,7 @@ public:
     ThumbReducer(AbstractByteReader &source, ThumbSize size, Sink &sink, std::span<thumb::Cell> cells)
         : cells(cells.first(thumb::width(size)))
         , runs(source)
-        , rows(runs, thumb::scale(size), thumb::source_w, this->cells)
+        , rows(runs, thumb::scale(size), thumb::source_columns, this->cells)
         , encoder(sink)
         , size(size) {}
 

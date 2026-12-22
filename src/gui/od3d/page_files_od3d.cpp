@@ -80,7 +80,7 @@ namespace {
         ui::label(c, head, ui::raw(f.layer.data()), style::font_body, s.fg_soft, Align_t::RightCenter());
         const Rect16 info = layout::top(layout::below(inner, style::line_h(font), 0), style::line_h(style::font_body));
         const ui::Text line = f.kind == Kind::file ? ui::raw(f.info.data()) : f.kind == Kind::folder ? ui::tr(N_("Folder"))
-                                                                                                    : ui::tr(N_("Previous folder"));
+                                                                                                     : ui::tr(N_("Previous folder"));
         const int n = std::popcount(f.spools);
         const int16_t step = style::spool_xs + style::gap_s;
         ui::label(c, layout::before(info, n * step, 0), line, style::font_body, s.fg_soft);

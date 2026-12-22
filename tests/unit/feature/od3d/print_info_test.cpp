@@ -45,7 +45,10 @@ TEST_CASE("nom d'une pièce : sans la fin de PrusaSlicer, sans tirets bas") {
     CHECK(part("Garage_80cm_PETG_COREONE.gcode") == "Garage 80cm");
     CHECK(layer("Garage_80cm_PETG_COREONE.gcode").empty());
     // Ce qui n'est pas la fin de PrusaSlicer reste
-    CHECK(part("Deux \xC3\xA9" "crous_37m.bgcode") == "Deux \xC3\xA9" "crous 37m");
+    CHECK(part("Deux \xC3\xA9"
+               "crous_37m.bgcode")
+        == "Deux \xC3\xA9"
+           "crous 37m");
     CHECK(part("Support_PLA.gcode") == "Support PLA");
     CHECK(part("Cube_20mm.gcode") == "Cube 20mm");
     CHECK(part("Porte_PLAQUE_COREONE_2h.gcode") == "Porte PLAQUE COREONE 2h");
@@ -53,7 +56,11 @@ TEST_CASE("nom d'une pièce : sans la fin de PrusaSlicer, sans tirets bas") {
     CHECK(part("0.2mm_PLA_COREONE_2h14m.bgcode") == "0.2mm");
     CHECK(part("_0.2mm_PLA.bgcode") == "0.2mm PLA");
     CHECK(part("lama.bgcode") == "lama");
-    CHECK(part("Pi\xC3\xA8" "ces_v1.2", 40, false, true) == "Pi\xC3\xA8" "ces v1.2");
+    CHECK(part("Pi\xC3\xA8"
+               "ces_v1.2",
+              40, false, true)
+        == "Pi\xC3\xA8"
+           "ces v1.2");
     // Deux fichiers de la même pièce : le nom entier les distingue
     CHECK(part("Cube_0.2mm_PETG_COREONE_2h14m.bgcode", 22, true) == "Cube 0.2mm PE... 2h14m");
     // Trop long : le dernier mot reste s'il est court

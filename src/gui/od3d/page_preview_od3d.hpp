@@ -24,7 +24,15 @@ namespace od3d {
 struct PreviewModel {
     static constexpr uint8_t max_alerts = 3; ///< ce qui tient sous une seule bobine
     /// Les cibles, dans l'ordre de la molette : les alertes, les options de haut en bas, puis les boutons
-    enum Tag : uint8_t { tag_alert, tag_speed = tag_alert + max_alerts, tag_plate, tag_bed, tag_nozzle, tag_print, tag_mesh, tag_map, tags };
+    enum Tag : uint8_t { tag_alert,
+        tag_speed = tag_alert + max_alerts,
+        tag_plate,
+        tag_bed,
+        tag_nozzle,
+        tag_print,
+        tag_mesh,
+        tag_map,
+        tags };
     static constexpr uint8_t max_slots = 8; ///< outils d'un fichier : 8 têtes de l'INDX au plus (print_info::max_tools)
 
     struct Slot {
@@ -170,9 +178,10 @@ namespace preview {
     /// Corps de la cible tag (Tag)
     constexpr Rect16 target(uint8_t tag, bool mesh_offered, bool map_offered) {
         return tag < PreviewModel::tag_speed ? layout::top(left(), alert_h(1)) // posée par fill_alerts
-            : tag < PreviewModel::tag_print ? option(uint8_t(tag - PreviewModel::tag_speed)) : tag == PreviewModel::tag_print ? print(mesh_offered, map_offered)
-            : tag == PreviewModel::tag_mesh                                                 ? mesh(map_offered)
-                                                                                            : map(mesh_offered);
+            : tag < PreviewModel::tag_print  ? option(uint8_t(tag - PreviewModel::tag_speed))
+            : tag == PreviewModel::tag_print ? print(mesh_offered, map_offered)
+            : tag == PreviewModel::tag_mesh  ? mesh(map_offered)
+                                             : map(mesh_offered);
     }
 
     static_assert(summary().Width() >= 13 * style::char_w(style::font_body), "« 38 g · 12.6 m » à droite de la vignette");

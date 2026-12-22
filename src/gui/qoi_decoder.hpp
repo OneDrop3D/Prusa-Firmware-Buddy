@@ -76,6 +76,17 @@ public:
      */
     Pixel pull_pixel();
 
+    /// OneDrop3D : up to n pixels of the same colour at once, as many pull_pixel(); n becomes their count.
+    /// Precondition: has_pixel(), n > 0
+    inline Pixel pull_run(uint16_t &n) {
+        n = n < run ? n : run;
+        run -= n;
+        if (run == 0) {
+            state = State::initial;
+        }
+        return px;
+    }
+
     /// @return true if a pixel is waiting to be pulled
     inline bool has_pixel() const { return state == State::pixel && run; }
 

@@ -129,7 +129,7 @@ def pastilles_coupees():
 ACCESSOIRE = {'WI_ICON_SWITCH_OFF_ON_t': 36, 'MI_SLEEP_SWITCH': 36, 'IWindowMenuItem': 16}
 # Lignes dont la valeur est un texte : leurs valeurs les plus longues (msgid), traduites comme à l'écran
 VALEURS = {
-    'Speed limits\nMost a file can ask for': ['A bit unlocked', 'No one believes', 'Normal (Prusa)'],
+    'Speed limits\nTop speed allowed': ['A bit unlocked', 'No one believes', 'Normal (Prusa)'],
     'Plate on the bed\nCold plates: cooler bed': ['CryoGrip Glacier', 'Bambu 257 mm', 'Prusa'],
     'Sensitivity\nThresholds 1000 / 600 / 400 g': ['Low', 'Normal', 'High'],
     'Action\nOn repeated hits': ['Pause the print', 'Warn only'],

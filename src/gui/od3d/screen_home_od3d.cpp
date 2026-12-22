@@ -437,7 +437,16 @@ void ScreenHome::update_spools(bool all) {
         }
         std::array<char, 16> buf;
         Color color;
-        atelier::slot_state(s, i, buf, color).copyToRAM(shown.state.data(), shown.state.size());
+        if (s.loaded && model.spool_count == 1) {
+            // Seule bobine : la carte a la place du reste (ou de la couleur) après « Chargé », comme l'étagère
+            Slot unloaded = s;
+            unloaded.loaded = false;
+            StringBuilder sb(shown.state);
+            sb.append_string_view(_("Loaded")).append_string(" \xC2\xB7 ").append_string_view(atelier::slot_state(unloaded, i, buf, color));
+            color = s.low ? style::warning : style::accent;
+        } else {
+            atelier::slot_state(s, i, buf, color).copyToRAM(shown.state.data(), shown.state.size());
+        }
         shown.tone = color == style::accent ? style::Tone::accent : (color == style::warning ? style::Tone::warning : style::Tone::neutral);
         spools[i].enable(enabled, mmu_ready ? ui::why::other : ui::why::mmu); // un élément inactif ne garde pas le focus (comme le bouton Filament de l'accueil Prusa)
         mark(home_spool(i, model.spool_count, model.mmu));

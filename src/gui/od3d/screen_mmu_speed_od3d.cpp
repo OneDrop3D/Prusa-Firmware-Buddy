@@ -239,8 +239,8 @@ void ScreenMmuSpeed::start() {
         return;
     }
     StringViewUtf8Parameters<4> params;
-    const string_view_utf8 question = _("The MMU loads the spool of slot %d to the extruder gears and unloads it, up to 7 times, faster each time. Is that spool preloaded?").formatted(params, chosen_slot + 1);
-    if (!confirm(question, style::Tone::neutral, ui::tr(N_("Start measuring")), ui::tr(N_("Cancel")))) {
+    const string_view_utf8 question = _("Start the measurement?\nPreload the spool of slot %d first. The MMU loads it to the extruder and unloads it, up to 7 times, faster each time.").formatted(params, chosen_slot + 1);
+    if (!confirm(question, style::Tone::neutral, ui::tr(N_("Start")), ui::tr(N_("Not now")))) {
         return;
     }
     char gcode[16];
@@ -273,7 +273,7 @@ void ScreenMmuSpeed::windowEvent(window_t *sender, GUI_event_t event, void *para
             return;
         } else if (tag == Tag::tag_prusa) {
             // La vitesse vaut pour tout le MMU, pas pour la bobine choisie (audit du 22/12, n° 42)
-            if (confirm(_("Go back to Prusa's speed? The measured speed is forgotten."), style::Tone::danger, ui::tr(N_("Prusa speed")), ui::tr(N_("Keep mine")))) { // la molette sur « Garder »
+            if (confirm(_("Go back to Prusa's speed?\nThe measured speed will be lost."), style::Tone::danger, ui::tr(N_("Prusa speed")), ui::tr(N_("Keep mine")))) { // la molette sur « Garder »
                 try_gcode("M2002 R");
             }
         }

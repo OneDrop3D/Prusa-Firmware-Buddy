@@ -345,7 +345,7 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("feuille-etape-annulation", print_page, example_step("Annulation...", -1, false), thumb);
     banc::page("impression-echec", print_page, example_print_failed(), thumb);
     banc::page("question-arreter", confirm_page, example_confirm("Stop the print?\nIt cannot be resumed.", Tone::danger, 1, ui::tr(N_("Stop the print")), ui::tr(N_("Keep printing"))), thumb);
-    banc::page("question-lancer", confirm_page, example_confirm("Clean sheet in place, front of the bed free? The bed heats up, its front is probed, then lines are printed there while the nozzle cools down step by step (8 to 12 min). Start?", Tone::neutral, 0), thumb);
+    banc::page("question-lancer", confirm_page, example_confirm("Start the measurement?\nThe sheet must be clean and the front of the bed free. The bed heats up, its front is measured, then lines are printed while the nozzle cools down step by step (8 to 12 min).", Tone::neutral, 0, ui::tr(N_("Start")), ui::tr(N_("Not now"))), thumb);
     banc::page("question-expliquee", confirm_page, example_confirm("Arr\xC3\xAAter le refroidissement lent ?\nLe plateau ne chauffe plus : la pi\xC3\xA8" "ce peut se d\xC3\xA9" "coller ou se fendre.", Tone::danger, 1), thumb);
     banc::page("question-risque", confirm_page, example_confirm("The printer restarts to install the update, as soon as it is cold. Continue?", Tone::warning, 1), thumb);
     banc::page("en-tete-repos", settings_page, example_settings({}, ui::tag_temps));

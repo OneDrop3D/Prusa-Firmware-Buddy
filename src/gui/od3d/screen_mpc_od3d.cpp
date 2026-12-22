@@ -321,7 +321,7 @@ void ScreenMpcCalibration::update() {
 void ScreenMpcCalibration::start() {
     // La même question courte que les autres mesures (audit du 22/12, n° 112) ; gardes revues après elle, une impression
     // ayant pu partir du réseau pendant qu'elle attendait
-    if (!may_start_measure() || !confirm(_("The nozzle heats up to 200 °C for about 12 min. Is the bed clear?")) || !may_start_measure()) {
+    if (!may_start_measure() || !confirm(_("Start the measurement?\nThe bed must be clear. The nozzle heats up to 200 °C for about 12 min."), style::Tone::neutral, ui::tr(N_("Start")), ui::tr(N_("Not now"))) || !may_start_measure()) {
         return;
     }
     const uint16_t before = mpc::tune_status().runs;

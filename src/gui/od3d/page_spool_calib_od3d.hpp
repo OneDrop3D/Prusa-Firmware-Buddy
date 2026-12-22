@@ -1,7 +1,7 @@
 /// @file
 /// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.10, fiche T106) : « Température mini » d'une bobine en page, au
 /// gabarit « écran de mesure » (doc/od3d/STYLE.md §7) : la carte (température minimale, matière) et le
-/// puits de la courbe de force, la bascule des courbes sur la clé, la note, le pied « Temp. min. », « Effacer » (« Annuler » pendant la mesure). La courbe est une fenêtre
+/// puits de la courbe de force, la bascule des courbes sur la clé, la note, le pied « Temp. min. », « Oublier » (« Annuler » pendant la mesure). La courbe est une fenêtre
 /// directe de l'écran (screen_spool_calib_od3d.hpp), posée dans le puits (spool_calib_page::curve).
 #pragma once
 

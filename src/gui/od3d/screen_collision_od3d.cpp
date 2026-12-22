@@ -98,7 +98,7 @@ MI_COLLISION_ACTION::MI_COLLISION_ACTION()
 
 // Sécurité coupée : l'action ne sert à rien. La sensibilité reste réglable, l'essai la lit (audit du 22/12, n° 130)
 void MI_COLLISION_ACTION::Loop() {
-    set_enabled(co::settings().enabled);
+    enable_or_say(*this, co::settings().enabled, turn_on_above);
 }
 
 bool MI_COLLISION_ACTION::on_item_selected(const OnItemSelectedArgs &args) {

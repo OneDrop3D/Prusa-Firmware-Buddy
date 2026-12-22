@@ -54,11 +54,11 @@ void MI_CLEAN_RESUME_ENABLE::OnChange(size_t) {
 
 MI_CLEAN_RESUME_PURGE::MI_CLEAN_RESUME_PURGE()
     : WiSpin(cr::settings().purge_tenths / 10.0f, purge_config, _("Purge\nSmall, inside the infill"), &img::spool_16x16) {
-    set_enabled(cr::settings().enabled);
+    enable_or_say(*this, cr::settings().enabled, turn_on_above);
 }
 
 void MI_CLEAN_RESUME_PURGE::Loop() {
-    set_enabled(cr::settings().enabled);
+    enable_or_say(*this, cr::settings().enabled, turn_on_above);
 }
 
 void MI_CLEAN_RESUME_PURGE::OnClick() {
@@ -67,11 +67,11 @@ void MI_CLEAN_RESUME_PURGE::OnClick() {
 
 MI_CLEAN_RESUME_RETRACT::MI_CLEAN_RESUME_RETRACT()
     : WiSpin(cr::settings().retract_tenths / 10.0f, retract_config, _("Retraction\nPushed back exactly on return"), &img::spool_16x16) {
-    set_enabled(cr::settings().enabled);
+    enable_or_say(*this, cr::settings().enabled, turn_on_above);
 }
 
 void MI_CLEAN_RESUME_RETRACT::Loop() {
-    set_enabled(cr::settings().enabled);
+    enable_or_say(*this, cr::settings().enabled, turn_on_above);
 }
 
 void MI_CLEAN_RESUME_RETRACT::OnClick() {

@@ -34,7 +34,7 @@ struct HomeModel {
     struct Spool {
         spool::Look look {};
         std::array<char, 12> label {}; ///< « 2 PLA » ; seule bobine : la matière seule
-        std::array<char, 16> state {}; ///< carte large : « Chargé », « Vide », « ~523 g », la couleur
+        std::array<char, 40> state {}; ///< carte large : « Chargé », « Chargé · ~523 g » (seule bobine), « Vide », « ~523 g », la couleur
         style::Tone tone = style::Tone::neutral; ///< couleur de l'état : accent (chargé), warning (bas), neutral (estompé)
         bool loaded = false; ///< dans la buse : anneau et libellé de l'accent
         bool low = false; ///< bientôt vide : libellé jaune

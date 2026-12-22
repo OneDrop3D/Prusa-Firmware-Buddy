@@ -241,7 +241,7 @@ void PaGraph::unconditionalDraw() {
 ScreenPa::ScreenPa(uint8_t slot)
     : ui::PageScreen(true, ui::paint<PaModel, draw_pa>, &model, &model.chrome, style::page_area)
     , slot(slot)
-    , header(this, _("Slot %d · PA").formatted(title_params, slot + 1), true)
+    , header(this, _("Slot %d · PA value").formatted(title_params, slot + 1), true)
     , wins(this, pa_toggle(0), PaModel::tag_wins)
     , pattern(this, pa_toggle(1), PaModel::tag_pattern)
     , lines(this, pa_toggle(2), PaModel::tag_lines)
@@ -252,7 +252,7 @@ ScreenPa::ScreenPa(uint8_t slot)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
     model.foot.lines = pa_lines;
-    model.value = { .label = ui::tr(N_("Pressure advance")), .value = ui::raw(k_text.data()), .sub = ui::raw(sub_text.data()), .big = true };
+    model.value = { .label = ui::tr(N_("Press. adv.")), .value = ui::raw(k_text.data()), .sub = ui::raw(sub_text.data()), .big = true };
     model.spool = ui::raw(spool_text.data());
     model.alert = ui::raw(alert_text.data());
     for (uint8_t i = 0; i < model.k.size(); ++i) {
@@ -435,11 +435,11 @@ void ScreenPa::measure() {
     }
     const bool large = pa::large_pattern();
     const string_view_utf8 question = loaded(slot)
-        ? (large ? _("Clean sheet in place, front of the bed free? The bed heats up, its front is probed, then one test line per K is printed there (6 to 10 min). Start?")
-                 : _("Clean sheet in place, front of the bed free? The bed heats up while homing, its front is probed, then 4 to 8 short test lines are printed there (4 to 6 min). Start?"))
-        : (large ? _("Clean sheet in place, front of the bed free? This spool is loaded into the nozzle, the bed heats up, its front is probed, then one test line per K is printed there (8 to 12 min). Start?")
-                 : _("Clean sheet in place, front of the bed free? This spool is loaded into the nozzle while the bed heats up, its front is probed, then 4 to 8 short test lines are printed there (6 to 8 min). Start?"));
-    if (!confirm(question)) {
+        ? (large ? _("Start the measurement?\nThe sheet must be clean and the front of the bed free. The bed heats up, its front is measured, then one test line per K is printed there (6 to 10 min).")
+                 : _("Start the measurement?\nThe sheet must be clean and the front of the bed free. The bed heats up, its front is measured, then 4 to 8 test lines are printed there (4 to 6 min)."))
+        : (large ? _("Start the measurement?\nThe sheet must be clean and the front of the bed free. The spool is loaded, the bed heats up, its front is measured, then one test line per K is printed there (8 to 12 min).")
+                 : _("Start the measurement?\nThe sheet must be clean and the front of the bed free. The spool is loaded, the bed heats up, its front is measured, then 4 to 8 test lines are printed there (6 to 8 min)."));
+    if (!confirm(question, style::Tone::neutral, ui::tr(N_("Start")), ui::tr(N_("Not now")))) {
         return;
     }
     char gcode[24];
@@ -495,7 +495,7 @@ void ScreenPa::windowEvent(window_t *sender, GUI_event_t event, void *param) {
             break;
         case tag_foot + 2:
             // L'effacement se confirme (retour du 23/11 : un K mesuré perdu)
-            if (confirm(_("Forget the measured PA of this spool?"), style::Tone::danger)) {
+            if (confirm(_("Forget the measured PA of this spool?"), style::Tone::danger, ui::tr(N_("Forget")), ui::tr(N_("Keep")))) {
                 pa::clear(slot);
                 show_values();
                 show_toggles();
@@ -569,7 +569,7 @@ void ScreenPaLines::choose(uint8_t index) {
     char k[12];
     format_k(k, sizeof(k), pa::k_to_e4(run.k[index]));
     StringViewUtf8Parameters<16> params;
-    if (!confirm(_("Save K = %s (line %d) for this spool?").formatted(params, k, int(index + 1)))) {
+    if (!confirm(_("Save line %d?\nK = %s for this spool.").formatted(params, int(index + 1), k), style::Tone::neutral, ui::tr(N_("Save")), ui::tr(N_("Cancel")))) {
         return;
     }
     if (pa::choose_line(slot, index)) {

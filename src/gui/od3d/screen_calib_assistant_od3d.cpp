@@ -251,7 +251,7 @@ namespace {
         case Test::nozzle_expansion:
             return { N_("Nozzle expansion"), N_("Exact height when hot") };
         case Test::pa:
-            return { N_("Sharp corners"), N_("PA, per spool") };
+            return { N_("PA, per spool"), N_("Sharp corners") };
         case Test::min_temp:
             return { N_("Min temperature"), N_("Per spool") };
         case Test::skew:
@@ -1181,9 +1181,11 @@ namespace {
                 w.add("\n %d: ", slot + 1);
                 const int div = test == Test::pa ? 10000 : 1;
                 if (test == Test::min_temp && a[slot] != none && (calib::record(slot).flags & calib::Record::temperature_floor)) {
-                    w.add("<="); // CALIB-21 : le plancher atteint, comme la carte de son écran
+                    StringViewUtf8Parameters<8> params;
+                    w.view(_("%d° or less").formatted(params, int(a[slot]))); // CALIB-21 : le plancher atteint, comme la carte de son écran
+                } else {
+                    w.scaled(a[slot], div);
                 }
-                w.scaled(a[slot], div);
                 w.add(" (");
                 if (test == Test::min_temp) {
                     w.add("%d", int(FilamentType::for_tool(VirtualToolIndex::from_raw(slot)).parameters().nozzle_temperature));

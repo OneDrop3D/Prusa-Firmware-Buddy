@@ -171,7 +171,7 @@ MI_SKEW_RESET::MI_SKEW_RESET()
 
 void MI_SKEW_RESET::click(IWindowMenu &) {
     // CAL-5 : la pièce est à réimprimer et à mesurer : la question d'abord, « Non » d'office
-    if (confirm(_("Reset the XY correction to zero? The test piece must be printed and measured again."), style::Tone::danger)) {
+    if (confirm(_("Reset the XY correction?\nThe test piece must be printed and measured again."), style::Tone::danger, ui::tr(N_("Reset to zero")), ui::tr(N_("Keep")))) {
         try_gcode("M852 I0");
     }
 }

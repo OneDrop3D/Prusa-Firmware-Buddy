@@ -952,7 +952,7 @@ void ScreenPrinting::on_stop() {
     case PrintState::resuming:
         return;
     default:
-        if (confirm(_("Are you sure to stop this printing?"), style::Tone::danger)) {
+        if (confirm(_("Stop the print? It cannot be resumed."), style::Tone::danger, ui::tr(N_("Stop the print")), ui::tr(N_("Keep printing")))) {
             stop_pressed = true;
             waiting_for_abort = true;
             marlin_client::print_abort();

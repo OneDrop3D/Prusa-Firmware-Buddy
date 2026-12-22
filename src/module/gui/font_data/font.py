@@ -64,7 +64,7 @@ def translated_chars(translation):
 
 def digits_chars():
     # Reduced character set for font LARGE
-    return set("0123456789.%? -,")
+    return set("0123456789.%? -+,")  # « + » : les réglages signés (audit du 22/12, n° 53)
 
 
 def latin_and_accents_chars(po_dir: Path):

@@ -186,9 +186,11 @@ namespace atelier {
 
     // La couleur enregistrée d'une matière n'a que 15 bits (Color555) : elle se compare ainsi (audit du 22/12, n° 19)
     static_assert([] {
+        // Par raw : en expression constante, Color::from_raw ne se relit pas par r, g, b
+        const auto saved = [](Color c) { return Color555::from_rgb(uint8_t(c.raw >> 16), uint8_t(c.raw >> 8), uint8_t(c.raw)); };
         for (size_t i = 0; i < paints.size(); ++i) {
             for (size_t j = i + 1; j < paints.size(); ++j) {
-                if (Color555::from_color(paints[i].color) == Color555::from_color(paints[j].color)) {
+                if (saved(paints[i].color) == saved(paints[j].color)) {
                     return false;
                 }
             }

@@ -2,6 +2,7 @@
 #include "thumb_od3d.hpp"
 
 #include "file_list_od3d.hpp"
+#include "perf_od3d.hpp"
 #include "screen_files_od3d.hpp" // print_uses_usb
 #include "spool_draw.hpp"
 #include "theme_od3d.hpp"
@@ -9,11 +10,29 @@
 #include "thumbnail_od3d.hpp"
 
 #include <sys/stat.h>
+#include <timing.h>
 #include <transfers/changed_path.hpp>
 
 namespace od3d {
 
 using thumb_store::State;
+
+namespace {
+    /// Mesure (OD3D_UI.CSV, étape 6) : regarder et dessiner les images d'une même page font une seule ligne
+    class Timed {
+    public:
+        ~Timed() {
+            static uint32_t page_ms = 0;
+            if (const uint32_t now = ticks_ms(); now - page_ms > 300) {
+                page_ms = now;
+            }
+            perf::note(perf::Step::stored, page_ms, ticks_us() - from_us, {});
+        }
+
+    private:
+        const uint32_t from_us = ticks_us();
+    };
+} // namespace
 
 void Thumb::show(const char *path, uint32_t t, print_info::FileInfo *info) {
     key = thumb_store::key(path, t);
@@ -28,6 +47,7 @@ void Thumb::look(print_info::FileInfo *info) {
         seen = thumb_prep::changes() - 1;
         return;
     }
+    const Timed timed;
     seen = thumb_prep::changes();
     state = thumb_store::state(key, time, size, info);
 }
@@ -45,6 +65,7 @@ bool Thumb::ready() {
 }
 
 bool Thumb::paint(Rect16 at, uint16_t grey_rows, uint16_t first, uint16_t rows) {
+    const Timed timed;
     if (ready() && thumb_store::draw(key, time, size, at, grey_rows, first, rows)) {
         return true;
     }

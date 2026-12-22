@@ -2,6 +2,7 @@
 #include "screen_skew_od3d.hpp"
 #include "confirm_od3d.hpp"
 #include "atelier_od3d.hpp" // try_gcode
+#include "menu_od3d.hpp" // lock_while_printing
 
 #include "value_editor_od3d.hpp"
 #include "widgets_od3d.hpp"
@@ -46,11 +47,6 @@ namespace {
     is_enabled_t enabled_unless_printing() {
         // Pendant une impression, la correction décalerait la suite de la pièce
         return marlin_client::is_printing() ? is_enabled_t::no : is_enabled_t::yes;
-    }
-
-    /// Loop() des éléments grisés pendant une impression : construits pendant elle, ils restaient grisés ensuite
-    void follow_printing(IWindowMenuItem &item) {
-        item.set_enabled(enabled_unless_printing() == is_enabled_t::yes);
     }
 
 } // namespace
@@ -154,7 +150,7 @@ void MI_SKEW_APPLY::click(IWindowMenu &) {
 }
 
 void MI_SKEW_APPLY::Loop() {
-    follow_printing(*this);
+    lock_while_printing(*this); // son toucher dit « impression en cours » (audit du 22/12, n° 129)
 }
 
 MI_SKEW_CURRENT::MI_SKEW_CURRENT()
@@ -175,7 +171,7 @@ void MI_SKEW_RESET::click(IWindowMenu &) {
 }
 
 void MI_SKEW_RESET::Loop() {
-    follow_printing(*this);
+    lock_while_printing(*this); // son toucher dit « impression en cours » (audit du 22/12, n° 129)
 }
 
 ScreenSkew::ScreenSkew()

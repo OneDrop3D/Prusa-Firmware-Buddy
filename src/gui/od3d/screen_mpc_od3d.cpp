@@ -84,11 +84,6 @@ namespace {
         return -1;
     }
 
-    /// Bascule possible maintenant : pas d'impression, pas de calibration en cours
-    bool can_change() {
-        return !marlin_client::is_printing() && !mpc::tune_status().running;
-    }
-
 } // namespace
 
 // ---- Régulation : PID / MPC ----
@@ -114,7 +109,11 @@ void MI_NOZZLE_CONTROL::refresh() {
         set_current_item(mpc_on ? 1 : 0);
     }
     // REGL-16 : actif même sans calibration valable ; choisir le MPC le dit (on_item_selected, « Calibrez d'abord »)
-    set_enabled(can_change());
+    if (mpc::tune_status().running) {
+        set_enabled(false);
+    } else {
+        lock_while_printing(*this); // son toucher dit « impression en cours » (audit du 22/12, n° 129)
+    }
 }
 
 void MI_NOZZLE_CONTROL::Loop() {

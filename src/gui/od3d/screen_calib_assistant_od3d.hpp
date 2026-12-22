@@ -67,7 +67,7 @@ inline void keep_wizard_aborted() {}
 
 /// L'assistant (T107 : page draw_assistant). Une tuile par test du registre : nom à gauche, pastille d'état à droite
 /// (accent à faire, vert réussi ou fait à la main, aspect danger et pastille rouge en échec, jaune passé ou à faire à la
-/// main, neutre à jour ; éteinte : sans objet) ; le détail (mot et chiffres) s'ouvre au toucher dans le bilan
+/// main, neutre à jour, anneau : à venir dans la série ; éteinte : sans objet) ; le détail (mot et chiffres) s'ouvre au toucher dans le bilan
 class ScreenCalibAssistant final : public ui::PageScreen {
 public:
     ScreenCalibAssistant();

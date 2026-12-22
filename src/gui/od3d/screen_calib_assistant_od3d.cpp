@@ -549,6 +549,7 @@ namespace {
         bool running = false; ///< en relief : en cours
         bool active = false; ///< touchable : refaire un test du bilan, ouvrir l'écran d'un test manuel
         bool checked = false; ///< proposition : coché (aspect selected, DESIGN-1)
+        bool pending = false; ///< à venir dans la série : un anneau (audit du 22/12, n° 95)
     };
 
     TileView tile_view(const Entry &e, const calib_registry::Context &ctx, const calib_registry::Record &record, const assistant::Progress &p) {
@@ -589,7 +590,7 @@ namespace {
             }
         }
         // À venir ; sinon passé : décoché, ou laissé par la série d'avant (« Réessayer » un autre test, n° 32)
-        return !summary && (flow.mask & b) ? TileView { Tone::accent } : TileView { Tone::warning, false, false, summary };
+        return !summary && (flow.mask & b) ? TileView { .dot = Tone::accent, .pending = true } : TileView { Tone::warning, false, false, summary };
     }
 
     // ---- Chiffres du bilan (seulement mesurés ou calculés ; prédictions marquées « estimé ») ----
@@ -1742,9 +1743,9 @@ void ScreenCalibAssistant::show() {
     for (size_t i = 0; i < model.tile_count; ++i) {
         const Entry &e = entries[tile_entry[first + i]];
         const TileView v = tile_view(e, ctx, records[size_t(e.test)], p);
-        const AssistantModel::Tile tile { .name = ui::tr(name_of(e.test)), .dot = v.dot.value_or(style::Tone::neutral), .has_dot = v.dot.has_value(), .failed = v.failed, .running = v.running, .checked = v.checked, .active = v.active };
+        const AssistantModel::Tile tile { .name = ui::tr(name_of(e.test)), .dot = v.dot.value_or(style::Tone::neutral), .has_dot = v.dot.has_value(), .failed = v.failed, .running = v.running, .checked = v.checked, .active = v.active, .pending = v.pending };
         AssistantModel::Tile &now = model.tiles[i];
-        if (!(tile.name == now.name) || tile.dot != now.dot || tile.has_dot != now.has_dot || tile.failed != now.failed || tile.running != now.running || tile.checked != now.checked || tile.active != now.active) {
+        if (!(tile.name == now.name) || tile.dot != now.dot || tile.has_dot != now.has_dot || tile.failed != now.failed || tile.running != now.running || tile.checked != now.checked || tile.active != now.active || tile.pending != now.pending) {
             now = tile;
             mark(assistant_tile(uint8_t(i), model.info_lines));
         }

@@ -123,7 +123,7 @@ namespace {
     std::array<char, filename_defs::path_buffer_size> file_path {};
     std::array<char, 64> file_name {}; ///< nom affiché, sans extension
 
-    uint32_t file_date = 0; ///< du dernier fichier (clé de son image)
+    FileStamp latest_stamp; ///< sa date et sa taille (clé de son image)
 
     /// @param latest chemin du dernier fichier, nullptr s'il n'y en a pas ; @return il a changé
     bool set_file(bool usb, const char *latest) {
@@ -255,7 +255,7 @@ void ScreenHome::refresh_file() {
     scanned_changes = usb_changes();
     if (set_file(usb_inserted, found ? latest.data() : nullptr) || changed) {
         model.file = file_state;
-        file_date = file_state == HomeModel::File::file ? read_time(file_path.data()) : 0;
+        latest_stamp = file_state == HomeModel::File::file ? read_stamp(file_path.data()) : FileStamp {};
         show_image();
         mark(home_file); // la carte entière, l'image dedans
     }
@@ -269,10 +269,10 @@ void ScreenHome::show_image() {
         thumb_prep::want({});
         return;
     }
-    remember_time(file_path.data(), file_date);
-    thumb.show(file_path.data(), file_date);
+    remember_stamp(file_path.data(), latest_stamp);
+    thumb.show(file_path.data(), latest_stamp);
     model.no_thumb = !thumb.waiting();
-    thumb_prep::want(std::array<thumb_prep::Want, 1> { { { file_path.data(), file_date, ThumbSize::home } } });
+    thumb_prep::want(std::array<thumb_prep::Want, 1> { { { file_path.data(), latest_stamp.time, latest_stamp.bytes, ThumbSize::home } } });
 }
 
 void ScreenHome::show_usb() {
@@ -384,7 +384,7 @@ void ScreenHome::windowEvent(window_t *sender, GUI_event_t event, void *param) {
             if (print_active()) {
                 open_screen<ScreenPrinting>(); // « Voir » : l'impression en cours
             } else if (file_state == HomeModel::File::file) {
-                open_preview(file_path.data(), nullptr, file_date); // « Avant l'impression » ; « Imprimer » y passe par print_start de Prusa
+                open_preview(file_path.data(), nullptr, latest_stamp); // « Avant l'impression » ; « Imprimer » y passe par print_start de Prusa
             }
             return;
         case HomeModel::tag_files:

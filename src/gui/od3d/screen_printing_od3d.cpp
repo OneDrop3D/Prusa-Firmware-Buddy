@@ -201,27 +201,27 @@ namespace {
 
     // Gardés quand l'écran est recréé : la clé ne se lit plus une fois l'impression commencée
     uint16_t image_job = 0;
-    uint32_t image_file = 0; ///< thumb_store::key(chemin, 0)
-    uint32_t image_time = 0; ///< date du fichier de cette impression ; 0 : inconnue
+    uint32_t image_file = 0; ///< thumb_store::key(chemin, 0, 0)
+    FileStamp image_stamp; ///< du fichier de cette impression ; vide : inconnue
 } // namespace
 
 bool PrintThumb::another_print() const {
-    return marlin_vars().job_id.get() != image_job || thumb_store::key(GCodeInfo::getInstance().GetGcodeFilepath(), 0) != image_file;
+    return marlin_vars().job_id.get() != image_job || thumb_store::key(GCodeInfo::getInstance().GetGcodeFilepath(), 0, 0) != image_file;
 }
 
 void PrintThumb::find() {
     const char *path = GCodeInfo::getInstance().GetGcodeFilepath();
     if (another_print()) {
         image_job = marlin_vars().job_id.get();
-        image_file = thumb_store::key(path, 0);
-        image_time = remembered_time(path); // lancée d'ici : la date de la grille ou de l'accueil
+        image_file = thumb_store::key(path, 0, 0);
+        image_stamp = remembered_stamp(path); // lancée d'ici : la date de la grille ou de l'accueil
         tried = false;
-        if (!image_time && path[0] && marlin_vars().print_duration.get() <= 10) {
-            image_time = read_time(path); // à distance : un stat, comme le départ de Prusa vient d'en faire
+        if (!image_stamp && path[0] && marlin_vars().print_duration.get() <= 10) {
+            image_stamp = read_stamp(path); // à distance : un stat, comme le départ de Prusa vient d'en faire
         }
     }
-    if (image_time) {
-        show(path, image_time);
+    if (image_stamp) {
+        show(path, image_stamp);
     } else {
         hide();
     }
@@ -315,13 +315,13 @@ void PrintThumb::step() {
     if (!has_image() && !tried && !IsInvalid() && early()) {
         tried = true;
         const char *path = GCodeInfo::getInstance().GetGcodeFilepath();
-        if (!image_time) {
-            image_time = read_time(path);
+        if (!image_stamp) {
+            image_stamp = read_stamp(path);
             find();
         }
         if (absent()) {
             asked_ms = ticks_ms() | 1;
-            thumb_prep::want(std::array<thumb_prep::Want, 1> { { { path, image_time, ThumbSize::printing } } });
+            thumb_prep::want(std::array<thumb_prep::Want, 1> { { { path, image_stamp.time, image_stamp.bytes, ThumbSize::printing } } });
         }
     }
     if (asked_ms && (!absent() || !early())) {

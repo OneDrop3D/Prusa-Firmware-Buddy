@@ -480,7 +480,9 @@ namespace {
         flow.skip_index = 0xff;
         flow.started = 0;
         flow.cancelled = flow.check_failed = false;
-        if (!(mask & accel_tests())) {
+        // « Ventilateurs » seul mesure aussi leurs vibrations, buse froide : comme les autres, si l'accéléromètre est là (audit du 22/12, n° 34)
+        const bool fan_vibrations = (mask & test_bit(Test::fan_response)) && assistant::accelerometer() == Accelerometer::yes;
+        if (!(mask & accel_tests()) && !fan_vibrations) {
             next_after_accel();
         } else if (attachable && (ask || assistant::accelerometer() != Accelerometer::yes)) {
             flow.stage = Stage::ask_accel;

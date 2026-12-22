@@ -1592,7 +1592,11 @@ void ScreenCalibAssistant::update() {
                 flow.stage = Stage::rehome;
                 break;
             case assistant::Check::hot:
-                enter_cooling();
+                // Sans la question d'enter_cooling() : l'origine est faite (vérifiée avant la buse), rien ne palpe. Et update() tourne
+                // sous les questions : elle s'y rouvrirait à chaque tour, jusqu'à l'écran bleu (audit du 22/12, suite du n° 3)
+                if (try_gcode("M1989 H")) {
+                    flow.stage = Stage::cooling;
+                }
                 break;
             default:
                 flow.cancelled = true; // impression partie : fin de la session, le retrait d'abord (UI-42)

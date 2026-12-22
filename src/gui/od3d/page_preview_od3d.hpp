@@ -4,8 +4,8 @@
 /// vignette 62 × 34 (fenêtre directe de l'écran, PreviewThumb ; sans image, son icône), la durée et « grammes · mètres »
 /// à sa droite, une ligne par emplacement employé : la couleur du fichier, la bobine (deux colonnes de 4 au-delà de 5, INDX), puis
 /// les alertes : un toucher ouvre ce qui la règle (la fiche de la bobine, le choix de la plaque). À
-/// droite : Vitesse, Plateau, Absorption du plateau, Stabilisation de la buse. En bas : « Imprimer » (partagé avec
-/// « Maillage » quand il est proposé) et « Associer les couleurs ». L'écran (ScreenPreview, screen_files_od3d.hpp)
+/// droite : Vitesse, Plateau, Absorption du plateau, Stabilisation de la buse. En bas : « Imprimer », la mesure du plateau
+/// (le maillage gardé, quand il est proposé) et « Associer les couleurs ». L'écran (ScreenPreview, screen_files_od3d.hpp)
 /// remplit le modèle et pose une cible (ui::Zone) sur chaque option et chaque bouton.
 #pragma once
 
@@ -55,7 +55,7 @@ struct PreviewModel {
     ui::Text speed_percent {}; ///< « 100 % »
     ui::Text plate {}; ///< nom du plateau posé
     bool bed_soak = true, nozzle_soak = true; ///< absorption du plateau, stabilisation de la buse
-    bool mesh_offered = false; ///< « Maillage » à côté d'« Imprimer »
+    bool mesh_offered = false; ///< la mesure du plateau (maillage gardé) à côté d'« Imprimer »
     bool mesh_reuse = false; ///< repris (sinon palpé en entier)
     bool map_offered = true; ///< « Associer les couleurs » : pas avec un seul emplacement (MMU désactivé), rien à associer
     bool can_plate = true; ///< pas d'impression en cours : le plateau ne change pas sous elle
@@ -142,19 +142,20 @@ namespace preview {
     constexpr Rect16 option(uint8_t i) {
         return layout::row(right(), 4, i, style::gap_s);
     }
-    /// La place d'« Imprimer » et de « Maillage » : la colonne de gauche du pied, ou tout le pied sans « Associer les couleurs »
-    constexpr Rect16 start(bool map) {
-        return map ? layout::footer_button(0, 2) : layout::footer;
+    /// Le pied : « Imprimer », la mesure du plateau si elle est proposée, « Associer les couleurs » sauf avec une seule
+    /// bobine ; en parts égales
+    constexpr Rect16 foot(uint8_t i, bool mesh, bool map) {
+        const uint8_t n = uint8_t(1 + mesh + map);
+        return n == 1 ? layout::footer : layout::footer_button(i, n);
     }
-    /// « Imprimer » : toute cette place, ou sa moitié gauche quand « Maillage » est proposé
     constexpr Rect16 print(bool mesh, bool map) {
-        return mesh ? layout::column(start(map), 2, 0) : start(map);
+        return foot(0, mesh, map);
     }
     constexpr Rect16 mesh(bool map) {
-        return layout::column(start(map), 2, 1);
+        return foot(1, true, map);
     }
-    constexpr Rect16 map() {
-        return layout::footer_button(1, 2);
+    constexpr Rect16 map(bool mesh) {
+        return foot(uint8_t(1 + mesh), mesh, true);
     }
     /// « Tracer » d'un fichier stylo : tout le pied
     inline constexpr Rect16 draw = layout::footer;
@@ -170,14 +171,14 @@ namespace preview {
         return tag < PreviewModel::tag_speed ? layout::top(left(), alert_h(1)) // posée par fill_alerts
             : tag < PreviewModel::tag_print ? option(uint8_t(tag - PreviewModel::tag_speed)) : tag == PreviewModel::tag_print ? print(mesh_offered, map_offered)
             : tag == PreviewModel::tag_mesh                                                 ? mesh(map_offered)
-                                                                                            : map();
+                                                                                            : map(mesh_offered);
     }
 
     static_assert(summary().Width() >= 13 * style::char_w(style::font_body), "« 38 g · 12.6 m » à droite de la vignette");
     static_assert(alerts(5).Height() >= alert_h(2), "le pire cas (5 emplacements du MMU, ou 2 colonnes de 4 de l'INDX) laisse encore une alerte de deux lignes");
     static_assert(alerts(1).Height() >= PreviewModel::max_alerts * alert_h(2) && alert_columns(true) >= 20, "trois alertes de deux lignes sous une seule bobine");
     static_assert(option(0).Height() >= style::h_button && option(3).Height() >= style::h_button && option(3).Top() + option(3).Height() <= upper().Top() + upper().Height());
-    static_assert(print(true, true).Width() >= 2 * style::pad_s + style::icon + 8 * style::char_w(style::font_body), "« Imprimer » avec son icône à côté de « Maillage »");
+    static_assert(print(true, true).Width() >= 2 * style::pad_s + style::icon + 8 * style::char_w(style::font_body), "« Imprimer » avec son icône");
 } // namespace preview
 
 /// Le contenu : le fond de la page, la colonne du fichier, les options, le pied (l'en-tête et les onglets sont des

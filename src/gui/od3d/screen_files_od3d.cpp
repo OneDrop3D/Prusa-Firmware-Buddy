@@ -176,7 +176,7 @@ namespace {
 #endif
     }
 
-    /// « Maillage » de l'« Avant l'impression » ouvert : true repris, false palpé en entier ; nullopt s'il n'est pas proposé
+    /// Mesure du plateau (maillage) de l'« Avant l'impression » ouvert : true reprise, false refaite ; nullopt si elle n'est pas proposée
     std::optional<bool> mesh_reuse;
 
     /// « Vitesse » de l'« Avant l'impression » ouvert (Normal à chaque ouverture), pour l'impression lancée de là
@@ -216,7 +216,7 @@ void open_preview(const char *path, const char *name) {
             after[0] = '\0';
         }
     }
-    // Normal et « Maillage » par défaut à chaque fichier ouvert, pas au retour d'une question de Prusa, qui reconstruit
+    // Vitesse et mesure du plateau par défaut à chaque fichier ouvert, pas au retour d'une question de Prusa, qui reconstruit
     // l'écran (audit du 22/12, n° 77)
     speed_choice = speed_mode::Mode::normal;
     mesh_reuse = std::nullopt;
@@ -2354,16 +2354,17 @@ void ScreenPreview::update_buttons() {
 }
 
 void ScreenPreview::plate_changed() {
-    // Un autre plateau oublie le maillage gardé (plate::set_current) : « Maillage » s'en va, « Imprimer » reprend sa place
+    // Un autre plateau oublie le maillage gardé (plate::set_current) : « Déjà mesuré » s'en va, « Imprimer » reprend sa place
     if (mesh_reuse && !mesh_memory::offered()) {
         mesh_reuse = std::nullopt;
         zones[PreviewModel::tag_mesh].Hide();
         zones[PreviewModel::tag_print].move(preview::print(false, map_offered));
+        zones[PreviewModel::tag_map].move(preview::map(false));
     }
     fill_alerts(); // l'alerte du lit dépend du plateau
     fill_options();
     mark(preview::upper()); // la ligne « Plateau », les alertes
-    mark(layout::footer); // « Maillage » parti
+    mark(layout::footer); // « Déjà mesuré » parti
 }
 
 void ScreenPreview::click(uint8_t tag) {

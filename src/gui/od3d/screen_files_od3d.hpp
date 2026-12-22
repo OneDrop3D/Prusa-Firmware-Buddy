@@ -305,7 +305,7 @@ private:
 
 /// « Avant l'impression » (page_preview_od3d.hpp) : à gauche la vignette, le nom, la durée, « grammes · mètres », une
 /// ligne par emplacement utilisé et les alertes ; à droite les options de cette impression ; en bas « Imprimer »,
-/// « Maillage » et « Associer les couleurs ». Une cible (ui::Zone) par option et par bouton, dans l'ordre de la molette
+/// la mesure du plateau et « Associer les couleurs ». Une cible (ui::Zone) par option et par bouton, dans l'ordre de la molette
 class ScreenPreview final : public ui::PageScreen {
 public:
     ScreenPreview();
@@ -331,7 +331,7 @@ private:
     void plate_changed(); ///< un autre plateau a été choisi sur la ligne « Plateau »
     void update_buttons();
 
-    const bool mesh_offered; ///< avant les éléments : « Imprimer » se rétrécit pour « Maillage »
+    const bool mesh_offered; ///< avant les éléments : « Imprimer » laisse la place à la mesure du plateau
     const bool map_offered; ///< idem : « Imprimer » prend tout le pied sans « Associer les couleurs » (MMU désactivé)
     Header header;
     PreviewThumb thumb;

@@ -5,16 +5,31 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
 namespace od3d::usb_ahead {
 
 /// Le temps d'une ouverture de fichier ou d'une tranche de lecture de dossier, sur n'importe quelle tâche. Un seul à la fois :
 /// un second, comme un tas trop plein, une impression ou un envoi, lit comme d'habitude.
-struct Scope {
+class Scope {
+public:
     Scope();
     ~Scope();
     Scope(const Scope &) = delete;
     Scope &operator=(const Scope &) = delete;
+
+private:
+    bool active = false;
 };
+
+// ---- Pour le pilote de la clé (usbh_diskio.cpp, usb_host.cpp) ----
+
+using Fetch = int (*)(uint8_t *data, uint32_t sector, uint32_t count); ///< rend un DRESULT
+
+/// Une demande de FatFs, et son DRESULT ; nullopt : pas pour nous, la lire comme d'habitude
+std::optional<int> read(uint8_t *buff, uint32_t sector, uint32_t count, Fetch fetch);
+
+/// La clé a changé (écriture finie ou mise en file, clé retirée) : ce qui a été lu avant ne sert plus
+void forget();
 
 } // namespace od3d::usb_ahead

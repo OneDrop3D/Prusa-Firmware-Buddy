@@ -1210,7 +1210,7 @@ void ScreenFiles::name_cards() {
         print_info::layer_height(display_name(t), card.layer);
         const auto chars = [](const auto &s) { return ui::glyphs({ s.data(), strlen(s.data()) }); };
         if (chars(card.name) + 1 + chars(card.layer) > columns) {
-            card.layer[0] = '\0';
+            card.layer = {};
         }
         for (uint8_t i = 0; i < t.index; ++i) {
             if (tiles[i].kind == FileTile::Kind::file && model.cards[i].name == card.name && model.cards[i].layer == card.layer) {

@@ -28,6 +28,7 @@ public:
 
     /// OneDrop3D : date de l'entrée (celle de la clé), clé du cache des vignettes en flash externe
     uint64_t time_at(size_t windowIndex) const { return files_data[indices_data[windowIndex]].time; }
+    uint32_t size_at(size_t windowIndex) const { return files_data[indices_data[windowIndex]].size; } ///< OneDrop3D : octets
 
     /// @return total number of files/entries in a directory
     int TotalFilesCount() const { return totalFiles; }

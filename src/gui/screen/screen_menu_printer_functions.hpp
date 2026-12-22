@@ -11,6 +11,10 @@
 #include <option/has_indx.h>
 #include <option/has_emergency_stop.h>
 #include <option/has_auto_retract.h>
+#include <option/has_od3d_ui.h>
+#if HAS_OD3D_UI()
+    #include <gui/od3d/menu_od3d.hpp> // MI_SECTION : plus de 6 lignes (audit du 22/12, n° 133)
+#endif
 
 #include <option/has_crash_detection.h>
 #if HAS_CRASH_DETECTION()
@@ -28,7 +32,14 @@
 #endif
 
 using ScreenMenuPrinterFunctions_ = BasicScreenMenu<
+#if HAS_OD3D_UI()
+    od3d::MI_SECTION<N_("Machine")>,
+#endif
     MI_STEALTH_MODE,
+
+#if HAS_OD3D_UI()
+    od3d::MI_SECTION<N_("Filament")>,
+#endif
 
     // Filament related
     MI_FS_AUTOLOAD,
@@ -48,6 +59,9 @@ using ScreenMenuPrinterFunctions_ = BasicScreenMenu<
 #if HAS_LOADCELL() && !HAS_INDX()
     MI_STUCK_FILAMENT_DETECTION,
 #endif
+#if HAS_OD3D_UI()
+    od3d::MI_SECTION<N_("Printer alerts")>,
+#endif
 #if HAS_CRASH_DETECTION()
     MI_GCODE_INTERRUPTS,
 #endif
@@ -62,6 +76,9 @@ using ScreenMenuPrinterFunctions_ = BasicScreenMenu<
 
 // Crash related
 #if HAS_CRASH_DETECTION()
+    #if HAS_OD3D_UI()
+    od3d::MI_SECTION<N_("Crash Detection")>,
+    #endif
     MI_CRASH_DETECTION,
     MI_CRASH_SENSITIVITY_XY, MI_CRASH_MAX_PERIOD_X, MI_CRASH_MAX_PERIOD_Y,
     #if HAS_DRIVER(TMC2130)

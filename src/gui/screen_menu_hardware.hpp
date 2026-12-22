@@ -20,6 +20,9 @@
 #include <option/has_expansion_joints_gen_2.h>
 #include <option/has_nozzle_cleaner_lite.h>
 #include <option/has_switchable_homing_calibration.h>
+#if HAS_OD3D_UI()
+    #include <gui/od3d/menu_od3d.hpp> // MI_SECTION
+#endif
 
 #if HAS_SHEET_PROFILES()
     #include <screen_menu_steel_sheets.hpp>
@@ -34,6 +37,7 @@
 
 using ScreenMenuHardwareBase = BasicScreenMenu<
 #if HAS_OD3D_UI()
+    od3d::MI_SECTION<N_("Machine")>, // OneDrop3D : plus de 6 lignes (audit du 22/12, n° 133)
     MI_TOOLHEAD_SETTINGS, // OneDrop3D : bloc « Matériel » de l'onglet Réglages
 #endif
 #if HAS_EXTENDED_PRINTER_TYPE()
@@ -65,6 +69,10 @@ using ScreenMenuHardwareBase = BasicScreenMenu<
 #endif
 #if HAS_EXPANSION_JOINTS_GEN_2()
     MI_EXPANSION_JOINTS_GEN_2,
+#endif
+
+#if HAS_OD3D_UI()
+    od3d::MI_SECTION<N_("Options")>, // OneDrop3D
 #endif
 
 // ================================

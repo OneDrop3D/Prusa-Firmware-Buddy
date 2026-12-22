@@ -246,7 +246,7 @@ void ScreenDamping::update() {
         can_apply |= damping::applicable(res) && differs(res.zeta, current_zeta(a));
         can_restore |= differs(current_zeta(a), prusa_zeta(a));
     }
-    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !calibration_assistant_active()), N_("Start"), &img::print_16x16);
+    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !measure_running() && !calibration_assistant_active()), N_("Start"), &img::print_16x16);
     const char *no_apply = !any_found() ? ui::why::not_measured : !any_applicable() ? ui::why::damping_range : ui::why::nothing_new;
     enable_button(*this, model.foot, apply_button, 1, can_edit && can_apply, why_off(busy, no_apply));
     enable_button(*this, model.foot, prusa_button, 2, can_edit && can_restore, why_off(busy, ui::why::prusa_already));

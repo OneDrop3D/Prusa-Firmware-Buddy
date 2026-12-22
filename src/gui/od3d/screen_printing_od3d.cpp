@@ -552,6 +552,10 @@ void ScreenPrinting::update_buttons() {
         changed |= assign(model.adjust_on, tunable);
     }
 
+    // Pendant l'impression, on_sleep() n'éteint que l'écran : le dire (« Veille » fait craindre un arrêt)
+    changed |= assign(model.sleep, ui::tr(state == PrintState::stopped || state == PrintState::printed ? N_("Sleep") : N_("Turn off the screen")));
+    changed |= assign(model.resume, state == PrintState::paused);
+
     // L'icône change toujours avec son mot : changed la suit
     model.pause_icon = &img::pause_16x16;
     switch (state) {
@@ -952,7 +956,7 @@ void ScreenPrinting::on_stop() {
     case PrintState::resuming:
         return;
     default:
-        if (confirm(_("Stop the print? It cannot be resumed."), style::Tone::danger, ui::tr(N_("Stop the print")), ui::tr(N_("Keep printing")))) {
+        if (confirm(_("Stop the print?\nIt cannot be resumed."), style::Tone::danger, ui::tr(N_("Stop the print")), ui::tr(N_("Keep printing")))) {
             stop_pressed = true;
             waiting_for_abort = true;
             marlin_client::print_abort();

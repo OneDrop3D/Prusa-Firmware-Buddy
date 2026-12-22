@@ -41,9 +41,10 @@ struct PrintingModel {
     ui::Status status {}; ///< une opération du filament, sinon Kind::info
     std::array<char, 20> speed {}; ///< « 100 % », « Soigné »
     std::array<char, 12> live_z {}; ///< « -0.125 mm »
-    ui::Text adjust {}, pause {}, stop {}; ///< libellés qui changent avec l'état, et leurs icônes
+    ui::Text adjust {}, pause {}, sleep {}, stop {}; ///< libellés qui changent avec l'état, et leurs icônes
     const img::Resource *adjust_icon = nullptr, *pause_icon = nullptr, *stop_icon = nullptr;
     bool speed_on = true, live_z_on = true, adjust_on = true, pause_on = true, stop_on = true;
+    bool resume = false; ///< « Reprendre » : l'action principale, en accent
     bool stop_danger = true; ///< « Arrêter » ; à la fin « Accueil »
 
     /// Fichier stylo (T129) : la pastille de sa couleur à la place de la bobine, « Stylo 1 sur 2 : Noir » sous l'état (last_line), le

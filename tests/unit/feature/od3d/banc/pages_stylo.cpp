@@ -121,6 +121,7 @@ PrintingModel pen_printing(const char *pressure, bool tracing) {
     m.status.text = band.data();
     m.pause = ui::tr(N_("Pause"));
     m.pause_icon = &img::pause_16x16;
+    m.sleep = ui::tr(N_("Turn off the screen"));
     m.stop = ui::tr(N_("Stop print"));
     m.stop_icon = &img::stop_16x16;
     m.pen = true;

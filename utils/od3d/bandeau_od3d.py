@@ -73,7 +73,7 @@ def blocs_coupes():
     assert len(mots) > 10, 'libellés des blocs introuvables'
     for langue in LANGUES:
         _ = traducteur(langue)
-        for m in sorted({*mots, *AVEC_VALEUR, 'Sleep'}):
+        for m in sorted({*mots, *AVEC_VALEUR, 'Sleep', 'Turn off the screen'}):
             lignes = textwrap.wrap(_(m), COLONNES, break_long_words=False, break_on_hyphens=False)
             if len(lignes) > (1 if m in AVEC_VALEUR else 2) or any(len(ligne) > COLONNES for ligne in lignes):
                 yield f'{langue} : « {_(m)} »'

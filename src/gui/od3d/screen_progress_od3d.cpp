@@ -241,7 +241,7 @@ void ScreenLoadUnload::windowEvent(window_t *sender, GUI_event_t event, void *pa
                 // NAV-5 : arrêter l'impression se confirme, « Non » d'office, comme sur l'écran Impression. Pendant la question
                 // la machine continue (op_status la suit) : rien n'est envoyé si ce n'est plus cette erreur
                 const uint16_t asked = std::to_underlying(phase);
-                if (!confirm(_("Stop the print? It cannot be resumed."), style::Tone::danger, ui::tr(N_("Stop the print")), ui::tr(N_("Keep printing")))
+                if (!confirm(_("Stop the print?\nIt cannot be resumed."), style::Tone::danger, ui::tr(N_("Stop the print")), ui::tr(N_("Keep printing")))
                     || !op_status::now().active || op_status::now().phase != asked || !marlin_client::is_printing()) {
                     return;
                 }

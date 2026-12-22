@@ -104,6 +104,7 @@ PrintExample example_print() {
     m.adjust_icon = &img::settings_16x16;
     m.pause = ui::tr(N_("Pause"));
     m.pause_icon = &img::pause_16x16;
+    m.sleep = ui::tr(N_("Turn off the screen"));
     m.stop = ui::tr(N_("Stop print"));
     m.stop_icon = &img::stop_16x16;
     m.live_z_on = false; // au-dessus d'1 mm
@@ -144,6 +145,7 @@ PrintExample example_print_paused() {
     PrintExample e = example_print();
     set(e.m.state, "En pause");
     e.m.pause = ui::tr(N_("Resume printing"));
+    e.m.resume = true;
     e.m.pause_icon = &img::print_16x16;
     e.m.status = status_of(Kind::ask, "Pause \xC2\xB7 \xC3\xA0 distance (Connect, PrusaLink)"); // sa raison (17/12)
     e.m.status.opens = false;
@@ -175,6 +177,7 @@ PrintExample example_print_done() {
     e.m.adjust_on = false;
     e.m.pause = ui::tr(N_("Print again"));
     e.m.pause_icon = &img::print_16x16;
+    e.m.sleep = ui::tr(N_("Sleep"));
     e.m.stop = ui::tr(N_("Home"));
     e.m.stop_icon = &img::home_shape_16x16;
     e.m.stop_danger = false;
@@ -326,7 +329,7 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("feuille-etape-avancement", print_page, example_step("Attente de la temp\xC3\xA9rature", 45, true), thumb);
     banc::page("feuille-etape-annulation", print_page, example_step("Annulation...", -1, false), thumb);
     banc::page("impression-echec", print_page, example_print_failed(), thumb);
-    banc::page("question-arreter", confirm_page, example_confirm("Stop the print? It cannot be resumed.", Tone::danger, 1, ui::tr(N_("Stop the print")), ui::tr(N_("Keep printing"))), thumb);
+    banc::page("question-arreter", confirm_page, example_confirm("Stop the print?\nIt cannot be resumed.", Tone::danger, 1, ui::tr(N_("Stop the print")), ui::tr(N_("Keep printing"))), thumb);
     banc::page("question-lancer", confirm_page, example_confirm("Clean sheet in place, front of the bed free? The bed heats up, its front is probed, then lines are printed there while the nozzle cools down step by step (8 to 12 min). Start?", Tone::neutral, 0), thumb);
     banc::page("question-risque", confirm_page, example_confirm("The printer restarts to install the update, as soon as it is cold. Continue?", Tone::warning, 1), thumb);
     banc::page("en-tete-repos", settings_page, example_settings({}, ui::tag_temps));

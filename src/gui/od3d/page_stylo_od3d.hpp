@@ -16,6 +16,7 @@
 
 #include <array>
 #include <cstdint>
+#include <feature/od3d/stylo_od3d.hpp>
 #include <optional>
 #include <span>
 
@@ -72,6 +73,27 @@ struct StyloModel {
 namespace stylo_page {
 
     using M = StyloModel;
+
+    /// Ce que montre une étape : texte (msgid), boutons (msgid, nullptr : pas de bouton), schéma, ton
+    struct Contenu {
+        const char *texte = "";
+        const char *principal = nullptr;
+        const char *second = nullptr; ///< sans principal (calage automatique) : à sa place, en contour
+        M::Pic pic = M::Pic::none;
+        style::Tone tone = style::Tone::neutral; ///< icône devant le titre, et ce que le schéma montre en défaut
+        M::Layout layout = M::Layout::guide;
+        bool arret = true; ///< « Arrêter » (l'impression)
+        bool force = false; ///< force sur la pointe, en direct (calages)
+        bool attente = false; ///< l'anneau tourne
+    };
+
+    /// L'étape v ; porte_inconnue : pas de capteur de porte, l'utilisateur confirme qu'elle est ouverte
+    Contenu contenu(const stylo::Vue &v, stylo::Mode mode, bool porte_inconnue);
+    /// Le texte de l'étape v, traduit, avec ses nombres (formatted() les lit dans l'ordre des % du texte traduit : jamais
+    /// plus de nombres que de %)
+    void format(const Contenu &c, const stylo::Vue &v, const char *nom, std::span<char> full);
+    /// L'étape v dans le modèle : disposition, schéma, marqueur, boutons (pas ses textes)
+    void fill(M &m, const Contenu &c, const stylo::Vue &v);
 
     inline constexpr Rect16 body = move::body; ///< au-dessus du pied
     inline constexpr Rect16 pic = layout::share(body, { 4, 5 }, 0);

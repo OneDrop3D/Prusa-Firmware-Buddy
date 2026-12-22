@@ -8,6 +8,7 @@
 #include <common/directory.hpp>
 #include <utils/string_builder.hpp>
 #include <buddy/filename_defs.hpp>
+#include <transfers/changed_path.hpp>
 
 /** \addtogroup G-Codes
  * @{
@@ -204,6 +205,10 @@ void GcodeSuite::M30() {
     DeleteResult result = DeleteResult::GeneralError;
     if (filepath.is_ok()) {
         result = remove_file(filepath.str());
+        if (result == DeleteResult::Success) {
+            // OneDrop3D : la liste des fichiers et Connect le voient, comme un effacement par le réseau
+            transfers::ChangedPath::instance.changed_path(filepath.str(), transfers::ChangedPath::Type::File, transfers::ChangedPath::Incident::Deleted);
+        }
     }
     SERIAL_ECHOPGM(result == DeleteResult::Success ? "File deleted:" : "Deletion failed:");
     SERIAL_ECHO(parser.string_arg);

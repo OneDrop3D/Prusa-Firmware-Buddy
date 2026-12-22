@@ -39,7 +39,7 @@ private:
     template <size_t... I>
     ScreenHome(std::index_sequence<I...>, uint8_t tools);
 
-    void refresh_file();
+    void refresh_file(int32_t ms);
     bool file_stale() const; ///< la clé a changé depuis sa dernière lecture (autre clé, retirée, fichier envoyé ou effacé)
     void update_spools(bool all = false);
     void update_temps();
@@ -73,6 +73,7 @@ private:
     // La clé à sa dernière lecture : le dossier n'est relu que s'ils changent
     static uint16_t scanned_mount;
     static uint32_t scanned_changes;
+    static uint32_t scanned_list; ///< file_list::version() montrée
 
 #if HAS_NFC()
     std::optional<nfc::SharedEnabler> nfc_enable { std::in_place };

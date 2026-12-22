@@ -33,8 +33,8 @@ namespace {
 
     constexpr const char *root = "/usb";
     constexpr int few_kept = 8; ///< tas serré : la première page et deux rangées
-    // Réserves laissées au réseau : celles des caches de la grille pour ce qui reste pris, moins pour la lecture (~0,1 s)
-    constexpr size_t reserve = 32 * 1024, few_reserve = 24 * 1024, work_reserve = 16 * 1024;
+    /// Rendu en ~0,1 s : une réserve plus petite que pour ce qui reste pris
+    constexpr size_t work_reserve = 16 * 1024;
     constexpr uint32_t slice_us = 5000; ///< et la demande à la clé en cours : ~10 ms au plus
 
     /// Liste gardée : pour chaque entrée, sa date et sa taille (4 octets chacune), ses drapeaux, son nom court et, s'il diffère, son nom long
@@ -50,6 +50,7 @@ namespace {
 
     uint32_t list_version = 1;
     bool failed = false; ///< la dernière lecture n'est pas allée au bout
+    uint32_t shown_ms = 0; ///< dernière tranche demandée par un écran
     uint32_t retry_ms = 0; ///< pas de nouvelle lecture avant ; 0 : tout de suite
 
     /// Lecture en cours
@@ -119,7 +120,7 @@ namespace {
             }
             // La fenêtre et l'ancienne liste sont rendues juste après
             const size_t left = xPortGetFreeHeapSize();
-            if (left < bytes + work_reserve / 2 || left + window_bytes(view.WindowSize()) < bytes + (most == max_kept ? reserve : few_reserve)) {
+            if (left < bytes + work_reserve / 2 || left + window_bytes(view.WindowSize()) < bytes + (most == max_kept ? heap_reserve : few_reserve)) {
                 continue;
             }
             char *const block = static_cast<char *>(malloc_fallible(bytes));
@@ -185,8 +186,16 @@ bool step(bool shown) {
         drop(); // une autre clé, ou la même qui a pu être modifiée ailleurs
         retry_ms = 0;
     }
-    if (sending() || (!shown && marlin_client::is_printing())) {
+    if (sending()) {
         work.reset();
+        return false;
+    }
+    if (shown) {
+        shown_ms = ticks_ms();
+    } else if (marlin_client::is_printing()) {
+        if (work && ticks_diff(ticks_ms(), shown_ms) > 500) {
+            work.reset(); // l'écran qui l'attendait est fermé
+        }
         return false;
     }
     if (!work) {
@@ -245,6 +254,15 @@ bool step(bool shown) {
     return false;
 }
 
+bool read_for(int32_t ms) {
+    const uint32_t start_ms = ticks_ms();
+    bool more;
+    do {
+        more = step(true);
+    } while (more && ticks_diff(ticks_ms(), start_ms) < ms);
+    return more;
+}
+
 std::optional<Item> at(int i) {
     if (state() != State::ready || i < 0 || i >= packed_count) {
         return std::nullopt;
@@ -254,6 +272,16 @@ std::optional<Item> at(int i) {
         p = unpack(p, item);
     }
     return item;
+}
+
+FileSort::EntryRef entry(const Item &item) {
+    FileSort::EntryRef e;
+    e.time = item.time;
+    e.display = item.display;
+    e.canonical = item.canonical;
+    e.type = item.folder ? FileSort::EntryType::DIR : FileSort::EntryType::FILE;
+    e.size = item.size;
+    return e;
 }
 
 int kept() {
@@ -285,8 +313,8 @@ bool latest(std::span<char> path, std::span<char> name) {
             return true;
         }
     }
-    // Plus de dossiers à la racine que d'entrées gardées : cherché sur la clé
-    if (total() <= kept() || !screen_home_data_t::find_latest_gcode(path.data(), path.size())) {
+    // Plus de dossiers à la racine que d'entrées gardées, ou pas de place au tas pour la liste : cherché sur la clé
+    if ((state() == State::ready ? total() <= kept() : state() != State::reading) || !screen_home_data_t::find_latest_gcode(path.data(), path.size())) {
         return false;
     }
     get_LFN(name.data(), name.size(), path.data());

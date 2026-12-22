@@ -29,9 +29,9 @@ struct StyloModel {
         depth, ///< E8 : la poche vue de côté, colonne Z, force, pas
     };
     /// Le schéma : vue de dessus du plateau (vide ; base et feuille ; feuille, rond ou poche en évidence), stylo vu de
-    /// côté (dépassement ; à retirer ; glissé dans la bague jusqu'à la tôle : gravity), poche vue de côté (E8), porte
-    /// ouverte ou fermée
-    enum class Pic : uint8_t { none, bed, base, sheet, disc, pocket, pen, pen_out, plate, door_open, door_closed, gravity, bed_out };
+    /// côté (dépassement ; à retirer ; glissé dans la bague jusqu'à la tôle : gravity ; sa pointe en évidence, ou poussée
+    /// vers le haut : tip, push), la buse sans stylo, poche vue de côté (E8), porte ouverte ou fermée, tête qui se déplace
+    enum class Pic : uint8_t { none, bed, base, sheet, disc, pocket, pen, pen_out, plate, door_open, door_closed, gravity, bed_out, tip, push, nozzle, moving };
     /// Devant le titre : rien, l'icône du ton, l'anneau d'attente, la pastille du stylo
     enum class Marker : uint8_t { none, tone, spinner, pen };
     /// Où en est le travail, pour le bandeau du bas (none : hors d'un travail, pas de bandeau)
@@ -97,6 +97,8 @@ namespace stylo_page {
     void format(const Contenu &c, const stylo::Vue &v, const char *nom, std::span<char> full);
     /// L'étape v dans le modèle : disposition, schéma, marqueur, bandeau, boutons (pas ses textes) ; trace : le fichier trace
     void fill(M &m, const Contenu &c, const stylo::Vue &v, bool trace);
+    /// La carte « Pression » : « 23 g », et « 23 / 40 g » quand il faut pousser jusque-là (test du capteur)
+    void pressure(const stylo::Vue &v, std::span<char> out);
     /// Le titre de l'en-tête, m rempli : « Stylo 2 sur 4 » dès qu'il y en a plusieurs, sinon « Mode stylo »
     void head(const M &m, const stylo::Vue &v, std::span<char> out);
 

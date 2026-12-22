@@ -11,7 +11,6 @@
 #include <buddy/door_sensor.hpp>
 #include <common/marlin_vars.hpp>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 #include <feature/od3d/stylo_math_od3d.hpp>
 #include <gui.hpp>
@@ -85,7 +84,7 @@ void ScreenStylo::show(const stylo::Vue &v, bool nouvelle) {
         stylo_page::fill(model, c, v, stylo::trace());
         stylo_page::head(model, v, head);
         header.set_title(string_view_utf8::MakeRAM(head.data()));
-        snprintf(force.data(), force.size(), "%d g", std::abs(int(v.force))); // sans signe, comme les consignes (audit du 22/12, n° 123)
+        stylo_page::pressure(v, force);
         model.force = c.force ? ui::raw(force.data()) : ui::Text {};
         snprintf(z.data(), z.size(), "Z %.1f", static_cast<double>(marlin_vars().native_pos[Z_AXIS].get()));
         model.z = z.data();
@@ -104,6 +103,10 @@ void ScreenStylo::show(const stylo::Vue &v, bool nouvelle) {
     model.text = text.data();
     if (!nouvelle) {
         mark(stylo_page::text_zone(model)); // seules les valeurs ont changé (températures)
+        if (c.pic != model.pic) { // test du capteur : ne pas toucher, pousser, lâcher
+            model.pic = c.pic;
+            mark(stylo_page::pic);
+        }
         return;
     }
 
@@ -176,7 +179,7 @@ void ScreenStylo::update() {
     }
     char s[sizeof(force)];
     if (!model.force.empty()) {
-        snprintf(s, sizeof(s), "%d g", std::abs(int(v.force)));
+        stylo_page::pressure(v, s);
         if (set_text(force, s)) {
             mark(stylo_page::force(model));
         }

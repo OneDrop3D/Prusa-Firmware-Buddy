@@ -67,7 +67,7 @@ struct Example {
         m.title = title.data();
         m.text = text.data();
         if (c.force) {
-            snprintf(force.data(), force.size(), "%d g", s.force);
+            stylo_page::pressure(v, force);
             m.force = ui::raw(force.data());
         }
         m.sensor = s.mode == stylo::Mode::capteur;

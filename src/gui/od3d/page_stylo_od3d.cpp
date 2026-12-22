@@ -2,6 +2,8 @@
 #include "page_stylo_od3d.hpp"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <i18n.h>
 #include <optional>
@@ -76,6 +78,8 @@ namespace {
         }
         case M::Pic::pen_out: // le stylo sort par le haut
             return Shaft { at_x(in, 910), at_y(in, 760), at_y(in, 360) };
+        case M::Pic::push: // le doigt pousse la pointe vers le haut
+            return Shaft { at_x(in, 810), at_y(in, 940), at_y(in, 740) };
         case M::Pic::gravity: // le stylo glisse dans la bague jusqu'à la tôle
             return Shaft { at_x(in, 910), at_y(in, 300), at_y(in, 700) };
         case M::Pic::plate: // la plaque monte jusqu'à la pointe (sur la CORE One, c'est le plateau qui bouge)
@@ -143,12 +147,17 @@ namespace {
     void pen_view(ui::Canvas &c, Rect16 r, const M &m) {
         c.fill(part(r, 0, 950, 1000, 1000), style::secondary); // la tôle
         c.round(part(r, 60, 0, 480, 230), style::radius_small, style::text_faint); // la tête
-        c.fill(part(r, 225, 230, 315, 320), style::text_muted); // la buse
-        c.fill(part(r, 250, 320, 290, 370), style::text_muted);
+        const bool bare = m.pic == M::Pic::nozzle; // pas de stylo : la buse seule compte
+        c.fill(part(r, 225, 230, 315, 320), bare ? highlight(m) : style::text_muted); // la buse
+        c.fill(part(r, 250, 320, 290, 370), bare ? highlight(m) : style::text_muted);
         c.border(part(r, 560, 110, 790, 300), style::radius_small, style::text_muted, style::border_w); // la bague
-        c.fill(part(r, 790, 180, 880, 230), style::accent); // la vis qui serre le stylo
+        if (bare) {
+            return;
+        }
+        const bool tip_only = m.pic == M::Pic::tip || m.pic == M::Pic::push;
+        c.fill(part(r, 790, 180, 880, 230), tip_only ? style::text_muted : style::accent); // la vis qui serre le stylo
         c.round(part(r, 615, 20, 735, 770), style::radius_small, style::text_soft); // le stylo
-        c.fill(part(r, 650, 770, 700, 840), style::text_strong); // sa pointe
+        c.fill(part(r, 650, 770, 700, 840), tip_only ? highlight(m) : style::text_strong); // sa pointe
         if (m.pic != M::Pic::pen) {
             return;
         }
@@ -196,7 +205,13 @@ namespace {
     void door_view(ui::Canvas &c, Rect16 r, const M &m) {
         c.border(part(r, 120, 40, 880, 760), style::radius_small, style::text_muted, style::border_w);
         c.fill(part(r, 410, 320, 590, 470), style::text_faint); // la tête
-        c.fill(part(r, 470, 470, 530, 840), highlight(m)); // le porte-stylo
+        const bool moving = m.pic == M::Pic::moving;
+        c.fill(part(r, 470, 470, 530, 840), moving ? style::text_muted : highlight(m)); // le porte-stylo
+        if (moving) { // la tête va et vient
+            const int16_t y = at_y(r, 395);
+            move::chevron(c, { at_x(r, 330), y }, move::Arrow::left, style::accent);
+            move::chevron(c, { at_x(r, 670), y }, move::Arrow::right, style::accent);
+        }
         if (m.pic == M::Pic::door_closed) {
             c.fill(part(r, 120, 760, 880, 810), m.tone == style::Tone::neutral ? style::text_muted : style::tone_color(m.tone));
         } else { // ouverte : en biais depuis le coin avant gauche
@@ -239,6 +254,9 @@ namespace {
             break;
         case M::Pic::pen:
         case M::Pic::pen_out:
+        case M::Pic::tip:
+        case M::Pic::push:
+        case M::Pic::nozzle:
             pen_view(c, in, m);
             break;
         case M::Pic::plate:
@@ -249,6 +267,7 @@ namespace {
             break;
         case M::Pic::door_open:
         case M::Pic::door_closed:
+        case M::Pic::moving:
             door_view(c, in, m);
             break;
         }
@@ -311,7 +330,7 @@ stylo_page::Contenu stylo_page::contenu(const stylo::Vue &v, stylo::Mode mode, b
     case Etape::retirer:
         return { .texte = N_("Remove the pen.\nThe head then finds its home position."), .principal = N_("Pen removed"), .pic = P::pen_out };
     case Etape::refroidir:
-        return { .texte = N_("Cooling down.\nNozzle: %d °C (needs %d).\nBed: %d °C (needs %d)."), .attente = true };
+        return { .texte = N_("Cooling down.\nNozzle: %d °C (max %d).\nBed: %d °C (max %d).\nThe next step comes by itself."), .pic = P::nozzle, .attente = true };
     case Etape::vider:
         return { .texte = N_("Remove the base and the sheet.\nThe nozzle will touch the bare bed."), .principal = N_("The bed is empty"), .pic = P::bed_out, .tone = Tone::warning };
     case Etape::mesure:
@@ -338,16 +357,16 @@ stylo_page::Contenu stylo_page::contenu(const stylo::Vue &v, stylo::Mode mode, b
         return { .texte = N_("Door closed: drawing stopped.\nRemove the pen, then start the file again."), .principal = N_("Pen removed"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
     case Etape::arret_choc:
         if (!v.valeurs[0]) {
-            return { .texte = N_("Crash detected: drawing stopped.\nCheck that nothing blocks the head, then start the file again."), .principal = N_("Ok"), .tone = Tone::danger, .arret = false };
+            return { .texte = N_("Crash detected: drawing stopped.\nCheck that nothing blocks the head, then start the file again."), .principal = N_("Ok"), .pic = P::nozzle, .tone = Tone::danger, .arret = false };
         }
         return { .texte = N_("Crash detected: drawing stopped.\nRemove the pen. Check that nothing blocks the head, then start the file again."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
     case Etape::arret_capteur: // audit du 22/12, n° 50
         if (!v.valeurs[0]) {
-            return { .texte = N_("The sensor no longer answers: drawing stopped.\nStart the file again to redo it."), .principal = N_("Ok"), .tone = Tone::danger, .arret = false };
+            return { .texte = N_("The sensor no longer answers: drawing stopped.\nStart the file again to redo it."), .principal = N_("Ok"), .pic = P::nozzle, .tone = Tone::danger, .arret = false };
         }
         return { .texte = N_("The sensor no longer answers: drawing stopped.\nRemove the pen, then start the file again."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
     case Etape::trajet: // audit du 22/12, n° 47
-        return { .texte = N_("The head is moving.\nKeep your hands away."), .attente = true };
+        return { .texte = N_("The head is moving.\nKeep your hands away."), .pic = P::moving, .attente = true };
     case Etape::decompte: // T175 : la main est encore à la porte ; « Annuler » arrête le départ
         return { .texte = N_("Starting in %d s.\nKeep your hands away."), .principal = N_("Cancel start"), .pic = P::door_open, .arret = false, .attente = true };
     case Etape::retenu: // T175 : départ annulé ; R7 : la porte est ouverte, le texte le dit (« Ouvrez la porte » avant)
@@ -443,7 +462,7 @@ stylo_page::Contenu stylo_page::contenu(const stylo::Vue &v, stylo::Mode mode, b
     case Etape::garder_porte_stylo:
         return { .texte = N_("Is the pen holder staying on?"), .principal = N_("It stays"), .second = N_("I removed it"), .pic = P::door_open, .arret = false };
     case Etape::detecte:
-        return { .texte = N_("Pen detected: %d g.\nKeep your hands away."), .pic = P::pen, .tone = Tone::ok };
+        return { .texte = N_("Pen detected: %d g.\nKeep your hands away."), .pic = P::tip, .tone = Tone::ok };
     case Etape::doigt: {
         // T181 : valeurs[0] = 0 pendant le zéro (la main loin du stylo), sinon la poussée à atteindre [g] ; valeurs[1] :
         // poussée vue, il faut lâcher (C1 : rien ne part avant). La cellule ne distingue pas une poussée sur la buse
@@ -451,7 +470,7 @@ stylo_page::Contenu stylo_page::contenu(const stylo::Vue &v, stylo::Mode mode, b
         const char *const zero = N_("Do not touch the pen.\nSensor test: first the pen alone.");
         const char *const pousser = N_("Push the pen tip up.\nSensor test: up to %d g, then let go. The tip, not the nozzle.");
         const char *const lacher = N_("Let go of the tip.\nSensor test: the push was felt.");
-        return { .texte = !v.valeurs[0] ? zero : v.valeurs[1] ? lacher : pousser, .second = N_("Set by hand"), .pic = P::pen, .force = true };
+        return { .texte = !v.valeurs[0] ? zero : v.valeurs[1] ? lacher : pousser, .second = N_("Set by hand"), .pic = v.valeurs[0] && !v.valeurs[1] ? P::push : P::tip, .force = true };
     }
     case Etape::trop_fort: { // valeurs[1] : le calage à la main suit, le bouton le dit ; un schéma sans stylo qui sort (audit du 22/12, n° 120)
         const char *const continuer = N_("Continue");
@@ -459,11 +478,11 @@ stylo_page::Contenu stylo_page::contenu(const stylo::Vue &v, stylo::Mode mode, b
         return { .texte = N_("Too much pressure: %d g.\nThe tip was raised."), .principal = v.valeurs[1] ? a_la_main : continuer, .pic = P::pocket, .tone = Tone::danger };
     }
     case Etape::trop_agite:
-        return { .texte = N_("The sensor is not steady.\nIt varies by %d g, for a pressure of %d g."), .principal = N_("Set by hand"), .pic = P::pen, .tone = Tone::warning };
+        return { .texte = N_("The sensor is not steady.\nIt varies by %d g, for a pressure of %d g."), .principal = N_("Set by hand"), .pic = P::tip, .tone = Tone::warning };
     case Etape::cellule_ecartee: {
         const char *const peu = N_("The sensor answers badly.\n%d readings in %d ms.");
         const char *const figee = N_("The sensor answers badly.\nIts value no longer changes.");
-        return { .texte = v.valeurs[0] == 2 ? figee : peu, .principal = N_("Set by hand"), .pic = P::pen, .tone = Tone::warning };
+        return { .texte = v.valeurs[0] == 2 ? figee : peu, .principal = N_("Set by hand"), .pic = P::tip, .tone = Tone::warning };
     }
     case Etape::refus_course: { // T185 : la borne atteinte (valeurs[0] : mm sous le contact attendu ; R6 : 0, moins d'1 mm),
         // puis la recherche complète
@@ -586,6 +605,15 @@ namespace {
     }
 
 } // namespace
+
+void stylo_page::pressure(const stylo::Vue &v, std::span<char> out) {
+    const int g = std::abs(int(v.force)); // sans signe, comme les consignes (audit du 22/12, n° 123)
+    if (v.etape == stylo::Etape::doigt && v.valeurs[0] && !v.valeurs[1]) {
+        snprintf(out.data(), out.size(), "%d / %d g", g, int(v.valeurs[0]));
+    } else {
+        snprintf(out.data(), out.size(), "%d g", g);
+    }
+}
 
 void stylo_page::head(const M &m, const stylo::Vue &v, std::span<char> out) {
     if (v.stylos > 1 && m.stage >= M::Stage::pen && m.stage <= M::Stage::drawing) {

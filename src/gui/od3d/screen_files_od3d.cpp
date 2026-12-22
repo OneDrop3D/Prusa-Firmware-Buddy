@@ -1952,6 +1952,12 @@ void ScreenPreview::load_info() {
     info = read_file_info(path.data()); // en général déjà lu par la grille (cache)
     read_mount = usb_mount(); // après la lecture : elle monte la clé
     read_changes = usb_changes();
+    // Rien de lu : un fichier sans métadonnées, ou qui ne s'ouvre pas (abîmé, effacé) ? Seul un fichier lu est en cache
+    unreadable = false;
+    if (!unread && !info.used && !info.seconds && !info.pens && !cached_file_info(path.data())) {
+        AnyGcodeFormatReader gcode;
+        unreadable = !open_gcode(gcode, path.data()) || !gcode->stream_metadata_start();
+    }
     amounts[0] = '\0';
     int n = 0;
     if (info.used) {
@@ -2106,6 +2112,13 @@ void ScreenPreview::fill_alerts() {
     StringViewUtf8Parameters<32> plate_params;
     string_view_utf8 warnings[5];
     int count = 0;
+    // Une page sans durée ni bobines dit pourquoi (audit du 22/12, n° 76)
+    const char *const no_info = unread ? (transfers::Monitor::instance.id() ? N_("USB drive busy: upload in progress") : N_("USB drive busy: print in progress"))
+        : unreadable                   ? N_("This file cannot be read")
+                                       : nullptr;
+    if (no_info) {
+        warnings[count++] = _(no_info);
+    }
     if (shortage >= 0) {
         const int needed = int(std::lround(info.grams[shortage])), remaining = int(left[slots[shortage]]);
         warnings[count++] = single ? _("%d g needed, about %d g left").formatted(shortage_params, needed, remaining)
@@ -2144,7 +2157,7 @@ void ScreenPreview::fill_alerts() {
     // OneDrop3D (08/12) : le lit qu'un plateau froid impose, autre que celui du fichier (en dernier). Le plateau posé
     // lui-même est sur la ligne « Plateau » (08/12 la nuit) : plus d'alerte pour lui seul
     int16_t bed = preset.bed; ///< celle du préréglage, si le plateau ne la baisse pas
-    if (const plate::Id pid = plate::current(); pid != plate::Id::prusa) {
+    if (const plate::Id pid = plate::current(); pid != plate::Id::prusa && !no_info) {
         std::array<plate::Material, print_info::max_tools> used {};
         size_t n = 0;
         for (uint8_t t = 0; t < print_info::max_tools; ++t) {
@@ -2160,7 +2173,7 @@ void ScreenPreview::fill_alerts() {
             bed = 0;
         }
     }
-    const int alerts = count; // les vraies alertes ; le préréglage, après elles, n'en est pas une
+    const int alerts = no_info ? 0 : count; // les vraies alertes (avec son) ; « illisible » et le préréglage n'en sont pas
     // Pas une alerte (pas de son) : ce que les préréglages prioritaires remplacent dans le fichier,
     // « Préréglage : Buse 215°, Plateau 55°, Chambre 30° »
     std::array<char, 88> preset_text {};

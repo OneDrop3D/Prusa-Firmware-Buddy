@@ -340,6 +340,7 @@ private:
     std::array<int32_t, print_info::max_tools> left {}; ///< par emplacement du MMU : reste de la bobine et de ses relais [g], -1 inconnu
     uint8_t tools_seen = 0; ///< emplacements actifs quand les bobines ont été lues (MMU qui se connecte)
     bool unread = false; ///< la clé était à un envoi ou à une impression : métadonnées à lire quand elle est libre
+    bool unreadable = false; ///< le fichier ne s'ouvre pas (abîmé ou effacé)
     bool usb_removed = false; ///< clé retirée : l'écran se ferme
     uint16_t read_mount = 0; ///< montage de la clé à la lecture : un autre, le fichier est relu
     uint32_t read_changes = 0; ///< envois et effacements du réseau à la lecture : idem

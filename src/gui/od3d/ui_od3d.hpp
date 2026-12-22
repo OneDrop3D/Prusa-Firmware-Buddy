@@ -288,10 +288,10 @@ constexpr Rect16 sheet_rect(SheetSize s) {
     return layout::bottom(style::screen_rect, uint8_t(s));
 }
 /// La feuille d'un texte haut de text_h px : pas de vide entre lui et les boutons. Sous le bandeau d'état de l'écran Impression
-/// (y 184), ou small : jamais un bandeau coupé en deux
+/// (y 184), small, ou large : jamais un bandeau coupé en deux
 constexpr SheetSize sheet_fit(int text_h) {
     const int h = text_h + 3 * style::pad + style::h_button;
-    return h <= style::screen_h - 184 ? SheetSize(h) : SheetSize::small;
+    return h <= style::screen_h - 184 ? SheetSize(h) : h <= int(SheetSize::small) + style::gap ? SheetSize::small : SheetSize::large;
 }
 /// Moins pad_l à gauche et à droite, pad en haut et en bas
 constexpr Rect16 sheet_inner(SheetSize s) {

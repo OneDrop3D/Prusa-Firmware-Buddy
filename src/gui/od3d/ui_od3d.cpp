@@ -551,12 +551,11 @@ void row(Canvas &c, Rect16 r, const RowSpec &spec, State st, Edge edge) {
         lx += style::icon_tile + style::pad;
     }
     int right = r.Left() + r.Width() - style::pad;
-    if (spec.selected) {
+    if (spec.selected) { // sa coche, de la couleur de son contour ; elle prend la place de l'accessoire
         right -= style::icon;
         c.icon(point_i16_t { int16_t(right), int16_t(cy - style::icon / 2) }, img::ok_16x16, style::accent);
         right -= style::pad_s;
-    }
-    if (spec.accessory != Accessory::none) {
+    } else if (spec.accessory != Accessory::none) {
         right -= accessory_w(spec.accessory);
         accessory(c, point_i16_t { int16_t(right), int16_t(cy) }, spec.accessory, st);
         right -= style::pad_s;

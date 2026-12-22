@@ -125,7 +125,7 @@ namespace {
             return;
         }
         if (!icon) {
-            icon = v.selected == MenuListBase::no_choice ? &img::settings_16x16 : nullptr; // un choix : le même engrenage à chaque ligne ne disait rien
+            icon = &img::settings_16x16;
         } else if (icon == &img::folder_up_16x16) {
             icon = &img::arrow_left_16x16; // « ‹ Retour » : la flèche de l'en-tête
         }

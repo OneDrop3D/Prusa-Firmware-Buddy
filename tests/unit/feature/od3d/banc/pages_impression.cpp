@@ -212,7 +212,8 @@ PrintExample example_print_failed() {
     e.sheet = true;
     e.s.tone = Tone::danger;
     set(e.s.title, "\xC3\x89" "chec : Chargement 3");
-    set(e.s.text, "Pendant : Avance vers le FINDA\nprusa.io/04101");
+    set(e.s.text, "Le filament n'est pas arriv\xC3\xA9 dans le MMU. V\xC3\xA9rifiez qu'il avance librement et que son bout est droit.\nPendant : Avance dans le MMU\nprusa.io/04101\nIndisponible : impression en cours");
+    e.s.fit();
     e.s.buttons = { ui::tr(N_("Retry")), ui::tr(N_("Close")) };
     e.s.looks = { ui::Look::primary, ui::Look::outline };
     e.s.enabled = { false, true, true }; // pendant une impression, l'atelier attendrait sa fin
@@ -223,7 +224,7 @@ PrintExample example_print_failed() {
 
 /// La page entière : sur l'imprimante l'en-tête, les onglets et l'image du modèle sont des fenêtres de l'écran
 void print_page(ui::Canvas &c, const PrintExample &e) {
-    ui::Canvas under = e.sheet ? c.within(ui::sheet_above(ui::SheetSize::small)) : c;
+    ui::Canvas under = e.sheet ? c.within(ui::sheet_above(e.s.size)) : c;
     draw_printing(under, e.m);
     print_thumb(under, e.m.percent);
     ui::header(under, e.m.chrome);

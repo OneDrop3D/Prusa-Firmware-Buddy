@@ -7,10 +7,16 @@
 
 namespace od3d {
 
+void StatusSheetModel::fit() {
+    const Rect16 r = ui::sheet_text(ui::SheetSize::small);
+    size = ui::sheet_fit(style::line_h(style::font_title) + style::gap + ui::line_count(text.data(), r.Width()) * style::line_h(style::font_body));
+}
+
 void draw_status_sheet(ui::Canvas &c, const StatusSheetModel &m) {
-    constexpr ui::SheetSize s = ui::SheetSize::small;
+    const ui::SheetSize s = m.size;
     ui::sheet(c, s, { .tone = m.tone, .title = ui::raw(m.title.data()), .busy = m.busy, .spin = m.spin, .percent = m.percent });
-    ui::paragraph(c, ui::sheet_text(s), ui::raw(m.text.data()), style::font_body, style::text, m.busy ? 2 : 3);
+    ui::paragraph(c, ui::sheet_text(s), ui::raw(m.text.data()), style::font_body, style::text, m.busy ? 2 : UINT8_MAX, Align_t::LeftCenter(),
+        m.tone == style::Tone::danger ? style::text_soft : style::text); // une question garde sa dernière phrase en clair
     if (m.busy && m.percent >= 0) {
         ui::bar(c, status_sheet_bar(), uint8_t(m.percent));
     }

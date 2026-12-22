@@ -24,7 +24,7 @@ namespace od3d {
 struct StatusSheetModel {
     style::Tone tone = style::Tone::warning; ///< warning : question ; danger : échec
     std::array<char, 48> title {}; ///< l'action : « Chargement 2 », « Échec : Chargement 2 »
-    std::array<char, 200> text {}; ///< la consigne de Prusa, ou « Pendant : étape », l'erreur et son lien
+    std::array<char, 320> text {}; ///< la consigne de Prusa ; un échec : ce qui est arrivé, puis (texte doux) l'étape, le lien, pourquoi « Réessayer » est éteint
     std::array<ui::Text, 3> buttons {};
     std::array<ui::Look, 3> looks {};
     uint8_t count = 0; ///< boutons, de 1 à 3
@@ -33,9 +33,11 @@ struct StatusSheetModel {
     bool busy = false; ///< une étape en cours : l'anneau, et la barre quand l'avancement est connu
     uint8_t spin = 0;
     int8_t percent = -1;
+    ui::SheetSize size = ui::SheetSize::small; ///< fit() : à la hauteur du texte, avant de construire la feuille (un échec)
+    void fit();
 };
 
-/// La feuille (SheetSize::small) : le dessous est la page de l'écran ou le fond (ui::Sheet), ici la feuille seule
+/// La feuille (m.size) : le dessous est la page de l'écran ou le fond (ui::Sheet), ici la feuille seule
 void draw_status_sheet(ui::Canvas &c, const StatusSheetModel &m);
 
 /// Le bouton i de la feuille : le même pour le dessin et pour la cible

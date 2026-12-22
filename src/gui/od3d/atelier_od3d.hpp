@@ -97,6 +97,9 @@ namespace atelier {
     /// Lu à l'exécution : le même firmware suit le matériel (MMU activé ou non).
     uint8_t visible_tools();
 
+    /// Reste d'une bobine, carte et fiche : « ~523 g », « ~1 kg », « < 1 g » comme « Utilisation » (audit du 22/12, n° 85)
+    void remaining_text(std::span<char> out, float grams);
+
     /// 2e ligne d'une bobine : « Chargé » (orange), « Vide », le reste « ~800 g » (jaune s'il est bas) ou le nom de la
     /// couleur ; buf garde le texte formaté
     string_view_utf8 slot_state(const Slot &slot, uint8_t index, std::span<char> buf, Color &color);

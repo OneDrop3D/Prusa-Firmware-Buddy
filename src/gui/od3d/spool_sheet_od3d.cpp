@@ -258,8 +258,9 @@ namespace {
         }
 #if HAS_MMU2()
         if (const auto usage = spool_usage::report(index); usage && type && !tip_drift) {
+            strlcat(status.data(), " · ", status.size());
             const size_t len = strlen(status.data());
-            snprintf(status.data() + len, status.size() - len, " · ~%d g", int(std::lround(usage->remaining_g))); // MMU-17
+            atelier::remaining_text(std::span(status).subspan(len), usage->remaining_g);
         }
 #endif
         model.warning = tip_drift;

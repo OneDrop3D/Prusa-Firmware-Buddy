@@ -1,6 +1,7 @@
 /// @file
 #include "atelier_od3d.hpp"
 #include "accelerometer_guide_od3d.hpp" // accelerometer_off_nozzle
+#include "print_info_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp"
 
 #include <algorithm>
@@ -273,6 +274,12 @@ namespace atelier {
         return std::clamp<uint8_t>(VirtualToolIndex::enabled_range_size(), 1, VirtualToolIndex::count);
     }
 
+    void remaining_text(std::span<char> out, float grams) {
+        std::array<char, 12> text;
+        print_info::format_grams(grams, text.data(), text.size());
+        snprintf(out.data(), out.size(), "%s%s", text[0] == '<' ? "" : "~", text.data()); // pas « ~< 1 g »
+    }
+
     string_view_utf8 slot_state(const Slot &slot, uint8_t index, std::span<char> buf, Color &color) {
         color = style::text_muted;
         if (slot.loaded) {
@@ -285,7 +292,7 @@ namespace atelier {
 #if HAS_MMU2()
         if (const auto usage = spool_usage::report(index)) {
             // Reste (F13 ou étiquette OpenPrintTag), en jaune sous le seuil d'alerte
-            snprintf(buf.data(), buf.size(), "~%d g", int(std::lround(usage->remaining_g))); // MMU-17 : arrondi, comme « Utilisation »
+            remaining_text(buf, usage->remaining_g);
             if (usage->low()) {
                 color = style::warning;
             }

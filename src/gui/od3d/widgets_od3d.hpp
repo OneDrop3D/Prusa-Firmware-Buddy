@@ -297,11 +297,13 @@ struct Temps {
     bool operator==(const Temps &) const = default;
 };
 
-/// Alerte non bloquante (RET-22 : une boîte de message ouverte pendant l'impression retardait les dialogues de Prusa) :
-/// deux lignes courtes (« Bobine 2 : 48 g », « presque vide ») à la place du titre de l'en-tête, pendant 8 s à partir
-/// du premier en-tête qui peut l'écrire en entier (la pastille et le bandeau d'état la retardent). Une nouvelle alerte
-/// remplace l'ancienne. reason : la raison d'un bouton éteint, qui ne vaut que tout de suite (jetée sous le bandeau).
+/// Message non bloquant (RET-22 : une boîte de message ouverte pendant l'impression retardait les dialogues de Prusa) :
+/// deux lignes courtes à la place du titre de l'en-tête, 8 s. Une alerte (« Empl. 2 : 48 g », « presque vide »), ou la
+/// raison d'un bouton éteint (reason), la réponse à un toucher : qui passe devant quoi est écrit dans notice_od3d.hpp
 void show_notice(const string_view_utf8 &text, bool reason = false);
+
+/// L'alerte « Impression terminée » ou « arrêtée », oubliée si une autre impression part avant qu'on l'ait vue
+void show_print_end(bool finished);
 
 /// Le doigt posé sans glisser (son lever sera un toucher), si parent reçoit les touchers : ce qu'il touche s'éclaire, comme
 /// sous la molette. À lire au LOOP, qui vient tout de suite à la pose et au lever (gui_loop_od3d.inc)
@@ -403,6 +405,7 @@ private:
     void focus_changed(const Target &target, bool in);
 
     ui::Chrome chrome;
+    ui::Status op_band; ///< le bandeau d'état d'op_status ; chrome.status est vide quand une raison passe devant
     Card::Action back_action;
     uint32_t spin_ms = 0;
     uint8_t status_serial = 0;

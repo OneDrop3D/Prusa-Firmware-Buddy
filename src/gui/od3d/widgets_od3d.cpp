@@ -14,6 +14,7 @@
 #include "page_screen_od3d.hpp"
 #include "status_sheet_od3d.hpp"
 #include "layout_od3d.hpp"
+#include "notice_od3d.hpp"
 #include "perf_od3d.hpp"
 #include "spinner_od3d.hpp"
 #include "text_od3d.hpp"
@@ -56,6 +57,7 @@
 #include <i_window_menu_item.hpp>
 #include <ili9488.hpp>
 #include <img_resources.hpp>
+#include <leds/led_manager.hpp>
 #include <common/marlin_vars.hpp>
 #include <marlin_client.hpp>
 #include <netdev.h>
@@ -532,6 +534,8 @@ Screen::Screen(bool has_back, Color back)
 
 
 namespace {
+    Notices notices; ///< les messages de l'en-tête (show_notice) ; leur règle : notice_od3d.hpp
+
     /// Une cible de l'en-tête (retour, pastille ou bandeau, températures) : au-dessus de la page
     bool in_header(const window_t &w) {
         return w.GetRect().Top() < style::page_area.Top();
@@ -589,7 +593,8 @@ void Screen::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         // F13 : une bobine vient de passer sous son seuil d'alerte (une fois par passage), sur nos écrans seulement
         // Sans boîte de message : elle bloquait les dialogues de l'impression (chargement, erreurs du MMU) tant qu'elle
         // restait ouverte (RET-22)
-        if (const auto slot = spool_usage::take_low_alert()) {
+        // Deux bobines à la fois, ou la suivante écran éteint : elle attend que la première alerte ait été vue (22/12, n° 60)
+        if (const auto slot = notices.has_alert() ? std::nullopt : spool_usage::take_low_alert()) {
             const auto usage = spool_usage::report(*slot);
             StringViewUtf8Parameters<16> params;
             show_notice(_("Slot %d: %d g\nrunning low").formatted(params, *slot + 1, usage ? int(std::lround(usage->remaining_g)) : 0)); // MMU-17, « Emplacement » partout
@@ -829,21 +834,16 @@ void menu_back() {
 
 // ---- Alerte de l'en-tête ----
 
-namespace {
-    constexpr uint32_t notice_ms = 8000;
-    std::array<char, 48> notice_text {}; ///< deux lignes séparées par '\n' ; vide : pas d'alerte
-    std::optional<uint32_t> notice_since; ///< premier affichage en entier
-    bool notice_reason = false; ///< pourquoi un bouton est éteint : ne vaut que tout de suite
-
-} // namespace
-
 void show_notice(const string_view_utf8 &text, bool reason) {
-    if (reason && notice_text[0] && !notice_reason && !notice_since) {
-        return; // une alerte de bobine attend la fin du bandeau, et elle n'est dite qu'une fois : la raison lui cède la place
+    if (Notices::Text *const place = notices.say(ticks_ms(), reason)) {
+        text.copyToRAM(*place);
     }
-    text.copyToRAM(notice_text.data(), notice_text.size());
-    notice_reason = reason;
-    notice_since.reset();
+}
+
+void show_print_end(bool finished) {
+    if (Notices::Text *const place = notices.say(ticks_ms(), false, true)) {
+        (finished ? _("Print\nfinished") : _("Print\nstopped")).copyToRAM(*place);
+    }
 }
 
 namespace {
@@ -947,11 +947,11 @@ namespace {
         return &img::lan_16x16;
     }
 
-    /// L'alerte tient-elle en entier (deux lignes) à la place du titre ? (la même règle que ui::header)
-    bool notice_fits(Rect16 title) {
+    /// Ce texte tient-il en entier (deux lignes) à la place du titre ? (la même règle que ui::header)
+    bool notice_fits(const Notices::Text &text, Rect16 title) {
         // Caractères de la ligne la plus longue (UTF-8 : « č » compte pour un, pas deux)
         size_t longest = 0, chars = 0;
-        for (const char *p = notice_text.data(); *p; ++p) {
+        for (const char *p = text.data(); *p; ++p) {
             chars = *p == '\n' ? 0 : chars + ((*p & 0xC0) != 0x80);
             longest = std::max(longest, chars);
         }
@@ -960,6 +960,14 @@ namespace {
 
     bool shows_band(const ui::Status &s) {
         return s.kind == ui::Status::Kind::busy || s.kind == ui::Status::Kind::ask || s.kind == ui::Status::Kind::failed;
+    }
+
+    /// Ce bandeau, pour la règle des messages
+    Notices::Band band_of(const ui::Status &s) {
+        if (s.kind == ui::Status::Kind::busy) {
+            return operation::shown() ? Notices::Band::busy_sheet : Notices::Band::busy;
+        }
+        return shows_band(s) ? Notices::Band::waiting : Notices::Band::none;
     }
 
     /// Ce qu'un dessin de l'en-tête montre, en 64 bits (FNV-1a) : la clé de chrome::kept
@@ -1188,6 +1196,7 @@ void Header::set_title(const string_view_utf8 &text) {
 
 void Header::keep_title() {
     band_allowed = false;
+    op_band = {};
     chrome.status = {};
     view.mark(view.GetRect());
     place_targets();
@@ -1229,16 +1238,25 @@ void Header::refresh(bool all) {
     }
 
     // Le bandeau d'état : relu quand op_status change ; son anneau tourne seul (son carré seulement)
-    const bool band_was = shows_band(ch.status);
-    ui::Status st = ch.status;
     if (band_allowed && (all || op_status::serial() != status_serial)) {
         status_serial = op_status::serial();
-        status_now(st);
+        status_now(op_band);
     }
-    if (st.kind == ui::Status::Kind::busy && st.percent < 0 && ticks_diff(now, spin_ms) >= int32_t(spin_step_ms)) {
-        st.spin = spinner::step_at(now);
+    if (op_band.kind == ui::Status::Kind::busy && op_band.percent < 0 && ticks_diff(now, spin_ms) >= int32_t(spin_step_ms)) {
+        op_band.spin = spinner::step_at(now);
         spin_ms = now;
     }
+
+    // L'alerte, ou la raison d'un bouton éteint, qui prend aussi la place du bandeau. Sous un dialogue qui le cache (la liste
+    // de choix a son en-tête), celui-ci n'en montre pas et ne compte rien
+    const Notices::Text *notice = nullptr;
+    if (view.IsVisible() && view.GetParent()->IsVisible()) {
+        const Notices::Now at { .ms = now, .band = band_of(op_band), .lit = !leds::LEDManager::instance().is_lcd_off(), .printing = marlin_client::is_printing() && !print_ended() };
+        notice = notices.step(at, [&p](const Notices::Text &text) { return notice_fits(text, p.title); });
+    }
+
+    const bool band_was = shows_band(ch.status);
+    const ui::Status st = notice ? ui::Status {} : op_band;
     if (!(st == ch.status)) {
         ui::Status spun = ch.status;
         spun.spin = st.spin;
@@ -1268,20 +1286,8 @@ void Header::refresh(bool all) {
         }
     }
 
-    // L'alerte de 8 s, à la place du titre, quand elle y tient en entier (le bandeau la retarde)
-    if (notice_since && ticks_diff(now, *notice_since) >= int32_t(notice_ms)) {
-        notice_text[0] = '\0'; // montrée assez longtemps : une seule fois
-        notice_since.reset();
-    }
-    if (band && notice_reason) {
-        notice_text[0] = '\0'; // le bandeau dit déjà ce qui occupe l'imprimante ; plus tard, la raison serait fausse
-    }
-    const bool notice = notice_text[0] && !band && notice_fits(p.title);
-    if (notice && !notice_since) {
-        notice_since = now;
-    }
-    if (std::array<char, 48> shown {}; (notice ? notice_text : shown) != ch.notice) {
-        ch.notice = notice ? notice_text : shown;
+    if (const Notices::Text none {}; (notice ? *notice : none) != ch.notice) {
+        ch.notice = notice ? *notice : none;
         view.mark(p.title);
     }
 
@@ -1293,15 +1299,19 @@ void Header::place_targets() {
     const bool band = shows_band(chrome.status);
     back.enable(chrome.has_back && !inert);
     using K = ui::Status::Kind;
-    if (band) {
+    if (shows_band(op_band)) {
+        // Une raison devant le bandeau, à la place du titre, ouvre la même feuille ; la molette posée sur lui y reste
         first.tag = ui::tag_status;
-        first.move(p.status);
-        first.enable(!inert && (chrome.status.kind != K::failed || !op_status::now().active));
-        second.enable(false); // sous le bandeau, qui les cache
+        first.move(band ? p.status : Rect16(p.title.Left(), p.status.Top(), p.title.Width(), p.status.Height()));
+        first.enable(!inert && (op_band.kind != K::failed || !op_status::now().active));
     } else {
         first.tag = ui::tag_island;
         first.move(p.island);
         first.enable(!inert && chrome.island.kind != island::Kind::none);
+    }
+    if (band) {
+        second.enable(false); // sous le bandeau, qui les cache
+    } else {
         second.move(p.temps);
         second.enable(!inert);
     }

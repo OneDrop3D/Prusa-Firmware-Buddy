@@ -17,7 +17,7 @@
     if (FSMPrintDef<ClientFSM::Printing>::shown && od3d::print_ended() && !Screens::Access()->IsScreenOnStack<od3d::ScreenPrinting>()) {
         const marlin_server::State state = marlin_vars().print_state;
         if (!end_noticed && state != marlin_server::State::Exit) {
-            od3d::show_notice(state == marlin_server::State::Finished ? _("Print\nfinished") : _("Print\nstopped"));
+            od3d::show_print_end(state == marlin_server::State::Finished);
         }
         end_noticed = true;
         marlin_client::print_exit(); // sans effet hors de Finished / Aborted
@@ -27,7 +27,7 @@
         // PAGES-14 : l'écran Impression est sous Paramètres ou Vitesse : le bandeau le dit aussi, sans fermer l'impression
         // (son écran de fin attend au retour)
         if (marlin_vars().print_state != marlin_server::State::Exit) {
-            od3d::show_notice(marlin_vars().print_state == marlin_server::State::Finished ? _("Print\nfinished") : _("Print\nstopped"));
+            od3d::show_print_end(marlin_vars().print_state == marlin_server::State::Finished);
         }
         end_noticed = true;
     }

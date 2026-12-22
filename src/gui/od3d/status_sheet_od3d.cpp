@@ -391,6 +391,10 @@ namespace operation {
         }
     }
 
+    bool shown() {
+        return sheet_open;
+    }
+
     void close() {
         if (sheet_open) {
             sheet_open->~OperationSheet();

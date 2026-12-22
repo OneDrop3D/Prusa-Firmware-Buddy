@@ -166,6 +166,9 @@ void ScreenSpeedMap::update() {
 
     const char *homing = now_running || pending ? nullptr : accelerometer_homing_text();
     if (now_running != shown_running || pending != shown_pending || s != shown_status || axis != shown_axis || progress != shown_progress || homing != shown_homing) {
+        if (shown_running && !now_running) {
+            accelerometer_reminder();
+        }
         shown_running = now_running;
         shown_pending = pending;
         shown_status = s;

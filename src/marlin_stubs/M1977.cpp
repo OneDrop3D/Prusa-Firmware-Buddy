@@ -11,6 +11,8 @@
 #include <Marlin/src/gcode/gcode.h>
 #include <option/developer_mode.h>
 #include <selftest/selftest_invocation.hpp>
+#include <option/has_attachable_accelerometer.h>
+#include <feature/od3d/accelerometer_od3d.hpp>
 #include <feature/od3d/calib_assistant_od3d.hpp>
 #include <sys/fcntl.h>
 #include <sys/unistd.h>
@@ -331,6 +333,9 @@ namespace state {
         if (context.od3d_attached) {
             return PhasesPhaseStepping::calib_x;
         }
+#if HAS_ATTACHABLE_ACCELEROMETER()
+        od3d::accel::mounted = od3d::accel::Mounted::asked; // OneDrop3D (audit du 22/12, n° 3) : comme M1959
+#endif
         marlin_server::fsm_change(PhasesPhaseStepping::attach_to_extruder);
         switch (marlin_server::wait_for_response(PhasesPhaseStepping::attach_to_extruder)) {
         case Response::Abort:

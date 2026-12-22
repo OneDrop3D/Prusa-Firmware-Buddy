@@ -63,6 +63,12 @@ bool accelerometer_off_nozzle() {
     return !accel::maybe_on_nozzle();
 }
 
+void accelerometer_reminder() {
+    if (accel::maybe_on_nozzle() && !calibration_assistant_active()) {
+        show_notice(_("Remove the\naccelerometer"));
+    }
+}
+
 const char *accelerometer_homing_text() {
     if (!axes_need_homing()) { // lu dans les octets de Marlin (autre tâche), comme l'écran Déplacer les axes
         return nullptr;

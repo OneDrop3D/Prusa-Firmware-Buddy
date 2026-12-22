@@ -30,6 +30,9 @@ void accelerometer_removed();
 /// Avant de chauffer, de prendre l'origine ou d'imprimer : vrai si l'accéléromètre n'est pas sur la buse. Sinon le demande
 /// (« Non » d'office) ; « Oui » vaut le « C'est fait » de l'assistant
 [[nodiscard]] bool accelerometer_off_nozzle();
+/// Fin d'une mesure lancée depuis son écran : une note rappelle de le retirer ; jusque-là, l'imprimante refuse aussi les
+/// impressions à distance, qui n'ont pas d'écran pour poser la question (audit du 22/12, n° 30)
+void accelerometer_reminder();
 
 /// Ce que dit l'écran tant que l'origine manque (msgid) : « Démarrer prend d'abord l'origine », ou « origine en cours » ;
 /// nullptr si elle est faite (l'écran demande alors de fixer l'accéléromètre)

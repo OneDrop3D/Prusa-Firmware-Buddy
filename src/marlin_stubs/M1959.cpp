@@ -15,6 +15,7 @@
 #include <option/has_attachable_accelerometer.h>
 #include <option/has_remote_accelerometer.h>
 #include <selftest/selftest_invocation.hpp>
+#include <feature/od3d/accelerometer_od3d.hpp>
 #include <feature/od3d/calib_assistant_od3d.hpp>
 #include <feature/od3d/shaper_curve_od3d.hpp>
 
@@ -256,6 +257,9 @@ static PhasesInputShaperCalibration attach_to_extruder(Context &) {
     if (od3d_unattended) {
         return PhasesInputShaperCalibration::measuring_x_axis;
     }
+#if HAS_ATTACHABLE_ACCELEROMETER()
+    od3d::accel::mounted = od3d::accel::Mounted::asked; // OneDrop3D (audit du 22/12, n° 3) : son retrait est demandé avant toute chauffe, même hors de l'assistant
+#endif
     marlin_server::fsm_change(PhasesInputShaperCalibration::attach_to_extruder);
     switch (wait_for_response(PhasesInputShaperCalibration::attach_to_extruder)) {
     case Response::Abort:

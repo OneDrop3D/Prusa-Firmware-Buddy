@@ -7,6 +7,7 @@
 #include <feature/od3d/calib_assistant_od3d.hpp>
 #include <feature/od3d/fan_response_od3d.hpp>
 #include <feature/od3d/mpc_control_od3d.hpp>
+#include <option/has_indx.h>
 #include <option/has_input_shaper_calibration.h>
 #include <option/has_loadcell.h>
 #include <option/has_manual_belt_tuning.h>
@@ -129,7 +130,10 @@ bool may_start_measure(float max_nozzle_c) {
 }
 
 bool measure_running() {
-    return calibration_series_running() || fan_response::is_running() || mpc::tune_status().running
+    return calibration_series_running() || fan_response::is_running()
+#if !HAS_INDX() // régulation MPC (OD3D_MPCTEMP)
+        || mpc::tune_status().running
+#endif
 #if HAS_LOADCELL() && HAS_MMU2()
         || pa::is_running() || calib::is_running() || e_jump::is_running() || nozzle_expansion::is_running()
 #endif

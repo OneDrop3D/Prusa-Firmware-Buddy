@@ -156,7 +156,7 @@ jobs:
       - uses: actions/cache/save@v4
         # Sur une branche seulement : le cache d'une étiquette ne serait lisible par aucune autre compilation et chasserait les
         # caches utiles (limite de 10 Go pour le dépôt)
-        if: github.ref_type == 'branch' && steps.ccache.outputs.cache-hit != 'true'
+        if: ${{ !cancelled() && github.ref_type == 'branch' && steps.ccache.outputs.cache-hit != 'true' }} # même après un échec : la relance reprend ce qui est compilé
         with:
           path: .ccache
           key: ${{ steps.ccache.outputs.cache-primary-key }}
@@ -221,7 +221,7 @@ jobs:
       - uses: actions/cache/save@v4
         # Sur une branche seulement : le cache d'une étiquette ne serait lisible par aucune autre compilation et chasserait les
         # caches utiles (limite de 10 Go pour le dépôt)
-        if: github.ref_type == 'branch' && steps.ccache.outputs.cache-hit != 'true'
+        if: ${{ !cancelled() && github.ref_type == 'branch' && steps.ccache.outputs.cache-hit != 'true' }} # même après un échec : la relance reprend ce qui est compilé
         with:
           path: .ccache
           key: ${{ steps.ccache.outputs.cache-primary-key }}

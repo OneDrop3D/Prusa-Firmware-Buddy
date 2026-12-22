@@ -223,7 +223,6 @@ bool step(bool shown) {
 
     const uint32_t start_us = ticks_us();
     Window::Step s;
-    const usb_ahead::Slice slice(slice_us);
     do {
         s = work->view->step();
     } while (s == Window::Step::more && ticks_us() - start_us < slice_us);

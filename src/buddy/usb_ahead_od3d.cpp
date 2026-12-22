@@ -7,7 +7,6 @@
 #include <diskio.h>
 #include <common/heap.h>
 #include <marlin_client.hpp>
-#include <timing.h>
 #include <transfers/monitor.hpp>
 
 #include <algorithm>
@@ -34,9 +33,6 @@ namespace {
     uint32_t held = 0; ///< secteurs lus dans data, à partir de first
     uint32_t held_changes = 0; ///< changes avant leur lecture
     uint32_t last = 0; ///< dernier secteur demandé
-
-    std::atomic<TaskHandle_t> sliced { nullptr }; ///< tâche du Slice
-    uint32_t slice_start_us = 0, slice_us = 0;
 
     /// Fin de la partition : au-delà, la clé refuserait la demande et son pilote la redémarrerait
     uint32_t volume_end() {
@@ -75,16 +71,6 @@ Scope::~Scope() {
     }
 }
 
-Slice::Slice(uint32_t us) {
-    slice_start_us = ticks_us();
-    slice_us = us;
-    sliced = xTaskGetCurrentTaskHandle();
-}
-
-Slice::~Slice() {
-    sliced = nullptr;
-}
-
 std::optional<int> read(uint8_t *buff, uint32_t sector, uint32_t count, Fetch fetch) {
     if (count != 1 || buff != USBHFatFS.win || owner.load() != xTaskGetCurrentTaskHandle()) {
         return std::nullopt;
@@ -115,9 +101,3 @@ void forget() {
 }
 
 } // namespace od3d::usb_ahead
-
-/// ff.c, dir_read() : une autre tâche (f_unlink vérifie qu'un dossier est vide) n'est jamais arrêtée
-extern "C" int ff_dir_pause() {
-    using namespace od3d::usb_ahead;
-    return sliced.load() == xTaskGetCurrentTaskHandle() && ticks_us() - slice_start_us >= slice_us;
-}

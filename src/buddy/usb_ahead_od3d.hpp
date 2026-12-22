@@ -26,17 +26,6 @@ private:
     bool own = false; ///< pris au tas
 };
 
-/// Tant qu'il vit, readdir() s'arrête après us (errno EAGAIN) au milieu d'une suite de fichiers effacés ; l'appel suivant
-/// continue. Sans lui, un seul readdir() traverse tout : 0,25 s pour 300 fichiers effacés (banc). Pour la tâche qui l'a créé,
-/// une seule (l'interface).
-class Slice {
-public:
-    explicit Slice(uint32_t us);
-    ~Slice();
-    Slice(const Slice &) = delete;
-    Slice &operator=(const Slice &) = delete;
-};
-
 // ---- Pour le pilote de la clé (usbh_diskio.cpp, usb_host.cpp) ----
 
 using Fetch = int (*)(uint8_t *data, uint32_t sector, uint32_t count); ///< rend un DRESULT

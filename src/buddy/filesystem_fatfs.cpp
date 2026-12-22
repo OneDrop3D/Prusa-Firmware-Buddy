@@ -637,7 +637,7 @@ static int dirnext_r(struct _reent *r, DIR_ITER *dirState, char *filename, struc
     }
     do {
         result = f_readdir(static_cast<DIR *>(dirState->dirStruct), &fno);
-        r->_errno = result == FR_LOCKED ? EAGAIN : get_errno(result); // OneDrop3D : arrêté par ff_dir_pause(), l'appel suivant continue
+        r->_errno = get_errno(result);
 
         if (result != FR_OK) {
             return -1;

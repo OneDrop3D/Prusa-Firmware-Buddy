@@ -232,12 +232,12 @@ Skin skin(Look look, State st, Ground ground) {
         s.fg = style::text_muted;
         break;
     }
-    if (st.focused && look != Look::well) {
+    if (st.focused && look == Look::primary) {
+        s.frame = true; // l'accent reste plein : éclairci, le bouton ciblé avait l'air éteint
+    } else if (st.focused && look != Look::well) {
         s.fill = s.fill_alpha ? style::focused(s.fill) : style::secondary; // un aspect sans corps prend le corps secondary
         s.fill_alpha = 255;
-        if (look != Look::primary) {
-            s.fg_soft = style::text_soft; // text_muted sur le relief éclairci : moins de 4,5:1
-        }
+        s.fg_soft = style::text_soft; // text_muted sur le relief éclairci : moins de 4,5:1
     }
     if (st.disabled) {
         s.fg = s.fg_soft = style::text_faint;
@@ -265,6 +265,9 @@ void body(Canvas &c, Rect16 r, const Skin &s, bool disc) {
     }
     if (s.border_w) {
         c.border(r, rad, s.border, s.border_w);
+    }
+    if (s.frame) {
+        c.border(layout::inset(r, style::ring), uint8_t(rad - style::ring), s.fg, style::border_w);
     }
 }
 

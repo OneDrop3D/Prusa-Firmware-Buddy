@@ -74,6 +74,7 @@ struct Skin {
     Color fg_soft; ///< 2e ligne, étiquette
     IconLook icon; ///< noire sur l'accent, atténuée si inactif
     bool notch = false; ///< encoche accent de 3 px à gauche (sélection, choix B)
+    bool frame = false; ///< l'action principale ciblée : un filet de la couleur du texte, à ring du bord
 };
 Skin skin(Look look, State state, Ground ground);
 

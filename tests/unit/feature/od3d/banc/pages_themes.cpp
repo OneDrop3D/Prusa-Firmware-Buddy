@@ -231,6 +231,8 @@ void add(Choice &e, ThemesModel::Tile tile, std::optional<theme::Id> id, Color s
         p.screen = t.palette.screen;
         p.surface = t.palette.surface;
         p.accent = tile.accent = t.palette.accent;
+    } else {
+        tile.accent = accent; // un thème de la clé : son trait
     }
     e.model.tiles[i] = tile;
     e.previews.push_back(p);
@@ -285,7 +287,7 @@ Choice example_categories() {
     add(e, { .kind = K::category, .title = ui::tr(N_("F1 drivers")), .subtitle = ui::raw("7 th\xC3\xA8mes") }, theme::Id::schumacher);
     add(e, { .kind = K::category, .title = ui::tr(N_("Team France")), .subtitle = ui::raw("2 th\xC3\xA8mes") }, theme::Id::france_football);
     add_tool(e, &img::transfer_icon_16x16, ui::tr(N_("Import from USB")), ui::raw("OD3D_THEMES"));
-    e.model.tiles[e.model.count++] = { .kind = ThemesModel::Tile::Kind::tool, .title = ui::tr(N_("Theme LEDs")), .accessory = ui::Accessory::toggle_on };
+    e.model.tiles[e.model.count++] = { .kind = ThemesModel::Tile::Kind::tool, .title = ui::tr(N_("Theme LEDs")), .subtitle = ui::tr(N_("The bar below the screen takes its colors")), .accessory = ui::Accessory::toggle_on };
     return finish(std::move(e), 2);
 }
 

@@ -16,6 +16,7 @@
 #include <bsod/bsod.h>
 #include <option/has_od3d_ui.h>
 #if HAS_OD3D_UI()
+    #include "usb_ahead_od3d.hpp"
     #include <gui/od3d/perf_od3d.hpp> // OneDrop3D : demandes à la clé, mesurées pour l'onglet Imprimer
     #include <timing.h>
 #endif
@@ -95,6 +96,9 @@ USBH_StatusTypeDef usbh_msc_submit_request(UsbhMscRequest *request) {
     if (xQueueSend(request_queue, &request, portMAX_DELAY) != pdPASS) {
         return USBH_FAIL;
     }
+#if HAS_OD3D_UI()
+    od3d::usb_ahead::forget(); // une fois en file : une lecture d'avant ne la contient pas
+#endif
     return USBH_OK;
 }
 
@@ -182,6 +186,12 @@ static USBH_StatusTypeDef USBH_MSC_GetLUNInfo_synchronized(
  * @retval DRESULT: Operation result
  */
 DRESULT USBH_read(BYTE lun, BYTE *buff, DWORD sector, UINT count) {
+#if HAS_OD3D_UI()
+    // OneDrop3D : dossier ou FAT lu par paquets, pour la tâche qui l'a demandé ; un seul volume, donc un seul lun
+    if (const auto done = od3d::usb_ahead::read(buff, sector, count, [](uint8_t *data, uint32_t from, uint32_t n) { return int(USBH_read(0, data, from, n)); })) {
+        return DRESULT(*done);
+    }
+#endif
     DRESULT res = RES_ERROR;
     MSC_LUNTypeDef info;
     USBH_StatusTypeDef status = USBH_OK;
@@ -259,6 +269,9 @@ DRESULT USBH_write(BYTE lun, const BYTE *buff, DWORD sector, UINT count) {
     } else {
         status = USBH_exec(UsbhMscRequest::UsbhMscRequestOperation::Write, lun, (BYTE *)buff, sector, count);
     }
+    #if HAS_OD3D_UI()
+    od3d::usb_ahead::forget();
+    #endif
 
     if (status == USBH_OK) {
         res = RES_OK;

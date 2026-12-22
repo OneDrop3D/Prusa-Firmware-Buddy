@@ -9,6 +9,10 @@
 #if HAS_MMU2()
     #include <feature/od3d/mmu_flash_od3d.hpp>
 #endif
+#include <option/has_od3d_ui.h>
+#if HAS_OD3D_UI()
+    #include "usb_ahead_od3d.hpp"
+#endif
 
 #include <atomic>
 #include "marlin_client.hpp"
@@ -171,6 +175,9 @@ void USBH_UserProcess([[maybe_unused]] USBH_HandleTypeDef *phost, uint8_t id) {
         media_inserted = false;
         media_inserted_since_startup = false;
         f_mount(0, (TCHAR const *)USBHPath, 1); // umount
+#if HAS_OD3D_UI()
+        od3d::usb_ahead::forget();
+#endif
         break;
 
     case HOST_USER_CLASS_ACTIVE: {

@@ -548,3 +548,14 @@ target_include_directories(
   )
 target_link_libraries(crash_report_od3d_tests buddy_utils)
 add_catch_test(crash_report_od3d_tests)
+
+add_executable(
+  usb_ahead_od3d_tests
+  ${CMAKE_CURRENT_SOURCE_DIR}/usb_ahead_test.cpp ${CMAKE_SOURCE_DIR}/src/buddy/usb_ahead_od3d.cpp
+  ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/FatFs/src/ff.c ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/FatFs/src/ffunicode.c
+  )
+target_include_directories(
+  usb_ahead_od3d_tests PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/usb_ahead_stubs ${CMAKE_SOURCE_DIR}/src/buddy
+                              ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/FatFs/src ${CMAKE_SOURCE_DIR}/include ${CMAKE_BINARY_DIR}/include
+  )
+add_catch_test(usb_ahead_od3d_tests)

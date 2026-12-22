@@ -16,7 +16,6 @@ target_sources(
           main.cpp
           storage.cpp
           timing_sys.cpp
-          usb_ahead_od3d.cpp
           usb_device.cpp
           usb_device_cdc.cpp
           usb_host.cpp
@@ -26,6 +25,10 @@ target_sources(
 
 if(HAS_ESP)
   target_sources(firmware PRIVATE esp_flash_task.cpp)
+endif()
+
+if(HAS_OD3D_UI)
+  target_sources(firmware PRIVATE usb_ahead_od3d.cpp)
 endif()
 
 if(HAS_DOOR_SENSOR)

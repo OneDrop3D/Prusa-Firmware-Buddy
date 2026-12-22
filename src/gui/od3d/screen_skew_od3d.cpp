@@ -74,6 +74,11 @@ void MI_SKEW_HOWTO::click(IWindowMenu &) {
 
 MI_SKEW_LENGTH::MI_SKEW_LENGTH(uint8_t which)
     : WI_LAMBDA_LABEL_t(_(length_labels[which]), [which](const std::span<char> &buffer) {
+        // Pas encore saisie : le carré de départ passait pour une mesure
+        if (!(entered & (1u << which))) {
+            _("to be measured").copyToRAM(buffer.data(), buffer.size());
+            return;
+        }
         snprintf(buffer.data(), buffer.size(), which == 2 ? "%.1f mm" : "%.2f mm", static_cast<double>(measures[which]));
     })
     , which(which) {

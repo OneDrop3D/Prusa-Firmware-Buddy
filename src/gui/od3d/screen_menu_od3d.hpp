@@ -179,6 +179,9 @@ class MI_UI_MEASURE final : public IWindowMenuItem {
 public:
     MI_UI_MEASURE();
     void click(IWindowMenu &) override;
+
+protected:
+    void Loop() override; ///< grisée pendant une impression, comme partout (audit du 22/12, n° 129)
 };
 
 // Selon l'imprimante : l'INDX n'a ni MMU (mesures par emplacement, relais, MMU par l'USB) ni régulation MPC,

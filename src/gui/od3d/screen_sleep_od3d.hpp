@@ -27,6 +27,9 @@ class MI_SLEEP_NOW final : public IWindowMenuItem {
 public:
     MI_SLEEP_NOW();
     void click(IWindowMenu &) override;
+
+protected:
+    void Loop() override; ///< grisée pendant une impression, comme partout (audit du 22/12, n° 129)
 };
 
 /// Interrupteur d'un réglage du mode veille

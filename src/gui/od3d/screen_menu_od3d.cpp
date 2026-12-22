@@ -117,7 +117,13 @@ void MI_PAIR_PRINTFORGE::click(IWindowMenu &) {
 }
 
 MI_UI_MEASURE::MI_UI_MEASURE()
-    : IWindowMenuItem(_("Screen timing to USB\nDrawing times in OD3D_UI.CSV"), &img::speed_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Screen timing to USB\nDrawing times in OD3D_UI.CSV"), &img::speed_16x16, is_enabled_t::yes, is_hidden_t::no) {
+    lock_while_printing(*this);
+}
+
+void MI_UI_MEASURE::Loop() {
+    lock_while_printing(*this);
+}
 
 void MI_UI_MEASURE::click(IWindowMenu &) {
     if (marlin_client::is_printing()) {

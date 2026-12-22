@@ -1,5 +1,6 @@
 /// @file
 #include "screen_sleep_od3d.hpp"
+#include "menu_od3d.hpp" // lock_while_printing
 
 #include "sleep_gui_od3d.hpp"
 #include "widgets_od3d.hpp"
@@ -57,7 +58,13 @@ void MI_SLEEP::click(IWindowMenu &) {
 }
 
 MI_SLEEP_NOW::MI_SLEEP_NOW()
-    : IWindowMenuItem(_("Sleep now"), &img::moon_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Sleep now"), &img::moon_16x16, is_enabled_t::yes, is_hidden_t::no) {
+    lock_while_printing(*this);
+}
+
+void MI_SLEEP_NOW::Loop() {
+    lock_while_printing(*this);
+}
 
 void MI_SLEEP_NOW::click(IWindowMenu &) {
     if (!sl::sleep_now()) {

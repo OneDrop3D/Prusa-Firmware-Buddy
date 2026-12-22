@@ -1,5 +1,6 @@
 /// @file
 #include "screen_climate_od3d.hpp"
+#include "menu_od3d.hpp" // lock_while_printing
 #include "confirm_od3d.hpp"
 #include "atelier_od3d.hpp" // try_gcode
 #include "screen_filament_presets_od3d.hpp"
@@ -131,7 +132,13 @@ void MI_COOLDOWN_FLOOR::OnClick() {
 }
 
 MI_COOLDOWN_START::MI_COOLDOWN_START()
-    : IWindowMenuItem(_("Start now\nFrom the current bed temperature"), &img::heatbed_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Start now\nFrom the current bed temperature"), &img::heatbed_16x16, is_enabled_t::yes, is_hidden_t::no) {
+    lock_while_printing(*this);
+}
+
+void MI_COOLDOWN_START::Loop() {
+    lock_while_printing(*this);
+}
 
 void MI_COOLDOWN_START::click(IWindowMenu &) {
     if (marlin_client::is_printing()) {

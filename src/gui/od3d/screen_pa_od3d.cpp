@@ -460,7 +460,7 @@ void ScreenPa::windowEvent(window_t *sender, GUI_event_t event, void *param) {
             break;
         case tag_foot + 1:
             // L'effacement se confirme (retour du 23/11 : un K mesuré perdu)
-            if (confirm(_("Forget the measured values of this spool?"), style::Tone::danger)) {
+            if (confirm(_("Forget the measured PA of this spool?"), style::Tone::danger)) {
                 pa::clear(slot);
                 show_values();
             }

@@ -375,7 +375,7 @@ void ScreenSpoolCalib::windowEvent(window_t *sender, GUI_event_t event, void *pa
             break;
         case Tag::tag_second:
             // L'effacement se confirme
-            if (confirm(_("Forget the measured values of this spool?"), style::Tone::danger)) {
+            if (confirm(_("Forget the measured min. temperature of this spool?"), style::Tone::danger)) {
                 calib::clear(slot);
                 show_values();
             }

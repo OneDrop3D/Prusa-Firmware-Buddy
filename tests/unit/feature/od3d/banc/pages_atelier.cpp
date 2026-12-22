@@ -226,34 +226,7 @@ void sheet_page(ui::Canvas &c, const SheetOnShelf &m) {
     draw_spool_sheet(c, m.sheet);
 }
 
-// ---- Trois panneaux : moteurs du MMU, musique des moteurs ----
-
-using Cell = PanelsModel::Cell;
-
-PanelsModel example_motors(bool cleaning) {
-    PanelsModel m { .chrome = chrome_of(ui::tr(N_("MMU motors"))) };
-    static constexpr const char *numbers[] = { "1", "2", "3", "4", "5" };
-    const std::optional<Color> colors[] = { std::nullopt, Color::from_raw(0xEDEDED), Color::from_raw(0x2F6FD6), Color::from_raw(0x2E9E5B), Color::from_raw(0xD7263D) }; // style: teintes de bobine d'exemple
-    PanelsModel::Panel &pulley = m.panel[0];
-    pulley = { .title = ui::tr(N_("Pulley")), .note = ui::raw(cleaning ? "nettoyage (arr\xC3\xAAt dans 42 s)" : "poulie sur l'emplacement 2"), .columns = 3, .cells = 3 };
-    pulley.cell[0] = { .label = ui::raw("10 mm"), .icon = &img::arrow_left_10x16, .enabled = !cleaning, .first = 0 };
-    pulley.cell[1] = { .label = ui::raw("10 mm"), .icon = &img::arrow_right_10x16, .enabled = !cleaning, .first = 1 };
-    pulley.cell[2] = cleaning ? Cell { .label = ui::tr(N_("Stop cleaning")), .look = ui::Look::danger, .first = 2 } : Cell { .label = ui::tr(N_("Clean")), .first = 2 };
-    PanelsModel::Panel &selector = m.panel[1];
-    selector = { .title = ui::tr(N_("Selector")), .note = ui::raw("position : 2"), .columns = 6, .cells = 6 };
-    for (uint8_t i = 0; i < 5; ++i) {
-        selector.cell[i] = { .label = ui::raw(numbers[i]), .spool = { colors[i], 80 }, .has_spool = true, .look = i == 1 ? ui::Look::selected : ui::Look::raised, .enabled = !cleaning, .first = i };
-    }
-    selector.cell[5] = { .label = ui::tr(N_("Park")), .enabled = !cleaning, .first = 5 };
-    PanelsModel::Panel &idler = m.panel[2];
-    idler = { .title = ui::tr(N_("Idler")), .note = ui::raw(cleaning ? "galet libre" : "serr\xC3\xA9 sur 2 (libre dans 97 s)"), .columns = 6, .cells = 6 };
-    idler.cell[0] = { .label = ui::tr(N_("Free")), .look = cleaning ? ui::Look::selected : ui::Look::raised, .enabled = !cleaning };
-    for (uint8_t i = 1; i < 6; ++i) {
-        idler.cell[i] = { .label = ui::raw(numbers[i - 1]), .look = !cleaning && i == 2 ? ui::Look::selected : ui::Look::raised, .enabled = !cleaning, .first = i };
-    }
-    m.chrome.focus = cleaning ? panels::tag(0, 2) : panels::tag(1, 2);
-    return m;
-}
+// ---- Trois panneaux : musique des moteurs (moteurs du MMU : pages_atelier_mesures.cpp) ----
 
 PanelsModel example_music(bool playing) {
     PanelsModel m { .chrome = chrome_of(ui::tr(N_("Motor music")), 0) };
@@ -295,8 +268,6 @@ TEST_CASE("od3d banc: workshop family (T106)") {
     banc::page("fiche-bobine", sheet_page, example_sheet(false, false));
     banc::page("fiche-bobine-vide", sheet_page, example_sheet(true, false));
     banc::page("fiche-bobine-alerte", sheet_page, example_sheet(false, true));
-    banc::page("moteurs-mmu", panels_page, example_motors(false));
-    banc::page("moteurs-mmu-nettoyage", panels_page, example_motors(true));
     banc::page("musique", panels_page, example_music(false));
     banc::page("musique-lecture", panels_page, example_music(true));
 }

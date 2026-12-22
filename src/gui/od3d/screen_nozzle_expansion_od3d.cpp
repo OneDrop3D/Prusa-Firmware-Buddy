@@ -185,7 +185,7 @@ ScreenNozzleExpansion::ScreenNozzleExpansion()
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
     reread_slope();
     model.foot.lines = expansion_lines;
-    model.foot.buttons[1] = { .label = ui::tr(N_("Prusa model")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline };
+    model.foot.buttons[1] = { .label = ui::tr(N_("Prusa value")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline };
     model.slope = { .label = ui::raw(title_buf.data()), .value = ui::raw(slope_buf.data()), .sub = ui::raw(prusa_buf.data()), .big = true };
     model.at_250 = ui::raw(at_250_buf.data());
     model.spread = ui::raw(spread_buf.data());
@@ -202,7 +202,7 @@ void ScreenNozzleExpansion::show_values() {
     const bool measured = p.line.valid;
     const float slope = measured ? p.line.slope : comp::slope_mm_per_c();
     const bool prusa_in_use = !measured && slope == comp::prusa_slope_mm_per_c;
-    (measured ? _("Measured") : (prusa_in_use ? _("Prusa model") : _("Saved"))).copyToRAM(title_buf.data(), title_buf.size());
+    (measured ? _("Measured") : (prusa_in_use ? _("Prusa value") : _("Saved"))).copyToRAM(title_buf.data(), title_buf.size());
     snprintf(slope_buf.data(), slope_buf.size(), "%.3f um/\xC2\xB0""C", static_cast<double>(slope * 1000.f));
     model.slope.tone = rejected(s) && m.done == ne::stages ? style::Tone::warning : style::Tone::neutral;
     snprintf(prusa_buf.data(), prusa_buf.size(), "Prusa %.3f um/\xC2\xB0""C", static_cast<double>(comp::prusa_slope_mm_per_c * 1000.f));
@@ -345,8 +345,8 @@ void ScreenNozzleExpansion::windowEvent(window_t *sender, GUI_event_t event, voi
             }
         } else if (tag == tag_foot + 1) {
             // CALIB-25 : la mesure (~10 min) et le maillage gardé sont perdus : la question d'abord, « Non » d'office
-            if (confirm(_("Go back to Prusa's model? The measured expansion and the saved bed mesh are forgotten."), style::Tone::danger)) {
-                gui_try_gcode_with_msg("M2003 R"); // comme « Valeur Prusa » de l'amortissement
+            if (confirm(_("Go back to Prusa's value? The measured expansion and the saved bed mesh are forgotten."), style::Tone::danger)) {
+                gui_try_gcode_with_msg("M2003 R");
             }
         }
         update();

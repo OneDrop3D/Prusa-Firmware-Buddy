@@ -205,9 +205,9 @@ ExpansionPage expansion(const char *title, const char *slope, Tone tone, const c
 
 void expansions() {
     MeasureFoot f = foot("Buse vide, plateau d\xC3\xA9gag\xC3\xA9. Centre palp\xC3\xA9 de 170 \xC3\xA0 260\xC2\xB0" "C et retour, nettoy\xC3\xA9 \xC3\xA0 la mont\xC3\xA9" "e, ~10 min.", expansion_lines);
-    f.buttons = { action_button(false, N_("Start"), &img::print_16x16), { .label = ui::tr(N_("Prusa model")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline } };
+    f.buttons = { action_button(false, N_("Start"), &img::print_16x16), { .label = ui::tr(N_("Prusa value")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline } };
     f.enabled = 0b001;
-    show("calib-dilatation", expansion("Mod\xC3\xA8le Prusa", "0.120 um/\xC2\xB0" "C", Tone::neutral, "", f));
+    show("calib-dilatation", expansion("Valeur Prusa", "0.120 um/\xC2\xB0" "C", Tone::neutral, "", f));
     MeasureFoot b = busy("Plateau \xC3\xA0 60\xC2\xB0" "C stable, origine, nettoyage de la buse... 12%", expansion_lines, 12);
     b.buttons = f.buttons;
     b.buttons[0] = action_button(true, N_("Start"), &img::print_16x16);
@@ -241,8 +241,8 @@ EJumpModel e_jump(bool has, uint8_t done, MeasureFoot f) {
 }
 
 void e_jumps() {
-    MeasureFoot f = foot("Plus rapide, pas plus beau. Pour une belle pi\xC3\xA8""ce, gardez la valeur de Prusa (Effacer). Mesure : sauts \xC3\xA0 la purge, ~60 mm, 1 min.", e_jump_lines);
-    f.buttons = { action_button(false, N_("Start"), &img::print_16x16), { .label = ui::tr(N_("Clear")), .look = ui::Look::danger } };
+    MeasureFoot f = foot("Plus rapide, pas plus beau. Pour une belle pi\xC3\xA8""ce, gardez la valeur de Prusa. Mesure : sauts \xC3\xA0 la purge, ~60 mm, 1 min.", e_jump_lines);
+    f.buttons = { action_button(false, N_("Start"), &img::print_16x16), { .label = ui::tr(N_("Prusa value")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline } };
     f.enabled = 0b001;
     show<EJumpModel, draw_e_jump>("calib-acceleration-filament", e_jump(false, 0, f));
     MeasureFoot b = busy("Saut de l'extrudeur 15.0 mm/s (3/8)", e_jump_lines, 37);

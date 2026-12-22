@@ -58,8 +58,10 @@ void filament_gcodes::mmu_reset(uint8_t level) {
 
 // OneDrop3D (audit du 22/12, n° 21) : la matière de l'emplacement 1 effacée par mmu_off, rendue par mmu_on. En mémoire
 // seulement : après un redémarrage, l'emplacement reste vide
-static FilamentType cleared_type;
-static FilamentTypeParameters cleared_parameters;
+namespace {
+FilamentType cleared_type;
+FilamentTypeParameters cleared_parameters;
+} // namespace
 
 /**
  * @brief turn mmu on

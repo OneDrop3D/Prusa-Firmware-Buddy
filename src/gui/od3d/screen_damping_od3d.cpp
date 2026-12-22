@@ -15,6 +15,7 @@
 #include <cstring>
 #include <common/marlin_vars.hpp>
 #include <config_store/store_instance.hpp>
+#include <feature/od3d/calib_registry_od3d.hpp> // durée de la mesure
 #include <i18n.h>
 #include <img_resources.hpp>
 #include <marlin_client.hpp>
@@ -51,6 +52,17 @@ namespace {
 
     bool any_applicable() {
         return std::ranges::any_of(damping::last().results, damping::applicable);
+    }
+
+    /// Une valeur mesurée, valable et pas encore en service
+    bool can_apply() {
+        for (uint8_t a = 0; a < damping::axis_count; ++a) {
+            const damping::Resonance &res = damping::last().results[a];
+            if (damping::applicable(res) && differs(res.zeta, current_zeta(a))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// Hauteur de chaque courbe par colonne, calculée une fois par dessin dans le tampon partagé
@@ -115,6 +127,7 @@ ScreenDamping::ScreenDamping()
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
     model.foot.lines = damping_lines;
+    model.foot.next = 1; // mesuré : « Appliquer » devient l'action principale
     model.foot.buttons[1] = { .label = ui::tr(N_("Apply")), .icon = &img::ok_16x16 };
     model.foot.buttons[2] = { .label = ui::tr(N_("Prusa value")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline };
     for (uint8_t a = 0; a < damping::axis_count; ++a) {
@@ -139,9 +152,12 @@ void ScreenDamping::show_values() {
             snprintf(value_buf[a].data(), value_buf[a].size(), "%.3f", static_cast<double>(res.zeta));
         } else {
             strlcpy(value_buf[a].data(), "--", value_buf[a].size());
-            if (m.points[a] == damping::sweep_points) {
-                _("weak peak").copyToRAM(sub_buf[a].data(), sub_buf[a].size());
-            }
+        }
+        // L'avis en mots sous le chiffre : la couleur seule le disait
+        if (m.points[a] == damping::sweep_points) {
+            (!res.found ? _("weak peak") : damping::applicable(res) ? _("passes")
+                                                                    : _("outside the limits"))
+                .copyToRAM(sub_buf[a].data(), sub_buf[a].size());
         }
         // Valable : texte fort ; pic trouvé mais pas applicable : jaune ; rien : éteint
         model.axes[a].tone = res.found && !damping::applicable(res) ? style::Tone::warning : style::Tone::neutral;
@@ -160,7 +176,7 @@ void ScreenDamping::show_info() {
     if (shown_running) {
         show_note(*this, model.foot, note_text,
             shown_calibrating ? _("Calibrating accelerometer... %d%%").formatted(params, int(shown_progress))
-                              : _("Measuring %c axis... %d%%").formatted(params, shown_axis == 0 ? 'X' : 'Y', int(shown_progress)),
+                              : _("Measuring %c axis\n%d%%, about %d min left").formatted(params, shown_axis == 0 ? 'X' : 'Y', int(shown_progress), minutes_to_go(calib_registry::entry(calib_registry::Test::damping).minutes, shown_progress)),
             style::Tone::neutral, true, int8_t(shown_progress));
         return;
     }
@@ -179,8 +195,8 @@ void ScreenDamping::show_info() {
         // Rien d'applicable : la note dit pourquoi, en jaune (audit du 22/12, n° 44)
         if (!any_applicable()) {
             show_note(*this, model.foot, note_text,
-                any_found() ? _("Outside 0.05 to 0.15: nothing to apply. Check the accelerometer, then measure again.")
-                            : _("No clear peak: nothing to apply. Check the accelerometer, then measure again."),
+                any_found() ? _("Outside 0.05 to 0.15: nothing to apply.\nCheck the accelerometer, then start again.")
+                            : _("No clear peak: nothing to apply.\nCheck the accelerometer, then start again."),
                 style::Tone::warning);
             break;
         }
@@ -188,7 +204,8 @@ void ScreenDamping::show_info() {
         snprintf(x, sizeof(x), "%.3f", static_cast<double>(current_zeta(0)));
         snprintf(y, sizeof(y), "%.3f", static_cast<double>(current_zeta(1)));
         snprintf(prusa, sizeof(prusa), "%.3f", static_cast<double>(prusa_zeta(0)));
-        show_note(*this, model.foot, note_text, _("Input shaper damping now: X %s, Y %s (Prusa %s).").formatted(params, x, y, prusa), style::Tone::ok);
+        show_note(*this, model.foot, note_text,
+            (can_apply() ? _("Good: press Apply to use it.\nIn use now: X %s, Y %s (Prusa %s).") : _("Good: already applied.\nIn use now: X %s, Y %s (Prusa %s).")).formatted(params, x, y, prusa), style::Tone::ok);
         break;
     }
     case Status::stopped:
@@ -198,13 +215,13 @@ void ScreenDamping::show_info() {
         show_note(*this, model.foot, note_text, _("Not while printing."), style::Tone::warning);
         break;
     case Status::hot_nozzle:
-        show_note(*this, model.foot, note_text, _("Let the nozzle cool below 50°C, then start again."), style::Tone::warning);
+        show_note(*this, model.foot, note_text, _("Nozzle too hot.\nWait until it is below 50°C, then start again."), style::Tone::warning);
         break;
     case Status::no_accelerometer:
-        show_note(*this, model.foot, note_text, _("Accelerometer not responding."), style::Tone::danger);
+        show_note(*this, model.foot, note_text, _("Accelerometer not responding.\nCheck its cable and its mount, then start again."), style::Tone::danger);
         break;
     case Status::failed:
-        show_note(*this, model.foot, note_text, _("Measurement failed."), style::Tone::danger);
+        show_note(*this, model.foot, note_text, _("Measurement failed.\nCheck the accelerometer, then start again."), style::Tone::danger);
         break;
     case Status::no_dock:
         show_note(*this, model.foot, note_text, _("Please calibrate the docks first."), style::Tone::warning); // texte de Prusa (INDX)
@@ -226,7 +243,10 @@ void ScreenDamping::update() {
     if (revision != shown_revision) {
         shown_revision = revision;
         show_values();
+        model.curve = std::ranges::any_of(damping::last().points, [](auto n) { return n > 0; });
+        curves.set_visible(model.curve);
         curves.Invalidate();
+        mark(damping_well());
     }
 
     const char *homing = now_running || pending ? nullptr : accelerometer_homing_text();
@@ -246,15 +266,17 @@ void ScreenDamping::update() {
 
     const bool busy = now_running || pending;
     const bool can_edit = !now_running && !pending && !marlin_client::is_printing();
-    bool can_apply = false, can_restore = false;
+    bool can_restore = false;
     for (uint8_t a = 0; a < damping::axis_count; ++a) {
-        const damping::Resonance &res = damping::last().results[a];
-        can_apply |= damping::applicable(res) && differs(res.zeta, current_zeta(a));
         can_restore |= differs(current_zeta(a), prusa_zeta(a));
     }
     show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !measure_running() && !calibration_assistant_active()), N_("Start"), &img::print_16x16);
     const char *no_apply = !any_found() ? ui::why::not_measured : !any_applicable() ? ui::why::damping_range : ui::why::nothing_new;
-    enable_button(*this, model.foot, apply_button, 1, can_edit && can_apply, why_off(busy, no_apply));
+    const uint8_t was_enabled = model.foot.enabled;
+    enable_button(*this, model.foot, apply_button, 1, can_edit && can_apply(), why_off(busy, no_apply));
+    if ((was_enabled ^ model.foot.enabled) & 2u) {
+        mark(foot_button(0)); // « Démarrer » rend ou reprend l'aspect de l'action principale (foot.next)
+    }
     enable_button(*this, model.foot, prusa_button, 2, can_edit && can_restore, why_off(busy, ui::why::prusa_already));
     spin_note(*this, model.chrome, model.foot);
 

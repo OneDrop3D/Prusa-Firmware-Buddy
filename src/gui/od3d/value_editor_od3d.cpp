@@ -183,7 +183,8 @@ void ValueEditor::step(int steps) {
 
 void ValueEditor::set(float set, bool quiet) {
     const float previous = value;
-    value = config.clamp(std::round(set / config.step) * config.step);
+    // audit du 22/12, n° 51 : « Auto » (-1) ne s'arrondit pas au pas, il devenait 0
+    value = config.clamp(set == config.special_value ? set : std::round(set / config.step) * config.step);
     if (value == previous) {
         if (!quiet) {
             // Butée : audible aussi hors du mode « Assistance », le seul où blind_alert sonne

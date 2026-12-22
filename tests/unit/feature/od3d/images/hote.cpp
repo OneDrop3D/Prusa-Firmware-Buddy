@@ -27,6 +27,7 @@
 
 #include <buddy/filesystem_fatfs.hpp>
 #include <bsod/bsod.h>
+#include <freertos/mutex.hpp>
 #include <gui/od3d/perf_od3d.hpp>
 #include <logging/log.hpp>
 #include <timing.h>
@@ -40,7 +41,7 @@ void note(Step, uint32_t, uint32_t, const Usb &) {}
 #ifdef BANC_NOTE_PREP
 void note_prep(Prep) {}
 #endif
-}
+} // namespace od3d::perf
 
 namespace banc {
 
@@ -50,6 +51,8 @@ double horloge_us = 1e6;
 size_t tas_total = 0, tas_pris = 0, tas_pris_max = 0;
 bool en_fond_maintenant = false;
 double fond_cle_us = 0;
+int verrous_pris = 0;
+bool cle_interdite = false;
 
 namespace {
     constexpr uint32_t secteurs_total = 16u << 20; // 8 Go, jamais touchés en entier (mmap)
@@ -78,6 +81,10 @@ USBH_HandleTypeDef hUsbHostHS;
 USBH_StatusTypeDef USBH_MSC_Read(USBH_HandleTypeDef *, uint8_t, uint32_t sector, uint8_t *data, uint32_t count) {
     if (sector + count > secteurs_total) {
         return USBH_FAIL;
+    }
+    if (!en_fond_maintenant && cle_interdite) {
+        printf("L'INTERFACE LIT LA CLE (secteur %u)\n", sector);
+        abort(); // la pile dit qui : lldb, bt
     }
     if (!en_fond_maintenant && fond_cle_us > horloge_us) {
         horloge_us = fond_cle_us; // le verrou de FatFs : la tâche de fond finit d'abord
@@ -223,13 +230,18 @@ extern "C" int mbedtls_hardware_poll(void *, unsigned char *, size_t, size_t *) 
 
 /// Le verrou de FatFs (ffsystem.c), pas récursif
 int banc_verrou(int prendre) {
-    static bool pris = false;
-    if (prendre && pris) {
-        printf("BLOQUE : le verrou de FatFs n'a pas été rendu\n");
+    static freertos::Mutex m;
+    prendre ? m.lock() : m.unlock();
+    return pdTRUE;
+}
+
+void freertos::Mutex::lock() {
+    if (pris) {
+        printf("BLOQUE : un verrou (FatFs, LittleFS) est repris sans avoir été rendu\n");
         exit(1);
     }
-    pris = prendre;
-    return pdTRUE;
+    pris = true;
+    ++banc::verrous_pris;
 }
 extern "C" uint32_t rand_u() { return 4; }
 
@@ -312,7 +324,7 @@ F real(F, const char *name) {
 template <class T>
 T done(T result) {
     if (result < 0) {
-        errno = banc_reent._errno;
+        *__error() = banc_reent._errno; // pour les sources qui n'incluent pas reent.h
     }
     return result;
 }

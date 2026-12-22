@@ -15,6 +15,9 @@ extern struct _reent banc_reent;
 }
 #endif
 #define _REENT (&banc_reent)
+// newlib : errno est celui de _reent (readdir et LazyDirView en dépendent)
+#undef errno
+#define errno (banc_reent._errno)
 typedef int _LOCK_T;
 typedef int _LOCK_RECURSIVE_T;
 #define __LOCK_INIT(c, n) c int n

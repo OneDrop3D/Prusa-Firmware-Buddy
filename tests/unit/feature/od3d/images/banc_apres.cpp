@@ -177,6 +177,9 @@ void tour(Page *page) {
         page->loop();
     }
     fige_ms = std::max(fige_ms, (banc::horloge_us - debut - page_dessinee_us) / 1000);
+    if (banc::verrous_pris) {
+        rate("un verrou (FatFs, LittleFS) n'est pas rendu à la fin d'un tour");
+    }
 }
 
 template <class F>
@@ -353,6 +356,7 @@ int main(int argc, char **argv) {
     banc::tas_total = banc::tas_pris + tas;
     banc::tas_pris_max = banc::tas_pris;
     const size_t tas_avant = banc::tas_pris;
+    banc::cle_interdite = getenv("BANC_STRICT") != nullptr; // l'interface ne lit jamais la clé, même au branchement (R2)
     std::string dernier; ///< celui de l'accueil
     uint32_t date = 0, octets = 0;
     const auto apercu = [&] { // « Avant l'impression » du dernier fichier

@@ -64,6 +64,8 @@ extern size_t tas_total, tas_pris, tas_pris_max;
 extern bool en_fond_maintenant;
 extern double fond_cle_us;
 
+extern bool cle_interdite; ///< une lecture de la clé par l'interface arrête le banc (essai strict)
+
 void cle_neuve(); ///< une clé FAT32 vide de 8 Go, blocs de 32 Ko
 void flash_neuve(); ///< mémoire externe effacée, LittleFS montée sur /system
 void remonte_cle(); ///< comme une clé rebranchée : FatFs repart sans rien savoir

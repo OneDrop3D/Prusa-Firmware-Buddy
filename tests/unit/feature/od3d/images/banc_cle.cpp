@@ -27,7 +27,6 @@
 #include <string>
 #include <vector>
 
-
 using namespace od3d;
 using print_info::FileInfo;
 

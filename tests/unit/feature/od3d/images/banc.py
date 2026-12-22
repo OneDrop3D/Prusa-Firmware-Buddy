@@ -3,7 +3,7 @@
 
     python3 banc.py <dossier de travail> [--md] [fichiers=5,40,200] [tas=56,44,30]
 
---brut : aussi les lignes de banc_cle (octets compris). Sans --md : un tableau lisible. --md : le même en Markdown (images/MESURES.md). Seuls les fichiers changés sont recompilés
+--controle : l'essai strict (échoue si un verrou n'est pas rendu, si l'interface lit la clé…). --brut : aussi les lignes de banc_cle (octets compris). Sans --md : un tableau lisible. --md : le même en Markdown (images/MESURES.md). Seuls les fichiers changés sont recompilés
 (obj-cle-<dossier>). BANC_USB_DEMANDE_US et BANC_USB_SECTEUR_US changent le modèle de la clé (hote.hpp).
 Les G-codes modèles : fabriqués avec les blocs et les images des fichiers PrusaSlicer du dépôt ; BANC_MODELES=<dossier> en
 donne d'autres (outils/cle-fichiers : un vrai .gcode texte de PrusaSlicer 3)."""
@@ -145,10 +145,35 @@ def table_par_n(table, n):
     return [g for g in table if n in table[g]]
 
 
+def controle(exe, dossier, tailles, tas):
+    """Essai strict : un verrou pas rendu, une lecture de la clé par l'interface, un écran bleu ou une page jamais complète le
+    font échouer. Aussi l'onglet ouvert dès le branchement, un départ et un fichier reçu à 60 moments de la préparation."""
+    modes = {"calme": [], "onglet aussitôt": ["BANC_IMPATIENT"], "départ": ["BANC_ARRET"], "fichier reçu": ["BANC_ARRET", "BANC_ENVOI"], "96 gardés": ["BANC_PLEIN"]}
+    cas = [(m, n, e, t) for m in modes for t in tas for e in "01" for n in tailles]
+
+    def lance(c):
+        env = dict(os.environ, BANC_STRICT="1", **{v: "1" for v in modes[c[0]]})
+        r = subprocess.run([exe, dossier, c[1], c[2], c[3]], capture_output=True, text=True, env=env)
+        lignes = [l.split("|") for l in r.stdout.splitlines() if "|" in l]
+        manque = [l[0] for l in lignes if l[2] == "0"]
+        fige = max([int(l[3]) for l in lignes] + [int(x) for x in re.findall(r"figée (\d+)", r.stdout)] + [0])
+        return "" if r.returncode == 0 and not manque else (r.stdout.splitlines() or ["?"])[-1] if r.returncode else f"images jamais là : {manque}", fige
+    with cf.ThreadPoolExecutor(4) as ex:
+        faits = list(ex.map(lance, cas))
+    for m in modes:
+        les = [(c, f) for c, f in zip(cas, faits) if c[0] == m]
+        rates = [f"    {c[1]} fichiers, {'usée' if c[2] == '1' else 'neuve'}, {c[3]} Ko : {f[0]}" for c, f in les if f[0]]
+        print(f"{m:16} {len(les) - len(rates)}/{len(les)} bons, interface figée {max(f[1] for _, f in les)} ms au pire")
+        print("\n".join(rates)) if rates else None
+    sys.exit(any(f[0] for f in faits))
+
+
 def main():
     choix = dict(a.split("=") for a in sys.argv[2:] if "=" in a)
     tailles, tas = choix.get("fichiers", "5,40,200").split(","), choix.get("tas", "56,44,30").split(",")
     exe, dossier = compile_tout(), os.environ.get("BANC_MODELES") or modeles()
+    if "--controle" in sys.argv:
+        controle(exe, dossier, tailles, tas)
     cas = [(e, t, n) for e in "01" for t in tas for n in tailles]
     with cf.ThreadPoolExecutor(4) as ex:
         sorties = list(ex.map(lambda c: subprocess.run([exe, dossier, c[2], c[0], c[1]], capture_output=True, text=True), cas))

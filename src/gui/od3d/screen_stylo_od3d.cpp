@@ -225,7 +225,7 @@ void ScreenStylo::click(uint8_t tag) {
             // pas vers la poche (retour à « Stylo i sur n »). Le test du doigt n'en a pas besoin : rien ne part sans la poussée
             stylo::demander(e, Demande::second);
         }
-        if (confirm(_("Are you sure to stop this printing?"), style::Tone::danger)) {
+        if (confirm(_("Stop the print?\nIt cannot be resumed."), style::Tone::danger, ui::tr(N_("Stop the print")), ui::tr(N_("Keep printing")))) {
             marlin_client::print_abort();
             stylo::arreter(); // STYLO-3 : retenu, si une mise en pause demandée à distance est en cours
         } else if (e == Etape::auto_feuille || e == Etape::detecte || e == Etape::trajet) {

@@ -126,12 +126,12 @@ namespace {
         case R::none:
         case R::done:
             // « Non » d'office : la tête part dès le « Oui »
-            if (asked.action == Action::release && confirm(_("The motors are off. Push the head gently to the wiper, then take your hand out. Is it in place?"), style::Tone::warning)) {
+            if (asked.action == Action::release && confirm(_("Push the head to the wiper\nThe motors are off: push it gently, then take your hand out. The head moves right after your answer."), style::Tone::warning, ui::tr(N_("In place, hand out")), ui::tr(N_("Cancel")))) {
                 (void)send(Action::measure);
             }
             return;
         case R::not_homed:
-            if (confirm(_("Axes not homed. Home them now?")) && may_start_measure()) {
+            if (confirm(_("The printer does not know where the head and the bed are.\nHome now? They will move."), style::Tone::neutral, ui::tr(N_("Home the axes")), ui::tr(N_("Not now"))) && may_start_measure()) {
                 (void)try_gcode("G28 P I"); // comme « Déplacer les axes »
             }
             return;
@@ -237,7 +237,7 @@ bool MI_WIPER_KIND::on_item_selected(const OnItemSelectedArgs &args) {
     const bool was_prusa = wiper::settings().kind == wiper::Kind::prusa, is_prusa = kind == wiper::Kind::prusa;
     if (is_prusa && !was_prusa) {
         config_store().nozzle_cleaner_lite_installed.set(true);
-    } else if (was_prusa && !is_prusa && confirm(_("Is the Prusa brush removed? If not, answer No: Prusa still uses it at the start of each print."))) {
+    } else if (was_prusa && !is_prusa && confirm(_("Is the Prusa brush removed?\nIf it is still there, Prusa keeps using it at the start of each print."), style::Tone::neutral, ui::tr(N_("It is removed")), ui::tr(N_("It is still there")))) {
         config_store().nozzle_cleaner_lite_installed.set(false);
     }
     wiper::set_settings(wiper::with_preset(wiper::settings(), kind));
@@ -304,7 +304,7 @@ void MI_WIPER_VALUE::click(IWindowMenu &) {
     }
     const Action action = Action(uint8_t(Action::corner_a) + which);
     if ((action == Action::corner_a || action == Action::corner_b) && wiper::settings().rows
-        && !confirm(_("Saving a corner forgets the saved rows. Continue?"), style::Tone::danger)) {
+        && !confirm(_("Save this corner?\nThe saved rows are forgotten."), style::Tone::danger, ui::tr(N_("Save the corner")), ui::tr(N_("Cancel")))) {
         return;
     }
     (void)send(action);
@@ -321,7 +321,7 @@ MI_WIPER_ROWS_CLEAR::MI_WIPER_ROWS_CLEAR()
     : IWindowMenuItem(_("Clear rows\nWipes in zigzag instead"), &img::cycle_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_WIPER_ROWS_CLEAR::click(IWindowMenu &) {
-    if (confirm(_("Forget the saved rows?"), style::Tone::danger)) {
+    if (confirm(_("Forget the saved rows?"), style::Tone::danger, ui::tr(N_("Forget the rows")), ui::tr(N_("Keep the rows")))) {
         (void)send(Action::clear_rows);
     }
 }
@@ -345,7 +345,7 @@ MI_WIPER_TEST::MI_WIPER_TEST()
 
 void MI_WIPER_TEST::click(IWindowMenu &) {
     // La garde d'abord : pas de question pour un nettoyage qui serait refusé. « Non » d'office (audit du 22/12, n° 8)
-    if (may_start_measure() && confirm(_("Any print left on the bed would hit the head. Is the bed empty?"), style::Tone::warning)) {
+    if (may_start_measure() && confirm(_("Is the bed empty?\nAny print left on it would hit the head."), style::Tone::warning, ui::tr(N_("The bed is empty")), ui::tr(N_("Cancel")))) {
         (void)send(Action::clean);
     }
 }

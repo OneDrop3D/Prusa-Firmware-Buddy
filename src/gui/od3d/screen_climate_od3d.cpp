@@ -108,7 +108,7 @@ void MI_SOFT_COOLDOWN_STATE::click(IWindowMenu &) {
     if (!cc::status().active) {
         return;
     }
-    if (confirm(_("Stop the slow cool-down? The bed heater turns off."), style::Tone::danger)) {
+    if (confirm(_("Stop the slow cool-down?\nThe bed heater turns off."), style::Tone::danger, ui::tr(N_("Stop it")), ui::tr(N_("Continue")))) {
         cc::request_stop();
     }
 }

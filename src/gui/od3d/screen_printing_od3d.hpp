@@ -46,7 +46,7 @@ public:
     bool has_image() const;
 
     /// Elle se prépare : le puits vide, sans icône
-    bool expected() const { return asked_ms != 0; }
+    bool expected() const;
 
     /// De même, le temps que le guide du stylo veut bien l'attendre
     bool reading() const;

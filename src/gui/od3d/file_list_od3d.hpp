@@ -45,7 +45,7 @@ FileSort::EntryRef entry(const Item &item); ///< pour une LazyDirView
 int kept(); ///< entrées gardées (0 à max_kept)
 int total(); ///< entrées du dossier
 
-std::optional<Item> find(const char *path); ///< un fichier de la racine (date, taille), sans stat ; nullopt : pas dans la liste
+std::optional<Item> find(const char *path); ///< un fichier de la racine (date, taille), sans stat ; nullopt : pas dans la liste, ou un envoi l'a peut-être changé
 
 /// Le dernier fichier imprimable : son chemin et son nom affiché (avec extension)
 bool latest(std::span<char> path, std::span<char> name);

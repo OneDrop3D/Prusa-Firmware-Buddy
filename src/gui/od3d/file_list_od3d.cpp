@@ -294,7 +294,7 @@ int total() {
 
 std::optional<Item> find(const char *path) {
     const size_t len = strlen(root);
-    if (strncmp(path, root, len) != 0 || path[len] != '/') {
+    if (strncmp(path, root, len) != 0 || path[len] != '/' || packed_changes != usb_changes()) { // un envoi depuis : peut-être ce fichier
         return std::nullopt;
     }
     for (int i = 0; const auto item = at(i); ++i) {

@@ -1,6 +1,7 @@
 /// @file
 #include "screen_printing_od3d.hpp"
 #include "confirm_od3d.hpp"
+#include "file_list_od3d.hpp"
 
 #include "atelier_od3d.hpp"
 
@@ -216,8 +217,8 @@ void PrintThumb::find() {
         image_file = thumb_store::key(path, 0, 0);
         image_stamp = remembered_stamp(path); // lancée d'ici : la date de la grille ou de l'accueil
         tried = false;
-        if (!image_stamp && path[0] && marlin_vars().print_duration.get() <= 10) {
-            image_stamp = read_stamp(path); // à distance : un stat, comme le départ de Prusa vient d'en faire
+        if (const auto item = image_stamp ? std::nullopt : file_list::find(path)) {
+            image_stamp = { item->time, item->size }; // à distance : la liste la sait, sauf si le fichier vient d'arriver
         }
     }
     if (image_stamp) {
@@ -298,11 +299,16 @@ bool PrintThumb::early() const {
     // son guide (print_duration : en secondes, malgré son commentaire). PAGES-22 : ou plus tard tant que rien n'est imprimé
     // (une alerte ouverte pendant les 10 s ne la perd plus) ; pas pour un fichier stylo, qui n'extrude jamais : son tracé lit
     // la clé
-    return grey_rows == img_h && (marlin_vars().print_duration.get() <= 10 || (!whole && marlin_vars().max_printed_z.get() <= 0));
+    // Pas avant l'état Printing : pendant le départ, la clé est à Marlin
+    return marlin_vars().print_state == marlin_server::State::Printing && grey_rows == img_h && (marlin_vars().print_duration.get() <= 10 || (!whole && marlin_vars().max_printed_z.get() <= 0));
+}
+
+bool PrintThumb::expected() const {
+    return asked_ms || (!tried && !has_image() && marlin_vars().print_duration.get() == 0); // elle se demande une fois l'impression partie
 }
 
 bool PrintThumb::reading() const {
-    return expected() && ticks_diff(ticks_ms(), asked_ms) < 5000; // ouverture, lecture, écriture : ~1 s
+    return asked_ms && ticks_diff(ticks_ms(), asked_ms) < 5000; // ouverture, lecture, écriture : ~1 s
 }
 
 void PrintThumb::step() {
@@ -398,7 +404,7 @@ ScreenPrinting::ScreenPrinting()
     , tabs(this, TabBar::Tab::print) {
     ClrMenuTimeoutClose(); // comme screen_printing_data_t : ne se ferme pas tout seul
     EnableLongHoldScreenAction(); // PAGES-5 : pendant l'impression, l'appui long éteint l'écran (guimain.cpp) ; finie, il le ferme
-    model.image = thumb.waiting();
+    model.image = thumb.waiting() || thumb.expected();
     release_file_caches(); // UI-50 : le tas de la grille revient pour toute l'impression (réseau, dessin)
     end_for = marlin_server::TIME_TO_END_INVALID; // PAGES-21 : l'heure de fin recalculée à l'ouverture
     header.keep_title(); // le bandeau d'état est dans la page

@@ -46,8 +46,8 @@ using PreheatToolIndex = PreheatData::ToolIndex;
 
 class WindowMenuPreheat;
 
-// extra space at the end is intended
-class MI_FILAMENT : public WiInfo<sizeof("999/999 ")> {
+/// OneDrop3D : « PLA », puis « Buse 215° · plateau 60° », comme Réglages › Filaments (chez Prusa : « 215/60 » à droite)
+class MI_FILAMENT : public IWindowMenuItem {
 public:
     MI_FILAMENT(FilamentType filament_type, PreheatToolIndex target_extruder, PreheatMode mode);
     void click(IWindowMenu &) final;
@@ -55,7 +55,7 @@ public:
     const FilamentType filament_type;
     const PreheatToolIndex tool;
     const PreheatMode mode;
-    FilamentTypeParameters::Name filament_name;
+    std::array<char, 64> text;
 };
 
 #if HAS_ANFC()
@@ -126,13 +126,12 @@ private:
 
 // * MI_FILAMENT
 MI_FILAMENT::MI_FILAMENT(FilamentType filament_type, PreheatToolIndex tool, PreheatMode mode)
-    : WiInfo({}, &img::preheat_white_16x16, is_enabled_t::yes, is_hidden_t::no) // OneDrop3D (interface G) : tuile « chauffe »
+    : IWindowMenuItem({}, nullptr, is_enabled_t::yes, is_hidden_t::no)
     , filament_type(filament_type)
     , tool(tool)
     , mode(mode) //
 {
     const auto filament_params = filament_type.parameters();
-    filament_name = filament_params.name;
 
     buddy::filament_compatibility::CompatibilityReport compat_report;
     const buddy::filament_compatibility::CompatibilityReportGenerateArgs compat_args {
@@ -141,11 +140,16 @@ MI_FILAMENT::MI_FILAMENT(FilamentType filament_type, PreheatToolIndex tool, Preh
         .assume_filament_already_inserted = preheat_mode_assume_filament_already_inserted(mode),
     };
     compat_report.generate_noclear(compat_args);
-    FilamentTypeGUI::setup_menu_item(filament_type, filament_name, *this, compat_report.compatibility_level());
+    FilamentTypeGUI::setup_menu_item(filament_type, filament_params.name, *this, compat_report.compatibility_level());
 
-    ArrayStringBuilder<GetInfoLen()> sb;
-    sb.append_printf("%3u/%-3u", filament_params.nozzle_temperature, filament_params.heatbed_temperature);
-    ChangeInformation(sb.str());
+    char heat[40];
+    StringViewUtf8Parameters<12> params;
+    _("Nozzle %d° · bed %d°").formatted(params, int(filament_params.nozzle_temperature), int(filament_params.heatbed_temperature)).copyToRAM(heat);
+    snprintf(text.data(), text.size(), "%s\n%s", filament_params.name.data(), heat);
+    SetLabel(string_view_utf8::MakeRAM(text.data()));
+    if (!std::holds_alternative<UserFilamentType>(filament_type)) { // les vôtres gardent leur icône
+        SetIconId(&img::spool_16x16);
+    }
 }
 
 void MI_FILAMENT::click(IWindowMenu &) {
@@ -226,6 +230,14 @@ void WindowMenuPreheat::update_list() {
     index_mapping.set_item_enabled<Item::show_all>(!show_all_filaments_);
     setup_items();
 
+    // OneDrop3D : la matière de cette bobine déjà sous la molette, et à l'écran
+    if (const auto *virtual_tool = std::get_if<VirtualToolIndex>(&tool); virtual_tool && !show_all_filaments_) {
+        const auto it = std::ranges::find(filament_list, FilamentType::for_tool(*virtual_tool));
+        if (it != filament_list.end()) {
+            move_focus_to_index(index_mapping.to_index<Item::filament_section>(it - filament_list.begin()));
+        }
+    }
+
 #if HAS_ANFC()
     // If an NFC tag is detected for the tool, auto-focus the "Data From OpenPrintTag" item.
     // Gate on the item's visibility, not the reader: a tag cached from before the reader dropped out must not focus a hidden item.
@@ -268,7 +280,7 @@ void WindowMenuPreheat::setup_item(ItemVariant &variant, int index) {
         const auto callback = [this] {
             set_show_all_filaments(true);
         };
-        variant.emplace<WindowMenuCallbackItem>(_("Show All"), callback);
+        variant.emplace<WindowMenuCallbackItem>(_("Show All\nHidden materials too"), callback);
         break;
     }
 
@@ -294,7 +306,7 @@ void WindowMenuPreheat::setup_item(ItemVariant &variant, int index) {
             };
             Screens::Access()->Open(ScreenFactory::ScreenWithArg<ScreenFilamentDetail>(params));
         };
-        variant.emplace<WindowMenuCallbackItem>(_("Custom"), callback);
+        variant.emplace<WindowMenuCallbackItem>(_("Custom\nYou choose the temperatures"), callback);
         break;
     }
     }
@@ -494,13 +506,13 @@ void ScreenPreheat::update_frame() {
         case PreheatMode::standard_load:
         case PreheatMode::change_load:
         case PreheatMode::autoload:
-            return N_("Preheating for load");
+            return N_("Material to load");
 
         case PreheatMode::unload:
-            return N_("Preheating for unload");
+            return N_("Material to unload");
 
         case PreheatMode::purge:
-            return N_("Preheating for purge");
+            return N_("Material to purge");
         }
         bsod_unreachable();
     }();

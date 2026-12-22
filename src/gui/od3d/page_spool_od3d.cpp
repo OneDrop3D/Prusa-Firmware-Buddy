@@ -1,6 +1,7 @@
 /// @file
 #include "page_spool_od3d.hpp"
 
+#include <algorithm>
 #include <iterator>
 
 namespace od3d {
@@ -54,8 +55,8 @@ void draw_change_spool(ui::Canvas &c, const ChangeSpoolModel &m) {
         ui::label(c, Rect16(int16_t(title.Left() + style::pad), title.Top(), uint16_t(title.Width() - 2 * style::pad), title.Height()), ui::raw(m.title.data()), style::font_title, style::text_strong);
         const int16_t lh = style::line_h(style::font_body);
         const Rect16 line(int16_t(text.Left() + style::pad), text.Top(), uint16_t(text.Width() - 2 * style::pad), lh);
-        ui::label(c, line, ui::raw(m.text.data()), style::font_body, style::text_muted);
-        ui::label(c, Rect16(line.Left(), int16_t(line.Top() + lh), line.Width(), lh), ui::raw(second_line(m.text.data())), style::font_body, style::text_muted);
+        ui::label(c, line, ui::raw(m.text.data()), style::font_body, style::text);
+        ui::label(c, Rect16(line.Left(), int16_t(line.Top() + lh), line.Width(), lh), ui::raw(second_line(m.text.data())), style::font_body, style::text);
     } else {
         for (uint8_t i = 0; i < M::materials; ++i) {
             const uint8_t tag = M::tag_material0 + i;
@@ -66,14 +67,27 @@ void draw_change_spool(ui::Canvas &c, const ChangeSpoolModel &m) {
             const uint8_t tag = M::tag_paint0 + i;
             ui::button(c, change_spool::target(tag), { .spool = &m.paint[i], .spool_d = style::spool_l, .look = i == m.paint_chosen ? ui::Look::selected : ui::Look::card, .disc = true }, st(tag));
         }
+        // Le nom sous la couleur choisie, dans la largeur de deux colonnes (« orange » dépasse la sienne)
+        Rect16 name = change_spool::paint_line;
+        if (m.paint_chosen >= 0) {
+            const Rect16 disc = change_spool::target(uint8_t(M::tag_paint0 + m.paint_chosen));
+            const int16_t w = 2 * disc.Width();
+            const int16_t x = int16_t(disc.Left() + (disc.Width() - w) / 2);
+            name = Rect16(std::clamp<int16_t>(x, name.Left(), int16_t(name.Left() + name.Width() - w)), name.Top(), w, name.Height());
+        }
+        ui::label(c, name, m.paint_name, style::font_body, m.paint_chosen >= 0 ? style::text_strong : style::text_soft, Align_t::Center());
         for (uint8_t i = 0; i < M::weights; ++i) {
             const uint8_t tag = M::tag_weight0 + i;
             ui::button(c, change_spool::target(tag), { .label = m.weight[i], .look = i == m.weight_chosen ? ui::Look::selected : ui::Look::card }, st(tag));
         }
     }
 
-    ui::button(c, change_spool::target(M::tag_cancel), { .label = ui::tr(N_("Cancel")), .look = ui::Look::outline }, st(M::tag_cancel));
-    ui::button(c, change_spool::target(M::tag_primary), { .label = m.primary, .spool = m.step == 3 ? &m.done : nullptr, .look = ui::Look::primary }, st(M::tag_primary, m.primary_enabled));
+    if (m.partial) {
+        ui::button(c, change_spool::target(M::tag_partial), { .label = ui::tr(N_("Started spool")) }, st(M::tag_partial, m.primary_enabled));
+    }
+    ui::button(c, change_spool::target(M::tag_cancel, m.partial), { .label = ui::tr(N_("Cancel")), .look = ui::Look::outline }, st(M::tag_cancel));
+    // Le MMU attend le filament : une phrase dans un puits, pas un bouton éteint
+    ui::button(c, change_spool::target(M::tag_primary, m.partial), { .label = m.primary, .spool = m.step == 3 ? &m.done : nullptr, .look = m.waiting ? ui::Look::well : ui::Look::primary }, st(M::tag_primary, m.primary_enabled || m.waiting));
 }
 
 void draw_spool_usage(ui::Canvas &c, const SpoolUsageModel &m) {

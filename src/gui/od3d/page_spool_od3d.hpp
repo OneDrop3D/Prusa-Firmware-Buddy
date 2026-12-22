@@ -3,7 +3,7 @@
 /// l'utilisation d'une bobine en pages.
 /// - Assistant : le bandeau des 3 étapes ; aux étapes 1 et 2, le panneau de l'image (la bobine, des flèches, la case
 ///   « MMU n »), un titre et deux lignes ; à l'étape 3, les 6 matières et « Autre », les 9 couleurs (boutons ronds), les 6 poids ;
-///   le pied : « Annuler » et le bouton principal.
+///   le pied : le bouton principal, « Bobine entamée » (une bobine posée), « Annuler ».
 /// - Utilisation : le panneau de la bobine à gauche, trois lignes réglables (chevron) à droite, une note de trois
 ///   lignes, « Bobine pleine ».
 /// Les écrans (screen_spool_od3d.hpp) remplissent les modèles et posent une cible (ui::Zone) par bouton.
@@ -26,12 +26,13 @@ namespace od3d {
 
 struct ChangeSpoolModel {
     static constexpr uint8_t materials = 7, paints = 9, weights = 6; ///< matières : 6 de la liste, puis « Autre » (MMU-4)
-    /// Dans l'ordre de la molette : matières, couleurs, poids, le bouton principal (en bas à gauche), « Annuler »
+    /// Dans l'ordre de la molette : matières, couleurs, poids, le pied de gauche à droite
     enum Tag : uint8_t {
         tag_material0 = 0,
         tag_paint0 = tag_material0 + materials,
         tag_weight0 = tag_paint0 + paints,
         tag_primary = tag_weight0 + weights,
+        tag_partial, ///< étape 3 : la bobine posée n'est pas pleine, son reste est demandé
         tag_cancel,
         tag_count,
     };
@@ -47,6 +48,7 @@ struct ChangeSpoolModel {
     // Étape 3
     std::array<ui::Text, materials> material {};
     std::array<spool::Look, paints> paint {};
+    ui::Text paint_name {}; ///< sous la couleur choisie (« vert ») ; au milieu quand aucune de la liste ne l'est
     std::array<ui::Text, weights> weight {};
     uint8_t material_chosen = 0; ///< change_spool::kept_material : « Autre », la matière hors de la liste
     int8_t paint_chosen = -1; ///< -1 : la couleur du préréglage ; -2 : celle de la bobine, hors de la liste
@@ -54,6 +56,8 @@ struct ChangeSpoolModel {
     // Pied
     ui::Text primary {};
     bool primary_enabled = true;
+    bool waiting = false; ///< étape 2 : le MMU attend le filament, le bouton principal le dit
+    bool partial = false; ///< étape 3 : « Bobine entamée » dans le pied
     spool::Look done {}; ///< étape 3 : la bobine du choix devant « Terminé · … »
 };
 
@@ -86,11 +90,13 @@ namespace change_spool {
     // Étape 3 : une rangée de matières, une de couleurs, une de poids
     inline constexpr Rect16 materials_row = layout::top(body, style::h_button_s);
     inline constexpr Rect16 paints_row = layout::top(layout::below(body, style::h_button_s), style::h_button);
-    inline constexpr Rect16 weights_row = layout::top(layout::below(body, style::h_button_s + style::gap + style::h_button), style::h_button_s);
+    /// Le nom de la couleur choisie, sous les bobines
+    inline constexpr Rect16 paint_line = layout::top(layout::below(body, style::h_button_s + style::gap + style::h_button, 0), style::line_h(style::font_body));
+    inline constexpr Rect16 weights_row = layout::top(layout::below(body, style::h_button_s + style::gap + style::h_button + paint_line.Height()), style::h_button_s);
     static_assert(weights_row.Height() == style::h_button_s, "l'étape 3 tient sous le bandeau");
 
-    /// Corps de la cible tag
-    constexpr Rect16 target(uint8_t tag) {
+    /// Corps de la cible tag ; partial : le pied a aussi « Bobine entamée »
+    constexpr Rect16 target(uint8_t tag, bool partial = true) {
         using M = ChangeSpoolModel;
         if (tag < M::tag_paint0) {
             // « Autre », la 7e, plus large : un filament personnel a 7 lettres (audit du 22/12, n° 87)
@@ -103,7 +109,10 @@ namespace change_spool {
         if (tag < M::tag_primary) {
             return layout::column(weights_row, M::weights, tag - M::tag_weight0);
         }
-        return layout::share(layout::footer, { 3, 1 }, tag - M::tag_primary);
+        if (partial) {
+            return layout::share(layout::footer, { 5, 2, 2 }, tag - M::tag_primary);
+        }
+        return layout::share(layout::footer, { 3, 1 }, tag == M::tag_primary ? 0 : 1);
     }
 
     static_assert(target(ChangeSpoolModel::tag_material0 + kept_material).Width() - 2 * style::ring >= 7 * style::char_w(style::font_body), "7 lettres dans « Autre »");

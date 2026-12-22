@@ -49,6 +49,7 @@ namespace {
         bool unload_first = false;
         uint8_t unloaded_slot = 0; ///< l'emplacement du déchargement, tel que l'écran de progression l'a pris
         bool shown_in_nozzle = false; ///< MMU-9 : l'étape 1 dit « encore dans la buse » (still_in_nozzle)
+        bool finished = false; ///< « Terminé » : une bobine posée ensuite dans un emplacement vide propose les mêmes choix
     };
     Wizard wizard;
 
@@ -189,13 +190,20 @@ void open_change_spool(uint8_t slot, SpoolChange mode) {
     const FilamentType type = FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
     // Poids proposé : celui de la bobine suivie, sinon 1 kg
     const spool_usage::Record usage = spool_usage::record(slot);
-    const uint16_t net_g = spool_usage::is_tracked(usage) ? usage.net_g : 1000;
+    uint16_t net_g = spool_usage::is_tracked(usage) ? usage.net_g : 1000;
     const FilamentTypeParameters params = type.parameters();
     int8_t paint = int8_t(atelier::paint_index(type));
     if (type && params.color.has_value() && paint < 0) {
         paint = kept_paint;
     }
-    const uint8_t material = change_spool::material_index(type ? params.name.data() : "");
+    uint8_t material = change_spool::material_index(type ? params.name.data() : "");
+    if (!type && wizard.finished) {
+        // Emplacement vide : la matière, la couleur et le poids de la dernière bobine posée, au lieu de « PLA » sans couleur.
+        // « Autre » n'est pas repris : ce filament peut avoir changé depuis
+        material = wizard.material < kept_material ? wizard.material : 0;
+        paint = std::max<int8_t>(wizard.paint, -1);
+        net_g = wizard.net_g;
+    }
     wizard = { .slot = slot, .mode = mode, .step = 3, .before = type, .material = material, .other = material == kept_material ? type : FilamentType {}, .paint = paint, .net_g = net_g };
     open_screen<ScreenChangeSpool>();
     switch (mode) {
@@ -278,6 +286,12 @@ void ScreenChangeSpool::layout(bool refocus) {
     }
     model.material[kept_material] = ui::raw(other_material.data());
     model.paint_chosen = wizard.paint;
+    if (wizard.paint >= 0) {
+        atelier::paint_name(paint_text, wizard.paint);
+        model.paint_name = ui::raw(paint_text.data());
+    } else {
+        model.paint_name = ui::tr(wizard.paint == kept_paint ? N_("Color of the spool kept") : N_("No color chosen"));
+    }
     model.weight_chosen = weight_index(wizard.net_g);
     if (model.weight_chosen == weight_count - 1) {
         spool_usage::format_weight(other_weight.data(), other_weight.size(), wizard.net_g);
@@ -285,7 +299,15 @@ void ScreenChangeSpool::layout(bool refocus) {
         _("Other").copyToRAM(other_weight.data(), other_weight.size());
     }
 
+    // 17/12 : une bobine posée n'est pas toujours pleine, et la règle des bobines compte sur son reste. MMU-12 : de même
+    // quand le suivi commence par « Matière et couleur »
+    model.partial = choose && (wizard.mode != SpoolChange::material || !spool_usage::is_tracked(spool_usage::record(wizard.slot)));
+    zones[Tag::tag_partial].set_visible(model.partial);
+    zones[Tag::tag_primary].move(change_spool::target(Tag::tag_primary, model.partial));
+    zones[Tag::tag_cancel].move(change_spool::target(Tag::tag_cancel, model.partial));
+
     const bool primary_on = primary_allowed();
+    model.waiting = wizard.step == 2 && !wizard.unload_first && op_status::now().active;
     wizard.shown_in_nozzle = still_in_nozzle(); // toujours relu : la boucle compare (MMU-9)
     StringViewUtf8Parameters<4> params;
     switch (wizard.step) {
@@ -311,7 +333,7 @@ void ScreenChangeSpool::layout(bool refocus) {
         } else {
             _("Push the filament into input %d: the MMU grabs it by itself.").formatted(params, wizard.slot + 1).copyToRAM(model.text);
         }
-        model.primary = ui::tr(N_("Preload"));
+        model.primary = ui::tr(model.waiting ? N_("Waiting for the filament") : N_("Preload"));
         break;
     default: {
         char name[24];
@@ -322,9 +344,13 @@ void ScreenChangeSpool::layout(bool refocus) {
         } else {
             strlcpy(name, chosen.name.data(), sizeof(name));
         }
-        char weight_text[12];
-        spool_usage::format_weight(weight_text, sizeof(weight_text), wizard.net_g);
-        snprintf(done_name.data(), done_name.size(), "%s · %s", name, weight_text);
+        if (model.partial) {
+            strlcpy(done_name.data(), name, done_name.size()); // le poids choisi est écrit juste au-dessus
+        } else {
+            char weight_text[12];
+            spool_usage::format_weight(weight_text, sizeof(weight_text), wizard.net_g);
+            snprintf(done_name.data(), done_name.size(), "%s · %s", name, weight_text);
+        }
         StringViewUtf8Parameters<36> done_params;
         _("Done · %s").formatted(done_params, done_name.data()).copyToRAM(primary_text);
         model.primary = ui::raw(primary_text.data());
@@ -336,6 +362,7 @@ void ScreenChangeSpool::layout(bool refocus) {
     text::wrap(model.text.data(), change_spool::text_chars);
     model.primary_enabled = primary_on;
     zones[Tag::tag_primary].enable(primary_on, primary_why());
+    zones[Tag::tag_partial].enable(model.partial && primary_on, primary_why());
     mark(style::page_area);
 
     // Focus de départ (SPEC_G.md) : le bouton principal, ou la matière choisie à l'étape 3 (« Autre » compris, MMU-4).
@@ -348,9 +375,22 @@ void ScreenChangeSpool::layout(bool refocus) {
         .SetFocus();
 }
 
-void ScreenChangeSpool::finish() {
-    if (!atelier::can_run()) {
-        ui::say_print_lock(); // UI-33 : écran ouvert avant le départ d'une impression ; la bobine en cours garde ses mesures
+void ScreenChangeSpool::finish(bool partial) {
+    float remaining_g = wizard.net_g;
+    if (partial) {
+        const NumericInputConfig config = {
+            .max_value = float(wizard.net_g),
+            .step = 10,
+        };
+        const auto v = ValueEditor::exec(_("Remaining"), float(wizard.net_g / 20 * 10), config, nullptr, "g"); // la moitié : une entamée n'est pas pleine
+        if (!v) {
+            return; // fermé sans OK : rien n'est enregistré, le choix reste ouvert
+        }
+        remaining_g = *v;
+    }
+    // UI-33 : écran, ou éditeur, ouvert avant le départ d'une impression ; la bobine en cours garde ses mesures
+    if (!primary_allowed()) {
+        show_notice(_(primary_why()), true);
         return;
     }
     const VirtualToolIndex tool = VirtualToolIndex::from_raw(wizard.slot);
@@ -372,24 +412,15 @@ void ScreenChangeSpool::finish() {
     config_store().set_filament_type(tool, type);
     // F13 : bobine neuve = compteur remis à zéro, reste = poids neuf ; « Matière et couleur » seul garde le reste
     // (au plus le nouveau poids net)
-    const bool was_tracked = spool_usage::is_tracked(spool_usage::record(wizard.slot));
     if (wizard.mode == SpoolChange::material) {
         spool_usage::set_net(wizard.slot, wizard.net_g);
     } else {
         spool_usage::new_spool(wizard.slot, wizard.net_g);
     }
-    // 17/12 : une bobine posée n'est pas toujours pleine, et la règle des bobines compte sur son reste. Prérempli au
-    // poids neuf : un appui pour une bobine pleine ; fermé sans OK, elle l'est aussi. MMU-12 : de même quand le suivi
-    // commence par « Matière et couleur » (une bobine jamais pesée passait pleine)
-    if (wizard.mode != SpoolChange::material || !was_tracked) {
-        const NumericInputConfig config = {
-            .max_value = float(wizard.net_g),
-            .step = 10,
-        };
-        if (const auto v = ValueEditor::exec(_("Remaining"), wizard.net_g, config, nullptr, "g")) {
-            spool_usage::set_remaining(wizard.slot, *v);
-        }
+    if (partial) {
+        spool_usage::set_remaining(wizard.slot, remaining_g);
     }
+    wizard.finished = true;
     close_screen();
 }
 
@@ -404,9 +435,13 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
         } else if (still_in_nozzle() != wizard.shown_in_nozzle) {
             layout(); // MMU-9 : le déchargement a fini, ou a échoué
         } else {
-            const bool on = primary_allowed(); // le MMU peut redémarrer, une impression partir
-            model.primary_enabled = on;
-            zones[Tag::tag_primary].enable(on, primary_why()); // repeinte si elle change
+            // Le MMU peut redémarrer, une impression partir, l'attente du filament commencer ou finir
+            const bool waiting = wizard.step == 2 && !wizard.unload_first && op_status::now().active;
+            if (primary_allowed() != model.primary_enabled || waiting != model.waiting) {
+                layout(false);
+            }
+            zones[Tag::tag_primary].enable(model.primary_enabled, primary_why()); // la raison peut changer sans que l'état change
+            zones[Tag::tag_partial].enable(model.partial && model.primary_enabled, primary_why());
         }
         break;
 
@@ -454,6 +489,8 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
             }
             wizard.unload_first = false; // plus de préchargement lancé seul après le déchargement
             close_screen();
+        } else if (tag == Tag::tag_partial) {
+            finish(true);
         } else if (tag == Tag::tag_primary) {
             switch (wizard.step) {
             case 1:
@@ -469,7 +506,7 @@ void ScreenChangeSpool::windowEvent(window_t *sender, GUI_event_t event, void *p
                 layout();
                 break;
             default:
-                finish();
+                finish(false);
                 break;
             }
         }

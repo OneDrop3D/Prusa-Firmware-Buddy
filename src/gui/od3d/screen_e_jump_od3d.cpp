@@ -234,7 +234,7 @@ void ScreenEJump::start() {
         return;
     }
     // Audit du 22/12, n° 112 : comme les autres mesures, la question avant de chauffer ; une autre a pu démarrer entre-temps
-    if (!confirm(_("Clear bed? The nozzle heats up, the printer homes if needed and purges about 60 mm of filament (1 min). Start?")) || measure_running()) {
+    if (!confirm(_("Start the measurement?\nThe bed must be clear. The nozzle heats up, the printer homes if needed, then purges about 60 mm of filament (1 min)."), style::Tone::neutral, ui::tr(N_("Start")), ui::tr(N_("Not now"))) || measure_running()) {
         return;
     }
     char gcode[16];
@@ -266,7 +266,7 @@ void ScreenEJump::windowEvent(window_t *sender, GUI_event_t event, void *param) 
             break;
         case tag_foot + 2:
             // NAV-21 : l'effacement se confirme, « Non » d'office, comme le PA et la température minimale
-            if (confirm(_("Go back to Prusa's value? The measured acceleration of this spool is forgotten."), style::Tone::danger)) { // n° 42
+            if (confirm(_("Go back to Prusa's value?\nThe acceleration measured for this spool will be lost."), style::Tone::danger, ui::tr(N_("Prusa value")), ui::tr(N_("Keep the measurement"))))) { // n° 42
                 e_jump::clear(slot); // F de Prusa au prochain changement d'outil ou de K
                 show_values();
             }

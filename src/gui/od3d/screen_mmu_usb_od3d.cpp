@@ -329,7 +329,7 @@ void ScreenMmuUsb::install() {
         return;
     }
     StringViewUtf8Parameters<16> params;
-    if (confirm(_("Write MMU firmware %s from the printer? Do not unplug anything until it is verified.").formatted(params, version_text.data()), style::Tone::warning, ui::tr(N_("Install")), ui::tr(N_("Cancel")))) {
+    if (confirm(_("Write MMU firmware %s from the printer? Do not unplug anything until it is verified.").formatted(params, version_text.data()), style::Tone::warning, ui::tr(N_("Install")), ui::tr(N_("Not now")))) {
         mmu_flash::start();
     }
 }

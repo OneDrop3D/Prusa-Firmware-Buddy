@@ -340,8 +340,8 @@ void ScreenSpoolCalib::measure() {
         MsgBoxWarning(_("Load this spool into the nozzle to measure it."), Responses_Ok);
         return;
     }
-    const string_view_utf8 question = _("Clean sheet in place, front of the bed free? The bed heats up, its front is probed, then lines are printed there while the nozzle cools down step by step (8 to 12 min). Start?");
-    if (!confirm(question, style::Tone::neutral, ui::tr(N_("Start measuring")), ui::tr(N_("Cancel")))) {
+    const string_view_utf8 question = _("Start the measurement?\nThe sheet must be clean and the front of the bed free. The bed heats up, its front is measured, then lines are printed while the nozzle cools down step by step (8 to 12 min).");
+    if (!confirm(question, style::Tone::neutral, ui::tr(N_("Start")), ui::tr(N_("Not now")))) {
         return;
     }
     if (measure_running()) {
@@ -380,7 +380,7 @@ void ScreenSpoolCalib::windowEvent(window_t *sender, GUI_event_t event, void *pa
             break;
         case Tag::tag_second:
             // L'effacement se confirme
-            if (confirm(_("Forget the measured min. temperature of this spool?"), style::Tone::danger, ui::tr(N_("Forget")), ui::tr(N_("Keep")))) {
+            if (confirm(_("Forget the min. temperature?\nThe one measured for this spool will be lost."), style::Tone::danger, ui::tr(N_("Forget")), ui::tr(N_("Keep")))) {
                 calib::clear(slot);
                 show_values();
             }

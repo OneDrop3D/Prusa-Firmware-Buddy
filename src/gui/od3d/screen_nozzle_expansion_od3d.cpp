@@ -334,8 +334,9 @@ void ScreenNozzleExpansion::start() {
     if (!may_start_measure()) {
         return;
     }
-    if (!confirm(comp::is_enabled() ? _("Unload the filament and clear the bed: the nozzle probes the bed center up to 260°C. Start?")
-                                    : _("\"Nozzle expansion\" is off: Z will not follow the result. Unload the filament, clear the bed. Probes up to 260°C. Start?"))) {
+    if (!confirm(comp::is_enabled() ? _("Start the measurement?\nUnload the filament and clear the bed first. The nozzle touches the bed center, up to 260°C (about 10 min).")
+                                    : _("Start the measurement?\n\"Nozzle expansion\" is off: Z will not follow the result. Unload the filament and clear the bed first. Up to 260°C, about 10 min."),
+            style::Tone::neutral, ui::tr(N_("Start")), ui::tr(N_("Not now")))) {
         return;
     }
     const uint16_t before = ne::run_count();
@@ -364,7 +365,7 @@ void ScreenNozzleExpansion::windowEvent(window_t *sender, GUI_event_t event, voi
             }
         } else if (tag == tag_foot + 2) {
             // CALIB-25 : la mesure (~10 min) et le maillage gardé sont perdus : la question d'abord, « Non » d'office
-            if (confirm(_("Go back to Prusa's value? The measured expansion and the saved bed mesh are forgotten."), style::Tone::danger)) {
+            if (confirm(_("Go back to Prusa's value?\nThe measured expansion and the saved bed measurement will be lost."), style::Tone::danger, ui::tr(N_("Prusa value")), ui::tr(N_("Keep the measurement"))))) {
                 gui_try_gcode_with_msg("M2003 R");
             }
         }

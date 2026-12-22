@@ -44,14 +44,14 @@ namespace {
         chosen_slot = slot;
         StringViewUtf8Parameters<4> params;
         // Retour du 22/11 : « ça ralentit toujours au même endroit » pendant la mesure, c'est voulu : on le dit avant
-        const string_view_utf8 question = _("The MMU inserts the spool of slot %d twice, up to the extruder and back, slowly after 341 mm (normal). Is that spool preloaded?").formatted(params, slot + 1);
-        if (!confirm(question, style::Tone::neutral, ui::tr(N_("Start measuring")), ui::tr(N_("Cancel")))) {
+        const string_view_utf8 question = _("Start the measurement?\nPreload the spool of slot %d first. The MMU sends it to the extruder and back twice. It slows down after 341 mm: that is normal.").formatted(params, slot + 1);
+        if (!confirm(question, style::Tone::neutral, ui::tr(N_("Start")), ui::tr(N_("Not now")))) {
             return false;
         }
         // La seule chauffe : sortir une bobine restée dans la buse (retour du 20/12) ; M702 la coupe à la fin. Pas sortie :
         // M1999 refuse et dit pourquoi
         const bool unload = nozzle_expansion::filament_loaded();
-        if (unload && !confirm(_("Filament is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"), style::Tone::neutral, ui::tr(N_("Unload, then measure")), ui::tr(N_("Cancel")))) {
+        if (unload && !confirm(_("Filament is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"), style::Tone::neutral, ui::tr(N_("Unload, then measure")), ui::tr(N_("Not now")))) {
             return false;
         }
         // De nouveau après les questions : une impression a pu partir du réseau pendant qu'elles attendaient

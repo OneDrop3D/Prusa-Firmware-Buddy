@@ -70,7 +70,11 @@ TemperaturesModel example_temperatures(bool printing) {
     TemperaturesModel m { .chrome = chrome_of(ui::tr(N_("Temperatures"))), .idle = !printing };
     const int16_t current[] = { 212, 60, 31 }, target[] = { 215, 60, 0 };
     const char *values[] = { "212\xC2\xB0", "60\xC2\xB0", "31\xC2\xB0" };
-    const char *targets[] = { "cible 215\xC2\xB0" "C", "cible 60\xC2\xB0" "C", "sans cible" };
+    const char *targets[] = { "cible 215\xC2\xB0"
+                              "C",
+        "cible 60\xC2\xB0"
+        "C",
+        "sans cible" };
     for (uint8_t i = 0; i < 3; ++i) {
         TemperaturesModel::Heater &h = m.heaters[i];
         set(h.value, values[i]);
@@ -88,8 +92,21 @@ TemperaturesModel example_temperatures(bool printing) {
     set(m.fans[0].percent, "50 %");
     m.fans[0].value = ui::raw(m.fans[0].percent.data());
     m.fans[1].value = ui::tr(N_("Auto"));
-    m.fans[2].accessory = ui::Accessory::toggle_on;
+    m.fans[2].value = ui::tr(printing ? N_("No") : N_("Auto"));
+    m.fans[2].accessory = printing ? ui::Accessory::toggle_off : ui::Accessory::toggle_on;
     m.chrome.focus = printing ? TemperaturesModel::tag_presets : TemperaturesModel::tag_nozzle;
+    return m;
+}
+
+/// Chauffes coupées, la buse encore chaude
+TemperaturesModel example_temperatures_off() {
+    TemperaturesModel m = example_temperatures(false);
+    for (uint8_t i = 0; i < 2; ++i) {
+        set(m.heaters[i].target, "\xC3\xA0 l'arr\xC3\xAAt");
+        m.heaters[i].target_c = 0;
+        m.heaters[i].state = ui::tr(N_("cooling"));
+        m.heaters[i].state_tone = style::Tone::accent;
+    }
     return m;
 }
 
@@ -105,6 +122,7 @@ TEST_CASE("od3d banc: workshop family, control screens (T106)") {
     banc::page("deplacer-sans-origine", move_page, example_move_unknown());
     banc::page("temperatures", temperatures_page, example_temperatures(false));
     banc::page("temperatures-impression", temperatures_page, example_temperatures(true));
+    banc::page("temperatures-arret", temperatures_page, example_temperatures_off());
 }
 
 TEST_CASE("od3d move: bed map round trip (T106)") {

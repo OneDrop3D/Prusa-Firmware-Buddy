@@ -246,7 +246,7 @@ void ScreenTemperatures::update(bool first) {
             StringViewUtf8Parameters<8> params;
             (r.preset ? _("preset %d°C") : _("target %d°C")).formatted(params, r.target).copyToRAM(h.target);
         } else {
-            _("no target").copyToRAM(h.target);
+            (i == M::tag_chamber ? _("no target") : _("turned off")).copyToRAM(h.target);
         }
         h.target_c = r.target;
         h.state = {};
@@ -279,7 +279,7 @@ void ScreenTemperatures::update(bool first) {
         }
         fan_values[i] = v;
         if (i == 2) {
-            f.value = {};
+            f.value = ui::tr(v ? N_("Auto") : N_("No")); // H07-2 : ce réglage ne couvre que la filtration pendant l'impression : « Auto », comme l'extraction
             f.accessory = v ? ui::Accessory::toggle_on : ui::Accessory::toggle_off;
         } else if (i == 1 && v < 0) {
             f.value = ui::tr(buddy::xbuddy_extension().using_filtration_fan_instead_of_cooling_fans() ? N_("Disabled") : N_("Auto")); // MOU-4 : comme son éditeur

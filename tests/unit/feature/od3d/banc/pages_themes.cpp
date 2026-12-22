@@ -127,13 +127,9 @@ ExampleList display_list() {
     l.items = {
         title(N_("Appearance")),
         line(&img::home_shape_16x16, "Th\xC3\xA8me", "Ferrari", ui::Accessory::chevron),
-        line(&img::preheat_white_16x16, "Luminosit\xC3\xA9 de l'\xC3\xA9"
-                                        "cran",
-            "80 %"),
+        line(&img::preheat_white_16x16, "Luminosit\xC3\xA9 de l'\xC3\xA9" "cran", "80 %"),
         title(N_("Use")),
-        line(&img::info_16x16, "Veille\nL'\xC3\xA9"
-                               "cran s'\xC3\xA9teint au bout de 10 min",
-            nullptr, ui::Accessory::toggle_on),
+        line(&img::info_16x16, "Veille\nL'\xC3\xA9" "cran s'\xC3\xA9teint au bout de 10 min", nullptr, ui::Accessory::toggle_on),
         line(&img::speed_16x16, "Changement de page", "Rapide"),
     };
     l.items[5].row.edited = true;

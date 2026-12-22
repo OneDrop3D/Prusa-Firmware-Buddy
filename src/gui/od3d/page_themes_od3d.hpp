@@ -46,6 +46,7 @@ struct ThemesModel {
         /// une coche sur l'aperçu d'un thème). Pas de texte de l'accent : il n'atteint pas 4,5:1 sur une tuile ciblée
         bool current = false;
         bool dimmed = false; ///< fichier refusé : nom éteint
+        bool off = false; ///< importation pendant une impression : tuile éteinte
         ui::Accessory accessory = ui::Accessory::none; ///< outil réglage oui/non (LED du thème) : l'interrupteur à droite
     };
 

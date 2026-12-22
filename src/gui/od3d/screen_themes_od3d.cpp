@@ -8,6 +8,7 @@
 #include "screen_files_od3d.hpp"
 #include "spool_draw.hpp" // coins lissés
 #include "thumbnail_od3d.hpp"
+#include "why_od3d.hpp"
 
 #include <ScreenHandler.hpp>
 #include <marlin_client.hpp>
@@ -518,6 +519,18 @@ namespace {
             zones[focus].SetFocus();
         }
     }
+
+    /// Pas d'importation pendant une impression : la clé est à elle, l'écran se figerait (audit du 22/12, n° 61)
+    template <class Zones>
+    void lock_import(ThemesModel &model, const ThemeTilePlan &plan, Zones &zones) {
+        const bool printing = marlin_client::is_printing();
+        for (size_t i = 0; i < model.count; ++i) {
+            if (plan.tiles[i].kind == Kind::import || plan.tiles[i].kind == Kind::file) {
+                model.tiles[i].off = printing;
+                zones[i].enable(!printing, ui::why::printing);
+            }
+        }
+    }
 } // namespace
 
 ScreenThemeCategories::ScreenThemeCategories()
@@ -534,6 +547,7 @@ ScreenThemeCategories::ScreenThemeCategories(std::index_sequence<I...>)
     , thumbs { ThemeThumb(this, themes_preview(themes_tile(I, model.count), model.word_chars), plan.tiles[I], false, zones[I])... }
     , tabs(this, section_tab()) {
     show_tiles(model, zones, thumbs);
+    lock_import(model, plan, zones);
 }
 
 ScreenThemeList::ScreenThemeList()
@@ -550,6 +564,7 @@ ScreenThemeList::ScreenThemeList(std::index_sequence<I...>)
     , thumbs { ThemeThumb(this, themes_preview(themes_tile(I, model.count), model.word_chars), plan.tiles[I], true, zones[I])... }
     , tabs(this, section_tab()) {
     show_tiles(model, zones, thumbs);
+    lock_import(model, plan, zones);
 }
 
 void ScreenThemeCategories::windowEvent(window_t *sender, GUI_event_t event, void *param) {
@@ -557,6 +572,9 @@ void ScreenThemeCategories::windowEvent(window_t *sender, GUI_event_t event, voi
         changes = tp::changes;
         Screens::Access()->recreate_current(); // un thème rangé ou retiré par le réseau
         return;
+    }
+    if (event == GUI_event_t::LOOP) {
+        lock_import(model, plan, zones);
     }
     const size_t i = reinterpret_cast<uintptr_t>(param);
     if (event != GUI_event_t::CHILD_CLICK || i >= model.count) {
@@ -594,6 +612,9 @@ void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *par
         changes = tp::changes;
         Screens::Access()->recreate_current();
         return;
+    }
+    if (event == GUI_event_t::LOOP) {
+        lock_import(model, plan, zones);
     }
     const size_t i = reinterpret_cast<uintptr_t>(param);
     if (event != GUI_event_t::CHILD_CLICK || i >= model.count) {

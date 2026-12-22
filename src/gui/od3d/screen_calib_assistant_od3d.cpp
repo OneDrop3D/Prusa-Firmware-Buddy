@@ -1822,7 +1822,7 @@ void ScreenCalibAssistant::show() {
         text = _("Is the bed empty and clean? Each test prints in its own place on the bed.");
         break;
     case Stage::bed_full:
-        text = _("The bed is full of test prints. Remove them and put the clean sheet back, then Continue.");
+        text = _("The bed is full of test prints. Careful: the nozzle and the bed are hot. Remove the prints and put the clean sheet back, then Continue.");
         break;
     case Stage::summary: {
         Writer w(info_text); // le bilan complet : « Bilan »

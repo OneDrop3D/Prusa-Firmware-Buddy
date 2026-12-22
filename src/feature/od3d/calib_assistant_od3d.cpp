@@ -29,6 +29,7 @@
     #include "plate_od3d.hpp"
     #include "ptfe_od3d.hpp"
     #include "spool_calib_od3d.hpp"
+    #include <common/mapi/parking.hpp>
     #include <feature/nozzle_thermal_compensation/nozzle_thermal_compensation.hpp>
     #include <feature/prusa/MMU2/mmu2_mk4.h>
 #endif
@@ -494,6 +495,23 @@ namespace {
     bool mmu_available() {
         return MMU2::mmu2.Enabled() && !mmu_usb::active();
     }
+
+    bool step_cancelled() {
+        return cancel_requested || skip_index == current;
+    }
+
+    /// Plus de place sur le plateau : série en pause, l'utilisateur va y mettre les mains. La tête était restée 10 mm au-dessus du
+    /// dernier motif : avant, le garage de la fin d'une impression de Prusa (lift_head(), park_head()) : plateau descendu, puis
+    /// tête au fond ; les chauffes restent (audit du 22/12, n° 36). false : annulée ou passée pendant ce trajet, pas de pause
+    bool pause_bed_full() {
+        if (!axes_need_homing()) {
+            mapi::ParkingPosition away = mapi::get_parking_position(mapi::ParkPosition::print_end);
+            away.z = mapi::ParkingPosition::AtLeast { .above_print = Z_NOZZLE_PARK_RISE, .absolute = Z_NOZZLE_PARK_POINT_MIN };
+            mapi::park(away);
+        }
+        bed_full = !step_cancelled();
+        return bed_full;
+    }
 #endif
 
     /// Lance l'étape i, ou la suivante qui peut partir ; sinon fin de la série
@@ -531,12 +549,11 @@ namespace {
                 return;
             }
 #if HAS_LOADCELL() && HAS_MMU2()
-            if (session::series_full() && !cancel_requested) {
-                bed_full = true; // pas de place pour la purge de son chargement : M1989 C la relance, plateau nettoyé
-                return;
+            if (session::series_full() && !cancel_requested && pause_bed_full()) {
+                return; // pas de place pour la purge de son chargement : M1989 C la relance, plateau nettoyé
             }
 #endif
-            add_result(steps[i].test, Result::failed);
+            add_result(steps[i].test, cancel_requested || skip_index == i ? Result::skipped : Result::failed);
             ++i;
         }
         finish();
@@ -801,12 +818,6 @@ namespace {
     }
 } // namespace
 
-#if HAS_LOADCELL() && HAS_MMU2()
-static bool step_cancelled() {
-    return cancel_requested || skip_index == current;
-}
-#endif
-
 void request_cancel() {
     if (!running) {
         return;
@@ -964,8 +975,7 @@ void step_end(uint8_t index) {
     const bool ok = succeeded(s);
 #if HAS_LOADCELL() && HAS_MMU2()
     // Pas de place sur le plateau pour son motif : l'utilisateur nettoie, M1989 C relance cette étape
-    if (!ok && session::series_full() && !cancel_requested && skip_index != index) {
-        bed_full = true;
+    if (!ok && session::series_full() && !step_cancelled() && pause_bed_full()) {
         return;
     }
 #endif

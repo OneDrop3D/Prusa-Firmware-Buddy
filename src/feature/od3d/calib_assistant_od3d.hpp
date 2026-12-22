@@ -75,7 +75,7 @@ struct Progress {
     uint8_t count = 0;
     Step step {};
     uint16_t runs = 0; ///< séries finies depuis le démarrage : l'écran sait quand la sienne est finie
-    bool bed_full = false; ///< série en pause : plus de place sur le plateau pour l'étape index ; nettoyé : M1989 C
+    bool bed_full = false; ///< série en pause, tête garée : plus de place sur le plateau pour l'étape index ; nettoyé : M1989 C
 };
 Progress progress();
 

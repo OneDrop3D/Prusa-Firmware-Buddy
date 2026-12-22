@@ -60,6 +60,7 @@ namespace {
     std::atomic<bool> tuning = false;
     std::atomic<Phase> tune_phase = Phase::idle;
     std::atomic<Error> tune_error = Error::none;
+    std::atomic<Phase> tune_reached = Phase::idle;
     std::atomic<uint8_t> tune_progress = 0;
     std::atomic<uint16_t> tune_runs = 0;
 
@@ -323,6 +324,7 @@ TuneStatus tune_status() {
     return TuneStatus {
         .phase = tune_phase.load(),
         .error = tune_error.load(),
+        .reached = tune_reached.load(),
         .progress = tune_progress.load(),
         .running = tuning.load(),
         .runs = tune_runs.load(),
@@ -338,6 +340,7 @@ void run_autotune(float tune_temp) {
         cancel_requested = false;
         ++tune_runs;
     };
+    tune_reached = Phase::idle;
     if (marlin_server::is_printing() || !marlin_server::printer_idle()) {
         echo("?MPC calibration: not while printing");
         tune_phase = Phase::failed;
@@ -438,6 +441,9 @@ void run_autotune(float tune_temp) {
             thermalManager.set_print_fan_speed(c.fan);
         }
 
+        if (autotune.phase() != Phase::failed) {
+            tune_reached = autotune.phase(); // gardée pour l'écran rouvert après un échec (audit du 22/12, n° 117)
+        }
         tune_phase = autotune.phase();
         tune_progress = autotune.progress();
         const int nozzle = int(std::lround(hotend.nozzle_temp().value_or(0.f)));

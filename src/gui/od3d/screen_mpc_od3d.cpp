@@ -51,7 +51,6 @@ private:
     mpc::TuneStatus shown {};
     bool shown_pending = false;
     int16_t shown_temp = INT16_MIN;
-    int8_t current_step = -1; ///< étape en cours, -1 : aucune ; 4 : toutes faites (gardée après un échec)
 };
 
 namespace {
@@ -254,7 +253,6 @@ ScreenMpcCalibration::ScreenMpcCalibration()
         model.steps[i].text = ui::tr(step_texts[i]);
     }
     shown = mpc::tune_status();
-    current_step = step_of(shown.phase);
     show_steps();
     show_status();
     update();
@@ -264,11 +262,9 @@ ScreenMpcCalibration::ScreenMpcCalibration()
 void ScreenMpcCalibration::show_steps() {
     using Mark = ui::StepSpec::Mark;
     const bool failed = !shown.running && shown.phase == mpc::Phase::failed;
-    if (!failed) {
-        current_step = step_of(shown.phase); // un échec garde l'étape où il est arrivé
-    } else if (shown.error == mpc::Error::bad_result) {
-        current_step = 3; // le calcul rejette le modèle (CAL-12), pas la mesure d'avant
-    }
+    // Étape en cours, -1 : aucune ; 4 : toutes faites. Après un échec, celle où il est arrivé (audit du 22/12, n° 117), sauf
+    // si le calcul rejette le modèle (CAL-12) : c'est lui, pas la mesure d'avant
+    const int8_t current_step = !failed ? step_of(shown.phase) : shown.error == mpc::Error::bad_result ? int8_t(3) : step_of(shown.reached);
     for (int8_t i = 0; i < int8_t(model.steps.size()); ++i) {
         model.steps[i].mark = i < current_step ? Mark::done : i == current_step ? (failed ? Mark::failed : Mark::current) : Mark::todo;
     }

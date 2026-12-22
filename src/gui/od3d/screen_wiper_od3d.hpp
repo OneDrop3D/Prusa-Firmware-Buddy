@@ -85,9 +85,6 @@ class MI_WIPER_ROWS_CLEAR final : public IWindowMenuItem {
 public:
     MI_WIPER_ROWS_CLEAR();
     void click(IWindowMenu &) override;
-
-protected:
-    void Loop() override;
 };
 
 class MI_WIPER_DEPTH final : public WiSpin {
@@ -116,6 +113,9 @@ public:
 
 protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override; ///< le résultat de l'action demandée arrive
+
+private:
+    void enable_lines();
 };
 
 } // namespace od3d

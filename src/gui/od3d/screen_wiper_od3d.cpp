@@ -4,6 +4,7 @@
 #include "accelerometer_guide_od3d.hpp" // may_start_measure
 #include "atelier_od3d.hpp" // try_gcode
 #include "confirm_od3d.hpp"
+#include "menu_od3d.hpp" // enable_or_say
 #include "screen_move_od3d.hpp"
 #include "widgets_od3d.hpp"
 
@@ -220,9 +221,7 @@ bool MI_WIPER_KIND::on_item_selected(const OnItemSelectedArgs &args) {
 }
 
 MI_WIPER_EVERY::MI_WIPER_EVERY()
-    : WiSpin(wiper::settings().every, every_config, _("Clean every (layers)\nWhen the print leaves room"), &img::print_16x16) {
-    set_enabled(chosen());
-}
+    : WiSpin(wiper::settings().every, every_config, _("Clean every (layers)\nWhen the print leaves room"), &img::print_16x16) {}
 
 void MI_WIPER_EVERY::OnClick() {
     modify([this](Saved &s) { s.every = uint16_t(std::lround(value())); });
@@ -232,7 +231,6 @@ MI_WIPER_MOUNT::MI_WIPER_MOUNT()
     : MenuItemSelectMenu(_("Mounted")) {
     SetIconId(&img::heatbed_16x16);
     set_current_item(int(wiper::settings().mount));
-    set_enabled(own_place()); // la brosse de Prusa est sur le plateau
 }
 
 int MI_WIPER_MOUNT::item_count() const {
@@ -253,9 +251,7 @@ bool MI_WIPER_MOUNT::on_item_selected(const OnItemSelectedArgs &args) {
 }
 
 MI_WIPER_MOVE::MI_WIPER_MOVE()
-    : IWindowMenuItem(_("Move axes\nBring the nozzle to the wiper"), &img::move_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {
-    set_enabled(own_place());
-}
+    : IWindowMenuItem(_("Move axes\nBring the nozzle to the wiper"), &img::move_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
 void MI_WIPER_MOVE::click(IWindowMenu &) {
     if (not_printing()) {
@@ -264,9 +260,7 @@ void MI_WIPER_MOVE::click(IWindowMenu &) {
 }
 
 MI_WIPER_HAND::MI_WIPER_HAND()
-    : IWindowMenuItem(_("Place by hand\nMotors off, then measured"), &img::move_16x16, is_enabled_t::yes, is_hidden_t::no) {
-    set_enabled(own_place());
-}
+    : IWindowMenuItem(_("Place by hand\nMotors off, then measured"), &img::move_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_WIPER_HAND::click(IWindowMenu &) {
     (void)send(Action::release); // la suite dans answer(), une fois les moteurs coupés
@@ -277,8 +271,6 @@ MI_WIPER_VALUE::MI_WIPER_VALUE(uint8_t which)
     , which(which)
     , revision(wiper::revision()) {
     SetIconId(which == last_cleaning ? &img::info_16x16 : &img::move_16x16);
-    const Action action = Action(uint8_t(Action::corner_a) + which);
-    set_enabled(which == last_cleaning ? chosen() : own_place() && (action != Action::height || wiper::settings().mount == wiper::Mount::bed));
 }
 
 void MI_WIPER_VALUE::click(IWindowMenu &) {
@@ -301,9 +293,7 @@ void MI_WIPER_VALUE::Loop() {
 }
 
 MI_WIPER_ROWS_CLEAR::MI_WIPER_ROWS_CLEAR()
-    : IWindowMenuItem(_("Clear rows\nWipes in zigzag instead"), &img::cycle_16x16, is_enabled_t::yes, is_hidden_t::no) {
-    Loop();
-}
+    : IWindowMenuItem(_("Clear rows\nWipes in zigzag instead"), &img::cycle_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_WIPER_ROWS_CLEAR::click(IWindowMenu &) {
     if (confirm(_("Forget the saved rows?"), style::Tone::danger)) {
@@ -311,32 +301,22 @@ void MI_WIPER_ROWS_CLEAR::click(IWindowMenu &) {
     }
 }
 
-void MI_WIPER_ROWS_CLEAR::Loop() {
-    set_enabled(own_place() && wiper::settings().rows);
-}
-
 MI_WIPER_DEPTH::MI_WIPER_DEPTH()
-    : WiSpin(wiper::settings().depth / 10.f, depth_config, _("Depth\nBelow the saved height"), &img::nozzle_16x16) {
-    set_enabled(own_place() && wiper::settings().mount == wiper::Mount::bed);
-}
+    : WiSpin(wiper::settings().depth / 10.f, depth_config, _("Depth\nBelow the saved height"), &img::nozzle_16x16) {}
 
 void MI_WIPER_DEPTH::OnClick() {
     modify([this](Saved &s) { s.depth = uint8_t(std::lround(value() * 10)); });
 }
 
 MI_WIPER_PASSES::MI_WIPER_PASSES()
-    : WiSpin(wiper::settings().passes, passes_config, _("Passes\nBack and forth"), &img::cycle_16x16) {
-    set_enabled(own_place());
-}
+    : WiSpin(wiper::settings().passes, passes_config, _("Passes\nBack and forth"), &img::cycle_16x16) {}
 
 void MI_WIPER_PASSES::OnClick() {
     modify([this](Saved &s) { s.passes = uint8_t(std::lround(value())); });
 }
 
 MI_WIPER_TEST::MI_WIPER_TEST()
-    : IWindowMenuItem(_("Clean now\nStay near the power switch"), &img::ok_color_16x16, is_enabled_t::yes, is_hidden_t::no) {
-    set_enabled(chosen());
-}
+    : IWindowMenuItem(_("Clean now\nStay near the power switch"), &img::ok_color_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_WIPER_TEST::click(IWindowMenu &) {
     // La garde d'abord : pas de question pour un nettoyage qui serait refusé. « Non » d'office (audit du 22/12, n° 8)
@@ -349,12 +329,41 @@ ScreenWiper::ScreenWiper()
     : BasicScreenMenu(_("Nozzle wiper")) {
     ClrMenuTimeoutClose(); // on quitte l'écran des yeux pour pousser la tête à la main
     asked.pending = false; // demandée avant de quitter l'écran : sa suite ne vaut plus
+    enable_lines();
+}
+
+/// Une ligne sans effet pour l'essuyeur choisi est éteinte (la brosse de Prusa a sa place et ses gestes à elle) ; aussi, pendant une
+/// impression, celles qui bougent la tête ou changent sa place, et leur toucher le dit (audit du 22/12, n° 129)
+void ScreenWiper::enable_lines() {
+    const bool printing = marlin_client::is_printing();
+    const auto when_idle = [printing](IWindowMenuItem &item, bool useful) {
+        enable_or_say(item, useful && !printing, useful ? ui::why::printing : ui::why::other);
+    };
+    const bool own = own_place(), bed = own && wiper::settings().mount == wiper::Mount::bed;
+    when_idle(Item<MI_WIPER_KIND>(), true);
+    when_idle(Item<MI_WIPER_TEST>(), chosen());
+    when_idle(Item<MI_WIPER_MOUNT>(), own);
+    when_idle(Item<MI_WIPER_MOVE>(), own);
+    when_idle(Item<MI_WIPER_HAND>(), own);
+    when_idle(Item<MI_WIPER_VALUE_N<0>>(), own);
+    when_idle(Item<MI_WIPER_VALUE_N<1>>(), own);
+    when_idle(Item<MI_WIPER_VALUE_N<2>>(), bed);
+    when_idle(Item<MI_WIPER_VALUE_N<3>>(), own);
+    when_idle(Item<MI_WIPER_ROWS_CLEAR>(), own && wiper::settings().rows);
+    // Ceux-ci valent aussi pour l'impression en cours
+    Item<MI_WIPER_EVERY>().set_enabled(chosen());
+    Item<MI_WIPER_VALUE_N<last_cleaning>>().set_enabled(chosen());
+    Item<MI_WIPER_DEPTH>().set_enabled(bed);
+    Item<MI_WIPER_PASSES>().set_enabled(own);
 }
 
 void ScreenWiper::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     if (event == GUI_event_t::LOOP && asked.pending && wiper::run_count() != asked.runs && !GetFirstDialog()) {
         asked.pending = false;
         answer();
+    }
+    if (event == GUI_event_t::LOOP) {
+        enable_lines();
     }
     BasicScreenMenu::windowEvent(sender, event, param);
 }

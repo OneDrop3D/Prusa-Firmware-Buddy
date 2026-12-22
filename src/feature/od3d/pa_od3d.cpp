@@ -116,6 +116,9 @@ bool printer_wins() {
 
 void set_printer_wins(bool set) {
     od3d_store().od3d_pa_printer_wins.set(set);
+    if (!set) {
+        set_auto_mode(AutoMode::off); // REG-1, audit du 22/12, n° 38 : « Bobine neuve » ne se ferait plus jamais, des deux écrans
+    }
 }
 
 bool flexible(uint8_t slot) {
@@ -144,15 +147,16 @@ namespace {
 
     /// IMP-101 : le K mesuré de slot, s'il peut remplacer celui du trancheur (slicer ; NAN : pas encore demandé). Trop
     /// loin, l'un des deux est faux : rien (le K du trancheur reste), et la ligne d'état le dit une fois par impression
-    std::optional<float> measured_instead_of(uint8_t slot, float slicer) {
+    /// (say faux : au changement d'outil, où slicer est encore celui de l'ancienne bobine — audit du 22/12, n° 105)
+    std::optional<float> measured_instead_of(uint8_t slot, float slicer, bool say = true) {
         const auto k = k_for_slot(slot);
         if (!k || near_slicer(*k, slicer)) {
             return k;
         }
-        if (!(told_far & (1u << slot))) {
+        if (say && !(told_far & (1u << slot))) {
             told_far = uint8_t(told_far | (1u << slot));
             char text[12];
-            snprintf(text, sizeof(text), "%.3f", double(*k));
+            snprintf(text, sizeof(text), "%.4f", double(*k)); // audit du 22/12, n° 114 : 4 décimales partout
             tell(N_("Slot %d PA unsure (K = %s), slicer PA kept"), int(slot + 1), text);
         }
         return std::nullopt;
@@ -186,7 +190,7 @@ void on_tool_change() {
     if (!slot) {
         return;
     }
-    if (const auto k = measured_instead_of(*slot, marlin_server::is_printing() ? slicer_requested : NAN)) {
+    if (const auto k = measured_instead_of(*slot, marlin_server::is_printing() ? slicer_requested : NAN, false)) {
         apply(*k);
     } else if (marlin_server::is_printing() && std::isfinite(slicer_requested)) {
         apply(slicer_requested); // emplacement sans K : la valeur du trancheur, pas celle de l'emplacement précédent
@@ -587,8 +591,12 @@ namespace {
             return *k;
         }
         const FilamentType type = FilamentType::for_tool_heuristic(VirtualToolIndex::from_raw(slot));
-        for (uint8_t other = 0; other < VirtualToolIndex::count; ++other) {
-            if (other != slot && FilamentType::for_tool(VirtualToolIndex::from_raw(other)) == type) {
+        // Par le nom de la matière, comme key_for_slot() : un filament à couleur (ad hoc) porte le numéro de son
+        // emplacement, deux ne sont jamais égaux (audit du 22/12, n° 86)
+        const auto name = type.parameters().name;
+        for (uint8_t other = 0; type && other < VirtualToolIndex::count; ++other) {
+            if (other != slot
+                && std::string_view(FilamentType::for_tool_heuristic(VirtualToolIndex::from_raw(other)).parameters().name) == std::string_view(name)) {
                 if (const auto k = k_for_slot(other)) {
                     return *k;
                 }
@@ -618,7 +626,7 @@ namespace {
         const auto run_line = [&](float k) -> bool {
             st_step = uint8_t(n + 1);
             st_k = k_to_e4(k);
-            live::set(N_("Test line %d/%d, K = 0.%03d"), int(n + 1), int(lines.count), int(std::clamp<long>(std::lround(k * 1000.f), 0, 999)));
+            live::set(N_("Test line %d/%d, K = 0.%04d"), int(n + 1), int(lines.count), int(std::clamp<long>(std::lround(k * 10000.f), 0, 9999)));
             BlockResult r;
             if (!measure_line(session, k, smooth_time, rq.params, lines, uint8_t(n), &wave, r, csv)) {
                 return false;
@@ -1016,7 +1024,7 @@ namespace {
         log_slot(slot, e);
         if (e == Error::none) {
             char k[12];
-            snprintf(k, sizeof(k), "%.3f", double(k_from_e4(record(slot).k_e4)));
+            snprintf(k, sizeof(k), "%.4f", double(k_from_e4(record(slot).k_e4)));
             tell(k_for_slot(slot) ? N_("Slot %d PA measured: K = %s") : N_("Slot %d PA unsure (K = %s), slicer PA kept"), int(slot + 1), k); // M-10
         } else {
             tell(N_("Slot %d PA not measured, slicer PA kept"), int(slot + 1));

@@ -31,7 +31,9 @@ const char *nozzle_expansion_result_text(nozzle_expansion::Status status) {
     case Status::running:
         break;
     case Status::saved:
-        return N_("Saved for this nozzle: Z follows it from now on. The saved bed mesh is cleared.");
+        // audit du 22/12, n° 37 : réglage coupé, le Z ne suit rien
+        return comp::is_enabled() ? N_("Saved for this nozzle: Z follows it from now on. The saved bed mesh is cleared.")
+                                  : N_("Saved, but Z will not follow it: \"Nozzle expansion\" is off. The saved bed mesh is cleared.");
     case Status::stopped:
         return N_("Measurement cancelled.");
     case Status::printing:
@@ -62,16 +64,35 @@ namespace {
     constexpr float chart_t0 = expansion_t0, chart_t1 = expansion_t1; ///< axe des températures du graphique [°C]
     constexpr float at_c = 250.f; ///< écart montré à cette température (PETG, ABS)
 
+    /// La pente en cache est celle de la buse montée au dernier palpage : relue à l'ouverture de l'écran et de la page des
+    /// réglages (audit du 22/12, n° 107) ; pas pendant une impression, le Z changerait d'un coup
+    void reread_slope() {
+        if (!marlin_client::is_printing()) {
+            comp::reload();
+        }
+    }
+
+    bool rejected(ne::Status s) {
+        return s == ne::Status::spread || s == ne::Status::residual || s == ne::Status::slope;
+    }
+
     /// Paliers mesurés et leur droite (au moins deux températures)
     struct Points {
         std::array<float, ne::stages> t {}, z {};
         uint8_t n = 0;
         ne::Line line;
     };
+    /// La dernière mesure a-t-elle encore un sens ? En cours, refusée (on en voit la raison) ou enregistrée pour la buse
+    /// montée ; annulée, ratée ou d'une autre buse : le panneau dit la pente en service (audit du 22/12, n° 40)
+    bool relevant() {
+        const ne::Status s = ne::status();
+        return ne::is_running() || rejected(s) || (s == ne::Status::saved && ne::last().key == comp::current_nozzle_key());
+    }
+
     Points points() {
         Points p;
         const ne::Measurement &m = ne::last();
-        p.n = std::min<uint8_t>(m.done, ne::stages);
+        p.n = relevant() ? std::min<uint8_t>(m.done, ne::stages) : 0;
         for (uint8_t i = 0; i < p.n; ++i) {
             p.t[i] = float(ne::temperatures[i]);
             p.z[i] = m.stage[i].z_mm;
@@ -83,10 +104,6 @@ namespace {
     /// Écart avec Prusa à 250 °C, buse palpée à la référence (170 °C) [µm]
     float delta_um(float slope_mm_per_c) {
         return (slope_mm_per_c - comp::prusa_slope_mm_per_c) * (at_c - comp::reference_temperature_c) * 1000.f;
-    }
-
-    bool rejected(ne::Status s) {
-        return s == ne::Status::spread || s == ne::Status::residual || s == ne::Status::slope;
     }
 
     /// Hauteur des droites par colonne (calculée une fois par dessin, dans le tampon partagé) ; -1 : hors du graphique
@@ -166,8 +183,9 @@ ScreenNozzleExpansion::ScreenNozzleExpansion()
     , chart(this, expansion_chart())
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
+    reread_slope();
     model.foot.lines = expansion_lines;
-    model.foot.buttons[1] = { .label = ui::tr(N_("Prusa model")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline };
+    model.foot.buttons[1] = { .label = ui::tr(N_("Prusa value")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline };
     model.slope = { .label = ui::raw(title_buf.data()), .value = ui::raw(slope_buf.data()), .sub = ui::raw(prusa_buf.data()), .big = true };
     model.at_250 = ui::raw(at_250_buf.data());
     model.spread = ui::raw(spread_buf.data());
@@ -184,7 +202,7 @@ void ScreenNozzleExpansion::show_values() {
     const bool measured = p.line.valid;
     const float slope = measured ? p.line.slope : comp::slope_mm_per_c();
     const bool prusa_in_use = !measured && slope == comp::prusa_slope_mm_per_c;
-    (measured ? _("Measured") : (prusa_in_use ? _("Prusa model") : _("Saved"))).copyToRAM(title_buf.data(), title_buf.size());
+    (measured ? _("Measured") : (prusa_in_use ? _("Prusa value") : _("Saved"))).copyToRAM(title_buf.data(), title_buf.size());
     snprintf(slope_buf.data(), slope_buf.size(), "%.3f um/\xC2\xB0""C", static_cast<double>(slope * 1000.f));
     model.slope.tone = rejected(s) && m.done == ne::stages ? style::Tone::warning : style::Tone::neutral;
     snprintf(prusa_buf.data(), prusa_buf.size(), "Prusa %.3f um/\xC2\xB0""C", static_cast<double>(comp::prusa_slope_mm_per_c * 1000.f));
@@ -195,7 +213,7 @@ void ScreenNozzleExpansion::show_values() {
     snprintf(at_250_buf.data(), at_250_buf.size(), format, static_cast<double>(delta_um(slope)));
 
     spread_buf[0] = '\0';
-    if (m.done == ne::stages && std::isfinite(m.outcome.hysteresis_mm)) {
+    if (p.n == ne::stages && std::isfinite(m.outcome.hysteresis_mm)) {
         // Refusée pour la dispersion : celle-ci ; sinon l'écart entre l'aller et le retour
         const bool spread = s == ne::Status::spread;
         (spread ? _("Spread %.1f um") : _("Hyst. %.1f um")).copyToRAM(format, sizeof(format)); // CALIB-22 : 17 caractères
@@ -228,9 +246,15 @@ void ScreenNozzleExpansion::show_info() {
         show_note(*this, model.foot, note_text, text, style::Tone::neutral, true, int8_t(shown_progress));
         return;
     }
+    if (shown_other) {
+        show_note(*this, model.foot, note_text, _("Another measurement is running."));
+        return;
+    }
     using ne::Status;
+    // « Enregistrée pour cette buse » : pas pour une autre, montée depuis (audit du 22/12, n° 40)
+    const Status status = shown_status == Status::saved && !relevant() ? Status::idle : shown_status;
     style::Tone tone = style::Tone::neutral;
-    switch (shown_status) {
+    switch (status) {
     case Status::saved:
         tone = style::Tone::ok;
         break;
@@ -249,7 +273,7 @@ void ScreenNozzleExpansion::show_info() {
     default:
         break;
     }
-    show_note(*this, model.foot, note_text, _(nozzle_expansion_result_text(shown_status)), tone);
+    show_note(*this, model.foot, note_text, _(nozzle_expansion_result_text(status)), tone);
 }
 
 void ScreenNozzleExpansion::update() {
@@ -270,7 +294,15 @@ void ScreenNozzleExpansion::update() {
         chart.Invalidate();
     }
 
-    if (new_revision || now_running != shown_running || pending != shown_pending || s != shown_status || progress != shown_progress) {
+    // La fin d'une mesure change ce qui a un sens (n° 40) sans changer la révision ni la pente
+    if (now_running != shown_running) {
+        show_values();
+        chart.Invalidate();
+    }
+
+    const bool other = measure_running();
+    if (new_revision || other != shown_other || now_running != shown_running || pending != shown_pending || s != shown_status || progress != shown_progress) {
+        shown_other = other;
         shown_running = now_running;
         shown_pending = pending;
         shown_status = s;
@@ -280,7 +312,7 @@ void ScreenNozzleExpansion::update() {
 
     const bool busy = now_running || pending;
     const bool idle = !now_running && !pending && !marlin_client::is_printing();
-    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !calibration_assistant_active()), N_("Start"), &img::print_16x16); // ECR-2 : accéléromètre peut-être sur la buse
+    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !calibration_assistant_active() && !other), N_("Start"), &img::print_16x16); // ECR-2 : accéléromètre peut-être sur la buse
     enable_button(*this, model.foot, prusa_button, 1, idle && slope != comp::prusa_slope_mm_per_c, why_off(busy, ui::why::prusa_already));
     spin_note(*this, model.chrome, model.foot);
 }
@@ -289,7 +321,8 @@ void ScreenNozzleExpansion::start() {
     if (!may_start_measure()) {
         return;
     }
-    if (!confirm(_("Unload the filament and clear the bed: the nozzle probes the bed center up to 260°C. Start?"))) {
+    if (!confirm(comp::is_enabled() ? _("Unload the filament and clear the bed: the nozzle probes the bed center up to 260°C. Start?")
+                                    : _("\"Nozzle expansion\" is off: Z will not follow the result. Unload the filament, clear the bed. Probes up to 260°C. Start?"))) {
         return;
     }
     const uint16_t before = ne::run_count();
@@ -318,8 +351,8 @@ void ScreenNozzleExpansion::windowEvent(window_t *sender, GUI_event_t event, voi
             }
         } else if (tag == tag_foot + 1) {
             // CALIB-25 : la mesure (~10 min) et le maillage gardé sont perdus : la question d'abord, « Non » d'office
-            if (confirm(_("Go back to Prusa's model? The measured expansion and the saved bed mesh are forgotten."), style::Tone::danger)) {
-                gui_try_gcode_with_msg("M2003 R"); // comme « Valeur Prusa » de l'amortissement
+            if (confirm(_("Go back to Prusa's value? The measured expansion and the saved bed mesh are forgotten."), style::Tone::danger)) {
+                gui_try_gcode_with_msg("M2003 R");
             }
         }
         update();
@@ -335,7 +368,9 @@ void ScreenNozzleExpansion::windowEvent(window_t *sender, GUI_event_t event, voi
 // ---- Réglages › Fonctions OneDrop3D › Température de la buse ----
 
 MI_NOZZLE_EXPANSION::MI_NOZZLE_EXPANSION()
-    : IWindowMenuItem(_("Measure the expansion\nProbes the bed from 170 to 260°C"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : IWindowMenuItem(_("Measure the expansion\nProbes the bed from 170 to 260°C"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {
+    reread_slope(); // cette ligne est construite à l'ouverture de la page « Température de la buse »
+}
 
 void MI_NOZZLE_EXPANSION::click(IWindowMenu &) {
     open_screen<ScreenNozzleExpansion>();

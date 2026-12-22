@@ -118,7 +118,8 @@ void draw_expansion(ui::Canvas &c, const ExpansionModel &m) {
         ui::label(c, line_under(left, used, 0), m.at_250, style::font_body, style::text);
         ui::label(c, line_under(left, used, 1), m.spread, style::font_body, style::text_muted);
     }
-    const ui::Legend legend[] = { { style::curve_blue, ui::tr(N_("up")) }, { style::curve_green, ui::tr(N_("back")) }, { style::text_faint, ui::raw("Prusa") }, { style::text_strong, ui::tr(N_("line")) } };
+    // La droite ajustée (trait blanc) se comprend seule : quatre légendes ne tiennent pas, « aller » disparaissait (n° 109)
+    const ui::Legend legend[] = { { style::curve_blue, ui::tr(N_("up")) }, { style::curve_green, ui::tr(N_("back")) }, { style::text_faint, ui::raw("Prusa") } };
     well(c, expansion_well(), {}, {}, legend);
     // Les paliers sous l'axe des températures
     const Rect16 chart = expansion_chart();
@@ -146,8 +147,12 @@ void draw_e_jump(ui::Canvas &c, const EJumpModel &m) {
         }
     }
     well(c, e_jump_well(), ui::tr(N_("Jump steps")), m.range);
-    const Rect16 chart = chart_area(e_jump_well());
+    const Rect16 chart = low_chart_area(e_jump_well());
     bars(c, chart, std::span(m.bars.data(), std::min<size_t>(m.bar_count, m.bars.size())), style::secondary);
+    if (m.saved >= 0) {
+        const ui::Legend kept[] = { { style::accent, ui::tr(N_("kept")) } };
+        ui::legend(c, second_head(e_jump_well()), kept);
+    }
     if (m.saved >= 0 && c.touches(chart)) { // le saut gardé, marge comprise
         const int16_t up = int16_t((chart.Height() - style::line_w) * m.saved / 100);
         c.fill(Rect16(chart.Left(), int16_t(chart.Top() + chart.Height() - style::line_w - up - style::border_w / 2), chart.Width(), style::border_w), style::accent);
@@ -213,6 +218,8 @@ void draw_pa(ui::Canvas &c, const PaModel &m) {
             legend[i] = { (m.waves & (1u << i)) ? marks[i] : style::text_faint, m.k[i] };
         }
         ui::legend(c, ui::panel_head(pa_well()), legend);
+        const ui::Legend asked[] = { { style::curve_grey, ui::tr(N_("requested")) } }; // la vitesse demandée à l'extrudeur
+        ui::legend(c, second_head(pa_well()), asked);
     } else {
         ui::label(c, pa_curve(), ui::tr(N_("No force curve yet")), style::font_body, style::text_muted, Align_t::Center());
     }

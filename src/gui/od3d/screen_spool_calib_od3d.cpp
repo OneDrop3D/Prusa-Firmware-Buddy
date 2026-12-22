@@ -41,11 +41,6 @@ namespace {
         return Slot::read(slot).loaded;
     }
 
-    /// Une mesure par la cellule de charge occupe l'imprimante (la nôtre ou celle du PA)
-    bool any_running() {
-        return calib::is_running() || pa::is_running();
-    }
-
 } // namespace
 
 void open_spool_calib(uint8_t slot) {
@@ -178,7 +173,7 @@ ScreenSpoolCalib::ScreenSpoolCalib(uint8_t slot, std::index_sequence<I...>)
     shown = calib::status();
     shown_running = calib::is_running();
     shown_runs = calib::run_count();
-    shown_pa_running = pa::is_running();
+    shown_other = measure_running();
     show_values();
     show_toggles();
     show_note();
@@ -257,7 +252,7 @@ void ScreenSpoolCalib::show_note() {
             text = _("Homing and moving...");
             break;
         }
-    } else if (shown_pa_running || shown_running) { // CALIB-24 : aussi celle d'un autre emplacement
+    } else if (shown_other) { // CALIB-24 : aussi celle d'un autre emplacement ; n° 111 : de tout autre écran
         text = _("Another measurement is running.");
     } else if (marlin_client::is_printing()) {
         text = _("Not while printing.");
@@ -269,7 +264,12 @@ void ScreenSpoolCalib::show_note() {
         tone = style::Tone::ok;
     } else if (mine && shown.phase == calib::Phase::failed && shown.error != calib::Error::not_loaded) {
         text = spool_calib_error_text(shown.error);
-        tone = shown.error == calib::Error::stopped ? style::Tone::neutral : shown.error == calib::Error::printing ? style::Tone::warning : style::Tone::danger;
+        tone = shown.error == calib::Error::stopped ? style::Tone::neutral
+            : shown.error == calib::Error::printing || shown.error == calib::Error::flexible ? style::Tone::warning
+                                                                                            : style::Tone::danger;
+    } else if (pa::flexible(slot)) {
+        text = _("Flexible filament: not measured.");
+        tone = style::Tone::warning;
     } else if (!loaded(slot)) {
         text = _("Load this spool into the nozzle to measure it.");
         tone = style::Tone::warning;
@@ -287,9 +287,9 @@ void ScreenSpoolCalib::update() {
     }
     const calib::Status s = calib::status();
     const bool finished = runs != shown_runs || (shown_running && !running);
-    const bool pa_running = pa::is_running();
-    if (running != shown_running || pending != shown_pending || !(s == shown) || finished || pa_running != shown_pa_running) {
-        shown_pa_running = pa_running;
+    const bool other = measure_running();
+    if (running != shown_running || pending != shown_pending || !(s == shown) || finished || other != shown_other) {
+        shown_other = other;
         shown_running = running;
         shown_pending = pending;
         shown = s;
@@ -301,13 +301,14 @@ void ScreenSpoolCalib::update() {
     }
 
     const bool ours = (running && s.slot == slot) || pending; // CALIB-24 : « Annuler » n'arrête que la mesure de cet emplacement
-    const bool busy = running || pending || pa_running;
+    const bool busy = running || pending || other;
     const bool printing = marlin_client::is_printing();
     // ECR-2 : pas pendant l'assistant, l'accéléromètre peut être sur la buse
-    const bool can_measure = !busy && !printing && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
+    const bool flexible = pa::flexible(slot); // audit du 22/12, n° 106 : refusé avant la question, pas après
+    const bool can_measure = !busy && !printing && !flexible && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
     window_t *const was = get_focused_child_window();
     // DESIGN-32 : comme les autres mesures, l'action en colonne 0 devient « Annuler » pendant la mesure (STYLE.md § 7)
-    enable(Tag::tag_temp, ours || can_measure, why_off(busy, ui::why::load_first));
+    enable(Tag::tag_temp, ours || can_measure, why_off(busy, flexible ? ui::why::flexible : ui::why::load_first));
     if (ours != second_cancels) {
         second_cancels = ours; // libellé changé seulement quand il le faut : pas de redessin à chaque passage
         model.cancels = ours;
@@ -339,7 +340,7 @@ void ScreenSpoolCalib::measure() {
     if (!confirm(question)) {
         return;
     }
-    if (any_running()) {
+    if (measure_running()) {
         return; // une autre mesure a démarré pendant la question
     }
     char gcode[24];
@@ -375,7 +376,7 @@ void ScreenSpoolCalib::windowEvent(window_t *sender, GUI_event_t event, void *pa
             break;
         case Tag::tag_second:
             // L'effacement se confirme
-            if (confirm(_("Forget the measured values of this spool?"), style::Tone::danger)) {
+            if (confirm(_("Forget the measured min. temperature of this spool?"), style::Tone::danger)) {
                 calib::clear(slot);
                 show_values();
             }

@@ -79,12 +79,12 @@ private:
     std::array<char, 12> k_text {};
     std::array<char, 24> sub_text {}, spool_text {};
     std::array<char, 32> alert_text {}; ///< TEST-1 : 17 caractères au plus (le panneau), accents compris
-    std::array<std::array<char, 8>, 3> legend_text {};
+    std::array<std::array<char, 12>, 3> legend_text {};
     std::array<char, 112> note_text {};
     bool pending = false; ///< M1994 envoyé, pas encore commencé
     uint16_t runs_at_request = 0;
     bool shown_running = false;
-    bool shown_calib_running = false; ///< une mesure de température minimale tourne (RG1-8)
+    bool shown_other = false; ///< measure_running() : la nôtre ou une autre (n° 111)
     bool shown_pending = false;
     pa::Status shown {};
     uint16_t shown_runs = 0;

@@ -76,6 +76,15 @@ TEST_CASE("od3d F6: weak signal and too few points", "[od3d][calib]") {
     CHECK(find_min_temperature(std::span<const StepPoint>(pts.data(), 1), 180.f).fit == MinTempFit::too_few_points);
 }
 
+TEST_CASE("od3d F6: the force falls, the filament no longer pushes", "[od3d][calib]") {
+    // Audit du 22/12, n° 41 : bobine finie au milieu de la descente, rien à enregistrer
+    std::vector<StepPoint> pts { { 215, 100, 2 }, { 210, 106, 2 }, { 205, 113, 2 }, { 200, 4, 1 }, { 195, 0, 0 } };
+    CHECK(find_min_temperature(pts, 180.f).fit == MinTempFit::weak_signal);
+    // Une baisse de bruit ou de début de série ne fait pas échouer une bonne mesure
+    pts = { { 215, 100, 2 }, { 210, 70, 2 }, { 205, 90, 2 }, { 200, 105, 2 } };
+    CHECK(find_min_temperature(pts, 200.f).fit == MinTempFit::floor_reached);
+}
+
 TEST_CASE("od3d F6: temperature steps", "[od3d][calib]") {
     std::array<int16_t, 24> t;
     REQUIRE(temperature_steps(215, 180, 5, t) == 8);

@@ -25,6 +25,11 @@ MinTemp find_min_temperature(std::span<const StepPoint> pts, float floor, const 
     m.reference_g = std::fabs(f0);
     for (size_t i = 1; i < count; ++i) {
         const float f = m.sign * pts[i].force_g;
+        if (f < th.min_ratio * m.reference_g) { // bobine finie ou filament grignoté (audit du 22/12, n° 41)
+            m.fit = MinTempFit::weak_signal;
+            m.index = uint8_t(i);
+            return m;
+        }
         const bool too_hard = !std::isfinite(f) || f > th.max_ratio * m.reference_g;
         const bool too_noisy = pts[i].noise_g > th.max_noise * std::max(f, m.reference_g);
         if (too_hard || too_noisy) {

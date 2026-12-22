@@ -66,7 +66,7 @@ private:
     bool shown_running = false;
     bool shown_pending = false;
     bool second_cancels = false; ///< l'action (« Temp. min. ») montre « Annuler » (DESIGN-32)
-    bool shown_pa_running = false; ///< une mesure du PA occupe l'imprimante
+    bool shown_other = false; ///< measure_running() : la nôtre ou une autre (n° 111)
     calib::Status shown {};
     uint16_t shown_runs = 0;
 };

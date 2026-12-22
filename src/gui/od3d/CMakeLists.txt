@@ -4,6 +4,7 @@ target_sources(
           atelier_od3d.cpp
           dialog_wait_od3d.cpp
           file_list_od3d.cpp
+          folder_page_od3d.cpp
           island_od3d.cpp
           menu_od3d.cpp
           perf_od3d.cpp

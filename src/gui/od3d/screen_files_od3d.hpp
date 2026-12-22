@@ -8,6 +8,7 @@
 #include "page_preview_od3d.hpp"
 #include "page_screen_od3d.hpp"
 #include "print_info_od3d.hpp"
+#include "folder_page_od3d.hpp"
 #include "thumb_od3d.hpp"
 #include "widgets_od3d.hpp"
 
@@ -60,7 +61,7 @@ public:
     void set(Kind kind, uint8_t index_in_view);
 
     Kind kind = Kind::none;
-    uint8_t view_index = 0; ///< place dans la page de la liste (page_view)
+    uint8_t view_index = 0; ///< place dans la page de la liste (FolderPage)
     const uint8_t index; ///< place dans la grille (= tag)
 
 protected:
@@ -128,17 +129,8 @@ private:
     void change_dir() { change_dir(Place {}); }
     bool in_subfolder() const;
 
-    enum class Folder : uint8_t {
-        ready,
-        reading,
-        unreadable,
-    };
-    Folder open_folder(); ///< la liste gardée, ou le dossier lu ~30 ms au plus avant le premier dessin
-    bool listed() const; ///< la racine, sa liste gardée (file_list)
-    int entries() const; ///< entrées du dossier, « .. » compris
     int cards_of(int entries) const;
-    std::optional<FileSort::EntryRef> entry(int n) const; ///< entrée n du dossier si elle est en mémoire
-    bool page_at(int new_first); ///< page_view sur la page qui commence à new_first ; false : le dossier se lit, page_view n'a pas changé
+    bool page_at(int new_first); ///< la page qui commence à new_first ; false : le dossier se lit, la page montrée reste
     void show_aim(); ///< le dossier est lu : la place voulue
     bool follow_folder(); ///< LOOP : une tranche de lecture du dossier ; true : rien d'autre à faire
     int aimed() const { return aim.first >= 0 && !model.reading && !model.unreadable ? aim.first : first; } ///< où en est le geste
@@ -159,7 +151,7 @@ private:
     FileTile tiles[tiles_count];
     TabBar tabs;
     FileGridModel model;
-    LazyDirView<tiles_count> page_view; ///< les entrées montrées, copiées de la liste gardée ou de la fenêtre du dossier
+    FolderPage folder; ///< les entrées montrées, et d'où elles viennent
     Place aim { -1, 0 }; ///< first : place voulue pendant que le dossier se lit (-1 : aucune) ; tile : carte ciblée ensuite
     uint32_t list_seen = 0; ///< file_list::version() montrée
     bool list_wanted = false; ///< la liste se lit pour cet écran

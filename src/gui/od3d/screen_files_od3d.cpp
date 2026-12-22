@@ -14,7 +14,6 @@
 
 #include <algorithm>
 #include <bit>
-#include <buddy/usb_ahead_od3d.hpp>
 #include <common/marlin_vars.hpp>
 #include <cstdio>
 #include <cstdlib>
@@ -200,13 +199,6 @@ void open_preview(const char *path, const char *name, uint32_t time) {
 
 namespace {
 
-    /// Écran bleu « Out of heap memory » du 25/11, juste après un envoi de PrusaSlicer : les caches de l'interface ne
-    /// prennent le tas ni pendant un transfert réseau (TLS de Connect, PrusaLink, fichier qui s'écrit), ni s'il n'en
-    /// resterait pas heap_reserve. Prusa dimensionne son réseau pour son tas d'origine (~76 Ko libres) ; le TLS de Connect
-    /// (poignée de main, certificats) et un transfert en prennent une vingtaine de Ko, plus les fichiers ouverts (~1 Ko
-    /// chacun, pris sans repli) : 32 Ko leur restent toujours.
-    constexpr size_t heap_reserve = 32 * 1024;
-
     using file_list::usb_changes;
     using file_list::usb_mount;
 
@@ -219,63 +211,7 @@ namespace {
     /// Titre « Fichiers 5-8/23 » (position dans la liste), gardé tant que l'en-tête le montre
     std::array<char, 40> title_text;
 
-    // Fenêtre du dossier, pour ce que la liste gardée (file_list) n'a pas : au-delà de ses entrées, ou un sous-dossier. Lue par
-    // tranches (22/12 : 50 à 94 ms pour 200 fichiers, estimé) : la page montrée a ses propres entrées (ScreenFiles::page_view) et
-    // reste jusqu'à la fin. Gardée tant que la grille est dans la pile des écrans (P-05). Sans place au tas, la page seule : le
-    // dossier est relu à chaque rangée.
-    file_list::Window::Ptr window;
-    uint16_t window_mount = 0; ///< montage de la clé lue dans window
-    bool window_busy = false; ///< lecture en cours
-    uint32_t window_start_ms = 0;
-    std::optional<usb_ahead::Scope> window_ahead; ///< le temps de cette lecture
-
-    constexpr auto by_date = FileSort::SortPolicy::BY_CRMOD_DATETIME;
-    constexpr uint32_t folder_slice_us = 5000; ///< et la demande à la clé en cours : ~10 ms
-
     constexpr int32_t list_pause_ms = 120; ///< après un geste, avant de montrer une liste qui a changé
-
-    void release_window() {
-        window_ahead.reset();
-        window_busy = false;
-        window.reset();
-    }
-
-    /// 24 entrées (~5 Ko : une lecture toutes les 10 rangées), sinon 8
-    void take_window() {
-        release_window();
-        window = file_list::Window::take(24, heap_reserve, 8, 24 * 1024);
-    }
-
-    void start_window() {
-        window_start_ms = ticks_ms();
-        window_ahead.emplace();
-        window_busy = true;
-    }
-
-    /// Une tranche de la lecture en cours
-    LazyDirViewBase::Step read_window() {
-        const uint32_t start_us = ticks_us();
-        LazyDirViewBase::Step step;
-        do {
-            step = window->step();
-        } while (step == LazyDirViewBase::Step::more && ticks_us() - start_us < folder_slice_us);
-        if (step != LazyDirViewBase::Step::more) {
-            window_ahead.reset();
-            window_busy = false;
-            perf::note(perf::Step::folder, window_start_ms, uint32_t(ticks_diff(ticks_ms(), window_start_ms)) * 1000, {});
-        }
-        return step;
-    }
-
-    /// Remplit view avec les entrées de la liste gardée à partir de start
-    void from_list(LazyDirViewBase &view, int start) {
-        view.restore("/usb", by_date, file_list::total() + 1, start);
-        for (int i = 0; i < view.WindowSize(); ++i) {
-            if (const auto item = file_list::at(start + i)) {
-                view.put(i, file_list::entry(*item));
-            }
-        }
-    }
 
     /// Rendu au tas quand ni la grille ni son « Avant l'impression » ne sont plus dans la pile des écrans
     void close_caches() {
@@ -287,7 +223,7 @@ namespace {
 } // namespace
 
 void release_file_caches() {
-    release_window();
+    FolderPage::release();
 }
 
 std::optional<FileInfo> cached_file_info(const char *path) {
@@ -416,8 +352,8 @@ ScreenFiles::~ScreenFiles() {
     thumb_prep::want({});
     // Mesure : la plus longue attente de l'interface depuis la page complète (défilements, lecture d'avance)
     perf::note(perf::Step::stall, shown_ms, perf::take_longest_gap_us(), {});
-    if (window_busy) {
-        release_window();
+    if (folder.busy()) {
+        FolderPage::release();
     }
     close_caches();
     if (instance == this) {
@@ -451,130 +387,16 @@ int ScreenFiles::cards_of(int entries) const {
 }
 
 int ScreenFiles::item_count() const {
-    return cards_of(page_view.TotalFilesCount());
-}
-
-bool ScreenFiles::listed() const {
-    return !in_subfolder() && file_list::state() == file_list::State::ready;
-}
-
-int ScreenFiles::entries() const {
-    return listed() ? file_list::total() + 1 : window ? window->TotalFilesCount()
-                                                      : page_view.TotalFilesCount();
-}
-
-std::optional<FileSort::EntryRef> ScreenFiles::entry(int n) const {
-    if (n < 0 || n > entries() - 2) {
-        return std::nullopt;
-    }
-    if (const int i = n - page_view.window_offset(); i >= 0 && i < page_view.VisibleFilesCount()) {
-        return page_view.entry_at(i);
-    }
-    if (listed() && n < file_list::kept()) {
-        return file_list::entry(*file_list::at(n));
-    }
-    if (window && !window_busy && n >= window->window_offset() && n < window->window_offset() + window->VisibleFilesCount()) {
-        return window->entry_at(n - window->window_offset());
-    }
-    return std::nullopt;
-}
-
-ScreenFiles::Folder ScreenFiles::open_folder() {
-    using Step = LazyDirViewBase::Step;
-    if (!marlin_vars().media_inserted) {
-        page_view.restore(dir.data(), by_date, 1, -1);
-        return Folder::ready;
-    }
-    if (!in_subfolder()) {
-        // Déjà lue le plus souvent ; d'avant un envoi : montrée, et relue aux LOOP suivants
-        list_wanted = file_list::read_for(file_list::first_draw_ms);
-        if (file_list::state() == file_list::State::ready) {
-            return Folder::ready;
-        }
-        if (list_wanted) {
-            return Folder::reading;
-        }
-        if (file_list::state() == file_list::State::error) {
-            return Folder::unreadable;
-        }
-    } else {
-        if (window) {
-            return Folder::ready; // P-05 : au retour d'« Avant l'impression »
-        }
-        take_window();
-        if (window) {
-            start_window();
-            window->begin(dir.data(), by_date);
-            window_mount = usb_mount(); // après l'ouverture : elle monte la clé
-            Step step;
-            do {
-                step = read_window();
-            } while (step == Step::more && ticks_diff(ticks_ms(), window_start_ms) < file_list::first_draw_ms);
-            if (step == Step::error) {
-                release_window();
-            }
-            return step == Step::more ? Folder::reading : step == Step::done ? Folder::ready
-                                                                             : Folder::unreadable;
-        }
-    }
-    // Tas serré, ou envoi en cours : la page seule, lue d'un bloc
-    const usb_ahead::Scope ahead;
-    page_view.begin(dir.data(), by_date);
-    Step step;
-    while ((step = page_view.step()) == Step::more) {
-    }
-    return step == Step::done ? Folder::ready : Folder::unreadable;
+    return cards_of(folder.page().TotalFilesCount());
 }
 
 bool ScreenFiles::page_at(int new_first) {
-    // Entrées numérotées -1 (« .. ») à total - 2 ; à la racine, « .. » ne s'affiche pas. Près de la fin, la page garde sa fenêtre
-    // pleine, comme LazyDirView : on décale alors l'index dans la page.
-    const bool list = listed();
-    const int total = entries();
-    const int wanted = new_first - (in_subfolder() ? 1 : 0);
-    const int start = std::min(wanted, std::max(total - int(tiles_count) - 1, -1));
-    if (list && std::min(start + int(tiles_count), total - 1) <= file_list::kept()) {
-        from_list(page_view, start);
-        return true;
-    }
-    if (list && !window) {
-        take_window();
-        if (window) {
-            window_mount = usb_mount();
-            if (const int skip = file_list::kept() - window->WindowSize(); skip >= 0) {
-                from_list(*window, skip);
-            } else {
-                start_window();
-                window->begin(dir.data(), by_date);
-            }
-        } else if (page_view.TotalFilesCount() != total) {
-            from_list(page_view, file_list::kept() - tiles_count);
-        }
-    }
-    if (window_busy) {
-        return false;
-    }
-    if (!window) {
-        const usb_ahead::Scope ahead;
-        page_view.set_window_offset(grid::window_start(total, tiles_count, page_view.window_offset(), wanted, tiles_count));
-        return true;
-    }
-    const int from = window->window_offset();
-    if (const int target = grid::window_start(total, window->WindowSize(), from, wanted, tiles_count); target != from) {
-        start_window();
-        window->begin_move(target - from);
-        return false;
-    }
-    page_view.restore(dir.data(), by_date, total, start);
-    for (int i = 0; i < page_view.VisibleFilesCount(); ++i) {
-        page_view.put(i, window->entry_at(start - from + i));
-    }
-    return true;
+    return folder.show(new_first - (in_subfolder() ? 1 : 0)); // à la racine, « .. » ne s'affiche pas
 }
 
 void ScreenFiles::show_aim() {
     const bool waited = model.reading;
-    const int new_first = grid::clamp_first(cards_of(entries()), cols, rows, aim.first >= 0 ? aim.first : first);
+    const int new_first = grid::clamp_first(cards_of(folder.total()), cols, rows, aim.first >= 0 ? aim.first : first);
     aim.first = new_first;
     if (!page_at(new_first)) {
         return; // la suite du dossier se lit
@@ -590,18 +412,16 @@ void ScreenFiles::show_aim() {
 }
 
 bool ScreenFiles::follow_folder() {
-    using Step = LazyDirViewBase::Step;
-    if (window_busy) {
-        switch (read_window()) {
-        case Step::more:
+    if (folder.busy()) {
+        switch (folder.read()) {
+        case FolderPage::Step::more:
             break;
-        case Step::done:
+        case FolderPage::Step::done:
             if (model.reading || aim.first >= 0) {
                 show_aim();
             }
             break;
-        case Step::error:
-            release_window();
+        case FolderPage::Step::error:
             aim.first = -1; // la page montrée reste
             if (model.reading) {
                 model.reading = false;
@@ -641,18 +461,15 @@ void ScreenFiles::load(bool reuse) {
         first = 0;
         depth = 0;
     }
-    // P-05 : la fenêtre gardée montre encore ce dossier si la clé est la même et que le réseau n'y a rien changé
-    if (!reuse || window_busy || window_mount != usb_mount() || folder_changes != usb_changes()) {
-        release_window();
-    }
     folder_changes = usb_changes();
-    const Folder folder = open_folder();
+    const FolderPage::State state = folder.open(dir.data(), reuse);
+    list_wanted = state == FolderPage::State::reading || folder.listed();
     list_seen = file_list::version();
-    model.reading = folder == Folder::reading;
-    model.unreadable = folder == Folder::unreadable;
+    model.reading = state == FolderPage::State::reading;
+    model.unreadable = state == FolderPage::State::unreadable;
     aim = { first, 0 };
-    if (folder == Folder::ready) {
-        aim.first = grid::clamp_first(cards_of(entries()), cols, rows, first);
+    if (state == FolderPage::State::ready) {
+        aim.first = grid::clamp_first(cards_of(folder.total()), cols, rows, first);
         if (page_at(aim.first)) {
             first = aim.first;
             aim.first = -1;
@@ -661,7 +478,7 @@ void ScreenFiles::load(bool reuse) {
         }
     }
     if (model.reading || model.unreadable) {
-        page_view.restore(dir.data(), by_date, 1, -1); // « Retour » seul, et ce qui se passe
+        folder.show_none(); // « Retour » seul, et ce qui se passe
         first = 0;
     }
     fill();
@@ -679,9 +496,9 @@ void ScreenFiles::fill() {
     shown_ms = ticks_ms();
 
     const int count = item_count();
-    const int last = page_view.TotalFilesCount() - 2;
+    const int last = folder.page().TotalFilesCount() - 2;
     const int wanted = first - (in_subfolder() ? 1 : 0);
-    const int start = page_view.window_offset();
+    const int start = folder.page().window_offset();
     for (FileTile &t : tiles) {
         const int entry = wanted + t.index;
         FileTile::Kind kind = FileTile::Kind::none;
@@ -689,7 +506,7 @@ void ScreenFiles::fill() {
         if (entry <= last) {
             index = entry - start;
             kind = entry < 0 ? FileTile::Kind::up
-                             : (page_view.display_name_at(index).second == FileSort::EntryType::DIR ? FileTile::Kind::folder : FileTile::Kind::file);
+                             : (folder.page().display_name_at(index).second == FileSort::EntryType::DIR ? FileTile::Kind::folder : FileTile::Kind::file);
         }
         t.set(kind, index);
     }
@@ -759,7 +576,7 @@ void ScreenFiles::update_title() {
 }
 
 bool ScreenFiles::path_at(uint8_t index_in_view, std::span<char> out) const {
-    const int n = snprintf(out.data(), out.size(), "%s/%s", dir.data(), page_view.canonical_name_at(index_in_view).first);
+    const int n = snprintf(out.data(), out.size(), "%s/%s", dir.data(), folder.page().canonical_name_at(index_in_view).first);
     return n > 0 && size_t(n) < out.size();
 }
 
@@ -768,7 +585,7 @@ bool ScreenFiles::entry_path(const FileTile &t, std::span<char> out) const {
 }
 
 const char *ScreenFiles::display_name(const FileTile &t) const {
-    return page_view.display_name_at(t.view_index).first;
+    return folder.page().display_name_at(t.view_index).first;
 }
 
 void ScreenFiles::show(const FileTile &t, const FileInfo &info) {
@@ -801,7 +618,7 @@ void ScreenFiles::open(const FileTile &t) {
     switch (t.kind) {
     case FileTile::Kind::file:
         if (entry_path(t, path)) {
-            open_preview(path.data(), display_name(t), uint32_t(page_view.time_at(t.view_index))); // P-05 : le nom long connu, pas relu sur la clé
+            open_preview(path.data(), display_name(t), uint32_t(folder.page().time_at(t.view_index))); // P-05 : le nom long connu, pas relu sur la clé
         }
         break;
     case FileTile::Kind::folder:
@@ -857,7 +674,7 @@ void ScreenFiles::show_file(const FileTile &t) {
     std::array<char, filename_defs::path_buffer_size> path;
     FileInfo info;
     if (t.kind == FileTile::Kind::file && entry_path(t, path)) {
-        thumbs[t.index].show(path.data(), uint32_t(page_view.time_at(t.view_index)), &info);
+        thumbs[t.index].show(path.data(), uint32_t(folder.page().time_at(t.view_index)), &info);
     } else {
         thumbs[t.index].hide();
     }
@@ -871,7 +688,7 @@ void ScreenFiles::want_images() {
     size_t n = 0, used = 0;
     const auto want = [&](int n_entry) {
         const std::span<char> room = std::span(paths).subspan(used);
-        const auto e = entry(n_entry);
+        const auto e = folder.entry(n_entry);
         if (!e || e->type != FileSort::EntryType::FILE || size_t(snprintf(room.data(), room.size(), "%s/%s", dir.data(), e->canonical)) >= room.size()) {
             return;
         }
@@ -882,14 +699,14 @@ void ScreenFiles::want_images() {
     for (const bool first_pass : { true, false }) {
         for (const FileTile &t : tiles) {
             if (thumbs[t.index].absent() && (&t == focused) == first_pass) {
-                want(page_view.window_offset() + t.view_index);
+                want(folder.page().window_offset() + t.view_index);
             }
         }
     }
     const FileTile &last = tiles[tiles_count - 1];
     if (last.kind != FileTile::Kind::none) { // la page est pleine : il y a peut-être une suite
         for (uint8_t i = 1; i <= tiles_count; ++i) {
-            want(page_view.window_offset() + last.view_index + i);
+            want(folder.page().window_offset() + last.view_index + i);
         }
     }
     thumb_prep::want(std::span(wants).first(n));
@@ -980,7 +797,7 @@ bool ScreenFiles::idle_upkeep() {
         return false;
     }
     // P-08 : un fichier envoyé ou effacé par le réseau : le dossier est relu ; la racine l'est par file_list (follow_folder)
-    if (folder_changes != usb_changes() && !listed()) {
+    if (folder_changes != usb_changes() && !folder.listed()) {
         load();
         return true;
     }

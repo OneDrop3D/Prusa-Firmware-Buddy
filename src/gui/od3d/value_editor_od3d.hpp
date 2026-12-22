@@ -18,7 +18,7 @@ class IWindowMenuItem;
 
 namespace od3d {
 
-/// Molette : un pas par cran, clic = OK, appui long = Annuler. Toucher : -, + (gardés appuyés : la valeur défile), la barre (valeur sous le doigt, qui peut
+/// Molette : un pas par cran, clic = OK, appui long = Annuler. Toucher : -, + (gardés appuyés : la valeur défile, sauf si apply l'applique à chaque pas), la barre (valeur sous le doigt, qui peut
 /// glisser), Annuler, OK ; au-dessus de la feuille ou glisser hors de la barre = Annuler. La valeur reste toujours dans
 /// les limites : OK est toujours possible (le clavier numérique de Prusa, qu'il remplace pour toutes les valeurs WiSpin,
 /// bloquait, BUG-6). Quand la valeur change, seules la rangée des chiffres et la barre sont recomposées.

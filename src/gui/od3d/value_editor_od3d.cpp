@@ -103,7 +103,7 @@ void ValueEditor::windowEvent(window_t *sender, GUI_event_t event, void *param) 
             if (pressed != model.pressed) {
                 next_ms = now + 500;
                 repeats = 0;
-            } else if (ticks_diff(now, next_ms) >= 0) {
+            } else if (!apply && ticks_diff(now, next_ms) >= 0) { // appliquée à chaque pas (le stylo descend) : un toucher, un pas
                 next_ms = now + 100;
                 repeats = uint8_t(std::min(repeats + 1, 20));
                 step((pressed == value_sheet::key_plus ? 1 : -1) * (repeats == 20 ? 5 : 1), true); // sans son : en butée, il sonnerait sans fin

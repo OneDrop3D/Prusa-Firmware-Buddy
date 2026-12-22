@@ -318,7 +318,7 @@ constexpr Rect16 sheet_above(SheetSize s) {
 }
 
 struct SheetSpec {
-    Tone tone = Tone::neutral; ///< le repère du titre : warning (question), danger (échec), ok, neutral (information)
+    Tone tone = Tone::neutral; ///< le repère du titre : warning (question), danger (échec), ok ; neutral : pas de repère, titre au bord
     Text title {};
     Text text {}; ///< lignes séparées par '\n' : la 1re en texte, les suivantes en texte doux
     bool busy = false; ///< une opération en cours : l'anneau à la place du repère

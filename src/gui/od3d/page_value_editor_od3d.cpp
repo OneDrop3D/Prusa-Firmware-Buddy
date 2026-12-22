@@ -9,11 +9,23 @@ static_assert(value_sheet::track().Top() > value_sheet::keys().Bottom() && value
     "un toucher sur les touches ou les boutons ne règle pas la barre");
 static_assert(value_sheet::digits().Width() >= 10 * style::char_w(style::font_hero), "10 chiffres tiennent en grand");
 
+namespace {
+    /// « - » ou « + » en traits de 16 px (la lettre de la police en faisait 6, illisible à bout de bras)
+    void key_button(ui::Canvas &c, Rect16 r, bool plus, ui::State st) {
+        ui::button(c, r, { .look = ui::Look::raised, .disc = true }, st);
+        const Color fg = ui::skin(ui::Look::raised, st, c.ground()).fg;
+        c.fill(layout::centered(r, style::icon, style::border_w), fg);
+        if (plus) {
+            c.fill(layout::centered(r, style::border_w, style::icon), fg);
+        }
+    }
+} // namespace
+
 void draw_value_editor(ui::Canvas &c, const ValueModel &m) {
     using value_sheet::size;
     ui::sheet(c, size, { .tone = style::Tone::neutral, .title = m.label });
-    ui::button(c, value_sheet::minus(), { .label = ui::raw("-"), .look = ui::Look::raised, .disc = true, .font = style::font_value }, ui::state(m.pressed, value_sheet::key_minus, m.can_lower));
-    ui::button(c, value_sheet::plus(), { .label = ui::raw("+"), .look = ui::Look::raised, .disc = true, .font = style::font_value }, ui::state(m.pressed, value_sheet::key_plus, m.can_raise));
+    key_button(c, value_sheet::minus(), false, ui::state(m.pressed, value_sheet::key_minus, m.can_lower));
+    key_button(c, value_sheet::plus(), true, ui::state(m.pressed, value_sheet::key_plus, m.can_raise));
 
     // Chiffres en grand, l'unité calée sur leur haut ; trop long pour le grand : tout en font_value. Valeur spéciale :
     // son texte seul, au milieu
@@ -38,6 +50,8 @@ void draw_value_editor(ui::Canvas &c, const ValueModel &m) {
     }
 
     ui::bar(c, value_sheet::bar(), uint8_t(std::min<int>(m.permille, 1000) / 10));
+    ui::label(c, value_sheet::limits(), ui::raw(m.low.data()), style::font_body, style::text_muted);
+    ui::label(c, value_sheet::limits(), ui::raw(m.high.data()), style::font_body, style::text_muted, Align_t::RightCenter());
     ui::button(c, value_sheet::cancel(), { .label = ui::tr(N_("Cancel")), .look = ui::Look::outline }, ui::state(m.pressed, value_sheet::key_cancel));
     ui::button(c, value_sheet::ok(), { .label = ui::tr(N_("OK")), .look = ui::Look::primary }, ui::state(m.pressed, value_sheet::key_ok));
 }

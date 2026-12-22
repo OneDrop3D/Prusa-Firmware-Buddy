@@ -249,6 +249,8 @@ SheetExample example_value(bool at_min) {
     s.value.label = ui::raw("D\xC3\xA9lai");
     s.value.unit = ui::raw("min");
     set(s.value.digits, at_min ? "1" : "30");
+    set(s.value.low, "1");
+    set(s.value.high, "120");
     s.value.permille = at_min ? 0 : 250;
     s.value.can_lower = !at_min;
     return s;
@@ -258,6 +260,8 @@ SheetExample example_value_special() {
     SheetExample s { .under = example_sleep() };
     s.value.label = ui::raw("Temp\xC3\xA9rature de la buse");
     s.value.unit = ui::raw("Arr\xC3\xAAt");
+    set(s.value.low, "30");
+    set(s.value.high, "290");
     s.value.can_lower = false;
     return s;
 }

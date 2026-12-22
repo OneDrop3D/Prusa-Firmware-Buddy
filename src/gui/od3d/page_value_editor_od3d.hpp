@@ -19,6 +19,7 @@ struct ValueModel {
     ui::Text label {}; ///< le nom de la valeur (la 1re ligne du libellé de la ligne de liste)
     ui::Text unit {}; ///< après les chiffres ; une valeur spéciale (« Arrêt ») : seule, au milieu
     std::array<char, 12> digits {}; ///< « 215 », « 0.40 » ; vide : valeur spéciale
+    std::array<char, 12> low {}, high {}; ///< les limites, sous les bouts de la barre
     uint16_t permille = 0; ///< position sur la barre, de 0 à 1000
     bool can_lower = true, can_raise = true; ///< « - » et « + » : inactifs en butée
     uint8_t pressed = ui::no_focus; ///< la touche sous le doigt (value_sheet::key), éclairée
@@ -49,8 +50,12 @@ namespace value_sheet {
     constexpr Rect16 track() {
         return layout::below(middle(), style::line_h(style::font_hero));
     }
+    /// La ligne des limites, au bas de la bande
+    constexpr Rect16 limits() {
+        return layout::bottom(track(), style::line_h(style::font_body));
+    }
     constexpr Rect16 bar() {
-        return layout::centered(track(), track().Width(), style::h_bar);
+        return layout::centered(layout::above(track(), limits().Height(), 0), track().Width(), style::h_bar);
     }
     /// L'action principale en bas à gauche (STYLE.md § 6) : « OK », puis « Annuler »
     constexpr Rect16 ok() {

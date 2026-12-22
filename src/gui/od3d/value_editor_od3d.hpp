@@ -11,6 +11,7 @@
 #include <array>
 #include <numeric_input_config.hpp>
 #include <optional>
+#include <span>
 
 class IWindowMenu;
 class IWindowMenuItem;
@@ -47,6 +48,7 @@ private:
     void follow_finger(); ///< LOOP : la valeur suit le doigt posé sur la barre
     float fraction() const; ///< position sur la barre, 0 à 1
     void show(); ///< la valeur dans le modèle de la feuille
+    void print(std::span<char> out, float v) const; ///< ses chiffres, avec leur signe s'il peut être négatif
 
     const NumericInputConfig &config;
     float value;

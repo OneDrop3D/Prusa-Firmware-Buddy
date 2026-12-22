@@ -881,8 +881,9 @@ void sheet(Canvas &c, SheetSize size, const SheetSpec &spec) {
     c.round(r, style::radius, style::surface, 255, MIC_TOP_LEFT | MIC_TOP_RIGHT);
     const Rect16 handle(r.Left() + (r.Width() - handle_w) / 2, r.Top() + handle_dy, handle_w, handle_h);
     c.round(handle, style::pill(handle.Height()), style::handle);
-    const Rect16 title = sheet_title(size);
-    if (!spec.title.empty()) { // sans titre (fiche d'une bobine, qui a sa tête) : pas de repère
+    const bool marked = spec.busy || spec.tone != Tone::neutral;
+    const Rect16 title = marked ? sheet_title(size) : layout::top(sheet_inner(size), style::line_h(style::font_title));
+    if (!spec.title.empty() && marked) { // sans titre (fiche d'une bobine, qui a sa tête) : pas de repère
         const Rect16 mark = sheet_mark(size);
         if (spec.busy) {
             spinner(c, mark, spec.spin, spec.percent);

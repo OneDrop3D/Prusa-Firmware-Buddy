@@ -64,20 +64,26 @@ ValueEditor::ValueEditor(const string_view_utf8 &label, float value, const Numer
     // Le nom seul : les libellés des listes G ont souvent une 2e ligne d'explication (« Pas\nBaisse à chaque palier ») ;
     // la feuille n'en montre que la 1re ligne
     model.label = ui::of(label);
+    print(model.low, config.min_value);
+    print(model.high, config.max_value);
     show();
+}
+
+void ValueEditor::print(std::span<char> out, float v) const {
+    // Une valeur qui peut être négative montre son signe (« +0.10 » : le sens d'un décalage, comme le bloc qui l'ouvre)
+    const bool signed_value = config.min_value < 0;
+    if (config.max_decimal_places == 0) {
+        snprintf(out.data(), out.size(), signed_value ? "%+ld" : "%ld", std::lround(v));
+    } else {
+        snprintf(out.data(), out.size(), signed_value ? "%+.*f" : "%.*f", config.max_decimal_places, static_cast<double>(v));
+    }
 }
 
 void ValueEditor::show() {
     const bool special = config.special_value == value;
     model.digits[0] = '\0';
     if (!special) {
-        // Une valeur qui peut être négative montre son signe (« +0.10 » : le sens d'un décalage, comme le bloc qui l'ouvre)
-        const bool signed_value = config.min_value < 0;
-        if (config.max_decimal_places == 0) {
-            snprintf(model.digits.data(), model.digits.size(), signed_value ? "%+ld" : "%ld", std::lround(value));
-        } else {
-            snprintf(model.digits.data(), model.digits.size(), signed_value ? "%+.*f" : "%.*f", config.max_decimal_places, static_cast<double>(value));
-        }
+        print(model.digits, value);
     }
     model.unit = special ? ui::of(_(config.special_value_str)) : unit ? ui::raw(unit)
                                                                        : ui::of(config.unit_str());

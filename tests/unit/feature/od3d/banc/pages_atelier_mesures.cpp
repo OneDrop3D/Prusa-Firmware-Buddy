@@ -14,6 +14,10 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <cstdio>
+#include <vector>
+
 using namespace od3d;
 
 namespace {
@@ -235,6 +239,96 @@ void motors_page(ui::Canvas &c, const PanelsModel &m) {
     whole(c, m, draw_panels);
 }
 
+// ---- Listes : réglages du MMU, tube, filaments, matière à charger (les textes des menus, au même rendu que menu_od3d.cpp) ----
+
+struct List {
+    ui::Chrome chrome;
+    std::vector<ui::ListItem> items;
+    int first = 0, focus = -1;
+    Rect16 rect = layout::list;
+
+    static void item_at(const void *ctx, uint8_t place, ui::ListItem &out) {
+        const List &l = *static_cast<const List *>(ctx);
+        const int i = l.first + place;
+        const auto title = [&l](int k) { return k < 0 || k >= int(l.items.size()) || l.items[k].kind != ui::ListItem::Kind::row; };
+        out = l.items[i];
+        out.edge = ui::Edge(uint8_t(place == 0 || title(i - 1) ? ui::Edge::first : ui::Edge::middle) | uint8_t(title(i + 1) ? ui::Edge::last : ui::Edge::middle));
+        out.state.focused = i == l.focus;
+    }
+};
+
+ui::ListItem section(const char *msgid) {
+    return { .kind = ui::ListItem::Kind::section, .row = { .label = ui::tr(msgid) } };
+}
+
+ui::ListItem line(const img::Resource *icon, ui::Text label, ui::Accessory accessory = ui::Accessory::chevron, const char *value = nullptr) {
+    return { .kind = ui::ListItem::Kind::row, .row = { .icon = icon, .tile = style::tile_filament, .label = label, .value = value ? ui::raw(value) : ui::Text {}, .accessory = accessory } };
+}
+
+void list_page(ui::Canvas &c, const List &l) {
+    c.background(ui::Ground::page);
+    const int16_t pitch = layout::row_pitch(int(l.items.size()), l.rect.Height());
+    const int shown = l.rect.Height() / pitch;
+    ui::list(c, { .rect = l.rect, .pitch = pitch, .places = uint8_t(std::min<int>(int(l.items.size()) - l.first, shown + 1)), .count = int(l.items.size()), .first = l.first, .shown = shown, .item = List::item_at, .ctx = &l });
+    ui::header(c, l.chrome);
+    ui::tab_bar(c, l.chrome);
+}
+
+List example_mmu_settings(bool end) {
+    using A = ui::Accessory;
+    List l { .chrome = chrome_of(ui::tr(N_("MMU settings"))) };
+    l.items = { line(&img::arrow_left_16x16, ui::tr(N_("Return")), A::none), section(N_("Operation")), line(&img::spool_16x16, ui::raw("MMU"), A::toggle_on), line(&img::spool_16x16, ui::tr(N_("Cutter")), A::toggle_off),
+        line(&img::spool_16x16, ui::tr(N_("Spool Join"))), line(&img::spool_16x16, ui::tr(N_("Stealth Mode")), A::toggle_off),
+        section(N_("Tube and speed")), line(&img::metrics_16x16, ui::tr(N_("Front PTFE Length")), A::none, "341 mm"), line(&img::spool_16x16, ui::tr(N_("Measure automatically\nWith a preloaded spool"))),
+        line(&img::speed_16x16, ui::raw("Vitesse MMU\n115 mm/s, mesur\xC3\xA9" "e")), line(&img::selftest_16x16, ui::tr(N_("Rub test\nFinds where the filament rubs"))),
+        section(N_("Update")), line(&img::spool_16x16, ui::tr(N_("Update the MMU via the front USB\nMMU micro-USB into the front port"))), line(&img::spool_16x16, ui::tr(N_("Update the MMU from a computer\nThe printer stops talking to it"))) };
+    l.first = end ? 8 : 0;
+    l.focus = end ? 12 : 2;
+    return l;
+}
+
+List example_tube() {
+    List l { .chrome = chrome_of(ui::tr(N_("MMU tube"))) };
+    static char result[96];
+    std::snprintf(result, sizeof(result), "Derni\xC3\xA8re mesure\nFilament dans l'extrudeur : d\xC3\xA9" "chargez-le");
+    l.items = { line(&img::arrow_left_16x16, ui::tr(N_("Return")), ui::Accessory::none), line(&img::metrics_16x16, ui::tr(N_("Front PTFE Length")), ui::Accessory::none, "341 mm"),
+        line(&img::warning_16x16, ui::raw(result), ui::Accessory::none), line(&img::wizard_16x16, ui::tr(N_("Measure the tube\nThe MMU loads the spool twice")), ui::Accessory::none) };
+    l.focus = 3;
+    return l;
+}
+
+/// load : le choix de la matière à charger (écran de préchauffage), sinon Réglages › Filaments
+List example_filaments(bool load) {
+    List l { .chrome = chrome_of(ui::tr(load ? N_("Material to load") : N_("Filaments")), load ? ui::no_tab : uint8_t(3)) };
+    const ui::Accessory a = load ? ui::Accessory::none : ui::Accessory::chevron;
+    l.items = { line(&img::arrow_left_16x16, ui::tr(N_("Return")), ui::Accessory::none) };
+    if (!load) {
+        l.items.push_back(section(N_("Materials")));
+    }
+    static constexpr const char *full[] = { "PLA \xC2\xB7 modifi\xC3\xA9\nBuse 215\xC2\xB0 \xC2\xB7 plateau 60\xC2\xB0 \xC2\xB7 chambre 20\xC2\xB0", "PETG\nBuse 230\xC2\xB0 \xC2\xB7 plateau 85\xC2\xB0", "ASA\nBuse 260\xC2\xB0 \xC2\xB7 plateau 100\xC2\xB0 \xC2\xB7 chambre 45\xC2\xB0" };
+    static constexpr const char *brief[] = { "PLA\nBuse 215\xC2\xB0 \xC2\xB7 plateau 60\xC2\xB0", "PETG\nBuse 230\xC2\xB0 \xC2\xB7 plateau 85\xC2\xB0", "ASA\nBuse 260\xC2\xB0 \xC2\xB7 plateau 100\xC2\xB0" };
+    for (int i = 0; i < 3; ++i) {
+        l.items.push_back(line(&img::spool_16x16, ui::raw(load ? brief[i] : full[i]), a));
+    }
+    if (load) {
+        l.items.push_back(line(&img::settings_16x16, ui::tr(N_("Custom\nYou choose the temperatures")), a));
+        l.items.push_back(line(&img::settings_16x16, ui::tr(N_("Show All\nHidden materials too")), a));
+        l.rect = layout::list_tall;
+    }
+    l.focus = 2;
+    return l;
+}
+
+List example_preset() {
+    List l { .chrome = chrome_of(ui::raw("Filament PLA"), 3) };
+    using A = ui::Accessory;
+    l.items = { line(&img::arrow_left_16x16, ui::tr(N_("Return")), A::none), section(N_("Nozzle")), line(&img::nozzle_16x16, ui::raw("Buse\nmodifi\xC3\xA9 \xC2\xB7 Prusa 215\xC2\xB0" "C"), A::none, "220\xC2\xB0" "C"),
+        line(&img::print_16x16, ui::tr(N_("Nozzle has priority\nOff: the file decides")), A::toggle_on), section(N_("Bed")), line(&img::print_16x16, ui::tr(N_("Bed has priority\nOff: the file decides")), A::toggle_off),
+        line(&img::print_16x16, ui::tr(N_("Chamber has priority\nOff: the file decides")), A::toggle_off) };
+    l.focus = 3;
+    return l;
+}
+
 void speed_page(ui::Canvas &c, const MmuSpeedModel &m) {
     whole(c, m, draw_mmu_speed);
 }
@@ -260,4 +354,10 @@ TEST_CASE("od3d banc: workshop measures (T106)") {
     banc::page("mmu-usb", usb_page, example_usb(false, false));
     banc::page("mmu-usb-avant", usb_page, example_usb(true, false));
     banc::page("mmu-usb-ecriture", usb_page, example_usb(true, true));
+    banc::page("mmu-reglages", list_page, example_mmu_settings(false));
+    banc::page("mmu-reglages-bas", list_page, example_mmu_settings(true));
+    banc::page("mmu-tube", list_page, example_tube());
+    banc::page("filaments", list_page, example_filaments(false));
+    banc::page("filament-pla", list_page, example_preset());
+    banc::page("matiere-a-charger", list_page, example_filaments(true));
 }

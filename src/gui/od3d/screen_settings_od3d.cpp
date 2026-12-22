@@ -101,6 +101,9 @@ bool MI_SPEED_LIMITS::on_item_selected(const OnItemSelectedArgs &args) {
         return false;
     }
     speed_limits::set_level(level);
+    if (level != speed_limits::Level::prusa && config_store().stealth_mode.get()) {
+        show_notice(_("Stealth mode keeps\nits own limits")); // le mode furtif passe avant le niveau (audit du 22/12, n° 131)
+    }
     return true;
 }
 #endif

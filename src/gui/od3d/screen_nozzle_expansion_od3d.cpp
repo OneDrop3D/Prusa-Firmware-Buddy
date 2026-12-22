@@ -246,6 +246,10 @@ void ScreenNozzleExpansion::show_info() {
         show_note(*this, model.foot, note_text, text, style::Tone::neutral, true, int8_t(shown_progress));
         return;
     }
+    if (shown_other) {
+        show_note(*this, model.foot, note_text, _("Another measurement is running."));
+        return;
+    }
     using ne::Status;
     // « Enregistrée pour cette buse » : pas pour une autre, montée depuis (audit du 22/12, n° 40)
     const Status status = shown_status == Status::saved && !relevant() ? Status::idle : shown_status;
@@ -296,7 +300,9 @@ void ScreenNozzleExpansion::update() {
         chart.Invalidate();
     }
 
-    if (new_revision || now_running != shown_running || pending != shown_pending || s != shown_status || progress != shown_progress) {
+    const bool other = measure_running();
+    if (new_revision || other != shown_other || now_running != shown_running || pending != shown_pending || s != shown_status || progress != shown_progress) {
+        shown_other = other;
         shown_running = now_running;
         shown_pending = pending;
         shown_status = s;
@@ -306,7 +312,7 @@ void ScreenNozzleExpansion::update() {
 
     const bool busy = now_running || pending;
     const bool idle = !now_running && !pending && !marlin_client::is_printing();
-    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !calibration_assistant_active()), N_("Start"), &img::print_16x16); // ECR-2 : accéléromètre peut-être sur la buse
+    show_action(*this, model.foot, action, busy, busy || (!marlin_client::is_printing() && !calibration_assistant_active() && !other), N_("Start"), &img::print_16x16); // ECR-2 : accéléromètre peut-être sur la buse
     enable_button(*this, model.foot, prusa_button, 1, idle && slope != comp::prusa_slope_mm_per_c, why_off(busy, ui::why::prusa_already));
     spin_note(*this, model.chrome, model.foot);
 }

@@ -41,11 +41,6 @@ namespace {
         return Slot::read(slot).loaded;
     }
 
-    /// Une mesure par la cellule de charge occupe l'imprimante (la nôtre ou celle du PA)
-    bool any_running() {
-        return calib::is_running() || pa::is_running();
-    }
-
 } // namespace
 
 void open_spool_calib(uint8_t slot) {
@@ -178,7 +173,7 @@ ScreenSpoolCalib::ScreenSpoolCalib(uint8_t slot, std::index_sequence<I...>)
     shown = calib::status();
     shown_running = calib::is_running();
     shown_runs = calib::run_count();
-    shown_pa_running = pa::is_running();
+    shown_other = measure_running();
     show_values();
     show_toggles();
     show_note();
@@ -257,7 +252,7 @@ void ScreenSpoolCalib::show_note() {
             text = _("Homing and moving...");
             break;
         }
-    } else if (shown_pa_running || shown_running) { // CALIB-24 : aussi celle d'un autre emplacement
+    } else if (shown_other) { // CALIB-24 : aussi celle d'un autre emplacement ; n° 111 : de tout autre écran
         text = _("Another measurement is running.");
     } else if (marlin_client::is_printing()) {
         text = _("Not while printing.");
@@ -292,9 +287,9 @@ void ScreenSpoolCalib::update() {
     }
     const calib::Status s = calib::status();
     const bool finished = runs != shown_runs || (shown_running && !running);
-    const bool pa_running = pa::is_running();
-    if (running != shown_running || pending != shown_pending || !(s == shown) || finished || pa_running != shown_pa_running) {
-        shown_pa_running = pa_running;
+    const bool other = measure_running();
+    if (running != shown_running || pending != shown_pending || !(s == shown) || finished || other != shown_other) {
+        shown_other = other;
         shown_running = running;
         shown_pending = pending;
         shown = s;
@@ -306,7 +301,7 @@ void ScreenSpoolCalib::update() {
     }
 
     const bool ours = (running && s.slot == slot) || pending; // CALIB-24 : « Annuler » n'arrête que la mesure de cet emplacement
-    const bool busy = running || pending || pa_running;
+    const bool busy = running || pending || other;
     const bool printing = marlin_client::is_printing();
     // ECR-2 : pas pendant l'assistant, l'accéléromètre peut être sur la buse
     const bool flexible = pa::flexible(slot); // audit du 22/12, n° 106 : refusé avant la question, pas après
@@ -345,7 +340,7 @@ void ScreenSpoolCalib::measure() {
     if (!confirm(question)) {
         return;
     }
-    if (any_running()) {
+    if (measure_running()) {
         return; // une autre mesure a démarré pendant la question
     }
     char gcode[24];

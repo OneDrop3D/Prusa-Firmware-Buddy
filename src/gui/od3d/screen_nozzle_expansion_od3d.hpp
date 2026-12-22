@@ -55,6 +55,7 @@ private:
     uint16_t runs_at_request = 0;
     uint16_t shown_revision = 0xffff;
     bool shown_running = false;
+    bool shown_other = false; ///< measure_running() : la nôtre ou une autre (n° 111)
     bool shown_pending = false;
     nozzle_expansion::Status shown_status = nozzle_expansion::Status::idle;
     uint8_t shown_progress = 0xff;

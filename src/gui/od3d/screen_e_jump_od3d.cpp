@@ -59,6 +59,7 @@ ScreenEJump::ScreenEJump(uint8_t slot)
     model.range = ui::raw(range_buf.data());
     shown = e_jump::status();
     shown_running = e_jump::is_running();
+    shown_other = measure_running();
     shown_runs = e_jump::run_count();
     show_note();
     update();
@@ -133,7 +134,7 @@ void ScreenEJump::show_note() {
     }
     string_view_utf8 text;
     style::Tone tone = style::Tone::neutral;
-    if (shown_running) {
+    if (shown_other) {
         text = _("Another measurement is running.");
     } else if (marlin_client::is_printing()) {
         text = _("Not while printing.");
@@ -191,7 +192,9 @@ void ScreenEJump::update() {
     }
     const e_jump::Status s = e_jump::status();
     const bool finished = runs != shown_runs || (shown_running && !running);
-    if (running != shown_running || pending != shown_pending || !(s == shown) || finished) {
+    const bool other = measure_running();
+    if (other != shown_other || running != shown_running || pending != shown_pending || !(s == shown) || finished) {
+        shown_other = other;
         shown_running = running;
         shown_pending = pending;
         shown = s;
@@ -210,7 +213,7 @@ void ScreenEJump::update() {
     const bool printing = marlin_client::is_printing();
     // ECR-2 : pas pendant l'assistant, l'accéléromètre peut être sur la buse
     const bool flexible = pa::flexible(slot); // audit du 22/12, n° 106 : « Démarrer » éteint, avec la raison
-    show_action(*this, model.foot, action, ours, ours || (!running && !printing && !flexible && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot))), N_("Start"), &img::print_16x16, why_off(running, flexible ? ui::why::flexible : ui::why::load_first));
+    show_action(*this, model.foot, action, ours, ours || (!other && !printing && !flexible && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot))), N_("Start"), &img::print_16x16, why_off(other, flexible ? ui::why::flexible : ui::why::load_first));
     enable_button(*this, model.foot, clear, 1, !running && !pending && e_jump::record(slot).has_jump(), running || pending ? ui::why::measuring : ui::why::prusa_already);
     spin_note(*this, model.chrome, model.foot);
 

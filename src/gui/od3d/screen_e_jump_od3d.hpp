@@ -45,6 +45,7 @@ private:
     bool pending = false; ///< M2000 envoyé, pas encore commencé
     uint16_t runs_at_request = 0;
     bool shown_running = false;
+    bool shown_other = false; ///< measure_running() : la nôtre ou une autre (n° 111)
     bool shown_pending = false;
     e_jump::Status shown {};
     uint16_t shown_runs = 0;

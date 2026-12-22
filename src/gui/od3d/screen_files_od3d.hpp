@@ -352,8 +352,8 @@ private:
     std::array<char, 8> layer {};
     std::array<char, 16> duration {};
     std::array<char, 24> amounts {};
-    std::array<std::array<char, 16>, PreviewModel::max_slots> slot_labels {};
-    std::array<std::array<char, 8>, PreviewModel::max_slots> slot_grams {};
+    std::array<std::array<char, 16>, print_info::max_tools> slot_labels {};
+    std::array<std::array<char, 8>, print_info::max_tools> slot_grams {};
     static constexpr int8_t fix_plate = -1, fix_none = -2; ///< sinon l'emplacement de la bobine
     std::array<int8_t, PreviewModel::max_alerts> alert_fix {};
     std::array<char, 224> alert_text {}; ///< les alertes, chacune terminée par '\0' ; fichier stylo (sans alerte) : les libellés des stylos, 28 octets chacun

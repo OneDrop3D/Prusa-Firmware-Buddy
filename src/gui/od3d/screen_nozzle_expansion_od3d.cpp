@@ -365,7 +365,7 @@ void ScreenNozzleExpansion::windowEvent(window_t *sender, GUI_event_t event, voi
             }
         } else if (tag == tag_foot + 2) {
             // CALIB-25 : la mesure (~10 min) et le maillage gardé sont perdus : la question d'abord, « Non » d'office
-            if (confirm(_("Go back to Prusa's value?\nThe measured expansion and the saved bed measurement will be lost."), style::Tone::danger, ui::tr(N_("Prusa value")), ui::tr(N_("Keep the measurement"))))) {
+            if (confirm(_("Go back to Prusa's value?\nThe measured expansion and the saved bed measurement will be lost."), style::Tone::danger, ui::tr(N_("Prusa value")), ui::tr(N_("Keep the measurement")))) {
                 gui_try_gcode_with_msg("M2003 R");
             }
         }

@@ -266,7 +266,7 @@ void ScreenEJump::windowEvent(window_t *sender, GUI_event_t event, void *param) 
             break;
         case tag_foot + 2:
             // NAV-21 : l'effacement se confirme, « Non » d'office, comme le PA et la température minimale
-            if (confirm(_("Go back to Prusa's value?\nThe acceleration measured for this spool will be lost."), style::Tone::danger, ui::tr(N_("Prusa value")), ui::tr(N_("Keep the measurement"))))) { // n° 42
+            if (confirm(_("Go back to Prusa's value?\nThe acceleration measured for this spool will be lost."), style::Tone::danger, ui::tr(N_("Prusa value")), ui::tr(N_("Keep the measurement")))) { // n° 42
                 e_jump::clear(slot); // F de Prusa au prochain changement d'outil ou de K
                 show_values();
             }

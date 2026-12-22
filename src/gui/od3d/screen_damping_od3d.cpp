@@ -343,7 +343,7 @@ void ScreenDamping::windowEvent(window_t *sender, GUI_event_t event, void *param
         } else if (tag == tag_foot + 2) {
             // CAL-5 : la mesure (4 min, accéléromètre à fixer) peut être perdue : la question d'abord, « Non » d'office.
             // Elle reste en mémoire jusqu'à l'arrêt : « ne sert plus », pas « oubliée » (audit du 22/12, n° 115)
-            if (confirm(_("Go back to Prusa's value?\nThe measured damping will no longer be used."), style::Tone::danger, ui::tr(N_("Prusa value")), ui::tr(N_("Keep the measurement"))))) {
+            if (confirm(_("Go back to Prusa's value?\nThe measured damping will no longer be used."), style::Tone::danger, ui::tr(N_("Prusa value")), ui::tr(N_("Keep the measurement")))) {
                 apply(false);
             }
         }

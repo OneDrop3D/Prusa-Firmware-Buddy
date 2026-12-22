@@ -125,7 +125,7 @@ TEST_CASE("notice: a reason never replaces an alert") {
     }
     SECTION("waiting under a failure: the reason is shown, the alert comes later") {
         h.now.band = Band::waiting;
-        CHECK(h.after(1'000).empty());
+        CHECK(h.after(2'000).empty());
         h.say("printer busy", true);
         CHECK(h.after(1'000) == "printer busy");
         h.now.band = Band::none;

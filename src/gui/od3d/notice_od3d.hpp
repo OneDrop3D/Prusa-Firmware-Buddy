@@ -19,8 +19,8 @@ class Notices {
 public:
     using Text = std::array<char, 48>; ///< deux lignes séparées par '\n' ; vide : rien
     static constexpr uint32_t show_ms = 8000;
-    static constexpr uint32_t turn_ms = 250; ///< au plus d'un tour de l'en-tête au suivant (100 ms) ; plus long : il n'était pas à l'écran
-    static constexpr uint32_t late_ms = 2000; ///< une raison restée ce temps sans être à l'écran n'y vient plus
+    static constexpr uint32_t turn_ms = 250; ///< compté au plus d'un tour de l'en-tête au suivant (100 ms) ; plus long : il n'était pas à l'écran
+    static constexpr uint32_t gone_ms = 1000; ///< sans être montré pendant ce temps (plus que le plus long dessin), un message n'est plus à l'écran
 
     enum class Band : uint8_t {
         none,
@@ -39,7 +39,7 @@ public:
 
     /// La place où écrire le texte ; nullptr : une raison, et une alerte est à l'écran. print_end : la fin d'une impression
     constexpr Text *say(uint32_t now_ms, bool is_reason, bool print_end = false) {
-        if (is_reason && has_alert() && now_ms - alert.seen_ms < turn_ms) {
+        if (is_reason && has_alert() && now_ms - alert.seen_ms < gone_ms) {
             return nullptr;
         }
         Notice &n = is_reason ? reason : alert;
@@ -52,7 +52,7 @@ public:
     /// Ce que l'en-tête montre, nullptr : son titre ou son bandeau. fits(texte) : il tient en entier à la place du titre
     template <class Fits>
     constexpr const Text *step(const Now &now, Fits fits) {
-        if (now.band == Band::busy || !fits(reason.text) || now.ms - reason.seen_ms > late_ms) {
+        if (now.band == Band::busy || !fits(reason.text) || now.ms - reason.seen_ms > gone_ms) {
             reason.text[0] = '\0';
         }
         if (alert_ends_print && now.printing) {

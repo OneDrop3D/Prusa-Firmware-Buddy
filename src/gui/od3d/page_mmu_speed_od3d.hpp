@@ -46,6 +46,7 @@ struct MmuSpeedModel {
     std::array<std::array<char, 8>, max_cycles> time {}; ///< « 31.2 », « ... », « -- »
     std::array<Cycle, max_cycles> cycle {};
     std::array<char, 192> note {}; ///< coupée en lignes par l'écran (measure::wrap)
+    style::Tone tone = style::Tone::neutral; ///< de la note : échec, refus, réussite (audit du 22/12, n° 88)
     bool busy = false; ///< la mesure tourne : « Annuler » à la place de « Lancer »
     std::array<char, 24> slot {}; ///< « Emplacement 2 »
     std::array<bool, 3> enabled {}; ///< par Tag

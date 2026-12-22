@@ -149,6 +149,29 @@ void ScreenMmuSpeed::show_info() {
     const auto text = [&](const char *msgid) {
         _(msgid).copyToRAM(info_text.data(), info_text.size());
     };
+    model.tone = style::Tone::neutral;
+    if (!pending && !ms::is_running()) {
+        switch (m.result) {
+        case ms::Result::saved:
+            model.tone = style::Tone::ok;
+            break;
+        case ms::Result::failed:
+        case ms::Result::failed_check:
+            model.tone = style::Tone::danger;
+            break;
+        case ms::Result::refused_printing:
+        case ms::Result::refused_mmu:
+        case ms::Result::refused_sensor:
+        case ms::Result::refused_extruder:
+        case ms::Result::refused_selector:
+            model.tone = style::Tone::warning;
+            break;
+        case ms::Result::none:
+        case ms::Result::running:
+        case ms::Result::stopped:
+            break;
+        }
+    }
     if (pending) {
         text(N_("Starting..."));
     } else if (ms::is_running()) {

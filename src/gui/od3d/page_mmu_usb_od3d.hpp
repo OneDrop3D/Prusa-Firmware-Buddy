@@ -22,6 +22,7 @@ struct MmuUsbModel {
     ui::Chrome chrome {}; ///< chrome.focus : le bouton ciblé (Tag)
     std::array<char, 320> info {}; ///< le mode d'emploi, coupé en lignes par l'écran (measure::wrap)
     std::array<char, 160> state {}; ///< l'état, coupé en lignes par l'écran
+    style::Tone tone = style::Tone::neutral; ///< de l'état : échec, réussite (audit du 22/12, n° 88)
     bool bar = false; ///< écriture par le port avant : la barre
     uint8_t percent = 0;
     bool install = false; ///< par le port avant : « Installer »

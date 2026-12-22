@@ -8,6 +8,18 @@ namespace od3d {
 
 namespace {
 
+    /// Rien à montrer : ce qui manque, puis quoi faire
+    void empty_state(ui::Canvas &c, const img::Resource &icon, const ui::Text &title, const ui::Text &help) {
+        constexpr uint16_t title_h = style::line_h(style::font_title), help_h = 2 * style::line_h(style::font_body);
+        constexpr Rect16 block = layout::centered(style::page, style::page.Width() - 2 * style::h_tile, style::h_tile + style::gap + title_h + style::gap_s + help_h);
+        constexpr Rect16 disc = layout::centered(layout::top(block, style::h_tile), style::h_tile, style::h_tile);
+        constexpr Rect16 text = layout::below(block, style::h_tile), title_at = layout::top(text, title_h), help_at = layout::bottom(text, help_h);
+        c.round(disc, style::pill(disc.Height()), style::tile);
+        c.icon(point_i16_t { int16_t(disc.Left() + (disc.Width() - icon.w) / 2), int16_t(disc.Top() + (disc.Height() - icon.h) / 2) }, icon);
+        ui::label(c, title_at, title, ui::fit(c, title, text.Width()), style::text_strong, Align_t::Center());
+        ui::paragraph(c, help_at, help, style::font_body, style::text_soft, 2, Align_t::Center());
+    }
+
     using Kind = FileGridModel::Card::Kind;
 
     const img::Resource &well_icon(Kind kind) {
@@ -23,11 +35,21 @@ namespace {
         return Rect16(text.Left() + style::pad, text.Top(), text.Width() - 2 * style::pad, text.Height());
     }
 
+    ui::Text card_name(const FileGridModel::Card &f) {
+        return f.kind == Kind::up ? ui::tr(N_("Back")) : ui::raw(f.name.data());
+    }
+
+    /// La place du nom : ce que la couche laisse à sa gauche
+    int16_t name_width(ui::Canvas &c, uint8_t i, const FileGridModel::Card &f) {
+        const size_t layer = f.layer[0] ? ui::glyphs(c.frame().chars(ui::raw(f.layer.data()))) + 1 : 0;
+        return int16_t(card_inner(i).Width() - layer * style::char_w(style::font_body));
+    }
+
     /// La police des noms : gras si tous ceux de la page tiennent en gras, sinon normale pour tous (comme le choix du
     /// thème) ; un nom court seul en gras décalait sa durée de 3 px par rapport à sa voisine
     style::FontRole name_font(ui::Canvas &c, const FileGridModel &m) {
         for (uint8_t i = 0; i < FileGridModel::places; ++i) {
-            if (m.cards[i].kind != Kind::none && ui::fit(c, ui::raw(m.cards[i].name.data()), card_inner(i).Width()) != style::font_title) {
+            if (m.cards[i].kind != Kind::none && ui::fit(c, card_name(m.cards[i]), name_width(c, i, m.cards[i])) != style::font_title) {
                 return style::font_body;
             }
         }
@@ -45,15 +67,20 @@ namespace {
         const Rect16 well = grid_well(i), text = grid_text(i);
         c.round(well, rad, style::thumb_back, UINT8_MAX, MIC_TOP_LEFT | MIC_TOP_RIGHT);
         c.round(text, rad, s.fill, s.fill_alpha, MIC_BOT_LEFT | MIC_BOT_RIGHT);
+        if (f.kind != Kind::file) { // un dossier ne ressemble pas à un fichier sans image
+            const Rect16 disc = layout::centered(well, style::h_tile, style::h_tile);
+            c.round(disc, style::pill(disc.Height()), style::tile);
+        }
         const img::Resource &icon = well_icon(f.kind);
         c.icon(point_i16_t { int16_t(well.Left() + (well.Width() - icon.w) / 2), int16_t(well.Top() + (well.Height() - icon.h) / 2) }, icon);
 
         const Rect16 inner = card_inner(i);
-        const ui::Text name = ui::raw(f.name.data());
-        ui::label(c, layout::top(inner, style::line_h(font)), name, font, style::text_strong);
+        const Rect16 head = layout::top(inner, style::line_h(font));
+        ui::label(c, layout::left(head, name_width(c, i, f)), card_name(f), font, style::text_strong);
+        ui::label(c, head, ui::raw(f.layer.data()), style::font_body, s.fg_soft, Align_t::RightCenter());
         const Rect16 info = layout::top(layout::below(inner, style::line_h(font), 0), style::line_h(style::font_body));
         const ui::Text line = f.kind == Kind::file ? ui::raw(f.info.data()) : f.kind == Kind::folder ? ui::tr(N_("Folder"))
-                                                                                                    : ui::tr(N_("Back"));
+                                                                                                     : ui::tr(N_("Previous folder"));
         const int n = std::popcount(f.spools);
         const int16_t step = style::spool_xs + style::gap_s;
         ui::label(c, layout::before(info, n * step, 0), line, style::font_body, s.fg_soft);
@@ -72,8 +99,11 @@ namespace {
 void draw_file_grid(ui::Canvas &c, const FileGridModel &m) {
     c.background(ui::Ground::page);
     if (m.count == 0) {
-        const ui::Text empty = m.usb ? ui::tr(N_("No printable file")) : ui::tr(N_("Insert a USB drive"));
-        ui::label(c, layout::centered(style::page, style::page.Width(), style::line_h(style::font_body)), empty, style::font_body, style::text_muted, Align_t::Center());
+        if (m.usb) {
+            empty_state(c, img::print_16x16, ui::tr(N_("No printable file")), ui::tr(N_("Copy a .bgcode file to the USB drive, or send it over the network.")));
+        } else {
+            empty_state(c, img::usb_20x16, ui::tr(N_("Insert a USB drive")), ui::tr(N_("The files to print will appear here.")));
+        }
         return;
     }
     const style::FontRole font = name_font(c, m);

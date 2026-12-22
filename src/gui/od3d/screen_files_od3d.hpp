@@ -161,7 +161,7 @@ public:
     bool path_at(uint8_t index_in_view, std::span<char> out) const; ///< même chose pour une entrée de la fenêtre du dossier
     const char *display_name(const FileTile &tile) const;
 
-    /// La carte de la page : nom, durée, bobines de l'entrée de tile (métadonnées info)
+    /// La carte de la page : durée, bobines de l'entrée de tile (métadonnées info) ; son nom : name_cards()
     void show(const FileTile &tile, const print_info::FileInfo &info);
 
     /// Action d'une carte : ouvre le fichier ou le dossier
@@ -197,6 +197,7 @@ private:
     /// la clé et ce que le réseau y a changé sont les mêmes
     void load(bool reuse = false);
     void fill(); ///< cartes à partir de first (la liste ne se relit pas en entier)
+    void name_cards(); ///< les noms des cartes : la pièce et sa couche ; deux fichiers de même nom à l'écran : le nom entier
     void scroll_to(int new_first); ///< la carte ciblée garde sa place dans la grille
     /// NAV-8 : en descendant dans un dossier, la place quittée (la rangée du haut, la carte ciblée), rendue en remontant
     struct Place {
@@ -277,6 +278,7 @@ private:
     static int first; ///< rang de la carte en haut à gauche (début de rangée)
     static std::array<Place, 4> parents; ///< NAV-8 : la place dans chaque dossier parent ; plus bas, le haut du dossier
     static uint8_t depth; ///< dossiers sous la racine de la clé
+    static std::array<char, 40> folder; ///< nom du sous-dossier ouvert, pour le titre
 };
 
 /// Vignette d'« Avant l'impression » (fenêtre directe, peinte après le flux de la page, qui a peint sa case et son
@@ -303,7 +305,7 @@ private:
 
 /// « Avant l'impression » (page_preview_od3d.hpp) : à gauche la vignette, le nom, la durée, « grammes · mètres », une
 /// ligne par emplacement utilisé et les alertes ; à droite les options de cette impression ; en bas « Imprimer »,
-/// « Maillage » et « Associer les couleurs ». Une cible (ui::Zone) par option et par bouton, dans l'ordre de la molette
+/// la mesure du plateau et « Associer les couleurs ». Une cible (ui::Zone) par option et par bouton, dans l'ordre de la molette
 class ScreenPreview final : public ui::PageScreen {
 public:
     ScreenPreview();
@@ -322,13 +324,14 @@ private:
     void fill_slots(); ///< une ligne par emplacement utilisé
     void fill_pens(); ///< fichier stylo (T129) : une ligne par stylo, lus dans l'en-tête du fichier
     bool short_of(uint8_t tool) const; ///< la bobine de l'outil et ses relais n'ont pas assez de filament (F13 ; restes connus)
-    void fill_alerts(); ///< les alertes qui tiennent en entier sous les emplacements, coupées en lignes
+    void fill_alerts(); ///< les alertes qui tiennent en entier sous les emplacements, coupées en lignes, et leurs cibles
+    void fix_alert(uint8_t i); ///< ouvre ce qui règle l'alerte i : la fiche de la bobine, ou le choix de la plaque
     void fill_options(); ///< vitesse, plateau, absorption, stabilisation, maillage
     void click(uint8_t tag); ///< une option ou un bouton
     void plate_changed(); ///< un autre plateau a été choisi sur la ligne « Plateau »
     void update_buttons();
 
-    const bool mesh_offered; ///< avant les éléments : « Imprimer » se rétrécit pour « Maillage »
+    const bool mesh_offered; ///< avant les éléments : « Imprimer » laisse la place à la mesure du plateau
     const bool map_offered; ///< idem : « Imprimer » prend tout le pied sans « Associer les couleurs » (MMU désactivé)
     Header header;
     PreviewThumb thumb;
@@ -345,12 +348,15 @@ private:
     uint16_t read_mount = 0; ///< montage de la clé à la lecture : un autre, le fichier est relu
     uint32_t read_changes = 0; ///< envois et effacements du réseau à la lecture : idem
     bool alert_sounded = false; ///< son d'alerte joué une fois par ouverture (ui_sounds_od3d.hpp)
-    std::array<char, 64> name {}; ///< 25 caractères (police normale), accents compris (2 octets), et « ... »
+    std::array<char, 52> name {}; ///< 25 caractères (police normale), accents compris (2 octets)
+    std::array<char, 8> layer {};
     std::array<char, 16> duration {};
     std::array<char, 24> amounts {};
-    std::array<std::array<char, 16>, PreviewModel::max_slots> slot_labels {};
-    std::array<std::array<char, 8>, PreviewModel::max_slots> slot_grams {};
-    std::array<char, 256> alert_text {}; ///< les lignes des alertes montrées, chacune terminée par '\0' ; fichier stylo (sans alerte) : les libellés des stylos, 32 octets chacun
+    std::array<std::array<char, 16>, print_info::max_tools> slot_labels {};
+    std::array<std::array<char, 8>, print_info::max_tools> slot_grams {};
+    static constexpr int8_t fix_plate = -1, fix_none = -2; ///< sinon l'emplacement de la bobine
+    std::array<int8_t, PreviewModel::max_alerts> alert_fix {};
+    std::array<char, 224> alert_text {}; ///< les alertes, chacune terminée par '\0' ; fichier stylo (sans alerte) : les libellés des stylos, 28 octets chacun
     std::array<char, 24> speed {}, plate {};
     std::array<char, 8> speed_percent {};
 };

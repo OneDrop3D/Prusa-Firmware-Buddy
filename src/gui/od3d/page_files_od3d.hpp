@@ -27,11 +27,12 @@ struct FileGridModel {
             none, ///< pas d'entrée (fin de liste) : rien, le fond de la page
             file,
             folder, ///< « Dossier » sous le nom
-            up, ///< « .. » : dossier parent, « Retour » sous le nom
+            up, ///< dossier parent : « Retour », « Dossier précédent »
         };
         Kind kind = Kind::none;
         uint8_t spools = 0; ///< bit s : le fichier emploie la bobine de l'emplacement s (une bobine par bit, de gauche à droite)
-        std::array<char, 32> name {}; ///< nom sans extension, coupé par l'écran (« ... »)
+        std::array<char, 32> name {}; ///< nom de la pièce (print_info::part_name), coupé par l'écran
+        std::array<char, 8> layer {}; ///< « 0.2 mm », à droite du nom ; vide : inconnue, ou pas la place
         std::array<char, 24> info {}; ///< fichier : « 2 h 14 · 38 g »
     };
 

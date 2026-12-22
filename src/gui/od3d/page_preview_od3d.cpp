@@ -3,8 +3,6 @@
 #include "page_shelf_od3d.hpp" // file_dot
 #include "page_stylo_od3d.hpp" // stylo_page::picto
 
-#include <bit>
-
 namespace od3d {
 
 namespace {
@@ -32,7 +30,10 @@ namespace {
         c.spool(point_i16_t { row.Left(), int16_t(row.Top() + (row.Height() - style::spool_s) / 2) }, s.look, style::spool_s);
         // Deux colonnes : « 7 PETG » (6 caractères) puis « 120g » (4) dans 114 px, les grammes à leur largeur seulement
         const Rect16 grams = layout::right(row, int16_t((two_columns ? ui::glyphs(c.frame().chars(s.grams)) : 6) * style::char_w(style::font_body)));
-        ui::label(c, layout::before(layout::after(row, style::spool_s, style::gap_s), grams.Width(), two_columns ? 0 : style::gap_s), s.label, style::font_body, style::text_strong);
+        ui::label(c, layout::before(layout::after(row, style::spool_s, style::gap_s), int16_t(grams.Width() + (s.low && !two_columns ? style::icon : 0)), two_columns ? 0 : style::gap_s), s.label, style::font_body, style::text_strong);
+        if (s.low && !two_columns) { // deux colonnes : pas la place, les grammes en jaune seulement
+            ui::tone_icon(c, { int16_t(grams.Left() - style::icon), row.Top() }, style::Tone::warning);
+        }
         ui::label(c, grams, s.grams, style::font_body, s.low ? style::tone_text(style::Tone::warning) : style::text_muted, Align_t::RightCenter());
     }
 
@@ -53,21 +54,36 @@ namespace {
         ui::label(c, Rect16::fromLTRB(r.Left() + style::pad, label_top, right, label_top + style::line_h(style::font_body)), aside, style::font_body, s.fg_soft, Align_t::RightCenter());
     }
 
-    /// Les lignes des alertes, un petit écart entre deux alertes s'il tient
+    /// Les alertes, un trait entre deux ; celle qui s'ouvre est une carte avec un chevron
     void alerts(ui::Canvas &c, const PreviewModel &m) {
-        const Rect16 area = preview::alerts(m.slot_rows);
-        if (!m.alert_lines || !c.touches(area)) {
-            return;
+        for (uint8_t i = 0; i < m.alert_count; ++i) {
+            const PreviewModel::Alert &a = m.alerts[i];
+            const Rect16 r = preview::alert(m, i);
+            if (!c.touches(r)) {
+                continue;
+            }
+            const ui::State st = ui::state(m.chrome.focus, uint8_t(PreviewModel::tag_alert + i));
+            if (a.opens) {
+                // Une seule carte pour toutes : arrondie en haut de la première et en bas de la dernière
+                const ui::Skin s = ui::skin(ui::Look::card, st, c.ground());
+                const bool last = i + 1 == m.alert_count || !m.alerts[i + 1].opens;
+                c.round(r, style::radius_small, s.fill, s.fill_alpha, (i ? 0 : MIC_TOP_LEFT | MIC_TOP_RIGHT) | (last ? MIC_BOT_LEFT | MIC_BOT_RIGHT : 0));
+                ui::accessory(c, { int16_t(r.Left() + r.Width() - style::gap_s - ui::accessory_w(ui::Accessory::chevron)), int16_t(r.Top() + r.Height() / 2) }, ui::Accessory::chevron, st);
+            }
+            if (i) {
+                c.fill(layout::top(r, style::line_w), style::line);
+            }
+            const style::Tone tone = a.info ? style::Tone::neutral : style::Tone::warning;
+            ui::tone_icon(c, { int16_t(r.Left() + style::gap_s), int16_t(r.Top() + (r.Height() - style::icon) / 2) }, tone);
+            const Rect16 text = preview::alert_text(r, a.opens);
+            ui::paragraph(c, layout::centered(text, text.Width(), a.lines * style::line_h(style::font_body)), a.text, style::font_body, a.info ? style::text_soft : style::tone_text(tone), a.lines);
         }
-        const int16_t lh = style::line_h(style::font_body);
-        const int gaps = std::popcount(uint8_t(m.alert_starts & ~1u));
-        const int16_t gap = m.alert_lines * lh + gaps * style::gap_s <= area.Height() ? style::gap_s : 0;
-        int16_t y = area.Top();
-        for (uint8_t k = 0; k < m.alert_lines && k < m.alerts.size(); ++k) {
-            y += k && (m.alert_starts >> k & 1) ? gap : 0;
-            ui::label(c, Rect16(area.Left(), y, area.Width(), lh), m.alerts[k], style::font_body, style::tone_text(style::Tone::warning));
-            y += lh;
-        }
+    }
+
+    /// L'action de la page ; éteinte, elle dit pourquoi
+    void main_button(ui::Canvas &c, Rect16 r, const ui::Text &label, const PreviewModel &m) {
+        const bool off = !m.can_print && !m.why_not.empty();
+        ui::button(c, r, { .label = off ? m.why_not : label, .icon = off ? nullptr : &img::print_16x16, .look = ui::Look::primary }, ui::state(m.chrome.focus, PreviewModel::tag_print, m.can_print));
     }
 
 } // namespace
@@ -89,11 +105,12 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
     }
     const int16_t lh = style::line_h(style::font_body);
     const Rect16 summary = layout::centered(preview::summary(), preview::summary().Width(), 2 * lh);
-    ui::label(c, layout::top(summary, lh), m.duration, style::font_body, style::text_muted);
+    ui::label(c, layout::top(summary, lh), m.duration, style::font_body, style::text_strong);
+    ui::label(c, layout::top(summary, lh), m.layer, style::font_body, style::text_muted, Align_t::RightCenter());
     ui::label(c, layout::bottom(summary, lh), m.amounts, style::font_body, style::text_muted);
     const bool two_columns = m.slot_rows < m.slot_count;
     for (uint8_t k = 0; k < m.slot_count && k < m.slots.size(); ++k) {
-        slot_row(c, preview::slot(k, m.slot_rows, two_columns), m.slots[k], two_columns, m.pen);
+        slot_row(c, preview::slot(m, k), m.slots[k], two_columns, m.pen);
     }
     alerts(c, m);
 
@@ -101,7 +118,7 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
         const Rect16 inner = ui::panel(c, preview::right(), { .title = ui::tr(N_("Pen drawing")) });
         ui::label(c, layout::top(inner, style::line_h(style::font_title)), ui::tr(N_("A5 sheet")), style::font_title, style::text_strong);
         ui::note(c, preview::pen_note(), ui::tr(N_("Door open. Remove the pen before starting.")), style::Tone::warning, preview::pen_note_lines);
-        ui::button(c, preview::draw, { .label = ui::tr(N_("Draw")), .icon = &img::print_16x16, .look = ui::Look::primary }, ui::state(m.chrome.focus, P::tag_print, m.can_print));
+        main_button(c, preview::draw, ui::tr(N_("Draw")), m);
         return;
     }
 
@@ -117,12 +134,12 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
     option(c, preview::option(3), { .label = ui::tr(N_("Nozzle settle wait\nOff: no pause at each heat-up")) }, ui::state(m.chrome.focus, P::tag_nozzle), nozzle);
 
     // Le pied
-    ui::button(c, preview::print(m.mesh_offered, m.map_offered), { .label = ui::tr(N_("Print now")), .icon = &img::print_16x16, .look = ui::Look::primary }, ui::state(m.chrome.focus, P::tag_print, m.can_print));
+    main_button(c, preview::print(m.mesh_offered, m.map_offered), ui::tr(N_("Print now")), m);
     if (m.mesh_offered) {
-        ui::value(c, preview::mesh(m.map_offered), { .label = ui::tr(N_("Bed mesh")), .value = ui::tr(m.mesh_reuse ? N_("Reused") : N_("Probed")), .look = ui::Look::raised }, ui::state(m.chrome.focus, P::tag_mesh));
+        ui::value(c, preview::mesh(m.map_offered), { .label = ui::tr(N_("Bed")), .value = ui::tr(m.mesh_reuse ? N_("Already measured") : N_("To be measured")), .look = ui::Look::raised }, ui::state(m.chrome.focus, P::tag_mesh));
     }
     if (m.map_offered) {
-        ui::button(c, preview::map(), { .label = ui::tr(N_("Map colors")) }, ui::state(m.chrome.focus, P::tag_map, m.can_map));
+        ui::button(c, preview::map(m.mesh_offered), { .label = ui::tr(N_("Map colors")) }, ui::state(m.chrome.focus, P::tag_map, m.can_map));
     }
 }
 

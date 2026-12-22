@@ -22,6 +22,57 @@ TEST_CASE("durée du trancheur") {
     CHECK(std::string(buf) == "1 h 00");
 }
 
+TEST_CASE("nom d'une pièce : sans la fin de PrusaSlicer, sans tirets bas") {
+    const auto part = [](const char *name, size_t n = 40, bool whole = false, bool folder = false) {
+        char buf[64];
+        part_name(name, folder, whole, buf, n);
+        return std::string(buf);
+    };
+    const auto layer = [](const char *name) {
+        char buf[8];
+        layer_height(name, buf);
+        return std::string(buf);
+    };
+    // Noms de PrusaSlicer, avec ou sans buse, machine, durée
+    CHECK(part("Cube_0.2mm_PLA_COREONE_2h14m.bgcode") == "Cube");
+    CHECK(layer("Cube_0.2mm_PLA_COREONE_2h14m.bgcode") == "0.2 mm");
+    CHECK(part("Rocket_engine_0.4n_0.28mm_PLA_COREONE_19h9m.bgcode") == "Rocket engine");
+    CHECK(layer("Rocket_engine_0.4n_0.28mm_PLA_COREONE_19h9m.bgcode") == "0.28 mm");
+    CHECK(part("flowrate_0_0.4n_0.2mm_PCTG_Prusa CORE One HF_1h1m.gcode") == "flowrate 0");
+    CHECK(part("Frame _0.2mm_PLA_Ellego Neptune 4 pro_2h8m.gcode") == "Frame");
+    CHECK(part("MonProjet_0.15mm_PLA,PETG_COREONEMMU3_3h02m.bgcode") == "MonProjet");
+    CHECK(part("Clip_cable_0.2mm_PLA.gcode") == "Clip cable");
+    CHECK(part("Garage_80cm_PETG_COREONE.gcode") == "Garage 80cm");
+    CHECK(layer("Garage_80cm_PETG_COREONE.gcode").empty());
+    // Ce qui n'est pas la fin de PrusaSlicer reste
+    CHECK(part("Deux \xC3\xA9"
+               "crous_37m.bgcode")
+        == "Deux \xC3\xA9"
+           "crous 37m");
+    CHECK(part("Support_PLA.gcode") == "Support PLA");
+    CHECK(part("Cube_20mm.gcode") == "Cube 20mm");
+    CHECK(part("Porte_PLAQUE_COREONE_2h.gcode") == "Porte PLAQUE COREONE 2h");
+    CHECK(part("Cube_0.2mm_PLA_COREONE_2h14m (1).bgcode") == "Cube 0.2mm PLA COREONE 2h14m (1)");
+    CHECK(part("0.2mm_PLA_COREONE_2h14m.bgcode") == "0.2mm");
+    CHECK(part("_0.2mm_PLA.bgcode") == "0.2mm PLA");
+    CHECK(part("lama.bgcode") == "lama");
+    CHECK(part("Pi\xC3\xA8"
+               "ces_v1.2",
+              40, false, true)
+        == "Pi\xC3\xA8"
+           "ces v1.2");
+    // Deux fichiers de la même pièce : le nom entier les distingue
+    CHECK(part("Cube_0.2mm_PETG_COREONE_2h14m.bgcode", 22, true) == "Cube 0.2mm PE... 2h14m");
+    // Trop long : le dernier mot reste s'il est court
+    CHECK(part("Support_de_bobine_mural_gauche.gcode", 22) == "Support de b... gauche");
+    CHECK(part("Support_de_bobine_mural_droite.gcode", 22) == "Support de b... droite");
+    CHECK(part("Tour_de_calibration_temperature.gcode", 22) == "Tour de calibration...");
+    CHECK(part("Presentoirplaquedevantgauche.gcode", 10) == "Present...");
+    char small[8];
+    part_name("\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9.gcode", false, false, small, 22);
+    CHECK(std::string(small) == "\xC3\xA9..."); // jamais coupé dans un caractère
+}
+
 TEST_CASE("poids : grammes, kilos ronds") {
     char buf[16];
     format_grams(523.4f, buf, sizeof(buf));

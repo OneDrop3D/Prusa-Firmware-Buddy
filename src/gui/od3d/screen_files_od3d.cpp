@@ -6,6 +6,7 @@
 #include "perf_od3d.hpp"
 #include "sleep_gui_od3d.hpp"
 #include "spool_draw.hpp"
+#include "spool_sheet_od3d.hpp"
 #include "text_od3d.hpp"
 #include "thumb_store_od3d.hpp"
 
@@ -122,11 +123,6 @@ namespace {
 
     constexpr const char *dot = " \xC2\xB7 "; ///< « · » : dans la police grâce au titre « Fichiers · clé USB » du .po
 
-    /// Nom affiché d'un fichier : sans extension, coupé à n caractères
-    void short_name(const char *name, bool strip_extension, std::span<char> out, size_t n) {
-        text::file_name(name, strip_extension, out.data(), out.size(), n);
-    }
-
     /// La matière du fichier n'est pas celle de la bobine posée sur l'emplacement, ou il n'y en a aucune (Prusa le
     /// vérifie aussi au départ ; audit du 22/12, n° 74). Pendant que le MMU se connecte, les emplacements semblent vides
     bool other_material(const FileInfo &info, uint8_t tool, const Slot &slot, bool mmu_connecting) {
@@ -180,7 +176,7 @@ namespace {
 #endif
     }
 
-    /// « Maillage » de l'« Avant l'impression » ouvert : true repris, false palpé en entier ; nullopt s'il n'est pas proposé
+    /// Mesure du plateau (maillage) de l'« Avant l'impression » ouvert : true reprise, false refaite ; nullopt si elle n'est pas proposée
     std::optional<bool> mesh_reuse;
 
     /// « Vitesse » de l'« Avant l'impression » ouvert (Normal à chaque ouverture), pour l'impression lancée de là
@@ -220,7 +216,7 @@ void open_preview(const char *path, const char *name) {
             after[0] = '\0';
         }
     }
-    // Normal et « Maillage » par défaut à chaque fichier ouvert, pas au retour d'une question de Prusa, qui reconstruit
+    // Vitesse et mesure du plateau par défaut à chaque fichier ouvert, pas au retour d'une question de Prusa, qui reconstruit
     // l'écran (audit du 22/12, n° 77)
     speed_choice = speed_mode::Mode::normal;
     mesh_reuse = std::nullopt;
@@ -919,6 +915,7 @@ std::array<char, filename_defs::path_buffer_size> ScreenFiles::dir { '/', 'u', '
 int ScreenFiles::first = 0;
 std::array<ScreenFiles::Place, 4> ScreenFiles::parents {};
 uint8_t ScreenFiles::depth = 0;
+std::array<char, 40> ScreenFiles::folder {};
 ScreenFiles *ScreenFiles::instance = nullptr;
 
 FileTile::FileTile(ScreenFiles &screen, uint8_t index)
@@ -1116,6 +1113,7 @@ void ScreenFiles::fill() {
         t.set(kind, index);
         thumbs[t.index].Invalidate(); // repeinte après le flux : sa lecture (load_next) attend ce dessin
     }
+    name_cards();
     model.count = count;
     model.first = first;
     model.usb = marlin_vars().media_inserted;
@@ -1158,16 +1156,24 @@ void ScreenFiles::change_dir(Place at) {
 
 void ScreenFiles::update_title() {
     const int count = item_count();
-    if (count <= tiles_count) {
+    if (count <= tiles_count && !in_subfolder()) {
         header.set_title(_("Files \xC2\xB7 USB drive"));
         return;
     }
-    // « Fichiers 5-8/23 » : où l'on est dans la liste
-    _("Files").copyToRAM(title_text);
-    title_text.back() = '\0';
-    const size_t len = strlen(title_text.data());
+    // « Fichiers 5-8/23 », dans un dossier « Pièces 5-8/23 » : où l'on est, et où dans la liste
+    std::array<char, 16> position {};
     const int up = in_subfolder() ? 1 : 0; // PAGES-9 : la carte « Retour » n'est pas comptée
-    snprintf(title_text.data() + len, title_text.size() - len, " %d-%d/%d", std::max(first + 1 - up, 1), std::min(first + int(tiles_count), count) - up, count - up);
+    if (count > tiles_count) {
+        snprintf(position.data(), position.size(), " %d-%d/%d", std::max(first + 1 - up, 1), std::min(first + int(tiles_count), count) - up, count - up);
+    }
+    if (in_subfolder()) {
+        title_text = folder;
+        text::ellipsize(title_text.data(), ui::why::notice_columns - strlen(position.data()));
+    } else {
+        _("Files").copyToRAM(title_text);
+        title_text.back() = '\0';
+    }
+    strlcat(title_text.data(), position.data(), title_text.size());
     header.set_title(string_view_utf8::MakeRAM(title_text.data()));
 }
 
@@ -1188,6 +1194,38 @@ const char *ScreenFiles::display_name(const FileTile &t) const {
     return view->display_name_at(t.view_index).first;
 }
 
+void ScreenFiles::name_cards() {
+    constexpr size_t columns = (grid_text(0).Width() - 2 * style::pad) / style::char_w(style::font_body);
+    uint8_t same = 0; // bit i : la carte i a le nom et la couche d'une autre
+    for (const FileTile &t : tiles) {
+        FileGridModel::Card &card = model.cards[t.index];
+        card.name = {}; // entiers : comparés plus bas
+        card.layer = {};
+        if (t.kind == FileTile::Kind::file || t.kind == FileTile::Kind::folder) {
+            print_info::part_name(display_name(t), t.kind == FileTile::Kind::folder, false, card.name, columns);
+        }
+        if (t.kind != FileTile::Kind::file) {
+            continue;
+        }
+        print_info::layer_height(display_name(t), card.layer);
+        const auto chars = [](const auto &s) { return ui::glyphs({ s.data(), strlen(s.data()) }); };
+        if (chars(card.name) + 1 + chars(card.layer) > columns) {
+            card.layer = {};
+        }
+        for (uint8_t i = 0; i < t.index; ++i) {
+            if (tiles[i].kind == FileTile::Kind::file && model.cards[i].name == card.name && model.cards[i].layer == card.layer) {
+                same |= uint8_t(1 << i | 1 << t.index);
+            }
+        }
+    }
+    for (const FileTile &t : tiles) {
+        if (same >> t.index & 1) {
+            print_info::part_name(display_name(t), false, true, model.cards[t.index].name, columns);
+            model.cards[t.index].layer[0] = '\0';
+        }
+    }
+}
+
 void ScreenFiles::show(const FileTile &t, const FileInfo &info) {
     FileGridModel::Card &card = model.cards[t.index];
     card.kind = t.kind;
@@ -1196,7 +1234,6 @@ void ScreenFiles::show(const FileTile &t, const FileInfo &info) {
     if (t.kind == FileTile::Kind::none) {
         return;
     }
-    short_name(display_name(t), t.kind == FileTile::Kind::file, card.name, (grid_text(0).Width() - 2 * style::pad) / style::char_w(style::font_body));
     if (t.kind != FileTile::Kind::file) {
         return; // « Dossier », « Retour » : traduits par la page
     }
@@ -1227,6 +1264,7 @@ void ScreenFiles::open(const FileTile &t) {
                 parents[depth] = { first, t.index };
             }
             ++depth;
+            print_info::part_name(display_name(t), true, false, folder, ui::why::notice_columns);
             dir = path;
             change_dir();
         }
@@ -1250,6 +1288,11 @@ void ScreenFiles::back() {
     Place at {}; // NAV-8 : sur le dossier quitté, pas en haut de la liste
     if (depth && --depth < parents.size()) {
         at = parents[depth];
+    }
+    if (instance->in_subfolder()) { // le dossier au-dessus en est un aussi : son nom long
+        std::array<char, filename_defs::filename_buffer_size> name;
+        get_LFN(name.data(), name.size(), dir.data());
+        print_info::part_name(name.data(), true, false, folder, ui::why::notice_columns);
     }
     instance->change_dir(at);
 }
@@ -1935,8 +1978,10 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
         get_LFN(lfn.data(), lfn.size(), sfn.data());
         given = lfn.data();
     }
-    short_name(given, true, name, preview::name().Width() / style::char_w(style::font_body)); // audit du 22/12, n° 81 : en entier en police normale
+    print_info::part_name(given, false, false, name, preview::name().Width() / style::char_w(style::font_body)); // audit du 22/12, n° 81 : en entier en police normale
+    print_info::layer_height(given, layer);
     model.name = ui::raw(name.data());
+    model.layer = ui::raw(layer.data());
     load_info();
     perf::note(perf::Step::preview, start_ms, ticks_us() - start_us, perf::usb - usb_before);
     update_buttons();
@@ -2030,7 +2075,7 @@ void ScreenPreview::fill_slots() {
 void ScreenPreview::fill_pens() {
     // Une ligne par stylo : la pastille de sa couleur, « 1 · Noir ». Pas d'alerte (ni filament, ni plateau) : alert_text
     // garde les libellés ; un stylo absent de l'en-tête garde son numéro seul
-    constexpr size_t label_size = 32;
+    constexpr size_t label_size = 28;
     static_assert(PreviewModel::max_slots * label_size <= std::tuple_size_v<decltype(alert_text)>);
     StringViewUtf8Parameters<8> params;
     _("Pens: %d").formatted(params, int(info.pens)).copyToRAM(amounts.data(), amounts.size());
@@ -2056,7 +2101,10 @@ void ScreenPreview::fill_pens() {
             model.slots[pen.index].look.filament = Color::from_raw(pen.rgb); // style: couleur du stylo, lue dans le fichier
         }
     });
-    model.alert_lines = 0;
+    model.alert_count = 0;
+    for (uint8_t i = 0; i < PreviewModel::max_alerts; ++i) {
+        zones[PreviewModel::tag_alert + i].Hide();
+    }
 }
 
 bool ScreenPreview::short_of([[maybe_unused]] uint8_t tool) const {
@@ -2111,7 +2159,13 @@ void ScreenPreview::fill_alerts() {
     StringViewUtf8Parameters<48> mismatch_params;
     StringViewUtf8Parameters<32> plate_params;
     string_view_utf8 warnings[5];
+    std::array<int8_t, std::size(warnings)> fixes; // ce qu'ouvre un toucher
+    fixes.fill(fix_none);
     int count = 0;
+    const auto warn = [&](const string_view_utf8 &text, int fix) {
+        fixes[count] = int8_t(fix);
+        warnings[count++] = text;
+    };
     // Une page sans durée ni bobines dit pourquoi (audit du 22/12, n° 76)
     const char *no_info = nullptr;
     if (unread && transfers::Monitor::instance.id()) {
@@ -2119,44 +2173,50 @@ void ScreenPreview::fill_alerts() {
     } else if (unread) {
         no_info = N_("USB drive busy: print in progress");
     } else if (unreadable) {
-        no_info = N_("This file cannot be read");
+        no_info = N_("Unreadable file: copy it to the USB drive again");
     }
     if (no_info) {
-        warnings[count++] = _(no_info);
+        warn(_(no_info), fix_none);
     }
-    if (shortage >= 0) {
-        const int needed = int(std::lround(info.grams[shortage])), remaining = int(left[slots[shortage]]);
-        warnings[count++] = single ? _("%d g needed, about %d g left").formatted(shortage_params, needed, remaining)
-                                   : _("Slot %d: %d g needed, about %d g left").formatted(shortage_params, slots[shortage] + 1, needed, remaining);
+    if (shortage >= 0) { // les grammes prévus sont sur sa ligne, juste au-dessus
+        const int s = slots[shortage], remaining = int(left[s]);
+        warn(single ? _("Spool too short, about %d g left").formatted(shortage_params, remaining)
+                    : _("Spool %d too short, about %d g left").formatted(shortage_params, s + 1, remaining),
+            s);
     }
     if (mismatch >= 0) {
         // La matière de la bobine posée sur l'emplacement, pas ce qui est dans la buse (« chargé » se lisait ainsi, 25/11)
-        const int number = slots[mismatch] + 1;
+        const int s = slots[mismatch];
         const char *const asked = info.types[mismatch].data();
         const char *const spool = mismatch_slot.material.data();
         if (!mismatch_slot.look.filament) {
-            warnings[count++] = single ? _("%s in the file, no spool").formatted(mismatch_params, asked)
-                                       : (HAS_TOOLCHANGER() ? _("Head %d: %s in the file, no spool") : _("Slot %d: %s in the file, no spool")).formatted(mismatch_params, number, asked);
+            warn(single ? _("No spool, %s needed").formatted(mismatch_params, asked)
+                        : (HAS_TOOLCHANGER() ? _("Head %d empty, %s needed") : _("Slot %d empty, %s needed")).formatted(mismatch_params, s + 1, asked), // INDX : têtes (IF-05)
+                s);
         } else {
-            warnings[count++] = single ? _("%s in the file, %s spool").formatted(mismatch_params, asked, spool)
-                                       : (HAS_TOOLCHANGER() ? _("Head %d: %s in the file, %s spool") : _("Slot %d: %s in the file, %s spool")).formatted(mismatch_params, number, asked, spool); // INDX : têtes (IF-05)
+            warn(single ? _("%s spool instead of %s").formatted(mismatch_params, spool, asked)
+                        : _("Spool %d: %s instead of %s").formatted(mismatch_params, s + 1, spool, asked),
+                s);
         }
     }
 #if HAS_MMU2()
     else if (wrong_colour >= 0) {
+        const int s = slots[wrong_colour];
         std::array<char, 16> colour;
         std::array<char, 24> spool_text;
         atelier::family_name(colour, info.tool(wrong_colour).family);
-        atelier::spool_name(spool_text, FilamentType::for_tool(VirtualToolIndex::from_raw(slots[wrong_colour])));
-        warnings[count++] = single ? _("%s requested, %s spool").formatted(mismatch_params, colour.data(), spool_text.data())
-                                   : _("Slot %d: %s requested, %s spool").formatted(mismatch_params, slots[wrong_colour] + 1, colour.data(), spool_text.data());
+        atelier::spool_name(spool_text, FilamentType::for_tool(VirtualToolIndex::from_raw(s)));
+        warn(single ? _("%s spool instead of %s").formatted(mismatch_params, spool_text.data(), colour.data())
+                    : _("Spool %d: %s instead of %s").formatted(mismatch_params, s + 1, spool_text.data(), colour.data()),
+            s);
     }
 #endif
 #if HAS_LOADCELL() && HAS_MMU2()
     if (too_cold >= 0) {
-        const int nozzle = int(preset.nozzle[too_cold]), minimum = int(calib::record(slots[too_cold]).min_temperature);
-        warnings[count++] = single ? _("%d° requested, measured minimum %d°").formatted(cold_params, nozzle, minimum)
-                                   : _("Slot %d: %d° requested, measured minimum %d°").formatted(cold_params, slots[too_cold] + 1, nozzle, minimum);
+        const int s = slots[too_cold], nozzle = int(preset.nozzle[too_cold]), minimum = int(calib::record(s).min_temperature);
+        warn(single ? _("%d° is too cold, minimum %d°").formatted(cold_params, nozzle, minimum)
+                    : _("Spool %d: %d° is too cold, minimum %d°").formatted(cold_params, s + 1, nozzle, minimum),
+            s);
     }
 #endif
     // OneDrop3D (08/12) : le lit qu'un plateau froid impose, autre que celui du fichier (en dernier). Le plateau posé
@@ -2174,7 +2234,7 @@ void ScreenPreview::fill_alerts() {
         if (const int16_t target = plate::bed_target(asked, pid, std::span(used.data(), n), plate::temps(), !bed && info.cold_sheet); target != asked) {
             std::array<char, 24> plate_text;
             plate_name(pid).copyToRAM(plate_text.data(), plate_text.size());
-            warnings[count++] = _("%s: bed %d° instead of %d°").formatted(plate_params, plate_text.data(), int(target), int(asked)); // PAGES-12 : 2 lignes
+            warn(_("%s: %d° instead of %d°").formatted(plate_params, plate_text.data(), int(target), int(asked)), fix_plate); // PAGES-12 : 2 lignes
             bed = 0;
         }
     }
@@ -2198,39 +2258,54 @@ void ScreenPreview::fill_alerts() {
     add(N_("Bed"), bed, bed);
     add(N_("Chamber"), preset.chamber, preset.chamber);
     if (preset_text[0]) {
-        warnings[count++] = string_view_utf8::MakeRAM(preset_text.data());
+        warn(string_view_utf8::MakeRAM(preset_text.data()), fix_none);
     }
-    // Les alertes qui tiennent en entier sous les emplacements (2 sous 5 emplacements), celles de filament d'abord (jamais
-    // une alerte coupée) : chacune coupée en lignes de la largeur de la colonne, posées l'une après l'autre dans alert_text
-    const Rect16 area = preview::alerts(model.slot_rows);
-    const size_t cols = area.Width() / style::char_w(style::font_body);
-    std::array<uint8_t, std::size(warnings)> lines {};
+    // Les alertes qui tiennent en entier sous les emplacements (une de 2 lignes sous 5 emplacements), celles de filament
+    // d'abord (jamais une alerte coupée) : chacune coupée en lignes, posées l'une après l'autre dans alert_text
+    std::array<uint8_t, std::size(warnings)> lines {}, heights {};
     std::array<uint16_t, std::size(warnings)> at {}; // début de chaque alerte dans alert_text
     int written = 0;
     for (size_t end = 0; written < count && end + 1 < alert_text.size(); ++written) {
+        char *text = alert_text.data() + end;
         at[written] = uint16_t(end);
-        warnings[written].copyToRAM(alert_text.data() + end, alert_text.size() - end);
-        lines[written] = text::wrap(alert_text.data() + end, cols, UINT8_MAX, '\0');
-        for (uint8_t l = 0; l < lines[written]; ++l) {
-            end += strlen(alert_text.data() + end) + 1;
+        warnings[written].copyToRAM(text, alert_text.size() - end);
+        lines[written] = text::wrap(text, preview::alert_columns(fixes[written] != fix_none));
+        heights[written] = preview::alert_h(lines[written]);
+        end += strlen(text) + 1;
+        if (end == alert_text.size()) {
+            break; // plus de place : coupée, donc pas montrée
         }
     }
-    const uint8_t shown = print_info::fit_alerts(std::span(lines.data(), written), uint8_t(area.Height() / style::line_h(style::font_body)));
+    const uint8_t shown = print_info::fit_alerts(std::span(heights.data(), written), uint8_t(preview::alerts(model.slot_rows).Height()));
     if ((shown & ((1u << alerts) - 1)) && !std::exchange(alert_sounded, true)) {
         ui_sounds::play(ui_sounds::Cue::alert); // PAGES-12 : une alerte à l'écran, pas une qui ne tient pas
     }
-    model.alert_lines = 0;
-    model.alert_starts = 0;
-    for (int i = 0; i < written; ++i) {
-        if (!(shown & (1 << i))) {
-            continue;
+    model.alert_count = 0;
+    for (int i = 0; i < written && model.alert_count < PreviewModel::max_alerts; ++i) {
+        if (shown & (1 << i)) {
+            alert_fix[model.alert_count] = fixes[i];
+            model.alerts[model.alert_count++] = { .text = ui::raw(alert_text.data() + at[i]), .lines = lines[i], .opens = fixes[i] != fix_none, .info = i >= alerts && !no_info };
         }
-        model.alert_starts |= uint8_t(1 << model.alert_lines);
-        const char *line = alert_text.data() + at[i];
-        for (uint8_t l = 0; l < lines[i] && model.alert_lines < PreviewModel::max_alert_lines; ++l) {
-            model.alerts[model.alert_lines++] = ui::raw(line);
-            line += strlen(line) + 1;
+    }
+    for (uint8_t i = 0; i < PreviewModel::max_alerts; ++i) {
+        const bool opens = i < model.alert_count && model.alerts[i].opens;
+        if (opens) {
+            zones[PreviewModel::tag_alert + i].move(preview::alert(model, i));
         }
+        zones[PreviewModel::tag_alert + i].set_visible(opens);
+    }
+}
+
+void ScreenPreview::fix_alert(uint8_t i) {
+    if (const int8_t fix = alert_fix[i]; fix >= 0) {
+        open_sheet(uint8_t(fix), ui::paint<PreviewModel, draw_preview>, &model);
+        fill_slots(); // la matière, la couleur ou le reste ont pu changer
+        fill_alerts();
+        mark(preview::upper());
+    } else if (!model.can_plate) {
+        ui::say_print_lock();
+    } else if (fix == fix_plate) {
+        click(PreviewModel::tag_plate);
     }
 }
 
@@ -2269,6 +2344,12 @@ void ScreenPreview::update_buttons() {
     const char *const usb = printing ? ui::why::printing : !marlin_vars().media_inserted ? ui::why::insert_usb
                                                                                          : ui::why::busy;
     zones[PreviewModel::tag_print].enable(model.can_print, usb); // inactif : grisé, la molette passe à côté
+    const ui::Text why_not = model.can_print || !marlin_vars().media_inserted ? ui::Text {} // sans clé, l'écran se ferme
+                                                                              : ui::tr(printing ? N_("Print in progress") : N_("Printer busy"));
+    if (!(why_not == model.why_not)) {
+        model.why_not = why_not;
+        mark(zones[PreviewModel::tag_print].GetRect());
+    }
     // PAGES-1 : le MMU se connecte encore, Prusa n'a rien à associer et lancerait l'impression
     model.can_map = model.can_print && get_num_of_enabled_tools() > 1;
     zones[PreviewModel::tag_map].enable(model.can_map, model.can_print ? ui::why::mmu : usb);
@@ -2279,19 +2360,24 @@ void ScreenPreview::update_buttons() {
 }
 
 void ScreenPreview::plate_changed() {
-    // Un autre plateau oublie le maillage gardé (plate::set_current) : « Maillage » s'en va, « Imprimer » reprend sa place
+    // Un autre plateau oublie le maillage gardé (plate::set_current) : « Déjà mesuré » s'en va, « Imprimer » reprend sa place
     if (mesh_reuse && !mesh_memory::offered()) {
         mesh_reuse = std::nullopt;
         zones[PreviewModel::tag_mesh].Hide();
         zones[PreviewModel::tag_print].move(preview::print(false, map_offered));
+        zones[PreviewModel::tag_map].move(preview::map(false));
     }
     fill_alerts(); // l'alerte du lit dépend du plateau
     fill_options();
     mark(preview::upper()); // la ligne « Plateau », les alertes
-    mark(layout::footer); // « Maillage » parti
+    mark(layout::footer); // « Déjà mesuré » parti
 }
 
 void ScreenPreview::click(uint8_t tag) {
+    if (tag < PreviewModel::tag_speed) {
+        fix_alert(tag);
+        return;
+    }
     switch (tag) {
     case PreviewModel::tag_speed:
         speed_choice = speed_mode::next(speed_choice);
@@ -2354,11 +2440,12 @@ void ScreenPreview::windowEvent(window_t *sender, GUI_event_t event, void *param
             // fichier illisible reste vide. Sur place : la vitesse et le maillage choisis restent
             follow_key();
             load_info();
-            if (model.pen) {
-                zones[PreviewModel::tag_print].SetFocus(); // l'option qui l'avait est cachée
-            }
             mark(preview::upper());
             mark(layout::footer);
+        }
+        if (const window_t *w = get_focused_child_window(); has_zone(w) && !w->HasVisibleFlag()) {
+            // L'alerte réglée ou l'option d'un fichier stylo est partie avec le focus
+            zones[model.can_print || model.pen ? PreviewModel::tag_print : PreviewModel::tag_speed].SetFocus();
         }
         thumb.load_step(); // après le premier dessin de l'écran ; rien d'ouvert pendant la veille
     }

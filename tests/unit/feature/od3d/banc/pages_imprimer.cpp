@@ -72,8 +72,10 @@ FileGridModel::Card card(Kind kind, const char *name, const char *info = "", uin
     return c;
 }
 
-FileGridModel::Card file(const char *name, const char *info, uint8_t spools) {
-    return card(Kind::file, name, info, spools);
+FileGridModel::Card file(const char *name, const char *info, uint8_t spools, const char *layer = "") {
+    FileGridModel::Card c = card(Kind::file, name, info, spools);
+    set(c.layer, layer);
+    return c;
 }
 
 /// Les bobines de l'exemple : blanc, vert, rouge, bleu, (pas de bobine), puis 3 de l'INDX
@@ -86,10 +88,10 @@ GridExample example_grid() {
     GridExample g { .m = { .chrome = chrome_of(ui::raw("Fichiers 1-4/25")), .count = 25 } };
     spools_of(g.m);
     g.m.cards = { {
-        file("Cube_0.2mm_PLA_COREONE", "2 h 14 \xC2\xB7 38 g", 0b1),
-        file("Rehausseur_pied_bureau", "5 h 02 \xC2\xB7 112 g", 0b1000),
-        file("Tour", "1 h 40 \xC2\xB7 31 g", 0b11111),
-        file("Clip_cable_0.2mm_PLA", "25 min \xC2\xB7 6 g", 0b100),
+        file("Cube", "2 h 14 \xC2\xB7 38 g", 0b1, "0.2 mm"),
+        file("Rehausseur pied bureau", "5 h 02 \xC2\xB7 112 g", 0b1000),
+        file("Tour", "1 h 40 \xC2\xB7 31 g", 0b11111, "0.15 mm"),
+        file("Clip cable", "25 min \xC2\xB7 6 g", 0b100, "0.2 mm"),
     } };
     g.images = { Color::from_raw(0xF28A2E), Color::from_raw(0x3D7BE0), Color::from_raw(0x46B98A), std::nullopt };
     g.m.chrome.focus = 0;
@@ -98,12 +100,12 @@ GridExample example_grid() {
 
 /// Un sous-dossier : « .. », un dossier, un fichier ; la dernière page
 GridExample example_folder() {
-    GridExample g { .m = { .chrome = chrome_of(ui::raw("Fichiers 21-23/23")), .count = 23, .first = 20 } };
+    GridExample g { .m = { .chrome = chrome_of(ui::raw("Outillage 20-22/22")), .count = 23, .first = 20 } };
     spools_of(g.m);
     g.m.cards = { {
-        card(Kind::up, ".."),
-        card(Kind::folder, "Pi\xC3\xA8" "ces_de_rechange"),
-        file("Support_bobine", "3 h 05 \xC2\xB7 64 g", 0b10),
+        card(Kind::up, ""),
+        card(Kind::folder, "Pi\xC3\xA8" "ces de rechange"),
+        file("Support bobine", "3 h 05 \xC2\xB7 64 g", 0b10, "0.2 mm"),
         {},
     } };
     g.images = { std::nullopt, std::nullopt, Color::from_raw(0x46B98A), std::nullopt };
@@ -132,17 +134,15 @@ void preview_page(ui::Canvas &c, const PreviewExample &p) {
     ui::tab_bar(c, p.m.chrome);
 }
 
-void alert(PreviewExample &p, std::initializer_list<const char *> lines) {
-    p.m.alert_starts |= uint8_t(1 << p.m.alert_lines);
-    for (const char *l : lines) {
-        p.m.alerts[p.m.alert_lines++] = ui::raw(l); // des littéraux : le modèle se copie sans tampon
-    }
+void alert(PreviewExample &p, const char *text, uint8_t lines, bool opens = true) {
+    p.m.alerts[p.m.alert_count++] = { .text = ui::raw(text), .lines = lines, .opens = opens, .info = !opens }; // des littéraux : le modèle se copie sans tampon
 }
 
 /// MMU, 5 emplacements, une bobine trop courte, le maillage proposé
 PreviewExample example_preview() {
     PreviewExample p { .m = { .chrome = chrome_of(ui::tr(N_("Before printing"))) }, .image = Color::from_raw(0xF28A2E) };
-    p.m.name = ui::raw("Tour_de_calibration_0.2m...");
+    p.m.name = ui::raw("Tour de calibration");
+    p.m.layer = ui::raw("0.2 mm");
     p.m.duration = ui::raw("1 h 40");
     p.m.amounts = ui::raw("31 g \xC2\xB7 10.4 m");
     const spool::Look looks[] = { white, green, red, blue, black };
@@ -154,7 +154,7 @@ PreviewExample example_preview() {
     }
     p.m.slot_count = 5;
     p.m.slot_rows = 5;
-    alert(p, { "Emplacement 2 : PLA dans", "le fichier, bobine PETG" });
+    alert(p, "Bobine 2 : PETG\nau lieu de PLA", 2);
     p.m.speed = ui::raw("Normal");
     p.m.speed_percent = ui::raw("100 %");
     p.m.plate = ui::raw("CryoGrip");
@@ -174,8 +174,9 @@ PreviewExample example_preview_no_usb() {
     p.m.slots[0] = { .look = white, .label = ui::raw("1 \xC2\xB7 PLA"), .grams = ui::raw("38 g") };
     p.m.slot_count = 1;
     p.m.slot_rows = 1;
-    alert(p, { "Emplacement 1 : PETG dans", "le fichier, bobine PLA" });
-    alert(p, { "Plateau : CryoGrip, lit", "45\xC2\xB0 au lieu de 60\xC2\xB0" });
+    alert(p, "Bobine PLA au lieu\nde PETG", 2);
+    alert(p, "CryoGrip Glacier :\n50\xC2\xB0 au lieu de 60\xC2\xB0", 2);
+    alert(p, "Pr\xC3\xA9r\xC3\xA9glage : Buse\n215\xC2\xB0", 2, false);
     p.m.speed = ui::raw("Tr\xC3\xA8s rapide");
     p.m.speed_percent = ui::raw("160 %");
     p.m.plate = ui::raw("Prusa");
@@ -194,10 +195,22 @@ PreviewExample example_preview_no_mmu() {
     return p;
 }
 
+/// Tout va bien : trois bobines, pas d'alerte, un nom long qui garde son dernier mot, le palpage gardé refusé
+PreviewExample example_preview_ready() {
+    PreviewExample p = example_preview();
+    p.m.name = ui::raw("Support de bobi... gauche");
+    p.m.slots[1].low = false;
+    p.m.slot_count = p.m.slot_rows = 3;
+    p.m.alert_count = 0;
+    p.m.mesh_reuse = false;
+    return p;
+}
+
 /// Une impression en cours : ni « Imprimer », ni « Associer les couleurs », ni « Plateau » (PAGES-6)
 PreviewExample example_preview_printing() {
     PreviewExample p = example_preview();
     p.m.can_print = p.m.can_map = p.m.can_plate = false;
+    p.m.why_not = ui::tr(N_("Print in progress"));
     p.m.chrome.focus = PreviewModel::tag_speed;
     return p;
 }
@@ -267,6 +280,7 @@ TEST_CASE("od3d banc: print family (T104)") {
     banc::page("avant-impression-sans-cle", preview_page, example_preview_no_usb());
     banc::page("avant-impression-sans-mmu", preview_page, example_preview_no_mmu());
     banc::page("avant-impression-en-cours", preview_page, example_preview_printing());
+    banc::page("avant-impression-prete", preview_page, example_preview_ready());
     banc::page("avant-impression-indx", preview_page, example_preview_indx());
     banc::page("objets", objects_page, example_objects(ObjectState::printing, true));
     banc::page("objets-annule", objects_page, example_objects(ObjectState::canceled, true));

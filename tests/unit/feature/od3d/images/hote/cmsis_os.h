@@ -19,8 +19,8 @@ typedef struct {
 #define configASSERT(x)                            (void)(x)
 #define xSemaphoreCreateMutex()                    ((void *)1)
 #define vSemaphoreDelete(s)                        (void)(s)
-#define xSemaphoreTake(s, t)                       ((void)(s), pdTRUE)
-#define xSemaphoreGive(s)                          (void)(s)
+#define xSemaphoreTake(s, t) ((void)(s), banc_verrou(1)) // un verrou repris sans avoir été rendu : la carte se figerait
+#define xSemaphoreGive(s) ((void)(s), banc_verrou(0))
 #define xQueueCreateStatic(n, size, area, q)       ((void)(area), (void *)(q))
 #define osThreadCCMDef(name, fn, prio, inst, size) [[maybe_unused]] void (*os_##name)(void const *) = fn
 #define osThread(name)                             0
@@ -29,6 +29,7 @@ typedef struct {
 #ifdef __cplusplus
 extern "C" {
 #endif
+int banc_verrou(int prendre);
 BaseType_t xQueueSend(QueueHandle_t queue, const void *item, uint32_t ticks);
 BaseType_t xQueueReceive(QueueHandle_t queue, void *item, uint32_t ticks);
 #ifdef __cplusplus

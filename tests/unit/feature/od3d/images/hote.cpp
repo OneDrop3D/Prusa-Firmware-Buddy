@@ -37,7 +37,9 @@ void filesystem_littlefs_init();
 namespace od3d::perf {
 Usb usb;
 void note(Step, uint32_t, uint32_t, const Usb &) {}
+#ifdef BANC_NOTE_PREP
 void note_prep(Prep) {}
+#endif
 }
 
 namespace banc {
@@ -218,6 +220,18 @@ extern "C" int mbedtls_hardware_poll(void *, unsigned char *, size_t, size_t *) 
     printf("ECRAN BLEU %s (%s:%d)\n", fmt, file, line);
     exit(1);
 }
+
+/// Le verrou de FatFs (ffsystem.c), pas récursif
+int banc_verrou(int prendre) {
+    static bool pris = false;
+    if (prendre && pris) {
+        printf("BLOQUE : le verrou de FatFs n'a pas été rendu\n");
+        exit(1);
+    }
+    pris = prendre;
+    return pdTRUE;
+}
+extern "C" uint32_t rand_u() { return 4; }
 
 // ---- Le tas ----
 // malloc et free du code du dépôt (new reste celui du Mac : le banc lui-même)

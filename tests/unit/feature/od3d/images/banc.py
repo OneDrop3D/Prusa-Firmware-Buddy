@@ -51,6 +51,8 @@ def tailles_arm():
     return [f"-DARM_{n.upper()}={v}" for n, v in noms.items()]
 
 
+if "enum class Prep" in open(f"{WT}/src/gui/od3d/perf_od3d.hpp").read():
+    DEFINES.append("-DBANC_NOTE_PREP")
 NOUVEAU = os.path.exists(f"{WT}/src/gui/od3d/thumb_prep_od3d.cpp")  # banc_apres.cpp : la liste et les images préparées d'avance
 if NOUVEAU:
     SOURCES += """src/buddy/usb_ahead_od3d.cpp src/gui/od3d/file_list_od3d.cpp src/gui/od3d/folder_page_od3d.cpp src/gui/od3d/thumb_prep_od3d.cpp src/gui/od3d/thumb_source_od3d.cpp

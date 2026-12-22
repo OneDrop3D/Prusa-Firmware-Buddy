@@ -9,6 +9,7 @@
 #include <gui/od3d/page_printing_od3d.hpp>
 #include <gui/od3d/page_stylo_od3d.hpp>
 #include <gui/od3d/page_value_editor_od3d.hpp>
+#include <gui/od3d/text_od3d.hpp>
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
@@ -61,6 +62,8 @@ struct Example {
         std::array<char, 192> full {};
         stylo_page::format(c, v, s.nom, full);
         stylo_page::split(full.data(), title, text);
+        CHECK(std::strlen(full.data()) + 1 < full.size()); // les tampons de l'écran ont la même taille
+        CHECK(std::strlen(text.data()) + 1 < text.size());
         m.title = title.data();
         m.text = text.data();
         if (c.force) {
@@ -97,6 +100,16 @@ void stylo_page_draw(ui::Canvas &c, const M &m) {
 void show(const Step &s) {
     const Example e(s);
     banc::page(s.name, stylo_page_draw, e.m);
+    // Aucune consigne coupée par « ... » : la dernière ligne est souvent « Éloignez les mains »
+    const Rect16 zone = stylo_page::lines_zone(e.m);
+    const auto lines = [&](const auto &t, style::FontRole f) {
+        auto copy = t;
+        return *t.data() ? int(text::wrap(copy.data(), size_t(zone.Width() / style::char_w(f)))) : 0;
+    };
+    const int title = lines(e.title, style::font_title), text = lines(e.text, style::font_body);
+    INFO(s.name << " : " << title << " + " << text << " lignes");
+    CHECK(title <= stylo_page::title_lines);
+    CHECK(title * style::line_h(style::font_title) + (text ? style::gap_s : 0) + text * style::line_h(style::font_body) <= zone.Height());
 }
 
 // ---- Partie 2 : l'écran Impression et « Avant l'impression » d'un fichier stylo ----

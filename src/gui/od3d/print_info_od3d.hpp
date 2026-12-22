@@ -75,6 +75,15 @@ void format_hm(uint32_t seconds, char *buf, size_t size);
 /// « 523 g » ; un nombre rond de kilos en kilos, comme les poids neufs proposés (« 1 kg », « 2 kg »)
 void format_grams(float grams, char *buf, size_t size);
 
+/// Hauteur de couche écrite par PrusaSlicer dans un nom de fichier (« Cube_0.4n_0.2mm_PLA_COREONE_2h14m.bgcode » :
+/// « 0.2 mm ») ; vide si le nom ne finit pas ainsi
+void layer_height(const char *name, std::span<char> out);
+
+/// Nom d'une pièce, facile à lire : sans extension, sans la fin ajoutée par PrusaSlicer (buse, couche, matière, machine,
+/// durée ; whole : gardée, pour distinguer deux fichiers de la même pièce), les « _ » en espaces. Au plus n caractères : trop
+/// long, « ... » laisse le dernier mot, s'il est court (« Support de b... gauche », « ... droite »). folder : pas d'extension
+void part_name(const char *name, bool folder, bool whole, std::span<char> out, size_t n);
+
 /// Retrait du bord gauche (et du droit) d'un rectangle arrondi de hauteur h et de rayon r à la ligne y,
 /// même règle que display::draw_rounded_rect (dedans si dx² + dy² < r²)
 int corner_inset(int y, int h, int r);

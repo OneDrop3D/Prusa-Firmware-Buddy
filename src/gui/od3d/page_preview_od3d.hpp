@@ -34,7 +34,8 @@ struct PreviewModel {
     };
 
     ui::Chrome chrome {}; ///< chrome.focus : la cible qui a le focus (Tag)
-    ui::Text name {}; ///< nom du fichier, sans extension
+    ui::Text name {}; ///< nom de la pièce (print_info::part_name)
+    ui::Text layer {}; ///< hauteur de couche écrite dans le nom du fichier : « 0.2 mm », à droite de la durée
     ui::Text duration {}, amounts {}; ///< « 2 h 14 », « 38 g · 12.6 m »
     std::array<Slot, max_slots> slots {};
     uint8_t slot_count = 0;

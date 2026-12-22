@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <strings.h>
 
 namespace od3d::print_info {
 
@@ -176,6 +177,152 @@ void format_grams(float grams, char *buf, size_t size) {
     } else {
         snprintf(buf, size, "%ld g", g);
     }
+}
+
+namespace {
+
+    /// « 2h14m », « 9m », « 1d2h3m » (temps écrit par PrusaSlicer dans le nom)
+    bool is_duration(std::string_view text) {
+        bool digit = false, unit = false;
+        for (const char c : text) {
+            if (c >= '0' && c <= '9') {
+                digit = true;
+            } else if (digit && std::string_view("dhms").contains(c)) {
+                digit = false;
+                unit = true;
+            } else {
+                return false;
+            }
+        }
+        return unit && !digit;
+    }
+
+    /// « 0.2mm » (unit "mm"), « 0.4n » (unit "n") : sous 1 mm, pour ne pas prendre « Cube_20mm »
+    bool is_size(std::string_view text, std::string_view unit) {
+        if (!text.starts_with("0.") || !text.ends_with(unit) || text.size() > 4 + unit.size() || text.size() < 3 + unit.size()) {
+            return false;
+        }
+        text = text.substr(2, text.size() - 2 - unit.size());
+        return std::all_of(text.begin(), text.end(), [](char c) { return c >= '0' && c <= '9'; });
+    }
+
+    /// « PLA », « petg », « PLA-CF », « PA11 », « PLA,PETG » ; pas « PLAQUE »
+    bool is_material(std::string_view text) {
+        for (const std::string_view m : { "PLA", "PETG", "PCTG", "PET", "ASA", "ABS", "PC", "PA", "TPU", "FLEX", "PVB", "PVA", "PP", "HIPS", "CPE", "BVOH" }) {
+            if (text.size() >= m.size() && strncasecmp(text.data(), m.data(), m.size()) == 0 && (text.size() == m.size() || !std::isalpha(static_cast<unsigned char>(text[m.size()])))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    struct NameParts {
+        std::string_view part; ///< le nom de la pièce, tel qu'écrit
+        std::string_view layer; ///< « 0.2mm », ou vide
+    };
+
+    /// Le nom de PrusaSlicer, lu par la fin : « pièce[_0.4n][_0.2mm][_PLA][_COREONE][_2h14m] ». Une fin qu'on ne reconnaît
+    /// pas (« _v2 », « (1) ») reste entière. Un nom de machine quelconque n'est pris qu'entre la matière et la durée
+    NameParts split_name(std::string_view name) {
+        std::string_view rest = name, layer;
+        const auto last = [&] {
+            const size_t at = rest.rfind('_');
+            return at == rest.npos || at == 0 ? std::string_view {} : rest.substr(at + 1);
+        };
+        const auto drop = [&] { rest = rest.substr(0, rest.rfind('_')); };
+
+        const bool timed = is_duration(last());
+        if (timed) {
+            drop();
+        }
+        bool machine = false;
+        if (const std::string_view m = last(); !is_material(m) && !is_size(m, "mm") && (timed || m.starts_with("COREONE") || m.starts_with("MK") || m.starts_with("XL") || m.starts_with("MINI"))) {
+            const std::string_view before = rest;
+            drop();
+            machine = is_material(last());
+            rest = machine ? rest : before;
+        }
+        const bool material = is_material(last());
+        if (material) {
+            drop();
+        }
+        if (is_size(last(), "mm")) {
+            layer = last();
+            drop();
+            if (is_size(last(), "n")) {
+                drop();
+            }
+        }
+        // Une matière ou une durée seule peut être le nom de la pièce (« Support_PLA », « Vis_20m »)
+        return !layer.empty() || (material && (timed || machine)) ? NameParts { rest, layer } : NameParts { name, {} };
+    }
+
+    std::string_view without_extension(const char *name) {
+        const char *ext = strrchr(name, '.');
+        return ext && ext != name ? std::string_view(name, ext - name) : std::string_view(name);
+    }
+
+    bool starts_character(char c) {
+        return (c & 0xC0) != 0x80; // pas la suite d'un caractère sur plusieurs octets
+    }
+
+} // namespace
+
+void layer_height(const char *name, std::span<char> out) {
+    const std::string_view layer = split_name(without_extension(name)).layer;
+    out[0] = '\0';
+    if (!layer.empty()) {
+        snprintf(out.data(), out.size(), "%.*s mm", int(layer.size()) - 2, layer.data());
+    }
+}
+
+void part_name(const char *name, bool folder, bool whole, std::span<char> out, size_t n) {
+    const std::string_view full = folder ? std::string_view(name) : without_extension(name);
+    const std::string_view part = folder || whole ? full : split_name(full).part;
+    std::array<char, 128> text; // un nom plus long y perd sa fin
+    size_t len = 0, chars = 0;
+    for (const char c : part) {
+        const char shown = c == '_' ? ' ' : c;
+        if (shown == ' ' && (len == 0 || text[len - 1] == ' ')) {
+            continue;
+        }
+        if (len == text.size()) {
+            break;
+        }
+        text[len++] = shown;
+        chars += starts_character(c);
+    }
+    while (len && text[len - 1] == ' ') {
+        --len;
+        --chars;
+    }
+    const std::string_view shown(text.data(), len);
+    if (chars <= n && len < out.size()) {
+        out[shown.copy(out.data(), len)] = '\0';
+        return;
+    }
+    // Le dernier mot distingue souvent deux pièces (« gauche », « droite », « 2 ») : gardé s'il est court
+    const size_t space = shown.rfind(' ');
+    std::string_view tail = space == shown.npos ? std::string_view {} : shown.substr(space);
+    size_t tail_chars = std::count_if(tail.begin(), tail.end(), starts_character);
+    if (tail_chars > n / 3 + 1) {
+        tail = {};
+        tail_chars = 0;
+    }
+    size_t end = 0;
+    for (size_t i = 0, taken = 0; i < len; ++i) {
+        if (starts_character(text[i])) {
+            if (taken + 3 + tail_chars >= n || i + 3 + tail.size() + 4 >= out.size()) {
+                break;
+            }
+            ++taken;
+        }
+        end = i + 1;
+    }
+    while (end && text[end - 1] == ' ') {
+        --end;
+    }
+    snprintf(out.data(), out.size(), "%.*s...%.*s", int(end), text.data(), int(tail.size()), tail.data());
 }
 
 int corner_inset(int y, int h, int r) {

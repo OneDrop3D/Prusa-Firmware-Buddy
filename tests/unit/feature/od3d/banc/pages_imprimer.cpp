@@ -72,8 +72,10 @@ FileGridModel::Card card(Kind kind, const char *name, const char *info = "", uin
     return c;
 }
 
-FileGridModel::Card file(const char *name, const char *info, uint8_t spools) {
-    return card(Kind::file, name, info, spools);
+FileGridModel::Card file(const char *name, const char *info, uint8_t spools, const char *layer = "") {
+    FileGridModel::Card c = card(Kind::file, name, info, spools);
+    set(c.layer, layer);
+    return c;
 }
 
 /// Les bobines de l'exemple : blanc, vert, rouge, bleu, (pas de bobine), puis 3 de l'INDX
@@ -86,10 +88,10 @@ GridExample example_grid() {
     GridExample g { .m = { .chrome = chrome_of(ui::raw("Fichiers 1-4/25")), .count = 25 } };
     spools_of(g.m);
     g.m.cards = { {
-        file("Cube_0.2mm_PLA_COREONE", "2 h 14 \xC2\xB7 38 g", 0b1),
-        file("Rehausseur_pied_bureau", "5 h 02 \xC2\xB7 112 g", 0b1000),
-        file("Tour", "1 h 40 \xC2\xB7 31 g", 0b11111),
-        file("Clip_cable_0.2mm_PLA", "25 min \xC2\xB7 6 g", 0b100),
+        file("Cube", "2 h 14 \xC2\xB7 38 g", 0b1, "0.2 mm"),
+        file("Rehausseur pied bureau", "5 h 02 \xC2\xB7 112 g", 0b1000),
+        file("Tour", "1 h 40 \xC2\xB7 31 g", 0b11111, "0.15 mm"),
+        file("Clip cable", "25 min \xC2\xB7 6 g", 0b100, "0.2 mm"),
     } };
     g.images = { Color::from_raw(0xF28A2E), Color::from_raw(0x3D7BE0), Color::from_raw(0x46B98A), std::nullopt };
     g.m.chrome.focus = 0;
@@ -101,9 +103,9 @@ GridExample example_folder() {
     GridExample g { .m = { .chrome = chrome_of(ui::raw("Fichiers 21-23/23")), .count = 23, .first = 20 } };
     spools_of(g.m);
     g.m.cards = { {
-        card(Kind::up, ".."),
-        card(Kind::folder, "Pi\xC3\xA8" "ces_de_rechange"),
-        file("Support_bobine", "3 h 05 \xC2\xB7 64 g", 0b10),
+        card(Kind::up, ""),
+        card(Kind::folder, "Pi\xC3\xA8" "ces de rechange"),
+        file("Support bobine", "3 h 05 \xC2\xB7 64 g", 0b10, "0.2 mm"),
         {},
     } };
     g.images = { std::nullopt, std::nullopt, Color::from_raw(0x46B98A), std::nullopt };
@@ -142,7 +144,8 @@ void alert(PreviewExample &p, std::initializer_list<const char *> lines) {
 /// MMU, 5 emplacements, une bobine trop courte, le maillage proposé
 PreviewExample example_preview() {
     PreviewExample p { .m = { .chrome = chrome_of(ui::tr(N_("Before printing"))) }, .image = Color::from_raw(0xF28A2E) };
-    p.m.name = ui::raw("Tour_de_calibration_0.2m...");
+    p.m.name = ui::raw("Tour de calibration");
+    p.m.layer = ui::raw("0.2 mm");
     p.m.duration = ui::raw("1 h 40");
     p.m.amounts = ui::raw("31 g \xC2\xB7 10.4 m");
     const spool::Look looks[] = { white, green, red, blue, black };

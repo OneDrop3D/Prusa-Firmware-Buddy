@@ -89,7 +89,8 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
     }
     const int16_t lh = style::line_h(style::font_body);
     const Rect16 summary = layout::centered(preview::summary(), preview::summary().Width(), 2 * lh);
-    ui::label(c, layout::top(summary, lh), m.duration, style::font_body, style::text_muted);
+    ui::label(c, layout::top(summary, lh), m.duration, style::font_body, style::text_strong);
+    ui::label(c, layout::top(summary, lh), m.layer, style::font_body, style::text_muted, Align_t::RightCenter());
     ui::label(c, layout::bottom(summary, lh), m.amounts, style::font_body, style::text_muted);
     const bool two_columns = m.slot_rows < m.slot_count;
     for (uint8_t k = 0; k < m.slot_count && k < m.slots.size(); ++k) {

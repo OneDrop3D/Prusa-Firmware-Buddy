@@ -161,7 +161,7 @@ public:
     bool path_at(uint8_t index_in_view, std::span<char> out) const; ///< même chose pour une entrée de la fenêtre du dossier
     const char *display_name(const FileTile &tile) const;
 
-    /// La carte de la page : nom, durée, bobines de l'entrée de tile (métadonnées info)
+    /// La carte de la page : durée, bobines de l'entrée de tile (métadonnées info) ; son nom : name_cards()
     void show(const FileTile &tile, const print_info::FileInfo &info);
 
     /// Action d'une carte : ouvre le fichier ou le dossier
@@ -197,6 +197,7 @@ private:
     /// la clé et ce que le réseau y a changé sont les mêmes
     void load(bool reuse = false);
     void fill(); ///< cartes à partir de first (la liste ne se relit pas en entier)
+    void name_cards(); ///< les noms des cartes : la pièce et sa couche ; deux fichiers de même nom à l'écran : le nom entier
     void scroll_to(int new_first); ///< la carte ciblée garde sa place dans la grille
     /// NAV-8 : en descendant dans un dossier, la place quittée (la rangée du haut, la carte ciblée), rendue en remontant
     struct Place {
@@ -346,6 +347,7 @@ private:
     uint32_t read_changes = 0; ///< envois et effacements du réseau à la lecture : idem
     bool alert_sounded = false; ///< son d'alerte joué une fois par ouverture (ui_sounds_od3d.hpp)
     std::array<char, 64> name {}; ///< 25 caractères (police normale), accents compris (2 octets), et « ... »
+    std::array<char, 8> layer {};
     std::array<char, 16> duration {};
     std::array<char, 24> amounts {};
     std::array<std::array<char, 16>, PreviewModel::max_slots> slot_labels {};

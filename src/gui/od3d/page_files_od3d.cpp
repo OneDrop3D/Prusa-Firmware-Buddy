@@ -23,11 +23,21 @@ namespace {
         return Rect16(text.Left() + style::pad, text.Top(), text.Width() - 2 * style::pad, text.Height());
     }
 
+    ui::Text card_name(const FileGridModel::Card &f) {
+        return f.kind == Kind::up ? ui::tr(N_("Back")) : ui::raw(f.name.data());
+    }
+
+    /// La place du nom : ce que la couche laisse à sa gauche
+    int16_t name_width(ui::Canvas &c, uint8_t i, const FileGridModel::Card &f) {
+        const size_t layer = f.layer[0] ? ui::glyphs(c.frame().chars(ui::raw(f.layer.data()))) + 1 : 0;
+        return int16_t(card_inner(i).Width() - layer * style::char_w(style::font_body));
+    }
+
     /// La police des noms : gras si tous ceux de la page tiennent en gras, sinon normale pour tous (comme le choix du
     /// thème) ; un nom court seul en gras décalait sa durée de 3 px par rapport à sa voisine
     style::FontRole name_font(ui::Canvas &c, const FileGridModel &m) {
         for (uint8_t i = 0; i < FileGridModel::places; ++i) {
-            if (m.cards[i].kind != Kind::none && ui::fit(c, ui::raw(m.cards[i].name.data()), card_inner(i).Width()) != style::font_title) {
+            if (m.cards[i].kind != Kind::none && ui::fit(c, card_name(m.cards[i]), name_width(c, i, m.cards[i])) != style::font_title) {
                 return style::font_body;
             }
         }
@@ -49,11 +59,12 @@ namespace {
         c.icon(point_i16_t { int16_t(well.Left() + (well.Width() - icon.w) / 2), int16_t(well.Top() + (well.Height() - icon.h) / 2) }, icon);
 
         const Rect16 inner = card_inner(i);
-        const ui::Text name = ui::raw(f.name.data());
-        ui::label(c, layout::top(inner, style::line_h(font)), name, font, style::text_strong);
+        const Rect16 head = layout::top(inner, style::line_h(font));
+        ui::label(c, layout::left(head, name_width(c, i, f)), card_name(f), font, style::text_strong);
+        ui::label(c, head, ui::raw(f.layer.data()), style::font_body, s.fg_soft, Align_t::RightCenter());
         const Rect16 info = layout::top(layout::below(inner, style::line_h(font), 0), style::line_h(style::font_body));
         const ui::Text line = f.kind == Kind::file ? ui::raw(f.info.data()) : f.kind == Kind::folder ? ui::tr(N_("Folder"))
-                                                                                                    : ui::tr(N_("Back"));
+                                                                                                    : ui::tr(N_("Previous folder"));
         const int n = std::popcount(f.spools);
         const int16_t step = style::spool_xs + style::gap_s;
         ui::label(c, layout::before(info, n * step, 0), line, style::font_body, s.fg_soft);

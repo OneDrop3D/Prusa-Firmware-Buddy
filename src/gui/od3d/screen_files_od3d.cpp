@@ -122,11 +122,6 @@ namespace {
 
     constexpr const char *dot = " \xC2\xB7 "; ///< « · » : dans la police grâce au titre « Fichiers · clé USB » du .po
 
-    /// Nom affiché d'un fichier : sans extension, coupé à n caractères
-    void short_name(const char *name, bool strip_extension, std::span<char> out, size_t n) {
-        text::file_name(name, strip_extension, out.data(), out.size(), n);
-    }
-
     /// La matière du fichier n'est pas celle de la bobine posée sur l'emplacement, ou il n'y en a aucune (Prusa le
     /// vérifie aussi au départ ; audit du 22/12, n° 74). Pendant que le MMU se connecte, les emplacements semblent vides
     bool other_material(const FileInfo &info, uint8_t tool, const Slot &slot, bool mmu_connecting) {
@@ -1116,6 +1111,7 @@ void ScreenFiles::fill() {
         t.set(kind, index);
         thumbs[t.index].Invalidate(); // repeinte après le flux : sa lecture (load_next) attend ce dessin
     }
+    name_cards();
     model.count = count;
     model.first = first;
     model.usb = marlin_vars().media_inserted;
@@ -1188,6 +1184,38 @@ const char *ScreenFiles::display_name(const FileTile &t) const {
     return view->display_name_at(t.view_index).first;
 }
 
+void ScreenFiles::name_cards() {
+    constexpr size_t columns = (grid_text(0).Width() - 2 * style::pad) / style::char_w(style::font_body);
+    uint8_t same = 0; // bit i : la carte i a le nom et la couche d'une autre
+    for (const FileTile &t : tiles) {
+        FileGridModel::Card &card = model.cards[t.index];
+        card.name = {}; // entiers : comparés plus bas
+        card.layer = {};
+        if (t.kind == FileTile::Kind::file || t.kind == FileTile::Kind::folder) {
+            print_info::part_name(display_name(t), t.kind == FileTile::Kind::folder, false, card.name, columns);
+        }
+        if (t.kind != FileTile::Kind::file) {
+            continue;
+        }
+        print_info::layer_height(display_name(t), card.layer);
+        const auto chars = [](const auto &s) { return ui::glyphs({ s.data(), strlen(s.data()) }); };
+        if (chars(card.name) + 1 + chars(card.layer) > columns) {
+            card.layer[0] = '\0';
+        }
+        for (uint8_t i = 0; i < t.index; ++i) {
+            if (tiles[i].kind == FileTile::Kind::file && model.cards[i].name == card.name && model.cards[i].layer == card.layer) {
+                same |= uint8_t(1 << i | 1 << t.index);
+            }
+        }
+    }
+    for (const FileTile &t : tiles) {
+        if (same >> t.index & 1) {
+            print_info::part_name(display_name(t), false, true, model.cards[t.index].name, columns);
+            model.cards[t.index].layer[0] = '\0';
+        }
+    }
+}
+
 void ScreenFiles::show(const FileTile &t, const FileInfo &info) {
     FileGridModel::Card &card = model.cards[t.index];
     card.kind = t.kind;
@@ -1196,7 +1224,6 @@ void ScreenFiles::show(const FileTile &t, const FileInfo &info) {
     if (t.kind == FileTile::Kind::none) {
         return;
     }
-    short_name(display_name(t), t.kind == FileTile::Kind::file, card.name, (grid_text(0).Width() - 2 * style::pad) / style::char_w(style::font_body));
     if (t.kind != FileTile::Kind::file) {
         return; // « Dossier », « Retour » : traduits par la page
     }
@@ -1935,8 +1962,10 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
         get_LFN(lfn.data(), lfn.size(), sfn.data());
         given = lfn.data();
     }
-    short_name(given, true, name, preview::name().Width() / style::char_w(style::font_body)); // audit du 22/12, n° 81 : en entier en police normale
+    print_info::part_name(given, false, false, name, preview::name().Width() / style::char_w(style::font_body)); // audit du 22/12, n° 81 : en entier en police normale
+    print_info::layer_height(given, layer);
     model.name = ui::raw(name.data());
+    model.layer = ui::raw(layer.data());
     load_info();
     perf::note(perf::Step::preview, start_ms, ticks_us() - start_us, perf::usb - usb_before);
     update_buttons();

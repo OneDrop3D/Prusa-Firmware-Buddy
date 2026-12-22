@@ -507,7 +507,7 @@ namespace {
     }
 
     void cancel() {
-        if ((flow.stage == Stage::accel_run || flow.stage == Stage::cell_run)
+        if ((flow.stage == Stage::accel_run || flow.stage == Stage::cell_run || flow.stage == Stage::bed_full)
             && !confirm(_("Stop the calibration series? The current measurement stops and the next ones are not done."), style::Tone::danger)) {
             return;
         }

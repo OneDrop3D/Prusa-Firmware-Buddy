@@ -1276,8 +1276,9 @@ namespace {
                 w.text(N_("not measured"));
             }
         }
-        // CAL-2 : amortissement, vitesses critiques, accélération max : la raison de leur écran, au lieu d'un « en échec » sans ligne
-        for (const Test t : { Test::damping, Test::speed_map, Test::accel_limit }) {
+        // CAL-2 : amortissement, vitesses critiques, accélération max : la raison de leur écran, au lieu d'un « en échec » sans ligne ;
+        // les deux assistants de Prusa n'en gardent pas, ils sont au moins nommés (audit du 22/12, n° 100)
+        for (const Test t : { Test::phase_stepping, Test::input_shaper, Test::damping, Test::speed_map, Test::accel_limit }) {
             if ((flow.started & test_bit(t)) && assistant::result(t) == Result::failed) {
                 w.add("\n");
                 w.text(name_of(t));

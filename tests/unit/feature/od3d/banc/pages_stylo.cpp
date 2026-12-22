@@ -35,6 +35,7 @@ struct Step {
     uint32_t couleur = 0x000000;
     stylo::Mode mode = stylo::Mode::capteur;
     bool blanc = false;
+    bool trace = false; ///< porte refermée pendant le tracé
     bool porte_inconnue = false; ///< capteur de porte absent
     uint8_t phase = 0; ///< de la flèche
     uint8_t focus = M::tag_foot0;
@@ -47,6 +48,7 @@ struct Step {
 /// Le modèle et les tampons qu'il montre (ui::raw garde l'adresse : ne pas le copier)
 struct Example {
     M m {};
+    std::array<char, 32> head {};
     std::array<char, 160> title {}, text {};
     std::array<char, 16> force {};
     std::array<char, 24> threshold {};
@@ -54,7 +56,8 @@ struct Example {
     explicit Example(const Step &s) {
         const stylo::Vue v { s.etape, s.stylo, s.stylos, s.blanc, { s.valeurs[0], s.valeurs[1], s.valeurs[2], s.valeurs[3] }, s.force, s.couleur, s.moving, s.blocked };
         const stylo_page::Contenu c = stylo_page::contenu(v, s.mode, s.porte_inconnue);
-        stylo_page::fill(m, c, v);
+        stylo_page::fill(m, c, v, s.trace);
+        stylo_page::head(m, v, head);
         std::array<char, 192> full {};
         stylo_page::format(c, v, s.nom, full);
         stylo_page::split(full.data(), title, text);
@@ -75,7 +78,7 @@ struct Example {
         m.phase = s.phase;
         m.moving = s.moving;
         m.blocked = s.blocked;
-        m.chrome = { .title = ui::tr(N_("Pen mode")), .has_back = false, .nozzle = 24, .bed = 21, .chamber = 22, .network = &img::lan_16x16, .tab = ui::no_tab };
+        m.chrome = { .title = ui::raw(head.data()), .has_back = false, .nozzle = 24, .bed = 21, .chamber = 22, .network = &img::lan_16x16, .tab = ui::no_tab };
         std::strcpy(m.chrome.clock.data(), "19:43");
         m.chrome.spin = 3;
         m.chrome.focus = s.focus;
@@ -391,7 +394,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         { .name = "stylo-capteur-ecarte", .etape = Etape::cellule_ecartee, .valeurs = { 1, 12, 500 } },
         { .name = "stylo-capteur-fige", .etape = Etape::cellule_ecartee, .valeurs = { 2 } },
         // Porte pendant le travail, dessin hors de portée
-        { .name = "stylo-porte-rouvrir", .etape = Etape::porte_fermee },
+        { .name = "stylo-porte-rouvrir", .etape = Etape::porte_fermee, .stylo = 2, .trace = true },
         { .name = "stylo-r5-trop-haut", .etape = Etape::refus_haut, .valeurs = { 12 } },
         { .name = "stylo-r5-hors-atteinte", .etape = Etape::refus_atteinte, .valeurs = { 4 } },
         // Fin

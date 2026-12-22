@@ -34,6 +34,8 @@ struct StyloModel {
     enum class Pic : uint8_t { none, bed, base, sheet, disc, pocket, pen, pen_out, plate, door_open, door_closed, gravity, bed_out };
     /// Devant le titre : rien, l'icône du ton, l'anneau d'attente, la pastille du stylo
     enum class Marker : uint8_t { none, tone, spinner, pen };
+    /// Où en est le travail, pour le bandeau du bas (none : hors d'un travail, pas de bandeau)
+    enum class Stage : uint8_t { none, bed, pen, setting, drawing, done };
     /// Dans l'ordre de la molette : la croix, Z, les pas, les réglages du calage, puis le pied
     enum Tag : uint8_t {
         tag_y_plus, ///< dans l'ordre de la croix, du haut vers le bas, pour la molette (H12-1)
@@ -54,6 +56,7 @@ struct StyloModel {
     Layout layout = Layout::guide;
     Pic pic = Pic::none;
     Marker marker = Marker::none;
+    Stage stage = Stage::none;
     style::Tone tone = style::Tone::neutral; ///< le marqueur, et la partie du schéma en défaut
     Color pen {}; ///< Marker::pen : la couleur du stylo (M2021 C)
     uint8_t phase = 0; ///< la flèche du schéma avance (0 à 3)
@@ -92,8 +95,17 @@ namespace stylo_page {
     /// Le texte de l'étape v, traduit, avec ses nombres (formatted() les lit dans l'ordre des % du texte traduit : jamais
     /// plus de nombres que de %)
     void format(const Contenu &c, const stylo::Vue &v, const char *nom, std::span<char> full);
-    /// L'étape v dans le modèle : disposition, schéma, marqueur, boutons (pas ses textes)
-    void fill(M &m, const Contenu &c, const stylo::Vue &v);
+    /// L'étape v dans le modèle : disposition, schéma, marqueur, bandeau, boutons (pas ses textes) ; trace : le fichier trace
+    void fill(M &m, const Contenu &c, const stylo::Vue &v, bool trace);
+    /// Le titre de l'en-tête, m rempli : « Stylo 2 sur 4 » dès qu'il y en a plusieurs, sinon « Mode stylo »
+    void head(const M &m, const stylo::Vue &v, std::span<char> out);
+
+    /// Pas d'onglets : le pied, plus haut (mains prises), et sous lui le bandeau « Plateau, Stylo, Réglage, Tracé »
+    inline constexpr Rect16 area = Rect16::fromLTRB(0, style::page_area.Top(), style::screen_w, style::screen_h);
+    inline constexpr Rect16 low = Rect16::fromLTRB(style::page.Left(), layout::footer.Top(), int16_t(style::page.Left() + style::page.Width()), style::screen_h - style::margin);
+    inline constexpr Rect16 foot_row = layout::top(low, style::h_button_l);
+    inline constexpr Rect16 path = layout::bottom(low, style::h_chip);
+    static_assert(foot_row.Bottom() < path.Top());
 
     inline constexpr Rect16 body = move::body; ///< au-dessus du pied
     inline constexpr Rect16 pic = layout::share(body, { 4, 5 }, 0);
@@ -144,10 +156,14 @@ namespace stylo_page {
         return m.layout != M::Layout::guide ? hand_force : layout::bottom(column(m), style::h_button);
     }
 
-    /// Le bouton i du pied : le principal prend aussi la colonne du second quand il n'y en a pas
+    /// Le bouton i du pied : le principal prend aussi la colonne du second quand il n'y en a pas ; sans « Arrêter », toute la
+    /// largeur est pour eux
     constexpr Rect16 foot(const M &m, uint8_t i) {
         const bool wide = m.buttons[1].label.empty();
-        return wide && i == 0 ? layout::join(layout::footer_button(0, 3), layout::footer_button(1, 3)) : layout::footer_button(i, 3);
+        if (m.buttons[2].label.empty() && i < 2) {
+            return layout::column(foot_row, wide ? 1 : 2, wide ? 0 : i);
+        }
+        return wide && i == 0 ? layout::join(layout::column(foot_row, 3, 0), layout::column(foot_row, 3, 1)) : layout::column(foot_row, 3, i);
     }
 
     /// Corps de la cible tag

@@ -523,8 +523,82 @@ void stylo_page::format(const Contenu &c, const stylo::Vue &v, const char *nom, 
     }
 }
 
-void stylo_page::fill(M &m, const Contenu &c, const stylo::Vue &v) {
+namespace {
+
+    /// La partie du travail que montre v ; une porte à rouvrir, un décompte ou un trajet gardent celle d'avant
+    M::Stage stage(const stylo::Vue &v, M::Stage before, bool trace) {
+        using stylo::Etape;
+        using S = M::Stage;
+        switch (v.etape) {
+        case Etape::retirer:
+        case Etape::refroidir:
+        case Etape::vider:
+        case Etape::mesure:
+        case Etape::base:
+        case Etape::porte_ouvrir:
+        case Etape::meme_base:
+            return S::bed;
+        case Etape::monter:
+        case Etape::retirer_n:
+        case Etape::refus_court:
+        case Etape::refus_degagement:
+        case Etape::refus_long:
+        case Etape::detecte:
+        case Etape::vider_bague:
+        case Etape::essai_vide:
+            return S::pen;
+        case Etape::porte_fermee:
+        case Etape::decompte:
+        case Etape::retenu:
+        case Etape::trajet:
+            return before != S::none ? before : trace ? S::drawing : v.stylo ? S::pen : S::bed;
+        case Etape::fin:
+        case Etape::garder_porte_stylo:
+            return S::done;
+        case Etape::aucune:
+        case Etape::monte:
+        case Etape::refus_haut:
+        case Etape::refus_atteinte:
+        case Etape::porte_stylo:
+        case Etape::arret_porte:
+        case Etape::arret_choc:
+        case Etape::arret_capteur:
+        case Etape::arret_vis:
+        case Etape::refus_impression:
+        case Etape::retirer_vis:
+            return S::none;
+        default:
+            return S::setting;
+        }
+    }
+
+    void path_band(ui::Canvas &c, const M &m) {
+        if (m.stage == M::Stage::none || !c.touches(p::path)) {
+            return;
+        }
+        using Mark = ui::StepSpec::Mark;
+        std::array<ui::StepSpec, 4> steps { { { ui::tr(N_("Bed")) }, { ui::tr(N_("Pen")) }, { ui::tr(N_("Setting")) }, { ui::tr(N_("Drawing")) } } };
+        const uint8_t now = uint8_t(uint8_t(m.stage) - uint8_t(M::Stage::bed));
+        for (uint8_t i = 0; i < steps.size(); ++i) {
+            steps[i].mark = i < now ? Mark::done : i == now ? Mark::current : Mark::todo;
+        }
+        ui::step_band(c, p::path, steps);
+    }
+
+} // namespace
+
+void stylo_page::head(const M &m, const stylo::Vue &v, std::span<char> out) {
+    if (v.stylos > 1 && m.stage >= M::Stage::pen && m.stage <= M::Stage::drawing) {
+        StringViewUtf8Parameters<8> params;
+        ui::translate(N_("Pen %d of %d")).formatted(params, int(v.stylo), int(v.stylos)).copyToRAM(out.data(), out.size());
+    } else {
+        ui::translate(N_("Pen mode")).copyToRAM(out.data(), out.size());
+    }
+}
+
+void stylo_page::fill(M &m, const Contenu &c, const stylo::Vue &v, bool trace) {
     using style::Tone;
+    m.stage = stage(v, m.stage, trace);
     m.layout = c.layout;
     m.pic = c.pic;
     m.tone = c.tone;
@@ -617,6 +691,7 @@ void draw_stylo(ui::Canvas &c, const StyloModel &m) {
     const uint8_t used = ui::paragraph(c, zone, ui::raw(m.title), style::font_title, style::text_strong, p::title_lines);
     ui::paragraph(c, layout::below(zone, int16_t(used * style::line_h(style::font_title)), style::gap_s), ui::raw(m.text), style::font_body, style::text_soft);
 
+    path_band(c, m);
     for (uint8_t i = 0; i < m.buttons.size(); ++i) {
         if (!m.buttons[i].label.empty()) {
             ui::button(c, p::foot(m, i), m.buttons[i], st(uint8_t(M::tag_foot0 + i)));

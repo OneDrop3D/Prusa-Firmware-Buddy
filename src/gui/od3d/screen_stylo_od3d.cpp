@@ -59,7 +59,7 @@ ScreenStylo::ScreenStylo()
 
 template <size_t... I>
 ScreenStylo::ScreenStylo(std::index_sequence<I...>)
-    : ui::PageScreen(false, ui::paint<StyloModel, draw_stylo>, &model, &model.chrome, style::page_area)
+    : ui::PageScreen(false, ui::paint<StyloModel, draw_stylo>, &model, &model.chrome, stylo_page::area)
     , header(this, _("Pen mode"), false)
     , zones { ui::Zone(this, stylo_page::target(model, I), I)... } {
     ClrMenuTimeoutClose(); // l'écran attend l'utilisateur aussi longtemps qu'il faut
@@ -82,7 +82,9 @@ void ScreenStylo::show(const stylo::Vue &v, bool nouvelle) {
     if (nouvelle) {
         step_shown_ms = ticks_ms(); // C5
         od3d::gesture::screen_epoch.changed(); // C5 : un toucher posé avant ne vise pas cette étape
-        stylo_page::fill(model, c, v);
+        stylo_page::fill(model, c, v, stylo::trace());
+        stylo_page::head(model, v, head);
+        header.set_title(string_view_utf8::MakeRAM(head.data()));
         snprintf(force.data(), force.size(), "%d g", std::abs(int(v.force))); // sans signe, comme les consignes (audit du 22/12, n° 123)
         model.force = c.force ? ui::raw(force.data()) : ui::Text {};
         snprintf(z.data(), z.size(), "Z %.1f", static_cast<double>(marlin_vars().native_pos[Z_AXIS].get()));
@@ -122,7 +124,7 @@ void ScreenStylo::show(const stylo::Vue &v, bool nouvelle) {
             break;
         }
     }
-    mark(style::page_area);
+    mark(stylo_page::area);
 }
 
 void ScreenStylo::show_moving(const stylo::Vue &v) {

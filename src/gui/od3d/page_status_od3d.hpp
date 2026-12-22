@@ -43,11 +43,12 @@ constexpr Rect16 status_sheet_button(uint8_t i, uint8_t n) {
     return ui::sheet_button(ui::SheetSize::small, i, n);
 }
 
-/// Une question « Oui » ou « Non » (confirm, confirm_od3d.hpp) : une icône, la question en entier, les deux boutons
+/// Une question à deux boutons (confirm, confirm_od3d.hpp) : une icône, la question en entier, les deux boutons
 struct ConfirmModel {
     static constexpr uint8_t lines = 5;
     std::array<char, 256> text {}; ///< la question, traduite (210 octets au plus dans les 7 langues, valeurs comprises)
     style::Tone tone = style::Tone::neutral; ///< danger : « Oui » en rouge ; neutral : « Oui » est l'action principale
+    ui::Text yes = ui::tr(N_("Yes")), no = ui::tr(N_("No")); ///< les mots des boutons
     uint8_t focus = ui::no_focus; ///< 0 : « Oui », 1 : « Non »
 };
 void draw_confirm(ui::Canvas &c, const ConfirmModel &m);

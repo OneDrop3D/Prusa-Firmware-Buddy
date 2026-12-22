@@ -19,6 +19,7 @@
 #include <option/has_mmu2.h>
 #if HAS_MMU2() // INDX (IG-03) : l'étagère seule, sans les écrans du MMU
     #include "screen_pa_od3d.hpp"
+    #include <feature/od3d/filament_memory_math_od3d.hpp>
     #include <feature/od3d/hand_temps_od3d.hpp>
     #include <feature/od3d/preset_priority_od3d.hpp>
     #include <feature/od3d/spool_assign_od3d.hpp>
@@ -371,7 +372,8 @@ namespace {
             if (slot.look.filament) {
                 colour_text(p.name, spool.family);
             }
-            p.warn = spool_assign::wrong_colour(asked, spool);
+            // Une autre matière, ou une autre couleur, comme « Avant l'impression » (audit du 22/12, n° 79)
+            p.warn = slot.look.filament && (!filament_memory::material_fits(asked.material, spool.material.data()) || spool_assign::wrong_colour(asked, spool));
         }
         return p;
     }

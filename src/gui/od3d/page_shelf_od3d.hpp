@@ -29,7 +29,7 @@ struct SpoolPair {
     spool::Look look {};
     std::array<char, 24> slot {}; ///< « 3 · PLA »
     std::array<char, 24> name {}; ///< « blanc »
-    bool warn = false; ///< la bobine n'a pas la couleur demandée
+    bool warn = false; ///< la bobine n'a pas la matière ou la couleur demandée
     bool operator==(const SpoolPair &) const = default;
 };
 

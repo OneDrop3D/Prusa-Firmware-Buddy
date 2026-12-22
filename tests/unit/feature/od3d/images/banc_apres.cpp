@@ -183,7 +183,6 @@ bool jusqua(Page *page, double max_ms, const F &fini) {
 
 bool liste_prete() { return file_list::state() == file_list::State::ready; }
 
-<<<<<<< HEAD
 /// ScreenFiles : la vraie FolderPage, menée comme load(), show_aim(), fill(), follow_folder() et scroll_to()
 struct Grille : Page {
     FolderPage folder;
@@ -193,35 +192,18 @@ struct Grille : Page {
     double noms_ms = 0; ///< premier dessin avec les noms
 
     bool complete() const override { return !lecture && vise < 0 && regardees(); }
-=======
-/// ScreenFiles : la vraie FolderPage, menée comme load(), fill(), show_aim(), follow_folder() et scroll_to()
-struct Grille : Page {
-    FolderPage folder;
-    int first = 0, vise = -1;
-    bool attente = false; ///< « Chargement » à l'écran
-    uint32_t liste_vue = 0;
-    double noms_ms = 0; ///< premier dessin avec les noms
-
-    bool complete() const override { return !attente && vise < 0 && regardees(); }
->>>>>>> od3d/ui-i4
 
     void load(bool retour) {
         folder.open("/usb", retour);
         liste_vue = file_list::version();
         vise = vise < 0 ? first : vise;
-<<<<<<< HEAD
         if (!montre_visee()) {
             lecture = true;
-=======
-        if (!montre_vise()) {
-            attente = true;
->>>>>>> od3d/ui-i4
             first = 0;
             fill();
         }
     }
 
-<<<<<<< HEAD
     bool montre_visee() { // show_aim()
         const auto etat = folder.state();
         if (etat == FolderPage::State::ready) {
@@ -229,25 +211,13 @@ struct Grille : Page {
             if (folder.show(vise)) {
                 first = std::exchange(vise, -1);
                 lecture = false;
-=======
-    bool montre_vise() {
-        if (folder.state() == FolderPage::State::ready) {
-            vise = grid::clamp_first(folder.total() - 1, 2, 2, vise);
-            if (folder.show(vise)) {
-                first = std::exchange(vise, -1);
-                attente = false;
->>>>>>> od3d/ui-i4
                 fill();
                 return true;
             }
         }
-<<<<<<< HEAD
         if (etat != FolderPage::State::unreadable) {
             gui_reset_loop_timer();
         }
-=======
-        gui_reset_loop_timer();
->>>>>>> od3d/ui-i4
         return false;
     }
 
@@ -267,11 +237,7 @@ struct Grille : Page {
             }
         }
         montre();
-<<<<<<< HEAD
         if (!lecture && !noms_ms) {
-=======
-        if (!attente && !noms_ms) {
->>>>>>> od3d/ui-i4
             noms_ms = ms();
         }
         fige_ms_hors_page();
@@ -289,7 +255,6 @@ struct Grille : Page {
         fill();
     }
 
-<<<<<<< HEAD
     void loop() override { // follow_folder(), puis refresh_images()
         file_list::want();
         if (file_list::version() != liste_vue) {
@@ -298,18 +263,6 @@ struct Grille : Page {
             montre_visee();
         } else {
             Page::loop();
-=======
-    void loop() override {
-        file_list::want();
-        if (file_list::version() != liste_vue) {
-            load(false);
-        } else if (vise < 0) {
-            Page::loop();
-        } else if (!attente && folder.failed()) {
-            rate("dossier illisible");
-        } else {
-            montre_vise();
->>>>>>> od3d/ui-i4
         }
     }
 

@@ -15,6 +15,7 @@ struct FileStamp {
     uint32_t time = 0; ///< st_mtime ; 0 : inconnue
     uint32_t bytes = 0;
     explicit operator bool() const { return time != 0; }
+    bool operator==(const FileStamp &) const = default;
 };
 
 class Thumb : public ui::Direct {

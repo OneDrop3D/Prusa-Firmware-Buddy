@@ -621,11 +621,9 @@ void ScreenFiles::name_cards() {
 void ScreenFiles::show(const FileTile &t, const FileInfo &info) {
     FileGridModel::Card &card = model.cards[t.index];
     card.kind = t.kind;
+    card.waiting = thumbs[t.index].waiting(); // pas d'icône avant son image
     card.spools = 0;
     card.info[0] = '\0';
-    if (t.kind == FileTile::Kind::none) {
-        return;
-    }
     if (t.kind != FileTile::Kind::file) {
         return; // « Dossier », « Retour » : traduits par la page
     }

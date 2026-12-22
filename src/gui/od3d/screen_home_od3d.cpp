@@ -136,6 +136,17 @@ namespace {
 
     FileStamp latest_stamp; ///< sa date et sa taille (clé de son image)
 
+    void forget_facts() {
+        file_facts = {};
+        facts_read = false;
+        facts_seen = std::nullopt;
+    }
+
+    FileStamp listed_stamp(const char *path) {
+        const auto item = file_list::find(path);
+        return item ? FileStamp { item->time, item->size } : FileStamp {};
+    }
+
     /// @param latest chemin du dernier fichier, nullptr s'il n'y en a pas ; lfn : son nom affiché, coupé ici ; @return il a changé
     bool set_file(bool usb, const char *latest, char *lfn) {
         const HomeModel::File s = !usb ? HomeModel::File::no_usb : (latest ? HomeModel::File::file : HomeModel::File::no_file);
@@ -150,9 +161,7 @@ namespace {
             print_info::part_name(lfn, false, false, std::span(file_name).first(file_name.size() - 1), 2 * name_columns);
             split_name(file_name, name_columns);
         }
-        file_facts = {};
-        facts_read = false;
-        facts_seen = std::nullopt;
+        forget_facts();
         return true;
     }
 
@@ -164,12 +173,16 @@ namespace {
         print_info::part_name(GCodeInfo::getInstance().GetGcodeFilename(), false, false, file_name, name_columns);
         file_state = HomeModel::File::file;
         print_file = true;
-        if (strcmp(path, file_path.data()) == 0) {
+        // Sa date, sans lire la clé : celle d'un écran (dossier, envoi suivi d'une impression), sinon celle de la liste
+        FileStamp stamp = remembered_stamp(path);
+        if (!stamp) {
+            stamp = listed_stamp(path);
+        }
+        if (strcmp(path, file_path.data()) == 0 && (!stamp || stamp == latest_stamp)) {
             return false;
         }
         strlcpy(file_path.data(), path, file_path.size());
-        const auto item = file_list::find(path); // sans lire la clé : absent de la liste, pas d'image
-        latest_stamp = item ? FileStamp { item->time, item->size } : FileStamp {};
+        latest_stamp = stamp;
         return true;
     }
 
@@ -220,8 +233,6 @@ namespace {
     constexpr bool with_mmu = HAS_MMU2();
 
 } // namespace
-
-// ---- Vignette ----
 
 // ---- Écran ----
 
@@ -326,10 +337,12 @@ void ScreenHome::refresh_file() {
     }
     scanned_list = file_list::version();
     if (set_file(usb_inserted, found ? latest.data() : nullptr, lfn.data()) || changed) {
+        if (const FileStamp stamp = listed_stamp(file_path.data()); !(stamp == latest_stamp)) {
+            latest_stamp = stamp;
+            forget_facts(); // renvoyé sous le même nom : une autre durée
+        }
         model.file = file_state;
         model.facts = file_facts;
-        const auto item = file_list::find(file_path.data());
-        latest_stamp = item ? FileStamp { item->time, item->size } : FileStamp {};
         show_image();
         mark(home_file); // la carte entière, l'image dedans
     }
@@ -348,7 +361,8 @@ void ScreenHome::update_print() {
 
 void ScreenHome::show_image() {
     model.no_thumb = false;
-    if (file_state != HomeModel::File::file || !latest_stamp) { // sans date : un envoi vient de finir, la liste se relit, puis la carte
+    if (file_state != HomeModel::File::file || !latest_stamp) {
+        model.no_thumb = model.printing; // sinon un envoi vient de finir : la liste se relit, puis la carte
         thumb.hide();
         thumb_prep::want({});
         return;
@@ -473,8 +487,8 @@ void ScreenHome::follow_print() {
     if (const bool printing = print_active(); printing != model.printing) {
         model.printing = printing;
         if (!printing) {
-            file_facts = model.facts = {}; // le fichier imprimé reste sur la carte jusqu'à la recherche du dernier (file_stale)
-            facts_read = false;
+            forget_facts(); // le fichier imprimé reste sur la carte jusqu'à la recherche du dernier (file_stale)
+            model.facts = {};
         } else if (set_print_file()) {
             show_image();
         }
@@ -536,7 +550,7 @@ void ScreenHome::follow_print() {
 
 void ScreenHome::update_facts() {
     // Dans le petit fichier de sa vignette : cherchés une fois, puis chaque fois que la préparation en finit un
-    if (facts_read || model.printing || file_state != HomeModel::File::file || facts_seen == thumb_prep::changes() || thumb_prep::busy()) {
+    if (facts_read || model.printing || !latest_stamp || file_state != HomeModel::File::file || facts_seen == thumb_prep::changes() || thumb_prep::busy()) {
         return;
     }
     facts_seen = thumb_prep::changes();

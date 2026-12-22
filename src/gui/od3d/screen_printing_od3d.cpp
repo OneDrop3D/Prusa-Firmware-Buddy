@@ -323,6 +323,7 @@ void PrintThumb::step() {
         const char *path = GCodeInfo::getInstance().GetGcodeFilepath();
         if (!image_stamp) {
             image_stamp = read_stamp(path);
+            remember_stamp(path, image_stamp); // pour la carte de l'accueil
             find();
         }
         if (absent()) {

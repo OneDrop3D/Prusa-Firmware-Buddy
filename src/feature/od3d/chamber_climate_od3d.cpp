@@ -37,6 +37,7 @@ namespace {
 
     // Lus par l'interface
     std::atomic<bool> stop_requested { false };
+    std::atomic<bool> params_changed { false }; ///< réglages de la descente douce, à passer à celle en cours
     std::atomic<bool> status_active { false };
     std::atomic<int16_t> status_target { 0 };
     std::atomic<uint16_t> status_next_s { 0 };
@@ -182,6 +183,7 @@ void set_params(const CooldownParams &p) {
     od3d_store().od3d_cooldown_step.set(c.step_c);
     od3d_store().od3d_cooldown_interval.set(c.interval_min);
     od3d_store().od3d_cooldown_floor.set(c.floor_c);
+    params_changed = true;
 }
 
 // ---- Thread de Marlin ----
@@ -211,6 +213,10 @@ void step() {
     if (stop_requested.exchange(false) && cooldown.active()) {
         cooldown.stop();
         thermalManager.setTargetBed(0); // arrêt demandé : refroidissement normal
+    }
+
+    if (params_changed.exchange(false)) {
+        cooldown.set_params(params());
     }
 
     const Cooldown::Step s = cooldown.step({

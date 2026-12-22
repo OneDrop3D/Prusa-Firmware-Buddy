@@ -61,7 +61,8 @@ struct StyloModel {
     ui::Text force {}; ///< « 12 g » : la carte « Force » ; vide : pas de carte
     const char *z = ""; ///< « Z 21.3 » (calages à la main)
     uint8_t step = 1; ///< pas choisi : 0 (5 mm), 1 (1 mm), 2 (0.1 mm)
-    bool moving = false; ///< un pas en cours : les touches X, Y et du plateau attendent, grisées
+    bool moving = false; ///< un pas en cours : les touches X, Y et du plateau, et le bouton principal attendent, grisés
+    uint8_t blocked = 0; ///< touches au bout de leur course, un bit par Tag de tag_y_plus à tag_bed_down
     bool settings = false; ///< E6 : le mode de calage ; le seuil si sensor
     bool sensor = true;
     ui::Text mode {}, threshold {};
@@ -137,6 +138,11 @@ namespace stylo_page {
             : tag == M::tag_less   ? less
             : tag == M::tag_more   ? more
                                    : foot(m, tag - M::tag_foot0);
+    }
+
+    /// La cible répond-elle ? (calages à la main ; ailleurs, toujours)
+    constexpr bool lit(const M &m, uint8_t tag) {
+        return m.layout == M::Layout::guide || !(tag <= M::tag_bed_down ? m.moving || (m.blocked >> tag & 1) : tag == M::tag_foot0 && m.moving);
     }
 
     /// Ce que couvre la flèche du schéma dans toutes ses positions (vide : pas de flèche) : à recomposer quand elle avance

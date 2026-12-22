@@ -69,7 +69,7 @@ void MI_UPDATE_NOW::Loop() {
         label = _("Check now\nCannot write to the USB drive");
         break;
     case State::found:
-        label = _("Version %s\nWaits for a free printer").formatted(params, s.version.data());
+        label = (s.asked ? _("Version %s\nWaits for a free printer; tap: cancel") : _("Version %s\nWaits for a free printer")).formatted(params, s.version.data());
         break;
     case State::manual:
         label = _("Install version %s\nOnly if you choose to").formatted(params, s.version.data());
@@ -81,7 +81,8 @@ void MI_UPDATE_NOW::Loop() {
         label = _("Version %s\nDownloading: %d %%").formatted(params, s.version.data(), int(s.percent));
         break;
     case State::ready:
-        label = _("Install version %s\nWaits for an idle, cold printer").formatted(params, s.version.data());
+        // Demandée : un toucher y renonce (audit du 22/12, n° 160)
+        label = (s.asked ? _("Version %s\nWaits until it is cold; tap: cancel") : _("Install version %s\nWaits for an idle, cold printer")).formatted(params, s.version.data());
         break;
     }
     label.copyToRAM(text);
@@ -89,9 +90,15 @@ void MI_UPDATE_NOW::Loop() {
 }
 
 void MI_UPDATE_NOW::click(IWindowMenu &) {
-    const State state = update::status().state;
+    const update::Status now = update::status();
+    const State state = now.state;
     if (state == State::checking || state == State::downloading) {
         return; // l'étiquette dit déjà qu'une recherche ou un téléchargement est en cours
+    }
+    if (now.asked && (state == State::found || state == State::ready)) {
+        update::forget_install();
+        show_notice(_("Installation\ncancelled"));
+        return;
     }
     if (state != State::ready && state != State::manual) {
         update::look();

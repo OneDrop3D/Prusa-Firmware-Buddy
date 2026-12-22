@@ -147,6 +147,9 @@ inline uint16_t value_width(const char *text) {
         + GuiDefaults::MenuPaddingItems.left + GuiDefaults::MenuPaddingItems.right);
 }
 
+/// Allume ou éteint une ligne ; éteinte, un toucher dit why (ui::why). À la construction de la liste et à chacun de ses LOOP
+void enable_or_say(IWindowMenuItem &item, bool enabled, const char *why);
+
 /// UI-32 : une ligne d'un élément de Prusa éteinte pendant une impression (Prusa n'ouvre pas ces menus pendant une
 /// impression : ses éléments n'ont pas de garde). À la construction de la liste et à chacun de ses LOOP
 void lock_while_printing(IWindowMenuItem &item);

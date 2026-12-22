@@ -233,7 +233,7 @@ void preview_drawing_page(ui::Canvas &c, const PreviewModel &m) {
 TEST_CASE("od3d banc: pen file on the Printing and Before printing screens (T129)") {
     banc::page("impression-stylo", printing_page, pen_printing("+0.10 mm", true));
     PressureSheet sheet { .under = pen_printing("+0.10 mm", true) };
-    sheet.value.label = ui::tr(N_("Pressure"));
+    sheet.value.label = ui::tr(N_("Pen depth"));
     sheet.value.unit = ui::raw("mm");
     std::snprintf(sheet.value.digits.data(), sheet.value.digits.size(), "+0.10"); // le signe, comme le bloc
     sheet.value.permille = 600;
@@ -433,6 +433,17 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         foot(e, N_("Pen removed"), nullptr, false);
         say(e, N_("Crash detected: drawing stopped.\nRemove the pen."));
         show("stylo-arret-choc", e);
+        say(e, N_("Force sensor silent: drawing stopped.\nRemove the pen."));
+        show("stylo-arret-capteur", e);
+    }
+    { // La tête va d'une étape à l'autre
+        Example e;
+        base(e, M::Pic::none);
+        e.m.marker = M::Marker::spinner;
+        foot(e, nullptr);
+        e.m.chrome.focus = M::tag_foot0 + 2;
+        say(e, N_("The head is moving.\nKeep your hands away."));
+        show("stylo-trajet", e);
     }
     { // §4 du plan du 11/12 : dessins enchaînés, une seule question
         Example e;
@@ -440,6 +451,8 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         foot(e, N_("Same base"), N_("Base moved"));
         say(e, N_("Same base, new sheet?\nNo homing, no bed measurement."));
         show("stylo-meme-base", e);
+        say(e, N_("Same base, new sheet?\nX and Y home again, no bed measurement.")); // moteurs coupés entre les deux dessins
+        show("stylo-meme-base-origine", e);
     }
     { // STY-04 : l'essai à blanc, bague vide confirmée
         Example e;
@@ -471,6 +484,11 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         // R5 : le rond a été trouvé, mais loin de sa place prévue
         say(e, N_("Disc found far from its expected place.\nBring the tip above the disc, then confirm."));
         show("stylo-placer-rond-loin", e);
+        e.m.blocked = 1u << M::tag_bed_up; // plateau au plus haut permis ici : sa touche est grisée, les autres non
+        show("stylo-placer-rond-butee", e);
+        CHECK_FALSE(stylo_page::lit(e.m, M::tag_bed_up));
+        CHECK(stylo_page::lit(e.m, M::tag_bed_down));
+        CHECK(stylo_page::lit(e.m, M::tag_foot0));
     }
     { // E7b
         Example e;
@@ -491,8 +509,11 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         e.m.chrome.focus = M::tag_bed_up;
         say(e, N_("Raise the bed up to the tip.\nStop as soon as it touches."));
         show("stylo-e8-calage-z", e);
-        e.m.moving = true; // un pas en cours : les touches du plateau attendent, grisées
+        e.m.moving = true; // un pas en cours : les touches du plateau et « Elle touche » attendent, grisées
         show("stylo-e8-pas-en-cours", e);
+        CHECK_FALSE(stylo_page::lit(e.m, M::tag_bed_up));
+        CHECK_FALSE(stylo_page::lit(e.m, M::tag_foot0));
+        CHECK(stylo_page::lit(e.m, M::tag_foot0 + 2)); // « Arrêter » répond toujours
     }
     { // Calage par le capteur : Z dans la poche, puis X/Y sur le rond ; « À la main » toujours là
         Example e;
@@ -537,10 +558,12 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
     }
     { // §5 du plan du 11/12 : arrêt de sûreté, rien senti où on l'attendait, premier calage à la main
         Example e;
-        base(e, M::Pic::pen_out, Tone::danger);
+        base(e, M::Pic::pocket, Tone::danger);
         foot(e, N_("Ok"));
         say(e, N_("Too much pressure: %d g.\nThe tip was raised."), 60);
         show("stylo-trop-fort", e);
+        say(e, N_("Too much pressure: %d g.\nThe tip was raised.\nSetting by hand."), 240);
+        show("stylo-trop-fort-main", e);
         Example a;
         base(a, M::Pic::pen, Tone::warning);
         foot(a, N_("Ok"));
@@ -588,9 +611,14 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
     { // E11, puis la question de fin
         Example e;
         base(e, M::Pic::pen_out, Tone::ok);
-        foot(e, N_("Pen removed"), nullptr, false);
+        foot(e, N_("Pen and screw removed"), nullptr, false);
         say(e, N_("Drawing finished.\nRemove the pen and its screw.\nPut its cap back on."));
         show("stylo-e11-fin", e);
+        Example v; // essai sans stylo : la vis seule
+        base(v, M::Pic::door_closed, Tone::ok);
+        foot(v, N_("Screw removed"), nullptr, false);
+        say(v, N_("Drawing finished.\nRemove the pen screw."));
+        show("stylo-e11-fin-vis", v);
     }
     {
         Example e;
@@ -610,7 +638,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         Example e;
         base(e, M::Pic::door_open);
         foot(e, N_("It is open"));
-        say(e, N_("Open the door.\nKeep it open for the whole job: the pen holder sticks out in front."));
+        say(e, N_("Open the door.\nKeep it open for the whole job: the pen screw would hit it."));
         show("stylo-porte-ouvrir", e);
     }
     {
@@ -618,17 +646,33 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         base(e, M::Pic::door_closed, Tone::warning);
         foot(e, nullptr);
         e.m.chrome.focus = M::tag_foot0 + 2;
-        say(e, N_("Open the door again.\nThe pen holder would hit it."));
+        say(e, N_("Open the door again.\nThe pen screw would hit it."));
         show("stylo-porte-rouvrir", e);
     }
     {
         Example e;
         base(e, M::Pic::door_closed, Tone::warning);
-        foot(e, N_("Ok"), N_("It's done"), false);
+        foot(e, N_("Ok"), N_("Screw removed"), false);
         say(e, N_("Pen screw mounted: open the door, or remove the screw."));
         show("stylo-porte-stylo-monte", e);
     }
-    // Refus R5 à R9, capteur
+    { // T179 : impression 3D, la vis d'abord
+        Example e;
+        base(e, M::Pic::door_closed, Tone::warning);
+        foot(e, N_("It's done"));
+        say(e, N_("Remove the pen screw.\nIt would hit the door glass."));
+        show("stylo-retirer-vis", e);
+    }
+    { // R5 : hors de portée ; la seule suite est l'arrêt, le bouton le dit
+        Example e;
+        base(e, M::Pic::sheet, Tone::danger);
+        foot(e, N_("Stop print"), nullptr, false);
+        say(e, N_("The drawing is %d mm too high for the pen.\nMove it in the slicer, then start again."), 12);
+        show("stylo-r5-trop-haut", e);
+        say(e, N_("The drawing is %d mm out of the pen's reach.\nMove it in the slicer, then start again."), 4);
+        show("stylo-r5-hors-atteinte", e);
+    }
+    // Refus R6 à R9, capteur
     struct Refus {
         const char *name, *msgid;
         M::Pic pic;
@@ -637,14 +681,12 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         int a, b;
     };
     const Refus refus[] = {
-        { "stylo-r5-trop-haut", N_("The drawing is %d mm too high. The pen cannot reach it."), M::Pic::sheet, Tone::danger, 1, 12, 0 },
-        { "stylo-r5-hors-atteinte", N_("The drawing is %d mm out of the pen's reach."), M::Pic::sheet, Tone::danger, 1, 4, 0 },
         { "stylo-r6-rond", N_("The disc is not where expected. Check the base, then try again."), M::Pic::disc, Tone::warning, 0, 0, 0 },
         { "stylo-r7-court", N_("The pen does not stick out enough. Pull it out 10 mm, then try again."), M::Pic::pen, Tone::warning, 0, 0, 0 },
-        { "stylo-r8-degagement", N_("The pen sticks out %d mm. This drawing needs %d. Pull the pen out."), M::Pic::pen, Tone::warning, 2, 9, 13 },
+        { "stylo-r8-degagement", N_("The pen sticks out %d mm. This drawing needs %d. Pull it out further."), M::Pic::pen, Tone::warning, 2, 9, 13 },
         { "stylo-r9-long", N_("The pen sticks out too far. Push it back up."), M::Pic::pen, Tone::warning, 0, 0, 0 },
         { "stylo-capteur", N_("Disc not found.\nSetting by hand."), M::Pic::pocket, Tone::warning, 0, 0, 0 },
-        { "stylo-a-refaire", N_("Setting to be redone."), M::Pic::disc, Tone::warning, 0, 0, 0 },
+        { "stylo-a-refaire", N_("Disc badly measured.\nOk tries again."), M::Pic::disc, Tone::warning, 0, 0, 0 },
     };
     for (const Refus &r : refus) {
         Example e;

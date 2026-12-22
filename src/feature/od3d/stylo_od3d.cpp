@@ -63,6 +63,7 @@ namespace {
     std::atomic<bool> monte_ = false; ///< copie de od3d_stylo_monte, lue sans verrou (origine refusée)
     std::atomic<int16_t> st_force = 0; ///< [g], pendant les calages
     std::atomic<bool> st_bouge = false; ///< un pas à la main en cours : les boutons du plateau attendent
+    std::atomic<uint8_t> st_bouts = 0; ///< touches au bout de leur course (Vue::bouts)
     float souplesse = NAN; ///< stylo en cours : mm du premier contact à la pression visée (calage Z par le capteur)
     std::atomic<uint8_t> st_pression = pression_defaut_g; ///< pression visée du stylo en cours [g] (M2021 Q, ou le réglage)
     std::atomic<Mode> st_mode = Mode::capteur; ///< T170 : calage du travail en cours, remis au capteur par chaque M2020
@@ -72,6 +73,7 @@ namespace {
     std::atomic<bool> refus_porte = false; ///< origine refusée porte fermée, vis du stylo montée : le dire (hors impression)
     std::atomic<bool> arret_porte = false; ///< STY-03 : tracé arrêté net, porte fermée ; le dire (hors impression)
     std::atomic<bool> arret_choc = false; ///< STY-06 : tracé arrêté par un choc ; le dire (hors impression)
+    std::atomic<bool> arret_muet = false; ///< audit du 22/12, n° 50 : tracé arrêté, cellule muette ; le dire (hors impression)
     std::atomic<bool> arret_voulu = false; ///< STYLO-3 : arrêt demandé en mode stylo (écran du guide, Garde) ; refait par step()
     std::atomic<bool> arret_vis = false; ///< T179 : impression 3D arrêtée, vis du stylo pas retirée en 10 min ; le dire (hors impression)
     std::atomic<bool> refus_impression = false; ///< STY-10, B1 : impression 3D refusée, porte-stylo monté ; le dire (hors impression)
@@ -145,7 +147,6 @@ namespace {
         xyz_feedrate_t vitesses_max; ///< M203 X Y Z
         uint32_t accels_max[2]; ///< M201 X Y (T187d)
         float accel, accel_trajet; ///< M204 P T
-        int16_t vitesse_pct;
         float fondu;
         bool nivellement;
         bool crash_actif;
@@ -166,6 +167,14 @@ namespace {
         xyz_pos_t min, max;
         bool refus_bas; ///< descendre sous min.z : R7
         bool contact = false; ///< un contact a été senti : la limite seule arrête (T184 : à la même vitesse qu'avant lui)
+
+        /// Vue::bouts ; refus_bas : le bas répond « pas assez long » (R7), la touche reste allumée
+        uint8_t bouts() const {
+            constexpr float eps = 0.001f;
+            const xyz_pos_t p = current_position.xyz();
+            return uint8_t((p.y >= max.y - eps) | (p.x <= min.x + eps) << 1 | (p.x >= max.x - eps) << 2 | (p.y <= min.y + eps) << 3
+                | (!refus_bas && p.z <= min.z + eps) << 4 | (p.z >= max.z - eps) << 5);
+        }
     };
 
     Bornes bornes(Point min, Point max, float z_min, bool refus_bas) {
@@ -252,6 +261,9 @@ namespace {
         if (od3d_store().od3d_porte_stylo.get() != monte) {
             od3d_store().od3d_porte_stylo.set(monte);
             changer_shaper();
+            if (monte) {
+                set_vis(true); // remonté, peut-être avec sa vis : la question est posée une fois (audit du 22/12, n° 49)
+            }
         }
         porte_stylo_ = monte;
         if (!monte) {
@@ -301,6 +313,7 @@ namespace {
         switch (e) {
         case Etape::arret_porte:
         case Etape::arret_choc:
+        case Etape::arret_capteur:
         case Etape::arret_vis:
         case Etape::monte:
         case Etape::porte_stylo:
@@ -465,6 +478,19 @@ namespace {
             somme += loadcell.get_raw_value();
         }
         return int32_t(somme / n);
+    }
+
+    /// Un échantillon frais arrive-t-il ? brut() l'attendrait sans fin : cellule morte, seul « Arrêter » répondait
+    /// (audit du 22/12, n° 50)
+    bool cellule_repond() {
+        const uint32_t t = loadcell.GetLastSampleTimeUs(), debut = ticks_ms();
+        while (loadcell.GetLastSampleTimeUs() == t) {
+            if (arret() || ticks_diff(ticks_ms(), debut) > 200) {
+                return false;
+            }
+            idle(true);
+        }
+        return true;
     }
 
     float bruit_g = 0; ///< écart-type de la cellule au zéro en l'air [g] (§5 bis)
@@ -672,6 +698,7 @@ namespace {
         SERIAL_ECHOLNPAIR("pen move: end ", int(fin), ", first read after mm ", premiere, ", max gap ms ", ecart_max);
         if (fin == Fin::muet) {
             SERIAL_ECHOLNPGM("pen move: load cell silent, stop");
+            arret_muet = !arret(); // tous les appelants arrêtent le tracé
         }
         return arret() ? Fin::arret : fin;
     }
@@ -681,6 +708,7 @@ namespace {
     /// limite
     Reponse attendre(Etape e, Bornes *b = nullptr) {
         st_demande = 0;
+        st_bouts = b ? b->bouts() : 0;
         st_etape = e;
         for (;;) {
             idle(true);
@@ -689,6 +717,7 @@ namespace {
             }
             if (b) {
                 force(loadcell.get_raw_value());
+                st_bouts = b->bouts();
             }
             const DemandeLue d = prendre_demande();
             const Demande k = Demande(d.demande);
@@ -713,6 +742,10 @@ namespace {
             if (b->refus_bas && axe == Z_AXIS && cible.z < b->min.z && current_position.z <= b->min.z + 0.001f) {
                 return Reponse::trop_bas;
             }
+            if ((axe != Z_AXIS || cible.z < current_position.z) && !cellule_repond()) { // rien ne surveillerait ce pas
+                arret_muet = !arret();
+                return Reponse::arret;
+            }
             if (axe == Z_AXIS && cible.z < current_position.z) {
                 // §5 : au-dessus de la limite (depuis le zéro en l'air), le plateau ne monte plus
                 if (contact(force(brut(2)), limite())) {
@@ -736,6 +769,7 @@ namespace {
                     const Etape avant = st_etape;
                     const int16_t v0 = st_valeurs[0]; // R5 : le texte de l'étape d'avant en dépend (placer_rond : « trouvé loin »)
                     st_valeurs[0] = int16_t(std::lround(limite()));
+                    st_valeurs[1] = 0; // la suite : la même étape
                     if (attendre(Etape::trop_fort) == Reponse::arret) {
                         return Reponse::arret;
                     }
@@ -771,6 +805,22 @@ namespace {
             if (fin == Fin::trop_fort) {
                 relever(remontee);
             }
+        }
+    }
+
+    /// « Trop de pression » (st_valeurs[0] : la limite) ; a_la_main : le calage à la main suit, le texte le dit (audit du
+    /// 22/12, n° 120)
+    Reponse dire_trop_fort(bool a_la_main) {
+        st_valeurs[1] = a_la_main;
+        return attendre(Etape::trop_fort);
+    }
+
+    /// Vers l'échange de stylo : l'écran dit que la tête bouge, au lieu de garder l'étape finie et ses boutons (audit du
+    /// 22/12, n° 47)
+    void aller_echange() {
+        if (current_position.x != echange.x || current_position.y != echange.y || current_position.z != z_echange) {
+            montrer(Etape::trajet);
+            aller(echange.x, echange.y, z_echange);
         }
     }
 
@@ -821,7 +871,7 @@ namespace {
         }
         if (!sauve.pose) {
             const user_planner_settings_t &u = planner.user_settings;
-            sauve = { true, soft_endstop, soft_endstops_enabled, position_shift, {}, { u.max_acceleration_mm_per_s2[X_AXIS], u.max_acceleration_mm_per_s2[Y_AXIS] }, u.acceleration, u.travel_acceleration, feedrate_percentage, planner.z_fade_height, planner.leveling_active, crash_s.is_active() };
+            sauve = { true, soft_endstop, soft_endstops_enabled, position_shift, {}, { u.max_acceleration_mm_per_s2[X_AXIS], u.max_acceleration_mm_per_s2[Y_AXIS] }, u.acceleration, u.travel_acceleration, planner.z_fade_height, planner.leveling_active, crash_s.is_active() };
             sauve.vitesses_max.set(u.max_feedrate_mm_s[X_AXIS], u.max_feedrate_mm_s[Y_AXIS], u.max_feedrate_mm_s[Z_AXIS]);
         }
         // T187d (relecture C2) : M203 X Y et M201 X Y aux valeurs d'office de Prusa, pas à celles que le dernier G-code 3D a
@@ -1054,13 +1104,19 @@ namespace {
     /// §9.3 : dépassement par le capteur, pointe au-dessus de la poche (calage X/Y approché : la poche est large) ; q : la
     /// buse au-dessus du point de la poche de ce calage (T183)
     Auto z_auto(Point q, float z0, float &d) {
-        aller(q.x, q.y, z0);
         const float dc = depassement_connu();
         const bool premier = !depassement_valide(dc); // T178 : aucun calage réussi en mémoire, la descente part de Z 91
-        do_blocking_move_to_z(z_libre(dc), vitesse_z); // vite jusque-là : aucun stylo plausible n'y touche
+        // L'étape avant le trajet : il se faisait sous l'étape finie, et une demande pressée pendant lui était perdue (audit du
+        // 22/12, n° 47)
         st_demande = 0;
         st_valeurs[0] = premier; // T178 : « Premier calage : c'est plus long. »
         st_etape = Etape::auto_z;
+        aller(q.x, q.y, z0);
+        do_blocking_move_to_z(z_libre(dc), vitesse_z); // vite jusque-là : aucun stylo plausible n'y touche
+        if (voir_demande() == Demande::second) {
+            st_demande = 0;
+            return Auto::main;
+        }
         switch (palper(dc, d)) {
         case Sonde::contact:
             return Auto::ok;
@@ -1077,7 +1133,7 @@ namespace {
             return attendre(Etape::refus_course) == Reponse::valider ? Auto::premier : Auto::arret;
         case Sonde::trop_fort:
             oublier(false);
-            return attendre(Etape::trop_fort) == Reponse::valider ? Auto::main : Auto::arret;
+            return dire_trop_fort(true) == Reponse::valider ? Auto::main : Auto::arret;
         case Sonde::pression:
             return attendre(Etape::refus_pression) == Reponse::valider ? Auto::main : Auto::arret;
         case Sonde::agite:
@@ -1122,7 +1178,7 @@ namespace {
                     relever(remontee);
                     oublier(false);
                     st_valeurs[0] = int16_t(std::lround(limite()));
-                    (void)attendre(Etape::trop_fort); // puis à la main (ou arrêt)
+                    (void)dire_trop_fort(true); // puis à la main (ou arrêt)
                     main = true;
                     return Toucher::erreur;
                 }
@@ -1142,7 +1198,7 @@ namespace {
                     if (refait < toucher_refaits_max) {
                         continue; // aller() remonte d'abord à « haut »
                     }
-                    main = true; // trois de suite : la recherche s'arrête, calage à la main
+                    main = vers_la_main(true) == Auto::main; // trois de suite : la recherche s'arrête, l'écran le dit, calage à la main
                     return Toucher::erreur;
                 }
                 if (!dessus) { // premier contact : le dessus du rond fixe la suite
@@ -1389,12 +1445,16 @@ namespace {
         const Point b = buse_sur_feuille(buse_rond, point_z);
         // aller() monte d'abord si la pointe est plus bas (calage X/Y à la main : 12,5 mm au moins) : le X/Y se fait toujours
         // à 14 mm au moins au-dessus de la tôle (le plus haut rond possible : 12,5 mm ; la base : 5 mm ailleurs)
+        st_demande = 0;
+        st_etape = Etape::auto_feuille;
         aller(b.x, b.y, d + papier + survol);
         if (arret()) {
             return Calage::arret;
         }
-        st_demande = 0;
-        st_etape = Etape::auto_feuille;
+        if (voir_demande() == Demande::second) { // « Arrêter » pendant le trajet (audit du 22/12, n° 47)
+            st_demande = 0;
+            return attendre_reponse(true) ? Calage::e6 : Calage::arret;
+        }
         float z = NAN;
         const Sonde s = palper(d + papier, z, true);
         switch (s) {
@@ -1416,7 +1476,7 @@ namespace {
         }
         case Sonde::trop_fort: // A6 : la feuille n'est pas où on l'attendait ; dit (palper : la limite), puis retour à E6
             oublier(false);
-            return attendre(Etape::trop_fort) == Reponse::valider ? Calage::e6 : Calage::arret;
+            return dire_trop_fort(false) == Reponse::valider ? Calage::e6 : Calage::arret;
         case Sonde::vide: // A6 : rien senti 1 mm sous l'attendu : le stylo est remonté dans la bague, ou la feuille manque
             SERIAL_ECHOLNPAIR("pen paper touch: nothing felt, pocket ", d);
             st_valeurs[0] = 0;
@@ -1453,6 +1513,7 @@ namespace {
         float d = NAN; // dépassement, NaN : à caler à la main
         bool par_capteur = false;
         if (mode == Mode::gravite) {
+            montrer(Etape::trajet);
             aller(q.x, q.y, z_gravite); // bague vide : rien ne dépasse sous la buse
             set_monte(true); // relecture R5 : il peut être mis avant « Stylo en place »
             if (attendre(Etape::gravite) != Reponse::valider) {
@@ -1475,6 +1536,7 @@ namespace {
         }
         if (std::isnan(d)) {
             // E8 : pointe au-dessus de la poche ; dépassement connu : 5 mm au-dessus du contact attendu, approche surveillée
+            montrer(Etape::trajet);
             aller(q.x, q.y, z0);
             const float dc = depassement_connu();
             do_blocking_move_to_z(z_libre(dc), vitesse_z); // aucun stylo plausible n'y touche
@@ -1489,7 +1551,7 @@ namespace {
                     relever(remontee);
                     st_valeurs[0] = int16_t(std::lround(limite()));
                 }
-                if (f == Fin::arret || f == Fin::muet || (f == Fin::trop_fort && attendre(Etape::trop_fort) != Reponse::valider)) {
+                if (f == Fin::arret || f == Fin::muet || (f == Fin::trop_fort && dire_trop_fort(false) != Reponse::valider)) {
                     return Calage::arret;
                 }
             }
@@ -1529,6 +1591,7 @@ namespace {
             const Point p = memorise_xy();
             // Relecture D-F : jamais sous le plus haut dessus possible du rond (tolérance comprise)
             const float bas = d + rond_haut + rond_haut_tolerance;
+            montrer(Etape::trajet);
             aller(p.x, p.y, bas + e7_au_dessus_du_rond);
             zero_en_l_air();
             const Point n = buse_au_rond_nominale; // R5 : la croix et le contrôle d'un centre confirmé, à 25 mm du nominal
@@ -1595,7 +1658,6 @@ namespace {
         soft_endstop.max.y = b.y1;
         soft_endstop.min.z = z_natif(d, z_fichier_min);
         soft_endstops_enabled = true;
-        feedrate_percentage = 100;
         GcodeSuite::set_relative_mode(false); // G90 implicite (contrat)
         z_cale = true;
         return true;
@@ -1633,7 +1695,6 @@ namespace {
             update_workspace_offset(X_AXIS);
             update_workspace_offset(Y_AXIS);
             update_workspace_offset(Z_AXIS);
-            feedrate_percentage = sauve.vitesse_pct;
             user_planner_settings_t s = planner.user_settings;
             s.max_feedrate_mm_s[X_AXIS] = sauve.vitesses_max.x;
             s.max_feedrate_mm_s[Y_AXIS] = sauve.vitesses_max.y;
@@ -1660,7 +1721,7 @@ namespace {
 // ---- Interface ----
 
 Vue vue() {
-    return { st_etape, st_stylo, st_stylos, st_blanc, { st_valeurs[0], st_valeurs[1], st_valeurs[2], st_valeurs[3] }, st_force, st_couleur, st_bouge };
+    return { st_etape, st_stylo, st_stylos, st_blanc, { st_valeurs[0], st_valeurs[1], st_valeurs[2], st_valeurs[3] }, st_force, st_couleur, st_bouge, st_bouts };
 }
 
 void appui_vers(float total) {
@@ -1722,7 +1783,7 @@ void m2020(const Entree &e) {
     st_mode = Mode::capteur; // T170 : chaque travail part du calage automatique, quel que soit le choix du précédent
     set_porte_stylo(true); // le porte-stylo est là ; la vis aussi dès le premier stylo (T179 : règle de la porte hors du mode)
     blanc = xy_cale = z_cale = false;
-    arret_porte = arret_choc = false; // le message d'un arrêt précédent : E1 fait retirer le stylo
+    arret_porte = arret_choc = arret_muet = false; // le message d'un arrêt précédent : E1 fait retirer le stylo
     arret_voulu = false;
     st_blanc = false;
     st_stylo = 0;
@@ -1735,6 +1796,7 @@ void m2020(const Entree &e) {
     bool raccourci = !axes_need_homing(_BV(Z_AXIS), AxisHomeLevel::full) && maillage_stylo
         && empreinte(&ubl.z_values[0][0], points) == maillage_empreinte && contient(zone_mesuree, zone_mesure(e.boite));
     if (raccourci) { // dessins enchaînés (§4 du plan du 11/12) : une seule question
+        st_valeurs[0] = xy_connus; // sinon (veille, M2022 H1) : l'origine X/Y se refait, la question le dit (audit du 22/12, n° 46)
         const Reponse r = attendre(Etape::meme_base);
         if (r == Reponse::arret) {
             return;
@@ -1861,7 +1923,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
     probe_offset.z = 0; // Live Z remis à 0 à chaque stylo, comme Prusa à chaque impression
     marlin_vars().z_offset = 0;
     defaire_appui();
-    aller(echange.x, echange.y, z_echange);
+    aller_echange();
     if (monte_ && !blanc && attendre(Etape::retirer_n) == Reponse::valider) { // E10 : stylo précédent
         set_monte(false);
     }
@@ -1872,7 +1934,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
         if (arret()) {
             return;
         }
-        aller(echange.x, echange.y, z_echange); // retour d'un refus : la pointe se règle à l'échange
+        aller_echange(); // retour d'un refus : la pointe se règle à l'échange
         if (!blanc) {
             // STYLO-1 : la vis se serre avant « Stylo en place ». Le doute est mémorisé dès l'affichage (une coupure de courant
             // le laisse, step() le relit au démarrage) ; monte_ attend la réponse : gravité et essai à blanc veulent une bague vide
@@ -1893,7 +1955,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
                 if (vide == Reponse::second) {
                     continue; // retour à « Stylo i sur n »
                 }
-                set_monte(monte_); // bague vide : le doute mémorisé est levé
+                set_monte(false); // bague vide, l'utilisateur vient de le dire : plus de stylo à retirer (audit du 22/12, n° 121)
                 blanc = true;
                 st_blanc = true;
                 buse_rond = memorise_xy();
@@ -1954,6 +2016,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
         }
         reprise = c == Calage::premier;
     }
+    montrer(Etape::trajet);
     garde.fait = poser_dessin(); // pointe à 14 mm au-dessus du coin (xmin ; ymin), retour au fichier
     poser_accel(accel_fichier, trajet_fichier);
     st_etape = Etape::aucune;
@@ -1978,6 +2041,7 @@ void m2022(bool limites) {
         aller(echange.x, echange.y, z_echange);
     }
     restaurer();
+    st_valeurs[0] = monte_; // essai sans stylo : seule la vis est peut-être là (audit du 22/12, n° 121)
     if ((monte_ || vis_montee()) && attendre(Etape::fin) == Reponse::valider) { // E11 : « Retirez le stylo et sa vis. »
         set_monte(false);
         set_vis(false); // T179 : une seule confirmation pour les deux ; sans vis, une impression 3D part porte fermée
@@ -2062,6 +2126,7 @@ void step() {
     const Etape voulue = arret_porte ? Etape::arret_porte
         : arret_vis                  ? Etape::arret_vis
         : arret_choc                 ? Etape::arret_choc
+        : arret_muet                 ? Etape::arret_capteur
         : monte_                     ? Etape::monte
         : refus_impression           ? Etape::refus_impression
         : refus_porte                ? Etape::porte_stylo
@@ -2076,9 +2141,9 @@ void step() {
         return;
     }
     const Demande d = Demande(prendre_demande().demande);
-    if ((voulue == Etape::monte || voulue == Etape::arret_porte || voulue == Etape::arret_choc) && d == Demande::valider) {
+    if ((voulue == Etape::monte || voulue == Etape::arret_porte || voulue == Etape::arret_choc || voulue == Etape::arret_capteur) && d == Demande::valider) {
         set_monte(false);
-        arret_porte = arret_choc = false;
+        arret_porte = arret_choc = arret_muet = false;
         st_etape = Etape::aucune;
     } else if (voulue == Etape::arret_vis && d == Demande::valider) {
         arret_vis = false; // pas de stylo en impression 3D : rien à retirer
@@ -2110,7 +2175,11 @@ void on_print_start(bool stylo) {
     origine_impression = false;
     // A4 : les refus d'une impression d'avant (relancée depuis Connect sans « Ok » à l'écran) ne valent pas pour celle-ci,
     // et leur message se ferme : il restait par-dessus l'écran d'impression, sans « Arrêter », « Ok » sans effet. Un stylo
-    // peut-être monté (arret_porte, arret_choc, monte_) le reste : STY-13 arrête cette impression, puis E12 revient
+    // peut-être monté (arret_porte, arret_choc, monte_) le reste : STY-13 arrête cette impression, puis E12 revient. Sans
+    // stylo, l'impression se fait : le message d'un tracé d'il y a des heures ne revient pas après elle (audit du 22/12, n° 122)
+    if (!monte_) {
+        arret_porte = arret_choc = arret_muet = false;
+    }
     refus_porte = refus_impression = arret_vis = false;
     if (hors_impression(st_etape)) {
         st_etape = Etape::aucune;

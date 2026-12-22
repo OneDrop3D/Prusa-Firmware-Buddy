@@ -207,29 +207,29 @@ void MI_FLOW_TEMP::OnChange(size_t) {
 }
 
 void MI_FLOW_TEMP::Loop() {
-    set_enabled(mpc::is_mpc_selected());
+    enable_or_say(*this, mpc::is_mpc_selected(), ui::why::mpc_only);
 }
 
 MI_FLOW_TEMP_THRESHOLD::MI_FLOW_TEMP_THRESHOLD()
     : MI_OD3D_NUMBER(_("Flow threshold\nThe temperature rises above it"), &img::nozzle_16x16, N_("Flow threshold"), flow_threshold_config, "mm3/s",
         mpc::flow_temp_threshold, mpc::set_flow_temp_threshold) {
-    set_enabled(mpc::is_mpc_selected());
+    enable_or_say(*this, mpc::is_mpc_selected(), ui::why::mpc_only);
 }
 
 void MI_FLOW_TEMP_THRESHOLD::Loop() {
     MI_OD3D_NUMBER::Loop();
-    set_enabled(mpc::is_mpc_selected());
+    enable_or_say(*this, mpc::is_mpc_selected(), ui::why::mpc_only);
 }
 
 MI_FLOW_TEMP_MAX_BOOST::MI_FLOW_TEMP_MAX_BOOST()
     : MI_OD3D_NUMBER(_("Maximum rise\n+1 °C per mm3/s above the threshold"), &img::temperature_16x16, N_("Maximum rise"), flow_max_boost_config, "\xC2\xB0" "C",
         mpc::flow_temp_max_boost, mpc::set_flow_temp_max_boost) {
-    set_enabled(mpc::is_mpc_selected());
+    enable_or_say(*this, mpc::is_mpc_selected(), ui::why::mpc_only);
 }
 
 void MI_FLOW_TEMP_MAX_BOOST::Loop() {
     MI_OD3D_NUMBER::Loop();
-    set_enabled(mpc::is_mpc_selected());
+    enable_or_say(*this, mpc::is_mpc_selected(), ui::why::mpc_only);
 }
 
 MI_FLOW_TEMP_BOOST::MI_FLOW_TEMP_BOOST()

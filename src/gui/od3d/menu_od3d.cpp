@@ -151,15 +151,15 @@ namespace {
         ui::list(c, *static_cast<const ui::ListSpec *>(spec));
     }
 
-    /// REGL-15 : lignes éteintes par lock_while_printing (adresses, jamais lues) : seules elles disent « impression en cours ».
-    /// shortcut: une ligne détruite pendant une impression garde sa place jusqu'à être remplacée ; une autre ligne à la même
-    /// adresse, éteinte pour une autre raison, le dirait aussi ; à revoir si cela se voit
-    std::array<const IWindowMenuItem *, 16> print_locked {};
+    /// REGL-15 : lignes éteintes par enable_or_say (adresses, jamais lues) et leur raison ; les autres disent ui::why::other.
+    /// Oubliées à chaque nouvelle liste (BindContainer) : une ligne détruite ne prête pas sa raison à une autre à la même
+    /// adresse ; celles de la liste reviennent à leur LOOP
+    struct Locked {
+        const IWindowMenuItem *item = nullptr;
+        const char *why = nullptr;
+    };
+    std::array<Locked, 16> locked {};
     uint8_t next_locked = 0;
-
-    bool locked_by_print(const IWindowMenuItem &item) {
-        return std::find(print_locked.begin(), print_locked.end(), &item) != print_locked.end();
-    }
 
 } // namespace
 
@@ -303,7 +303,8 @@ void MenuListBase::windowEvent(window_t *sender, GUI_event_t event, void *param)
         // UI-49 : une ligne éteinte dit pourquoi (elle ne prend pas le toucher)
         if (const auto slot = list->slot_at_point(at)) {
             if (const IWindowMenuItem *item = list->item_at(*slot + list->scroll_offset()); item && !item->IsEnabled() && !MI_SECTION_BASE::is_section(*item)) {
-                show_notice(_(marlin_client::is_printing() && locked_by_print(*item) ? ui::why::printing : ui::why::other), true);
+                const auto lock = std::ranges::find(locked, item, &Locked::item);
+                show_notice(_(lock != locked.end() ? lock->why : ui::why::other), true);
                 return;
             }
         }
@@ -324,22 +325,33 @@ bool MI_SECTION_BASE::is_section(const IWindowMenuItem &item) {
 
 void MenuWithSections::BindContainer(IWinMenuContainer &cont) {
     WindowMenu::BindContainer(cont);
+    locked = {};
     set_item_height(uint16_t(layout::row_pitch(item_count(), Height()) - int(GuiDefaults::MenuItemDelimeterHeight)));
     if (!focused_item_index() && should_focus_item_on_init()) {
         move_focus_to_index(0, gui_event::FocusInEvent::Reason::forward_focus_chain); // WindowMenu visait la 1re ligne, ici peut-être un titre
     }
 }
 
-void lock_while_printing(IWindowMenuItem &item) {
-    const bool printing = marlin_client::is_printing();
-    item.set_enabled(!printing);
-    const auto it = std::find(print_locked.begin(), print_locked.end(), &item);
-    if (printing && it == print_locked.end()) {
-        const auto free = std::find(print_locked.begin(), print_locked.end(), nullptr);
-        *(free != print_locked.end() ? free : print_locked.begin() + next_locked++ % print_locked.size()) = &item;
-    } else if (!printing && it != print_locked.end()) {
-        *it = nullptr;
+void enable_or_say(IWindowMenuItem &item, bool enabled, const char *why) {
+    item.set_enabled(enabled);
+    auto lock = std::ranges::find(locked, &item, &Locked::item);
+    if (enabled) {
+        if (lock != locked.end()) {
+            *lock = {};
+        }
+        return;
     }
+    if (lock == locked.end()) {
+        lock = std::ranges::find_if(locked, [](const Locked &l) { return !l.item; });
+    }
+    if (lock == locked.end()) {
+        lock = locked.begin() + next_locked++ % locked.size();
+    }
+    *lock = { &item, why };
+}
+
+void lock_while_printing(IWindowMenuItem &item) {
+    enable_or_say(item, !marlin_client::is_printing(), ui::why::printing);
 }
 
 bool MenuWithSections::is_item_focusable(int index) const {

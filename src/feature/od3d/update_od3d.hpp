@@ -28,6 +28,7 @@ struct Status {
     State state = State::none;
     uint8_t percent = 0;
     std::array<char, 16> version {}; ///< de found à ready
+    bool asked = false; ///< « Installer » confirmé : elle partira dès que l'imprimante sera libre et froide
 
     bool operator==(const Status &) const = default;
 };
@@ -42,6 +43,11 @@ void set_beta(bool set);
 void look();
 /// Installer dès que l'imprimante est froide, sans attendre 10 minutes ; oublié si une impression démarre
 void install_now();
+/// Y renoncer tant qu'elle n'est pas partie (audit du 22/12, n° 160) ; l'installation automatique, elle, reste réglée à part
+void forget_install();
+/// L'imprimante est libre et froide : redémarrer ne coupe rien, ni les ventilateurs d'une buse chaude (aussi pour le .bbf
+/// envoyé par PrusaLink ; audit du 22/12, n° 161)
+bool free_and_cold();
 
 /// Une fois au démarrage normal (pas sur l'écran d'erreur, où les réglages ne sont pas lus)
 void start();

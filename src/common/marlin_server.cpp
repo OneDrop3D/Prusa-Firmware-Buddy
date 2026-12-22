@@ -1209,7 +1209,9 @@ static bool pre_finalize_print([[maybe_unused]] bool finished) {
 #endif
 
     disable_e_steppers();
-    if (!od3d::stylo::sans_reprise()) { // OneDrop3D (STYLO-8) : mode stylo ou stylo peut-être monté : la tête reste tenue pendant qu'on le dévisse
+    // OneDrop3D (STYLO-8) : mode stylo ou stylo peut-être monté : la tête reste tenue pendant qu'on le dévisse ; fin d'un tracé :
+    // l'origine sert au dessin suivant, « Même base » (audit du 22/12, n° 46) ; la veille coupe les moteurs plus tard
+    if (!od3d::stylo::sans_reprise() && !od3d::stylo::fichier()) {
         disable_xy_steppers();
     }
 

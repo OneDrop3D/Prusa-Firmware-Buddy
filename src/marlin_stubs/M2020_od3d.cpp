@@ -92,7 +92,7 @@ void PrusaGcodeSuite::M2020() {
 #if HAS_EMERGENCY_STOP()
     if (config_store().emergency_stop_enable.get()) {
         // Porte ouverte, l'arrêt d'urgence de Prusa bloquerait tout mouvement (R11)
-        refuse_od3d(N_("Door Sensor is on: pen mode needs the door open. Turn it off in Settings > Prusa functions."));
+        refuse_od3d(N_("Door Sensor is on: pen mode needs the door open. Turn it off in Settings > Print jobs > Printer Functions."));
         return;
     }
 #endif

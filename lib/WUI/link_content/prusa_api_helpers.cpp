@@ -11,6 +11,10 @@
 #include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <option/buddy_enable_connect.h>
+#if BUDDY_ENABLE_CONNECT()
+    #include <feature/od3d/update_od3d.hpp> // OneDrop3D
+#endif
 #include <filename_type.hpp>
 #include <lfn.h>
 #include <marlin_client.hpp>
@@ -155,6 +159,13 @@ StatusPage print_file(std::span<char> filename, const RequestParser &parser) {
         const bool in_root = strncmp(filename.data(), "/usb/", 5) == 0 && !strchr(filename.data() + 5, '/'); // M997 ne garde que 12 caractères
         // STYLO-11 : ni pendant un autre envoi (PrusaSlicer, Connect) : M997 le couperait en pleine écriture sur la clé
         const bool transfer = transfers::Monitor::instance.id().has_value();
+        // Ni buse chaude, ventilateurs arrêtés pendant l'écriture, ni derrière un G-code (audit du 22/12, n° 161) : comme la mise à
+        // jour automatique
+#if BUDDY_ENABLE_CONNECT()
+        if (!transfer && !od3d::update::free_and_cold()) {
+            return StatusPage(Status::Conflict, StatusPage::CloseHandling::ErrorClose, parser.accepts_json, std::nullopt, "Printer hot or busy: install when it is idle and cold");
+        }
+#endif
         if (s_digit || !in_root || transfer || !printer_state::remote_print_ready(false) || marlin_client::gcode_try(gcode) != marlin_client::GcodeTryResult::Submitted) {
             return StatusPage(Status::Conflict, StatusPage::CloseHandling::ErrorClose, parser.accepts_json);
         }

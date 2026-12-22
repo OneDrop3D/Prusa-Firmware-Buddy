@@ -40,7 +40,7 @@ enum class Etape : uint8_t {
     garder_xy, ///< E7b
     calage_z, ///< E8 : pointe sur la plaque
     retirer_n, ///< E10 : retirez le stylo précédent
-    fin, ///< E11
+    fin, ///< E11 ; valeurs[0] : un stylo est monté (sinon, seule sa vis est à retirer)
     monte, ///< E12 : un stylo est peut-être encore monté
     refus_haut, ///< R5, puis arrêt
     refus_atteinte, ///< R5 (bas ou côtés), puis arrêt
@@ -59,14 +59,14 @@ enum class Etape : uint8_t {
     detecte, ///< stylo détecté par son poids (valeurs[0] : g), seulement montré (STY-01)
     doigt, ///< test du doigt (STY-01), une seule fois : pousser la pointe, force en direct ; ou à la main
     refus_pression, ///< calage par le capteur : pression visée pas atteinte 2 mm sous le contact, calage à la main
-    trop_fort, ///< §5 : la limite (valeurs[0] : g) depuis le zéro en l'air, la pointe a été relevée
+    trop_fort, ///< §5 : la limite (valeurs[0] : g) depuis le zéro en l'air, la pointe a été relevée ; valeurs[1] : la suite est à la main
     trop_agite, ///< §5 bis : bruit de la cellule trop fort (valeurs : bruit, pression visée [g]), à la main
     cellule_ecartee, ///< R4 : cellule muette au zéro (valeurs : 1 peu d'échantillons, 2 figée ; n ; ms), à la main
     refus_course, ///< §5 : rien senti 3 mm sous le contact attendu (le stylo a bougé ?), calage à la main
     gravite, ///< A1 : buse au-dessus de la poche, bague vide : le stylo glisse jusqu'à la tôle, on serre la vis
     vider_bague, ///< avant le calage par gravité : un stylo est encore dans la bague, le retirer
     essai_vide, ///< avant l'essai à blanc (STY-04) : « La bague est vide » ou retour
-    meme_base, ///< dessins enchaînés : même base (ni origine ni mesure du plateau), ou base déplacée
+    meme_base, ///< dessins enchaînés : même base (pas de mesure du plateau ; valeurs[0] : ni d'origine), ou base déplacée
     arret_porte, ///< STY-03 : porte fermée pendant un mouvement, tracé arrêté net ; retirer le stylo
     arret_choc, ///< STY-06 : choc détecté par Prusa en mode stylo, tracé arrêté ; retirer le stylo
     decompte, ///< T175 : porte ouverte, « Départ dans N s » (valeurs[0]) avec « Annuler »
@@ -77,6 +77,8 @@ enum class Etape : uint8_t {
     arret_vis, ///< T179 : impression 3D arrêtée, la vis n'a pas été retirée en 10 min (hors impression)
     refus_feuille, ///< A6 : calage sur la feuille refusé (valeurs[0] : mm plus haute que prévu ; 0 : rien senti), retour à E6
     placer_rond, ///< T182c : rond introuvable par le capteur ; la pointe au-dessus du rond avec la croix, puis la recherche repart
+    trajet, ///< audit du 22/12, n° 47 : la tête va d'une étape à l'autre ; aucun bouton de l'étape finie
+    arret_capteur, ///< audit du 22/12, n° 50 : la cellule s'est tue pendant un mouvement surveillé, tracé arrêté ; retirer le stylo
 };
 
 /// Calage du dépassement : par le capteur de force, à la main, par gravité. T170 (bêta .50 : « il faut que ce soit
@@ -102,6 +104,7 @@ struct Vue {
     int16_t force; ///< sur la pointe [g], vers le haut positive, pendant les calages (tare : pointe en l'air)
     uint32_t couleur; ///< du stylo en cours (M2021 C), 0xRRGGBB ; sans_couleur : pas donnée
     bool bouge; ///< un pas à la main en cours (les boutons du plateau attendent)
+    uint8_t bouts; ///< touches au bout de leur course, un bit chacune, dans l'ordre de la page : Y+, X-, X+, Y-, plateau qui monte, qui descend
 };
 
 /// Demande de l'écran

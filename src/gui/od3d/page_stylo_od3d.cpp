@@ -288,7 +288,7 @@ namespace {
         constexpr Arrow arrows[] = { Arrow::up, Arrow::left, Arrow::right, Arrow::down };
         constexpr const char *labels[] = { "Y+", "X-", "X+", "Y-" };
         for (uint8_t tag = M::tag_y_plus; tag <= M::tag_y_minus; ++tag) { // la croix entière (H12-1 : Y+ est la première)
-            move::arrow_key(c, p::target(m, tag), arrows[tag], ui::raw(labels[tag]), tag == M::tag_y_minus, ui::state(m.chrome.focus, tag, !m.moving));
+            move::arrow_key(c, p::target(m, tag), arrows[tag], ui::raw(labels[tag]), tag == M::tag_y_minus, ui::state(m.chrome.focus, tag, p::lit(m, tag)));
         }
         const Rect16 middle = move::cross_key(middle_cell);
         const Rect16 ring = layout::centered(middle, style::icon_tile + style::gap, style::icon_tile + style::gap);
@@ -335,7 +335,7 @@ Rect16 stylo_page::arrow(const M &m) {
 
 void draw_stylo(ui::Canvas &c, const StyloModel &m) {
     c.background(ui::Ground::page);
-    const auto st = [&](uint8_t tag) { return ui::state(m.chrome.focus, tag); };
+    const auto st = [&](uint8_t tag) { return ui::state(m.chrome.focus, tag, p::lit(m, tag)); };
 
     if (m.layout == M::Layout::cross) {
         cross(c, m);
@@ -345,8 +345,8 @@ void draw_stylo(ui::Canvas &c, const StyloModel &m) {
     if (m.layout != M::Layout::guide) {
         ui::label(c, move::value_line(0), ui::raw(m.z), style::font_body, style::text_muted, Align_t::Center());
         // Le plateau, pas « Z+ / Z− » (essai du 11/12 : Z+ fait baisser le plateau) : en haut, il monte vers la pointe
-        move::bed_key(c, p::target(m, M::tag_bed_up), true, ui::state(m.chrome.focus, M::tag_bed_up, !m.moving));
-        move::bed_key(c, p::target(m, M::tag_bed_down), false, ui::state(m.chrome.focus, M::tag_bed_down, !m.moving));
+        move::bed_key(c, p::target(m, M::tag_bed_up), true, st(M::tag_bed_up));
+        move::bed_key(c, p::target(m, M::tag_bed_down), false, st(M::tag_bed_down));
         static constexpr const char *step_labels[] = { "5 mm", "1 mm", "0.1 mm" };
         for (uint8_t i = 0; i < std::size(step_labels); ++i) {
             const uint8_t tag = uint8_t(M::tag_step0 + i);

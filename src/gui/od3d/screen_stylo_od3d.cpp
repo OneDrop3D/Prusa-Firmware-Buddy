@@ -11,6 +11,7 @@
 #include <buddy/door_sensor.hpp>
 #include <common/marlin_vars.hpp>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <feature/od3d/stylo_math_od3d.hpp>
 #include <gui.hpp>
@@ -87,6 +88,13 @@ namespace {
                 return { .texte = N_("Crash detected: drawing stopped."), .principal = N_("Ok"), .tone = Tone::danger, .arret = false };
             }
             return { .texte = N_("Crash detected: drawing stopped.\nRemove the pen."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
+        case Etape::arret_capteur: // audit du 22/12, n° 50
+            if (!v.valeurs[0]) {
+                return { .texte = N_("Force sensor silent: drawing stopped."), .principal = N_("Ok"), .tone = Tone::danger, .arret = false };
+            }
+            return { .texte = N_("Force sensor silent: drawing stopped.\nRemove the pen."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
+        case Etape::trajet: // audit du 22/12, n° 47
+            return { .texte = N_("The head is moving.\nKeep your hands away."), .attente = true };
         case Etape::decompte: // T175 : la main est encore à la porte ; « Annuler » arrête le départ
             return { .texte = N_("Starting in %d s."), .principal = N_("Cancel"), .pic = P::door_open, .arret = false, .attente = true };
         case Etape::retenu: // T175 : départ annulé ; R7 : la porte est ouverte, le texte le dit (« Ouvrez la porte » avant)
@@ -98,10 +106,10 @@ namespace {
             // G-code de départ : la buse est chaude, le texte le dit
             const char *const froide = N_("Remove the pen screw.\nIt would hit the door glass.");
             const char *const chaude = N_("Remove the pen screw.\nHot nozzle.\nThe screw would hit the door glass.");
-            return { .texte = v.valeurs[0] ? chaude : froide, .principal = N_("It's done"), .pic = P::pen_out, .tone = Tone::warning };
+            return { .texte = v.valeurs[0] ? chaude : froide, .principal = N_("It's done"), .pic = P::door_closed, .tone = Tone::warning };
         }
         case Etape::arret_vis:
-            return { .texte = N_("Pen screw not removed: print stopped."), .principal = N_("Ok"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
+            return { .texte = N_("Pen screw not removed: print stopped."), .principal = N_("Ok"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
         case Etape::refus_feuille: { // A6 : le calage revient à « Stylo i sur n » ; T185 : « rien senti » dit sa borne (valeurs[1])
             const char *const haute = N_("The sheet is %d mm higher than expected.\nIs it flat?");
             const char *const rien = N_("Sheet not felt %d mm below the expected height.\nHas the pen moved?");
@@ -109,8 +117,11 @@ namespace {
         }
         case Etape::refus_impression: // B1 : le texte de STY-10, d'avant T175
             return { .texte = N_("Pen holder mounted: printing refused.\nRemove it, then start again."), .principal = N_("Ok"), .second = N_("I removed it"), .pic = P::door_open, .tone = Tone::warning, .arret = false };
-        case Etape::meme_base:
-            return { .texte = N_("Same base, new sheet?\nNo homing, no bed measurement."), .principal = N_("Same base"), .second = N_("Base moved"), .pic = P::sheet };
+        case Etape::meme_base: { // valeurs[0] = 0 : X et Y ont perdu leur origine, elle se refait (audit du 22/12, n° 46)
+            const char *const rien = N_("Same base, new sheet?\nNo homing, no bed measurement.");
+            const char *const origine = N_("Same base, new sheet?\nX and Y home again, no bed measurement.");
+            return { .texte = v.valeurs[0] ? rien : origine, .principal = N_("Same base"), .second = N_("Base moved"), .pic = P::sheet };
+        }
         case Etape::essai_vide:
             return { .texte = N_("Test without pen.\nThe holder must be empty: the nozzle runs 65 mm above the sheet."), .principal = N_("The holder is empty"), .second = N_("Back"), .pic = P::pen_out, .tone = Tone::warning };
         case Etape::vider_bague:
@@ -130,20 +141,24 @@ namespace {
         case Etape::retirer_n:
             return { .texte = N_("Remove pen %d.\nPut its cap back on."), .principal = N_("Done"), .pic = P::pen_out };
         case Etape::fin:
+            if (!v.valeurs[0]) { // essai sans stylo (audit du 22/12, n° 121)
+                return { .texte = N_("Drawing finished.\nRemove the pen screw."), .principal = N_("Screw removed"), .pic = P::door_closed, .tone = Tone::ok, .arret = false };
+            }
             // C3 : un seul bouton remet stylo et vis à « retirés » (T179) : il nomme les deux
             return { .texte = N_("Drawing finished.\nRemove the pen and its screw.\nPut its cap back on."), .principal = N_("Pen and screw removed"), .pic = P::pen_out, .tone = Tone::ok, .arret = false };
         case Etape::monte:
             return { .texte = N_("A pen may still be mounted.\nRemove it before doing anything else."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::warning, .arret = false };
         case Etape::refus_haut:
-            return { .texte = N_("The drawing is %d mm too high. The pen cannot reach it."), .principal = N_("Ok"), .pic = P::sheet, .tone = Tone::danger };
+            // Le bouton dit ce qu'il fait : « Ok » arrêtait l'impression sans prévenir (audit du 22/12, n° 126)
+            return { .texte = N_("The drawing is %d mm too high for the pen.\nMove it in the slicer, then start again."), .principal = N_("Stop print"), .pic = P::sheet, .tone = Tone::danger, .arret = false };
         case Etape::refus_atteinte:
-            return { .texte = N_("The drawing is %d mm out of the pen's reach."), .principal = N_("Ok"), .pic = P::sheet, .tone = Tone::danger };
+            return { .texte = N_("The drawing is %d mm out of the pen's reach.\nMove it in the slicer, then start again."), .principal = N_("Stop print"), .pic = P::sheet, .tone = Tone::danger, .arret = false };
         case Etape::refus_rond:
             return { .texte = N_("The disc is not where expected. Check the base, then try again."), .principal = N_("Ok"), .pic = P::disc, .tone = Tone::warning };
         case Etape::refus_court:
             return { .texte = N_("The pen does not stick out enough. Pull it out 10 mm, then try again."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
         case Etape::refus_degagement:
-            return { .texte = N_("The pen sticks out %d mm. This drawing needs %d. Pull the pen out."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
+            return { .texte = N_("The pen sticks out %d mm. This drawing needs %d. Pull it out further."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
         case Etape::refus_long:
             return { .texte = N_("The pen sticks out too far. Push it back up."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
         case Etape::auto_z: { // T178 : valeurs[0] = 1, premier calage, sans dépassement connu (la descente part de haut)
@@ -161,7 +176,7 @@ namespace {
             return { .texte = v.valeurs[0] ? capteur : v.valeurs[1] ? loin : rond, .principal = N_("Ok"), .pic = v.valeurs[0] ? P::pocket : P::disc, .tone = Tone::warning };
         }
         case Etape::refus_refaire:
-            return { .texte = N_("Setting to be redone."), .principal = N_("Ok"), .pic = P::disc, .tone = Tone::warning };
+            return { .texte = N_("Disc badly measured.\nOk tries again."), .principal = N_("Ok"), .pic = P::disc, .tone = Tone::warning };
         case Etape::porte_ouvrir: {
             // Capteur de porte absent : l'utilisateur confirme ; sinon, la porte ouverte suffit
             const bool confirmer = buddy::door_sensor().state() == buddy::DoorSensor::State::sensor_detached;
@@ -171,7 +186,8 @@ namespace {
         case Etape::porte_fermee:
             return { .texte = N_("Open the door again.\nThe pen screw would hit it."), .pic = P::door_closed, .tone = Tone::warning };
         case Etape::porte_stylo:
-            return { .texte = N_("Pen screw mounted: open the door, or remove the screw."), .principal = N_("Ok"), .second = N_("It's done"), .pic = P::door_closed, .tone = Tone::warning, .arret = false };
+            // Le bouton nomme ce qu'il déclare : porte ouverte puis « C'est fait » notait la vis retirée (audit du 22/12, n° 45)
+            return { .texte = N_("Pen screw mounted: open the door, or remove the screw."), .principal = N_("Ok"), .second = N_("Screw removed"), .pic = P::door_closed, .tone = Tone::warning, .arret = false };
         case Etape::garder_porte_stylo:
             return { .texte = N_("Is the pen holder staying on?"), .principal = N_("Yes"), .second = N_("No"), .pic = P::door_open, .arret = false };
         case Etape::detecte:
@@ -185,8 +201,11 @@ namespace {
             const char *const lacher = N_("Sensor test.\nLet go of the tip.");
             return { .texte = !v.valeurs[0] ? zero : v.valeurs[1] ? lacher : pousser, .second = N_("By hand"), .pic = P::pen, .force = true };
         }
-        case Etape::trop_fort:
-            return { .texte = N_("Too much pressure: %d g.\nThe tip was raised."), .principal = N_("Ok"), .pic = P::pen_out, .tone = Tone::danger };
+        case Etape::trop_fort: { // valeurs[1] : le calage à la main suit ; un schéma sans stylo qui sort (audit du 22/12, n° 120)
+            const char *const relevee = N_("Too much pressure: %d g.\nThe tip was raised.");
+            const char *const a_la_main = N_("Too much pressure: %d g.\nThe tip was raised.\nSetting by hand.");
+            return { .texte = v.valeurs[1] ? a_la_main : relevee, .principal = N_("Ok"), .pic = P::pocket, .tone = Tone::danger };
+        }
         case Etape::trop_agite:
             return { .texte = N_("Sensor too noisy: setting by hand.\nNoise %d g for %d g."), .principal = N_("Ok"), .pic = P::pen, .tone = Tone::warning };
         case Etape::cellule_ecartee: {
@@ -301,7 +320,7 @@ void ScreenStylo::show(const stylo::Vue &v, bool nouvelle) {
         const bool pastille = v.etape == Etape::monter && v.couleur != stylo::sans_couleur;
         model.marker = c.attente ? M::Marker::spinner : c.tone != Tone::neutral ? M::Marker::tone : pastille ? M::Marker::pen : M::Marker::none;
         model.pen = Color::from_raw(v.couleur); // style: couleur du stylo, donnée par le fichier (M2021 C"RRGGBB")
-        snprintf(force.data(), force.size(), "%d g", int(v.force));
+        snprintf(force.data(), force.size(), "%d g", std::abs(int(v.force))); // sans signe, comme les consignes (audit du 22/12, n° 123)
         model.force = c.force ? ui::raw(force.data()) : ui::Text {};
         snprintf(z.data(), z.size(), "Z %.1f", static_cast<double>(marlin_vars().native_pos[Z_AXIS].get()));
         model.z = z.data();
@@ -361,12 +380,15 @@ void ScreenStylo::show_moving(const stylo::Vue &v) {
     if (model.layout == M::Layout::guide) {
         return;
     }
-    // Les touches attendent la fin d'un pas (bêta .49 : les appuis faits pendant un pas étaient perdus)
-    if (v.bouge != model.moving) {
+    // Les touches et le bouton principal attendent la fin d'un pas (bêta .49 : les appuis faits pendant un pas étaient perdus ;
+    // « Elle touche », audit du 22/12, n° 119), ou restent grisées au bout de leur course (n° 124)
+    if (v.bouge != model.moving || v.bouts != model.blocked) {
         model.moving = v.bouge;
+        model.blocked = v.bouts;
         for (uint8_t tag = 0; tag <= M::tag_bed_down; ++tag) {
             mark(style::with_ring(stylo_page::target(model, tag)));
         }
+        mark(style::with_ring(stylo_page::foot(model, 0)));
     }
 }
 
@@ -403,7 +425,7 @@ void ScreenStylo::update() {
     }
     char s[sizeof(force)];
     if (!model.force.empty()) {
-        snprintf(s, sizeof(s), "%d g", int(v.force));
+        snprintf(s, sizeof(s), "%d g", std::abs(int(v.force)));
         if (set_text(force, s)) {
             mark(stylo_page::force(model));
         }
@@ -420,8 +442,8 @@ void ScreenStylo::click(uint8_t tag) {
     if (tag >= M::tag_foot0 && ticks_ms() - step_shown_ms < foot_guard_ms) {
         return; // C5 : étape nouvelle depuis moins de 400 ms : un second appui à l'aveugle ne la valide pas
     }
-    if (tag <= M::tag_bed_down && model.moving) {
-        return; // un pas en cours : les touches sont grisées, rien ne s'ajoute derrière lui
+    if (!stylo_page::lit(model, tag)) {
+        return; // un pas en cours (rien ne s'ajoute derrière lui), ou touche au bout de sa course : grisée
     }
     if (tag <= M::tag_bed_down) { // un pas, fait par le fil de Marlin dans les bornes du calage
         constexpr Demande axe[] = { Demande::pas_y, Demande::pas_x, Demande::pas_x, Demande::pas_y, Demande::pas_z, Demande::pas_z };

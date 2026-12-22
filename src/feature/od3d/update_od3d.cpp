@@ -65,6 +65,8 @@ namespace {
     std::atomic<bool> started = false;
     std::atomic<bool> look_asked = false;
     std::atomic<bool> install_asked = false;
+    std::atomic<bool> installing = false; ///< « Installer » confirmé à l'écran ; écrit par le fil réseau
+    std::atomic<bool> forget_asked = false;
     std::atomic<bool> channel_changed = false;
 
     uint32_t own_release() { return release_of(version::project_version_full); }
@@ -225,9 +227,8 @@ namespace {
         if (!memory || !on_usb(m, static_cast<uint8_t *>(memory.get()))) {
             return false;
         }
-        const Printer p = printer();
-        if (!p.ready || !is_cold(p)) {
-            return true; // quelqu'un vient de s'en servir : au prochain tour
+        if (!free_and_cold() || forget_asked) {
+            return true; // quelqu'un vient de s'en servir, ou y renonce : au prochain tour
         }
         const uint32_t before = od3d_store().od3d_update_tried.get();
         od3d_store().od3d_update_tried.set(m.release); // avant : M997 redémarre aussitôt
@@ -244,6 +245,7 @@ Status status() {
     Status s { .state = st_state.load(), .percent = st_percent.load() };
     if (s.state >= State::found && s.state <= State::ready) {
         s.version = st_version;
+        s.asked = (installing || install_asked) && !forget_asked;
     }
     return s;
 }
@@ -266,7 +268,15 @@ void look() {
     look_asked = true;
 }
 void install_now() {
+    forget_asked = false;
     install_asked = true;
+}
+void forget_install() {
+    forget_asked = true;
+}
+bool free_and_cold() {
+    const Printer p = printer();
+    return p.ready && is_cold(p);
 }
 void start() {
     started = true;
@@ -282,7 +292,6 @@ void network_step() {
     static Schedule schedule;
     static Manifest found;
     static uint32_t on_usb_release = 0;
-    static bool installing = false; ///< « Installer » confirmé à l'écran
     static bool restarted = true;
 
     if (restarted) {
@@ -304,6 +313,9 @@ void network_step() {
         on_usb_release = 0;
         installing = false;
         st_state = State::none;
+    }
+    if (forget_asked.exchange(false)) {
+        install_asked = installing = false;
     }
     const bool look_now = look_asked.exchange(false);
     // Rien pendant une impression : un relais injoignable bloquerait Connect

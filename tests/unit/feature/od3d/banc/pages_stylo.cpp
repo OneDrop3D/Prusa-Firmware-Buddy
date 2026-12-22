@@ -110,9 +110,11 @@ PrintingModel pen_printing(const char *pressure, bool tracing) {
     PrintingModel m;
     m.chrome = chrome_tab(N_("Printing"), 1);
     m.percent = 47;
-    put(m.hero, "47 %");
-    say_into(m.remaining, N_("%s left"), "4 min");
-    say_into(m.state, N_("ends %s"), "14:32");
+    m.head = ui::tr(N_("Remaining"));
+    put(m.hero[1], "4");
+    put(m.hero[2], "min");
+    put(m.share, "47 %");
+    say_into(m.state, N_("Ends %s"), "14:32");
     m.status.kind = ui::Status::Kind::info;
     static std::array<char, 48> band; // le bandeau montre un tampon par son adresse (UI-03)
     say_into(band, N_("Drawing · pen %d of %d"), 2, 3);
@@ -123,7 +125,7 @@ PrintingModel pen_printing(const char *pressure, bool tracing) {
     m.stop_icon = &img::stop_16x16;
     m.pen = true;
     m.pen_colour = Color::from_raw(0xE53935); // style: couleur d'un stylo d'exemple
-    say_into(m.pen_line, N_("Pen %d of %d: %s"), 2, 3, "Rouge");
+    say_into(m.last_line, N_("Pen %d of %d: %s"), 2, 3, "Rouge");
     put(m.pressure, pressure);
     put(m.speed, "100 %");
     m.speed_on = true; // essai du 11/12 : la vitesse revient, comme pour une impression

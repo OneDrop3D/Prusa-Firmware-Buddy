@@ -79,18 +79,24 @@ struct PrintExample {
     StatusSheetModel s {};
 };
 
+void set_hero(PrintingModel &m, const char *a, const char *b, const char *c, const char *d) {
+    set(m.hero[0], a), set(m.hero[1], b), set(m.hero[2], c), set(m.hero[3], d);
+}
+
 PrintExample example_print() {
     PrintExample e;
     PrintingModel &m = e.m;
     m.chrome = chrome_of(ui::tr(N_("Printing")), 1);
     m.percent = 47;
     m.image = true;
-    set(m.hero, "47 %");
+    m.head = ui::tr(N_("Remaining"));
+    set_hero(m, "", "1", "h", "23");
+    set(m.share, "47 %");
     m.has_spool = true;
     m.spool = { Color::from_raw(0xEDEDED), 80 }; // style: teinte de bobine d'exemple
     set(m.spool_label, "2 \xC2\xB7 PLA");
-    set(m.remaining, "Reste 1 h 23 \xC2\xB7 Z 12.4 mm");
-    set(m.state, "fin 14:32");
+    set(m.height, "Z 12.4 mm");
+    set(m.state, "Fin 14:32");
     m.status = status_of(Kind::info, "Prochain changement dans 12 min");
     set(m.speed, "100 %");
     set(m.live_z, "+0.000 mm");
@@ -121,8 +127,9 @@ PrintExample example_print_fast() {
     ui::translate(N_("Ultra fast\n250%")).copyToRAM(label.data(), label.size());
     label[std::strcspn(label.data(), "\n")] = '\0'; // comme speed_text() de l'écran
     set(e.m.speed, label.data());
-    set(e.m.remaining, "Reste ~12 h 23 \xC2\xB7 Z 112.4 mm");
-    set(e.m.state, "fin ~Lun 09:48 PM");
+    set_hero(e.m, "~", "12", "h", "23");
+    set(e.m.height, "Z 112.4 mm");
+    set(e.m.state, "Fin ~lun 09:48 PM");
     e.m.status = status_of(Kind::info, "Prochain changement dans ~12 min");
     return e;
 }
@@ -135,7 +142,7 @@ PrintExample example_print_busy() {
 
 PrintExample example_print_paused() {
     PrintExample e = example_print();
-    set(e.m.state, "en pause");
+    set(e.m.state, "En pause");
     e.m.pause = ui::tr(N_("Resume printing"));
     e.m.pause_icon = &img::print_16x16;
     e.m.status = status_of(Kind::ask, "Pause \xC2\xB7 \xC3\xA0 distance (Connect, PrusaLink)"); // sa raison (17/12)
@@ -157,9 +164,12 @@ PrintExample example_print_pausing() {
 PrintExample example_print_done() {
     PrintExample e = example_print();
     e.m.percent = 100;
-    set(e.m.hero, "100 %");
-    set(e.m.remaining, "Temps impression 2 h 14");
-    set(e.m.state, "termin\xC3\xA9" "e");
+    e.m.head = ui::tr(N_("Duration"));
+    set_hero(e.m, "", "2", "h", "14");
+    set(e.m.share, "100 %");
+    set(e.m.height, "38 g");
+    set(e.m.state, "Termin\xC3\xA9");
+    set(e.m.last_line, "Retirez la pi\xC3\xA8" "ce");
     e.m.status = status_of(Kind::info, "Cube_0.2mm_PLA_COREONE_2h14m");
     e.m.speed_on = e.m.live_z_on = false;
     e.m.adjust_on = false;

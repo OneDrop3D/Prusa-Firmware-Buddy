@@ -342,22 +342,27 @@ namespace {
         return assign(field, v);
     }
 
-    /// « 47 % » → « 48 % » : seuls les chiffres qui changent (une case de font_hero chacun) ; sinon toute la ligne
-    Rect16 hero_change(const std::array<char, 8> &was, const std::array<char, 8> &now) {
-        const Rect16 line = printing_hero();
-        const size_t n = strlen(now.data());
-        if (strlen(was.data()) != n) {
-            return line;
+    /// Le grand nombre : 1 h 23, 45 min (à la minute, comme print_info::format_hm)
+    decltype(PrintingModel::hero) hero_time(uint32_t seconds, bool about) {
+        decltype(PrintingModel::hero) out {};
+        out[0][0] = about ? '~' : '\0';
+        const unsigned minutes = seconds / 60;
+        const bool hours = minutes >= 60;
+        snprintf(out[1].data(), out[1].size(), "%u", hours ? minutes / 60 : minutes);
+        strlcpy(out[2].data(), hours ? "h" : "min", out[2].size());
+        if (hours) {
+            snprintf(out[3].data(), out[3].size(), "%02u", minutes % 60);
         }
-        size_t from = 0, to = n;
-        while (from < to && was[from] == now[from]) {
-            ++from;
+        return out;
+    }
+
+    /// Le filament du fichier, tous outils [g] ; 0 : inconnu
+    float file_grams() {
+        float g = 0;
+        for (uint8_t i = 0; i < GcodeToolIndex::count; ++i) {
+            g += GCodeInfo::getInstance().get_extruder_info(GcodeToolIndex::from_raw(i)).filament_used_g.value_or(0);
         }
-        while (to > from && was[to - 1] == now[to - 1]) {
-            --to;
-        }
-        const int w = style::char_w(style::font_hero);
-        return from < to ? Rect16(int16_t(line.Left() + from * w), line.Top(), uint16_t((to - from) * w), line.Height()) : Rect16();
+        return g;
     }
 } // namespace
 
@@ -506,13 +511,12 @@ void ScreenPrinting::update_pen() {
     if (!pen) {
         return;
     }
-    const Rect16 col = printing_column();
     if (assign(model.pen_colour, p.colour)) {
-        mark(Rect16(col.Left(), col.Top(), col.Width(), uint16_t(printing_hero().Top() + printing_hero().Height() - col.Top()))); // la pastille
+        mark(printing_spool()); // la pastille
         mark(printing_well()); // le capuchon du pictogramme
     }
-    if (assign_text(model.pen_line, p.pen.data())) {
-        mark(printing_lines(true));
+    if (assign_text(model.last_line, p.pen.data())) {
+        mark(printing_column());
     }
     char text[12];
     snprintf(text, sizeof(text), "%+.2f mm", double(p.pressure)); // le signe (le sens) et l'unité, comme sa feuille
@@ -633,19 +637,6 @@ void ScreenPrinting::update_info() {
     auto &vars = marlin_vars();
     const bool ended = state == PrintState::printed || state == PrintState::stopped;
     const uint8_t percent = state == PrintState::printed ? 100 : std::min<uint8_t>(vars.sd_percent_done, 100);
-    const Rect16 col = printing_column();
-    const Rect16 hero = printing_hero();
-    const Rect16 lines = printing_lines(model.pen);
-
-    // « 47 % » : seuls les chiffres qui changent ; la frise
-    char text[24];
-    snprintf(text, sizeof(text), "%u %%", percent);
-    std::array<char, 8> hero_text {};
-    strlcpy(hero_text.data(), text, hero_text.size());
-    if (hero_text != model.hero) {
-        mark(hero_change(model.hero, hero_text));
-        model.hero = hero_text;
-    }
     if (assign(model.percent, percent)) {
         mark(printing_strip());
     }
@@ -666,45 +657,66 @@ void ScreenPrinting::update_info() {
     switch (state) {
     case PrintState::pausing:
     case PrintState::paused:
-        _("paused").copyToRAM(state_text);
+        _("Paused").copyToRAM(state_text);
         break;
     case PrintState::aborting:
+        _("Stopping").copyToRAM(state_text);
+        break;
     case PrintState::stopped:
-        _("stopped").copyToRAM(state_text);
+        _("Stopped").copyToRAM(state_text);
         break;
     case PrintState::printed:
-        _("finished").copyToRAM(state_text);
+        _("Finished").copyToRAM(state_text);
         break;
     default:
         if (format_end_time(vars.time_to_end, after_mark())) {
-            _("ends %s").formatted(params, time.data()).copyToRAM(state_text);
+            _("Ends %s").formatted(params, time.data()).copyToRAM(state_text);
         }
         break;
     }
 
-    // « Reste 1 h 12 · Z 12.4 mm » ; à la fin, la durée de l'impression
-    std::array<char, 40> remaining {};
-    StringBuilder line_sb(remaining);
-    if (ended || state == PrintState::aborting) { // ACC-5 : pendant l'arrêt, plus de temps restant
-        print_info::format_hm(vars.print_duration, time.data(), time.size());
-        StringViewUtf8Parameters<12> time_params;
-        line_sb.append_string_view(_("Printing time %s").formatted(time_params, time.data()));
+    // En grand : le temps qui reste ; pendant l'arrêt et à la fin, la durée (ACC-5) ; sans estimation, « 47 % »
+    std::array<char, 8> share {};
+    snprintf(share.data(), share.size(), "%u %%", percent);
+    std::array<char, 16> height {};
+    decltype(model.hero) hero {};
+    ui::Text head = ui::tr(N_("Remaining"));
+    if (ended || state == PrintState::aborting) {
+        head = ui::tr(N_("Duration"));
+        hero = hero_time(vars.print_duration, false);
+        if (const float g = state == PrintState::printed && !model.pen ? file_grams() : 0; g > 0) {
+            print_info::format_grams(g, height.data(), height.size()); // une impression finie a pris ce que le fichier annonce
+        }
     } else {
         if (const uint32_t left = vars.time_to_end; left != marlin_server::TIME_TO_END_INVALID) {
-            const auto out = after_mark();
-            print_info::format_hm(left + 59, out.data(), out.size()); // PAGES-5 : à la minute du dessus, comme la pastille
-            StringViewUtf8Parameters<16> left_params;
-            line_sb.append_string_view(_("%s left").formatted(left_params, time.data()));
-            if (!model.pen) {
-                line_sb.append_string(dot);
-            }
+            hero = hero_time(left + 59, vars.print_speed > 100); // PAGES-5 : à la minute du dessus, comme la pastille
+        } else {
+            head = ui::tr(N_("Printed"));
+            snprintf(hero[1].data(), hero[1].size(), "%u", percent);
+            hero[2][0] = '%';
+            share = {};
         }
         if (!model.pen) { // fichier stylo : le Z du fichier (100 + hauteur de la pointe) ne dit rien
-            line_sb.append_printf("Z %.1f mm", double(vars.max_printed_z.get())); // PAGES-21 : la hauteur imprimée, pas la buse levée
+            snprintf(height.data(), height.size(), "Z %.1f mm", double(vars.max_printed_z.get())); // PAGES-21 : la hauteur imprimée, pas la buse levée
         }
     }
-    if (assign(model.state, state_text) | assign(model.remaining, remaining)) {
-        mark(lines);
+
+    // Sous l'état, la suite : à la fin, la pièce se décolle plateau froid (45 °C : il ne brûle plus les doigts)
+    std::array<char, 40> last_line = model.last_line;
+    if (!model.pen) {
+        last_line = {};
+        if (ended) {
+            _(vars.temp_bed > 45 ? N_("Bed still hot: wait") : N_("Remove the print")).copyToRAM(last_line);
+        }
+    }
+    if (assign(model.head, head) | assign(model.state, state_text) | assign(model.last_line, last_line)) {
+        mark(printing_column());
+    }
+    if (assign(model.hero, hero) | assign(model.height, height)) {
+        mark(printing_hero());
+    }
+    if (assign(model.share, share)) {
+        mark(layout::join(printing_state(false), printing_state(true)));
     }
 
     // Ce qu'un préréglage prioritaire a posé à la place du fichier : « Préréglé » et les valeurs
@@ -716,7 +728,7 @@ void ScreenPrinting::update_info() {
         }
     }
     if (assign(model.preset, preset)) {
-        mark(printing_lines(true));
+        mark(printing_column());
     }
 
     // Bobine chargée dans la buse : « 2 · PLA »
@@ -738,7 +750,7 @@ void ScreenPrinting::update_info() {
     }
     if (assign(model.has_spool, has_spool) | !(model.spool == look) | assign(model.spool_label, label)) {
         model.spool = look;
-        mark(Rect16(col.Left(), col.Top(), col.Width(), uint16_t(hero.Top() + hero.Height() - col.Top())));
+        mark(layout::join(printing_head(), printing_spool()));
     }
 
     // Le bandeau au repos : mesure automatique du PA (F4, « Passer » à la place de « Pause »), sinon message d'état de

@@ -404,8 +404,14 @@ namespace {
         return e;
     }
 
+    /// Un échec a son son et sa boîte d'avertissement, comme l'image de démarrage (audit du 22/12, n° 157)
     void show_result(tp::Error e) {
-        MsgBoxInfo(_(tp::message(e)), Responses_Ok);
+        if (e == tp::Error::ok) {
+            MsgBoxInfo(_(tp::message(e)), Responses_Ok);
+        } else {
+            ui_sounds::play(ui_sounds::Cue::error);
+            MsgBoxWarning(_(tp::message(e)), Responses_Ok);
+        }
     }
 
 } // namespace
@@ -637,7 +643,7 @@ void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *par
     case Kind::perso:
         if (!info.current) {
             if (!apply_perso_theme(info.slot)) {
-                show_result(tp::Error::read);
+                show_result(tp::Error::not_found); // le thème rangé ne se relit pas : rien à voir avec la clé
             }
         } else if (info.slot == kept_slot()) {
             // Comme le réseau : pas le thème en place pendant une impression ; la raison, pas « un autre thème
@@ -691,7 +697,12 @@ void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *par
             sb.append_string("\n");
             sb.append_string_view(_("Not imported: %d. Remove the added files from the folder.").formatted(left_params, int(left)));
         }
-        MsgBoxInfo(string_view_utf8::MakeRAM(report.data()), Responses_Ok);
+        if (first == tp::Error::ok) {
+            MsgBoxInfo(string_view_utf8::MakeRAM(report.data()), Responses_Ok);
+        } else {
+            ui_sounds::play(ui_sounds::Cue::error);
+            MsgBoxWarning(string_view_utf8::MakeRAM(report.data()), Responses_Ok);
+        }
         Screens::Access()->close_screen();
         break;
     }

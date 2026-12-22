@@ -787,7 +787,7 @@ void ScreenMMUMotors::update() {
         : !active                     ? N_("MMU not ready: wait, or restart it")
         : !supported                  ? N_("MMU firmware to update")
         : finda && clean < 0          ? N_("filament inside: unload it first")
-                                      : nullptr;
+                                      : static_cast<const char *>(nullptr);
     if (sel != selector_at || idl != idler_at || left != seconds_left || supported != pulley_supported || clean != clean_left || reason != blocked) {
         selector_at = sel;
         idler_at = idl;

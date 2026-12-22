@@ -250,7 +250,7 @@ private:
     explicit ScreenSettings(std::index_sequence<I...>);
 
     void lock(); ///< revue de UI-32 : Matériel et Système éteints pendant une impression
-    void refresh_network(); ///< REGL-14 : le bloc Réseau suit la connexion
+    void refresh_states(); ///< REGL-14 : les blocs Réseau et Système suivent la connexion et la recherche de mise à jour
 
     Header header;
     SettingsModel model;

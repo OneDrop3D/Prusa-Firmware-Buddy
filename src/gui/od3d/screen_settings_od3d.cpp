@@ -396,13 +396,13 @@ void ScreenSettings::lock() {
     }
 }
 
-void ScreenSettings::refresh_network() {
+void ScreenSettings::refresh_states() {
     for (size_t i = 0; i < block_count(); ++i) {
-        if (block_defs[i].state != State::network) {
+        if (block_defs[i].state != State::network && block_defs[i].state != State::update) {
             continue;
         }
         std::array<char, 24> now {};
-        fill_state(block_defs[i], now);
+        model.blocks[i].tone = fill_state(block_defs[i], now);
         if (strcmp(now.data(), states[i].data()) != 0) {
             states[i] = now; // model.blocks[i].state la montre
             zones[i].Invalidate(); // marque sa place
@@ -423,7 +423,7 @@ void ScreenSettings::windowEvent(window_t *sender, GUI_event_t event, void *para
     }
     if (event == GUI_event_t::LOOP) {
         lock();
-        refresh_network();
+        refresh_states();
     }
     // Un bloc touché ou cliqué : sa liste
     if (event == GUI_event_t::CHILD_CLICK) {

@@ -24,6 +24,7 @@ struct FileEntry {
 };
 
 extern std::vector<FileEntry> testFiles0;
+extern std::optional<size_t> testReadError; ///< readdir() fails (EIO) at this entry
 
         #define DT_UNKNOWN 0
         #define DT_FIFO    1

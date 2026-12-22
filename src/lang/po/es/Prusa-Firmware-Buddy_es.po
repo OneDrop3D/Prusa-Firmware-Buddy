@@ -10865,7 +10865,7 @@ msgid ""
 "PID (Prusa) or MPC, experimental"
 msgstr ""
 "Control\n"
-"PID (Prusa) o MPC, experimental"
+"PID (Prusa) o MPC (prueba)"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Calibrate the MPC model first."
@@ -11105,7 +11105,7 @@ msgid ""
 "Print fan speeds up to 1 s early"
 msgstr ""
 "Ventilación anticipada\n"
-"El ventilador acelera hasta 1 s antes"
+"Acelera hasta 1 s antes"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Fan lead"
@@ -11288,7 +11288,9 @@ msgstr "Solo avisar"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Last pulse\nPeak above the normal force"
-msgstr "Último impulso\nPico sobre la fuerza normal"
+msgstr ""
+"Último impulso\n"
+"Pico sobre lo normal"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
@@ -11348,7 +11350,7 @@ msgid ""
 "Short test before printing"
 msgstr ""
 "PA automático\n"
-"Prueba corta antes de imprimir"
+"Prueba breve al empezar"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "New spool"
@@ -12410,7 +12412,7 @@ msgid ""
 "Can be changed before each print"
 msgstr ""
 "Reutilizar malla\n"
-"Ajustable antes de cada impresión"
+"Ajustable antes de imprimir"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Bed mesh"
@@ -12740,7 +12742,7 @@ msgid ""
 "After falling asleep, 0: immediately"
 msgstr ""
 "Retardo calefactores\n"
-"Tras entrar en reposo, 0: al instante"
+"Ya en reposo, 0: al instante"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Heaters delay"
@@ -12752,7 +12754,7 @@ msgid ""
 "Lower is quieter; Off: the bed may drop"
 msgstr ""
 "Retención motor Z\n"
-"Bajo: silencio; Off: la base puede caer"
+"Bajo: silencio; Off: la base cae"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accel. mount"
@@ -13533,7 +13535,7 @@ msgid ""
 "Cold plates: cooler bed"
 msgstr ""
 "Placa en la base\n"
-"Fría: base menos caliente"
+"Fría: menos calor"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "PLA bed\nLimit, or exact for a Cold file"
@@ -15106,7 +15108,7 @@ msgid ""
 "Most a file can ask for"
 msgstr ""
 "Límite de velocidad\n"
-"Máximo para los archivos"
+"Máximo de los archivos"
 
 msgid "A bit unlocked"
 msgstr "Algo liberada"
@@ -15851,7 +15853,7 @@ msgid ""
 "Nozzle just touching the top"
 msgstr ""
 "Guardar altura\n"
-"Boquilla rozando la parte alta"
+"Boquilla en lo alto"
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid ""

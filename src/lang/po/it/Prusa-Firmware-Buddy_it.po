@@ -10856,7 +10856,7 @@ msgid ""
 "PID (Prusa) or MPC, experimental"
 msgstr ""
 "Controllo\n"
-"PID (Prusa) o MPC, sperimentale"
+"PID (Prusa) o MPC (prova)"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Calibrate the MPC model first."
@@ -11096,7 +11096,7 @@ msgid ""
 "Print fan speeds up to 1 s early"
 msgstr ""
 "Ventola anticipata\n"
-"La ventola accelera fino a 1 s prima"
+"Accelera fino a 1 s prima"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Fan lead"
@@ -11279,7 +11279,9 @@ msgstr "Solo avviso"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Last pulse\nPeak above the normal force"
-msgstr "Ultimo impulso\nPicco sopra la forza normale"
+msgstr ""
+"Ultimo impulso\n"
+"Picco oltre il normale"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
@@ -11339,7 +11341,7 @@ msgid ""
 "Short test before printing"
 msgstr ""
 "PA automatico\n"
-"Breve test prima di stampare"
+"Breve test iniziale"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "New spool"
@@ -12400,7 +12402,7 @@ msgid ""
 "Can be changed before each print"
 msgstr ""
 "Riusa mesh piano\n"
-"Modificabile prima della stampa"
+"Si cambia prima di stampare"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Bed mesh"
@@ -12719,7 +12721,7 @@ msgid ""
 "No touch, knob or job, 1 to 240 min"
 msgstr ""
 "Tempo\n"
-"Senza tocco o lavoro, da 1 a 240 min"
+"Senza uso né lavoro, 1-240 min"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Sleep delay"
@@ -12743,7 +12745,7 @@ msgid ""
 "Lower is quieter; Off: the bed may drop"
 msgstr ""
 "Tenuta motore Z\n"
-"Basso: silenzio; Off: piano può cadere"
+"Basso: silenzio; Off: il piano cade"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accel. mount"
@@ -13526,7 +13528,7 @@ msgid ""
 "Cold plates: cooler bed"
 msgstr ""
 "Piastra sul piano\n"
-"Fredda: piano meno caldo"
+"Fredda: meno calore"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "PLA bed\nLimit, or exact for a Cold file"
@@ -15843,7 +15845,7 @@ msgid ""
 "Nozzle just touching the top"
 msgstr ""
 "Salva altezza\n"
-"Ugello che sfiora la cima"
+"Ugello sulla cima"
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid ""

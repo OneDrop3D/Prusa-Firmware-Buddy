@@ -10638,7 +10638,7 @@ msgid ""
 "PID (Prusa) or MPC, experimental"
 msgstr ""
 "Řízení\n"
-"PID (Prusa) nebo MPC, experimentální"
+"PID (Prusa) nebo MPC (test)"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Calibrate the MPC model first."
@@ -10877,7 +10877,7 @@ msgid ""
 "Print fan speeds up to 1 s early"
 msgstr ""
 "Předstih ventilátoru\n"
-"Ventilátor tisku zrychlí až o 1 s dřív"
+"Ventilátor zrychlí až o 1 s dřív"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Fan lead"
@@ -11061,7 +11061,9 @@ msgstr "Jen varovat"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Last pulse\nPeak above the normal force"
-msgstr "Poslední impuls\nVrchol nad běžnou silou"
+msgstr ""
+"Poslední impuls\n"
+"Nad běžnou silou"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid ""
@@ -12482,7 +12484,7 @@ msgid ""
 "No touch, knob or job, 1 to 240 min"
 msgstr ""
 "Prodleva\n"
-"Bez dotyku, kolečka, úlohy, 1-240 min"
+"Bez použití a tisku, 1-240 min"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Sleep delay"
@@ -12506,7 +12508,7 @@ msgid ""
 "Lower is quieter; Off: the bed may drop"
 msgstr ""
 "Držení motoru Z\n"
-"Nižší: tišší; Vyp.: podložka může sjet"
+"Nižší: tišší; Vyp.: podložka klesne"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accel. mount"
@@ -13269,7 +13271,7 @@ msgid ""
 "Cold plates: cooler bed"
 msgstr ""
 "Plát na podložce\n"
-"Studená: chladnější podložka"
+"Studená: méně tepla"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "PLA bed\nLimit, or exact for a Cold file"
@@ -15584,7 +15586,7 @@ msgid ""
 "Nozzle just touching the top"
 msgstr ""
 "Uložit výšku\n"
-"Tryska se právě dotýká vršku"
+"Tryska na horní ploše"
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid ""

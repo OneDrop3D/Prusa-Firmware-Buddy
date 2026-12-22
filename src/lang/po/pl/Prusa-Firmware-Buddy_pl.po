@@ -10747,7 +10747,7 @@ msgid ""
 "PID (Prusa) or MPC, experimental"
 msgstr ""
 "Regulacja\n"
-"PID (Prusa) lub MPC, eksperymentalne"
+"PID (Prusa) lub MPC (test)"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Calibrate the MPC model first."
@@ -10986,7 +10986,7 @@ msgid ""
 "Print fan speeds up to 1 s early"
 msgstr ""
 "Wyprzedzenie went.\n"
-"Wentylator przyspiesza do 1 s wcześniej"
+"Przyspiesza do 1 s wcześniej"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Fan lead"
@@ -12278,7 +12278,7 @@ msgid ""
 "Can be changed before each print"
 msgstr ""
 "Użyj siatki stołu\n"
-"Można zmienić przed każdym drukiem"
+"Do zmiany przed każdym drukiem"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 msgid "Bed mesh"
@@ -12594,7 +12594,7 @@ msgid ""
 "No touch, knob or job, 1 to 240 min"
 msgstr ""
 "Opóźnienie\n"
-"Bez dotyku/pokrętła/zadań, 1-240 min"
+"Bez użycia i zadań, 1-240 min"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Sleep delay"
@@ -12618,7 +12618,7 @@ msgid ""
 "Lower is quieter; Off: the bed may drop"
 msgstr ""
 "Trzymanie silnika Z\n"
-"Niżej = ciszej; Wył.: stół może opaść"
+"Niżej = ciszej; Wył.: stół opada"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accel. mount"
@@ -13382,7 +13382,7 @@ msgid ""
 "Cold plates: cooler bed"
 msgstr ""
 "Płyta na stole\n"
-"Zimna: chłodniejszy stół"
+"Zimna: mniej ciepła"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "PLA bed\nLimit, or exact for a Cold file"
@@ -15697,7 +15697,7 @@ msgid ""
 "Nozzle just touching the top"
 msgstr ""
 "Zapisz wysokość\n"
-"Dysza lekko dotyka wierzchu"
+"Dysza na wierzchu"
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid ""

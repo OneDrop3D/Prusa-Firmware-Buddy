@@ -15,9 +15,12 @@
 #include <i18n.h>
 #include <marlin_client.hpp>
 #include <new>
+#include <option/has_mmu2.h>
+#include <option/has_toolchanger.h>
 #include <optional>
 #include <ScreenHandler.hpp>
 #include <timing.h>
+#include <tool_index.hpp>
 #include <utils/string_builder.hpp>
 
 namespace od3d {
@@ -62,6 +65,26 @@ namespace {
         }
     }
 
+    /// Pourquoi « Réessayer » est éteint (why_od3d.hpp), nullptr : il peut partir. Les règles de la fiche d'une bobine
+    /// (spool_sheet_od3d.cpp) : sans MMU actif, M701 oublie l'emplacement et chauffe pour un chargement à la main (audit du
+    /// 22/12, n° 58)
+    const char *retry_off(atelier::Op op, uint8_t slot) {
+        const bool nozzle = op == atelier::Op::load || op == atelier::Op::unload;
+        if (!atelier::can_run()) {
+            return ui::why::printing;
+        }
+        if (atelier::mmu_active()) {
+            if (!nozzle && atelier::filament_in_nozzle()) {
+                return ui::why::in_nozzle;
+            }
+        } else if (atelier::mmu_enabled()) {
+            return ui::why::mmu;
+        } else if (!nozzle || !(HAS_TOOLCHANGER() || slot == 0) || !VirtualToolIndex::from_raw(slot).is_enabled()) {
+            return HAS_MMU2() ? ui::why::mmu_off : ui::why::other;
+        }
+        return atelier::machine_free() ? nullptr : ui::why::busy; // un assistant ou un G-code en cours : l'Atelier refuserait
+    }
+
     /// La feuille de la dernière action échouée : « Échec : action », « Pendant : étape », le lien d'aide ;
     /// « Réessayer » (une opération de l'atelier), « Fermer » (l'échec est oublié). Bloquante, ouverte depuis le bandeau
     class FailureSheet final : public ui::Sheet {
@@ -69,6 +92,7 @@ namespace {
         FailureSheet()
             : ui::Sheet(ui::SheetSize::small, ui::paint<StatusSheetModel, draw_status_sheet>, &model)
             , retry(retry_op(op_status::failure()))
+            , slot(op_status::failure().slot)
             , zones { { this, status_sheet_button(0, 2), 0 }, { this, status_sheet_button(1, 2), 1 } } {
             const op_status::Failure &f = op_status::failure();
             model.tone = style::Tone::danger;
@@ -91,8 +115,7 @@ namespace {
             if (retry) {
                 model.buttons[i] = ui::tr(N_("Retry"));
                 model.looks[i] = ui::Look::primary;
-                model.enabled[i] = atelier::machine_free(); // ni impression (l'atelier attendrait sa fin), ni assistant, ni G-code en cours : l'Atelier refuserait
-                zones[i].enable(model.enabled[i], ui::why::busy);
+                update_retry();
                 ++i;
             }
             close_tag = i;
@@ -109,12 +132,18 @@ namespace {
 
     protected:
         void windowEvent(window_t *sender, GUI_event_t event, void *param) override {
+            if (event == GUI_event_t::LOOP && retry) {
+                update_retry();
+            }
             if (event == GUI_event_t::CHILD_CLICK) {
                 const uint8_t tag = uint8_t(reinterpret_cast<uintptr_t>(param));
                 if (tag == close_tag) {
                     op_status::dismiss_failure();
-                } else if (retry && atelier::can_run()) {
-                    (void)atelier::run(*retry, op_status::failure().slot); // l'échec s'efface quand elle réussit
+                } else if (const char *const off = retry_off(*retry, slot)) {
+                    show_notice(_(off), true); // l'imprimante a changé depuis le dernier tour : la feuille reste
+                    return;
+                } else {
+                    (void)atelier::run(*retry, slot); // l'échec s'efface quand elle réussit
                 }
                 close_dialog();
                 return;
@@ -128,8 +157,16 @@ namespace {
         }
 
     private:
+        /// « Réessayer » suit l'imprimante : le MMU qui a redémarré après l'échec répond quelques secondes plus tard
+        void update_retry() {
+            const char *const off = retry_off(*retry, slot);
+            model.enabled[0] = !off;
+            zones[0].enable(!off, off); // repeinte si elle change
+        }
+
         StatusSheetModel model;
         std::optional<atelier::Op> retry;
+        uint8_t slot;
         uint8_t close_tag = 0;
         ui::Zone zones[2];
     };

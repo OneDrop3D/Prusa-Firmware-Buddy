@@ -365,6 +365,11 @@ namespace {
         return m;
     }
 
+    /// L'importation se fait dans la tâche de l'interface : l'écran le dit avant de se figer (audit du 22/12, n° 151)
+    bool import_wanted() {
+        return confirm(_("Import? This can take a minute. Please wait: the screen does not move meanwhile."));
+    }
+
     /// Copie le fichier de la clé dans la flash externe, puis le range ; rend l'erreur
     tp::Error import_file(const ThemeTileInfo &info) {
         char from[96];
@@ -666,6 +671,9 @@ void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *par
         }
         break;
     case Kind::file: {
+        if (info.error == tp::Error::ok && !import_wanted()) {
+            break;
+        }
         const tp::Error e = info.error != tp::Error::ok ? info.error : import_file(info);
         info.current = model.tiles[i].current = e == tp::Error::ok; // la coche « ajouté » sur sa vignette
         show_result(e);
@@ -675,6 +683,9 @@ void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *par
     case Kind::import: {
         // Tout importer : chaque fichier valable, puis un bilan : combien sont ajoutés, la 1re erreur, combien restent
         // (audit du 22/12, n° 62 et 155)
+        if (!import_wanted()) {
+            break;
+        }
         size_t added = 0;
         tp::Error first = tp::Error::ok;
         ThemeTilePlan files;

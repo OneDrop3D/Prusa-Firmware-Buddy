@@ -53,7 +53,7 @@ HomeModel example_mmu() {
     HomeModel m = base();
     m.mmu = m.mmu_label = true;
     m.spool_count = 5;
-    m.spools[0] = spool(std::nullopt, 100, "1 --", "Vide");
+    m.spools[0] = spool(std::nullopt, 100, "1 Vide", "Vide");
     m.spools[1] = spool(Color::from_raw(0xEDEDED), 80, "2 PLA", "Charg\xC3\xA9", Tone::accent); // style: teinte de bobine d'exemple
     m.spools[2] = spool(Color::from_raw(0x2F6FD6), 60, "3 PLA", "~523 g"); // style: teinte de bobine d'exemple
     m.spools[3] = spool(Color::from_raw(0x2E9E5B), 35, "4 PETG", "~309 g"); // style: teinte de bobine d'exemple
@@ -69,6 +69,7 @@ HomeModel example_single() {
     m.spool_count = 1;
     m.spools[0] = spool(Color::from_raw(0xD7263D), 70, "PETG", "Charg\xC3\xA9", Tone::accent); // style: teinte de bobine d'exemple
     m.file = HomeModel::File::no_file;
+    m.facts = {};
     m.chrome.focus = HomeModel::tag_spool0;
     return m;
 }
@@ -83,6 +84,7 @@ HomeModel example_indx() {
         m.spools[i] = spool(tints[i] ? std::optional<Color>(Color::from_raw(tints[i])) : std::nullopt, 90, names[i], "", i == 2 ? Tone::accent : Tone::neutral); // style: teinte de bobine d'exemple
     }
     m.file = HomeModel::File::no_usb;
+    m.facts = {};
     m.files_sub = ui::tr(N_("No USB drive"));
     m.temps[2] = {};
     set(m.temps[2], "--\xC2\xB0");
@@ -110,6 +112,7 @@ HomeModel example_mmu_starting() {
     }
     m.mmu_enabled = false;
     m.file = HomeModel::File::no_file;
+    m.facts = {};
     m.scene = false;
     m.chrome.focus = HomeModel::tag_control;
     return m;

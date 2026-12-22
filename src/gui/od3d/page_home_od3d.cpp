@@ -11,7 +11,7 @@ namespace {
     /// Carte d'une bobine, selon sa place (layout::spool_parts) : étroite (MMU3) bobine en haut et « n MATIÈRE » dessous ;
     /// large (sans MMU, INDX 3 têtes) bobine à gauche, matière et état à droite ; basse (INDX 8 têtes) petite bobine et
     /// « n MATIÈRE » sur une ligne. Chargée : l'anneau de l'accent, le libellé en texte fort (l'accent n'atteint pas 4,5:1
-    /// sur le verre ciblé ni hors des zones calmes : doc/od3d/STYLE.md §11) ; bientôt vide : libellé jaune.
+    /// sur le verre ciblé ni hors des zones calmes : doc/od3d/STYLE.md §11) ; bientôt vide : libellé jaune et triangle.
     void spool_card(ui::Canvas &c, Rect16 r, const HomeModel::Spool &s, bool single, ui::State st) {
         if (!c.touches(r)) {
             return;
@@ -22,14 +22,23 @@ namespace {
         const Color fg = !s.enabled ? style::text_faint : s.low ? style::warning
             : s.loaded                                          ? style::text_strong
                                                                 : style::text_soft;
+        // Bientôt vide : le triangle de l'étagère, pas la couleur seule
+        const bool low = s.low && s.enabled;
         if (p.state.IsEmpty()) {
+            if (low) {
+                const Rect16 side = layout::right(layout::inset(r, style::gap_s), style::icon);
+                ui::tone_icon(c, r.Height() < style::h_button ? layout::centered(side, style::icon, style::icon).TopLeft() : side.TopLeft(), Tone::warning);
+            }
             ui::label(c, p.label, ui::raw(s.label.data()), style::font_body, fg, r.Height() < style::h_button ? Align_t::LeftCenter() : Align_t::Center());
             return;
         }
         ui::label(c, p.label, ui::raw(s.label.data()), single ? style::font_title : style::font_body, fg);
-        ui::label(c, p.state, ui::raw(s.state.data()), style::font_body, !s.enabled ? style::text_faint : s.tone == Tone::neutral ? style::text_muted
-                : s.tone == Tone::accent                                                                                          ? style::text_strong
-                                                                                                                                  : style::tone_text(s.tone));
+        if (low) {
+            ui::tone_icon(c, p.state.TopLeft(), Tone::warning);
+        }
+        ui::label(c, low ? layout::after(p.state, style::icon, style::ring) : p.state, ui::raw(s.state.data()), style::font_body, !s.enabled ? style::text_faint : s.tone == Tone::neutral ? style::text_muted
+                : s.tone == Tone::accent                                                                                                                                                   ? style::text_strong
+                                                                                                                                                                                           : style::tone_text(s.tone));
     }
 
     /// Durée et poids du dernier fichier, ou avancement de l'impression. Dans un puits, opaque : sous la zone calme des

@@ -423,7 +423,12 @@ void ScreenHome::update_spools(bool all) {
         if (model.spool_count == 1) {
             strlcpy(shown.label.data(), s.material.data(), shown.label.size()); // seule bobine : la matière sans numéro
         } else {
-            snprintf(shown.label.data(), shown.label.size(), "%d %s", i + 1, s.material.data());
+            // Vide : le mot s'il tient sur la carte étroite (la large l'écrit dessous), sinon « -- »
+            std::array<char, 12> empty {};
+            if (model.mmu && s.enabled && !s.look.filament) {
+                _("Empty").copyToRAM(empty);
+            }
+            snprintf(shown.label.data(), shown.label.size(), "%d %s", i + 1, empty[0] && ui::glyphs(empty) <= 6 ? empty.data() : s.material.data());
         }
         std::array<char, 16> buf;
         Color color;

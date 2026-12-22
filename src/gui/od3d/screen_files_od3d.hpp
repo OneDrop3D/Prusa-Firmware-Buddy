@@ -24,7 +24,7 @@ namespace od3d {
 
 /// Ouvre « Avant l'impression » pour un G-code (chemin canonique, comme celui de la liste des fichiers). name : son nom
 /// affiché (nom long) et sa date s'ils sont connus : l'écran ne relit pas alors le dossier sur la clé pour les retrouver
-void open_preview(const char *path, const char *name = nullptr, uint32_t time = 0);
+void open_preview(const char *path, const char *name = nullptr, FileStamp stamp = {});
 
 /// Ouvre un G-code de la clé, lu par blocs de 4 Ko : newlib lirait la clé secteur par secteur (une commande USB par
 /// 512 octets, ~60 pour une vignette)
@@ -128,6 +128,7 @@ private:
     void change_dir() { change_dir(Place {}); }
     bool in_subfolder() const;
     void update_title();
+    FileStamp stamp_at(uint8_t index_in_view) const;
 
     void follow_finger(); ///< LOOP : la grille suit le doigt posé sur elle
     void end_drag(); ///< doigt levé après un glissement : inertie

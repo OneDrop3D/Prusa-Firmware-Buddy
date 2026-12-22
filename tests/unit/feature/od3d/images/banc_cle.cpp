@@ -75,7 +75,9 @@ std::string nom_long(int i) {
 void copie(int i) {
     static const std::string appledouble(4096, 'x');
     const std::string nom = nom_long(i), &corps = modeles[i % modeles.size()];
-    ecrit("/._" + nom, appledouble.data(), appledouble.size(), 0);
+    if (!getenv("BANC_SANS_POINT")) { // clé recopiée sans les « ._nom » (cp -X)
+        ecrit("/._" + nom, appledouble.data(), appledouble.size(), 0);
+    }
     ecrit("/" + nom, corps.data(), corps.size(), corps.size());
 }
 

@@ -9,6 +9,8 @@
 #include <common/marlin_server.hpp>
 #include <common/marlin_vars.hpp>
 #include <config_store/store_instance.hpp>
+#include <feature/ceiling_clearance/ceiling_clearance.hpp>
+#include <feature/od3d/away_od3d.hpp>
 #include <feature/od3d/origin_check_od3d.hpp>
 #include <feature/od3d/store_od3d.hpp>
 #include <feature/od3d/stylo_od3d.hpp>
@@ -49,11 +51,14 @@ namespace {
     Trigger trigger; ///< fil de Marlin
     std::atomic<uint16_t> every = 0; ///< couches entre deux nettoyages de l'impression en cours
     std::atomic<Result> result = Result::none;
+    std::atomic<Result> cleaning = Result::none;
     std::atomic<uint8_t> changes = 0;
+    std::atomic<uint8_t> runs = 0;
 
     void finish(Result r) {
         result = r;
         ++changes;
+        ++runs;
         SERIAL_ECHO_START();
         SERIAL_ECHOLNPAIR("Wiper (1: done): ", int(r), " layer: ", int(trigger.layer()));
     }
@@ -174,6 +179,11 @@ namespace {
             return Result::ceiling;
         }
 
+        const AwayFromPrint away; // une coupure de courant garde le point d'impression, pas l'essuyeur (audit du 22/12, n° 2)
+        std::optional<buddy::CeilingClearanceCheckDisabler> no_ceiling;
+        if (bed_empty) {
+            no_ceiling.emplace(); // max_printed_z est celle de la pièce d'avant, retirée du plateau (audit du 22/12, n° 66)
+        }
         PrintStatusMessageGuard status;
         status.update<PrintStatusMessage::nozzle_cleaner_lite>({});
         BlockEStallDetection no_stall; // ni filament coincé, ni choc : c'est l'essuyeur
@@ -220,8 +230,16 @@ namespace {
         if (!go_z(std::min(back_z + release_height_mm, mapi::max_park_z(back_z)))) {
             return Result::failed;
         }
-        const float dx = to_stop(X_AXIS), dy = to_stop(Y_AXIS);
-        if (std::isnan(dx) || std::isnan(dy) || !GcodeSuite::G28_no_parser(true, true, false)) {
+        // Y d'abord, puis assez loin du levier des aérations avant X, comme G28 (audit du 22/12, n° 68)
+        const float dy = to_stop(Y_AXIS);
+        if (std::isnan(dy) || !GcodeSuite::G28_no_parser(false, true, false, { .precise = false })) {
+            return Result::failed;
+        }
+#ifdef HOMING_PREEMPTIVE_MOVE_Y
+        do_blocking_move_to_y(HOMING_PREEMPTIVE_MOVE_Y);
+#endif
+        const float dx = to_stop(X_AXIS);
+        if (std::isnan(dx) || !GcodeSuite::G28_no_parser(true, true, false)) {
             return Result::failed;
         }
         const float x = base_home_pos(X_AXIS) - home_dir(X_AXIS) * dx;
@@ -270,7 +288,11 @@ namespace {
 } // namespace
 
 Saved settings() {
-    return od3d_store().od3d_wiper.get();
+    Saved s = od3d_store().od3d_wiper.get();
+    if (s.kind == Kind::prusa && !nozzle_cleaner_lite::is_available()) {
+        s.kind = Kind::none; // retirée dans Réglages › Matériel : le même réglage (audit du 22/12, n° 6)
+    }
+    return s;
 }
 
 void set_settings(const Saved &s) {
@@ -283,8 +305,16 @@ Result last_result() {
     return result;
 }
 
+Result last_cleaning() {
+    return cleaning;
+}
+
 uint8_t revision() {
     return changes;
+}
+
+uint8_t run_count() {
+    return runs;
 }
 
 void on_print_start(bool from_start) {
@@ -316,10 +346,11 @@ void run(Action action, bool periodic) {
     }
     switch (action) {
     case Action::clean:
-        if (axes_need_homing()) {
-            return finish(Result::not_homed);
+        cleaning = axes_need_homing() ? Result::not_homed : clean(!periodic);
+        if (cleaning == Result::done) {
+            trigger.cleaned();
         }
-        return finish(clean(!periodic));
+        return finish(cleaning);
     case Action::clear_rows: {
         Saved s = settings();
         s.rows = 0;
@@ -340,6 +371,10 @@ void run(Action action, bool periodic) {
     default:
         return finish(save_point(action));
     }
+}
+
+bool wanted_with_origin_check() {
+    return every.load(std::memory_order_relaxed) && !trigger.just_cleaned();
 }
 
 } // namespace od3d::wiper

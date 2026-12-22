@@ -85,6 +85,9 @@ class MI_WIPER_ROWS_CLEAR final : public IWindowMenuItem {
 public:
     MI_WIPER_ROWS_CLEAR();
     void click(IWindowMenu &) override;
+
+protected:
+    void Loop() override;
 };
 
 class MI_WIPER_DEPTH final : public WiSpin {
@@ -110,6 +113,9 @@ class ScreenWiper final : public BasicScreenMenu<MI_WIPER_KIND, MI_WIPER_EVERY, 
                               MI_SECTION<N_("Wiping")>, MI_WIPER_DEPTH, MI_WIPER_PASSES> {
 public:
     ScreenWiper();
+
+protected:
+    void windowEvent(window_t *sender, GUI_event_t event, void *param) override; ///< le résultat de l'action demandée arrive
 };
 
 } // namespace od3d

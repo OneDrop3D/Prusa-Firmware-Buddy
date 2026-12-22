@@ -24,7 +24,7 @@ enum class Action : uint8_t {
     count,
 };
 
-/// Résultat de la dernière action, montré par le menu
+/// Résultat d'une action, dit par le menu
 enum class Result : uint8_t {
     none,
     done,
@@ -39,9 +39,11 @@ enum class Result : uint8_t {
 
 Saved settings();
 void set_settings(const Saved &s);
-Result last_result();
+Result last_result(); ///< de la dernière action, quelle qu'elle soit
+Result last_cleaning(); ///< du dernier nettoyage (audit du 22/12, n° 11 : garder un coin s'écrivait « Dernier nettoyage : Fait »)
 /// Change à chaque action finie et à chaque réglage : le menu se redessine
 uint8_t revision();
+uint8_t run_count(); ///< actions finies
 
 // ---- Fil de Marlin ----
 
@@ -51,5 +53,7 @@ void on_print_start(bool from_start);
 void on_print_move(float x0, float y0, float e0, float x1, float y1, float z1, float e1, float bulge = 0.f);
 /// M2031 ; periodic : demandé par on_print_move
 void run(Action action, bool periodic);
+/// Arrêt du mode Soigné : la buse se nettoie aussi, si le nettoyage pendant l'impression est réglé et ne vient pas d'être fait
+bool wanted_with_origin_check();
 
 } // namespace od3d::wiper

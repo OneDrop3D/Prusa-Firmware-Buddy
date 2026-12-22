@@ -2,10 +2,13 @@
 #include "origin_check_od3d.hpp"
 
 #include <algorithm>
+#include <cstring>
+#include <string_view>
 
 #include <common/marlin_server.hpp>
 #include <common/marlin_vars.hpp>
 #include <feature/bedlevel/bedlevel.h>
+#include <feature/od3d/away_od3d.hpp>
 #include <feature/od3d/feature_marks_od3d.hpp>
 #include <feature/od3d/stylo_od3d.hpp>
 #include <feature/od3d/wiper_od3d.hpp>
@@ -14,6 +17,7 @@
 #include <feature/print_status_message/print_status_message_guard.hpp>
 #include <feature/prusa/crash_recovery.hpp>
 #include <feature/prusa/e-stall_detector.h>
+#include <gcode/queue.h>
 #include <mapi/motion.hpp>
 #include <mapi/parking.hpp>
 #include <Marlin.h>
@@ -119,6 +123,18 @@ namespace {
         journal.largest_mm = std::max({ journal.largest_mm, std::abs(second->x), std::abs(second->y) });
     }
 
+    /// Le tracé suivant, déjà dans la file, est une paroi visible : la trace de l'arrêt y tomberait (audit du 22/12, n° 65)
+    bool visible_wall_next() {
+        constexpr std::string_view mark = "M2011 S";
+        for (uint8_t i = 0; i < queue.length; ++i) {
+            const char *const command = queue.command_buffer[(queue.index_r + i) % BUFSIZE];
+            if (strncmp(command, mark.data(), mark.size()) == 0) {
+                return command[mark.size()] == '0' + feature_marks::external_wall;
+            }
+        }
+        return false;
+    }
+
 } // namespace
 
 const Report &report() {
@@ -135,7 +151,8 @@ void on_print_move(float x0, float y0, float e0, float x1, float y1, float z1, f
     if (!trigger.move(x0, y0, e0, x1, y1, z1, e1, every)) {
         return;
     }
-    // Le temps d'une couche, on attend un trajet du remplissage : la reprise ne se voit pas
+    // Le temps d'une couche, on attend un trajet qui part du remplissage : l'arrêt se fait à son bout, au début du tracé suivant
+    // (run() laisse passer ceux qui mènent à une paroi visible)
     const bool wait_infill = (trigger.layer() - 1) % every == 0 && feature_marks::current != feature_marks::infill;
     if (wait_infill || !marlin_server::inject(GCodeLiteral { "M2032" })) {
         trigger.retry();
@@ -152,6 +169,10 @@ void run() {
 #endif
     ) {
         trigger.retry(); // au premier trajet sûr après la reprise
+        return;
+    }
+    if ((trigger.layer() - 1) % every_layers == 0 && visible_wall_next()) {
+        trigger.retry(); // au trajet suivant ; à la couche d'après, tant pis
         return;
     }
     // Origine approximative : la mesure verrait un décalage que la pièce n'a pas. Jamais étalonnée : elle ne peut pas mesurer
@@ -174,6 +195,7 @@ void run() {
         return;
     }
 
+    const AwayFromPrint away; // une coupure de courant garde le point et les réglages de l'impression, pas ceux de la mesure (audit du 22/12, n° 5)
     PrintStatusMessageGuard status;
     status.update<PrintStatusMessage::homing>({});
     BlockEStallDetection no_stall;
@@ -187,7 +209,7 @@ void run() {
     if (!planner.draining()) {
         check();
     }
-    if (!planner.draining() && wiper::placed(wiper::settings())) {
+    if (!planner.draining() && wiper::wanted_with_origin_check()) {
         wiper::run(wiper::Action::clean, true); // au même arrêt ; il revient au coin
     }
     if (planner.draining()) {

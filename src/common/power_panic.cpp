@@ -113,6 +113,11 @@
 #endif
 #include <feature/od3d/preset_priority_od3d.hpp> // OneDrop3D : préréglages prioritaires sur le fichier
 #include <feature/od3d/planner_stats_od3d.hpp> // OneDrop3D (MOUV-10)
+#include <option/has_nozzle_cleaner_lite.h>
+#if HAS_NOZZLE_CLEANER_LITE()
+    #include <feature/od3d/away_od3d.hpp> // OneDrop3D (audit du 22/12)
+    #include <feature/od3d/wiper_od3d.hpp> // OneDrop3D (T226)
+#endif
 #if HAS_CHAMBER_API()
     #include <feature/od3d/chamber_climate_od3d.hpp> // OneDrop3D (SECU-2)
 #endif
@@ -354,6 +359,9 @@ void resume_print() {
     od3d::planner_stats::on_print_start(); // MOUV-10 : la ligne de OD3D_PLAN.CSV, pour la partie imprimée après la reprise
 #if HAS_LOADCELL() && HAS_MMU2()
     od3d::collision::on_print_start(); // MOU-12 : accéléromètre vérifié de nouveau (tête à l'arrêt, comme au départ)
+#endif
+#if HAS_NOZZLE_CLEANER_LITE()
+    od3d::wiper::on_print_start(false); // audit du 22/12, n° 1 : la pièce déjà là n'est pas connue, le plateau ne la remonte pas contre la tête
 #endif
 }
 
@@ -1158,6 +1166,29 @@ void ac_fault_isr() {
 
 #if !HAS_CLASSIC_JERK
         state_buf.planner.junction_deviation_mm = planner.junction_deviation_mm;
+#endif
+
+#if HAS_NOZZLE_CLEANER_LITE()
+        // OneDrop3D (audit du 22/12, n° 2 et 5) : partie nettoyer la buse ou vérifier l'origine, la tête n'est ni à sa place ni à ses
+        // réglages. Ceux du point d'impression : la reprise monte d'abord au-dessus de lui (G28 X Y), puis y revient
+        if (const auto *away = od3d::AwayFromPrint::current(); away && !state_buf.planner.was_paused && !state_buf.planner.was_crashed) {
+            state_buf.crash.start_current_position = away->position;
+            state_buf.crash.crash_native_position = away->position;
+            state_buf.crash.crash_machine_position = away->machine_position;
+            state_buf.crash.segments_finished = 0;
+            state_buf.crash.recover_flags = Crash_s::RECOVER_DEFAULT_FLAGS;
+            state_buf.crash.fr_mm_s = away->feedrate_mm_s;
+            state_buf.crash.leveling_active = away->leveling;
+            state_buf.planner.settings = away->settings;
+            state_buf.planner.axis_e_config = away->pressure_advance;
+            LOOP_XY(i) {
+                if (away->shaper[i]) {
+                    state_buf.planner.axis_config[i] = *away->shaper[i];
+                } else {
+                    state_buf.planner.axis_config[i].frequency = 0.f;
+                }
+            }
+        }
 #endif
     }
 

@@ -222,6 +222,12 @@ public:
     void forget_printed() { printed_.unknown = true; }
     /// La file d'injection était pleine : au prochain trajet sûr
     void retry() { due_ = true; }
+    /// Buse nettoyée à l'instant, ici ou à l'arrêt du mode Soigné : pas deux fois dans la même couche (audit du 22/12, n° 9)
+    void cleaned() {
+        due_ = false;
+        cleaned_at_ = layer_;
+    }
+    bool just_cleaned() const { return layer_ && cleaned_at_ == layer_; }
 
     /// Un G0/G1/G2/G3, E en absolu ; bulge : ce qu'un arc peut dépasser de ses deux bouts. \returns vrai : nettoyer
     /// après ce mouvement
@@ -234,6 +240,9 @@ public:
         if (e1 > e0 && travels) {
             printed_.grow(std::min(y0, y1) - bulge, z1);
             printed_.grow(std::max(y0, y1) + bulge, z1);
+            if (z1 <= ignored_mm && layer_z_ > z1 + ignored_mm) {
+                layer_z_ = 0.f; // objets l'un après l'autre : le suivant commence, ses couches comptent aussi (audit du 22/12, n° 12)
+            }
             if (z1 > layer_z_ + layer_step_mm) {
                 layer_z_ = z1;
                 ++layer_;
@@ -244,7 +253,7 @@ public:
         }
         high_e_ = std::max(high_e_, e1);
         const float retracted = high_e_ - e1;
-        if (!due_ || !every || !travels || e1 != e0 || retracted < min_retract_mm || retracted > max_retract_mm) {
+        if (!due_ || !every || just_cleaned() || !travels || e1 != e0 || retracted < min_retract_mm || retracted > max_retract_mm) {
             return false;
         }
         due_ = false;
@@ -257,6 +266,7 @@ private:
     float last_e_ = 0.f;
     float high_e_ = 0.f;
     uint16_t layer_ = 0;
+    uint16_t cleaned_at_ = 0; ///< couche du dernier nettoyage
     bool due_ = false;
 };
 

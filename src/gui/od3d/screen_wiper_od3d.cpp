@@ -1,7 +1,9 @@
 /// @file
 #include "screen_wiper_od3d.hpp"
 
+#include "accelerometer_guide_od3d.hpp" // may_start_measure
 #include "atelier_od3d.hpp" // try_gcode
+#include "confirm_od3d.hpp"
 #include "screen_move_od3d.hpp"
 #include "widgets_od3d.hpp"
 
@@ -13,6 +15,7 @@
 #include <i18n.h>
 #include <img_resources.hpp>
 #include <marlin_client.hpp>
+#include <ScreenHandler.hpp>
 #include <window_msgbox.hpp>
 
 namespace od3d {
@@ -67,15 +70,68 @@ namespace {
         return true;
     }
 
+    /// L'action demandée ici, jusqu'à son résultat : un refus se dit (audit du 22/12, n° 11), et « Placer à la main » attend que les
+    /// moteurs soient vraiment coupés (n° 10)
+    struct {
+        Action action;
+        uint8_t runs;
+        bool pending = false;
+    } asked;
+
+    /// Jamais derrière un G-code en cours : la tête partirait seule, bien plus tard (n° 7)
     bool send(Action action) {
         char gcode[12];
         snprintf(gcode, sizeof(gcode), "M2031 S%u", unsigned(action));
-        return not_printing() && try_gcode(gcode);
+        const uint8_t runs = wiper::run_count();
+        if (!may_start_measure() || !try_gcode(gcode)) {
+            return false;
+        }
+        asked = { action, runs, true };
+        return true;
+    }
+
+    /// Une sorte à la place relevée par l'utilisateur ; la brosse de Prusa a sa place, son palpage et ses gestes à elle
+    bool own_place() {
+        const wiper::Kind kind = wiper::settings().kind;
+        return kind == wiper::Kind::silicone || kind == wiper::Kind::brush;
+    }
+
+    bool chosen() {
+        return wiper::settings().kind != wiper::Kind::none;
+    }
+
+    void answer() {
+        using R = wiper::Result;
+        switch (wiper::last_result()) {
+        case R::none:
+        case R::done:
+            // « Non » d'office : la tête part dès le « Oui »
+            if (asked.action == Action::release && confirm(_("The motors are off. Push the head gently to the wiper, then take your hand out. Is it in place?"), style::Tone::warning)) {
+                (void)send(Action::measure);
+            }
+            return;
+        case R::not_homed:
+            if (confirm(_("Axes not homed. Home them now?")) && may_start_measure()) {
+                (void)try_gcode("G28 P I"); // comme « Déplacer les axes »
+            }
+            return;
+        case R::not_placed:
+            MsgBoxWarning(_("Save the wiper position first."), Responses_Ok);
+            return;
+        case R::ceiling:
+        case R::print_near:
+        case R::failed:
+            MsgBoxWarning(asked.action == Action::add_row ? _("Save both corners first, then put the nozzle between them. Four rows at most.")
+                    : asked.action == Action::measure     ? _("The printer did not find the head. Place it again.")
+                                                          : _("The action did not finish. Try again."),
+                Responses_Ok);
+            return;
+        }
     }
 
     const char *result_text() {
         using R = wiper::Result;
-        switch (wiper::last_result()) {
+        switch (wiper::last_cleaning()) {
         case R::none:
             return N_("None");
         case R::done:
@@ -150,17 +206,23 @@ bool MI_WIPER_KIND::on_item_selected(const OnItemSelectedArgs &args) {
     if (!not_printing()) {
         return false;
     }
+    // La brosse de Prusa : le même réglage que « Matériel », Prusa s'en sert au départ (audit du 22/12, n° 6)
     const auto kind = wiper::Kind(args.new_index);
-    if (kind == wiper::Kind::prusa) {
-        config_store().nozzle_cleaner_lite_installed.set(true); // le même réglage que « Matériel » : Prusa s'en sert au départ
+    const bool was_prusa = wiper::settings().kind == wiper::Kind::prusa, is_prusa = kind == wiper::Kind::prusa;
+    if (is_prusa && !was_prusa) {
+        config_store().nozzle_cleaner_lite_installed.set(true);
+    } else if (was_prusa && !is_prusa && confirm(_("Is the Prusa brush removed? If not, answer No: Prusa still uses it at the start of each print."))) {
+        config_store().nozzle_cleaner_lite_installed.set(false);
     }
     wiper::set_settings(wiper::with_preset(wiper::settings(), kind));
-    open_screen<ScreenWiper>(); // toutes les lignes ont pu changer
+    Screens::Access()->recreate_current(); // toutes les lignes ont pu changer
     return true;
 }
 
 MI_WIPER_EVERY::MI_WIPER_EVERY()
-    : WiSpin(wiper::settings().every, every_config, _("Clean every (layers)\nWhen the print leaves room"), &img::print_16x16) {}
+    : WiSpin(wiper::settings().every, every_config, _("Clean every (layers)\nWhen the print leaves room"), &img::print_16x16) {
+    set_enabled(chosen());
+}
 
 void MI_WIPER_EVERY::OnClick() {
     modify([this](Saved &s) { s.every = uint16_t(std::lround(value())); });
@@ -170,6 +232,7 @@ MI_WIPER_MOUNT::MI_WIPER_MOUNT()
     : MenuItemSelectMenu(_("Mounted")) {
     SetIconId(&img::heatbed_16x16);
     set_current_item(int(wiper::settings().mount));
+    set_enabled(own_place()); // la brosse de Prusa est sur le plateau
 }
 
 int MI_WIPER_MOUNT::item_count() const {
@@ -181,16 +244,18 @@ string_view_utf8 MI_WIPER_MOUNT::build_item_text(int index, StringViewUtf8ParamB
 }
 
 bool MI_WIPER_MOUNT::on_item_selected(const OnItemSelectedArgs &args) {
-    const auto mount = wiper::Mount(args.new_index);
-    if (!not_printing() || (wiper::settings().kind == wiper::Kind::prusa && mount != wiper::Mount::bed)) {
-        return false; // la brosse de Prusa est sur le plateau
+    if (!not_printing()) {
+        return false;
     }
-    modify([mount](Saved &s) { s.mount = mount; });
+    modify([&args](Saved &s) { s.mount = wiper::Mount(args.new_index); });
+    Screens::Access()->recreate_current(); // la hauteur et l'enfoncement ne servent que sur le plateau
     return true;
 }
 
 MI_WIPER_MOVE::MI_WIPER_MOVE()
-    : IWindowMenuItem(_("Move axes\nBring the nozzle to the wiper"), &img::move_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : IWindowMenuItem(_("Move axes\nBring the nozzle to the wiper"), &img::move_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {
+    set_enabled(own_place());
+}
 
 void MI_WIPER_MOVE::click(IWindowMenu &) {
     if (not_printing()) {
@@ -199,15 +264,12 @@ void MI_WIPER_MOVE::click(IWindowMenu &) {
 }
 
 MI_WIPER_HAND::MI_WIPER_HAND()
-    : IWindowMenuItem(_("Place by hand\nMotors off, then measured"), &img::move_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Place by hand\nMotors off, then measured"), &img::move_16x16, is_enabled_t::yes, is_hidden_t::no) {
+    set_enabled(own_place());
+}
 
 void MI_WIPER_HAND::click(IWindowMenu &) {
-    if (!send(Action::release)) {
-        return;
-    }
-    if (MsgBoxInfo(_("The head is free. Push it gently by hand to the wiper, then take your hand out. The bed goes down, the printer measures where the head was and brings it back there. Is the head in place?"), Responses_YesNo) == Response::Yes) {
-        (void)send(Action::measure);
-    }
+    (void)send(Action::release); // la suite dans answer(), une fois les moteurs coupés
 }
 
 MI_WIPER_VALUE::MI_WIPER_VALUE(uint8_t which)
@@ -215,12 +277,20 @@ MI_WIPER_VALUE::MI_WIPER_VALUE(uint8_t which)
     , which(which)
     , revision(wiper::revision()) {
     SetIconId(which == last_cleaning ? &img::info_16x16 : &img::move_16x16);
+    const Action action = Action(uint8_t(Action::corner_a) + which);
+    set_enabled(which == last_cleaning ? chosen() : own_place() && (action != Action::height || wiper::settings().mount == wiper::Mount::bed));
 }
 
 void MI_WIPER_VALUE::click(IWindowMenu &) {
-    if (which != last_cleaning) {
-        (void)send(Action(uint8_t(Action::corner_a) + which));
+    if (which == last_cleaning) {
+        return;
     }
+    const Action action = Action(uint8_t(Action::corner_a) + which);
+    if ((action == Action::corner_a || action == Action::corner_b) && wiper::settings().rows
+        && !confirm(_("Saving a corner forgets the saved rows. Continue?"), style::Tone::danger)) {
+        return;
+    }
+    (void)send(action);
 }
 
 void MI_WIPER_VALUE::Loop() {
@@ -231,36 +301,62 @@ void MI_WIPER_VALUE::Loop() {
 }
 
 MI_WIPER_ROWS_CLEAR::MI_WIPER_ROWS_CLEAR()
-    : IWindowMenuItem(_("Clear rows\nWipes in zigzag instead"), &img::cycle_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Clear rows\nWipes in zigzag instead"), &img::cycle_16x16, is_enabled_t::yes, is_hidden_t::no) {
+    Loop();
+}
 
 void MI_WIPER_ROWS_CLEAR::click(IWindowMenu &) {
-    (void)send(Action::clear_rows);
+    if (confirm(_("Forget the saved rows?"), style::Tone::danger)) {
+        (void)send(Action::clear_rows);
+    }
+}
+
+void MI_WIPER_ROWS_CLEAR::Loop() {
+    set_enabled(own_place() && wiper::settings().rows);
 }
 
 MI_WIPER_DEPTH::MI_WIPER_DEPTH()
-    : WiSpin(wiper::settings().depth / 10.f, depth_config, _("Depth\nBelow the saved height"), &img::nozzle_16x16) {}
+    : WiSpin(wiper::settings().depth / 10.f, depth_config, _("Depth\nBelow the saved height"), &img::nozzle_16x16) {
+    set_enabled(own_place() && wiper::settings().mount == wiper::Mount::bed);
+}
 
 void MI_WIPER_DEPTH::OnClick() {
     modify([this](Saved &s) { s.depth = uint8_t(std::lround(value() * 10)); });
 }
 
 MI_WIPER_PASSES::MI_WIPER_PASSES()
-    : WiSpin(wiper::settings().passes, passes_config, _("Passes\nBack and forth"), &img::cycle_16x16) {}
+    : WiSpin(wiper::settings().passes, passes_config, _("Passes\nBack and forth"), &img::cycle_16x16) {
+    set_enabled(own_place());
+}
 
 void MI_WIPER_PASSES::OnClick() {
     modify([this](Saved &s) { s.passes = uint8_t(std::lround(value())); });
 }
 
 MI_WIPER_TEST::MI_WIPER_TEST()
-    : IWindowMenuItem(_("Clean now\nStay near the power switch"), &img::ok_color_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Clean now\nStay near the power switch"), &img::ok_color_16x16, is_enabled_t::yes, is_hidden_t::no) {
+    set_enabled(chosen());
+}
 
 void MI_WIPER_TEST::click(IWindowMenu &) {
-    if (not_printing() && MsgBoxQuestion(_("Any print left on the bed would hit the head. Is the bed empty?"), Responses_YesNo) == Response::Yes) {
+    // La garde d'abord : pas de question pour un nettoyage qui serait refusé. « Non » d'office (audit du 22/12, n° 8)
+    if (may_start_measure() && confirm(_("Any print left on the bed would hit the head. Is the bed empty?"), style::Tone::warning)) {
         (void)send(Action::clean);
     }
 }
 
 ScreenWiper::ScreenWiper()
-    : BasicScreenMenu(_("Nozzle wiper")) {}
+    : BasicScreenMenu(_("Nozzle wiper")) {
+    ClrMenuTimeoutClose(); // on quitte l'écran des yeux pour pousser la tête à la main
+    asked.pending = false; // demandée avant de quitter l'écran : sa suite ne vaut plus
+}
+
+void ScreenWiper::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::LOOP && asked.pending && wiper::run_count() != asked.runs && !GetFirstDialog()) {
+        asked.pending = false;
+        answer();
+    }
+    BasicScreenMenu::windowEvent(sender, event, param);
+}
 
 } // namespace od3d

@@ -167,3 +167,72 @@ TEST_CASE("wiper: coupé, rien n'est dû mais la place est suivie") {
     low.move(200, -2, 0, 250, -2, 0.2f, 5, 0); // ligne de purge
     CHECK(low.printed().bands[0].y1 < low.printed().bands[0].y0);
 }
+
+namespace {
+/// Une couche à la hauteur z : un tracé, puis un trajet rétracté. Vrai : nettoyer après ce trajet
+bool layer(Trigger &t, float &e, float z, uint16_t every) {
+    (void)t.move(10, 10, e, 20, 10, z, e + 1, every);
+    e += 1;
+    (void)t.move(20, 10, e, 20, 10, z, e - 0.8f, every); // rétraction
+    const bool wipe = t.move(20, 10, e - 0.8f, 30, 30, z, e - 0.8f, every);
+    (void)t.move(30, 30, e - 0.8f, 30, 30, z, e, every);
+    return wipe;
+}
+} // namespace
+
+TEST_CASE("wiper: objets l'un après l'autre, les couches du second comptent aussi (audit du 22/12, n° 12)") {
+    Trigger t;
+    float e = 0;
+    int wipes[2] = {};
+    for (int object = 0; object < 2; ++object) {
+        for (int i = 1; i <= 100; ++i) {
+            wipes[object] += layer(t, e, i * 0.2f, 20);
+        }
+    }
+    CHECK(t.layer() == 200);
+    CHECK(wipes[0] == 4); // couches 21, 41, 61, 81
+    CHECK(wipes[1] == 5); // 101 (la 1re du second objet), puis toutes les 20
+}
+
+TEST_CASE("wiper: une tour de purge en retard ne fait pas compter les couches en double") {
+    Trigger t;
+    float e = 0;
+    for (int i = 1; i <= 50; ++i) {
+        (void)layer(t, e, i * 0.2f, 0);
+    }
+    for (int i = 1; i <= 10; ++i) { // la pièce à 10 mm et plus, la tour vers 5 mm
+        (void)layer(t, e, 5 + i * 0.2f, 0);
+        (void)layer(t, e, 10 + i * 0.2f, 0);
+    }
+    CHECK(t.layer() == 60);
+}
+
+TEST_CASE("wiper: pas deux nettoyages dans la même couche (audit du 22/12, n° 9)") {
+    Trigger t;
+    float e = 0;
+    for (int i = 1; i <= 20; ++i) {
+        CHECK_FALSE(layer(t, e, i * 0.2f, 20));
+    }
+    CHECK_FALSE(t.just_cleaned());
+    (void)t.move(10, 10, e, 20, 10, 21 * 0.2f, e + 1, 20); // la 21e couche commence : dû
+    e += 1;
+    t.cleaned(); // l'arrêt du mode Soigné vient de nettoyer
+    CHECK(t.just_cleaned());
+    CHECK_FALSE(layer(t, e, 21 * 0.2f, 20));
+    for (int i = 22; i <= 40; ++i) {
+        CHECK_FALSE(layer(t, e, i * 0.2f, 20));
+    }
+    CHECK(layer(t, e, 41 * 0.2f, 20));
+}
+
+TEST_CASE("wiper: après une coupure, la pièce déjà là interdit le plateau (audit du 22/12, n° 1)") {
+    Trigger t;
+    t.forget_printed(); // on_print_start(false), à la reprise
+    float e = 0;
+    for (int i = 200; i <= 240; ++i) { // la suite, loin de l'essuyeur
+        (void)t.move(100, 200, e, 120, 200, i * 0.2f, e + 1, 0);
+        e += 1;
+    }
+    CHECK(on_brush(t.printed(), 48.f) == Refusal::print_near);
+    CHECK(check(Mount::frame, 0, 3, 0, t.printed(), 48.f, 100, false) == Refusal::none); // essuyeur du châssis : le plateau ne remonte pas
+}

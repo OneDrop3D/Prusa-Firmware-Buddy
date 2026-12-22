@@ -27,6 +27,10 @@ if(HAS_ESP)
   target_sources(firmware PRIVATE esp_flash_task.cpp)
 endif()
 
+if(HAS_OD3D_UI)
+  target_sources(firmware PRIVATE usb_ahead_od3d.cpp)
+endif()
+
 if(HAS_DOOR_SENSOR)
   target_sources(firmware PRIVATE door_sensor.cpp)
 endif()

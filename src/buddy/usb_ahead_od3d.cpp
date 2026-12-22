@@ -1,0 +1,97 @@
+/// @file
+#include "usb_ahead_od3d.hpp"
+
+#include <FreeRTOS.h>
+#include <task.h>
+#include <buddy/fatfs.h>
+#include <diskio.h>
+#include <common/heap.h>
+#include <marlin_client.hpp>
+#include <transfers/monitor.hpp>
+
+#include <algorithm>
+#include <atomic>
+#include <cstdlib>
+#include <cstring>
+
+namespace od3d::usb_ahead {
+
+namespace {
+
+    constexpr uint32_t packet = 4; ///< 8 secteurs : deux fois plus de tas pour presque le même gain, et plus lent sur un petit dossier
+    constexpr size_t bytes = packet * FF_MAX_SS;
+    constexpr size_t reserve = 8 * 1024; ///< bloc rendu en quelques dizaines de ms, jamais pris pendant un envoi
+
+    std::atomic<TaskHandle_t> owner { nullptr };
+    std::atomic<uint32_t> changes { 0 };
+
+    // Le reste n'est lu et écrit que par owner
+    uint8_t *data = nullptr;
+    uint32_t first = 0;
+    uint32_t held = 0; ///< secteurs lus dans data, à partir de first
+    uint32_t held_changes = 0; ///< changes avant leur lecture
+    uint32_t last = 0; ///< dernier secteur demandé
+
+    /// Fin de la partition : au-delà, la clé refuserait la demande et son pilote la redémarrerait
+    uint32_t volume_end() {
+        const FATFS &fs = USBHFatFS;
+        return fs.fs_type ? fs.database + (fs.n_fatent - 2) * fs.csize : 0; // 0 : montage en cours, ses mesures sont fausses
+    }
+
+} // namespace
+
+Scope::Scope() {
+    if (marlin_client::is_printing() || transfers::Monitor::instance.id().has_value() || xPortGetFreeHeapSize() < bytes + reserve) {
+        return;
+    }
+    TaskHandle_t nobody = nullptr;
+    if (!owner.compare_exchange_strong(nobody, xTaskGetCurrentTaskHandle())) {
+        return;
+    }
+    data = static_cast<uint8_t *>(malloc_fallible(bytes));
+    held = 0;
+    last = 0;
+    active = data != nullptr;
+    if (!active) {
+        owner = nullptr;
+    }
+}
+
+Scope::~Scope() {
+    if (active) {
+        free(data);
+        data = nullptr;
+        owner = nullptr; // en dernier : une autre tâche peut prendre la place aussitôt
+    }
+}
+
+std::optional<int> read(uint8_t *buff, uint32_t sector, uint32_t count, Fetch fetch) {
+    if (count != 1 || buff != USBHFatFS.win || owner.load() != xTaskGetCurrentTaskHandle()) {
+        return std::nullopt;
+    }
+    const bool follows = sector == last + 1;
+    last = sector;
+    const uint32_t now = changes.load(); // avant la lecture : une écriture pendant qu'elle dure la rend caduque
+    if (held_changes != now || sector < first || sector - first >= held) {
+        held = 0;
+        const uint32_t end = volume_end();
+        const uint32_t n = sector < end ? std::min(packet - sector % packet, end - sector) : 0;
+        if (!follows || n < 2) {
+            return std::nullopt;
+        }
+        if (const int res = fetch(data, sector, n); res != RES_OK) {
+            return res;
+        }
+        first = sector;
+        held = n;
+        held_changes = now;
+    }
+    memcpy(buff, data + (sector - first) * FF_MAX_SS, FF_MAX_SS);
+    return RES_OK;
+}
+
+void forget() {
+    ++changes;
+}
+
+} // namespace od3d::usb_ahead

@@ -3,6 +3,7 @@ target_sources(
   PRIVATE accelerometer_guide_od3d.cpp
           atelier_od3d.cpp
           dialog_wait_od3d.cpp
+          file_list_od3d.cpp
           island_od3d.cpp
           menu_od3d.cpp
           perf_od3d.cpp

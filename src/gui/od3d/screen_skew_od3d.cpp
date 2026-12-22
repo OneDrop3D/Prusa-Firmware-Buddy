@@ -93,7 +93,8 @@ void MI_SKEW_LENGTH::click(IWindowMenu &menu) {
 MI_SKEW_MEASURED::MI_SKEW_MEASURED()
     : WI_LAMBDA_LABEL_t(_("Measured skew"), [](const std::span<char> &buffer) {
         const skew::Result result = measured();
-        if (result.status == skew::Status::ok) {
+        // Rien avant les trois saisies : le carré de départ donnait +0,000° (audit du 22/12, n° 118)
+        if (entered == 0b111 && result.status == skew::Status::ok) {
             format_degrees(result.factor, buffer.data(), buffer.size());
         } else {
             snprintf(buffer.data(), buffer.size(), "--"); // incohérent ou trop grand : « Appliquer » dit pourquoi

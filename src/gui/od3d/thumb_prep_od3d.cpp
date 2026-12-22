@@ -115,7 +115,7 @@ namespace {
     constexpr size_t block_bytes(bool big) {
         return sizeof(FileWork) + FileWork::cells_bytes(big);
     }
-    static_assert(alignof(FileWork) <= 8 && block_bytes(true) + files_bytes + 1024 <= 5 * 1024, "le mode serré tient dans 5 Ko");
+    static_assert(sizeof(void *) > 4 || block_bytes(true) + files_bytes + 1024 <= 5 * 1024, "le mode serré tient dans 5 Ko (sur la carte)");
 
     bool fits(bool big, size_t read_buffer, size_t left) {
         return xPortGetFreeHeapSize() >= block_bytes(big) + files_bytes + read_buffer + left;
@@ -178,7 +178,10 @@ void gui_step() {
     const Wants::File *wanted = wants ? wants->current() : nullptr;
     const uint32_t now = ticks_ms();
     const bool rested = now - gesture_ms >= (wanted ? rest_wanted_ms : rest_ms);
-    const bool reading_list = now - gesture_ms >= rest_wanted_ms && file_list::step();
+    using marlin_server::State;
+    const State state = marlin_vars().print_state;
+    const bool printing = state != State::Idle && state != State::Finished && state != State::Aborted;
+    const bool reading_list = !printing && now - gesture_ms >= rest_wanted_ms && file_list::step(); // l'onglet ouvert la lit lui-même
     if (job.is_active()) {
         return; // jamais attendue
     }
@@ -186,13 +189,10 @@ void gui_step() {
         collect();
         wanted = wants ? wants->current() : nullptr;
     }
-    // Dès qu'un départ est demandé (PrintPreviewInit), la clé et la tâche de fond sont à lui ; l'image de l'écran Impression
+    // Dès qu'un départ est demandé (printing, dès PrintPreviewInit), la clé et la tâche de fond sont à lui ; l'image de l'écran Impression
     // attend que l'impression soit partie (Printing : sa lecture d'avance est pleine), et rien n'est lu une fois qu'elle
     // imprime. De même pendant un envoi, une écriture du MMU, et si la clé n'est plus celle où le fichier est lu : regardé
     // avant chaque tranche, donc avant de garder
-    using marlin_server::State;
-    const State state = marlin_vars().print_state;
-    const bool printing = state != State::Idle && state != State::Finished && state != State::Aborted;
     const bool printing_image = wanted && wanted->size == ThumbSize::printing && (!work || work->key == wanted->key)
         && state == State::Printing && marlin_vars().max_printed_z.get() <= 0;
     bool stop = !marlin_vars().media_inserted || transfers::Monitor::instance.id().has_value() || (printing && !printing_image)

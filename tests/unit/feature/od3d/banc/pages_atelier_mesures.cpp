@@ -179,10 +179,17 @@ void calib_page(ui::Canvas &c, const SpoolCalibModel &m) {
 
 MmuUsbModel example_usb(bool front, bool writing) {
     MmuUsbModel m { .chrome = chrome_of(ui::tr(front ? N_("MMU via front USB") : N_("MMU USB update")), 3) };
-    set_wrapped(m.info,
-        front ? "Retirez la cl\xC3\xA9 USB, puis branchez le micro-USB de la carte du MMU sur le port USB avant de l'imprimante. L'imprimante \xC3\xA9" "crit le firmware du MMU qu'elle contient, puis le relit."
-              : "Le MMU reste aliment\xC3\xA9 et l'imprimante ne lui parle plus. Reliez le micro-USB du MMU \xC3\xA0 l'ordinateur et lancez l'installation dans PrintForge ou PrusaSlicer.",
-        measure::page_columns);
+    using Mark = ui::StepSpec::Mark;
+    if (front) {
+        m.info = ui::tr(N_("The printer holds the MMU firmware: no computer needed. It writes it, then checks it."));
+        m.steps = { { { ui::tr(N_("Remove the USB drive from the printer")), Mark::done }, { ui::tr(N_("Plug the MMU micro-USB into the front port")), Mark::done },
+            { ui::tr(N_("Tap Install, wait until it is verified")), writing ? Mark::current : Mark::failed }, { ui::tr(N_("Unplug the cable, then tap Finish")) } } };
+        m.step_count = 4;
+    } else {
+        m.info = ui::tr(N_("The MMU stays powered, but the printer no longer talks to it."));
+        m.steps = { { { ui::tr(N_("Plug the MMU micro-USB into the computer")) }, { ui::tr(N_("Install with PrintForge or PrusaSlicer")) }, { ui::tr(N_("Come back here and tap Finish")) } } };
+        m.step_count = 3;
+    }
     if (writing) {
         set_wrapped(m.state, "\xC3\x89" "criture et relecture : 42 %", measure::note_columns);
         m.bar = true;
@@ -192,6 +199,7 @@ MmuUsbModel example_usb(bool front, bool writing) {
                                    : "Le MMU attend l'ordinateur.",
             measure::note_columns);
     }
+    m.tone = front && !writing ? style::Tone::danger : style::Tone::neutral;
     m.install = front;
     m.retry = front && !writing;
     m.waiting = true;

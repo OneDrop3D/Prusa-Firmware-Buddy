@@ -53,7 +53,7 @@ def tailles_arm():
 
 NOUVEAU = os.path.exists(f"{WT}/src/gui/od3d/thumb_prep_od3d.cpp")  # banc_apres.cpp : la liste et les images préparées d'avance
 if NOUVEAU:
-    SOURCES += """src/buddy/usb_ahead_od3d.cpp src/gui/od3d/file_list_od3d.cpp src/gui/od3d/thumb_prep_od3d.cpp src/gui/od3d/thumb_source_od3d.cpp
+    SOURCES += """src/buddy/usb_ahead_od3d.cpp src/gui/od3d/file_list_od3d.cpp src/gui/od3d/folder_page_od3d.cpp src/gui/od3d/thumb_prep_od3d.cpp src/gui/od3d/thumb_source_od3d.cpp
         src/gui/od3d/thumb_reduce_od3d.cpp src/transfers/monitor.cpp src/transfers/changed_path.cpp""".split()
     SOURCES = [f for f in SOURCES if not re.search("thumbnail_od3d|theme_od3d", f)]
     INCLUDES[:0] = [f"{ICI}/hote_apres", f"{WT}/src/gui/od3d"]

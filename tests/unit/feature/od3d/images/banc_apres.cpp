@@ -8,12 +8,15 @@
 
 #include <async_job/async_job.hpp>
 #include <gui/od3d/file_list_od3d.hpp>
+#include <gui/od3d/folder_page_od3d.hpp>
+#include <gui/od3d/layout_od3d.hpp>
 #include <gui/od3d/thumb_prep_od3d.hpp>
 #include <gui/od3d/thumb_source_od3d.hpp>
 #include <gui/od3d/thumb_store_od3d.hpp>
 #include <marlin_vars.hpp>
 #include <screen_home.hpp>
 #include <task.h>
+#include <transfers/changed_path.hpp>
 
 using namespace od3d;
 using print_info::FileInfo;
@@ -69,7 +72,17 @@ bool od3d::draw_thumb(AbstractByteReader &kept, Rect16 at, uint16_t grey_rows, u
     return true;
 }
 
-bool screen_home_data_t::find_latest_gcode(char *, int) { rate("find_latest_gcode : la liste suffit ici"); }
+bool screen_home_data_t::find_latest_gcode(char *path, int len) { // screen_home.cpp : tas serré, tout le dossier d'un bloc
+    Directory dir { "/usb/" };
+    FileSort::Entry entry;
+    while (dirent *fno = FileSort::find_next(dir)) {
+        const FileSort::EntryRef curr(*fno, "/usb/");
+        if (curr.type == FileSort::EntryType::FILE && (!entry.is_valid() || FileSort::less_by_time(curr, entry))) {
+            entry.CopyFrom(curr);
+        }
+    }
+    return entry.is_valid() && snprintf(path, len, "/usb/%s", entry.name.canonical()) < len;
+}
 
 namespace {
 
@@ -106,7 +119,9 @@ struct Page { // ScreenFiles, ScreenHome, ScreenPreview : les images d'un écran
     uint32_t vu = 0;
     bool demande = false;
 
-    bool complete() const {
+    virtual ~Page() = default;
+    virtual bool complete() const { return regardees(); }
+    bool regardees() const {
         return std::ranges::none_of(images, [](const Fichier &f) { return f.etat == thumb_store::State::absent; });
     }
     void montre() { // show_file(), puis le flux de la page
@@ -120,7 +135,7 @@ struct Page { // ScreenFiles, ScreenHome, ScreenPreview : les images d'un écran
             f.dessine();
         }
     }
-    void loop() { // want_images(), refresh_images()
+    virtual void loop() { // want_images(), refresh_images()
         if (!demande) {
             demande = true;
             std::vector<thumb_prep::Want> wants;
@@ -150,16 +165,18 @@ struct Page { // ScreenFiles, ScreenHome, ScreenPreview : les images d'un écran
 };
 
 double fige_ms = 0; ///< la plus longue attente de l'interface, hors dessin d'une page
+double page_dessinee_us = 0;
 
 void tour(Page *page) {
     passe(modele.tour_us);
     const double debut = banc::horloge_us;
+    page_dessinee_us = 0;
     thumb_prep::gui_step();
     if (page && banc::horloge_us >= prochain_loop_us) {
         prochain_loop_us = banc::horloge_us + 100'000;
         page->loop();
     }
-    fige_ms = std::max(fige_ms, (banc::horloge_us - debut) / 1000);
+    fige_ms = std::max(fige_ms, (banc::horloge_us - debut - page_dessinee_us) / 1000);
 }
 
 template <class F>
@@ -175,15 +192,106 @@ bool jusqua(Page *page, double max_ms, const F &fini) {
 
 bool liste_prete() { return file_list::state() == file_list::State::ready; }
 
-Page grille(int first) {
-    Page p;
-    for (int i = first; i < first + 8; ++i) {
-        if (const auto item = file_list::at(i)) {
-            (i < first + 4 ? p.images : p.suite).push_back(fichier(*item, ThumbSize::grid));
+/// ScreenFiles : la vraie FolderPage, menée comme load(), fill(), follow_folder(), scroll_to() et show_aim()
+struct Grille : Page {
+    FolderPage folder;
+    int first = 0, vise = -1;
+    bool lecture = false, illisible = false, attend_liste = false;
+    uint32_t liste_vue = 0;
+    double noms_ms = 0; ///< premier dessin avec les noms
+
+    bool complete() const override { return !lecture && !illisible && vise < 0 && regardees(); }
+
+    void load(bool retour) {
+        const FolderPage::State etat = folder.open("/usb", retour);
+        attend_liste = etat == FolderPage::State::reading || folder.listed();
+        liste_vue = file_list::version();
+        lecture = etat == FolderPage::State::reading;
+        illisible = etat == FolderPage::State::unreadable;
+        if (etat == FolderPage::State::ready) {
+            vise = grid::clamp_first(folder.total() - 1, 2, 2, first);
+            if (folder.show(vise)) {
+                first = vise;
+                vise = -1;
+            } else {
+                lecture = true;
+            }
         }
+        if (lecture || illisible) {
+            folder.show_none();
+            first = 0;
+        }
+        fill();
     }
-    return p;
-}
+
+    void fill() {
+        images.clear();
+        suite.clear();
+        const auto &page = folder.page();
+        for (int i = first - page.window_offset(); i >= 0 && i < page.VisibleFilesCount() && images.size() < 4; ++i) {
+            const auto e = page.entry_at(i);
+            if (e.is_valid() && strcmp(e.canonical, "..") != 0) {
+                images.push_back(de(e));
+            }
+        }
+        for (int i = first + 4; i < first + 8; ++i) {
+            if (const auto e = folder.entry(i)) {
+                suite.push_back(de(*e));
+            }
+        }
+        montre();
+        if (!lecture && !illisible && !noms_ms) {
+            noms_ms = ms();
+        }
+        fige_ms_hors_page();
+    }
+
+    void defile(int de_combien) {
+        noms_ms = 0;
+        const int vers = grid::clamp_first(folder.page().TotalFilesCount() - 1, 2, 2, first + de_combien);
+        if (!folder.show(vers)) {
+            vise = vers;
+            gui_reset_loop_timer();
+            return;
+        }
+        first = vers;
+        fill();
+    }
+
+    void loop() override {
+        if (folder.busy()) {
+            const auto pas = folder.read();
+            if (pas == FolderPage::Step::done && (lecture || vise >= 0)) {
+                vise = grid::clamp_first(folder.total() - 1, 2, 2, vise >= 0 ? vise : first);
+                if (folder.show(vise)) {
+                    first = vise;
+                    vise = -1;
+                    lecture = false;
+                    fill();
+                }
+            } else if (pas == FolderPage::Step::error) {
+                rate("dossier illisible");
+            }
+            gui_reset_loop_timer();
+            return;
+        }
+        const bool encore = file_list::step(attend_liste || illisible);
+        if (encore && attend_liste) {
+            gui_reset_loop_timer();
+        }
+        attend_liste = attend_liste && encore;
+        if (file_list::version() != liste_vue || (lecture && !encore && file_list::state() != file_list::State::error)) {
+            load(false);
+            return;
+        }
+        Page::loop();
+    }
+
+    static Fichier de(const FileSort::EntryRef &e) {
+        return { .path = std::string("/usb/") + e.canonical, .time = uint32_t(e.time), .size = e.size, .dossier = e.type == FileSort::EntryType::DIR };
+    }
+    static void fige_ms_hors_page() { page_dessinee_us += modele.page_us; }
+};
 
 int pretes(int n, bool grandes) { ///< fichiers dont les images sont gardées, parmi les n premiers
     int prets = 0;
@@ -201,21 +309,28 @@ int pretes(int n, bool grandes) { ///< fichiers dont les images sont gardées, p
     return prets;
 }
 
-/// Un geste qui montre une page : noms dès le premier dessin, puis ses images
-void ouvre(const char *nom, const std::function<Page()> &page, Page &montree) {
+/// Un geste qui montre une page simple : ses noms au premier dessin, puis ses images
+void ouvre(const char *nom, const std::function<Page()> &page) {
     Geste g { nom };
     fige_ms = 0;
-    if (!jusqua(nullptr, 20'000, liste_prete)) {
-        printf("%s|0|0|0|0|0|0|0|0|0|0|0\n", nom); // pas de liste : pas assez de tas
-        return;
-    }
-    const double debut = ms();
-    montree = page();
+    Page montree = page();
     montree.montre();
-    fige_ms = std::max(fige_ms, ms() - debut - modele.page_us / 1000);
+    fige_ms = ms() - g.debut - modele.page_us / 1000;
     g.noms = ms() - g.debut;
     prochain_loop_us = banc::horloge_us;
     const bool ok = jusqua(&montree, 60'000, [&] { return montree.complete(); });
+    g.fige = fige_ms;
+    g.fin(ok);
+}
+
+/// Un geste sur la grille
+void sur_grille(const char *nom, Grille &grille, const std::function<void()> &geste) {
+    Geste g { nom };
+    page_dessinee_us = grille.noms_ms = 0;
+    geste();
+    fige_ms = ms() - g.debut - page_dessinee_us / 1000;
+    const bool ok = jusqua(&grille, 60'000, [&] { return grille.complete(); });
+    g.noms = grille.noms_ms - g.debut;
     g.fige = fige_ms;
     g.fin(ok);
 }
@@ -238,16 +353,16 @@ int main(int argc, char **argv) {
     banc::tas_total = banc::tas_pris + tas;
     banc::tas_pris_max = banc::tas_pris;
     const size_t tas_avant = banc::tas_pris;
-    Page page;
-    const auto apercu = [](int i) {
+    std::string dernier; ///< celui de l'accueil
+    uint32_t date = 0, octets = 0;
+    const auto apercu = [&] { // « Avant l'impression » du dernier fichier
         Page p;
-        p.images.push_back(fichier(*file_list::at(i), ThumbSize::grid));
-        p.images[0].avant = true;
+        p.images.push_back({ .path = dernier, .time = date, .size = octets, .avant = true });
         return p;
     };
-    const auto accueil = [] {
+    const auto accueil = [&] {
         Page p;
-        p.images.push_back(fichier(*file_list::at(0), ThumbSize::home));
+        p.images.push_back({ .path = dernier, .time = date, .size = octets, .taille = ThumbSize::home });
         return p;
     };
 
@@ -277,7 +392,11 @@ int main(int argc, char **argv) {
             for (int i = 0; i < 7 + essai * 3; ++i) {
                 tour(nullptr);
             }
-            marlin_vars().print_state = marlin_server::State::PrintPreviewInit;
+            if (getenv("BANC_ENVOI")) { // ou un fichier arrivé par le réseau : la liste se relit pendant une préparation
+                transfers::ChangedPath::instance.changed_path("/usb/x.bgcode", transfers::ChangedPath::Type::File, transfers::ChangedPath::Incident::Created);
+            } else {
+                marlin_vars().print_state = marlin_server::State::PrintPreviewInit;
+            }
             pire_ouverture = std::max(pire_ouverture, (std::max(fond_fini_us, banc::fond_cle_us) - banc::horloge_us) / 1000); // Marlin attend la tranche
             fige_ms = 0;
             for (int i = 0; i < 1000; ++i) {
@@ -285,45 +404,77 @@ int main(int argc, char **argv) {
             }
             pire = std::max(pire, fige_ms);
         }
+        if (getenv("BANC_ENVOI")) {
+            printf("fichier reçu pendant une préparation : interface figée %.0f ms au pire\n", pire);
+            return 0;
+        }
         printf("arrêt : interface figée %.0f ms au pire, un départ attend la tâche de fond ou la clé %.0f ms au pire\n", pire, pire_ouverture);
         return 0;
     }
-    if (getenv("BANC_IMPATIENT")) { // la clé vient d'être branchée, l'onglet est ouvert aussitôt
-        ouvre("onglet ouvert dès la clé branchée", [] { return grille(0); }, page);
-        ouvre("puis une rangée plus bas, aussitôt", [] { return grille(2); }, page);
-        ouvre("puis « Avant l'impression »", [&] { return apercu(2); }, page);
-    } else {
-        { // clé branchée, accueil affiché
-            Geste g { "clé branchée → liste, puis image de l'accueil" };
-            fige_ms = 0;
-            if (!jusqua(nullptr, 20'000, liste_prete)) {
-                rate("liste jamais prête (tas)");
-            }
-            g.noms = ms() - g.debut;
-            page = accueil();
-            page.montre();
-            const bool ok = jusqua(&page, 60'000, [&] { return page.complete(); });
-            g.fige = fige_ms;
-            g.fin(ok);
-
-            Geste p { "clé branchée → 1re page prête", g.debut, 0, 0, g.avant, 0 };
-            const bool page_ok = jusqua(&page, 120'000, [&] { return pretes(4, false) >= std::min(n, 4); });
-            p.fige = fige_ms;
-            p.fin(page_ok);
-            const int gardes = file_list::kept(); // 24, ou 8 si le tas est serré
-            Geste t { "clé branchée → tous les fichiers de la liste prêts", g.debut, 0, 0, g.avant, 0 };
-            const bool tout_ok = jusqua(&page, 300'000, [&] { return pretes(gardes, false) == gardes && pretes(gardes, true) == gardes; });
-            t.fige = fige_ms;
-            gardees = pretes(gardes, false) + pretes(gardes, true);
-            t.fin(tout_ok);
+    const auto cherche_dernier = [&] { // ScreenHome::refresh_file
+        while (file_list::read_for(0)) {
+            tour(nullptr);
         }
-        ouvre("onglet", [] { return grille(0); }, page);
-        ouvre("défiler d'une rangée", [] { return grille(2); }, page);
-        ouvre("Avant l'impression", [&] { return apercu(0); }, page);
-        ouvre("retour à l'onglet", [] { return grille(0); }, page);
-        ouvre("accueil, de retour", accueil, page);
-        ouvre("onglet, 2e fois", [] { return grille(0); }, page);
+        std::array<char, 256> path, nom;
+        const double debut = ms();
+        if (!file_list::latest(path, nom)) {
+            rate("dernier fichier introuvable");
+        }
+        dernier = path.data();
+        if (const auto item = file_list::find(path.data())) {
+            date = item->time, octets = item->size;
+        } else {
+            struct stat st;
+            ::stat(path.data(), &st);
+            date = uint32_t(st.st_mtime), octets = uint32_t(st.st_size);
+        }
+        fige_ms = std::max(fige_ms, ms() - debut);
+    };
+    {
+        Grille grille;
+        if (getenv("BANC_IMPATIENT")) { // la clé vient d'être branchée, l'onglet est ouvert aussitôt
+            sur_grille("onglet ouvert dès la clé branchée", grille, [&] { grille.load(false); });
+            sur_grille("puis une rangée plus bas, aussitôt", grille, [&] { grille.defile(2); });
+        } else {
+            { // clé branchée, accueil affiché
+                Geste g { "clé branchée → nom, puis image de l'accueil" };
+                fige_ms = 0;
+                cherche_dernier();
+                g.noms = ms() - g.debut;
+                Page page = accueil();
+                page.montre();
+                const bool ok = jusqua(&page, 60'000, [&] { return page.complete(); });
+                g.fige = fige_ms;
+                g.fin(ok);
+                if (file_list::kept()) {
+                    Geste p { "clé branchée → 1re page prête", g.debut, 0, 0, g.avant, 0 };
+                    const bool page_ok = jusqua(&page, 120'000, [&] { return pretes(4, false) >= std::min(n, 4); });
+                    p.fige = fige_ms;
+                    p.fin(page_ok);
+                    const int gardes = file_list::kept(); // 24, ou 8 si le tas est serré
+                    Geste t { "clé branchée → tous les fichiers de la liste prêts", g.debut, 0, 0, g.avant, 0 };
+                    const bool tout_ok = jusqua(&page, 300'000, [&] { return pretes(gardes, false) == gardes && pretes(gardes, true) == gardes; });
+                    t.fige = fige_ms;
+                    gardees = pretes(gardes, false) + pretes(gardes, true);
+                    t.fin(tout_ok);
+                } else {
+                    jusqua(&page, 30'000, [] { return false; });
+                }
+            }
+            sur_grille("onglet, 1re fois", grille, [&] { grille.load(false); });
+            sur_grille("défiler d'une rangée", grille, [&] { grille.defile(2); });
+            grille.first = 0;
+            ouvre("Avant l'impression", apercu);
+            sur_grille("retour à l'onglet", grille, [&] { grille.load(true); });
+            FolderPage::release();
+            ouvre("accueil, de retour", accueil);
+            sur_grille("onglet, 2e fois", grille, [&] { grille.load(false); });
+            if (n > 24) {
+                sur_grille("défiler loin, au-delà de la liste", grille, [&] { grille.defile(28); });
+            }
+        }
     }
+    FolderPage::release();
     thumb_prep::want({});
     fprintf(stderr, "tas pris au plus : %zu o, gardé à la fin : %zu o\n", banc::tas_pris_max - tas_avant, banc::tas_pris - tas_avant);
     return 0;

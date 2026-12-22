@@ -4,8 +4,10 @@
 /// sans lire la clé. Tâche de l'interface seulement.
 #pragma once
 
-#include <array>
+#include <lazyfilelist.hpp>
+
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 
@@ -21,6 +23,7 @@ enum class State : uint8_t {
 struct Item {
     const char *canonical, *display;
     uint32_t time; ///< comme st_mtime
+    uint32_t size; ///< octets : un fichier renvoyé sans heure réseau garde la même date
     bool folder;
 };
 
@@ -37,9 +40,28 @@ std::optional<Item> at(int i); ///< dossiers d'abord, puis du plus récent au pl
 int kept(); ///< entrées gardées (0 à max_kept)
 int total(); ///< entrées du dossier
 
-uint32_t time_of(const char *path); ///< date d'un fichier de la racine, sans stat ; 0 : inconnue
+std::optional<Item> find(const char *path); ///< un fichier de la racine (date, taille), sans stat ; nullopt : pas dans la liste
 
-/// Le dernier fichier imprimable : chemin, nom affiché (avec extension) et date
-bool latest(std::span<char> path, std::span<char> name, uint32_t &time);
+/// Le dernier fichier imprimable : son chemin et son nom affiché (avec extension)
+bool latest(std::span<char> path, std::span<char> name);
+
+/// Montage de la clé : FatFS les numérote (0 : pas encore montée). Un autre numéro : une autre clé, ou la même rebranchée
+uint16_t usb_mount();
+/// Change à chaque fichier envoyé ou effacé par le réseau ou par un G-code
+uint32_t usb_changes();
+
+/// Fenêtre de dossier prise au tas : pour la liste, et pour la grille au-delà des entrées gardées ou dans un sous-dossier
+class Window final : public LazyDirViewBase {
+public:
+    struct Free {
+        void operator()(Window *w) const;
+    };
+    using Ptr = std::unique_ptr<Window, Free>;
+    /// La plus grande des deux tailles qui laisse sa réserve au tas ; nul sinon, ou pendant un envoi
+    static Ptr take(int entries, size_t reserve, int fewer, size_t fewer_reserve);
+
+private:
+    Window(Entry *entries, Index *indices, int n);
+};
 
 } // namespace od3d::file_list

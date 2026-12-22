@@ -5,30 +5,35 @@ void FileSort::Entry::Clear() {
     type = EntryType::INVALID;
     name = {};
     time = 0;
+    size = 0;
 }
 
 void FileSort::Entry::CopyFrom(const EntryRef &er) {
     name.assign(er.canonical, er.display.s);
     type = er.type;
     time = er.time;
+    size = er.size;
 }
 
 void FileSort::Entry::SetDirUp() {
     name.assign("..");
     type = EntryType::DIR;
     time = UINT_LEAST64_MAX;
+    size = 0;
 }
 
 FileSort::EntryRef::EntryRef(const Entry &e)
     : time(e.time)
     , display(e.name.display())
     , canonical(e.name.canonical())
-    , type(e.type) {
+    , type(e.type)
+    , size(e.size) {
 }
 FileSort::EntryRef::EntryRef(const dirent &de, const char *canonical_path)
     : time(de.time)
     , display(de.lfn)
-    , canonical(de.d_name) {
+    , canonical(de.d_name)
+    , size(uint32_t(de.size)) {
 
     // Directory might be an actual directory or a running file transfer. we gotta check
     if (de.d_type & DT_DIR) {

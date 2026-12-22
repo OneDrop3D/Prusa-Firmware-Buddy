@@ -45,6 +45,7 @@ struct dirent {
     char d_name[NAME_MAX + 1];
     char *lfn;
     uint64_t time;
+    unsigned long size = 0;
 };
 
 struct DIR {

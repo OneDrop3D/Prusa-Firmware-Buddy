@@ -6,20 +6,24 @@
 
 #include <cstdint>
 #include <optional>
+#include <span>
 
 namespace od3d::usb_ahead {
 
 /// Le temps d'une ouverture de fichier ou d'une tranche de lecture de dossier, sur n'importe quelle tâche. Un seul à la fois :
 /// un second, comme un tas trop plein, une impression ou un envoi, lit comme d'habitude.
+/// buffer : prêté par l'appelant (1 Ko au moins, hors CCM, aligné sur 4 octets), à la place des 2 Ko pris au tas ; 4 Ko : huit
+/// secteurs par demande.
 class Scope {
 public:
-    Scope();
+    explicit Scope(std::span<uint8_t> buffer = {});
     ~Scope();
     Scope(const Scope &) = delete;
     Scope &operator=(const Scope &) = delete;
 
 private:
     bool active = false;
+    bool own = false; ///< pris au tas
 };
 
 // ---- Pour le pilote de la clé (usbh_diskio.cpp, usb_host.cpp) ----

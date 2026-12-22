@@ -3,6 +3,7 @@
 #include "confirm_od3d.hpp"
 #include "screen_calib_assistant_od3d.hpp" // confirm_stop_measure
 #include "atelier_od3d.hpp" // Slot
+#include <feature/od3d/pa_od3d.hpp> // flexible
 #include "menu_items_od3d.hpp"
 #include "menu_od3d.hpp" // section_tab
 
@@ -170,6 +171,9 @@ void ScreenEJump::show_note() {
             text = _("Invalid request.");
             break;
         }
+    } else if (pa::flexible(slot)) {
+        text = _("Flexible filament: not measured.");
+        tone = style::Tone::warning;
     } else if (!loaded(slot)) {
         text = _("Load this spool into the nozzle to measure it.");
         tone = style::Tone::warning;
@@ -205,7 +209,8 @@ void ScreenEJump::update() {
     const bool ours = (running && s.slot == slot) || pending;
     const bool printing = marlin_client::is_printing();
     // ECR-2 : pas pendant l'assistant, l'accéléromètre peut être sur la buse
-    show_action(*this, model.foot, action, ours, ours || (!running && !printing && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot))), N_("Start"), &img::print_16x16, why_off(running, ui::why::load_first));
+    const bool flexible = pa::flexible(slot); // audit du 22/12, n° 106 : « Démarrer » éteint, avec la raison
+    show_action(*this, model.foot, action, ours, ours || (!running && !printing && !flexible && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot))), N_("Start"), &img::print_16x16, why_off(running, flexible ? ui::why::flexible : ui::why::load_first));
     enable_button(*this, model.foot, clear, 1, !running && !pending && e_jump::record(slot).has_jump(), running || pending ? ui::why::measuring : ui::why::not_measured);
     spin_note(*this, model.chrome, model.foot);
 

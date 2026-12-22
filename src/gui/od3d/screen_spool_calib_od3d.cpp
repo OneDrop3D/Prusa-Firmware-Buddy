@@ -269,7 +269,12 @@ void ScreenSpoolCalib::show_note() {
         tone = style::Tone::ok;
     } else if (mine && shown.phase == calib::Phase::failed && shown.error != calib::Error::not_loaded) {
         text = spool_calib_error_text(shown.error);
-        tone = shown.error == calib::Error::stopped ? style::Tone::neutral : shown.error == calib::Error::printing ? style::Tone::warning : style::Tone::danger;
+        tone = shown.error == calib::Error::stopped ? style::Tone::neutral
+            : shown.error == calib::Error::printing || shown.error == calib::Error::flexible ? style::Tone::warning
+                                                                                            : style::Tone::danger;
+    } else if (pa::flexible(slot)) {
+        text = _("Flexible filament: not measured.");
+        tone = style::Tone::warning;
     } else if (!loaded(slot)) {
         text = _("Load this spool into the nozzle to measure it.");
         tone = style::Tone::warning;
@@ -304,10 +309,11 @@ void ScreenSpoolCalib::update() {
     const bool busy = running || pending || pa_running;
     const bool printing = marlin_client::is_printing();
     // ECR-2 : pas pendant l'assistant, l'accéléromètre peut être sur la buse
-    const bool can_measure = !busy && !printing && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
+    const bool flexible = pa::flexible(slot); // audit du 22/12, n° 106 : refusé avant la question, pas après
+    const bool can_measure = !busy && !printing && !flexible && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
     window_t *const was = get_focused_child_window();
     // DESIGN-32 : comme les autres mesures, l'action en colonne 0 devient « Annuler » pendant la mesure (STYLE.md § 7)
-    enable(Tag::tag_temp, ours || can_measure, why_off(busy, ui::why::load_first));
+    enable(Tag::tag_temp, ours || can_measure, why_off(busy, flexible ? ui::why::flexible : ui::why::load_first));
     if (ours != second_cancels) {
         second_cancels = ours; // libellé changé seulement quand il le faut : pas de redessin à chaque passage
         model.cancels = ours;

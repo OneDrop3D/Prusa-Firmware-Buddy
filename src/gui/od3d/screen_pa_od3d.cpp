@@ -333,6 +333,9 @@ void ScreenPa::show_note() {
         tone = style::Tone::ok;
     } else if (mine && shown.phase == pa::Phase::failed && shown.error != pa::Error::not_loaded) {
         text = pa_error_text(shown, params, tone);
+    } else if (pa::flexible(slot)) {
+        text = _("Flexible filament: not measured.");
+        tone = style::Tone::warning;
     } else if (!reachable(slot)) {
         text = _("Load this spool into the nozzle to measure it.");
         tone = style::Tone::warning;
@@ -370,8 +373,9 @@ void ScreenPa::update() {
     const bool printing = marlin_client::is_printing();
     // Pas pendant une mesure du débit ou de la température (F5, F6) : elle passerait après ; ni pendant l'assistant
     // (ECR-2 : la buse chaufferait avec l'accéléromètre fixé dessus)
-    const bool can_measure = !busy && !calib_running && !printing && !calibration_assistant_active() && reachable(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
-    show_action(*this, model.foot, action, ours, ours || can_measure, N_("Start"), &img::nozzle_16x16, why_off(busy || calib_running, ui::why::load_first));
+    const bool flexible = pa::flexible(slot); // audit du 22/12, n° 106 : refusé avant la question, pas après
+    const bool can_measure = !busy && !calib_running && !printing && !flexible && !calibration_assistant_active() && reachable(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
+    show_action(*this, model.foot, action, ours, ours || can_measure, N_("Start"), &img::nozzle_16x16, why_off(busy || calib_running, flexible ? ui::why::flexible : ui::why::load_first));
     enable_button(*this, model.foot, clear, 1, !busy && pa::record(slot).has_k(), busy ? ui::why::measuring : ui::why::not_measured);
     // Bascules : le motif de la mesure en cours ne change pas ; la meilleure ligne, s'il y a des lignes
     const uint8_t toggles = uint8_t(1u | (busy ? 0u : 2u) | (has_lines(slot) ? 4u : 0u));

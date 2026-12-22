@@ -408,8 +408,10 @@ bool ScreenFiles::show_aim() {
             return true;
         }
     }
-    const Wait wait = transfers::Monitor::instance.id().has_value() ? Wait::upload : state == FolderPage::State::unreadable ? Wait::unreadable
-                                                                                                                            : Wait::reading;
+    // La racine se relit après l'envoi ; un autre dossier se lit pendant, s'il y a la place au tas
+    const bool upload = transfers::Monitor::instance.id().has_value() && !file_list::page.busy();
+    const Wait wait = upload ? Wait::upload : state == FolderPage::State::unreadable ? Wait::unreadable
+                                                                                     : Wait::reading;
     if (model.wait != Wait::none && model.wait != wait) {
         model.wait = wait;
         mark(grid_area());

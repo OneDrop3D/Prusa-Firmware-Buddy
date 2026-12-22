@@ -277,19 +277,33 @@ TEST_CASE("Liste de la clé : la fenêtre donnée à la tâche de fond n'est plu
     CHECK(p.state() == od3d::FolderPage::State::ready);
     CHECK(p.total() == 11);
 
-    // Un envoi, un départ d'impression : la lecture s'arrête, la fenêtre est rendue
-    p.open("/usb/DOSSIER", false);
-    p.state();
-    turn();
+    // Un envoi : le dossier que l'on ouvre se lit quand même ; la racine attend la fin
     etat.envoi = 1;
-    CHECK(!turn());
-    CHECK(!fl::page.busy());
+    ++etat.change; // le fichier qui arrive
+    const uint32_t version = fl::version();
+    p.open("/usb/DOSSIER", false);
+    for (int i = 0; p.state() == od3d::FolderPage::State::reading; ++i) {
+        REQUIRE(i < 200);
+        turn();
+    }
+    CHECK(p.state() == od3d::FolderPage::State::ready);
+    CHECK(p.total() == 11);
+    REQUIRE(fl::page.window());
+    CHECK(fl::page.window()->WindowSize() == 8); // la petite fenêtre : le tas est au réseau
+    CHECK(fl::version() == version);
+    // Moins de 16 Ko laissés : rien n'est pris
+    od3d::FolderPage::release();
+    etat.tas = 17 * 1024;
+    p.open("/usb/AUTRE", false);
     CHECK(p.state() == od3d::FolderPage::State::reading);
-    CHECK(!fl::page.busy()); // rien n'est pris au tas pendant l'envoi
+    CHECK(!fl::page.busy());
+    CHECK(!turn());
+    etat.tas = 60 * 1024;
     etat.envoi.reset();
     CHECK(p.state() == od3d::FolderPage::State::reading);
     run();
     CHECK(p.state() == od3d::FolderPage::State::ready);
+    CHECK(fl::version() != version); // relue
     od3d::FolderPage::release();
 }
 

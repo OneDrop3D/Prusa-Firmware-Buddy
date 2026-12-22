@@ -60,7 +60,7 @@ namespace {
 
     Reading list; ///< la racine
     Reading *running = nullptr; ///< donné à la tâche de fond par next(), repris par collect()
-    bool running_printing = false;
+    bool running_gently = false; ///< impression ou envoi en cours
 
     size_t window_bytes(int entries) {
         return sizeof(Window) + entries * (sizeof(FileSort::Entry) + sizeof(LazyDirViewBase::Index));
@@ -323,11 +323,8 @@ bool next(bool printing) {
         forget_list(); // une autre clé, ou la même qui a pu être modifiée ailleurs
         retry_ms = 0;
     }
-    if (sending()) {
-        suspend();
-        return false;
-    }
-    if (printing) {
+    const bool upload = sending();
+    if (printing || upload) {
         if (!want_ms || ticks_diff(ticks_ms(), want_ms) > wanted_ms) {
             suspend(); // l'écran qui attendait est fermé
             return false;
@@ -336,18 +333,20 @@ bool next(bool printing) {
             return false;
         }
     }
-    if (!page.busy() && !list.busy()) {
+    if (upload) {
+        list.drop(); // relue à la fin de l'envoi ; le dossier demandé, lui, s'ouvre
+    } else if (!page.busy() && !list.busy()) {
         start_list();
     }
     running = page.busy() ? &page : list.busy() ? &list
                                                 : nullptr;
-    running_printing = printing;
+    running_gently = printing || upload;
     return running;
 }
 
 void slice() {
     const usb_ahead::Scope ahead;
-    running->step = running->view->read(running_printing ? printing_slice_us : slice_us);
+    running->step = running->view->read(running_gently ? printing_slice_us : slice_us);
     const uint16_t mount = usb_mount(); // l'ouverture du dossier monte la clé
     if (running->read_mount && running->read_mount != mount) {
         running->step = Window::Step::error; // une autre clé depuis le début
@@ -407,8 +406,9 @@ Window::Step Window::read(uint32_t us) {
 
 Window::Ptr Window::take(int entries, size_t reserve, int fewer, size_t fewer_reserve) {
     static_assert(sizeof(Window) % alignof(Entry) == 0);
-    if (sending()) {
-        return nullptr;
+    if (sending()) { // la petite seulement (~2 Ko), et plus de tas laissé au réseau
+        entries = fewer;
+        reserve = fewer_reserve = work_reserve;
     }
     for (const auto &[n, left] : { std::pair { entries, reserve }, { fewer, fewer_reserve } }) {
         if (xPortGetFreeHeapSize() < window_bytes(n) + left) {

@@ -49,8 +49,8 @@ uint16_t usb_mount();
 uint32_t usb_changes();
 
 /// Écran bleu « Out of heap memory » du 25/11, juste après un envoi de PrusaSlicer : les caches de l'interface ne
-/// prennent le tas ni pendant un transfert réseau (TLS de Connect, PrusaLink, fichier qui s'écrit), ni s'il n'en
-/// resterait pas heap_reserve. Prusa dimensionne son réseau pour son tas d'origine (~76 Ko libres) ; le TLS de Connect
+/// prennent le tas ni pendant un transfert réseau (TLS de Connect, PrusaLink, fichier qui s'écrit ; sauf la petite fenêtre du
+/// dossier que l'on ouvre, s'il reste 16 Ko), ni s'il n'en resterait pas heap_reserve. Prusa dimensionne son réseau pour son tas d'origine (~76 Ko libres) ; le TLS de Connect
 /// (poignée de main, certificats) et un transfert en prennent une vingtaine de Ko, plus les fichiers ouverts (~1 Ko
 /// chacun, pris sans repli) : 32 Ko leur restent toujours.
 inline constexpr size_t heap_reserve = 32 * 1024;
@@ -63,7 +63,7 @@ public:
         void operator()(Window *w) const;
     };
     using Ptr = std::unique_ptr<Window, Free>;
-    /// La plus grande des deux tailles qui laisse sa réserve au tas ; nul sinon, ou pendant un envoi
+    /// La plus grande des deux tailles qui laisse sa réserve au tas ; nul sinon. Pendant un envoi : la petite, s'il reste 16 Ko
     static Ptr take(int entries, size_t reserve, int fewer, size_t fewer_reserve);
 
     Step read(uint32_t us); ///< tâche de fond : des entrées pendant us
@@ -100,13 +100,13 @@ private:
 
 inline Reading page; ///< le dossier que montre la grille (FolderPage), lu avant la liste
 
-/// Un écran attend un dossier : à rappeler tant que c'est vrai. Lu alors même pendant une impression, plus doucement
+/// Un écran attend un dossier : à rappeler tant que c'est vrai. Lu alors même pendant une impression ou un envoi, plus doucement
 void want();
 
 // ---- Pour thumb_prep::gui_step(), quand sa tâche de fond ne fait rien
 
 void collect(); ///< la tranche finie : une liste entière est publiée
-void suspend(); ///< envoi, départ d'une impression : rend les fenêtres
+void suspend(); ///< départ d'une impression, clé retirée : rend les fenêtres
 bool next(bool printing); ///< y a-t-il une tranche à lire ?
 void slice(); ///< tâche de fond, seulement après next()
 

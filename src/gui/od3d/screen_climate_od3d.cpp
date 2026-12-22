@@ -1,6 +1,6 @@
 /// @file
 #include "screen_climate_od3d.hpp"
-#include "menu_od3d.hpp" // lock_while_printing
+#include "menu_od3d.hpp" // lock_while_printing, enable_or_say
 #include "confirm_od3d.hpp"
 #include "atelier_od3d.hpp" // try_gcode
 #include "screen_filament_presets_od3d.hpp"
@@ -78,7 +78,7 @@ MI_SOFT_COOLDOWN_STATE::MI_SOFT_COOLDOWN_STATE()
         [this](const std::span<char> &buffer) {
             const uint32_t v = value();
             if (!(v >> 31)) {
-                _("Disabled").copyToRAM(buffer.data(), buffer.size()); // audit du 22/12, n° 135
+                _("Not running").copyToRAM(buffer.data(), buffer.size()); // « Désactivé » faisait croire que les recettes ne servaient plus
                 return;
             }
             StringViewUtf8Parameters<16> params; // H02-3 : l'unité des minutes se traduit
@@ -86,13 +86,22 @@ MI_SOFT_COOLDOWN_STATE::MI_SOFT_COOLDOWN_STATE()
         },
         [](auto *) -> uint32_t { return packed_status(); }) {
     SetIconId(&img::heatbed_16x16);
-    set_show_disabled_extension(true); // « Désactivé » reste lisible, grisé
-    set_enabled(cc::status().active);
+    set_show_disabled_extension(true); // « À l'arrêt » reste lisible, grisé
+    show_active(cc::status().active);
 }
 
 void MI_SOFT_COOLDOWN_STATE::Loop() {
     MenuItemAutoUpdatingLabel::Loop();
-    set_enabled(value() >> 31);
+    const bool active = value() >> 31;
+    if (active != IsEnabled()) {
+        show_active(active);
+    }
+    enable_or_say(*this, active, N_("Nothing to stop\nright now")); // à chaque tour : le menu oublie les raisons quand il s'ouvre
+}
+
+void MI_SOFT_COOLDOWN_STATE::show_active(bool active) {
+    set_enabled(active);
+    SetLabel(active ? _("Slow cool-down\nTouch to stop it") : _("Slow cool-down\nBed drops in steps"));
 }
 
 void MI_SOFT_COOLDOWN_STATE::click(IWindowMenu &) {
@@ -147,7 +156,7 @@ void MI_COOLDOWN_START::click(IWindowMenu &) {
     }
     for (const auto tool : PhysicalToolIndex::all()) {
         if (marlin_vars().hotend(tool).target_nozzle.get() > 0) {
-            MsgBoxWarning(_("A nozzle is heating: the slow cool-down only drives a bed left alone."), Responses_Ok);
+            MsgBoxWarning(_("The nozzle is heating. Turn it off, then start again."), Responses_Ok);
             return;
         }
     }

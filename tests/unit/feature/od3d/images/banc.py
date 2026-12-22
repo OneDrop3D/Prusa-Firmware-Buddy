@@ -53,19 +53,25 @@ def tailles_arm():
 
 NOUVEAU = os.path.exists(f"{WT}/src/gui/od3d/thumb_prep_od3d.cpp")  # banc_apres.cpp : la liste et les images préparées d'avance
 if NOUVEAU:
-    SOURCES += """src/buddy/usb_ahead_od3d.cpp src/gui/od3d/file_list_od3d.cpp src/gui/od3d/thumb_prep_od3d.cpp src/gui/od3d/thumb_source_od3d.cpp
+    SOURCES += """src/buddy/usb_ahead_od3d.cpp src/gui/od3d/file_list_od3d.cpp src/gui/od3d/folder_page_od3d.cpp src/gui/od3d/thumb_prep_od3d.cpp src/gui/od3d/thumb_source_od3d.cpp
         src/gui/od3d/thumb_reduce_od3d.cpp src/transfers/monitor.cpp src/transfers/changed_path.cpp""".split()
     SOURCES = [f for f in SOURCES if not re.search("thumbnail_od3d|theme_od3d", f)]
-    INCLUDES.insert(0, f"{ICI}/hote_apres")
+    INCLUDES[:0] = [f"{ICI}/hote_apres", f"{WT}/src/gui/od3d"]
     store, prep = (open(f"{WT}/src/gui/od3d/{f}").read() for f in ("thumb_store_od3d.hpp", "thumb_prep_od3d.hpp"))
-    # la taille du fichier entre dans la clé d'une image (CONTRAT.md, 15) : selon l'avancement de la branche
-    DEFINES += ["-DCLE(p,t,s)=thumb_store::key(p,t,s)" if re.search(r"key\(const char \*path, uint32_t time, uint32_t size", store) else "-DCLE(p,t,s)=thumb_store::key(p,t)",
-                "-DWANT(f)=thumb_prep::Want{f.path.c_str(),f.time,f.size,f.taille}" if re.search(r"uint32_t size;", prep) else "-DWANT(f)=thumb_prep::Want{f.path.c_str(),f.time,f.taille}"]
+    # la taille du fichier dans la clé d'une image (CONTRAT.md, 15) : selon l'avancement de la branche
+    DEFINES += ["-DCLE(p,t,s)=thumb_store::key(p,t,s)" if re.search(r"key\(const char \*path, uint32_t time, uint32_t", store) else "-DCLE(p,t,s)=thumb_store::key(p,t)",
+                "-DWANT(f)=thumb_prep::Want{f.path.c_str(),f.time,f.size,f.taille}" if re.search(r"uint32_t (time, bytes|size);", prep) else "-DWANT(f)=thumb_prep::Want{f.path.c_str(),f.time,f.taille}"]
 
 
 def compile_un(source):
     chemin = source if source.startswith("/") else f"{WT}/{source}"
     objet = f"{SORTIE}/{source.strip('/').replace('/', '__')}.o"
+    if chemin.endswith("/thumb_prep_od3d.cpp"):  # son static_assert compte les octets de la carte (32 bits), pas du Mac
+        copie = f"{SORTIE}/thumb_prep_od3d.cpp"
+        texte = "\n".join("" if l.lstrip().startswith("static_assert(alignof(FileWork)") else l for l in open(chemin).read().split("\n"))
+        if not os.path.exists(copie) or open(copie).read() != texte:
+            open(copie, "w").write(texte)
+        chemin = copie
     langue = ["c++", "-std=gnu++23", "-include", f"{ICI}/hote/avant.hpp"] if chemin.endswith(".cpp") else ["cc", "-std=gnu17", "-include", "stdlib.h"]
     commande = [*langue, "-O1", "-g", "-w", "-fms-extensions", *DEFINES, *tailles_arm(), *(f"-I{i}" for i in INCLUDES), "-MMD", "-MF", objet + ".d", "-c", chemin, "-o", objet]
     try:

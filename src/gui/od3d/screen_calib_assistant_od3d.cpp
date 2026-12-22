@@ -1526,6 +1526,8 @@ namespace {
     bool show_details(Test test) {
         const std::span<char> text = message_text(); // la boîte le lit tant qu'elle est ouverte ; ventilateurs : une ligne chacun
         Writer w(text);
+        w.text(naming(test).title); // la boîte cachait sa tuile : on ne savait plus de quel test elle parle
+        w.add("\n");
         build_details(test, w);
         // CALIB-14 : un test pas lancé dans cette session est « passé », quoi qu'ait donné une série d'avant
         const bool can_retry = !(flow.started & test_bit(test)) || assistant::result(test) != Result::ok;

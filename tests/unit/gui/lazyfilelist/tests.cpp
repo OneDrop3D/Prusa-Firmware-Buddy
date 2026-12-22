@@ -464,3 +464,84 @@ TEST_CASE("LazyDirView::FastScrollToEnd", "[LazyDirView]") {
     CHECK(ldv.window_offset() == 6);
     CHECK(ldv_files(ldv) == StringList { "07.g", "08.g", "09.g", "10.g", "11.g", "12.g", "13.g", "14.g", "15.g" });
 }
+
+// OneDrop3D : lectures par tranches (begin, begin_move, step)
+TEST_CASE("LazyDirView : par tranches, comme d'un bloc", "[LazyDirView]") {
+    using LDV = LazyDirView<9>;
+    std::mt19937 g(42);
+    for (const int files : { 0, 1, 8, 9, 40 }) {
+        testFiles0.clear();
+        for (int i = 0; i < files; ++i) {
+            testFiles0.push_back({ "fichier_" + std::to_string(i) + ".gcode", uint64_t(g() % 20), g() % 8 == 0 });
+        }
+        LDV whole, sliced;
+        whole.ChangeDirectory("path", LDV::SortPolicy::BY_CRMOD_DATETIME);
+        sliced.begin("path", LDV::SortPolicy::BY_CRMOD_DATETIME);
+        int steps = 0;
+        LDV::Step last;
+        while ((last = sliced.step()) == LDV::Step::more) {
+            ++steps;
+        }
+        CHECK(last == LDV::Step::done);
+        CHECK(steps == files);
+        CHECK(sliced.step() == LDV::Step::done); // finie : plus rien
+        CHECK(sliced.TotalFilesCount() == files + 1);
+        CHECK(ldv_files(sliced) == ldv_files(whole));
+
+        for (int i = 0; i < 60; ++i) {
+            const int target = int(g() % (files + 4)) - 2;
+            whole.set_window_offset(target);
+            for (int before = INT_MIN; sliced.window_offset() != target && sliced.window_offset() != before;) {
+                before = sliced.window_offset();
+                sliced.begin_move(target - before);
+                while (sliced.step() == LDV::Step::more) {
+                }
+            }
+            REQUIRE(sliced.window_offset() == whole.window_offset());
+            REQUIRE(ldv_files(sliced) == ldv_files(whole));
+        }
+    }
+}
+
+TEST_CASE("LazyDirView : une erreur de lecture n'est pas un dossier vide", "[LazyDirView]") {
+    using LDV = LazyDirView<9>;
+    testFiles0 = { { "01.g", 1, false }, { "02.g", 2, false }, { "03.g", 3, false } };
+    LDV ldv;
+    for (const size_t at : { 0, 2, 3 }) {
+        testReadError = at;
+        ldv.begin("path", LDV::SortPolicy::BY_NAME);
+        LDV::Step last;
+        while ((last = ldv.step()) == LDV::Step::more) {
+        }
+        CHECK(last == LDV::Step::error);
+    }
+    testReadError.reset();
+    ldv.begin("path", LDV::SortPolicy::BY_NAME); // recommencée au milieu : comme neuve
+    ldv.step();
+    ldv.begin("path", LDV::SortPolicy::BY_NAME);
+    while (ldv.step() == LDV::Step::more) {
+    }
+    CHECK(ldv_files(ldv) == StringList { "..", "01.g", "02.g", "03.g" });
+}
+
+TEST_CASE("LazyDirView : fenêtre remplie d'ailleurs, puis déplacée en lisant", "[LazyDirView]") {
+    testFiles0.clear();
+    for (int i = 0; i < 30; ++i) {
+        testFiles0.push_back({ (i < 10 ? "0" : "") + std::to_string(i) + ".g", 1, false });
+    }
+    LazyDirView<24> from;
+    from.ChangeDirectory("path", FileSort::SortPolicy::BY_NAME);
+    LazyDirView<4> page;
+    for (const int start : { -1, 0, 6 }) {
+        page.restore("path", FileSort::SortPolicy::BY_NAME, from.TotalFilesCount(), start);
+        for (int i = 0; i < 4; ++i) {
+            page.put(i, from.entry_at(start + 1 + i));
+        }
+        LazyDirView<4> read;
+        read.ChangeDirectory("path", FileSort::SortPolicy::BY_NAME);
+        read.set_window_offset(start);
+        CHECK(ldv_files(page) == ldv_files(read));
+        CHECK(page.set_window_offset(12) == read.set_window_offset(12)); // au-delà de ce qui était gardé
+        CHECK(ldv_files(page) == ldv_files(read));
+    }
+}

@@ -33,6 +33,7 @@ struct FileGridModel {
         uint8_t spools = 0; ///< bit s : le fichier emploie la bobine de l'emplacement s (une bobine par bit, de gauche à droite)
         std::array<char, 32> name {}; ///< nom sans extension, coupé par l'écran (« ... »)
         std::array<char, 24> info {}; ///< fichier : « 2 h 14 · 38 g »
+        bool waiting = false; ///< son image la couvre, ou arrive : le puits sans icône
     };
 
     ui::Chrome chrome {}; ///< chrome.focus : la carte ciblée (son numéro)

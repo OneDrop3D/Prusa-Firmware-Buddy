@@ -1,0 +1,251 @@
+/// @file
+#include "thumb_prep_od3d.hpp"
+
+#include "file_list_od3d.hpp"
+#include "perf_od3d.hpp"
+#include "thumb_source_od3d.hpp"
+#include "thumb_work_od3d.hpp"
+
+#include <FreeRTOS.h>
+#include <algorithm>
+#include <common/async_job/async_job.hpp>
+#include <common/marlin_vars.hpp>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <gui.hpp>
+#include <heap.h>
+#include <marlin_client.hpp>
+#include <new>
+#include <option/has_mmu2.h>
+#include <option/has_touch.h>
+#include <timing.h>
+#include <transfers/monitor.hpp>
+#include <utility>
+
+#if HAS_MMU2()
+    #include <feature/od3d/mmu_flash_od3d.hpp>
+#endif
+#if HAS_TOUCH()
+    #include <hw/touchscreen/touchscreen.hpp>
+#endif
+
+namespace od3d::thumb_prep {
+
+namespace {
+
+    constexpr uint32_t slice_us = 10'000; ///< attente d'un départ d'impression pendant la lecture d'une image
+    constexpr uint32_t rest_ms = 1000, rest_wanted_ms = 120; ///< sans geste, avant de lire ; l'écran attend une image
+    constexpr uint32_t retry_ms = 2000, retry_max_ms = 64'000;
+
+    /// À côté du bloc : fichier de la clé (FILE, FIL), fichier et dossier de la flash externe (~0,7 Ko chacun)
+    constexpr size_t files_bytes = 1536;
+    /// Réserve laissée au réseau (transient_reserve de screen_files_od3d.cpp) ; moins si l'écran attend une image
+    constexpr size_t reserve = 16 * 1024, reserve_wanted = 8 * 1024;
+
+    using FileWork = Work<ThumbSource>;
+
+    struct Wants {
+        struct File {
+            uint32_t key, time;
+            uint16_t path; ///< place dans le texte qui suit le bloc
+            ThumbSize size;
+        };
+        std::array<File, 8> files {};
+        uint8_t count = 0, at = 0;
+        char *text() { return reinterpret_cast<char *>(this + 1); }
+        const File *current() const { return at < count ? &files[at] : nullptr; }
+    };
+
+    AsyncJob job;
+    FileWork *work = nullptr; ///< à la tâche de fond tant que job.is_active()
+    bool work_wanted = false;
+    uint32_t work_start_ms = 0, work_us = 0;
+    Wants *wants = nullptr;
+    uint32_t list_version = 0;
+    uint8_t list_at = 0; ///< place dans turn()
+    uint8_t unreadable = 0; ///< fois de suite, pour le même fichier
+    uint32_t wait_from_ms = 0, wait_ms = 0; ///< nouvel essai
+    uint32_t gesture_ms = 0;
+    uint32_t finished = 0;
+
+    void release() {
+        if (work) {
+            work->~FileWork();
+            free(std::exchange(work, nullptr));
+        }
+    }
+
+    void retry(uint32_t in_ms) {
+        wait_from_ms = ticks_ms();
+        wait_ms = in_ms;
+    }
+
+    /// Le travail fini : au suivant, ou nouvel essai
+    void collect() {
+        using Result = FileWork::Result;
+        const Result result = work->result;
+        if (result == Result::more) {
+            return;
+        }
+        perf::note(perf::Step::ahead, work_start_ms, work_us, {});
+        bool next = result == Result::done;
+        if (result == Result::unreadable) {
+            next = ++unreadable >= 2 && work->big; // le petit : gardé sans image au prochain essai (give_up)
+            retry(retry_ms);
+        } else if (result == Result::refused) {
+            retry(std::clamp(wait_ms * 2, retry_ms, retry_max_ms));
+        } else {
+            wait_ms = 0;
+        }
+        if (next) {
+            unreadable = 0;
+            ++finished;
+            if (!work_wanted) {
+                ++list_at;
+            } else if (const auto *file = wants ? wants->current() : nullptr; file && file->key == work->key && (file->size != ThumbSize::grid) == work->big) {
+                ++wants->at; // sinon l'écran attend autre chose depuis
+            }
+        }
+        release();
+    }
+
+    bool fits(size_t read_buffer, size_t left) {
+        return xPortGetFreeHeapSize() >= sizeof(FileWork) + files_bytes + read_buffer + left;
+    }
+
+    /// Le prochain fichier ; false : rien à faire, ou pas de place au tas
+    bool start(bool printing) {
+        const Wants::File *file = wants ? wants->current() : nullptr;
+        std::optional<file_list::Item> item;
+        bool big = false;
+        if (file) {
+            big = file->size != ThumbSize::grid;
+        } else {
+            int folders = 0;
+            const int kept = file_list::kept();
+            while (folders < kept && file_list::at(folders)->folder) {
+                ++folders;
+            }
+            if (list_at >= 2 * (kept - folders)) {
+                return false; // tout est prêt
+            }
+            const Turn t = turn(list_at, kept - folders);
+            item = file_list::at(folders + t.file);
+            big = t.big;
+        }
+        const size_t read_buffer = fits(4096, reserve) ? 4096 : 1024;
+        void *block = fits(read_buffer, file && !printing ? reserve_wanted : reserve) ? malloc_fallible(sizeof(FileWork)) : nullptr;
+        if (!block) {
+            retry(retry_ms);
+            return false;
+        }
+        work = new (block) FileWork(read_buffer);
+        if (file) {
+            strlcpy(work->path.data(), wants->text() + file->path, work->path.size());
+        } else {
+            snprintf(work->path.data(), work->path.size(), "/usb/%s", item->canonical);
+        }
+        work->time = file ? file->time : item->time;
+        work->key = thumb_store::key(work->path.data(), work->time);
+        work->big = big;
+        work->give_up = unreadable >= 2 && !big;
+        for (uint8_t i = 0; wants && i < wants->count; ++i) {
+            work->keep[i] = wants->files[i].key;
+        }
+        work_wanted = file;
+        work_start_ms = ticks_ms();
+        work_us = 0;
+        return true;
+    }
+
+} // namespace
+
+void gui_step() {
+#if HAS_TOUCH()
+    if (touchscreen.held_point()) {
+        pause();
+    }
+#endif
+    const Wants::File *wanted = wants ? wants->current() : nullptr;
+    const uint32_t now = ticks_ms();
+    const bool rested = now - gesture_ms >= (wanted ? rest_wanted_ms : rest_ms);
+    const bool reading_list = now - gesture_ms >= rest_wanted_ms && file_list::step();
+    if (job.is_active()) {
+        return; // jamais attendue
+    }
+    if (work) {
+        collect();
+        wanted = wants ? wants->current() : nullptr;
+    }
+    // La clé est à une impression, sauf l'image de l'écran Impression tant que rien n'est imprimé ; à un envoi ; la tâche de
+    // fond au MMU
+    const bool printing = marlin_client::is_printing();
+    bool stop = !marlin_vars().media_inserted || transfers::Monitor::instance.id().has_value()
+        || (printing && (!wanted || wanted->size != ThumbSize::printing || marlin_vars().max_printed_z.get() > 0 || (work && work->key != wanted->key)));
+#if HAS_MMU2()
+    stop = stop || mmu_flash::busy();
+#endif
+    if (list_version != file_list::version()) {
+        list_version = file_list::version();
+        list_at = 0;
+        stop = true; // peut-être un fichier remplacé ou une autre clé : repris au tour suivant
+    }
+    if (stop) {
+        release();
+        unreadable = 0;
+        return;
+    }
+    if (!rested || reading_list || now - wait_from_ms < wait_ms || (!work && !start(printing))) {
+        return;
+    }
+    job.issue([](AsyncJobExecutionControl &) {
+        const uint32_t from = ticks_us();
+        work->slice(slice_us);
+        work_us += ticks_us() - from;
+    });
+    if (wanted) {
+        gui_reset_loop_timer(); // la tranche suivante sans attendre
+    }
+}
+
+void want(std::span<const Want> visible) {
+    const uint8_t count = std::min<size_t>(visible.size(), 8);
+    std::array<Wants::File, 8> files {};
+    uint16_t text = 0;
+    bool same = count == (wants ? wants->count : 0);
+    for (uint8_t i = 0; i < count; ++i) {
+        const Want &w = visible[i];
+        files[i] = { thumb_store::key(w.path, w.time), w.time, text, w.size };
+        text += strlen(w.path) + 1;
+        same = same && files[i].key == wants->files[i].key && files[i].size == wants->files[i].size;
+    }
+    if (same) {
+        return;
+    }
+    free(std::exchange(wants, nullptr));
+    unreadable = 0;
+    wait_ms = 0;
+    void *block = count ? malloc_fallible(sizeof(Wants) + text) : nullptr;
+    if (!block) {
+        return;
+    }
+    wants = new (block) Wants { files, count };
+    for (uint8_t i = 0; i < count; ++i) {
+        strcpy(wants->text() + files[i].path, visible[i].path);
+    }
+}
+
+void pause() {
+    gesture_ms = ticks_ms();
+}
+
+uint32_t changes() {
+    return finished;
+}
+
+bool busy() {
+    return thumb_store::writing();
+}
+
+} // namespace od3d::thumb_prep

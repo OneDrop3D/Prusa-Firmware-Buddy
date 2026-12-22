@@ -8,7 +8,7 @@
 #include "page_preview_od3d.hpp"
 #include "page_screen_od3d.hpp"
 #include "print_info_od3d.hpp"
-#include "thumbnail_od3d.hpp"
+#include "thumb_od3d.hpp"
 #include "widgets_od3d.hpp"
 
 #include <array>
@@ -23,66 +23,27 @@ class AnyGcodeFormatReader;
 namespace od3d {
 
 /// Ouvre « Avant l'impression » pour un G-code (chemin canonique, comme celui de la liste des fichiers). name : son nom
-/// affiché (nom long) s'il est connu : l'écran ne relit pas alors le dossier sur la clé pour le retrouver
-void open_preview(const char *path, const char *name = nullptr);
+/// affiché (nom long) et sa date s'ils sont connus : l'écran ne relit pas alors le dossier sur la clé pour les retrouver
+void open_preview(const char *path, const char *name = nullptr, FileStamp stamp = {});
 
 /// Ouvre un G-code de la clé, lu par blocs de 4 Ko : newlib lirait la clé secteur par secteur (une commande USB par
 /// 512 octets, ~60 pour une vignette)
 bool open_gcode(AnyGcodeFormatReader &gcode, const char *path);
 
-/// Lit les métadonnées d'un G-code (temps, filament, matières) ; vide s'il ne s'ouvre pas. Les 16 dernières lues
-/// restent en mémoire : la grille, ses pages et « Avant l'impression » ne relisent pas la clé.
+/// Métadonnées d'un G-code (temps, filament, matières) : celles gardées en mémoire externe avec son image, sinon lues sur la
+/// clé ; vide s'il ne s'ouvre pas
 print_info::FileInfo read_file_info(const char *path);
 
-/// Les métadonnées déjà lues de ce fichier, sans toucher à la clé
+/// Celles gardées en mémoire externe, sans lire le fichier
 std::optional<print_info::FileInfo> cached_file_info(const char *path);
 
-/// Oublie les métadonnées lues (clé retirée ou changée)
-void forget_file_infos();
-
-/// UI-50 : rend au tas les caches de la grille (dossier, métadonnées, vignettes : ~22 Ko). L'écran Impression l'appelle à
-/// sa construction : la pile des écrans est vidée d'un coup au départ d'une impression, sans destructeur de la grille
+/// UI-50 : rend au tas la fenêtre du dossier de la grille (~5 Ko). L'écran Impression l'appelle à sa construction : la pile
+/// des écrans est vidée d'un coup au départ d'une impression, sans destructeur de la grille
 void release_file_caches();
 
 /// Une impression lit la clé, ou un transfert réseau l'écrit : l'interface ne l'ouvre pas (ni vignette, ni métadonnées,
 /// ni dossier de l'accueil)
 bool print_uses_usb();
-
-/// Grandes vignettes (accueil, Avant l'impression, Impression) : la 313 × 173 du G-code réduite selon params, lue sur la
-/// clé par bandes (une seule à la fois : un seul écran existe) et gardée en flash externe (en RAM pour « Avant
-/// l'impression »). Un retour à l'accueil et l'écran Impression la redessinent sans relire la clé.
-namespace big_thumb {
-    /// L'image est gardée (params.grey_rows n'y change rien)
-    bool cached(const char *path, const ScaledQoiReader::Params &params);
-
-    /// Lignes [first, first + rows) de l'image gardée, posée en at (son coin haut gauche), grisées au-dessus de
-    /// params.grey_rows ; rows = 0 : toute l'image. false si elle n'est pas gardée.
-    bool draw_cached(const char *path, const ScaledQoiReader::Params &params, point_ui16_t at, std::optional<ScaledQoiReader> &scaler, uint16_t first = 0, uint16_t rows = 0);
-
-    /// Ouvre le G-code et commence la lecture, gardée si elle va au bout (params sans gris) ; false sans vignette.
-    /// keep = false (accueil) : rien ne reste en RAM, l'image enregistrée pendant la lecture est donnée telle quelle à la
-    /// tâche de fond, qui l'écrit en flash externe (sauf si une image gardée en RAM est déjà là : comme keep).
-    /// for_print (écran Impression, avec keep = false, T114) : la date du fichier se lit même pendant l'impression (le
-    /// G-code vient d'être ouvert), la clé en flash externe est épinglée pour toute l'impression (cached et draw_cached
-    /// la retrouvent sans lire la clé USB), et rien n'est gardé en RAM, même si un bloc est déjà là.
-    bool start(const char *path, const ScaledQoiReader::Params &params, std::optional<ScaledQoiReader> &scaler, bool keep = true, bool for_print = false);
-
-    /// Bande suivante (8 lignes), dessinée en at si draw ; false quand l'image est finie ou que la source s'arrête
-    bool step(std::optional<ScaledQoiReader> &scaler, point_ui16_t at, bool draw = true);
-
-    /// Abandonne la lecture en cours (l'image n'est pas gardée)
-    void stop(std::optional<ScaledQoiReader> &scaler);
-
-    /// Assez de tas pour enregistrer une image le temps de la lire (8 Ko au moins), et la tâche de fond libre pour l'écrire
-    bool can_record();
-
-    /// Destructeur d'un écran qui s'en sert (accueil, Avant l'impression, Impression) : la mémoire des images est rendue
-    /// au tas
-    void release();
-
-    /// La case box (fond des vignettes, coins arrondis selon corners) peinte autour de l'image img, sans passer dessous
-    void draw_box(Rect16 box, Rect16 img, uint8_t corners);
-} // namespace big_thumb
 
 class ScreenFiles;
 
@@ -95,15 +56,8 @@ public:
 
     FileTile(ScreenFiles &screen, uint8_t index);
 
-    /// Affiche l'entrée index_in_view de la liste. Les métadonnées viennent du cache, sinon avec la vignette (la carte
-    /// s'affiche sans attendre la clé).
+    /// Affiche l'entrée index_in_view de la liste, avec l'image et les métadonnées préparées d'avance (thumb_prep)
     void set(Kind kind, uint8_t index_in_view);
-
-    /// Métadonnées lues avec la vignette : la ligne « durée · grammes » et les bobines se redessinent
-    void set_info(const print_info::FileInfo &set);
-
-    /// Les métadonnées restent à lire sur la clé
-    bool needs_info() const { return info_pending; }
 
     Kind kind = Kind::none;
     uint8_t view_index = 0; ///< place dans la fenêtre de la liste (LazyDirView)
@@ -115,40 +69,12 @@ protected:
 
 private:
     ScreenFiles &screen;
-    bool info_pending = false;
-};
-
-/// La vignette d'une carte (fenêtre directe). En RAM, elle est prête : le flux de la page saute sa case et elle s'y peint
-/// à son tour, sans puits ni icône dessous avant elle. Sinon la page peint le puits et l'icône, et ScreenFiles la pose
-/// ensuite, une carte par tour de boucle : depuis la flash externe, puis par bandes depuis la clé quand la molette et le
-/// doigt sont au repos
-class FileThumb : public ui::Direct {
-public:
-    FileThumb(ScreenFiles &screen, const FileTile &tile, uint8_t index);
-
-    /// Vignette encore à lire
-    bool missing() const { return tile.kind == FileTile::Kind::file && !image_drawn; }
-    void set_drawn() { image_drawn = true; }
-
-    /// La flash externe a été regardée depuis que la case est peinte : ce qui manque encore se lit sur la clé
-    bool checked() const { return store_checked; }
-    void set_checked() { store_checked = true; }
-
-protected:
-    void unconditionalDraw() override;
-    bool ready() override; ///< en RAM : elle couvre sa case d'une passe
-
-private:
-    ScreenFiles &screen;
-    const FileTile &tile;
-    bool image_drawn = false;
-    bool store_checked = false;
 };
 
 /// Grille 2 × 2 des fichiers (page_files_od3d.hpp). La molette avance d'un fichier et la grille d'une rangée ; le doigt
 /// tire la grille rangée par rangée, un lancer continue de quelques rangées, un balayage rapide tourne la page. Les noms
-/// s'affichent tout de suite ; vignettes et « durée · grammes » se lisent ensuite, carte ciblée d'abord, une bande par
-/// LOOP. Retour (flèche, balayage, appui long) : le dossier parent, l'écran ne se ferme qu'à la racine de la clé.
+/// et leurs images arrivent ensemble, de la mémoire externe (Thumb) ; une image pas encore préparée vient ensuite, avec sa
+/// carte entière. Retour (flèche, balayage, appui long) : le dossier parent, l'écran ne se ferme qu'à la racine de la clé.
 class ScreenFiles final : public ui::PageScreen {
 public:
     ScreenFiles();
@@ -170,15 +96,8 @@ public:
     /// Un cran de molette sur une carte ; false au bout de la liste (la molette passe à l'en-tête ou aux onglets)
     bool knob(const FileTile &tile, int step);
 
-    /// La case d'une vignette vient d'être repeinte : sa lecture en cours est abandonnée (elle reprendra)
-    void thumb_cleared(const FileTile &tile);
-
-    /// Dessine la vignette de la carte dans box si elle est en RAM (QoiCache). false si elle n'y est pas : la flash
-    /// externe et la clé sont lues ensuite (load_next), jamais pendant le dessin. Sans box : la cherche seulement
-    bool draw_cached(const FileTile &tile, Rect16 box = {}) const;
-
-    /// Clé de l'entrée index_in_view (chemin path) dans la flash externe (thumb_store)
-    uint32_t store_key(uint8_t index_in_view, const char *path) const;
+    /// L'image et les métadonnées de la carte, puis show()
+    void show_file(const FileTile &tile);
 
     int item_count() const; ///< entrées affichables, « .. » compris dans un sous-dossier
     int first_item() const { return first; }
@@ -209,54 +128,29 @@ private:
     void change_dir() { change_dir(Place {}); }
     bool in_subfolder() const;
     void update_title();
+    FileStamp stamp_at(uint8_t index_in_view) const;
 
     void follow_finger(); ///< LOOP : la grille suit le doigt posé sur elle
     void end_drag(); ///< doigt levé après un glissement : inertie
 
-    /// Une seule chose par LOOP, la plus urgente (grid::next_work) : une carte de la page depuis la flash externe, puis une
-    /// tranche de lecture de la clé (ouverture d'un fichier, ses métadonnées, la recherche de sa vignette, une bande de
-    /// l'image) quand la molette et le doigt sont au repos, puis, page complète, un travail de fond. Le LOOP suivant est
-    /// avancé tant qu'il reste à faire pour la page.
-    void load_next();
-    void stored_slice(FileTile &tile); ///< métadonnées et image de la carte depuis la flash externe, si elle y est
-    void usb_slice(uint8_t to_read, int focus);
-    void open_slice(FileTile &tile);
-    void meta_slice();
-    void find_slice();
-    void stop_load(); ///< arrête aussi la lecture d'avance (pas une écriture en cours, sur la tâche de fond)
-
-    /// Lecture d'avance (page complète, après une seconde de repos) : les vignettes des autres entrées de la fenêtre du
-    /// dossier, lues sur la clé sans les dessiner, une tranche par LOOP, puis gardées en flash externe par la tâche de
-    /// fond de Prusa, pour que la rangée suivante s'affiche aussitôt. false s'il n'y a rien à faire.
-    bool prefetch_next();
+    void want_images(); ///< à préparer : la carte ciblée, la page, puis la page suivante
+    void refresh_images(); ///< LOOP : les cartes dont l'image vient d'être préparée
 
     /// Au repos : le dossier relu si le réseau y a envoyé ou effacé un fichier (true), sinon les blocs du tas qui manquent
     /// pris s'il y a la place (une grille ouverte pendant un envoi n'en avait pas)
     bool idle_upkeep();
 
-    /// Tranche suivante de la carte en cours de lecture
-    enum class Stage : uint8_t {
-        meta, ///< début des métadonnées (durée, grammes)
-        meta_lines, ///< suite des métadonnées : un .gcode texte en a jusqu'à ~250 Ko (P-14), lues par tranches
-        find, ///< recherche de la vignette 313 × 173
-        bands, ///< bandes de l'image
-    };
-
     Header header;
-    FileThumb thumbs[tiles_count]; ///< avant les cartes : peintes après le flux de la page
+    Thumb thumbs[tiles_count];
     FileTile tiles[tiles_count];
     TabBar tabs;
     FileGridModel model;
     LazyDirView<tiles_count> page_view; ///< sans place dans le tas : la page seule, le dossier relu à chaque rangée
     LazyDirViewBase *view = &page_view; ///< entrées du dossier en mémoire : la fenêtre du tas (24), sinon page_view
-    std::optional<ScaledQoiReader> scaler; ///< une vignette à la fois ; dans l'écran plutôt que sur la pile (6 Ko)
     bool loaded = false;
+    bool wanted = false; ///< want_images() faite pour cette page et cette carte
     bool ready_logged = false; ///< metric « ready » envoyée pour cette page
-    int8_t loading = -1; ///< carte dont le fichier est ouvert (métadonnées, vignette), -1 sans
-    Stage stage = Stage::meta; ///< tranche suivante de la carte loading
     uint32_t step_ms = 0; ///< cran de molette pas encore à l'écran (metric « step »), 0 sans
-    uint32_t load_start_ms = 0;
-    uint32_t longest_band_ms = 0; ///< metric « band » : le plus long moment sans réponse de l'écran
     uint32_t last_input_ms = 0; ///< dernière molette, clic ou toucher
     uint32_t shown_ms = 0; ///< page affichée (metric « ready »)
 
@@ -277,28 +171,6 @@ private:
     static int first; ///< rang de la carte en haut à gauche (début de rangée)
     static std::array<Place, 4> parents; ///< NAV-8 : la place dans chaque dossier parent ; plus bas, le haut du dossier
     static uint8_t depth; ///< dossiers sous la racine de la clé
-};
-
-/// Vignette d'« Avant l'impression » (fenêtre directe, peinte après le flux de la page, qui a peint sa case et son
-/// icône) : gardée, d'une passe ; sinon lue sur la clé par bandes aux LOOP suivants
-class PreviewThumb : public window_t {
-public:
-    PreviewThumb(window_t *parent, Rect16 rect, const char *path);
-    ~PreviewThumb();
-
-    /// LOOP : une bande de la vignette, une fois la case affichée ; rien d'ouvert pendant une impression, un envoi ou la
-    /// veille (la lecture reprend ensuite du début)
-    void load_step();
-
-protected:
-    void unconditionalDraw() override;
-
-private:
-    const char *path;
-    std::optional<ScaledQoiReader> scaler;
-    uint32_t load_start_ms = 0; ///< début de la lecture de l'image (mesure M2010)
-    bool image_drawn = false;
-    bool loading = false;
 };
 
 /// « Avant l'impression » (page_preview_od3d.hpp) : à gauche la vignette, le nom, la durée, « grammes · mètres », une
@@ -331,7 +203,7 @@ private:
     const bool mesh_offered; ///< avant les éléments : « Imprimer » se rétrécit pour « Maillage »
     const bool map_offered; ///< idem : « Imprimer » prend tout le pied sans « Associer les couleurs » (MMU désactivé)
     Header header;
-    PreviewThumb thumb;
+    Thumb thumb;
     ui::Zone zones[PreviewModel::tags]; ///< options de haut en bas, puis les boutons : l'ordre de la molette
     TabBar tabs;
     PreviewModel model;

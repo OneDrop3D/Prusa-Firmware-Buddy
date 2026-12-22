@@ -58,13 +58,13 @@ inline Usb operator-(const Usb &a, const Usb &b) {
 enum class Step : uint8_t {
     heap = 0, ///< ligne « h » : tas libre à l'ouverture de la grille
     folder = 1, ///< lecture du dossier
-    card = 2, ///< une carte : ouverture, métadonnées, recherche et bandes de sa vignette
+    card = 2, ///< plus écrite (22/12) : une carte lue par l'interface
     page = 3, ///< page complète : de son affichage à sa dernière vignette
     preview = 4, ///< « Avant l'impression » : métadonnées et nom, avant son premier dessin
-    preview_image = 5, ///< image d'« Avant l'impression »
-    stored = 6, ///< vignettes de la page relues de la flash externe (thumb_store_od3d.hpp), une ligne par page
+    preview_image = 5, ///< plus écrite (22/12)
+    stored = 6, ///< images de la page cherchées et dessinées depuis la flash externe (Thumb), une ligne par page
     store_write = 7, ///< vignette écrite en flash externe, sur la tâche de fond (n'arrête pas l'interface)
-    ahead = 8, ///< lecture d'avance d'un fichier hors de la page (toutes ses tranches, après une seconde de repos)
+    ahead = 8, ///< images d'un fichier préparées par la tâche de fond (thumb_prep, toutes ses tranches)
     shown = 9, ///< onglet ouvert : de la création de la grille à la fin de son premier dessin (noms à l'écran)
     stall = 10, ///< en quittant la grille : la plus longue attente entre deux tours de la boucle depuis la page complète
 };

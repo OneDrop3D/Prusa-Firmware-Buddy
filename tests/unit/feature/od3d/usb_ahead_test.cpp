@@ -294,6 +294,27 @@ TEST_CASE("Clé par paquets : ni impression, ni envoi, ni tas serré", "[usb_ahe
     CHECK(count([] { Scope ahead; list(); }) < alone);
 }
 
+TEST_CASE("Clé par paquets : dans un tampon prêté, sans rien prendre au tas", "[usb_ahead]") {
+    format(200);
+    for (int i = 0; i < 160; ++i) {
+        f_unlink(name(i).c_str()); // leurs places restent à parcourir
+    }
+    const auto before = list();
+    const unsigned alone = count([] { list(); }), four = count([] { Scope ahead; list(); });
+    heap = 0;
+    alignas(4) std::array<uint8_t, 4096 + 4> buffer;
+    buffer.fill(0xEE);
+    std::vector<Entry> after;
+    CHECK(count([&] { Scope ahead(std::span(buffer).first(4096)); after = list(); }) < four);
+    CHECK(after == before);
+    CHECK(count([&] { Scope ahead(std::span(buffer).first(1024)); after = list(); }) < alone);
+    CHECK(after == before);
+    CHECK(count([&] { Scope ahead(std::span(buffer).first(1023)); after = list(); }) == alone);
+    CHECK(count([&] { Scope ahead(std::span(buffer).first(3 * 1024)); after = list(); }) == four); // 6 secteurs : 4
+    CHECK(after == before);
+    CHECK(buffer[4096] == 0xEE);
+}
+
 TEST_CASE("Clé par paquets : jamais après la fin de la partition, jamais un tampon de fichier", "[usb_ahead]") {
     format(1);
     const DWORD end = USBHFatFS.database + (USBHFatFS.n_fatent - 2) * USBHFatFS.csize;

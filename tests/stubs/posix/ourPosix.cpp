@@ -1,6 +1,9 @@
 #include "ourPosix.hpp"
 
+#include <errno.h>
+
 std::vector<FileEntry> testFiles0;
+std::optional<size_t> testReadError;
 
 extern "C" {
 
@@ -30,6 +33,10 @@ int closedir(DIR *dp) {
 }
 
 dirent *readdir(DIR *dp) {
+    if (testReadError == dp->obj) {
+        errno = EIO;
+        return nullptr;
+    }
     if (dp->obj >= testFiles0.size()) {
         return nullptr;
     } else {

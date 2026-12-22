@@ -218,7 +218,7 @@ void printing_drawing_page(ui::Canvas &c, const PrintingModel &m) {
     ui::tab_bar(c, m.chrome);
 }
 
-/// « Avant l'impression » d'un fichier stylo qui a sa vignette : le dessin (62 × 34) par-dessus le stylo couché (PreviewThumb)
+/// « Avant l'impression » d'un fichier stylo qui a sa vignette : le dessin (62 × 34) par-dessus le stylo couché (Thumb)
 void preview_drawing_page(ui::Canvas &c, const PreviewModel &m) {
     draw_preview(c, m);
     const Rect16 r = preview::image();

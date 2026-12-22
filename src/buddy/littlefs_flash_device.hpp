@@ -63,7 +63,8 @@ public:
             .file_max = 0,
             .attr_max = 0,
             // Bound metadata compaction time on large erase blocks
-            .metadata_max = std::min(storage.erase_block_size(), 32768lu),
+            // OneDrop3D: 1024 on NOR (W25x), its cost is quadratic: a 4 KB log took ~100 000 reads, seconds with the lfs lock held
+            .metadata_max = std::min(storage.erase_block_size(), Storage::prog_size == 1 ? 1024lu : 32768lu),
         };
 
         int err = lfs_mount(&lfs, &config);

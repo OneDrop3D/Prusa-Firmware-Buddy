@@ -24,11 +24,11 @@ namespace {
         const ui::Skin s = ui::skin(k.loaded ? ui::Look::raised : ui::Look::card, st, c.ground());
         ui::body(c, r, s);
         const bool on = !st.disabled;
-        const Color strong = on ? (k.look.filament ? style::text_strong : style::text_muted) : style::text_faint;
+        const bool empty = !k.look.filament;
+        const Color strong = on ? (empty ? style::text : style::text_strong) : style::text_faint;
         const Color state = on ? state_color(k) : style::text_faint;
         const Color number = on ? (k.loaded ? style::text : style::text_muted) : style::text_faint;
         const std::optional<Color> ring = k.loaded ? std::optional<Color>(style::accent) : std::nullopt;
-        const bool empty = !k.look.filament;
         const ui::Text material = empty ? ui::tr(N_("Empty")) : ui::raw(k.material.data());
         const ui::Text state_text = empty ? ui::Text {} : ui::raw(k.state.data());
         const ui::Text loaded_text = ui::tr(N_("Loaded"));

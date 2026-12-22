@@ -36,6 +36,8 @@ void filesystem_littlefs_init();
 
 namespace od3d::perf {
 Usb usb;
+void note(Step, uint32_t, uint32_t, const Usb &) {}
+void note_prep(Prep) {}
 }
 
 namespace banc {
@@ -43,7 +45,9 @@ namespace banc {
 Modele modele;
 Comptes comptes;
 double horloge_us = 1e6;
-size_t tas_libre = 0, tas_min = 0;
+size_t tas_total = 0, tas_pris = 0, tas_pris_max = 0;
+bool en_fond_maintenant = false;
+double fond_cle_us = 0;
 
 namespace {
     constexpr uint32_t secteurs_total = 16u << 20; // 8 Go, jamais touchés en entier (mmap)
@@ -72,6 +76,9 @@ USBH_HandleTypeDef hUsbHostHS;
 USBH_StatusTypeDef USBH_MSC_Read(USBH_HandleTypeDef *, uint8_t, uint32_t sector, uint8_t *data, uint32_t count) {
     if (sector + count > secteurs_total) {
         return USBH_FAIL;
+    }
+    if (!en_fond_maintenant && fond_cle_us > horloge_us) {
+        horloge_us = fond_cle_us; // le verrou de FatFs : la tâche de fond finit d'abord
     }
     ++comptes.demandes;
     comptes.secteurs += count;
@@ -213,17 +220,61 @@ extern "C" int mbedtls_hardware_poll(void *, unsigned char *, size_t, size_t *) 
 }
 
 // ---- Le tas ----
+// malloc et free du code du dépôt (new reste celui du Mac : le banc lui-même)
 
-extern "C" void *malloc_fallible(size_t size) {
-    if (tas_libre) {
-        if (size + 8 > tas_libre) {
-            return nullptr;
+namespace {
+struct Blocs {
+    std::array<std::pair<void *, size_t>, 4096> places {};
+    std::pair<void *, size_t> *trouve(void *p) {
+        for (size_t i = (reinterpret_cast<uintptr_t>(p) >> 4) % places.size(), n = 0; n < places.size(); ++n, i = (i + 1) % places.size()) {
+            if (places[i].first == p) {
+                return &places[i];
+            }
         }
-        tas_min = std::min(tas_min, tas_libre - size - 8); // plus bas atteint ; free() n'est pas suivi : blocs courts
+        return nullptr;
     }
-    return malloc(size);
+} blocs;
+
+void *prend(size_t size, bool faillible) {
+    const size_t bytes = ((size + 7) & ~size_t(7)) + 8;
+    if (tas_total && tas_pris + bytes > tas_total) {
+        if (!faillible) {
+            printf("ECRAN BLEU Out of heap memory (%zu o)\n", size);
+            exit(1);
+        }
+        return nullptr;
+    }
+    void *p = calloc(1, size ? size : 1); // celui du Mac (calloc n'est pas remplacé)
+    memset(p, 0xa5, size);
+    if (auto *place = blocs.trouve(nullptr)) {
+        *place = { p, bytes };
+        tas_pris += bytes;
+        tas_pris_max = std::max(tas_pris_max, tas_pris);
+    }
+    return p;
 }
-extern "C" void *calloc_fallible(size_t n, size_t size) { return calloc(n, size); }
+} // namespace
+
+extern "C" {
+void *malloc(size_t size) { return prend(size, false); }
+void *malloc_fallible(size_t size) { return prend(size, true); }
+void *calloc_fallible(size_t n, size_t size) {
+    void *p = prend(n * size, true);
+    return p ? memset(p, 0, n * size) : nullptr;
+}
+void free(void *p) {
+    if (auto *place = p ? blocs.trouve(p) : nullptr) {
+        tas_pris -= place->second;
+        *place = { reinterpret_cast<void *>(1), 0 }; // tombe : la chaîne de recherche continue
+        static const auto real_free = reinterpret_cast<void (*)(void *)>(dlsym(RTLD_NEXT, "free"));
+        real_free(p);
+        return;
+    }
+    static const auto real_free = reinterpret_cast<void (*)(void *)>(dlsym(RTLD_NEXT, "free"));
+    real_free(p);
+}
+size_t xPortGetFreeHeapSize(void) { return tas_total ? tas_total - tas_pris : 1 << 20; }
+}
 
 // ---- newlib : open, read… sur libsysbase, puis FILE ----
 // Définis dans l'exécutable : le vrai code les trouve à la place de ceux du Mac, sans rien changer à ses sources. Un
@@ -416,6 +467,7 @@ size_t fread(void *out, size_t size, size_t count, FILE *f) {
             break;
         }
         const size_t k = std::min(want - got, n->len - n->pos);
+        passe(modele.octet_qoi_us * k);
         memcpy(static_cast<char *>(out) + got, n->buf + n->pos, k);
         n->pos += k;
         got += k;

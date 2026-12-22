@@ -8,7 +8,7 @@
 ///     banc_cle <dossier des G-codes modèles> <fichiers> <0 neuve | 1 effacée> <Ko de tas libres>
 ///
 /// Une ligne par geste : geste|noms ms|images ms|figé ms|demandes|secteurs|seules|flash lue o|flash écrite o|effacements|gardées|écriture la plus longue ms
-#include "hote.hpp"
+#include "banc_commun.hpp"
 
 #include <algorithm>
 #include <common/directory.hpp>
@@ -16,8 +16,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <filesystem>
-#include <fstream>
 #include <functional>
 #include <gcode/gcode_reader_any.hpp>
 #include <gui/lazyfilelist.hpp>
@@ -25,86 +23,15 @@
 #include <gui/od3d/print_info_od3d.hpp>
 #include <gui/od3d/thumb_store_od3d.hpp>
 #include <gui/od3d/thumbnail_od3d.hpp>
-#include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
 
-#define DIR FATFS_DIR
-#include "ff.h"
-#undef DIR
-extern "C" FATFS USBHFatFS;
 
 using namespace od3d;
-using banc::comptes;
-using banc::Comptes;
-using banc::modele;
-using banc::passe;
 using print_info::FileInfo;
 
 namespace {
-
-double ms() { return banc::horloge_us / 1000; }
-
-[[noreturn]] void rate(const char *quoi) {
-    printf("ECHEC %s\n", quoi);
-    exit(1);
-}
-
-// ---- La clé : des fichiers au nom long, avec les « ._nom » que macOS ajoute ----
-
-std::vector<std::string> modeles; ///< contenu de chaque fichier modèle
-std::vector<std::string> suffixes; ///< son extension
-
-void ecrit(const std::string &nom, const char *data, size_t len, size_t taille) {
-    FIL f;
-    UINT n = 0;
-    if (f_open(&f, nom.c_str(), FA_WRITE | FA_CREATE_NEW) != FR_OK || f_write(&f, data, UINT(len), &n) != FR_OK || n != len
-        || f_lseek(&f, std::max(taille, len)) != FR_OK || f_close(&f) != FR_OK) {
-        rate(nom.c_str());
-    }
-}
-
-std::string nom_long(int i) {
-    static constexpr const char *objets[] = { "Support casque mural", "Boite rangement vis M3", "Engrenage planetaire", "Vase spirale fin", "Coque telecommande salon" };
-    char s[120];
-    snprintf(s, sizeof(s), "%s v%d_0.4n_0.2mm_PLA_COREONE_%dh%02dm%s", objets[i % 5], i, i % 9, i * 7 % 60, suffixes[i % suffixes.size()].c_str());
-    return s;
-}
-
-void copie(int i) {
-    static const std::string appledouble(4096, 'x');
-    const std::string nom = nom_long(i), &corps = modeles[i % modeles.size()];
-    if (!getenv("BANC_SANS_POINT")) { // clé recopiée sans les « ._nom » (cp -X)
-        ecrit("/._" + nom, appledouble.data(), appledouble.size(), 0);
-    }
-    ecrit("/" + nom, corps.data(), corps.size(), corps.size());
-}
-
-/// n fichiers ; effacee : 300 autres copiés avant, puis effacés (leurs entrées restent en tête du dossier)
-void fabrique(int n, bool effacee) {
-    banc::cle_neuve();
-    for (const char *d : { "/.Spotlight-V100", "/.fseventsd", "/.Trashes" }) {
-        f_mkdir(d);
-    }
-    constexpr int avant = 300;
-    if (effacee) {
-        for (int i = 0; i < avant; ++i) {
-            ecrit("/._" + nom_long(1000 + i), "x", 1, 0);
-            ecrit("/" + nom_long(1000 + i), "x", 1, 0);
-        }
-    }
-    for (int i = 0; i < n; ++i) {
-        copie(i);
-    }
-    if (effacee) {
-        for (int i = 0; i < avant; ++i) {
-            f_unlink(("/._" + nom_long(1000 + i)).c_str());
-            f_unlink(("/" + nom_long(1000 + i)).c_str());
-        }
-    }
-    banc::remonte_cle();
-}
 
 // ---- Le tas : tailles lues dans l'ELF de la carte (32 bits), pas celles du Mac ----
 
@@ -173,8 +100,6 @@ void close_caches() {
 // ---- Le travail de fond : une écriture à la fois en mémoire externe, sans arrêter l'interface ----
 
 double fond_fini = 0; ///< fin de l'écriture en cours [ms]
-int gardees = 0; ///< images écrites en mémoire externe
-double ecriture_max = 0; ///< la plus longue écriture [ms]
 
 bool background_busy() { return ms() < fond_fini; }
 
@@ -687,38 +612,6 @@ std::string dernier_fichier() { // screen_home_data_t::find_latest_gcode
     return std::string("/usb/") + entry.name.canonical();
 }
 
-// ---- Les gestes ----
-
-struct Geste {
-    const char *nom;
-    double debut = ms(), noms = 0, fige = 0;
-    Comptes avant = comptes;
-    int gardees_avant = gardees;
-
-    void fin(bool images = true) {
-        const Comptes c = comptes - avant;
-        printf("%s|%.0f|%.0f|%.0f|%u|%u|%u|%u|%u|%u|%d|%.0f\n", nom, noms, images ? ms() - debut : 0, fige, c.demandes, c.secteurs, c.seules, c.flash_octets, c.flash_ecrits, c.effaces, gardees - gardees_avant, ecriture_max);
-    }
-};
-
-void lit_modeles(const char *dossier) {
-    std::vector<std::filesystem::path> chemins;
-    for (const auto &e : std::filesystem::directory_iterator(dossier)) {
-        if (e.path().extension() == ".bgcode" || e.path().extension() == ".gcode") {
-            chemins.push_back(e.path());
-        }
-    }
-    std::ranges::sort(chemins);
-    for (const auto &p : chemins) {
-        std::ifstream f(p, std::ios::binary);
-        modeles.emplace_back(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
-        suffixes.push_back(p.extension());
-    }
-    if (modeles.empty()) {
-        rate("aucun G-code modèle");
-    }
-}
-
 } // namespace
 
 int main(int argc, char **argv) {
@@ -730,6 +623,7 @@ int main(int argc, char **argv) {
             *valeur = atof(v);
         }
     }
+    modele.octet_qoi_us = 0; // ici le calcul de l'image se compte par pixel (bande)
     lit_modeles(argv[1]);
     const int n = atoi(argv[2]);
     fabrique(n, atoi(argv[3]) != 0);

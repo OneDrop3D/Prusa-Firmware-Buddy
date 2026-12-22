@@ -51,6 +51,18 @@ def tailles_arm():
     return [f"-DARM_{n.upper()}={v}" for n, v in noms.items()]
 
 
+NOUVEAU = os.path.exists(f"{WT}/src/gui/od3d/thumb_prep_od3d.cpp")  # banc_apres.cpp : la liste et les images préparées d'avance
+if NOUVEAU:
+    SOURCES += """src/buddy/usb_ahead_od3d.cpp src/gui/od3d/file_list_od3d.cpp src/gui/od3d/thumb_prep_od3d.cpp src/gui/od3d/thumb_source_od3d.cpp
+        src/gui/od3d/thumb_reduce_od3d.cpp src/transfers/monitor.cpp src/transfers/changed_path.cpp""".split()
+    SOURCES = [f for f in SOURCES if not re.search("thumbnail_od3d|theme_od3d", f)]
+    INCLUDES.insert(0, f"{ICI}/hote_apres")
+    store, prep = (open(f"{WT}/src/gui/od3d/{f}").read() for f in ("thumb_store_od3d.hpp", "thumb_prep_od3d.hpp"))
+    # la taille du fichier entre dans la clé d'une image (CONTRAT.md, 15) : selon l'avancement de la branche
+    DEFINES += ["-DCLE(p,t,s)=thumb_store::key(p,t,s)" if re.search(r"key\(const char \*path, uint32_t time, uint32_t size", store) else "-DCLE(p,t,s)=thumb_store::key(p,t)",
+                "-DWANT(f)=thumb_prep::Want{f.path.c_str(),f.time,f.size,f.taille}" if re.search(r"uint32_t size;", prep) else "-DWANT(f)=thumb_prep::Want{f.path.c_str(),f.time,f.taille}"]
+
+
 def compile_un(source):
     chemin = source if source.startswith("/") else f"{WT}/{source}"
     objet = f"{SORTIE}/{source.strip('/').replace('/', '__')}.o"
@@ -70,13 +82,13 @@ def compile_un(source):
 
 def compile_tout():
     os.makedirs(SORTIE, exist_ok=True)
-    toutes = [*SOURCES, f"{ICI}/hote.cpp", f"{ICI}/banc_cle.cpp", *(os.path.relpath(p, WT) for p in glob.glob(f"{WT}/lib/libbgcode/src/LibBGCode/core/*.cpp")
+    toutes = [*SOURCES, f"{ICI}/hote.cpp", f"{ICI}/{'banc_apres' if NOUVEAU else 'banc_cle'}.cpp", *(os.path.relpath(p, WT) for p in glob.glob(f"{WT}/lib/libbgcode/src/LibBGCode/core/*.cpp")
               + glob.glob(f"{WT}/src/module/coding/base64/src/*.cpp") + glob.glob(f"{WT}/src/module/random/random_sw/*.cpp"))]
     with cf.ThreadPoolExecutor(6) as ex:
         faits = list(ex.map(compile_un, toutes))
     if erreurs := [e for _, e in faits if e]:
         sys.exit("\n\n".join(erreurs))
-    exe = f"{SORTIE}/banc_cle"
+    exe = f"{SORTIE}/banc"
     r = subprocess.run(["c++", "-Wl,-dead_strip", "-o", exe, *(o for o, _ in faits), f"{OPTIONS}/lib/Middlewares/Third_Party/libmbedTLS.a"], capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stderr[:6000])

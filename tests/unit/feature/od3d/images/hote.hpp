@@ -23,6 +23,7 @@ struct Modele {
     // Calcul : 24 lignes de 313 px en ~10 ms (screen_files_od3d.cpp, band_rows)
     double pixel_source_us = 1.33; ///< un pixel de l'image du fichier, décodé et moyenné
     double pixel_ecran_us = 1.0; ///< un pixel d'une image gardée, décodé et envoyé (3 o à 42 Mbit/s = 0,57, plus le décodage)
+    double octet_qoi_us = 0.6; ///< un octet d'une image lue par séries (ThumbReducer) : ~10 à 12 ms [E, I3] pour 35 Ko, ×1,8 comme pixel_source_us (72 ms contre ~40)
     double octet_fgetc_us = 1.5; ///< un caractère de métadonnées (stream_getc, ftell, fgetc, analyse)
     // Écran
     double page_us = 60000; ///< dessin complet d'une page (grille, accueil, Avant l'impression)
@@ -55,8 +56,13 @@ extern Comptes comptes;
 extern double horloge_us; ///< temps simulé
 inline void passe(double us) { horloge_us += us; }
 
-/// Mémoire libre du tas simulé (blocs pris par malloc_fallible déduits) et son plus bas ; 0 : sans limite
-extern size_t tas_libre, tas_min;
+/// Tas simulé : ce qui était libre au départ (0 : sans limite), ce que le code du dépôt en a pris, et le plus haut atteint. Tailles
+/// du Mac (64 bits) : un peu au-dessus de celles de la carte
+extern size_t tas_total, tas_pris, tas_pris_max;
+
+/// Tâche de fond simulée (banc_apres.cpp) : jusqu'à quand elle tient la clé ; l'interface attend alors le verrou de FatFs
+extern bool en_fond_maintenant;
+extern double fond_cle_us;
 
 void cle_neuve(); ///< une clé FAT32 vide de 8 Go, blocs de 32 Ko
 void flash_neuve(); ///< mémoire externe effacée, LittleFS montée sur /system

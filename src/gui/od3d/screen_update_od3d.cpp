@@ -30,7 +30,8 @@ MI_UPDATE::MI_UPDATE()
     own_version(version);
     StringViewUtf8Parameters<16> params;
     const bool found = to_install(s.state);
-    (found ? _("Update\nVersion %s to install") : s.state == State::up_to_date ? _("Update\nUp to date: version %s") : _("Update\nInstalled: version %s"))
+    (found ? _("Update\nVersion %s to install") : s.state == State::up_to_date ? _("Update\nUp to date: version %s")
+                                                                               : _("Update\nInstalled: version %s"))
         .formatted(params, found ? s.version.data() : version.data())
         .copyToRAM(text);
     SetLabel(string_view_utf8::MakeRAM(text.data()));

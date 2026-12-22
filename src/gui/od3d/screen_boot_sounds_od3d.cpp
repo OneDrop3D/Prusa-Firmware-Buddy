@@ -173,7 +173,7 @@ void MI_BOOT_IMAGE_RESET::click(IWindowMenu &) {
         MsgBoxInfo(_("No custom startup image: the printer shows the theme image, or the Prusa screen with the Classic theme."), Responses_Ok);
         return;
     }
-    if (!confirm(_("Remove your startup image?\nThe theme image comes back, or the Prusa screen with the Classic theme."), style::Tone::danger, ui::tr(N_("Remove the image")), ui::tr(N_("Keep it")))) {
+    if (!confirm(_("Remove your startup image?\nThe theme image comes back, or the Prusa screen with the Classic theme."), style::Tone::danger, ui::tr(N_("Remove the image")), ui::tr(N_("Keep the image")))) {
         return;
     }
     if (!bi::remove()) {

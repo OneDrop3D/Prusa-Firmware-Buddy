@@ -964,11 +964,11 @@ void MI_LIGHTS_DIMMED_BRIGHTNESS::OnClick() {
 }
 
 void MI_LIGHTS_DIMMED_BRIGHTNESS::Loop() {
-#if HAS_OD3D_UI()
+    #if HAS_OD3D_UI()
     od3d::enable_or_say(*this, buddy::LightDimmer::instance().get_mode() != buddy::DimmingMode::never, od3d::turn_on_above); // OneDrop3D : la ligne dit pourquoi
-#else
+    #else
     set_enabled(buddy::LightDimmer::instance().get_mode() != buddy::DimmingMode::never);
-#endif
+    #endif
 }
 
 /**********************************************************************************************/
@@ -983,11 +983,11 @@ void MI_LCD_DIMMING_ENABLE::OnChange([[maybe_unused]] size_t old_index) {
 }
 
 void MI_LCD_DIMMING_ENABLE::Loop() {
-#if HAS_OD3D_UI()
+    #if HAS_OD3D_UI()
     od3d::enable_or_say(*this, buddy::LightDimmer::instance().get_mode() != buddy::DimmingMode::never, od3d::turn_on_above); // OneDrop3D : la ligne dit pourquoi
-#else
+    #else
     set_enabled(buddy::LightDimmer::instance().get_mode() != buddy::DimmingMode::never);
-#endif
+    #endif
 }
 
 /**********************************************************************************************/

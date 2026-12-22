@@ -135,11 +135,11 @@ MI_WIFI_SETUP::MI_WIFI_SETUP()
     set_enabled(!marlin_client::is_printing());
 }
 
-#if HAS_OD3D_UI()
+    #if HAS_OD3D_UI()
 void MI_WIFI_SETUP::Loop() {
     od3d::lock_while_printing(*this); // OneDrop3D : la ligne dit pourquoi, et se rallume à la fin
 }
-#endif
+    #endif
 
 void MI_WIFI_SETUP::click(IWindowMenu &) {
     gui_try_gcode_with_msg("M1703");

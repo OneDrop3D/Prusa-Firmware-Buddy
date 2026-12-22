@@ -61,9 +61,9 @@ public:
     MI_WIFI_SETUP();
 
 protected:
-#if HAS_OD3D_UI()
+    #if HAS_OD3D_UI()
     void Loop() override;
-#endif
+    #endif
     void click(IWindowMenu &window_menu) override;
 };
 

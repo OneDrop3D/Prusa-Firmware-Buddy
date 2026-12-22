@@ -49,7 +49,8 @@ SettingsModel example_settings() {
         { &img::display_16x16, &style::tile, ui::tr(N_("Display")), ui::raw("L\xC3\xA9gende") },
         { &img::music_16x16, &style::tile, ui::tr(N_("Sound")), ui::tr(N_("Silent")) },
         { &img::lan_16x16, &style::tile_network, ui::tr(N_("Network")), ui::raw("Ethernet") },
-        { &img::language_16x16, &style::tile_network, ui::tr(N_("Language")), ui::raw("Fran\xC3\xA7" "ais") },
+        { &img::language_16x16, &style::tile_network, ui::tr(N_("Language")), ui::raw("Fran\xC3\xA7"
+                                                                                      "ais") },
         { &img::settings_16x16, &style::tile, ui::tr(N_("System")), ui::tr(N_("To install")), Tone::warning },
         { &img::info_16x16, &style::tile, ui::tr(N_("Info")), ui::raw("9.2.1.58") },
     } };
@@ -275,7 +276,8 @@ ExampleList example_display() {
         title(ui::tr(N_("Use"))),
         real(no_icon, t, N_("Sleep mode\nScreen, lights, heaters, motors"), nullptr, A::chevron),
     };
-    l.items[4].row.label = ui::raw("Assombrir aussi l'\xC3\xA9" "cran\nActivez d'abord le r\xC3\xA9glage au-dessus");
+    l.items[4].row.label = ui::raw("Assombrir aussi l'\xC3\xA9"
+                                   "cran\nActivez d'abord le r\xC3\xA9glage au-dessus");
     l.items[4].state.disabled = true;
     l.focus = 1;
     return l;

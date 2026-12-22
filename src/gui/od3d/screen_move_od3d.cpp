@@ -126,7 +126,7 @@ namespace {
         if (known(axes)) {
             return true;
         }
-        if (!marlin_vars().is_processing.get() && confirm(_("Axes not homed. Home them now?"))) {
+        if (!marlin_vars().is_processing.get() && confirm(_("The printer does not know where the head and the bed are.\nHome now? They will move."), style::Tone::neutral, ui::tr(N_("Home the axes")), ui::tr(N_("Not now")))) {
             (axes & _BV(Z_AXIS)) ? home_all() : home_xy(); // Z se prend au milieu du plateau : il faut X et Y
         }
         return false;
@@ -140,8 +140,11 @@ namespace {
         GCodeLiteral gcode = step_gcodes[axis];
         if (axis == E_AXIS) {
             if (!hot_enough()) {
-                // shortcut: boîte de dialogue au lieu du toast de la maquette, à remplacer par le toast commun (UI-2)
-                MsgBoxWarning(_("Nozzle too cold to extrude: heat it first."), Responses_Ok);
+                // Le préchauffage de Prusa (liste des filaments), avec les gardes de « Préchauffer » de l'écran Températures
+                if (confirm(_("The nozzle is too cold to push filament.\nPreheat it?"), style::Tone::neutral, ui::tr(N_("Preheat...")), ui::tr(N_("Not now")))
+                    && not_printing() && accelerometer_off_nozzle()) {
+                    try_gcode("M1700 T-1");
+                }
                 return;
             }
         } else if (axis == Z_AXIS) {

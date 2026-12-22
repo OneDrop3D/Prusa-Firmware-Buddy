@@ -16,6 +16,7 @@ target_sources(
           main.cpp
           storage.cpp
           timing_sys.cpp
+          usb_ahead_od3d.cpp
           usb_device.cpp
           usb_device_cdc.cpp
           usb_host.cpp

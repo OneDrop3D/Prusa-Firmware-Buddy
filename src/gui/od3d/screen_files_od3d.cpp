@@ -13,6 +13,7 @@
 #include "thumb_source_od3d.hpp"
 
 #include <algorithm>
+#include <buddy/usb_ahead_od3d.hpp>
 #include <bit>
 #include <common/marlin_vars.hpp>
 #include <cstdio>
@@ -236,7 +237,7 @@ std::optional<FileInfo> cached_file_info(const char *path) {
 }
 
 bool open_gcode(AnyGcodeFormatReader &gcode, const char *path) {
-    if (!gcode.open(path)) {
+    if (const usb_ahead::Scope ahead; !gcode.open(path)) { // la recherche dans le dossier, par paquets
         return false;
     }
     // PlainGcodeReader et PrusaPackGcodeReader dérivent de GcodeReaderCommon (ClosedReader seul n'en dérive pas, et il

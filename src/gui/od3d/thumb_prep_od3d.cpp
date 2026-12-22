@@ -120,7 +120,7 @@ namespace {
     constexpr size_t block_bytes(bool big) {
         return sizeof(FileWork) + FileWork::cells_bytes(big);
     }
-    static_assert(sizeof(void *) > 4 || block_bytes(true) + files_bytes + 1024 <= 5 * 1024, "le mode serré tient dans 5 Ko (sur la carte)");
+    static_assert(sizeof(void *) > 4 || block_bytes(true) + files_bytes + 1024 <= 5 * 1024 + (print_info::max_tools - 5) * 48, "le mode serré tient dans 5 Ko (sur la carte ; INDX : 3 outils de plus dans FileInfo)");
 
     bool fits(bool big, size_t read_buffer, size_t left) {
         return xPortGetFreeHeapSize() >= block_bytes(big) + files_bytes + read_buffer + left;

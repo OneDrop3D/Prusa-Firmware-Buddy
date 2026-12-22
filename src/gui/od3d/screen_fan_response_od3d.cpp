@@ -182,7 +182,7 @@ void ScreenFanResponse::show_info() {
     case Status::done: {
         char before[12];
         lead_text(fan_response::result().lead_before_ds, before, sizeof(before));
-        show_note(*this, model.foot, note_text, _("Fan lead set from the rise time (before: %s).").formatted(params, before), style::Tone::ok);
+        show_note(*this, model.foot, note_text, _("Good: already applied.\nFan lead: from %s to %s.").formatted(params, before, lead_buf.data()), style::Tone::ok);
         break;
     }
     case Status::stopped:
@@ -192,10 +192,10 @@ void ScreenFanResponse::show_info() {
         show_note(*this, model.foot, note_text, _("Not while printing."), style::Tone::warning);
         break;
     case Status::no_signal:
-        show_note(*this, model.foot, note_text, _("No fan speed read: fan lead unchanged."), style::Tone::danger);
+        show_note(*this, model.foot, note_text, _("No fan speed read: fan lead unchanged.\nCheck that the fan turns, then start again."), style::Tone::danger);
         break;
     case Status::hot_nozzle:
-        show_note(*this, model.foot, note_text, _("Let the nozzle cool below 50°C, then start again."), style::Tone::warning);
+        show_note(*this, model.foot, note_text, _("Nozzle too hot.\nWait until it is below 50°C, then start again."), style::Tone::warning);
         break;
     }
 }
@@ -217,7 +217,10 @@ void ScreenFanResponse::update() {
 
     if (bins != shown_bins || s != shown_status || now_running != shown_running) {
         shown_bins = bins;
+        model.curve = bins > 0;
+        curve.set_visible(model.curve);
         curve.Invalidate();
+        mark(fan_well());
         show_values();
     }
     if (now_running != shown_running || pending != shown_pending || s != shown_status || progress != shown_progress) {

@@ -100,7 +100,7 @@ GridExample example_grid() {
 
 /// Un sous-dossier : « .. », un dossier, un fichier ; la dernière page
 GridExample example_folder() {
-    GridExample g { .m = { .chrome = chrome_of(ui::raw("Fichiers 21-23/23")), .count = 23, .first = 20 } };
+    GridExample g { .m = { .chrome = chrome_of(ui::raw("Outillage 20-22/22")), .count = 23, .first = 20 } };
     spools_of(g.m);
     g.m.cards = { {
         card(Kind::up, ""),

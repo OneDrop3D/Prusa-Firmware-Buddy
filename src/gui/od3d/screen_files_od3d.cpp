@@ -914,6 +914,7 @@ std::array<char, filename_defs::path_buffer_size> ScreenFiles::dir { '/', 'u', '
 int ScreenFiles::first = 0;
 std::array<ScreenFiles::Place, 4> ScreenFiles::parents {};
 uint8_t ScreenFiles::depth = 0;
+std::array<char, 40> ScreenFiles::folder {};
 ScreenFiles *ScreenFiles::instance = nullptr;
 
 FileTile::FileTile(ScreenFiles &screen, uint8_t index)
@@ -1154,16 +1155,24 @@ void ScreenFiles::change_dir(Place at) {
 
 void ScreenFiles::update_title() {
     const int count = item_count();
-    if (count <= tiles_count) {
+    if (count <= tiles_count && !in_subfolder()) {
         header.set_title(_("Files \xC2\xB7 USB drive"));
         return;
     }
-    // « Fichiers 5-8/23 » : où l'on est dans la liste
-    _("Files").copyToRAM(title_text);
-    title_text.back() = '\0';
-    const size_t len = strlen(title_text.data());
+    // « Fichiers 5-8/23 », dans un dossier « Pièces 5-8/23 » : où l'on est, et où dans la liste
+    std::array<char, 16> position {};
     const int up = in_subfolder() ? 1 : 0; // PAGES-9 : la carte « Retour » n'est pas comptée
-    snprintf(title_text.data() + len, title_text.size() - len, " %d-%d/%d", std::max(first + 1 - up, 1), std::min(first + int(tiles_count), count) - up, count - up);
+    if (count > tiles_count) {
+        snprintf(position.data(), position.size(), " %d-%d/%d", std::max(first + 1 - up, 1), std::min(first + int(tiles_count), count) - up, count - up);
+    }
+    if (in_subfolder()) {
+        title_text = folder;
+        text::ellipsize(title_text.data(), ui::why::notice_columns - strlen(position.data()));
+    } else {
+        _("Files").copyToRAM(title_text);
+        title_text.back() = '\0';
+    }
+    strlcat(title_text.data(), position.data(), title_text.size());
     header.set_title(string_view_utf8::MakeRAM(title_text.data()));
 }
 
@@ -1254,6 +1263,7 @@ void ScreenFiles::open(const FileTile &t) {
                 parents[depth] = { first, t.index };
             }
             ++depth;
+            print_info::part_name(display_name(t), true, false, folder, ui::why::notice_columns);
             dir = path;
             change_dir();
         }
@@ -1277,6 +1287,11 @@ void ScreenFiles::back() {
     Place at {}; // NAV-8 : sur le dossier quitté, pas en haut de la liste
     if (depth && --depth < parents.size()) {
         at = parents[depth];
+    }
+    if (instance->in_subfolder()) { // le dossier au-dessus en est un aussi : son nom long
+        std::array<char, filename_defs::filename_buffer_size> name;
+        get_LFN(name.data(), name.size(), dir.data());
+        print_info::part_name(name.data(), true, false, folder, ui::why::notice_columns);
     }
     instance->change_dir(at);
 }

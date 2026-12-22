@@ -278,6 +278,7 @@ private:
     static int first; ///< rang de la carte en haut à gauche (début de rangée)
     static std::array<Place, 4> parents; ///< NAV-8 : la place dans chaque dossier parent ; plus bas, le haut du dossier
     static uint8_t depth; ///< dossiers sous la racine de la clé
+    static std::array<char, 40> folder; ///< nom du sous-dossier ouvert, pour le titre
 };
 
 /// Vignette d'« Avant l'impression » (fenêtre directe, peinte après le flux de la page, qui a peint sa case et son

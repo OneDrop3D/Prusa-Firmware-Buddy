@@ -9,6 +9,7 @@
 #include <gui/od3d/page_mmu_rub_od3d.hpp>
 #include <gui/od3d/page_mmu_speed_od3d.hpp>
 #include <gui/od3d/page_mmu_usb_od3d.hpp>
+#include <gui/od3d/page_panels_od3d.hpp>
 #include <gui/od3d/page_spool_calib_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
@@ -195,6 +196,33 @@ MmuUsbModel example_usb(bool front, bool writing) {
     return m;
 }
 
+// ---- Moteurs du MMU (les textes de screen_mmu_od3d.cpp) ----
+
+/// blocked : la note qui dit pourquoi la poulie et le sélecteur sont gris ; nullptr : au repos, ou nettoyage
+PanelsModel example_motors(bool cleaning, const char *blocked = nullptr) {
+    PanelsModel m { .chrome = chrome_of(ui::tr(N_("MMU motors"))) };
+    static constexpr const char *numbers[] = { "1", "2", "3", "4", "5" };
+    const bool on = !cleaning && !blocked;
+    m.panel[0] = { .title = on ? ui::tr(N_("Pulley (pushes the filament)")) : ui::tr(N_("Pulley")), .columns = 3, .cells = 3 };
+    m.panel[0].note = blocked ? ui::tr(blocked) : ui::raw(cleaning ? "tourne : brossez-la (arr\xC3\xAAt dans 42 s)" : "sur l'emplacement 2");
+    m.panel[0].cell[0] = { .label = ui::tr(N_("Back 10 mm")), .enabled = on, .first = 0 };
+    m.panel[0].cell[1] = { .label = ui::tr(N_("Forward 10 mm")), .enabled = on, .first = 1 };
+    m.panel[0].cell[2] = { .label = cleaning ? ui::tr(N_("Stop cleaning")) : ui::tr(N_("Clean")), .look = cleaning ? ui::Look::danger : ui::Look::raised, .enabled = !blocked, .first = 2 };
+    m.panel[1] = { .title = ui::tr(N_("Selector (picks the spool)")), .note = ui::raw("position : 2"), .columns = 6, .cells = 6 };
+    m.panel[2] = { .title = ui::tr(N_("Pressure roller (idler)")), .note = on ? ui::raw("sur 2, libre dans 97 s") : ui::tr(N_("free")), .columns = 6, .cells = 6 };
+    for (uint8_t i = 0; i < 6; ++i) {
+        PanelsModel::Cell &sel = m.panel[1].cell[i], &idl = m.panel[2].cell[i];
+        sel = { .label = i < 5 ? ui::raw(numbers[i]) : ui::tr(N_("Park")), .spool = { i == 1 ? std::optional(Color::from_raw(0xEDEDED)) : std::nullopt, 80 }, .has_spool = i < 5, .look = i == 1 ? ui::Look::selected : ui::Look::raised, .enabled = on, .first = i }; // style: teinte de bobine d'exemple
+        idl = { .label = i ? ui::raw(numbers[i - 1]) : ui::tr(N_("Free")), .look = i == (on ? 2 : 0) ? ui::Look::selected : ui::Look::raised, .enabled = !cleaning, .first = i };
+    }
+    m.chrome.focus = cleaning ? panels::tag(0, 2) : blocked ? panels::tag(2, 3) : panels::tag(1, 2);
+    return m;
+}
+
+void motors_page(ui::Canvas &c, const PanelsModel &m) {
+    whole(c, m, draw_panels);
+}
+
 void speed_page(ui::Canvas &c, const MmuSpeedModel &m) {
     whole(c, m, draw_mmu_speed);
 }
@@ -206,6 +234,9 @@ void usb_page(ui::Canvas &c, const MmuUsbModel &m) {
 } // namespace
 
 TEST_CASE("od3d banc: workshop measures (T106)") {
+    banc::page("mmu-moteurs", motors_page, example_motors(false));
+    banc::page("mmu-moteurs-nettoyage", motors_page, example_motors(true));
+    banc::page("mmu-moteurs-filament", motors_page, example_motors(false, N_("filament inside: unload it first")));
     banc::page("vitesse-poulie", speed_page, example_speed(false));
     banc::page("vitesse-poulie-mesure", speed_page, example_speed(true));
     banc::page("frottement-avant", rub_page, example_rub(MmuRubModel::View::before));

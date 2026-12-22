@@ -134,8 +134,7 @@ private:
     uint32_t engaged_ms = 0; ///< moment de la dernière commande « serrer »
     int16_t seconds_left = -1; ///< compte à rebours affiché, -1 sans
     bool pulley_supported = false; ///< le firmware du MMU connecté a le registre 0x24 (F12)
-    bool mmu_testing = false; ///< un test du MMU tourne : tout est grisé (T188, relecture B3)
-    bool printer_busy = false; ///< occupée depuis plus d'1 s, hors test du MMU : la note le dit (N1)
+    const char *blocked = nullptr; ///< pourquoi les moteurs sont gris et quoi faire (N_, dans la note de la poulie)
     uint32_t free_ms = 0; ///< dernier moment où l'imprimante était libre, ou en test du MMU (N1)
     bool cleaning = false; ///< « Nettoyer » envoyé par cet écran, pas encore arrêté
     uint32_t cleaning_ms = 0; ///< moment du lancement du nettoyage

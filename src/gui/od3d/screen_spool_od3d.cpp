@@ -657,7 +657,7 @@ void ScreenSpoolUsage::edit(uint8_t tag) {
     }
     case UsageTag::tag_full:
         // Un toucher à côté perdait le poids suivi, sans retour
-        if (usage && usage->remaining_g < usage->net_g && confirm(_("Set back to 100%?\nThe weight counted so far is lost."), style::Tone::danger)) {
+        if (usage && usage->remaining_g < usage->net_g && confirm(_("Set back to 100%?\nThe weight counted so far is lost."), style::Tone::danger, ui::tr(N_("Set back to 100%")), ui::tr(N_("Cancel")))) {
             spool_usage::set_remaining(slot, usage->net_g);
         }
         break;

@@ -89,10 +89,8 @@ void ValueEditor::windowEvent(window_t *sender, GUI_event_t event, void *param) 
     switch (event) {
     case GUI_event_t::LOOP: {
         const auto finger = finger_on(this);
-        uint8_t pressed = ui::no_focus;
-        for (uint8_t i = 0; finger && i < value_sheet::key_count; ++i) {
-            pressed = value_sheet::key(i).Contain(*finger) ? i : pressed;
-        }
+        const uint8_t key = finger ? value_sheet::key_at(*finger) : uint8_t(value_sheet::key_count);
+        const uint8_t pressed = key < value_sheet::key_count ? key : ui::no_focus;
         if (const uint8_t was = std::exchange(model.pressed, pressed); was != pressed) {
             for (const uint8_t i : { was, pressed }) {
                 mark(i < value_sheet::key_count ? value_sheet::key(i) : Rect16()); // vide : rien
@@ -113,18 +111,19 @@ void ValueEditor::windowEvent(window_t *sender, GUI_event_t event, void *param) 
         return;
     case GUI_event_t::TOUCH_CLICK: {
         const point_ui16_t at = event_conversion_union { .pvoid = param }.point;
-        if (value_sheet::minus().Contain(at)) {
+        const uint8_t key = value_sheet::key_at(at);
+        if (key == value_sheet::key_minus) {
             step(-1);
-        } else if (value_sheet::plus().Contain(at)) {
+        } else if (key == value_sheet::key_plus) {
             step(1);
         } else if (value_sheet::track().Contain(at)) {
             const Rect16 bar = value_sheet::bar();
             const float f = std::clamp((at.x - bar.Left()) / float(bar.Width()), 0.0f, 1.0f);
             set(config.min_value + f * (config.max_value - config.min_value));
-        } else if (value_sheet::ok().Contain(at)) {
+        } else if (key == value_sheet::key_ok) {
             accepted = true;
             close_dialog();
-        } else if (value_sheet::cancel().Contain(at)) {
+        } else if (key == value_sheet::key_cancel) {
             close_dialog();
         } else {
             break; // au-dessus de la feuille : Annuler (ui::Sheet)

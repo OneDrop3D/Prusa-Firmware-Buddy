@@ -9,6 +9,7 @@
 #include "style_od3d.hpp"
 #include "ui_od3d.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 
@@ -68,6 +69,21 @@ namespace value_sheet {
             : i == key_ok                               ? ok()
                                                         : cancel();
     }
+    /// La touche sous at, ou la plus proche à 1 mm (6 px) comme les autres cibles (Targets::touched) ; key_count : aucune.
+    /// La barre passe avant : un toucher sur elle reste le sien (audit du 22/12, n° 145)
+    constexpr uint8_t key_at(point_ui16_t at) {
+        uint8_t found = key_count;
+        for (int i = 0, best = 7; i < key_count && !track().Contain(at); ++i) {
+            const Rect16 r = key(uint8_t(i));
+            const int d = std::max({ r.Left() - at.x, at.x - r.Right(), r.Top() - at.y, at.y - r.Bottom(), 0 });
+            if (d < best) {
+                best = d;
+                found = uint8_t(i);
+            }
+        }
+        return found;
+    }
+    static_assert(key_at({ uint16_t(minus().Left() - 3), uint16_t(minus().Top()) }) == key_minus && key_at({ uint16_t(minus().Left() - 9), uint16_t(minus().Top()) }) == key_count);
 } // namespace value_sheet
 
 /// La feuille entière (la page dessous est peinte par ui::Sheet) : corps, titre, touches, valeur, barre, boutons

@@ -163,6 +163,7 @@ void save(uint32_t key, const print_info::FileInfo &info, AbstractByteReader *im
 }
 
 void forget_all() {
+    recent = {}; // audit du 22/12, n° 80 : les dernières vues partent aussi
     while (drop_one("")) {
     }
     files = -1; // recompté à la prochaine écriture

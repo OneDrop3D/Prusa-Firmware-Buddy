@@ -58,7 +58,8 @@ void accelerometer_removed() {
 }
 
 bool accelerometer_off_nozzle() {
-    if (accel::maybe_on_nozzle() && confirm(_("Is the accelerometer removed from the nozzle? It must not heat, print or touch the bed with it."), style::Tone::warning)) {
+    if (accel::maybe_on_nozzle() && confirm(_("Is the accelerometer removed from the nozzle? It must not heat, print or touch the bed with it."), style::Tone::warning,
+            ui::tr(N_("Yes, it's removed")), ui::tr(N_("No, still there")))) {
         accelerometer_removed();
     }
     return !accel::maybe_on_nozzle();

@@ -509,7 +509,8 @@ namespace {
 
     void cancel() {
         if ((flow.stage == Stage::accel_run || flow.stage == Stage::cell_run || flow.stage == Stage::bed_full)
-            && !confirm(_("Stop the calibration series? The current measurement stops and the next ones are not done."), style::Tone::danger)) {
+            && !confirm(_("Stop the calibration series? The current measurement stops and the next ones are not done."), style::Tone::danger,
+                ui::tr(N_("Stop everything")), ui::tr(N_("Keep measuring")))) {
             return;
         }
         flow.cancelled = true;
@@ -1538,7 +1539,7 @@ bool confirm_stop_measure() {
         return true;
     }
     const assistant::Progress p = assistant::progress();
-    if (!confirm(_("Stop this measurement? The assistant goes on with the next one."), style::Tone::danger)) {
+    if (!confirm(_("Stop this measurement? The assistant goes on with the next one."), style::Tone::danger, ui::tr(N_("Stop this one")), ui::tr(N_("Keep measuring")))) {
         return false;
     }
     // CALIB-4 : la mesure a pu finir pendant la question. L'assistant n'arrête que l'étape vue, et seulement si sa mesure

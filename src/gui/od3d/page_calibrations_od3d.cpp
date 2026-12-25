@@ -154,7 +154,8 @@ void draw_expansion(ui::Canvas &c, const ExpansionModel &m) {
     constexpr const char *tick_text[] = { "170\xC2\xB0", "215\xC2\xB0", "260\xC2\xB0" };
     for (size_t i = 0; i < std::size(ticks); ++i) {
         const int16_t x = int16_t(chart.Left() + (ticks[i] - expansion_t0) / (expansion_t1 - expansion_t0) * float(chart.Width() - 1));
-        const Rect16 r(int16_t(x - 2 * style::char_w(style::font_body)), int16_t(chart.Top() + chart.Height()), uint16_t(4 * style::char_w(style::font_body)), lh);
+        const int16_t w = int16_t(text::width(tick_text[i]));
+        const Rect16 r(int16_t(x - w / 2), int16_t(chart.Top() + chart.Height()), uint16_t(w), lh);
         ui::label(c, r, ui::raw(tick_text[i]), style::font_body, style::text_muted, Align_t::Center());
     }
     draw_foot(c, m.foot, m.chrome);

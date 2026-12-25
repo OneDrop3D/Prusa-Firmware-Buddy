@@ -53,9 +53,9 @@ struct TemperaturesModel {
 
 namespace temps {
 
-    inline constexpr Rect16 actions = layout::bottom(style::page, style::h_button_l);
-    inline constexpr Rect16 fans = layout::bottom(layout::above(style::page, style::h_button_l), style::h_button);
-    inline constexpr Rect16 heaters = layout::above(layout::above(style::page, style::h_button_l), style::h_button);
+    inline constexpr Rect16 actions = layout::bottom(style::page, style::h_button);
+    inline constexpr Rect16 fans = layout::bottom(layout::above(style::page, style::h_button), style::h_tile);
+    inline constexpr Rect16 heaters = layout::above(layout::above(style::page, style::h_button), style::h_tile);
 
     /// Les 3 colonnes des cartes, alignées : 2 et 3 un peu plus larges (« Kammerlüfter », « Filtre impr. » entiers à
     /// côté de leur icône)

@@ -733,7 +733,7 @@ void ScreenPrinting::update_info() {
         mark(printing_column());
     }
     if (assign(model.hero, hero) | assign(model.height, height)) {
-        mark(printing_hero());
+        mark(layout::join(printing_hero(false), printing_hero(true)));
     }
     if (assign(model.share, share)) {
         mark(layout::join(printing_state(false), printing_state(true)));

@@ -130,7 +130,7 @@ constexpr void split_name(std::span<char> name, int max) {
 
 /// Les cartes du bas : Fichiers, Températures, Contrôle
 constexpr Rect16 home_bottom(uint8_t i) {
-    return layout::share(layout::bottom(style::page, style::h_tile), { 2, 3, 2 }, i);
+    return layout::share(layout::bottom(style::page, style::h_tile), { 5, 7, 5 }, i);
 }
 
 /// Le contenu : le fond illustré et les cartes (l'en-tête et les onglets sont des fenêtres de l'écran)

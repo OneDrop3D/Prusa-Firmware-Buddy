@@ -255,14 +255,14 @@ constexpr int16_t accessory_w(Accessory a) {
 int16_t percent(Canvas &c, Rect16 r, int value);
 /// Accessoire, son bord gauche en at.x, centré sur at.y
 void accessory(Canvas &c, point_i16_t at, Accessory a, State state);
-/// Marge droite de l'accessoire d'une tuile : le chevron (ses bords sont transparents) à ring du bord, un autre à pad_s
+/// Marge droite de l'accessoire d'une tuile : le chevron (ses bords sont transparents) à gap_s du bord, un autre à pad_s
 constexpr int16_t tile_accessory_margin(Accessory a) {
-    return a == Accessory::chevron ? style::ring : style::pad_s;
+    return a == Accessory::chevron ? style::gap_s : style::pad_s;
 }
-/// Largeur du titre d'une tuile (pas stacked) de corps r : de gap_s après la tuile d'icône jusqu'à ring du bord, ou de
-/// l'accessoire (11 caractères avec un chevron dans un raccourci de l'Atelier de 149 px : « Avance (PA) »)
+/// Largeur du titre d'une tuile (pas stacked) de corps r : de pad_s après la tuile d'icône jusqu'à ring du bord, ou de
+/// l'accessoire (« Avance (PA) » et son chevron tiennent dans un raccourci de l'Atelier de 149 px)
 constexpr int16_t tile_title_w(Rect16 r, Accessory a = Accessory::none) {
-    const int16_t lead = style::pad_s + style::icon_tile + style::gap_s;
+    const int16_t lead = style::pad_s + style::icon_tile + style::pad_s;
     const int16_t aw = accessory_w(a);
     return int16_t(r.Width() - lead - style::ring - (aw ? aw + tile_accessory_margin(a) : 0));
 }

@@ -151,9 +151,9 @@ namespace preview {
     inline constexpr int16_t alert_w(bool opens, bool info) {
         return alert_text(left(), opens, info).Width();
     }
-    /// Option i de la colonne de droite : Vitesse, Plateau, Absorption, Stabilisation
+    /// Option i de la colonne de droite : Vitesse et Plateau (deux lignes), Absorption et Stabilisation (un interrupteur)
     constexpr Rect16 option(uint8_t i) {
-        return layout::row(right(), 4, i, style::gap_s);
+        return layout::share_rows(right(), { 9, 9, 8, 8 }, i, style::gap_s);
     }
     /// Le pied : « Imprimer », la mesure du plateau si elle est proposée, « Associer les couleurs » sauf avec une seule
     /// bobine ; en parts égales
@@ -191,7 +191,7 @@ namespace preview {
     static_assert(summary().Width() >= text::width("38 g \xC2\xB7 12.6 m"), "« 38 g · 12.6 m » à droite de la vignette");
     static_assert(alerts(5).Height() >= alert_h(2), "le pire cas (5 emplacements du MMU, ou 2 colonnes de 4 de l'INDX) laisse encore une alerte de deux lignes");
     static_assert(alerts(1).Height() >= PreviewModel::max_alerts * alert_h(2) && alert_w(true, false) >= 20 * style::char_w(style::font_body), "trois alertes de deux lignes sous une seule bobine");
-    static_assert(option(0).Height() >= style::h_button && option(3).Height() >= style::h_button && option(3).Top() + option(3).Height() <= upper().Top() + upper().Height());
+    static_assert(option(0).Height() >= style::h_button + style::gap_s && option(3).Height() >= style::h_row_min && option(3).Top() + option(3).Height() <= upper().Top() + upper().Height());
     static_assert(print(true, true).Width() >= 2 * style::pad_s + style::icon + text::width("Imprimer"), "« Imprimer » avec son icône");
 } // namespace preview
 

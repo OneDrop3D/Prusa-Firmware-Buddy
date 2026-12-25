@@ -36,11 +36,11 @@ namespace {
 
         if (two_rows) {
             // Deux rangées (INDX, 6 à 8 têtes) : bobine à gauche, « n MATIÈRE » et l'état à droite
-            const point_i16_t at { int16_t(r.Left() + style::pad_s), int16_t(r.Top() + (r.Height() - style::spool_l) / 2) };
+            const point_i16_t at { int16_t(r.Left() + style::gap_s), int16_t(r.Top() + (r.Height() - style::spool_l) / 2) };
             c.spool(at, k.look, style::spool_l, ring);
             const int16_t lh = style::line_h(style::font_body);
-            const Rect16 text = layout::after(r, style::pad_s + style::spool_l, style::pad_s);
-            const Rect16 first(text.Left(), int16_t(r.Top() + r.Height() / 2 - lh), uint16_t(text.Width() - style::gap_s), lh);
+            const Rect16 text = layout::after(r, style::gap_s + style::spool_l, style::gap_chrome);
+            const Rect16 first(text.Left(), int16_t(r.Top() + r.Height() / 2 - lh), uint16_t(text.Width() - style::ring), lh); // « Geladen »
             const int16_t num_w = text::width("0 ");
             ui::label(c, layout::left(first, num_w), number_text, style::font_body, number);
             ui::label(c, layout::after(first, num_w, 0), material, style::font_body, strong);

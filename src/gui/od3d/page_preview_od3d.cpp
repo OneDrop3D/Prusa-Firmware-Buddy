@@ -24,7 +24,10 @@ namespace {
         }
         if (!two_columns) { // la couleur demandée à gauche de la bobine ; deux colonnes (INDX, plus de 5 têtes) : pas la place
             file_dot(c, layout::left(row, style::spool_s), s.file);
-            c.icon({ int16_t(row.Left() + style::spool_s + style::ring), row.Top() }, img::arrow_right_10x16, ui::IconLook::dimmed);
+            // Un chevron fin, tracé : l'icône des listes pesait autant que les bobines
+            const point_i16_t tip { int16_t(row.Left() + style::spool_s + style::dot), int16_t(row.Top() + row.Height() / 2) };
+            c.line({ int16_t(tip.x - style::ring), int16_t(tip.y - style::gap_s) }, tip, style::border_w, style::text_faint);
+            c.line({ int16_t(tip.x - style::ring), int16_t(tip.y + style::gap_s) }, tip, style::border_w, style::text_faint);
             row = layout::after(row, style::spool_s + img::arrow_right_10x16.w, 2 * style::ring);
         }
         c.spool(point_i16_t { row.Left(), int16_t(row.Top() + (row.Height() - style::spool_s) / 2) }, s.look, style::spool_s);
@@ -37,15 +40,33 @@ namespace {
         ui::label(c, grams, s.grams, style::font_body, s.low ? style::tone_text(style::Tone::warning) : style::text_muted, Align_t::RightCenter());
     }
 
-    /// Une option : étiquette au-dessus, valeur dessous, l'étiquette sur toute la largeur ; à droite, un interrupteur sur
-    /// la ligne de la valeur (accessory_on_value) ou un texte sur celle de l'étiquette (« Stabilisation de la buse » et
-    /// « Très rapide » tiennent en entier)
-    void option(ui::Canvas &c, Rect16 r, ui::ValueSpec spec, ui::State st, ui::Accessory toggle, const ui::Text &aside = {}) {
+    /// Un réglage oui/non : le libellé (sa 1re ligne, le reste est l'explication des Réglages) sur deux lignes au plus, et
+    /// l'interrupteur à droite, comme dans une liste
+    void toggle(ui::Canvas &c, Rect16 r, const ui::Text &label, bool on, ui::State st) {
         if (!c.touches(r)) {
             return;
         }
-        spec.accessory = toggle;
-        spec.accessory_on_value = true;
+        const ui::Skin s = ui::skin(ui::Look::card, st, c.ground());
+        ui::body(c, r, s);
+        ui::accessory(c, { int16_t(r.Left() + r.Width() - style::pad - style::toggle_w), int16_t(r.Top() + r.Height() / 2) }, on ? ui::Accessory::toggle_on : ui::Accessory::toggle_off, st);
+        const Rect16 place = layout::after(layout::before(r, style::pad + style::toggle_w, style::pad_s), style::pad, 0);
+        const std::span<const char> full = c.frame().chars(label);
+        const std::string_view text = std::string_view(full.data(), full.size()).substr(0, std::string_view(full.data(), full.size()).find('\n'));
+        const text::Line first = text::next_line(text, 0, place.Width());
+        const bool two = first.next < text.size();
+        const int16_t lh = style::line_h(style::font_body);
+        const Rect16 lines = layout::centered(place, place.Width(), int16_t(two ? 2 * lh : lh));
+        c.text(layout::top(lines, lh), text.substr(0, first.end), style::font_body, s.fg);
+        if (two) {
+            c.text(layout::bottom(lines, lh), text.substr(first.next), style::font_body, s.fg);
+        }
+    }
+
+    /// Une option : étiquette au-dessus, valeur dessous, et un texte à droite de l'étiquette (« Très rapide », « 170 % »)
+    void option(ui::Canvas &c, Rect16 r, const ui::ValueSpec &spec, ui::State st, const ui::Text &aside) {
+        if (!c.touches(r)) {
+            return;
+        }
         const ui::Skin s = ui::skin(spec.look, st, c.ground());
         ui::body(c, r, s);
         const int16_t value_bottom = r.Top() + ui::value_lines(c, r, spec, s);
@@ -126,15 +147,11 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
     }
 
     // Les options de cette impression
-    const ui::Accessory bed = m.bed_soak ? ui::Accessory::toggle_on : ui::Accessory::toggle_off;
-    const ui::Accessory nozzle = m.nozzle_soak ? ui::Accessory::toggle_on : ui::Accessory::toggle_off;
-    // Les quatre options sans icône : avec une, « Absorption du plateau » (21 caractères) ne tiendrait plus ; la
-    // vitesse seule en avait une et décalait son étiquette
-    option(c, preview::option(0), { .label = ui::tr(N_("Speed")), .value = m.speed }, ui::state(m.chrome.focus, P::tag_speed), ui::Accessory::none, m.speed_percent);
+    option(c, preview::option(0), { .label = ui::tr(N_("Speed")), .value = m.speed }, ui::state(m.chrome.focus, P::tag_speed), m.speed_percent);
     ui::value(c, preview::option(1), { .label = ui::tr(N_("Build plate")), .value = m.plate, .accessory = ui::Accessory::chevron }, ui::state(m.chrome.focus, P::tag_plate, m.can_plate));
     // Les titres des mêmes réglages dans Réglages › Impression : seule leur 1re ligne s'affiche
-    option(c, preview::option(2), { .label = ui::tr(N_("Bed heat soak\nOff: faster, uneven 1st layer")) }, ui::state(m.chrome.focus, P::tag_bed), bed); // l'interrupteur seul, comme dans les listes
-    option(c, preview::option(3), { .label = ui::tr(N_("Nozzle settle wait\nOff: no pause at each heat-up")) }, ui::state(m.chrome.focus, P::tag_nozzle), nozzle);
+    toggle(c, preview::option(2), ui::tr(N_("Bed heat soak\nOff: faster, uneven 1st layer")), m.bed_soak, ui::state(m.chrome.focus, P::tag_bed));
+    toggle(c, preview::option(3), ui::tr(N_("Nozzle settle wait\nOff: no pause at each heat-up")), m.nozzle_soak, ui::state(m.chrome.focus, P::tag_nozzle));
 
     // Le pied
     main_button(c, preview::print(m.mesh_offered, m.map_offered), ui::tr(N_("Print now")), m);

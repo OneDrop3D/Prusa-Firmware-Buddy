@@ -103,10 +103,10 @@ namespace shelf {
     constexpr Rect16 slot(bool pick, uint8_t tools, uint8_t i) {
         return layout::spool_cell(cards(pick), tools, style::gap, i < tools ? i : 0);
     }
-    /// Le corps de la carte dans sa place : en bas, ou remonté de ring + line_w si la bobine est chargée
+    /// Le corps de la carte dans sa place : en bas, plus haut de ring + line_w si la bobine est chargée
     constexpr Rect16 card(Rect16 slot, bool loaded) {
         constexpr int16_t lift = style::ring + style::line_w;
-        return Rect16(slot.Left(), slot.Top() + (loaded ? 0 : lift), slot.Width(), slot.Height() - lift);
+        return loaded ? slot : Rect16(slot.Left(), slot.Top() + lift, slot.Width(), slot.Height() - lift);
     }
     /// Choix pour un outil du fichier : les titres et la paire, sous les cartes
     constexpr Rect16 pair() {

@@ -98,9 +98,10 @@ constexpr Rect16 printing_spool() {
 constexpr Rect16 printing_head() {
     return Rect16::fromLTRB(printing_inner().Left(), int16_t(printing_inner().Top() + style::ring), int16_t(printing_spool().Left() - style::gap_s), int16_t(printing_inner().Top() + style::ring + style::line_h(style::font_body)));
 }
-/// Le grand nombre. Les chiffres de font_hero laissent des lignes vides dans leur case : elle mord sur ses voisines
-constexpr Rect16 printing_hero() {
-    return Rect16(printing_inner().Left(), int16_t(printing_inner().Top() + style::pad_s + style::ring), printing_inner().Width(), style::line_h(style::font_hero));
+/// Le grand nombre. Les chiffres de font_hero laissent des lignes vides dans leur case : elle mord sur ses voisines ; sans
+/// rien sous l'état (last), un peu plus bas, à égale distance des deux
+constexpr Rect16 printing_hero(bool last) {
+    return Rect16(printing_inner().Left(), int16_t(printing_inner().Top() + style::pad_s + (last ? style::ring : style::gap_s)), printing_inner().Width(), style::line_h(style::font_hero));
 }
 /// Sous l'état : le stylo, « Retirez la pièce », ou les préréglages prioritaires
 constexpr Rect16 printing_last_line() {

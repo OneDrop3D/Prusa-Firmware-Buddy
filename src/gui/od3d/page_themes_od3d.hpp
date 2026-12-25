@@ -55,7 +55,7 @@ struct ThemesModel {
     uint8_t count = 0;
     int16_t word_w = max_word_w; ///< largeur du plus long mot des noms (grille serrée : la place du texte)
 
-    static constexpr int16_t max_word_w = text::width("Verstappen"); ///< « Schumacher » aussi
+    static constexpr int16_t max_word_w = text::width("Schumacher"); ///< le plus large des noms
     static constexpr int16_t count_w = text::width("12 th\xC3\xA8mes"); ///< « 12 thèmes » sous le nom d'une catégorie : sa ligne tient en entier (TEST-4)
 };
 
@@ -102,7 +102,7 @@ static_assert(themes_word_w("Kimi R\xC3\xA4ikk\xC3\xB6nen") == text::width("R\xC
 inline constexpr int16_t themes_text_h = style::line_h(style::font_title) + style::line_h(style::font_body);
 
 /// Case d'aperçu d'une tuile de thème ou de catégorie (la fenêtre directe de l'écran s'y pose). En grille serrée, le texte
-/// garde la place du plus long mot des noms de la page (word_w, mesuré par l'écran), l'aperçu prend le reste (au moins un tiers)
+/// garde la place du plus long mot des noms de la page (word_w, mesuré par l'écran), l'aperçu prend le reste (au moins un quart)
 constexpr Rect16 themes_preview(Rect16 body, int16_t word_w) {
     const Rect16 inner = layout::inset(body, style::gap_s);
     switch (themes_place(body)) {
@@ -115,7 +115,7 @@ constexpr Rect16 themes_preview(Rect16 body, int16_t word_w) {
     case ThemesPlace::dense:
         break;
     }
-    return layout::left(inner, std::max<int16_t>(inner.Width() / 3, inner.Width() - word_w - style::gap_s));
+    return layout::left(inner, std::max<int16_t>(inner.Width() / 4, inner.Width() - word_w - style::gap_s));
 }
 
 /// Où va le texte d'une tuile à aperçu

@@ -93,8 +93,10 @@ private:
     ui::Zone button_a;
     ui::Zone button_b;
     ui::Zone button_c;
+    ui::Zone turn; ///< « 1/3 »
     TabBar tabs;
 
+    static constexpr size_t running_size = 32; ///< la fin d'info_text pendant la série : « En cours · 54 % »
     std::array<char, 240> info_text {}; ///< les lignes au-dessus des tuiles, ou la consigne (son titre, puis le reste)
     StringViewUtf8Parameters<64> info_params; ///< les textes mis en forme, copiés dans info_text
     uint32_t shown_key = 0xffffffff; ///< ce qui est affiché (étape, températures, avancement) : redessiné s'il change

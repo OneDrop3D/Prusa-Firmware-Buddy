@@ -343,16 +343,15 @@ void draw_pa_lines(ui::Canvas &c, const PaLinesModel &m) {
 // ---- Assistant ----
 
 namespace {
-    void assistant_mark(ui::Canvas &c, Rect16 r, AssistantModel::Mark mark, ui::State st) {
+    /// Le repère d'une case, au bord droit de in
+    void assistant_mark(ui::Canvas &c, Rect16 in, AssistantModel::Mark mark, ui::State st) {
         using Mark = AssistantModel::Mark;
         static_assert(uint8_t(Mark::running) == uint8_t(ui::StepSpec::Mark::current) && uint8_t(Mark::skipped) == uint8_t(ui::StepSpec::Mark::skipped));
-        if (mark == Mark::failed) { // une icône, pas le disque de ui::steps : la couleur seule le distinguait de « en cours »
-            ui::tone_icon(c, r.TopLeft(), style::Tone::danger);
-        } else if (mark == Mark::manual) {
-            ui::accessory(c, point_i16_t { int16_t(r.Left() + r.Width() - ui::accessory_w(ui::Accessory::chevron)), int16_t(r.Top() + r.Height() / 2) }, ui::Accessory::chevron, st);
-        } else if (mark != Mark::none) {
+        if (mark == Mark::manual) {
+            ui::accessory(c, point_i16_t { int16_t(in.Left() + in.Width() - ui::accessory_w(ui::Accessory::chevron)), int16_t(in.Top() + in.Height() / 2) }, ui::Accessory::chevron, st);
+        } else if (mark != Mark::none) { // haut d'une ligne de texte : ui::steps ne dessine rien dans moins
             const ui::StepSpec spec { .mark = ui::StepSpec::Mark(mark) };
-            ui::steps(c, r, std::span(&spec, 1));
+            ui::steps(c, layout::centered(layout::right(in, style::icon), style::icon, lh), std::span(&spec, 1));
         }
     }
 
@@ -382,16 +381,35 @@ namespace {
                                                                                                                         : ui::Look::card,
             st, c.ground());
         ui::body(c, r, skin);
-        const Rect16 inner(int16_t(r.Left() + style::pad_s), r.Top(), uint16_t(r.Width() - 2 * style::pad_s), r.Height());
-        assistant_mark(c, layout::centered(layout::right(inner, style::icon), style::icon, style::icon), t.mark, st);
-        const bool two = assistant_two_lines(r) && !t.sub.empty();
-        const Rect16 text = layout::centered(layout::before(inner, style::icon, style::gap_s), assistant_name_w, int16_t(two ? 2 * lh : lh));
+        assistant_mark(c, sides(r), t.mark, st);
+        const Rect16 text = layout::lines(assistant_text(r), 2);
         ui::label(c, layout::top(text, lh), t.name, style::font_body, skin.fg);
-        if (two) {
-            ui::label(c, layout::bottom(text, lh), t.sub, style::font_body, t.checked && !st.disabled ? style::text_soft : skin.fg_soft);
+        ui::label(c, layout::bottom(text, lh), t.sub, style::font_body, t.checked && !st.disabled ? style::text_soft : skin.fg_soft);
+    }
+
+    /// La série en cours, à la place du premier bouton : ses deux lignes sur son avancement, qui se remplit de gauche à droite
+    void assistant_status(ui::Canvas &c, Rect16 r, const MeasureFoot &f) {
+        if (!c.touches(r)) {
+            return;
         }
+        ui::body(c, r, ui::skin(ui::Look::well, {}, c.ground()));
+        c.within(layout::left(r, int16_t(r.Width() * std::max<int>(f.percent, 0) / 100))).round(r, style::radius_for(r.Height()), style::secondary);
+        centred(c, r, f.note, style::text);
     }
 } // namespace
+
+Rect16 assistant_button(const AssistantModel &m, uint8_t i) {
+    constexpr int16_t turn_w = img::arrow_right_10x16.w + text::width("1/3") + 3 * style::pad_s;
+    if (i == assistant_turn) {
+        return layout::right(layout::footer, turn_w);
+    }
+    const uint8_t has = foot_has(m.foot);
+    if (m.pages == 1 || m.wide) {
+        return foot_button(i, has);
+    }
+    constexpr Rect16 room = layout::before(layout::footer, turn_w);
+    return has == all_buttons ? layout::share(room, { 15, 15, 13 }, i) : foot_button(i, has, room); // « Tout démarrer », « Sauter ce test » : une ligne
+}
 
 void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
     c.background(ui::Ground::page);
@@ -406,19 +424,28 @@ void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
         ui::paragraph(c, layout::top(text, title_h), m.title, style::font_title, m.tone == style::Tone::neutral ? style::text_strong : style::tone_text(m.tone), m.title_lines);
         assistant_steps(c, text.Left(), int16_t(text.Top() + title_h + style::gap), m.info, true);
     } else {
-        // Toute la largeur : 51 caractères par ligne
-        ui::paragraph(c, layout::top(style::page, int16_t(m.info_lines * lh)), m.info, style::font_body, style::text_strong, m.info_lines, Align_t::LeftCenter(), style::text_soft);
+        const Rect16 lines = layout::top(style::page, int16_t(assistant_info_lines(m.pages) * lh));
+        const std::span<const char> words = c.frame().chars(m.info);
+        const uint8_t n = ui::line_count({ words.data(), words.size() }, lines.Width());
+        ui::paragraph(c, layout::lines(lines, std::min(n, assistant_info_lines(m.pages))), m.info, style::font_body, style::text_strong, UINT8_MAX, Align_t::LeftCenter(), style::text_soft);
+        for (uint8_t i = 0; i < std::min<uint8_t>(m.tile_count, AssistantModel::cells); ++i) {
+            assistant_case(c, assistant_tile(i, m.tile_count, m.pages), m.tiles[i], ui::state(m.chrome.focus, uint8_t(tag_body + i), m.tiles[i].mark != AssistantModel::Mark::none));
+        }
         if (m.pages > 1) {
             static constexpr const char *turn[] = { "1/3", "2/3", "3/3" }; // le nombre de pages : static_assert de l'écran
-            ui::button(c, assistant_tile(assistant_turn, m.info_lines, m.rows),
-                { .label = ui::raw(turn[std::min<size_t>(m.page, std::size(turn) - 1)]), .icon = m.page + 1 == m.pages ? &img::arrow_left_16x16 : &img::arrow_right_10x16, .look = ui::Look::raised },
-                ui::state(m.chrome.focus, tag_body + assistant_turn));
-        }
-        for (uint8_t i = 0; i < std::min<uint8_t>(m.tile_count, AssistantModel::cells); ++i) {
-            assistant_case(c, assistant_tile(i, m.info_lines, m.rows), m.tiles[i], ui::state(m.chrome.focus, uint8_t(tag_body + i), m.tiles[i].mark != AssistantModel::Mark::none));
+            ui::button(c, assistant_button(m, assistant_turn),
+                { .label = ui::raw(turn[std::min<size_t>(m.page, std::size(turn) - 1)]), .icon = m.page + 1 == m.pages ? &img::arrow_left_10x16 : &img::arrow_right_10x16, .look = ui::Look::raised },
+                ui::state(m.chrome.focus, tag_body + AssistantModel::cells));
         }
     }
-    foot_buttons(c, m.foot, m.chrome.focus);
+    if (m.foot.busy) {
+        assistant_status(c, assistant_button(m, 0), m.foot);
+    }
+    for (uint8_t i = 0; i < m.foot.buttons.size(); ++i) {
+        if (!m.foot.buttons[i].label.empty()) {
+            ui::button(c, assistant_button(m, i), m.foot.buttons[i], ui::state(m.chrome.focus, uint8_t(tag_foot + i), m.foot.enabled & (1u << i)));
+        }
+    }
 }
 
 } // namespace od3d

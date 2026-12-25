@@ -1,7 +1,7 @@
 /// @file
 #include "screen_calib_assistant_od3d.hpp"
 #include "confirm_od3d.hpp"
-#include "accelerometer_guide_od3d.hpp" // enable_button
+#include "accelerometer_guide_od3d.hpp"
 #include "assistant_flow_od3d.hpp"
 #include "gesture_od3d.hpp"
 
@@ -84,6 +84,7 @@ namespace {
     constexpr uint8_t tag_a = tag_foot;
     constexpr uint8_t tag_b = tag_foot + 1;
     constexpr uint8_t tag_c = tag_foot + 2;
+    constexpr uint8_t tag_turn = tag_body + AssistantModel::cells;
 
     /// NAV-20 : comme le guide du stylo (C5), les boutons du pied ne répondent qu'au bout de ce temps après un changement
     /// d'étape : « C'est fait » (chaussette retirée) puis « Continuer » au même endroit, un double appui validait les deux
@@ -225,7 +226,7 @@ namespace {
     }
 
     /// Le nom en clair d'une tuile (les mêmes mots que le menu), et dessous le terme de Prusa ou à quoi il sert :
-    /// assistant_name_w points chacun, dans toutes les langues
+    /// chacun tient dans assistant_text(), dans toutes les langues (le banc d'images le vérifie)
     struct Naming {
         const char *title;
         const char *sub;
@@ -1508,30 +1509,22 @@ namespace {
         w.add(format, int(l.a), int(l.b), int(l.c));
     }
 
-    /// Pendant la série (retour du 23/11 : « voir plus en détail ce que l'imprimante fait ») : l'étape et son
-    /// avancement, puis ce que fait l'imprimante en clair, remplacé par la valeur mesurée dès qu'elle existe
+    /// Pendant la série (retour du 23/11 : « voir plus en détail ce que l'imprimante fait ») : l'étape et le temps qui reste,
+    /// '\0', puis ce que fait l'imprimante en clair, remplacé par la valeur mesurée dès qu'elle existe
     void build_running(const assistant::Progress &p, Writer &w) {
-        // « Test 3 sur 8, bobine 2 · 54 % · reste ~12 min » (le nom est sur sa tuile), puis la phrase ou la valeur, puis ce
+        // « Test 3 sur 8 », « reste ~12 min » (son nom et son avancement sont sur sa tuile), puis la phrase ou la valeur, puis ce
         // qu'on attend de vous s'il y a la place (CALIB-10, audit du 22/12, n° 97)
         char format[48];
         _("Test %d of %d").copyToRAM(format, sizeof(format));
         w.add(format, p.index + 1, int(p.count));
-        if (calib_registry::entry(p.step.test).needs & (calib_registry::filament | calib_registry::one_spool)) {
-            _("spool %d").copyToRAM(format, sizeof(format));
-            w.add(", ");
-            w.add(format, p.step.slot + 1);
-        }
-        if (const auto percent = step_percent(p.step)) {
-            w.add(" \xC2\xB7 %d %%", int(*percent));
-        }
         // Temps restant : les étapes de cette série, puis les tests pas encore lancés (série « Chauffe » après l'accéléromètre)
         const unsigned left = assistant::remaining_minutes() + calib_registry::minutes(flow.mask & ~flow.started, assistant::context(), redo_tests());
         if (left > 0) {
             _("~%d min left").copyToRAM(format, sizeof(format));
-            w.add(" \xC2\xB7 ");
+            w.add("\n");
             w.add(format, int(left));
         }
-        w.add("\n");
+        w.add("%c", '\0');
         char wizard[32];
         prusa_live(wizard, sizeof(wizard)); // input shaper, phase stepping : l'assistant de Prusa
         if (flow.skip_index == p.index && flow.skip_runs == p.runs) {
@@ -1544,6 +1537,11 @@ namespace {
             add_line(w, l);
         } else {
             w.text(N_("You may leave: the progress stays at the top."));
+        }
+        if (calib_registry::entry(p.step.test).needs & calib_registry::filament) {
+            _("spool %d").copyToRAM(format, sizeof(format));
+            w.add(" \xC2\xB7 ");
+            w.add(format, p.step.slot + 1);
         }
         w.add("\n");
         w.text(attachable && flow.stage == Stage::accel_run ? N_("Stay close: the accelerometer comes off after this.") : N_("Nothing for you to do for now."));
@@ -1662,10 +1660,11 @@ template <size_t... I>
 ScreenCalibAssistant::ScreenCalibAssistant(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<AssistantModel, draw_assistant>, &model, &model.chrome, style::page_area)
     , header(this, _("Calibration"), true, leave)
-    , tiles { ui::Zone(this, assistant_tile(I), uint8_t(tag_body + I))... }
+    , tiles { ui::Zone(this, assistant_tile(I, AssistantModel::cells, 1), uint8_t(tag_body + I))... }
     , button_a(this, foot_button(0), tag_a)
     , button_b(this, foot_button(1), tag_b)
     , button_c(this, foot_button(2), tag_c)
+    , turn(this, assistant_button(model, assistant_turn), tag_turn)
     , tabs(this, section_tab())
     , busy_ms(ticks_ms()) {
     ClrMenuTimeoutClose(); // l'assistant attend l'utilisateur ou une longue série
@@ -1795,13 +1794,13 @@ void ScreenCalibAssistant::show() {
     const calib_registry::Context ctx = assistant::context();
     const auto records = assistant::records();
 
-    // Une ligne au-dessus des tuiles pour la proposition, la série et le bilan ; les consignes, sur toute la hauteur
+    // Une ou deux lignes au-dessus des tuiles pour la proposition, la série et le bilan ; les consignes, sur toute la hauteur
     const bool wide = !(flow.stage == Stage::idle || flow.stage == Stage::propose || flow.stage == Stage::accel_run || flow.stage == Stage::cell_run
         || flow.stage == Stage::summary);
     const size_t shown = map_tiles(ctx);
     const bool series = flow.stage == Stage::accel_run || flow.stage == Stage::cell_run;
-    const uint8_t rows = assistant_rows(shown), lines = wide ? model.info_lines : assistant_info_lines(rows, series);
-    const uint8_t per_page = assistant_per_page(shown), pages = assistant_pages(shown);
+    constexpr uint8_t per_page = AssistantModel::cells;
+    const uint8_t pages = assistant_pages(shown);
     if (const uint16_t step = uint16_t(p.runs << 8 | p.index); series && p.running && step != followed) {
         followed = step; // une étape commence : sa page, une fois (on peut en regarder une autre ensuite)
         for (size_t i = 0; i < shown; ++i) {
@@ -1820,38 +1819,43 @@ void ScreenCalibAssistant::show() {
     }
     flow.page = std::min<uint8_t>(flow.page, pages - 1);
     const size_t first = size_t(flow.page) * per_page;
-    if (wide != model.wide || shown != tests_shown || lines != model.info_lines || flow.page != shown_page) {
+    if (wide != model.wide || shown != tests_shown || flow.page != shown_page) {
         model.wide = wide;
-        model.rows = rows;
         tests_shown = shown;
         shown_page = flow.page;
-        model.info_lines = lines;
         model.tile_count = uint8_t(std::min<size_t>(shown - first, per_page));
         model.page = flow.page;
         model.pages = pages;
+        turn.set_visible(!wide && pages > 1);
         for (uint8_t i = 0; i < AssistantModel::cells; ++i) {
-            const bool turn = pages > 1 && i == assistant_turn;
-            tiles[i].set_visible(!wide && (turn || i < model.tile_count));
-            tiles[i].move(assistant_tile(i, wide ? 1 : lines, rows));
-            if (turn) {
-                tiles[i].enable(true);
-            }
+            tiles[i].set_visible(!wide && i < model.tile_count);
+            tiles[i].move(assistant_tile(i, model.tile_count, pages));
         }
         if (const window_t *focused = get_focused_child_window(); !wide && pages > 1 && focused && !focused->IsVisible()) {
-            tiles[assistant_turn].SetFocus(); // la case ciblée n'existe pas sur cette page
+            turn.SetFocus(); // la case ciblée n'existe pas sur cette page
         }
         mark(style::page); // tout le contenu d'un flux
     }
 
-    // Tuiles
+    // Tuiles ; celle du test en cours dit où il en est : « En cours · 54 % », à la fin d'info_text
+    const auto percent = series && p.running ? step_percent(p.step) : std::nullopt;
+    const std::span<char> words = series ? std::span<char>(info_text).first(info_text.size() - running_size) : std::span<char>(info_text);
+    char *const running_text = info_text.data() + words.size();
     for (size_t i = 0; i < model.tile_count; ++i) {
         const Entry &e = entries[tile_entry[first + i]];
         const TileView v = tile_view(e, ctx, records[size_t(e.test)], p);
         const Naming n = naming(e.test);
-        const AssistantModel::Tile tile { .name = ui::tr(n.title), .sub = ui::tr(v.sub ? v.sub : n.sub), .mark = v.mark, .checked = v.checked };
-        if (!(tile == model.tiles[i])) {
+        AssistantModel::Tile tile { .name = ui::tr(n.title), .sub = ui::tr(v.sub ? v.sub : n.sub), .mark = v.mark, .checked = v.checked };
+        const bool counted = v.mark == Mark::running && percent;
+        if (counted) {
+            Writer w(std::span<char>(running_text, running_size));
+            w.text(v.sub);
+            w.add(" \xC2\xB7 %d %%", int(*percent));
+            tile.sub = ui::raw(running_text);
+        }
+        if (counted || !(tile == model.tiles[i])) {
             model.tiles[i] = tile;
-            mark(assistant_tile(uint8_t(i), model.info_lines, rows));
+            mark(assistant_tile(uint8_t(i), model.tile_count, pages));
         }
         tiles[i].enable(v.active, !calib_registry::applicable(e, ctx) ? ui::why::not_needed : flow.stage == Stage::summary ? ui::why::other
                                                                                                                            : ui::why::details_later);
@@ -1932,7 +1936,7 @@ void ScreenCalibAssistant::show() {
         } else if (!p.running) {
             text = _("Starting...");
         } else {
-            Writer w(info_text); // la page le lit jusqu'au prochain show()
+            Writer w(words); // la page le lit jusqu'au prochain show()
             build_running(p, w);
             in_place = true;
         }
@@ -1980,7 +1984,8 @@ void ScreenCalibAssistant::show() {
     }
     }
     if (!in_place) {
-        text.copyToRAM(info_text.data(), info_text.size());
+        const size_t n = text.copyToRAM(words.data(), words.size() - 1);
+        words[n + 1] = '\0'; // « Démarrage... » : rien au-dessus des tuiles
     }
     if (char *const body = wide ? std::strchr(info_text.data(), '\n') : nullptr) {
         *body = '\0'; // le titre et le reste : deux textes dans le même tampon
@@ -1990,15 +1995,22 @@ void ScreenCalibAssistant::show() {
         model.tone = flow.stage == Stage::bed_full || (flow.stage == Stage::attach && (flow.mount_failed || flow.check_failed || !attachable)) ? style::Tone::warning : style::Tone::neutral;
         mark(layout::body(0));
     } else {
-        char *end = info_text.data(); // les lignes de trop (quatre rangées de cases) : retirées, pas « ... »
-        for (uint8_t line = 0; end && line < model.info_lines; ++line) {
+        // Pendant la série, d'abord l'étape et le temps qui reste, dans le pied, sur l'avancement de toute la série
+        char *const info = info_text.data() + (series ? std::strlen(info_text.data()) + 1 : 0);
+        model.foot.note = ui::raw(info_text.data());
+        model.foot.percent = p.running && p.count ? int8_t((p.index * 100 + percent.value_or(0)) / p.count) : int8_t(-1);
+        char *end = info; // les lignes de trop (plusieurs pages) : retirées, pas « ... »
+        for (uint8_t line = 0; end && line < assistant_info_lines(pages); ++line) {
             end = std::strchr(end + (line ? 1 : 0), '\n');
         }
         if (end) {
             *end = '\0';
         }
-        model.info = ui::raw(info_text.data());
-        mark(layout::top(style::page, model.info_lines * style::line_h(style::font_body)));
+        model.info = ui::raw(info);
+        mark(layout::top(style::page, assistant_info_lines(pages) * style::line_h(style::font_body)));
+        if (series) {
+            mark(assistant_button(model, 0));
+        }
     }
 
     // Boutons (nullptr : caché)
@@ -2074,21 +2086,25 @@ void ScreenCalibAssistant::show() {
         for (uint8_t i = 0; i < std::size(labels); ++i) {
             model.foot.buttons[i] = labels[i] ? ui::ButtonSpec { .label = ui::tr(labels[i]), .look = looks[i] } : ui::ButtonSpec {};
             zones[i]->set_visible(labels[i] != nullptr);
-            mark(foot_button(i));
         }
+        mark(layout::footer);
     }
-    const bool run = flow.stage == Stage::accel_run || flow.stage == Stage::cell_run;
+    model.foot.busy = series;
+    for (uint8_t i = 0; i < std::size(zones); ++i) {
+        zones[i]->move(assistant_button(model, i)); // la place dépend des boutons présents, et de « 1/3 »
+    }
     const bool enabled[] = {
         s.a && s.a_enabled,
-        run ? (!flow.cancelled && p.running && assistant::can_skip() && (flow.skip_index != p.index || flow.skip_runs != p.runs)) : (s.b && s.b_enabled),
-        s.c_enabled && !(flow.cancelled && run),
+        series ? (!flow.cancelled && p.running && assistant::can_skip() && (flow.skip_index != p.index || flow.skip_runs != p.runs)) : (s.b && s.b_enabled),
+        s.c_enabled && !(flow.cancelled && series),
     };
     const char *const why = printing                                ? ui::why::printing
         : flow.stage == Stage::idle || flow.stage == Stage::propose ? ui::why::choose_test
         : flow.stage == Stage::cooling && !cold()                   ? ui::why::nozzle_hot
                                                                     : ui::why::busy;
     for (uint8_t i = 0; i < std::size(enabled); ++i) {
-        enable_button(*this, model.foot, *zones[i], i, enabled[i], why);
+        zones[i]->enable(enabled[i], why); // marque sa place si elle change
+        model.foot.enabled = uint8_t(enabled[i] ? model.foot.enabled | 1u << i : model.foot.enabled & ~(1u << i));
     }
     // La molette part du bouton utile de l'étape (au bilan, « Fermer » : « Refaire les échecs » fait bouger la machine) ; « Continuer » le reprend dès qu'il devient possible. NAV-2 : pas à la
     // proposition, où « Démarrer » suit les tests cochés : cocher ou décocher laisse la molette sur sa tuile (un bouton
@@ -2096,7 +2112,7 @@ void ScreenCalibAssistant::show() {
     const bool follow_a = flow.stage != Stage::idle && flow.stage != Stage::propose && flow.stage != Stage::summary;
     if (const uint8_t want = uint8_t(buttons_stage ^ (follow_a && s.a && s.a_enabled ? 0x40 : 0)); focus_stage != want) {
         focus_stage = want;
-        (s.a && s.a_enabled && flow.stage != Stage::summary ? button_a : (!run && s.b && s.b_enabled && flow.stage == Stage::propose ? button_b : (s.c ? button_c : button_b))).SetFocus();
+        (s.a && s.a_enabled && flow.stage != Stage::summary ? button_a : (!series && s.b && s.b_enabled && flow.stage == Stage::propose ? button_b : (s.c ? button_c : button_b))).SetFocus();
     }
 }
 
@@ -2112,12 +2128,12 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
     if (tag < tag_body && ticks_ms() - stage_shown_ms < foot_guard_ms) { // les boutons du pied (tag_foot + colonne)
         return; // NAV-20 : étape nouvelle depuis moins de 400 ms : un second appui à l'aveugle ne la valide pas
     }
-    if (tag == tag_body + assistant_turn && model.pages > 1) {
+    if (tag == tag_turn) {
         turn_page(1);
         return;
     }
     if (tag >= tag_body && tag - tag_body < model.tile_count) {
-        const Entry &e = entries[tile_entry[size_t(flow.page) * assistant_per_page(tests_shown) + (tag - tag_body)]];
+        const Entry &e = entries[tile_entry[size_t(flow.page) * AssistantModel::cells + (tag - tag_body)]];
         if (!e.automatic) {
 #if HAS_LOADCELL() && HAS_MMU2() // INDX : aucun test à la main (tous de la série « Chauffe »)
             // Tests à la main : l'écran de la mesure, lancée par l'utilisateur (accélération du filament N-04, avec la

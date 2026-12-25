@@ -421,7 +421,7 @@ std::string said(const char *msgid, Args... args) {
 /// Les tests de l'écran, dans son ordre ; quick : la calibration rapide (les cinq essentielles). marks : une lettre par test
 /// (- sans objet, o à faire, O coché, r en cours, k fait, K fait et coché, x échoué, s sauté, m à la main) ; result : la 2e ligne
 /// dit où il en est
-AssistantModel assistant(bool quick, const char *marks, std::string info, bool series = false, bool result = false, uint8_t page = 0) {
+AssistantModel assistant(bool quick, const char *marks, std::string info, bool result = false, uint8_t page = 0) {
     struct T {
         const char *name, *sub;
         bool essential;
@@ -441,16 +441,18 @@ AssistantModel assistant(bool quick, const char *marks, std::string info, bool s
         }
         const char k = marks[all.size()];
         const Mark mark = k == 'o' || k == 'O' ? Mark::todo : k == 'r' ? Mark::running : k == 'k' || k == 'K' ? Mark::done : k == 'x' ? Mark::failed : k == 's' ? Mark::skipped : k == 'm' ? Mark::manual : Mark::none;
-        const char *const state = k == 'o' ? N_("Coming next") : k == 'r' ? N_("In progress") : k == 'k' ? N_("Passed") : k == 'x' ? N_("Failed: see why") : k == 's' ? N_("Skipped") : t.sub;
-        all.push_back({ ui::tr(t.name), ui::tr(k == '-' ? N_("Not needed here") : result ? state : t.sub), mark, k == 'O' || k == 'K' });
+        const char *const state = k == 'o' ? N_("Coming next") : k == 'r' ? keep(said(N_("In progress")) + " \xC2\xB7 54 %") : k == 'k' ? N_("Passed") : k == 'x' ? N_("Failed: see why") : k == 's' ? N_("Skipped") : t.sub;
+        const char *const sub = k == '-' ? N_("Not needed here") : result ? state : t.sub;
+        for (const char *words : { t.name, t.sub, state }) {
+            CHECK(text::width(said(words)) <= assistant_text(assistant_tile(0, AssistantModel::cells, 1)).Width());
+        }
+        all.push_back({ ui::tr(t.name), k == 'r' ? ui::raw(sub) : ui::tr(sub), mark, k == 'O' || k == 'K' });
     }
-    m.rows = assistant_rows(all.size());
-    m.info_lines = assistant_info_lines(m.rows, series);
-    m.info = ui::raw(keep(info, m.info_lines, style::page.Width()));
     m.page = page;
     m.pages = assistant_pages(all.size());
-    const size_t first = page * assistant_per_page(all.size());
-    m.tile_count = uint8_t(std::min<size_t>(all.size() - first, assistant_per_page(all.size())));
+    m.info = ui::raw(keep(info, assistant_info_lines(m.pages), style::page.Width()));
+    const size_t first = page * AssistantModel::cells;
+    m.tile_count = uint8_t(std::min<size_t>(all.size() - first, AssistantModel::cells));
     std::copy_n(all.begin() + first, m.tile_count, m.tiles.begin());
     return m;
 }
@@ -485,6 +487,13 @@ void foot(AssistantModel &m, const char *a, const char *b, const char *c, ui::Lo
     }
 }
 
+/// La série en cours, dans le pied
+void status(AssistantModel &m, int step, int count, int8_t percent, int minutes) {
+    m.foot.note = ui::raw(keep(said(N_("Test %d of %d"), step, count) + "\n" + said(N_("~%d min left"), minutes)));
+    m.foot.busy = true;
+    m.foot.percent = percent;
+}
+
 void assistants() {
     const auto draw = show<AssistantModel, draw_assistant>;
     const std::string dot = " \xC2\xB7 ";
@@ -499,24 +508,26 @@ void assistants() {
     foot(m, N_("Start"), nullptr, N_("Close"));
     m.foot.enabled = 0b110;
     draw("calib-assistant-tout-fait", m);
-    m = assistant(true, "kkroo", said(N_("Test %d of %d"), 3, 5) + dot + "54 %" + dot + said(N_("~%d min left"), 18) + "\n" + said(N_("Axis %c: sweep around the resonance"), 'X') + "\n" + said(N_("Stay close: the accelerometer comes off after this.")), true, true);
+    m = assistant(true, "kkroo", said(N_("Axis %c: sweep around the resonance"), 'X') + "\n" + said(N_("Stay close: the accelerometer comes off after this.")), true);
     foot(m, nullptr, N_("Skip this test"), N_("Stop everything"));
+    status(m, 3, 5, 51, 18);
     m.chrome.focus = tag_foot + 2;
     draw("calib-assistant-serie", m);
-    m = assistant(true, "kkkxs", said(N_("Finished.")) + " " + said(N_("Passed: %d"), 3) + dot + said(N_("Failed: %d"), 1) + dot + said(N_("Skipped: %d"), 1) + "\n" + said(N_("Touch a test to see its numbers.")), false, true);
+    m = assistant(true, "kkkxs", said(N_("Finished.")) + " " + said(N_("Passed: %d"), 3) + dot + said(N_("Failed: %d"), 1) + dot + said(N_("Skipped: %d"), 1) + "\n" + said(N_("Touch a test to see its numbers.")), true);
     foot(m, N_("Redo the failed ones"), N_("See the summary"), N_("Close"));
     m.chrome.focus = tag_foot + 2;
     draw("calib-assistant-bilan", m);
     // Toutes les calibrations, par série
     for (uint8_t page = 0; page < 3; ++page) {
-        m = assistant(false, "kkkOOkOkkOOKmkm-", said(N_("Cold: %d, ~%d min \xC2\xB7 Hot: %d, ~%d min"), 3, 7, 3, 40), false, false, page);
+        m = assistant(false, "kkkOOkOkkOOKmkm-", said(N_("Cold: %d, ~%d min \xC2\xB7 Hot: %d, ~%d min"), 3, 7, 3, 40), false, page);
         foot(m, N_("Start all"), N_("Run cold tests"), N_("Run hot tests"), ui::Look::raised);
-        m.chrome.focus = page ? tag_body + assistant_turn : tag_foot;
+        m.chrome.focus = page ? tag_body + AssistantModel::cells : tag_foot;
         const std::string name = "calib-assistant-page-" + std::to_string(page + 1);
         draw(name.c_str(), m);
     }
-    m = assistant(false, "kkkrook--------m", said(N_("Test %d of %d"), 4, 7) + dot + "54 %" + dot + said(N_("~%d min left"), 8) + "\n" + said(N_("Axis %c: short moves with its filter"), 'X'), true, true);
+    m = assistant(false, "kkkrook--------m", said(N_("Axis %c: short moves with its filter"), 'X'), true);
     foot(m, nullptr, N_("Skip this test"), N_("Stop everything"));
+    status(m, 4, 7, 50, 8);
     m.chrome.focus = tag_body + 3;
     draw("calib-assistant-serie-toutes", m);
     // Les consignes, dans l'ordre des gestes
@@ -549,19 +560,18 @@ void assistants() {
 
 TEST_CASE("od3d calibrations: assistant pages") {
     CHECK(assistant_pages(0) == 1);
-    CHECK(assistant_pages(8) == 1); // une page pleine : toutes ses cases sont des tests
-    CHECK(assistant_per_page(8) == 8);
-    CHECK(assistant_pages(9) == 2);
-    CHECK(assistant_per_page(9) == 7); // la dernière case tourne la page
+    CHECK(assistant_pages(6) == 1);
+    CHECK(assistant_pages(7) == 2);
     CHECK(assistant_pages(16) == 3);
-    CHECK(assistant_rows(6) == 3);
-    CHECK(assistant_rows(7) == 4);
-    // Au doigt : 5 mm au moins, et la dernière case au-dessus du pied
-    CHECK(assistant_tile(0).Height() >= 36);
-    CHECK(assistant_tile(assistant_turn, assistant_info_lines(4, true), 4).Bottom() < foot_button(0).Top());
-    CHECK(assistant_tile(5, assistant_info_lines(3, true), 3).Bottom() < foot_button(0).Top());
-    CHECK(assistant_two_lines(assistant_tile(0, assistant_info_lines(4, false), 4)));
-    CHECK(assistant_two_lines(assistant_tile(0, assistant_info_lines(3, true), 3)));
+    // Toutes les cases, de 1 à 6 tests, au-dessus du pied et assez hautes pour le doigt et deux lignes ; la dernière finit la rangée
+    for (uint8_t count = 1; count <= AssistantModel::cells; ++count) {
+        for (const uint8_t pages : { 1, 3 }) {
+            const Rect16 last = assistant_tile(count - 1, count, pages);
+            CHECK(last.Height() >= 42);
+            CHECK(last.Bottom() < foot_button(0).Top());
+            CHECK(last.Right() == style::page.Right());
+        }
+    }
 }
 
 TEST_CASE("od3d calibrations: minutes left") {

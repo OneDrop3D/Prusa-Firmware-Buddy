@@ -167,7 +167,7 @@ PrintExample example_print_paused() {
 /// UI-53 : « Mise en pause » grisée garde le focus (la molette ne part pas sur l'onglet Accueil)
 PrintExample example_print_pausing() {
     PrintExample e = example_print();
-    set(e.m.state, "En pause");
+    set(e.m.state, "Mise en pause");
     e.m.pause = ui::tr(N_("Pausing"));
     e.m.pause_on = false;
     e.m.stop_on = false;

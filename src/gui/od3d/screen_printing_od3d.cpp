@@ -675,7 +675,9 @@ void ScreenPrinting::update_info() {
     std::array<char, 24> state_text {};
     StringViewUtf8Parameters<16> params;
     switch (state) {
-    case PrintState::pausing:
+    case PrintState::pausing: // la tête bouge encore : pas « En pause »
+        _("Pausing").copyToRAM(state_text);
+        break;
     case PrintState::paused:
         _("Paused").copyToRAM(state_text);
         break;

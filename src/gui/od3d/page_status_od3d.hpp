@@ -2,7 +2,7 @@
 /// OneDrop3D (T105, PLAN_2026-12-10_interface.md §3.6, §3.7 ; plan « affichage » §5.1, §5.2) : ce que montre une
 /// opération du filament à la place de l'ancienne fenêtre de chargement, en pages pures (dessinées aussi par le banc
 /// d'images) :
-/// - la feuille de l'étape en cours (« Préchargement 3 », « Vers le FINDA »), avec « Annuler » et « Masquer » ;
+/// - la feuille de l'étape en cours (« Préchargement 3 », « Vers le FINDA »), avec « Arrêter » et « Masquer » ;
 /// - la feuille d'une question de Prusa (« La couleur est-elle correcte ? ») et ses réponses ;
 /// - la feuille de la dernière action échouée (« Échec : Chargement 2 », « Pendant : Insertion », Réessayer, Fermer) ;
 /// - l'écran d'une erreur qui demande un geste (erreur du MMU, filament coincé…), qui nomme l'action échouée.

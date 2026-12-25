@@ -225,18 +225,19 @@ void status_touched() {
 
 namespace {
 
-    /// Une étape : ce qu'elle fait, et ce que devient l'appui sur « Annuler » (les mots du bandeau)
+    /// Une étape : ce qu'elle fait, et ce que devient l'appui sur « Arrêter » (les mots du bandeau) ; pas « Annuler », qui ferme
+    /// ailleurs sans rien faire
     StatusSheetModel step_model(uint16_t phase) {
         const op_status::Sample &s = op_status::now();
         StatusSheetModel m;
         m.busy = true;
         m.percent = s.progress ? int8_t(std::min<uint8_t>(s.progress, 100)) : int8_t(-1);
         op_status::action_text(m.title, s.action, s.slot);
-        const char *text = s.cancelling ? N_("Cancelling...") : s.refused ? N_("Can't cancel this step") : s.ending_purge ? N_("Ending purge...") : op_status::instruction_text(phase);
+        const char *text = s.cancelling ? N_("Stopping...") : s.refused ? N_("Can't stop this step") : s.ending_purge ? N_("Ending purge...") : op_status::instruction_text(phase);
         if (text) {
             _(text).copyToRAM(m.text);
         }
-        m.buttons[0] = ui::tr(op_status::cancel_is_purge() ? N_("Stop purging") : N_("Cancel"));
+        m.buttons[0] = ui::tr(op_status::cancel_is_purge() ? N_("Stop purging") : N_("Stop"));
         m.looks[0] = ui::Look::outline;
         m.enabled[0] = op_status::can_cancel();
         m.buttons[1] = ui::tr(N_("Hide"));
@@ -245,7 +246,7 @@ namespace {
         return m;
     }
 
-    /// Une question de Prusa : sa consigne, et ses réponses dans leur ordre ; « Stop » s'appelle « Annuler »
+    /// Une question de Prusa : sa consigne, et ses réponses dans leur ordre
     StatusSheetModel question_model(uint16_t phase, std::array<Response, 3> &responses) {
         const op_status::Sample &s = op_status::now();
         StatusSheetModel m;
@@ -262,7 +263,7 @@ namespace {
             const uint8_t n = m.count++;
             responses[n] = r;
             if (r == Response::Stop) {
-                m.buttons[n] = ui::tr(N_("Cancel"));
+                m.buttons[n] = ui::tr(N_("Stop"));
                 m.looks[n] = ui::Look::outline;
             } else {
                 m.buttons[n] = ui::tr(op_status::response_text(r, phase));
@@ -335,7 +336,7 @@ void OperationSheet::show(const StatusSheetModel &next) {
     const uint8_t spin = model.spin;
     model = next;
     model.spin = spin;
-    // Pourquoi « Annuler » est éteint (audit du 22/12, n° 144) ; une fois l'annulation partie, le texte de la feuille le dit
+    // Pourquoi « Arrêter » est éteint (audit du 22/12, n° 144) ; une fois l'arrêt demandé, le texte de la feuille le dit
     const op_status::Sample &s = op_status::now();
     const char *const why = s.cancelling || s.ending_purge ? nullptr : ui::why::no_cancel;
     for (uint8_t i = 0; i < std::size(zones); ++i) {
@@ -375,7 +376,7 @@ void OperationSheet::windowEvent(window_t *sender, GUI_event_t event, void *para
     if (event == GUI_event_t::LOOP) {
         const bool unanswered = answered_ms && ticks_diff(ticks_ms(), answered_ms) >= 3000; // Prusa n'a pas bougé : les boutons se rallument
         if (op_status::serial() != serial || unanswered) {
-            // op_status suit la machine à 50 ms près : le nom de l'action, l'avancement, « Annulation... »
+            // op_status suit la machine à 50 ms près : le nom de l'action, l'avancement, « Arrêt... »
             serial = op_status::serial();
             answered_ms = unanswered ? 0 : answered_ms;
             show(read());
@@ -389,10 +390,10 @@ void OperationSheet::windowEvent(window_t *sender, GUI_event_t event, void *para
     if (event == GUI_event_t::CHILD_CLICK) {
         const uint8_t tag = uint8_t(reinterpret_cast<uintptr_t>(param));
         if (!model.busy && asked_ms && ticks_diff(ticks_ms(), asked_ms) < 400) {
-            return; // le doigt visait l'étape : « Annuler » serait devenu « Oui, continuer » (B14 ; même garde que le guide du stylo)
+            return; // le doigt visait l'étape : « Arrêter » serait devenu « Oui, continuer » (B14 ; même garde que le guide du stylo)
         }
         if (model.busy && tag == 0) {
-            op_status::cancel(); // la feuille reste : « Annulation... » jusqu'à la fin
+            op_status::cancel(); // la feuille reste : « Arrêt... » jusqu'à la fin
         } else if (!model.busy && tag < model.count && responses[tag] != Response::_none) {
             if (!answered_ms) {
                 op_status::respond(responses[tag]); // la feuille suit quand Prusa passe à la phase suivante

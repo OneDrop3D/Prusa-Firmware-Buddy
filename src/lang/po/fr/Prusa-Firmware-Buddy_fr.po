@@ -13089,10 +13089,6 @@ msgstr ""
 "Réessayez."
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
-msgid "Can't cancel this step"
-msgstr "Impossible d'annuler"
-
-#: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Ending purge..."
 msgstr "Fin de la purge..."
 
@@ -14679,14 +14675,6 @@ msgid ""
 msgstr ""
 "MMU désactivé dans\n"
 "les Réglages"
-
-#: src/gui/od3d/why_od3d.hpp
-msgid ""
-"This step cannot\n"
-"be cancelled"
-msgstr ""
-"Étape impossible\n"
-"à annuler"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid ""
@@ -17714,3 +17702,15 @@ msgid ""
 msgstr ""
 "Lecture de la\n"
 "clé USB..."
+
+#: src/gui/od3d/op_status_gui_od3d.cpp src/gui/od3d/status_sheet_od3d.cpp
+msgid "Can't stop this step"
+msgstr "Impossible d'arrêter"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"This step cannot\n"
+"be stopped"
+msgstr ""
+"Étape impossible\n"
+"à arrêter"

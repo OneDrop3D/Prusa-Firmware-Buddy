@@ -42,8 +42,8 @@ struct Sample {
     uint8_t progress = 0;
     Need need = Need::none;
     bool can_stop = false; ///< « Stop » de Prusa dans cette phase
-    bool cancelling = false; ///< annulation en cours : notre « Annuler » (T95), ou « Stop » parti et pas perdu (UI-01)
-    bool refused = false; ///< « Annuler » touché dans une phase qui ne s'annule pas : le bandeau le dit (UI-01)
+    bool cancelling = false; ///< annulation en cours : notre « Arrêter » (T95), ou « Stop » parti et pas perdu (UI-01)
+    bool refused = false; ///< « Arrêter » touché dans une phase qui ne s'annule pas : le bandeau le dit (UI-01)
     bool ending_purge = false; ///< « Arrêter » touché pendant la purge : elle finit, ce n'est pas une annulation (UI-02)
     bool stopped = false; ///< « Stop » répondu à une erreur (T105) : l'opération s'arrête là, son échec reste
     uint16_t error = 0; ///< code d'erreur de Prusa, 0 sans code
@@ -148,13 +148,13 @@ private:
     uint8_t count = 0;
 };
 
-/// Notre « Annuler » (T95) vaut-il ici ? Une étape sans réponse de Prusa (sinon c'est son « Annuler »), d'une opération que
+/// Notre « Arrêter » (T95) vaut-il ici ? Une étape sans réponse de Prusa (sinon c'est son « Arrêter »), d'une opération que
 /// la tâche Marlin sait arrêter ; d'un déchargement, seulement sa chauffe (ensuite, il ramène le filament au repos)
 constexpr bool own_cancel_allowed(Need need, bool prusa_answers, bool cancel_available, bool unloading, bool waiting_temp) {
     return need == Need::none && !prusa_answers && cancel_available && (!unloading || waiting_temp);
 }
 
-/// Ce que fait « Annuler » du bandeau dans une phase (UI-01, UI-02)
+/// Ce que fait « Arrêter » du bandeau dans une phase (UI-01, UI-02)
 enum class CancelBy : uint8_t {
     none, ///< rien ne s'annule ici (étape sans arrêt, question, erreur) : pas de bouton
     stop, ///< « Stop » de Prusa : l'opération s'arrête
@@ -169,13 +169,13 @@ constexpr CancelBy cancel_by(Need need, bool can_stop, bool purging, bool own_al
     return can_stop ? (purging ? CancelBy::purge : CancelBy::stop) : own_allowed ? CancelBy::own : CancelBy::none;
 }
 
-/// L'appui sur « Annuler » et ce qu'il devient (UI-01). Marlin ignore un « Stop » répondu pour une autre phase que la
+/// L'appui sur « Arrêter » et ce qu'il devient (UI-01). Marlin ignore un « Stop » répondu pour une autre phase que la
 /// sienne : l'appui part pour la phase lue à l'instant (pas celle du bandeau, vieille de 50 ms au plus) ; un appui qui ne
-/// peut rien annuler le dit ; « Annulation... » ne reste écrit que tant que c'est vrai. Ne renvoie jamais rien seul.
+/// peut rien annuler le dit ; « Arrêt... » ne reste écrit que tant que c'est vrai. Ne renvoie jamais rien seul.
 class CancelPress {
 public:
     static constexpr uint32_t lost_ms = 2000; ///< la phase a changé et l'opération continue : le « Stop » est perdu
-    static constexpr uint32_t note_ms = 3000; ///< durée de « Impossible d'annuler »
+    static constexpr uint32_t note_ms = 3000; ///< durée de « Impossible d'arrêter »
 
     enum class Send : uint8_t {
         nothing, ///< rien à annuler : refusé, le bandeau le dit
@@ -241,10 +241,10 @@ public:
         return true;
     }
 
-    /// « Stop » parti, pas encore déclaré perdu : « Annulation... »
+    /// « Stop » parti, pas encore déclaré perdu : « Arrêt... »
     constexpr bool cancelling() const { return stop_pending; }
 
-    /// « Impossible d'annuler » à l'écran
+    /// « Impossible d'arrêter » à l'écran
     constexpr bool refused() const { return refusing; }
 
     /// « Arrêter » touché pendant la purge, qui n'est pas encore finie : « Fin de la purge... »

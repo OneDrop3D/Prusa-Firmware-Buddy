@@ -36,7 +36,7 @@ inline constexpr const char *mpc_only = N_("Only with the MPC\nregulation");
 // MMU et bobines
 inline constexpr const char *mmu = N_("MMU not ready:\nwait a moment");
 inline constexpr const char *mmu_off = N_("MMU turned off\nin Settings");
-inline constexpr const char *no_cancel = N_("This step cannot\nbe cancelled");
+inline constexpr const char *no_cancel = N_("This step cannot\nbe stopped");
 inline constexpr const char *mmu_firmware = N_("Newer MMU\nfirmware needed");
 inline constexpr const char *in_selector = N_("Filament in the\nMMU selector");
 inline constexpr const char *cleaning = N_("Stop the cleaning\nfirst");

@@ -219,7 +219,7 @@ PrintExample example_print_answered() {
     return e;
 }
 
-/// 19/12 : la feuille de l'étape en cours, « Annuler » sous la molette ; l'avancement connu ou non
+/// 19/12 : la feuille de l'étape en cours, « Arrêter » sous la molette ; l'avancement connu ou non
 PrintExample example_step(const char *step, int8_t percent, bool can_cancel) {
     PrintExample e = example_print();
     e.m.status = status_of(Kind::busy, "Pr\xC3\xA9" "chargement 3 \xC2\xB7 Avance dans le MMU", percent);
@@ -229,7 +229,7 @@ PrintExample example_step(const char *step, int8_t percent, bool can_cancel) {
     e.s.percent = percent;
     set(e.s.title, "Pr\xC3\xA9" "chargement 3");
     set(e.s.text, step);
-    e.s.buttons = { ui::tr(N_("Cancel")), ui::tr(N_("Hide")) };
+    e.s.buttons = { ui::tr(N_("Stop")), ui::tr(N_("Hide")) };
     e.s.looks = { ui::Look::outline, ui::Look::raised };
     e.s.enabled = { can_cancel, true, true };
     e.s.count = 2;
@@ -358,7 +358,7 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("impression-question-repondue", print_page, example_print_answered(), thumb);
     banc::page("feuille-etape", print_page, example_step("Avance dans le MMU", -1, true), thumb);
     banc::page("feuille-etape-avancement", print_page, example_step("Mise en temp\xC3\xA9rature", 45, true), thumb);
-    banc::page("feuille-etape-annulation", print_page, example_step("Annulation...", -1, false), thumb);
+    banc::page("feuille-etape-annulation", print_page, example_step("Arr\xC3\xAAt...", -1, false), thumb);
     banc::page("impression-echec", print_page, example_print_failed(), thumb);
     banc::page("question-arreter", confirm_page, example_confirm("Stop the print?\nIt cannot be resumed.", Tone::danger, 1, ui::tr(N_("Stop the print")), ui::tr(N_("Keep printing"))), thumb);
     banc::page("question-lancer", confirm_page, example_confirm("Start the measurement?\nThe sheet must be clean and the front of the bed free. The bed heats up, its front is measured, then lines are printed while the nozzle cools down step by step (8 to 12 min).", Tone::neutral, 0, ui::tr(N_("Start")), ui::tr(N_("Not now"))), thumb);

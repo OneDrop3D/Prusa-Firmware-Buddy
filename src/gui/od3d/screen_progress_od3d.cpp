@@ -114,7 +114,7 @@ void ScreenLoadUnload::enter_phase() {
             }
         }
         // « Arrêter l'impression » en plus, pour intervenir sur le MMU : l'impression s'arrête et le MMU redémarre
-        // (mmu2_reporting.cpp). Hors impression, « Annuler » (19/12 : un filament bloqué ne laissait que « Réessayer ») ;
+        // (mmu2_reporting.cpp). Hors impression, « Arrêter » (19/12 : un filament bloqué ne laissait que « Réessayer ») ;
         // pas pour une consigne (« Filament éjecté » : Continuer)
         const bool can_leave = marlin_client::is_printing() || (type != ErrType::USER_ACTION && load_cancel::instance.can_give_up());
         if (can_leave && n < responses.size() && std::ranges::find(responses, Response::Stop) == responses.end()) {
@@ -180,7 +180,7 @@ void ScreenLoadUnload::enter_phase() {
         const Response r = responses[i];
         if (r == Response::Stop) {
             // La purge n'a jamais cet écran (une étape) : son « Arrêter » est dans le bandeau (UI-02)
-            model.buttons[i] = ui::tr(stops_print(phase) ? N_("Stop the print") : N_("Cancel"));
+            model.buttons[i] = ui::tr(stops_print(phase) ? N_("Stop the print") : N_("Stop"));
             model.looks[i] = stops_print(phase) ? ui::Look::danger : ui::Look::outline; // DESIGN-48 : rouge, comme sur l'écran Impression
         } else {
             model.buttons[i] = ui::tr(op_status::response_text(r, std::to_underlying(phase)));

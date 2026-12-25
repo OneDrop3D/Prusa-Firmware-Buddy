@@ -266,8 +266,8 @@ void status_band(Canvas &c, Rect16 corps, const Status &s, State band);
 | `ask` | `warning_fill` | avertissement jaune | fort | chevron |
 | `failed` | `danger_fill` | erreur rouge | « Échec : action · étape », fort | chevron |
 
-Une seule cible : le bandeau entier ouvre la feuille de l'opération (`OperationSheet`), où sont « Annuler » et « Masquer »
-(19/12 : « Annuler » dans le bandeau était petit, et la molette le perdait quand l'étape changeait).
+Une seule cible : le bandeau entier ouvre la feuille de l'opération (`OperationSheet`), où sont « Arrêter » et « Masquer »
+(19/12 : dans le bandeau, l'arrêt était petit, et la molette le perdait quand l'étape changeait).
 
 `text` est un tampon qui vit plus longtemps que le `Status` (celui d'`op_status`, 128 o, ou celui de l'écran) : la
 comparaison passe par `serial`, qui change avec lui. Trop long, le texte est coupé aux espaces et finit par « ... » (UI-03).
@@ -393,7 +393,7 @@ Une horloge, une courbe (départ vif, arrivée douce), trois durées : `quick` 8
   l'action principale à gauche.
 - **Blocs de l'écran Impression** (17/12) : deux rangées de trois, `printing_button(tag)`, 152 × 40 ; l'icône dans sa tuile,
   un mot (deux lignes de 104 points au plus) ou un mot et sa valeur. `bandeau_od3d.py verifier` le contrôle dans
-  les 7 langues. « Arrêter » reste dans le coin, loin de Pause et de l'« Annuler » du bandeau.
+  les 7 langues. « Arrêter » reste dans le coin, loin de Pause et du bandeau.
 
 ## 8. Le contrôle en CI (`utils/od3d/controle_style.py`)
 

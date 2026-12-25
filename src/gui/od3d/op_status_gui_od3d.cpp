@@ -76,9 +76,9 @@ namespace {
         return std::ranges::find(available, Response::Stop) != available.end();
     }
 
-    /// Ce que fait « Annuler » dans cette phase, pour cette action (même règle que ScreenLoadUnload pour la nôtre)
+    /// Ce que fait « Arrêter » dans cette phase, pour cette action (même règle que ScreenLoadUnload pour la nôtre)
     CancelBy cancel_by_of(Phase phase, Need need, bool can_stop, Action action) {
-        // MMU muet : rien ne finit seul, « Annuler » vaut à toute étape et pour toute opération (audit du 22/12, n° 24)
+        // MMU muet : rien ne finit seul, « Arrêter » vaut à toute étape et pour toute opération (audit du 22/12, n° 24)
         const bool mmu_silent = lc::instance.can_give_up() && !atelier::mmu_active();
         // F43 : pendant la purge, « Stop » ne finit que la purge (INDX : Purging_unstoppable, sans « Stop »)
         return cancel_by(need, can_stop, phase == Phase::Purging_stoppable, own_cancel_allowed(need, can_stop, lc::instance.available() || mmu_silent, action == Action::unload && !mmu_silent, waiting_temp(phase)));
@@ -492,12 +492,13 @@ const char *text() {
         return out.data();
     }
     if (s.active && s.need != Need::fix) {
-        // L'action toujours, puis l'étape, ou ce que devient l'appui sur « Annuler » (UI-01)
+        // L'action toujours, puis l'étape, ou ce que devient l'appui sur « Arrêter » (UI-01)
         action_text(action, s.action, s.slot);
         sb.append_string(action.data());
         if (s.cancelling || s.refused || s.ending_purge) {
             sb.append_string(dot);
-            sb.append_string_view(_(s.cancelling ? N_("Cancelling...") : s.refused ? N_("Can't cancel this step") : N_("Ending purge...")));
+            sb.append_string_view(_(s.cancelling ? N_("Stopping...") : s.refused ? N_("Can't stop this step")
+                                                                                 : N_("Ending purge...")));
             return out.data();
         }
         step = s.phase;
@@ -668,7 +669,7 @@ void dismiss_failure() {
 
 bool can_cancel() {
     const Sample &s = tracker.now();
-    // Une étape : « Stop » de Prusa, sinon notre « Annuler » là où il vaut ; pas pendant « Annulation... » ni « Impossible »
+    // Une étape : « Stop » de Prusa, sinon notre « Arrêter » là où il vaut ; pas pendant « Arrêt... » ni « Impossible »
     return s.active && !s.cancelling && !s.refused && !s.ending_purge && cancel_by_of(Phase(s.phase), s.need, s.can_stop, s.action) != CancelBy::none;
 }
 
@@ -703,7 +704,7 @@ void cancel() {
         }
         break;
     case CancelPress::Send::nothing:
-        break; // « Impossible d'annuler » au prochain passage
+        break; // « Impossible d'arrêter » au prochain passage
     }
     limiter.reset(); // le bandeau le dit au prochain tour, sans attendre 50 ms
 }

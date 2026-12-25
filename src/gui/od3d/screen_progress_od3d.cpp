@@ -19,6 +19,7 @@
 #include <option/has_loadcell.h>
 #include <option/has_mmu2.h>
 #include <option/has_side_fsensor.h>
+#include <timing.h>
 #include <utils/string_builder.hpp>
 #if HAS_MMU2()
     #include <mmu2/mmu2_error_converter.h>
@@ -29,6 +30,9 @@ namespace od3d {
 namespace {
 
     using Phase = PhasesLoadUnload;
+
+    /// Le MMU n'a toujours pas répondu : la même erreur a pu revenir sans changer de phase, les boutons se rallument
+    constexpr uint32_t answer_ms = 3000;
 
     /// L'écran d'erreur du MMU
     bool is_mmu_error([[maybe_unused]] Phase phase) {
@@ -110,7 +114,7 @@ void ScreenLoadUnload::enter_phase() {
             }
         }
         // « Arrêter l'impression » en plus, pour intervenir sur le MMU : l'impression s'arrête et le MMU redémarre
-        // (mmu2_reporting.cpp). Hors impression, « Annuler » (19/12 : un filament bloqué ne laissait que « Réessayer ») ;
+        // (mmu2_reporting.cpp). Hors impression, « Arrêter » (19/12 : un filament bloqué ne laissait que « Réessayer ») ;
         // pas pour une consigne (« Filament éjecté » : Continuer)
         const bool can_leave = marlin_client::is_printing() || (type != ErrType::USER_ACTION && load_cancel::instance.can_give_up());
         if (can_leave && n < responses.size() && std::ranges::find(responses, Response::Stop) == responses.end()) {
@@ -154,6 +158,7 @@ void ScreenLoadUnload::enter_phase() {
         break;
     }
 
+    model.answered = false;
     model.tone = tone_of(type);
     model.title = title ? ui::tr(title) : ui::tr(N_("Filament"));
     model.text[0] = '\0';
@@ -175,7 +180,7 @@ void ScreenLoadUnload::enter_phase() {
         const Response r = responses[i];
         if (r == Response::Stop) {
             // La purge n'a jamais cet écran (une étape) : son « Arrêter » est dans le bandeau (UI-02)
-            model.buttons[i] = ui::tr(stops_print(phase) ? N_("Stop the print") : N_("Cancel"));
+            model.buttons[i] = ui::tr(stops_print(phase) ? N_("Stop the print") : N_("Stop"));
             model.looks[i] = stops_print(phase) ? ui::Look::danger : ui::Look::outline; // DESIGN-48 : rouge, comme sur l'écran Impression
         } else {
             model.buttons[i] = ui::tr(op_status::response_text(r, std::to_underlying(phase)));
@@ -223,6 +228,14 @@ void ScreenLoadUnload::update_during() {
     }
 }
 
+void ScreenLoadUnload::respond(Response response) {
+    op_status::respond(response);
+    answered_ms = ticks_ms();
+    model.answered = true;
+    _(response == Response::Stop ? N_("Stopping...") : N_("Starting...")).copyToRAM(model.during);
+    mark(load_error_area);
+}
+
 void ScreenLoadUnload::draw() {
     const bool whole = IsInvalid() || !getInvalidationRect().IsEmpty(); // 1er dessin, dialogue refermé
     if (whole) {
@@ -236,7 +249,7 @@ void ScreenLoadUnload::windowEvent(window_t *sender, GUI_event_t event, void *pa
     switch (event) {
     case GUI_event_t::CHILD_CLICK: {
         const size_t i = reinterpret_cast<uintptr_t>(param);
-        if (i < responses.size() && responses[i] != Response::_none) {
+        if (i < responses.size() && responses[i] != Response::_none && !model.answered) {
             if (responses[i] == Response::Stop && stops_print(phase)) {
                 // NAV-5 : arrêter l'impression se confirme, « Non » d'office, comme sur l'écran Impression. Pendant la question
                 // la machine continue (op_status la suit) : rien n'est envoyé si ce n'est plus cette erreur
@@ -246,19 +259,22 @@ void ScreenLoadUnload::windowEvent(window_t *sender, GUI_event_t event, void *pa
                     return;
                 }
             }
-            op_status::respond(responses[i]); // « Stop » depuis l'erreur : l'échec reste affiché ensuite
+            respond(responses[i]); // « Stop » depuis l'erreur : l'échec reste affiché ensuite
         }
         return;
     }
     case GUI_event_t::HELD_RELEASED:
         // L'appui long arrête, là où Prusa le permet ; jamais sur une erreur du MMU : il arrêterait l'impression, ou redémarrerait
         // le MMU
-        if (!is_mmu_error(phase) && std::ranges::find(responses, Response::Stop) != responses.end()) {
-            op_status::respond(Response::Stop);
+        if (!is_mmu_error(phase) && !model.answered && std::ranges::find(responses, Response::Stop) != responses.end()) {
+            respond(Response::Stop);
         }
         return;
     case GUI_event_t::LOOP:
-        if (op_status::serial() != shown_serial) {
+        if (model.answered && ticks_diff(ticks_ms(), answered_ms) >= int32_t(answer_ms)) {
+            model.answered = false;
+            update_during();
+        } else if (!model.answered && op_status::serial() != shown_serial) {
             update_during(); // op_status suit la machine à 50 ms près : l'échec arrive un tour après la phase
         }
         break;

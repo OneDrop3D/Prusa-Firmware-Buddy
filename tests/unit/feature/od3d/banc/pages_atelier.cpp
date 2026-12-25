@@ -53,7 +53,7 @@ void mmu_shortcuts(ShelfModel &m) {
         { &img::cycle_16x16, &style::tile_motion, ui::tr(N_("Preload")), ui::tr(N_("All slots")) },
         { &img::move_16x16, &style::tile_motion, ui::tr(N_("Motors")), {}, true, true },
         { &img::user_filament_16x16, &style::tile_filament, ui::tr(N_("Press. adv.")), {}, true, true },
-        { &img::settings_16x16, &style::tile, ui::tr(N_("Options")), {}, true, true },
+        { &img::settings_16x16, &style::tile, ui::tr(N_("Setup")), {}, true, true },
         { &img::info_16x16, &style::tile, ui::tr(N_("MMU info")), {}, true, true },
     } };
     m.shortcut_count = 5;

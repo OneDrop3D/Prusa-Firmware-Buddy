@@ -1,6 +1,6 @@
 /// @file
 /// OneDrop3D (F1, interface G) : ce que partagent les écrans de l'onglet Atelier (SPEC_G.md §3.2 à §3.8) —
-/// bouton de la maquette, couleurs proposées, nom d'une bobine, et les actions sur les bobines, qui passent
+/// couleurs proposées, nom d'une bobine, et les actions sur les bobines, qui passent
 /// toutes par les G-codes du MMU de Prusa (M701 P, M702 W2, M704, M705, M706, M708).
 #pragma once
 
@@ -14,57 +14,10 @@
 
 namespace od3d {
 
-/// Bouton de l'ancien dessin (avant le moteur). Seul appelant : « Continuer en arrière-plan » du « Patientez » de Prusa
-/// (dialog_wait_od3d.hpp), pas encore une feuille. Un clic envoie CHILD_CLICK à son parent avec son numéro (param = tag).
-class Button : public Card {
-public:
-    enum class Look : uint8_t {
-        primary, ///< orange, texte noir
-        secondary, ///< gris #303337
-        outline, ///< contour 1 px, texte clair (Annuler, Fermer)
-        alert, ///< contour et texte jaunes
-        selected, ///< choix courant : fond brun, contour orange 2 px
-        card, ///< carte #26282B sur le fond de l'écran
-    };
-
-    Button(window_t *parent, Rect16 body, uint8_t tag, Look look, const string_view_utf8 &label, const img::Resource *icon = nullptr, Color back = style::surface, uint8_t radius = style::radius);
-
-    const uint8_t tag;
-
-protected:
-    void draw() override; ///< unconditionalDraw() deux fois : le relevé du contenu, puis le corps autour et le contenu
-    void unconditionalDraw() override;
-    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-
-    /// Ce que le contenu peint lui-même (relevé par draw()) : le corps se peint autour
-    static std::span<const Rect16> around();
-
-    /// Couleurs du corps et du texte selon l'aspect et l'état (inactif : texte éteint)
-    struct Colors {
-        Color fill;
-        Color border;
-        Color fg;
-        uint8_t border_w;
-    };
-    Colors colors() const;
-
-    /// Corps (plus clair avec le focus) et contour aux couleurs de l'aspect, marge comprise, autour du contenu ; rend
-    /// l'intérieur du contour
-    Rect16 draw_frame(Rect16 body, const Colors &c);
-
-    string_view_utf8 label;
-    const img::Resource *icon;
-    Look look;
-    Font font = Font::small; // style: police de l'ancien bouton
-};
-
 /// UI-35 : met le G-code d'un clic en file sans attendre. File de Marlin pleine (notre écran reste libre pendant une
 /// mesure ou un mouvement) : « Imprimante occupée. Réessayez. » dans l'en-tête et faux, là où marlin_client::gcode()
 /// finissait en écran rouge (5 essais à 10 ms, puis erreur fatale)
 bool try_gcode(const char *gcode);
-
-/// Icône (facultative) et texte centrés dans area, déjà peinte au fond bg ; le texte passe sur deux lignes s'il ne tient pas
-void draw_label(Rect16 area, const string_view_utf8 &label, const img::Resource *icon, Font font, Color fg, Color bg, ropfn rop = {});
 
 namespace atelier {
 

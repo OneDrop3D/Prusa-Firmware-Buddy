@@ -331,6 +331,7 @@ void ScreenHome::refresh_file() {
         if (file_state == HomeModel::File::no_usb && model.file != HomeModel::File::reading) {
             model.file = HomeModel::File::reading;
             mark(home_file);
+            update_print(); // « Imprimer » : pourquoi il attend
         }
         return;
     }
@@ -362,7 +363,7 @@ void ScreenHome::refresh_file() {
 }
 
 void ScreenHome::update_print() {
-    print.enable(model.printing || file_state != HomeModel::File::no_usb, ui::why::insert_usb); // inactif sans clé, montré quand même (sa cible passe le focus à la voisine)
+    print.enable(model.printing || file_state != HomeModel::File::no_usb, usb_inserted ? ui::why::reading_usb : ui::why::insert_usb); // inactif sans clé, montré quand même (sa cible passe le focus à la voisine)
 }
 
 void ScreenHome::show_image() {
@@ -508,7 +509,7 @@ void ScreenHome::follow_print() {
     auto &vars = marlin_vars();
     const State state = vars.print_state.get();
     const bool ended = print_ended() || marlin_server::is_abort_state(state);
-    const bool paused = state == State::Paused || marlin_server::is_pausing_state(state);
+    const bool paused = state == State::Paused; // pas pendant la mise en pause : la tête bouge encore
     const uint8_t percent = state == State::Finished ? 100 : std::min<uint8_t>(vars.sd_percent_done, 100);
     // En mode rapide, la durée est celle du fichier, un maximum : « ~ » devant, comme l'écran Impression
     std::array<char, 16> time { '~' };

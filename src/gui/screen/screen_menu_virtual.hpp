@@ -36,6 +36,7 @@ protected:
 
 private:
     const Configuration *configuration_ = nullptr;
+    uint8_t skip_ = 0; ///< OneDrop3D : 1 si la 1re ligne de la configuration est « Retour »
 };
 
 class Screen final : public ScreenMenuBase<Menu> {

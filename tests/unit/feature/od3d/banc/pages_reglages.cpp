@@ -441,6 +441,15 @@ TEST_CASE("od3d banc: settings family (T102)") {
     pressed.value.pressed = value_sheet::key_plus;
     banc::page("feuille-valeur-doigt", sheet_page, pressed);
     banc::page("feuille-valeur-speciale", sheet_page, example_value_special());
+    // Live Z : le sens de « - » et de « + » dans le titre, la barre à ±0,1 mm de la valeur de départ
+    SheetExample live = example_value(false);
+    live.value.label = ui::tr(N_("Live Z: - closer to the bed, + farther"));
+    live.value.unit = ui::raw("mm");
+    set(live.value.digits, "-0.025");
+    set(live.value.low, "-0.100");
+    set(live.value.high, "+0.100");
+    live.value.permille = 375;
+    banc::page("feuille-valeur-live-z", sheet_page, live);
 }
 
 TEST_CASE("od3d banc: MMU list while printing (UI-32)") {

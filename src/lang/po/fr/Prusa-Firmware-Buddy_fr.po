@@ -536,7 +536,7 @@ msgstr "Auto (%s)"
 
 #: src/gui/MItem_tools.cpp:214
 msgid "Auto Home"
-msgstr "Prise d'origine Auto"
+msgstr "Prendre l'origine"
 
 #: src/gui/menu_item/specific/menu_items_auto_retract.cpp:7
 msgid "Auto Retract"
@@ -1193,7 +1193,7 @@ msgstr "Tout modifier"
 
 #: src/gui/MItem_filament.hpp:26
 msgid "Change Filament"
-msgstr "Changer le Filament"
+msgstr "Changer le filament"
 
 #: src/gui/screen/print/frame_tool_mapping.cpp:1035
 msgid "Change Filaments"
@@ -1729,7 +1729,7 @@ msgstr "Attribution directe"
 
 #: src/gui/MItem_tools.cpp:352
 msgid "Disable Motors"
-msgstr "Désactiver les Moteurs"
+msgstr "Couper les moteurs"
 
 #: src/gui/footer/footer_item_input_shaper.cpp:8
 #: src/gui/numeric_input_config_common.cpp:68
@@ -2400,7 +2400,7 @@ msgstr "GESTION DES FILAMENTS"
 
 #: src/gui/screen/screen_print_preview.cpp:178
 msgid "FILAMENT MAPPING"
-msgstr "ATTRIBUTION DE FILAMENT"
+msgstr "ASSOCIER LES COULEURS"
 
 #: src/gui/screen_menu_filament_mmu.hpp:28
 msgid "FILAMENT MMU"
@@ -3242,7 +3242,7 @@ msgstr "Échec d'écriture"
 
 #: src/gui/MItem_print.cpp:194
 msgid "Flow Factor"
-msgstr "Facteur de Débit"
+msgstr "Débit"
 
 #: src/gui/MItem_print.hpp:119
 msgid "Flow Factors"
@@ -3749,7 +3749,7 @@ msgstr "Plateau Chauffant"
 
 #: src/gui/MItem_print.hpp:61
 msgid "Heatbed Temperature"
-msgstr "Température du Plateau Chauffant"
+msgstr "Température du plateau"
 
 #: tmp_error_headers/error_list.hpp:555
 #, c-format
@@ -4699,7 +4699,7 @@ msgstr "Chargement de la buse"
 
 #: src/gui/screen/screen_print_preview.cpp:45
 msgid "Loading..."
-msgstr "Chargement..."
+msgstr "Lecture du fichier..."
 
 #: src/gui/wizard/selftest_frame_dock.cpp:190
 msgid "Lock the tool"
@@ -5729,7 +5729,7 @@ msgstr "Température de la buse"
 #: src/gui/screen/filament/screen_filament_detail.cpp:117
 #: src/gui/MItem_print.cpp:43
 msgid "Nozzle Temperature"
-msgstr "Température de la Buse"
+msgstr "Température de la buse"
 
 #. Multi-tool: additional submenu to set target temp for all tools, not just the active one.
 #: src/gui/screen_menu_temperature_and_fans.hpp:34
@@ -6612,7 +6612,7 @@ msgstr "Écran de progression"
 
 #: src/gui/MItem_print.hpp:93
 msgid "Print Speed"
-msgstr "Vitesse d'Impression"
+msgstr "Vitesse à la main"
 
 #: src/gui/screen_menu_statistics.cpp:201
 msgid "Print Statistics"
@@ -8044,7 +8044,7 @@ msgstr "CHANGEMENTS D'OUTILS"
 
 #: src/gui/screen/print/frame_tool_mapping.cpp:1020
 msgid "TOOL MAPPING"
-msgstr "ATTRIBUTION DES OUTILS"
+msgstr "ASSOCIER LES COULEURS"
 
 #: src/gui/screen/screen_nozzle_mismatch.cpp:110
 msgid "TOOL MISMATCH"
@@ -8101,7 +8101,7 @@ msgstr "La température cible n'est pas encore atteinte. Continuer à attendre ?
 
 #: src/gui/MItem_menus.hpp:87
 msgid "Temperature & Fans"
-msgstr "Température & Ventilateurs"
+msgstr "Températures et ventilateurs"
 
 #: tmp_error_headers/error_list.hpp:597
 msgid "Temperature sensor of the heated bed is disconnected."
@@ -13089,10 +13089,6 @@ msgstr ""
 "Réessayez."
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
-msgid "Can't cancel this step"
-msgstr "Impossible d'annuler"
-
-#: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Ending purge..."
 msgstr "Fin de la purge..."
 
@@ -14680,14 +14676,6 @@ msgstr ""
 "MMU désactivé dans\n"
 "les Réglages"
 
-#: src/gui/od3d/why_od3d.hpp
-msgid ""
-"This step cannot\n"
-"be cancelled"
-msgstr ""
-"Étape impossible\n"
-"à annuler"
-
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid ""
 "Is the accelerometer removed from the nozzle? It must not heat, print or "
@@ -15854,11 +15842,11 @@ msgstr "Sautés : %d"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Run cold tests"
-msgstr "Démarrer à froid"
+msgstr "À froid"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Run hot tests"
-msgstr "Démarrer à chaud"
+msgstr "À chaud"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Stop everything"
@@ -17706,3 +17694,43 @@ msgid ""
 msgstr ""
 "Refroidir la pièce\n"
 "Ventilateurs après l'impression, jusqu'à 45 °C"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Reading the\n"
+"USB drive..."
+msgstr ""
+"Lecture de la\n"
+"clé USB..."
+
+#: src/gui/od3d/op_status_gui_od3d.cpp src/gui/od3d/status_sheet_od3d.cpp
+msgid "Can't stop this step"
+msgstr "Impossible d'arrêter"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"This step cannot\n"
+"be stopped"
+msgstr ""
+"Étape impossible\n"
+"à arrêter"
+
+#: src/gui/od3d/screen_printing_od3d.cpp
+msgid ""
+"Print again?\n"
+"Remove the finished print first."
+msgstr ""
+"Imprimer à nouveau ?\n"
+"Retirez d'abord la pièce."
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid "Start all"
+msgstr "Tout démarrer"
+
+#: src/gui/od3d/screen_printing_od3d.cpp
+msgid "Live Z: - closer to the bed, + farther"
+msgstr "Live Z : - plus près du plateau, + plus loin"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Setup"
+msgstr "Réglages"

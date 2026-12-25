@@ -115,7 +115,7 @@ variantes écartées, pour comparer : planches `choix-retenus`, `choix-ecartes`,
 |---|---|---|
 | Repos | les couleurs de l'aspect | `ui::skin()` |
 | Ciblé (molette) | le corps un ton plus clair (`style::focused`), sans anneau ; le verre reste du verre ; la 2e ligne passe en `text_soft`. `primary` garde tout son `accent` et prend un filet de `border_w`, de la couleur de son texte, à `ring` du bord (`Skin::frame`) : plus pâle, il avait l'air éteint | `ui::skin()`, `ui::body()` |
-| Sous le doigt | comme ciblé, tant que le doigt reste posé sans glisser (l'action part au lever) ; une ligne de liste au bout de 30 ms : un défilement commence comme un toucher | `ui::Zone`, `od3d::finger_on`, `Targets::focus()` |
+| Sous le doigt | comme ciblé, tant que le doigt reste posé sans glisser (l'action part au lever) ; dans une liste qui défile, au bout de 30 ms : un défilement commence comme un toucher | `ui::Zone`, `od3d::finger_on`, `Targets::focus()` |
 | Inactif | textes `text_faint`, icône atténuée ; `primary` → corps `secondary` ; contour de ton → `line`. **Jamais caché**, et un toucher dit pourquoi dans l'en-tête : `zone.enable(faux, ui::why::…)`, deux lignes de 178 points (`why_od3d.hpp`). Dans une liste, `enable_or_say(ligne, actif, raison)` à la construction et dans `Loop()` : la raison remplace l'explication de la ligne, sans la toucher (`turn_on_above` : l'interrupteur du dessus est coupé) | `ui::skin()`, `ui::state(focus, tag, false)` |
 | Sélectionné | fond `choice` + contour accent 2 px (ou encoche, choix B) ; dans une liste, une coche à droite en plus | `Look::selected`, `RowSpec::selected` |
 | En réglage | fond `choice` + 2e ligne « Molette : régler, clic : OK » en accent | `RowSpec::edited` |
@@ -250,8 +250,8 @@ coupé aux espaces : la 1re phrase en texte, celles après un `'\n'` en texte do
 La page dessine d'abord ce qui est dessous **par `c.within(ui::sheet_above(s))`** (le reste est caché ; les coins de la
 feuille laissent voir la vraie page), puis `ui::sheet(c, s, spec)`, puis ses boutons par `ui::button(c,
 ui::sheet_button(s, i, n), …)` (`raised`, `primary`, `outline`). Exemple : `draw_print` (feuille de l'échec),
-`draw_workshop` (feuille de la question). Quatre façons de fermer, les mêmes partout : un bouton, l'appui long, le
-balayage, un toucher au-dessus.
+`draw_workshop` (feuille de la question). Cinq façons de fermer, les mêmes partout : un bouton, l'appui long, le
+balayage de côté, la poignée tirée vers le bas (le doigt posé dans les 40 px du haut), un toucher au-dessus.
 
 ### Bandeau d'état (`ui::Status`, rempli depuis `od3d::op_status`)
 
@@ -266,8 +266,8 @@ void status_band(Canvas &c, Rect16 corps, const Status &s, State band);
 | `ask` | `warning_fill` | avertissement jaune | fort | chevron |
 | `failed` | `danger_fill` | erreur rouge | « Échec : action · étape », fort | chevron |
 
-Une seule cible : le bandeau entier ouvre la feuille de l'opération (`OperationSheet`), où sont « Annuler » et « Masquer »
-(19/12 : « Annuler » dans le bandeau était petit, et la molette le perdait quand l'étape changeait).
+Une seule cible : le bandeau entier ouvre la feuille de l'opération (`OperationSheet`), où sont « Arrêter » et « Masquer »
+(19/12 : dans le bandeau, l'arrêt était petit, et la molette le perdait quand l'étape changeait).
 
 `text` est un tampon qui vit plus longtemps que le `Status` (celui d'`op_status`, 128 o, ou celui de l'écran) : la
 comparaison passe par `serial`, qui change avec lui. Trop long, le texte est coupé aux espaces et finit par « ... » (UI-03).
@@ -336,7 +336,7 @@ ScreenSettings::ScreenSettings(…)
   change sous une feuille ou un dialogue se marque comme d'habitude : ce qui coupe le dialogue attend sa fermeture.
 - `ui::Sheet(SheetSize, paint, model, under = nullptr, under_model)` : une feuille (un dialogue) dont le dessin est un
   flux ; sur un écran non migré, `under = nullptr` (le fond du thème dans ses coins). Fermer : appui long, balayage,
-  toucher au-dessus (`on_dismiss`), ou un bouton (à la classe dérivée). Exemple sans cibles (la molette règle une
+  poignée tirée, toucher au-dessus (`on_dismiss`), ou un bouton (à la classe dérivée). Exemple sans cibles (la molette règle une
   valeur, les touchers sont lus par rectangle) : `ValueEditor` (`value_editor_od3d.cpp`) ; avec cibles :
   `DemoSheet` (`screen_demo_od3d.cpp`). Feuille bloquante : la construire, puis `od3d::loop_until_closed_or_fsm()`.
 
@@ -393,7 +393,7 @@ Une horloge, une courbe (départ vif, arrivée douce), trois durées : `quick` 8
   l'action principale à gauche.
 - **Blocs de l'écran Impression** (17/12) : deux rangées de trois, `printing_button(tag)`, 152 × 40 ; l'icône dans sa tuile,
   un mot (deux lignes de 104 points au plus) ou un mot et sa valeur. `bandeau_od3d.py verifier` le contrôle dans
-  les 7 langues. « Arrêter » reste dans le coin, loin de Pause et de l'« Annuler » du bandeau.
+  les 7 langues. « Arrêter » reste dans le coin, loin de Pause et du bandeau.
 
 ## 8. Le contrôle en CI (`utils/od3d/controle_style.py`)
 
@@ -445,7 +445,7 @@ nouveau se voit tout de suite.
    le remplissage du modèle au LOOP avec `mark()` de ce qui change, les clics.
 4. Garder en fenêtres directes les dessins propres (bloc `// style-debut`).
 5. Supprimer de l'écran les classes locales devenues inutiles. Les classes partagées de l'ancien dessin qui restent
-   (`Card`, `od3d::Button`, `draw_whole`…) ont encore un appelant : `doc/od3d/DESIGN.md` § 0.
+   (`draw_whole`, `GapFrame`…) ont encore un appelant : `doc/od3d/DESIGN.md` § 0.
 
 Un texte à couper en lignes : `ui::paragraph`, `ui::note`, `ui::sheet` le font au dessin. Un écran qui doit compter les
 lignes (hauteur de sa note) coupe son tampon par `text::wrap(tampon, colonnes, lignes_max)` (`text_od3d.hpp`, la même

@@ -13441,10 +13441,6 @@ msgstr ""
 "Reinténtalo."
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
-msgid "Can't cancel this step"
-msgstr "No se puede cancelar"
-
-#: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Ending purge..."
 msgstr "Fin de la purga..."
 
@@ -15066,14 +15062,6 @@ msgid ""
 msgstr ""
 "MMU desactivado\n"
 "en Ajustes"
-
-#: src/gui/od3d/why_od3d.hpp
-msgid ""
-"This step cannot\n"
-"be cancelled"
-msgstr ""
-"Este paso no se\n"
-"puede cancelar"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid ""
@@ -18083,3 +18071,43 @@ msgid ""
 msgstr ""
 "Enfriar la pieza\n"
 "Ventiladores tras imprimir, hasta 45 °C"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Reading the\n"
+"USB drive..."
+msgstr ""
+"Leyendo\n"
+"el USB..."
+
+#: src/gui/od3d/op_status_gui_od3d.cpp src/gui/od3d/status_sheet_od3d.cpp
+msgid "Can't stop this step"
+msgstr "No se puede parar"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"This step cannot\n"
+"be stopped"
+msgstr ""
+"Este paso no se\n"
+"puede parar"
+
+#: src/gui/od3d/screen_printing_od3d.cpp
+msgid ""
+"Print again?\n"
+"Remove the finished print first."
+msgstr ""
+"¿Imprimir de nuevo?\n"
+"Retira primero la pieza."
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid "Start all"
+msgstr "Iniciar todo"
+
+#: src/gui/od3d/screen_printing_od3d.cpp
+msgid "Live Z: - closer to the bed, + farther"
+msgstr "Live Z: - más cerca de la base, + más lejos"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Setup"
+msgstr "Ajustes"

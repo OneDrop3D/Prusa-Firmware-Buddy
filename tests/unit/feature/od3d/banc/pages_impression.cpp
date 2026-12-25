@@ -167,7 +167,7 @@ PrintExample example_print_paused() {
 /// UI-53 : « Mise en pause » grisée garde le focus (la molette ne part pas sur l'onglet Accueil)
 PrintExample example_print_pausing() {
     PrintExample e = example_print();
-    set(e.m.state, "En pause");
+    set(e.m.state, "Mise en pause");
     e.m.pause = ui::tr(N_("Pausing"));
     e.m.pause_on = false;
     e.m.stop_on = false;
@@ -212,7 +212,14 @@ PrintExample example_print_ask() {
     return e;
 }
 
-/// 19/12 : la feuille de l'étape en cours, « Annuler » sous la molette ; l'avancement connu ou non
+/// Une réponse vient d'être touchée : Prusa n'est pas encore passé à la suite
+PrintExample example_print_answered() {
+    PrintExample e = example_print_ask();
+    e.s.enabled = {};
+    return e;
+}
+
+/// 19/12 : la feuille de l'étape en cours, « Arrêter » sous la molette ; l'avancement connu ou non
 PrintExample example_step(const char *step, int8_t percent, bool can_cancel) {
     PrintExample e = example_print();
     e.m.status = status_of(Kind::busy, "Pr\xC3\xA9" "chargement 3 \xC2\xB7 Avance dans le MMU", percent);
@@ -222,11 +229,25 @@ PrintExample example_step(const char *step, int8_t percent, bool can_cancel) {
     e.s.percent = percent;
     set(e.s.title, "Pr\xC3\xA9" "chargement 3");
     set(e.s.text, step);
-    e.s.buttons = { ui::tr(N_("Cancel")), ui::tr(N_("Hide")) };
+    e.s.buttons = { ui::tr(N_("Stop")), ui::tr(N_("Hide")) };
     e.s.looks = { ui::Look::outline, ui::Look::raised };
     e.s.enabled = { can_cancel, true, true };
     e.s.count = 2;
     e.s.focus = can_cancel ? 0 : 1;
+    return e;
+}
+
+/// « Patientez » de Prusa (origine, palpage) : la feuille d'une étape, le message d'état et un seul bouton
+PrintExample example_wait() {
+    PrintExample e = example_print();
+    e.sheet = true;
+    e.s.busy = true;
+    e.s.spin = 7;
+    ui::translate("Please wait").copyToRAM(e.s.title);
+    set(e.s.text, "Palpage du plateau\n12/49");
+    e.s.buttons[0] = ui::tr(N_("Continue in background"));
+    e.s.looks[0] = ui::Look::raised;
+    e.s.count = 1;
     return e;
 }
 
@@ -320,6 +341,14 @@ LoadErrorModel example_error() {
     return m;
 }
 
+/// « Réessayer » vient d'être touché : le MMU n'a pas encore répondu
+LoadErrorModel example_error_answered() {
+    LoadErrorModel m = example_error();
+    ui::translate("Starting...").copyToRAM(m.during);
+    m.answered = true;
+    return m;
+}
+
 void error_page(ui::Canvas &c, const LoadErrorModel &m) {
     draw_load_error(c, m);
     ui::Chrome ch = chrome_of(ui::tr(N_("Filament")), ui::no_tab);
@@ -340,11 +369,14 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("impression-mise-en-pause", print_page, example_print_pausing(), thumb);
     banc::page("impression-fin", print_page, example_print_done(), thumb);
     banc::page("impression-question", print_page, example_print_ask(), thumb);
+    banc::page("impression-question-repondue", print_page, example_print_answered(), thumb);
     banc::page("feuille-etape", print_page, example_step("Avance dans le MMU", -1, true), thumb);
     banc::page("feuille-etape-avancement", print_page, example_step("Mise en temp\xC3\xA9rature", 45, true), thumb);
-    banc::page("feuille-etape-annulation", print_page, example_step("Annulation...", -1, false), thumb);
+    banc::page("feuille-etape-annulation", print_page, example_step("Arr\xC3\xAAt...", -1, false), thumb);
+    banc::page("patientez", print_page, example_wait(), thumb);
     banc::page("impression-echec", print_page, example_print_failed(), thumb);
     banc::page("question-arreter", confirm_page, example_confirm("Stop the print?\nIt cannot be resumed.", Tone::danger, 1, ui::tr(N_("Stop the print")), ui::tr(N_("Keep printing"))), thumb);
+    banc::page("question-reimprimer", confirm_page, example_confirm("Print again?\nRemove the finished print first.", Tone::warning, 1, ui::tr(N_("Print now")), ui::tr(N_("Not now"))), thumb);
     banc::page("question-lancer", confirm_page, example_confirm("Start the measurement?\nThe sheet must be clean and the front of the bed free. The bed heats up, its front is measured, then lines are printed while the nozzle cools down step by step (8 to 12 min).", Tone::neutral, 0, ui::tr(N_("Start")), ui::tr(N_("Not now"))), thumb);
     banc::page("question-expliquee", confirm_page, example_confirm("Arr\xC3\xAAter le refroidissement lent ?\nLe plateau ne chauffe plus : la pi\xC3\xA8" "ce peut se d\xC3\xA9" "coller ou se fendre.", Tone::danger, 1), thumb);
     banc::page("question-risque", confirm_page, example_confirm("Install the update?\nThe printer restarts as soon as it is cold.", Tone::warning, 1, ui::tr(N_("Install")), ui::tr(N_("Not now"))), thumb);
@@ -353,6 +385,7 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("en-tete-question", settings_page, example_settings(status_of(Kind::ask, "Chargement 2 \xC2\xB7 Poussez le filament"), 0));
     banc::page("en-tete-echec", settings_page, example_settings(status_of(Kind::failed, "\xC3\x89" "chec : Chargement 2 \xC2\xB7 Insertion"), ui::tag_status));
     banc::page("ecran-erreur", error_page, example_error());
+    banc::page("ecran-erreur-repondu", error_page, example_error_answered());
 }
 
 /// Les 3 LED de la barre, à un instant de chaque scène (feature/od3d/led_bar_math_od3d.hpp). Sur la machine, la lumière

@@ -38,7 +38,7 @@ void failure_text(std::span<char> out);
 /// L'utilisateur a refermé l'échec
 void dismiss_failure();
 
-/// L'opération en cours peut être annulée : « Stop » de Prusa, sinon notre « Annuler » (T95)
+/// L'opération en cours peut être annulée : « Stop » de Prusa, sinon notre « Arrêter » (T95)
 bool can_cancel();
 /// UI-01 : répond pour la phase de l'instant ; ce qui ne s'annule pas est refusé, et le bandeau le dit
 void cancel();
@@ -66,7 +66,7 @@ const char *response_text(Response response, uint16_t phase = 0);
 /// Nom court et traduit d'une action : « Chargement 2 », « Changement d'outil »… (INDX : le numéro de la tête)
 void action_text(std::span<char> out, Action action, uint8_t slot);
 
-/// Le texte du bandeau, traduit : « action · étape » de l'opération en cours (« action · Annulation... » quand on
+/// Le texte du bandeau, traduit : « action · étape » de l'opération en cours (« action · Arrêt... » quand on
 /// l'annule), « Pause · demandée par le fichier », « Échec : action · étape » d'une erreur en cours ou de la dernière
 /// action échouée ; vide sinon. Écrit à
 /// chaque appel dans un tampon unique de 128 octets (UI-03 : plus de coupure à 47 octets ; le bandeau coupe aux espaces)

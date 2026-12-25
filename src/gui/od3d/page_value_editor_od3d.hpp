@@ -89,6 +89,13 @@ namespace value_sheet {
         }
         return found;
     }
+    /// Réglage en direct (Live Z) : la valeur quand le doigt a fait dx points sur la barre depuis la valeur from. Sans saut, et
+    /// jamais au-delà des bouts de la barre ; une valeur qui en était déjà sortie (molette) n'y est pas ramenée d'un coup
+    constexpr float live_drag(float from, int dx, float bar_min, float bar_max) {
+        return std::clamp(from + float(dx) * (bar_max - bar_min) / bar().Width(), std::min(bar_min, from), std::max(bar_max, from));
+    }
+    static_assert(live_drag(0, 0, -1, 1) == 0 && live_drag(0, bar().Width(), -1, 1) == 1 && live_drag(0, -2 * bar().Width(), -1, 1) == -1);
+    static_assert(live_drag(-2, 0, -1, 1) == -2 && live_drag(-2, -bar().Width(), -1, 1) == -2 && live_drag(-2, bar().Width(), -1, 1) == 0);
     static_assert(key_at({ uint16_t(minus().Left() - 3), uint16_t(minus().Top()) }) == key_minus && key_at({ uint16_t(minus().Left() - 9), uint16_t(minus().Top()) }) == key_count);
 } // namespace value_sheet
 

@@ -4,7 +4,7 @@
 /// - Le bandeau d'état (ui::status_band) dit l'action en cours et son étape ; jaune quand Prusa attend une réponse ; rouge
 ///   quand une action a échoué, jusqu'à ce qu'on le referme ou que la même action réussisse. status_now() le remplit depuis
 ///   op_status ; il est dans l'en-tête de tous les écrans, et sur l'écran Impression. Le toucher ouvre sa feuille.
-/// - La feuille de l'opération (OperationSheet) : l'étape en cours, « Annuler » et « Masquer », ou une question de Prusa et ses
+/// - La feuille de l'opération (OperationSheet) : l'étape en cours, « Arrêter » et « Masquer », ou une question de Prusa et ses
 ///   réponses, avec son bip. 19/12 (« la fenêtre a disparu, je n'ai pas pu y accéder », « le bouton d'annulation est toujours
 ///   compliqué ») : elle s'ouvre seule pour une opération lancée depuis nos écrans et après une erreur, hors impression ;
 ///   masquée, le bandeau la rouvre au toucher ou à la molette. Elle n'est pas bloquante : DialogHandler (FSMLoadUnloadDef) la
@@ -30,12 +30,12 @@ void status_now(ui::Status &out);
 /// (bloquante : Réessayer, Fermer)
 void status_touched();
 
-/// L'opération en cours. Une étape : son nom, son avancement, « Annuler » (éteint quand l'étape ne s'annule pas) et
+/// L'opération en cours. Une étape : son nom, son avancement, « Arrêter » (éteint quand l'étape ne s'arrête pas) et
 /// « Masquer ». Une question de Prusa, ou une phase où il appelle l'utilisateur (« Assurez-vous que le filament est inséré ») :
 /// la consigne entière, les réponses de la phase (la première qui n'est pas « Stop » en accent)
 class OperationSheet final : public ui::Sheet {
 public:
-    /// on_cancel : ouverte par l'utilisateur, la molette part sur « Annuler » ; ouverte seule, sur « Masquer »
+    /// on_cancel : ouverte par l'utilisateur, la molette part sur « Arrêter » ; ouverte seule, sur « Masquer »
     OperationSheet(uint16_t phase, bool on_cancel);
 
     /// Nouvelle phase : seul ce qui change est repeint
@@ -53,8 +53,9 @@ protected:
     void on_dismiss() override;
 
 private:
+    StatusSheetModel read(); ///< la phase maintenant ; réponse envoyée : boutons éteints
     void show(const StatusSheetModel &next); ///< marque ce qui change, place les boutons
-    /// La cible d'office : une étape, « Masquer » (on_cancel : « Annuler » s'il est actif) ; une question, sa première
+    /// La cible d'office : une étape, « Masquer » (on_cancel : « Arrêter » s'il est actif) ; une question, sa première
     /// réponse qui n'est pas « Stop » (NAV-19 : un clic réflexe n'annule pas)
     uint8_t default_button(bool on_cancel) const;
 
@@ -63,6 +64,7 @@ private:
     uint8_t serial; ///< op_status::serial() de ce qui est montré
     uint32_t spin_ms = 0;
     uint32_t asked_ms = 0; ///< la question est apparue à la place d'une étape
+    uint32_t answered_ms = 0; ///< réponse envoyée, Prusa n'est pas encore passé à la suite ; 0 : aucune
     ui::Zone zones[3];
 };
 

@@ -132,6 +132,7 @@ GridExample example_empty(bool usb) {
 GridExample example_reading(bool subfolder, FileGridModel::Wait wait) {
     GridExample g = example_empty(true);
     g.m.wait = wait;
+    g.m.chrome.spin = 7;
     if (subfolder) {
         g.m.subfolder = true;
         g.m.count = 1;

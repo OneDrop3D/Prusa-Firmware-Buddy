@@ -207,7 +207,7 @@ ScreenMMU::ScreenMMU(std::index_sequence<I...>)
     model.shortcuts[cut_preload_all] = { &img::cycle_16x16, &style::tile_motion, ui::tr(N_("Preload")), ui::tr(N_("All slots")) };
     model.shortcuts[cut_motors] = { &img::move_16x16, &style::tile_motion, ui::tr(N_("Motors")), {}, true, true };
     model.shortcuts[cut_pressure_advance] = { &img::user_filament_16x16, &style::tile_filament, ui::tr(N_("Press. adv.")), {}, true, true };
-    model.shortcuts[cut_settings] = { &img::settings_16x16, &style::tile, ui::tr(N_("Options")), {}, true, true }; // « Einstellungen » : 13 caractères pour 11
+    model.shortcuts[cut_settings] = { &img::settings_16x16, &style::tile, ui::tr(N_("Setup")), {}, true, true }; // comme la page qu'elle ouvre (« Réglages MMU ») ; « Einstellungen » ne tient pas ici
     model.shortcuts[cut_info] = { &img::info_16x16, &style::tile, ui::tr(N_("MMU info")), {}, true, true };
 #else
     // INDX : Charger tout, Décharger tout, Changer tout, les têtes une à une (menu de Prusa)

@@ -16,6 +16,10 @@
 #include <feature/compatibility_checks/filament_compatibility.hpp>
 #include <gui/standard_frame/frame_wait.hpp>
 #include <filament_to_load.hpp>
+#include <option/has_mmu2.h>
+#if HAS_MMU2()
+    #include <feature/od3d/filament_memory_od3d.hpp>
+#endif
 
 #if HAS_ANFC()
     #include <feature/openprinttag/tool_tag.hpp>
@@ -105,13 +109,13 @@ private:
 
     static constexpr auto items = std::to_array<DynamicIndexMappingRecord<Item>>({
         { Item::return_, DynamicIndexMappingType::optional_item },
+            { Item::cooldown, DynamicIndexMappingType::optional_item }, // OneDrop3D (25/12) : en haut, il fallait faire défiler toute la liste
 #if HAS_ANFC()
             { Item::from_openprinttag, DynamicIndexMappingType::optional_item },
 #endif
             { Item::filament_section, DynamicIndexMappingType::dynamic_section },
             { Item::adhoc_filament },
             { Item::show_all, DynamicIndexMappingType::optional_item },
-            { Item::cooldown, DynamicIndexMappingType::optional_item },
     });
 
 private:
@@ -230,9 +234,18 @@ void WindowMenuPreheat::update_list() {
     index_mapping.set_item_enabled<Item::show_all>(!show_all_filaments_);
     setup_items();
 
-    // OneDrop3D : la matière de cette bobine déjà sous la molette, et à l'écran
-    if (const auto *virtual_tool = std::get_if<VirtualToolIndex>(&tool); virtual_tool && !show_all_filaments_) {
-        const auto it = std::ranges::find(filament_list, FilamentType::for_tool(*virtual_tool));
+    // OneDrop3D : la matière de cette bobine déjà sous la molette, et à l'écran ; « Préchauffer » (tous les outils) : celle qui
+    // est dans la buse
+    std::optional<VirtualToolIndex> spool = stdext::get_optional<VirtualToolIndex>(tool);
+    if (!spool && mode == PreheatMode::preheat) {
+#if HAS_MMU2()
+        spool = od3d::filament_memory::loaded_slot().transform(&VirtualToolIndex::from_raw);
+#else
+        spool = VirtualToolIndex::currently_selected_opt();
+#endif
+    }
+    if (spool && !show_all_filaments_) {
+        const auto it = std::ranges::find(filament_list, FilamentType::for_tool(*spool));
         if (it != filament_list.end()) {
             move_focus_to_index(index_mapping.to_index<Item::filament_section>(it - filament_list.begin()));
         }
@@ -272,7 +285,7 @@ void WindowMenuPreheat::setup_item(ItemVariant &variant, int index) {
         const auto callback = [] {
             marlin_client::FSM_response(PhasesPreheat::user_temp_selection, Response::Cooldown);
         };
-        variant.emplace<WindowMenuCallbackItem>(_(get_response_text(Response::Cooldown)), callback, &img::temperature_16x16); // OneDrop3D : tuile G
+        variant.emplace<WindowMenuCallbackItem>(_("Cool down"), callback, &img::temperature_16x16); // OneDrop3D : tuile G, le mot de l'écran Températures
         break;
     }
 

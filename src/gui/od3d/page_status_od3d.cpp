@@ -75,7 +75,7 @@ void draw_load_error(ui::Canvas &c, const LoadErrorModel &m) {
     ui::label(c, layout::bottom(foot, int16_t(lh)), ui::raw(m.link.data()), style::font_body, style::text_muted);
 
     for (uint8_t i = 0; i < m.count && i < m.buttons.size(); ++i) {
-        ui::button(c, load_error_button(i, m.count), { .label = m.buttons[i], .look = m.looks[i] }, ui::state(m.focus, i));
+        ui::button(c, load_error_button(i, m.count), { .label = m.buttons[i], .look = m.looks[i] }, ui::state(m.focus, i, !m.answered));
     }
 }
 

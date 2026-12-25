@@ -13,6 +13,7 @@
 #include <i18n.h>
 #include <span>
 #include <string_view_utf8.hpp>
+#include <utility>
 
 namespace od3d::stylo_page {
 
@@ -353,6 +354,9 @@ inline void fill(M &m, const Contenu &c, const stylo::Vue &v, bool trace) {
         m.buttons[1] = { .label = ui::tr(c.second) };
     } else if (c.second) { // calage automatique : « À la main » à la place de l'action, qui l'arrête
         m.buttons[0] = { .label = ui::tr(c.second), .look = ui::Look::outline };
+    }
+    if (v.etape == stylo::Etape::refus_impression) { // « Je l'ai retiré » règle le refus, « Ok » non : l'orange seulement, ni l'ordre ni la molette
+        std::swap(m.buttons[0].look, m.buttons[1].look);
     }
     if (c.arret) {
         m.buttons[2] = { .label = ui::tr(N_("Stop print")), .look = ui::Look::danger };

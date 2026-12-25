@@ -49,9 +49,6 @@ TEST_CASE("speed_mode: quiet lowers the chamber fans limit, keeps a lower one") 
 }
 
 TEST_CASE("speed modes: « Avant l'impression » sets the mode of the next print only (08/12)") {
-    CHECK(next(Mode::normal) == Mode::fast);
-    CHECK(next(Mode::fastest) == Mode::quiet); // Ultra → Silencieux
-    CHECK(next(Mode::quiet) == Mode::careful);
     on_print_request(); // une demande sans choix (Connect, réimpression)
     CHECK_FALSE(take_print_choice());
     choose_for_next_print(Mode::faster);

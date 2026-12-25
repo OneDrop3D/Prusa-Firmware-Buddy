@@ -321,6 +321,9 @@ TEST_CASE("od3d carreaux: la même page ne renvoie rien, un envoi refusé est re
     CHECK(sent == 480u * 234 * 3);
     show(4);
     CHECK(sent <= 480u * 10 * 3); // les quelques lignes renvoyées à tour de rôle
+    ili9488_forget_tiles(); // l'essai de l'affichage mesure un envoi entier
+    show(4);
+    CHECK(sent == 480u * 234 * 3);
 
     for (int k = 0; k < 40; ++k) {
         refuse_one_in = 5;

@@ -13508,10 +13508,6 @@ msgstr ""
 "Bitte erneut."
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
-msgid "Can't cancel this step"
-msgstr "Nicht abbrechbar"
-
-#: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Ending purge..."
 msgstr "Spülen endet..."
 
@@ -15133,14 +15129,6 @@ msgid ""
 msgstr ""
 "MMU ausgeschaltet\n"
 "(Einstellungen)"
-
-#: src/gui/od3d/why_od3d.hpp
-msgid ""
-"This step cannot\n"
-"be cancelled"
-msgstr ""
-"Schritt nicht\n"
-"abbrechbar"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid ""
@@ -18153,3 +18141,43 @@ msgid ""
 msgstr ""
 "Druck abkühlen\n"
 "Lüfter nach dem Druck, bis 45 °C"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Reading the\n"
+"USB drive..."
+msgstr ""
+"USB-Stick wird\n"
+"gelesen..."
+
+#: src/gui/od3d/op_status_gui_od3d.cpp src/gui/od3d/status_sheet_od3d.cpp
+msgid "Can't stop this step"
+msgstr "Nicht stoppbar"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"This step cannot\n"
+"be stopped"
+msgstr ""
+"Schritt nicht\n"
+"stoppbar"
+
+#: src/gui/od3d/screen_printing_od3d.cpp
+msgid ""
+"Print again?\n"
+"Remove the finished print first."
+msgstr ""
+"Erneut drucken?\n"
+"Zuerst den Druck entnehmen."
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid "Start all"
+msgstr "Alle starten"
+
+#: src/gui/od3d/screen_printing_od3d.cpp
+msgid "Live Z: - closer to the bed, + farther"
+msgstr "Live Z: - näher am Bett, + weiter weg"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Setup"
+msgstr "Setup"

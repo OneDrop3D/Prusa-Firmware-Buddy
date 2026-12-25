@@ -19,7 +19,6 @@
 #include <marlin_client.hpp>
 #include <option/has_indx.h>
 #include <utils/string_builder.hpp>
-#include <window_msgbox.hpp>
 
 // Marlin en dernier : ses macros ne doivent pas toucher les en-têtes de l'interface
 #include <inc/MarlinConfig.h>
@@ -78,16 +77,17 @@ namespace {
 #undef OD3D_DIAG_FREE
 #undef OD3D_DIAG
 
-    /// Rien pendant une impression ni un G-code : la liste de Prusa n'avance pas non plus tant que Marlin travaille
+    /// Rien pendant une impression ni un G-code : la liste de Prusa n'avance pas non plus tant que Marlin travaille. Sinon l'en-tête
+    /// dit pourquoi, comme pour un bouton éteint
     /// busy : refuser aussi derrière un G-code. Pas pour un pas, une diagonale ou le plan : nos propres mouvements comptent comme occupés
-    /// (planner.processing()), deux appuis rapides ouvriraient « occupée » (relecture de MOU-1)
+    /// (planner.processing()), deux appuis rapides diraient « occupée » (relecture de MOU-1)
     bool not_printing(bool busy = true) {
         if (marlin_client::is_printing()) {
-            MsgBoxWarning(_("Not while printing."), Responses_Ok);
+            ui::say_print_lock();
             return false;
         }
         if (busy && marlin_vars().is_processing.get()) { // MOU-1 : sinon une origine ou un M18 demandé pendant un G-code long partirait après lui
-            MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
+            show_notice(_(ui::why::busy), true);
             return false;
         }
         return true;

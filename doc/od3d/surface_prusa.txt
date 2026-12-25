@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 298 fichiers, +5011 -848 lignes, 1184 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 299 fichiers, +5013 -848 lignes, 1186 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 5	0	2	CMakeLists.txt
@@ -268,6 +268,7 @@
 104	0	4	src/persistent_stores/store_instances/config_store/store_definition.hpp
 3	1	2	src/puppy/xbuddy_extension/mmu.cpp
 33	1	3	src/resources/CMakeLists.txt
+2	0	2	src/resources/bootstrap.cpp
 20	0	3	src/state/printer_state.cpp
 7	0	3	tests/stubs/posix/ourPosix.cpp
 2	0	2	tests/stubs/posix/ourPosix.hpp

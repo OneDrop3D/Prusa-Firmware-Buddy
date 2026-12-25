@@ -264,6 +264,13 @@ void ScreenDamping::update() {
         show_info();
     }
 
+    if (started_here && !now_running && !pending) {
+        started_here = false;
+        if (s == damping::Status::done && !marlin_client::is_printing() && can_apply()) {
+            apply(true); // la note dit « déjà appliqué »
+        }
+    }
+
     const bool busy = now_running || pending;
     const bool can_edit = !now_running && !pending && !marlin_client::is_printing();
     bool can_restore = false;
@@ -301,7 +308,7 @@ void ScreenDamping::start() {
     if (marlin_client::gcode_try("M1997") == marlin_client::GcodeTryResult::Submitted) {
         accelerometer_asked(); // n° 30 : son retrait est demandé avant toute chauffe, même hors de l'assistant
         runs_at_request = before;
-        pending = true;
+        pending = started_here = true;
         warned_accelerometer = false;
     }
 }

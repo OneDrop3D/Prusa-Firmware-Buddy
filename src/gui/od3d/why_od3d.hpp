@@ -36,7 +36,7 @@ inline constexpr const char *mpc_only = N_("Only with the MPC\nregulation");
 // MMU et bobines
 inline constexpr const char *mmu = N_("MMU not ready:\nwait a moment");
 inline constexpr const char *mmu_off = N_("MMU turned off\nin Settings");
-inline constexpr const char *no_cancel = N_("This step cannot\nbe cancelled");
+inline constexpr const char *no_cancel = N_("This step cannot\nbe stopped");
 inline constexpr const char *mmu_firmware = N_("Newer MMU\nfirmware needed");
 inline constexpr const char *in_selector = N_("Filament in the\nMMU selector");
 inline constexpr const char *cleaning = N_("Stop the cleaning\nfirst");
@@ -51,6 +51,7 @@ inline constexpr const char *one_object = N_("Only one object\non the bed");
 inline constexpr const char *object_cancelled = N_("Object already\ncancelled");
 inline constexpr const char *choose_object = N_("Choose an object\nfirst");
 inline constexpr const char *insert_usb = N_("Insert the\nUSB drive");
+inline constexpr const char *reading_usb = N_("Reading the\nUSB drive...");
 inline constexpr const char *remove_usb = N_("Remove the\nUSB drive first");
 inline constexpr const char *no_file = N_("No file to print\non the USB drive");
 inline constexpr const char *no_music = N_("No music file\non the USB drive");

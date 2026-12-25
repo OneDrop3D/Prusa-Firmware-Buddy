@@ -298,8 +298,8 @@ void Zone::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     switch (event) {
     case GUI_event_t::CLICK:
     case GUI_event_t::TOUCH_CLICK:
-        // Toujours consommé, comme Card : window_t le renverrait au parent, qui le renverrait à la cible.
-        // REGL-1 : l'action principale joue « Confirmer » (toucher ou molette), comme Card::click_sound ; le tic d'un
+        // Toujours consommé : window_t le renverrait au parent, qui le renverrait à la cible.
+        // REGL-1 : l'action principale joue « Confirmer » (toucher ou molette) ; le tic d'un
         // toucher est joué par gui_handle_touch (REGL-2)
         if (ui::primary_at(GetRect())) {
             ui_sounds::play(ui_sounds::Cue::confirm);
@@ -536,7 +536,7 @@ void PageScreen::draw_outside(Rect16 area, window_t *first, window_t *last) {
 // ---- Sheet ----
 
 Sheet::Sheet(SheetSize size, Paint paint, const void *model, Paint under, const void *under_model)
-    : IDialog(sheet_rect(size))
+    : IDialogMarlin(sheet_rect(size))
     , paint_(paint)
     , model_(model)
     , under_(under)
@@ -585,6 +585,12 @@ void Sheet::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     case GUI_event_t::TOUCH_SWIPE_RIGHT:
         on_dismiss();
         return;
+    case GUI_event_t::TOUCH_SWIPE_DOWN:
+        if (event_conversion_union { .pvoid = param }.point.y < GetRect().Top() + style::h_button) { // le doigt s'est posé sur la poignée, le titre ou au-dessus
+            on_dismiss();
+            return;
+        }
+        break;
     case GUI_event_t::TOUCH_CLICK: {
         const point_ui16_t at = event_conversion_union { .pvoid = param }.point;
         if (!GetRect().Contain(at)) {
@@ -604,7 +610,7 @@ void Sheet::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     default:
         break;
     }
-    IDialog::windowEvent(sender, event, param);
+    IDialogMarlin::windowEvent(sender, event, param);
 }
 
 } // namespace od3d::ui
@@ -638,6 +644,12 @@ bool hidden() {
 
 void gui_step() {
     if (marker.step(ticks_ms())) {
+        show(false);
+    }
+}
+
+void touch() {
+    if (marker.touch()) {
         show(false);
     }
 }

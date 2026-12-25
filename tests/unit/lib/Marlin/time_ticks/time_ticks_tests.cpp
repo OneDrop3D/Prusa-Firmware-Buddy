@@ -269,3 +269,26 @@ TEST_CASE("TimeTicks PA sampling identity: floor(floor(t_us)/n) == floor(t_raw/(
         CHECK(lhs == rhs);
     }
 }
+
+// ── OneDrop3D: conversions without emulated doubles ──────────────────────────
+
+TEST_CASE("TimeTicks float <-> int64 give exactly what the casts give") {
+    std::mt19937_64 rng(25);
+    for (int i = 0; i < 2'000'000; ++i) {
+        const int64_t value = int64_t(rng()) >> (rng() % 64);
+        REQUIRE(TimeTicks::int64_to_float(value) == static_cast<float>(value));
+        const float f = static_cast<float>(value >> 1) * (rng() % 2 ? 1.f : 0.0001f);
+        REQUIRE(TimeTicks::float_to_int64(f) == static_cast<int64_t>(f));
+    }
+    for (int bit = 0; bit < 63; ++bit) { // ties and carries around every power of two
+        for (int64_t d = -200; d <= 200; ++d) {
+            for (const int64_t base : { int64_t(1) << bit, (int64_t(1) << bit) | (int64_t(1) << bit) >> 23, (int64_t(1) << bit) | (int64_t(1) << bit) >> 24 }) {
+                const int64_t value = int64_t(uint64_t(base) + uint64_t(d));
+                REQUIRE(TimeTicks::int64_to_float(value) == static_cast<float>(value));
+                REQUIRE(TimeTicks::int64_to_float(-value) == static_cast<float>(-value));
+            }
+        }
+    }
+    CHECK(TimeTicks::int64_to_float(std::numeric_limits<int64_t>::min()) == static_cast<float>(std::numeric_limits<int64_t>::min()));
+    CHECK(TimeTicks::float_to_int64(-0.f) == 0);
+}

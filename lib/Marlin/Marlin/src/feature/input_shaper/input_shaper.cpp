@@ -331,8 +331,8 @@ void input_shaper_state_init(input_shaper_state_t &is_state, const move_t &move,
         bsod("Unsupported number of logical input shapers.");
     }
 
-    is_state.half_accel = float(get_move_half_accel(move, physical_axis));
-    is_state.start_v = float(get_move_start_v(move, physical_axis));
+    is_state.half_accel = get_move_half_accel(move, physical_axis);
+    is_state.start_v = get_move_start_v(move, physical_axis);
     is_state.step_dir = get_move_step_dir(move, physical_axis);
 
     is_state.m_physical_axis = physical_axis;
@@ -365,9 +365,9 @@ micro_move_segment_t input_shaper_pulses_t::calc_micro_move_segment(const std::a
     for (uint8_t pulse_idx = 0; pulse_idx < num_pulses; ++pulse_idx) {
         if (const pulse_t &pulse = pulses[pulse_idx]; pulse.a != 0.f) {
             const move_t &move = *moves[pulse_idx];
-            const float start_v = float(get_move_start_v(move, logical_axis));
+            const float start_v = get_move_start_v(move, logical_axis);
             const float start_pos = float(get_move_start_pos(move, logical_axis));
-            const float half_accel = float(get_move_half_accel(move, logical_axis));
+            const float half_accel = get_move_half_accel(move, logical_axis);
 
             // Elapsed time is relative time within the current move segment, so its values are relatively small.
             const float move_elapsed_time = (nearest_next_change - (move.print_time - pulse.t)).to_seconds_float();

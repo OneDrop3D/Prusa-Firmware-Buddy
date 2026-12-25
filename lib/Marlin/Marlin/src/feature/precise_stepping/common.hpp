@@ -71,14 +71,15 @@ static_assert(MoveFlag::MOVE_FLAG_X_ACTIVE == (1ul << MOVE_FLAG_AXIS_ACTIVE_SHIF
 static_assert(MoveFlag::MOVE_FLAG_RESET_POSITION_X == (1ul << MOVE_FLAG_RESET_POSITION_SHIFT));
 
 typedef struct move_t {
-    double start_v;
-    double half_accel;
+    /// OneDrop3D: per logical axis, computed once. Everybody used `start_v * axes_r[axis]` as a float, dozens of times per
+    /// segment with an input shaper, and this MCU emulates doubles
+    xyze_float_t start_v;
+    xyze_float_t half_accel;
     /// move duration
     TimeTicks move_time;
     /// start of move - absolute time
     TimeTicks print_time;
 
-    xyze_double_t axes_r;
     xyze_double_t start_pos;
 
     MoveFlag_t flags;

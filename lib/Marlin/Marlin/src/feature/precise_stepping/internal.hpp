@@ -18,7 +18,11 @@
     #warning "Dedline detection isn't working as intended after PreciseStepping::step_isr() was rewroted."
 #endif
 
-#ifndef ISR_DEBUG_NOOPT
+#ifdef OD3D_HOT_FILE
+    // OneDrop3D: the whole file is already -O2 (cmake/OptimizeHotPathsOd3d.cmake). This attribute would only keep GCC from inlining
+    // the small functions of the headers, std::atomic<bool>::load() included: their options differ
+    #define FORCE_OFAST
+#elif !defined(ISR_DEBUG_NOOPT)
     #define FORCE_OFAST __attribute__((optimize("-Ofast")))
 #else
     // #error dead code found by automatic analyses (see BFW-5461)
@@ -47,15 +51,6 @@ STEPPING_INLINE Type calc_distance(const Type start_v, const Type half_accel, co
 
 STEPPING_INLINE xyze_double_t calc_end_position(const xyze_double_t start_pos, const xyze_double_t axes_r, const double dist) {
     return start_pos + (axes_r * dist);
-}
-
-STEPPING_INLINE xyze_double_t calc_end_position(const double start_v, const double half_accel, const double move_time, const xyze_double_t start_pos, const xyze_double_t axes_r) {
-    const double dist = calc_distance<double>(start_v, half_accel, move_time);
-    return calc_end_position(start_pos, axes_r, dist);
-}
-
-STEPPING_INLINE xyze_double_t calc_end_position_move(const move_t *move) {
-    return calc_end_position(move->start_v, move->half_accel, move->move_time.to_seconds(), move->start_pos, move->axes_r);
 }
 
 STEPPING_INLINE float fast_sqrt(float in) {
@@ -102,16 +97,12 @@ STEPPING_INLINE float calc_time_for_distance(const move_segment_step_generator_t
     return std::max(calc_time_for_distance(step_generator.start_v, step_generator.accel, distance, step_generator.step_dir), 0.f);
 }
 
-STEPPING_INLINE double get_move_half_accel(const move_t &move, const int axis) {
-    return move.half_accel * move.axes_r[axis];
+STEPPING_INLINE float get_move_half_accel(const move_t &move, const int axis) {
+    return move.half_accel[axis];
 }
 
-STEPPING_INLINE double get_move_start_v(const move_t &move, const int axis) {
-    return move.start_v * move.axes_r[axis];
-}
-
-STEPPING_INLINE double get_move_end_v(const move_t &move, const int axis) {
-    return (move.start_v + 2. * move.half_accel * move.move_time.to_seconds()) * move.axes_r[axis];
+STEPPING_INLINE float get_move_start_v(const move_t &move, const int axis) {
+    return move.start_v[axis];
 }
 
 STEPPING_INLINE double get_move_start_pos(const move_t &move, const int axis) {
@@ -119,8 +110,7 @@ STEPPING_INLINE double get_move_start_pos(const move_t &move, const int axis) {
 }
 
 STEPPING_INLINE double get_move_end_pos(const move_t &move, const int axis) {
-    const double axis_r = move.axes_r[axis];
-    return move.start_pos[axis] + calc_distance<double>(move.start_v * axis_r, move.half_accel * axis_r, move.move_time.to_seconds());
+    return move.start_pos[axis] + calc_distance<double>(move.start_v[axis], move.half_accel[axis], move.move_time.to_seconds());
 }
 
 // True - Positive direction

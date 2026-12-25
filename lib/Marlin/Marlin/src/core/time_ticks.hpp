@@ -1,6 +1,8 @@
 #pragma once
 
+#include <bit>
 #include <cmath>
+#include <algorithm>
 #include <cstdint>
 #include <limits>
 #include <bsod/bsod.h>
@@ -29,8 +31,35 @@
 /// by design — the timeline resets to zero on motion halt, and continuous sessions
 /// are hard-capped at MAX_PRINT_TIME (≈116 days).  Wrap-around would destroy the
 /// total ordering that the nearest-event min-search and max()/min() sentinels rely on.
+///
+/// OneDrop3D: float_to_int64() and int64_to_float() give exactly what a cast gives. The casts call libgcc, which goes through
+/// emulated doubles on Cortex-M4F: ~250 cycles each, thousands of times per second in the move ISR.
 class TimeTicks {
 public:
+    /// static_cast<int64_t>(value), for a finite value that fits
+    static constexpr int64_t float_to_int64(float value) {
+        const uint32_t bits = std::bit_cast<uint32_t>(value);
+        const int shift = int((bits >> 23) & 0xff) - 150; // value = mantissa * 2^shift
+        if (shift <= 0) {
+            return static_cast<int32_t>(value); // |value| < 2^24
+        }
+        const int64_t magnitude = int64_t((bits & 0x7fffff) | 0x800000) << shift;
+        return bits >> 31 ? -magnitude : magnitude;
+    }
+
+    /// static_cast<float>(value): nearest, ties to even
+    static constexpr float int64_to_float(int64_t value) {
+        if (value == static_cast<int32_t>(value)) {
+            return static_cast<float>(static_cast<int32_t>(value));
+        }
+        const uint64_t magnitude = value < 0 ? -uint64_t(value) : uint64_t(value);
+        const int shift = std::max(0, 32 - std::countl_zero(uint32_t(magnitude >> 32)));
+        // The bits shifted out only matter for a tie: one sticky bit stands for them
+        const uint32_t top = uint32_t(magnitude >> shift) | uint32_t((magnitude & ((uint64_t(1) << shift) - 1)) != 0);
+        const float result = static_cast<float>(top) * std::bit_cast<float>(uint32_t(127 + shift) << 23);
+        return value < 0 ? -result : result;
+    }
+
     static constexpr int FRACTIONAL_BITS = 16;
     /// Raw units per microsecond (2^16).
     static constexpr int64_t PER_US = int64_t(1) << FRACTIONAL_BITS;
@@ -72,7 +101,7 @@ public:
         debug_assert(std::isfinite(sec));
         // Overflow guard: sec * PER_SEC must fit in int64_t.
         debug_assert(std::abs(sec) < static_cast<float>(double(std::numeric_limits<int64_t>::max()) / PER_SEC));
-        return from_raw(static_cast<int64_t>(sec * static_cast<float>(PER_SEC)));
+        return from_raw(float_to_int64(sec * static_cast<float>(PER_SEC)));
     }
 
     static constexpr TimeTicks zero() { return from_raw(0); }
@@ -95,7 +124,7 @@ public:
     constexpr double to_seconds() const { return static_cast<double>(raw_) / PER_SEC; }
 
     /// Converts to seconds as float.  For small *relative* values (IS/PA local kinematics).
-    float to_seconds_float() const { return static_cast<float>(raw_) / static_cast<float>(PER_SEC); }
+    float to_seconds_float() const { return int64_to_float(raw_) / static_cast<float>(PER_SEC); }
 
     // --- Arithmetic ---
     // All operations debug-assert against overflow via __builtin_*_overflow (no-op under NDEBUG).
@@ -152,10 +181,10 @@ public:
     /// interpolation within a short interval (e.g. one pressure advance sampling period).
     TimeTicks scaled_by(float ratio) const {
         debug_assert(raw_ > -(int64_t(1) << 32) && raw_ < (int64_t(1) << 32));
-        const float result_f = static_cast<float>(raw_) * ratio;
+        const float result_f = int64_to_float(raw_) * ratio;
         // Overflow guard: result must fit in int64_t.
         debug_assert(std::abs(result_f) < static_cast<float>(double(std::numeric_limits<int64_t>::max())));
-        return from_raw(static_cast<int64_t>(result_f));
+        return from_raw(float_to_int64(result_f));
     }
 
     /// Comparison (total order, including sentinels).

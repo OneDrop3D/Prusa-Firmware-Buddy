@@ -137,10 +137,11 @@ STEPPING_INLINE bool append_move_segment_to_queue(const TimeTicks move_time, con
     uint8_t next_move_segment_queue_head;
     if (move_t *m = PreciseStepping::get_next_free_move_segment(next_move_segment_queue_head); m != nullptr) {
         m->move_time = move_time;
-        m->start_v = start_v;
-        m->half_accel = half_accel;
+        LOOP_XYZE(i) {
+            m->start_v[i] = float(start_v * axes_r[i]);
+            m->half_accel[i] = float(half_accel * axes_r[i]);
+        }
         m->print_time = print_time;
-        m->axes_r = axes_r;
         m->start_pos = start_pos;
         m->flags = flags;
         m->reference_cnt = 0;
@@ -307,20 +308,6 @@ bool append_move_segments_to_queue(const block_t &block) {
     return true;
 }
 
-float get_move_axis_r(const move_t &move, const int axis) {
-#ifdef COREXY
-    if (axis == A_AXIS) {
-        return float(move.axes_r[X_AXIS]) + float(move.axes_r[Y_AXIS]);
-    } else if (axis == B_AXIS) {
-        return float(move.axes_r[X_AXIS]) - float(move.axes_r[Y_AXIS]);
-    } else {
-        return float(move.axes_r[axis]);
-    }
-#else
-    return float(move.axes_r[axis]);
-#endif
-}
-
 #ifdef COREXY
 static bool classic_state_step_dir(classic_step_generator_t &state) {
     float start_v = float(state.start_v);
@@ -341,14 +328,8 @@ STEPPING_INLINE void classic_step_generator_update(classic_step_generator_t &ste
     const uint8_t axis = step_generator.axis;
     const move_t &current_move = *step_generator.current_move;
 
-    // Special case
-    if (const float axis_r = get_move_axis_r(current_move, axis); axis_r == 0.f) {
-        step_generator.start_v = 0.f;
-        step_generator.accel = 0.f;
-    } else {
-        step_generator.start_v = float(current_move.start_v) * axis_r;
-        step_generator.accel = 2.f * float(current_move.half_accel) * axis_r;
-    }
+    step_generator.start_v = get_physical_axis_value(current_move.start_v, axis);
+    step_generator.accel = 2.f * get_physical_axis_value(current_move.half_accel, axis);
 
 #ifdef COREXY
     // TODO @hejllukas: It can be moved into get_move_start_pos().
@@ -952,9 +933,8 @@ STEPPING_INLINE move_t *append_beginning_empty_move() {
     move_t *move = PreciseStepping::get_next_free_move_segment(next_move_segment_queue_head);
     if (move != nullptr) {
         move->flags = MOVE_FLAG_BEGINNING_EMPTY_MOVE;
-        move->start_v = 0.;
-        move->half_accel = 0.;
-        move->axes_r = { 0., 0., 0., 0. };
+        move->start_v = {};
+        move->half_accel = {};
 
         // Ensure move_time to be much bigger than max_lookback_time
         move->move_time = PreciseStepping::get_first_move_delay();
@@ -976,9 +956,8 @@ STEPPING_INLINE move_t *append_block_discarding_move() {
     move_t *move = PreciseStepping::get_next_free_move_segment(next_move_segment_queue_head);
     if (move != nullptr) {
         move->flags = MOVE_FLAG_FIRST_MOVE_SEGMENT_OF_BLOCK | MOVE_FLAG_LAST_MOVE_SEGMENT_OF_BLOCK;
-        move->start_v = 0.;
-        move->half_accel = 0.;
-        move->axes_r = { 0., 0., 0., 0. };
+        move->start_v = {};
+        move->half_accel = {};
         move->move_time = TimeTicks::zero();
         move->start_pos = PreciseStepping::total_start_pos;
         move->print_time = PreciseStepping::total_print_time;
@@ -995,9 +974,8 @@ STEPPING_INLINE move_t *append_ending_empty_move() {
     move_t *move = PreciseStepping::get_next_free_move_segment(next_move_segment_queue_head);
     if (move != nullptr) {
         move->flags = MOVE_FLAG_ENDING_EMPTY_MOVE;
-        move->start_v = 0.;
-        move->half_accel = 0.;
-        move->axes_r = { 0., 0., 0., 0. };
+        move->start_v = {};
+        move->half_accel = {};
         move->move_time = MAX_PRINT_TIME_TICKS;
         move->start_pos = PreciseStepping::total_start_pos;
         move->print_time = PreciseStepping::total_print_time;

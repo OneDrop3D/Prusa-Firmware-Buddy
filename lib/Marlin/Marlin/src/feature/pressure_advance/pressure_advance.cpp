@@ -34,8 +34,8 @@ FORCE_INLINE void pressure_advance_precalculate_parameters(pressure_advance_step
     pressure_advance_state_t &state = *step_generator.pa_state;
     const move_t &current_move = *state.current_move;
     if (is_active_e_axis(current_move)) {
-        state.start_v = float(get_move_start_v(current_move, step_generator.axis));
-        state.half_accel = float(get_move_half_accel(current_move, step_generator.axis));
+        state.start_v = get_move_start_v(current_move, step_generator.axis);
+        state.half_accel = get_move_half_accel(current_move, step_generator.axis);
 
         if (is_pressure_advance_active(current_move)) {
             state.start_v += (2.f * state.half_accel * params.pressure_advance_value);
@@ -423,7 +423,7 @@ step_event_info_t pressure_advance_step_generator_next_step_event(pressure_advan
             // We have to update start_post before we reset the pressure advance position because
             // we are using it during the resetting position.
             if (is_pressure_advance_active(*next_move)) {
-                step_generator.pa_state->start_pos = float(get_move_start_pos(*next_move, step_generator.axis)) + float(get_move_start_v(*next_move, step_generator.axis)) * PressureAdvance::pressure_advance_params.pressure_advance_value;
+                step_generator.pa_state->start_pos = float(get_move_start_pos(*next_move, step_generator.axis)) + get_move_start_v(*next_move, step_generator.axis) * PressureAdvance::pressure_advance_params.pressure_advance_value;
             } else {
                 step_generator.pa_state->start_pos = float(get_move_start_pos(*next_move, step_generator.axis));
             }

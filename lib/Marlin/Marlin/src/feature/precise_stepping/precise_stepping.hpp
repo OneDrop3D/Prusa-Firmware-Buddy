@@ -497,6 +497,16 @@ void classic_step_generator_init(const move_t &move, classic_step_generator_t &s
 FORCE_INLINE void classic_step_generator_update(classic_step_generator_t &step_generator);
 
 // Common functions:
-float get_move_axis_r(const move_t &move, const int axis);
+/// Velocity or acceleration of a physical axis (A and B on CoreXY) from the per logical axis values of a move segment
+FORCE_INLINE float get_physical_axis_value(const xyze_float_t &logical, const int axis) {
+#ifdef COREXY
+    if (axis == A_AXIS) {
+        return logical.x + logical.y;
+    } else if (axis == B_AXIS) {
+        return logical.x - logical.y;
+    }
+#endif
+    return logical[axis];
+}
 void mark_ownership(move_t &move);
 void discard_ownership(move_t &move);

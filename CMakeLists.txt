@@ -432,6 +432,7 @@ if(RESOURCES)
 endif()
 
 add_subdirectory(src EXCLUDE_FROM_ALL)
+include(cmake/OptimizeHotPathsOd3d.cmake) # OneDrop3D
 
 target_compile_options(
   firmware

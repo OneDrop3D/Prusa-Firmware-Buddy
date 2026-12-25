@@ -66,9 +66,8 @@ MoveTarget::MoveTarget(float initial_pos, const move_t &move, int axis, const ui
     : initial_pos(initial_pos)
     , duration(uint32_t(move_duration_ticks)) {
     debug_assert(move_duration_ticks <= std::numeric_limits<uint32_t>::max());
-    float r = get_move_axis_r(move, axis);
-    half_accel = r * float(move.half_accel);
-    start_v = r * float(move.start_v);
+    half_accel = get_physical_axis_value(move.half_accel, axis);
+    start_v = get_physical_axis_value(move.start_v, axis);
     target_pos = target_position();
 }
 

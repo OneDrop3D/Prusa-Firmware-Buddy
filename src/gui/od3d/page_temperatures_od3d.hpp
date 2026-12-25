@@ -53,24 +53,21 @@ struct TemperaturesModel {
 
 namespace temps {
 
+    // Trois colonnes égales, comme les raccourcis de l'atelier et les blocs de l'impression, tout à gap_s
     inline constexpr Rect16 actions = layout::bottom(style::page, style::h_button);
-    inline constexpr Rect16 fans = layout::bottom(layout::above(style::page, style::h_button), style::h_tile);
-    inline constexpr Rect16 heaters = layout::above(layout::above(style::page, style::h_button), style::h_tile);
+    /// L'icône et l'étiquette, puis la valeur : pad_s au-dessus de l'icône, autant sous les chiffres et un peu plus
+    inline constexpr Rect16 fans = layout::bottom(layout::above(style::page, style::h_button, style::gap_s), style::h_key);
+    inline constexpr Rect16 heaters = layout::above(layout::above(style::page, style::h_button, style::gap_s), style::h_key, style::gap_s);
 
-    /// Les 3 colonnes des cartes, alignées : 2 et 3 un peu plus larges (« Kammerlüfter », « Filtre impr. » entiers à
-    /// côté de leur icône)
-    constexpr Rect16 column3(Rect16 r, uint8_t i) {
-        return layout::share(r, { 48, 51, 51 }, i);
-    }
     constexpr Rect16 heater(uint8_t i) {
-        return column3(heaters, i);
+        return layout::column(heaters, 3, i, style::gap_s);
     }
     constexpr Rect16 fan(uint8_t i) {
-        return column3(fans, i);
+        return layout::column(fans, 3, i, style::gap_s);
     }
-    /// Préchauffer (l'action principale, plus large), Préréglages, Refroidir
+    /// Préchauffer (l'action principale), Préréglages, Refroidir
     constexpr Rect16 action(uint8_t i) {
-        return layout::share(actions, { 7, 4, 4 }, i);
+        return layout::column(actions, 3, i, style::gap_s);
     }
     /// La courbe de la dernière minute, en bas de la carte
     constexpr Rect16 graph(uint8_t i) {

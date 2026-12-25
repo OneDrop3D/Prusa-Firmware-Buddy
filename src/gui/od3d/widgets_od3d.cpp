@@ -15,6 +15,7 @@
 #include "page_screen_od3d.hpp"
 #include "status_sheet_od3d.hpp"
 #include "layout_od3d.hpp"
+#include "motion_od3d.hpp"
 #include "notice_od3d.hpp"
 #include "perf_od3d.hpp"
 #include "spinner_od3d.hpp"
@@ -885,20 +886,20 @@ namespace {
     }
 } // namespace
 
-void draw_switch_off(Rect16 rect, Color text, Color back) {
-    struct Off {
+void draw_switch(Rect16 rect, bool on, Color text, Color back) {
+    struct Switch {
         Rect16 rect;
         Color back;
-        bool disabled;
-    } const off { rect, back, text == style::text_faint };
+        bool on, disabled;
+    } const drawn { rect, back, on, !on && text == style::text_faint };
     ui::render(
         rect, [](ui::Canvas &c, const void *p) {
-            const Off &o = *static_cast<const Off *>(p);
+            const Switch &o = *static_cast<const Switch *>(p);
             c.fill(o.rect, o.back);
             const Rect16 r = layout::centered(o.rect, style::toggle_w, style::toggle_h);
-            ui::accessory(c, point_i16_t { r.Left(), int16_t(r.Top() + r.Height() / 2) }, ui::Accessory::toggle_off, { .disabled = o.disabled });
+            ui::accessory(c, point_i16_t { r.Left(), int16_t(r.Top() + r.Height() / 2) }, o.on ? ui::Accessory::toggle_on : ui::Accessory::toggle_off, { .disabled = o.disabled });
         },
-        &off, ui::screen_sink);
+        &drawn, ui::screen_sink);
 }
 
 std::optional<point_ui16_t> finger_on([[maybe_unused]] const window_t *parent) {
@@ -1011,6 +1012,12 @@ ChromeView::ChromeView(window_t *parent, Rect16 rect, chrome::Slot slot, ui::Pai
     , paint(paint)
     , slot(slot) {}
 
+ChromeView::~ChromeView() {
+    if (motion::forget(this)) {
+        chrome::forget(slot); // un mouvement est resté au milieu : l'écran suivant ne garde pas cette image
+    }
+}
+
 ui::Ground ChromeView::ground() const {
     return od3d::ground(GetParent()) == style::canvas ? ui::Ground::illustration : ui::Ground::page;
 }
@@ -1048,9 +1055,11 @@ void ChromeView::unconditionalDraw() {
     dirty = Rect16();
     // Le même en-tête (la même barre) est déjà à l'écran, laissé par l'écran d'avant : seul ce qui change d'un écran à
     // l'autre est recomposé (le titre), rien pour la barre d'onglets
-    if (chrome::kept(slot, key(), std::exchange(first_draw, false), GetParent())) {
+    const bool first = std::exchange(first_draw, false);
+    if (chrome::kept(slot, key(), first, GetParent())) {
         r = kept_part();
     }
+    const motion::Drawing moving({ this, [](void *self, Rect16 part) { static_cast<ChromeView *>(self)->mark(part); } }, first);
     ui::render(r, paint, this, ui::screen_sink);
 }
 

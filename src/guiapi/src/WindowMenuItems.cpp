@@ -59,12 +59,10 @@ void WI_ICON_SWITCH_OFF_ON_t::click(IWindowMenu &) {
     InValidateExtension();
 }
 
-void WI_ICON_SWITCH_OFF_ON_t::printExtension(Rect16 extension_rect, [[maybe_unused]] Color color_text, Color color_back, ropfn raster_op) const {
-#if HAS_OD3D_UI() // OneDrop3D : éteint, il se distingue d'allumé (creux et gris)
-    if (value_ == invert_value_) {
-        od3d::draw_switch_off(extension_rect, color_text, color_back);
-        return;
-    }
-#endif
+void WI_ICON_SWITCH_OFF_ON_t::printExtension(Rect16 extension_rect, [[maybe_unused]] Color color_text, Color color_back, [[maybe_unused]] ropfn raster_op) const {
+#if HAS_OD3D_UI() // OneDrop3D : éteint, il se distingue d'allumé (creux et gris) ; il glisse de l'un à l'autre
+    od3d::draw_switch(extension_rect, value_ != invert_value_, color_text, color_back);
+#else
     render_icon_align(extension_rect, (value_ ^ invert_value_) ? &img::switch_on_36x18 : &img::switch_off_36x18, color_back, Align_t::Center(), raster_op);
+#endif
 }

@@ -12,6 +12,7 @@
 #pragma once
 
 #include "canvas_od3d.hpp"
+#include "motion_od3d.hpp"
 #include "ui_od3d.hpp"
 #include "why_od3d.hpp"
 #include "widgets_od3d.hpp"
@@ -38,6 +39,7 @@ class Zone;
 /// Ce qui porte des cibles (PageScreen, Sheet) : le tag de la cible qui a le focus, les rectangles à recomposer
 class Targets {
 public:
+    ~Targets() { motion::forget(this); }
     /// À recomposer au prochain dessin (8 rectangles ; au-delà : leur enveloppe ; deux qui se coupent : leur enveloppe).
     /// Ignoré pendant un dessin : ce qu'un dessin invalide, il le repeint lui-même
     void mark(Rect16 r);
@@ -51,6 +53,10 @@ public:
     /// Ce que prend un toucher en at dans frame (la page ou la feuille) : ce qu'il touche, sinon la cible active la plus
     /// proche à touch_slop près ; nullptr : rien, ou une cible éteinte
     window_t *touched(window_frame_t &frame, point_ui16_t at) const;
+    /// Ce qui bouge sur la page ou la feuille passe par ses marques
+    motion::Owner moves() {
+        return { this, [](void *self, Rect16 r) { static_cast<Targets *>(self)->mark(r); } };
+    }
     /// w est une cible (Zone) de la page ou de la feuille : pas l'en-tête, pas un onglet
     bool has_zone(const window_t *w) const;
 
@@ -65,6 +71,8 @@ protected:
     bool painted_in_hole(const window_t *w) const;
     void forget_holes(); ///< début ou fin d'un dessin
     void press(const Zone &zone, bool on); ///< le doigt est sur elle, ou l'a quittée
+    void soften(Rect16 r); ///< la lumière la quitte : en douceur, ou d'un coup (sous une fenêtre directe, animations coupées)
+    void left(Rect16 r); ///< la molette la quitte : sa marque, si elle est seule à cette place, s'éteint en douceur
 
     friend class Zone;
     friend class Direct;

@@ -5,6 +5,7 @@
 /// les zones calmes des illustrations en dépendent.
 #include "ui_od3d.hpp"
 
+#include "motion_od3d.hpp"
 #include "spinner_od3d.hpp"
 #include "spool_draw.hpp"
 #include "text_od3d.hpp"
@@ -166,6 +167,31 @@ namespace {
 
     void disc_at(Canvas &c, Rect16 r, Color fill) {
         c.round(r, style::pill(r.Height()), fill);
+    }
+
+    /// La coche en at : elle se trace quand elle arrive sur une page déjà là (une action a réussi)
+    void check_mark(Canvas &c, point_i16_t at, Color fg) {
+        const Rect16 r(at, style::icon, style::icon);
+        if (!c.touches(r)) {
+            return;
+        }
+        const int w = motion::follow(motion::What::check, r, style::icon, motion::medium).now();
+        c.within(layout::left(r, int16_t(w))).icon(at, img::ok_16x16, fg);
+    }
+
+    /// Entre éteint et allumé : le bouton s'étire comme une goutte vers son nouveau bord, et le corps clair grandit avec lui.
+    /// Aux deux bouts, le dessin posé : un disque gris dans un contour, ou un corps plein et son trou
+    void toggle_moving(Canvas &c, Rect16 r, const motion::Shown &m, State st) {
+        const Color off = st.disabled ? style::text_faint : style::text_muted;
+        const uint8_t on = uint8_t(std::min(m.now(), 255));
+        const int travel = r.Width() - r.Height(), grown = style::gap_s * m.now() / 256; // le corps déborde du bouton, de 0 à gap_s
+        const Rect16 rest = layout::inset(layout::left(r, r.Height()), style::gap_s); // le bouton éteint ; allumé, le même à droite
+        const int a = travel * std::min(m.front(), m.back()) / 256, b = travel * std::max(m.front(), m.back()) / 256;
+        const Rect16 drop(int16_t(rest.Left() + a), rest.Top(), uint16_t(rest.Width() + b - a), rest.Height());
+        const Rect16 lit = Rect16::fromLTRB(int16_t(rest.Left() - grown), int16_t(rest.Top() - grown), int16_t(drop.Left() + drop.Width() + grown), int16_t(rest.Top() + rest.Height() + grown));
+        c.border(r, style::pill(r.Height()), off, style::border_w);
+        c.round(lit, style::pill(lit.Height()), Color::mix(off, COLOR_WHITE, on));
+        c.round(drop, style::pill(drop.Height()), Color::mix(off, style::surface, on));
     }
 
     const img::Resource &tone_res(Tone t) {
@@ -645,6 +671,8 @@ void list(Canvas &c, const ListSpec &spec) {
 void tone_icon(Canvas &c, point_i16_t at, Tone tone) {
     if (tone == Tone::neutral) {
         c.icon(at, tone_res(tone));
+    } else if (tone == Tone::ok) {
+        check_mark(c, at, style::tone_color(tone));
     } else {
         c.icon(at, tone_res(tone), tone == Tone::danger ? style::text_danger : style::tone_color(tone));
     }
@@ -730,7 +758,7 @@ namespace {
         const Rect16 dot10(int16_t(x + ring_w), int16_t(y + ring_w), uint16_t(style::icon - 2 * ring_w), uint16_t(style::icon - 2 * ring_w));
         switch (mark) {
         case StepSpec::Mark::done:
-            c.icon(point_i16_t { int16_t(x), int16_t(y) }, img::ok_16x16, style::ok);
+            check_mark(c, point_i16_t { int16_t(x), int16_t(y) }, style::ok);
             break;
         case StepSpec::Mark::current:
             disc_at(c, dot10, style::accent);
@@ -803,7 +831,7 @@ void bar(Canvas &c, Rect16 r, uint8_t percent, Tone tone) {
     }
     const uint8_t rad = style::pill(r.Height());
     c.round(r, rad, style::line);
-    if (const int w = r.Width() * std::min<int>(percent, 100) / 100; w > 0) {
+    if (const int w = motion::follow(motion::What::bar, r, r.Width() * std::min<int>(percent, 100) / 100, motion::slow).now(); w > 0) {
         c.within(layout::left(r, int16_t(w))).round(r, rad, style::tone_color(tone));
     }
 }
@@ -817,32 +845,47 @@ void accessory(Canvas &c, point_i16_t at, Accessory a, State st) {
         c.icon(point_i16_t { at.x, int16_t(at.y - img::arrow_right_10x16.h / 2) }, img::arrow_right_10x16, look);
         return;
     case Accessory::check:
-        c.icon(point_i16_t { at.x, int16_t(at.y - img::ok_16x16.h / 2) }, img::ok_16x16, st.disabled ? style::text_faint : style::ok);
+        check_mark(c, point_i16_t { at.x, int16_t(at.y - img::ok_16x16.h / 2) }, st.disabled ? style::text_faint : style::ok);
         return;
-    case Accessory::toggle_off: {
+    case Accessory::toggle_off:
+    case Accessory::toggle_on: {
+        const Rect16 r(at.x, int16_t(at.y - style::toggle_h / 2), style::toggle_w, style::toggle_h);
+        if (!c.touches(r)) {
+            return;
+        }
+        const motion::Shown m = motion::follow(motion::What::toggle, r, a == Accessory::toggle_on ? 256 : 0, motion::slow);
+        if (m.moving()) {
+            toggle_moving(c, r, m, st);
+            return;
+        }
+        if (a == Accessory::toggle_on) {
+            c.icon(r.TopLeft(), img::switch_on_36x18, look);
+            return;
+        }
         // Creux et gris : l'image de Prusa, pleine et presque aussi claire qu'allumée, ne se distinguait que par le bouton
         const Color fg = st.disabled ? style::text_faint : style::text_muted;
-        const Rect16 r(at.x, int16_t(at.y - style::toggle_h / 2), style::toggle_w, style::toggle_h);
         c.border(r, style::pill(style::toggle_h), fg, style::border_w);
         disc_at(c, layout::inset(layout::left(r, style::toggle_h), style::gap_s), fg);
         return;
     }
-    case Accessory::toggle_on:
-    case Accessory::toggle_mid: {
-        const img::Resource &res = a == Accessory::toggle_on ? img::switch_on_36x18 : img::switch_mid_36x18;
-        c.icon(point_i16_t { at.x, int16_t(at.y - res.h / 2) }, res, look);
+    case Accessory::toggle_mid:
+        c.icon(point_i16_t { at.x, int16_t(at.y - img::switch_mid_36x18.h / 2) }, img::switch_mid_36x18, look);
         return;
-    }
     }
 }
 
 int16_t percent(Canvas &c, Rect16 r, int value) {
     std::array<char, 8> p {};
-    const size_t n = decimal(p.data(), value);
-    memcpy(p.data() + n, " %", 2);
-    const std::span<const char> s(p.data(), n + 2);
-    c.text(r, s, style::font_body, style::text_strong, Align_t::RightCenter());
-    return width_of(s, style::font_body);
+    const auto write = [&p](int v) {
+        const size_t n = decimal(p.data(), v);
+        memcpy(p.data() + n, " %", 2);
+        return std::span<const char>(p.data(), n + 2);
+    };
+    const int16_t w = width_of(write(value), style::font_body); // sa place est celle de la valeur d'arrivée, pas de celle qui défile
+    if (const Rect16 at = layout::right(r, w); c.touches(at)) {
+        c.text(at, write(motion::follow(motion::What::number, layout::right(r, 5 * cw(style::font_body)), value, motion::slow).now()), style::font_body, style::text_strong, Align_t::RightCenter());
+    }
+    return w;
 }
 
 void dot(Canvas &c, point_i16_t at, Tone tone) {
@@ -851,10 +894,13 @@ void dot(Canvas &c, point_i16_t at, Tone tone) {
 
 void spinner(Canvas &c, Rect16 box, uint8_t step, int8_t percent) {
     const Rect16 sq = layout::centered(box, style::icon, style::icon);
+    if (!c.touches(sq)) {
+        return;
+    }
     if (percent < 0) {
         c.ring(sq, ring_w, style::line, style::accent, uint16_t(step % spinner::steps * 360 / spinner::steps), 90);
     } else {
-        c.ring(sq, ring_w, style::line, style::accent, 0, uint16_t(std::min<int>(percent, 100) * 360 / 100));
+        c.ring(sq, ring_w, style::line, style::accent, 0, uint16_t(motion::follow(motion::What::arc, sq, std::min<int>(percent, 100) * 360 / 100, motion::slow).now()));
     }
 }
 
@@ -1119,9 +1165,13 @@ void tab_bar(Canvas &c, const Chrome &ch) {
         const Rect16 t = wide ? Rect16(r.Left() + 1, r.Top() + text_dy, r.Width() - 2, style::line_h(style::font_body))
                               : Rect16(r.Left() + text_dx, r.Top() + text_dy, r.Width() - 2 * text_dx, style::line_h(style::font_body));
         put(c, t, text, style::font_body, fg, Align_t::Center());
-        if (active) {
-            c.round(Rect16(r.Left() + marker_dx, r.Top(), style::marker_w, style::marker_h), 2, style::accent, 255, MIC_BOT_LEFT | MIC_BOT_RIGHT);
-        }
+    }
+    // Le repère glisse de l'onglet quitté à l'onglet ouvert, étiré comme l'interrupteur
+    const Rect16 track = layout::top(style::tab_bar_rect, style::marker_h);
+    if (c.touches(track)) {
+        const motion::Shown m = motion::follow(motion::What::marker, track, tab_rect(ch.tab).Left() + marker_dx, motion::slow);
+        const int x0 = std::min(m.front(), m.back()), x1 = std::max(m.front(), m.back()) + style::marker_w;
+        c.round(Rect16(int16_t(x0), track.Top(), uint16_t(x1 - x0), track.Height()), 2, style::accent, 255, MIC_BOT_LEFT | MIC_BOT_RIGHT);
     }
 }
 

@@ -12,6 +12,9 @@
     if (static bool finger = false; touchscreen.held_point().has_value() != finger) {
         finger = !finger;
         gui_reset_loop_timer();
+        if (finger) {
+            od3d::motion::finish(); // un nouveau contact : tout à sa place finale
+        }
     }
 #endif
 #if HAS_OD3D_UI()
@@ -19,3 +22,8 @@
     od3d::accelerometer_step(); // OneDrop3D (audit du 22/12, n° 3) : une demande du réseau refusée à cause de l'accéléromètre
 #endif
     od3d::stylo_gui::step(); // OneDrop3D : mode stylo, l'écran du guide s'ouvre et se ferme seul
+#if HAS_OD3D_UI()
+    if (od3d::motion::gui_step()) { // OneDrop3D (25/12) : l'horloge des animations, en dernier avant le dessin
+        gui_redraw_timer.reset(); // son image part tout de suite, sans attendre les 40 ms
+    }
+#endif

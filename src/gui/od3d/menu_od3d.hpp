@@ -107,6 +107,7 @@ public:
 
 protected:
     MenuListBase(window_t *parent, Rect16 rect);
+    ~MenuListBase();
 
     void attach(IWindowMenu &menu);
 
@@ -114,11 +115,13 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
+    void moved(Rect16 r); ///< un interrupteur glisse dans r : sa valeur est à redessiner
     void press(int slot); ///< la ligne sous le doigt s'éclaire (-1 : aucune)
 
     IWindowMenu *list = nullptr;
     uint8_t drawn_rows = 0;
     int8_t pressed = -1; ///< ligne éclairée sous le doigt
+    uint16_t drawn_lit = 0; ///< lignes éclairées au dernier dessin, un bit par place
     int8_t finger_slot = -1; ///< ligne sous le doigt au LOOP d'avant
 };
 

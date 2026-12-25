@@ -305,8 +305,8 @@ void show_notice(const string_view_utf8 &text, bool reason = false);
 /// L'alerte « Impression terminée » ou « arrêtée », oubliée si une autre impression part avant qu'on l'ait vue
 void show_print_end(bool finished);
 
-/// Un interrupteur éteint, dans rect : appelé par les éléments de liste de Prusa à la place de leur image (ui::accessory)
-void draw_switch_off(Rect16 rect, Color text, Color back);
+/// Un interrupteur, dans rect : appelé par les éléments de liste de Prusa à la place de leur image (ui::accessory)
+void draw_switch(Rect16 rect, bool on, Color text, Color back);
 
 /// Le doigt posé sans glisser (son lever sera un toucher), si parent reçoit les touchers : ce qu'il touche s'éclaire, comme
 /// sous la molette. À lire au LOOP, qui vient tout de suite à la pose et au lever (gui_loop_od3d.inc)
@@ -327,6 +327,7 @@ bool header_shown();
 class ChromeView : public window_t {
 public:
     ChromeView(window_t *parent, Rect16 rect, chrome::Slot slot, ui::Paint paint);
+    ~ChromeView();
     void mark(Rect16 r); ///< à recomposer au prochain dessin
     ui::Ground ground() const; ///< l'illustration sur l'accueil, sinon le dégradé de la page
 

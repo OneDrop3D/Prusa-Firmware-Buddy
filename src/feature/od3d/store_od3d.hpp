@@ -147,6 +147,8 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     /// OneDrop3D (17/12) : la barre LED montre le filament, la chauffe et l'impression en couleur (od3d::led_bar) ; false :
     /// comme Prusa
     StoreItem<bool, true, ItemFlag::user_interface, names::led_bar> od3d_led_bar;
+    /// OneDrop3D (25/12) : animations de l'interface (od3d::motion, Réglages › Écran) ; false : tout est posé d'un coup
+    StoreItem<bool, true, ItemFlag::user_interface, names::animations> od3d_animations;
     /// OneDrop3D (19/12) : mise à jour automatique (bit 0 : active, bit 1 : versions bêta) ; numéro de la dernière version
     /// installée ou tentée (od3d::update) : jamais deux fois seule
     StoreItem<uint8_t, 1, ItemFlag::features, names::update> od3d_update;

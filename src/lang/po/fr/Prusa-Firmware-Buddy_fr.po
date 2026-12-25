@@ -17690,3 +17690,11 @@ msgid ""
 msgstr ""
 "Place impossible :\n"
 "coins ou hauteur"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Animations\n"
+"Off: everything appears at once"
+msgstr ""
+"Animations\n"
+"Non : tout s'affiche d'un coup"

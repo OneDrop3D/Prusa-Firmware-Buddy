@@ -100,6 +100,7 @@ void gui_handle_jogwheel() {
         gui_redraw_timer.reset(); // OneDrop3D (lot UI-0) : dessin tout de suite, sans attendre les 40 ms d'une animation
 #if OD3D_SLEEP()
         od3d::sleep::filter_knob(encoder_diff, is_btn, btn_ev); // OneDrop3D (F39) : le geste qui réveille l'écran n'agit pas
+        od3d::motion::finish(); // OneDrop3D (25/12) : un nouveau geste finit les animations
 #endif
         gui::knob::EventEncoder(encoder_diff);
 

@@ -17919,3 +17919,11 @@ msgid ""
 msgstr ""
 "Niemożliwe miejsce\n"
 "rogi lub wysokość"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Animations\n"
+"Off: everything appears at once"
+msgstr ""
+"Animacje\n"
+"Wył.: wszystko pojawia się od razu"

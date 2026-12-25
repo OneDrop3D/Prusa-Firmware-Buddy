@@ -96,14 +96,14 @@ static_assert(themes_word_w("Kimi R\xC3\xA4ikk\xC3\xB6nen") == text::width("R\xC
 inline constexpr int16_t themes_text_h = style::line_h(style::font_title) + style::line_h(style::font_body);
 
 /// Case d'aperçu d'une tuile de thème ou de catégorie (la fenêtre directe de l'écran s'y pose). À côté du texte : toute la
-/// vignette, ou ce que le texte (word_w) lui laisse, au moins un quart de la tuile
+/// vignette, ou ce que le texte (word_w) lui laisse, au moins un cinquième de la tuile
 constexpr Rect16 themes_preview(Rect16 body, int16_t word_w) {
     const Rect16 inner = layout::inset(body, style::gap_s);
     if (themes_stacked(body)) {
         return layout::top(inner, inner.Height() - themes_text_h - style::gap_s);
     }
     const int16_t h = std::min<int16_t>(theme_tile_h, inner.Height()), edge = int16_t((body.Height() - h) / 2);
-    const int16_t room = std::max<int16_t>(body.Width() - edge - style::pad_s - word_w - style::pad, body.Width() / 4);
+    const int16_t room = std::max<int16_t>(body.Width() - edge - style::pad_s - word_w - style::pad, body.Width() / 5);
     const int16_t w = std::min<int16_t>(room, h * theme_tile_w / theme_tile_h);
     return Rect16(int16_t(body.Left() + edge), int16_t(body.Top() + edge), uint16_t(w - w % style::gap_s), uint16_t(h)); // la même largeur dans une rangée plus haute d'un point
 }
@@ -137,8 +137,9 @@ static_assert(themes_source(Rect16(0, 0, theme_tile_w + 2 * style::gap, theme_ti
 
 /// Sans vignette (Classique, thème personnel qui n'en a pas) : le fond du thème, une carte, un trait de son accent
 constexpr Color themes_mock(Rect16 r, int x, int y, Color screen, Color surface, Color accent) {
-    const Rect16 card = layout::inset(r, style::pad_s);
-    const Rect16 bar = layout::left(layout::bottom(layout::inset(card, style::pad_s), style::marker_h), card.Width() / 2);
+    const int16_t edge = r.Width() < style::h_tile ? style::gap_s : style::pad_s; // une case étroite garde son trait
+    const Rect16 card = layout::inset(r, edge);
+    const Rect16 bar = layout::left(layout::bottom(layout::inset(card, edge), style::marker_h), card.Width() / 2);
     const auto inside = [x, y](Rect16 b) { return x >= b.Left() && x <= b.Right() && y >= b.Top() && y <= b.Bottom(); };
     return inside(bar) ? accent : inside(card) ? surface : screen;
 }

@@ -6,24 +6,27 @@ namespace od3d {
 namespace {
     using Tile = ThemesModel::Tile;
 
-    /// Le nom d'un thème, puis le trait de son accent ; ou celui d'une catégorie, puis son nombre de thèmes ou le thème en place :
-    /// ensemble au milieu de la hauteur de r
+    /// Le nom d'un thème, puis le trait de son accent ; ou celui d'une catégorie, puis son nombre de thèmes ou le thème en place,
+    /// en entier (« Michael / Schumacher ») ou pas du tout : ensemble au milieu de la hauteur de r
     void tile_text(ui::Canvas &c, Rect16 r, const Tile &t, bool low, bool stacked, const ui::Skin &skin) {
         constexpr int16_t lh = style::line_h(style::font_body);
         const style::FontRole font = low ? style::font_body : ui::fit(c, t.title, r.Width());
         const int16_t h = style::line_h(font);
         const uint8_t lines = low && ui::width(c.frame().chars(t.title), font) > r.Width() ? 2 : 1;
-        const bool theme = t.kind == Tile::Kind::theme, sub = !theme && r.Height() >= (lines + 1) * lh + style::pad; // « Équipe / de France » dans la plus petite tuile : seul
-        const int16_t gap = low ? style::ring : style::gap_s, under = theme ? gap + style::marker_h : sub ? lh : 0;
+        const bool theme = t.kind == Tile::Kind::theme;
+        const std::span<const char> line = c.frame().chars(t.subtitle);
+        const uint8_t needed = theme ? 0 : ui::line_count({ line.data(), line.size() }, r.Width());
+        const uint8_t sub = needed <= (r.Height() - style::pad) / lh - lines ? needed : 0;
+        const int16_t gap = low ? style::ring : style::gap_s, under = theme ? gap + style::marker_h : sub * lh;
         const int16_t top = theme ? int16_t(r.Top() + (r.Height() - lines * h - under - style::ink_top(font)) / 2) : style::middle(r, lines * h + under, font, sub ? style::font_body : font);
         const Align_t align = stacked ? Align_t::Center() : Align_t::LeftCenter();
         ui::paragraph(c, Rect16(r.Left(), top, r.Width(), uint16_t(lines * h)), t.title, font, t.dimmed ? style::text_faint : skin.fg, lines, align);
-        const Rect16 below(r.Left(), int16_t(top + lines * h), r.Width(), lh);
+        const Rect16 below(r.Left(), int16_t(top + lines * h), r.Width(), uint16_t(std::max<int16_t>(sub, 1) * lh));
         if (theme) {
             const Rect16 mark(int16_t(r.Left() + (stacked ? (r.Width() - style::marker_w) / 2 : 0)), int16_t(below.Top() + gap), style::marker_w, style::marker_h);
             c.round(mark, style::pill(style::marker_h), t.accent);
         } else if (sub) {
-            ui::label(c, below, t.subtitle, style::font_body, skin.fg_soft, align);
+            ui::paragraph(c, below, t.subtitle, style::font_body, skin.fg_soft, sub, align);
         }
     }
 

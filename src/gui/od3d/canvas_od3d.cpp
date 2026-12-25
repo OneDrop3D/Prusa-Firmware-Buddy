@@ -552,7 +552,7 @@ void Canvas::text(Rect16 r, std::span<const char> utf8, style::FontRole role, Co
     int gx = box.Left();
     const int line = box.Top();
     for (size_t i = 0; i < fit.bytes && gx <= v.right;) {
-        const size_t k = font::index(f, text::next_code(s, i));
+        const size_t k = text::next_glyph(f, s, i);
         const font::Box &b = d.box[k];
         const int left = gx + b.left, top = line + b.top;
         gx += f.advance[k];

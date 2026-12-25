@@ -139,6 +139,12 @@ public:
             std::terminate();
         }
 
+        if constexpr (read_is_atomic<DataT>) { // OneDrop3D
+            DataT value;
+            __atomic_load(&data_array[index], &value, __ATOMIC_RELAXED);
+            return value;
+        }
+
         if (freertos::is_inside_interrupt()) {
             return data_array[index];
         }

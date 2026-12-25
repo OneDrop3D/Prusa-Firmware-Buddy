@@ -32,6 +32,12 @@ public:
     JournalItemBase &operator=(const JournalItemBase &other) = delete;
 
     DataT get() {
+        if constexpr (read_is_atomic<DataT>) { // OneDrop3D
+            DataT value;
+            __atomic_load(&data, &value, __ATOMIC_RELAXED);
+            return value;
+        }
+
         if (freertos::is_inside_interrupt()) {
             return data;
         }

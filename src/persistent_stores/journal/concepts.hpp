@@ -33,4 +33,8 @@ concept IsDeletedStoreItemC = T::is_deleted;
 
 template <typename DataT>
 concept StoreItemDataC = std::equality_comparable<DataT> && std::default_initializable<DataT> && std::is_trivially_copyable_v<DataT>;
+
+/// OneDrop3D: a value read by a single instruction needs no lock (415 cycles, and a wait of several ms while another task writes the EEPROM)
+template <typename DataT>
+inline constexpr bool read_is_atomic = sizeof(DataT) <= 4 && alignof(DataT) == sizeof(DataT);
 } // namespace journal

@@ -971,7 +971,23 @@ void io_expander_read_loop() {
 }
 #endif // HAS_I2C_EXPANDER()
 
+/// OneDrop3D : loop() exécute une commande de la file
+static bool in_command = false;
+
 static void cycle() {
+    // OneDrop3D : loop() passe ici deux fois par ligne du fichier (38 800 cycles sur 56 500). Entre deux commandes, une fois par milliseconde
+    // suffit, tant que l'état n'a pas changé et que la file a de quoi avancer. Pendant une commande (chauffe, MMU, pause), à chaque appel.
+    {
+        static uint32_t last_ms = 0;
+        static State last_state = State::Idle;
+        const uint32_t now_ms = ticks_ms();
+        if (!in_command && now_ms == last_ms && server.print_state == last_state && (queue.length || !is_printing_state(last_state))) {
+            return;
+        }
+        last_ms = now_ms;
+        last_state = server.print_state;
+    }
+
     // Some things are somewhat time-sensitive and should be updated even in nested loops
 #if HAS_CHAMBER_API()
     buddy::chamber().step();
@@ -1382,6 +1398,7 @@ void loop() {
         // * a 1ms sleep
         // * a risk someone might inject a command in between (filament runout,
         //   estall, ...)
+        AutoRestore in_command_guard(in_command, true); // OneDrop3D
         queue.advance();
     }
 

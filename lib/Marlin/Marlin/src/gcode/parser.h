@@ -27,6 +27,7 @@
  *           so settings for these codes are located in this class.
  */
 
+#include "fast_float_od3d.hpp"
 #include "../inc/MarlinConfig.h"
 
 //#define DEBUG_GCODE_PARSER
@@ -201,6 +202,7 @@ public:
   // Float removes 'E' to prevent scientific notation interpretation
   static inline float value_float() {
     if (value_ptr) {
+      if (float fast; od3d::fast_float(value_ptr, fast)) return fast; // OneDrop3D
       char *e = value_ptr;
       for (;;) {
         const char c = *e;

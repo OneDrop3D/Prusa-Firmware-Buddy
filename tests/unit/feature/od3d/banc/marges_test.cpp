@@ -33,6 +33,7 @@ namespace {
     constexpr int min_beside = 4; ///< entre deux encres d'une même ligne
     constexpr int max_shift = 1; ///< vide au-dessus − vide au-dessous d'un bloc de texte
     constexpr int one_group = 60; ///< plus haute, une carte porte plusieurs groupes : son texte n'a pas à être au milieu
+    constexpr int stroke_max = 9; ///< un trait plus long est un filet, une grille
     constexpr int tile_w = 160; ///< une tuile d'icône et son texte : un long titre va jusqu'à min_edge du bord droit (ui::tile_text)
 
     using Kind = ui::Drawn::Kind;
@@ -62,6 +63,7 @@ namespace {
         Box ink; ///< une surface : tout son rectangle
         bool cut; ///< pas entière à l'écran (sous une feuille, dernière ligne d'une liste)
         std::string text;
+        bool stroke = false; ///< une icône tracée au trait (les chevrons de « Déplacer »)
         int card = -1; ///< la surface qui la porte ; -1 : la page
 
         /// Une surface qui porte autre chose ; plus petite (interrupteur, pastille, barre), c'est une marque sur sa carte
@@ -118,13 +120,25 @@ namespace {
     void on_drawn(const ui::Drawn &d) {
         ui::test_drawn = nullptr; // l'encre se mesure par le même Canvas
         const bool line = d.rect.Width() <= 2 || d.rect.Height() <= 2;
+        if (line && d.kind == Kind::surface && d.rect.Width() <= stroke_max && d.rect.Height() <= stroke_max) {
+            // Des traits courts côte à côte : une seule icône
+            const Box whole = !marks.empty() && marks.back().stroke ? marks.back().ink.join(Box(d.rect)) : Box();
+            if (!whole.empty() && std::max(whole.r - whole.l, whole.b - whole.t) <= style::icon) {
+                marks.back().ink = whole;
+                marks.back().rect = Rect16(whole.l, whole.t, whole.r - whole.l, whole.b - whole.t);
+            } else {
+                marks.push_back({ .kind = Kind::icon, .rect = d.rect, .ink = Box(d.rect), .cut = !Box(d.clip).contains(Box(d.rect)), .text = {}, .stroke = true });
+            }
+            ui::test_drawn = on_drawn;
+            return;
+        }
         const bool focus_frame = d.kind == Kind::surface && !marks.empty() && d.rect == layout::inset(marks.back().rect, style::ring);
         const Box ink = line || focus_frame ? Box()
             : d.kind == Kind::text          ? text_ink(d)
             : d.kind == Kind::icon          ? ink_of(d.rect, [&](ui::Canvas &c) { c.icon(d.rect.TopLeft(), *d.icon); })
                                             : Box(d.rect);
         if (!ink.empty()) {
-            marks.push_back({ d.kind, d.rect, ink, !Box(d.clip).contains(Box(d.rect)), std::string(d.text.begin(), d.text.end()) });
+            marks.push_back({ .kind = d.kind, .rect = d.rect, .ink = ink, .cut = !Box(d.clip).contains(Box(d.rect)), .text = std::string(d.text.begin(), d.text.end()) });
         }
         ui::test_drawn = on_drawn;
     }
@@ -147,7 +161,7 @@ namespace {
         std::string line;
     };
 
-    /// Sous le minimum, et voulu : la page, un bout de la ligne du défaut, pourquoi
+    /// Sous le minimum, et voulu : le début du nom des pages, un bout de la ligne du défaut, pourquoi
     constexpr struct {
         std::string_view page, part, why;
     } wanted[] = {
@@ -212,8 +226,9 @@ namespace {
             const bool tile = c.r - c.l <= tile_w && std::any_of(in.begin(), in.end(), [&c](const Mark *m) { return m->kind == Kind::surface && m->rect.Width() == style::icon_tile && m->ink.l - c.l == style::pad; });
             for (const Mark *m : in) {
                 const bool wide = c.l == 0 && c.r == style::screen_w; // la barre d'onglets : son bord est celui de l'écran
-                const int side = m->is_body() ? min_nested : centred || wide || c.r - c.l < small_w || height < small_h ? min_centred
-                                                                                                                        : min_side;
+                const bool drawing = m->stroke || (m->kind != Kind::text && c.r - c.l <= style::h_key); // un dessin au trait ; l'icône ou la bobine d'une touche
+                const int side = m->is_body() || drawing ? min_nested : centred || wide || c.r - c.l < small_w || height < small_h ? min_centred
+                                                                                                                                   : min_side;
                 const int edge = m->kind == Kind::text ? min_edge : min_nested;
                 const auto beside = [&](const char *name, int points, int least) {
                     if (points || m->kind != Kind::surface) { // une surface bord à bord : voulue
@@ -250,7 +265,7 @@ void check_margins(const std::string &name, const Draw &draw) {
     const bool strict = !is_mockup(page) && std::none_of(std::begin(to_redo), std::end(to_redo), [&page](std::string_view f) { return page.starts_with(f); });
     std::ofstream f(std::string(OD3D_BANC_DIR) + "/" + name + ".marges.txt");
     for (const Defect &d : defects_of(draw)) {
-        const auto *w = std::find_if(std::begin(wanted), std::end(wanted), [&](const auto &k) { return page == k.page && d.line.find(k.part) != std::string::npos; });
+        const auto *w = std::find_if(std::begin(wanted), std::end(wanted), [&](const auto &k) { return page.starts_with(k.page) && d.line.find(k.part) != std::string::npos; });
         const bool ok = w != std::end(wanted);
         f << d.lack << "\t" << page << "\t" << d.line << (ok ? "\tvoulu : " + std::string(w->why) : "") << "\n";
         if (strict && !ok) {
@@ -282,6 +297,13 @@ TEST_CASE("od3d banc: margins are measured on what is painted") {
     CHECK(high[1].line.ends_with("haut\t2"));
     // Calée à 4 du bord d'une petite carte : 8 au moins ; le H commence un point après
     CHECK(only(defects_of(on_card([](ui::Canvas &c, Rect16 r) { c.text(Rect16(r.Left() + 4, r.Top() + 12, 40, 17), ui::raw("Hi"), style::font_body, style::text); })), "gauche\t5"));
+    // Un dessin au trait et son libellé dessous : au milieu ensemble
+    CHECK(defects_of(on_card([](ui::Canvas &c, Rect16 r) {
+        for (const int16_t x : { -4, 4 }) {
+            c.fill(Rect16(int16_t(r.Left() + r.Width() / 2 + x), r.Top() + 8, 1, 8), style::text);
+        }
+        c.text(Rect16(r.Left(), r.Top() + 18, r.Width(), 17), ui::raw("Hi"), style::font_body, style::text, Align_t::CenterTop());
+    })).empty());
     // Deux mots qui se touchent
     CHECK(only(defects_of(on_card([](ui::Canvas &c, Rect16 r) {
         const int16_t w = text::width("Hi");

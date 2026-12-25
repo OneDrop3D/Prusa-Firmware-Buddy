@@ -33,4 +33,5 @@ src/gui/od3d/thumb_draw_od3d.cpp exception-bloc 1
 src/gui/od3d/thumb_od3d.cpp exception-bloc 1
 src/gui/od3d/why_od3d.hpp exception-ligne 1
 src/gui/od3d/widgets_od3d.cpp exception-bloc 2
+src/gui/od3d/widgets_od3d.cpp exception-ligne 1
 src/gui/od3d/widgets_od3d.hpp exception-ligne 1

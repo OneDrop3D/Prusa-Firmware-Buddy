@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstring>
 #include <feature/od3d/chamber_climate_od3d.hpp>
+#include <feature/od3d/store_od3d.hpp>
 #include <i18n.h>
 #include <iterator>
 #include <img_resources.hpp>
@@ -63,6 +64,13 @@ MI_CHAMBER_CLIMATE::MI_CHAMBER_CLIMATE()
 
 void MI_CHAMBER_CLIMATE::click(IWindowMenu &) {
     open_screen<ScreenChamberClimate>();
+}
+
+MI_PART_COOLING::MI_PART_COOLING()
+    : WI_ICON_SWITCH_OFF_ON_t(od3d_store().od3d_part_cooling.get(), _("Cool the print\nFans after printing, down to 45 °C"), &img::fan_16x16) {}
+
+void MI_PART_COOLING::OnChange(size_t) {
+    od3d_store().od3d_part_cooling.set(value());
 }
 
 MI_CLIMATE_RECIPES::MI_CLIMATE_RECIPES()

@@ -95,6 +95,8 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     StoreItem<uint8_t, 5, ItemFlag::features, journal::hash("OD3D Soft Cooldown Step")> od3d_cooldown_step;
     StoreItem<uint8_t, 5, ItemFlag::features, journal::hash("OD3D Cooldown Interval")> od3d_cooldown_interval;
     StoreItem<uint8_t, 50, ItemFlag::features, journal::hash("OD3D Cooldown Floor")> od3d_cooldown_floor;
+    /// OneDrop3D (25/12) : impression finie, plateau à 70 °C au plus : les ventilateurs de l'enceinte refroidissent la pièce jusqu'à 45 °C
+    StoreItem<bool, true, ItemFlag::features, names::part_cooling> od3d_part_cooling;
     /// OneDrop3D (UI-13) : températures des préréglages de Prusa modifiées par l'utilisateur, indice = PresetFilamentType
     /// (filament_presets_math_od3d.hpp : -1 = valeur de Prusa) ; lues par FilamentType::parameters() seulement
     StoreItemArray<od3d::filament_presets::Override, AnyDefaultConstructor {}, ItemFlag::user_presets, journal::hash("OD3D Preset Overrides"), 32, std::to_underlying(PresetFilamentType::_count_sparse)> od3d_preset_overrides;

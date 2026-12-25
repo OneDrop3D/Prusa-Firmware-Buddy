@@ -167,8 +167,8 @@ private:
 };
 #endif
 
-/// Chambre : l'air (filtration, climat : consignes par matière), puis les lumières et la caméra
-class ScreenSetChamber final : public BasicScreenMenu<MI_SECTION<N_("Air")>, MI_CHAMBER_FILTRATION, MI_CHAMBER_CLIMATE,
+/// Chambre : l'air (filtration, pièce refroidie après l'impression, climat : consignes par matière), puis les lumières et la caméra
+class ScreenSetChamber final : public BasicScreenMenu<MI_SECTION<N_("Air")>, MI_CHAMBER_FILTRATION, MI_PART_COOLING, MI_CHAMBER_CLIMATE,
                                    MI_SECTION<N_("Lights and camera")>, MI_LIGHTS, MI_CAM_USB_PWR> {
 public:
     ScreenSetChamber();

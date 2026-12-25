@@ -18075,3 +18075,11 @@ msgid ""
 msgstr ""
 "Animaciones\n"
 "No: todo aparece de golpe"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+msgid ""
+"Cool the print\n"
+"Fans after printing, down to 45 °C"
+msgstr ""
+"Enfriar la pieza\n"
+"Ventiladores tras imprimir, hasta 45 °C"

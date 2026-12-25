@@ -44,7 +44,8 @@ void on_print_start();
 State save();
 void on_power_resume(const State &state);
 
-/// Fin d'une impression réussie : lance la descente si une matière de l'impression la demande
+/// Fin d'une impression réussie : lance la descente si une matière de l'impression la demande ; sinon, plateau à 70 °C au plus,
+/// les ventilateurs de l'enceinte refroidissent la pièce jusqu'à 45 °C (réglage « Refroidir la pièce », pas en Silencieux)
 void on_print_finished();
 
 /// M1998 S1 : descente depuis la température actuelle du plateau (hors impression) ; false si rien à faire

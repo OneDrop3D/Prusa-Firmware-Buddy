@@ -14,9 +14,14 @@
 #include <filament.hpp>
 #include <gcode_info.hpp>
 #include <marlin_server.hpp>
+#include <option/has_xbuddy_extension.h>
+#if HAS_XBUDDY_EXTENSION()
+    #include <feature/xbuddy_extension/xbuddy_extension.hpp>
+#endif
 #include <module/temperature.h>
 #include <timing.h>
 #include <tool_index.hpp>
+#include <feature/od3d/speed_mode_od3d.hpp>
 #include <feature/od3d/store_od3d.hpp>
 
 namespace od3d::chamber_climate {
@@ -34,6 +39,7 @@ namespace {
     /// compris (retour du 24/11 : « dans une impression on peut pas gérer la température de la chambre »).
     /// Plusieurs matières : le plus bas de leurs plafonds (IF-23)
     bool print_ceiling_done = false;
+    bool print_quiet = false; ///< mode Silencieux pendant l'impression : il est déjà oublié à la fin
 
     // Lus par l'interface
     std::atomic<bool> stop_requested { false };
@@ -93,6 +99,27 @@ namespace {
         return false;
     }
 
+    constexpr int16_t part_cooling_bed_max = 70; ///< PLA, PETG ; plus chaud (ABS, ASA, PC), l'air froid fendrait la pièce
+    constexpr float part_cold_c = 45.0f; ///< comme « Retirez la pièce » (screen_printing_od3d.cpp)
+    bool part_cooling = false;
+
+    /// Impression finie : les ventilateurs de l'enceinte soufflent, à leur maximum automatique, jusqu'à ce que la pièce se décolle
+    void set_part_cooling([[maybe_unused]] bool on) {
+#if HAS_XBUDDY_EXTENSION()
+        if (on == part_cooling) {
+            return;
+        }
+        part_cooling = on;
+        using Fan = buddy::XBuddyExtension::Fan;
+        auto &xbe = buddy::xbuddy_extension();
+        const Fan fan = xbe.using_filtration_fan_instead_of_cooling_fans() ? Fan::filtration_fan : Fan::cooling_fan_1;
+        const PWM255OrAuto blowing = xbe.max_cooling_pwm();
+        if (on || xbe.fan_target_pwm(fan) == blowing) { // réglés à la main entre-temps : on n'y touche plus
+            xbe.set_fan_target_pwm(fan, on ? blowing : PWM255OrAuto(pwm_auto));
+        }
+#endif
+    }
+
     void publish_status(uint32_t now) {
         status_active = cooldown.active();
         status_target = cooldown.target();
@@ -109,6 +136,7 @@ namespace {
     /// Pendant l'impression : matières utilisées, consigne du plateau, plafond de la chambre
     void step_printing() {
         print_bed_target = std::max<int16_t>(print_bed_target, thermalManager.degTargetBed());
+        print_quiet = speed_mode::quiet;
         reread_recipes();
         if (print_preset_recipes == 0 && print_user_recipes == 0) {
             return; // aucune recette (par défaut) : rien à faire
@@ -210,6 +238,10 @@ void step() {
         step_printing();
     }
 
+    if (part_cooling && (thermalManager.degBed() <= part_cold_c || thermalManager.degTargetBed() > 0 || any_nozzle_heating() || !od3d_store().od3d_part_cooling.get())) {
+        set_part_cooling(false);
+    }
+
     if (stop_requested.exchange(false) && cooldown.active()) {
         cooldown.stop();
         thermalManager.setTargetBed(0); // arrêt demandé : refroidissement normal
@@ -242,6 +274,7 @@ void step() {
 void on_print_start() {
     print_preset_recipes = od3d_store().od3d_climate_preset_recipes.get(); // IMP-303 : une lecture par impression
     print_user_recipes = od3d_store().od3d_climate_user_recipes.get();
+    set_part_cooling(false);
     cooldown.stop(); // la consigne en place reste : l'impression pose la sienne, sans attendre
     stop_requested = false;
     print_wants_soft_cooldown = false;
@@ -267,7 +300,11 @@ void on_print_finished() {
     const int16_t bed = print_bed_target;
     print_wants_soft_cooldown = false;
     print_bed_target = 0;
-    if (!wanted || any_nozzle_heating()) {
+    if (any_nozzle_heating()) {
+        return;
+    }
+    if (!wanted) {
+        set_part_cooling(od3d_store().od3d_part_cooling.get() && !print_quiet && bed > 0 && bed <= part_cooling_bed_max);
         return;
     }
     if (const auto first = cooldown.start(params(), bed, thermalManager.degBed(), ticks_ms())) {

@@ -17807,3 +17807,11 @@ msgid ""
 msgstr ""
 "Animace\n"
 "Vyp.: vše se zobrazí naráz"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+msgid ""
+"Cool the print\n"
+"Fans after printing, down to 45 °C"
+msgstr ""
+"Ochladit výtisk\n"
+"Ventilátory po tisku, do 45 °C"

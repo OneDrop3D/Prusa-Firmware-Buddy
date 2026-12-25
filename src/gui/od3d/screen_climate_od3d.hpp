@@ -26,6 +26,15 @@ public:
     void click(IWindowMenu &) override;
 };
 
+/// Chambre › Air › « Refroidir la pièce » : les ventilateurs de l'enceinte après l'impression (chamber_climate_od3d.cpp)
+class MI_PART_COOLING final : public WI_ICON_SWITCH_OFF_ON_t {
+public:
+    MI_PART_COOLING();
+
+protected:
+    void OnChange(size_t) override;
+};
+
 /// Ouvre « Recettes par matière »
 class MI_CLIMATE_RECIPES final : public IWindowMenuItem {
 public:

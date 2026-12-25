@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 289 fichiers, +4893 -836 lignes, 1158 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 290 fichiers, +4897 -836 lignes, 1159 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 5	0	2	CMakeLists.txt
@@ -204,6 +204,7 @@
 6	0	1	src/gui/wizard/screen_selftest_submenu.cpp
 2	1	2	src/gui/wizard/selftest_frame_calib_z.hpp
 1	0	1	src/guiapi/include/display.hpp
+4	0	1	src/guiapi/include/display_helper.h
 2	4	2	src/guiapi/include/i_window_menu_item.hpp
 12	0	2	src/guiapi/include/ili9488.hpp
 7	0	2	src/guiapi/include/window_menu_virtual.hpp

@@ -50,17 +50,9 @@ namespace {
         return layout::before(layout::after(r, style::pad, 0), style::pad, 0);
     }
 
-    /// Un texte de plusieurs lignes, son encre au milieu de r
-    void centred(ui::Canvas &c, Rect16 r, const ui::Text &t, Color fg) {
-        const std::span<const char> s = c.frame().chars(t);
-        const uint8_t n = ui::line_count({ s.data(), s.size() }, r.Width());
-        ui::paragraph(c, layout::lines(r, std::min<uint8_t>(n, uint8_t(r.Height() / lh))), t, style::font_body, fg, UINT8_MAX, Align_t::Center());
-    }
     /// Un puits encore vide : à quoi sert la mesure
     void purpose(ui::Canvas &c, Rect16 r, const char *msgid) {
-        if (c.touches(r)) {
-            centred(c, r, ui::tr(msgid), style::text_soft);
-        }
+        centred_text(c, r, ui::tr(msgid), style::text_soft, Align_t::Center());
     }
 
     /// Une carte de valeur de deux lignes : ce qui la précise (sub) est à droite de la valeur, ou de l'étiquette s'il ne tient pas
@@ -91,6 +83,15 @@ void well(ui::Canvas &c, Rect16 r, const ui::Text &title, const ui::Text &range,
 }
 
 // ---- Commun ----
+
+void centred_text(ui::Canvas &c, Rect16 r, const ui::Text &t, Color fg, Align_t align, std::optional<Color> soft) {
+    if (!c.touches(r)) {
+        return;
+    }
+    const std::span<const char> s = c.frame().chars(t);
+    const uint8_t n = ui::line_count({ s.data(), s.size() }, r.Width());
+    ui::paragraph(c, layout::lines(r, std::min(n, uint8_t(r.Height() / lh))), t, style::font_body, fg, UINT8_MAX, align, soft);
+}
 
 ui::Skin unmeasured(ui::Canvas &c) {
     ui::Skin s = ui::skin(ui::Look::card, ui::State { .disabled = true }, c.ground());
@@ -394,7 +395,7 @@ namespace {
         }
         ui::body(c, r, ui::skin(ui::Look::well, {}, c.ground()));
         c.within(layout::left(r, int16_t(r.Width() * std::max<int>(f.percent, 0) / 100))).round(r, style::radius_for(r.Height()), style::secondary);
-        centred(c, r, f.note, style::text);
+        centred_text(c, r, f.note, style::text, Align_t::Center());
     }
 } // namespace
 
@@ -424,10 +425,7 @@ void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
         ui::paragraph(c, layout::top(text, title_h), m.title, style::font_title, m.tone == style::Tone::neutral ? style::text_strong : style::tone_text(m.tone), m.title_lines);
         assistant_steps(c, text.Left(), int16_t(text.Top() + title_h + style::gap), m.info, true);
     } else {
-        const Rect16 lines = layout::top(style::page, int16_t(assistant_info_lines(m.pages) * lh));
-        const std::span<const char> words = c.frame().chars(m.info);
-        const uint8_t n = ui::line_count({ words.data(), words.size() }, lines.Width());
-        ui::paragraph(c, layout::lines(lines, std::min(n, assistant_info_lines(m.pages))), m.info, style::font_body, style::text_strong, UINT8_MAX, Align_t::LeftCenter(), style::text_soft);
+        centred_text(c, layout::top(style::page, int16_t(assistant_info_lines(m.pages) * lh)), m.info, style::text_strong, Align_t::LeftCenter(), style::text_soft);
         for (uint8_t i = 0; i < std::min<uint8_t>(m.tile_count, AssistantModel::cells); ++i) {
             assistant_case(c, assistant_tile(i, m.tile_count, m.pages), m.tiles[i], ui::state(m.chrome.focus, uint8_t(tag_body + i), m.tiles[i].mark != AssistantModel::Mark::none));
         }

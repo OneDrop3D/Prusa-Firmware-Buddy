@@ -362,7 +362,6 @@ void ScreenChangeSpool::layout(bool refocus) {
         break;
     }
     }
-    text::wrap(model.text.data(), change_spool::text_w);
     model.primary_enabled = primary_on;
     enable_primary();
     mark(style::page_area);
@@ -609,7 +608,6 @@ void ScreenSpoolUsage::refresh() {
     } else {
         _("Set the net weight of the spool to start tracking it.").copyToRAM(note);
     }
-    text::wrap(note.data(), spool_usage_page::note_w);
 
     mark(spool_usage_page::card);
     mark(style::with_ring(spool_usage_page::rows));

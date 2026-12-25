@@ -54,6 +54,10 @@ ui::ButtonSpec action_button(bool busy, const char *msgid, const img::Resource *
 /// Un puits : corps, titre, plage calée à droite, puis les légendes dessous (sur la première ligne s'il n'y a qu'elles)
 void well(ui::Canvas &c, Rect16 r, const ui::Text &title, const ui::Text &range, std::span<const ui::Legend> legend = {});
 
+/// t coupé à la largeur de r, en font_body, ses lignes (ce que r en tient au plus) au milieu de la hauteur de r ; soft : la couleur
+/// après le premier '\n'
+void centred_text(ui::Canvas &c, Rect16 r, const ui::Text &t, Color fg, Align_t align = Align_t::LeftCenter(), std::optional<Color> soft = std::nullopt);
+
 /// La peau d'une valeur pas mesurée : éteinte ; son étiquette, la bobine, se lit
 ui::Skin unmeasured(ui::Canvas &c);
 

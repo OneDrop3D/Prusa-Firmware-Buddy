@@ -3,6 +3,7 @@
 
 import argparse
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -32,6 +33,12 @@ def main():
         subprocess.run(['msgfmt', tmp.name, '-o',
                         str(args.output)],
                        check=True)
+
+    # OneDrop3D: fewer reads of the external flash per translated string
+    od3d = Path(__file__).resolve().parents[1] / 'od3d' / 'mo_rapide.py'
+    subprocess.run([sys.executable, od3d, args.output] +
+                   (['--binary', args.binary] if args.binary else []),
+                   check=True)
 
 
 if __name__ == '__main__':

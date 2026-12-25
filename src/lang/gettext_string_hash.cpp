@@ -160,10 +160,47 @@ bool gettext_hash_table::Init(FILE *file) {
         return false;
     }
 
-    return fread(&hashTable, sizeof(hashTable), 1, m_File) == 1;
+    if (fread(&hashTable, sizeof(hashTable), 1, m_File) != 1) {
+        return false;
+    }
+
+    // OneDrop3D: "OD3T", offset and size of the fast table close the file
+    struct {
+        char mark[4];
+        FastTable table;
+    } end;
+    const bool has_table = fseek(m_File, -long(sizeof(end)), SEEK_END) == 0 && fread(&end, sizeof(end), 1, m_File) == 1 && memcmp(end.mark, "OD3T", 4) == 0;
+    fastTable = has_table ? end.table : FastTable {};
+    return true;
+}
+
+int32_t gettext_hash_table::getFastOffset(const char *key) const {
+    uint32_t hash = 0x811C9DC5; // FNV-1a; the keys of the file were checked to have distinct hashes
+    for (const char *c = key; *c; ++c) {
+        hash = (hash ^ uint8_t(*c)) * 0x01000193;
+    }
+    uint32_t place = hash % fastTable.size;
+    for (uint32_t tries = 0; tries < fastTable.size; ++tries, place = (place + 1) % fastTable.size) {
+        struct {
+            uint32_t hash, offset;
+        } slot;
+        if (((tries == 0 || place == 0) && fseek(m_File, fastTable.offset + place * sizeof(slot), SEEK_SET) != 0) || fread(&slot, sizeof(slot), 1, m_File) != 1) {
+            return FileErrorOccurred;
+        }
+        if (slot.offset == 0) {
+            break;
+        }
+        if (slot.hash == hash) {
+            return slot.offset;
+        }
+    }
+    return TranslationNotFound;
 }
 
 int32_t gettext_hash_table::GetOffset(const char *key) const {
+    if (fastTable.size) {
+        return getFastOffset(key);
+    }
 
     int32_t index = getIndexOfKey(key);
     if (index <= 0) {

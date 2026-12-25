@@ -487,7 +487,11 @@ namespace chrome {
     }
 
     void forget(Slot slot) {
-        on_display[size_t(slot)] = 0;
+        // Entre hand_over() et next_screen(), l'écran se détruit : ses fenêtres se retirent l'une après l'autre et invalident
+        // celles qui restent, mais rien n'est peint. L'en-tête et les onglets étaient oubliés ici, et repeints à chaque page (25/12)
+        if (!handed) {
+            on_display[size_t(slot)] = 0;
+        }
     }
 
     void forget_all() {
@@ -1051,7 +1055,11 @@ void ChromeView::unconditionalDraw() {
     if (chrome::kept(slot, key(), std::exchange(first_draw, false), GetParent())) {
         r = kept_part();
     }
-    ui::render(r, paint, this, ui::screen_sink);
+    // Onglet par onglet : deux seulement changent, et ceux d'entre eux ne repartent pas (screen_tiles_od3d.hpp)
+    const uint16_t w = slot == chrome::Slot::marker ? style::tab_w : style::screen_w;
+    for (int x = 0; x < style::screen_w; x += w) {
+        ui::render(r.Intersection(Rect16(int16_t(x), r.Top(), w, r.Height())), paint, this, ui::screen_sink); // vide : rien
+    }
 }
 
 // ---- En-tête ----

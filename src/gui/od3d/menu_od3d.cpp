@@ -48,6 +48,15 @@ namespace {
         static void print_extension(const IWindowMenuItem &item, Rect16 rect, Color fg, Color bg) {
             (item.*(&ItemAccess::printExtension))(rect, fg, bg, ropfn {});
         }
+        /// La fonction de sa classe qui peint sa valeur
+        using Print = void (*)(const IWindowMenuItem *, Rect16, Color, Color, ropfn);
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wpmf-conversions" // extension de GCC : l'adresse de la fonction virtuelle d'un objet
+        static Print print_of(const IWindowMenuItem &item) {
+            return Print(item.*(&ItemAccess::printExtension));
+        }
+        static inline const Print chevron = Print(&ItemAccess::printExtension);
+#pragma GCC diagnostic pop
     };
 
     /// Les textes qu'un élément de Prusa voulait peindre dans sa police (un nombre et son unité, un choix et son « > »),
@@ -92,6 +101,23 @@ namespace {
         }
     }
 
+    struct SwitchAccess : WI_ICON_SWITCH_OFF_ON_t {
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wpmf-conversions"
+        static inline const ItemAccess::Print print = ItemAccess::Print(&SwitchAccess::printExtension);
+#pragma GCC diagnostic pop
+    };
+
+    /// La valeur que le moteur sait peindre lui-même, dans le flux de la liste : le chevron et l'interrupteur, presque toutes
+    /// les lignes ; none : pas de valeur, ou une valeur que l'élément de Prusa peint par-dessus (texte, choix)
+    ui::Accessory accessory_of(const IWindowMenuItem &item) {
+        const ItemAccess::Print print = ItemAccess::print_of(item);
+        return print == ItemAccess::chevron ? ui::Accessory::chevron
+            : print != SwitchAccess::print  ? ui::Accessory::none
+            : static_cast<const WI_ICON_SWITCH_OFF_ON_t &>(item).shown_value() ? ui::Accessory::toggle_on
+                                                                               : ui::Accessory::toggle_off;
+    }
+
     /// Couleur de la tuile d'après la famille de l'icône (SPEC_G.md §1.1)
     Color tile_color(const img::Resource *icon) {
         static constexpr const img::Resource *heat[] = { &img::temperature_16x16, &img::heatbed_16x16, &img::preheat_white_16x16, &img::nozzle_16x16, &img::fan_16x16, &img::turbine_16x16, &img::enclosure_16x16 };
@@ -122,6 +148,11 @@ namespace {
             ext = Rect16::fromLTRB(min_left, ext.Top(), content.Left() + content.Width(), ext.Top() + ext.Height());
         }
         return ext.Width() > 0 && (item.IsEnabled() || item.DoesShowDisabledExtension()) ? ext : Rect16();
+    }
+
+    /// La place d'une valeur que l'élément de Prusa peint lui-même ; vide si le moteur la peint, ou sans valeur
+    Rect16 direct_value(const IWindowMenuItem &item, Rect16 row) {
+        return accessory_of(item) == ui::Accessory::none ? value_rect(item, row) : Rect16();
     }
 
     /// La valeur, sur le fond de sa ligne tel que ui::row l'a peint (réglée : choice ; ciblée : éclaircie)
@@ -219,12 +250,15 @@ namespace {
             icon = nullptr;
         }
         const bool cut = place >= v.count; // sa valeur n'est pas peinte
+        const Rect16 value = cut ? Rect16() : value_rect(*item, layout::list_row(v.rect, v.pitch, place));
+        const ui::Accessory accessory = value.IsEmpty() ? ui::Accessory::none : accessory_of(*item);
         out.kind = ListKind::row;
         out.row = {
             .icon = icon,
             .tile = tile_color(icon),
             .label = label_with_reason(*item, v.text) ? ui::raw(v.text.data()) : ui::of(item->GetLabel()),
-            .value_w = cut ? uint16_t(0) : uint16_t(value_rect(*item, layout::list_row(v.rect, v.pitch, place)).Width()),
+            .accessory = accessory,
+            .value_w = accessory == ui::Accessory::none ? uint16_t(value.Width()) : uint16_t(0),
             .edited = item->is_edited(),
             .selected = v.first + place == v.selected,
         };
@@ -265,7 +299,9 @@ void MenuHeader::SetText(const string_view_utf8 &title) {
 // ---- Liste ----
 
 MenuListBase::MenuListBase(window_t *parent, Rect16 rect)
-    : window_frame_t(parent, rect) {
+    // Toute la largeur de son parent : la liste peint aussi ses marges, dans le même flux, et l'écran sait quels carreaux
+    // n'ont pas changé d'une liste à l'autre (screen_tiles_od3d.hpp)
+    : window_frame_t(parent, Rect16(parent->GetRect().Left(), rect.Top(), parent->GetRect().Width(), rect.Height())) {
     SetBackColor(style::screen);
     Enable(); // la molette entre dans la liste depuis l'en-tête ou les onglets
 }
@@ -280,7 +316,7 @@ void MenuListBase::draw() {
         return;
     }
     IWindowMenu &menu = *list;
-    const Rect16 rect = GetRect();
+    const Rect16 rect = menu.GetRect();
     const int first = menu.scroll_offset();
     const int count = menu.current_items_on_screen_count();
     const int16_t pitch = menu.item_height() + GuiDefaults::MenuItemDelimeterHeight;
@@ -312,32 +348,36 @@ void MenuListBase::draw() {
         }
     }
 
-    // Un seul balayage de haut en bas (T135) : redrawn part en tranches, chacune jusqu'au bas d'une ligne, suivie de la
-    // valeur de cette ligne peinte par l'élément de Prusa (avant : toute la liste, puis les valeurs, qui remontaient)
+    // Un seul balayage de haut en bas (T135) : redrawn part d'un flux, marges comprises, coupé seulement après une ligne dont la
+    // valeur est peinte par l'élément de Prusa (print_value), qui passe aussitôt après
     int16_t top = redrawn.Top();
     const auto slice_to = [&](int16_t bottom) {
         if (!redrawn.IsEmpty() && bottom >= top) {
-            ui::render(Rect16::fromLTRB(redrawn.Left(), top, redrawn.Left() + redrawn.Width(), bottom + 1), paint_list, &spec, ui::screen_sink);
+            ui::render(Rect16::fromLTRB(Left(), top, Left() + Width(), bottom + 1), paint_list, &spec, ui::screen_sink);
             top = bottom + 1;
         }
     };
     for (int place = 0; place < rows; ++place) {
         IWindowMenuItem *item = item_of(view, place);
-        const Rect16 row = layout::list_row(rect, pitch, place).Intersection(rect);
-        slice_to(std::min<int16_t>(row.Bottom(), redrawn.Bottom()));
         if (!item) {
             continue;
         }
-        const Rect16 value = place < count ? value_rect(*item, row) : Rect16();
-        if (item->IsInvalid() && !redrawn.HasIntersection(row) && !value.IsEmpty()) {
-            ui::render(value, paint_list, &spec, ui::screen_sink); // sa valeur seule : sa place d'abord
-        }
-        if ((item->IsInvalid() || redrawn.HasIntersection(row)) && !MI_SECTION_BASE::is_section(*item) && !value.IsEmpty()) {
-            print_value(*item, value, place == pressed);
+        const Rect16 row = layout::list_row(rect, pitch, place).Intersection(rect);
+        const bool in_flow = redrawn.HasIntersection(row);
+        if (place < count && (in_flow || item->IsInvalid()) && !MI_SECTION_BASE::is_section(*item)) {
+            const Rect16 value = value_rect(*item, row), direct = direct_value(*item, row);
+            if (in_flow && !direct.IsEmpty()) {
+                slice_to(std::min<int16_t>(row.Bottom(), redrawn.Bottom()));
+            } else if (!in_flow && !value.IsEmpty()) {
+                ui::render(value, paint_list, &spec, ui::screen_sink); // sa valeur seule : sa place d'abord
+            }
+            if (!direct.IsEmpty()) {
+                print_value(*item, direct, place == pressed);
+            }
         }
         item->Validate();
     }
-    slice_to(redrawn.Bottom()); // sous la dernière ligne (liste courte)
+    slice_to(redrawn.Bottom());
 
     drawn_rows = rows;
     menu.Validate();
@@ -356,9 +396,9 @@ void MenuListBase::press(int slot) {
 
 void MenuListBase::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     if (event == GUI_event_t::LOOP && list) {
-        // Éclairée au 2e LOOP (100 ms) : un défilement commence comme un toucher, sa première ligne clignoterait
+        // Éclairée au 2e LOOP (30 ms, gui_loop_od3d.inc) : un défilement commence comme un toucher, sa première ligne clignoterait
         const auto finger = finger_on(GetParent());
-        const int slot = finger && GetRect().Contain(*finger) ? list->slot_at_point(*finger).value_or(-1) : -1;
+        const int slot = finger && list->GetRect().Contain(*finger) ? list->slot_at_point(*finger).value_or(-1) : -1;
         const IWindowMenuItem *item = slot >= 0 && slot == finger_slot ? list->item_at(list->scroll_offset() + slot) : nullptr;
         finger_slot = int8_t(slot);
         if (const int lit = item && item->IsEnabled() && !MI_SECTION_BASE::is_section(*item) ? slot : -1; lit != pressed) {

@@ -30,6 +30,7 @@
 #include <Rect16.h>
 #include <span>
 #include <string_view_utf8.hpp>
+#include <utility>
 #include <utils/color.hpp>
 
 namespace od3d::spool {
@@ -83,7 +84,7 @@ inline Text of(const string_view_utf8 &view) {
 /// mêmes points). render() en crée un pour toute la page.
 class Frame {
 public:
-    explicit Frame(size_t wanted = 6144); ///< wanted, puis la moitié, puis le quart, puis rien ; 0 : chemins lents
+    explicit Frame(size_t wanted = 8192); ///< wanted, puis ses trois quarts, 3/8, 3/16, puis rien ; 0 : chemins lents
     ~Frame();
     Frame(const Frame &) = delete;
     Frame &operator=(const Frame &) = delete;
@@ -106,6 +107,13 @@ public:
     /// Octets du bloc (0 : pas de place au tas)
     size_t size() const { return size_; }
 
+    /// Repérage (render) : au plus un texte ou une icône lu par passage ; take_loaded() dit s'il y en a eu un, et l'oublie
+    bool loaded() const { return loaded_; }
+    bool take_loaded() { return std::exchange(loaded_, false); }
+    /// La bande a peint des lettres ou une icône, les plus longues à calculer
+    void note_heavy() { heavy_ = true; }
+    bool take_heavy() { return std::exchange(heavy_, false); }
+
     static constexpr size_t scratch_size = 160;
 
     struct Work; ///< le décodeur des icônes et son tampon de lecture
@@ -121,6 +129,8 @@ private:
     size_t size_ = 0;
     size_t used_ = 0;
     uint8_t entries_ = 0;
+    bool loaded_ = false; ///< add() a rangé quelque chose
+    bool heavy_ = false;
     std::array<char, scratch_size> scratch_;
 };
 
@@ -128,13 +138,13 @@ private:
 class Canvas {
 public:
     /// px : les points de band, 3 octets par point (bleu, vert, rouge), ligne après ligne ; clip : la partie de la bande
-    /// à repeindre (coupée à band)
+    /// à repeindre (coupée à band). px nul : un repérage, rien n'est peint, le Frame lit d'avance ce que band demandera
     Canvas(Rect16 band, uint8_t *px, Rect16 clip, Frame &frame);
 
     Rect16 clip() const { return clip_; }
     /// r coupe clip() : sinon un composant sort tout de suite, sans rien calculer
     bool touches(Rect16 r) const {
-        return !r.IsEmpty() && r.Left() <= clip_.Right() && clip_.Left() <= r.Right() && r.Top() <= clip_.Bottom() && clip_.Top() <= r.Bottom();
+        return (px_ || !frame_.loaded()) && !r.IsEmpty() && r.Left() <= clip_.Right() && clip_.Left() <= r.Right() && r.Top() <= clip_.Bottom() && clip_.Top() <= r.Bottom();
     }
     Ground ground() const { return ground_; } ///< le fond posé par background()
     Frame &frame() { return frame_; }

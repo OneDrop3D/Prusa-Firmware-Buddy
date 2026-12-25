@@ -8,10 +8,19 @@
     od3d::op_status::gui_step(); // OneDrop3D (T113) : action en cours et dernière action échouée
 #endif
 #if HAS_OD3D_UI() && HAS_TOUCH()
-    // OneDrop3D : la cible sous le doigt s'éclaire (od3d::finger_on, lue au LOOP) : tout de suite à la pose et au lever
-    if (static bool finger = false; touchscreen.held_point().has_value() != finger) {
-        finger = !finger;
+    // OneDrop3D : la cible sous le doigt s'éclaire (od3d::finger_on, lue au LOOP) : tout de suite à la pose et au lever, sans
+    // attendre les 40 ms d'une animation. Un 2e LOOP 30 ms après la pose : une ligne de liste s'éclaire si le doigt n'a pas glissé
+    static bool finger = false, second = false;
+    static uint32_t finger_ms = 0;
+    if (touchscreen.held_point().has_value() != finger) {
+        finger = second = !finger;
+        finger_ms = ticks_ms();
         gui_reset_loop_timer();
+        gui_redraw_timer.reset();
+    } else if (second && ticks_ms() - finger_ms >= 30) {
+        second = false;
+        gui_reset_loop_timer();
+        gui_redraw_timer.reset();
     }
 #endif
 #if HAS_OD3D_UI()

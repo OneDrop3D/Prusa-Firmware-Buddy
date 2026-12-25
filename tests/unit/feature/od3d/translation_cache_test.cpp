@@ -156,3 +156,43 @@ TEST_CASE("translation_cache : le fournisseur de Prusa avec deux vrais fichiers"
     CHECK_FALSE(table.find(&fr, language));
     CHECK(text(fr.GetText(language)) == "Langue");
 }
+
+TEST_CASE("translation_cache : la table rapide (utils/od3d/mo_rapide.py) donne les mêmes traductions", "[od3d][translation_cache]") {
+    for (const char *lang : { "fr", "de" }) {
+        const std::string plain = std::string(OD3D_MO_DIR "/") + lang + ".mo", fast = std::string(OD3D_MO_DIR "/") + lang + "-rapide.mo";
+        FILE *const a = fopen(plain.c_str(), "rb"), *const b = fopen(fast.c_str(), "rb");
+        REQUIRE(a);
+        REQUIRE(b);
+        gettext_hash_table before, after;
+        REQUIRE(before.Init(a));
+        REQUIRE(after.Init(b));
+        const auto at = [](FILE *f, long offset) {
+            std::string s;
+            fseek(f, offset, SEEK_SET);
+            for (int c; (c = fgetc(f)) > 0;) {
+                s += char(c);
+            }
+            return s;
+        };
+        // Chaque texte anglais du fichier : la table des originaux, à la position donnée par l'en-tête
+        uint32_t head[7];
+        rewind(a);
+        REQUIRE(fread(head, sizeof(head), 1, a) == 1);
+        REQUIRE(head[2] > 2000);
+        for (uint32_t i = 1; i < head[2]; ++i) {
+            uint32_t place[2];
+            fseek(a, head[3] + 8 * i, SEEK_SET);
+            REQUIRE(fread(place, sizeof(place), 1, a) == 1);
+            const std::string key = at(a, place[1]);
+            const int32_t was = before.GetOffset(key.c_str()), now = after.GetOffset(key.c_str());
+            INFO(key);
+            REQUIRE(was > 0);
+            REQUIRE(now > 0);
+            REQUIRE(at(b, now) == at(a, was));
+        }
+        CHECK(after.GetOffset("OD3D test: no translation for this text") == gettext_hash_table::TranslationNotFound);
+        CHECK(after.GetOffset("") == gettext_hash_table::TranslationNotFound);
+        fclose(a);
+        fclose(b);
+    }
+}

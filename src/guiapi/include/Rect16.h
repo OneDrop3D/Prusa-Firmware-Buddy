@@ -278,7 +278,7 @@ public:
     ///
     /// @return Bottom-right of the rectangle.
     constexpr point_i16_t BottomRight() const {
-        return { static_cast<int16_t>(EndPoint().x - 1), static_cast<int16_t>(EndPoint().y - 1) };
+        return { Right(), Bottom() };
     };
 
     ////////////////////////////////////////////////////////////////////////////
@@ -301,13 +301,13 @@ public:
     /// @brief Object accessor to read the bottom coordinate
     ///        of bottom-right corner of current rectangle
     /// @return Bottom coordinate of Top-left corner of the rectangle.
-    constexpr Top_t Bottom() const { return Top_t(BottomRight().y); }; // Top_t return type is correct !!!
+    constexpr Top_t Bottom() const { return Top_t(static_cast<int16_t>(top_left_.y + height_ - 1)); }; // Top_t return type is correct !!!
 
     ////////////////////////////////////////////////////////////////////////////
     /// @brief Object accessor to read the right coordinate
     ///        of bottom-right corner of current rectangle
     /// @return Right coordinate of Top-left corner of the rectangle.
-    constexpr Left_t Right() const { return Left_t(BottomRight().x); }; // Left_t return type is correct !!!
+    constexpr Left_t Right() const { return Left_t(static_cast<int16_t>(top_left_.x + width_ - 1)); }; // Left_t return type is correct !!!
 
     ////////////////////////////////////////////////////////////////////////////
     /// @brief Object accessor to read the point just behind the bottom-right

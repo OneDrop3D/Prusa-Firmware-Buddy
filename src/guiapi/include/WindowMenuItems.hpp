@@ -28,6 +28,11 @@ public:
     /// If true, the displayed switch icon will be inverted to the actual value
     void set_invert_value(bool set);
 
+    /// OneDrop3D: what the switch shows
+    bool shown_value() const {
+        return value_ != invert_value_;
+    }
+
 protected:
     virtual void OnChange([[maybe_unused]] size_t old_index) {} // TODO: Remove this ugly legacy parameter
 

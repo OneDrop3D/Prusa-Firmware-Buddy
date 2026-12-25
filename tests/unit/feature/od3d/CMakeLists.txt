@@ -488,7 +488,9 @@ foreach(lang fr de)
     OUTPUT ${OD3D_MO_DIR}/${lang}.mo
     COMMAND ${CMAKE_COMMAND} -E make_directory ${OD3D_MO_DIR}
     COMMAND msgfmt ${po} -o ${OD3D_MO_DIR}/${lang}.mo
-    DEPENDS ${po}
+    COMMAND ${CMAKE_COMMAND} -E copy ${OD3D_MO_DIR}/${lang}.mo ${OD3D_MO_DIR}/${lang}-rapide.mo
+    COMMAND "${Python3_EXECUTABLE}" ${CMAKE_SOURCE_DIR}/utils/od3d/mo_rapide.py ${OD3D_MO_DIR}/${lang}-rapide.mo
+    DEPENDS ${po} ${CMAKE_SOURCE_DIR}/utils/od3d/mo_rapide.py
     VERBATIM
     )
 endforeach()

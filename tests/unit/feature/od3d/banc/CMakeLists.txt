@@ -67,3 +67,7 @@ target_compile_definitions(
   )
 target_link_libraries(banc_od3d_tests font_data buddy_utils byte_utils)
 add_catch_test(banc_od3d_tests)
+# Le vrai pilote de l'écran, sur un faux écran (carreaux_test.cpp) : lui seul voit les faux en-têtes du matériel
+set_source_files_properties(
+  ${CMAKE_CURRENT_SOURCE_DIR}/carreaux_test.cpp PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/pilote;${CMAKE_SOURCE_DIR}/src/guiapi/src"
+  )

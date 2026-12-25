@@ -182,7 +182,7 @@ void ScreenEngineDemo::loop() {
 void ScreenEngineDemo::draw() {
     const bool whole = IsInvalid();
     const perf::Counters before = perf::counters;
-    ili9488_forget_screen(); // style: rien n'est peint ici ; sans cet oubli, la même page redessinée ne repart pas et la mesure est fausse
+    ili9488_forget_tiles(); // style: rien n'est peint ici ; sans cet oubli, la même page redessinée ne repart pas et la mesure est fausse
     const uint32_t start = perf::cycles();
     ui::PageScreen::draw();
     const uint32_t us = perf::cycles_to_us(perf::cycles() - start);

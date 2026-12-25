@@ -1,5 +1,9 @@
 // OneDrop3D : recopié tel quel dans ili9488.cpp, entre ili9488_draw_from_buffer() et ili9488_draw_qoi_ex(), par son
 // #include, à la même place. Il lit les variables static du pilote (tampon, drapeaux, tâche, SPI, tiles).
+void ili9488_forget_tiles() {
+    tiles.forget(0, 0, ILI9488_COLS - 1, ILI9488_ROWS - 1);
+}
+
 void ili9488_draw_bands(Rect16 rect, ili9488_band_fn fill, const void *ctx) {
     debug_assert(!ili9488_buff_borrowed && "Buffer lent to someone");
     debug_assert_correct_task();
@@ -88,8 +92,4 @@ void ili9488_draw_bands(Rect16 rect, ili9488_band_fn fill, const void *ctx) {
     }
     wait(); // rien ne reste en vol au retour : le tampon et le bus sont libres pour les autres
     ili9488_set_cs();
-}
-
-void ili9488_forget_screen() {
-    tiles.forget(0, 0, ILI9488_COLS - 1, ILI9488_ROWS - 1);
 }

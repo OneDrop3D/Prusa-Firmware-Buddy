@@ -536,7 +536,7 @@ msgstr "Auto (%s)"
 
 #: src/gui/MItem_tools.cpp:214
 msgid "Auto Home"
-msgstr "Prise d'origine Auto"
+msgstr "Prendre l'origine"
 
 #: src/gui/menu_item/specific/menu_items_auto_retract.cpp:7
 msgid "Auto Retract"
@@ -1729,7 +1729,7 @@ msgstr "Attribution directe"
 
 #: src/gui/MItem_tools.cpp:352
 msgid "Disable Motors"
-msgstr "Désactiver les Moteurs"
+msgstr "Couper les moteurs"
 
 #: src/gui/footer/footer_item_input_shaper.cpp:8
 #: src/gui/numeric_input_config_common.cpp:68
@@ -8101,7 +8101,7 @@ msgstr "La température cible n'est pas encore atteinte. Continuer à attendre ?
 
 #: src/gui/MItem_menus.hpp:87
 msgid "Temperature & Fans"
-msgstr "Température & Ventilateurs"
+msgstr "Températures et ventilateurs"
 
 #: tmp_error_headers/error_list.hpp:597
 msgid "Temperature sensor of the heated bed is disconnected."

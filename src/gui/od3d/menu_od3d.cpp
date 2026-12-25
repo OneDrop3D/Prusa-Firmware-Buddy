@@ -429,10 +429,12 @@ void MenuListBase::press(int slot) {
 
 void MenuListBase::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     if (event == GUI_event_t::LOOP && list) {
-        // Éclairée au 2e LOOP (30 ms, gui_loop_od3d.inc) : un défilement commence comme un toucher, sa première ligne clignoterait
+        // Tout de suite, comme un bloc ; une liste qui défile, au 2e LOOP (30 ms, gui_loop_od3d.inc) : un défilement commence comme un
+        // toucher, sa première ligne clignoterait
         const auto finger = finger_on(GetParent());
         const int slot = finger && list->GetRect().Contain(*finger) ? list->slot_at_point(*finger).value_or(-1) : -1;
-        const IWindowMenuItem *item = slot >= 0 && slot == finger_slot ? list->item_at(list->scroll_offset() + slot) : nullptr;
+        const bool sure = slot == finger_slot || list->item_count() <= list->max_items_on_screen_count();
+        const IWindowMenuItem *item = slot >= 0 && sure ? list->item_at(list->scroll_offset() + slot) : nullptr;
         finger_slot = int8_t(slot);
         if (const int lit = item && item->IsEnabled() && !MI_SECTION_BASE::is_section(*item) ? slot : -1; lit != pressed) {
             press(lit);

@@ -4699,7 +4699,7 @@ msgstr "Chargement de la buse"
 
 #: src/gui/screen/screen_print_preview.cpp:45
 msgid "Loading..."
-msgstr "Chargement..."
+msgstr "Lecture du fichier..."
 
 #: src/gui/wizard/selftest_frame_dock.cpp:190
 msgid "Lock the tool"

@@ -85,8 +85,10 @@ if(HAS_LOADCELL AND HAS_MMU2)
 endif()
 # État des opérations sur le filament (T113) : lu dans gui_loop, source du bandeau d'état
 target_sources(firmware PRIVATE op_status_gui_od3d.cpp)
-# Moteur par bandes (PLAN_2026-12-10_interface.md §3.1) : rien ne l'appelle encore, l'édition des liens le retire
+# Moteur par bandes (PLAN_2026-12-10_interface.md §3.1)
 target_sources(firmware PRIVATE canvas_od3d.cpp canvas_fw_od3d.cpp)
+# Le calcul des points d'une page dure autant que leur envoi : ce fichier seul est optimisé pour la vitesse
+set_source_files_properties(canvas_od3d.cpp TARGET_DIRECTORY firmware PROPERTIES COMPILE_OPTIONS -O2)
 if(HAS_OD3D_STYLO)
   # Mode stylo : le guide (E1 à E12, refus, calages), en page (T129)
   target_sources(firmware PRIVATE screen_stylo_od3d.cpp)

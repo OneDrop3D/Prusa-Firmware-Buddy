@@ -247,7 +247,7 @@ struct Frame::Entry {
 
 Frame::Frame(size_t wanted) {
     constexpr size_t table = max_entries * sizeof(Entry);
-    for (int i = 0; i < 3 && wanted > table; ++i, wanted /= 2) {
+    for (int i = 0; i < 4 && wanted > table; ++i, wanted = i == 1 ? wanted / 4 * 3 : wanted / 2) {
         if (void *b = frame_alloc(wanted)) {
             block_ = static_cast<uint8_t *>(b);
             size_ = wanted;
@@ -282,6 +282,7 @@ Frame::Entry *Frame::add(const void *key, const string_view_utf8 *view, size_t b
     Entry *e = reinterpret_cast<Entry *>(block_) + entries_++;
     new (e) Entry { key, view ? *view : string_view_utf8(), uint16_t(used_), uint16_t(bytes), 0, false };
     used_ += bytes;
+    loaded_ = true;
     return e;
 }
 
@@ -378,7 +379,7 @@ Canvas::Canvas(Rect16 band, uint8_t *px, Rect16 clip, Frame &frame)
 
 void Canvas::background(Ground ground) {
     ground_ = ground;
-    if (clip_.IsEmpty()) {
+    if (clip_.IsEmpty() || !px_) {
         return;
     }
     const Color &key = ground == Ground::illustration ? style::canvas : style::screen;
@@ -411,7 +412,7 @@ namespace {
 
 void Canvas::fill(Rect16 r, Color c, uint8_t alpha) {
     const Rect16 v = r.Intersection(clip_);
-    if (v.IsEmpty() || !alpha) {
+    if (v.IsEmpty() || !alpha || !px_) {
         return;
     }
     const Ink ink(c);
@@ -423,7 +424,7 @@ void Canvas::fill(Rect16 r, Color c, uint8_t alpha) {
 
 void Canvas::round(Rect16 r, uint8_t radius, Color c, uint8_t alpha, uint8_t corners) {
     const Rect16 v = r.Intersection(clip_);
-    if (v.IsEmpty() || !alpha) {
+    if (v.IsEmpty() || !alpha || !px_) {
         return;
     }
     const int w = r.Width(), h = r.Height();
@@ -438,23 +439,30 @@ void Canvas::round(Rect16 r, uint8_t radius, Color c, uint8_t alpha, uint8_t cor
             span(at(left, y), left, right, y, ink, alpha);
             continue;
         }
-        for (int x = left; x <= right; ++x) {
-            if (x >= a && x <= b) {
-                span(at(a, y), a, b, y, ink, alpha);
-                x = b;
-                continue;
-            }
-            if (const int k = cover(w, h, rad, corners, x - r.Left(), yy)) {
+        // Une rangée des coins : le coin gauche, le milieu plein, le coin droit
+        const bool up = yy < rad;
+        const int cy = up ? yy : h - 1 - yy;
+        const auto edge = [&](int x, bool rounded, int cx) {
+            if (const int k = rounded ? corner(rad, cx, cy) : 16) {
                 mix(at(x, y), ink.at(x, y), scaled(alpha, k));
                 wrote(1);
             }
+        };
+        for (int x = left; x <= right && x < mid0; ++x) {
+            edge(x, corners & (up ? MIC_TOP_LEFT : MIC_BOT_LEFT), x - r.Left());
+        }
+        if (a <= b) {
+            span(at(a, y), a, b, y, ink, alpha);
+        }
+        for (int x = std::max(left, mid1 + 1); x <= right; ++x) {
+            edge(x, corners & (up ? MIC_TOP_RIGHT : MIC_BOT_RIGHT), r.Left() + w - 1 - x);
         }
     }
 }
 
 void Canvas::border(Rect16 r, uint8_t radius, Color c, uint8_t width) {
     const Rect16 v = r.Intersection(clip_);
-    if (v.IsEmpty() || !width) {
+    if (v.IsEmpty() || !width || !px_) {
         return;
     }
     const int w = r.Width(), h = r.Height();
@@ -495,7 +503,7 @@ void Canvas::text(Rect16 r, const Text &t, style::FontRole font, Color fg, Align
 }
 
 void Canvas::text(Rect16 r, std::span<const char> utf8, style::FontRole role, Color fg, Align_t align) {
-    if (!touches(r) || utf8.empty()) {
+    if (!px_ || !touches(r) || utf8.empty()) {
         return;
     }
     const font_data::Font &f = ui::font(role);
@@ -514,6 +522,7 @@ void Canvas::text(Rect16 r, std::span<const char> utf8, style::FontRole role, Co
     if (v.IsEmpty()) {
         return;
     }
+    frame_.note_heavy();
     // Couverture de la lettre l (0 à 15) : le point devient ((15 - l) × dessous + l × fg) / 15, les 16 niveaux de
     // display::GlyphPalette, mais contre le vrai point de la bande (le verre, l'illustration)
     const char *p = utf8.data(), *end = p + utf8.size();
@@ -552,6 +561,10 @@ void Canvas::icon(point_i16_t at_, const img::Resource &res, IconLook look) {
     if (!touches(box)) {
         return;
     }
+    if (!px_) {
+        frame_.icon(res);
+        return;
+    }
     const ropfn rop { .swap_bw = look == IconLook::black ? has_swapped_bw::yes : has_swapped_bw::no,
         .shadow = look == IconLook::dimmed ? is_shadowed::yes : is_shadowed::no };
     each_icon_point(box, res, [&](int x, int y, uint16_t q) {
@@ -566,6 +579,10 @@ void Canvas::icon(point_i16_t at_, const img::Resource &res, IconLook look) {
 void Canvas::icon(point_i16_t at_, const img::Resource &res, Color tint) {
     const Rect16 box(at_, res.w, res.h);
     if (!touches(box)) {
+        return;
+    }
+    if (!px_) {
+        frame_.icon(res);
         return;
     }
     each_icon_point(box, res, [&](int x, int y, uint16_t q) {
@@ -583,6 +600,7 @@ Canvas Canvas::within(Rect16 r) const {
 
 template <class Dot>
 void Canvas::each_icon_point(Rect16 box, const img::Resource &res, Dot &&paint) {
+    frame_.note_heavy();
     const Rect16 v = box.Intersection(clip_);
     const auto [left, top, right, bottom] = Edges(v);
     const int box_left = box.Left(), box_top = box.Top();
@@ -615,7 +633,7 @@ void Canvas::each_icon_point(Rect16 box, const img::Resource &res, Dot &&paint) 
 void Canvas::spool(point_i16_t at_, const spool::Look &look, uint8_t d, std::optional<Color> ring) {
     const int out = ring ? d + 4 : d; // anneau de 2 px, même centre que la bobine
     const Rect16 box(at_.x - (ring ? 2 : 0), at_.y - (ring ? 2 : 0), uint16_t(out), uint16_t(out));
-    if (!touches(box) || !d) {
+    if (!px_ || !touches(box) || !d) {
         return;
     }
     const Rect16 v = box.Intersection(clip_);
@@ -639,7 +657,7 @@ void Canvas::spool(point_i16_t at_, const spool::Look &look, uint8_t d, std::opt
 void Canvas::ring(Rect16 box, uint8_t width, Color track, Color arc, uint16_t from_deg, uint16_t sweep_deg) {
     const int d = std::min<int>(box.Width(), box.Height());
     const Rect16 square(box.Left() + (box.Width() - d) / 2, box.Top() + (box.Height() - d) / 2, uint16_t(d), uint16_t(d));
-    if (!touches(square)) {
+    if (!px_ || !touches(square)) {
         return;
     }
     const Rect16 v = square.Intersection(clip_);
@@ -671,7 +689,7 @@ void Canvas::line(point_i16_t a, point_i16_t b, uint8_t width, Color c) {
     const int pad = int(half) + 1;
     const Rect16 box = Rect16::fromLTRB(int16_t(std::min(a.x, b.x) - pad), int16_t(std::min(a.y, b.y) - pad), int16_t(std::max(a.x, b.x) + pad + 1), int16_t(std::max(a.y, b.y) + pad + 1));
     const Rect16 v = box.Intersection(clip_);
-    if (v.IsEmpty() || !width) {
+    if (v.IsEmpty() || !width || !px_) {
         return;
     }
     // Couverture d'un point : sa distance au segment, comparée à la demi-largeur (comme disc16 pour l'anneau)
@@ -692,7 +710,7 @@ void Canvas::line(point_i16_t a, point_i16_t b, uint8_t width, Color c) {
 
 void Canvas::pixels(Rect16 r, PixelFn fn, const void *ctx) {
     const Rect16 v = r.Intersection(clip_);
-    if (v.IsEmpty() || !fn) {
+    if (v.IsEmpty() || !fn || !px_) {
         return;
     }
     const auto [left, top, right, bottom] = Edges(v);
@@ -724,12 +742,27 @@ namespace {
         const void *model;
         Frame *frame;
         Rect16 rect;
+        int *ahead; ///< prochaine ligne à repérer
     };
 
     void fill_band(const void *ctx, uint8_t *out, Rect16 band) {
         const Job &j = *static_cast<const Job *>(ctx);
         Canvas c(band, out, band.Intersection(j.rect), *j.frame);
         j.paint(c, j.model);
+
+        // Pendant que la bande d'avant part, un texte ou une icône des 64 lignes suivantes est lu dans la mémoire externe, si
+        // celle-ci n'en montre pas (vite calculée) : tous ceux d'une rangée se lisaient à sa première ligne, et l'écran attendait
+        constexpr int step = 8, reach = 64, tall = 32;
+        *j.ahead = std::max(*j.ahead, band.Bottom() + 1);
+        if (!j.frame->take_heavy() && j.rect.Height() > tall && *j.ahead <= std::min<int>(j.rect.Bottom(), band.Bottom() + reach)) {
+            const Rect16 line(j.rect.Left(), int16_t(*j.ahead), j.rect.Width(), 1);
+            j.frame->take_loaded();
+            Canvas scout(line, nullptr, line, *j.frame);
+            j.paint(scout, j.model);
+            if (!j.frame->take_loaded()) {
+                *j.ahead += step;
+            }
+        }
     }
 } // namespace
 
@@ -739,7 +772,8 @@ size_t render(Rect16 rect, Paint paint, const void *model, Sink sink) {
         return 0;
     }
     Frame frame;
-    const Job job { paint, model, &frame, rect };
+    int ahead = 0;
+    const Job job { paint, model, &frame, rect, &ahead };
     sink(rect, fill_band, &job);
     return frame.size();
 }
@@ -750,7 +784,8 @@ size_t render(Rect16 rect, Paint paint, const void *model, Sink sink, const Hole
         return 0;
     }
     Frame frame;
-    Job job { paint, model, &frame, rect };
+    int ahead = 0;
+    Job job { paint, model, &frame, rect, &ahead };
     const auto piece = [&](int x0, int y0, int x1, int y1) { // [x0, x1) × [y0, y1)
         if (x1 > x0 && y1 > y0) {
             job.rect = Rect16(int16_t(x0), int16_t(y0), uint16_t(x1 - x0), uint16_t(y1 - y0));

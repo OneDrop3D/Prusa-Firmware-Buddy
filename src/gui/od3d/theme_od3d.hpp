@@ -196,14 +196,24 @@ void finish(uint8_t *buffer, Rect16 rect);
 /// Pilote de l'écran : une bande (b, g, r par pixel, ligne après ligne) de la couleur clé key
 void fill(uint8_t *out, Rect16 band, Color key);
 
-/// n points d'une seule couleur (b, g, r) : quatre points par trois mots de 32 bits, le reste octet par octet
+/// n points d'une seule couleur (b, g, r) : huit points par six mots de 32 bits alignés, les bords octet par octet
 inline void flat(uint8_t *p, int n, Color c) {
+    using Word [[gnu::may_alias]] = uint32_t;
     const uint32_t bgr = c.b | uint32_t(c.g) << 8 | uint32_t(c.r) << 16;
-    const uint32_t words[3] = { bgr | bgr << 24, bgr >> 8 | bgr << 16, bgr >> 16 | bgr << 8 };
-    for (; n >= 4; n -= 4, p += 12) {
-        memcpy(p, words, 12);
-    }
+    const uint32_t w0 = bgr | bgr << 24, w1 = bgr >> 8 | bgr << 16, w2 = bgr >> 16 | bgr << 8;
     for (; n > 0; --n, p += 3) {
+        for (; n >= 8 && uintptr_t(p) % 4 == 0; n -= 8, p += 24) {
+            Word *const w = reinterpret_cast<Word *>(p);
+            w[0] = w0;
+            w[1] = w1;
+            w[2] = w2;
+            w[3] = w0;
+            w[4] = w1;
+            w[5] = w2;
+        }
+        if (!n) {
+            return;
+        }
         p[0] = c.b;
         p[1] = c.g;
         p[2] = c.r;

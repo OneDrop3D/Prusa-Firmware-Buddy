@@ -15345,10 +15345,6 @@ msgid "No USB drive"
 msgstr "Kein USB"
 
 #: src/gui/od3d/screen_home_od3d.cpp
-msgid "At temperature"
-msgstr "Temperatur ok"
-
-#: src/gui/od3d/screen_home_od3d.cpp
 msgid "Still hot"
 msgstr "Noch heiß"
 
@@ -18181,3 +18177,7 @@ msgstr "Live Z: - näher am Bett, + weiter weg"
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Setup"
 msgstr "Setup"
+
+#: src/gui/od3d/screen_home_od3d.cpp
+msgid "At target"
+msgstr "Stabil"

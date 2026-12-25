@@ -1,6 +1,6 @@
 /// @file
 /// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.7, fiche T103) : l'accueil en page, sur l'illustration du thème.
-/// Bande des bobines (et « MMU > »), carte du dernier fichier (case de la vignette, nom, durée, poids, « Imprimer ») ou de
+/// Bande des bobines (et « MMU »), carte du dernier fichier (case de la vignette, nom, durée, poids, « Imprimer ») ou de
 /// l'impression en cours (avancement, reste, fin, « Voir »),
 /// cartes Fichiers, Températures et Contrôle. Géométrie de l'accueil d'avant, au point près là où les illustrations des
 /// thèmes en dépendent (case de la scène, zones calmes des textes : utils/od3d/themes_od3d.py, ZONES et WIN). L'écran
@@ -53,8 +53,8 @@ struct HomeModel {
     ui::Chrome chrome {}; ///< chrome.focus : la cible ciblée (Tag)
     std::array<Spool, max_spools> spools {};
     uint8_t spool_count = 1; ///< bobines montrées (outils jusqu'au dernier activé)
-    bool mmu = false; ///< la case « MMU > » (firmware avec MMU) ; sinon la bande prend toute la largeur
-    bool mmu_label = false; ///< « MMU › » sous l'icône (MMU activé) ; sinon l'icône seule, au milieu
+    bool mmu = false; ///< la case « MMU » (firmware avec MMU) ; sinon la bande prend toute la largeur
+    bool mmu_label = false; ///< « MMU » sous l'icône (MMU activé) ; sinon l'icône seule, au milieu
     bool mmu_enabled = true; ///< le MMU répond
     bool control_enabled = true; ///< « Contrôle » : éteint pendant une impression (UI-49 : origine, moteurs coupés)
     File file = File::no_usb;
@@ -67,14 +67,17 @@ struct HomeModel {
     bool no_thumb = false; ///< le fichier n'a pas de vignette à montrer (ou la clé est à l'impression) : la case comme sans fichier
     bool scene = false; ///< sans vignette, la case montre l'illustration du thème ; Classique : l'aplat et l'icône du dossier
     ui::Text files_sub {}; ///< « Clé USB » ou « Sans clé »
-    std::array<char, 24> temps_sub {}; ///< « Buse 45/230° » (chauffe), « À température », « Encore chaud », « Chauffe éteinte »
+    const img::Resource *temps_icon = nullptr; ///< ce qui chauffe (l'icône de l'en-tête) ; sinon le thermomètre ; nullptr : l'état prend la ligne
+    std::array<char, 24> temps_sub {}; ///< « 45/230° » (chauffe), « Stables », « Encore chaud », « Sans chauffe »
 };
 
 // ---- Géométrie : la même pour le dessin et pour les cibles ----
+// La case de la vignette ne bouge pas : les illustrations des thèmes sont dessinées pour elle (theme::scene). Elle laisse 62
+// points au-dessus de sa carte et 53 dessous : tout est à gap_s, les cartes gardent la place de leurs textes
 
 /// La bande des bobines, sous l'en-tête
 inline constexpr Rect16 home_spool_band = layout::top(style::page, style::h_tile_l);
-/// « MMU › » : la 6e colonne de la bande
+/// « MMU » : la 6e colonne de la bande
 inline constexpr Rect16 home_mmu = layout::column(home_spool_band, 6, 5, style::gap_s);
 
 /// Corps de la bobine i sur tools : avec la case du MMU, les 5 premières colonnes de la bande ; sinon toute la bande (1
@@ -84,24 +87,24 @@ constexpr Rect16 home_spool(uint8_t i, uint8_t tools, bool mmu) {
     return layout::spool_cell(area, tools, style::gap_s, i < tools ? i : 0);
 }
 
-/// La carte du dernier fichier : la case de la vignette et gap_s autour, toute la largeur de la page ; son haut à gap_s
-/// sous l'anneau des bobines
-inline constexpr Rect16 home_file = layout::top(layout::below(style::page, style::h_tile_l, style::ring + style::gap_s), style::thumb_l_h + 2 * style::gap_s);
+/// La carte du dernier fichier : la case de la vignette et gap_s autour (leurs arrondis ont le même centre), toute la largeur
+inline constexpr Rect16 home_file = layout::top(layout::below(style::page, style::h_tile_l, style::gap_s), style::thumb_l_h + 2 * style::gap_s);
 /// La case de la vignette (187 × 103) : la fenêtre de la scène des thèmes (theme::scene, vérifié par l'écran)
 inline constexpr Rect16 home_thumb = layout::left(layout::inset(home_file, style::gap_s), style::thumb_l_w);
 /// L'image dedans (176 × 97, 9/16 de la vignette) : ses coins carrés restent sous l'arrondi de la case
 inline constexpr Rect16 home_image = layout::centered(home_thumb, style::thumb_home_w, style::thumb_home_h);
-/// Les textes de la carte, à droite de la case
-inline constexpr Rect16 home_info = layout::after(layout::inset(home_file, style::gap_s), style::thumb_l_w, style::pad);
-inline constexpr Rect16 home_latest = layout::top(home_info, style::line_h(style::font_body)); ///< « Dernier fichier », ou le reste et la fin
-inline constexpr Rect16 home_name = layout::top(layout::below(home_info, style::line_h(style::font_body), style::gap_s), style::line_h(style::font_title));
-inline constexpr Rect16 home_text = layout::join(home_latest, home_name); ///< la zone calme des illustrations n'a pas la place d'une 3e ligne
-/// Un nom sur deux lignes, sans « Dernier fichier » au-dessus : trois lignes se toucheraient
-inline constexpr Rect16 home_long_name = layout::centered(home_text, home_text.Width(), 2 * style::line_h(style::font_body));
+/// À droite de la case, à pad des bords de la carte et de la case : deux lignes en haut, les faits et « Imprimer » en bas
+inline constexpr Rect16 home_info = layout::after(layout::inset(home_file, style::pad), style::thumb_l_w + style::gap_s - style::pad, style::pad);
+/// Les deux lignes, l'encre de la première à pad du haut : « Dernier fichier » (ou le reste et la fin), puis le nom
+inline constexpr Rect16 home_latest(home_info.Left(), home_info.Top() - style::ink_top(style::font_body), home_info.Width(), style::line_h(style::font_body));
+inline constexpr Rect16 home_name = layout::top(layout::below(home_info, home_latest.Height(), -style::line_w), style::line_h(style::font_title));
+inline constexpr Rect16 home_text = layout::join(home_latest, home_name);
+/// Un nom sur deux lignes, à la place de « Dernier fichier »
+inline constexpr Rect16 home_long_name = layout::top(home_text, 2 * style::line_h(style::font_body));
 /// « Imprimer », en bas à droite de la carte (le toucher prend toute la carte)
-inline constexpr Rect16 home_print = layout::right(layout::bottom(layout::inset(home_file, style::pad_s), style::h_button), 14 * style::char_w(style::font_body));
+inline constexpr Rect16 home_print = layout::right(layout::bottom(home_info, style::h_button), 14 * style::char_w(style::font_body));
 /// À gauche du bouton : la durée et le poids du fichier, ou l'avancement de l'impression
-inline constexpr Rect16 home_facts(home_info.Left(), home_print.Top(), uint16_t(home_print.Left() - style::gap - home_info.Left()), home_print.Height());
+inline constexpr Rect16 home_facts = layout::before(layout::bottom(home_info, style::h_button), home_print.Width());
 
 /// Coupe en deux lignes un nom de fichier plus large que max points : après le dernier « _ », « - », « . » de la 1re ligne
 /// ou à la place de son espace ; au bord s'il n'y en a pas dans sa 2e moitié. name a un octet libre à la fin
@@ -128,9 +131,9 @@ constexpr void split_name(std::span<char> name, int max) {
     name[cut] = '\n';
 }
 
-/// Les cartes du bas : Fichiers, Températures, Contrôle
+/// Les cartes du bas, chacune large de deux bobines : Fichiers, Températures, Contrôle
 constexpr Rect16 home_bottom(uint8_t i) {
-    return layout::share(layout::bottom(style::page, style::h_tile), { 5, 7, 5 }, i);
+    return layout::column(layout::below(layout::below(style::page, style::h_tile_l, style::gap_s), home_file.Height(), style::gap_s), 3, i, style::gap_s);
 }
 
 /// Le contenu : le fond illustré et les cartes (l'en-tête et les onglets sont des fenêtres de l'écran)

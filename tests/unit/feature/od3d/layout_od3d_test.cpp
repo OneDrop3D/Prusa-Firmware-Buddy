@@ -162,22 +162,26 @@ TEST_CASE("od3d layout: card content stays off the rounded corners") {
     CHECK(cleared.Left() - body.Left() == body.Right() - cleared.Right()); // centré : le texte centré le reste
     CHECK(layout::clear_of_corners(body, 12, Rect16(110, 60, 30, 16)) == Rect16(110, 60, 30, 16)); // loin des coins : inchangé
 
-    // Les trois dispositions, aux tailles de l'accueil (1, 3, 5 et 8 bobines) : 7 caractères de 9 px tiennent sous la
-    // bobine du MMU, 6 à côté de la petite bobine
-    const auto fits = [](Rect16 b, bool single, int chars) {
-        INFO("corps " << b.Width() << " x " << b.Height());
-        CHECK(layout::spool_parts_fit(b, 12, single));
-        CHECK(layout::spool_parts(b, 12, single).label.Width() >= chars * 9);
+    // Les trois dispositions, aux tailles de l'accueil : le contenu hors des coins, l'encre du libellé à pad_min du bord au moins
+    const auto fits = [](uint8_t tools, bool mmu, std::string_view label, std::string_view state = {}) {
+        const Rect16 band = layout::top(style::page, style::h_tile_l);
+        const Rect16 b = layout::spool_cell(mmu ? layout::before(band, layout::column(band, 6, 5, style::gap_s).Width(), style::gap_s) : band, tools, style::gap_s, 0);
+        const bool single = tools == 1;
+        const layout::SpoolParts p = layout::spool_parts(b, style::radius_for(b.Height()), single);
+        const style::FontRole font = single ? style::font_title : style::font_body;
+        INFO(int(tools) << " bobines : corps " << b.Width() << " x " << b.Height());
+        CHECK(layout::spool_parts_fit(b, style::radius_for(b.Height()), single));
+        CHECK(p.label.Width() >= text::width(label, font));
+        CHECK(p.state.Width() >= text::width(state));
+        CHECK(p.label.Top() + style::ink_top(font) - b.Top() >= style::pad_min);
+        CHECK(b.Top() + b.Height() - (p.label.Top() + style::ink_bottom(font)) >= style::pad_min);
     };
-    fits(Rect16(8, 46, 390, 56), true, 8);
-    fits(Rect16(8, 46, 126, 56), false, 6);
-    fits(Rect16(8, 46, 74, 56), false, 7);
-    fits(Rect16(8, 46, 93, 26), false, 6);
-    fits(Rect16(8, 77, 93, 25), false, 6);
-    // INDX sans le bouton du MMU (IG-08) : la bande de 464 px, 3 têtes de 151 px et 2 × 4 de 112 px
-    fits(Rect16(8, 46, 151, 56), false, 8);
-    fits(Rect16(8, 77, 112, 25), false, 6);
-    CHECK(layout::spool_cell(Rect16(8, 46, 464, 56), 8, 5, 7).Width() >= 112);
+    fits(5, true, "4 PETG"); // MMU3
+    fits(1, true, "PETG-CF", "Charg\xC3\xA9 \xC2\xB7 ~640 g"); // sans MMU
+    fits(3, false, "3 PETG", "Zavedeno"); // INDX, sans la case du MMU (IG-08)
+    fits(4, false, "4 PETG");
+    fits(6, false, "6 PETG-CF");
+    fits(8, false, "8 PETG");
 }
 
 TEST_CASE("od3d layout: settings blocks fit between the header and the tabs") {

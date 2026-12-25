@@ -36,7 +36,8 @@ HomeModel base() {
     HomeModel m {};
     m.chrome = { .title = ui::tr(N_("Home")), .nozzle = 215, .bed = 60, .chamber = 35, .network = &img::lan_16x16, .tab = 0 };
     set(m.chrome.clock, "19:43");
-    set(m.temps_sub, "\xC3\x80 temp\xC3\xA9rature");
+    m.temps_icon = &img::temperature_16x16;
+    set(m.temps_sub, "Stables");
     m.files_sub = ui::tr(N_("USB drive"));
     m.file = HomeModel::File::file;
     m.name = ui::raw("Cube");
@@ -101,14 +102,15 @@ HomeModel example_indx3() {
     return m;
 }
 
-/// MMU qui démarre : bobines et « MMU > » inactifs ; pas de fichier sur la clé, Classique : l'icône du dossier
+/// MMU qui démarre : bobines et « MMU » inactifs ; pas de fichier sur la clé, Classique : l'icône du dossier
 HomeModel example_mmu_starting() {
     HomeModel m = example_mmu();
     for (HomeModel::Spool &s : m.spools) {
         s.enabled = false;
     }
     m.mmu_enabled = false;
-    set(m.temps_sub, "Plateau 100/110\xC2\xB0");
+    m.temps_icon = &img::heatbed_16x16; // le plateau chauffe
+    set(m.temps_sub, "100/110\xC2\xB0");
     m.file = HomeModel::File::reading; // à l'allumage, la clé déjà là
     m.facts = {};
     m.scene = false;

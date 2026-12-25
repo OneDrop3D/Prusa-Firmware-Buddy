@@ -18,16 +18,20 @@ namespace {
         }
         ui::body(c, r, ui::skin(ui::Look::card, st, c.ground()));
         const layout::SpoolParts p = layout::spool_parts(r, style::radius_for(r.Height()), single);
-        c.spool(p.spool, s.look, p.d, s.loaded ? std::optional<Color>(style::accent) : std::nullopt);
         const Color fg = !s.enabled ? style::text_faint : s.low ? style::warning
             : s.loaded                                          ? style::text_strong
                                                                 : style::text_soft;
-        // Bientôt vide : le triangle de l'étagère, pas la couleur seule
-        const bool low = s.low && s.enabled;
+        // Bientôt vide : le triangle de l'étagère, pas la couleur seule ; à côté de la bobine, au milieu avec elle
+        const bool low = s.low && s.enabled, beside = low && p.state.IsEmpty() && r.Height() >= style::h_button;
+        const int16_t shift = beside ? (style::gap_s + style::icon) / 2 : 0;
+        c.spool({ int16_t(p.spool.x - shift), p.spool.y }, s.look, p.d, s.loaded ? std::optional<Color>(style::accent) : std::nullopt);
+        if (beside) {
+            const Rect16 image = p.spool_image();
+            ui::tone_icon(c, { int16_t(image.Left() + image.Width() + style::gap_s - shift), int16_t(p.spool.y + (p.d - style::icon) / 2) }, Tone::warning);
+        }
         if (p.state.IsEmpty()) {
-            if (low) {
-                const Rect16 side = layout::right(layout::inset(r, style::gap_s), style::icon);
-                ui::tone_icon(c, r.Height() < style::h_button ? layout::centered(side, style::icon, style::icon).TopLeft() : side.TopLeft(), Tone::warning);
+            if (low && !beside) {
+                ui::tone_icon(c, layout::centered(layout::right(layout::before(r, style::pad_s, 0), style::icon), style::icon, style::icon).TopLeft(), Tone::warning);
             }
             ui::label(c, p.label, ui::raw(s.label.data()), style::font_body, fg, r.Height() < style::h_button ? Align_t::LeftCenter() : Align_t::Center());
             return;
@@ -36,28 +40,63 @@ namespace {
         if (low) {
             ui::tone_icon(c, p.state.TopLeft(), Tone::warning);
         }
-        ui::label(c, low ? layout::after(p.state, style::icon, style::ring) : p.state, ui::raw(s.state.data()), style::font_body, !s.enabled ? style::text_faint : s.tone == Tone::neutral ? style::text_muted
-                : s.tone == Tone::accent                                                                                                                                                   ? style::text_strong
-                                                                                                                                                                                           : style::tone_text(s.tone));
+        ui::label(c, low ? layout::after(p.state, style::icon, style::gap_s) : p.state, ui::raw(s.state.data()), style::font_body, !s.enabled ? style::text_faint : s.tone == Tone::neutral ? style::text_muted
+                : s.tone == Tone::accent                                                                                                                                                    ? style::text_strong
+                                                                                                                                                                                            : style::tone_text(s.tone));
     }
 
-    /// Durée et poids du dernier fichier, ou avancement de l'impression. Dans un puits, opaque : sous la zone calme des
-    /// textes, l'illustration d'un thème passe derrière la carte
+    /// « MMU » : l'icône de l'onglet Atelier, qu'elle ouvre, dans sa tuile à la place d'une bobine ; sans libellé, au milieu
+    void mmu_card(ui::Canvas &c, const HomeModel &m) {
+        const Rect16 r = home_mmu;
+        if (!c.touches(r)) {
+            return;
+        }
+        const ui::Skin s = ui::skin(ui::Look::card, ui::state(m.chrome.focus, HomeModel::tag_mmu, m.mmu_enabled), c.ground());
+        ui::body(c, r, s);
+        const layout::SpoolParts p = layout::spool_parts(r, style::radius_for(r.Height()), false);
+        const Rect16 t = layout::centered(m.mmu_label ? p.spool_image() : r, p.d, p.d);
+        c.round(t, style::radius_small, style::tile_filament);
+        c.icon(layout::centered(t, style::icon, style::icon).TopLeft(), img::user_filament_16x16, s.icon);
+        if (m.mmu_label) {
+            ui::label(c, p.label, ui::raw("MMU"), style::font_body, s.fg, Align_t::Center());
+        }
+    }
+
+    /// Une carte du bas : son titre ; dessous, l'icône et l'état. L'icône devant le titre, « Températures » ne tenait pas dans
+    /// une carte de la largeur des deux autres
+    void door(ui::Canvas &c, Rect16 r, const ui::Text &title, const img::Resource *icon, const ui::Text &state, ui::State st) {
+        if (!c.touches(r)) {
+            return;
+        }
+        const ui::Skin s = ui::skin(ui::Look::card, st, c.ground());
+        ui::body(c, r, s);
+        const Rect16 in = layout::before(layout::after(r, style::pad, 0), style::pad - style::line_w, 0); // une lettre finit un point avant sa chasse
+        const style::FontRole font = ui::fit(c, title, in.Width());
+        const int16_t title_h = style::line_h(font), state_h = style::line_h(style::font_body);
+        const int16_t y = style::middle(r, title_h + state_h, font, style::font_body);
+        ui::label(c, Rect16(in.Left(), y, in.Width(), title_h), title, font, st.disabled ? style::text_faint : style::text_strong);
+        const Rect16 line(in.Left(), int16_t(y + title_h), in.Width(), state_h);
+        if (icon) {
+            c.icon(line.TopLeft(), *icon, s.icon);
+        }
+        ui::label(c, icon ? layout::after(line, style::icon, style::pad_s) : line, state, style::font_body, s.fg_soft);
+    }
+
+    /// Durée et poids du dernier fichier, ou avancement de l'impression, à gauche du bouton
     void facts(ui::Canvas &c, const HomeModel &m) {
-        const bool pair = m.facts[1][0];
-        if (!m.printing && !m.facts[0][0] && !pair) {
-            return;
-        }
-        ui::body(c, home_facts, ui::skin(ui::Look::well, {}, c.ground()));
-        const Rect16 in = layout::inset(home_facts, style::ring);
         if (m.printing) {
-            ui::label(c, layout::above(in, style::h_bar, style::ring), ui::raw(m.print_percent.data()), style::font_value, style::text_strong, Align_t::Center());
-            ui::bar(c, layout::centered(layout::bottom(in, style::h_bar), in.Width() - 2 * style::gap_s, style::h_bar), m.percent);
+            constexpr int16_t ink = style::ink_bottom(style::font_value) - style::ink_top(style::font_value);
+            constexpr Rect16 block = layout::centered(home_facts, home_facts.Width(), ink + style::gap + style::h_bar);
+            ui::label(c, layout::centered(layout::top(block, ink), block.Width(), style::line_h(style::font_value)), ui::raw(m.print_percent.data()), style::font_value, style::text_strong);
+            ui::bar(c, layout::bottom(block, style::h_bar), m.percent);
             return;
         }
+        const bool both = m.facts[0][0] && m.facts[1][0];
+        const Rect16 lines = layout::lines(home_facts, both ? 2 : 1);
         for (uint8_t i = 0; i < m.facts.size(); ++i) {
-            const Rect16 line = m.facts[0][0] && pair ? layout::row(in, 2, i, 0) : in;
-            ui::label(c, line, ui::raw(m.facts[i].data()), style::font_body, i ? style::text_soft : style::text_strong, Align_t::Center());
+            if (m.facts[i][0]) {
+                ui::label(c, layout::row(lines, both ? 2 : 1, both ? i : 0, 0), ui::raw(m.facts[i].data()), style::font_body, i ? style::text_soft : style::text_strong);
+            }
         }
     }
 
@@ -114,17 +153,14 @@ void draw_home(ui::Canvas &c, const HomeModel &m) {
         spool_card(c, home_spool(i, n, m.mmu), m.spools[i], n == 1, ui::state(m.chrome.focus, HomeModel::tag_spool0 + i, m.spools[i].enabled));
     }
     if (m.mmu) {
-        // L'icône de l'onglet Atelier, qu'elle ouvre (l'engrenage est celle des Réglages)
-        ui::tile(c, home_mmu, { .icon = &img::user_filament_16x16, .title = m.mmu_label ? ui::raw("MMU") : ui::Text {}, .stacked = true },
-            ui::state(m.chrome.focus, HomeModel::tag_mmu, m.mmu_enabled));
+        mmu_card(c, m);
     }
     file_card(c, m);
-    ui::tile(c, home_bottom(0), { .icon = &img::folder_full_16x16, .title = ui::tr(N_("Files")), .subtitle = m.files_sub }, ui::state(m.chrome.focus, HomeModel::tag_files));
+    const auto state = [&m](uint8_t tag, bool on = true) { return ui::state(m.chrome.focus, tag, on); };
+    door(c, home_bottom(0), ui::tr(N_("Files")), &img::folder_full_16x16, m.files_sub, state(HomeModel::tag_files));
     // Les valeurs sont dans l'en-tête, juste au-dessus : ici, ce qui se passe
-    ui::tile(c, home_bottom(1), { .icon = &img::temperature_16x16, .tile = style::tile_heat, .title = ui::tr(N_("Temperatures")), .subtitle = ui::raw(m.temps_sub.data()) },
-        ui::state(m.chrome.focus, HomeModel::tag_temps));
-    ui::tile(c, home_bottom(2), { .icon = &img::calibrate_white_16x16, .tile = style::tile_motion, .title = ui::tr(N_("Control")), .subtitle = ui::tr(N_("Axes")) },
-        ui::state(m.chrome.focus, HomeModel::tag_control, m.control_enabled));
+    door(c, home_bottom(1), ui::tr(N_("Temperatures")), m.temps_icon, ui::raw(m.temps_sub.data()), state(HomeModel::tag_temps));
+    door(c, home_bottom(2), ui::tr(N_("Control")), &img::calibrate_white_16x16, ui::tr(N_("Axes")), state(HomeModel::tag_control, m.control_enabled));
 }
 
 } // namespace od3d

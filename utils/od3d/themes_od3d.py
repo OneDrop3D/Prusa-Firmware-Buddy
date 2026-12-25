@@ -77,6 +77,10 @@ ZONES = [
 ZONES_MORE = [
     ((8, 46, 473, 103), "glass", TEXT_MUTED, 4.5),
     ((8, 46, 473, 103), "focus", TEXT_MUTED, 4.5),
+    # La durée et le poids du dernier fichier, à gauche d'« Imprimer » ; le début de « Fichiers », que ZONES prend à x 36
+    ((205, 163, 333, 210), "glass", TEXT_SOFT, 4.5),
+    ((16, 226, 36, 273), "glass", TEXT_MUTED, 4.5),
+    ((16, 226, 36, 273), "focus", TEXT_MUTED, 4.5),
 ]
 
 # La fenêtre de la scène : la case d'aperçu de l'accueil sans vignette montre l'illustration telle quelle

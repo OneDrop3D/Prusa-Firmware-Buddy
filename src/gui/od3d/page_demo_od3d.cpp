@@ -238,7 +238,7 @@ void draw_home(ui::Canvas &c, const HomeModel &m) {
     for (uint8_t i = 0; i < m.slots.size(); ++i) {
         spool_card(c, layout::column(spools, 6, i, style::gap_s), m.slots[i], ui::state(m.chrome.focus, i));
     }
-    ui::tile(c, layout::column(spools, 6, 5, style::gap_s), { .icon = &img::settings_16x16, .title = ui::raw("MMU >"), .stacked = true }, ui::state(m.chrome.focus, HomeModel::tag_mmu));
+    ui::tile(c, layout::column(spools, 6, 5, style::gap_s), { .icon = &img::settings_16x16, .title = ui::raw("MMU"), .stacked = true }, ui::state(m.chrome.focus, HomeModel::tag_mmu));
 
     const Rect16 card = layout::above(layout::below(style::page, style::h_tile_l, style::gap_s), style::h_tile, style::gap_s);
     ui::body(c, card, ui::skin(ui::Look::card, {}, c.ground()));

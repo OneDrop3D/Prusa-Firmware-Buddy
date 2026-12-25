@@ -273,9 +273,9 @@ constexpr bool overlap(Rect16 a, Rect16 b) {
 inline constexpr uint16_t small_h = style::line_h(style::font_body), normal_h = style::line_h(style::font_title);
 
 /// Contenu d'une carte de bobine de l'accueil (corps body, coins de rayon r) selon sa place : large (sans MMU, INDX 3
-/// têtes) bobine Ø40 à gauche, texte à droite ; basse (INDX 8 têtes, deux rangées) petite bobine et « n MATIÈRE » ;
-/// étroite (MMU3) bobine en haut, « n MATIÈRE » dessous. Rien ne touche les coins arrondis (testé, et vérifié à la
-/// compilation pour 1 à 8 bobines).
+/// têtes) bobine à gauche, texte à droite ; basse (INDX 6 à 8 têtes, deux rangées) petite bobine et « n MATIÈRE » ;
+/// étroite (MMU3) bobine en haut, « n MATIÈRE » dessous. L'anneau d'une bobine chargée compte dans les marges de toutes :
+/// rien ne bouge d'une carte à l'autre. Vérifié à la compilation pour 1 à 8 bobines
 struct SpoolParts {
     point_i16_t spool; ///< coin haut gauche du disque ; son image (anneau compris) déborde de 2 px tout autour
     uint8_t d; ///< diamètre
@@ -288,25 +288,27 @@ struct SpoolParts {
 };
 
 constexpr SpoolParts spool_parts(Rect16 body, uint8_t r, bool single) {
-    if (body.Height() < 40) { // avant la large : 6 et 7 têtes ont deux rangées de cartes larges
-        constexpr uint8_t d = 20;
-        const point_i16_t at { int16_t(body.Left() + r), int16_t(body.Top() + (body.Height() - d) / 2) }; // anneau hors des coins
-        const int16_t x = at.x + d + 4;
-        return { at, d, clear_of_corners(body, r, Rect16(x, body.Top() + (body.Height() - small_h) / 2, body.Left() + body.Width() - x, small_h)), Rect16() };
+    constexpr int16_t ring = style::ring;
+    const bool low = body.Height() < style::h_button; // avant la large : 6 et 7 têtes ont deux rangées de cartes larges
+    if (low || body.Width() >= 2 * style::h_tile_l) {
+        const int16_t pad = low ? style::pad_s : style::pad;
+        const uint8_t d = low ? style::spool_s : style::spool_xl;
+        const point_i16_t at { int16_t(body.Left() + pad + ring), int16_t(body.Top() + (body.Height() - d) / 2) };
+        const Rect16 text = before(after(body, int16_t(pad + d + 2 * ring), style::pad_s), pad, 0);
+        if (low) {
+            return { at, d, lines(text, 1), Rect16() };
+        }
+        const style::FontRole font = single ? style::font_title : style::font_body;
+        const int16_t y = style::middle(text, style::line_h(font) + small_h, font, style::font_body);
+        return { at, d, Rect16(text.Left(), y, text.Width(), style::line_h(font)), Rect16(text.Left(), int16_t(y + style::line_h(font)), text.Width(), small_h) };
     }
-    if (body.Width() >= 110) {
-        constexpr uint8_t d = 40;
-        const point_i16_t at { int16_t(body.Left() + 10), int16_t(body.Top() + (body.Height() - d) / 2) };
-        const int16_t x = at.x + d + 10;
-        const uint16_t w = body.Left() + body.Width() - 6 - x;
-        const uint16_t label_h = single ? normal_h : small_h;
-        const int16_t y = body.Top() + (body.Height() - label_h - small_h) / 2;
-        return { at, d, clear_of_corners(body, r, Rect16(x, y, w, label_h)), clear_of_corners(body, r, Rect16(x, y + label_h, w, small_h)) };
-    }
-    // Le libellé finit 2 px au-dessus du bas : 7 caractères tiennent entre les arrondis (bobine Ø32 sur 56 px)
-    const uint8_t d = std::min<int>(40, body.Height() - 24);
-    const point_i16_t at { int16_t(body.Left() + (body.Width() - d) / 2), int16_t(body.Top() + 3) };
-    return { at, d, clear_of_corners(body, r, Rect16(body.Left(), body.Top() + body.Height() - 2 - small_h, body.Width(), small_h)), Rect16() };
+    // Du haut du disque au bas du libellé : pad_min de vide au moins en haut et en bas
+    // (au milieu avec et sans l'anneau, à un point près : un point de plus que gap_s entre lui et le libellé)
+    constexpr int16_t under = style::gap_s + style::line_w + style::ink_bottom(style::font_body) - style::ink_top(style::font_body);
+    const uint8_t d = std::min<int>(style::spool_xl, (body.Height() - 2 * style::pad_min - under - ring) & ~1);
+    const int16_t top = int16_t(body.Top() + (body.Height() - d - ring - under + 1) / 2);
+    const point_i16_t at { int16_t(body.Left() + (body.Width() - d) / 2), top };
+    return { at, d, clear_of_corners(body, r, Rect16(body.Left(), int16_t(top + d + ring + style::gap_s + style::line_w - style::ink_top(style::font_body)), body.Width(), small_h)), Rect16() };
 }
 
 /// Le contenu tient dans la partie pleine du corps, sans chevauchement

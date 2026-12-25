@@ -44,16 +44,22 @@ HomeModel home_base() {
     HomeModel m {};
     m.chrome = { .title = ui::tr(N_("Home")), .nozzle = 215, .bed = 60, .chamber = 35, .network = &img::lan_16x16, .tab = 0 };
     set(m.chrome.clock, "19:43");
-    set(m.temps_sub, "\xC3\x80 temp\xC3\xA9rature");
+    m.temps_icon = &img::temperature_16x16;
+    set(m.temps_sub, "Stables");
     m.files_sub = ui::raw("USB");
     m.file = HomeModel::File::no_file; // la case montre la scène du thème
     m.scene = true;
     return m;
 }
 
-/// MMU3 : 5 bobines, la 2e chargée ; pas de vignette, la scène dans la case
+/// MMU3 : 5 bobines, la 2e chargée ; un fichier sans vignette (la scène dans la case), sa durée et son poids sur le verre
 HomeModel example_mmu() {
     HomeModel m = home_base();
+    m.file = HomeModel::File::file;
+    m.no_thumb = true;
+    m.name = ui::raw("Support de bobine");
+    set(m.facts[0], "2 h 14");
+    set(m.facts[1], "35 g");
     m.mmu = m.mmu_label = true;
     m.spool_count = 5;
     m.spools[0] = spool(std::nullopt, 100, "1 -", "Vide");

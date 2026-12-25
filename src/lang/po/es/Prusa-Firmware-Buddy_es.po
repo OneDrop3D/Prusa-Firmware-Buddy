@@ -15278,16 +15278,12 @@ msgid "No USB drive"
 msgstr "Sin USB"
 
 #: src/gui/od3d/screen_home_od3d.cpp
-msgid "At temperature"
-msgstr "Listo"
-
-#: src/gui/od3d/screen_home_od3d.cpp
 msgid "Still hot"
 msgstr "Aún caliente"
 
 #: src/gui/od3d/screen_home_od3d.cpp
 msgid "Heating off"
-msgstr "Calor apagado"
+msgstr "Apagado"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "turned off"
@@ -18111,3 +18107,7 @@ msgstr "Live Z: - más cerca de la base, + más lejos"
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Setup"
 msgstr "Ajustes"
+
+#: src/gui/od3d/screen_home_od3d.cpp
+msgid "At target"
+msgstr "Listo"

@@ -15016,16 +15016,12 @@ msgid "No USB drive"
 msgstr "Bez USB"
 
 #: src/gui/od3d/screen_home_od3d.cpp
-msgid "At temperature"
-msgstr "Nahřáto"
-
-#: src/gui/od3d/screen_home_od3d.cpp
 msgid "Still hot"
 msgstr "Stále horké"
 
 #: src/gui/od3d/screen_home_od3d.cpp
 msgid "Heating off"
-msgstr "Topení vypnuto"
+msgstr "Vypnuto"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "turned off"
@@ -17843,3 +17839,7 @@ msgstr "Live Z: - blíž k podložce, + dál"
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Setup"
 msgstr "Nastavení"
+
+#: src/gui/od3d/screen_home_od3d.cpp
+msgid "At target"
+msgstr "Nahřáto"

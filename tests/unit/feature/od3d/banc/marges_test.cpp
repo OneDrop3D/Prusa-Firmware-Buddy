@@ -151,6 +151,8 @@ namespace {
     constexpr struct {
         std::string_view page, part, why;
     } wanted[] = {
+        { "accueil-image", "surface de 176 × 97", "l'image du fichier dans sa case : sa taille est dans la clé des caches" },
+        { "accueil-indx-8", "bobine ou anneau\thaut\t3", "8 têtes sur deux rangées de 27 points : l'anneau de la tête active" },
         { "liste-6-lignes", "Climat de la chambre", "38 points par ligne : à 42, une liste de 6 lignes défilerait pour une seule" },
         { "liste-6-lignes", "Recettes par matière", "la même ligne" },
         { "prechauffage", ", 39}", "39 points par ligne : à 42, une liste de 7 lignes défilerait pour une seule" },
@@ -158,7 +160,7 @@ namespace {
 
     /// Les familles de pages pas encore reprises au rythme commun : leurs défauts sont listés, sans échec. Qui reprend une
     /// famille l'enlève d'ici ; rien ne s'y ajoute
-    constexpr std::string_view to_redo[] = { "accueil", "atelier", "assistant-", "avant-", "bobines-", "calib-", "choix-", "debit-", "deplacer", "feuille-", "fiche-", "impression", "imprimer-", "patientez", "question-", "stylo-", "themes-", "vitesse-" };
+    constexpr std::string_view to_redo[] = { "atelier", "assistant-", "avant-", "bobines-", "calib-", "choix-", "debit-", "deplacer", "feuille-", "fiche-", "impression", "imprimer-", "patientez", "question-", "stylo-", "themes-", "vitesse-" };
 
     /// La maquette du 11/12 (page_demo_od3d) et les essais : pas des écrans de l'imprimante
     bool is_mockup(std::string_view page) {

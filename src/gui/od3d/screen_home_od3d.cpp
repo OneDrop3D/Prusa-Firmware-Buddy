@@ -81,24 +81,21 @@ namespace {
         }
         return false;
     }
-    /// Lignes de texte d'une tuile (ui::tile : tuile d'icône à pad_s, titre et sous-titre centrés à gap_s d'elle)
-    constexpr Rect16 tile_text(Rect16 body) {
-        const int16_t x = body.Left() + style::pad_s + style::icon_tile + style::gap_s;
-        const int16_t h = style::line_h(style::font_title) + style::line_h(style::font_body);
-        return Rect16(x, body.Top() + (body.Height() - h) / 2, body.Left() + body.Width() - style::ring - x, h);
-    }
     // MMU3 (les textes des cartes basses et larges de l'INDX et de la bobine seule sortent de la zone des bobines, comme
     // avant la refonte : leurs illustrations n'y sont pas assombries)
     static_assert(calm(layout::spool_parts(home_spool(0, 5, true), style::radius_for(home_spool(0, 5, true).Height()), false).label)
         && calm(layout::spool_parts(home_spool(4, 5, true), style::radius_for(home_spool(4, 5, true).Height()), false).label));
-    static_assert(calm(layout::bottom(home_mmu, style::gap_s + style::line_h(style::font_body))));
+    static_assert(calm(layout::spool_parts(home_mmu, style::radius_for(home_mmu.Height()), false).label), "« MMU »");
     static_assert(calm(home_text) && calm(home_long_name), "textes de la carte du fichier");
-    static_assert(calm(tile_text(home_bottom(0))) && calm(tile_text(home_bottom(1))) && calm(tile_text(home_bottom(2))), "cartes du bas");
+    // La durée, le poids et le début de « Fichiers » en sortent : leur contraste est mesuré dans les 28 thèmes (pages_themes.cpp)
+    static_assert(calm(layout::inset(home_bottom(1), style::pad_min)) && calm(layout::inset(home_bottom(2), style::pad_min)), "cartes du bas");
 
     // Disposition : les corps dans la page, leurs anneaux sans se toucher
-    static_assert(home_mmu.Right() == style::page.Right() && home_spool(4, 5, true) == layout::column(home_spool_band, 6, 4, style::gap_s), "5 bobines et « MMU > » : 6 colonnes égales");
+    static_assert(home_mmu.Right() == style::page.Right() && home_spool(4, 5, true) == layout::column(home_spool_band, 6, 4, style::gap_s), "5 bobines et « MMU » : 6 colonnes égales");
+    static_assert(home_bottom(0).Left() == home_spool(0, 5, true).Left() && home_bottom(0).Right() == home_spool(1, 5, true).Right(), "une carte du bas : deux bobines");
     static_assert(style::with_ring(home_spool_band).Bottom() < home_file.Top() && home_file.Bottom() < style::with_ring(home_bottom(0)).Top());
     static_assert(style::inside(home_file, style::with_ring(home_print)) && home_text.Bottom() < style::with_ring(home_print).Top() && home_info.Right() <= home_file.Right());
+    static_assert(home_bottom(0).Height() >= style::h_tile && home_bottom(2).Bottom() == style::page.Bottom());
     static_assert(style::inside(style::content, style::with_ring(home_bottom(0))) && style::inside(style::content, style::with_ring(home_bottom(2))));
 
     /// Cartes de bobine (1 à 8 outils, avec ou sans la case du MMU) : dans la page, sans se chevaucher ni toucher la case
@@ -273,7 +270,7 @@ ScreenHome::ScreenHome(std::index_sequence<I...>, uint8_t tools)
 
     model.spool_count = tools;
     model.mmu = with_mmu;
-    // L'étagère de l'onglet Atelier ; « MMU > » seulement avec un MMU activé (sans lui, l'icône seule). INDX : l'onglet
+    // L'étagère de l'onglet Atelier ; « MMU » seulement avec un MMU activé (sans lui, l'icône seule). INDX : l'onglet
     model.mmu_label = with_mmu && atelier::mmu_enabled();
     model.scene = theme::active();
     model.name = ui::raw(file_name.data());
@@ -411,7 +408,7 @@ void ScreenHome::update_spools(bool all) {
             if (model.mmu && s.enabled && !s.look.filament) {
                 _("Empty").copyToRAM(empty);
             }
-            snprintf(shown.label.data(), shown.label.size(), "%d %s", i + 1, empty[0] && text::width(empty.data()) + text::width("0 ") <= home_spool(i, model.spool_count, model.mmu).Width() - 2 * style::radius ? empty.data() : s.material.data());
+            snprintf(shown.label.data(), shown.label.size(), "%d %s", i + 1, empty[0] && text::width(empty.data()) + text::width("0 ") <= home_spool(i, model.spool_count, model.mmu).Width() - 2 * style::pad_s ? empty.data() : s.material.data());
         }
         std::array<char, 16> buf;
         Color color;
@@ -438,13 +435,13 @@ void ScreenHome::update_spools(bool all) {
 void ScreenHome::update_temps() {
     const Temps t = Temps::read();
     struct Heater {
-        const char *name;
+        const img::Resource *icon; ///< celle de l'en-tête
         int current, target;
     };
     const Heater heaters[] = {
-        { N_("Nozzle"), t.nozzle, nozzle_shown().target },
-        { N_("Bed"), t.bed, int(marlin_vars().target_bed.get()) },
-        { N_("Chamber"), t.chamber, int(std::lround(static_cast<float>(buddy::chamber().effective_target_temperature().value_or(0)))) },
+        { &img::nozzle_16x16, t.nozzle, nozzle_shown().target },
+        { &img::heatbed_16x16, t.bed, int(marlin_vars().target_bed.get()) },
+        { &img::enclosure_16x16, t.chamber, int(std::lround(static_cast<float>(buddy::chamber().effective_target_temperature().value_or(0)))) },
     };
     // Ce qui chauffe et en est le plus loin ; la régulation à 2 °C près n'est pas une chauffe
     const Heater *heating = nullptr;
@@ -458,22 +455,24 @@ void ScreenHome::update_temps() {
     }
     decltype(model.temps_sub) text {};
     StringBuilder sb(text);
+    const img::Resource *icon = heating ? heating->icon : &img::temperature_16x16;
     using Kind = ui::Status::Kind;
     if (const Kind k = model.chrome.status.kind; k == Kind::busy || k == Kind::ask || k == Kind::failed) {
-        // Le bandeau d'état a pris la place des températures dans l'en-tête
+        // Le bandeau d'état a pris la place des températures dans l'en-tête : les trois, sans icône
+        icon = nullptr;
         sb.append_printf("%d\xC2\xB0 %d\xC2\xB0", t.nozzle, t.bed);
         if (t.chamber >= 0) {
             sb.append_printf(" %d\xC2\xB0", t.chamber);
         }
     } else if (heating) {
-        sb.append_string_view(_(heating->name));
-        sb.append_printf(" %d/%d\xC2\xB0", heating->current, heating->target);
+        sb.append_printf("%d/%d\xC2\xB0", heating->current, heating->target);
     } else {
-        sb.append_string_view(hot ? _("Still hot") : on ? _("At temperature")
+        sb.append_string_view(hot ? _("Still hot") : on ? _("At target")
                                                         : _("Heating off"));
     }
-    if (text != model.temps_sub) {
+    if (text != model.temps_sub || icon != model.temps_icon) {
         model.temps_sub = text;
+        model.temps_icon = icon;
         mark(home_bottom(1));
     }
 }

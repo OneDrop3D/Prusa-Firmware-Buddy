@@ -15274,10 +15274,6 @@ msgid "No USB drive"
 msgstr "Senza USB"
 
 #: src/gui/od3d/screen_home_od3d.cpp
-msgid "At temperature"
-msgstr "A temperatura"
-
-#: src/gui/od3d/screen_home_od3d.cpp
 msgid "Still hot"
 msgstr "Ancora caldo"
 
@@ -18103,3 +18099,7 @@ msgstr "Live Z: - più vicino al piano, + più lontano"
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Setup"
 msgstr "Impost."
+
+#: src/gui/od3d/screen_home_od3d.cpp
+msgid "At target"
+msgstr "Stabili"

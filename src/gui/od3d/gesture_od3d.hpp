@@ -18,6 +18,9 @@ inline constexpr int16_t scroll_min = 10;
 /// défilement de travers ou un curseur tiré lentement n'en sont jamais un (chez Prusa : 10 px, sans durée).
 inline constexpr int16_t swipe_min = 60;
 inline constexpr uint32_t swipe_max_ms = 600;
+/// Double toucher : le second tombe sur l'écran que le premier vient d'ouvrir ou de découvrir. Ce qui bouge, chauffe ou engage
+/// n'écoute pas pendant ce temps
+inline constexpr int32_t double_tap_ms = 400;
 
 /// dx, dy : du point de pose au dernier point touché ; ms : durée du contact. Rend TOUCH_CLICK, TOUCH_SWIPE_*, ou
 /// GUI_event_t::_count si ce n'est rien.

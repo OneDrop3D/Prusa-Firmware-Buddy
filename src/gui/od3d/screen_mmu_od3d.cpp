@@ -1,5 +1,6 @@
 /// @file
 #include "screen_mmu_od3d.hpp"
+#include "gesture_od3d.hpp"
 #include "layout_od3d.hpp"
 #include "menu_items_od3d.hpp"
 #include "menu_od3d.hpp"
@@ -194,6 +195,7 @@ ScreenMMU::ScreenMMU(std::index_sequence<I...>)
     // DESIGN-23 : le nom de l'onglet, MMU ou non (Réglages › MMU est une autre page)
     , header(this, _("Workshop"), true)
     , zones { ui::Zone(this, I < ShelfModel::max_cards ? shelf::card(false, cut_count, atelier::visible_tools(), I) : shelf::shortcut(std::min<uint8_t>(I - ShelfModel::max_cards, cut_count - 1), cut_count), I)... }
+    , bare_ms(ticks_ms())
     , tabs(this, TabBar::Tab::workshop) {
     model.tools = std::clamp<uint8_t>(atelier::visible_tools(), 1, ShelfModel::max_cards);
     const bool ready = mmu_ready();
@@ -239,6 +241,7 @@ uint8_t ScreenMMU::loaded_card() const {
 void ScreenMMU::update() {
     turn_spool(*this, model, false);
     if (GetFirstDialog()) {
+        bare_ms = ticks_ms();
         return; // la fiche est ouverte : ne pas lui prendre le focus
     }
     update_cards(*this, model, zones, false);
@@ -295,6 +298,11 @@ void ScreenMMU::windowEvent(window_t *sender, GUI_event_t event, void *param) {
             open_sheet(tag, ui::paint<ShelfModel, draw_shelf>, &model); // l'étagère dans les coins de la fiche
             return;
         }
+#if HAS_MMU2()
+        if (const int cut = tag - ShelfModel::tag_shortcut0; (cut == cut_preload_all || cut == cut_unload) && ticks_diff(ticks_ms(), bare_ms) < gesture::double_tap_ms) {
+            return; // « Décharger » est à la place d'« Annuler » de l'écran d'avant : un double toucher sortait la bobine
+        }
+#endif
         switch (tag - ShelfModel::tag_shortcut0) {
 #if HAS_MMU2()
         case cut_preload_all:

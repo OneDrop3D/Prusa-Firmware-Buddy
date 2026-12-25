@@ -63,7 +63,7 @@ private:
     std::array<char, 16> range_buf {};
     std::array<char, 176> note_text {};
     bool pending = false;
-    bool started_here = false; ///< la mesure en cours a été lancée de cet écran : bonne, elle s'appliquera seule
+    static inline bool started_here = false; ///< la mesure a été lancée de cet écran, même fermé depuis : bonne, elle s'appliquera seule
     uint16_t runs_at_request = 0;
     uint16_t shown_revision = 0xffff;
     bool shown_running = false;

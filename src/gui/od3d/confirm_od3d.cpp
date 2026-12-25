@@ -2,11 +2,13 @@
 #include "confirm_od3d.hpp"
 
 #include "frost_od3d.hpp"
+#include "gesture_od3d.hpp"
 #include "page_screen_od3d.hpp"
 #include "page_status_od3d.hpp"
 
 #include <knob_event.hpp>
 #include <ScreenHandler.hpp>
+#include <timing.h>
 
 namespace od3d {
 
@@ -31,6 +33,10 @@ namespace {
             }
             if (event == GUI_event_t::CHILD_CLICK) {
                 accepted = reinterpret_cast<uintptr_t>(param) == yes.tag;
+                if (accepted && ticks_diff(ticks_ms(), opened_ms) < gesture::double_tap_ms) {
+                    accepted = false;
+                    return; // double toucher sur le bouton d'avant : la question n'a pas été lue
+                }
                 close_dialog();
                 return;
             }
@@ -45,6 +51,7 @@ namespace {
     private:
         ConfirmModel &model;
         ui::Zone yes, no;
+        const uint32_t opened_ms = ticks_ms();
     };
 
 } // namespace

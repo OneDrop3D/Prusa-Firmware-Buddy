@@ -190,6 +190,11 @@ void ValueEditor::follow_finger() {
         return; // pas encore un glissement : un toucher reste un toucher (T169a : 9 px près)
     }
     if (live) {
+        constexpr int finger_jump = 60; // en un tour : un autre doigt, posé sur la même bande pendant que le premier se levait
+        if (dragged && std::abs(at->x - drag_x) > finger_jump) {
+            return;
+        }
+        drag_x = at->x;
         drag_from = dragged ? drag_from : value;
         set(value_sheet::live_drag(drag_from, at->x - start_x, bar_min, bar_max), true);
     } else {

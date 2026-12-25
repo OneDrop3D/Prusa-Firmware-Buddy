@@ -60,6 +60,7 @@ private:
     const float live; ///< non nul : réglage en direct (exec)
     const float bar_min, bar_max; ///< les bouts de la barre : les limites, ou ± live autour de la valeur de départ
     float drag_from = 0; ///< en direct : la valeur quand le doigt a commencé à glisser
+    int16_t drag_x = 0; ///< en direct : où il était au tour d'avant
     Apply apply;
     const char *unit;
     bool accepted = false;

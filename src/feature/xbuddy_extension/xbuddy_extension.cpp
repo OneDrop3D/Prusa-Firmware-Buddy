@@ -226,14 +226,16 @@ void XBuddyExtension::set_fan_target_pwm(Fan fan, FanPWMOrAuto target) {
     case Fan::cooling_fan_1:
     case Fan::cooling_fan_2:
         cooling_fans_target_pwm_ = target;
-        return;
+        break;
 
     case Fan::filtration_fan:
         filtration_fan_target_pwm_ = target;
-        return;
+        break;
     }
 
-    bsod_unreachable();
+    // OneDrop3D : tout de suite, pas au prochain step() (1 s) : une impression lancée pendant que la précédente refroidit pose la
+    // cible de la chambre dans le même tour
+    can_auto_cool_ = (chamber_filtration().backend() == ChamberFiltrationBackend::xbe_official_filter ? filtration_fan_target_pwm_ : cooling_fans_target_pwm_) == pwm_auto;
 }
 
 XBuddyExtension::FanState XBuddyExtension::get_fan12_state() const {

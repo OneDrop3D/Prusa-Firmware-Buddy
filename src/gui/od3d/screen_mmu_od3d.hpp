@@ -47,6 +47,7 @@ private:
     uint8_t named = UINT8_MAX; ///< la bobine que ce texte nomme (loaded_card) ; UINT8_MAX : pas encore écrit
 #endif
     ui::Zone zones[ShelfModel::max_cards + ShelfModel::max_shortcuts]; ///< cartes, puis raccourcis
+    uint32_t bare_ms; ///< depuis quand l'atelier est seul à l'écran : ouvert, ou découvert par une feuille
     TabBar tabs;
 };
 

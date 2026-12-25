@@ -3,6 +3,7 @@
 #include "confirm_od3d.hpp"
 #include "accelerometer_guide_od3d.hpp" // enable_button
 #include "assistant_flow_od3d.hpp"
+#include "gesture_od3d.hpp"
 
 #include "menu_od3d.hpp" // section_tab
 #include "screen_damping_od3d.hpp"
@@ -54,6 +55,7 @@
 #include <Marlin/src/feature/input_shaper/input_shaper_config.hpp>
 #include <option/has_attachable_accelerometer.h>
 #include <option/has_hotend_type_support.h>
+#include <sound.hpp>
 #include <tool_index.hpp>
 #include <time_tools.hpp>
 #include <timing.h>
@@ -464,6 +466,18 @@ namespace {
         flow.started |= part;
         flow.runs_at_start = runs;
         flow.stage = accel ? Stage::accel_run : Stage::cell_run;
+    }
+
+    /// La buse est froide et la tête à sa place : l'accéléromètre à fixer (une consigne, rien ne bouge), ou celui de la CORE One L à
+    /// vérifier
+    void after_cooling() {
+        (void)try_gcode("M107"); // ventilateur de M1989 H
+        if (!attachable) {
+            start_check();
+        } else {
+            accelerometer_asked(); // UI-42 : son retrait sera confirmé avant toute chauffe
+            flow.stage = has_sock() ? Stage::sock_off : Stage::attach;
+        }
     }
 
     void next_after_accel(bool bed_checked = false);
@@ -1652,7 +1666,8 @@ ScreenCalibAssistant::ScreenCalibAssistant(std::index_sequence<I...>)
     , button_a(this, foot_button(0), tag_a)
     , button_b(this, foot_button(1), tag_b)
     , button_c(this, foot_button(2), tag_c)
-    , tabs(this, section_tab()) {
+    , tabs(this, section_tab())
+    , busy_ms(ticks_ms()) {
     ClrMenuTimeoutClose(); // l'assistant attend l'utilisateur ou une longue série
     if (flow.stage == Stage::idle) {
         flow = Flow { .stage = Stage::propose }; // calibration rapide
@@ -1676,7 +1691,19 @@ void ScreenCalibAssistant::update() {
         motors_held = hold;
         sleep::hold_motors(hold);
     }
+    if (flow.stage != Stage::cooling || marlin_vars().is_processing.get()) {
+        busy_ms = ticks_ms();
+    }
     switch (flow.stage) {
+    case Stage::cooling:
+        // La consigne suivante vient seule, l'origine de M1989 H finie depuis 1 s (demandée à l'instant, is_processing peut l'ignorer
+        // encore) : la tête ne bouge plus. CORE One L : la suite bouge la tête, un toucher la demande
+        if (attachable && cold() && ticks_ms() - busy_ms >= 1000) {
+            after_cooling();
+            gesture::screen_epoch.changed(); // un toucher posé avant visait « Continuer », pas « C'est retiré »
+            sound::play(SoundType::single_beep); // l'attente a pu durer des minutes
+        }
+        break;
     case Stage::checking:
         if (assistant::check_count() != flow.checks_at_request) {
             switch (assistant::check_result()) {
@@ -2149,13 +2176,7 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
         break;
     case Stage::cooling:
         if (tag == tag_a && cold() && !marlin_vars().is_processing.get()) {
-            (void)try_gcode("M107"); // ventilateur de M1989 H
-            if (!attachable) {
-                start_check();
-            } else {
-                accelerometer_asked(); // UI-42 : son retrait sera confirmé avant toute chauffe
-                flow.stage = has_sock() ? Stage::sock_off : Stage::attach;
-            }
+            after_cooling();
         } else if (tag == tag_c) {
             cancel();
         }

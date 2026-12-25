@@ -110,6 +110,8 @@ void marlin_stop_and_save_print_to_ram() {
 void marlin_finalize_unload() {
 }
 
+void marlin_deretract_to_nozzle() {}
+
 int16_t thermal_degTargetHotend() {
     return hotendTargetTemp;
 }

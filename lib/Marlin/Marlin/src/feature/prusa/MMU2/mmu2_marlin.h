@@ -70,6 +70,8 @@ void marlin_refresh_print_state_in_ram();
 void marlin_clear_print_state_in_ram();
 void marlin_stop_and_save_print_to_ram();
 void marlin_finalize_unload();
+/// OneDrop3D : le recul automatique déjà noté (fin d'impression : 8 mm, chargement à l'écran : 55 mm) est remis, buse chaude
+void marlin_deretract_to_nozzle();
 bool marlin_is_retracted();
 
 int16_t thermal_degTargetHotend();

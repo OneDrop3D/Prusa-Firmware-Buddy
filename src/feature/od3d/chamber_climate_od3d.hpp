@@ -44,7 +44,10 @@ void on_print_start();
 State save();
 void on_power_resume(const State &state);
 
-/// Fin d'une impression réussie : lance la descente si une matière de l'impression la demande ; sinon, plateau à 70 °C au plus,
+/// L'impression qui finit sera suivie du refroidissement de la pièce : la grille d'entrée d'air reste ouverte
+bool part_cooling_ahead();
+
+/// Fin d'une impression réussie : lance la descente si une matière de l'impression la demande ; sinon, plateau à 90 °C au plus,
 /// les ventilateurs de l'enceinte refroidissent la pièce jusqu'à 45 °C (réglage « Refroidir la pièce », pas en Silencieux)
 void on_print_finished();
 

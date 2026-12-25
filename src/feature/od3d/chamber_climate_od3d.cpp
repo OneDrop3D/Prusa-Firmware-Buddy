@@ -99,7 +99,7 @@ namespace {
         return false;
     }
 
-    constexpr int16_t part_cooling_bed_max = 70; ///< PLA, PETG ; plus chaud (ABS, ASA, PC), l'air froid fendrait la pièce
+    constexpr int16_t part_cooling_bed_max = 90; ///< PLA, PETG ; plus chaud (ABS, ASA, PC : 100 et plus), l'air froid fendrait la pièce
     constexpr float part_cold_c = 45.0f; ///< comme « Retirez la pièce » (screen_printing_od3d.cpp)
     bool part_cooling = false;
 
@@ -112,12 +112,17 @@ namespace {
         part_cooling = on;
         using Fan = buddy::XBuddyExtension::Fan;
         auto &xbe = buddy::xbuddy_extension();
-        const Fan fan = xbe.using_filtration_fan_instead_of_cooling_fans() ? Fan::filtration_fan : Fan::cooling_fan_1;
-        const PWM255OrAuto blowing = xbe.max_cooling_pwm();
-        if (on || xbe.fan_target_pwm(fan) == blowing) { // réglés à la main entre-temps : on n'y touche plus
-            xbe.set_fan_target_pwm(fan, on ? blowing : PWM255OrAuto(pwm_auto));
+        if (on) {
+            xbe.set_fan_target_pwm(xbe.using_filtration_fan_instead_of_cooling_fans() ? Fan::filtration_fan : Fan::cooling_fan_1, xbe.max_cooling_pwm());
+        } else { // comme Chamber::reset() : en automatique, quoi qu'on ait réglé entre-temps
+            xbe.set_fan_target_pwm(Fan::cooling_fan_1, pwm_auto);
+            xbe.set_fan_target_pwm(Fan::filtration_fan, pwm_auto);
         }
 #endif
+    }
+
+    bool cools_part(int16_t bed) {
+        return od3d_store().od3d_part_cooling.get() && !print_quiet && bed > 0 && bed <= part_cooling_bed_max;
     }
 
     void publish_status(uint32_t now) {
@@ -294,6 +299,10 @@ void on_power_resume(const State &state) {
     print_wants_soft_cooldown = state.soft_cooldown;
 }
 
+bool part_cooling_ahead() {
+    return !print_wants_soft_cooldown && cools_part(print_bed_target);
+}
+
 void on_print_finished() {
     reread_recipes(); // retirée dans la dernière seconde
     const bool wanted = print_wants_soft_cooldown;
@@ -304,7 +313,7 @@ void on_print_finished() {
         return;
     }
     if (!wanted) {
-        set_part_cooling(od3d_store().od3d_part_cooling.get() && !print_quiet && bed > 0 && bed <= part_cooling_bed_max);
+        set_part_cooling(cools_part(bed));
         return;
     }
     if (const auto first = cooldown.start(params(), bed, thermalManager.degBed(), ticks_ms())) {

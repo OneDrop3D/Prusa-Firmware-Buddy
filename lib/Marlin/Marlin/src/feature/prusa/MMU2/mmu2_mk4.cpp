@@ -731,7 +731,10 @@ bool MMU2::tool_change(uint8_t slot) {
         : fm::StartLoad::load;
     if (start == fm::StartLoad::keep) {
         // OneDrop3D : le même filament déjà dans la buse, reculé de ce que le G-code de départ pousse ensuite : il revient
-        // au bout de la buse et la ligne de purge amorce sur le plateau
+        // au bout de la buse et la ligne de purge amorce sur le plateau. D'abord le recul automatique que Prusa a noté : le
+        // nôtre le ferait oublier (planner.cpp), et l'impression partait avec le filament 36 mm trop haut après un chargement
+        waitForHotendTargetTemp(200, [] {}, planner_draining);
+        marlin_deretract_to_nozzle();
         extruder_move(-fm::start_load_mm, 25.f);
         planner_synchronize();
         fm::start_short_purge(); // retour du 26/11 : la purge qui suit, ramenée à celle sans MMU

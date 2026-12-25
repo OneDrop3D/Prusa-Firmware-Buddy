@@ -46,6 +46,10 @@
 #include <option/has_toolchanger.h>
 #include <logging/log.hpp>
 
+#ifndef Z_PROBE_FAST_UNTIL
+  #define Z_PROBE_FAST_UNTIL 5 // OneDrop3D: see Configuration_COREONE.h
+#endif
+
 #include "../gcode/gcode.h"
 #include "../lcd/ultralcd.h"
 
@@ -522,7 +526,7 @@ float run_z_probe(const RunZProbeParams& params) {
 
     // If the nozzle is well over the travel height then
     // move down quickly before doing the slow probe
-    const float z = params.expected_trigger_z + Z_CLEARANCE_DEPLOY_PROBE + 5.0f + (probe_offset.z < 0 ? -probe_offset.z : 0) - TERN0(HAS_HOTEND_OFFSET, hotend_currently_applied_offset.z);
+    const float z = params.expected_trigger_z + Z_CLEARANCE_DEPLOY_PROBE + Z_PROBE_FAST_UNTIL + (probe_offset.z < 0 ? -probe_offset.z : 0) - TERN0(HAS_HOTEND_OFFSET, hotend_currently_applied_offset.z);
     if (current_position.z > z) {
       // Probe down fast. If the probe never triggered, raise for probe clearance
       if (!do_probe_move(z, MMM_TO_MMS(Z_PROBE_SPEED_FAST))) {

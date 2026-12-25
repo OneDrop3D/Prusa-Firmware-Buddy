@@ -154,6 +154,12 @@ void marlin_finalize_unload() {
 #endif
 }
 
+void marlin_deretract_to_nozzle() {
+#if HAS_AUTO_RETRACT()
+    buddy::auto_retract().maybe_deretract_to_nozzle();
+#endif
+}
+
 bool marlin_is_retracted() {
 #if HAS_AUTO_RETRACT()
     static_assert(HOTENDS == 1);

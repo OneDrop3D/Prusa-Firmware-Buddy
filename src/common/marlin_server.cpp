@@ -1230,7 +1230,9 @@ static bool pre_finalize_print([[maybe_unused]] bool finished) {
 #endif
 
 #if HAS_CHAMBER_VENTS()
-    buddy::chamber().close_vents_after_print();
+    if (!finished || !od3d::chamber_climate::part_cooling_ahead()) { // OneDrop3D (25/12) : sinon la pièce refroidit grille ouverte
+        buddy::chamber().close_vents_after_print();
+    }
 #endif
 
 #if HAS_INDX()

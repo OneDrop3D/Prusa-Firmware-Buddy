@@ -69,7 +69,7 @@ constexpr Rect16 note_ring(uint8_t lines) {
 }
 
 /// Largeur d'une ligne de note (à droite de l'icône), que text::wrap() reçoit
-inline constexpr int16_t note_w = style::page.Width() - 3 * style::pad - style::icon_tile;
+inline constexpr int16_t note_w = style::page.Width() - layout::text_indent - style::pad;
 
 
 /// La place d'une courbe ou de barres dans un puits : sous la ligne de son titre, à pad des côtés et gap_s du bas

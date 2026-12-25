@@ -117,18 +117,18 @@ TEST_CASE("od3d ui: header, tabs, sheet and band rectangles") {
     // od3d::Header (widgets_od3d.cpp) : heure sur 24 h, 5 caractères
     const ui::HeaderParts p = ui::header_parts(true, false, 5);
     CHECK(p.back == Rect16(8, 7, 26, 26));
-    CHECK(p.title == Rect16(40, 0, 179, 40));
-    CHECK(p.temps == Rect16(227, 7, 173, 26));
-    CHECK(p.island == Rect16(59, 7, 158, 26));
-    CHECK(p.network.x == 406);
+    CHECK(p.title == Rect16(42, 0, 179, 40)); // au moins why::notice_w
+    CHECK(p.temps == Rect16(228, 7, 176, 26));
+    CHECK(p.island == Rect16(62, 7, 158, 26));
+    CHECK(p.network.x == 408);
     CHECK(p.network.y == 12);
     CHECK(p.clock == Rect16(428, 0, 44, 40));
     CHECK(p.line == Rect16(0, 40, 480, 1));
-    CHECK(p.status == Rect16(40, 7, 432, 26));
+    CHECK(p.status == Rect16(42, 7, 430, 26));
     const ui::HeaderParts twelve = ui::header_parts(false, false, 8);
     CHECK(twelve.back.IsEmpty());
     CHECK(twelve.title.Left() == 8);
-    CHECK(twelve.temps.Left() == 226 - 27);
+    CHECK(twelve.temps.Left() == 228 - 28);
     CHECK(twelve.status == Rect16(8, 7, 464, 26));
     const ui::HeaderParts compact = ui::header_parts(true, true, 5);
     CHECK(compact.back.IsEmpty());
@@ -136,7 +136,7 @@ TEST_CASE("od3d ui: header, tabs, sheet and band rectangles") {
     CHECK(compact.line.Top() == 31);
     CHECK(ui::tab_rect(3) == Rect16(360, 276, 120, 44));
 
-    CHECK(ui::sheet_rect(ui::SheetSize::small) == Rect16(0, 156, 480, 164)); // couvre le bandeau d'état de l'écran Impression
+    CHECK(ui::sheet_rect(ui::SheetSize::small) == Rect16(0, 154, 480, 166)); // couvre le bandeau d'état de l'écran Impression
     CHECK(ui::sheet_rect(ui::SheetSize::large) == Rect16(0, 114, 480, 206));
     for (const ui::SheetSize s : { ui::SheetSize::small, ui::SheetSize::large }) {
         const Rect16 inner = ui::sheet_inner(s);

@@ -32,6 +32,13 @@ namespace {
 #include "font_table_od3d.inc"
 }
 
+/// style::ink_top et ink_bottom disent vrai pour cette lettre
+constexpr bool inked(const Box *boxes, style::FontRole role, char letter) {
+    const Box &b = boxes[index(widths(role), letter)];
+    return b.top == style::ink_top(role) && b.top + b.h == style::ink_bottom(role);
+}
+static_assert(inked(body_box, style::font_body, 'H') && inked(title_box, style::font_title, 'H') && inked(value_box, style::font_value, 'H') && inked(hero_box, style::font_hero, '0'));
+
 } // namespace od3d::font
 
 // Banc : ce que la page pose (ui::test_drawn) ; rien dans le firmware
@@ -532,8 +539,7 @@ void Canvas::text(Rect16 r, std::span<const char> utf8, style::FontRole role, Co
     if (!px_ || !touches(r) || utf8.empty()) {
         return;
     }
-    Rect16 box(0, 0, 1, style::line_h(role));
-    box.Align(r, align);
+    Rect16 box = line_box(r, 1, role, align);
     if (box.Top() > clip_.Bottom() || box.Bottom() < clip_.Top()) {
         return; // pas dans cette bande : le texte n'est pas même mesuré
     }
@@ -542,8 +548,7 @@ void Canvas::text(Rect16 r, std::span<const char> utf8, style::FontRole role, Co
     if (!fit.bytes) {
         return;
     }
-    box = Rect16(0, 0, uint16_t(fit.width), style::line_h(role));
-    box.Align(r, align);
+    box = line_box(r, fit.width, role, align);
 #ifdef UNITTESTS
     if (test_text && !test_text(box, fg, role, utf8)) {
         return;

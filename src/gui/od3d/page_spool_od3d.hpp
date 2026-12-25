@@ -143,12 +143,12 @@ namespace spool_usage_page {
     // {1, 2} et non {3, 5} : « Peso netto (nuova) » (18 caractères), sa valeur et le chevron tiennent sur une ligne
     inline constexpr Rect16 card = layout::share(style::page, { 1, 2 }, 0);
     inline constexpr Rect16 side = layout::share(style::page, { 1, 2 }, 1);
-    inline constexpr Rect16 rows = layout::top(side, 3 * style::h_row);
     inline constexpr Rect16 full = layout::bottom(side, style::h_button);
     inline constexpr Rect16 note = layout::bottom(layout::above(side, style::h_button), 3 * style::line_h(style::font_body));
+    inline constexpr Rect16 rows = layout::above(layout::above(side, style::h_button), note.Height(), style::gap_s);
     /// Largeur d'une ligne de la note
     inline constexpr int16_t note_w = note.Width() - 2 * style::pad;
-    static_assert(rows.Bottom() < note.Top(), "les lignes, la note, puis « Bobine pleine »");
+    static_assert(rows.Height() >= 3 * style::h_row_min, "les lignes, la note, puis « Bobine pleine »");
 
     constexpr Rect16 target(uint8_t tag) {
         return tag == SpoolUsageModel::tag_full ? full : layout::row(rows, 3, tag, 0);

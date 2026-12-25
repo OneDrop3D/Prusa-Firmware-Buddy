@@ -63,21 +63,37 @@ même à la compilation). Le contrôle (§8) le vérifie.
 `style::Tone { neutral, accent, ok, warning, danger }` et `tone_color(t)` (pastille, contour), `tone_text(t)` (un
 texte de ce ton), `tone_fill(t)` (fond d'un bandeau).
 
-### Espacements, rayons, hauteurs, polices
+### Les espaces : un seul rythme, 4, 8, 12, 16
+
+| Où | Combien | Jeton |
+|---|---|---|
+| Bord de la page ; entre deux cartes | 8 (4 dans une grille dense, partout dans la page) | `margin`, `gap` (`gap_s`) |
+| Dans une carte, à gauche et à droite ; chevron, interrupteur → bord ; entre deux groupes | 12 (8 : bouton, puce, petite carte) | `pad` (`pad_s`) |
+| Dans une feuille | 16 | `pad_l` |
+| Au-dessus et au-dessous d'un texte | 8 dans une carte, jamais moins de 6 (petite tuile, deux lignes dans un bouton) | `pad_s`, `pad_min` |
+| Icône → son texte ; repère → son texte | 8 | `pad_s` |
+| Icône → son libellé dessous ; carré de légende → son texte | 4 | `gap_s` |
+| Étiquette → sa valeur dessous | 5 entre leurs encres (la queue d'un « p » en prend 3) | `ui::value` le fait |
+
+- **On mesure l'encre**, pas la boîte : du haut des capitales au bas des lettres sans queue (`ink_top`, `ink_bottom`). Un bloc de
+  texte a autant de vide au-dessus qu'au-dessous, à 1 point près : `c.text` et `ui::label` centrés le font ; plusieurs lignes :
+  `layout::lines(corps, n)` ou `style::middle`. Jamais `(hauteur - line_h) / 2`.
+- **Ça ne tient pas** : retirer une répétition, mettre deux choses courtes sur une ligne, raccourcir un mot. Ni serrer, ni couper.
+- **Pas de chevron sur une tuile** : toute la tuile se touche. Il reste sur une ligne de liste.
+- Le banc le mesure sur chaque page (`marges_test.cpp`, § 9).
+
+### Hauteurs, rayons, polices
 
 | Jeton | px | | Jeton | px |
 |---|---|---|---|---|
-| `margin` | 8 | bords de la page | `h_chrome` | 26 : retour, températures, pastille, bandeau d'état |
-| `gap` | 8 | entre deux corps | `h_chip` | 24 : puce (pas de déplacement) |
-| `gap_s` | 4 | rangée serrée | `h_button_s` | 34 : bouton d'une rangée serrée |
-| `pad` | 12 | intérieur d'une carte, d'une ligne | `h_button` | 40 : **le** bouton (pied, feuille) |
-| `pad_s` | 8 | intérieur d'un bouton, d'une tuile | `h_button_l` | 48 : action principale isolée |
-| `pad_l` | 16 | intérieur d'une feuille | `h_row` | 40 : pas d'une ligne de liste (`h_row_min` 38, `h_row_max` 60) |
-| `ring` | 2 | marge du focus | `h_tile`, `h_tile_l` | 48, 56 : tuile, carte de bobine |
-| `line_w`, `border_w` | 1, 2 | trait ; contour d'état | `h_key` | 52 : touche carrée, « − » « + » |
-| `gap_chrome` | 6 | en-tête seulement | `h_bar`, `h_track` | 6, 12 : barre, frise |
-| `radius`, `radius_small` | 12, 8 | choisis par `radius_for(h)` | `icon`, `icon_tile`, `dot` | 16, 24, 8 |
-| `pill(h)` | h / 2 | pastilles, barres | `toggle_w`/`_h`, `marker_w`/`_h` | 36 × 18, 44 × 3 |
+| `h_chrome` | 26 : retour, températures, pastille, bandeau d'état | | `radius`, `radius_small` | 12, 8 : choisis par `radius_for(h)` |
+| `h_chip` | 24 : puce (pas de déplacement) | | `pill(h)` | h / 2 : pastilles, barres |
+| `h_button_s` | 34 : bouton d'une rangée serrée, une ligne | | `ring` | 2 : marge du focus |
+| `h_button` | 42 : **le** bouton (pied, feuille), une ou deux lignes | | `line_w`, `border_w` | 1, 2 : trait ; contour d'état |
+| `h_button_l` | 48 : action principale isolée | | `icon`, `icon_tile`, `dot` | 16, 24, 8 |
+| `h_row` | 42 : pas d'une ligne de liste (`h_row_min` 38, `h_row_max` 60) | | `h_bar`, `h_track` | 6, 12 : barre, frise |
+| `h_tile`, `h_tile_l` | 48, 58 : tuile, carte de bobine | | `toggle_w`/`_h`, `marker_w`/`_h` | 36 × 18, 44 × 3 |
+| `h_key` | 52 : touche carrée, « − » « + » | | | |
 
 Bobines : `spool_xs` 12, `spool_s` 16, `spool_m` 24, `spool_l` 32, `spool_xl` 40, `spool_xxl` 64, `spool_hero` 104.
 Leurs teintes : une seule table, `spool::tint` (`spool_draw.hpp` : couleur d'une matière, couleurs de l'assistant).
@@ -146,12 +162,14 @@ On part de `style::page` et on découpe ; une taille qui ne tient pas donne un r
 | `share(r, {2, 3, 2}, i, gap)`, `share_rows(…)` | parts proportionnelles aux poids |
 | `join(a, b)`, `centered(r, w, h)` | englobant ; un w × h au milieu |
 | `text_line(body, i, font, pad)` | i-ème ligne de texte à pad des bords |
-| `footer` = {8, 232, 464, 40}, `footer_button(i, n = 3)` | le pied de page |
+| `lines(r, n, font)` | la place de n lignes, leur encre au milieu de la hauteur de r |
+| `text_indent` = 44 | où commence le texte d'une ligne, d'une note, d'une tuile : après sa tuile d'icône |
+| `footer` = {8, 230, 464, 42}, `footer_button(i, n = 3)` | le pied de page |
 | `list` = {8, 46, 470, 229}, `list_tall` (jusqu'en bas de l'écran) | la zone d'une liste : lignes de la largeur de la page, piste à droite |
-| `row_pitch(count, height)` | 40 quand la liste défile ; si elle tient entière à 38 ou plus, elle remplit sa hauteur (6 lignes : 38, 5 : 45, 4 : 57, 3 et moins : 60) |
+| `row_pitch(count, height)` | 42 quand la liste défile ; si elle tient entière à 38 ou plus, elle remplit sa hauteur (6 lignes : 38, 5 : 45, 4 : 57, 3 et moins : 60) |
 | `list_row(list, pitch, i)`, `list_track(list)` | la place i d'une liste ; la piste du curseur (4 px) |
-| `note(lines)` | au-dessus du pied, à `gap_s` (note(2) = {8, 196, 464, 32}) |
-| `body(note_lines)` | de `page.Top()` à la note (body(2) = {8, 46, 464, 146}) |
+| `note(lines)` | au-dessus du pied, à `gap_s` (note(2) = {8, 192, 464, 34}) |
+| `body(note_lines)` | de `page.Top()` à la note (body(2) = {8, 46, 464, 142}) |
 
 Repères : `column(page, 3, i)` = x 8, 166, 323 ; `share(bottom(page, h_tile), {2, 3, 2}, i)` = 128, 192, 128 ;
 `cell(page, 3, 4, i)` = hauteurs 51, 51, 50, 50.
@@ -214,13 +232,13 @@ void label(Canvas &c, Rect16 r, const Text &t, FontRole f, Color fg, Align_t a =
 
 | Composant | Signature | Dessin |
 |---|---|---|
-| Bouton | `button(c, corps, ButtonSpec{label, icon, spool, spool_d = spool_s, dot, look = raised, disc, font = font_body, accessory}, state)` | icône (ou bobine de `spool_d`) et texte centrés, écart 6 ; trop long : icône à gauche, 2 lignes coupées aux espaces, puis « ... » ; puce (< 34 px) : une ligne ; `dot` : texte à gauche, pastille à droite ; `accessory` : un réglage oui/non, l'interrupteur à droite, le texte à gauche (2 lignes au plus) ; `disc` : corps rond. Sur `primary`, l'icône prend toute la couleur `on_accent`. Texte seul dans une colonne où 9 caractères ne tiennent pas à `pad_s` des bords (pied de l'Impression, 86 px) : jusqu'à `ring` des bords. Hauteurs : `h_chip`, `h_button_s`, `h_button`, `h_button_l`, `h_key` |
-| Tuile | `tile(c, corps, TileSpec{icon, tile = style::tile, title, subtitle, subtitle_tone, stacked, look = card, accessory, plain}, state)` | tuile d'icône 24 à `pad_s`, titre à `gap_s` d'elle (gras s'il tient et si le corps fait `h_tile` ou plus ; `plain` : toujours normal, pour qu'une grille garde une police), sous-titre estompé ou de son ton ; `accessory` à droite, au milieu (le chevron : ouvre un écran, à `ring` du bord ; largeur du titre : `tile_title_w`) ; `stacked` : icône au-dessus, libellé centré à `gap_s` du bas, l'accessoire juste après (« MMU › ») ; sans libellé, l'icône au milieu |
-| Valeur | `value(c, corps, ValueSpec{label, value, sub, icon, mark, tone, big, accessory, accessory_on_value, look = card}, state)` | **étiquette au-dessus, valeur dessous** : étiquette à `pad` du bord et `gap_s` + 2 du haut, valeur `gap_s` plus bas (`font_title`, `font_value` si `big`), `sub` en texte doux ; un corps de 40 px loge étiquette + valeur collées. `mark` : carré de légende (couleur d'une courbe) avant l'étiquette. Accessoire au milieu du corps ; `accessory_on_value` : sur la ligne de la valeur, l'étiquette sur toute la largeur (« Avant l'impression ») |
-| Valeurs à icônes | `icon_values(c, ligne, std::span<const IconValue{icon, text}>, fg, align = LeftTop)` | « [buse] 215°  [plateau] 60°  [chambre] 35° » : icône, 2 px, valeur, `gap_chrome` entre deux ; à gauche ou centrée (`Center…`) ; l'en-tête et la carte Températures de l'accueil |
+| Bouton | `button(c, corps, ButtonSpec{label, icon, spool, spool_d = spool_s, dot, look = raised, disc, font = font_body, accessory}, state)` | icône (ou bobine de `spool_d`) et texte centrés ensemble, écart `pad_s`, à `pad_s` des bords au moins ; trop long : l'icône puis 2 lignes coupées aux espaces, puis « ... » ; puce (< 34 px) : une ligne ; `dot` : texte à gauche, pastille à droite ; `accessory` : un réglage oui/non, l'interrupteur à `pad` du bord droit, le texte à gauche (2 lignes au plus) ; `disc` : corps rond. Sur `primary`, l'icône prend toute la couleur `on_accent`. Hauteurs : `h_chip`, `h_button_s`, `h_button`, `h_button_l`, `h_key` |
+| Tuile | `tile(c, corps, TileSpec{icon, tile = style::tile, title, subtitle, subtitle_tone, stacked, look = card, plain}, state)` | tuile d'icône 24 à `pad`, titre à `pad_s` d'elle ; un long titre va jusqu'à `pad_min` du bord (`tile_text(corps)`), plutôt que coupé ou maigre : gras s'il tient et si le corps fait `h_tile` ou plus ; `plain` : toujours normal, pour qu'une grille garde une police ; sous-titre estompé ou de son ton. `stacked` : icône au-dessus, libellé dessous, sans tuile d'icône ; sans libellé, l'icône au milieu |
+| Valeur | `value(c, corps, ValueSpec{label, value, sub, icon, mark, tone, big, accessory, accessory_on_value, look = card}, state)` | **étiquette au-dessus, valeur dessous**, au milieu du corps, à `pad` des bords : 5 entre leurs encres (`font_title`, `font_value` si `big`), `sub` en texte doux. `mark` : carré de légende (couleur d'une courbe) avant l'étiquette. Accessoire au milieu du corps ; `accessory_on_value` : sur la ligne de la valeur, l'étiquette sur toute la largeur (« Avant l'impression ») |
+| Valeurs à icônes | `icon_values(c, ligne, std::span<const IconValue{icon, text}>, fg, align = LeftTop)` | « [buse] 215°  [plateau] 60°  [chambre] 35° » : icône, `gap_s`, valeur, `pad_s` entre deux, un peu moins si trois chiffres ne laissent pas la place ; à gauche ou centrée (`Center…`) ; l'en-tête |
 | Paragraphe | `uint8_t paragraph(c, zone, Text, police, fg, lines = 255, align = LeftCenter, soft = {})` | le texte coupé aux espaces et aux `'\n'` (`text::next_line`) pour tenir dans la largeur, au plus `lines` lignes et ce que la zone tient ; reste du texte : la dernière ligne finit par « ... » (un mot plus long qu'une ligne aussi) ; `soft` : la couleur des lignes après le premier `'\n'`. Rend les lignes peintes, même hors de la bande |
-| Lignes d'une valeur | `int16_t value_lines(c, zone, ValueSpec, skin)` | le contenu seul (même placement), rend la hauteur prise |
-| Ligne de liste | `row(c, ligne, RowSpec{icon, tile, label, value, accessory, tone, value_w, edited, selected}, state, Edge)` | pas `h_row` ; trait du haut sauf `Edge::first` ; coins selon `Edge` (`first`, `middle`, `last`, `single`) ; tuile 24 à `pad` (`icon = nullptr` : pas de tuile, le libellé à `pad` ; une liste s'en passe quand plus de la moitié de ses lignes n'ont pas d'icône à elles) ; `selected` : contour et coche ; libellé « Titre\nExplication » (2e ligne estompée) ; valeur (estompée ou de son ton) et accessoire calés à `pad` du bord droit ; `value_w` : place laissée à la valeur de Prusa |
+| Lignes d'une valeur | `int16_t value_lines(c, zone, ValueSpec, skin, centred = false)` | le contenu seul, en haut d'un panneau (`pad_s`) ou au milieu, rend la hauteur prise |
+| Ligne de liste | `row(c, ligne, RowSpec{icon, tile, label, value, accessory, tone, value_w, edited, selected}, state, Edge)` | pas `h_row` ; trait du haut sauf `Edge::first` ; coins selon `Edge` (`first`, `middle`, `last`, `single`) ; tuile 24 à `pad`, texte à `pad_s` d'elle (`layout::text_indent`) (`icon = nullptr` : pas de tuile, le libellé à `pad` ; une liste s'en passe quand plus de la moitié de ses lignes n'ont pas d'icône à elles) ; `selected` : contour et coche ; libellé « Titre\nExplication » (2e ligne estompée) ; valeur (estompée ou de son ton) et accessoire calés à `pad` du bord droit ; `value_w` : place laissée à la valeur de Prusa ; `cut` (posé par `list`) : coupée en bas de la liste, son titre remonte pour se lire en entier |
 | Titre de section | `section(c, ligne, Text)` | gras, `text_soft`, à `pad`, collé au bas de sa ligne (`gap_s` au-dessus de la carte qu'il annonce), sans filet (choix retenu) |
 | Liste | `list(c, ListSpec{rect, pitch, places, count, first, shown, item, ctx})` | place par place : `item(ctx, i, ListItem&)` décrit la place i au dessin (`ListItem{kind = row / section / note, row = RowSpec, state, edge}`) ; rien n'est gardé ni copié (une liste de 40 lignes ne coûte qu'une place sur la pile) ; la dernière place est coupée net ; le curseur si `count > shown`. Le fond est déjà peint |
 | Note | `note(c, zone, Text, Tone = neutral, lines = 2)` | icône du ton à la place de la tuile, la phrase en paragraphe de `lines` lignes, en texte doux (ou du ton) |
@@ -238,7 +256,7 @@ void label(Canvas &c, Rect16 r, const Text &t, FontRole f, Color fg, Align_t a =
 | Icône d'un ton | `tone_icon(c, at, Tone)` | info, coche verte, avertissement jaune, erreur rouge |
 | Image de l'impression | `print_image(c, zone, PixelFn, ctx, cut)` ; `Color print_point(image, dessous, y, cut)` | au-dessus de la ligne `cut` : gris sombre (moitié de la luminance) ; sur `cut` : trait de l'accent de 1 px sur toute la largeur ; dessous : tel quel ; au-dessus, un point de fond (image == dessous) ne change pas. La règle de `PrintThumb` (écran Impression, qui la peint par `ScaledQoiReader` et `display::fill_rect`) : le banc la reproduit. `cut` : entre la première et la dernière rangée non transparentes de la vignette, selon la hauteur atteinte |
 
-### Feuille (`SheetSize::small` {0, 158, 480, 162}, `large` {0, 114, 480, 206})
+### Feuille (`SheetSize::small` {0, 154, 480, 166}, `large` {0, 114, 480, 206})
 
 ```cpp
 constexpr Rect16 sheet_rect(s), sheet_inner(s), sheet_title(s), sheet_text(s), sheet_button(s, i, n), sheet_above(s);
@@ -286,8 +304,8 @@ HeaderParts header_parts(has_back, compact, clock_chars); // corps de chaque él
 constexpr Rect16 tab_rect(i);
 inline constexpr uint8_t tag_back, tag_temps, tag_island, tag_status, tag_tab /* + 0 à 3 */, no_tab, no_focus;
 ```
-Retour {8, 7, 26, 26} ; titre à x 40 (8 sans retour) ; pastille {66, 7, 150, 26} ; températures {226, 7, 173, 26} ;
-réseau à x 405 ; heure calée à x 471 ; trait en y 40 (31 en compact). Onglets : trait en 275, cases de 120, icône à +6,
+Retour {8, 7, 26, 26} ; titre à x 42 (8 sans retour) ; pastille {62, 7, 158, 26} ; températures {228, 7, 176, 26} ;
+réseau à x 408 ; heure calée à x 471 ; trait en y 40 (31 en compact). Onglets : trait en 275, cases de 120, icône à +6,
 libellé à +24, repère 44 × 3 à +38. `island_text` est écrit par l'écran (`island::text`, qui traduit) ; `tab = no_tab` :
 pas de barre. Une page numérote ses cibles à partir de 0 (`enum Tag`), l'en-tête et les onglets prennent 0xf0 et plus.
 
@@ -392,7 +410,7 @@ Une horloge, une courbe (départ vif, arrivée douce), trois durées : `quick` 8
 - **Pied à actions** (avant l'impression, températures) : `layout::footer` ou `bottom(page, h_button_l)`,
   l'action principale à gauche.
 - **Blocs de l'écran Impression** (17/12) : deux rangées de trois, `printing_button(tag)`, 152 × 40 ; l'icône dans sa tuile,
-  un mot (deux lignes de 104 points au plus) ou un mot et sa valeur. `bandeau_od3d.py verifier` le contrôle dans
+  un mot (deux lignes de 96 points au plus) ou un mot et sa valeur. `bandeau_od3d.py verifier` le contrôle dans
   les 7 langues. « Arrêter » reste dans le coin, loin de Pause et du bandeau.
 
 ## 8. Le contrôle en CI (`utils/od3d/controle_style.py`)
@@ -425,7 +443,9 @@ nouveau se voit tout de suite.
   français (le `.po` du dépôt), et vérifiée : 20 redessins partiels = dessin complet, bandes de 1, 2 et 6 lignes, tas
   plein, tas court (`Frame` de 3 Ko), les mêmes redessins avec des textes trop longs (~150 octets : un composant ne
   peint jamais hors de son rectangle, même quand son texte n'y tient pas), **contraste 4,5:1** de chaque texte actif
-  (3:1 en gras sur l'accent), coût. Un composant : une planche,
+  (3:1 en gras sur l'accent), coût, **marges** : `<page>.marges.txt` liste ce qui est trop près d'un bord ou d'un voisin, ou pas au
+  milieu (tout le banc, le pire d'abord : `sort -n classique/*.marges.txt`) ; l'essai échoue, sauf une exception écrite avec sa
+  raison (`wanted`) et les familles pas encore reprises (`to_redo`, à vider), dans `marges_test.cpp`. Un composant : une planche,
   `banc::Planche p("nom"); p.cell("légende", w, h, [](ui::Canvas &c, Rect16 r) { … });` (sur les deux fonds, et une case
   ne peint pas hors de son rectangle + 2 px).
 - Sur le Mac : `python utils/build_tests.py` n'est pas possible ; un lanceur clang (hors dépôt) compile le banc et

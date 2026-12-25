@@ -222,6 +222,13 @@ inline constexpr size_t max_holes = 12;
 /// l'appelant quand il n'y a pas de trou
 [[gnu::noinline]] size_t render(Rect16 rect, Paint paint, const void *model, Sink sink, const Holes &holes);
 
+/// La place d'une ligne de width points dans r, selon align ; au milieu : son encre, pas sa boîte (style::middle)
+inline Rect16 line_box(Rect16 r, int width, style::FontRole font, Align_t align) {
+    Rect16 box(0, 0, uint16_t(width), style::line_h(font));
+    box.Align(r, align);
+    return align.Vertical() == Align_t::vertical::center ? Rect16(box.Left(), style::middle(r, font), box.Width(), box.Height()) : box;
+}
+
 /// Largeur en points de la première ligne de utf8 (text::width)
 inline int16_t width(std::span<const char> utf8, style::FontRole font = style::font_body) {
     return int16_t(text::width({ utf8.data(), utf8.size() }, font));

@@ -220,23 +220,23 @@ inline Color tone_fill(Tone t) {
     }
 }
 
-// Espacements (px)
+// Espacements (px) : un seul rythme, 4, 8, 12, 16 (doc/od3d/STYLE.md § 2 ; marges_test.cpp le mesure sur chaque page)
 inline constexpr int16_t gap = 8; ///< entre deux corps voisins
-inline constexpr int16_t gap_s = 4; ///< rangée serrée, note au-dessus du pied
-inline constexpr int16_t pad = 12; ///< intérieur d'une carte, d'un panneau, d'une ligne
-inline constexpr int16_t pad_s = 8; ///< intérieur d'un bouton, d'une puce, d'une tuile
+inline constexpr int16_t gap_s = 4; ///< entre deux corps d'une grille dense (partout dans la page) ; une icône et son libellé dessous
+inline constexpr int16_t pad = 12; ///< à gauche et à droite dans une carte, une tuile, une ligne ; entre deux groupes
+inline constexpr int16_t pad_s = 8; ///< une icône et son texte ; à gauche et à droite d'un bouton, d'une puce
 inline constexpr int16_t pad_l = 16; ///< intérieur d'une feuille
+inline constexpr int16_t pad_min = 6; ///< au-dessus et au-dessous d'un texte dans une petite tuile : jamais moins (8 dans une carte)
 inline constexpr uint8_t line_w = 1; ///< trait, contour neutre
 inline constexpr uint8_t border_w = 2; ///< contour de sélection, d'attention, de danger
-inline constexpr int16_t gap_chrome = 6; ///< entre les éléments de l'en-tête (seul emploi)
 
 // Hauteurs des corps (px). Les conteneurs (panneau, puits, carte de valeur) n'en ont pas : la disposition la donne
 inline constexpr int16_t h_chrome = 26; ///< retour, températures, pastille, bandeau d'état
 inline constexpr int16_t h_chip = 24; ///< puce : pas de déplacement, ligne du PA
 inline constexpr int16_t h_button_s = 34; ///< bouton d'une rangée serrée, bascule
-inline constexpr int16_t h_button = 40; ///< LE bouton : pied de page, feuille, question
+inline constexpr int16_t h_button = 42; ///< LE bouton : pied de page, feuille, question ; deux lignes y ont 6 de vide en haut et en bas
 inline constexpr int16_t h_button_l = 48; ///< action principale isolée
-inline constexpr int16_t h_row = 40; ///< pas d'une ligne de liste, trait compris
+inline constexpr int16_t h_row = 42; ///< pas d'une ligne de liste, trait compris ; « Titre\nExplication » y a 6 de vide
 inline constexpr int16_t h_row_max = 60;
 inline constexpr int16_t h_row_min = 38; ///< une liste qui tient entière à ce pas ne défile pas (6 lignes : 229 / 6)
 inline constexpr int16_t h_tile = 48; ///< tuile d'icône à 2 lignes
@@ -262,7 +262,7 @@ inline constexpr uint8_t spool_xs = 12, spool_s = 16, spool_m = 24, spool_l = 32
 
 /// Rayon d'un corps, choisi par le composant lui-même : un écran ne passe jamais un rayon
 constexpr uint8_t radius_for(int h) {
-    return h >= h_button ? radius : radius_small;
+    return h > h_button_s ? radius : radius_small;
 }
 
 /// Pastille, bandeau d'état, barre, curseur de défilement, disque : moitié de la hauteur
@@ -275,6 +275,25 @@ constexpr uint8_t pill(int h) {
 constexpr uint8_t char_w(FontRole role) {
     constexpr uint8_t w[] = { 9, 11, 13, 30 };
     return w[uint8_t(role)];
+}
+
+/// L'encre d'une ligne : du haut des capitales au bas des lettres sans queue (vérifié contre les dessins, canvas_od3d.cpp)
+constexpr uint8_t ink_top(FontRole role) {
+    constexpr uint8_t t[] = { 2, 3, 4, 9 };
+    return t[uint8_t(role)];
+}
+constexpr uint8_t ink_bottom(FontRole role) {
+    constexpr uint8_t b[] = { 14, 16, 18, 43 };
+    return b[uint8_t(role)];
+}
+/// Centré pour l'œil : le haut d'un bloc de lignes haut de h (la première en first, la dernière en last) dont l'encre a autant
+/// de vide au-dessus qu'au-dessous dans r. Jamais (r.Height() - h) / 2 : la place des accents et celle des queues diffèrent
+constexpr int16_t middle(Rect16 r, int h, FontRole first, FontRole last) {
+    const int ink = h - ink_top(first) - (line_h(last) - ink_bottom(last));
+    return int16_t(r.Top() + (r.Height() - ink) / 2 - ink_top(first));
+}
+constexpr int16_t middle(Rect16 r, FontRole role = font_body) {
+    return middle(r, line_h(role), role, role);
 }
 
 /// Les trois choix de la maquette (PLAN_2026-12-10_interface.md §6.2) : l'utilisateur a choisi A, B, A (11/12). Changer

@@ -23,7 +23,7 @@ namespace od3d {
 namespace measure {
 
     /// Largeur d'une ligne de ui::note (la phrase est à droite de la tuile d'icône, à pad des bords)
-    inline constexpr int16_t note_w = style::page.Width() - 3 * style::pad - style::icon_tile;
+    inline constexpr int16_t note_w = style::page.Width() - layout::text_indent - style::pad;
 
 } // namespace measure
 

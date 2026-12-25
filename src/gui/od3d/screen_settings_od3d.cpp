@@ -287,7 +287,7 @@ namespace {
         return string_view_utf8::MakeCPUFLASH("English");
     }
 
-    constexpr int16_t state_w = ui::tile_title_w(settings_block(0));
+    constexpr int16_t state_w = ui::tile_text(settings_block(0)).Width();
 
     /// Valeur d'état du bloc, dans buffer, coupée à la largeur d'un bloc. Rend son ton : warning quand des calibrations sont à faire
     style::Tone fill_state(const Block &b, std::span<char> buffer) {

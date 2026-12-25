@@ -33,6 +33,7 @@ namespace {
     constexpr int min_beside = 4; ///< entre deux encres d'une même ligne
     constexpr int max_shift = 1; ///< vide au-dessus − vide au-dessous d'un bloc de texte
     constexpr int one_group = 60; ///< plus haute, une carte porte plusieurs groupes : son texte n'a pas à être au milieu
+    constexpr int tile_w = 160; ///< une tuile d'icône et son texte : un long titre va jusqu'à min_edge du bord droit (ui::tile_text)
 
     using Kind = ui::Drawn::Kind;
 
@@ -150,15 +151,14 @@ namespace {
     constexpr struct {
         std::string_view page, part, why;
     } wanted[] = {
-        { "accueil-image", "surface de 176 × 97", "l'image du fichier dans sa case : sa taille est dans la clé des caches" },
-        { "accueil-indx-8", "bobine ou anneau\thaut\t3", "8 têtes sur deux rangées de 27 points : l'anneau de la tête active" },
         { "liste-6-lignes", "Climat de la chambre", "38 points par ligne : à 42, une liste de 6 lignes défilerait pour une seule" },
         { "liste-6-lignes", "Recettes par matière", "la même ligne" },
+        { "prechauffage", ", 39}", "39 points par ligne : à 42, une liste de 7 lignes défilerait pour une seule" },
     };
 
     /// Les familles de pages pas encore reprises au rythme commun : leurs défauts sont listés, sans échec. Qui reprend une
     /// famille l'enlève d'ici ; rien ne s'y ajoute
-    constexpr std::string_view to_redo[] = { "" }; // toutes, au départ
+    constexpr std::string_view to_redo[] = { "accueil", "atelier", "assistant-", "avant-", "bobines-", "calib-", "choix-", "debit-", "deplacer", "feuille-", "fiche-", "impression", "imprimer-", "patientez", "question-", "stylo-", "themes-", "vitesse-" };
 
     /// La maquette du 11/12 (page_demo_od3d) et les essais : pas des écrans de l'imprimante
     bool is_mockup(std::string_view page) {
@@ -207,6 +207,7 @@ namespace {
             }
             at = "{" + std::to_string(c.l) + ", " + std::to_string(c.t) + ", " + std::to_string(c.r - c.l) + ", " + std::to_string(height) + "}";
             const bool centred = std::abs((all.l - c.l) - (c.r - all.r)) <= 2;
+            const bool tile = c.r - c.l <= tile_w && std::any_of(in.begin(), in.end(), [&c](const Mark *m) { return m->kind == Kind::surface && m->rect.Width() == style::icon_tile && m->ink.l - c.l == style::pad; });
             for (const Mark *m : in) {
                 const bool wide = c.l == 0 && c.r == style::screen_w; // la barre d'onglets : son bord est celui de l'écran
                 const int side = m->is_body() ? min_nested : centred || wide || c.r - c.l < small_w || height < small_h ? min_centred
@@ -218,7 +219,7 @@ namespace {
                     }
                 };
                 beside("gauche", m->ink.l - c.l, side);
-                beside("droite", c.r - m->ink.r, side);
+                beside("droite", c.r - m->ink.r, tile && m->kind == Kind::text ? min_edge : side);
                 beside("haut", m->ink.t - c.t, edge);
                 beside("bas", c.b - m->ink.b, edge);
                 for (const Mark *o : in) {
@@ -270,6 +271,8 @@ TEST_CASE("od3d banc: margins are measured on what is painted") {
         INFO(found.size() << " défauts" << (found.empty() ? "" : ", d'abord : " + found[0].line));
         return found.size() == 1 && found[0].line.ends_with(end);
     };
+    // Au milieu : rien à dire, accent et queue compris
+    CHECK(defects_of(on_card([](ui::Canvas &c, Rect16 r) { c.text(r, ui::raw("É\xC3\xA7g"), style::font_body, style::text, Align_t::Center()); })).empty());
     // La ligne en haut du corps : ses capitales commencent 2 points plus bas, et son milieu est trop haut
     const auto high = defects_of(on_card([](ui::Canvas &c, Rect16 r) { c.text(r, ui::raw("Haut"), style::font_body, style::text, Align_t::CenterTop()); }));
     REQUIRE(high.size() == 2);

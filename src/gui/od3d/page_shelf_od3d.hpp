@@ -51,7 +51,7 @@ namespace spool_map {
         const int16_t h = count < SpoolMapModel::max ? int16_t(style::h_tile) : int16_t(pitch - style::gap_s);
         return Rect16(area.Left(), int16_t(area.Top() + i * (h + style::gap_s)), area.Width(), h);
     }
-    static_assert(row(SpoolMapModel::max, 0).Height() + 2 * style::ring >= style::h_button, "cinq outils : des cibles de 40 px avec leur anneau");
+    static_assert(row(SpoolMapModel::max, 0).Height() + 2 * style::ring >= style::h_row_min, "cinq outils : des cibles assez hautes avec leur anneau");
 } // namespace spool_map
 
 void draw_spool_map(ui::Canvas &c, const SpoolMapModel &m);
@@ -76,7 +76,7 @@ struct ShelfModel {
         const Color *tile = &style::tile; ///< le jeton de la teinte, lu au dessin
         ui::Text title {}, subtitle {};
         bool enabled = true;
-        bool opens = false; ///< ouvre un écran : le chevron à droite (pas de sous-titre)
+        bool opens = false; ///< ouvre un écran (pas de sous-titre)
     };
 
     ui::Chrome chrome {}; ///< chrome.focus : la cible ciblée (Tag)

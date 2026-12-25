@@ -146,7 +146,7 @@ namespace {
     /// Sa place dans la ligne row : à droite, à pad du bord, au moins 8 caractères laissés au libellé ; vide si l'élément
     /// n'en montre pas
     Rect16 value_rect(const IWindowMenuItem &item, Rect16 row) {
-        const int16_t label_x = row.Left() + style::pad + style::icon_tile + style::pad; // comme ui::row
+        const int16_t label_x = row.Left() + layout::text_indent; // comme ui::row
         const Rect16 content(label_x, row.Top() + style::ring, row.Left() + row.Width() - style::pad - label_x, row.Height() - 2 * style::ring);
         Rect16 ext = ItemAccess::extension_rect(item, content);
         if (ext.Width() > 0 && accessory_of(item) == ui::Accessory::none && ItemAccess::print_of(item) != TristateAccess::print) {

@@ -11,7 +11,7 @@ void draw_settings(ui::Canvas &c, const SettingsModel &m) {
     // Une police pour les 12 titres : normale si l'un ne tient pas en gras (« Imprimiendo », « Probíhá tisk »)
     bool plain = false;
     for (uint8_t i = 0; i < n && !plain; ++i) {
-        plain = ui::fit(c, m.blocks[i].title, ui::tile_title_w(settings_block(i))) != style::font_title;
+        plain = ui::fit(c, m.blocks[i].title, ui::tile_text(settings_block(i)).Width()) != style::font_title;
     }
     for (uint8_t i = 0; i < n; ++i) {
         const SettingsModel::Block &b = m.blocks[i];

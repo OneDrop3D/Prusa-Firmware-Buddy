@@ -54,7 +54,7 @@ TEST_CASE("od3d banc: buttons") {
     // Les 5 hauteurs permises
     p.cell("h_chip 24", 72, style::h_chip, [](ui::Canvas &c, Rect16 r) { ui::button(c, r, { .label = ui::raw("Pas 10") }, {}); });
     p.cell("h_button_s 34", 104, style::h_button_s, [](ui::Canvas &c, Rect16 r) { ui::button(c, r, { .label = ui::raw("Tout") }, {}); });
-    p.cell("h_button 40", 104, style::h_button, [](ui::Canvas &c, Rect16 r) { ui::button(c, r, { .label = ui::raw("Ouvrir") }, {}); });
+    p.cell("h_button 42", 104, style::h_button, [](ui::Canvas &c, Rect16 r) { ui::button(c, r, { .label = ui::raw("Ouvrir") }, {}); });
     p.cell("h_button_l 48", 136, style::h_button_l, [](ui::Canvas &c, Rect16 r) { ui::button(c, r, { .label = ui::raw("Préchauffer"), .look = ui::Look::primary }, {}); });
     p.cell("h_key 52, disque", 112, style::h_key, [](ui::Canvas &c, Rect16 r) {
         ui::button(c, layout::left(r, style::h_key), { .label = ui::raw("-"), .disc = true, .font = style::font_value }, {});
@@ -102,14 +102,14 @@ TEST_CASE("od3d banc: tiles and values") {
     p.cell("valeur attention", col_w, 66, [](ui::Canvas &c, Rect16 r) {
         ui::value(c, r, { .label = ui::raw("Bobine 5"), .value = ui::raw("~119 g"), .sub = ui::raw("bientôt vide"), .tone = style::Tone::warning }, {});
     });
-    p.cell("valeur 40 px, repère", col_w, style::h_button, [](ui::Canvas &c, Rect16 r) {
+    p.cell("valeur, repère", col_w, style::h_button, [](ui::Canvas &c, Rect16 r) {
         ui::value(c, r, { .label = ui::tr(N_("X-axis")), .value = ui::raw("48 Hz"), .mark = style::accent }, {});
     });
     p.cell("tuile empilée", 74, style::h_tile_l, [](ui::Canvas &c, Rect16 r) {
-        ui::tile(c, r, { .icon = &img::settings_16x16, .title = ui::raw("MMU >"), .stacked = true }, {});
+        ui::tile(c, r, { .icon = &img::settings_16x16, .title = ui::raw("MMU"), .stacked = true }, {});
     });
-    p.cell("tuile 40 px, trop longue", col_w, style::h_button, [](ui::Canvas &c, Rect16 r) {
-        ui::tile(c, r, { .icon = &img::info_16x16, .title = ui::raw("Informations du MMU"), .accessory = ui::Accessory::chevron }, {});
+    p.cell("tuile trop longue", col_w, style::h_button, [](ui::Canvas &c, Rect16 r) {
+        ui::tile(c, r, { .icon = &img::info_16x16, .title = ui::raw("Informations du MMU") }, {});
     });
 }
 

@@ -4,9 +4,9 @@
 Le bandeau écrit « action · étape » (en cours) ou « Échec : action · étape » (échec), sur une ligne de la police
 font_body (chasses de polices_od3d.py). Ce script compose les 16 actions × les étapes de op_status_gui_od3d.cpp dans chaque
 langue et compte ceux qui tiennent sans « ... » dans l'en-tête :
-  - en cours, échec ou question (chevron à droite) : 369 px.
-Largeurs de ui::status_band et ui::header_parts (ui_od3d.cpp) : bandeau de x 40 à 472, anneau 16 à 6 px du bord,
-texte à 8 px de lui, marge droite de 12 ; chevron 10 + 8.
+  - en cours, échec ou question (chevron à droite) : 372 px.
+Largeurs de ui::status_band et ui::header_parts (ui_od3d.cpp) : bandeau de x 42 à 472, anneau 16 à 8 px du bord,
+texte à 8 px de lui, marge droite de 12 ; chevron 10 + 4.
 
   mesure     le tableau, par langue
   verifier   échoue si une langue passe sous le plancher (PLANCHERS : la mesure du 25/12, nouvelle police), ou si un mot
@@ -28,7 +28,7 @@ SOURCE = RACINE / 'src' / 'gui' / 'od3d' / 'op_status_gui_od3d.cpp'
 PO = RACINE / 'src' / 'lang' / 'po'
 LANGUES = ['en', 'cs', 'de', 'es', 'fr', 'it', 'pl']
 SEP = ' · '
-PLACE = 369
+PLACE = 372
 # Pourcentage de textes entiers au moins, par langue et par place (verifier)
 PLANCHERS = {
     'en': (100, 97), 'cs': (100, 97), 'de': (98, 96), 'es': (100, 92), 'fr': (95, 70), 'it': (98, 90), 'pl': (97, 91),
@@ -62,8 +62,8 @@ def textes(langue):
     return en_cours, echecs
 
 
-# Blocs de l'écran Impression (page_printing_od3d : 152 px, l'icône, 104 px de texte)
-BLOC = 104
+# Blocs de l'écran Impression (page_printing_od3d : 152 px, l'icône, 96 px de texte : ui::tile_text)
+BLOC = 96
 AVEC_VALEUR = ['Speed', 'Live Z', 'Pressure']
 
 
@@ -136,7 +136,7 @@ def pastilles_coupees():
                     yield f'{langue} : « {t} »'
 
 
-# Lignes de menu (DIV-1, 20/12) : ui::row écrit le libellé de x = 56 à la valeur (ligne de 460 px).
+# Lignes de menu (DIV-1, 20/12) : ui::row écrit le libellé de x = 52 à la valeur (ligne de 460 px).
 # Un texte « titre\nexplication » ne se recoupe pas aux mots : sa fin passe en « ... ». Interrupteur 36 px, chevron 16 px
 ACCESSOIRE = {'WI_ICON_SWITCH_OFF_ON_t': 36, 'MI_SLEEP_SWITCH': 36, 'IWindowMenuItem': 16}
 # Lignes dont la valeur est un texte : leurs valeurs les plus longues (msgid), traduites comme à l'écran
@@ -190,7 +190,7 @@ def menus_coupes():
         _ = traducteur(langue)
         for k, base in sorted(vus.items()):
             e = ACCESSOIRE.get(base, 0)
-            places = [460 - 56 - 8 - largeur(_(v)) for v in VALEURS.get(k, [])] or [460 - 56 - (e + 8 if e else 0)]
+            places = [460 - 52 - 8 - largeur(_(v)) for v in VALEURS.get(k, [])] or [460 - 52 - (e + 8 if e else 0)]
             lignes, w = _(k).split('\n'), min(places)
             if len(lignes) == 1 and len(couper(lignes[0], w)) > 2 or len(lignes) > 1 and any(largeur(p) > w for p in lignes[:2]):
                 if (langue, k) in attendus:

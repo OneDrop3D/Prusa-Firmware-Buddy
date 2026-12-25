@@ -65,9 +65,9 @@ public:
     bool is_item_focusable(int index) const override;
 };
 
-/// Liste G (layout::list) : 5 lignes de 40 px sous l'en-tête, puis le haut de la 6e jusqu'à la ligne des onglets ; le
+/// Liste G (layout::list) : 5 lignes de style::h_row sous l'en-tête, puis le haut de la 6e jusqu'à la ligne des onglets ; le
 /// curseur de défilement dans les 6 px de droite. Une liste qui tient entière au pas de 38 px ou plus ne défile pas et
-/// remplit sa hauteur (layout::row_pitch). Le menu Prusa compte 5 lignes (229 / 40) : le focus qui arrive sur la ligne
+/// remplit sa hauteur (layout::row_pitch). Le menu Prusa compte 5 lignes (229 / 42) : le focus qui arrive sur la ligne
 /// coupée fait défiler d'une ligne.
 inline constexpr Rect16 list_rect = layout::list;
 

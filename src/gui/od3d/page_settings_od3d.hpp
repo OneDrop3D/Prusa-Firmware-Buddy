@@ -33,7 +33,7 @@ struct SettingsModel {
 
 /// Corps du bloc i (rangée par rangée) : le même pour le dessin et pour la cible
 constexpr Rect16 settings_block(uint8_t i) {
-    return layout::cell(style::page, 3, 4, i);
+    return layout::cell(style::page, 3, 4, i, style::gap_s);
 }
 
 /// Le contenu : le fond de la page et les blocs (l'en-tête et les onglets sont des fenêtres de l'écran)

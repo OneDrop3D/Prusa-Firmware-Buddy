@@ -102,8 +102,7 @@ enum class Accessory : uint8_t { none, chevron, toggle_off, toggle_on, toggle_mi
 enum class Edge : uint8_t { middle = 0, first = 1, last = 2, single = 3 };
 
 struct ButtonSpec {
-    Text label {}; ///< une ligne ; trop long : icône à gauche et 2 lignes, puis « ... » ; texte seul dans une colonne où 9
-                   ///< caractères ne tiennent pas à pad_s des bords : jusqu'à ring des bords
+    Text label {}; ///< une ligne ; trop long : l'icône puis 2 lignes, puis « ... »
     const img::Resource *icon = nullptr;
     const spool::Look *spool = nullptr; ///< une bobine (de spool_d) à la place de l'icône
     uint8_t spool_d = style::spool_s; ///< diamètre de la bobine (style::spool_xs à spool_m)
@@ -124,14 +123,18 @@ struct TileSpec {
     Color tile = style::tile; ///< une des teintes style::tile, tile_heat, tile_filament, tile_motion, tile_network
     Text title {}, subtitle {};
     Tone subtitle_tone = Tone::neutral;
-    bool stacked = false; ///< icône au-dessus, libellé dessous (« MMU › »), sans tuile d'icône ; sans libellé, l'icône au milieu
+    bool stacked = false; ///< icône au-dessus, libellé dessous, sans tuile d'icône ; sans libellé, l'icône au milieu
     Look look = Look::card;
-    Accessory accessory = Accessory::none; ///< à droite, au milieu (chevron : ouvre un écran) ; stacked : juste après le libellé
     bool plain = false; ///< titre toujours en font_body : une grille où l'un des titres ne tient pas en gras (une police pour toutes)
 };
-/// Tuile d'icône de 24 px à pad_s du bord, titre à gap_s d'elle (gras s'il tient et si le corps fait h_tile ou plus,
-/// sauf plain), sous-titre estompé ou de son ton, accessoire à droite
+/// Tuile d'icône de 24 px à pad du bord, titre à pad_s d'elle (gras s'il tient et si le corps fait h_tile ou plus, sauf
+/// plain), sous-titre estompé ou de son ton. Pas de chevron : toute la tuile se touche
 void tile(Canvas &c, Rect16 body, const TileSpec &spec, State state);
+/// La place du texte d'une tuile (pas stacked) de corps r : après la tuile d'icône ; un long titre va jusqu'à pad_min du bord,
+/// plutôt que coupé ou maigre
+constexpr Rect16 tile_text(Rect16 r) {
+    return layout::before(layout::after(r, layout::text_indent, 0), style::pad_min, 0);
+}
 
 struct ValueSpec {
     Text label {}; ///< étiquette, au-dessus, font_body, estompée
@@ -150,14 +153,14 @@ struct IconValue {
     const img::Resource *icon = nullptr;
     Text text {};
 };
-/// Une ligne de valeurs à icônes (« [buse] 215°  [plateau] 60°  [chambre] 35° ») : icône, 2 px, valeur ; gap_chrome entre
-/// deux ; à gauche de line (Left…) ou centrée (Center…), haute de line_h(font_body). L'en-tête et l'accueil
+/// Une ligne de valeurs à icônes (« [buse] 215°  [plateau] 60°  [chambre] 35° ») : icône, gap_s, valeur ; pad_s entre deux
+/// (un peu moins si la place manque) ; à gauche de line (Left…) ou centrée (Center…), haute de line_h(font_body)
 void icon_values(Canvas &c, Rect16 line, std::span<const IconValue> items, Color fg, Align_t align = Align_t::LeftTop());
 
-/// Carte de valeur : « étiquette au-dessus, valeur dessous », partout (un corps de 40 px loge les deux)
+/// Carte de valeur : « étiquette au-dessus, valeur dessous », au milieu du corps (h_button loge les deux)
 void value(Canvas &c, Rect16 body, const ValueSpec &spec, State state);
-/// Le contenu seul, dans area (un panneau) ; rend la hauteur prise depuis area.Top()
-int16_t value_lines(Canvas &c, Rect16 area, const ValueSpec &spec, const Skin &skin);
+/// Le contenu seul, en haut d'area (un panneau), à pad_s, ou au milieu ; rend la hauteur prise depuis area.Top()
+int16_t value_lines(Canvas &c, Rect16 area, const ValueSpec &spec, const Skin &skin, bool centred = false);
 
 struct RowSpec {
     const img::Resource *icon = nullptr; ///< nullptr : pas de tuile, le libellé au bord (une ligne d'un choix)
@@ -169,6 +172,7 @@ struct RowSpec {
     uint16_t value_w = 0; ///< largeur laissée vide à droite pour une valeur dessinée par Prusa
     bool edited = false; ///< en cours de réglage à la molette : fond choice, 2e ligne « Molette : régler, clic : OK »
     bool selected = false; ///< choix courant (dialogue de choix) : aspect selected et coche à droite
+    bool cut = false; ///< coupée en bas d'une liste (ui::list) : son titre remonte, on le lit en entier
 };
 /// Ligne de liste, pas style::h_row : trait du haut (sauf la première), tuile d'icône à pad, libellé sur 1 ou 2 lignes,
 /// valeur et accessoire calés à pad du bord droit. Une ligne coupée en bas d'une liste est simplement coupée par clip()
@@ -209,7 +213,7 @@ struct ListSpec {
 void list(Canvas &c, const ListSpec &spec);
 
 struct PanelSpec {
-    Text title {}; ///< font_body, estompé, à (pad, gap_s + 2)
+    Text title {}; ///< font_body, estompé, à (pad, pad_s) : panel_head
     Text note {}; ///< à droite du titre, calée à droite
     Tone note_tone = Tone::neutral;
     Look look = Look::card; ///< card ou well
@@ -217,14 +221,14 @@ struct PanelSpec {
 /// Panneau ou puits : corps, titre, note calée à droite (le titre s'arrête avant elle, « ... » s'il la touche) ; rend
 /// l'intérieur (panel_inner). Aucun pointillé dans un puits : un seuil est un trait plein de 1 px avec sa légende
 Rect16 panel(Canvas &c, Rect16 rect, const PanelSpec &spec);
+/// La ligne du titre d'un panneau (pour y caler des légendes à droite) : son encre à pad_s du haut
+constexpr Rect16 panel_head(Rect16 rect) {
+    return Rect16(rect.Left() + style::pad, rect.Top() + style::pad_s - style::ink_top(style::font_body), rect.Width() - 2 * style::pad, style::line_h(style::font_body));
+}
 /// L'intérieur d'un panneau (ce que panel() rend) : sous la ligne du titre (head : un titre ou une note), à pad des bords
 constexpr Rect16 panel_inner(Rect16 rect, bool head = true) {
-    return head ? Rect16::fromLTRB(rect.Left() + style::pad, rect.Top() + style::gap_s + 2 + style::line_h(style::font_body) + style::gap_s, rect.Left() + rect.Width() - style::pad, rect.Top() + rect.Height() - style::pad)
-                : layout::inset(rect, style::pad);
-}
-/// La ligne du titre d'un panneau (pour y caler des légendes à droite)
-constexpr Rect16 panel_head(Rect16 rect) {
-    return Rect16(rect.Left() + style::pad, rect.Top() + style::gap_s + 2, rect.Width() - 2 * style::pad, style::line_h(style::font_body));
+    const Rect16 in = layout::inset(rect, style::pad);
+    return head ? Rect16::fromLTRB(in.Left(), panel_head(rect).Top() + panel_head(rect).Height() + style::gap_s, in.Left() + in.Width(), in.Top() + in.Height()) : in;
 }
 
 struct Legend {
@@ -255,17 +259,6 @@ constexpr int16_t accessory_w(Accessory a) {
 int16_t percent(Canvas &c, Rect16 r, int value);
 /// Accessoire, son bord gauche en at.x, centré sur at.y
 void accessory(Canvas &c, point_i16_t at, Accessory a, State state);
-/// Marge droite de l'accessoire d'une tuile : le chevron (ses bords sont transparents) à gap_s du bord, un autre à pad_s
-constexpr int16_t tile_accessory_margin(Accessory a) {
-    return a == Accessory::chevron ? style::gap_s : style::pad_s;
-}
-/// Largeur du titre d'une tuile (pas stacked) de corps r : de pad_s après la tuile d'icône jusqu'à ring du bord, ou de
-/// l'accessoire (« Avance (PA) » et son chevron tiennent dans un raccourci de l'Atelier de 149 px)
-constexpr int16_t tile_title_w(Rect16 r, Accessory a = Accessory::none) {
-    const int16_t lead = style::pad_s + style::icon_tile + style::pad_s;
-    const int16_t aw = accessory_w(a);
-    return int16_t(r.Width() - lead - style::ring - (aw ? aw + tile_accessory_margin(a) : 0));
-}
 /// Pastille d'état de style::dot px, son coin haut gauche en at
 void dot(Canvas &c, point_i16_t at, Tone tone);
 /// Anneau de 16 px au milieu de box : un quart en accent qui tourne (percent < 0, step de spinner::step_at(ticks)), ou
@@ -283,9 +276,9 @@ void print_image(Canvas &c, Rect16 r, Canvas::PixelFn image, const void *ctx, in
 
 // ---- Feuille (§3.6) ----
 
-/// La hauteur de la feuille, en px. small : {0, 156, 480, 164} (question, échec ; couvre tout le bandeau d'état de l'écran
+/// La hauteur de la feuille, en px. small : {0, 154, 480, 166} (question, échec ; couvre tout le bandeau d'état de l'écran
 /// Impression, à 156 px) ; large : {0, 114, 480, 206} (éditeur de valeur, fiche de bobine) ; sheet_fit() : celle d'un texte court
-enum class SheetSize : uint8_t { small = 164, large = 206 };
+enum class SheetSize : uint8_t { small = 166, large = 206 };
 constexpr Rect16 sheet_rect(SheetSize s) {
     return layout::bottom(style::screen_rect, uint8_t(s));
 }

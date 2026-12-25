@@ -59,7 +59,8 @@ struct PrintingModel {
 // Géométrie (§6.3, page 3) : le haut (puits et colonne), la frise, le bandeau, les deux rangées de blocs
 inline constexpr uint8_t printing_rows = 2;
 constexpr Rect16 printing_actions() {
-    return layout::bottom(style::page, printing_rows * style::h_button + style::gap_s);
+    // 40 et non h_button : la colonne du haut n'a pas quatre points à donner (« Fin 14:32 » toucherait le grand nombre)
+    return layout::bottom(style::page, printing_rows * (style::h_button - style::ring) + style::gap_s);
 }
 constexpr Rect16 printing_upper() {
     return layout::above(style::page, printing_actions().Height(), style::gap_s);

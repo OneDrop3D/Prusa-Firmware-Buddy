@@ -51,7 +51,7 @@ Prusa peint sa valeur à droite de sa ligne. La molette ne recompose que la lign
 - **Icônes** : une icône à elle, qui distingue la ligne. Une liste dont plus de la moitié des lignes n'en ont pas est
   dessinée sans tuiles : le même engrenage partout n'aide pas (`menu_od3d.cpp`).
 - **Pages courtes** : une liste qui tient entière au pas de 38 px ou plus ne défile pas et remplit l'écran
-  (`layout::row_pitch` : 6 lignes à 38 px, 5 à 45, 4 à 57, 3 et moins à 60 ; sinon 40 px et la liste défile). La règle
+  (`layout::row_pitch` : 6 lignes à 38 px, 5 à 45, 4 à 57, 3 et moins à 60 ; sinon 42 px et la liste défile). La règle
   vaut pour toutes les listes, celles de Prusa comprises.
 - **Valeurs à droite** : en gris (`style::text_muted`), la valeur en cours de réglage dans l'accent du thème.
 - **Revenir** : la flèche de l'en-tête, le balayage et l'appui long ferment la liste ; la ligne « Retour » de Prusa est

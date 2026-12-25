@@ -39,7 +39,7 @@ namespace {
             const point_i16_t at { int16_t(r.Left() + style::gap_s), int16_t(r.Top() + (r.Height() - style::spool_l) / 2) };
             c.spool(at, k.look, style::spool_l, ring);
             const int16_t lh = style::line_h(style::font_body);
-            const Rect16 text = layout::after(r, style::gap_s + style::spool_l, style::gap_chrome);
+            const Rect16 text = layout::after(r, style::gap_s + style::spool_l, style::pad_min);
             const Rect16 first(text.Left(), int16_t(r.Top() + r.Height() / 2 - lh), uint16_t(text.Width() - style::ring), lh); // « Geladen »
             const int16_t num_w = text::width("0 ");
             ui::label(c, layout::left(first, num_w), number_text, style::font_body, number);
@@ -47,7 +47,7 @@ namespace {
             ui::label(c, Rect16(first.Left(), int16_t(first.Top() + lh), first.Width(), lh), k.loaded ? loaded_text : state_text, style::font_body, state);
         } else {
             ui::label(c, layout::text_line(r, 0, style::font_body, style::gap_s), number_text, style::font_body, number);
-            const point_i16_t at { int16_t(r.Left() + (r.Width() - style::spool_xxl) / 2), int16_t(r.Top() + style::gap_chrome) };
+            const point_i16_t at { int16_t(r.Left() + (r.Width() - style::spool_xxl) / 2), int16_t(r.Top() + style::pad_min) };
             c.spool(at, k.look, style::spool_xxl, ring);
             const Rect16 mat(r.Left(), int16_t(at.y + style::spool_xxl + style::ring), r.Width(), style::line_h(style::font_title));
             ui::label(c, mat, material, style::font_title, strong, Align_t::Center());
@@ -153,7 +153,7 @@ void draw_shelf(ui::Canvas &c, const ShelfModel &m) {
     }
     for (uint8_t i = 0; i < m.shortcut_count && i < m.shortcuts.size(); ++i) {
         const ShelfModel::Shortcut &s = m.shortcuts[i];
-        ui::tile(c, shelf::shortcut(i), { .icon = s.icon, .tile = *s.tile, .title = s.title, .subtitle = s.subtitle, .accessory = s.opens ? ui::Accessory::chevron : ui::Accessory::none },
+        ui::tile(c, shelf::shortcut(i), { .icon = s.icon, .tile = *s.tile, .title = s.title, .subtitle = s.subtitle },
             ui::state(m.chrome.focus, uint8_t(ShelfModel::tag_shortcut0 + i), s.enabled));
     }
 }

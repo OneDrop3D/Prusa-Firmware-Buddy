@@ -1,6 +1,7 @@
 /// OneDrop3D (interface G) : bobines selon le nombre d'outils et défilement de la grille des fichiers (layout_od3d.hpp)
 #include <gui/od3d/layout_od3d.hpp>
 #include <gui/od3d/spool_draw.hpp>
+#include <gui/od3d/text_od3d.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cstdlib>
 
@@ -201,7 +202,7 @@ TEST_CASE("od3d layout: settings blocks fit between the header and the tabs") {
     CHECK(layout::cell(style::page, 3, 4, 2).Right() == 480 - 8 - 1); // la 3e colonne s'arrête à la marge de droite
 }
 
-TEST_CASE("od3d layout: lists fill the screen when they fit, scroll at 40 px otherwise") {
+TEST_CASE("od3d layout: lists fill the screen when they fit, scroll at h_row otherwise") {
     for (int count = 1; count <= 30; ++count) {
         INFO("lignes " << count);
         const int pitch = layout::row_pitch(count, layout::list.Height());
@@ -215,13 +216,32 @@ TEST_CASE("od3d layout: lists fill the screen when they fit, scroll at 40 px oth
     }
     // Les lignes et la piste dans la zone de la liste, sans se toucher
     const Rect16 row = layout::list_row(layout::list, style::h_row, 0), track = layout::list_track(layout::list);
-    CHECK(row == Rect16(8, 46, 464, 40));
+    CHECK(row == Rect16(8, 46, 464, style::h_row));
     CHECK(track == Rect16(474, 46, 4, 229));
     CHECK(row.Right() + style::ring < track.Left());
     CHECK(layout::list_row(layout::list, 38, 5).Bottom() <= layout::list.Bottom());
 }
 
 // ---- Disposition v2 (PLAN_2026-12-10_interface.md §2.4) ----
+
+TEST_CASE("od3d layout: lines of text have the same room above and below their ink") {
+    using style::FontRole;
+    for (const FontRole first : { FontRole::body, FontRole::title, FontRole::value, FontRole::hero }) {
+        for (const FontRole last : { FontRole::body, FontRole::title, FontRole::value }) {
+            for (int h = 80; h < 120; ++h) {
+                const Rect16 r(8, 46, 100, uint16_t(h));
+                const bool one = first == last;
+                const int block = style::line_h(first) + (one ? 0 : style::line_h(last)), top = style::middle(r, block, first, last);
+                const int above = top + style::ink_top(first) - r.Top(), below = r.Top() + h - (top + block - style::line_h(last) + style::ink_bottom(last));
+                INFO("hauteur " << h << " : " << above << " au-dessus, " << below << " au-dessous");
+                CHECK((below == above || below == above + 1));
+            }
+        }
+    }
+    // Deux lignes dans un bouton, dans une ligne de liste (son trait compris) : pad_min au moins
+    CHECK(layout::lines(Rect16(0, 0, 100, style::h_button), 2) == Rect16(0, 4, 100, 34));
+    CHECK(layout::lines(Rect16(0, 0, 100, style::h_row - style::line_w), 2).Top() + style::ink_top(style::font_body) >= style::pad_min);
+}
 
 TEST_CASE("od3d layout: bands and leftovers cut a rect without gap or overlap") {
     const Rect16 r(8, 46, 464, 226);
@@ -277,12 +297,12 @@ TEST_CASE("od3d layout: columns, rows, cells and shares fill the rect") {
 }
 
 TEST_CASE("od3d layout: join, centre, text lines and page templates") {
-    CHECK(layout::join(layout::footer_button(0), layout::footer_button(1)) == Rect16(8, 232, 307, 40));
+    CHECK(layout::join(layout::footer_button(0), layout::footer_button(1)) == Rect16(8, 230, 307, 42));
     CHECK(layout::centered(Rect16(0, 0, 100, 50), 20, 10) == Rect16(40, 20, 20, 10));
     CHECK(layout::text_line(Rect16(8, 46, 150, 48), 0) == Rect16(20, 58, 126, 17));
     CHECK(layout::text_line(Rect16(8, 46, 150, 48), 1, style::font_title, style::pad_s) == Rect16(16, 74, 134, 20));
-    CHECK(layout::footer_button(2) == Rect16(323, 232, 149, 40));
-    CHECK(layout::footer_button(1, 2) == Rect16(244, 232, 228, 40));
+    CHECK(layout::footer_button(2) == Rect16(323, 230, 149, 42));
+    CHECK(layout::footer_button(1, 2) == Rect16(244, 230, 228, 42));
     for (uint8_t lines = 0; lines <= 3; ++lines) {
         INFO("lignes de note : " << int(lines));
         const Rect16 body = layout::body(lines);

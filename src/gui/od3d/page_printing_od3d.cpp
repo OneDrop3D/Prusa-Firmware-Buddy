@@ -19,10 +19,9 @@ namespace {
             return;
         }
         ui::tile(c, r, { .icon = icon, .look = look }, st);
-        const Rect16 right = layout::after(r, style::pad_s + style::icon_tile, style::pad_s);
-        const int16_t w = right.Width() - style::pad_s, lh = style::line_h(style::font_body);
-        const bool two = ui::width(c.frame().chars(label)) > w;
-        ui::paragraph(c, Rect16(right.Left(), layout::centered(r, w, two ? 2 * lh : lh).Top(), w, 2 * lh), label, style::font_body, ui::skin(look, st, c.ground()).fg, 2);
+        const Rect16 text = ui::tile_text(r);
+        const uint8_t lines = ui::width(c.frame().chars(label)) > text.Width() ? 2 : 1;
+        ui::paragraph(c, layout::lines(text, lines), label, style::font_body, ui::skin(look, st, c.ground()).fg, lines);
     }
 
     /// « Préréglé », puis l'icône et la valeur de chaque consigne d'un préréglage prioritaire sur le fichier ; rien sinon.
@@ -50,7 +49,7 @@ namespace {
     /// Le grand nombre : les chiffres en font_hero, « h », « min », « ~ » plus petits, posés sur la même ligne. Rend la place à
     /// sa droite, à la hauteur de ces lettres
     Rect16 big_number(ui::Canvas &c, Rect16 line, const PrintingModel &m) {
-        const int16_t letters = int16_t(line.Top() + line.Height() - style::gap_chrome - style::line_h(style::font_value)); // les deux lignes de base se suivent
+        const int16_t letters = int16_t(line.Top() + style::ink_bottom(style::font_hero) - style::ink_bottom(style::font_value)); // la même ligne de base
         int16_t x = line.Left();
         for (uint8_t i = 0; i < m.hero.size(); ++i) {
             const ui::Text t = ui::raw(m.hero[i].data());

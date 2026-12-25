@@ -158,6 +158,15 @@ constexpr Rect16 text_line(Rect16 body, uint8_t i, style::FontRole font = style:
     return Rect16(body.Left() + pad, body.Top() + pad + i * h, detail::clamp0(body.Width() - 2 * pad), uint16_t(h));
 }
 
+/// La place de n lignes de texte, leur encre au milieu de la hauteur de r (style::middle), sur toute sa largeur
+constexpr Rect16 lines(Rect16 r, uint8_t n, style::FontRole font = style::font_body) {
+    const int h = n * style::line_h(font);
+    return Rect16(r.Left(), style::middle(r, h, font, font), r.Width(), uint16_t(h));
+}
+
+/// Où commence le texte d'une ligne, d'une note : après sa tuile d'icône
+inline constexpr int16_t text_indent = style::pad + style::icon_tile + style::pad_s;
+
 // Gabarits de page (§3.9)
 inline constexpr Rect16 footer = bottom(style::page, style::h_button); ///< pied de page : les boutons du bas
 
@@ -184,10 +193,10 @@ static_assert(share(bottom(style::page, style::h_tile), { 2, 3, 2 }, 0).Width() 
     && share(bottom(style::page, style::h_tile), { 2, 3, 2 }, 2).Width() == 128 && share(bottom(style::page, style::h_tile), { 2, 3, 2 }, 2).Right() == style::page.Right());
 static_assert(cell(style::page, 3, 4, 0).Height() == 51 && cell(style::page, 3, 4, 3).Height() == 51 && cell(style::page, 3, 4, 6).Height() == 50
     && cell(style::page, 3, 4, 9).Height() == 50 && cell(style::page, 3, 4, 11).Bottom() == style::page.Bottom());
-static_assert(footer == Rect16(8, 232, 464, 40));
-static_assert(note(2) == Rect16(8, 194, 464, 34));
-static_assert(body(2) == Rect16(8, 46, 464, 144));
-static_assert(body(0) == Rect16(8, 46, 464, 178));
+static_assert(footer == Rect16(8, 230, 464, 42));
+static_assert(note(2) == Rect16(8, 192, 464, 34));
+static_assert(body(2) == Rect16(8, 46, 464, 142));
+static_assert(body(0) == Rect16(8, 46, 464, 176));
 
 struct Grid {
     uint8_t cols;
@@ -313,7 +322,7 @@ constexpr bool spool_parts_fit(Rect16 body, uint8_t r, bool single) {
 
 inline constexpr int16_t list_track_w = style::gap_s; ///< piste du curseur de défilement, à ring px des lignes
 
-/// Zone d'une liste sous l'en-tête, jusqu'au trait des onglets : 5 lignes de 40 px, puis le haut de la 6e (coupée net)
+/// Zone d'une liste sous l'en-tête, jusqu'au trait des onglets : 5 lignes de h_row, puis le haut de la 6e (coupée net)
 inline constexpr Rect16 list = Rect16::fromLTRB(style::page.Left(), style::top, style::page.Left() + style::page.Width() + style::ring + list_track_w, style::tab_line.Top());
 /// La même jusqu'en bas de l'écran : le dialogue de choix n'a pas d'onglets
 inline constexpr Rect16 list_tall = Rect16::fromLTRB(list.Left(), list.Top(), list.Left() + list.Width(), style::screen_h);
@@ -327,11 +336,11 @@ constexpr int16_t row_pitch(int count, int height) {
     }
     return int16_t(std::min<int>(height / count, style::h_row_max));
 }
-static_assert(row_pitch(20, list.Height()) == 40 && row_pitch(7, list.Height()) == 40, "une liste qui défile : lignes de 40 px");
+static_assert(row_pitch(20, list.Height()) == style::h_row && row_pitch(7, list.Height()) == style::h_row, "une liste qui défile");
 static_assert(row_pitch(6, list.Height()) == 38 && row_pitch(5, list.Height()) == 45 && row_pitch(4, list.Height()) == 57
         && row_pitch(1, list.Height()) == 60,
     "une liste qui tient remplit sa hauteur (6 lignes : 38 px, sans défiler)");
-static_assert(row_pitch(7, list_tall.Height()) == 39 && row_pitch(8, list_tall.Height()) == 40);
+static_assert(row_pitch(7, list_tall.Height()) == 39 && row_pitch(8, list_tall.Height()) == style::h_row);
 
 /// La place slot (0 : en haut) d'une liste au pas pitch : la largeur de la page, haute de pitch (trait du haut compris)
 constexpr Rect16 list_row(Rect16 list, int16_t pitch, int slot) {

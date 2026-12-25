@@ -14236,7 +14236,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "After print"
-msgstr "Nach Druck"
+msgstr "Am Ende"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 #, c-format

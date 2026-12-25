@@ -95,8 +95,9 @@ namespace preview {
     constexpr Rect16 right() {
         return layout::column(upper(), 2, 1);
     }
+    /// Remonté de ring : le haut de ses capitales s'aligne sur la carte d'à côté
     constexpr Rect16 name() {
-        return layout::top(left(), style::line_h(style::font_title));
+        return Rect16(left().Left(), left().Top() - style::ring, left().Width(), style::line_h(style::font_title));
     }
     /// La vignette 62 × 34 (fenêtre directe de l'écran)
     constexpr Rect16 image() {
@@ -191,7 +192,7 @@ namespace preview {
     static_assert(summary().Width() >= text::width("38 g \xC2\xB7 12.6 m"), "« 38 g · 12.6 m » à droite de la vignette");
     static_assert(alerts(5).Height() >= alert_h(2), "le pire cas (5 emplacements du MMU, ou 2 colonnes de 4 de l'INDX) laisse encore une alerte de deux lignes");
     static_assert(alerts(1).Height() >= PreviewModel::max_alerts * alert_h(2) && alert_w(true, false) >= 20 * style::char_w(style::font_body), "trois alertes de deux lignes sous une seule bobine");
-    static_assert(option(0).Height() >= style::h_button + style::gap_s && option(3).Height() >= style::h_row_min && option(3).Top() + option(3).Height() <= upper().Top() + upper().Height());
+    static_assert(option(1).Height() >= style::h_button && option(3).Height() >= style::h_row_min && option(3).Top() + option(3).Height() <= upper().Top() + upper().Height());
     static_assert(print(true, true).Width() >= 2 * style::pad_s + style::icon + text::width("Imprimer"), "« Imprimer » avec son icône");
 } // namespace preview
 

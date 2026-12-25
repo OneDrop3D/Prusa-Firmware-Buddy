@@ -83,7 +83,7 @@ void draw_foot(ui::Canvas &c, const MeasureFoot &f, const ui::Chrome &chrome) {
         ui::note(c, r, {}, f.tone, f.lines); // l'icône
         const bool toned = f.tone != style::Tone::neutral;
         const std::optional<Color> soft = toned ? std::optional<Color>(style::text_soft) : std::nullopt;
-        const Rect16 words(int16_t(r.Left() + 2 * style::pad + style::icon_tile), r.Top(), uint16_t(note_w), r.Height());
+        const Rect16 words(int16_t(r.Left() + layout::text_indent), r.Top(), uint16_t(note_w), r.Height());
         ui::paragraph(c, words, f.note, style::font_body,
             toned ? style::tone_text(f.tone) : style::text_soft, f.lines, Align_t::LeftTop(), soft);
     } else {
@@ -329,8 +329,7 @@ void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
         ui::body(c, card, ui::skin(ui::Look::card, {}, c.ground()));
         const int16_t title_h = int16_t(m.title_lines * style::line_h(style::font_title));
         const Rect16 block = layout::centered(card, card.Width(), int16_t(title_h + style::gap + assistant_steps(c, 0, 0, m.info, false)));
-        const int16_t indent = int16_t(2 * style::pad + style::icon_tile);
-        const Rect16 text(int16_t(block.Left() + indent), block.Top(), uint16_t(block.Width() - indent - style::pad), block.Height());
+        const Rect16 text = layout::before(layout::after(block, layout::text_indent, 0), style::pad, 0);
         ui::tone_icon(c, point_i16_t { int16_t(block.Left() + style::pad + (style::icon_tile - style::icon) / 2), int16_t(block.Top() + style::line_w) }, m.tone);
         ui::paragraph(c, layout::top(text, title_h), m.title, style::font_title, m.tone == style::Tone::neutral ? style::text_strong : style::tone_text(m.tone), m.title_lines);
         assistant_steps(c, text.Left(), int16_t(text.Top() + title_h + style::gap), m.info, true);

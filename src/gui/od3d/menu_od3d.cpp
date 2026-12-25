@@ -1,6 +1,7 @@
 /// @file
 #include "menu_od3d.hpp"
 
+#include "motion_od3d.hpp"
 #include "page_screen_od3d.hpp"
 #include "screen_files_od3d.hpp"
 #include "screen_mmu_od3d.hpp"
@@ -306,6 +307,21 @@ MenuListBase::MenuListBase(window_t *parent, Rect16 rect)
     Enable(); // la molette entre dans la liste depuis l'en-tête ou les onglets
 }
 
+MenuListBase::~MenuListBase() {
+    motion::forget(this);
+}
+
+void MenuListBase::moved(Rect16 r) {
+    const int16_t pitch = list->item_height() + GuiDefaults::MenuItemDelimeterHeight;
+    const int place = (r.Top() - Top()) / pitch;
+    if (place < 0 || place >= list->current_items_on_screen_count()) {
+        return;
+    }
+    if (IWindowMenuItem *item = list->item_at(list->scroll_offset() + place)) {
+        item->InValidateExtension();
+    }
+}
+
 void MenuListBase::attach(IWindowMenu &menu) {
     list = &menu;
     menu.SetFocus();
@@ -340,13 +356,28 @@ void MenuListBase::draw() {
 
     // La liste entière, ou les lignes changées (la molette : la ligne quittée et la ligne atteinte) ; une valeur seule : sa
     // place
+    const motion::Owner moves { this, [](void *self, Rect16 r) { static_cast<MenuListBase *>(self)->moved(r); } };
+    const motion::Drawing moving(moves, all);
     Rect16 redrawn = all ? rect : Rect16();
-    for (int place = 0; place < rows && !all; ++place) {
+    uint16_t lit = 0, leaving = 0; // lignes éclairées ; lignes qui viennent de s'éteindre, en douceur
+    for (int place = 0; place < rows; ++place) {
         const IWindowMenuItem *item = item_of(view, place);
-        if (item && item->IsInvalid() && (item->IsIconInvalid() || item->IsLabelInvalid())) {
-            redrawn += layout::list_row(rect, pitch, place).Intersection(rect);
+        const bool now = item && (item->is_focused() || place == pressed);
+        lit |= uint16_t(now << place);
+        if (all || !item || !item->IsInvalid() || !(item->IsIconInvalid() || item->IsLabelInvalid())) {
+            continue;
+        }
+        const Rect16 row = layout::list_row(rect, pitch, place).Intersection(rect);
+        // Tout, sauf une valeur que l'élément de Prusa peint : elle s'éteint d'un coup, avec le bout de la ligne
+        const Rect16 value = place < count ? direct_value(*item, row) : Rect16();
+        const Rect16 text = value.IsEmpty() ? row : Rect16::fromLTRB(row.Left(), row.Top(), value.Left(), row.Top() + row.Height());
+        if (!now && (drawn_lit >> place & 1) && motion::fade(moves, text)) {
+            leaving |= uint16_t(1 << place);
+        } else {
+            redrawn += row;
         }
     }
+    drawn_lit = lit;
 
     // Un seul balayage de haut en bas (T135) : redrawn part d'un flux, marges comprises, coupé seulement après une ligne dont la
     // valeur est peinte par l'élément de Prusa (print_value), qui passe aussitôt après
@@ -363,13 +394,14 @@ void MenuListBase::draw() {
             continue;
         }
         const Rect16 row = layout::list_row(rect, pitch, place).Intersection(rect);
-        const bool in_flow = redrawn.HasIntersection(row);
+        const bool in_flow = redrawn.HasIntersection(row), fading = leaving >> place & 1;
         if (place < count && (in_flow || item->IsInvalid()) && !MI_SECTION_BASE::is_section(*item)) {
             const Rect16 value = value_rect(*item, row), direct = direct_value(*item, row);
             if (in_flow && !direct.IsEmpty()) {
                 slice_to(std::min<int16_t>(row.Bottom(), redrawn.Bottom()));
-            } else if (!in_flow && !value.IsEmpty()) {
-                ui::render(value, paint_list, &spec, ui::screen_sink); // sa valeur seule : sa place d'abord
+            } else if (!in_flow && !value.IsEmpty() && (direct.IsEmpty() ? !fading : fading || !motion::moving(this, value))) {
+                // Sa valeur seule : sa place d'abord, jusqu'au bout de la ligne si elle s'éteint
+                ui::render(fading ? Rect16::fromLTRB(value.Left(), row.Top(), row.Left() + row.Width(), row.Top() + row.Height()) : value, paint_list, &spec, ui::screen_sink);
             }
             if (!direct.IsEmpty()) {
                 print_value(*item, direct, place == pressed);
@@ -378,6 +410,7 @@ void MenuListBase::draw() {
         item->Validate();
     }
     slice_to(redrawn.Bottom());
+    motion::send_fades(this, Rect16(), ui::screen_sink, [&spec](Rect16 r, ui::Sink sink) { ui::render(r, paint_list, &spec, sink); });
 
     drawn_rows = rows;
     menu.Validate();

@@ -18059,3 +18059,11 @@ msgid ""
 msgstr ""
 "Posto impossibile:\n"
 "angoli o altezza"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Animations\n"
+"Off: everything appears at once"
+msgstr ""
+"Animazioni\n"
+"No: tutto appare subito"

@@ -164,6 +164,13 @@ void ScreenSetMMU::windowEvent(window_t *sender, GUI_event_t event, void *param)
 ScreenSetChamber::ScreenSetChamber()
     : BasicScreenMenu(_("Chamber")) {}
 
+MI_ANIMATIONS::MI_ANIMATIONS()
+    : WI_ICON_SWITCH_OFF_ON_t(od3d_store().od3d_animations.get(), _("Animations\nOff: everything appears at once"), &img::display_16x16) {}
+
+void MI_ANIMATIONS::OnChange(size_t) {
+    od3d_store().od3d_animations.set(value());
+}
+
 ScreenSetDisplay::ScreenSetDisplay()
     : BasicScreenMenu(_("Display")) {}
 

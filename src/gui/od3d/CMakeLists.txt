@@ -7,6 +7,7 @@ target_sources(
           folder_page_od3d.cpp
           island_od3d.cpp
           menu_od3d.cpp
+          motion_od3d.cpp
           perf_od3d.cpp
           print_info_od3d.cpp
           screen_climate_od3d.cpp

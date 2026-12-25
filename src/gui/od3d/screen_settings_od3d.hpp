@@ -174,11 +174,20 @@ public:
     ScreenSetChamber();
 };
 
+/// Réglages › Écran › « Animations » : coupées, tout est posé d'un coup (motion_od3d.hpp)
+class MI_ANIMATIONS final : public WI_ICON_SWITCH_OFF_ON_t {
+public:
+    MI_ANIMATIONS();
+
+protected:
+    void OnChange(size_t) override;
+};
+
 /// Écran : l'apparence (thème, luminosité, aussi dans Chambre › Lumières), l'utilisation (veille, affichage, toucher),
 /// puis l'image de démarrage (rangée sous Son jusqu'au 08/12 au soir ; boot_image_od3d.hpp). Plus de « Pied de page »
 /// (T95, demande du 08/12) : nos écrans ne l'affichent pas ; ni « Print Progress Screen » ni « Sort Files » (PAGES-9) :
 /// seuls les écrans de Prusa que les nôtres remplacent les lisaient
-class ScreenSetDisplay final : public BasicScreenMenu<MI_SECTION<N_("Appearance")>, MI_THEME,
+class ScreenSetDisplay final : public BasicScreenMenu<MI_SECTION<N_("Appearance")>, MI_THEME, MI_ANIMATIONS,
 #if HAS_LEDS()
                                    MI_LCD_BRIGHTNESS,
 #endif

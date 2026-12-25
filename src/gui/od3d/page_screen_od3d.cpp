@@ -54,6 +54,30 @@ void Targets::mark(Rect16 r) {
     marks_[marked_++] = r;
 }
 
+void Targets::soften(Rect16 r) {
+    for (const Direct *d = directs_; d; d = d->next_direct) {
+        if (d->IsVisible() && d->GetRect().HasIntersection(r)) {
+            mark(r);
+            return;
+        }
+    }
+    if (motion::fade(moves(), r)) {
+        gui_invalidate();
+    } else {
+        mark(r);
+    }
+}
+
+void Targets::left(Rect16 r) {
+    for (uint8_t i = 0; i < marked_; ++i) {
+        if (marks_[i] == r) {
+            marks_[i] = marks_[--marked_];
+            soften(r);
+            return;
+        }
+    }
+}
+
 void Targets::render_page(Rect16 r, Paint paint, const void *model) {
     // Les fenêtres directes prêtes que le flux coupe : des trous (ready() n'est demandé qu'à elles). Une déjà peinte par
     // une autre marque de ce dessin reste un trou, sans être repeinte
@@ -120,6 +144,7 @@ void Targets::flush(Paint paint, const void *model, Rect16 keep_out, window_t *f
     Rect16 done;
     uint8_t kept = 0;
     drawing_ = true; // les fenêtres invalidées ici ne marquent rien : le dessin les repeint
+    const motion::Drawing moving(moves(), whole);
     forget_holes();
     for (uint8_t i = 0; i < marked_; ++i) {
         if (marks_[i].HasIntersection(keep_out)) {
@@ -130,6 +155,7 @@ void Targets::flush(Paint paint, const void *model, Rect16 keep_out, window_t *f
         done += marks_[i];
     }
     marked_ = kept;
+    motion::send_fades(this, keep_out, screen_sink, [&](Rect16 r, Sink sink) { render(r, paint, model, sink); });
     // Fenêtres directes (courbe, vignette) : peintes après le flux, repeintes là où il est passé (sauf celles déjà peintes
     // à leur tour dans le flux) ; puis les dialogues. Une Zone ne peint rien
     for (window_t *w = first; w; w = w->GetNext()) {
@@ -215,7 +241,7 @@ void Targets::press(const Zone &zone, bool on) {
     }
     for (const Zone *z = zones_; z; z = z->next_zone) {
         if (z == &zone || z->tag == pressed_ || z->tag == focus_) { // celle de la molette s'éteint le temps du toucher
-            mark(z->GetRect());
+            z == &zone && !on ? soften(z->GetRect()) : mark(z->GetRect());
         }
     }
     pressed_ = on ? zone.tag : no_focus;
@@ -287,6 +313,7 @@ void Zone::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         if (targets.focus_ == tag) {
             targets.focus_ = no_focus;
         }
+        targets.left(GetRect()); // SetFocus() l'a marquée
         break;
     case GUI_event_t::LOOP: {
         const auto finger = finger_on(GetParent());
@@ -434,6 +461,7 @@ void PageScreen::draw() {
 
 void PageScreen::draw_whole_page() {
     drawing_ = true; // les fenêtres invalidées ici ne marquent rien : ce dessin peint tout
+    const motion::Drawing moving(moves(), true);
     marked_ = 0;
     if (page_chrome) {
         page_chrome->focus = focus();
@@ -531,9 +559,14 @@ void Sheet::compose(Canvas &c, const void *sheet) {
 void Sheet::draw() {
     const bool whole = IsInvalid();
     if (whole) {
-        mark(GetRect());
+        drawing_ = true; // comme dans flush
+        marked_ = 0;
+        const motion::Drawing moving(moves(), true);
+        last_frame_ = motion::rise(GetRect(), compose, this, screen_sink); // elle monte du bas
+        drawing_ = false;
+    } else {
+        mark(getInvalidationRect());
     }
-    mark(getInvalidationRect());
     flush(compose, this, Rect16(), getFirstNormal(), whole);
 }
 

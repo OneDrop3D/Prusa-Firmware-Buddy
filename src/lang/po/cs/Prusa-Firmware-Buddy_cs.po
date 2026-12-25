@@ -17799,3 +17799,11 @@ msgid ""
 msgstr ""
 "Nemožné místo:\n"
 "rohy nebo výška"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Animations\n"
+"Off: everything appears at once"
+msgstr ""
+"Animace\n"
+"Vyp.: vše se zobrazí naráz"

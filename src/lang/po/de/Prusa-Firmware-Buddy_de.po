@@ -18137,3 +18137,11 @@ msgid ""
 msgstr ""
 "Ort unmöglich:\n"
 "Ecken oder Höhe"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Animations\n"
+"Off: everything appears at once"
+msgstr ""
+"Animationen\n"
+"Aus: alles erscheint sofort"

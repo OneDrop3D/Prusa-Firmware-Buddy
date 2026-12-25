@@ -8,6 +8,7 @@
 /// la bande ni de l'ordre des dessins.
 #include "canvas_od3d.hpp"
 
+#include "motion_od3d.hpp"
 #include "spool_draw.hpp"
 #include "theme_od3d.hpp"
 
@@ -673,6 +674,31 @@ void Canvas::spool(point_i16_t at_, const spool::Look &look, uint8_t d, std::opt
             const float r = spool::radius_in_square(x - box.Left(), y - box.Top(), out);
             put(p, disc.at_radius(r, spool::edge_color(r, out / 2, *ring, under)));
         }
+    }
+    if (const auto angle = motion::turn_angle(box)) { // son filament se charge ou se décharge : trois rayons tournent
+        struct Spokes {
+            std::array<std::array<int16_t, 2>, 3> to; ///< direction de chaque rayon × 256
+            int x, y, inner, outer, half; ///< le centre et les distances, en demi-points × 256
+        } k { {}, 2 * at_.x + d - 1, 2 * at_.y + d - 1, d * 87, d * 210, d * 27 };
+        for (int i = 0; i < 3; ++i) {
+            const float a = float(*angle + 120 * i) * (std::numbers::pi_v<float> / 180);
+            k.to[i] = { int16_t(256 * std::sin(a)), int16_t(-256 * std::cos(a)) };
+        }
+        pixels(
+            box, [](const void *ctx, int x, int y, Color under) {
+                const Spokes &s = *static_cast<const Spokes *>(ctx);
+                const int dx = 2 * x - s.x, dy = 2 * y - s.y;
+                for (const auto &[ux, uy] : s.to) {
+                    const int along = dx * ux + dy * uy;
+                    if (along > s.inner && along < s.outer) {
+                        if (std::abs(dx * uy - dy * ux) < s.half) {
+                            return spool::shade(spool::shade(under));
+                        }
+                    }
+                }
+                return under;
+            },
+            &k);
     }
     wrote(v.Width() * v.Height());
 }

@@ -32,8 +32,8 @@ void MenuItemToggleSwitch::click(IWindowMenu &) {
 
 void MenuItemToggleSwitch::printExtension(Rect16 extension_rect, [[maybe_unused]] Color color_text, Color color_back, ropfn raster_op) const {
 #if HAS_OD3D_UI() // OneDrop3D : éteint, il se distingue d'allumé (creux et gris)
-    if (value_ == Tristate::no) {
-        od3d::draw_switch_off(extension_rect, color_text, color_back);
+    if (value_ != Tristate::other) {
+        od3d::draw_switch(extension_rect, value_ == Tristate::yes, color_text, color_back);
         return;
     }
 #endif

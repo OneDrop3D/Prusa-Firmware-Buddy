@@ -83,6 +83,7 @@ struct LoadErrorModel {
     std::array<ui::Look, 3> looks {};
     uint8_t count = 0;
     uint8_t focus = ui::no_focus;
+    bool answered = false; ///< réponse envoyée : boutons éteints, during dit « Démarrage... »
 };
 
 /// Le contenu, sous l'en-tête (l'en-tête est une fenêtre de l'écran) : y de 41 au bas de l'écran

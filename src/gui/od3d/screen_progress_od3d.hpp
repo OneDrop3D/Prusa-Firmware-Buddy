@@ -36,11 +36,13 @@ protected:
 private:
     void enter_phase();
     void update_during(); ///< « Pendant : action · étape », depuis op_status (il suit la machine à 50 ms près)
+    void respond(Response response); ///< envoyée, et montrée tout de suite : boutons éteints, « Démarrage... »
 
     fsm::BaseData data;
     bool has_data = false;
     PhasesLoadUnload phase = PhasesLoadUnload::initial;
     uint8_t shown_serial = 0; ///< op_status::serial() de « Pendant : … » à l'écran
+    uint32_t answered_ms = 0; ///< quand la réponse est partie (model.answered)
     std::array<Response, 3> responses {};
     LoadErrorModel model;
 

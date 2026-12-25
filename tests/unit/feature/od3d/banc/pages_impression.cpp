@@ -320,6 +320,14 @@ LoadErrorModel example_error() {
     return m;
 }
 
+/// « Réessayer » vient d'être touché : le MMU n'a pas encore répondu
+LoadErrorModel example_error_answered() {
+    LoadErrorModel m = example_error();
+    ui::translate("Starting...").copyToRAM(m.during);
+    m.answered = true;
+    return m;
+}
+
 void error_page(ui::Canvas &c, const LoadErrorModel &m) {
     draw_load_error(c, m);
     ui::Chrome ch = chrome_of(ui::tr(N_("Filament")), ui::no_tab);
@@ -353,6 +361,7 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("en-tete-question", settings_page, example_settings(status_of(Kind::ask, "Chargement 2 \xC2\xB7 Poussez le filament"), 0));
     banc::page("en-tete-echec", settings_page, example_settings(status_of(Kind::failed, "\xC3\x89" "chec : Chargement 2 \xC2\xB7 Insertion"), ui::tag_status));
     banc::page("ecran-erreur", error_page, example_error());
+    banc::page("ecran-erreur-repondu", error_page, example_error_answered());
 }
 
 /// Les 3 LED de la barre, à un instant de chaque scène (feature/od3d/led_bar_math_od3d.hpp). Sur la machine, la lumière

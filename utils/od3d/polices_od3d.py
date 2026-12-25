@@ -39,7 +39,7 @@ class Role:
 
 ROLES = [
     Role("body", 17, 460, 0.97, 14, 3, 2, names=True),
-    Role("title", 19, 700, 0.97, 16, 4, 3),
+    Role("title", 19, 700, 0.97, 16, 4, 3, names=True),  # un nom court est écrit en gras
     Role("value", 22, 700, 0.97, 18, 4, 3),
     Role("hero", 47.5, 700, 1.0, 42, 11, chars="0123456789.%? -+,"),
 ]

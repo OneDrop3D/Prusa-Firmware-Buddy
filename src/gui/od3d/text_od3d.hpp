@@ -5,9 +5,11 @@
 
 #include "font_od3d.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <span>
 #include <string_view>
 
 namespace od3d::text {
@@ -65,17 +67,21 @@ constexpr int width(std::string_view s, FontRole role = style::font_body) {
 
 inline constexpr std::string_view dots = "..."; ///< « … » n'est pas dans la police
 
-/// Coupe s à max points, « ... » compris
-inline void ellipsize(char *s, int max, FontRole role = style::font_body) {
-    if (fit(s, max, role).whole) {
+/// Coupe s (un tampon, '\0' compris) à max points, « ... » compris
+inline void ellipsize(std::span<char> s, int max, FontRole role = style::font_body) {
+    if (fit(s.data(), max, role).whole) {
         return;
     }
     const int room = max - width(dots, role);
     if (room < 0) {
-        *s = '\0'; // rien ne tient
+        s[0] = '\0'; // rien ne tient
         return;
     }
-    strcpy(s + fit(s, room, role).bytes, dots.data());
+    size_t cut = std::min(fit(s.data(), room, role).bytes, s.size() - dots.size() - 1); // « ... » peut être plus long que ce qu'il remplace
+    while (cut && (uint8_t(s[cut]) & 0xC0) == 0x80) {
+        --cut; // jamais au milieu d'une lettre accentuée
+    }
+    strcpy(&s[cut], dots.data());
 }
 
 /// Minuscule d'une lettre de Latin-1 ou de Latin étendu-A (é, č, ł…), sur 2 octets comme sa capitale

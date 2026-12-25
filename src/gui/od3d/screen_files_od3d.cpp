@@ -578,7 +578,7 @@ void ScreenFiles::update_title() {
     }
     if (in_subfolder()) {
         title_text = folder_name;
-        text::ellipsize(title_text.data(), ui::why::notice_w - text::width(position.data()));
+        text::ellipsize(title_text, ui::why::notice_w - text::width(position.data()));
     } else {
         _("Files").copyToRAM(title_text);
         title_text.back() = '\0';

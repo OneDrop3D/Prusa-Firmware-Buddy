@@ -28,6 +28,7 @@
 #include <sha256.h>
 
 #include <common/mutable_path.hpp>
+#include <gui/od3d/thumb_store_od3d.hpp> // OneDrop3D
 
 using Path = MutablePath;
 
@@ -357,6 +358,7 @@ bool buddy::resources::bootstrap(const buddy::resources::Revision &revision) {
             return true;
         } else {
             log_info(Resources, "Bootstrap failed. Retrying in a moment...");
+            od3d::thumb_store::forget_all(); // OneDrop3D: the external flash may be full; the kept thumbnails come back on their own
             osDelay(1000);
         }
     }

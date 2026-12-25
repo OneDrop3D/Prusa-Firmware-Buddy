@@ -88,7 +88,7 @@ Les titres de section sont entre crochets.
 - **Matériel** (menu de Prusa) :
   - [Machine] tête d'impression en premier (diamètre et type de buse, chaussette), type et variante d'imprimante, courroies 1.5GT, joints de dilatation ;
   - [Options] matériel du MMU, mécanisme des volets, calibration précise de la prise d'origine, nettoyeur de buse, et le reste de ce que Prusa y met.
-- **Chambre** : [Air] filtration, **climat de la chambre** ([Recettes] recettes par matière ([Matières], [Mes filaments]), chambre par filament ; [Descente douce] état, palier, durée d'un palier, jusqu'à, démarrer) ; [Lumières et caméra] lumières (avec la luminosité et l'assombrissement de l'écran, et les animations de la barre sous l'écran), caméra.
+- **Chambre** : [Air] filtration, refroidir la pièce (ventilateurs de l'enceinte après l'impression, jusqu'à 45 °C), **climat de la chambre** ([Recettes] recettes par matière ([Matières], [Mes filaments]), chambre par filament ; [Descente douce] état, palier, durée d'un palier, jusqu'à, démarrer) ; [Lumières et caméra] lumières (avec la luminosité et l'assombrissement de l'écran, et les animations de la barre sous l'écran), caméra.
 - **Écran** :
   - [Apparence] thème, luminosité et atténuation de l'écran ;
   - [Utilisation] **mode veille** ([Quand] veille, délai ; [Ce qui s'endort] écran, lumière, chauffes et leur délai, moteurs, maintien de Z, ventilateurs ; [Maintenant] mettre en veille maintenant), fermeture auto des menus, toucher (PAGES-9, 20/12 : « Print Progress Screen » et « Sort Files » de Prusa retirés, nos écrans ne les lisent pas ; leurs valeurs restent enregistrées) ;

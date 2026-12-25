@@ -1,6 +1,7 @@
 // OneDrop3D : textes de l'interface G (titres des menus Prusa, coupe « ... »).
 #include <gui/od3d/text_od3d.hpp>
 
+#include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <string>
 
@@ -26,6 +27,14 @@ std::string cut(const char *s, int max) {
 }
 
 } // namespace
+
+TEST_CASE("coupe : « ... » ne déborde jamais du tampon") {
+    std::array<char, 24> buf {};
+    strcpy(buf.data(), "iiiiiiiiiiiiiiiiiiiiiiM"); // 23 lettres, la dernière plus large que « ... »
+    od3d::text::ellipsize(buf, od3d::text::width(buf.data()) - 1);
+    CHECK(strlen(buf.data()) <= 23);
+    CHECK(std::string_view(buf.data()).ends_with("..."));
+}
 
 TEST_CASE("titre : capitales Prusa → casse de la maquette") {
     CHECK(titled("RÉSEAU") == "Réseau");

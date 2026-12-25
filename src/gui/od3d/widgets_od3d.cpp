@@ -29,7 +29,6 @@
 #include <cstdio>
 #include <cstring>
 #include <display.hpp>
-#include <ili9488.hpp>
 #include <feature/od3d/mesh_memory_od3d.hpp>
 #include <feature/od3d/stylo_od3d.hpp>
 #include <feature/od3d/ui_sounds_od3d.hpp>
@@ -529,7 +528,7 @@ namespace chrome {
         static uint8_t screens = 0;
         const bool afresh = ++screens % 32 == 0;
         if (afresh) {
-            ili9488_forget_tiles();
+            ili9488_forget_tiles(); // style: rien n'est dessiné, le prochain dessin renverra tout
         }
         if (!handed || afresh) {
             forget_all();

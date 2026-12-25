@@ -53,6 +53,7 @@ protected:
     void on_dismiss() override;
 
 private:
+    StatusSheetModel read(); ///< la phase maintenant ; réponse envoyée : boutons éteints
     void show(const StatusSheetModel &next); ///< marque ce qui change, place les boutons
     /// La cible d'office : une étape, « Masquer » (on_cancel : « Annuler » s'il est actif) ; une question, sa première
     /// réponse qui n'est pas « Stop » (NAV-19 : un clic réflexe n'annule pas)
@@ -63,6 +64,7 @@ private:
     uint8_t serial; ///< op_status::serial() de ce qui est montré
     uint32_t spin_ms = 0;
     uint32_t asked_ms = 0; ///< la question est apparue à la place d'une étape
+    uint32_t answered_ms = 0; ///< réponse envoyée, Prusa n'est pas encore passé à la suite ; 0 : aucune
     ui::Zone zones[3];
 };
 

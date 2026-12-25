@@ -286,8 +286,16 @@ OperationSheet::OperationSheet(uint16_t phase, bool on_cancel)
     , phase(phase)
     , serial(op_status::serial())
     , zones { { this, status_sheet_button(0, 1), 0 }, { this, status_sheet_button(1, 2), 1 }, { this, status_sheet_button(2, 3), 2 } } {
-    show(asks(phase) ? question_model(phase, responses) : step_model(phase));
+    show(read());
     zones[default_button(on_cancel)].SetFocus();
+}
+
+StatusSheetModel OperationSheet::read() {
+    StatusSheetModel m = asks(phase) ? question_model(phase, responses) : step_model(phase);
+    if (answered_ms) {
+        m.enabled.fill(false);
+    }
+    return m;
 }
 
 uint8_t OperationSheet::default_button(bool on_cancel) const {
@@ -336,7 +344,7 @@ void OperationSheet::show(const StatusSheetModel &next) {
             zones[i].Show();
             zones[i].move(status_sheet_button(i, model.count));
         }
-        zones[i].enable(used && model.enabled[i], why); // éteinte, elle passe le focus à l'autre
+        zones[i].enable(used && (model.enabled[i] || answered_ms), why); // éteinte, elle passe le focus à l'autre ; répondu : le focus reste
         if (!used) {
             zones[i].Hide();
         }
@@ -347,8 +355,9 @@ void OperationSheet::set_phase(uint16_t next) {
     const bool was_step = model.busy;
     phase = next;
     responses = {};
+    answered_ms = 0;
     serial = op_status::serial();
-    show(asks(phase) ? question_model(phase, responses) : step_model(phase));
+    show(read());
     if (!model.busy) {
         asked_ms = ticks_ms();
         gesture::screen_epoch.changed(); // un toucher posé avant ne vise pas cette question (audit du 25/12, B14)
@@ -364,10 +373,12 @@ void OperationSheet::on_dismiss() {
 
 void OperationSheet::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     if (event == GUI_event_t::LOOP) {
-        if (op_status::serial() != serial) {
+        const bool unanswered = answered_ms && ticks_diff(ticks_ms(), answered_ms) >= 3000; // Prusa n'a pas bougé : les boutons se rallument
+        if (op_status::serial() != serial || unanswered) {
             // op_status suit la machine à 50 ms près : le nom de l'action, l'avancement, « Annulation... »
             serial = op_status::serial();
-            show(model.busy ? step_model(phase) : question_model(phase, responses));
+            answered_ms = unanswered ? 0 : answered_ms;
+            show(read());
         }
         if (const uint32_t now = ticks_ms(); model.busy && model.percent < 0 && ticks_diff(now, spin_ms) >= 100) {
             spin_ms = now;
@@ -383,7 +394,11 @@ void OperationSheet::windowEvent(window_t *sender, GUI_event_t event, void *para
         if (model.busy && tag == 0) {
             op_status::cancel(); // la feuille reste : « Annulation... » jusqu'à la fin
         } else if (!model.busy && tag < model.count && responses[tag] != Response::_none) {
-            op_status::respond(responses[tag]); // la feuille suit quand Prusa passe à la phase suivante
+            if (!answered_ms) {
+                op_status::respond(responses[tag]); // la feuille suit quand Prusa passe à la phase suivante
+                answered_ms = ticks_ms() | 1;
+                show(read()); // l'appui se voit
+            }
         } else {
             on_dismiss(); // « Masquer », « Fermer »
         }

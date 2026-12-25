@@ -212,6 +212,13 @@ PrintExample example_print_ask() {
     return e;
 }
 
+/// Une réponse vient d'être touchée : Prusa n'est pas encore passé à la suite
+PrintExample example_print_answered() {
+    PrintExample e = example_print_ask();
+    e.s.enabled = {};
+    return e;
+}
+
 /// 19/12 : la feuille de l'étape en cours, « Annuler » sous la molette ; l'avancement connu ou non
 PrintExample example_step(const char *step, int8_t percent, bool can_cancel) {
     PrintExample e = example_print();
@@ -348,6 +355,7 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("impression-mise-en-pause", print_page, example_print_pausing(), thumb);
     banc::page("impression-fin", print_page, example_print_done(), thumb);
     banc::page("impression-question", print_page, example_print_ask(), thumb);
+    banc::page("impression-question-repondue", print_page, example_print_answered(), thumb);
     banc::page("feuille-etape", print_page, example_step("Avance dans le MMU", -1, true), thumb);
     banc::page("feuille-etape-avancement", print_page, example_step("Mise en temp\xC3\xA9rature", 45, true), thumb);
     banc::page("feuille-etape-annulation", print_page, example_step("Annulation...", -1, false), thumb);

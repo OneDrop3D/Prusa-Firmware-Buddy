@@ -265,9 +265,9 @@ void draw_hit(ui::Canvas &c, const HitModel &m);
 struct PaModel {
     enum : uint8_t { tag_wins = tag_body, tag_pattern, tag_lines };
     ui::Chrome chrome {};
-    ui::ValueSpec value {}; ///< la bobine, son K et la confiance
-    bool measured = false; ///< faux : pas de K (éteint)
-    ui::Text alert {}; ///< dessous, « Avance à mesurer » ; un tampon vide : rien
+    ui::ValueSpec value {}; ///< la bobine, son K (ou « À mesurer ») et la confiance
+    bool lit = false; ///< faux : « Non mesuré », éteint
+    ui::Text alert {}; ///< dessous, « Avance trancheur » ; un tampon vide : rien
     std::array<ui::Text, 3> k {}; ///< les trois K de la courbe, dans l'ordre de lecture : bas, meilleur, haut
     uint8_t waves = 0; ///< bit i : la courbe du K i existe (sinon son carré est éteint)
     bool curve = false; ///< une courbe de force

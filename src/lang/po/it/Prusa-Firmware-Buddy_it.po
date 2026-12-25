@@ -10699,10 +10699,6 @@ msgid "Not measured"
 msgstr "Non misurato"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
-msgid "PA to measure"
-msgstr "PA da misur."
-
-#: src/gui/od3d/screen_pa_od3d.cpp
 msgid "No force curve yet"
 msgstr "Ancora nessuna curva"
 
@@ -18129,3 +18125,7 @@ msgid ""
 msgstr ""
 "LED del tema\n"
 "La barra sotto lo schermo ne prende i colori"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "To measure"
+msgstr "Da misurare"

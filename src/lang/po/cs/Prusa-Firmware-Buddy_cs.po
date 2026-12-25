@@ -10481,10 +10481,6 @@ msgid "Not measured"
 msgstr "Neměřeno"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
-msgid "PA to measure"
-msgstr "PA změřit"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
 msgid "No force curve yet"
 msgstr "Zatím bez křivky"
 
@@ -17869,3 +17865,7 @@ msgid ""
 msgstr ""
 "LED motivu\n"
 "Lišta pod displejem má jeho barvy"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "To measure"
+msgstr "Změřit"

@@ -403,8 +403,8 @@ Une horloge, une courbe (départ vif, arrivée douce), trois durées : `quick` 8
   l'action (`primary`, qui devient « Annuler » `outline` pendant la mesure), une autre action (`raised`), le repli (`outline` :
   « Valeur Prusa », « Oublier », « Fermer »). `foot.next` : la suite logique (« Appliquer ») ; active, elle prend `primary` et
   « Démarrer » passe en `raised`. Une note à ton : le verdict seul sur la 1re ligne, en couleur, puis `'\n'`, le chiffre et le
-  geste en texte doux. Pas encore mesuré : « Non mesuré » en toutes lettres (`unmeasured`), jamais « -- » ; un puits vide dit à quoi
-  sert la mesure (`well`). Une mesure longue : « 45 %, reste ~6 min » (`minutes_to_go()`, durée de `calib_registry`).
+  geste en texte doux. Pas encore mesuré : « Non mesuré » en toutes lettres, éteint (`unmeasured`) ; « -- » seulement dans un
+  tableau ou pour une lecture qui attend. Un puits vide dit à quoi sert la mesure (`well`). Une mesure longue : « 45 %, reste ~6 min » (`minutes_to_go()`, durée de `calib_registry`).
   Exemples : `draw_foot`, `draw_damping`.
 - **Guide** (stylo) : le schéma à gauche (4 parts sur 9) ; à droite l'icône, le titre et la consigne, au milieu de la hauteur ; pied
   `h_button_l`, « Arrêter » toujours à la même place, dans le troisième tiers ; sous lui le bandeau d'étapes, ou, hors d'un travail, le

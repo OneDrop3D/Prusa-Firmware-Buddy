@@ -361,9 +361,9 @@ using PaPage = Page<PaModel, draw_pa>;
 
 PaPage pa(const char *k, const char *sub, const char *alert, bool curve, bool sure, MeasureFoot f) {
     PaPage p { .m = { .chrome = chrome_of(say(N_("Slot %d \xC2\xB7 PA value"), 2), 2), .foot = f } };
-    const bool has = k[0] != '-';
-    p.m.measured = has;
-    p.m.value = { .label = ui::raw("PLA Prusament"), .value = ui::raw(k), .sub = ui::raw(sub), .big = true };
+    const bool has = *k;
+    p.m.lit = true;
+    p.m.value = { .label = ui::raw("PLA Prusament"), .value = has ? ui::raw(k) : ui::tr(N_("To measure")), .sub = ui::raw(sub), .tone = has ? Tone::neutral : Tone::warning, .big = true };
     p.m.alert = ui::tr(alert);
     p.m.curve = curve;
     p.m.k = { ui::raw("0.0200"), ui::raw(keep(std::string("K 0.0350 ") + say(N_("best value")))), ui::raw("0.0500") };
@@ -385,14 +385,13 @@ PaPage pa(const char *k, const char *sub, const char *alert, bool curve, bool su
 }
 
 void pas() {
-    const char *none = ""; // l'alerte le dit déjà
-    show("calib-pa", pa("--", none, N_("PA to measure"), false, false, foot(say(N_("Prints one test line per K at the bed front.")), pa_lines)));
-    show("calib-pa-mesure", pa("--", none, N_("PA to measure"), false, false, busy(say(N_("Line %d/%d: K = %s"), 3, 8, "0.0300"), pa_lines, 37)));
+    show("calib-pa", pa("", "", "", false, false, foot(say(N_("Prints one test line per K at the bed front.")), pa_lines)));
+    show("calib-pa-mesure", pa("", "", "", false, false, busy(say(N_("Line %d/%d: K = %s"), 3, 8, "0.0300"), pa_lines, 37)));
     show("calib-pa-fini", pa("0.0350", say(N_("Reliable: %d%%"), 87), "", true, true, foot(say(N_("%s\nK = %s. Curves on the USB drive."), say(N_("Good: used for the next prints.")), "0.0350"), pa_lines, Tone::ok)));
     show("calib-pa-inutilise", pa("0.0350", say(N_("Reliable: %d%%"), 87), "", true, true, foot(say(N_("%s\nK = %s. Curves on the USB drive."), say(N_("Good, but not used: Printer PA is off.")), "0.0350"), pa_lines, Tone::warning)));
     show("calib-pa-peu-sur", pa("0.0350", say(N_("Unsure: %d%%"), 41), N_("Slicer PA used"), true, false, foot(say(N_("%s\nK = %s. Curves on the USB drive."), say(N_("Unsure: not used. Pick a line.")), "0.0350"), pa_lines, Tone::warning)));
-    show("calib-pa-echec", pa("--", none, N_("PA to measure"), true, false, foot(say(N_("Unsure result (K = %s).\nPick the best line by eye."), "0.0610"), pa_lines, Tone::warning)));
-    show("calib-pa-perime", pa("--", say(N_("Other nozzle/type")), N_("PA to measure"), false, false, foot(say(N_("Nozzle or filament changed: measure again.")), pa_lines, Tone::warning)));
+    show("calib-pa-echec", pa("", "", "", true, false, foot(say(N_("Unsure result (K = %s).\nPick the best line by eye."), "0.0610"), pa_lines, Tone::warning)));
+    show("calib-pa-perime", pa("", say(N_("Other nozzle/type")), "", false, false, foot(say(N_("Nozzle or filament changed: measure again.")), pa_lines, Tone::warning)));
 
     PaLinesModel l { .chrome = chrome_of(say(N_("Slot %d \xC2\xB7 Best line"), 2), 2), .count = 15, .saved = 6 };
     l.help = ui::raw(keep(say(N_("Line 1 is at the front; count the ticks right of each line (long tick = 5). Pick the line with the most even width.")), pa_help_lines));

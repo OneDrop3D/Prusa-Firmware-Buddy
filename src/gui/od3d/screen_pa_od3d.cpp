@@ -275,22 +275,24 @@ ScreenPa::ScreenPa(uint8_t slot)
 
 void ScreenPa::show_values() {
     const pa::Record rec = pa::record(slot);
-    format_k(k_text.data(), k_text.size(), rec.k_e4);
-    model.measured = rec.has_k();
+    const bool to_measure = pa::needs_measure(slot); // jamais avec un K
+    if (rec.has_k()) {
+        format_k(k_text.data(), k_text.size(), rec.k_e4);
+    } else {
+        (to_measure ? _("To measure") : _("Not measured")).copyToRAM(k_text.data(), k_text.size());
+    }
+    model.value.tone = to_measure ? style::Tone::warning : style::Tone::neutral;
+    model.lit = rec.has_k() || to_measure;
     StringViewUtf8Parameters<4> params;
-    const bool to_measure = pa::needs_measure(slot);
     (rec.has_k() && rec.source == pa::Record::chosen ? _("Chosen by eye")
             : rec.has_k()                            ? (rec.applies() ? _("Reliable: %d%%") : _("Unsure: %d%%")).formatted(params, int(rec.confidence)) // CALIB-22 : 17 caractères
             : pa::stale(slot)                        ? _("Other nozzle/type") // audit du 22/12, n° 113 : mesuré, pour une autre
-            : to_measure                             ? string_view_utf8::MakeNULLSTR() // « Avance à mesurer », dessous, le dit
-                                                     : _("Not measured"))
+                                                     : string_view_utf8::MakeNULLSTR())
         .copyToRAM(sub_text.data(), sub_text.size());
     atelier::spool_name(spool_text, FilamentType::for_tool(VirtualToolIndex::from_raw(slot)));
     alert_text[0] = '\0';
     if (rec.has_k() && !rec.applies()) {
         _("Slicer PA used").copyToRAM(alert_text.data(), alert_text.size()); // M-10 : un K trop peu sûr compte comme mesuré, mais celui du trancheur sert
-    } else if (to_measure) {
-        _("PA to measure").copyToRAM(alert_text.data(), alert_text.size());
     }
 
     // La courbe de force et les trois K, dans l'ordre de lecture : bas, meilleur, haut

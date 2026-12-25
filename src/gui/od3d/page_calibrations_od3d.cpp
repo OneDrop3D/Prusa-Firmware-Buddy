@@ -303,7 +303,7 @@ void draw_pa(ui::Canvas &c, const PaModel &m) {
         ui::body(c, left, s);
         // Tout au milieu ensemble : la valeur sans la ligne de l'alerte, puis l'alerte juste dessous
         const Rect16 upper = layout::above(left, c.frame().chars(m.alert).empty() ? 0 : lh, 0);
-        const int16_t used = ui::value_lines(c, upper, m.value, m.measured ? s : unmeasured(c), true);
+        const int16_t used = ui::value_lines(c, upper, m.value, m.lit ? s : unmeasured(c), true);
         ui::label(c, layout::top(layout::below(sides(left), used, 0), lh), m.alert, style::font_body, style::warning);
     }
     ui::panel(c, pa_well(), { .look = ui::Look::well });

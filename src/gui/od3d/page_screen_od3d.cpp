@@ -144,7 +144,7 @@ void Targets::flush(Paint paint, const void *model, Rect16 keep_out, window_t *f
     Rect16 done;
     uint8_t kept = 0;
     drawing_ = true; // les fenêtres invalidées ici ne marquent rien : le dessin les repeint
-    const motion::Drawing moving(moves(), whole);
+    const motion::Drawing moving(moves(), whole && marked_); // une feuille arrive ici déjà peinte, sans marque
     forget_holes();
     for (uint8_t i = 0; i < marked_; ++i) {
         if (marks_[i].HasIntersection(keep_out)) {

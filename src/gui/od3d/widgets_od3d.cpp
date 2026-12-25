@@ -29,6 +29,7 @@
 #include <cstdio>
 #include <cstring>
 #include <display.hpp>
+#include <ili9488.hpp>
 #include <feature/od3d/mesh_memory_od3d.hpp>
 #include <feature/od3d/stylo_od3d.hpp>
 #include <feature/od3d/ui_sounds_od3d.hpp>
@@ -495,6 +496,10 @@ namespace chrome {
         }
     }
 
+    void drop(Slot slot) {
+        on_display[size_t(slot)] = 0;
+    }
+
     void forget_all() {
         on_display = {};
     }
@@ -520,7 +525,13 @@ namespace chrome {
     }
 
     void next_screen() {
-        if (!handed) {
+        // Un parasite sur le câble peut abîmer un point sans qu'on le sache : de temps en temps, tout repart
+        static uint8_t screens = 0;
+        const bool afresh = ++screens % 32 == 0;
+        if (afresh) {
+            ili9488_forget_tiles();
+        }
+        if (!handed || afresh) {
             forget_all();
         }
         handed = false;
@@ -1018,7 +1029,7 @@ ChromeView::ChromeView(window_t *parent, Rect16 rect, chrome::Slot slot, ui::Pai
 
 ChromeView::~ChromeView() {
     if (motion::forget(this)) {
-        chrome::forget(slot); // un mouvement est resté au milieu : l'écran suivant ne garde pas cette image
+        chrome::drop(slot); // un mouvement est resté au milieu : l'écran suivant ne garde pas cette image
     }
 }
 
@@ -1041,6 +1052,9 @@ void ChromeView::invalidate(Rect16 rect) {
         }
     }
     if (first_draw) {
+        if (IsHiddenBehindDialog()) {
+            chrome::forget(slot); // un dialogue la couvre avant son premier dessin : l'écran ne la montre plus
+        }
         window_t::invalidate(rect); // pas encore dessinée : elle l'est en entier, ou gardée (titre, réglages de l'écran)
         return;
     }

@@ -1,6 +1,7 @@
 #include "display_hw_checks.hpp"
 
 #include <display.hpp>
+#include <gui/od3d/widgets_od3d.hpp> // OneDrop3D
 #include <ScreenHandler.hpp>
 #include <option/has_touch.h>
 #include <device/peripherals.hpp>
@@ -27,6 +28,7 @@ static bool check_rate_limit(uint32_t now) {
 static void reinit_lcd_and_redraw() {
     display::complete_reinit();
     display::init();
+    od3d::chrome::forget_all(); // OneDrop3D : l'écran est noir, l'en-tête et les onglets aussi
     if (auto *screen = Screens::Access()->Get()) {
         screen->Invalidate();
     }

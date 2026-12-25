@@ -365,6 +365,25 @@ TEST_CASE("od3d banc : animations, au hasard") {
     }
 }
 
+TEST_CASE("od3d banc : animations, un geste de trop pendant qu'une lumière s'en va") {
+    banc::use_theme(theme::Id::classic);
+    Fresh t;
+    Page page;
+    page.model.chrome.focus = 0;
+    page.paint(true);
+    page.focus(1);
+    t.tick(page);
+    motion::finish(); // le geste suivant ne change rien : personne d'autre ne demande de dessin
+    t.tick(page, 5);
+    CHECK(t.image == still(page.model));
+
+    // Un dessin entier (une liste qui défile) montre l'état final : plus une ligne ne part ensuite, elle effacerait une valeur
+    page.focus(2);
+    t.tick(page);
+    page.paint(true);
+    CHECK(t.tick(page) == 0);
+}
+
 TEST_CASE("od3d banc : animations, la feuille monte sans un octet de plus") {
     banc::use_theme(theme::Id::classic);
     Fresh t;

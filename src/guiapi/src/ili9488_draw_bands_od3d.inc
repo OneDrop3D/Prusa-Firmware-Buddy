@@ -1,5 +1,9 @@
 // OneDrop3D : recopié tel quel dans ili9488.cpp, entre ili9488_draw_from_buffer() et ili9488_draw_qoi_ex(), par son
 // #include, à la même place. Il lit les variables static du pilote (tampon, drapeaux, tâche, SPI, tiles).
+void ili9488_forget_tiles() {
+    tiles.forget(0, 0, ILI9488_COLS - 1, ILI9488_ROWS - 1);
+}
+
 void ili9488_draw_bands(Rect16 rect, ili9488_band_fn fill, const void *ctx) {
     debug_assert(!ili9488_buff_borrowed && "Buffer lent to someone");
     debug_assert_correct_task();
@@ -23,14 +27,6 @@ void ili9488_draw_bands(Rect16 rect, ili9488_band_fn fill, const void *ctx) {
             sending = false;
         }
     };
-
-    // Un parasite sur le câble peut abîmer un point sans qu'on le sache : chaque page renvoie quelques lignes quoi qu'il
-    // arrive, à tour de rôle (toute la page en 30 changements), pour que le défaut ne reste pas
-    if (rect.Height() > ILI9488_ROWS / 2) {
-        static uint8_t turn = 0;
-        const int y = rect.Top() + turn++ % 30 * 8;
-        tiles.forget(rect.Left(), y, rect.Right(), y + 7);
-    }
 
     // Ce qui est déjà à l'écran n'est pas renvoyé (screen_tiles_od3d.hpp) : une bande part des premières aux dernières
     // colonnes qui changent. Tant qu'elles restent les mêmes d'une bande à la suivante, les bandes se suivent dans la même

@@ -179,6 +179,7 @@ namespace chrome {
 
     /// L'élément va être repeint, caché ou couvert : l'écran ne le montre plus de façon sûre
     void forget(Slot slot);
+    void drop(Slot slot); ///< la même chose pendant que son écran se ferme
     void forget_all();
 
     /// ScreenHandler, à chaque changement d'écran : avant la destruction de l'ancien (ses éléments fixes restent à l'écran

@@ -466,7 +466,7 @@ static void startup_new_manufacturer() {
 
 void ili9488_init(void) {
     displayCs.write(Pin::State::low);
-    tiles.forget(0, 0, ILI9488_COLS - 1, ILI9488_ROWS - 1); // OneDrop3D : un écran réinitialisé ne montre plus rien de connu
+    ili9488_forget_tiles(); // OneDrop3D : un écran réinitialisé ne montre plus rien de connu
     ili9488_task_handle = osThreadGetId();
     debug_assert_correct_task();
     if (ili9488_flg & ILI9488_FLG_SAFE) {

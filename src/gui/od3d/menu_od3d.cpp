@@ -14,6 +14,7 @@
 #include <iterator>
 #include <optional>
 #include <span>
+#include <gui/menu_item/menu_item_toggle_switch.hpp>
 #include <i_window_menu_item.hpp>
 #include <img_resources.hpp>
 #include <language_eeprom.hpp>
@@ -75,9 +76,10 @@ namespace {
     ValueText *taken = nullptr; ///< pendant print_value() seulement
 
     void take_text(Rect16 rc, const string_view_utf8 &text, Color fg) {
-        if (taken->count == taken->pieces.size()) {
-            return;
+        if (text.isNULLSTR() || taken->count == taken->pieces.size()) {
+            return; // sans texte : une pastille de couleur, que l'élément a déjà peinte
         }
+        taken->rect += rc; // le reste de la place (pastille, flèche) n'est pas à nous
         taken->fg = taken->count ? taken->fg : fg; // le nombre d'abord : son unité prend sa couleur
         ValueText::Piece &p = taken->pieces[taken->count++];
         text.copyToRAM(p.chars.data(), p.chars.size());
@@ -106,6 +108,13 @@ namespace {
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpmf-conversions"
         static inline const ItemAccess::Print print = ItemAccess::Print(&SwitchAccess::printExtension);
+#pragma GCC diagnostic pop
+    };
+
+    struct TristateAccess : MenuItemToggleSwitch {
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wpmf-conversions"
+        static inline const ItemAccess::Print print = ItemAccess::Print(&TristateAccess::printExtension);
 #pragma GCC diagnostic pop
     };
 
@@ -140,8 +149,9 @@ namespace {
         const int16_t label_x = row.Left() + style::pad + style::icon_tile + style::pad; // comme ui::row
         const Rect16 content(label_x, row.Top() + style::ring, row.Left() + row.Width() - style::pad - label_x, row.Height() - 2 * style::ring);
         Rect16 ext = ItemAccess::extension_rect(item, content);
-        if (ext.Width() > style::toggle_w) { // un texte, mesuré par Prusa dans sa police : quelques-uns sont plus larges dans la nôtre (« 100 % »)
-            const int16_t more = ext.Width() / 8 + style::gap_s;
+        if (ext.Width() > 0 && accessory_of(item) == ui::Accessory::none && ItemAccess::print_of(item) != TristateAccess::print) {
+            // Un texte, mesuré par Prusa dans sa police (9 points par lettre) : plus large dans la nôtre (« 0 », « 45 °C », « 100 % »)
+            const int16_t more = ext.Width() / 8 + style::gap;
             ext = Rect16(int16_t(ext.Left() - more), ext.Top(), uint16_t(ext.Width() + more), ext.Height());
         }
         const int16_t min_left = content.Left() + 8 * style::char_w(style::font_body);
@@ -163,13 +173,14 @@ namespace {
         // les dessine comme non ciblées (la valeur en cours d'édition garde la sienne)
         AutoRestore unfocus(window_menu_item_private::focused_menu_item, static_cast<IWindowMenuItem *>(nullptr), !item.is_edited());
         const Color fg = item.IsEnabled() ? style::text_muted : style::text_faint;
-        ValueText value { .rect = rect, .fg = fg, .bg = bg };
+        ValueText value { .rect = Rect16(), .fg = fg, .bg = bg };
         taken = &value;
         render_text_hook = take_text;
         ItemAccess::print_extension(item, rect, fg, bg);
         render_text_hook = nullptr;
         if (value.count) {
-            ui::render(rect, paint_value, &value, ui::screen_sink);
+            value.rect = value.rect.Intersection(rect);
+            ui::render(value.rect, paint_value, &value, ui::screen_sink);
         }
     }
 

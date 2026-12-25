@@ -21,6 +21,7 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <utility>
 
 namespace od3d::motion {
 
@@ -108,6 +109,7 @@ namespace detail {
         bool whole = false; ///< le dessin en cours est entier
         bool crowded = false; ///< une valeur a été oubliée faute de place : une coche neuve n'est plus sûre d'être neuve
         bool on = false; ///< les animations sont permises
+        bool owed = false; ///< finish() a coupé une lumière au milieu : ses dernières lignes restent à envoyer
     };
     inline Engine engine;
 
@@ -152,6 +154,11 @@ public:
             for (detail::Move &m : detail::engine.moves) {
                 if (m.owner.who == owner.who && m.what != What::marker) {
                     m = {};
+                }
+            }
+            for (detail::Fade &f : detail::engine.fades) {
+                if (f.owner.who == owner.who) {
+                    f = {}; // ses lignes effaceraient une valeur peinte à part (liste)
                 }
             }
             detail::engine.crowded = false;
@@ -301,6 +308,7 @@ inline void finish() {
     }
     for (detail::Fade &f : detail::engine.fades) {
         if (f.due) {
+            detail::engine.owed = detail::engine.owed || f.due < comb;
             f.due = comb;
         }
     }
@@ -309,8 +317,8 @@ inline void finish() {
 /// À chaque tour de l'interface, hors d'un dessin. Vrai : une image est due (à dessiner tout de suite)
 inline bool step(uint32_t now) {
     detail::Engine &e = detail::engine;
-    bool drew = false;
-    if (detail::Turn &t = e.turn; t.way && !t.spool.IsEmpty() && now - t.last >= turn_ms) {
+    bool drew = std::exchange(e.owed, false);
+    if (detail::Turn &t = e.turn; e.on && t.way && !t.spool.IsEmpty() && now - t.last >= turn_ms) {
         t.last = now;
         t.step = uint8_t((t.step + turn_steps + t.way) % turn_steps);
         detail::mark(t.owner, t.spool);

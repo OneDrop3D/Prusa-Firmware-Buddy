@@ -336,12 +336,13 @@ TEST_CASE("od3d carreaux: la même page ne renvoie rien, un envoi refusé est re
         }
     }
 
-    // Un point abîmé par un parasite ne reste pas : 30 affichages de la même page le remplacent
+    // Un point abîmé par un parasite : la même page ne le voit pas, l'oubli de chrome::next_screen() le remplace
     const std::vector<uint8_t> good = p.px;
     p.px[(150 * 480 + 200) * 3] ^= 0xFC;
-    for (int k = 0; k < 30; ++k) {
-        show(39 % pages.size());
-    }
+    show(39 % pages.size());
+    CHECK(p.px != good);
+    ili9488_forget_tiles();
+    show(39 % pages.size());
     CHECK(p.px == good);
 }
 

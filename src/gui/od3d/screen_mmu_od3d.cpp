@@ -138,12 +138,16 @@ namespace {
         return !ready ? ui::why::mmu : fits ? ui::why::other : N_("Not the same\nmaterial");
     }
 
-    /// Relit les cartes : celle qui change est repeinte, sa cible suit (inactive : elle passe le focus)
-    template <size_t N>
-    void update_cards(ui::PageScreen &screen, ShelfModel &m, ui::Zone (&zones)[N], bool pick) {
+    /// La bobine de l'opération en cours tourne, puis s'arrête, aussi pendant qu'une fiche est ouverte
+    void turn_spool(ui::PageScreen &screen, const ShelfModel &m, bool pick) {
         const op_status::Sample &op = op_status::now();
         const bool turns = op.active && op.slot < m.tools;
         motion::turn(screen.moves(), turns ? shelf::slot(pick, m.tools, op.slot) : Rect16(), turns ? motion::spool_way(op.phase) : 0);
+    }
+
+    /// Relit les cartes : celle qui change est repeinte, sa cible suit (inactive : elle passe le focus)
+    template <size_t N>
+    void update_cards(ui::PageScreen &screen, ShelfModel &m, ui::Zone (&zones)[N], bool pick) {
         const bool ready = mmu_ready();
         for (uint8_t i = 0; i < m.tools; ++i) {
             const bool fits = !pick || pick_fits(i);
@@ -226,6 +230,7 @@ void ScreenMMU::enable_shortcut(uint8_t i, bool on, const char *reason) {
 }
 
 void ScreenMMU::update() {
+    turn_spool(*this, model, false);
     if (GetFirstDialog()) {
         return; // la fiche est ouverte : ne pas lui prendre le focus
     }
@@ -344,9 +349,12 @@ void ScreenSlotPick::windowEvent(window_t *sender, GUI_event_t event, void *para
         }
         return;
     }
-    if (event == GUI_event_t::LOOP && !GetFirstDialog()) { // sous la question, le focus reste à la question
-        update_cards(*this, model, zones, true);
-        keep_focus(*this);
+    if (event == GUI_event_t::LOOP) {
+        turn_spool(*this, model, true);
+        if (!GetFirstDialog()) { // sous la question, le focus reste à la question
+            update_cards(*this, model, zones, true);
+            keep_focus(*this);
+        }
     }
     ui::PageScreen::windowEvent(sender, event, param);
 }

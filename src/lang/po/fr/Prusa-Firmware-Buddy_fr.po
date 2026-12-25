@@ -1193,7 +1193,7 @@ msgstr "Tout modifier"
 
 #: src/gui/MItem_filament.hpp:26
 msgid "Change Filament"
-msgstr "Changer le Filament"
+msgstr "Changer le filament"
 
 #: src/gui/screen/print/frame_tool_mapping.cpp:1035
 msgid "Change Filaments"
@@ -3242,7 +3242,7 @@ msgstr "Échec d'écriture"
 
 #: src/gui/MItem_print.cpp:194
 msgid "Flow Factor"
-msgstr "Facteur de Débit"
+msgstr "Débit"
 
 #: src/gui/MItem_print.hpp:119
 msgid "Flow Factors"
@@ -3749,7 +3749,7 @@ msgstr "Plateau Chauffant"
 
 #: src/gui/MItem_print.hpp:61
 msgid "Heatbed Temperature"
-msgstr "Température du Plateau Chauffant"
+msgstr "Température du plateau"
 
 #: tmp_error_headers/error_list.hpp:555
 #, c-format
@@ -5729,7 +5729,7 @@ msgstr "Température de la buse"
 #: src/gui/screen/filament/screen_filament_detail.cpp:117
 #: src/gui/MItem_print.cpp:43
 msgid "Nozzle Temperature"
-msgstr "Température de la Buse"
+msgstr "Température de la buse"
 
 #. Multi-tool: additional submenu to set target temp for all tools, not just the active one.
 #: src/gui/screen_menu_temperature_and_fans.hpp:34
@@ -6612,7 +6612,7 @@ msgstr "Écran de progression"
 
 #: src/gui/MItem_print.hpp:93
 msgid "Print Speed"
-msgstr "Vitesse d'Impression"
+msgstr "Vitesse à la main"
 
 #: src/gui/screen_menu_statistics.cpp:201
 msgid "Print Statistics"

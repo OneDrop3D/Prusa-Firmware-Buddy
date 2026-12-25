@@ -5,6 +5,7 @@
 #include <buddy/phase_stepping_opts.h>
 
 #include <array>
+#include <bit>
 #include <numbers>
 #include <cstdint>
 
@@ -58,19 +59,13 @@ int phase_stepping::cos_lut(int x, int range) {
 }
 
 int phase_stepping::normalize_sin_phase(int phase) {
-    phase = phase % SIN_PERIOD;
-    if (phase < 0) {
-        phase += SIN_PERIOD;
-    }
-    return phase;
+    static_assert(std::has_single_bit(unsigned(SIN_PERIOD))); // OneDrop3D: same result as a modulo, negative phases included
+    return phase & (SIN_PERIOD - 1);
 }
 
 int phase_stepping::normalize_motor_phase(int phase) {
-    phase = phase % MOTOR_PERIOD;
-    if (phase < 0) {
-        phase += MOTOR_PERIOD;
-    }
-    return phase;
+    static_assert(std::has_single_bit(unsigned(MOTOR_PERIOD))); // OneDrop3D: same result as a modulo, negative phases included
+    return phase & (MOTOR_PERIOD - 1);
 }
 
 void CorrectedCurrentLut::clear() {

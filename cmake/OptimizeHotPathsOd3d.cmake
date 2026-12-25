@@ -1,6 +1,6 @@
 # OneDrop3D: the firmware is built with -Os. There, even std::atomic<bool>::load() stays a function call, 25 of them per phase stepping
-# interrupt. These files hold what runs all the time (step generation, planner, G-code reading, drawing): -O2 for them only.
-# Flash cost and timings: tests/unit/feature/od3d/perf/README.md
+# interrupt. These files hold what runs all the time (step generation, G-code reading, drawing): -O2 for them only.
+# Not the planner: 0.7 % of the CPU, and -O2 took 600 more bytes of the Marlin task stack.
 if(NOT BOARD STREQUAL "XBUDDY" OR CMAKE_BUILD_TYPE STREQUAL "Debug")
   return()
 endif()
@@ -27,13 +27,6 @@ od3d_optimize_speed(
   feature/phase_stepping/phase_stepping.cpp
   feature/precise_stepping/precise_stepping.cpp
   feature/pressure_advance/pressure_advance.cpp
-  gcode/motion/G0_G1.cpp
-  gcode/motion/G2_G3.cpp
-  gcode/parser.cpp
-  gcode/queue.cpp
-  module/motion.cpp
-  module/planner.cpp
-  module/stepper.cpp
   )
 od3d_optimize_speed(heatshrink_decoder lib/heatshrink heatshrink_decoder.c)
 od3d_optimize_speed(

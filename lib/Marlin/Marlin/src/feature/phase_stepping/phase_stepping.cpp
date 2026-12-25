@@ -968,7 +968,8 @@ int phase_stepping::logical_ustep(AxisEnum axis) {
 }
 
 FORCE_OFAST void phase_stepping::axis_position(const AxisState &axis_state, uint32_t move_epoch, float &out_speed, float &out_position) {
-    float epoch = move_epoch / static_cast<float>(TICK_FREQ);
+    static constexpr float tick_duration = 1.f / TICK_FREQ; // OneDrop3D: a division costs 14 cycles, 40 000 times per second
+    float epoch = move_epoch * tick_duration;
     const MoveTarget &trg = axis_state.current_target;
     out_speed = trg.start_v + 2.f * trg.half_accel * epoch;
     out_position = trg.initial_pos + trg.start_v * epoch + trg.half_accel * epoch * epoch;

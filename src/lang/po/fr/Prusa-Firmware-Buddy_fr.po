@@ -12564,7 +12564,7 @@ msgstr "Pilotes F1"
 
 #: src/gui/od3d/theme_table_od3d.inc
 msgid "Team France"
-msgstr "Équipes de France"
+msgstr "Équipe de France"
 
 #: src/gui/od3d/theme_table_od3d.inc
 msgid "Football"
@@ -17469,10 +17469,6 @@ msgstr "Supprimer le thème"
 msgid "Keep the theme"
 msgstr "Garder le thème"
 
-#: src/gui/od3d/screen_themes_od3d.cpp
-msgid "The bar below the screen takes its colors"
-msgstr "La barre sous l'écran prend ses couleurs"
-
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
 "Start the measurement?\n"
@@ -17756,3 +17752,11 @@ msgstr "Essai court"
 #, c-format
 msgid "Slot %d · Min. temp"
 msgstr "Empl. %d · Temp. mini"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid ""
+"Theme LEDs\n"
+"The bar below the screen takes its colors"
+msgstr ""
+"LED du thème\n"
+"La barre sous l'écran prend ses couleurs"

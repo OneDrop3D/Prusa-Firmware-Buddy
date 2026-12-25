@@ -242,18 +242,18 @@ void add(Choice &e, ThemesModel::Tile tile, std::optional<theme::Id> id, Color s
     e.previews.push_back(p);
 }
 
-void add_tool(Choice &e, const img::Resource *icon, ui::Text title, ui::Text subtitle, Tone tone = Tone::neutral) {
-    e.model.tiles[e.model.count++] = { .kind = ThemesModel::Tile::Kind::tool, .icon = icon, .title = title, .subtitle = subtitle, .tone = tone };
+void add_tool(Choice &e, const img::Resource *icon, ui::Text title, ui::Text subtitle) {
+    e.model.tiles[e.model.count++] = { .kind = ThemesModel::Tile::Kind::tool, .icon = icon, .title = title, .subtitle = subtitle };
 }
 
-/// Le plus long mot d'un titre, tel qu'il est montré (traduit), comme l'écran le compte
-int16_t word_w(const ui::Text &t) {
+/// La place d'un titre, tel qu'il est montré (traduit), comme l'écran la compte
+int16_t word_w(const ui::Text &t, bool whole) {
     std::array<char, 64> text {};
     if (t.kind == ui::Text::Kind::msgid) {
         ui::translate(t.chars).copyToRAM(text.data(), text.size());
-        return themes_word_w(text.data());
+        return themes_word_w(text.data(), whole);
     }
-    return themes_word_w(t.chars ? t.chars : "");
+    return themes_word_w(t.chars ? t.chars : "", whole);
 }
 
 /// Les cases d'aperçu, une fois toutes les tuiles posées (la grille dépend de leur nombre)
@@ -261,8 +261,8 @@ Choice finish(Choice e, uint8_t focus) {
     e.model.word_w = 0;
     for (uint8_t i = 0; i < e.model.count; ++i) {
         if (e.model.tiles[i].kind != ThemesModel::Tile::Kind::tool) {
-            const int16_t least = e.model.tiles[i].kind == ThemesModel::Tile::Kind::category ? ThemesModel::count_w : int16_t(0);
-            e.model.word_w = std::max({ e.model.word_w, least, word_w(e.model.tiles[i].title) });
+            const bool whole = e.model.tiles[i].kind == ThemesModel::Tile::Kind::category && themes_grid(e.model.count).cols == 2;
+            e.model.word_w = std::max({ e.model.word_w, word_w(e.model.tiles[i].title, whole), word_w(e.model.tiles[i].subtitle, whole) });
         }
     }
     size_t k = 0;
@@ -281,8 +281,9 @@ ui::Chrome choice_chrome(ui::Text title) {
     return ch;
 }
 
-/// Les catégories : 5 des nôtres, importer, LED (7 tuiles, grille serrée de 3 × 3)
-Choice example_categories() {
+/// Les catégories : 5 des nôtres, importer, LED (7 tuiles, grille de 2 × 4)
+/// mine : deux catégories à lui en plus (9 tuiles, 3 × 3 : importer et LED dans des cases étroites)
+Choice example_categories(bool mine = false) {
     using K = ThemesModel::Tile::Kind;
     Choice e { .model = { .chrome = choice_chrome(ui::tr(N_("Theme"))) } };
     add(e, { .kind = K::category, .title = ui::tr(N_("Classic")), .subtitle = ui::raw("1 th\xC3\xA8me") }, std::nullopt, style::classic.screen, style::classic.surface, style::classic.accent);
@@ -290,12 +291,16 @@ Choice example_categories() {
     add(e, { .kind = K::category, .title = ui::tr(N_("F1 teams")), .subtitle = ui::raw("Ferrari"), .current = true }, theme::Id::ferrari);
     add(e, { .kind = K::category, .title = ui::tr(N_("F1 drivers")), .subtitle = ui::raw("7 th\xC3\xA8mes") }, theme::Id::schumacher);
     add(e, { .kind = K::category, .title = ui::tr(N_("Team France")), .subtitle = ui::raw("2 th\xC3\xA8mes") }, theme::Id::france_football);
+    if (mine) {
+        add(e, { .kind = K::category, .title = ui::tr(N_("My themes")), .subtitle = ui::raw("3 th\xC3\xA8mes") }, std::nullopt, Color::from_raw(0x2A2233), Color::from_raw(0x3E3447), Color::from_raw(0xFFB38A)); // style: couleurs d'un thème personnel d'exemple
+        add(e, { .kind = K::category, .title = ui::raw("Saisons"), .subtitle = ui::raw("4 th\xC3\xA8mes") }, std::nullopt, Color::from_raw(0x101A14), Color::from_raw(0x22302A), Color::from_raw(0x7CFC9A)); // style: couleurs d'un thème personnel d'exemple
+    }
     add_tool(e, &img::transfer_icon_16x16, ui::tr(N_("Import from USB")), ui::raw("OD3D_THEMES"));
-    e.model.tiles[e.model.count++] = { .kind = ThemesModel::Tile::Kind::tool, .title = ui::tr(N_("Theme LEDs")), .subtitle = ui::tr(N_("The bar below the screen takes its colors")), .accessory = ui::Accessory::toggle_on };
+    e.model.tiles[e.model.count++] = { .kind = ThemesModel::Tile::Kind::tool, .title = mine ? ui::tr(N_("Theme LEDs")) : ui::tr(N_("Theme LEDs\nThe bar below the screen takes its colors")), .accessory = ui::Accessory::toggle_on };
     return finish(std::move(e), 2);
 }
 
-/// Les thèmes d'une catégorie (12 écuries : 3 × 4 ; 7 pilotes : 3 × 3 ; 6 ambiances : 3 × 2 ; 2 équipes : rangées)
+/// Les thèmes d'une catégorie (12 écuries : 3 × 4 ; 7 pilotes : 2 × 4 ; 6 ambiances : 3 × 2 ; 2 équipes : rangées)
 Choice example_list(const char *title, theme::Category category, theme::Id current) {
     Choice e { .model = { .chrome = choice_chrome(ui::tr(title)) } };
     std::array<theme::Id, size_t(theme::Id::count)> ids;
@@ -316,7 +321,7 @@ Choice example_import() {
     add(e, { .kind = K::theme, .title = ui::raw("Circuit"), .current = true }, std::nullopt, Color::from_raw(0x101A14), Color::from_raw(0x22302A), Color::from_raw(0x7CFC9A)); // style: couleurs d'un thème personnel d'exemple
     add(e, { .kind = K::theme, .title = ui::raw("ancien.od3t"), .dimmed = true }, std::nullopt, Color::from_raw(0x1B1C1E), Color::from_raw(0x26282B), Color::from_raw(0x6B6F75)); // style: couleurs d'un fichier refusé
     add(e, { .kind = K::theme, .title = ui::raw("Mon atelier") }, std::nullopt, Color::from_raw(0x1E1A14), Color::from_raw(0x332C22), Color::from_raw(0xF2C14E)); // style: couleurs d'un thème personnel d'exemple
-    add_tool(e, &img::transfer_icon_16x16, ui::tr(N_("Import all")), ui::raw("4 fichiers"));
+    add_tool(e, &img::transfer_icon_16x16, ui::tr(N_("Import all")), ui::raw("OD3D_THEMES"));
     return finish(std::move(e), 4);
 }
 
@@ -335,6 +340,8 @@ TEST_CASE("od3d banc: theme choice (T109)") {
     banc::use_theme(theme::Id::classic); // les vignettes se lisent dans tiles.art
     const Choice categories = example_categories();
     banc::page("themes-categories", choice_page, categories, thumbs(categories));
+    const Choice mine = example_categories(true);
+    banc::page("themes-categories-a-lui", choice_page, mine, thumbs(mine));
     const Choice teams = example_list(N_("F1 teams"), theme::Category::teams, theme::Id::ferrari);
     banc::page("themes-ecuries", choice_page, teams, thumbs(teams));
     const Choice drivers = example_list(N_("F1 drivers"), theme::Category::drivers, theme::Id::schumacher);

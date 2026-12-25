@@ -170,6 +170,8 @@ namespace {
         { "liste-6-lignes", "Climat de la chambre", "38 points par ligne : à 42, une liste de 6 lignes défilerait pour une seule" },
         { "liste-6-lignes", "Recettes par matière", "la même ligne" },
         { "prechauffage", ", 39}", "39 points par ligne : à 42, une liste de 7 lignes défilerait pour une seule" },
+        { "themes-", "surface de 20 × 20", "la coche du thème en place, sur le coin de son image" },
+        { "themes-", "\t«  »\tcentre", "la même coche" },
     };
 
     /// Les familles de pages pas encore reprises au rythme commun : leurs défauts sont listés, sans échec. Qui reprend une

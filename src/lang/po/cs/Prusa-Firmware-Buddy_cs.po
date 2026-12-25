@@ -17579,10 +17579,6 @@ msgstr "Smazat motiv"
 msgid "Keep the theme"
 msgstr "Nechat motiv"
 
-#: src/gui/od3d/screen_themes_od3d.cpp
-msgid "The bar below the screen takes its colors"
-msgstr "Lišta pod displejem má jeho barvy"
-
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
 "Start the measurement?\n"
@@ -17865,3 +17861,11 @@ msgstr "Kratší test"
 #, c-format
 msgid "Slot %d · Min. temp"
 msgstr "Slot %d · Min. tepl."
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid ""
+"Theme LEDs\n"
+"The bar below the screen takes its colors"
+msgstr ""
+"LED motivu\n"
+"Lišta pod displejem má jeho barvy"

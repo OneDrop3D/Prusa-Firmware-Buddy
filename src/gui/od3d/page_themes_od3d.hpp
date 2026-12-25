@@ -1,17 +1,15 @@
 /// @file
 /// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.13, fiche T109) : le choix du thème en page. Les catégories
 /// (Réglages › Écran › Thème), puis les thèmes d'une catégorie, en tuiles qui remplissent la page : leur grille dépend de
-/// leur nombre (1 × 2, 2 × 2, 3 × 2, 3 × 3, 3 × 4 ; seule sur sa rangée, la dernière prend toute la largeur).
+/// leur nombre (1 × 2, 2 × 2, 3 × 2, 2 × 4, 3 × 3, 3 × 4) ; la dernière va jusqu'au bout de sa rangée.
 ///
 /// Une tuile de thème ou de catégorie a une case d'aperçu où l'écran pose une fenêtre directe : la vignette de la scène
 /// (tiles.art, ou celle du fichier d'un thème personnel), ou les couleurs du thème quand il n'en a pas ; la coche du thème
 /// en place est peinte dessus. Où est cette case, selon la place :
-/// - rangée pleine largeur (1 ou 2 tuiles, la dernière seule) : à gauche, toute la vignette (réduite si la rangée est
-///   basse), le texte à droite ;
-/// - grille large (2 rangées) : en haut, le nom dessous ;
-/// - grille serrée (3 ou 4 rangées, retour du 08/12 : « fins bandeaux ») : à gauche sur toute la hauteur, le nom à droite,
-///   sur deux lignes s'il le faut (10 caractères par ligne : « Schumacher », « Verstappen »).
-/// Les outils (importer depuis la clé, tout importer, LED du thème) sont des tuiles d'icône (ui::tile).
+/// - tuile haute et pas plus large que la vignette (themes_stacked) : en haut, le nom au milieu dessous ;
+/// - sinon à gauche, sur toute la hauteur, le texte à droite ; dans une tuile basse, le nom d'un thème sur deux lignes s'il le
+///   faut (« Michael / Schumacher »).
+/// Les outils sont des tuiles d'icône (importer : ui::tile) ou une ligne à interrupteur (LED du thème : ui::row).
 #pragma once
 
 #include "layout_od3d.hpp"
@@ -35,12 +33,11 @@ struct ThemesModel {
         enum class Kind : uint8_t {
             theme, ///< un thème (ou un fichier de la clé) : aperçu, nom, trait de son accent
             category, ///< une catégorie : aperçu du thème qu'on y trouve, nom, nombre de thèmes ou thème actuel
-            tool, ///< importer, tout importer, LED : titre (deux lignes s'il le faut), puis l'icône et le sous-titre
+            tool, ///< importer, tout importer (icône, titre, sous-titre) ; LED (« Titre\nExplication » et l'interrupteur)
         };
         Kind kind = Kind::theme;
         const img::Resource *icon = nullptr; ///< outil
         ui::Text title {}, subtitle {};
-        style::Tone tone = style::Tone::neutral; ///< sous-titre d'un outil (warning : à faire)
         Color accent {}; ///< l'accent du thème montré (une donnée du thème, pas un jeton de la palette en place)
         /// Le thème en place (ou importé à l'instant), la catégorie qui le contient : aspect selected (contour de l'accent ;
         /// une coche sur l'aperçu d'un thème). Pas de texte de l'accent : il n'atteint pas 4,5:1 sur une tuile ciblée
@@ -53,10 +50,7 @@ struct ThemesModel {
     ui::Chrome chrome {}; ///< chrome.focus : la tuile ciblée (son numéro)
     std::array<Tile, max_tiles> tiles {};
     uint8_t count = 0;
-    int16_t word_w = max_word_w; ///< largeur du plus long mot des noms (grille serrée : la place du texte)
-
-    static constexpr int16_t max_word_w = text::width("Schumacher"); ///< le plus large des noms
-    static constexpr int16_t count_w = text::width("12 th\xC3\xA8mes"); ///< « 12 thèmes » sous le nom d'une catégorie : sa ligne tient en entier (TEST-4)
+    int16_t word_w = 0; ///< la place du texte à côté de l'aperçu, la même dans toute la page (themes_word_w)
 };
 
 /// Grille de n tuiles
@@ -64,79 +58,68 @@ struct ThemesGrid {
     uint8_t cols, rows;
 };
 constexpr ThemesGrid themes_grid(uint8_t n) {
-    return n <= 2 ? ThemesGrid { 1, 2 } : n <= 4 ? ThemesGrid { 2, 2 } : n <= 6 ? ThemesGrid { 3, 2 } : n <= 9 ? ThemesGrid { 3, 3 } : ThemesGrid { 3, 4 };
+    return n <= 2 ? ThemesGrid { 1, 2 } : n <= 4 ? ThemesGrid { 2, 2 } : n <= 6 ? ThemesGrid { 3, 2 } : n <= 8 ? ThemesGrid { 2, 4 } : n <= 9 ? ThemesGrid { 3, 3 } : ThemesGrid { 3, 4 };
 }
 
-/// Corps de la tuile i sur n (une tuile au-delà : à la place de la première) ; seule sur sa rangée, la dernière prend
-/// toute la largeur
+/// Corps de la tuile i sur n (une tuile au-delà : à la place de la première), à gap_s les unes des autres comme les Réglages ; la
+/// dernière va jusqu'au bout de sa rangée
 constexpr Rect16 themes_tile(uint8_t i, uint8_t n) {
     const ThemesGrid g = themes_grid(n);
     const uint8_t at = i < n ? i : 0;
-    const Rect16 r = layout::cell(style::page, g.cols, g.rows, at);
-    if (g.cols > 1 && at + 1 == n && at % g.cols == 0) {
-        return layout::join(r, layout::cell(style::page, g.cols, g.rows, at + g.cols - 1));
-    }
-    return r;
+    const Rect16 r = layout::cell(style::page, g.cols, g.rows, at, style::gap_s);
+    return at + 1 == n ? layout::join(r, layout::cell(style::page, g.cols, g.rows, uint8_t(at / g.cols * g.cols + g.cols - 1), style::gap_s)) : r;
 }
 
-enum class ThemesPlace : uint8_t { row, wide, dense };
-
-constexpr ThemesPlace themes_place(Rect16 body) {
-    return body.Width() > 2 * theme_tile_w ? ThemesPlace::row : body.Height() >= 2 * style::h_tile ? ThemesPlace::wide
-                                                                                                      : ThemesPlace::dense;
+/// Une tuile basse : le nom en petit, sur deux lignes au plus
+constexpr bool themes_low(Rect16 body) {
+    return body.Height() < 2 * style::h_tile;
+}
+/// L'aperçu au-dessus du nom (sinon à sa gauche)
+constexpr bool themes_stacked(Rect16 body) {
+    return !themes_low(body) && body.Width() <= theme_tile_w + 2 * style::pad_s;
 }
 
-/// Largeur du plus long mot d'un texte, bornée à ThemesModel::max_word_w (un mot plus long finit par « ... »)
-constexpr int16_t themes_word_w(std::string_view utf8) {
+/// La place que demande un nom à côté de l'aperçu : son plus long mot, ou lui entier (whole : une catégorie dans la grille de
+/// 2 × 4, où son nombre de thèmes prend la 2e ligne)
+constexpr int16_t themes_word_w(std::string_view utf8, bool whole = false) {
     int longest = 0;
     for (size_t at = 0; at < utf8.size();) {
-        const size_t end = std::min(utf8.find_first_of(" \n", at), utf8.size());
+        const size_t end = whole ? utf8.size() : std::min(utf8.find_first_of(" \n", at), utf8.size());
         longest = std::max(longest, text::width(utf8.substr(at, end - at)));
         at = end + 1;
     }
-    return int16_t(std::min<int>(longest, ThemesModel::max_word_w));
+    return int16_t(longest);
 }
 static_assert(themes_word_w("Kimi R\xC3\xA4ikk\xC3\xB6nen") == text::width("R\xC3\xA4ikk\xC3\xB6nen"));
 
-/// Hauteur du texte sous l'aperçu d'une grille large : un titre et une ligne
+/// Hauteur du texte sous l'aperçu d'une tuile haute : un titre et une ligne
 inline constexpr int16_t themes_text_h = style::line_h(style::font_title) + style::line_h(style::font_body);
 
-/// Case d'aperçu d'une tuile de thème ou de catégorie (la fenêtre directe de l'écran s'y pose). En grille serrée, le texte
-/// garde la place du plus long mot des noms de la page (word_w, mesuré par l'écran), l'aperçu prend le reste (au moins un quart)
+/// Case d'aperçu d'une tuile de thème ou de catégorie (la fenêtre directe de l'écran s'y pose). À côté du texte : toute la
+/// vignette, ou ce que le texte (word_w) lui laisse, au moins un quart de la tuile
 constexpr Rect16 themes_preview(Rect16 body, int16_t word_w) {
     const Rect16 inner = layout::inset(body, style::gap_s);
-    switch (themes_place(body)) {
-    case ThemesPlace::row: { // toute la vignette, réduite si la rangée est basse (la dernière tuile d'une grille de 3 × 3)
-        const int16_t w = std::min<int16_t>(theme_tile_w, inner.Height() * theme_tile_w / theme_tile_h);
-        return layout::centered(layout::left(inner, w), w, std::min<int16_t>(theme_tile_h, inner.Height()));
-    }
-    case ThemesPlace::wide:
+    if (themes_stacked(body)) {
         return layout::top(inner, inner.Height() - themes_text_h - style::gap_s);
-    case ThemesPlace::dense:
-        break;
     }
-    return layout::left(inner, std::max<int16_t>(inner.Width() / 4, inner.Width() - word_w - style::gap_s));
+    const int16_t h = std::min<int16_t>(theme_tile_h, inner.Height()), edge = int16_t((body.Height() - h) / 2);
+    const int16_t room = std::max<int16_t>(body.Width() - edge - style::pad_s - word_w - style::pad, body.Width() / 4);
+    const int16_t w = std::min<int16_t>(room, h * theme_tile_w / theme_tile_h);
+    return Rect16(int16_t(body.Left() + edge), int16_t(body.Top() + edge), uint16_t(w - w % style::gap_s), uint16_t(h)); // la même largeur dans une rangée plus haute d'un point
 }
 
-/// Où va le texte d'une tuile à aperçu
+/// Où va le texte d'une tuile à aperçu : dessous, au milieu ; ou à droite
 constexpr Rect16 themes_text(Rect16 body, int16_t word_w) {
-    const Rect16 inner = layout::inset(body, style::gap_s);
     const Rect16 preview = themes_preview(body, word_w);
-    switch (themes_place(body)) {
-    case ThemesPlace::row:
-        return layout::after(inner, preview.Right() + 1 - inner.Left(), style::pad);
-    case ThemesPlace::wide:
-        return layout::below(inner, preview.Height(), style::gap_s);
-    case ThemesPlace::dense:
-        break;
-    }
-    return layout::after(inner, preview.Width(), style::gap_s);
+    const int16_t right = int16_t(body.Left() + body.Width()), bottom = int16_t(body.Top() + body.Height());
+    return themes_stacked(body) ? Rect16::fromLTRB(int16_t(body.Left() + style::pad_min), int16_t(preview.Top() + preview.Height()), int16_t(right - style::pad_min), bottom)
+                                : Rect16::fromLTRB(int16_t(preview.Left() + preview.Width() + (themes_low(body) ? style::pad_s : style::pad)), body.Top(), int16_t(right - style::pad), bottom);
 }
 
 // ---- La vignette (fenêtre directe de l'écran, et le banc d'images) ----
 
 /// Le point de la vignette montré en (x, y) (absolus) de la case r : la vignette réduite juste assez pour couvrir la case
-/// (jamais agrandie), centrée ; hors d'elle (case plus grande, rangée pleine largeur) : x = -1, les couleurs du thème
+/// (jamais agrandie), centrée ; hors d'elle (case plus grande) : x = -1, les couleurs du thème
 struct ThemesSource {
     int16_t x, y;
 };

@@ -17839,10 +17839,6 @@ msgstr "Elimina il tema"
 msgid "Keep the theme"
 msgstr "Tieni il tema"
 
-#: src/gui/od3d/screen_themes_od3d.cpp
-msgid "The bar below the screen takes its colors"
-msgstr "La barra sotto lo schermo ne prende i colori"
-
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
 "Start the measurement?\n"
@@ -18125,3 +18121,11 @@ msgstr "Prova breve"
 #, c-format
 msgid "Slot %d · Min. temp"
 msgstr "Slot %d · T. minima"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid ""
+"Theme LEDs\n"
+"The bar below the screen takes its colors"
+msgstr ""
+"LED del tema\n"
+"La barra sotto lo schermo ne prende i colori"

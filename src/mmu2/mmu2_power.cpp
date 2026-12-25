@@ -5,6 +5,7 @@
 #if not HAS_MMU2_OVER_UART()
     #include <puppies/xbuddy_extension.hpp>
     #include <freertos/timing.hpp>
+    #include <feature/filament_sensor/filament_sensors_handler.hpp>
 #endif
 
 #if HAS_MMU2()
@@ -37,6 +38,9 @@ void reset() {
     #else
 void power_on() {
     buddy::puppies::xbuddy_extension.set_mmu_power(true);
+    // OneDrop3D (audit du 25/12) : arrêté, le MMU coupe son capteur de filament, et seule cette demande le remet en route. Après
+    // « Redémarrer le MMU », il n'y avait plus ni fin de bobine ni relais jusqu'au redémarrage de l'imprimante
+    FSensors_instance().request_enable_state_update();
 }
 
 void power_off() {

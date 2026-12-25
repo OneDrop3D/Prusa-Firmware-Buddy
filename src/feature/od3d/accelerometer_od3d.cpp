@@ -43,7 +43,7 @@ bool move_to(float x, float y, [[maybe_unused]] float speed) {
 }
 
 float measure_height() {
-    return std::max(current_position.z, std::min(std::max(Z_SIZE / 2.f, planner.max_printed_z + 5.f), soft_endstop.max.z - 1.f));
+    return std::max(current_position.z, std::min(std::max(Z_SIZE / 2.f, planner.max_printed_z + 5.f), mapi::max_park_z(current_position.z)));
 }
 
 bool head_available() {

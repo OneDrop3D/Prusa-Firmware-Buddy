@@ -70,7 +70,7 @@ namespace {
         if (goes_on()) {
             // Comme G29 : position absolue ; après un choc, M2030 est refait, sans revenir d'abord où il était
             crash_s.set_gcode_replay_flags(Crash_s::RECOVER_AXIS_STATE);
-            do_blocking_move_to(x, y, z, MMM_TO_MMS(speed_mm_min));
+            do_blocking_move_to(x, y, z, MMM_TO_MMS(speed_mm_min), Segmented::yes); // porte ouverte : arrêt entre deux pas (audit du 25/12, B4)
         }
     }
 

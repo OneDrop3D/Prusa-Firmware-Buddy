@@ -15,6 +15,7 @@
 #include <Marlin/src/gcode/calibrate/M958.hpp> // maybe_calibrate_and_get_accelerometer_sample_period
 #include <Marlin/src/gcode/gcode.h>
 #include <Marlin/src/Marlin.h>
+#include <mapi/parking.hpp>
 #include <Marlin/src/module/motion.h>
 #include <Marlin/src/module/planner.h>
 #include <Marlin/src/module/temperature.h>
@@ -72,7 +73,7 @@ namespace {
         }
         // IMP-208 : mi-hauteur comme les autres mesures (une pièce restée sur le plateau après un redémarrage, où
         // max_printed_z repart de 0) ; le portique ne dépend pas de Z
-        const float z_floor = std::min(std::max({ min_z, float(Z_SIZE) / 2.f, planner.max_printed_z + above_print }), soft_endstop.max.z - 1.f);
+        const float z_floor = std::min(std::max({ min_z, float(Z_SIZE) / 2.f, planner.max_printed_z + above_print }), mapi::max_park_z(current_position.z)); // la fin de la course perd des pas
         if (current_position.z < z_floor) {
             do_blocking_move_to_z(z_floor, travel_speed_z);
         }

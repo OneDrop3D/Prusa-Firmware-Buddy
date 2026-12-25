@@ -22,6 +22,7 @@
 #include <Marlin/src/feature/input_shaper/input_shaper_config.hpp>
 #include <Marlin/src/gcode/calibrate/M958.hpp>
 #include <Marlin/src/Marlin.h>
+#include <mapi/parking.hpp>
 #include <Marlin/src/module/motion.h>
 #include <Marlin/src/module/planner.h>
 #include <Marlin/src/module/temperature.h>
@@ -144,7 +145,7 @@ namespace {
         if (must_stop() || axes_need_homing()) {
             return false;
         }
-        const float z = std::min(std::max({ min_z, float(Z_SIZE) / 2.f, planner.max_printed_z + above_print }), soft_endstop.max.z - 1.f);
+        const float z = std::min(std::max({ min_z, float(Z_SIZE) / 2.f, planner.max_printed_z + above_print }), mapi::max_park_z(current_position.z)); // la fin de la course perd des pas
         if (current_position.z < z) {
             do_blocking_move_to_z(z, travel_speed_z);
         }

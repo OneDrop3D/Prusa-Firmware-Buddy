@@ -14,7 +14,11 @@
 #include "marlin_server.hpp"
 
 #include <option/has_auto_retract.h>
+#include <option/has_power_panic.h>
 #include <bsod/bsod.h>
+#if HAS_POWER_PANIC()
+    #include <common/power_panic.hpp>
+#endif
 #if HAS_AUTO_RETRACT()
     #include <feature/auto_retract/auto_retract.hpp>
 #endif
@@ -195,7 +199,11 @@ void safe_delay_keep_alive(uint16_t t) {
     const uint32_t start = millis();
     do {
         idle(true);
-    } while (millis() - start < t);
+    } while (millis() - start < t
+#if HAS_POWER_PANIC()
+        && !power_panic::ac_fault_triggered // coupure de courant : la sauvegarde n'attend pas la fin du délai
+#endif
+    );
 }
 
 void Enable_E0() {

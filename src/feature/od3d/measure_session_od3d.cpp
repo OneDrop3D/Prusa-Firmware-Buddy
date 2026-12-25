@@ -27,6 +27,7 @@
 #include <timing.h>
 #include <tool/hotend/hotend.hpp>
 #include <tool_index.hpp>
+#include <feature/safety_timer/safety_timer.hpp>
 #include <option/has_crash_detection.h>
 #include <option/has_emergency_stop.h>
 #if HAS_EMERGENCY_STOP()
@@ -355,6 +356,7 @@ Result Session::heat_bed(int16_t bed, int16_t nozzle_probe) {
     }
     // Encore chaud de l'impression d'avant (ASA à 110 °C, mesure à 60) : enceinte fermée, il redescend bien moins vite (audit du 25/12, B5)
     const bool cooling = thermalManager.degBed() > float(bed) + 2.f;
+    buddy::SafetyTimerBlocker keep_heating; // comme M190 : au bout de 30 min, Prusa coupait la buse avec une alerte
     const uint32_t start = ticks_ms();
     std::optional<uint32_t> inside_since;
     while (true) {

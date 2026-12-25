@@ -128,6 +128,7 @@ private:
     /// En descendant : première page, première carte (pas d'argument par défaut « = {} » : GCC refuse les valeurs d'office de
     /// Place tant que la classe qui la contient n'est pas complète)
     void change_dir() { change_dir(Place {}); }
+    void cards_changed(); ///< les cartes d'un autre dossier viennent d'être posées : un second appui ne les ouvre pas
     bool in_subfolder() const;
 
     int cards_of(int entries) const;
@@ -161,7 +162,7 @@ private:
     bool ready_logged = false; ///< metric « ready » envoyée pour cette page
     uint32_t step_ms = 0; ///< cran de molette pas encore à l'écran (metric « step »), 0 sans
     uint32_t last_input_ms = 0; ///< dernière molette, clic ou toucher
-    uint32_t changed_ms = 0; ///< dernier changement de dossier
+    uint32_t changed_ms = 0; ///< dernières cartes d'un autre dossier posées
     uint32_t shown_ms = 0; ///< page affichée (metric « ready »)
 
     // Doigt posé sur la grille

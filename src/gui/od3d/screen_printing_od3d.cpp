@@ -626,7 +626,6 @@ void ScreenPrinting::update_buttons() {
         changed |= assign(model.stop_on, true);
         changed |= assign(model.stop_danger, false);
         break;
-    case PrintState::pausing:
     case PrintState::resuming:
     case PrintState::aborting:
         changed |= assign(model.stop, ui::tr(N_("Stop print")));
@@ -969,7 +968,6 @@ void ScreenPrinting::on_stop() {
     case PrintState::printed:
         marlin_client::print_exit();
         return;
-    case PrintState::pausing:
     case PrintState::resuming:
         return;
     default:

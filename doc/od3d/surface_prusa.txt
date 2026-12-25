@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 291 fichiers, +4852 -834 lignes, 1155 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 288 fichiers, +4848 -834 lignes, 1151 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 5	0	2	CMakeLists.txt
@@ -150,7 +150,6 @@
 12	0	7	src/gui/res/COREONE_INDX_used_imgs.txt
 10	0	5	src/gui/res/COREONE_used_imgs.txt
 5	2	2	src/gui/screen/initial/screen_crash_dump.cpp
-2	0	2	src/gui/screen/initial/screen_hotend_type_changed.cpp
 23	9	11	src/gui/screen/print/frame_tool_mapping.cpp
 1	1	1	src/gui/screen/print/frame_tool_mapping.hpp
 3	1	2	src/gui/screen/screen_cancel_objects.cpp
@@ -178,7 +177,6 @@
 31	11	12	src/gui/screen_menu.hpp
 1	5	2	src/gui/screen_menu_control.cpp
 13	0	3	src/gui/screen_menu_control.hpp
-2	0	2	src/gui/screen_menu_experimental_settings.cpp
 8	0	3	src/gui/screen_menu_filament_sensors.cpp
 3	9	2	src/gui/screen_menu_hardware.cpp
 25	1	9	src/gui/screen_menu_hardware.hpp
@@ -254,8 +252,7 @@
 3	1	3	src/module/gui/font_data/font.py
 4	0	1	src/module/gui/font_data/include/font_data/font_data.hpp
 2	0	1	src/persistent_stores/CMakeLists.txt
-4	0	1	src/persistent_stores/journal/concepts.hpp
-7	1	2	src/persistent_stores/journal/store_item.hpp
+11	1	3	src/persistent_stores/journal/store_item.hpp
 7	1	2	src/persistent_stores/journal/store_item_array.hpp
 3	0	2	src/persistent_stores/store_instances/config_store/migrations.hpp
 17	0	1	src/persistent_stores/store_instances/config_store/store_definition.cpp

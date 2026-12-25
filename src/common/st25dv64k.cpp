@@ -284,6 +284,9 @@ void try_fix_if_needed(const i2c::Result &result) {
         result = user_read_bytes_without_lock(cmd, address, pdata, size);
         st25dv64k_unlock();
         try_fix_if_needed(result);
+        if (result != i2c::Result::ok) {
+            st25dv64k_delay(BLOCK_DELAY); // OneDrop3D: the chip does not answer while a phone on the NFC antenna talks to it (5 ms)
+        }
     }
 
     return result;

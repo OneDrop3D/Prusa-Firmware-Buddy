@@ -974,16 +974,26 @@ void io_expander_read_loop() {
 /// OneDrop3D : loop() exécute une commande de la file
 static bool in_command = false;
 
-static void cycle() {
+/// outer : appelé par loop() ; sinon par idle()
+static void cycle(bool outer = false) {
     // OneDrop3D : loop() passe ici deux fois par ligne du fichier (38 800 cycles sur 56 500). Entre deux commandes, une fois par milliseconde
-    // suffit, tant que l'état n'a pas changé et que la file a de quoi avancer. Pendant une commande (chauffe, MMU, pause), à chaque appel.
+    // suffit, tant que l'état n'a pas changé. Pendant une commande (chauffe, MMU, pause) et une coupure de courant, à chaque appel.
+    // En impression : tant que la file a de quoi avancer. Ailleurs, un passage de idle() ne remplace pas celui de loop() : départ, pause et
+    // fin n'avancent que là, et les deux horloges de 1 ms, en phase, auraient pu sauter toujours celui de loop().
     {
         static uint32_t last_ms = 0;
         static State last_state = State::Idle;
+        static bool last_outer = false;
         const uint32_t now_ms = ticks_ms();
-        if (!in_command && now_ms == last_ms && server.print_state == last_state && (queue.length || !is_printing_state(last_state))) {
+        const bool same = now_ms == last_ms && server.print_state == last_state;
+        if (same && !in_command && (last_state == State::Printing ? queue.length > 0 : !outer || last_outer)
+#if HAS_POWER_PANIC()
+            && !power_panic::ac_fault_triggered
+#endif
+        ) {
             return;
         }
+        last_outer = outer || (same && last_outer);
         last_ms = now_ms;
         last_state = server.print_state;
     }
@@ -1418,7 +1428,7 @@ void loop() {
         server.flags &= ~MARLIN_SFLG_STOPPED;
     }
 
-    cycle();
+    cycle(true);
 
 #if HAS_INDX()
     // Don't open the nozzle mismatch dialog if another FSM (e.g. calibration) is already active
@@ -1827,6 +1837,11 @@ void print_abort(void) {
         break;
 
     case State::Pausing_WaitIdle: // OneDrop3D (audit du 22/12, n° 13)
+        if (in_command) { // une erreur de ventilateur met en pause au milieu d'une commande : rien n'est garé, et un changement de bobine bloqué ne finirait pas (B6)
+            server.print_state = State::Aborting_Begin;
+            break;
+        }
+        [[fallthrough]];
     case State::Pausing_ParkHead:
     case State::Resuming_Begin:
     case State::Resuming_ExecutingGCodeInterrupt:

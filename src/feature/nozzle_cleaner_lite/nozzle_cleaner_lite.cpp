@@ -20,6 +20,10 @@
 #include <tool/hotend/hotend.hpp>
 #include <Marlin/src/feature/pressure_advance/pressure_advance_config.hpp>
 #include "loadcell.hpp"
+#include <option/has_emergency_stop.h>
+#if HAS_EMERGENCY_STOP()
+    #include <feature/emergency_stop/emergency_stop.hpp> // OneDrop3D
+#endif
 #include <feature/print_status_message/print_status_message_guard.hpp>
 #include <logging/log.hpp>
 #include <raii/scope_guard.hpp>
@@ -134,6 +138,15 @@ namespace {
     }
 
     void move_to_machine_pos_z(float z, feedRate_t fr_mm_s) {
+#if HAS_EMERGENCY_STOP()
+        // OneDrop3D: in small steps, the door is checked between two of them. Opened during a single long move, the printer
+        // took it for a power failure and restarted
+        const auto from = current_machine_position();
+        const int steps = std::max(1, int(std::ceil(std::fabs(z - from.z) / buddy::EmergencyStop::max_segment_z_mm)));
+        for (int i = 1; i < steps && !planner.draining(); ++i) {
+            line_to_machine_pos(from.with_z(from.z + (z - from.z) * i / steps), fr_mm_s);
+        }
+#endif
         line_to_machine_pos(current_machine_position().with_z(z), fr_mm_s);
         planner.synchronize();
     }

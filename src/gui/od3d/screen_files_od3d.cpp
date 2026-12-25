@@ -1,5 +1,6 @@
 /// @file
 #include "screen_files_od3d.hpp"
+#include "gesture_od3d.hpp"
 #include "accelerometer_guide_od3d.hpp" // accelerometer_off_nozzle
 #include "file_list_od3d.hpp"
 #include "screen_printing_od3d.hpp"
@@ -403,8 +404,11 @@ bool ScreenFiles::show_aim() {
         if (page_at(aim.first)) {
             const bool focus = model.wait != Wait::none && ticks_diff(last_input_ms, shown_ms) < 0; // sans geste pendant l'attente
             first = std::exchange(aim.first, -1);
-            model.wait = Wait::none;
+            const bool opened = std::exchange(model.wait, Wait::none) != Wait::none;
             fill();
+            if (opened) {
+                cards_changed();
+            }
             if (focus && tiles[aim.tile].IsEnabled()) {
                 tiles[aim.tile].SetFocus();
             }
@@ -544,7 +548,6 @@ void ScreenFiles::scroll_to(int new_first) {
 }
 
 void ScreenFiles::change_dir(Place at) {
-    changed_ms = ticks_ms();
     first = at.first;
     aim.first = -1;
     load(); // first ramené dans le dossier relu
@@ -553,6 +556,12 @@ void ScreenFiles::change_dir(Place at) {
     if (t.IsEnabled()) {
         t.SetFocus();
     }
+    cards_changed();
+}
+
+void ScreenFiles::cards_changed() {
+    changed_ms = ticks_ms();
+    gesture::screen_epoch.changed(); // un doigt posé avant ne vise pas ces cartes
 }
 
 void ScreenFiles::update_title() {
@@ -913,7 +922,7 @@ void ScreenFiles::windowEvent(window_t *sender, GUI_event_t event, void *param) 
     case GUI_event_t::CHILD_CLICK:
         // Une carte touchée ou cliquée : son fichier ou son dossier
         if (const size_t tag = reinterpret_cast<uintptr_t>(param); tag < tiles_count) {
-            if (ticks_diff(ticks_ms(), changed_ms) >= 400) { // double appui : le second visait la carte d'avant (audit du 25/12, B15)
+            if (ticks_ms() - changed_ms >= 400) { // double appui : le second visait la carte d'avant (audit du 25/12, B15)
                 open(tiles[tag]);
             }
             return;

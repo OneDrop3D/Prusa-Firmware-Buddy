@@ -90,11 +90,6 @@ inline std::optional<Mode> shown(uint16_t speed_percent) {
     return w >= 0 && size_t(w) < percents.size() ? std::optional(Mode(w)) : current(speed_percent);
 }
 
-/// Mode suivant, dans l'ordre de Mode (« Avant l'impression » : un toucher sur « Vitesse »), Ultra → Silencieux
-constexpr Mode next(Mode m) {
-    return Mode((std::to_underlying(m) + 1) % percents.size());
-}
-
 /// « Avant l'impression » (08/12, « on doit pouvoir changer les modes de vitesse ») : le mode choisi vaut pour la seule
 /// impression demandée juste après, comme le choix « Maillage » (mesh_memory::PrintChoice) ; les autres départs
 /// (PrusaLink, Connect, réimpression) gardent les 100 % de Prusa

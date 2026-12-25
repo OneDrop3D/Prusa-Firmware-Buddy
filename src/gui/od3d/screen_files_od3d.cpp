@@ -938,7 +938,7 @@ void ScreenFiles::windowEvent(window_t *sender, GUI_event_t event, void *param) 
 std::array<char, filename_defs::path_buffer_size> ScreenPreview::path {};
 
 namespace {
-    /// Libellés des modes (mêmes textes que Paramètres › Vitesse), dont seule la 1re ligne s'affiche ici
+    /// Libellés des modes (mêmes textes que Paramètres › Vitesse), dont seule la 1re ligne s'affiche sur la case
     constexpr std::array<const char *, speed_mode::percents.size()> speed_labels {
         N_("Quiet\n80%, quieter fans"),
         N_("Careful\n100%, cleaner walls"),
@@ -973,6 +973,21 @@ namespace {
         };
         if (const auto result = dialog_menu_virtual::execute(config); result && *result > 0 && !marlin_client::is_printing()) { // partie par le réseau sous la liste
             plate::set_current(plate::id_of(uint8_t(*result - 1)));
+        }
+    }
+
+    /// Le mode de vitesse de cette impression, dans la même liste que pendant l'impression
+    void choose_speed() {
+        const dialog_menu_virtual::Config config {
+            .title = _("Speed"),
+            .item_count = int(speed_labels.size()),
+            .focused_item = int(speed_choice),
+            .setup_f = [](int index, dialog_menu_virtual::ItemVariant &variant) {
+                variant.emplace<dialog_menu_virtual::MenuItem>().SetLabel(_(speed_labels[index]));
+            },
+        };
+        if (const auto result = dialog_menu_virtual::execute(config)) {
+            speed_choice = speed_mode::Mode(*result);
         }
     }
 
@@ -1478,7 +1493,7 @@ void ScreenPreview::click(uint8_t tag) {
     }
     switch (tag) {
     case PreviewModel::tag_speed:
-        speed_choice = speed_mode::next(speed_choice);
+        choose_speed();
         break;
     case PreviewModel::tag_plate: {
         const plate::Id before = plate::current();

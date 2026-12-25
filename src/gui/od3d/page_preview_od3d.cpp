@@ -70,7 +70,7 @@ namespace {
         const ui::Skin s = ui::skin(spec.look, st, c.ground());
         ui::body(c, r, s);
         const int16_t value_bottom = r.Top() + ui::value_lines(c, r, spec, s);
-        const int16_t right = r.Left() + r.Width() - style::pad;
+        const int16_t right = r.Left() + r.Width() - 2 * style::pad - ui::accessory_w(spec.accessory);
         const int16_t label_top = value_bottom - style::line_h(style::font_title) - style::line_h(style::font_body);
         ui::label(c, Rect16::fromLTRB(r.Left() + style::pad, label_top, right, label_top + style::line_h(style::font_body)), aside, style::font_body, s.fg_soft, Align_t::RightCenter());
     }
@@ -147,7 +147,7 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
     }
 
     // Les options de cette impression
-    option(c, preview::option(0), { .label = ui::tr(N_("Speed")), .value = m.speed }, ui::state(m.chrome.focus, P::tag_speed), m.speed_percent);
+    option(c, preview::option(0), { .label = ui::tr(N_("Speed")), .value = m.speed, .accessory = ui::Accessory::chevron }, ui::state(m.chrome.focus, P::tag_speed), m.speed_percent);
     ui::value(c, preview::option(1), { .label = ui::tr(N_("Build plate")), .value = m.plate, .accessory = ui::Accessory::chevron }, ui::state(m.chrome.focus, P::tag_plate, m.can_plate));
     // Les titres des mêmes réglages dans Réglages › Impression : seule leur 1re ligne s'affiche
     toggle(c, preview::option(2), ui::tr(N_("Bed heat soak\nOff: faster, uneven 1st layer")), m.bed_soak, ui::state(m.chrome.focus, P::tag_bed));

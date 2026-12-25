@@ -873,7 +873,7 @@ int16_t percent(Canvas &c, Rect16 r, int value) {
     };
     const int16_t w = width_of(write(value), style::font_body); // sa place est celle de la valeur d'arrivée, pas de celle qui défile
     if (const Rect16 at = layout::right(r, w); c.touches(at)) {
-        c.text(at, write(motion::follow(motion::What::number, layout::right(r, 5 * cw(style::font_body)), value, motion::slow).now()), style::font_body, style::text_strong, Align_t::RightCenter());
+        c.text(at, write(motion::follow(motion::What::number, layout::right(r, width_of(std::string_view("100 %"), style::font_body)), value, motion::slow).now()), style::font_body, style::text_strong, Align_t::RightCenter());
     }
     return w;
 }

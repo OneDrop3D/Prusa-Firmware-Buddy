@@ -32,8 +32,6 @@ float move_raise_z(float delta);
 
 void planner_abort_queued_moves();
 void planner_synchronize();
-/// OneDrop3D : le mouvement en file part tout de suite, sans les 200 ms que la file vide attend pour en grouper d'autres
-void planner_start_moving();
 
 struct UnloadDistanceDetector {
     UnloadDistanceDetector();

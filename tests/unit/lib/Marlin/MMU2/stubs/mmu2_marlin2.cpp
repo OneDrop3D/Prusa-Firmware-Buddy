@@ -54,8 +54,6 @@ float stepper_get_machine_position_E_mm() {
 UnloadDistanceDetector::UnloadDistanceDetector() {}
 void UnloadDistanceDetector::operator()() {}
 
-void planner_start_moving() {}
-
 void planner_synchronize_hook([[maybe_unused]] UnloadDistanceDetector &udd) {
 }
 

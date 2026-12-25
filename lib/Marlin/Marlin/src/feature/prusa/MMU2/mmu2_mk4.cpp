@@ -551,7 +551,6 @@ bool MMU2::FeedWithEStallDetection() {
     }
 
     extruder_move(compensatedFeedDistance, feedRate);
-    planner_start_moving();
     while (planner_any_moves()) {
         if (emsd.DetectedRaw()) {
             planner_abort_queued_moves(); // stop instantly
@@ -1677,7 +1676,6 @@ bool MMU2::OnMMUProgressMsgChanged(ProgressCode pc) {
         // GCode is not affected, it does it's own G92 E0 after the MMU toolchange
         marlin_resetE();
         extruder_move(maximumAllowedExtruderMove, logic.PulleySlowFeedRate()); // start the extuder
-        planner_start_moving(); // OneDrop3D : sans lui, les roues restaient arrêtées 200 ms, soit 10 mm d'avance du MMU
         loadFilamentStarted = true;
         break;
     case ProgressCode::DisengagingIdler: // only happens after the fsensor triggered correctly -> safe to kill the E-moves

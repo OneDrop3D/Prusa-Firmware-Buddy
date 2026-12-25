@@ -68,10 +68,6 @@ void planner_synchronize() {
     planner.synchronize();
 }
 
-void planner_start_moving() {
-    planner.start_moving();
-}
-
 UnloadDistanceDetector::UnloadDistanceDetector() {
     fs = WhereIsFilament();
     unlFSOff = stepper_get_machine_position_E_mm();

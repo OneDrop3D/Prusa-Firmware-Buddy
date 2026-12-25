@@ -16,6 +16,7 @@
 #include "menu_items_od3d.hpp"
 #include "text_od3d.hpp"
 #include "thumb_prep_od3d.hpp"
+#include "value_editor_od3d.hpp"
 
 #include <algorithm>
 #include <array>
@@ -24,6 +25,8 @@
 #include <common/gcode/gcode_info_scan.hpp>
 #include <common/marlin_server_shared.h>
 #include <common/marlin_vars.hpp>
+#include <common/sheet.hpp> // Z_OFFSET_MIN, Z_OFFSET_MAX
+#include <config_store/store_c_api.h> // get_steps_per_unit_z
 #include <cstdio>
 #include <cstring>
 #include <ctime>
@@ -42,7 +45,6 @@
 #include <i18n.h>
 #include <IDialog.hpp>
 #include <img_resources.hpp>
-#include <liveadjust_z.hpp>
 #include <marlin_client.hpp>
 #include <marlin_stubs/skippable_gcode.hpp>
 #include <odometer.hpp>
@@ -512,6 +514,9 @@ void ScreenPrinting::update_state() {
         st = PrintState::skippable;
     }
     state = st;
+    if (live_z_open && (st == PrintState::aborting || st == PrintState::stopped || st == PrintState::printed)) {
+        Screens::Access()->close_dialog(); // plus rien à régler ; la prochaine impression repart de 0
+    }
     if (st == PrintState::printed || st == PrintState::stopped || st == PrintState::paused) {
         Odometer_s::instance().force_to_eeprom();
     }
@@ -909,7 +914,25 @@ void ScreenPrinting::on_speed() {
 }
 
 void ScreenPrinting::on_live_z() {
-    open_live_adjust_z_screen(); // l'écran de Prusa, comme l'appui long de screen_printing_data_t
+    // Les limites et le pas de l'écran de Prusa (WindowLiveAdjustZ) : ±2 mm, un pas du moteur Z (0,0025 mm) par appui ou par cran
+    const NumericInputConfig config {
+        .min_value = Z_OFFSET_MIN,
+        .max_value = Z_OFFSET_MAX,
+        .step = 1.0f / get_steps_per_unit_z(),
+        .max_decimal_places = 3,
+        .unit = Unit::millimeter,
+    };
+    constexpr float bar_reach_mm = 0.1f;
+    live_z_open = true;
+    ValueEditor::exec(_("Live Z: - closer to the bed, + farther"), marlin_vars().z_offset, config, [](float z) {
+        // La différence en micro-pas, puis le décalage de la sonde. Prusa n'écrit celui-ci qu'à la fermeture : une prise d'origine ou
+        // un palpage entre les deux perdait le réglage. Rien ne bouge hors d'une impression
+        if (marlin_client::is_printing()) {
+            marlin_client::do_babysteps_Z(z - marlin_vars().z_offset);
+            marlin_client::set_z_offset(z);
+        }
+    }, nullptr, {}, bar_reach_mm);
+    live_z_open = false;
 }
 
 void ScreenPrinting::on_tune() {

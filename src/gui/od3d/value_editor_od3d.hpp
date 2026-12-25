@@ -31,14 +31,18 @@ public:
     /// @param unit si donnée, affichée après la valeur à la place de l'unité de config (« g » : Prusa n'a pas d'unité
     ///             de masse)
     /// @param from gardé pour les appelants : la feuille du moteur s'ouvre à sa place, d'un seul flux
+    /// @param live si non nul : chaque pas bouge la machine pendant qu'elle imprime (Live Z). La barre ne va qu'à ± live de la
+    ///             valeur de départ, et suit le mouvement du doigt au lieu de sauter sous lui (un toucher sur elle ne fait rien) ;
+    ///             « - », « + » et la molette vont jusqu'aux limites. Seul le bouton « Annuler » rend la valeur de départ : un
+    ///             balayage, un toucher au-dessus ou une question de Prusa gardent ce qui est déjà fait
     /// @returns la valeur choisie, ou nullopt si l'éditeur a été fermé sans OK
-    static std::optional<float> exec(const string_view_utf8 &label, float value, const NumericInputConfig &config, Apply apply = nullptr, const char *unit = nullptr, Rect16 from = {});
+    static std::optional<float> exec(const string_view_utf8 &label, float value, const NumericInputConfig &config, Apply apply = nullptr, const char *unit = nullptr, Rect16 from = {}, float live = 0);
 
     /// Rect de la ligne de item dans menu (le from d'exec) ; vide hors de l'écran
     static Rect16 row(const IWindowMenu &menu, const IWindowMenuItem &item);
 
 private:
-    ValueEditor(const string_view_utf8 &label, float value, const NumericInputConfig &config, Apply apply, const char *unit);
+    ValueEditor(const string_view_utf8 &label, float value, const NumericInputConfig &config, Apply apply, const char *unit, float live);
 
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
     void screenEvent(window_t *sender, GUI_event_t event, void *param) override;
@@ -52,9 +56,13 @@ private:
 
     const NumericInputConfig &config;
     float value;
+    const float live; ///< non nul : réglage en direct (exec)
+    const float bar_min, bar_max; ///< les bouts de la barre : les limites, ou ± live autour de la valeur de départ
+    float drag_from = 0; ///< en direct : la valeur quand le doigt a commencé à glisser
     Apply apply;
     const char *unit;
     bool accepted = false;
+    bool cancelled = false; ///< par le bouton « Annuler »
     uint32_t next_ms = 0; ///< doigt gardé sur « - » ou « + » : le prochain pas
     uint8_t repeats = 0; ///< pas faits par ce doigt (20 : de 5 en 5)
     bool dragged = false; ///< le doigt a glissé sur la barre : le balayage qui suit n'annule pas

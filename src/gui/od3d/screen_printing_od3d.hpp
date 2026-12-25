@@ -117,6 +117,7 @@ private:
     std::array<char, 48> info {}; ///< le bandeau au repos : étape du PA, message de Prusa, prochain changement, fichier
     uint8_t info_serial = 0; ///< change avec info (le bandeau le montre par son adresse, UI-03)
     uint32_t spin_ms = 0;
+    bool live_z_open = false; ///< la feuille de Live Z : la fin de l'impression la referme
     uint8_t status_serial = 0;
     PrintState state = PrintState::initial;
     bool stop_pressed = false;

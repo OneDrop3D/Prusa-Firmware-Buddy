@@ -40,14 +40,14 @@ Rect16 ValueEditor::row(const IWindowMenu &menu, const IWindowMenuItem &item) {
     return menu.slot_rect(menu.index_to_slot(menu.item_index(&item)).value_or(-1));
 }
 
-std::optional<float> ValueEditor::exec(const string_view_utf8 &label, float value, const NumericInputConfig &config, Apply apply, const char *unit, [[maybe_unused]] Rect16 from) {
+std::optional<float> ValueEditor::exec(const string_view_utf8 &label, float value, const NumericInputConfig &config, Apply apply, const char *unit, [[maybe_unused]] Rect16 from, float live) {
     std::optional<float> chosen;
     {
-        ValueEditor editor(label, value, config, apply, unit); // avant que la feuille ne prenne la molette
+        ValueEditor editor(label, value, config, apply, unit, live); // avant que la feuille ne prenne la molette
         loop_until_closed_or_fsm(); // I-01, UI-05 : annulé si Prusa ouvre un écran ou pose une question ; pas pour une étape
         if (editor.accepted) {
             chosen = editor.value;
-        } else if (apply && editor.value != value) {
+        } else if (apply && editor.value != value && (!live || editor.cancelled)) {
             apply(value); // annulé : on revient à la valeur de départ
         }
     } // la feuille est détruite : l'écran dessous repeint sa place
@@ -55,17 +55,20 @@ std::optional<float> ValueEditor::exec(const string_view_utf8 &label, float valu
     return chosen;
 }
 
-ValueEditor::ValueEditor(const string_view_utf8 &label, float value, const NumericInputConfig &config, Apply apply, const char *unit)
+ValueEditor::ValueEditor(const string_view_utf8 &label, float value, const NumericInputConfig &config, Apply apply, const char *unit, float live)
     : ui::Sheet(value_sheet::size, ui::paint<ValueModel, draw_value_editor>, &model)
     , config(config)
     , value(config.clamp(value))
+    , live(live)
+    , bar_min(live ? std::max(config.min_value, value - live) : config.min_value)
+    , bar_max(live ? std::min(config.max_value, value + live) : config.max_value)
     , apply(apply)
     , unit(unit) {
     // Le nom seul : les libellés des listes G ont souvent une 2e ligne d'explication (« Pas\nBaisse à chaque palier ») ;
     // la feuille n'en montre que la 1re ligne
     model.label = ui::of(label);
-    print(model.low, config.min_value);
-    print(model.high, config.max_value);
+    print(model.low, bar_min);
+    print(model.high, bar_max);
     show();
 }
 
@@ -140,13 +143,16 @@ void ValueEditor::windowEvent(window_t *sender, GUI_event_t event, void *param) 
         } else if (key == value_sheet::key_plus) {
             step(1);
         } else if (value_sheet::track().Contain(at)) {
-            const Rect16 bar = value_sheet::bar();
-            const float f = std::clamp((at.x - bar.Left()) / float(bar.Width()), 0.0f, 1.0f);
-            set(config.min_value + f * (config.max_value - config.min_value));
+            if (!live) { // la bande touche les boutons : à côté d'« Appliquer », le plateau aurait bougé d'un coup
+                const Rect16 bar = value_sheet::bar();
+                const float f = std::clamp((at.x - bar.Left()) / float(bar.Width()), 0.0f, 1.0f);
+                set(bar_min + f * (bar_max - bar_min));
+            }
         } else if (key == value_sheet::key_ok) {
             accepted = true;
             close_dialog();
         } else if (key == value_sheet::key_cancel) {
+            cancelled = true;
             close_dialog();
         } else {
             break; // au-dessus de la feuille : Annuler (ui::Sheet)
@@ -174,10 +180,15 @@ void ValueEditor::follow_finger() {
     if (!dragged && std::abs(at->x - start_x) <= gesture::click_max) {
         return; // pas encore un glissement : un toucher reste un toucher (T169a : 9 px près)
     }
+    if (live) {
+        drag_from = dragged ? drag_from : value;
+        set(value_sheet::live_drag(drag_from, at->x - start_x, bar_min, bar_max), true);
+    } else {
+        const Rect16 bar = value_sheet::bar();
+        const float f = std::clamp((at->x - bar.Left()) / float(bar.Width()), 0.0f, 1.0f);
+        set(bar_min + f * (bar_max - bar_min), true);
+    }
     dragged = true;
-    const Rect16 bar = value_sheet::bar();
-    const float f = std::clamp((at->x - bar.Left()) / float(bar.Width()), 0.0f, 1.0f);
-    set(config.min_value + f * (config.max_value - config.min_value), true);
 #endif
 }
 
@@ -226,10 +237,10 @@ void ValueEditor::set(float set, bool quiet) {
 }
 
 float ValueEditor::fraction() const {
-    if (config.special_value == value || config.max_value <= config.min_value) {
+    if (config.special_value == value || bar_max <= bar_min) {
         return 0;
     }
-    return std::clamp((value - config.min_value) / (config.max_value - config.min_value), 0.0f, 1.0f);
+    return std::clamp((value - bar_min) / (bar_max - bar_min), 0.0f, 1.0f);
 }
 
 // ---- Réglage entier (MI_OD3D_NUMBER) : ici, compilé partout ; l'écran du MPC (pas sur l'INDX) et la veille s'en servent ----

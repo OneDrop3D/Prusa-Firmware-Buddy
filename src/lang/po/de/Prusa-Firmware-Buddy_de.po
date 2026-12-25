@@ -18173,3 +18173,7 @@ msgstr ""
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Start all"
 msgstr "Alle starten"
+
+#: src/gui/od3d/screen_printing_od3d.cpp
+msgid "Live Z: - closer to the bed, + farther"
+msgstr "Live Z: - näher am Bett, + weiter weg"

@@ -14,7 +14,9 @@ B6 : on le lit, on ne le modifie pas) : `style_od3d.hpp` (jetons), `layout_od3d.
   d'images la dessine avec un modèle d'exemple.
 - Le **moteur** (`ui::render`) rappelle la fonction pour chaque bande de quelques lignes (jusqu'à 160 fois par page) :
   la bande est composée du fond vers le dessus, chaque point mélangé au vrai point dessous, puis toute la page part
-  dans une seule fenêtre de l'écran. Donc la fonction ne garde rien d'un appel à l'autre, ne lit que son modèle, ne lit
+  d'un seul flux. L'écran retient ce qu'il montre (`screen_tiles_od3d.hpp`) : les bandes qui n'ont pas changé ne repartent
+  pas ; repeindre la même chose ne coûte que son calcul. La fonction sert aussi de repérage, sans rien peindre, pour lire
+  d'avance les textes et les icônes des lignes suivantes. Donc la fonction ne garde rien d'un appel à l'autre, ne lit que son modèle, ne lit
   ni réglage ni Marlin, n'appelle ni `_()` ni `snprintf`, n'a aucun `static` non `constexpr`.
 - L'**écran** (`screen_<nom>_od3d.*`) lit l'imprimante, remplit le modèle, pose les cibles (`ui::Zone`, chantier A5),
   répond aux clics, et marque ce qui change.
@@ -106,7 +108,7 @@ variantes écartées, pour comparer : planches `choix-retenus`, `choix-ecartes`,
 |---|---|---|
 | Repos | les couleurs de l'aspect | `ui::skin()` |
 | Ciblé (molette) | le corps un ton plus clair (`style::focused`), sans anneau ; le verre reste du verre ; la 2e ligne passe en `text_soft`. `primary` garde tout son `accent` et prend un filet de `border_w`, de la couleur de son texte, à `ring` du bord (`Skin::frame`) : plus pâle, il avait l'air éteint | `ui::skin()`, `ui::body()` |
-| Sous le doigt | comme ciblé, tant que le doigt reste posé sans glisser (l'action part au lever) ; une ligne de liste au bout de 100 ms : un défilement commence comme un toucher | `ui::Zone`, `od3d::finger_on`, `Targets::focus()` |
+| Sous le doigt | comme ciblé, tant que le doigt reste posé sans glisser (l'action part au lever) ; une ligne de liste au bout de 30 ms : un défilement commence comme un toucher | `ui::Zone`, `od3d::finger_on`, `Targets::focus()` |
 | Inactif | textes `text_faint`, icône atténuée ; `primary` → corps `secondary` ; contour de ton → `line`. **Jamais caché**, et un toucher dit pourquoi dans l'en-tête : `zone.enable(faux, ui::why::…)`, deux lignes de 19 caractères (`why_od3d.hpp`). Dans une liste, `enable_or_say(ligne, actif, raison)` à la construction et dans `Loop()` : la raison remplace l'explication de la ligne, sans la toucher (`turn_on_above` : l'interrupteur du dessus est coupé) | `ui::skin()`, `ui::state(focus, tag, false)` |
 | Sélectionné | fond `choice` + contour accent 2 px (ou encoche, choix B) ; dans une liste, une coche à droite en plus | `Look::selected`, `RowSpec::selected` |
 | En réglage | fond `choice` + 2e ligne « Molette : régler, clic : OK » en accent | `RowSpec::edited` |

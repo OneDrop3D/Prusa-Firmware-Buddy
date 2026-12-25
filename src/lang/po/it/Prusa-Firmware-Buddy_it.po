@@ -18091,3 +18091,7 @@ msgid ""
 msgstr ""
 "Ristampare?\n"
 "Prima rimuovi il pezzo."
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid "Start all"
+msgstr "Avvia tutto"

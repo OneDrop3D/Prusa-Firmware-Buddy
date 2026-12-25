@@ -15842,11 +15842,11 @@ msgstr "Sautés : %d"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Run cold tests"
-msgstr "Démarrer à froid"
+msgstr "À froid"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Run hot tests"
-msgstr "Démarrer à chaud"
+msgstr "À chaud"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Stop everything"
@@ -17722,3 +17722,7 @@ msgid ""
 msgstr ""
 "Imprimer à nouveau ?\n"
 "Retirez d'abord la pièce."
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid "Start all"
+msgstr "Tout démarrer"

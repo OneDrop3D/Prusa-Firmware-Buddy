@@ -1981,6 +1981,8 @@ void ScreenCalibAssistant::show() {
         const char *c = nullptr;
         bool a_enabled = true;
         bool b_enabled = true;
+        bool c_enabled = true;
+        ui::Look c_look = ui::Look::outline;
     };
     Buttons s;
     const bool printing = marlin_client::is_printing();
@@ -1992,9 +1994,10 @@ void ScreenCalibAssistant::show() {
             s = { N_("Start"), nullptr, N_("Close"), flow.mask != 0 && !printing };
             break;
         }
-        // Deux séries lancées chacune par son bouton, avec ses tests cochés
+        // Tout à la suite, ou une seule série, avec ses tests cochés ; fermer : la flèche de l'en-tête
 #if HAS_LOADCELL() && HAS_MMU2()
-        s = { N_("Run cold tests"), N_("Run hot tests"), N_("Close"), (flow.mask & cold_tests()) != 0 && !printing, (flow.mask & heat_tests()) != 0 && !printing };
+        s = { N_("Start all"), N_("Run cold tests"), N_("Run hot tests"), flow.mask != 0 && !printing, (flow.mask & cold_tests()) != 0 && !printing,
+            (flow.mask & heat_tests()) != 0 && !printing, ui::Look::raised };
 #else
         s = { N_("Start"), nullptr, N_("Close"), (flow.mask & cold_tests()) != 0 && !printing }; // INDX : pas de série « Chauffe »
 #endif
@@ -2040,7 +2043,7 @@ void ScreenCalibAssistant::show() {
         buttons_stage = stage_key;
         stage_shown_ms = ticks_ms();
         const char *const labels[] = { s.a, s.b, s.c };
-        constexpr ui::Look looks[] = { ui::Look::primary, ui::Look::raised, ui::Look::outline };
+        const ui::Look looks[] = { ui::Look::primary, ui::Look::raised, s.c_look };
         for (uint8_t i = 0; i < std::size(labels); ++i) {
             model.foot.buttons[i] = labels[i] ? ui::ButtonSpec { .label = ui::tr(labels[i]), .look = looks[i] } : ui::ButtonSpec {};
             zones[i]->set_visible(labels[i] != nullptr);
@@ -2051,7 +2054,7 @@ void ScreenCalibAssistant::show() {
     const bool enabled[] = {
         s.a && s.a_enabled,
         run ? (!flow.cancelled && p.running && assistant::can_skip() && (flow.skip_index != p.index || flow.skip_runs != p.runs)) : (s.b && s.b_enabled),
-        !(flow.cancelled && run),
+        s.c_enabled && !(flow.cancelled && run),
     };
     const char *const why = printing                                ? ui::why::printing
         : flow.stage == Stage::idle || flow.stage == Stage::propose ? ui::why::choose_test
@@ -2118,12 +2121,14 @@ void ScreenCalibAssistant::clicked(uint8_t tag) {
     switch (flow.stage) {
     case Stage::idle:
     case Stage::propose:
-        if (flow.quick && tag == tag_a) {
+        if (tag == tag_a) {
             // Sans « Avez-vous un accéléromètre ? » s'il est déjà déclaré : « Fixez l'accéléromètre » a son « Passer »
             start_session(flow.offered, flow.mask, false);
-        } else if (tag == tag_a || tag == tag_b) {
-            const uint32_t series = tag == tag_a ? cold_tests() : heat_tests();
-            start_session(flow.offered & series, flow.mask & series, false); // déjà déclaré : pas redemandé
+#if HAS_LOADCELL() && HAS_MMU2()
+        } else if (!flow.quick) {
+            const uint32_t series = tag == tag_b ? cold_tests() : heat_tests();
+            start_session(flow.offered & series, flow.mask & series, false);
+#endif
         } else if (tag == tag_c) {
             flow.stage = Stage::idle;
             Screens::Access()->close_screen();

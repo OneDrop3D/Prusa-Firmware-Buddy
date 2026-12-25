@@ -17951,3 +17951,7 @@ msgid ""
 msgstr ""
 "Drukować ponownie?\n"
 "Najpierw zdejmij wydruk."
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid "Start all"
+msgstr "Wszystko"

@@ -17831,3 +17831,7 @@ msgid ""
 msgstr ""
 "Tisknout znovu?\n"
 "Nejdřív sundejte výtisk."
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid "Start all"
+msgstr "Spustit vše"

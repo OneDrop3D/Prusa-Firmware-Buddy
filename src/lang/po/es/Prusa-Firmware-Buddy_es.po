@@ -18099,3 +18099,7 @@ msgid ""
 msgstr ""
 "¿Imprimir de nuevo?\n"
 "Retira primero la pieza."
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid "Start all"
+msgstr "Iniciar todo"

@@ -477,9 +477,9 @@ AssistantModel guide(style::Tone tone, const char *msgid, Args... args) {
     return guide_text(tone, said(msgid, args...));
 }
 
-void foot(AssistantModel &m, const char *a, const char *b, const char *c) {
+void foot(AssistantModel &m, const char *a, const char *b, const char *c, ui::Look c_look = ui::Look::outline) {
     const char *const labels[] = { a, b, c };
-    constexpr ui::Look looks[] = { ui::Look::primary, ui::Look::raised, ui::Look::outline };
+    const ui::Look looks[] = { ui::Look::primary, ui::Look::raised, c_look };
     for (uint8_t i = 0; i < 3; ++i) {
         m.foot.buttons[i] = labels[i] ? ui::ButtonSpec { .label = ui::tr(labels[i]), .look = looks[i] } : ui::ButtonSpec {};
     }
@@ -510,7 +510,7 @@ void assistants() {
     // Toutes les calibrations, par série
     for (uint8_t page = 0; page < 3; ++page) {
         m = assistant(false, "kkkOOkOkkOOKmkm-", said(N_("Cold: %d, ~%d min \xC2\xB7 Hot: %d, ~%d min"), 3, 7, 3, 40), false, false, page);
-        foot(m, N_("Run cold tests"), N_("Run hot tests"), N_("Close"));
+        foot(m, N_("Start all"), N_("Run cold tests"), N_("Run hot tests"), ui::Look::raised);
         m.chrome.focus = page ? tag_body + assistant_turn : tag_foot;
         const std::string name = "calib-assistant-page-" + std::to_string(page + 1);
         draw(name.c_str(), m);

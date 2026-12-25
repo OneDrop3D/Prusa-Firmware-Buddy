@@ -397,16 +397,21 @@ Une horloge, une courbe (départ vif, arrivée douce), trois durées : `quick` 8
   en bas, chaque ligne suivie de sa valeur peinte par l'élément de Prusa (T135 ; un seul bloc `style-debut` déclaré) ; plus de 6 lignes : des titres de section
   (`MI_SECTION`) ; 6 lignes tiennent sans défiler (pas de 38). Le dialogue de choix a la même forme : flèche dans
   l'en-tête (elle le ferme), pas de ligne « Retour », appui long = fermer, `layout::list_tall` (pas d'onglets).
-- **Écran de mesure** : corps `layout::body(n)` (panneaux de valeurs et puits de courbe par `share_rows`, `column`),
-  note `layout::note(n)` (`note` ou `progress_note`), pied `layout::footer_button(i)` : colonne 0 = l'action
-  (`primary`, qui devient « Annuler » `outline` pendant la mesure), colonne 1 = une autre action (`raised`),
-  colonne 2 = le repli (`outline` : « Valeur Prusa », « Oublier », « Fermer »), toujours là même si la colonne 1 est vide.
-  `foot.next` : la suite logique (« Appliquer ») ; active, elle prend `primary` et « Démarrer » passe en `raised`.
-  Une note à ton : le verdict seul sur la 1re ligne (une ligne, en couleur), puis `'\n'`, le chiffre et le geste en
-  texte doux. Un puits vide dit à quoi sert la mesure. Une mesure longue : « 45 %, reste ~6 min » (`minutes_to_go()`,
-  durée de `calib_registry`). Exemples : `draw_foot`, `draw_damping`.
+- **Écran de mesure** (`page_calibrations_od3d.hpp`) : corps `measure_body(n)`, coupé en deux moitiés (`half(n, i)`) : les valeurs à
+  gauche, la courbe dans son puits à droite. Note `draw_note` (n lignes au plus, coupées par la page), au milieu entre le corps et le
+  pied. Pied **toujours plein** (`foot_button(foot, i)` : un bouton prend la rangée, deux ses moitiés, trois ses tiers), dans l'ordre :
+  l'action (`primary`, qui devient « Annuler » `outline` pendant la mesure), une autre action (`raised`), le repli (`outline` :
+  « Valeur Prusa », « Oublier », « Fermer »). `foot.next` : la suite logique (« Appliquer ») ; active, elle prend `primary` et
+  « Démarrer » passe en `raised`. Une note à ton : le verdict seul sur la 1re ligne, en couleur, puis `'\n'`, le chiffre et le
+  geste en texte doux. Pas encore mesuré : « Non mesuré » en toutes lettres (`unmeasured`), jamais « -- » ; un puits vide dit à quoi
+  sert la mesure (`well`). Une mesure longue : « 45 %, reste ~6 min » (`minutes_to_go()`, durée de `calib_registry`).
+  Exemples : `draw_foot`, `draw_damping`.
+- **Guide** (stylo) : le schéma à gauche (4 parts sur 9) ; à droite l'icône, le titre et la consigne, au milieu de la hauteur ; pied
+  `h_button_l`, « Arrêter » toujours à la même place, dans le troisième tiers ; sous lui le bandeau d'étapes, ou, hors d'un travail, le
+  pied tout en bas.
 - **Trois panneaux** (moteurs du MMU, musique) : `layout::row(style::page, 3, i)`, une rangée de boutons `h_button_s`.
-- **Grille** (Réglages, catégories, thèmes) : `layout::cell(style::page, cols, rows, i)`.
+- **Grille** (Réglages, catégories) : `layout::cell(style::page, cols, rows, i)`. Les thèmes : `themes_tile(i, n)`, de 1 × 2 à 3 × 4 cases
+  selon leur nombre, sans trou au bout de la dernière rangée.
 - **Pied à actions** (avant l'impression, températures) : `layout::footer` ou `bottom(page, h_button_l)`,
   l'action principale à gauche.
 - **Blocs de l'écran Impression** (17/12) : deux rangées de trois, `printing_button(tag)`, 152 × 40 ; l'icône dans sa tuile,

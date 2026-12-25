@@ -176,7 +176,7 @@ namespace {
 
     /// Les familles de pages pas encore reprises au rythme commun : leurs défauts sont listés, sans échec. Qui reprend une
     /// famille l'enlève d'ici ; rien ne s'y ajoute
-    constexpr std::string_view to_redo[] = { "assistant-", "avant-", "calib-", "debit-", "deplacer", "feuille-", "impression", "imprimer-", "patientez", "question-", "stylo-", "themes-", "vitesse-" };
+    constexpr std::string_view to_redo[] = { "assistant-", "avant-", "deplacer", "feuille-", "impression", "imprimer-", "patientez", "question-", "stylo-" };
 
     /// La maquette du 11/12 (page_demo_od3d) et les essais : pas des écrans de l'imprimante
     bool is_mockup(std::string_view page) {

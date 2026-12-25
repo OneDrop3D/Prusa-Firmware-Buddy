@@ -26,6 +26,7 @@
 #include <logging/log.hpp>
 #include <bsod/bsod.h>
 #include <gui/od3d/perf_od3d.hpp> // OneDrop3D (lot UI-0) : octets, fenêtres et attente du DMA
+#include <screen_tiles_od3d.hpp> // OneDrop3D : ne renvoyer que ce qui change
 #include <gui/od3d/theme_od3d.hpp> // OneDrop3D : illustration du thème à la place des couleurs clés
 
 #if HAS_TOUCH()
@@ -323,15 +324,24 @@ void ili9488_cmd_dispoff(void) {
     ili9488_cmd(CMD_DISPOFF, 0, 0);
 }
 
+static od3d::ScreenTiles tiles; // OneDrop3D : ce que montre l'écran (screen_tiles_od3d.hpp)
+static uint16_t window_left, window_right;
+
+static void ili9488_cmd_range(uint8_t cmd, uint16_t from, uint16_t to) {
+    uint8_t data[4] = { static_cast<uint8_t>(from >> 8), static_cast<uint8_t>(from & 0xff), static_cast<uint8_t>(to >> 8), static_cast<uint8_t>(to & 0xff) };
+    ili9488_cmd(cmd, data, 4);
+}
+
 void ili9488_cmd_caset(uint16_t x, uint16_t cx) {
     ++od3d::perf::counters.windows;
-    uint8_t data[4] = { static_cast<uint8_t>(x >> 8), static_cast<uint8_t>(x & 0xff), static_cast<uint8_t>(cx >> 8), static_cast<uint8_t>(cx & 0xff) };
-    ili9488_cmd(CMD_CASET, data, 4);
+    window_left = x;
+    window_right = cx;
+    ili9488_cmd_range(CMD_CASET, x, cx);
 }
 
 void ili9488_cmd_raset(uint16_t y, uint16_t cy) {
-    uint8_t data[4] = { static_cast<uint8_t>(y >> 8), static_cast<uint8_t>(y & 0xff), static_cast<uint8_t>(cy >> 8), static_cast<uint8_t>(cy & 0xff) };
-    ili9488_cmd(CMD_RASET, data, 4);
+    tiles.forget(window_left, y, window_right, cy); // OneDrop3D : la seule porte de tout ce qui écrit sans ili9488_draw_bands()
+    ili9488_cmd_range(CMD_RASET, y, cy);
 }
 
 void ili9488_cmd_ramwr(uint8_t *pdata, uint16_t size) {
@@ -456,6 +466,7 @@ static void startup_new_manufacturer() {
 
 void ili9488_init(void) {
     displayCs.write(Pin::State::low);
+    tiles.forget(0, 0, ILI9488_COLS - 1, ILI9488_ROWS - 1); // OneDrop3D : un écran réinitialisé ne montre plus rien de connu
     ili9488_task_handle = osThreadGetId();
     debug_assert_correct_task();
     if (ili9488_flg & ILI9488_FLG_SAFE) {
@@ -567,6 +578,12 @@ void ili9488_fill_rect_colorFormat666(uint16_t rect_x, uint16_t rect_y, uint16_t
     if (fast_draw_enabled && (clr666 == 0x00000000 || clr666 == 0x00fcfcfc)) {
         const uint8_t clr33 = clr666 == 0 ? 0 : 0x3f;
         ili9488_fill_rect_color_fast(rect_x, rect_y, rect_w, rect_h, clr33);
+        return;
+    }
+
+    if (!(ili9488_flg & ILI9488_FLG_SAFE)) { // OneDrop3D : le même aplat déjà à l'écran ne repart pas
+        const Color color = Color::from_raw(clr666);
+        ili9488_draw_bands(Rect16(rect_x, rect_y, rect_w, rect_h), theme_band, &color);
         return;
     }
 

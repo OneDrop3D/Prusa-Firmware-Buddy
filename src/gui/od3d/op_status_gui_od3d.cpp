@@ -497,7 +497,8 @@ const char *text() {
         sb.append_string(action.data());
         if (s.cancelling || s.refused || s.ending_purge) {
             sb.append_string(dot);
-            sb.append_string_view(_(s.cancelling ? N_("Stopping...") : s.refused ? N_("Can't stop this step") : N_("Ending purge...")));
+            sb.append_string_view(_(s.cancelling ? N_("Stopping...") : s.refused ? N_("Can't stop this step")
+                                                                                 : N_("Ending purge...")));
             return out.data();
         }
         step = s.phase;

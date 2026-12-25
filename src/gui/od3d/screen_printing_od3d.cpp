@@ -924,14 +924,16 @@ void ScreenPrinting::on_live_z() {
     };
     constexpr float bar_reach_mm = 0.1f;
     live_z_open = true;
-    ValueEditor::exec(_("Live Z: - closer to the bed, + farther"), marlin_vars().z_offset, config, [](float z) {
-        // La différence en micro-pas, puis le décalage de la sonde. Prusa n'écrit celui-ci qu'à la fermeture : une prise d'origine ou
-        // un palpage entre les deux perdait le réglage. Rien ne bouge hors d'une impression
-        if (marlin_client::is_printing()) {
-            marlin_client::do_babysteps_Z(z - marlin_vars().z_offset);
-            marlin_client::set_z_offset(z);
-        }
-    }, nullptr, {}, bar_reach_mm);
+    ValueEditor::exec(
+        _("Live Z: - closer to the bed, + farther"), marlin_vars().z_offset, config, [](float z) {
+            // La différence en micro-pas, puis le décalage de la sonde. Prusa n'écrit celui-ci qu'à la fermeture : une prise d'origine ou
+            // un palpage entre les deux perdait le réglage. Rien ne bouge hors d'une impression
+            if (marlin_client::is_printing()) {
+                marlin_client::do_babysteps_Z(z - marlin_vars().z_offset);
+                marlin_client::set_z_offset(z);
+            }
+        },
+        nullptr, {}, bar_reach_mm);
     live_z_open = false;
 }
 

@@ -233,7 +233,9 @@ namespace {
         m.busy = true;
         m.percent = s.progress ? int8_t(std::min<uint8_t>(s.progress, 100)) : int8_t(-1);
         op_status::action_text(m.title, s.action, s.slot);
-        const char *text = s.cancelling ? N_("Stopping...") : s.refused ? N_("Can't stop this step") : s.ending_purge ? N_("Ending purge...") : op_status::instruction_text(phase);
+        const char *text = s.cancelling ? N_("Stopping...") : s.refused ? N_("Can't stop this step")
+            : s.ending_purge                                            ? N_("Ending purge...")
+                                                                        : op_status::instruction_text(phase);
         if (text) {
             _(text).copyToRAM(m.text);
         }

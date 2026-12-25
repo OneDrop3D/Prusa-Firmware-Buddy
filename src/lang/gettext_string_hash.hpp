@@ -57,4 +57,12 @@ private:
     static_assert(sizeof(HashTableRec) == 20, "StringRec size doesn't match its binary representation in an MO file");
 
     mutable HashTableRec hashTable;
+
+    /// OneDrop3D: table appended by utils/od3d/mo_rapide.py, a translation is found by one read instead of four to six
+    struct FastTable {
+        uint32_t offset = 0;
+        uint32_t size = 0; ///< 0: plain .mo file
+    } fastTable;
+
+    int32_t getFastOffset(const char *key) const;
 };

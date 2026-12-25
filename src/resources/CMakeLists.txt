@@ -119,7 +119,7 @@ if(${TRANSLATIONS_ENABLED})
         OUTPUT ${MO_FILE}
         COMMAND "${Python3_EXECUTABLE}" "${compile_mo_py}" --input ${PO_FILE} --output ${MO_FILE}
                 --binary "${firmware_without_digest_bin}"
-        DEPENDS ${PO_FILE} "${compile_mo_py}" "${firmware_without_digest_bin}"
+        DEPENDS ${PO_FILE} "${compile_mo_py}" "${CMAKE_SOURCE_DIR}/utils/od3d/mo_rapide.py" "${firmware_without_digest_bin}"
         VERBATIM
         )
       add_custom_target(generate_mo_${LANG} ALL DEPENDS ${MO_FILE})

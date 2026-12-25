@@ -158,6 +158,11 @@ namespace {
         return strftime(out.data() + n, out.size() - n, h24 ? "%H:%M" : "%I:%M %p", &tm) > 0; // les formats de time_tools.cpp
     }
 
+    /// Prise d'origine ou palpage en cours (« Patientez »). Live Z s'arrête : un micro-pas pendant un contact fausse la mesure
+    bool homing_or_probing() {
+        return marlin_vars().peek_fsm_states([](const auto &states) { return states.is_active(ClientFSM::Wait); });
+    }
+
 } // namespace
 
 bool print_active() {
@@ -514,8 +519,8 @@ void ScreenPrinting::update_state() {
         st = PrintState::skippable;
     }
     state = st;
-    if (live_z_open && (st == PrintState::aborting || st == PrintState::stopped || st == PrintState::printed)) {
-        Screens::Access()->close_dialog(); // plus rien à régler ; la prochaine impression repart de 0
+    if (live_z_open && (st == PrintState::aborting || st == PrintState::stopped || st == PrintState::printed || homing_or_probing())) {
+        Screens::Access()->close_dialog(); // plus rien à régler (la prochaine impression repart de 0), ou pas maintenant
     }
     if (st == PrintState::printed || st == PrintState::stopped || st == PrintState::paused) {
         Odometer_s::instance().force_to_eeprom();
@@ -560,7 +565,7 @@ void ScreenPrinting::update_buttons() {
     // Live Z : comme l'appui long de screen_printing_data_t, en début d'impression seulement (Z ≤ 1 mm)
     snprintf(value, sizeof(value), "%+.3f mm", double(vars.z_offset.get())); // « -0.125 mm » : le signe et l'unité, comme l'appui
     changed |= assign_text(model.live_z, value);
-    changed |= assign(model.live_z_on, !model.pen && state == PrintState::printing && vars.logical_curr_pos[2] <= 1.0f);
+    changed |= assign(model.live_z_on, !model.pen && state == PrintState::printing && vars.logical_curr_pos[2] <= 1.0f && !homing_or_probing());
 
     if (model.pen) { // fichier stylo : « Appui », pendant le tracé seulement (ni pause, ni guide)
         changed |= assign(model.adjust_on, (pen_less || pen_more) && state == PrintState::printing);
@@ -651,7 +656,7 @@ void ScreenPrinting::update_buttons() {
     static_assert(std::size(on) == std::extent_v<decltype(buttons)>);
     for (uint8_t i = 0; i < std::size(buttons); ++i) {
         const bool layers = i + PrintingModel::tag_speed == PrintingModel::tag_live_z && !model.pen && state == PrintState::printing;
-        buttons[i].enable(on[i], layers ? ui::why::first_layers : ui::why::while_printing);
+        buttons[i].enable(on[i], !layers ? ui::why::while_printing : homing_or_probing() ? ui::why::busy : ui::why::first_layers);
     }
     if (changed) {
         mark(printing_actions());

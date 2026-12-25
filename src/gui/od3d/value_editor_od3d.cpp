@@ -29,6 +29,8 @@ namespace od3d {
 static_assert(sizeof(ValueEditor) <= sizeof(DialogNumericInput));
 
 namespace {
+    constexpr int32_t live_idle_ms = 30'000; ///< sans réglage, la feuille en direct se ferme : le délai de l'écran de Prusa
+
     /// Toute la largeur de l'écran à la hauteur de la barre : un doigt posé au bord (x < 16) la règle aussi, et son
     /// balayage ne vaut jamais « Annuler »
     constexpr Rect16 drag_band() {
@@ -63,7 +65,8 @@ ValueEditor::ValueEditor(const string_view_utf8 &label, float value, const Numer
     , bar_min(live ? std::max(config.min_value, value - live) : config.min_value)
     , bar_max(live ? std::min(config.max_value, value + live) : config.max_value)
     , apply(apply)
-    , unit(unit) {
+    , unit(unit)
+    , used_ms(ticks_ms()) {
     // Le nom seul : les libellés des listes G ont souvent une 2e ligne d'explication (« Pas\nBaisse à chaque palier ») ;
     // la feuille n'en montre que la 1re ligne
     model.label = ui::of(label);
@@ -78,7 +81,7 @@ void ValueEditor::print(std::span<char> out, float v) const {
     if (config.max_decimal_places == 0) {
         snprintf(out.data(), out.size(), signed_value ? "%+ld" : "%ld", std::lround(v));
     } else {
-        snprintf(out.data(), out.size(), signed_value ? "%+.*f" : "%.*f", config.max_decimal_places, static_cast<double>(v));
+        snprintf(out.data(), out.size(), signed_value ? "%+.*f" : "%.*f", config.max_decimal_places, v == 0 ? 0.0 : static_cast<double>(v)); // jamais « -0.000 »
     }
 }
 
@@ -120,6 +123,10 @@ void ValueEditor::windowEvent(window_t *sender, GUI_event_t event, void *param) 
             }
         }
         follow_finger();
+        if (live && ticks_diff(ticks_ms(), used_ms) > live_idle_ms) {
+            close_dialog(); // oubliée ouverte, la molette bougerait la buse pendant toute l'impression ; la valeur reste
+            return;
+        }
         break;
     }
     case GUI_event_t::KNOB: {
@@ -172,7 +179,9 @@ void ValueEditor::follow_finger() {
         dragged = false; // levé, le balayage de ce geste est traité : le suivant (« Annuler ») n'est pas avalé
         return;
     }
-    if (!drag_band().Contain(touchscreen.held_start())) {
+    // En direct, le doigt doit aussi être encore sur la barre : quand un doigt se lève et qu'un autre est posé sur un bouton, le
+    // tactile donne le second pour le premier, et la valeur sautait au bout de la barre
+    if (!drag_band().Contain(touchscreen.held_start()) || (live && !drag_band().Contain(*at))) {
         return;
     }
     gui_reset_loop_timer(); // le doigt est suivi à chaque tour de l'interface, pas toutes les 100 ms (comme la grille)
@@ -215,6 +224,7 @@ void ValueEditor::step(int steps, bool quiet) {
 }
 
 void ValueEditor::set(float set, bool quiet) {
+    used_ms = ticks_ms();
     const float previous = value;
     // audit du 22/12, n° 51 : « Auto » (-1) ne s'arrondit pas au pas, il devenait 0
     value = config.clamp(set == config.special_value ? set : std::round(set / config.step) * config.step);

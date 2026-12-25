@@ -34,7 +34,8 @@ public:
     /// @param live si non nul : chaque pas bouge la machine pendant qu'elle imprime (Live Z). La barre ne va qu'à ± live de la
     ///             valeur de départ, et suit le mouvement du doigt au lieu de sauter sous lui (un toucher sur elle ne fait rien) ;
     ///             « - », « + » et la molette vont jusqu'aux limites. Seul le bouton « Annuler » rend la valeur de départ : un
-    ///             balayage, un toucher au-dessus ou une question de Prusa gardent ce qui est déjà fait
+    ///             balayage, un toucher au-dessus ou une question de Prusa gardent ce qui est déjà fait. Se ferme seule après 30 s
+    ///             sans réglage
     /// @returns la valeur choisie, ou nullopt si l'éditeur a été fermé sans OK
     static std::optional<float> exec(const string_view_utf8 &label, float value, const NumericInputConfig &config, Apply apply = nullptr, const char *unit = nullptr, Rect16 from = {}, float live = 0);
 
@@ -64,6 +65,7 @@ private:
     bool accepted = false;
     bool cancelled = false; ///< par le bouton « Annuler »
     uint32_t next_ms = 0; ///< doigt gardé sur « - » ou « + » : le prochain pas
+    uint32_t used_ms; ///< dernier réglage demandé
     uint8_t repeats = 0; ///< pas faits par ce doigt (20 : de 5 en 5)
     bool dragged = false; ///< le doigt a glissé sur la barre : le balayage qui suit n'annule pas
     ValueModel model;

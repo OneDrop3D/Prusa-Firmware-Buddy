@@ -2400,7 +2400,7 @@ msgstr "GESTION DES FILAMENTS"
 
 #: src/gui/screen/screen_print_preview.cpp:178
 msgid "FILAMENT MAPPING"
-msgstr "ATTRIBUTION DE FILAMENT"
+msgstr "ASSOCIER LES COULEURS"
 
 #: src/gui/screen_menu_filament_mmu.hpp:28
 msgid "FILAMENT MMU"
@@ -8044,7 +8044,7 @@ msgstr "CHANGEMENTS D'OUTILS"
 
 #: src/gui/screen/print/frame_tool_mapping.cpp:1020
 msgid "TOOL MAPPING"
-msgstr "ATTRIBUTION DES OUTILS"
+msgstr "ASSOCIER LES COULEURS"
 
 #: src/gui/screen/screen_nozzle_mismatch.cpp:110
 msgid "TOOL MISMATCH"

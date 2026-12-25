@@ -63,6 +63,11 @@ inline Color edge_color(float r, float edge, Color inside, Color outside) {
     return mix_quarters(inside, outside, beyond_quarters(r, edge));
 }
 
+/// Diamètre du moyeu d'une bobine de diamètre d, le tiers du disque : l'étagère y écrit le numéro d'une grande bobine
+constexpr uint8_t hub_d(int d) {
+    return uint8_t(2 * ((33 * (d / 2) + 50) / 100));
+}
+
 /// Disque d'une bobine de diamètre d (pair) : jante, flasque, partie vide, enroulement en anneaux
 /// (2 px de la couleur, 1 px plus sombre), moyeu. Chaque bord de bande est anticrénelé.
 class Disc {

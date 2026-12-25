@@ -33,7 +33,7 @@ Disc::Disc(const Look &look, uint8_t diameter)
     const int rim = std::max(0, std::min(pct(96, r), r - 1));
     const int flange = pct(87, r);
     const int flange_edge = std::max(0, std::min(pct(84, r), flange - 1));
-    const int hub_edge = pct(33, r);
+    const int hub_edge = hub_d(2 * r) / 2;
     // Bord de l'enroulement : 34 % (vide) à 82 % (pleine) du rayon
     const int edge_pct = look.filament ? 34 + (48 * std::max<int>(8, std::min<int>(100, look.fill_percent)) + 50) / 100 : 34;
     const int winding = std::max<int>(hub_edge, std::min<int>(pct(edge_pct, r), flange_edge));

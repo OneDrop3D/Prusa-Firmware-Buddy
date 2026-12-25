@@ -51,16 +51,16 @@ ShelfModel::Card card(std::optional<Color> color, uint8_t fill, const char *mate
 void mmu_shortcuts(ShelfModel &m) {
     m.shortcuts = { {
         { &img::cycle_16x16, &style::tile_motion, ui::tr(N_("Preload")), ui::tr(N_("All slots")) },
-        { &img::move_16x16, &style::tile_motion, ui::tr(N_("Motors")), {}, true, true },
-        { &img::user_filament_16x16, &style::tile_filament, ui::tr(N_("Press. adv.")), {}, true, true },
-        { &img::settings_16x16, &style::tile, ui::tr(N_("Setup")), {}, true, true },
-        { &img::info_16x16, &style::tile, ui::tr(N_("MMU info")), {}, true, true },
+        { &img::move_16x16, &style::tile_motion, ui::tr(N_("Motors")) },
+        { &img::user_filament_16x16, &style::tile_filament, ui::tr(N_("Press. adv.")) },
+        { &img::settings_16x16, &style::tile, ui::tr(N_("Setup")) },
+        { &img::info_16x16, &style::tile, ui::tr(N_("MMU info")) },
     } };
-    m.shortcut_count = 5;
+    m.shortcut_count = ShelfModel::max_shortcuts;
 }
 
 ShelfModel example_shelf() {
-    ShelfModel m { .chrome = chrome_of(ui::raw("MMU")), .tools = 5 };
+    ShelfModel m { .chrome = chrome_of(ui::tr(N_("Workshop"))), .tools = 5 };
     m.cards[0] = card(std::nullopt, 100, "--", "");
     m.cards[1] = card(Color::from_raw(0xEDEDED), 80, "PLA", "~640 g", Tone::accent); // style: teinte de bobine d'exemple
     m.cards[2] = card(Color::from_raw(0x2F6FD6), 60, "PLA", "~523 g"); // style: teinte de bobine d'exemple
@@ -71,7 +71,7 @@ ShelfModel example_shelf() {
     return m;
 }
 
-/// La bobine de la buse est presque vide : le triangle, le reste et « Chargé »
+/// La bobine de la buse est presque vide : l'anneau, la barre, le triangle et le reste
 ShelfModel example_shelf_low() {
     ShelfModel m = example_shelf();
     m.cards[1] = card(spool::tint::white, 8, "PLA", "~96 g", Tone::warning);
@@ -108,19 +108,26 @@ ShelfModel example_shelf_indx() {
     for (uint8_t i = 0; i < 8; ++i) {
         m.cards[i] = card(colors[i] ? std::optional<Color>(Color::from_raw(colors[i])) : std::nullopt, 70, materials[i], colors[i] ? "~640 g" : ""); // style: teintes de bobine d'exemple
     }
-    m.cards[2] = card(Color::from_raw(0x2E9E5B), 70, "ASA", "vert", Tone::accent); // style: teinte de bobine d'exemple
-    m.shortcuts[0] = { &img::spool_16x16, &style::tile_filament, ui::tr(N_("Filament")), {}, true, true };
+    m.cards[2] = card(Color::from_raw(0x2E9E5B), 70, "ASA", "~640 g", Tone::accent); // style: teinte de bobine d'exemple
+    m.shortcuts[0] = { &img::spool_16x16, &style::tile_filament, ui::tr(N_("Filament")) };
     m.shortcut_count = 1;
     m.chrome.focus = ShelfModel::tag_card0 + 5;
     return m;
 }
 
-/// Choix d'une bobine : l'aide en haut, l'étagère dessous, pas de raccourcis
+/// INDX à 3 têtes : une seule rangée, la place d'un seul raccourci : des cartes plus hautes
+ShelfModel example_shelf_indx3() {
+    ShelfModel m = example_shelf_indx();
+    m.tools = 3;
+    m.chrome.focus = ShelfModel::tag_shortcut0;
+    return m;
+}
+
+/// Choix d'une bobine : l'aide en haut, l'étagère dessous, ses raccourcis pas peints
 ShelfModel example_slot_pick() {
     ShelfModel m = example_shelf();
     m.chrome.title = ui::raw("Mesurer le PA");
     m.help = ui::raw("Choisissez la bobine \xC3\xA0 mesurer.");
-    m.shortcut_count = 0;
     m.chrome.focus = ShelfModel::tag_card0 + 1;
     return m;
 }
@@ -261,6 +268,7 @@ TEST_CASE("od3d banc: workshop family (T106)") {
     banc::page("atelier-demarrage", shelf_page, example_shelf_starting());
     banc::page("atelier-sans-mmu", shelf_page, example_shelf_no_mmu());
     banc::page("atelier-indx", shelf_page, example_shelf_indx());
+    banc::page("atelier-indx-3", shelf_page, example_shelf_indx3());
     banc::page("choix-bobine", shelf_page, example_slot_pick());
     banc::page("choix-bobine-outil", shelf_page, example_tool_pick());
     banc::page("bobines-fichier", spool_map_page, example_spool_map(5, true));

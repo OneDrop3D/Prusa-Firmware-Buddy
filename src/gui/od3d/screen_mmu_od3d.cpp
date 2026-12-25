@@ -67,6 +67,7 @@ namespace {
 #endif
         cut_count,
     };
+    static_assert(cut_count == ShelfModel::max_shortcuts || cut_count == 1, "une grille sans trou");
 
     bool mmu_ready() {
         const auto state = MMU2::xState(marlin_vars().mmu2_state.get());
@@ -116,7 +117,7 @@ namespace {
         };
         std::array<char, 16> buf;
         Color color;
-        Slot unloaded = s; // sinon « Chargé », que la page écrit elle-même
+        Slot unloaded = s; // sinon « Chargé » : l'anneau et la barre le disent, la carte garde le reste
         unloaded.loaded = false;
         atelier::slot_state(unloaded, index, buf, color).copyToRAM(k.state);
         return k;
@@ -142,7 +143,7 @@ namespace {
     void turn_spool(ui::PageScreen &screen, const ShelfModel &m, bool pick) {
         const op_status::Sample &op = op_status::now();
         const bool turns = op.active && op.slot < m.tools;
-        motion::turn(screen.moves(), turns ? shelf::slot(pick, m.tools, op.slot) : Rect16(), turns ? motion::spool_way(op.phase) : 0);
+        motion::turn(screen.moves(), turns ? shelf::card(pick, m.shortcut_count, m.tools, op.slot) : Rect16(), turns ? motion::spool_way(op.phase) : 0);
     }
 
     /// Relit les cartes : celle qui change est repeinte, sa cible suit (inactive : elle passe le focus)
@@ -157,7 +158,7 @@ namespace {
             }
             m.cards[i] = k;
             zones[i].enable(k.enabled, card_why(ready, fits));
-            screen.mark(style::with_ring(shelf::slot(pick, m.tools, i)));
+            screen.mark(style::with_ring(shelf::card(pick, m.shortcut_count, m.tools, i)));
         }
     }
 
@@ -191,7 +192,7 @@ ScreenMMU::ScreenMMU(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<ShelfModel, draw_shelf>, &model, &model.chrome, style::page_area)
     // DESIGN-23 : le nom de l'onglet, MMU ou non (Réglages › MMU est une autre page)
     , header(this, _("Workshop"), true)
-    , zones { ui::Zone(this, I < ShelfModel::max_cards ? shelf::slot(false, atelier::visible_tools(), I) : shelf::shortcut(I - ShelfModel::max_cards), I)... }
+    , zones { ui::Zone(this, I < ShelfModel::max_cards ? shelf::card(false, cut_count, atelier::visible_tools(), I) : shelf::shortcut(std::min<uint8_t>(I - ShelfModel::max_cards, cut_count - 1), cut_count), I)... }
     , tabs(this, TabBar::Tab::workshop) {
     model.tools = std::clamp<uint8_t>(atelier::visible_tools(), 1, ShelfModel::max_cards);
     const bool ready = mmu_ready();
@@ -205,13 +206,13 @@ ScreenMMU::ScreenMMU(std::index_sequence<I...>)
     }
 #if HAS_MMU2()
     model.shortcuts[cut_preload_all] = { &img::cycle_16x16, &style::tile_motion, ui::tr(N_("Preload")), ui::tr(N_("All slots")) };
-    model.shortcuts[cut_motors] = { &img::move_16x16, &style::tile_motion, ui::tr(N_("Motors")), {}, true, true };
-    model.shortcuts[cut_pressure_advance] = { &img::user_filament_16x16, &style::tile_filament, ui::tr(N_("Press. adv.")), {}, true, true };
-    model.shortcuts[cut_settings] = { &img::settings_16x16, &style::tile, ui::tr(N_("Setup")), {}, true, true }; // comme la page qu'elle ouvre (« Réglages MMU ») ; « Einstellungen » ne tient pas ici
-    model.shortcuts[cut_info] = { &img::info_16x16, &style::tile, ui::tr(N_("MMU info")), {}, true, true };
+    model.shortcuts[cut_motors] = { &img::move_16x16, &style::tile_motion, ui::tr(N_("Motors")) };
+    model.shortcuts[cut_pressure_advance] = { &img::user_filament_16x16, &style::tile_filament, ui::tr(N_("Press. adv.")) };
+    model.shortcuts[cut_settings] = { &img::settings_16x16, &style::tile, ui::tr(N_("Setup")) }; // comme la page qu'elle ouvre (« Réglages MMU ») ; « Einstellungen » ne tient pas ici
+    model.shortcuts[cut_info] = { &img::info_16x16, &style::tile, ui::tr(N_("MMU info")) };
 #else
     // INDX : Charger tout, Décharger tout, Changer tout, les têtes une à une (menu de Prusa)
-    model.shortcuts[cut_filament] = { &img::spool_16x16, &style::tile_filament, ui::tr(N_("Filament")), {}, true, true };
+    model.shortcuts[cut_filament] = { &img::spool_16x16, &style::tile_filament, ui::tr(N_("Filament")) };
 #endif
     model.shortcut_count = cut_count;
     for (uint8_t i = cut_count; i < ShelfModel::max_shortcuts; ++i) {
@@ -322,9 +323,10 @@ template <size_t... I>
 ScreenSlotPick::ScreenSlotPick(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<ShelfModel, draw_shelf>, &model, &model.chrome, style::page_area)
     , header(this, pick_request.title, true)
-    , zones { ui::Zone(this, shelf::slot(true, atelier::visible_tools(), I), I)... }
+    , zones { ui::Zone(this, shelf::card(true, cut_count, atelier::visible_tools(), I), I)... }
     , tabs(this, section_tab()) {
     model.tools = std::clamp<uint8_t>(atelier::visible_tools(), 1, ShelfModel::max_cards);
+    model.shortcut_count = cut_count;
     model.help = ui::of(pick_request.help);
     model.pair = pick_request.pair;
     const bool ready = mmu_ready();
@@ -451,7 +453,7 @@ ScreenSpoolMap::ScreenSpoolMap(std::index_sequence<I...>)
     , header(this, _("Spools"), true)
     , tools {}
     , count(file_tools(tools))
-    , zones { ui::Zone(this, spool_map::row(count, I), I)... }
+    , zones { ui::Zone(this, layout::inset(spool_map::row(count, I), style::ring), I)... } // les lignes se touchent : la cible est la ligne, sans anneau
     , tabs(this, section_tab()) {
     model.count = count;
     for (uint8_t i = count; i < SpoolMapModel::max; ++i) {
@@ -476,7 +478,7 @@ void ScreenSpoolMap::update() {
     for (uint8_t i = 0; i < count; ++i) {
         if (const SpoolPair p = read_pair(tools[i]); !(p == model.pairs[i])) {
             model.pairs[i] = p;
-            mark(style::with_ring(spool_map::row(count, i)));
+            mark(spool_map::row(count, i));
         }
     }
 }

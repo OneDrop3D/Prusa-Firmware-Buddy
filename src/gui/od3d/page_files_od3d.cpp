@@ -42,7 +42,7 @@ namespace {
     }
 
     /// La place du nom : ce que la couche laisse à sa gauche
-    int16_t name_width(ui::Canvas &c, uint8_t i, const FileGridModel::Card &f) {
+    int16_t name_width(uint8_t i, const FileGridModel::Card &f) {
         const int16_t layer = f.layer[0] ? int16_t(text::width(f.layer.data()) + style::gap) : 0;
         return int16_t(card_inner(i).Width() - layer);
     }
@@ -51,7 +51,7 @@ namespace {
     /// thème) ; un nom court seul en gras décalait sa durée de 3 px par rapport à sa voisine
     style::FontRole name_font(ui::Canvas &c, const FileGridModel &m) {
         for (uint8_t i = 0; i < FileGridModel::places; ++i) {
-            if (m.cards[i].kind != Kind::none && ui::fit(c, card_name(m.cards[i]), name_width(c, i, m.cards[i])) != style::font_title) {
+            if (m.cards[i].kind != Kind::none && ui::fit(c, card_name(m.cards[i]), name_width(i, m.cards[i])) != style::font_title) {
                 return style::font_body;
             }
         }
@@ -74,14 +74,16 @@ namespace {
             c.round(disc, style::pill(disc.Height()), style::tile);
         }
         if (const img::Resource &icon = well_icon(f.kind); !f.waiting) {
-            c.icon(point_i16_t { int16_t(well.Left() + (well.Width() - icon.w) / 2), int16_t(well.Top() + (well.Height() - icon.h) / 2) }, icon);
+            c.icon(layout::centered(well, icon.w, icon.h).TopLeft(), icon);
         }
 
+        // Les deux lignes au milieu ensemble, gras ou non
         const Rect16 inner = card_inner(i);
-        const Rect16 head = layout::top(inner, style::line_h(font));
-        ui::label(c, layout::left(head, name_width(c, i, f)), card_name(f), font, style::text_strong);
+        constexpr int16_t lh = style::line_h(style::font_body);
+        const Rect16 head(inner.Left(), style::middle(inner, style::line_h(font) + lh, font, style::font_body), inner.Width(), style::line_h(font));
+        ui::label(c, layout::left(head, name_width(i, f)), card_name(f), font, style::text_strong);
         ui::label(c, head, ui::raw(f.layer.data()), style::font_body, s.fg_soft, Align_t::RightCenter());
-        const Rect16 info = layout::top(layout::below(inner, style::line_h(font), 0), style::line_h(style::font_body));
+        const Rect16 info(inner.Left(), int16_t(head.Top() + head.Height()), inner.Width(), lh);
         const ui::Text line = f.kind == Kind::file ? ui::raw(f.info.data()) : f.kind == Kind::folder ? ui::tr(N_("Folder"))
                                                                                                      : ui::tr(N_("Previous folder"));
         const int n = std::popcount(f.spools);

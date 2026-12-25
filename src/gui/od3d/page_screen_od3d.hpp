@@ -215,7 +215,7 @@ private:
 /// Base d'une feuille (§3.6) : un dialogue dont le dessin est un flux. Sa zone est recomposée d'un seul flux : la page
 /// dessous (under, coupée à sheet_above : les coins laissent voir la vraie page ; nullptr : le fond de page), puis la
 /// feuille (paint : ui::sheet(), puis ses boutons). Fermer : un bouton (CHILD_CLICK, à traiter par la classe dérivée),
-/// l'appui long, le balayage ou un toucher au-dessus de la feuille (on_dismiss). Feuille bloquante : la construire, puis
+/// l'appui long, le balayage de côté, la poignée tirée vers le bas ou un toucher au-dessus de la feuille (on_dismiss). Feuille bloquante : la construire, puis
 /// od3d::loop_until_closed_or_fsm() ; sur un écran dont l'appui long a une action (accueil), la remplacer le temps de
 /// la feuille (open_sheet, spool_sheet_od3d.cpp).
 class Sheet : public IDialog, public Targets {

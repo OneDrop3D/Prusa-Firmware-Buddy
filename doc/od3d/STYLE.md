@@ -250,8 +250,8 @@ coupé aux espaces : la 1re phrase en texte, celles après un `'\n'` en texte do
 La page dessine d'abord ce qui est dessous **par `c.within(ui::sheet_above(s))`** (le reste est caché ; les coins de la
 feuille laissent voir la vraie page), puis `ui::sheet(c, s, spec)`, puis ses boutons par `ui::button(c,
 ui::sheet_button(s, i, n), …)` (`raised`, `primary`, `outline`). Exemple : `draw_print` (feuille de l'échec),
-`draw_workshop` (feuille de la question). Quatre façons de fermer, les mêmes partout : un bouton, l'appui long, le
-balayage, un toucher au-dessus.
+`draw_workshop` (feuille de la question). Cinq façons de fermer, les mêmes partout : un bouton, l'appui long, le
+balayage de côté, la poignée tirée vers le bas (le doigt posé dans les 40 px du haut), un toucher au-dessus.
 
 ### Bandeau d'état (`ui::Status`, rempli depuis `od3d::op_status`)
 
@@ -336,7 +336,7 @@ ScreenSettings::ScreenSettings(…)
   change sous une feuille ou un dialogue se marque comme d'habitude : ce qui coupe le dialogue attend sa fermeture.
 - `ui::Sheet(SheetSize, paint, model, under = nullptr, under_model)` : une feuille (un dialogue) dont le dessin est un
   flux ; sur un écran non migré, `under = nullptr` (le fond du thème dans ses coins). Fermer : appui long, balayage,
-  toucher au-dessus (`on_dismiss`), ou un bouton (à la classe dérivée). Exemple sans cibles (la molette règle une
+  poignée tirée, toucher au-dessus (`on_dismiss`), ou un bouton (à la classe dérivée). Exemple sans cibles (la molette règle une
   valeur, les touchers sont lus par rectangle) : `ValueEditor` (`value_editor_od3d.cpp`) ; avec cibles :
   `DemoSheet` (`screen_demo_od3d.cpp`). Feuille bloquante : la construire, puis `od3d::loop_until_closed_or_fsm()`.
 

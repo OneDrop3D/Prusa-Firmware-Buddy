@@ -585,6 +585,12 @@ void Sheet::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     case GUI_event_t::TOUCH_SWIPE_RIGHT:
         on_dismiss();
         return;
+    case GUI_event_t::TOUCH_SWIPE_DOWN:
+        if (event_conversion_union { .pvoid = param }.point.y < GetRect().Top() + style::h_button) { // le doigt s'est posé sur la poignée, le titre ou au-dessus
+            on_dismiss();
+            return;
+        }
+        break;
     case GUI_event_t::TOUCH_CLICK: {
         const point_ui16_t at = event_conversion_union { .pvoid = param }.point;
         if (!GetRect().Contain(at)) {

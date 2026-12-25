@@ -56,6 +56,17 @@ namespace {
         }
     }
 
+    /// Bords d'un rectangle, compris : à prendre une fois avant une boucle. Rect16::Right() et Bottom() sont trois appels de
+    /// fonction ; relus à chaque point, ils prenaient la moitié du temps d'un dessin (audit du 25/12)
+    struct Edges {
+        int left, top, right, bottom;
+        explicit Edges(const Rect16 &r)
+            : left(r.Left())
+            , top(r.Top())
+            , right(r.Right())
+            , bottom(r.Bottom()) {}
+    };
+
     /// alpha réduit à la couverture k (0 à 16)
     uint8_t scaled(uint8_t alpha, int k) {
         return k >= 16 ? alpha : uint8_t(alpha * k >> 4);
@@ -384,9 +395,11 @@ namespace {
             return;
         }
         wrote(x1 - x0 + 1);
-        if (!ink.key && alpha == 255) {
-            for (int x = x0; x <= x1; ++x, p += 3) {
-                put(p, ink.c);
+        if (alpha == 255) {
+            if (ink.key) {
+                theme::fill(p, Rect16(int16_t(x0), int16_t(y), uint16_t(x1 - x0 + 1), 1), ink.c); // une rangée d'un coup, pas theme::under à chaque point
+            } else {
+                theme::flat(p, x1 - x0 + 1, ink.c);
             }
             return;
         }
@@ -402,8 +415,9 @@ void Canvas::fill(Rect16 r, Color c, uint8_t alpha) {
         return;
     }
     const Ink ink(c);
-    for (int y = v.Top(); y <= v.Bottom(); ++y) {
-        span(at(v.Left(), y), v.Left(), v.Right(), y, ink, alpha);
+    const auto [left, top, right, bottom] = Edges(v);
+    for (int y = top; y <= bottom; ++y) {
+        span(at(left, y), left, right, y, ink, alpha);
     }
 }
 
@@ -416,14 +430,15 @@ void Canvas::round(Rect16 r, uint8_t radius, Color c, uint8_t alpha, uint8_t cor
     const int rad = std::min({ int(radius), w / 2, h / 2 });
     const Ink ink(c);
     const int mid0 = r.Left() + rad, mid1 = r.Left() + w - 1 - rad; // entre les coins, la rangée est pleine
-    for (int y = v.Top(); y <= v.Bottom(); ++y) {
+    const auto [left, top, right, bottom] = Edges(v);
+    const int a = std::max(left, mid0), b = std::min(right, mid1);
+    for (int y = top; y <= bottom; ++y) {
         const int yy = y - r.Top();
         if (yy >= rad && yy < h - rad) {
-            span(at(v.Left(), y), v.Left(), v.Right(), y, ink, alpha);
+            span(at(left, y), left, right, y, ink, alpha);
             continue;
         }
-        const int a = std::max<int>(v.Left(), mid0), b = std::min<int>(v.Right(), mid1);
-        for (int x = v.Left(); x <= v.Right(); ++x) {
+        for (int x = left; x <= right; ++x) {
             if (x >= a && x <= b) {
                 span(at(a, y), a, b, y, ink, alpha);
                 x = b;
@@ -453,10 +468,11 @@ void Canvas::border(Rect16 r, uint8_t radius, Color c, uint8_t width) {
     // Hors des rangées du trou : la rangée du rectangle arrondi ; dans le trou : les bords gauche et droit seulement,
     // jusqu'à la fin de l'arrondi intérieur
     const int left_end = std::min(w, width + ir), right_start = std::max(left_end, w - width - ir);
-    for (int y = v.Top(); y <= v.Bottom(); ++y) {
+    const auto [left, top, right, bottom] = Edges(v);
+    for (int y = top; y <= bottom; ++y) {
         const int yy = y - r.Top();
         const bool hole = yy >= width && yy < h - width;
-        for (int x = v.Left(); x <= v.Right(); ++x) {
+        for (int x = left; x <= right; ++x) {
             const int xx = x - r.Left();
             if (hole && xx >= left_end && xx < right_start) {
                 x = r.Left() + right_start - 1; // saute le trou
@@ -568,6 +584,8 @@ Canvas Canvas::within(Rect16 r) const {
 template <class Dot>
 void Canvas::each_icon_point(Rect16 box, const img::Resource &res, Dot &&paint) {
     const Rect16 v = box.Intersection(clip_);
+    const auto [left, top, right, bottom] = Edges(v);
+    const int box_left = box.Left(), box_top = box.Top();
     const auto dot = [&](int x, int y, uint16_t q) {
         if (q & 0x0F) {
             paint(x, y, q);
@@ -576,9 +594,9 @@ void Canvas::each_icon_point(Rect16 box, const img::Resource &res, Dot &&paint) 
     };
     const Frame::Icon kept = frame_.icon(res);
     if (kept.px) {
-        for (int y = v.Top(); y <= v.Bottom(); ++y) {
-            for (int x = v.Left(); x <= v.Right(); ++x) {
-                const size_t i = size_t(y - box.Top()) * res.w + (x - box.Left());
+        for (int y = top; y <= bottom; ++y) {
+            for (int x = left; x <= right; ++x) {
+                const size_t i = size_t(y - box_top) * res.w + (x - box_left);
                 const uint16_t q = kept.colour ? uint16_t(kept.px[2 * i] << 8 | kept.px[2 * i + 1])
                                                : uint16_t(kept.tint << 4 | (i & 1 ? kept.px[i / 2] & 0x0F : kept.px[i / 2] >> 4));
                 dot(x, y, q);
@@ -586,10 +604,10 @@ void Canvas::each_icon_point(Rect16 box, const img::Resource &res, Dot &&paint) 
         }
         return;
     }
-    decode(frame_.work(), res, v.Top() - box.Top(), v.Bottom() - box.Top(), [&](int ix, int iy, qoi::Pixel p) {
-        const int x = box.Left() + ix;
-        if (x >= v.Left() && x <= v.Right()) {
-            dot(x, box.Top() + iy, to4444(p));
+    decode(frame_.work(), res, top - box_top, bottom - box_top, [&](int ix, int iy, qoi::Pixel p) {
+        const int x = box_left + ix;
+        if (x >= left && x <= right) {
+            dot(x, box_top + iy, to4444(p));
         }
     });
 }
@@ -602,9 +620,10 @@ void Canvas::spool(point_i16_t at_, const spool::Look &look, uint8_t d, std::opt
     }
     const Rect16 v = box.Intersection(clip_);
     const spool::Disc disc(look, d);
-    for (int y = v.Top(); y <= v.Bottom(); ++y) {
-        uint8_t *p = at(v.Left(), y);
-        for (int x = v.Left(); x <= v.Right(); ++x, p += 3) {
+    const auto [left, top, right, bottom] = Edges(v);
+    for (int y = top; y <= bottom; ++y) {
+        uint8_t *p = at(left, y);
+        for (int x = left; x <= right; ++x, p += 3) {
             const Color under = get(p);
             if (!ring) {
                 put(p, disc.pixel(x - at_.x, y - at_.y, under));
@@ -625,8 +644,9 @@ void Canvas::ring(Rect16 box, uint8_t width, Color track, Color arc, uint16_t fr
     }
     const Rect16 v = square.Intersection(clip_);
     const float outer = d / 2.0f, inner = outer - width;
-    for (int y = v.Top(); y <= v.Bottom(); ++y) {
-        for (int x = v.Left(); x <= v.Right(); ++x) {
+    const auto [left, top, right, bottom] = Edges(v);
+    for (int y = top; y <= bottom; ++y) {
+        for (int x = left; x <= right; ++x) {
             const int lx = x - square.Left(), ly = y - square.Top();
             const float r = spool::radius_in_square(lx, ly, d);
             const int k = disc16(r, outer) - disc16(r, inner);
@@ -656,8 +676,9 @@ void Canvas::line(point_i16_t a, point_i16_t b, uint8_t width, Color c) {
     }
     // Couverture d'un point : sa distance au segment, comparée à la demi-largeur (comme disc16 pour l'anneau)
     const float dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy;
-    for (int y = v.Top(); y <= v.Bottom(); ++y) {
-        for (int x = v.Left(); x <= v.Right(); ++x) {
+    const auto [left, top, right, bottom] = Edges(v);
+    for (int y = top; y <= bottom; ++y) {
+        for (int x = left; x <= right; ++x) {
             const float px = x - a.x, py = y - a.y;
             const float t = len2 > 0 ? std::clamp((px * dx + py * dy) / len2, 0.0f, 1.0f) : 0.0f;
             const float ex = px - t * dx, ey = py - t * dy;
@@ -674,9 +695,10 @@ void Canvas::pixels(Rect16 r, PixelFn fn, const void *ctx) {
     if (v.IsEmpty() || !fn) {
         return;
     }
-    for (int y = v.Top(); y <= v.Bottom(); ++y) {
-        uint8_t *p = at(v.Left(), y);
-        for (int x = v.Left(); x <= v.Right(); ++x, p += 3) {
+    const auto [left, top, right, bottom] = Edges(v);
+    for (int y = top; y <= bottom; ++y) {
+        uint8_t *p = at(left, y);
+        for (int x = left; x <= right; ++x, p += 3) {
             put(p, fn(ctx, x, y, get(p)));
         }
     }

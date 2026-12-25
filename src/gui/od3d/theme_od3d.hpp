@@ -22,6 +22,7 @@
 
 #include <array>
 #include <cstdint>
+#include <cstring>
 
 namespace od3d::theme {
 
@@ -194,6 +195,20 @@ void finish(uint8_t *buffer, Rect16 rect);
 
 /// Pilote de l'écran : une bande (b, g, r par pixel, ligne après ligne) de la couleur clé key
 void fill(uint8_t *out, Rect16 band, Color key);
+
+/// n points d'une seule couleur (b, g, r) : quatre points par trois mots de 32 bits, le reste octet par octet
+inline void flat(uint8_t *p, int n, Color c) {
+    const uint32_t bgr = c.b | uint32_t(c.g) << 8 | uint32_t(c.r) << 16;
+    const uint32_t words[3] = { bgr | bgr << 24, bgr >> 8 | bgr << 16, bgr >> 16 | bgr << 8 };
+    for (; n >= 4; n -= 4, p += 12) {
+        memcpy(p, words, 12);
+    }
+    for (; n > 0; --n, p += 3) {
+        p[0] = c.b;
+        p[1] = c.g;
+        p[2] = c.r;
+    }
+}
 
 /// Pilote de l'écran, tampon emprunté (textes, rectangles arrondis) : s'il a été rempli avec une couleur clé (note_glyphs,
 /// note_colors), remplace ses pixels de couleur clé par ce qu'il y a dessous et refait l'anticrénelage du texte contre

@@ -371,8 +371,9 @@ namespace {
     /// passent par other(px, x, y, c), qui rend vrai s'il a mis une couleur dans c
     template <class Other>
     void replace_keys(uint8_t *buffer, Rect16 rect, Other &&other) {
-        for (int y = rect.Top(); y <= rect.Bottom(); ++y) {
-            for (int x = rect.Left(); x <= rect.Right(); ++x, buffer += 3) {
+        const int left = rect.Left(), right = rect.Right(), bottom = rect.Bottom(); // pas à chaque point : trois appels de fonction
+        for (int y = rect.Top(); y <= bottom; ++y) {
+            for (int x = left; x <= right; ++x, buffer += 3) {
                 const uint32_t px = (uint32_t(buffer[2]) << 16 | uint32_t(buffer[1]) << 8 | buffer[0]) & 0xFCFCFC;
                 Color c;
                 if (const int layer = layer_of(px); layer >= 0) {
@@ -611,13 +612,27 @@ Color under(Color back, int x, int y) {
 
 void fill(uint8_t *out, Rect16 band, Color key) {
     const int layer = layer_of(key.raw & 0xFCFCFC);
-    for (int y = band.Top(); y <= band.Bottom(); ++y) {
+    const int left = band.Left(), right = band.Right(), bottom = band.Bottom();
+    for (int y = band.Top(); y <= bottom; ++y) {
         // Une couleur par ligne pour le dégradé ; une ligne décodée pour l'illustration
         const bool row = layer >= canvas_layer && layer < page_layer && load_row(y);
-        const Color flat = layer == page_layer ? page(y) : layer >= 0 ? nominal(layer)
-                                                                      : key;
-        for (int x = band.Left(); x <= band.Right(); ++x) {
-            const Color c = row && x >= 0 && x < W ? art_color(layer, line[x]) : flat;
+        const Color plain = layer == page_layer ? page(y) : layer >= 0 ? nominal(layer)
+                                                                       : key;
+        if (!row) {
+            flat(out, right - left + 1, plain);
+            out += 3 * (right - left + 1);
+            continue;
+        }
+        int index = -1; // les voisins ont souvent la même couleur : elle n'est mélangée qu'une fois
+        Color c;
+        for (int x = left; x <= right; ++x) {
+            if (x < 0 || x >= W) {
+                c = plain;
+                index = -1;
+            } else if (line[x] != index) {
+                index = line[x];
+                c = art_color(layer, line[x]);
+            }
             *out++ = c.b;
             *out++ = c.g;
             *out++ = c.r;
@@ -626,8 +641,26 @@ void fill(uint8_t *out, Rect16 band, Color key) {
 }
 
 void finish(uint8_t *buffer, Rect16 rect) {
-    if (art.fd >= 0 || page_on) {
-        replace_keys(buffer, rect, [](uint32_t, int, int, Color &) { return false; });
+    if (art.fd < 0 && !page_on) {
+        return;
+    }
+    // Presque aucun point d'une vignette n'est une couleur clé : cinq comparaisons, layer_of ne décide que s'il y en a une
+    static_assert(layer_count == 5);
+    const uint32_t a = keys[0], b = keys[1], c = keys[2], d = keys[3], e = keys[4];
+    const int left = rect.Left(), right = rect.Right(), bottom = rect.Bottom();
+    for (int y = rect.Top(); y <= bottom; ++y) {
+        for (int x = left; x <= right; ++x, buffer += 3) {
+            const uint32_t px = (uint32_t(buffer[2]) << 16 | uint32_t(buffer[1]) << 8 | buffer[0]) & 0xFCFCFC;
+            if (px != a && px != b && px != c && px != d && px != e) {
+                continue;
+            }
+            if (const int layer = layer_of(px); layer >= 0) {
+                const Color shown = pixel(layer, x, y);
+                buffer[0] = shown.b;
+                buffer[1] = shown.g;
+                buffer[2] = shown.r;
+            }
+        }
     }
 }
 

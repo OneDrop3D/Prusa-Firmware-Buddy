@@ -89,3 +89,7 @@ void ili9488_draw_bands(Rect16 rect, ili9488_band_fn fill, const void *ctx) {
     wait(); // rien ne reste en vol au retour : le tampon et le bus sont libres pour les autres
     ili9488_set_cs();
 }
+
+void ili9488_forget_screen() {
+    tiles.forget(0, 0, ILI9488_COLS - 1, ILI9488_ROWS - 1);
+}

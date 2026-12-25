@@ -85,6 +85,9 @@ using ili9488_band_fn = void (*)(const void *ctx, uint8_t *out, Rect16 band);
 /// fill ne doit pas toucher à l'écran.
 void ili9488_draw_bands(Rect16 rect, ili9488_band_fn fill, const void *ctx);
 
+/// OneDrop3D (25/12) : le prochain dessin part en entier, même ce que l'écran montre déjà (mesure d'un dessin complet)
+void ili9488_forget_screen();
+
 extern void ili9488_spi_tx_complete(void);
 extern bool ili9488_is_reset_required();
 extern void ili9488_set_complete_lcd_reinit();

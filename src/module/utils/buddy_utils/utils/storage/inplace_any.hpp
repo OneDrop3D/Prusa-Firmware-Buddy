@@ -13,8 +13,9 @@ struct InplaceAnyRTTI {
     Base *(*base_cast)(void *);
 };
 
+// OneDrop3D: not static. Each .cpp had its own pointer, a value stored in one was not recognised in another
 template <typename T, typename Base = void>
-static consteval const InplaceAnyRTTI<Base> *inplace_any_rtti() {
+consteval const InplaceAnyRTTI<Base> *inplace_any_rtti() {
     static constexpr InplaceAnyRTTI<Base> result {
         .destructor = [](void *data) { std::destroy_at<T>(reinterpret_cast<T *>(data)); },
         .base_cast = [](void *data) { return static_cast<Base *>(reinterpret_cast<T *>(data)); },

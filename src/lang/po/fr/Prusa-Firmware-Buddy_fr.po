@@ -1029,7 +1029,7 @@ msgstr ""
 
 #: src/gui/screen/screen_cancel_objects.cpp:167
 msgid "Cancel Object"
-msgstr "Annuler Objet"
+msgstr "Annuler un objet"
 
 #: src/gui/screen/screen_cancel_objects.cpp:18
 msgid "Canceled"
@@ -2767,7 +2767,7 @@ msgstr "Échec de la calibration du filament"
 
 #: src/gui/screen/screen_m600.hpp:5
 msgid "Filament Change"
-msgstr "Changement de Filament"
+msgstr "Changer le filament"
 
 #. If the printer has filament sensors menu, this item is inside it and is supposed to be called differently (BFW-4973)
 #: src/gui/MItem_tools.hpp:45
@@ -6596,7 +6596,7 @@ msgstr "Ventil. d'impression"
 
 #: src/gui/MItem_print.hpp:74
 msgid "Print Fan Speed"
-msgstr "Vitesse du Ventilateur d'Impression"
+msgstr "Vitesse du ventilateur"
 
 #: src/gui/screen/toolhead/screen_toolhead_settings.cpp:130
 msgid "Print Fan Type"

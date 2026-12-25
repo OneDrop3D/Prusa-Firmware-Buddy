@@ -733,7 +733,10 @@ void draw_switch(Rect16 rect, bool on, Color text, Color back) {
 std::optional<point_ui16_t> finger_on([[maybe_unused]] const window_t *parent) {
 #if HAS_TOUCH()
     screen_t *const screen = Screens::Access()->Get(); // nul pendant la construction d'un écran (Screens::InnerLoop)
-    if (const auto at = touchscreen.held_point(); at && screen && screen->GetCapturedWindow() == parent) {
+    const window_t *const captured = screen ? screen->GetCapturedWindow() : nullptr;
+    // La liste elle-même capturée (Préchauffage) vaut son écran ; une feuille, non : elle couvre la page
+    const bool heard = captured && (captured == parent || (captured->GetParent() == parent && !captured->IsDialog()));
+    if (const auto at = touchscreen.held_point(); at && heard) {
         const point_ui16_t start = touchscreen.held_start(); // le point qu'aura le toucher
         if (gesture::classify(int16_t(at->x - start.x), int16_t(at->y - start.y), 0) == GUI_event_t::TOUCH_CLICK) {
             return start;

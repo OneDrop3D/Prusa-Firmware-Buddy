@@ -61,7 +61,7 @@ public:
     {
         SetBackColor(od3d::style::screen); // OneDrop3D (interface G) : en-tête et liste G
         menu_.selected = config.focused_item - menu_.menu.skip; // OneDrop3D (DESIGN-30) : le choix en place reste marqué
-        CaptureNormalWindow(menu_);
+        // OneDrop3D : la liste n'est plus capturée, la flèche de l'en-tête ne recevait pas le toucher
     }
 
     std::optional<int> result() const {

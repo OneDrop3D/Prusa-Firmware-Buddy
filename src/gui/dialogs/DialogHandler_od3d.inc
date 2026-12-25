@@ -64,7 +64,11 @@ struct FSMWaitDef : public FSMDialogDef<ClientFSM::Wait, od3d::DialogWait> {
     using Base = FSMDialogDef<ClientFSM::Wait, od3d::DialogWait>;
 
     [[nodiscard]] static bool open(fsm::BaseData data) {
-        return od3d::island::wait_opens_minimized() || Base::open(data);
+        if (od3d::island::wait_opens_minimized()) {
+            return true;
+        }
+        Screens::Access()->Draw(); // une liste à moitié couverte par la feuille n'est plus peinte : la peindre avant
+        return Base::open(data);
     }
 
     static void close() {

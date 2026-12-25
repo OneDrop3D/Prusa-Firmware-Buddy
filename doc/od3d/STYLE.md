@@ -445,7 +445,7 @@ nouveau se voit tout de suite.
    le remplissage du modèle au LOOP avec `mark()` de ce qui change, les clics.
 4. Garder en fenêtres directes les dessins propres (bloc `// style-debut`).
 5. Supprimer de l'écran les classes locales devenues inutiles. Les classes partagées de l'ancien dessin qui restent
-   (`Card`, `od3d::Button`, `draw_whole`…) ont encore un appelant : `doc/od3d/DESIGN.md` § 0.
+   (`draw_whole`, `GapFrame`…) ont encore un appelant : `doc/od3d/DESIGN.md` § 0.
 
 Un texte à couper en lignes : `ui::paragraph`, `ui::note`, `ui::sheet` le font au dessin. Un écran qui doit compter les
 lignes (hauteur de sa note) coupe son tampon par `text::wrap(tampon, colonnes, lignes_max)` (`text_od3d.hpp`, la même

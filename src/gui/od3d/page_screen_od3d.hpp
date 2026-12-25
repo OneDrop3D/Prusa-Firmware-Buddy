@@ -19,7 +19,7 @@
 
 #include <array>
 #include <cstdint>
-#include <IDialog.hpp>
+#include <IDialogMarlin.hpp>
 
 namespace od3d::ui {
 
@@ -218,7 +218,7 @@ private:
 /// l'appui long, le balayage de côté, la poignée tirée vers le bas ou un toucher au-dessus de la feuille (on_dismiss). Feuille bloquante : la construire, puis
 /// od3d::loop_until_closed_or_fsm() ; sur un écran dont l'appui long a une action (accueil), la remplacer le temps de
 /// la feuille (open_sheet, spool_sheet_od3d.cpp).
-class Sheet : public IDialog, public Targets {
+class Sheet : public IDialogMarlin, public Targets { // Marlin : DialogHandler peut en tenir une (DialogWait)
 protected:
     Sheet(SheetSize size, Paint paint, const void *model, Paint under = nullptr, const void *under_model = nullptr);
 

@@ -119,114 +119,9 @@ Slot Slot::read(uint8_t index) {
 }
 
 // ---- Dessin ----
-// style-debut: ancien dessin (avant le moteur), encore appelé par les listes et les cadres des machines à états de Prusa (draw_whole, fill_background, GapFrame), le choix du thème (Card, draw_rounded_frame) et le « Patientez » (od3d::Button)
-
-namespace {
-
-    Rect16 inner(Rect16 outer) {
-        return Rect16(outer.Left() + style::ring, outer.Top() + style::ring, outer.Width() - 2 * style::ring, outer.Height() - 2 * style::ring);
-    }
-
-    Parts *recording = nullptr; ///< Record en cours
-
-    /// Corps de la carte dont le contenu se dessine (draw_text n'y touche pas les coins arrondis), rayon 0 : aucune
-    struct {
-        Rect16 body;
-        uint8_t radius = 0;
-    } card_clip;
-
-    /// Le temps du contenu d'une carte : ses textes s'arrêtent avant ses coins arrondis (retour du 08/12 la nuit : une
-    /// ligne de texte sur toute la largeur repeignait les coins des cartes Vitesse et Absorption)
-    class ContentOf {
-    public:
-        ContentOf(Rect16 body, uint8_t radius)
-            : was(card_clip) {
-            card_clip = { body, radius };
-        }
-        ~ContentOf() {
-            card_clip = was;
-        }
-
-    private:
-        decltype(card_clip) was;
-    };
-
-} // namespace
-
-Record::Record(Parts &parts)
-    : was(std::exchange(recording, &parts)) {}
-
-Record::~Record() {
-    recording = was;
-}
-
-bool noted(Rect16 rect) {
-    if (!recording) {
-        return false;
-    }
-    if (!rect.IsEmpty()) {
-        if (recording->n == recording->rects.size()) {
-            recording->full = true;
-        } else {
-            recording->rects[recording->n++] = rect;
-        }
-    }
-    return true;
-}
-
-void draw_margin(Rect16 outer, Color back, std::span<const Rect16> parts) {
-    constexpr int16_t m = style::ring;
-    for (const Rect16 strip : { Rect16(outer.Left(), outer.Top(), outer.Width(), m), Rect16(outer.Left(), outer.Bottom() + 1 - m, outer.Width(), m),
-             Rect16(outer.Left(), outer.Top() + m, m, outer.Height() - 2 * m), Rect16(outer.Right() + 1 - m, outer.Top() + m, m, outer.Height() - 2 * m) }) {
-        style::for_each_gap(strip, parts, [&](Rect16 r) { display::fill_rect(r, back); });
-    }
-}
-
-void draw_rounded_frame(Rect16 rect, Color back, Color border, Color fill, uint8_t radius, uint8_t border_w, std::span<const Rect16> parts) {
-    if (noted(rect)) {
-        return; // une tuile ou une pastille dans le contenu d'une carte : un morceau du contenu
-    }
-    if (!border_w && parts.empty()) {
-        display::draw_rounded_rect(rect, back, fill, radius, MIC_ALL_CORNERS);
-        return;
-    }
-    const int w = rect.Width(), h = rect.Height(), r = std::min<int>({ radius, w / 2, h / 2 }), bw = std::min<int>(border_w, r);
-    const auto corner = [&](int x, int y) { // relatif à rect, dans un carré de coin
-        const int cx = x < r ? x : w - 1 - x; // position dans le carré de coin le plus proche
-        const int cy = y < r ? y : h - 1 - y;
-        // Coin anticrénelé (retour du 22/11 : « Annuler » en escalier) : contour entre deux arcs concentriques,
-        // mélangé en quarts au fond à l'intérieur et à back à l'extérieur
-        const float d = spool::radius_in_square(cx, cy, 2 * r);
-        // Contre ce que l'écran montre vraiment là : une couleur clé du thème y montre l'illustration (doc/od3d/DESIGN.md)
-        const int ax = rect.Left() + x, ay = rect.Top() + y;
-        const Color f = theme::under(fill, ax, ay);
-        const Color inside = bw ? spool::mix_quarters(f, theme::under(border, ax, ay), spool::beyond_quarters(d, r - bw)) : f;
-        return spool::mix_quarters(inside, theme::under(back, ax, ay), spool::beyond_quarters(d, r));
-    };
-    style::for_each_frame_piece(
-        rect, r, bw, parts, [&](Rect16 p, bool inside) { display::fill_rect(p, inside ? fill : border); },
-        [&](Rect16 p) { draw_pixels(p, [&](int x, int y) { return corner(p.Left() - rect.Left() + x, p.Top() - rect.Top() + y); }); });
-}
-
-void draw_frame(Rect16 outer, Color back, Color border, Color fill, uint8_t radius, uint8_t border_w, std::span<const Rect16> parts) {
-    draw_margin(outer, back, parts);
-    draw_rounded_frame(inner(outer), back, border, fill, radius, border_w, parts);
-}
-
-void draw_text(Rect16 rect, const string_view_utf8 &text, Font font, Color fg, Color bg, Align_t align) {
-    if (card_clip.radius && style::inside(card_clip.body, rect)) {
-        rect = layout::clear_of_corners(card_clip.body, card_clip.radius, rect);
-    }
-    if (noted(rect)) {
-        return;
-    }
-    render_text_align(rect, text, font, bg, fg, { 0, 0, 0, 0 }, text_flags(align, is_multiline::no, check_overflow::no));
-}
+// style-debut: ancien dessin (avant le moteur), encore appelé par les listes et les cadres des machines à états de Prusa (draw_whole, fill_background, GapFrame) et le choix du thème (draw_icon)
 
 void draw_icon(point_i16_t at, const img::Resource &icon, Color bg, ropfn rop) {
-    if (noted(Rect16(at, icon.w, icon.h))) {
-        return;
-    }
     display::draw_img(point_ui16(at.x, at.y), icon, bg, rop);
 }
 
@@ -714,7 +609,7 @@ void Spinner::unconditionalDraw() {
 
 void Spinner::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     if (event == GUI_event_t::TEXT_ROLL && drawn != spinner::step_at(ticks_ms())) {
-        const bool background_valid = HasValidBackground(); // comme Card::invalidate_content
+        const bool background_valid = HasValidBackground(); // comme IWindowMenu : le fond reste valide si rien d'autre ne l'a invalidé
         Invalidate();
         if (background_valid) {
             ValidateBackground();
@@ -725,87 +620,6 @@ void Spinner::windowEvent(window_t *sender, GUI_event_t event, void *param) {
 
 Color ground(const window_t *parent) {
     return parent && parent->GetBackColor() == style::canvas ? style::canvas : style::screen;
-}
-
-namespace {
-    /// COLOR_NONE : le fond de l'écran (ancien dessin : un élément se détoure sur le fond de son écran, DESIGN.md § 7)
-    Color back_of(const window_t *parent, Color back) {
-        return back != COLOR_NONE ? back : ground(parent);
-    }
-} // namespace
-
-// style-debut: carte de l'ancien dessin : bouton du « Patientez », atelier_od3d.cpp
-Card::Card(window_t *parent, Rect16 rect, Action action, Color body_color, Color back, uint8_t radius)
-    : window_t(parent, rect)
-    , action(action)
-    // COLOR_NONE : une carte sur le fond illustré est de verre, ailleurs de la couleur des cartes (DESIGN.md § 1.2)
-    , body_color(body_color != COLOR_NONE ? body_color : back_of(parent, back) == style::canvas ? style::glass : style::surface)
-    , back(back_of(parent, back))
-    , radius(radius) {
-    Enable();
-}
-
-Rect16 Card::body() const {
-    return inner(GetRect());
-}
-
-Color Card::fill() const {
-    return IsFocused() ? style::focused(body_color) : body_color;
-}
-
-void Card::invalidate_content() {
-    // Comme IWindowMenu : le fond reste valide si rien d'autre ne l'a invalidé (focus, dialogue refermé)
-    const bool background_valid = HasValidBackground();
-    Invalidate();
-    if (background_valid) {
-        ValidateBackground();
-    }
-}
-
-void Card::draw_card(Color border, uint8_t border_w) {
-    Parts parts;
-    ContentOf content(body(), radius);
-    {
-        Record record(parts);
-        draw_content(body());
-    }
-    draw_frame(GetRect(), back, border, fill(), radius, border_w, parts.span());
-    draw_content(body());
-}
-
-void Card::unconditionalDraw() {
-    if (HasValidBackground()) {
-        ContentOf content(body(), radius);
-        draw_content(body()); // invalidate_content : le contenu seul
-    } else {
-        draw_card(fill(), 0); // focus, ou tout à repeindre : le corps autour du contenu, puis le contenu
-    }
-}
-
-// style-fin
-
-void Card::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    switch (event) {
-    case GUI_event_t::CLICK:
-    case GUI_event_t::TOUCH_CLICK:
-        // Toujours consommé : window_t le renverrait au parent, qui le renverrait à l'élément ciblé
-        if (action && IsEnabled()) {
-            click_sound(event == GUI_event_t::TOUCH_CLICK);
-            action();
-        }
-        break;
-    default:
-        window_t::windowEvent(sender, event, param);
-        break;
-    }
-}
-
-void Card::click_sound(bool touch) const {
-    if (body_color == style::accent) {
-        ui_sounds::play(ui_sounds::Cue::confirm);
-    } else if (touch) {
-        ui_sounds::play(ui_sounds::Cue::tap);
-    }
 }
 
 Nozzle nozzle_shown() {
@@ -1162,7 +976,7 @@ void Header::Target::windowEvent(window_t *sender, GUI_event_t event, void *para
     switch (event) {
     case GUI_event_t::CLICK:
     case GUI_event_t::TOUCH_CLICK:
-        // Toujours consommé, comme Card : window_t le renverrait au parent, qui le renverrait à la cible
+        // Toujours consommé : window_t le renverrait au parent, qui le renverrait à la cible
         if (IsEnabled()) {
             if (tag == ui::tag_back) {
                 if (!ui_sounds::play(ui_sounds::Cue::back)) {
@@ -1195,7 +1009,7 @@ void Header::Target::windowEvent(window_t *sender, GUI_event_t event, void *para
     window_t::windowEvent(sender, event, param);
 }
 
-Header::Header(window_t *parent, const string_view_utf8 &title, bool has_back, Card::Action back_action, bool compact)
+Header::Header(window_t *parent, const string_view_utf8 &title, bool has_back, Action back_action, bool compact)
     : chrome { .title = ui::of(title), .has_back = has_back && !compact, .compact = compact, .tab = ui::no_tab }
     , back_action(back_action)
     , view(parent, *this, Rect16::fromLTRB(0, 0, style::screen_w, ui::header_parts(false, compact, clock_chars).line.Bottom() + 1))
@@ -1410,7 +1224,7 @@ namespace {
     void tab_settings() {
         open_section<ScreenSettings>();
     }
-    constexpr Card::Action tab_actions[] = { tab_home, tab_print, tab_workshop, tab_settings };
+    constexpr Header::Action tab_actions[] = { tab_home, tab_print, tab_workshop, tab_settings };
 
 } // namespace
 

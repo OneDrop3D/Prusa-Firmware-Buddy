@@ -40,45 +40,6 @@ struct Slot {
 // Chaque pixel est peint une fois, sans effacement préalable : c'est ce qui évite les clignotements, et l'écran (SPI à
 // 3 octets par pixel) est lent. Un élément repeint tout son rect ; l'écran ne peint que ce qui reste entre eux.
 
-/// Rects qu'un contenu peint lui-même en entier, relevés sans rien peindre : un corps n'est alors peint qu'autour d'eux,
-/// et chaque pixel une fois (au focus, une carte repeinte unie puis son contenu faisait clignoter le texte)
-struct Parts {
-    std::array<Rect16, 12> rects;
-    uint8_t n = 0;
-    bool full = false; ///< trop de morceaux : le corps entier, puis le contenu par-dessus (comme avant)
-
-    std::span<const Rect16> span() const {
-        return full ? std::span<const Rect16>() : std::span<const Rect16>(rects.data(), n);
-    }
-};
-
-/// Tant qu'il existe, draw_text, draw_icon et noted() notent leur rect dans parts au lieu de peindre
-class Record {
-public:
-    explicit Record(Parts &parts);
-    ~Record();
-
-private:
-    Parts *was;
-};
-
-/// rect qu'un contenu va peindre en entier : noté pendant un Record (true : ne rien peindre), false sinon
-bool noted(Rect16 rect);
-
-/// La marge de 2 px autour du corps (ancienne place de l'anneau de focus), au fond back, sans toucher au corps ni à parts
-void draw_margin(Rect16 outer, Color back, std::span<const Rect16> parts = {});
-
-/// Rectangle arrondi avec un contour de border_w px, d'une seule passe : les coins du contour suivent l'arrondi (deux
-/// rectangles arrondis emboîtés débordaient aux coins) ; hors de l'arrondi, la couleur back. Rien sous parts, que le
-/// contenu peint lui-même (style::for_each_frame_piece).
-void draw_rounded_frame(Rect16 rect, Color back, Color border, Color fill, uint8_t radius, uint8_t border_w, std::span<const Rect16> parts = {});
-
-/// draw_rounded_frame() d'un élément (puces, choix, danger) : outer comprend sa marge de 2 px, peinte au fond back
-void draw_frame(Rect16 outer, Color back, Color border, Color fill, uint8_t radius, uint8_t border_w, std::span<const Rect16> parts = {});
-
-/// Une ligne de texte dans rect, fond repeint ; ce qui dépasse est coupé
-void draw_text(Rect16 rect, const string_view_utf8 &text, Font font, Color fg, Color bg, Align_t align = Align_t::LeftCenter());
-
 /// Icône sur un fond uni ; swap_bw = noire au lieu de blanche (sur l'orange), shadow = atténuée
 void draw_icon(point_i16_t at, const img::Resource &icon, Color bg, ropfn rop = {});
 
@@ -238,46 +199,6 @@ private:
     std::optional<uint8_t> drawn; ///< position de l'arc à l'écran
 };
 
-/// Élément actif : corps arrondi, plus clair quand il a le focus (style::focused), action au clic ou au toucher.
-/// Son rect comprend une marge de 2 px : le créer avec style::with_ring(corps).
-class Card : public window_t {
-public:
-    using Action = void (*)();
-
-    /// body_color, back : COLOR_NONE = sur le fond du parent (lu à la construction), corps de verre sur un fond illustré,
-    /// sinon style::surface (doc/od3d/DESIGN.md)
-    Card(window_t *parent, Rect16 rect, Action action, Color body_color = COLOR_NONE, Color back = COLOR_NONE, uint8_t radius = style::radius);
-
-protected:
-    /// Le rect sans la marge
-    Rect16 body() const;
-
-    /// Couleur du corps telle que dessinée (plus claire avec le focus) : le fond du contenu
-    Color fill() const;
-
-    /// Redessine le contenu seul, sans repeindre le corps (une valeur a changé : pas de clignotement)
-    void invalidate_content();
-
-    /// Contenu, dessiné après le corps (ou seul après invalidate_content) : il repeint tout ce qu'il occupe. Il passe par
-    /// draw_text, draw_icon ou noted() : le corps est peint autour (draw_card).
-    virtual void draw_content([[maybe_unused]] Rect16 body) {}
-
-    /// Corps (contour de border_w px) et contenu d'une passe : le contenu relevé d'abord (Record), le corps peint autour
-    void draw_card(Color border, uint8_t border_w);
-
-    void unconditionalDraw() override;
-    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-
-    /// Son de l'interface au clic (ui_sounds_od3d.hpp) : confirmation sur un bouton d'accent, clic léger au toucher
-    virtual void click_sound(bool touch) const;
-
-    Action action;
-    Color body_color;
-    Color back;
-    uint8_t radius;
-    bool first_draw = true; ///< pour chrome::kept()
-};
-
 /// Buse montrée (en-tête, accueil, Températures, pastille) : celle de la tête prise. INDX sans tête prise (IF-03) : la
 /// case « sans outil » de Prusa n'est jamais mise à jour (0 °C) ; la plus chaude des têtes (style::hottest)
 struct Nozzle {
@@ -352,10 +273,12 @@ private:
 /// températures.
 class Header {
 public:
+    using Action = void (*)();
+
     /// back_action : action du retour à la place de la fermeture de l'écran (menu_back : un menu, dont la ligne « Retour »
     /// prend le balayage). compact : 31 px et sans retour, pour les écrans de Prusa (machines à états) dont le contenu
     /// commence à 32 px ; ses éléments ont la même hauteur que dans l'en-tête de 40 px
-    Header(window_t *parent, const string_view_utf8 &title, bool has_back, Card::Action back_action = nullptr, bool compact = false);
+    Header(window_t *parent, const string_view_utf8 &title, bool has_back, Action back_action = nullptr, bool compact = false);
     ~Header();
 
     /// Montre ou cache le retour
@@ -410,7 +333,7 @@ private:
 
     ui::Chrome chrome;
     ui::Status op_band; ///< le bandeau d'état d'op_status ; chrome.status est vide quand une raison passe devant
-    Card::Action back_action;
+    Action back_action;
     uint32_t spin_ms = 0;
     uint8_t status_serial = 0;
     bool band_allowed = true; ///< false : keep_title()

@@ -237,6 +237,20 @@ PrintExample example_step(const char *step, int8_t percent, bool can_cancel) {
     return e;
 }
 
+/// « Patientez » de Prusa (origine, palpage) : la feuille d'une étape, le message d'état et un seul bouton
+PrintExample example_wait() {
+    PrintExample e = example_print();
+    e.sheet = true;
+    e.s.busy = true;
+    e.s.spin = 7;
+    ui::translate("Please wait").copyToRAM(e.s.title);
+    set(e.s.text, "Palpage du plateau\n12/49");
+    e.s.buttons[0] = ui::tr(N_("Continue in background"));
+    e.s.looks[0] = ui::Look::raised;
+    e.s.count = 1;
+    return e;
+}
+
 /// Une action échouée, la feuille de l'échec ouverte
 PrintExample example_print_failed() {
     PrintExample e = example_print();
@@ -359,6 +373,7 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("feuille-etape", print_page, example_step("Avance dans le MMU", -1, true), thumb);
     banc::page("feuille-etape-avancement", print_page, example_step("Mise en temp\xC3\xA9rature", 45, true), thumb);
     banc::page("feuille-etape-annulation", print_page, example_step("Arr\xC3\xAAt...", -1, false), thumb);
+    banc::page("patientez", print_page, example_wait(), thumb);
     banc::page("impression-echec", print_page, example_print_failed(), thumb);
     banc::page("question-arreter", confirm_page, example_confirm("Stop the print?\nIt cannot be resumed.", Tone::danger, 1, ui::tr(N_("Stop the print")), ui::tr(N_("Keep printing"))), thumb);
     banc::page("question-reimprimer", confirm_page, example_confirm("Print again?\nRemove the finished print first.", Tone::warning, 1, ui::tr(N_("Print now")), ui::tr(N_("Not now"))), thumb);

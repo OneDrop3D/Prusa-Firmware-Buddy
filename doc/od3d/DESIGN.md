@@ -13,7 +13,7 @@ L'utilisateur a deux exigences constantes :
 - **Fenêtres directes** : une vignette, une courbe, le plan du plateau se peignent hors du flux (`ui::Direct`, blocs `// style-debut` comptés par le contrôle du style). Une vignette prête est un trou du flux : rien n'est envoyé dessous avant elle.
 - **Feuilles** (fiche d'une bobine, éditeur de valeur, question) : `ui::Sheet`, un flux elles aussi.
 - **Changement de page (T135, 11/12)** : l'écran reste allumé (plus d'« éclair ») ; tout part d'un seul balayage de haut en bas : l'en-tête (ou son seul titre, s'il est déjà à l'écran), la page d'un flux avec les vignettes prêtes à leur place, la barre d'onglets (rien si elle est déjà là). Une liste part tranche par tranche, chaque ligne suivie de sa valeur. Une feuille refermée sur une page : sa place seulement (la page, puis les onglets). Un dialogue refermé sur un écran qui n'est pas une page, une liste de choix, un écran de machine à états de Prusa : leurs fenêtres de haut en bas, le fond entre elles seulement, sans aplat d'abord. Preuve : vérification 8 du banc (`banc.hpp`).
-- **Ce qui garde l'ancien dessin** (fenêtres qui peignent chacune leur rect, fond peint entre elles de haut en bas : `draw_whole`, `fill_background`, `GapFrame`, `Card`, `draw_rounded_frame`, `Record`) : les listes et les cadres des machines à états de Prusa (leurs lignes passent par le moteur, `menu_od3d.cpp`), le bouton du « Patientez » (`od3d::Button`, `dialog_wait_od3d.cpp`), l'anneau d'attente des cadres de Prusa (`od3d::Spinner`), la fermeture d'une feuille sur un écran qui n'est pas une page (`frost::close`). Le contrôle du style les compte comme exceptions déclarées, avec leur appelant.
+- **Ce qui garde l'ancien dessin** (fenêtres qui peignent chacune leur rect, fond peint entre elles de haut en bas : `draw_whole`, `fill_background`, `GapFrame`) : les listes et les cadres des machines à états de Prusa (leurs lignes passent par le moteur, `menu_od3d.cpp`), l'anneau d'attente des cadres de Prusa (`od3d::Spinner`), la fermeture d'une feuille sur un écran qui n'est pas une page (`frost::close`). Le contrôle du style les compte comme exceptions déclarées, avec leur appelant.
 
 ## 1. Couleurs
 
@@ -181,7 +181,6 @@ Faits dans PrintForge ou par `utils/od3d/theme_perso.py` : un fichier `.od3t` (p
 
 - `fprintf` vide les décimales sur l'imprimante (newlib-nano) : utiliser `snprintf`.
 - Un écran migré ne peint jamais par `display::` : il marque (`mark`) et sa page recompose. Une fenêtre directe se peint après le flux, dans un bloc `// style-debut` déclaré.
-- Ancien dessin (§ 0) : pendant un `Record` (contenu d'une carte relevé avant le cadre), `display::fill_rect` peint pour de vrai ; le contenu d'une carte ne passe que par `draw_text`, `draw_icon`, `draw_pixels` et `noted()`, et `draw_text` s'arrête avant les coins arrondis (`layout::clear_of_corners`).
 - Les illustrations ne sont installées qu'avec les ressources, au 1er démarrage après une mise à jour. Le thème est donc remis en place après cette installation (`guimain.cpp`). Si l'illustration manque, le thème s'affiche uni, sans erreur.
 - La place des ressources est mesurée au moment de la compilation, pas sur l'imprimante : surveiller la taille du `.bbf` et la place libre de `/system`.
 

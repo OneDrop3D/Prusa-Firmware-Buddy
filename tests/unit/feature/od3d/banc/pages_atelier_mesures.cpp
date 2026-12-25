@@ -31,6 +31,18 @@ void set(std::array<char, N> &out, const char *s) {
     out[i] = '\0';
 }
 
+/// Le vrai texte de l'écran : msgid traduit, puis ses valeurs
+template <size_t N, class... Args>
+void say(std::array<char, N> &out, const char *msgid, Args... args) {
+    char format[256];
+    ui::translate(msgid).copyToRAM(format, sizeof(format));
+    if constexpr (sizeof...(Args) == 0) {
+        set(out, format);
+    } else {
+        std::snprintf(out.data(), N, format, args...);
+    }
+}
+
 ui::Chrome chrome_of(ui::Text title, uint8_t tab = 2) {
     ui::Chrome ch { .title = title, .has_back = true, .nozzle = 24, .bed = 21, .chamber = 22, .network = &img::lan_16x16, .tab = tab };
     set(ch.clock, "19:43");
@@ -50,8 +62,8 @@ MmuSpeedModel example_speed(bool running) {
     MmuSpeedModel m { .chrome = chrome_of(ui::tr(N_("Pulley speed"))) };
     set(m.speed, running ? "95 mm/s" : "115 mm/s");
     m.faster = !running;
-    set(m.prusa, "Prusa 95 mm/s");
-    set(m.gain, running ? "Non mesur\xC3\xA9" "e : vitesse de Prusa" : "Gain mesur\xC3\xA9 : 2.4 s par changement");
+    say(m.prusa, N_("Prusa %d mm/s"), 95);
+    running ? say(m.gain, N_("Not measured: Prusa speed")) : say(m.gain, N_("Measured gain: %.1f s per change"), 2.4);
     m.cycles = 7;
     const char *levels[] = { "95", "100", "105", "110", "115", "120", running ? "-5" : "115" };
     const char *times[] = { "31.2", "30.4", "29.8", "29.1", "28.7", "--", "--" };
@@ -65,16 +77,16 @@ MmuSpeedModel example_speed(bool running) {
         m.cycle[3] = MmuSpeedModel::Cycle::running;
         m.cycle[4] = MmuSpeedModel::Cycle::none;
         set(m.time[4], "--");
-        set(m.note, "Essai 4 sur 6, \xC3\xA0 110 mm/s. \xC2\xAB Annuler \xC2\xBB arr\xC3\xAAte apr\xC3\xA8s celui-ci.");
+        say(m.note, N_("Test %d of %d, at %d mm/s. Cancel stops after this one."), 4, 6, 110);
     } else {
         set(m.time[5], "31.9");
         m.cycle[5] = MmuSpeedModel::Cycle::failed;
         set(m.time[6], "28.8");
         m.cycle[6] = MmuSpeedModel::Cycle::passed;
-        set(m.note, "Pr\xC3\xA9" "chargez d'abord la bobine. Le MMU acc\xC3\xA9l\xC3\xA8re, puis garde la vitesse la plus rapide sans erreur, moins un cran (~4 min).");
+        say(m.note, N_("Preload the spool first. The MMU speeds up, then keeps the fastest speed without error, minus one step (~4 min)."));
     }
     m.busy = running;
-    set(m.slot, "Emplacement 2");
+    say(m.slot, N_("Slot %i"), 2);
     m.enabled = { true, !running, !running };
     m.chrome.focus = MmuSpeedModel::tag_action;
     return m;
@@ -88,22 +100,22 @@ MmuRubModel example_rub(MmuRubModel::View view, bool interrupted = false) {
     MmuRubModel m { .chrome = chrome_of(ui::tr(N_("Rub test"))) };
     m.view = view;
     m.busy = view == V::during;
-    set(m.cycles, "25 cycles (~13 min)");
+    say(m.cycles, N_("%d cycles (~%d min)"), 25, 13);
     m.enabled = { view == V::during, true, view != V::during, true };
     m.chrome.focus = view == V::during ? MmuRubModel::tag_rub : MmuRubModel::tag_cycles;
     switch (view) {
     case V::before:
-        set(m.note, "Appuyez sur D\xC3\xA9marrer, puis choisissez la bobine.");
+        say(m.note, N_("Press Start, then choose the spool."));
         break;
     case V::during:
-        set(m.cycle, "Cycle 7/25");
+        say(m.cycle, N_("Cycle %d/%d"), 7, 25);
         m.phase = ui::tr(N_("Arriving at the extruder"));
-        set(m.heard, "Frottement not\xC3\xA9 : 3");
-        set(m.left, "reste ~10 min");
-        set(m.note, "\xC2\xAB Annuler \xC2\xBB arr\xC3\xAAte \xC3\xA0 la fin de ce cycle.");
+        say(m.heard, N_("Rubbing noted: %d"), 3);
+        say(m.left, N_("~%d min left"), 10);
+        say(m.note, N_("Cancel stops at the end of this cycle."));
         break;
     case V::after:
-        set(m.slot, "Emplacement 2");
+        say(m.slot, N_("Slot %d"), 2);
         m.phases[0] = { .name = ui::tr(N_("Into the selector")) };
         set(m.phases[0].range, "2.1-2.4 s");
         m.phases[1] = { .name = ui::tr(N_("Arriving at the extruder")), .irregular = !interrupted };
@@ -113,15 +125,17 @@ MmuRubModel example_rub(MmuRubModel::View view, bool interrupted = false) {
         if (interrupted) {
             m.verdict = ui::tr(N_("Filament did not return to the MMU."));
             m.tone = style::Tone::warning;
-            set(m.counts, "Cycles 8/25, erreurs 0, r\xC3\xA9" "essais 0");
-            set(m.rubs, "Frottements : 0");
-            set(m.note, "Apr\xC3\xA8s le cycle 8, le filament n'est pas revenu au MMU. D\xC3\xA9" "chargez-le.");
+            say(m.counts, N_("Cycles %d/%d, errors %d, retries %d"), 8, 25, 0, 0);
+            say(m.rubs, N_("Rubbing heard: %d"), 0);
+            say(m.note, N_("After cycle %d, the filament did not come back to the MMU. Unload it."), 8);
         } else {
             m.verdict = ui::tr(N_("The filament slips on the way in."));
             m.tone = style::Tone::warning;
-            set(m.counts, "Cycles 25/25, erreurs 0, r\xC3\xA9" "essais 1");
-            set(m.rubs, "Frottements : 4\nSurtout : Avance dans le tube");
-            set(m.note, "Conseil : remettez 95 mm/s (Prusa) dans Vitesse MMU.");
+            say(m.counts, N_("Cycles %d/%d, errors %d, retries %d"), 25, 25, 0, 1);
+            std::array<char, 48> where;
+            say(where, N_("Pressure roller or extruder")); // le plus long des lieux
+            say(m.rubs, N_("Rubbing heard: %d\nMostly: %s"), 4, where.data());
+            say(m.note, N_("Advice: set %d mm/s (Prusa) again in Pulley speed."), 95);
             m.speed = true;
         }
         m.note_tone = style::Tone::warning;
@@ -137,13 +151,15 @@ void rub_page(ui::Canvas &c, const MmuRubModel &m) {
 // ---- Débit et température ----
 
 SpoolCalibModel example_calib(bool curve) {
-    SpoolCalibModel m { .chrome = chrome_of(ui::raw("Empl. 2 \xC2\xB7 Temp. mini")) };
-    set(m.temperature, curve ? "180\xC2\xB0 ou moins" : "Non mesur\xC3\xA9");
+    static std::array<char, 48> title;
+    say(title, N_("Slot %d \xC2\xB7 Min. temp"), 2);
+    SpoolCalibModel m { .chrome = chrome_of(ui::raw(title.data())) };
+    curve ? say(m.temperature, N_("%d\xC2\xB0 or less"), 180) : say(m.temperature, N_("Not measured"));
     m.has_temperature = curve;
     set(m.line, "PLA blanc");
     if (curve) {
         m.curve_title = ui::tr(N_("Force"));
-        set(m.range, "de 215 \xC3\xA0 180\xC2\xB0");
+        say(m.range, N_("%d to %d\xC2\xB0"), 215, 180);
     }
     static std::array<std::array<char, 192>, 2> notes;
     ui::translate(curve ? N_("Measured and saved. You will be warned if a file prints this spool colder.") : N_("Finds the lowest temperature that still prints this spool well (8 to 12 min).")).copyToRAM(notes[curve].data(), notes[curve].size());
@@ -189,12 +205,14 @@ MmuUsbModel example_usb(bool front, bool writing) {
         m.step_count = 3;
     }
     if (writing) {
-        set(m.state, "\xC3\x89" "criture et relecture : 42 %");
+        std::array<char, 64> label;
+        say(label, N_("Writing and reading back:"));
+        std::snprintf(m.state.data(), m.state.size(), "%s 42 %%", label.data()); // comme compose() de l'écran
         m.bar = true;
         m.percent = 42;
     } else {
-        set(m.state, front ? "Le chargeur du MMU ne r\xC3\xA9pond pas. D\xC3\xA9" "branchez et rebranchez son micro-USB, appuyez sur son bouton reset, puis R\xC3\xA9" "essayer."
-                                   : "Le MMU attend l'ordinateur.");
+        say(m.state, front ? N_("The MMU bootloader did not answer. Unplug and replug its micro-USB, press its reset button, then Retry.")
+                           : N_("The MMU waits for the computer."));
     }
     m.tone = front && !writing ? style::Tone::danger : style::Tone::neutral;
     m.install = front;
@@ -211,14 +229,19 @@ MmuUsbModel example_usb(bool front, bool writing) {
 PanelsModel example_motors(bool cleaning, const char *blocked = nullptr) {
     PanelsModel m { .chrome = chrome_of(ui::tr(N_("MMU motors"))) };
     static constexpr const char *numbers[] = { "1", "2", "3", "4", "5" };
+    static std::array<std::array<char, 64>, 4> notes;
+    say(notes[0], N_("on slot %d"), 2);
+    say(notes[1], N_("position: %d"), 2);
+    say(notes[2], N_("on %d, free in %d s"), 2, 97);
+    say(notes[3], N_("turns: brush it (stops in %d s)"), 42);
     const bool on = !cleaning && !blocked;
     m.panel[0] = { .title = on ? ui::tr(N_("Pulley (pushes the filament)")) : ui::tr(N_("Pulley")), .columns = 3, .cells = 3 };
-    m.panel[0].note = blocked ? ui::tr(blocked) : ui::raw(cleaning ? "tourne : brossez-la (arr\xC3\xAAt dans 42 s)" : "sur l'emplacement 2");
+    m.panel[0].note = blocked ? ui::tr(blocked) : ui::raw(notes[cleaning ? 3 : 0].data());
     m.panel[0].cell[0] = { .label = ui::tr(N_("Back 10 mm")), .enabled = on, .first = 0 };
     m.panel[0].cell[1] = { .label = ui::tr(N_("Forward 10 mm")), .enabled = on, .first = 1 };
     m.panel[0].cell[2] = { .label = cleaning ? ui::tr(N_("Stop cleaning")) : ui::tr(N_("Clean")), .look = cleaning ? ui::Look::danger : ui::Look::raised, .enabled = !blocked, .first = 2 };
-    m.panel[1] = { .title = ui::tr(N_("Selector (picks the spool)")), .note = ui::raw("position : 2"), .columns = 6, .cells = 6 };
-    m.panel[2] = { .title = ui::tr(N_("Pressure roller (idler)")), .note = on ? ui::raw("sur 2, libre dans 97 s") : ui::tr(N_("free")), .columns = 6, .cells = 6 };
+    m.panel[1] = { .title = ui::tr(N_("Selector (picks the spool)")), .note = ui::raw(notes[1].data()), .columns = 6, .cells = 6 };
+    m.panel[2] = { .title = ui::tr(N_("Pressure roller (idler)")), .note = on ? ui::raw(notes[2].data()) : ui::tr(N_("free")), .columns = 6, .cells = 6 };
     for (uint8_t i = 0; i < 6; ++i) {
         PanelsModel::Cell &sel = m.panel[1].cell[i], &idl = m.panel[2].cell[i];
         sel = { .label = i < 5 ? ui::raw(numbers[i]) : ui::tr(N_("Park")), .spool = { i == 1 ? std::optional(Color::from_raw(0xEDEDED)) : std::nullopt, 80 }, .has_spool = i < 5, .look = i == 1 ? ui::Look::selected : ui::Look::raised, .enabled = on, .first = i }; // style: teinte de bobine d'exemple

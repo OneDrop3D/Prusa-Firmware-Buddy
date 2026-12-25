@@ -8,6 +8,7 @@
 #include <gui/od3d/page_spool_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstdio>
 #include <cstring>
 #include <iterator>
 
@@ -26,6 +27,18 @@ void set(std::array<char, N> &out, const char *s) {
     out[i] = '\0';
 }
 
+/// Le vrai texte de l'écran : msgid traduit, puis ses valeurs
+template <size_t N, class... Args>
+void say(std::array<char, N> &out, const char *msgid, Args... args) {
+    char format[256];
+    ui::translate(msgid).copyToRAM(format, sizeof(format));
+    if constexpr (sizeof...(Args) == 0) {
+        set(out, format);
+    } else {
+        std::snprintf(out.data(), N, format, args...);
+    }
+}
+
 ui::Chrome chrome_of(ui::Text title) {
     ui::Chrome ch { .title = title, .has_back = true, .nozzle = 24, .bed = 21, .chamber = 22, .network = &img::lan_16x16, .tab = 2 };
     set(ch.clock, "19:43");
@@ -36,28 +49,30 @@ ui::Chrome chrome_of(ui::Text title) {
 
 ChangeSpoolModel example_change(uint8_t step) {
     using M = ChangeSpoolModel;
-    ChangeSpoolModel m { .chrome = chrome_of(ui::raw("Nouvelle bobine 2")), .step = step, .slot = 1 };
+    static std::array<char, 24> header;
+    say(header, N_("Slot %i"), 2);
+    ChangeSpoolModel m { .chrome = chrome_of(ui::raw(header.data())), .step = step, .slot = 1 };
     m.steps = { {
         { ui::tr(N_("1 \xC2\xB7 Remove")), step == 1 ? Mark::current : Mark::done },
         { ui::tr(N_("2 \xC2\xB7 Insert")), step == 2 ? Mark::current : step < 2 ? Mark::todo : Mark::done },
         { ui::tr(N_("3 \xC2\xB7 Choose")), step == 3 ? Mark::current : Mark::todo },
     } };
     m.picture = { Color::from_raw(0x2F6FD6), 40 }; // style: teinte de bobine d'exemple
-    set(m.title, "Retirer la bobine 2");
-    set(m.text, "Tirez le filament hors de l'entr\xC3\xA9" "e 2 \xC3\xA0 l'arri\xC3\xA8re du MMU, retirez la bobine, puis appuyez.");
-    static constexpr const char *materials[] = { "PLA", "PETG", "ASA", "PC", "FLEX", "PVB", "Autre" }; // MMU-4 : « Autre »
+    say(m.title, N_("Remove the spool from slot %d"), 2);
+    say(m.text, N_("Pull the filament out of input %d at the back of the MMU, remove the spool, then press."), 2);
+    static constexpr const char *materials[] = { "PLA", "PETG", "ASA", "PC", "FLEX", "PVB", N_("Other") }; // MMU-4 : « Autre »
     static_assert(std::size(materials) == M::materials);
     for (uint8_t i = 0; i < M::materials; ++i) {
-        m.material[i] = ui::raw(materials[i]);
+        m.material[i] = i + 1 < M::materials ? ui::raw(materials[i]) : ui::tr(materials[i]);
     }
     const uint32_t paints[] = { 0xF2F2F2, 0x1C1C1C, 0xD7263D, 0xF39C12, 0xF2C230, 0x2E9E5B, 0x2F6FD6, 0x8E44AD, 0x8E44C9 };
     static_assert(std::size(paints) == M::paints, "une teinte d'exemple par couleur proposée (au-delà : lecture hors du tableau)");
     for (uint8_t i = 0; i < M::paints; ++i) {
         m.paint[i] = { Color::from_raw(paints[i]), 100 }; // style: teintes proposées d'exemple
     }
-    static constexpr const char *weights[] = { "250 g", "500 g", "750 g", "1 kg", "2 kg", "Autre" };
+    static constexpr const char *weights[] = { "250 g", "500 g", "750 g", "1 kg", "2 kg", N_("Other") };
     for (uint8_t i = 0; i < M::weights; ++i) {
-        m.weight[i] = ui::raw(weights[i]);
+        m.weight[i] = i + 1 < M::weights ? ui::raw(weights[i]) : ui::tr(weights[i]);
     }
     m.material_chosen = 1;
     m.paint_chosen = 5;
@@ -67,11 +82,13 @@ ChangeSpoolModel example_change(uint8_t step) {
     m.partial = step == 3;
     m.waiting = step == 2;
     m.primary_enabled = !m.waiting;
-    m.primary = step == 3 ? ui::raw("Termin\xC3\xA9 \xC2\xB7 PETG vert") : ui::tr(step == 2 ? N_("Waiting for the filament") : N_("It's done"));
+    static std::array<char, 48> done;
+    say(done, N_("Done \xC2\xB7 %s"), "PETG vert");
+    m.primary = step == 3 ? ui::raw(done.data()) : ui::tr(step == 2 ? N_("Waiting for the filament") : N_("It's done"));
     if (step == 2) {
         m.picture = { spool::tint::white, 100 };
-        set(m.title, "Ins\xC3\xA9rez la nouvelle bobine");
-        set(m.text, "Poussez le filament dans l'entr\xC3\xA9" "e 2 : le MMU l'attrape tout seul.");
+        say(m.title, N_("Insert the new spool"));
+        say(m.text, N_("Push the filament into input %d: the MMU grabs it by itself."), 2);
     }
     m.chrome.focus = step == 3 ? M::tag_paint0 + 2 : step == 2 ? M::tag_cancel : M::tag_primary;
     return m;
@@ -84,7 +101,9 @@ ChangeSpoolModel example_material_only() {
     m.paint_chosen = -1;
     m.paint_name = ui::tr(N_("No color chosen"));
     m.partial = false;
-    m.primary = ui::raw("Termin\xC3\xA9 \xC2\xB7 PETG \xC2\xB7 1 kg");
+    static std::array<char, 48> done;
+    say(done, N_("Done \xC2\xB7 %s"), "PETG \xC2\xB7 1 kg");
+    m.primary = ui::raw(done.data());
     m.chrome.focus = ChangeSpoolModel::tag_primary;
     return m;
 }
@@ -98,7 +117,9 @@ void change_page(ui::Canvas &c, const ChangeSpoolModel &m) {
 // ---- Utilisation ----
 
 SpoolUsageModel example_usage(bool low) {
-    SpoolUsageModel m { .chrome = chrome_of(ui::raw("Emplacement 3")), .look = { Color::from_raw(0x2F6FD6), uint8_t(low ? 10 : 52) }, .low = low }; // style: teinte de bobine d'exemple
+    static std::array<char, 24> header;
+    say(header, N_("Slot %i"), 3);
+    SpoolUsageModel m { .chrome = chrome_of(ui::raw(header.data())), .look = { Color::from_raw(0x2F6FD6), uint8_t(low ? 10 : 52) }, .low = low }; // style: teinte de bobine d'exemple
     set(m.weight, low ? "119 g" : "523 g");
     set(m.detail, low ? "~39 m \xC2\xB7 12 %" : "~175 m \xC2\xB7 52 %");
     set(m.name, "PLA bleu");
@@ -106,7 +127,10 @@ SpoolUsageModel example_usage(bool low) {
     set(m.values[1], low ? "119 g" : "523 g");
     set(m.values[2], "150 g");
     m.enabled = { true, true, true, true };
-    set(m.note, "Utilis\xC3\xA9 depuis la pose : 477 g\nDerni\xC3\xA8re impression : 38 g");
+    std::array<char, 56> since, last;
+    say(since, N_("Used since loaded: %d g"), 477);
+    say(last, N_("Last print: %d g"), 38);
+    std::snprintf(m.note.data(), m.note.size(), "%s\n%s", since.data(), last.data());
     m.chrome.focus = SpoolUsageModel::tag_remaining;
     return m;
 }
@@ -116,7 +140,7 @@ SpoolUsageModel example_usage_untracked() {
     SpoolUsageModel m = example_usage(false);
     set(m.values[2], "--");
     m.enabled = { true, false, false, false };
-    set(m.note, "R\xC3\xA9glez le poids net de la bobine pour commencer son suivi.");
+    say(m.note, N_("Set the net weight of the spool to start tracking it."));
     m.chrome.focus = SpoolUsageModel::tag_net;
     return m;
 }

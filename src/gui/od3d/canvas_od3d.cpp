@@ -34,6 +34,13 @@ namespace {
 
 } // namespace od3d::font
 
+// Banc : ce que la page pose (ui::test_drawn) ; rien dans le firmware
+#ifdef UNITTESTS
+    #define DRAWN(...) test_drawn ? test_drawn({ __VA_ARGS__ }) : void()
+#else
+    #define DRAWN(...) void()
+#endif
+
 namespace od3d::ui {
 
 struct Frame::Work {
@@ -431,6 +438,7 @@ void Canvas::fill(Rect16 r, Color c, uint8_t alpha) {
     if (v.IsEmpty() || !alpha || !px_) {
         return;
     }
+    DRAWN(.kind = Drawn::Kind::surface, .rect = r, .clip = clip_);
     const Ink ink(c);
     const auto [left, top, right, bottom] = Edges(v);
     for (int y = top; y <= bottom; ++y) {
@@ -443,6 +451,7 @@ void Canvas::round(Rect16 r, uint8_t radius, Color c, uint8_t alpha, uint8_t cor
     if (v.IsEmpty() || !alpha || !px_) {
         return;
     }
+    DRAWN(.kind = Drawn::Kind::surface, .rect = r, .clip = clip_);
     const int w = r.Width(), h = r.Height();
     const int rad = std::min({ int(radius), w / 2, h / 2 });
     const Ink ink(c);
@@ -486,6 +495,7 @@ void Canvas::border(Rect16 r, uint8_t radius, Color c, uint8_t width) {
         round(r, radius, c);
         return;
     }
+    DRAWN(.kind = Drawn::Kind::surface, .rect = r, .clip = clip_);
     const int rad = std::min({ int(radius), w / 2, h / 2 });
     const int iw = w - 2 * width, ih = h - 2 * width, ir = std::min({ std::max(rad - width, 0), iw / 2, ih / 2 });
     const Ink ink(c);
@@ -543,6 +553,7 @@ void Canvas::text(Rect16 r, std::span<const char> utf8, style::FontRole role, Co
     if (shown.IsEmpty()) {
         return;
     }
+    DRAWN(.kind = Drawn::Kind::text, .rect = box, .clip = clip_, .text = utf8.first(fit.bytes), .font = role);
     frame_.note_heavy();
     const Edges v(shown);
     // Couverture de la lettre l (0 à 15) : le point devient ((15 - l) × dessous + l × fg) / 15, contre le vrai point de
@@ -589,6 +600,7 @@ void Canvas::icon(point_i16_t at_, const img::Resource &res, IconLook look) {
         frame_.icon(res);
         return;
     }
+    DRAWN(.kind = Drawn::Kind::icon, .rect = box, .clip = clip_, .icon = &res);
     const ropfn rop { .swap_bw = look == IconLook::black ? has_swapped_bw::yes : has_swapped_bw::no,
         .shadow = look == IconLook::dimmed ? is_shadowed::yes : is_shadowed::no };
     each_icon_point(box, res, [&](int x, int y, uint16_t q) {
@@ -609,6 +621,7 @@ void Canvas::icon(point_i16_t at_, const img::Resource &res, Color tint) {
         frame_.icon(res);
         return;
     }
+    DRAWN(.kind = Drawn::Kind::icon, .rect = box, .clip = clip_, .icon = &res);
     each_icon_point(box, res, [&](int x, int y, uint16_t q) {
         const int l = (q >> 12) + (q >> 8 & 0x0F) + (q >> 4 & 0x0F); // luminance, 0 à 45
         const auto ch = [l](uint8_t v) { return uint8_t(v * l / 45); };
@@ -660,6 +673,7 @@ void Canvas::spool(point_i16_t at_, const spool::Look &look, uint8_t d, std::opt
     if (!px_ || !touches(box) || !d) {
         return;
     }
+    DRAWN(.kind = Drawn::Kind::spool, .rect = box, .clip = clip_);
     const Rect16 v = box.Intersection(clip_);
     const spool::Disc disc(look, d);
     const auto [left, top, right, bottom] = Edges(v);
@@ -713,6 +727,7 @@ void Canvas::ring(Rect16 box, uint8_t width, Color track, Color arc, uint16_t fr
     if (!px_ || !touches(square)) {
         return;
     }
+    DRAWN(.kind = Drawn::Kind::spool, .rect = square, .clip = clip_);
     const Rect16 v = square.Intersection(clip_);
     const float outer = d / 2.0f, inner = outer - width;
     const auto [left, top, right, bottom] = Edges(v);

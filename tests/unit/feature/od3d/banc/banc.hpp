@@ -17,7 +17,9 @@
 /// 8. (pages) changement de page (T135) : l'écran part comme PageScreen::draw_whole_page l'envoie (l'en-tête, la page d'un
 ///    flux avec les fenêtres directes prêtes dans ses trous, les onglets) ; chaque rectangle envoyé commence sur la ligne
 ///    du précédent ou plus bas (sur la même ligne : à sa droite), aucun ne repasse sur un autre, ils couvrent l'écran une
-///    fois et donnent le dessin complet.
+///    fois et donnent le dessin complet ;
+/// 9. (pages, thème Classique) les marges : aucun texte ni icône contre le bord de sa carte, le texte au milieu de sa
+///    hauteur (marges_test.cpp).
 ///
 /// Emploi :
 ///   banc::Planche p("boutons");                       // une image par fond et par thème, rendue à la fin de la portée
@@ -68,7 +70,10 @@ void render(Image &image, Rect16 rect, ui::Paint paint, const void *model, Optio
 /// Une page entière : son dessin
 using Draw = std::function<void(ui::Canvas &)>;
 
-/// Une vraie page, dans les 3 thèmes, avec les vérifications 1, 2, 3, 5, 6, 7 et 8. directs : les rectangles de ses
+/// Vérification 9 : les marges de la page, mesurées (marges_test.cpp) ; name : <thème>/page-<nom>
+void check_margins(const std::string &name, const Draw &draw);
+
+/// Une vraie page, dans les 3 thèmes, avec les vérifications 1, 2, 3, 5, 6, 7, 8 et 9. directs : les rectangles de ses
 /// fenêtres directes (vignettes, ui::Direct), des trous du flux à la vérification 8
 void page(const char *name, const Draw &draw, const std::vector<Rect16> &directs = {});
 

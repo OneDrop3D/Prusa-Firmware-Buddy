@@ -239,6 +239,17 @@ void *frame_alloc(size_t bytes);
 #ifdef UNITTESTS
 /// Banc : chaque texte avant son dessin (box : sa ligne entière) ; false : ne pas le dessiner (fond sous les textes)
 inline bool (*test_text)(Rect16 box, Color fg, style::FontRole font, std::span<const char> utf8) = nullptr;
+/// Banc (marges_test.cpp) : ce qu'une page pose, dans l'ordre : une surface (aplat, corps, contour), un texte, une icône ou
+/// une bobine (anneau compris) dans rect, coupé à clip
+struct Drawn {
+    enum class Kind : uint8_t { surface, text, icon, spool };
+    Kind kind;
+    Rect16 rect, clip;
+    std::span<const char> text {};
+    style::FontRole font = style::font_body;
+    const img::Resource *icon = nullptr;
+};
+inline void (*test_drawn)(const Drawn &) = nullptr;
 /// Banc : points écrits dans les bandes (coût d'une page)
 inline uint32_t test_written = 0;
 /// Banc : un tampon du modèle (ui::raw) lu à la place d'un autre (textes trop longs) ; nullptr : tel quel

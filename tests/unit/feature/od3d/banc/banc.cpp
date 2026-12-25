@@ -356,6 +356,7 @@ void page(const char *name, const Draw &draw, const std::vector<Rect16> &directs
         check_image(std::string(theme_name(t)) + "/page-" + name, paint_draw, &draw, true, &directs);
     }
     use_theme(theme::Id::classic);
+    check_margins(std::string(theme_name(theme::Id::classic)) + "/page-" + name, draw);
 }
 
 void page_in(theme::Id id, const char *name, const std::function<Draw()> &make) {

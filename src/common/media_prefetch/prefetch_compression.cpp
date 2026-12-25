@@ -44,6 +44,16 @@ constexpr std::array character_list {
     'Z', 'X', 'F', 'J', 'P', 'R', 'S', 'M', 'G', ' '
 };
 
+/// OneDrop3D: position in character_list of each character, character_list.size() if absent. Searching the list cost 90 cycles per character
+constexpr auto character_ids = [] {
+    std::array<uint8_t, 256> ids;
+    ids.fill(character_list.size());
+    for (size_t i = 0; i < character_list.size(); ++i) {
+        ids[uint8_t(character_list[i])] = i;
+    }
+    return ids;
+}();
+
 /// Common ways a gcode command can start. We can encode 16 possible options in a single 4-bit word
 constexpr std::array prefix_dictionary {
     "M486S", // Cancel object
@@ -184,14 +194,12 @@ std::optional<size_t> media_prefetch::compress_gcode(const char *input, std::spa
             return output_ptr - output.data();
         }
 
-        const auto encoded_it = std::find(character_list.begin(), character_list.end(), ch);
+        const int encoded_id = character_ids[uint8_t(ch)]; // OneDrop3D
 
         // The character is not in the supported list -> fail
-        if (encoded_it == character_list.end()) {
+        if (encoded_id == character_list.size()) {
             return std::nullopt;
         }
-
-        const int encoded_id = encoded_it - character_list.begin();
 
         if (encoded_id < primary_page_size) {
             // Is in primary page -> just write  one word

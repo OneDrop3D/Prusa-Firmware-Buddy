@@ -512,6 +512,11 @@ IGcodeReader::Result_t PrusaPackGcodeReader::stream_getc_file(char &out) {
 }
 
 IGcodeReader::Result_t PrusaPackGcodeReader::stream_current_block_read(char *buffer, size_t size) {
+    // OneDrop3D: a file that is not encrypted is read in one go, not byte by byte
+    if (ptr_stream_getc_decrypted == static_cast<stream_getc_type>(&PrusaPackGcodeReader::stream_getc_file) && size <= stream.block_remaining_bytes_compressed) {
+        stream.block_remaining_bytes_compressed -= size;
+        return fread(buffer, 1, size, file.get()) == size ? Result_t::RESULT_OK : Result_t::RESULT_ERROR;
+    }
     for (size_t i = 0; i < size; i++) {
         char c;
         auto res = (this->*ptr_stream_getc_decrypted)(c);
@@ -602,15 +607,23 @@ void PrusaPackGcodeReader::init_decryption() {
 #endif
 
 IGcodeReader::Result_t PrusaPackGcodeReader::stream_getc_decompressed_heatshrink(char &out) {
+    auto &ready = *stream.ready;
     while (true) {
+        // OneDrop3D: a poll never crosses the end of the block, the next one starts only when ready is empty
+        if (ready.pos < ready.count) {
+            out = ready.bytes[ready.pos++];
+            return IGcodeReader::Result_t::RESULT_OK;
+        }
+
         size_t poll_size;
-        auto poll_res = heatshrink_decoder_poll(stream.hs_decoder.get(), reinterpret_cast<uint8_t *>(&out), sizeof(out), &poll_size);
+        auto poll_res = heatshrink_decoder_poll(stream.hs_decoder.get(), ready.bytes.data(), ready.bytes.size(), &poll_size);
         if (poll_res == HSDR_POLL_ERROR_NULL || poll_res == HSDR_POLL_ERROR_UNKNOWN) {
             return IGcodeReader::Result_t::RESULT_ERROR;
         }
-        // we have our byte, return it
-        if (poll_size == sizeof(out)) {
-            return IGcodeReader::Result_t::RESULT_OK;
+        ready.pos = 0;
+        ready.count = poll_size;
+        if (poll_size) {
+            continue;
         }
 
         // byte not yet available, need to sink more data
@@ -926,7 +939,8 @@ bool PrusaPackGcodeReader::init_decompression() {
         // compression enabled, setup heatshrink
         static constexpr size_t INPUT_BUFFER_SIZE = 64;
         stream.hs_decoder.reset(heatshrink_decoder_alloc(INPUT_BUFFER_SIZE, hs_window_sz, hs_lookahead_sz));
-        if (!stream.hs_decoder) {
+        stream.ready.reset(new (std::nothrow) stream_t::Ready); // OneDrop3D
+        if (!stream.hs_decoder || !stream.ready) {
             return false;
         }
 
@@ -1136,6 +1150,7 @@ void PrusaPackGcodeReader::stream_t::reset() {
     block_remaining_bytes_compressed = 0; //< remaining bytes in current block
     uncompressed_offset = 0; //< offset of next char that will be outputted
     hs_decoder.reset();
+    ready.reset(); // OneDrop3D
     meatpack.reset_state();
 }
 

@@ -90,6 +90,15 @@ private:
         };
         std::unique_ptr<heatshrink_decoder, HSDecoderDeleter> hs_decoder;
 
+        /// OneDrop3D: decompressed bytes of the current block, not decoded yet. The decoder was entered again for every single byte
+        /// (on the heap with the decoder: the reader of the print sits in the CCM RAM, which is full)
+        struct Ready {
+            std::array<uint8_t, 34> bytes;
+            uint8_t pos = 0;
+            uint8_t count = 0;
+        };
+        std::unique_ptr<Ready> ready;
+
         void reset();
     } stream;
 

@@ -72,7 +72,7 @@ constexpr Rect16 status_sheet_bar() {
 }
 
 /// L'écran d'une erreur qui demande un geste, sous l'en-tête et sans onglets : un panneau (icône du ton, titre et texte
-/// de Prusa, « Pendant : action · étape », lien d'aide), puis les boutons de Prusa dans le pied
+/// de Prusa, « Pendant : action · étape », lien d'aide), puis les boutons de Prusa, en bas de l'écran
 struct LoadErrorModel {
     style::Tone tone = style::Tone::danger; ///< danger : erreur ; warning : à faire ; neutral : information
     ui::Text title {}; ///< le titre de Prusa
@@ -89,8 +89,10 @@ struct LoadErrorModel {
 /// Le contenu, sous l'en-tête (l'en-tête est une fenêtre de l'écran) : y de 41 au bas de l'écran
 inline constexpr Rect16 load_error_area = Rect16::fromLTRB(0, style::header_line.Top() + style::header_line.Height(), style::screen_w, style::screen_h);
 void draw_load_error(ui::Canvas &c, const LoadErrorModel &m);
+/// Les corps : jusqu'en bas de l'écran, à margin de son bord
+inline constexpr Rect16 load_error_page = Rect16::fromLTRB(style::page.Left(), style::top, style::page.Left() + style::page.Width(), style::screen_h - style::margin);
 constexpr Rect16 load_error_button(uint8_t i, uint8_t n) {
-    return layout::footer_button(i, n);
+    return layout::column(layout::bottom(load_error_page, style::h_button), n, i);
 }
 
 } // namespace od3d

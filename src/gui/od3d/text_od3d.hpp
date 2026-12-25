@@ -256,4 +256,21 @@ inline uint8_t wrap(char *s, int max, uint8_t max_lines = UINT8_MAX, char sep = 
     return lines;
 }
 
+/// La plus petite largeur qui coupe s en autant de lignes que max : elles ont des longueurs proches, au lieu d'un mot seul sur la
+/// dernière (« Bobine 2 trop courte, » / « reste ~120 g »)
+constexpr int balanced(std::string_view s, int max, FontRole role = style::font_body) {
+    const auto lines = [s, role](int width) {
+        uint8_t n = 0;
+        for (size_t at = 0; at < s.size(); ++n) {
+            at = next_line(s, at, width, role).next;
+        }
+        return n;
+    };
+    constexpr int step = 4;
+    for (const uint8_t n = lines(max); max > step && lines(max - step) == n;) {
+        max -= step;
+    }
+    return max;
+}
+
 } // namespace od3d::text

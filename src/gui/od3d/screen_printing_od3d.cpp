@@ -397,7 +397,7 @@ namespace {
         return Rect16::fromLTRB(body.Left(), int16_t(bottom - style::back_touch.Height()), uint16_t(body.Left() + body.Width()), uint16_t(bottom));
     }
     static_assert(status_touch(printing_status()).Height() >= style::back_touch.Height());
-    static_assert(status_touch(printing_status()).Top() > printing_top().Top() + printing_top().Height(), "au-dessus : la frise seule");
+    static_assert(status_touch(printing_status()).Top() >= printing_top().Top() + printing_top().Height(), "au-dessus : la frise seule");
     static_assert(status_touch(printing_status()).Top() <= printing_status().Top() && status_touch(printing_status()).Bottom() >= printing_status().Bottom());
 } // namespace
 
@@ -539,11 +539,11 @@ void ScreenPrinting::update_pen() {
         return;
     }
     if (assign(model.pen_colour, p.colour)) {
-        mark(printing_spool()); // la pastille
+        mark(printing_head()); // la pastille
         mark(printing_well()); // le capuchon du pictogramme
     }
     if (assign_text(model.last_line, p.pen.data())) {
-        mark(printing_column());
+        mark(printing_head());
     }
     char text[12];
     snprintf(text, sizeof(text), "%+.2f mm", double(p.pressure)); // le signe (le sens) et l'unité, comme sa feuille
@@ -733,7 +733,7 @@ void ScreenPrinting::update_info() {
         }
     }
 
-    // Sous l'état, la suite : à la fin, la pièce se décolle plateau froid (45 °C : il ne brûle plus les doigts)
+    // À droite du bandeau, la suite : à la fin, la pièce se décolle plateau froid (45 °C : il ne brûle plus les doigts)
     std::array<char, 40> last_line = model.last_line;
     if (!model.pen) {
         last_line = {};
@@ -741,14 +741,17 @@ void ScreenPrinting::update_info() {
             _(vars.temp_bed > 45 ? N_("Bed still hot: wait") : N_("Remove the print")).copyToRAM(last_line);
         }
     }
-    if (assign(model.head, head) | assign(model.state, state_text) | assign(model.last_line, last_line)) {
-        mark(printing_column());
+    if (assign(model.last_line, last_line)) {
+        mark(printing_status());
+    }
+    if (assign(model.head, head)) {
+        mark(printing_head());
     }
     if (assign(model.hero, hero) | assign(model.height, height)) {
-        mark(layout::join(printing_hero(false), printing_hero(true)));
+        mark(printing_hero());
     }
-    if (assign(model.share, share)) {
-        mark(layout::join(printing_state(false), printing_state(true)));
+    if (assign(model.state, state_text) | assign(model.share, share)) {
+        mark(printing_state());
     }
 
     // Ce qu'un préréglage prioritaire a posé à la place du fichier : « Préréglé » et les valeurs
@@ -760,7 +763,7 @@ void ScreenPrinting::update_info() {
         }
     }
     if (assign(model.preset, preset)) {
-        mark(printing_column());
+        mark(printing_status());
     }
 
     // Bobine chargée dans la buse : « 2 · PLA »
@@ -782,7 +785,7 @@ void ScreenPrinting::update_info() {
     }
     if (assign(model.has_spool, has_spool) | !(model.spool == look) | assign(model.spool_label, label)) {
         model.spool = look;
-        mark(layout::join(printing_head(), printing_spool()));
+        mark(printing_head());
     }
 
     // Le bandeau au repos : mesure automatique du PA (F4, « Passer » à la place de « Pause »), sinon message d'état de
@@ -815,8 +818,10 @@ void ScreenPrinting::update_info() {
         sb.append_string_view(_("Bump X%d Y%d:\nclean the sheet").formatted(bump_params, int(bump->x_mm), int(bump->y_mm)));
         std::replace(next.begin(), next.end(), '\n', ' ');
     } else {
-        // PAGES-1, PAGES-2 : sans l'extension du nom entier ; trop long, « ... » (le bandeau tient les 47 octets)
-        print_info::part_name(GCodeInfo::getInstance().GetGcodeFilename(), false, false, next, printing_status().Width() - 2 * style::pad);
+        // PAGES-1, PAGES-2 : sans l'extension du nom entier ; trop long, « ... » (le bandeau tient les 47 octets). À sa droite, la
+        // place des consignes d'un préréglage ou de la suite
+        const bool beside = model.last_line[0] || model.preset != decltype(model.preset) {};
+        print_info::part_name(GCodeInfo::getInstance().GetGcodeFilename(), false, false, next, printing_status().Width() / (beside ? 2 : 1) - 2 * style::pad);
     }
     if (next != info) {
         info = next;

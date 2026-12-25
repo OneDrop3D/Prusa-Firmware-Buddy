@@ -1,8 +1,8 @@
 /// @file
 /// OneDrop3D (refonte, PLAN_2026-12-10_interface.md §7.8, fiche T104) : l'onglet Imprimer (grille des fichiers) en page.
-/// Quatre cartes en 2 × 2 : un puits en haut (la vignette 104 × 57, une fenêtre directe de l'écran, FileThumb, peinte
-/// après le flux ; sans image, l'icône du fichier ou du dossier reste), puis le nom, « 2 h 14 · 38 g » (ou « Dossier »,
-/// « Retour ») et les bobines employées. La carte ciblée a le bas plus clair. Curseur de défilement dans la marge droite ;
+/// Quatre cartes en 2 × 2, à gap_s : un puits en haut (la vignette 104 × 57, une fenêtre directe de l'écran, FileThumb, peinte
+/// après le flux ; sans image, l'icône du fichier ou du dossier reste), puis, à pad_s des bords, le nom, « 2 h 14 · 38 g »
+/// (ou « Dossier », « Retour ») et les bobines employées. La carte ciblée a le bas plus clair. Curseur de défilement dans la marge droite ;
 /// dossier vide ou pas de clé : une phrase au milieu. L'écran (ScreenFiles, screen_files_od3d.hpp) remplit le modèle,
 /// pose une cible (ui::Zone) sur le bas de chaque carte ; l'en-tête et les onglets sont ses fenêtres.
 #pragma once
@@ -57,19 +57,20 @@ struct FileGridModel {
 
 /// Corps de la carte i (rangée par rangée)
 constexpr Rect16 grid_card(uint8_t i) {
-    return layout::cell(style::page, FileGridModel::cols, FileGridModel::rows, i);
+    return layout::cell(style::page, FileGridModel::cols, FileGridModel::rows, i, style::gap_s);
+}
+/// Le bas de la carte : nom, durée, bobines ; l'encre de ses deux lignes à pad_s de ses bords. La cible de la molette : son
+/// focus ne repeint pas la vignette
+constexpr Rect16 grid_text(uint8_t i) {
+    return layout::bottom(grid_card(i), style::line_h(style::font_body) + style::ink_bottom(style::font_body) - style::ink_top(style::font_body) + 2 * style::pad_s);
 }
 /// Le puits de la carte : la vignette et sa marge
 constexpr Rect16 grid_well(uint8_t i) {
-    return layout::top(grid_card(i), style::thumb_s_h + 2 * (style::pad_s - style::line_w));
+    return layout::above(grid_card(i), grid_text(i).Height(), 0);
 }
 /// L'image de la vignette (104 × 57, fenêtre directe de l'écran) : sa taille est dans la clé des caches
 constexpr Rect16 grid_image(uint8_t i) {
     return layout::centered(grid_well(i), style::thumb_s_w, style::thumb_s_h);
-}
-/// Le bas de la carte : nom, durée, bobines. La cible de la molette : son focus ne repeint pas la vignette
-constexpr Rect16 grid_text(uint8_t i) {
-    return layout::below(grid_card(i), grid_well(i).Height(), 0);
 }
 /// Le curseur de défilement, dans la marge droite
 constexpr Rect16 grid_track() {
@@ -93,7 +94,7 @@ constexpr Rect16 grid_ring(bool subfolder) {
     return layout::centered(subfolder ? layout::top(grid_wait(), style::icon) : layout::top(grid_empty(), style::h_tile), style::icon, style::icon);
 }
 
-static_assert(grid_card(0).Height() >= grid_well(0).Height() + style::line_h(style::font_title) + style::line_h(style::font_body), "nom et durée sous la vignette");
+static_assert(grid_well(3).Height() >= style::thumb_s_h + 2 * style::gap_s, "la vignette à gap_s des bords de son puits");
 static_assert(grid_image(0).Top() > style::with_ring(grid_text(0)).Bottom() || style::with_ring(grid_text(0)).Top() > grid_image(0).Bottom(),
     "le focus d'une carte ne repeint pas sa vignette");
 static_assert(grid_track().Left() > style::with_ring(grid_card(3)).Right() && grid_track().Right() < style::screen_w);

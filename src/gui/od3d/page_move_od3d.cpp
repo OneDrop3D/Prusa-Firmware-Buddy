@@ -7,7 +7,8 @@ namespace od3d {
 
 namespace move {
 
-    // style-debut: chevrons tracés au trait (inventaire §1.3 : 13 × 7 px, trait de 2 px ; d'angle : 9 px), centrés sur at
+    // style-debut: chevrons tracés au trait (inventaire §1.3 : 13 × 8 px, trait de 2 px ; d'angle : 9 px), centrés sur at
+    constexpr int16_t chevron_w = 13, chevron_h = 8; ///< l'encre d'un chevron vers le haut ou le bas ; vers un côté, l'inverse
     void chevron(ui::Canvas &c, point_i16_t at, Arrow a, Color color) {
         if (a >= Arrow::up_left) {
             const int sx = (a == Arrow::up_left || a == Arrow::down_left) ? -1 : 1;
@@ -44,12 +45,13 @@ namespace move {
             chevron(c, { cx, int16_t(r.Top() + r.Height() / 2) }, a, arrow_color);
             return;
         }
-        const int16_t arrow_h = style::icon + style::ring, label_h = style::line_h(style::font_body);
-        const int16_t top = int16_t(r.Top() + (r.Height() - arrow_h - style::gap_s - label_h) / 2);
-        const int16_t arrow_top = label_above ? int16_t(top + label_h + style::gap_s) : top;
-        const int16_t label_top = label_above ? top : int16_t(top + arrow_h + style::gap_s);
-        chevron(c, { cx, int16_t(arrow_top + arrow_h / 2) }, a, arrow_color);
-        ui::label(c, Rect16(r.Left(), label_top, r.Width(), label_h), label, style::font_body, s.fg, Align_t::Center());
+        // Au milieu ensemble, d'après ce qu'on voit : l'encre du chevron, pad_s, celle du libellé
+        const int16_t arrow_h = a == Arrow::up || a == Arrow::down ? chevron_h : chevron_w, label_h = style::ink_bottom(style::font_body) - style::ink_top(style::font_body);
+        const int16_t top = int16_t(r.Top() + (r.Height() - arrow_h - style::pad_s - label_h) / 2);
+        const int16_t arrow_top = label_above ? int16_t(top + label_h + style::pad_s) : top;
+        const int16_t label_top = label_above ? top : int16_t(top + arrow_h + style::pad_s);
+        chevron(c, { cx, int16_t(arrow_top + (arrow_h - 1) / 2) }, a, arrow_color);
+        ui::label(c, Rect16(r.Left(), int16_t(label_top - style::ink_top(style::font_body)), r.Width(), style::line_h(style::font_body)), label, style::font_body, s.fg, Align_t::Center());
     }
 
     void bed_key(ui::Canvas &c, Rect16 r, bool up, ui::State st) {
@@ -123,10 +125,12 @@ namespace {
             return;
         }
         ui::body(c, r, ui::skin(ui::Look::well, {}, c.ground()));
-        const Rect16 inner = layout::inset(r, style::gap_s);
+        const Rect16 inner = layout::before(layout::after(r, style::pad, 0), style::pad, 0);
         if (!m.head_known) {
-            constexpr uint8_t lines = 5;
-            ui::paragraph(c, layout::centered(inner, inner.Width(), lines * style::line_h(style::font_body)), m.busy ? ui::tr(N_("Homing, please wait...")) : ui::tr(N_("Position unknown: touch here to home")), style::font_body, style::text_soft, lines, Align_t::Center());
+            const ui::Text say = m.busy ? ui::tr(N_("Homing, please wait...")) : ui::tr(N_("Position unknown: touch here to home"));
+            const std::span<const char> text = c.frame().chars(say);
+            const uint8_t lines = uint8_t(std::min<int>(ui::line_count({ text.data(), text.size() }, inner.Width()), inner.Height() / style::line_h(style::font_body)));
+            ui::paragraph(c, layout::lines(inner, lines), say, style::font_body, style::text_soft, lines, Align_t::Center());
             return;
         }
         constexpr int16_t grid_x_mm = 50, grid_y_mm = 55;
@@ -141,7 +145,7 @@ namespace {
         // La légende en bas à gauche, entière ou pas du tout (plutôt que coupée au milieu d'un mot) ; aucun trait ne la barre
         const ui::Text hint = ui::tr(N_("where to?"));
         const int16_t hint_w = ui::width(c.frame().chars(hint));
-        if (const Rect16 hint_line = layout::bottom(inner, style::line_h(style::font_body)); hint_w <= hint_line.Width()) {
+        if (const Rect16 hint_line = layout::above(layout::bottom(inner, style::line_h(style::font_body) + style::gap_s), style::gap_s, 0); hint_w <= hint_line.Width()) {
             const Rect16 hint_rect = layout::left(hint_line, hint_w);
             c.fill(hint_rect, style::thumb_back);
             ui::label(c, hint_rect, hint, style::font_body, style::text_muted);

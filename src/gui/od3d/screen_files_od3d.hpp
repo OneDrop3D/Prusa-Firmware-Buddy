@@ -234,7 +234,8 @@ private:
     std::array<char, 52> name {}; ///< 25 caractères (police normale), accents compris (2 octets)
     std::array<char, 8> layer {};
     std::array<char, 16> duration {};
-    std::array<char, 24> amounts {};
+    std::array<char, 16> grams {}; ///< fichier stylo : « Stylos : 2 »
+    std::array<char, 12> meters {};
     std::array<std::array<char, 16>, print_info::max_tools> slot_labels {};
     std::array<std::array<char, 8>, print_info::max_tools> slot_grams {};
     static constexpr int8_t fix_plate = -1, fix_none = -2; ///< sinon l'emplacement de la bobine

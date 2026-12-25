@@ -97,7 +97,7 @@ PrintExample example_print() {
     set(m.spool_label, "2 \xC2\xB7 PLA");
     set(m.height, "Z 12.4 mm");
     set(m.state, "Fin 14:32");
-    m.status = status_of(Kind::info, "Prochaine intervention dans 12 min");
+    m.status = status_of(Kind::info, "Intervention dans 12 min");
     set(m.speed, "100 %");
     set(m.live_z, "+0.000 mm");
     m.adjust = ui::tr(N_("Adjust"));
@@ -131,7 +131,7 @@ PrintExample example_print_fast() {
     set_hero(e.m, "~", "12", "h", "23");
     set(e.m.height, "Z 112.4 mm");
     set(e.m.state, "Fin ~lun 09:48 PM");
-    e.m.status = status_of(Kind::info, "Prochaine intervention dans ~12 min");
+    e.m.status = status_of(Kind::info, "Intervention dans ~12 min");
     return e;
 }
 

@@ -18,7 +18,7 @@ namespace od3d::stylo_gui {
 /// L'écran Impression d'un fichier stylo (T129, partie 2) : ce qu'il montre à la place du filament et de « Live Z »
 struct Printing {
     std::optional<Color> colour; ///< du stylo en cours (M2021 C)
-    std::array<char, 40> pen {}; ///< « Stylo 1 sur 2 : Noir » ; vide avant le premier stylo
+    std::array<char, 40> pen {}; ///< « 1/2 · Noir » ; vide avant le premier stylo
     float pressure = 0; ///< appui réglé pour ce stylo [mm], positif : plus appuyé
     bool less = false, more = false; ///< « Appui − », « Appui + » permis : le fichier trace, l'appui n'est pas en butée
 };

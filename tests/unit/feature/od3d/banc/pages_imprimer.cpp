@@ -11,6 +11,7 @@
 #include <gui/od3d/page_preview_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
+#include <deque>
 
 using namespace od3d;
 
@@ -157,8 +158,12 @@ void preview_page(ui::Canvas &c, const PreviewExample &p) {
     ui::tab_bar(c, p.m.chrome);
 }
 
-void alert(PreviewExample &p, const char *text, uint8_t lines, bool opens = true) {
-    p.m.alerts[p.m.alert_count++] = { .text = ui::raw(text), .lines = lines, .opens = opens, .info = !opens }; // des littéraux : le modèle se copie sans tampon
+/// Une alerte coupée en lignes comme par l'écran (fill_alerts) ; le modèle se copie, son texte reste
+void alert(PreviewExample &p, const char *text, bool opens = true) {
+    static std::deque<std::array<char, 96>> kept;
+    set(kept.emplace_back(), text);
+    const uint8_t lines = text::wrap(kept.back().data(), text::balanced(kept.back().data(), preview::alert_w(opens)));
+    p.m.alerts[p.m.alert_count++] = { .text = ui::raw(kept.back().data()), .lines = lines, .opens = opens, .info = !opens };
 }
 
 /// MMU, 5 emplacements, une bobine trop courte, le maillage proposé
@@ -167,7 +172,8 @@ PreviewExample example_preview() {
     p.m.name = ui::raw("Tour de calibration");
     p.m.layer = ui::raw("0.2 mm");
     p.m.duration = ui::raw("1 h 40");
-    p.m.amounts = ui::raw("31 g \xC2\xB7 10.4 m");
+    p.m.grams = ui::raw("31 g");
+    p.m.meters = ui::raw("10.4 m");
     const spool::Look looks[] = { white, green, red, blue, black };
     static const char *const labels[] = { "1 \xC2\xB7 PLA", "2 \xC2\xB7 PETG", "3 \xC2\xB7 PLA", "4 \xC2\xB7 PLA-CF", "5 \xC2\xB7 ASA" };
     static const char *const grams[] = { "12 g", "8 g", "6 g", "3 g", "2 g" };
@@ -177,7 +183,7 @@ PreviewExample example_preview() {
     }
     p.m.slot_count = 5;
     p.m.slot_rows = 5;
-    alert(p, "Bobine 2 : PETG\nau lieu de PLA", 2);
+    alert(p, "Bobine 2 : PETG, pas PLA");
     p.m.speed = ui::raw("Normal");
     p.m.speed_percent = ui::raw("100 %");
     p.m.plate = ui::raw("CryoGrip");
@@ -193,13 +199,14 @@ PreviewExample example_preview_no_usb() {
     PreviewExample p { .m = { .chrome = chrome_of(ui::tr(N_("Before printing"))) } };
     p.m.name = ui::raw("Cube");
     p.m.duration = ui::raw("2 h 14");
-    p.m.amounts = ui::raw("38 g \xC2\xB7 12.6 m");
+    p.m.grams = ui::raw("38 g");
+    p.m.meters = ui::raw("12.6 m");
     p.m.slots[0] = { .look = white, .label = ui::raw("1 \xC2\xB7 PLA"), .grams = ui::raw("38 g") };
     p.m.slot_count = 1;
     p.m.slot_rows = 1;
-    alert(p, "Bobine PLA au lieu\nde PETG", 2);
-    alert(p, "CryoGrip Glacier :\n50\xC2\xB0 au lieu de 60\xC2\xB0", 2);
-    alert(p, "Pr\xC3\xA9r\xC3\xA9glage : Buse 215\xC2\xB0", 1, false);
+    alert(p, "Bobine PLA au lieu de PETG");
+    alert(p, "CryoGrip Glacier : 50\xC2\xB0 au lieu de 60\xC2\xB0");
+    alert(p, "Pr\xC3\xA9r\xC3\xA9glage : Buse 215\xC2\xB0", false);
     p.m.speed = ui::raw("Tr\xC3\xA8s rapide");
     p.m.speed_percent = ui::raw("160 %");
     p.m.plate = ui::raw("Prusa");
@@ -234,7 +241,8 @@ PreviewExample example_preview_printing() {
     PreviewExample p = example_preview();
     p.m.can_print = p.m.can_map = p.m.can_plate = false;
     p.m.why_not = ui::tr(N_("Print in progress"));
-    p.m.alerts[0].text = ui::raw("Bobine 2 : orange au\nlieu de noir"); // deux lignes : ce que laissent 5 bobines
+    p.m.alert_count = 0;
+    alert(p, "Bobine 2 trop courte, reste ~120 g"); // deux lignes : ce que laissent 5 bobines
     p.m.chrome.focus = PreviewModel::tag_speed;
     return p;
 }

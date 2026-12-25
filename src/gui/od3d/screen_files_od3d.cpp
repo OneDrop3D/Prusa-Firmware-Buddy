@@ -1123,17 +1123,15 @@ void ScreenPreview::load_info() {
         AnyGcodeFormatReader gcode;
         unreadable = !open_gcode(gcode, path.data()) || !gcode->stream_metadata_start();
     }
-    amounts[0] = '\0';
-    int n = 0;
+    grams[0] = meters[0] = '\0';
     if (info.used) {
-        char grams[12];
-        print_info::format_grams(info.total_grams(), grams, sizeof grams);
-        n = snprintf(amounts.data(), amounts.size(), "%s", grams);
+        print_info::format_grams(info.total_grams(), grams.data(), grams.size());
     }
-    if (info.millimeters > 0 && n >= 0 && size_t(n) < amounts.size()) {
-        snprintf(amounts.data() + n, amounts.size() - n, "%s%.1f m", n ? dot : "", double(info.millimeters / 1000));
+    if (info.millimeters > 0) {
+        snprintf(meters.data(), meters.size(), "%.1f m", double(info.millimeters / 1000));
     }
-    model.amounts = ui::raw(amounts.data());
+    model.grams = ui::raw(grams.data());
+    model.meters = ui::raw(meters.data());
     model.pen = HAS_OD3D_STYLO() && info.pens > 0; // ailleurs, M2020 refuse le fichier au départ : un G-code comme un autre
     // Fichier stylo : ni vitesse, ni plateau, ni absorption, ni maillage, ni association des couleurs. Les deux sens : le
     // fichier relu a pu changer (audit du 22/12, n° 18)
@@ -1198,7 +1196,8 @@ void ScreenPreview::fill_pens() {
     constexpr size_t label_size = 28;
     static_assert(PreviewModel::max_slots * label_size <= std::tuple_size_v<decltype(alert_text)>);
     StringViewUtf8Parameters<8> params;
-    _("Pens: %d").formatted(params, int(info.pens)).copyToRAM(amounts.data(), amounts.size());
+    _("Pens: %d").formatted(params, int(info.pens)).copyToRAM(grams.data(), grams.size());
+    meters[0] = '\0';
     model.slot_count = std::min<uint8_t>(info.pens, PreviewModel::max_slots);
     model.slot_rows = print_info::list_rows(model.slot_count);
     for (uint8_t k = 0; k < model.slot_count; ++k) {
@@ -1380,7 +1379,7 @@ void ScreenPreview::fill_alerts() {
     if (preset_text[0]) {
         warn(string_view_utf8::MakeRAM(preset_text.data()), fix_none);
     }
-    // Les alertes qui tiennent en entier sous les emplacements (une de 2 lignes sous 5 emplacements), celles de filament
+    // Les alertes qui tiennent en entier sous les emplacements (une de 2 lignes avec 5 emplacements), celles de filament
     // d'abord (jamais une alerte coupée) : chacune coupée en lignes, posées l'une après l'autre dans alert_text
     std::array<uint8_t, std::size(warnings)> lines {}, heights {};
     std::array<uint16_t, std::size(warnings)> at {}; // début de chaque alerte dans alert_text
@@ -1389,14 +1388,14 @@ void ScreenPreview::fill_alerts() {
         char *text = alert_text.data() + end;
         at[written] = uint16_t(end);
         warnings[written].copyToRAM(text, alert_text.size() - end);
-        lines[written] = text::wrap(text, preview::alert_w(fixes[written] != fix_none, written >= alerts && !no_info));
-        heights[written] = preview::alert_h(lines[written]);
+        lines[written] = text::wrap(text, text::balanced(text, preview::alert_w(fixes[written] != fix_none)));
+        heights[written] = preview::alert_h(lines[written], written >= alerts && !no_info);
         end += strlen(text) + 1;
         if (end == alert_text.size()) {
             break; // plus de place : coupée, donc pas montrée
         }
     }
-    const uint8_t shown = print_info::fit_alerts(std::span(heights.data(), written), uint8_t(preview::alerts(model.slot_rows).Height()));
+    const uint8_t shown = print_info::fit_alerts(std::span(heights.data(), written), uint8_t(preview::alerts_room(model)));
     if ((shown & ((1u << alerts) - 1)) && !std::exchange(alert_sounded, true)) {
         ui_sounds::play(ui_sounds::Cue::alert); // PAGES-12 : une alerte à l'écran, pas une qui ne tient pas
     }
@@ -1537,7 +1536,7 @@ void ScreenPreview::click(uint8_t tag) {
     fill_options();
     mark(preview::target(tag, model.mesh_offered, map_offered));
     if (tag == PreviewModel::tag_speed) {
-        mark(preview::summary()); // PAGES-6 : la durée
+        mark(preview::left()); // PAGES-6 : la durée
     }
 }
 

@@ -57,19 +57,18 @@ void draw_confirm(ui::Canvas &c, const ConfirmModel &m) {
 
 void draw_load_error(ui::Canvas &c, const LoadErrorModel &m) {
     c.background(ui::Ground::page);
-    // Le panneau, de sous l'en-tête jusqu'au pied (l'écran n'a pas d'onglets : une erreur garde tout l'écran)
-    const Rect16 box = Rect16::fromLTRB(style::page.Left(), style::top, style::page.Left() + style::page.Width(), layout::footer.Top() - style::gap);
+    // Le panneau, de sous l'en-tête jusqu'aux boutons (l'écran n'a pas d'onglets : une erreur garde tout l'écran)
+    constexpr Rect16 box = layout::above(load_error_page, style::h_button);
     ui::body(c, box, ui::skin(ui::Look::card, {}, c.ground()));
-    const Rect16 inner = layout::inset(box, style::pad);
-    const Rect16 head = layout::top(inner, 2 * style::line_h(style::font_title));
-    ui::tone_icon(c, point_i16_t { head.Left(), int16_t(head.Top() + (style::line_h(style::font_title) - style::icon) / 2) }, m.tone);
-    const Rect16 title = layout::after(head, style::icon);
-    const uint8_t title_lines = ui::paragraph(c, title, m.title, style::font_title, style::text_strong, 2);
+    const Rect16 in = layout::inset(box, style::pad);
+    ui::tone_icon(c, point_i16_t { in.Left(), int16_t(in.Top() + (style::line_h(style::font_title) - style::icon) / 2) }, m.tone);
+    // Tout est aligné sur le titre, comme dans une feuille : le texte de Prusa, puis « Pendant : … » et le lien, en bas du panneau
+    const Rect16 inner = layout::after(in, style::icon);
+    const uint8_t title_lines = ui::paragraph(c, inner, m.title, style::font_title, style::text_strong, 2);
 
-    // Dessous : le texte de Prusa, puis « Pendant : … » et le lien, calés en bas du panneau
     const int lh = style::line_h(style::font_body);
     const Rect16 foot = layout::bottom(inner, int16_t(2 * lh));
-    const Rect16 text = Rect16::fromLTRB(inner.Left(), int16_t(head.Top() + std::max<int>(title_lines, 1) * style::line_h(style::font_title) + style::gap_s), inner.Left() + inner.Width(), foot.Top() - style::gap_s);
+    const Rect16 text = Rect16::fromLTRB(inner.Left(), int16_t(inner.Top() + std::max<int>(title_lines, 1) * style::line_h(style::font_title) + style::pad_s), inner.Left() + inner.Width(), foot.Top() - style::pad_s);
     ui::paragraph(c, text, ui::raw(m.text.data()), style::font_body, style::text, uint8_t(text.Height() / lh));
     ui::label(c, layout::top(foot, int16_t(lh)), ui::raw(m.during.data()), style::font_body, style::text_soft);
     ui::label(c, layout::bottom(foot, int16_t(lh)), ui::raw(m.link.data()), style::font_body, style::text_muted);

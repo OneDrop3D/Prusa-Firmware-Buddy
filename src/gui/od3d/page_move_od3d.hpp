@@ -55,7 +55,7 @@ namespace move {
 
     inline constexpr Rect16 body = layout::above(style::page, style::h_button); ///< au-dessus des pas
     inline constexpr int16_t cross_w = 3 * style::h_key + 4 * style::gap_s;
-    inline constexpr Rect16 cross = layout::top(layout::left(body, cross_w), cross_w);
+    inline constexpr Rect16 cross = layout::left(body, cross_w); ///< aussi haute que ses voisines
     /// Touche de la croix, rangée par rangée : 0 haut-gauche, 1 Y+, 2 haut-droite, 3 X-, 4 origine, 5 X+, 6 bas-gauche,
     /// 7 Y-, 8 bas-droite
     constexpr Rect16 cross_key(uint8_t cell) {

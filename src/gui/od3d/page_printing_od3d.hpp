@@ -1,10 +1,10 @@
 /// @file
 /// OneDrop3D (T105, PLAN_2026-12-10_interface.md §6.3 page 3, §7.9) : l'écran Impression en page. À gauche, le puits de
-/// l'image du modèle (l'image 156 × 86 est une fenêtre directe de l'écran, PrintThumb, peinte par-dessus) ; à droite, en
-/// grand, le temps qui reste (22/12 : c'est ce qu'on cherche de loin ; l'avancement, l'image et la frise le montrent déjà),
-/// la bobine en cours, la hauteur, l'heure de fin ou l'état, « 47 % » ; la frise ; le bandeau d'état
-/// (une opération du filament, sinon une information : étape du PA, message de Prusa, prochain changement, nom du
-/// fichier) ; six blocs du même gabarit, icône et mot court (retour du 17/12) : Vitesse, Paramètres (ou Marquer prête),
+/// l'image du modèle (l'image 156 × 86 est une fenêtre directe de l'écran, PrintThumb, peinte par-dessus) ; à droite, trois
+/// lignes : ce que dit le grand nombre et la bobine en cours ; en grand, le temps qui reste (22/12 : c'est ce qu'on cherche de
+/// loin ; l'avancement, l'image et la frise le montrent déjà) et la hauteur ; l'heure de fin ou l'état et « 47 % ». La frise ;
+/// le bandeau d'état (une opération du filament) ou, sans boîte, une information (étape du PA, message de Prusa, prochain
+/// changement, nom du fichier) et à sa droite les consignes d'un préréglage, ou la suite quand c'est fini ; six blocs du même gabarit, icône et mot court (retour du 17/12) : Vitesse, Paramètres (ou Marquer prête),
 /// Live Z, puis Pause et ses états, Veille, Arrêter (ou Accueil). « Arrêter » est dans le coin : au-dessus Live Z, actif
 /// au premier millimètre seulement, à gauche Veille ; Pause est à l'autre bout. L'en-tête et les onglets sont des
 /// fenêtres de l'écran.
@@ -36,7 +36,8 @@ struct PrintingModel {
     std::array<char, 16> spool_label {}; ///< « 2 · PLA »
     std::array<char, 16> height {}; ///< « Z 12.4 mm » ; à la fin le filament utilisé, « 38 g »
     std::array<char, 24> state {}; ///< « Fin 14:32 », « En pause », « Arrêtée », « Terminée »
-    /// Consignes d'un préréglage prioritaire sur le fichier (buse, plateau, chambre) : « 215° » ; vide : le fichier ou la main
+    /// Consignes d'un préréglage prioritaire sur le fichier (buse, plateau, chambre) : « 215° » ; vide : le fichier ou la main.
+    /// À droite du bandeau au repos
     std::array<std::array<char, 6>, 3> preset {};
     ui::Status status {}; ///< une opération du filament, sinon Kind::info
     std::array<char, 20> speed {}; ///< « 100 % », « Soigné »
@@ -47,20 +48,19 @@ struct PrintingModel {
     bool resume = false; ///< « Reprendre » : l'action principale, en accent
     bool stop_danger = true; ///< « Arrêter » ; à la fin « Accueil »
 
-    /// Fichier stylo (T129) : la pastille de sa couleur à la place de la bobine, « Stylo 1 sur 2 : Noir » sous l'état (last_line), le
+    /// Fichier stylo (T129) : son numéro, son nom (last_line) et la pastille de sa couleur à la place de la bobine, le
     /// pictogramme d'un stylo sans image ; « Appui » (tag_adjust, actif : adjust_on) et sa valeur (« +0.10 ») à la place de
     /// Paramètres, rien à la place de Live Z
     bool pen = false;
     std::optional<Color> pen_colour {};
-    std::array<char, 40> last_line {}; ///< sous l'état : le stylo ; à la fin « Retirez la pièce » ; vide : les préréglages
+    std::array<char, 40> last_line {}; ///< le stylo, « 2/3 · Rouge » ; à la fin, à droite du bandeau : « Retirez la pièce »
     std::array<char, 12> pressure {}; ///< « +0.10 mm »
 };
 
-// Géométrie (§6.3, page 3) : le haut (puits et colonne), la frise, le bandeau, les deux rangées de blocs
+// Géométrie (§6.3, page 3) : le haut (puits et colonne), la frise, le bandeau, les deux rangées de blocs, tout à gap_s
 inline constexpr uint8_t printing_rows = 2;
 constexpr Rect16 printing_actions() {
-    // 40 et non h_button : la colonne du haut n'a pas quatre points à donner (« Fin 14:32 » toucherait le grand nombre)
-    return layout::bottom(style::page, printing_rows * (style::h_button - style::ring) + style::gap_s);
+    return layout::bottom(style::page, printing_rows * style::h_button + style::gap_s);
 }
 constexpr Rect16 printing_upper() {
     return layout::above(style::page, printing_actions().Height(), style::gap_s);
@@ -69,48 +69,43 @@ constexpr Rect16 printing_status() {
     return layout::bottom(printing_upper(), style::h_chrome);
 }
 constexpr Rect16 printing_strip() {
-    return layout::bottom(layout::above(printing_upper(), style::h_chrome, style::gap_s), style::h_track);
+    return layout::bottom(layout::above(printing_upper(), style::h_chrome, style::gap_s), style::h_track - style::gap_s);
 }
 constexpr Rect16 printing_top() {
     return layout::above(layout::above(printing_upper(), style::h_chrome, style::gap_s), printing_strip().Height(), style::gap_s);
 }
-/// Le puits de l'image (la case peut bouger, pas l'image : 156 × 86, centrée)
+/// Le puits de l'image (la case peut bouger, pas l'image : 156 × 86, centrée) : ses coins arrondis tiennent à côté d'elle
 constexpr Rect16 printing_well() {
-    return layout::share(printing_top(), { 3, 4 }, 0);
+    return layout::left(printing_top(), style::thumb_m_w + 2 * style::radius);
 }
 constexpr Rect16 printing_image() {
     return layout::centered(printing_well(), style::thumb_m_w, style::thumb_m_h);
 }
 static_assert(printing_well().Height() >= printing_image().Height(), "l'image entière tient dans sa case");
+/// La colonne du temps : trois lignes, pad_s entre leurs encres et aux bords
 constexpr Rect16 printing_column() {
-    return layout::share(printing_top(), { 3, 4 }, 1);
+    return layout::after(printing_top(), printing_well().Width(), style::gap_s);
 }
-/// L'intérieur de la colonne
-constexpr Rect16 printing_inner() {
+constexpr Rect16 printing_line(int16_t ink_top, style::FontRole font) {
     const Rect16 col = printing_column();
-    return Rect16(col.Left() + style::pad_s, col.Top(), col.Width() - 2 * style::pad_s, col.Height());
+    return Rect16(col.Left() + style::pad, int16_t(ink_top - style::ink_top(font)), col.Width() - 2 * style::pad, style::line_h(font));
 }
-/// La bobine (ou la pastille du stylo), dans le coin
-constexpr Rect16 printing_spool() {
-    const Rect16 in = printing_inner();
-    return Rect16(int16_t(in.Left() + in.Width() - style::spool_m), int16_t(in.Top() + style::gap_s), style::spool_m, style::spool_m);
-}
-/// « Reste », et le nom de la bobine à côté d'elle
+/// « Reste » à gauche, la bobine (ou le stylo) à droite
 constexpr Rect16 printing_head() {
-    return Rect16::fromLTRB(printing_inner().Left(), int16_t(printing_inner().Top() + style::ring), int16_t(printing_spool().Left() - style::gap_s), int16_t(printing_inner().Top() + style::ring + style::line_h(style::font_body)));
+    return printing_line(printing_column().Top() + style::pad_s, style::font_body);
 }
-/// Le grand nombre. Les chiffres de font_hero laissent des lignes vides dans leur case : elle mord sur ses voisines ; sans
-/// rien sous l'état (last), un peu plus bas, à égale distance des deux
-constexpr Rect16 printing_hero(bool last) {
-    return Rect16(printing_inner().Left(), int16_t(printing_inner().Top() + style::pad_s + (last ? style::ring : style::gap_s)), printing_inner().Width(), style::line_h(style::font_hero));
+/// Le grand nombre, et la hauteur à droite sur la même ligne de base
+constexpr Rect16 printing_hero() {
+    return printing_line(printing_head().Top() + style::ink_bottom(style::font_body) + style::pad_s, style::font_hero);
 }
-/// Sous l'état : le stylo, « Retirez la pièce », ou les préréglages prioritaires
-constexpr Rect16 printing_last_line() {
-    return layout::bottom(printing_inner(), style::line_h(style::font_body));
+/// « Fin 14:32 » et « 47 % »
+constexpr Rect16 printing_state() {
+    return printing_line(printing_hero().Top() + style::ink_bottom(style::font_hero) + style::pad_s, style::font_value);
 }
-/// « Fin 14:32 » et « 47 % » ; sans rien dessous (last), plus loin du grand nombre
-constexpr Rect16 printing_state(bool last) {
-    return layout::bottom(layout::above(printing_inner(), last ? style::line_h(style::font_body) : style::pad_s, 0), style::line_h(style::font_value));
+static_assert(printing_state().Top() + style::ink_bottom(style::font_value) + style::pad_s <= printing_column().Top() + printing_column().Height());
+/// La bobine en cours (ou la pastille du stylo), au bout de la première ligne
+constexpr Rect16 printing_spool() {
+    return layout::centered(layout::right(printing_head(), style::spool_s), style::spool_s, style::spool_s);
 }
 
 /// Le bloc d'une cible (Tag, dès tag_speed)

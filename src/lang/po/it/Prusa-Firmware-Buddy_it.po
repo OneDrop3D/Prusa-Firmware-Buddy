@@ -13381,11 +13381,6 @@ msgstr "Durante: %s"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
-msgid "Pen %d of %d: %s"
-msgstr "Penna %d di %d: %s"
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-#, c-format
 msgid "Drawing · pen %d of %d"
 msgstr "Disegno · penna %d di %d"
 

@@ -18099,3 +18099,7 @@ msgstr "Avvia tutto"
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Live Z: - closer to the bed, + farther"
 msgstr "Live Z: - più vicino al piano, + più lontano"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Setup"
+msgstr "Impost."

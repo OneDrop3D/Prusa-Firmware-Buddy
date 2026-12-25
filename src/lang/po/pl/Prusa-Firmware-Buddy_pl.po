@@ -17959,3 +17959,7 @@ msgstr "Wszystko"
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Live Z: - closer to the bed, + farther"
 msgstr "Live Z: - bliżej stołu, + dalej"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Setup"
+msgstr "Ustawienia"

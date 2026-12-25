@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 301 fichiers, +5039 -851 lignes, 1194 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 302 fichiers, +5047 -856 lignes, 1199 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 5	0	2	CMakeLists.txt
@@ -115,7 +115,7 @@
 17	0	3	src/feature/nozzle_cleaner_lite/nozzle_cleaner_lite.cpp
 67	2	7	src/feature/nozzle_thermal_compensation/nozzle_thermal_compensation.cpp
 66	4	6	src/feature/nozzle_thermal_compensation/nozzle_thermal_compensation.hpp
-9	1	3	src/feature/xbuddy_extension/xbuddy_extension.cpp
+14	4	6	src/feature/xbuddy_extension/xbuddy_extension.cpp
 3	0	1	src/gui/CMakeLists.txt
 3	0	3	src/gui/MItem_hardware.cpp
 2	0	2	src/gui/MItem_input_shaper.cpp
@@ -129,7 +129,7 @@
 1	1	1	src/gui/ScreenSelftest.cpp
 2	1	2	src/gui/ScreenSelftest.hpp
 36	1	18	src/gui/dialogs/DialogHandler.cpp
-22	11	13	src/gui/dialogs/dialog_menu_virtual.cpp
+23	12	13	src/gui/dialogs/dialog_menu_virtual.cpp
 15	10	4	src/gui/dialogs/i_radio_button.cpp
 1	1	1	src/gui/dialogs/window_dlg_quickpause.cpp
 2	0	2	src/gui/display_hw_checks_xlcd.cpp
@@ -262,6 +262,7 @@
 19	0	2	src/mmu2/mmu2_reporting.cpp
 3	1	3	src/module/gui/font_data/font.py
 4	0	1	src/module/gui/font_data/include/font_data/font_data.hpp
+2	1	2	src/module/utils/buddy_utils/utils/storage/inplace_any.hpp
 2	0	1	src/persistent_stores/CMakeLists.txt
 11	1	3	src/persistent_stores/journal/store_item.hpp
 7	1	2	src/persistent_stores/journal/store_item_array.hpp

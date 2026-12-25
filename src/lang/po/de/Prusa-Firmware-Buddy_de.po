@@ -18153,3 +18153,11 @@ msgid ""
 msgstr ""
 "Druck abkühlen\n"
 "Lüfter nach dem Druck, bis 45 °C"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Reading the\n"
+"USB drive..."
+msgstr ""
+"USB-Stick wird\n"
+"gelesen..."

@@ -18075,3 +18075,11 @@ msgid ""
 msgstr ""
 "Raffredda il pezzo\n"
 "Ventole dopo la stampa, fino a 45 °C"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Reading the\n"
+"USB drive..."
+msgstr ""
+"Lettura\n"
+"della USB..."

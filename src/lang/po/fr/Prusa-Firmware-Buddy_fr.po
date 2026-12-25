@@ -17706,3 +17706,11 @@ msgid ""
 msgstr ""
 "Refroidir la pièce\n"
 "Ventilateurs après l'impression, jusqu'à 45 °C"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Reading the\n"
+"USB drive..."
+msgstr ""
+"Lecture de la\n"
+"clé USB..."

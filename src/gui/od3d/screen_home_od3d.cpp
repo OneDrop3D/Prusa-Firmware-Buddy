@@ -331,6 +331,7 @@ void ScreenHome::refresh_file() {
         if (file_state == HomeModel::File::no_usb && model.file != HomeModel::File::reading) {
             model.file = HomeModel::File::reading;
             mark(home_file);
+            update_print(); // « Imprimer » : pourquoi il attend
         }
         return;
     }
@@ -362,7 +363,7 @@ void ScreenHome::refresh_file() {
 }
 
 void ScreenHome::update_print() {
-    print.enable(model.printing || file_state != HomeModel::File::no_usb, ui::why::insert_usb); // inactif sans clé, montré quand même (sa cible passe le focus à la voisine)
+    print.enable(model.printing || file_state != HomeModel::File::no_usb, usb_inserted ? ui::why::reading_usb : ui::why::insert_usb); // inactif sans clé, montré quand même (sa cible passe le focus à la voisine)
 }
 
 void ScreenHome::show_image() {

@@ -51,6 +51,7 @@ inline constexpr const char *one_object = N_("Only one object\non the bed");
 inline constexpr const char *object_cancelled = N_("Object already\ncancelled");
 inline constexpr const char *choose_object = N_("Choose an object\nfirst");
 inline constexpr const char *insert_usb = N_("Insert the\nUSB drive");
+inline constexpr const char *reading_usb = N_("Reading the\nUSB drive...");
 inline constexpr const char *remove_usb = N_("Remove the\nUSB drive first");
 inline constexpr const char *no_file = N_("No file to print\non the USB drive");
 inline constexpr const char *no_music = N_("No music file\non the USB drive");

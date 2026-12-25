@@ -17815,3 +17815,11 @@ msgid ""
 msgstr ""
 "Ochladit výtisk\n"
 "Ventilátory po tisku, do 45 °C"
+
+#: src/gui/od3d/why_od3d.hpp
+msgid ""
+"Reading the\n"
+"USB drive..."
+msgstr ""
+"Čtení\n"
+"USB disku..."

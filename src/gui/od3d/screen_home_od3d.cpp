@@ -5,6 +5,7 @@
 #include "atelier_od3d.hpp"
 #include "file_list_od3d.hpp"
 #include "layout_od3d.hpp"
+#include "op_status_gui_od3d.hpp"
 #include "print_info_od3d.hpp"
 #include "screen_files_od3d.hpp"
 #include "screen_mmu_od3d.hpp"
@@ -588,6 +589,9 @@ void ScreenHome::update_nfc_state() {
         }
     }
     update_spools();
+    const op_status::Sample &op = op_status::now();
+    const bool turns = op.active && op.slot < model.spool_count;
+    motion::turn(moves(), turns ? home_spool(op.slot, model.spool_count, model.mmu) : Rect16(), turns ? motion::spool_way(op.phase) : 0);
     update_temps();
     update_control();
     if (!GetFirstDialog() && !sleep::screen_off()) {

@@ -3,6 +3,7 @@
 #include "layout_od3d.hpp"
 #include "menu_items_od3d.hpp"
 #include "menu_od3d.hpp"
+#include "op_status_gui_od3d.hpp"
 
 #include "spool_sheet_od3d.hpp"
 
@@ -140,6 +141,9 @@ namespace {
     /// Relit les cartes : celle qui change est repeinte, sa cible suit (inactive : elle passe le focus)
     template <size_t N>
     void update_cards(ui::PageScreen &screen, ShelfModel &m, ui::Zone (&zones)[N], bool pick) {
+        const op_status::Sample &op = op_status::now();
+        const bool turns = op.active && op.slot < m.tools;
+        motion::turn(screen.moves(), turns ? shelf::slot(pick, m.tools, op.slot) : Rect16(), turns ? motion::spool_way(op.phase) : 0);
         const bool ready = mmu_ready();
         for (uint8_t i = 0; i < m.tools; ++i) {
             const bool fits = !pick || pick_fits(i);

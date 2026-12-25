@@ -18091,3 +18091,11 @@ msgid ""
 msgstr ""
 "Este paso no se\n"
 "puede parar"
+
+#: src/gui/od3d/screen_printing_od3d.cpp
+msgid ""
+"Print again?\n"
+"Remove the finished print first."
+msgstr ""
+"¿Imprimir de nuevo?\n"
+"Retira primero la pieza."

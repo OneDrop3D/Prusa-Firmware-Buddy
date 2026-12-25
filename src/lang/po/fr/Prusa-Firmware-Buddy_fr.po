@@ -17714,3 +17714,11 @@ msgid ""
 msgstr ""
 "Étape impossible\n"
 "à arrêter"
+
+#: src/gui/od3d/screen_printing_od3d.cpp
+msgid ""
+"Print again?\n"
+"Remove the finished print first."
+msgstr ""
+"Imprimer à nouveau ?\n"
+"Retirez d'abord la pièce."

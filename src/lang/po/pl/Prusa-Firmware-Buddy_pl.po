@@ -17943,3 +17943,11 @@ msgid ""
 msgstr ""
 "Tego kroku nie\n"
 "można zatrzymać"
+
+#: src/gui/od3d/screen_printing_od3d.cpp
+msgid ""
+"Print again?\n"
+"Remove the finished print first."
+msgstr ""
+"Drukować ponownie?\n"
+"Najpierw zdejmij wydruk."

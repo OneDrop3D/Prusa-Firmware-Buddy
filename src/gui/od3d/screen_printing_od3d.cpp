@@ -851,7 +851,9 @@ void ScreenPrinting::update() {
 }
 
 void ScreenPrinting::reprint() {
-    if (!accelerometer_off_nozzle()) {
+    // Le bouton prend la place de « Pause » à la seconde où l'impression finit : la question d'abord
+    if (!confirm(_("Print again?\nRemove the finished print first."), style::Tone::warning, ui::tr(N_("Print now")), ui::tr(N_("Not now")))
+        || (state != PrintState::printed && state != PrintState::stopped) || !accelerometer_off_nozzle()) {
         return;
     }
     // Comme screen_printing_reprint() : aperçu sauté, association des outils gardée

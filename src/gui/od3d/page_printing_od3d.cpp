@@ -20,7 +20,7 @@ namespace {
         }
         ui::tile(c, r, { .icon = icon, .look = look }, st);
         const Rect16 right = layout::after(r, style::pad_s + style::icon_tile, style::pad_s);
-        const int16_t w = right.Width() - style::ring, lh = style::line_h(style::font_body);
+        const int16_t w = right.Width() - style::pad_s, lh = style::line_h(style::font_body);
         const bool two = ui::width(c.frame().chars(label)) > w;
         ui::paragraph(c, Rect16(right.Left(), layout::centered(r, w, two ? 2 * lh : lh).Top(), w, 2 * lh), label, style::font_body, ui::skin(look, st, c.ground()).fg, 2);
     }

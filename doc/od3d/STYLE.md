@@ -366,7 +366,7 @@ ScreenSettings::ScreenSettings(…)
 - **Pied à actions** (avant l'impression, températures) : `layout::footer` ou `bottom(page, h_button_l)`,
   l'action principale à gauche.
 - **Blocs de l'écran Impression** (17/12) : deux rangées de trois, `printing_button(tag)`, 152 × 40 ; l'icône dans sa tuile,
-  un mot (deux lignes de 114 points au plus) ou un mot et sa valeur. `bandeau_od3d.py verifier` le contrôle dans
+  un mot (deux lignes de 104 points au plus) ou un mot et sa valeur. `bandeau_od3d.py verifier` le contrôle dans
   les 7 langues. « Arrêter » reste dans le coin, loin de Pause et de l'« Annuler » du bandeau.
 
 ## 8. Le contrôle en CI (`utils/od3d/controle_style.py`)

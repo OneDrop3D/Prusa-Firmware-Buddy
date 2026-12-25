@@ -76,9 +76,7 @@ namespace {
 
     /// La place du titre dans l'en-tête de ch, comptée comme ui::header() : la mesure y est écrite
     Rect16 title_of(const ui::Chrome &ch) {
-        constexpr size_t clock_min = 5; // « 19:43 »
-        const size_t clock = ui::glyphs(std::span<const char>(ch.clock.data(), strnlen(ch.clock.data(), ch.clock.size())));
-        return ui::header_parts(ch.has_back, ch.compact, uint8_t(std::max(clock, clock_min))).title;
+        return ui::header_parts(ch.has_back, ch.compact, uint8_t(strnlen(ch.clock.data(), ch.clock.size()))).title;
     }
 
     /// La feuille d'essai : la page dessous, le nom de l'essai, la dernière mesure, « Fermer »

@@ -62,8 +62,8 @@ def textes(langue):
     return en_cours, echecs
 
 
-# Blocs de l'écran Impression (page_printing_od3d : 152 px, l'icône, 114 px de texte)
-BLOC = 114
+# Blocs de l'écran Impression (page_printing_od3d : 152 px, l'icône, 104 px de texte)
+BLOC = 104
 AVEC_VALEUR = ['Speed', 'Live Z', 'Pressure']
 
 

@@ -21,7 +21,7 @@ namespace {
         ui::tile(c, r, { .icon = icon, .look = look }, st);
         const Rect16 right = layout::after(r, style::pad_s + style::icon_tile, style::gap_s);
         const int16_t w = right.Width() - style::ring, lh = style::line_h(style::font_body);
-        const bool two = ui::glyphs(c.frame().chars(label)) * style::char_w(style::font_body) > w;
+        const bool two = ui::width(c.frame().chars(label)) > w;
         ui::paragraph(c, Rect16(right.Left(), layout::centered(r, w, two ? 2 * lh : lh).Top(), w, 2 * lh), label, style::font_body, ui::skin(look, st, c.ground()).fg, 2);
     }
 
@@ -31,7 +31,7 @@ namespace {
         static constexpr const img::Resource *icons[] = { &img::nozzle_16x16, &img::heatbed_16x16, &img::enclosure_16x16 };
         const auto write = [&](const ui::Text &t, Color fg) {
             ui::label(c, line, t, style::font_body, fg);
-            line = layout::after(line, int16_t(ui::glyphs(c.frame().chars(t)) * style::char_w(style::font_body)), style::gap_s);
+            line = layout::after(line, ui::width(c.frame().chars(t)), style::gap_s);
         };
         bool named = false;
         for (uint8_t i = 0; i < m.preset.size() && c.touches(line); ++i) {
@@ -58,7 +58,7 @@ namespace {
                 continue;
             }
             const style::FontRole font = i % 2 ? style::font_hero : style::font_value;
-            const Rect16 r(x, i % 2 ? int16_t(line.Top()) : letters, int16_t(ui::glyphs(c.frame().chars(t)) * style::char_w(font)), style::line_h(font));
+            const Rect16 r(x, i % 2 ? int16_t(line.Top()) : letters, ui::width(c.frame().chars(t), font), style::line_h(font));
             c.text(r, t, font, style::text_strong);
             x = int16_t(x + r.Width() + style::ring);
         }
@@ -91,18 +91,18 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
         }
     } else if (m.has_spool) {
         c.spool({ at.Left(), at.Top() }, m.spool, at.Width());
-        ui::label(c, layout::after(head, int16_t(ui::glyphs(c.frame().chars(m.head)) * style::char_w(style::font_body)), style::gap), ui::raw(m.spool_label.data()), style::font_body, style::text_soft, Align_t::RightCenter());
+        ui::label(c, layout::after(head, ui::width(c.frame().chars(m.head)), style::gap), ui::raw(m.spool_label.data()), style::font_body, style::text_soft, Align_t::RightCenter());
     }
     const Rect16 height = big_number(c, printing_hero(), m);
     ui::label(c, height, ui::raw(m.height.data()), style::font_body, style::text_soft, Align_t::RightCenter());
 
     const bool last = m.last_line[0] || m.preset[0][0] || m.preset[1][0] || m.preset[2][0];
     const Rect16 state_line = printing_state(last);
-    const int16_t share_w = int16_t(ui::glyphs(c.frame().chars(ui::raw(m.share.data()))) * style::char_w(style::font_value));
+    const int16_t share_w = ui::width(c.frame().chars(ui::raw(m.share.data())), style::font_value);
     ui::label(c, state_line, ui::raw(m.share.data()), style::font_value, style::text_strong, Align_t::RightCenter());
     const Rect16 end = layout::before(state_line, share_w, style::gap);
     const ui::Text state_text = ui::raw(m.state.data());
-    const bool wide = ui::glyphs(c.frame().chars(state_text)) * style::char_w(style::font_value) > end.Width();
+    const bool wide = ui::width(c.frame().chars(state_text), style::font_value) > end.Width();
     ui::label(c, end, state_text, wide ? style::font_body : style::font_value, style::text_strong);
 
     if (m.last_line[0]) {

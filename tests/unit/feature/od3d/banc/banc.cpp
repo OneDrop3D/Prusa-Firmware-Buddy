@@ -3,7 +3,6 @@
 #include "banc.hpp"
 
 #include <catch2/catch_test_macros.hpp>
-#include <font_data/font_data.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -404,7 +403,7 @@ void only_changes(const Draw &before, const Draw &after, std::initializer_list<R
 // ---- Planche ----
 
 namespace {
-    constexpr int sheet_margin = 8, cell_gap = 12, label_h = 18;
+    constexpr int sheet_margin = 8, cell_gap = 12, label_h = 19;
 
     struct SheetCtx {
         const std::vector<std::pair<std::string, Rect16>> *labels;
@@ -437,7 +436,7 @@ Planche::Planche(std::string name)
     , row_h(0) {}
 
 void Planche::cell(std::string label, int w, int h, Cell draw) {
-    const int label_w = int(ui::glyphs(std::span<const char>(label.data(), label.size()))) * style::char_w(style::font_body);
+    const int label_w = text::width(label);
     const int span_w = std::max(w, label_w);
     if (x + span_w > style::screen_w - sheet_margin && x > sheet_margin) {
         x = sheet_margin;
@@ -463,7 +462,7 @@ Planche::~Planche() {
                 std::vector<std::pair<Cell, Rect16>> sheet_cells;
                 for (const Item &i : items) {
                     if (i.sheet == s) {
-                        const int w = int(ui::glyphs(std::span<const char>(i.label.data(), i.label.size()))) * style::char_w(style::font_body);
+                        const int w = text::width(i.label);
                         sheet_labels.emplace_back(i.label, Rect16(i.rect.Left(), i.rect.Top() - label_h, uint16_t(w), uint16_t(label_h - 2)));
                         sheet_cells.emplace_back(i.draw, i.rect);
                     }
@@ -503,19 +502,6 @@ Planche::~Planche() {
 // ---- Liaisons du moteur pour l'hôte (canvas_od3d.hpp) ----
 
 namespace od3d::ui {
-
-const font_data::Font &font(style::FontRole role) {
-    switch (role) {
-    case style::FontRole::title:
-        return font_data::bold_11x19_latin_and_accents;
-    case style::FontRole::value:
-        return font_data::bold_13x22_latin_and_accents;
-    case style::FontRole::hero:
-        return font_data::bold_30x53_digits;
-    default:
-        return font_data::regular_9x16_latin_and_accents;
-    }
-}
 
 size_t read_resource(uint32_t offset, std::span<std::byte> out) {
     static FILE *f = fopen(OD3D_BANC_QOI, "rb");

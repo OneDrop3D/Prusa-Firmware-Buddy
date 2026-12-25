@@ -59,15 +59,14 @@ void well(ui::Canvas &c, Rect16 r, const ui::Text &title, const ui::Text &range,
     if (legend.empty() || !c.touches(head)) {
         return;
     }
-    const size_t n = range.empty() ? 0 : ui::glyphs(c.frame().chars(range));
-    const int16_t range_w = int16_t(n * style::char_w(style::font_body));
+    const int16_t range_w = range.empty() ? 0 : ui::width(c.frame().chars(range));
     // DESIGN-14 : « · » entre les légendes et la plage (8 px, moins qu'un caractère : « Y 5-150 Hz » se lisait d'un bloc)
-    const int16_t dot_w = n ? int16_t(3 * style::char_w(style::font_body)) : 0;
-    if (n) {
+    const int16_t dot_w = range_w ? int16_t(3 * style::char_w(style::font_body)) : 0;
+    if (range_w) {
         ui::label(c, Rect16(int16_t(head.Left() + head.Width() - range_w - dot_w), head.Top(), uint16_t(dot_w), head.Height()), ui::raw("\xC2\xB7"), style::font_body,
             style::text_muted, Align_t::Center());
     }
-    const int16_t title_w = title.empty() ? 0 : int16_t(ui::glyphs(c.frame().chars(title)) * style::char_w(style::font_body));
+    const int16_t title_w = title.empty() ? 0 : ui::width(c.frame().chars(title));
     ui::legend(c, layout::before(layout::after(head, title_w, title_w ? style::gap : 0), int16_t(range_w + dot_w), 0), legend);
 }
 
@@ -84,7 +83,7 @@ void draw_foot(ui::Canvas &c, const MeasureFoot &f, const ui::Chrome &chrome) {
         ui::note(c, r, {}, f.tone, f.lines); // l'icône
         const bool toned = f.tone != style::Tone::neutral;
         const std::optional<Color> soft = toned ? std::optional<Color>(style::text_soft) : std::nullopt;
-        const Rect16 words(int16_t(r.Left() + 2 * style::pad + style::icon_tile), r.Top(), uint16_t(note_chars * style::char_w(style::font_body)), r.Height());
+        const Rect16 words(int16_t(r.Left() + 2 * style::pad + style::icon_tile), r.Top(), uint16_t(note_w), r.Height());
         ui::paragraph(c, words, f.note, style::font_body,
             toned ? style::tone_text(f.tone) : style::text_soft, f.lines, Align_t::LeftTop(), soft);
     } else {
@@ -291,9 +290,9 @@ namespace {
         const std::string_view all(s.data(), s.size());
         int16_t h = 0;
         for (size_t at = 0; at < all.size();) {
-            const text::Line l = text::next_line(all, at, note_chars);
+            const text::Line l = text::next_line(all, at, note_w);
             if (paint) {
-                c.text(Rect16(x, int16_t(y + h), uint16_t(note_chars * style::char_w(style::font_body)), lh), s.subspan(l.begin, l.end - l.begin), style::font_body, style::text, Align_t::LeftCenter());
+                c.text(Rect16(x, int16_t(y + h), uint16_t(note_w), lh), s.subspan(l.begin, l.end - l.begin), style::font_body, style::text, Align_t::LeftCenter());
             }
             h += lh + (l.end < all.size() && all[l.end] == '\n' ? style::gap_s + style::ring : 0);
             at = l.next;
@@ -313,7 +312,7 @@ namespace {
         const Rect16 inner(int16_t(r.Left() + style::pad_s), r.Top(), uint16_t(r.Width() - 2 * style::pad_s), r.Height());
         assistant_mark(c, layout::centered(layout::right(inner, style::icon), style::icon, style::icon), t.mark, st);
         const bool two = assistant_two_lines(r) && !t.sub.empty();
-        const Rect16 text = layout::centered(layout::before(inner, style::icon, style::gap_s), int16_t(assistant_name_chars * style::char_w(style::font_body)), int16_t(two ? 2 * lh : lh));
+        const Rect16 text = layout::centered(layout::before(inner, style::icon, style::gap_s), assistant_name_w, int16_t(two ? 2 * lh : lh));
         ui::label(c, layout::top(text, lh), t.name, style::font_body, skin.fg);
         if (two) {
             ui::label(c, layout::bottom(text, lh), t.sub, style::font_body, t.checked && !st.disabled ? style::text_soft : skin.fg_soft);

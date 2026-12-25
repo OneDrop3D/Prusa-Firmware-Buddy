@@ -2,6 +2,8 @@
 /// OneDrop3D (F1, interface G) : palette et géométrie communes à tous nos écrans (SPEC_G.md §1).
 #pragma once
 
+#include "font_od3d.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -268,24 +270,11 @@ constexpr uint8_t pill(int h) {
     return uint8_t(h / 2);
 }
 
-/// Les quatre rôles de lettres. Notre énumération, pas celle de Prusa (`Font`), qui change selon l'imprimante compilée
-/// (les tests se compilent comme une MINI). Les polices de chaque rôle : ui::font() (canvas_od3d.hpp)
-enum class FontRole : uint8_t { body, title, value, hero };
-inline constexpr FontRole font_body = FontRole::body; ///< normale 9 × 16 : libellés, valeurs de ligne, boutons, notes
-inline constexpr FontRole font_title = FontRole::title; ///< gras 11 × 19 : titres de page, de carte, de section
-inline constexpr FontRole font_value = FontRole::value; ///< gras 13 × 22 : valeur clé d'une carte de valeur
-inline constexpr FontRole font_hero = FontRole::hero; ///< 30 × 53, chiffres seuls : pourcentage, éditeur de valeur
-
-/// Largeur d'un caractère (vérifiée contre les polices du firmware dans canvas_fw_od3d.cpp)
+/// Place d'une lettre, pour réserver une largeur avant de connaître le texte (« 14 lettres ») : rien ne se mesure avec
+/// (text::width, text_od3d.hpp)
 constexpr uint8_t char_w(FontRole role) {
     constexpr uint8_t w[] = { 9, 11, 13, 30 };
     return w[uint8_t(role)];
-}
-
-/// Hauteur d'une ligne
-constexpr uint8_t line_h(FontRole role) {
-    constexpr uint8_t h[] = { 16, 19, 22, 53 };
-    return h[uint8_t(role)];
 }
 
 /// Les trois choix de la maquette (PLAN_2026-12-10_interface.md §6.2) : l'utilisateur a choisi A, B, A (11/12). Changer

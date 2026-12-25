@@ -172,29 +172,30 @@ TEST_CASE("od3d banc: home while printing (UI-49)") {
 TEST_CASE("od3d banc: home long file name") {
     HomeModel m = example_mmu();
     std::array<char, 64> name {};
-    set(name, "Support ecran de bureau avec passe cable gauche");
-    split_name(name, 28);
-    CHECK(std::string(name.data()) == "Support ecran de bureau\navec passe cable gauche");
+    set(name, "Support ecran de bureau tres haut avec passe cable gauche");
+    split_name(name, home_name.Width());
+    CHECK(std::string(name.data()) == "Support ecran de bureau tres\nhaut avec passe cable gauche");
     m.name = ui::raw(name.data());
     set(m.facts[0], "12 h 40");
     set(m.facts[1], "1.2 kg");
     banc::page("accueil-nom-long", home_page, m);
 
     set(name, "court");
-    split_name(name, 28);
+    split_name(name, home_name.Width());
     CHECK(std::string(name.data()) == "court");
     set(name, "un nom avec des espaces partout ici");
-    split_name(name, 28);
+    split_name(name, home_name.Width());
     CHECK(std::string(name.data()) == "un nom avec des espaces\npartout ici");
     set(name, "a-bcdefghijklmnopqrstuvwxyz0123456"); // pas de coupure possible dans la 2e moitié
-    split_name(name, 28);
-    CHECK(std::string(name.data()) == "a-bcdefghijklmnopqrstuvwxyz0\n123456");
+    split_name(name, home_name.Width());
+    CHECK(std::string(name.data()) == "a-bcdefghijklmnopqrstuvwxyz01\n23456");
     std::fill(name.begin(), name.end() - 2, '\xC3'); // « é » × 31 : jamais coupé au milieu, le tampon tient
     for (size_t i = 1; i < 62; i += 2) {
         name[i] = '\xA9';
     }
     name[62] = '\0';
-    split_name(name, 28);
-    CHECK(name[56] == '\n');
+    split_name(name, home_name.Width());
+    const size_t cut = std::string(name.data()).find('\n');
+    CHECK((cut % 2 == 0 && cut > 40 && cut < 62));
     CHECK(name[63] == '\0');
 }

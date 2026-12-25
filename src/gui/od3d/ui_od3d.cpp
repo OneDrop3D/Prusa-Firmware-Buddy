@@ -24,14 +24,10 @@ namespace {
     constexpr int16_t mark_gap = 6; ///< carré de légende → texte
     constexpr int16_t chrome_h = 40, compact_h = 31; ///< en-tête normal et compact (widgets_od3d.cpp, Geometry)
     constexpr int16_t temps_w = 173; ///< bouton des températures (widgets_od3d.cpp, temps_w)
-    constexpr int16_t island_w = 150, island_pad = 7, island_text_gap = 5, island_text_end = 4;
+    constexpr int16_t island_w = 158, island_pad = 7, island_text_gap = 5, island_text_end = 4;
     constexpr int16_t ring_w = 3; ///< anneau d'attente et de la pastille
     constexpr int16_t step_pitch = 19; ///< pas d'une liste d'étapes
     constexpr int16_t handle_w = 36, handle_h = 4, handle_dy = 5; ///< poignée d'une feuille
-
-    int16_t cw(style::FontRole f) {
-        return style::char_w(f);
-    }
 
     /// L'icône d'un composant selon sa peau. Sur l'accent, toute l'icône prend la couleur du texte (on_accent) : passer
     /// les seuls gris au noir laissait l'orange d'une bobine ou d'une buse se perdre sur l'accent
@@ -41,17 +37,6 @@ namespace {
         } else {
             c.icon(at, res, s.icon);
         }
-    }
-
-    /// Les octets des n premiers caractères de s
-    size_t bytes_of(std::span<const char> s, size_t n) {
-        size_t i = 0;
-        for (size_t k = 0; i < s.size() && k <= n; ++i) {
-            if ((uint8_t(s[i]) & 0xC0) != 0x80 && k++ == n) {
-                break;
-            }
-        }
-        return i;
     }
 
     /// La ligne i de s (lignes séparées par '\n')
@@ -84,41 +69,39 @@ namespace {
         if ((s.empty() && !more) || !c.touches(r)) {
             return;
         }
-        const size_t fits = r.Width() / cw(f);
-        if (!more && glyphs(s) <= fits) {
+        const std::string_view all(s.data(), s.size());
+        const text::Fit full = text::fit(all, r.Width(), f);
+        if (!more && full.whole) {
             c.text(r, s, f, fg, align);
             return;
         }
-        if (fits < 3) {
+        const int dots = text::width(text::dots, f);
+        if (r.Width() < dots) {
             return;
         }
-        size_t n = bytes_of(s, fits - 3);
+        size_t n = text::fit(all, r.Width() - dots, f).bytes;
         while (n && (s[n - 1] == ' ' || (n >= 2 && s[n - 2] == '\xC2' && s[n - 1] == '\xB7'))) {
             n -= s[n - 1] == ' ' ? 1 : 2; // ni espace ni « · » juste avant « ... »
         }
         // Le texte coupé puis « ... », côte à côte : la boîte du tout posée selon align (sans copie sur la pile)
-        const int head = int(glyphs(s.first(n))) * cw(f), dots = 3 * cw(f);
+        const int head = width(s.first(n), f);
         Rect16 box(0, 0, uint16_t(head + dots), style::line_h(f));
         box.Align(r, align);
         c.text(Rect16(box.Left(), box.Top(), uint16_t(head), box.Height()), s.first(n), f, fg, Align_t::LeftTop());
-        c.text(Rect16(int16_t(box.Left() + head), box.Top(), uint16_t(dots), box.Height()), std::span<const char>("...", 3), f, fg, Align_t::LeftTop());
+        c.text(Rect16(int16_t(box.Left() + head), box.Top(), uint16_t(dots), box.Height()), text::dots, f, fg, Align_t::LeftTop());
     }
 
     /// Une ligne coupée aux espaces (UI-03, le bandeau d'état) : trop longue, elle s'arrête au dernier mot entier qui
     /// laisse la place de « ... » ; un mot seul plus long que la ligne est coupé au caractère, comme put()
     void put_words(Canvas &c, Rect16 r, std::span<const char> s, style::FontRole f, Color fg) {
-        const size_t fits = r.Width() / cw(f);
-        if (glyphs(s) <= fits || fits < 3) {
+        const std::string_view all(s.data(), s.size());
+        const int room = r.Width() - text::width(text::dots, f);
+        if (room < 0 || text::fit(all, r.Width(), f).whole) {
             put(c, r, s, f, fg);
             return;
         }
-        const text::Line l = text::next_line(std::string_view(s.data(), s.size()), 0, fits - 3);
-        put(c, r, l.columns_used <= fits - 3 ? s.first(l.end) : s, f, fg, Align_t::LeftCenter(), true);
-    }
-
-    /// Largeur en px de la 1re ligne de s
-    int16_t width_of(std::span<const char> s, style::FontRole f) {
-        return int16_t(glyphs(s) * cw(f));
+        const text::Line l = text::next_line(all, 0, room, f);
+        put(c, r, l.width <= room ? s.first(l.end) : s, f, fg, Align_t::LeftCenter(), true);
     }
 
     /// Une ligne de texte de la police f, haute de line_h(f), à (x, y)
@@ -126,23 +109,23 @@ namespace {
         return Rect16(int16_t(x), int16_t(y), uint16_t(std::max(w, 0)), style::line_h(f));
     }
 
-    /// Lignes de s coupées par text::next_line pour tenir en max caractères ; fits : toutes tiennent, sans mot trop long,
+    /// Lignes de s coupées par text::next_line pour tenir en max points ; fits : toutes tiennent, sans mot trop long,
     /// en max_lines lignes au plus
     struct Wrapped {
         std::array<std::span<const char>, 3> line;
         uint8_t n = 0;
         bool fits = true;
     };
-    Wrapped wrap(std::span<const char> s, size_t max, uint8_t max_lines) {
+    Wrapped wrap(std::span<const char> s, int max, uint8_t max_lines, style::FontRole f) {
         Wrapped w;
         const std::string_view all(s.data(), s.size());
         uint8_t count = 0;
         for (size_t at = 0; at < all.size(); ++count) {
-            const text::Line l = text::next_line(all, at, max);
+            const text::Line l = text::next_line(all, at, max, f);
             if (count < max_lines && count < w.line.size()) {
                 w.line[count] = s.subspan(l.begin, l.end - l.begin);
             }
-            w.fits = w.fits && l.columns_used <= max;
+            w.fits = w.fits && l.width <= max;
             at = l.next;
         }
         w.fits = w.fits && count <= max_lines;
@@ -272,7 +255,7 @@ void body(Canvas &c, Rect16 r, const Skin &s, bool disc) {
 }
 
 style::FontRole fit(Canvas &c, const Text &t, uint16_t width) {
-    return glyphs(c.frame().chars(t)) * cw(style::font_title) <= width ? style::font_title : style::font_body;
+    return ui::width(c.frame().chars(t), style::font_title) <= width ? style::font_title : style::font_body;
 }
 
 void label(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Color fg, Align_t align) {
@@ -285,7 +268,7 @@ void label(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Color fg, A
 uint8_t line_count(std::string_view t, uint16_t width) {
     uint8_t n = 0;
     for (size_t at = 0; at < t.size(); ++n) {
-        at = text::next_line(t, at, width / cw(style::font_body)).next;
+        at = text::next_line(t, at, width).next;
     }
     return n;
 }
@@ -297,12 +280,11 @@ uint8_t paragraph(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Colo
     const std::span<const char> s = c.frame().chars(t);
     const std::string_view all(s.data(), s.size());
     const int lh = style::line_h(font);
-    const size_t columns = std::max(r.Width() / cw(font), 1);
     const uint8_t room = uint8_t(std::min<int>(lines, r.Height() / lh));
     uint8_t n = 0;
     bool after_break = false; // après le premier '\n' : soft
     for (size_t at = 0; at < all.size() && n < room; ++n) {
-        const text::Line l = text::next_line(all, at, columns);
+        const text::Line l = text::next_line(all, at, r.Width(), font);
         const bool more = n + 1 == room && l.next < all.size();
         // La dernière ligne qui laisse du texte : autant qu'il en tient, puis « ... »
         const std::span<const char> line = more ? s.subspan(l.begin) : s.subspan(l.begin, l.end - l.begin);
@@ -341,7 +323,7 @@ void button(Canvas &c, Rect16 r, const ButtonSpec &spec, State st) {
     const int iw = spec.icon ? spec.icon->w : spec.spool ? spec.spool_d : 0;
     // Un texte seul dans une colonne étroite (moins de 9 caractères à pad_s des bords : le pied de l'écran Impression,
     // 86 px) va jusqu'à ring des bords : 9 caractères par ligne (« Reprendre »)
-    const int margin = !iw && !spec.dot && r.Width() - 2 * style::pad_s < 9 * cw(spec.font) ? style::ring : style::pad_s;
+    const int margin = !iw && !spec.dot && r.Width() - 2 * style::pad_s < 9 * style::char_w(spec.font) ? style::ring : style::pad_s;
     const int avail = r.Width() - 2 * margin;
     const int cy = r.Top() + r.Height() / 2;
     const auto lead = [&](int x) {
@@ -362,7 +344,7 @@ void button(Canvas &c, Rect16 r, const ButtonSpec &spec, State st) {
         accessory(c, point_i16_t { int16_t(r.Left() + r.Width() - style::pad_s - aw), int16_t(cy) }, spec.accessory, st);
         const std::span<const char> text = c.frame().chars(spec.label);
         const int w = std::max(avail - aw - style::gap_s, 0), lh = style::line_h(spec.font);
-        const Wrapped lines = wrap(text, size_t(w / cw(spec.font)), r.Height() >= style::h_button_s ? 2 : 1);
+        const Wrapped lines = wrap(text, w, r.Height() >= style::h_button_s ? 2 : 1, spec.font);
         const int y0 = r.Top() + (r.Height() - lh * lines.n) / 2;
         for (int i = 0; i < lines.n; ++i) {
             const bool cut = !lines.fits && i == lines.n - 1; // la suite, que put() finit par « ... »
@@ -377,7 +359,7 @@ void button(Canvas &c, Rect16 r, const ButtonSpec &spec, State st) {
     }
     const style::FontRole f = spec.font;
     const int lh = style::line_h(f);
-    const int tw = width_of(text, f);
+    const int tw = width(text, f);
     const int lead_w = iw ? iw + icon_gap : 0;
     if (lines_in(text) == 1 && lead_w + tw <= avail) {
         const int x = r.Left() + (r.Width() - lead_w - tw) / 2;
@@ -387,11 +369,11 @@ void button(Canvas &c, Rect16 r, const ButtonSpec &spec, State st) {
     }
     // Trop long : icône à gauche, texte sur 2 lignes ; si un mot ne tient toujours pas, le texte seul (une puce : une ligne)
     const int tx = r.Left() + margin + lead_w, tw2 = r.Left() + r.Width() - margin - tx;
-    const bool two = r.Height() >= style::h_button_s;
-    Wrapped lines = wrap(text, size_t(tw2 / cw(f)), 2);
+    const bool two = r.Height() >= std::max<int>(style::h_button_s, 2 * lh);
+    Wrapped lines = wrap(text, tw2, 2, f);
     bool with_icon = iw != 0;
     if (!(two && lines.fits)) {
-        lines = wrap(text, size_t(avail / cw(f)), two ? 2 : 1);
+        lines = wrap(text, avail, two ? 2 : 1, f);
         with_icon = false;
     }
     if (with_icon) {
@@ -428,7 +410,7 @@ void tile(Canvas &c, Rect16 r, const TileSpec &spec, State st) {
             return;
         }
         // Le libellé et son accessoire centrés ensemble (« MMU › »)
-        const int w = std::min<int>(width_of(c.frame().chars(spec.title), style::font_body) + (aw ? style::ring + aw : 0), r.Width() - 2 * style::ring);
+        const int w = std::min<int>(width(c.frame().chars(spec.title), style::font_body) + (aw ? style::ring + aw : 0), r.Width() - 2 * style::ring);
         const int x = r.Left() + (r.Width() - w) / 2;
         label(c, line_at(x, ty, w - (aw ? style::ring + aw : 0), style::font_body), spec.title, style::font_body, s.fg, aw ? Align_t::LeftCenter() : Align_t::Center());
         if (aw) {
@@ -463,12 +445,12 @@ void icon_values(Canvas &c, Rect16 r, std::span<const IconValue> items, Color fg
     }
     int total = items.empty() ? 0 : -style::gap_chrome;
     for (const IconValue &v : items) {
-        total += style::icon + 2 + width_of(c.frame().chars(v.text), style::font_body) + style::gap_chrome;
+        total += style::icon + 2 + width(c.frame().chars(v.text), style::font_body) + style::gap_chrome;
     }
     int x = r.Left() + (align.Horizontal() == Align_t::horizontal::center && r.Width() > total ? (r.Width() - total) / 2 : 0);
     for (const IconValue &v : items) {
         const std::span<const char> t = c.frame().chars(v.text);
-        const int w = width_of(t, style::font_body);
+        const int w = width(t, style::font_body);
         if (x + style::icon + 2 + w > r.Left() + r.Width()) {
             break; // entière ou pas du tout : rien hors de r (une valeur absurde à 4 chiffres débordait sur le réseau)
         }
@@ -564,7 +546,7 @@ void row(Canvas &c, Rect16 r, const RowSpec &spec, State st, Edge edge) {
         right -= spec.value_w + style::gap;
     }
     if (const std::span<const char> v = c.frame().chars(spec.value); !v.empty()) {
-        const int w = std::min<int>(width_of(v, style::font_body), right - lx);
+        const int w = std::min<int>(width(v, style::font_body), right - lx);
         put(c, line_at(right - w, cy - style::line_h(style::font_body) / 2, w, style::font_body), v, style::font_body,
             st.disabled ? style::text_faint : spec.tone != Tone::neutral ? style::tone_text(spec.tone) : style::text_muted, Align_t::RightCenter());
         right -= w + style::gap;
@@ -574,8 +556,8 @@ void row(Canvas &c, Rect16 r, const RowSpec &spec, State st, Edge edge) {
     std::span<const char> head = line_of(full, 0), rest;
     int n = std::min(2, std::max(lines_in(full), spec.edited ? 2 : 1));
     // Retour du 18/12 (« Température de la B... ») : un libellé d'une ligne trop long se coupe aux mots sur deux lignes
-    if (const size_t fits = size_t(std::max(lw, 0)) / cw(style::font_body); n == 1 && glyphs(head) > fits && inner.Height() >= 2 * lh) {
-        if (const text::Line l = text::next_line(std::string_view(head.data(), head.size()), 0, fits); l.next < head.size()) {
+    if (n == 1 && width(head) > lw && inner.Height() >= 2 * lh) {
+        if (const text::Line l = text::next_line(std::string_view(head.data(), head.size()), 0, lw); l.next < head.size()) {
             rest = head.subspan(l.next);
             head = head.first(l.end);
             n = 2;
@@ -601,7 +583,7 @@ void section(Canvas &c, Rect16 r, const Text &title) {
     // Sans filet (choix retenu) : le titre se colle à sa carte, la place libre le sépare du groupe d'au-dessus
     const int y = rule ? r.Top() + (r.Height() - th) / 2 : r.Top() + r.Height() - th - style::gap_s;
     const std::span<const char> s = c.frame().chars(title);
-    const int w = std::min<int>(width_of(s, style::font_title), r.Width() - 2 * style::pad);
+    const int w = std::min<int>(width(s, style::font_title), r.Width() - 2 * style::pad);
     put(c, line_at(x, y, w, style::font_title), s, style::font_title, rule ? style::text_muted : style::text_soft);
     if (rule) {
         const int x0 = x + w + style::gap;
@@ -699,8 +681,8 @@ Rect16 panel(Canvas &c, Rect16 r, const PanelSpec &spec) {
     body(c, r, skin(spec.look, {}, c.ground()));
     const Rect16 line = panel_head(r);
     // Le titre s'arrête avant la note (« ... » s'il la touche)
-    const size_t note_chars = spec.note.empty() ? 0 : glyphs(c.frame().chars(spec.note));
-    label(c, layout::before(line, int16_t(note_chars * cw(style::font_body)), note_chars ? style::gap : 0), spec.title, style::font_body, style::text_muted);
+    const int16_t note_w = spec.note.empty() ? 0 : width(c.frame().chars(spec.note));
+    label(c, layout::before(line, note_w, note_w ? style::gap : 0), spec.title, style::font_body, style::text_muted);
     label(c, line, spec.note, style::font_body, spec.note_tone == Tone::neutral ? style::text_muted : style::tone_text(spec.note_tone), Align_t::RightCenter());
     return inner;
 }
@@ -712,7 +694,7 @@ void legend(Canvas &c, Rect16 r, std::span<const Legend> items) {
     int x = r.Left() + r.Width();
     for (size_t k = items.size(); k-- > 0;) {
         const std::span<const char> s = c.frame().chars(items[k].text);
-        const int w = width_of(s, style::font_body);
+        const int w = width(s, style::font_body);
         if (w + mark_w + mark_gap > x - r.Left()) {
             break; // entière ou pas du tout : rien hors de r (un redessin qui ne coupe pas r ne l'effacerait pas)
         }
@@ -842,7 +824,7 @@ int16_t percent(Canvas &c, Rect16 r, int value) {
     memcpy(p.data() + n, " %", 2);
     const std::span<const char> s(p.data(), n + 2);
     c.text(r, s, style::font_body, style::text_strong, Align_t::RightCenter());
-    return width_of(s, style::font_body);
+    return width(s, style::font_body);
 }
 
 void dot(Canvas &c, point_i16_t at, Tone tone) {
@@ -952,8 +934,8 @@ void status_band(Canvas &c, Rect16 r, const Status &st, State state) {
     const std::string_view all(text.data(), text.size());
     const size_t at = all.find(sep);
     const std::span<const char> head = at == std::string_view::npos ? text : text.first(at);
-    const int hw = width_of(head, style::font_body);
-    if (at != std::string_view::npos && x + hw + 10 * cw(style::font_body) > right) {
+    const int hw = width(head, style::font_body);
+    if (at != std::string_view::npos && x + hw + 10 * style::char_w(style::font_body) > right) {
         put_words(c, area, text, style::font_body, style::text_strong); // pas la place de l'étape : tout en fort, « ... » à la fin
         return;
     }
@@ -970,7 +952,7 @@ HeaderParts header_parts(bool has_back, bool compact, uint8_t clock_chars) {
     const int16_t y = (h - style::h_chrome) / 2;
     const Rect16 back(style::margin, y, style::h_chrome, style::h_chrome);
     has_back = has_back && !compact; // le compact n'a pas la place du disque du retour
-    const int16_t clock_w = int16_t(clock_chars * cw(style::font_body));
+    const int16_t clock_w = int16_t(text::width(clock_chars > 5 ? "00:00 PM" : "00:00"));
     const int16_t clock_x = style::screen_w - style::margin - clock_w;
     const int16_t net_x = clock_x - style::gap_chrome - style::icon;
     const Rect16 temps(int16_t(net_x - style::gap_chrome - temps_w), y, temps_w, style::h_chrome);
@@ -1049,7 +1031,7 @@ namespace {
 
 void header(Canvas &c, const Chrome &ch) {
     const std::span<const char> clock(ch.clock.data(), strnlen(ch.clock.data(), ch.clock.size()));
-    const HeaderParts p = header_parts(ch.has_back, ch.compact, uint8_t(std::max<size_t>(glyphs(clock), 5)));
+    const HeaderParts p = header_parts(ch.has_back, ch.compact, uint8_t(clock.size()));
     if (!c.touches(Rect16(0, 0, style::screen_w, uint16_t(p.line.Bottom() + 1)))) {
         return;
     }
@@ -1063,8 +1045,8 @@ void header(Canvas &c, const Chrome &ch) {
     } else {
         const std::span<const char> notice(ch.notice.data(), strnlen(ch.notice.data(), ch.notice.size()));
         const int lh = style::line_h(style::font_body);
-        const bool notice_fits = !notice.empty() && p.title.Height() >= 2 * lh && width_of(line_of(notice, 0), style::font_body) <= p.title.Width()
-            && width_of(line_of(notice, 1), style::font_body) <= p.title.Width();
+        const bool notice_fits = !notice.empty() && p.title.Height() >= 2 * lh && width(line_of(notice, 0), style::font_body) <= p.title.Width()
+            && width(line_of(notice, 1), style::font_body) <= p.title.Width();
         if (notice_fits) {
             const int y = p.title.Top() + (p.title.Height() - 2 * lh) / 2;
             c.text(line_at(p.title.Left(), y, p.title.Width(), style::font_body), line_of(notice, 0), style::font_body, style::warning);
@@ -1081,7 +1063,7 @@ void header(Canvas &c, const Chrome &ch) {
         }
         const Skin t = skin(Look::card, state(ch.focus, tag_temps), c.ground());
         body(c, p.temps, t);
-        temps_line(c, Rect16(p.temps.Left() + style::gap_s, p.temps.Top() + (p.temps.Height() - style::icon) / 2, p.temps.Width() - 2 * style::gap_s, style::icon), ch);
+        temps_line(c, Rect16(p.temps.Left() + style::ring, p.temps.Top() + (p.temps.Height() - style::icon) / 2, p.temps.Width() - 2 * style::ring, style::icon), ch);
         if (ch.network) {
             c.icon(p.network, *ch.network, ch.network_up ? IconLook::plain : IconLook::dimmed);
         }
@@ -1108,7 +1090,7 @@ void tab_bar(Canvas &c, const Chrome &ch) {
         }
         const bool active = i == ch.tab;
         const std::span<const char> text = c.frame().chars(tr(labels[i]));
-        const bool wide = width_of(text, style::font_body) > r.Width() - 2 * text_dx; // « Einstellungen » : toute la case
+        const bool wide = width(text, style::font_body) > r.Width() - 2 * text_dx; // « Einstellungen » : toute la case
         if (state(ch.focus, uint8_t(tag_tab + i)).focused) {
             const Rect16 pill = wide ? Rect16(r.Left() + 1, r.Top() + pill_dy, r.Width() - 2, r.Height() - pill_dy - 1)
                                      : Rect16(r.Left() + pill_dx, r.Top() + pill_dy, r.Width() - 2 * pill_dx, r.Height() - pill_dy - 1);

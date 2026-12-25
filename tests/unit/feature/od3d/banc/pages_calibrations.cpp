@@ -38,11 +38,11 @@ ui::Chrome chrome_of(const char *title, uint8_t tab = 3) {
 }
 
 /// Les textes d'exemple vivent ici le temps du banc (ui::raw garde l'adresse)
-const char *keep(std::string s, uint8_t lines = 3, size_t columns = note_chars) {
+const char *keep(std::string s, uint8_t lines = 3, int max = note_w) {
     static std::vector<std::unique_ptr<std::string>> kept;
     kept.push_back(std::make_unique<std::string>(std::move(s)));
     std::string &t = *kept.back();
-    text::wrap(t.data(), columns, lines);
+    text::wrap(t.data(), max, lines);
     return t.c_str();
 }
 
@@ -446,7 +446,7 @@ AssistantModel assistant(bool quick, const char *marks, std::string info, bool s
     }
     m.rows = assistant_rows(all.size());
     m.info_lines = assistant_info_lines(m.rows, series);
-    m.info = ui::raw(keep(info, m.info_lines, style::page.Width() / style::char_w(style::font_body)));
+    m.info = ui::raw(keep(info, m.info_lines, style::page.Width()));
     m.page = page;
     m.pages = assistant_pages(all.size());
     const size_t first = page * assistant_per_page(all.size());
@@ -465,7 +465,7 @@ AssistantModel guide_text(style::Tone tone, const std::string &words) {
     char *const body = std::strchr(text.data(), '\n');
     REQUIRE(body);
     *body = '\0';
-    m.title_lines = uint8_t(text::wrap(text.data(), assistant_title_chars, assistant_title_lines));
+    m.title_lines = uint8_t(text::wrap(text.data(), note_w, assistant_title_lines, '\n', style::font_title));
     m.title = ui::raw(text.data());
     m.info = ui::raw(body + 1);
     m.chrome.focus = tag_foot;
@@ -573,18 +573,18 @@ TEST_CASE("od3d calibrations: minutes left") {
 
 TEST_CASE("od3d calibrations: wrap") {
     char a[] = "un deux trois quatre";
-    CHECK(text::wrap(a, 9, 3) == 3);
+    CHECK(text::wrap(a, text::width("un deux"), 3) == 3);
     CHECK(std::string(a) == "un deux\ntrois\nquatre");
     char b[] = "un deux trois quatre";
-    CHECK(text::wrap(b, 9, 2) == 2); // la dernière ligne garde la suite
+    CHECK(text::wrap(b, text::width("un deux"), 2) == 2); // la dernière ligne garde la suite
     CHECK(std::string(b) == "un deux\ntrois quatre");
-    char c[] = "\xC3\xA9t\xC3\xA9 \xC3\xA9t\xC3\xA9"; // 3 caractères chacun, sur 5 octets
-    CHECK(text::wrap(c, 7, 2) == 1);
+    char c[] = "\xC3\xA9t\xC3\xA9 \xC3\xA9t\xC3\xA9";
+    CHECK(text::wrap(c, text::width(c), 2) == 1);
     char d[] = "abcdefghijkl mn";
-    CHECK(text::wrap(d, 5, 3) == 2); // un mot trop long reste entier
+    CHECK(text::wrap(d, text::width("abcde"), 3) == 2); // un mot trop long reste entier
     CHECK(std::string(d) == "abcdefghijkl\nmn");
     char e[] = "ab\ncd ef";
-    CHECK(text::wrap(e, 5, 3) == 2);
+    CHECK(text::wrap(e, text::width("cd ef"), 3) == 2);
 }
 
 TEST_CASE("od3d banc: calibrations (T107)") {

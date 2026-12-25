@@ -1,6 +1,8 @@
 /// @file
 #include "print_info_od3d.hpp"
 
+#include "text_od3d.hpp"
+
 #include <algorithm>
 #include <bit>
 #include <cctype>
@@ -281,53 +283,44 @@ void layer_height(const char *name, std::span<char> out) {
     }
 }
 
-void part_name(const char *name, bool folder, bool whole, std::span<char> out, size_t n) {
+void part_name(const char *name, bool folder, bool whole, std::span<char> out, int max) {
     const std::string_view full = folder ? std::string_view(name) : without_extension(name);
     const std::string_view part = folder || whole ? full : split_name(full).part;
-    std::array<char, 128> text; // un nom plus long y perd sa fin
-    size_t len = 0, chars = 0;
+    std::array<char, 128> copy; // un nom plus long y perd sa fin
+    size_t len = 0;
     for (const char c : part) {
         const char shown = c == '_' ? ' ' : c;
-        if (shown == ' ' && (len == 0 || text[len - 1] == ' ')) {
+        if (shown == ' ' && (len == 0 || copy[len - 1] == ' ')) {
             continue;
         }
-        if (len == text.size()) {
+        if (len == copy.size()) {
             break;
         }
-        text[len++] = shown;
-        chars += starts_character(c);
+        copy[len++] = shown;
     }
-    while (len && text[len - 1] == ' ') {
+    while (len && copy[len - 1] == ' ') {
         --len;
-        --chars;
     }
-    const std::string_view shown(text.data(), len);
-    if (chars <= n && len < out.size()) {
+    const std::string_view shown(copy.data(), len);
+    if (text::width(shown) <= max && len < out.size()) {
         out[shown.copy(out.data(), len)] = '\0';
         return;
     }
     // Le dernier mot distingue souvent deux pièces (« gauche », « droite », « 2 ») : gardé s'il est court
     const size_t space = shown.rfind(' ');
     std::string_view tail = space == shown.npos ? std::string_view {} : shown.substr(space);
-    size_t tail_chars = std::count_if(tail.begin(), tail.end(), starts_character);
-    if (tail_chars > n / 3 + 1) {
+    if (text::width(tail) > max * 2 / 5 || tail.size() + text::dots.size() + 1 >= out.size()) {
         tail = {};
-        tail_chars = 0;
     }
-    size_t end = 0;
-    for (size_t i = 0, taken = 0; i < len; ++i) {
-        if (starts_character(text[i])) {
-            if (taken + 3 + tail_chars >= n || i + 3 + tail.size() + 4 >= out.size()) {
-                break;
-            }
-            ++taken;
-        }
-        end = i + 1;
-    }
-    while (end && text[end - 1] == ' ') {
+    size_t end = text::fit(shown, std::max(0, max - text::width(text::dots) - text::width(tail))).bytes;
+    const size_t room = out.size() - 1 - text::dots.size() - tail.size();
+    while (end > room || (end && end < len && !starts_character(copy[end]))) {
         --end;
     }
-    snprintf(out.data(), out.size(), "%.*s...%.*s", int(end), text.data(), int(tail.size()), tail.data());
+    while (end && copy[end - 1] == ' ') {
+        --end;
+    }
+    snprintf(out.data(), out.size(), "%.*s...%.*s", int(end), copy.data(), int(tail.size()), tail.data());
 }
 
 int corner_inset(int y, int h, int r) {

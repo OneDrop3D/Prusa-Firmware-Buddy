@@ -578,7 +578,7 @@ void ScreenFiles::update_title() {
     }
     if (in_subfolder()) {
         title_text = folder_name;
-        text::ellipsize(title_text.data(), ui::why::notice_columns - strlen(position.data()));
+        text::ellipsize(title_text.data(), ui::why::notice_w - text::width(position.data()));
     } else {
         _("Files").copyToRAM(title_text);
         title_text.back() = '\0';
@@ -605,21 +605,20 @@ const char *ScreenFiles::display_name(const FileTile &t) const {
 }
 
 void ScreenFiles::name_cards() {
-    constexpr size_t columns = (grid_text(0).Width() - 2 * style::pad) / style::char_w(style::font_body);
+    constexpr int max = grid_text(0).Width() - 2 * style::pad;
     uint8_t same = 0; // bit i : la carte i a le nom et la couche d'une autre
     for (const FileTile &t : tiles) {
         FileGridModel::Card &card = model.cards[t.index];
         card.name = {}; // entiers : comparés plus bas
         card.layer = {};
         if (t.kind == FileTile::Kind::file || t.kind == FileTile::Kind::folder) {
-            print_info::part_name(display_name(t), t.kind == FileTile::Kind::folder, false, card.name, columns);
+            print_info::part_name(display_name(t), t.kind == FileTile::Kind::folder, false, card.name, max);
         }
         if (t.kind != FileTile::Kind::file) {
             continue;
         }
         print_info::layer_height(display_name(t), card.layer);
-        const auto chars = [](const auto &s) { return ui::glyphs({ s.data(), strlen(s.data()) }); };
-        if (chars(card.name) + 1 + chars(card.layer) > columns) {
+        if (text::width(card.name.data()) + style::gap + text::width(card.layer.data()) > max) {
             card.layer = {};
         }
         for (uint8_t i = 0; i < t.index; ++i) {
@@ -630,7 +629,7 @@ void ScreenFiles::name_cards() {
     }
     for (const FileTile &t : tiles) {
         if (same >> t.index & 1) {
-            print_info::part_name(display_name(t), false, true, model.cards[t.index].name, columns);
+            print_info::part_name(display_name(t), false, true, model.cards[t.index].name, max);
             model.cards[t.index].layer[0] = '\0';
         }
     }
@@ -675,7 +674,7 @@ void ScreenFiles::open(const FileTile &t) {
                 parent_names[depth] = folder_name;
             }
             ++depth;
-            print_info::part_name(display_name(t), true, false, folder_name, ui::why::notice_columns);
+            print_info::part_name(display_name(t), true, false, folder_name, ui::why::notice_w);
             dir = path;
             change_dir();
         }
@@ -1060,7 +1059,7 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
         get_LFN(lfn.data(), lfn.size(), sfn.data());
         given = lfn.data();
     }
-    print_info::part_name(given, false, false, name, preview::name().Width() / style::char_w(style::font_body)); // audit du 22/12, n° 81 : en entier en police normale
+    print_info::part_name(given, false, false, name, preview::name().Width()); // audit du 22/12, n° 81 : en entier en police normale
     print_info::layer_height(given, layer);
     model.name = ui::raw(name.data());
     model.layer = ui::raw(layer.data());
@@ -1368,7 +1367,7 @@ void ScreenPreview::fill_alerts() {
         char *text = alert_text.data() + end;
         at[written] = uint16_t(end);
         warnings[written].copyToRAM(text, alert_text.size() - end);
-        lines[written] = text::wrap(text, preview::alert_columns(fixes[written] != fix_none, written >= alerts && !no_info));
+        lines[written] = text::wrap(text, preview::alert_w(fixes[written] != fix_none, written >= alerts && !no_info));
         heights[written] = preview::alert_h(lines[written]);
         end += strlen(text) + 1;
         if (end == alert_text.size()) {

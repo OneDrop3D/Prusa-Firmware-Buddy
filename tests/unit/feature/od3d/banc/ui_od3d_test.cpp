@@ -97,13 +97,15 @@ TEST_CASE("od3d ui: state, fit, label") {
     CHECK_FALSE(ui::state(ui::no_focus, 0).focused);
 
     Band b(Rect16(0, 0, 120, 20), style::surface);
-    CHECK(ui::fit(b.canvas, ui::raw("Impression"), 110) == style::font_title); // 10 × 11
-    CHECK(ui::fit(b.canvas, ui::raw("Impression"), 109) == style::font_body);
+    constexpr int bold = text::width("Impression", style::font_title);
+    CHECK(ui::fit(b.canvas, ui::raw("Impression"), uint16_t(bold)) == style::font_title);
+    CHECK(ui::fit(b.canvas, ui::raw("Impression"), uint16_t(bold - 1)) == style::font_body);
 
     // Trop long : « ... » à la fin, jamais coupé net ; tient : tel quel
-    Band cut(Rect16(0, 0, 60, 16), style::surface), want(Rect16(0, 0, 60, 16), style::surface);
+    const Rect16 line(0, 0, text::width("R\xC3\xA9gl..."), style::line_h(style::font_body));
+    Band cut(line, style::surface), want(line, style::surface);
     ui::label(cut.canvas, cut.rect, ui::raw("Réglages du plateau"), style::font_body, style::text);
-    want.canvas.text(want.rect, ui::raw("Rég..."), style::font_body, style::text);
+    want.canvas.text(want.rect, ui::raw("Régl..."), style::font_body, style::text);
     CHECK(cut.px == want.px);
     Band fits(Rect16(0, 0, 72, 16), style::surface), same(Rect16(0, 0, 72, 16), style::surface);
     ui::label(fits.canvas, fits.rect, ui::raw("Réglage"), style::font_body, style::text, Align_t::Center());
@@ -115,12 +117,12 @@ TEST_CASE("od3d ui: header, tabs, sheet and band rectangles") {
     // od3d::Header (widgets_od3d.cpp) : heure sur 24 h, 5 caractères
     const ui::HeaderParts p = ui::header_parts(true, false, 5);
     CHECK(p.back == Rect16(8, 7, 26, 26));
-    CHECK(p.title == Rect16(40, 0, 178, 40));
-    CHECK(p.temps == Rect16(226, 7, 173, 26));
-    CHECK(p.island == Rect16(66, 7, 150, 26));
-    CHECK(p.network.x == 405);
+    CHECK(p.title == Rect16(40, 0, 179, 40));
+    CHECK(p.temps == Rect16(227, 7, 173, 26));
+    CHECK(p.island == Rect16(59, 7, 158, 26));
+    CHECK(p.network.x == 406);
     CHECK(p.network.y == 12);
-    CHECK(p.clock == Rect16(427, 0, 45, 40));
+    CHECK(p.clock == Rect16(428, 0, 44, 40));
     CHECK(p.line == Rect16(0, 40, 480, 1));
     CHECK(p.status == Rect16(40, 7, 432, 26));
     const ui::HeaderParts twelve = ui::header_parts(false, false, 8);
@@ -134,7 +136,7 @@ TEST_CASE("od3d ui: header, tabs, sheet and band rectangles") {
     CHECK(compact.line.Top() == 31);
     CHECK(ui::tab_rect(3) == Rect16(360, 276, 120, 44));
 
-    CHECK(ui::sheet_rect(ui::SheetSize::small) == Rect16(0, 158, 480, 162)); // couvre le bandeau d'état de l'écran Impression
+    CHECK(ui::sheet_rect(ui::SheetSize::small) == Rect16(0, 156, 480, 164)); // couvre le bandeau d'état de l'écran Impression
     CHECK(ui::sheet_rect(ui::SheetSize::large) == Rect16(0, 114, 480, 206));
     for (const ui::SheetSize s : { ui::SheetSize::small, ui::SheetSize::large }) {
         const Rect16 inner = ui::sheet_inner(s);
@@ -154,7 +156,7 @@ TEST_CASE("od3d ui: header, tabs, sheet and band rectangles") {
         CHECK(ui::sheet_above(s).Bottom() == ui::sheet_rect(s).Top() + style::radius - 1);
     }
     CHECK(ui::sheet_mark(ui::SheetSize::small).Left() == style::pad_l);
-    CHECK(ui::panel_head(Rect16(8, 46, 228, 88)) == Rect16(20, 52, 204, 16));
+    CHECK(ui::panel_head(Rect16(8, 46, 228, 88)) == Rect16(20, 52, 204, 17));
 }
 
 TEST_CASE("od3d canvas: a tinted icon takes the tint, within() keeps its clip") {

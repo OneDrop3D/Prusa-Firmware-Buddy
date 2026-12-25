@@ -4,7 +4,7 @@
 /// paliers de M2002 (vitesse, durée du cycle), la note, le pied « Lancer » (« Annuler » pendant la mesure),
 /// « Emplacement n », « Valeur Prusa ». L'écran (screen_mmu_speed_od3d.hpp) remplit le modèle et pose les cibles.
 ///
-/// Aussi measure::note_columns et page_columns, les largeurs que les écrans de mesure de l'Atelier donnent à
+/// Aussi measure::note_w, la largeur que les écrans de mesure de l'Atelier donnent à
 /// text::wrap (la coupure des paragraphes, text_od3d.hpp).
 #pragma once
 
@@ -22,10 +22,8 @@ namespace od3d {
 
 namespace measure {
 
-    /// Caractères d'une ligne de ui::note (la phrase est à droite de la tuile d'icône, à pad des bords)
-    inline constexpr size_t note_columns = (style::page.Width() - 3 * style::pad - style::icon_tile) / style::char_w(style::font_body);
-    /// Caractères d'une ligne d'un paragraphe de toute la largeur de la page
-    inline constexpr size_t page_columns = style::page.Width() / style::char_w(style::font_body);
+    /// Largeur d'une ligne de ui::note (la phrase est à droite de la tuile d'icône, à pad des bords)
+    inline constexpr int16_t note_w = style::page.Width() - 3 * style::pad - style::icon_tile;
 
 } // namespace measure
 

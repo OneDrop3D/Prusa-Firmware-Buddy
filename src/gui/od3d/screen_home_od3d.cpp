@@ -99,7 +99,6 @@ namespace {
     static_assert(style::with_ring(home_spool_band).Bottom() < home_file.Top() && home_file.Bottom() < style::with_ring(home_bottom(0)).Top());
     static_assert(style::inside(home_file, style::with_ring(home_print)) && home_text.Bottom() < style::with_ring(home_print).Top() && home_info.Right() <= home_file.Right());
     static_assert(style::inside(style::content, style::with_ring(home_bottom(0))) && style::inside(style::content, style::with_ring(home_bottom(2))));
-    static_assert(layout::small_h == style::line_h(style::font_body) && layout::normal_h == style::line_h(style::font_title)); // polices : canvas_fw_od3d.cpp
 
     /// Cartes de bobine (1 à 8 outils, avec ou sans la case du MMU) : dans la page, sans se chevaucher ni toucher la case
     /// du MMU et la carte du fichier, leur contenu hors des coins arrondis (retour du 22/11 : carte coupée en bas)
@@ -128,7 +127,7 @@ namespace {
     HomeModel::File file_state = HomeModel::File::no_usb;
     std::array<char, filename_defs::path_buffer_size> file_path {};
     std::array<char, 64> file_name {}; ///< nom affiché, sans extension, sur deux lignes s'il est long
-    constexpr size_t name_columns = home_name.Width() / style::char_w(style::font_body);
+    constexpr int16_t name_w = home_name.Width();
     decltype(HomeModel::facts) file_facts {}; ///< sa durée et son poids
     bool facts_read = false;
     std::optional<uint32_t> facts_seen; ///< thumb_prep::changes() à la dernière recherche ; rien : pas encore cherchés
@@ -158,8 +157,8 @@ namespace {
         if (latest) {
             strlcpy(file_path.data(), latest, file_path.size());
             // Le même nom court que dans la grille ; une place de moins pour la coupure de split_name()
-            print_info::part_name(lfn, false, false, std::span(file_name).first(file_name.size() - 1), 2 * name_columns);
-            split_name(file_name, name_columns);
+            print_info::part_name(lfn, false, false, std::span(file_name).first(file_name.size() - 1), 2 * name_w);
+            split_name(file_name, name_w);
         }
         forget_facts();
         return true;
@@ -175,7 +174,7 @@ namespace {
     /// @return le fichier a changé
     bool set_print_file() {
         const char *path = GCodeInfo::getInstance().GetGcodeFilepath();
-        print_info::part_name(GCodeInfo::getInstance().GetGcodeFilename(), false, false, file_name, name_columns);
+        print_info::part_name(GCodeInfo::getInstance().GetGcodeFilename(), false, false, file_name, name_w);
         file_state = HomeModel::File::file;
         print_file = true;
         // Sa date, sans lire la clé : celle d'un écran (dossier, envoi suivi d'une impression), sinon celle de la liste
@@ -410,7 +409,7 @@ void ScreenHome::update_spools(bool all) {
             if (model.mmu && s.enabled && !s.look.filament) {
                 _("Empty").copyToRAM(empty);
             }
-            snprintf(shown.label.data(), shown.label.size(), "%d %s", i + 1, empty[0] && ui::glyphs(empty) <= 6 ? empty.data() : s.material.data());
+            snprintf(shown.label.data(), shown.label.size(), "%d %s", i + 1, empty[0] && text::width(empty.data()) + text::width("0 ") <= home_spool(i, model.spool_count, model.mmu).Width() - 2 * style::radius ? empty.data() : s.material.data());
         }
         std::array<char, 16> buf;
         Color color;
@@ -537,7 +536,7 @@ void ScreenHome::follow_print() {
     decltype(model.print_line) line {};
     StringBuilder sb(line);
     const bool both = left_text[0] && state_text[0];
-    if (!both || ui::glyphs(left_text) + ui::glyphs(state_text) + 3 <= name_columns) {
+    if (!both || text::width(left_text.data()) + text::width(" \xC2\xB7 ") + text::width(state_text.data()) <= name_w) {
         sb.append_string(left_text.data());
         sb.append_string(both ? " \xC2\xB7 " : "");
     }

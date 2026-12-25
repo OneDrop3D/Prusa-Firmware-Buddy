@@ -324,13 +324,13 @@ namespace {
     }
 
     /// Le plus long mot d'un nom tel qu'il est montré (traduit)
-    uint8_t shown_word_chars(const ui::Text &t) {
+    int16_t shown_word_w(const ui::Text &t) {
         if (t.kind != ui::Text::Kind::msgid) {
-            return themes_word_chars(t.chars);
+            return themes_word_w(t.chars ? t.chars : "");
         }
         std::array<char, 64> text;
         _(t.chars).copyToRAM(text.data(), text.size());
-        return themes_word_chars(text.data());
+        return themes_word_w(text.data());
     }
 
     /// Les tuiles de la page : outils, catégories (list : false) ou thèmes (list : true). Les textes pointent dans plan
@@ -338,7 +338,7 @@ namespace {
         using TileKind = ThemesModel::Tile::Kind;
         ThemesModel m;
         m.count = uint8_t(std::min(plan.n, plan.tiles.size()));
-        m.word_chars = list ? 0 : ThemesModel::count_chars;
+        m.word_w = list ? 0 : ThemesModel::count_w;
         for (size_t i = 0; i < m.count; ++i) {
             ThemeTileInfo &info = plan.tiles[i];
             ThemesModel::Tile &t = m.tiles[i];
@@ -360,10 +360,10 @@ namespace {
             t.accent = info.accent;
             t.current = info.current;
             t.dimmed = info.kind == Kind::file && info.error != tp::Error::ok;
-            m.word_chars = std::max(m.word_chars, shown_word_chars(t.title));
-            m.word_chars = std::max(m.word_chars, shown_word_chars(t.subtitle)); // le nom du thème en place sous une catégorie
+            m.word_w = std::max(m.word_w, shown_word_w(t.title));
+            m.word_w = std::max(m.word_w, shown_word_w(t.subtitle)); // le nom du thème en place sous une catégorie
         }
-        m.word_chars = m.word_chars ? m.word_chars : ThemesModel::max_word_chars;
+        m.word_w = m.word_w ? m.word_w : ThemesModel::max_word_w;
         return m;
     }
 
@@ -564,7 +564,7 @@ ScreenThemeCategories::ScreenThemeCategories(std::index_sequence<I...>)
     , model(model_of(plan, false))
     , header(this, _("Theme"), true)
     , zones { ui::Zone(this, themes_tile(I, model.count), I)... }
-    , thumbs { ThemeThumb(this, themes_preview(themes_tile(I, model.count), model.word_chars), plan.tiles[I], false, zones[I])... }
+    , thumbs { ThemeThumb(this, themes_preview(themes_tile(I, model.count), model.word_w), plan.tiles[I], false, zones[I])... }
     , tabs(this, section_tab()) {
     show_tiles(model, zones, thumbs);
     lock_import(model, plan, zones);
@@ -581,7 +581,7 @@ ScreenThemeList::ScreenThemeList(std::index_sequence<I...>)
     , model(model_of(plan, true))
     , header(this, chosen.kind == Kind::import ? _("Import from USB") : chosen.kind == Kind::builtin ? _(categories[size_t(chosen.category)].name) : chosen.name[0] ? string_view_utf8::MakeRAM(chosen.name.data()) : _("My themes"), true)
     , zones { ui::Zone(this, themes_tile(I, model.count), I)... }
-    , thumbs { ThemeThumb(this, themes_preview(themes_tile(I, model.count), model.word_chars), plan.tiles[I], true, zones[I])... }
+    , thumbs { ThemeThumb(this, themes_preview(themes_tile(I, model.count), model.word_w), plan.tiles[I], true, zones[I])... }
     , tabs(this, section_tab()) {
     show_tiles(model, zones, thumbs);
     lock_import(model, plan, zones);

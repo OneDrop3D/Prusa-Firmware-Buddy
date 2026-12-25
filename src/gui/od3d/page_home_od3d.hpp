@@ -103,27 +103,21 @@ inline constexpr Rect16 home_print = layout::right(layout::bottom(layout::inset(
 /// À gauche du bouton : la durée et le poids du fichier, ou l'avancement de l'impression
 inline constexpr Rect16 home_facts(home_info.Left(), home_print.Top(), uint16_t(home_print.Left() - style::gap - home_info.Left()), home_print.Height());
 
-/// Coupe en deux lignes un nom de fichier de plus de columns caractères : après le dernier « _ », « - », « . » de la 1re
-/// ligne ou à la place de son espace ; à columns s'il n'y en a pas dans sa 2e moitié. name a un octet libre à la fin
-constexpr void split_name(std::span<char> name, size_t columns) {
-    size_t len = 0, chars = 0, cut = 0, full = 0;
-    for (; name[len]; ++len) {
-        if ((static_cast<unsigned char>(name[len]) & 0xC0) == 0x80) {
-            continue;
-        }
-        if (chars == columns) {
-            full = len;
-        }
-        const char before = len ? name[len - 1] : '\0';
-        if (chars <= columns && chars > columns / 2 && (before == '_' || before == '-' || before == '.' || before == ' ')) {
-            cut = len;
-        }
-        ++chars;
-    }
-    if (chars <= columns) {
+/// Coupe en deux lignes un nom de fichier plus large que max points : après le dernier « _ », « - », « . » de la 1re ligne
+/// ou à la place de son espace ; au bord s'il n'y en a pas dans sa 2e moitié. name a un octet libre à la fin
+constexpr void split_name(std::span<char> name, int max) {
+    const std::string_view all(name.data());
+    const text::Fit first = text::fit(all, max);
+    if (first.whole) {
         return;
     }
-    cut = cut ? cut : full;
+    const size_t len = all.size(), half = text::fit(all, max / 2).bytes;
+    const size_t edge = first.bytes + (name[first.bytes] == ' '); // une espace juste après le bord tient lieu de coupure
+    size_t cut = edge;
+    while (cut > half && name[cut - 1] != '_' && name[cut - 1] != '-' && name[cut - 1] != '.' && name[cut - 1] != ' ') {
+        --cut;
+    }
+    cut = cut > half ? cut : edge;
     if (name[cut - 1] == ' ') {
         name[cut - 1] = '\n';
         return;

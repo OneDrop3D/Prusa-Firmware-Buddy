@@ -41,7 +41,7 @@ namespace {
             const int16_t lh = style::line_h(style::font_body);
             const Rect16 text = layout::after(r, style::pad_s + style::spool_l, style::pad_s);
             const Rect16 first(text.Left(), int16_t(r.Top() + r.Height() / 2 - lh), uint16_t(text.Width() - style::gap_s), lh);
-            const int16_t num_w = 2 * style::char_w(style::font_body);
+            const int16_t num_w = text::width("0 ");
             ui::label(c, layout::left(first, num_w), number_text, style::font_body, number);
             ui::label(c, layout::after(first, num_w, 0), material, style::font_body, strong);
             ui::label(c, Rect16(first.Left(), int16_t(first.Top() + lh), first.Width(), lh), k.loaded ? loaded_text : state_text, style::font_body, state);
@@ -54,7 +54,7 @@ namespace {
             const Rect16 below(r.Left(), int16_t(mat.Top() + mat.Height()), r.Width(), style::line_h(style::font_body));
             if (k.tone == style::Tone::warning && on) {
                 // Bientôt vide : le triangle devant le reste, jamais la couleur seule
-                const int16_t text_w = int16_t(c.frame().chars(state_text).size()) * style::char_w(style::font_body);
+                const int16_t text_w = ui::width(c.frame().chars(state_text));
                 const Rect16 low = layout::centered(below, std::min<int16_t>(style::icon + style::ring + text_w, below.Width()), below.Height());
                 ui::tone_icon(c, { low.Left(), low.Top() }, k.tone);
                 ui::label(c, layout::after(low, style::icon, style::ring), state_text, style::font_body, state);

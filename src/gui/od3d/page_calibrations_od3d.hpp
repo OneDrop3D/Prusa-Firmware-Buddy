@@ -68,8 +68,8 @@ constexpr Rect16 note_ring(uint8_t lines) {
     return Rect16(n.Left() + style::pad, n.Top(), style::icon_tile, style::icon);
 }
 
-/// Caractères d'une ligne de note (à droite de l'icône) : la largeur que text::wrap() reçoit
-inline constexpr size_t note_chars = (style::page.Width() - 3 * style::pad - style::icon_tile) / style::char_w(style::font_body);
+/// Largeur d'une ligne de note (à droite de l'icône), que text::wrap() reçoit
+inline constexpr int16_t note_w = style::page.Width() - 3 * style::pad - style::icon_tile;
 
 
 /// La place d'une courbe ou de barres dans un puits : sous la ligne de son titre, à pad des côtés et gap_s du bas
@@ -104,10 +104,10 @@ struct FanModel {
 };
 inline constexpr uint8_t fan_lines = 3;
 constexpr Rect16 fan_values() {
-    return layout::share_rows(layout::body(fan_lines), { 4, 5 }, 0);
+    return layout::share_rows(layout::body(fan_lines), { 1, 1 }, 0);
 }
 constexpr Rect16 fan_well() {
-    return layout::share_rows(layout::body(fan_lines), { 4, 5 }, 1);
+    return layout::share_rows(layout::body(fan_lines), { 1, 1 }, 1);
 }
 /// La courbe (fenêtre directe)
 constexpr Rect16 fan_curve() {
@@ -127,10 +127,10 @@ struct DampingModel {
 };
 inline constexpr uint8_t damping_lines = 3;
 constexpr Rect16 damping_values() {
-    return layout::share_rows(layout::body(damping_lines), { 4, 5 }, 0);
+    return layout::share_rows(layout::body(damping_lines), { 1, 1 }, 0);
 }
 constexpr Rect16 damping_well() {
-    return layout::share_rows(layout::body(damping_lines), { 4, 5 }, 1);
+    return layout::share_rows(layout::body(damping_lines), { 1, 1 }, 1);
 }
 constexpr Rect16 damping_curves() {
     return chart_area(damping_well());
@@ -289,7 +289,7 @@ void draw_pa_lines(ui::Canvas &c, const PaLinesModel &m);
 // ---- Assistant de calibration ----
 
 struct AssistantModel {
-    /// Cases d'une page : 2 colonnes de 4, assez larges pour un nom en clair (assistant_name_chars), à quoi il sert ou où il
+    /// Cases d'une page : 2 colonnes de 4, assez larges pour un nom en clair (assistant_name_w), à quoi il sert ou où il
     /// en est dessous, et le repère de son état. Plus de tests : la dernière case tourne la page
     static constexpr uint8_t cells = 8;
     /// Une forme par état : la couleur seule ne disait rien (22/12). none : test sans objet ici ; manual : ouvre son écran
@@ -313,9 +313,8 @@ struct AssistantModel {
     uint8_t page = 0, pages = 1;
     MeasureFoot foot {}; ///< ses boutons seulement (la note est info)
 };
-/// Consigne : lignes de son titre au plus, et caractères d'une ligne du titre
+/// Consigne : lignes de son titre au plus
 inline constexpr uint8_t assistant_title_lines = 2;
-inline constexpr size_t assistant_title_chars = note_chars * style::char_w(style::font_body) / style::char_w(style::font_title);
 /// Rangées de cases : trois, plus hautes, quand les tests tiennent dedans (la calibration rapide)
 constexpr uint8_t assistant_rows(size_t count) {
     return count <= AssistantModel::cells - 2 ? AssistantModel::cells / 2 - 1 : AssistantModel::cells / 2;
@@ -333,9 +332,9 @@ constexpr Rect16 assistant_tile(uint8_t i, uint8_t info_lines = 1, uint8_t rows 
 static_assert(assistant_tile(0, assistant_info_lines(4, true), 4).Height() >= 32, "une case se touche au doigt, même pendant la série");
 /// Un nom et sa 2e ligne tiennent dans une case de cette hauteur
 constexpr bool assistant_two_lines(Rect16 tile) {
-    return tile.Height() >= 2 * style::line_h(style::font_body) + style::gap_s;
+    return tile.Height() >= 2 * style::line_h(style::font_body) + style::ring;
 }
-inline constexpr size_t assistant_name_chars = (assistant_tile(0).Width() - 2 * style::pad_s - style::icon - style::gap_s) / style::char_w(style::font_body);
+inline constexpr int16_t assistant_name_w = assistant_tile(0).Width() - 2 * style::pad_s - style::icon - style::gap_s;
 /// Tests montrés par page pour count tests, et le nombre de pages
 constexpr uint8_t assistant_per_page(size_t count) {
     return count <= AssistantModel::cells ? AssistantModel::cells : AssistantModel::cells - 1;

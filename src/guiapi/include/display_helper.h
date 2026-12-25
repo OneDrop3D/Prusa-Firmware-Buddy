@@ -47,6 +47,10 @@ void render_text_align(Rect16 rc, StringReaderUtf8 &text, const Font font, Color
  */
 void render_text_align(Rect16 rc, const string_view_utf8 &text, const Font font, Color clr_bg, Color clr_fg, padding_ui8_t padding = padding_ui8_t(), text_flags flags = text_flags(Align_t::Left()), bool fill_rect = true);
 
+/// OneDrop3D: when set, render_text_align(string_view_utf8) gives it the text instead of drawing it (the values of the menu
+/// items, which our lists draw with their own font: menu_od3d.cpp)
+inline void (*render_text_hook)(Rect16 rc, const string_view_utf8 &text, Color clr_fg) = nullptr;
+
 void render_icon_align(Rect16 rc, const img::Resource *res, Color clr_back, Align_t align, ropfn raster_flags = {});
 
 void render_rect(Rect16 rc, Color clr); // to prevent direct access to display

@@ -10,7 +10,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cstdlib>
 #include <cstring>
-#include <font_data/font_data.hpp>
 
 using namespace od3d;
 
@@ -83,23 +82,28 @@ TEST_CASE("od3d canvas: rounded corners match display::draw_rounded_rect within 
     }
 }
 
-TEST_CASE("od3d canvas: a glyph on a plain ground gives the 16 levels of display::GlyphPalette") {
+TEST_CASE("od3d canvas: letters blend in 16 levels, inside their measured width") {
     const Color back = Color::from_raw(0x26282B), fg = Color::from_raw(0xF2F2F2);
-    const font_data::Font &f = ui::font(style::font_title);
-    for (const char ch : { 'A', 'g', '%' }) {
-        const Rect16 rect(0, 0, f.w, f.h);
-        Band b(rect, back);
-        const char s[2] = { ch, 0 };
-        b.canvas.text(rect, ui::raw(s), style::font_title, fg, Align_t::LeftTop());
-        const uint8_t *bitmap = f.character_bitmap(uint8_t(ch));
-        for (int i = 0; i < f.w * f.h; ++i) {
-            const int level = i & 1 ? bitmap[i / 2] & 0x0F : bitmap[i / 2] >> 4;
-            // color_alpha(bg, fg, 255 × level / 15) de display_ex.cpp
-            const int a = 255 * level / 15;
-            const auto ch_of = [&](int c0, int c1) { return uint8_t(((255 - a) * c0 + a * c1) / 255); };
-            const Color want = Color::from_rgb(ch_of(back.r, fg.r), ch_of(back.g, fg.g), ch_of(back.b, fg.b));
-            INFO("'" << ch << "' point " << i << " niveau " << level);
-            CHECK(b.at(i % f.w, i / f.w) == want);
+    for (const style::FontRole role : { style::font_body, style::font_title, style::font_value, style::font_hero }) {
+        for (const char ch : { '0', '%', 'j', 'W', 'g' }) {
+            const char s[2] = { ch, 0 };
+            const int w = text::width(s, role);
+            const Rect16 rect(0, 0, uint16_t(w + 8), style::line_h(role));
+            Band levels(rect, COLOR_BLACK), b(rect, back); // sur du noir en blanc : la couverture de chaque point
+            levels.canvas.text(rect, ui::raw(s), role, COLOR_WHITE, Align_t::LeftTop());
+            b.canvas.text(rect, ui::raw(s), role, fg, Align_t::LeftTop());
+            int inked = 0;
+            for (int y = 0; y < rect.Height(); ++y) {
+                for (int x = 0; x < rect.Width(); ++x) {
+                    const int l = levels.at(x, y).r / 17;
+                    inked += l > 0;
+                    const auto of = [&](int c0, int c1) { return uint8_t(((15 - l) * c0 + l * c1) / 15); };
+                    INFO("'" << ch << "' (" << x << ", " << y << ") niveau " << l);
+                    CHECK(b.at(x, y) == Color::from_rgb(of(back.r, fg.r), of(back.g, fg.g), of(back.b, fg.b)));
+                    CHECK((l == 0 || x < w));
+                }
+            }
+            CHECK(inked > 10);
         }
     }
 }
@@ -155,8 +159,8 @@ TEST_CASE("od3d canvas: a full Frame draws the same points") {
 }
 
 TEST_CASE("od3d canvas: layout and text helpers") {
-    CHECK(ui::glyphs(std::span<const char>("Réglages\nsuite", 15)) == 8);
-    CHECK(ui::glyphs({}) == 0);
+    CHECK(ui::width(std::span<const char>("Réglages\nsuite", 15)) == text::width("Réglages"));
+    CHECK(ui::width({}) == 0);
     CHECK(ui::tr("Files").kind == ui::Text::Kind::msgid);
     CHECK(ui::raw("47 %").kind == ui::Text::Kind::ram);
     CHECK(ui::Text {}.empty());
@@ -191,7 +195,7 @@ TEST_CASE("od3d banc: primitives") {
     p.cell("polices (corps, titre, valeur)", 300, 76, [](ui::Canvas &c, Rect16 r) {
         c.round(r, style::radius, style::surface);
         c.text(layout::text_line(r, 0, style::font_body, style::pad_s), ui::raw("Réglages : é è à ç ô ü ł č ß"), style::font_body, style::text);
-        c.text(Rect16(r.Left() + style::pad_s, r.Top() + style::pad_s + 17, r.Width() - 2 * style::pad_s, 19), ui::raw("Température"), style::font_title, style::text_strong);
+        c.text(Rect16(r.Left() + style::pad_s, r.Top() + style::pad_s + 17, r.Width() - 2 * style::pad_s, style::line_h(style::font_title)), ui::raw("Température"), style::font_title, style::text_strong);
         c.text(Rect16(r.Left() + style::pad_s, r.Top() + style::pad_s + 38, r.Width() - 2 * style::pad_s, 22), ui::raw("215 °C"), style::font_value, style::accent);
     });
     p.cell("grande", 150, 60, [](ui::Canvas &c, Rect16 r) {

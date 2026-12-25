@@ -279,8 +279,8 @@ TEST_CASE("od3d layout: columns, rows, cells and shares fill the rect") {
 TEST_CASE("od3d layout: join, centre, text lines and page templates") {
     CHECK(layout::join(layout::footer_button(0), layout::footer_button(1)) == Rect16(8, 232, 307, 40));
     CHECK(layout::centered(Rect16(0, 0, 100, 50), 20, 10) == Rect16(40, 20, 20, 10));
-    CHECK(layout::text_line(Rect16(8, 46, 150, 48), 0) == Rect16(20, 58, 126, 16));
-    CHECK(layout::text_line(Rect16(8, 46, 150, 48), 1, style::font_title, style::pad_s) == Rect16(16, 73, 134, 19));
+    CHECK(layout::text_line(Rect16(8, 46, 150, 48), 0) == Rect16(20, 58, 126, 17));
+    CHECK(layout::text_line(Rect16(8, 46, 150, 48), 1, style::font_title, style::pad_s) == Rect16(16, 74, 134, 20));
     CHECK(layout::footer_button(2) == Rect16(323, 232, 149, 40));
     CHECK(layout::footer_button(1, 2) == Rect16(244, 232, 228, 40));
     for (uint8_t lines = 0; lines <= 3; ++lines) {
@@ -306,6 +306,5 @@ TEST_CASE("od3d style: radius by height, pills and tones") {
     CHECK(style::tone_text(style::Tone::danger) == style::text_danger);
     CHECK(style::tone_color(style::Tone::neutral) == style::text_muted);
     CHECK(style::tone_color(style::Tone::accent) == style::accent); // lue à l'appel : suit le thème
-    CHECK(style::char_w(style::font_hero) == 30);
-    CHECK(style::line_h(style::font_title) == 19);
+    CHECK(style::line_h(style::font_title) == 20);
 }

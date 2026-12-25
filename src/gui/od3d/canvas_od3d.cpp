@@ -15,10 +15,23 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
-#include <font_data/font_data.hpp>
 #include <gui/qoi_decoder.hpp>
 #include <new>
 #include <numbers>
+
+namespace od3d::font {
+
+/// Le dessin d'une lettre : sa boîte dans la ligne (haute de style::line_h) et ses points, 4 bits chacun, dès bits[at]
+struct Box {
+    uint16_t at;
+    uint8_t left, top, w, h;
+};
+
+namespace {
+#include "font_table_od3d.inc"
+}
+
+} // namespace od3d::font
 
 namespace od3d::ui {
 
@@ -66,6 +79,23 @@ namespace {
             , right(r.Right())
             , bottom(r.Bottom()) {}
     };
+
+    struct Drawings {
+        const font::Box *box;
+        const uint8_t *bits;
+    };
+    Drawings drawings(style::FontRole role) {
+        switch (role) {
+        case style::FontRole::title:
+            return { font::title_box, font::title_bits };
+        case style::FontRole::value:
+            return { font::value_box, font::value_bits };
+        case style::FontRole::hero:
+            return { font::hero_box, font::hero_bits };
+        default:
+            return { font::body_box, font::body_bits };
+        }
+    }
 
     /// alpha réduit à la couverture k (0 à 16)
     uint8_t scaled(uint8_t alpha, int k) {
@@ -163,21 +193,6 @@ namespace {
     }
 
     /// Caractère UTF-8 suivant (un octet invalide donne un caractère que la police remplace par '?')
-    uint32_t next_char(const char *&p, const char *end) {
-        const uint8_t c = uint8_t(*p++);
-        if (c < 0x80) {
-            return c;
-        }
-        int extra = c >= 0xF0 ? 3 : c >= 0xE0 ? 2
-            : c >= 0xC0                   ? 1
-                                          : 0;
-        uint32_t v = c & (0x3F >> extra);
-        while (extra-- && p < end && (uint8_t(*p) & 0xC0) == 0x80) {
-            v = v << 6 | (uint8_t(*p++) & 0x3F);
-        }
-        return v;
-    }
-
     /// Les rangées [row0, row1] d'une icône de qoi.data, lues par tranches de chunk : out(x, y, point), relatifs à
     /// l'icône ; false si la lecture s'arrête avant
     template <class Out>
@@ -498,42 +513,50 @@ void Canvas::text(Rect16 r, std::span<const char> utf8, style::FontRole role, Co
     if (!touches(r) || utf8.empty()) {
         return;
     }
-    const font_data::Font &f = ui::font(role);
-    const size_t n = std::min<size_t>(glyphs(utf8), r.Width() / f.w); // comme render_text_align : au caractère près
-    if (!n) {
+    Rect16 box(0, 0, 1, style::line_h(role));
+    box.Align(r, align);
+    if (box.Top() > clip_.Bottom() || box.Bottom() < clip_.Top()) {
+        return; // pas dans cette bande : le texte n'est pas même mesuré
+    }
+    const std::string_view s(utf8.data(), utf8.size());
+    const text::Fit fit = text::fit(s, r.Width(), role); // coupé au caractère près
+    if (!fit.bytes) {
         return;
     }
-    Rect16 box(0, 0, uint16_t(n * f.w), f.h);
+    box = Rect16(0, 0, uint16_t(fit.width), style::line_h(role));
     box.Align(r, align);
 #ifdef UNITTESTS
     if (test_text && !test_text(box, fg, role, utf8)) {
         return;
     }
 #endif
-    const Rect16 v = box.Intersection(r).Intersection(clip_);
-    if (v.IsEmpty()) {
+    const Rect16 shown = box.Intersection(r).Intersection(clip_);
+    if (shown.IsEmpty()) {
         return;
     }
-    // Couverture de la lettre l (0 à 15) : le point devient ((15 - l) × dessous + l × fg) / 15, les 16 niveaux de
-    // display::GlyphPalette, mais contre le vrai point de la bande (le verre, l'illustration)
-    const char *p = utf8.data(), *end = p + utf8.size();
-    for (size_t k = 0; k < n && p < end; ++k) {
-        const uint32_t ch = next_char(p, end);
-        const int gx = box.Left() + int(k) * f.w;
-        if (gx > v.Right()) {
-            break;
-        }
-        const int x0 = std::max<int>(gx, v.Left()), x1 = std::min<int>(gx + f.w - 1, v.Right());
+    const Edges v(shown);
+    // Couverture de la lettre l (0 à 15) : le point devient ((15 - l) × dessous + l × fg) / 15, contre le vrai point de
+    // la bande (le verre, l'illustration)
+    const font::Widths f = font::widths(role);
+    const Drawings d = drawings(role);
+    int gx = box.Left();
+    const int line = box.Top();
+    for (size_t i = 0; i < fit.bytes && gx <= v.right;) {
+        const size_t k = font::index(f, text::next_code(s, i));
+        const font::Box &b = d.box[k];
+        const int left = gx + b.left, top = line + b.top;
+        gx += f.advance[k];
+        const int x0 = std::max<int>(left, v.left), x1 = std::min<int>(left + b.w - 1, v.right);
+        const int y0 = std::max<int>(top, v.top), y1 = std::min<int>(top + b.h - 1, v.bottom);
         if (x1 < x0) {
             continue;
         }
-        const uint8_t *bitmap = f.character_bitmap(ch);
-        for (int y = v.Top(); y <= v.Bottom(); ++y) {
-            const int first = (y - box.Top()) * f.w - gx; // numéro du point (x, y) dans la lettre : first + x
+        const uint8_t *bits = d.bits + b.at;
+        for (int y = y0; y <= y1; ++y) {
+            int n = (y - top) * b.w + x0 - left; // numéro du point (x, y) dans la lettre
             uint8_t *q = at(x0, y);
-            for (int x = x0; x <= x1; ++x, q += 3) {
-                const int i = first + x;
-                const int l = i & 1 ? bitmap[i >> 1] & 0x0F : bitmap[i >> 1] >> 4;
+            for (int x = x0; x <= x1; ++x, ++n, q += 3) {
+                const int l = n & 1 ? bits[n >> 1] & 0x0F : bits[n >> 1] >> 4;
                 if (l == 15) {
                     put(q, fg);
                 } else if (l) {
@@ -706,17 +729,6 @@ void Canvas::pixels(Rect16 r, PixelFn fn, const void *ctx) {
 }
 
 // ---- Rendu ----
-
-size_t glyphs(std::span<const char> utf8) {
-    size_t n = 0;
-    for (const char c : utf8) {
-        if (c == '\n' || c == '\0') {
-            break;
-        }
-        n += (uint8_t(c) & 0xC0) != 0x80;
-    }
-    return n;
-}
 
 namespace {
     struct Job {

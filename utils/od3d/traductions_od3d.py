@@ -30,6 +30,7 @@ import tempfile
 from pathlib import Path
 
 import polib
+from polices_od3d import largeur
 
 RACINE = Path(__file__).resolve().parents[2]
 PO = RACINE / 'src' / 'lang' / 'po'
@@ -139,8 +140,8 @@ def ajouter(langue, traductions, entrees):
 def alertes():
     # Les raisons d'un bouton grisé (show_notice) : une ligne trop longue, et l'en-tête garde son titre sans rien dire
     texte = (RACINE / 'src' / 'gui' / 'od3d' / 'why_od3d.hpp').read_text(encoding='utf-8')
-    colonnes = int(re.search(r'notice_columns = (\d+)', texte).group(1))
-    return colonnes, {json.loads(m) for m in re.findall(r'N_\(("(?:[^"\\]|\\.)*")\)', texte)}
+    place = int(re.search(r'notice_w = (\d+)', texte).group(1))
+    return place, {json.loads(m) for m in re.findall(r'N_\(("(?:[^"\\]|\\.)*")\)', texte)}
 
 
 def controle():
@@ -148,7 +149,7 @@ def controle():
     pot = {e.msgid for e in polib.pofile(str(PO / 'Prusa-Firmware-Buddy.pot'))}
     nos = {e.msgid for e in charger('fr')} - pot
     permis = caracteres_permis()
-    colonnes, raisons = alertes()
+    place, raisons = alertes()
     erreurs = avis = 0
     for langue in ['cs', 'de', 'es', 'fr', 'it', 'pl']:
         for e in charger(langue):
@@ -162,8 +163,8 @@ def controle():
             if hors:
                 pb.append(f'caractères absents de la police {hors}')
             lignes = e.msgstr.split('\n') + e.msgid.split('\n')
-            if e.msgid in raisons and (len(lignes) != 4 or max(map(len, lignes)) > colonnes or len(e.msgstr.encode()) > 47):
-                pb.append(f'alerte de plus de 2 lignes de {colonnes} caractères, ou de 47 octets')
+            if e.msgid in raisons and (len(lignes) != 4 or max(map(largeur, lignes)) > place or len(e.msgstr.encode()) > 47):
+                pb.append(f'alerte de plus de 2 lignes de {place} points, ou de 47 octets')
             ligne = '« ' + e.msgid.replace('\n', '\\n') + ' » → « ' + e.msgstr.replace('\n', '\\n') + ' »'
             for p in pb:
                 if e.msgid in nos:

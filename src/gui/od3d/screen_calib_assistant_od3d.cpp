@@ -223,7 +223,7 @@ namespace {
     }
 
     /// Le nom en clair d'une tuile (les mêmes mots que le menu), et dessous le terme de Prusa ou à quoi il sert :
-    /// assistant_name_chars caractères chacun, dans toutes les langues
+    /// assistant_name_w points chacun, dans toutes les langues
     struct Naming {
         const char *title;
         const char *sub;
@@ -1958,7 +1958,7 @@ void ScreenCalibAssistant::show() {
     if (char *const body = wide ? std::strchr(info_text.data(), '\n') : nullptr) {
         *body = '\0'; // le titre et le reste : deux textes dans le même tampon
         model.title = ui::raw(info_text.data());
-        model.title_lines = uint8_t(text::wrap(info_text.data(), assistant_title_chars, assistant_title_lines));
+        model.title_lines = uint8_t(text::wrap(info_text.data(), note_w, assistant_title_lines, '\n', style::font_title));
         model.info = ui::raw(body + 1);
         model.tone = flow.stage == Stage::bed_full || (flow.stage == Stage::attach && (flow.mount_failed || flow.check_failed || !attachable)) ? style::Tone::warning : style::Tone::neutral;
         mark(layout::body(0));

@@ -185,8 +185,8 @@ static_assert(share(bottom(style::page, style::h_tile), { 2, 3, 2 }, 0).Width() 
 static_assert(cell(style::page, 3, 4, 0).Height() == 51 && cell(style::page, 3, 4, 3).Height() == 51 && cell(style::page, 3, 4, 6).Height() == 50
     && cell(style::page, 3, 4, 9).Height() == 50 && cell(style::page, 3, 4, 11).Bottom() == style::page.Bottom());
 static_assert(footer == Rect16(8, 232, 464, 40));
-static_assert(note(2) == Rect16(8, 196, 464, 32));
-static_assert(body(2) == Rect16(8, 46, 464, 146));
+static_assert(note(2) == Rect16(8, 194, 464, 34));
+static_assert(body(2) == Rect16(8, 46, 464, 144));
 static_assert(body(0) == Rect16(8, 46, 464, 178));
 
 struct Grid {
@@ -261,8 +261,7 @@ constexpr bool overlap(Rect16 a, Rect16 b) {
     return a.Left() <= b.Right() && b.Left() <= a.Right() && a.Top() <= b.Bottom() && b.Top() <= a.Bottom();
 }
 
-/// Hauteurs des polices small et normal (height() n'existe pas hors du firmware ; vérifiées dans screen_home_od3d.cpp)
-inline constexpr uint16_t small_h = 16, normal_h = 19;
+inline constexpr uint16_t small_h = style::line_h(style::font_body), normal_h = style::line_h(style::font_title);
 
 /// Contenu d'une carte de bobine de l'accueil (corps body, coins de rayon r) selon sa place : large (sans MMU, INDX 3
 /// têtes) bobine Ø40 à gauche, texte à droite ; basse (INDX 8 têtes, deux rangées) petite bobine et « n MATIÈRE » ;
@@ -295,10 +294,10 @@ constexpr SpoolParts spool_parts(Rect16 body, uint8_t r, bool single) {
         const int16_t y = body.Top() + (body.Height() - label_h - small_h) / 2;
         return { at, d, clear_of_corners(body, r, Rect16(x, y, w, label_h)), clear_of_corners(body, r, Rect16(x, y + label_h, w, small_h)) };
     }
-    // Le libellé finit 4 px au-dessus du bas : 7 caractères tiennent entre les arrondis (bobine Ø32 sur 56 px)
+    // Le libellé finit 2 px au-dessus du bas : 7 caractères tiennent entre les arrondis (bobine Ø32 sur 56 px)
     const uint8_t d = std::min<int>(40, body.Height() - 24);
     const point_i16_t at { int16_t(body.Left() + (body.Width() - d) / 2), int16_t(body.Top() + 3) };
-    return { at, d, clear_of_corners(body, r, Rect16(body.Left(), body.Top() + d + 5, body.Width(), small_h)), Rect16() };
+    return { at, d, clear_of_corners(body, r, Rect16(body.Left(), body.Top() + body.Height() - 2 - small_h, body.Width(), small_h)), Rect16() };
 }
 
 /// Le contenu tient dans la partie pleine du corps, sans chevauchement

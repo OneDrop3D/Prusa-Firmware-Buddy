@@ -175,7 +175,7 @@ namespace {
         ui::body(c, r, ui::skin(ui::Look::card, st, c.ground()));
         const Rect16 text = layout::bottom(layout::above(r, 0, style::gap_s), style::line_h(style::font_body));
         const std::optional<Color> ring = s.tone == Tone::neutral ? std::nullopt : std::optional<Color>(style::tone_color(s.tone));
-        c.spool(point_i16_t { int16_t(r.Left() + (r.Width() - style::spool_l) / 2), int16_t(r.Top() + (text.Top() - r.Top() - style::spool_l) / 2) }, s.look, style::spool_l, ring);
+        c.spool(point_i16_t { int16_t(r.Left() + (r.Width() - style::spool_l) / 2), int16_t(r.Top() + std::max<int>(style::ring, (text.Top() - r.Top() - style::spool_l) / 2)) }, s.look, style::spool_l, ring);
         ui::label(c, text, s.label, style::font_body, s.tone == Tone::neutral ? style::text_soft : style::tone_text(s.tone), Align_t::Center());
     }
 

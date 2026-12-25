@@ -804,7 +804,7 @@ void ScreenPrinting::update_info() {
         std::replace(next.begin(), next.end(), '\n', ' ');
     } else {
         // PAGES-1, PAGES-2 : sans l'extension du nom entier ; trop long, « ... » (le bandeau tient les 47 octets)
-        print_info::part_name(GCodeInfo::getInstance().GetGcodeFilename(), false, false, next, next.size() - 1);
+        print_info::part_name(GCodeInfo::getInstance().GetGcodeFilename(), false, false, next, printing_status().Width() - 2 * style::pad);
     }
     if (next != info) {
         info = next;

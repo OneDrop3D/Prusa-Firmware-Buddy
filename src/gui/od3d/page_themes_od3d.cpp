@@ -8,7 +8,7 @@ namespace {
 
     /// Lignes que prend le titre : une s'il tient, sinon deux (coupé aux espaces ; puis « ... »)
     uint8_t title_lines(ui::Canvas &c, const ui::Text &title, style::FontRole font, uint16_t width, uint8_t max_lines) {
-        return max_lines > 1 && ui::glyphs(c.frame().chars(title)) * style::char_w(font) > width ? 2 : 1;
+        return max_lines > 1 && ui::width(c.frame().chars(title), font) > width ? 2 : 1;
     }
 
     /// Le texte d'une tuile, centré dans la hauteur de text : le titre (sur deux lignes au plus en grille serrée et pour un
@@ -36,7 +36,7 @@ namespace {
         ui::label(c, sub, t.subtitle, style::font_body, fg);
     }
 
-    void theme_tile(ui::Canvas &c, Rect16 body, const Tile &t, uint8_t word_chars, ui::State st) {
+    void theme_tile(ui::Canvas &c, Rect16 body, const Tile &t, int16_t word_w, ui::State st) {
         if (!c.touches(body)) {
             return;
         }
@@ -53,9 +53,9 @@ namespace {
             return;
         }
         // Sous la vignette (fenêtre directe de l'écran) : le puits, le temps qu'elle arrive
-        c.round(themes_preview(body, word_chars), style::radius_small, style::thumb_back);
+        c.round(themes_preview(body, word_w), style::radius_small, style::thumb_back);
         const bool dense = themes_place(body) == ThemesPlace::dense;
-        tile_text(c, themes_text(body, word_chars), t, dense ? 2 : 1, dense, skin);
+        tile_text(c, themes_text(body, word_w), t, dense ? 2 : 1, dense, skin);
     }
 } // namespace
 
@@ -63,7 +63,7 @@ void draw_themes(ui::Canvas &c, const ThemesModel &m) {
     c.background(ui::Ground::page);
     const uint8_t n = std::min<uint8_t>(m.count, ThemesModel::max_tiles);
     for (uint8_t i = 0; i < n; ++i) {
-        theme_tile(c, themes_tile(i, n), m.tiles[i], m.word_chars, ui::state(m.chrome.focus, i, !m.tiles[i].off));
+        theme_tile(c, themes_tile(i, n), m.tiles[i], m.word_w, ui::state(m.chrome.focus, i, !m.tiles[i].off));
     }
 }
 

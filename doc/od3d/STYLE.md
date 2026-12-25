@@ -38,7 +38,8 @@ thème change la palette.
 ## 2. Les jetons (`od3d::style`, `style_od3d.hpp`)
 
 Un écran migré ou une page n'écrit **ni couleur ni cote** : des jetons, des nombres d'éléments, des fractions à petits
-entiers, des largeurs en caractères (`n * style::char_w(style::font_body)`). Le contrôle (§8) le vérifie.
+entiers, une place réservée en lettres (`n * style::char_w(style::font_body)`), un texte connu mesuré (`text::width("Imprimer")`,
+même à la compilation). Le contrôle (§8) le vérifie.
 
 ### Couleurs par rôle (lues au dessin : le thème change la palette)
 
@@ -81,8 +82,14 @@ Leurs teintes : une seule table, `spool::tint` (`spool_draw.hpp` : couleur d'une
 Vignettes du modèle (tailles fixes) : `thumb_xs_w/h` 62 × 34 (« Avant l'impression »), `thumb_s_w/h` 104 × 57
 (fichiers), `thumb_m_w/h` 156 × 86 (impression), `thumb_l_w/h` 187 × 103 (accueil).
 
-Polices (`style::FontRole`) : `font_body` 9 × 16 (libellés, boutons, notes), `font_title` gras 11 × 19 (titres, noms),
-`font_value` gras 13 × 22 (valeur clé), `font_hero` 30 × 53 (chiffres seuls : le temps qui reste de l'écran Impression). `char_w(f)`, `line_h(f)`.
+Polices (`style::FontRole`, `font_od3d.hpp`) : Atkinson Hyperlegible Next, dessinée pour se lire facilement. `font_body` 17 px de
+haut (libellés, boutons, notes), `font_title` gras 20 (titres, noms), `font_value` gras 22 (valeur clé), `font_hero` 53
+(chiffres seuls : le temps qui reste de l'écran Impression) : `line_h(f)`. Chaque lettre a sa chasse, les dix chiffres la même.
+- **Mesurer** : `text::width(texte, police)` (`text_od3d.hpp`), `ui::width(c.frame().chars(t), police)` dans une page. Jamais un
+  nombre de caractères × une largeur : `style::char_w(f)` réserve une place, il ne mesure rien.
+- **Couper** : `text::wrap`, `text::next_line`, `text::ellipsize`, `print_info::part_name` reçoivent une largeur en points.
+- **Refaire les lettres** : `utils/od3d/polices_od3d.py` (corps, graisses, licence OFL dans `utils/od3d/polices/`). Un signe nouveau dans une
+  traduction : le relancer (`--verifier` le dit).
 Jamais `Font::small` ni `width(Font…)` dans une page.
 
 Zone de page : `style::page` = {8, 46, 464, 226} (y 46 à 271, x 8 à 471), où sont tous les corps. `style::page_area` =
@@ -107,7 +114,7 @@ variantes écartées, pour comparer : planches `choix-retenus`, `choix-ecartes`,
 | Repos | les couleurs de l'aspect | `ui::skin()` |
 | Ciblé (molette) | le corps un ton plus clair (`style::focused`), sans anneau ; le verre reste du verre ; la 2e ligne passe en `text_soft`. `primary` garde tout son `accent` et prend un filet de `border_w`, de la couleur de son texte, à `ring` du bord (`Skin::frame`) : plus pâle, il avait l'air éteint | `ui::skin()`, `ui::body()` |
 | Sous le doigt | comme ciblé, tant que le doigt reste posé sans glisser (l'action part au lever) ; une ligne de liste au bout de 100 ms : un défilement commence comme un toucher | `ui::Zone`, `od3d::finger_on`, `Targets::focus()` |
-| Inactif | textes `text_faint`, icône atténuée ; `primary` → corps `secondary` ; contour de ton → `line`. **Jamais caché**, et un toucher dit pourquoi dans l'en-tête : `zone.enable(faux, ui::why::…)`, deux lignes de 19 caractères (`why_od3d.hpp`). Dans une liste, `enable_or_say(ligne, actif, raison)` à la construction et dans `Loop()` : la raison remplace l'explication de la ligne, sans la toucher (`turn_on_above` : l'interrupteur du dessus est coupé) | `ui::skin()`, `ui::state(focus, tag, false)` |
+| Inactif | textes `text_faint`, icône atténuée ; `primary` → corps `secondary` ; contour de ton → `line`. **Jamais caché**, et un toucher dit pourquoi dans l'en-tête : `zone.enable(faux, ui::why::…)`, deux lignes de 178 points (`why_od3d.hpp`). Dans une liste, `enable_or_say(ligne, actif, raison)` à la construction et dans `Loop()` : la raison remplace l'explication de la ligne, sans la toucher (`turn_on_above` : l'interrupteur du dessus est coupé) | `ui::skin()`, `ui::state(focus, tag, false)` |
 | Sélectionné | fond `choice` + contour accent 2 px (ou encoche, choix B) ; dans une liste, une coche à droite en plus | `Look::selected`, `RowSpec::selected` |
 | En réglage | fond `choice` + 2e ligne « Molette : régler, clic : OK » en accent | `RowSpec::edited` |
 | Attention / danger | contour 2 px `warning` / `danger`, texte du ton, icône si la place existe | `Look::warning`, `Look::danger` |
@@ -117,7 +124,7 @@ variantes écartées, pour comparer : planches `choix-retenus`, `choix-ecartes`,
 Au doigt : un toucher à 6 px (1 mm) d'une cible active la prend (`Targets::touched`), sauf sur une cible éteinte. Une
 action qui efface, arrête ou coûte cher demande d'abord `od3d::confirm(question, ton, oui, non)` (`confirm_od3d.hpp`) : une
 feuille à la hauteur de son texte, le bouton qui agit en `danger` quand il efface ou arrête, la molette alors sur l'autre.
-La question s'écrit `"Question ?\nExplication."` : 38 caractères au plus en titre, puis 4 lignes de 47 (240 octets en tout,
+La question s'écrit `"Question ?\nExplication."` : une ligne de titre, puis 4 lignes (240 octets en tout,
 valeurs comprises, dans les 7 langues). Les deux boutons disent toujours ce qu'ils font : « Démarrer » / « Pas maintenant »,
 « Oublier » / « Garder », « Valeur Prusa » / « Garder la mesure » ; jamais « Oui » / « Non » dans nos écrans.
 
@@ -351,7 +358,7 @@ ScreenSettings::ScreenSettings(…)
   (`primary`, qui devient « Annuler » `outline` pendant la mesure), colonne 1 = une autre action (`raised`),
   colonne 2 = le repli (`outline` : « Valeur Prusa », « Oublier », « Fermer »), toujours là même si la colonne 1 est vide.
   `foot.next` : la suite logique (« Appliquer ») ; active, elle prend `primary` et « Démarrer » passe en `raised`.
-  Une note à ton : le verdict seul sur la 1re ligne (44 caractères, en couleur), puis `'\n'`, le chiffre et le geste en
+  Une note à ton : le verdict seul sur la 1re ligne (une ligne, en couleur), puis `'\n'`, le chiffre et le geste en
   texte doux. Un puits vide dit à quoi sert la mesure. Une mesure longue : « 45 %, reste ~6 min » (`minutes_to_go()`,
   durée de `calib_registry`). Exemples : `draw_foot`, `draw_damping`.
 - **Trois panneaux** (moteurs du MMU, musique) : `layout::row(style::page, 3, i)`, une rangée de boutons `h_button_s`.
@@ -359,7 +366,7 @@ ScreenSettings::ScreenSettings(…)
 - **Pied à actions** (avant l'impression, températures) : `layout::footer` ou `bottom(page, h_button_l)`,
   l'action principale à gauche.
 - **Blocs de l'écran Impression** (17/12) : deux rangées de trois, `printing_button(tag)`, 152 × 40 ; l'icône dans sa tuile,
-  un mot (12 caractères par ligne, deux lignes au plus) ou un mot et sa valeur. `bandeau_od3d.py verifier` le contrôle dans
+  un mot (deux lignes de 114 points au plus) ou un mot et sa valeur. `bandeau_od3d.py verifier` le contrôle dans
   les 7 langues. « Arrêter » reste dans le coin, loin de Pause et de l'« Annuler » du bandeau.
 
 ## 8. Le contrôle en CI (`utils/od3d/controle_style.py`)
@@ -437,6 +444,6 @@ socle ») et le dessiner en attendant dans la page par le Canvas, dans un bloc `
   (l'illustration sous la carte, le dégradé) : c'est ainsi que `Look::card` fait du verre sur l'accueil.
 - L'accent comme couleur de texte n'atteint pas toujours 4,5:1 sur le relief (`secondary`) : un état « chargé » sur une
   carte en relief s'écrit en texte fort, l'anneau et le repère portent l'accent.
-- Les textes d'exemple en français : seulement des caractères de la police « latin + accents » (pas de « … », « – »,
+- Les textes d'exemple en français : seulement des caractères de nos lettres (pas de « … », « – »,
   « » » hors des `.po`).
 - Les tests se compilent comme une MINI : jamais `Font::large` dans le socle.

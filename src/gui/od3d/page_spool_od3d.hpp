@@ -85,8 +85,8 @@ namespace change_spool {
     inline constexpr Rect16 text = layout::bottom(body, 2 * style::line_h(style::font_body));
     inline constexpr Rect16 title = layout::bottom(layout::above(body, text.Height(), style::gap_s), style::line_h(style::font_title));
     inline constexpr Rect16 picture = layout::above(layout::above(body, text.Height(), style::gap_s), title.Height());
-    /// Caractères d'une ligne du texte (l'écran y coupe ses phrases)
-    inline constexpr size_t text_chars = (text.Width() - 2 * style::pad) / style::char_w(style::font_body);
+    /// Largeur d'une ligne du texte (l'écran y coupe ses phrases)
+    inline constexpr int16_t text_w = text.Width() - 2 * style::pad;
     // Étape 3 : une rangée de matières, une de couleurs, une de poids
     inline constexpr Rect16 materials_row = layout::top(body, style::h_button_s);
     inline constexpr Rect16 paints_row = layout::top(layout::below(body, style::h_button_s), style::h_button);
@@ -116,7 +116,7 @@ namespace change_spool {
     }
 
     static_assert(target(ChangeSpoolModel::tag_material0 + kept_material).Width() - 2 * style::ring >= 7 * style::char_w(style::font_body), "7 lettres dans « Autre »");
-    static_assert(target(ChangeSpoolModel::tag_material0).Width() - 2 * style::ring >= 4 * style::char_w(style::font_body), "PETG, FLEX dans les autres");
+    static_assert(target(ChangeSpoolModel::tag_material0).Width() - 2 * style::ring >= text::width("PETG"), "PETG, FLEX dans les autres");
 
 } // namespace change_spool
 
@@ -146,8 +146,8 @@ namespace spool_usage_page {
     inline constexpr Rect16 rows = layout::top(side, 3 * style::h_row);
     inline constexpr Rect16 full = layout::bottom(side, style::h_button);
     inline constexpr Rect16 note = layout::bottom(layout::above(side, style::h_button), 3 * style::line_h(style::font_body));
-    /// Caractères d'une ligne de la note
-    inline constexpr size_t note_chars = (note.Width() - 2 * style::pad) / style::char_w(style::font_body);
+    /// Largeur d'une ligne de la note
+    inline constexpr int16_t note_w = note.Width() - 2 * style::pad;
     static_assert(rows.Bottom() < note.Top(), "les lignes, la note, puis « Bobine pleine »");
 
     constexpr Rect16 target(uint8_t tag) {

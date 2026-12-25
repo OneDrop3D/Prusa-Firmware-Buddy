@@ -53,10 +53,10 @@ struct ThemesModel {
     ui::Chrome chrome {}; ///< chrome.focus : la tuile ciblée (son numéro)
     std::array<Tile, max_tiles> tiles {};
     uint8_t count = 0;
-    uint8_t word_chars = max_word_chars; ///< le plus long mot des noms (grille serrée : la place du texte)
+    int16_t word_w = max_word_w; ///< largeur du plus long mot des noms (grille serrée : la place du texte)
 
-    static constexpr uint8_t max_word_chars = 10; ///< « Schumacher », « Verstappen »
-    static constexpr uint8_t count_chars = 9; ///< « 12 thèmes » sous le nom d'une catégorie : sa ligne tient en entier (TEST-4)
+    static constexpr int16_t max_word_w = text::width("Verstappen"); ///< « Schumacher » aussi
+    static constexpr int16_t count_w = text::width("12 th\xC3\xA8mes"); ///< « 12 thèmes » sous le nom d'une catégorie : sa ligne tient en entier (TEST-4)
 };
 
 /// Grille de n tuiles
@@ -86,26 +86,24 @@ constexpr ThemesPlace themes_place(Rect16 body) {
                                                                                                       : ThemesPlace::dense;
 }
 
-/// Le plus long mot d'un texte UTF-8, en caractères, borné à ThemesModel::max_word_chars (un mot plus long finit par
-/// « ... »)
-constexpr uint8_t themes_word_chars(const char *utf8) {
-    uint8_t longest = 0, now = 0;
-    for (const char *p = utf8; p && *p; ++p) {
-        const uint8_t b = uint8_t(*p);
-        now = b == ' ' || b == '\n' ? 0 : (b & 0xC0) == 0x80 ? now : uint8_t(now + 1);
-        longest = std::max(longest, now);
+/// Largeur du plus long mot d'un texte, bornée à ThemesModel::max_word_w (un mot plus long finit par « ... »)
+constexpr int16_t themes_word_w(std::string_view utf8) {
+    int longest = 0;
+    for (size_t at = 0; at < utf8.size();) {
+        const size_t end = std::min(utf8.find_first_of(" \n", at), utf8.size());
+        longest = std::max(longest, text::width(utf8.substr(at, end - at)));
+        at = end + 1;
     }
-    return std::min(longest, ThemesModel::max_word_chars);
+    return int16_t(std::min<int>(longest, ThemesModel::max_word_w));
 }
-static_assert(themes_word_chars("Michael Schumacher") == 10 && themes_word_chars("Kimi R\xC3\xA4ikk\xC3\xB6nen") == 9);
+static_assert(themes_word_w("Kimi R\xC3\xA4ikk\xC3\xB6nen") == text::width("R\xC3\xA4ikk\xC3\xB6nen"));
 
 /// Hauteur du texte sous l'aperçu d'une grille large : un titre et une ligne
 inline constexpr int16_t themes_text_h = style::line_h(style::font_title) + style::line_h(style::font_body);
 
 /// Case d'aperçu d'une tuile de thème ou de catégorie (la fenêtre directe de l'écran s'y pose). En grille serrée, le texte
-/// garde la place du plus long mot des noms de la page (word_chars, compté par l'écran : 8 pour les écuries,
-/// 10 pour les pilotes), l'aperçu prend le reste (au moins un tiers)
-constexpr Rect16 themes_preview(Rect16 body, uint8_t word_chars) {
+/// garde la place du plus long mot des noms de la page (word_w, mesuré par l'écran), l'aperçu prend le reste (au moins un tiers)
+constexpr Rect16 themes_preview(Rect16 body, int16_t word_w) {
     const Rect16 inner = layout::inset(body, style::gap_s);
     switch (themes_place(body)) {
     case ThemesPlace::row: { // toute la vignette, réduite si la rangée est basse (la dernière tuile d'une grille de 3 × 3)
@@ -117,14 +115,13 @@ constexpr Rect16 themes_preview(Rect16 body, uint8_t word_chars) {
     case ThemesPlace::dense:
         break;
     }
-    const int16_t text_w = word_chars * style::char_w(style::font_body);
-    return layout::left(inner, std::max<int16_t>(inner.Width() / 3, inner.Width() - text_w - style::gap_s));
+    return layout::left(inner, std::max<int16_t>(inner.Width() / 3, inner.Width() - word_w - style::gap_s));
 }
 
 /// Où va le texte d'une tuile à aperçu
-constexpr Rect16 themes_text(Rect16 body, uint8_t word_chars) {
+constexpr Rect16 themes_text(Rect16 body, int16_t word_w) {
     const Rect16 inner = layout::inset(body, style::gap_s);
-    const Rect16 preview = themes_preview(body, word_chars);
+    const Rect16 preview = themes_preview(body, word_w);
     switch (themes_place(body)) {
     case ThemesPlace::row:
         return layout::after(inner, preview.Right() + 1 - inner.Left(), style::pad);

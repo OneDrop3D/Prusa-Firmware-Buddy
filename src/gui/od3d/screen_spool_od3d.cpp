@@ -4,7 +4,7 @@
 #include "confirm_od3d.hpp"
 #include "menu_od3d.hpp"
 #include "op_status_gui_od3d.hpp"
-#include "page_mmu_speed_od3d.hpp" // measure::note_columns
+#include "page_mmu_speed_od3d.hpp" // measure::note_w
 #include "print_info_od3d.hpp"
 #include "value_editor_od3d.hpp"
 
@@ -363,7 +363,7 @@ void ScreenChangeSpool::layout(bool refocus) {
         break;
     }
     }
-    text::wrap(model.text.data(), change_spool::text_chars);
+    text::wrap(model.text.data(), change_spool::text_w);
     model.primary_enabled = primary_on;
     enable_primary();
     mark(style::page_area);
@@ -610,7 +610,7 @@ void ScreenSpoolUsage::refresh() {
     } else {
         _("Set the net weight of the spool to start tracking it.").copyToRAM(note);
     }
-    text::wrap(note.data(), spool_usage_page::note_chars);
+    text::wrap(note.data(), spool_usage_page::note_w);
 
     mark(spool_usage_page::card);
     mark(style::with_ring(spool_usage_page::rows));

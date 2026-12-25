@@ -50,6 +50,48 @@ namespace {
         }
     };
 
+    /// Les textes qu'un élément de Prusa voulait peindre dans sa police (un nombre et son unité, un choix et son « > »),
+    /// relevés par render_text_hook et peints dans la nôtre, calés à droite
+    struct ValueText {
+        struct Piece {
+            std::array<char, 40> chars {};
+            int16_t left = 0;
+        };
+        std::array<Piece, 2> pieces {};
+        uint8_t count = 0;
+        Rect16 rect;
+        Color fg, bg;
+    };
+    ValueText *taken = nullptr; ///< pendant print_value() seulement
+
+    void take_text(Rect16 rc, const string_view_utf8 &text, Color fg) {
+        if (taken->count == taken->pieces.size()) {
+            return;
+        }
+        taken->fg = taken->count ? taken->fg : fg; // le nombre d'abord : son unité prend sa couleur
+        ValueText::Piece &p = taken->pieces[taken->count++];
+        text.copyToRAM(p.chars.data(), p.chars.size());
+        p.left = rc.Left();
+    }
+
+    void paint_value(ui::Canvas &c, const void *model) {
+        const ValueText &v = *static_cast<const ValueText *>(model);
+        c.fill(v.rect, v.bg);
+        Rect16 r = v.rect;
+        const bool swapped = v.count == 2 && v.pieces[0].left > v.pieces[1].left; // « > » se peint avant son texte
+        for (uint8_t i = 0; i < v.count; ++i) {
+            const char *const s = v.pieces[(i == 0) != swapped ? v.count - 1 : 0].chars.data(); // du plus à droite au plus à gauche
+            int16_t w = int16_t(text::width(s));
+            if (std::string_view(s) == ">") {
+                w = ui::accessory_w(ui::Accessory::chevron);
+                ui::accessory(c, point_i16_t { int16_t(r.Left() + r.Width() - w), int16_t(r.Top() + r.Height() / 2) }, ui::Accessory::chevron, {});
+            } else {
+                ui::label(c, r, ui::raw(s), style::font_body, v.fg, Align_t::RightCenter());
+            }
+            r = layout::before(r, w, std::string_view(s).starts_with("\xC2\xB0") ? 0 : style::gap_s);
+        }
+    }
+
     /// Couleur de la tuile d'après la famille de l'icône (SPEC_G.md §1.1)
     Color tile_color(const img::Resource *icon) {
         static constexpr const img::Resource *heat[] = { &img::temperature_16x16, &img::heatbed_16x16, &img::preheat_white_16x16, &img::nozzle_16x16, &img::fan_16x16, &img::turbine_16x16, &img::enclosure_16x16 };
@@ -71,6 +113,10 @@ namespace {
         const int16_t label_x = row.Left() + style::pad + style::icon_tile + style::pad; // comme ui::row
         const Rect16 content(label_x, row.Top() + style::ring, row.Left() + row.Width() - style::pad - label_x, row.Height() - 2 * style::ring);
         Rect16 ext = ItemAccess::extension_rect(item, content);
+        if (ext.Width() > style::toggle_w) { // un texte, mesuré par Prusa dans sa police : quelques-uns sont plus larges dans la nôtre (« 100 % »)
+            const int16_t more = ext.Width() / 8 + style::gap_s;
+            ext = Rect16(int16_t(ext.Left() - more), ext.Top(), uint16_t(ext.Width() + more), ext.Height());
+        }
         const int16_t min_left = content.Left() + 8 * style::char_w(style::font_body);
         if (ext.Left() < min_left) {
             ext = Rect16::fromLTRB(min_left, ext.Top(), content.Left() + content.Width(), ext.Top() + ext.Height());
@@ -84,7 +130,15 @@ namespace {
         // Les valeurs Prusa prennent leur couleur « ciblée » (gris foncé) pour un fond blanc : sur nos lignes sombres, on
         // les dessine comme non ciblées (la valeur en cours d'édition garde la sienne)
         AutoRestore unfocus(window_menu_item_private::focused_menu_item, static_cast<IWindowMenuItem *>(nullptr), !item.is_edited());
-        ItemAccess::print_extension(item, rect, item.IsEnabled() ? style::text_muted : style::text_faint, bg);
+        const Color fg = item.IsEnabled() ? style::text_muted : style::text_faint;
+        ValueText value { .rect = rect, .fg = fg, .bg = bg };
+        taken = &value;
+        render_text_hook = take_text;
+        ItemAccess::print_extension(item, rect, fg, bg);
+        render_text_hook = nullptr;
+        if (value.count) {
+            ui::render(rect, paint_value, &value, ui::screen_sink);
+        }
     }
 
     // style-fin

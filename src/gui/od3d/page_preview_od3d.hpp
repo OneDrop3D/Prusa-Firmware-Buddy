@@ -81,8 +81,8 @@ struct PreviewModel {
 
 namespace preview {
     inline constexpr int16_t image_w = style::thumb_xs_w, image_h = style::thumb_xs_h; ///< dans la clé des caches : ne pas changer
-    inline constexpr int16_t tight = style::gap_s / 2; ///< écarts de la colonne de gauche : 5 emplacements et 2 lignes d'alerte tiennent
-    inline constexpr int16_t slot_pitch = style::line_h(style::font_body) + 1; ///< d'une ligne d'emplacement à la suivante, au plus serré
+    inline constexpr int16_t tight = style::line_w; ///< écarts de la colonne de gauche : 5 emplacements et 2 lignes d'alerte tiennent
+    inline constexpr int16_t slot_pitch = style::line_h(style::font_body); ///< d'une ligne d'emplacement à la suivante, au plus serré
 
     constexpr Rect16 upper() {
         return layout::above(style::page, style::h_button);
@@ -112,10 +112,10 @@ namespace preview {
     /// La place des alertes au plus serré : sous la dernière des rows lignes d'emplacement, jusqu'en bas de la colonne
     constexpr Rect16 alerts(uint8_t rows) {
         const int16_t y = slots_top() + rows * slot_pitch + tight;
-        return Rect16::fromLTRB(left().Left(), y, left().Left() + left().Width(), left().Top() + left().Height());
+        return Rect16::fromLTRB(left().Left(), y, left().Left() + left().Width(), left().Top() + left().Height() + style::line_w);
     }
     constexpr uint8_t alert_h(uint8_t lines) {
-        return uint8_t(lines * style::line_h(style::font_body) + style::ring);
+        return uint8_t(lines * style::line_h(style::font_body) + style::line_w);
     }
     /// D'un emplacement au suivant : les lignes s'écartent dans la place que laissent les alertes
     constexpr int16_t pitch(const PreviewModel &m) {
@@ -148,8 +148,8 @@ namespace preview {
         const Rect16 text = layout::after(alert, style::gap_s + style::icon, style::gap_s);
         return opens ? layout::before(text, style::gap_s + ui::accessory_w(ui::Accessory::chevron), style::gap_s) : text;
     }
-    inline constexpr size_t alert_columns(bool opens, bool info) {
-        return alert_text(left(), opens, info).Width() / style::char_w(style::font_body);
+    inline constexpr int16_t alert_w(bool opens, bool info) {
+        return alert_text(left(), opens, info).Width();
     }
     /// Option i de la colonne de droite : Vitesse, Plateau, Absorption, Stabilisation
     constexpr Rect16 option(uint8_t i) {
@@ -188,11 +188,11 @@ namespace preview {
                                              : map(mesh_offered);
     }
 
-    static_assert(summary().Width() >= 13 * style::char_w(style::font_body), "« 38 g · 12.6 m » à droite de la vignette");
+    static_assert(summary().Width() >= text::width("38 g \xC2\xB7 12.6 m"), "« 38 g · 12.6 m » à droite de la vignette");
     static_assert(alerts(5).Height() >= alert_h(2), "le pire cas (5 emplacements du MMU, ou 2 colonnes de 4 de l'INDX) laisse encore une alerte de deux lignes");
-    static_assert(alerts(1).Height() >= PreviewModel::max_alerts * alert_h(2) && alert_columns(true, false) >= 20, "trois alertes de deux lignes sous une seule bobine");
+    static_assert(alerts(1).Height() >= PreviewModel::max_alerts * alert_h(2) && alert_w(true, false) >= 20 * style::char_w(style::font_body), "trois alertes de deux lignes sous une seule bobine");
     static_assert(option(0).Height() >= style::h_button && option(3).Height() >= style::h_button && option(3).Top() + option(3).Height() <= upper().Top() + upper().Height());
-    static_assert(print(true, true).Width() >= 2 * style::pad_s + style::icon + 8 * style::char_w(style::font_body), "« Imprimer » avec son icône");
+    static_assert(print(true, true).Width() >= 2 * style::pad_s + style::icon + text::width("Imprimer"), "« Imprimer » avec son icône");
 } // namespace preview
 
 /// Le contenu : le fond de la page, la colonne du fichier, les options, le pied (l'en-tête et les onglets sont des

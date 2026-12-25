@@ -3,7 +3,7 @@
 #include "confirm_od3d.hpp"
 #include "menu_od3d.hpp"
 #include "atelier_od3d.hpp" // try_gcode
-#include "page_mmu_speed_od3d.hpp" // measure::note_columns
+#include "page_mmu_speed_od3d.hpp" // measure::note_w
 
 #include <common/marlin_vars.hpp>
 #include <config_store/store_instance.hpp>
@@ -301,7 +301,7 @@ void ScreenMmuUsb::update() {
         }
         enable(Tag::tag_install, false, ui::why::busy);
     }
-    text::wrap(text.data(), measure::note_columns);
+    text::wrap(text.data(), measure::note_w);
     if (text != model.state || tone != model.tone || !shown) { // le texte ne change que quelques fois : pas de dessin à chaque tour
         model.state = text;
         model.tone = tone;

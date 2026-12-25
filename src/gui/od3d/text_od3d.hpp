@@ -1,7 +1,9 @@
 /// @file
-/// OneDrop3D (F1, interface G) : textes adaptés à la police de l'imprimante (SPEC_G.md §1.2, §5).
+/// OneDrop3D (F1, interface G) : mesure et coupure des textes de nos écrans (SPEC_G.md §1.2, §5).
 /// Fonctions pures, sur des tampons UTF-8, testées dans tests/unit/feature/od3d.
 #pragma once
+
+#include "font_od3d.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -10,51 +12,60 @@
 
 namespace od3d::text {
 
-/// Coupe s à n caractères affichés, « ... » compris (« … » n'est pas dans la police)
-inline void ellipsize(char *s, size_t n) {
-    size_t chars = 0;
-    char *cut = nullptr;
-    for (char *p = s; *p; ++p) {
-        if ((*p & 0xC0) == 0x80) {
-            continue; // suite d'un caractère sur plusieurs octets
-        }
-        if (chars + 3 == n) {
-            cut = p;
-        }
-        if (++chars > n) {
-            if (cut) {
-                strcpy(cut, "...");
-            } else {
-                *s = '\0'; // n < 3 : rien ne tient
-            }
-            return;
-        }
+using style::FontRole;
+
+/// Le caractère UTF-8 qui commence en s[i] ; i passe au suivant
+constexpr uint32_t next_code(std::string_view s, size_t &i) {
+    const uint8_t c = uint8_t(s[i++]);
+    if (c < 0x80) {
+        return c;
     }
+    int extra = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : c >= 0xC0 ? 1 : 0;
+    uint32_t v = c & (0x3F >> extra);
+    while (extra-- && i < s.size() && (uint8_t(s[i]) & 0xC0) == 0x80) {
+        v = v << 6 | (uint8_t(s[i++]) & 0x3F);
+    }
+    return v;
 }
 
-/// Nom affiché d'un fichier dans out (size octets), coupé à n caractères. strip_extension : l'extension du nom entier est
-/// retirée (PAGES-1 : pas le « . » de « 0.2mm » d'un nom déjà coupé au tampon). Trop long pour out : coupé entre deux
-/// caractères, et « ... » le dit (PAGES-2)
-inline void file_name(const char *name, bool strip_extension, char *out, size_t size, size_t n) {
-    const char *ext = strip_extension ? strrchr(name, '.') : nullptr;
-    size_t len = ext && ext != name ? size_t(ext - name) : strlen(name);
-    const bool cut = len > size - 1;
-    if (cut) {
-        len = size - 1;
-        while (len && (name[len] & 0xC0) == 0x80) {
-            --len; // name[len], le 1er octet laissé, est la suite d'un caractère : celui-ci part en entier
+/// Le début de s, jusqu'au premier '\n' ou '\0', qui tient en max points
+struct Fit {
+    size_t bytes = 0; ///< à la fin d'un caractère
+    int width = 0;
+    bool whole = true; ///< toute la ligne tient
+};
+constexpr Fit fit(std::string_view s, int max, FontRole role = style::font_body) {
+    const font::Widths f = font::widths(role);
+    Fit out;
+    for (size_t i = 0; i < s.size() && s[i] != '\n' && s[i] != '\0'; out.bytes = i) {
+        const int w = f.advance[font::index(f, next_code(s, i))];
+        if (out.width + w > max) {
+            out.whole = false;
+            break;
         }
+        out.width += w;
     }
-    memcpy(out, name, len);
-    out[len] = '\0';
-    size_t chars = 0;
-    for (const char *p = out; *p; ++p) {
-        chars += (*p & 0xC0) != 0x80;
+    return out;
+}
+
+/// LA mesure d'un texte : la largeur en points de la première ligne de s (jusqu'au premier '\n' ou '\0')
+constexpr int width(std::string_view s, FontRole role = style::font_body) {
+    return fit(s, INT16_MAX, role).width;
+}
+
+inline constexpr std::string_view dots = "..."; ///< « … » n'est pas dans la police
+
+/// Coupe s à max points, « ... » compris
+inline void ellipsize(char *s, int max, FontRole role = style::font_body) {
+    if (fit(s, max, role).whole) {
+        return;
     }
-    if (cut && chars && chars - 1 < n) {
-        n = chars - 1; // tout tient, mais le nom continue : « ... » à la place du dernier caractère
+    const int room = max - width(dots, role);
+    if (room < 0) {
+        *s = '\0'; // rien ne tient
+        return;
     }
-    ellipsize(out, n < size - 1 ? n : size - 1);
+    strcpy(s + fit(s, room, role).bytes, dots.data());
 }
 
 /// Minuscule d'une lettre de Latin-1 ou de Latin étendu-A (é, č, ł…), sur 2 octets comme sa capitale
@@ -158,10 +169,10 @@ inline void title_case(char *s, bool nouns = false) {
 }
 
 /// Une ligne d'un paragraphe : s[begin, end) ; la suivante commence à next (après l'espace ou le '\n' qui la finit) ;
-/// columns_used : ses caractères (plus que columns : un mot plus long qu'une ligne)
+/// width : sa largeur (plus que la place : un mot plus long qu'une ligne)
 struct Line {
     size_t begin = 0, end = 0, next = 0;
-    size_t columns_used = 0;
+    int width = 0;
 };
 
 /// L'espace s[i] tient ce qui l'entoure, comme une espace insécable (les .po n'en ont pas) : avant « : ; ! ? », et entre
@@ -186,42 +197,39 @@ constexpr bool glued_space(std::string_view s, size_t i) {
 }
 
 /// LA coupure des paragraphes (ui::paragraph, ui::note, ui::sheet, ui::button, wrap) : la ligne de s qui commence à from,
-/// coupée à la dernière espace pour tenir en columns caractères (UTF-8 : les octets de suite ne comptent pas), sauf une
-/// espace qui tient ce qui l'entoure (glued_space) ; un '\n' la finit ; un mot plus long qu'une ligne y reste entier
-/// (l'appelant le finit par « ... »)
-constexpr Line next_line(std::string_view s, size_t from, size_t columns) {
-    Line l { from, s.size(), s.size(), 0 };
-    size_t chars = 0, space = std::string_view::npos, chars_at_space = 0;
-    for (size_t i = from; i < s.size(); ++i) {
-        const char c = s[i];
-        if (c == '\n') {
-            return { from, i, i + 1, chars };
+/// coupée à la dernière espace pour tenir en max points, sauf une espace qui tient ce qui l'entoure (glued_space) ; un
+/// '\n' la finit ; un mot plus long qu'une ligne y reste entier (l'appelant le finit par « ... »)
+constexpr Line next_line(std::string_view s, size_t from, int max, FontRole role = style::font_body) {
+    const font::Widths f = font::widths(role);
+    size_t space = std::string_view::npos;
+    int used = 0, used_at_space = 0;
+    for (size_t i = from; i < s.size();) {
+        const size_t at = i;
+        if (s[at] == '\n') {
+            return { from, at, at + 1, used };
         }
-        if ((static_cast<unsigned char>(c) & 0xC0) == 0x80) {
-            continue;
-        }
-        if (c == ' ' && !glued_space(s, i)) {
-            if (chars >= columns) {
-                return { from, i, i + 1, chars }; // la ligne est pleine juste avant cette espace
+        const int w = f.advance[font::index(f, next_code(s, i))];
+        if (s[at] == ' ' && !glued_space(s, at)) {
+            if (used > max) {
+                return { from, at, at + 1, used }; // un mot trop long, seul sur sa ligne
             }
-            space = i;
-            chars_at_space = chars;
-        } else if (chars >= columns && space != std::string_view::npos) {
-            return { from, space, space + 1, chars_at_space };
+            space = at;
+            used_at_space = used;
+        } else if (used + w > max && space != std::string_view::npos) {
+            return { from, space, space + 1, used_at_space };
         }
-        ++chars;
+        used += w;
     }
-    l.columns_used = chars;
-    return l;
+    return { from, s.size(), s.size(), used };
 }
 
 /// Remplace dans s (terminé par '\0') les espaces où finissent ses lignes (next_line) par sep ('\n', ou '\0' pour des
 /// lignes posées l'une après l'autre) ; au-delà de max_lines, la dernière ligne garde la suite. Rend le nombre de lignes
-inline uint8_t wrap(char *s, size_t columns, uint8_t max_lines = UINT8_MAX, char sep = '\n') {
+inline uint8_t wrap(char *s, int max, uint8_t max_lines = UINT8_MAX, char sep = '\n', FontRole role = style::font_body) {
     const std::string_view all(s);
     uint8_t lines = 0;
     for (size_t at = 0; at < all.size() || lines == 0;) {
-        const Line l = next_line(all, at, columns);
+        const Line l = next_line(all, at, max, role);
         ++lines;
         if (l.next >= all.size() || lines == max_lines) {
             break;

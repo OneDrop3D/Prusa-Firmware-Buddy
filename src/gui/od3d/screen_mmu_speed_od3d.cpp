@@ -198,7 +198,7 @@ void ScreenMmuSpeed::show_info() {
             text(N_("No faster speed passed without error: Prusa speed kept."));
         }
     }
-    text::wrap(info_text.data(), measure::note_columns);
+    text::wrap(info_text.data(), measure::note_w);
     mark(layout::note(MmuSpeedModel::note_lines));
 }
 

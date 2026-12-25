@@ -241,28 +241,28 @@ void add_tool(Choice &e, const img::Resource *icon, ui::Text title, ui::Text sub
 }
 
 /// Le plus long mot d'un titre, tel qu'il est montré (traduit), comme l'écran le compte
-uint8_t word_chars(const ui::Text &t) {
+int16_t word_w(const ui::Text &t) {
     std::array<char, 64> text {};
     if (t.kind == ui::Text::Kind::msgid) {
         ui::translate(t.chars).copyToRAM(text.data(), text.size());
-        return themes_word_chars(text.data());
+        return themes_word_w(text.data());
     }
-    return themes_word_chars(t.chars);
+    return themes_word_w(t.chars ? t.chars : "");
 }
 
 /// Les cases d'aperçu, une fois toutes les tuiles posées (la grille dépend de leur nombre)
 Choice finish(Choice e, uint8_t focus) {
-    e.model.word_chars = 0;
+    e.model.word_w = 0;
     for (uint8_t i = 0; i < e.model.count; ++i) {
         if (e.model.tiles[i].kind != ThemesModel::Tile::Kind::tool) {
-            const uint8_t least = e.model.tiles[i].kind == ThemesModel::Tile::Kind::category ? ThemesModel::count_chars : uint8_t(0);
-            e.model.word_chars = std::max({ e.model.word_chars, least, word_chars(e.model.tiles[i].title) });
+            const int16_t least = e.model.tiles[i].kind == ThemesModel::Tile::Kind::category ? ThemesModel::count_w : int16_t(0);
+            e.model.word_w = std::max({ e.model.word_w, least, word_w(e.model.tiles[i].title) });
         }
     }
     size_t k = 0;
     for (uint8_t i = 0; i < e.model.count; ++i) {
         if (e.model.tiles[i].kind != ThemesModel::Tile::Kind::tool) {
-            e.previews[k++].rect = themes_preview(themes_tile(i, e.model.count), e.model.word_chars);
+            e.previews[k++].rect = themes_preview(themes_tile(i, e.model.count), e.model.word_w);
         }
     }
     e.model.chrome.focus = focus;

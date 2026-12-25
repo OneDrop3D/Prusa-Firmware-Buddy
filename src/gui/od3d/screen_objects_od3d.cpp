@@ -201,7 +201,7 @@ void ObjectMap::unconditionalDraw() {
         const Item &it = view.items[i];
         char number[12];
         snprintf(number, sizeof(number), "%d", int(i + 1));
-        const int16_t tw = int16_t(strlen(number) * style::char_w(style::font_body)), th = style::line_h(style::font_body);
+        const int16_t tw = int16_t(text::width(number)), th = style::line_h(style::font_body);
         if (it.rect.w < tw + 6 || it.rect.h < th + 4) {
             continue;
         }
@@ -210,8 +210,16 @@ void ObjectMap::unconditionalDraw() {
             return &o != &it && o.rect.w > 0 && o.rect.x < label.x + label.w && label.x < o.rect.x + o.rect.w && o.rect.y < label.y + label.h && label.y < o.rect.y + o.rect.h;
         });
         if (alone) {
-            draw_text(Rect16(map_rect.Left() + pad + label.x, map_rect.Top() + pad + label.y, label.w, label.h), string_view_utf8::MakeRAM(number), Font::small, // style: le numéro d'un objet, dans le plan peint par la fenêtre directe
-                it.state == ObjectState::printing ? style::on_accent : style::text_strong, object_fill(it.state), Align_t::Center());
+            struct Number {
+                Rect16 rect;
+                const char *chars;
+                Color fg, bg;
+            } const model { Rect16(map_rect.Left() + pad + label.x, map_rect.Top() + pad + label.y, label.w, label.h), number, it.state == ObjectState::printing ? style::on_accent : style::text_strong, object_fill(it.state) };
+            ui::render(model.rect, [](ui::Canvas &c, const void *m) {
+                const Number &k = *static_cast<const Number *>(m);
+                c.fill(k.rect, k.bg);
+                c.text(k.rect, ui::raw(k.chars), style::font_body, k.fg);
+            }, &model, ui::screen_sink);
         }
     }
     // style-fin

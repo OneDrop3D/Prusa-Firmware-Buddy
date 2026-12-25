@@ -280,8 +280,9 @@ namespace {
         return string_view_utf8::MakeCPUFLASH("English");
     }
 
-    /// Valeur d'état du bloc, dans buffer ; 12 caractères au plus (la largeur d'un bloc en petite police). Rend son ton :
-    /// warning quand des calibrations sont à faire
+    constexpr int16_t state_w = ui::tile_title_w(settings_block(0));
+
+    /// Valeur d'état du bloc, dans buffer, coupée à la largeur d'un bloc. Rend son ton : warning quand des calibrations sont à faire
     style::Tone fill_state(const Block &b, std::span<char> buffer) {
         buffer[0] = '\0';
         string_view_utf8 label;
@@ -295,7 +296,7 @@ namespace {
             if (const int n = std::popcount(mask)) {
                 StringViewUtf8Parameters<4> params;
                 _("%d to do").formatted(params, n).copyToRAM(buffer.data(), buffer.size());
-                text::ellipsize(buffer.data(), 12);
+                text::ellipsize(buffer.data(), state_w);
                 return style::Tone::warning;
             }
             label = _("Up to date");
@@ -340,7 +341,7 @@ namespace {
         case State::update: {
             if (to_install(update::status().state)) {
                 _("To install").copyToRAM(buffer.data(), buffer.size());
-                text::ellipsize(buffer.data(), 12);
+                text::ellipsize(buffer.data(), state_w);
                 return style::Tone::warning;
             }
             label = _("Updates");
@@ -348,7 +349,7 @@ namespace {
         }
         }
         label.copyToRAM(buffer.data(), buffer.size());
-        text::ellipsize(buffer.data(), 12);
+        text::ellipsize(buffer.data(), state_w);
         return style::Tone::neutral;
     }
 

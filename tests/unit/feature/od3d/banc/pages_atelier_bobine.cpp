@@ -45,7 +45,7 @@ ChangeSpoolModel example_change(uint8_t step) {
     m.picture = { Color::from_raw(0x2F6FD6), 40 }; // style: teinte de bobine d'exemple
     set(m.title, "Retirer la bobine 2");
     set(m.text, "Tirez le filament hors de l'entr\xC3\xA9" "e 2 \xC3\xA0 l'arri\xC3\xA8re du MMU, retirez la bobine, puis appuyez.");
-    text::wrap(m.text.data(), change_spool::text_chars);
+    text::wrap(m.text.data(), change_spool::text_w);
     static constexpr const char *materials[] = { "PLA", "PETG", "ASA", "PC", "FLEX", "PVB", "Autre" }; // MMU-4 : « Autre »
     static_assert(std::size(materials) == M::materials);
     for (uint8_t i = 0; i < M::materials; ++i) {
@@ -73,7 +73,7 @@ ChangeSpoolModel example_change(uint8_t step) {
         m.picture = { spool::tint::white, 100 };
         set(m.title, "Ins\xC3\xA9rez la nouvelle bobine");
         set(m.text, "Poussez le filament dans l'entr\xC3\xA9" "e 2 : le MMU l'attrape tout seul.");
-        text::wrap(m.text.data(), change_spool::text_chars);
+        text::wrap(m.text.data(), change_spool::text_w);
     }
     m.chrome.focus = step == 3 ? M::tag_paint0 + 2 : step == 2 ? M::tag_cancel : M::tag_primary;
     return m;
@@ -109,7 +109,7 @@ SpoolUsageModel example_usage(bool low) {
     set(m.values[2], "150 g");
     m.enabled = { true, true, true, true };
     set(m.note, "Utilis\xC3\xA9 depuis la pose : 477 g\nDerni\xC3\xA8re impression : 38 g");
-    text::wrap(m.note.data(), spool_usage_page::note_chars);
+    text::wrap(m.note.data(), spool_usage_page::note_w);
     m.chrome.focus = SpoolUsageModel::tag_remaining;
     return m;
 }
@@ -120,7 +120,7 @@ SpoolUsageModel example_usage_untracked() {
     set(m.values[2], "--");
     m.enabled = { true, false, false, false };
     set(m.note, "R\xC3\xA9glez le poids net de la bobine pour commencer son suivi.");
-    text::wrap(m.note.data(), spool_usage_page::note_chars);
+    text::wrap(m.note.data(), spool_usage_page::note_w);
     m.chrome.focus = SpoolUsageModel::tag_net;
     return m;
 }
@@ -135,11 +135,11 @@ void usage_page(ui::Canvas &c, const SpoolUsageModel &m) {
 
 TEST_CASE("od3d banc: spool wizard and usage (T106)") {
     // La coupure des phrases de l'écran
-    char s[] = "ab \xC3\xA9\xC3\xA9 cd ef"; // des caractères, pas des octets
-    text::wrap(s, 5);
+    char s[] = "ab \xC3\xA9\xC3\xA9 cd ef";
+    text::wrap(s, text::width("ab \xC3\xA9\xC3\xA9"));
     CHECK(std::strcmp(s, "ab \xC3\xA9\xC3\xA9\ncd ef") == 0);
     char word[] = "abcdefgh ij";
-    text::wrap(word, 4);
+    text::wrap(word, text::width("abcd"));
     CHECK(std::strcmp(word, "abcdefgh\nij") == 0);
 
     // MMU-4 : une matière hors de la liste reste celle de la bobine (ABS devenait PLA) ; la case « Autre » est choisie

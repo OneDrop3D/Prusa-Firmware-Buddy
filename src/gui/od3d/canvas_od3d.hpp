@@ -19,6 +19,7 @@
 #pragma once
 
 #include "style_od3d.hpp"
+#include "text_od3d.hpp"
 
 #include <align.hpp>
 #include <array>
@@ -30,10 +31,6 @@
 #include <span>
 #include <string_view_utf8.hpp>
 #include <utils/color.hpp>
-
-namespace font_data {
-struct Font;
-}
 
 namespace od3d::spool {
 struct Look;
@@ -215,14 +212,13 @@ inline constexpr size_t max_holes = 12;
 /// l'appelant quand il n'y a pas de trou
 [[gnu::noinline]] size_t render(Rect16 rect, Paint paint, const void *model, Sink sink, const Holes &holes);
 
-/// Caractères de la première ligne de utf8 (jusqu'au '\n') : sa largeur est glyphs() × style::char_w(police)
-size_t glyphs(std::span<const char> utf8);
+/// Largeur en points de la première ligne de utf8 (text::width)
+inline int16_t width(std::span<const char> utf8, style::FontRole font = style::font_body) {
+    return int16_t(text::width({ utf8.data(), utf8.size() }, font));
+}
 
 // ---- Liaisons : définies pour le firmware dans canvas_fw_od3d.cpp, pour l'hôte par le banc d'images ----
 
-/// La police d'un rôle : sur l'imprimante celles de Font::small, normal, big, large ; dans le banc, les polices
-/// « latin + accents » de font_data
-const font_data::Font &font(style::FontRole role);
 /// Lit out.size() octets à offset dans qoi.data (/system/res/qoi.data sur l'imprimante) ; rend les octets lus
 size_t read_resource(uint32_t offset, std::span<std::byte> out);
 /// La traduction d'un msgid (`_()` sur l'imprimante ; l'anglais dans le banc)

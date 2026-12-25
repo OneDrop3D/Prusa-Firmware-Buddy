@@ -41,8 +41,8 @@ namespace {
 
     /// La place du nom : ce que la couche laisse à sa gauche
     int16_t name_width(ui::Canvas &c, uint8_t i, const FileGridModel::Card &f) {
-        const size_t layer = f.layer[0] ? ui::glyphs(c.frame().chars(ui::raw(f.layer.data()))) + 1 : 0;
-        return int16_t(card_inner(i).Width() - layer * style::char_w(style::font_body));
+        const int16_t layer = f.layer[0] ? int16_t(text::width(f.layer.data()) + style::gap) : 0;
+        return int16_t(card_inner(i).Width() - layer);
     }
 
     /// La police des noms : gras si tous ceux de la page tiennent en gras, sinon normale pour tous (comme le choix du

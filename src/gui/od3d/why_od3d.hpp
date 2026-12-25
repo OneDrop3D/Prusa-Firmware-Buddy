@@ -1,6 +1,6 @@
 /// @file
 /// OneDrop3D (audit du 21/12) : pourquoi une cible est éteinte (ui::Zone::enable). Un toucher sur elle l'écrit dans
-/// l'en-tête (show_notice) : deux lignes de notice_columns caractères au plus, dans les 7 langues (utils/od3d/
+/// l'en-tête (show_notice) : deux lignes de notice_w points au plus, dans les 7 langues (utils/od3d/
 /// traductions_od3d.py controle le vérifie pour tous les N_() de ce fichier).
 #pragma once
 
@@ -9,8 +9,8 @@
 
 namespace od3d::ui::why {
 
-/// Une ligne d'alerte : la place du titre à côté du retour (178 px)
-inline constexpr size_t notice_columns = 19;
+/// Une ligne d'alerte : la place du titre à côté du retour (ui::header_parts)
+inline constexpr int notice_w = 178; // style: lue aussi par utils/od3d/traductions_od3d.py
 
 inline constexpr const char *other = N_("Not available\nright now"); ///< sans raison donnée
 inline constexpr const char *printing = N_("Unavailable:\nprint in progress");

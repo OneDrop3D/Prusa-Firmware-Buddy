@@ -2,15 +2,15 @@
 """Textes du bandeau d'état (UI-03, audit du 11/12) : combien tiennent en entier, par langue.
 
 Le bandeau écrit « action · étape » (en cours) ou « Échec : action · étape » (échec), sur une ligne de la police
-font_body (9 px par caractère). Ce script compose les 16 actions × les étapes de op_status_gui_od3d.cpp dans chaque
+font_body (chasses de polices_od3d.py). Ce script compose les 16 actions × les étapes de op_status_gui_od3d.cpp dans chaque
 langue et compte ceux qui tiennent sans « ... » dans l'en-tête :
-  - en cours, échec ou question (chevron à droite) : 41 caractères.
+  - en cours, échec ou question (chevron à droite) : 369 px.
 Largeurs de ui::status_band et ui::header_parts (ui_od3d.cpp) : bandeau de x 40 à 472, anneau 16 à 6 px du bord,
 texte à 8 px de lui, marge droite de 12 ; chevron 10 + 8.
 
   mesure     le tableau, par langue
-  verifier   échoue si une langue passe sous le plancher (PLANCHERS : la mesure du 11/12 après correction), ou si un mot
-             d'un bloc de l'écran Impression est coupé (17/12 : 12 caractères par ligne, deux lignes au plus, une seule
+  verifier   échoue si une langue passe sous le plancher (PLANCHERS : la mesure du 25/12, nouvelle police), ou si un mot
+             d'un bloc de l'écran Impression est coupé (17/12 : deux lignes au plus, une seule
              au-dessus d'une valeur), ou un titre d'en-tête (TEST-3, 20/12), ou le nom ou
              l'étape d'une opération dans la pastille de l'en-tête (GUI-4, 20/12), ou une ligne de texte d'une
              ligne de menu (DIV-1, 20/12)
@@ -18,20 +18,20 @@ texte à 8 px de lui, marge droite de 12 ; chevron 10 + 8.
 
 import re
 import sys
-import textwrap
 from pathlib import Path
 
 import polib
+from polices_od3d import largeur
 
 RACINE = Path(__file__).resolve().parents[2]
 SOURCE = RACINE / 'src' / 'gui' / 'od3d' / 'op_status_gui_od3d.cpp'
 PO = RACINE / 'src' / 'lang' / 'po'
 LANGUES = ['en', 'cs', 'de', 'es', 'fr', 'it', 'pl']
 SEP = ' · '
-PLACE = 41
+PLACE = 369
 # Pourcentage de textes entiers au moins, par langue et par place (verifier)
 PLANCHERS = {
-    'en': (97, 74), 'cs': (98, 69), 'de': (98, 75), 'es': (97, 69), 'fr': (83, 45), 'it': (90, 59), 'pl': (89, 68),
+    'en': (100, 97), 'cs': (100, 97), 'de': (98, 96), 'es': (100, 92), 'fr': (95, 70), 'it': (98, 90), 'pl': (97, 91),
 }
 
 
@@ -63,8 +63,20 @@ def textes(langue):
 
 
 # Blocs de l'écran Impression (page_printing_od3d : 152 px, l'icône, 114 px de texte)
-COLONNES = 12
+BLOC = 114
 AVEC_VALEUR = ['Speed', 'Live Z', 'Pressure']
+
+
+def couper(texte, place):
+    """Les lignes de texte sur place px, coupé aux espaces (text::next_line)"""
+    lignes = ['']
+    for mot in texte.split():
+        essai = f'{lignes[-1]} {mot}'.strip()
+        if lignes[-1] and largeur(essai) > place:
+            lignes.append(mot)
+        else:
+            lignes[-1] = essai
+    return lignes
 
 
 def blocs_coupes():
@@ -74,13 +86,13 @@ def blocs_coupes():
     for langue in LANGUES:
         _ = traducteur(langue)
         for m in sorted({*mots, *AVEC_VALEUR, 'Sleep', 'Turn off the screen'}):
-            lignes = textwrap.wrap(_(m), COLONNES, break_long_words=False, break_on_hyphens=False)
-            if len(lignes) > (1 if m in AVEC_VALEUR else 2) or any(len(ligne) > COLONNES for ligne in lignes):
+            lignes = couper(_(m), BLOC)
+            if len(lignes) > (1 if m in AVEC_VALEUR else 2) or any(largeur(ligne) > BLOC for ligne in lignes):
                 yield f'{langue} : « {_(m)} »'
 
 
-# Titre d'en-tête à côté des trois températures (header_parts, heure sur 24 h : 178 px, 9 px par caractère)
-TITRE = 19
+# Titre d'en-tête à côté des trois températures (header_parts, heure sur 24 h), dans la petite police
+TITRE = 178
 
 
 def titres_coupes():
@@ -97,12 +109,12 @@ def titres_coupes():
         _ = traducteur(langue)
         for m in sorted(vus):
             titre = re.sub(r'%[di]', '2', _(m.replace('\\n', '\n').replace('\\xC2\\xB7', '·')).split('\n')[0])
-            if len(titre) > TITRE:
-                yield f'{langue} : « {titre} » ({len(titre)} caractères, {TITRE} au plus)'
+            if largeur(titre) > TITRE:
+                yield f'{langue} : « {titre} » ({largeur(titre)} px, {TITRE} au plus)'
 
 
-# Pastille de l'en-tête (island_od3d.cpp) : 13 caractères à côté de l'anneau, 15 octets (Chrome::island_text)
-PASTILLE, PASTILLE_OCTETS = 13, 15
+# Pastille de l'en-tête (island_od3d.cpp) : 126 px à côté de l'anneau, 15 octets (Chrome::island_text)
+PASTILLE, PASTILLE_OCTETS = 126, 15
 
 
 def pastilles_coupees():
@@ -120,11 +132,11 @@ def pastilles_coupees():
         for cas, nom in {**noms, 'calibration': 'Calib.'}.items():
             for e in (['12/15'] if cas == 'calibration' else etapes.get(cas, ['100%'])):
                 t = f'{_(nom)} {_(e)}'.strip()
-                if len(t) > PASTILLE or len(t.encode()) > PASTILLE_OCTETS:
+                if largeur(t) > PASTILLE or len(t.encode()) > PASTILLE_OCTETS:
                     yield f'{langue} : « {t} »'
 
 
-# Lignes de menu (DIV-1, 20/12) : ui::row écrit le libellé de x = 56 à la valeur (ligne de 460 px, 9 px par caractère).
+# Lignes de menu (DIV-1, 20/12) : ui::row écrit le libellé de x = 56 à la valeur (ligne de 460 px).
 # Un texte « titre\nexplication » ne se recoupe pas aux mots : sa fin passe en « ... ». Interrupteur 36 px, chevron 16 px
 ACCESSOIRE = {'WI_ICON_SWITCH_OFF_ON_t': 36, 'MI_SLEEP_SWITCH': 36, 'IWindowMenuItem': 16}
 # Lignes dont la valeur est un texte : leurs valeurs les plus longues (msgid), traduites comme à l'écran
@@ -178,13 +190,13 @@ def menus_coupes():
         _ = traducteur(langue)
         for k, base in sorted(vus.items()):
             e = ACCESSOIRE.get(base, 0)
-            places = [(460 - 56 - 8 - 9 * len(_(v))) // 9 for v in VALEURS.get(k, [])] or [(460 - 56 - (e + 8 if e else 0)) // 9]
+            places = [460 - 56 - 8 - largeur(_(v)) for v in VALEURS.get(k, [])] or [460 - 56 - (e + 8 if e else 0)]
             lignes, w = _(k).split('\n'), min(places)
-            if len(lignes) == 1 and len(lignes[0]) > 2 * w or len(lignes) > 1 and any(len(p) > w for p in lignes[:2]):
+            if len(lignes) == 1 and len(couper(lignes[0], w)) > 2 or len(lignes) > 1 and any(largeur(p) > w for p in lignes[:2]):
                 if (langue, k) in attendus:
                     attendus.discard((langue, k))
                 else:
-                    yield f'{langue} : « {_(k)} » ({w} caractères par ligne)'.replace('\n', '\\n')
+                    yield f'{langue} : « {_(k)} » ({w} px par ligne)'.replace('\n', '\\n')
     for langue, k in sorted(attendus):
         yield f'{langue} : « {k} » tient : à retirer de EN_ATTENTE'.replace('\n', '\\n')
 
@@ -194,7 +206,7 @@ def mesure():
     for langue in LANGUES:
         en_cours, echecs = textes(langue)
         def part(liste, place):
-            return 100 * sum(len(t) <= place for t in liste) // len(liste)
+            return 100 * sum(largeur(t) <= place for t in liste) // len(liste)
         lignes[langue] = (part(en_cours, PLACE), part(echecs, PLACE), len(en_cours))
     return lignes
 

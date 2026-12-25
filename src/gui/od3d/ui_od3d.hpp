@@ -283,9 +283,9 @@ void print_image(Canvas &c, Rect16 r, Canvas::PixelFn image, const void *ctx, in
 
 // ---- Feuille (§3.6) ----
 
-/// La hauteur de la feuille, en px. small : {0, 158, 480, 162} (question, échec ; couvre tout le bandeau d'état de l'écran
-/// Impression, à 158 px) ; large : {0, 114, 480, 206} (éditeur de valeur, fiche de bobine) ; sheet_fit() : celle d'un texte court
-enum class SheetSize : uint8_t { small = 162, large = 206 };
+/// La hauteur de la feuille, en px. small : {0, 156, 480, 164} (question, échec ; couvre tout le bandeau d'état de l'écran
+/// Impression, à 156 px) ; large : {0, 114, 480, 206} (éditeur de valeur, fiche de bobine) ; sheet_fit() : celle d'un texte court
+enum class SheetSize : uint8_t { small = 164, large = 206 };
 constexpr Rect16 sheet_rect(SheetSize s) {
     return layout::bottom(style::screen_rect, uint8_t(s));
 }
@@ -293,7 +293,7 @@ constexpr Rect16 sheet_rect(SheetSize s) {
 /// (y 184), small, ou large : jamais un bandeau coupé en deux
 constexpr SheetSize sheet_fit(int text_h) {
     const int h = text_h + 3 * style::pad + style::h_button;
-    return h <= style::screen_h - 184 ? SheetSize(h) : h <= int(SheetSize::small) + style::gap ? SheetSize::small : SheetSize::large;
+    return h <= style::screen_h - 184 ? SheetSize(h) : h <= int(SheetSize::small) + style::gap_s ? SheetSize::small : SheetSize::large;
 }
 /// Moins pad_l à gauche et à droite, pad en haut et en bas
 constexpr Rect16 sheet_inner(SheetSize s) {

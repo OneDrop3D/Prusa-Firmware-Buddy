@@ -104,7 +104,7 @@ void show(const Step &s) {
     const Rect16 zone = stylo_page::lines_zone(e.m);
     const auto lines = [&](const auto &t, style::FontRole f) {
         auto copy = t;
-        return *t.data() ? int(text::wrap(copy.data(), size_t(zone.Width() / style::char_w(f)))) : 0;
+        return *t.data() ? int(text::wrap(copy.data(), zone.Width(), UINT8_MAX, '\n', f)) : 0;
     };
     const int title = lines(e.title, style::font_title), text = lines(e.text, style::font_body);
     INFO(s.name << " : " << title << " + " << text << " lignes");

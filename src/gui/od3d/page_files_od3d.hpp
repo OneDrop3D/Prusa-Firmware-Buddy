@@ -61,7 +61,7 @@ constexpr Rect16 grid_card(uint8_t i) {
 }
 /// Le puits de la carte : la vignette et sa marge
 constexpr Rect16 grid_well(uint8_t i) {
-    return layout::top(grid_card(i), style::thumb_s_h + 2 * style::pad_s);
+    return layout::top(grid_card(i), style::thumb_s_h + 2 * (style::pad_s - style::line_w));
 }
 /// L'image de la vignette (104 × 57, fenêtre directe de l'écran) : sa taille est dans la clé des caches
 constexpr Rect16 grid_image(uint8_t i) {

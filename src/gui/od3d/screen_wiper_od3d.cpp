@@ -57,7 +57,7 @@ namespace {
         .max_value = 20,
     };
 
-    // Pourquoi une ligne est éteinte : deux lignes de ui::why::notice_columns caractères
+    // Pourquoi une ligne est éteinte : deux lignes de ui::why::notice_w points
     constexpr const char *type_first = N_("Choose a wiper\ntype first");
     constexpr const char *place_first = N_("Save the wiper\nposition first");
     constexpr const char *place_wrong = N_("Impossible place:\ncorners or height");

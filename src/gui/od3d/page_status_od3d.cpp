@@ -31,7 +31,7 @@ void ConfirmModel::fit() {
     const std::string_view head = all.substr(0, all.find('\n'));
     const uint16_t width = confirm_text().Width();
     int h = 0;
-    if (ui::glyphs(std::span(head.data(), head.size())) * style::char_w(style::font_title) <= width) {
+    if (text::width(head, style::font_title) <= width) {
         body = uint8_t(std::min(head.size() + 1, all.size()));
         text[head.size()] = '\0';
         h = style::line_h(style::font_title) + (body < all.size() ? style::gap_s : 0);

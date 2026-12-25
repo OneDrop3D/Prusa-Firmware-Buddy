@@ -33,9 +33,9 @@ void set(std::array<char, N> &out, const char *s) {
 
 /// Comme l'écran : le texte coupé en lignes
 template <size_t N>
-void set_wrapped(std::array<char, N> &out, const char *s, size_t columns) {
+void set_wrapped(std::array<char, N> &out, const char *s, int max) {
     set(out, s);
-    text::wrap(out.data(), columns);
+    text::wrap(out.data(), max);
 }
 
 ui::Chrome chrome_of(ui::Text title, uint8_t tab = 2) {
@@ -72,13 +72,13 @@ MmuSpeedModel example_speed(bool running) {
         m.cycle[3] = MmuSpeedModel::Cycle::running;
         m.cycle[4] = MmuSpeedModel::Cycle::none;
         set(m.time[4], "--");
-        set_wrapped(m.note, "Essai 4 sur 6, \xC3\xA0 110 mm/s. \xC2\xAB Annuler \xC2\xBB arr\xC3\xAAte apr\xC3\xA8s celui-ci.", measure::note_columns);
+        set_wrapped(m.note, "Essai 4 sur 6, \xC3\xA0 110 mm/s. \xC2\xAB Annuler \xC2\xBB arr\xC3\xAAte apr\xC3\xA8s celui-ci.", measure::note_w);
     } else {
         set(m.time[5], "31.9");
         m.cycle[5] = MmuSpeedModel::Cycle::failed;
         set(m.time[6], "28.8");
         m.cycle[6] = MmuSpeedModel::Cycle::passed;
-        set_wrapped(m.note, "Pr\xC3\xA9" "chargez d'abord la bobine. Le MMU acc\xC3\xA9l\xC3\xA8re, puis garde la vitesse la plus rapide sans erreur, moins un cran (~4 min).", measure::note_columns);
+        set_wrapped(m.note, "Pr\xC3\xA9" "chargez d'abord la bobine. Le MMU acc\xC3\xA9l\xC3\xA8re, puis garde la vitesse la plus rapide sans erreur, moins un cran (~4 min).", measure::note_w);
     }
     m.busy = running;
     set(m.slot, "Emplacement 2");
@@ -195,13 +195,13 @@ MmuUsbModel example_usb(bool front, bool writing) {
         m.step_count = 3;
     }
     if (writing) {
-        set_wrapped(m.state, "\xC3\x89" "criture et relecture : 42 %", measure::note_columns);
+        set_wrapped(m.state, "\xC3\x89" "criture et relecture : 42 %", measure::note_w);
         m.bar = true;
         m.percent = 42;
     } else {
         set_wrapped(m.state, front ? "Le chargeur du MMU ne r\xC3\xA9pond pas. D\xC3\xA9" "branchez et rebranchez son micro-USB, appuyez sur son bouton reset, puis R\xC3\xA9" "essayer."
                                    : "Le MMU attend l'ordinateur.",
-            measure::note_columns);
+            measure::note_w);
     }
     m.tone = front && !writing ? style::Tone::danger : style::Tone::neutral;
     m.install = front;

@@ -49,7 +49,7 @@ namespace {
             return;
         }
         ui::body(c, home_facts, ui::skin(ui::Look::well, {}, c.ground()));
-        const Rect16 in = layout::inset(home_facts, style::gap_s);
+        const Rect16 in = layout::inset(home_facts, style::ring);
         if (m.printing) {
             ui::label(c, layout::above(in, style::h_bar, style::ring), ui::raw(m.print_percent.data()), style::font_value, style::text_strong, Align_t::Center());
             ui::bar(c, layout::centered(layout::bottom(in, style::h_bar), in.Width() - 2 * style::gap_s, style::h_bar), m.percent);
@@ -89,7 +89,7 @@ namespace {
                                                                   : ui::tr(N_("Insert a USB drive"));
             const Color fg = m.file == HomeModel::File::file ? style::text_strong : style::text_muted;
             const std::span<const char> s = c.frame().chars(line);
-            if (std::find(s.begin(), s.end(), '\n') == s.end() && ui::glyphs(s) * style::char_w(style::font_body) <= home_name.Width()) {
+            if (std::find(s.begin(), s.end(), '\n') == s.end() && ui::width(s) <= home_name.Width()) {
                 ui::label(c, home_latest, ui::tr(N_("Latest file")), style::font_body, style::text_muted);
                 ui::label(c, home_name, line, ui::fit(c, line, home_name.Width()), fg);
             } else {

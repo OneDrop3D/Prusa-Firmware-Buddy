@@ -140,7 +140,7 @@ namespace {
         c.fill(move::crosshair_row(m.head), style::crosshair);
         // La légende en bas à gauche, entière ou pas du tout (plutôt que coupée au milieu d'un mot) ; aucun trait ne la barre
         const ui::Text hint = ui::tr(N_("where to?"));
-        const int16_t hint_w = ui::glyphs(c.frame().chars(hint)) * style::char_w(style::font_body);
+        const int16_t hint_w = ui::width(c.frame().chars(hint));
         if (const Rect16 hint_line = layout::bottom(inner, style::line_h(style::font_body)); hint_w <= hint_line.Width()) {
             const Rect16 hint_rect = layout::left(hint_line, hint_w);
             c.fill(hint_rect, style::thumb_back);

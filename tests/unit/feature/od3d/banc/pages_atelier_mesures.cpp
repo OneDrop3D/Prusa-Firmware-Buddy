@@ -319,11 +319,12 @@ List example_filaments(bool load) {
     return l;
 }
 
-/// « Préchauffer » : « Refroidir » juste sous « Retour »
+/// « Préchauffer » : « Refroidir » juste sous « Retour », la molette sur la matière dans la buse
 List example_preheat() {
     List l = example_filaments(true);
     l.chrome = chrome_of(ui::tr(N_("Preheating")), ui::no_tab);
     l.items.insert(l.items.begin() + 1, line(&img::temperature_16x16, ui::tr(N_("Cool down")), ui::Accessory::none));
+    l.focus = 3;
     return l;
 }
 
